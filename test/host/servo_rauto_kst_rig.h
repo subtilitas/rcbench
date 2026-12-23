@@ -114,6 +114,7 @@ static struct {
      * with a reading of its own on the next 20ms, unless pd_deaf. */
     bool pd_sent, pd_sent_on, pd_deaf;
     float pd_sent_v;
+    uint16_t pd_samples;    /* its readings so far */
     /* The horn's long pulses from hi_reg, whatever the servo holds: a side
      * no write moves. */
     bool hi_fixed;
@@ -434,7 +435,7 @@ static inline void ra_pd_reading(bool on)
                                           : supply_screen_set_v();
     st.set_i = supply_screen_set_i();
     st.v = on ? st.set_v : 0.0f;
-    st.samples = 1u;
+    st.samples = ++ra.pd_samples;
     st.taken_ms = g_rig.ms;
     st.stamped = true;
     servo_screen_supply(&st);

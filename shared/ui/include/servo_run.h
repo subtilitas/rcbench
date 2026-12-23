@@ -400,6 +400,8 @@ typedef struct {
                                  us                                      */
     bool     bound[2];      /**< the servo binds past it; false free to the
                                  end of the range                        */
+    uint16_t bind_us[2];    /**< LIMIT RUN: the first pulse at which it binds,
+                                 past end_us, us; 0 free                 */
     uint16_t free_ma[2];    /**< the current of the free servo there, mA */
     uint16_t bind_ma[2];    /**< the current where it binds, mA; 0 free  */
     bool     quiet;         /**< quiet_ma is measured                    */
@@ -437,6 +439,9 @@ typedef struct {
                                       for a TEST that failed, whose report
                                       names the limits                   */
     servo_run_code_t code;       /**< the reason as a number that stays  */
+    bool     return_cut;         /**< cut on its way back to PULSE CENTER: the
+                                      verdict stands, and the servo is not
+                                      brought to its center              */
     servo_run_values_t values;   /**< what it measured                   */
     servo_ident_t ident;         /**< the servo as the run left it; its
                                       values not known after a write no
@@ -527,7 +532,8 @@ servo_run_start_t servo_run_start(ui_hold_t *h);
  *        port none of them had, and no STOP, no lost touch event, no change
  *        of screen and no other configuration came between.
  * @return SERVO_RUN_GO; SERVO_RUN_NO_HOLD where it needs a hold of its own;
- *         else as servo_run_start().
+ *         SERVO_RUN_BUSY also while the bench's supply still reads on after
+ *         the CENTER before; else as servo_run_start().
  */
 servo_run_start_t servo_run_center_next(void);
 
@@ -566,8 +572,9 @@ bool servo_run_answer(servo_ask_kind_t kind, bool go_on);
  */
 bool servo_run_answer_move(const float goal_deg[2]);
 
-/** @brief Touch events were lost: the hold noted counts no more, and a run
- *         under way ends, its STOP may be the one lost. */
+/** @brief Touch events were lost: the hold noted counts no more, no CENTER
+ *         follows on it, and a run under way ends, its STOP may be the one
+ *         lost. */
 void servo_run_cancel(void);
 
 /** @brief The state and the progress.

@@ -54,6 +54,24 @@ def test_both_docs_hold_the_codes_of_the_header():
     assert table("docs/Servo-de.md") == codes()
 
 
+def test_every_reason_has_its_words():
+    """The batch names each number of a run and of its own, in order."""
+    why = (REPO / "shared/plane/include/plane_batch_file.h").read_text(
+        encoding="utf-8")
+    own = [(int(n), f"PLANE_WHY_{name}") for name, n in re.findall(
+        r"^    PLANE_WHY_(\w+) = (\d+),", why, re.M)]
+    assert len(own) == 6 and min(own)[0] > 900 > max(codes())[0]
+    want = [f"SERVO_RUN_C_{name}" for n, name in codes() if n != 0]
+    text = (REPO / "shared/ui/plane/plane_batch_why.c").read_text(
+        encoding="utf-8")
+    rows = re.findall(
+        r"^    \{ (\w+), TX_PBW_(\w+),\s+TX_PBC_\w+ \},", text, re.M)
+    assert [code for code, _ in rows] == want + [name for _, name in own]
+    for code, words in rows:
+        assert code in (f"SERVO_RUN_C_{words}",
+                        f"PLANE_WHY_{words.removeprefix('W_')}")
+
+
 def test_a_persons_end_is_under_the_faults():
     """The bound the verdict goes by separates the two groups."""
     text = HEADER.read_text(encoding="utf-8")

@@ -52,17 +52,6 @@ static void button(gfx_canvas_t *c, plane_ctl_id_t id, int arg, bool on,
     pl_button(c, id, arg, pb_label(id, arg, buf, sizeof(buf)), on, go);
 }
 
-const char *pb_move_text(uint8_t move)
-{
-    switch (move) {
-    case PLANE_MOVE_OK:        return "";
-    case PLANE_MOVE_AXIS:      return TR(PB_M_AXIS);
-    case PLANE_MOVE_DIRECTION: return TR(PB_M_WAY);
-    case PB_MOVE_TURNED:       return TR(PB_M_TURNED);
-    default:                   return TR(PB_M_SMALL);
-    }
-}
-
 /* ------------------------------------------------------------------ RUNS */
 
 /** @brief The positions RUDDER AUTO leaves out, by name. */
@@ -230,8 +219,11 @@ static void draw_checks(gfx_canvas_t *c)
 static void draw_head(gfx_canvas_t *c, const char *what, gfx_color_t ink)
 {
     char buf[64], name[48];
-    unsigned at = 0u;
-    const unsigned n = plane_batch_count(&pb.b, &at, NULL);
+    unsigned at = 0u, n = plane_batch_count(&pb.b, &at, NULL);
+    if (pb.b.step == (uint8_t)PLANE_STEP_CENTERING && pb.b.all) {
+        n = pb.row_n;               /* the row of the one hold */
+        at = n + 1u - plane_batch_waiting(&pb.b);
+    }
     (void)snprintf(buf, sizeof(buf), TR(PB_STEP_OF), at, n);
     gfx_text_in(c, gfx_rect_make(CX, PL_Y + 12, CW, 20), buf, UI_FONT_BAND,
                 UI_TEXT_DIM, 1, GFX_ALIGN_RIGHT);
@@ -261,30 +253,53 @@ static void draw_hold(gfx_canvas_t *c)
                    pb_ready(), f);
 }
 
+/** @brief Whether the batch's run has the angle node on the surface. */
+static bool with_node(void)
+{
+    return plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO;
+}
+
+/** @brief The first reason that keeps the hold back; NULL without one. */
+static const char *first_why(void)
+{
+    for (uint8_t i = 0u; i < pb.rows; ++i) {
+        if (pb.row[i].bad) {
+            return pb.row[i].why;
+        }
+    }
+    return NULL;
+}
+
 /** @brief CENTER. */
 static void draw_center(gfx_canvas_t *c)
 {
-    char buf[64];
-    const bool all = pb.b.all;
+    const bool all = pb.b.all, node = with_node();
     if (all) {
         line_at(c, CX, PL_Y + 12, CW, TR(PB_BEFORE), UI_FONT_BAND, UI_ACCENT);
-        (void)para(c, CX, PL_Y + 36, CW, 4, TR(PB_CENTER_ALL), UI_TEXT);
+        (void)para(c, CX, PL_Y + 36, CW, 4, 
+                   node ? TR(PB_CENTER_ALL) : TR(PB_CENTER_ALL_FREE),
+                   UI_TEXT);
     } else {
         draw_head(c, "", UI_TEXT);
         (void)para(c, CX, PL_Y + 62, CW, 3,
-                   pb.b.node_off ? TR(PB_CENTER_ONE_OFF) : TR(PB_CENTER_ONE),
-                   pb.b.node_off ? UI_WARN : UI_TEXT);
+                   !node             ? TR(PB_CENTER_ONE_FREE)
+                   : pb.b.node_off ? TR(PB_CENTER_ONE_OFF)
+                                     : TR(PB_CENTER_ONE),
+                   (node && pb.b.node_off) ? UI_WARN : UI_TEXT);
     }
     draw_checks(c);
-    const int y = PL_Y + 140 + (int)pb.rows * READY_ROW_H;
+    int y = PL_Y + 140 + (int)pb.rows * READY_ROW_H;
+    const char *why = first_why();
     if (pb.b.said && pb.have) {
-        (void)para(c, CX, y, CW, 3, pb.res.why, UI_DANGER);
-    } else if (all && pb.rows <= 4u) {
-        (void)para(c, CX, y, CW, 4, TR(PB_LINKAGE), UI_TEXT_DIM);
+        y = para(c, CX, y, CW, 2, pb_why_what((uint16_t)pb.res.code),
+                 UI_DANGER);
+        (void)para(c, CX, y, CW, 3, pb_why_check((uint16_t)pb.res.code),
+                   UI_TEXT);
+    } else if (why != NULL) {
+        (void)para(c, CX, y, CW, 4, why, UI_DANGER);
     } else if (all) {
-        (void)snprintf(buf, sizeof(buf), TR(PB_LEFT_N),
-                       plane_batch_waiting(&pb.b));
-        line_at(c, CX, y, CW, buf, UI_FONT_BAND, UI_TEXT_DIM);
+        y = para(c, CX, y, CW, 3, TR(PB_LINKAGE), UI_TEXT_DIM) + 6;
+        (void)para(c, CX, y, CW, 2, TR(PB_LEAVE_OUT), UI_TEXT);
     }
     button(c, PLANE_C_SKIP, 0, true, false);
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
@@ -295,12 +310,17 @@ static void draw_center(gfx_canvas_t *c)
 static void draw_ready(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
-    const bool angle = p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO;
-    draw_head(c, angle ? TR(PB_CLIP) : TR(PB_FREE), UI_ACCENT);
+    const bool maker = pb_asks_maker();
+    draw_head(c, maker ? TR(PB_WHICH_MAKER)
+                 : with_node() ? TR(PB_CLIP) : TR(PB_FREE), UI_ACCENT);
     line_at(c, CX, PL_Y + 92, CW, p->pos[pb.b.key].servo, UI_FONT_BODY,
             UI_TEXT);
     draw_checks(c);
-    if (pb_asks_maker()) {
+    if (maker) {
+        if (pb.failed == (uint8_t)PLANE_ST_OK) {
+            (void)para(c, CX, PL_Y + PL_CH - 58, CW, 2, TR(PB_MK_NONE_HOW),
+                       UI_TEXT_DIM);
+        }
         for (int i = 1; i < (int)PLANE_MAKERS; ++i) {
             button(c, PLANE_C_MAKER, i, true, false);
         }
@@ -346,7 +366,8 @@ static void draw_other(gfx_canvas_t *c)
         { SERVO_DIFF_ID, TX_PB_D_ID },
         { SERVO_DIFF_RANGE, TX_PB_D_RANGE },
     };
-    int y = para(c, CX, PL_Y + 96, CW, 2, TR(PB_OTHER), UI_WARN) + 4;
+    char buf[48];
+    int y = para(c, CX, PL_Y + 92, CW, 2, TR(PB_OTHER), UI_WARN) + 4;
     y = para(c, CX, y, CW, 3, TR(PB_OTHER_HOW), UI_TEXT) + 6;
     for (size_t i = 0u; i < sizeof(k_diff) / sizeof(k_diff[0]); ++i) {
         if ((pb.asked.diff & k_diff[i].bit) != 0u) {
@@ -355,6 +376,9 @@ static void draw_other(gfx_canvas_t *c)
             y += 22;
         }
     }
+    (void)snprintf(buf, sizeof(buf), TR(PB_ENDS_IN),
+                   (unsigned)(pb.asked.left_ms / 1000u));
+    line_at(c, CX, y + 8, CW, buf, UI_FONT_BAND, UI_TEXT_DIM);
     button(c, PLANE_C_TAKE, 0, true, false);
     button(c, PLANE_C_END_RUN, 0, true, false);
 }
@@ -364,8 +388,14 @@ static void draw_running(gfx_canvas_t *c)
 {
     char buf[80], port[8];
     const bool center = pb.b.step == (uint8_t)PLANE_STEP_CENTERING;
-    draw_head(c, center ? TR(PB_CENTERING) : TR(PB_RUNS), UI_DANGER);
-    if (pb.ask && pb.asked.kind == SERVO_ASK_SERVO) {
+    /* The comparison waits with every output off; the first move's question
+     * with the pulse on. */
+    const bool other = pb.ask && pb.asked.kind == SERVO_ASK_SERVO;
+    draw_head(c, center    ? TR(PB_CENTERING)
+                 : other   ? TR(PB_WAITS)
+                 : pb.ask  ? TR(PB_HOLDS)
+                           : TR(PB_RUNS), other ? UI_WARN : UI_DANGER);
+    if (other) {
         draw_other(c);
         draw_hold(c);
         return;
@@ -380,8 +410,10 @@ static void draw_running(gfx_canvas_t *c)
         draw_hold(c);
         return;
     }
-    (void)para(c, CX, PL_Y + 126, CW, 2, pb.st.phase, UI_TEXT);
-    if (pb.st.steps != 0u) {
+    if (!center) {
+        (void)para(c, CX, PL_Y + 126, CW, 2, pb.st.phase, UI_TEXT);
+    }
+    if (!center && pb.st.steps != 0u) {
         (void)snprintf(buf, sizeof(buf), TR(PB_STEP_OF),
                        (unsigned)pb.st.step, (unsigned)pb.st.steps);
         line_at(c, CX, PL_Y + 172, CW, buf, UI_FONT_BAND, UI_TEXT_DIM);
@@ -408,6 +440,21 @@ static void throws_text(plane_key_t key, char *buf, size_t n)
                    (double)-((a > b) ? b : a) / 10.0);
 }
 
+/** @brief A search's finding: "BINDS AT 1120us / 1890us", or the end that
+ *         does. */
+static void found_text(const plane_row_t *r, char *buf, size_t n)
+{
+    char at[24];
+    if (r->bound == 4u) {
+        (void)snprintf(at, sizeof(at), "%uus / %uus", (unsigned)r->bind_us[0],
+                       (unsigned)r->bind_us[1]);
+    } else {
+        (void)snprintf(at, sizeof(at), "%uus",
+                       (unsigned)r->bind_us[(r->bound == 3u) ? 1 : 0]);
+    }
+    (void)snprintf(buf, n, TR(PB_BINDS_AT), at);
+}
+
 /** @brief The figures of a position's last run. @return The y under them. */
 static int draw_figures(gfx_canvas_t *c, int y)
 {
@@ -418,7 +465,10 @@ static int draw_figures(gfx_canvas_t *c, int y)
         line_at(c, CX, y, CW, buf, UI_FONT_BAND, UI_TEXT);
         y += 24;
     }
-    if (r->ends) {
+    if (r->state == (uint8_t)PLANE_BINDS && r->bound > 1u) {
+        found_text(r, buf, sizeof(buf));
+        y = para(c, CX, y, CW, 2, buf, UI_TEXT) + 2;
+    } else if (r->ends) {
         (void)snprintf(buf, sizeof(buf), TR(PB_ENDS), (unsigned)r->end_us[0],
                        (unsigned)r->end_us[1]);
         line_at(c, CX, y, CW, buf, UI_FONT_BAND, UI_TEXT);
@@ -436,6 +486,24 @@ static int draw_figures(gfx_canvas_t *c, int y)
     return y;
 }
 
+/** @brief Where the angle node goes now; no line in a run without it.
+ *  @return The y under it. */
+static int draw_node(gfx_canvas_t *c, int y)
+{
+    char name[48], buf[96];
+    if (!with_node()) {
+        return y;
+    }
+    if (pb.b.node_off || !plane_batch_moves_on(&pb.b)) {
+        line_at(c, CX, y, CW, TR(PB_OFF), UI_FONT_BODY, UI_WARN);
+        return y + 34;
+    }
+    (void)snprintf(buf, sizeof(buf), TR(PB_NODE_TO),
+                   pl_pos_name(plane_ctl_plane(), plane_batch_after(&pb.b),
+                               name, sizeof(name)));
+    return para(c, CX, y, CW, 2, buf, UI_WARN) + 6;
+}
+
 /** @brief RESULT. */
 static void draw_result(gfx_canvas_t *c)
 {
@@ -443,9 +511,11 @@ static void draw_result(gfx_canvas_t *c)
         [PLANE_ENDED_PASS] = TX_PB_PASS, [PLANE_ENDED_FAIL] = TX_PB_FAIL,
         [PLANE_ENDED_STOP] = TX_PB_STOPPED,
         [PLANE_ENDED_ERROR] = TX_PB_ERROR, [PLANE_ENDED_MOVE] = TX_PB_KEPT,
+        [PLANE_ENDED_FREE] = TX_PB_FREE_END, [PLANE_ENDED_BINDS] = TX_PB_BINDS,
     };
     const plane_ended_t e = (plane_ended_t)pb.b.ended;
-    const gfx_color_t fill = e == PLANE_ENDED_PASS   ? UI_OK
+    const gfx_color_t fill = (e == PLANE_ENDED_PASS || e == PLANE_ENDED_FREE)
+                                 ? UI_OK
                              : e == PLANE_ENDED_FAIL ? UI_DANGER : UI_WARN;
     draw_head(c, "", UI_TEXT);
     const gfx_rect_t r = gfx_rect_make(CX, PL_Y + 68, CW, 52);
@@ -457,15 +527,14 @@ static void draw_result(gfx_canvas_t *c)
                 ui_is_light(fill) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
                 GFX_ALIGN_CENTER);
     int y = PL_Y + 132;
-    const char *why = (e == PLANE_ENDED_MOVE) ? pb_move_text(pb.move)
-                                              : pb.res.why;
-    if (why[0] != '\0') {
-        y = para(c, CX, y, CW, 4, why, UI_TEXT) + 6;
+    const uint16_t code = pb_row_now()->code;
+    if (code != 0u) {
+        y = para(c, CX, y, CW, 2, pb_why_what(code), UI_TEXT);
+        y = para(c, CX, y, CW, 3, pb_why_check(code), UI_TEXT_DIM) + 6;
+    } else if (e == PLANE_ENDED_FREE) {
+        y = para(c, CX, y, CW, 1, TR(PB_FREE_WHY), UI_TEXT) + 2;
     }
-    if (pb.b.node_off) {
-        line_at(c, CX, y, CW, TR(PB_OFF), UI_FONT_BODY, UI_WARN);
-        y += 34;
-    }
+    y = draw_node(c, y);
     (void)draw_figures(c, y);
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
     button(c, PLANE_C_FORGET, 0, true, false);
@@ -486,7 +555,10 @@ static void draw_by_hand(gfx_canvas_t *c)
                  : pb.b.side ? TR(PB_UP_AGAIN)
                              : TR(PB_SIDE), UI_ACCENT) + 6;
     if (look && pb.have) {
-        y = para(c, CX, y, CW, 3, pb.res.why, UI_DANGER) + 6;
+        y = para(c, CX, y, CW, 2, pb_why_what((uint16_t)pb.res.code),
+                 UI_DANGER);
+        y = para(c, CX, y, CW, 3, pb_why_check((uint16_t)pb.res.code),
+                 UI_TEXT) + 6;
     }
     y = para(c, CX, y, CW, 5,
              look       ? TR(PB_LOOK_HOW)
@@ -519,64 +591,110 @@ static void draw_by_hand(gfx_canvas_t *c)
 /** @brief The verdict of a position in a word, and its colour. */
 static const char *verdict(const plane_pos_t *pos, gfx_color_t *ink)
 {
+    *ink = UI_WARN;
+    (void)pl_state_ink(pos->state, ink);
     if (pos->servo[0] == '\0') {
         *ink = UI_TEXT_FAINT;
         return TR(PB_V_NONE);
     }
     switch ((plane_state_t)pos->state) {
-    case PLANE_PASSED:  *ink = UI_OK;       return TR(PB_V_PASSED);
-    case PLANE_FAILED:  *ink = UI_DANGER;   return TR(PB_V_FAILED);
+    case PLANE_PASSED:  return TR(PB_V_PASSED);
+    case PLANE_FREE:    return TR(PB_FREE_END);
+    case PLANE_BINDS:   return TR(PB_BINDS);
+    case PLANE_FAILED:  return TR(PB_V_FAILED);
     case PLANE_SKIPPED: *ink = UI_TEXT_DIM; return TR(PB_V_SKIPPED);
-    default:            *ink = UI_WARN;     return TR(PB_V_OPEN);
+    default:            return TR(PB_V_OPEN);
     }
 }
 
-/** @brief The list at the end: a row a position, 8 a column. */
+/** @brief A row's second line: what was measured, or why there is no
+ *         pass. */
+static void end_line(plane_key_t key, char *buf, size_t n)
+{
+    const plane_t *p = plane_ctl_plane();
+    const plane_row_t *r = &plane_ctl_batch()->row[key];
+    buf[0] = '\0';
+    if (p->pos[key].servo[0] == '\0') {
+        return;
+    }
+    if (!plane_batch_takes(p, key, (plane_run_t)p->run)) {
+        (void)snprintf(buf, n, "%s", TR(PB_NO_SURFACE));
+    } else if (r->code != 0u) {
+        (void)snprintf(buf, n, "%s", pb_why_what(r->code));
+    } else if (p->pos[key].state == (uint8_t)PLANE_SKIPPED
+               || p->pos[key].state == (uint8_t)PLANE_OPEN) {
+        return;
+    } else if (r->throws) {
+        throws_text(key, buf, n);
+    } else if (p->pos[key].state == (uint8_t)PLANE_BINDS && r->bound > 1u) {
+        found_text(r, buf, n);
+    } else if (r->ends) {
+        (void)snprintf(buf, n, TR(PB_ENDS), (unsigned)r->end_us[0],
+                       (unsigned)r->end_us[1]);
+    }
+}
+
+/** @brief A row of the END's list. */
+static void draw_end_row(gfx_canvas_t *c, int i, plane_key_t key)
+{
+    const plane_t *p = plane_ctl_plane();
+    const gfx_rect_t r = pb_end_row(i);
+    const bool again = !gfx_rect_empty(pl_rect(PLANE_C_AGAIN, (int)key));
+    const int right = r.x + r.w - (again ? 136 : 10);
+    char name[48], cut[48], line[80];
+    gfx_color_t ink = UI_TEXT;
+    const char *v = verdict(&p->pos[key], &ink);
+    const int vw = gfx_text_width(UI_FONT_BAND, v, 1);
+    ui_card(c, r, UI_PANEL);
+    gfx_fill_circle_aa(c, r.x + 14, r.y + 13, 6, ink);
+    ui_name_cut(pl_pos_name(p, key, name, sizeof(name)),
+                (right - vw - 10 - r.x - 30) / 10, cut, sizeof(cut));
+    line_at(c, r.x + 30, r.y + 3, right - vw - 10 - r.x - 30, cut,
+            UI_FONT_BAND, UI_TEXT);
+    gfx_text(c, right - vw, r.y + 3, v, UI_FONT_BAND, ink, 1);
+    end_line(key, line, sizeof(line));
+    line_at(c, r.x + 30, r.y + 23, right - r.x - 30, line, UI_FONT_BAND,
+            UI_TEXT_DIM);
+    button(c, PLANE_C_AGAIN, (int)key, true, false);
+}
+
+/** @brief The END: the list, and the plane with its results beside it where
+ *         the list leaves half the page. */
 static void draw_end(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);
     unsigned count[PLANE_STATE_COUNT] = { 0u };
-    const int w = (UI_PANEL_W - 3 * PL_X) / 2;
     for (size_t i = 0u; i < n; ++i) {
         const plane_pos_t *pos = &p->pos[keys[i]];
-        const plane_row_t *row = &plane_ctl_batch()->row[keys[i]];
-        const int x = PL_X + (int)(i / 8u) * (w + PL_X);
-        const int y = PL_Y + 40 + (int)(i % 8u) * 48;
-        char name[48], line[80];
-        gfx_color_t ink = UI_TEXT;
-        const char *v = verdict(pos, &ink);
-        ++count[(pos->servo[0] != '\0') ? pos->state : 0u];
-        ui_card(c, gfx_rect_make(x, y, w, 46), UI_PANEL);
-        gfx_fill_circle_aa(c, x + 14, y + 13, 6, ink);
-        line_at(c, x + 30, y + 3, w - 160,
-                pl_pos_name(p, keys[i], name, sizeof(name)), UI_FONT_BAND,
-                UI_TEXT);
-        gfx_text_in(c, gfx_rect_make(x + w - 130, y + 3, 120, 20), v,
-                    UI_FONT_BAND, ink, 1, GFX_ALIGN_RIGHT);
-        line[0] = '\0';
-        if (pos->state == (uint8_t)PLANE_PASSED && row->throws) {
-            throws_text(keys[i], line, sizeof(line));
-        } else if (pos->state == (uint8_t)PLANE_PASSED && row->ends) {
-            (void)snprintf(line, sizeof(line), TR(PB_ENDS),
-                           (unsigned)row->end_us[0], (unsigned)row->end_us[1]);
-        } else if (pos->state == (uint8_t)PLANE_SKIPPED
-                   && !plane_batch_takes(p, keys[i], (plane_run_t)p->run)) {
-            (void)snprintf(line, sizeof(line), "%s", TR(PB_NO_SURFACE));
-        } else if (pb.said[keys[i]][0] != '\0') {
-            (void)snprintf(line, sizeof(line), "%s", pb.said[keys[i]]);
-        } else if (row->code != 0u) {
-            (void)snprintf(line, sizeof(line), TR(PB_REASON),
-                           (unsigned)row->code);
+        if (pos->servo[0] != '\0') {
+            ++count[pos->state];
         }
-        line_at(c, x + 30, y + 23, w - 40, line, UI_FONT_BAND, UI_TEXT_DIM);
+        draw_end_row(c, (int)i, keys[i]);
     }
-    char head[80];
-    line_at(c, PL_X + 4, PL_Y + 6, 400, TR(PB_DONE), UI_FONT_BODY, UI_ACCENT);
-    (void)snprintf(head, sizeof(head), TR(PB_COUNTS), count[PLANE_PASSED],
-                   count[PLANE_FAILED], count[PLANE_SKIPPED]);
-    gfx_text_in(c, gfx_rect_make(420, PL_Y + 8, UI_PANEL_W - 434, 20), head,
+    if (n <= (size_t)PB_END_ROWS) {
+        const gfx_rect_t a = pb_end_row(PB_END_ROWS);
+        const gfx_rect_t box = gfx_rect_make(a.x, a.y, a.w,
+                                             PL_Y + PL_CH - a.y);
+        ui_card(c, box, UI_PANEL_SUNK);
+        pl_draw_small(c, gfx_rect_make(box.x + 8, box.y + 8, box.w - 16,
+                                       box.h - 16));
+    }
+    char head[96];
+    line_at(c, PL_X + 4, PL_Y + 6, 320, TR(PB_DONE), UI_FONT_BODY, UI_ACCENT);
+    if (p->run == (uint8_t)PLANE_RUN_LIMIT_RUN
+        && !plane_ctl_batch()->writes) {
+        (void)snprintf(head, sizeof(head), TR(PB_COUNTS_SEARCH),
+                       count[PLANE_FREE], count[PLANE_BINDS],
+                       count[PLANE_FAILED], count[PLANE_SKIPPED],
+                       count[PLANE_OPEN]);
+    } else {
+        (void)snprintf(head, sizeof(head), TR(PB_COUNTS_RUN),
+                       count[PLANE_PASSED], count[PLANE_FAILED],
+                       count[PLANE_SKIPPED], count[PLANE_OPEN]);
+    }
+    gfx_text_in(c, gfx_rect_make(340, PL_Y + 8, UI_PANEL_W - 354, 20), head,
                 UI_FONT_BAND, UI_TEXT, 1, GFX_ALIGN_RIGHT);
 }
 
@@ -602,7 +720,9 @@ void pb_draw_batch(gfx_canvas_t *c)
         pl_button(c, PLANE_C_DONE, 0, TR(PL_DONE), true, true);
         return;
     }
-    pl_draw_art(c, pb.b.key);
+    /* The row before the first servo is about all of them. */
+    pl_draw_art(c, (pb.b.all && pb.b.step == (uint8_t)PLANE_STEP_CENTER)
+                       ? PLANE_K_NONE : pb.b.key);
     ui_card(c, gfx_rect_make(PL_RX, PL_Y, PL_RW, PL_CH), UI_PANEL);
     switch ((plane_step_t)pb.b.step) {
     case PLANE_STEP_CENTER:    draw_center(c);  break;

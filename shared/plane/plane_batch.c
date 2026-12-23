@@ -118,9 +118,9 @@ static void go_to(plane_batch_t *b, plane_key_t key)
     settle(b, key);
 }
 
-/** @brief The next open position behind @p from, this one last; END without
+/** @brief The next open position behind @p from, this one last; NONE without
  *         one. */
-static void find_next(plane_batch_t *b, plane_key_t from)
+static plane_key_t open_after(const plane_batch_t *b, plane_key_t from)
 {
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = order(b, keys);
@@ -131,9 +131,19 @@ static void find_next(plane_batch_t *b, plane_key_t from)
     for (size_t i = 1u; i <= n; ++i) {
         const plane_key_t key = keys[(at + i) % n];
         if (open_at(b, key)) {
-            go_to(b, key);
-            return;
+            return key;
         }
+    }
+    return PLANE_K_NONE;
+}
+
+/** @brief To the next open position; END without one. */
+static void find_next(plane_batch_t *b, plane_key_t from)
+{
+    const plane_key_t key = open_after(b, from);
+    if (key != PLANE_K_NONE) {
+        go_to(b, key);
+        return;
     }
     b->said = false;
     b->node_off = false;
@@ -251,6 +261,24 @@ unsigned plane_batch_port(const plane_batch_t *b)
     return (b != NULL) ? port_of(b, b->key) : PLANE_PORT_NONE;
 }
 
+unsigned plane_batch_port_of(const plane_batch_t *b, plane_key_t key)
+{
+    return (b != NULL) ? port_of(b, key) : PLANE_PORT_NONE;
+}
+
+plane_key_t plane_batch_after(const plane_batch_t *b)
+{
+    return (b != NULL && b->p != NULL) ? open_after(b, b->key)
+                                       : PLANE_K_NONE;
+}
+
+bool plane_batch_moves_on(const plane_batch_t *b)
+{
+    const plane_key_t key = plane_batch_after(b);
+    return key != PLANE_K_NONE && b->centered[key]
+           && port_of(b, key) != PLANE_PORT_NONE;
+}
+
 unsigned plane_batch_count(const plane_batch_t *b, unsigned *at,
                            unsigned *left)
 {
@@ -294,6 +322,27 @@ bool plane_batch_center(plane_batch_t *b)
     }
     b->said = false;
     b->step = (uint8_t)PLANE_STEP_CENTERING;
+    return true;
+}
+
+bool plane_batch_leave_out(plane_batch_t *b, plane_key_t key)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_CENTER || !b->all
+        || !plane_batch_takes(b->p, key, (plane_run_t)b->p->run)
+        || port_of(b, key) == PLANE_PORT_NONE) {
+        return false;
+    }
+    if (b->waits[key]) {
+        (void)plane_set_result(b->p, key, PLANE_SKIPPED, NULL);
+        b->waits[key] = false;
+    } else if (b->p->pos[key].state == (uint8_t)PLANE_SKIPPED) {
+        (void)plane_set_result(b->p, key, PLANE_OPEN, NULL);
+        b->waits[key] = !b->centered[key];
+    } else {
+        return false;
+    }
+    b->said = false;
+    row_on(b);
     return true;
 }
 
@@ -386,18 +435,29 @@ bool plane_batch_done(plane_batch_t *b, plane_ended_t ended, const char *run)
     if (b == NULL || b->step != (uint8_t)PLANE_STEP_RUNNING) {
         return false;
     }
-    const plane_state_t st = ended == PLANE_ENDED_PASS   ? PLANE_PASSED
-                             : ended == PLANE_ENDED_FAIL ? PLANE_FAILED
-                                                         : PLANE_OPEN;
+    const plane_state_t st = ended == PLANE_ENDED_PASS    ? PLANE_PASSED
+                             : ended == PLANE_ENDED_FREE  ? PLANE_FREE
+                             : ended == PLANE_ENDED_BINDS ? PLANE_BINDS
+                             : ended == PLANE_ENDED_FAIL  ? PLANE_FAILED
+                                                          : PLANE_OPEN;
+    const bool done = st != PLANE_OPEN && st != PLANE_FAILED;
     if (plane_set_result(b->p, b->key, st, run) != PLANE_OK) {
         (void)plane_set_result(b->p, b->key, st, "");   /* no name it takes */
     }
     b->ended = (uint8_t)ended;
     b->said = true;
-    b->centered[b->key] = ended == PLANE_ENDED_PASS;
-    b->node_off = ended != PLANE_ENDED_PASS;
+    b->centered[b->key] = done;
+    b->node_off = !done;
     b->step = (uint8_t)PLANE_STEP_RESULT;
     return true;
+}
+
+void plane_batch_adrift(plane_batch_t *b)
+{
+    if (b != NULL && b->step == (uint8_t)PLANE_STEP_RESULT) {
+        b->centered[b->key] = false;
+        b->node_off = true;
+    }
 }
 
 bool plane_batch_next(plane_batch_t *b)

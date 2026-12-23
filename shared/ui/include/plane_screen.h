@@ -114,6 +114,7 @@ typedef enum {
     PLANE_C_START,      /**< RUNS: a new batch                            */
     PLANE_C_CONTINUE,   /**< RUNS: the plane's batch goes on              */
     PLANE_C_HOLD,       /**< BATCH: the 2s hold, STOP RUN while it runs   */
+    PLANE_C_AGAIN,      /**< the END: a position's REPEAT, by its key    */
     PLANE_C_REPEAT,     /**< BATCH: this servo again                      */
     PLANE_C_SKIP,       /**< BATCH: skip this position                    */
     PLANE_C_GO_ON,      /**< BATCH: the next step: NEXT, GO ON, PLUGGED IN */

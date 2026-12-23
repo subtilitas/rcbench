@@ -846,6 +846,18 @@ static servo_run_start_t begin(servo_run_kind_t kind)
     return SERVO_RUN_REFUSED;
 }
 
+/** @brief Whether the servo's supply still reads on: the OFF of the CENTER
+ *         before is on its way.  A start now would take that ON for its
+ *         own. */
+static bool feed_reads_on(void)
+{
+    if (nr_on()) {
+        return false;           /* the node's rail stays on between ports */
+    }
+    return lim_fixed_supply() ? prog5v_box_on()
+                              : lim_pd_feeds() && svs_pd_output_on();
+}
+
 servo_run_start_t servo_run_center_next(void)
 {
     const bool on = taken.own && !taken.giving
@@ -859,7 +871,7 @@ servo_run_start_t servo_run_center_next(void)
         row.open = false;
         return SERVO_RUN_NO_HOLD;
     }
-    if (svs_seq_busy() || going(SERVO_RUN_CENTER)) {
+    if (svs_seq_busy() || going(SERVO_RUN_CENTER) || feed_reads_on()) {
         return SERVO_RUN_BUSY;
     }
     const servo_run_start_t r = begin(SERVO_RUN_CENTER);
@@ -947,11 +959,11 @@ void svs_run_stopped(void)
 
 void servo_run_cancel(void)
 {
+    row.open = false;           /* between two ports nothing is in force */
     if (!taken.own || taken.giving) {
         return;
     }
     taken.press = NULL;
-    row.open = false;
     (void)node_test_end(SNT_END_TOUCH);
     svs_cancel();
 }

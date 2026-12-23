@@ -362,7 +362,10 @@ SOURCES = [
     "shared/ui/srvn_bus_draw.c",
     # PLANE: its screens, its driver, and the model and the file it edits.
     "shared/ui/plane/plane_art.c",
+    "shared/ui/plane/plane_batch_card.c",
     "shared/ui/plane/plane_batch_draw.c",
+    "shared/ui/plane/plane_batch_ready.c",
+    "shared/ui/plane/plane_batch_why.c",
     "shared/ui/plane/plane_batch_parts.c",
     "shared/ui/plane/plane_batch_run.c",
     "shared/ui/plane/plane_ctl.c",

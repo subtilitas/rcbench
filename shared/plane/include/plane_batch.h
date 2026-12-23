@@ -26,10 +26,11 @@
  *  - RESULT: how it ended.  Nothing goes on by itself from here.
  *  - END: no position is open.
  *
- * PASSED and FAILED are results of the servo.  A run that a person stopped,
+ * PASSED, FAILED, FREE and BINDS are results of the servo; FREE and BINDS are
+ * a search's findings.  A run that a person stopped,
  * an error ended or a wrong surface kept back leaves the position open.
- * After anything but a PASS the servo counts as not centered, and the angle
- * node comes off first (plane_batch_t's node_off): its next GO has a CENTER
+ * After anything but a PASS, FREE or BINDS the servo counts as not centered,
+ * and the angle node comes off first (plane_batch_t's node_off): its next GO has a CENTER
  * before it.
  *
  * What a batch keeps over a power loss is the plane's (plane.h) and the
@@ -73,6 +74,8 @@ typedef enum {
     PLANE_ENDED_STOP,     /**< a person ended it                         */
     PLANE_ENDED_ERROR,    /**< an error ended it, or it did not start    */
     PLANE_ENDED_MOVE,     /**< the first move is not the one stored      */
+    PLANE_ENDED_FREE,     /**< a search: neither end binds               */
+    PLANE_ENDED_BINDS,    /**< a search: an end binds                    */
 } plane_ended_t;
 
 /** @brief A batch.  Write it with the functions below only. */
@@ -149,6 +152,29 @@ void plane_batch_close(plane_batch_t *b);
 unsigned plane_batch_port(const plane_batch_t *b);
 
 /**
+ * @brief The port a position's servo is plugged in at now.
+ * @param b   The batch.
+ * @param key The position.
+ * @return It; PLANE_PORT_NONE for none.
+ */
+unsigned plane_batch_port_of(const plane_batch_t *b, plane_key_t key);
+
+/**
+ * @brief The position plane_batch_next() goes to.
+ * @param b The batch.
+ * @return It; PLANE_K_NONE for the END and without a batch.
+ */
+plane_key_t plane_batch_after(const plane_batch_t *b);
+
+/**
+ * @brief Whether the angle node goes straight from this surface to the next:
+ *        the next servo is plugged in and centered.
+ * @param b The batch.
+ * @return false too where no next one is.
+ */
+bool plane_batch_moves_on(const plane_batch_t *b);
+
+/**
  * @brief How far the batch is.
  * @param b    The batch.
  * @param at   Receives the position's place, from 1; may be NULL.
@@ -168,6 +194,16 @@ unsigned plane_batch_waiting(const plane_batch_t *b);
  * @return false in another step.
  */
 bool plane_batch_center(plane_batch_t *b);
+
+/**
+ * @brief The row before the first servo: leave a servo out before its first
+ *        pulse, its position skipped, or take one left out in again.
+ * @param b   The batch.
+ * @param key The position.
+ * @return false in another step, for one without a port, and for one that is
+ *         centered or has a result.
+ */
+bool plane_batch_leave_out(plane_batch_t *b, plane_key_t key);
 
 /**
  * @brief CENTERING's servo is done.  After a PASS the next one is under way,
@@ -216,6 +252,14 @@ bool plane_batch_go(plane_batch_t *b);
  * @return false in another step.
  */
 bool plane_batch_done(plane_batch_t *b, plane_ended_t ended, const char *run);
+
+/**
+ * @brief RESULT: the run was cut on its way back, its result stands, and the
+ *        servo is not at PULSE CENTER.  It is centered before its next GO,
+ *        the angle node off.
+ * @param b The batch.
+ */
+void plane_batch_adrift(plane_batch_t *b);
 
 /**
  * @brief The next open position: behind this one, else from the start, this

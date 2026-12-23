@@ -20,14 +20,16 @@
  * | position                | plane_key_text() |
  * | servo                   | the id |
  * | port                    | P1 to P4, S1 to S9: where it was plugged in; empty for none |
- * | state                   | open, passed, failed or skipped |
- * | reason                  | why the last run ended, servo_run_code_t's number; 0 for none |
+ * | state                   | open, passed, failed or skipped; free or binds: what a LIMIT RUN that searches found |
+ * | reason                  | why the last run ended, servo_run_code_t's number, or plane_why_t's from 900 on; 0 for none |
  * | up_left_deg to tolerance_deg | the goals of the run; empty for none |
- * | throw_1000us_deg, throw_2000us_deg | the throws measured; empty for none |
- * | end_1000us_us, end_2000us_us | where the servo binds, or the end of the range; empty for none |
+ * | throw_1000us_deg, throw_2000us_deg | the throws measured, up and left positive; empty for none |
+ * | end_1000us_us, end_2000us_us | the ends found: the last free pulse with its margin, or the end of the range; empty for none |
+ * | binds                   | which of them binds: none, 1000us, 2000us or both; empty where the ends are |
+ * | bind_1000us_us, bind_2000us_us | LIMIT RUN: the first pulse at which it binds; empty for a free end |
  * | idle_ma                 | the current of every servo plugged in, no pulse, before the run; empty where it was not measured |
  * | peak_ma                 | the highest current; empty for none |
- * | maker                   | kst, hitec_d or hitec_c: what a person chose for a label that names none; empty for none |
+ * | maker                   | kst, hitec_d, hitec_c or other: what a person chose for a label that names none; empty for none |
  * | family to drive         | the servo as the run left it (servo_ident_t); empty for none read |
  * | run                     | the run's CSV in Servos/<id>; empty for none |
  *
@@ -68,21 +70,41 @@ typedef enum {
     PLANE_MAKER_KST,      /**< KST or Chaservo            */
     PLANE_MAKER_HITEC_D,  /**< Hitec D series             */
     PLANE_MAKER_HITEC_C,  /**< classic Hitec              */
+    PLANE_MAKER_OTHER,    /**< none the bench programs    */
     PLANE_MAKERS          /**< the count                  */
 } plane_maker_t;
+
+/** @brief Why a position has no result, beside the reasons of a run
+ *         (servo_run_code_t, under 900).  The numbers are stable. */
+typedef enum {
+    PLANE_WHY_MOVE_SMALL = 901,  /**< the angle node saw no first move   */
+    PLANE_WHY_MOVE_AXIS = 902,   /**< it moved about the other axis      */
+    PLANE_WHY_MOVE_WAY = 903,    /**< it moved the other way             */
+    PLANE_WHY_MOVE_TURNED = 904, /**< the first run learned another axis
+                                      than the one it read               */
+    PLANE_WHY_NO_MOVE = 905,     /**< TEST: a move showed no movement in
+                                      the current                        */
+    PLANE_WHY_NO_PROG = 906,     /**< the bench cannot program the servo */
+} plane_why_t;
 
 /** @brief What a batch holds of a position beside the plane's own part. */
 typedef struct {
     char     servo[SERVO_ID_SIZE]; /**< whose figures these are; "" none  */
     uint8_t  port;           /**< where it was plugged in; 0 none         */
     uint8_t  state;          /**< a plane_state_t                         */
-    uint16_t code;           /**< servo_run_code_t's number               */
+    uint16_t code;           /**< servo_run_code_t's or plane_why_t's     */
     bool     goals_known;    /**< @c goals is the last run's              */
     plane_goals_t goals;     /**< its goals; the length is not kept       */
     bool     throws;         /**< @c throw_ddeg is known                  */
-    int16_t  throw_ddeg[2];  /**< at 1000us and at 2000us, 0.1°           */
+    int16_t  throw_ddeg[2];  /**< at 1000us and at 2000us, 0.1°, up and
+                                  left positive                           */
     bool     ends;           /**< @c end_us is known                      */
     uint16_t end_us[2];      /**< toward 1000us and toward 2000us, us     */
+    uint8_t  bound;          /**< with @c ends: 1, and 1 more where the end
+                                  toward 1000us binds, 2 more toward
+                                  2000us                                  */
+    uint16_t bind_us[2];     /**< LIMIT RUN: the first pulse at which each
+                                  binds, us; 0 free or not measured       */
     bool     idle;           /**< @c idle_ma is known                     */
     uint16_t idle_ma;        /**< mA                                      */
     uint16_t peak_ma;        /**< mA; 0 none                              */

@@ -44,7 +44,7 @@ static void full(bool node)
         plane_row_t *r = &g_d.row[keys[i]];
         memcpy(r->servo, g_p.pos[keys[i]].servo, sizeof(r->servo));
         r->port = (uint8_t)(1u + i % (node ? 9u : 4u));
-        r->state = (uint8_t)(i % 4u);
+        r->state = (uint8_t)(i % PLANE_STATE_COUNT);
         r->code = 318u;
         r->goals_known = true;
         r->goals = (plane_goals_t){ { 900u, 899u }, 50u, 50u, 0u };
@@ -53,6 +53,9 @@ static void full(bool node)
         r->throw_ddeg[1] = 5;
         r->end_us[0] = 1000u;
         r->end_us[1] = 2000u;
+        r->bound = (uint8_t)(1u + i % 4u);
+        r->bind_us[0] = 65535u;
+        r->bind_us[1] = 1u;
         r->idle_ma = 12345u;
         r->peak_ma = 12345u;
         r->maker = PLANE_MAKER_HITEC_D;
@@ -64,6 +67,13 @@ static void full(bool node)
                                     .reversion = true, .drive = 2u };
         (void)snprintf(r->run, sizeof(r->run), "rudder auto_999.csv");
     }
+}
+
+/* The glider's position in place @p i. */
+static plane_key_t keys_at(size_t i)
+{
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    return i < plane_list(&g_p, keys) ? keys[i] : PLANE_K_NONE;
 }
 
 /* Whether two batches are the same, every cell of them: as text. */
@@ -95,6 +105,11 @@ TEST_CASE(every_cell_comes_back)
         CHECK_STR_EQ(w->ident.model, "HS-5645MG-ABCDEF");
         CHECK_STR_EQ(w->ident.unit, "1234567");
         CHECK_EQ(w->idle_ma, 12345u);
+        CHECK_EQ(w->bind_us[0], 65535u);
+        CHECK_EQ(w->bind_us[1], 1u);
+        CHECK_EQ(g_e.row[keys_at(3u)].bound, 4u);
+        CHECK_EQ(g_e.row[keys_at(4u)].state, PLANE_FREE);
+        CHECK_EQ(g_e.row[keys_at(5u)].state, PLANE_BINDS);
         CHECK_EQ(plane_batch_format(&g_p, &g_d, g_text, n), 0u);
     }
     /* Nothing measured: empty cells, and nothing comes back. */

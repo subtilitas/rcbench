@@ -232,7 +232,7 @@ static void rows_ok(bool ready)
 
 /** @brief Results of positions behind the one shown. */
 static void result_at(plane_key_t key, plane_state_t st, int t0, int t1,
-                      const char *why)
+                      uint16_t code)
 {
     plane_row_t *r = &plane_ctl_batch()->row[key];
     (void)plane_set_result(plane_ctl_edit(), key, st, "");
@@ -244,7 +244,9 @@ static void result_at(plane_key_t key, plane_state_t st, int t0, int t1,
     r->end_us[1] = 2000u;
     r->idle = true;
     r->idle_ma = 46u;
-    (void)snprintf(pb.said[key], PB_SAID, "%s", why);
+    r->state = (uint8_t)st;
+    r->code = code;
+    r->bound = 1u;
 }
 
 /** @brief The steps of a batch: the state set, the driver standing still, so
@@ -254,7 +256,7 @@ static void pose_step(const char *what)
     plane_batch_t *b = &pb.b;
     pb.on = false;
     feed_meter();
-    result_at(PLANE_K_AILERON_L1, PLANE_PASSED, 199, -121, "");
+    result_at(PLANE_K_AILERON_L1, PLANE_PASSED, 199, -121, 0u);
     b->key = PLANE_K_AILERON_R1;
     b->all = false;
     memset(b->waits, 0, sizeof(b->waits));
@@ -267,18 +269,37 @@ static void pose_step(const char *what)
         b->all = true;
         b->key = PLANE_K_AILERON_L1;
         b->step = (uint8_t)PLANE_STEP_CENTER;
+        for (unsigned i = 0u; i < b->ports; ++i) {
+            b->waits[b->at[i]] = true;
+        }
         rows_ok(false);
-        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P1");
+        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value),
+                       "P1 P2 P3 P4");
+    } else if (strcmp(what, "left-out") == 0) {
+        (void)plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                               PLANE_OPEN, "");
+        (void)plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_R1,
+                               PLANE_SKIPPED, "");
+        b->all = true;
+        b->key = PLANE_K_AILERON_L1;
+        b->step = (uint8_t)PLANE_STEP_CENTER;
+        rows_ok(false);
+        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P1 P3 P4");
     } else if (strcmp(what, "centering") == 0) {
         b->all = true;
         b->step = (uint8_t)PLANE_STEP_CENTERING;
+        pb.row_n = 4u;
+        (void)plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                               PLANE_OPEN, "");
+        for (unsigned i = 1u; i < b->ports; ++i) {
+            b->waits[b->at[i]] = true;
+        }
         (void)snprintf(pb.st.phase, sizeof(pb.st.phase), "%s",
                        ui_servo_str(SERVO_STR_PH_CENTER));
     } else if (strcmp(what, "look") == 0) {
         b->step = (uint8_t)PLANE_STEP_LOOK;
         pb.have = true;
-        (void)snprintf(pb.res.why, sizeof(pb.res.why), "%s",
-                       ui_servo_str(SERVO_STR_L_WHY_NOT_SEEN));
+        pb.res.code = SERVO_RUN_C_NOT_SEEN;
     } else if (strcmp(what, "ready") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
@@ -289,11 +310,13 @@ static void pose_step(const char *what)
         (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                        TR(PB_T_NO_CARD));
         (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
-                       pl_store_text(PLANE_ST_NO_CARD));
+                       TR(PB_LOST));
         pb.failed = (uint8_t)PLANE_ST_NO_CARD;
     } else if (strcmp(what, "maker") == 0) {
         b->key = PLANE_K_ELEVATOR_2;
         b->at[2] = b->key;
+        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
+        result_at(PLANE_K_ELEVATOR_1, PLANE_PASSED, 181, -179, 0u);
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P3");
@@ -336,40 +359,84 @@ static void pose_step(const char *what)
         b->node_off = !pass;
         pb.move = what[0] == 'k' ? (uint8_t)PLANE_MOVE_DIRECTION : 0u;
         result_at(b->key, pass   ? PLANE_PASSED
-                          : fail ? PLANE_FAILED : PLANE_OPEN, -119, 198, "");
+                          : fail ? PLANE_FAILED : PLANE_OPEN, -119, 198,
+                  pass            ? 0u
+                  : fail          ? (uint16_t)SERVO_RUN_C_NO_EFFECT
+                  : what[0] == 's' ? (uint16_t)SERVO_RUN_C_STOP
+                                   : (uint16_t)PLANE_WHY_MOVE_WAY);
         if (fail) {
-            (void)snprintf(pb.res.why, sizeof(pb.res.why), "%s",
-                           ui_servo_str(SERVO_STR_RA_WHY_NO_EFFECT_HI));
             plane_ctl_batch()->row[b->key].idle_ma = 240u;
-        } else if (what[0] == 's') {
-            (void)snprintf(pb.res.why, sizeof(pb.res.why), "%s",
-                           ui_servo_str(servo_test_abort_str(
-                               SERVO_TEST_AB_OPERATOR)));
         }
         if (what[0] == 'k' || what[0] == 's') {
             plane_ctl_batch()->row[b->key].throws = false;
             plane_ctl_batch()->row[b->key].ends = false;
         }
+    } else if (strcmp(what, "pass-plugged") == 0
+               || strcmp(what, "pass-last") == 0) {
+        /* A servo plugged in for the batch: its dot has the port. */
+        const bool last = what[5] == 'l';
+        b->step = (uint8_t)PLANE_STEP_RESULT;
+        b->ended = (uint8_t)PLANE_ENDED_PASS;
+        b->key = last ? PLANE_K_RUDDER_1 : PLANE_K_ELEVATOR_2;
+        b->at[2] = PLANE_K_ELEVATOR_2;
+        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
+        result_at(PLANE_K_ELEVATOR_1, PLANE_PASSED, 181, -179, 0u);
+        result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 178, -182, 0u);
+        if (last) {
+            result_at(PLANE_K_RUDDER_1, PLANE_PASSED, 251, -248, 0u);
+        }
+    } else if (strncmp(what, "search-", 7) == 0) {
+        plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        plane_ctl_batch()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        plane_ctl_batch()->writes = false;
+        const bool end = strcmp(what, "search-end") == 0;
+        const bool binds = strcmp(what, "search-binds") == 0;
+        b->step = (uint8_t)(end ? PLANE_STEP_END : PLANE_STEP_RESULT);
+        b->ended = (uint8_t)(binds ? PLANE_ENDED_BINDS : PLANE_ENDED_FREE);
+        result_at(PLANE_K_AILERON_L1, PLANE_FREE, 0, 0, 0u);
+        plane_ctl_batch()->row[PLANE_K_AILERON_L1].throws = false;
+        result_at(b->key, (binds || end) ? PLANE_BINDS : PLANE_FREE, 0, 0,
+                  0u);
+        plane_row_t *r = &plane_ctl_batch()->row[b->key];
+        r->throws = false;
+        if (binds || end) {
+            r->bound = 4u;
+            r->bind_us[0] = 1120u;
+            r->bind_us[1] = 1890u;
+        }
+        if (end) {
+            result_at(PLANE_K_ELEVATOR_1, PLANE_FREE, 0, 0, 0u);
+            result_at(PLANE_K_ELEVATOR_2, PLANE_BINDS, 0, 0, 0u);
+            plane_ctl_batch()->row[PLANE_K_ELEVATOR_2].bound = 2u;
+            plane_ctl_batch()->row[PLANE_K_ELEVATOR_2].bind_us[0] = 1085u;
+            result_at(PLANE_K_RUDDER_1, PLANE_FAILED, 0, 0,
+                      (uint16_t)SERVO_RUN_C_NOT_AT_REST);
+            result_at(PLANE_K_OTHER_1, PLANE_SKIPPED, 0, 0, 0u);
+            b->key = PLANE_K_NONE;
+        }
     } else if (strcmp(what, "plug") == 0) {
         b->key = PLANE_K_ELEVATOR_2;
         b->step = (uint8_t)PLANE_STEP_PLUG;
         pb.plug = 1u;
-        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, "");
-        result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0, "");
+        b->at[2] = PLANE_K_ELEVATOR_1;
+        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
+        result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0, 0u);
     } else if (strcmp(what, "side") == 0) {
         b->key = PLANE_K_RUDDER_1;
+        b->at[0] = PLANE_K_ELEVATOR_2;
         b->step = (uint8_t)PLANE_STEP_SIDE;
-        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, "");
-        result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0, "");
-        result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 181, -179, "");
+        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
+        result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0, 0u);
+        result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 181, -179, 0u);
     } else if (strcmp(what, "end") == 0) {
         b->step = (uint8_t)PLANE_STEP_END;
+        b->at[0] = PLANE_K_ELEVATOR_2;
         b->key = PLANE_K_NONE;
-        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, "");
+        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
         result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0,
-                  ui_servo_str(SERVO_STR_RA_WHY_NO_EFFECT_HI));
-        result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 181, -179, "");
-        result_at(PLANE_K_RUDDER_1, PLANE_PASSED, 251, -248, "");
+                  (uint16_t)SERVO_RUN_C_NO_EFFECT);
+        result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 181, -179, 0u);
+        result_at(PLANE_K_RUDDER_1, PLANE_PASSED, 251, -248, 0u);
     }
     /* The comparison waits in the programmer's session, the bench SAFE. */
     ui_bench_status_t st = *ui_router_status();
@@ -405,7 +472,7 @@ static void pose_batch(const char *what)
     frames(6);
     if (strcmp(what, "again") == 0) {
         pb.on = false;
-        result_at(PLANE_K_AILERON_L1, PLANE_PASSED, 199, -121, "");
+        result_at(PLANE_K_AILERON_L1, PLANE_PASSED, 199, -121, 0u);
         plane_ctl_edited();
         plane_ctl_ask_save(false);
         frames(4);

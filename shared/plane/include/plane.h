@@ -330,6 +330,9 @@ typedef enum {
     PLANE_PASSED,          /**< passed                                  */
     PLANE_FAILED,          /**< failed                                  */
     PLANE_SKIPPED,         /**< skipped by the operator                 */
+    PLANE_FREE,            /**< LIMIT RUN, search only: neither end binds */
+    PLANE_BINDS,           /**< the same: an end binds; a finding, not a
+                                pass                                    */
     PLANE_STATE_COUNT
 } plane_state_t;
 

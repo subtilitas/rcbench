@@ -1,8 +1,10 @@
 /**
  * @file
  * @brief The batch of the PLANE screen: its driver, plane_batch_run.c, which
- *        ties the steps (plane_batch.h) to the runs (servo_run.h) and to the
- *        card (plane_ctl.h); its controls, plane_batch_parts.c; the drawing,
+ *        ties the steps (plane_batch.h) to the runs (servo_run.h);
+ *        what a run needs, plane_batch_ready.c; the card (plane_ctl.h),
+ *        plane_batch_card.c; the reasons in words, plane_batch_why.c;
+ *        its controls, plane_batch_parts.c; the drawing,
  *        plane_batch_draw.c.  Private to shared/ui/plane.
  *
  * The driver's frame (pb_tick()) does one thing at a time: it puts the
@@ -29,8 +31,9 @@
 #define PB_IDLE_MA 200u
 /** @brief READY rows at most. */
 #define PB_ROWS 7
-/** @brief Bytes of a reason kept for the list at the END. */
-#define PB_SAID 64
+/** @brief A standard servo's highest supply, 0.1V: a TEST past it is named
+ *         before the hold. */
+#define PB_STD_DV 60u
 /** @brief How long a row's port waits to be ready before the hold is asked
  *         again, ms. */
 #define PB_NEXT_MS 2500
@@ -91,13 +94,10 @@ typedef struct {
     servo_run_ask_t asked;  /**< what it asks                            */
     uint8_t       move;     /**< a plane_move_t or PB_MOVE_TURNED that ended
                                  the run; PLANE_MOVE_OK for none         */
-    bool          up_neg;   /**< the run's angle is negative for up      */
     bool          have;     /**< @c res is the step's                    */
     servo_run_result_t res; /**< the last end                            */
     uint8_t       plug;     /**< PLUG's port; 0 none proposed yet        */
-    char          said[PLANE_KEYS][PB_SAID]; /**< why each position's last run
-                                 ended, in the language of then; "" for none
-                                 and one of before this visit            */
+    uint8_t       row_n;    /**< servos in CENTER's row as its hold ended */
     pb_check_t    row[PB_ROWS]; /**< READY's rows                        */
     uint8_t       rows;     /**< how many                                */
     /* the card */
@@ -111,12 +111,13 @@ extern pb_t pb;
 
 /* ---------------------------------------------------- plane_batch_run.c */
 
-/** @brief RUNS opens: the plane's last batch is read. */
-void pb_open_runs(void);
-/** @brief START A NEW BATCH. */
-void pb_start(void);
-/** @brief CONTINUE BATCH. */
-void pb_continue(void);
+/** @brief The batch's step.  @return It. */
+plane_step_t pb_step(void);
+/** @brief The row of the position the step is about.  @return It; the first
+ *         one's for none. */
+plane_row_t *pb_row_now(void);
+/** @brief The configuration went under the run: an error's end. */
+void pb_run_lost(void);
 /** @brief Off the page: what runs ends, the bench SAFE. */
 void pb_close(void);
 /** @brief The frame.  @param dt_s Its time, s. */
@@ -151,6 +152,14 @@ void pb_other(bool take);
 void pb_maker(uint8_t maker);
 /** @brief The direction is asked anew at the next run. */
 void pb_forget(void);
+/* --------------------------------------------------- plane_batch_card.c */
+
+/** @brief RUNS opens: the plane's last batch is read. */
+void pb_open_runs(void);
+/** @brief START A NEW BATCH. */
+void pb_start(void);
+/** @brief CONTINUE BATCH. */
+void pb_continue(void);
 /** @brief SAVE AGAIN. */
 void pb_save_again(void);
 /**
@@ -161,12 +170,39 @@ void pb_save_again(void);
  * @return true when it was the batch's.
  */
 bool pb_answer(plane_req_op_t op, plane_st_t st, const plane_file_res_t *file);
+/** @brief A result, a skip or a choice is to be on the card. */
+void pb_owe_save(void);
+/** @brief The next of the two files on its way, one at a time. */
+void pb_save_tick(void);
+
+/* -------------------------------------------------- plane_batch_ready.c */
+
 /** @brief Whether the maker of the position's servo has to be asked.
  *  @return true while it is not known */
 bool pb_asks_maker(void);
 /** @brief Whether a kind of run cannot run on this bench.
  *  @param run The kind.  @return why; NULL when it can */
 const char *pb_run_why(plane_run_t run);
+/** @brief Whether the step has a run.  @param center Receives whether it is
+ *         a CENTER.  @return false for one a person's hands are at. */
+bool pb_wants(bool *center);
+/** @brief The configuration goes; what it stands in for comes back in the
+ *         next frames. */
+void pb_drop_cfg(void);
+/** @brief The step's configuration in force; another one's goes first. */
+void pb_cfg_tick(void);
+/** @brief READY's rows for the step now. */
+void pb_rows_tick(void);
+
+/* ---------------------------------------------------- plane_batch_why.c */
+
+/** @brief What happened, for a number of the batch's file, 32 cells.
+ *  @param code servo_run_code_t's or plane_why_t's.
+ *  @return The text; "" for 0. */
+const char *pb_why_what(uint16_t code);
+/** @brief What to check then, 84 cells.
+ *  @param code See pb_why_what().  @return The text; "" for 0. */
+const char *pb_why_check(uint16_t code);
 
 /* -------------------------------------------------- plane_batch_parts.c */
 
@@ -176,6 +212,12 @@ const char *pb_run_why(plane_run_t run);
 int pb_parts(plane_part_t *out, int n, int max);
 /** @brief The place of READY row @p i.  @param i From 0.  @return It. */
 gfx_rect_t pb_check_rect(int i);
+/** @brief Rows of a column of the END's list. */
+#define PB_END_ROWS 8
+/** @brief The place of row @p i of the END's list.  A tap on it does
+ *         nothing yet: its place is the servo's run.
+ *  @param i From 0.  @return It. */
+gfx_rect_t pb_end_row(int i);
 /** @brief A control tapped.  @param p It.  @return false for another's. */
 bool pb_act(const plane_part_t *p);
 /** @brief A control's words, for the drawing and the M5Stack Dial.
@@ -186,10 +228,14 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n);
 
 /* --------------------------------------------------- plane_batch_draw.c */
 
-/** @brief Why a run was kept back on its first move, short.
- *  @param move @c pb_t.move.  @return The text; "" for OK. */
-const char *pb_move_text(uint8_t move);
-
+/** @brief The colour of a position's result, for its dot and its word.
+ *  @param state A plane_state_t.
+ *  @param ink   Receives it.
+ *  @return false for one without a result. */
+bool pl_state_ink(uint8_t state, gfx_color_t *ink);
+/** @brief The plane, its surfaces and its dots, without labels.
+ *  @param c The canvas.  @param box Where; scaled to fit, centered. */
+void pl_draw_small(gfx_canvas_t *c, gfx_rect_t box);
 /** @brief RUNS.  @param c The canvas of the body. */
 void pb_draw_runs(gfx_canvas_t *c);
 /** @brief BATCH.  @param c The canvas of the body. */

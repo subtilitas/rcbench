@@ -5233,9 +5233,6 @@ UI_TEXT(PB_WRITING, 0,
 UI_TEXT(PB_NO_GOALS, 94,
     "SET THE ANGLES OF THIS SURFACE FIRST: ANGLES ON THE PLANE",
     "SETZE ZUERST DEN AUSSCHLAG DIESES RUDERS: AUSSCHLAG AM MODELL")
-UI_TEXT(PB_MAKER_WHY, 94,
-    "THE LABEL NAMES NO MAKER: CHOOSE IT BELOW",
-    "DAS ETIKETT NENNT KEINEN HERSTELLER: WÄHLE IHN UNTEN")
 UI_TEXT(PB_T_NOT_SET, 0,
     "NOT SET",
     "FEHLT")
@@ -5260,9 +5257,6 @@ UI_TEXT(PB_L_CARD, 0,
 UI_TEXT(PB_L_MAKER, 0,
     "MAKER",
     "HERSTELLER")
-UI_TEXT(PB_HITEC_OLD, 0,
-    "HITEC",
-    "HITEC")
 UI_TEXT(PB_SEARCH, 0,
     "SEARCH ONLY",
     "NUR SUCHEN")
@@ -5371,15 +5365,12 @@ UI_TEXT(PB_LINKAGE, 0,
 UI_TEXT(PB_CENTERING, 0,
     "TO THE CENTER",
     "ZUR MITTE")
-UI_TEXT(PB_LEFT_N, 0,
-    "%u TO GO",
-    "NOCH %u")
 UI_TEXT(PB_LOOK, 0,
     "LOOK AT THIS SERVO",
     "SIEH DIR DIESES SERVO AN")
 UI_TEXT(PB_LOOK_HOW, 0,
-    "Everything is off. Check plug, port and linkage. Then repeat, skip, or go on.",
-    "Alles ist aus. Prüfe Stecker, Port und Anlenkung. Dann wiederholen, überspringen oder weiter.")
+    "Everything is off. Repeat it, skip it, or go on after your look.",
+    "Alles ist aus. Wiederhole es, überspringe es oder geh nach dem Prüfen weiter.")
 UI_TEXT(PB_PLUG, 0,
     "PLUG THIS SERVO IN",
     "STECKE DIESES SERVO EIN")
@@ -5449,12 +5440,6 @@ UI_TEXT(PB_KEPT, 0,
 UI_TEXT(PB_OFF, 0,
     "TAKE THE NODE OFF",
     "NIMM DAS MODUL AB")
-UI_TEXT(PB_SKIP_ONE, 0,
-    "SKIP: %s",
-    "OHNE: %s")
-UI_TEXT(PB_NO_SURFACE, 0,
-    "NO SURFACE",
-    "KEIN RUDER")
 UI_TEXT(PB_FOOT, 0,
     "BATCH %03u: %s",
     "SERIE %03u: %s")
@@ -5467,27 +5452,81 @@ UI_TEXT(PB_IDLE, 0,
 UI_TEXT(PB_IDLE_HIGH, 0,
     "The servos plugged in draw %umA at rest.",
     "Die gesteckten Servos ziehen in Ruhe %umA.")
-UI_TEXT(PB_REASON, 0,
-    "REASON %u",
-    "GRUND %u")
-UI_TEXT(PB_M_SMALL, 0,
-    "THE ANGLE NODE DID NOT MOVE: IS IT ON THIS SURFACE?",
-    "DAS WINKELMODUL BEWEGTE SICH NICHT: SITZT ES AN DIESEM RUDER?")
-UI_TEXT(PB_M_AXIS, 0,
-    "THE NODE SITS TURNED BY 90°, OR ON ANOTHER SURFACE",
-    "DAS MODUL SITZT UM 90° GEDREHT ODER AM FALSCHEN RUDER")
-UI_TEXT(PB_M_WAY, 0,
-    "IT MOVED THE OTHER WAY: NODE TURNED ROUND, OR ANOTHER SURFACE",
-    "ANDERE RICHTUNG: MODUL ANDERSHERUM ODER FALSCHES RUDER")
-UI_TEXT(PB_M_TURNED, 0,
-    "DIRECTION AND NODE AXIS ARE KNOWN NOW: REPEAT",
-    "RICHTUNG UND MODULACHSE SIND JETZT BEKANNT: WIEDERHOLEN")
+UI_TEXT(PB_NO_SURFACE, 0,
+    "NO SURFACE",
+    "KEIN RUDER")
+UI_TEXT(PB_LOST, 94,
+    "NO SD CARD: THE LAST RESULT IS NOT SAVED",
+    "KEINE SD-KARTE: DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT")
+UI_TEXT(PB_NOT_KEPT, 94,
+    "THE LAST RESULT IS NOT SAVED: SAVE IT AGAIN BELOW",
+    "DAS LETZTE ERGEBNIS IST NICHT GESPEICHERT: SPEICHERE ES UNTEN")
+UI_TEXT(PB_LEAVE_OUT, 0,
+    "Tap a servo to leave it out.",
+    "Tippe ein Servo an, um es auszulassen.")
+UI_TEXT(PB_CENTER_ALL_FREE, 0,
+    "Surfaces free. The servos go to the center, one by one, then all is off.",
+    "Ruder frei. Die Servos fahren einzeln zur Mitte, dann ist alles aus.")
+UI_TEXT(PB_CENTER_ONE_FREE, 0,
+    "Surface free. The servo goes to the center, then all is off.",
+    "Ruder frei. Das Servo fährt zur Mitte, dann ist alles aus.")
+UI_TEXT(PB_WAITS, 0,
+    "IT WAITS FOR YOUR ANSWER",
+    "ES WARTET AUF DEINE ANTWORT")
+UI_TEXT(PB_HOLDS, 0,
+    "IT HOLDS: HANDS OFF",
+    "ES HÄLT: HÄNDE WEG")
+UI_TEXT(PB_TO_LIST, 0,
+    "TO THE LIST",
+    "ZUR LISTE")
+UI_TEXT(PB_NODE_TO, 0,
+    "MOVE THE NODE TO %s",
+    "MODUL UMSETZEN: %s")
+UI_TEXT(PB_WHICH_MAKER, 0,
+    "WHAT IS ON THE SERVO?",
+    "WAS STEHT AUF DEM SERVO?")
+UI_TEXT(PB_MAKER_WHY, 94,
+    "THE LABEL DOES NOT SAY WHICH PROGRAMMER FITS: CHOOSE BELOW",
+    "DAS ETIKETT SAGT NICHT, WELCHER PROGRAMMER PASST: WÄHLE UNTEN")
+UI_TEXT(PB_MK_KST, 0,
+    "KST / CHASERVO",
+    "KST / CHASERVO")
+UI_TEXT(PB_MK_HITEC_D, 0,
+    "HITEC D-SERIES",
+    "HITEC D-SERIE")
+UI_TEXT(PB_MK_HITEC, 0,
+    "OTHER HITEC",
+    "ANDERES HITEC")
+UI_TEXT(PB_MK_NONE, 0,
+    "NONE OF THEM",
+    "KEINS DAVON")
+UI_TEXT(PB_MK_NONE_HOW, 0,
+    "NONE OF THEM: the bench cannot program it. It is skipped.",
+    "KEINS DAVON: nicht programmierbar, wird ausgelassen.")
+UI_TEXT(PB_FREE_END, 0,
+    "FREE",
+    "FREI")
+UI_TEXT(PB_BINDS, 0,
+    "BINDS",
+    "BLOCKIERT")
+UI_TEXT(PB_FREE_WHY, 0,
+    "No end binds.",
+    "Kein Ende blockiert.")
+UI_TEXT(PB_BINDS_AT, 0,
+    "BINDS AT %s",
+    "BLOCKIERT BEI %s")
+UI_TEXT(PB_COUNTS_RUN, 0,
+    "%u PASSED, %u FAILED, %u SKIPPED, %u OPEN",
+    "%u BESTANDEN, %u FEHLER, %u ENTFALLEN, %u OFFEN")
+UI_TEXT(PB_COUNTS_SEARCH, 0,
+    "%u FREE, %u BINDS, %u FAILED, %u SKIPPED, %u OPEN",
+    "%u FREI, %u BLOCKIERT, %u FEHLER, %u ENTFALLEN, %u OFFEN")
+UI_TEXT(PB_HV_WHY, 94,
+    "%u.%uV: ONLY A SERVO MADE FOR HIGH VOLTAGE (HV) TAKES MORE THAN 6.0V",
+    "%u.%uV: ÜBER 6.0V NUR MIT EINEM SERVO FÜR HOCHVOLT (HV)")
 UI_TEXT(PB_DONE, 0,
     "THE BATCH IS DONE",
     "DIE SERIE IST FERTIG")
-UI_TEXT(PB_COUNTS, 0,
-    "%u PASSED, %u FAILED, %u SKIPPED",
-    "%u BESTANDEN, %u FEHLER, %u ENTFALLEN")
 UI_TEXT(PB_V_PASSED, 0,
     "PASSED",
     "BESTANDEN")
@@ -5503,6 +5542,353 @@ UI_TEXT(PB_V_OPEN, 0,
 UI_TEXT(PB_V_NONE, 0,
     "NO SERVO",
     "KEIN SERVO")
+/* Why a servo of a batch has no pass: what happened, 32 cells, and what to
+ * check (plane_batch_why.c). */
+UI_TEXT(PBW_STOP, 32,
+    "You pressed STOP",
+    "Du hast STOP gedrückt")
+UI_TEXT(PBW_LEFT, 32,
+    "The page was left",
+    "Die Seite wurde verlassen")
+UI_TEXT(PBW_SETTINGS, 32,
+    "A setting changed under it",
+    "Eine Einstellung änderte sich")
+UI_TEXT(PBW_DECLINED, 32,
+    "You ended it at the question",
+    "Du hast bei der Frage beendet")
+UI_TEXT(PBW_NO_ANSWER, 32,
+    "No answer within 30s",
+    "Keine Antwort in 30s")
+UI_TEXT(PBW_BENCH_STOP, 32,
+    "The bench stopped it",
+    "Der Prüfstand hat gestoppt")
+UI_TEXT(PBW_DISARMED, 32,
+    "The bench went SAFE",
+    "Der Prüfstand ging auf SAFE")
+UI_TEXT(PBW_LINK, 32,
+    "The IOmcu was gone",
+    "Der IOmcu war weg")
+UI_TEXT(PBW_TOUCH, 32,
+    "The touch panel lost a touch",
+    "Eine Berührung ging verloren")
+UI_TEXT(PBW_NO_SWITCH, 32,
+    "The bench did not switch",
+    "Der Prüfstand schaltete nicht")
+UI_TEXT(PBW_SUPPLY_LOST, 32,
+    "The supply does not answer",
+    "Die Versorgung antwortet nicht")
+UI_TEXT(PBW_SUPPLY_TRIP, 32,
+    "The supply switched itself off",
+    "Die Versorgung schaltete ab")
+UI_TEXT(PBW_SUPPLY_OFF, 32,
+    "The supply went off",
+    "Die Versorgung ging aus")
+UI_TEXT(PBW_SUPPLY_STALE, 32,
+    "The supply stopped reporting",
+    "Die Versorgung meldet nichts")
+UI_TEXT(PBW_SUPPLY_NOT_ON, 32,
+    "The supply did not come on",
+    "Die Versorgung ging nicht an")
+UI_TEXT(PBW_SUPPLY_SET, 32,
+    "The supply took no voltage",
+    "Spannung nicht übernommen")
+UI_TEXT(PBW_SUPPLY_CAP, 32,
+    "The supply cannot give that",
+    "Das kann die Versorgung nicht")
+UI_TEXT(PBW_SUPPLY_CC, 32,
+    "The supply is at its limit",
+    "Versorgung an der Stromgrenze")
+UI_TEXT(PBW_SUPPLY_CHANGED, 32,
+    "The voltage changed",
+    "Die Spannung änderte sich")
+UI_TEXT(PBW_RAIL_LOW, 32,
+    "No voltage at the servo",
+    "Keine Spannung am Servo")
+UI_TEXT(PBW_METER_STALE, 32,
+    "The current meter fell silent",
+    "Der Strommesser verstummte")
+UI_TEXT(PBW_METER_RESET, 32,
+    "The current meter restarted",
+    "Strommesser startete neu")
+UI_TEXT(PBW_METER_SILENT, 32,
+    "The current meter is silent",
+    "Der Strommesser antwortet nicht")
+UI_TEXT(PBW_METER_EMPTY, 32,
+    "The meter shows no current",
+    "Der Strommesser misst nichts")
+UI_TEXT(PBW_METER_SETUP, 32,
+    "The current meter lost its setup",
+    "Strommesser: Werte verloren")
+UI_TEXT(PBW_METER_OTHER, 32,
+    "Another meter took over",
+    "Ein anderer Messer übernahm")
+UI_TEXT(PBW_AS5600_SILENT, 32,
+    "The AS5600 gives no angle",
+    "Der AS5600 gibt keinen Winkel")
+UI_TEXT(PBW_AS5600_GAPS, 32,
+    "The AS5600 drops out",
+    "Der AS5600 setzt aus")
+UI_TEXT(PBW_IMU_SILENT, 32,
+    "The IMU gives no angle",
+    "Der IMU gibt keinen Winkel")
+UI_TEXT(PBW_IMU_GAPS, 32,
+    "The IMU drops out",
+    "Der IMU setzt aus")
+UI_TEXT(PBW_ANGLE_SILENT, 32,
+    "The angle node gives no angle",
+    "Winkelmodul gibt keinen Winkel")
+UI_TEXT(PBW_ANGLE_GAPS, 32,
+    "The angle node drops out",
+    "Das Winkelmodul setzt aus")
+UI_TEXT(PBW_ANGLE_LOST, 32,
+    "The angle was lost",
+    "Der Winkel ging verloren")
+UI_TEXT(PBW_NODE_LOST, 32,
+    "The servo node was gone",
+    "Das Servomodul war weg")
+UI_TEXT(PBW_NODE_LATE, 32,
+    "The servo node reports too late",
+    "Das Servomodul meldet zu spät")
+UI_TEXT(PBW_NODE_LEFT, 32,
+    "The servo node went SAFE",
+    "Das Servomodul ging auf SAFE")
+UI_TEXT(PBW_NODE_STALL, 32,
+    "The servo node saw a stall",
+    "Servomodul: Servo blockiert")
+UI_TEXT(PBW_NODE_SESSION, 32,
+    "The servo node cut the reading",
+    "Servomodul brach Lesen ab")
+UI_TEXT(PBW_NODE_RANGE, 32,
+    "The node's port allows less",
+    "Port am Modul erlaubt weniger")
+UI_TEXT(PBW_NODE_TRIP, 32,
+    "The servo node cut the voltage",
+    "Servomodul schaltete Strom ab")
+UI_TEXT(PBW_NODE_RAIL, 32,
+    "The node gave no voltage",
+    "Modul gab keine Spannung")
+UI_TEXT(PBW_NODE_PREP, 32,
+    "The servo node took no settings",
+    "Servomodul nahm Werte nicht an")
+UI_TEXT(PBW_NODE_CARD, 32,
+    "The hold at the node was missing",
+    "Am Modul wurde nicht gehalten")
+UI_TEXT(PBW_NODE_CMD, 32,
+    "The servo node took no command",
+    "Servomodul nahm keinen Befehl an")
+UI_TEXT(PBW_NODE_SAFE, 32,
+    "SAFE was pressed at the node",
+    "SAFE am Servomodul gedrückt")
+UI_TEXT(PBW_NODE_ERROR, 32,
+    "The servo node had an error",
+    "Fehler am Servomodul")
+UI_TEXT(PBW_PROG, 32,
+    "The servo stopped answering",
+    "Das Servo antwortet nicht mehr")
+UI_TEXT(PBW_NO_SERVO, 32,
+    "The servo does not answer",
+    "Das Servo antwortet nicht")
+UI_TEXT(PBW_WRITE, 32,
+    "The servo took no value",
+    "Das Servo nahm keinen Wert an")
+UI_TEXT(PBW_WRITE_CAP, 32,
+    "No fit after all its writes",
+    "Passt trotz aller Versuche nicht")
+UI_TEXT(PBW_OTHER_VALUES, 32,
+    "The servo kept other values",
+    "Das Servo behielt andere Werte")
+UI_TEXT(PBW_MAPPING, 32,
+    "The servo's ends are unclear",
+    "Enden des Servos unklar")
+UI_TEXT(PBW_RESERVE, 32,
+    "This servo takes no reserve",
+    "Servo kennt keine Reserve")
+UI_TEXT(PBW_CURRENT, 32,
+    "The current was too high",
+    "Der Strom war zu hoch")
+UI_TEXT(PBW_CLIPPED, 32,
+    "The current passed the meter",
+    "Strom über dem Messbereich")
+UI_TEXT(PBW_STALL, 32,
+    "The servo was blocked",
+    "Das Servo war blockiert")
+UI_TEXT(PBW_BINDS, 32,
+    "It jams before its angle",
+    "Ruder klemmt vor dem Ausschlag")
+UI_TEXT(PBW_NOT_STILL, 32,
+    "The surface did not come to rest",
+    "Das Ruder kam nicht zur Ruhe")
+UI_TEXT(PBW_NOT_AT_REST, 32,
+    "The servo did not come to rest",
+    "Das Servo kam nicht zur Ruhe")
+UI_TEXT(PBW_SEARCH_LONG, 32,
+    "The search took too long",
+    "Die Suche dauerte zu lange")
+UI_TEXT(PBW_SMALLEST, 32,
+    "It jams even at the least throw",
+    "Klemmt schon bei wenig Weg")
+UI_TEXT(PBW_STILL_BINDS, 32,
+    "It still jams after programming",
+    "Klemmt auch nach dem Schreiben")
+UI_TEXT(PBW_NO_STOP, 32,
+    "No end found after the write",
+    "Kein Ende nach dem Schreiben")
+UI_TEXT(PBW_BEFORE_NEUTRAL, 32,
+    "It jams before the center",
+    "Es klemmt schon vor der Mitte")
+UI_TEXT(PBW_NEUTRAL, 32,
+    "The servo's center is off",
+    "Servo-Mitte liegt falsch")
+UI_TEXT(PBW_RANGE, 32,
+    "The servo needs wider pulses",
+    "Servo braucht weitere Pulse")
+UI_TEXT(PBW_REGISTER, 32,
+    "The servo cannot turn that far",
+    "So weit dreht das Servo nicht")
+UI_TEXT(PBW_NO_EFFECT, 32,
+    "New ends, the surface stays",
+    "Neue Enden, Ruder bleibt gleich")
+UI_TEXT(PBW_VALUE_FAR, 32,
+    "A value was far from the rest",
+    "Ein Wert lag weit daneben")
+UI_TEXT(PBW_VERIFY, 32,
+    "The angle missed at the end",
+    "Ausschlag passte am Ende nicht")
+UI_TEXT(PBW_STOP_SHORT, 32,
+    "The surface stops too early",
+    "Das Ruder stößt zu früh an")
+UI_TEXT(PBW_LIMITS, 32,
+    "A limit of the test was passed",
+    "Ein Grenzwert ist überschritten")
+UI_TEXT(PBW_NOT_SEEN, 32,
+    "No servo seen at this port",
+    "Kein Servo an diesem Port")
+UI_TEXT(PBW_LOADED, 32,
+    "The servo pushes at the center",
+    "Servo drückt in der Mitte")
+UI_TEXT(PBW_REFUSED, 32,
+    "It could not start",
+    "Start nicht möglich")
+UI_TEXT(PBW_START_PWM, 32,
+    "No pulse at the port",
+    "Kein Puls am Port")
+UI_TEXT(PBW_START_5V, 32,
+    "The 5V did not come on",
+    "Die 5V gingen nicht an")
+UI_TEXT(PBW_START_PD, 32,
+    "The supply did not come on",
+    "Die Versorgung ging nicht an")
+UI_TEXT(PBW_START_ARM, 32,
+    "The bench did not arm",
+    "Prüfstand ging nicht auf ARMED")
+UI_TEXT(PBW_START_RUN, 32,
+    "The run did not start",
+    "Der Lauf startete nicht")
+UI_TEXT(PBW_START_FAILSAFE, 32,
+    "The bench is in failsafe",
+    "Der Prüfstand ist im Failsafe")
+UI_TEXT(PBW_W_MOVE_SMALL, 32,
+    "The angle node did not move",
+    "Winkelmodul bewegte sich nicht")
+UI_TEXT(PBW_W_MOVE_AXIS, 32,
+    "The node turned the wrong way",
+    "Modul drehte um andere Achse")
+UI_TEXT(PBW_W_MOVE_WAY, 32,
+    "The surface went the other way",
+    "Das Ruder ging andersherum")
+UI_TEXT(PBW_W_MOVE_TURNED, 32,
+    "The first move is known now",
+    "Die erste Bewegung ist bekannt")
+UI_TEXT(PBW_W_NO_MOVE, 32,
+    "No movement seen in the current",
+    "Keine Bewegung im Strom")
+UI_TEXT(PBW_W_NO_PROG, 32,
+    "Not a servo the bench programs",
+    "Servo nicht programmierbar")
+UI_TEXT(PBC_AGAIN, 84,
+    "Repeat it.",
+    "Wiederhole den Lauf.")
+UI_TEXT(PBC_LINK, 84,
+    "Check the cable between panel and IOmcu, then repeat.",
+    "Prüfe das Kabel zwischen Panel und IOmcu, dann wiederhole.")
+UI_TEXT(PBC_SUPPLY, 84,
+    "Check the supply: plug, power bank or adapter. Then repeat.",
+    "Prüfe die Versorgung: Stecker, Powerbank oder Netzteil. Dann wiederhole.")
+UI_TEXT(PBC_SHORT, 84,
+    "Check the servo and its lead for a short. Then repeat.",
+    "Prüfe Servo und Kabel auf einen Kurzschluss. Dann wiederhole.")
+UI_TEXT(PBC_SET, 84,
+    "Check the settings in SUPPLY, then repeat.",
+    "Prüfe die Werte in NETZTEIL, dann wiederhole.")
+UI_TEXT(PBC_METER, 84,
+    "Check the wiring of the INA3221, then repeat.",
+    "Prüfe die Verdrahtung des INA3221, dann wiederhole.")
+UI_TEXT(PBC_ANGLE, 84,
+    "Check that the angle node is on, charged and near.",
+    "Prüfe, ob das Winkelmodul an, geladen und in der Nähe ist.")
+UI_TEXT(PBC_SENSOR, 84,
+    "Check the sensor and its plug, then repeat.",
+    "Prüfe den Sensor und seinen Stecker, dann wiederhole.")
+UI_TEXT(PBC_SNODE, 84,
+    "Check that the servo node is on, charged and near.",
+    "Prüfe, ob das Servomodul an, geladen und in der Nähe ist.")
+UI_TEXT(PBC_SNODE2, 84,
+    "Look at the servo node's own display, then repeat.",
+    "Sieh auf das Display des Servomoduls, dann wiederhole.")
+UI_TEXT(PBC_PLUG, 84,
+    "Check plug, port and maker of the servo.",
+    "Prüfe Stecker, Port und Hersteller des Servos.")
+UI_TEXT(PBC_WRITE, 84,
+    "Check the plug and keep the supply on. Then repeat.",
+    "Prüfe den Stecker, lass die Versorgung an. Dann wiederhole.")
+UI_TEXT(PBC_LINKAGE, 84,
+    "Check the linkage: does something touch or jam?",
+    "Prüfe die Anlenkung: Stößt oder klemmt etwas?")
+UI_TEXT(PBC_HORN, 84,
+    "Move the linkage at the servo horn, or ask for smaller angles.",
+    "Hänge die Anlenkung am Servohebel um oder wähle kleinere Ausschläge.")
+UI_TEXT(PBC_NODEON, 84,
+    "Is the angle node firm on this surface? Check it, then repeat.",
+    "Sitzt das Winkelmodul fest auf diesem Ruder? Prüfe es, dann wiederhole.")
+UI_TEXT(PBC_PULSE, 84,
+    "Set PULSE MIN and MAX wider in SERVO, then repeat.",
+    "Stelle in SERVO PULSE MIN und MAX weiter, dann wiederhole.")
+UI_TEXT(PBC_NEUTRAL, 84,
+    "Check the servo's NEUTRAL in its programmer.",
+    "Prüfe NEUTRAL des Servos im Programmer.")
+UI_TEXT(PBC_BLOCK, 84,
+    "Turn the surface by hand, all off: it has to move freely.",
+    "Bewege das Ruder von Hand, alles aus: Es muss leicht gehen.")
+UI_TEXT(PBC_READY, 84,
+    "Look at the red row on the card.",
+    "Sieh auf die rote Zeile der Karte.")
+UI_TEXT(PBC_PORT, 84,
+    "Check the port in OUTPUTS, then repeat.",
+    "Prüfe den Port in OUTPUTS, dann wiederhole.")
+UI_TEXT(PBC_STAY, 84,
+    "Stay on this page while it runs, then repeat.",
+    "Bleib auf dieser Seite, solange es läuft, dann wiederhole.")
+UI_TEXT(PBC_FAILSAFE, 84,
+    "Reset STOP on the panel, then repeat.",
+    "Setze STOP am Panel zurück, dann wiederhole.")
+UI_TEXT(PBC_REPORT, 84,
+    "Its report in FILES names the limit.",
+    "Der Bericht in DATEIEN nennt ihn.")
+UI_TEXT(PBC_PLUGIN, 84,
+    "Check that the servo is plugged in here, the right way round.",
+    "Steckt das Servo hier, und richtig herum? Prüfe es.")
+UI_TEXT(PBC_TURNED, 84,
+    "Clip it on as last time, on this surface. Then repeat.",
+    "Klemme es wie beim letzten Mal auf dieses Ruder. Dann wiederhole.")
+UI_TEXT(PBC_WRONG, 84,
+    "Is the node turned round, or on another surface?",
+    "Sitzt das Modul andersherum oder auf einem anderen Ruder?")
+UI_TEXT(PBC_NOWGO, 84,
+    "Repeat it: the next run goes on without the question.",
+    "Wiederhole: Der nächste Lauf kommt ohne die Frage aus.")
+UI_TEXT(PBC_NOPROG, 84,
+    "SEARCH ONLY and TEST work with it.",
+    "NUR SUCHEN und der Test gehen damit.")
 UI_TEXT(PL_E_NO_CARD, 94,
     "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
     "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")

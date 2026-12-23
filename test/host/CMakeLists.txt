@@ -272,6 +272,12 @@ rcbench_suite(plane_file)
 # A plane's batch: its steps, its file and the file's place on the card.
 rcbench_suite(plane_batch)
 rcbench_suite(plane_batch_file)
+# Whole batches on a simulated plane, by the PLANE screen's controls.
+foreach(t plane_batch_run plane_batch_ways)
+    rcbench_suite(${t})
+    target_include_directories(test_${t} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+endforeach()
 # The planes on the card, their drawing and PLANE's screens.
 rcbench_suite(plane_store)
 rcbench_suite(plane_art)

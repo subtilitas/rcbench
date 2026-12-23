@@ -1,0 +1,581 @@
+/**
+ * @file test_plane_batch_ways.c
+ * @brief The ways of a batch beside the straight one, on the simulated plane
+ *        of plane_batch_run_rig.h: a servo that is not there, the wrong one
+ *        and the wrong surface, a maker nobody knows, a servo left out, the
+ *        card pulled out, and the power gone at every step.
+ *
+ * The failures this is about: a value written to a servo that is not the
+ * one expected; a GO without the last result on the card; a result lost, or
+ * one invented, after a power loss.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "plane_batch_run_rig.h"
+
+#include <stdlib.h>
+
+static plane_t g_p;
+static plane_batch_data_t g_d;
+
+/* A new batch up to the first READY. */
+static void to_ready(plane_run_t run, bool writes)
+{
+    bp_up();
+    bp_open();
+    bp_start(run, writes);
+    bp_center();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
+}
+
+/* GO on the surface shown, to its PASS. */
+static void pass(void)
+{
+    bp_go();
+    CHECK(bp_run_out());
+    if (pb.b.ended != (uint8_t)PLANE_ENDED_PASS) {
+        T_FAIL("ended %u: %s", pb.b.ended, pb.res.why);
+    }
+    bp_ms(300u);
+}
+
+TEST_CASE(a_hold_let_go_early_or_slid_off_starts_nothing)
+{
+    bp_up();
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bp_ready());
+    const unsigned rises = g_p5_rises;
+    bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+    bp_ms(1900u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+    bp_ms(3000u);
+    bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+    bp_ms(500u);
+    ev(20, 20, TOUCH_EVENT_MOVE, 1);
+    bp_ms(3000u);
+    ev(20, 20, TOUCH_EVENT_UP, 1);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(g_p5_rises, rises);
+    CHECK_EQ(ra.arms, 0u);
+    /* The release of the hold that started it stops nothing. */
+    bp_hold();
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTERING);
+    bp_down();
+}
+
+TEST_CASE(a_servo_that_is_not_there_waits_for_a_look)
+{
+    bp_up();
+    bp.servo[PLANE_K_AILERON_R1].dead = true;
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    bp_center();
+    CHECK_EQ(pb.b.step, PLANE_STEP_LOOK);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
+    CHECK_EQ(pb.res.code, SERVO_RUN_C_NOT_SEEN);
+    CHECK(pb.b.centered[PLANE_K_AILERON_L1]);
+    bp_all_off("not seen");
+    CHECK(!bp_shows(PLANE_C_HOLD, 0));
+    /* Again with the plug in: the rest of the row on one hold. */
+    bp.servo[PLANE_K_AILERON_R1].dead = false;
+    ra.fixed = false;
+    bp_tap(PLANE_C_REPEAT, 0);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    bp_all_off("asked again");
+    bp_center();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    bp_down();
+    /* Skipped: it is on the card, and the row goes on by a new hold. */
+    bp_up();
+    bp.servo[PLANE_K_AILERON_R1].dead = true;
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    bp_center();
+    bp_tap(PLANE_C_SKIP, 0);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(pb.b.key, PLANE_K_RUDDER_1);
+    bp_all_off("skipped");
+    CHECK(bp_plane(&g_p));
+    CHECK_EQ(g_p.pos[PLANE_K_AILERON_R1].state, PLANE_SKIPPED);
+    bp_down();
+}
+
+/* One tap on its dot, and the servo gets no pulse. */
+TEST_CASE(a_servo_left_out_is_not_driven)
+{
+    bp_up();
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK_STR_EQ(pb.row[0].value, "P1 P2 P3");
+    bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    CHECK_STR_EQ(pb.row[0].value, "P1 P3");
+    bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    CHECK_STR_EQ(pb.row[0].value, "P1 P2 P3");
+    bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    CHECK(bp_ready());
+    bp_hold();
+    bool p2 = false;
+    for (int i = 0; i < 2000 && pb_driven(); ++i) {
+        bp_ms(20u);
+        p2 = p2 || (bp_port == 1u && g_p5_page.drive);
+    }
+    CHECK(!p2);
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK(!pb.b.centered[PLANE_K_AILERON_R1]);
+    CHECK(bp_plane(&g_p));
+    CHECK_EQ(g_p.pos[PLANE_K_AILERON_R1].state, PLANE_SKIPPED);
+    bp_down();
+}
+
+/* The node on another surface, or turned round, in a later run: it ends
+ * before a write. */
+TEST_CASE(a_later_run_on_the_wrong_surface_writes_nothing)
+{
+    to_ready(PLANE_RUN_RUDDER_AUTO, true);
+    pass();
+    for (int way = 0; way < 3; ++way) {
+        bp_tap(PLANE_C_REPEAT, 0);
+        if (pb.b.step == PLANE_STEP_CENTER) {
+            bp_clip(PLANE_K_NONE);
+            bp_center();
+        }
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        bp_servo_t *s = &bp.servo[PLANE_K_AILERON_L1];
+        s->neg = way == 1;
+        s->axis = way == 2 ? 1u : 0u;
+        bp_clip(way == 0 ? PLANE_K_ELEVATOR_1 : PLANE_K_AILERON_L1);
+        CHECK(bp_ready());
+        const unsigned writes = g_rig.sim.n_writes;
+        bp_hold();
+        CHECK(bp_run_out());
+        CHECK_EQ(pb.b.ended, PLANE_ENDED_MOVE);
+        CHECK_EQ(g_rig.sim.n_writes, writes);
+        CHECK_EQ(pb_row_now()->code, way == 0   ? PLANE_WHY_MOVE_SMALL
+                                     : way == 1 ? PLANE_WHY_MOVE_WAY
+                                                : PLANE_WHY_MOVE_AXIS);
+        bp_all_off("the wrong surface");
+        CHECK(pb.b.node_off);
+        bp_ms(300u);
+        CHECK(bp_plane(&g_p));
+        CHECK_EQ(g_p.pos[PLANE_K_AILERON_L1].state, PLANE_OPEN);
+    }
+    /* Asked anew: the node as it is now is the one that counts. */
+    bp_tap(PLANE_C_FORGET, 0);
+    CHECK(!plane_ctl_plane()->pos[PLANE_K_AILERON_L1].learned.known);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    bp_down();
+}
+
+/* A node on its other axis at the very first run: the run ends before a
+ * write, and the next GO needs no question. */
+TEST_CASE(a_first_run_on_the_other_axis_learns_it)
+{
+    bp_up();
+    for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+        bp.servo[k].axis = 1u;
+    }
+    bp_open();
+    bp_start(PLANE_RUN_RUDDER_AUTO, true);
+    bp_center();
+    const unsigned writes = g_rig.sim.n_writes;
+    bp_go();
+    CHECK(bp_run_out());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_MOVE);
+    CHECK_EQ(pb_row_now()->code, PLANE_WHY_MOVE_TURNED);
+    CHECK_EQ(g_rig.sim.n_writes, writes);
+    bp_tap(PLANE_C_REPEAT, 0);
+    bp_clip(PLANE_K_NONE);
+    bp_center();
+    bp_go();
+    bool asked = false;
+    for (int i = 0; i < 12000 && pb_driven(); ++i) {
+        bp_ms(50u);
+        asked = asked || pb.ask;
+    }
+    CHECK(!asked);
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+    /* The next surface starts from the axis learned. */
+    bp_tap(PLANE_C_GO_ON, 0);
+    pass();
+    bp_down();
+}
+
+/* Another servo than the last batch left at this position: asked before the
+ * first write, every output off meanwhile. */
+TEST_CASE(another_servo_is_asked_about_before_a_write)
+{
+    for (int take = 0; take < 3; ++take) {
+        to_ready(PLANE_RUN_LIMIT_RUN, true);
+        pass();
+        bp_tap(PLANE_C_REPEAT, 0);
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        /* Its pulses changed since. */
+        kst_image_t img = rig_servo();
+        uint16_t raw = 0u;
+        CHECK(kst_field_raw_from_display(KST_F_PULSE_LOWER, 10500, &raw));
+        CHECK(kst_field_set(&img, KST_F_PULSE_LOWER, raw));
+        memcpy(g_rig.sim.reg, img.r, sizeof(img.r));
+        const unsigned writes = g_rig.sim.n_writes;
+        CHECK(bp_ready());
+        bp_hold();
+        for (int i = 0; i < 6000 && pb_driven() && !pb.ask; ++i) {
+            bp_ms(50u);
+        }
+        CHECK(pb.ask);
+        CHECK_EQ(pb.asked.kind, SERVO_ASK_SERVO);
+        CHECK((pb.asked.diff & SERVO_DIFF_RANGE) != 0u);
+        CHECK_EQ(g_rig.sim.n_writes, writes);
+        bp_ms(500u);
+        CHECK(!ra.armed);
+        if (take == 0) {
+            bp_tap(PLANE_C_TAKE, 0);
+            CHECK(bp_run_out());
+            CHECK(pb.b.ended == PLANE_ENDED_PASS
+                  || pb.b.ended == PLANE_ENDED_FAIL);
+        } else {
+            if (take == 1) {
+                bp_tap(PLANE_C_END_RUN, 0);
+            }
+            CHECK(bp_run_out());        /* or 30s without an answer */
+            CHECK_EQ(pb.b.ended, PLANE_ENDED_STOP);
+            CHECK_EQ(pb_row_now()->code, take == 1 ? SERVO_RUN_C_DECLINED
+                                                   : SERVO_RUN_C_NO_ANSWER);
+            CHECK_EQ(g_rig.sim.n_writes, writes);
+        }
+        bp_all_off("another servo");
+        bp_down();
+    }
+}
+
+/* A label that names no maker: asked before the first GO of a run that
+ * writes; the answer stays, in the next batch too. */
+TEST_CASE(a_maker_nobody_knows_is_asked_once)
+{
+    bp_up();
+    bp_open();
+    CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                             "ACME-00001", NULL), PLANE_OK);
+    CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_R1,
+                             "ACME-00002", NULL), PLANE_OK);
+    bp_start(PLANE_RUN_LIMIT_RUN, true);
+    bp_center();
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
+    CHECK(bp_shows(PLANE_C_MAKER, PLANE_MAKER_KST));
+    bp_ms(500u);
+    CHECK(!pb_ready());
+    bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+    bp_ms(2500u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    scr->cancel();
+    bp_tap(PLANE_C_MAKER, PLANE_MAKER_KST);
+    CHECK(!bp_shows(PLANE_C_MAKER, PLANE_MAKER_KST));
+    pass();
+    bp_tap(PLANE_C_GO_ON, 0);
+    /* NONE OF THEM: skipped with its reason, no servo touched. */
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
+    bp_tap(PLANE_C_MAKER, PLANE_MAKER_OTHER);
+    CHECK_EQ(pb.b.key, PLANE_K_RUDDER_1);
+    bp_ms(500u);
+    CHECK(bp_batch(1u, &g_d));
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].maker, PLANE_MAKER_KST);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].maker, PLANE_MAKER_OTHER);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].state, PLANE_SKIPPED);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].code, PLANE_WHY_NO_PROG);
+    /* The next batch asks neither again. */
+    CHECK(scr->back());
+    bp_ms(500u);
+    bp_tap(PLANE_C_BATCH, 0);
+    bp_ms(500u);
+    bp_tap(PLANE_C_WRITES, 1);
+    bp_tap(PLANE_C_START, 0);
+    bp_ms(500u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    CHECK_STR_EQ(pb.row[0].value, "P1 P3");
+    CHECK(bp_batch(2u, &g_d));
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].code, PLANE_WHY_NO_PROG);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].maker, PLANE_MAKER_KST);
+    bp_down();
+}
+
+/* The other servos on the same 5V: measured before the pulse, and kept. */
+TEST_CASE(the_current_at_rest_is_measured_before_the_pulse)
+{
+    to_ready(PLANE_RUN_LIMIT_RUN, false);
+    bp_others_a = 0.25f;
+    bp_go();
+    CHECK(bp_run_out());
+    bp_ms(300u);
+    CHECK(bp_batch(1u, &g_d));
+    const plane_row_t *r = &g_d.row[PLANE_K_AILERON_L1];
+    CHECK(r->idle);
+    /* The model's servo at rest draws 120mA itself. */
+    CHECK(r->idle_ma >= 350u && r->idle_ma < 390u);
+    CHECK(r->idle_ma > PB_IDLE_MA);
+    bp_down();
+}
+
+/* The card pulled out in a run: the run goes to its end, its result is
+ * kept here, and no GO before it is on the card again. */
+TEST_CASE(a_card_pulled_out_keeps_the_next_go_back)
+{
+    to_ready(PLANE_RUN_LIMIT_RUN, false);
+    bp_go();
+    bp_ms(5000u);
+    g_card.mounted = false;
+    CHECK(bp_run_out());
+    bp_ms(500u);
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_FREE);
+    CHECK(pb.failed != PLANE_ST_OK);
+    bp_tap(PLANE_C_GO_ON, 0);
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    bp_ms(1000u);
+    CHECK(!pb_ready());
+    CHECK_STR_EQ(pb.row[1].why, TR(PB_LOST));
+    bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+    bp_ms(2500u);
+    scr->cancel();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK_STR_EQ(ui_router_alert(), TR(PB_LOST));
+    g_card.mounted = true;
+    ++g_card.mount;
+    bp_ms(500u);
+    if (bp_shows(PLANE_C_SAVE_AGAIN, 0)) {
+        bp_tap(PLANE_C_SAVE_AGAIN, 0);
+    }
+    bp_ms(500u);
+    CHECK(bp_plane(&g_p));
+    CHECK_EQ(g_p.pos[PLANE_K_AILERON_L1].state, PLANE_FREE);
+    CHECK(bp_ready());
+    bp_down();
+}
+
+/* No card, or a full one: no batch starts, and the plane has none. */
+TEST_CASE(no_batch_starts_without_its_file)
+{
+    for (int full = 0; full < 2; ++full) {
+        bp_up();
+        bp_open();
+        if (full != 0) {
+            g_card.room = 1u;
+        } else {
+            g_card.mounted = false;
+            bp_ms(100u);
+        }
+        bp_tap(PLANE_C_START, 0);
+        bp_ms(1000u);
+        CHECK_EQ(pl_v.page, PLANE_PAGE_RUNS);
+        CHECK_EQ(pb.b.step, PLANE_STEP_NONE);
+        CHECK_EQ(plane_ctl_plane()->run, PLANE_RUN_NONE);
+        CHECK(!pb.starting);
+        CHECK(ui_router_alert() != NULL);
+        bp_down();
+    }
+}
+
+/* ------------------------------------------------------- the power is gone */
+
+/** @brief The card at a moment, and what had a result on the screen. */
+typedef struct {
+    pcard_t card;                  /**< as it was                        */
+    uint8_t state[PLANE_KEYS];     /**< the results the person had seen
+                                        more than 200ms before           */
+    uint8_t shown[PLANE_KEYS];     /**< and those of this moment         */
+} moment_t;
+
+#define MOMENTS 160
+static moment_t *g_m;
+static int g_n;
+
+/* The panel starts with the card of moment @p m: the plane reads, its batch
+ * goes on, no result is lost but the one of that moment, none is new, and
+ * nothing is driven before a hold. */
+static void restart(int m)
+{
+    const moment_t *w = &g_m[m];
+    bp_up();
+    g_card = w->card;
+    g_card.mounted = true;
+    bp_open();
+    g_p = *plane_ctl_plane();
+    for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+        const uint8_t is = g_p.pos[k].state;
+        if (is != w->state[k] && is != w->shown[k]) {
+            T_FAIL("moment %d: %s reads %u, was %u, %u", m,
+                   plane_key_text((plane_key_t)k), is, w->state[k],
+                   w->shown[k]);
+        }
+    }
+    if (g_p.run == (uint8_t)PLANE_RUN_NONE) {
+        bp_down();
+        return;
+    }
+    if (pb.file == (uint8_t)PB_FILE_BAD) {
+        T_FAIL("moment %d: the batch does not read", m);
+    }
+    bp_tap(PLANE_C_CONTINUE, 0);
+    bp_ms(500u);
+    CHECK_EQ(pl_v.page, PLANE_PAGE_BATCH);
+    CHECK(pb.b.step == PLANE_STEP_CENTER || pb.b.step == PLANE_STEP_PLUG
+          || pb.b.step == PLANE_STEP_SIDE || pb.b.step == PLANE_STEP_END);
+    for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+        const uint8_t is = plane_ctl_plane()->pos[k].state;
+        if (is != w->shown[k] && is != w->state[k]) {
+            T_FAIL("moment %d: %s goes on with %u", m,
+                   plane_key_text((plane_key_t)k), is);
+        }
+    }
+    bp_all_off("after a restart");
+    bp_down();
+}
+
+/* Remember this moment. */
+static void keep(void)
+{
+    static uint8_t last[PLANE_KEYS], old[PLANE_KEYS];
+    static uint32_t since;
+    if (g_n >= MOMENTS) {
+        return;
+    }
+    moment_t *w = &g_m[g_n];
+    w->card = g_card;
+    for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+        w->shown[k] = plane_ctl_plane()->pos[k].state;
+    }
+    if (g_n++ == 0) {
+        memcpy(last, w->shown, sizeof(last));
+        memcpy(old, w->shown, sizeof(old));
+    }
+    if (memcmp(last, w->shown, sizeof(last)) != 0) {
+        memcpy(old, last, sizeof(old));
+        memcpy(last, w->shown, sizeof(last));
+        since = g_rig.ms;
+    } else if (g_rig.ms - since > 200u) {
+        memcpy(old, last, sizeof(old));     /* on the card by now */
+    }
+    memcpy(w->state, old, sizeof(old));
+}
+
+TEST_CASE(a_power_loss_costs_at_most_the_run_under_way)
+{
+    g_m = calloc(MOMENTS, sizeof(*g_m));
+    REQUIRE_ALLOC(g_m);
+    g_n = 0;
+    to_ready(PLANE_RUN_LIMIT_RUN, false);
+    keep();
+    for (int s = 0; s < 3; ++s) {
+        if (pb.b.step == PLANE_STEP_READY) {
+            bp_go();
+            keep();
+            bp_ms(8000u);
+            keep();
+            CHECK(bp_run_out());
+            for (int i = 0; i < 12; ++i) {  /* both files on their way */
+                keep();
+                bp_ms(20u);
+            }
+            bp_ms(500u);
+            keep();
+        }
+        bp_tap(PLANE_C_GO_ON, 0);
+        keep();
+        bp_ms(500u);
+        keep();
+    }
+    bp_down();
+    const int n = g_n;
+    CHECK(n > 40);
+    for (int m = 0; m < n; ++m) {
+        restart(m);
+    }
+    free(g_m);
+}
+
+/* The power gone inside a save, after each call on the card. */
+TEST_CASE(a_power_loss_inside_a_save_leaves_one_whole_batch)
+{
+    g_m = calloc(1u, sizeof(*g_m));
+    REQUIRE_ALLOC(g_m);
+    int whole = 0;
+    for (int calls = 1; calls < 24 && whole < 2; ++calls) {
+        to_ready(PLANE_RUN_LIMIT_RUN, false);
+        bp_go();
+        while (pb_driven() && servo_screen_limit_running()) {
+            bp_ms(20u);
+        }
+        g_card.pull_after = calls;
+        CHECK(bp_run_out());
+        bp_ms(1000u);
+        CHECK_EQ(pb.b.ended, PLANE_ENDED_FREE);
+        whole += g_card.mounted ? 1 : 0;
+        memset(g_m, 0, sizeof(*g_m));
+        g_m->card = g_card;
+        g_m->card.pull_after = 0;
+        g_m->shown[PLANE_K_AILERON_L1] = PLANE_FREE;
+        if (g_card.mounted) {
+            g_m->state[PLANE_K_AILERON_L1] = PLANE_FREE;
+        }
+        bp_down();
+        restart(0);
+    }
+    CHECK(whole > 0);
+    free(g_m);
+}
+
+/* AUTOMATIC TEST on a bench whose supply takes a voltage: a position past
+ * 6.0V says so before the hold, and the run steps to its voltage. */
+TEST_CASE(a_test_names_a_voltage_past_a_standard_servos)
+{
+    bp_up_on(true);
+    bp_open();
+    CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_AILERON_L1, 74u),
+             PLANE_OK);
+    bp_start(PLANE_RUN_TEST, false);
+    /* The rig's meter watches PORT 1 alone. */
+    bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+    bp_center();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK(!bp_shows(PLANE_C_MAKER, PLANE_MAKER_KST));
+    CHECK(bp_ready());
+    bool named = false;
+    for (unsigned i = 0u; i < pb.rows; ++i) {
+        named = named || (pb.row[i].warn
+                          && strcmp(pb.row[i].value, "7.4V") == 0);
+    }
+    CHECK(named);
+    bp_go();
+    float top = 0.0f;
+    for (int i = 0; i < 12000 && pb_driven(); ++i) {
+        bp_ms(50u);
+        top = fmaxf(top, g_rig.sup_on ? supply_screen_set_v() : 0.0f);
+    }
+    CHECK(top > 7.3f && top < 7.5f);
+    if (pb.b.ended != (uint8_t)PLANE_ENDED_PASS
+        && pb.b.ended != (uint8_t)PLANE_ENDED_FAIL) {
+        T_FAIL("a test ended %u: %s", pb.b.ended, pb.res.why);
+    }
+    bp_all_off("a test");
+    CHECK(!g_rig.sup_on);
+    bp_down();
+}
+
+int main(void)
+{
+    RUN(a_hold_let_go_early_or_slid_off_starts_nothing);
+    RUN(a_servo_that_is_not_there_waits_for_a_look);
+    RUN(a_servo_left_out_is_not_driven);
+    RUN(a_later_run_on_the_wrong_surface_writes_nothing);
+    RUN(a_first_run_on_the_other_axis_learns_it);
+    RUN(another_servo_is_asked_about_before_a_write);
+    RUN(a_maker_nobody_knows_is_asked_once);
+    RUN(the_current_at_rest_is_measured_before_the_pulse);
+    RUN(a_card_pulled_out_keeps_the_next_go_back);
+    RUN(no_batch_starts_without_its_file);
+    RUN(a_power_loss_costs_at_most_the_run_under_way);
+    RUN(a_power_loss_inside_a_save_leaves_one_whole_batch);
+    RUN(a_test_names_a_voltage_past_a_standard_servos);
+    return test_summary("plane_batch_ways");
+}

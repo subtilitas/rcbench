@@ -39,44 +39,73 @@ static void text_block(gfx_canvas_t *c, int x, int y, int w, int rows,
     }
 }
 
+bool pl_state_ink(uint8_t state, gfx_color_t *ink)
+{
+    switch ((plane_state_t)state) {
+    case PLANE_PASSED:
+    case PLANE_FREE:   *ink = UI_OK;     return true;
+    case PLANE_FAILED: *ink = UI_DANGER; return true;
+    case PLANE_BINDS:  *ink = UI_WARN;   return true;
+    default:           return false;
+    }
+}
+
 /**
- * @brief A position's dot: its result where it has one; else filled with a
- *        servo and a port, a ring with "--" with a servo only, a faint ring
- *        with "+" while it has none.  The chosen one stands in a second
- *        ring.
+ * @brief A position's dot at @p x, @p y: its result where it has one; else
+ *        filled with a servo and a port, a ring with "--" with a servo only,
+ *        a faint ring with "+" while it has none.  In a batch the port is
+ *        the one the servo is plugged in at now.  The chosen one stands in a
+ *        second ring.
  */
-static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key,
-                const plane_spot_t *s, plane_key_t chosen)
+static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
+                int y, plane_key_t chosen)
 {
     const plane_pos_t *pos = plane_pos(p, key);
-    const int x = PL_ART_X + s->x, y = PL_ART_Y + s->y;
     const bool servo = pos->servo[0] != '\0';
-    const bool ready = servo && pos->port != PLANE_PORT_NONE;
+    const bool batch = pl_v.page == (uint8_t)PLANE_PAGE_BATCH;
+    const unsigned at = !batch ? pos->port
+                        : servo ? plane_batch_port_of(&pb.b, key)
+                                : PLANE_PORT_NONE;
+    const bool out = batch && pos->state == (uint8_t)PLANE_SKIPPED;
+    const bool ready = servo && at != PLANE_PORT_NONE && !out;
     if (key == chosen) {
         gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT + 5, UI_WARN);
         gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT + 2, UI_PANEL_SUNK);
     }
     gfx_color_t fill = ready ? UI_ACCENT : UI_PANEL;
-    gfx_color_t ring = servo ? UI_ACCENT : UI_TEXT_FAINT;
-    if (pos->state == (uint8_t)PLANE_PASSED) {
-        fill = UI_OK;
-        ring = UI_OK;
-    } else if (pos->state == (uint8_t)PLANE_FAILED) {
-        fill = UI_DANGER;
-        ring = UI_DANGER;
+    gfx_color_t ring = (servo && !out) ? UI_ACCENT : UI_TEXT_FAINT;
+    if (pl_state_ink(pos->state, &fill)) {
+        ring = fill;
     }
     gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT, ring);
     if (fill != ring) {
         gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT - 3, fill);
     }
     char port[8];
-    const char *text = (pos->port != PLANE_PORT_NONE)
-                           ? pl_port_text(p, pos->port, port, sizeof(port))
+    const char *text = (at != PLANE_PORT_NONE)
+                           ? pl_port_text(p, at, port, sizeof(port))
                            : servo ? "--" : "+";
     gfx_text_in(c, gfx_rect_make(x - PLANE_ART_DOT, y - 12, 2 * PLANE_ART_DOT,
                                  24), text, UI_FONT_BODY,
-                ui_is_light(fill) ? UI_TEXT_ON_LIGHT : UI_TEXT, 1,
-                GFX_ALIGN_CENTER);
+                out                  ? UI_TEXT_DIM
+                : ui_is_light(fill) ? UI_TEXT_ON_LIGHT
+                                     : UI_TEXT, 1, GFX_ALIGN_CENTER);
+}
+
+void pl_draw_small(gfx_canvas_t *c, gfx_rect_t box)
+{
+    const plane_t *p = plane_ctl_plane();
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(p, keys);
+    plane_art_draw(c, p, box, PLANE_K_NONE);
+    for (size_t i = 0u; i < n; ++i) {
+        plane_spot_t s;
+        if (plane_art_spot(p, keys[i], &s)) {
+            int x = s.x, y = s.y;
+            plane_art_map(box, &x, &y);
+            dot(c, p, keys[i], x, y, PLANE_K_NONE);
+        }
+    }
 }
 
 void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen)
@@ -100,7 +129,7 @@ void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen)
         if (!plane_art_spot(p, keys[i], &s)) {
             continue;
         }
-        dot(c, p, keys[i], &s, chosen);
+        dot(c, p, keys[i], PL_ART_X + s.x, PL_ART_Y + s.y, chosen);
         gfx_text_in(c, gfx_rect_make(PL_ART_X + s.label.x,
                                      PL_ART_Y + s.label.y, s.label.w,
                                      s.label.h),

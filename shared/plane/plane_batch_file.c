@@ -21,8 +21,8 @@
 #define COLUMNS \
     "position,servo,port,state,reason,up_left_deg,down_right_deg," \
     "reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg," \
-    "end_1000us_us,end_2000us_us,idle_ma,peak_ma,maker,family,model," \
-    "serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed," \
+    "end_1000us_us,end_2000us_us,binds,bind_1000us_us,bind_2000us_us," \
+    "idle_ma,peak_ma,maker,family,model,serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed," \
     "drive,run"
 /** @brief The checksum's line without its digits. */
 #define SUM "checksum,"
@@ -33,19 +33,26 @@
 /** @brief The cells of a position's row, in COLUMNS' order. */
 enum {
     C_POSITION = 0, C_SERVO, C_PORT, C_STATE, C_REASON, C_UP, C_DOWN,
-    C_RESERVE, C_TOL, C_THROW_1, C_THROW_2, C_END_1, C_END_2, C_IDLE,
-    C_PEAK, C_MAKER, C_FAMILY, C_MODEL, C_SERIAL, C_VALUE_1, C_VALUE_2,
+    C_RESERVE, C_TOL, C_THROW_1, C_THROW_2, C_END_1, C_END_2, C_BINDS,
+    C_BIND_1, C_BIND_2, C_IDLE, C_PEAK, C_MAKER, C_FAMILY, C_MODEL, C_SERIAL, C_VALUE_1, C_VALUE_2,
     C_NEUTRAL, C_LOWER, C_UPPER, C_REVERSED, C_DRIVE, C_RUN, CELLS
 };
 
 /** @brief The results' words, by plane_state_t. */
-static const char *const k_state[] = { "open", "passed", "failed", "skipped" };
+static const char *const k_state[] = { "open", "passed", "failed",
+                                       "skipped", "free", "binds" };
 /** @brief The runs' words, by plane_run_t; none is no batch's. */
 static const char *const k_run[] = { "none", "rudder_auto", "limit_run",
                                      "test" };
 /** @brief The makers' words, by plane_maker_t; the families' from the
  *         second on, by servo_limrun_family_t. */
-static const char *const k_maker[] = { "", "kst", "hitec_d", "hitec_c" };
+static const char *const k_maker[] = { "", "kst", "hitec_d", "hitec_c",
+                                       "other" };
+/** @brief How many of them are families, the empty one too. */
+#define FAMILIES ((int)PLANE_MAKER_OTHER)
+/** @brief Which ends bind, by plane_row_t's bound. */
+static const char *const k_bound[] = { "", "none", "1000us", "2000us",
+                                       "both" };
 /** @brief No and yes. */
 static const char *const k_yes[] = { "no", "yes" };
 
@@ -157,6 +164,9 @@ static void put_row(writer_t *w, const plane_t *p, plane_key_t key,
     put_deg(w, r->throws, r->throw_ddeg[1]);
     put_num(w, r->ends, r->end_us[0]);
     put_num(w, r->ends, r->end_us[1]);
+    put(w, "%s,", k_bound[!r->ends ? 0u : r->bound != 0u ? r->bound : 1u]);
+    put_num(w, r->bind_us[0] != 0u, r->bind_us[0]);
+    put_num(w, r->bind_us[1] != 0u, r->bind_us[1]);
     put_num(w, r->idle, r->idle_ma);
     put_num(w, r->peak_ma != 0u, r->peak_ma);
     put(w, "%s,", k_maker[r->maker]);
@@ -176,7 +186,7 @@ size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
     }
     writer_t w = { out, cap, 0u, false };
     put(&w, HEAD "%u\n", PLANE_BATCH_FORMAT);
-    put(&w, "# reason: a number of docs/Servo.md, Reason codes; 0 none.\n"
+    put(&w, "# reason: docs/Servo.md, Reason codes; from 900 docs/Planes.md.\n"
             "# idle_ma: every servo plugged in, before the pulse.\n"
             "# family to drive: the servo as the run left it.\n");
     put(&w, "batch,%03u\nrun,%s\nwrites,%s\n", (unsigned)d->number,
@@ -385,13 +395,17 @@ static bool read_goals(const span_t *c, plane_row_t *w)
 /** @brief The figures' cells. */
 static bool read_figures(const span_t *c, plane_row_t *w)
 {
-    bool peak = false;
+    bool peak = false, bind = false;
     return together(&c[C_THROW_1], 2u, &w->throws)
            && (!w->throws || (deg(c[C_THROW_1], &w->throw_ddeg[0])
                               && deg(c[C_THROW_2], &w->throw_ddeg[1])))
            && together(&c[C_END_1], 2u, &w->ends)
            && (!w->ends || (num(c[C_END_1], &w->end_us[0])
                             && num(c[C_END_2], &w->end_us[1])))
+           && word(c[C_BINDS], k_bound, WORDS(k_bound), &w->bound)
+           && (w->bound != 0u) == w->ends
+           && num_or_none(c[C_BIND_1], &w->bind_us[0], &bind)
+           && num_or_none(c[C_BIND_2], &w->bind_us[1], &bind)
            && num_or_none(c[C_IDLE], &w->idle_ma, &w->idle)
            && num_or_none(c[C_PEAK], &w->peak_ma, &peak);
 }
@@ -401,7 +415,7 @@ static bool read_ident(const span_t *c, servo_ident_t *i)
 {
     uint8_t family = 0u, yes = 0u;
     uint16_t drive = 0u;
-    if (!word(c[C_FAMILY], k_maker, WORDS(k_maker), &family)) {
+    if (!word(c[C_FAMILY], k_maker, FAMILIES, &family)) {
         return false;
     }
     i->known = family != 0u;
@@ -678,8 +692,7 @@ unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d)
             || r->state == (uint8_t)PLANE_OPEN) {
             continue;
         }
-        const bool ended = r->state == (uint8_t)PLANE_PASSED
-                           || r->state == (uint8_t)PLANE_FAILED;
+        const bool ended = r->state != (uint8_t)PLANE_SKIPPED;
         if (ended && !goals_stand(p, keys[i], r)) {
             continue;               /* new goals opened it since */
         }

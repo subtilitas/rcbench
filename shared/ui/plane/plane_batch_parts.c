@@ -24,6 +24,11 @@
 #define LOW_Y (PL_Y + PL_CH - UI_BTN_H - 10)
 /** @brief The button over it. */
 #define LOW2_Y (LOW_Y - UI_BTN_H - 8)
+/** @brief The makers' first row of 2. */
+#define MAKER_Y (LOW2_Y - UI_BTN_H - 7)
+/** @brief The END's REPEAT: its width and height. */
+#define AGAIN_W 122
+#define AGAIN_H 40            /**< see AGAIN_W */
 
 /** @brief The list being filled. */
 typedef struct {
@@ -88,17 +93,21 @@ static void ready_parts(list_t *l)
         add(l, PLANE_C_CHECK, i, pb_check_rect(i));
     }
     const bool center = pb.b.step == (uint8_t)PLANE_STEP_CENTER;
-    if (!center && pb_asks_maker()) {
-        const int w = (CW - 8) / 3;
-        for (int i = 0; i < 3; ++i) {
-            add(l, PLANE_C_MAKER, i + 1,
-                gfx_rect_make(CX + i * (w + 4), LOW2_Y, w, UI_BTN_H));
-        }
-    }
+    const bool maker = !center && pb_asks_maker();
     const bool again = pb.failed != (uint8_t)PLANE_ST_OK;
-    add(l, PLANE_C_SKIP, 0, low(0, again ? 1 : 0));
+    for (int i = 0; maker && i < 4; ++i) {
+        const int w = (CW - 8) / 2;
+        add(l, PLANE_C_MAKER, i + 1,
+            gfx_rect_make(CX + (i % 2) * (w + 8),
+                          MAKER_Y + (i / 2) * (UI_BTN_H + 8), w, UI_BTN_H));
+    }
+    /* Before the first servo a tap on a dot leaves it out, and NONE OF THEM
+     * is the maker's skip. */
+    if (!pb.b.all && !maker) {
+        add(l, PLANE_C_SKIP, 0, low(0, again ? 1 : 0));
+    }
     if (again) {
-        add(l, PLANE_C_SAVE_AGAIN, 0, low(0, 2));
+        add(l, PLANE_C_SAVE_AGAIN, 0, low(0, (pb.b.all || maker) ? 0 : 2));
     }
     add(l, PLANE_C_HOLD, 0, ui_footer_rect(UI_FOOTER_HOLD));
 }
@@ -135,15 +144,41 @@ static void result_parts(list_t *l)
     add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
+gfx_rect_t pb_end_row(int i)
+{
+    const int w = (UI_PANEL_W - 3 * PL_X) / 2;
+    return gfx_rect_make(PL_X + (i / PB_END_ROWS) * (w + PL_X),
+                         PL_Y + 40 + (i % PB_END_ROWS) * 48, w, 46);
+}
+
+/** @brief The END: a REPEAT on each row that takes part.  The row itself
+ *         takes no tap. */
+static void end_parts(list_t *l)
+{
+    const plane_t *p = plane_ctl_plane();
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(p, keys);
+    for (size_t i = 0u; i < n; ++i) {
+        if (p->pos[keys[i]].servo[0] != '\0'
+            && plane_batch_takes(p, keys[i], (plane_run_t)p->run)) {
+            const gfx_rect_t r = pb_end_row((int)i);
+            add(l, PLANE_C_AGAIN, (int)keys[i],
+                gfx_rect_make(r.x + r.w - AGAIN_W - 4, r.y + 3, AGAIN_W,
+                              AGAIN_H));
+        }
+    }
+    if (pb.failed != (uint8_t)PLANE_ST_OK) {
+        add(l, PLANE_C_SAVE_AGAIN, 0, ui_footer_rect(UI_FOOTER_HOLD));
+    }
+    add(l, PLANE_C_DONE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
+}
+
 /** @brief BATCH: the dots, and what the step offers. */
 static void batch_parts(list_t *l)
 {
     const plane_step_t step = (plane_step_t)pb.b.step;
     if (step == PLANE_STEP_END) {
-        if (pb.failed != (uint8_t)PLANE_ST_OK) {
-            add(l, PLANE_C_SAVE_AGAIN, 0, ui_footer_rect(UI_FOOTER_HOLD));
-        }
-        add(l, PLANE_C_DONE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
+        end_parts(l);
         return;
     }
     switch (step) {
@@ -195,14 +230,28 @@ int pb_parts(plane_part_t *out, int n, int max)
 
 /* ------------------------------------------------------------- the words */
 
+/** @brief RESULT's way on by the next surface's name. */
+static const char *next_text(char *buf, size_t n)
+{
+    const plane_key_t key = plane_batch_after(&pb.b);
+    char name[48], cut[40];
+    if (key == PLANE_K_NONE) {
+        return TR(PB_TO_LIST);
+    }
+    ui_name_cut(pl_pos_name(plane_ctl_plane(), key, name, sizeof(name)), 21,
+                cut, sizeof(cut));
+    (void)snprintf(buf, n, TR(PL_NEXT_OPEN), cut);
+    return buf;
+}
+
 /** @brief The step's one way on. */
-static const char *go_on_text(void)
+static const char *go_on_text(char *buf, size_t n)
 {
     switch ((plane_step_t)pb.b.step) {
     case PLANE_STEP_PLUG: return TR(PB_PLUGGED);
     case PLANE_STEP_SIDE: return pb.b.side ? TR(PB_UPRIGHT) : TR(PB_LIES);
     case PLANE_STEP_LOOK: return TR(PB_LOOKED);
-    default:              return TR(PL_NEXT_WORD);
+    default:              return next_text(buf, n);
     }
 }
 
@@ -229,9 +278,10 @@ static const char *arg_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
                                                     : TR(PL_DOWN));
     }
     case PLANE_C_MAKER:
-        return (arg == (int)PLANE_MAKER_KST)       ? "KST"
-               : (arg == (int)PLANE_MAKER_HITEC_D) ? "HITEC D"
-                                                   : TR(PB_HITEC_OLD);
+        return (arg == (int)PLANE_MAKER_KST)       ? TR(PB_MK_KST)
+               : (arg == (int)PLANE_MAKER_HITEC_D) ? TR(PB_MK_HITEC_D)
+               : (arg == (int)PLANE_MAKER_HITEC_C) ? TR(PB_MK_HITEC)
+                                                   : TR(PB_MK_NONE);
     case PLANE_C_CHECK:
         return (arg < (int)pb.rows) ? pb.row[arg].label : "";
     default:
@@ -250,17 +300,9 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
                : (pb.b.step == (uint8_t)PLANE_STEP_READY) ? TR(PB_HOLD_GO)
                : pb.b.all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE);
     case PLANE_C_REPEAT:     return TR(PB_REPEAT);
-    case PLANE_C_SKIP: {
-        char name[48], cut[40];
-        if (!pb.b.all) {
-            return TR(PB_SKIP);
-        }
-        ui_name_cut(pl_pos_name(plane_ctl_plane(), pb.b.key, name,
-                                sizeof(name)), 23, cut, sizeof(cut));
-        (void)snprintf(buf, n, TR(PB_SKIP_ONE), cut);
-        return buf;
-    }
-    case PLANE_C_GO_ON:      return go_on_text();
+    case PLANE_C_SKIP:       return TR(PB_SKIP);
+    case PLANE_C_AGAIN:      return TR(PB_REPEAT);
+    case PLANE_C_GO_ON:      return go_on_text(buf, n);
     case PLANE_C_TAKE:       return TR(PB_TAKE);
     case PLANE_C_END_RUN:    return TR(PB_END_RUN);
     case PLANE_C_FORGET:     return TR(PB_FORGET);
@@ -308,6 +350,7 @@ bool pb_act(const plane_part_t *p)
     }
     switch ((plane_ctl_id_t)p->id) {
     case PLANE_C_DOT:        pb_to((plane_key_t)p->arg); return true;
+    case PLANE_C_AGAIN:      pb_to((plane_key_t)p->arg); return true;
     case PLANE_C_REPEAT:     pb_repeat(); return true;
     case PLANE_C_SKIP:       pb_skip(); return true;
     case PLANE_C_GO_ON:      pb_go_on(); return true;

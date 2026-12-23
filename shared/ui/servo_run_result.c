@@ -302,6 +302,7 @@ static void limit_values(servo_run_values_t *v)
     for (unsigned k = 0; v->ends && k < 2u; ++k) {
         v->end_us[k]  = f[k].limit_us;
         v->bound[k]   = f[k].bound;
+        v->bind_us[k] = f[k].bind_us;
         v->free_ma[k] = ma_of(f[k].baseline_a);
         v->bind_ma[k] = f[k].bound ? ma_of(f[k].knee_a) : 0u;
     }
@@ -455,8 +456,14 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         verdict_of(kind, by_person, o);
         files_of(kind, o);
         switch (kind) {
-        case SERVO_RUN_RAUTO: rauto_values(&o->values); break;
-        case SERVO_RUN_LIMIT: limit_values(&o->values); break;
+        case SERVO_RUN_RAUTO:
+            rauto_values(&o->values);
+            o->return_cut = s.ra.run.return_cut;
+            break;
+        case SERVO_RUN_LIMIT:
+            limit_values(&o->values);
+            o->return_cut = s.lim.return_cut;
+            break;
         case SERVO_RUN_TEST:  test_draw(&o->values); break;
         default:
             center_values(&o->values);
