@@ -443,7 +443,7 @@ Die Aufgabe auf der linken Karte bestimmt die ersten Hilfeseiten:
 | Seite und Aufgabe | Hilfeseiten, Einträge |
 | --- | --- |
 | SERVO Hub | die Kacheln LIVE, LIMIT RUN, RUDER und KST und die Portzeile (5); MODELL, eine Kachel und OPTIONEN (3) |
-| MODELL | die Liste (1 oder 2), die Typen (1), die Einrichtung eines Modells (3) mit ANLEGEN (1), die Karte des gewählten Servos (5), die Zeichnung (2), die Ausschläge (1) |
+| MODELL | die Liste (1 oder 2), die Typen (1), die Einrichtung eines Modells (3) mit ANLEGEN (1), die Karte des gewählten Servos (5), die Zeichnung (2), die Ausschläge (1), die Wahl des Laufs einer Serie (1), ihre Schritte (2) und ihr Ende (1) |
 | SERVO LIVE und SWEEP | der Winkel des Ruderhorns, die Skala und die Messwerte (3) |
 | SERVO TEST | das Feld AUTOMATISCHER TEST, die Grenzen, der Verlauf und GRAFIK im Feld des Laufs (3 oder 4); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
 | SERVO LIMIT RUN | UNTERES ENDE mit OBERES ENDE, die Zustandszeilen und GRAFIK nach einem Lauf (2 oder 3); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |

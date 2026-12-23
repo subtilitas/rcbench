@@ -5,8 +5,8 @@
 SERVO > MODELL hält die Einrichtung eines Modells: den Typ, die Zahl der Ruder,
 das Servo an jedem, den Port, an dem das Servo steckt, und die Ausschläge jeder
 Gruppe von Rudern. Eine Einrichtung ist eine Datei auf der SD-Karte und nach
-einem Neustart wieder da. Der Bildschirm startet keinen Lauf und steuert kein
-Servo.
+einem Neustart wieder da. [SERIE](#eine-serie) lässt die Servos eins
+nach dem anderen laufen; keine andere Seite des Bildschirms steuert ein Servo.
 
 ## Die Liste
 
@@ -75,7 +75,7 @@ und ihr gelbes Ruder zeigen die Wahl.
 | `+`, grauer Ring | kein Servo |
 | `--`, blauer Ring | ein Servo, kein Port |
 | `P2` oder `S4`, blau gefüllt | ein Servo und sein Port |
-| grün, rot | das Ergebnis in der Datei: bestanden, nicht bestanden |
+| grün, gelb, rot | das Ergebnis in der Datei: bestanden oder frei, blockiert, nicht bestanden |
 
 Die Karte rechts gehört zur gewählten Position:
 
@@ -123,6 +123,177 @@ die der [AUTO-Endpoints](Servo-de.md#auto-endpoints):
 
 Der erste Ausschlag gilt zuerst für beide Richtungen. TOLERANZ und RESERVE
 beginnen mit den Einstellungen von RUDER AUTO.
+
+## Eine Serie
+
+![Die Wahl des Laufs](img/de/plane-batch-runs.png)
+
+SERIE in der Fußleiste der Zeichnung lässt jedes Servo eines gespeicherten
+Modells laufen, eins nach dem anderen. Das geht für ein Modell, das am Prüfstand
+steckt, PROG-PORT 1 bis 4. Für ein Modell am Servomodul lehnt das Panel ab: Die
+Serie läuft nur am Prüfstand.
+
+Eine Art Lauf gilt für die ganze Serie:
+
+| Lauf | Was er tut | Wer mitmacht |
+| --- | --- | --- |
+| RUDDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
+| LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | jedes Servo |
+| AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben |
+
+Eine Wahl der Pulse gilt für jedes Servo der Serie, egal was unter SERVO
+eingestellt ist:
+
+| Pulse | PULS MIN / CENTER / MAX | Für |
+| --- | --- | --- |
+| STANDARD | 1000/1500/2000us | analoge und digitale Servos, 50Hz |
+| NARROW 760 | 660/760/860us | Heckservos mit der Mitte bei 760us |
+| WIDE | 800/1500/2200us | Servos, deren Bereich über 1000 bis 2000us hinausgeht; ein Hitec-Servo braucht es für einen Lauf, der programmiert |
+
+Die Wahl wird mit der Serie gespeichert. PULS nennt sie vor jedem Halten, in
+Gelb, wenn es nicht STANDARD ist: Pulse für ein anderes Servo fahren dieses in
+seinen Anschlag. RUDDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760.
+Hat ein Modell ein einzelnes schmales Heckservo, lass es mit einem Tippen auf
+seinen Punkt aus. Danach läuft es in einer eigenen Serie mit LIMIT RUN oder
+AUTOMATISCHER TEST und NARROW 760, in der die anderen ausgelassen sind. Die zwei Heli-Typen von SERVO
+sind nicht in dieser Wahl.
+
+NEUE SERIE STARTEN gibt der Serie die nächste Nummer, 001 bis 999. SERIE
+FORTSETZEN macht mit der letzten dort weiter, wo sie stand.
+
+### Vor dem ersten Servo
+
+![Alle Servos zur Mitte](img/de/plane-batch-center.png)
+
+Kein Winkelmodul ist angeklemmt, und jedes Ruder bewegt sich frei. Einmal 2s
+Halten bringt die Servos über die langsame Rampe auf PULSE CENTER, einen Port
+nach dem anderen, immer nur einen Puls; danach ist jeder Ausgang aus. PORT nennt
+die Ports, für die das Halten gilt. Tippen auf einen Punkt lässt dieses Servo
+aus, bevor es einen Puls bekommt; nochmal tippen nimmt es wieder dazu.
+
+Der Ausschlag zählt von dort, wo das Ruder bei PULSE CENTER steht. Stelle dort
+zuerst die Anlenkung ein.
+
+Ein Servo, das auf dem ganzen Weg weniger als 20mA oder in Ruhe mehr als 150mA
+zieht, wird genannt: WIEDERHOLEN, ÜBERSPRINGEN oder nach dem Prüfen weiter. Die
+Servos danach warten auf ein neues Halten.
+
+Steckte in der letzten Serie ein Servo an einem anderen Port, als das Modell
+sagt, verlangt das Panel zuerst, die Servos wie gezeichnet einzustecken. Es nennt
+jeden solchen Port mit seiner Position und seinem Servo. Vor SIE STECKEN SO wird
+nichts angesteuert. Bis dahin kommt die Frage wieder, auch in einer neuen Serie
+und bevor ein Servo aus der Liste am Ende nochmal läuft. Fehlt die Datei der
+letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
+Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
+
+Ein verlorener Link, ein Fehler oder ein Messgerät, das zwischen zwei Ports
+länger als 120ms schweigt, beendet die Reihe. Der Rest wartet auf ein neues
+Halten.
+
+### Servo für Servo
+
+![Bereit für GO](img/de/plane-batch-ready.png)
+
+Die Karte nennt das Ruder, das Servo und was der Lauf braucht. Klemme das
+Winkelmodul an dieses Ruder und halte GO 2s. Eine rote Zeile hält den Start
+zurück; Tippen darauf sagt, warum.
+
+![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
+
+- Der erste Lauf einer Position bewegt das Servo um höchstens 100us und fragt
+  OBEN oder UNTEN, beim Seitenruder LINKS oder RECHTS, von hinten gesehen. Die
+  Antwort wird beim Modell gespeichert, sobald der Lauf bestanden hat. Nach einem
+  STOP, NICHT BESTANDEN oder einem Fehler fragt der nächste Lauf wieder. Ohne
+  Antwort endet der Lauf nach 30s.
+- RICHTUNG nennt die gespeicherte Antwort vor dem Halten, und BESTANDEN nennt,
+  was das Ruder erreicht hat und wohin jeder Puls es bewegt. Stimmt das nicht,
+  verwirft RICHTUNG NEU FRAGEN, oder RICHTUNG NEU vor dem Halten, die Antwort und
+  das BESTANDEN, das mit ihr zustande kam. Beide erscheinen nur, solange eine
+  Antwort gespeichert ist.
+- Ein späterer Lauf vergleicht seine erste Bewegung damit. Hat sich das Ruder
+  nicht bewegt, um die andere Achse des Moduls gedreht oder in die andere
+  Richtung bewegt, endet der Lauf, bevor etwas geschrieben ist.
+- Findet ein erster Lauf das Modul auf einer anderen Achse als erwartet, endet er
+  vor der Frage und bevor etwas geschrieben ist. Der nächste Lauf liest diese
+  Achse und fragt.
+- Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
+  den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
+  jeder Ausgang aus.
+- Nennt das Etikett keinen Hersteller, fragt ein Lauf, der schreibt, einmal
+  danach: KST / CHASERVO, HITEC D-SERIE, ANDERES HITEC oder KEINS DAVON. Das
+  letzte überspringt das Servo, weil der Prüfstand es nicht programmieren kann.
+  Die nächsten Serien behalten die Antwort.
+
+LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
+ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
+Winkelmodul kommt ab, und das Servo fährt vor seinem nächsten GO nochmal zur
+Mitte. Ohne 2s Halten startet nichts.
+
+![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
+
+| Ergebnis | Bedeutung |
+| --- | --- |
+| BESTANDEN, grün | der Lauf hat bestanden |
+| NICHT BESTANDEN, rot | das Servo oder seine Anlenkung hat nicht bestanden; die Karte sagt, was war und was zu prüfen ist |
+| FREI, grün | NUR SUCHEN: kein Ende blockiert |
+| BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert |
+| DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
+| GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
+
+IN RUHE ist der Strom aller gesteckten Servos bei eingeschalteter Versorgung
+ohne Puls, gemessen vor jedem Lauf. Über 200mA steht er in Gelb. Die 200mA sind
+gewählt, nicht gemessen.
+
+### Mehr Servos als Ports
+
+![Das nächste Servo einstecken](img/de/plane-batch-plug.png)
+
+Positionen ohne Port kommen nach denen mit einem. Alles ist aus: Wähle den Port,
+zieh das Servo dort ab und stecke das neue ein. Es fährt mit eigenem Halten zur
+Mitte. Die Punkte zeigen den Port jedes Servos in der Serie; die Ports, die
+beim Modell gespeichert sind, bleiben.
+
+Bei RUDDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
+Seite: Das Winkelmodul misst über die Schwerkraft.
+
+### Das Ende
+
+![Die Liste am Ende](img/de/plane-batch-end.png)
+
+Die Liste nennt jede Position mit ihrem Ergebnis und ihren Ausschlägen, ihren
+Enden oder ihrem Grund. WIEDERHOLEN lässt ein Servo nochmal laufen. Solange
+Positionen offen sind, zählt die Seite sie in Gelb: LAUF ist für eine davon,
+FORTSETZEN für die nächste.
+
+Nach jedem Servo sind die Ergebnisse auf der Karte: `plane.csv` hält die Nummer
+der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je
+Servo mit den Zielen, den Ausschlägen, den Enden, den Strömen, dem Servo, wie
+der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
+Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
+der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf.
+
+Hat die Karte ein Ergebnis nicht angenommen, fragt das Verlassen der Serie: NEU
+SPEICHERN, TROTZDEM VERLASSEN oder ZURÜCK. Nach TROTZDEM VERLASSEN bleibt das
+Ergebnis mit dem Modell im Panel, und SPEICHERN in der Zeichnung schreibt beide
+Dateien. Ein Neustart verliert es. Liegt auf der Karte ein anderes Modell dieses
+Namens, wird vor 2s HALTEN: ÜBERSCHREIBEN nichts geschrieben.
+
+Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
+`narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,
+die vor dem ersten Ansteuern zu prüfen sind, `check,P1 P3`, oder `check,none`.
+Eine Zeile einer Position, die das Modell nicht hat, entfällt.
+
+Eine Zahl in der Spalte `reason` ist einer der
+[Kennzahlen der Gründe](Servo-de.md#kennzahlen-der-gründe) oder einer der Serie:
+
+| Code | Grund |
+| --- | --- |
+| 901 | das Winkelmodul sah keine erste Bewegung |
+| 902 | die erste Bewegung ging um die andere Achse des Moduls |
+| 903 | die erste Bewegung ging in die andere Richtung |
+| 904 | der erste Lauf fand das Modul auf einer anderen Achse |
+| 905 | AUTOMATISCHER TEST: eine Fahrt zeigte im Strom keine Bewegung |
+| 906 | der Prüfstand kann das Servo nicht programmieren |
 
 ## Speichern
 

@@ -663,12 +663,12 @@ gfx_rect_t ready_tag_rect(int i)
  *        shadow down-right in the page's ground.
  * @param c the canvas
  * @param x its left edge
+ * @param r its right edge
  * @param y its top
  * @param pressed lightens the fill, as a pressed button's
  */
-static void draw_tag(gfx_canvas_t *c, int x, int y, bool pressed)
+void ready_draw_tag(gfx_canvas_t *c, int x, int r, int y, bool pressed)
 {
-    const int r = RDY_X + RDY_W;
     const int h = READY_TAG_H;
     const int k = READY_TAG_SLANT;
     gfx_fill_trapezoid(c, y + 2, h, x + 2, r + 2, x + 2, r + 2 - k,
@@ -707,8 +707,8 @@ static void draw_row(gfx_canvas_t *c, int i, int left)
                     dot_color(r.st));
     gfx_text(c, RDY_X + 18, ty, r.label, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
-    draw_tag(c, left, a.y + (READY_ROW_H - READY_TAG_H) / 2,
-             s.rdy.pressed == i);
+    ready_draw_tag(c, left, RDY_X + RDY_W,
+                   a.y + (READY_ROW_H - READY_TAG_H) / 2, s.rdy.pressed == i);
     char v[64];
     cut_value(r.value, READY_VALUE_CELLS, v, sizeof(v));
     gfx_text(c, left + READY_TAG_PAD, ty, v, SV_FONT_LABEL,

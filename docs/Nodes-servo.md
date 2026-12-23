@@ -1059,6 +1059,13 @@ answers it with a passing status: a full buffer (status 6) or ATT error
   PORTS OFF, the end of a TEST on 9 channels and a rail trip. From 150ms a
   write two writes take the node's 300ms, and it latches PANEL LOST. From 500ms
   a write an OFF can count as late although the node takes it.
+- A SAFE goes before a KEEPALIVE that is due. Once the node takes it, that
+  KEEPALIVE goes before the next OFF. A SAFE asked while OFFs go can still end
+  in PANEL LOST on a slow link: in the host simulation from 101ms a write, and
+  from 76 to 99ms a write when it comes right behind the rail's first OFF at
+  the end of a TEST or in a rail trip. The node then switches every output off
+  by itself. With the node ARMED or an output on in its last frame the panel
+  takes it as an error: every output of the bench off.
 - The rail's OFF goes first, and again as every second OFF while it fails.
   Of the others one never sent goes before one that failed, and those that
   failed go in turn: an output whose OFF fails holds no other OFF back, and

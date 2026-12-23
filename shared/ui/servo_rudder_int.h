@@ -216,6 +216,10 @@ void rudder_tick(float dt_s);
 /** @brief ZERO as its button takes it: the angle on show is the neutral;
  *         nothing without a reading or while AUTO runs. */
 void rudder_zero(void);
+/** @brief The zero moved while a run waits: the surface's neutral is where
+ *         it read @p deg from the zero in force.  Not saved.
+ *  @param deg the deflection, ° */
+void rudder_zero_by(float deg);
 
 /** @brief A press under way dropped: the task left, the screen left,
  *         touch events lost. */

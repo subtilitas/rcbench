@@ -21,6 +21,15 @@ history is in git.
 - The offer of the generic image does not take the place of the open question about the rbmod
   carrier when the bench gets busy for a moment.
 - `IOmcu runs the logic analyser image.` and `IOmcu runs its normal image again.` show in green.
+- SERVO > PLANE > BATCH runs RUDDER AUTO, LIMIT RUN or AUTOMATIC TEST over every servo of a
+  saved plane on PROG PORT 1 to 4, one after the other: one 2s hold brings all servos to
+  PULSE CENTER, one 2s hold starts each run. The first run of a surface asks which way it
+  moved; a later one ends before a write when the angle node sits on another surface or turned
+  round. Positions without a port are plugged in on the way, rudders come last with the plane
+  on its side. Results and reasons are on the card after every servo
+  (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
+  ([Planes](docs/Planes.md#a-batch)). The batch has its own pulses, STANDARD, NARROW 760 or
+  WIDE, whatever SERVO is set to. A plane on a servo node has no batch.
 - SUPPLY's OUTPUT ON and PROG 5V ON and RECEIVER's servo supply and PROG 5V ON switch on after a
   restart of the panel with their own 2s hold. In the IOmcu's failsafe (FAULT 01) the hold ends
   with a CLEAR, and the ON follows once STATUS reads clear within 500ms. This needs the bench
@@ -55,7 +64,8 @@ history is in git.
   refused with the reason. The time of an OFF that waits its turn behind others begins anew
   with each OFF the node takes.
 - Servo node: a KEEPALIVE goes between OFFs in a row. With 30ms a write or more the OFFs of
-  ALL PORTS OFF held it back past 300ms, and the node latched PANEL LOST.
+  ALL PORTS OFF held it back past 300ms, and the node latched PANEL LOST. A STOP or a SAFE
+  the node takes among the OFFs lets the next KEEPALIVE go before the next OFF.
 - TEST, LIMIT RUN and RUDDER AUTO on a servo node: a run whose ARM does not go to the node, or is
   refused, ends with `THE NODE'S ARM WAS NOT TAKEN`, code 153 of `servo_run.h`. It named a lost
   touch.

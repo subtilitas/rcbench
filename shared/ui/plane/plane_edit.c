@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "plane_batch_int.h"
 #include "plane_int.h"
 
 #include <math.h>
@@ -279,6 +280,13 @@ void pl_keys_take(const char *text)
     plane_ctl_set_name(text);
 }
 
+void pl_ask_save(bool force)
+{
+    if (!pb_save_plane(force)) {
+        plane_ctl_ask_save(force);
+    }
+}
+
 void pl_save(bool leave)
 {
     if (plane_hidden(plane_ctl_plane(), NULL, NULL)) {
@@ -287,7 +295,7 @@ void pl_save(bool leave)
         return;
     }
     pl_v.leave_after = leave;
-    plane_ctl_ask_save(false);
+    pl_ask_save(false);
 }
 
 void pl_create(void)
@@ -302,7 +310,9 @@ void pl_create(void)
         ui_action_refused(pl_name_text(e));
         return;
     }
-    if (!plane_ctl_saving()) {
+    if (plane_ctl_saving()) {
+        ui_action_refused(TR(PL_CREATING));
+    } else {
         pl_v.creating = true;
         pl_save(false);
     }
