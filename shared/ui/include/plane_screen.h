@@ -61,6 +61,8 @@ typedef enum {
     PLANE_POP_TARGET,    /**< the bench and the servo nodes              */
     PLANE_POP_LEAVE,     /**< the question on unsaved changes            */
     PLANE_POP_CHANGED,   /**< the question on a file changed on the card */
+    PLANE_POP_LOSE,      /**< the question on what a save leaves out     */
+    PLANE_POP_UNPLUG,    /**< the question on the ports of another target */
     PLANE_POP_KEYS,      /**< the keyboard                               */
     PLANE_POP_PAD,       /**< the keypad                                 */
 } plane_pop_t;
@@ -95,9 +97,10 @@ typedef enum {
     PLANE_C_POP_PREV,   /**< a list: the page before                      */
     PLANE_C_POP_NEXT,   /**< a list: the page after                       */
     PLANE_C_POP_CLOSE,  /**< a list: CANCEL                               */
-    PLANE_C_STAY,       /**< a question: STAY                             */
+    PLANE_C_STAY,       /**< a question: STAY, or BACK                    */
     PLANE_C_DISCARD,    /**< a question: DISCARD, or READ AGAIN           */
-    PLANE_C_KEEP,       /**< a question: SAVE, or OVERWRITE behind a hold */
+    PLANE_C_KEEP,       /**< a question: SAVE, OVERWRITE behind a hold, SAVE
+                             WITHOUT THEM, or CLEAR THE PORTS             */
 } plane_ctl_id_t;
 
 /** @brief The cells of a group's row. */

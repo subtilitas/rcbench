@@ -219,6 +219,17 @@ static void pop_parts(parts_t *p)
         gfx_rect_make(b.x + b.w - 10 - bw, y, bw, UI_BTN_H));
 }
 
+/** @brief A question: its buttons in the footer's slots.
+ *  @param p The list. @param three With one in the middle. */
+static void question_parts(parts_t *p, bool three)
+{
+    add(p, PLANE_C_STAY, 0, ui_footer_rect(UI_FOOTER_NAME));
+    if (three) {
+        add(p, PLANE_C_DISCARD, 0, ui_footer_rect(UI_FOOTER_HOLD));
+    }
+    add(p, PLANE_C_KEEP, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
+}
+
 /** @brief The controls of the page, whatever covers it. */
 static void page_parts(parts_t *p)
 {
@@ -243,9 +254,11 @@ int pl_parts(plane_part_t out[PL_PARTS_MAX])
         return p.n;
     case PLANE_POP_LEAVE:
     case PLANE_POP_CHANGED:
-        add(&p, PLANE_C_STAY, 0, ui_footer_rect(UI_FOOTER_NAME));
-        add(&p, PLANE_C_DISCARD, 0, ui_footer_rect(UI_FOOTER_HOLD));
-        add(&p, PLANE_C_KEEP, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
+        question_parts(&p, true);
+        return p.n;
+    case PLANE_POP_LOSE:
+    case PLANE_POP_UNPLUG:
+        question_parts(&p, false);
         return p.n;
     case PLANE_POP_KEYS:
     case PLANE_POP_PAD:

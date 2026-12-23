@@ -224,6 +224,9 @@ static void take_save(const plane_done_t *d)
         k.fresh = false;
         k.crc = d->crc;
         k.saved = k.going;
+        if (k.edits == k.going) {       /* memory as the card has it */
+            plane_drop_hidden(&s_plane);
+        }
     }
     answer(PLANE_REQ_SAVE, (plane_st_t)d->result, NULL);
 }

@@ -55,7 +55,6 @@ static const char *plain_label(plane_ctl_id_t id)
         { PLANE_C_SCAN_END, TX_PL_SCAN_END }, { PLANE_C_SAVE, TX_SET_SAVE },
         { PLANE_C_DONE, TX_PL_DONE },        { PLANE_C_POP_PREV, TX_LOG_PREV },
         { PLANE_C_POP_NEXT, TX_LOG_NEXT },   { PLANE_C_POP_CLOSE, TX_EW_CANCEL },
-        { PLANE_C_STAY, TX_SET_STAY },
     };
     for (size_t i = 0u; i < sizeof(k_text) / sizeof(k_text[0]); ++i) {
         if (k_text[i].id == (uint8_t)id) {
@@ -95,7 +94,14 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
     case PLANE_C_DISCARD:
         return changed ? TR(ED_READ_AGAIN) : TR(SET_DISCARD);
     case PLANE_C_KEEP:
-        return changed ? TR(ED_OVERWRITE) : TR(SET_SAVE);
+        return changed ? TR(ED_OVERWRITE)
+               : (pl_v.pop == (uint8_t)PLANE_POP_LOSE)   ? TR(PL_LOSE_KEEP)
+               : (pl_v.pop == (uint8_t)PLANE_POP_UNPLUG) ? TR(PL_UNPLUG_KEEP)
+                                                         : TR(SET_SAVE);
+    case PLANE_C_STAY:
+        return (pl_v.pop == (uint8_t)PLANE_POP_LOSE
+                || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG)
+                   ? TR(PL_BACK) : TR(SET_STAY);
     default:
         return plain_label((plane_ctl_id_t)p->id);
     }

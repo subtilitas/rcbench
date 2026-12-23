@@ -101,6 +101,7 @@ typedef struct {
     char         scan_line[SERVO_ID_SIZE]; /**< the last id taken         */
     uint32_t     scan_at;    /**< when, ms                                */
     uint8_t      keys;       /**< a plane_keys_t                          */
+    int8_t       target;     /**< the target's row UNPLUG asks about      */
     int16_t      goal;       /**< the cell the keypad is for              */
     bool         leave_after; /**< the save under way leaves the plane    */
     bool         press;      /**< a contact is on a control               */
@@ -194,6 +195,14 @@ void pl_keys_take(const char *text);
 void pl_create(void);
 /** @brief A row of the target's list tapped. @param i The row. */
 void pl_target_pick(int i);
+/** @brief A row of the target's list tapped: taken at once, or the question
+ *         while it would clear ports. @param i The row. */
+void pl_target_tapped(int i);
+/** @brief SAVE: at once, or the question on what the file has no place for.
+ *  @param leave The plane is left once it is saved. */
+void pl_save(bool leave);
+/** @brief Whether a question of two or three buttons covers the page. */
+bool pl_question(void);
 /** @brief SCAN on or off. @param on On. */
 void pl_scan(bool on);
 

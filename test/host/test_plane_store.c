@@ -197,7 +197,7 @@ TEST_CASE(folders_with_a_name_no_plane_can_have_are_counted)
     const plane_t p = fresh(PLANE_DELTA);
     pcard_plane("Bee", &p);
     pcard_dir("Planes/x~1");
-    pcard_dir("Planes/a~b");
+    pcard_dir("Planes/y~2");
     const plane_req_t q = request(PLANE_REQ_LIST, "");
     CHECK_EQ(run(&q), PLANE_ST_OK);
     CHECK_EQ(g_done.count, 1);

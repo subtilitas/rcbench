@@ -87,7 +87,7 @@ static void save_tapped(void)
     if (!plane_ctl_dirty() || plane_ctl_saving()) {
         return;
     }
-    plane_ctl_ask_save(false);
+    pl_save(false);
 }
 
 /** @brief BIND A SERVO NODE: the node's entry in WIRELESS, whose home tag
@@ -127,7 +127,7 @@ static void pop_row(int row)
         if (!pl_node_bound() && i == pl_pop_count() - 1) {
             bind_open();
         } else {
-            pl_target_pick(i);
+            pl_target_tapped(i);
         }
         break;
     default:
@@ -148,6 +148,20 @@ static void discard(void)
     pl_go(PLANE_PAGE_LIST);
 }
 
+/** @brief The right button of a question without a hold. */
+static void keep(void)
+{
+    const uint8_t pop = v.pop;
+    pl_pop_close();
+    if (pop == (uint8_t)PLANE_POP_UNPLUG) {
+        pl_target_pick(v.target);
+    } else if (pop == (uint8_t)PLANE_POP_LOSE) {
+        plane_ctl_ask_save(false);      /* leave_after as SAVE left it */
+    } else {
+        pl_save(true);
+    }
+}
+
 /** @brief A control of the lists and the questions. @return false for one
  *         of the page's. */
 static bool act_pop(const plane_part_t *p)
@@ -164,15 +178,14 @@ static bool act_pop(const plane_part_t *p)
         return true;
     case PLANE_C_POP_CLOSE:
     case PLANE_C_STAY:
+        v.leave_after = false;
         pl_pop_close();
         return true;
     case PLANE_C_DISCARD:
         discard();
         return true;
     case PLANE_C_KEEP:
-        pl_pop_close();
-        v.leave_after = true;
-        plane_ctl_ask_save(false);
+        keep();
         return true;
     default:
         return false;

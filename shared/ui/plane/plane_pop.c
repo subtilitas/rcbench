@@ -129,26 +129,58 @@ static void draw_list(gfx_canvas_t *c)
     }
 }
 
+/** @brief A question's words. */
+typedef struct {
+    ui_text_id_t title;    /**< its title              */
+    ui_text_id_t stay;     /**< the left button        */
+    ui_text_id_t discard;  /**< the middle one, or TX_COUNT for none */
+    ui_text_id_t keep;     /**< the right one          */
+} ask_t;
+
+/** @brief The words of the question that shows; @p why its sentence. */
+static ask_t question(char *why, size_t n)
+{
+    const plane_t *p = plane_ctl_plane();
+    char name[FM_NAME_BUF], buf[48];
+    ui_name_cut(plane_ctl_name(), 40, name, sizeof(name));
+    if (pl_v.pop == (uint8_t)PLANE_POP_CHANGED) {
+        (void)snprintf(why, n, TR(PL_CHANGED_WHY), name);
+        return (ask_t){ TX_PL_CHANGED_TITLE, TX_SET_STAY, TX_ED_READ_AGAIN,
+                        TX_PL_HOLD_OVERWRITE };
+    }
+    if (pl_v.pop == (uint8_t)PLANE_POP_LOSE) {
+        unsigned places = 0u, groups = 0u;
+        (void)plane_hidden(p, &places, &groups);
+        (void)snprintf(why, n, TR(PL_LOSE_WHY), places, groups);
+        return (ask_t){ TX_PL_LOSE_TITLE, TX_PL_BACK, TX_COUNT,
+                        TX_PL_LOSE_KEEP };
+    }
+    if (pl_v.pop == (uint8_t)PLANE_POP_UNPLUG) {
+        (void)snprintf(why, n, TR(PL_UNPLUG_WHY),
+                       pl_target_row(pl_v.target, buf, sizeof(buf)));
+        return (ask_t){ TX_PL_UNPLUG_TITLE, TX_PL_BACK, TX_COUNT,
+                        TX_PL_UNPLUG_KEEP };
+    }
+    (void)snprintf(why, n, TR(PL_LEAVE_WHY), name);
+    return (ask_t){ TX_SET_LEAVE_TITLE, TX_SET_STAY, TX_SET_DISCARD,
+                    TX_SET_SAVE };
+}
+
 /** @brief A question over the whole body, in SETUP's look. */
 static void draw_question(gfx_canvas_t *c)
 {
-    const bool changed = pl_v.pop == (uint8_t)PLANE_POP_CHANGED;
     const gfx_rect_t r = gfx_rect_make(PL_X, PL_Y, UI_PANEL_W - 2 * PL_X,
                                        PL_CH);
+    char why[256];
+    const ask_t q = question(why, sizeof(why));
     gfx_clear(c, UI_BG);
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, UI_PANEL);
     for (int i = 0; i < 3; ++i) {
         gfx_draw_rect(c, r.x + i, r.y + i, r.w - 2 * i, r.h - 2 * i, UI_WARN);
     }
-    gfx_text(c, r.x + 16, r.y + 14,
-             changed ? TR(PL_CHANGED_TITLE) : TR(SET_LEAVE_TITLE),
-             UI_FONT_TAG, UI_WARN, 1);
-    char name[FM_NAME_BUF], buf[192];
-    ui_name_cut(plane_ctl_name(), 40, name, sizeof(name));
-    (void)snprintf(buf, sizeof(buf), changed ? TR(PL_CHANGED_WHY)
-                                             : TR(PL_LEAVE_WHY), name);
-    const char *t = buf;
-    for (int n = 0; *t != '\0' && n < 4; ++n) {
+    gfx_text(c, r.x + 16, r.y + 14, ui_tr(q.title), UI_FONT_TAG, UI_WARN, 1);
+    const char *t = why;
+    for (int n = 0; *t != '\0' && n < 5; ++n) {
         const size_t len = ui_wrap_len(t, (r.w - 32) / 12);
         char row[96];
         (void)snprintf(row, sizeof(row), "%.*s", (int)len, t);
@@ -157,15 +189,17 @@ static void draw_question(gfx_canvas_t *c)
         t += len;
         t += (*t == ' ') ? 1 : 0;
     }
-    pl_button(c, PLANE_C_STAY, 0, TR(SET_STAY), true, false);
-    pl_button(c, PLANE_C_DISCARD, 0,
-              changed ? TR(ED_READ_AGAIN) : TR(SET_DISCARD), true, false);
-    if (changed) {
-        ui_hold_button(c, pl_rect(PLANE_C_KEEP, 0),
-                       TR(PL_HOLD_OVERWRITE), UI_PANEL_HI, UI_DANGER,
-                       &pl_v.hold, pl_v.hold.down, true, UI_FONT_BAND);
+    pl_button(c, PLANE_C_STAY, 0, ui_tr(q.stay), true, false);
+    if (q.discard != TX_COUNT) {
+        pl_button(c, PLANE_C_DISCARD, 0, ui_tr(q.discard), true, false);
+    }
+    if (pl_v.pop == (uint8_t)PLANE_POP_CHANGED) {
+        ui_hold_button(c, pl_rect(PLANE_C_KEEP, 0), ui_tr(q.keep),
+                       UI_PANEL_HI, UI_DANGER, &pl_v.hold, pl_v.hold.down,
+                       true, UI_FONT_BAND);
     } else {
-        pl_button(c, PLANE_C_KEEP, 0, TR(SET_SAVE), true, true);
+        pl_button(c, PLANE_C_KEEP, 0, ui_tr(q.keep), true,
+                  pl_v.pop == (uint8_t)PLANE_POP_LEAVE);
     }
 }
 
@@ -179,6 +213,8 @@ void pl_draw_pop(gfx_canvas_t *c)
         break;
     case PLANE_POP_LEAVE:
     case PLANE_POP_CHANGED:
+    case PLANE_POP_LOSE:
+    case PLANE_POP_UNPLUG:
         draw_question(c);
         break;
     case PLANE_POP_KEYS:

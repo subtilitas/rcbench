@@ -84,6 +84,14 @@ void pl_pop_open(plane_pop_t pop)
     v.pop = (uint8_t)pop;
 }
 
+bool pl_question(void)
+{
+    return v.pop == (uint8_t)PLANE_POP_LEAVE
+           || v.pop == (uint8_t)PLANE_POP_CHANGED
+           || v.pop == (uint8_t)PLANE_POP_LOSE
+           || v.pop == (uint8_t)PLANE_POP_UNPLUG;
+}
+
 void pl_go(plane_page_t page)
 {
     pl_pop_close();
@@ -114,6 +122,7 @@ void pl_leave_plane(void)
 static bool back(void)
 {
     if (v.pop != (uint8_t)PLANE_POP_NONE) {
+        v.leave_after = false;
         pl_pop_close();
         return true;
     }
@@ -331,9 +340,7 @@ static uint32_t signature(void)
  *         page under it need not be drawn. */
 static bool page_hidden(void)
 {
-    return v.pop == (uint8_t)PLANE_POP_LEAVE
-           || v.pop == (uint8_t)PLANE_POP_CHANGED
-           || v.pop == (uint8_t)PLANE_POP_KEYS;
+    return pl_question() || v.pop == (uint8_t)PLANE_POP_KEYS;
 }
 
 /** @brief The page, whole, once per framebuffer after each change. */

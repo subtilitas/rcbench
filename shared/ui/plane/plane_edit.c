@@ -261,6 +261,17 @@ void pl_keys_take(const char *text)
     plane_ctl_set_name(text);
 }
 
+void pl_save(bool leave)
+{
+    if (plane_hidden(plane_ctl_plane(), NULL, NULL)) {
+        pl_pop_open(PLANE_POP_LOSE);
+        pl_v.leave_after = leave;
+        return;
+    }
+    pl_v.leave_after = leave;
+    plane_ctl_ask_save(false);
+}
+
 void pl_create(void)
 {
     if (!plane_ctl_fresh()) {
@@ -274,19 +285,34 @@ void pl_create(void)
         return;
     }
     if (!plane_ctl_saving()) {
-        plane_ctl_ask_save(false);
+        pl_save(false);
     }
+}
+
+/** @brief Ports set, those of hidden positions too. */
+static unsigned ports_set(void)
+{
+    unsigned n = 0u;
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        n += plane_ctl_plane()->pos[k].port != PLANE_PORT_NONE ? 1u : 0u;
+    }
+    return n;
+}
+
+void pl_target_tapped(int i)
+{
+    const bool node = plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE;
+    if (node != (i != 0) && ports_set() > 0u) {
+        pl_pop_open(PLANE_POP_UNPLUG);
+        pl_v.target = (int8_t)i;
+        return;
+    }
+    pl_target_pick(i);
 }
 
 void pl_target_pick(int i)
 {
     plane_t *p = plane_ctl_edit();
-    bool ports = false;
-    for (int key = 0; key < (int)PLANE_KEYS; ++key) {
-        const plane_pos_t *pos = plane_pos(p, (plane_key_t)key);
-        ports = ports || (pos != NULL && pos->port != PLANE_PORT_NONE);
-    }
-    const uint8_t was = p->target;
     plane_err_t e = PLANE_OK;
     if (i == 0) {
         e = plane_set_bench(p);
@@ -300,7 +326,4 @@ void pl_target_pick(int i)
         return;
     }
     plane_ctl_edited();
-    if (ports && p->target != was) {
-        ui_action_refused(TR(PL_PORTS_OFF));
-    }
 }

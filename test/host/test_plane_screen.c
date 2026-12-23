@@ -256,11 +256,18 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     draw();
     CHECK(!shows(PLANE_C_POP_ROW, 2));
     tap(PLANE_C_POP_ROW, 1);
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_UNPLUG);
+    CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_BENCH);
+    draw();
+    tap(PLANE_C_STAY, 0);                       /* BACK: nothing changed */
+    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 2);
+    CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_BENCH);
+    tap(PLANE_C_TARGET, 0);
+    tap(PLANE_C_POP_ROW, 1);
+    tap(PLANE_C_KEEP, 0);
     CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_NODE);
     CHECK_STR_EQ(plane_ctl_plane()->node_name, "RSN9");
     CHECK_EQ(at(PLANE_K_AILERON_L1)->port, PLANE_PORT_NONE);
-    CHECK_STR_EQ(band_text(),
-                 "THE TARGET CHANGED: THE PORTS ARE OFF, SET THEM ANEW");
     tap(PLANE_C_CREATE, 0);                     /* DONE */
     tap(PLANE_C_PORT, 0);
     tap(PLANE_C_POP_ROW, 9);
@@ -279,7 +286,74 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 9);  /* node to node: the wiring */
     tap(PLANE_C_TARGET, 0);
     tap(PLANE_C_POP_ROW, 0);
+    tap(PLANE_C_KEEP, 0);
     CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_BENCH);
+    tap(PLANE_C_TARGET, 0);                     /* no port set: at once */
+    tap(PLANE_C_POP_ROW, 1);
+    CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_NODE);
+}
+
+/* A surface taken away with a servo on it: SAVE says what goes and asks; the
+ * file and the memory agree after it, and BACK changes nothing. */
+TEST_CASE(a_save_asks_before_a_removed_surfaces_servo_goes)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_DOT, PLANE_K_FLAP_L1);
+    tap(PLANE_C_TYPE_ID, 0);
+    type_text("KST_X10-00001");
+    key(UI_TK_OK);
+    tap(PLANE_C_PORT, 0);
+    tap(PLANE_C_POP_ROW, 2);
+    tap(PLANE_C_ANGLES, 0);
+    tap(PLANE_C_GOAL, plane_goal_arg(PLANE_G_FLAPS, PLANE_CELL_UP));
+    pad(UI_KEY_9);
+    pad(UI_KEY_OK);
+    tap(PLANE_C_DONE, 0);
+    tap(PLANE_C_SAVE, 0);
+    CHECK(!plane_ctl_dirty());
+    tap(PLANE_C_SURFACES, 0);
+    tap(PLANE_C_COUNT, plane_count_arg(PLANE_ASK_FLAPS, 0u));
+    tap(PLANE_C_CREATE, 0);                     /* DONE */
+    unsigned places = 0u, groups = 0u;
+    CHECK(plane_hidden(plane_ctl_plane(), &places, &groups));
+    CHECK_EQ(places, 1);
+    CHECK_EQ(groups, 1);
+    tap(PLANE_C_SAVE, 0);
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_LOSE);
+    CHECK(!shows(PLANE_C_DISCARD, 0));
+    draw();
+    static plane_t p;
+    CHECK(on_card("Discus", &p));
+    CHECK_EQ(p.count[PLANE_ASK_FLAPS], 1);
+    tap(PLANE_C_STAY, 0);
+    CHECK(plane_ctl_dirty());
+    /* Back on the drawing with the flaps again: the servo is there. */
+    tap(PLANE_C_SURFACES, 0);
+    tap(PLANE_C_COUNT, plane_count_arg(PLANE_ASK_FLAPS, 1u));
+    CHECK_STR_EQ(at(PLANE_K_FLAP_L1)->servo, "KST_X10-00001");
+    tap(PLANE_C_COUNT, plane_count_arg(PLANE_ASK_FLAPS, 0u));
+    tap(PLANE_C_CREATE, 0);
+    /* The question of the way out leads to the same one, and SAVE WITHOUT
+     * THEM leaves then. */
+    CHECK(ui_router_home());
+    tap(PLANE_C_KEEP, 0);
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_LOSE);
+    CHECK(ui_router_home());                    /* closed: no way out */
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+    tap(PLANE_C_SAVE, 0);
+    g_card.room = 1u;                           /* a save that fails */
+    tap(PLANE_C_KEEP, 0);
+    CHECK_STR_EQ(band_text(), "THE CARD IS FULL: NOT SAVED");
+    CHECK(plane_hidden(plane_ctl_plane(), NULL, NULL));
+    g_card.room = 1u << 20;
+    tap(PLANE_C_SAVE, 0);
+    tap(PLANE_C_KEEP, 0);
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+    CHECK(!plane_ctl_dirty());
+    CHECK(!plane_hidden(plane_ctl_plane(), NULL, NULL));
+    CHECK(on_card("Discus", &p));
+    CHECK_EQ(p.count[PLANE_ASK_FLAPS], 0);
 }
 
 TEST_CASE(the_angles_are_one_set_a_group)
@@ -983,7 +1057,8 @@ TEST_CASE(the_dial_has_every_control_with_a_label)
     };
     static const plane_pop_t k_pop[] = {
         PLANE_POP_NONE, PLANE_POP_PORTS, PLANE_POP_SERVOS, PLANE_POP_TARGET,
-        PLANE_POP_LEAVE, PLANE_POP_CHANGED,
+        PLANE_POP_LEAVE, PLANE_POP_CHANGED, PLANE_POP_LOSE,
+        PLANE_POP_UNPLUG,
     };
     with_glider();
     tap(PLANE_C_ROW, 0);
@@ -1019,6 +1094,7 @@ int main(void)
     RUN(a_servo_is_typed_selected_and_taken_off);
     RUN(a_port_stands_at_one_position);
     RUN(a_target_is_the_bench_the_bound_node_or_the_planes_own);
+    RUN(a_save_asks_before_a_removed_surfaces_servo_goes);
     RUN(the_angles_are_one_set_a_group);
     RUN(a_servo_without_a_surface_has_a_name_in_place_of_angles);
     RUN(next_goes_round_the_open_positions);

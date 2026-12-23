@@ -5145,9 +5145,27 @@ UI_TEXT(PL_BIND_ROW, 40,
 UI_TEXT(PL_BIND_ARMED, 94,
     "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON A SAFE BENCH",
     "ERST AUF SAFE SCHALTEN: BINDEN ÖFFNET SETUP NUR BEI SAFE")
-UI_TEXT(PL_PORTS_OFF, 94,
-    "THE TARGET CHANGED: THE PORTS ARE OFF, SET THEM ANEW",
-    "ANDERES ZIEL: DIE PORTS SIND LEER, SETZE SIE NEU")
+UI_TEXT(PL_BACK, 0,
+    "BACK",
+    "ZURÜCK")
+UI_TEXT(PL_LOSE_TITLE, 0,
+    "SURFACES TAKEN AWAY",
+    "RUDER ENTFERNT")
+UI_TEXT(PL_LOSE_WHY, 0,
+    "The surfaces taken away have %u positions with a servo, port or name and %u groups with angles. The file has no place for them: they go with this save.",
+    "Die entfernten Ruder haben %u Positionen mit Servo, Port oder Namen und %u Gruppen mit Ausschlägen. Die Datei hat dafür keinen Platz: Sie gehen beim Speichern verloren.")
+UI_TEXT(PL_LOSE_KEEP, 0,
+    "SAVE WITHOUT THEM",
+    "OHNE SIE SPEICHERN")
+UI_TEXT(PL_UNPLUG_TITLE, 0,
+    "THE PORTS GO",
+    "DIE PORTS GEHEN VERLOREN")
+UI_TEXT(PL_UNPLUG_WHY, 0,
+    "New target: %s. Its ports are others, so every port of this plane is cleared. The servos stay.",
+    "Neues Ziel: %s. Dort gelten andere Ports, deshalb werden alle Ports dieses Modells geleert. Die Servos bleiben.")
+UI_TEXT(PL_UNPLUG_KEEP, 0,
+    "CLEAR THE PORTS",
+    "PORTS LEEREN")
 UI_TEXT(PL_SAVED, 94,
     "%s SAVED",
     "%s GESPEICHERT")
@@ -5254,11 +5272,11 @@ UI_TEXT(HG_PL_NAME, 0,
     "The name is the plane's folder on the card. FILES renames it.",
     "Der Name ist der Ordner auf der Karte. FILES benennt ihn um.")
 UI_TEXT(HG_PL_COUNT, 0,
-    "A surface taken away keeps its servo and has it again when it comes back.",
-    "Ein entferntes Ruder behält sein Servo und hat es wieder, wenn es zurückkommt.")
+    "A surface taken away keeps its servo until SAVE, which asks before it goes.",
+    "Ein entferntes Ruder behält sein Servo bis zum Speichern. Vorher wird gefragt.")
 UI_TEXT(HG_PL_TARGET, 0,
-    "The bench's PROG PORTs or a servo node. Another target clears the ports.",
-    "Die PROG-PORTs des Prüfstands oder ein Servomodul. Ein anderes Ziel leert die Ports.")
+    "The bench's PROG PORTs or a servo node. A change between the two clears the ports.",
+    "Die PROG-PORTs des Prüfstands oder ein Servomodul. Ein Wechsel dazwischen leert die Ports.")
 UI_TEXT(HG_PL_CREATE, 0,
     "Writes plane.csv into the plane's folder and opens the drawing.",
     "Schreibt plane.csv in den Ordner des Modells und öffnet die Zeichnung.")
