@@ -84,6 +84,43 @@ void start_keep_clear(start_keep_t *k)
     k->check = 0u;
 }
 
+bool start_alert_due(bool waiting, bool on_splash, uint32_t showing)
+{
+    return waiting && !on_splash && showing == 0u;
+}
+
+bool start_reason_alert(start_reason_t r, char *out, size_t n)
+{
+    switch (r) {
+    case START_PANIC:
+    case START_INT_WATCHDOG:
+    case START_TASK_WATCHDOG:
+    case START_WATCHDOG:
+    case START_CPU_LOCKUP:
+        (void)snprintf(out, n, TR(ALERT_START_FAULT), start_reason_word(r));
+        return true;
+    case START_BROWNOUT:
+    case START_POWER_GLITCH:
+        (void)snprintf(out, n, TR(ALERT_START_SUPPLY), start_reason_word(r));
+        return true;
+    case START_UNKNOWN:
+    case START_POWER_ON:
+    case START_RESET_PIN:
+    case START_SOFTWARE:
+    case START_DEEP_SLEEP:
+    case START_USB:
+    case START_JTAG:
+    case START_EFUSE:
+    case START_REASON_COUNT:
+    default:
+        break;
+    }
+    if (n > 0u) {
+        out[0] = '\0';
+    }
+    return false;
+}
+
 bool start_note_due(const start_note_t *s, bool mounted)
 {
     return !s->done && mounted;

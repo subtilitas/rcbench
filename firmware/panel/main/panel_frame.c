@@ -74,6 +74,7 @@
 #include "settings_screen.h"
 #include "settings_sensors.h"
 #include "splash_screen.h"
+#include "start_reason.h"
 #include "stop_hold.h"
 #include "supply_screen.h"
 #include "touch.h"
@@ -825,10 +826,14 @@ void panel_frame_loop(void)
              * one of them would show the same nothing without saying why.
              */
             ui_router_goto(s_bus_ok ? SCREEN_OVERVIEW : SCREEN_BUSFAULT);
-            if (s_boot_alert[0] != '\0') {
-                ui_router_set_alert(s_boot_alert);
-                s_boot_alert[0] = '\0';
-            }
+        }
+        /* What the start found, once the band is free of an alert raised
+         * during the splash. */
+        if (start_alert_due(s_boot_alert[0] != '\0',
+                            ui_router_current() == SCREEN_SPLASH,
+                            ui_router_alert_number())) {
+            ui_router_set_alert(s_boot_alert);
+            s_boot_alert[0] = '\0';
         }
 
         /*

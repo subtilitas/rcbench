@@ -140,6 +140,20 @@ start_info_t start_keep_begin(start_keep_t *k, start_reason_t own,
 void start_keep_clear(start_keep_t *k);
 
 /**
+ * @brief Whether the alert found at the start goes to the band now.
+ *
+ * It waits for the splash to end, and then for an alert the band shows
+ * already, raised during the splash: the band holds one, and the later one
+ * replaces it.
+ *
+ * @param waiting    The start's alert is still to be shown.
+ * @param on_splash  The splash shows.
+ * @param showing    ui_router_alert_number(): 0 with no alert on the band.
+ * @return true when it does.
+ */
+bool start_alert_due(bool waiting, bool on_splash, uint32_t showing);
+
+/**
  * @brief Whether the line is to be written now.
  *
  * @param s        The line owed.

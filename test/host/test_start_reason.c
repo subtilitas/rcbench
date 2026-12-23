@@ -194,6 +194,14 @@ TEST_CASE(a_kept_reason_is_no_other_starts)
     CHECK_EQ(s.reason, START_SOFTWARE);
 }
 
+TEST_CASE(the_starts_alert_waits_for_the_splash_and_another_alert)
+{
+    CHECK(!start_alert_due(false, false, 0u));
+    CHECK(!start_alert_due(true, true, 0u));
+    CHECK(!start_alert_due(true, false, 7u));   /* raised in the splash */
+    CHECK(start_alert_due(true, false, 0u));
+}
+
 int main(void)
 {
     RUN(every_reason_has_its_own_word);
@@ -203,5 +211,6 @@ int main(void)
     RUN(a_card_that_refuses_the_line_is_asked_three_times);
     RUN(the_reason_survives_the_restart_for_the_radio);
     RUN(a_kept_reason_is_no_other_starts);
+    RUN(the_starts_alert_waits_for_the_splash_and_another_alert);
     return test_summary("start_reason");
 }
