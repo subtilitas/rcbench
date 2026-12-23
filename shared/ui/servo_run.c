@@ -91,6 +91,8 @@ typedef struct {
     bool            press_hv; /**< it stands on the HV warning           */
     bool            asked;    /**< a start was asked                     */
     bool            went;     /**< and the engine took it                */
+    char            refused[128]; /**< why the last start was refused, ""
+                                   for one that was not                  */
 } run_if_t;
 
 /** @brief The one instance. */
@@ -682,6 +684,22 @@ void servo_run_press(ui_hold_t *h, int hint, bool hv)
     taken.press_hv = hv;
 }
 
+/**
+ * @brief Why the last start came to no run: the step that failed, or what
+ *        the run's own start refused.
+ * @param kind the run
+ * @return the text; "" for none kept
+ */
+static const char *start_why(servo_run_kind_t kind)
+{
+    const char *why = svs_seq_failure();
+    if (why == NULL) {
+        why = kind == SERVO_RUN_RAUTO   ? s.ra.note
+              : kind == SERVO_RUN_LIMIT ? s.lim_note : NULL;
+    }
+    return why != NULL ? why : "";
+}
+
 servo_run_start_t servo_run_start(ui_hold_t *h)
 {
     /* The hold itself is the evidence: begun by servo_run_press() on what
@@ -707,12 +725,20 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     }
     taken.asked = true;
     taken.went  = false;
+    taken.refused[0] = '\0';
     switch (kind) {
     case SERVO_RUN_RAUTO: rauto_begin(); break;
     case SERVO_RUN_LIMIT: lim_begin(); break;
     default:              test_hold_fired(); break;
     }
-    return (taken.went || svs_seq_busy()) ? SERVO_RUN_GO : SERVO_RUN_REFUSED;
+    if (taken.went || svs_seq_busy()) {
+        return SERVO_RUN_GO;
+    }
+    /* The gate's reason, or the run's own. */
+    const char *why = svs_gate_hold(kind, NULL);
+    snprintf(taken.refused, sizeof(taken.refused), "%s",
+             why != NULL ? why : start_why(kind));
+    return SERVO_RUN_REFUSED;
 }
 
 void svs_run_went(void)
@@ -934,22 +960,6 @@ static void verdict_of(servo_run_kind_t kind, servo_run_result_t *o)
     }
 }
 
-/**
- * @brief Why the last start came to no run: the step that failed, or what
- *        the run's own start refused.
- * @param kind the run
- * @return the text; "" for none kept
- */
-static const char *start_why(servo_run_kind_t kind)
-{
-    const char *why = svs_seq_failure();
-    if (why == NULL) {
-        why = kind == SERVO_RUN_RAUTO   ? s.ra.note
-              : kind == SERVO_RUN_LIMIT ? s.lim_note : NULL;
-    }
-    return why != NULL ? why : "";
-}
-
 bool servo_run_result(servo_run_result_t *out)
 {
     if (out == NULL) {
@@ -964,7 +974,8 @@ bool servo_run_result(servo_run_result_t *out)
     if (!taken.went) {
         out->verdict = SERVO_RUN_V_NOT_STARTED;
         out->files   = SERVO_RUN_F_NONE;
-        snprintf(out->why, sizeof(out->why), "%s", start_why(kind));
+        snprintf(out->why, sizeof(out->why), "%s",
+                 taken.refused[0] != '\0' ? taken.refused : start_why(kind));
     } else if (on_node_test(kind)) {
         node_test_result(out);
     } else {

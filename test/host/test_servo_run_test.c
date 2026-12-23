@@ -192,6 +192,29 @@ TEST_CASE(a_second_start_while_test_runs_is_refused)
     given_back();
 }
 
+/* TEST's own hold on its screen, its start refused as the hold noted is
+ * another one: the press is spent and nothing is switched. */
+TEST_CASE(a_hold_whose_start_is_refused_leaves_no_press)
+{
+    bench_on_ina();
+    servo_screen_set_link(true);
+    servo_screen_set_armed(false);
+    open_test();
+    bench_frames(100u);
+    bench.arms = 0u;
+    ev(START_X, START_Y, TOUCH_EVENT_DOWN, 1);
+    bench_frames(500u);
+    CHECK(run_probe_pressed());
+    ui_hold_t other;
+    memset(&other, 0, sizeof(other));
+    servo_run_press(&other, TX_HOLD_HINT_TEST, false);
+    bench_frames(1700u);
+    CHECK(!servo_screen_testing());
+    CHECK(!run_probe_pressed());
+    CHECK_EQ(bench.arms, 0u);
+    ev(START_X, START_Y, TOUCH_EVENT_UP, 1);
+}
+
 /** @brief What goes wrong. */
 typedef enum { F_STOP, F_SAFE, F_SUPPLY, F_METER, F_LINK, F_TAP, F_CANCEL,
                F_RELEASE, F_ASLEEP, F_ANGLE, F_COUNT } fault_t;
@@ -301,6 +324,7 @@ int main(void)
     RUN(a_step_past_6v_needs_the_hold_on_the_warning);
     RUN(no_test_starts_without_a_completed_hold);
     RUN(a_second_start_while_test_runs_is_refused);
+    RUN(a_hold_whose_start_is_refused_leaves_no_press);
     RUN(test_ends_safe_from_every_phase);
     return test_summary("servo_run_test");
 }

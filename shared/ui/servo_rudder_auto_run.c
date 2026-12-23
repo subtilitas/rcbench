@@ -517,6 +517,7 @@ void rauto_frame(float dt_s)
         if (rauto_hold_blocked(NULL) != NULL && ui_hold_leave(&s.ra.hold)) {
             s.ra.down = false;
         } else if (ui_hold_tick(&s.ra.hold, dt_s)) {
+            s.ra.down = false;      /* the press is spent, taken or not */
             (void)servo_run_start(&s.ra.hold);
         }
     }

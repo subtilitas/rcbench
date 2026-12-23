@@ -390,6 +390,17 @@ TEST_CASE(what_blocks_is_a_list_and_a_refused_hold_switches_nothing)
     CHECK(servo_run_result(&r));
     CHECK_EQ(r.verdict, SERVO_RUN_V_NOT_STARTED);
     CHECK_EQ(r.files, SERVO_RUN_F_NONE);
+    {
+        /* The gate's first reason that the steps do not see to. */
+        servo_run_why_t w[SERVO_RUN_WHY_MAX];
+        const size_t n = servo_run_blocked(w, SERVO_RUN_WHY_MAX);
+        size_t k = 0u;
+        while (k < n && w[k].by_start) {
+            ++k;
+        }
+        CHECK(k < n);
+        CHECK_STR_EQ(r.why, k < n ? w[k].why : "");
+    }
     /* The PD mini the person left on is as it was. */
     CHECK(g_rig.sup_on);
     given_back_from(true);
@@ -960,6 +971,27 @@ TEST_CASE(a_limit_run_that_cannot_program_is_refused)
     CHECK(!servo_run_own());
 }
 
+/* The screen's own hold, its start refused as the hold noted is another
+ * one: the press is spent. */
+TEST_CASE(a_hold_whose_start_is_refused_leaves_no_press)
+{
+    ra_setup(true, true);
+    ra.armed = false;
+    servo_screen_set_armed(false);
+    ra_ms(100u);
+    ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_DOWN, 1);
+    ra_ms(500u);
+    CHECK(run_probe_pressed());
+    ui_hold_t other;
+    memset(&other, 0, sizeof(other));
+    servo_run_press(&other, TX_HOLD_HINT_TEST, false);
+    ra_ms(1700u);
+    CHECK(!servo_screen_rauto_running());
+    CHECK(!run_probe_pressed());
+    CHECK_EQ(ra.arms, 0u);
+    ev(SV_RA_START_X, SV_RA_START_Y, TOUCH_EVENT_UP, 1);
+}
+
 /* The caller gone before any start: its configuration is released after
  * SERVO_RUN_IDLE_FRAMES frames without a tick, and not before. */
 TEST_CASE(a_configuration_nobody_steps_is_released)
@@ -1004,6 +1036,7 @@ int main(void)
     RUN(a_reset_lends_nothing);
     RUN(a_dangerous_profile_is_taken_only_when_it_is_in_force);
     RUN(a_limit_run_that_cannot_program_is_refused);
+    RUN(a_hold_whose_start_is_refused_leaves_no_press);
     RUN(a_configuration_nobody_steps_is_released);
     return test_summary("servo_run_api");
 }

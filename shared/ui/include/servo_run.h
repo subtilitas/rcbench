@@ -29,6 +29,12 @@
  * the files are written; until then every ARM on a SERVO screen is refused
  * (servo_arm_refusal()).
  *
+ * What a configuration does not name is the person's, and the run takes it
+ * as it stands: SET A; USER LOGS and TEST's REPORT; TEST's limits, stall
+ * threshold, SETTLE, DWELL, range and length, on a servo node port MOVE and
+ * SAG LIMIT of SERVO NODE > TEST; the settle rules of the IMU and the angle
+ * node.
+ *
  * The configuration is released without a call as well: when a SERVO
  * screen is entered, and when no servo_run_tick() comes for
  * SERVO_RUN_IDLE_FRAMES frames, since nobody steps the run then.
@@ -229,7 +235,9 @@ typedef enum {
 typedef struct {
     servo_run_verdict_t verdict; /**< how it ended                       */
     char     why[128];           /**< the reason in the language showing;
-                                      "" for a run that did not fail and
+                                      the first one of the gate for a start
+                                      refused; "" for a run that did not
+                                      fail and
                                       for a TEST that failed, whose report
                                       names the limits                   */
     servo_run_files_t files;     /**< whether its files are written      */

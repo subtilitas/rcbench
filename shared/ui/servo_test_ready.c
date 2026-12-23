@@ -695,6 +695,7 @@ void test_frame(float dt_s)
             s.test_down = false;
         } else if (ui_hold_tick(&s.test_hold, dt_s)) {
             ov_let_go();
+            s.test_down = false;    /* the press is spent, taken or not */
             (void)servo_run_start(&s.test_hold);
         }
     }
