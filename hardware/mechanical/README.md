@@ -26,7 +26,7 @@ bounding box, x by y by z.
 | `dcdc_buck_mini.step` | Mini560 buck converter, blue: 4 corner pads with 2 holes each, enable hole, inductor 4R7, 6 capacitors 1206, controller, 10 chip parts, LED; 137 solids, 1.3MB | 30.0 x 18.0 x 5.5 |
 | `es3c28p.step` | LCDWIKI ES3C28P, the display node board: the ES3C28P: board with 4 holes, window and slot of the touch cable; touch panel with its black border, optical glue, display module, 2 strips of tape, both cables' folds round the display's end and the touch cable's run to its socket; on the back the ESP32-S3, flash, codec, amplifier, RGB LED, crystal, microphone, 6 SOT-23 packages, a diode, 103 chip parts, USB Type-C, microSD, 6-way flat cable socket, 5 wire sockets of 1.25mm pitch, BOOT and RESET, the touch controller and 6 chip parts on its cable; print of both sides; 767 solids, 5.8MB | 50.0 x 86.4 x 10.6 |
 | `esp32_c6_zero.step` | Waveshare ESP32-C6-Zero: 18 edge pads with holes and half holes, 7 underside pads, USB Type-C socket, chip (QFN, 40 leads), antenna, 2 buttons, LED, regulator, diode, crystal, 21 chip parts, print; 263 solids, 2.6MB | 18.0 x 24.7 x 4.9 |
-| `esp32_s3_lcd_169.step` | Waveshare ESP32-S3-Touch-LCD-1.69: 1.69" display behind a cover glass with bowed edges, ESP32-S3, inertial sensor QMI8658, sockets BAT and RTC, 3 side buttons, 11 solder pads, 4 corner notches; measured from Waveshare's STEP file and owner photos; 686 solids | 41.1 x 33.4 x 10.7 |
+| `esp32_s3_lcd_169.step` | Waveshare ESP32-S3-Touch-LCD-1.69: 1.69" display behind a cover glass with bowed edges, ESP32-S3, inertial sensor QMI8658, sockets BAT and RTC, 3 side buttons, 11 solder pads, 4 corner notches; measured from Waveshare's STEP file and owner photos; 690 solids | 41.1 x 33.4 x 10.7 |
 | `esp32_s3_lcd_185.step` | Waveshare ESP32-S3-Touch-LCD-1.85: round 1.85" display, ESP32-S3, sockets; measured from Waveshare's STEP file | 55.0 x 55.0 x 9.7 |
 | `gy291_adxl345.step` | generic GY-291 ADXL345 accelerometer breakout, the ADXL345 balance node's vibration sensor: ADXL345 (LGA 3 x 5, 14 terminals), regulator (SOT-23, 662K), 3 capacitors, 3 resistors, 8 plated holes GND VCC CS INT1 INT2 SDO SDA SCL, 2 plated holes of 3.0mm, X and Y arrows; sizes from sellers' listings, header not fitted; 119 solids, 1.4MB | 20.4 x 15.8 x 2.7 |
 | `ina219_cjmcu219.step` | INA219 board, print CJMCU: 12 plated holes, shunt R100 (2512), INA219 (SOT-23-8), 5 chip parts (0805), 4 bridge pads, print of both sides; 225 solids, 3.5MB | 24.2 x 21.9 x 2.7 |
@@ -69,9 +69,9 @@ bounding box, x by y by z.
 | `knob_clamp.step`, `knob_clamp.stl` | rotary knob, clamp sleeve: sleeve 21.6 / 20, 8.0 long, from the upper bearing to the carrier; 0.4cm3 | 21.6 x 21.6 x 8.0 |
 | `knob_rotor.step`, `knob_rotor.stl` | rotary knob, rotor: hub 38 / 27 with a shoulder of 24 between the bearings' outer rings and 22 magnet pockets; a web over the sensor; a skirt 64 / 60 up to the bezel; 25.0cm3 | 64.0 x 64.0 x 37.0 |
 | `knob_spacer.step`, `knob_spacer.stl` | rotary knob, spacer sleeve: sleeve 21.6 / 20, 6.0 long, between the bearings' inner rings; 0.3cm3 | 21.6 x 21.6 x 6.0 |
-| `lcd169_cal_plate.step`, `lcd169_cal_plate.stl` | calibration plate of the angle node in the case `lcd169_case_back` and `lcd169_case_front` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at the outer end of each recess and one finger channel between the 2 recesses of a row; 280cm3 as a solid; prints underside down in PETG, no support | 142.7 x 153.4 x 20.0 |
-| `lcd169_case_back.step`, `lcd169_case_back.stl` | back half of the case of the Waveshare ESP32-S3-Touch-LCD-1.69 with a cell 702030: 4 posts, 2 hooks and 2 fingers that hold the board by its long edges, cell pocket, 3 flexures for RST, BOOT and PWR, USB-C window 12.8 x 7.0, slot for a sensor lead, 4 counterbores for thread-forming screws 2.0 x 10, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom; 6.9cm3; prints bottom down | 47.1 x 39.1 x 15.7 |
-| `lcd169_case_front.step`, `lcd169_case_front.stl` | front half of that case: rim round the glass, 4 screw holes, the letters R, B, P; 1.9cm3; prints split face down | 47.1 x 39.1 x 6.7 |
+| `lcd169_cal_plate.step`, `lcd169_cal_plate.stl` | calibration plate of the angle node in the case `lcd169_case_back` and `lcd169_case_front` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at the outer end of each recess and one finger channel between the 2 recesses of a row; 281cm3 as a solid; prints underside down in PETG, no support | 142.7 x 152.0 x 20.0 |
+| `lcd169_case_back.step`, `lcd169_case_back.stl` | back half of the case of the Waveshare ESP32-S3-Touch-LCD-1.69 with a cell 702030: 4 posts, 2 hooks and 2 fingers that hold the board by its long edges, cell pocket, 3 flexures for RST, BOOT and PWR, USB-C window 12.8 x 7.0, slot for a sensor lead, 4 counterbores for thread-forming screws 2.0 x 10, 3 sound slots, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom, the bottom's edge rounded 5.0; 6.6cm3; prints bottom down | 47.1 x 39.1 x 15.7 |
+| `lcd169_case_front.step`, `lcd169_case_front.stl` | front half of that case: rim that runs on from the glass's curved edge, a dust lip of one printed line of 0.42 that touches the glass all round, 4 screw holes, 3 notches for the buttons' flexures, the letters R, B, P; the glass stands 1.1 proud of it; 1.2cm3; prints split face down | 47.1 x 39.1 x 7.7 |
 | `lcd169_clip.step`, `lcd169_clip.stl` | clip for that case on control surfaces 5 to 9mm thick: flat jaw 39.9 x 18.0, centered on the case, 3.6mm thick, with 2 blunt pyramids 4 x 4 x 1.0mm and an ear with an M3 countersink, loop 9.4mm inside, tongue with one round nose for a felt of 1.0mm and a lead-in with "5-9" engraved; 5.0cm3; prints on its side | 47.1 x 25.6 x 16.5 |
 | `lcd169_clip_2_5.step`, `lcd169_clip_2_5.stl` | the same clip for control surfaces 2 to 5mm thick, "2-5" engraved; 5.0cm3; prints on its side | 47.1 x 25.6 x 16.5 |
 | `lcd169_plug.step`, `lcd169_plug.stl` | closes the lead's slot of that case in a node without a lead; prints on its flange | 2.8 x 5.2 x 3.9 |
@@ -103,7 +103,7 @@ tongue is the only contact on the other side of the surface.
 | `lcd169_clip_2_5` | 47.1 x 25.6 x 16.5 | 4.99 | 6.3 | solid, PETG 1.27g/cm3 |
 | `lcd185_clip` | 55.4 x 24.0 x 17.2 | 7.32 | 9.3 | solid, PETG 1.27g/cm3 |
 | `lcd185_clip_2_5` | 55.4 x 24.0 x 17.2 | 7.36 | 9.4 | solid, PETG 1.27g/cm3 |
-| `lcd169_cal_plate` | 142.7 x 153.4 x 20.0 | 280.2 | 120 | 2 walls of 0.42mm, 15% infill, from volume and surface |
+| `lcd169_cal_plate` | 142.7 x 152.0 x 20.0 | 280.9 | 119 | 2 walls of 0.42mm, 15% infill, from volume and surface |
 | `lcd185_cal_plate` | 158.4 x 168.9 x 20.0 | 366.2 | 146 | 2 walls of 0.42mm, 15% infill, from volume and surface |
 
 The weights are calculated, not weighed, and no slicer is used. The boxes
@@ -174,7 +174,9 @@ wide, with a pressure of 0.27MPa at the most.
 
 Limits of the clips, both nodes:
 
-- No clip and no plate is printed. No force, fit or weight is measured.
+- The clips of the 1.69 are printed and fit (owner's statement). The clips of
+  the 1.85 and the plates are not printed. No force, no weight and no hold on
+  a moving control surface is measured.
 - Curved surfaces: the flat jaw rolls on them under a side load. 1N at the
   case's edge tilts the node by 0.5 to 1.7 degrees when both faces have a
   radius of 300mm, and by 1.0 to 3.2 degrees at 150mm. On a flat surface
@@ -200,9 +202,11 @@ Limits of the clips, both nodes:
 
 The board has no firmware image in this repository and no node role. The
 configurator, the web flasher and the inlay creator do not list it. Its
-case (`lcd169_case_back`, `lcd169_case_front`, `lcd169_plug`), its clips and
-its calibration plate are models that are not printed and not measured. The
-cell space takes a cell 702030.
+case (`lcd169_case_back`, `lcd169_case_front`, `lcd169_plug`) and its
+calibration plate are not printed in this shape. The board fits a printed
+case with the same holders, and its clips are printed and fit (owner's
+statement). Nothing is measured. The cell space takes a cell 702030. A node
+laid face down lies on its glass, which stands 1.1mm proud of the rim.
 
 Safety: the board's schematic V2.1 sets the charger ETA6098 with
 R25 = 82kΩ to a charge current of 2A. The board's charge current is not

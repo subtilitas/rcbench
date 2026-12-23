@@ -7,10 +7,12 @@ history is in git.
 ## Unreleased
 
 - `hardware/mechanical/models/`: the Waveshare ESP32-S3-Touch-LCD-1.69 (`pcb/`), its case in
-  two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with 2 clips for control surfaces 2 to
+  two halves for a cell 702030, 47.1 x 39.1 x 19.8mm, with 2 clips for control surfaces 2 to
   5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`,
-  142.7 x 153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed
-  or measured. The board has no firmware image and no node role; the configurator, the
+  142.7 x 152.0 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). The rim runs on
+  from the glass's curved edge and ends in a dust lip that touches the glass; the bottom's edge
+  is rounded 5.0mm. The clips are printed and fit; the case in this shape and the plate are not
+  printed. No force is measured. The board has no firmware image and no node role; the configurator, the
   web flasher and the inlay creator do not list it. The README of the models states the charger of its
   schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
 - Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
