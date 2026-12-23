@@ -616,7 +616,7 @@ static void draw_result(gfx_canvas_t *c)
         y = pb_para(c, CX, y, CW, 1, TR(PB_FREE_WHY), UI_TEXT) + 2;
     }
     if (pb.res.off == SERVO_RUN_OFF_LOST && pb.have) {
-        y = pb_para(c, CX, y, CW, 2, TR(PB_NODE_UNSEEN), UI_WARN) + 4;
+        y = pb_para(c, CX, y, CW, 3, TR(PB_NODE_UNSEEN), UI_WARN) + 4;
     }
     y = draw_node(c, y);
     (void)draw_figures(c, y);

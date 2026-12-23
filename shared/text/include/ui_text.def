@@ -5538,7 +5538,7 @@ UI_TEXT(PB_NODE_NOTE, 0,
     "Der alte Stand eines Ports ist nicht bekannt. Sieh bei AUSGÄNGE nach.")
 UI_TEXT(PB_NODE_UNSEEN, 0,
     "Link lost: the node switches off by itself, not read here.",
-    "Verbindung weg: Das Modul schaltet selbst ab, hier nicht zu sehen.")
+    "Verbindung weg: Hier ist das Abschalten nicht zu sehen. Das Modul schaltet selbst ab.")
 UI_TEXT(PB_NODE_USE, 0,
     "USE THIS NODE",
     "DIESES MODUL NEHMEN")

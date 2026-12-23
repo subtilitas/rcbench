@@ -74,10 +74,8 @@ typedef enum {
                              the job (servo_node_prep.h) */
 } rio_bind_kind_t;
 
-/** @brief A window of a register job, and the most of them. @{ */
-#define RIO_BIND_BLK_REGS 4u
-#define RIO_BIND_BLKS     4u
-/** @} */
+#define RIO_BIND_BLK_REGS 4u /**< registers of a register job's window */
+#define RIO_BIND_BLKS     4u /**< the most windows of one */
 /** @brief One window: @p n registers of a page. */
 typedef struct {
     uint8_t  page;                 /**< OUTPUTS, CHAN_CFG, their _HI, PROG */
