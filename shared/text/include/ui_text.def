@@ -8553,6 +8553,9 @@ UI_TEXT(ALERT_PDMINI_WIRING, 94,
 UI_TEXT(ALERT_P5_NO_BEAT, 94,
     "PROG ports 5V not switched on: the IOmcu has no heartbeat.",
     "PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen Heartbeat.")
+UI_TEXT(ALERT_P5_FAILSAFE, 94,
+    "PROG ports 5V not switched on: IOmcu failsafe latched. Press STOP, then hold it 2s.",
+    "PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.")
 UI_TEXT(ALERT_P5_HELD, 94,
     "PROG ports 5V not switched on: a programming port holds it.",
     "PROG-Ports 5V nicht eingeschaltet: ein Programmierport belegt sie.")
@@ -8828,8 +8831,11 @@ UI_TEXT(ALERT_SUPPLY_REFUSED_ON, 94,
     "Supply refused to switch on. Output off.",
     "Netzteil ließ sich nicht einschalten. Ausgang aus.")
 UI_TEXT(ALERT_SUPPLY_REFUSED_FAILSAFE, 94,
-    "Supply refused to switch on: IOmcu failsafe latched. Hold ARM, then DISARM.",
-    "Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Halte ARM, dann tippe DISARM.")
+    "Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.",
+    "Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.")
+UI_TEXT(ALERT_SUPPLY_REFUSED_BEAT, 94,
+    "Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and heartbeat wire.",
+    "Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.")
 UI_TEXT(ALERT_PDMINI_PINS, 94,
     "PD mini pins rejected. Check them in SUPPLY's OPTIONS.",
     "PD-mini-Pins abgelehnt. Prüfe sie in den OPTIONEN von SUPPLY.")

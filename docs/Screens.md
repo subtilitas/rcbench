@@ -2467,9 +2467,18 @@ SAFE, and reads STATUS again. FAULT 01 has to read clear within 500ms;
 otherwise the steps end all off with `FAILSAFE CLEAR FAILED: STILL
 LATCHED AFTER 500ms`. FAILSAFE CLEAR lifts only what ARM's own CLEAR
 lifts. FAULT 10, a pressed STOP and a programmer that holds a port stay.
-With FAULT 10, or a FAULT 01 read after the supply's ON, the steps end at
-once with `Supply refused to switch on: IOmcu failsafe latched. Hold ARM,
-then DISARM.` and wait for no read-back.
+With a FAULT 01 read after the supply's ON the steps end at once with
+`Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold
+it 2s.` and wait for no read-back. With FAULT 10 they end at once with
+`Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and
+heartbeat wire.`
+
+An ON of SUPPLY's OUTPUT or of RECEIVER's servo supply that the IOmcu
+refuses reads the same two alerts. For PROG 5V ON they read `PROG ports 5V
+not switched on: IOmcu failsafe latched. Press STOP, then hold it 2s.` and
+`PROG ports 5V not switched on: the IOmcu has no heartbeat.` The STOP reset
+clears FAULT 01 on every screen; it does not clear FAULT 10
+(`test_supply_refused`).
 
 ARM leaves the PD mini off where its set point is past 6.0V: only OUTPUT
 ON's HV warning switches that on, and a tap on the red SUPPLY row opens

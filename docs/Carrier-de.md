@@ -293,7 +293,8 @@ hat keinen anderen Messwert des Eingangs ([Nacharbeit Rev 1](#nacharbeit-rev-1))
 
 | Ein ON, das nicht greift | Warnung |
 | --- | --- |
-| kein lebender Heartbeat (NOT_ARMED) | `PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen Heartbeat.` |
+| kein lebender Heartbeat, FEHLER 10 (NOT_ARMED) | `PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen Heartbeat.` |
+| der Failsafe des IOmcu, FEHLER 01 (NOT_ARMED) | `PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.` |
 | ein Port hält die 5V (BAD_VALUE) | `PROG-Ports 5V nicht eingeschaltet: ein Programmierport belegt sie.` |
 | keine Antwort; das OFF folgt | `PROG-Ports 5V EIN nicht bestätigt. Prüfe die Verbindung.` |
 | über verlorene Touch-Ereignisse hinweg; der Prüfstand geht auf SAFE | `Touch-Signal beim Einschalten verloren. PROG-Ports 5V aus.` |

@@ -279,7 +279,8 @@ covers that case. Rev 1 has no other reading of the input
 
 | An ON that does not take | Alert |
 | --- | --- |
-| no live heartbeat (NOT_ARMED) | `PROG ports 5V not switched on: the IOmcu has no heartbeat.` |
+| no live heartbeat, FAULT 10 (NOT_ARMED) | `PROG ports 5V not switched on: the IOmcu has no heartbeat.` |
+| the IOmcu's failsafe, FAULT 01 (NOT_ARMED) | `PROG ports 5V not switched on: IOmcu failsafe latched. Press STOP, then hold it 2s.` |
 | a port holds the 5V (BAD_VALUE) | `PROG ports 5V not switched on: a programming port holds it.` |
 | no answer; the OFF follows | `PROG ports 5V ON not confirmed. Check the link.` |
 | taken across lost touch events; the bench goes SAFE | `Touch signal lost while switching on. PROG ports 5V off.` |

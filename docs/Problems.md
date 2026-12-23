@@ -327,18 +327,31 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   3. Hold ARM again.
 - **More:** [The heartbeat wire](FirstRun.md#3-the-heartbeat-wire)
 
-### `Supply refused to switch on: IOmcu failsafe latched. Hold ARM, then DISARM.`
+### `Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.`
 
 - **What you see:** the band shows `FAULT 01`, and the supply does not switch
-  on.
+  on. For the 5V of the programming ports the line begins
+  `PROG ports 5V not switched on: IOmcu failsafe latched.`
 - **Why:** the link was silent for 200ms, for example while the panel restarted.
   The IOmcu holds its failsafe until it is cleared.
 - **What to do:**
-  1. Take the propeller off and keep clear of the servos: ARM drives the
-     outputs.
-  2. Hold ARM for 2s.
-  3. Tap DISARM. A restart is not needed.
+  1. Press STOP. The bench stays SAFE, and no output switches on.
+  2. Hold STOP for 2s. The reset clears the failsafe.
+  3. Hold the ON again for 2s. A restart is not needed.
 - **More:** [Failure behaviour](Link.md#failure-behaviour)
+
+### `Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`
+
+- **What you see:** the band shows `FAULT 10`, and the supply does not switch
+  on. For the 5V of the programming ports the line reads
+  `PROG ports 5V not switched on: the IOmcu has no heartbeat.`
+- **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or a
+  stop button in it is pressed. STOP on the panel does not clear this.
+- **What to do:**
+  1. Release the stop button.
+  2. Check the wire from IO28 on the panel's header P3 to GPIO 3 of the IOmcu.
+  3. Hold the ON again for 2s.
+- **More:** [The heartbeat wire](FirstRun.md#3-the-heartbeat-wire)
 
 ## Updates
 
