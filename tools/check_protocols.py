@@ -152,6 +152,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import bisect
+import concurrent.futures
 import pathlib
 import re
 import shutil
@@ -895,20 +896,19 @@ def core_problems(module: pathlib.Path, cc: str) -> list[str]:
     The host suite and the firmware compile with the compiler's extensions
     on; -std=c11 also hides the functions the C library adds to C11.
     """
-    problems = []
-    with tempfile.TemporaryDirectory(prefix="rcbench-proto-") as tmp:
-        for path in sources(module):
-            if path.suffix != ".c" or is_driver(path, module):
-                continue
-            error = compile_error(
-                [cc, "-std=c11", "-pedantic", *WARNINGS,
-                 "-I", str(module / "include"), "-c", str(path),
-                 "-o", str(pathlib.Path(tmp) / "unit.o")])
-            if error is not None:
-                rel = path.relative_to(module.parent).as_posix()
-                problems.append(f"{rel} does not compile as strict C11: "
-                                + error.replace(f"{module.parent}/", ""))
-    return problems
+    files = [path for path in sources(module)
+             if path.suffix == ".c" and not is_driver(path, module)]
+    command = [cc, "-std=c11", "-pedantic", *WARNINGS, "-fsyntax-only",
+               "-I", str(module / "include")]
+    # In parallel: about 100 files take over 10s one after the other.
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        errors = pool.map(lambda path: compile_error([*command, str(path)]),
+                          files)
+        return [f"{path.relative_to(module.parent).as_posix()} does not "
+                "compile as strict C11: "
+                + error.replace(f"{module.parent}/", "")
+                for path, error in zip(files, errors, strict=True)
+                if error is not None]
 
 
 def compilers() -> tuple[str, str]:
