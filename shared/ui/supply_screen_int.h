@@ -353,6 +353,11 @@ typedef struct {
      */
     bool            gave_up;
     /**
+     * @brief Whether the OFF owed is a stop's
+     *        (supply_screen_off_for_good()): no screen entered takes it back
+     */
+    bool            for_good;
+    /**
      * @brief Whether a port let go of an owned output that read off: a
      *        session's ON may not have been read yet
      */

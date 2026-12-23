@@ -16,6 +16,9 @@
 #include "settings.h"
 #include "ui_text.h"
 #include "wireless_srv.h"
+/* After ui_text.h: ui_theme.h, which it brings in, has a UI_TEXT of its
+ * own. */
+#include "servo_run_int.h"
 
 bool servo_node_target_listed(void)
 {
@@ -105,6 +108,10 @@ const char *servo_node_target_arm_refusal(void)
 
 const char *servo_arm_refusal(void)
 {
+    /* A run's own values are on their way back: no ARM on them. */
+    if (svs_run_giving()) {
+        return ui_servo_str(SERVO_STR_START_BUSY);
+    }
     const char *node = servo_node_target_arm_refusal();
 
     return node != NULL ? node : rxp_servo_refusal();

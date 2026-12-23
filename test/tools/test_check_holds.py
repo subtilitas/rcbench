@@ -64,6 +64,17 @@ def test_a_hold_never_stepped_fails(tmp_path):
                             "ui_hold_flash_step"]
 
 
+def test_a_hold_begun_through_servo_run_press_is_checked(tmp_path):
+    """servo_run_press() begins its caller's hold; its own `h` is none."""
+    press = ("void servo_run_press(ui_hold_t *h, int hint, bool hv)"
+             " { ui_hold_begin(h, hint); }\n")
+    begin = "void d(void) { servo_run_press(&s.arm, 1, false); }\n"
+    ui = tree(tmp_path, {"servo_run.c": press, "servo_a.c": begin})
+    assert len(ch.check(ui)) == 2
+    ui = tree(tmp_path, {"servo_b.c": DRAW, "servo_c.c": STEP})
+    assert ch.check(ui) == []
+
+
 def test_a_hold_drawn_without_the_helpers_fails(tmp_path):
     """A fill of its own shows no flash: named."""
     ui = tree(tmp_path, {"kst_a.c": BEGIN + STEP + (
