@@ -96,6 +96,7 @@ PART_PATHS = (
 API_PATHS = (
     "Doxyfile",
     "tools/install_doxygen.sh",
+    "tools/doxygen/",
 )
 
 

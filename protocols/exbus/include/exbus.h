@@ -18,7 +18,7 @@
  * is two header bytes (0x3E or 0x3D, then 0x01 or 0x03), the packet length
  * including the header and the CRC, a packet id, then data blocks of a data
  * id, a length and the data, and a 16-bit CRC, low byte first.  The CRC is
- * the CRC-16 CCITT of the document's `crc_ccitt_update()`, starting at 0, over
+ * the CRC-16 CCITT of the JETI document's routine, starting at 0, over
  * every byte from the first.  The channel block has data id 0x31 and holds
  * 16-bit values, low byte first, 1/8us a count.  The master sends no channel
  * packet while it has no channel values: there is no failsafe flag.

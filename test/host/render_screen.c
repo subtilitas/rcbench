@@ -151,7 +151,7 @@ extern const uint32_t board_drawing_rp2350_can_bytes;
 
 /* MOTOR & ESC's PROGRAM tab, the second of the strip's (150px a tab, 4px
  * apart from x 9, 40px high from y 8), and the STICK MENU row of its list,
- * the first under its heading (prog_view.c). */
+ * the first under its heading (prog_registry.c). */
 #define MO_TAB_PROGRAM_X 234
 #define MO_TAB_Y         28
 #define MO_STICK_ROW_X   279
@@ -1528,7 +1528,7 @@ static void kst_view_steps(const char *view)
     /* The PD mini's readings before CONNECT: 10s of them, 50ms apart. */
     kreadings(200);
     /* The tester's drive as the control task reports it: PORT 1 on GP13
-     * when SERVO's target is the programmer's port, as program_view() sets
+     * when SERVO's target is the programmer's port, as kst_view_steps() sets
      * it; no pin when the generator has none for the port.  With the target
      * elsewhere (-target) the screen keeps SERVO PWM on its own pin. */
     if (g_rig.target != 0u) {
@@ -3889,7 +3889,7 @@ static void pose_motor_tools(ui_screen_id_t id, const char *view)
         /*
          * ESC STICK, opened from PROGRAM's STICK MENU row and walked by
          * pressing.  Geometry from motor_workbench.c (the PROGRAM tab),
-         * prog_view.c (the row), esc_stick_pages.c and esc_stick_panel.c:
+         * prog_registry.c (the row), esc_stick_pages.c and esc_stick_panel.c:
          * the makers and their models (hobbywing-flyfun-8item, by id), and
          * the item rows' + steppers, all under the output strip.
          */

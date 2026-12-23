@@ -401,7 +401,7 @@ def build_of(text: str) -> int:
     """The build a prepared slave_control.c answers.
 
     Args:
-        text: the prepared project's main/slave_control.c.
+        text: the prepared ESP-Hosted slave project's main/slave_control.c.
 
     Returns:
         The build.

@@ -718,7 +718,7 @@ TEST_CASE(a_kept_drawing_is_read_only_for_the_page_that_describes_it)
 {
     /*
      * The board ID alone is not the key: an IOmcu flashed with another
-     * drawing under the same ID would be shown the old one.  read_same()
+     * drawing under the same ID would be shown the old one.  art_store_read_same()
      * hands the kept bytes out only when every field of the ARTWORK page
      * equals what was kept.
      */

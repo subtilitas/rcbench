@@ -7,6 +7,9 @@ each lead to a fixed GPIO (general-purpose input/output). The panel
 cannot change these pin assignments. The carrier's IOmcu runs its own
 image, `rcbench-iomcu-rbmod`, and reports board 2 in IDENTITY register 5
 ([Link: Boards with soldered pins](Link.md#boards-with-soldered-pins)).
+How to solder, measure and power it: [Build the carrier](BuildCarrier.md).
+Schematic, board and production files:
+[hardware/carrier](../hardware/carrier/README.md).
 
 ## Pins
 
@@ -14,12 +17,6 @@ image, `rcbench-iomcu-rbmod`, and reports board 2 in IDENTITY register 5
 | --- | --- | --- |
 | PROGP01, PROGP02, PROGP03, PROGP04 | 0, 13, 14, 15 | J1 |
 | PWM01, PWM02, PWM03, PWM04 | 5, 4, 2, 1 | J2 |
-
-These numbers hold from link protocol 4.48 (first pre-release `v0.24.1-rc1`).
-Release 0.24.0 and every tag before `v0.24.1-rc1` name the ports otherwise:
-PROGP01 to PROGP04 are GPIO 13, 14, 15, 0 and PWM01 to PWM04 are GPIO 2, 4,
-5, 1. The table under [Connectors J1 and J2](#connectors-j1-and-j2) gives the
-names by position.
 | SDA01 / SCL01, the sensor bus (I2C0) | 16 / 17 | J5 |
 | SDA02 / SCL02 (I2C1) | 18 / 19 | J4 |
 | PDMINI TX / RX | 7 / 6 | J6 |
@@ -28,6 +25,12 @@ names by position.
 | HEARTBEAT | 3 | J3 |
 | CAN (Controller Area Network) | 8 to 12 | on the module |
 | unused, reserved | 20, 26, 27, 28 | none |
+
+These numbers hold from link protocol 4.48 (first pre-release `v0.24.1-rc1`).
+Release 0.24.0 and every tag before `v0.24.1-rc1` name the ports otherwise:
+PROGP01 to PROGP04 are GPIO 13, 14, 15, 0 and PWM01 to PWM04 are GPIO 2, 4,
+5, 1. The table under [Connectors J1 and J2](#connectors-j1-and-j2) gives the
+names by position.
 
 GPIO 26 to GPIO 28 are ADC (analog-to-digital converter) pins and not 5V
 tolerant. No servo line is on them.
@@ -414,8 +417,8 @@ Current limitations:
 ## The current monitor
 
 An INA3221 (M5) on the sensor bus at address 0x40 watches the three
-supplies. Its VS is +3.3V, and the carrier ties its VPU to VCC. The module's I2C
-pull-ups hang on VPU, so they are bus 1's pull-ups: the firmware runs bus 1
+supplies. Its VS is +3.3V. Its VPU has no net on the carrier. The module's I2C
+pull-ups are bus 1's pull-ups: the firmware runs bus 1
 (GPIO 16 SDA, GPIO 17 SCL) with the RP2350's pad pulls off.
 
 | Channel | From | To |

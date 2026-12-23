@@ -146,7 +146,7 @@ void imu_view_set(const imu_view_t *v)
                        == sizeof(imu_view_t),
                    "the reading is the view's last member");
     /* The reading alone, the view's last member: the live rows repaint at
-     * their own pace (wireless_imu_tick()). */
+     * their own pace (imu_view_read_rev()). */
     const bool alone = memcmp(v, &imv.v, offsetof(imu_view_t, r)) == 0;
     /* A SCAN the controller refused after the model passed it on: asked
      * while an arm waits, before the band reads ARMED. */

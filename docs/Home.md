@@ -25,6 +25,7 @@ something does not work: [Problems and solutions](Problems.md).
 | Set up the bench from release files without an instrument | [Quick start](FirstRun.md#quick-start-from-the-release-assets) |
 | Write the firmware of a release to the boards in the browser | [Web flasher](https://subtilitas.github.io/rcbench/flash/) (web page, Chrome or Edge on a desktop computer) |
 | Flash both boards and measure the bench at its first power-up | [First run on hardware](FirstRun.md) |
+| Solder the rbmod carrier, measure it and power it for the first time | [Build the carrier](BuildCarrier.md) |
 | Look up the carrier board's pins, connectors, power and rev 1 rework | [The rbmod carrier](Carrier.md) |
 | Wire the two boards and verify the bus | [Bringing up the link](Bringup.md) |
 | Build, flash and bind a wireless node | [The sensor nodes](Nodes.md) |

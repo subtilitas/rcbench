@@ -2,7 +2,7 @@
 """Reads the interface's words in the per-file form.
 
 The per-file form held them in seven places: the screens' English in
-shared/ui/include/ui_text.def, all German in shared/ui/ui_text_de.c, the
+a ui_text.def of shared/ui, all German in one C file of shared/ui, the
 settings' English in settings.c and settings_sensors.c, the servo test's in
 servo_str.c and the Wi-Fi page's English and German in wa_page.c.
 tools/merge_texts.py writes them into the one table.
