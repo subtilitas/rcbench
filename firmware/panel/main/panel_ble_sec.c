@@ -26,8 +26,8 @@ void ble_store_config_init(void);
  *         (main/CMakeLists.txt). */
 void __real_ble_store_config_init(void);
 /** @brief What every call of ble_store_config_init() reaches: the host calls
- *         it once more at each sync (ble_hs_pvcy.c), which sets the store's
- *         callbacks anew. */
+ *         it once more at each sync (NimBLE's ble_hs_pvcy.c), which sets
+ *         the store's callbacks anew. */
 void __wrap_ble_store_config_init(void);
 
 /** @brief The log's tag. */
