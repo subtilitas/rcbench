@@ -419,15 +419,6 @@ void prog5v_box_left(prog5v_by_t by);
 void prog5v_box_give_up(void);
 
 /**
- * @brief The supply goes off and stays off when it is @p by's, or would be
- *        by the session of SERVO's programmers under way: at once, and
- *        while a port holds it as prog5v_box_left() owes it, but no
- *        prog5v_box_entered() takes the OFF back.  A stop's OFF.
- * @param by the screen whose supply it is
- */
-void prog5v_box_off_for_good(prog5v_by_t by);
-
-/**
  * @brief An OFF asked by the bench, not by a box: a limit run on the rbmod
  *        carrier's programming port that ended in an abort.  Posted
  *        whoever switched the supply on and whatever holds it; it stands

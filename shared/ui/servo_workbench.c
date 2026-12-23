@@ -119,32 +119,18 @@ bool prog_servo_left(void)
     return hitec_panel_servo_left() || kst;
 }
 
-/** @brief The session that holds the port is a stopped run's. */
-static bool s_dropped;
-
 void prog_run_stopped(void)
 {
     const bool connecting = prog_servo_left();
-    s_dropped = prog_holds();
-    if (nr_on()) {
-        return;                     /* the node's rail is off (svs_run_off()) */
+    if (lim_no_pd()) {
+        /* The run's OFF is asked (svs_run_off()): the node's rail, or the
+         * ports' 5V, which the IOmcu then keeps off until the port lets
+         * go (prog_supply.h). */
+        return;
     }
-    if (lim_fixed_supply()) {
-        prog5v_box_off_for_good(PROG5V_BY_SERVO);
-    } else {
-        supply_screen_off_for_good(SUPPLY_BY_SERVO);
-    }
+    supply_screen_off_for_good(SUPPLY_BY_SERVO);
     if (connecting) {
-        prog5v_box_give_up();
         supply_screen_give_up();
-    }
-}
-
-void prog_take_up(void)
-{
-    s_dropped = s_dropped && prog_holds();
-    if (!s_dropped) {
-        kst_panel_servo_entered();
     }
 }
 

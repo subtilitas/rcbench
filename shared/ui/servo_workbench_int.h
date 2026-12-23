@@ -73,9 +73,6 @@ bool prog_servo_left(void);
  *        finishes first, the OFF owed until the port lets go.
  */
 void prog_run_stopped(void);
-/** @brief SERVO is shown again: a CONNECT given up as it was left goes on,
- *         but none a stop gave up. */
-void prog_take_up(void);
 /** @brief Cancels what the programmer's pages hold. */
 void prog_cancel(void);
 /**
