@@ -27,6 +27,22 @@ static uint8_t read_mode(const can_watch_t *w, uint8_t cnf[3])
 }
 
 /**
+ * @brief Whether the controller reads as this end set it up.
+ *
+ * The bit timing as well as the mode: a controller that is not there can
+ * read as 0x00, which is normal mode.
+ *
+ * @param w  The watch.
+ * @return true in normal mode with the bit timing written.
+ */
+static bool set_up(const can_watch_t *w)
+{
+    uint8_t cnf[3] = { 0u, 0u, 0u };
+    return read_mode(w, cnf) == MCP2515_MODE_NORMAL
+           && memcmp(cnf, w->cnf, sizeof(cnf)) == 0;
+}
+
+/**
  * @brief Enters @p state, its time counted from @p now_ms.
  *
  * @param w       The watch.
@@ -93,10 +109,9 @@ bool can_watch_step(can_watch_t *w, uint32_t quiet_ms, bool driven,
             break;
         }
         w->since_ms = now_ms;
-        /* The bit timing as well as the mode: a controller that is not
-         * there can read as 0x00, which is normal mode. */
-        if (read_mode(w, cnf) != MCP2515_MODE_NORMAL
-            || memcmp(cnf, w->cnf, sizeof(cnf)) != 0) {
+        /* Read twice before a restart: one transfer gone wrong on the SPI
+         * bus says nothing about the controller. */
+        if (!set_up(w) && !set_up(w)) {
             w->ops->reset(w->ops->ctx);
             enter(w, CAN_WATCH_RESET, now_ms);
         }

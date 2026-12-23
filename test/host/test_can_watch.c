@@ -5,7 +5,10 @@
  * timing takes a write in configuration mode only; without a part on the
  * bus every read is the level MISO rests at, 0x00 or 0xFF.
  *
- * Cases: no part at start, a part that appears later, a part that resets
+ * CANSTAT carries the interrupt code beside the mode, as the part reports
+ * it.
+ *
+ * Cases: one wrong read, no part at start, a part that appears later, a part that resets
  * or vanishes while running, a part stuck in configuration mode, bus-off,
  * a lost bit timing, a driven output, the limits a millisecond either side
  * and the wrap of the clock.
@@ -28,6 +31,8 @@ typedef struct {
     uint8_t  idle;          /* what MISO reads with no part: 0x00 or 0xFF */
     uint8_t  mode;
     uint8_t  cnf[3];
+    uint8_t  icod;          /* CANSTAT's other bits                       */
+    unsigned bad_looks;     /* reads that come back as MISO rests         */
     uint8_t  eflg;          /* TXBO in bus-off: not a mode                */
     bool     mode_stuck;    /* never leaves configuration mode            */
     unsigned looks, resets, configures;
@@ -47,12 +52,14 @@ static void p_look(void *ctx, uint8_t *canstat, uint8_t cnf[3])
 {
     (void)ctx;
     ++P.looks;
-    if (!P.fitted) {
+    const bool bad = P.bad_looks != 0u;
+    P.bad_looks -= bad ? 1u : 0u;
+    if (!P.fitted || bad) {
         *canstat = P.idle;
         memset(cnf, P.idle, 3u);
         return;
     }
-    *canstat = P.mode;
+    *canstat = (uint8_t)(P.mode | P.icod);
     memcpy(cnf, P.cnf, 3u);
 }
 
@@ -192,6 +199,40 @@ TEST_CASE(a_lost_bit_timing_alone_is_a_restart)
     }
 }
 
+TEST_CASE(one_wrong_read_restarts_nothing)
+{
+    const uint8_t idle[2] = { 0x00u, 0xFFu };
+    for (unsigned k = 0; k < 2u; ++k) {
+        start(true, 0u);
+        P.idle = idle[k];
+        P.bad_looks = 1u;
+        CHECK(can_watch_step(&W, 5000u, false, 5000u));
+        CHECK_EQ(P.looks, 2u);
+        CHECK_EQ(P.resets, 0u);
+        /* Two in a row are a controller gone. */
+        P.bad_looks = 2u;
+        CHECK(!can_watch_step(&W, 5000u, false, 6000u));
+        CHECK_EQ(P.looks, 4u);
+        CHECK_EQ(P.resets, 1u);
+    }
+}
+
+TEST_CASE(the_interrupt_code_is_not_the_mode)
+{
+    /* CANSTAT bits 3 to 1 and the two unnamed ones, all set: normal mode
+     * still, and configuration mode after a reset. */
+    start(false, 0u);
+    P.fitted = true;
+    p_reset_itself();
+    P.icod = (uint8_t)~MCP2515_MODE_MASK;
+    CHECK_EQ(run(0u, 2000u), 1013);
+    CHECK_EQ(P.resets, 1u);
+    for (uint32_t t = 3000u; t < 10000u; ++t) {
+        CHECK(can_watch_step(&W, 5000u, false, t));
+    }
+    CHECK_EQ(P.resets, 1u);
+}
+
 TEST_CASE(bus_off_is_left_to_the_controller)
 {
     start(true, 0u);
@@ -266,6 +307,8 @@ int main(void)
     RUN(a_part_that_resets_while_running_comes_back);
     RUN(a_part_that_vanishes_is_found_missing);
     RUN(a_lost_bit_timing_alone_is_a_restart);
+    RUN(one_wrong_read_restarts_nothing);
+    RUN(the_interrupt_code_is_not_the_mode);
     RUN(bus_off_is_left_to_the_controller);
     RUN(a_part_stuck_in_configuration_mode_is_retried_at_the_same_rate);
     RUN(nothing_is_called_while_an_output_is_driven);

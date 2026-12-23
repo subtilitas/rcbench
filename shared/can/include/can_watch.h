@@ -8,13 +8,13 @@
  * discharge) sits in configuration mode with CNF1 to CNF3 at 0 and answers
  * nothing on the bus.  can_watch_step() finds that and restarts it.  This
  * file has no hardware access, no global state and no wait: each step
- * makes at most two short calls of can_watch_ops_t and returns, and the
+ * makes at most three short calls of can_watch_ops_t and returns, and the
  * controller's two settling times pass between steps.
  *
  * - UP: with frames arriving the controller is not looked at.  After
  *   CAN_WATCH_QUIET_MS without one it is read, once per CAN_WATCH_LOOK_MS.
  *   A controller out of normal mode, or with another bit timing than the
- *   one written, is reset in the same step.  A controller that does not
+ *   one written, on two reads in a row, is reset in the same step.  A controller that does not
  *   answer reads as 0x00 or 0xFF throughout and fails the same comparison.
  * - DOWN: a reset once per CAN_WATCH_RETRY_MS.
  * - RESET: CAN_WATCH_RESET_MS after the reset the controller has to report
@@ -103,7 +103,7 @@ void can_watch_init(can_watch_t *w, const can_watch_ops_t *ops,
 /**
  * @brief One look at the clock, and at the controller when one is due.
  *
- * Never waits.  At most one look and one reset, or one look and one
+ * Never waits.  At most two looks and one reset, or one look and one
  * configure, a call.
  *
  * @param w         The watch.
