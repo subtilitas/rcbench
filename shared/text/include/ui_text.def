@@ -5167,8 +5167,8 @@ UI_TEXT(PL_LOSE_TITLE, 0,
     "SURFACES TAKEN AWAY",
     "RUDER ENTFERNT")
 UI_TEXT(PL_LOSE_WHY, 0,
-    "The surfaces taken away have %u positions with a servo, port or name and %u groups with angles. The file has no place for them: they go with this save.",
-    "Die entfernten Ruder haben %u Positionen mit Servo, Port oder Namen und %u Gruppen mit Ausschlägen. Die Datei hat dafür keinen Platz: Sie gehen beim Speichern verloren.")
+    "The file has no place for what the surfaces taken away hold, so this save drops it. Positions with a servo, port or name: %u. Groups with angles: %u.",
+    "Die Datei hat keinen Platz für das, was die entfernten Ruder enthalten. Beim Speichern geht es verloren. Positionen mit Servo, Port oder Namen: %u. Gruppen mit Ausschlägen: %u.")
 UI_TEXT(PL_LOSE_KEEP, 0,
     "SAVE WITHOUT THEM",
     "OHNE SIE SPEICHERN")

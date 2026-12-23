@@ -1365,6 +1365,7 @@ FIT_ONLY = {
     "plane-new-target": (None, "plane", "dark"),
     "plane-new-saving": (None, "plane", "dark"),
     "plane-odd": (None, "plane", "dark"),
+    "plane-edit-hub": (None, "servo", "dark"),
     "plane-edit-lose": (None, "plane", "dark"),
     "plane-edit-unplug": (None, "plane", "dark"),
     "plane-edit-unbound": (None, "plane", "dark"),

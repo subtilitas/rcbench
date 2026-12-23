@@ -280,6 +280,10 @@ void render_plane_pose(const char *view)
         tap_part(PLANE_C_SURFACES, 0);
         tap_part(PLANE_C_TARGET, 0);
         tap_part(PLANE_C_POP_ROW, 0);
+    } else if (strcmp(what, "edit-hub") == 0) {
+        tap_part(PLANE_C_PORT, 0);
+        tap_part(PLANE_C_POP_ROW, 5);
+        ui_router_goto(SCREEN_SERVO);
     } else if (strcmp(what, "edit-keypad") == 0) {
         tap_part(PLANE_C_ANGLES, 0);
         tap_part(PLANE_C_GOAL,
