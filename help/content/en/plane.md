@@ -18,6 +18,8 @@ A file that does not read shows its folder's name, the line and the reason in re
 
 ## A new plane
 
+![The types](view:plane-type)
+
 ![The questions of a new plane](view:plane-new)
 
 1. Choose the type: GLIDER, AEROBATICS, MOTOR PLANE, DELTA, HELICOPTER, or SERVOS, NO PLANE for up to 4 servos on the table.
@@ -59,6 +61,10 @@ The card on the right belongs to the chosen position:
 - ANGLES opens the throws of the position's group. A servo that moves no surface has a name of up to 23 bytes there instead.
 - NEXT goes to the next position without a servo or without a port.
 
+![SCAN waits for a label](view:plane-edit-scan)
+
+![The ports of the servo node](view:plane-edit-port)
+
 An id and a port stand at one position at a time. One that is taken is refused, and the band names the position that has it.
 
 ## Angles per group
@@ -79,6 +85,8 @@ The first throw typed is taken for both directions. TOLERANCE and RESERVE start 
 ## Saving
 
 SAVE in the footer writes the changes; until then they are in the panel only. The home tag asks with unsaved changes: STAY, DISCARD or SAVE. Another way off the screen keeps the plane and its changes in the panel until the next visit; a restart loses them.
+
+![The question on unsaved changes](view:plane-edit-leave)
 
 - A card pulled out leaves the plane in the panel. SAVE writes it once a card is in.
 - A full or a write-protected card is named in the band. The file on the card stays as it was.

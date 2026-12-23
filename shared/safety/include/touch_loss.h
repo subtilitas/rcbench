@@ -240,6 +240,38 @@ typedef struct {
 bool arm_watch_take_ok(uint32_t loss_gen_stamp, uint32_t loss_gen_now,
                        uint32_t lost_notice_seq, uint32_t consumed_seq);
 
+/** @brief An ARM another task judges waits this long for the control task's
+ *         drain, ms: 20 of its 5ms passes. */
+#define ARM_PUMP_MAX_MS 100u
+
+/** @brief Whether an ARM another task judges may be judged yet. */
+typedef enum {
+    ARM_PUMP_WAIT = 0, /**< no whole drain since it was posted           */
+    ARM_PUMP_GO,       /**< judge it now (arm_watch_take_ok())           */
+    ARM_PUMP_OUT,      /**< refuse it                                    */
+} arm_pump_t;
+
+/**
+ * @brief Whether the control task has drained the driver's queue since an
+ *        ARM was posted.
+ *
+ * A local ARM is judged by the control task itself, after a drain.  One for
+ * a servo node port is judged by the Bluetooth task: a loss in the driver's
+ * queue that the control task has not found yet is in no loss notice, so
+ * the ARM waits for a drain that began after it.  The count moves at a
+ * drain's end and the drain under way at the post may have passed the loss
+ * already: two ends later one whole drain lies behind the ARM.
+ *
+ * @param stamp  The drains ended when the ARM was posted.
+ * @param pumps  The drains ended now; wraps at 2^32.
+ * @param age_ms The ARM's age.
+ * @param off    A DISARM or an OFF was asked after the ARM.
+ * @return ARM_PUMP_OUT with @p off, and from ARM_PUMP_MAX_MS on without the
+ *         drain; ARM_PUMP_GO after it; else ARM_PUMP_WAIT.
+ */
+arm_pump_t arm_pump_judge(uint32_t stamp, uint32_t pumps, uint32_t age_ms,
+                          bool off);
+
 /**
  * @brief An arm was applied: watch it from here.
  *

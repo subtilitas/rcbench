@@ -25,6 +25,8 @@ Karte wird sofort gelesen.
 
 ## Ein neues Modell
 
+![Die Typen](img/de/plane-type.png)
+
 ![Die Fragen eines neuen Modells](img/de/plane-new.png)
 
 1. Wähle den Typ: SEGLER, KUNSTFLUG, MOTORMODELL, DELTA, HELIKOPTER oder
@@ -87,6 +89,10 @@ Die Karte rechts gehört zur gewählten Position:
   dort stattdessen einen Namen von bis zu 23 Bytes.
 - WEITER springt zur nächsten Position ohne Servo oder ohne Port.
 
+![SCANNEN wartet auf ein Etikett](img/de/plane-edit-scan.png)
+
+![Die Ports des Servomoduls](img/de/plane-edit-port.png)
+
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
 vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 
@@ -115,6 +121,8 @@ SPEICHERN in der Fußleiste schreibt die Änderungen; bis dahin sind sie nur im
 Panel. Das Home-Feld fragt bei ungespeicherten Änderungen: BLEIBEN, VERWERFEN
 oder SPEICHERN. Ein anderer Weg vom Bildschirm lässt das Modell und seine
 Änderungen bis zum nächsten Besuch im Panel; ein Neustart verliert sie.
+
+![Die Frage bei ungespeicherten Änderungen](img/de/plane-edit-leave.png)
 
 - Eine gezogene Karte lässt das Modell im Panel. SPEICHERN schreibt es, sobald
   eine Karte steckt.

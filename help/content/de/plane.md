@@ -18,6 +18,8 @@ Eine Datei, die sich nicht lesen lässt, zeigt den Namen ihres Ordners, die Zeil
 
 ## Ein neues Modell
 
+![Die Typen](view:plane-type)
+
 ![Die Fragen eines neuen Modells](view:plane-new)
 
 1. Wähle den Typ: SEGLER, KUNSTFLUG, MOTORMODELL, DELTA, HELIKOPTER oder SERVOS OHNE MODELL für bis zu 4 Servos auf dem Tisch.
@@ -59,6 +61,10 @@ Die Karte rechts gehört zur gewählten Position:
 - AUSSCHLAG öffnet die Ausschläge der Gruppe. Ein Servo, das kein Ruder bewegt, hat dort stattdessen einen Namen von bis zu 23 Bytes.
 - WEITER springt zur nächsten Position ohne Servo oder ohne Port.
 
+![SCANNEN wartet auf ein Etikett](view:plane-edit-scan)
+
+![Die Ports des Servomoduls](view:plane-edit-port)
+
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er vergeben, wird die Eingabe abgelehnt, und das Meldeband nennt die Position.
 
 ## Ausschläge je Gruppe
@@ -79,6 +85,8 @@ Der erste Ausschlag gilt zuerst für beide Richtungen. TOLERANZ und RESERVE begi
 ## Speichern
 
 SPEICHERN in der Fußleiste schreibt die Änderungen; bis dahin sind sie nur im Panel. Das Home-Feld fragt bei ungespeicherten Änderungen: BLEIBEN, VERWERFEN oder SPEICHERN. Ein anderer Weg vom Bildschirm lässt das Modell und seine Änderungen bis zum nächsten Besuch im Panel; ein Neustart verliert sie.
+
+![Die Frage bei ungespeicherten Änderungen](view:plane-edit-leave)
 
 - Eine gezogene Karte lässt das Modell im Panel. SPEICHERN schreibt es, sobald eine Karte steckt.
 - Eine volle oder schreibgeschützte Karte nennt das Meldeband. Die Datei auf der Karte bleibt, wie sie war.

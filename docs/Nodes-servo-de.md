@@ -1338,6 +1338,12 @@ Koppeln, einmal je Panel und Modul:
    Drücken ab.
 4. Das Modul zeigt `GEKOPPELT`, das Panel `BONDED`.
 
+Das Panel koppelt, löscht den Bond und löst die Bindung nur auf einem
+Prüfstand in SAFE mit ausgeschalteten Netzteilen und nimmt kein ARM und kein
+ON an, solange ein Koppeln läuft ([Sicherheit](Safety-de.md)). Ein Modul, das
+das Netzteil des Panels oder ein Port speist, lässt sich so nicht koppeln: es
+braucht dafür eine andere Quelle.
+
 Die Telefon-App koppeln, einmal je Telefon und Modul:
 
 1. Am Modul: neu starten, auf dem Startbildschirm `MENÜ` tippen, dann `BOND >`, und `KOPPELN` 2s halten. Das
@@ -1450,8 +1456,9 @@ DES SERVOMODULS OHNE BOND: ERST DAS SERVOMODUL KOPPELN`.
 `ALLE LÖSCHEN` am Modul (2s halten) löscht jeden Bond und beendet den
 Link. `Bond löschen` am Panel (2s halten) löscht den Schlüssel des Panels
 für das Modul. Solange der letzte Frame des Moduls, egal wie alt, nicht
-SAFE liest, nimmt weder das noch
-`Modul koppeln` ein Halten; die Zeile liest `MODUL ARMED: ERST MODUL SAFE`,
+SAFE liest oder die Schiene oder ein Port an ist, nimmt weder das noch
+`Modul koppeln` ein Halten, und BINDUNG LÖSEN wird abgelehnt; die Zeile liest
+`MODUL ARMED: ERST MODUL SAFE` oder `SCHIENE/PORT AM MODUL AN: ERST ALLES AUS`,
 denn ohne den Bond erreicht außer STOP, SAFE und den AUS kein Befehl des
 Panels das Modul.
 

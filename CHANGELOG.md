@@ -6,6 +6,22 @@ history is in git.
 
 ## Unreleased
 
+- Safety: a servo node's Bluetooth keys are written to the panel's flash only on a bench that
+  stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
+  a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The
+  write stalled STOP, OUTPUT OFF and the supply trips for its length.
+- Safety: an ARM for a servo node's port and TEST's ARM are judged after the control task has
+  drained the touch driver's queue, 5ms to 10ms later. A touch loss not found yet refuses them,
+  as it refuses a local ARM.
+- Safety: the settings save, the board drawing's keep and the updates wait while a programming
+  port keeps the PD mini's output on after its OFF was asked. They read the output as off.
+- `SAFE NODE` in SETUP goes past the Bluetooth task's command queue, so a full queue does not
+  drop it, and an ARM posted before it is dropped.
+- An ARM or an OUTPUTS binding that the panel's full command queue (16 entries) drops is
+  answered: the screen returns to SAFE, and LAST WRITE reads NOT WRITTEN with the outputs read
+  back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold. A dropped
+  throttle, HOLD, or CENTER that ends a sweep switches the bench to SAFE when nothing newer
+  replaces it.
 - SERVO > PLANE (German MODELL): the set-up of a plane on the SD card, 6 types with their
   counts, the servo and the port of each position on a drawing, the angles per group, for the
   bench's PROG PORTs or a servo node's S1 to S9 ([Planes](docs/Planes.md)). An id is scanned,

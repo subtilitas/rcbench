@@ -367,7 +367,7 @@ void post_no_reading(void)
 void read_outputs_binding(void)
 {
     static bind_reading_t r;     /* control task only */
-    if (bind_link_read(&s_host, &k_port, s_far_minor, s_board, &r)
+    if (bind_link_read(&s_host, &k_port, far_minor(), s_board, &r)
         == BIND_READ_OK) {
         /*
          * Which channels the horn may drive, from the pages themselves rather
@@ -466,12 +466,12 @@ static void link_came_up(const link_msg_t *reply)
 
     /* A binding is prepared and committed whole from 4.10
      * (bind_link_write()), and written page by page before it. */
-    s_far_minor = reply->regs[LINK_ID_PROTOCOL_MINOR];
+    atomic_store(&s_far_minor, reply->regs[LINK_ID_PROTOCOL_MINOR]);
     /* From 4.35 a page wider than 16 registers is read in two exchanges. */
-    s_host.held_reads = s_far_minor >= LINK_MINOR_READ_HELD;
+    s_host.held_reads = far_minor() >= LINK_MINOR_READ_HELD;
     /* From 4.37 requests are numbered and a lost answer's request is sent
      * once more (link_host_retry()). */
-    s_host.numbered = s_far_minor >= LINK_MINOR_REPEAT;
+    s_host.numbered = far_minor() >= LINK_MINOR_REPEAT;
     /* A refusal count is the IOmcu's that sent it: the band shows
      * none until this one's status page is read. */
     s_bring.have_refused = false;
@@ -650,7 +650,7 @@ static bool read_status_counters(void)
 {
     link_msg_t st;
     if (poll_page(&s_host, LINK_PAGE_STATUS,
-                  link_bringup_status_count(s_far_minor), &st)
+                  link_bringup_status_count(far_minor()), &st)
         /* have_status, which two of link_bringup's diagnoses are gated
          * on, is set here. */
         && link_bringup_take_status(&s_bring, &st, &s_dev_faults)) {
@@ -738,7 +738,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
                 link_came_up(&reply);
             }
         }
-        if (!answered && s_artbusy) {
+        if (!answered && atomic_load(&s_artbusy)) {
             /* The board that was sending it is gone, so the rest of its
              * drawing is not coming.  Nothing was kept or shown: both wait
              * for the whole thing to check out. */
@@ -866,7 +866,7 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
          * the operator is watching, and this is a transfer that happens once
          * and can afford to wait for them.
          */
-        if (*link_up && s_artbusy) {
+        if (*link_up && atomic_load(&s_artbusy)) {
             art_slice();
         }
     }

@@ -385,7 +385,7 @@ void panel_frame_loop(void)
             /* On the rbmod carrier the chosen port once its FUNC reads
              * SERVO PWM, and its pulse only with the PROG 5V on
              * (prog_choice.h); the settings as they are elsewhere. */
-            prog_choice_set_far_minor(s_far_minor);
+            prog_choice_set_far_minor(far_minor());
             prog_choice_tick();
             prog_node_frame();
             atomic_store(&s_prog_want_target,
@@ -1028,7 +1028,7 @@ void panel_frame_loop(void)
          */
         const bool quiet =
             flash_gate_open(arm_live_or_coming(), supplies_live_or_coming());
-        const bool committed = settings_save_tick(quiet && !s_artbusy
+        const bool committed = settings_save_tick(quiet && !atomic_load(&s_artbusy)
                                                   && !atomic_load(&s_keeping));
         /* And the settings backup: a save to NVS just made is copied to
          * the card, by the logger task (panel_sbk.h).  ARMED as the flash
@@ -1058,7 +1058,7 @@ void panel_frame_loop(void)
          * save's rule above.
          */
         panel_trial_frame(flipped == ESP_OK,
-                          quiet && !s_artbusy && !atomic_load(&s_keeping));
+                          quiet && !atomic_load(&s_artbusy) && !atomic_load(&s_keeping));
 
         /*
          * The console's frame, stack and heap lines (panel_perf.h), at

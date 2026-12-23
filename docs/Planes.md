@@ -23,6 +23,8 @@ card the list says so, and a card put in is read at once.
 
 ## A new plane
 
+![The types](img/plane-type.png)
+
 ![The questions of a new plane](img/plane-new.png)
 
 1. Choose the type: GLIDER, AEROBATICS, MOTOR PLANE, DELTA, HELICOPTER, or
@@ -81,6 +83,10 @@ The card on the right belongs to the chosen position:
   surface has a name of up to 23 bytes there instead.
 - NEXT goes to the next position without a servo or without a port.
 
+![SCAN waits for a label](img/plane-edit-scan.png)
+
+![The ports of the servo node](img/plane-edit-port.png)
+
 An id and a port stand at one position at a time. One that is taken is refused,
 and the band names the position that has it.
 
@@ -109,6 +115,8 @@ SAVE in the footer writes the changes; until then they are in the panel only.
 The home tag asks with unsaved changes: STAY, DISCARD or SAVE. Another way off
 the screen keeps the plane and its changes in the panel until the next visit; a
 restart loses them.
+
+![The question on unsaved changes](img/plane-edit-leave.png)
 
 - A card pulled out leaves the plane in the panel. SAVE writes it once a card
   is in.
