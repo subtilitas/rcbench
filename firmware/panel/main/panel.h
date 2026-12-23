@@ -363,6 +363,18 @@ control_alert(const char *text)
 }
 
 /**
+ * @brief Post the word that something asked for has worked: the band shows
+ *        it in green (ui_alert_slot_post_done()).  Control task only.
+ * @param text the word
+ */
+static inline void control_done(const char *text)
+{
+    snap_lock();
+    ui_alert_slot_post_done(&s_snap.alert, text);
+    snap_unlock();
+}
+
+/**
  * @brief control_alert(), and the number the slot gave it: the alert a
  *        caller takes back once its cause is over
  *        (ui_alert_slot_withdraw_over()).  Inlined for the same reason; the

@@ -107,7 +107,9 @@ void board_ask_drive(const board_ask_feed_t *f);
 /**
  * @brief Whether the IOmcu's offer waits for the question: it stands, or
  *        opens as soon as the menu shows and the alert has gone.  The
- *        generic image is then not offered to a carrier first.
+ *        generic image is then not offered to a carrier first.  Once it was
+ *        open, a bench at work does not end the wait: an answer or a close
+ *        does.
  * @return true while the offer neither speaks nor opens UPDATES
  */
 bool board_ask_holds_offer(void);

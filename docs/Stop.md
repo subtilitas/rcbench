@@ -31,7 +31,8 @@ host-tested in `test_stop_latch` and `test_stop_hold`.
   STOP for 2s, with the touch controller answering throughout. Each of
   the following cancels the hold without requesting a reset: a release before 2s, which shows
   `Hold 2s to reset the STOP.`; a slide off STOP; a second contact on the
-  band; lost touch events; a screen change; a touch controller unanswered
+  band; lost touch events; a screen change, for which a screen the panel opens by itself
+  mostly waits ([Screens the panel opens by itself](Screens.md#screens-the-panel-opens-by-itself)); a touch controller unanswered
   for 100ms (`STOP_LATCH_FRESH_MS`), which the control task counts as a
   contact break. A STOP or a break less than 1900ms (`STOP_LATCH_HOLD_SEEN_MS`)
   before the hold's end, or after it, refuses the request, and the alert

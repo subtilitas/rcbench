@@ -8445,6 +8445,30 @@ The warning intercepts only the home tag:
   link loss, closes the warning at once. The values stay in force and
   unsaved.
 
+## Screens the panel opens by itself
+
+A change of screen drops the presses under way, the 2s hold on STOP that
+resets it among them. A screen the panel opens without a tap or a hold
+therefore waits until no finger is on the panel. A question or an offer over
+the menu waits for the reset of a latched STOP as well. The change comes in
+the first frame that allows it, and not at all when its reason has gone.
+
+| Screen | Waits for the finger | Waits for the reset of STOP |
+| --- | --- | --- |
+| UPDATES, for an [IOmcu offer](#iomcu-update) or an [update run](#after-a-restart) | yes | yes |
+| The release [reminder](#the-reminder) | yes | yes |
+| BACKUP, for the [restore offer](#sd-card-the-settings-backup) | yes | yes |
+| The [question about the rbmod carrier](Carrier.md#the-question) | yes, for 1s without a touch | yes |
+| The menu, when the reminder or that question gives way | yes; the finger answers nothing meanwhile | no |
+| The IOmcu update's progress, for a switch of the image on [IOMCU](#iomcu) | yes | no |
+| IOMCU, when the logic analyser image comes up under a screen it does not serve | yes | no |
+| UPDATES, at the end of the IOmcu's update | no: the progress has no STOP, UPDATES has | no |
+| The menu or the bus-fault screen, after the splash | no: the splash has no STOP | no |
+| The [bus-fault screen](#the-bus-fault-screen), after 4000ms without a link | no: the bench cannot be driven, and the outputs are asked off with it | no |
+| SERVO's hub, when a KST or HITEC session ends | no: the page has lost its session | no |
+
+A change that does not wait ends a reset under way: hold STOP for 2s again.
+
 ## The bus-fault screen
 
 The panel runs the CAN (Controller Area Network) echo self-test at every
@@ -8653,7 +8677,7 @@ side, SAVE TO CARD, and `HOLD 2s: BACK TO NORMAL IMAGE` at the bottom.
   shut: a tap on their tile shows
   `IOmcu runs the logic analyser image. IOMCU on SETUP switches it back.`
   in the alert band. One of them that is open when the image comes up goes to
-  IOMCU. The band's mode chip reads `LA`.
+  IOMCU, once no finger is on the panel. The band's mode chip reads `LA`.
 - The home tag leads back to the tiles.
 
 ## IOmcu update

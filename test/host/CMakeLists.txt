@@ -279,6 +279,7 @@ rcbench_suite(plane_card)
 rcbench_suite(cu_carrier)
 # The question whether the module sits on that carrier.
 rcbench_suite(board_ask)
+rcbench_suite(self_goto)
 # The receiver line's edge bus (PPM): the edge reader and the edge program.
 rcbench_suite(rxu_edge)
 rcbench_suite(rxu_ppm_pio)

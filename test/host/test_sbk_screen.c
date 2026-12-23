@@ -391,6 +391,26 @@ TEST_CASE(the_offer_waits_for_a_card_overview_and_a_safe_bench)
     CHECK_EQ(sbk_offer_state(), SBK_OFFER_DONE);
 }
 
+/* A STOP's reset and a finger come first; the offer is not spent. */
+TEST_CASE(the_offer_waits_for_a_clear_glass_and_the_reset_of_a_stop)
+{
+    fake_fresh();
+    put_backup("AUTO1.TXT", "x");
+    start(true, true);
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN, .point = { .x = 512, .y = 590 } };
+    for (int way = 0; way < 2; ++way) {        /* a latched STOP, a finger */
+        ui_router_set_status(&(ui_bench_status_t){ .stop_latched = way == 0 });
+        settle();
+        CHECK_EQ(sbk_offer_state(), SBK_OFFER_DUE);
+        CHECK(ui_router_current() == SCREEN_OVERVIEW && !sbk_screen_offer());
+        ui_router_event(&e);                   /* down, then up */
+        e.type = TOUCH_EVENT_UP;
+    }
+    settle();
+    CHECK_EQ(sbk_offer_state(), SBK_OFFER_SHOWN);
+    CHECK(ui_router_current() == SCREEN_SET_LOAD && sbk_screen_offer());
+}
+
 TEST_CASE(no_copy_is_written_until_the_offer_is_answered)
 {
     fake_fresh();
@@ -1134,6 +1154,7 @@ int main(void)
     RUN(the_offer_comes_for_a_panel_on_defaults_and_a_card_with_other_settings);
     RUN(no_offer_when_the_panel_holds_settings_or_the_card_none_other);
     RUN(the_offer_waits_for_a_card_overview_and_a_safe_bench);
+    RUN(the_offer_waits_for_a_clear_glass_and_the_reset_of_a_stop);
     RUN(no_copy_is_written_until_the_offer_is_answered);
     RUN(the_hold_loads_at_2000ms_and_not_at_1999ms);
     RUN(a_load_lists_each_refused_line_and_a_cut_file_loads_nothing);

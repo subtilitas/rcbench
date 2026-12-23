@@ -792,6 +792,80 @@ TEST_CASE(the_generic_offer_waits_for_the_answer)
     CHECK_EQ(h.starts, 0u);
 }
 
+/* Open once, the question keeps the generic offer waiting through busy
+ * frames, shut or not, until it is answered or closed. */
+TEST_CASE(a_busy_bench_does_not_free_the_offer_of_an_open_question)
+{
+    first_start();
+    settle();
+    REQUIRE(asked());
+    g_f.idle = false;
+    after(16u);                        /* it goes: no finger is down */
+    CHECK(!asked());
+    CHECK(board_ask_holds_offer());
+    after(16u);
+    after(5000u);
+    CHECK(board_ask_holds_offer());
+    /* An alert no time clears frees it. */
+    ui_router_hold_alert("NO TOUCH");
+    after(16u);
+    CHECK(!board_ask_holds_offer());
+    ui_router_hold_alert(NULL);
+    g_f.idle = true;
+    after(16u);
+    after(BOARD_ASK_QUIET_MS);
+    REQUIRE(asked());
+    press(BOARD_ASK_CLOSE);
+    g_f.idle = false;
+    after(16u);
+    CHECK(!board_ask_holds_offer());
+    /* Not open yet: a bench at work does not hold the offer. */
+    first_start();
+    g_f.idle = false;
+    settle();
+    CHECK(!board_ask_holds_offer());
+}
+
+/* The servo node goes ARMED under a finger on NO. */
+TEST_CASE(a_press_under_way_answers_nothing_once_the_bench_is_not_idle)
+{
+    first_start();
+    settle();
+    guard_over();
+    const gfx_rect_t no = board_ask_part(BOARD_ASK_NO);
+    touch(no.x + 20, UI_BAND_H + no.y + 20, TOUCH_EVENT_DOWN, 1);
+    shot_facts_t f = idle_facts();
+    f.node_off = false;
+    g_f.idle = screen_dim_idle(&f);
+    after(16u);
+    CHECK(asked());
+    touch(no.x + 20, UI_BAND_H + no.y + 20, TOUCH_EVENT_UP, 1);
+    CHECK(!said_no());
+    after(16u);
+    CHECK(!asked());
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_NONE);
+}
+
+/* HOME while the question may not stand is no close: it comes back. */
+TEST_CASE(the_home_tag_on_a_question_that_may_not_stand_closes_nothing)
+{
+    first_start();
+    settle();
+    REQUIRE(asked());
+    touch(512, 590, TOUCH_EVENT_DOWN, 2);  /* keeps it on top */
+    g_f.idle = false;
+    after(16u);
+    REQUIRE(asked());
+    CHECK(ui_router_home());
+    CHECK(!asked());
+    touch(512, 590, TOUCH_EVENT_UP, 2);
+    g_f.idle = true;
+    after(16u);
+    CHECK(board_ask_holds_offer());
+    after(BOARD_ASK_QUIET_MS);
+    CHECK(asked());
+}
+
 TEST_CASE(yes_stands_for_both_signals_on_the_generic_image_alone)
 {
     fw_carrier_facts_t f = { .board = FW_CARRIER_GENERIC_BOARD,
@@ -851,6 +925,9 @@ int main(void)
     RUN(ask_again_is_grey_while_the_bench_is_not_idle_and_gone_for_others);
     RUN(ask_again_refused_keeps_no_request);
     RUN(the_generic_offer_waits_for_the_answer);
+    RUN(a_busy_bench_does_not_free_the_offer_of_an_open_question);
+    RUN(a_press_under_way_answers_nothing_once_the_bench_is_not_idle);
+    RUN(the_home_tag_on_a_question_that_may_not_stand_closes_nothing);
     RUN(yes_stands_for_both_signals_on_the_generic_image_alone);
     RUN(it_draws_in_both_languages);
     return test_summary("board_ask");

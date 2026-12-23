@@ -244,6 +244,16 @@ void ui_router_goto(ui_screen_id_t id)
     shot_service();
 }
 
+bool ui_router_goto_self(ui_screen_id_t id, ui_self_t kind)
+{
+    if (!shot_hold_glass_clear()
+        || (kind == UI_SELF_OFFER && s.status.stop_latched)) {
+        return false;
+    }
+    ui_router_goto(id);
+    return s.current == id;
+}
+
 ui_screen_id_t ui_router_current(void) { return s.current; }
 
 ui_screen_id_t ui_router_leaving_to(void) { return s.leaving_to; }
@@ -490,9 +500,9 @@ void ui_router_set_status(const ui_bench_status_t *status)
         ui_router_invalidate();
     }
     /* The logic analyser image came up under a screen it serves nothing
-     * for: IOMCU takes its place. */
+     * for: IOMCU takes its place, once nothing is on the glass. */
     if (la_image_up() && iomcu_screen_shuts(s.current)) {
-        ui_router_goto(SCREEN_IOMCU);
+        (void)ui_router_goto_self(SCREEN_IOMCU, UI_SELF_FOLLOW);
     }
     guide_check();
     /* A bubble whose chip has gone -- the faults cleared, the run clock

@@ -584,13 +584,16 @@ nötig.
   ein FAULT oder ein Alarm ansteht, und bis 1s lang niemand das Panel berührt
   hat. In den ersten 700ms sind ihre Tasten grau und nehmen nichts an. Kommt
   eines davon, während die Frage offen ist, nimmt sie keine Antwort an,
-  schließt, sobald kein Finger auf dem Panel liegt, und kommt danach wieder.
+  schließt, sobald kein Finger auf dem Panel liegt, und kommt danach im Menü
+  wieder. Mit gespeichertem NEIN kommt eine mit ERNEUT FRAGEN geöffnete Frage
+  nicht wieder: Tippe noch einmal auf ERNEUT FRAGEN.
   FAULT 01 (LINK SILENT) allein hält sie nicht zurück: Der IOmcu meldet ihn
   nach einem Neustart des Panels bis zum nächsten ARM.
 - Band und STOP wirken, während die Frage offen ist. Die Frage sendet nichts
   an den IOmcu, treibt keinen Pin und schaltet keinen Ausgang.
 - Das Angebot des generischen Images wartet, bis die Frage beantwortet oder
-  geschlossen ist.
+  geschlossen ist, auch solange die offene Frage unterbrochen ist und
+  wiederkommt.
 - Eine Antwort gilt für jeden IOmcu, der an diesem Panel Board 1 meldet, auch
   für ein später eingesetztes Modul: IDENTITY enthält keine Seriennummer.
   Tippe nach NEIN und einem Umzug auf den Carrier auf ERNEUT FRAGEN. Die zwei

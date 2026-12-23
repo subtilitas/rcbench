@@ -229,6 +229,36 @@ void ui_router_init(void);
  */
 void ui_router_goto(ui_screen_id_t id);
 
+/** @brief Why the panel changes the screen without a tap or a hold. */
+typedef enum {
+    /** @brief A question or an offer over the menu.  It also waits while a
+     *         STOP is latched: the reset comes first. */
+    UI_SELF_OFFER = 0,
+    /** @brief The screen follows what the bench did.  A latched STOP does
+     *         not hold it: its reset may need what the bench does now. */
+    UI_SELF_FOLLOW,
+} ui_self_t;
+
+/**
+ * @brief Switch screens for the panel's own reason, once nothing is on the
+ *        glass.
+ *
+ * ui_router_goto() drops every press under way: the 2s hold on STOP that
+ * resets it, and a tap meant for the old screen.  This one changes nothing
+ * while a contact is on the glass.  Nothing is queued: the caller asks
+ * again each frame while its reason stands, so the change is not lost and
+ * does not come after its reason has gone.
+ *
+ * What must not wait calls ui_router_goto(): a tap's or a hold's own
+ * change, the bus-fault screen, the end of a programming session, and a
+ * change away from a screen without STOP.
+ *
+ * @param id   the screen
+ * @param kind why it changes
+ * @return true when @p id is on top; false while the change waits
+ */
+bool ui_router_goto_self(ui_screen_id_t id, ui_self_t kind);
+
 /**
  * @brief Gives the screen on top.
  *

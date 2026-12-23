@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- A screen the panel opens by itself waits until no finger is on the panel. The IOmcu's offer,
+  the release reminder, an update run, the restore offer and IOMCU under the logic analyser
+  image changed the screen under a finger: the 2s hold on STOP that resets it was lost, and so
+  was a tap. Questions and offers wait for the reset of a latched STOP as well. The bus-fault
+  screen, the end of a KST or HITEC session and the way back from the IOmcu's update do not
+  wait ([Screens the panel opens by itself](docs/Screens.md#screens-the-panel-opens-by-itself)).
+- The offer of the generic image does not take the place of the open question about the rbmod
+  carrier when the bench gets busy for a moment.
+- `IOmcu runs the logic analyser image.` and `IOmcu runs its normal image again.` show in green.
 - The panel asks `IS THE MODULE ON THE RBMOD CARRIER?` at the first link to an IOmcu on the
   generic image. YES opens UPDATES with the carrier's image, which only the 2s hold there
   installs; YES stays until the carrier's image runs, NO is stored, and SETUP > IOMCU asks again. The panel offered the carrier's image

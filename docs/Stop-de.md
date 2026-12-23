@@ -33,7 +33,8 @@ und `shared/ui/stop_hold.c`, auf dem Host getestet in `test_stop_latch` und
   antwortet. Folgendes bricht das Halten ab, ohne das Lösen anzufordern: ein Loslassen
   vor 2s, das `Halte 2s, um den STOP zu lösen.` zeigt; ein Abgleiten von
   STOP; eine zweite Berührung auf dem Band; verlorene Touch-Ereignisse; ein
-  Seitenwechsel; ein Touch-Controller, der 100ms
+  Seitenwechsel, mit dem eine Seite, die das Panel selbst öffnet, meist wartet
+  ([Bildschirme, die das Panel selbst öffnet](Screens-de.md#bildschirme-die-das-panel-selbst-öffnet)); ein Touch-Controller, der 100ms
   (`STOP_LATCH_FRESH_MS`) nicht antwortet, was die Control-Task als
   Kontaktabbruch zählt. Ein STOP oder ein Abbruch weniger als 1900ms
   (`STOP_LATCH_HOLD_SEEN_MS`) vor dem Ende des Haltens, oder danach, lehnt

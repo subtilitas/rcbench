@@ -467,7 +467,8 @@ void coproc_update_drive(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
     if (f->active) {
         coproc_update_screen_progress(f->step, f->block, f->blocks);
         if (ui_router_current() != SCREEN_COPROC_UPDATE) {
-            ui_router_goto(SCREEN_COPROC_UPDATE);
+            /* Not UPDATES' hold, which opened it itself. */
+            (void)ui_router_goto_self(SCREEN_COPROC_UPDATE, UI_SELF_FOLLOW);
         }
         return;
     }
@@ -476,7 +477,9 @@ void coproc_update_drive(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
         /* Ended, or the START was spent on an offer that had gone.  A
          * snapshot that shows the START taken a moment before it shows
          * the update active lands here too, and the progress the next
-         * frame opens again returns to UPDATES as well. */
+         * frame opens again returns to UPDATES as well.  At once, a
+         * contact on the glass or not: this screen has no STOP, UPDATES
+         * has. */
         if (f->starts_taken == d->starts_sent) {
             ui_router_goto(SCREEN_UPDATES);
         }
@@ -493,10 +496,10 @@ void coproc_update_drive(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
     }
     say_offer(d, f, unsafe);
     if (!f->run_waits && coproc_update_wait(f, unsafe) == CU_WAIT_NONE
-        && ui_router_current() == SCREEN_OVERVIEW) {
+        && ui_router_current() == SCREEN_OVERVIEW
+        && ui_router_goto_self(SCREEN_UPDATES, UI_SELF_OFFER)) {
         show_offer(d, f->offer_gen);
         s.opened = true;
-        ui_router_goto(SCREEN_UPDATES);
     }
 }
 

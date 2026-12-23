@@ -51,6 +51,7 @@ typedef struct {
                                      a close                                */
     bool            again;      /**< it stands for ASK AGAIN                */
     bool            closed;     /**< closed without an answer               */
+    bool            put;        /**< it was open in this start              */
     bool            yes_new;    /**< YES not taken yet                      */
     bool            settling;   /**< since_ms holds                         */
     bool            fresh;      /**< entered, and no frame driven since     */
@@ -188,8 +189,10 @@ static void drive_open(uint32_t now_ms)
         a.hit = -1;
         board_ask_invalidate();
     }
-    if (!a.stands && shot_hold_glass_clear()) {
-        route(a.from);
+    if (!a.stands) {
+        a.routed = true;
+        (void)ui_router_goto_self(a.from, UI_SELF_FOLLOW);
+        a.routed = false;
     }
 }
 
@@ -222,8 +225,9 @@ void board_ask_drive(const board_ask_feed_t *f)
     a.ready = can && calm;
     a.stands = due && calm;
     /* An alert that no time clears would hold the offer for good: it does
-     * not hold it. */
-    a.holds = due && f->idle
+     * not hold it.  Nor does a bench at work, unless the question was open
+     * already: it comes back, and the generic offer would take its place. */
+    a.holds = due && (f->idle || a.put)
               && !(alert_up() && ui_router_alert_number() == 0u);
     if (ui_router_current() == SCREEN_BOARD_ASK) {
         drive_open(f->now_ms);
@@ -231,11 +235,10 @@ void board_ask_drive(const board_ask_feed_t *f)
     }
     if (a.stands && ui_router_current() == SCREEN_OVERVIEW
         && !ui_shot_open() && !ui_router_guide_open()
-        && shot_hold_glass_clear()
         && mstime_elapsed(f->now_ms, a.since_ms, BOARD_ASK_SETTLE_MS)
         && mstime_elapsed(f->now_ms, a.touch_ms, BOARD_ASK_QUIET_MS)) {
         a.from = SCREEN_OVERVIEW;
-        ui_router_goto(SCREEN_BOARD_ASK);
+        (void)ui_router_goto_self(SCREEN_BOARD_ASK, UI_SELF_OFFER);
     }
 }
 
@@ -345,6 +348,7 @@ static void reset(void)
 static void enter(void)
 {
     a.fresh = true;
+    a.put = true;
     a.live = false;
     cancel();
 }

@@ -403,16 +403,14 @@ static __attribute__((noinline)) void cu_ended(void)
     if (s_cu.result == LINK_UPH_UPDATED && s_cu_switch_to != 0u) {
         ESP_LOGI(TAG, "IOmcu switched to its %s image",
                  s_cu_switch_to == 1u ? "logic analyser" : "normal");
-        control_alert(s_cu_switch_to == 1u ? TR(ALERT_LA_ON)
-                                           : TR(ALERT_LA_OFF));
+        control_done(s_cu_switch_to == 1u ? TR(ALERT_LA_ON)
+                                          : TR(ALERT_LA_OFF));
     } else if (s_cu.result == LINK_UPH_UPDATED) {
         ESP_LOGI(TAG, "IOmcu updated to %s", RCBENCH_VERSION_STRING);
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(ALERT_CU_DONE),
                  RCBENCH_VERSION_STRING);
-        snap_lock();
-        ui_alert_slot_post_done(&s_snap.alert, line);
-        snap_unlock();
+        control_done(line);
     } else if (s_cu.result == LINK_UPH_NEEDS_USB) {
         control_alert(TR(ALERT_CU_USB));
     } else {

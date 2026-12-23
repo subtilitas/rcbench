@@ -9166,6 +9166,32 @@ Die Warnung betrifft nur das Verlassen über das Home-Feld:
   nach einem Verbindungsverlust, schließt die Warnung sofort. Die Werte
   gelten weiter und bleiben ungespeichert.
 
+## Bildschirme, die das Panel selbst öffnet
+
+Ein Wechsel des Bildschirms verwirft jedes laufende Drücken, auch das 2s
+Halten auf STOP, das ihn löst. Ein Bildschirm, den das Panel ohne
+Tippen oder Halten öffnet, wartet deshalb, bis kein Finger auf dem Panel
+liegt. Eine Frage oder ein Angebot über dem Menü wartet auch, bis ein
+verriegelter STOP gelöst ist. Der Wechsel kommt im ersten Frame, der
+ihn zulässt, und gar nicht, wenn sein Grund entfallen ist.
+
+| Bildschirm | Wartet auf den Finger | Wartet auf das Lösen von STOP |
+| --- | --- | --- |
+| UPDATES, für ein [IOmcu-Angebot](#iomcu-update) oder einen [Update-Lauf](#nach-einem-neustart) | ja | ja |
+| Die [Erinnerung](#die-erinnerung) an ein Release | ja | ja |
+| BACKUP, für das [Angebot zur Wiederherstellung](#sd-card-die-sicherung-der-einstellungen) | ja | ja |
+| Die [Frage nach dem rbmod-Carrier](Carrier-de.md#die-frage) | ja, 1s ohne Berührung | ja |
+| Das Menü, wenn die Erinnerung oder diese Frage zurücktritt | ja; der Finger beantwortet solange nichts | nein |
+| Der Fortschritt des IOmcu-Updates, bei einem Wechsel des Images auf [IOMCU](#iomcu) | ja | nein |
+| IOMCU, wenn das Logic-Analyser-Image unter einem Bildschirm startet, den es nicht bedient | ja | nein |
+| UPDATES, am Ende des IOmcu-Updates | nein: Der Fortschritt hat kein STOP, UPDATES hat es | nein |
+| Das Menü oder der Bus-Fehler-Bildschirm, nach dem Splash | nein: Der Splash hat kein STOP | nein |
+| Der [Bus-Fehler-Bildschirm](#der-bus-fehler-bildschirm), nach 4000ms ohne Link | nein: Der Prüfstand ist nicht steuerbar, und die Ausgänge werden zugleich abgeschaltet | nein |
+| Der Hub von SERVO, wenn eine KST- oder HITEC-Sitzung endet | nein: Die Seite hat ihre Sitzung verloren | nein |
+
+Ein Wechsel, der nicht wartet, beendet das Halten zum Lösen: Halte STOP noch
+einmal 2s.
+
 ## Der Bus-Fehler-Bildschirm
 
 Bei jedem Start führt das Panel während des Splash 1200ms lang den
@@ -9386,7 +9412,7 @@ nebeneinander, AUF KARTE SPEICHERN und unten
   BALANCE zu: Ein Tippen auf ihre Kachel zeigt
   `IOmcu läuft mit dem Logic-Analyser-Image. IOMCU unter SETUP schaltet zurück.`
   im Alarmband. Eine davon, die offen ist, wenn das Image
-  startet, wechselt zu IOMCU. Der Modus-Chip im Band zeigt `LA`.
+  startet, wechselt zu IOMCU, sobald kein Finger auf dem Panel liegt. Der Modus-Chip im Band zeigt `LA`.
 - Das Home-Tag führt zurück zu den Kacheln.
 
 ## IOmcu-Update

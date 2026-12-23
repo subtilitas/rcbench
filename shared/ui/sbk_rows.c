@@ -71,7 +71,7 @@ static const char *load_locked(void)
 static void load_tap(void)
 {
     if (load_locked() == NULL) {
-        sbk_screen_open(false);
+        (void)sbk_screen_open(false);
     }
 }
 
