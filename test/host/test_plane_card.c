@@ -102,7 +102,7 @@ TEST_CASE(a_save_asks_before_a_removed_surfaces_servo_goes)
     /* Back on the drawing with the flaps again: the servo is there. */
     tap(PLANE_C_SURFACES, 0);
     tap(PLANE_C_COUNT, plane_count_arg(PLANE_ASK_FLAPS, 1u));
-    CHECK_STR_EQ(at(PLANE_K_FLAP_L1)->servo, "KST_X10-00001");
+    CHECK_STR_EQ(pos_at(PLANE_K_FLAP_L1)->servo, "KST_X10-00001");
     tap(PLANE_C_COUNT, plane_count_arg(PLANE_ASK_FLAPS, 0u));
     tap(PLANE_C_CREATE, 0);
     /* The question of the way out leads to the same one, and SAVE WITHOUT
@@ -137,7 +137,7 @@ TEST_CASE(a_card_pulled_out_leaves_the_plane_and_a_later_save_works)
     frames(3);
     draw();
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 3);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 3);
     tap(PLANE_C_SELECT, 0);
     CHECK_STR_EQ(band_text(), "No SD card.");
     tap(PLANE_C_SAVE, 0);
@@ -269,7 +269,7 @@ TEST_CASE(unsaved_changes_are_asked_about_and_kept)
     ui_router_goto(SCREEN_OVERVIEW);
     ui_router_goto(SCREEN_PLANE);
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 1);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 1);
     CHECK(plane_ctl_dirty());
     CHECK(ui_router_home());
     tap(PLANE_C_KEEP, 0);
@@ -335,7 +335,7 @@ TEST_CASE(read_again_that_fails_keeps_the_plane)
     tap(PLANE_C_DISCARD, 0);                    /* READ AGAIN */
     CHECK_STR_EQ(band_text(), "plane.csv, line 1: not a plane's file");
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 1);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 1);
     CHECK(plane_ctl_dirty());
     tap(PLANE_C_SAVE, 0);
     CHECK_EQ(plane_screen_pop(), PLANE_POP_CHANGED);
@@ -450,7 +450,7 @@ TEST_CASE(a_change_during_the_last_save_keeps_the_plane)
     pl_set_port(3u);
     plane_ctl_done(&g_late);
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 3);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 3);
     CHECK(plane_ctl_dirty());
 }
 
@@ -557,7 +557,7 @@ TEST_CASE(a_list_past_a_page_turns_round)
     tap(PLANE_C_POP_PREV, 0);
     tap(PLANE_C_POP_NEXT, 0);
     tap(PLANE_C_POP_ROW, 6);
-    CHECK_STR_EQ(at(PLANE_K_ELEVON_L1)->servo, id_of(1u));
+    CHECK_STR_EQ(pos_at(PLANE_K_ELEVON_L1)->servo, id_of(1u));
 }
 
 /* 48 empty folders before the only plane: it is on the first page. */
@@ -603,7 +603,7 @@ TEST_CASE(a_press_on_a_row_takes_no_row_of_the_next_list)
     (void)snprintf(done.servo[1], sizeof(done.servo[1]), "%s", id_of(8u));
     plane_ctl_done(&done);
     touch_at(r.x + 20, r.y + 20, TOUCH_EVENT_UP);
-    CHECK_STR_EQ(at(PLANE_K_AILERON_L1)->servo, "");
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_L1)->servo, "");
     CHECK_EQ(plane_screen_pop(), PLANE_POP_SERVOS);
     /* While one is read only NO SERVO can be tapped. */
     plane_ctl_ask_servos();

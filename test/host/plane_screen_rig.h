@@ -116,7 +116,7 @@ static inline void with_glider(void)
     on_plane();
 }
 
-static inline const plane_pos_t *at(plane_key_t key)
+static inline const plane_pos_t *pos_at(plane_key_t key)
 {
     return plane_pos(plane_ctl_plane(), key);
 }

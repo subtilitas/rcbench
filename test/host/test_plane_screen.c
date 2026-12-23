@@ -153,25 +153,25 @@ TEST_CASE(a_servo_is_typed_selected_and_taken_off)
     tap(PLANE_C_TYPE_ID, 0);
     type_text("KST_X10-00001");
     key(UI_TK_OK);
-    CHECK_STR_EQ(at(PLANE_K_FLAP_R1)->servo, "KST_X10-00001");
+    CHECK_STR_EQ(pos_at(PLANE_K_FLAP_R1)->servo, "KST_X10-00001");
     tap(PLANE_C_DOT, PLANE_K_FLAP_L1);
     tap(PLANE_C_TYPE_ID, 0);
     CHECK_STR_EQ(pl_v.tk.text, "KST_X10-");     /* the prefix typed last */
     type_text("KST_X10-00001");
     key(UI_TK_OK);
     CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT FLAP RIGHT ALREADY");
-    CHECK_STR_EQ(at(PLANE_K_FLAP_L1)->servo, "");
+    CHECK_STR_EQ(pos_at(PLANE_K_FLAP_L1)->servo, "");
     tap(PLANE_C_SELECT, 0);
     CHECK_EQ(plane_screen_pop(), PLANE_POP_SERVOS);
     draw();
     tap(PLANE_C_POP_ROW, 1);
-    CHECK_STR_EQ(at(PLANE_K_FLAP_L1)->servo, "KST_X10-00007");
+    CHECK_STR_EQ(pos_at(PLANE_K_FLAP_L1)->servo, "KST_X10-00007");
     tap(PLANE_C_SELECT, 0);
     tap(PLANE_C_POP_CLOSE, 0);
-    CHECK_STR_EQ(at(PLANE_K_FLAP_L1)->servo, "KST_X10-00007");
+    CHECK_STR_EQ(pos_at(PLANE_K_FLAP_L1)->servo, "KST_X10-00007");
     tap(PLANE_C_SELECT, 0);
     tap(PLANE_C_POP_ROW, 0);
-    CHECK_STR_EQ(at(PLANE_K_FLAP_L1)->servo, "");
+    CHECK_STR_EQ(pos_at(PLANE_K_FLAP_L1)->servo, "");
     CHECK(plane_ctl_dirty());
 }
 
@@ -184,16 +184,16 @@ TEST_CASE(a_port_stands_at_one_position)
     CHECK(shows(PLANE_C_POP_ROW, 4));
     CHECK(!shows(PLANE_C_POP_ROW, 5));          /* the bench has 4 */
     tap(PLANE_C_POP_ROW, 2);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 2);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 2);
     tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
     tap(PLANE_C_PORT, 0);
     tap(PLANE_C_POP_ROW, 2);
     CHECK_STR_EQ(band_text(), "P2 IS TAKEN BY AILERON LEFT");
-    CHECK_EQ(at(PLANE_K_AILERON_R1)->port, PLANE_PORT_NONE);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_R1)->port, PLANE_PORT_NONE);
     tap(PLANE_C_DOT, PLANE_K_AILERON_L1);
     tap(PLANE_C_PORT, 0);
     tap(PLANE_C_POP_ROW, 0);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, PLANE_PORT_NONE);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, PLANE_PORT_NONE);
     /* An IOmcu with 1 programming port offers that one. */
     port_view_t v;
     port_view_unknown(&v);
@@ -234,7 +234,7 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     CHECK_EQ(ui_router_parent(SCREEN_SETUP), SCREEN_PLANE);
     ui_router_goto(ui_router_parent(SCREEN_SETUP));
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 2);  /* nothing lost by the way */
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 2);  /* nothing lost by the way */
     CHECK(plane_ctl_dirty());
     bind_node();
     tap(PLANE_C_TARGET, 0);
@@ -245,18 +245,18 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_BENCH);
     draw();
     tap(PLANE_C_STAY, 0);                       /* BACK: nothing changed */
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 2);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 2);
     CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_BENCH);
     tap(PLANE_C_TARGET, 0);
     tap(PLANE_C_POP_ROW, 1);
     tap(PLANE_C_KEEP, 0);
     CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_NODE);
     CHECK_STR_EQ(plane_ctl_plane()->node_name, "RSN9");
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, PLANE_PORT_NONE);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, PLANE_PORT_NONE);
     tap(PLANE_C_CREATE, 0);                     /* DONE */
     tap(PLANE_C_PORT, 0);
     tap(PLANE_C_POP_ROW, 9);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 9);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 9);
     /* Another node bound: the plane keeps its own as a third row. */
     settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
     settings_set_text(SET_TEXT_SNODE_NAME, "OTHER");
@@ -268,7 +268,7 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     tap(PLANE_C_TARGET, 0);
     tap(PLANE_C_POP_ROW, 1);
     CHECK_STR_EQ(plane_ctl_plane()->node_name, "OTHER");
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 9);  /* node to node: the wiring */
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 9);  /* node to node: the wiring */
     tap(PLANE_C_TARGET, 0);
     tap(PLANE_C_POP_ROW, 0);
     tap(PLANE_C_KEEP, 0);
@@ -359,7 +359,7 @@ TEST_CASE(a_servo_without_a_surface_has_a_name_in_place_of_angles)
     tap(PLANE_C_POS_NAME, 0);
     type_text("tow hook");
     key(UI_TK_OK);
-    CHECK_STR_EQ(at(PLANE_K_OTHER_1)->name, "tow hook");
+    CHECK_STR_EQ(pos_at(PLANE_K_OTHER_1)->name, "tow hook");
     draw();
 }
 
@@ -401,13 +401,13 @@ TEST_CASE(scan_fills_one_servo_after_the_other)
     /* Without SCAN a label makes the active servo, as on every screen. */
     CHECK(scan_flow_line("KST_X10-00009", false, 0u));
     CHECK_STR_EQ(servo_active_id(), "KST_X10-00009");
-    CHECK_STR_EQ(at(PLANE_K_AILERON_L1)->servo, "");
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_L1)->servo, "");
     (void)band_text();
     tap(PLANE_C_SCAN, 0);
     CHECK(plane_screen_scanning());
     draw();
     CHECK(scan_flow_line("kst_x10-00001", false, 10000u));
-    CHECK_STR_EQ(at(PLANE_K_AILERON_L1)->servo, "KST_X10-00001");
+    CHECK_STR_EQ(pos_at(PLANE_K_AILERON_L1)->servo, "KST_X10-00001");
     CHECK_STR_EQ(servo_active_id(), "KST_X10-00009");
     CHECK_EQ(plane_screen_chosen(), PLANE_K_FLAP_L1);
     draw();
@@ -494,7 +494,7 @@ TEST_CASE(the_same_choice_again_changes_nothing)
     tap(PLANE_C_TARGET, 0);
     tap(PLANE_C_POP_ROW, 0);                    /* the bench again */
     CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
-    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 2);
+    CHECK_EQ(pos_at(PLANE_K_AILERON_L1)->port, 2);
     CHECK(!plane_ctl_dirty());
     tap(PLANE_C_CREATE, 0);
     tap(PLANE_C_SAVE, 0);                       /* SAVED: writes nothing */
