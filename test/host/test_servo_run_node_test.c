@@ -285,10 +285,59 @@ TEST_CASE(test_on_a_node_port_ends_safe_from_every_state)
     }
 }
 
+/* The servo's id, MOVE and SAG LIMIT are the caller's; the tab's stay the
+ * person's, and its own START files under no servo. */
+TEST_CASE(a_callers_test_names_its_servo_its_move_and_its_sag)
+{
+    caller_up();
+    servo_run_cfg_t c = cfg_at(6000u);
+    snprintf(c.servo_id, sizeof(c.servo_id), "KST_X10-0000A");
+    c.node_test = (servo_run_node_test_t){ true, (uint8_t)SNT_MOVE_ONE,
+                                           750u };
+    servo_run_cfg_t bad = c;
+    bad.node_test.sag_mv = 400u;
+    CHECK_EQ(servo_run_configure(&bad), SERVO_RUN_CFG_NODE_TEST);
+    bad = c;
+    bad.node_test.move = (uint8_t)SNT_MOVES;
+    CHECK_EQ(servo_run_configure(&bad), SERVO_RUN_CFG_NODE_TEST);
+    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+    frames(200u);
+    hl_press(false);
+    frames(2100u);
+    hl_lift();
+    CHECK_EQ(hl_got, SERVO_RUN_GO);
+    const snt_t *t = srvn_screen_test_run();
+    CHECK_EQ(t->cfg.move, SNT_MOVE_ONE);
+    CHECK_EQ(t->cfg.sag_mv, 750u);
+    CHECK_STR_EQ(srvn_screen_test_servo(), "KST_X10-0000A");
+    for (int i = 0; i < 6000 && hl_state() == SERVO_RUN_ST_RUNNING; ++i) {
+        frames(50u);
+    }
+    /* The logger names a servo's run by its kind, lower case. */
+    srvn_screen_test_files("Servos/KST_X10-0000A", "automatic test_003.csv",
+                           1u);
+    servo_run_result_t r;
+    CHECK(servo_run_result(&r));
+    CHECK_STR_EQ(r.csv, "automatic test_003.csv");
+    CHECK_STR_EQ(r.txt, "automatic test_003.txt");
+    CHECK_STR_EQ(r.dir, "Servos/KST_X10-0000A");
+    CHECK(r.values.draw);
+    CHECK(r.values.peak_ma >= r.values.hold_ma);
+    given_back();
+    uint16_t chans, sag;
+    uint8_t move, list;
+    bool hv;
+    int of;
+    (void)sn_test_state(&chans, &move, &sag, &hv, &list, &of);
+    CHECK_EQ(move, SNT_MOVE_BOTH);
+    CHECK_EQ(sag, 500u);
+}
+
 int main(void)
 {
     RUN(a_caller_without_a_screen_runs_test_on_a_node_port);
     RUN(the_node_is_asked_for_nothing_without_the_hold);
     RUN(test_on_a_node_port_ends_safe_from_every_state);
+    RUN(a_callers_test_names_its_servo_its_move_and_its_sag);
     return test_summary("servo_run_node_test");
 }

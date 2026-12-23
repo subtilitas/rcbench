@@ -1462,7 +1462,7 @@ rcbench_suite(servo_run_api)
 target_sources(test_servo_run_api PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_api PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
-foreach(suite servo_run_ask servo_run_center servo_run_code)
+foreach(suite servo_run_ask servo_run_center servo_run_code servo_run_family)
     rcbench_suite(${suite})
     target_sources(test_${suite} PRIVATE servo_run_probe.c)
     target_include_directories(test_${suite} PRIVATE

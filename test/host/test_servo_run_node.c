@@ -64,12 +64,16 @@ static servo_run_cfg_t cfg_of(servo_run_kind_t kind, unsigned k)
     return c;
 }
 
+/** @brief started() asks after the first move. */
+static bool asks_move;
+
 /** @brief @p kind started on S@p k by the caller's hold and the node's
  *         card; whether it goes. */
 static bool started(servo_run_kind_t kind, unsigned k)
 {
     caller_up(k, true);
-    const servo_run_cfg_t c = cfg_of(kind, k);
+    servo_run_cfg_t c = cfg_of(kind, k);
+    c.ask_move = asks_move;
     CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
     run_for(300u);
     if (kind == SERVO_RUN_RAUTO) {
@@ -390,6 +394,88 @@ TEST_CASE(limit_run_on_a_node_port_ends_quiet_from_every_phase)
     every_fault(SERVO_RUN_LIMIT);
 }
 
+/* The first move on a node port: both axes of the angle node, nothing
+ * written while it waits, and every end of the ask with the outputs off. */
+TEST_CASE(a_node_port_asks_after_the_first_move_as_a_local_one)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        for (int e = 0; e < 4; ++e) {
+            asks_move = true;
+            CHECK(started((servo_run_kind_t)kind, 4u));
+            asks_move = false;
+            servo_run_ask_t a;
+            for (int i = 0; i < 600 && !servo_run_ask(NULL); ++i) {
+                run_for(50u);
+            }
+            CHECK(servo_run_ask(&a));
+            CHECK_EQ(hl_state(), SERVO_RUN_ST_ASKING);
+            CHECK_EQ(a.kind, SERVO_ASK_MOVE);
+            CHECK(a.move.axes);
+            CHECK(fabsf(a.move.raw_deg[0]) > 1.0f);
+            CHECK_NEAR(a.move.raw_deg[1], -0.25f * a.move.raw_deg[0], 0.05f);
+            CHECK_EQ(nio_pulse_us(4u), 1600u);
+            servo_run_code_t code = SERVO_RUN_C_NONE;
+            if (e == 0) {
+                CHECK(servo_run_answer(SERVO_ASK_MOVE, true));
+            } else if (e == 1) {
+                code = SERVO_RUN_C_DECLINED;
+                CHECK(servo_run_answer(SERVO_ASK_MOVE, false));
+            } else if (e == 2) {
+                code = SERVO_RUN_C_NO_ANSWER;
+                run_for(SERVO_ASK_MS + 200u);
+            } else {
+                code = SERVO_RUN_C_STOP;
+                CHECK(servo_run_stop());
+            }
+            for (int n = 0; n < 6000 && (hl_state() == SERVO_RUN_ST_RUNNING
+                                         || servo_run_ask(NULL)); ++n) {
+                run_for(100u);
+            }
+            run_for(3000u);
+            servo_run_result_t r;
+            CHECK(servo_run_result(&r));
+            CHECK_EQ(r.code, code);
+            CHECK(e == 0 ? r.verdict == SERVO_RUN_V_PASS
+                               || r.verdict == SERVO_RUN_V_FOUND
+                         : r.verdict == SERVO_RUN_V_STOPPED);
+            CHECK_EQ(r.ident.known, e == 0);
+            CHECK_EQ(ble_cards(), 1u);
+            quiet(4u);
+            given_back();
+        }
+    }
+}
+
+/* CENTER on a node port: one card, no programmer, the rail and the port
+ * off. */
+TEST_CASE(center_on_a_node_port_ends_with_every_output_off)
+{
+    caller_up(4u, true);
+    servo_run_cfg_t c = cfg_of(SERVO_RUN_CENTER, 4u);
+    c.angle = (servo_run_angle_t){ 0 };
+    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+    run_for(300u);
+    CHECK_EQ(hl_refusals(true), 0);
+    hl_press(false);
+    run_for(2300u);
+    hl_lift();
+    CHECK_EQ(hl_got, SERVO_RUN_GO);
+    for (int i = 0; i < 300 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
+        run_for(100u);
+    }
+    servo_run_result_t r;
+    CHECK(servo_run_result(&r));
+    CHECK_EQ(r.verdict, SERVO_RUN_V_FOUND);
+    CHECK_EQ(r.files, SERVO_RUN_F_NONE);
+    CHECK_NEAR(run.sv.position_us, 1500.0f, 5.0f);
+    CHECK_EQ(ble_cards(), 1u);
+    CHECK_EQ(v.f.flags & RCNODE_SF_RAIL, 0u);
+    CHECK_EQ(v.f.port_on & (1u << 3), 0u);
+    CHECK_EQ(run.offs, 0u);                 /* no error's */
+    quiet(4u);
+    given_back();
+}
+
 int main(void)
 {
     RUN(a_caller_without_a_screen_runs_both_on_a_node_port);
@@ -400,5 +486,7 @@ int main(void)
     RUN(a_servo_screen_entered_in_a_run_gives_the_node_port_back);
     RUN(rudder_auto_on_a_node_port_ends_quiet_from_every_phase);
     RUN(limit_run_on_a_node_port_ends_quiet_from_every_phase);
+    RUN(a_node_port_asks_after_the_first_move_as_a_local_one);
+    RUN(center_on_a_node_port_ends_with_every_output_off);
     return test_summary("servo_run_node");
 }

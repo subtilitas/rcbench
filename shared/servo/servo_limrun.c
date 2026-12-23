@@ -224,6 +224,9 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
     }
     const bool in_session = r->phase == SERVO_LIMRUN_PH_CONNECT
                             || r->phase == SERVO_LIMRUN_PH_WRITE;
+    /* The comparison's ask waits in a session nothing runs in: its end
+     * gives the port back at once, beside the OFF. */
+    const bool asked = r->phase == SERVO_LIMRUN_PH_ASK_SERVO;
     if (r->in_flight) {
         /* A write on its way when the run ended may have landed: RESTORE
          * is offered for it. */
@@ -241,7 +244,8 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
     memset(&r->pend, 0, sizeof(r->pend));
     r->pend.release = true;
     if (v == SERVO_LIMRUN_ABORTED) {
-        r->pend.off = true;
+        r->pend.off   = true;
+        r->pend.leave = asked;
     } else if (in_session) {
         r->pend.leave = true;
     }

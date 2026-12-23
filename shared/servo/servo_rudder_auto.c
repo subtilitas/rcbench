@@ -215,6 +215,9 @@ static void finish(servo_rauto_t *r, servo_rauto_verdict_t v,
         r->pend.leave = true;
     } else {
         r->pend.off = true;
+        /* The comparison's ask waits in a session nothing runs in: its end
+         * gives the port back at once, beside the OFF. */
+        r->pend.leave = r->phase == SERVO_RAUTO_PH_ASK_SERVO;
     }
     servo_ramp_drop(&r->ramp);
 }

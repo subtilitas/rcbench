@@ -291,6 +291,9 @@ static inline void run_angle(void)
         run.at = deg;
         run.still = nio_now;
     }
+    /* The node lies on its X axis, NODE SIGN not taken yet. */
+    const float axes[2] = { -deg, 0.25f * deg };
+    servo_screen_set_node_axes(true, axes);
     const servo_angle_in_t in = { .valid = true, .deg = deg,
                                   .still_ms = (uint16_t)(nio_now - run.still
                                                          > 60000u

@@ -121,6 +121,7 @@ TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_writte
             CHECK_EQ(g.run.test_why, why);
             idle_for(3000u);
             CHECK_EQ(g.offs, 1u);
+            CHECK_EQ(g.leaves, (unsigned)at);   /* the port given back */
             CHECK(g.released);
             CHECK(!g.live);
             CHECK_EQ(g.cmd, cmd);

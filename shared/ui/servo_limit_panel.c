@@ -432,7 +432,8 @@ static void lim_ended(void)
     s.lim_safe_due = true;
     s.lim_off_due = s.lim.verdict == SERVO_LIMRUN_FAIL;
     nr_done(s.lim.verdict == SERVO_LIMRUN_FAIL
-            || s.lim.verdict == SERVO_LIMRUN_ABORTED || s.lim.return_cut,
+            || s.lim.verdict == SERVO_LIMRUN_ABORTED || s.lim.return_cut
+            || s.lim.cfg.center_only,
             servo_limrun_why_error(s.lim.why, s.lim.test_why),
             servo_limrun_why_str(&s.lim));
     /* A run ended with a write on its way: no answer handed the file over,
