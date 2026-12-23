@@ -188,6 +188,26 @@ TEST_CASE(accept_comes_first_as_its_own_step)
     bn_down();
 }
 
+/* The page names the second hold only while the node asks for it: by the
+ * node's flags, TEST's ARM by its own two. */
+TEST_CASE(the_hold_on_the_node_shows_while_it_asks)
+{
+    for (int test = 0; test < 2; ++test) {
+        bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+        bn_open();
+        bn_start(test != 0 ? PLANE_RUN_TEST : PLANE_RUN_LIMIT_RUN, false);
+        CHECK(bn_go());                     /* CENTER */
+        CHECK(bn_ready());
+        CHECK(servo_run_node_card());
+        v.f.flags |= RCNODE_SF_RUN_FREE;
+        CHECK_EQ(servo_run_node_card(), test != 0);
+        v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
+        v.f.flags |= RCNODE_SF_BONDED | RCNODE_SF_APP_MODE;
+        CHECK_EQ(servo_run_node_card(), test == 0);
+        bn_down();
+    }
+}
+
 /* Another node is bound: START says so, and USE THIS NODE asks for every
  * port before anything is driven. */
 TEST_CASE(another_node_is_never_driven_silently)
@@ -289,6 +309,7 @@ TEST_CASE(more_servos_than_ports_go_on_by_a_plug)
 int main(void)
 {
     RUN(accept_comes_first_as_its_own_step);
+    RUN(the_hold_on_the_node_shows_while_it_asks);
     RUN(another_node_is_never_driven_silently);
     RUN(an_older_firmware_is_refused_with_its_reason);
     RUN(a_throttle_on_the_port_is_named_and_stays);

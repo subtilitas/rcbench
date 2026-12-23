@@ -181,7 +181,8 @@ bool pb_wants(bool *center)
     return *center || s == PLANE_STEP_READY || s == PLANE_STEP_RUNNING;
 }
 
-/** @brief The step's configuration in force; another one's goes first. */
+/** @brief The step's configuration in force; another one's goes first.
+ *  @param dt_s The frame's time. */
 void pb_cfg_tick(float dt_s)
 {
     bool center = false;

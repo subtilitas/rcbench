@@ -226,7 +226,8 @@ bool pb_wants(bool *center);
 /** @brief The configuration goes; what it stands in for comes back in the
  *         next frames. */
 void pb_drop_cfg(void);
-/** @brief The step's configuration in force; another one's goes first. */
+/** @brief The step's configuration in force; another one's goes first.
+ *  @param dt_s The frame's time. */
 void pb_cfg_tick(float dt_s);
 /** @brief The pulses of a batch.  @param pulses A plane_pulses_t.
  *  @return The profile; STANDARD PWM for one there is not. */
