@@ -18,6 +18,9 @@ READMEs state the total in whole percent.  The figure fails when it is more
 than README_TOLERANCE from the measurement or when the text around it is not
 the one this script writes; a smaller difference passes.  The floors and the
 completeness rules have no tolerance: they compare the measured numbers.
+A slow fall over many changes therefore shows: each percentage point below
+the stated figure fails the check until a commit lowers the figure in both
+READMEs, and the floors end it.
 
 The table per file is not in the tree.  ``--table`` writes it as Markdown and
 ``--json`` writes the raw numbers; CI puts both into the ``coverage``

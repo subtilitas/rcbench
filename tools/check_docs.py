@@ -1138,6 +1138,27 @@ LINK_PAGES_H = "shared/link/include/link_pages.h"
 CI_YML = REPO / ".github" / "workflows" / "ci.yml"
 
 
+# The project the C6's build copies out of esp_hosted (tools/c6_image.py).
+C6_COPY = "firmware/c6/slave"
+
+
+def own_folders(folder: str, names: list[str]) -> list[str]:
+    """The folders of the repository among those a walk finds, sorted.
+
+    Left out are build trees (build, build-san, build-cov) with a toolchain's
+    own probe files, and what a build fetches or copies in, which carries its
+    own licences: managed_components and C6_COPY.
+
+    Args:
+        folder: The folder the walk is in.
+        names: The folders in it.
+    """
+    copy = REPO / C6_COPY
+    return sorted(name for name in names if not name.startswith("build")
+                  and name != "managed_components"
+                  and pathlib.Path(folder, name) != copy)
+
+
 def defines() -> dict[str, str | None]:
     """NAME -> the text of its value, for every #define with one.
 
@@ -1148,8 +1169,7 @@ def defines() -> dict[str, str | None]:
     found: dict[str, str | None] = {}
     for base in DEFINE_DIRS:
         for dp, dn, fn in os.walk(REPO / base):
-            dn[:] = sorted(d for d in dn if not d.startswith("build")
-                           and d != "managed_components")
+            dn[:] = own_folders(dp, dn)
             for f in sorted(fn):
                 if not f.endswith((".c", ".h")):
                     continue
@@ -1762,8 +1782,9 @@ def check_spdx(problems: list[str]) -> None:
     Python, shell and JavaScript files of tools/ and test/tools/.  The
     configurator's TypeScript, .github/, hardware/ and testbench/ are not
     walked.  A new file of the walk without the licence line fails the
-    build.  The walk skips build trees, tool caches and the
-    registry components a panel build fetches.
+    build.  The walk skips build trees, tool caches, the
+    registry components a panel build fetches and the C6 build's copy of
+    esp_hosted.
 
     Args:
         problems: Receives one line per file without the licence line.
@@ -1772,14 +1793,10 @@ def check_spdx(problems: list[str]) -> None:
     seen = set()
     for base, suffixes in SPDX_DIRS:
         for dp, dn, fn in os.walk(REPO / base):
-            # Prune build trees in place (build, build-san, build-cov) so the
-            # walk never reaches a toolchain's own probe files, the caches
-            # and installed packages of the tools, and the registry
-            # components a panel build fetches (managed_components), which
-            # are not the repository's and carry their own licences.
-            dn[:] = [d for d in dn if not d.startswith("build")
-                     and d not in ("__pycache__", "node_modules",
-                                   "managed_components")]
+            # Prune in place, so the walk reaches no build tree and no cache
+            # or installed package of a tool.
+            dn[:] = [d for d in own_folders(dp, dn)
+                     if d not in ("__pycache__", "node_modules")]
             for f in fn:
                 path = pathlib.Path(dp) / f
                 if not f.endswith(suffixes) or path in seen:
