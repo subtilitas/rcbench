@@ -436,6 +436,26 @@ TEST_CASE(a_frame_a_later_byte_lets_out_is_as_old_as_its_last_byte)
     CHECK_EQ(pulse(0u), 0u);
 }
 
+/* The main loop looked at the line 3ms after its last byte and comes back 6ms
+ * later, with a new frame waiting: what is held is dropped before the frame's
+ * first byte, and the frame drives the output in that pass. */
+TEST_CASE(what_is_held_goes_before_the_first_byte_after_an_idle_line)
+{
+    static const uint8_t k_lie[2] = { CRSF_SYNC, CRSF_LEN_MAX };
+
+    live_at(100000u, 1700u);
+    tap_bytes(k_lie, 2u, CHAR_US);
+    pass_ms(3u);
+    CHECK_EQ(g_p.mem.crsf.dec.len, 2u);
+    g_ms += 6u;
+    g_us += 6000u;
+    say(1200u);
+    rx_pass_step(&g_p, g_line, g_ms);
+    outputs_step(&g_o, g_ms);
+    CHECK_EQ(pulse(0u), 1200u);
+    CHECK_EQ(reg(LINK_RP_BAD), 0u);
+}
+
 /* A false header and 2 whole frames 100ms after the last one, then a quiet
  * line and one frame: silence is counted from the held frames' own end, and
  * past it one frame does not start the outputs. */
@@ -597,6 +617,7 @@ int main(void)
     RUN(frames_held_back_over_a_silence_do_not_count_after_it);
     RUN(a_held_frame_goes_out_on_the_idle_line_with_its_own_time);
     RUN(a_frame_a_later_byte_lets_out_is_as_old_as_its_last_byte);
+    RUN(what_is_held_goes_before_the_first_byte_after_an_idle_line);
     RUN(one_frame_after_held_ones_and_a_silence_starts_nothing);
     RUN(noise_does_not_lengthen_the_pulse_of_held_frames);
     RUN(frames_of_5hz_to_1000hz_are_followed_and_4hz_gives_no_pulse);
