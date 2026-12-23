@@ -373,6 +373,85 @@ TEST_CASE(hit_finds_the_topmost_target)
     CHECK(nui_find(&p, 9) == NULL);
 }
 
+/** @brief A title wider than the rectangle's band drops its first words, a
+ *  last word stays whole however long it is. */
+TEST_CASE(a_title_too_wide_for_the_band_drops_its_first_words)
+{
+    static const struct {
+        const char *title;
+        const char *shown;
+    } k[] = {
+        { "MESSBEREICH", "MESSBEREICH" },
+        { "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-MESSBEREICH", "MESSBEREICH" },
+        { "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+          " END", "END" },
+        { NULL, "" },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        nui_page_t p;
+        nui_page_init(&p, NUI_GEO_RECT);
+        nui_band(&p, k[i].title, NULL, 0u, NULL);
+        const nui_item_t *tag = NULL;
+        for (unsigned j = 0; j < p.n; ++j) {
+            if (p.it[j].kind == NUI_K_TAG) {
+                tag = &p.it[j];
+            }
+        }
+        CHECK(tag != NULL);
+        if (tag != NULL) {
+            CHECK_STR_EQ(tag->text, k[i].shown);
+            CHECK(gfx_text_width(nui_font(NUI_FONT_6), tag->text, 1)
+                  <= tag->r.w - 8);
+        }
+    }
+    /* One word alone, and a mark at the very end, leave nothing to drop. */
+    static const char *const k_whole[] = {
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-",
+    };
+    for (size_t i = 0; i < 2u; ++i) {
+        nui_page_t p;
+        nui_page_init(&p, NUI_GEO_RECT);
+        nui_band(&p, k_whole[i], NULL, 0u, NULL);
+        CHECK_EQ(p.n, 1);
+        CHECK_EQ(p.it[0].text[0], 'W');
+    }
+}
+
+/** @brief After a read that came late the key repeats once, and then at its
+ *  period again: no burst for the time it missed. */
+TEST_CASE(a_repeat_key_read_late_repeats_once)
+{
+    nui_page_t p;
+    nui_touch_t t;
+    nui_ev_t ev;
+    two_buttons(&p);
+    nui_touch_init(&t);
+    nui_touch_step(&t, &p, true, 120, 220, 1000u, &ev);
+    CHECK_EQ(ev.tap, 3);
+    const uint32_t late = 1000u + NUI_REPEAT_MS + 5u * NUI_REPEAT_EVERY_MS;
+    nui_touch_step(&t, &p, true, 120, 220, late, &ev);
+    CHECK_EQ(ev.tap, 3);
+    nui_touch_step(&t, &p, true, 120, 220, late + 1u, &ev);
+    CHECK_EQ(ev.tap, 0);
+    nui_touch_step(&t, &p, true, 120, 220, late + NUI_REPEAT_EVERY_MS - 1u,
+                   &ev);
+    CHECK_EQ(ev.tap, 0);
+    nui_touch_step(&t, &p, true, 120, 220, late + NUI_REPEAT_EVERY_MS, &ev);
+    CHECK_EQ(ev.tap, 3);
+    /* Held on, but beside the key: no repeat; and nothing on the release. */
+    nui_touch_step(&t, &p, true, 175, 220, late + 1000u, &ev);
+    CHECK_EQ(ev.tap, 0);
+    nui_touch_step(&t, &p, false, 0, 0, late + 1010u, &ev);
+    CHECK_EQ(ev.tap, 0);
+}
+
+/** @brief No frame has no strip. */
+TEST_CASE(no_frame_takes_no_strip_buttons)
+{
+    CHECK_EQ(nui_strip_max(NULL), 0);
+}
+
 int main(void)
 {
     RUN(targets_are_7_2mm_or_more_on_every_glass);
@@ -388,5 +467,8 @@ int main(void)
     RUN(a_drag_taps_nothing_and_scrolls_nothing);
     RUN(a_repeat_key_acts_on_the_press_and_repeats);
     RUN(hit_finds_the_topmost_target);
+    RUN(a_title_too_wide_for_the_band_drops_its_first_words);
+    RUN(a_repeat_key_read_late_repeats_once);
+    RUN(no_frame_takes_no_strip_buttons);
     return test_summary("nui");
 }
