@@ -359,9 +359,7 @@ static inline void run_ms(void)
     sim_power(&run.kst, !run.plain && run.power && (v.f.port_on & K_BIT) != 0u
                             && (v.f.flags & RCNODE_SF_RAIL) != 0u);
     const uint16_t us = nio_pulse_us(node_k);
-    for (unsigned k = 1u; k <= PORT_REF_NODE_PORTS; ++k) {
-        run.other += k != node_k && nio_pulse_us(k) != 0u ? 1u : 0u;
-    }
+    run.other += nio_pulses_beside(node_k);
     if (us != 0u) {
         const uint16_t d = us > run.pulse ? (uint16_t)(us - run.pulse)
                                           : (uint16_t)(run.pulse - us);
