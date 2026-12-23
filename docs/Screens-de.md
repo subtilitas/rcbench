@@ -2675,10 +2675,18 @@ FEHLER 01 muss innerhalb von 500ms erlöschen; sonst enden die Schritte mit
 allem aus und `FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH AUSGELÖST`.
 FAILSAFE LÖSEN hebt nur auf, was das CLEAR von ARM aufhebt. FEHLER 10, ein
 gedrückter STOP und ein Programmierer, der einen Port hält, bleiben. Bei
-FEHLER 10 oder einem FEHLER 01, der erst nach dem ON der Versorgung gelesen
-wird, enden die Schritte sofort mit `Netzteil bleibt aus: IOmcu-Failsafe
-ausgelöst. Halte ARM, dann tippe DISARM.` und warten auf keine
-Rückmeldung.
+einem FEHLER 01, der erst nach dem ON der Versorgung gelesen wird, enden die
+Schritte sofort mit `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke
+STOP, dann halte STOP 2s.` und warten auf keine Rückmeldung. Bei FEHLER 10
+enden sie sofort mit `Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe
+STOP-Taster und Heartbeat-Leitung.`
+
+Weist der IOmcu ein ON von AUSGANG auf SUPPLY oder der Servoversorgung auf
+RECEIVER ab, erscheinen dieselben zwei Warnungen. Bei PROG 5V EIN lauten sie
+`PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte
+STOP 2s.` und `PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen
+Heartbeat.` Das Lösen von STOP löscht FEHLER 01 auf jedem Bildschirm, FEHLER
+10 nicht (`test_supply_refused`).
 
 ARM lässt den PD mini aus, wenn sein Sollwert über 6.0V liegt: nur die
 HV-Warnung von AUSGANG EIN schaltet ihn dann ein, und ein Tippen auf die

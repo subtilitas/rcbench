@@ -991,10 +991,10 @@ static void supply_link_alerts(void)
                | SUPPLY_LINK_EV_TRIPPED | SUPPLY_LINK_EV_SAGGED)) != 0u) {
         supply_page_off(ev);
     }
-    /* An ON refused in the IOmcu's failsafe names it and the way out: a
-     * CLEAR lifts it, the one an ARM writes before it arms, or FAILSAFE
-     * CLEAR at the start of ARM's steps on SERVO (supply_link_on_ended(),
-     * servo_start_seq.h). */
+    /* An ON refused in the IOmcu's failsafe names it and the way out that
+     * every screen has: STOP and its 2s hold, whose reset writes the CLEAR.
+     * One refused for the heartbeat names the stop button and the wire: no
+     * CLEAR lifts that (supply_link_on_ended()). */
     const supply_link_say_t say = supply_link_on_ended(ev, far_end_faults());
     if (say != SUPPLY_LINK_SAY_NONE) {
         control_alert((say == SUPPLY_LINK_SAY_TRIPPED)
@@ -1003,6 +1003,8 @@ static void supply_link_alerts(void)
                           ? TR(ALERT_SUPPLY_OFF_REMOTE)
                       : (say == SUPPLY_LINK_SAY_FAILSAFE)
                           ? TR(ALERT_SUPPLY_REFUSED_FAILSAFE)
+                      : (say == SUPPLY_LINK_SAY_HEARTBEAT)
+                          ? TR(ALERT_SUPPLY_REFUSED_BEAT)
                           : TR(ALERT_SUPPLY_REFUSED_ON));
     }
     if ((ev & SUPPLY_LINK_EV_SAGGED) != 0u) {
@@ -1184,7 +1186,11 @@ void prog_supply_service(void)
             control_alert(TR(ALERT_P5_NO_ANSWER));
             break;
         case (int)LINK_NACK_NOT_ARMED:
-            control_alert(TR(ALERT_P5_NO_BEAT));
+            /* The heartbeat or the link failsafe: the way out differs. */
+            control_alert(supply_link_refused_by(far_end_faults())
+                                  == SUPPLY_LINK_SAY_FAILSAFE
+                              ? TR(ALERT_P5_FAILSAFE)
+                              : TR(ALERT_P5_NO_BEAT));
             break;
         default:
             control_alert(TR(ALERT_P5_HELD));

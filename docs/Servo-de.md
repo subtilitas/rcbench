@@ -2221,9 +2221,11 @@ eingerichteter Prüfstand durchläuft dieselben Schritte. Ein fehlgeschlagener
 Schritt nennt sich im Alarmband und in der ersten Zeile, `PROG 5V
 FEHLGESCHLAGEN: KEINE RÜCKMELDUNG IN 1000ms`, `ARM FEHLGESCHLAGEN: NICHT
 ARMED IN 500ms`, `FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH
-AUSGELÖST`, `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Halte ARM,
-dann tippe DISARM.` sofort, wenn FEHLER 10 oder ein nach dem ON der
-Versorgung gelesenes FEHLER 01 PROG 5V oder den PD mini abweist, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine Zeile, die
+AUSGELÖST`, `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP,
+dann halte STOP 2s.` sofort, wenn ein nach dem ON der Versorgung gelesenes
+FEHLER 01 PROG 5V oder den PD mini abweist, `Netzteil bleibt aus: kein
+Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` sofort,
+wenn FEHLER 10 das tut, `<Schritt> FEHLGESCHLAGEN: <Grund>` für eine Zeile, die
 unterwegs rot wird, `<Schritt> FEHLGESCHLAGEN: STOP` für ein Tippen auf das
 Halten, ein STOP oder einen Touch-Verlust. Das Band des Fehlers geht,
 wenn der Bildschirm verlassen wird. Eine rote Zeile nennt den Schritt

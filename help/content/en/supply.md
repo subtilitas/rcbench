@@ -89,7 +89,9 @@ OUTPUT ON is a 2s hold, with the fade ARM uses. A release before 2s switches not
 
 The band reports why the output switched off.
 
-The IOmcu refuses an ON while its failsafe is latched: the band shows FAULT 01 (the link was silent for 200ms, which an IOmcu restart can cause) or FAULT 10 (the heartbeat stopped). The hold then ends with `Supply refused to switch on: IOmcu failsafe latched. Hold ARM, then DISARM.` Only the CLEAR an ARM writes lifts the failsafe: hold ARM on SERVO or MOTOR & ESC, DISARM, then hold OUTPUT ON again.
+The IOmcu refuses an ON while its failsafe is latched: the band shows FAULT 01. The link was silent for 200ms, which a restart of the panel causes. The hold then ends with `Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.` The reset of STOP clears the failsafe and switches nothing on. Then hold OUTPUT ON again.
+
+With FAULT 10 the IOmcu receives no heartbeat: a stop button is pressed or the wire is open. The hold ends with `Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` STOP does not clear this.
 
 An output another screen switched on stays as it is when SUPPLY is left. The output is off after every restart, whatever the start values.
 
