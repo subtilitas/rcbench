@@ -805,20 +805,20 @@ whose name has a German letter is read on the Wi-Fi page and not written there.
 
 ### One interface over the servo runs
 
-`shared/ui/include/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN and TEST for
-a caller with or without a SERVO screen. The SERVO screens' holds and STOP presses go through
+`shared/ui/include/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN, TEST and
+CENTER for a caller with or without a SERVO screen. The SERVO screens' holds and STOP presses go through
 it; no caller without a SERVO screen exists yet.
 
 - A configuration names the run, the port (PROG PORT 1 to 4, OUTPUTS for LIMIT RUN and TEST,
   or S1 to S9 of a servo node), the servo's id and programmer, RUDDER AUTO's throws, reserve,
   tolerance and surface length, LIMIT RUN's mode, the supply, the angle source with its axis
-  and sign, and the pulse profile. It is checked as a whole: one of 17 reasons refuses all of
+  and sign, and the pulse profile. It is checked as a whole: one of 20 reasons refuses all of
   it.
 - RUDDER AUTO and LIMIT RUN run at 5.0V. TEST takes one step of 4.8V, 6.0V, 7.4V or 8.4V
-  without the brown-out walk, or the steps as set. On a servo node port TEST takes no id, no
-  angle source and no profile.
+  without the brown-out walk, or the steps as set. On a servo node port TEST takes MOVE and
+  SAG LIMIT, no angle source and no profile, and files in the servo's folder.
 - `servo_run_blocked()` gives every reason that keeps the start back with its READY row, up
-  to 21, from the same checks as the card and the hold (`shared/ui/servo_run_gate.c`).
+  to 22, and the warning of a TEST with the angle node as the source, from the same checks as the card and the hold (`shared/ui/servo_run_gate.c`).
 - A start needs a 2s hold begun by `servo_run_press()` on the configuration in force, the
   finger still on it, once. A step past 6.0V needs it on a control that names HV servos.
 - RUDDER AUTO and LIMIT RUN can wait for an answer after a first move of 100us at most, and

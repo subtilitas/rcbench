@@ -39,7 +39,7 @@
  * | down_right_deg  | throw down, on a rudder to the right, ° |
  * | reserve_pct     | reserve, % |
  * | tolerance_deg   | tolerance, ° |
- * | length_mm       | the surface's length, 1mm to 500mm, without the unit; empty for no mm in the report |
+ * | length_mm       | the surface's length, 10mm to 500mm, without the unit; empty for no mm in the report |
  *
  * A group without goals has empty cells: the first 4 are filled or empty
  * together, and a length needs them.  Up and down of a V tail are those of
@@ -53,7 +53,7 @@
  * | name            | a person's own name for it; empty for none |
  * | servo           | the id; empty for none |
  * | port            | P1 to P4 on the bench, S1 to S9 on a node; empty for none |
- * | supply_v        | the servo's supply, 4.8V to 8.4V in steps of 0.1V, without the unit; empty for the bench's setting |
+ * | supply_v        | the servo's supply, 4.8, 6.0, 7.4 or 8.4, without the unit; empty for the bench's setting |
  * | axis            | NODE AXIS, x or y; empty until a person said which way is up |
  * | sign            | NODE SIGN, + or -; empty with the axis |
  * | at_1000us       | the throw 1000us gives: up (up_left_deg) or down (down_right_deg); empty with the axis |

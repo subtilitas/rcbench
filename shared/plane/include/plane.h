@@ -454,8 +454,8 @@ typedef enum {
                                   run than the batch's                   */
     PLANE_ERR_NO_BATCH = 18, /**< passed or failed without a batch       */
     PLANE_ERR_BATCH = 19,    /**< a batch's number over PLANE_BATCH_LAST */
-    PLANE_ERR_SUPPLY = 20,   /**< a supply outside 4.8V to 8.4V          */
-    PLANE_ERR_LENGTH = 21,   /**< a length over 500mm                    */
+    PLANE_ERR_SUPPLY = 20,   /**< a supply that is no step of TEST      */
+    PLANE_ERR_LENGTH = 21,   /**< a length not 0 and not 10mm to 500mm */
     PLANE_ERR_NAME = 22,     /**< a position's name of characters it does
                                   not take, or too long                  */
     PLANE_ERR_GROUP = 23,    /**< the plane has no such group            */
