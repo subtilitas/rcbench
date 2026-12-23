@@ -285,8 +285,12 @@ static inline void rig_feed_now(kst_prog_feed_t *f)
     }
 }
 
-/* 1ms: the IOmcu, one exchange, the control task and the card. */
-static inline void rig_frame(void)
+/**
+ * @brief 1ms: the IOmcu, one exchange and the control task, and with
+ *        @p frame the model's: its command taken, its feed and its card.
+ * @param frame the model is served in this ms
+ */
+static inline void rig_step(bool frame)
 {
     kst_prog_cmd_t cmd;
     kst_link_outcome_t o;
@@ -307,7 +311,7 @@ static inline void rig_frame(void)
     rig_psup_pass();
     g_rig.ms++;
     rig_exchange();
-    if (!g_rig.deaf && kst_panel_take(&cmd)) {
+    if (frame && !g_rig.deaf && kst_panel_take(&cmd)) {
         if (cmd.kind == KST_PROG_CMD_START
             && !kst_prog_gate_claim(&g_rig.gate, cmd.id)) {
             /* A START without its pass is not carried out. */
@@ -330,6 +334,9 @@ static inline void rig_frame(void)
         g_rig.outcome = o;
         g_rig.outcomes++;
     }
+    if (!frame) {
+        return;
+    }
     rig_feed_now(&f);
     kst_panel_feed(&f);
     len = kst_panel_file_take(text, sizeof(text));
@@ -351,6 +358,12 @@ static inline void rig_frame(void)
             kst_panel_card_done(&cdone);
         }
     }
+}
+
+/** @brief 1ms with the model served in it. */
+static inline void rig_frame(void)
+{
+    rig_step(true);
 }
 
 static inline void rig_frames(unsigned n)
