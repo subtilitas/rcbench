@@ -44,7 +44,7 @@ Werte bewegen das Element sofort.
 
 Eine Tasche folgt dem Umriss des vollständigen Geräts, wie es verpackt wird,
 von oben, mit jedem Teil, das übersteht (der Not-Aus-Taster des Bench, die
-Klemmen der Nodes 1,85in und C6-1.47, das Dial auf seiner Halterung), und ist
+Klemme des Node 1,85in, das Dial auf seiner Halterung), und ist
 an jeder Seite 0,5mm weiter. Die Seite markiert und benennt ein Element, das aus der Box
 ragt, zwei Taschen, die sich überlappen, und einen Steg zwischen zwei
 Taschen oder zwischen einer Tasche und dem Boxrand, der dünner als der

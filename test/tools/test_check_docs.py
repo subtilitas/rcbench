@@ -160,19 +160,16 @@ def test_a_row_that_names_no_constant_is_left_alone(tree):
 
 
 CI = """
-      - name: one
-        run: python3 tools/frame_cost.py frame sim supply --max-lines 15600
-      - name: two
-        run: python3 tools/frame_cost.py servo --max-lines 17000
-             && python3 tools/frame_cost.py servo-grip --max-lines 4000
-      - name: three
-        run: python3 tools/frame_cost.py analyser logs
-             picker --max-lines 1200
-      - name: four
-        run: python3 tools/frame_cost.py a-sim b-sim --max-lines 2800
-      - name: doc
-        run: python3 tools/frame_cost.py --check-doc
+      - name: ceilings and tables
+        run: python3 tools/frame_cost.py --check
 """
+CEILINGS = [
+    (frozenset({"frame", "sim", "supply"}), 15600),
+    (frozenset({"servo"}), 17000),
+    (frozenset({"servo-grip"}), 4000),
+    (frozenset({"analyser", "logs", "picker"}), 1200),
+    (frozenset({"a-sim", "b-sim"}), 2800),
+]
 
 HEADER = "| Modes | Ceiling (fills) | Catches |"
 DOC = HEADER + """
@@ -187,28 +184,18 @@ After the table.
 """
 
 
-def test_ci_ceilings_reads_every_call():
-    """CI ceilings reads every call."""
-    assert cd.ci_ceilings(CI) == [
-        (frozenset({"frame", "sim", "supply"}), 15600),
-        (frozenset({"servo"}), 17000),
-        (frozenset({"servo-grip"}), 4000),
-        (frozenset({"analyser", "logs", "picker"}), 1200),
-        (frozenset({"a-sim", "b-sim"}), 2800),
-    ]
-
-
-def ceilings(tree, doc, ci=CI):
+def ceilings(tree, doc, ci=CI, held=CEILINGS):
     """The problems the ceiling check finds in a Performance page."""
     page = tree / "Performance.md"
     page.write_text(doc, encoding="utf-8")
     problems = []
-    cd.check_ceilings(problems, ci_text=ci, pages=[(page, HEADER)])
+    cd.check_ceilings(problems, ci_text=ci, pages=[(page, HEADER)],
+                      ceilings=held)
     return problems
 
 
-def test_a_ceiling_table_that_matches_ci_passes(tree):
-    """A ceiling table that matches CI passes."""
+def test_a_ceiling_table_that_matches_the_tool_passes(tree):
+    """A ceiling table that matches the tool passes."""
     assert ceilings(tree, DOC) == []
 
 
@@ -216,7 +203,8 @@ def test_a_changed_ceiling_fails(tree):
     """A changed ceiling fails."""
     out = ceilings(tree, DOC.replace("15,600", "15,700"))
     assert out == ["Performance.md: the ceiling table gives '`frame`, "
-                   "`sim`, `supply`' as 15700; ci.yml holds it to 15600"]
+                   "`sim`, `supply`' as 15700; frame_cost.py holds it to "
+                   "15600"]
 
 
 def test_a_changed_count_fails(tree):
@@ -225,11 +213,11 @@ def test_a_changed_count_fails(tree):
     assert len(out) == 2            # the row fits no call; a call has no row
 
 
-def test_a_mode_ci_holds_and_the_table_omits_fails(tree):
-    """A mode CI holds and the table omits fails."""
+def test_a_mode_the_tool_holds_and_the_table_omits_fails(tree):
+    """A mode the tool holds and the table omits fails."""
     out = ceilings(tree, DOC.replace("| `servo-grip` | 4,000 | c |\n", ""))
     assert out == ["Performance.md: the ceiling table has no row for "
-                   "servo-grip, which ci.yml holds to 4000"]
+                   "servo-grip, which frame_cost.py holds to 4000"]
 
 
 def test_a_missing_table_fails(tree):
@@ -238,16 +226,29 @@ def test_a_missing_table_fails(tree):
     assert out == [f"Performance.md: no table headed '{HEADER}'"]
 
 
-def test_a_table_with_no_ceiling_in_ci_fails(tree):
-    """A table with no ceiling in CI fails."""
-    out = ceilings(tree, DOC, ci="      - name: x\n        run: true\n")
-    assert out == ["Performance.md: has the ceiling table, and ci.yml has "
-                   "no frame_cost.py call with --max-lines"]
+@pytest.mark.parametrize("ci", [
+    "      - name: x\n        run: true\n",
+    CI.replace("run: python3", "# run: python3"),
+    CI.replace("--check", "--check-doc"),
+    CI.replace("--check", "servo --max-lines 17000"),
+])
+def test_a_ci_that_holds_no_ceiling_fails(tree, ci):
+    """ci.yml has to run the tool's --check."""
+    assert ceilings(tree, DOC, ci=ci) == [
+        "ci.yml: no step runs tools/frame_cost.py --check, which holds the "
+        "modes to their ceilings"]
 
 
-def test_no_table_and_no_ceiling_in_ci_passes(tree):
-    """No table and no ceiling in CI passes."""
-    assert ceilings(tree, "no table here", ci="run: true\n") == []
+def test_a_table_with_no_ceiling_in_the_tool_fails(tree):
+    """A table with no ceiling in the tool fails."""
+    assert ceilings(tree, DOC, held=[]) == [
+        "Performance.md: has the ceiling table, and frame_cost.py holds no "
+        "ceiling"]
+
+
+def test_no_table_and_no_ceiling_in_the_tool_passes(tree):
+    """No table and no ceiling in the tool passes."""
+    assert ceilings(tree, "no table here", held=[]) == []
 
 
 def test_the_tree_passes_the_new_checks():
@@ -364,7 +365,7 @@ def test_spdx_covers_the_tool_scripts(tree):
 def sdk_tree(tree, **change):
     """The CI files and pages that agree on pico-sdk 2.3.0 and ESP-IDF v6.1.
 
-    ci.yml, release.yml and the build and performance pages, agreeing on
+    The workflows and the build and performance pages, agreeing on
     pico-sdk 2.3.0 and ESP-IDF v6.1, the panel job named as the ruleset
     requires it, unless a name in @p change
     replaces its text.
@@ -372,12 +373,13 @@ def sdk_tree(tree, **change):
     files = {
         ".github/workflows/ci.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n"
-            "    name: Panel (ESP-IDF v6.1, ESP32-P4)\n"
-            "          esp_idf_version: v6.1\n"
-            "          esp_idf_version: v6.1\n"
+            "    name: Panel (ESP-IDF v6.1, ESP32-P4)${{ x && ' y' || '' }}\n"
             "    name: IOmcu (pico-sdk 2.3.0)\n",
-        ".github/workflows/release.yml":
-            "env:\n  PICO_SDK_TAG: '2.3.0'\n  esp_idf_version: v6.1\n",
+        ".github/workflows/iomcu.yml":
+            "env:\n  PICO_SDK_TAG: '2.3.0'\n",
+        ".github/workflows/panel.yml":
+            "          esp_idf_version: v6.1\n"
+            "          esp_idf_version: v6.1\n",
         ".github/workflows/rpbb.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n"
             "    name: rpbb (pico-sdk 2.3.0)\n",
@@ -410,8 +412,8 @@ def test_sdk_tags_that_agree_pass(tree):
 
 
 @pytest.mark.parametrize("rel, old, new, said", [
-    (".github/workflows/release.yml", "'2.3.0'", "'2.3.1'",
-     "release.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
+    (".github/workflows/iomcu.yml", "'2.3.0'", "'2.3.1'",
+     "iomcu.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
     (".github/workflows/rpbb.yml", "'2.3.0'", "'2.3.1'",
      "rpbb.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
     (".github/workflows/rpbb.yml", "(pico-sdk 2.3.0)", "(pico-sdk 2.2.0)",
@@ -424,8 +426,6 @@ def test_sdk_tags_that_agree_pass(tree):
      "Performance.md says pico-sdk 2.1.0"),
     (".github/workflows/ci.yml", "(pico-sdk 2.3.0)", "(pico-sdk 2.0.0)",
      "ci.yml job name says pico-sdk 2.0.0"),
-    (".github/workflows/release.yml", "esp_idf_version: v6.1",
-     "esp_idf_version: v5.4", "release.yml builds ESP-IDF v5.4"),
     ("docs/Building-de.md", "CI baut v6.1", "CI baut v5.5.3",
      "Building-de.md says ESP-IDF v5.5.3"),
     ("docs/Building.md", "CI builds v6.1", "CI builds v5.5",
@@ -454,19 +454,19 @@ def test_a_page_without_the_esp_idf_statement_is_named(tree, rel, old, new):
 
 def test_two_esp_idf_versions_in_ci_are_named(tree):
     """The build without the injector names the same ESP-IDF as the first."""
-    ci = {".github/workflows/ci.yml": [
+    ci = {".github/workflows/panel.yml": [
         ("          esp_idf_version: v6.1\n"
          "          esp_idf_version: v6.1\n",
          "          esp_idf_version: v6.1\n"
          "          esp_idf_version: v5.5.3\n")]}
     out = sdk_tree(tree, **ci)
-    assert out == ["SDK tags: ci.yml builds the panel with 2 ESP-IDF "
+    assert out == ["SDK tags: panel.yml builds the panel with 2 ESP-IDF "
                    "versions (v5.5.3, v6.1); it names one"]
 
 
 def test_a_ci_without_a_panel_build_is_named(tree):
     """A CI without a panel build is named."""
-    ci = {".github/workflows/ci.yml": [
+    ci = {".github/workflows/panel.yml": [
         ("          esp_idf_version: v6.1\n"
          "          esp_idf_version: v6.1\n", "")]}
     assert sdk_tree(tree, **ci)[0].endswith("(none); it names one")
@@ -607,3 +607,17 @@ def test_the_changelog_heading_may_name_an_rc():
     assert cd.changelog_version("## 0.23.18 - 2026-11-27\n") == "0.23.18"
     assert cd.changelog_version("## 0.24.0-rc0 - x\n") is None
     assert cd.changelog_version("## Unreleased\n") is None
+
+
+def test_home_links_every_page_of_its_language(tmp_path, monkeypatch):
+    """A page its language's Home does not link is a problem, by name."""
+    monkeypatch.setattr(cd, "DOCS", tmp_path)
+    for name in ("One.md", "One-de.md", "Two.md", "Two-de.md", "_Sidebar.md"):
+        (tmp_path / name).write_text("x\n", encoding="utf-8")
+    (tmp_path / "Home.md").write_text("[a](One.md#part) [b](Two.md)\n",
+                                      encoding="utf-8")
+    (tmp_path / "Home-de.md").write_text("[a](One-de.md) [b](Two.md)\n",
+                                         encoding="utf-8")
+    problems: list[str] = []
+    cd.check_home(problems)
+    assert problems == ["Home-de.md does not link Two-de.md"]

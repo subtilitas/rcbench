@@ -84,6 +84,11 @@ static void to_end(servo_fn_t fn)
     run_for(3000u);
 }
 
+/** @brief The most a pulse may lie from the one before on a node port, us:
+ *         the ramp's 25us of a frame, twice where one job of the tunnel
+ *         (40ms) spans two frames, and 1us of CMD's 1000 steps. */
+#define JUMP_MAX_US 51u
+
 /** @brief The bench after a run: SAFE, the pin quiet and still the port's,
  *         no pulse beside a frame and none on another port. */
 static void quiet(unsigned k)
@@ -152,6 +157,7 @@ TEST_CASE(limit_run_runs_to_its_end_on_every_node_port)
         CHECK(has(report, "Result:         FOUND"));
         CHECK(run.lo >= 1190u && run.lo <= 1210u);
         CHECK(run.hi >= 1810u && run.hi <= 1830u);
+        CHECK(run.jump <= JUMP_MAX_US);
         CHECK_EQ(run.offs, 0u);
         CHECK_EQ(ble_cards(), 1u);
         CHECK_EQ(ble_cmds(), 0u);
@@ -159,6 +165,27 @@ TEST_CASE(limit_run_runs_to_its_end_on_every_node_port)
         CHECK(nio.kept <= 3u);
         CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
     }
+}
+
+/* LIMIT RUN with PULSE MAX 2300us beside MIN 1000 and CENTER 1500us: the
+ * port rests at the middle of the range it is given, so that range is
+ * 700 to 2300us, and no switch to ARMED moves the pulse off the center. */
+TEST_CASE(a_lopsided_pulse_range_moves_no_pulse_at_the_arm)
+{
+    run_fresh(2u);
+    CHECK_EQ(run_bind_port(2u), OUTPUTS_OK);
+    run_up(SERVO_FN_LIMRUN);
+    open_settings();
+    sl_tap(HL_MAX);
+    keys("2300");
+    go(SERVO_FN_LIMRUN);
+    run_for(200u);
+    CHECK_STR_EQ(why_of(SERVO_FN_LIMRUN), "");
+    CHECK(begin(SERVO_FN_LIMRUN));
+    to_end(SERVO_FN_LIMRUN);
+    quiet(2u);
+    CHECK(has(report, "Result:         FOUND"));
+    CHECK(run.jump > 0u && run.jump <= JUMP_MAX_US);
 }
 
 /* RUDDER AUTO on S1 to S9 with ANGLE SOURCE NODE: the range set to its
@@ -176,6 +203,7 @@ TEST_CASE(rudder_auto_runs_to_its_end_on_every_node_port)
         quiet(k);
         CHECK(has(report, "Result:         PASS"));
         CHECK_EQ(run.offs, 0u);
+        CHECK(run.jump <= JUMP_MAX_US);
         CHECK_EQ(ble_cards(), 1u);
         CHECK(run.lo >= 950u && run.hi <= 2050u);
         CHECK_EQ(prog_port_pwm(&nio.prog), 0u);
@@ -522,6 +550,7 @@ int main(void)
 {
     RUN(prog_port_ticked_on_outputs_opens_the_runs_on_every_port);
     RUN(limit_run_runs_to_its_end_on_every_node_port);
+    RUN(a_lopsided_pulse_range_moves_no_pulse_at_the_arm);
     RUN(rudder_auto_runs_to_its_end_on_every_node_port);
     RUN(rudder_auto_reaches_the_margins_ends_on_every_neutral);
     RUN(a_limit_run_programs_the_servo_between_its_pulses);

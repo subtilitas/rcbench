@@ -81,6 +81,8 @@ static struct {
     bool     rail_set;          /* the windows' rail at rail_mv, not the
                                    supply's set point                    */
     unsigned rail_mv;
+    uint16_t jump;              /* the largest change from the pulse before to
+                                   a POSITION, us                        */
     bool     no_volt;           /* windows without the rail voltage      */
     uint32_t win_next;
     uint16_t win_number;
@@ -180,6 +182,10 @@ static inline void bench_frames(uint32_t ms)
         servo_cmd_t sc;
         while (servo_screen_take(&sc)) {
             if (sc.kind == SERVO_CMD_POSITION) {
+                const uint16_t d = sc.value_us > bench.cmd
+                                       ? (uint16_t)(sc.value_us - bench.cmd)
+                                       : (uint16_t)(bench.cmd - sc.value_us);
+                bench.jump = d > bench.jump ? d : bench.jump;
                 bench.cmd = sc.value_us;
                 bench.stepped = bench.stepped || sc.slew_per_s == 0u;
             } else if (sc.kind == SERVO_CMD_RELEASE

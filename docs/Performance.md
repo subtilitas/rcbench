@@ -126,7 +126,7 @@ est. ms and est. fps: not measured
 | `servo-current` | as `servo-grip`, with the INA3221 as the servo rail's meter and a window in every frame whose current differs in the digits shown: the grip, the CURRENT row's value, the line and the plot repainted, each clipped to itself |
 | `servo-rudder` | SERVO > RUDDER with an AS5600 reading in every frame, 0.26° from the one before: the readout, the state lines and the side view's flap repainted, each clipped to itself |
 | `servo-test` | SERVO > TEST with the arm moved and an AS5600 reading in every frame, as an automatic test or a limit run gives: the page shows neither, so nothing is repainted |
-| `servo-kst` | SERVO > PROGRAM's KST session on a port in PWM, the PD mini's reading 3mV and 1mA off the one before in every frame: there the state line shows the set point, so nothing is repainted |
+| `servo-kst` | SERVO > KST's session on a port in PWM, the PD mini's reading 3mV and 1mA off the one before in every frame: there the state line shows the set point, so nothing is repainted |
 | `servo-hitec` | the same on the Hitec session |
 | `supply` | the supply screen with its output on, a sample landing every frame: the plot, the readings and the totals repainted; the PLOT and TABLE tabs and the heading row only when the supply starts or stops answering |
 | `motor-wire-hold` | the ESC signal wire session on LEAVE's page, a finger on its 2s hold |
@@ -264,9 +264,10 @@ increased drawing work in the model; it does not detect a missed display deadlin
 | the eleven `-chrome` modes | 72,000 | a growing full repaint |
 | `wifi-keys` | 42,000 | a key of the Wi-Fi keyboard that repaints more than the screen |
 
-`tools/check_docs.py` holds this table to the `--max-lines` arguments in
-`.github/workflows/ci.yml`: a ceiling that differs, a mode CI holds that has
-no row here, and a row CI does not run each fail. `test_frame_work` holds
+`tools/check_docs.py` holds this table to `CEILINGS` in
+`tools/frame_cost.py`, which CI runs with `--check`: a ceiling that differs, a
+mode the tool holds that has no row here, and a row the tool does not hold
+each fail. `test_frame_work` holds
 budgets in pixel visits beside it ([Rules](#rules)).
 
 No ceiling holds the bench frame (`frame`, `sim`, `supply`) to one telemetry
@@ -506,7 +507,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   which the tool reads out of every screen's table, and the link port's
   callbacks, the drawing store's flash callbacks, the start check's after
   an update, the SERVO screen link's callbacks into the panel, the
-  hooks of the sessions SERVO > PROGRAM and MOTOR & ESC > PROGRAM open,
+  hooks of the sessions SERVO > KST, SERVO > HITEC and MOTOR & ESC > PROGRAM open,
   the card functions the run logs, the fault log and the servo files
   are written through, the screen guide's text watch, a screen's
   translated band title and the servo programmers' look at the card slot,

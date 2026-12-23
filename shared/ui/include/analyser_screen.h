@@ -17,6 +17,7 @@
 typedef enum {
     ANALYSER_PANE_CHANNELS = 0, /**< the sixteen lanes */
     ANALYSER_PANE_RAW,          /**< the last frame's bytes */
+    ANALYSER_PANE_MAP,          /**< the outputs and the channel of each */
     ANALYSER_PANE_COUNT,        /**< how many */
 } analyser_pane_t;
 

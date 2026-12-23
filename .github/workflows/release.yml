@@ -55,9 +55,6 @@ permissions:
   # To read the CI run of the tagged commit.
   actions: read
 
-env:
-  PICO_SDK_TAG: '2.3.0'
-
 jobs:
   # The tag is the only thing that says which version this is, and the images
   # carry their own.  A tag pushed without moving rcbench_version.h would
@@ -168,103 +165,14 @@ jobs:
   # another build; SETUP > IOMCU installs the logic analyser image.  The C6 radio's, the
   # Dial's and the nodes' images are not carried: they are this release's
   # assets, which SETUP > UPDATES downloads when an update asks for one
-  # (firmware/panel/main/panel_devimg.c).
+  # (firmware/panel/main/panel_devimg.c).  The build and its checks are
+  # panel.yml's variant `release`, which CI runs on every change of the panel.
   panel:
     needs: [version, iomcu]
-    name: Panel image
-    runs-on: ubuntu-26.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          # The commit the version job pinned, not the tag again.
-          ref: ${{ needs.version.outputs.sha }}
-
-      # Inside firmware/panel, the directory the build runs in, so the
-      # container sees it under the same relative path.
-      - uses: actions/download-artifact@v7
-        with:
-          name: iomcu
-          path: firmware/panel/iomcu-image
-
-      - uses: actions/download-artifact@v7
-        with:
-          name: iomcu-rbmod
-          path: firmware/panel/iomcu-rbmod
-
-      # The managed components (firmware/panel/managed_components) come from
-      # the ESP component registry at build time; the lock file pins their
-      # versions.  The step runs once the lock file is committed.
-      - name: Restore the managed components
-        if: hashFiles('firmware/panel/dependencies.lock') != ''
-        uses: actions/cache@v6
-        with:
-          path: firmware/panel/managed_components
-          key: managed-components-${{ hashFiles('firmware/panel/dependencies.lock') }}
-
-      - name: Build
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v6.1
-          target: esp32p4
-          path: 'firmware/panel'
-          # A single image flashable at 0x0, as well as the three parts.
-          # Flashing bootloader, partition table and app at three offsets is
-          # three chances to get an offset wrong; the merged one has none.
-          # RCBENCH_PERF_LOG=OFF: a release image carries none of the
-          # console's frame, stack and heap lines.  The merged image, the
-          # application .bin and the ZIP all come from this one build.
-          command: >-
-            idf.py -D RCBENCH_IOMCU_BIN=iomcu-image/rcbench-iomcu.bin
-            -D RCBENCH_IOMCU_RBMOD_BIN=iomcu-rbmod/rcbench-iomcu-rbmod.bin
-            -D RCBENCH_IOMCU_LA_BIN=iomcu-image/rcbench-iomcu-la.bin
-            -D RCBENCH_IOMCU_RBMOD_LA_BIN=iomcu-rbmod/rcbench-iomcu-rbmod-la.bin
-            -D RCBENCH_PERF_LOG=OFF build
-            && idf.py merge-bin -o rcbench-panel-merged.bin
-
-      # The setting is one CMake option; a build that stops passing it still
-      # builds, so the image is read for what the option leaves out.
-      - name: The image carries no frame, stack and heap lines
-        run: python3 tools/check_perf_log.py off firmware/panel/build/rcbench-panel.elf
-
-      # The bench console over the link is a debug tool.
-      - name: The image carries no console relay
-        run: python3 tools/check_panel_console.py off firmware/panel/build/rcbench-panel.elf
-
-      # The trial start's rollback test build aborts every trial start;
-      # it is never a release.
-      - name: The image is no trial crash test build
-        run: |
-          if grep -q '^RCBENCH_TRIAL_CRASH:BOOL=ON' firmware/panel/build/CMakeCache.txt; then
-            echo "RCBENCH_TRIAL_CRASH is ON" >&2
-            exit 1
-          fi
-
-      # A build that rewrites the lock file resolved a version the commit
-      # does not pin.
-      - name: The build leaves the lock file as committed
-        run: |
-          if [ -f firmware/panel/dependencies.lock ]; then
-            git diff --exit-code firmware/panel/dependencies.lock
-          fi
-
-      # ldgen skips a mapping it cannot apply without a message; the linker
-      # map shows where the objects psram_bss.lf names are placed.
-      - name: The objects psram_bss.lf names are in PSRAM
-        run: python3 tools/psram_bss.py firmware/panel/build
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: panel
-          path: |
-            firmware/panel/build/rcbench-panel-merged.bin
-            firmware/panel/build/rcbench-panel.bin
-            firmware/panel/build/rcbench-panel.elf
-            firmware/panel/build/bootloader/bootloader.bin
-            firmware/panel/build/partition_table/partition-table.bin
-            firmware/panel/build/ota_data_initial.bin
-            firmware/panel/build/flash_args
-          if-no-files-found: error
+    uses: ./.github/workflows/panel.yml
+    with:
+      ref: ${{ needs.version.outputs.sha }}
+      release: true
 
   # The C6 radio's image from the pinned commit (c6.yml).
   c6:
@@ -287,150 +195,16 @@ jobs:
     with:
       ref: ${{ needs.version.outputs.sha }}
 
+  # The IOmcu images of a release from the pinned commit (iomcu.yml): the
+  # module's, the rbmod carrier's and the rsn9 carrier's, and the rsn9
+  # carrier's console image, an asset of its own (docs/BenchConsole.md, "The
+  # rsn9 carrier's bring-up").
   iomcu:
-    name: IOmcu image
     needs: [version]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          # The commit the version job pinned, not the tag again.
-          ref: ${{ needs.version.outputs.sha }}
-
-      # The .deb files are cached because the Azure mirror serves at about
-      # 50kB/s at times: gcc-arm-none-eabi (57.5MB) took 19min on one run.
-      # The key carries the runner image version, so a new image saves a fresh
-      # entry that starts from the previous one.
-      - name: Key for the toolchain packages
-        id: arm-keys
-        run: tools/install_arm_toolchain.sh cache-keys >> "$GITHUB_OUTPUT"
-
-      - name: Cache the toolchain packages
-        uses: actions/cache@v6
-        with:
-          path: ~/apt-arm/*.deb
-          key: ${{ steps.arm-keys.outputs.key }}
-          restore-keys: ${{ steps.arm-keys.outputs.restore }}
-
-      # Ubuntu's packaged toolchain rather than ARM's tarball: one line, and
-      # the RP2350's Cortex-M33 needs nothing newer.  Fallback if the package
-      # fails: ARM's 14.2 release, unpacked and put on PATH.
-      - name: Install the ARM toolchain
-        run: tools/install_arm_toolchain.sh install "$HOME/apt-arm"
-
-      - name: Cache the pico-sdk
-        id: sdk-cache
-        uses: actions/cache@v6
-        with:
-          path: pico-sdk
-          key: pico-sdk-${{ env.PICO_SDK_TAG }}
-
-      - name: Clone the pico-sdk
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
-        run: |
-          git clone --depth 1 -b "$PICO_SDK_TAG" --recursive \
-            --shallow-submodules https://github.com/raspberrypi/pico-sdk.git
-
-      - name: Build
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build -G Ninja
-          cmake --build firmware/iomcu/build -j"$(nproc)"
-
-      # The rbmod carrier's image: the same sources for the carrier's
-      # soldered pins, in files named for the board.
-      - name: Build the rbmod carrier's image
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -G Ninja \
-            -DIOMCU_BOARD=rbmod
-          cmake --build firmware/iomcu/build-rbmod -j"$(nproc)"
-
-      # The rsn9 carrier's image: board 4, an RP2354B with 2MB flash in the
-      # package (partitions-rsn9.json).  No logic analyser image is built
-      # for it.  Its archive is the web flasher's iomcu-rsn9 row.
-      - name: Build the rsn9 carrier's image
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -G Ninja \
-            -DIOMCU_BOARD=rsn9
-          cmake --build firmware/iomcu/build-rsn9 -j"$(nproc)"
-
-      # The rsn9 carrier's console image, an asset of its own
-      # (docs/BenchConsole.md, "The rsn9 carrier's bring-up"): every link
-      # page from the USB port, with the page's rules and the watchdog.
-      # CI checks it holds its words; main.c's _Static_assert holds that
-      # it enables the loop watchdog.
-      - name: Build the rsn9 carrier's console image
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
-            -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
-          cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
-          arm-none-eabi-nm \
-            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
-            | grep -q ' rsn9_console_line$'
-          test -f firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
-          if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
-              | grep -E 'rsn9_console|page_console'; then
-            echo "::error::the rsn9 image holds console code"
-            exit 1
-          fi
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu
-          path: |
-            firmware/iomcu/build/rcbench-iomcu.uf2
-            firmware/iomcu/build/rcbench-iomcu-install.uf2
-            firmware/iomcu/build/rcbench-iomcu-pt.uf2
-            firmware/iomcu/build/rcbench-iomcu.bin
-            firmware/iomcu/build/rcbench-iomcu.elf
-            firmware/iomcu/build/rcbench-iomcu-la.uf2
-            firmware/iomcu/build/rcbench-iomcu-la.bin
-            firmware/iomcu/build/rcbench-iomcu-la.elf
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu-rbmod
-          path: |
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.uf2
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-install.uf2
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-pt.uf2
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.uf2
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu-rsn9
-          path: |
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-pt.uf2
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.bin
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu-rsn9-console
-          path: |
-            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2
-            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
-            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-pt.uf2
-            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.bin
-            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf
-          if-no-files-found: error
+    uses: ./.github/workflows/iomcu.yml
+    with:
+      ref: ${{ needs.version.outputs.sha }}
+      release: true
 
   # The configurator anchors its data to one release tag, and a tag alone
   # starts no Configurator workflow run.  This job runs the check of that
@@ -512,8 +286,6 @@ jobs:
             "$(ls artifacts/node/rcbench-node-display-[0-9]*.bin)"
           python3 tools/c6_image.py device node-ws185 \
             "$(ls artifacts/node/rcbench-node-ws185-[0-9]*.bin)"
-          python3 tools/c6_image.py device node-c6147 \
-            "$(ls artifacts/node/rcbench-node-c6147-[0-9]*.bin)"
           python3 tools/c6_image.py device dial-k518 \
             "$(ls artifacts/dial-k518/rcbench-dial-k518-[0-9]*.bin)"
 
@@ -561,7 +333,7 @@ jobs:
           # the update check of a panel looks for rcbench-panel-p4-<tag>.bin
           # in SHA256SUMS (shared/fwupdate/fw_release.c), so an ESP32-S3
           # panel finds no entry and installs nothing.
-          (cd artifacts/panel && zip -r "../../dist/rcbench-panel-p4-$TAG.zip" .)
+          (cd artifacts/panel-release && zip -r "../../dist/rcbench-panel-p4-$TAG.zip" .)
           (cd artifacts/iomcu && zip -r "../../dist/rcbench-iomcu-$TAG.zip" .)
           # The rbmod carrier's IOmcu image, in an archive of its own: an
           # image holds one board's pin map, and the module's archive keeps
@@ -587,26 +359,24 @@ jobs:
               exit 1
             }
           done
-          cp artifacts/panel/rcbench-panel.bin "dist/rcbench-panel-p4-$TAG.bin"
-          cp artifacts/panel/rcbench-panel.bin.sig \
+          cp artifacts/panel-release/rcbench-panel.bin "dist/rcbench-panel-p4-$TAG.bin"
+          cp artifacts/panel-release/rcbench-panel.bin.sig \
              "dist/rcbench-panel-p4-$TAG.bin.sig"
           # The C6 radio's firmware, named for its esp_hosted version: the
           # application a panel downloads for its C6 update, and the merged
           # image for 0x0 over header H4 (docs/C6.md, the C6's firmware).
           cp artifacts/c6/rcbench-c6-*.bin artifacts/c6/rcbench-c6-*.bin.sig \
              dist/
-          # The power, balance, display and C6-1.47 nodes' firmware: for
-          # each, the application a panel downloads for the node's update,
-          # and the merged image for 0x0 over USB (docs/Nodes.md,
-          # "Building and flashing"; docs/Nodes-c6147.md).
+          # The power, balance and display nodes' firmware: for each, the
+          # application a panel downloads for the node's update, and the
+          # merged image for 0x0 over USB (docs/Nodes.md, "Building and
+          # flashing").
           cp artifacts/node/rcbench-node-pwr-*.bin \
              artifacts/node/rcbench-node-bal-*.bin \
-             artifacts/node/rcbench-node-display-*.bin \
-             artifacts/node/rcbench-node-c6147-*.bin dist/
+             artifacts/node/rcbench-node-display-*.bin dist/
           cp artifacts/node/rcbench-node-pwr-*.bin.sig \
              artifacts/node/rcbench-node-bal-*.bin.sig \
-             artifacts/node/rcbench-node-display-*.bin.sig \
-             artifacts/node/rcbench-node-c6147-*.bin.sig dist/
+             artifacts/node/rcbench-node-display-*.bin.sig dist/
           # The M5Stack Dial's firmware: the application a panel downloads
           # for the Dial's update, and the merged image for 0x0 over its
           # USB-C socket (docs/Dial.md).  The test

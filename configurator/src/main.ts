@@ -91,21 +91,21 @@ function haveOf(sel: Selection, tokens: readonly string[]): string[] {
 }
 
 /**
- * The stored selection and values of the motor simulator, or null: none is stored, or the catalogue resolves no
- * setup from it.
+ * The stored selection, the values of the motor simulator and the tokens of the stored text that the parser rejects, or
+ * null: none is stored, or the catalogue resolves no setup from it.
  */
-function storedSelection(setup: string | null): { selection: Selection; sim: SimSettings } | null {
+function storedSelection(setup: string | null): { selection: Selection; sim: SimSettings; unknown: string[] } | null {
   if (setup === null) return null;
   const parsed = parseHash(setup, DEFAULT_OPTIONS);
   const kept = known(testObjectTicks(parsed.selection, CATALOGUE));
-  return tryResolve(kept) ? { selection: kept, sim: parsed.sim } : null;
+  return tryResolve(kept) ? { selection: kept, sim: parsed.sim, unknown: parsed.unknown } : null;
 }
 
 function readHash(): void {
   const parsed = parseHash(location.hash, DEFAULT_OPTIONS);
   const stored = readStore(storage, DEFAULT_OPTIONS);
   const linked = namesSetup(location.hash);
-  // An id the catalogue does not know leaves a stored selection without a notice.
+  // A stored selection names the tokens the parser rejects, like a link.
   const kept = linked ? null : storedSelection(stored.setup);
   lang = parsed.lang ?? stored.lang ?? startLang;
   notices = [];
@@ -115,6 +115,7 @@ function readHash(): void {
     selection = kept.selection;
     sim = kept.sim;
     have = haveOf(kept.selection, parseHash(stored.setup ?? '', DEFAULT_OPTIONS).have);
+    if (kept.unknown.length > 0) notices.push((l) => ({ kind: 'note', text: t(l, 'badId', { x: reportIds(kept.unknown) }) }));
   } else {
     sim = parsed.sim;
     if (parsed.badVersion) notices.push((l) => ({ kind: 'err', text: t(l, 'badV') }));

@@ -184,6 +184,12 @@ def test_esp32s3_said_of_the_round_display_board_is_no_hit():
         "stale-esp32s3"]
 
 
+def test_1_69_display_board_is_an_esp32s3():
+    """The ESP32-S3-Touch-LCD-1.69 passes near its names as well."""
+    assert rules("The Waveshare ESP32-S3-Touch-LCD-1.69.\n") == []
+    assert rules("esp32_s3_lcd_169.py draws the ESP32-S3.\n") == []
+
+
 def test_esp32s3_said_of_the_display_node_is_no_hit():
     """The display node's board is an ESP32-S3: near its names it passes."""
     assert rules("The display node runs on an ESP32-S3.\n") == []

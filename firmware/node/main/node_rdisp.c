@@ -1,30 +1,11 @@
 /**
  * @file node_rdisp.c
- * @brief The touch-face boards' screen and touch: the `disp` task that
+ * @brief The touch-face board's screen and touch: the `disp` task that
  *        reads the touch controller, keeps the values (node_vmodel.h) and
  *        the run's totals (node_graph.h), and draws the screen the
  *        screens' state picks: on the Waveshare ESP32-S3-Touch-LCD-1.85
  *        the bench-style pages (node_bui.h) with nui_draw() at 360 x 360,
- *        their targets found under the finger (nui_touch_step()); on the
- *        Waveshare ESP32-C6-Touch-LCD-1.47 the same pages at 172 x 320,
- *        and turned at 320 x 172.
- *
- * The C6-1.47 differs from the 1.85 described below in its parts: the
- * AXS5106L at 0x63 on the board's one I2C bus (node_board_i2c(), GPIO18
- * SDA, GPIO19 SCL), its x mirrored onto the frame (axs5106_map()); the
- * frame of 110,080 bytes in internal RAM, about 22ms on the SPI bus at
- * 40MHz (arithmetic, not measured); the BOOT key (GPIO9) as the latch's
- * key and the update's; the pages on the 172 x 320 frame (NUI_GEO_PORT);
- * its I2C SCAN names the AXS5106L and the QMI8658.  In the ANGLE role the
- * stored ORIENTATION (nst_vals_t's turn) turns the boot screen and the
- * home to 320 x 172 landscape (NUI_GEO_LAND), USB-C at the left or the
- * right, or by 180° in portrait (NUI_GEO_PORT), USB-C at the bottom: the
- * display's controller (nc_lcd_turn()), the frame's canvas,
- * the pages' frame (nb_frame()) and the touch's points (nui_turn_point())
- * turn together.  CALIBRATE turns as well, in the turn held from its
- * start (nb_turn()); SETUP's hub, lists, popups and keys draw upright:
- * the screen turns back while they are open (nb_turnable()).  The POWER
- * role stays in portrait.
+ *        their targets found under the finger (nui_touch_step()).
  *
  * The `pwr` task hands every closed window to node_disp_window(), every
  * accumulator packet and its calibration to node_disp_acc() and every
@@ -44,12 +25,10 @@
  * changed are drawn into the frame and sent, each whole before it goes
  * (nui_dirty_tick(), nui_draw_rect()): the ANGLE home's readings with every
  * angle frame, every 20ms, at most 97,352 bytes or 4.9ms on the bus with
- * the hinge's q new in the STEEP band (53,584 bytes or 10.7ms upright and
- * 50,832 bytes or 10.2ms turned on the C6-1.47's SPI bus at 40MHz, 5MB/s;
- * arithmetic from test_node_bui_redraw, not measured); the POWER home's
- * every 200ms; the boot screen's bar in steps of 100ms.  A pressed look
- * that changes in the same step as the readings goes alone and the
- * readings on the next step, so no step sends both.
+ * the hinge's q new in the STEEP band (arithmetic from test_node_bui_redraw,
+ * not measured); the POWER home's every 200ms; the boot screen's bar in steps
+ * of 100ms.  A pressed look that changes in the same step as the readings goes
+ * alone and the readings on the next step, so no step sends both.
  *
  * The CST816's coordinates are taken as the display's, 0 to 359 on each
  * axis, unturned; that they match the glass has not run on hardware.
@@ -64,15 +43,14 @@
  * a new ROLE restarts the node in it (node_role_set()).  A firmware
  * update over Bluetooth LE takes the screen while it runs: the BOOT key
  * (IO0) held 1s accepts it (devota.h).  A power message of the latch
- * shows over every screen, the update's included (nb_page_power(); the
- * on the C6-1.47 too).  Every touch read goes to the latch as
- * activity (node_ws185_touch()); while a power message stands, a tap on
- * its OFF or KEEP ON answers the choice (node_ws185_pick()) and no other
- * tap counts.
- * Drawing and flushing hold the display's mutex (node_board_lcd_take()).
- * A frame whose flush fails is drawn and sent again on the next step.  The
- * values in force are read every step, so a NAME, an axis or a LENGTH the
- * panel or the console wrote reaches the screen.
+ * shows over every screen, the update's included (nb_page_power()).  Every
+ * touch read goes to the latch as activity (node_ws185_touch()); while a power
+ * message stands, a tap on its OFF or KEEP ON answers the choice
+ * (node_ws185_pick()) and no other tap counts. Drawing and flushing hold the
+ * display's mutex (node_board_lcd_take()). A frame whose flush fails is drawn
+ * and sent again on the next step.  The values in force are read every step,
+ * so a NAME, an axis or a LENGTH the panel or the console wrote reaches the
+ * screen.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -90,9 +68,6 @@
 #include "freertos/task.h"
 
 #include "devota.h"
-#if CONFIG_RCNODE_BOARD_C6147
-#include "axs5106.h"
-#endif
 #include "node_bui.h"
 #include "nc_lcd.h"
 #include "nc_touch.h"
@@ -114,24 +89,12 @@
 /** @} */
 _Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
                "an I2C timeout under one tick ends every read");
-#if CONFIG_RCNODE_BOARD_C6147
-/** @brief The screens' frame upright. */
-#define SCREEN_GEO NUI_GEO_PORT
-/** @brief The board's line on the boot screen. */
-#define BOARD_LINE "WAVESHARE C6 1.47"
-_Static_assert(NST_TURN_NONE == NUI_TURN_NONE
-               && NST_TURN_LEFT == NUI_TURN_LEFT
-               && NST_TURN_RIGHT == NUI_TURN_RIGHT
-               && NST_TURN_BOTTOM == NUI_TURN_BOTTOM,
-               "the stored TURN is the screens'");
-#else
 /** @brief The screens' frame. */
 #define SCREEN_GEO NUI_GEO_ROUND
 /** @brief The board's line on the boot screen. */
 #define BOARD_LINE "WAVESHARE 1.85"
 /** @brief The CST816's auto-sleep register; 1 keeps it awake. */
 #define TP_REG_NO_SLEEP 0xFEu
-#endif
 /** @brief A pack reading at or above this sets the voltage ring's
  *         reference, mV. */
 #define VREF_MIN_MV 1000
@@ -141,12 +104,8 @@ static const char *TAG = "rdisp";
 
 /** @brief The board's own parts on the I2C bus, named on I2C SCAN. */
 static const nscan_part_t k_parts[] = {
-#if CONFIG_RCNODE_BOARD_C6147
-    { NC_TP_ADDR, "AXS5106L" },
-#else
     { NC_EXIO_ADDR, "TCA9554" },
     { NC_RTC_ADDR, "PCF85063" },
-#endif
     { NC_IMU_ADDR, "QMI8658" },
 };
 
@@ -183,9 +142,6 @@ static int32_t        s_vref;         /**< the first pack reading, mV */
 static bool           s_adv_held;     /**< SETUP holds advertising off */
 static bool           s_ang;          /**< the angle role runs */
 static atomic_bool    s_owns;         /**< the round GUI draws the screen */
-#if CONFIG_RCNODE_BOARD_C6147
-static uint8_t        s_turn;         /**< NUI_TURN_* the screen reads in */
-#endif
 
 bool node_disp_owns_screen(void)
 {
@@ -235,76 +191,6 @@ void node_disp_lang(uint8_t lang)
                                                  : RCNODE_LANG_EN);
 }
 
-#if CONFIG_RCNODE_BOARD_C6147
-/**
- * @brief The AXS5106L on the board's bus.  node_c6147.c reset it before
- *        this runs.
- * @return true when it was added
- */
-static bool touch_init(void)
-{
-    switch (nc_touch_add(node_board_i2c(), TP_HZ, TP_TIMEOUT_MS)) {
-    case NC_TOUCH_OK:
-        return true;
-    case NC_TOUCH_SILENT:
-        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NC_TP_ADDR);
-        return true;
-    default:
-        ESP_LOGE(TAG, "touch: device not added");
-        return false;
-    }
-}
-
-/**
- * @brief One read of the first touch point in the display's frame.
- * @param x receives the column
- * @param y receives the row
- * @return true when a finger is on the glass
- */
-static bool touch_read(int *x, int *y)
-{
-    uint16_t tx;
-    uint16_t ty;
-    if (!nc_touch_read(&tx, &ty)) {
-        return false;
-    }
-    int px = 0;
-    int py = 0;
-    axs5106_map(tx, ty, NC_LCD_W, NC_LCD_H, NC_TP_MIRROR_X != 0, &px, &py);
-    nui_turn_point(s_turn, NC_LCD_W, NC_LCD_H, px, py, x, y);
-    return true;
-}
-
-/**
- * @brief Turn the screen: the display's controller, the canvas over the
- *        frame, the screens' frame (nb_frame()) and the touch's points.
- *        CALIBRATE's edge names follow its held turn (nb_turn()).  The
- *        POWER role stays in portrait.  Holds the display's mutex.
- * @param turn NST_TURN_*
- */
-static void turn_to(uint8_t turn)
-{
-    const uint8_t t = s_ang && turn < NST_TURN_N ? turn : NST_TURN_NONE;
-    if (t == s_turn) {
-        return;
-    }
-    node_board_lcd_take();
-    if (nc_lcd_turn(t)) {
-        int w = NC_LCD_W;
-        int h = NC_LCD_H;
-        nc_lcd_size(&w, &h);
-        s_turn = t;
-        gfx_canvas_init(&s_canvas, s_canvas.pixels, w, h, 0);
-        const bool land = t == NST_TURN_LEFT || t == NST_TURN_RIGHT;
-        nb_frame(&s_nrf, land ? NUI_GEO_LAND : NUI_GEO_PORT);
-        s_drawn = false;   /* the frame is drawn anew */
-        ESP_LOGI(TAG, "screen turned: %s", t == NST_TURN_NONE ? "portrait"
-                 : t == NST_TURN_LEFT ? "USB-C left"
-                 : t == NST_TURN_RIGHT ? "USB-C right" : "USB-C bottom");
-    }
-    node_board_lcd_give();
-}
-#else
 /**
  * @brief The CST816 on its own bus: auto sleep off, then its device.  The
  *        expander reset it (node_ws185.c) before this runs.
@@ -368,7 +254,6 @@ static bool touch_read(int *x, int *y)
     *y = ty < NC_LCD_SIZE ? (int)ty : NC_LCD_SIZE - 1;
     return true;
 }
-#endif
 
 /** @brief The highest and lowest and the run start again. */
 static void values_reset(void)
@@ -614,7 +499,7 @@ static void input_step(uint32_t now)
     int y = 0;
     nui_ev_t ev;
     const bool down = touch_read(&x, &y);
-    nui_touch_step(&s_touch, &s_shown, down, x, y, now, &ev);
+    nui_touch_step(&s_touch, &s_shown, down, x, y, &ev);
     node_ws185_touch(down, 0);   /* activity */
     if (node_board_power_msg()) {
         if (ev.tap == NB_A_OFF || ev.tap == NB_A_KEEP) {
@@ -628,11 +513,6 @@ static void input_step(uint32_t now)
         act_on(nb_tap(&s_nrf, ev.tap, ev.tap_off, now), now);
     }
     adv_step();
-#if CONFIG_RCNODE_BOARD_C6147
-    /* ORIENTATION turns the boot screen, the home and CALIBRATE (in the
-     * turn held from its start); SETUP's other screens draw upright. */
-    turn_to(nb_turn(&s_nrf));
-#endif
 }
 
 /**
@@ -663,10 +543,6 @@ static void disp_task(void *arg)
         node_ang_set_get(&a);
         face_aset(&s_nrf, &a);
     }
-#if CONFIG_RCNODE_BOARD_C6147
-    nb_turns(&s_nrf, s_ang);
-    turn_to(nb_turn(&s_nrf));   /* the boot screen turns */
-#endif
     show(now, node_ble_linked());
     if (!touch_init()) {
         ESP_LOGW(TAG, "no touch: the faces show, SETUP cannot open");

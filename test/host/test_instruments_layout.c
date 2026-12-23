@@ -132,7 +132,7 @@ static int ink_under_the_band(const ui_screen_t *scr, void (*inv)(void),
 
 /*
  * The tabs of RECEIVER and BALANCE are UI_TAP_MIN tall and take a tap at
- * every corner of their 150 x 48px: a tap 1px inside each corner of the
+ * every corner of their 48px and 98px (RECEIVER) or 150px: a tap 1px inside each corner of the
  * second tab switches the pane, one 1px outside its left edge does not
  * (that is the first tab's gap).
  */
@@ -143,17 +143,19 @@ TEST_CASE(the_tabs_are_a_finger_tall_and_act_to_their_edges)
     const int xs[2] = { IN_TAB_L(1), IN_TAB_L(1) + IN_TAB_W - 1 };
     const int ys[2] = { IN_TAB_T, IN_TAB_T + IN_TAB_H - 1 };
 
+    const int an_xs[2] = { AN_TAB_L(1), AN_TAB_L(1) + AN_TAB_W - 1 };
+
     const ui_screen_t *an = analyser_screen();
     fresh(an);
     an->render(&cv, 0);
     const uint32_t channels = picture();
     for (int i = 0; i < 4; ++i) {
         fresh(an);
-        tap(an, IN_TAB_L(1) - 2, ys[i & 1]);      /* the gap: no tab */
+        tap(an, AN_TAB_L(1) - 2, ys[i & 1]);      /* the gap: no tab */
         analyser_invalidate();
         an->render(&cv, 0);
         CHECK_EQ(picture(), channels);
-        tap(an, xs[i >> 1], ys[i & 1]);
+        tap(an, an_xs[i >> 1], ys[i & 1]);
         analyser_invalidate();
         an->render(&cv, 0);
         CHECK(picture() != channels);             /* RAW DATA */
@@ -268,9 +270,11 @@ TEST_CASE(receiver_draws_nothing_under_the_alert_band)
         ui_text_set_language((ui_lang_t)lang);
         fresh(an);
         CHECK_EQ(ink_under_the_band(an, analyser_invalidate, cards), 0);
-        tap(an, IN_TAB_X(1), IN_TAB_Y);
+        tap(an, AN_TAB_X(1), IN_TAB_Y);
         CHECK_EQ(ink_under_the_band(an, analyser_invalidate, cards), 0);
-        tap(an, IN_TAB_X(0), IN_TAB_Y);
+        tap(an, AN_TAB_X(2), IN_TAB_Y);
+        CHECK_EQ(ink_under_the_band(an, analyser_invalidate, cards), 0);
+        tap(an, AN_TAB_X(0), IN_TAB_Y);
         for (uint32_t t = 0; t < 260u; ++t) {
             push(14u * t, false, false);
         }
@@ -279,7 +283,7 @@ TEST_CASE(receiver_draws_nothing_under_the_alert_band)
         CHECK_EQ(ink_under_the_band(an, analyser_invalidate, cards), 0);
         push(14u * 262u, false, true);
         CHECK_EQ(ink_under_the_band(an, analyser_invalidate, cards), 0);
-        tap(an, IN_TAB_X(1), IN_TAB_Y);
+        tap(an, AN_TAB_X(1), IN_TAB_Y);
         CHECK_EQ(ink_under_the_band(an, analyser_invalidate, cards), 0);
         analyser_screen_silent(10000u);
         CHECK_EQ(ink_under_the_band(an, analyser_invalidate, cards), 0);

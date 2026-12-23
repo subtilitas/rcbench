@@ -303,8 +303,6 @@ static const board_words_t k_board[UPD_DEV_BOARD_COUNT] = {
                                 TX_UPD_WIZ_N_DNODE, TX_DEV_NAME_DNODE },
     [UPD_DEV_BOARD_WS185] = { TX_UPD_WS185_HEAD, TX_UPD_WS185_LINE,
                               TX_UPD_WIZ_N_WS185, TX_DEV_NAME_WS185 },
-    [UPD_DEV_BOARD_C6147] = { TX_UPD_C6147_HEAD, TX_UPD_C6147_LINE,
-                              TX_UPD_WIZ_N_C6147, TX_DEV_NAME_C6147 },
 };
 
 /**
@@ -322,7 +320,6 @@ upd_dev_board_t upd_dev_board_of(unsigned img)
     switch (img) {
     case DEVIMG_PNODE_S3:   return UPD_DEV_BOARD_DISPLAY;
     case DEVIMG_NODE_WS185: return UPD_DEV_BOARD_WS185;
-    case DEVIMG_NODE_C6147: return UPD_DEV_BOARD_C6147;
     default:                return UPD_DEV_BOARD_ROW;
     }
 }
@@ -367,9 +364,6 @@ void upd_dev_line(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
             break;
         case TX_UPD_WS185_LINE:
             snprintf(out, n, TR(UPD_WS185_LINE), run, car);
-            break;
-        case TX_UPD_C6147_LINE:
-            snprintf(out, n, TR(UPD_C6147_LINE), run, car);
             break;
         default:
             snprintf(out, n, TR(UPD_NODE_LINE), run, car);

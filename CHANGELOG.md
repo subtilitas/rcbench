@@ -6,6 +6,111 @@ history is in git.
 
 ## Unreleased
 
+- CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
+  (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
+  in jobs of their own. A pull request builds the firmware images its changes can reach
+  (`tools/ci_changes.py`); `main`, a tag and a manual run build all of them. A required check
+  accepts a skipped image job only when that decision names it as not reached. `Tool tests`,
+  `Web file manager browser test`, the rpbb and the touch injector build are behind the
+  required checks. The artifact `iomcu-la` is part of `iomcu` and `iomcu-rbmod`.
+- CI builds the panel in the configuration a release publishes, with the slot, stack and
+  sdkconfig checks (artifact `panel-release`), and `release.yml` builds the panel and IOmcu
+  images with the same workflows, `panel.yml` and `iomcu.yml`.
+- The wiki is published at the end of a passed CI run on `main`; no job waits for CI there.
+- [Problems and solutions](docs/Problems.md): 44 entries in English and German, in the order in
+  which a builder meets them. Each names what the panel shows or what is seen on the bench, the
+  cause and the steps to take.
+- Home, the sidebar and the READMEs lead to Build, Use and Develop and link the web help.
+  `check_docs.py` fails when Home does not link every page of its language.
+- README, Manifest, Building, `STATUS.md`, `SECURITY.md`, the hardware pages and the help name
+  the receiver buses, the balance node, the five node images, the C6 image and the board
+  numbers as they are. The help's menu page says when RECEIVER and BALANCE lose SIMULATED.
+- `hardware/mechanical/models/`: the Waveshare ESP32-S3-Touch-LCD-1.69 (`pcb/`), its case in
+  two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with 2 clips for control surfaces 2 to
+  5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`,
+  142.7 x 153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed
+  or measured. The board has no firmware image and no node role; the configurator, the
+  web flasher and the inlay creator do not list it. The README of the models states the charger of its
+  schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
+- Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
+  55.4 x 24.0 x 17.2mm, for control surfaces 5 to 9mm thick instead of 2 to 6mm;
+  `lcd185_clip_2_5` takes 2 to 5mm. The range is engraved on the lead-in. The case is
+  unchanged, and so are the side of the surface, the loop's axis and the opening's direction:
+  the node's zero, sign and CALIBRATE steps stay valid. `lcd185_cal_plate` is 158.4 x 168.9 x
+  20.0mm instead of 172.8 x 180.2 x 20.0mm, for a bed of 170 x 170mm and for either clip; a
+  plate of the older size does not take the clips. Renders of the case and the plate are
+  redrawn. The pages [The angle node on the panel](docs/Nodes-angle.md) and its German twin
+  state the mounting steps with the felt pad and the M3 x 6 screw, the clamping forces
+  (calculated) and the limits of the clips; the configurator lists both clips and the new plate
+  size; the inlay element "Angle node, 1.85in" is 36.9mm high instead of 34.5mm.
+- LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
+  MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
+  NARROW 760), on the
+  bench's outputs and on a servo node's port, with every angle source: an angle
+  node (74g) clipped to the surface is not thrown off by a step. The still
+  time, the settle window and the waits count from the end of the ramp. A STOP
+  and every error end the pulse where it stands, in the middle of a ramp too.
+  A run with one write a side takes about 11s longer on the host model with
+  the IMU's defaults (141s to 199s). The reports read `within 16000ms after the
+  move` ([The ramp of a run's moves](docs/Servo.md#the-ramp-of-a-runs-moves)).
+- LIMIT RUN: STOP RUN, every other abort and a FAIL switch to SAFE in the same
+  step. The release that came first sent the servo from the end it stood at to
+  PULSE CENTER at its own speed. FOUND, FREE and PASS return to PULSE CENTER by
+  the ramp (`TO CENTER`), as RUDDER AUTO's PASS does. A STOP on that way
+  switches every output off and keeps the result; a lost angle source ends
+  nothing there.
+- LIMIT RUN on a servo node's port sets the port's range symmetric about PULSE
+  CENTER, so the pulse rests at PULSE CENTER as the node arms.
+- RECEIVER has a third tab, MAPPING: every servo PWM output with the receiver channel it
+  follows. A tap on one opens the list of CH 1 to CH 16, REVERSE and REMOVE, on every board.
+  The list opened only from the OUTPUTS grid, so a bench with the RP2350-CAN board, whose
+  OUTPUTS shows the board view, could not map an output.
+- Safety: the band reads `SAFE PROG` in amber while an ESC wire session holds its pin, with
+  the number of a PROG PORT, and while a session holds a port of the servo node. It read
+  `SAFE` with ARM refused.
+- The node board Waveshare ESP32-C6-Touch-LCD-1.47 (C6-1.47 node) is discontinued because of
+  its battery circuit, in the angle role and the power role. The round node on the Waveshare
+  ESP32-S3-Touch-LCD-1.85 replaces it in both. A release carries no `rcbench-node-c6147`
+  image, and the web flasher, the configurator and the inlay creator do not list the board.
+  A saved inlay design that holds the board shows a line naming the left-out element and
+  keeps its stored text until the next change. A stored configurator selection with a token
+  the page cannot read shows the same notice as a link does.
+  A node in use keeps both roles on the panel with the firmware it has; as the power node its
+  row of UPDATES reads NO FIRMWARE. The web flasher loads an older release that still holds the
+  image and names the node as another device. Board byte 4 and update kind 7 stay reserved
+  ([The discontinued C6-1.47 node](docs/Nodes.md#the-discontinued-c6-147-node)).
+- Mechanical models: the STEP, STL and render files of the C6-1.47 node, its case, clip, light
+  pipe, calibration plate and cell are in `hardware/mechanical/discontinued/`, out of the parts
+  tables, the renders of the set and the inlay creator.
+- Configurator safety notes state the rules of [Safety](docs/Safety.md): STOP latches until a
+  2s hold on STOP resets it, and ARM then takes its own 2s hold; the IOmcu watchdog resets the
+  chip 500ms after it hangs, with the PWM and PD mini output behavior until then; ARM drives
+  the outputs of its screen. No hardware monostable backs the heartbeat on the bench boards.
+- Node pages: the servo node takes THROTTLE over Bluetooth LE as SRV_THR from a central whose
+  link took a hold on the node's ARM or ACCEPT card, while the node is ARMED with the throttle
+  among its roles; it takes no firmware update over Bluetooth LE and does not update the
+  Core2350B.
+- Carrier: the names of the J1 and J2 positions in release 0.24.0 and before `v0.24.1-rc1`
+  (link protocol 4.48) are listed beside the current names.
+- MOTOR & ESC > BALANCE step 1 in German says that the person runs the motor.
+- CI: the coverage table per file is in the job summary and the `coverage` artifact of each
+  run and no longer in `STATUS.md`. The READMEs state the total in whole percent, and
+  `tools/coverage.py --check` fails when that is more than 1 percentage point from the
+  measurement, on a pull request as on `main`. The floors are unchanged. ctest runs in
+  parallel, and `tools/frame_cost.py --check` holds every ceiling in one measurement.
+- CI: the check `Web apps` reports on every pull request with the label `ci`. It passes when
+  no web part is touched, and fails when a web job that is needed failed, was cancelled or
+  was skipped.
+- Servo node, safety: a STOP beats every ARM, run, ACCEPT, card hold and ON
+  that reached the node before it. On a node that stood in STOPPED already,
+  an ARM taken from the queue in the same pass as the STOP (1 to 2ms) was
+  taken after it: a bonded central's ARM with APP MODE on started the switch
+  to ARMED, any other one opened the card. A SETMV, SOURCE, TRIP or CMD
+  written before the STOP does not go through the gate an ARM after it opens.
+- Servo node, safety: a SAFE no longer waits in the queue of 16 operations,
+  which dropped it when full while the node stayed ARMED. It is counted beside
+  the queue as a STOP is and drops the ARMs and ONs that came before it
+  ([The panel's link](docs/Nodes-servo.md#the-panels-link)).
 - `hardware/carrier/` holds the design and production files of the rbmod carrier,
   rev 2 of 2026-11-20, under CC BY-NC-SA 4.0: schematic (KiCad 10 and PDF), board,
   design rules, Gerber and drill files, parts list, placement and pictures of both
@@ -1075,7 +1180,7 @@ code 0.24.0 releases:
   offers 3 choices only reads a stored 3 as PORTRAIT. The 0xC0 direction
   is not measured on the board. New renders `docs/img/c6bottom-*.png`
   and `docs/img/c6node-setup-turn.png`
-  ([Orientation](docs/Nodes-c6147.md#orientation)).
+  ([Orientation](https://github.com/subtilitas/rcbench/blob/v0.24.1-rc6/docs/Nodes-c6147.md#orientation)).
 - SERVOnnn.CSV and MOTORnnn.CSV of a run with a servo node target carry the
   node's columns before `source`: `node window` (the node IOmcu's 50ms
   sense window number) and per node port `node s<k> current (A)`,
@@ -1673,7 +1778,7 @@ code 0.24.0 releases:
   USB-C RIGHT; in PORTRAIT they keep LEFT EDGE UP and RIGHT EDGE UP, the
   names with USB-C at the bottom. New renders: `docs/img/c6land-cal-*.png`
   and the `cal-edge` scene on every board
-  ([Orientation](docs/Nodes-c6147.md#orientation)).
+  ([Orientation](https://github.com/subtilitas/rcbench/blob/v0.24.1-rc6/docs/Nodes-c6147.md#orientation)).
 - The QR scanner sits in the bench case's e-stop wall, its window facing
   out, and the servo's label is held to it by hand:
   `hardware/mechanical/models/casing/rcbench_case_body.step` and `.stl`
@@ -2277,7 +2382,7 @@ The entries below cover the 23 pull requests merged since v0.24.0-rc3:
   CALIBRATE draw upright. The value is kept in NVS ("node",
   "turn"); a stored value out of range reads as PORTRAIT. The POWER role
   and the 1.85 stay in portrait. The landscape faces are in
-  `docs/img/c6land-*.png` ([Orientation](docs/Nodes-c6147.md#orientation)).
+  `docs/img/c6land-*.png` ([Orientation](https://github.com/subtilitas/rcbench/blob/v0.24.1-rc6/docs/Nodes-c6147.md#orientation)).
 - SETUP > IOMCU, an eighth tile: a 2s hold installs the logic analyser
   image for the board the IOmcu reports, through the IOmcu update, and a
   2s hold puts the normal image back. The panel carries

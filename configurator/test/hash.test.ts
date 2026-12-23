@@ -47,7 +47,7 @@ test('the full selection survives format and parse', () => {
   const full: Selection = {
     functions: CATALOGUE.functions.filter((f) => !alwaysOn(CATALOGUE, f)).map((f) => f.id),
     owned: CATALOGUE.parts.filter((p) => p.selectable).map((p) => p.id),
-    options: { connection: 'osoyoo', ina228Board: 'xt90', escPower: 'pd', servoPower: 'bench', stickBeep: 'ina3221', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' },
+    options: { connection: 'osoyoo', ina228Board: 'xt90', escPower: 'pd', servoPower: 'bench', stickBeep: 'ina3221', servoPort: 'outputs', inaSource: 'wired', pnodeBoard: 'c6zero' },
   };
   const hash = formatHash(full, 'de', 'en', CATALOGUE);
   assert.ok(hash.length <= MAX_HASH);
@@ -319,7 +319,7 @@ test('every link of the fixture resolves to the parts, wires, functions and vari
         setup.parts.map((r) => r.part.id).join(','),
         setup.wires.map((w) => w.n).filter((n) => n !== 63).join(','),
         setup.functions.filter((f) => f.enabled).map((f) => f.fn.id).join(','),
-        setup.options.filter((x) => !['servoPower', 'servoPort', 'stickBeep', 'inaSource', 'pnodeBoard', 'anodeBoard'].includes(x.key)).map((x) => `${x.key}=${x.value}${x.visible ? '' : '?'}`).join(','),
+        setup.options.filter((x) => !['servoPower', 'servoPort', 'stickBeep', 'inaSource', 'pnodeBoard'].includes(x.key)).map((x) => `${x.key}=${x.value}${x.visible ? '' : '?'}`).join(','),
       ].join('|');
       assert.equal(got, entry.setup, link);
       // The fixture lists the power path of the PD mini as wire 19 alone. Wire 63 is its second half
@@ -580,30 +580,39 @@ test('the keys h and m in one link: h before m, both survive format, parse and a
 test('the node tokens: each names 1 value of 1 option, in the order of the table', () => {
   const full: Selection = {
     functions: ['anglenode', 'escpow'], owned: ['anode', 'ina228'],
-    options: { ...DEFAULT_OPTIONS, inaSource: 'node', pnodeBoard: 'es3c28p', anodeBoard: 'c6147a' },
+    options: { ...DEFAULT_OPTIONS, inaSource: 'node', pnodeBoard: 'es3c28p' },
   };
   const hash = formatHash(full, 'en', 'en', CATALOGUE);
-  assert.equal(hash, 'v=1&f=anglenode,escpow&p=anode,ina228&o=inanode,pndisplay,anc6147');
+  assert.equal(hash, 'v=1&f=anglenode,escpow&p=anode,ina228&o=inanode,pndisplay');
   assert.deepEqual(parseHash(`#${hash}`, DEFAULT_OPTIONS).selection, full);
-  for (const [token, key, value] of [['inanode', 'inaSource', 'node'], ['pndisplay', 'pnodeBoard', 'es3c28p'], ['pnround', 'pnodeBoard', 'ws185'],
-    ['pnc6147', 'pnodeBoard', 'c6147'], ['anc6147', 'anodeBoard', 'c6147a']] as const) {
+  for (const [token, key, value] of [['inanode', 'inaSource', 'node'], ['pndisplay', 'pnodeBoard', 'es3c28p'], ['pnround', 'pnodeBoard', 'ws185']] as const) {
     const parsed = parseHash(`#v=1&o=${token}`, DEFAULT_OPTIONS);
     assert.deepEqual(parsed.unknown, [], token);
     assert.equal(parsed.selection.options[key], value, token);
     assert.equal(formatHash(parsed.selection, 'en', 'en', CATALOGUE), `v=1&o=${token}`);
   }
   // The default value of a node option has no token. A value the page does not offer is named and dropped.
-  assert.deepEqual(parseHash('#v=1&o=wired,c6zero,ws185a,pnzero', DEFAULT_OPTIONS).unknown, ['wired', 'c6zero', 'ws185a', 'pnzero']);
+  assert.deepEqual(parseHash('#v=1&o=wired,c6zero,pnzero', DEFAULT_OPTIONS).unknown, ['wired', 'c6zero', 'pnzero']);
+});
+
+test('a link with a token of the discontinued ESP32-C6-Touch-LCD-1.47 loads with the default board and names the token', () => {
+  const power = parseHash('#v=1&f=escpow&o=inanode,pnc6147', DEFAULT_OPTIONS);
+  assert.deepEqual(power.unknown, ['pnc6147']);
+  assert.deepEqual(power.selection, { functions: ['escpow'], owned: [], options: { ...DEFAULT_OPTIONS, inaSource: 'node' } });
+  assert.equal(formatHash(power.selection, 'en', 'en', CATALOGUE), 'v=1&f=escpow&o=inanode');
+  const angle = parseHash('#v=1&f=anglenode&o=anc6147', DEFAULT_OPTIONS);
+  assert.deepEqual([angle.unknown, angle.badVersion], [['anc6147'], false]);
+  assert.deepEqual(angle.selection, { functions: ['anglenode'], owned: [], options: { ...DEFAULT_OPTIONS } });
 });
 
 test('a link with node tokens resolves to the node setup: the power node and its wires, the angle node and its function', () => {
-  const parsed = parseHash('#v=1&f=escpow,anglenode&o=inanode,pnround,anc6147', DEFAULT_OPTIONS);
+  const parsed = parseHash('#v=1&f=escpow,anglenode&o=inanode,pnround', DEFAULT_OPTIONS);
   const setup = resolve(CATALOGUE, parsed.selection);
   const ids = setup.parts.map((r) => r.part.id);
   assert.ok(ids.includes('pnode') && ids.includes('anode') && ids.includes('ina228'));
   assert.deepEqual(setup.wires.map((w) => w.n).filter((n) => n >= 41 && n <= 44), []);
   assert.deepEqual(setup.wires.map((w) => w.n).filter((n) => n >= 67), [79, 80, 81]);
   assert.ok(setup.functions.filter((f) => f.enabled).map((f) => f.fn.id).includes('anglenode'));
-  assert.deepEqual(setup.options.filter((o) => o.visible).map((o) => `${o.key}=${o.value}`).filter((x) => /^(inaSource|pnodeBoard|anodeBoard)/.test(x)),
-    ['inaSource=node', 'pnodeBoard=ws185', 'anodeBoard=c6147a']);
+  assert.deepEqual(setup.options.filter((o) => o.visible).map((o) => `${o.key}=${o.value}`).filter((x) => /^(inaSource|pnodeBoard)/.test(x)),
+    ['inaSource=node', 'pnodeBoard=ws185']);
 });

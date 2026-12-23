@@ -78,4 +78,4 @@ Lässt du vor 2s los, zeigt die Seite anstelle des roten Balkens 4s lang bernste
 
 - [Menü](overview.md): der Splash und der Selbsttest.
 - [Statusband und STOP](band.md): VERBINDUNG und KEINE VERBINDUNG.
-- [Den Link in Betrieb nehmen](https://github.com/subtilitas/rcbench/blob/main/docs/Link-de.md): die Urteile im Detail.
+- [Den Link in Betrieb nehmen](https://github.com/subtilitas/rcbench/blob/main/docs/Bringup-de.md): die Urteile im Detail.

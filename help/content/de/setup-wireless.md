@@ -137,7 +137,7 @@ Das Leistungsmodul ist ein ESP32-C6 mit eigener Zelle, der ein INA228-Board in d
 | Modul suchen | `SUCHEN` | | Tippen öffnet [SEARCH](#search) und sucht 10s lang nach den Leistungsmodulen in Reichweite; das Schalten auf ARMED beendet die Suche, `DURCH ARM BEENDET`; bei ARMED abgelehnt, mit `KEINE MODULSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
 | Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [SEARCH](#search) mit der Liste der letzten Suche. Zurücksetzen behält das gebundene Modul |
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der im Modul gespeicherte Name, bis 16 Zeichen A bis Z, 0 bis 9, Leerzeichen, `-`, `_`, `.`. Tippen öffnet die Tastatur; OK schreibt ihn zum Modul, ein leerer Name löscht ihn. Gebundenes Modul und Search zeigen ihn. Nur bei SAFE und verbunden |
-| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
+| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
 | Modulakku | `3.92V`, `SCHWACH 3.41V`, `KEINE ZELLE`, `LESEFEHLER`, `NICHT VERBUNDEN` | | die Zelle des Moduls aus seinem Status jede 1s; `SCHWACH` unter 3.5V |
 | INA228 am Modul | `0x40, 500uΩ 327A`, `NICHT GEFUNDEN`, `NICHT VERBUNDEN` | | die Adresse, auf der das Modul seinen INA228 gefunden hat, der Shunt, den das Modul hält, und der Vollausschlag in A des INA228-Bereichs, in dem er an diesem Shunt misst (ein Strom darüber wird begrenzt), aus seiner INFO nach jedem Verbinden und jeder Shunt-Änderung |
 | INA228-Adresse | AUTO, 0x40 bis 0x4F | AUTO | AUTO: das Modul sucht 0x40 bis 0x4F ab; eine feste Adresse: das Modul fragt nur diese. Jeder Schritt mit `<` oder `>` schreibt sie zum Modul. Nur bei SAFE und verbunden |
@@ -189,7 +189,7 @@ Das Auswuchtmodul misst Vibration und Index eines Rotors für [Balance](balance.
 | Modul suchen | `SUCHEN` | | Tippen öffnet [SEARCH](#search) und sucht 10s lang nach den Auswuchtmodulen in Reichweite, `rcbench-bal-XXXX`; das Schalten auf ARMED beendet die Suche; bei ARMED abgelehnt, mit `KEINE MODULSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
 | Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [SEARCH](#search) mit der Liste der letzten Suche. Zurücksetzen behält das gebundene Modul |
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der im Modul gespeicherte Name, bis 16 Zeichen A bis Z, 0 bis 9, Leerzeichen, `-`, `_`, `.`. Tippen öffnet die Tastatur; OK schreibt ihn zum Modul, ein leerer Name löscht ihn. Gebundenes Modul und Search zeigen ihn. Nur bei SAFE und verbunden |
-| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
+| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
 | Modulakku | `3.91V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Moduls, aus dem STATUS, den das Modul neben seinen Berichten sendet; NIEDRIG unter 3.50V |
 | Testmasse | 0.01g bis 20.00g | 0.50g | die Masse, die für die Testläufe auf [MOTOR & ESC](motor.md#wuchten) aufgeklebt wird |
 
@@ -209,7 +209,7 @@ Das Auswuchtmodul misst Vibration und Index eines Rotors für [Balance](balance.
 ![WIRELESS auf dem WINKELMODUL-Eintrag, sendet Winkel](view:setup-wireless-ang)
 ![Dasselbe, bei Nullpunkt und Nullpunkt löschen](view:setup-wireless-ang-zero)
 
-Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP32-C6-Touch-LCD-1.47 in seiner Rolle ANGLE, an ein Ruder geklemmt. Es sendet die Winkel des Ruders um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms. Dieser Eintrag zeigt sie; mit Winkelquelle NODE lesen die Servoläufe sie wie die der IMU. Es steuert nichts, sein Verlust allein ist also kein Fehler; ein Lauf, der es liest, endet nach einer Lücke über 300ms mit `NODE antwortet nicht` und bei einer zweiten Lücke innerhalb von 10s mit `NODE 2x in 10s ausgefallen`.
+Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE, an ein Ruder geklemmt. Es sendet die Winkel des Ruders um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms. Dieser Eintrag zeigt sie; mit Winkelquelle NODE lesen die Servoläufe sie wie die der IMU. Es steuert nichts, sein Verlust allein ist also kein Fehler; ein Lauf, der es liest, endet nach einer Lücke über 300ms mit `NODE antwortet nicht` und bei einer zweiten Lücke innerhalb von 10s mit `NODE 2x in 10s ausgefallen`.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
@@ -217,7 +217,7 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP
 | Modul suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Winkelmodulen in Reichweite, `rcbench-ang-XXXX`; das Schalten auf ARMED beendet die Suche; bei ARMED abgelehnt, mit `KEINE MODULSUCHE BEI ARMED: ERST AUF SAFE SCHALTEN` im Band |
 | Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. Zurücksetzen behält das gebundene Modul |
 | Modulname | der Name des Moduls, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | der auf dem Modul gespeicherte Name, wie beim Auswuchtmodul |
-| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85 und dem C6-1.47. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
+| Modulrolle | `LEISTUNGSMODUL`, `AUSWUCHTMODUL`, `WINKELMODUL`, `ALTE FIRMWARE`, `NICHT VERBUNDEN` | | die Rolle, in der das Modul läuft. Tippen listet die Rollen seiner Firmware: Leistung und Auswuchten auf dem C6-Zero, Leistung und Winkel auf dem 1.85. Eine Wahl startet das Modul in dieser Rolle neu, und es wechselt in den Eintrag dieser Rolle. Nur bei SAFE und verbunden |
 | Winkel X, Winkel Y | `+12.34° q 0.98g`, `q 0.42g STEIL`, `--` | | der Winkel ab dem Nullpunkt, 0.01°, und q, die Schwerkraft in der Ebene, in der der Winkel gelesen wird, 1.00g bei waagerechter Achse. `STEIL`: q unter 0.50g, das Modul liest um diese Achse keinen Winkel; lege das Modell so, dass das Scharnier waagerecht liegt. `--`: 300ms kein Frame |
 | Modulakku | `3.87V`, `3.40V NIEDRIG`, `KEIN WERT`, `--` | | die Zelle des Moduls aus dem STATUS, den es neben seinen Frames sendet; NIEDRIG unter 3.50V |
 | Kalibrierung | `KALIBRIERT`, `NICHT KALIBRIERT`, `--` | | die Kalibrierung des Moduls in 6 Lagen, auf seinem eigenen Bildschirm; ohne sie liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben |
@@ -235,7 +235,7 @@ Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ein Waveshare ESP
 | `GEBUNDEN: KEIN MODUL` | das gebundene Gerät bietet keinen BLE-Service für Module |
 | `VERBUNDEN, LIEST INFO` | die Verbindung steht; INFO wird gelesen |
 | `ROLLE 2, PROTOKOLL 1` | das Modul ist kein Winkelmodul oder spricht ein anderes Protokoll; nichts davon wird übernommen |
-| `PLATINE 1: KEIN WINKEL` | das Modul nennt die Rolle Winkel auf einer anderen Platine als der 1.85 und der C6-1.47; nichts davon wird übernommen |
+| `PLATINE 1: KEIN WINKEL` | das Modul nennt die Rolle Winkel auf einer anderen Platine als der 1.85 und dem eingestellten C6-1.47; nichts davon wird übernommen |
 | `VERBUNDEN, KEIN WINKEL` | 300ms kein Winkel-Frame |
 | `SENDET WINKEL` | ein Winkel-Frame in den letzten 300ms |
 

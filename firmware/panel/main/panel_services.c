@@ -26,6 +26,7 @@
 #include "panel_devupd.h"
 #include "panel_rio_prog.h"
 #include "prog5v_box.h"
+#include "prog_hold.h"
 #include "prog_link.h"
 #include "sense_link.h"
 #include "sense_page.h"
@@ -94,7 +95,7 @@ static kst_link_outcome_t s_kst_outcome;  /**< The latest session outcome. */
 static uint32_t           s_kst_stops;    /**< stops an abort was sent for */
 
 /**
- * @brief Whether a servo programmer, KST or Hitec, has a port or an
+ * @brief Whether a KST, HITEC, YGE or ESC wire session has a pin or an
  *        operation under way: the bench takes no arm then (kst_prog.h,
  *        hitec_prog.h), and on a board whose ports run from the PD mini
  *        the supply's set points are the port's.
@@ -149,27 +150,36 @@ bool prog_start_refused_upd(void)
     return true;
 }
 
-__attribute__((noinline)) void kst_port_look(void)
+__attribute__((noinline)) void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT])
 {
     kst_link_readout_t rd;
     kst_link_readout(&s_kst_link, &rd);
-    s_prog_taken = kst_prog_port_taken(&rd) || hitec_taken() || esc_taken()
-                   || yge_taken();
+    const prog_hold_t now[] = {
+        [PROG_HOLD_KST]   = { kst_prog_port_taken(&rd), (int)rd.port_no },
+        [PROG_HOLD_HITEC] = { hitec_taken(), hitec_taken_port() },
+        [PROG_HOLD_YGE]   = { yge_taken(), yge_taken_port() },
+        [PROG_HOLD_ESC]   = { esc_taken(), esc_taken_port() },
+        [PROG_HOLD_NODE]  = { panel_rio_prog_held(), -1 },
+    };
+    _Static_assert(sizeof(now) / sizeof(now[0]) == PROG_HOLD_COUNT
+                       && PROG_HOLD_COUNT == 5,
+                   "every programmer has its entry here");
+    memcpy(held, now, sizeof(now));
+}
+
+__attribute__((noinline)) void kst_port_look(void)
+{
+    /* The arm's refusal and the band read the same table. */
+    prog_hold_t held[PROG_HOLD_COUNT];
+    panel_prog_holds(held);
+    s_prog_taken = prog_hold_bench(held);
     /* With a start claimed and not yet read back as a held port; a
      * session on a servo node port holds the exclusion as a local one. */
     atomic_store(&s_prog_open,
                  fw_c6_prog_open(&s_c6_prog,
-                                 s_prog_taken || panel_rio_prog_held(),
+                                 s_prog_taken || held[PROG_HOLD_NODE].held,
                                  now_ms()));
-    /* The port the band's SAFE chip names: the KST session's, else the
-     * Hitec page's, else the YGE_PROG page's, else some port while a HITEC
-     * or YGE_PROG hold has no number. */
-    atomic_store(&s_prog_band,
-                 (unsigned)prog5v_box_held_port(
-                     kst_prog_port_taken(&rd) ? (int)rd.port_no : -1,
-                     hitec_taken_port() >= 0 ? hitec_taken_port()
-                                             : yge_taken_port(),
-                     hitec_taken() || yge_taken()));
+    atomic_store(&s_prog_band, (unsigned)prog_hold_band(held));
 }
 
 uint32_t prog_faults(void)

@@ -129,7 +129,7 @@ est. ms and est. fps: not measured
 | `servo-current` | wie `servo-grip`, mit dem INA3221 als Messgerät der Servo-Schiene und einem Fenster in jedem Frame, dessen Strom sich in den gezeigten Ziffern unterscheidet: der Griff, der Wert der Zeile STROM, die Zeile über dem Plot und der Plot neu gezeichnet, jedes auf sich selbst beschnitten |
 | `servo-rudder` | SERVO > RUDER mit einem AS5600-Messwert in jedem Frame, 0,26° vom vorigen entfernt: die Anzeige, die Zustandszeilen und das Ruder der Seitenansicht neu gezeichnet, jedes auf sich selbst beschnitten |
 | `servo-test` | SERVO > TEST mit bewegtem Arm und einem AS5600-Messwert in jedem Frame, wie ein automatischer Test oder ein Limit Run sie liefert: die Seite zeigt keines von beiden, also wird nichts neu gezeichnet |
-| `servo-kst` | die KST-Sitzung von SERVO > PROGRAMMIEREN an einem Port in PWM, der Messwert des PD mini in jedem Frame 3mV und 1mA vom vorigen entfernt: dort zeigt die Zustandszeile den Sollwert, also wird nichts neu gezeichnet |
+| `servo-kst` | die Sitzung von SERVO > KST an einem Port in PWM, der Messwert des PD mini in jedem Frame 3mV und 1mA vom vorigen entfernt: dort zeigt die Zustandszeile den Sollwert, also wird nichts neu gezeichnet |
 | `servo-hitec` | dasselbe in der Hitec-Sitzung |
 | `supply` | der Netzteilbildschirm mit eingeschaltetem Ausgang, ein Sample in jedem Frame: Plot, Anzeigen und Summen neu gezeichnet; die Tabs PLOT und TABELLE und die Kopfzeile nur, wenn das Netzteil zu antworten beginnt oder aufhört |
 | `motor-wire-hold` | die Sitzung der ESC-Signalleitung auf der Seite VERLASSEN, ein Finger auf ihrem Hold von 2s |
@@ -281,10 +281,10 @@ im Modell. Sie erkennt nicht, ob ein Frame den nächsten Anzeigezeitpunkt verpas
 | die elf `-chrome`-Modi | 72 000 | ein wachsendes vollständiges Neuzeichnen |
 | `wifi-keys` | 42 000 | eine Taste der WLAN-Tastatur, die mehr als den Bildschirm neu zeichnet |
 
-`tools/check_docs.py` hält diese Tabelle an den `--max-lines`-Argumenten in
-`.github/workflows/ci.yml`: eine abweichende Obergrenze, ein Modus, den CI
-hält und der hier keine Zeile hat, und eine Zeile, die CI nicht ausführt,
-schlagen jeweils fehl. `test_frame_work` hält daneben Budgets in
+`tools/check_docs.py` hält diese Tabelle an `CEILINGS` in
+`tools/frame_cost.py`, das CI mit `--check` ausführt: eine abweichende
+Obergrenze, ein Modus, den das Werkzeug hält und der hier keine Zeile hat,
+und eine Zeile, die das Werkzeug nicht hält, schlagen jeweils fehl. `test_frame_work` hält daneben Budgets in
 Pixelbesuchen ([Regeln](#regeln)).
 
 Keine Obergrenze hält den Prüfstandsframe (`frame`, `sim`, `supply`) an ein
@@ -542,7 +542,7 @@ oben ist deshalb eine Untergrenze:
   den Callbacks des Link-Ports, den Flash-Callbacks des Zeichnungsspeichers,
   denen der Startprüfung nach einem Update, den Callbacks des Links des
   SERVO-Bildschirms in das Panel, den Hooks der Sitzungen, die
-  SERVO > PROGRAMMIEREN und MOTOR & ESC > PROGRAMMIEREN öffnen, den
+  SERVO > KST, SERVO > HITEC und MOTOR & ESC > PROGRAMMIEREN öffnen, den
   Kartenfunktionen, über die die Laufaufzeichnungen, das Fehlerprotokoll und die
   Servodateien geschrieben werden, der Textbeobachtung der
   Bildschirmhilfe, dem übersetzten Bandtitel eines Bildschirms und dem

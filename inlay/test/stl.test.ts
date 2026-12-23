@@ -12,7 +12,7 @@ import { writeStep } from '../src/step.ts';
 import { writeStl } from '../src/stl.ts';
 import { parseStep, readStlTriangles, stlProblems } from './helpers.ts';
 
-const XT60 = 'box=420,280,60&floor=3&wall=3&e=bench,110,90,0,,,,;display_node_xt60,250,80,0,,,,;angle185,345,60,0,,,,;c6147,345,150,0,,,,;power_node,250,215,0,,,,;rsn9,90,225,0,,,,&a=1';
+const XT60 = 'box=420,280,60&floor=3&wall=3&e=bench,110,90,0,,,,;display_node_xt60,250,80,0,,,,;angle185,345,60,0,,,,;balance_node,345,150,0,,,,;power_node,250,215,0,,,,;rsn9,90,225,0,,,,&a=1';
 
 const designs = [XT60, ...readFileSync(new URL('./ocp-designs.txt', import.meta.url), 'utf8').split('\n').filter((l) => l.trim() !== '' && !l.startsWith('#'))];
 

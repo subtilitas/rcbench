@@ -77,7 +77,7 @@ unsigned nb_tiles(const nb_t *s, uint8_t *out)
     return n;
 }
 
-unsigned nb_tile_rows(const nb_t *s, uint8_t tile, uint8_t *out)
+unsigned nb_tile_rows(uint8_t tile, uint8_t *out)
 {
     unsigned n = 0u;
     switch (tile) {
@@ -101,9 +101,6 @@ unsigned nb_tile_rows(const nb_t *s, uint8_t tile, uint8_t *out)
     case NB_T_SCREEN:
         out[n++] = NRF_ROW_DIM;
         out[n++] = NRF_ROW_AUTO_OFF;
-        if (s->turns) {
-            out[n++] = NRF_ROW_TURN;
-        }
         break;
     default:
         break;
@@ -111,8 +108,8 @@ unsigned nb_tile_rows(const nb_t *s, uint8_t tile, uint8_t *out)
     return n;
 }
 
-void nb_tile_text(const nb_t *s, uint8_t lang, uint8_t tile,
-                  const char **name, const char **line)
+void nb_tile_text(uint8_t lang, uint8_t tile, const char **name,
+                  const char **line)
 {
     switch (tile) {
     case NB_T_NODE:
@@ -137,8 +134,7 @@ void nb_tile_text(const nb_t *s, uint8_t lang, uint8_t tile,
         return;
     case NB_T_SCREEN:
         *name = nb_tx(lang, DIAL_N_TILE_SCREEN);
-        *line = nb_tx(lang, s->turns ? DIAL_N_TILE_SCREEN_TURN
-                                     : DIAL_N_TILE_SCREEN_SUB);
+        *line = nb_tx(lang, DIAL_N_TILE_SCREEN_SUB);
         return;
     default:
         *name = nb_tx(lang, DIAL_N_CALIBRATE);
@@ -162,7 +158,6 @@ const char *nb_row_name(uint8_t lang, uint8_t row)
     case NRF_ROW_ARC:      return naf_row_arc(lang);
     case NRF_ROW_AUTO_OFF: return naf_row_auto_off(lang);
     case NRF_ROW_DIM:      return naf_row_dim(lang);
-    case NRF_ROW_TURN:     return naf_row_turn(lang);
     case NRF_ROW_CAL:      return naf_row_cal(lang);
     default:               return ns_text(lang, NS_TX_SAVE);
     }
@@ -186,7 +181,6 @@ unsigned nb_opts(const nb_t *s, uint8_t row)
     case NRF_ROW_ARC:      return NAF_ARC_N;
     case NRF_ROW_AUTO_OFF:
     case NRF_ROW_DIM:      return TIME_OPTS;
-    case NRF_ROW_TURN:     return NST_TURN_N;
     default:               return 0u;
     }
 }
@@ -239,7 +233,6 @@ static unsigned opt_of(const nb_t *s, uint8_t row, uint8_t role,
     }
     case NRF_ROW_AUTO_OFF: return place_of(a->auto_off, k_auto_off, TIME_OPTS);
     case NRF_ROW_DIM:      return place_of(a->dim, k_dim, TIME_OPTS);
-    case NRF_ROW_TURN:     return v->turn < NST_TURN_N ? v->turn : 0u;
     default:               return 0u;
     }
 }
@@ -280,9 +273,6 @@ const char *nb_opt_label(const nb_t *s, uint8_t lang, uint8_t row,
     case NRF_ROW_DIM:
         naf_value(lang, 'd', k_dim[i < TIME_OPTS ? i : 0u], buf, n);
         return buf;
-    case NRF_ROW_TURN:
-        naf_value(lang, 't', i, buf, n);
-        return buf;
     default:
         return "";
     }
@@ -318,9 +308,6 @@ void nb_opt_take(nb_t *s, uint8_t row, unsigned i)
         break;
     case NRF_ROW_DIM:
         s->aedit.dim = k_dim[i];
-        break;
-    case NRF_ROW_TURN:
-        s->edit.turn = (uint8_t)i;
         break;
     default:
         break;
@@ -384,7 +371,7 @@ unsigned nb_changed(const nb_t *s, uint8_t *out)
     unsigned k = 0u;
     const unsigned nt = nb_tiles(s, tiles);
     for (unsigned t = 0u; t < nt; ++t) {
-        const unsigned nr = nb_tile_rows(s, tiles[t], rows);
+        const unsigned nr = nb_tile_rows(tiles[t], rows);
         for (unsigned r = 0u; r < nr; ++r) {
             char a[NUI_TXT];
             char b[NUI_TXT];
@@ -416,55 +403,6 @@ void nb_pad_range(uint8_t lang, uint8_t row, char *buf, size_t n)
 const char *nb_pad_unit(uint8_t row)
 {
     return row == NRF_ROW_SHUNT ? "u\xCE\xA9" : "mm";
-}
-
-/** @brief SHUNT's step at a value.  @param v µΩ @return µΩ */
-static uint32_t shunt_step(uint32_t v)
-{
-    return v < 200u ? 5u : v < 1000u ? 10u : v < 5000u ? 50u : 100u;
-}
-
-void nb_pad_step(nb_t *s, int n)
-{
-    uint32_t v = (uint32_t)strtoul(s->buf, NULL, 10);
-    if (s->row == NRF_ROW_SHUNT) {
-        v = v < RCNODE_SHUNT_MIN_UOHM ? RCNODE_SHUNT_MIN_UOHM
-            : v > RCNODE_SHUNT_MAX_UOHM ? RCNODE_SHUNT_MAX_UOHM : v;
-        if (n > 0 && v < RCNODE_SHUNT_MAX_UOHM) {
-            v += shunt_step(v);
-        } else if (n < 0 && v > RCNODE_SHUNT_MIN_UOHM) {
-            v -= shunt_step(v - 1u);
-        }
-        v = v < RCNODE_SHUNT_MIN_UOHM ? RCNODE_SHUNT_MIN_UOHM
-            : v > RCNODE_SHUNT_MAX_UOHM ? RCNODE_SHUNT_MAX_UOHM : v;
-    } else {
-        v = naf_len_turn((uint16_t)(v > NAF_LEN_MAX ? NAF_LEN_MAX : v), n);
-    }
-    snprintf(s->buf, sizeof s->buf, "%lu", (unsigned long)v);
-}
-
-void nb_name_step(nb_t *s, int n)
-{
-    char set[3u * NB_KPAGE_KEYS + 1u];
-    set[0] = '\0';
-    for (unsigned k = 0u; k < NB_KPAGES; ++k) {
-        strncat(set, nb_kpage(k), sizeof set - strlen(set) - 1u);
-    }
-    const size_t m = strlen(set);
-    const size_t len = strlen(s->buf);
-    if (m == 0u || s->cur > len || s->cur >= RCNODE_UNAME_MAX) {
-        return;
-    }
-    size_t i = 0u;
-    if (s->cur == len) {
-        i = n > 0 ? 0u : m - 1u;   /* a new character: A, or SPACE */
-        s->buf[len + 1u] = '\0';
-    } else {
-        const char *at = strchr(set, s->buf[s->cur]);
-        const size_t was = at != NULL ? (size_t)(at - set) : 0u;
-        i = (was + m + (size_t)(n > 0 ? 1 : m - 1u)) % m;
-    }
-    s->buf[s->cur] = set[i];
 }
 
 bool nb_pad_take(nb_t *s)

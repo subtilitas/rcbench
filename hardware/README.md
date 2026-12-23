@@ -1,9 +1,9 @@
 # rcbench hardware
 
-This directory holds the production files of the rbmod carrier, and records
-the planned IO board and the component decisions on which the firmware
-depends. The IO board does not yet exist; the firmware runs on modules and
-development boards.
+This directory holds the production files of the rbmod carrier, the KiCad library and the
+mechanical models, and records the planned IO board and the component decisions on which the
+firmware depends. The IO board does not yet exist; the [boards](#boards) in use are listed
+below.
 
 | Page | Content |
 | --- | --- |
@@ -17,8 +17,24 @@ development boards.
 | [Power](docs/Power.md) | four ICs (integrated circuits) of the power path, with their alternatives and the stock at two vendors on 2026-09-01, and round 1's result for each: the TPS55285 refuted at 4.0A continuous and kept by the owner, four a board with the adjustable supply, each with a temperature shutdown, the INA238 short of stock and the INA228 fixed by the owner in its place, the BQ25713 selected as the charger and the INA3221 kept for the port monitors |
 | [Pins](docs/Pins.md) | the draft pin map of the two RP2354B, the main and the measurement IOmcu, checked against the pico-sdk's pin functions by `tools/pinmap_check.py` |
 | [Sourcing](docs/Sourcing.md) | how to obtain a stock figure from a vendor's own API (application programming interface), and which sources are not reliable |
-| [KiCad library](kicad/README.md) | footprints and symbols of the 16 modules the bench is built from, KiCad 10, generated from specs; the dimension source and accuracy of each |
+| [KiCad library](kicad/README.md) | footprints and symbols of the 21 modules the bench is built from, KiCad 10, generated from specs; the dimension source and accuracy of each |
 | [Where things stand](STATUS.md) | decided, open, not planned, and the order of work |
+
+## Boards
+
+The boards an IOmcu image exists for, and the planned one. The IOmcu reports
+its board number in the identity page.
+
+| Board | Number | State | Page |
+| --- | --- | --- | --- |
+| Waveshare RP2350-CAN module, wired by hand | 1 | in use; a bought module | [Bench configurator](https://subtilitas.github.io/rcbench/) |
+| rbmod carrier for that module | 2 | in use, rev 1 and rev 2 | [The rbmod carrier](../docs/Carrier.md) |
+| Waveshare Core2350B of the servo node | 3 | a bought module | [The servo node in the bench's screens](../docs/RemoteServo.md) |
+| rsn9 carrier of the servo node | 4 | a project board with an RP2354B | [Link: The rsn9 carrier](../docs/Link.md#the-rsn9-carrier) |
+| IO board | none | planned: specification and part selection, no schematic | [IO board](docs/IOBoard.md) |
+
+The wireless nodes run on bought boards: [Nodes](../README.md#nodes). The
+printed cases and the models are in [Mechanical models](mechanical/README.md).
 
 ## Rules
 

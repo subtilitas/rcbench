@@ -20,7 +20,7 @@ The arm chip identifies the outputs enabled by switching to ARMED:
 | Chip | Outputs that drive |
 | --- | --- |
 | SAFE | none |
-| SAFE PROG 2 (amber) | the programming port a KST or HITEC session holds, PROG PORT 1 to 4; `SAFE PROG` while a held port's number is not known. The port stays held after SERVO is left, and ARM is refused until LEAVE |
+| SAFE PROG 2 (amber) | the programming port a KST, HITEC, YGE or ESC wire session holds, PROG PORT 1 to 4; `SAFE PROG` while a session holds an output's pin, a port of the servo node or a port whose number is not known. The pin stays held after the session's screen is left, and ARM is refused until LEAVE or PIN BACK on the session's page; a pin another writer holds has RELEASE PORT or RELEASE PIN there |
 | SAFE MOVE (amber) | the servo MOVE SERVO on the HITEC page moves on the held port, while the bench is SAFE ([MOVE SERVO](HitecMove.md)) |
 | ARMED MOTOR | the throttle outputs, from MOTOR & ESC's ARM or a stick run on its PROGRAM; no surface and no programming port |
 | ARMED SERVO | the surfaces and a pulsing PROG PORT, from SERVO; no throttle output |
@@ -364,7 +364,7 @@ ARMED.
 
 | Screen, state | Pages | Marked |
 | --- | --- | --- |
-| SETUP, tiles | 2 | PANEL, SENSORS, SD CARD, WI-FI, IMU; OUTPUTS, UPDATES, WIRELESS, LAYOUT on the carrier, SAVE |
+| SETUP, tiles | 2 | PANEL, SENSORS, SD CARD, WI-FI, UPDATES; OUTPUTS, WIRELESS, IOMCU, LAYOUT on the carrier, SAVE |
 | SETUP, a list | 2 | the first whole row, the list's name, RESET; of the rows whole in view the first whose value opens the keypad, else the first with keys: its `-` or `<`, the value, `+` or `>`; SAVE |
 | SETUP, SENSORS and WIRELESS | 2 | as a list, with the selected entry first |
 | OUTPUTS, board view | 2 | the protocol list's face, LAST WRITE, PINS, the leftmost key; IN USE, UNBIND ALL PINS when offered, the rightmost key |
@@ -803,7 +803,7 @@ BALANCE the balance node counts as the vibration sensor. The screen still
 opens and uses its model.
 
 The mark describes the screen as a whole, not each displayed value.
-RECEIVER and BATTERY carry the mark and show no values. SERVO can appear
+BATTERY carries the mark and shows no values. SERVO can appear
 without the mark while using the panel's supply model as its rail meter,
 if neither a PD mini nor an INA3221 is enabled. Each screen identifies the
 source of its readings.
@@ -814,10 +814,11 @@ source of its readings.
 | SERVO | the IOmcu drives servo PWM outputs |
 | SUPPLY | the PD mini is enabled in SUPPLY's PD mini settings whatever the IOmcu reports; otherwise the panel runs its own model of a supply |
 | BALANCE | the IOmcu reports vibration sensing, or Balance node is ON and a node is bound (SETUP > WIRELESS, [Balance](Balance.md)), whether its link is up or dropped: the tile carries the mark exactly when the BALANCE screen shows SIMULATED |
-| RECEIVER, BATTERY | never in this release: no IOmcu reports these capabilities |
+| RECEIVER | the IOmcu serves the receiver pages: boards 1 and 2 from link protocol 4.51 |
+| BATTERY | never in this release: no IOmcu reports this capability |
 
 The capability bits come from the IOmcu at bring-up. With no IOmcu
-answering, MOTOR & ESC and SERVO carry the mark too.
+answering, MOTOR & ESC, SERVO and RECEIVER carry the mark too.
 
 Both sources of pack sensing count as configured, whether they answer or
 not. An enabled INA228 that does not answer, or a bound node that is not
@@ -4050,8 +4051,33 @@ and 24px apart: `PWM02 <- CH1 1,512us`, followed by `REV` for a reversed
 one. The width is the pulse the IOmcu drives on the output. A row without one
 stands in the faint colour and shows the state (`OFF`, `WAIT`, `HOLD`,
 `FAILSAFE`, `SILENT`), `SAFE` in LIVE with the bench SAFE, or `--`
-([Receiver to PWM outputs](Receivers.md#receiver-to-pwm-outputs)). The map is edited on
-[OUTPUTS](#outputs); the list takes no tap.
+([Receiver to PWM outputs](Receivers.md#receiver-to-pwm-outputs)). The list takes no
+tap; the map is edited on the tab MAPPING.
+
+![The MAPPING tab on the RP2350-CAN board](img/analyser-map.png)
+
+MAPPING shows each servo PWM output of the first 8 bank channels as a face of
+348 x 48px, 2 to a row and in the order of the bank channels, on every board:
+`GPIO 0 <- CH1`, with `REV` behind it for a reversed one, `GPIO 13 <- NONE`
+for an output the bench drives. The faces come from the binding the panel read
+from the IOmcu, whichever view OUTPUTS has. A tap on a face opens the list
+`GPIO 1 FROM THE RECEIVER`, the one the [OUTPUTS](#outputs) grid opens on a
+cell: CH 1 to CH 16, REVERSE and REMOVE. A row writes the map and closes the
+list; a press off it closes it. The list stands inside the card above the
+supplies, so it covers neither their OFF nor the pass-through's OFF and
+DISARM, which act on the press while it is open. The faces it reaches are not
+drawn. It closes when RECEIVER is
+left and when its output is bound as something else.
+
+| State | MAPPING shows |
+| --- | --- |
+| the bench ARMED | `ARMED: MAP CHANGES IN SAFE ONLY` in amber under the faces; the list opens with its rows dim |
+| from the press on ARM until that ARM is refused, dropped or the bench is SAFE again, 6.5s after the hold at most without an answer | `ARMING: MAP CHANGES IN SAFE ONLY` in amber; an open list closes, a tap on a face changes nothing and names the same reason |
+| no output bound as SERVO PWM | `No output is set to SERVO PWM.` and the button `OPEN OUTPUTS`, 240 x 48px: a tap opens OUTPUTS on SERVO PWM, and the home tag there returns to RECEIVER |
+| pages read that describe no binding | `NO VALID ASSIGNMENT IN THE PAGES` and `OPEN OUTPUTS` |
+| no binding read | `The outputs are not read from the IOmcu.` |
+
+![The list of GPIO 1 open](img/analyser-map-list.png)
 
 RECEIVER has sixteen channels in two columns of eight 38px lanes. Each
 lane shows its channel name in 10 x 20, history, a 56px bar for the current
@@ -4072,8 +4098,8 @@ faint colour (`UI_C_TEXT_FAINT`).
 The 260px state card on the right shows the state in 20 x 36, followed
 by up to three lines of 12 x 24 explanation. BUS, RATE, FRAMES, RESYNC,
 BAD TAIL (BAD CRC on a bus whose frames end in a CRC, BAD SLOT on PPM) and LINE ERR use 26px rows. CH17 and CH18 are 36px lamps side by
-side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS and RAW DATA are
-150 x 48px tabs. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes (on PPM the sync slot, the mark with its polarity and one entry `CHnn 1500us` a slot, 8 to a column, 4 to 16 channels),
+side that light when the channel is set; they are not interactive and are drawn for S.BUS only. CHANNELS, RAW DATA and MAPPING are
+98 x 48px tabs, 4px apart. RAW DATA shows the last frame's bytes, eight per row, up to 72 bytes (on PPM the sync slot, the mark with its polarity and one entry `CHnn 1500us` a slot, 8 to a column, 4 to 16 channels),
 the decoder counts and the line counts (PARITY, FRAMING, LOST, DROPPED, BYTES, BURSTS; [RAW DATA](Receivers.md#raw-data)) in 8 x 16, and the list of the outputs the receiver drives
 (below). The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
 
@@ -4081,7 +4107,7 @@ Right of the tabs are two choice faces, 48px tall: the bus (a list of AUTO, S.BU
 page names it, `PROGP02  GPIO 13` (`PROG PORT 2` on a board whose pins are not
 known). The port face opens a list of the four
 ports; a row chooses the port, a tap outside closes the list. Under the lanes,
-on both tabs, stand the supplies, 48px tall: on the rbmod carrier the PROG 5V
+on every tab, stand the supplies, 48px tall: on the rbmod carrier the PROG 5V
 box for the receiver on J1 and right of it the servo supply box for the servos
 on J2, 356px each; on a board without PROG 5V the servo supply box alone, 724px
 wide. Each has two lines of 8 x 16 and a 136 x 48px button: ON is a 2s hold,
@@ -7732,8 +7758,7 @@ reads `ROLE r, PROTOCOL p` and its reports are not taken.
 ![WIRELESS on the ANGLE NODE entry](img/setup-wireless-ang.png)
 
 The ANGLE NODE entry connects the angle node, a Waveshare
-ESP32-S3-Touch-LCD-1.85 or a Waveshare ESP32-C6-Touch-LCD-1.47 in its
-ANGLE role that sends a control surface's angles about its X and Y axes
+ESP32-S3-Touch-LCD-1.85 in its ANGLE role that sends a control surface's angles about its X and Y axes
 from its accelerometer every 20ms
 ([Sensor nodes](Nodes-angle.md)). The entry shows the angles;
 the servo runs read them with ANGLE SOURCE NODE
@@ -7764,7 +7789,7 @@ RESET ANGLE NODE sets Angle node back to OFF and the five settings under
 the live rows to their defaults; the bound node stays. A bind, an unbind
 and Angle node OFF forget the zero. A node whose INFO names another role
 or protocol reads `ROLE r, PROTOCOL p`, one that names the angle role on
-another board than the 1.85 (board 3) or the C6-1.47 (board 4) reads
+another board than the 1.85 (board 3) or the discontinued C6-1.47 (board 4) reads
 `BOARD b: NO ANGLE NODE`, and the frames of both are not taken.
 
 The panel sends the RUDDER task's LENGTH (10 to 500mm) to the linked node
@@ -9248,7 +9273,6 @@ the release the panel runs, tag `vMAJOR.MINOR.PATCH` or
 | BALANCE NODE | `rcbench-node-bal-<version>.bin` | 1,572,864 |
 | DISPLAY NODE, the POWER NODE step while the bound power node is the ES3C28P display node | `rcbench-node-display-<version>.bin` | 1,572,864 |
 | 1.85 NODE, the POWER NODE step while the bound power node is the Waveshare ESP32-S3-Touch-LCD-1.85 (board 3) | `rcbench-node-ws185-<version>.bin` | 1,572,864 |
-| C6-1.47 NODE, the POWER NODE step while the bound power node is the Waveshare ESP32-C6-Touch-LCD-1.47 (board 4) | `rcbench-node-c6147-<version>.bin` | 1,572,864 |
 
 A step's hold takes the image from one of three places, and the card names
 the file and the place:
@@ -9418,8 +9442,7 @@ runs the button reads that row's label.
 
 The page covers SINGLE UPDATES. It holds one row per device, at body
 y 24, 104 and 184: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
-FIRMWARE, 1.85 NODE FIRMWARE or C6-1.47 NODE FIRMWARE while the bound
-power node is that board) and BALANCE NODE FIRMWARE, and under them at y 264 the PRINTER FILES row
+FIRMWARE or 1.85 NODE FIRMWARE while the bound power node is that board) and BALANCE NODE FIRMWARE, and under them at y 264 the PRINTER FILES row
 ([Printer files](Printers.md#printer-files-of-a-release)). Each row's heading and line take 496px
 from x 16, its hold 480 x 56px from x 528. A note under the rows says how
 a device accepts an update. `BACK` in the footer's right slot and the home tag close the page
@@ -9536,9 +9559,8 @@ another address clears it.
 The power node's row sends the image of the board the node's INFO names
 (field `board`): `rcbench-node-pwr-<version>.bin` for the ESP32-C6-Zero
 (board 1), `rcbench-node-display-<version>.bin` for the ES3C28P display
-node (board 2), `rcbench-node-ws185-<version>.bin` for the Waveshare
-ESP32-S3-Touch-LCD-1.85 (board 3) and `rcbench-node-c6147-<version>.bin`
-for the Waveshare ESP32-C6-Touch-LCD-1.47 (board 4). The row names the
+node (board 2) and `rcbench-node-ws185-<version>.bin` for the Waveshare
+ESP32-S3-Touch-LCD-1.85 (board 3). The row names the
 board of the image it sends:
 
 | Image | Heading | Line | Step | Band |
@@ -9546,13 +9568,13 @@ board of the image it sends:
 | `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.1-rc6.` | `POWER NODE` | `Power node` |
 | `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.1-rc6.` | `DISPLAY NODE` | `Display node` |
 | `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.1-rc6.` | `1.85 NODE` | `1.85 node` |
-| `rcbench-node-c6147-<version>.bin` | `C6-1.47 NODE FIRMWARE` | `C6-1.47 node: 0.23.18. Release: 0.24.1-rc6.` | `C6-1.47 NODE` | `C6-1.47 node` |
 
 The panel's console names the same boards. The hold, its labels and the
 BOOT ask (IO0 on the display node) are the power node's. Before the first byte the panel holds the image to
 that board's chip and update kind; a mismatch ends the update with
 `Display node update stopped: image for another board. Previous firmware
-is running.` A board no image is for reads `NO FIRMWARE`, and a tap on
+is running.` A board no image is for, the
+discontinued C6-1.47 (board 4) among them, reads `NO FIRMWARE`, and a tap on
 the hold says `This release has no firmware for this device.` The
 nodes and their update are in [The sensor nodes: Update over Bluetooth
 LE](Nodes.md#update-over-bluetooth-le).
@@ -10049,7 +10071,8 @@ list closes is spent. The first 8 bank channels, those of the first OUTPUTS
 page, are mapped from here. The list and RAW DATA name an output by the pin that carries it (`PWM02` on
 the carrier, `GPIO 5` on another board); a bank channel no bound pin carries
 reads `OUT06`. A throttle (MOTOR PWM), DShot and PPM pin opens no
-list. The board view has no list. The map is kept in the settings
+list. The board view has no list; there the map is edited on RECEIVER's tab MAPPING, which
+opens the same list on every board ([Receiver](#pass-through-to-the-pwm-outputs)). The map is kept in the settings
 `rxp_map0` to `rxp_map15`, one per bank channel (0 = bench, bits 0 to 7 the receiver channel, bit 8
 reverse) and stays after a restart (every change asks for a settings save, and every path that changes the settings, LOAD SETTINGS and a discard after a failed save included, posts the entry to the IOmcu; the map settings are held while the bench is ARMED, so LOAD SETTINGS lists them as held and leaves them); the switch on RECEIVER does not (always OFF
 at start).

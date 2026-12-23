@@ -1,0 +1,18 @@
+# A plane's set-up: its type and counts, the servo positions that follow
+# from them with servo, port, goals and result (plane.c), and the file
+# Planes/<plane>/plane.csv as text (plane_file.c).  No card access, no
+# screen, no heap.  Ids and run names are shared/logfile's rules, folder
+# names and the CRC-32 shared/files', the ranges of the goals shared/servo's
+# and a node's address protocols/bleuart's.
+set(SRCS plane.c plane_file.c)
+
+if(ESP_PLATFORM)
+    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
+                           REQUIRES logfile files
+                           PRIV_REQUIRES servo bleuart)
+else()
+    add_library(rcbench_plane STATIC ${SRCS})
+    target_include_directories(rcbench_plane PUBLIC include)
+    target_link_libraries(rcbench_plane PUBLIC rcbench_logfile rcbench_files
+                          PRIVATE rcbench_servo rcbench_bleuart)
+endif()

@@ -31,7 +31,12 @@ const ID = /^[a-z0-9]{1,32}$/;
 /** A row token: a part id, or a part id, a dot and a row id of 1 to 12 characters. */
 const ROW = /^[a-z0-9]{1,32}(\.[a-z0-9]{1,12})?$/;
 
-/** Hash token of each option value that differs from the default. */
+/**
+ * Hash token of each option value that differs from the default. `pnc6147`
+ * and `anc6147` are reserved: they named the discontinued Waveshare
+ * ESP32-C6-Touch-LCD-1.47 as power node and angle node. A link that holds one
+ * loads with the default board, and the notice names the token.
+ */
 const TOKENS: ReadonlyArray<readonly [string, keyof Options, string]> = [
   ['osoyoo', 'connection', 'osoyoo'],
   ['xt90', 'ina228Board', 'xt90'],
@@ -41,8 +46,6 @@ const TOKENS: ReadonlyArray<readonly [string, keyof Options, string]> = [
   ['inanode', 'inaSource', 'node'],
   ['pndisplay', 'pnodeBoard', 'es3c28p'],
   ['pnround', 'pnodeBoard', 'ws185'],
-  ['pnc6147', 'pnodeBoard', 'c6147'],
-  ['anc6147', 'anodeBoard', 'c6147a'],
 ];
 
 /** Resistance as a token: "470r", "1k", "4k7". */

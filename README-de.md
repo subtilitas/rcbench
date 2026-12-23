@@ -5,31 +5,12 @@
 [![CI](https://github.com/subtilitas/rcbench/actions/workflows/ci.yml/badge.svg)](https://github.com/subtilitas/rcbench/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/subtilitas/rcbench/branch/main/graph/badge.svg)](https://codecov.io/gh/subtilitas/rcbench)
 
-## Displaywechsel: ESP32-P4-Panel ab 0.23.0
-
-Ab 0.23.0 verwendet das Panel die 7-Zoll-Displayplatine mit ESP32-P4 von
-Waveshare (ESP32-P4-WIFI6-Touch-LCD-7B, 1024 x 600 Pixel, MIPI DSI (Mobile
-Industry Processor Interface, Display Serial Interface), ESP32-C6 für WLAN).
-Bis 0.22 verwendet es die 7-Zoll-Displayplatine mit ESP32-S3 von Waveshare
-(ESP32-S3-Touch-LCD-7, 800 x 480 Pixel).
-
-- 0.22 ist die letzte Release-Linie für das ESP32-S3-Panel; ihr neuestes
-  Release ist 0.22.1. Einem ESP32-S3-Panel werden nur 0.22.x-Patch-Releases
-  angeboten.
-- 0.23.0 ist das erste Release für das ESP32-P4-Panel, ein Testing-Release.
-  Seine Bedienoberfläche ist für 1024 x 600 neu aufgeteilt; sie ist nicht
-  das hochskalierte 800-x-480-Layout.
-- Die ESP32-P4-Platine braucht die Chip-Revision 3.2 (ESP-IDF v6.1).
-- Beide Panels nutzen denselben IOmcu, dieselbe IO-Platine und dieselbe CAN-Verbindung.
-- Auf der ESP32-P4-Platine liegt der Heartbeat an IO28. Der Drehknopf nutzt
-  IO30 (SDA) und IO31 (SCL). Alle drei liegen auf der 12-poligen Stiftleiste P3.
-
 ## Was rcbench ist
 
 rcbench ist ein Motor-, ESC- (Electronic Speed Controller, Motorregler) und
 Servoprüfstand mit zwei Prozessoren. Das Panel ist ein Waveshare ESP32-P4 7B.
-Es übernimmt die Bedienoberfläche auf einem 1024x600-Display an MIPI DSI,
-die Einstellungen, die SD-Karte (Secure Digital) und WLAN über seinen
+Es übernimmt die Bedienoberfläche auf einem 1024x600-Display an MIPI DSI
+(Mobile Industry Processor Interface, Display Serial Interface), die Einstellungen, die SD-Karte (Secure Digital) und WLAN über seinen
 ESP32-C6. Der RP2350-IOmcu (Input/Output-Mikrocontroller) übernimmt Messungen,
 Ausgänge und alle Protokolle mit Zeitanforderungen. CAN (Controller Area
 Network) mit 1Mbit/s verbindet die beiden.
@@ -44,6 +25,64 @@ Ein Betatester setzt Release-Builds ein. Das Timing der Ausgänge (Bitbreiten,
 Frame-Perioden, Antwortverzögerungen) wurde nicht mit einem Messgerät geprüft.
 [STATUS.md](STATUS.md) (englisch) hält fest, was umgesetzt, offen oder nicht
 geplant ist.
+
+## Hier anfangen
+
+| Du willst | Weiter mit |
+| --- | --- |
+| einen Prüfstand bauen | [Aufbauen](#aufbauen) |
+| den Prüfstand benutzen | [Benutzen](#benutzen) |
+| am Code arbeiten | [Entwickeln](#entwickeln) |
+
+Wenn etwas nicht funktioniert: [Probleme und Lösungen](docs/Problems-de.md)
+nennt, was das Panel zeigt, die Ursache und die Schritte.
+
+Das [Wiki](https://github.com/subtilitas/rcbench/wiki/Home-de) enthält die
+Seiten aus [`docs/`](docs) auf Englisch und Deutsch und führt alle in seiner
+Seitenleiste auf. Bearbeite die Dateien im Repository, nicht das Wiki.
+
+### Aufbauen
+
+| Schritt | Seite |
+| --- | --- |
+| Die Teile auswählen und die Verdrahtung bekommen | [Bench configurator](https://subtilitas.github.io/rcbench/): Webseite mit Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für die gewählten Funktionen oder Teile |
+| Ohne Messgerät von den Teilen bis zum Menü kommen | [Schnellstart](docs/FirstRun-de.md#schnellstart-aus-den-release-assets) |
+| Die Firmware auf die Platinen schreiben | [Web-Flasher](https://subtilitas.github.io/rcbench/flash/): Webseite für Chrome oder Edge auf einem Desktop-Computer; schreibt ein Release oder eine lokale Datei über Web Serial auf das Panel und die Funkgeräte und über WebUSB auf den IOmcu, mit Prüfung durch Zurücklesen |
+| Die Trägerplatine für den IOmcu verwenden | [Der rbmod-Carrier](docs/Carrier-de.md) |
+| Die beiden Platinen verbinden und den Bus prüfen | [Den Link in Betrieb nehmen](docs/Bringup-de.md) |
+| Den Prüfstand beim ersten Einschalten nachmessen | [Erster Lauf auf der Hardware](docs/FirstRun-de.md) |
+| Das Gehäuse drucken | [Mechanische Modelle](hardware/mechanical/README.md) (englisch) |
+| Ein Funkmodul bauen | [Module](#module), [Die Sensormodule](docs/Nodes-de.md) |
+| Die Einlage einer Transportbox entwerfen | [Inlay-Creator](https://subtilitas.github.io/rcbench/inlay/): Webseite mit einem Plan zum Anordnen der Elemente, Prüfungen auf außerhalb, Überlappung und dünne Stege und STEP- und STL-Export; der Entwurf steht im Link |
+
+### Benutzen
+
+| Aufgabe | Seite |
+| --- | --- |
+| Nachlesen, was eine Seite des Panels zeigt und tut | [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html): Webseite mit jeder Seite des Panels |
+| Wissen, was die Ausgänge stoppt | [Sicherheit](docs/Safety-de.md), [STOP als Not-Aus](docs/Stop-de.md) |
+| Servos testen | [Servoverfahren](docs/Servo-de.md) |
+| Servos programmieren | [KST und Chaservo](docs/ServoProgrammer-de.md), [Hitec](docs/HitecProgrammer-de.md) |
+| ESCs programmieren | [Signalleitung](docs/EscWire-de.md), [YGE](docs/YgeProgramming-de.md), [Gasknüppel](docs/StickProgramming-de.md), [BLHeli_32](docs/BLHeli32-de.md) |
+| Einen Propeller oder Impeller auswuchten | [Auswuchten](docs/Balance-de.md) |
+| Einen Empfänger anschließen | [Empfängerbusse](docs/Receivers-de.md) |
+| Eine Lauf-Datei im Browser ansehen | [Log-Viewer](https://subtilitas.github.io/rcbench/logs/): Webseite, die eine Lauf-Datei des Prüfstands oder jede andere CSV-Datei als Grafik zeigt, bis zu 4 Dateien einer Art vergleicht und die Grafik als PNG-Datei speichert; die Dateien bleiben im Browser |
+| Jede Einzelheit einer Seite nachschlagen | [Bildschirme](docs/Screens-de.md) |
+
+### Entwickeln
+
+| Thema | Seite |
+| --- | --- |
+| Anforderungen und ihre Umsetzung | [Worum es geht](docs/Manifest-de.md) |
+| Regeln und Prüfungen für eine Änderung | [CONTRIBUTING.md](CONTRIBUTING.md) (englisch) |
+| Toolchains, Befehle, Quellbaum, CI | [Bauen](docs/Building-de.md) |
+| Stand, offene Punkte und Entscheidungen | [STATUS.md](STATUS.md) (englisch) |
+| Das CAN-Protokoll zwischen den Platinen | [Der Link](docs/Link-de.md) |
+| Funktionen des C-Codes | [C-API-Referenz](https://subtilitas.github.io/rcbench/api/): Webseite, englisch, von Doxygen aus den Kommentaren im Quelltext erzeugt |
+| Texte und Sprachen des Panels | [Sprache der Oberfläche](docs/Language-de.md) |
+| Ausgangstreiber und Protokolle | [DShot und die Output-Treiber](docs/DShot-de.md), [OpenYGE](docs/OpenYGE-de.md) |
+| Zeichenbudget | [Performance](docs/Performance-de.md) |
+| Platinen, Teile und Modelle | [hardware/](hardware/README.md) (englisch) |
 
 ## Sicherheit
 
@@ -74,18 +113,37 @@ warranty of any kind“ der MIT-Lizenz gilt.
 | --- | --- | --- |
 | MOTOR & ESC | Spannung, Strom, Verbrauch, Drehzahl und Temperaturen als Live-Grafik | Bildschirm gebaut; Drehzahl, Spannung, Strom und ESC-Temperatur aus der bidirektionalen DShot-Telemetrie eines ESC; simulierte Werte, solange kein IOmcu antwortet |
 | SERVO | Sollstellung und gemessene Stellung; Suche nach der mechanischen Endlage im eingebauten Zustand; Abgleich zweier Servos; Servotypen mit ihren Pulsraten und Warnung vor Raten, die ein Servo zerstören können; vom IOmcu ausgeführter Sweep mit Rechteck-, Sinus- oder Dreieckskurve; Live-Leistung des Netzteils; automatischer Test mit Spannungsstufen, CSV-Datei (Comma-Separated Values) und Textbericht; Servoprogrammierung für [KST- und Chaservo-Servos](docs/ServoProgrammer-de.md) und [Hitec-Servos](docs/HitecProgrammer-de.md) mit Backup, Grenzprüfungen und 2s Halten vor jedem Schreiben | Bildschirm gebaut, Ansteuerung über die Verbindung; steuert die als Ruder zugeordneten Pins an, Timing nicht gemessen; Endlagensuche, Abgleich und Servoprogrammierung sind auf dem Host mit einem simulierten Servo getestet |
-| SUPPLY | der PD mini, ein USB-PD-Netzteil (USB Power Delivery): Spannung und Strombegrenzung einstellen, Ausgang schalten, V, A und W als Grafik anzeigen und aufzeichnen | Bildschirm gebaut; der IOmcu steuert den PD mini über einen PIO-UART (Programmable Input/Output, Universal Asynchronous Receiver-Transmitter), wenn er unter SETUP eingeschaltet ist; andernfalls simuliert das Panel ihn |
-| RECEIVER | sechzehn Empfängerkanäle mit Verlauf, die Digitalkanäle, LIVE / FRAME LOST / FAILSAFE / KEIN SIGNAL | S.BUS an einem Programmierport per PIO (Programmable Input/Output) empfangen und dekodiert; andere Busse empfangen, nicht dekodiert |
-| MOTOR & ESC > PROGRAMMIEREN | [ESC-Programmierprofile](docs/EscProfiles-de.md) für Gasknüppel-Menüs: 74 Familien, 462 Modelle; [die ESC-Signalleitung](docs/EscWire-de.md): AM32, Bluejay, BLHeli_S und ESCape32, aus einer Verhaltensspezifikation geschrieben, ohne Zugriff auf die Firmware-Quellen. SimonK wird nicht unterstützt | Funktion umgesetzt. Profile sind eingebaut und werden aus `/BENCH/ESC/CONF/` auf der Karte gelesen. Die [Stick-Programmierung](docs/StickProgramming-de.md) führt 26 davon unter ESC STICK mit dem simulierten ESC des Panels aus. Sie fordert bei Bedarf zum Betätigen des Jumpers oder Tasters eines Kontronik-ESC auf. Die Parametertabellen enthalten Daten; sie implementieren kein Leitungsprotokoll und erscheinen nicht als Zeilen in einer Liste unter PROGRAMMIEREN |
-| BALANCE | Blattzahl, Korrekturmasse und -winkel, Anleitungen zur Sensorplatzierung | Bildschirm gebaut; Beschleunigungssensor und Indexsensor sind nicht bestückt, es wird also nichts gemessen |
-| BATTERY | Zellenspreizung und Bewertung | Bildschirm gebaut; aus einem Modell gezeichnet |
+| SUPPLY | der PD mini, ein USB-PD-Netzteil (USB Power Delivery): Spannung und Strombegrenzung einstellen, Ausgang schalten, V, A und W als Grafik anzeigen und aufzeichnen | Bildschirm gebaut; der IOmcu steuert den PD mini über einen PIO-UART (Programmable Input/Output, Universal Asynchronous Receiver-Transmitter), wenn PD mini in den OPTIONEN von SUPPLY auf EIN steht; andernfalls simuliert das Panel ihn |
+| RECEIVER | bis zu sechzehn Empfängerkanäle mit Verlauf, die Digitalkanäle, LIVE / FRAME LOST / FAILSAFE / KEIN SIGNAL; Servo-PWM-Ausgänge, die dem Empfänger folgen (PASS-THROUGH) | S.BUS, SUMD, CRSF, EX Bus und PPM an einem Programmierport empfangen und dekodiert; S.BUS, SUMD und PPM von Empfängern an einem Prüfstand gelesen ([Empfängerbusse](docs/Receivers-de.md)) |
+| MOTOR & ESC > PROGRAMMIEREN | [ESC-Programmierprofile](docs/EscProfiles-de.md) für Gasknüppel-Menüs: 74 Familien, 462 Modelle; [die ESC-Signalleitung](docs/EscWire-de.md): AM32, Bluejay, BLHeli_S und ESCape32, aus einer Verhaltensspezifikation geschrieben, ohne Zugriff auf die Firmware-Quellen; [YGE-ESCs](docs/YgeProgramming-de.md) über das Telemetriekabel. SimonK wird nicht unterstützt | Funktion umgesetzt. Profile sind eingebaut und werden aus `/BENCH/ESC/CONF/` auf der Karte gelesen. Die [Stick-Programmierung](docs/StickProgramming-de.md) führt 26 davon unter ESC STICK an einem ESC aus, den der PD mini versorgt. Sie fordert bei Bedarf zum Betätigen des Jumpers oder Tasters eines Kontronik-ESC auf. Ein ESC, ein Flycolor FlyDragon Lite 40A, hat sein Menü an einem Prüfstand durchlaufen. Die Parametertabellen enthalten Daten; sie implementieren kein Leitungsprotokoll und erscheinen nicht als Zeilen in einer Liste unter PROGRAMMIEREN |
+| BALANCE | Blattzahl, Korrekturmasse und -winkel, Anleitungen zur Sensorplatzierung | Bildschirm gebaut; die Messwerte kommen vom kabellosen [Auswuchtmodul](docs/Nodes-de.md#das-auswuchtmodul), und ohne verbundenes Modul zeigt die Seite feste Werte mit der Marke SIMULIERT |
+| BATTERY | Zellenspreizung und Bewertung | Bildschirm gebaut; keine Platine misst Zellen, die Seite zeigt deshalb KEIN AKKU |
 | LOGS | CSV-Dateien auf der Karte durchsehen, importieren und als Grafik anzeigen; Läufe werden in ARMED oder bei eingeschaltetem Netzteilausgang unter `BENCH/LOGS` aufgezeichnet, Tests unter `USER/LOGS` (vorgegebene Ordner); beide Arten lassen sich unter SETUP > SD CARD ein- und ausschalten sowie konfigurieren | gebaut |
 | FILES | SD-Karte (Secure Digital) in zwei Bereichen: Dateien kopieren, verschieben, umbenennen und löschen, Ordner und leere Textdateien anlegen, Dateiinformationen anzeigen; Schreibzugriffe nur bei SAFE und ohne geöffnete Aufzeichnungsdatei; die eigenen Ordner des Prüfstands und die vom Logger geschriebenen Dateien sind geschützt | Bildschirm gebaut und auf dem Host getestet; öffnet aus Logs und aus Setup |
 | WI-FI | Funkmodul des Panels, nur bei geöffneter Seite und für Update-Prüfungen eingeschaltet: eigener WLAN-Hotspot (WPA2 (Wi-Fi Protected Access 2), 2,4GHz Kanal 6, 1 Client) oder gespeichertes Heimnetz (WPA2 oder WPA3 personal); die Browserseite lädt einzelne Dateien oder die gesamte Karte als ZIP-Datei herunter und lädt eine Panel-Firmware hoch; zur Installation die Taste am Panel 2s halten | gebaut und auf dem Host getestet; ein Download von 16MiB lief in einem Heimnetz mit 688-757kB/s; Reichweite nicht gemessen |
-| UPDATES | sucht auf GitHub das neueste Panel-Release (STABLE oder TESTING), erinnert einmal je Start und lädt es über HTTPS herunter; Installation nach 2s Halten; installiert die im Panel enthaltene IOmcu-Firmware ebenfalls nach 2s Halten auf dem IOmcu; die Images des C6 und der Funkgeräte aus dem Release, das das Panel ausführt, lädt es bei Bedarf in den PSRAM und prüft sie gegen die SHA256SUMS des Release, oder liest sie aus `BENCH/UPDATES` der SD-Karte | gebaut und auf dem Host getestet; die Dauer einer Prüfung und eines Downloads in einem echten Netz ist nicht gemessen |
+| UPDATES | führt in sechs Schritten durch Panel, IOmcu, C6-Funk, Dial, Leistungsmodul und Auswuchtmodul, mit einem 2s-Halten auf der Karte des laufenden Schritts; sucht auf GitHub das neueste Panel-Release (STABLE oder TESTING), erinnert einmal je Start, lädt es über HTTPS herunter und installiert es; sendet das IOmcu-Image, das das Panel enthält, und die Images des C6 und der Geräte aus dem Release, das es ausführt, bei Bedarf in den PSRAM geladen und gegen die SHA256SUMS des Release geprüft oder aus `BENCH/UPDATES` der SD-Karte gelesen | gebaut und auf dem Host getestet; die Dauer einer Prüfung und eines Downloads in einem echten Netz ist nicht gemessen |
 | OUTPUTS | zeigt die den IOmcu-Pins zugeordneten Protokolle und die jeweils angesteuerten Pins; die maßstäbliche Platinenzeichnung unter OUTPUTS zeigt, wo die Leitungen anzuschließen sind | gebaut und auf dem Host getestet |
 | SETUP | Einstellungen im dunklen oder hellen Design, gespeichert im NVS (Non-Volatile Storage) | gebaut |
 | SETUP > PANEL | `Zeitzone` (10 Zonen, standardmäßig BERLIN) bestimmt die Zeitzone für gespeicherte und angezeigte Zeitstempel von Dateien. Die Uhr ist nach jedem Einschalten ungestellt. Bei jeder Verbindung mit dem Heimnetz wird sie einmal innerhalb von 30000ms per SNTP (Simple Network Time Protocol) von `pool.ntp.org` gestellt. `Bilddrehung` dreht Bild und Touch um 180° | gebaut und auf dem Host getestet; die Platine hat keinen RTC-Chip (Real-Time Clock); ein gedrehtes Bild auf SERVO LIVE im Sweep brauchte 3,8 bis 4,8ms (TURN) bei 30,2fps, ungedreht 39 bis 45fps; 180° im Stillstand ist nicht gemessen |
+
+## Displaywechsel: ESP32-P4-Panel ab 0.23.0
+
+Ab 0.23.0 verwendet das Panel die 7-Zoll-Displayplatine mit ESP32-P4 von
+Waveshare (ESP32-P4-WIFI6-Touch-LCD-7B, 1024 x 600 Pixel, MIPI DSI, ESP32-C6
+für WLAN).
+Bis 0.22 verwendet es die 7-Zoll-Displayplatine mit ESP32-S3 von Waveshare
+(ESP32-S3-Touch-LCD-7, 800 x 480 Pixel).
+
+- 0.22 ist die letzte Release-Linie für das ESP32-S3-Panel; ihr neuestes
+  Release ist 0.22.1. Einem ESP32-S3-Panel werden nur 0.22.x-Patch-Releases
+  angeboten.
+- 0.23.0 ist das erste Release für das ESP32-P4-Panel, ein Testing-Release.
+  Seine Bedienoberfläche ist für 1024 x 600 neu aufgeteilt; sie ist nicht
+  das hochskalierte 800-x-480-Layout.
+- Die ESP32-P4-Platine braucht die Chip-Revision 3.2 (ESP-IDF v6.1).
+- Beide Panels nutzen denselben IOmcu, dieselbe IO-Platine und dieselbe CAN-Verbindung.
+- Auf der ESP32-P4-Platine liegt der Heartbeat an IO28. Der Drehknopf nutzt
+  IO30 (SDA) und IO31 (SCL). Alle drei liegen auf der 12-poligen Stiftleiste P3.
 
 ## Bauen
 
@@ -103,30 +161,6 @@ Framework) v6.1, die IOmcu-Firmware pico-sdk 2.0 oder neuer
 [Bauen](https://github.com/subtilitas/rcbench/wiki/Building-de) beschreibt
 Toolchains, Befehle und die CI-Gates (Continuous Integration).
 
-## Dokumentation
-
-Das [Wiki](https://github.com/subtilitas/rcbench/wiki) wird auf Englisch und
-Deutsch aus [`docs/`](docs) erzeugt. Bearbeite die Dateien im Repository;
-die Wiki-Seiten werden beim Veröffentlichen überschrieben.
-
-| Seite | Inhalt |
-| --- | --- |
-| [Worum es geht](https://github.com/subtilitas/rcbench/wiki/Manifest-de) | Anforderungen und ihre Umsetzung |
-| [Bench configurator](https://subtilitas.github.io/rcbench/) | Webseite, Deutsch und Englisch: Wähle Funktionen oder Teile aus. Daraus entstehen Teileliste, Einkaufsliste mit Herstellerseiten und Links zur Websuche, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle für diesen Aufbau |
-| [Web-Flasher](https://subtilitas.github.io/rcbench/flash/) | Webseite, Deutsch und Englisch, Chrome oder Edge auf einem Desktop-Computer: schreibt die Firmware eines Release oder eine lokale Datei über Web Serial auf das Panel und die Funkgeräte und über WebUSB auf die IOmcu, mit Prüfung durch Zurücklesen |
-| [Log-Viewer](https://subtilitas.github.io/rcbench/logs/) | Webseite, Deutsch und Englisch: zeigt eine Lauf-Datei des Prüfstands (LIMIT RUN, RUDDER AUTO, AUTOMATISCHER TEST, SERVO, MOTOR, SUPPLY) oder jede andere CSV-Datei nach den Leseregeln des Panels als Grafik, eine Spur je Spalte über der Zeit des Laufs oder dem Puls einer XY-Datei, mit Cursor und Zoom; vergleicht bis zu 4 Dateien einer Art mit den Kennzahlen des Panels in einer Tabelle; speichert die Grafik als PNG-Datei; die Dateien bleiben im Browser |
-| [Inlay-Creator](https://subtilitas.github.io/rcbench/inlay/) | Webseite, Deutsch und Englisch: entwirft die Einlage einer Transportbox für den Bench und seine Nodes aus dem Innenmaß der Box und den gewählten Elementen, mit einem Plan zum Anordnen (Ziehen, X, Y, Drehung, Tiefe), Prüfungen auf außerhalb, Überlappung und dünne Stege und STEP- und STL-Export; der Entwurf steht im Link |
-| [Panel-Hilfe](https://subtilitas.github.io/rcbench/help/de/index.html) | Webseite, Deutsch und Englisch: jede Seite des Panels mit Screenshots ihrer Zustände, Anzeigen und Bedienmöglichkeiten |
-| [C-API-Referenz](https://subtilitas.github.io/rcbench/api/) | Webseite, Englisch: die Programmierschnittstelle (API) von `shared/`, `protocols/`, der Firmware von Panel, IOmcu, Dial und Nodes und dem Kern des Touch-Injectors, von Doxygen aus den Kommentaren im Quelltext erzeugt |
-| [Bauen](https://github.com/subtilitas/rcbench/wiki/Building-de) | Toolchains, Befehle, CI |
-| [Den Link in Betrieb nehmen](https://github.com/subtilitas/rcbench/wiki/Bringup-de) | die beiden Platinen verkabeln und den Bus prüfen |
-| [Bildschirme](https://github.com/subtilitas/rcbench/wiki/Screens-de) | den Prüfstand bedienen |
-| [Erster Lauf auf der Hardware](https://github.com/subtilitas/rcbench/wiki/FirstRun-de) | die Prüfungen beim ersten Einschalten beider Platinen |
-| [Sprache der Oberfläche](https://github.com/subtilitas/rcbench/wiki/Language-de) | Englisch oder Deutsch auf dem Panel |
-| [Auswuchten](https://github.com/subtilitas/rcbench/wiki/Balance-de) · [Servoverfahren](https://github.com/subtilitas/rcbench/wiki/Servo-de) · [Empfängerbusse](https://github.com/subtilitas/rcbench/wiki/Receivers-de) | die Messungen |
-| [Sicherheit](https://github.com/subtilitas/rcbench/wiki/Safety-de) | Stoppmechanismen und die nötige externe Schaltung |
-| [Der Link](https://github.com/subtilitas/rcbench/wiki/Link-de) · [OpenYGE](https://github.com/subtilitas/rcbench/wiki/OpenYGE-de) · [Performance](https://github.com/subtilitas/rcbench/wiki/Performance-de) · [DShot und die Output-Treiber](https://github.com/subtilitas/rcbench/wiki/DShot-de) · [ESCs mit BLHeli_32-Firmware](https://github.com/subtilitas/rcbench/wiki/BLHeli32-de) | Firmware-Referenz |
-
 ## Module
 
 Ein Modul ist ein eigenes Board, das über Bluetooth LE (Low Energy, BLE) mit
@@ -142,8 +176,7 @@ die Einstellungen, die jedes Modul selbst führt.
 | <img src="hardware/mechanical/renders/pcb/gy291_adxl345.png" alt="GY-291 ADXL345 breakout" width="96"><br>ADXL345-Auswuchtmodul | [Waveshare ESP32-C6-Zero](https://www.waveshare.com/wiki/ESP32-C6-Zero) mit einem GY-291-Breakout (ADXL345) | Misst die Vibration ohne Indexsensor: die Amplitude bei 1x, keine Phase. | [Das ADXL345-Auswuchtmodul](docs/Nodes-adxl345-de.md) |
 | <img src="hardware/mechanical/renders/pcb/es3c28p.png" alt="ES3C28P board" width="96"><br>Anzeigemodul | [LCDWIKI ES3C28P](https://www.lcdwiki.com/2.8inch_ESP32-S3_Display) mit einem MATEK I2C-INA-BM | Ist das Leistungsmodul mit einem 2,8"-Touchscreen, der Spannung, Strom und Leistung mit ihren Höchst- und Tiefstwerten zeigt. | [Das Anzeigemodul](docs/Nodes-de.md#das-anzeigemodul), [Der Bildschirm des Anzeigemoduls und die eigenen Einstellungen der Module](docs/Nodes-setup-de.md) |
 | <img src="hardware/mechanical/renders/pcb/esp32_s3_lcd_185.png" alt="ESP32-S3-Touch-LCD-1.85 board" width="96"><br>rundes Modul | [Waveshare ESP32-S3-Touch-LCD-1.85](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85), rundes Display mit 360 × 360 Pixeln | Läuft in der Rolle POWER (Vorgabe) oder ANGLE, gewählt im eigenen SETUP. | [Die Bildschirme des runden Moduls](docs/Nodes-round-de.md) |
-| <img src="hardware/mechanical/renders/pcb/esp32_c6_lcd_147.png" alt="ESP32-C6-Touch-LCD-1.47 board" width="96"><br>C6-1.47-Modul | [Waveshare ESP32-C6-Touch-LCD-1.47](https://www.waveshare.com/wiki/ESP32-C6-Touch-LCD-1.47), Display mit 172 × 320 Pixeln | Läuft in der Rolle ANGLE (Vorgabe) oder POWER, gewählt im eigenen SETUP. | [Das C6-1.47-Modul](docs/Nodes-c6147-de.md) |
-| Winkelmodul | das runde Modul oder das C6-1.47-Modul in der Rolle ANGLE | Flach an ein Ruder geklemmt, sendet es die Winkel des Ruders um 2 Achsen in Schritten von 0,01° alle 20ms. | [Das Winkelmodul am Panel](docs/Nodes-angle-de.md) |
+| Winkelmodul | das runde Modul in der Rolle ANGLE | Flach an ein Ruder geklemmt, sendet es die Winkel des Ruders um 2 Achsen in Schritten von 0,01° alle 20ms. | [Das Winkelmodul am Panel](docs/Nodes-angle-de.md) |
 | <img src="hardware/mechanical/renders/pcb/es3c28p.png" alt="ES3C28P board" width="96"><br>Servomodul (rsn9) | [LCDWIKI ES3C28P](https://www.lcdwiki.com/2.8inch_ESP32-S3_Display) neben dem rsn9-Carrier, einer Projektplatine mit einem RP2354B als IOmcu | Ergänzt den Prüfstand um 9 Servoports, S1 bis S9, mit einer Servoschiene, die das Panel schaltet. | [Das Servomodul in den Bildschirmen des Prüfstands](docs/RemoteServo-de.md), [Der Bildschirm des Servomoduls](docs/Nodes-servo-de.md) |
 | <img src="hardware/mechanical/renders/pcb/core2350b.png" alt="Core2350B board" width="96"><br>Servomodul (Core2350B) | [LCDWIKI ES3C28P](https://www.lcdwiki.com/2.8inch_ESP32-S3_Display) neben einem [Waveshare Core2350B](https://www.waveshare.com/wiki/Core2350B0) als IOmcu | Ergänzt den Prüfstand um dieselben 9 Servoports, S1 bis S9. | [Das Servomodul in den Bildschirmen des Prüfstands](docs/RemoteServo-de.md), [Der Bildschirm des Servomoduls](docs/Nodes-servo-de.md) |
 | <img src="hardware/mechanical/renders/parts/m5dial.png" alt="M5Stack Dial" width="96"><br>M5Stack Dial | [M5Stack Dial v1.1](https://docs.m5stack.com/en/core/M5Dial), rundes Display mit 240 × 240 Pixeln; die Dial-Firmware baut auch für das Guition JC3636K518C | Ist ein kabelloser Drehknopf für das Panel; sein Display zeigt, worauf der Knopf wirkt. | [Das M5Stack Dial](docs/Dial-de.md) |
@@ -157,7 +190,7 @@ Testabdeckung muss sowohl die Gesamtuntergrenze als auch die Untergrenze
 für jede Datei erreichen.
 
 <!-- coverage:start -->
-Zeilenabdeckung von `shared/` und `protocols/` durch die Host-Suite: **97,6%**, 148 429 von 152 038 Zeilen in 717 Dateien. CI schlägt unter 94% gesamt oder unter 85% in einer Datei fehl. Die Tabelle je Datei steht in [STATUS.md](STATUS.md#tests-and-ci).
+Zeilenabdeckung von `shared/` und `protocols/` durch die Host-Suite: **98%**. CI schlägt unter 94% gesamt oder unter 85% in einer Datei fehl, und wenn diese Zahl um mehr als 1 Prozentpunkt von der Messung abweicht. Die Tabelle je Datei steht in der Zusammenfassung jedes CI-Laufs und in seinem Artefakt `coverage`.
 <!-- coverage:end -->
 
 Sicherheitsmeldungen: [SECURITY.md](SECURITY.md).
@@ -182,7 +215,7 @@ eine eigene Lizenz des Rechteinhabers. Die Bedingungen stehen in
 daran angepassten Dial-STEP-Dateien und die Buchstabenumrisse auf den
 Platinenmodellen bleiben unter der MIT-Lizenz.
 
-- **DejaVu Sans Mono.** Die sieben Fonttabellen unter `shared/gfx/` sind
+- **DejaVu Sans Mono.** Die acht Fonttabellen unter `shared/gfx/` sind
   Glyphen-Bitmaps, die `tools/gen_font.py` aus DejaVu Sans Mono erzeugt, unter
   dem Bitstream Vera Fonts Copyright ([NOTICE](NOTICE)). Es wird keine
   Fontdatei weitergegeben.

@@ -195,8 +195,9 @@ The limit run searches for mechanical binding at each end of an installed servo'
 1. Tap OPTIONS in the footer, then MODE to choose SEARCH ONLY or SEARCH + PROGRAM.
 2. With PORT on PROG PORT, tap SERVO on the READY card and pick KST/CHASERVO, HITEC D SERIES or HITEC CLASSIC, the programmer the run's sessions go to. The pick is LIMIT RUN's own and is saved; RUDDER AUTO keeps its own. With KST/CHASERVO, set SERVO PULSES to KEEP or 1000-2000. It starts at KEEP.
 3. Tap the home tag to go back to LIMIT RUN.
-4. Hold HOLD 2s: ARM + START in the footer. It sets a PD mini to 5.0V. From SAFE it switches PORT PWM on, then PROG 5V or the PD mini's output, waits up to 1000ms for them to read back ON, the PD mini at 5.0V, arms, waits up to 500ms for ARMED, and starts the run. A tap or a shorter hold starts nothing and shows `Hold 2s to switch the port and its supply on, ARM and start the limit run.` in the alert band.
-5. While the run runs, the hold reads STOP RUN. The state lines show the phase, the side and the pulse. After the run's last command the bench is SAFE again; PROG 5V stays on, and a PD mini stays at 5.0V.
+4. With an angle node: hold ARM on LIVE first, the control surface still free. The servo moves to PULSE CENTER at its own speed. Clip the node on once the servo stands there, then open LIMIT RUN; the servo stays where it is. After a STOP, a FAIL or an error take the node off before the next ARM and do this again.
+5. Hold HOLD 2s: ARM + START in the footer. It sets a PD mini to 5.0V. From SAFE it switches PORT PWM on, then PROG 5V or the PD mini's output, waits up to 1000ms for them to read back ON, the PD mini at 5.0V, arms, waits up to 500ms for ARMED, and starts the run. A tap or a shorter hold starts nothing and shows `Hold 2s to switch the port and its supply on, ARM and start the limit run.` in the alert band.
+6. While the run runs, the hold reads STOP RUN. The state lines show the phase, the side and the pulse. After the run's last command the bench is SAFE again; PROG 5V stays on, and a PD mini stays at 5.0V.
 
 The left card shows the mode, then the output and the meter: `OUTPUT PROG PORT 1 GPIO 13, CURRENT INA3221 0x41 CH2` or `OUTPUT SERVO PWM GPIO 2, CURRENT INA3221 0x40 CH1`. LOW END and HIGH END hold the ends the last run found, in us, or `FREE`. The state lines under them name the step under way, why the hold is refused, and the last result with its file.
 
@@ -264,7 +265,7 @@ At the bench's standard outputs, LIMIT RUN is SEARCH ONLY: MODE is locked in the
 
 The run writes in sessions of the [servo programmer](servo-programmer.md):
 
-1. The servo goes back to the center for 1000ms.
+1. The servo goes back to the center by a ramp and stays there for 1000ms. The ramp takes 1.0s for the larger of PULSE CENTER - PULSE MIN and PULSE MAX - PULSE CENTER, at most 500us in 1.0s: 500us on STANDARD PWM, WIDE and HELI CYCLIC, 350us on HELI TAIL 760, 100us on NARROW 760.
 2. The run switches the bench to SAFE.
 3. CONNECT reads the servo.
 4. One write, with every limit check of the programmer.
@@ -302,7 +303,7 @@ Hitec has no pulse registers, so SERVO PULSES is locked. The run uses an unmeasu
 
 ### What ends a limit run
 
-Each of these ends the run as ABORTED, with the output off and the servo released:
+Each of these ends the run as ABORTED, with the output off and the bench SAFE. The pulse ends where it stands; the servo makes no move to the center:
 
 - STOP RUN, STOP, a switch to SAFE, a lost link, leaving the screen, a change to the servo's settings;
 - the INA3221 ceasing to be the meter, or no INA3221 window for 200ms (`no INA3221 window for 0.2s`);
@@ -313,7 +314,7 @@ Each of these ends the run as ABORTED, with the output off and the servo release
 - a change to the supply's set points or output, outside the programmer's sessions, a PD mini first heard after the start among them, its output on or off; during a search, the rail more than 1.0V from the run's first window. A carrier programming-port run monitors PROG 5V instead;
 - at a later session, another servo, or REVERSION, the pulses or the range of values changed (`servo holds other values`).
 
-A run that ends while it waits for ARMED also switches the bench to SAFE.
+A FAIL ends the pulse the same way. After FOUND, FREE and PASS the servo first returns to the center, `TO CENTER` on the left card. A STOP or STOP RUN on that way switches every output off at once and keeps the result: the card reads `ENDED ON THE WAY BACK`. A lost angle source ends nothing there; an error ends the run as ABORTED. At the next ARM a servo left at an end moves to the center at its own speed.
 
 ![A run stopped after a write](view:servo-limrun-stopped)
 

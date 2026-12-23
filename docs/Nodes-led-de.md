@@ -64,6 +64,4 @@ sendet diese Reihenfolge. Blau und Weiß sind in beiden Reihenfolgen
 gleich.
 
 Die anderen Modulboards steuern keine Status-LED. Die Pintabellen des
-ES3C28P (Anzeigemodul, Servomodul) und des Waveshare 1.85 nennen keine;
-die zwei roten LEDs des Waveshare C6-1.47 hängen an seiner Versorgung und
-seinem Lader, an keinem GPIO.
+ES3C28P (Anzeigemodul, Servomodul) und des Waveshare 1.85 nennen keine.

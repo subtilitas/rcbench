@@ -330,6 +330,7 @@ static bool at_or_past(uint8_t s, uint16_t us)
 void rauto_search_window(servo_rauto_t *r, uint16_t ma, uint32_t at_ms)
 {
     if (r->s_hold || r->lf.state != SERVO_LIMIT_RUNNING
+        || servo_ramp_moving(&r->ramp)
         || !due(at_ms, r->s_from_ms, SERVO_LIMRUN_RETURN_MS)) {
         return;
     }
@@ -357,10 +358,22 @@ void rauto_search_window(servo_rauto_t *r, uint16_t ma, uint32_t at_ms)
     go_to(r, cmd, at_ms);
 }
 
+void rauto_search_arrived(servo_rauto_t *r, uint32_t now_ms)
+{
+    if (r->s_hold) {
+        return;                     /* the hold waits from move_ms */
+    }
+    if (r->lf.started) {
+        servo_limit_resume(&r->lf, now_ms);
+    } else {
+        r->s_from_ms = now_ms;
+    }
+}
+
 void rauto_search_step(servo_rauto_t *r, uint32_t now_ms,
                        const servo_rauto_in_t *in)
 {
-    if (!r->s_hold) {
+    if (!r->s_hold || servo_ramp_moving(&r->ramp)) {
         return;
     }
     if (r->s_via) {

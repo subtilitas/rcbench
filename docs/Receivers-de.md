@@ -442,12 +442,14 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    einem IOmcu vor Link 4.58 abgelehnt (`Durchleitung: PPM braucht einen IOmcu
    ab 4.58.`; das Panel fragt diesen IOmcu nichts). Bei S.BUS auch die
    Skala wählen ([Skala](#skala)); die Durchleitung decodiert in ihr.
-2. Auf OUTPUTS in der Übersicht (Protokoll OFF) einen Servo-PWM-Ausgang
+2. Auf RECEIVER den Reiter ZUORDNEN öffnen und einen Servo-PWM-Ausgang
    antippen. Seine Liste nennt den Ausgang und bietet K 1 bis K 16, UMKEHREN
    und ENTFERNEN. Der Ausgang folgt dem angetippten Empfängerkanal: die 1000us
    bis 2000us des Empfängers werden auf die Pulsgrenzen des Ausgangs
    skaliert. Ein Gas-Ausgang, ein DShot-Ausgang und ein PPM-Ausgang nehmen
-   keinen Kanal. Die Zuordnung steht in den Einstellungen des Panels und
+   keinen Kanal und stehen nicht auf dem Reiter. Auf einem Board, dessen Bildschirm OUTPUTS
+   das Raster zeigt, öffnet ein Tipp auf den Ausgang in der Übersicht (Protokoll
+   OFF) dieselbe Liste. Die Zuordnung steht in den Einstellungen des Panels und
    bleibt nach einem Neustart.
 3. Auf RECEIVER DURCHLEITUNG antippen. Sie zeigt EIN in Grün, sobald der IOmcu
    sie freigibt; der rechte Platz zeigt den Zustand und, wenn es einen gibt,
@@ -566,7 +568,7 @@ hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
 Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
 
 Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
-decodiert; die Liste auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
+decodiert; die Liste auf RECEIVER und auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
 OUTPUTS-Page; das Pulstiming am Pin und die Latenzwerte sind nicht gemessen.
 
 ### Empfänger am Prüfstand

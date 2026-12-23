@@ -1,8 +1,7 @@
 /**
  * @file nc_lcd.h
  * @brief The node core's display: one interface for the ILI9341V of the
- *        ES3C28P, the GC9A01 of the M5Stack Dial, the JD9853 of the
- *        Waveshare ESP32-C6-Touch-LCD-1.47 and the ST77916 of the
+ *        ES3C28P, the GC9A01 of the M5Stack Dial and the ST77916 of the
  *        Guition JC3636K518C, picked by the board header (NC_BOARD_LCD).
  *
  * The caller draws a whole frame of NC_LCD_W x NC_LCD_H RGB565 pixels in
@@ -12,8 +11,8 @@
  * and sends it.  On the GC9A01 and the ST77916 each strip waits for its
  * transfer's end (at most NC_LCD_STRIP_TIMEOUT_MS); a strip that timed
  * out is waited for (at most NC_LCD_LATE_MS) before the buffer is written
- * again.  On the ILI9341V and the JD9853 the window commands before a
- * strip wait for the strip before it to leave.
+ * again.  On the ILI9341V the window commands before a strip
+ * wait for the strip before it to leave.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -58,7 +57,7 @@ void nc_lcd_backlight(unsigned pct);
 
 /**
  * @brief Send a rectangle of a frame to the display, clipped to the screen.
- * @param fb the frame, the size in force (nc_lcd_size()), RGB565 pixels
+ * @param fb the frame, NC_LCD_W x NC_LCD_H RGB565 pixels
  * @param x  the first column
  * @param y  the first row
  * @param w  the columns
@@ -67,35 +66,3 @@ void nc_lcd_backlight(unsigned pct);
  *         NULL frame, or when a strip was refused or did not go
  */
 bool nc_lcd_flush_rect(const uint16_t *fb, int x, int y, int w, int h);
-
-/**
- * @brief The frame's size in force: NC_LCD_W x NC_LCD_H, swapped while the
- *        display is turned to landscape (nc_lcd_turn()).
- * @param w receives the width, pixels; NULL skips it
- * @param h receives the height, pixels; NULL skips it
- */
-void nc_lcd_size(int *w, int *h);
-
-#if defined(NC_LCD_TURNS) && NC_LCD_TURNS
-/**
- * @brief Turn the display: the memory access control of the turn
- *        (NC_LCD_MADCTL_*) and the window's offsets; the frame is then
- *        NC_LCD_H x NC_LCD_W in landscape.  Waits for the colour transfers
- *        queued before it.  The next flush must send a whole frame drawn
- *        for the new size.
- * @param turn 0 portrait, 1 USB-C at the left, 2 USB-C at the right
- *             (nui.h's NUI_TURN_*); another is refused
- * @return true when the display took the command
- */
-bool nc_lcd_turn(unsigned turn);
-#endif
-
-#if NC_BOARD_LCD == NC_LCD_JD9853
-/**
- * @brief Put the display to sleep for the chip's deep sleep: the picture
- *        off, the panel in sleep in.  A reset (the next start's
- *        nc_lcd_init()) wakes it.
- * @return true when the display took both commands; false without one
- */
-bool nc_lcd_sleep(void);
-#endif

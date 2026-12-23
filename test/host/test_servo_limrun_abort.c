@@ -147,6 +147,7 @@ TEST_CASE(the_runs_own_timeouts_end_it)
     run_for(1u);
     g.bench_ms = 0xFFFFFFFFu;
     CHECK(run_to(SERVO_LIMRUN_PH_SAFE, RUN_MS));
+    to_arrived();
     run_for(SERVO_LIMRUN_RETURN_MS + SERVO_LIMRUN_BENCH_MS + 100u);
     CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_BENCH);
 
@@ -191,8 +192,8 @@ TEST_CASE(the_runs_own_timeouts_end_it)
 }
 
 /* Before every session the servo goes back to the center from the end the
- * search left it at, and SAFE is asked SERVO_LIMRUN_RETURN_MS later, not
- * sooner: a session never starts with the servo against an end.  A disarm
+ * search left it at, by the ramp, and SAFE is asked SERVO_LIMRUN_RETURN_MS
+ * after the ramp's last pulse, not sooner: a session never starts with the servo against an end.  A disarm
  * while it returns is the operator's and ends the run.  The read session
  * at the start holds PULSE CENTER the same way. */
 TEST_CASE(a_session_starts_with_the_servo_back_at_the_center)
@@ -202,20 +203,29 @@ TEST_CASE(a_session_starts_with_the_servo_back_at_the_center)
         CHECK(start());
         CHECK(run_to(SERVO_LIMRUN_PH_SEARCH, RUN_MS));
         CHECK(run_to(SERVO_LIMRUN_PH_SAFE, RUN_MS));
-        const uint32_t at = g.run.phase_ms;
+        const uint32_t from = g.run.phase_ms;
         /* The horn still out at the end the search reached. */
         CHECK(fabsf(g.servo.position_us - (float)CENTER) > 200.0f);
-        while (g.now - at < 20u) {
-            tick();
+        const uint16_t out = g.cmd;
+        if (k == 0) {
+            to_arrived();
+            CHECK_EQ(g.cmd, CENTER);
+            /* 500us in 1.0s, by the 20ms of one step. */
+            const uint32_t way = 2u * (uint32_t)abs((int)out - (int)CENTER);
+            CHECK(g.now - from + 40u >= way);
+            CHECK(g.now - from <= way + 40u);
+        } else {
+            idle_for(200u);                 /* in the middle of the ramp */
+            CHECK(g.cmd != CENTER);
         }
-        CHECK_EQ(g.cmd, CENTER);
+        const uint32_t at = g.run.phase_ms;
         CHECK(!servo_limrun_switching(&g.run));
         if (k == 1) {
             g.live = false;
             run_for(100u);
             CHECK(!servo_limrun_running(&g.run));
             CHECK_EQ(g.run.test_why, SERVO_TEST_AB_DISARMED);
-            CHECK_EQ(g.disarms, 1u);        /* the read session's */
+            CHECK_EQ(g.disarms, 2u);        /* the read session's, its end's */
             CHECK_EQ(g.offs, 1u);
             continue;
         }
@@ -470,8 +480,8 @@ TEST_CASE(the_supply_is_watched_in_safe_and_on_the_way_to_armed)
                 CHECK(!g.live);
                 CHECK(g.safe);
             } else {
-                /* Before SAFE is asked, as in a search: no SAFE asked. */
-                CHECK_EQ(g.disarms, disarms);
+                /* Before SAFE is asked, as in a search: asked now. */
+                CHECK_EQ(g.disarms, disarms + 1u);
             }
         }
     }
@@ -656,12 +666,12 @@ TEST_CASE(an_abort_behind_the_arm_leaves_the_bench_safe)
             CHECK(g.safe);
         }
     }
-    /* Aborted in a search, ARMED stays: SAFE is the operator's there. */
+    /* Aborted in a search: SAFE asked too, the pulse ends at once. */
     CHECK(to_phase(SERVO_LIMRUN_PH_PROBE));
     const unsigned disarms = g.disarms;
     servo_limrun_abort(&g.run, SERVO_TEST_AB_STOP, g.now);
     run_for(100u);
-    CHECK_EQ(g.disarms, disarms);
+    CHECK_EQ(g.disarms, disarms + 1u);
 }
 
 /* --- the meter's silence ------------------------------------------------- */

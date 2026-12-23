@@ -35,8 +35,7 @@ def renderer(tmp_path_factory):
 def images(renderer, tmp_path, monkeypatch, capsys):
     """A scratch image folder holding the English render of one scene."""
     monkeypatch.setattr(rt, "build", lambda tmp, sources, name: renderer)
-    assert run(monkeypatch, NAME, "--lang", "en", "--board", "ws185",
-               "--dir", str(tmp_path)) == 0
+    assert run(monkeypatch, NAME, "--lang", "en", "--dir", str(tmp_path)) == 0
     assert f"wrote {tmp_path / PNG}" in capsys.readouterr().out
     return tmp_path
 
@@ -49,8 +48,8 @@ def run(monkeypatch, *args):
 
 def check(monkeypatch, images):
     """Run --check on the one image of the scratch folder."""
-    return run(monkeypatch, NAME, "--lang", "en", "--board", "ws185",
-               "--dir", str(images), "--check")
+    return run(monkeypatch, NAME, "--lang", "en", "--dir", str(images),
+               "--check")
 
 
 def test_a_written_image_passes_the_check(images, monkeypatch, capsys):
@@ -102,8 +101,7 @@ def test_a_missing_image_fails(images, monkeypatch, capsys):
 
 def test_the_german_image_goes_into_the_de_folder(images, monkeypatch):
     """German renders are written under de/."""
-    assert run(monkeypatch, NAME, "--lang", "de", "--board", "ws185",
-               "--dir", str(images)) == 0
+    assert run(monkeypatch, NAME, "--lang", "de", "--dir", str(images)) == 0
     assert (images / "de" / PNG).is_file()
 
 
@@ -117,47 +115,18 @@ def test_an_unknown_name_stops_the_tool(renderer, monkeypatch):
 
 def test_an_output_file_takes_one_scene_and_one_language(
         renderer, monkeypatch, tmp_path):
-    """--output needs one language and one board; with both it writes."""
+    """--output needs one language; with it the file is written."""
     monkeypatch.setattr(rt, "build", lambda tmp, sources, name: renderer)
     with pytest.raises(SystemExit):
-        run(monkeypatch, NAME, "--board", "ws185", "-o",
-            str(tmp_path / "x.png"))
-    with pytest.raises(SystemExit):
-        run(monkeypatch, NAME, "--lang", "de", "-o", str(tmp_path / "x.png"))
-    assert run(monkeypatch, NAME, "--lang", "de", "--board", "ws185", "-o",
+        run(monkeypatch, NAME, "-o", str(tmp_path / "x.png"))
+    assert run(monkeypatch, NAME, "--lang", "de", "-o",
                str(tmp_path / "x.png")) == 0
     assert (tmp_path / "x.png").is_file()
 
 
 def test_every_scene_has_its_two_committed_images():
-    """docs/img holds each board's scenes in English and in German."""
-    for prefix, _, scenes in rt.BOARDS.values():
-        for name in scenes:
-            for sub in rt.LANGS.values():
-                path = rt.REPO / "docs" / "img" / sub / f"{prefix}-{name}.png"
-                assert path.is_file(), path
-
-
-def test_the_landscape_board_draws_the_home_boot_popups_and_calibrate():
-    """The turned frame shows the home, boot, popups and CALIBRATE only.
-
-    No SETUP screen, no POWER home, nothing the C6-1.47 sleeps through.
-    """
-    _, frame, scenes = rt.BOARDS["c6147l"]
-    assert frame == "land"
-    assert "angle" in scenes and "off-ask" in scenes and "boot" in scenes
-    assert not any(n.startswith("setup-") for n in scenes)
-    assert "meter" not in scenes
-    assert "cal-step" in scenes and "cal-edge" in scenes
-    assert "setup-name-digits" not in rt.BOARDS["c6147"][2]
-    assert "on-usb" not in rt.BOARDS["c6147"][2]
-    assert "switching-off" not in scenes
-
-
-def test_the_bottom_board_draws_home_boot_and_calibrate_in_portrait():
-    """USB-C BOTTOM renders the portrait frame with that ORIENTATION."""
-    prefix, frame, scenes = rt.BOARDS["c6147b"]
-    assert (prefix, frame) == ("c6bottom", "bottom")
-    assert {"boot", "angle", "cal-edge", "cal-result"} <= set(scenes)
-    assert "setup-turn" in rt.BOARDS["c6147"][2]
-    assert "setup-turn" not in rt.BOARDS["ws185"][2]
+    """docs/img holds the scenes in English and in German."""
+    for name in rt.SCENES:
+        for sub in rt.LANGS.values():
+            path = rt.REPO / "docs" / "img" / sub / f"{rt.PREFIX}-{name}.png"
+            assert path.is_file(), path

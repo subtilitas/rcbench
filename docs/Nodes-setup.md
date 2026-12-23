@@ -522,14 +522,14 @@ its entry. The list holds the roles of the node's image, by INFO's board
 and CONFIG's image kind (`devimg_node_roles()` in
 `shared/devupd/devimg_roles.c`; the node's own table is
 `firmware/node/main/node_roles.c`, and `test_devimg_board` holds the two
-to the same roles):
+to the same roles for every board an image is built for):
 
 | Board (INFO) | Image kind (CONFIG) | Roles listed |
 | --- | --- | --- |
 | C6-Zero (1) | 2 `rcbench-node-pwr`, 3 `rcbench-node-bal` | POWER NODE, BALANCE NODE |
 | ES3C28P (2) | 4 `rcbench-node-display` | POWER NODE alone: no list |
 | 1.85 (3) | 6 `rcbench-node-ws185` | POWER NODE, ANGLE NODE |
-| C6-1.47 (4) | 7 `rcbench-node-c6147` | POWER NODE, ANGLE NODE |
+| C6-1.47 (4), [discontinued](Nodes.md#the-discontinued-c6-147-node) | 7, older releases | POWER NODE, ANGLE NODE |
 
 - A tap without a list says why on the band: `NODE NOT LINKED: ITS
   SETTINGS CHANGE ONLY OVER THE LINK`, `OLD FIRMWARE` for a node whose
@@ -550,9 +550,9 @@ to the same roles):
   entries stay as they are, and the band shows no refusal.
 - The update image follows the image kind, not the role
   ([Building and flashing](Nodes.md#building-and-flashing)). UPDATES has
-  no row for a node in the ANGLE role: switched to POWER, the 1.85 and the
-  C6-1.47 take their image on POWER NODE's row, which reads 1.85 NODE
-  FIRMWARE and C6-1.47 NODE FIRMWARE for them.
+  no row for a node in the ANGLE role: switched to POWER, the 1.85
+  takes its image on POWER NODE's row, which reads 1.85 NODE FIRMWARE for
+  it.
 
 ### The packets
 

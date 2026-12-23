@@ -89,8 +89,25 @@ bool nsw_push(nsw_t *w, uint8_t op, uint8_t a, uint16_t b)
     w->fifo[w->n].op = op;
     w->fifo[w->n].a = a;
     w->fifo[w->n].b = b;
+    w->fifo[w->n].late = false;
     ++w->n;
     return true;
+}
+
+void nsw_stop(nsw_t *w, uint32_t cmd_seq)
+{
+    if (w == NULL) {
+        return;
+    }
+    for (unsigned k = 0; k < w->n; ++k) {
+        w->fifo[k].late = true;
+    }
+    w->cmd_late = cmd_seq;
+}
+
+node_srv_pw_why_t nsw_cmd_gate(const nsw_t *w, uint32_t seq, node_srv_pw_why_t gate)
+{
+    return seq == w->cmd_late ? NODE_SRV_PW_STOP : gate;
 }
 
 void nsw_source_failed(nsw_t *w, uint16_t gen)
@@ -115,12 +132,13 @@ bool nsw_waits(nsw_t *w, const node_srv_view_t *v)
     return w->n != 0u && w->fifo[0].op == RCNODE_OP_SRV_SOURCE;
 }
 
-bool nsw_pop(nsw_t *w, nsw_op_t *out)
+bool nsw_pop(nsw_t *w, node_srv_pw_why_t gate, nsw_op_t *out)
 {
     if (w == NULL || out == NULL || w->n == 0u) {
         return false;
     }
     *out = w->fifo[0];
+    out->gate = out->late ? NODE_SRV_PW_STOP : gate;
     --w->n;
     memmove(&w->fifo[0], &w->fifo[1], (size_t)w->n * sizeof w->fifo[0]);
     return true;

@@ -361,7 +361,10 @@ typedef struct {
 #define RCNODE_BOARD_C6_ZERO 1u  /**< Waveshare ESP32-C6-Zero */
 #define RCNODE_BOARD_ES3C28P 2u  /**< 2.8" ESP32-S3 display board, LCDWIKI ES3C28P */
 #define RCNODE_BOARD_WS185   3u  /**< Waveshare ESP32-S3-Touch-LCD-1.85, 360 x 360 round */
-#define RCNODE_BOARD_C6147   4u  /**< Waveshare ESP32-C6-Touch-LCD-1.47, 172 x 320 */
+#define RCNODE_BOARD_C6147   4u  /**< reserved: the discontinued Waveshare
+                                      ESP32-C6-Touch-LCD-1.47; nodes in use
+                                      send it, no other board takes the
+                                      number */
 /** @} */
 
 /**
@@ -921,7 +924,7 @@ typedef struct {
  *         switch the node had taken. @{ */
 #define RCNODE_ARMWHY_NONE     0u /**< no ARM failed since the node started or the last request */
 #define RCNODE_ARMWHY_NO_PANEL 1u /**< no BLE link, no KEEPALIVE within 300ms, or the ARM card gone before its hold */
-#define RCNODE_ARMWHY_STOP     2u /**< the last KEEPALIVE carries the STOP flag */
+#define RCNODE_ARMWHY_STOP     2u /**< the last KEEPALIVE carries the STOP flag, or a STOP came after the ARM */
 #define RCNODE_ARMWHY_NO_IOMCU 3u /**< the IOmcu silent, lost or not taken: not board 3 or 4 at link protocol 4.41 or later */
 #define RCNODE_ARMWHY_ROLES    4u /**< the roles are neither every role nor a non-empty set of THROTTLE and SURFACE */
 #define RCNODE_ARMWHY_OFF_OWED 5u /**< the all-off writes have not all been answered */

@@ -388,8 +388,8 @@ ASSERTED = {
             " && DEVIMG_PNODE_S3 == BLEOTA_KIND_NODE_POWER_S3"
             " && DEVIMG_DIAL_K518 == BLEOTA_KIND_DIAL_K518"
             " && DEVIMG_NODE_WS185 == BLEOTA_KIND_NODE_WS185"
-            " && DEVIMG_NODE_C6147 == BLEOTA_KIND_NODE_C6147"
-            " && DEVIMG_COUNT == BLEOTA_KIND_MAX + 1",
+            " && DEVIMG_COUNT == BLEOTA_KIND_NODE_C6147",
+            "DEVIMG_COUNT == BLEOTA_KIND_MAX",
         ),
         "shared/devupd/devupd_client.c": (
             "BLEOTA_CTRL_MAX <= BLEU_WRITE_MAX",
@@ -397,6 +397,9 @@ ASSERTED = {
         ),
     },
     "bleuart": {
+        "shared/plane/plane.c": (
+            "PLANE_ADDR_SIZE == BLEU_ADDR_TEXT_MAX",
+        ),
         "shared/ui/prn_index_build.c": (
             "PRN_INDEX_MAX < BLEU_MATCH_NONE",
         ),

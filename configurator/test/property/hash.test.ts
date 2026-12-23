@@ -172,8 +172,8 @@ test('1: format leaves out what the catalogue does not hold, and parse gives it 
 
 test('1 to 3: the node options survive format and parse under every combination of the walks', () => {
   const nodes = OPTION_VALUES.inaSource.flatMap((inaSource) =>
-    OPTION_VALUES.pnodeBoard.flatMap((pnodeBoard) => OPTION_VALUES.anodeBoard.map((anodeBoard) => ({ inaSource, pnodeBoard, anodeBoard }))));
-  assert.equal(nodes.length, 16);
+    OPTION_VALUES.pnodeBoard.map((pnodeBoard) => ({ inaSource, pnodeBoard })));
+  assert.equal(nodes.length, 6);
   const random = generator(SEED + 11);
   let count = 0;
   for (const options of OPTION_SETS) {
@@ -185,22 +185,22 @@ test('1 to 3: the node options survive format and parse under every combination 
         // A token stands in the link exactly for a value that is not the default.
         const tokens = new URLSearchParams(hash).get('o')?.split(',') ?? [];
         for (const [token, key, value] of [['inanode', 'inaSource', 'node'], ['pndisplay', 'pnodeBoard', 'es3c28p'],
-          ['pnround', 'pnodeBoard', 'ws185'], ['pnc6147', 'pnodeBoard', 'c6147'], ['anc6147', 'anodeBoard', 'c6147a']] as const) {
+          ['pnround', 'pnodeBoard', 'ws185']] as const) {
           assert.equal(tokens.includes(token), selection.options[key] === value, `${token} for ${hash}`);
         }
         count += 1;
       }
     }
   }
-  assert.equal(count, 16 * OPTION_SETS.length * 3);
+  assert.equal(count, 6 * OPTION_SETS.length * 3);
 });
 
-test('a link of the format before the nodes loads: no node token gives the defaults of the 3 node options', () => {
+test('a link of the format before the nodes loads: no node token gives the defaults of the 2 node options', () => {
   for (const hash of ['#v=1', '#v=1&f=escpow', '#v=1&f=escpow&o=xt90,pd', '#v=1&f=servo,escpow&p=ina228&o=osoyoo,xt90,pd,servo5v,stickina']) {
     const parsed = parseHash(hash, DEFAULT_OPTIONS);
     assert.deepEqual(parsed.unknown, [], hash);
-    const { inaSource, pnodeBoard, anodeBoard } = parsed.selection.options;
-    assert.deepEqual({ inaSource, pnodeBoard, anodeBoard }, { inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' }, hash);
+    const { inaSource, pnodeBoard } = parsed.selection.options;
+    assert.deepEqual({ inaSource, pnodeBoard }, { inaSource: 'wired', pnodeBoard: 'c6zero' }, hash);
     assert.equal(formatHash(parsed.selection, 'en', 'en', CATALOGUE), hash.slice(1), hash);
   }
 });
@@ -208,7 +208,7 @@ test('a link of the format before the nodes loads: no node token gives the defau
 test('4 and 5: every prefix and every suffix of the longest hash the page writes parses to a well-formed selection', () => {
   const full: Selection = {
     functions: SPACE.functions, owned: SPACE.selectable,
-    options: { connection: 'osoyoo', ina228Board: 'xt90', escPower: 'pd', servoPower: 'bench', stickBeep: 'ina3221', servoPort: 'outputs', inaSource: 'node', pnodeBoard: 'c6147', anodeBoard: 'c6147a' },
+    options: { connection: 'osoyoo', ina228Board: 'xt90', escPower: 'pd', servoPower: 'bench', stickBeep: 'ina3221', servoPort: 'outputs', inaSource: 'node', pnodeBoard: 'es3c28p' },
   };
   const hash = `#${formatHash(full, 'de', 'en', CATALOGUE)}`;
   for (let cut = 0; cut <= hash.length; cut++) {

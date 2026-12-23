@@ -249,7 +249,7 @@ TEST_CASE(a_stop_during_a_hitec_run_ends_it_with_every_output_off)
     CHECK_EQ(servo_screen_family_choices(), -1);
     CHECK_EQ(servo_screen_limit_family(), SERVO_LIMRUN_FAM_HITEC_D);
     const unsigned offs = hl.offs;
-    const unsigned releases = hl.releases;
+    const unsigned disarms = hl.disarms;
     press_stop();
     servo_screen_cancel_arm();
     hl.armed = false;
@@ -258,7 +258,7 @@ TEST_CASE(a_stop_during_a_hitec_run_ends_it_with_every_output_off)
     CHECK(!servo_screen_limit_running());
     CHECK(hl.offs > offs);
     CHECK(!hl.pd_out);
-    CHECK(hl.releases > releases);
+    CHECK(hl.disarms > disarms);        /* the pulse ends where it stands */
     CHECK_EQ(hl.cmd, 1500u);
     CHECK(!hl.armed);
     hl_ms(1000u);

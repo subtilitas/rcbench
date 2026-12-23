@@ -148,7 +148,7 @@ on a screen that drives an output:
 | A command to the control task into a full queue | 5ms per command |
 | The console line every 300 frames | about 11ms at 115200 baud, not measured |
 | Settings save | never on an ARMED bench, with an arm waiting, or with the supply on or an ON queued (`flash_gate_open()`) |
-| The servo programmer's look at the card (SERVO > PROGRAM) | one card status command or a mount, then the read of its record (`KST.TXT`); each card command is bounded by the driver's 1000ms, not measured |
+| The servo programmer's look at the card (SERVO > KST) | one card status command or a mount, then the read of its record (`KST.TXT`); each card command is bounded by the driver's 1000ms, not measured |
 | LOGS: the list, a log's open and its plot | counted as progress per directory entry and per read (`panel_card.c`); one read is bounded by the card driver, not measured |
 
 The bounded part, 50ms + 200ms + the copy + the paint, is about 300ms.
@@ -905,7 +905,7 @@ that drive the node.
 | Order | second: a local arm joins a node ARMED before; a run that needs the node while the local bench is ARMED is refused | first |
 | Holds per run | the panel's ARM hold | the panel's hold, and a 2s hold on the node's card: for LIMIT RUN and RUDDER AUTO one hold on the RUN card for the whole run (SRV_RUN, [The run grant](Nodes-servo.md#the-run-grant)); for every other run the ARM card's hold for each ARM of the node. The grant ends with the run, a STOP, every error, a latch, PANEL LOST, the link's end, the IOmcu silent 1000ms, an ARM or ACCEPT outside the run, and 30000ms of SAFE |
 | ACCEPT card | none | SRV_ACCEPT: a 2s hold on the node accepts the link and ends a STOP or PANEL LOST latch, and arms nothing. OUTPUTS, every SERVO function screen on a node port, SERVO NODE's TEST and BUS tabs, ESC wire and YGE ask it ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) |
-| STOP | the panel's STOP, the hardware STOP button: the heartbeat drops in the same control-task pass | the panel's STOP reaches it as SRV_STOP, the first write to go, and as the STOP flag on every KEEPALIVE until the STOP's reset; on the node's own screen RAIL OFF and PORT OFF act on the press; the stall rule (SRV_STALL) of a run stops it on the node: SERVO NODE's TEST at its Stall threshold for 20 windows of 50ms, LIMIT RUN and RUDDER AUTO at 1.00A for 8 windows (400ms), and the panel stops the run 2 windows past the node's rule |
+| STOP | the panel's STOP, the hardware STOP button: the heartbeat drops in the same control-task pass | the panel's STOP reaches it as SRV_STOP, the first write to go, and as the STOP flag on every KEEPALIVE until the STOP's reset; the node drops every ARM and ON that came before the STOP ([The panel's link](Nodes-servo.md#the-panels-link)); on the node's own screen RAIL OFF and PORT OFF act on the press; the stall rule (SRV_STALL) of a run stops it on the node: SERVO NODE's TEST at its Stall threshold for 20 windows of 50ms, LIMIT RUN and RUDDER AUTO at 1.00A for 8 windows (400ms), and the panel stops the run 2 windows past the node's rule |
 | DISARM, SAFE | ARM 0 on the control page | SRV_SAFE in the same control-task pass as the local DISARM, under the rules above |
 | Errors that end a run | every row of [Errors](#errors) | the node lost with an output live (link end, frames 500ms old); its channel stream 300ms old while ARMED; no channel command taken by the node for 450ms while ARMED and commanded off the center, or for 4000ms at it, and the bond lost under commands (LIVE, SWEEP, RUDDER, SERVO NODE's TEST); a page tunnel job of a session without an answer for 1000ms; the node's STOP, PANEL LOST, IOmcu loss, trip or fault while it is involved; the node ARMED without the panel's ARM; in a TEST, LIMIT RUN or RUDDER AUTO on node ports also a second late window within 10000ms and the panel's own stall judgment, and in LIMIT RUN and RUDDER AUTO a clipped current sample (the window's clip bit) and a pulse past the node channel's CHAN_CFG range. Each latches the panel's STOP: both SAFE, every output off |
 | Render-loop watchdog, 1000ms | while ARMED, the supply output on, the carrier's programming-port 5V live | while a SERVO run on a node port asks or runs, a TEST run from its ARM until the node reads SAFE, and while the node reads ARMED, ARM ASK or switching or its ARM card waits, whatever started it, ARM NODE alone with the bench SAFE included (`srv_pair_node_live()`) |
@@ -1381,7 +1381,9 @@ The rule:
   current limit is the hard ceiling. The rbmod carrier's fixed 5V has no
   current reading: MOVE SERVO is refused there.
 - The band's arm chip reads `SAFE MOVE` in amber on every screen while MOVE
-  SERVO is on, `SAFE PROG n` while the port is held (`ui_band_safe_drives()`).
+  SERVO is on, `SAFE PROG n` while a KST, HITEC, YGE or ESC wire session holds
+  a programming port, `SAFE PROG` while it holds another pin or a port of the
+  servo node (`ui_band_safe_drives()`, `prog_hold.h`).
 - The knob moves nothing while MOVE SERVO is on: the `-`/`+` keys and the
   keypad edit the position, the knob rule of a SAFE bench stays.
 - FIND STOP runs inside MOVE SERVO's loop and its consent: it drives the

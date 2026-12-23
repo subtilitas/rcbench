@@ -10,7 +10,8 @@ Covered: docs/ (the wiki source), README.md and README-de.md, STATUS.md, and
 the pages under hardware/; CONTRIBUTING.md, SECURITY.md and CHANGELOG.md for
 their links and anchors only.  A screenshot the web help (help/content) shows
 by view name counts as shown.  The wiki pages are additionally held to the
-sidebar and to having a German counterpart.  The `Who compiles what` table in
+sidebar, to the Home page of their language and to having a German
+counterpart.  The `Who compiles what` table in
 STATUS.md and docs/Building.md is derived from the three build files, and the
 screenshot count in STATUS.md from docs/img.  The stick pages' table of how
 a run ends is held to esc_stick_reason_is_fault().  A German page that
@@ -30,7 +31,7 @@ does not lapse with an edit.
 
 Prints one line per problem and exits 1 if there were any.  Frame-cost numbers
 are checked separately by `tools/frame_cost.py --check-doc`, and the coverage
-table by `tools/coverage.py --check`, because both of those have to run a
+figure by `tools/coverage.py --check`, because both of those have to run a
 measurement first.
 
 SPDX-License-Identifier: MIT
@@ -41,6 +42,8 @@ from __future__ import annotations
 import pathlib
 import re
 import sys
+
+import frame_cost
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
@@ -266,6 +269,18 @@ def check_sidebar(problems: list[str]) -> None:
             continue
         if page.name not in linked:
             problems.append(f"_Sidebar.md does not link {page.name}")
+
+
+def check_home(problems: list[str]) -> None:
+    """Home.md and Home-de.md each link every page of their language."""
+    for name, german in (("Home.md", False), ("Home-de.md", True)):
+        linked = {t.split("#")[0] for t in LINK_RE.findall(read(DOCS / name))}
+        for page in pages():
+            if (page.name in SIDEBAR_EXEMPT
+                    or page.name.endswith(DE_SUFFIX) != german):
+                continue
+            if page.name not in linked:
+                problems.append(f"{name} does not link {page.name}")
 
 
 def suites() -> list[str]:
@@ -1489,18 +1504,15 @@ CEILING_PAGES = (
 )
 
 
-def ci_ceilings(text: str) -> list[tuple[frozenset[str], int]]:
-    """(modes, ceiling) for every frame_cost.py call with --max-lines.
+# The step of ci.yml that holds the modes to the ceilings.
+CI_CEILING_RUN = re.compile(
+    r"^\s+run: python3 tools/frame_cost\.py --check$", re.M)
 
-    The calls are those in the CI workflow.
-    """
-    folded = re.sub(r"\n\s+(?=&&|--|[a-z])", " ", text)
-    out = []
-    for m in re.finditer(
-            r"tools/frame_cost\.py ([a-z0-9 -]*?)\s*--max-lines (\d+)",
-            folded):
-        out.append((frozenset(m.group(1).split()), int(m.group(2))))
-    return out
+
+def tool_ceilings() -> list[tuple[frozenset[str], int]]:
+    """(modes, ceiling) for every row of CEILINGS in tools/frame_cost.py."""
+    return [(frozenset(modes), ceiling)
+            for modes, ceiling in frame_cost.CEILINGS]
 
 
 def doc_ceilings(text: str, header: str, german: bool):
@@ -1532,27 +1544,32 @@ def doc_ceilings(text: str, header: str, german: bool):
 
 
 def check_ceilings(problems: list[str], ci_text: str | None = None,
-                   pages=None) -> None:
-    """Hold the ceiling table of the Performance pages to ci.yml.
+                   pages=None, ceilings=None) -> None:
+    """Hold the ceiling table of the Performance pages to the tool.
 
-    The table gives, for every mode CI holds, the ceiling CI holds it to,
-    and has no row CI does not run.  While CI holds no ceiling, the pages
-    carry no such table.
+    The table gives, for every group of modes in CEILINGS of
+    tools/frame_cost.py, its ceiling, and has no other row.  While the tool
+    holds no ceiling, the pages carry no such table.  ci.yml has to run the
+    tool's --check, which is what holds the modes to the ceilings.
 
     Args:
         problems: Receives one line per disagreement.
         ci_text: The text of ci.yml; the file in the tree when None.
         pages: (page, table header) pairs; the two Performance pages when
             None.
+        ceilings: (modes, ceiling) pairs; the tool's when None.
     """
-    calls = ci_ceilings(read(CI_YML) if ci_text is None else ci_text)
+    calls = tool_ceilings() if ceilings is None else ceilings
     if not calls:
         for page, header in (CEILING_PAGES if pages is None else pages):
             if header in read(page):
                 problems.append(f"{page.name}: has the ceiling table, and "
-                                "ci.yml has no frame_cost.py call with "
-                                "--max-lines")
+                                "frame_cost.py holds no ceiling")
         return
+    if not CI_CEILING_RUN.search(read(CI_YML) if ci_text is None
+                                 else ci_text):
+        problems.append("ci.yml: no step runs tools/frame_cost.py --check, "
+                        "which holds the modes to their ceilings")
     for page, header in (CEILING_PAGES if pages is None else pages):
         german = page.name.endswith(DE_SUFFIX)
         rows = doc_ceilings(read(page), header, german)
@@ -1575,18 +1592,18 @@ def check_ceilings(problems: list[str], ci_text: str | None = None,
                     break
             if hit is None:
                 problems.append(f"{page.name}: the ceiling table's row "
-                                f"'{label}' is no frame_cost.py call in "
-                                "ci.yml")
+                                f"'{label}' is no row of CEILINGS in "
+                                "frame_cost.py")
                 continue
             left.remove(hit)
             if ceiling != hit[1]:
                 problems.append(f"{page.name}: the ceiling table gives "
-                                f"'{label}' as {ceiling}; ci.yml holds it "
-                                f"to {hit[1]}")
+                                f"'{label}' as {ceiling}; frame_cost.py "
+                                f"holds it to {hit[1]}")
         for modes, limit in left:
             problems.append(f"{page.name}: the ceiling table has no row "
-                            f"for {', '.join(sorted(modes))}, which ci.yml "
-                            f"holds to {limit}")
+                            f"for {', '.join(sorted(modes))}, which "
+                            f"frame_cost.py holds to {limit}")
 
 
 # --- the IO board's pin count ------------------------------------------------
@@ -1638,18 +1655,20 @@ def check_sdk_tags(problems: list[str]) -> None:
     """Hold the SDK tags of the workflows and the pages together.
 
     The SDK (software development kit) tags are spelled in ci.yml,
-    release.yml, rpbb.yml and the build pages, and the copies agree.
+    iomcu.yml, panel.yml, rpbb.yml and the build pages, and the copies agree.
     The pico-sdk tag is env.PICO_SDK_TAG of ci.yml; the ESP-IDF (Espressif
     Internet-of-Things Development Framework) tag is the
-    `esp_idf_version` of the panel builds in ci.yml, which release.yml
-    repeats.  The panel job's name is the branch ruleset's required status
-    check and is held to PANEL_CHECK_NAME instead of to the tag.
+    `esp_idf_version` of the builds in panel.yml.  The panel job's name, up
+    to the expression that marks a pull request with another base than main, is
+    the branch ruleset's required status check and is held to
+    PANEL_CHECK_NAME instead of to the tag.
 
     Args:
         problems: Receives one line per disagreement.
     """
     ci = read(REPO / ".github" / "workflows" / "ci.yml")
-    rel = read(REPO / ".github" / "workflows" / "release.yml")
+    iomcu = read(REPO / ".github" / "workflows" / "iomcu.yml")
+    panel = read(REPO / ".github" / "workflows" / "panel.yml")
     rpbb = read(REPO / ".github" / "workflows" / "rpbb.yml")
     found: list[tuple[str, str | None]] = []
 
@@ -1662,8 +1681,8 @@ def check_sdk_tags(problems: list[str]) -> None:
 
     pico = first("PICO_SDK_TAG in ci.yml",
                  r"PICO_SDK_TAG:\s*'([\d.]+)'", ci)
-    found.append(("release.yml PICO_SDK_TAG", first(
-        "PICO_SDK_TAG in release.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", rel)))
+    found.append(("iomcu.yml PICO_SDK_TAG", first(
+        "PICO_SDK_TAG in iomcu.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", iomcu)))
     found.append(("rpbb.yml PICO_SDK_TAG", first(
         "PICO_SDK_TAG in rpbb.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", rpbb)))
     found.append(("rpbb.yml job name", first(
@@ -1692,20 +1711,16 @@ def check_sdk_tags(problems: list[str]) -> None:
             problems.append(f"SDK tags: {what} says pico-sdk {tag}; "
                             f"ci.yml builds {pico}")
 
-    idfs = sorted(set(re.findall(r"esp_idf_version:\s*(v[\d.]+)", ci)))
+    idfs = sorted(set(re.findall(r"esp_idf_version:\s*(v[\d.]+)", panel)))
     if len(idfs) != 1:
-        problems.append("SDK tags: ci.yml builds the panel with "
+        problems.append("SDK tags: panel.yml builds the panel with "
                         f"{len(idfs)} ESP-IDF versions "
                         f"({', '.join(idfs) or 'none'}); it names one")
         return
     idf = idfs[0]
-    release = first("esp_idf_version in release.yml",
-                    r"esp_idf_version:\s*(v[\d.]+)", rel)
-    if release and release != idf:
-        problems.append(f"SDK tags: release.yml builds ESP-IDF {release}; "
-                        f"ci.yml builds {idf}")
     job = first("'Panel (ESP-IDF vX, ...)' job name in ci.yml",
-                r"(?m)^    name: (Panel \(ESP-IDF v[\d.]+[,)][^\n]*)$", ci)
+                r"(?m)^    name: (Panel \(ESP-IDF v[\d.]+[,)][^\n$]*)"
+                r"(?:\$\{\{.*\}\})?$", ci)
     if job and job != PANEL_CHECK_NAME:
         problems.append(f"SDK tags: the ci.yml panel job is named "
                         f"'{job}'; the ruleset requires "
@@ -1720,7 +1735,7 @@ def check_sdk_tags(problems: list[str]) -> None:
         for tag in stated:
             if tag != idf:
                 problems.append(f"SDK tags: {page} says ESP-IDF {tag}; "
-                                f"ci.yml builds {idf}")
+                                f"panel.yml builds {idf}")
 
 
 # Where the SPDX line is required: the directories walked and the suffixes
@@ -1778,6 +1793,7 @@ def main() -> int:
     check_version(problems)
     check_anchors(problems)
     check_sidebar(problems)
+    check_home(problems)
     check_translations(problems)
     check_suites(problems)
     check_option_lists(problems)

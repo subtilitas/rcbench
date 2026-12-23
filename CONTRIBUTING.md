@@ -49,12 +49,13 @@ Run the checks locally with these commands:
 
 ```bash
 cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
-cmake --build test/host/build && ctest --test-dir test/host/build --output-on-failure
+cmake --build test/host/build -j"$(nproc)" && ctest --test-dir test/host/build -j"$(nproc)" --output-on-failure
 
 cmake -S test/host -B test/host/build-san -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON
-cmake --build test/host/build-san && ctest --test-dir test/host/build-san --output-on-failure
+cmake --build test/host/build-san -j"$(nproc)" && ctest --test-dir test/host/build-san -j"$(nproc)" --output-on-failure
 
-python3 tools/coverage.py --check     # coverage floors, the STATUS.md table, the README figure
+python3 tools/coverage.py --check     # coverage floors, the README figure to 1 percentage point
+python3 tools/frame_cost.py --check   # every screen under its ceiling of cache-line fills, the tables in Performance
 python3 tools/check_docs.py           # links, translations, SPDX, the suite list, numbers against constants
 python3 tools/check_mutants.py --check  # the weekly mutation run's figures against the tree
 python3 tools/render_ui.py --check    # the committed screenshots match
@@ -97,20 +98,12 @@ python3 tools/pinmap_check.py hardware/docs/ioboard-pinmap-draft.json --sdk "$PI
 #   tools/install_cppcheck.sh 2.17.1 <SHA-256 from ci.yml> ~/cppcheck-2.17.1
 # and put ~/cppcheck-2.17.1/bin on PATH, or use a distribution package of 2.17.1.
 mkdir -p /tmp/cppcheck-build
-cppcheck -j "$(nproc)" --error-exitcode=1 --std=c11 \
-         --cppcheck-build-dir=/tmp/cppcheck-build \
-         --enable=warning,style,performance,portability \
-         --inline-suppr --suppressions-list=.cppcheck-suppress --check-level=exhaustive \
-         -Itest/host -Ifirmware/iomcu/include \
-         $(git ls-files 'shared/**/include/*' 'protocols/**/include/*' \
-             | sed 's|/include/.*|/include|; s|^|-I|' | sort -u) \
-         $(git ls-files 'shared/**/*.c' 'protocols/**/*.c' | grep -v -e gfx_font -e /rp2350/) \
-         $(git ls-files 'test/host/*.c')
+cppcheck -j "$(nproc)" --cppcheck-build-dir=/tmp/cppcheck-build \
+         $(python3 tools/ci_shards.py options) $(python3 tools/ci_shards.py files cppcheck)
 # clang-tidy 22.1.8, as in CI (another release finds other things):
 #   python3 -m pip install --user clang-tidy==22.1.8
 cmake -S test/host -B test/host/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-git ls-files 'shared/**/*.c' 'protocols/**/*.c' 'test/host/*.c' \
-    | grep -v -e gfx_font -e /rp2350/ -e test/host/render_screen.c -e test/host/bench_frame.c \
+python3 tools/ci_shards.py files clang-tidy \
     | xargs -P "$(nproc)" -n 4 clang-tidy -p test/host/build --quiet
 ruff check tools/ test/tools/ test/host/   # with the docstring (D) rules
 ```
@@ -125,21 +118,42 @@ CI runs the commands above in parallel jobs on Ubuntu 26.04: the build and
 ctest, the sanitizer run, the coverage check, the checks that hold prose and
 generated files to the tree, and the frame-cost ceilings. The job named
 `Host suite, coverage and the checks that hold prose to the tree` ends last
-and fails when any of them does not succeed; the branch ruleset requires it.
+and fails when any of them, the tools' pytest cases or the file manager's
+browser test does not succeed; the branch ruleset requires it.
 The upload of the coverage report to Codecov runs in a job of its own that
 the required job does not need: an outage of Codecov fails that job and
 blocks no merge. The coverage gate is `coverage.py --check`, which runs
 offline in the required set.
-cppcheck runs in two parallel jobs, one over `shared/`, `protocols/` and
-`test/host/` and one over `firmware/` and the pin drivers; the job named
-`cppcheck` joins them and is the check the branch ruleset requires. Each job
-keeps cppcheck's build directory between runs. A pull request that changes
-`shared/text/include/ui_text.def` makes cppcheck read about nine tenths of the
-files again: 25min to 34min on the CI runner for the first job.
-The coverage table and the README figures are gcov's counts for the gcc of
-that runner. A machine with another gcc writes a different table; write the
-committed one from the `coverage` artifact of a CI run:
-`python3 tools/coverage.py --from-json coverage.json`.
+clang-tidy runs in 3 parallel jobs over a third of the files each, joined by
+`Lint and static analysis`. cppcheck runs in 4 over `shared/`, `protocols/` and
+`test/host/` and in one over `firmware/` and the pin drivers; the job named
+`cppcheck` joins them and is the check the branch ruleset requires.
+`tools/ci_shards.py` splits the files, and its `--check` fails unless every C
+file is in exactly one job of each analyser: a new folder with C files needs an
+entry in `ROOTS` there. cppcheck keeps its build directory between runs. A pull
+request that changes `shared/text/include/ui_text.def` makes cppcheck read about
+nine tenths of the files again.
+Only a run on `main` saves the directory; a pull request restores it.
+
+A pull request builds the firmware images its changes can reach
+(`tools/ci_changes.py`). The tool follows the CMake files of each project, so a
+module added there needs no entry. A file no list knows starts every image. The
+checks `IOmcu` and `Panel` hold for the base they ran against: a run on a pull
+request whose base is not `main` reports them as `... (base is not main)`, so
+after its base is changed to `main` the pull request needs the label `ci` again.
+The panel is built in the configuration of a release on every pull request that
+reaches it: `release.yml` and `ci.yml` call the same `panel.yml` and
+`iomcu.yml`.
+
+The coverage figures are gcov's counts for the gcc of that runner. The table
+per file is in the summary of the CI run and in its `coverage` artifact. The
+READMEs state the total in whole percent. When the check asks for a new one,
+write it from the artifact: `python3 tools/coverage.py --from-json coverage.json`.
+
+The check `Web apps` of `pages.yml` reports on every pull request that
+carries the label `ci`. It passes when the pull request touches no web part
+(the paths are in `tools/pages_changes.py`), and fails when a web job that is
+needed failed, was cancelled or was skipped.
 
 A change fails if:
 
@@ -147,8 +161,8 @@ A change fails if:
 - a C file under `shared/`, or under `protocols/` outside a module's
   `rp2350/` folder, is in neither `TRACKED` nor `DATA_ONLY` in
   `tools/coverage.py`, is not compiled into the host suite, or is linked by
-  no test, or the coverage figure in `README.md` or `README-de.md` differs
-  from the measurement;
+  no test, or the coverage figure in `README.md` or `README-de.md` is more
+  than 1 percentage point from the measurement;
 - a module under `protocols/` breaks a rule of
   [Where code goes](#where-code-goes): `tools/check_protocols.py` names the
   file and the include, the header that does not compile as C11 or C++17,
@@ -528,4 +542,4 @@ open work and settled decisions. `CHANGELOG.md` records version history;
 
 ## Pull requests
 
-One change per pull request, with CI green. A push to a pull request starts no CI run. A maintainer adds the label `ci` once the head's reviews are clean, and that starts the run; a later head needs the label taken off and added again. The four required checks that are single jobs fail on any other label within 2min, the two that join other jobs fail on their skipped needs, and nothing is built: a skipped required check would count as passed. After another label the head needs `ci` taken off and added again. Only such a pull request run counts for the branch rules' required checks: a run started with `gh workflow run ci.yml --ref <branch>` reports its checks on the commit, and the pull request does not take them. A pull request from a fork runs the same way, with GitHub's read-only token and no secrets. State the change and its effect.
+One change per pull request, with CI green. A push to a pull request starts no CI run. A maintainer adds the label `ci` once the head's reviews are clean, and that starts the run; a later head needs the label taken off and added again. The required check that is a single job (`Doxygen comments`) fails on any other label within 2min, the five that join other jobs fail on their skipped needs, and nothing is built: a skipped required check would count as passed. After another label the head needs `ci` taken off and added again. Only such a pull request run counts for the branch rules' required checks: a run started with `gh workflow run ci.yml --ref <branch>` reports its checks on the commit, and the pull request does not take them. A pull request from a fork runs the same way, with GitHub's read-only token and no secrets. State the change and its effect.
