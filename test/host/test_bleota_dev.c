@@ -9,8 +9,8 @@
  *        the credit steps and their gap mark, the image head checked
  *        before the first write, END early, the SHA-256 compare, the
  *        install and the restart (also after an ABORT or a lost link
- *        while it runs, and after an END or HASH sent again), the idle timeout, a failed open or write and a
- *        lost link, and a lost link or an ABORT while the caller opens the
+ *        while it runs, and after a BEGIN, HASH or END sent again), the
+ *        idle timeout, a failed open or write and a lost link, and a lost link or an ABORT while the caller opens the
  *        slot, writes or finishes the SHA-256 outside the device's lock:
  *        exactly one release follows and a new BEGIN starts.
  *
@@ -731,19 +731,22 @@ TEST_CASE(the_head_is_checked_before_the_first_write)
 }
 
 /**
- * @brief Send the last control write again, or both HASH halves.
- * @param t    the device
- * @param hash both HASH halves of @p sha; END otherwise
- * @param sha  the SHA-256 of the HASH halves
- * @param now  the clock
+ * @brief Send a control write that came before again.
+ * @param t   the device
+ * @param op  BLEOTA_OP_BEGIN, BLEOTA_OP_HASH (both halves) or BLEOTA_OP_END
+ * @param sha the SHA-256 of the HASH halves
+ * @param now the clock
  */
-static void send_again(devsim_t *t, bool hash, const uint8_t sha[32],
+static void send_again(devsim_t *t, uint8_t op, const uint8_t sha[32],
                        uint32_t now)
 {
-    if (hash) {
+    const uint16_t v[3] = { 0u, 25u, 0u };
+    if (op == BLEOTA_OP_BEGIN) {
+        send_begin(t, BLEOTA_KIND_NODE_POWER, 300u, v, 0u, now);
+    } else if (op == BLEOTA_OP_HASH) {
         send_hash(t, sha, now);
     } else {
-        send_op(t, BLEOTA_OP_END, now);
+        send_op(t, op, now);
     }
 }
 
@@ -788,13 +791,14 @@ TEST_CASE(an_abort_or_a_lost_link_during_the_install_waits_for_its_result)
     }
 }
 
-/* A central that sends END or HASH again after the last byte: the compare,
- * the install and the restart go on, and no FAIL is notified for an image
+/* A central that sends BEGIN, HASH or END again after the last byte: the
+ * compare, the install and the restart go on, and no FAIL is notified for an image
  * whose boot slot is set. */
-TEST_CASE(an_end_or_hash_after_the_last_byte_does_not_end_the_update)
+TEST_CASE(a_begin_hash_or_end_after_the_last_byte_does_not_end_the_update)
 {
-    for (int k = 0; k < 2; ++k) {
-        const bool hash = k != 0;
+    static const uint8_t k_op[] = { BLEOTA_OP_BEGIN, BLEOTA_OP_HASH,
+                                    BLEOTA_OP_END };
+    for (size_t k = 0; k < sizeof k_op; ++k) {
         devsim_t t;
         bleota_status_t s = { 0 };
         uint8_t sha[32], other[32];
@@ -808,19 +812,19 @@ TEST_CASE(an_end_or_hash_after_the_last_byte_does_not_end_the_update)
         while (next_status(&t, &s)) {
         }
         CHECK_EQ(bleota_dev_poll(&t.d, 1102u), BLEOTA_DO_VERIFY);
-        send_again(&t, hash, other, 1103u);
+        send_again(&t, k_op[k], other, 1103u);
         CHECK_EQ(t.d.st, BLEOTA_DEV_VERIFY);
         CHECK(!next_status(&t, &s));
         /* The compare is against BEGIN's own HASH. */
         CHECK(bleota_dev_verify(&t.d, sha, 1104u));
-        send_again(&t, hash, other, 1105u);
+        send_again(&t, k_op[k], other, 1105u);
         CHECK_EQ(t.d.st, BLEOTA_DEV_INSTALL);
         CHECK(!next_status(&t, &s));
         CHECK_EQ(bleota_dev_poll(&t.d, 1105u), BLEOTA_DO_INSTALL);
         bleota_dev_installed(&t.d, true, BLEOTA_OK, 1106u);
         CHECK(next_status(&t, &s));
         CHECK_EQ(s.ev, BLEOTA_EV_DONE);
-        send_again(&t, hash, other, 1107u);
+        send_again(&t, k_op[k], other, 1107u);
         CHECK_EQ(t.d.st, BLEOTA_DEV_DONE);
         CHECK_EQ(t.d.code, BLEOTA_OK);
         CHECK(!next_status(&t, &s));
@@ -988,7 +992,7 @@ int main(void)
     RUN(only_a_skipped_chunk_and_a_poll_with_bytes_missing_mark_a_gap);
     RUN(the_head_is_checked_before_the_first_write);
     RUN(an_abort_or_a_lost_link_during_the_install_waits_for_its_result);
-    RUN(an_end_or_hash_after_the_last_byte_does_not_end_the_update);
+    RUN(a_begin_hash_or_end_after_the_last_byte_does_not_end_the_update);
     RUN(a_full_notification_queue_drops_the_oldest_and_nulls_are_safe);
     RUN(an_end_while_the_slot_opens_releases_it_exactly_once);
     RUN(an_end_during_a_write_releases_the_slot_exactly_once);

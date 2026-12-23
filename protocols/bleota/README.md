@@ -130,8 +130,8 @@ ESP-IDF's image check and sets the boot slot outside the device's lock, so
 the slot may be switched when the link drops or an ABORT comes. In
 `BLEOTA_DEV_INSTALL` the device takes neither: the install's result
 decides, and an installed image restarts without a link to report DONE.
-A HASH or END that comes again while the device compares, installs or waits
-for the restart is ignored in the same way, without a notification.
+A BEGIN, HASH or END that comes again while the device compares, installs
+or waits for the restart is ignored in the same way, without a notification.
 The central reads such an end as unknown (`DEVUPD_E_UNSURE`) and settles it
 by the version the device reports once it is back.
 
@@ -288,8 +288,8 @@ writes go to a device side as CTRL and DATA.
 `test_bleota_dev.c` runs the device side: each refusal code, the
 confirmation window in both modes at its limits, the HASH timeout, the idle
 timeout, a lost chunk, a chunk past the limit, the gap mark, the head
-checked before the first write, the SHA-256 compare, a HASH or END during
-the compare, the install and before the restart, an ABORT and a lost link
+checked before the first write, the SHA-256 compare, a BEGIN, HASH or END
+during the compare, the install and before the restart, an ABORT and a lost link
 during the install, a lost link and a new BEGIN after it.
 
 ```sh

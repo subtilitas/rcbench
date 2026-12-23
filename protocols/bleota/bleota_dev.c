@@ -173,7 +173,7 @@ static void ask_confirm(bleota_dev_t *d, uint32_t now)
 /**
  * @brief Whether END was taken and the last byte written.  From here on the
  *        compare and the install decide, and the boot slot may be set: a
- *        HASH or END that comes again is no failure of the transfer.
+ *        BEGIN, HASH or END that comes again is no failure of the transfer.
  * @param d the device
  * @return true in VERIFY, INSTALL and DONE
  */
@@ -209,6 +209,9 @@ void bleota_dev_ctrl(bleota_dev_t *d, const uint8_t *b, size_t n,
     }
     switch (c.op) {
     case BLEOTA_OP_BEGIN:
+        if (received(d)) {
+            break;   /* FAIL E_BUSY would read as this transfer's end */
+        }
         begin(d, &c, now);
         break;
     case BLEOTA_OP_HASH:
