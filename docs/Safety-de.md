@@ -159,7 +159,7 @@ Render-Schleife auf einer Seite, die einen Ausgang steuert:
 | Ein Kommando an die Control-Task in eine volle Queue | 5ms pro Kommando |
 | Die Konsolenzeile alle 300 Frames | etwa 11ms bei 115200 Baud, nicht gemessen |
 | Speichern der Einstellungen | nie, während der Prüfstand ARMED ist, ein Schalten auf ARMED wartet, das Netzteil an ist oder ein ON wartet (`flash_gate_open()`) |
-| Kartenzugriff der Servoprogrammierung (SERVO > PROGRAMMIEREN) | eine Statusabfrage der Karte oder das Einbinden, dann das Lesen des Vermerks (`KST.TXT`); jedes Kartenkommando ist durch den Treiber auf 1000ms begrenzt, nicht gemessen |
+| Kartenzugriff der Servoprogrammierung (SERVO > KST) | eine Statusabfrage der Karte oder das Einbinden, dann das Lesen des Vermerks (`KST.TXT`); jedes Kartenkommando ist durch den Treiber auf 1000ms begrenzt, nicht gemessen |
 | LOGS: Liste, Öffnen und Zeichnen einer Aufzeichnung | jeder Verzeichniseintrag und jeder Lesevorgang zählt als Fortschritt (`panel_card.c`); der Kartentreiber begrenzt jeden Lesevorgang, nicht gemessen |
 
 Der begrenzte Teil, 50ms + 200ms + die Kopie + das Zeichnen, ist etwa

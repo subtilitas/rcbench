@@ -8,7 +8,7 @@ order: 12
 
 ESC STICK configures an ESC (electronic speed controller) through its throttle-stick menu. The bench powers the ESC from the PD mini supply, moves the throttle to the positions specified by the profile, and counts menu beeps from the phase tap or from an INA3221 channel in the ESC's supply line. Open `ESCs via throttle stick` under MOTOR & ESC > [PROGRAM](motor.md#program). The session fills the width below the output strip.
 
-No ESC has been recorded and no profile is verified. All beep timings are configurable defaults. DONE means the selection movements were made at counted groups; it does not confirm that the ESC stored the changes.
+One ESC has been recorded, a Flycolor FlyDragon Lite 40A. No other profile is verified. The beep timings are configurable defaults. DONE means the selection movements were made at counted groups; it does not confirm that the ESC stored the changes.
 
 ## Before a run
 

@@ -6,6 +6,43 @@ history is in git.
 
 ## Unreleased
 
+- CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
+  (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
+  in jobs of their own. A pull request builds the firmware images its changes can reach
+  (`tools/ci_changes.py`); `main`, a tag and a manual run build all of them. A required check
+  accepts a skipped image job only when that decision names it as not reached. `Tool tests`,
+  `Web file manager browser test`, the rpbb and the touch injector build are behind the
+  required checks. The artifact `iomcu-la` is part of `iomcu` and `iomcu-rbmod`.
+- CI builds the panel in the configuration a release publishes, with the slot, stack and
+  sdkconfig checks (artifact `panel-release`), and `release.yml` builds the panel and IOmcu
+  images with the same workflows, `panel.yml` and `iomcu.yml`.
+- The wiki is published at the end of a passed CI run on `main`; no job waits for CI there.
+- [Problems and solutions](docs/Problems.md): 44 entries in English and German, in the order in
+  which a builder meets them. Each names what the panel shows or what is seen on the bench, the
+  cause and the steps to take.
+- Home, the sidebar and the READMEs lead to Build, Use and Develop and link the web help.
+  `check_docs.py` fails when Home does not link every page of its language.
+- README, Manifest, Building, `STATUS.md`, `SECURITY.md`, the hardware pages and the help name
+  the receiver buses, the balance node, the five node images, the C6 image and the board
+  numbers as they are. The help's menu page says when RECEIVER and BALANCE lose SIMULATED.
+- `hardware/mechanical/models/`: the Waveshare ESP32-S3-Touch-LCD-1.69 (`pcb/`), its case in
+  two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with 2 clips for control surfaces 2 to
+  5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`,
+  142.7 x 153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed
+  or measured. The board has no firmware image and no node role; the configurator, the
+  web flasher and the inlay creator do not list it. The README of the models states the charger of its
+  schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
+- Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
+  55.4 x 24.0 x 17.2mm, for control surfaces 5 to 9mm thick instead of 2 to 6mm;
+  `lcd185_clip_2_5` takes 2 to 5mm. The range is engraved on the lead-in. The case is
+  unchanged, and so are the side of the surface, the loop's axis and the opening's direction:
+  the node's zero, sign and CALIBRATE steps stay valid. `lcd185_cal_plate` is 158.4 x 168.9 x
+  20.0mm instead of 172.8 x 180.2 x 20.0mm, for a bed of 170 x 170mm and for either clip; a
+  plate of the older size does not take the clips. Renders of the case and the plate are
+  redrawn. The pages [The angle node on the panel](docs/Nodes-angle.md) and its German twin
+  state the mounting steps with the felt pad and the M3 x 6 screw, the clamping forces
+  (calculated) and the limits of the clips; the configurator lists both clips and the new plate
+  size; the inlay element "Angle node, 1.85in" is 36.9mm high instead of 34.5mm.
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the
@@ -74,6 +111,14 @@ history is in git.
   which dropped it when full while the node stayed ARMED. It is counted beside
   the queue as a STOP is and drops the ARMs and ONs that came before it
   ([The panel's link](docs/Nodes-servo.md#the-panels-link)).
+- `hardware/carrier/` holds the design and production files of the rbmod carrier,
+  rev 2 of 2026-11-20, under CC BY-NC-SA 4.0: schematic (KiCad 10 and PDF), board,
+  design rules, Gerber and drill files, parts list, placement and pictures of both
+  sides and of the 4 copper layers.
+- [Build the carrier](docs/BuildCarrier.md): parts, soldering order, module
+  orientation from both sides, wires, meter readings, first image, first power
+  and an error table. Carrier corrects the INA3221's VPU: the pad has no net on
+  the carrier.
 - Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
   GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
   BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,

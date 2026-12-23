@@ -192,7 +192,7 @@ test('the angle node: a function with its own group, a selectable part, no wire 
   assert.deepEqual(wires(resolve(CATALOGUE, select(['angle']))).filter((n) => n >= 33 && n <= 40), [33, 34, 35, 36, 37, 38, 39, 40]);
 
   const node = CATALOGUE.parts.find((p) => p.id === 'anode')!;
-  assert.deepEqual(buyRows(node, DEFAULT_OPTIONS).map((r) => r.order.en), ['ESP32-S3-Touch-LCD-1.85', 'LiPo cell, 1S, type 102540', 'Case lcd185_case, 3D print', 'Clip lcd185_clip, 3D print', 'Calibration plate lcd185_cal_plate, 3D print']);
+  assert.deepEqual(buyRows(node, DEFAULT_OPTIONS).map((r) => r.order.en), ['ESP32-S3-Touch-LCD-1.85', 'LiPo cell, 1S, type 102540', 'Case lcd185_case, 3D print', 'Clips lcd185_clip and lcd185_clip_2_5, 3D print', 'Calibration plate lcd185_cal_plate, 3D print']);
   for (const id of ['node-angle-bind', 'node-angle-mount', 'node-angle-calibrate', 'node-angle-role']) assert.ok(checks(setup).includes(id), id);
 });
 

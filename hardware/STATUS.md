@@ -3,7 +3,8 @@
 The current design record for `hardware/`. Stock figures describe the date
 on which they were recorded; check them again before ordering.
 
-**Status: no custom board exists.** There is no schematic or layout. Round 1 of
+**Status of the IO board: planned.** It has no schematic and no layout. The
+boards that exist are listed in [README](README.md#boards). Round 1 of
 [the component research](docs/Research.md) ran from 2026-09-28 to 2026-09-30
 and selected 49 parts for the IO (input/output) board, each with its stock in
 [Parts](docs/Parts.md) and its reason on the page of its group:
@@ -12,7 +13,8 @@ and selected 49 parts for the IO (input/output) board, each with its stock in
 2026-09-29. Three held or fixed inputs remain unresolved in the research results: the TPS55285 is refuted
 at 4.0A continuous from the pack floor, the INA238 fails the stock gate at
 both vendors, and no 18650 cell is selected. The owner keeps the TPS55285
-and uses three, one for each of three servo rails, each with a heatsink and a
+and uses four a board, one for each of three servo rails and one for the
+adjustable supply, each with a heatsink and a
 temperature shutdown (2026-09-30). The owner also specifies the INA228 in place of
 the INA238 and selects the bench pack, an SLS XTRON 3000mAh 2S1P
 pack sold at Stefansliposhop (2026-09-30). The RP2354B is held in the owner's JLCPCB personal
@@ -26,7 +28,7 @@ branch `research/round1-results`. The plan for round 2 is in
 `hardware/research/round2/` on `research/round2-results`.
 
 The [KiCad library](kicad/README.md) holds a footprint, a symbol and a STEP
-3D model for each of 16 modules. Its positions
+3D model for each of 21 modules. Its positions
 come from manufacturer drawings and photos, without caliper verification. Part
 heights come from models, datasheets or estimates for the part class, as listed in the library.
 [Mechanical parts](mechanical/README.md) holds STEP models of the M16
@@ -53,13 +55,13 @@ pad besides the 4 corner pads is it (owner, 2026-11-19).
 It holds 2 STEP models of the rbmod carrier board, version 2, 80.0mm x
 89.0mm: one with its 17 surface-mounted parts, one with 7 connectors and
 5 modules as well, 13.0mm high over the board. Both carry the pads, gold
-for their ENEPIG finish, and the tracks and vias of the 2 outer layers; the
+for their ENIG finish, and the tracks and vias of the 2 outer layers; the
 filled ground zones and the inner layers are not drawn. J6 and J8 are not populated
 (owner, 2026-11-21) and not drawn. Outline, holes and every
-part's place are read from the board file of the owner's KiCad repository
-(branch `rbmod_v2`, commit `86d2301`), which is not in this repository. The
+part's place are read from the board file, which is in
+[`carrier/kicad`](carrier/README.md). The
 modules are the KiCad library's models. The angled pin headers are
-estimated; no board is built.
+estimated.
 It holds STEP models, part by part with the print of both sides, of the 4
 kinds of module on that carrier: the Waveshare RP2350-CAN (blue), an INA3221
 board with 3 shunts (black), the Mini560 buck converter (blue) and a USB-C PD

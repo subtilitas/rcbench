@@ -21,6 +21,7 @@ exclude hardware/research/* | the component research's run records, written by t
 exclude *.json | data: drawings, anchors, profiles and the configurator's package lock
 exclude test/host/fixtures/* | recorded bench captures the host suite replays as they were taken
 exclude hardware/kicad/rcbench_modules.* | generated: the KiCad library the hardware tools repository writes from its module specs and holds with --check
+exclude hardware/carrier/kicad/rbmod.kicad_* | CAD data: KiCad's board and schematic files are geometry and nets, written by KiCad
 exclude *.step | CAD data: STEP models are geometry, not code, and no line count applies to them
 exclude third_party/notices/* | licence texts copied verbatim from the toolchains by tools/gen_licenses.py --refresh
 
@@ -45,7 +46,7 @@ test/tools/test_check_protocols.py | none | the cases of one tool
 test/host/render_screen.c | none | F11: one view table
 
 # Workflows.
-.github/workflows/ci.yml | 1442 +-100 | one workflow: a job's needs: reaches the jobs of its own file only, and the job the branch ruleset requires joins the host jobs; every comment line counts in YAML
+.github/workflows/ci.yml | 1043 +-100 | one workflow: a job's needs: reaches the jobs of its own file only, and the job the branch ruleset requires joins the host jobs; every comment line counts in YAML
 
 # The configurator.
 configurator/core/catalogue.ts | none | one catalogue; its largest table is 696 lines

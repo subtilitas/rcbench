@@ -6,31 +6,13 @@
 integration)](https://github.com/subtilitas/rcbench/actions/workflows/ci.yml/badge.svg)](https://github.com/subtilitas/rcbench/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/subtilitas/rcbench/branch/main/graph/badge.svg)](https://codecov.io/gh/subtilitas/rcbench)
 
-## Display change: ESP32-P4 panel from 0.23.0
-
-From 0.23.0 the panel is the 7-inch ESP32-P4 display board from Waveshare
-(ESP32-P4-WIFI6-Touch-LCD-7B, 1024 x 600 pixels, MIPI DSI (Mobile Industry
-Processor Interface, Display Serial Interface), ESP32-C6 for Wi-Fi). Up to
-0.22 it is the 7-inch ESP32-S3 display board from Waveshare
-(ESP32-S3-Touch-LCD-7, 800 x 480 pixels).
-
-- 0.22 is the last release line for the ESP32-S3 panel; its newest
-  release is 0.22.1. An ESP32-S3 panel is offered 0.22.x patch releases
-  only.
-- 0.23.0 is the first release for the ESP32-P4 panel, a testing release.
-  Its user interface is laid out for 1024 x 600; it is not the 800 x 480
-  layout scaled up.
-- The ESP32-P4 board needs chip revision 3.2 (ESP-IDF v6.1).
-- Both panels use the same IOmcu, IO board and CAN link.
-- On the ESP32-P4 board the heartbeat is IO28 and the rotary knob is IO30
-  (SDA) and IO31 (SCL), all on the 12-pin header P3.
-
 ## What rcbench is
 
 rcbench is a motor, ESC (electronic speed controller) and servo test bench
 with two processors. The panel is a Waveshare ESP32-P4 7B touch panel. It
-handles the user interface on a 1024x600 MIPI DSI display, settings, the SD
-(Secure Digital) card and Wi-Fi through its ESP32-C6. The RP2350 IOmcu
+handles the user interface on a 1024x600 MIPI DSI (Mobile Industry Processor
+Interface, Display Serial Interface) display, settings, the SD (Secure
+Digital) card and Wi-Fi through its ESP32-C6. The RP2350 IOmcu
 (input/output microcontroller) handles measurements, outputs and every
 protocol with timing requirements. CAN (Controller Area Network) at 1Mbit/s
 connects the two.
@@ -43,6 +25,64 @@ bench with a PD mini supply, servos and one ESC, and a beta tester runs
 release builds. Output timing (bit widths, frame periods, reply delays) has
 not been measured with an instrument. [STATUS.md](STATUS.md) records
 implemented features, open work and features outside the project scope.
+
+## Start here
+
+| You want to | Go to |
+| --- | --- |
+| build a bench | [Build](#build) |
+| use the bench | [Use](#use) |
+| work on the code | [Develop](#develop) |
+
+If something does not work: [Problems and solutions](docs/Problems.md) lists
+what the panel shows, the cause and the steps to take.
+
+The [wiki](https://github.com/subtilitas/rcbench/wiki) holds the pages of
+[`docs/`](docs) in English and German and lists all of them in its sidebar.
+Edit the files, not the wiki.
+
+### Build
+
+| Step | Page |
+| --- | --- |
+| Choose the parts and get the wiring | [Bench configurator](https://subtilitas.github.io/rcbench/): web page with a parts list, a shopping list with manufacturer pages and web search links, a wiring diagram and a pin-to-pin table for the functions or parts you select |
+| Go from the parts to the menu without an instrument | [Quick start](docs/FirstRun.md#quick-start-from-the-release-assets) |
+| Write the firmware to the boards | [Web flasher](https://subtilitas.github.io/rcbench/flash/): web page for Chrome or Edge on a desktop computer; writes a release or a local file to the panel and the wireless devices over Web Serial and to the IOmcu over WebUSB, with a read-back check |
+| Use the carrier board for the IOmcu | [The rbmod carrier](docs/Carrier.md) |
+| Connect the two boards and check the bus | [Bringing up the link](docs/Bringup.md) |
+| Measure the bench at its first power-up | [First run on hardware](docs/FirstRun.md) |
+| Print the case | [Mechanical models](hardware/mechanical/README.md) |
+| Build a wireless node | [Nodes](#nodes), [The sensor nodes](docs/Nodes.md) |
+| Design the inlay of a transport box | [Inlay creator](https://subtilitas.github.io/rcbench/inlay/): web page with a plan to arrange the elements, checks for outside, overlap and thin walls, and STEP and STL export; the design is in the link |
+
+### Use
+
+| Task | Page |
+| --- | --- |
+| Learn what a screen shows and does | [Panel help](https://subtilitas.github.io/rcbench/help/): web page with every screen of the panel |
+| Know what stops the outputs | [Safety](docs/Safety.md), [STOP as an emergency stop](docs/Stop.md) |
+| Test servos | [Servo procedures](docs/Servo.md) |
+| Program servos | [KST and Chaservo](docs/ServoProgrammer.md), [Hitec](docs/HitecProgrammer.md) |
+| Program ESCs | [Signal wire](docs/EscWire.md), [YGE](docs/YgeProgramming.md), [throttle stick](docs/StickProgramming.md), [BLHeli_32](docs/BLHeli32.md) |
+| Balance a propeller or a fan | [Balancing](docs/Balance.md) |
+| Connect a receiver | [Receiver buses](docs/Receivers.md) |
+| Look at a run file in the browser | [Log viewer](https://subtilitas.github.io/rcbench/logs/): web page that plots a run file of the bench or any other CSV file, compares up to 4 files of one kind and saves the graph as a PNG file; the files stay in the browser |
+| Look up every detail of a screen | [Screens](docs/Screens.md) |
+
+### Develop
+
+| Topic | Page |
+| --- | --- |
+| Requirements and how each is met | [What this is for](docs/Manifest.md) |
+| Rules and checks for a change | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Toolchains, commands, source tree, CI | [Building](docs/Building.md) |
+| State, open items and decisions | [STATUS.md](STATUS.md) |
+| The CAN protocol between the boards | [The link](docs/Link.md) |
+| Functions of the C code | [C API reference](https://subtilitas.github.io/rcbench/api/): web page, generated by Doxygen from the comments in the source |
+| Texts and languages of the panel | [Interface language](docs/Language.md) |
+| Output drivers and protocols | [DShot and the output drivers](docs/DShot.md), [OpenYGE](docs/OpenYGE.md) |
+| Rendering budget | [Performance](docs/Performance.md) |
+| Boards, parts and models | [hardware/](hardware/README.md) |
 
 ## Safety
 
@@ -72,11 +112,11 @@ Institute of Technology) licence's "without warranty of any kind" applies.
 | --- | --- | --- |
 | MOTOR & ESC | voltage, current, consumption, RPM (revolutions per minute) and temperatures plotted live | screen built; speed, voltage, current and ESC temperature from an ESC's bidirectional DShot telemetry; simulated values while no IOmcu answers |
 | SERVO | commanded and measured position; installed-limit search; two-servo synchronisation; servo types with their frame rates, a warning for those that can destroy a servo; a sweep through a square, sine or triangle run by the IOmcu; the supply's live power; an automatic test stepping the supply's voltage, with a CSV (comma-separated values) file and a text report; programmers for [KST and Chaservo servos](docs/ServoProgrammer.md) and [Hitec servos](docs/HitecProgrammer.md) with backup, limit checks and a 2s hold on every write | screen built and commanding over the link; drives the pins bound as surfaces, timing unmeasured; the limit search, the synchronisation and the programmer are host-tested against a modelled servo |
-| SUPPLY | the PD mini, a USB-PD (USB Power Delivery) supply: voltage and current limit set, output switched, V, A and W plotted and logged | screen built; the IOmcu drives the PD mini on a PIO (programmable input/output) UART (universal asynchronous receiver-transmitter) when SETUP enables it, and the panel runs a model otherwise |
-| RECEIVER | sixteen receiver channels with history, the digital channels, LIVE / FRAME LOST / FAILSAFE / NO SIGNAL | S.BUS received on a programming port (PIO, programmable input/output) and decoded; other buses received, not decoded |
-| MOTOR & ESC > PROGRAM | [ESC programming profiles](docs/EscProfiles.md) for throttle-stick menus: 74 families, 462 models; [the ESC signal wire](docs/EscWire.md): AM32, Bluejay, BLHeli_S and ESCape32, written from a behavioural specification, without access to the firmware sources. SimonK is not supported | task built. Profiles built in and read from `/BENCH/ESC/CONF/` on the card. [Stick programming](docs/StickProgramming.md) runs 26 of them from ESC STICK, prompting for a Kontronik ESC's jumper or button when required, using the panel's simulated ESC. The parameter tables are data: no protocol on a wire, no row on a PROGRAM list |
-| BALANCE | blade count, correction mass and angle, sensor placement guides | screen built; the accelerometer and the index sensor are not fitted, so nothing is measured |
-| BATTERY | per-cell spread and verdict | screen built; drawn from a model |
+| SUPPLY | the PD mini, a USB-PD (USB Power Delivery) supply: voltage and current limit set, output switched, V, A and W plotted and logged | screen built; the IOmcu drives the PD mini on a PIO (programmable input/output) UART (universal asynchronous receiver-transmitter) when PD mini is ON in the OPTIONS of SUPPLY, and the panel runs a model otherwise |
+| RECEIVER | up to sixteen receiver channels with history, the digital channels, LIVE / FRAME LOST / FAILSAFE / NO SIGNAL; servo PWM outputs that follow the receiver (PASS-THROUGH) | S.BUS, SUMD, CRSF, EX Bus and PPM received on a programming port and decoded; S.BUS, SUMD and PPM read from receivers on a bench ([Receiver buses](docs/Receivers.md)) |
+| MOTOR & ESC > PROGRAM | [ESC programming profiles](docs/EscProfiles.md) for throttle-stick menus: 74 families, 462 models; [the ESC signal wire](docs/EscWire.md): AM32, Bluejay, BLHeli_S and ESCape32, written from a behavioural specification, without access to the firmware sources; [YGE ESCs](docs/YgeProgramming.md) over the telemetry wire. SimonK is not supported | task built. Profiles built in and read from `/BENCH/ESC/CONF/` on the card. [Stick programming](docs/StickProgramming.md) runs 26 of them from ESC STICK on an ESC powered by the PD mini, prompting for a Kontronik ESC's jumper or button when required; one ESC, a Flycolor FlyDragon Lite 40A, has run through its menu on a bench. The parameter tables are data: no protocol on a wire, no row on a PROGRAM list |
+| BALANCE | blade count, correction mass and angle, sensor placement guides | screen built; the readings come from the wireless [balance node](docs/Nodes.md#the-balance-node), and the screen shows fixed values marked SIMULATED while no node is linked |
+| BATTERY | per-cell spread and verdict | screen built; no board measures cells, so the screen reads NO PACK |
 | LOGS | browse, import and plot CSV from the card; runs are recorded to `BENCH/LOGS` while ARMED or while the supply's output is on, tests to `USER/LOGS` (the default folders), each switchable and set under SETUP > SD CARD | built |
 | FILES | the SD (Secure Digital) card in two panes: copy, move, rename and delete files, make folders and empty text files, file information; writes only while the bench is SAFE and no log file is open, and refuses the bench's own folders and the files the logger writes | screen built and host-tested; opens from Logs and from Setup |
 | WI-FI | the panel's radio, on only while the screen is open and for update checks: its own access point (WPA2 (Wi-Fi Protected Access 2), 2.4GHz channel 6, 1 client) or a saved home network (WPA2 or WPA3 personal); a browser page downloads every file of the card or the whole card as one ZIP file and uploads a panel firmware image, installed by a 2s hold on the panel | built and host-tested; a 16MiB download ran at 688-757kB/s on one home network; range not measured |
@@ -84,6 +124,24 @@ Institute of Technology) licence's "without warranty of any kind" applies.
 | OUTPUTS | the protocols bound to the IOmcu's pins and the pins each drives, behind the OUTPUTS tile, on the IOmcu board drawn to scale, which shows where the lead of a pin goes | built and host-tested |
 | SETUP | settings in the dark and the light theme, stored in NVS (non-volatile storage) | built |
 | SETUP > PANEL | Time zone (10 zones, BERLIN by default) sets the time zone for saving and displaying file timestamps. The clock starts unset at each power-on. Each time the panel joins the home network, SNTP (Simple Network Time Protocol) sets it once from `pool.ntp.org`, within 30000ms. Screen rotation turns the picture and the touch by 180° | built and host-tested; the board has no RTC (real-time clock) chip; a turned frame on SERVO LIVE sweeping took 3.8 to 4.8ms (TURN) at 30.2fps against 39 to 45fps unturned, 180° at rest is not measured |
+
+## Display change: ESP32-P4 panel from 0.23.0
+
+From 0.23.0 the panel is the 7-inch ESP32-P4 display board from Waveshare
+(ESP32-P4-WIFI6-Touch-LCD-7B, 1024 x 600 pixels, MIPI DSI, ESP32-C6 for
+Wi-Fi). Up to 0.22 it is the 7-inch ESP32-S3 display board from Waveshare
+(ESP32-S3-Touch-LCD-7, 800 x 480 pixels).
+
+- 0.22 is the last release line for the ESP32-S3 panel; its newest
+  release is 0.22.1. An ESP32-S3 panel is offered 0.22.x patch releases
+  only.
+- 0.23.0 is the first release for the ESP32-P4 panel, a testing release.
+  Its user interface is laid out for 1024 x 600; it is not the 800 x 480
+  layout scaled up.
+- The ESP32-P4 board needs chip revision 3.2 (ESP-IDF v6.1).
+- Both panels use the same IOmcu, IO board and CAN link.
+- On the ESP32-P4 board the heartbeat is IO28 and the rotary knob is IO30
+  (SDA) and IO31 (SCL), all on the 12-pin header P3.
 
 ## Building
 
@@ -99,29 +157,6 @@ The panel firmware needs ESP-IDF (Espressif Internet-of-Things Development
 Framework) v6.1; the IOmcu firmware needs pico-sdk 2.0 or newer.
 [Building](https://github.com/subtilitas/rcbench/wiki/Building) has the
 toolchains, the commands and the CI gates.
-
-## Documentation
-
-The [wiki](https://github.com/subtilitas/rcbench/wiki) is generated from
-[`docs/`](docs) in English and German. Edit the files, not the wiki.
-
-| Page | Content |
-| --- | --- |
-| [What this is for](https://github.com/subtilitas/rcbench/wiki/Manifest) | requirements and how each is met |
-| [Bench configurator](https://subtilitas.github.io/rcbench/) | web page, English and German: select functions or parts to get a parts list, a shopping list with manufacturer pages and web search links, a wiring diagram and a pin-to-pin table for that setup |
-| [Web flasher](https://subtilitas.github.io/rcbench/flash/) | web page, English and German, Chrome or Edge on a desktop computer: writes the firmware of a release or a local file to the panel and the wireless devices over Web Serial and to the IOmcu over WebUSB, with a read-back check |
-| [Log viewer](https://subtilitas.github.io/rcbench/logs/) | web page, English and German: plots a run file of the bench (LIMIT RUN, RUDDER AUTO, AUTOMATIC TEST, SERVO, MOTOR, SUPPLY) or any other CSV file by the panel's reader rules, one lane a column over the run's time or an XY file's pulse, with cursor and zoom; compares up to 4 files of one kind with the panel's figures in a table; saves the graph as a PNG file; the files stay in the browser |
-| [Inlay creator](https://subtilitas.github.io/rcbench/inlay/) | web page, English and German: designs the inlay of a transport box for the bench and its nodes from the box's inner size and the elements chosen, with a plan to arrange them (drag, X, Y, rotation, depth), checks for outside, overlap and thin walls, and STEP and STL export; the design is in the link |
-| [Panel help](https://subtilitas.github.io/rcbench/help/) | web page, English and German: every screen of the panel with screenshots of its states, what it shows and what it lets the user do |
-| [C API reference](https://subtilitas.github.io/rcbench/api/) | web page, English: the application programming interface of `shared/`, `protocols/`, the firmware of the panel, the IOmcu, the Dial and the nodes, and the touch injector core, generated by Doxygen from the comments in the source |
-| [Building](https://github.com/subtilitas/rcbench/wiki/Building) | toolchains, commands, CI |
-| [Bringing up the link](https://github.com/subtilitas/rcbench/wiki/Bringup) | wiring the two boards and verifying the bus |
-| [Screens](https://github.com/subtilitas/rcbench/wiki/Screens) | operating the bench |
-| [First run on hardware](https://github.com/subtilitas/rcbench/wiki/FirstRun) | the checks for the first power-up of both boards |
-| [Interface language](https://github.com/subtilitas/rcbench/wiki/Language) | English or German on the panel |
-| [Balancing](https://github.com/subtilitas/rcbench/wiki/Balance) · [Servo procedures](https://github.com/subtilitas/rcbench/wiki/Servo) · [Receiver buses](https://github.com/subtilitas/rcbench/wiki/Receivers) | the measurements |
-| [Safety](https://github.com/subtilitas/rcbench/wiki/Safety) | stop mechanisms and the required external circuit |
-| [The link](https://github.com/subtilitas/rcbench/wiki/Link) · [OpenYGE](https://github.com/subtilitas/rcbench/wiki/OpenYGE) · [Performance](https://github.com/subtilitas/rcbench/wiki/Performance) · [DShot and the output drivers](https://github.com/subtilitas/rcbench/wiki/DShot) · [ESCs with BLHeli_32 firmware](https://github.com/subtilitas/rcbench/wiki/BLHeli32) | firmware reference |
 
 ## Nodes
 
@@ -161,7 +196,8 @@ Security and safety reports: [SECURITY.md](SECURITY.md).
 rcbench is MIT licensed: [LICENSE](LICENSE).
 
 The hardware is licensed differently. Everything in `hardware/` and the
-carrier board's page ([Carrier](docs/Carrier.md)) is under CC BY-NC-SA 4.0
+carrier board's pages ([Carrier](docs/Carrier.md),
+[Build the carrier](docs/BuildCarrier.md)) are under CC BY-NC-SA 4.0
 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International):
 the board and pin documents, the part lists and sourcing, the component
 research, the STEP and STL models, the KiCad symbols, footprints and 3D
@@ -172,7 +208,7 @@ holder. The terms are in [hardware/LICENSE](hardware/LICENSE). M5Stack's Dial me
 two Dial STEP files fitted to it and the letter outlines printed on the
 board models keep the MIT licence.
 
-- **DejaVu Sans Mono.** The seven font tables under `shared/gfx/` are glyph
+- **DejaVu Sans Mono.** The eight font tables under `shared/gfx/` are glyph
   bitmaps rendered from DejaVu Sans Mono by `tools/gen_font.py`, under the
   Bitstream Vera Fonts Copyright ([NOTICE](NOTICE)). No font file is
   redistributed.
