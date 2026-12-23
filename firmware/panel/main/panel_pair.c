@@ -260,6 +260,9 @@ pair_why_t panel_pair_arm_run(const pair_need_t *need, uint32_t ask)
     s_run_ask = ask;
     const pair_why_t why = bench_pair_arm(&s_pair, need, &l, &n, now, &act);
     apply(&act, now);
+    /* Now, not at the next pass: panel_pair_node_live() names the ARM under
+     * way before the control task counts it taken (arms_taken_publish()). */
+    atomic_store(&s_node_live, srv_pair_node_live(&n, (uint8_t)s_pair.st));
     atomic_store(&s_run, why == PAIR_OK || why == PAIR_WAITING
                          || atomic_load(&s_run));
     return why;

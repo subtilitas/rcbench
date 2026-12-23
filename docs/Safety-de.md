@@ -1098,7 +1098,9 @@ Aktuelle Einschränkungen:
   abhebt. Das Schalten auf SAFE ist ein Druck.
 - Das Panel schreibt seinen eigenen Flash nur bei einem Prüfstand in SAFE,
   ohne wartendes Schalten auf ARMED, mit ausgeschaltetem
-  Netzteil-Ausgang und ohne eingereihtes ON. Flash-Auto-Suspend ist aus,
+  Netzteil-Ausgang und ohne eingereihtes ON. Ein Ausgang, den ein
+  Programmier-Port nach dem OFF noch anhält, zählt als an; das Speichern der
+  Einstellungen wartet und folgt, wenn der Port loslässt. Flash-Auto-Suspend ist aus,
   also hält jedes Löschen und Schreiben beide Kerne des Panels an, die
   Control-Task mit Heartbeat, STOP, OUTPUT OFF und den Abschaltungen des
   Netzteils eingeschlossen. Die Regel ist `flash_gate_open()` in
@@ -1107,7 +1109,18 @@ Aktuelle Einschränkungen:
   zählt als wartendes Schalten auf ARMED (`flash_gate_arm()`). Sie hält das
   Speichern der Einstellungen und das Ablegen der Zeichnung der Platine zurück.
   Das Schalten auf ARMED und das Netzteil werden für einen Schreibvorgang nie
-  verweigert: der Schreibvorgang wartet. Das Ablegen (2 Löschvorgänge zu 4kB
+  verweigert: der Schreibvorgang wartet. Die Ausnahme sind die
+  Bluetooth-Schlüssel für den Bond mit dem Servomodul, denn der Host legt sie
+  ab, wenn das Modul antwortet. `Modul koppeln`, `Bond löschen` und
+  BINDUNG LÖSEN werden abgelehnt, solange der Prüfstand oder das Modul ARMED
+  ist, ein ARM wartet oder ein Netzteil an ist, auch ein Ausgang, den ein
+  Programmier-Port hält und dessen OFF aussteht, oder ein Programmer einen Port
+  hält. Solange ein Koppeln läuft, höchstens 90s, werden das Schalten auf ARMED,
+  OUTPUT ON, PROG 5V ON und der Start einer Programmiersitzung mit einem Hinweis
+  abgelehnt; STOP, DISARM und OUTPUT OFF wirken wie immer.
+  `Nicht die gleiche Zahl` beendet das Koppeln beim Drücken. Der Host erreicht
+  den Speicher nur durch dieses Tor (`flash_gate_keys()`,
+  `srvb_holds_keys()`, unter `test_flash_gate` und `test_srv_bond`). Das Ablegen (2 Löschvorgänge zu 4kB
   und 2 Schreibvorgänge für die 1 560 Bytes große Zeichnung des RP2350-CAN)
   läuft einen Sektor pro 5-ms-Durchlauf der Control-Task und hält zwischen
   zwei Sektoren an, wenn der Prüfstand ARMED ist oder das Netzteil
@@ -1300,7 +1313,10 @@ Aktuelle Einschränkungen:
   verworfen hat oder einen Verlust-Eintrag noch nicht genommen hatte. Ein
   Schalten auf ARMED für einen Servomodul-Port trägt dieselben zwei Zahlen
   zum Bluetooth-Task, der es nach derselben Regel ablehnt, bevor das Modul
-  gefragt wird (`snl_touch_ok()`). Ist
+  gefragt wird (`snl_touch_ok()`). Er beurteilt dieses ARM, nachdem die
+  Control-Task die Queue des Treibers seit dem Absetzen einmal geleert hat,
+  5ms bis 10ms später, und lehnt es nach 100ms ohne Leeren oder mit einem
+  DISARM dahinter ab (`arm_pump_judge()`). Ist
   das Schalten auf ARMED ausgeführt, macht jeder Verlust (der Render-Task
   verwirft Gesten, oder im Strom des Treibers fehlt eine Nummer) es
   rückgängig, bis der Render-Task ARMED bestätigt; das tut

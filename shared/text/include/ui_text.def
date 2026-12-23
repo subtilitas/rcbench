@@ -8136,6 +8136,15 @@ UI_TEXT(UPD_RUNS_BAL, 30,
 UI_TEXT(ALERT_ARM_DEVUPD, 94,
     "Cannot switch to ARMED: a wireless device update is running.",
     "ARMED gesperrt: Ein Update eines Funkgeräts läuft.")
+UI_TEXT(ALERT_ARM_PAIRING, 94,
+    "Cannot switch to ARMED: a Bluetooth pairing is running.",
+    "ARMED gesperrt: Ein Bluetooth-Koppeln läuft.")
+UI_TEXT(ALERT_PROG_PAIRING, 94,
+    "Programmer not started: a Bluetooth pairing is running.",
+    "Programmierung nicht gestartet: Ein Bluetooth-Koppeln läuft.")
+UI_TEXT(ALERT_ON_PAIRING, 94,
+    "No supply ON: a Bluetooth pairing is running.",
+    "Kein ON des Netzteils: Ein Bluetooth-Koppeln läuft.")
 UI_TEXT(ALERT_ARM_PNODE, 94,
     "Cannot switch to ARMED: no power node readings. Set INA228 source WIRED or connect the node.",
     "ARMED gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul verbinden.")
@@ -16921,9 +16930,15 @@ UI_TEXT(SNODE_LOCK_PAIRING, 43,
 UI_TEXT(SNODE_LOCK_BOND, 43,
     "NODE ARMED: SAFE NODE FIRST",
     "MODUL ARMED: ERST MODUL SAFE")
+UI_TEXT(SNODE_LOCK_RAIL, 43,
+    "NODE'S RAIL OR A PORT ON: ALL OFF FIRST",
+    "SCHIENE/PORT AM MODUL AN: ERST ALLES AUS")
 UI_TEXT(SNODE_LOCK_NO_LINK, 43,
     "NO LINK TO THE NODE",
     "KEIN LINK ZUM MODUL")
+UI_TEXT(SNODE_KEYS_LIVE, 94,
+    "NO PAIR, FORGET OR UNBIND WHILE ARMED, A SUPPLY IS ON OR A PROGRAMMER HOLDS A PORT",
+    "KEIN KOPPELN, LÖSCHEN, LÖSEN BEI ARMED, NETZTEIL AN ODER PROGRAMMER AM PORT")
 UI_TEXT(SNODE_BOND_ALERT_CMP, 94,
     "COMPARE THE NUMBER WITH THE SERVO NODE'S, THEN HOLD SAME NUMBER ON BOTH",
     "ZAHL MIT DER DES SERVOMODULS VERGLEICHEN, DANN AUF BEIDEN GLEICHE ZAHL HALTEN")

@@ -18,6 +18,7 @@
 #include "rx_cancel.h"
 #include "bench_state.h"
 #include "bind_link.h"
+#include "cmd_queue.h"
 #include "fw_c6.h"
 #include "heartbeat.h"
 #include "esc_link.h"
@@ -31,6 +32,7 @@
 #include "outputs_pages.h"
 #include "outputs_screen.h"
 #include "panel.h"
+#include "panel_ble_sec.h"
 #include "panel_devupd.h"
 #include "panel_node_motor.h"
 #include "panel_pair.h"
@@ -632,7 +634,7 @@ static bool write_output_binding(const outbind_t *bind)
      */
     outputs_result_t res = OUTPUTS_OK;
     bind_rate_t rate = BIND_RATE_NOT_SENT;
-    switch (bind_link_write(&s_host, &k_port, s_far_minor, cfg, slots,
+    switch (bind_link_write(&s_host, &k_port, far_minor(), cfg, slots,
                             &rate)) {
     case BIND_WRITTEN: res = OUTPUTS_OK;      break;
     case BIND_REFUSED: res = OUTPUTS_REFUSED; break;
@@ -648,8 +650,8 @@ static bool write_output_binding(const outbind_t *bind)
      * binding this end refused (bind_link_fits()) reached no register. */
     uint8_t why = (uint8_t)LINK_BW_NONE;
     if (res == OUTPUTS_REFUSED && rate != BIND_RATE_REFUSED
-        && bind_link_fits(s_far_minor, slots)) {
-        why = bind_link_why(&s_host, &k_port, s_far_minor);
+        && bind_link_fits(far_minor(), slots)) {
+        why = bind_link_why(&s_host, &k_port, far_minor());
     }
     atomic_store(&s_outputs_result, OUTPUTS_RESULT_PACK(res, why));
     return rate == BIND_RATE_NOT_SENT || rate == BIND_RATE_LANDED;
@@ -787,6 +789,33 @@ void arms_taken_publish(void)
     }
 }
 
+atomic_uint s_outputs_lost;
+/** @brief The number of the last binding taken off s_cmd_q; control task
+ *         only. */
+static uint32_t s_outputs_taken;
+
+/**
+ * @brief A binding a full queue dropped: LAST WRITE reads NOT WRITTEN, and
+ *        the IOmcu is asked what it holds, because the screens show the tap.
+ *        A newer binding that was taken replaced it.  Control task only,
+ *        with s_cmd_q drained.
+ * @param link_up The link.
+ */
+static void outputs_lost_service(bool link_up)
+{
+    static uint32_t told;
+    if (!cmdq_lost_owed(atomic_load(&s_outputs_lost), s_outputs_taken,
+                        &told)) {
+        return;
+    }
+    atomic_store(&s_outputs_result, (int)OUTPUTS_IDLE);
+    if (link_up) {
+        read_outputs_binding();
+    } else {
+        post_no_reading();
+    }
+}
+
 void drain_commands(bool link_up, bench_state_t *bench)
 {
     panel_cmd_t pc;
@@ -911,6 +940,13 @@ void drain_commands(bool link_up, bench_state_t *bench)
             arming_refuse_ask(&s_arm, ask);
             continue;
         }
+        if (arms && panel_ble_sec_writing()) {
+            /* A pairing's keys go to the panel's flash when the node
+             * answers, and the write stalls STOP (flash_gate.h). */
+            control_alert(TR(ALERT_ARM_PAIRING));
+            arming_refuse_ask(&s_arm, ask);
+            continue;
+        }
         if (arms && fw_c6_refuses(panel_c6_busy(), FW_C6_ASK_ARM)) {
             /* The C6 radio's update ends in a restart of the panel. */
             control_alert(TR(ALERT_ARM_C6));
@@ -950,6 +986,7 @@ void drain_commands(bool link_up, bench_state_t *bench)
             continue;
         }
         if (pc.kind == PANEL_CMD_OUTPUTS) {
+            s_outputs_taken = pc.outputs_seq;
             if (!link_up) {
                 atomic_store(&s_outputs_result, (int)OUTPUTS_NO_LINK);
                 post_no_reading();
@@ -1023,4 +1060,5 @@ void drain_commands(bool link_up, bench_state_t *bench)
 
         apply_motor_cmd(&pc.motor, link_up, bench);
     }
+    outputs_lost_service(link_up);
 }
