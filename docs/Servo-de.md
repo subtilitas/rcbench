@@ -2891,7 +2891,7 @@ und RUDDER AUTO) endet mit dem Block SERVO-ETIKETT:
   diese Art als CSV oder Bericht hat. Eine Lücke wird nicht gefüllt. Ein
   Bericht teilt die Nummer seiner CSV; ein LIMIT RUN ohne beurteilte
   Stellung nimmt für den Bericht allein die nächste Nummer.
-- Ein Test nimmt sein Servo bei START, ein SERVO-Lauf beim Scharfschalten,
+- Ein Test nimmt sein Servo bei START, ein SERVO-Lauf beim ARM,
   und behält es bis zur letzten Datei. Solange ein Lauf es hält, wird ein
   neues Servo abgelehnt.
 - Der Inhalt jeder Datei ist der desselben Laufs in einem Log-Ordner. Die
@@ -3009,7 +3009,7 @@ Das Modul nimmt ein EIN erst nach einem ARM, das auf dieser Verbindung an
 seinem eigenen Bildschirm gehalten wurde. Bis dahin sind SCHIENE EIN, das
 EIN eines Ports, AKTIVE PORTS EIN und das Erhöhen des Sollwerts grau, und
 ein Tippen zeigt
-`ERST DAS MODUL ARMEN: 2s AUF ARM MODUL, DANN 2s AM MODUL`. Mit gehaltenem
+`ERST DAS MODUL AUF ARMED: 2s AUF ARM MODUL, DANN 2s AM MODUL`. Mit gehaltenem
 STOP des Panels zeigen sie `STOPP AM PANEL GEHALTEN`, ohne Frame der
 letzten 500ms `NOCH KEIN ZUSTAND VOM MODUL`.
 
@@ -3567,7 +3567,7 @@ im Band und rot in der Zeile PORT, solange:
 | dieser Programmierport ist ein DShot-Gas | `MODUL S3: SEIN PROGRAMMIERPORT IST EIN DSHOT-GAS` |
 | der STOP des Panels gesetzt | `MODUL S3: STOP GESETZT` |
 | der Prüfstand ARMED | `MODUL S3: DER PRÜFSTAND IST ARMED, ERST DISARM` |
-| das Modul nicht SAFE (ARMED, beim Schärfen, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
+| das Modul nicht SAFE (ARMED, beim Wechsel auf ARMED, seine ARM-Karte offen) | `MODUL S3: DAS SERVOMODUL IST NICHT SAFE` |
 | der andere Programmierer hält einen Modulport | `MODUL S3: DER ANDERE PROGRAMMIERER HÄLT EINEN MODULPORT` |
 | ein BEC speist den Port | `MODUL S3: EIN BEC SPEIST DIESEN PORT` |
 | HITEC mit der klassischen Serie (HS-5xxx, HS-7xxx), der IOmcu des Moduls unter Link-Protokoll 4.47 | `MODUL S3: KLASSISCHE HITEC NUR AN DEN PORTS DES PANELS, D-SERIE HIER` |
@@ -3639,7 +3639,7 @@ binnen 10s. Der Bildschirm liest ARMED, sobald der Frame des Moduls
 ARMED liest. Das ARM wird abgelehnt, wenn binnen 1000ms nach dem Halten
 keine Karte geht (der eine Zustand des Prüfstands hat es abgelehnt, seine
 Zeile im Band), wenn die Karte ohne ihr Halten schließt, und 11000ms nach
-dem Halten. Ein Modul, das vor dem Halten ARMED war (MODUL SCHARF), zählt für
+dem Halten. Ein Modul, das vor dem Halten ARMED war (ARM MODUL), zählt für
 den Lauf 1000ms nach dem Halten, ohne seither an das Modul gesendetes
 SAFE.
 
@@ -3704,10 +3704,10 @@ Grenzen an einem Modulport:
   gemessen.
 - ARM schaltet weder Schiene noch Port des Moduls ein; der POWER-Tab von
   SERVOMODUL tut es, mit seinem eigenen 2s-Halten.
-- Das Modul armt nur für Ruder (`LINK_ARM_SURFACE`) und nur auf Board 4:
+- Das Modul schaltet nur für Ruder (`LINK_ARM_SURFACE`) auf ARMED und nur auf Board 4:
   ein Kanal, als Motor oder als PASS-through-Gas gebunden, bleibt
-  ungeschärft, mit Strom oder ohne. MODUL SCHARF armt jede Rolle
-  (`LINK_ARM_ALL`). Ein Modul, das MODUL SCHARF für jede Rolle ARMED ließ,
+  SAFE, mit Strom oder ohne. ARM MODUL schaltet jede Rolle auf ARMED
+  (`LINK_ARM_ALL`). Ein Modul, das ARM MODUL für jede Rolle ARMED ließ,
   bleibt es für den Lauf. Kein SERVO-Bildschirm befiehlt einen Gaskanal:
   SRV_CMD schreibt nie einen.
 - Ein Puls jenseits des CHAN_CFG-Bereichs des Modulkanals wird an dessen

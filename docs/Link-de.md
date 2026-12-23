@@ -1378,7 +1378,7 @@ und zählt in `NOT_SENT`.
 | Ereignis | Frames | Danach |
 |---|---|---|
 | SAFE | keine | |
-| ARM für die Rolle Surface | der erste Frame im Durchlauf, der scharf schaltet, dann einer je Fälligkeit | |
+| ARM für die Rolle Surface | der erste Frame im Durchlauf, der auf ARMED schaltet, dann einer je Fälligkeit | |
 | ARM allein für die Rolle Throttle | keine | |
 | STOP, ABORT, ein Fehler, ein verlorener Heartbeat, eine Verbindung 200ms still | keine nach dem Frame in Arbeit, der höchstens in 3000us endet | der Pad bleibt low |
 | ein Kanal 500ms ohne Kommando | die Frames gehen weiter, der Kanal in seiner Ruhe, 1024 | |
@@ -2075,8 +2075,8 @@ Anfrage eines ARM bereit:
 
 Ein Befehl, dessen SEQ `SEQ` + 1 modulo 65536 ist, wird angenommen.
 Dieselbe SEQ mit derselben Operation ist eine Wiederholung: bestätigt und
-nicht noch einmal ausgeführt, also schärft eine verlorene Bestätigung nie
-zweimal. Jede andere SEQ, eine unbekannte Operation oder ein Register 3
+nicht noch einmal ausgeführt, also schaltet eine verlorene Bestätigung nie
+zweimal auf ARMED. Jede andere SEQ, eine unbekannte Operation oder ein Register 3
 ungleich 0 wird mit BAD_VALUE abgelehnt. Ein angenommener Befehl, der
 nichts startet, wird bestätigt, und `REF` sagt, warum.
 

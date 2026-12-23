@@ -43,7 +43,7 @@ Gaskabel ändert, ob der ESC antwortet, ist nicht bekannt (OpenYGE-de.md U9).
 
 | Schritt | Was geschieht |
 |---|---|
-| OPEN | Abgelehnt, solange ARMED oder ARM angefragt ist (`ARMED`); solange KST, HITEC, ESC_WIRE oder ein Firmware-Update die Bench hat oder eine gespeicherte PD-mini-Verdrahtung noch nicht angebunden ist (`HELD`, jeder Port); auf Board 3, solange die Schiene das CONNECT des Ports ablehnt (`HELD`, dieser Port); ohne vertrauten Heartbeat oder bei stillem Link (`UNSAFE`). Ab diesem Frame armt die Bank nicht, CONTROL lehnt ein ARM ungleich 0 ab, SUPPLY und PROG_SUPPLY sind gehalten, eine Änderung der Verdrahtung von SUPPLY (ENABLE bis BAUD) wird mit `BUSY` abgelehnt, und KST, HITEC und ESC_WIRE lehnen jeden Port ab. |
+| OPEN | Abgelehnt, solange ARMED oder ARM angefragt ist (`ARMED`); solange KST, HITEC, ESC_WIRE oder ein Firmware-Update die Bench hat oder eine gespeicherte PD-mini-Verdrahtung noch nicht angebunden ist (`HELD`, jeder Port); auf Board 3, solange die Schiene das CONNECT des Ports ablehnt (`HELD`, dieser Port); ohne vertrauten Heartbeat oder bei stillem Link (`UNSAFE`). Ab diesem Frame schaltet die Bank nicht auf ARMED, CONTROL lehnt ein ARM ungleich 0 ab, SUPPLY und PROG_SUPPLY sind gehalten, eine Änderung der Verdrahtung von SUPPLY (ENABLE bis BAUD) wird mit `BUSY` abgelehnt, und KST, HITEC und ESC_WIRE lehnen jeden Port ab. |
 | `STOPPING`, 50ms | Der Port gibt nichts aus. ABORT, ein Stopp oder ein verlorener Link geben hier den Pin frei, ohne etwas anzufassen. |
 | `OPEN` | Der Port lässt den Pin los, die Leitung öffnet geparkt. Keine State Machine, kein Programmspeicher oder keine 2 DMA-Kanäle (direct memory access): `NO_LINE`, der Pin geht zurück, die Page ist frei. |
 | CLOSE | Mit `WRITING` abgelehnt vom ersten Frame eines Schreibens bis zum Ende seines Lesens danach. Die Session endet, die Leitung schließt, der Pin geht an seinen Port zurück. Ein Port, der den Pin nicht zurücknimmt, endet mit `NOT_BACK`: die Page bleibt in Zustand 8 gehalten, mit gesetztem Quiet-Bit, ARM bleibt also abgelehnt. Ein CLOSE versucht es erneut; ein IOmcu-Neustart löst es. |
@@ -173,7 +173,7 @@ verworfen und gezählt.
 
 - **Ein zurückgekehrter Link behält den Halt.** Bedingung: der Link war über
   200ms still, ohne Neustart des Panels. Die Page bleibt `OPEN` und `STOPPED`
-  mit gesetztem Quiet-Bit, die Bank kann also nicht armen. Der Ausweg ist
+  mit gesetztem Quiet-Bit, die Bank kann also nicht auf ARMED schalten. Der Ausweg ist
   `yge close` an der Bench-Konsole oder ein Neustart von IOmcu oder Panel.
 - **Ein Stopp in einem Schreiben.** Bedingung: ein STOP, eine Stopp-Flanke,
   ein Fehler oder ein Linkverlust zwischen dem ersten Frame eines Schreibens

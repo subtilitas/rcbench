@@ -28,12 +28,12 @@ Das Panel sendet alle 50ms ein KEEPALIVE; das Modul rastet 300ms nach dem
 letzten PANEL LOST ein und schaltet jeden Ausgang aus. Panel und Modul
 koppeln einmal (KOPPELN am BOND-Bildschirm des Moduls, dann `Modul
 koppeln` am Panel, [Bonding](Nodes-servo-de.md#bonding)); bis der Link
-gebunden ist, lehnt das Panel Modul scharf und jeden Lauf auf den
+gebunden ist, lehnt das Panel ARM Modul und jeden Lauf auf den
 Ausgängen des Moduls ab.
 
 Die Bildschirme des Prüfstands nehmen nur ein Modul mit Board 4. Ein
 Modul mit Board 3 behält den Bildschirm SERVO NODE, SETUP > WIRELESS und
-Modul scharf; seine Ports sind in der PORT-Liste von SERVO grau und seine
+ARM Modul; seine Ports sind in der PORT-Liste von SERVO grau und seine
 Ausgänge auf OUTPUTS grau.
 
 ## Namen der Ports
@@ -56,7 +56,7 @@ sofort ARMED, ohne die ARM-Karte.
 
 | Karte | Geöffnet von | Ihr 2s Halten |
 | --- | --- | --- |
-| ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDDER AUTO, außer von einer gebundenen Verbindung bei APP MODE an: Modul scharf, LIVE, SWEEP oder RUDDER an einem Modulport, einem TEST-Lauf von SERVO NODE | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
+| ARM-Karte | jedem ARM des Moduls außerhalb eines LIMIT RUN oder RUDDER AUTO, außer von einer gebundenen Verbindung bei APP MODE an: ARM Modul, LIVE, SWEEP oder RUDDER an einem Modulport, einem TEST-Lauf von SERVO NODE | schaltet den IOmcu des Moduls für die angefragten Rollen ARMED, binnen 10s nach dem Öffnen der Karte |
 | RUN-Karte, `ARM FÜR EINEN LAUF` | dem ersten ARM eines LIMIT RUN oder RUDDER AUTO an einem Modulport (SRV_RUN) | schaltet ARMED wie die ARM-Karte und gibt den Lauf frei: Die späteren ARM des Laufs, nach jeder Sitzung des Programmierers, brauchen keine Karte ([Die Laufreigabe](Nodes-servo-de.md#die-laufreigabe)) |
 | ACCEPT-Karte | dem Panel, sobald ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](Nodes-servo-de.md#das-accept-des-panels)) | nimmt die Verbindung an und schaltet nichts ARMED |
 
@@ -88,7 +88,7 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 | MOTOR & ESC > PROGRAM, ESC wire und YGE | programmieren einen ESC (Electronic Speed Controller) an einem Modulport | [Nodes-servo](Nodes-servo-de.md#esc-programmierung-an-den-ports-des-moduls) |
 | OUTPUTS | Board-Schalter `BENCH-IOMCU`, `SERVOMODUL`; bindet S1 bis S9 an ein Protokoll oder einen Programmierport | [Bildschirme, Outputs](Screens-de.md#zwei-boards-das-servomodul) |
 | Statusband | `ARMED MODUL`, `ARMED MOTOR + MODUL`, `AM MODUL HALTEN`, `MODUL SCHIENE EIN`, `MODUL PORT EIN`, `MODUL WEG` | [Bildschirme, Das Statusband](Screens-de.md#das-statusband) |
-| SETUP > WIRELESS > SERVOMODUL | Verbindung, Modul scharf (jede Rolle, das Durchreichen des Moduls), Modul sicher | [Bildschirme](Screens-de.md#wireless-das-servomodul) |
+| SETUP > WIRELESS > SERVOMODUL | Verbindung, ARM Modul (jede Rolle, das Durchreichen des Moduls), SAFE Modul | [Bildschirme](Screens-de.md#wireless-das-servomodul) |
 
 ## Was eine Aufgabe braucht
 
@@ -101,7 +101,7 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 | Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVOMODUL`); Ziel `MODUL S3`, CONNECT | das Halten der ACCEPT-Karte |
 | Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAM, PORT `MODUL S3`, 2s Halten von CONNECT | das Halten der ACCEPT-Karte |
 | Alle 9 Servos lesen | SERVO NODE > BUS, `2s HALTEN: ALLE 9 LESEN` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält |
-| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO NODE, oder Modul scharf in SETUP > WIRELESS > SERVOMODUL; dann die EIN von POWER, 2s Halten | das Halten der ARM-Karte binnen 10s |
+| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO NODE, oder ARM Modul in SETUP > WIRELESS > SERVOMODUL; dann die EIN von POWER, 2s Halten | das Halten der ARM-Karte binnen 10s |
 
 Die EIN von SERVO NODE (SCHIENE EIN, das EIN eines Ports, das Anheben des
 Sollwerts) gelten nur auf einer Verbindung, auf der die Karte des Moduls
@@ -146,7 +146,7 @@ enthält die Regeln und die Tabelle beider IOmcus nebeneinander.
   programmiert, wenn der IOmcu des Moduls Link-Protokoll 4.47 oder neuer
   spricht; ein älterer weist sie ab.
 - Kein Bildschirm schaltet beide IOmcus in einem Lauf ARMED: Ein lokaler
-  Lauf kommt zu einem Modul hinzu, das vorher mit Modul scharf ARMED
+  Lauf kommt zu einem Modul hinzu, das vorher mit ARM Modul ARMED
   wurde.
 - Nicht an Hardware gemessen: der Durchsatz des Funks bei 20
   Kanalpaketen pro Sekunde, die Dauer eines Auftrags im Seitentunnel, die

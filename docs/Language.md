@@ -94,6 +94,9 @@ One German word per English concept, on every screen and in the report.
 | English | German |
 | --- | --- |
 | bench | Prüfstand |
+| SAFE, ARMED (the states of the bench and of a node) | SAFE, ARMED; never "scharf", "entschärft" or "gesichert" |
+| to arm, to switch to SAFE (the act) | schaltet auf ARMED, schaltet auf SAFE |
+| ARM NODE, SAFE NODE (the panel's controls of the servo node) | ARM MODUL, SAFE MODUL |
 | supply | Netzteil |
 | output | Ausgang |
 | set point | Sollwert |

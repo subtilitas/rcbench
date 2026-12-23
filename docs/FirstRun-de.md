@@ -40,7 +40,7 @@ brauchen ein Oszilloskop.
    `MOTOR PWM` oder einem DShot-Protokoll zu. Öffne MOTOR & ESC und halte ARM
    2s: Das Band zeigt ARMED MOTOR. Tippe DISARM. Lehnt der IOmcu hier ab,
    deutet das auf die Heartbeat-Leitung.
-   [§5](#5-armen-ohne-angeschlossene-last) prüft die Verriegelung vollständig.
+   [§5](#5-arm-ohne-angeschlossene-last) prüft die Verriegelung vollständig.
 
 Liefert ein Schritt dieses Ergebnis nicht: [Probleme und Lösungen](Problems-de.md).
 
@@ -525,7 +525,7 @@ shape` ins Log und zeichnet die Platine aus ihrem Umriss.
 
 ---
 
-## 5. Armen ohne angeschlossene Last
+## 5. ARM ohne angeschlossene Last
 
 Noch ist keine Last an einem Ausgang angeschlossen. Dieser Schritt prüft die
 Verriegelung, nicht einen Pin.

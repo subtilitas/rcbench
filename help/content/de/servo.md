@@ -347,7 +347,7 @@ Der Lauf schreibt unabhängig von BERICHT `LIMITnnn.CSV` und den Bericht `LIMITn
 SERVO NODE öffnet von der letzten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat sechs Tabs: KANÄLE, PASS, POWER, GRAPH, LOG und TEST. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
 
 - Ein Wert, der älter als 300ms ist, zeigt `--`.
-- SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, das Erhöhen des Sollwerts bei eingeschalteter Schiene und ARM sind 2s-Halten. ARM öffnet die Karte des Moduls: halte dort binnen 10s 2s. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet ARM das Modul ohne seine Karte scharf.
+- SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, das Erhöhen des Sollwerts bei eingeschalteter Schiene und ARM sind 2s-Halten. ARM öffnet die Karte des Moduls: halte dort binnen 10s 2s. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet ARM das Modul ohne seine Karte auf ARMED.
 - SCHIENE AUS, PORT AUS, ALLE PORTS AUS und DISARM wirken beim Drücken, auch als zweiter Finger.
 - Eine Quelle wechselt mit einem Tippen, solange das Modul SAFE ist; die Liste hält OFF, PASS-THROUGH, BENCH und ALLE 9: PASS-THROUGH.
 - Ein Tippen auf eine Zeile von KANÄLE öffnet ihre Kanalansicht mit den letzten 10s von Strom und Puls.

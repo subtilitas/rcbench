@@ -96,6 +96,9 @@ Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
 | Englisch | Deutsch |
 | --- | --- |
 | bench | Prüfstand |
+| SAFE, ARMED (die Zustände des Prüfstands und eines Moduls) | SAFE, ARMED; nie „scharf“, „entschärft“ oder „gesichert“ |
+| to arm, to switch to SAFE (die Handlung) | schaltet auf ARMED, schaltet auf SAFE |
+| ARM NODE, SAFE NODE (die Bedienungen des Panels für das Servomodul) | ARM MODUL, SAFE MODUL |
 | supply | Netzteil |
 | output | Ausgang |
 | set point | Sollwert |
