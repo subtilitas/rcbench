@@ -503,11 +503,15 @@ static bool cu_switch_start(bool link_up)
  *        (panel_cu_rbmod_offer()), seen after a build check that found the
  *        same or another build, makes the rbmod image the offer, in place
  *        of the generic one.  Seen again only after the next link-up's
- *        check.  A declined rbmod offer stays declined: its hold still
- *        starts it from UPDATES.
+ *        check.  A declined rbmod offer stays declined until YES to
+ *        the question about the carrier: its hold still starts it from
+ *        UPDATES.
  */
 static void cu_rbmod_pass(void)
 {
+    if (panel_cu_take_said()) {
+        s_cu_rbmod_declined = false;
+    }
     if ((s_cu_check != CU_CHECK_SAME && s_cu_check != CU_CHECK_DIFFERENT)
         || !panel_cu_rbmod_offer(s_cu_board, s_cu_la_running, &s_cu_img)) {
         return;

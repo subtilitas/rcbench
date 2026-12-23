@@ -58,5 +58,5 @@ unsigned fw_carrier_signals(const fw_carrier_facts_t *f)
 bool fw_carrier_generic_on_rbmod(const fw_carrier_facts_t *f)
 {
     return f != NULL && f->board == FW_CARRIER_GENERIC_BOARD && !f->la_image
-           && fw_carrier_signals(f) == FW_CARRIER_SIG_ALL;
+           && (f->said || fw_carrier_signals(f) == FW_CARRIER_SIG_ALL);
 }

@@ -198,18 +198,21 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### On the rbmod carrier the pins can be edited, or PD mini TX and RX read -1
 
 - **What you see:** SETUP has no tile LAYOUT, and OUTPUTS shows a board in place
-  of the cells PWM01 to PWM04. The panel can also show `IOmcu has the generic
+  of the cells PWM01 to PWM04. The panel asks `IS THE MODULE ON THE RBMOD
+  CARRIER?`. It can also show `IOmcu has the generic
   image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`
 - **Why:** the IOmcu runs `rcbench-iomcu`, the image for a module wired by
   hand. With the carrier's image the pins are fixed.
-- **What to do:** load `rcbench-iomcu-rbmod-install.uf2` over USB, or without
-  opening the case:
-  1. On SUPPLY > OPTIONS, under PD MINI, set PD mini to ON, PD mini TX to
-     GPIO 7 and PD mini RX to GPIO 6.
-  2. On SETUP > SENSORS set 0x40 fitted to ON. Tap SAVE.
-  3. When both parts answer, the panel offers the carrier's image on UPDATES.
-- **Limit:** the panel recognizes the carrier only while both parts are set up
-  and answer.
+- **What to do:** answer YES, without opening the case:
+  1. If the question is not on the screen, open SETUP > IOMCU and tap ASK
+     AGAIN under RBMOD CARRIER. It takes a tap while the bench is SAFE and
+     idle.
+  2. YES opens UPDATES. Hold the control of step 2 IOMCU for 2s. If step 1
+     PANEL is open, SKIP THIS STEP leads to step 2.
+  3. After the restart SETUP has the tile LAYOUT.
+- **Limit:** without RBMOD CARRIER on SETUP > IOMCU the panel cannot ask: no
+  IOmcu answers, or it takes no update over CAN. Load
+  `rcbench-iomcu-rbmod-install.uf2` over USB.
 - **More:** [The generic image on the
   carrier](Carrier.md#the-generic-image-on-the-carrier)
 

@@ -6,15 +6,22 @@
  */
 #include "panel_cu_images.h"
 
+#include <stdatomic.h>
 #include <string.h>
 
+#include "board_ask.h"
 #include "coproc_update_screen.h"
 #include "fw_carrier.h"
+#include "fw_ota.h"
 #include "link_pages.h"
 #include "out_bind.h"
 #include "panel.h"
+#include "panel_devimg.h"
+#include "panel_devupd.h"
+#include "panel_la.h"
 #include "sense_link.h"
 #include "supply_link.h"
+#include "ui_board.h"
 
 /*
  * The IOmcu images this panel carries: the release's own, one per board,
@@ -24,7 +31,8 @@
  * RCBENCH_IOMCU_RBMOD_LA_BIN.
  * Each IOmcu is offered the image of the board it reports and no other,
  * with one exception: a board-1 IOmcu on the generic image whose SENSE and
- * SUPPLY pages show the rbmod carrier's INA3221 and PD mini is offered the
+ * SUPPLY pages show the rbmod carrier's INA3221 and PD mini, or whose
+ * operator answered YES to the question of board_ask.h, is offered the
  * carrier's image (panel_cu_rbmod_offer(), fw_carrier.h).  A build without
  * them carries none and offers no update.
  *
@@ -144,11 +152,46 @@ bool panel_cu_any_image(void)
 _Static_assert(FW_CARRIER_GENERIC_BOARD == (unsigned)OUTBIND_BOARD_PICO_HEADER,
                "the generic image reports the pico-header board");
 
+/** @brief Render side -> control task: YES to IS THE MODULE ON THE RBMOD
+ *         CARRIER?, until the panel restarts. */
+static atomic_bool s_rbmod_said;
+/** @brief Render side -> control task: a YES cu_rbmod_pass() has not seen. */
+static atomic_bool s_rbmod_said_new;
+
+bool panel_cu_ask(bool link_up, const cu_snap_t *cs, bool idle)
+{
+    const board_ask_feed_t f = {
+        .now_ms     = now_ms(),
+        .link_up    = link_up,
+        .board      = ui_board(),
+        .la_image   = panel_la_image(),
+        .check      = (cu_check_t)cs->check,
+        .carried    = panel_cu_carries((uint16_t)OUTBIND_BOARD_RBMOD, false),
+        .update_run = fw_ota_run_active() || !fw_ota_run_settled(),
+        .idle       = idle && !arm_live_or_coming() && !panel_devupd_busy()
+                      && !panel_devimg_busy(),
+    };
+    board_ask_drive(&f);
+    if (board_ask_take_yes()) {
+        /* The new YES first: the control task clears an old decline
+         * before it makes the offer. */
+        atomic_store(&s_rbmod_said_new, true);
+        atomic_store(&s_rbmod_said, true);
+    }
+    return board_ask_holds_offer();
+}
+
+bool panel_cu_take_said(void)
+{
+    return atomic_exchange(&s_rbmod_said_new, false);
+}
+
 bool panel_cu_rbmod_offer(uint16_t board, bool la, fw_coproc_image_t *img)
 {
     fw_carrier_facts_t f = {
         .board = board,
         .la_image = la,
+        .said = atomic_load(&s_rbmod_said),
         .i3221_addr = sense_link_i3221_addr(&s_sense_link),
         .sense_flags = sense_link_flags(&s_sense_link),
         .i3221_id = sense_link_id(&s_sense_link, SENSE_LINK_INA3221),

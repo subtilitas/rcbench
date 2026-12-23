@@ -222,6 +222,11 @@ IOMCU switches the IOmcu between its normal image and its logic analyser image, 
 
 - **HOLD 2s: INSTALL LOGIC ANALYSER** installs the logic analyser image for the board the IOmcu reports, through the IOmcu update. The alert `IOmcu runs the logic analyser image.` follows the restart. It is refused with an alert while no IOmcu answers, while the bench is ARMED, while the radio is on or the panel installs, and when the panel carries no logic analyser image for the board.
 - While the logic analyser image runs, the band's mode chip reads `LA`. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut; a tap on one shows a notice. A screen of them that is open when the image comes up goes to IOMCU.
+- For an IOmcu on the generic image, **RBMOD CARRIER** shows the answer to `IS THE MODULE ON THE RBMOD CARRIER?`. **ASK AGAIN** opens the question.
+
+![The question about the rbmod carrier](view:board-ask)
+
+The question opens by itself on the menu at the first link to such an IOmcu, while the bench is SAFE and idle. **YES** opens [Updates](updates.md), where the 2s hold of step 2 installs the carrier's image; without an install the question comes again at the next start of the panel. **NO** is stored. **X** closes the question until the next start.
 
 ![IOMCU on the logic analyser image, a capture saved](view:iomcu-la)
 

@@ -376,7 +376,8 @@ TEST_CASE(a_screen_that_cannot_say_whether_it_is_covered_has_no_hold)
     start();
     gfx_rect_t g;
     REQUIRE(ui_router_shot_gap(&g));
-    static const ui_screen_id_t k_ids[] = { SCREEN_UPD_REMIND };
+    static const ui_screen_id_t k_ids[] = { SCREEN_UPD_REMIND,
+                                            SCREEN_BOARD_ASK };
     for (size_t i = 0u; i < sizeof(k_ids) / sizeof(k_ids[0]); ++i) {
         start();
         ui_router_goto(k_ids[i]);
@@ -406,7 +407,7 @@ static int narrowest_gap(const ui_bench_status_t *st)
     for (int id = SCREEN_OVERVIEW; id < SCREEN_COUNT; ++id) {
         ui_router_goto((ui_screen_id_t)id);
         if (!ui_router_stop_live() || id == SCREEN_COPROC_UPDATE
-            || id == SCREEN_UPD_REMIND) {
+            || id == SCREEN_UPD_REMIND || id == SCREEN_BOARD_ASK) {
             continue;       /* no band, or no covered(): no hold */
         }
         gfx_rect_t g = { 0, 0, 0, 0 };

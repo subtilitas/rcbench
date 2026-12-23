@@ -9347,6 +9347,15 @@ startet das IOmcu-Update mit dem Logic-Analyser-Image des Boards, das der
 IOmcu meldet. Ein IOmcu mit dem Logic-Analyser-Image wird gegen dieses
 Image geprüft: Es erscheint kein Update-Angebot zum normalen Image.
 
+Bei einem IOmcu mit dem generischen Image enthält die linke Spalte auch
+RBMOD-CARRIER: die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` und
+ERNEUT FRAGEN, 408 x 56px, das die Frage über IOMCU öffnet
+([Carrier: Die Frage](Carrier-de.md#die-frage)). ERNEUT FRAGEN ist grau,
+solange der Prüfstand nicht SAFE und untätig ist, mit dem Grund darunter, und
+solange UPDATES das Image des Carriers anbietet.
+
+![IOMCU mit gespeichertem NEIN](img/de/iomcu-carrier.png)
+
 ![IOMCU mit dem Logic-Analyser-Image, ein Capture gespeichert](img/de/iomcu-la.png)
 
 Mit dem Logic-Analyser-Image enthält die rechte Spalte von oben nach
@@ -9400,6 +9409,12 @@ wartet:
 | SAFE und Netzteilausgang aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet bei SAFE und Netzteilausgang aus.` |
 | das WLAN des Panels aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.` |
 | das Ende der Panel-Installation | `IOmcu nutzt einen anderen Build. UPDATES öffnet nach der Panel-Installation.` |
+
+Die Frage `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`
+([Carrier: Die Frage](Carrier-de.md#die-frage)) kommt vor dem Angebot des
+generischen Images: Bis sie beantwortet oder geschlossen ist, sagt dieses
+Angebot nichts und öffnet UPDATES nicht. Sie ist ein Kasten von 860 x 388px
+unter dem Band, mit JA und NEIN, je 398 x 72px, und X, 56 x 56px.
 
 Dem generischen Image auf dem rbmod-Carrier wird statt des eigenen das
 Image des Carriers angeboten, `rcbench-iomcu-rbmod`

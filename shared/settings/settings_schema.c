@@ -730,6 +730,15 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
         "rbmod_ports", "",
         SET_CAT_COUNT, SET_TYPE_INT, 0, 2, 1, 0, NULL, 0 },
     /*
+     * The stored NO to IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h):
+     * 1 ends the question for every IOmcu that reports board 1.  Set by the
+     * question alone, which SETUP > IOMCU opens again.  In no category: no
+     * category's reset asks again.
+     */
+    [SET_RBMOD_NONE] = {
+        "rbmod_none", "",
+        SET_CAT_COUNT, SET_TYPE_BOOL, 0, 1, 1, 0, NULL, 0 },
+    /*
      * The RECEIVER screen's bus and programming port, chosen on that screen:
      * rx_bus 0 is AUTO, n is the bus with id n - 1 (rxbus.h), up to 8, PPM; rx_port is
      * 0 to 3, the programming port the receiver is on.  AUTO opens S.BUS

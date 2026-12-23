@@ -222,6 +222,11 @@ IOMCU wechselt den IOmcu zwischen seinem normalen Image und seinem Logic-Analyse
 
 - **2s HALTEN: LOGIC ANALYSER INSTALLIEREN** installiert über das IOmcu-Update das Logic-Analyser-Image für das Board, das der IOmcu meldet. Nach dem Neustart folgt der Hinweis `IOmcu läuft mit dem Logic-Analyser-Image.` Abgelehnt mit einem Hinweis, solange kein IOmcu antwortet, der Prüfstand ARMED ist, der Funk an ist oder das Panel installiert, und wenn das Panel kein Logic-Analyser-Image für das Board enthält.
 - Solange das Logic-Analyser-Image läuft, zeigt der Modus-Chip im Band `LA`. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu; ein Tippen darauf zeigt einen Hinweis. Ist eine dieser Seiten offen, wenn das Image startet, wechselt die Anzeige zu IOMCU.
+- Bei einem IOmcu mit dem generischen Image zeigt **RBMOD-CARRIER** die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. **ERNEUT FRAGEN** öffnet die Frage.
+
+![Die Frage nach dem rbmod-Carrier](view:board-ask)
+
+Die Frage öffnet von selbst im Menü bei der ersten Verbindung mit einem solchen IOmcu, solange der Prüfstand SAFE ist und nichts läuft. **JA** öffnet [Updates](updates.md), wo 2s Halten in Schritt 2 das Image des Carriers installiert; ohne Installation kommt die Frage beim nächsten Start des Panels wieder. **NEIN** wird gespeichert. **X** schließt die Frage bis zum nächsten Start.
 
 ![IOMCU mit dem Logic-Analyser-Image, ein Capture gespeichert](view:iomcu-la)
 

@@ -34,6 +34,7 @@
 #include "outputs_screen.h"
 #include "overview_screen.h"
 #include "panel.h"
+#include "panel_cu_images.h"
 #include "panel_la.h"
 #include "balance_screen.h"
 #include "panel_ang.h"
@@ -69,6 +70,7 @@
 #include "scan_flow.h"
 #include "sensors_rows.h"
 #include "servo_link.h"
+#include "screen_dim.h"
 #include "servo_angle.h"
 #include "servo_screen.h"
 #include "settings.h"
@@ -891,6 +893,10 @@ void panel_frame_loop(void)
          * runs the screen shows its progress, and UPDATES comes back when
          * it has ended -- the alert says how.
          */
+        /* The question about the rbmod carrier before both: the generic
+         * image is not offered to a carrier while it stands. */
+        const bool asks = panel_cu_ask(link_up, &cu,
+                                       screen_dim_idle(&idle_facts));
         /* The release reminder first: it yields to the IOmcu's offer,
          * which comes first. */
         upd_remind_service(armed || arm_live_or_coming(),
@@ -905,7 +911,7 @@ void panel_frame_loop(void)
                            || supplies_live_or_coming());
         cu_render_service(armed || arm_live_or_coming() || supply_now
                               || supplies_live_or_coming(),
-                          link_up, &cu, run_waits);
+                          link_up, &cu, run_waits || asks);
 
         /* The interface pins of a board that solders them (the rbmod
          * carrier) follow the board the IOmcu reports, and each one that

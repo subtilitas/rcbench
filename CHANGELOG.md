@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- The panel asks `IS THE MODULE ON THE RBMOD CARRIER?` at the first link to an IOmcu on the
+  generic image. YES opens UPDATES with the carrier's image, which only the 2s hold there
+  installs; NO is stored, and SETUP > IOMCU asks again. The panel offered the carrier's image
+  only with 0x40 fitted and the PD mini on GPIO 7 / 6 in the settings, and the default settings
+  name neither ([The question](docs/Carrier.md#the-question)).
 - The alert band shows in green, for 4s, that something asked for has worked: a plane saved,
   every position of a plane given its servo by SCAN, a MOTOR log renamed, a screenshot taken
   or saved, the IMU's accelerometer calibrated, a release's printer files written with none

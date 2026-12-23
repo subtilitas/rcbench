@@ -7,6 +7,9 @@
  */
 #include "shot_rig.h"
 
+#include "board_ask.h"
+#include "fw_carrier.h"
+
 /* -------------------------------------------------------------- the gate */
 
 /**
@@ -376,6 +379,24 @@ TEST_CASE(screens_that_cannot_say_keep_it_shut)
             T_FAIL("no popup over screen %d", (int)k_menu[i]);
         }
     }
+}
+
+/* The question about the rbmod carrier (board_ask.h) waits for the popup,
+ * whose name is being typed. */
+TEST_CASE(the_carrier_question_waits_for_the_popup)
+{
+    start();
+    ui_router_goto(SCREEN_OVERVIEW);
+    open_popup();
+    REQUIRE(ui_shot_open());
+    board_ask_feed_t f = { .link_up = true, .carried = true, .idle = true,
+                           .board = FW_CARRIER_GENERIC_BOARD,
+                           .check = CU_CHECK_SAME };
+    board_ask_drive(&f);
+    f.now_ms = BOARD_ASK_SETTLE_MS;
+    board_ask_drive(&f);
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    CHECK(ui_shot_open());
 }
 
 TEST_CASE(stop_acts_over_the_popup_and_the_band_stays_the_tag_does_nothing)
@@ -881,6 +902,7 @@ int main(void)
     RUN(a_fault_screen_closes_it_and_it_waits_for_the_acknowledge);
     RUN(a_keypad_or_question_keeps_it_shut_until_closed);
     RUN(screens_that_cannot_say_keep_it_shut);
+    RUN(the_carrier_question_waits_for_the_popup);
     RUN(stop_acts_over_the_popup_and_the_band_stays_the_tag_does_nothing);
     RUN(the_menus_guide_chip_goes_with_the_popup_and_save_reads_save);
     RUN(the_preview_is_of_the_picture_that_replaced_the_last);

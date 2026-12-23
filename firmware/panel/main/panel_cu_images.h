@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 #include "fw_install.h"
+#include "panel.h"
 
 /**
  * @brief The images this build carries, one entry per board.  Any task.
@@ -46,3 +47,24 @@ bool panel_cu_any_image(void);
  * @return true when the rule holds and this build carries the rbmod image.
  */
 bool panel_cu_rbmod_offer(uint16_t board, bool la, fw_coproc_image_t *img);
+
+/**
+ * @brief The question IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h),
+ *        once a frame, before the reminder and the IOmcu's offer.  Render
+ *        side.  YES makes panel_cu_rbmod_offer() true for a board-1 IOmcu
+ *        on its normal image until the panel restarts; it starts nothing.
+ *
+ * @param link_up The link is up.
+ * @param cs      The update as the snapshot holds it.
+ * @param idle    screen_dim_idle() of the frame's facts.
+ * @return true while the IOmcu's offer waits for the question.
+ */
+bool panel_cu_ask(bool link_up, const cu_snap_t *cs, bool idle);
+
+/**
+ * @brief A YES given since the last call, once.  Control task: it makes the
+ *        offer anew where an earlier one of the carrier's image was
+ *        declined, so UPDATES shows the step.
+ * @return true on the first call after a YES.
+ */
+bool panel_cu_take_said(void);

@@ -103,6 +103,10 @@ typedef enum {
      * planes on the card and each servo's id, port and angles; its home tag
      * climbs its pages, then returns to the hub. */
     SCREEN_PLANE,
+    /* Not reachable from the menu: the panel opens it on OVERVIEW at the
+     * first link to a board-1 IOmcu, and ASK AGAIN on IOMCU (board_ask.h):
+     * whether the module sits on the rbmod carrier. */
+    SCREEN_BOARD_ASK,
     SCREEN_COUNT
 } ui_screen_id_t;
 

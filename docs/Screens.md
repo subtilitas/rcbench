@@ -8617,6 +8617,15 @@ update with the logic analyser image of the board the IOmcu reports. An
 IOmcu that runs the logic analyser image is checked against that image:
 no update offer to the normal image appears.
 
+For an IOmcu on the generic image the left column also holds RBMOD CARRIER:
+the answer to `IS THE MODULE ON THE RBMOD CARRIER?` and ASK AGAIN, 408 x
+56px, which opens the question over IOMCU
+([Carrier: The question](Carrier.md#the-question)). ASK AGAIN is grey while
+the bench is not SAFE and idle, with the reason under it, and while UPDATES
+offers the carrier's image.
+
+![IOMCU with NO stored](img/iomcu-carrier.png)
+
 ![IOMCU on the logic analyser image, a capture saved](img/iomcu-la.png)
 
 On the logic analyser image the right column holds, top to bottom: the
@@ -8667,6 +8676,12 @@ a band, and again when the opening waits for something else:
 | SAFE and the supply output off | `IOmcu runs a different build. UPDATES opens once SAFE with the supply off.` |
 | the panel's Wi-Fi off | `IOmcu runs a different build. UPDATES opens once the panel's Wi-Fi is off.` |
 | the panel's install to end | `IOmcu runs a different build. UPDATES opens after the panel firmware install.` |
+
+The question `IS THE MODULE ON THE RBMOD CARRIER?`
+([Carrier: The question](Carrier.md#the-question)) comes before the offer of
+the generic image: until it is answered or closed, that offer says nothing
+and does not open UPDATES. It is a box of 860 x 388px under the band, with YES
+and NO, 398 x 72px each, and X, 56 x 56px.
 
 The generic image on the rbmod carrier is offered the carrier's image,
 `rcbench-iomcu-rbmod`, in place of its own
