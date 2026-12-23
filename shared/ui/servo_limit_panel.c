@@ -435,6 +435,8 @@ static void lim_ended(void)
     s.lim_seen = false;
     s.lim_safe_due = true;
     s.lim_off_due = s.lim.verdict == SERVO_LIMRUN_FAIL;
+    /* The center run asked SAFE and the node's OFFs by itself already
+     * (svs_run_off()); asked here again they change nothing. */
     nr_done(s.lim.verdict == SERVO_LIMRUN_FAIL
             || s.lim.verdict == SERVO_LIMRUN_ABORTED || s.lim.return_cut
             || s.lim.cfg.center_only,
