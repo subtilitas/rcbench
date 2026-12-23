@@ -7254,8 +7254,9 @@ UI_TEXT(SV_RUN_PD_5V, 58,
 UI_TEXT(SV_RUN_PD_SET, 58,
     "PD MINI DID NOT TAKE 5.0V",
     "PD MINI HAT 5.0V NICHT ÜBERNOMMEN")
-/* servo_run_blocked()'s warning of a TEST with ANGLE SOURCE NODE. */
-UI_TEXT(SV_RUN_WARN_NODE, 0,
+/* servo_run_blocked()'s warning of a TEST with ANGLE SOURCE NODE: a caller
+ * wraps it over 3 lines of 48 cells or more. */
+UI_TEXT(SV_RUN_WARN_NODE, 144,
     "TEST moves the servo at full speed, end to end. The angle node on the surface can come off: secure it or take it off first.",
     "TEST bewegt den Servo mit voller Geschwindigkeit von Ende zu Ende. Das Winkelmodul am Ruder kann sich lösen: vorher sichern oder abnehmen.")
 UI_TEXT(SV_LIM_PROG_PD_OFF, 58,
