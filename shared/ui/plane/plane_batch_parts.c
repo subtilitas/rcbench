@@ -128,6 +128,8 @@ static void ready_parts(list_t *l)
     }
     if (again) {
         add(l, PLANE_C_SAVE_AGAIN, 0, way ? low(1, 0) : low(0, skip ? 2 : 0));
+    } else if (center && pb.b.all) {
+        add(l, PLANE_C_ONLY, 0, low(0, 0));
     }
     add(l, PLANE_C_HOLD, 0, ui_footer_rect(UI_FOOTER_HOLD));
 }
@@ -308,7 +310,7 @@ static const char *arg_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
 {
     switch (id) {
     case PLANE_C_RUN:
-        return (arg == (int)PLANE_RUN_RUDDER_AUTO) ? "RUDDER AUTO"
+        return (arg == (int)PLANE_RUN_RUDDER_AUTO) ? TR(LOG_KIND_RUDDR)
                : (arg == (int)PLANE_RUN_LIMIT_RUN) ? "LIMIT RUN"
                                                    : TR(LOG_KIND_ATEST);
     case PLANE_C_WRITES:
@@ -363,6 +365,7 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
                : pb.b.all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE);
     case PLANE_C_REPEAT:     return TR(PB_REPEAT);
     case PLANE_C_SKIP:       return TR(PB_SKIP);
+    case PLANE_C_ONLY:       return pb.only ? TR(PB_ONLY_BACK) : TR(PB_ONLY);
     case PLANE_C_AGAIN:
         return has_result((plane_key_t)arg) ? TR(PB_REPEAT) : TR(PB_RUN_IT);
     case PLANE_C_GO_ON:      return go_on_text(buf, n);
@@ -434,6 +437,7 @@ bool pb_act(const plane_part_t *p)
     case PLANE_C_AGAIN:      pb_to((plane_key_t)p->arg); return true;
     case PLANE_C_REPEAT:     pb_repeat(); return true;
     case PLANE_C_SKIP:       pb_skip(); return true;
+    case PLANE_C_ONLY:       pb_only(); return true;
     case PLANE_C_GO_ON:      pb_go_on(); return true;
     case PLANE_C_PLUG:       pb_plug_choose((unsigned)p->arg); return true;
     case PLANE_C_WAY:        pb_way((unsigned)p->arg); return true;

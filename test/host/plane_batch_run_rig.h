@@ -247,6 +247,11 @@ static inline void bp_page(void)
     scr->render(&cv, 0);
 }
 
+static inline void band_clear(void)
+{
+    (void)ui_router_withdraw_alert(ui_router_alert_number());
+}
+
 /** @brief The step's hold, 2.1s and off. */
 static inline void bp_hold(void)
 {

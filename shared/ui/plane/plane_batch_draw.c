@@ -327,9 +327,10 @@ static void draw_center(gfx_canvas_t *c)
     const bool all = pb.b.all, node = with_node();
     if (all) {
         line_at(c, CX, PL_Y + 12, CW, TR(PB_BEFORE), UI_FONT_BAND, UI_ACCENT);
-        (void)para(c, CX, PL_Y + 36, CW, 4, 
-                   node ? TR(PB_CENTER_ALL) : TR(PB_CENTER_ALL_FREE),
-                   UI_TEXT);
+        (void)para(c, CX, PL_Y + 36, CW, 4,
+                   pb.only ? TR(PB_ONLY_WHICH)
+                   : node  ? TR(PB_CENTER_ALL) : TR(PB_CENTER_ALL_FREE),
+                   pb.only ? UI_ACCENT : UI_TEXT);
     } else {
         draw_head(c, "", UI_TEXT);
         (void)para(c, CX, PL_Y + 62, CW, 3,
@@ -348,13 +349,16 @@ static void draw_center(gfx_canvas_t *c)
                    UI_TEXT);
     } else if (why != NULL) {
         y = draw_why(c, why, PL_Y + PL_CH - 56) + 6;
-        if (all && !why->bad) {
+        if (all && !why->bad && !pb.only) {
             (void)para(c, CX, y, CW, 2, TR(PB_LEAVE_OUT), UI_TEXT);
         }
     } else if (all) {
         y = para(c, CX, y, CW, 3, TR(PB_LINKAGE), UI_TEXT_DIM) + 6;
-        (void)para(c, CX, y, CW, 2, TR(PB_LEAVE_OUT), UI_TEXT);
+        if (!pb.only) {
+            (void)para(c, CX, y, CW, 2, TR(PB_LEAVE_OUT), UI_TEXT);
+        }
     }
+    button(c, PLANE_C_ONLY, 0, true, false);
     button(c, PLANE_C_SKIP, 0, true, false);
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
     draw_hold(c);

@@ -163,7 +163,8 @@ No angle node is clipped on and every surface moves freely. One 2s hold brings
 the servos to PULSE CENTER, one port after the other, one pulse at a time, by
 the slow ramp; then every output is off. PORT names the ports of the hold. A tap
 on a dot leaves that servo out before it gets a pulse, a second tap takes it in
-again.
+again; a servo without a port can be left out here as well. ONLY ONE SERVO and
+then a tap on a dot runs that servo alone and leaves the others out.
 
 The angles count from where the surface stands at PULSE CENTER. Set the linkage
 there first.
@@ -173,10 +174,12 @@ named: REPEAT, SKIP, or go on after a look at it. The servos behind it wait for
 a new hold.
 
 When the last batch had a servo plugged in at another port than the plane says,
-the panel first asks to plug the servos in as drawn. It names each such port with
-its position and its servo. Nothing is driven before PLUGGED IN AS DRAWN, and the
-question comes again until then, also in a new batch and before a servo is run
-again from the list at the end. When the file of the last batch is gone or not
+the panel first asks to plug it in as drawn. It names the ports it drives next, each
+with its position and its servo, and another one before its own turn. No such port is
+driven before PLUGGED IN AS DRAWN, and the question comes again until then, also in a
+new batch and before a servo is run again from the list at the end. A port counts from
+the moment the panel names it for a plug, so a power loss before PLUGGED IN is covered.
+When the file of the last batch is gone or not
 readable, it names every port, and the pulses have to be chosen on the page of
 the runs first.
 

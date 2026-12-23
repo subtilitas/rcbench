@@ -679,7 +679,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du
   suchst.
 - **Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT
-  RUN und von RUDDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des
+  RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des
   Netzteils liegen in `BENCH/LOGS`.
 - **Was du tust:**
   1. Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt

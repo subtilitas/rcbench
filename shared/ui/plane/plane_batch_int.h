@@ -105,6 +105,7 @@ typedef struct {
     uint8_t       axis[PLANE_KEYS]; /**< it, for a position without a
                                  direction                               */
     uint8_t       plug;     /**< PLUG's port; 0 none proposed yet        */
+    bool          only;     /**< CENTER: the next dot tapped runs alone  */
     uint8_t       row_n;    /**< servos in CENTER's row as its hold ended */
     pb_check_t    row[PB_ROWS]; /**< READY's rows                        */
     uint8_t       rows;     /**< how many                                */
@@ -161,6 +162,8 @@ void pb_go_on(void);
  *         at, before anybody touches a plug.
  *  @param port The port, from 1. */
 void pb_plug_choose(unsigned port);
+/** @brief ONLY ONE SERVO: the next dot tapped runs alone; again, all. */
+void pb_only(void);
 /** @brief A dot tapped.  @param key The position. */
 void pb_to(plane_key_t key);
 /** @brief UP or DOWN tapped.  @param went PLANE_THROW_UP or _DOWN. */

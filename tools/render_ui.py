@@ -1407,6 +1407,7 @@ FIT_ONLY = {
     "plane-batch-runs-writing": (None, "plane", "dark"),
     "plane-batch-again-bad": (None, "plane", "dark"),
     "plane-batch-left-out": (None, "plane", "dark"),
+    "plane-batch-only": (None, "plane", "dark"),
     "plane-batch-pass-plugged": (None, "plane", "dark"),
     "plane-batch-pass-last": (None, "plane", "dark"),
     "plane-batch-search-free": (None, "plane", "dark"),

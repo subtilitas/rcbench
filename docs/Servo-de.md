@@ -48,7 +48,7 @@ die untere Seite, dann die obere. Wo, hängt vom Ziel ab:
 Speist die [Durchleitung des Empfängers](Receivers-de.md#empfänger-auf-pwm-ausgängen)
 einen Ausgang, lehnt jede SERVO-Funktion ARM für jedes Ziel ab mit
 `PWMnn wird von der Empfängerdurchleitung gesteuert. Erst ausschalten.`: LIVE,
-SWEEP, TEST, LIMIT RUN, RUDDER und RUDDER AUTO, in ihren READY-Karten und im
+SWEEP, TEST, LIMIT RUN, RUDDER und RUDER AUTO, in ihren READY-Karten und im
 2s-Halten ARM + START. Das Arming gilt je Rolle für die ganze Bank, daher wird
 auch ein PROG-Port als Ziel abgelehnt: die Oberflächen-Rolle wird, solange ein
 Ausgang gespeist wird, auf RECEIVER gesetzt. Ein Tor entscheidet für alle (`servo_arm_refusal()`, es
@@ -65,7 +65,7 @@ Bewegung muss vor der Messung des Grundstroms abgeschlossen sein.
 
 #### Die Rampe der Fahrten eines Laufs
 
-LIMIT RUN und RUDDER AUTO fordern jede Fahrt als Rampe an: das Größere von
+LIMIT RUN und RUDER AUTO fordern jede Fahrt als Rampe an: das Größere von
 PULS MITTE - PULS MIN und PULS MAX - PULS MITTE in 1,0s, höchstens 500us in
 1,0s (`shared/servo/servo_ramp.c`), an den Ausgängen des Prüfstands und am Port
 eines Servomoduls, mit jeder Winkelquelle. Ein auf das Ruder geklemmtes
@@ -76,13 +76,13 @@ nicht gemessen.
 
 | Regel | Wert |
 | --- | --- |
-| Rate | STANDARD PWM, WIDE und HELI CYCLIC 500us in 1,0s, HELI TAIL 760 350us, NARROW 760 100us: ein schmales Profil dreht das Servo mit weniger us gleich weit. RUDDER AUTO braucht 1000 bis 2000us, seine Rate ist daher bei jeder RESERVE 500us in 1,0s |
+| Rate | STANDARD PWM, WIDE und HELI CYCLIC 500us in 1,0s, HELI TAIL 760 350us, NARROW 760 100us: ein schmales Profil dreht das Servo mit weniger us gleich weit. RUDER AUTO braucht 1000 bis 2000us, seine Rate ist daher bei jeder RESERVE 500us in 1,0s |
 | Pulse | höchstens alle 20ms einer, bei 500us in 1,0s 10us weiter |
 | der erste Puls einer Fahrt | 10us sofort, bei jeder Rate; damit verlässt das Servo einen Anschlag |
 | ein später Frame | der nächste Puls holt höchstens 50ms auf, 25us bei 500us in 1,0s; der Rest verlängert die Fahrt |
 | am Port eines Servomoduls | der Seitentunnel trägt je Auftrag einen Puls (30 bis 100ms, berechnet), daher liegt ein Puls bei 40ms je Auftrag bis zu 50us vom vorigen |
 | die Stellungen der Suche | je ein Schritt von 10us sofort, bei jeder Rate |
-| was ab dem letzten Puls der Rampe zählt | die 1000ms in der Mitte, die 40s einer Suche und Ruhezeit, Einschwingfenster und Wartezeit einer Messung von RUDDER AUTO |
+| was ab dem letzten Puls der Rampe zählt | die 1000ms in der Mitte, die 40s einer Suche und Ruhezeit, Einschwingfenster und Wartezeit einer Messung von RUDER AUTO |
 | der Schutz | gilt während einer Rampe wie in jeder Phase; kein Fenster einer Rampe geht in den Freistrom ein |
 | GEFUNDEN, FREI, BESTANDEN | der Lauf endet 200ms nach der Rampe zurück auf PULS MITTE (Phase `ZUR MITTE`). Auf diesem Weg wird nichts gemessen: eine ausgefallene Winkelquelle beendet nichts. STOP, LAUF BEENDEN, DISARM, eine verlorene Verbindung oder eine geschaltete oder neu eingestellte Versorgung schaltet dort alle Ausgänge sofort aus und behält das Ergebnis, ohne ZURÜCKSPIELEN dafür anzubieten: die Karte zeigt `AUF DEM RÜCKWEG BEENDET`, der Bericht `Hinweis:         auf dem Rückweg zu PULS MITTE beendet - STOP; das Ergebnis gilt`. Ein Fehler beendet den Lauf dort als ABGEBROCHEN |
 | STOP, LAUF BEENDEN, DISARM, NICHT BESTANDEN, jeder Fehler | der Puls endet, wo er steht, im selben Schritt, und SAFE wird angefordert; danach geht nichts von der Rampe hinaus |
@@ -95,14 +95,14 @@ ersten ARM nach einem Lauf, der mit STOP, NICHT BESTANDEN oder einem Fehler
 endete, fährt es von dort, wo es steht, mit seiner eigenen
 Geschwindigkeit.
 
-Klemme ein Winkelmodul für LIMIT RUN und RUDDER AUTO in dieser Reihenfolge an:
+Klemme ein Winkelmodul für LIMIT RUN und RUDER AUTO in dieser Reihenfolge an:
 
 1. Halte ARM auf LIVE, das Ruder noch frei. Das Servo fährt mit seiner
    eigenen Geschwindigkeit auf PULS MITTE.
 2. Klemme das Modul an, sobald das Servo dort steht.
 3. Öffne den Bildschirm des Laufs. Das Verlassen von LIVE schaltet den
    Prüfstand auf SAFE; das Servo bekommt keinen Puls und bleibt stehen. Setze
-   für RUDDER AUTO NULLPUNKT.
+   für RUDER AUTO NULLPUNKT.
 4. Halte ARM + START.
 
 Nimm das Modul nach STOP, NICHT BESTANDEN oder einem Fehler vor dem nächsten
@@ -1533,7 +1533,7 @@ Moduls, den ersten, der zutrifft (`shared/ui/servo_angle_node.c`). Rot
 verweigert ARM + START; gelb verweigert nichts. RUDER hat kein ARM +
 START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb.
 
-| Zustand, Kurzform | RUDDER AUTO | TEST, LIMIT RUN | RUDER |
+| Zustand, Kurzform | RUDER AUTO | TEST, LIMIT RUN | RUDER |
 | --- | --- | --- | --- |
 | `MODUL GETRENNT`: WINKELMODUL AUS, kein Modul gebunden oder seine Verbindung nicht aufgebaut | rot | gelb | gelb |
 | `SCHARNIER ZU STEIL`: das Flag des Moduls für die Modul-Achse, Schwerkraft unter 0,50g auf dieser Achse | rot | rot | gelb |
@@ -2717,7 +2717,7 @@ bei ARMED anders geändert hat, geht mit dem ersten Durchlauf bei SAFE hinaus;
 sie wirkt ab dem nächsten Frame. In SAFE wird nichts gesendet; STOP, ein Fehler und eine verlorene Verbindung
 beenden die Rahmen nach dem laufenden, der höchstens 3.000us dauert, und die
 Servos halten ihre Position oder folgen ihrem eigenen Failsafe, den sie selbst
-festlegen. TEST, LIMIT RUN und RUDDER AUTO messen über die PWM-Servoschiene und
+festlegen. TEST, LIMIT RUN und RUDER AUTO messen über die PWM-Servoschiene und
 kennen kein S.BUS-Servo: mit S.BUS belegt senden sie an den Kanal, den
 S.BUS-Servo nennt, und messen nichts, was das S.BUS-Servo tut. Welche Perioden
 und welche Flag-Bit-Positionen ein Servo annimmt und wie ein Servo auf die
@@ -2790,7 +2790,7 @@ einem Neustart ist keines aktiv.
 ![Die Auswahl von SERVO-ID: KEINE, die 6 neuesten IDs der Karte und ID TIPPEN](img/de/servo-label-pick.png)
 
 Jede SERVO-Liste mit DUT NAME (die des Hubs, von LIVE, TEST, LIMIT RUN
-und RUDDER AUTO) endet mit dem Block SERVO-ETIKETT:
+und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
 
 | Zeile | Wert | Ein Tippen |
 | --- | --- | --- |
@@ -2883,7 +2883,7 @@ und RUDDER AUTO) endet mit dem Block SERVO-ETIKETT:
 | Lauf | Datei in `Servos/<id>` | Bericht |
 | --- | --- | --- |
 | LIMIT RUN | `limit run_NNN.csv` | `limit run_NNN.txt` |
-| RUDDER AUTO | `rudder auto_NNN.csv` | `rudder auto_NNN.txt` |
+| RUDER AUTO | `rudder auto_NNN.csv` | `rudder auto_NNN.txt` |
 | AUTOMATISCHER TEST | `automatic test_NNN.csv` | `automatic test_NNN.txt` |
 | ein ARMED-Lauf aus LIVE, SWEEP oder RUDER | `servo run_NNN.csv` | keiner |
 
@@ -2957,7 +2957,7 @@ Ein Kanalwert, der älter als 300ms ist, zeigt `--`; die PASS-Zähler zeigen
 Lücken, die das Panel auf dieser Verbindung zählte (`20/s LÜCKEN 3`).
 
 Der Takt des Stroms: 20 Pakete je Sekunde, solange der Bildschirm oben
-ist oder ein Lauf an einem Modulport läuft (LIMIT RUN, RUDDER AUTO und
+ist oder ein Lauf an einem Modulport läuft (LIMIT RUN, RUDER AUTO und
 TEST von SERVO sowie SERVO NODE > TEST), sonst 10. Der Strom läuft auf jeder Verbindung zu einem Modul, das ihn
 annimmt, denn sein Ausfall bei einem Modul in ARMED ist ein Fehler des
 Panels. Bei 10 je Sekunde braucht er die halbe Funkzeit, solange kein
@@ -3539,9 +3539,9 @@ Die Liste PORT von SERVO nennt die Ports des Servomoduls `MODUL S1` bis
 Eine Wahl braucht ein verbundenes Modul, dessen IOmcu Platine 4 ist; die
 Ports eines Moduls mit Platine 3 werden hier nicht angeboten. Das Ziel
 bleibt der Modulport, nie die lokalen Ausgänge. LIVE, SWEEP, RUDDER,
-LIMIT RUN und RUDDER AUTO treiben einen Modulport; das Halten von TEST
+LIMIT RUN und RUDER AUTO treiben einen Modulport; das Halten von TEST
 startet SERVO NODE > TEST an diesem Port
-([TEST, LIMIT RUN und RUDDER AUTO an einem Modulport](#test-limit-run-und-rudder-auto-an-einem-modulport)).
+([TEST, LIMIT RUN und RUDER AUTO an einem Modulport](#test-limit-run-und-ruder-auto-an-einem-modulport)).
 Die anderen Funktionsbildschirme treiben nur lokale Ports und lehnen ARM
 bei einem Modulziel ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
@@ -3717,7 +3717,7 @@ Grenzen an einem Modulport:
 - Ein Befehl erreicht das Servo bis zu etwa 150ms nach einem lokalen bei
   50ms Verbindungsintervall: berechnet, nicht gemessen.
 
-### TEST, LIMIT RUN und RUDDER AUTO an einem Modulport
+### TEST, LIMIT RUN und RUDER AUTO an einem Modulport
 
 Der IOmcu des Moduls misst keine Stellzeit an einem Modulport.
 SERVO_SENSE und SERVO_WIN bedienen einen INA3221-Kanal, den FAST-Kanal
@@ -3730,7 +3730,7 @@ Portspannung, gestempelt mit der Ankunft des Pakets am Panel. Das Paket
 trägt keinen niedrigsten Strom und keine niedrigste Spannung; beide
 lesen als Mittelwert. Ein Stromwert am Ende des Messbereichs des
 INA3221 fehlt im mittleren und höchsten Strom, und das Clip-Bit des
-Pakets für den Port markiert sein Fenster: LIMIT RUN und RUDDER AUTO
+Pakets für den Port markiert sein Fenster: LIMIT RUN und RUDER AUTO
 enden daran wie an einem lokalen Wert am Bereichsende, ein Fehler mit
 allen Ausgängen aus. Die Stellzeit wird an einem Modulport nicht
 bewertet.
@@ -3743,7 +3743,7 @@ Dateien NTESTnnn werden geschrieben. Die Zeile PORT der READY-Karte
 nennt, was SERVO NODE > TEST ablehnt; METER liest `MODUL S3`, MODULSCH.
 die Schiene, die der Lauf selbst einschaltet und einstellt.
 
-LIMIT RUN und RUDDER AUTO lesen und programmieren das Servo auf der
+LIMIT RUN und RUDER AUTO lesen und programmieren das Servo auf der
 Leitung, auf der sie pulsen, und der IOmcu gibt einen Pin an einen
 Besitzer: einen OUTPUTS-Slot oder einen Programmierport. An einem Modulport
 nutzen beide Läufe einen Programmierport des Modul-IOmcu für die Pulse und
@@ -3758,13 +3758,13 @@ einen Lauf einrichten:
    zeigt `PROG-PORT 1`.
 4. SERVOMODUL > POWER: die Schiene auf 5.00V und ein, S3 ein.
 5. SERVO, PORT `MODUL S3`, KST oder HITEC als Programmierer, LIMIT RUN oder
-   RUDDER AUTO, `2s HALTEN: ARM + START`; dann das 2s-Halten der RUN-Karte
+   RUDER AUTO, `2s HALTEN: ARM + START`; dann das 2s-Halten der RUN-Karte
    am Modul.
 
 Der Port bleibt eingerichtet: er steht im Flash des IOmcu. LIVE, SWEEP,
 RUDDER und TEST brauchen stattdessen SERVO PWM auf dem Pin. Ein Servo ohne
 Programmierer für KST oder Hitec D läuft an einem Modulport weder mit LIMIT
-RUN noch mit RUDDER AUTO, wie RUDDER AUTO an einem lokalen Port: der Lauf
+RUN noch mit RUDER AUTO, wie RUDER AUTO an einem lokalen Port: der Lauf
 endet nach seinem ersten CONNECT, ohne ein Ende zu suchen.
 
 START braucht, nach Kanalstrom und Seiten des Moduls wie bei LIVE:
@@ -3777,13 +3777,13 @@ START braucht, nach Kanalstrom und Seiten des Moduls wie bei LIVE:
 | der Slot eines Gases oder ein DShot-Programmierport | `GAS` | `MODUL S3: ALS GAS ZUGEWIESEN, NICHT ALS SERVO` |
 | SOURCE ist nicht BENCH | `TIPPEN: BENCH` | `MODUL S3: QUELLE IST NICHT BENCH, TIPPE DIE PORT-ZEILE FÜR BENCH` |
 
-LIMIT RUN und RUDDER AUTO laufen an einem Modulport mit ihren eigenen
+LIMIT RUN und RUDER AUTO laufen an einem Modulport mit ihren eigenen
 Schritten:
 
 | Teil | An einem Modulport |
 | --- | --- |
 | Messung | die Fenster des Ports; die Stille der Messung ist die 300ms des Kanalstroms, nicht die 200ms des INA3221 |
-| Pulsrate | die 50Hz des Programmierports, die der Bericht festhält und die Ratenprüfung von RUDDER AUTO auf RANGE liest; die Rate des lokalen Profils erreicht das Modul nicht |
+| Pulsrate | die 50Hz des Programmierports, die der Bericht festhält und die Ratenprüfung von RUDER AUTO auf RANGE liest; die Rate des lokalen Profils erreicht das Modul nicht |
 | Befehle | Writes auf CMD des Ports durch den Seitentunnel, bei jeder Änderung und alle 100ms, je ein Tunnel-Job (30 bis 100ms, berechnet); ein abgelehnter Befehl oder 400ms ohne angenommenen ab dem Senden des letzten, auch wenn ein später die Lücke beendet, ist ein Fehler mit allen Ausgängen aus |
 | Versorgung | die Schiene des Moduls über den Schalter des Ports; kein PD mini, kein PROG 5V, kein PORT PWM |
 | Schiene | 4.90 bis 5.10V vor START (`MODUL S3: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB VON SERVOMODUL`): die Sitzungen des Programmierers laufen mit 5.00V, und der Lauf schaltet weder Schiene noch Port |
@@ -3834,7 +3834,7 @@ Grund:
 | die Blockierbewertung des Panels | `1s über Blockierschwelle` | ja |
 | eine Sitzung des Programmierers über den Seitentunnel 1000ms ohne Antwort | `Modulsitzung weg: 1000ms` | ja |
 | Auslösen der Schiene | `Netzteil abgeschaltet` | ja |
-| die eigenen Schutzregeln des Laufs: ein Messwert bei 3.0A, das Ende der Messung, die Blockierregel des LIMIT RUN und ein Fenster ohne Schiene; bei RUDDER AUTO das Festlaufen und die Winkelquelle | der Grund des Laufs | ja |
+| die eigenen Schutzregeln des Laufs: ein Messwert bei 3.0A, das Ende der Messung, die Blockierregel des LIMIT RUN und ein Fenster ohne Schiene; bei RUDER AUTO das Festlaufen und die Winkelquelle | der Grund des Laufs | ja |
 | die eigenen Ergebnisse des Laufs: der Wechsel der Bank nicht in 12000ms, ein Schritt des Programmierers, was das Servo hält | der Grund des Laufs | nein; jeder Ausgang aus |
 | ein Puls jenseits des Bereichs des Ports, den das Modul an dessen Ende halten würde | `Puls über Modulkanalbereich` | ja |
 
@@ -3859,7 +3859,7 @@ Grenzen an einem Modulport:
 
 ## Servoläufe ohne SERVO-Seite
 
-`shared/ui/include/servo_run.h` startet RUDDER AUTO, LIMIT RUN, TEST und
+`shared/ui/include/servo_run.h` startet RUDER AUTO, LIMIT RUN, TEST und
 CENTER für eine andere Seite des Panels: eine Konfiguration, eine Liste
 dessen, was den Start zurückhält, 2s Halten, der Zustand, STOP und ein
 Ergebnis. Die Läufe, ihr Schutz und ihre Dateien sind die der SERVO-Seiten;
@@ -3880,7 +3880,7 @@ nutzt es keine Seite des Panels.
   LIMIT RUN ein Klemmen sieht, hier von 0 aus gezählt. Die Grenzen 100mA und
   150mA sind gewählt, nicht gemessen. CENTER läuft mit 5.0V, liest
   keinen Servo und schreibt keine Datei.
-- RUDDER AUTO und LIMIT RUN können nach einer ersten Bewegung fragen, bevor
+- RUDER AUTO und LIMIT RUN können nach einer ersten Bewegung fragen, bevor
   etwas geschrieben wird: Der Servo geht von PULS MITTE 20% des Wegs zu PULS
   MAX, höchstens 100us, bleibt dort, und die Änderung des Winkels wird
   genannt, beim Winkelmodul um beide Achsen. Der Aufrufer antwortet weiter
@@ -3900,7 +3900,7 @@ nutzt es keine Seite des Panels.
 - Die Familie des Programmierers lässt sich vom Servo lesen: Der Lauf
   verbindet sich als der Hersteller, den das Etikett des Servos nennt, ohne
   einen als KST, und als der nächste, solange kein Servo antwortet. LIMIT RUN
-  und RUDDER AUTO programmieren mit 5.0V. LIMIT RUN weist einen Hitec-Servo
+  und RUDER AUTO programmieren mit 5.0V. LIMIT RUN weist einen Hitec-Servo
   ab, dessen Pulse, 850us bis 2150us bei der D-Serie und 900us bis 2100us bei
   einem klassischen, nicht innerhalb von PULS MIN und MAX liegen. Betrifft das
   eine Familie, die der Lauf nach der ersten versucht, enthält die Liste vor
@@ -3954,7 +3954,7 @@ Namen sind die von `servo_run_code_t`.
 | 133 | `SERVO_RUN_C_IMU_GAPS` | dasselbe zweimal in 10s |
 | 134 | `SERVO_RUN_C_ANGLE_SILENT` | kein Winkel vom Winkelmodul |
 | 135 | `SERVO_RUN_C_ANGLE_GAPS` | dasselbe zweimal in 10s |
-| 136 | `SERVO_RUN_C_ANGLE_LOST` | RUDDER AUTO: die Winkelquelle gibt keinen |
+| 136 | `SERVO_RUN_C_ANGLE_LOST` | RUDER AUTO: die Winkelquelle gibt keinen |
 | 140 | `SERVO_RUN_C_NODE_LOST` | die Verbindung zum Servomodul verloren |
 | 141 | `SERVO_RUN_C_NODE_LATE` | Messfenster des Servomoduls zu spät |
 | 142 | `SERVO_RUN_C_NODE_LEFT` | das Servomodul hat ARMED verlassen |

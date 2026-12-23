@@ -137,7 +137,7 @@ Eine Art Lauf gilt für die ganze Serie:
 
 | Lauf | Was er tut | Wer mitmacht |
 | --- | --- | --- |
-| RUDDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
+| RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
 | LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | jedes Servo |
 | AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben |
 
@@ -152,7 +152,7 @@ eingestellt ist:
 
 Die Wahl wird mit der Serie gespeichert. PULS nennt sie vor jedem Halten, in
 Gelb, wenn es nicht STANDARD ist: Pulse für ein anderes Servo fahren dieses in
-seinen Anschlag. RUDDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760.
+seinen Anschlag. RUDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760.
 Hat ein Modell ein einzelnes schmales Heckservo, lass es mit einem Tippen auf
 seinen Punkt aus. Danach läuft es in einer eigenen Serie mit LIMIT RUN oder
 AUTOMATISCHER TEST und NARROW 760, in der die anderen ausgelassen sind. Die zwei Heli-Typen von SERVO
@@ -169,7 +169,9 @@ Kein Winkelmodul ist angeklemmt, und jedes Ruder bewegt sich frei. Einmal 2s
 Halten bringt die Servos über die langsame Rampe auf PULSE CENTER, einen Port
 nach dem anderen, immer nur einen Puls; danach ist jeder Ausgang aus. PORT nennt
 die Ports, für die das Halten gilt. Tippen auf einen Punkt lässt dieses Servo
-aus, bevor es einen Puls bekommt; nochmal tippen nimmt es wieder dazu.
+aus, bevor es einen Puls bekommt; nochmal tippen nimmt es wieder dazu. Das geht
+hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein Tipp auf einen
+Punkt lässt dieses Servo allein laufen, die anderen entfallen.
 
 Der Ausschlag zählt von dort, wo das Ruder bei PULSE CENTER steht. Stelle dort
 zuerst die Anlenkung ein.
@@ -179,10 +181,13 @@ zieht, wird genannt: WIEDERHOLEN, ÜBERSPRINGEN oder nach dem Prüfen weiter. Di
 Servos danach warten auf ein neues Halten.
 
 Steckte in der letzten Serie ein Servo an einem anderen Port, als das Modell
-sagt, verlangt das Panel zuerst, die Servos wie gezeichnet einzustecken. Es nennt
-jeden solchen Port mit seiner Position und seinem Servo. Vor SIE STECKEN SO wird
-nichts angesteuert. Bis dahin kommt die Frage wieder, auch in einer neuen Serie
-und bevor ein Servo aus der Liste am Ende nochmal läuft. Fehlt die Datei der
+sagt, verlangt das Panel zuerst, es wie gezeichnet einzustecken. Es nennt die
+Ports, die als Nächstes angesteuert werden, mit Position und Servo; einen anderen
+nennt es, bevor er an der Reihe ist. Vor SIE STECKEN SO wird kein solcher Port
+angesteuert. Bis dahin kommt die Frage wieder, auch in einer neuen Serie und bevor
+ein Servo aus der Liste am Ende nochmal läuft. Ein Port zählt ab dem Moment, in dem
+ihn das Panel zum Umstecken nennt; ein Stromausfall vor dem Bestätigen ist damit
+abgedeckt. Fehlt die Datei der
 letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
 Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
 
@@ -253,7 +258,7 @@ zieh das Servo dort ab und stecke das neue ein. Es fährt mit eigenem Halten zur
 Mitte. Die Punkte zeigen den Port jedes Servos in der Serie; die Ports, die
 beim Modell gespeichert sind, bleiben.
 
-Bei RUDDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
+Bei RUDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
 Seite: Das Winkelmodul misst über die Schwerkraft.
 
 ### Das Ende

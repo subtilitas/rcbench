@@ -3997,7 +3997,7 @@ UI_TEXT(LOG_KIND_LIMIT, 0,
     "LIMIT RUN")
 UI_TEXT(LOG_KIND_RUDDR, 0,
     "RUDDER AUTO",
-    "RUDDER AUTO")
+    "RUDER AUTO")
 UI_TEXT(LOG_KIND_ATEST, 0,
     "AUTOMATIC TEST",
     "AUTOMATISCHER TEST")
@@ -5517,6 +5517,15 @@ UI_TEXT(PB_NOT_KEPT, 94,
 UI_TEXT(PB_LEAVE_OUT, 0,
     "Tap a servo to leave it out.",
     "Tippe ein Servo an, um es auszulassen.")
+UI_TEXT(PB_ONLY, 0,
+    "ONLY ONE SERVO",
+    "NUR EIN SERVO")
+UI_TEXT(PB_ONLY_BACK, 0,
+    "ALL SERVOS",
+    "ALLE SERVOS")
+UI_TEXT(PB_ONLY_WHICH, 0,
+    "Tap the servo to run. The others are left out.",
+    "Tippe das Servo an, das laufen soll. Die anderen entfallen.")
 UI_TEXT(PB_CENTER_ALL_FREE, 0,
     "Surfaces free. The servos go to the center, one by one, then all is off.",
     "Ruder frei. Die Servos fahren einzeln zur Mitte, dann ist alles aus.")
@@ -5588,7 +5597,7 @@ UI_TEXT(PB_PU_WIDE, 0,
     "WIDE")
 UI_TEXT(PB_PULSE_RAUTO, 94,
     "NARROW 760 not with RUDDER AUTO: 1000 to 2000us",
-    "NARROW 760 nicht bei RUDDER AUTO: 1000-2000us")
+    "NARROW 760 nicht bei RUDER AUTO: 1000-2000us")
 UI_TEXT(PB_PULSE_LOST, 94,
     "CHOOSE THE PULSES: THE LAST ONES ARE NOT KNOWN",
     "WÄHLE DIE PULSE: DIE LETZTEN SIND NICHT BEKANNT")
@@ -6167,6 +6176,9 @@ UI_TEXT(HG_PB_ROW, 0,
 UI_TEXT(HG_PB_SKIP, 0,
     "Leaves this servo out. A tap on its dot brings it back.",
     "Lässt dieses Servo aus. Ein Tipp auf seinen Punkt holt es zurück.")
+UI_TEXT(HG_PB_ONLY, 0,
+    "Then tap one servo: it runs alone, the others are left out.",
+    "Dann ein Servo antippen: Nur dieses läuft, die anderen entfallen.")
 UI_TEXT(HG_PB_PLUG, 0,
     "The port this servo goes to. Its old servo is unplugged.",
     "Der Port für dieses Servo. Das bisherige wird abgezogen.")

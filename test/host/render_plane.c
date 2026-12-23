@@ -300,6 +300,9 @@ static void pose_step(const char *what)
         rows_ok(false);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value),
                        "P1 P2 P3 P4");
+    } else if (strcmp(what, "only") == 0) {
+        pose_step("center");
+        pb.only = true;
     } else if (strcmp(what, "left-out") == 0) {
         (void)plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_L1,
                                PLANE_OPEN, "");

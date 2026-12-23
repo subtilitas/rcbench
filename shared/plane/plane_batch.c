@@ -394,19 +394,42 @@ bool plane_batch_center(plane_batch_t *b)
 bool plane_batch_leave_out(plane_batch_t *b, plane_key_t key)
 {
     if (b == NULL || b->step != (uint8_t)PLANE_STEP_CENTER || !b->all
-        || !plane_batch_takes(b->p, key, (plane_run_t)b->p->run)
-        || port_of(b, key) == PLANE_PORT_NONE) {
+        || !plane_batch_takes(b->p, key, (plane_run_t)b->p->run)) {
         return false;
     }
-    if (b->waits[key]) {
+    const bool port = port_of(b, key) != PLANE_PORT_NONE;
+    if (port ? b->waits[key] : open_at(b, key)) {
         (void)plane_set_result(b->p, key, PLANE_SKIPPED, NULL);
         b->waits[key] = false;
     } else if (b->p->pos[key].state == (uint8_t)PLANE_SKIPPED) {
         (void)plane_set_result(b->p, key, PLANE_OPEN, NULL);
-        b->waits[key] = !b->centered[key];
+        b->waits[key] = port && !b->centered[key];
     } else {
         return false;
     }
+    b->said = false;
+    row_on(b);
+    return true;
+}
+
+bool plane_batch_only(plane_batch_t *b, plane_key_t only)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_CENTER || !b->all
+        || !plane_batch_takes(b->p, only, (plane_run_t)b->p->run)
+        || (!open_at(b, only)
+            && b->p->pos[only].state != (uint8_t)PLANE_SKIPPED)) {
+        return false;
+    }
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        const plane_key_t key = (plane_key_t)k;
+        if (key != only && open_at(b, key)) {
+            (void)plane_set_result(b->p, key, PLANE_SKIPPED, NULL);
+        }
+        b->waits[k] = false;
+    }
+    (void)plane_set_result(b->p, only, PLANE_OPEN, NULL);
+    b->waits[only] = port_of(b, only) != PLANE_PORT_NONE
+                     && !b->centered[only];
     b->said = false;
     row_on(b);
     return true;

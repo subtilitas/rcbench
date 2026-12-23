@@ -734,6 +734,35 @@ TEST_CASE(an_end_with_open_positions_goes_on_with_them)
     bp_down();
 }
 
+/* ONLY ONE SERVO: no hold while it asks which, then that servo alone. */
+TEST_CASE(one_servo_is_chosen_by_two_taps)
+{
+    bp_up();
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bp_ready());
+    bp_tap(PLANE_C_ONLY, 0);
+    bp_page();
+    band_clear();
+    bp_hold();
+    CHECK_STR_EQ(ui_router_alert(), TR(PB_ONLY_WHICH));
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    bp_tap(PLANE_C_ONLY, 0);                    /* all again */
+    CHECK_EQ(plane_batch_waiting(&pb.b), 3u);
+    bp_tap(PLANE_C_ONLY, 0);
+    bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+    CHECK_EQ(plane_batch_waiting(&pb.b), 1u);
+    CHECK_EQ(pb.b.key, PLANE_K_RUDDER_1);
+    bp_center();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK_EQ(pb.b.key, PLANE_K_RUDDER_1);
+    bp_go();
+    CHECK(bp_run_out());
+    bp_tap(PLANE_C_GO_ON, 0);
+    CHECK_EQ(pb.b.step, PLANE_STEP_END);
+    bp_down();
+}
+
 int main(void)
 {
     RUN(a_hold_let_go_early_or_slid_off_starts_nothing);
@@ -753,5 +782,6 @@ int main(void)
     RUN(limit_run_and_test_ask_for_no_throws_and_no_node);
     RUN(rudder_auto_needs_the_throws_and_the_node);
     RUN(an_end_with_open_positions_goes_on_with_them);
+    RUN(one_servo_is_chosen_by_two_taps);
     return test_summary("plane_batch_ways");
 }

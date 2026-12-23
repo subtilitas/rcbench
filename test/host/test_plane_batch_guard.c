@@ -32,11 +32,6 @@ static void to_ready(plane_run_t run, bool writes)
 
 /* What the band says of the last thing done, an older alert out of the
  * way. */
-static void band_clear(void)
-{
-    (void)ui_router_withdraw_alert(ui_router_alert_number());
-}
-
 /* The run under way to its first move's question. */
 static bool to_ask(void)
 {

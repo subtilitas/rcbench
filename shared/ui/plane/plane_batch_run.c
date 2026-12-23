@@ -363,6 +363,7 @@ uint32_t pb_signature(void)
         pb.ask ? pb.asked.left_ms / 1000u : 0u, pb.plug, pb.failed,
         pb.saving, pb.have ? 1u : 0u, pb.b.node_off ? 1u : 0u, pb.move,
         pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b), pb.pulses,
+        pb.only ? 1u : 0u,
     };
     uint32_t h = mix_text(2166136261u, pb.st.phase);
     for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
@@ -420,6 +421,10 @@ void pb_tick(float dt_s)
 
 bool pb_press(void)
 {
+    if (pb.only && pb_step() == PLANE_STEP_CENTER) {
+        ui_action_refused(TR(PB_ONLY_WHICH));
+        return false;
+    }
     if (!pb_ready()) {
         for (uint8_t i = 0u; i < pb.rows; ++i) {
             if (pb.row[i].bad) {
@@ -493,6 +498,7 @@ static void moved_on(void)
     pb.move = (uint8_t)PLANE_MOVE_OK;
     ui_hold_reset(&pb.hold);
     pb.plug = 0u;
+    pb.only = false;
 }
 
 void pb_repeat(void)
@@ -545,10 +551,22 @@ void pb_go_on(void)
     }
 }
 
+void pb_only(void)
+{
+    pb.only = !pb.only;
+}
+
 void pb_to(plane_key_t key)
 {
     if (pb_driven()) {
         ui_action_refused(TR(PB_BUSY));
+    } else if (pb.only && pb_step() == PLANE_STEP_CENTER) {
+        if (plane_batch_only(&pb.b, key)) {
+            pb_owe_save();
+            moved_on();
+        } else {
+            ui_action_refused(TR(PB_NOT_IN));
+        }
     } else if (plane_batch_leave_out(&pb.b, key)) {
         pb_owe_save();
         moved_on();

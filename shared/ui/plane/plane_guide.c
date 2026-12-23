@@ -121,6 +121,7 @@ static void page_step(ui_help_page_t *p)
     switch (s) {
     case PLANE_STEP_CENTER:
         item(p, TR(PL_PORT), TX_HG_PB_ROW, PLANE_C_CHECK, 0);
+        item(p, TR(PB_ONLY), TX_HG_PB_ONLY, PLANE_C_ONLY, 0);
         break;
     case PLANE_STEP_READY:
         item(p, TR(PL_PORT), TX_HG_PB_ROW, PLANE_C_CHECK, 0);

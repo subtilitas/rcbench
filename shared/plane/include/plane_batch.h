@@ -227,10 +227,20 @@ bool plane_batch_center(plane_batch_t *b);
  *        pulse, its position skipped, or take one left out in again.
  * @param b   The batch.
  * @param key The position.
- * @return false in another step, for one without a port, and for one that is
- *         centered or has a result.
+ * @return false in another step, for a position that takes no part, and for
+ *         one that is centered or has a result.
  */
 bool plane_batch_leave_out(plane_batch_t *b, plane_key_t key);
+
+/**
+ * @brief The row before the first servo: run one servo alone, every other
+ *        open position skipped.
+ * @param b    The batch.
+ * @param only Its position, open or left out before.
+ * @return false in another step, for a position that takes no part, and for
+ *         one that has a result.
+ */
+bool plane_batch_only(plane_batch_t *b, plane_key_t only);
 
 /**
  * @brief CENTERING's servo is done.  After a PASS the next one is under way,

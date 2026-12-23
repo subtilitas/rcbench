@@ -415,7 +415,8 @@ void pb_rows_tick(void)
 
 bool pb_ready(void)
 {
-    if (!pb.set || pb.rows == 0u || pb_driven()) {
+    if (!pb.set || pb.rows == 0u || pb_driven()
+        || (pb.only && pb_step() == PLANE_STEP_CENTER)) {
         return false;
     }
     for (uint8_t i = 0u; i < pb.rows; ++i) {

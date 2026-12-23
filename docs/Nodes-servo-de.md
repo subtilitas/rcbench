@@ -825,7 +825,7 @@ LOST schalten die Bank SAFE und nehmen jedes Pad weg. Nichts davon wird
 Ein PASS-THROUGH-Kanal hält seinen Ausgangspin. Ein OUTPUTS-Schreiben, das
 einen Slot daran bindet, wird wie für einen reservierten Pin abgelehnt,
 also braucht ein Servolauf an einem Modulport zuerst BENCH: LIVE, SWEEP,
-RUDDER, LIMIT RUN und RUDDER AUTO von SERVO lehnen ARM mit `NODE S<k>:
+RUDDER, LIMIT RUN und RUDER AUTO von SERVO lehnen ARM mit `NODE S<k>:
 SOURCE IS NOT BENCH` in der READY-Zeile ab, bis ein Tipp auf die
 PORT-Zeile BENCH verlangt. TEST von SERVO NODE verlangt BENCH für seine
 Kanäle selbst. MOTOR & ESC an einem Modulport braucht einen Gas-Slot am
@@ -981,7 +981,7 @@ unbekanntes Central in Reichweite kann und was nicht.
 
 ### Die Laufreigabe
 
-Ein LIMIT RUN oder RUDDER AUTO an einem Modulport (Bildschirm SERVO)
+Ein LIMIT RUN oder RUDER AUTO an einem Modulport (Bildschirm SERVO)
 geht für jede Sitzung des Servoprogrammierers nach SAFE und danach wieder
 nach ARMED. Das Panel sendet jedes dieser ARMs als SRV_RUN-Beginn
 (`node_srv_grant.c`). Das erste öffnet die RUN-Karte: die ARM-Karte mit
@@ -1007,7 +1007,7 @@ oder PANEL LOST braucht das Halten auf der Karte, oder SRV_ARM eines
 gebundenen Centrals bei APP MODE ein ([Die ARM-Karte](#die-arm-karte)). Die Freigabe
 schaltet selbst nichts scharf und wird nie in den Flash geschrieben: ein
 Neustart des Moduls beendet sie. Das Panel sendet SRV_RUN nur vom
-Ablauf ARM + START eines LIMIT RUN oder RUDDER AUTO bis zum Ende des
+Ablauf ARM + START eines LIMIT RUN oder RUDER AUTO bis zum Ende des
 Laufs; jedes andere ARM ist SRV_ARM. Ein Modul ohne SRV_RUN beantwortet
 es mit ATT-Fehler 0x13, und das Warten des Panels auf ARMED endet nach
 11000ms.
@@ -1028,7 +1028,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_KA mit `RCNODE_KA_STOP` | der Control-Task lief in den letzten 100ms und der STOP des Panels ist gehalten oder die Berührung tot | alle 50ms |
 | kein SRV_KA | der Control-Task lief 100ms nicht, das Panel startet neu, Servomodul AUS, die Verbindung getrennt | das Modul hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
 | SRV_STOP | jeder neue Stopp des Panels (`arming_stop_count()`) und jeder Fehler, auf den es reagiert | der erste Write; er wartet nur auf einen laufenden Write und geht erneut, wenn dieser scheitert |
-| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für MODUL SCHARF, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`) | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von MODUL SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es sofort scharf) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
+| SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für MODUL SCHARF, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`) | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von MODUL SCHARF, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gehaltenen oder offenen STOP; öffnet die ARM-Karte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es sofort scharf) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_RUN-Ende | der Rahmen eines solchen Laufs endet, solange die Verbindung steht (das Ende des Laufs, die Seite verlassen) | nach SAFE, einmal |
 | SRV_ACCEPT (0x23, 1 Byte) | der eine Zustand des Prüfstands fordert die Annahme-Karte des Moduls an; ein Stopp und SAFE verwerfen es | wie SRV_ARM |
 | SRV_SAFE | Drücken von MODUL SICHER, jeder Kontakt; DISARM von SERVO während eines Laufs an einem Modulport; jeder Wechsel des Prüfstands auf SAFE, der das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE; verwirft offenes ARM, ACCEPT, EIN und CMD |
@@ -1037,7 +1037,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO NODE, wenn ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)) oder das Ziel von SERVO ein Modulport ist (`srv_pwrep_need()`); das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
 | SRV_TUN statt SRV_KAT | ein Auftrag des Seitentunnels wartet ([Der Seitentunnel des Panels](#der-seitentunnel-des-panels)) | im Platz des KEEPALIVE, mit dessen Flags und Uhr |
-| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | die SERVO-NODE-Bildschirme; die PORT-Zeile von SERVO fragt SOURCE BENCH an; TEST von SERVO NODE sowie LIMIT RUN und RUDDER AUTO von SERVO an einem Modulport senden SRV_STALL; LIVE, SWEEP und RUDDER sowie TEST von SERVO NODE senden SRV_CMD, solange ihr Lauf an einem Modulport ARMED ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
+| SRV_POWER EIN, SRV_SETMV, SRV_SOURCE, SRV_PEAKS, SRV_STALL, SRV_CMD | die SERVO-NODE-Bildschirme; die PORT-Zeile von SERVO fragt SOURCE BENCH an; TEST von SERVO NODE sowie LIMIT RUN und RUDER AUTO von SERVO an einem Modulport senden SRV_STALL; LIVE, SWEEP und RUDDER sowie TEST von SERVO NODE senden SRV_CMD, solange ihr Lauf an einem Modulport ARMED ist ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)): ein EIN nach seinem 2s-Halten, ein CMD bei einer Änderung seines Werts, höchstens alle 50ms, keiner 150ms alt oder älter | nach WINREP, in dieser Reihenfolge, jeder einmal; ein Stopp des Panels verwirft die offenen |
 | SRV_SAFE, SRV_POWER AUS der Schiene und jedes gewünschten oder eingeschalteten Ports | ein Frame, dessen TRIPPED auf dieser Verbindung von 0 wechselt (die Schiene hat ausgelöst) | wie SAFE und die AUS oben; offene EIN entfallen |
 | LANG | einmal je Verbindung nach INFO und bei jedem Wechsel der Sprache des Panels | zuletzt |
 
@@ -1260,7 +1260,7 @@ dieses Ports ist (Platine 4: S1 bis S9 = GPIO 20, 16, 18, 24, 22, 26, 28,
 eine Sitzung nie einen PIN: ein PIN steht im Flash des IOmcu und wird auf
 OUTPUTS des Moduls gesetzt, Eintrag `PROG-PORT`
 ([Bildschirme](Screens-de.md#zwei-boards-das-servomodul)). LIMIT RUN und
-RUDDER AUTO von SERVO nehmen ihre Pulse vom selben Port
+RUDER AUTO von SERVO nehmen ihre Pulse vom selben Port
 (`shared/ui/rio_pulse.c`): Bereich, CMD und PWM-Bit von PROG, durch den Tunnel
 geschrieben, das PWM-Bit des Ports an vom Einrichten vor dem ARM bis zum Ende
 des Laufs. Solange der Puls läuft, läuft kein Austausch eines Programmierers
@@ -1345,7 +1345,7 @@ Jedes ARM des Moduls läuft über den einen Zustand des Prüfstands
 ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)).
 Ein direkt beim Client angefordertes ARM, von MODUL SCHARF oder der Seite
 SERVOMODUL, wird verworfen, bevor es geht, und an ihn übergeben; er sendet
-SRV_ARM einmal (SRV_RUN während eines LIMIT RUN oder RUDDER AUTO an einem
+SRV_ARM einmal (SRV_RUN während eines LIMIT RUN oder RUDER AUTO an einem
 Modulport) oder lehnt mit einer Zeile im Band ab. MODUL SCHARF wird
 abgelehnt, solange der lokale Prüfstand ARMED ist:
 `ERST DISARM: DAS SERVOMODUL WIRD VOR DEM PRÜFSTAND ARMED`. Ein beim
@@ -1370,7 +1370,7 @@ beginnt (`srv_accept.h`):
 | Bildschirm | Braucht den Tunnel |
 | --- | --- |
 | OUTPUTS | mit dem Servomodul eingeschaltet und verbunden: die Platinenwahl und die Zuweisungen des Moduls |
-| LIVE, SWEEP, RUDDER, TEST, LIMIT RUN, RUDDER AUTO, KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport: ARM und START prüfen OUTPUTS und CHAN_CFG des Moduls |
+| LIVE, SWEEP, RUDDER, TEST, LIMIT RUN, RUDER AUTO, KST und HITEC von SERVO | mit dem Ziel von SERVO an einem Modulport: ARM und START prüfen OUTPUTS und CHAN_CFG des Moduls |
 | SERVO NODE | auf seinen Tabs TEST und BUS: START und READ ALL 9 prüfen die Seiten des Moduls |
 | ESC-Draht- und YGE-Programmierer von MOTOR | solange sie mit eingeschaltetem Modul offen sind: die Modulports, die sie anbieten, werden durch den Tunnel gelesen, daher muss vorher kein Port gewählt sein |
 

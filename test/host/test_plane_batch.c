@@ -307,11 +307,17 @@ TEST_CASE(a_replug_asks_for_the_port_that_is_driven)
 }
 
 /* Before the first servo: a servo left out gets no hold, and one taken in
- * again waits once more; one past the row, or without a port, is neither. */
+ * again waits once more, with or without a port; one past the row is
+ * neither. */
 TEST_CASE(a_servo_is_left_out_before_the_first_hold)
 {
     start(PLANE_RUN_RUDDER_AUTO);
-    CHECK(!plane_batch_leave_out(&g_b, PLANE_K_ELEVATOR_1));    /* no port */
+    CHECK(plane_batch_leave_out(&g_b, PLANE_K_ELEVATOR_1));     /* no port */
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_ELEVATOR_1)->state, PLANE_SKIPPED);
+    CHECK_EQ(plane_batch_waiting(&g_b), 3u);
+    CHECK(plane_batch_leave_out(&g_b, PLANE_K_ELEVATOR_1));
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_ELEVATOR_1)->state, PLANE_OPEN);
+    CHECK_EQ(plane_batch_waiting(&g_b), 3u);
     CHECK(!plane_batch_leave_out(&g_b, PLANE_K_OTHER_1));    /* no hinge */
     CHECK(plane_batch_leave_out(&g_b, PLANE_K_AILERON_L1));
     CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_L1)->state, PLANE_SKIPPED);
@@ -331,6 +337,35 @@ TEST_CASE(a_servo_is_left_out_before_the_first_hold)
     start(PLANE_RUN_LIMIT_RUN);
     CHECK(plane_batch_center(&g_b));
     CHECK(!plane_batch_leave_out(&g_b, PLANE_K_AILERON_R1));
+}
+
+/* One servo alone, on a port and without one, after others were left out. */
+TEST_CASE(one_servo_runs_alone)
+{
+    static const plane_key_t k_one[] = { PLANE_K_AILERON_R1,
+                                         PLANE_K_ELEVATOR_1 };
+    for (int i = 0; i < 2; ++i) {
+        start(PLANE_RUN_RUDDER_AUTO);
+        CHECK(plane_batch_leave_out(&g_b, k_one[i]));
+        CHECK(!plane_batch_only(&g_b, PLANE_K_OTHER_1));    /* no hinge */
+        CHECK(plane_batch_only(&g_b, k_one[i]));
+        unsigned open = 0u;
+        for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+            open += plane_batch_takes(&g_p, (plane_key_t)k,
+                                      PLANE_RUN_RUDDER_AUTO)
+                            && g_p.pos[k].state == (uint8_t)PLANE_OPEN
+                        ? 1u : 0u;
+        }
+        CHECK_EQ(open, 1u);
+        CHECK_EQ(g_b.key, k_one[i]);
+        CHECK_EQ(g_b.step, i == 0 ? PLANE_STEP_CENTER : PLANE_STEP_PLUG);
+        CHECK_EQ(plane_batch_waiting(&g_b), i == 0 ? 1u : 0u);
+    }
+    CHECK(!plane_batch_only(&g_b, PLANE_K_AILERON_L1));     /* PLUG */
+    CHECK(!plane_batch_only(NULL, PLANE_K_AILERON_L1));
+    start(PLANE_RUN_LIMIT_RUN);
+    CHECK(plane_batch_center(&g_b));
+    CHECK(!plane_batch_only(&g_b, PLANE_K_AILERON_R1));
 }
 
 /* Where the node goes: to the next surface when that is ready for it, off
@@ -501,6 +536,7 @@ int main(void)
     RUN(a_replug_waits_at_the_end_too);
     RUN(a_replug_asks_for_the_port_that_is_driven);
     RUN(a_servo_is_left_out_before_the_first_hold);
+    RUN(one_servo_runs_alone);
     RUN(the_next_surface_is_known_before_it_comes);
     RUN(free_and_binds_are_results);
     RUN(a_plane_without_a_part_starts_no_batch);
