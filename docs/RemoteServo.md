@@ -115,6 +115,8 @@ ports on after the node reads ARMED.
 - The node lost with an output live, its frames 500ms old, its channel
   stream 300ms old while ARMED, and a page tunnel session without an
   answer for 1000ms are errors of the panel.
+- An OFF the node does not take for 1000ms is an error too: pull the node's
+  supply. No ARM is taken until the node takes the OFF or its link ends.
 
 [Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)
 has the rules and the table of both IOmcus side by side.

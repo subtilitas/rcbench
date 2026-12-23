@@ -313,6 +313,7 @@ rcbench_suite(srv_win)
 rcbench_suite(log_node_cols)
 rcbench_suite(srv_win_page)
 rcbench_suite(srv_node_win)
+rcbench_suite(srv_node_off)
 # The panel's end of the page tunnel, the tunnel in the write scheduler,
 # the remote IOmcu context and the batch port under it.
 rcbench_suite(srv_tun)

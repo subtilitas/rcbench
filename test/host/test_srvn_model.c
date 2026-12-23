@@ -135,6 +135,20 @@ TEST_CASE(the_gates_name_their_first_reason)
     v.stopped = true;
     CHECK_EQ(srvn_on_why(&v), SRVN_WHY_STOPPED);
     CHECK_EQ(srvn_arm_why(&v), SRVN_WHY_STOPPED);
+    /* A late OFF outlasts the STOP's reset; the sources' list keeps its OFF. */
+    v.off_late = RCNODE_SPT_RAIL;
+    CHECK_EQ(srvn_on_why(&v), SRVN_WHY_OFF_LATE);
+    CHECK_EQ(srvn_arm_why(&v), SRVN_WHY_OFF_LATE);
+    v.stopped = false;
+    CHECK_EQ(srvn_on_why(&v), SRVN_WHY_OFF_LATE);
+    CHECK_EQ(srvn_arm_why(&v), SRVN_WHY_OFF_LATE);
+    CHECK_EQ(srvn_port_why(&v, 0), SRVN_WHY_OFF_LATE);
+    CHECK_EQ(srvn_src_why(&v), SRVN_WHY_OK);
+    char late[128];
+    CHECK_STR_EQ(srvn_why_text(SRVN_WHY_OFF_LATE, 0u, &v, late, sizeof(late)),
+                 ui_tr(TX_SNODE_ARM_OFF_LATE));
+    v.fresh = false;
+    CHECK_EQ(srvn_on_why(&v), SRVN_WHY_NO_STATE);
     linked(&v);
     v.f.flags = 0u;
     CHECK_EQ(srvn_on_why(&v), SRVN_WHY_ARM_FIRST);

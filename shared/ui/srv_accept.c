@@ -59,6 +59,7 @@ bool srv_accept_due(const pair_node_t *node, const pair_local_t *local,
     /* The link bonded: an ACCEPT before the stored key's encryption ends
      * would be refused and not asked again. */
     return node->up && node->bonded && node->iomcu && !held
+           && !node->off_late
            && node->arm == (uint8_t)PAIR_NARM_SAFE && pair_idle
            && !local->armed && !local->arming && !local->stopped;
 }

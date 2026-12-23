@@ -311,7 +311,7 @@ TEST_CASE(a_render_stall_with_only_the_node_armed_stops_the_node)
 
 TEST_CASE(the_band_s_texts_name_every_refusal_and_error)
 {
-    for (int w = PAIR_BUSY; w <= PAIR_LOCAL_REFUSED; ++w) {
+    for (int w = PAIR_BUSY; w <= PAIR_OFF_LATE; ++w) {
         if (w == PAIR_CARD_STOP) {
             CHECK_EQ(srv_pair_why_text((pair_why_t)w), TX_COUNT);
         } else {
@@ -731,6 +731,15 @@ TEST_CASE(an_error_seen_beside_another_is_not_named_later)
     CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_LOST);
     ++is.offs;
     CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_OFF);
+    /* A late OFF goes before every other: the operator has to act on it. */
+    ++is.offs_late;
+    ++is.tunnel;
+    ++is.cmd_gaps;
+    ++is.motor;
+    ++is.runs;
+    ++is.offs;
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_OFF_LATE);
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_LOST);
     CHECK_EQ(srv_err_pick(NULL, &is), SRV_ERR_LOST);
     CHECK_EQ(srv_err_pick(&seen, NULL), SRV_ERR_LOST);
 }

@@ -112,6 +112,9 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_uint   s_cmd_gaps; /**< of them, no command taken while ARMED */
+static atomic_uint   s_offs_late; /**< of them, an OFF not taken in 1000ms */
+static atomic_uint   s_off_err;  /**< the outputs the last of those names */
+static atomic_bool   s_off_late; /**< an OFF of the node is late now */
 static atomic_uint   s_offs_no;  /**< of them, a refused OFF with its output on */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
@@ -322,6 +325,7 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
                      r == SRV_ARM_STOPPED ? "the panel stands stopped"
                      : r == SRV_ARM_DEAD ? "the control task does not pass"
                      : r == SRV_ARM_UNBONDED ? "the link is not bonded"
+                     : r == SRV_ARM_OFF_LATE ? "an OFF is not taken"
                                          : "no current frame of the node");
         }
     } else if (cmd->kind == SRV_CMD_SAFE) {
@@ -567,6 +571,9 @@ void panel_srv_blec_publish(uint32_t now)
     /* The cause before the count that shows it. */
     atomic_store(&s_cmd_gaps, s_ctl.cmd_gaps);
     atomic_store(&s_offs_no, s_ctl.offs_no);
+    atomic_store(&s_off_late, srv_node_off_late(&s_ctl) != 0u);
+    atomic_store(&s_off_err, s_ctl.off_err);
+    atomic_store(&s_offs_late, s_ctl.offs_late);
     atomic_store(&s_errors, srv_node_errors(&s_ctl));
     if (srv_tun_take(&s_tun) != NULL) {
         atomic_store(&s_job_st, JOB_DONE);
@@ -786,6 +793,11 @@ uint32_t panel_srv_errors(void)
            + panel_node_motor_errors();
 }
 
+bool panel_srv_off_late(void)
+{
+    return atomic_load(&s_off_late);
+}
+
 const char *panel_srv_alert(void)
 {
     static srv_errs_t seen;      /* the control task's only */
@@ -795,8 +807,15 @@ const char *panel_srv_alert(void)
         .motor = panel_node_motor_errors(),
         .runs = (uint32_t)atomic_load(&s_nt_errors),
         .offs = (uint32_t)atomic_load(&s_offs_no),
+        .offs_late = (uint32_t)atomic_load(&s_offs_late),
     };
     const srv_err_t which = srv_err_pick(&seen, &is);
+    if (which == SRV_ERR_OFF_LATE) {
+        static char late[SRV_OFF_LATE_LINE];
+        srv_off_late_line(late, sizeof(late),
+                          (uint16_t)atomic_load(&s_off_err));
+        return late;
+    }
     if (which == SRV_ERR_TUNNEL) {
         return TR(ALERT_SRV_TUN_CUT);
     }

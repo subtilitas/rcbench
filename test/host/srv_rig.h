@@ -42,6 +42,9 @@ typedef struct {
     uint16_t     tok_conn;
     unsigned     fail_writes;
     uint16_t     fail_st;       /* the status of those, 0 the default */
+    uint16_t     off_st;        /* the node's status for each SRV_POWER OFF and
+                                 * SOURCE OFF, 0 taken; the others it takes */
+    unsigned     off_tries;     /* the OFFs it answered so */
     bool         refuse_lang;   /* built before LANG: refused by its op */
     bool         old_node;      /* built before the stream: 0x19 to 0x1E refused */
     uint32_t     stream_ms;     /* the node streams SRV_WIN this often, 0 not */
@@ -107,6 +110,12 @@ static inline void write(rig_t *g, const bleu_act_t *a)
     } else if (g->old_node && a->len >= 1u && a->data[0] >= RCNODE_OP_SRV_WINREP
                && a->data[0] <= RCNODE_OP_SRV_CMD) {
         e.status = 0x113u;          /* built before the stream: refused */
+    } else if (g->off_st != 0u && a->len >= 2u
+               && ((a->data[0] == RCNODE_OP_SRV_POWER && a->data[1] == 0u)
+                   || (a->data[0] == RCNODE_OP_SRV_SOURCE
+                       && a->data[1] == RCNODE_SSRC_OFF))) {
+        ++g->off_tries;
+        e.status = g->off_st;
     } else if (g->fail_writes > 0u) {
         --g->fail_writes;
         e.status = g->fail_st != 0u ? g->fail_st : 0x10Eu;

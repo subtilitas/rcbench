@@ -241,6 +241,17 @@ TEST_CASE(arm_is_a_hold_and_safe_a_tap)
     v.stopped = true;
     wireless_pane_set_srv(&v);
     CHECK_STR_EQ(wireless_srv_arm_row.locked(), TR(SNODE_LOCK_STOPPED));
+    /* An OFF the node has not taken: the reason that outlasts the reset. */
+    v.off_late = RCNODE_SPT_RAIL;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(wireless_srv_arm_row.locked(), TR(SNODE_LOCK_OFF_LATE));
+    v.stopped = false;
+    v.off_late = 0u;
+    wireless_pane_set_srv(&v);
+    CHECK(wireless_srv_arm_row.locked() == NULL);
+    v.off_late = 0x0001u;            /* nothing else changed: drawn anew */
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(wireless_srv_arm_row.locked(), TR(SNODE_LOCK_OFF_LATE));
 }
 
 TEST_CASE(an_arm_refused_says_why_on_the_band)
@@ -258,6 +269,10 @@ TEST_CASE(an_arm_refused_says_why_on_the_band)
     wireless_pane_set_srv(&v);
     CHECK_STR_EQ(ui_router_alert(), TR(SNODE_ARM_NO_NODE));
     CHECK(wireless_srv_view()->arm_refused == 2u);
+    v.arm_refused = 3u;
+    v.arm_why = SRV_ARM_OFF_LATE;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(ui_router_alert(), TR(SNODE_ARM_OFF_LATE));
 }
 
 TEST_CASE(the_node_s_arm_card_reads_confirm_on_the_node)

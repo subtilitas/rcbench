@@ -1032,7 +1032,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_RUN-Ende | der Rahmen eines solchen Laufs endet, solange die Verbindung steht (das Ende des Laufs, die Seite verlassen) | nach SAFE, einmal |
 | SRV_ACCEPT (0x23, 1 Byte) | der eine Zustand des Prüfstands fordert die Annahme-Karte des Moduls an; ein Stopp und SAFE verwerfen es | wie SRV_ARM |
 | SRV_SAFE | Drücken von MODUL SICHER, jeder Kontakt; DISARM von SERVO während eines Laufs an einem Modulport; jeder Wechsel des Prüfstands auf SAFE, der das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE; verwirft offenes ARM, ACCEPT, EIN und CMD |
-| SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write scheitert, nach 20ms (`SRV_OFF_RETRY_MS`) oder nach einem Ablauf ohne Antwort sofort, bis das Modul ihn annimmt oder die Verbindung endet; ARM, ACCEPT und die Schreibzugriffe der Kanäle warten dahinter. Einer, den das Modul ablehnt (ein ATT-Fehler außer 0x09, 0x0E und 0x11, die einen vorübergehenden Mangel nennen), wird verworfen: Zeigt der nächste Frame die Schiene oder den Port noch ein oder nach einem SOURCE OFF das Modul ARMED, ist das ein Fehler des Panels: SAFE und alle Ausgänge aus |
+| SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE; erneut fällig, wenn der Write scheitert, nach 20ms (`SRV_OFF_RETRY_MS`) oder nach einem Ablauf ohne Antwort sofort, bis das Modul ihn annimmt oder die Verbindung endet; ARM, ACCEPT und die Schreibzugriffe der Kanäle warten dahinter. Einer, den das Modul ablehnt (ein ATT-Fehler außer 0x09, 0x0E und 0x11, die einen vorübergehenden Mangel nennen), wird verworfen: Zeigt der nächste Frame die Schiene oder den Port noch ein oder nach einem SOURCE OFF das Modul ARMED, ist das ein Fehler des Panels: SAFE und alle Ausgänge aus. Ein AUS, das das Modul 1000ms (`SRV_OFF_LATE_MS`) nach der Anforderung nicht angenommen hat, ist überfällig: [Ein AUS, das das Modul nicht annimmt](#ein-aus-das-das-modul-nicht-annimmt) |
 | SRV_WINREP | einmal je Verbindung nach INFO, mit 1 Schritt (20 Pakete je Sekunde), solange SERVO NODE oben ist oder ein Lauf an einem Modulport läuft, sonst 2 (10), und bei jeder Änderung der Rate; einer ohne Antwort geht erneut, einer, den das Modul ablehnt, nicht | nach ARM |
 | SRV_PWREP | einmal je Verbindung, beim ersten Öffnen von SERVO NODE, wenn ein Bildschirm den Seitentunnel braucht ([Das ACCEPT des Panels](#das-accept-des-panels)) oder das Ziel von SERVO ein Modulport ist (`srv_pwrep_need()`); das Schienenpaket kommt dann alle 100ms bis zum Ende der Verbindung | nach WINREP |
 | SRV_KAT statt SRV_KA | ab dem WINREP, das das Servomodul annahm | alle 50ms, wie SRV_KA |
@@ -1107,6 +1107,37 @@ während der Strom veraltet, wird verworfen.
 Der Control-Task gibt dem Client bei jedem Durchlauf seinen Zustand
 (`srv_faults_follow()` in `panel_supply.c`): die Zeit des Durchlaufs, das
 STOP-Halten oder eine tote Berührung, und die gezählten Stopps und Fehler.
+
+### Ein AUS, das das Modul nicht annimmt
+
+Ein AUS scheitert so lange, wie das Modul oder der Bluetooth-Stack des Panels
+mit einem vorübergehenden Status antwortet: ein voller Puffer (Status 6) oder
+der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
+
+- 1000ms nach der Anforderung ist es ein Fehler des Panels: SAFE, alle
+  Ausgänge aus, der STOP des Panels gehalten. Das Band nennt den Ausgang und
+  was zu tun ist: `SERVOMODUL: SCHIENE EVTL. NOCH EIN. VERSORGUNG DES MODULS
+  TRENNEN. ALLES ANDERE IST AUS`, oder die Ports, `SERVOMODUL: S1-S3 EVTL.
+  NOCH EIN. ...`. Die Zeit läuft, was immer das AUS aufhält: ein Write ohne
+  Antwort oder ein STOP, der zuerst geht.
+- Das AUS geht alle 20ms erneut, bis das Modul es annimmt oder die Verbindung
+  endet, auch wenn das Modul es von da an ablehnt.
+- Bis dahin wird jedes ARM des Prüfstands, das des Moduls wie ein lokales, und
+  jedes ACCEPT abgelehnt: `KEIN ARM: DAS SERVOMODUL HAT EIN AUS NICHT
+  ANGENOMMEN. VERSORGUNG DES MODULS TRENNEN`. Auch SCHIENE EIN und das EIN der
+  Ports werden abgelehnt, ebenso eine andere Quelle für einen Kanal, dessen
+  SOURCE OFF überfällig ist. Das Lösen eines STOP ändert daran nichts.
+- Nimmt das Modul das AUS an, enden die Ablehnungen. Der STOP bleibt gehalten,
+  bis er gelöst wird, wie nach jedem Fehler. Das nächste AUS hat seine eigenen
+  1000ms.
+- Ein zweites AUS, das 1000ms alt wird, während eines überfällig ist, ist kein
+  weiterer Fehler.
+- Das Ende der Verbindung verwirft das AUS. Mit einem aktiven Ausgang im
+  letzten Frame ist es der Fehler eines verlorenen Moduls, `SERVOMODUL MIT
+  EINGESCHALTETEM AUSGANG VERLOREN`, auch nach dem Trennen der Versorgung. Ein
+  laufendes Modul schaltet seine Ausgänge aus, wenn es die Verbindung verliert.
+- Ein AUS, das das Modul vorher endgültig ablehnt, hat den Fehler `SERVOMODUL
+  LEHNTE EIN AUS AB`, geht nicht erneut und hält kein ARM auf.
 
 ### Der Seitentunnel des Panels
 

@@ -7873,7 +7873,11 @@ WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
 ARMED under a run that takes no commands for 450ms, or whose bond is lost,
 reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
 that refuses an OFF and still shows its output on reads `SERVO NODE REFUSED AN
-OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node that has not taken an OFF
+within 1000ms reads `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S
+SUPPLY. ALL OTHER OUTPUTS OFF`, or names its ports, and Arm node shows `OFF NOT
+TAKEN: PULL THE NODE'S SUPPLY` until it takes the OFF ([An OFF the node does
+not take](Nodes-servo.md#an-off-the-node-does-not-take)); the run's log
 names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
 OFF; the bound node stays. A node whose INFO names another role or
 protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on

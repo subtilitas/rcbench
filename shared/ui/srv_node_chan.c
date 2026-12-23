@@ -15,7 +15,7 @@
 
 bool srv_node_rail(srv_node_t *c, bool on)
 {
-    if (c == NULL || !srv_node_up(c) || (on && !c->bonded)) {
+    if (c == NULL || !srv_node_up(c) || (on && (!c->bonded || c->off_late != 0u))) {
         return false;
     }
     if (on) {
@@ -31,7 +31,7 @@ bool srv_node_rail(srv_node_t *c, bool on)
 bool srv_node_port(srv_node_t *c, unsigned k, bool on)
 {
     if (c == NULL || k >= RCNODE_SRV_CH || !srv_node_up(c)
-        || (on && !c->bonded)) {
+        || (on && (!c->bonded || c->off_late != 0u))) {
         return false;
     }
     const uint16_t bit = (uint16_t)(1u << k);
@@ -61,10 +61,95 @@ static bool refused(uint16_t st)
            && st != 0x111u;
 }
 
+/** @brief srv_node_t's off_seen: a channel's source, and the rail; a port's
+ *         power is its own bit. @{ */
+#define OFF_SRC(mask) ((uint32_t)(mask) << RCNODE_SRV_CH)
+#define OFF_RAIL      ((uint32_t)1u << (2u * RCNODE_SRV_CH))
+/** @} */
+
+_Static_assert(RCNODE_SPT_PORTS == (1u << RCNODE_SRV_CH) - 1u,
+               "a port's bit is its channel's");
+_Static_assert(OFF_RAIL == (uint32_t)1u << (SRV_OFF_TARGETS - 1u),
+               "the rail is the last target");
+
+/**
+ * @brief The off_seen bits of SRV_POWER targets.
+ * @param what RCNODE_SPT_RAIL and ports.  @return Their bits.
+ */
+static uint32_t power_bits(uint16_t what)
+{
+    return ((what & RCNODE_SPT_RAIL) != 0u ? OFF_RAIL : 0u)
+           | (uint32_t)(what & RCNODE_SPT_PORTS);
+}
+
+/**
+ * @brief The OFF in flight, as off_seen bits.
+ * @param c The controller.  @return Its bits, 0 for another write or none.
+ */
+static uint32_t off_in_flight(const srv_node_t *c)
+{
+    if (c->wr_op == RCNODE_OP_SRV_POWER && c->wr_src == 0u) {
+        return power_bits(c->wr_what);
+    }
+    if (c->wr_op == RCNODE_OP_SRV_SOURCE && c->wr_src == 0xFFu) {
+        return OFF_SRC(c->wr_what);
+    }
+    return 0u;
+}
+
+/**
+ * @brief The outputs off_seen bits stand for.
+ * @param bits The bits.  @return RCNODE_SPT_RAIL and ports.
+ */
+static uint16_t off_outputs(uint32_t bits)
+{
+    return (uint16_t)(((bits & OFF_RAIL) != 0u ? RCNODE_SPT_RAIL : 0u)
+                      | ((bits | bits >> RCNODE_SRV_CH) & RCNODE_SPT_PORTS));
+}
+
+uint16_t srv_node_off_late(const srv_node_t *c)
+{
+    return c != NULL ? off_outputs(c->off_late) : 0u;
+}
+
+void srv_node_off_took(srv_node_t *c)
+{
+    const uint32_t took = off_in_flight(c);
+    c->off_seen &= ~took;
+    c->off_late &= ~took;
+}
+
+void srv_node_off_watch(srv_node_t *c, uint32_t now_ms)
+{
+    const uint32_t open = off_in_flight(c) | power_bits(c->port_off_due)
+                          | (c->rail_off_due ? OFF_RAIL : 0u)
+                          | OFF_SRC(c->src_due[RCNODE_SSRC_OFF]);
+    uint32_t late = 0u;
+    for (unsigned i = 0; i < SRV_OFF_TARGETS; ++i) {
+        const uint32_t bit = (uint32_t)1u << i;
+        if ((open & ~c->off_seen & bit) != 0u) {
+            c->off_at[i] = now_ms;
+        } else if ((open & bit) != 0u
+                   && (uint32_t)(now_ms - c->off_at[i]) >= SRV_OFF_LATE_MS) {
+            late |= bit;
+        }
+    }
+    const bool first = c->off_late == 0u && late != 0u;
+    c->off_seen = open;
+    c->off_late = (c->off_late & open) | late;
+    if (first) {
+        ++c->errors;
+        ++c->offs_late;
+        c->off_err = off_outputs(late);
+        (void)srv_node_safe(c);     /* drops the ARM, ACCEPT and ONs owed */
+    }
+}
+
 void srv_node_off_failed(srv_node_t *c, uint32_t now_ms)
 {
     const uint16_t st = c->b.wr_status;
-    const bool no = refused(st);
+    /* A late one goes on whatever the node answers. */
+    const bool no = refused(st) && (c->off_late & off_in_flight(c)) == 0u;
     if (c->wr_op == RCNODE_OP_SRV_SOURCE) {
         c->src_off_no = c->src_off_no || no;
         c->src_due[RCNODE_SSRC_OFF] |= no ? 0u : c->wr_what;
@@ -121,7 +206,9 @@ bool srv_node_source(srv_node_t *c, uint16_t mask, uint8_t src)
 {
     if (c == NULL || src > RCNODE_SSRC_BENCH || mask == 0u
         || (mask & (uint16_t)~RCNODE_SPT_PORTS) != 0u || !srv_node_up(c)
-        || c->win_st != SRV_WINS_ON || (src != RCNODE_SSRC_OFF && !c->bonded)) {
+        || c->win_st != SRV_WINS_ON
+        || (src != RCNODE_SSRC_OFF
+            && (!c->bonded || (c->off_late & OFF_SRC(mask)) != 0u))) {
         return false;
     }
     for (unsigned s = 0; s < 3u; ++s) {

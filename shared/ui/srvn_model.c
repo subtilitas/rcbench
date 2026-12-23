@@ -174,9 +174,21 @@ static srvn_why_t node_why(const srv_view_t *v)
     return SRVN_WHY_OK;
 }
 
-srvn_why_t srvn_on_why(const srv_view_t *v)
+/**
+ * @brief node_why(), and before a stop an OFF of the node that is late: it
+ *        outlasts the STOP's reset.  Not for a source: its list has OFF.
+ * @param v The view.  @return SRVN_WHY_OK or the first reason.
+ */
+static srvn_why_t drive_why(const srv_view_t *v)
 {
     const srvn_why_t why = node_why(v);
+    return (why == SRVN_WHY_OK || why == SRVN_WHY_STOPPED) && v->off_late != 0u
+               ? SRVN_WHY_OFF_LATE : why;
+}
+
+srvn_why_t srvn_on_why(const srv_view_t *v)
+{
+    const srvn_why_t why = drive_why(v);
     if (why != SRVN_WHY_OK) {
         return why;
     }
@@ -213,7 +225,7 @@ srvn_why_t srvn_src_why(const srv_view_t *v)
 
 srvn_why_t srvn_arm_why(const srv_view_t *v)
 {
-    return node_why(v);
+    return drive_why(v);
 }
 
 const char *srvn_why_text(srvn_why_t why, unsigned k, const srv_view_t *v,
@@ -229,6 +241,7 @@ const char *srvn_why_text(srvn_why_t why, unsigned k, const srv_view_t *v,
     case SRVN_WHY_NO_STATE:  snprintf(buf, n, "%s", TR(SNODE_LOCK_NO_STATE)); break;
     case SRVN_WHY_NO_STREAM: snprintf(buf, n, "%s", TR(SVN_NO_STREAM)); break;
     case SRVN_WHY_STOPPED:   snprintf(buf, n, "%s", TR(SNODE_LOCK_STOPPED)); break;
+    case SRVN_WHY_OFF_LATE:  snprintf(buf, n, "%s", TR(SNODE_ARM_OFF_LATE)); break;
     case SRVN_WHY_ARM_FIRST: snprintf(buf, n, "%s", TR(SVN_ARM_FIRST)); break;
     case SRVN_WHY_ARMED:     snprintf(buf, n, "%s", TR(SVN_SAFE_ONLY)); break;
     case SRVN_WHY_NO_SWITCH:

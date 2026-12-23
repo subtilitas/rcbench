@@ -127,6 +127,8 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->off_wait = false;
     c->off_no = 0u;
     c->src_off_no = false;
+    c->off_seen = 0u;
+    c->off_late = 0u;
     c->peaks_due = 0u;
     srv_node_cmd_drop(c);
     c->stall_due = false;
@@ -460,6 +462,7 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
     }
     const bool pw_off = c->wr_op == RCNODE_OP_SRV_POWER && c->wr_src == 0u;
     if (c->b.wr == BLEU_WR_OK) {
+        srv_node_off_took(c);
         if (c->wr_op == RCNODE_OP_LANG) {
             c->lang_sent = true;
             c->lang_was = c->lang_wr;
@@ -960,6 +963,7 @@ bool srv_node_step(srv_node_t *c, uint32_t now_ms, bool armed,
     /* The gap first: a command answered late does not excuse it. */
     srv_node_cmd_watch(c, now_ms);
     follow_write(c, now_ms);
+    srv_node_off_watch(c, now_ms);
     srv_tun_tick(c->tun, now_ms);
     if (c->live && c->have_frame
         && (uint32_t)(now_ms - c->frame_ms) >= SRV_STALE_MS) {
@@ -1000,7 +1004,9 @@ srv_arm_t srv_node_arm(srv_node_t *c, uint32_t now_ms)
 static srv_arm_t arm_check(srv_node_t *c, uint32_t now_ms)
 {
     srv_arm_t why = SRV_ARM_OK;
-    if (!fresh(c, now_ms) || !stream_lets_arm(c, now_ms)) {
+    if (c->off_late != 0u) {
+        why = SRV_ARM_OFF_LATE;
+    } else if (!fresh(c, now_ms) || !stream_lets_arm(c, now_ms)) {
         why = SRV_ARM_NO_NODE;
     } else if (c->stopped || c->stop_due) {
         why = SRV_ARM_STOPPED;
@@ -1213,5 +1219,6 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
     }
     out->trips = c->trips;
     out->cmd_gaps = c->cmd_gaps;
+    out->off_late = srv_node_off_late(c);
     out->bond_held = srv_node_bond_held(c);
 }

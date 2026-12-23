@@ -81,7 +81,18 @@
  *   the link ends; no ARM, ACCEPT or channel write passes it meanwhile.  One
  *   the node refuses (an ATT error, but for 0x109, 0x10E and 0x111) goes no
  *   more: when the next frame shows its rail or port still on, or the node
- *   ARMED after a SOURCE OFF, that is one error (offs_no).  An ON is sent once, after the screen's
+ *   ARMED after a SOURCE OFF, that is one error (offs_no).
+ * - An OFF the node has not taken SRV_OFF_LATE_MS (1000ms) after it was
+ *   asked, whatever kept it, is late: one error (offs_late), SAFE owed, and
+ *   every ON and card owed dropped.  It goes on, also when the node now
+ *   refuses it, until the node takes it or the link ends.  While one is late
+ *   ARM and ACCEPT are refused (SRV_ARM_OFF_LATE), and the rail's and the
+ *   ports' ONs and another source for a channel whose SOURCE OFF is late
+ *   with false; a second OFF that turns late meanwhile joins it without an
+ *   error of its own.  The link's end before that ends the OFF without this
+ *   error: a node whose last frame showed an output live is an error as
+ *   lost.
+ * - An ON is sent once, after the screen's
  *   own 2s hold where the voltage rule asks for one.  A stop (stopped, or
  *   a STOP owed) drops every ON, SETMV, SOURCE other than OFF and CMD
  *   owed.  The node judges each one (node_srv_win.h) and names a
@@ -150,6 +161,8 @@ extern "C" {
 #define SRV_STALE_MS 500u  /**< a frame older than this is stale: 5 of
                                 RCNODE_SRV_MS */
 #define SRV_OFF_RETRY_MS 20u /**< an OFF that failed goes again after this */
+#define SRV_OFF_LATE_MS 1000u /**< an OFF the node has not taken this long
+                                after it was asked is an error */
 #define SRV_KA_SLACK_MS 150u /**< an ARM or LANG owed goes before a
                                 KEEPALIVE that is due while the last one
                                 is younger than this: half the node's
@@ -246,6 +259,7 @@ typedef enum {
     SRV_ARM_STOPPED,    /**< the panel stands stopped */
     SRV_ARM_DEAD,       /**< the panel is not alive */
     SRV_ARM_UNBONDED,   /**< the link is not bonded (srv_bond.h) */
+    SRV_ARM_OFF_LATE,   /**< the node has not taken an OFF for SRV_OFF_LATE_MS */
 } srv_arm_t;
 
 /** @brief A command of SETUP > WIRELESS for the controller. */
@@ -299,12 +313,16 @@ typedef struct {
     rcnode_srv_lim_t lim;  /**< the last one, while fresh; zeros else */
     uint32_t trips;        /**< rail trips seen on the frames, counted */
     uint32_t cmd_gaps;     /**< commands an ARMED node did not take, counted */
+    uint16_t off_late;     /**< srv_node_off_late(), 0 none */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */
     bool     bond_held;    /**< srv_node_bond_held(): the last frame, however
                                 old, reads other than SAFE and off */
     uint32_t bond_num;     /**< the number to compare in SRVB_COMPARE */
     uint8_t  bond_secs;    /**< the comparison's seconds left */
 } srv_view_t;
+
+/** @brief What an OFF goes to: a port's power or source each, and the rail. */
+#define SRV_OFF_TARGETS (2u * RCNODE_SRV_CH + 1u)
 
 /** @brief The controller.  Its members are private but for the tests. */
 typedef struct {
@@ -346,7 +364,8 @@ typedef struct {
     srv_arm_t    arm_why;    /**< the last refusal */
     bool         live;       /**< the last fresh frame showed an output live */
     uint32_t     errors;     /**< a live node lost, a gap in the commands, a
-                                  refused OFF with its output on: counted */
+                                  refused OFF with its output on, a late OFF:
+                                  counted */
     bool         unbind_due; /**< the node asked to be forgotten */
     srv_asm_t    as;         /**< the long packets' joiner */
     srv_win_t    wm;         /**< the channel stream's model */
@@ -367,6 +386,12 @@ typedef struct {
                                   last frame: RCNODE_SPT_* */
     bool         src_off_no; /**< a SOURCE OFF it refused since then */
     uint32_t     offs_no;    /**< refused OFFs with the output still on, counted */
+    uint32_t     off_seen;   /**< the OFFs the node has not taken, a bit each:
+                                  0 to 8 the ports, 9 to 17 the sources, 18 the rail */
+    uint32_t     off_late;   /**< of them, those late: SRV_OFF_LATE_MS old */
+    uint32_t     off_at[SRV_OFF_TARGETS]; /**< when each was asked */
+    uint32_t     offs_late;  /**< errors of late OFFs, counted */
+    uint16_t     off_err;    /**< the outputs the last one names: RCNODE_SPT_* */
     uint16_t     src_due[3]; /**< SOURCE owed: the channels for each RCNODE_SSRC_* */
     uint8_t      peaks_due;  /**< PEAKS owed: RCNODE_SPK_* */
     bool         cmd_due;    /**< a CMD owed */
@@ -646,7 +671,8 @@ bool srv_node_safe(srv_node_t *c);
  *        ON owed is dropped.
  * @param c  The controller.
  * @param on ON or OFF.
- * @return false without a node whose INFO stands, or for NULL.
+ * @return false without a node whose INFO stands, for an ON while an OFF is
+ *         late (srv_node_off_late()), or for NULL.
  */
 bool srv_node_rail(srv_node_t *c, bool on);
 
@@ -656,7 +682,8 @@ bool srv_node_rail(srv_node_t *c, bool on);
  * @param c  The controller.
  * @param k  The port, 0 to 8 (S1 to S9).
  * @param on ON or OFF.
- * @return false past port 8, without a node whose INFO stands, or for NULL.
+ * @return false past port 8, without a node whose INFO stands, for an ON
+ *         while an OFF is late, or for NULL.
  */
 bool srv_node_port(srv_node_t *c, unsigned k, bool on);
 
@@ -678,7 +705,8 @@ bool srv_node_setmv(srv_node_t *c, uint16_t mv, bool hold);
  * @param c    The controller.
  * @param mask Bit k channel k, within RCNODE_SPT_PORTS, not 0.
  * @param src  RCNODE_SSRC_*.
- * @return false for a bad mask or source, without the stream, or NULL.
+ * @return false for a bad mask or source, without the stream, for a source
+ *         other than OFF on a channel whose SOURCE OFF is late, or NULL.
  */
 bool srv_node_source(srv_node_t *c, uint16_t mask, uint8_t src);
 
@@ -757,7 +785,17 @@ void srv_node_win_rate(srv_node_t *c, uint8_t steps);
 void srv_node_pw_want(srv_node_t *c, bool want);
 
 /**
- * @brief A live node lost, counted: the panel acts on each new count as
+ * @brief The node's outputs whose OFF is late: asked SRV_OFF_LATE_MS ago or
+ *        more, and neither taken by the node nor ended with the link.
+ * @param c The controller; NULL reads 0.
+ * @return RCNODE_SPT_RAIL and the ports' bits, a port's power and its
+ *         channel's source alike; 0 for none.
+ */
+uint16_t srv_node_off_late(const srv_node_t *c);
+
+/**
+ * @brief A live node lost, or another error of the node (this header's
+ *        rules), counted: the panel acts on each new count as
  *        on an error.
  * @param c The controller; NULL reads 0.
  * @return The count.

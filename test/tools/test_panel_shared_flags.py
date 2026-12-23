@@ -125,3 +125,17 @@ def test_safe_node_does_not_wait_in_the_queue():
     assert poll.index("safe_service(now)") < poll.index("xQueueReceive(")
     assert "atomic_fetch_add(&s_safe_asks" in _function("panel_srv_frame",
                                                         "panel_srv.c")
+
+
+def test_an_off_the_node_did_not_take_holds_every_arm():
+    """Before the clear and the arm; the outputs before the count they name."""
+    take = _code(MAIN / "panel_arm.c")
+    gate = take.index("if (arms && panel_srv_off_late())")
+    assert "arming_refuse_ask(&s_arm, ask);" in take[gate:gate + 200]
+    assert take.index("if (arms && arming_held(&s_arm))") < gate \
+        < take.index("if (pc.kind == PANEL_CMD_CLEAR)")
+    publish = _function("panel_srv_blec_publish", "panel_srv.c")
+    order = [publish.index(f"atomic_store(&{name},") for name in
+             ("s_off_late", "s_off_err", "s_offs_late", "s_errors")]
+    assert order == sorted(order)
+    assert "srv_off_late_line(" in _function("panel_srv_alert", "panel_srv.c")
