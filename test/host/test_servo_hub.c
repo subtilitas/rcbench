@@ -50,10 +50,10 @@ static void on_hub(void)
     drain_servo();
 }
 
-/* Eight tiles of 328 x 130px, SETUP's slots, LIVE first: x 10, 348 and
- * 686, y 10, 150 and 290 in the body; the ninth slot is no tile, and the
- * third row ends above the footer at y 444. */
-TEST_CASE(the_tiles_take_setups_grid_in_the_order_of_use)
+/* PLANE across the top, 1004 x 96px, and under it nine tiles of 328 x 96px
+ * in SETUP's columns, LIVE first: x 10, 348 and 686, y 116, 222 and 328 in
+ * the body; the last row ends above the footer at y 444. */
+TEST_CASE(the_tiles_take_setups_columns_in_the_order_of_use)
 {
     on_hub();
     CHECK_EQ(SERVO_HUB_TILES, 8);
@@ -62,18 +62,21 @@ TEST_CASE(the_tiles_take_setups_grid_in_the_order_of_use)
         gfx_rect_t slot;
         CHECK(settings_hub_slot(i, &slot));
         CHECK_EQ(r.x, 10 + 338 * (i % 3));
-        CHECK_EQ(r.y, 10 + 140 * (i / 3));
+        CHECK_EQ(r.y, 116 + 106 * (i / 3));
         CHECK_EQ(r.w, 328);
-        CHECK_EQ(r.h, 130);
+        CHECK_EQ(r.h, 96);
         CHECK_EQ(r.x, slot.x);
-        CHECK_EQ(r.y, slot.y);
         CHECK_EQ(r.w, slot.w);
-        CHECK_EQ(r.h, slot.h);
         CHECK(r.y + r.h <= UI_FOOTER_Y);
         CHECK(gfx_rect_contains(r, SV_HUB_TILE_X(i), SV_HUB_TILE_Y(i)));
     }
     CHECK_EQ(servo_hub_tile_rect(SERVO_HUB_NODE_TILE).w, 328);
-    CHECK_EQ(servo_hub_tile_rect(SERVO_HUB_NODE_TILE + 1).w, 0);
+    const gfx_rect_t wide = servo_hub_tile_rect(SERVO_HUB_PLANE_TILE);
+    CHECK_EQ(wide.x, 10);
+    CHECK_EQ(wide.y, 10);
+    CHECK_EQ(wide.w, 1004);
+    CHECK_EQ(wide.h, 96);
+    CHECK_EQ(servo_hub_tile_rect(SERVO_HUB_PLANE_TILE + 1).w, 0);
     char b[48];
     CHECK_STR_EQ(servo_hub_tile_line(SERVO_HUB_TILES, b, sizeof(b)), "");
     CHECK_EQ(servo_hub_tile_rect(-1).w, 0);
@@ -265,7 +268,7 @@ TEST_CASE(the_angle_source_row_opens_the_angle_source_list)
 
 int main(void)
 {
-    RUN(the_tiles_take_setups_grid_in_the_order_of_use);
+    RUN(the_tiles_take_setups_columns_in_the_order_of_use);
     RUN(every_tile_name_and_line_fits_31_cells_in_both_languages);
     RUN(each_tile_opens_its_function_screen_under_its_title);
     RUN(a_grey_tile_names_its_reason_and_opens_nothing);

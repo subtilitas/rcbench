@@ -82,6 +82,11 @@ history is in git.
   checks and the images from the workflows and names a missing tool with the way to get it.
 - CI: on a pull request whose base is not `main`, the check `Doxygen comments` carries the
   suffix ` (base is not main)`, as `IOmcu` and `Panel` do.
+- SERVO > PLANE (German MODELL): the set-up of a plane on the SD card, 6 types with their
+  counts, the servo and the port of each position on a drawing, the angles per group, for the
+  bench's PROG PORTs or a servo node's S1 to S9 ([Planes](docs/Planes.md)). An id is scanned,
+  selected or typed; an id or a port in use elsewhere in the plane is refused by the position's
+  name. No run starts from it. The SERVO hub's other tiles are 96px high instead of 130px.
 - CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
   (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
   in jobs of their own. A pull request builds the firmware images its changes can reach

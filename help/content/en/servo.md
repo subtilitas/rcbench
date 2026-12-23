@@ -12,10 +12,11 @@ SERVO drives a servo, measures its current on the servo rail, runs an automatic 
 
 ![The SERVO hub](view:servo-hub)
 
-The hub holds nine tiles, each opening a screen of its own:
+The hub holds ten tiles, PLANE across the top and nine under it. Each opens a screen of its own:
 
 | Tile | Screen |
 |---|---|
+| PLANE | the planes on the card, each with its servos, ports and angles ([Planes](plane.md)) |
 | LIVE | the horn's angle, the dial, and the readings COMMANDED, MEASURED and CURRENT along its foot |
 | SWEEP | the dial with SWEEP; its list sets CURVE, SPEED, RANGE and Dwell time ([Servo settings](servo-settings.md)) |
 | TEST | the AUTOMATIC TEST card with a summary line, the last result and its file; SUPPLY's caps, read-only; the supply's plot and the run's box under them; the READY card and HOLD 2s: ARM + START |
@@ -343,7 +344,7 @@ The run writes `LIMITnnn.CSV` and its report `LIMITnnn.TXT` in `USER/LOGS` regar
 
 ![SERVO NODE: CHANNELS](view:snode)
 
-SERVO NODE opens from the ninth tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. The screen has six tabs: CHANNELS, PASS, POWER, GRAPH, LOG and TEST. The rail strip under them holds the RAIL button and the rail's state, set point, VIN, total current, ports on and the stream's packets a second with its gaps. The footer names the node's live outputs and holds ARM or DISARM.
+SERVO NODE opens from the last tile; its line names the bound node and its link. The tile is grey with `NO SERVO NODE BOUND` while Servo node is OFF in SETUP's WIRELESS or no node is bound. The screen has six tabs: CHANNELS, PASS, POWER, GRAPH, LOG and TEST. The rail strip under them holds the RAIL button and the rail's state, set point, VIN, total current, ports on and the stream's packets a second with its gaps. The footer names the node's live outputs and holds ARM or DISARM.
 
 - A figure older than 300ms reads `--`.
 - RAIL ON, a port's ON, ACTIVE PORTS ON, a raise of the set point while the rail is on, and ARM are 2s holds. ARM opens the node's card: hold 2s on the node within 10s. On a bonded link with the node's APP MODE on, ARM arms the node without its card.

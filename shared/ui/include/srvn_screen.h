@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief SERVO NODE (SCREEN_SERVO_NODE), from the ninth tile of the SERVO
+ * @brief SERVO NODE (SCREEN_SERVO_NODE), from the last tile of the SERVO
  *        hub: the servo node's 9 channels, its rail and its ports, over
  *        Bluetooth LE.  Its home tag returns to the hub.
  *

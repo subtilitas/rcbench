@@ -1,0 +1,177 @@
+/**
+ * @file
+ * @brief The planes on the card: the list of `Planes`, one plane read, one
+ *        plane written, and the servo ids of `Servos` to pick from.
+ *
+ * A request (plane_req_t) is carried out by plane_store_run() on the task
+ * that has the card, against the functions of plane_io_t, so the same code
+ * runs on a host without a card.  Each request gets one answer
+ * (plane_done_t).  The text of a file travels in a buffer of the caller's,
+ * PLANE_FILE_MAX + 1 bytes: a save's before the request, a read's after it.
+ *
+ * - PLANE_REQ_LIST: the planes among the next PLANE_LIST_LOOK folders of
+ *   `Planes` after or before a name, in the order of the names without
+ *   regard to case.  A folder without a plane.csv is none of them; done.name
+ *   says where to go on, done.end that no folder is left.  A file that does
+ *   not read as a plane is listed with why and where, never left out.
+ * - PLANE_REQ_READ: the bytes of one plane.csv.
+ * - PLANE_REQ_SAVE: the text as `plane.new` first, then plane.csv goes and
+ *   plane.new takes its name.  A cut between the two leaves plane.new alone:
+ *   the list and a read take it for plane.csv then.  With @c fresh the name
+ *   has to be free, compared without regard to case: no folder, or one with
+ *   no plane.csv and no whole plane.new; without it and without
+ *   @c force the file on the card has to be the one the panel read (the
+ *   CRC-32, cyclic redundancy check, of its bytes), or be gone, else
+ *   PLANE_ST_CHANGED and nothing is written.
+ * - PLANE_REQ_SERVOS: the ids of `Servos`, highest serial first,
+ *   PLANE_SERVOS_MAX at most.
+ *
+ * One caller at a time: the lists are too large for a task's stack and work
+ * in the caller's plane_done_t and in static room here.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "fm_io.h"
+#include "fm_name.h"
+#include "plane.h"
+#include "plane_file.h"
+#include "servo_id.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief Folders one LIST request looks into: a file is read for each, so
+ *         the card's task is back at its other work after as many. */
+#define PLANE_LIST_LOOK 6u
+/** @brief Servo ids a list holds at most. */
+#define PLANE_SERVOS_MAX 96u
+/** @brief The name a save writes first. */
+#define PLANE_FILE_NEW "plane.new"
+
+/** @brief How a request ended.  The numbers are stable. */
+typedef enum {
+    PLANE_ST_OK = 0,      /**< done                                        */
+    PLANE_ST_ARG = 1,     /**< a NULL, no such request, no name of a folder */
+    PLANE_ST_NO_CARD = 2, /**< no card                                     */
+    PLANE_ST_MISSING = 3, /**< the plane is not on this card               */
+    PLANE_ST_READ = 4,    /**< the card does not read                      */
+    PLANE_ST_FULL = 5,    /**< the card is full                            */
+    PLANE_ST_DENIED = 6,  /**< the card is write-protected                 */
+    PLANE_ST_WRITE = 7,   /**< another failure of a write                  */
+    PLANE_ST_EXISTS = 8,  /**< a fresh plane's name is taken               */
+    PLANE_ST_CHANGED = 9, /**< the file is not the one read                */
+} plane_st_t;
+
+/** @brief A request. */
+typedef enum {
+    PLANE_REQ_NONE = 0,   /**< none                      */
+    PLANE_REQ_LIST,       /**< the planes                */
+    PLANE_REQ_READ,       /**< one plane                 */
+    PLANE_REQ_SAVE,       /**< one plane written         */
+    PLANE_REQ_SERVOS,     /**< the servo ids             */
+} plane_req_op_t;
+
+/** @brief What is asked. */
+typedef struct {
+    uint8_t  op;                  /**< a plane_req_op_t                    */
+    bool     back;                /**< LIST: the names before @c name, the
+                                       nearest first; else those after it  */
+    bool     incl;                /**< LIST: @c name itself too            */
+    bool     fresh;               /**< SAVE: a new plane, its name free    */
+    bool     force;               /**< SAVE: over a changed file too       */
+    uint32_t crc;                 /**< SAVE: the CRC-32 of the file read   */
+    size_t   len;                 /**< SAVE: bytes of the text             */
+    char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane; LIST: where
+                                       to start, "" for the end          */
+} plane_req_t;
+
+/** @brief A plane of the list. */
+typedef struct {
+    char     name[FM_NAME_BUF];   /**< the plane, its folder's name        */
+    uint8_t  err;                 /**< a plane_file_err_t; the rest of a
+                                       refused file is 0 but its line      */
+    uint16_t line;                /**< the line it is refused at           */
+    uint8_t  type;                /**< a plane_type_t                      */
+    uint8_t  positions;           /**< its positions                       */
+    uint8_t  servos;              /**< those with a servo                  */
+    bool     on_node;             /**< its target is a servo node          */
+    char     node[PLANE_NODE_NAME_SIZE]; /**< the node's name; "" for none */
+} plane_entry_t;
+
+/** @brief An answer. */
+typedef struct {
+    uint8_t  op;                  /**< the request's                       */
+    uint8_t  result;              /**< a plane_st_t                        */
+    uint32_t crc;                 /**< READ, SAVE: the CRC-32 of the file  */
+    size_t   len;                 /**< READ: bytes in the buffer           */
+    char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane; LIST: the last
+                                       folder looked into                  */
+    bool     end;                 /**< LIST: no folder is past @c name     */
+    uint16_t total;               /**< SERVOS: how many the card has; LIST:
+                                       folders with a name no plane can
+                                       have, which are left out            */
+    uint8_t  count;               /**< LIST, SERVOS: how many are held     */
+    plane_entry_t plane[PLANE_LIST_LOOK];         /**< LIST                */
+    char     servo[PLANE_SERVOS_MAX][SERVO_ID_SIZE]; /**< SERVOS           */
+} plane_done_t;
+
+/** @brief How a card function ended. */
+typedef enum {
+    PLANE_IO_OK = 0,      /**< done                      */
+    PLANE_IO_MISSING,     /**< no such file              */
+    PLANE_IO_FULL,        /**< no room                   */
+    PLANE_IO_DENIED,      /**< write-protected           */
+    PLANE_IO_ERROR,       /**< anything else             */
+} plane_io_res_t;
+
+/**
+ * @brief An entry of a folder.
+ * @param ctx    plane_io_t.walk's @c vctx.
+ * @param name   The entry's name.
+ * @param is_dir Whether it is a folder.
+ */
+typedef void (*plane_visit_fn)(void *ctx, const char *name, bool is_dir);
+
+/** @brief The card's functions; every path is from the card's root. */
+typedef struct {
+    void *ctx;                    /**< handed to each function             */
+    bool (*mounted)(void *ctx);   /**< whether the request's card is held  */
+    /** @brief Hand every entry of @p dir to @p visit; a folder that is not
+     *         there has none.  false when the card does not read. */
+    bool (*walk)(void *ctx, const char *dir, plane_visit_fn visit,
+                 void *vctx);
+    /** @brief Up to @p cap bytes of @p path; -1 for no file, -2 for one
+     *         that does not read. */
+    int32_t (*read)(void *ctx, const char *path, char *buf, size_t cap);
+    /** @brief @p path made or emptied, written and on the card. */
+    plane_io_res_t (*write)(void *ctx, const char *path, const char *data,
+                            size_t len);
+    /** @brief @p from takes the name @p to, which is free. */
+    plane_io_res_t (*rename)(void *ctx, const char *from, const char *to);
+    /** @brief @p path goes. */
+    plane_io_res_t (*remove)(void *ctx, const char *path);
+    /** @brief The folder @p dir made, its parent there; OK when it was. */
+    plane_io_res_t (*make_dir)(void *ctx, const char *dir);
+} plane_io_t;
+
+/**
+ * @brief Carry out a request.
+ * @param io   The card.
+ * @param req  The request.
+ * @param text SAVE's text, READ's bytes, room for the list's reads.
+ * @param cap  Its size, at least PLANE_FILE_MAX + 1 bytes.
+ * @param done Receives the answer.
+ */
+void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
+                     size_t cap, plane_done_t *done);
+
+#ifdef __cplusplus
+}
+#endif

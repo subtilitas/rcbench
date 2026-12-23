@@ -222,7 +222,7 @@
  *
  * Uses: \ref protocols/bleuart, \ref shared/files, \ref shared/logfile, \ref shared/servo.
  *
- * Used by: no other module of this reference.
+ * Used by: \ref firmware/panel, \ref shared/ui.
  */
 
 /**
@@ -327,7 +327,7 @@
  * the host suite renders every screen. File names start with the screen's
  * name (`servo_`, `log_`, `esc_`, `upd_`, `srvn_`, `motor_`, `hitec_`).
  *
- * Uses: \ref protocols/bleuart, \ref protocols/dialknob, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref protocols/sbus, \ref protocols/supvan, \ref protocols/witmotion, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/link, \ref shared/logfile, \ref shared/mstime, \ref shared/outputs, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/sense, \ref shared/servo, \ref shared/settings, \ref shared/touch, \ref shared/vibe.
+ * Uses: \ref protocols/bleuart, \ref protocols/dialknob, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref protocols/sbus, \ref protocols/supvan, \ref protocols/witmotion, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/link, \ref shared/logfile, \ref shared/mstime, \ref shared/outputs, \ref shared/plane, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/sense, \ref shared/servo, \ref shared/settings, \ref shared/touch, \ref shared/vibe.
  *
  * Used by: \ref firmware/node, \ref firmware/panel, \ref shared/dial.
  */

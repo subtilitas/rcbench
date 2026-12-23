@@ -628,6 +628,23 @@ plane_group_t plane_group(plane_key_t key);
 size_t plane_groups(const plane_t *p, plane_group_t list[PLANE_GROUPS_MAX]);
 
 /**
+ * @brief What the plane keeps for positions its counts hide: a file has no
+ *        place for it, so a save loses it.
+ * @param p      The plane.
+ * @param places Receives the hidden positions with an id, a port or a name;
+ *               may be NULL.
+ * @param groups Receives the hidden groups with goals; may be NULL.
+ * @return true when there is any.
+ */
+bool plane_hidden(const plane_t *p, unsigned *places, unsigned *groups);
+
+/**
+ * @brief Take what plane_hidden() counts out of the plane.
+ * @param p The plane; NULL does nothing.
+ */
+void plane_drop_hidden(plane_t *p);
+
+/**
  * @brief A group's text in the file, such as "ailerons".  Stable across
  *        versions.
  * @param group The group.

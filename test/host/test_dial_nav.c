@@ -40,6 +40,7 @@
 #include "settings_sensors.h"
 #include "ui_setlist.h"
 #include "overview_screen.h"
+#include "plane_screen.h"
 #include "servo_screen.h"
 #include "ui_focus.h"
 #include "ui_keypad.h"
@@ -347,9 +348,11 @@ TEST_CASE(the_servo_hub_moves_and_opens_a_tile)
 {
     on(SCREEN_SERVO);
     CHECK(ui_focus_shown());
-    CHECK_EQ(ui_focus_count(), SERVO_HUB_TILES + 2);
+    CHECK_EQ(ui_focus_count(), SERVO_HUB_TILES + 3);
     CHECK(ui_focus_turn(-1));
     CHECK_STR_EQ(ui_focus_label(ui_focus_index()), TR(FOOT_SETTINGS));
+    CHECK(ui_focus_turn(1));
+    CHECK_STR_EQ(ui_focus_label(ui_focus_index()), plane_screen_name());
     CHECK(ui_focus_turn(1));
     CHECK(ui_focus_press());
     CHECK_EQ(ui_router_current(), SCREEN_SERVO_LIVE);

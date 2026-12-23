@@ -12,10 +12,11 @@ SERVO steuert ein Servo, misst seinen Strom an der Servoschiene, testet es bei m
 
 ![Der SERVO-Hub](view:servo-hub)
 
-Der Hub enthält neun Kacheln. Jede öffnet eine eigene Seite:
+Der Hub enthält zehn Kacheln, oben über die ganze Breite MODELL und darunter neun. Jede öffnet eine eigene Seite:
 
 | Kachel | Seite |
 |---|---|
+| MODELL | die Modelle auf der Karte, jedes mit Servos, Ports und Ausschlägen ([Modelle](plane.md)) |
 | LIVE | Hornwinkel, Zifferblatt und darunter SOLL-PULSBREITE, GEMESSEN und STROM |
 | SWEEP | Zifferblatt mit SWEEP; seine Liste stellt KURVE, TEMPO, BEREICH und Haltezeit ein ([Servo-Optionen](servo-settings.md)) |
 | TEST | AUTOMATISCHER TEST mit Zusammenfassung, letztem Ergebnis und Datei; SUPPLY-Grenzen als Anzeige; die Grafik der Versorgung und die Laufanzeige darunter; die Karte BEREIT und 2s HALTEN: ARM + START |
@@ -343,7 +344,7 @@ Der Lauf schreibt unabhängig von BERICHT `LIMITnnn.CSV` und den Bericht `LIMITn
 
 ![SERVO NODE: KANÄLE](view:snode)
 
-SERVO NODE öffnet von der neunten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat sechs Tabs: KANÄLE, PASS, POWER, GRAPH, LOG und TEST. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
+SERVO NODE öffnet von der letzten Kachel; ihre Zeile nennt das gebundene Modul und seine Verbindung. Die Kachel ist grau mit `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul unter WIRELESS in SETUP AUS ist oder kein Modul gebunden ist. Der Bildschirm hat sechs Tabs: KANÄLE, PASS, POWER, GRAPH, LOG und TEST. Der Schienenstreifen darunter hält den Knopf der Schiene und ihren Zustand, den Sollwert, VIN, den Gesamtstrom, die eingeschalteten Ports und die Pakete je Sekunde des Stroms mit seinen Lücken. Die Fußzeile nennt die aktiven Ausgänge des Moduls und hält ARM oder DISARM.
 
 - Ein Wert, der älter als 300ms ist, zeigt `--`.
 - SCHIENE EIN, das EIN eines Ports, AKTIVE PORTS EIN, das Erhöhen des Sollwerts bei eingeschalteter Schiene und ARM sind 2s-Halten. ARM öffnet die Karte des Moduls: halte dort binnen 10s 2s. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet ARM das Modul ohne seine Karte scharf.

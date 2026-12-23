@@ -1,0 +1,187 @@
+/**
+ * @file
+ * @brief The planes' driver between the PLANE screens and the task that has
+ *        the card: the list, the plane being edited, its save and the known
+ *        servos.
+ *
+ * The panel calls plane_ctl_tick() once a frame on the task that draws.  It
+ * hands out at most one request (plane_store.h) at a time, a save's text in
+ * plane_ctl_buffer(), and waits for plane_ctl_done() before the next.  The
+ * card's task carries it out (plane_store_run()), so no screen waits for the
+ * card.
+ *
+ * One plane is held at a time, in memory: a card pulled out while it is
+ * edited takes nothing from it, and it is saved once a card is in again.  An
+ * edit made while a save is under way leaves the plane unsaved.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "plane.h"
+#include "plane_store.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief What the panel tells the driver each frame. */
+typedef struct {
+    bool     mounted;   /**< a card is mounted                            */
+    unsigned mount;     /**< the mount's number: a new one while mounted
+                             is another card                              */
+} plane_feed_t;
+
+/** @brief A list's state. */
+typedef enum {
+    PLANE_LIST_NONE = 0, /**< none asked, or of a card that is gone       */
+    PLANE_LIST_READING,  /**< asked, not answered                         */
+    PLANE_LIST_READY,    /**< answered; the code says how                 */
+} plane_list_state_t;
+
+/** @brief Start: nothing asked, no plane held. */
+void plane_ctl_init(void);
+
+/**
+ * @brief A frame: the feed taken in and the next request handed out.
+ * @param f   The feed.
+ * @param req Takes the request; a save's text is in plane_ctl_buffer().
+ * @return true when @p req holds one to carry out.
+ */
+bool plane_ctl_tick(const plane_feed_t *f, plane_req_t *req);
+
+/** @brief The text of a save and of a read's answer, the card task's only
+ *         while a request is under way. @return plane_ctl_buffer_size()
+ *         bytes. */
+char *plane_ctl_buffer(void);
+
+/** @brief The bytes of plane_ctl_buffer(). @return PLANE_FILE_MAX + 1. */
+size_t plane_ctl_buffer_size(void);
+
+/**
+ * @brief The answer to the request plane_ctl_tick() handed out.
+ * @param d The answer; NULL as a request that failed.
+ */
+void plane_ctl_done(const plane_done_t *d);
+
+/** @brief Whether the last feed said a card is mounted. @return true when it
+ *         did. */
+bool plane_ctl_mounted(void);
+
+/* --------------------------------------------------------------- the lists */
+
+/** @brief Planes a page of the list holds. */
+#define PLANE_LIST_PAGE 5u
+
+/** @brief Read the page of the list anew, from its first plane on; the top
+ *         with none held.  Its rows are gone until it is read.  The driver
+ *         asks for PLANE_LIST_LOOK folders at a time until the page is
+ *         full and one more plane is seen, or the card has no other. */
+void plane_ctl_ask_list(void);
+
+/** @brief Turn the list a page, round at either end; nothing while one is
+ *         read. @param next Towards the end, else towards the top. */
+void plane_ctl_turn_list(bool next);
+
+/** @brief Whether the card has planes beside the page. @return true for more
+ *         than one page. */
+bool plane_ctl_list_turns(void);
+
+/** @brief Folders of `Planes` with a name no plane can have: they are in no
+ *         page. @return How many. */
+uint16_t plane_ctl_list_odd(void);
+
+/** @brief The list's state. @return It. */
+plane_list_state_t plane_ctl_list_state(void);
+
+/** @brief How the last list ended. @return A plane_st_t. */
+uint8_t plane_ctl_list_code(void);
+
+/**
+ * @brief The planes of the page read last.
+ * @param count Receives how many, 0 while a page is read; may be NULL.
+ * @return Them, by name.
+ */
+const plane_entry_t *plane_ctl_planes(uint8_t *count);
+
+/** @brief Read the ids of `Servos` anew; the last ones are gone at once. */
+void plane_ctl_ask_servos(void);
+
+/** @brief Their state. @return It. */
+plane_list_state_t plane_ctl_servos_state(void);
+
+/**
+ * @brief The ids of the last read, highest serial first.
+ * @param count Receives how many are held; may be NULL.
+ * @param total Receives how many the card has; may be NULL.
+ * @return Them.
+ */
+const char (*plane_ctl_servos(uint8_t *count, uint16_t *total))[SERVO_ID_SIZE];
+
+/* --------------------------------------------------------------- the plane */
+
+/**
+ * @brief Read plane @p name from the card.  The answer goes to
+ *        plane_screen_answer().
+ * @param name The plane, as listed.
+ */
+void plane_ctl_ask_open(const char *name);
+
+/**
+ * @brief Hold a new plane, not on the card yet.
+ * @param type Its type.
+ */
+void plane_ctl_new(plane_type_t type);
+
+/**
+ * @brief Name the new plane.
+ * @param name Its name, one plane_dir() takes.
+ */
+void plane_ctl_set_name(const char *name);
+
+/** @brief The plane held. @return It, to read; plane_ctl_edit() to change. */
+const plane_t *plane_ctl_plane(void);
+
+/** @brief The plane held, for a setter of plane.h: call plane_ctl_edited()
+ *         after one that changed it. @return It. */
+plane_t *plane_ctl_edit(void);
+
+/** @brief The plane held was changed: it is unsaved. */
+void plane_ctl_edited(void);
+
+/** @brief Its name. @return "" for a new one without. */
+const char *plane_ctl_name(void);
+
+/** @brief Whether it is new: not saved once. @return true then. */
+bool plane_ctl_fresh(void);
+
+/** @brief Whether it holds changes the card does not. @return true then. */
+bool plane_ctl_dirty(void);
+
+/**
+ * @brief Save the plane held.  The answer goes to plane_screen_answer().
+ * @param force Over a file another hand changed since it was read.
+ */
+void plane_ctl_ask_save(bool force);
+
+/** @brief Whether a save is asked and not answered. @return true then. */
+bool plane_ctl_saving(void);
+
+/** @brief Whether a read of a plane is asked and not answered. @return true
+ *         then. */
+bool plane_ctl_opening(void);
+
+/** @brief Drop the plane held and its changes. */
+void plane_ctl_drop(void);
+
+/** @brief A count of what the screens show of the driver: a change repaints
+ *         them. @return It. */
+uint32_t plane_ctl_revision(void);
+
+#ifdef __cplusplus
+}
+#endif
