@@ -47,7 +47,7 @@ IOmcu brings it up again from its main loop (`shared/can/can_watch.h`):
 | | |
 | --- | --- |
 | Looked at | with no frame for 200ms, no output driven, once per 1000ms: the mode in CANSTAT and the bit timing in CNF1 to CNF3 |
-| Restarted | when either differs from what the IOmcu set: reset, 10ms, configuration, 1ms, normal mode. The waits pass between passes of the main loop |
+| Restarted | when either differs from what the IOmcu set on two reads in a row, so one wrong SPI (Serial Peripheral Interface) transfer restarts nothing: reset, 10ms, configuration, 1ms, normal mode. The waits pass between passes of the main loop |
 | No answer | also when the controller does not answer at boot: a new try every 1000ms |
 | Bus-off | no restart: the controller keeps its set-up and rejoins by itself |
 | Outputs | unchanged. The 200ms of silence switched them off, and the failsafe and the arm latch stay set until a CLEAR |
@@ -706,12 +706,29 @@ slot. After the third:
   `IOmcu storage unavailable. Settings will be lost at restart.`
 - the binding in use stays in force from RAM, and the record saved before
   stays the live one in flash: a restart brings that one back;
-- new PD mini wiring in the failed save stays unattached and its ON is
+- PD mini wiring that is not in flash stays unattached and its ON is
   refused with NOT_ARMED, because a restarted IOmcu would not find the
-  module to switch it off.
+  module to switch it off. This holds after a failed save and with the
+  store off for this boot. Wiring that is in flash stays usable.
 
-The next save starts with 3 new attempts. A good one clears the bit, and so
-does a return to the set-up the flash holds. `test_out_store_verify` holds the rule. How
+The next save starts with 3 new attempts, 500ms or more apart. The bit is
+clear while it runs and sets again when it fails, 1400ms at the earliest, so
+the alert shows for every failed save. A return to the set-up the flash holds
+clears the bit without a write.
+
+SAVE on SETUP is offered while the bit is set. A press, and every write of
+the panel's settings, writes SUPPLY's wiring to the IOmcu once more as the
+page holds it, once its output is off. While a failed save stands, a write to
+SUPPLY's wiring, SENSE, SENSE_MAP, SENSE_LIMIT or PROG asks for a save even
+with the same content. One save holds the whole set-up of the IOmcu. With the
+store off for this boot, only a restart of the IOmcu helps.
+
+A sector that holds nothing still wanted is erased ahead of the save that
+needs it. One that does not read as erased afterwards is not erased again
+until a save has been good.
+
+`test_out_store_run` runs the sequence of load, save and erase, and
+`test_out_store_verify` the read-back, both on a modelled flash. How
 often a save fails on the module's flash is not measured.
 
 ### Reads of at most 16 registers
@@ -1471,7 +1488,7 @@ is older than the RP2350 A4 stepping and the IOmcu drives nothing
 restart. On board 3 bit 1 stands for POWER's `TRIPPED` bits 0 to 9 and 11
 and bit 2 for its bit 10, while they are set. Faults
 are sticky until read and cleared; bit 6 stays set until a restart, or after
-a failed save until one is good. Bit 0 needs the link to have carried at
+a failed save until the next save starts, and returns if that one fails. Bit 0 needs the link to have carried at
 least one request before it can be set: the IOmcu is awake before the
 panel polls, and the wait for the first one is not silence.
 

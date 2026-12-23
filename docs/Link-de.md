@@ -51,7 +51,7 @@ Hauptschleife wieder hoch (`shared/can/can_watch.h`):
 | | |
 | --- | --- |
 | Geprüft | nach 200ms ohne Frame, ohne angesteuerten Ausgang, einmal je 1000ms: der Modus in CANSTAT und das Bit-Timing in CNF1 bis CNF3 |
-| Neu gestartet | wenn eines davon von dem abweicht, was der IOmcu gesetzt hat: Reset, 10ms, Konfiguration, 1ms, Normal Mode. Die Wartezeiten vergehen zwischen Durchläufen der Hauptschleife |
+| Neu gestartet | wenn eines davon bei zwei Lesungen hintereinander von dem abweicht, was der IOmcu gesetzt hat; eine einzelne falsche SPI-Übertragung (Serial Peripheral Interface) startet nichts neu: Reset, 10ms, Konfiguration, 1ms, Normal Mode. Die Wartezeiten vergehen zwischen Durchläufen der Hauptschleife |
 | Keine Antwort | auch, wenn der Controller beim Start nicht antwortet: ein neuer Versuch alle 1000ms |
 | Bus-off | kein Neustart: Der Controller behält seine Einstellungen und kehrt von selbst auf den Bus zurück |
 | Ausgänge | unverändert. Die 200ms Stille haben sie abgeschaltet, und Failsafe und Arm-Latch bleiben bis zu einem CLEAR gesetzt |
@@ -768,13 +768,34 @@ Geschriebenen abweicht, verbrauchen je einen; ein falscher Satz wird
   verloren.`
 - bleibt die laufende Bindung aus dem RAM in Kraft und der zuvor
   gespeicherte Satz der gültige im Flash: Ein Neustart bringt diesen zurück;
-- bleibt eine neue Verdrahtung des PD mini aus diesem Speichern unverbunden
+- bleibt eine Verdrahtung des PD mini, die nicht im Flash steht, unverbunden
   und ihr ON wird mit NOT_ARMED abgelehnt, weil ein neu gestarteter IOmcu
-  das Modul zum Ausschalten nicht fände.
+  das Modul zum Ausschalten nicht fände. Das gilt nach einem gescheiterten
+  Speichern und ebenso, wenn der Speicher für diesen Start abgeschaltet ist.
+  Eine Verdrahtung, die im Flash steht, bleibt nutzbar.
 
-Das nächste Speichern beginnt mit 3 neuen Versuchen. Ein gutes löscht das
-Bit, ebenso die Rückkehr zu der Konfiguration, die im Flash steht. `test_out_store_verify`
-prüft die Regel. Wie oft ein Speichern auf dem Flash des Moduls scheitert,
+Das nächste Speichern beginnt mit 3 neuen Versuchen im Abstand von
+mindestens 500ms. Solange es läuft, ist das Bit gelöscht; scheitert es,
+frühestens nach 1400ms, ist das Bit wieder gesetzt. So erscheint der Alarm
+nach jedem gescheiterten Speichern. Die Rückkehr zu der Konfiguration, die
+im Flash steht, löscht das Bit ohne Schreiben.
+
+SPEICHERN auf SETUP wird angeboten, solange das Bit gesetzt ist. Ein Druck,
+und jedes Schreiben der Einstellungen des Panels, schreibt die Verdrahtung
+von SUPPLY noch einmal so in den IOmcu, wie die Page sie hält, sobald ihr
+Ausgang aus ist. Solange ein Speichern gescheitert ist, fordert ein
+Schreiben auf die Verdrahtung von SUPPLY, auf SENSE, SENSE_MAP, SENSE_LIMIT
+oder PROG auch mit gleichem Inhalt ein Speichern an. Ein Speichern enthält
+die ganze Konfiguration des IOmcu. Ist der Speicher für diesen Start
+abgeschaltet, hilft nur ein Neustart des IOmcu.
+
+Ein Sektor ohne benötigten Inhalt wird vor dem Speichern gelöscht, das ihn
+braucht. Liest er sich danach nicht als gelöscht, wird er erst nach einem
+guten Speichern erneut gelöscht.
+
+`test_out_store_run` prüft den Ablauf aus Laden, Speichern und Löschen,
+`test_out_store_verify` das Zurücklesen, beide auf einem nachgebildeten
+Flash. Wie oft ein Speichern auf dem Flash des Moduls scheitert,
 ist nicht gemessen.
 
 ### Lesen von höchstens 16 Registern
@@ -1602,8 +1623,8 @@ Start bis zu einem Neustart gesetzt. Auf Board 3 steht Bit 1 für die Bits
 0 bis 9 und 11 von TRIPPED der Page POWER und Bit 2 für ihr Bit 10,
 solange sie gesetzt sind.
 Faults bleiben gesetzt, bis sie gelesen und gelöscht werden; Bit 6 bleibt
-bis zu einem Neustart gesetzt, nach einem gescheiterten Speichern bis zu
-einem guten. Bit 0 setzt
+bis zu einem Neustart gesetzt, nach einem gescheiterten Speichern, bis das
+nächste beginnt; scheitert auch dieses, ist es wieder gesetzt. Bit 0 setzt
 voraus, dass über den Link mindestens eine Anfrage gelaufen ist: der
 IOmcu ist wach, bevor das Panel pollt, und das Warten auf die erste
 Anfrage ist keine Stille.
