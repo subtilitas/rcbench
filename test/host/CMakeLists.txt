@@ -359,6 +359,7 @@ rcbench_suite(wireless_srv)
 # and the node controller as the pair sees it.
 rcbench_suite(bench_pair)
 rcbench_suite(bench_pair_halts)
+rcbench_suite(bench_pair_acts)
 rcbench_suite(srv_pair)
 # The panel's bond with the servo node (srv_bond.c).
 rcbench_suite(srv_bond)

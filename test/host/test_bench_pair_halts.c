@@ -17,62 +17,7 @@
 
 #include "greatest.h"
 
-#include "bench_pair.h"
-#include "link_pages.h"
-
-static uint32_t T0 = 1000u;
-
-static bench_pair_t p;
-static pair_local_t L;
-static pair_node_t N;
-static pair_act_t A;
-
-/* A node up: linked, its stream at 10ms, its IOmcu board 4, SAFE. */
-static void setup(uint32_t t0)
-{
-    T0 = t0;
-    bench_pair_init(&p);
-    memset(&L, 0, sizeof L);
-    memset(&N, 0, sizeof N);
-    N.up = true;
-    N.win_on = true;
-    N.win_steps = 1u;
-    N.win_age_ms = 10u;
-    N.frames = 1u;
-    N.panel = PAIR_NPANEL_LINKED;
-    N.arm = PAIR_NARM_SAFE;
-    N.iomcu = true;
-    N.accepted = true;
-    N.board = 4u;
-    N.pw_state = PAIR_PW_STATE_NONE;
-    N.set_mv = 6000u;
-    bench_pair_step(&p, &L, &N, T0, &A);
-}
-
-/* One pass at T0 + ms. */
-static void step(uint32_t ms)
-{
-    bench_pair_step(&p, &L, &N, T0 + ms, &A);
-}
-
-/* A new frame showing arm, then one pass at T0 + ms. */
-static void frame(uint8_t arm, uint32_t ms)
-{
-    N.arm = arm;
-    ++N.frames;
-    step(ms);
-}
-
-static const pair_need_t k_node = { .node_roles = LINK_ARM_ALL };
-
-/* ARM NODE through the card, to ARMED at T0 + ms. */
-static void arm_node(uint32_t ms)
-{
-    CHECK_EQ(bench_pair_arm(&p, &k_node, &L, &N, T0 + ms, &A), PAIR_OK);
-    frame(PAIR_NARM_ASK, ms + 100u);
-    frame(PAIR_NARM_ARMED, ms + 2200u);
-    CHECK_EQ(bench_pair_state(&p), PAIR_ARMED);
-}
+#include "bench_pair_rig.h"
 
 /* The frame a stall stop sends: SAFE, panel STOPPED, the STALL event. */
 static void stall_frame(uint32_t ms)

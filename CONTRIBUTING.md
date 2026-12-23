@@ -254,14 +254,14 @@ fail the job. Answer each survivor of a change with a test, or say in the
 pull request why the two lines behave the same.
 
 `mutation.yml` runs the mutants of every line of `shared/safety` and
-`shared/outputs` (10742 mutants in 140 files) each Sunday at 03:17 UTC and on
+`shared/outputs` (10726 mutants in 140 files) each Sunday at 03:17 UTC and on
 demand. It has no mutant limit and runs in 6 shards. `shared/safety` leads the
 list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and
 `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i
 (`--first`, `--shard i/6`). A shard starts no mutant after 18000s, stops one
 build or suite run after 600s and ends within 21000s. At 42s a mutant on a
-hosted runner a shard runs about 428 mutants: the 1237 mutants of
-`shared/safety` run every week, and about 1,331 of the 9505 of
+hosted runner a shard runs about 428 mutants: the 1221 mutants of
+`shared/safety` run every week, and about 1,347 of the 9505 of
 `shared/outputs`. A shard that leaves mutants unrun says so in a warning
 annotation and in its summary, with the count for each file. Neither a
 survivor nor a mutant left fails the job. The result is the job summaries and
@@ -353,7 +353,15 @@ under `shared/safety` or `shared/outputs` is added or changed.
   the line end, a `;` inside a `/* */` comment ends nothing, a block name
   is trimmed of spaces and tabs and an empty one is c-sdk, a lone CR is a
   character of its line, and a block ends only at `%}` in column 0 with
-  spaces, tabs or CRs after it; that
+  spaces, tabs or CRs after it; that every C file of the core compiles by
+  itself as strict C11, `-std=c11 -pedantic -Wall -Wextra -Werror`, and
+  its object needs no function but the module's own and the ones of C11 in
+  the tool's `C_FUNCTIONS`, so `strnlen()` fails also behind a declaration of
+  the file's own; that no core file defines a feature test macro
+  (`_GNU_SOURCE`), has a pragma but `#pragma once` or a conditional on a macro
+  other than `__cplusplus`, `__GNUC__` and the module's own (`ESP_PLATFORM`
+  fails); that no code is in a `.C` or `.inc` file or in a second `rp2350/`
+  folder; that
   the `README.md` has a heading with "Interface", a heading with
   "Trademark" in it where it names a brand from the tool's `BRANDS` list,
   and the words "no pin driver" where the module has no `rp2350/` folder,
@@ -366,8 +374,8 @@ under `shared/safety` or `shared/outputs` is added or changed.
   `kst_session_t`, `www.futaba.com` or `2kst`, but not next to a letter:
   not inside a longer word such as `KSTART` and not in a CamelCase
   identifier such as `KstSession`; and that every `_Static_assert` in the C files under
-  `shared/` and `firmware/` on a module constant is listed in the tool's
-  `ASSERTED` table and every listed one exists. Assertions under `test/`
+  `shared/` and `firmware/` on a module constant is listed in the
+  `ASSERTED` table of `tools/protocols_asserted.py` and every listed one exists. Assertions under `test/`
   are not checked. The CMake include directories and link targets of a
   module are not checked: only `REQUIRES` and `rcbench_` library names are
   read. A `__has_include` that a macro pastes together with `##`

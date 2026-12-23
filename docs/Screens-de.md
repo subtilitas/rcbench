@@ -8529,7 +8529,9 @@ Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
 `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE
 AUS`; ein Modul, ARMED unter einem Lauf, das 450ms keine Befehle
 annimmt oder dessen Bond verloren geht, liest `SERVOMODUL NAHM KEINE BEFEHLE
-AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
+AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS ablehnt
+und den Ausgang weiter ein zeigt, liest `SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE
+GESCHALTET, ALLE AUSGÄNGE AUS`; das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
 setzt Servomodul auf AUS zurück; das gebundene Modul bleibt. Ein Modul,
 dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
 `ROLLE r, PROTOKOLL p`, eines, das die Servorolle auf einer anderen
