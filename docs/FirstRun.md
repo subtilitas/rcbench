@@ -10,7 +10,9 @@ quick start takes for granted, and sections 6 to 8 need an oscilloscope.
 
 1. **Parts.** Choose the functions in the
    [bench configurator](https://subtilitas.github.io/rcbench/). Its parts
-   list, wiring diagram and pin-to-pin table are for that set-up.
+   list, wiring diagram and pin-to-pin table are for that set-up. The rbmod
+   carrier is not in its data: [Build the carrier](BuildCarrier.md) has its
+   parts, wires and meter readings.
 2. **The link.** Three wires from the panel's CAN header H11 to the IOmcu's
    CAN module: CAN H, CAN L and GND, with the 120Ω termination on at both
    ends ([Link: Wiring](Link.md#wiring)). Then the heartbeat wire: IO28 of
@@ -37,6 +39,8 @@ quick start takes for granted, and sections 6 to 8 need an oscilloscope.
    2s: the band reads ARMED MOTOR. Tap DISARM. A refusal by the IOmcu here
    points at the heartbeat wire. [§5](#5-arm-with-nothing-connected) tests
    the interlock in full.
+
+If a step does not give this result: [Problems and solutions](Problems.md).
 
 ---
 

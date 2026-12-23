@@ -7,24 +7,25 @@ name: Docs
 # The wiki must exist before the first run: create one page by hand in the
 # repository's Wiki tab, otherwise the clone below fails with 404.
 #
-# A push to main starts this workflow and CI (continuous integration) at the
-# same moment.  The job waits for the CI run on its commit and publishes
-# only when that run passed, so a page reaches the wiki after check_docs.py
-# and the rest of CI have held it to the tree, and a commit CI fails
-# publishes nothing.  A manual run is held to the same rule.
+# The end of a CI (continuous integration) run on main starts this workflow,
+# so no runner waits for it.  The job publishes the commit of that run, and
+# only when the run was started by a push and passed: a page reaches the
+# wiki after check_docs.py and the rest of CI have held it to the tree.  A
+# commit that changes nothing under docs/ leaves the wiki as it is.
+#
+# Two pushes can end CI in the other order.  The wiki's commits name the
+# commit of main they come from, and a run for a commit that is not ahead of
+# the last one publishes nothing.
+#
+# A manual run publishes the head of its branch, and ci_gate.py holds it to a
+# passed CI run on that commit.
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'docs/**'
-      - 'tools/wiki_links.py'
-      - '.github/workflows/docs.yml'
   workflow_dispatch:
-
-concurrency:
-  group: docs
-  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -34,22 +35,38 @@ permissions:
 jobs:
   publish:
     name: Publish docs to the wiki
+    # A pull request's run is listed under its own branch, which can be named
+    # main in a fork; a push run is this repository's.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    # One publish at a time.  Here and not on the workflow: a run whose `if` is
+    # false would enter the group and take the place of a waiting publish.
+    concurrency:
+      group: docs
+      cancel-in-progress: false
     runs-on: ubuntu-26.04
-    # ci_gate.py waits up to 5400s (90min) for CI; 100min leaves 10min
-    # for the checkout, the clone and the push.
+    # On a manual run ci_gate.py waits up to 5400s (90min) for CI; 100min
+    # leaves 10min for the checkout, the clone and the push.
     timeout-minutes: 100
+    env:
+      # The commit CI ran on.  The run itself carries main's newest commit.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v6
         with:
           path: source
+          ref: ${{ env.SHA }}
 
       # Before anything is cloned or pushed.  ci_gate.py waits up to 5400s
       # for the CI run on this commit and fails unless one passed.
       - name: CI passed on this commit
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
         run: python3 source/tools/ci_gate.py --repo "$REPO" --sha "$SHA"
 
       # A wiki with no page does not exist as a git repository and cannot be
@@ -75,7 +92,27 @@ jobs:
             exit 1
           fi
 
+      # The wiki holds a commit of main, and this run's is ahead of it, or a
+      # later run has published already.  A wiki without such a commit takes
+      # this one.
+      - name: This commit is newer than the published one
+        id: newer
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          last=$(git -C wiki log -1 --format=%s \
+                   --grep='^docs: sync from [0-9a-f]\{40\}$' | sed 's/.* //')
+          state=ahead
+          if [ -n "$last" ]; then
+            state=$(gh api "repos/$REPO/compare/$last...$SHA" --jq .status)
+          fi
+          echo "published: ${last:-nothing}; this commit is $state"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+
       - name: Mirror docs/ into the wiki
+        if: steps.newer.outputs.state != 'behind'
         run: |
           # Remove the pages the wiki holds so deletions propagate; keep its
           # .git directory.
@@ -90,13 +127,13 @@ jobs:
       # markdown-it-py, a CommonMark parser, and a difference other than the
       # rewritten links stops the mirror before the push.
       - name: Point the links at wiki pages rather than at files
+        if: steps.newer.outputs.state != 'behind'
         run: |
           python3 -m pip install --quiet markdown-it-py==3.0.0
           python3 source/tools/wiki_links.py wiki
 
       - name: Commit and push
-        env:
-          SHA: ${{ github.sha }}
+        if: steps.newer.outputs.state != 'behind'
         working-directory: wiki
         run: |
           git config user.name  "github-actions[bot]"
