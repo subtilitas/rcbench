@@ -752,7 +752,7 @@ typedef struct {
     uint32_t rest;    /* asked with another write in flight */
 } worst_t;
 
-/* One SAFE (or STOP) asked every 7ms of a row of OFFs, one ask a run.  It
+/* One SAFE (or STOP) asked at every third of a write in a row of OFFs, one ask a run.  It
  * reaches the node behind the write in flight alone, and every OFF is taken
  * also when the node has latched PANEL LOST. */
 static worst_t worst_ka(uint32_t ms, unsigned way, bool stop, uint32_t phase)
@@ -792,7 +792,7 @@ static worst_t worst_ka(uint32_t ms, unsigned way, bool stop, uint32_t phase)
         *to = worst > *to ? worst : *to;
         g = at;                             /* the same storage: its pointers hold */
         p = p_at;
-        for (unsigned i = 0; i < 7u; ++i) {
+        for (unsigned i = 0; i < ms / 3u; ++i) {
             node_ms(&g, &p);
         }
     }
