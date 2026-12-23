@@ -61,11 +61,11 @@ static bool refused(uint16_t st)
            && st != 0x111u;
 }
 
-/** @brief srv_node_t's off_seen: a channel's source, and the rail; a port's
- *         power is its own bit. @{ */
+/** @brief The off_seen bits of channels' sources; a port's power is its own
+ *         bit.  @param mask The channels. */
 #define OFF_SRC(mask) ((uint32_t)(mask) << RCNODE_SRV_CH)
+/** @brief The off_seen bit of the rail. */
 #define OFF_RAIL      ((uint32_t)1u << (2u * RCNODE_SRV_CH))
-/** @} */
 
 _Static_assert(OFF_RAIL == (uint32_t)1u << (SRV_OFF_TARGETS - 1u),
                "the rail is the last target");
