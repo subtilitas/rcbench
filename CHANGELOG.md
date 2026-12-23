@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- The IOmcu's trace build (`SENSE_TRACE`, in no release) holds 2048 samples in its ring in place
+  of 4096, 1.95s: the larger ring no longer fits beside the program in the RAM.
 - LIMIT RUN and RUDDER AUTO: a run stopped while the servo programmer enters or reads ends
   that session. The programmer's power cycle switched the servo's 5V on again after a stop 1.1s
   to 1.5s into the run, and the port stayed in programming with ARM refused.
