@@ -8,8 +8,8 @@ history is in git.
 
 - The IOmcu brings its CAN controller up again when it did not answer at boot, with a try
   every 1000ms, and when it lost its set-up while running: the link comes back without a
-  power cycle of the IOmcu. One wrong read of the controller restarts nothing. The outputs stay off until the next ARM
-  ([The IOmcu's CAN controller](docs/Link.md#the-iomcus-can-controller)).
+  power cycle of the IOmcu. One wrong read of the controller restarts nothing. The outputs
+  stay off until the next ARM ([The IOmcu's CAN controller](docs/Link.md#the-iomcus-can-controller)).
 - The panel writes the reset reason of every start and its firmware version as one line to
   `BENCH/RCBENCH.LOG` at the first mounted card. After a panic, a watchdog reset or a drop of
   its supply voltage the alert band says so. An UNKNOWN reason carries the boot ROM's own,
@@ -19,10 +19,27 @@ history is in git.
   is written again, 3 attempts in all; then the save has failed, FAULT 40 (`STORE_OFF`) shows
   with its alert, and the binding in use stays in force. It counted as saved, and a restart
   brought back the binding before it. SAVE on SETUP is offered while the failure stands and
-  asks for the save again, and every failed save shows its alert ([A save that fails](docs/Link.md#a-save-that-fails)).
+  asks for the save again, and every failed save shows its alert
+  ([A save that fails](docs/Link.md#a-save-that-fails)).
 - The PD mini is not switched on while its wiring is missing from the IOmcu's flash, also
   when the store is off for this boot: a restarted IOmcu could not switch it off. Wiring that
   is in flash stays usable ([A save that fails](docs/Link.md#a-save-that-fails)).
+- Safety: a servo node's Bluetooth keys are written to the panel's flash only on a bench that
+  stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
+  a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The
+  write stalled STOP, OUTPUT OFF and the supply trips for its length.
+- Safety: an ARM for a servo node's port and TEST's ARM are judged after the control task has
+  drained the touch driver's queue, 5ms to 10ms later. A touch loss not found yet refuses them,
+  as it refuses a local ARM.
+- Safety: the settings save, the board drawing's keep and the updates wait while a programming
+  port keeps the PD mini's output on after its OFF was asked. They read the output as off.
+- `SAFE NODE` in SETUP goes past the Bluetooth task's command queue, so a full queue does not
+  drop it, and an ARM posted before it is dropped.
+- An ARM or an OUTPUTS binding that the panel's full command queue (16 entries) drops is
+  answered: the screen returns to SAFE, and LAST WRITE reads NOT WRITTEN with the outputs read
+  back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold. A dropped
+  throttle, HOLD, or CENTER that ends a sweep switches the bench to SAFE when nothing newer
+  replaces it.
 - CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
   (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
   in jobs of their own. A pull request builds the firmware images its changes can reach

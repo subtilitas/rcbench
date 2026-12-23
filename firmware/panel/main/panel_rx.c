@@ -21,6 +21,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdatomic.h>
 #include <string.h>
 
 #include "analyser_pass.h"
@@ -52,9 +53,9 @@ static uint32_t     s_rx_stops;
 static bool         s_rx_up;
 /** @brief The IOmcu answered its identity read: the minor, 0 for none.
  *         Written by the polling task, taken by the control task. */
-static volatile uint16_t s_rx_minor;
+static atomic_uint s_rx_minor;
 /** @brief Its capability bitmap, with the minor. */
-static volatile uint16_t s_rx_caps;
+static atomic_uint s_rx_caps;
 
 /** @brief The panel's count of STOPs, for the pass-through's module. */
 static uint32_t stops_now(void)
@@ -96,8 +97,8 @@ void rx_init(void)
 
 void rx_came_up(uint16_t minor, uint16_t caps)
 {
-    s_rx_caps = caps;
-    s_rx_minor = minor;
+    atomic_store(&s_rx_caps, caps);
+    atomic_store(&s_rx_minor, minor);
 }
 
 /**
@@ -141,13 +142,13 @@ static bool s_stop_edge;
 
 __attribute__((noinline)) void rx_urgent(bool link_up)
 {
-    const uint16_t minor = s_rx_minor;
+    const uint16_t minor = (uint16_t)atomic_exchange(&s_rx_minor, 0u);
     const uint32_t stops = arming_stop_count(&s_arm);
 
     if (minor != 0u) {
-        s_rx_minor = 0u;
-        rx_link_came_up(&s_rx_link, minor, s_rx_caps);
-        rx_pass_link_came_up(&s_rxp_link, minor, s_rx_caps);
+        const uint16_t caps = (uint16_t)atomic_load(&s_rx_caps);
+        rx_link_came_up(&s_rx_link, minor, caps);
+        rx_pass_link_came_up(&s_rxp_link, minor, caps);
     }
     if (s_rx_up && !link_up) {
         rx_link_lost(&s_rx_link);

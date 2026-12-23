@@ -255,7 +255,7 @@ uint16_t s_arm_value;
  */
 static uint16_t arm_value_wanted(void)
 {
-    return outputs_arm_value_for(s_far_minor, arming_roles(&s_arm));
+    return outputs_arm_value_for(far_minor(), arming_roles(&s_arm));
 }
 
 void control_throttle_written(bool acked, uint16_t arm)
