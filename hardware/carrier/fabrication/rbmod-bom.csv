@@ -1,0 +1,18 @@
+Designator,Value,Footprint,Quantity,Mounting,LCSC
+"C1,C3",100nf 25V,C_0603_1608Metric,2,SMD,C1590
+C2,47uF 25V,C_1210_3225Metric,1,SMD,C90142
+D1,D_Zener 3V,D_SMB,1,SMD,C53169
+D2,zener 5.6V,D_SMB,1,SMD,C70260
+"J1,J2",Conn_03x04_Pin,PinHeader_3x04_P2.54mm_Horizontal,2,through-hole,
+"J3,J9",Conn_01x02_Pin,JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical,2,through-hole,
+"J4,J5,J6,J7",Conn_01x04_Socket,JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,4,through-hole,
+J8,Conn_01x02_Pin,Molex_Mini-Fit_Jr_5566-02A_2x01_P4.20mm_Vertical,1,through-hole,
+M1,RP2350-CAN,RP2350-CAN,1,through-hole,
+M5,INA3221_Module,INA3221_Module,1,through-hole,
+M6,USBC_PD_Trigger_DIP3_30x20mm,USBC_PD_Trigger_DIP3_30x20mm,1,through-hole,
+"M7,M8",DCDC_Buck_Mini_30x18mm_EN,DCDC_Buck_Mini_30x18mm_EN,2,through-hole,
+"R1,R2,R3,R4,R5,R6,R7,R8",120R,R_1206_3216Metric,8,SMD,C17909
+R9,4k7,R_1206_3216Metric,1,SMD,C137262
+R10,2k2,R_0402_1005Metric,1,SMD,C82680
+R11,10k,R_0402_1005Metric,1,SMD,C25744
+R12,100k,R_0402_1005Metric,1,SMD,C25741
