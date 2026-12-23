@@ -80,7 +80,7 @@ def test_a_new_use_fails_in_every_place(tree, capsys, name, old, new, line,
                                   "<!-- /glossary -->\nDas Modul"),
     ("docs/A.md", "The node", "Der Link, scharf"),
     ("viewer/src/a.ts", "'y'", "'{Link} <b class=\"Link\">y</b>'"),
-    (db.TABLE_PATH, '"MODUL"', '"LINK, LINK-PAGE, NODES-DATEI"'),
+    (db.TABLE_PATH, '"MODUL"', '"LINK, Link-Page, Sub-Link, Nodes-Datei"'),
 ])
 def test_what_is_no_use_passes(tree, name, old, new):
     """Code, targets, capitals on a page, markup, a longer word."""

@@ -49,6 +49,7 @@ FILES = {
         '    [N_STOP] = { "STOP LATCHED", "STOP AKTIV" } };\n',
     "viewer/src/a.ts": "const S = { ttl: ['Title', 'Titel'] };\n"
                        "document.title = tr('ttl');\n",
+    "viewer/e2e/a.ts": "expect(S.ttl);\n",
     "shared/ui/a.c": "a = TX_RUN_STOP;\nb = TR(ON);\n/* ON the way */\n"
                      "c = S(STEP);\nd = ENUM_OPTS(theme);\n"
                      "e = SET_BEEP;\nf = BEEP(RUN_LONG);\n",
@@ -115,7 +116,7 @@ def test_show_names_all_there_is(tree, capsys):
     ("ON", ["shared/ui/a.c:2"]), ("run_long", ["shared/ui/a.c:7"]),
     ("SERVO_STR_STEP", ["shared/ui/a.c:4"]),
     ("theme[0]", ["shared/ui/a.c:5"]), ("SET_BEEP", ["shared/ui/a.c:6"]),
-    ("a.ts:ttl", ["viewer/src/a.ts:2"]), ("P_TITLE", []),
+    ("a.ts:ttl", ["viewer/src/a.ts:2", "viewer/e2e/a.ts:1"]), ("P_TITLE", []),
 ])
 def test_show_finds_the_users_of_each_kind(tree, ident, uses):
     """Each kind of text has its own form of a use."""
