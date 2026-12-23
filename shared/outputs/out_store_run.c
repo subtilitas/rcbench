@@ -286,7 +286,12 @@ bool out_store_run_reclaim(out_store_run_t *r, uint32_t quiet_ms)
     if (!r->flash->erase((uint8_t)stale, &r->erase_us)) {
         return false;
     }
-    return true;
+    /* A sector that did not erase would be found stale again on the next
+     * pass, and every pass after it. */
+    r->reclaim_wanted = out_store_erased(
+        r->flash->store + (size_t)stale * OUT_STORE_RANGE_SECTOR,
+        OUT_STORE_RANGE_SECTOR);
+    return r->reclaim_wanted;
 }
 
 bool out_store_run_failed(const out_store_run_t *r)

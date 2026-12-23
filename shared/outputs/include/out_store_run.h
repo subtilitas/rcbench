@@ -178,7 +178,8 @@ out_store_step_t out_store_run_tick(out_store_run_t *r, uint32_t quiet_ms,
  * @brief Erases one sector that holds nothing still wanted, ahead of the save
  *        that would have to.
  *
- * Called only while a window may open.
+ * Called only while a window may open.  A sector that does not read as
+ * erased afterwards is not tried again until a save has been good.
  *
  * @param r         The store.
  * @param quiet_ms  How long no frame has arrived, ms.

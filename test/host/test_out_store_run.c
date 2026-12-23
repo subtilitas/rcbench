@@ -277,6 +277,25 @@ TEST_CASE(a_spare_sector_is_erased_once)
     CHECK_EQ(restart(), 9);
 }
 
+TEST_CASE(a_spare_sector_that_does_not_erase_waits_for_a_good_save)
+{
+    fresh();
+    for (uint16_t m = 1u; m <= 9u; ++m) {
+        CHECK_EQ(save(m), OUT_STORE_WROTE);
+    }
+    s_no_erase = true;
+    s_erases = 0u;
+    for (unsigned i = 0; i < 1000u; ++i) {
+        CHECK(!out_store_run_reclaim(&R, QUIET));
+    }
+    CHECK_EQ(s_erases, 1u);
+    s_no_erase = false;
+    CHECK(!out_store_run_reclaim(&R, QUIET));
+    CHECK_EQ(save(10u), OUT_STORE_WROTE);
+    CHECK(out_store_run_reclaim(&R, QUIET));
+    CHECK_EQ(s_erases, 2u);
+}
+
 /** A record of the layout before, version 7 in a one-page slot. */
 static void old_record(uint8_t *at, uint16_t mark)
 {
@@ -379,6 +398,7 @@ int main(void)
     RUN(a_good_record_read_wrong_once_is_a_good_save);
     RUN(a_sector_that_does_not_erase_ends_the_save);
     RUN(a_spare_sector_is_erased_once);
+    RUN(a_spare_sector_that_does_not_erase_waits_for_a_good_save);
     RUN(a_record_of_the_layout_before_is_written_again_once);
     RUN(a_failed_save_leaves_the_record_of_the_layout_before);
     RUN(the_supplys_wiring_is_told_from_the_live_record);
