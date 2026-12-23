@@ -73,7 +73,8 @@ typedef struct {
     plane_batch_t b;        /**< the steps                               */
     uint8_t       run;      /**< RUNS' choice, a plane_run_t             */
     bool          writes;   /**< RUNS' choice for LIMIT RUN              */
-    uint8_t       pulses;   /**< RUNS' choice, a plane_pulses_t          */
+    uint8_t       pulses;   /**< RUNS' choice, a plane_pulses_t; its COUNT
+                                 while the last batch's are not known    */
     uint8_t       file;     /**< a pb_file_t                             */
     plane_file_res_t bad;   /**< PB_FILE_BAD: why                        */
     uint8_t       bad_st;   /**< and how the card answered, plane_st_t   */

@@ -121,6 +121,28 @@ static void skip_others(void)
     }
 }
 
+/** @brief The ports a person has to look at before anything is driven, kept in
+ *         the batch until then: every one when the file that knew them is
+ *         gone. */
+static void ask_wiring(const plane_batch_data_t *last)
+{
+    const bool lost = pb.file == (uint8_t)PB_FILE_MISSING
+                      || pb.file == (uint8_t)PB_FILE_BAD;
+    const uint16_t check = lost ? (uint16_t)((1u << pl_bench_ports()) - 1u)
+                                : plane_batch_replugged(plane_ctl_plane(),
+                                                        last);
+    plane_ctl_batch()->check = check;
+    plane_batch_rewire(&pb.b, check);
+}
+
+/** @brief Why the pulses hold START and CONTINUE back; NULL when they do
+ *         not. */
+static const char *pulses_why(uint8_t run)
+{
+    return (pb.pulses >= (uint8_t)PLANE_PULSES_COUNT)
+               ? TR(PB_PULSE_LOST) : pb_pulse_why(run, pb.pulses);
+}
+
 /** @brief A new batch's number: the plane and the rows as the batch
  *         starts. */
 static bool begin_new(unsigned number)
@@ -140,7 +162,7 @@ static bool begin_new(unsigned number)
     plane_ctl_batch()->pulses = pb.pulses;
     plane_batch_carry(plane_ctl_batch(), &s_old, p);
     skip_others();
-    plane_batch_rewire(&pb.b, plane_batch_replugged(p, &s_old));
+    ask_wiring(&s_old);
     pb_owe_save();
     return true;
 }
@@ -152,6 +174,9 @@ void pb_start(void)
     if (pb.starting || pb.file == (uint8_t)PB_FILE_READING) {
         ui_action_refused(pb.starting ? TR(PB_WRITING) : TR(PL_READING));
         return;
+    }
+    if (why == NULL) {
+        why = pulses_why(pb.run);
     }
     if (why != NULL || !plane_ctl_mounted()) {
         ui_action_refused(why != NULL ? why : TR(PL_NO_CARD));
@@ -181,6 +206,9 @@ void pb_continue(void)
     plane_t *p = plane_ctl_edit();
     const char *why = pb.starting ? TR(PB_WRITING)
                                   : pb_run_why((plane_run_t)p->run);
+    if (why == NULL && pb.file == (uint8_t)PB_FILE_MISSING) {
+        why = pulses_why(p->run);   /* the file knew them */
+    }
     if (why != NULL || !plane_ctl_mounted()) {
         ui_action_refused(why != NULL ? why : TR(PL_NO_CARD));
         return;
@@ -198,17 +226,15 @@ void pb_continue(void)
         plane_ctl_batch()->writes = p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                          || (p->run == (uint8_t)PLANE_RUN_LIMIT_RUN
                              && pb.writes);
-        plane_ctl_batch()->pulses =
-            pb_pulse_why(p->run, pb.pulses) == NULL
-                ? pb.pulses : (uint8_t)PLANE_PULSES_STANDARD;
+        plane_ctl_batch()->pulses = pb.pulses;
         pb_owe_save();
     } else if (plane_batch_catch_up(p, plane_ctl_batch()) > 0u) {
         (void)plane_batch_open(&pb.b, p, pl_bench_ports());
         pb_owe_save();
     }
     pb.pulses = plane_ctl_batch()->pulses;
+    ask_wiring(plane_ctl_batch());
     rows_follow();
-    plane_batch_rewire(&pb.b, plane_batch_replugged(p, plane_ctl_batch()));
     show_steps();
 }
 
@@ -231,7 +257,9 @@ void pb_open_runs(void)
 static void took_batch(plane_st_t st, const plane_file_res_t *file)
 {
     const plane_t *p = plane_ctl_plane();
+    const uint8_t pulses = pb.pulses;
     pb.bad_st = (uint8_t)st;
+    pb.pulses = (uint8_t)PLANE_PULSES_COUNT;    /* not known without it */
     if (st == PLANE_ST_MISSING) {
         pb.file = (uint8_t)PB_FILE_MISSING;
         return;
@@ -246,6 +274,7 @@ static void took_batch(plane_st_t st, const plane_file_res_t *file)
     pb.file = (uint8_t)(same ? PB_FILE_READY : PB_FILE_BAD);
     if (same) {
         pb.writes = plane_ctl_batch()->writes;
+        pb.pulses = pulses;
     } else {
         memset(plane_ctl_batch(), 0, sizeof(*plane_ctl_batch()));
     }

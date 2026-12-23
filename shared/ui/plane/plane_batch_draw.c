@@ -182,14 +182,23 @@ void pb_draw_runs(gfx_canvas_t *c)
     } else if (pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                && skipped_names(names, sizeof(names))) {
         (void)snprintf(buf, sizeof(buf), TR(PB_SKIPS), names);
-        (void)para(c, PL_X + 4, y, PL_SET_W - 8, 3, buf, UI_WARN);
+        (void)para(c, PL_X + 4, y, PL_SET_W - 8, 2, buf, UI_WARN);
     }
     char us[32];
     const bool std = pb.pulses == (uint8_t)PLANE_PULSES_STANDARD;
-    (void)snprintf(buf, sizeof(buf), TR(PB_PULSE_ALL),
-                   pb_pulse_text(pb.pulses, us, sizeof(us)));
+    const bool known = pb.pulses < (uint8_t)PLANE_PULSES_COUNT;
+    if (known) {
+        (void)snprintf(buf, sizeof(buf), TR(PB_PULSE_ALL),
+                       pb_pulse_text(pb.pulses, us, sizeof(us)));
+    } else {
+        (void)snprintf(buf, sizeof(buf), "%s", TR(PB_PULSE_LOST));
+    }
     line_at(c, PL_X + 4, pl_rect(PLANE_C_PULSES, 0).y - 22, PL_SET_W, buf,
             UI_FONT_BAND, std ? UI_TEXT_DIM : UI_WARN);
+    /* Why one of them is grey, over it. */
+    const char *no = pb_pulse_why(pb.run, (uint8_t)PLANE_PULSES_NARROW);
+    line_at(c, PL_X + 4, pl_rect(PLANE_C_PULSES, 0).y - 44, PL_SET_W,
+            no != NULL ? no : "", UI_FONT_BAND, UI_WARN);
     for (int i = 0; i < (int)PLANE_PULSES_COUNT; ++i) {
         ui_button_font(c, pl_rect(PLANE_C_PULSES, i),
                        pb_label(PLANE_C_PULSES, i, us, sizeof(us)),
@@ -209,9 +218,9 @@ void pb_draw_runs(gfx_canvas_t *c)
                    gfx_rect_make(card.x + 8, card.y + 96, card.w - 16,
                                  card.h - 104), PLANE_K_NONE);
     pl_footer_name(c);
-    button(c, PLANE_C_CONTINUE, 0, !pb.starting, true);
+    button(c, PLANE_C_CONTINUE, 0, !pb.starting && known, true);
     button(c, PLANE_C_START, 0,
-           !pb.starting && pb.file != (uint8_t)PB_FILE_READING
+           !pb.starting && known && pb.file != (uint8_t)PB_FILE_READING
                && pb_run_why((plane_run_t)pb.run) == NULL,
            gfx_rect_empty(pl_rect(PLANE_C_CONTINUE, 0)));
 }

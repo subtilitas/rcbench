@@ -37,6 +37,7 @@ void pb_run_lost(void)
     pb.res.code = SERVO_RUN_C_LEFT;
     pb.have = true;
     pb.ask = false;
+    pb.way_new = false;         /* no PASS: the answer goes with the run */
     if (pb_step() == PLANE_STEP_CENTERING) {
         (void)plane_batch_centered(&pb.b, PLANE_ENDED_ERROR);
     } else {
@@ -429,7 +430,9 @@ bool pb_press(void)
         return false;
     }
     const bool center = pb_step() == PLANE_STEP_CENTER;
-    /* READY's warning names the voltage of a servo past 6.0V. */
+    /* READY's warning names the voltage of a servo past 6.0V.  Another
+     * voltage drops the configuration and with it the hold; that the press
+     * stood on the warning is servo_run.h's own lock beside that. */
     servo_run_press(&pb.hold, center ? TX_PB_HINT_CENTER : TX_PB_HINT_GO,
                     plane_ctl_plane()->pos[pb.b.key].supply_dv > PB_STD_DV);
     return true;
@@ -506,11 +509,18 @@ void pb_go_on(void)
     bool ok = false;
     switch (pb_step()) {
     case PLANE_STEP_LOOK:   ok = plane_batch_look_on(&pb.b); break;
-    case PLANE_STEP_WIRE:   ok = plane_batch_wired(&pb.b); break;
+    case PLANE_STEP_WIRE:
+        ok = plane_batch_wired(&pb.b);
+        if (ok) {                   /* and it is not asked again */
+            plane_batch_as_drawn(plane_ctl_batch(), plane_ctl_plane());
+            pb_owe_save();
+        }
+        break;
     case PLANE_STEP_PLUG:
         ok = plane_batch_plugged(&pb.b, pb.plug);
         if (ok) {                   /* known after a power loss too */
-            pb_row_now()->port = pb.plug;
+            plane_batch_plug_at(plane_ctl_batch(), plane_ctl_plane(),
+                                pb.b.key, pb.plug);
             pb_owe_save();
         }
         break;

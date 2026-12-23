@@ -1395,6 +1395,7 @@ FIT_ONLY = {
     "plane-batch-ready-narrow": (None, "plane", "dark"),
     "plane-batch-runs-narrow": (None, "plane", "dark"),
     "plane-batch-unsaved": (None, "plane", "dark"),
+    "plane-batch-runs-lost": (None, "plane", "dark"),
     "plane-batch-no-goals": (None, "plane", "dark"),
     "plane-batch-ready-free": (None, "plane", "dark"),
     "plane-batch-error": (None, "plane", "dark"),

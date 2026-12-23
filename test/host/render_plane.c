@@ -576,6 +576,9 @@ static void pose_batch(const char *what)
             tap_part(PLANE_C_RUN, (int)PLANE_RUN_LIMIT_RUN);
             tap_part(PLANE_C_PULSES, (int)PLANE_PULSES_NARROW);
         }
+        if (strcmp(what, "runs-lost") == 0) {
+            pb.pulses = (uint8_t)PLANE_PULSES_COUNT;
+        }
         if (strcmp(what, "runs-limit") == 0) {
             tap_part(PLANE_C_RUN, (int)PLANE_RUN_LIMIT_RUN);
         }

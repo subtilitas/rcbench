@@ -209,6 +209,20 @@ TEST_CASE(a_batch_drives_its_own_pulses)
     }
 }
 
+/* Amber points of the line over RUNS' pulse buttons, for why one is grey. */
+static unsigned amber_over_pulses(void)
+{
+    const gfx_rect_t b = plane_screen_part(PLANE_C_PULSES, 0);
+    unsigned n = 0u;
+    scr->render(&cv, 0);
+    for (int y = b.y - 44; y < b.y - 24; ++y) {
+        for (int x = b.x; x < b.x + 480; ++x) {
+            n += fb[y * W + x] == UI_WARN ? 1u : 0u;
+        }
+    }
+    return n;
+}
+
 /* RUDDER AUTO drives 1000 to 2000us: the pair with narrower pulses cannot be
  * chosen from either side, and each side says why. */
 TEST_CASE(rudder_auto_and_narrow_pulses_are_no_choice)
@@ -216,12 +230,14 @@ TEST_CASE(rudder_auto_and_narrow_pulses_are_no_choice)
     bp_up();
     bp_open();
     CHECK_EQ(pb.run, PLANE_RUN_RUDDER_AUTO);
+    CHECK(amber_over_pulses() > 100u);          /* why, without a tap */
     bp_tap(PLANE_C_PULSES, PLANE_PULSES_NARROW);
     CHECK_STR_EQ(ui_router_alert(), TR(PB_PULSE_RAUTO));
     CHECK_EQ(pb.pulses, PLANE_PULSES_STANDARD);
     bp_tap(PLANE_C_PULSES, PLANE_PULSES_WIDE);
     CHECK_EQ(pb.pulses, PLANE_PULSES_WIDE);
     bp_tap(PLANE_C_RUN, PLANE_RUN_LIMIT_RUN);
+    CHECK_EQ(amber_over_pulses(), 0u);
     bp_tap(PLANE_C_PULSES, PLANE_PULSES_NARROW);
     CHECK_EQ(pb.pulses, PLANE_PULSES_NARROW);
     band_clear();
@@ -519,6 +535,7 @@ static void power_cycle(void)
 TEST_CASE(after_a_replug_the_servos_are_plugged_in_as_drawn)
 {
     for (int ran = 0; ran < 2; ++ran) {
+    for (int fresh = 0; fresh < 2; ++fresh) {
         to_ready(PLANE_RUN_LIMIT_RUN, false);
         for (int i = 0; i < 3; ++i) {
             bp_tap(PLANE_C_SKIP, 0);
@@ -535,36 +552,211 @@ TEST_CASE(after_a_replug_the_servos_are_plugged_in_as_drawn)
             CHECK(bp_run_out());
             bp_ms(500u);
         }
-        for (int fresh = 0; fresh < 2; ++fresh) {
-            power_cycle();
-            if (fresh == 0) {
-                bp_tap(PLANE_C_CONTINUE, 0);
-            } else {
-                bp_tap(PLANE_C_RUN, PLANE_RUN_LIMIT_RUN);
-                bp_tap(PLANE_C_START, 0);
-            }
-            bp_ms(500u);
-            if (ran != 0 && fresh == 0) {
-                CHECK_EQ(pb.b.step, PLANE_STEP_END);
-                continue;           /* nothing is left to drive */
-            }
-            CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
-            CHECK_EQ(pb.b.wire, 1u);
-            CHECK(!bp_shows(PLANE_C_HOLD, 0));
-            bp_page();
-            band_clear();
-            bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
-            CHECK_STR_EQ(ui_router_alert(), TR(PB_WIRE_FIRST));
-            CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
-            bp_all_off("WIRE");
-            bp_plug(PLANE_K_AILERON_L1, 1u);
-            bp_tap(PLANE_C_GO_ON, 0);
-            CHECK(pb.b.step == PLANE_STEP_CENTER
-                  || pb.b.step == PLANE_STEP_PLUG);
-            bp_plug(PLANE_K_ELEVATOR_1, 1u);
+        power_cycle();
+        if (fresh == 0) {
+            bp_tap(PLANE_C_CONTINUE, 0);
+        } else {
+            bp_tap(PLANE_C_RUN, PLANE_RUN_LIMIT_RUN);
+            bp_tap(PLANE_C_START, 0);
         }
+        bp_ms(500u);
+        if (ran != 0 && fresh == 0) {
+            CHECK_EQ(pb.b.step, PLANE_STEP_END);
+            bp_down();
+            continue;               /* nothing is left to drive */
+        }
+        CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
+        CHECK_EQ(pb.b.wire, 1u);
+        CHECK(!bp_shows(PLANE_C_HOLD, 0));
+        bp_page();
+        band_clear();
+        bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+        CHECK_STR_EQ(ui_router_alert(), TR(PB_WIRE_FIRST));
+        CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
+        bp_all_off("WIRE");
+        bp_plug(PLANE_K_AILERON_L1, 1u);
+        bp_tap(PLANE_C_GO_ON, 0);
+        CHECK(pb.b.step == PLANE_STEP_CENTER
+              || pb.b.step == PLANE_STEP_PLUG);
         bp_down();
     }
+    }
+}
+
+/* The elevator plugged in at P1 and run, the rest skipped: the batch is at
+ * its END. */
+static void elevator_at_p1(void)
+{
+    to_ready(PLANE_RUN_LIMIT_RUN, false);
+    for (int i = 0; i < 3; ++i) {
+        bp_tap(PLANE_C_SKIP, 0);
+    }
+    bp_tap(PLANE_C_PLUG, 1);
+    bp_plug(PLANE_K_ELEVATOR_1, 1u);
+    bp_tap(PLANE_C_GO_ON, 0);
+    bp_ms(500u);
+    bp_center();
+    bp_go();
+    CHECK(bp_run_out());
+    bp_ms(500u);
+}
+
+/* A batch at its END runs one servo again: not before a person looked. */
+TEST_CASE(a_run_from_the_end_asks_for_the_wiring_first)
+{
+    elevator_at_p1();
+    power_cycle();
+    bp_tap(PLANE_C_CONTINUE, 0);
+    bp_ms(500u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_END);
+    bp_tap(PLANE_C_AGAIN, PLANE_K_AILERON_L1);
+    bp_ms(500u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
+    CHECK(!bp_shows(PLANE_C_HOLD, 0));
+    CHECK(!bp_shows(PLANE_C_SKIP, 0));
+    bp_page();
+    bp_all_off("WIRE from the END");
+    bp_plug(PLANE_K_AILERON_L1, 1u);
+    bp_tap(PLANE_C_GO_ON, 0);
+    bp_ms(500u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
+    bp_center();
+    bp_go();
+    CHECK(bp_run_out());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_FREE);
+    /* As drawn now, and saved: not asked again. */
+    bp_ms(500u);
+    CHECK(bp_batch(1u, &g_d));
+    CHECK_EQ(g_d.check, 0u);
+    power_cycle();
+    bp_tap(PLANE_C_CONTINUE, 0);
+    bp_ms(500u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_END);
+    bp_tap(PLANE_C_AGAIN, PLANE_K_AILERON_L1);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    bp_down();
+}
+
+/* A new batch left at the question, by the home tag or by the power: it asks
+ * again until a person has answered, and not after. */
+TEST_CASE(a_new_batch_keeps_the_question_of_the_wiring)
+{
+    for (int power = 0; power < 2; ++power) {
+        elevator_at_p1();
+        power_cycle();
+        bp_tap(PLANE_C_RUN, PLANE_RUN_LIMIT_RUN);
+        bp_tap(PLANE_C_START, 0);
+        for (int again = 0; again < 3; ++again) {
+            bp_ms(500u);
+            CHECK_EQ(plane_ctl_plane()->batch, 2u);
+            CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
+            if (power != 0) {
+                power_cycle();
+            } else {
+                CHECK(scr->back());
+                bp_ms(300u);
+                bp_tap(PLANE_C_BATCH, 0);
+                bp_ms(300u);
+            }
+            bp_tap(PLANE_C_CONTINUE, 0);
+        }
+        bp_ms(500u);
+        bp_plug(PLANE_K_AILERON_L1, 1u);
+        bp_tap(PLANE_C_GO_ON, 0);
+        bp_ms(500u);
+        CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+        power_cycle();
+        bp_tap(PLANE_C_CONTINUE, 0);
+        bp_ms(500u);
+        CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+        bp_down();
+    }
+}
+
+/* The batch's file gone, after NARROW pulses: nothing goes on before a
+ * person has chosen the pulses and plugged the servos in as drawn. */
+TEST_CASE(without_its_file_a_batch_asks_for_pulses_and_wiring)
+{
+    static const plane_ctl_id_t k_go[] = { PLANE_C_CONTINUE, PLANE_C_START };
+    char rows[PLANE_BATCH_PATH_SIZE];
+    (void)plane_batch_path(rows, sizeof(rows), "Bixler", 1u);
+    for (int bad = 0; bad < 2; ++bad) {
+        bp_up();
+        bp_open();
+        bp_tap(PLANE_C_RUN, PLANE_RUN_LIMIT_RUN);
+        bp_tap(PLANE_C_PULSES, PLANE_PULSES_NARROW);
+        bp_start(PLANE_RUN_LIMIT_RUN, false);
+        if (bad != 0) {
+            put(rows, "nothing of a batch");
+        } else {
+            pcard_find(rows)->used = false;
+        }
+        power_cycle();
+        for (int i = bad; i < 2; ++i) {
+            band_clear();
+            bp_tap(k_go[i], 0);
+            CHECK_STR_EQ(ui_router_alert(), TR(PB_PULSE_LOST));
+            CHECK_EQ(pl_v.page, PLANE_PAGE_RUNS);
+        }
+        bp_page();
+        bp_tap(PLANE_C_PULSES, PLANE_PULSES_NARROW);
+        bp_tap(k_go[bad], 0);
+        bp_ms(500u);
+        CHECK_EQ(plane_ctl_batch()->pulses, PLANE_PULSES_NARROW);
+        CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
+        CHECK_EQ(pb.b.wire, 7u);           /* each port of the plane */
+        bp_tap(PLANE_C_GO_ON, 0);
+        bp_ms(500u);
+        CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+        CHECK_EQ(center_us(), 760u);
+        bp_down();
+    }
+}
+
+/* ASK AGAIN after a PASS, and the power gone between the two files: the rows
+ * say open, the plane passed. */
+TEST_CASE(asked_again_stands_when_the_power_goes_between_the_files)
+{
+    char file[PLANE_PATH_SIZE];
+    (void)plane_path(file, sizeof(file), "Bixler");
+    to_ready(PLANE_RUN_RUDDER_AUTO, true);
+    bp_go();
+    CHECK(to_ask());
+    bp_tap(PLANE_C_WAY, PLANE_THROW_DOWN);
+    CHECK(bp_run_out());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+    bp_ms(500u);
+    static pcard_file_t old;
+    old = *pcard_find(file);
+    bp_tap(PLANE_C_FORGET, 0);
+    bp_ms(500u);
+    *pcard_find(file) = old;
+    CHECK(bp_plane(&g_p));
+    CHECK_EQ(g_p.pos[PLANE_K_AILERON_L1].state, PLANE_PASSED);
+    power_cycle();
+    bp_tap(PLANE_C_CONTINUE, 0);
+    bp_ms(500u);
+    CHECK_EQ(plane_ctl_plane()->pos[PLANE_K_AILERON_L1].state, PLANE_OPEN);
+    CHECK(!way(PLANE_K_AILERON_L1)->known);
+    CHECK(bp_plane(&g_p));
+    CHECK(!g_p.pos[PLANE_K_AILERON_L1].learned.known);
+    bp_down();
+}
+
+/* The run taken from the batch after the answer: the answer goes with it. */
+TEST_CASE(an_answer_goes_with_a_run_that_is_lost)
+{
+    to_ready(PLANE_RUN_RUDDER_AUTO, true);
+    bp_go();
+    CHECK(to_ask());
+    bp_tap(PLANE_C_WAY, PLANE_THROW_DOWN);
+    CHECK(pb_way_now()->known);
+    pb_run_lost();
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_ERROR);
+    CHECK(!pb_way_now()->known);
+    CHECK(!bp_shows(PLANE_C_FORGET, 0));
+    bp_down();
 }
 
 /* Nothing replugged: no page more. */
@@ -643,6 +835,11 @@ int main(void)
     RUN(a_failed_save_is_owed);
     RUN(a_verdict_stands_when_the_screen_is_left_on_the_way_back);
     RUN(after_a_replug_the_servos_are_plugged_in_as_drawn);
+    RUN(a_run_from_the_end_asks_for_the_wiring_first);
+    RUN(a_new_batch_keeps_the_question_of_the_wiring);
+    RUN(without_its_file_a_batch_asks_for_pulses_and_wiring);
+    RUN(asked_again_stands_when_the_power_goes_between_the_files);
+    RUN(an_answer_goes_with_a_run_that_is_lost);
     RUN(a_restart_without_a_replug_asks_nothing);
     RUN(a_v_tail_runs_without_a_side);
     RUN(german_has_a_word_of_its_own_for_a_servo_that_failed);

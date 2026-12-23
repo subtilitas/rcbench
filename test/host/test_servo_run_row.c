@@ -154,7 +154,7 @@ TEST_CASE(a_stop_or_a_change_of_screen_ends_the_row)
             break;
         case 3:
             ui_router_goto(SCREEN_OVERVIEW);
-            ui_router_goto(SCREEN_SERVO);
+            ui_router_goto(SCREEN_SUPPLY);  /* no SERVO screen entered */
             break;
         default: {
             servo_run_cfg_t c = center_cfg(1u);
