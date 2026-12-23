@@ -108,10 +108,10 @@ TEST_CASE(a_servo_that_sways_by_more_than_100ma_does_not_rest)
             g.extra_ma = 30 + (((g.now - g.t0) / 50u) % 2u == 0u ? sway : 0);
             tick();
         }
-        CHECK_EQ(g.run.why, sway > SERVO_CENTER_REST_MA
+        CHECK_EQ(g.run.why, sway > 100
                                 ? SERVO_LIMRUN_WHY_NOT_AT_REST
                                 : SERVO_LIMRUN_WHY_NONE);
-        CHECK_EQ(g.run.rested, sway <= SERVO_CENTER_REST_MA);
+        CHECK_EQ(g.run.rested, sway <= 100);
     }
 }
 
