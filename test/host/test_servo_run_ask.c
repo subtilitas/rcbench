@@ -51,6 +51,18 @@ static bool to_ask(servo_run_ask_t *a)
     return servo_run_ask(a);
 }
 
+/** @brief RUDDER AUTO's word for a write.  @return it */
+static const char *ra_write(void)
+{
+    return ui_servo_str(servo_rauto_phase_str(SERVO_RAUTO_PH_WRITE));
+}
+
+/** @brief LIMIT RUN's.  @return it */
+static const char *lim_write(void)
+{
+    return ui_servo_str(SERVO_STR_L_PH_WRITE);
+}
+
 TEST_CASE(the_first_move_waits_for_the_answer_and_the_run_goes_on)
 {
     static const servo_run_kind_t k_kind[2] = { SERVO_RUN_RAUTO,
@@ -229,6 +241,62 @@ TEST_CASE(the_family_is_read_from_the_servo)
     }
 }
 
+/* The servo of one run is none of the next one's: a run on OUTPUTS reads no
+ * servo and tells none. */
+TEST_CASE(a_run_that_reads_no_servo_tells_none)
+{
+    static const bool k_reads[3] = { true, false, true };
+    for (int i = 0; i < 3; ++i) {
+        caller_up();
+        servo_run_cfg_t c = cfg_of(SERVO_RUN_LIMIT);
+        if (!k_reads[i]) {
+            c.port = 0u;
+            ra.outputs = true;
+            servo_screen_set_pins(1u << 5, true);
+            settings_set(SET_INA_W(0), (float)SENS_W_RAIL_A);
+            run_probe(&person);
+        }
+        CHECK_EQ(go_on(&c), SERVO_RUN_ST_RUNNING);
+        to_done();
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK_EQ(r.code, SERVO_RUN_C_NONE);
+        CHECK_EQ(r.ident.known, k_reads[i]);
+        CHECK_EQ(r.ident.range, k_reads[i]);
+        given_back();
+    }
+}
+
+/* A write under way when the run ends may have landed in part: the values
+ * are not known, the servo is. */
+TEST_CASE(the_values_are_not_known_from_a_write_to_its_read_back)
+{
+    static const char *(*const k_phase[2])(void) = { ra_write, lim_write };
+    for (int i = 0; i < 3; ++i) {
+        caller_up();
+        servo_run_cfg_t c = cfg_of(i < 2 ? SERVO_RUN_RAUTO : SERVO_RUN_LIMIT);
+        c.program = c.set_pulses = i == 2;
+        c.reserve_pct = i == 0 ? 10u : 0u;      /* with one, the pulses are
+                                                   the first write */
+        CHECK_EQ(go_on(&c), SERVO_RUN_ST_RUNNING);
+        servo_run_status_t st;
+        do {
+            ra_ms(1u);
+            servo_run_status(&st);
+        } while (st.state == SERVO_RUN_ST_RUNNING
+                 && strcmp(st.phase, k_phase[i / 2]()) != 0);
+        CHECK_EQ(st.state, SERVO_RUN_ST_RUNNING);
+        CHECK(servo_run_stop());
+        to_done();
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK_EQ(r.code, SERVO_RUN_C_STOP);
+        CHECK(r.ident.known);
+        CHECK(!r.ident.range);
+        given_back();
+    }
+}
+
 TEST_CASE(a_limit_run_asks_for_no_first_move_without_an_angle)
 {
     caller_up();
@@ -250,6 +318,8 @@ int main(void)
     RUN(an_ask_that_is_not_answered_with_yes_ends_the_run);
     RUN(a_servo_that_is_not_the_expected_one_waits_before_the_write);
     RUN(the_family_is_read_from_the_servo);
+    RUN(a_run_that_reads_no_servo_tells_none);
+    RUN(the_values_are_not_known_from_a_write_to_its_read_back);
     RUN(a_limit_run_asks_for_no_first_move_without_an_angle);
     return test_summary("servo_run_ask");
 }

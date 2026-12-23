@@ -783,6 +783,7 @@ void svs_run_went(void)
 {
     taken.asked = true;
     taken.went  = true;
+    lim_seam_fresh();
 }
 
 bool servo_run_stop(void)

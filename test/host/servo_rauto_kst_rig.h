@@ -68,6 +68,7 @@ static struct {
      * panel does not ask for it (prog_choice_want_pwm()), on only while
      * SAFE. */
     bool port_rule;
+    bool outputs;           /* the drive is OUTPUTS', not the port's */
     bool port_pwm;
     /* The IMU on the surface in the AS5600's place, through its filter. */
     bool imu;
@@ -404,7 +405,8 @@ static inline void ra_ms(uint32_t ms)
             } else if (!ra.armed) {
                 ra.port_pwm = true;
             }
-            servo_screen_set_drive(1u + RIG_PORT, RIG_PIN,
+            servo_screen_set_drive((uint8_t)(ra.outputs ? 0u : 1u + RIG_PORT),
+                                   RIG_PIN,
                                    kst_prog_state(M) == KST_PROG_PWM
                                        && !kst_panel_holds_port()
                                        && (!ra.port_rule || ra.port_pwm));

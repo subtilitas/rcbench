@@ -166,7 +166,10 @@ bool lim_answer(servo_ask_kind_t kind, bool go_on);
  *         next one: the one before it ends, the next begins.
  *  @param had the family begun; becomes the run's  @param fam the run's now */
 void lim_seam_turn(uint8_t *had, uint8_t fam);
-/** @brief The servo a run read or read back last.
+/** @brief A run starts: no servo is read yet, whether or not it reads
+ *         one. */
+void lim_seam_fresh(void);
+/** @brief The servo the last run started read, or read back, last.
  *  @param out receives it; its values not known after a write no read-back
  *         answered */
 void lim_seam_ident(servo_ident_t *out);

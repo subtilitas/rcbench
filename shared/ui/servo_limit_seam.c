@@ -35,7 +35,7 @@
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
 
-/** @brief The servo a run read or read back last. */
+/** @brief The servo the last run started read, or read back, last. */
 static servo_ident_t s_ident;
 
 uint8_t lim_family_now(void)
@@ -69,9 +69,13 @@ bool lim_seam_ready(uint8_t fam)
     return hitec(fam) ? hitec_panel_run_ready() : kst_panel_run_ready();
 }
 
-void lim_seam_begin(uint8_t fam)
+void lim_seam_fresh(void)
 {
     memset(&s_ident, 0, sizeof(s_ident));
+}
+
+void lim_seam_begin(uint8_t fam)
+{
     if (hitec(fam)) {
         hitec_panel_run_begin();
     } else {
