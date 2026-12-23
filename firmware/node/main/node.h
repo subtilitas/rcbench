@@ -48,6 +48,18 @@ extern "C" {
 /** @brief The console's log tag. */
 #define NODE_TAG "node"
 
+#if !NC_I2C_SHARED
+/** @brief No shared bus: each task has its own. */
+static inline void node_board_i2c_take(void)
+{
+}
+
+/** @brief No shared bus: nothing to give back. */
+static inline void node_board_i2c_give(void)
+{
+}
+#endif
+
 /* ------------------------------------------------------------- the role */
 
 /** @brief What a role does; node_pwr.c or node_bal.c defines node_role. */
@@ -261,16 +273,6 @@ void node_board_i2c_take(void);
 
 /** @brief Give the shared I2C bus back (node_board_i2c_take()). */
 void node_board_i2c_give(void);
-#else
-/** @brief No shared bus: each task has its own. */
-static inline void node_board_i2c_take(void)
-{
-}
-
-/** @brief No shared bus: nothing to give back. */
-static inline void node_board_i2c_give(void)
-{
-}
 #endif
 
 /** @brief Take the display: its frame and its bus, one task at a time.
