@@ -194,7 +194,18 @@ TEST_CASE(a_refusal_names_the_line)
           PLANE_FILE_ERR_VALUE, 3u },
         { "rcbench batch, format 1\nbatch,1\nrun,test\nend\n",
           PLANE_FILE_ERR_MISSING, 4u },
+#define TO_PULSES "rcbench batch, format 1\nbatch,1\nrun,rudder_auto\nwrites,yes\n"
+        { TO_PULSES "pulses,narrow_760\nend\n", PLANE_FILE_ERR_VALUE, 5u },
+        { TO_PULSES "pulses,wide\ncheck,P1  P2\nend\n",
+          PLANE_FILE_ERR_VALUE, 6u },
+        { TO_PULSES "pulses,wide\ncheck,P5\nend\n",
+          PLANE_FILE_ERR_VALUE, 6u },
+        { TO_PULSES "pulses,wide\ncheck,\nend\n",
+          PLANE_FILE_ERR_MISSING, 6u },
+        { TO_PULSES "pulses,wide\nend\n", PLANE_FILE_ERR_MISSING, 6u },
     };
+#undef TO_PULSES
+    full(false);
     for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
         const plane_file_res_t r = plane_batch_parse(t[i].text,
                                                      strlen(t[i].text), &g_p,
@@ -335,10 +346,12 @@ TEST_CASE(a_row_of_a_position_that_went_is_left_out)
 {
     full(false);
     g_d.pulses = (uint8_t)PLANE_PULSES_NARROW;
+    CHECK_EQ(plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text)), 0u);
+    g_d.pulses = (uint8_t)PLANE_PULSES_WIDE;
     const size_t n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
     CHECK_EQ(plane_set_count(&g_p, PLANE_ASK_FLAPS, 0u), PLANE_OK);
     CHECK_EQ(plane_batch_parse(g_text, n, &g_p, &g_e).err, PLANE_FILE_OK);
-    CHECK_EQ(g_e.pulses, PLANE_PULSES_NARROW);
+    CHECK_EQ(g_e.pulses, PLANE_PULSES_WIDE);
     CHECK_EQ(g_e.row[PLANE_K_FLAP_L1].servo[0], '\0');
     CHECK_STR_EQ(g_e.row[PLANE_K_AILERON_L1].servo,
                  g_p.pos[PLANE_K_AILERON_L1].servo);
@@ -369,9 +382,42 @@ TEST_CASE(the_ports_of_a_replug)
     g_d.row[PLANE_K_AILERON_L1].port = 4u;  /* its own is P1 */
     CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 11u);
     g_d.row[PLANE_K_AILERON_L1].servo[0] = '\0';    /* another servo now */
-    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 2u);
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 10u);
     CHECK_EQ(plane_batch_replugged(NULL, &g_d), 0u);
     CHECK_EQ(plane_batch_replugged(&g_p, NULL), 0u);
+}
+
+/* What is to be checked: from a servo plugged in elsewhere until all are
+ * plugged in as drawn, through the file. */
+TEST_CASE(the_ports_to_check_stay_until_all_is_as_drawn)
+{
+    full(false);
+    memset(&g_d.row, 0, sizeof(g_d.row));
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        (void)plane_set_port(&g_p, (plane_key_t)k, PLANE_PORT_NONE, NULL);
+    }
+    CHECK_EQ(plane_set_port(&g_p, PLANE_K_AILERON_L1, 1u, NULL), PLANE_OK);
+    memcpy(g_d.row[PLANE_K_AILERON_L1].servo,
+           g_p.pos[PLANE_K_AILERON_L1].servo, SERVO_ID_SIZE);
+    memcpy(g_d.row[PLANE_K_FLAP_L1].servo, g_p.pos[PLANE_K_FLAP_L1].servo,
+           SERVO_ID_SIZE);
+    plane_batch_plug_at(&g_d, &g_p, PLANE_K_FLAP_L1, 1u);
+    CHECK_EQ(g_d.check, 1u);
+    plane_batch_plug_at(&g_d, &g_p, PLANE_K_AILERON_L1, 3u);
+    CHECK_EQ(g_d.check, 5u);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].port, 3u);
+    const size_t n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
+    CHECK(strstr(g_text, "\ncheck,P1 P3\n") != NULL);
+    CHECK_EQ(plane_batch_parse(g_text, n, &g_p, &g_e).err, PLANE_FILE_OK);
+    CHECK_EQ(g_e.check, 5u);
+    plane_batch_plug_at(&g_d, &g_p, PLANE_K_AILERON_L1, 1u);
+    CHECK_EQ(g_d.check, 4u);            /* back at its own */
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d) & 4u, 4u);
+    plane_batch_as_drawn(&g_d, &g_p);
+    CHECK_EQ(g_d.check, 0u);
+    CHECK_EQ(g_d.row[PLANE_K_FLAP_L1].port, 0u);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].port, 1u);
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 0u);
 }
 
 TEST_CASE(a_cut_save_leaves_one_whole_batch)
@@ -423,6 +469,7 @@ int main(void)
     RUN(another_planes_rows_are_not_written_over);
     RUN(a_row_of_a_position_that_went_is_left_out);
     RUN(the_ports_of_a_replug);
+    RUN(the_ports_to_check_stay_until_all_is_as_drawn);
     RUN(a_cut_save_leaves_one_whole_batch);
     return test_summary("plane_batch_file");
 }

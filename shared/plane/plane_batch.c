@@ -92,7 +92,9 @@ static unsigned port_of(const plane_batch_t *b, plane_key_t key)
 static void settle(plane_batch_t *b, plane_key_t key)
 {
     b->key = key;
-    if (b->p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
+    if (b->wire != 0u) {            /* nothing is driven before it is done */
+        b->step = (uint8_t)PLANE_STEP_WIRE;
+    } else if (b->p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
         && on_side(b->p, key, PLANE_RUN_RUDDER_AUTO) != b->side) {
         b->step = (uint8_t)PLANE_STEP_SIDE;
     } else if (port_of(b, key) == PLANE_PORT_NONE) {
@@ -250,8 +252,7 @@ plane_err_t plane_batch_open(plane_batch_t *b, plane_t *p, unsigned ports)
 
 void plane_batch_rewire(plane_batch_t *b, uint16_t ports)
 {
-    if (b == NULL || b->p == NULL || driven(b)
-        || b->step == (uint8_t)PLANE_STEP_END) {
+    if (b == NULL || b->p == NULL || driven(b)) {
         return;
     }
     b->wire = 0u;
@@ -260,7 +261,7 @@ void plane_batch_rewire(plane_batch_t *b, uint16_t ports)
             b->wire = (uint16_t)(b->wire | (1u << i));
         }
     }
-    if (b->wire != 0u) {
+    if (b->wire != 0u && b->step != (uint8_t)PLANE_STEP_END) {
         b->key = PLANE_K_NONE;
         b->step = (uint8_t)PLANE_STEP_WIRE;
     }
@@ -272,6 +273,10 @@ bool plane_batch_wired(plane_batch_t *b)
         return false;
     }
     b->wire = 0u;
+    if (b->key != PLANE_K_NONE) {   /* one position, from the END */
+        settle(b, b->key);
+        return true;
+    }
     b->all = true;
     row_on(b);
     return true;
@@ -504,7 +509,8 @@ bool plane_batch_next(plane_batch_t *b)
 
 bool plane_batch_skip(plane_batch_t *b)
 {
-    if (b == NULL || b->p == NULL || driven(b) || b->key >= PLANE_KEYS) {
+    if (b == NULL || b->p == NULL || driven(b) || b->key >= PLANE_KEYS
+        || b->step == (uint8_t)PLANE_STEP_WIRE) {
         return false;
     }
     if (open_at(b, b->key)) {           /* a result stays */

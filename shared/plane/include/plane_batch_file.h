@@ -10,7 +10,9 @@
  *     batch,007
  *     run,rudder_auto                         limit_run, test
  *     writes,yes                              no for a LIMIT RUN that searches
- *     pulses,standard                         narrow_760, wide
+ *     pulses,standard                         narrow_760, wide; never
+ *                                             narrow_760 with rudder_auto
+ *     check,P1 P3                             plane_batch_data_t's check
  *     position,servo,port,state,...           the head
  *     aileron_l1,KST_X10-0000A,P1,passed,...  a row a position with a servo
  *     end
@@ -129,6 +131,10 @@ typedef struct {
     uint8_t     run;         /**< a plane_run_t                           */
     bool        writes;      /**< the run programs the servo              */
     uint8_t     pulses;      /**< a plane_pulses_t                        */
+    uint16_t    check;       /**< the ports at which a servo may be plugged
+                                  in that is not the plane's there, since no
+                                  person has plugged them in as drawn; bit 0
+                                  port 1                                  */
     plane_row_t row[PLANE_KEYS]; /**< by plane_key_t                      */
 } plane_batch_data_t;
 
@@ -185,14 +191,37 @@ void plane_batch_carry(plane_batch_data_t *to, const plane_batch_data_t *from,
  *        the goals are still those of the run.
  * @param p The plane.
  * @param d Its batch.
- * @return How many results it took.
+ *        An open row wins over a result of the plane: the position is open
+ *        again, and in RUDDER AUTO its direction is dropped, since a person
+ *        asked for it anew.
+ * @return How many positions it changed.
  */
 unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d);
 
 /**
+ * @brief A servo was plugged in by hand: its row gets the port, and the ports
+ *        that are not as the plane says since then are kept to be checked.
+ * @param d    The batch.
+ * @param p    Its plane.
+ * @param key  The servo's position.
+ * @param port Where, from 1.
+ */
+void plane_batch_plug_at(plane_batch_data_t *d, const plane_t *p,
+                         plane_key_t key, unsigned port);
+
+/**
+ * @brief A person plugged the servos in as the plane says: nothing is to be
+ *        checked, and the rows have the plane's ports.
+ * @param d The batch.
+ * @param p Its plane.
+ */
+void plane_batch_as_drawn(plane_batch_data_t *d, const plane_t *p);
+
+/**
  * @brief The ports on which another servo may be plugged in than the plane
- *        says: where the batch had another position's servo, and those whose
- *        servo it had elsewhere.
+ *        says: those still to be checked, where the batch had another
+ *        position's or another servo, and those whose servo it had
+ *        elsewhere.
  * @param p The plane.
  * @param d A batch of it.
  * @return Them, bit 0 port 1.

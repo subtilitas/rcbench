@@ -149,14 +149,41 @@ static void put_ident(writer_t *w, const servo_ident_t *i)
     put_num(w, i->known, i->drive);
 }
 
+/** @brief The letter of the plane's ports. */
+static char port_letter(const plane_t *p)
+{
+    return (p->target == (uint8_t)PLANE_ON_NODE) ? 'S' : 'P';
+}
+
+/** @brief Whether the run goes with the pulses: RUDDER AUTO drives 1000 to
+ *         2000us, which NARROW 760 does not cover. */
+static bool pulses_go(const plane_batch_data_t *d)
+{
+    return d->run != (uint8_t)PLANE_RUN_RUDDER_AUTO
+           || d->pulses != (uint8_t)PLANE_PULSES_NARROW;
+}
+
+/** @brief The ports to be checked: "P1 P3", or none. */
+static void put_check(writer_t *w, const plane_t *p, uint16_t check)
+{
+    const char *gap = "";
+    put(w, "check,%s", check == 0u ? "none" : "");
+    for (unsigned i = 0u; i < PLANE_NODE_PORTS; ++i) {
+        if ((check & (1u << i)) != 0u) {
+            put(w, "%s%c%u", gap, port_letter(p), i + 1u);
+            gap = " ";
+        }
+    }
+    put(w, "\n");
+}
+
 /** @brief A position's row. */
 static void put_row(writer_t *w, const plane_t *p, plane_key_t key,
                     const plane_row_t *r)
 {
     put(w, "%s,%s,", plane_key_text(key), p->pos[key].servo);
     if (r->port != 0u) {
-        put(w, "%c%u", (p->target == (uint8_t)PLANE_ON_NODE) ? 'S' : 'P',
-            (unsigned)r->port);
+        put(w, "%c%u", port_letter(p), (unsigned)r->port);
     }
     put(w, ",%s,%u,", k_state[r->state], (unsigned)r->code);
     const plane_goals_t *g = &r->goals;
@@ -186,7 +213,7 @@ size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
     }
     out[0] = '\0';
     if (p == NULL || d == NULL || d->run == 0u || d->run >= WORDS(k_run)
-        || d->pulses >= WORDS(k_pulses)) {
+        || d->pulses >= WORDS(k_pulses) || !pulses_go(d)) {
         return 0u;
     }
     writer_t w = { out, cap, 0u, false };
@@ -197,6 +224,7 @@ size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
     put(&w, "batch,%03u\nrun,%s\nwrites,%s\npulses,%s\n",
         (unsigned)d->number, k_run[d->run], k_yes[d->writes ? 1 : 0],
         k_pulses[d->pulses]);
+    put_check(&w, p, d->check);
     put(&w, COLUMNS "\n");
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);
@@ -456,13 +484,29 @@ static bool read_port(const plane_t *p, span_t c, uint8_t *port)
     if (c.n == 0u) {
         return true;
     }
-    const char want = (p->target == (uint8_t)PLANE_ON_NODE) ? 'S' : 'P';
-    if (c.n != 2u || c.p[0] != want || c.p[1] < '1'
+    if (c.n != 2u || c.p[0] != port_letter(p) || c.p[1] < '1'
         || c.p[1] > (char)('0' + (int)plane_ports(p))) {
         return false;
     }
     *port = (uint8_t)(c.p[1] - '0');
     return true;
+}
+
+/** @brief The ports to be checked, as put_check() writes them. */
+static bool read_check(const plane_t *p, span_t c, uint16_t *check)
+{
+    if (is(c, "none")) {
+        return true;
+    }
+    for (size_t i = 0u; i + 2u <= c.n; i += 3u) {
+        uint8_t port = 0u;
+        if (!read_port(p, (span_t){ c.p + i, 2u }, &port)
+            || (i + 2u < c.n && c.p[i + 2u] != ' ')) {
+            return false;
+        }
+        *check = (uint16_t)(*check | (1u << (port - 1u)));
+    }
+    return c.n % 3u == 2u;
 }
 
 /** @brief A line's cells.  @return false for more or fewer than CELLS. */
@@ -485,7 +529,7 @@ static bool cells_of(span_t line, span_t c[CELLS])
 }
 
 /** @brief The number of lines before the rows' head. */
-#define ITEMS 4u
+#define ITEMS 5u
 
 /** @brief Whether a name is a position's, of any plane. */
 static bool any_key(span_t s)
@@ -538,12 +582,12 @@ static bool read_row(reader_t *r, span_t line)
                 PLANE_FILE_ERR_VALUE);
 }
 
-/** @brief A line before the rows: batch, run, writes, pulses and the head,
- *         in this order. */
+/** @brief A line before the rows: batch, run, writes, pulses, check and
+ *         the head, in this order. */
 static bool read_item(reader_t *r, span_t line)
 {
     static const char *const k_item[] = { "batch,", "run,", "writes,",
-                                          "pulses," };
+                                          "pulses,", "check," };
     uint16_t v = 0u;
     uint8_t w = 0u;
     if (r->items == ITEMS) {
@@ -568,9 +612,13 @@ static bool read_item(reader_t *r, span_t line)
         ok = word(line, k_yes, WORDS(k_yes), &w);
         r->d->writes = w != 0u;
         break;
-    default:
+    case 3u:
         ok = word(line, k_pulses, WORDS(k_pulses), &w);
         r->d->pulses = w;
+        ok = ok && pulses_go(r->d);
+        break;
+    default:
+        ok = read_check(r->p, line, &r->d->check);
         break;
     }
     return need(r, ok, PLANE_FILE_ERR_VALUE);
@@ -716,8 +764,17 @@ unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d)
         const plane_row_t *r = &d->row[keys[i]];
         const plane_pos_t *pos = &p->pos[keys[i]];
         if (pos->servo[0] == '\0' || strcmp(r->servo, pos->servo) != 0
-            || pos->state != (uint8_t)PLANE_OPEN
-            || r->state == (uint8_t)PLANE_OPEN) {
+            || (pos->state == (uint8_t)PLANE_OPEN)
+                   == (r->state == (uint8_t)PLANE_OPEN)) {
+            continue;
+        }
+        if (r->state == (uint8_t)PLANE_OPEN) {
+            if (p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
+                && pos->state == (uint8_t)PLANE_PASSED) {
+                (void)plane_set_learned(p, keys[i], NULL);
+            }
+            n += (plane_set_result(p, keys[i], PLANE_OPEN, NULL) == PLANE_OK)
+                     ? 1u : 0u;
             continue;
         }
         const bool ended = r->state != (uint8_t)PLANE_SKIPPED;
@@ -731,21 +788,51 @@ unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d)
     return n;
 }
 
+void plane_batch_plug_at(plane_batch_data_t *d, const plane_t *p,
+                         plane_key_t key, unsigned port)
+{
+    if (d == NULL || p == NULL || key >= PLANE_KEYS || port == 0u
+        || port > PLANE_NODE_PORTS) {
+        return;
+    }
+    const uint16_t bit = (uint16_t)(1u << (port - 1u));
+    const unsigned own = p->pos[key].port;
+    d->row[key].port = (uint8_t)port;
+    d->check = (uint16_t)((own == port) ? d->check & ~(unsigned)bit
+                                        : d->check | bit);
+    if (own != PLANE_PORT_NONE && own != port) {
+        d->check = (uint16_t)(d->check | (1u << (own - 1u)));
+    }
+}
+
+void plane_batch_as_drawn(plane_batch_data_t *d, const plane_t *p)
+{
+    if (d == NULL || p == NULL) {
+        return;
+    }
+    d->check = 0u;
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        if (d->row[k].port != 0u) {
+            d->row[k].port = p->pos[k].port;
+        }
+    }
+}
+
 uint16_t plane_batch_replugged(const plane_t *p, const plane_batch_data_t *d)
 {
-    uint16_t at = 0u;
+    uint16_t at = (d != NULL) ? d->check : 0u;
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = (p != NULL && d != NULL) ? plane_list(p, keys) : 0u;
     for (size_t i = 0u; i < n; ++i) {
         const plane_row_t *r = &d->row[keys[i]];
         const plane_pos_t *pos = &p->pos[keys[i]];
-        if (r->port == 0u || r->port == pos->port || pos->servo[0] == '\0'
-            || strcmp(r->servo, pos->servo) != 0) {
+        const bool same = strcmp(r->servo, pos->servo) == 0;
+        if (r->port == 0u || (same && r->port == pos->port)) {
             continue;
         }
         /* Its port had it, and its own port may still not. */
         at = (uint16_t)(at | (1u << (r->port - 1u)));
-        if (pos->port != PLANE_PORT_NONE) {
+        if (same && pos->port != PLANE_PORT_NONE) {
             at = (uint16_t)(at | (1u << (pos->port - 1u)));
         }
     }

@@ -150,7 +150,9 @@ plane_err_t plane_batch_open(plane_batch_t *b, plane_t *p, unsigned ports);
  *        in than the plane says, so a person plugs them in first (WIRE).
  * @param b     The batch, just started or opened.
  * @param ports The ports, bit 0 port 1; those without a servo in the plane do
- *              not count, and with none left nothing changes.
+ *              not count, and with none left nothing changes.  A batch at
+ *              its END stays there; the first position gone to from it comes
+ *              after WIRE.
  */
 void plane_batch_rewire(plane_batch_t *b, uint16_t ports);
 
