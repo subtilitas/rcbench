@@ -60,9 +60,16 @@ pages close after 60s without a touch. DIM AFTER and AUTO OFF count on.
 
 Most of it is a fixed offset: one comparison with a meter at the cell takes
 it out. The voltage alone gives no charge current. It tells the charger's
-phase: under 2900mV the precharge, then the set current up to about
-4200mV, then a falling current. The current is read with a USB meter in the
-supply's lead, with a cell and without one.
+phase: the set current up to about 4200mV, then a falling current. The
+current is read with a USB meter in the supply's lead, with a cell and
+without one.
+
+The page does not show a flat cell charge. Under 3.30V in three readings in
+a row, one a second, the low-cell cutoff takes the node off, with USB
+connected too: `BATTERY EMPTY` for 2s, then on USB `ON USB`, and the screen
+goes dark after 5s. A press of PWR restarts the node; a cell still under
+3.30V ends it the same way after about 3s. The charger's precharge, under
+2900mV, is therefore never on the page.
 
 ## Pins
 
@@ -216,7 +223,7 @@ SETUP opens from the boot screen's button only, for 10s after the start
 | ![SWITCH OFF?](img/ws169-off-ask.png) | released from 5s: KEEP ON framed |
 | ![ON USB](img/ws169-on-usb.png) | OFF with USB connected |
 | ![SWITCHING OFF](img/ws169-switching-off.png) | the off on the cell |
-| ![BATTERY EMPTY](img/ws169-battery-empty.png) | under 3.30V three readings in a row |
+| ![BATTERY EMPTY](img/ws169-battery-empty.png) | under 3.30V three readings in a row, on USB too; the last line names the charger's limit |
 | ![The update](img/ws169-update-ask.png) | a firmware update: BOOT held 1s accepts |
 | ![The update under way](img/ws169-update-send.png) | the transfer at 42% |
 
@@ -257,6 +264,8 @@ with its `.sig` file.
 
 - The charger is set to 2A: no cell under 2000mAh on the board while USB is
   connected, until R25 is changed.
+- SETUP > BATTERY does not show a cell under 3.30V: the cutoff switches the
+  node off, with USB connected too.
 - The picture's and the touch's direction, the corner radius and the IMU's
   axes are read off Waveshare's schematic and pictures; the directions, the
   colours, the cell's reading and the time of a frame are not measured on a

@@ -63,9 +63,17 @@ DIMMEN NACH und AUTO-AUS zählen weiter.
 
 Das meiste davon ist ein fester Versatz: Ein Vergleich mit einem Messgerät
 an der Zelle hebt ihn auf. Die Spannung allein ergibt keinen Ladestrom. Sie
-zeigt die Phase des Ladereglers: unter 2900mV das Vorladen, dann den
-eingestellten Strom bis etwa 4200mV, dann einen fallenden Strom. Den Strom
-liest ein USB-Messgerät in der Zuleitung, mit Zelle und ohne.
+zeigt die Phase des Ladereglers: den eingestellten Strom bis etwa 4200mV,
+dann einen fallenden Strom. Den Strom liest ein USB-Messgerät in der
+Zuleitung, mit Zelle und ohne.
+
+Das Laden einer leeren Zelle zeigt die Seite nicht. Unter 3,30V bei drei
+Messungen in Folge, eine pro Sekunde, schaltet die Abschaltung bei leerer
+Zelle das Modul ab, auch mit angeschlossenem USB: 2s `AKKU LEER`, dann an
+USB `AN USB`, und der Bildschirm wird nach 5s dunkel. Ein Druck auf PWR
+startet das Modul neu; eine Zelle, die weiter unter 3,30V liegt, beendet es
+nach etwa 3s ebenso. Das Vorladen des Ladereglers, unter 2900mV, erscheint
+deshalb nie auf der Seite.
 
 ## Pins
 
@@ -223,7 +231,7 @@ Startbildschirms, 10s lang nach dem Start
 | ![AUSSCHALTEN?](img/de/ws169-off-ask.png) | ab 5s losgelassen: AN LASSEN umrahmt |
 | ![AN USB](img/de/ws169-on-usb.png) | AUS, während USB angeschlossen ist |
 | ![SCHALTET AUS](img/de/ws169-switching-off.png) | das Ausschalten an der Zelle |
-| ![AKKU LEER](img/de/ws169-battery-empty.png) | dreimal in Folge unter 3,30V |
+| ![AKKU LEER](img/de/ws169-battery-empty.png) | dreimal in Folge unter 3,30V, auch an USB; die letzte Zeile nennt die Grenze des Ladereglers |
 | ![Das Update](img/de/ws169-update-ask.png) | ein Firmware-Update: BOOT 1s gehalten nimmt es an |
 | ![Das laufende Update](img/de/ws169-update-send.png) | die Übertragung bei 42% |
 
@@ -264,6 +272,8 @@ mit seiner `.sig`-Datei.
 
 - Der Laderegler ist auf 2A eingestellt: keine Zelle unter 2000mAh am
   Board, solange USB angeschlossen ist, bis R25 getauscht ist.
+- SETUP > AKKU zeigt keine Zelle unter 3,30V: Die Abschaltung schaltet das
+  Modul ab, auch mit angeschlossenem USB.
 - Die Richtung von Bild und Touch, der Radius der Ecken und die Achsen der
   IMU sind aus Schaltplan und Bildern von Waveshare abgelesen; die
   Richtungen, die Farben, die Messung der Zelle und die Zeit eines Bildes
