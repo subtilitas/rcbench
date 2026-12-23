@@ -121,20 +121,24 @@ extern plane_view_t pl_v;
 
 /* ------------------------------------------------------- plane_screen.c */
 
-/** @brief The page changes: what covered it goes, a scan ends. */
+/** @brief The page changes: what covered it goes, a scan ends.
+ *  @param page The page. */
 void pl_go(plane_page_t page);
 /** @brief What covers the page goes. */
 void pl_pop_close(void);
-/** @brief Another list or question covers the page. */
+/** @brief Another list or question covers the page.
+ *  @param pop What covers it. */
 void pl_pop_open(plane_pop_t pop);
 /** @brief The home tag's step on PLANE: LIST, or the question. */
 void pl_leave_plane(void);
 /** @brief Bench ports there are: what the IOmcu reports, 4 while it is not
  *         read. @return 0 to PLANE_BENCH_PORTS. */
 unsigned pl_bench_ports(void);
-/** @brief Whether SETUP has a servo node bound and ON. */
+/** @brief Whether SETUP has a servo node bound and ON.
+ *  @return Whether it is so. */
 bool pl_node_bound(void);
-/** @brief Whether the plane's servo node is another than the one bound. */
+/** @brief Whether the plane's servo node is another than the one bound.
+ *  @return Whether it is so. */
 bool pl_other_node(void);
 
 /* -------------------------------------------------------- plane_parts.c */
@@ -148,15 +152,21 @@ int pl_parts(plane_part_t out[PL_PARTS_MAX]);
 /** @brief Where a control is drawn, one of the page under a list too.
  *  @param id The control. @param arg Its argument. @return Its rectangle. */
 gfx_rect_t pl_rect(plane_ctl_id_t id, int arg);
-/** @brief The box of the full drawing. */
+/** @brief The box of the full drawing.
+ *  @return The box, in the body. */
 gfx_rect_t pl_art_box(void);
-/** @brief The list's box over the page, its title's line on top. */
+/** @brief The list's box over the page, its title's line on top.
+ *  @return The box, in the body. */
 gfx_rect_t pl_pop_box(void);
-/** @brief The rows of the list that covers the page, over all pages. */
+/** @brief The rows of the list that covers the page, over all pages.
+ *  @return How many. */
 int pl_pop_count(void);
-/** @brief Rows of a page of it. */
+/** @brief Rows of a page of it.
+ *  @return How many. */
 int pl_pop_rows(void);
-/** @brief The rows of SETUP: its label's box by its place, from 0. */
+/** @brief The rows of SETUP: its label's box by its place, from 0.
+ *  @param i From 0.
+ *  @return The box, in the body. */
 gfx_rect_t pl_setup_row(int i);
 
 /* --------------------------------------------------------- plane_edit.c */
@@ -164,7 +174,8 @@ gfx_rect_t pl_setup_row(int i);
 /** @brief Give the chosen position a servo; a refusal goes to the band.
  *  @param id The id, "" for none. @return Whether it took it. */
 bool pl_set_servo(const char *id);
-/** @brief Give it a port, 0 for none; a refusal goes to the band. */
+/** @brief Give it a port, 0 for none; a refusal goes to the band.
+ *  @param port The port, 0 for none. */
 void pl_set_port(unsigned port);
 /** @brief The next position with no servo, or no port; from the chosen one
  *         on, round once.
@@ -205,59 +216,127 @@ void pl_cancel(void);
 
 /* --------------------------------------------------------- the drawing */
 
-/** @brief The page, whole. */
+/** @brief The page, whole.
+ *  @param c The canvas of the body. */
 void pl_draw_page(gfx_canvas_t *c);
-/** @brief PLANE's page (plane_draw.c). */
+/** @brief PLANE's page (plane_draw.c).
+ *  @param c The canvas of the body. */
 void pl_draw_plane(gfx_canvas_t *c);
-/** @brief What covers the page (plane_pop.c). */
+/** @brief What covers the page (plane_pop.c).
+ *  @param c The canvas of the body. */
 void pl_draw_pop(gfx_canvas_t *c);
 /** @brief A button of the screen: @p id's, grey when @p on is false, the
- *         primary colour when @p go. */
+ *         primary colour when @p go.
+ *  @param c The canvas of the body.
+ *  @param id The control.
+ *  @param arg Its argument.
+ *  @param text Its text.
+ *  @param on Whether a tap acts.
+ *  @param go The primary colour. */
 void pl_button(gfx_canvas_t *c, plane_ctl_id_t id, int arg, const char *text,
                bool on, bool go);
-/** @brief Whether the press is on this control. */
+/** @brief Whether the press is on this control.
+ *  @param id The control.
+ *  @param arg Its argument.
+ *  @return Whether it is so. */
 bool pl_pressed(plane_ctl_id_t id, int arg);
 /** @brief The footer's left slot: the plane, its counts of servos and
- *         ports, or what is wrong with the card. */
+ *         ports, or what is wrong with the card.
+ *  @param c The canvas of the body. */
 void pl_footer_name(gfx_canvas_t *c);
-/** @brief SAVE in the footer: green with changes, grey SAVED without. */
+/** @brief SAVE in the footer: green with changes, grey SAVED without.
+ *  @param c The canvas of the body. */
 void pl_draw_save(gfx_canvas_t *c);
 
 /* --------------------------------------------------------- plane_text.c */
 
-/** @brief A type's name. */
+/** @brief A type's name.
+ *  @param t The type.
+ *  @return The text. */
 const char *pl_type_name(plane_type_t t);
-/** @brief A type's line on its tile. */
+/** @brief A type's line on its tile.
+ *  @param t The type.
+ *  @return The text. */
 const char *pl_type_line(plane_type_t t);
-/** @brief A count's question. */
+/** @brief A count's question.
+ *  @param ask The question.
+ *  @return The text. */
 const char *pl_ask_name(plane_ask_t ask);
-/** @brief A count's value on its button. */
+/** @brief A count's value on its button.
+ *  @param ask The question.
+ *  @param v The value.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_ask_value(plane_ask_t ask, unsigned v, char *buf, size_t n);
 /** @brief A position's whole name, "AILERON LEFT, OUTER"; its own name for
- *         one that has it. */
+ *         one that has it.
+ *  @param p The plane.
+ *  @param key The position.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_pos_name(const plane_t *p, plane_key_t key, char *buf,
                         size_t n);
-/** @brief Its label in the drawing, 13 cells at most. */
+/** @brief Its label in the drawing, 13 cells at most.
+ *  @param p The plane.
+ *  @param key The position.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_pos_label(const plane_t *p, plane_key_t key, char *buf,
                          size_t n);
-/** @brief A group's name. */
+/** @brief A group's name.
+ *  @param g The group.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_group_name(plane_group_t g, char *buf, size_t n);
-/** @brief A port's, "S4" or "P1"; "" for none. */
+/** @brief A port's, "S4" or "P1"; "" for none.
+ *  @param p The plane.
+ *  @param port The port, 0 for none.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_port_text(const plane_t *p, unsigned port, char *buf,
                          size_t n);
-/** @brief The target: BENCH, or SERVO NODE and its name. */
+/** @brief The target: BENCH, or SERVO NODE and its name.
+ *  @param p The plane.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_target_text(const plane_t *p, char *buf, size_t n);
-/** @brief Row @p i of the target's list. */
+/** @brief Row @p i of the target's list.
+ *  @param i From 0.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_target_row(int i, char *buf, size_t n);
-/** @brief A cell's text, "UP 20.0°". */
+/** @brief A cell's text, "UP 20.0°".
+ *  @param g The group.
+ *  @param cell The cell.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_cell_text(plane_group_t g, plane_cell_t cell, char *buf,
                          size_t n);
-/** @brief Why a request failed. */
+/** @brief Why a request failed.
+ *  @param st How the request ended.
+ *  @return The text. */
 const char *pl_store_text(plane_st_t st);
-/** @brief Why a file is refused, with its line. */
+/** @brief Why a file is refused, with its line.
+ *  @param e The reason.
+ *  @param line The line in the file, 0 for none.
+ *  @param buf Room for a text that is put together.
+ *  @param n Its bytes.
+ *  @return The text. */
 const char *pl_file_text(plane_file_err_t e, unsigned line, char *buf,
                          size_t n);
-/** @brief Why plane.h refuses a value. */
+/** @brief Why plane.h refuses a value.
+ *  @param e The reason.
+ *  @return The text. */
 const char *pl_rule_text(plane_err_t e);
-/** @brief Why a name is none for a plane. */
+/** @brief Why a name is none for a plane.
+ *  @param e The reason.
+ *  @return The text. */
 const char *pl_name_text(fm_name_t e);
