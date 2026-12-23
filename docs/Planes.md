@@ -29,8 +29,7 @@ card the list says so, and a card put in is read at once.
 
 1. Choose the type: GLIDER, AEROBATICS, MOTOR PLANE, DELTA, HELICOPTER, or
    SERVOS, NO PLANE for up to 4 servos on the table.
-2. Tap NAME and type it. The name is the plane's folder on the card: at most
-   59 bytes, without the characters a card's file name refuses.
+2. Tap NAME and type it. The name is the plane's folder on the card: at most characters, without the characters a card's file name refuses.
 3. Choose the counts. The drawing beside them follows each tap.
 
    | Type | Questions |

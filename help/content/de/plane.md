@@ -23,7 +23,7 @@ Eine Datei, die sich nicht lesen lässt, zeigt den Namen ihres Ordners, die Zeil
 ![Die Fragen eines neuen Modells](view:plane-new)
 
 1. Wähle den Typ: SEGLER, KUNSTFLUG, MOTORMODELL, DELTA, HELIKOPTER oder SERVOS OHNE MODELL für bis zu 4 Servos auf dem Tisch.
-2. Tippe auf NAME und gib ihn ein. Der Name ist der Ordner des Modells auf der Karte: höchstens 59 Bytes, ohne die Zeichen, die ein Dateiname auf der Karte nicht annimmt.
+2. Tippe auf NAME und gib ihn ein. Der Name ist der Ordner des Modells auf der Karte: höchstens 23 Zeichen, ohne die Zeichen, die ein Dateiname auf der Karte nicht annimmt.
 3. Wähle die Anzahlen. Die Zeichnung daneben folgt jedem Tippen.
 4. Tippe auf SERVOS STECKEN AN und wähle den Prüfstand mit PROG-PORT 1 bis 4 oder das gebundene [Servomodul](servo.md#servo-node) mit S1 bis S9. Ohne gebundenes Modul öffnet SERVOMODUL BINDEN dessen Eintrag in WIRELESS; das Home-Feld führt zurück. Ein Modell hat ein Ziel.
 5. ANLEGEN schreibt die Datei und öffnet die Zeichnung. Die Taste ist grau, solange der Name fehlt. Ein Name, den es auf der Karte schon gibt, wird abgelehnt, auch in anderer Groß- und Kleinschreibung.

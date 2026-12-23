@@ -32,7 +32,7 @@ Karte wird sofort gelesen.
 1. Wähle den Typ: SEGLER, KUNSTFLUG, MOTORMODELL, DELTA, HELIKOPTER oder
    SERVOS OHNE MODELL für bis zu 4 Servos auf dem Tisch.
 2. Tippe auf NAME und gib ihn ein. Der Name ist der Ordner des Modells auf der
-   Karte: höchstens 59 Bytes, ohne die Zeichen, die ein Dateiname auf der Karte
+   Karte: höchstens 23 Zeichen, ohne die Zeichen, die ein Dateiname auf der Karte
    nicht annimmt.
 3. Wähle die Anzahlen. Die Zeichnung daneben folgt jedem Tippen.
 
