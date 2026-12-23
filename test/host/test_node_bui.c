@@ -1,9 +1,10 @@
 /*
- * The round node's bench-style screens on the glass
+ * The touch nodes' bench-style screens on the glass
  * (firmware/node/main/node_bui*.c): every scene the docs show, in English
  * and German, lies inside the safe circle (radius 174 about the middle,
- * 6px inside the glass's edge); every target is 56px (7.3mm) or more in
- * both directions, over the 48px of the display node and the servo node,
+ * 6px inside the glass's edge) on the round 1.85 and inside the rounded
+ * outline, 3px off the edge, on the 1.69; every target is 56px (7.3mm) or
+ * more, on the 1.69 62px (7.2mm) or more, in both directions, over the 48px of the display node and the servo node,
  * and the panel's 7.2mm or more; no two targets overlap and nothing lies
  * under a target; every text fits its item; no page runs out of items.
  * Every step of CALIBRATE draws with no two boxes on top of each other.
@@ -121,8 +122,13 @@ static void check_page(const nui_page_t *p, const char *name, uint8_t lang)
  *  fitting. */
 TEST_CASE(every_scene_fits_the_glass_in_both_languages)
 {
-    for (uint8_t lang = 0u; lang < 2u; ++lang) {
+    for (unsigned v = 0u; v < 2u * (unsigned)NUI_GEO_N; ++v) {
+        const uint8_t lang = (uint8_t)(v % 2u);
+        g_bs_geo = (uint8_t)(v / 2u);
         for (size_t i = 0u; i < BS_N; ++i) {
+            if (!bs_on_frame(k_bs_names[i], g_bs_geo)) {
+                continue;
+            }
             static bs_t b;
             static nui_page_t p;
             if (bs_scene(k_bs_names[i], lang, &b) != 0) {
@@ -134,6 +140,7 @@ TEST_CASE(every_scene_fits_the_glass_in_both_languages)
             check_page(&p, k_bs_names[i], lang);
         }
     }
+    g_bs_geo = NUI_GEO_ROUND;
 }
 
 /**
@@ -167,7 +174,9 @@ TEST_CASE(back_is_the_bottom_left_target_on_every_screen_with_a_way_back)
     static bs_t b;
     static nui_page_t p;
     unsigned seen = 0u;
-    for (uint8_t lang = 0u; lang < 2u; ++lang) {
+    for (unsigned v = 0u; v < 2u * (unsigned)NUI_GEO_N; ++v) {
+        const uint8_t lang = (uint8_t)(v % 2u);
+        g_bs_geo = (uint8_t)(v / 2u);
         for (size_t i = 0u; i < BS_N; ++i) {
             const char *n = k_bs_names[i];
             const bool back = strncmp(n, "setup-", 6) == 0
@@ -175,7 +184,8 @@ TEST_CASE(back_is_the_bottom_left_target_on_every_screen_with_a_way_back)
                               || (strncmp(n, "cal-", 4) == 0
                                   && strcmp(n, "cal-result") != 0
                                   && strcmp(n, "cal-refused") != 0);
-            if (!back || bs_scene(n, lang, &b) != 0) {
+            if (!back || !bs_on_frame(n, g_bs_geo)
+                || bs_scene(n, lang, &b) != 0) {
                 continue;
             }
             bs_page(&b, &p);
@@ -199,7 +209,8 @@ TEST_CASE(back_is_the_bottom_left_target_on_every_screen_with_a_way_back)
             }
         }
     }
-    CHECK(seen > 50u);
+    g_bs_geo = NUI_GEO_ROUND;
+    CHECK(seen > 100u);
     /* The popups and homes have none. */
     CHECK_EQ(bs_scene("meter", RCNODE_LANG_EN, &b), 0);
     bs_page(&b, &p);
@@ -217,7 +228,9 @@ TEST_CASE(the_boot_screen_is_the_display_nodes_splash)
 {
     static bs_t b;
     static nui_page_t p;
-    for (uint8_t lang = 0u; lang < 2u; ++lang) {
+    for (unsigned g = 0u; g < 2u * (unsigned)NUI_GEO_N; ++g) {
+        const uint8_t lang = (uint8_t)(g % 2u);
+        g_bs_geo = (uint8_t)(g / 2u);
         for (unsigned linked = 0u; linked < 2u; ++linked) {
             CHECK_EQ(bs_scene(linked != 0u ? "boot-linked" : "boot", lang,
                               &b), 0);
@@ -268,6 +281,7 @@ TEST_CASE(the_boot_screen_is_the_display_nodes_splash)
             CHECK(nui_find(&p, NB_A_SETUP) != NULL);
         }
     }
+    g_bs_geo = NUI_GEO_ROUND;
     /* The ANGLE role's name of the node. */
     CHECK_EQ(bs_scene("boot", RCNODE_LANG_DE, &b), 0);
     bs_start(&b, RCNODE_ROLE_ANGLE, RCNODE_LANG_DE);
@@ -287,7 +301,9 @@ TEST_CASE(every_popup_place_and_keyboard_page_fits)
         NRF_ROW_ROLE, NRF_ROW_ADDR, NRF_ROW_RANGE, NRF_ROW_LIGHT,
         NRF_ROW_AXIS, NRF_ROW_ARC, NRF_ROW_AUTO_OFF, NRF_ROW_DIM,
     };
-    for (uint8_t lang = 0u; lang < 2u; ++lang) {
+    for (unsigned g = 0u; g < 2u * (unsigned)NUI_GEO_N; ++g) {
+        const uint8_t lang = (uint8_t)(g % 2u);
+        g_bs_geo = (uint8_t)(g / 2u);
         for (size_t r = 0u; r < sizeof k_rows; ++r) {
             static bs_t b;
             static nui_page_t p;
@@ -314,9 +330,12 @@ TEST_CASE(every_popup_place_and_keyboard_page_fits)
             (void)nui_clipped();
             bs_page(&b, &p);
             check_page(&p, "keys", lang);
-            (void)bs_tap(&b, NB_A_PAGE);
+            if (g_bs_geo == NUI_GEO_ROUND) {
+                (void)bs_tap(&b, NB_A_PAGE);
+            }
         }
     }
+    g_bs_geo = NUI_GEO_ROUND;
 }
 
 /** @brief The keyboard reaches every character NAME takes, the keypad
@@ -375,7 +394,7 @@ TEST_CASE(the_language_switch_reaches_the_pages)
     bs_page(&de, &pd);
     CHECK(strcmp(pd.it[0].text, "SETUP") == 0);
     const nui_item_t *t = nui_find(&pd, NB_A_TILE + NB_T_NODE);
-    CHECK(t != NULL && strcmp(t->text, "NODE") == 0);
+    CHECK(t != NULL && strcmp(t->text, "MODUL") == 0);
     const nui_item_t *m = nui_find(&pd, NB_A_TILE + NB_T_SENSOR);
     CHECK(m != NULL && strcmp(m->sub, "ADRESSE, SHUNT, BEREICH") == 0);
 }
@@ -407,7 +426,9 @@ TEST_CASE(calibrate_fits_in_every_state)
 {
     static bs_t b;
     static nui_page_t p;
-    for (uint8_t lang = 0u; lang < 2u; ++lang) {
+    for (unsigned g2 = 0u; g2 < 2u * (unsigned)NUI_GEO_N; ++g2) {
+        const uint8_t lang = (uint8_t)(g2 % 2u);
+        g_bs_geo = (uint8_t)(g2 / 2u);
         for (unsigned v = 0u; v < NAF_CAL_STEPS * 4u + 2u; ++v) {
             bs_start(&b, RCNODE_ROLE_ANGLE, lang);
             bs_setup(&b);
@@ -458,6 +479,7 @@ TEST_CASE(calibrate_fits_in_every_state)
             }
         }
     }
+    g_bs_geo = NUI_GEO_ROUND;
 }
 
 int main(void)

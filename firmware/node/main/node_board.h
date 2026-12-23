@@ -6,7 +6,7 @@
  *        nc_board.h), this file maps them and adds what depends on the
  *        role.
  *
- * Three boards:
+ * Four boards:
  *
  * - Waveshare ESP32-C6-Zero (CONFIG_RCNODE_BOARD_C6_ZERO,
  *   nc_board_c6zero.h): the power and the balance node.
@@ -15,6 +15,10 @@
  * - Waveshare ESP32-S3-Touch-LCD-1.85 (CONFIG_RCNODE_BOARD_WS185,
  *   nc_board_ws185.h): the round node in its power or its angle role
  *   (node_ws185.c brings the board up).
+ * - Waveshare ESP32-S3-Touch-LCD-1.69 (CONFIG_RCNODE_BOARD_WS169,
+ *   nc_board_ws169.h): the 280 x 240 node in its angle or its power role
+ *   (node_ws169.c brings the board up), with the 1.85's screens laid out
+ *   for the rectangle (nui.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -51,10 +55,11 @@
 #define NODE_HAS_PWR    1   /**< the power role */
 #define NODE_HAS_BAL    CONFIG_RCNODE_BOARD_C6_ZERO  /**< the balance role on the C6-Zero */
 #endif
-/** @brief A touch-face board: the round GUI's faces on a touch display, the
- *         latch's power logic and the angle role beside the power role. */
-#define NODE_BOARD_TFACE CONFIG_RCNODE_BOARD_WS185
-/** @brief The angle role: the touch-face board's image only. */
+/** @brief The touch-face boards: the bench-style screens on a touch
+ *         display, the latch's power logic and the angle role beside the
+ *         power role. */
+#define NODE_BOARD_TFACE (CONFIG_RCNODE_BOARD_WS185 || CONFIG_RCNODE_BOARD_WS169)
+/** @brief The angle role: the touch-face boards' images only. */
 #define NODE_HAS_ANG    NODE_BOARD_TFACE
 /** @} */
 
@@ -125,10 +130,18 @@
 /** @brief The LED strip's data: J9 pin 1 (nc_board_ws185.h). */
 #define NODE_PIN_STRIP NC_PIN_STRIP
 
+#elif CONFIG_RCNODE_BOARD_WS169
+
+/** @brief The board drives its display and touch (node_rdisp.c), the
+ *         TMP1075s and the LED strip, as the 1.85. */
+#define NODE_BOARD_DISPLAY 1
+/** @brief The LED strip's data: pad RX, IO44 (nc_board_ws169.h). */
+#define NODE_PIN_STRIP NC_PIN_STRIP
+
 #endif
 
 #ifndef NODE_BOARD_LED
 /** @brief No status LED the node drives: the pin tables of the ES3C28P
- *         and the 1.85 name none (nc_board_*.h). */
+ *         and the Waveshare 1.85 and 1.69 name none (nc_board_*.h). */
 #define NODE_BOARD_LED 0
 #endif

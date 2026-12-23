@@ -228,6 +228,13 @@ static bool bus_up(void)
     if (s_dev != NULL) {
         return true;
     }
+#if NC_I2C_SHARED
+    /* The 1.69's one bus, opened at the start (node_board_i2c()). */
+    s_bus = node_board_i2c();
+    if (s_bus == NULL) {
+        return false;
+    }
+#else
     i2c_master_bus_config_t bc;
     memset(&bc, 0, sizeof bc);
     bc.i2c_port          = -1;
@@ -239,6 +246,7 @@ static bool bus_up(void)
     if (s_bus == NULL && i2c_new_master_bus(&bc, &s_bus) != ESP_OK) {
         return false;
     }
+#endif
     i2c_device_config_t dc;
     memset(&dc, 0, sizeof dc);
     dc.dev_addr_length = I2C_ADDR_BIT_LEN_7;

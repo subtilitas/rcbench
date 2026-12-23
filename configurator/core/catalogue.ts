@@ -2251,7 +2251,7 @@ const checks: Check[] = [
     id: 'node-angle-role', kind: 'note',
     text: t(
       `Round node as angle node: the image starts in the role POWER. Set ROLE to ANGLE in the node's SETUP (NODE tile), or role ang on its console; the node restarts in the new role. Its update image is rcbench-node-ws185-${VERSION}.bin (kind 6), merged image rcbench-node-ws185-merged-${VERSION}.bin for USB; the angle node has no update control on the panel.`,
-      `Rundes Modul als Winkelmodul: Das Image startet in der Rolle POWER. Stelle ROLE im SETUP des Moduls (Kachel NODE) auf ANGLE oder gib role ang an seiner Konsole ein; das Modul startet in der neuen Rolle neu. Sein Update-Image ist rcbench-node-ws185-${VERSION}.bin (Art 6), das Merged-Image rcbench-node-ws185-merged-${VERSION}.bin gilt für USB; für das Winkelmodul hat das Panel keine Update-Taste.`,
+      `Rundes Modul als Winkelmodul: Das Image startet in der Rolle POWER. Stelle ROLE im SETUP des Moduls (Kachel MODUL) auf ANGLE oder gib role ang an seiner Konsole ein; das Modul startet in der neuen Rolle neu. Sein Update-Image ist rcbench-node-ws185-${VERSION}.bin (Art 6), das Merged-Image rcbench-node-ws185-merged-${VERSION}.bin gilt für USB; für das Winkelmodul hat das Panel keine Update-Taste.`,
     ),
     when: ANODE, src: repo('docs/Nodes.md', 704, 'rcbench-node-ws185-<version>.bin'),
   },

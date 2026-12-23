@@ -4,8 +4,9 @@
  *        node's node_bat.c and the M5 Dial's dial_power.c.
  *
  * The cell reaches its ADC pin through the board's divider: 2 on the
- * C6-Zero (200kΩ over 200kΩ), the ES3C28P and the K518.  ADC1 at 12dB
- * with ESP-IDF's curve-fitting calibration; 16 samples a reading.
+ * C6-Zero (200kΩ over 200kΩ), the ES3C28P and the K518, 3 on the
+ * Waveshare 1.85 and 1.69.  ADC1 at the board's NC_BAT_ATTEN (12dB, on the
+ * 1.69 6dB) with ESP-IDF's curve-fitting calibration; 16 samples a reading.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -43,14 +44,14 @@ void nc_bat_init(void)
         return;
     }
     const adc_oneshot_chan_cfg_t cc = {
-        .atten    = ADC_ATTEN_DB_12,
+        .atten    = NC_BAT_ATTEN,
         .bitwidth = ADC_BITWIDTH_DEFAULT,
     };
     (void)adc_oneshot_config_channel(s_unit, s_chan, &cc);
     const adc_cali_curve_fitting_config_t kc = {
         .unit_id  = unit,
         .chan     = s_chan,
-        .atten    = ADC_ATTEN_DB_12,
+        .atten    = NC_BAT_ATTEN,
         .bitwidth = ADC_BITWIDTH_DEFAULT,
     };
     if (adc_cali_create_scheme_curve_fitting(&kc, &s_cali) != ESP_OK) {
@@ -74,7 +75,7 @@ uint16_t nc_bat_read(void)
         }
         sum += (uint32_t)(mv < 0 ? 0 : mv);
     }
-    return ncore_bat_mv(sum / NC_BAT_SAMPLES, NC_BAT_DIVIDER, 1u);
+    return ncore_bat_mv(sum, NC_BAT_DIVIDER, NC_BAT_SAMPLES);
 }
 #else
 void nc_bat_init(void)

@@ -3,10 +3,10 @@
  * nui_draw_rect()) on the ANGLE home (firmware/node/main/node_bui*.c):
  * a new angle sample redraws its boxes only, a step without one redraws
  * nothing, the boxes drawn alone give the frame the whole page gives, and
- * the bytes a 20ms tick sends fit the display's bus.
+ * the bytes a 20ms tick sends fit the bus of each board.
  *
  * The failures this is about: a reading that moves only every 200ms; a
- * whole frame sent every 20ms;
+ * whole frame sent every 20ms, longer on the 1.69's SPI than the tick;
  * a box redrawn over a neighbour it does not repaint; a stale or hinge
  * state that a partial redraw leaves on the screen.
  *
@@ -21,9 +21,12 @@
 #include "bui_scenes.h"
 #include "ui_theme.h"
 
-/** @brief The display's bus rate, bytes per second: the 1.85's ST77916 on
- *  QSPI at 40MHz (4 bits a clock); RGB565, 2 bytes a pixel. */
-#define BUS_BPS (40000000u / 2u)
+/** @brief The displays' bus rates, bytes per second: the 1.85's ST77916
+ *  on QSPI at 40MHz (4 bits a clock), the 1.69's ST7789V2 on SPI at
+ *  40MHz (1 bit a clock); RGB565, 2 bytes a pixel. @{ */
+#define BUS_ROUND_BPS (40000000u / 2u)
+#define BUS_RECT_BPS (40000000u / 8u)
+/** @} */
 /** @brief The display task's tick and the angle role's frame, ms. */
 #define TICK_MS 20u
 
@@ -33,14 +36,17 @@ static gfx_color_t s_whole[360 * 360];
 /** @} */
 
 /**
- * @brief An ANGLE node's home.
- * @param b the scene
+ * @brief An ANGLE node's home on a frame.
+ * @param b   the scene
+ * @param geo NUI_GEO_*
  */
-static void home(bs_t *b)
+static void home(bs_t *b, uint8_t geo)
 {
+    g_bs_geo = geo;
     bs_start(b, RCNODE_ROLE_ANGLE, RCNODE_LANG_EN);
     bs_angle(b);
     bs_home(b);
+    g_bs_geo = NUI_GEO_ROUND;
 }
 
 /**
@@ -93,28 +99,30 @@ static unsigned step_matches_whole(const nui_page_t *was,
 }
 
 /** @brief A new sample redraws the two cards and nothing else; the same
- *  sample again redraws nothing. */
+ *  sample again redraws nothing; on every frame. */
 TEST_CASE(a_new_sample_redraws_its_boxes_only)
 {
-    static bs_t b;
-    static nui_page_t a;
-    static nui_page_t c;
-    home(&b);
-    bs_page(&b, &a);
-    bs_page(&b, &c);
-    gfx_rect_t r[NUI_DIRTY_MAX];
-    CHECK_EQ(nui_dirty(&a, 0u, &c, 0u, r), 0u);
-    b.l.ang.deg = 12.9f;
-    bs_page(&b, &c);
-    const unsigned k = step_matches_whole(&a, &c, "a new sample");
-    CHECK(k != NUI_DIRTY_FULL && k >= 1u && k <= 2u);
-    (void)nui_dirty(&a, 0u, &c, 0u, r);
-    for (unsigned i = 0u; i < k && k != NUI_DIRTY_FULL; ++i) {
-        /* Every box lies over a reading card, none over the band or
-         * the strip. */
-        const nui_frame_t *f = nui_frame(NUI_GEO_ROUND);
-        CHECK(r[i].y >= f->body_y - NUI_DIRTY_PAD);
-        CHECK(r[i].y + r[i].h <= f->strip_y);
+    for (unsigned g = 0u; g < (unsigned)NUI_GEO_N; ++g) {
+        static bs_t b;
+        static nui_page_t a;
+        static nui_page_t c;
+        home(&b, (uint8_t)g);
+        bs_page(&b, &a);
+        bs_page(&b, &c);
+        gfx_rect_t r[NUI_DIRTY_MAX];
+        CHECK_EQ(nui_dirty(&a, 0u, &c, 0u, r), 0u);
+        b.l.ang.deg = 12.9f;
+        bs_page(&b, &c);
+        const unsigned k = step_matches_whole(&a, &c, "a new sample");
+        CHECK(k != NUI_DIRTY_FULL && k >= 1u && k <= 2u);
+        (void)nui_dirty(&a, 0u, &c, 0u, r);
+        for (unsigned i = 0u; i < k && k != NUI_DIRTY_FULL; ++i) {
+            /* Every box lies over a reading card, none over the band or
+             * the strip. */
+            const nui_frame_t *f = nui_frame((uint8_t)g);
+            CHECK(r[i].y >= f->body_y - NUI_DIRTY_PAD);
+            CHECK(r[i].y + r[i].h <= f->strip_y);
+        }
     }
 }
 
@@ -198,25 +206,27 @@ static void run_ticks(bs_t *b, int ticks, float q0, float dq, bool flick,
         nui_draw(&shown, &cw, sdown);
         if (memcmp(s_step, s_whole,
                    (size_t)f->w * (size_t)f->h * sizeof s_step[0]) != 0) {
-            T_FAIL("tick %d: the boxes differ from the page", t);
+            T_FAIL("frame %u tick %d: the boxes differ from the page",
+                   (unsigned)shown.geo, t);
             return;
         }
     }
 }
 
-/** @brief A tick's bytes in microseconds on the bus.
- *  @param by bytes @return µs */
-static unsigned long bus_us(unsigned long by)
+/** @brief A tick's bytes in microseconds on a frame's bus.
+ *  @param geo NUI_GEO_* @param by bytes @return µs */
+static unsigned long bus_us(unsigned geo, unsigned long by)
 {
-    return by * 1000000u / BUS_BPS;
+    return by * 1000000u
+           / (geo == NUI_GEO_ROUND ? BUS_ROUND_BPS : BUS_RECT_BPS);
 }
 
 /** @brief A new sample every tick, q level (0.88g to 0.98g), steep (0.60g
  *  to 0.85g, its line's two decimals new each tick) and too steep, with
  *  and without the finger pressing, sliding and lifting each tick, linked
  *  and not, calibrated and not: each tick sends part of the frame, never
- *  the whole, a press and a sample never in the same tick, the
- *  worst tick under 15ms on the bus; 50 ticks without a sample send
+ *  the whole, a press and a sample never in the same tick, each frame's
+ *  worst tick under 15ms on its bus; 50 ticks without a sample send
  *  nothing. */
 TEST_CASE(the_cadence_is_one_redraw_per_sample)
 {
@@ -226,35 +236,37 @@ TEST_CASE(the_cadence_is_one_redraw_per_sample)
     } bands[] = {
         { 0.88f, 0.002f }, { 0.60f, 0.005f }, { 0.20f, 0.005f },
     };
-    unsigned long worst = 0u;
-    for (unsigned v = 0u; v < 4u * 3u * 2u; ++v) {
-        static bs_t b;
-        home(&b);
-        b.l.ang.cal = (v & 1u) != 0u;
-        b.l.linked = (v & 2u) != 0u;
-        const unsigned band = v / 4u % 3u;
-        const bool press = v >= 12u;
-        run_t r;
-        run_ticks(&b, 50, bands[band].q0, bands[band].dq, false, press,
-                  &r);
-        CHECK_EQ(r.full, 0u);
-        CHECK_EQ(r.sent, 50u);
-        CHECK(press || r.late == 0u);
-        worst = r.worst > worst ? r.worst : worst;
-        static nui_page_t was;
-        static nui_page_t now;
-        bs_page(&b, &was);
-        for (int t = 1; t <= 50; ++t) {
-            b.now += TICK_MS;
-            bs_page(&b, &now);
-            gfx_rect_t d[NUI_DIRTY_MAX];
-            CHECK_EQ(nui_dirty(&was, 0u, &now, 0u, d), 0u);
+    for (unsigned g = 0u; g < (unsigned)NUI_GEO_N; ++g) {
+        unsigned long worst = 0u;
+        for (unsigned v = 0u; v < 4u * 3u * 2u; ++v) {
+            static bs_t b;
+            home(&b, (uint8_t)g);
+            b.l.ang.cal = (v & 1u) != 0u;
+            b.l.linked = (v & 2u) != 0u;
+            const unsigned band = v / 4u % 3u;
+            const bool press = v >= 12u;
+            run_t r;
+            run_ticks(&b, 50, bands[band].q0, bands[band].dq, false, press,
+                      &r);
+            CHECK_EQ(r.full, 0u);
+            CHECK_EQ(r.sent, 50u);
+            CHECK(press || r.late == 0u);
+            worst = r.worst > worst ? r.worst : worst;
+            static nui_page_t was;
+            static nui_page_t now;
+            bs_page(&b, &was);
+            for (int t = 1; t <= 50; ++t) {
+                b.now += TICK_MS;
+                bs_page(&b, &now);
+                gfx_rect_t d[NUI_DIRTY_MAX];
+                CHECK_EQ(nui_dirty(&was, 0u, &now, 0u, d), 0u);
+            }
         }
+        const unsigned long us = bus_us(g, worst);
+        printf("      frame %u: worst tick %lu bytes, %lu.%02lums on the "
+               "bus\n", g, worst, us / 1000u, us % 1000u / 10u);
+        CHECK(us < 15000u);
     }
-    const unsigned long us = bus_us(worst);
-    printf("      worst tick %lu bytes, %lu.%02lums on the bus\n", worst,
-           us / 1000u, us % 1000u / 10u);
-    CHECK(us < 15000u);
 }
 
 /** @brief q that flickers across 0.87g or 0.50g holds the hinge's band:
@@ -262,14 +274,16 @@ TEST_CASE(the_cadence_is_one_redraw_per_sample)
  *  0.01g past it on the other side. */
 TEST_CASE(the_hinge_band_holds_across_its_threshold)
 {
-    static bs_t b;
-    run_t r;
-    home(&b);
-    run_ticks(&b, 40, 0.865f, 0.01f, true, false, &r);   /* 0.87g */
-    CHECK_EQ(r.full, 0u);
-    home(&b);
-    run_ticks(&b, 40, 0.495f, 0.01f, true, true, &r);    /* 0.50g */
-    CHECK_EQ(r.full, 0u);
+    for (unsigned g = 0u; g < (unsigned)NUI_GEO_N; ++g) {
+        static bs_t b;
+        run_t r;
+        home(&b, (uint8_t)g);
+        run_ticks(&b, 40, 0.865f, 0.01f, true, false, &r);   /* 0.87g */
+        CHECK_EQ(r.full, 0u);
+        home(&b, (uint8_t)g);
+        run_ticks(&b, 40, 0.495f, 0.01f, true, true, &r);    /* 0.50g */
+        CHECK_EQ(r.full, 0u);
+    }
     /* The band on show: OK holds to 0.86g, STEEP holds to 0.88g; STEEP
      * holds to 0.49g, TOO STEEP to 0.51g.  Calibrated, STEEP and TOO
      * STEEP add LEVEL THE HINGE: one item more than OK. */
@@ -285,8 +299,9 @@ TEST_CASE(the_hinge_band_holds_across_its_threshold)
         false, false, false, false, false, false, false, true, true, false,
         false,
     };
+    static bs_t b;
     static nui_page_t p;
-    home(&b);
+    home(&b, NUI_GEO_ROUND);
     bs_page(&b, &p);
     const unsigned n_ok = p.n;
     for (size_t i = 0u; i < sizeof path / sizeof path[0]; ++i) {
@@ -333,30 +348,32 @@ TEST_CASE(a_press_goes_before_the_sample)
  *  falls under 0.87g and 0.50g, and back. */
 TEST_CASE(stale_and_hinge_transitions_redraw_exactly)
 {
-    static bs_t b;
-    static nui_page_t a;
-    static nui_page_t c;
-    home(&b);
-    bs_page(&b, &a);
-    b.l.ang.have = false;                 /* no frame for 100ms */
-    bs_page(&b, &c);
-    CHECK(step_matches_whole(&a, &c, "stale") != 0u);
-    a = c;
-    b.l.ang.have = true;
-    bs_page(&b, &c);
-    CHECK(step_matches_whole(&a, &c, "fresh again") != 0u);
-    a = c;
-    b.l.ang.q = 0.62f;                    /* steep */
-    bs_page(&b, &c);
-    CHECK(step_matches_whole(&a, &c, "steep") != 0u);
-    a = c;
-    b.l.ang.q = 0.31f;                    /* too steep */
-    bs_page(&b, &c);
-    CHECK(step_matches_whole(&a, &c, "too steep") != 0u);
-    a = c;
-    b.l.ang.q = 0.98f;
-    bs_page(&b, &c);
-    CHECK(step_matches_whole(&a, &c, "level again") != 0u);
+    for (unsigned g = 0u; g < (unsigned)NUI_GEO_N; ++g) {
+        static bs_t b;
+        static nui_page_t a;
+        static nui_page_t c;
+        home(&b, (uint8_t)g);
+        bs_page(&b, &a);
+        b.l.ang.have = false;                 /* no frame for 100ms */
+        bs_page(&b, &c);
+        CHECK(step_matches_whole(&a, &c, "stale") != 0u);
+        a = c;
+        b.l.ang.have = true;
+        bs_page(&b, &c);
+        CHECK(step_matches_whole(&a, &c, "fresh again") != 0u);
+        a = c;
+        b.l.ang.q = 0.62f;                    /* steep */
+        bs_page(&b, &c);
+        CHECK(step_matches_whole(&a, &c, "steep") != 0u);
+        a = c;
+        b.l.ang.q = 0.31f;                    /* too steep */
+        bs_page(&b, &c);
+        CHECK(step_matches_whole(&a, &c, "too steep") != 0u);
+        a = c;
+        b.l.ang.q = 0.98f;
+        bs_page(&b, &c);
+        CHECK(step_matches_whole(&a, &c, "level again") != 0u);
+    }
 }
 
 /** @brief A tap's pressed look redraws its button only; another layout is

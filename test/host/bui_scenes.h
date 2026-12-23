@@ -1,8 +1,9 @@
 /*
- * The round node's bench-style screens in fixed states
+ * The touch nodes' bench-style screens in fixed states
  * (firmware/node/main/node_bui*.c), reached through the taps a user gives
  * where a tap reaches them: the scenes render_bnode.c draws into
- * docs/img/rnode-*.png and test_node_bui checks on the glass.
+ * docs/img/rnode-*.png and ws169-*.png and test_node_bui checks on the
+ * glass.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -37,6 +38,14 @@ static const nscan_part_t k_bs_parts[] = {
     { 0x20u, "TCA9554" }, { 0x51u, "PCF85063" }, { 0x6Bu, "QMI8658" },
 };
 
+/** @brief The frame the scenes are built for: NUI_GEO_*. */
+static uint8_t g_bs_geo = NUI_GEO_ROUND;
+
+/** @brief The 1.69's parts. */
+static const nscan_part_t k_bs_parts169[] = {
+    { 0x15u, "CST816" }, { 0x51u, "PCF85063" }, { 0x6Bu, "QMI8658" },
+};
+
 /**
  * @brief A node started at 0ms in a role: shunt 125µΩ, AUTO, no name.
  * @param b    the scene
@@ -52,8 +61,8 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     nb_init(&b->s, &v, role,
             (uint8_t)(NCORE_ROLE_BIT(RCNODE_ROLE_POWER)
                       | NCORE_ROLE_BIT(RCNODE_ROLE_ANGLE)),
-            k_bs_parts, sizeof k_bs_parts / sizeof k_bs_parts[0],
-            NUI_GEO_ROUND, 0u);
+            g_bs_geo == NUI_GEO_ROUND ? k_bs_parts : k_bs_parts169,
+            sizeof k_bs_parts / sizeof k_bs_parts[0], g_bs_geo, 0u);
     nb_live_t *l = &b->l;
     l->lang = lang;
     l->linked = true;
@@ -63,7 +72,9 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     l->ble_name = role == RCNODE_ROLE_ANGLE ? "rcbench-ang-3A10"
                                             : "rcbench-pwr-3A10";
     l->version = "0.24.0";
-    l->board = "WAVESHARE 1.85";
+    l->board = g_bs_geo == NUI_GEO_ROUND ? "WAVESHARE 1.85"
+                                         : "WAVESHARE 1.69";
+    l->cell_mv = 4087u;
     b->now = 3000u;
 }
 
@@ -169,6 +180,17 @@ static void bs_row(bs_t *b, uint8_t row)
  */
 static void bs_type(bs_t *b, const char *t)
 {
+    if (b->s.geo != NUI_GEO_ROUND) {
+        /* The 1.69 has no keys to type with: the text is set, the cursor
+         * after it, as - + < > leave it. */
+        size_t len = strlen(t);
+        len = len > RCNODE_UNAME_MAX ? RCNODE_UNAME_MAX : len;
+        memcpy(b->s.buf, t, len);
+        b->s.buf[len] = '\0';
+        b->s.cur = (uint8_t)(len < RCNODE_UNAME_MAX ? len
+                                                     : RCNODE_UNAME_MAX - 1u);
+        return;
+    }
     for (; *t != '\0'; ++t) {
         (void)bs_tap(b, (uint16_t)(NB_A_CHAR + (uint8_t)*t));
     }
@@ -206,6 +228,7 @@ static const char *const k_bs_names[] = {
     "setup-range", "setup-light-pick", "setup-axis", "setup-arc",
     "setup-dim", "setup-shunt", "setup-shunt-refused", "setup-length",
     "setup-name", "setup-name-digits", "setup-scan", "setup-leave",
+    "setup-battery",
     "cal-step", "cal-moved", "cal-warming", "cal-taken",
     "cal-edge", "cal-result",
     "cal-refused",
@@ -215,6 +238,23 @@ static const char *const k_bs_names[] = {
 
 /** @brief The scenes' count. */
 #define BS_N (sizeof k_bs_names / sizeof k_bs_names[0])
+
+/**
+ * @brief Whether a scene is drawn on a frame: the round glass has no
+ *        BATTERY page; the 1.69 steps values, so it has neither the
+ *        keyboard's pages nor a typed value out of range.
+ * @param name the scene
+ * @param geo  nui_geo_t
+ * @return true when it is drawn
+ */
+static inline bool bs_on_frame(const char *name, uint8_t geo)
+{
+    if (geo == NUI_GEO_ROUND) {
+        return strcmp(name, "setup-battery") != 0;
+    }
+    return strcmp(name, "setup-name-digits") != 0
+           && strcmp(name, "setup-shunt-refused") != 0;
+}
 
 /**
  * @brief The power popups' scenes.
@@ -447,11 +487,15 @@ static int bs_scene(const char *name, uint8_t lang, bs_t *b)
         }
         return 0;
     }
+    if (strcmp(name, "setup-battery") == 0) {
+        (void)bs_tap(b, NB_A_TILE + NB_T_BATT);
+        return 0;
+    }
     if (strcmp(name, "setup-scan") == 0) {
         nscan_t r;
         memset(&r, 0, sizeof r);
         r.done = true;
-        bs_mark(&r, 0x20u, false, false);
+        bs_mark(&r, g_bs_geo == NUI_GEO_ROUND ? 0x20u : 0x15u, false, false);
         bs_mark(&r, 0x40u, true, false);
         bs_mark(&r, 0x48u, false, true);
         bs_mark(&r, 0x51u, false, false);

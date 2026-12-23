@@ -408,6 +408,13 @@ target_include_directories(test_node_ang_rcal PRIVATE
 # The round GUI for nodes: scenes a node builds drawn at 360 x 360.
 rcbench_suite(dk518_scene)
 # The power node's values' model alone, without the 320 x 240 drawing.
+# The Waveshare ESP32-S3-Touch-LCD-1.69's pin table, read through the node
+# core's nc_board.h with the board's Kconfig choice from a stand-in
+# sdkconfig.h.
+rcbench_suite(nc_board_ws169)
+target_include_directories(test_nc_board_ws169 PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/ws169"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 rcbench_suite(node_vmodel)
 target_sources(test_node_vmodel PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")

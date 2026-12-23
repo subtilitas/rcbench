@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ncore_policy.h"
 #include "node_setup.h"
 #include "node_ui.h"
 #include "ui_theme.h"
@@ -24,6 +25,10 @@
 /** @brief A reading card's height and the gap under it, px. @{ */
 #define CARD_H   50
 #define CARD_GAP 3 /**< under it */
+#define RECT_CARD_H   36 /**< the 1.69's: no bar, so the number keeps
+                              its 30px */
+#define RECT_CARD_GAP 2  /**< under it */
+#define BATT_CARD_H   68 /**< BATTERY's card */
 /** @} */
 /** @brief A text line's height, px: 8x16. */
 #define LINE_H 16
@@ -132,6 +137,8 @@ typedef struct {
 static const boot_geo_t k_boot[NUI_GEO_N] = {
     [NUI_GEO_ROUND] = { 34, 36, 78, 102, 126, 150, 180, 204, 56, 240, 22,
                         NUI_FONT_10 },
+    [NUI_GEO_RECT]  = { 8, 34, 44, 66, 88, 112, 142, 168, 62, 228, 20,
+                        NUI_FONT_10 },
 };
 
 /** @brief The role's name on the boot screen: POWER NODE, ANGLE NODE; the
@@ -210,6 +217,9 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     static const dial_text_id_t k_lab[NV_Q_N] = { DIAL_L_VOLT, DIAL_L_CURR,
                                                   DIAL_L_PWR };
     const nui_frame_t *f = nui_frame(p->geo);
+    const bool rect = p->geo == NUI_GEO_RECT;
+    const int card_h = rect ? RECT_CARD_H : CARD_H;
+    const int card_p = card_h + (rect ? RECT_CARD_GAP : CARD_GAP);
     const uint8_t lang = l->lang;
     char t[NUI_TXT];
     nb_title(s, l, t, sizeof t);
@@ -218,15 +228,15 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     const int64_t full[NV_Q_N] = { vfs, l->fs_ma,
                                    (int64_t)l->fs_ma * vfs / 1000 };
     for (int q = 0; q < NV_Q_N; ++q) {
-        const int y = f->body_y + q * (CARD_H + CARD_GAP);
+        const int y = f->body_y + q * card_p;
         int x0 = 0;
         int x1 = 0;
-        if (!nui_span(f, y, y + CARD_H, &x0, &x1)) {
+        if (!nui_span(f, y, y + card_h, &x0, &x1)) {
             continue;
         }
         nui_item_t *it = nui_add(p, NUI_K_HERO,
                                  gfx_rect_make(x0 + 2, y, x1 - x0 - 4,
-                                               CARD_H), 0u);
+                                               card_h), 0u);
         nui_copy(it->text, sizeof it->text, nb_tx(lang, k_lab[q]));
         it->ink = k_ink[q];
         it->font = NUI_FONT_N32;
@@ -246,7 +256,7 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                      q == NV_Q_V ? "min"
                      : lang == RCNODE_LANG_DE ? "max" : "pk", v);
         }
-        it->v2 = 1;
+        it->v2 = rect ? 0 : 1;
         it->v = ok ? permille(l->f.val[q], full[q]) : 0;
     }
     uint8_t ink = UI_C_TEXT_DIM;
@@ -274,8 +284,8 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         note = line;
         ink = UI_C_TEXT_DIM;
     }
-    nui_line(p, f->body_y + 3 * (CARD_H + CARD_GAP), LINE_H, note,
-             NUI_FONT_8, ink);
+    nui_line(p, f->body_y + 3 * card_p, rect ? 12 : LINE_H, note,
+             rect ? NUI_FONT_6 : NUI_FONT_8, ink);
     const nui_btn_t b = { nb_tx(lang, DIAL_N_MAXMIN), NB_A_PEAKS, 0u, 0u };
     nui_strip(p, &b, 1u);
 }
@@ -342,7 +352,8 @@ static void page_hub(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     band(p, l, ns_text(lang, NS_TX_SETUP), true);
     uint8_t tiles[NB_T_N];
     const unsigned n = nb_tiles(s, tiles);
-    const unsigned cols = n > 1u ? 2u : 1u;
+    /* The 1.69's 5 tiles stand in 2 rows of 3. */
+    const unsigned cols = n > 4u ? 3u : n > 1u ? 2u : 1u;
     const unsigned rows = (n + cols - 1u) / cols;
     const int th = (f->body_y2 - f->body_y - (int)(rows - 1u) * f->gap)
                    / (int)(rows > 1u ? rows : 2u);
@@ -367,7 +378,11 @@ static void page_hub(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                                                    y, tw, th),
                                      (uint16_t)(NB_A_TILE + t));
             nui_copy(it->text, sizeof it->text, name);
-            nui_copy(it->sub, sizeof it->sub, line);
+            /* The 1.69's tiles are 88px wide: the name alone, but
+             * CALIBRATE's state. */
+            if (p->geo == NUI_GEO_ROUND) {
+                nui_copy(it->sub, sizeof it->sub, line);
+            }
             it->font = f->font;
             if (t == NB_T_CAL) {
                 naf_value(lang, 'c', l->ang.cal ? 1u : 0u, it->sub,
@@ -418,7 +433,9 @@ static void page_list(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     unsigned pg = 1u;
     const unsigned per = nb_page_rows(s, n, &pg);
     const bool paged = n > per;
-    (void)nui_list(p, f->body_y, paged ? f->body_y2 - f->pitch : f->body_y2,
+    /* PAGE takes a row over the strip where that holds 2 targets. */
+    const bool third = paged && nui_strip_max(f) < 3u;
+    (void)nui_list(p, f->body_y, third ? f->body_y2 - f->pitch : f->body_y2,
                    rows, n, s->top, NB_A_ROW, NUI_K_ROW);
     nui_btn_t b[2];
     char more[NUI_TXT];
@@ -513,7 +530,7 @@ static void page_leave(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     uint8_t rows[NRF_ROW_N];
     unsigned n = nb_changed(s, rows);
     int y = f->tag_y + 46;
-    const int by = f->body_y2 - f->tap;
+    const int by = nui_strip_max(f) < 3u ? f->body_y2 - f->tap : f->strip_y;
     if (s->role_edit != s->role) {
         char b[NUI_TXT * 2];
         snprintf(b, sizeof b, "%s: %s > %s", nb_tx(lang, DIAL_N_ROLE),
@@ -542,6 +559,43 @@ static void page_leave(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         { ns_text(lang, NS_TX_SAVE), NB_A_SAVE, NB_C_SEL, 0u },
     };
     nui_buttons(p, by, b, 3u);
+}
+
+/** @brief BATTERY, the 1.69 alone: the cell in mV as read over the last
+ *  200ms, its charge, and the charger's limit on the cell's size.  The
+ *  board has no pin that tells of USB, so the page reads the same with and
+ *  without it.  @param l the readings @param p the page */
+static void page_batt(const nb_live_t *l, nui_page_t *p)
+{
+    const nui_frame_t *f = nui_frame(p->geo);
+    const uint8_t lang = l->lang;
+    band(p, l, nb_tx(lang, DIAL_N_TILE_BATT), true);
+    int x0 = 0;
+    int x1 = 0;
+    (void)nui_span(f, f->body_y, f->body_y + BATT_CARD_H, &x0, &x1);
+    nui_item_t *it = nui_add(p, NUI_K_HERO,
+                             gfx_rect_make(x0 + 2, f->body_y, x1 - x0 - 4,
+                                           BATT_CARD_H), 0u);
+    nui_copy(it->text, sizeof it->text, nb_tx(lang, DIAL_N_CELL));
+    it->font = NUI_FONT_N32;
+    it->sfont = NUI_FONT_12;
+    it->flags = NUI_F_LEFT;
+    nui_copy(it->unit, sizeof it->unit, "mV");
+    if (l->cell_mv == NCORE_BAT_ERR) {
+        nui_copy(it->val, sizeof it->val, "--");
+        it->ink = UI_C_WARN;
+    } else {
+        snprintf(it->val, sizeof it->val, "%u", (unsigned)l->cell_mv);
+        it->ink = l->cell_mv < NCORE_BAT_LOW_MV ? UI_C_WARN : UI_C_VOLT;
+    }
+    static const dial_text_id_t k_line[3] = {
+        DIAL_N_CHARGE_1, DIAL_N_CHARGE_2, DIAL_N_CHARGE_3,
+    };
+    for (int i = 0; i < 3; ++i) {
+        nui_line(p, f->body_y + BATT_CARD_H + 5 + i * 17, LINE_H,
+                 nb_tx(lang, k_line[i]), NUI_FONT_8, UI_C_WARN);
+    }
+    nui_strip(p, NULL, 0u);
 }
 
 void nb_page(const nb_t *s, const nb_live_t *l, uint32_t now_ms,
@@ -585,6 +639,9 @@ void nb_page(const nb_t *s, const nb_live_t *l, uint32_t now_ms,
         return;
     case NB_CAL:
         nb_page_cal(s, l, p);
+        return;
+    case NB_BATT:
+        page_batt(l, p);
         return;
     case NB_LEAVE:
         page_leave(s, l, p);

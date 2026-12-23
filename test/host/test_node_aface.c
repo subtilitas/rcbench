@@ -33,6 +33,21 @@ TEST_CASE(the_travel_is_length_times_sine_rounded_to_a_tenth)
     CHECK_EQ(naf_edge_mm10(NAN, 60u), 0);
 }
 
+/** @brief LENGTH is 0 or 10 to 500mm: 1mm steps to 100mm, 5mm above. */
+TEST_CASE(length_is_0_or_10_to_500mm_by_1mm_then_5mm)
+{
+    CHECK_EQ(naf_len_turn(0u, 1), 10u);
+    CHECK_EQ(naf_len_turn(10u, -1), 0u);
+    CHECK_EQ(naf_len_turn(0u, -3), 0u);
+    CHECK_EQ(naf_len_turn(55u, 5), 60u);
+    CHECK_EQ(naf_len_turn(100u, 1), 105u);
+    CHECK_EQ(naf_len_turn(105u, -1), 100u);
+    CHECK_EQ(naf_len_turn(100u, -1), 99u);
+    CHECK_EQ(naf_len_turn(103u, -1), 100u);
+    CHECK_EQ(naf_len_turn(0u, 1000), 500u);
+    CHECK_EQ(naf_len_turn(500u, -1000), 0u);
+}
+
 /** @brief A stored setting outside its choices reads as the default. */
 TEST_CASE(stored_settings_out_of_their_choices_read_as_the_defaults)
 {
@@ -169,6 +184,7 @@ TEST_CASE(full_scale_and_scan_lines)
 int main(void)
 {
     RUN(the_travel_is_length_times_sine_rounded_to_a_tenth);
+    RUN(length_is_0_or_10_to_500mm_by_1mm_then_5mm);
     RUN(stored_settings_out_of_their_choices_read_as_the_defaults);
     RUN(calibrate_names_the_edges_with_usb_c_down);
     RUN(calibrate_names_follow_the_lifted_side);

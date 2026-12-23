@@ -73,6 +73,8 @@ typedef struct {
     bool        rssi_ok;   /**< rssi holds */
     int8_t      rssi;      /**< the link's RSSI, dBm */
     uint16_t    batt_mv;   /**< the cell, mV */
+    uint16_t    cell_mv;   /**< BATTERY's cell: the mean of the last 200ms,
+                                mV, NCORE_BAT_ERR without a reading */
     const char *ble_name;  /**< the BLE name, "rcbench-pwr-3A10"; NULL or
                                 "" before the BLE host knows it */
     const char *version;   /**< the firmware's version, "0.23.18" */

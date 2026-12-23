@@ -145,6 +145,15 @@ bool naf_set_mend(naf_set_t *s);
 uint8_t naf_arc_deg(unsigned i);
 
 /**
+ * @brief LENGTH moved by steps: 0 and 10 next to each other, 1mm a step up
+ *        to 100mm, 5mm a step above, 500mm at most.
+ * @param mm the LENGTH
+ * @param n  the steps, up above 0
+ * @return the LENGTH
+ */
+uint16_t naf_len_turn(uint16_t mm, int32_t n);
+
+/**
  * @brief The acc_cal face of a CALIBRATE step.
  * @param step 0 to NAF_CAL_STEPS - 1
  * @return acc_cal_face_id_t; -1 for another step

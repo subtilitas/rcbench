@@ -3,18 +3,20 @@
 
 The screens are the bench-style pages of firmware/node/main/node_bui*.c
 from the fixed states in test/host/bui_scenes.h (test/host/render_bnode.c),
-drawn by nui_draw(): on the Waveshare ESP32-S3-Touch-LCD-1.85 at 360 x 360.
-A PNG (Portable Network Graphics) image is written for each screen as the
-node's frame holds it: English into docs/img/rnode-<scene>.png, German into
-docs/img/de/.
+drawn by nui_draw(): on the Waveshare ESP32-S3-Touch-LCD-1.85 at 360 x 360
+and on the Waveshare ESP32-S3-Touch-LCD-1.69 at 280 x 240.  A PNG (Portable
+Network Graphics) image is written for each screen as the node's frame holds
+it: English into docs/img/rnode-<scene>.png and docs/img/ws169-<scene>.png,
+German into docs/img/de/.
 
-    python3 tools/render_rnode.py                 # every screen
-    python3 tools/render_rnode.py meter -o /tmp/m.png --lang de
+    python3 tools/render_rnode.py                 # every screen, every board
+    python3 tools/render_rnode.py meter -o /tmp/m.png --lang de --board ws185
+    python3 tools/render_rnode.py --board ws169 angle
     python3 tools/render_rnode.py --check         # the committed images match
 
 --check compares pixels, not encoded bytes, and fails on any difference.
-That every text and every target fits the glass (inside radius 174) is
-test_node_bui's, in the host suite.
+That every text and every target fits the glass (inside radius 174 on
+the 1.85, inside the rounded outline on the 1.69) is test_node_bui's, in the host suite.
 
 SPDX-License-Identifier: MIT
 """
@@ -127,6 +129,7 @@ SCENES = {
     "setup-name": "NAME's keyboard, 4 characters in",
     "setup-name-digits": "NAME's keyboard on its digits page",
     "setup-scan": "I2C SCAN of the board's bus, its own parts named",
+    "setup-battery": "BATTERY: the cell in mV, the charger's limit",
     "setup-leave": "UNSAVED CHANGES: STAY, DISCARD, SAVE",
     "cal-step": "CALIBRATE step 3 of 6, held still 1.2s of 2s",
     "cal-moved": "CALIBRATE begun again 0.3s ago: MOVED 11mg in amber",
@@ -146,8 +149,16 @@ SCENES = {
 
 LANGS = {"en": ".", "de": "de"}
 
-# The images' name starts with it.
-PREFIX = "rnode"
+# The scenes a frame does not draw (bui_scenes.h, bs_on_frame()): the round
+# 1.85 has no BATTERY page; the 1.69 steps values and does not type them.
+ROUND_SKIP = {"setup-battery"}
+RECT_SKIP = {"setup-name-digits", "setup-shunt-refused"}
+
+# board -> (image prefix, the renderer's frame, its scenes).
+BOARDS = {
+    "ws185": ("rnode", "round", [n for n in SCENES if n not in ROUND_SKIP]),
+    "ws169": ("ws169", "rect", [n for n in SCENES if n not in RECT_SKIP]),
+}
 
 
 def build(tmp: pathlib.Path, sources: list[str], name: str) -> pathlib.Path:
@@ -171,7 +182,8 @@ def build(tmp: pathlib.Path, sources: list[str], name: str) -> pathlib.Path:
     return exe
 
 
-def render(exe: pathlib.Path, tmp: pathlib.Path, name: str, lang: str):
+def render(exe: pathlib.Path, tmp: pathlib.Path, name: str, lang: str,
+           board: str = "ws185"):
     """Render one scene.
 
     Args:
@@ -179,13 +191,15 @@ def render(exe: pathlib.Path, tmp: pathlib.Path, name: str, lang: str):
         tmp: A folder for the PPM (portable pixmap) file.
         name: The scene, a key of SCENES.
         lang: "en" or "de".
+        board: A key of BOARDS.
 
     Returns:
         The scene as an RGB (red, green, blue) image.
     """
     from PIL import Image
-    ppm = tmp / f"{name}-{lang}.ppm"
-    subprocess.run([str(exe), str(ppm), name, lang], check=True)
+    ppm = tmp / f"{board}-{name}-{lang}.ppm"
+    subprocess.run([str(exe), str(ppm), name, lang, BOARDS[board][1]],
+                   check=True)
     return Image.open(ppm).convert("RGB")
 
 
@@ -229,7 +243,7 @@ def main() -> int:
     """
     ap = argparse.ArgumentParser()
     ap.add_argument("scenes", nargs="*",
-                    help="subset of the scenes (default: all)")
+                    help="subset of the board's scenes (default: all)")
     ap.add_argument("-o", "--output", type=pathlib.Path,
                     help="write a single scene here instead of docs/img/")
     ap.add_argument("--dir", type=pathlib.Path,
@@ -237,6 +251,8 @@ def main() -> int:
     ap.add_argument("--lang", choices=sorted(LANGS) + ["all"], default="all",
                     help="language to render (default: all; German images "
                          "go to docs/img/de/)")
+    ap.add_argument("--board", choices=sorted(BOARDS) + ["all"],
+                    default="all", help="board to render (default: all)")
     ap.add_argument("--check", action="store_true",
                     help="fail if any render differs from the committed "
                          "image")
@@ -250,28 +266,34 @@ def main() -> int:
         sys.exit("Pillow is required: pip install pillow")
 
     langs = list(LANGS) if args.lang == "all" else [args.lang]
+    boards = list(BOARDS) if args.board == "all" else [args.board]
     for name in args.scenes:
         if name not in SCENES:
             sys.exit(f"unknown scene {name!r}")
-    if args.output and (len(args.scenes) != 1 or len(langs) != 1):
-        sys.exit("--output takes exactly one scene and one --lang")
+    if args.output and (len(args.scenes) != 1 or len(langs) != 1
+                        or len(boards) != 1):
+        sys.exit("--output takes exactly one scene, one --lang and one "
+                 "--board")
 
     failed = False
     with tempfile.TemporaryDirectory() as td:
         tmp = pathlib.Path(td)
         exe = build(tmp, SOURCES, "render_bnode")
-        for lang in langs:
-            for name in args.scenes or SCENES:
-                out = args.output or (args.dir / LANGS[lang]
-                                      / f"{PREFIX}-{name}.png")
-                shown = f"{LANGS[lang]}/{out.name}".lstrip("./")
-                image = render(exe, tmp, name, lang)
-                if args.check:
-                    failed |= not compare(out, shown, image)
-                    continue
-                out.parent.mkdir(parents=True, exist_ok=True)
-                image.save(out)
-                print(f"wrote {out}")
+        for board in boards:
+            prefix, _, scenes = BOARDS[board]
+            wanted = [n for n in (args.scenes or scenes) if n in scenes]
+            for lang in langs:
+                for name in wanted:
+                    out = args.output or (args.dir / LANGS[lang]
+                                          / f"{prefix}-{name}.png")
+                    shown = f"{LANGS[lang]}/{out.name}".lstrip("./")
+                    image = render(exe, tmp, name, lang, board)
+                    if args.check:
+                        failed |= not compare(out, shown, image)
+                        continue
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    image.save(out)
+                    print(f"wrote {out}")
     if failed:
         print("\nRun tools/render_rnode.py and review the new images.",
               file=sys.stderr)

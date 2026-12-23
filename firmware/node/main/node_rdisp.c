@@ -1,11 +1,20 @@
 /**
  * @file node_rdisp.c
- * @brief The touch-face board's screen and touch: the `disp` task that
+ * @brief The touch-face boards' screen and touch: the `disp` task that
  *        reads the touch controller, keeps the values (node_vmodel.h) and
  *        the run's totals (node_graph.h), and draws the screen the
  *        screens' state picks: on the Waveshare ESP32-S3-Touch-LCD-1.85
  *        the bench-style pages (node_bui.h) with nui_draw() at 360 x 360,
- *        their targets found under the finger (nui_touch_step()).
+ *        their targets found under the finger (nui_touch_step()); on the
+ *        Waveshare ESP32-S3-Touch-LCD-1.69 the same pages at 280 x 240.
+ *
+ * The 1.69 differs from the 1.85 described below in its parts: the CST816
+ * sits on the board's one I2C bus (node_board_i2c(), IO11 SDA, IO10 SCL),
+ * its portrait points turned into the landscape frame (NC_TP_ROTATION); a
+ * whole frame has 134,400 bytes, 26.9ms on the SPI bus at 40MHz, 5MB/s
+ * (arithmetic, not measured); the LED strip's data is IO44 on the pad RX;
+ * and BATTERY in SETUP shows the cell in mV: read on every step while it is
+ * open, the mean of each 200ms on screen.
  *
  * The `pwr` task hands every closed window to node_disp_window(), every
  * accumulator packet and its calibration to node_disp_acc() and every
@@ -71,10 +80,15 @@
 #include "node_bui.h"
 #include "nc_lcd.h"
 #include "nc_touch.h"
+#include "ncore_policy.h"
 #include "node_graph.h"
 #include "node_light.h"
 #include "node_rface.h"
 #include "node_roles.h"
+#if CONFIG_RCNODE_BOARD_WS169
+#include "nc_power.h"
+#include "touch_map.h"
+#endif
 
 /** @brief The task's period, ms, and its stack and priority. @{ */
 #define DISP_TICK_MS 20u
@@ -89,10 +103,15 @@
 /** @} */
 _Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
                "an I2C timeout under one tick ends every read");
-/** @brief The screens' frame. */
+/** @brief The screens' frame, and the board's line. @{ */
+#if CONFIG_RCNODE_BOARD_WS169
+#define SCREEN_GEO NUI_GEO_RECT
+#define BOARD_LINE "WAVESHARE 1.69" /**< its line */
+#else
 #define SCREEN_GEO NUI_GEO_ROUND
-/** @brief The board's line on the boot screen. */
-#define BOARD_LINE "WAVESHARE 1.85"
+#define BOARD_LINE "WAVESHARE 1.85" /**< its line */
+#endif
+/** @} */
 /** @brief The CST816's auto-sleep register; 1 keeps it awake. */
 #define TP_REG_NO_SLEEP 0xFEu
 /** @brief A pack reading at or above this sets the voltage ring's
@@ -104,7 +123,11 @@ static const char *TAG = "rdisp";
 
 /** @brief The board's own parts on the I2C bus, named on I2C SCAN. */
 static const nscan_part_t k_parts[] = {
+#if CONFIG_RCNODE_BOARD_WS169
+    { NC_TP_ADDR, "CST816" },
+#else
     { NC_EXIO_ADDR, "TCA9554" },
+#endif
     { NC_RTC_ADDR, "PCF85063" },
     { NC_IMU_ADDR, "QMI8658" },
 };
@@ -141,6 +164,7 @@ static nv_frame_t     s_frame;        /**< the last frame's values */
 static int32_t        s_vref;         /**< the first pack reading, mV */
 static bool           s_adv_held;     /**< SETUP holds advertising off */
 static bool           s_ang;          /**< the angle role runs */
+static uint16_t       s_cell = NCORE_BAT_ERR; /**< BATTERY's cell, mV */
 static atomic_bool    s_owns;         /**< the round GUI draws the screen */
 
 bool node_disp_owns_screen(void)
@@ -192,12 +216,15 @@ void node_disp_lang(uint8_t lang)
 }
 
 /**
- * @brief The CST816 on its own bus: auto sleep off, then its device.  The
- *        expander reset it (node_ws185.c) before this runs.
- * @return true when it answered
+ * @brief The I2C bus the CST816 is on: the 1.69's shared one, on the 1.85
+ *        its own, opened here.
+ * @return the bus; NULL when it did not open
  */
-static bool touch_init(void)
+static i2c_master_bus_handle_t touch_bus(void)
 {
+#if NC_I2C_SHARED
+    return node_board_i2c();
+#else
     i2c_master_bus_config_t bc;
     memset(&bc, 0, sizeof bc);
     bc.i2c_port = -1;
@@ -210,6 +237,21 @@ static bool touch_init(void)
     if (i2c_new_master_bus(&bc, &bus) != ESP_OK) {
         ESP_LOGE(TAG, "touch: the I2C bus on IO%d/IO%d did not start",
                  NC_PIN_TP_SDA, NC_PIN_TP_SCL);
+        return NULL;
+    }
+    return bus;
+#endif
+}
+
+/**
+ * @brief The CST816: auto sleep off, then its device.  The board's bring-up
+ *        reset it (node_ws185.c, node_ws169.c) before this runs.
+ * @return true when it answered
+ */
+static bool touch_init(void)
+{
+    i2c_master_bus_handle_t bus = touch_bus();
+    if (bus == NULL) {
         return false;
     }
     i2c_device_config_t dc;
@@ -250,8 +292,20 @@ static bool touch_read(int *x, int *y)
     if (!nc_touch_read(&tx, &ty)) {
         return false;
     }
+#if CONFIG_RCNODE_BOARD_WS169
+    /* The controller counts on the portrait glass; the frame is turned. */
+    static const touch_map_t k_map = {
+        .src_w = NC_LCD_H, .src_h = NC_LCD_W, .rotation = NC_TP_ROTATION,
+    };
+    int16_t mx = 0;
+    int16_t my = 0;
+    touch_map_apply(&k_map, (int16_t)tx, (int16_t)ty, &mx, &my);
+    *x = mx;
+    *y = my;
+#else
     *x = tx < NC_LCD_SIZE ? (int)tx : NC_LCD_SIZE - 1;
     *y = ty < NC_LCD_SIZE ? (int)ty : NC_LCD_SIZE - 1;
+#endif
     return true;
 }
 
@@ -366,6 +420,7 @@ static void live_of(nrf_live_t *l, bool linked, uint32_t now)
     rcnode_status_t st;
     node_last_status(&st);
     l->batt_mv = st.vbat;
+    l->cell_mv = s_cell;
     l->ble_name = node_ble_name();
     l->version = esp_app_get_description()->version;
     l->board = BOARD_LINE;
@@ -499,7 +554,7 @@ static void input_step(uint32_t now)
     int y = 0;
     nui_ev_t ev;
     const bool down = touch_read(&x, &y);
-    nui_touch_step(&s_touch, &s_shown, down, x, y, &ev);
+    nui_touch_step(&s_touch, &s_shown, down, x, y, now, &ev);
     node_ws185_touch(down, 0);   /* activity */
     if (node_board_power_msg()) {
         if (ev.tap == NB_A_OFF || ev.tap == NB_A_KEEP) {
@@ -514,6 +569,34 @@ static void input_step(uint32_t now)
     }
     adv_step();
 }
+
+#if CONFIG_RCNODE_BOARD_WS169
+/**
+ * @brief BATTERY's cell: one reading a step while the page is open, the
+ *        mean of a frame's steps handed to the page.  The page opens on
+ *        its first reading.
+ * @param frame a frame's 200ms are over
+ */
+static void cell_step(bool frame)
+{
+    static uint32_t sum;
+    static uint32_t n;
+    if (!nb_on_batt(&s_nrf)) {
+        sum = n = 0u;
+        s_cell = NCORE_BAT_ERR;
+        return;
+    }
+    const uint16_t mv = nc_bat_read();
+    if (mv != NCORE_BAT_ERR) {
+        sum += mv;
+        ++n;
+    }
+    if (frame || s_cell == NCORE_BAT_ERR) {
+        s_cell = n > 0u ? (uint16_t)((sum + n / 2u) / n) : NCORE_BAT_ERR;
+        sum = n = 0u;
+    }
+}
+#endif
 
 /**
  * @brief `disp`: the faces' start, then the touch and the frames.
@@ -554,7 +637,11 @@ static void disp_task(void *arg)
         now = (uint32_t)(node_us() / 1000u);
         const bool linked = node_ble_linked();
         input_step(now);
-        if ((int32_t)(now - next_frame) >= 0) {
+        const bool frame = (int32_t)(now - next_frame) >= 0;
+#if CONFIG_RCNODE_BOARD_WS169
+        cell_step(frame);
+#endif
+        if (frame) {
             next_frame = now + FRAME_MS;
             taskENTER_CRITICAL(&s_mux);
             nv_stats_frame(&s_stats, &s_frame);

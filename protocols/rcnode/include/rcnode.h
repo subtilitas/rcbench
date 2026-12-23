@@ -365,6 +365,7 @@ typedef struct {
                                       ESP32-C6-Touch-LCD-1.47; nodes in use
                                       send it, no other board takes the
                                       number */
+#define RCNODE_BOARD_WS169   5u  /**< Waveshare ESP32-S3-Touch-LCD-1.69, 240 x 280 */
 /** @} */
 
 /**
