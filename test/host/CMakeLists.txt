@@ -233,10 +233,10 @@ endforeach()
 # and the real device against each other over a bus this suite controls.
 set(FAKES "")
 
-# Every test is stopped after 120s unless it sets its own TIMEOUT.  CTest
+# Every test is stopped after 300s unless it sets its own TIMEOUT.  CTest
 # reads the default from DartConfiguration.tcl, which include(CTest) writes
 # from DART_TESTING_TIMEOUT; the ctest default without it is 1500s.
-set(DART_TESTING_TIMEOUT 120 CACHE STRING "Default timeout of a test, in s")
+set(DART_TESTING_TIMEOUT 300 CACHE STRING "Default timeout of a test, in s")
 include(CTest)
 
 # One suite: test_<suite>.c built against the libraries under test and run
@@ -1330,7 +1330,7 @@ set_tests_properties(wa_write_script PROPERTIES
 # profiles of record, reads each result with tools/gen_esc_profiles.py and,
 # through esc_parse_dump, with esc_profile_parse(), and fails on a file the
 # two read differently.  2 fixed seeds of 1500 cases each: 6.2s measured on
-# one x86-64 host, 8.1s in the sanitizer build, stopped after 120s.
+# one x86-64 host, 8.1s in the sanitizer build, stopped after 300s.
 # Not in the coverage build: the cases follow Python's random module, and
 # the figure CI measures is what the C suites reach on any Python.
 if(NOT ENABLE_COVERAGE)
@@ -1341,7 +1341,7 @@ if(NOT ENABLE_COVERAGE)
              COMMAND ${Python3_EXECUTABLE}
                      "${CMAKE_CURRENT_SOURCE_DIR}/fuzz_parity.py"
                      $<TARGET_FILE:esc_parse_dump>)
-    set_tests_properties(esc_parity PROPERTIES TIMEOUT 120)
+    set_tests_properties(esc_parity PROPERTIES TIMEOUT 300)
 endif()
 
 # The printer engine calls memcpy(), memset(), memcmp() and strlen() of the
@@ -1371,7 +1371,7 @@ if(NOT ENABLE_COVERAGE)
                      "${CMAKE_CURRENT_SOURCE_DIR}/prn_parity.py"
                      $<TARGET_FILE:prn_parse_dump>)
     # The Python readers it runs (tools/mutate.py copies them).
-    set_tests_properties(prn_parity PROPERTIES TIMEOUT 120 REQUIRED_FILES
+    set_tests_properties(prn_parity PROPERTIES TIMEOUT 300 REQUIRED_FILES
         "${PRN_PY_TOOLS}")
 endif()
 
@@ -1387,7 +1387,7 @@ if(NOT ENABLE_COVERAGE)
              COMMAND ${Python3_EXECUTABLE}
                      "${CMAKE_CURRENT_SOURCE_DIR}/prn_bundle_parity.py"
                      $<TARGET_FILE:prn_bundle_dump>)
-    set_tests_properties(prn_bundle_parity PROPERTIES TIMEOUT 120
+    set_tests_properties(prn_bundle_parity PROPERTIES TIMEOUT 300
         REQUIRED_FILES "${PRN_PY_TOOLS}")
 endif()
 

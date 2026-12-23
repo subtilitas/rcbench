@@ -410,7 +410,7 @@ jobs:
     needs: [changes, build]
     if: needs.changes.outputs.full == 'true'
     runs-on: ubuntu-26.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -440,8 +440,9 @@ jobs:
         timeout-minutes: 15
         run: npx playwright install --with-deps chromium
 
+      # 8 to 12min, and over 15min on a slow runner.
       - name: Matrix and corpus tests
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: npm run e2e:matrix -- --shard=${{ matrix.shard }}/4
 
       - name: Keep the traces and screenshots of failed tests

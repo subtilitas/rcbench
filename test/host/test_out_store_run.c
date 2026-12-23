@@ -6,7 +6,8 @@
  *
  * Cases: a good save, one lost attempt, a failed save, the set-up in flash
  * in use again, a good record misread, a sector that does not erase in a
- * save and in the idle erase, a record of the layout before, the times.
+ * save and in the idle erase, refused windows, a record of the layout
+ * before, the times.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -408,6 +409,80 @@ TEST_CASE(a_busy_bus_holds_a_save_1000ms_at_most)
     CHECK_EQ(s_now - t0, OUT_STORE_SETTLE_MS + OUT_STORE_GAP_WAIT_MS);
 }
 
+TEST_CASE(a_refused_window_of_every_save_and_erase_loses_nothing)
+{
+    fresh();
+    unsigned erases_refused = 0u, idle_refused = 0u;
+    for (uint16_t m = 1u; m <= 40u; ++m) {
+        ask(m);
+        out_store_step_t s = OUT_STORE_IDLE;
+        do {
+            /* The window of this pass refused first: an erase or a program. */
+            const unsigned e = s_erases;
+            s_refuse = true;
+            CHECK_EQ(step(), OUT_STORE_REFUSED);
+            CHECK(R.pending && !out_store_run_failed(&R));
+            CHECK_EQ(R.save.tries, 0u);
+            CHECK_EQ(restart(), m > 1u ? (int)m - 1 : -1);
+            s_refuse = false;
+            s = step();
+            erases_refused += s_erases != e ? 1u : 0u;
+        } while (s == OUT_STORE_ERASED);
+        CHECK_EQ(s, OUT_STORE_WROTE);
+        CHECK_EQ(restart(), (int)m);
+        /* The spare sector's erase between two saves: asked for again. */
+        const unsigned e = s_erases;
+        s_refuse = true;
+        const bool wanted = R.reclaim_wanted;
+        CHECK(!out_store_run_reclaim(&R, QUIET));
+        CHECK_EQ(s_erases, e);
+        if (wanted && R.reclaim_wanted) {
+            ++idle_refused;
+            s_refuse = false;
+            (void)out_store_run_reclaim(&R, QUIET);
+            CHECK_EQ(s_erases, e + 1u);
+            CHECK_EQ(restart(), (int)m);
+        }
+        s_refuse = false;
+    }
+    CHECK(erases_refused + idle_refused > 0u);
+    CHECK(idle_refused > 0u);
+}
+
+/* The erase a save needs itself: no idle pass came between the saves. */
+TEST_CASE(a_refused_erase_of_a_save_is_asked_for_again)
+{
+    fresh();
+    unsigned refused = 0u;
+    for (uint16_t m = 1u; m <= 40u; ++m) {
+        ask(m);
+        s_refuse = true;
+        CHECK_EQ(step(), OUT_STORE_REFUSED);
+        s_refuse = false;
+        const out_store_step_t s = step();
+        if (s == OUT_STORE_ERASED) {
+            ++refused;
+            CHECK_EQ(restart(), (int)m - 1);
+            CHECK_EQ(step(), OUT_STORE_WROTE);
+        } else {
+            CHECK_EQ(s, OUT_STORE_WROTE);
+        }
+        CHECK_EQ(restart(), (int)m);
+    }
+    CHECK(refused > 0u);
+}
+
+TEST_CASE(no_configuration_loads_and_saves_nothing)
+{
+    fresh();
+    CHECK_EQ(save(7u), OUT_STORE_WROTE);
+    CHECK(!out_store_run_load(&R, NULL));
+    out_store_run_save(&R, NULL, s_now);
+    CHECK(!R.pending);
+    CHECK_EQ(step(), OUT_STORE_IDLE);
+    CHECK_EQ(restart(), 7);
+}
+
 int main(void)
 {
     RUN(a_save_is_what_a_restart_brings_back);
@@ -425,5 +500,8 @@ int main(void)
     RUN(the_supplys_wiring_is_told_from_the_live_record);
     RUN(a_refused_window_uses_no_attempt);
     RUN(a_busy_bus_holds_a_save_1000ms_at_most);
+    RUN(a_refused_window_of_every_save_and_erase_loses_nothing);
+    RUN(a_refused_erase_of_a_save_is_asked_for_again);
+    RUN(no_configuration_loads_and_saves_nothing);
     return test_summary("out_store_run");
 }

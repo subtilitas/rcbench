@@ -118,15 +118,12 @@ jobs:
       - name: Sanitizers reach the code under test
         run: python3 tools/check_sanitizers.py --check
 
-      # 240s a test in place of the 120s of test/host/CMakeLists.txt: the
-      # slowest took 22s to 30s one at a time on this runner, and 96s with 4 at
-      # once on a loaded machine.  A test with a TIMEOUT of its own keeps it.
       - name: Unit tests under sanitizers
         run: |
           cmake -S test/host -B test/host/build-san -DCMAKE_BUILD_TYPE=Debug \
             -DENABLE_SANITIZERS=ON
           cmake --build test/host/build-san -j"$(nproc)"
-          ctest --test-dir test/host/build-san -j"$(nproc)" --timeout 240 \
+          ctest --test-dir test/host/build-san -j"$(nproc)" \
             --output-on-failure
 
   host-coverage:
