@@ -53,7 +53,7 @@ string(CONCAT _rcbench_spin_new
 string(REPLACE "${_rcbench_spin}" "${_rcbench_spin_new}" _rcbench_start
        "${_rcbench_start}")
 
-# The component without its tests and without app_startup.c: that one is
+# The component without its tests and without ESP-IDF's app_startup.c: that one is
 # written below, and only when it differs, so a configure that changes
 # nothing recompiles nothing.
 file(COPY "${_rcbench_idf_rtos}" DESTINATION "${_rcbench_rtos_root}"

@@ -201,7 +201,8 @@ rcbench steht unter der MIT-Lizenz (Massachusetts Institute of Technology):
 [LICENSE](LICENSE).
 
 Die Hardware steht unter einer anderen Lizenz. Alles in `hardware/` und die
-Seite der Trägerplatine ([Carrier](docs/Carrier-de.md)) steht unter CC
+Seiten der Trägerplatine ([Carrier](docs/Carrier-de.md),
+[Den Carrier aufbauen](docs/BuildCarrier-de.md)) stehen unter CC
 BY-NC-SA 4.0 (Creative Commons Namensnennung - Nicht kommerziell - Weitergabe
 unter gleichen Bedingungen 4.0 International): die Platinen- und
 Pin-Dokumente, die Teilelisten und Bezugsquellen, die Bauteilrecherche, die

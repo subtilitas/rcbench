@@ -7,7 +7,7 @@
  * The flags are SERVO's two settings SET_SBUS_CH17 and SET_SBUS_CH18; they
  * are OFF at every start (sbus_boot()), and sbus_pass() hands their state
  * to the link module every pass of the control task.  The counts go to the
- * SERVO screen through sbus_publish().
+ * SERVO screen through sbus_counts().
  *
  * SPDX-License-Identifier: MIT
  */

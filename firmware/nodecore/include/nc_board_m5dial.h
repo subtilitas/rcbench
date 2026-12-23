@@ -5,7 +5,7 @@
  *        encoder, a button, a buzzer and a power latch.
  *
  * Pins from the M5Stack Dial v1.1's documentation, confirmed against the
- * board support package and M5GFX (RESEARCH-DIAL.md, "Pin map").  The
+ * board support package and M5GFX.  The
  * battery's reading pin is named by no source and is not used.
  *
  * Included through nc_board.h only.

@@ -120,7 +120,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What to do:**
   1. Disconnect the bench from its supply.
   2. Set the DIP switch of the USB-C trigger to 15V.
-  3. Use a charger or a power bank that offers 15V over USB-C PD.
+  3. Use a USB-C PD charger of at least 45W that offers 15V at 3A.
 - **Limit:** the line needs a PD mini that is switched on in the settings and
   answers. Without one there is no warning from the input.
 - **More:** [The input supply](Carrier.md#the-input-supply)
@@ -235,8 +235,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What to do:**
   1. On a bench wired by hand, use a charger of at least 3A at 5V and a short
      cable for the panel.
-  2. On the rbmod carrier, set the USB-C trigger to 15V and use a charger that
-     offers 15V.
+  2. On the rbmod carrier, set the USB-C trigger to 15V and use a USB-C PD
+     charger of at least 45W that offers 15V at 3A.
   3. If the start still differs, follow
      [`NO IOMCU` before the menu](#no-iomcu-before-the-menu).
 

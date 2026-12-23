@@ -1,0 +1,19 @@
+(version 1)
+# Design rules of the rbmod carrier: the least values its board file holds.
+# Compare them with the limits of the board house before an order.
+
+(rule "track width"
+    (constraint track_width (min 0.2mm)))
+
+(rule "copper clearance"
+    (constraint clearance (min 0.2mm)))
+
+(rule "copper to board edge"
+    (constraint edge_clearance (min 0.5mm)))
+
+(rule "through vias only"
+    (constraint disallow buried_via micro_via blind_via))
+
+(rule "via drill"
+    (constraint hole_size (min 0.5mm))
+    (condition "A.Type == 'Via'"))

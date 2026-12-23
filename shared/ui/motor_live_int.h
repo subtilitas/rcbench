@@ -154,8 +154,8 @@ typedef struct {
     /** @brief Whether a throttle was pending before the knob moved */
     bool          knob_had_cmd;
     float         knob_prev;            /**< slider value before the knob moved it */
-    /* A finger owned the slider at some point since knob_frame(). */
-    /** @brief Whether a finger owned the slider since knob_frame() */
+    /* A finger owned the slider at some point since motor_screen_knob_frame(). */
+    /** @brief Whether a finger owned the slider since motor_screen_knob_frame() */
     bool          knob_finger;
     /** @brief Bit per frame buffer: its title and strip were drawn */
     unsigned      drawn_mask;

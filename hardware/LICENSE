@@ -1,9 +1,10 @@
 rcbench hardware
 Copyright (c) 2026 Julian Wingert
 
-The files in hardware/ and below, and docs/Carrier.md and docs/Carrier-de.md,
-are licensed under the Creative Commons Attribution-NonCommercial-ShareAlike
-4.0 International licence (CC BY-NC-SA 4.0):
+The files in hardware/ and below, and docs/Carrier.md, docs/Carrier-de.md,
+docs/BuildCarrier.md and docs/BuildCarrier-de.md, are licensed under the
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+licence (CC BY-NC-SA 4.0):
 https://creativecommons.org/licenses/by-nc-sa/4.0/
 This covers everything for the boards and the case: board and pin documents,
 part lists and sourcing, the component research, the 3D models, the KiCad
@@ -13,6 +14,9 @@ separate licence from the copyright holder.
 
 Not covered, each under its own terms:
 
+- The symbols and footprints from KiCad's libraries inside
+  carrier/kicad/rbmod.kicad_sch and carrier/kicad/rbmod.kicad_pcb: CC BY-SA
+  4.0, with KiCad's exception for designs that use them.
 - mechanical/models/parts/m5dial.step and
   mechanical/models/parts/m5dial_nut.step: M5Stack's geometry, fitted to
   M5Stack's Dial mesh, MIT licence, mechanical/vendor/m5stack_dial/LICENSE.

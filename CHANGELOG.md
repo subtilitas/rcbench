@@ -55,6 +55,17 @@ history is in git.
   state the mounting steps with the felt pad and the M3 x 6 screw, the clamping forces
   (calculated) and the limits of the clips; the configurator lists both clips and the new plate
   size; the inlay element "Angle node, 1.85in" is 36.9mm high instead of 34.5mm.
+- The C API reference has a main page (the three layers, rules, a table of the
+  75 modules), a page for each module folder (its purpose, its files, the
+  modules it uses and the modules that use it) and a topic for each module,
+  which the search finds first.
+  `tools/check_api_modules.py --check` keeps the pages and the layers true to
+  the `#include` lines.
+- `tools/check_comment_refs.py --check` fails CI on a comment that names a
+  test, a call, a type or a file the tree does not have. The comments that
+  named a gone name are corrected.
+- `firmware/iomcu/src/iomcu.h` and `shared/outputs/include/outputs.h` state
+  which core and task touch each shared variable and who owns it.
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the
@@ -123,6 +134,14 @@ history is in git.
   which dropped it when full while the node stayed ARMED. It is counted beside
   the queue as a STOP is and drops the ARMs and ONs that came before it
   ([The panel's link](docs/Nodes-servo.md#the-panels-link)).
+- `hardware/carrier/` holds the design and production files of the rbmod carrier,
+  rev 2 of 2026-11-20, under CC BY-NC-SA 4.0: schematic (KiCad 10 and PDF), board,
+  design rules, Gerber and drill files, parts list, placement and pictures of both
+  sides and of the 4 copper layers.
+- [Build the carrier](docs/BuildCarrier.md): parts, soldering order, module
+  orientation from both sides, wires, meter readings, first image, first power
+  and an error table. Carrier corrects the INA3221's VPU: the pad has no net on
+  the carrier.
 - Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
   GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
   BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,
