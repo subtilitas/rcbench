@@ -4329,12 +4329,14 @@ mit `DURCHLEITUNG: AUS` oder `DURCHLEITUNG: EIN` in 12 x 24. Er ist ein Tipp,
 kein Halten: er schaltet keine Spannung und keine Versorgung (das tut das Feld der Servoversorgung), und ein Ausgang
 pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
 (unten). EIN wirkt beim Loslassen auf dem
-Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD oder
-PPM (PPM mit einem IOmcu ab Link 4.58); sonst nennt die Zeile unter dem Zustand
+Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD, CRSF oder
+PPM (PPM mit einem IOmcu ab Link 4.58, CRSF mit einem ab 4.60; bei AUTO der gefundene Bus); sonst nennt die Zeile unter dem Zustand
 den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `IOMCU ZU ALT: BRAUCHT 4.55`, `IOMCU ZU
-ALT: PPM BRAUCHT 4.58`, `KEIN LINK ZUM IOMCU`), und der Tipp antwortet mit
-`Durchleitung: der IOmcu decodiert nur S.BUS, SUMD und PPM.` oder
-`Durchleitung: PPM braucht einen IOmcu ab 4.58.` AUS wirkt beim Drücken und wird nie
+ALT: PPM BRAUCHT 4.58`, `IOMCU ZU ALT: CRSF BRAUCHT 4.60`, `AUTO: NOCH KEIN BUS GEFUNDEN`, `KEIN LINK ZUM IOMCU`), und der Tipp antwortet mit
+`Durchleitung: nur S.BUS, SUMD, CRSF und PPM.`,
+`Durchleitung: PPM braucht einen IOmcu ab 4.58.`,
+`Durchleitung: CRSF braucht einen IOmcu ab 4.60.` oder
+`Durchleitung: AUTO hat noch keinen Bus gefunden.` AUS wirkt beim Drücken und wird nie
 abgelehnt. Bei ausgeschalteter Durchleitung nennt der rechte Platz den
 Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) und darunter den Grund
 in 12 x 24.

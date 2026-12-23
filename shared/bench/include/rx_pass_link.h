@@ -47,6 +47,8 @@ extern "C" {
 #define RXP_LINK_MINOR LINK_MINOR_RX_PASS
 /** @brief The protocol minor whose page decodes the PPM bus. */
 #define RXP_LINK_MINOR_PPM LINK_MINOR_RX_PASS_PPM
+/** @brief The protocol minor whose page decodes the CRSF bus. */
+#define RXP_LINK_MINOR_CRSF LINK_MINOR_RX_PASS_CRSF
 /** @brief RX_PASS is read this often while it is asked for or runs, ms. */
 #define RXP_LINK_STATUS_MS 100u
 /** @brief RX_PASS is read this often otherwise, ms. */
@@ -87,6 +89,10 @@ typedef enum {
     RXP_R_PPM_OLD,  /**< ON on the PPM bus with an IOmcu that has the page
                          but not PPM in it (before 4.58): refused at once,
                          nothing is written                                 */
+    RXP_R_CRSF_OLD, /**< ON on the CRSF bus with an IOmcu that has the page
+                         but not CRSF in it (before 4.60): the same         */
+    RXP_R_NO_BUS,   /**< ON with AUTO chosen and no bus found yet
+                         (RXBUS_AUTO_ASK): refused at once                  */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -119,6 +125,7 @@ typedef struct {
     bool     ppm_old;   /**< the IOmcu has the page but its RX_PASS does not
                              decode PPM (before 4.58): an ON on that bus is
                              refused and nothing is written              */
+    bool     crsf_old;  /**< the same for CRSF (before 4.60)             */
     bool     armed;     /**< the bench was ARMED at the last service call:
                              ENABLE 1 and map changes wait for SAFE       */
     bool     armed_own; /**< the bench is ARMED and the receiver asked the
@@ -153,6 +160,7 @@ typedef struct {
     bool     ends_armed;   /**< the bench was ARMED when they were asked   */
     bool     scale_ok;     /**< the IOmcu takes the scale (4.56 or later)  */
     bool     ppm_ok;       /**< its page decodes PPM (4.58 or later)       */
+    bool     crsf_ok;      /**< and CRSF (4.60 or later)                   */
     uint8_t  scale;        /**< the S.BUS scale the panel holds, an
                                 sbus_scale_t                                 */
     uint8_t  on_scale;     /**< the scale the ask was taken with: the scale
@@ -345,7 +353,8 @@ bool rx_pass_link_check_stop(rx_pass_link_t *l);
  *               no ask stands, the reason says why, and the line is not
  *               held for it.
  * @param port   The port of an ON.
- * @param bus    The bus of an ON, an rxbus_id_t.
+ * @param bus    The bus of an ON, an rxbus_id_t; RXBUS_AUTO_ASK while AUTO has
+ *               found none, which is refused (RXP_R_NO_BUS).
  * @param map    The panel's map, LINK_RP_CHANNELS registers (LINK_RP_MAP_CH
  *               and LINK_RP_MAP_REVERSE); NULL leaves it.
  * @param want_ends true while a screen lists the driven outputs.
@@ -415,7 +424,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out);
  *        and bus the receiver line is opened with.
  *
  * @param port The programming port, 0 to 3.
- * @param bus  The bus, an rxbus_id_t.
+ * @param bus  The bus, an rxbus_id_t, or RXBUS_AUTO_ASK for none found.
  */
 void rx_pass_cmd_on(uint8_t port, uint8_t bus);
 

@@ -250,8 +250,8 @@ UI_TEXT(BH_ARMED_SIM, 0,
     "No IOmcu is responding. ARM runs the panel's simulation, not real outputs.",
     "Kein IOmcu antwortet. ARM startet nur die Simulation des Panels. Keine echten Ausgänge werden angesteuert.")
 UI_TEXT(BH_RXPWM, 200,
-    "The receiver's channels drive PWM outputs: the IOmcu decodes the bus (S.BUS, SUMD or PPM) and sets the mapped outputs. The pulses come with the ARM of the servo role.",
-    "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS, SUMD oder PPM) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
+    "The receiver's channels drive PWM outputs: the IOmcu decodes the bus (S.BUS, SUMD, CRSF or PPM) and sets the mapped outputs. The pulses come with the ARM of the servo role.",
+    "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS, SUMD, CRSF oder PPM) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
 UI_TEXT(BH_RXPWM_OFF, 150,
     "RECEIVER switches it off. STOP, a lost link and a receiver line that stops switch it off too.",
     "RECEIVER schaltet es aus. STOP, ein verlorener Link und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
@@ -1645,6 +1645,12 @@ UI_TEXT(RXP_WHY_BUS, 31,
 UI_TEXT(RXP_WHY_PPM_OLD, 31,
     "IOMCU TOO OLD: PPM NEEDS 4.58",
     "IOMCU ZU ALT: PPM BRAUCHT 4.58")
+UI_TEXT(RXP_WHY_NO_BUS, 31,
+    "AUTO: NO BUS FOUND YET",
+    "AUTO: NOCH KEIN BUS GEFUNDEN")
+UI_TEXT(RXP_WHY_CRSF_OLD, 31,
+    "IOMCU TOO OLD: CRSF NEEDS 4.60",
+    "IOMCU ZU ALT: CRSF BRAUCHT 4.60")
 UI_TEXT(RXP_WHY_SCALE_OLD, 31,
     "OLD IOMCU DECODES FUTABA ONLY",
     "ALTER IOMCU LIEST NUR FUTABA")
@@ -1685,11 +1691,17 @@ UI_TEXT(RXP_ARM_CENTER, 80,
     "The IOmcu did not center the outputs: ARM refused.",
     "Der IOmcu zentrierte die Ausgänge nicht: ARM abgelehnt.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
-    "Pass-through: the IOmcu decodes S.BUS, SUMD and PPM only.",
-    "Durchleitung: der IOmcu decodiert nur S.BUS, SUMD und PPM.")
+    "Pass-through: S.BUS, SUMD, CRSF and PPM only.",
+    "Durchleitung: nur S.BUS, SUMD, CRSF und PPM.")
 UI_TEXT(RXP_REFUSE_PPM_OLD, 60,
     "Pass-through: PPM needs an IOmcu of 4.58 or later.",
     "Durchleitung: PPM braucht einen IOmcu ab 4.58.")
+UI_TEXT(RXP_REFUSE_NO_BUS, 60,
+    "Pass-through: AUTO has found no bus yet.",
+    "Durchleitung: AUTO hat noch keinen Bus gefunden.")
+UI_TEXT(RXP_REFUSE_CRSF_OLD, 60,
+    "Pass-through: CRSF needs an IOmcu of 4.60 or later.",
+    "Durchleitung: CRSF braucht einen IOmcu ab 4.60.")
 UI_TEXT(RXP_REFUSE_LINK, 60,
     "Pass-through: no link to an IOmcu of 4.55 or later.",
     "Durchleitung: kein Link zu einem IOmcu ab 4.55.")

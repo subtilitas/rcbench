@@ -88,22 +88,15 @@ static uint8_t crc_of(const uint8_t *p, unsigned n)
     return crc;
 }
 
-bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out)
+/**
+ * @brief The first whole frame among the held bytes.
+ * @param d    The decoder.
+ * @param out  Receives it; may be NULL.
+ * @param idle No byte follows: a start whose frame is not whole is dropped.
+ * @return     true for a frame with a right CRC.
+ */
+static bool scan(crsf_decoder_t *d, crsf_frame_t *out, bool idle)
 {
-    if (d == NULL) {
-        return false;
-    }
-    if (d->len == 0u) {
-        d->head = 0u;
-    }
-    if ((unsigned)d->head + d->len >= sizeof(d->buf)) {
-        /* The held bytes, under CRSF_FRAME_MAX, go to the front: once in
-         * CRSF_FRAME_MAX dropped bytes at most. */
-        memmove(d->buf, d->buf + d->head, d->len);
-        d->head = 0u;
-    }
-    d->buf[d->head + d->len] = byte;
-    ++d->len;
     while (d->len > 0u) {
         const uint8_t *const b = d->buf + d->head;
         unsigned total;
@@ -113,7 +106,11 @@ bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out)
             continue;
         }
         if (d->len < 2u) {
-            break;
+            if (!idle) {
+                break;
+            }
+            drop_first(d);
+            continue;
         }
         if (b[1] < CRSF_LEN_MIN || b[1] > CRSF_LEN_MAX) {
             drop_first(d);
@@ -121,7 +118,11 @@ bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out)
         }
         total = 2u + b[1];
         if (d->len < total) {
-            break;
+            if (!idle) {
+                break;
+            }
+            drop_first(d);
+            continue;
         }
         /* The frame is whole; after a wrong CRC the buffer may hold more. */
         if (crc_of(b + 2, total - 3u) == b[total - 1u]) {
@@ -142,6 +143,30 @@ bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out)
         drop_first(d);
     }
     return false;
+}
+
+bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out)
+{
+    if (d == NULL) {
+        return false;
+    }
+    if (d->len == 0u) {
+        d->head = 0u;
+    }
+    if ((unsigned)d->head + d->len >= sizeof(d->buf)) {
+        /* The held bytes, under CRSF_FRAME_MAX, go to the front: once in
+         * CRSF_FRAME_MAX dropped bytes at most. */
+        memmove(d->buf, d->buf + d->head, d->len);
+        d->head = 0u;
+    }
+    d->buf[d->head + d->len] = byte;
+    ++d->len;
+    return scan(d, out, false);
+}
+
+bool crsf_decode_idle(crsf_decoder_t *d, crsf_frame_t *out)
+{
+    return d != NULL && scan(d, out, true);
 }
 
 bool crsf_unpack_channels(const uint8_t *payload, size_t len, uint16_t *ticks)

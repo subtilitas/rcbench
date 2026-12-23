@@ -20,7 +20,7 @@ Wähle den Bus im Bus-Feld: AUTO versucht nacheinander S.BUS, SUMD, CRSF, EX250,
 
 ![Die Seite RECEIVER mit SUMD](view:analyser-sumd)
 
-CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe sendet entweder keine Kanalframes mehr, was nach 250ms KEIN SIGNAL zeigt, oder sendet seine Failsafe-Werte, die LIVE zeigen. Der Linkbericht (RSSI, LQ, SNR) steht an der Stelle von CH17 und CH18.
+Ein CRSF-Empfänger mit einer anderen Baudrate zeigt KEIN SIGNAL: stelle seine serielle Rate auf 420000. CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe sendet entweder keine Kanalframes mehr, was nach 250ms KEIN SIGNAL zeigt, oder sendet seine Failsafe-Werte, die LIVE zeigen. Der Linkbericht (RSSI, LQ, SNR) steht an der Stelle von CH17 und CH18.
 
 ![Die Seite RECEIVER mit CRSF](view:analyser-crsf)
 
@@ -54,6 +54,8 @@ DURCHLEITUNG gibt Empfängerkanäle an die Servo-PWM-Ausgänge, die du auf dem R
 ![Die Liste eines Ausgangs](view:analyser-map-list)
 
 Die Wahl bleibt nach einem Neustart erhalten. Bei ARMED lässt sie sich nicht ändern: Schalte erst auf SAFE. Zeigt der Reiter `Kein Ausgang steht auf SERVO PWM.`, tippe OUTPUTS ÖFFNEN an und belege dort zuerst den Ausgang des Servos.
+
+DURCHLEITUNG nimmt S.BUS, SUMD, CRSF und PPM. Bei AUTO nimmt sie den Bus, den AUTO gefunden hat; solange keiner gefunden ist, sagt die Fußzeile `AUTO: NOCH KEIN BUS GEFUNDEN`. CRSF braucht einen IOmcu ab Link 4.60; bei einem älteren sagt die Fußzeile `IOMCU ZU ALT: CRSF BRAUCHT 4.60`. Bei CRSF und PPM folgen die Ausgänge dem, was der Empfänger im Failsafe sendet. Stelle ihn so ein, dass er nichts sendet: der Puls endet dann bei CRSF 250ms und bei PPM 100ms nach dem letzten Frame.
 
 ## Servoversorgung
 
