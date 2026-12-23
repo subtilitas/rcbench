@@ -121,6 +121,9 @@ Ports ein, nachdem das Modul ARMED meldet.
 - Das Modul verloren bei aktivem Ausgang, seine Rahmen 500ms alt, sein
   Kanalstrom 300ms alt bei ARMED und eine Sitzung im Seitentunnel ohne
   Antwort für 1000ms sind Fehler des Panels.
+- Ein AUS, das das Modul 1000ms nicht annimmt, ist ebenfalls ein Fehler:
+  Trenne die Versorgung des Moduls. Kein ARM wird angenommen, bis das Modul
+  das AUS annimmt oder seine Verbindung endet.
 
 [Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)
 enthält die Regeln und die Tabelle beider IOmcus nebeneinander.

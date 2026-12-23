@@ -165,6 +165,7 @@ servo_run_code_t svs_code_node(snt_end_t end, bool by_person)
         [SNT_END_CARD]    = SERVO_RUN_C_NODE_CARD,
         [SNT_END_TOUCH]   = SERVO_RUN_C_TOUCH,
         [SNT_END_CMD]     = SERVO_RUN_C_NODE_CMD,
+        [SNT_END_ARM]     = SERVO_RUN_C_NODE_ARM,
     };
     if (end == SNT_END_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;

@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "panel_rio_prog.h"
+#include "panel_srv.h"
 
 #include <stdatomic.h>
 #include <string.h>
@@ -99,6 +100,7 @@ static void bench_now(uint32_t now, rio_prog_in_t *out)
     out->local_armed = atomic_load(&s_armed);
     out->port_on = atomic_load(&s_port_on);
     out->stopped = atomic_load(&s_stopped);
+    out->off_late = panel_srv_off_late();
     out->stops = (uint32_t)atomic_load(&s_stops);
     out->rx_mode = (uint8_t)atomic_load(&s_rx);
     out->now = now;
@@ -134,6 +136,7 @@ static void esc_now(const rio_prog_in_t *in, rio_esc_in_t *out)
     out->node_armed = in->node_armed;
     out->local_armed = in->local_armed;
     out->stopped = in->stopped;
+    out->off_late = in->off_late;
     out->stops = in->stops;
     out->now = in->now;
 }

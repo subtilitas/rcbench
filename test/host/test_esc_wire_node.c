@@ -94,6 +94,7 @@ TEST_CASE(every_reason_names_the_port)
         { RIO_ESC_LOCAL_ARMED, TX_PNP_WHY_ARMED, TX_PNP_WHY_ARMED },
         { RIO_ESC_NODE_ARMED, TX_PNP_WHY_NODE_ARMED, TX_PNP_WHY_NODE_ARMED },
         { RIO_ESC_OTHER_HELD, TX_EWN_WHY_OTHER, TX_EWN_WHY_OTHER },
+        { RIO_ESC_OFF_LATE, TX_PNP_WHY_OFF_LATE, TX_PNP_WHY_OFF_LATE },
     };
     char want[96];
     char name[16] = "";

@@ -330,6 +330,12 @@ rcbench_suite(srv_win)
 rcbench_suite(log_node_cols)
 rcbench_suite(srv_win_page)
 rcbench_suite(srv_node_win)
+rcbench_suite(srv_node_off)
+# The node's own 300ms rule on the KEEPALIVE judges the panel's writes.
+target_sources(test_srv_node_off PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
+target_include_directories(test_srv_node_off PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The panel's end of the page tunnel, the tunnel in the write scheduler,
 # the remote IOmcu context and the batch port under it.
 rcbench_suite(srv_tun)
