@@ -258,10 +258,10 @@ const ui_setlist_custom_t wireless_srv_not_same_row = {
 static const char *panel_word(uint8_t panel)
 {
     switch (panel) {
-    case RCNODE_SRV_LINKED:  return "LINKED";
-    case RCNODE_SRV_LOST:    return "PANEL LOST";
+    case RCNODE_SRV_LINKED:  return TR(SNODE_P_LINKED);
+    case RCNODE_SRV_LOST:    return TR(SNODE_P_LOST);
     case RCNODE_SRV_STOPPED: return "STOP";
-    default:                 return "STANDALONE";
+    default:                 return TR(SNODE_P_ALONE);
     }
 }
 
@@ -273,8 +273,8 @@ static const char *panel_word(uint8_t panel)
 static const char *arm_word(uint8_t arm)
 {
     switch (arm) {
-    case RCNODE_SRV_ARM_WAIT:  return "ARM WAIT";
-    case RCNODE_SRV_ARM_WRITE: return "ARM WRITE";
+    case RCNODE_SRV_ARM_WAIT:  return TR(SNODE_A_WAIT);
+    case RCNODE_SRV_ARM_WRITE: return TR(SNODE_A_WRITE);
     case RCNODE_SRV_ARMED:     return "ARMED";
     default:                   return "SAFE";
     }

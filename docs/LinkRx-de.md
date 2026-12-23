@@ -129,7 +129,7 @@ offen auf Bus 7 und der Jitter der Flanken auf dem Draht sind nicht gemessen.
 ## ARM, Versorgung und Stopps
 
 Die Page hält kein ARM. Solange sie einen Port hält, ist nur die PWM dieses Ports
-blockiert; die Bench darf armen und ihre anderen Ausgänge treiben. Sie schaltet
+blockiert; die Bench darf auf ARMED schalten und ihre anderen Ausgänge treiben. Sie schaltet
 keine Versorgung: PROG_SUPPLY bleibt das PROG-5V-Feld des Panels.
 
 | Ereignis | Leitung | Danach |

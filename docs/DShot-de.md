@@ -367,7 +367,7 @@ die Low-Ruhe gilt für ihn nicht. Nach der Session wird der Pin wieder
 zugeordnet und ruht low.
 
 Solange der Pin low ruht, läuft ein angeschlossener ESC in seiner eigenen
-Firmware und sieht kein Signal. Scharf ist er nicht: Frames bekommt er erst
+Firmware und sieht kein Signal. ARMED ist er nicht: Frames bekommt er erst
 nach ARM. Seine Töne in dieser Zeit sind seine eigenen Kein-Signal-Töne, kein
 Fehler der Bank:
 

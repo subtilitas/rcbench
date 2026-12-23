@@ -43,7 +43,7 @@ Gaskabel ändert, ob der ESC antwortet, ist nicht bekannt (OpenYGE-de.md U9).
 
 | Schritt | Was geschieht |
 |---|---|
-| OPEN | Abgelehnt, solange ARMED oder ARM angefragt ist (`ARMED`); solange KST, HITEC, ESC_WIRE oder ein Firmware-Update die Bench hat oder eine gespeicherte PD-mini-Verdrahtung noch nicht angebunden ist (`HELD`, jeder Port); auf Board 3, solange die Schiene das CONNECT des Ports ablehnt (`HELD`, dieser Port); ohne vertrauten Heartbeat oder bei stillem Link (`UNSAFE`). Ab diesem Frame armt die Bank nicht, CONTROL lehnt ein ARM ungleich 0 ab, SUPPLY und PROG_SUPPLY sind gehalten, eine Änderung der Verdrahtung von SUPPLY (ENABLE bis BAUD) wird mit `BUSY` abgelehnt, und KST, HITEC und ESC_WIRE lehnen jeden Port ab. |
+| OPEN | Abgelehnt, solange ARMED oder ARM angefragt ist (`ARMED`); solange KST, HITEC, ESC_WIRE oder ein Firmware-Update die Bench hat oder eine gespeicherte PD-mini-Verdrahtung noch nicht angebunden ist (`HELD`, jeder Port); auf Board 3, solange die Schiene das CONNECT des Ports ablehnt (`HELD`, dieser Port); ohne vertrauten Heartbeat oder bei stillem Link (`UNSAFE`). Ab diesem Frame schaltet die Bank nicht auf ARMED, CONTROL lehnt ein ARM ungleich 0 ab, SUPPLY und PROG_SUPPLY sind gehalten, eine Änderung der Verdrahtung von SUPPLY (ENABLE bis BAUD) wird mit `BUSY` abgelehnt, und KST, HITEC und ESC_WIRE lehnen jeden Port ab. |
 | `STOPPING`, 50ms | Der Port gibt nichts aus. ABORT, ein Stopp oder ein verlorener Link geben hier den Pin frei, ohne etwas anzufassen. |
 | `OPEN` | Der Port lässt den Pin los, die Leitung öffnet geparkt. Keine State Machine, kein Programmspeicher oder keine 2 DMA-Kanäle (direct memory access): `NO_LINE`, der Pin geht zurück, die Page ist frei. |
 | CLOSE | Mit `WRITING` abgelehnt vom ersten Frame eines Schreibens bis zum Ende seines Lesens danach. Die Session endet, die Leitung schließt, der Pin geht an seinen Port zurück. Ein Port, der den Pin nicht zurücknimmt, endet mit `NOT_BACK`: die Page bleibt in Zustand 8 gehalten, mit gesetztem Quiet-Bit, ARM bleibt also abgelehnt. Ein CLOSE versucht es erneut; ein IOmcu-Neustart löst es. |
@@ -143,7 +143,7 @@ PROGRAMMIEREN.
 | `FAULT` steigt, oder der Zustand erreicht `NOT_BACK` | ein Fehler: alle Ausgänge aus (`prog_faults_follow()`). Ein `FAULT`, der beim ersten Lesen nach Link-Aufbau schon steht, zählt nicht. |
 | Der Zustand erreicht `NOT_BACK` | ein Alarm, der den Port nennt |
 | Ein Pin gehalten, von wem auch immer | ARM abgelehnt, mit dem Alarm der ESC-Programmierung; der SAFE-Chip des Bands nennt den Port; die PROG-Page wird nicht geschrieben |
-| Ein Stopp eingerastet | kein Befehl außer CLOSE, LEAVE und ABORT geht (`yge_prog_cmd_allowed()`) |
+| Ein Stopp gesetzt | kein Befehl außer CLOSE, LEAVE und ABORT geht (`yge_prog_cmd_allowed()`) |
 | 10 Lesezugriffe der Page in Folge fehlgeschlagen, in einer Anfrage | die Anfrage endet. Mit einem Halten im letzten Lesen: ein Fehler, und `STOP` |
 | Eine Anfrage läuft 90000ms, nachdem die Page sie nahm | ABORT |
 | Eine Lesekopie mit neuem `READS`, `READ_CRC` oder `ENTRIES` | aus Block 0 und, bei mehr als 32 Einträgen, Block 1 geholt und gegen `oy_guard_table_crc()` = `READ_CRC` geprüft; 3 Abrufe, dann aufgegeben, bis die Page eine andere Kopie nennt. Keine Anfrage, solange sie kommt. |
@@ -152,9 +152,9 @@ Was eine Sitzung anfragt, in dieser Reihenfolge:
 
 | Anfrage | Was geht |
 |---|---|
-| CONNECT, am Ende des 2s-Halts des Bedieners | OPEN, ENTER mit dem Schlüssel, READ, jedes nachdem das vorige mit `LINK_YGE_RESULT_DONE` endete; `BY HAND` hält bei `HAND_WAIT` bis HAND_DONE. Abgelehnt, ohne dass etwas gesendet wird: ARMED, ein Stopp eingerastet, keine Page, ein Pin gehalten, ein Port über 3, eine Boot-Wartezeit außerhalb 1000 bis 20000ms; bei `SWITCHED` eine Spannung außerhalb 3000 bis 20000mV oder ein Limit außerhalb 50 bis 3000mA, oder über dem von SUPPLY für das Board. |
+| CONNECT, am Ende des 2s-Halts des Bedieners | OPEN, ENTER mit dem Schlüssel, READ, jedes nachdem das vorige mit `LINK_YGE_RESULT_DONE` endete; `BY HAND` hält bei `HAND_WAIT` bis HAND_DONE. Abgelehnt, ohne dass etwas gesendet wird: ARMED, ein Stopp gesetzt, keine Page, ein Pin gehalten, ein Port über 3, eine Boot-Wartezeit außerhalb 1000 bis 20000ms; bei `SWITCHED` eine Spannung außerhalb 3000 bis 20000mV oder ein Limit außerhalb 50 bis 3000mA, oder über dem von SUPPLY für das Board. |
 | WRITE, am Ende des 2s-Halts des Bedieners | abgelehnt, ohne dass etwas gesendet wird, bei einer Tabelle ohne `LINK_YP_F_WRITABLE`, einem Entwurf einer anderen Lesekopie, einem Entwurf gleich der Kopie, oder einem Entwurf, den der Guard von `protocols/openyge` ablehnt (mit dem Index, den er nennt). Ein Entwurf trägt `READS` und `READ_CRC` der Lesekopie, aus der er entstand, und das WRITE sendet genau diese: ein Entwurf eines früheren Lesens wird hier als veraltet abgelehnt, und die Page lehnt ihn mit `STALE` ab, wenn das Panel das neuere Lesen noch nicht gesehen hat. Der Entwurf einer Datei entsteht gegen die beim Laden gehaltene Lesekopie, und die nächste Lesekopie beendet ihn. Das erste Schreiben einer Sitzung sichert zuerst, siehe unten. |
-| LEAVE | LEAVE, wenn der ESC antwortet, dann CLOSE; sonst CLOSE allein. Geht auch mit eingerastetem Stopp. |
+| LEAVE | LEAVE, wenn der ESC antwortet, dann CLOSE; sonst CLOSE allein. Geht auch mit gesetztem Stopp. |
 
 **Die Sicherung der Sitzung.** Die Tabelle, wie das erste vollständige
 Lesen der Sitzung sie fand. Das erste WRITE der Sitzung lässt die Karte sie
@@ -173,7 +173,7 @@ verworfen und gezählt.
 
 - **Ein zurückgekehrter Link behält den Halt.** Bedingung: der Link war über
   200ms still, ohne Neustart des Panels. Die Page bleibt `OPEN` und `STOPPED`
-  mit gesetztem Quiet-Bit, die Bank kann also nicht armen. Der Ausweg ist
+  mit gesetztem Quiet-Bit, die Bank kann also nicht auf ARMED schalten. Der Ausweg ist
   `yge close` an der Bench-Konsole oder ein Neustart von IOmcu oder Panel.
 - **Ein Stopp in einem Schreiben.** Bedingung: ein STOP, eine Stopp-Flanke,
   ein Fehler oder ein Linkverlust zwischen dem ersten Frame eines Schreibens

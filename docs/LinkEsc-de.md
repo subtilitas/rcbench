@@ -34,10 +34,10 @@ Zuordnung und bleiben im Leerlauf.
 
 | Schritt | Was geschieht |
 |---|---|
-| OPEN | Abgelehnt, solange ARMED oder ARM angefragt ist, solange KST, HITEC, YGE_PROG oder ein Firmware-Update die Bench hat, oder ohne vertrauten Heartbeat oder bei stillem Link. Ab diesem Frame armt die Bank nicht, CONTROL lehnt ein ARM ungleich 0 ab, SUPPLY und PROG_SUPPLY sind gehalten, PROG, OUTPUTS, CHAN_CFG, BIND, das Set-up von TONE und die Verdrahtung von SUPPLY (ENABLE bis BAUD) werden mit `BUSY` abgelehnt, und KST und HITEC lehnen jeden Port ab. Ebenfalls abgelehnt (`HELD`) mit einer gespeicherten, noch nicht angebundenen PD-mini-Verdrahtung. |
+| OPEN | Abgelehnt, solange ARMED oder ARM angefragt ist, solange KST, HITEC, YGE_PROG oder ein Firmware-Update die Bench hat, oder ohne vertrauten Heartbeat oder bei stillem Link. Ab diesem Frame schaltet die Bank nicht auf ARMED, CONTROL lehnt ein ARM ungleich 0 ab, SUPPLY und PROG_SUPPLY sind gehalten, PROG, OUTPUTS, CHAN_CFG, BIND, das Set-up von TONE und die Verdrahtung von SUPPLY (ENABLE bis BAUD) werden mit `BUSY` abgelehnt, und KST und HITEC lehnen jeden Port ab. Ebenfalls abgelehnt (`HELD`) mit einer gespeicherten, noch nicht angebundenen PD-mini-Verdrahtung. |
 | `STOPPING`, 50ms | Der Ausgang gibt nichts aus. ABORT, ein Stopp oder ein verlorener Link geben hier den Pin frei, ohne etwas anzufassen. |
 | `OPEN` | Der Ausgang lässt den Pin los, der Pin ist reserviert, die Leitung öffnet geparkt. Keine State Machine, kein Programmspeicher oder keine 2 DMA-Kanäle (direct memory access): `NO_LINE`, der Pin geht zurück, die Page ist frei. |
-| CLOSE | Mit `WRITING` abgelehnt, solange ein Schreiben läuft und 150ms nach seinem letzten Frame. Die Leitung schließt, der Pin geht zurück, wie sein Ausgang ihn hatte; kein anderer Slot oder Port wechselt. Slot und Port wurden nicht beschrieben, Rate, Treiber und Rolle sind unverändert. Ein Ausgang, der den Pin nicht zurücknimmt, endet mit `NOT_BACK`: die Page bleibt in Zustand 9 gehalten, mit gesetztem Quiet-Bit, ARM bleibt also abgelehnt, und die Bank kann ohne Signal auf diesem Pin nicht armen. Ein CLOSE versucht es erneut; ein IOmcu-Neustart löst es. |
+| CLOSE | Mit `WRITING` abgelehnt, solange ein Schreiben läuft und 150ms nach seinem letzten Frame. Die Leitung schließt, der Pin geht zurück, wie sein Ausgang ihn hatte; kein anderer Slot oder Port wechselt. Slot und Port wurden nicht beschrieben, Rate, Treiber und Rolle sind unverändert. Ein Ausgang, der den Pin nicht zurücknimmt, endet mit `NOT_BACK`: die Page bleibt in Zustand 9 gehalten, mit gesetztem Quiet-Bit, ARM bleibt also abgelehnt, und die Bank kann ohne Signal auf diesem Pin nicht auf ARMED schalten. Ein CLOSE versucht es erneut; ein IOmcu-Neustart löst es. |
 
 ## Eintritt
 
@@ -139,7 +139,7 @@ erscheinen.
 | `FAULT` steigt, oder der Zustand erreicht `NOT_BACK` | ein Fehler: alle Ausgänge aus (`prog_faults_follow()`). Ein `FAULT`, der beim ersten Lesen nach Link-Aufbau schon steht, zählt nicht. |
 | Der Zustand erreicht `NOT_BACK` | ein Alarm, der Slot oder Port nennt |
 | Ein Pin gehalten, von wem auch immer | ARM auf MOTOR und SERVO, die TARGET-Zeile des Motors, ESC STICK, der Limit-Lauf und der Screenshot warten; ein angefragtes, abgelehntes ARM entfällt auf MOTOR und SERVO |
-| Ein Stopp eingerastet | kein Befehl außer CLOSE, LEAVE und ABORT geht (`esc_prog_cmd_allowed()`) |
+| Ein Stopp gesetzt | kein Befehl außer CLOSE, LEAVE und ABORT geht (`esc_prog_cmd_allowed()`) |
 | 10 Lesezugriffe der Page in Folge fehlgeschlagen, in einer Anfrage | die Anfrage endet. Mit einem Halten im letzten Lesen: ein Fehler, und `STOP` |
 | Eine Lesekopie mit neuem `READS` oder `READ_CRC` | in Blöcken geholt und gegen `READ_CRC` geprüft, 3 Versuche |
 
@@ -157,7 +157,7 @@ sich während einer Reservierung so:
 
 - **Ein zurückgekehrter Link behält das Halten.** Bedingung: der Link war über 200ms still,
   ohne Panel-Neustart. Die Page bleibt `OPEN` und `STOPPED` mit gesetztem Quiet-Bit, die Bank
-  kann also nicht armen. Das ist die sichere Seite. Heraus führen CLOSE auf dem Bildschirm, `esc close`
+  kann also nicht auf ARMED schalten. Das ist die sichere Seite. Heraus führen CLOSE auf dem Bildschirm, `esc close`
   auf der Bench-Konsole oder ein IOmcu- oder Panel-Neustart.
 - **Ein von der Bench-Konsole gehaltener Pin geht mit einem Panel-Neustart.** Bedingung:
   `esc open` auf der Konsole, dann ein Panel-Neustart. Das Panel unterscheidet ihn nicht vom
