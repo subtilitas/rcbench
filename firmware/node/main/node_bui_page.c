@@ -720,8 +720,15 @@ void nb_page_power(const nb_t *s, const nb_live_t *l,
         nui_line(p, mid - 24, 30, v, NUI_FONT_N24, UI_C_TEXT);
         nui_line(p, mid + 14, LINE_H, nb_tx(lang, DIAL_N_SWITCHING_OFF),
                  NUI_FONT_8, UI_C_TEXT_DIM);
-        nui_line(p, mid + 40, 14, nb_tx(lang, DIAL_N_CHARGE_USB), NUI_FONT_6,
-                 UI_C_TEXT_FAINT);
+        /* A board whose charger is too strong for a small cell never asks
+         * for USB: it names the limit, in the warning's color. */
+        if (l->usb_any_cell) {
+            nui_line(p, mid + 40, 14, nb_tx(lang, DIAL_N_CHARGE_USB),
+                     NUI_FONT_6, UI_C_TEXT_FAINT);
+        } else {
+            nui_line(p, mid + 40, 14, nb_tx(lang, DIAL_N_CELL_NOT_USB),
+                     NUI_FONT_6, UI_C_WARN);
+        }
         return;
     }
     if (o->msg == NCORE_LM_ON_USB) {

@@ -482,6 +482,64 @@ TEST_CASE(calibrate_fits_in_every_state)
     g_bs_geo = NUI_GEO_ROUND;
 }
 
+/**
+ * @brief Whether a page shows a text.
+ * @param p    the page
+ * @param want the text
+ * @return true when an item holds it
+ */
+static bool page_has(const nui_page_t *p, const char *want)
+{
+    for (unsigned i = 0u; i < p->n; ++i) {
+        if (strstr(p->it[i].text, want) != NULL
+            || strstr(p->it[i].sub, want) != NULL
+            || strstr(p->it[i].val, want) != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** @brief No page of the 1.69 asks to charge over USB-C: its charger is set
+ *  to 2A.  BATTERY EMPTY names the limit there, by the board and not by the
+ *  frame's shape, and the 1.85 keeps its line. */
+TEST_CASE(the_169_never_asks_to_charge_over_usb)
+{
+    static const char *const k_ask[2] = { "CHARGE OVER USB-C",
+                                          "ÜBER USB-C LADEN" };
+    static const char *const k_limit[2] = {
+        "CELL UNDER 2000mAh: NOT ON USB", "ZELLE UNTER 2000mAh: KEIN USB",
+    };
+    static bs_t b;
+    static nui_page_t p;
+    unsigned seen = 0u;
+    g_bs_geo = NUI_GEO_RECT;
+    for (size_t k = 0u; k < 2u * BS_N; ++k) {
+        const char *n = k_bs_names[k / 2u];
+        const uint8_t lang = (uint8_t)(k % 2u);
+        if (!bs_on_frame(n, g_bs_geo) || bs_scene(n, lang, &b) != 0) {
+            continue;
+        }
+        ++seen;
+        bs_page(&b, &p);
+        if (page_has(&p, k_ask[0]) || page_has(&p, k_ask[1])) {
+            T_FAIL("%s/%u asks to charge over USB-C", n, lang);
+        }
+    }
+    CHECK(seen > 80u);
+    for (unsigned v = 0u; v < 8u; ++v) {   /* language, frame, board */
+        const uint8_t lang = (uint8_t)(v % 2u);
+        g_bs_geo = (v & 2u) != 0u ? NUI_GEO_RECT : NUI_GEO_ROUND;
+        CHECK_EQ(bs_scene("battery-empty", lang, &b), 0);
+        b.l.usb_any_cell = (v & 4u) != 0u;
+        bs_page(&b, &p);
+        CHECK_EQ(page_has(&p, k_ask[lang]), b.l.usb_any_cell);
+        CHECK_EQ(page_has(&p, k_limit[lang]), !b.l.usb_any_cell);
+        check_page(&p, "battery-empty", lang);
+    }
+    g_bs_geo = NUI_GEO_ROUND;
+}
+
 int main(void)
 {
     RUN(every_scene_fits_the_glass_in_both_languages);
@@ -491,5 +549,6 @@ int main(void)
     RUN(the_keys_reach_every_character);
     RUN(the_language_switch_reaches_the_pages);
     RUN(calibrate_fits_in_every_state);
+    RUN(the_169_never_asks_to_charge_over_usb);
     return test_summary("node_bui");
 }

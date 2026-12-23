@@ -75,6 +75,10 @@ typedef struct {
     uint16_t    batt_mv;   /**< the cell, mV */
     uint16_t    cell_mv;   /**< BATTERY's cell: the mean of the last 200ms,
                                 mV, NCORE_BAT_ERR without a reading */
+    bool        usb_any_cell; /**< the board's charger suits every cell it
+                                takes (NC_USB_ANY_CELL): BATTERY EMPTY asks
+                                to charge over USB-C; false names the
+                                2000mAh limit */
     const char *ble_name;  /**< the BLE name, "rcbench-pwr-3A10"; NULL or
                                 "" before the BLE host knows it */
     const char *version;   /**< the firmware's version, "0.23.18" */

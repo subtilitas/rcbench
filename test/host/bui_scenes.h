@@ -75,6 +75,7 @@ static void bs_start(bs_t *b, uint8_t role, uint8_t lang)
     l->board = g_bs_geo == NUI_GEO_ROUND ? "WAVESHARE 1.85"
                                          : "WAVESHARE 1.69";
     l->cell_mv = 4087u;
+    l->usb_any_cell = g_bs_geo == NUI_GEO_ROUND;   /* NC_USB_ANY_CELL */
     b->now = 3000u;
 }
 

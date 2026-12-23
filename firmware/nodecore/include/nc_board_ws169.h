@@ -77,6 +77,10 @@
                                and the ES3C28P */
 /** @} */
 
+/** @brief Whether any cell the board takes may charge over its USB-C
+ *         socket: no.  R25 82kΩ sets the ETA6098 to 2A, too much for a cell
+ *         under 2000mAh, so no screen asks to charge over USB-C. */
+#define NC_USB_ANY_CELL 0
 /** @brief The cell through R3 200kΩ over R7 100kΩ: pin = cell / 3. */
 #define NC_BAT_DIVIDER 3
 /** @brief The ADC's attenuation on BAT_ADC: 6dB.  A cell of 4.2V puts 1.4V

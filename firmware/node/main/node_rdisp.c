@@ -422,6 +422,7 @@ static void live_of(nrf_live_t *l, bool linked, uint32_t now)
     node_last_status(&st);
     l->batt_mv = st.vbat;
     l->cell_mv = s_cell;
+    l->usb_any_cell = NC_USB_ANY_CELL != 0;
     l->ble_name = node_ble_name();
     l->version = esp_app_get_description()->version;
     l->board = BOARD_LINE;

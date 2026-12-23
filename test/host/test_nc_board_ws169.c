@@ -82,6 +82,8 @@ TEST_CASE(a_full_cell_lies_in_the_adcs_range)
     CHECK_EQ(NC_BAT_DIVIDER, 3);
     CHECK_EQ(NC_BAT_ATTEN, ADC_ATTEN_DB_6);
     CHECK(4300 / NC_BAT_DIVIDER <= 1600);
+    /* R25 sets the charger to 2A: no screen asks to charge over USB-C. */
+    CHECK_EQ(NC_USB_ANY_CELL, 0);
 }
 
 /** @brief Where the frame's pixel lies on the portrait glass by the
