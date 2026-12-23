@@ -442,7 +442,7 @@ typedef enum {
                                   too long                               */
     PLANE_ERR_NO_HINGE = 11, /**< an axis where the angle node has no
                                   hinge                                  */
-    PLANE_ERR_THROW = 12,    /**< a throw outside 0.1° to 90.0°          */
+    PLANE_ERR_THROW = 12,    /**< a throw outside 0.5° to 90.0°          */
     PLANE_ERR_RESERVE = 13,  /**< a reserve over 50%                     */
     PLANE_ERR_TOLERANCE = 14, /**< a tolerance outside 0.1° to 5.0°      */
     PLANE_ERR_THROW_SMALL = 15, /**< a throw not above twice the tolerance

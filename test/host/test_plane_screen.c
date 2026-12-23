@@ -349,6 +349,18 @@ TEST_CASE(the_angles_are_one_set_a_group)
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
 }
 
+/* The reasons name the ranges the plane holds. */
+TEST_CASE(a_refused_angle_names_the_range_in_force)
+{
+    char want[48];
+    snprintf(want, sizeof(want), "%.1f° to %.1f°",
+             PLANE_THROW_MIN_DDEG / 10.0, PLANE_THROW_MAX_DDEG / 10.0);
+    CHECK_STR_EQ(pl_rule_text(PLANE_ERR_THROW), want);
+    snprintf(want, sizeof(want), "0 for none, or %umm to %umm",
+             (unsigned)PLANE_LENGTH_MIN_MM, (unsigned)PLANE_LENGTH_MAX_MM);
+    CHECK_STR_EQ(pl_rule_text(PLANE_ERR_LENGTH), want);
+}
+
 TEST_CASE(a_servo_without_a_surface_has_a_name_in_place_of_angles)
 {
     pcard_fresh();
@@ -803,6 +815,7 @@ int main(void)
     RUN(a_port_stands_at_one_position);
     RUN(a_target_is_the_bench_the_bound_node_or_the_planes_own);
     RUN(the_angles_are_one_set_a_group);
+    RUN(a_refused_angle_names_the_range_in_force);
     RUN(a_servo_without_a_surface_has_a_name_in_place_of_angles);
     RUN(next_goes_round_the_open_positions);
     RUN(scan_fills_one_servo_after_the_other);

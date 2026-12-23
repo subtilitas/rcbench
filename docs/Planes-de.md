@@ -116,7 +116,7 @@ die der [AUTO-Endpoints](Servo-de.md#auto-endpoints):
 
 | Spalte | Bereich |
 | --- | --- |
-| OBEN und UNTEN, beim Seitenruder LINKS und RECHTS | 0.1° bis 90.0°, mehr als die doppelte Toleranz |
+| OBEN und UNTEN, beim Seitenruder LINKS und RECHTS | 0.5° bis 90.0°, mehr als die doppelte Toleranz |
 | TOLERANZ | 0.1° bis 5.0° |
 | RESERVE | 0% bis 50% |
 | LÄNGE | 10mm bis 500mm, 0 ist keine |

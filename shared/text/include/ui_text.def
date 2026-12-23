@@ -5269,8 +5269,8 @@ UI_TEXT(PL_THROW_FIRST, 94,
     "SET UP AND DOWN FIRST",
     "SETZE ZUERST OBEN UND UNTEN")
 UI_TEXT(PL_R_THROW, 46,
-    "0.1° to 90.0°",
-    "0.1° bis 90.0°")
+    "0.5° to 90.0°",
+    "0.5° bis 90.0°")
 UI_TEXT(PL_R_SMALL, 46,
     "More than twice the tolerance",
     "Mehr als die doppelte Toleranz")
