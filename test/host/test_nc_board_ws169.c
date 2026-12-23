@@ -23,9 +23,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "bleota.h"
 #include "hinge.h"
 #include "nc_board.h"
 #include "node_ang_policy.h"
+#include "rcnode.h"
 #include "touch_map.h"
 
 /** @brief One function's pin. */
@@ -70,6 +72,12 @@ TEST_CASE(each_pin_is_the_schematics_and_has_one_function)
     CHECK_EQ(NC_PIN_TP_SCL, NC_PIN_SCL);
     CHECK_EQ(NC_I2C_SHARED, 1);
     CHECK_EQ(NC_BOARD_LATCH, 1);
+}
+
+TEST_CASE(the_board_byte_and_the_update_kind_are_the_boards_own)
+{
+    CHECK_EQ(NC_BOARD_RCNODE, 5);      /* INFO's board byte */
+    CHECK_EQ(NC_BOARD_KIND_POWER, 8);  /* 7 is the discontinued C6-1.47's */
 }
 
 /** @brief The attenuations the header names, as ESP-IDF's enum has them. */
@@ -200,6 +208,7 @@ TEST_CASE(the_right_edge_and_the_usb_c_end_down_read_positive)
 int main(void)
 {
     RUN(each_pin_is_the_schematics_and_has_one_function);
+    RUN(the_board_byte_and_the_update_kind_are_the_boards_own);
     RUN(a_full_cell_lies_in_the_adcs_range);
     RUN(the_picture_and_the_touch_turn_together);
     RUN(the_i2c_addresses_are_the_parts_and_clear_of_the_power_roles);
