@@ -6,6 +6,18 @@ history is in git.
 
 ## Unreleased
 
+- The 1.69 node: the node image on the Waveshare ESP32-S3-Touch-LCD-1.69 V2.x (board byte 5,
+  update kind 8), `rcbench-node-ws169-<version>.bin` for the update over Bluetooth LE and
+  `rcbench-node-ws169-merged-<version>.bin` for USB. It starts in the angle role and runs the
+  power role by its own SETUP. Its screens are those of the round node on 280 x 240 pixels with
+  USB-C at the bottom. SETUP > BATTERY shows the cell in mV every 200ms. The board's charger is
+  set to 2A: no cell under 2000mAh on the board while USB is connected. The panel's UPDATES, the
+  web flasher and the configurator list the board ([The 1.69 node](docs/Nodes-ws169.md)).
+- The German SETUP tile and page of the touch nodes read MODUL in place of NODE.
+- UPDATES shows the result of a download for the 1.85 node on the POWER NODE step and for the
+  K518 on the DIAL step. It stood on the C6 RADIO step.
+- The nodes read their cell from the sum of the 16 samples, without rounding each step to the
+  divider's 2mV or 3mV.
 - Safety: a servo node's Bluetooth keys are written to the panel's flash only on a bench that
   stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
   a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The

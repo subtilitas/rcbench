@@ -59,4 +59,4 @@ blue shows red where the table says green; `NC_LED_GRB` 0 sends that
 order. Blue and white are the same in both orders.
 
 The other node boards drive no status LED. The pin tables of the
-ES3C28P (display node, servo node) and the Waveshare 1.85 name none.
+ES3C28P (display node, servo node) and the Waveshare 1.85 and 1.69 name none.

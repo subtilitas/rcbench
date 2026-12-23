@@ -198,8 +198,8 @@ Limits of the clips, both nodes:
 
 ### The Waveshare ESP32-S3-Touch-LCD-1.69
 
-The board has no firmware image in this repository and no node role. The
-configurator, the web flasher and the inlay creator do not list it. Its
+The board is the 1.69 node ([The 1.69 node](../../docs/Nodes-ws169.md)). The
+inlay creator does not list it. Its
 case (`lcd169_case_back`, `lcd169_case_front`, `lcd169_plug`), its clips and
 its calibration plate are models that are not printed and not measured. The
 cell space takes a cell 702030.

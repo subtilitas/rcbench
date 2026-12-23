@@ -565,9 +565,9 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 | Aufgabe | Modul |
 | --- | --- |
-| den Strom eines ESC ohne Leitungen zum Prüfstand messen | Leistungsmodul, Anzeigemodul oder rundes Modul |
+| den Strom eines ESC ohne Leitungen zum Prüfstand messen | Leistungsmodul, Anzeigemodul, rundes Modul oder 1.69-Modul |
 | einen Propeller oder Impeller auswuchten | Auswuchtmodul |
-| den Winkel eines Ruders messen | rundes Modul in der Rolle ANGLE |
+| den Winkel eines Ruders messen | 1.69-Modul oder rundes Modul in der Rolle ANGLE |
 | bis zu 9 Servos entfernt vom Prüfstand testen | Servomodul |
 | Werte mit einem kabellosen Drehknopf verstellen | M5Stack Dial |
 
@@ -598,6 +598,30 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   für ein neues Modul das runde Modul.
 - **Mehr:** [Das eingestellte
   C6-1.47-Modul](Nodes-de.md#das-eingestellte-c6-147-modul)
+
+### Eine kleine Zelle am 1.69-Modul wird an USB heiß
+
+- **Was du siehst:** Die Zelle wird warm oder dick, während USB-C angeschlossen
+  ist.
+- **Warum:** Der Laderegler des Waveshare ESP32-S3-Touch-LCD-1.69 ist durch
+  seinen Widerstand R25 auf 2A eingestellt. Das ist zu viel für eine Zelle
+  unter 2000mAh. Keine Firmware ändert ihn.
+- **Was du tust:**
+  1. Ziehe USB-C ab, dann nimm die Zelle vom Board. Benutze diese Zelle
+     nie wieder.
+  2. Schließe USB-C nur ohne Zelle an, oder mit einer Zelle ab 2000mAh, die für
+     2A zugelassen ist.
+  3. Lade eine kleinere Zelle an einem eigenen Ladegerät.
+- **Mehr:** [Der Laderegler des 1.69-Moduls](Nodes-ws169-de.md#der-laderegler)
+
+### Das 1.69-Modul geht aus, sobald die Taste PWR losgelassen ist
+
+- **Was du siehst:** An der Zelle leuchtet der Bildschirm, solange PWR gehalten
+  ist, und wird beim Loslassen dunkel.
+- **Warum:** Boards vor V2 führen die Selbsthaltung an einen anderen Pin (IO35
+  statt IO41). Das Image hält dort die Versorgung nicht.
+- **Was du tust:** Lies die Version auf dem Board ab. Nimm ein Board ab V2.0.
+- **Mehr:** [Das 1.69-Modul](Nodes-ws169-de.md#pins)
 
 ## SD-Karte, Dateien und WLAN
 

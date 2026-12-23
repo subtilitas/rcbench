@@ -129,7 +129,7 @@ repository's sources:
 | display node (`node-display`) | ESP32-S3 | `rcbench-node` | 4 | `firmware/node`, `sdkconfig.s3_es3c28p` |
 | servo node (`node-srv`) | ESP32-S3 | `rcbench-node` | 0 (a record that names no update kind) | `firmware/node`, `sdkconfig.servo` |
 | 1.85 round node (`node-ws185`) | ESP32-S3 | `rcbench-node` | 6 | `firmware/node`, `sdkconfig.ws185` |
-| 1.69 node (`node-ws169`) | ESP32-S3 | `rcbench-node` | 8 | `firmware/node`, `sdkconfig.ws169` |
+| 1.69 node, ESP32-S3-Touch-LCD-1.69 (`node-ws169`) | ESP32-S3 | `rcbench-node` | 8 | `firmware/node`, `sdkconfig.ws169` |
 | Dial on the K518 (`dial-k518`) | ESP32-S3 | `rcbench-dial` | 5 | `firmware/dial`, `sdkconfig.k518` |
 | node-pwr | ESP32-C6 | `rcbench-node` | 2 | `firmware/node` |
 | node-bal | ESP32-C6 | `rcbench-node` | 3 | `firmware/node`, `sdkconfig.balance` |
