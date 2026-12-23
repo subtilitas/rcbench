@@ -44,6 +44,67 @@ bool srv_node_port(srv_node_t *c, unsigned k, bool on)
     return true;
 }
 
+/**
+ * @brief Whether a write's status says the node refused it for good.
+ *
+ * The host stack gives an ATT error of the node as 0x100 plus its code
+ * (NimBLE's BLE_HS_ERR_ATT_BASE); 1 to 31 are its own codes, 0x200 on the
+ * controller's and 0xFFFB on bleuart.h's.  After every ATT error the node
+ * has not taken the write.  Prepare queue full, unlikely error and
+ * insufficient resources come from a full buffer too: they pass.
+ *
+ * @param st The status.  @return true for a refusal.
+ */
+static bool refused(uint16_t st)
+{
+    return st >= 0x100u && st <= 0x1FFu && st != 0x109u && st != 0x10Eu
+           && st != 0x111u;
+}
+
+void srv_node_off_failed(srv_node_t *c, uint32_t now_ms)
+{
+    const uint16_t st = c->b.wr_status;
+    const bool no = refused(st);
+    if (c->wr_op == RCNODE_OP_SRV_SOURCE) {
+        c->src_off_no = c->src_off_no || no;
+        c->src_due[RCNODE_SSRC_OFF] |= no ? 0u : c->wr_what;
+    } else if (no) {
+        c->off_no |= c->wr_what;
+    } else if (c->wr_what == RCNODE_SPT_RAIL) {
+        c->rail_off_due = true;
+    } else {
+        c->port_off_due |= c->wr_what;
+    }
+    if (!no && st != BLEU_STATUS_TIMEOUT) {
+        /* The host stack can answer at once: no try in every pass. */
+        c->off_wait = true;
+        c->off_ms = now_ms;
+    }
+}
+
+bool srv_node_off_waits(srv_node_t *c, uint32_t now_ms)
+{
+    if (c->off_wait && (uint32_t)(now_ms - c->off_ms) >= SRV_OFF_RETRY_MS) {
+        c->off_wait = false;
+    }
+    return c->off_wait;
+}
+
+void srv_node_off_judge(srv_node_t *c)
+{
+    const rcnode_srv_t *f = &c->frame;
+    const bool rail = (f->flags & (RCNODE_SF_RAIL | RCNODE_SF_RAIL_BUSY)) != 0u;
+    const bool armed = f->arm != RCNODE_SRV_SAFE && f->arm != RCNODE_SRV_ARM_ASK;
+    if (((c->off_no & RCNODE_SPT_RAIL) != 0u && rail)
+        || (c->off_no & RCNODE_SPT_PORTS & f->port_on) != 0u
+        || (c->src_off_no && armed)) {
+        ++c->errors;
+        ++c->offs_no;
+    }
+    c->off_no = 0u;
+    c->src_off_no = false;
+}
+
 bool srv_node_setmv(srv_node_t *c, uint16_t mv, bool hold)
 {
     if (c == NULL || mv < RCNODE_SMV_MIN || mv > RCNODE_SMV_MAX

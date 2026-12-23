@@ -680,6 +680,17 @@ history is in git.
   full scale with 0.05Ω shunts.
 - The docs state that the shipped C6 radio took the SDIO update to 2.13.0 on
   2026-12-18 and that rev 2 of the carrier holds the PROG 5V zener as D2.
+- Update over Bluetooth LE: a BEGIN, HASH or END that a central sends again while a Dial or a
+  node compares, installs or waits for the restart is ignored. The device reported a FAIL, and
+  after a HASH or END it did not restart, although the new image was set for the next start.
+- Safety: a local arm refused after the servo node reads ARMED sends the OFF of the node's rail
+  and ports that an ARM before it switched on, with the SRV_SAFE. SRV_SAFE alone leaves them
+  on. No screen asks the ARM to switch the node's rail or ports.
+- Safety: an OFF of the servo node's rail, a port or a channel's source that fails in the
+  panel's Bluetooth stack (status 6 with its buffers full) or with a passing ATT error goes
+  again every 20ms until the node takes it or the link ends. It went again after a timeout
+  only, so the node could stay SAFE with its rail on. An OFF the node refuses with the output
+  still on switches every output off: `SERVO NODE REFUSED AN OFF`.
 
 ## 0.24.1-rc6 - 2026-12-17
 

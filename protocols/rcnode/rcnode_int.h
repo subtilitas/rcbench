@@ -18,6 +18,17 @@ extern "C" {
 #endif
 
 /**
+ * @brief The length of a name, read to its NUL and never past @p max
+ *        characters.  strnlen() is POSIX (Portable Operating System
+ *        Interface), not C11.
+ *
+ * @param s   The name.
+ * @param max The most characters read.
+ * @return The characters before the NUL, @p max when there is none.
+ */
+size_t rcnode_name_len(const char *s, size_t max);
+
+/**
  * @brief Decode the body of an RCNODE_T_ANG whose type and length are
  *        checked.
  *
