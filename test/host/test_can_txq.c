@@ -549,8 +549,19 @@ TEST_CASE(a_cleared_queue_counts_its_frames_and_starts_empty)
     can_txq_clear(&q);
     CHECK(!can_txq_busy(&q));
     CHECK_EQ(q.dropped, 5u);
+    CHECK_EQ(q.head, 0u);               /* as after the init */
     CHECK_EQ(F.abort_calls, 0u);
     CHECK_EQ(F.status_calls, calls);
+    /* The stuck clock of the batch before is not the next request's: a
+     * buffer found requested is timed from then on. */
+    CHECK(can_txq_put(&q, f, 1u));
+    can_txq_pump(&q, CAN_TXQ_STUCK_US + 1u);
+    CHECK_EQ(F.abort_calls, 0u);
+    can_txq_pump(&q, 2u * CAN_TXQ_STUCK_US);
+    CHECK_EQ(F.abort_calls, 0u);
+    can_txq_pump(&q, 2u * CAN_TXQ_STUCK_US + 1u);
+    CHECK_EQ(F.abort_calls, 1u);
+    can_txq_clear(&q);
     memset(F.txreq, 0, sizeof(F.txreq));
     CHECK(can_txq_put(&q, f, 1u));
     can_txq_pump(&q, 1u);
