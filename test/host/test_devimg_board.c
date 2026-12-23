@@ -13,8 +13,8 @@
  * node's), the signature path of its card file, a release whose
  * SHA256SUMS has no line for the file, and every asset name of a release at
  * the widest version inside SHA256SUMS' bound; the 1.85's
- * and the 1.69's kinds picking their own images over either node row, the discontinued
- * C6-1.47 without one, and the roles each node image runs by board and kind
+ * and the 1.69's kinds picking their own images over either node row, the
+ * discontinued C6-1.47 without one, and the roles each node image runs by board and kind
  * (NODE ROLE's list), held to the node's own table
  * (firmware/node/main/node_roles.c).
  *

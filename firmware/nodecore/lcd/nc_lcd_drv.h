@@ -2,8 +2,8 @@
  * @file nc_lcd_drv.h
  * @brief The node core's display drivers, one per controller
  *        (ili9341.c, gc9a01.c, st77916.c, st7789.c); the board's
- *        NC_BOARD_LCD compiles one of them.  nc_lcd.c calls them and holds the bounce
- *        buffer, the strip loop and the backlight.
+ *        NC_BOARD_LCD compiles one of them.  nc_lcd.c calls them and holds
+ *        the bounce buffer, the strip loop and the backlight.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -34,8 +34,9 @@ bool nc_lcd_drv_init(const nc_lcd_cfg_t *cfg, size_t strip_bytes,
 /**
  * @brief Make ready for one strip before the bounce buffer is written: the
  *        ILI9341V and the ST7789V2 set their window here, and those
- *        commands wait for the strip before to leave the buffer.  The other drivers need nothing
- *        (nc_lcd.c waits for their strip's end).
+ *        commands wait for the strip before to leave the buffer.  The
+ *        other drivers need nothing (nc_lcd.c waits for their strip's
+ *        end).
  * @param x0 the first column
  * @param y0 the first row
  * @param x1 the column after the last

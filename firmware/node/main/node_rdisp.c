@@ -35,8 +35,8 @@
  * (nui_dirty_tick(), nui_draw_rect()): the ANGLE home's readings with every
  * angle frame, every 20ms, at most 97,352 bytes or 4.9ms on the bus (the
  * 1.69: 61,796 bytes, 12.4ms) with the hinge's q new in the STEEP band
- * (arithmetic from test_node_bui_redraw,
- * not measured); the POWER home's every 200ms; the boot screen's bar in steps
+ * (arithmetic from test_node_bui_redraw, not measured); the POWER home's
+ * every 200ms; the boot screen's bar in steps
  * of 100ms.  A pressed look that changes in the same step as the readings goes
  * alone and the readings on the next step, so no step sends both.
  *

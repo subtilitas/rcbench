@@ -58,7 +58,8 @@
 /** @brief The touch-face boards: the bench-style screens on a touch
  *         display, the latch's power logic and the angle role beside the
  *         power role. */
-#define NODE_BOARD_TFACE (CONFIG_RCNODE_BOARD_WS185 || CONFIG_RCNODE_BOARD_WS169)
+#define NODE_BOARD_TFACE (CONFIG_RCNODE_BOARD_WS185 \
+                          || CONFIG_RCNODE_BOARD_WS169)
 /** @brief The angle role: the touch-face boards' images only. */
 #define NODE_HAS_ANG    NODE_BOARD_TFACE
 /** @} */

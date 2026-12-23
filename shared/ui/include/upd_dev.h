@@ -206,7 +206,8 @@ const char *upd_dev_board_step(void);
 
 /**
  * @brief A row's heading: the power node's row names its board (DISPLAY
- *        NODE FIRMWARE, 1.85 or 1.69 NODE FIRMWARE) while it sends that board's image
+ *        NODE FIRMWARE, 1.85 or 1.69 NODE FIRMWARE) while it sends that
+ *        board's image
  *        (upd_dev_view_t.board).
  * @param id the row
  * @param v  the view, may be NULL

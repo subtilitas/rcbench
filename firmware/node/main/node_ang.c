@@ -8,7 +8,8 @@
  *
  * The `ang` task owns the main I2C bus (IO11, IO10; the power role is not
  * running) on the 1.85; on the 1.69 it shares the board's one bus, the same
- * pins (node_board_i2c()), with the touch controller.  The QMI8658 answers at 0x6B.  Set-up: soft reset, 20ms,
+ * pins (node_board_i2c()), with the touch controller.  The QMI8658 answers
+ * at 0x6B.  Set-up: soft reset, 20ms,
  * WHO_AM_I (05h), the writes of qmi8658_setup_acc() (±2g, 250Hz, low-pass
  * mode 01 = 9.1Hz, 16-sample stream FIFO), each read back.  A part that
  * does not answer, answers another ID or refuses a write is tried again
@@ -32,8 +33,8 @@
  * others ("cal drops").
  * `ang raw` prints the next 20 batches as read.  Each sample is
  * turned from the chip's axes into the node frame first (the board
- * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85, a 90° turn
- * about Z on the 1.69.
+ * header's NC_IMU_AXIS_*, node_ang_policy.h): the identity on the 1.85,
+ * a 90° turn about Z on the 1.69.
  * The board's NC_ANG_SIGN (+1 on both) then sets the angles' sign for
  * its mount before ZERO, STREAM and the face.  The die temperature
  * is read once a second and feeds the warm-up (nang_warm_add()): while it
