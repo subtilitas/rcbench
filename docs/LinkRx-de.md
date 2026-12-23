@@ -630,9 +630,12 @@ vom Typ 0x16 befehlen die zugeordneten Kanäle. Es gibt keine Skala: `ENABLE` ü
   auseinander: die Zählung der guten Frames erreicht nie 3, und es kommt kein Puls.
   Ab 5Hz kommt er.
 - Ein CRSF-Frame endet allein durch seine Länge. Nach einem falschen Längenbyte kann
-  der Decoder bis zu 63 Bytes halten, darunter 2 ganze Frames. Bytes, die er 250ms
-  hält, werden verworfen; ein Frame von vor einer Stille ist also keiner der 3
-  danach.
+  der Decoder bis zu 63 Bytes halten, darunter 2 ganze Frames. Kam 5ms lang kein Byte
+  (`RX_FRAMES_IDLE_MS`), geht ein ganzer Frame darunter hinaus, und der Rest wird
+  verworfen. Ein Frame zählt ab der Ankunft seines eigenen letzten Bytes, was immer
+  ihn freigab; er verlängert also keinen Puls und zählt nicht nach einer Stille. Die
+  5ms gehen nach den Zeiten der Bytes: ein Stillstand der Hauptschleife ist keine
+  ruhende Leitung.
 - Einem Empfänger, der im Failsafe Kanäle sendet, folgen die Ausgänge, wie bei PPM.
   Stelle ihn so ein, dass er sie einstellt ([CRSF](Receivers-de.md#crsf)).
 - Das Panel öffnet die Leitung mit Bit 8 von `BUS`, `RX_FRAME` bedient also den

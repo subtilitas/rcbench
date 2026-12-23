@@ -27,13 +27,16 @@ static unsigned pulse(unsigned k)
                ? outputs_pulse_us(&g_o, (uint8_t)k) : 0u;
 }
 
-/* The end of one pass of the main loop, 1ms on, as rx_port_step() leaves the
- * decoder: no byte waits. */
+/* Passes of the main loop, 1ms apart: rx_port_step() found no byte waiting,
+ * then the pass-through and the bank. */
 static void pass_ms(unsigned n)
 {
     for (unsigned i = 0u; i < n; ++i) {
-        tick(1u);
+        ++g_ms;
+        g_us += 1000u;
         (void)rx_frames_tap(&g_p.mem, NULL, g_ms, 0u);
+        rx_pass_step(&g_p, g_line, g_ms);
+        outputs_step(&g_o, g_ms);
     }
 }
 
@@ -359,14 +362,103 @@ TEST_CASE(frames_held_back_over_a_silence_do_not_count_after_it)
                     pass_ms(4u);
                 }
                 CHECK_EQ(pulse(0u), 1200u);
-                CHECK_EQ(reg(LINK_RP_FRAMES), 6u);
+                /* The two held ones went out on the idle line. */
+                CHECK_EQ(reg(LINK_RP_FRAMES), 8u);
             }
         }
     }
 }
 
+/* The length byte of a frame has bit 5 flipped (24 to 56), the frame after it
+ * is held, 5 bytes more and the line dies.  The held frame goes out when the
+ * line is idle, with its own time: noise 230ms later moves nothing and does
+ * not lengthen the pulse. */
+TEST_CASE(a_held_frame_goes_out_on_the_idle_line_with_its_own_time)
+{
+    static const uint32_t k_ms[] = { 100000u, 0u - 30u, 0u - 200u };
+
+    for (unsigned w = 0u; w < 3u; ++w) {
+        uint8_t b[CRSF_FRAME_MAX] = { 0u };
+        uint32_t end;
+
+        live_at(k_ms[w], 1700u);
+        (void)rc_us(1300u, b);
+        b[1] ^= 0x20u;
+        tap_bytes(b, 26u, CHAR_US);
+        pass_ms(1u);
+        say(1100u);
+        end = g_ms;
+        tap_bytes(b, 5u, CHAR_US);
+        pass_ms(RX_FRAMES_IDLE_MS - 1u);
+        CHECK_EQ(pulse(0u), 1700u);
+        pass_ms(1u);
+        CHECK_EQ(pulse(0u), 1100u);
+        CHECK_EQ(reg(LINK_RP_AGE_MS), g_ms - end);
+        while (g_ms - end < SILENT - 1u) {
+            if (g_ms - end == 230u) {
+                tap_byte(0x55u, 0u);
+            }
+            pass_ms(1u);
+            CHECK_EQ(pulse(0u), 1100u);
+            CHECK_EQ(reg(LINK_RP_AGE_MS), g_ms - end);
+        }
+        pass_ms(1u);
+        CHECK_EQ(pulse(0u), 0u);
+    }
+}
+
+/* The same frames let out by the bytes of a trickle, one every 9ms: they count
+ * from their own time, and silence is judged by it. */
+TEST_CASE(a_frame_a_later_byte_lets_out_is_as_old_as_its_last_byte)
+{
+    static const uint8_t k_lie[2] = { CRSF_SYNC, CRSF_LEN_MAX };
+    uint32_t end;
+
+    live_at(100000u, 1700u);
+    tap_bytes(k_lie, 2u, CHAR_US);
+    say(1100u);
+    say(1200u);
+    end = g_ms;
+    for (unsigned i = 0u; i < 10u; ++i) {
+        pass_ms(RX_FRAMES_IDLE_MS - 1u);
+        CHECK_EQ(pulse(0u), 1700u);
+        tap_byte(0x55u, 0u);
+    }
+    CHECK_EQ(reg(LINK_RP_FRAMES), 4u);
+    CHECK_EQ(g_p.last_good_ms, end);
+    pass_ms(1u);
+    CHECK_EQ(pulse(0u), 1100u);
+    tap_byte(0x55u, 0u);
+    pass_ms(1u);
+    CHECK_EQ(pulse(0u), 1200u);
+    CHECK_EQ(g_p.last_good_ms, end);
+    pass_ms(SILENT - (g_ms - end));
+    CHECK_EQ(pulse(0u), 0u);
+}
+
+/* A false header and 2 whole frames 100ms after the last one, then a quiet
+ * line and one frame: silence is counted from the held frames' own end, and
+ * past it one frame does not start the outputs. */
+TEST_CASE(one_frame_after_held_ones_and_a_silence_starts_nothing)
+{
+    static const uint8_t k_lie[2] = { CRSF_SYNC, CRSF_LEN_MAX };
+
+    for (unsigned quiet = SILENT - 10u; quiet <= SILENT + 10u; ++quiet) {
+        live_at(100000u, 1700u);
+        pass_ms(100u);
+        tap_bytes(k_lie, 2u, CHAR_US);
+        say(1100u);
+        say(1100u);
+        pass_ms(quiet);
+        CHECK_EQ(pulse(0u), quiet < SILENT ? 1100u : 0u);
+        say(1200u);
+        pass_ms(1u);
+        CHECK_EQ(pulse(0u), quiet < SILENT ? 1200u : 0u);
+    }
+}
+
 /* The same with a byte of noise every 200ms, less than the silence. */
-TEST_CASE(frames_held_back_do_not_come_out_on_noise)
+TEST_CASE(noise_does_not_lengthen_the_pulse_of_held_frames)
 {
     static const uint8_t k_lie[2] = { CRSF_SYNC, CRSF_LEN_MAX };
 
@@ -377,9 +469,9 @@ TEST_CASE(frames_held_back_do_not_come_out_on_noise)
     for (unsigned i = 0u; i < 40u; ++i) {
         pass_ms(200u);
         tap_byte(0x55u, 0u);
-        CHECK(pulse(0u) == 0u || (i == 0u && pulse(0u) == 1700u));
+        CHECK_EQ(pulse(0u), i == 0u ? 1100u : 0u);
     }
-    CHECK_EQ(reg(LINK_RP_FRAMES), 3u);
+    CHECK_EQ(reg(LINK_RP_FRAMES), 5u);
 }
 
 /* 1000Hz to 5Hz.  At 4Hz, the slowest rate of the specification, each frame
@@ -503,7 +595,10 @@ int main(void)
     RUN(a_framing_error_and_a_loss_drop_the_frame_they_are_in);
     RUN(silence_after_every_byte_of_a_frame_ends_the_pulse_at_250ms);
     RUN(frames_held_back_over_a_silence_do_not_count_after_it);
-    RUN(frames_held_back_do_not_come_out_on_noise);
+    RUN(a_held_frame_goes_out_on_the_idle_line_with_its_own_time);
+    RUN(a_frame_a_later_byte_lets_out_is_as_old_as_its_last_byte);
+    RUN(one_frame_after_held_ones_and_a_silence_starts_nothing);
+    RUN(noise_does_not_lengthen_the_pulse_of_held_frames);
     RUN(frames_of_5hz_to_1000hz_are_followed_and_4hz_gives_no_pulse);
     RUN(the_bench_safe_gives_no_pulse_and_enable_and_map_wait_for_safe);
     RUN(a_stop_after_every_byte_ends_it_until_a_new_on);

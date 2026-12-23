@@ -46,6 +46,7 @@ static uint64_t g_noise;        /* noise after the last frame: an entry every
 static uint64_t g_noise_at;     /* the next one */
 static bool     g_level;        /* the edge it is, on PPM */
 static uint64_t g_fs_from, g_fs_to;   /* frames that start here: failsafe */
+static bool     g_lie;          /* a false CRSF header before every frame */
 static uint8_t  g_w[SUMD_FRAME_MAX];
 static unsigned g_n, g_at;      /* its bytes, or edges, and the next one */
 static unsigned g_frame;        /* frames begun */
@@ -83,6 +84,12 @@ static void make_frame(uint64_t start)
         crsf_pack_channels(t, p);
         g_n = (unsigned)crsf_encode(CRSF_TYPE_RC, p, sizeof(p), g_w,
                                     sizeof(g_w));
+        if (g_lie) {
+            memmove(g_w + 2, g_w, g_n);
+            g_w[0] = CRSF_SYNC;
+            g_w[1] = CRSF_LEN_MAX;
+            g_n += 2u;
+        }
     } else if (g_bus == RXBUS_SUMD) {
         sumd_frame_t f;
 
@@ -407,6 +414,7 @@ static void line_fresh(rxbus_id_t bus, uint64_t period_ns, unsigned how)
     g_first = 5000000u;
     g_gap = 0u;
     g_gap_at = 0u;
+    g_lie = false;
     g_link = UINT32_MAX;
     g_noise = 0u;
     g_noise_at = 0u;
@@ -1061,6 +1069,63 @@ TEST_CASE(a_close_and_a_reformat_drop_what_waits)
     CHECK_EQ(frame_reg(LINK_RF_AGE_MS), 0xFFFFu);
 }
 
+/* CRSF at every rate, clean and with a false header (0xC8, 62) before every
+ * frame, the main loop stalled for 9ms or 30ms twice a second.  A false header
+ * holds the frames behind it until 64 bytes are there or the line is idle,
+ * whichever comes first; the outputs never leave LIVE and no value gets older
+ * than that.  A clean line loses no frame.  Behind a false header one frame in
+ * hundreds goes: the 8 bits of the CRC match by chance and the 64 bytes pass
+ * for a frame of another type, 3 channels frames among them. */
+TEST_CASE(a_false_header_before_every_crsf_frame_keeps_the_outputs_live)
+{
+    static const unsigned k_hz[] = { 25u, 50u, 150u, 250u, 500u, 1000u };
+    static const unsigned k_stall[] = { 0u, 9u, 30u };
+
+    for (unsigned r = 0u; r < 6u; ++r) {
+        for (unsigned v = 0u; v < 6u; ++v) {
+            const uint32_t stall = k_stall[v % 3u];
+            const uint32_t period = 1000u / k_hz[r];
+            uint32_t oldest = 0u;
+            unsigned dark = 0u;
+
+            line_fresh(RXBUS_CRSF, 1000000000ull / k_hz[r],
+                       LINK_RX_BUS_FRAMES);
+            enable();
+            outputs_arm_roles(&g_bank, OUT_ROLE_BIT(OUT_ROLE_SURFACE), ms_of());
+            for (unsigned t = 0u; t < 4000u; ++t) {
+                /* From a LIVE pass-through on: a wrong CRC restarts the
+                 * count of 3. */
+                g_lie = v >= 3u && t >= 200u;
+                pass(stall != 0u && t % 500u == 499u ? stall * 1000u : 1000u);
+                if (t >= 200u) {
+                    const uint32_t age = ms_of() - g_pass.last_good_ms;
+
+                    oldest = age > oldest ? age : oldest;
+                    dark += pass_reg(LINK_RP_PULSING) != 1u;
+                }
+            }
+            g_die = g_ns;
+            for (unsigned t = 0u; t < 60u; ++t) {
+                pass(1000u);
+            }
+            const unsigned chance = g_pass.mem.crsf.dec.frames
+                                    - g_pass.mem.crsf.rc_frames;
+
+            CHECK(g_lie || chance == 0u);
+            CHECK(chance <= g_done / 200u);
+            CHECK(pass_reg(LINK_RP_FRAMES) <= g_done);
+            CHECK(pass_reg(LINK_RP_FRAMES) + 3u * chance >= g_done);
+            CHECK_EQ(dark, 0u);
+            CHECK(g_lie || pass_reg(LINK_RP_BAD) == 0u);
+            CHECK(oldest <= stall + 2u
+                                + (!g_lie ? period
+                                   : period < 2u * RX_FRAMES_IDLE_MS
+                                       ? 6u * period
+                                       : period + RX_FRAMES_IDLE_MS));
+        }
+    }
+}
+
 int main(void)
 {
     RUN(a_full_line_loses_no_frame_with_passes_of_100us_to_1400us);
@@ -1081,5 +1146,6 @@ int main(void)
     RUN(a_clock_behind_the_last_frame_is_no_silence);
     RUN(a_stop_with_bytes_waiting_applies_none_and_counts_all);
     RUN(a_close_and_a_reformat_drop_what_waits);
+    RUN(a_false_header_before_every_crsf_frame_keeps_the_outputs_live);
     return test_summary("rx_pass_bound");
 }

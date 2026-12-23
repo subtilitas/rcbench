@@ -588,8 +588,11 @@ with `BAD_VALUE`. `BUS` reads 3 while it runs.
 - At 4Hz, the slowest rate of the specification, the frames are 250ms apart: the
   count of good frames never reaches 3 and no pulse comes. From 5Hz on it does.
 - A CRSF frame ends by its length alone. After a wrong length byte the decoder
-  can hold up to 63 bytes, 2 whole frames among them. Bytes held for 250ms are
-  dropped, so a frame from before a silence is not one of the 3 after it.
+  can hold up to 63 bytes, 2 whole frames among them. When no byte has arrived for
+  5ms (`RX_FRAMES_IDLE_MS`), a whole frame among them goes out and the rest is
+  dropped. A frame counts from the time its own last byte arrived, whatever let it
+  out, so it neither lengthens a pulse nor counts after a silence. The 5ms go by the
+  times of the bytes: a stall of the main loop is no idle line.
 - A receiver that sends channels in its failsafe is followed, as on PPM. Set it to
   stop them ([CRSF](Receivers.md#crsf)).
 - The panel opens the line with bit 8 of `BUS`, so `RX_FRAME` serves the screen

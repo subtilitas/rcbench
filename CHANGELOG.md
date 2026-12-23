@@ -12,9 +12,10 @@ history is in git.
   pulse, HOLD on a wrong CRC, no pulse from 250ms without a channels frame, off after
   STOP. A link report is no channels frame. With an IOmcu before 4.60 the panel asks
   nothing and names the reason (`IOMCU TOO OLD: CRSF NEEDS 4.60`).
-- IOmcu, CRSF: bytes the decoder has held for 250ms are dropped. After a wrong length
-  byte it could hold 2 whole frames over a silence and give them out with the first new
-  bytes, on RECEIVER as new frames.
+- IOmcu, CRSF: a frame counts from the time its own last byte arrived, and on a line
+  without a byte for 5ms the bytes the decoder holds are looked through for whole frames
+  and dropped. After a wrong length byte it could hold 2 whole frames over a silence and
+  give them out with the first new bytes, on RECEIVER as new frames.
 - Safety: a servo node's Bluetooth keys are written to the panel's flash only on a bench that
   stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
   a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The
