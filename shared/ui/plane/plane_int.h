@@ -201,6 +201,9 @@ void pl_target_pick(int i);
 /** @brief A row of the target's list tapped: taken at once, or the question
  *         while it would clear ports. @param i The row. */
 void pl_target_tapped(int i);
+/** @brief The plane to the card, a batch's rows that are owed with it.
+ *  @param force Onto a card whose plane is not the one read. */
+void pl_ask_save(bool force);
 /** @brief SAVE: at once, or the question on what the file has no place for.
  *  @param leave The plane is left once it is saved. */
 void pl_save(bool leave);
@@ -227,6 +230,9 @@ bool pl_help_page(int i, struct ui_help_page *out);
 
 /** @brief A touch event in the body. @param evt The event. */
 void pl_event(const touch_event_t *evt);
+/** @brief Whether a press stops what the page drives: STOP RUN.
+ *  @param x Where, in the body.  @param y See @p x.  @return true then. */
+bool pl_stops_at(int x, int y);
 /** @brief Touches were lost: the press goes. */
 void pl_cancel(void);
 
@@ -369,6 +375,16 @@ const char *pl_refused_text(plane_file_err_t e);
  *  @return The text. */
 const char *pl_file_text(plane_file_err_t e, unsigned line, char *buf,
                          size_t n);
+
+/** @brief The same without the file's name, for a batch's file, whose number
+ *         the line above it says.
+ *  @param e    What is wrong.
+ *  @param line The line, 0 for the file as a whole.
+ *  @param buf  Room for the text.
+ *  @param n    Size of @p buf, bytes.
+ *  @return The text, in @p buf or the table. */
+const char *pl_fault_line(plane_file_err_t e, unsigned line, char *buf,
+                          size_t n);
 /** @brief Why plane.h refuses a value.
  *  @param e The reason.
  *  @return The text. */

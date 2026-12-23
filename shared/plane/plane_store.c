@@ -255,6 +255,9 @@ static bool free_folder(const plane_io_t *io, const char *name, char *buf)
     return e != PLANE_FILE_OK && e != PLANE_FILE_ERR_NEWER;
 }
 
+/** @brief The plane's file on the card, to be held against the one read. */
+static char on_card[PLANE_FILE_MAX + 1u];
+
 /**
  * @brief Whether a save may write: a fresh name is free, a known file is
  *        the one read.
@@ -264,7 +267,6 @@ static bool free_folder(const plane_io_t *io, const char *name, char *buf)
  */
 static plane_st_t may_save(const plane_io_t *io, const plane_req_t *req)
 {
-    static char on_card[PLANE_FILE_MAX + 1u];
     size_t len = 0u;
     if (req->fresh) {
         char dir[PLANE_DIR_SIZE];
@@ -331,6 +333,120 @@ static plane_st_t run_save(const plane_io_t *io, const plane_req_t *req,
     return from_io(io->rename(io->ctx, tmp, file));
 }
 
+/**
+ * @brief The paths of a batch's file and of the name a save writes first.
+ * @param req  The request.
+ * @param file Receives the one, PLANE_BATCH_PATH_SIZE bytes.
+ * @param tmp  Receives the other, PLANE_BATCH_PATH_SIZE bytes.
+ * @return false for a name or a number plane_batch_path() refuses.
+ */
+static bool batch_paths(const plane_req_t *req, char *file, char *tmp)
+{
+    if (plane_batch_path(file, PLANE_BATCH_PATH_SIZE, req->name, req->batch)
+        != FM_NAME_OK) {
+        return false;
+    }
+    const size_t n = strlen(file);
+    /* "batch_007.csv" becomes "batch_007.new". */
+    return snprintf(tmp, PLANE_BATCH_PATH_SIZE, "%.*snew", (int)(n - 3u),
+                    file) == (int)n;
+}
+
+/** @brief PLANE_REQ_BATCH_READ; where a cut save left the new file alone,
+ *         that. */
+static plane_st_t read_batch(const plane_io_t *io, const plane_req_t *req,
+                             char *buf, size_t *len)
+{
+    char file[PLANE_BATCH_PATH_SIZE], tmp[PLANE_BATCH_PATH_SIZE];
+    if (!batch_paths(req, file, tmp)) {
+        return PLANE_ST_ARG;
+    }
+    int32_t n = io->read(io->ctx, file, buf, PLANE_STORE_BUF);
+    if (n == -1) {
+        n = io->read(io->ctx, tmp, buf, PLANE_STORE_BUF);
+    }
+    if (n < 0) {
+        return (n == -1) ? PLANE_ST_MISSING : PLANE_ST_READ;
+    }
+    *len = (size_t)n;
+    return PLANE_ST_OK;
+}
+
+/**
+ * @brief Whether a batch's rows are this card's: its plane is the one read,
+ *        and a card without the plane has no such batch.
+ * @param io   The card.
+ * @param req  The save.
+ * @param have The batch's file is there.
+ * @return OK, EXISTS, CHANGED or READ.
+ */
+static plane_st_t may_save_rows(const plane_io_t *io, const plane_req_t *req,
+                                bool have)
+{
+    size_t len = 0u;
+    const plane_st_t st = req->force ? PLANE_ST_OK
+                          : read_file(io, req->name, on_card, &len);
+    if (req->force || (st == PLANE_ST_MISSING && !have)) {
+        return PLANE_ST_OK;
+    }
+    if (st == PLANE_ST_MISSING) {   /* a new batch takes the next number */
+        return req->fresh ? PLANE_ST_EXISTS : PLANE_ST_CHANGED;
+    }
+    if (st != PLANE_ST_OK) {
+        return st;
+    }
+    return (fm_crc32(0u, on_card, len) == req->crc) ? PLANE_ST_OK
+                                                    : PLANE_ST_CHANGED;
+}
+
+/** @brief PLANE_REQ_BATCH_SAVE. */
+static plane_st_t save_batch(const plane_io_t *io, const plane_req_t *req,
+                             const char *text)
+{
+    char file[PLANE_BATCH_PATH_SIZE], tmp[PLANE_BATCH_PATH_SIZE], byte;
+    if (req->len == 0u || req->len > PLANE_BATCH_MAX
+        || !batch_paths(req, file, tmp)) {
+        return PLANE_ST_ARG;
+    }
+    const int32_t old = io->read(io->ctx, file, &byte, 1u);
+    const int32_t left = io->read(io->ctx, tmp, &byte, 1u);
+    if (old == -2 || left == -2) {
+        return PLANE_ST_READ;
+    }
+    const plane_st_t may = may_save_rows(io, req, old >= 0 || left >= 0);
+    if (may != PLANE_ST_OK) {
+        return may;
+    }
+    if (req->fresh && (old >= 0 || left >= 0)) {
+        return PLANE_ST_EXISTS;
+    }
+    /* The card may be another than the one the plane came from. */
+    plane_io_res_t r = io->make_dir(io->ctx, CARD_PLANES);
+    if (r == PLANE_IO_OK) {
+        char dir[PLANE_DIR_SIZE];
+        (void)plane_dir(dir, sizeof(dir), req->name);
+        r = io->make_dir(io->ctx, dir);
+    }
+    if (r != PLANE_IO_OK) {
+        return from_io(r);
+    }
+    /* The new file alone is the batch's after a cut: its name first. */
+    if (old == -1 && left >= 0) {
+        (void)io->rename(io->ctx, tmp, file);
+    }
+    r = io->write(io->ctx, tmp, text, req->len);
+    if (r != PLANE_IO_OK) {
+        (void)io->remove(io->ctx, tmp);
+        return from_io(r);
+    }
+    r = io->remove(io->ctx, file);
+    if (r != PLANE_IO_OK && r != PLANE_IO_MISSING) {
+        (void)io->remove(io->ctx, tmp);
+        return from_io(r);
+    }
+    return from_io(io->rename(io->ctx, tmp, file));
+}
+
 /** @brief The walk of `Servos`: the ids by serial, highest first. */
 static void take_servo(void *ctx, const char *name, bool is_dir)
 {
@@ -370,10 +486,11 @@ void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
     memset(done, 0, sizeof(*done));
     done->result = (uint8_t)PLANE_ST_ARG;
     if (!io_whole(io) || req == NULL || text == NULL
-        || cap < PLANE_FILE_MAX + 1u) {
+        || cap < PLANE_STORE_BUF) {
         return;
     }
     done->op = req->op;
+    done->batch = req->batch;
     (void)snprintf(done->name, sizeof(done->name), "%s", req->name);
     if (!io->mounted(io->ctx)) {
         done->result = (uint8_t)PLANE_ST_NO_CARD;
@@ -391,6 +508,12 @@ void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
     case PLANE_REQ_SAVE:
         st = run_save(io, req, text);
         done->crc = fm_crc32(0u, text, (st == PLANE_ST_OK) ? req->len : 0u);
+        break;
+    case PLANE_REQ_BATCH_READ:
+        st = read_batch(io, req, text, &done->len);
+        break;
+    case PLANE_REQ_BATCH_SAVE:
+        st = save_batch(io, req, text);
         break;
     case PLANE_REQ_SERVOS:
         st = io->walk(io->ctx, CARD_SERVOS, take_servo, done)

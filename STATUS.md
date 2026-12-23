@@ -776,8 +776,11 @@ only).
 
 `shared/plane` and the PLANE screens `shared/ui/plane`, host-tested (`test_plane`,
 `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
-`test_plane_screen`, `test_plane_card`); the panel's logger task serves their card requests
-(`panel_plane.c`). No run starts from a plane yet. `plane.h` holds the 6 types (glider,
+`test_plane_screen`, `test_plane_card`, `test_plane_batch`, `test_plane_batch_file`,
+`test_plane_batch_run`, `test_plane_batch_ways`, `test_plane_batch_guard`,
+`test_plane_batch_hitec`, `test_plane_batch_fault_rauto`, `test_plane_batch_fault_limit`,
+`test_plane_stop_fingers`); the panel's logger task serves their card
+requests (`panel_plane.c`). `plane.h` holds the 6 types (glider,
 aerobatics, motor plane, delta, helicopter, servos in no plane), the counts each one
 asks for and the up to 16 positions that follow, in the order of a batch with the
 rudders last. A position holds the servo's id, the port (PROG PORT 1 to 4 of the bench
@@ -810,6 +813,23 @@ label, no two dots closer than 48px.
 `Planes` is no place of the file manager's rules yet: FILES may rename or delete in it,
 and a log folder may be named `PLANES`, which is the same folder on the card. A plane
 whose name has a German letter is read on the Wi-Fi page and not written there.
+
+`plane_batch.h` is the batch as steps, without a screen, a card or a run: center, look,
+plug in, lay on the side, ready, running, result, end. `shared/ui/plane/plane_batch_*.c`
+ties it to `servo_run.h` and the card, for the bench's PROG PORTs; a batch on a servo node
+is not built. `plane_batch_file.h` writes and reads `batch_NNN.csv`, format 1, at most 6144
+bytes. `test_plane_batch_run` works whole batches by the screen's own holds and taps on a
+simulated rbmod carrier with a servo behind each position.
+`test_plane_batch_fault_rauto` and `test_plane_batch_fault_limit` strike each phase of
+CENTER, RUDDER AUTO and LIMIT RUN with 9 faults: every output is off, nothing starts by
+itself, and the servo is centered again before its next GO. `test_plane_batch_ways` takes
+the power away over a whole batch and at each card call of a save.
+`test_plane_batch_guard` takes a wrong UP or DOWN, SERVO left on other pulses, a link, a
+fault and a meter lost for 100ms to 1000ms between two ports, another card, a result left
+unsaved and a servo plugged in elsewhere after a restart. `test_plane_stop_fingers` stops a
+run through the router while up to 3 other fingers rest and after a release that never came.
+`test_plane_batch_hitec` runs a classic Hitec servo with the WIDE pulses. A batch on the
+bench hardware is not measured.
 
 ### One interface over the servo runs
 
@@ -845,7 +865,7 @@ it; no caller without a SERVO screen exists yet.
 `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`,
 `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`,
 `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`
-and `test_settings_lend` hold it to this on the servo models, `test_servo_run_ask`, `test_servo_run_center`,
+and `test_settings_lend` hold it to this on the servo models, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_row`,
 `test_servo_run_family` and `test_servo_run_code` its questions, CENTER, the family read and the reason codes: STOP, SAFE, an error, a lost
 link, a lost angle, the caller's stop, its release and its silence in every phase of each run,
 on the bench's port and on a servo node's. Host suite only.
@@ -2652,7 +2672,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1059 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1069 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -3355,7 +3375,7 @@ measurement, and on a C file under `shared/` or a core file under `protocols/` t
 neither of its two lists, is not compiled, or has no counters. CI runs `--check` on every
 event. The table per file is in the summary of each CI run and in its `coverage` artifact.
 `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1676 committed screenshots to the current render, 838 in English and the same 838 in German, and `render_ui.py --fit` fails on a string that
+1690 committed screenshots to the current render, 845 in English and the same 845 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

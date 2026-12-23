@@ -212,6 +212,8 @@ def main() -> int:
         includes = []
         for d in sorted(tree.glob("*/include")):
             includes += ["-I", str(d)]
+        # shared/ui's private headers, for the sources in its subfolders.
+        includes += ["-I", str(tree / "ui")]
         # The protocol modules' headers, which shared/ includes: read where
         # they are, since no lookup is swapped in them.
         for d in sorted(PROTOCOLS.glob("*/include")):

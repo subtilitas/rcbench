@@ -229,6 +229,12 @@ uint8_t servo_ident_diff(const char *id, const servo_ident_t *want,
  * @param order Receives the three, servo_limrun_family_t.
  */
 void servo_ident_order(const char *id, uint8_t order[3]);
+/**
+ * @brief Whether a label's id names a maker the runs know.
+ * @param id The id, upper case.
+ * @return false for "" and another word.
+ */
+bool servo_ident_named(const char *id);
 
 #ifdef __cplusplus
 }

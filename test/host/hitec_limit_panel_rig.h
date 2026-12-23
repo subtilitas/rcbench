@@ -49,6 +49,8 @@ static struct {
     bool pd_stays_off;          /* it takes no ON                        */
     bool enc;                   /* the AS5600 reads the surface          */
     void (*each_ms)(void);      /* a suite's own 1ms, NULL none          */
+    bool rail_is_pd;            /* the PD mini alone feeds the rail: 0V
+                                   with its output off                    */
     uint16_t b0_fixed;          /* not 0: the horn's 2000us side takes
                                    this 0xB0, whatever the servo holds    */
     int last_raw;
@@ -203,10 +205,11 @@ static inline void hl_ms(uint32_t ms)
         hl.n++;
         if ((int32_t)(g_ms - hl.win_end) >= 0) {
             const int ma = (int)(hl.sum / (float)hl.n * 1000.0f + 0.5f);
+            const uint16_t mv = (hl.rail_is_pd && !hl.pd_out) ? 0u : 6000u;
             const sense_link_win_t w = {
                 .number = ++hl.win_no, .current = true, .voltage = true,
                 .mean_ma = (int16_t)ma, .max_ma = (int16_t)ma,
-                .min_ma = (int16_t)ma, .mean_mv = 6000u, .min_mv = 6000u,
+                .min_ma = (int16_t)ma, .mean_mv = mv, .min_mv = mv,
                 .taken_ms = g_ms, .stamped = true,
             };
             hl.win_end += 50u;

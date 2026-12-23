@@ -799,6 +799,16 @@ void servo_rauto_abort(servo_rauto_t *r, servo_test_abort_t why, uint32_t now_ms
 bool servo_rauto_answer(servo_rauto_t *r, servo_ask_kind_t kind, bool go_on,
                         uint32_t now_ms);
 /**
+ * @brief Other targets, while the first move's ask waits: nothing is measured
+ *        against them before its answer.  Only the first move tells which
+ *        way the surface goes, and so which throw each end is to reach.
+ * @param r          Run state.
+ * @param target_deg cfg.target_deg's two, °.
+ * @return false in another phase and for targets servo_rauto_start() does
+ *         not take; the ones of before stay.
+ */
+bool servo_rauto_retarget(servo_rauto_t *r, const float target_deg[2]);
+/**
  * @brief The supply changed under the run outside a session: it answers
  *        where it did not at the start, its output went on, or its set
  *        points moved.  The run ends as ABORTED with WHY_SUPPLY, the limit

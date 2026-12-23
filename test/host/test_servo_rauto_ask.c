@@ -67,6 +67,26 @@ TEST_CASE(the_first_move_shows_both_axes_and_writes_nothing)
     CHECK_EQ(g.run.ask.diff, 0u);           /* no second ask: no difference */
 }
 
+/* The throws in the order the first move showed: taken while its ask waits,
+ * as servo_rauto_start() takes them, and by no other time. */
+TEST_CASE(the_throws_are_put_in_order_while_the_first_ask_waits)
+{
+    static const float swapped[2] = { 12.0f, 14.0f };
+    static const float small[2] = { 12.0f, 0.5f };
+    ask_rig();
+    CHECK(!servo_rauto_retarget(&g.run, swapped));
+    CHECK(to_move_ask());
+    CHECK(!servo_rauto_retarget(&g.run, NULL));
+    CHECK(!servo_rauto_retarget(&g.run, small));
+    CHECK(servo_rauto_retarget(&g.run, swapped));
+    CHECK(servo_rauto_answer(&g.run, SERVO_ASK_MOVE, true, g.now));
+    CHECK(!servo_rauto_retarget(&g.run, swapped));
+    run_for(RAUTO_MS);
+    CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
+    CHECK_NEAR(g.run.vdeg[0], 12.0f, 0.6f);
+    CHECK_NEAR(g.run.vdeg[1], 14.0f, 0.6f);
+}
+
 TEST_CASE(the_ways_of_a_run_after_its_answer_are_the_same_as_without)
 {
     uint16_t v[2][2];
@@ -282,6 +302,7 @@ TEST_CASE(a_start_with_families_there_are_not_is_refused)
 int main(void)
 {
     RUN(the_first_move_shows_both_axes_and_writes_nothing);
+    RUN(the_throws_are_put_in_order_while_the_first_ask_waits);
     RUN(the_ways_of_a_run_after_its_answer_are_the_same_as_without);
     RUN(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_written);
     RUN(no_answer_ends_it_30s_after_the_ask_and_not_before);

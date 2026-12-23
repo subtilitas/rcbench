@@ -10,6 +10,7 @@
 
 #include <string.h>
 
+#include "plane_batch_int.h"
 #include "settings_screen.h"
 #include "wireless_pane.h"
 
@@ -90,6 +91,21 @@ static void save_tapped(void)
     pl_save(false);
 }
 
+/** @brief BATCH: the choice of the run, for a saved plane on the bench. */
+static void batch_tapped(void)
+{
+    if (plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE) {
+        ui_action_refused(TR(PB_NODE_LATER));
+    } else if (plane_ctl_dirty() || plane_ctl_saving()) {
+        ui_action_refused(TR(PB_SAVE_FIRST));
+    } else if (plane_batch_order(plane_ctl_plane(), PLANE_RUN_LIMIT_RUN,
+                                 pl_bench_ports(), NULL) == 0u) {
+        ui_action_refused(TR(PB_NO_ONE));
+    } else {
+        pb_open_runs();
+    }
+}
+
 /** @brief BIND A SERVO NODE: the node's entry in WIRELESS, whose home tag
  *         comes back here (ui_router_parent()); refused while the bench is
  *         ARMED.  The plane stays as it is in the panel. */
@@ -144,6 +160,10 @@ static void discard(void)
         plane_ctl_ask_open(plane_ctl_name());
         return;
     }
+    if (v.pop == (uint8_t)PLANE_POP_UNSAVED) {
+        pl_go(PLANE_PAGE_PLANE);    /* the plane keeps it, unsaved */
+        return;
+    }
     plane_ctl_drop();
     pl_go(PLANE_PAGE_LIST);
 }
@@ -156,7 +176,10 @@ static void keep(void)
     if (pop == (uint8_t)PLANE_POP_UNPLUG) {
         pl_target_pick(v.target);
     } else if (pop == (uint8_t)PLANE_POP_LOSE) {
-        plane_ctl_ask_save(false);      /* leave_after as SAVE left it */
+        pl_ask_save(false);             /* leave_after as SAVE left it */
+    } else if (pop == (uint8_t)PLANE_POP_UNSAVED) {
+        pb.leave_after = true;
+        pb_save_again();
     } else {
         pl_save(true);
     }
@@ -178,6 +201,7 @@ static bool act_pop(const plane_part_t *p)
         return true;
     case PLANE_C_POP_CLOSE:
     case PLANE_C_STAY:
+        pb.leave_after = false;
         v.leave_after = false;
         v.creating = false;
         pl_pop_close();
@@ -212,6 +236,10 @@ static bool act_new(const plane_part_t *p)
         row_tapped(p->arg);
         return true;
     case PLANE_C_NEW:
+        if (!plane_ctl_mounted()) {
+            ui_action_refused(TR(PL_NO_CARD));
+            return true;
+        }
         pl_go(PLANE_PAGE_TYPE);
         return true;
     case PLANE_C_PREV:
@@ -290,6 +318,9 @@ static void act_plane(const plane_part_t *p)
     case PLANE_C_DONE:
         pl_go(PLANE_PAGE_PLANE);
         break;
+    case PLANE_C_BATCH:
+        batch_tapped();
+        break;
     default:
         break;
     }
@@ -330,8 +361,14 @@ void pl_event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (v.press) {
-            return;                 /* one contact at a time */
+        /* A run stops on the press, whatever other fingers hold. */
+        if (pl_stops_at(x, y) && pb_stop()) {
+            ++v.rev;
+            return;
+        }
+        if (v.press && evt->point.id != v.press_id) {
+            return;                 /* one contact at a time; a DOWN of its
+                                       own means that its UP went missing */
         }
         v.down = part_at(x, y);
         if (v.down.id == (uint8_t)PLANE_C_NONE) {
@@ -339,6 +376,9 @@ void pl_event(const touch_event_t *evt)
         }
         v.press = true;
         v.press_id = evt->point.id;
+        if (v.down.id == (uint8_t)PLANE_C_HOLD) {
+            (void)pb_press();
+        }
         if (v.down.id == (uint8_t)PLANE_C_KEEP
             && v.pop == (uint8_t)PLANE_POP_CHANGED) {
             ui_hold_begin(&v.hold, TX_PL_HINT_OVERWRITE);
@@ -353,6 +393,7 @@ void pl_event(const touch_event_t *evt)
     if (evt->type == TOUCH_EVENT_MOVE) {
         if (!on) {
             (void)ui_hold_leave(&v.hold);
+            (void)ui_hold_leave(&pb.hold);
         }
         return;
     }
@@ -369,7 +410,12 @@ void pl_event(const touch_event_t *evt)
         (void)ui_hold_end(&v.hold, evt, p.r);
         return;
     }
-    if (on && touch_event_is_tap_up(evt) && !act_pop(&p) && !act_new(&p)) {
+    if (p.id == (uint8_t)PLANE_C_HOLD) {
+        (void)ui_hold_end(&pb.hold, evt, p.r);
+        return;
+    }
+    if (on && touch_event_is_tap_up(evt) && !act_pop(&p) && !pb_act(&p)
+        && !act_new(&p)) {
         act_plane(&p);
     }
 }
@@ -379,6 +425,7 @@ void pl_cancel(void)
     ui_textkey_cancel_press(&v.tk);
     ui_keypad_cancel_press(&v.kp);
     (void)ui_hold_left(&v.hold);
+    pb_cancel();
     v.press = false;
     v.down.id = (uint8_t)PLANE_C_NONE;
     ++v.rev;

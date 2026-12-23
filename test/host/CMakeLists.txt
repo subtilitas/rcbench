@@ -269,6 +269,23 @@ rcbench_suite(touch_hold)
 rcbench_suite(plane)
 rcbench_suite(plane_run)
 rcbench_suite(plane_file)
+# A plane's batch: its steps, its file and the file's place on the card.
+rcbench_suite(plane_batch)
+rcbench_suite(plane_batch_file)
+# Whole batches on a simulated plane, by the PLANE screen's controls.
+rcbench_suite(plane_batch_run)
+rcbench_suite(plane_batch_ways)
+rcbench_suite(servo_run_row)
+rcbench_suite(plane_batch_hitec)
+rcbench_suite(plane_batch_guard)
+rcbench_suite(plane_stop_fingers)
+rcbench_suite(plane_batch_fault_rauto)
+rcbench_suite(plane_batch_fault_limit)
+foreach(t servo_run_row plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_ways plane_batch_fault_rauto
+          plane_batch_fault_limit)
+    target_include_directories(test_${t} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+endforeach()
 # The planes on the card, their drawing and PLANE's screens.
 rcbench_suite(plane_store)
 rcbench_suite(plane_art)

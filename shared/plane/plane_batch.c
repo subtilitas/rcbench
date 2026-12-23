@@ -1,0 +1,539 @@
+/**
+ * @file
+ * @brief A plane's batch, step by step.  See plane_batch.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "plane_batch.h"
+
+#include <string.h>
+
+/* -------------------------------------------------------------- the order */
+
+bool plane_batch_takes(const plane_t *p, plane_key_t key, plane_run_t run)
+{
+    plane_pos_info_t i;
+    return plane_pos_info(p, key, &i)
+           && (run != PLANE_RUN_RUDDER_AUTO || i.hinge);
+}
+
+/** @brief Whether a run at a position needs the plane on its side. */
+static bool on_side(const plane_t *p, plane_key_t key, plane_run_t run)
+{
+    plane_pos_info_t i;
+    return run == PLANE_RUN_RUDDER_AUTO && plane_pos_info(p, key, &i)
+           && i.vertical;
+}
+
+/** @brief Whether a position has a port of those there are. */
+static bool has_port(const plane_t *p, plane_key_t key, unsigned ports)
+{
+    const unsigned port = p->pos[key].port;
+    return port != PLANE_PORT_NONE && port <= ports;
+}
+
+size_t plane_batch_order(const plane_t *p, plane_run_t run, unsigned ports,
+                         plane_key_t keys[PLANE_SHOWN_MAX])
+{
+    plane_key_t all[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(p, all);
+    size_t k = 0u;
+    for (unsigned part = 0u; part < 4u; ++part) {
+        for (size_t i = 0u; i < n; ++i) {
+            if (p->pos[all[i]].servo[0] == '\0'
+                || on_side(p, all[i], run) != (part >= 2u)
+                || has_port(p, all[i], ports) != (part % 2u == 0u)) {
+                continue;
+            }
+            if (keys != NULL) {
+                keys[k] = all[i];
+            }
+            ++k;
+        }
+    }
+    return k;
+}
+
+/** @brief The batch's order. */
+static size_t order(const plane_batch_t *b, plane_key_t keys[PLANE_SHOWN_MAX])
+{
+    return plane_batch_order(b->p, (plane_run_t)b->p->run, b->ports, keys);
+}
+
+/** @brief Whether a position waits for its result. */
+static bool open_at(const plane_batch_t *b, plane_key_t key)
+{
+    return b->p->pos[key].state == (uint8_t)PLANE_OPEN
+           && plane_batch_takes(b->p, key, (plane_run_t)b->p->run);
+}
+
+/** @brief Whether something is driven. */
+static bool driven(const plane_batch_t *b)
+{
+    return b->step == (uint8_t)PLANE_STEP_CENTERING
+           || b->step == (uint8_t)PLANE_STEP_RUNNING;
+}
+
+/** @brief The port a position's servo is plugged in at. */
+static unsigned port_of(const plane_batch_t *b, plane_key_t key)
+{
+    for (unsigned i = 0u; i < b->ports && key < PLANE_KEYS; ++i) {
+        if (b->at[i] == key) {
+            return i + 1u;
+        }
+    }
+    return PLANE_PORT_NONE;
+}
+
+/* -------------------------------------------------------------- the steps */
+
+/** @brief The step a position needs first; the batch is there. */
+static void settle(plane_batch_t *b, plane_key_t key)
+{
+    b->key = key;
+    if (b->wire != 0u) {            /* nothing is driven before it is done */
+        b->step = (uint8_t)PLANE_STEP_WIRE;
+    } else if (b->p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
+        && on_side(b->p, key, PLANE_RUN_RUDDER_AUTO) != b->side) {
+        b->step = (uint8_t)PLANE_STEP_SIDE;
+    } else if (port_of(b, key) == PLANE_PORT_NONE) {
+        b->step = (uint8_t)PLANE_STEP_PLUG;
+    } else if (!b->centered[key]) {
+        memset(b->waits, 0, sizeof(b->waits));
+        b->waits[key] = true;
+        b->all = false;
+        b->step = (uint8_t)PLANE_STEP_CENTER;
+    } else {
+        b->step = (uint8_t)PLANE_STEP_READY;
+        b->node_off = false;
+    }
+}
+
+/** @brief To another position: how the last run ended is no longer said. */
+static void go_to(plane_batch_t *b, plane_key_t key)
+{
+    if (key != b->key) {
+        b->node_off = false;    /* it goes to the next surface anyway */
+    }
+    b->said = false;
+    settle(b, key);
+}
+
+/** @brief The next open position behind @p from, this one last; NONE without
+ *         one. */
+static plane_key_t open_after(const plane_batch_t *b, plane_key_t from)
+{
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = order(b, keys);
+    size_t at = n - 1u;             /* from none: the first one is next */
+    for (size_t i = 0u; i < n; ++i) {
+        at = (keys[i] == from) ? i : at;
+    }
+    for (size_t i = 1u; i <= n; ++i) {
+        const plane_key_t key = keys[(at + i) % n];
+        if (open_at(b, key)) {
+            return key;
+        }
+    }
+    return PLANE_K_NONE;
+}
+
+/** @brief To the next open position; END without one. */
+static void find_next(plane_batch_t *b, plane_key_t from)
+{
+    const plane_key_t key = open_after(b, from);
+    if (key != PLANE_K_NONE) {
+        go_to(b, key);
+        return;
+    }
+    b->said = false;
+    b->node_off = false;
+    b->key = PLANE_K_NONE;
+    b->step = (uint8_t)PLANE_STEP_END;
+}
+
+/** @brief The first servo in CENTER's row; NONE for an empty one. */
+static plane_key_t first_waiting(const plane_batch_t *b)
+{
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = order(b, keys);
+    for (size_t i = 0u; i < n; ++i) {
+        if (b->waits[keys[i]]) {
+            return keys[i];
+        }
+    }
+    return PLANE_K_NONE;
+}
+
+/** @brief CENTER's row went on: the next servo waits for its hold, or the
+ *         batch goes on to a position. */
+static void row_on(plane_batch_t *b)
+{
+    const plane_key_t key = first_waiting(b);
+    if (key != PLANE_K_NONE) {
+        b->key = key;
+        b->step = (uint8_t)PLANE_STEP_CENTER;
+    } else if (b->all) {
+        b->all = false;
+        find_next(b, PLANE_K_NONE);
+    } else {
+        settle(b, b->key);
+    }
+}
+
+/** @brief The wiring as the plane has it, every servo to be centered, and
+ *         the step before the first one. */
+static plane_err_t begin(plane_batch_t *b, plane_t *p, unsigned ports)
+{
+    memset(b, 0, sizeof(*b));
+    b->p = p;
+    b->ports = (uint8_t)((ports < plane_ports(p)) ? ports : plane_ports(p));
+    b->key = PLANE_K_NONE;
+    for (unsigned i = 0u; i < PLANE_NODE_PORTS; ++i) {
+        b->at[i] = (i < b->ports) ? plane_port_owner(p, i + 1u)
+                                  : PLANE_K_NONE;
+    }
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = order(b, keys);
+    bool any = false;
+    for (size_t i = 0u; i < n; ++i) {
+        any = any || plane_batch_takes(p, keys[i], (plane_run_t)p->run);
+        b->waits[keys[i]] = open_at(b, keys[i])
+                            && port_of(b, keys[i]) != PLANE_PORT_NONE;
+    }
+    if (!any) {
+        plane_batch_close(b);
+        return PLANE_ERR_NO_SERVO;
+    }
+    b->all = true;
+    row_on(b);
+    return PLANE_OK;
+}
+
+plane_err_t plane_batch_start(plane_batch_t *b, plane_t *p, plane_run_t run,
+                              unsigned number, unsigned ports)
+{
+    if (b == NULL || p == NULL || (unsigned)run >= PLANE_RUN_COUNT) {
+        return PLANE_ERR_ARG;
+    }
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    size_t n = plane_batch_order(p, run, ports, keys);
+    bool any = false;
+    for (size_t i = 0u; i < n; ++i) {
+        any = any || plane_batch_takes(p, keys[i], run);
+    }
+    if (!any) {
+        return PLANE_ERR_NO_SERVO;
+    }
+    const plane_err_t e = plane_start_batch(p, run, number);
+    if (e != PLANE_OK) {
+        return e;
+    }
+    n = plane_list(p, keys);
+    for (size_t i = 0u; i < n; ++i) {
+        if (!plane_batch_takes(p, keys[i], run)) {
+            (void)plane_set_result(p, keys[i], PLANE_SKIPPED, NULL);
+        }
+    }
+    return begin(b, p, ports);
+}
+
+plane_err_t plane_batch_open(plane_batch_t *b, plane_t *p, unsigned ports)
+{
+    if (b == NULL || p == NULL) {
+        return PLANE_ERR_ARG;
+    }
+    if (p->run == (uint8_t)PLANE_RUN_NONE) {
+        return PLANE_ERR_NO_BATCH;
+    }
+    return begin(b, p, ports);
+}
+
+void plane_batch_rewire(plane_batch_t *b, uint16_t ports)
+{
+    if (b == NULL || b->p == NULL || driven(b)) {
+        return;
+    }
+    b->wire = 0u;
+    for (unsigned i = 0u; i < b->ports; ++i) {
+        if ((ports & (1u << i)) != 0u && b->at[i] != PLANE_K_NONE) {
+            b->wire = (uint16_t)(b->wire | (1u << i));
+        }
+    }
+    if (b->wire != 0u && b->step != (uint8_t)PLANE_STEP_END) {
+        b->key = PLANE_K_NONE;
+        b->step = (uint8_t)PLANE_STEP_WIRE;
+    }
+}
+
+bool plane_batch_wired(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_WIRE) {
+        return false;
+    }
+    b->wire = 0u;
+    if (b->key != PLANE_K_NONE) {   /* one position, from the END */
+        settle(b, b->key);
+        return true;
+    }
+    b->all = true;
+    row_on(b);
+    return true;
+}
+
+void plane_batch_close(plane_batch_t *b)
+{
+    if (b != NULL) {
+        memset(b, 0, sizeof(*b));
+        b->key = PLANE_K_NONE;
+    }
+}
+
+unsigned plane_batch_port(const plane_batch_t *b)
+{
+    return (b != NULL) ? port_of(b, b->key) : PLANE_PORT_NONE;
+}
+
+unsigned plane_batch_port_of(const plane_batch_t *b, plane_key_t key)
+{
+    return (b != NULL) ? port_of(b, key) : PLANE_PORT_NONE;
+}
+
+plane_key_t plane_batch_after(const plane_batch_t *b)
+{
+    return (b != NULL && b->p != NULL) ? open_after(b, b->key)
+                                       : PLANE_K_NONE;
+}
+
+bool plane_batch_moves_on(const plane_batch_t *b)
+{
+    const plane_key_t key = plane_batch_after(b);
+    return key != PLANE_K_NONE && b->centered[key]
+           && port_of(b, key) != PLANE_PORT_NONE;
+}
+
+unsigned plane_batch_count(const plane_batch_t *b, unsigned *at,
+                           unsigned *left)
+{
+    unsigned n = 0u, here = 0u, open = 0u;
+    if (b != NULL && b->p != NULL) {
+        plane_key_t keys[PLANE_SHOWN_MAX];
+        const size_t k = order(b, keys);
+        for (size_t i = 0u; i < k; ++i) {
+            if (!plane_batch_takes(b->p, keys[i], (plane_run_t)b->p->run)) {
+                continue;
+            }
+            ++n;
+            here = (keys[i] == b->key) ? n : here;
+            open += open_at(b, keys[i]) ? 1u : 0u;
+        }
+    }
+    if (at != NULL) {
+        *at = here;
+    }
+    if (left != NULL) {
+        *left = open;
+    }
+    return n;
+}
+
+unsigned plane_batch_waiting(const plane_batch_t *b)
+{
+    unsigned n = 0u;
+    for (unsigned i = 0u; b != NULL && i < PLANE_KEYS; ++i) {
+        n += b->waits[i] ? 1u : 0u;
+    }
+    return n;
+}
+
+/* ------------------------------------------------------------- the center */
+
+bool plane_batch_center(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_CENTER) {
+        return false;
+    }
+    b->said = false;
+    b->step = (uint8_t)PLANE_STEP_CENTERING;
+    return true;
+}
+
+bool plane_batch_leave_out(plane_batch_t *b, plane_key_t key)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_CENTER || !b->all
+        || !plane_batch_takes(b->p, key, (plane_run_t)b->p->run)
+        || port_of(b, key) == PLANE_PORT_NONE) {
+        return false;
+    }
+    if (b->waits[key]) {
+        (void)plane_set_result(b->p, key, PLANE_SKIPPED, NULL);
+        b->waits[key] = false;
+    } else if (b->p->pos[key].state == (uint8_t)PLANE_SKIPPED) {
+        (void)plane_set_result(b->p, key, PLANE_OPEN, NULL);
+        b->waits[key] = !b->centered[key];
+    } else {
+        return false;
+    }
+    b->said = false;
+    row_on(b);
+    return true;
+}
+
+bool plane_batch_centered(plane_batch_t *b, plane_ended_t ended)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_CENTERING) {
+        return false;
+    }
+    if (ended != PLANE_ENDED_PASS) {
+        b->ended = (uint8_t)ended;
+        b->said = true;
+        b->step = (uint8_t)((ended == PLANE_ENDED_FAIL) ? PLANE_STEP_LOOK
+                                                        : PLANE_STEP_CENTER);
+        return false;
+    }
+    b->centered[b->key] = true;
+    b->waits[b->key] = false;
+    row_on(b);
+    if (b->step != (uint8_t)PLANE_STEP_CENTER) {
+        return false;
+    }
+    b->step = (uint8_t)PLANE_STEP_CENTERING;
+    return true;
+}
+
+bool plane_batch_look_again(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_LOOK) {
+        return false;
+    }
+    b->said = false;
+    b->step = (uint8_t)PLANE_STEP_CENTER;
+    return true;
+}
+
+bool plane_batch_look_on(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_LOOK) {
+        return false;
+    }
+    b->said = false;
+    b->centered[b->key] = true;
+    b->waits[b->key] = false;
+    row_on(b);
+    return true;
+}
+
+/* -------------------------------------------------------------- by hand */
+
+bool plane_batch_plugged(plane_batch_t *b, unsigned port)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_PLUG || port == 0u
+        || port > b->ports) {
+        return false;
+    }
+    if (b->at[port - 1u] != PLANE_K_NONE) {
+        b->centered[b->at[port - 1u]] = false;
+    }
+    b->at[port - 1u] = b->key;
+    b->centered[b->key] = false;
+    settle(b, b->key);
+    return true;
+}
+
+bool plane_batch_laid(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_SIDE) {
+        return false;
+    }
+    b->side = !b->side;
+    settle(b, b->key);
+    return true;
+}
+
+/* ---------------------------------------------------------------- the run */
+
+bool plane_batch_go(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_READY) {
+        return false;
+    }
+    b->said = false;
+    (void)plane_set_result(b->p, b->key, PLANE_OPEN, NULL);
+    b->step = (uint8_t)PLANE_STEP_RUNNING;
+    return true;
+}
+
+bool plane_batch_done(plane_batch_t *b, plane_ended_t ended, const char *run)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_RUNNING) {
+        return false;
+    }
+    const plane_state_t st = ended == PLANE_ENDED_PASS    ? PLANE_PASSED
+                             : ended == PLANE_ENDED_FREE  ? PLANE_FREE
+                             : ended == PLANE_ENDED_BINDS ? PLANE_BINDS
+                             : ended == PLANE_ENDED_FAIL  ? PLANE_FAILED
+                                                          : PLANE_OPEN;
+    const bool done = st != PLANE_OPEN && st != PLANE_FAILED;
+    if (plane_set_result(b->p, b->key, st, run) != PLANE_OK) {
+        (void)plane_set_result(b->p, b->key, st, "");   /* no name it takes */
+    }
+    b->ended = (uint8_t)ended;
+    b->said = true;
+    b->centered[b->key] = done;
+    b->node_off = !done;
+    b->step = (uint8_t)PLANE_STEP_RESULT;
+    return true;
+}
+
+void plane_batch_adrift(plane_batch_t *b)
+{
+    if (b != NULL && b->step == (uint8_t)PLANE_STEP_RESULT) {
+        b->centered[b->key] = false;
+        b->node_off = true;
+    }
+}
+
+bool plane_batch_next(plane_batch_t *b)
+{
+    if (b == NULL || b->p == NULL || driven(b)
+        || b->step == (uint8_t)PLANE_STEP_WIRE) {
+        return false;
+    }
+    if (b->all && plane_batch_waiting(b) > 0u) {
+        return false;               /* the row before the first servo */
+    }
+    find_next(b, b->key);
+    return true;
+}
+
+bool plane_batch_skip(plane_batch_t *b)
+{
+    if (b == NULL || b->p == NULL || driven(b) || b->key >= PLANE_KEYS
+        || b->step == (uint8_t)PLANE_STEP_WIRE) {
+        return false;
+    }
+    if (open_at(b, b->key)) {           /* a result stays */
+        (void)plane_set_result(b->p, b->key, PLANE_SKIPPED, NULL);
+    }
+    b->said = false;
+    b->waits[b->key] = false;
+    if (b->all) {
+        row_on(b);
+    } else {
+        find_next(b, b->key);
+    }
+    return true;
+}
+
+bool plane_batch_to(plane_batch_t *b, plane_key_t key)
+{
+    if (b == NULL || b->p == NULL || driven(b) || b->all
+        || b->step == (uint8_t)PLANE_STEP_WIRE
+        || !plane_batch_takes(b->p, key, (plane_run_t)b->p->run)
+        || b->p->pos[key].servo[0] == '\0') {
+        return false;
+    }
+    go_to(b, key);
+    return true;
+}

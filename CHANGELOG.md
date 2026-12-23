@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- SERVO > PLANE > BATCH runs RUDDER AUTO, LIMIT RUN or AUTOMATIC TEST over every servo of a
+  saved plane on PROG PORT 1 to 4, one after the other: one 2s hold brings all servos to
+  PULSE CENTER, one 2s hold starts each run. The first run of a surface asks which way it
+  moved; a later one ends before a write when the angle node sits on another surface or turned
+  round. Positions without a port are plugged in on the way, rudders come last with the plane
+  on its side. Results and reasons are on the card after every servo
+  (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
+  ([Planes](docs/Planes.md#a-batch)). The batch has its own pulses, STANDARD, NARROW 760 or
+  WIDE, whatever SERVO is set to. A plane on a servo node has no batch.
 - SUPPLY's OUTPUT ON and PROG 5V ON and RECEIVER's servo supply and PROG 5V ON switch on after a
   restart of the panel with their own 2s hold. In the IOmcu's failsafe (FAULT 01) the hold ends
   with a CLEAR, and the ON follows once STATUS reads clear within 500ms. This needs the bench

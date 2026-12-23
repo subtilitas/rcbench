@@ -414,7 +414,7 @@ on the left card decides the first pages:
 | Screen and task | Pages, items |
 | --- | --- |
 | SERVO hub | LIVE, LIMIT RUN, RUDDER and KST's tiles and the port line (5); PLANE, a tile and OPTIONS (3) |
-| PLANE | the list (1 or 2), the types (1), a plane's set-up (3) with CREATE (1), the chosen servo's card (5), the drawing (2), the angles (1) |
+| PLANE | the list (1 or 2), the types (1), a plane's set-up (3) with CREATE (1), the chosen servo's card (5), the drawing (2), the angles (1), a batch's choice of the run (1), its steps (2) and its end (1) |
 | SERVO LIVE and SWEEP | the horn's angle, the dial and the readings (3) |
 | SERVO TEST | the AUTOMATIC TEST card, the caps, the plot and GRAPH in the run's box (3 or 4); PORT, READY, the rail line, ARM + START and OPTIONS (5) |
 | SERVO LIMIT RUN | LOW END with HIGH END, the state lines and GRAPH after a run (2 or 3); PORT, READY, the rail line, ARM + START and OPTIONS (5) |
