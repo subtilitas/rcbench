@@ -1069,6 +1069,40 @@ TEST_CASE(a_close_and_a_reformat_drop_what_waits)
     CHECK_EQ(frame_reg(LINK_RF_AGE_MS), 0xFFFFu);
 }
 
+/* The silence and the frame after it fall between two passes: the frame is the
+ * first of 3 and carries no LIVE on, on every bus. */
+TEST_CASE(a_frame_read_in_the_pass_that_ends_the_silence_is_the_first_of_3)
+{
+    for (unsigned b = 0u; b < BUSES; ++b) {
+        for (unsigned w = 0u; w < 2u; ++w) {
+            const uint32_t period = (uint32_t)(k_bus[b].period / 1000000u);
+            unsigned before;
+
+            g_ms0 = w == 0u ? 0xFFFFF000u : 0u - 400u - silence();
+            live(b);
+            g_gap_at = g_frame + (g_at != g_n ? 1u : 0u);
+            g_gap = silence() * 1000000ull;
+            while (ms_of() - g_pass.last_good_ms < silence() - 1u) {
+                pass(1000u);
+            }
+            CHECK_EQ(pass_reg(LINK_RP_STATE), LINK_RXP_LIVE);
+            before = pass_reg(LINK_RP_FRAMES);
+            pass((period + 5u) * 1000u);
+            CHECK(k_bus[b].bus == RXBUS_PPM
+                  || pass_reg(LINK_RP_FRAMES) == before + 1u);
+            for (unsigned t = 0u; t < 400u; ++t) {
+                const bool on = pass_reg(LINK_RP_FRAMES) - before >= 3u;
+
+                CHECK_EQ(pass_reg(LINK_RP_STATE) == LINK_RXP_LIVE, on);
+                CHECK_EQ(pass_reg(LINK_RP_PULSING), on ? 1u : 0u);
+                pass(250u);
+            }
+            CHECK_EQ(pass_reg(LINK_RP_STATE), LINK_RXP_LIVE);
+        }
+    }
+    g_ms0 = 0xFFFFF000u;
+}
+
 /* CRSF at every rate, clean and with a false header (0xC8, 62) before every
  * frame, the main loop stalled for 9ms or 30ms twice a second.  A false header
  * holds the frames behind it until 64 bytes are there or the line is idle,
@@ -1146,6 +1180,7 @@ int main(void)
     RUN(a_clock_behind_the_last_frame_is_no_silence);
     RUN(a_stop_with_bytes_waiting_applies_none_and_counts_all);
     RUN(a_close_and_a_reformat_drop_what_waits);
+    RUN(a_frame_read_in_the_pass_that_ends_the_silence_is_the_first_of_3);
     RUN(a_false_header_before_every_crsf_frame_keeps_the_outputs_live);
     return test_summary("rx_pass_bound");
 }
