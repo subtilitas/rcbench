@@ -2615,6 +2615,59 @@ UI_TEXT(IOM_PIN_NONE, 0,
 UI_TEXT(IOM_SAVE, 0,
     "SAVE TO CARD",
     "AUF KARTE SPEICHERN")
+/* IOMCU's RBMOD CARRIER under the normal image: the answer to the question
+ * of board_ask.h, 1 row of 40 cells of the label face, ASK AGAIN and why it
+ * is grey, 56 cells. */
+UI_TEXT(IOM_RB_HEAD, 0,
+    "RBMOD CARRIER",
+    "RBMOD-CARRIER")
+UI_TEXT(IOM_RB_OPEN, 40,
+    "Is the module on it? Not answered.",
+    "Sitzt das Modul darauf? Unbeantwortet.")
+UI_TEXT(IOM_RB_NO, 40,
+    "Is the module on it? NO is stored.",
+    "Sitzt das Modul darauf? NEIN.")
+UI_TEXT(IOM_RB_YES, 40,
+    "Is the module on it? YES is stored.",
+    "Sitzt das Modul darauf? JA.")
+UI_TEXT(IOM_RB_OFFERED, 40,
+    "UPDATES offers the carrier's image.",
+    "UPDATES bietet das Carrier-Image an.")
+UI_TEXT(IOM_RB_ASK, 0,
+    "ASK AGAIN",
+    "ERNEUT FRAGEN")
+UI_TEXT(IOM_RB_WAIT, 56,
+    "Asks while SAFE: outputs off, no run, STOP or alert.",
+    "Nur bei SAFE: Ausgänge aus, kein Lauf, STOP oder Alarm.")
+/* The question about the rbmod carrier (board_ask.c): the question in the
+ * heading face, 5 lines in the body face, 67 cells each. */
+UI_TEXT(BA_QUESTION, 0,
+    "IS THE MODULE ON THE RBMOD CARRIER?",
+    "SITZT DAS MODUL AUF DEM RBMOD-CARRIER?")
+UI_TEXT(BA_WHAT_1, 67,
+    "The carrier is the circuit board with connectors J1 to J9.",
+    "Der Carrier ist die Platine mit den Anschlüssen J1 bis J9.")
+UI_TEXT(BA_WHAT_2, 67,
+    "This IOmcu's generic image does not know J1, J2 and the PD mini.",
+    "Das generische Image des IOmcu kennt J1, J2 und den PD mini nicht.")
+UI_TEXT(BA_YES_DOES, 67,
+    "YES opens UPDATES. Only the 2s hold there installs the image.",
+    "JA öffnet UPDATES. Erst 2s Halten dort installiert das Image.")
+UI_TEXT(BA_NO_DOES, 67,
+    "NO is stored. IOMCU on SETUP asks again.",
+    "NEIN wird gespeichert. IOMCU unter SETUP fragt erneut.")
+UI_TEXT(BA_X_DOES, 67,
+    "X closes the question until the next panel start.",
+    "X schließt die Frage bis zum nächsten Start des Panels.")
+UI_TEXT(BA_YES, 0,
+    "YES",
+    "JA")
+UI_TEXT(BA_NO, 0,
+    "NO",
+    "NEIN")
+UI_TEXT(BA_SAID_NO, 94,
+    "NO is stored. IOMCU on SETUP asks again.",
+    "NEIN ist gespeichert. IOMCU unter SETUP fragt erneut.")
 /* The notice of a screen the logic analyser image keeps shut, in the
  * alert band. */
 UI_TEXT(IOM_SHUT, 94,
@@ -12495,6 +12548,10 @@ UI_TEXT(UPD_CU_USB, 0,
 UI_TEXT(UPD_CU_RBMOD, 0,
     "Generic image on the rbmod carrier. The 2s hold installs rcbench-iomcu-rbmod.",
     "Generisches Image auf dem rbmod-Carrier. 2s Halten installiert rcbench-iomcu-rbmod.")
+/* PANEL's card while a newer release stands before that step. */
+UI_TEXT(UPD_WIZ_THEN_RBMOD, 0,
+    "Next, step 2 IOMCU installs the carrier's image. SKIP THIS STEP goes there now.",
+    "Danach installiert Schritt 2 IOMCU das Carrier-Image. SCHRITT ÜBERSPRINGEN führt direkt dorthin.")
 UI_TEXT(UPD_CU_NO_BOARD, 0,
     "No IOmcu image for this board in this panel build.",
     "Dieser Panel-Build enthält keine IOmcu-Firmware für diese Platine.")
@@ -18107,6 +18164,12 @@ UI_SETTING_LABEL(SET_RBMOD_PORTS,
 UI_SETTING_HELP(SET_RBMOD_PORTS,
     "1: port numbers in J1 order, 2: output channels too",
     "1: Portnummern in J1-Reihenfolge, 2: auch Ausgangskanäle")
+UI_SETTING_LABEL(SET_RBMOD_SAID,
+    "On the rbmod carrier",
+    "Auf dem rbmod-Carrier")
+UI_SETTING_HELP(SET_RBMOD_SAID,
+    "The answer to the question: 0: none, 1: NO, 2: YES",
+    "Die Antwort auf die Frage: 0: keine, 1: NEIN, 2: JA")
 UI_SETTING_LABEL(SET_RX_BUS,
     "Receiver bus",
     "Empfängerbus")

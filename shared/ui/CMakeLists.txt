@@ -13,6 +13,7 @@ set(SRCS
     scanner_pane.c
     scanner_code.c
     iomcu_screen.c
+    board_ask.c
     about_screen.c
     about_draw.c
     about_gen.c

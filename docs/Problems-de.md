@@ -208,20 +208,22 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### Auf dem rbmod-Carrier lassen sich Pins ändern, oder PD mini TX und RX zeigen -1
 
 - **Was du siehst:** SETUP hat keine Kachel LAYOUT, und OUTPUTS zeigt eine
-  Platine statt der Felder PWM01 bis PWM04. Das Panel kann auch
+  Platine statt der Felder PWM01 bis PWM04. Das Panel fragt
+  `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. Es kann auch
   `Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.`
   zeigen.
 - **Warum:** Auf dem IOmcu läuft `rcbench-iomcu`, das Image für ein von Hand
   verdrahtetes Modul. Mit dem Image des Carriers sind die Pins fest.
-- **Was du tust:** Lade `rcbench-iomcu-rbmod-install.uf2` über USB, oder ohne das
-  Gehäuse zu öffnen:
-  1. Stelle auf SUPPLY > OPTIONEN unter PD MINI PD mini auf EIN, PD mini TX auf
-     GPIO 7 und PD mini RX auf GPIO 6.
-  2. Stelle auf SETUP > SENSORS 0x40 bestückt auf EIN. Tippe auf SPEICHERN.
-  3. Antworten beide Teile, bietet das Panel auf UPDATES das Image des Carriers
-     an.
-- **Grenze:** Das Panel erkennt den Carrier nur, solange beide Teile eingerichtet
-  sind und antworten.
+- **Was du tust:** Antworte mit JA, ohne das Gehäuse zu öffnen:
+  1. Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und tippe
+     unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange der Prüfstand
+     SAFE ist und nichts läuft.
+  2. JA öffnet UPDATES. Halte die Taste von Schritt 2 IOMCU 2s. Ist Schritt 1
+     PANEL offen, führt SCHRITT ÜBERSPRINGEN zu Schritt 2.
+  3. Nach dem Neustart hat SETUP die Kachel LAYOUT.
+- **Grenze:** Ohne RBMOD-CARRIER auf SETUP > IOMCU kann das Panel nicht fragen:
+  Es antwortet kein IOmcu, oder er nimmt kein Update über CAN an. Lade
+  `rcbench-iomcu-rbmod-install.uf2` über USB.
 - **Mehr:** [Das generische Image auf dem
   Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)
 

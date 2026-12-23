@@ -17,6 +17,7 @@
 #include "link_pages.h"
 #include "servo_screen.h"
 #include "supply_screen.h"
+#include "ui_screen.h"
 #include "yge_panel.h"
 
 void shot_facts_read(const shot_bench_t *b, shot_facts_t *out)
@@ -33,6 +34,7 @@ void shot_facts_read(const shot_bench_t *b, shot_facts_t *out)
     out->stop_served = !b->stop_request;
     out->supply_off = !b->supply_on && !b->supply_sample && !b->supply_coming;
     out->prog5v_off = !b->prog5v_on && !b->prog5v_coming;
+    out->node_off = b->node == UI_NODE_NONE && !b->node_busy;
     out->port_free = !b->hitec_holds && !supply_screen_port_held()
                      && !kst_panel_holds_port() && !hitec_panel_holds_port()
                      && esc_wire_panel_idle() && yge_panel_idle();
@@ -69,6 +71,9 @@ shot_wait_t shot_gate(const shot_facts_t *f)
     }
     if (!f->prog5v_off) {
         return SHOT_WAIT_PROG5V;
+    }
+    if (!f->node_off) {
+        return SHOT_WAIT_NODE;
     }
     if (!f->port_free) {
         return SHOT_WAIT_PORT;
@@ -112,6 +117,7 @@ const char *shot_wait_name(shot_wait_t w)
         [SHOT_WAIT_STOP] = "stop",
         [SHOT_WAIT_SUPPLY] = "supply",
         [SHOT_WAIT_PROG5V] = "prog5v",
+        [SHOT_WAIT_NODE] = "node",
         [SHOT_WAIT_PORT] = "port",
         [SHOT_WAIT_SESSION] = "session",
         [SHOT_WAIT_PROGRAM_IO] = "program_io",

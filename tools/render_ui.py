@@ -905,6 +905,9 @@ SCREENS = {
     # analyser image with a capture held and saved.
     "iomcu": ("iomcu.png", "iomcu", "dark"),
     "iomcu-la": ("iomcu-la.png", "iomcu", "dark"),
+    # The question about the rbmod carrier, and IOMCU with NO stored.
+    "board-ask": ("board-ask.png", "board-ask", "dark"),
+    "iomcu-carrier": ("iomcu-carrier.png", "iomcu", "dark"),
     # SERVO NODE (render_srvn.c): CHANNELS ARMED, CHANNELS SAFE with S6's
     # source list, PASS, POWER, POWER with a raise waiting for its hold,
     # S2's channel view, the rail tripped on S4; the hub with the node
@@ -1605,6 +1608,9 @@ FIT_ONLY = {
     "iomcu-la-run":     (None, "iomcu", "dark"),
     "iomcu-la-idle":    (None, "iomcu", "dark"),
     "iomcu-la-failed":  (None, "iomcu", "dark"),
+    "updates-rbmod-newer":   (None, "updates", "dark"),
+    "iomcu-carrier-wait":    (None, "iomcu", "dark"),
+    "iomcu-carrier-offered": (None, "iomcu", "dark"),
     "band-armed-servo": (None, "overview", "dark"),
     "band-armed-all":   (None, "overview", "dark"),
     "band-armed-sim":   (None, "overview", "sim"),

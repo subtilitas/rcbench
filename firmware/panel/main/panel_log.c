@@ -1473,3 +1473,21 @@ void log_task(void *arg)
         atomic_store(&s_trial_logger_ran, true);
     }
 }
+
+/**
+ * @brief Whether a run's log, or a servo run's CSV or report, is open or
+ *        about to be: a servo run under way, an OPEN queued for the logger
+ *        and not yet answered, and the file from its open to its close,
+ *        without a gap.
+ */
+bool panel_run_open(void)
+{
+    return atomic_load(&s_log_run_now) != 0u
+           || atomic_load(&s_log_open_run) != 0u
+           || atomic_load(&s_test_open_run) != 0u
+           || atomic_load(&s_test_open_txt) != 0u
+           || atomic_load(&s_srv_open_run) != 0u
+           || atomic_load(&s_servo_testing)
+           || atomic_load(&s_test_opens_sent)
+                  != atomic_load(&s_test_opens_done);
+}
