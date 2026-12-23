@@ -783,7 +783,7 @@ dropped. Each trace also holds the samples of up to 64ms before its
 trigger.
 
 **What it costs.** Core 1 reads CH1 every 1ms as in the released image
-and copies the sample into a ring of 4096 records (49,152 bytes; 3.9s of
+and copies the sample into a ring of 2048 records (24,576 bytes; 1.95s of
 1000 samples and 50 bus voltages a second). No bus transaction is added
 to the tick. A change of the part's set-up or state is a record in the
 same ring, so it keeps its place among the samples. Core 0 writes whole lines into the room the console's 64-byte

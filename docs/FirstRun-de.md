@@ -835,8 +835,8 @@ liegt, entfällt. Jeder Trace enthält auch die Samples von bis zu 64ms vor
 seinem Trigger.
 
 **Was es kostet.** Core 1 liest CH1 alle 1ms wie im veröffentlichten
-Image und kopiert das Sample in einen Ring aus 4096 Einträgen (49.152
-Bytes; 3,9s bei 1000 Samples und 50 Busspannungen je Sekunde). Der Tick
+Image und kopiert das Sample in einen Ring aus 2048 Einträgen (24.576
+Bytes; 1,95s bei 1000 Samples und 50 Busspannungen je Sekunde). Der Tick
 bekommt keine Bus-Transaktion dazu. Eine Änderung der Konfiguration oder
 des Zustands des Bauteils ist ein Eintrag im selben Ring und behält so
 ihren Platz zwischen den Samples. Core 0 schreibt ganze Zeilen in den
