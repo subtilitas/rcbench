@@ -10,7 +10,8 @@
  * the ADC's range at its attenuation; a display window past the
  * controller's 320 rows; a touch point turned another way than the
  * picture; an I2C address that clashes with the power role's INA228 or
- * TMP1075 range; an IMU axis map that is not the silkscreen's.  The
+ * TMP1075 range; an IMU axis map that is not the silkscreen's, which reads a
+ * deflection on the other axis or with the other sign.  The
  * expected values are written out from the GPIO table of Waveshare's
  * schematic V2.1 by hand.
  *
@@ -18,10 +19,13 @@
  */
 #include "greatest.h"
 
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#include "hinge.h"
 #include "nc_board.h"
+#include "node_ang_policy.h"
 #include "touch_map.h"
 
 /** @brief One function's pin. */
@@ -153,6 +157,44 @@ TEST_CASE(the_imu_axes_turn_into_the_1_85s_frame)
     CHECK_EQ(NC_ANG_SIGN, 1);
 }
 
+/** @brief The hinge angles the node reads, by the board's map and sign.
+ *  @param g the up vector in the node frame, g @param h receives them */
+static void read_g(const float g[3], hinge_t *h)
+{
+    static const int k_map[3] = { NC_IMU_AXIS_X, NC_IMU_AXIS_Y,
+                                  NC_IMU_AXIS_Z };
+    /* The chip's reading by the silkscreen: chip X to the right in the back
+     * view is node -Y, chip Y away from USB-C node X, chip Z node Z. */
+    const float chip[3] = { -g[1], g[0], g[2] };
+    float a[3];
+    CHECK(nang_axes_proper(k_map));
+    nang_axes_apply(k_map, chip, a);
+    hinge_from_g(a, h);
+    nang_ang_sign(h, NC_ANG_SIGN);
+}
+
+TEST_CASE(the_right_edge_and_the_usb_c_end_down_read_positive)
+{
+    static const float k_level[3] = { 0.0f, 0.0f, -1.0f };   /* screen up */
+    for (int d = 5; d <= 40; d += 5) {
+        const float r = (float)d * 3.14159265f / 180.0f;
+        /* Up leans away from the side that goes down. */
+        const float right[3] = { 0.0f, -sinf(r), -cosf(r) };
+        const float usb[3] = { sinf(r), 0.0f, -cosf(r) };
+        hinge_t z;
+        hinge_t h;
+        read_g(k_level, &z);
+        read_g(right, &h);
+        CHECK_NEAR(hinge_rel_deg(hinge_angle(&h, HINGE_AXIS_X),
+                                 hinge_angle(&z, HINGE_AXIS_X)),
+                   (float)d, 0.01f);
+        read_g(usb, &h);
+        CHECK_NEAR(hinge_rel_deg(hinge_angle(&h, HINGE_AXIS_Y),
+                                 hinge_angle(&z, HINGE_AXIS_Y)),
+                   (float)d, 0.01f);
+    }
+}
+
 int main(void)
 {
     RUN(each_pin_is_the_schematics_and_has_one_function);
@@ -160,5 +202,6 @@ int main(void)
     RUN(the_picture_and_the_touch_turn_together);
     RUN(the_i2c_addresses_are_the_parts_and_clear_of_the_power_roles);
     RUN(the_imu_axes_turn_into_the_1_85s_frame);
+    RUN(the_right_edge_and_the_usb_c_end_down_read_positive);
     return test_summary("nc_board_ws169");
 }

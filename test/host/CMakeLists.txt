@@ -412,8 +412,11 @@ rcbench_suite(dk518_scene)
 # core's nc_board.h with the board's Kconfig choice from a stand-in
 # sdkconfig.h.
 rcbench_suite(nc_board_ws169)
+target_sources(test_nc_board_ws169 PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ang_policy.c")
 target_include_directories(test_nc_board_ws169 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/stub/ws169"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 rcbench_suite(node_vmodel)
 target_sources(test_node_vmodel PRIVATE
