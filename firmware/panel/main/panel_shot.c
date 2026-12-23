@@ -37,11 +37,16 @@
 
 #include "fm_ops.h"
 #include "panel.h"
+#include "panel_pair.h"
+#include "panel_rio_prog.h"
+#include "panel_srv.h"
+#include "servo_node_runs.h"
 #include "shot_file.h"
 #include "shot_gate.h"
 #include "storage.h"
 #include "ui_screen.h"
 #include "ui_shot.h"
+#include "wireless_srv.h"
 
 /** @brief The log tag of the panel's lines. */
 static const char *TAG = "rcbench";
@@ -285,6 +290,21 @@ void panel_shot_init(void)
     ui_shot_bind(&k_io);
 }
 
+/**
+ * @brief Frame task: something runs on the servo node that the arm chip
+ *        need not name: an output its last frame showed live, an OFF it has
+ *        not taken, a programmer on a port of it, a test or a run on it.
+ * @return true while one does
+ */
+static bool node_busy(void)
+{
+    const srv_view_t *v = wireless_srv_view();
+    return (v != NULL && v->fresh && srv_node_frame_live(&v->f))
+           || panel_srv_off_late() || panel_srv_test_watched()
+           || panel_rio_prog_held() || servo_node_runs_scope()
+           || servo_node_runs_running();
+}
+
 void panel_shot_frame(const panel_shot_in_t *in, shot_facts_t *facts)
 {
     const unsigned drive = atomic_load(&s_drive);
@@ -300,6 +320,8 @@ void panel_shot_frame(const panel_shot_in_t *in, shot_facts_t *facts)
         .supply_coming = supply_live_or_coming(),
         .prog5v_on = in->psup_now,
         .prog5v_coming = supplies_live_or_coming(),
+        .node = panel_pair_chip(),
+        .node_busy = node_busy(),
         .hitec_holds = ((drive >> DRIVE_HELD_SHIFT) & 0xFu) != 0u,
         .card_job_out =
             atomic_load(&s_kst_file_sent) != atomic_load(&s_kst_file_done)

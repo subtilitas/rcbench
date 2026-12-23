@@ -29,6 +29,7 @@ typedef struct {
      * loss.
      */
     uint8_t  glass[256u / 8u];
+    uint32_t presses; /**< DOWNs since the reset                       */
     bool     hold;   /**< the hold runs                                  */
     uint8_t  id;     /**< its contact                                    */
     int16_t  x;      /**< where its contact last was, panel x            */
@@ -68,12 +69,15 @@ bool shot_hold_glass_clear(void)
     return true;
 }
 
+uint32_t shot_hold_presses(void) { return s.presses; }
+
 void shot_hold_feed(const touch_event_t *evt)
 {
     const uint8_t id  = evt->point.id;
     const uint8_t bit = (uint8_t)(1u << (id & 7u));
     if (evt->type == TOUCH_EVENT_DOWN) {
         s.glass[id >> 3] |= bit;
+        ++s.presses;
         s.over = false;
     } else if (evt->type == TOUCH_EVENT_UP) {
         s.glass[id >> 3] &= (uint8_t)~bit;

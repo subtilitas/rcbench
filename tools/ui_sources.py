@@ -279,6 +279,7 @@ SOURCES = [
     "shared/ui/coproc_update_screen.c",
     "shared/ui/upd_screen.c",
     "shared/ui/upd_remind.c",
+    "shared/ui/board_ask.c",
     "shared/ui/upd_single.c",
     "shared/ui/upd_settings.c",
     "shared/ui/upd_c6.c",
