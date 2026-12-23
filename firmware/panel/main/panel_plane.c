@@ -61,7 +61,13 @@ static void full_of(const char *path, char out[PLANE_FULL])
     (void)snprintf(out, PLANE_FULL, "%s/%s", STORAGE_MOUNT_POINT, path);
 }
 
-/** @brief An errno of a write as plane_io_res_t. */
+/** @brief Free bytes under which a refused write is a full card: 128KiB, the
+ *         largest cluster of a FAT32 card, 64KiB, for a folder and a file. */
+#define PLANE_FREE_MIN (128u * 1024u)
+
+/** @brief An errno of a write as plane_io_res_t.  FatFs answers a folder that
+ *         finds no free cluster with FR_DENIED, as it does a protected card:
+ *         the free space tells the two apart. */
 static plane_io_res_t write_err(int err)
 {
     switch (err) {
@@ -69,9 +75,11 @@ static plane_io_res_t write_err(int err)
         return PLANE_IO_MISSING;
     case ENOSPC:
         return PLANE_IO_FULL;
-    case EROFS:
     case EACCES:
     case EPERM:
+        return (storage_mounted() && storage_free_bytes() < PLANE_FREE_MIN)
+                   ? PLANE_IO_FULL : PLANE_IO_DENIED;
+    case EROFS:
         return PLANE_IO_DENIED;
     default:
         return PLANE_IO_ERROR;

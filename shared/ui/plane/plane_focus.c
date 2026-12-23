@@ -16,9 +16,8 @@
 static const char *row_label(int row)
 {
     uint8_t n = 0u;
-    const plane_entry_t *e = plane_ctl_planes(&n, NULL);
-    const int i = pl_v.list_page * PL_ROWS + row;
-    return (i < (int)n) ? e[i].name : "";
+    const plane_entry_t *e = plane_ctl_planes(&n);
+    return (row < (int)n) ? e[row].name : "";
 }
 
 /** @brief A row of the list that covers the page. */

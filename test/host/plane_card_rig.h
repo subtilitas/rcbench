@@ -21,7 +21,7 @@
 #include "plane_file.h"
 #include "plane_store.h"
 
-#define PCARD_FILES 160
+#define PCARD_FILES 240
 #define PCARD_BYTES (PLANE_FILE_MAX + 2u)
 #define PCARD_DIR   (-1)     /* a file_t's len: a folder */
 
@@ -43,6 +43,7 @@ typedef struct {
     int          fail_rename; /* the nth rename from now fails; 0 none   */
     int          pull_after;  /* the card is gone after n calls; 0 never */
     unsigned     writes;
+    unsigned     reads;
 } pcard_t;
 
 static pcard_t g_card __attribute__((unused));
@@ -170,6 +171,7 @@ static inline int32_t pc_read(void *ctx, const char *path, char *buf,
                               size_t cap)
 {
     (void)ctx;
+    ++g_card.reads;
     const pcard_file_t *f = pcard_find(path);
     if (!pcard_here() || g_card.fail_read) {
         return -2;

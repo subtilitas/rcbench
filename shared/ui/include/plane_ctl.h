@@ -74,8 +74,26 @@ bool plane_ctl_mounted(void);
 
 /* --------------------------------------------------------------- the lists */
 
-/** @brief List the card's planes anew. */
+/** @brief Planes a page of the list holds. */
+#define PLANE_LIST_PAGE 5u
+
+/** @brief Read the page of the list anew, from its first plane on; the top
+ *         with none held.  Its rows are gone until it is read.  The driver
+ *         asks for PLANE_LIST_LOOK folders at a time until the page is
+ *         full and one more plane is seen, or the card has no other. */
 void plane_ctl_ask_list(void);
+
+/** @brief Turn the list a page, round at either end; nothing while one is
+ *         read. @param next Towards the end, else towards the top. */
+void plane_ctl_turn_list(bool next);
+
+/** @brief Whether the card has planes beside the page. @return true for more
+ *         than one page. */
+bool plane_ctl_list_turns(void);
+
+/** @brief Folders of `Planes` with a name no plane can have: they are in no
+ *         page. @return How many. */
+uint16_t plane_ctl_list_odd(void);
 
 /** @brief The list's state. @return It. */
 plane_list_state_t plane_ctl_list_state(void);
@@ -84,14 +102,13 @@ plane_list_state_t plane_ctl_list_state(void);
 uint8_t plane_ctl_list_code(void);
 
 /**
- * @brief The planes of the last list.
- * @param count Receives how many are held; may be NULL.
- * @param total Receives how many the card has; may be NULL.
+ * @brief The planes of the page read last.
+ * @param count Receives how many, 0 while a page is read; may be NULL.
  * @return Them, by name.
  */
-const plane_entry_t *plane_ctl_planes(uint8_t *count, uint16_t *total);
+const plane_entry_t *plane_ctl_planes(uint8_t *count);
 
-/** @brief Read the ids of `Servos` anew. */
+/** @brief Read the ids of `Servos` anew; the last ones are gone at once. */
 void plane_ctl_ask_servos(void);
 
 /** @brief Their state. @return It. */

@@ -4803,9 +4803,12 @@ UI_TEXT(PL_NO_CARD_WHY, 0,
 UI_TEXT(PL_SERVOS_SET, 0,
     "%u OF %u SERVOS SET",
     "%u VON %u SERVOS GESETZT")
-UI_TEXT(PL_MORE, 32,
-    "The first %u of %u.",
-    "Die ersten %u von %u.")
+UI_TEXT(PL_ODD, 128,
+    "%u more folders have a name no plane can have. Rename them in FILES.",
+    "%u weitere Ordner haben einen Namen, den kein Modell haben kann. In FILES umbenennen.")
+UI_TEXT(PL_NEWEST, 25,
+    "THE HIGHEST %u OF %u",
+    "DIE HÖCHSTEN %u VON %u")
 UI_TEXT(PL_BENCH, 0,
     "ON THE BENCH",
     "AM PRÜFSTAND")

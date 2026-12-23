@@ -42,14 +42,13 @@ gfx_rect_t pl_setup_row(int i)
 static void list_parts(parts_t *p)
 {
     uint8_t count = 0u;
-    (void)plane_ctl_planes(&count, NULL);
-    const int first = pl_v.list_page * PL_ROWS;
-    for (int i = 0; i < PL_ROWS && first + i < (int)count; ++i) {
+    (void)plane_ctl_planes(&count);
+    for (int i = 0; i < PL_ROWS && i < (int)count; ++i) {
         add(p, PLANE_C_ROW, i, gfx_rect_make(PL_X, PL_ROW_Y + i * PL_ROW_P,
                                              PL_LW - 10, PL_ROW_H));
     }
     add(p, PLANE_C_NEW, 0, gfx_rect_make(PL_RX, PL_ROW_Y, PL_RW, PL_ROW_H));
-    if (count > PL_ROWS) {
+    if (plane_ctl_list_turns()) {
         const int w = (PL_RW - 8) / 2, y = UI_FOOTER_FLOOR - UI_BTN_H;
         add(p, PLANE_C_PREV, 0, gfx_rect_make(PL_RX, y, w, UI_BTN_H));
         add(p, PLANE_C_NEXT, 0, gfx_rect_make(PL_RX + w + 8, y, w, UI_BTN_H));

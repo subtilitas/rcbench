@@ -9,15 +9,17 @@
  * (plane_done_t).  The text of a file travels in a buffer of the caller's,
  * PLANE_FILE_MAX + 1 bytes: a save's before the request, a read's after it.
  *
- * - PLANE_REQ_LIST: every folder of `Planes` that holds a plane.csv, by name
- *   without regard to case, PLANE_LIST_MAX at most; done.total counts them
- *   all.  A file that does not read as a plane is listed with why and where,
- *   never left out.
+ * - PLANE_REQ_LIST: the planes among the next PLANE_LIST_LOOK folders of
+ *   `Planes` after or before a name, in the order of the names without
+ *   regard to case.  A folder without a plane.csv is none of them; done.name
+ *   says where to go on, done.end that no folder is left.  A file that does
+ *   not read as a plane is listed with why and where, never left out.
  * - PLANE_REQ_READ: the bytes of one plane.csv.
  * - PLANE_REQ_SAVE: the text as `plane.new` first, then plane.csv goes and
  *   plane.new takes its name.  A cut between the two leaves plane.new alone:
  *   the list and a read take it for plane.csv then.  With @c fresh the name
- *   has to be free, compared without regard to case; without it and without
+ *   has to be free, compared without regard to case: no folder, or one with
+ *   no plane.csv and no whole plane.new; without it and without
  *   @c force the file on the card has to be the one the panel read (the
  *   CRC-32, cyclic redundancy check, of its bytes), or be gone, else
  *   PLANE_ST_CHANGED and nothing is written.
@@ -45,8 +47,9 @@
 extern "C" {
 #endif
 
-/** @brief Planes a list holds at most. */
-#define PLANE_LIST_MAX 48u
+/** @brief Folders one LIST request looks into: a file is read for each, so
+ *         the card's task is back at its other work after as many. */
+#define PLANE_LIST_LOOK 6u
 /** @brief Servo ids a list holds at most. */
 #define PLANE_SERVOS_MAX 96u
 /** @brief The name a save writes first. */
@@ -78,11 +81,15 @@ typedef enum {
 /** @brief What is asked. */
 typedef struct {
     uint8_t  op;                  /**< a plane_req_op_t                    */
+    bool     back;                /**< LIST: the names before @c name, the
+                                       nearest first; else those after it  */
+    bool     incl;                /**< LIST: @c name itself too            */
     bool     fresh;               /**< SAVE: a new plane, its name free    */
     bool     force;               /**< SAVE: over a changed file too       */
     uint32_t crc;                 /**< SAVE: the CRC-32 of the file read   */
     size_t   len;                 /**< SAVE: bytes of the text             */
-    char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane               */
+    char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane; LIST: where
+                                       to start, "" for the end          */
 } plane_req_t;
 
 /** @brief A plane of the list. */
@@ -104,10 +111,14 @@ typedef struct {
     uint8_t  result;              /**< a plane_st_t                        */
     uint32_t crc;                 /**< READ, SAVE: the CRC-32 of the file  */
     size_t   len;                 /**< READ: bytes in the buffer           */
-    char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane               */
-    uint16_t total;               /**< LIST, SERVOS: how many the card has */
+    char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane; LIST: the last
+                                       folder looked into                  */
+    bool     end;                 /**< LIST: no folder is past @c name     */
+    uint16_t total;               /**< SERVOS: how many the card has; LIST:
+                                       folders with a name no plane can
+                                       have, which are left out            */
     uint8_t  count;               /**< LIST, SERVOS: how many are held     */
-    plane_entry_t plane[PLANE_LIST_MAX];          /**< LIST                */
+    plane_entry_t plane[PLANE_LIST_LOOK];         /**< LIST                */
     char     servo[PLANE_SERVOS_MAX][SERVO_ID_SIZE]; /**< SERVOS           */
 } plane_done_t;
 

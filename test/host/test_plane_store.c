@@ -41,6 +41,35 @@ static plane_req_t save_of(plane_type_t type, const char *name)
     return q;
 }
 
+/* Every page of the list, from the top or from the end; how many requests
+ * it took, 0 when one failed. */
+static struct {
+    plane_entry_t e[64];
+    unsigned n;
+} g_all;
+
+static unsigned list_all(bool back)
+{
+    plane_req_t q = request(PLANE_REQ_LIST, "");
+    q.back = back;
+    g_all.n = 0u;
+    for (unsigned runs = 1u; runs < 100u; ++runs) {
+        const unsigned reads = g_card.reads;
+        if (run(&q) != PLANE_ST_OK) {
+            return 0u;
+        }
+        CHECK(g_card.reads - reads <= 2u * PLANE_LIST_LOOK);
+        for (unsigned i = 0u; i < g_done.count && g_all.n < 64u; ++i) {
+            g_all.e[g_all.n++] = g_done.plane[i];
+        }
+        if (g_done.end) {
+            return runs;
+        }
+        (void)snprintf(q.name, sizeof(q.name), "%s", g_done.name);
+    }
+    return 0u;
+}
+
 /* Which type the card's file of a plane reads as; PLANE_TYPE_COUNT for one
  * that does not read whole. */
 static plane_type_t type_on_card(const char *name)
@@ -100,7 +129,8 @@ TEST_CASE(the_list_is_by_name_and_names_a_damaged_file)
     const plane_req_t q = request(PLANE_REQ_LIST, "");
     CHECK_EQ(run(&q), PLANE_ST_OK);
     CHECK_EQ(g_done.count, 4);
-    CHECK_EQ(g_done.total, 4);
+    CHECK(g_done.end);
+    CHECK_EQ(g_done.total, 0);
     CHECK_STR_EQ(g_done.plane[0].name, "ant");
     CHECK_STR_EQ(g_done.plane[1].name, "Bee");
     CHECK_STR_EQ(g_done.plane[2].name, "Broken");
@@ -124,21 +154,83 @@ TEST_CASE(the_list_is_by_name_and_names_a_damaged_file)
     CHECK_EQ(g_done.count, 0);
 }
 
-TEST_CASE(a_list_past_its_room_keeps_the_first_and_counts_all)
+/* 60 planes and 50 folders without one before them: each request looks into
+ * PLANE_LIST_LOOK folders at most, and every plane comes, both ways. */
+TEST_CASE(the_list_goes_on_past_empty_folders_to_the_last_plane)
 {
     pcard_fresh();
     const plane_t p = fresh(PLANE_SERVOS);
-    char name[16];
-    for (unsigned i = 0u; i < PLANE_LIST_MAX + 3u; ++i) {
-        (void)snprintf(name, sizeof(name), "P%03u", PLANE_LIST_MAX + 2u - i);
+    char name[24];
+    for (unsigned i = 0u; i < 50u; ++i) {
+        (void)snprintf(name, sizeof(name), "Planes/A%03u", i);
+        pcard_dir(name);
+    }
+    for (unsigned i = 0u; i < 60u; ++i) {
+        (void)snprintf(name, sizeof(name), "P%03u", 59u - i);
         pcard_plane(name, &p);
     }
+    CHECK_EQ(list_all(false), (110u + PLANE_LIST_LOOK - 1u) / PLANE_LIST_LOOK);
+    CHECK_EQ(g_all.n, 60);
+    CHECK_STR_EQ(g_all.e[0].name, "P000");
+    CHECK_STR_EQ(g_all.e[59].name, "P059");
+    CHECK(list_all(true) > 0u);
+    CHECK_EQ(g_all.n, 60);
+    CHECK_STR_EQ(g_all.e[0].name, "P059");
+    CHECK_STR_EQ(g_all.e[59].name, "P000");
+    /* From a name on: with it and without. */
+    plane_req_t q = request(PLANE_REQ_LIST, "p010");
+    q.incl = true;
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_STR_EQ(g_done.plane[0].name, "P010");
+    q.incl = false;
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_STR_EQ(g_done.plane[0].name, "P011");
+    q.back = true;
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_STR_EQ(g_done.plane[0].name, "P009");
+}
+
+/* A folder whose name no plane can have is in no list: it is counted. */
+TEST_CASE(folders_with_a_name_no_plane_can_have_are_counted)
+{
+    pcard_fresh();
+    const plane_t p = fresh(PLANE_DELTA);
+    pcard_plane("Bee", &p);
+    pcard_dir("Planes/x~1");
+    pcard_dir("Planes/a~b");
     const plane_req_t q = request(PLANE_REQ_LIST, "");
     CHECK_EQ(run(&q), PLANE_ST_OK);
-    CHECK_EQ(g_done.count, PLANE_LIST_MAX);
-    CHECK_EQ(g_done.total, PLANE_LIST_MAX + 3u);
-    CHECK_STR_EQ(g_done.plane[0].name, "P000");
-    CHECK_STR_EQ(g_done.plane[PLANE_LIST_MAX - 1u].name, "P047");
+    CHECK_EQ(g_done.count, 1);
+    CHECK_EQ(g_done.total, 2);
+}
+
+/* A new plane's save cut in its first write: a piece of plane.new alone
+ * leaves the name free.  A whole plane.new is the plane. */
+TEST_CASE(a_cut_first_write_leaves_the_name_free)
+{
+    pcard_fresh();
+    plane_req_t q = save_of(PLANE_DELTA, "Wing");
+    q.fresh = true;
+    pcard_dir("Planes/Wing");
+    pcard_put("Planes/Wing/plane.new", g_text, 40u);
+    CHECK_EQ(run(&q), PLANE_ST_OK);
+    CHECK_EQ(type_on_card("Wing"), PLANE_DELTA);
+    CHECK(pcard_find("Planes/Wing/plane.new") == NULL);
+    pcard_fresh();
+    q = save_of(PLANE_GLIDER, "Wing");
+    pcard_dir("Planes/Wing");
+    pcard_put("Planes/Wing/plane.new", g_text, q.len);
+    q = save_of(PLANE_DELTA, "Wing");
+    q.fresh = true;
+    CHECK_EQ(run(&q), PLANE_ST_EXISTS);
+    CHECK_EQ(type_on_card("Wing"), PLANE_GLIDER);
+    /* A damaged plane.csv is not a cut write. */
+    pcard_fresh();
+    pcard_dir("Planes/Wing");
+    pcard_put("Planes/Wing/plane.csv", "x", 1u);
+    q = save_of(PLANE_DELTA, "Wing");
+    q.fresh = true;
+    CHECK_EQ(run(&q), PLANE_ST_EXISTS);
 }
 
 TEST_CASE(a_new_plane_makes_its_folder_and_takes_no_name_in_use)
@@ -292,7 +384,9 @@ int main(void)
 {
     RUN(a_missing_part_of_the_call_is_refused);
     RUN(the_list_is_by_name_and_names_a_damaged_file);
-    RUN(a_list_past_its_room_keeps_the_first_and_counts_all);
+    RUN(the_list_goes_on_past_empty_folders_to_the_last_plane);
+    RUN(folders_with_a_name_no_plane_can_have_are_counted);
+    RUN(a_cut_first_write_leaves_the_name_free);
     RUN(a_new_plane_makes_its_folder_and_takes_no_name_in_use);
     RUN(a_file_changed_since_is_not_written_over);
     RUN(a_full_and_a_protected_card_keep_the_old_file);

@@ -139,13 +139,24 @@ static bool back(void)
 
 void plane_screen_card_changed(void)
 {
-    v.list_page = 0;
     if (ui_router_current() == SCREEN_PLANE
         && v.page == (uint8_t)PLANE_PAGE_LIST) {
         plane_ctl_ask_list();
     }
     if (v.pop == (uint8_t)PLANE_POP_SERVOS) {
         pl_pop_close();             /* its rows were the old card's */
+    }
+    ++v.rev;
+}
+
+void plane_screen_listed(void)
+{
+    const uint8_t id = v.down.id;
+    if (v.press
+        && (id == (uint8_t)PLANE_C_ROW
+            || (id == (uint8_t)PLANE_C_POP_ROW
+                && v.pop == (uint8_t)PLANE_POP_SERVOS))) {
+        drop_press();
     }
     ++v.rev;
 }

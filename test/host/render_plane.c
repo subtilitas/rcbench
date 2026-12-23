@@ -134,7 +134,7 @@ static void fill_card(void)
 static void open_plane(const char *name)
 {
     uint8_t n = 0u;
-    const plane_entry_t *e = plane_ctl_planes(&n, NULL);
+    const plane_entry_t *e = plane_ctl_planes(&n);
     for (uint8_t i = 0u; i < n; ++i) {
         if (strcmp(e[i].name, name) == 0) {
             tap_part(PLANE_C_ROW, i);

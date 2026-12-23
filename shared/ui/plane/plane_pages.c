@@ -151,27 +151,27 @@ static bool cat_clear(gfx_rect_t r)
 static void draw_list(gfx_canvas_t *c)
 {
     uint8_t count = 0u;
-    uint16_t total = 0u;
-    const plane_entry_t *e = plane_ctl_planes(&count, &total);
+    const plane_entry_t *e = plane_ctl_planes(&count);
     text_at(c, PL_X + 6, PL_Y + 2, PL_LW - 20, TR(PL_ON_CARD), UI_FONT_BODY,
             UI_ACCENT);
-    if (plane_ctl_list_state() != PLANE_LIST_READY || count == 0u) {
+    const uint16_t odd = plane_ctl_list_odd();
+    if (count == 0u) {
         list_empty(c);
-        (void)ui_cats_draw(c, ui_cats_pick(k_spot, 1, cat_clear,
-                                           pl_v.cat_roll), k_spot, 1);
+        if (plane_ctl_list_state() == PLANE_LIST_READY && odd == 0u) {
+            (void)ui_cats_draw(c, ui_cats_pick(k_spot, 1, cat_clear,
+                                               pl_v.cat_roll), k_spot, 1);
+        }
     }
-    const int first = pl_v.list_page * PL_ROWS;
-    for (int i = 0; i < PL_ROWS && first + i < (int)count; ++i) {
-        draw_row(c, i, &e[first + i]);
+    for (int i = 0; i < PL_ROWS && i < (int)count; ++i) {
+        draw_row(c, i, &e[i]);
     }
     pl_button(c, PLANE_C_NEW, 0, TR(PL_NEW), plane_ctl_mounted(), false);
     int y = PL_ROW_Y + PL_ROW_H + 16;
     y += 24 * para(c, PL_RX, y, PL_RW, 5, TR(PL_NEW_WHY), UI_TEXT_DIM) + 12;
-    if (total > count) {
-        char line[48];
-        (void)snprintf(line, sizeof(line), TR(PL_MORE), (unsigned)count,
-                       (unsigned)total);
-        text_at(c, PL_RX, y, PL_RW, line, UI_FONT_BAND, UI_WARN);
+    if (odd > 0u) {
+        char line[96];
+        (void)snprintf(line, sizeof(line), TR(PL_ODD), (unsigned)odd);
+        (void)para(c, PL_RX, y, PL_RW, 4, line, UI_WARN);
     }
     pl_button(c, PLANE_C_PREV, 0, TR(LOG_PREV), true, false);
     pl_button(c, PLANE_C_NEXT, 0, TR(LOG_NEXT), true, false);

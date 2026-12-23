@@ -38,8 +38,8 @@ bool pl_pressed(plane_ctl_id_t id, int arg)
 static void row_tapped(int row)
 {
     uint8_t n = 0u;
-    const plane_entry_t *e = plane_ctl_planes(&n, NULL);
-    const int i = v.list_page * PL_ROWS + row;
+    const plane_entry_t *e = plane_ctl_planes(&n);
+    const int i = row;
     if (i >= (int)n || plane_ctl_opening()) {
         return;
     }
@@ -50,7 +50,7 @@ static void row_tapped(int row)
     plane_ctl_ask_open(e[i].name);
 }
 
-/** @brief LIST's page turned, round at either end. */
+/** @brief A list's page turned, round at either end. */
 static void turn(int16_t *page, int count, int rows, int by)
 {
     const int pages = (count + rows - 1) / rows;
@@ -182,8 +182,6 @@ static bool act_pop(const plane_part_t *p)
 /** @brief A control of LIST, TYPE and SETUP. @return false for another's. */
 static bool act_new(const plane_part_t *p)
 {
-    uint8_t n = 0u;
-    (void)plane_ctl_planes(&n, NULL);
     switch ((plane_ctl_id_t)p->id) {
     case PLANE_C_ROW:
         row_tapped(p->arg);
@@ -192,10 +190,10 @@ static bool act_new(const plane_part_t *p)
         pl_go(PLANE_PAGE_TYPE);
         return true;
     case PLANE_C_PREV:
-        turn(&v.list_page, n, PL_ROWS, -1);
+        plane_ctl_turn_list(false);
         return true;
     case PLANE_C_NEXT:
-        turn(&v.list_page, n, PL_ROWS, 1);
+        plane_ctl_turn_list(true);
         return true;
     case PLANE_C_TYPE:
         plane_ctl_new((plane_type_t)p->arg);

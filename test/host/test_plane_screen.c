@@ -49,6 +49,14 @@ static bool on_card(const char *name, plane_t *out)
                   == PLANE_FILE_OK;
 }
 
+/* The plane on a row of the page. */
+static const char *row_name(int row)
+{
+    uint8_t n = 0u;
+    const plane_entry_t *e = plane_ctl_planes(&n);
+    return (row < (int)n) ? e[row].name : "";
+}
+
 static void type_text(const char *text)
 {
     (void)snprintf(pl_v.tk.text, sizeof(pl_v.tk.text), "%s", text);
@@ -675,11 +683,35 @@ TEST_CASE(a_list_past_a_page_turns_round)
         pcard_dir(path);
     }
     on_plane();
-    tap(PLANE_C_PREV, 0);
-    CHECK(shows(PLANE_C_ROW, 1));
-    CHECK(!shows(PLANE_C_ROW, 2));
+    CHECK_STR_EQ(row_name(0), "P00");
+    tap(PLANE_C_PREV, 0);                       /* round: the last five */
+    CHECK_STR_EQ(row_name(0), "P07");
+    CHECK_STR_EQ(row_name(4), "P11");
     draw();
+    tap(PLANE_C_PREV, 0);
+    CHECK_STR_EQ(row_name(0), "P02");
+    tap(PLANE_C_PREV, 0);                       /* cut at the top: whole */
+    CHECK_STR_EQ(row_name(0), "P00");
+    CHECK_STR_EQ(row_name(4), "P04");
     tap(PLANE_C_NEXT, 0);
+    CHECK_STR_EQ(row_name(0), "P05");
+    tap(PLANE_C_NEXT, 0);
+    CHECK_STR_EQ(row_name(1), "P11");
+    CHECK(!shows(PLANE_C_ROW, 2));
+    /* The page's planes go while another screen is up: the top again. */
+    pcard_find("Planes/P10")->used = false;
+    pcard_find("Planes/P10/plane.csv")->used = false;
+    pcard_find("Planes/P11")->used = false;
+    pcard_find("Planes/P11/plane.csv")->used = false;
+    ui_router_goto(SCREEN_SERVO);
+    ui_router_goto(SCREEN_PLANE);
+    frames(6);
+    CHECK_STR_EQ(row_name(0), "P00");
+    tap(PLANE_C_NEXT, 0);
+    CHECK_STR_EQ(row_name(0), "P05");
+    CHECK_STR_EQ(row_name(4), "P09");
+    tap(PLANE_C_NEXT, 0);                       /* round to the top */
+    CHECK_STR_EQ(row_name(0), "P00");
     tap(PLANE_C_NEXT, 0);
     tap(PLANE_C_ROW, 0);
     CHECK_STR_EQ(plane_ctl_name(), "P05");
@@ -692,6 +724,70 @@ TEST_CASE(a_list_past_a_page_turns_round)
     tap(PLANE_C_POP_NEXT, 0);
     tap(PLANE_C_POP_ROW, 6);
     CHECK_STR_EQ(at(PLANE_K_ELEVON_L1)->servo, id_of(1u));
+}
+
+/* 48 empty folders before the only plane: it is on the first page. */
+TEST_CASE(empty_folders_hide_no_plane)
+{
+    pcard_fresh();
+    char path[32];
+    for (unsigned i = 0u; i < 48u; ++i) {
+        (void)snprintf(path, sizeof(path), "Planes/A%02u", i);
+        pcard_dir(path);
+    }
+    const plane_t p = fresh(PLANE_DELTA);
+    pcard_plane("Bee", &p);
+    on_plane();
+    frames(12);
+    CHECK_STR_EQ(row_name(0), "Bee");
+    CHECK(!shows(PLANE_C_NEXT, 0));
+    /* None at all is an end too. */
+    pcard_find("Planes/Bee/plane.csv")->used = false;
+    ui_router_goto(SCREEN_SERVO);
+    ui_router_goto(SCREEN_PLANE);
+    frames(30);
+    CHECK_EQ(plane_ctl_list_state(), PLANE_LIST_READY);
+    CHECK_STR_EQ(row_name(0), "");
+}
+
+/* A list that arrives under the finger: the press on a row is off. */
+TEST_CASE(a_press_on_a_row_takes_no_row_of_the_next_list)
+{
+    static plane_done_t done;
+    with_glider();
+    pcard_dir("Servos/KST_X10-00003");
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_SELECT, 0);
+    const gfx_rect_t r = plane_screen_part(PLANE_C_POP_ROW, 1);
+    CHECK(!gfx_rect_empty(r));
+    touch_at(r.x + 20, r.y + 20, TOUCH_EVENT_DOWN);
+    memset(&done, 0, sizeof(done));
+    done.op = (uint8_t)PLANE_REQ_SERVOS;
+    done.count = 2u;
+    done.total = 2u;
+    (void)snprintf(done.servo[0], sizeof(done.servo[0]), "%s", id_of(9u));
+    (void)snprintf(done.servo[1], sizeof(done.servo[1]), "%s", id_of(8u));
+    plane_ctl_done(&done);
+    touch_at(r.x + 20, r.y + 20, TOUCH_EVENT_UP);
+    CHECK_STR_EQ(at(PLANE_K_AILERON_L1)->servo, "");
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_SERVOS);
+    /* While one is read only NO SERVO can be tapped. */
+    plane_ctl_ask_servos();
+    CHECK(shows(PLANE_C_POP_ROW, 0));
+    CHECK(!shows(PLANE_C_POP_ROW, 1));
+    tap(PLANE_C_POP_CLOSE, 0);
+    /* LIST the same. */
+    CHECK(ui_router_home());
+    frames(3);
+    const gfx_rect_t q = plane_screen_part(PLANE_C_ROW, 0);
+    CHECK(!gfx_rect_empty(q));
+    touch_at(q.x + 20, q.y + 20, TOUCH_EVENT_DOWN);
+    plane_ctl_ask_list();
+    CHECK(!shows(PLANE_C_ROW, 0));
+    frames(3);
+    touch_at(q.x + 20, q.y + 20, TOUCH_EVENT_UP);
+    frames(3);
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_LIST);
 }
 
 TEST_CASE(a_press_acts_on_its_release_there_and_only_once)
@@ -935,6 +1031,8 @@ int main(void)
     RUN(unsaved_changes_are_asked_about_and_kept);
     RUN(a_file_changed_by_another_hand_is_asked_about);
     RUN(a_list_past_a_page_turns_round);
+    RUN(empty_folders_hide_no_plane);
+    RUN(a_press_on_a_row_takes_no_row_of_the_next_list);
     RUN(a_press_acts_on_its_release_there_and_only_once);
     RUN(the_home_tag_climbs_the_new_planes_pages);
     RUN(an_answer_is_for_the_plane_it_was_asked_for);

@@ -27,8 +27,16 @@ typedef struct {
     char     want[FM_NAME_BUF]; /**< the plane a read is for              */
     uint8_t  list;           /**< a plane_list_state_t                    */
     uint8_t  list_code;      /**< how the last list ended                 */
-    uint8_t  count;          /**< entries of @c plane                     */
-    uint16_t total;          /**< planes on the card                      */
+    uint8_t  count;          /**< entries of @c s_list                    */
+    uint16_t odd;            /**< folders with a name no plane can have   */
+    char     from[FM_NAME_BUF]; /**< where the page's reading goes on     */
+    bool     named;          /**< the page started at a name, not at an
+                                  end                                     */
+    bool     incl;           /**< @c from itself too                      */
+    bool     back;           /**< the page is read towards the top        */
+    bool     side;           /**< planes are on the side it started from  */
+    bool     before;         /**< planes are before the page              */
+    bool     after;          /**< planes are after it                     */
     uint8_t  servos;         /**< a plane_list_state_t                    */
     uint8_t  servo_count;    /**< entries of @c servo                     */
     uint16_t servo_total;    /**< ids on the card                         */
@@ -49,8 +57,9 @@ typedef struct {
 
 /** @brief The driver's one instance. */
 static ctl_t k;
-/** @brief The last list. */
-static plane_entry_t s_list[PLANE_LIST_MAX];
+/** @brief The page of the list, and one entry more, which says that planes
+ *         follow. */
+static plane_entry_t s_list[PLANE_LIST_PAGE + 1u];
 /** @brief The last ids. */
 static char s_servo[PLANE_SERVOS_MAX][SERVO_ID_SIZE];
 /** @brief The plane held. */
@@ -137,6 +146,9 @@ static bool next(plane_req_t *req)
     if (k.owe_list) {
         k.owe_list = false;
         req->op = (uint8_t)PLANE_REQ_LIST;
+        req->back = k.back;
+        req->incl = k.incl;
+        (void)snprintf(req->name, sizeof(req->name), "%s", k.from);
         return true;
     }
     if (k.owe_servos) {
@@ -152,7 +164,9 @@ static bool next(plane_req_t *req)
 static void card_changed(void)
 {
     k.count = 0u;
-    k.total = 0u;
+    k.odd = 0u;
+    k.before = false;
+    k.after = false;
     k.servo_count = 0u;
     k.servo_total = 0u;
     k.servos = (uint8_t)PLANE_LIST_NONE;
@@ -214,6 +228,74 @@ static void take_save(const plane_done_t *d)
     answer(PLANE_REQ_SAVE, (plane_st_t)d->result, NULL);
 }
 
+/** @brief Ask for a page of the list: from @p from on, that name too with
+ *         @p incl, towards the top with @p back.  @p side says whether planes
+ *         are on the side it starts from.  The rows of before are gone. */
+static void begin_page(const char *from, bool incl, bool back, bool side)
+{
+    (void)snprintf(k.from, sizeof(k.from), "%s", from);
+    k.named = from[0] != '\0';
+    k.incl = incl;
+    k.back = back;
+    k.side = side;
+    k.count = 0u;
+    k.owe_list = true;
+    k.list = (uint8_t)PLANE_LIST_READING;
+    ++k.rev;
+}
+
+/** @brief The page is read as far as it goes: its order and what is beside
+ *         it. */
+static void end_page(void)
+{
+    const bool more = k.count > PLANE_LIST_PAGE;
+    k.count = more ? (uint8_t)PLANE_LIST_PAGE : k.count;
+    /* A page cut at the top, or a start whose planes are gone: from the
+     * top. */
+    if (k.back ? (!more && k.side && k.count < PLANE_LIST_PAGE)
+               : (k.count == 0u && k.named)) {
+        begin_page("", false, false, false);
+        return;
+    }
+    for (uint8_t i = 0u; k.back && i < k.count / 2u; ++i) {
+        const plane_entry_t e = s_list[i];
+        s_list[i] = s_list[k.count - 1u - i];
+        s_list[k.count - 1u - i] = e;
+    }
+    k.before = k.back ? more : k.side;
+    k.after = k.back ? k.side : more;
+    k.list = (uint8_t)PLANE_LIST_READY;
+}
+
+/** @brief A list's answer: the page goes on until it is full and one more
+ *         is seen, or the card has no other. */
+static void take_list(const plane_done_t *d)
+{
+    if (k.owe_list) {
+        return;                 /* another page is asked since */
+    }
+    k.list_code = d->result;
+    if (d->result != (uint8_t)PLANE_ST_OK) {
+        k.count = 0u;
+        k.before = false;
+        k.after = false;
+        k.list = (uint8_t)PLANE_LIST_READY;
+        return;
+    }
+    k.odd = d->total;
+    for (uint8_t i = 0u; i < d->count && i < PLANE_LIST_LOOK
+                         && k.count <= PLANE_LIST_PAGE; ++i) {
+        s_list[k.count++] = d->plane[i];
+    }
+    if (k.count <= PLANE_LIST_PAGE && !d->end) {
+        (void)snprintf(k.from, sizeof(k.from), "%s", d->name);
+        k.incl = false;
+        k.owe_list = true;
+        return;
+    }
+    end_page();
+}
+
 void plane_ctl_done(const plane_done_t *d)
 {
     k.busy = false;
@@ -223,17 +305,18 @@ void plane_ctl_done(const plane_done_t *d)
     ++k.rev;
     switch ((plane_req_op_t)d->op) {
     case PLANE_REQ_LIST:
-        k.list = (uint8_t)PLANE_LIST_READY;
-        k.list_code = d->result;
-        k.count = (d->count <= PLANE_LIST_MAX) ? d->count : 0u;
-        k.total = d->total;
-        memcpy(s_list, d->plane, sizeof(s_list));
+        take_list(d);
+        plane_screen_listed();
         break;
     case PLANE_REQ_SERVOS:
+        if (k.owe_servos) {
+            break;              /* asked again since: that answer counts */
+        }
         k.servos = (uint8_t)PLANE_LIST_READY;
         k.servo_count = (d->count <= PLANE_SERVOS_MAX) ? d->count : 0u;
         k.servo_total = d->total;
         memcpy(s_servo, d->servo, sizeof(s_servo));
+        plane_screen_listed();
         break;
     case PLANE_REQ_READ:
         if (k.asked == k.held) {
@@ -255,10 +338,30 @@ void plane_ctl_done(const plane_done_t *d)
 
 void plane_ctl_ask_list(void)
 {
-    k.owe_list = true;
-    k.list = (uint8_t)PLANE_LIST_READING;
-    ++k.rev;
+    char first[FM_NAME_BUF] = "";
+    if (k.count > 0u) {
+        memcpy(first, s_list[0].name, sizeof(first));
+    }
+    begin_page(first, true, false, k.count > 0u && k.before);
 }
+
+void plane_ctl_turn_list(bool next)
+{
+    if (k.list != (uint8_t)PLANE_LIST_READY || k.count == 0u) {
+        return;
+    }
+    if (next && k.after) {
+        begin_page(s_list[k.count - 1u].name, false, false, true);
+    } else if (!next && k.before) {
+        begin_page(s_list[0].name, false, true, true);
+    } else {                    /* round: the top, or the last page */
+        begin_page("", false, !next, false);
+    }
+}
+
+bool plane_ctl_list_turns(void) { return k.before || k.after; }
+
+uint16_t plane_ctl_list_odd(void) { return k.odd; }
 
 plane_list_state_t plane_ctl_list_state(void)
 {
@@ -267,13 +370,12 @@ plane_list_state_t plane_ctl_list_state(void)
 
 uint8_t plane_ctl_list_code(void) { return k.list_code; }
 
-const plane_entry_t *plane_ctl_planes(uint8_t *count, uint16_t *total)
+const plane_entry_t *plane_ctl_planes(uint8_t *count)
 {
     if (count != NULL) {
-        *count = k.count;
-    }
-    if (total != NULL) {
-        *total = k.total;
+        /* None while a page is read: a row of before would open another
+         * plane than the one under the finger. */
+        *count = (k.list == (uint8_t)PLANE_LIST_READY) ? k.count : 0u;
     }
     return s_list;
 }
@@ -281,6 +383,8 @@ const plane_entry_t *plane_ctl_planes(uint8_t *count, uint16_t *total)
 void plane_ctl_ask_servos(void)
 {
     k.owe_servos = true;
+    k.servo_count = 0u;         /* no row of the last list to tap */
+    k.servo_total = 0u;
     k.servos = (uint8_t)PLANE_LIST_READING;
     ++k.rev;
 }

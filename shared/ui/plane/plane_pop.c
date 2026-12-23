@@ -86,6 +86,18 @@ static void draw_list(gfx_canvas_t *c)
                 title(buf, sizeof(buf)), UI_FONT_BAND, UI_ACCENT, 1,
                 GFX_ALIGN_LEFT);
     const int n = pl_pop_count();
+    if (pl_v.pop == (uint8_t)PLANE_POP_SERVOS) {
+        uint8_t have = 0u;
+        uint16_t total = 0u;
+        (void)plane_ctl_servos(&have, &total);
+        if (total > have) {
+            char line[48];
+            (void)snprintf(line, sizeof(line), TR(PL_NEWEST), (unsigned)have,
+                           (unsigned)total);
+            gfx_text_in(c, gfx_rect_make(b.x + b.w - 262, b.y, 250, 40), line,
+                        UI_FONT_BAND, UI_WARN, 1, GFX_ALIGN_RIGHT);
+        }
+    }
     for (int i = 0; i < pl_pop_rows(); ++i) {
         const int at = pl_v.pop_page * PL_POP_ROWS + i;
         if (at >= n) {

@@ -62,6 +62,7 @@
 #define PL_POP_W    310   /**< a list's column's width, px                */
 #define PL_POP_ROWS 14    /**< rows of a list's page at most, 2 columns   */
 
+_Static_assert(PL_ROWS == (int)PLANE_LIST_PAGE, "the driver reads a page");
 _Static_assert(PL_ROW_H >= UI_TAP_MIN, "a plane's row is a tap target");
 _Static_assert(PL_Y + PL_CH == UI_FOOTER_FLOOR, "the cards end over the "
                "footer");
@@ -93,7 +94,6 @@ typedef struct {
     uint8_t      page;       /**< a plane_page_t                          */
     uint8_t      pop;        /**< a plane_pop_t                           */
     uint8_t      from;       /**< the page SETUP returns to               */
-    int16_t      list_page;  /**< LIST's page                             */
     int16_t      pop_page;   /**< the list's page                         */
     plane_key_t  chosen;     /**< PLANE's position                        */
     bool         scan;       /**< SCAN waits for labels                   */

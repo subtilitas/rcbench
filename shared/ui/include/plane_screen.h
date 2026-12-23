@@ -171,6 +171,10 @@ bool plane_screen_scan(const char *line, bool too_long, uint32_t now_ms);
 void plane_screen_answer(plane_req_op_t op, plane_st_t st,
                          const plane_file_res_t *file);
 
+/** @brief A list was read (plane_ctl.h): a press on a row of the one before
+ *         is off, so its release takes no other row. */
+void plane_screen_listed(void);
+
 /** @brief The card is gone or another is in: the driver's lists are empty. */
 void plane_screen_card_changed(void);
 

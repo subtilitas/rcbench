@@ -98,32 +98,49 @@ static int name_order(const char *a, const char *b)
     }
 }
 
-/** @brief The walk of `Planes`: the names put in order. */
+/** @brief A walk of `Planes` for the names a LIST request looks at. */
+typedef struct {
+    const plane_req_t *req;    /**< where it starts and which way          */
+    char     name[PLANE_LIST_LOOK][FM_NAME_BUF]; /**< the nearest first    */
+    uint8_t  n;                /**< names held                             */
+    uint32_t past;             /**< folders past the start, held or not    */
+    uint16_t odd;              /**< folders no plane can be                */
+} look_t;
+
+/** @brief The walk's visit: the names nearest to the start put in order. */
 static void take_plane(void *ctx, const char *name, bool is_dir)
 {
-    plane_done_t *d = (plane_done_t *)ctx;
+    look_t *l = (look_t *)ctx;
     char dir[PLANE_DIR_SIZE];
-    /* A folder no plane can have is none of a plane's. */
-    if (!is_dir || plane_dir(dir, sizeof(dir), name) != FM_NAME_OK) {
+    if (!is_dir) {
         return;
     }
+    if (plane_dir(dir, sizeof(dir), name) != FM_NAME_OK) {
+        if (l->odd < UINT16_MAX) {
+            ++l->odd;
+        }
+        return;
+    }
+    const int way = l->req->back ? -1 : 1;
+    if (l->req->name[0] != '\0') {
+        const int d = way * name_order(name, l->req->name);
+        if (d < 0 || (d == 0 && !l->req->incl)) {
+            return;
+        }
+    }
+    ++l->past;
     size_t at = 0u;
-    while (at < d->count && name_order(d->plane[at].name, name) <= 0) {
+    while (at < l->n && way * name_order(l->name[at], name) <= 0) {
         ++at;
     }
-    if (d->total < UINT16_MAX) {
-        ++d->total;
-    }
-    if (at >= PLANE_LIST_MAX) {
+    if (at >= PLANE_LIST_LOOK) {
         return;
     }
-    const size_t held = (d->count < PLANE_LIST_MAX) ? d->count
-                                                    : PLANE_LIST_MAX - 1u;
-    memmove(&d->plane[at + 1u], &d->plane[at],
-            (held - at) * sizeof(d->plane[0]));
-    memset(&d->plane[at], 0, sizeof(d->plane[at]));
-    (void)snprintf(d->plane[at].name, sizeof(d->plane[at].name), "%s", name);
-    d->count = (uint8_t)(held + 1u);
+    const size_t held = (l->n < PLANE_LIST_LOOK) ? l->n
+                                                 : PLANE_LIST_LOOK - 1u;
+    memmove(l->name[at + 1u], l->name[at], (held - at) * sizeof(l->name[0]));
+    (void)snprintf(l->name[at], sizeof(l->name[at]), "%s", name);
+    l->n = (uint8_t)(held + 1u);
 }
 
 /**
@@ -165,26 +182,31 @@ static bool list_one(const plane_io_t *io, plane_entry_t *e, char *buf)
     return true;
 }
 
-/** @brief PLANE_REQ_LIST. */
-static plane_st_t run_list(const plane_io_t *io, char *buf, plane_done_t *d)
+/** @brief PLANE_REQ_LIST: the planes among the next PLANE_LIST_LOOK folders.
+ *         A folder without a plane's file is looked into and left out, so
+ *         an answer can be empty before the end. */
+static plane_st_t run_list(const plane_io_t *io, const plane_req_t *req,
+                           char *buf, plane_done_t *d)
 {
-    if (!io->walk(io->ctx, CARD_PLANES, take_plane, d)) {
-        d->count = 0u;
-        d->total = 0u;
+    static look_t l;
+    memset(&l, 0, sizeof(l));
+    l.req = req;
+    if (!io->walk(io->ctx, CARD_PLANES, take_plane, &l)) {
         return PLANE_ST_READ;
     }
-    uint8_t kept = 0u;
-    for (uint8_t i = 0u; i < d->count; ++i) {
-        if (list_one(io, &d->plane[i], buf)) {
-            if (kept != i) {
-                d->plane[kept] = d->plane[i];
-            }
-            ++kept;
-        } else {
-            --d->total;
+    for (uint8_t i = 0u; i < l.n; ++i) {
+        plane_entry_t *e = &d->plane[d->count];
+        memset(e, 0, sizeof(*e));
+        memcpy(e->name, l.name[i], sizeof(e->name));
+        if (list_one(io, e, buf)) {
+            ++d->count;
         }
     }
-    d->count = kept;
+    if (l.n > 0u) {
+        memcpy(d->name, l.name[l.n - 1u], sizeof(d->name));
+    }
+    d->end = l.past <= PLANE_LIST_LOOK;
+    d->total = l.odd;
     return PLANE_ST_OK;
 }
 
@@ -209,6 +231,28 @@ static void seek_plane(void *ctx, const char *name, bool is_dir)
 }
 
 /**
+ * @brief Whether a folder of the name holds no plane: it is empty, or a save
+ *        cut short left a piece of plane.new and nothing else.  A whole
+ *        plane.new is the plane.
+ * @param io   The card.
+ * @param name The folder.
+ * @param buf  Room for a file.
+ * @return true when a new plane may take it.
+ */
+static bool free_folder(const plane_io_t *io, const char *name, char *buf)
+{
+    char file[PLANE_PATH_SIZE], tmp[PLANE_PATH_SIZE], byte;
+    if (!paths_of(name, file, tmp)
+        || io->read(io->ctx, file, &byte, 1u) != -1) {
+        return false;
+    }
+    const int32_t n = io->read(io->ctx, tmp, buf, PLANE_FILE_MAX + 1u);
+    return n == -1
+           || (n >= 0 && plane_file_parse(buf, (size_t)n, &s_plane, &s_work)
+                             .err != PLANE_FILE_OK);
+}
+
+/**
  * @brief Whether a save may write: a fresh name is free, a known file is
  *        the one read.
  * @param io  The card.
@@ -226,10 +270,7 @@ static plane_st_t may_save(const plane_io_t *io, const plane_req_t *req)
         if (!io->walk(io->ctx, CARD_PLANES, seek_plane, &s)) {
             return PLANE_ST_READ;
         }
-        /* A folder without a plane, as a save cut short leaves it, is
-         * free. */
-        return (s.there
-                && read_file(io, s.name, on_card, &len) != PLANE_ST_MISSING)
+        return (s.there && !free_folder(io, s.name, on_card))
                    ? PLANE_ST_EXISTS : PLANE_ST_OK;
     }
     if (req->force) {
@@ -338,7 +379,7 @@ void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
     plane_st_t st = PLANE_ST_ARG;
     switch ((plane_req_op_t)req->op) {
     case PLANE_REQ_LIST:
-        st = run_list(io, text, done);
+        st = run_list(io, req, text, done);
         break;
     case PLANE_REQ_READ:
         st = read_file(io, req->name, text, &done->len);

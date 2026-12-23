@@ -25,7 +25,7 @@ static void page_list(ui_help_page_t *p)
 {
     p->title = TX_HG_PL_T_LIST;
     uint8_t n = 0u;
-    (void)plane_ctl_planes(&n, NULL);
+    (void)plane_ctl_planes(&n);
     p->side = UI_HELP_DOCK_LEFT;
     if (n > 0u) {
         item(p, TR(HG_PL_FOOT_NAME), TX_HG_PL_ROW, PLANE_C_ROW, 0);
