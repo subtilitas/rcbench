@@ -184,7 +184,7 @@ also names:
 combinations of the options the setup shows: `reachable(catalogue, fn)` starts
 at the defaults and changes 1 shown option at a time, and an option the setup
 does not show keeps its default. `test/groups.test.ts` compares that walk with
-all 384 combinations of option values for every function.
+all 1024 combinations of option values for every function.
 
 `removalEffect(catalogue, selection, partId)` returns the selection without
 the part and the difference of the 2 setups. It does not change its input.

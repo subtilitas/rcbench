@@ -211,7 +211,7 @@ test('the walk over the visible options reaches the same setups as every combina
     return sets as Options[];
   };
   const sets = all();
-  assert.equal(sets.length, 384);
+  assert.equal(sets.length, 1024);
   // The part list of a setup is the part of it the groups read.
   const parts = (setup: { parts: Array<{ part: { id: string } }> }): string => setup.parts.map((p) => p.part.id).join('+');
   for (const fn of CATALOGUE.functions) {

@@ -353,7 +353,7 @@ test('sweep: INA228 source NODE, every board of the power node and of the angle 
     }
   }
   assert.equal(count, 64 * 64 * 16);
-  assert.deepEqual([...boards].sort(), ['ws169', 'c6zero', 'es3c28p', 'ws185']);
+  assert.deepEqual([...boards].sort(), ['c6zero', 'es3c28p', 'ws169', 'ws185']);
   // Every wire of the power node is in one setup of the sweep, and no wire of the IOmcu to the INA228 is.
   for (let n = 67; n <= 86; n += 1) assert.ok(wires.has(n), `wire ${n}`);
   for (const n of [41, 42, 43, 44, 55]) assert.ok(!wires.has(n), `wire ${n}`);
