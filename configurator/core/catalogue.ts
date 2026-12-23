@@ -58,6 +58,12 @@ function doc(title: string, url: string, ref: string): Src {
   return { kind: 'doc', title, url, ref };
 }
 
+/** Schematic of the 1.69 node's board: its GPIO table, the charger and the I2C bus. */
+const WS169_SCHEMATIC = doc(
+  'Schematic of the Waveshare ESP32-S3-Touch-LCD-1.69, V2.1',
+  'https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69',
+  'GPIO table (IO10 SCL, IO11 SDA), charger ETA6098 with R25 82kΩ, pull-ups R1 and R2 2.2kΩ, pad row',
+);
 /** Schematic of the Osoyoo breakout board, REV 1.0, file dated 2024-12-03. */
 const OSOYOO_SCHEMATIC = doc(
   'Schematic of the OSOYOO IO Breakout Board for Pico-series, REV 1.0, file dated 2024-12-03',
@@ -507,27 +513,54 @@ const parts: Part[] = [
     release: 'released',
     slot: { column: 'R', order: 17 },
     pins: [],
+    variantName: {
+      option: 'anodeBoard',
+      names: {
+        ws185a: t('Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundes Modul: Waveshare ESP32-S3-Touch-LCD-1.85'),
+        ws169a: t('1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69', '1.69-Modul: Waveshare ESP32-S3-Touch-LCD-1.69'),
+      },
+    },
     buy: [
       buy('Waveshare', same('ESP32-S3-Touch-LCD-1.85'), t(
         'Rev2.1 in the docs: ESP32-S3R8, QMI8658 accelerometer, 360 × 360 round display, a one-cell LiPo behind a power latch. The image starts in the role POWER: set ROLE to ANGLE in its SETUP. Image: rcbench-node-ws185.',
         'In den Unterlagen Rev2.1: ESP32-S3R8, Beschleunigungssensor QMI8658, rundes Display mit 360 × 360 Pixeln, eine einzellige LiPo-Zelle hinter einem Power-Latch. Das Image startet in der Rolle POWER: Stelle ROLE im SETUP des Moduls auf ANGLE. Image: rcbench-node-ws185.',
-      ), { id: 'ws185' }),
+      ), { id: 'ws185', only: { anodeBoard: 'ws185a' } }),
       buy(null, t('LiPo cell, 1S, type 102540', 'LiPo-Zelle, 1S, Typ 102540'), t(
         'The printed case lcd185_case takes this type.',
         'Das gedruckte Gehäuse lcd185_case nimmt diesen Typ auf.',
-      ), { id: 'cell185' }),
+      ), { id: 'cell185', only: { anodeBoard: 'ws185a' } }),
       buy(null, t('Case lcd185_case, 3D print', 'Gehäuse lcd185_case, 3D-Druck'), t(
         'STEP and STL in hardware/mechanical/models/casing. 59.6 × 59.5 × 21.3mm, prints bottom down. The material is not stated.',
         'STEP und STL in hardware/mechanical/models/casing. 59,6 × 59,5 × 21,3mm, wird mit dem Boden nach unten gedruckt. Das Material ist nicht angegeben.',
-      ), { id: 'case185' }),
+      ), { id: 'case185', only: { anodeBoard: 'ws185a' } }),
       buy(null, t('Clips lcd185_clip and lcd185_clip_2_5, 3D print', 'Clips lcd185_clip und lcd185_clip_2_5, 3D-Druck'), t(
         'Clamp the case onto a control surface: lcd185_clip 5 to 9mm thick, lcd185_clip_2_5 2 to 5mm, under the nose. 55.4 × 24.0 × 17.2mm each, PETG, 100% infill, print on the side. Each needs a felt pad 14.0 × 8.0 × 1.0mm, an M3 × 6 countersunk screw and an insert RX-M3Sx4.0.',
         'Klemmen das Gehäuse an ein Ruder: lcd185_clip von 5 bis 9mm Dicke, lcd185_clip_2_5 von 2 bis 5mm, unter der Nase. Je 55,4 × 24,0 × 17,2mm, PETG, 100% Füllung, werden auf der Seite liegend gedruckt. Jeder braucht ein Filzpad 14,0 × 8,0 × 1,0mm, eine M3-x-6-Senkkopfschraube und einen Einsatz RX-M3Sx4.0.',
-      ), { id: 'clip185' }),
+      ), { id: 'clip185', only: { anodeBoard: 'ws185a' } }),
       buy(null, t('Calibration plate lcd185_cal_plate, 3D print', 'Kalibrierplatte lcd185_cal_plate, 3D-Druck'), t(
         'Holds the node with either clip in the 6 positions of CALIBRATE. 158.4 × 168.9 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
         'Hält das Modul mit beiden Clips in den 6 Lagen von KALIBRIEREN. 158,4 × 168,9 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.',
-      ), { id: 'plate185' }),
+      ), { id: 'plate185', only: { anodeBoard: 'ws185a' } }),
+      buy('Waveshare', same('ESP32-S3-Touch-LCD-1.69'), t(
+        'Board V2.x: ESP32-S3R8 with 16MB flash, QMI8658 accelerometer, 280 × 240 display with rounded corners, a one-cell LiPo charger set to 2A. Image: rcbench-node-ws169.',
+        'Board V2.x: ESP32-S3R8 mit 16MB Flash, Beschleunigungssensor QMI8658, Display mit 280 × 240 Pixeln und runden Ecken, Laderegler für eine LiPo-Zelle, auf 2A eingestellt. Image: rcbench-node-ws169.',
+      ), { id: 'ws169', page: 'https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69', only: { anodeBoard: 'ws169a' } }),
+      buy(null, t('LiPo cell, 1S, type 702030', 'LiPo-Zelle, 1S, Typ 702030'), t(
+        'The printed case takes this type (380mAh). Not on the board while USB is connected: the charger is set to 2A. Charge the cell on a separate charger.',
+        'Das gedruckte Gehäuse nimmt diesen Typ auf (380mAh). Nicht am Board, solange USB angeschlossen ist: Der Laderegler ist auf 2A eingestellt. Lade die Zelle an einem eigenen Ladegerät.',
+      ), { id: 'cell169', only: { anodeBoard: 'ws169a' } }),
+      buy(null, t('Case lcd169_case_back and lcd169_case_front, 3D print', 'Gehäuse lcd169_case_back und lcd169_case_front, 3D-Druck'), t(
+        'STEP and STL in hardware/mechanical/models/casing. 47.1 × 39.1mm, PETG. 4 thread-forming screws 2.0 × 10.',
+        'STEP und STL in hardware/mechanical/models/casing. 47,1 × 39,1mm, PETG. 4 gewindeformende Schrauben 2,0 × 10.',
+      ), { id: 'case169', only: { anodeBoard: 'ws169a' } }),
+      buy(null, t('Clips lcd169_clip and lcd169_clip_2_5, 3D print', 'Clips lcd169_clip und lcd169_clip_2_5, 3D-Druck'), t(
+        'Clamp the case onto a control surface: lcd169_clip 5 to 9mm thick, lcd169_clip_2_5 2 to 5mm. 47.1 × 25.6 × 16.5mm each, PETG, 100% infill, print on the side.',
+        'Klemmen das Gehäuse an ein Ruder: lcd169_clip von 5 bis 9mm Dicke, lcd169_clip_2_5 von 2 bis 5mm. Je 47,1 × 25,6 × 16,5mm, PETG, 100% Füllung, werden auf der Seite liegend gedruckt.',
+      ), { id: 'clip169', only: { anodeBoard: 'ws169a' } }),
+      buy(null, t('Calibration plate lcd169_cal_plate, 3D print', 'Kalibrierplatte lcd169_cal_plate, 3D-Druck'), t(
+        'Holds the node with either clip in the 6 positions of CALIBRATE. 142.7 × 153.4 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
+        'Hält das Modul mit beiden Clips in den 6 Lagen von KALIBRIEREN. 142,7 × 153,4 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.',
+      ), { id: 'plate169', only: { anodeBoard: 'ws169a' } }),
     ],
     src: repo('docs/Nodes-angle.md', 8, 'clamped flat to a control surface'),
   },
@@ -624,7 +657,7 @@ const parts: Part[] = [
     slot: { column: 'R', order: 11 },
     // The pins of each board carry the print or the GPIO of the board, as the
     // docs name them. The prefix names the board: Z the ESP32-C6-Zero, D the
-    // display node, R the round node.
+    // display node, R the round node, W the 1.69 node.
     pins: [
       { ...pin('ZV5', same('5V'), repo('docs/Nodes.md', 90, 'MATEK 5V')), only: { pnodeBoard: 'c6zero' } },
       { ...pin('ZV3', same('3V3'), repo('docs/Nodes.md', 72, '2.2kΩ')), only: { pnodeBoard: 'c6zero' } },
@@ -642,6 +675,10 @@ const parts: Part[] = [
       { ...pin('RSDA', t('J7 pin 2: SDA, IO11', 'J7 Pin 2: SDA, IO11'), repo('docs/Nodes-round.md', 12, 'pin 2 SDA IO11')), only: { pnodeBoard: 'ws185' } },
       { ...pin('RV3', t('J7 pin 3: 3V3', 'J7 Pin 3: 3V3'), repo('docs/Nodes-round.md', 12, 'pin 3 3.3V')), only: { pnodeBoard: 'ws185' } },
       { ...pin('RG', t('J7 pin 4: GND', 'J7 Pin 4: GND'), repo('docs/Nodes-round.md', 12, 'pin 4 GND')), only: { pnodeBoard: 'ws185' } },
+      { ...pin('WSCL', t('Pad SCL: IO10', 'Pad SCL: IO10'), WS169_SCHEMATIC), only: { pnodeBoard: 'ws169' } },
+      { ...pin('WSDA', t('Pad SDA: IO11', 'Pad SDA: IO11'), WS169_SCHEMATIC), only: { pnodeBoard: 'ws169' } },
+      { ...pin('WV3', t('Pad 3V3', 'Pad 3V3'), WS169_SCHEMATIC), only: { pnodeBoard: 'ws169' } },
+      { ...pin('WG', t('Pad G: GND', 'Pad G: GND'), WS169_SCHEMATIC), only: { pnodeBoard: 'ws169' } },
     ],
     variantName: {
       option: 'pnodeBoard',
@@ -649,6 +686,7 @@ const parts: Part[] = [
         c6zero: t('ESP32-C6-Zero on its own LiPo cell', 'ESP32-C6-Zero an einer eigenen LiPo-Zelle'),
         es3c28p: t('Display node: LCDWIKI ES3C28P, powered from the pack', 'Anzeigemodul: LCDWIKI ES3C28P, aus dem Pack versorgt'),
         ws185: t('Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundes Modul: Waveshare ESP32-S3-Touch-LCD-1.85'),
+        ws169: t('1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69', '1.69-Modul: Waveshare ESP32-S3-Touch-LCD-1.69'),
       },
     },
     buy: [
@@ -696,6 +734,14 @@ const parts: Part[] = [
         'The printed case of the round node takes this type. The power role needs no case.',
         'Das gedruckte Gehäuse des runden Moduls nimmt diesen Typ auf. Die Rolle POWER braucht kein Gehäuse.',
       ), { id: 'cell185', only: { pnodeBoard: 'ws185' } }),
+      buy('Waveshare', same('ESP32-S3-Touch-LCD-1.69'), t(
+        'Board V2.x: ESP32-S3R8 with 16MB flash, 280 × 240 display with rounded corners, a one-cell LiPo charger set to 2A. Image: rcbench-node-ws169.',
+        'Board V2.x: ESP32-S3R8 mit 16MB Flash, Display mit 280 × 240 Pixeln und runden Ecken, Laderegler für eine LiPo-Zelle, auf 2A eingestellt. Image: rcbench-node-ws169.',
+      ), { id: 'ws169', page: 'https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69', only: { pnodeBoard: 'ws169' } }),
+      buy(null, t('LiPo cell, 1S, 2000mAh or more', 'LiPo-Zelle, 1S, 2000mAh oder mehr'), t(
+        'On the socket BAT. The charger is set to 2A: no cell under 2000mAh on the board while USB is connected.',
+        'An der Buchse BAT. Der Laderegler ist auf 2A eingestellt: keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist.',
+      ), { id: 'cell169', only: { pnodeBoard: 'ws169' } }),
     ],
     src: repo('docs/Nodes.md', 18, 'The power node is a measurement'),
   },
@@ -977,6 +1023,7 @@ const nodeBoard = (board: string): Cond => ({ all: [PNODE, { opt: 'pnodeBoard', 
 const ZERO = nodeBoard('c6zero');
 const DISPLAY = nodeBoard('es3c28p');
 const ROUND = nodeBoard('ws185');
+const WS169 = nodeBoard('ws169');
 /** A wire of the power node: the node end is `a`, the INA228 end `b`, in a right lane next to the INA228. */
 function nodeWire(
   n: number, a: string, b: string, net: string, cls: SignalClass, signal: Text, note: Text | null, when: Cond, lane: number, src: Src,
@@ -1532,9 +1579,10 @@ const wires: Wire[] = [
   // The power node reads the INA228 in place of the IOmcu: wires 41 to 44 and
   // 55 stand for the setup with INA228 source WIRED, these for NODE. Wires 67
   // to 71 belong to the ESP32-C6-Zero, 72 to 78 to the display node, 79 to 82
-  // to the round node. The node end is `a`. The board of the round node has no
-  // documented 5V supply for the MATEK board, so no wire is drawn for it; see
-  // the check entry `node-matek-supply`.
+  // to the round node, 83 to 86 to the 1.69 node. The node end is `a`.
+  // The boards of the round node and the 1.69 node have no documented 5V
+  // supply for the MATEK board, so no wire is drawn for it; see the check
+  // entry `node-matek-supply`.
   nodeWire(67, 'pnode.ZSDA', 'ina228.SDA', 'sda', 'sda', SDA, NODE_BUS_C6ZERO, ZERO, 2, repo('docs/Nodes.md', 88, 'ESP32-C6-Zero GPIO19')),
   nodeWire(68, 'pnode.ZSCL', 'ina228.SCL', 'scl', 'scl', SCL, null, ZERO, 3, repo('docs/Nodes.md', 89, 'ESP32-C6-Zero GPIO18')),
   nodeWire(69, 'pnode.ZG', 'ina228.G', 'gnd', 'gnd', GND, NODE_GROUND, ZERO, 1, repo('docs/Nodes.md', 91, 'ESP32-C6-Zero GND')),
@@ -1560,6 +1608,13 @@ const wires: Wire[] = [
   nodeWire(80, 'pnode.RSCL', 'ina228.SCL', 'scl', 'scl', SCL, null, ROUND, 3, repo('docs/Nodes-round.md', 12, 'pin 1 SCL IO10')),
   nodeWire(81, 'pnode.RG', 'ina228.G', 'gnd', 'gnd', GND, NODE_GROUND, ROUND, 1, repo('docs/Nodes-round.md', 12, 'pin 4 GND')),
   nodeWire(82, 'pnode.RV3', 'ina228.V3', '3v3', 'logic', SUPPLY_33, NODE_XT90_SUPPLY, all(ROUND, XT90_BOARD), 0, repo('docs/Nodes-round.md', 12, 'pin 3 3.3V')),
+  nodeWire(83, 'pnode.WSDA', 'ina228.SDA', 'sda', 'sda', SDA, t(
+    'The board pulls SDA and SCL to 3.3V with 2.2kΩ (R1, R2). The node adds none.',
+    'Die Platine zieht SDA und SCL mit 2,2kΩ (R1, R2) auf 3,3V. Das Modul fügt keine hinzu.',
+  ), WS169, 2, WS169_SCHEMATIC),
+  nodeWire(84, 'pnode.WSCL', 'ina228.SCL', 'scl', 'scl', SCL, null, WS169, 3, WS169_SCHEMATIC),
+  nodeWire(85, 'pnode.WG', 'ina228.G', 'gnd', 'gnd', GND, NODE_GROUND, WS169, 1, WS169_SCHEMATIC),
+  nodeWire(86, 'pnode.WV3', 'ina228.V3', '3v3', 'logic', SUPPLY_33, NODE_XT90_SUPPLY, all(WS169, XT90_BOARD), 0, WS169_SCHEMATIC),
 ];
 
 // ---------------------------------------------------------------------------
@@ -2133,7 +2188,7 @@ const checks: Check[] = [
       'The ground rule of the power node is written for the ESP32-C6-Zero and the display node. For this board the docs state none; its GND joins G of the INA228 board as on those two, so the same loop through a USB cable is possible. The board is not named as safe on a USB cable with a pack connected.',
       'Die Masseregel des Leistungsmoduls ist für den ESP32-C6-Zero und das Anzeigemodul geschrieben. Für diese Platine nennen die Unterlagen keine; ihr GND liegt wie bei jenen beiden an G der INA228-Platine, die gleiche Schleife über ein USB-Kabel ist also möglich. Die Platine ist nicht als sicher an einem USB-Kabel mit angeschlossenem Pack genannt.',
     ),
-    when: all(PNODE, ROUND), src: repo('docs/Nodes.md', 111, 'No USB cable on the node'),
+    when: all(PNODE, { any: [ROUND, WS169] }), src: repo('docs/Nodes.md', 111, 'No USB cable on the node'),
   },
   {
     id: 'node-c6zero-bus', kind: 'note',
@@ -2192,12 +2247,36 @@ const checks: Check[] = [
     when: all(PNODE, ROUND), src: repo('docs/Nodes-round.md', 12, 'J7 (pin 1 SCL IO10'),
   },
   {
+    id: 'node-ws169-bus', kind: 'note',
+    text: t(
+      '1.69 node: the INA228 shares the I2C bus of the touch controller and the IMU (400kHz) on the pads SCL (IO10) and SDA (IO11). The board pulls both to 3V3 with 2.2kΩ (R1, R2). The pad G is GND.',
+      '1.69-Modul: Der INA228 teilt sich den I2C-Bus mit dem Touch-Controller und dem IMU (400kHz) an den Pads SCL (IO10) und SDA (IO11). Die Platine zieht beide mit 2,2kΩ (R1, R2) auf 3V3. Das Pad G ist GND.',
+    ),
+    when: all(PNODE, WS169), src: WS169_SCHEMATIC,
+  },
+  {
     id: 'node-matek-supply', kind: 'unknown',
     text: t(
-      'MATEK board on the round node: the MATEK board needs 4 to 9V, and the docs give this board a 3.3V pin on the header and no 5V supply for the INA228 board. The drawing holds no wire for the MATEK 5V pin. How the board is supplied on this node is not stated.',
-      'MATEK-Platine am runden Modul: Die MATEK-Platine braucht 4 bis 9V, und die Unterlagen geben dieser Platine einen 3,3V-Pin an der Leiste und keine 5V-Versorgung für die INA228-Platine. Die Zeichnung enthält keine Leitung zum 5V-Pin der MATEK-Platine. Wie die Platine an diesem Modul versorgt wird, ist nicht angegeben.',
+      'MATEK board on the round node or the 1.69 node: the MATEK board needs 4 to 9V, and the docs give these boards a 3.3V pin on the header and no 5V supply for the INA228 board. The drawing holds no wire for the MATEK 5V pin. How the board is supplied on this node is not stated.',
+      'MATEK-Platine am runden Modul oder am 1.69-Modul: Die MATEK-Platine braucht 4 bis 9V, und die Unterlagen geben diesen Platinen einen 3,3V-Pin an der Leiste und keine 5V-Versorgung für die INA228-Platine. Die Zeichnung enthält keine Leitung zum 5V-Pin der MATEK-Platine. Wie die Platine an diesem Modul versorgt wird, ist nicht angegeben.',
     ),
-    when: all(PNODE, MATEK, ROUND), src: repo('docs/Nodes-round.md', 12, 'pin 3 3.3V'),
+    when: all(PNODE, MATEK, { any: [ROUND, WS169] }), src: repo('docs/Nodes-round.md', 12, 'pin 3 3.3V'),
+  },
+  {
+    id: 'node-ws169-charger', kind: 'note',
+    text: t(
+      '1.69 node: the board\'s charger is set to 2A, and no firmware changes it. No cell under 2000mAh on the board while USB is connected. Charge a smaller cell on a separate charger. SETUP > BATTERY on the node shows the cell in mV.',
+      '1.69-Modul: Der Laderegler des Boards ist auf 2A eingestellt, und keine Firmware ändert ihn. Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist. Lade eine kleinere Zelle an einem eigenen Ladegerät. SETUP > AKKU am Modul zeigt die Zelle in mV.',
+    ),
+    when: all(PNODE, WS169), src: WS169_SCHEMATIC,
+  },
+  {
+    id: 'node-role-ws169', kind: 'note',
+    text: t(
+      '1.69 node: the image starts in the role ANGLE. Set ROLE to POWER in the node\'s SETUP (NODE tile), or role pwr on its console; the node restarts in the new role.',
+      '1.69-Modul: Das Image startet in der Rolle ANGLE. Stelle ROLLE im SETUP des Moduls (Kachel MODUL) auf LEISTUNG oder gib role pwr an seiner Konsole ein; das Modul startet in der neuen Rolle neu.',
+    ),
+    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 699, 'with the console\'s `role pwr` and `role ang`'),
   },
   {
     id: 'node-image-c6zero', kind: 'note',
@@ -2222,6 +2301,14 @@ const checks: Check[] = [
       `Firmware des runden Moduls: rcbench-node-ws185-merged-${VERSION}.bin geht über USB nach 0x0; rcbench-node-ws185-${VERSION}.bin (Update-Art 6) geht über Bluetooth LE von der Zeile 1.85 NODE FIRMWARE des Panels. Das Image startet in der Rolle POWER.`,
     ),
     when: all(PNODE, ROUND), src: repo('docs/Nodes.md', 893, '| 3, 1.85 round node |'),
+  },
+  {
+    id: 'node-image-ws169', kind: 'note',
+    text: t(
+      `Firmware of the 1.69 node: rcbench-node-ws169-merged-${VERSION}.bin goes to 0x0 over USB; rcbench-node-ws169-${VERSION}.bin (update kind 8) goes over Bluetooth LE from the panel's 1.69 NODE FIRMWARE row.`,
+      `Firmware des 1.69-Moduls: rcbench-node-ws169-merged-${VERSION}.bin geht über USB nach 0x0; rcbench-node-ws169-${VERSION}.bin (Update-Art 8) geht über Bluetooth LE von der Zeile 1.69 NODE FIRMWARE des Panels.`,
+    ),
+    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 998, '`rcbench-node-<build>-merged-<version>.bin`, which'),
   },
   {
     id: 'node-angle-bind', kind: 'note',
@@ -2253,7 +2340,23 @@ const checks: Check[] = [
       `Round node as angle node: the image starts in the role POWER. Set ROLE to ANGLE in the node's SETUP (NODE tile), or role ang on its console; the node restarts in the new role. Its update image is rcbench-node-ws185-${VERSION}.bin (kind 6), merged image rcbench-node-ws185-merged-${VERSION}.bin for USB; the angle node has no update control on the panel.`,
       `Rundes Modul als Winkelmodul: Das Image startet in der Rolle POWER. Stelle ROLE im SETUP des Moduls (Kachel MODUL) auf ANGLE oder gib role ang an seiner Konsole ein; das Modul startet in der neuen Rolle neu. Sein Update-Image ist rcbench-node-ws185-${VERSION}.bin (Art 6), das Merged-Image rcbench-node-ws185-merged-${VERSION}.bin gilt für USB; für das Winkelmodul hat das Panel keine Update-Taste.`,
     ),
-    when: ANODE, src: repo('docs/Nodes.md', 704, 'rcbench-node-ws185-<version>.bin'),
+    when: all(ANODE, { opt: 'anodeBoard', is: 'ws185a' }), src: repo('docs/Nodes.md', 704, 'rcbench-node-ws185-<version>.bin'),
+  },
+  {
+    id: 'node-angle-ws169', kind: 'note',
+    text: t(
+      `1.69 node as angle node: the image starts in the role ANGLE. The screen lies in landscape, upright with USB-C at the bottom. Its update image is rcbench-node-ws169-${VERSION}.bin (kind 8), merged image rcbench-node-ws169-merged-${VERSION}.bin for USB. The angles are signed for the board's clip; the panel applies NODE SIGN only.`,
+      `1.69-Modul als Winkelmodul: Das Image startet in der Rolle ANGLE. Der Bildschirm liegt quer, aufrecht mit USB-C unten. Sein Update-Image ist rcbench-node-ws169-${VERSION}.bin (Art 8), das Merged-Image rcbench-node-ws169-merged-${VERSION}.bin gilt für USB. Die Winkel sind für den Clip der Platine vorzeichenbehaftet; das Panel wendet nur NODE SIGN an.`,
+    ),
+    when: all(ANODE, { opt: 'anodeBoard', is: 'ws169a' }), src: repo('docs/Nodes-angle.md', 14, 'each board\'s sign (`NC_ANG_SIGN`'),
+  },
+  {
+    id: 'node-angle-charger', kind: 'note',
+    text: t(
+      '1.69 node: the board\'s charger is set to 2A, and no firmware changes it. No cell under 2000mAh on the board while USB is connected. Charge a smaller cell on a separate charger. SETUP > BATTERY on the node shows the cell in mV.',
+      '1.69-Modul: Der Laderegler des Boards ist auf 2A eingestellt, und keine Firmware ändert ihn. Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist. Lade eine kleinere Zelle an einem eigenen Ladegerät. SETUP > AKKU am Modul zeigt die Zelle in mV.',
+    ),
+    when: all(ANODE, { opt: 'anodeBoard', is: 'ws169a' }), src: WS169_SCHEMATIC,
   },
 ];
 

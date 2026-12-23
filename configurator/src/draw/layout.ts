@@ -215,11 +215,10 @@ export function layout(setup: Setup, catalogue: Catalogue, lang: Lang, geo: Geom
     const y = nextY[column];
     let subText = part.slot.sub ? tx(lang, part.slot.sub) : '';
     if (part.id === 'ina228') subText = t(lang, options.ina228Board === 'xt90' ? 'inaSubXt' : 'inaSubMatek');
-    if (part.id === 'pnode') {
-      const board = options.pnodeBoard;
-      subText = t(lang, board === 'c6zero' ? 'nodeSubZero' : board === 'es3c28p' ? 'nodeSubDisp' : 'nodeSubRound');
+    if (part.id === 'pnode' || part.id === 'anode') {
+      const board = part.id === 'pnode' ? options.pnodeBoard : options.anodeBoard;
+      subText = t(lang, board === 'c6zero' ? 'nodeSubZero' : board === 'es3c28p' ? 'nodeSubDisp' : board.startsWith('ws185') ? 'nodeSubRound' : 'nodeSubWs169');
     }
-    if (part.id === 'anode') subText = t(lang, 'nodeSubRound');
     const room = geo.moduleW - 16;
     const pinless = part.pins.length === 0;
     const sub = pinless ? wrap(subText, room) : subText ? [subText] : [];

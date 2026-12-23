@@ -34,7 +34,8 @@ idf_component.yml) and the release builds the C6's firmware from the
         or ROLE node-ws185, the node on the Waveshare
         ESP32-S3-Touch-LCD-1.85, rcbench-node-ws185-<version>.bin, or ROLE
         node-ws169, the node on the Waveshare ESP32-S3-Touch-LCD-1.69,
-        rcbench-node-ws169-<version>.bin, or ROLE node-srv, the servo node's, rcbench-node-srv-<version>.bin, whose
+        rcbench-node-ws169-<version>.bin, or ROLE
+        node-srv, the servo node's, rcbench-node-srv-<version>.bin, whose
         role record names kind 0 (no update over Bluetooth LE); the panel
         carries none of the five
 
@@ -52,7 +53,8 @@ when it is larger than ota_0 of the role's partitions.csv, and when
 the image's role is another one: the role's BLEOTA_KIND_* differs, or the
 balance role's start-up text ``bal: ADC `` is missing from a C6 node image
 (both C6 images carry the power and the balance role) or is in the display
-node's, the 1.85 node's or the 1.69 node's image.  It prints the image's version, size and
+node's, the 1.85 node's or the 1.69 node's image.
+It prints the image's version, size and
 SHA-256.
 
 ``check`` fails when the image is not an ESP32-C6 application of project

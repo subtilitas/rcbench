@@ -38,7 +38,7 @@ derselben Stromlogik. Diese Seite enthält, was abweicht.
 ## Der Laderegler
 
 Der Laderegler des Boards ist ein ETA6098. Sein Widerstand R25 hat 82kΩ und
-stellt einen Ladestrom von 2A ein (Schaltplan V2.1). Kein Pin des ESP32-S3
+stellt einen Ladestrom von 2A ein (Schaltplan V2.1). Kein Pin
 ändert ihn, also auch keine Firmware.
 
 | Zelle | Am Board, solange USB angeschlossen ist |
@@ -57,7 +57,7 @@ DIMMEN NACH und AUTO-AUS zählen weiter.
 
 | Anteil am Fehler | Bei 4,2V |
 | --- | --- |
-| der ADC (Analog-Digital-Wandler) nach seiner Kalibrierung, 6dB: ±10mV am Pin (Espressif, ESP32-S3 Hardware Design Guidelines), mal 3 für den Teiler | ±30mV |
+| der ADC (Analog-Digital-Wandler) nach seiner Kalibrierung, 6dB: ±10mV am Pin (Espressif, Hardware Design Guidelines des Chips), mal 3 für den Teiler | ±30mV |
 | der Teiler R3 200kΩ und R7 100kΩ mit Teilen von 1% (der Schaltplan nennt keine Toleranz) | ±56mV |
 | beide, im schlechtesten Fall | ±86mV |
 
@@ -235,7 +235,9 @@ Der ST7789V2 adressiert 320 Zeilen; das Glas zeigt 280 davon ab Zeile 20.
 Quer sind die Zeilen die Spalten des Rahmens (`NC_LCD_COL0`), und die
 Memory Access Control 0x60 tauscht Zeilen und Spalten und kehrt die Spalten
 um. Die Punkte des Touch drehen sich mit dem Bild. Der Bildspeicher,
-134.400 Bytes, liegt im PSRAM und braucht 27ms auf der Leitung (gerechnet).
+134.400 Bytes, liegt im PSRAM und braucht 27ms auf der Leitung bei 5MB/s
+(gerechnet). Ein neuer Winkel-Frame zeichnet höchstens 61.796 Bytes neu,
+12,4ms, innerhalb der 20ms zwischen zwei Frames (`test_node_bui_redraw`).
 
 ## Bauen und Flashen
 

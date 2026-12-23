@@ -77,7 +77,8 @@ def write_release(root, tag, *, panel=True, dial=True, sums=True,
     """Write the assets of one release into root/<tag>/.
 
     `s3` adds the merged images of the K518, the servo node, the 1.85
-    round node and the 1.69 node, each with a signature beside it.  `rsn9` adds the rsn9
+    round node and the 1.69 node, each with a signature beside it.
+    `rsn9` adds the rsn9
     carrier's archive and its partition table (`rsn9_table`, the 2MB
     table of the tree by default); `rsn9_install` replaces its install
     image.  `rsn9_console` adds the rsn9 console image's archive.

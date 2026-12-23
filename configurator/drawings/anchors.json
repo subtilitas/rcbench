@@ -94,9 +94,21 @@
     }
    }
   },
-  "anode.svg": {
+  "anode--ws169a.svg": {
    "part": "anode",
-   "variant": null,
+   "variant": "ws169a",
+   "viewBox": [
+    0,
+    0,
+    240,
+    200
+   ],
+   "names": "catalogue",
+   "pins": {}
+  },
+  "anode--ws185a.svg": {
+   "part": "anode",
+   "variant": "ws185a",
    "viewBox": [
     0,
     0,
@@ -1966,6 +1978,59 @@
      "label": {
       "en": "Socket 3: SCL, IO15",
       "de": "Buchse 3: SCL, IO15"
+     }
+    }
+   }
+  },
+  "pnode--ws169.svg": {
+   "part": "pnode",
+   "variant": "ws169",
+   "viewBox": [
+    0,
+    0,
+    340,
+    230
+   ],
+   "names": "catalogue",
+   "pins": {
+    "WSCL": {
+     "x": 44,
+     "y": 58,
+     "side": "W",
+     "labelId": "pnw-lbl-WSCL",
+     "label": {
+      "en": "Pad SCL: IO10",
+      "de": "Pad SCL: IO10"
+     }
+    },
+    "WSDA": {
+     "x": 44,
+     "y": 88,
+     "side": "W",
+     "labelId": "pnw-lbl-WSDA",
+     "label": {
+      "en": "Pad SDA: IO11",
+      "de": "Pad SDA: IO11"
+     }
+    },
+    "WV3": {
+     "x": 44,
+     "y": 118,
+     "side": "W",
+     "labelId": "pnw-lbl-WV3",
+     "label": {
+      "en": "Pad 3V3",
+      "de": "Pad 3V3"
+     }
+    },
+    "WG": {
+     "x": 44,
+     "y": 148,
+     "side": "W",
+     "labelId": "pnw-lbl-WG",
+     "label": {
+      "en": "Pad G: GND",
+      "de": "Pad G: GND"
      }
     }
    }

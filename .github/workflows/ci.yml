@@ -408,7 +408,8 @@ jobs:
       # The touch nodes' screens are built by the code the nodes run
       # (firmware/node/main/node_bui*.c) from the fixed states of
       # test/host/bui_scenes.h and drawn by shared/dial/nui_draw.c, on the
-      # 1.85's round glass; every text's fit is test_node_bui's.
+      # 1.85's round glass and the 1.69's rectangle; every text's fit is
+      # test_node_bui's.
       - name: The committed round node screens match the current render
         run: python3 tools/render_rnode.py --check
 

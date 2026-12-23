@@ -172,8 +172,8 @@ test('1: format leaves out what the catalogue does not hold, and parse gives it 
 
 test('1 to 3: the node options survive format and parse under every combination of the walks', () => {
   const nodes = OPTION_VALUES.inaSource.flatMap((inaSource) =>
-    OPTION_VALUES.pnodeBoard.map((pnodeBoard) => ({ inaSource, pnodeBoard })));
-  assert.equal(nodes.length, 6);
+    OPTION_VALUES.pnodeBoard.flatMap((pnodeBoard) => OPTION_VALUES.anodeBoard.map((anodeBoard) => ({ inaSource, pnodeBoard, anodeBoard }))));
+  assert.equal(nodes.length, 16);
   const random = generator(SEED + 11);
   let count = 0;
   for (const options of OPTION_SETS) {
@@ -185,22 +185,22 @@ test('1 to 3: the node options survive format and parse under every combination 
         // A token stands in the link exactly for a value that is not the default.
         const tokens = new URLSearchParams(hash).get('o')?.split(',') ?? [];
         for (const [token, key, value] of [['inanode', 'inaSource', 'node'], ['pndisplay', 'pnodeBoard', 'es3c28p'],
-          ['pnround', 'pnodeBoard', 'ws185']] as const) {
+          ['pnround', 'pnodeBoard', 'ws185'], ['pnws169', 'pnodeBoard', 'ws169'], ['anws169', 'anodeBoard', 'ws169a']] as const) {
           assert.equal(tokens.includes(token), selection.options[key] === value, `${token} for ${hash}`);
         }
         count += 1;
       }
     }
   }
-  assert.equal(count, 6 * OPTION_SETS.length * 3);
+  assert.equal(count, 16 * OPTION_SETS.length * 3);
 });
 
-test('a link of the format before the nodes loads: no node token gives the defaults of the 2 node options', () => {
+test('a link of the format before the nodes loads: no node token gives the defaults of the 3 node options', () => {
   for (const hash of ['#v=1', '#v=1&f=escpow', '#v=1&f=escpow&o=xt90,pd', '#v=1&f=servo,escpow&p=ina228&o=osoyoo,xt90,pd,servo5v,stickina']) {
     const parsed = parseHash(hash, DEFAULT_OPTIONS);
     assert.deepEqual(parsed.unknown, [], hash);
-    const { inaSource, pnodeBoard } = parsed.selection.options;
-    assert.deepEqual({ inaSource, pnodeBoard }, { inaSource: 'wired', pnodeBoard: 'c6zero' }, hash);
+    const { inaSource, pnodeBoard, anodeBoard } = parsed.selection.options;
+    assert.deepEqual({ inaSource, pnodeBoard, anodeBoard }, { inaSource: 'wired', pnodeBoard: 'c6zero', anodeBoard: 'ws185a' }, hash);
     assert.equal(formatHash(parsed.selection, 'en', 'en', CATALOGUE), hash.slice(1), hash);
   }
 });
@@ -208,7 +208,7 @@ test('a link of the format before the nodes loads: no node token gives the defau
 test('4 and 5: every prefix and every suffix of the longest hash the page writes parses to a well-formed selection', () => {
   const full: Selection = {
     functions: SPACE.functions, owned: SPACE.selectable,
-    options: { connection: 'osoyoo', ina228Board: 'xt90', escPower: 'pd', servoPower: 'bench', stickBeep: 'ina3221', servoPort: 'outputs', inaSource: 'node', pnodeBoard: 'es3c28p' },
+    options: { connection: 'osoyoo', ina228Board: 'xt90', escPower: 'pd', servoPower: 'bench', stickBeep: 'ina3221', servoPort: 'outputs', inaSource: 'node', pnodeBoard: 'ws169', anodeBoard: 'ws169a' },
   };
   const hash = `#${formatHash(full, 'de', 'en', CATALOGUE)}`;
   for (let cut = 0; cut <= hash.length; cut++) {
@@ -226,7 +226,7 @@ test('4 and 5: 20 000 random inputs from the generator parse to a well-formed se
   const ids = [...SPACE.functions, ...SPACE.selectable, ...CATALOGUE.notInRelease.map((n) => n.id), 'panel', 'ssup', 'x', 'a'.repeat(32), 'a'.repeat(33)];
   const tokens = [
     'v', 'f', 'p', 'o', 'l', '=', '&', ',', '#', '1', '2', '0', 'en', 'de', 'fr', 'osoyoo', 'xt90', 'pd', 'pads', 'matek', 'battery',
-    'inanode', 'pndisplay', 'pnround', 'pnc6147', 'anc6147', 'node', 'wired', 'c6zero',
+    'inanode', 'pndisplay', 'pnround', 'pnws169', 'anws169', 'node', 'wired', 'c6zero',
     '%', '%2C', '%26', '%3D', '%23', '%00', '%zz', '%ff', '%C3%A4', '+', ' ', 'ä', '\u{1f527}', '\ud800', '<', '>', '"', "'", '\\', '/', '?', ';', '.',
     'constructor', '__proto__', 'toString', 'SERVO', 'Servo', '-1', '1e3', 'null', 'undefined', '[', ']', '{', '}',
   ];

@@ -16,7 +16,8 @@ German into docs/img/de/.
 
 --check compares pixels, not encoded bytes, and fails on any difference.
 That every text and every target fits the glass (inside radius 174 on
-the 1.85, inside the rounded outline on the 1.69) is test_node_bui's, in the host suite.
+the 1.85, inside the rounded outline on the 1.69) is test_node_bui's, in
+the host suite.
 
 SPDX-License-Identifier: MIT
 """

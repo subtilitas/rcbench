@@ -36,7 +36,7 @@ steps, power popups and power logic. This page holds what differs.
 ## The charger
 
 The board's charger is an ETA6098. Its resistor R25 is 82kΩ and sets a
-charge current of 2A (schematic V2.1). No pin of the ESP32-S3 changes it,
+charge current of 2A (schematic V2.1). No pin changes it,
 so no firmware does.
 
 | Cell | On the board while USB is connected |
@@ -54,7 +54,7 @@ pages close after 60s without a touch. DIM AFTER and AUTO OFF count on.
 
 | Part of the error | At 4.2V |
 | --- | --- |
-| the ADC (analog-to-digital converter) after its calibration, 6dB: ±10mV at the pin (Espressif, ESP32-S3 hardware design guidelines), times 3 for the divider | ±30mV |
+| the ADC (analog-to-digital converter) after its calibration, 6dB: ±10mV at the pin (Espressif, hardware design guidelines of the chip), times 3 for the divider | ±30mV |
 | the divider R3 200kΩ over R7 100kΩ with 1% parts (the schematic states no tolerance) | ±56mV |
 | both, at the worst | ±86mV |
 
@@ -228,7 +228,9 @@ The ST7789V2 addresses 320 rows; the glass shows 280 of them from row 20.
 In landscape the rows are the frame's columns (`NC_LCD_COL0`), and the
 memory access control 0x60 exchanges rows and columns and reverses the
 columns. The touch's points turn with the picture. The frame, 134,400
-bytes, lies in PSRAM and takes 27ms on the wire (arithmetic).
+bytes, lies in PSRAM and takes 27ms on the wire at 5MB/s (arithmetic). A new
+angle frame redraws 61,796 bytes at most, 12.4ms, inside the 20ms between
+two frames (`test_node_bui_redraw`).
 
 ## Building and flashing
 
