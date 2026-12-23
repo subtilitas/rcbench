@@ -47,6 +47,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import textdb  # noqa: E402
 from c_tables import TableError, table_body  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -421,12 +422,9 @@ def kinds() -> list[str]:
     Raises:
         TableError: A preset has no LOG_KIND_ text.
     """
-    src = (ROOT / "shared" / "text" / "include" / "ui_text.def").read_text(
-        encoding="utf-8")
-    found = dict((m.group(1), (unescape(m.group(2)), unescape(m.group(3))))
-                 for m in re.finditer(r'UI_TEXT\(LOG_KIND_(\w+),\s*\d+,\s*'
-                                      r'"((?:[^"\\]|\\.)*)",\s*'
-                                      r'"((?:[^"\\]|\\.)*)"\)', src))
+    found = {ident.removeprefix("LOG_KIND_"): pair
+             for ident, pair in ui_texts().items()
+             if ident.startswith("LOG_KIND_")}
     out = ["/** A run's kind in words, [English, German] (ui_text.def). */",
            "export const KIND_TEXT: Readonly<Record<string, readonly "
            "[string, string]>> = {"]
@@ -441,17 +439,14 @@ def kinds() -> list[str]:
 
 
 def ui_texts() -> dict[str, tuple[str, str]]:
-    """Reads every text of ui_text.def.
+    """Reads every screen text of ui_text.def.
 
     Returns:
         Each text's id and its English and German string.
     """
-    src = (ROOT / "shared" / "text" / "include" / "ui_text.def").read_text(
-        encoding="utf-8")
-    return dict((m.group(1), (unescape(m.group(2)), unescape(m.group(3))))
-                for m in re.finditer(r'UI_TEXT\((\w+),\s*\d+,\s*'
-                                     r'"((?:[^"\\]|\\.)*)",\s*'
-                                     r'"((?:[^"\\]|\\.)*)"\)', src))
+    return {t.key: (t.en, t.german)
+            for t in textdb.read_table(ROOT / textdb.TABLE_PATH)
+            if t.macro == "UI_TEXT"}
 
 
 # The graph's texts the viewer shows: its key, the ui_text.def id.

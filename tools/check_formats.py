@@ -44,6 +44,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import textdb
+
 ROOT = Path(__file__).resolve().parent.parent
 SHARED = ROOT / "shared"
 PROTOCOLS = ROOT / "protocols"
@@ -62,24 +64,18 @@ DIAL_MACRO = "#define DF(id) dial_text(l, (id))"
 FLAGS = ["-std=c11", "-fsyntax-only", "-Wformat=2", "-Wformat-nonliteral",
          "-Wformat-signedness"]
 
-STRING = r'"(?:[^"\\]|\\.)*"'
 
-
-def english(macro: str, first: str) -> list[tuple[str, str]]:
+def english(macro: str) -> list[tuple[str, str]]:
     """Reads the English column of one kind of entry of the text table.
 
     Args:
         macro: The entry macro, such as UI_TEXT.
-        first: A pattern for the columns between the ID and the English,
-            "" for none.
 
     Returns:
         (ID, English) per entry, adjacent literals on one line.
     """
-    pat = re.compile(r"^%s\((\w+),%s\s*((?:%s\s*)+)," % (macro, first, STRING),
-                     re.M)
-    return [(ident, " ".join(x.strip() for x in lits.strip().split("\n")))
-            for ident, lits in pat.findall(DEF.read_text(encoding="utf-8"))]
+    return [(t.key, " ".join(t.en_src)) for t in textdb.read_table(DEF)
+            if t.macro == macro]
 
 
 def literals_from_def() -> str:
@@ -89,7 +85,7 @@ def literals_from_def() -> str:
         A header with `#define TXS_<ID> "<English>"` for every UI_TEXT entry.
     """
     out = ["#pragma once"]
-    for ident, en in english("UI_TEXT", r"\s*\d+,"):
+    for ident, en in english("UI_TEXT"):
         out.append("#define TXS_%s %s" % (ident, en))
     if len(out) < 2:
         sys.exit("no UI_TEXT entries in %s" % DEF)
@@ -104,7 +100,7 @@ def literals_from_report() -> str:
         without SERVO_STR_.
     """
     out = ["#define SVS_%s %s" % (ident.removeprefix("SERVO_STR_"), en)
-           for ident, en in english("UI_SERVO_TEXT", "")]
+           for ident, en in english("UI_SERVO_TEXT")]
     if not out:
         sys.exit("no UI_SERVO_TEXT entries in %s" % DEF)
     return "\n".join(out) + "\n"
@@ -117,7 +113,7 @@ def literals_from_dial() -> str:
         `#define DFS_<ID> <English>` for every UI_DIAL_TEXT entry.
     """
     out = ["#define DFS_%s %s" % (ident, en)
-           for ident, en in english("UI_DIAL_TEXT", "")]
+           for ident, en in english("UI_DIAL_TEXT")]
     if not out:
         sys.exit("no UI_DIAL_TEXT entries in %s" % DEF)
     return "\n".join(out) + "\n"
