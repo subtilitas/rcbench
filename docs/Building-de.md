@@ -421,6 +421,30 @@ die dabei verlorene Zeit zurück.
 
 ## Befehle
 
+`tools/rc` ist der eine Befehl für die tägliche Arbeit:
+
+```bash
+tools/rc build iomcu iomcu-rbmod panel   # Images, wie CI sie baut; das Panel enthält die IOmcu-Images aus dem Baum
+tools/rc test arming                     # die Tests der Host-Suite und der Werkzeuge, deren Name passt; ohne Muster alle
+tools/rc check --fast                    # die Prüfungen von CI, die keinen Build des Baums brauchen
+tools/rc check                           # dazu die Host-Suite; bei C-Code auch Sanitizer, Analyse und die Images iomcu und panel
+tools/rc render overview --de            # einen Bildschirm nach docs/img/de/ zeichnen; ohne --de Englisch nach docs/img/
+tools/rc list                            # Images, Prüfungen und die Werkzeuge, die hier fehlen, mit dem Weg zu ihnen
+```
+
+Er braucht Python 3.10 oder neuer und läuft unter Linux und in Git Bash unter
+Windows. Unter Windows startet er `idf.py` in `cmd.exe`, weil ESP-IDF die Shell
+von Git Bash nicht unterstützt. Die Builds der Images und der Host-Suite sind
+unter Linux gemessen; unter Windows sind sie nicht gemessen. `rc` liest die
+Images, ihre Optionen und die Prüfungen aus den Dateien in `.github/workflows/`
+und führt damit keine eigene Liste. ESP-IDF nimmt er aus `IDF_PATH` oder aus
+`~/esp/`, das pico-sdk aus `PICO_SDK_PATH`. Das Image `panel` liegt in
+`firmware/panel/build/`, jedes andere in einem eigenen Ordner (`rc list images`),
+jedes mit eigener `sdkconfig`, die `rc` neu erzeugt, wenn `sdkconfig.defaults`
+neuer ist.
+
+Die Befehle darunter sind die einzelnen Schritte:
+
 ```bash
 # Host-Suite
 cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
@@ -593,6 +617,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 
 | Werkzeug | Zweck |
 | --- | --- |
+| `tools/rc`, `tools/rc.py`, `tools/rc_ci.py` | ein Befehl zum Bauen, Testen, Prüfen und Zeichnen ([Befehle](#befehle)); `rc` findet ein Python, `rc.py` enthält die Befehle, `rc_ci.py` liest die Prüfungen, die Images und die Releases der Werkzeuge aus den Workflows; `rc check` endet mit 0, wenn alles lief und bestand, mit 1, wenn eine Prüfung fehlschlug, mit 2, wenn ein Werkzeug fehlt |
 | `tools/coverage.py` | misst die Line Coverage der Host-Suite, erzwingt die Untergrenzen (94% gesamt, 85% je Datei) und schreibt den Wert in ganzen Prozent in `README.md` und `README-de.md`; `--check` schlägt unter einer Untergrenze fehl, wenn dieser Wert um mehr als 1 Prozentpunkt von der Messung abweicht, und bei einer C-Datei unter `shared/` oder einer Kern-Datei unter `protocols/`, die nicht in der Messung steht oder keine Zähler hat; `--table` schreibt die Tabelle je Datei, `--json` die Rohzahlen, und `--from-json` liest sie |
 | `tools/mutate.py` | ändert in einer Kopie des Baums jeweils eine Zeile von `shared/` oder eines Kerns unter `protocols/` (ein Vergleich umgedreht, eine Grenze plus oder minus 1, eine gespeicherte Zuweisung entfernt), baut die Host-Suite, führt sie aus und meldet die Änderungen, mit denen die Suite besteht; standardmäßig die seit `origin/main` geänderten Zeilen, höchstens 60 Mutanten und 2700s; CI führt es bei einem Pull Request und bei einem von Hand gestarteten Lauf auf einem Branch außer `main` aus und schlägt bei einem Überlebenden nicht fehl |
 | `tools/check_mutants.py` | zählt die Mutanten, die `tools/mutate.py` aus jeder `.c`- und `.h`-Datei unter `shared/safety` und `shared/outputs` macht, so wie der wöchentliche Lauf in `mutation.yml` sie nennt, liest die Shards und das Budget aus dem Aufruf dieses Laufs und leitet den Anteil ab, den eine Woche erreicht (das Budget geteilt durch 42s je Mutante und Shard; die Mutanten von `shared/safety` stehen in jedem Shard vorn); `--check` schlägt fehl, wenn eine Zahl in `mutation.yml`, `STATUS.md`, `CONTRIBUTING.md`, `docs/Building.md` oder `docs/Building-de.md` abweicht oder ein Satz, der eine nennt, nicht genau einmal gefunden wird; `--update` schreibt die gezählten Zahlen und behält das Tausendertrennzeichen jeder Zahl |
