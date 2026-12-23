@@ -147,7 +147,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | firmware, install, download | Firmware, installieren, laden | laden ist das Halten des Panel-Updates | |
 | screen | Seite | eine Seite der Oberfläche | |
 | screen, display | Bildschirm | das Glas eines Geräts | |
-| board | Board | eine Leiterplatte | |
+| board | Platine | eine Leiterplatte; Board nur in Produktnamen und als „Board 4“ | |
 | card | Karte | | |
 | setting | Einstellung | ein Eintrag in SETUP | |
 | OPTIONS | OPTIONEN | die eigenen Einstellungen einer Seite | |

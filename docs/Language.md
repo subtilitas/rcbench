@@ -145,7 +145,7 @@ the counts.
 | firmware, install, download | Firmware, installieren, laden | download is the panel update's hold | |
 | screen | Seite | one page of the interface | |
 | screen, display | Bildschirm | the glass of a device | |
-| board | Board | a printed circuit board | |
+| board | Platine | a printed circuit board; Board stays in product names and in "Board 4" | |
 | card | Karte | | |
 | setting | Einstellung | a SETUP entry | |
 | OPTIONS | OPTIONEN | a screen's own settings | |

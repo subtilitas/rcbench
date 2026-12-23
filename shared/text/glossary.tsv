@@ -65,7 +65,7 @@ firmware	firmware, install, download	Firmware, installieren, laden	download is t
 # The interface.
 screen	screen	Seite	one page of the interface	eine Seite der Oberfläche
 glass	screen, display	Bildschirm	the glass of a device	das Glas eines Geräts
-board	board	Board	a printed circuit board	eine Leiterplatte
+board	board	Platine	a printed circuit board; Board stays in product names and in "Board 4"	eine Leiterplatte; Board nur in Produktnamen und als „Board 4“
 card	card	Karte
 setting	setting	Einstellung	a SETUP entry	ein Eintrag in SETUP
 options	OPTIONS	OPTIONEN	a screen's own settings	die eigenen Einstellungen einer Seite
