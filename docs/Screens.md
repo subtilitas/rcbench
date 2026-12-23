@@ -7866,7 +7866,9 @@ CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
 of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST
 WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
 ARMED under a run that takes no commands for 450ms, or whose bond is lost,
-reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
+that refuses an OFF and still shows its output on reads `SERVO NODE REFUSED AN
+OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
 names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
 OFF; the bound node stays. A node whose INFO names another role or
 protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on

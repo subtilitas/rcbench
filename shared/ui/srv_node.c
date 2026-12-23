@@ -124,6 +124,9 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->port_on_due = 0u;
     c->mv_due = false;
     memset(c->src_due, 0, sizeof(c->src_due));
+    c->off_wait = false;
+    c->off_no = 0u;
+    c->src_off_no = false;
     c->peaks_due = 0u;
     srv_node_cmd_drop(c);
     c->stall_due = false;
@@ -422,6 +425,7 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
     c->frame = p.u.srv;
     c->frame_ms = now_ms;
     c->have_frame = true;
+    srv_node_off_judge(c);
     c->events |= p.u.srv.events;
     c->ev_new |= p.u.srv.events;
     c->live = srv_node_frame_live(&c->frame);
@@ -439,9 +443,9 @@ void srv_node_event(srv_node_t *c, const bleu_evt_t *e, uint32_t now_ms)
  * @brief The write in flight ended.  A STOP, a SAFE or an ARM that did
  *        not reach the node (timed out, the link's drop) stays as the
  *        node's rules leave it: a STOP is owed again, a SAFE as well, an
- *        ARM is not.  An OFF (SRV_POWER OFF, SOURCE OFF) that timed out is
- *        owed again, one the node refused is not; an ON, SETMV, PEAKS or
- *        CMD is not.  A refused LANG gets no more on
+ *        ARM is not.  An OFF (SRV_POWER OFF, SOURCE OFF) is owed again
+ *        unless the node refused it (srv_node_off_failed()); an ON, SETMV,
+ *        PEAKS or CMD is not.  A refused LANG gets no more on
  *        this link; a refused WINREP is a node without the stream, a
  *        timed-out one goes again.  A rate change on a running stream
  *        counts as sent once the node acknowledged it or refused it; one
@@ -491,18 +495,9 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
             c->stop_due = true;
         } else if (c->wr_op == RCNODE_OP_SRV_SAFE) {
             c->safe_due = true;
-        } else if (pw_off && c->b.wr_status == BLEU_STATUS_TIMEOUT) {
-            /* An OFF that did not reach the node is owed again; one it
-             * refuses (built before the write) is not, or it would hold
-             * the KEEPALIVE back for good. */
-            if (c->wr_what == RCNODE_SPT_RAIL) {
-                c->rail_off_due = true;
-            } else {
-                c->port_off_due |= c->wr_what;
-            }
-        } else if (c->wr_op == RCNODE_OP_SRV_SOURCE && c->wr_src == 0xFFu
-                   && c->b.wr_status == BLEU_STATUS_TIMEOUT) {
-            c->src_due[RCNODE_SSRC_OFF] |= c->wr_what;
+        } else if (pw_off || (c->wr_op == RCNODE_OP_SRV_SOURCE
+                              && c->wr_src == 0xFFu)) {
+            srv_node_off_failed(c, now_ms);
         } else if (c->wr_op == RCNODE_OP_SRV_WINREP && c->win_st == SRV_WINS_SENT) {
             /* Refused: a node built before the stream.  Timed out: again. */
             c->win_st = c->b.wr_status == BLEU_STATUS_TIMEOUT ? SRV_WINS_OWED
@@ -829,7 +824,10 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         }
         return false;
     }
-    if (off_due(c, now_ms)) {
+    /* An OFF that waits for its retry lets the KEEPALIVE and THROTTLE pass,
+     * no ARM, ACCEPT or channel write: the OFF came first. */
+    const bool off_waits = srv_node_off_waits(c, now_ms);
+    if (!off_waits && off_due(c, now_ms)) {
         return true;
     }
     /* A THROTTLE due after another write goes now: one write at most
@@ -848,13 +846,13 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     const bool arm_ready = (c->arm_due || c->accept_due
                             || c->pair_due != SRV_PAIR_NONE)
                            && c->alive && !c->stopped && c->bonded
-                           && fresh(c, now_ms);
+                           && !off_waits && fresh(c, now_ms);
     /* One card a write: the pair's first, the latest ask in each. */
     const bool accept = c->pair_due == SRV_PAIR_ACCEPT
                         || (c->pair_due == SRV_PAIR_NONE && c->accept_due);
     const bool lang_ready = !c->lang_none
                             && (!c->lang_sent || c->lang_was != c->cfg.lang);
-    const bool chan = c->alive && chan_ready(c, now_ms);
+    const bool chan = c->alive && !off_waits && chan_ready(c, now_ms);
     /* SRV_THR and SRV_SUB are a bonded link's own (RCNODE_BOND_PANEL). */
     const bool thr = c->alive && c->bonded && srv_thr_due(c->thr, now_ms);
     const uint32_t ka_age = (uint32_t)(now_ms - c->t_ka);

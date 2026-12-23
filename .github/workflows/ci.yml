@@ -362,7 +362,8 @@ jobs:
 
       # A module under protocols/ is built in other pico-sdk projects, C
       # and C++, without the rest of this tree: no include leaves the
-      # module, and every public header compiles alone as C11 and as C++17.
+      # module, every public header compiles alone as C11 and as C++17, and
+      # every C file of a core as strict C11.
       - name: The protocol modules stand alone
         run: python3 tools/check_protocols.py --check
 

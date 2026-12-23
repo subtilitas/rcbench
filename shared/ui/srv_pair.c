@@ -299,5 +299,6 @@ srv_err_t srv_err_pick(srv_errs_t *seen, const srv_errs_t *is)
            : is->cmd_gaps != was.cmd_gaps ? SRV_ERR_CMD
            : is->motor != was.motor       ? SRV_ERR_MOTOR
            : is->runs != was.runs         ? SRV_ERR_RUN
+           : is->offs != was.offs         ? SRV_ERR_OFF
                                           : SRV_ERR_LOST;
 }
