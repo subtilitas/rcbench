@@ -462,6 +462,10 @@ ENGLISH_QUOTES = {
     ("LinkRx-de.md", "OFF"),
     ("LinkRx-de.md", "WAIT"),
     ("LinkRx-de.md", "HOLD"),
+    # The value of a source setting (ANGLE SOURCE, INA228 SOURCE), whose
+    # column is English; the touch nodes' tile NODE reads MODUL.
+    ("Screens-de.md", "NODE"),
+    ("Servo-de.md", "NODE"),
     # The flags of the RX_FRAME page.
     ("LinkRx-de.md", "ON"),
     ("LinkRx-de.md", "LINK"),

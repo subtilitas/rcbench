@@ -26,6 +26,9 @@
 #define DEFL_H 66
 #define EDGE_H 50 /**< TRAILING EDGE */
 #define CARD_GAP 4 /**< under a card */
+#define RECT_DEFL_H 74 /**< the 1.69: DEFLECTION, its number across the
+                            card under the label */
+#define RECT_EDGE_H 20 /**< the 1.69: TRAILING EDGE as one line */
 /** @} */
 
 /** @brief The hinge's state. */
@@ -187,6 +190,37 @@ static unsigned state_lines(const nb_t *s, const nb_live_t *l,
     return n;
 }
 
+/**
+ * @brief TRAILING EDGE as one line, the 1.69's: its name left, the travel
+ *        right, "--" without an angle or a LENGTH.
+ * @param p    the page
+ * @param a    the ANGLE role's readings
+ * @param lang RCNODE_LANG_*
+ * @param too  the hinge is too steep: drawn faint
+ * @param r    the line
+ */
+static void edge_line(nui_page_t *p, const naf_live_t *a, uint8_t lang,
+                      bool too, gfx_rect_t r)
+{
+    const int vw = r.w * 2 / 5;
+    nui_item_t *it = nui_add(p, NUI_K_TEXT,
+                             gfx_rect_make(r.x, r.y, r.w - vw, r.h), 0u);
+    nui_copy(it->text, sizeof it->text, nb_tx(lang, DIAL_N_EDGE));
+    it->ink = UI_C_TEXT_DIM;
+    it->font = NUI_FONT_8;
+    it->flags = NUI_F_LEFT;
+    it = nui_add(p, NUI_K_TEXT, gfx_rect_make(r.x + r.w - vw, r.y, vw, r.h),
+                 0u);
+    char v[16] = "--";
+    if (a->have && a->len_mm >= NAF_LEN_MIN) {
+        mm_text(naf_edge_mm10(a->deg, a->len_mm), v, sizeof v);
+    }
+    snprintf(it->text, sizeof it->text, "%smm", v);
+    it->ink = too ? UI_C_TEXT_FAINT : UI_C_TEXT;
+    it->font = NUI_FONT_10;
+    it->flags = NUI_F_RIGHT;
+}
+
 void nb_page_angle(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
     const nui_frame_t *f = nui_frame(p->geo);
@@ -202,18 +236,20 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     nb_state_of(l, &word, &st);
     nui_band(p, title, NULL, 0u, &st);
     const bool too = a->have && hinge_of(s->hinge, a->q) == HINGE_TOO;
+    const bool rect = p->geo == NUI_GEO_RECT;
+    const int defl_h = rect ? RECT_DEFL_H : DEFL_H;
     int y = f->body_y;
     int x0 = 0;
     int x1 = 0;
-    if (nui_span(f, y, y + DEFL_H, &x0, &x1)) {
+    if (nui_span(f, y, y + defl_h, &x0, &x1)) {
         nui_item_t *it = nui_add(p, NUI_K_HERO,
                                  gfx_rect_make(x0 + 2, y, x1 - x0 - 4,
-                                               DEFL_H), 0u);
+                                               defl_h), 0u);
         nui_copy(it->text, sizeof it->text, nb_tx(lang, DIAL_N_DEFLECTION));
         it->ink = too ? UI_C_TEXT_FAINT : UI_C_ACCENT;
         it->font = NUI_FONT_N32;
         it->sfont = NUI_FONT_12;
-        it->flags = NUI_F_MID;
+        it->flags = (uint8_t)(NUI_F_MID | (rect ? NUI_F_LEFT : 0u));
         it->v2 = a->have ? 1 : 0;
         if (a->have) {
             angle_text(a->deg, it->val, sizeof it->val);
@@ -229,9 +265,19 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, nui_page_t *p)
         }
         nui_copy(it->unit, sizeof it->unit, "\xC2\xB0");
     }
-    y += DEFL_H + CARD_GAP;
-    (void)nui_span(f, y, y + EDGE_H, &x0, &x1);
-    if (x1 > x0) {
+    char lines[3][NUI_TXT];
+    uint8_t inks[3];
+    const unsigned n = state_lines(s, l, lines, inks);
+    y += defl_h + (rect ? 0 : CARD_GAP);
+    (void)nui_span(f, y, y + (rect ? RECT_EDGE_H : EDGE_H), &x0, &x1);
+    if (rect) {
+        /* A third line of the state takes TRAILING EDGE's place. */
+        if (n < 3u) {
+            edge_line(p, a, lang, too, gfx_rect_make(x0 + 8, y, x1 - x0 - 16,
+                                                     RECT_EDGE_H));
+            y += RECT_EDGE_H;
+        }
+    } else if (x1 > x0) {
         nui_item_t *it = nui_add(p, NUI_K_HERO,
                                  gfx_rect_make(x0 + 2, y, x1 - x0 - 4,
                                                EDGE_H), 0u);
@@ -251,13 +297,10 @@ void nb_page_angle(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                      (unsigned)a->len_mm);
         }
     }
-    y += EDGE_H + CARD_GAP;
-    char lines[3][NUI_TXT];
-    uint8_t inks[3];
-    const unsigned n = state_lines(s, l, lines, inks);
+    y += rect ? 0 : EDGE_H + CARD_GAP;
     for (unsigned i = 0u; i < n && y + LINE_H <= f->strip_y; ++i) {
         nui_line(p, y, LINE_H, lines[i], NUI_FONT_8, inks[i]);
-        y += LINE_P;
+        y += rect ? LINE_H : LINE_P;
     }
     /* While a panel is linked it holds the zero: ZERO shows dim and a tap
      * on it shows ZERO ON THE PANEL. */

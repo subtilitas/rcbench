@@ -236,6 +236,21 @@ static void dropped(void *ctx, uint32_t now_ms)
 }
 
 /**
+ * @brief Whether the bus's silence lies between two times on the line.
+ *
+ * @param p     The pass-through.
+ * @param then  The earlier one, ms.
+ * @param at_ms The later one, ms; one before @p then is no silence.
+ * @return      true for silent_ms or more.
+ */
+static bool gap(const rx_pass_t *p, uint32_t then, uint32_t at_ms)
+{
+    const uint32_t ms = at_ms - then;
+
+    return ms < 0x80000000u && ms >= p->silent_ms;
+}
+
+/**
  * @brief rx_frames_taker_t::frame: a complete frame.
  *
  * @param ctx    The pass-through.
@@ -251,9 +266,17 @@ static void frame(void *ctx, const rxbus_frame_t *f, uint32_t now_ms,
      * not when a pass came to read it. */
     const uint32_t at_ms = now_ms - late_ms;
 
+    if ((p->state == (uint8_t)LINK_RXP_LIVE
+         || p->state == (uint8_t)LINK_RXP_HOLD)
+        && gap(p, p->last_good_ms, at_ms)) {
+        /* The silence ended LIVE before this frame, in the pass that reads it:
+         * rx_pass_step() comes after the bytes and would not see it. */
+        p->state = (uint8_t)LINK_RXP_SILENT;
+        p->good_run = 0u;
+    }
     /* Frames count as consecutive only within the silence timeout: a gap of
      * that long between two frames ends the run, in every state. */
-    if ((uint32_t)(at_ms - p->last_frame_ms) >= p->silent_ms) {
+    if (gap(p, p->last_frame_ms, at_ms)) {
         p->good_run = 0u;
     }
     p->last_frame_ms = at_ms;
@@ -448,12 +471,9 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
     if ((on || map_change) && c->armed) {
         return LINK_NACK_BUSY;
     }
-    /* The IOmcu decodes S.BUS, SUMD and PPM only (PPM since 4.58), whatever
-     * buses the panel decodes; the scale is S.BUS's. */
-    if (on && (!c->line_run
-               || (c->bus != (uint8_t)RXBUS_SBUS
-                   && c->bus != (uint8_t)RXBUS_SUMD
-                   && c->bus != (uint8_t)RXBUS_PPM)
+    /* The buses of the outputs only, whatever buses the panel decodes; the
+     * scale is S.BUS's. */
+    if (on && (!c->line_run || !rxbus_on_outputs((rxbus_id_t)c->bus)
                || (scale != 0u && c->bus != (uint8_t)RXBUS_SBUS)
                || !rx_frames_on(&p->mem, RX_FRAMES_PASS, c->bus, scale))) {
         return LINK_NACK_BAD_VALUE;

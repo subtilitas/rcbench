@@ -183,8 +183,8 @@ test('groups of the data file: every function is in exactly one group, keyed by 
   // The pull-ups sit on the IOmcu bus under INA228 source WIRED, the power node replaces them under NODE.
   assert.deepEqual(escpow?.also, []);
   assert.deepEqual(escpow?.oneOf, [['batt', 'pull'], ['batt', 'pnode'], ['pdmini', 'charger', 'pull', 'usbtap'], ['pdmini', 'charger', 'pnode', 'usbtap']]);
-  // The angle node is 1 board: no variant.
-  assert.deepEqual(g.find((x) => x.functions.includes('anglenode'))?.variants, []);
+  // The angle node is 1 of 2 boards.
+  assert.deepEqual(g.find((x) => x.functions.includes('anglenode'))?.variants, [{ part: 'anode', option: 'anodeBoard', values: ['ws185a', 'ws169a'] }]);
   // A servo takes its power from the servo supply or, under the other variant, from the bench:
   // the 5V pin with no further part, or the V pin of the Osoyoo breakout board with its DC supply.
   assert.deepEqual(g.find((x) => x.key === 'ina3221')?.oneOf, [['ssup'], [], ['dcsup']]);
@@ -211,7 +211,7 @@ test('the walk over the visible options reaches the same setups as every combina
     return sets as Options[];
   };
   const sets = all();
-  assert.equal(sets.length, 384);
+  assert.equal(sets.length, 1024);
   // The part list of a setup is the part of it the groups read.
   const parts = (setup: { parts: Array<{ part: { id: string } }> }): string => setup.parts.map((p) => p.part.id).join('+');
   for (const fn of CATALOGUE.functions) {

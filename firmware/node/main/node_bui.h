@@ -101,6 +101,7 @@ typedef enum {
     NB_KEYS,     /**< NAME's keyboard */
     NB_SCAN,     /**< I2C SCAN */
     NB_CAL,      /**< CALIBRATE */
+    NB_BATT,     /**< BATTERY: the cell's voltage in mV, the 1.69 alone */
     NB_LEAVE,    /**< UNSAVED CHANGES */
 } nb_screen_t;
 
@@ -113,6 +114,7 @@ typedef enum {
     NB_T_MOUNT,    /**< NODE AXIS, LENGTH, ARC SCALE */
     NB_T_SCREEN,   /**< DIM AFTER, AUTO OFF */
     NB_T_CAL,      /**< CALIBRATE */
+    NB_T_BATT,     /**< BATTERY, the 1.69 alone */
     NB_T_N
 } nb_tile_t;
 
@@ -137,6 +139,10 @@ typedef enum {
 #define NB_A_DISCARD  17u /**< UNSAVED CHANGES: DISCARD */
 #define NB_A_OFF      18u /**< the power popup's OFF */
 #define NB_A_KEEP     19u /**< the power popup's KEEP ON */
+#define NB_A_MINUS    20u /**< the 1.69's -: value or character down */
+#define NB_A_PLUS     21u /**< the 1.69's +: value or character up */
+#define NB_A_LEFT     22u /**< the 1.69's <: NAME's cursor left */
+#define NB_A_RIGHT    23u /**< the 1.69's >: NAME's cursor right */
 #define NB_A_TILE     0x100u /**< + nb_tile_t */
 #define NB_A_ROW      0x200u /**< + the row's index */
 #define NB_A_OPT      0x300u /**< + the choice's index */
@@ -183,6 +189,8 @@ typedef struct {
     uint8_t    ptop;       /**< the popup's first choice shown: a page's start */
     char       buf[RCNODE_UNAME_MAX + 1u]; /**< keypad's or keyboard's text */
     uint8_t    kpage;      /**< the keyboard's page */
+    uint8_t    cur;        /**< the 1.69's NAME cursor, 0 to
+                                RCNODE_UNAME_MAX - 1 */
     bool       bad;        /**< the keypad's OK was refused */
     nscan_t    scan;       /**< the last scan */
     uint8_t    stop;       /**< I2C SCAN's first row shown: a page's start */
@@ -238,7 +246,8 @@ void nb_aset(nb_t *s, const naf_set_t *set);
 
 /**
  * @brief Time passes: the boot screen ends after NB_BOOT_MS; SETUP ends
- *        after NB_IDLE_MS without a tap (CALIBRATE aside); a notice ends.
+ *        after NB_IDLE_MS without a tap (CALIBRATE and BATTERY aside); a
+ *        notice ends.
  *        A link changes none of these.
  * @param s      the state
  * @param now_ms the clock
@@ -275,6 +284,14 @@ unsigned nb_page_rows(const nb_t *s, unsigned n, unsigned *page);
  * @return true from the hub to the leave
  */
 bool nb_in_setup(const nb_t *s);
+
+/**
+ * @brief Whether BATTERY is on screen: the caller then reads the cell on
+ *        every step (nb_live_t's cell_mv).
+ * @param s the state
+ * @return true while it is
+ */
+bool nb_on_batt(const nb_t *s);
 
 /**
  * @brief The scan the caller ran for NRF_ACT_SCAN.

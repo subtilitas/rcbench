@@ -1,9 +1,9 @@
 /**
  * @file nc_lcd_drv.h
  * @brief The node core's display drivers, one per controller
- *        (ili9341.c, gc9a01.c, st77916.c); the board's NC_BOARD_LCD
- *        compiles one of them.  nc_lcd.c calls them and holds the bounce
- *        buffer, the strip loop and the backlight.
+ *        (ili9341.c, gc9a01.c, st77916.c, st7789.c); the board's
+ *        NC_BOARD_LCD compiles one of them.  nc_lcd.c calls them and holds
+ *        the bounce buffer, the strip loop and the backlight.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -33,9 +33,10 @@ bool nc_lcd_drv_init(const nc_lcd_cfg_t *cfg, size_t strip_bytes,
 
 /**
  * @brief Make ready for one strip before the bounce buffer is written: the
- *        ILI9341V sets its window here, and those commands wait for the
- *        strip before to leave the buffer.  The other drivers need nothing
- *        (nc_lcd.c waits for their strip's end).
+ *        ILI9341V and the ST7789V2 set their window here, and those
+ *        commands wait for the strip before to leave the buffer.  The
+ *        other drivers need nothing (nc_lcd.c waits for their strip's
+ *        end).
  * @param x0 the first column
  * @param y0 the first row
  * @param x1 the column after the last
@@ -56,8 +57,9 @@ bool nc_lcd_drv_begin(int x0, int y0, int x1, int y1);
  */
 bool nc_lcd_drv_send(int x0, int y0, int x1, int y1, const uint16_t *px);
 
-#if NC_BOARD_LCD == NC_LCD_ILI9341
-/** @brief The ILI9341V's window commands wait for the strip before. */
+#if NC_BOARD_LCD == NC_LCD_ILI9341 || NC_BOARD_LCD == NC_LCD_ST7789
+/** @brief The ILI9341V's and the ST7789V2's window commands wait for the
+ *         strip before. */
 #define NC_LCD_DRV_WAITS 0
 #else
 /** @brief The strip's end is waited for through @p done. */

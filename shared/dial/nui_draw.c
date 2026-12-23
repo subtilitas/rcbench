@@ -423,17 +423,23 @@ static void draw_hero(gfx_canvas_t *c, const nui_item_t *it)
      * the label and the line on the top row, the number under them across
      * the card. */
     const int lw0 = r.w * 2 / 5;
-    const bool stack =
-        gfx_text_width(nui_font(NUI_FONT_8), it->text, 1) > lw0 - PAD - 7
+    /* NUI_F_LEFT asks for it: the label left and the line right on one
+     * row, the number under them. */
+    const bool over = (it->flags & NUI_F_LEFT) != 0u;
+    const bool stack = over
+        || gfx_text_width(nui_font(NUI_FONT_8), it->text, 1) > lw0 - PAD - 7
         || gfx_text_width(nui_font(NUI_FONT_6), it->sub, 1) > lw0 - PAD;
     const int lw = stack ? r.w : lw0;
-    const int top = stack ? (it->sub[0] != '\0' ? 32 : 18) : 0;
+    const int top = stack ? (it->sub[0] != '\0' && !over ? 32 : 18) : 0;
     if (stack) {
         text_in(c, gfx_rect_make(r.x + PAD + 7, r.y + 4, r.w - 2 * PAD - 7,
                                  14),
                 it->text, NUI_FONT_8, col(UI_C_TEXT), GFX_ALIGN_LEFT);
-        text_in(c, gfx_rect_make(r.x + PAD, r.y + 18, r.w - 2 * PAD, 12),
-                it->sub, NUI_FONT_6, col(UI_C_TEXT_DIM), GFX_ALIGN_LEFT);
+        text_in(c, gfx_rect_make(r.x + (over ? r.w / 2 : PAD),
+                                 r.y + (over ? 5 : 18),
+                                 over ? r.w / 2 - PAD : r.w - 2 * PAD, 12),
+                it->sub, NUI_FONT_6, col(UI_C_TEXT_DIM),
+                over ? GFX_ALIGN_RIGHT : GFX_ALIGN_LEFT);
     } else {
         text_in(c, gfx_rect_make(r.x + PAD + 7, r.y + 6, lw - PAD - 7, 16),
                 it->text, NUI_FONT_8, col(UI_C_TEXT), GFX_ALIGN_LEFT);
@@ -547,8 +553,17 @@ static void draw_rim(gfx_canvas_t *c, const nui_item_t *it,
                      const nui_frame_t *f)
 {
     const int t = it->v > 0 ? it->v : 4;
-    gfx_fill_circle_aa(c, f->w / 2, f->h / 2, f->radius, col(it->ink));
-    gfx_fill_circle_aa(c, f->w / 2, f->h / 2, f->radius - t, col(UI_C_BG));
+    if (f->corner == 0) {
+        gfx_fill_circle_aa(c, f->w / 2, f->h / 2, f->radius, col(it->ink));
+        gfx_fill_circle_aa(c, f->w / 2, f->h / 2, f->radius - t,
+                           col(UI_C_BG));
+        return;
+    }
+    const int in = f->inset;
+    gfx_fill_round_rect(c, in, in, f->w - 2 * in, f->h - 2 * in, f->radius,
+                        col(it->ink));
+    gfx_fill_round_rect(c, in + t, in + t, f->w - 2 * (in + t),
+                        f->h - 2 * (in + t), f->radius - t, col(UI_C_BG));
 }
 
 void nui_draw(const nui_page_t *p, gfx_canvas_t *c, uint16_t down)

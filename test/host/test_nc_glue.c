@@ -1,0 +1,197 @@
+/*
+ * The node core's calls of ESP-IDF for the cell and the touch controller
+ * (firmware/nodecore, nc_power.c and nc_touch.c), on the calls of nc_stub/
+ * and the 1.69's board header.
+ *
+ * The failures this is about: two tasks in the ADC at once, where the
+ * second one's adc_oneshot_read() times out and STATUS carries no cell for
+ * 1s; a mutex a failed sample leaves taken, which stops both tasks; a
+ * failed touch read that reads as no finger.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "greatest.h"
+
+#include <string.h>
+
+#include "driver/gpio.h"
+#include "driver/i2c_master.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_adc/adc_oneshot.h"
+#include "freertos/semphr.h"
+
+#include "nc_power.h"
+#include "nc_touch.h"
+#include "ncore_policy.h"
+
+static SemaphoreHandle_t g_mx; /**< the mutex made, NULL before */
+static int g_takes;            /**< times it was taken */
+static int g_bare;             /**< samples read without it */
+static int g_reads;            /**< samples read */
+static int g_fail_at;          /**< the sample that fails, 1 up; 0 none */
+static int g_i2c_err;          /**< what the I2C read returns */
+static uint8_t g_regs[5];      /**< what it reads */
+
+SemaphoreHandle_t xSemaphoreCreateMutexStatic(StaticSemaphore_t *m)
+{
+    m->taken = 0;
+    g_mx = m;
+    return m;
+}
+
+int xSemaphoreTake(SemaphoreHandle_t m, TickType_t wait)
+{
+    CHECK_EQ(m->taken, 0);
+    CHECK_EQ(wait, portMAX_DELAY);
+    m->taken = 1;
+    ++g_takes;
+    return 1;
+}
+
+int xSemaphoreGive(SemaphoreHandle_t m)
+{
+    CHECK_EQ(m->taken, 1);
+    m->taken = 0;
+    return 1;
+}
+
+int gpio_config(const gpio_config_t *c)
+{
+    (void)c;
+    return ESP_OK;
+}
+
+int gpio_set_level(int pin, uint32_t level)
+{
+    (void)pin;
+    (void)level;
+    return ESP_OK;
+}
+
+int adc_oneshot_io_to_channel(int io, adc_unit_t *unit, adc_channel_t *ch)
+{
+    *unit = 0;
+    *ch = io - 1;
+    return ESP_OK;
+}
+
+int adc_oneshot_new_unit(const adc_oneshot_unit_init_cfg_t *c,
+                         adc_oneshot_unit_handle_t *u)
+{
+    static int unit;
+    (void)c;
+    *u = &unit;
+    return ESP_OK;
+}
+
+int adc_oneshot_config_channel(adc_oneshot_unit_handle_t u, adc_channel_t ch,
+                               const adc_oneshot_chan_cfg_t *c)
+{
+    (void)u;
+    (void)ch;
+    (void)c;
+    return ESP_OK;
+}
+
+int adc_oneshot_read(adc_oneshot_unit_handle_t u, adc_channel_t ch, int *raw)
+{
+    (void)u;
+    (void)ch;
+    g_bare += g_mx == NULL || g_mx->taken == 0;
+    *raw = 1300;
+    return ++g_reads == g_fail_at ? -1 : ESP_OK;
+}
+
+int adc_cali_raw_to_voltage(adc_cali_handle_t c, int raw, int *mv)
+{
+    (void)c;
+    *mv = raw;
+    return ESP_OK;
+}
+
+int adc_cali_create_scheme_curve_fitting(
+    const adc_cali_curve_fitting_config_t *k, adc_cali_handle_t *c)
+{
+    static int cali;
+    (void)k;
+    *c = &cali;
+    return ESP_OK;
+}
+
+int i2c_master_bus_add_device(i2c_master_bus_handle_t bus,
+                              const i2c_device_config_t *c,
+                              i2c_master_dev_handle_t *dev)
+{
+    (void)c;
+    *dev = bus;
+    return ESP_OK;
+}
+
+int i2c_master_probe(i2c_master_bus_handle_t bus, uint16_t addr, int ms)
+{
+    (void)bus;
+    (void)addr;
+    (void)ms;
+    return ESP_OK;
+}
+
+int i2c_master_transmit_receive(i2c_master_dev_handle_t dev, const uint8_t *w,
+                                size_t wn, uint8_t *r, size_t rn, int ms)
+{
+    (void)dev;
+    (void)w;
+    (void)wn;
+    (void)ms;
+    memcpy(r, g_regs, rn < sizeof g_regs ? rn : sizeof g_regs);
+    return g_i2c_err;
+}
+
+TEST_CASE(a_cell_reading_holds_the_mutex_and_gives_it_back)
+{
+    CHECK_EQ(nc_bat_read(), NCORE_BAT_ERR);   /* before the set-up */
+    nc_bat_init();
+    CHECK(g_mx != NULL);
+    if (g_mx == NULL) {
+        return;
+    }
+    CHECK_EQ(nc_bat_read(), 3900u);
+    CHECK_EQ(g_takes, 1);
+    CHECK_EQ(g_reads, NC_BAT_SAMPLES);
+    CHECK_EQ(g_bare, 0);
+    CHECK_EQ(g_mx->taken, 0);
+    /* A failed sample gives it back too. */
+    g_reads = 0;
+    g_fail_at = 5;
+    CHECK_EQ(nc_bat_read(), NCORE_BAT_ERR);
+    CHECK_EQ(g_mx->taken, 0);
+    g_fail_at = 0;
+    CHECK_EQ(nc_bat_read(), 3900u);
+    CHECK_EQ(g_bare, 0);
+}
+
+TEST_CASE(a_failed_touch_read_is_not_a_lifted_finger)
+{
+    static int bus;
+    uint16_t x = 0u;
+    uint16_t y = 0u;
+    CHECK_EQ(nc_touch_poll(&x, &y), TOUCH_RD_FAILED);   /* not added */
+    CHECK_EQ(nc_touch_add(&bus, 400000u, 5), NC_TOUCH_OK);
+    static const uint8_t k_finger[5] = { 1u, 0u, 120u, 1u, 4u };
+    memcpy(g_regs, k_finger, sizeof g_regs);
+    CHECK_EQ(nc_touch_poll(&x, &y), TOUCH_RD_FINGER);
+    CHECK_EQ(x, 120u);
+    CHECK_EQ(y, 260u);
+    g_i2c_err = -1;
+    CHECK_EQ(nc_touch_poll(&x, &y), TOUCH_RD_FAILED);
+    CHECK(!nc_touch_read(&x, &y));
+    g_i2c_err = ESP_OK;
+    g_regs[0] = 0u;
+    CHECK_EQ(nc_touch_poll(&x, &y), TOUCH_RD_NONE);
+}
+
+int main(void)
+{
+    RUN(a_cell_reading_holds_the_mutex_and_gives_it_back);
+    RUN(a_failed_touch_read_is_not_a_lifted_finger);
+    return test_summary("nc_glue");
+}

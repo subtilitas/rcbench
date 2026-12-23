@@ -18,6 +18,7 @@
 
 #include "driver/i2c_master.h"
 #include "nc_board.h"
+#include "touch_hold.h"
 
 /** @brief What nc_touch_add() found. */
 typedef enum {
@@ -35,6 +36,15 @@ typedef enum {
  */
 nc_touch_add_t nc_touch_add(i2c_master_bus_handle_t bus, uint32_t hz,
                             int timeout_ms);
+
+/**
+ * @brief One read of the first point, a failed read told from no finger.
+ * @param x receives the controller's x with TOUCH_RD_FINGER
+ * @param y receives the controller's y with TOUCH_RD_FINGER
+ * @return TOUCH_RD_FINGER, TOUCH_RD_NONE, or TOUCH_RD_FAILED without the
+ *         controller or when the read failed
+ */
+touch_rd_t nc_touch_poll(uint16_t *x, uint16_t *y);
 
 /**
  * @brief One read of the first point.

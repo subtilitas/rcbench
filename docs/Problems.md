@@ -541,9 +541,9 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 | Task | Node |
 | --- | --- |
-| measure the current of an ESC without wires to the bench | power node, display node or round node |
+| measure the current of an ESC without wires to the bench | power node, display node, round node or 1.69 node |
 | balance a propeller or a fan | balance node |
-| measure the angle of a control surface | round node in the angle role |
+| measure the angle of a control surface | 1.69 node or round node in the angle role |
 | test up to 9 servos away from the bench | servo node |
 | turn values with a wireless knob | M5Stack Dial |
 
@@ -571,6 +571,29 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   round node.
 - **More:** [The discontinued C6-1.47
   node](Nodes.md#the-discontinued-c6-147-node)
+
+### A small cell on the 1.69 node gets hot on USB
+
+- **What you see:** the cell warms up or swells while USB-C is connected.
+- **Why:** the charger of the Waveshare ESP32-S3-Touch-LCD-1.69 is set to 2A
+  by its resistor R25. That is too much for a cell under 2000mAh. No firmware
+  changes it.
+- **What to do:**
+  1. Unplug USB-C, then take the cell off the board. Do not use the cell again.
+  2. Connect USB-C only without a cell, or with a cell of 2000mAh or more that
+     is rated for 2A.
+  3. Charge a smaller cell on a separate charger.
+- **More:** [The 1.69 node's charger](Nodes-ws169.md#the-charger)
+
+### The 1.69 node goes dark when the PWR key is let go
+
+- **What you see:** on its cell the screen lights while PWR is held and goes
+  dark on release.
+- **Why:** boards before V2 wire the power hold to another pin (IO35, not
+  IO41). The image does not hold the power there.
+- **What to do:** read the version printed on the board. Use a board V2.0 or
+  newer.
+- **More:** [The 1.69 node](Nodes-ws169.md#pins)
 
 ## SD card, files and Wi-Fi
 

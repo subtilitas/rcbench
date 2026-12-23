@@ -46,6 +46,9 @@ test vectors.
   sends frames that look like any other.
 - The decoder has no timing: a frame is whole when its length is reached. After
   a wrong CRC it looks for the next sync byte inside the bytes it held.
+- The decoder has no clock. On a line that has gone idle the caller asks
+  `crsf_decode_idle()` until it returns false: whole frames behind a wrong length
+  byte come out, and the rest of the held bytes is dropped.
 - A frame of a type this module does not unpack is decoded and returned with
   its payload; the caller ignores it.
 

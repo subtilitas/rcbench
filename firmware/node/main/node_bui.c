@@ -46,6 +46,11 @@ bool nb_in_setup(const nb_t *s)
     return s != NULL && s->scr >= NB_HUB;
 }
 
+bool nb_on_batt(const nb_t *s)
+{
+    return s != NULL && s->scr == NB_BATT;
+}
+
 void nb_vals(nb_t *s, const nst_vals_t *vals)
 {
     if (s != NULL && vals != NULL && !nb_in_setup(s)) {
@@ -89,8 +94,9 @@ nrf_act_t nb_tick(nb_t *s, uint32_t now_ms)
         s->scr = NB_HOME;
         return NRF_ACT_NONE;
     }
-    /* CALIBRATE waits for the board to be turned: no idle end there. */
-    const bool idle = s->scr != NB_CAL
+    /* CALIBRATE waits for the board to be turned, BATTERY is watched
+     * while the cell charges: no idle end there. */
+    const bool idle = s->scr != NB_CAL && s->scr != NB_BATT
                       && now_ms - s->t_input >= NB_IDLE_MS;
     if (nb_in_setup(s) && idle) {
         s->scr = home_of(s);
@@ -190,6 +196,10 @@ static nrf_act_t tap_hub(nb_t *s, uint16_t act, uint32_t now)
     if (tile == NB_T_CAL) {
         return cal_start(s);
     }
+    if (tile == NB_T_BATT) {
+        s->scr = s->geo == NUI_GEO_RECT ? NB_BATT : NB_HUB;
+        return NRF_ACT_NONE;
+    }
     s->tile = tile;
     s->top = 0u;
     s->scr = NB_LIST;
@@ -219,9 +229,19 @@ static nrf_act_t tap_list(nb_t *s, uint16_t act, uint32_t now)
     case NB_RK_KEYS:
         memcpy(s->buf, s->edit.name, sizeof s->buf);
         s->kpage = 0u;
+        s->cur = (uint8_t)strlen(s->buf);
+        s->cur = s->cur >= RCNODE_UNAME_MAX ? (uint8_t)(RCNODE_UNAME_MAX - 1u)
+                                            : s->cur;
         s->scr = NB_KEYS;
         break;
     case NB_RK_PAD:
+        /* The 1.69 steps the value in force; the round glass types a new
+         * one. */
+        if (s->geo != NUI_GEO_ROUND) {
+            snprintf(s->buf, sizeof s->buf, "%u",
+                     s->row == NRF_ROW_SHUNT ? (unsigned)s->edit.shunt
+                                             : (unsigned)s->aedit.len_mm);
+        }
         s->scr = NB_PAD;
         break;
     default: {
@@ -254,6 +274,20 @@ static void tap_typing(nb_t *s, uint16_t act)
         }
     } else if (act == NB_A_CLR) {
         s->buf[0] = '\0';
+    } else if (act == NB_A_MINUS || act == NB_A_PLUS) {
+        const int n = act == NB_A_PLUS ? 1 : -1;
+        if (s->scr == NB_PAD) {
+            nb_pad_step(s, n);
+        } else {
+            nb_name_step(s, n);
+        }
+    } else if (act == NB_A_LEFT) {
+        s->cur = s->cur > 0u ? (uint8_t)(s->cur - 1u) : 0u;
+    } else if (act == NB_A_RIGHT) {
+        /* Up to one past the name, where + and - start a character. */
+        if (s->cur < len && s->cur + 1u < RCNODE_UNAME_MAX) {
+            s->cur = (uint8_t)(s->cur + 1u);
+        }
     } else if (act == NB_A_PAGE) {
         s->kpage = (uint8_t)((s->kpage + 1u) % NB_KPAGES);
     } else if (act == NB_A_OK) {
@@ -378,6 +412,11 @@ nrf_act_t nb_tap(nb_t *s, uint16_t act, bool off, uint32_t now_ms)
         return act == NB_A_AGAIN ? NRF_ACT_SCAN : NRF_ACT_NONE;
     case NB_CAL:
         return tap_cal(s, act);
+    case NB_BATT:
+        if (act == NB_A_BACK) {
+            s->scr = NB_HUB;
+        }
+        return NRF_ACT_NONE;
     case NB_LEAVE:
         return tap_leave(s, act, now_ms);
     default:
@@ -396,7 +435,8 @@ unsigned nb_page_rows(const nb_t *s, unsigned n, unsigned *page)
     const nui_frame_t *f = nui_frame(s->geo);
     unsigned full = 0u;
     unsigned reduced = 0u;
-    bool third = true;   /* PAGE stands in a row over the strip's */
+    /* PAGE stands in a row over the strip's where that holds 2. */
+    bool third = nui_strip_max(f) < 3u;
     switch (s->scr) {
     case NB_LIST:
         full = nui_rows_fit(f, f->body_y, f->body_y2);

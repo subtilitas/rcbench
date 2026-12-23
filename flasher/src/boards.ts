@@ -34,6 +34,7 @@ export const BOARDS: readonly Board[] = [
   { id: 'node-display', chip: 'esp32s3', group: 'wireless' },
   { id: 'node-srv', chip: 'esp32s3', group: 'wireless' },
   { id: 'node-ws185', chip: 'esp32s3', group: 'wireless' },
+  { id: 'node-ws169', chip: 'esp32s3', group: 'wireless' },
   { id: 'dial', chip: 'esp32s3', group: 'wireless' },
   { id: 'dial-k518', chip: 'esp32s3', group: 'wireless' },
   { id: 'node-pwr', chip: 'esp32c6', group: 'wireless' },

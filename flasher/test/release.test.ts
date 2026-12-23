@@ -14,7 +14,7 @@ const RELEASES = readIndex(json('index.json'));
 const MANIFESTS = new Map<string, Manifest>(RELEASES.map((r) => [r.tag, readManifest(json(`${r.tag}.manifest.json`), r.tag)]));
 
 // Boards of the page that no release of the fixture carries.
-const LATER = ['dial-k518', 'node-srv', 'node-ws185', 'iomcu-rsn9', 'iomcu-rsn9-console'];
+const LATER = ['dial-k518', 'node-srv', 'node-ws185', 'node-ws169', 'iomcu-rsn9', 'iomcu-rsn9-console'];
 
 const only = (tags: string[]): ReleaseEntry[] => RELEASES.filter((r) => tags.includes(r.tag));
 const simple = (visit: string | null) => ({ visit, chosen: null, advanced: false });
@@ -39,7 +39,7 @@ test('one release for the visit: the panel image\'s default, written to every bo
   assert.equal(releaseFor('core2350b', RELEASES, MANIFESTS, simple(visit)), null);
 });
 
-test('the K518, the servo node, the 1.85, the rsn9 IOmcu and its console image have no release in the 2026-11-23 data; a release that carries them is theirs', () => {
+test('the K518, the servo node, the 1.85, the 1.69, the rsn9 IOmcu and its console image have no release in the 2026-11-23 data; a release that carries them is theirs', () => {
   const visit = visitRelease(RELEASES, MANIFESTS);
   for (const id of LATER) {
     assert.deepEqual(releasesFor(id, RELEASES, MANIFESTS), [], id);

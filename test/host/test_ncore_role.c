@@ -200,6 +200,26 @@ TEST_CASE(the_185_image_offers_power_and_angle_and_starts_in_power)
     CHECK_EQ(node_role_by_word("ang"), RCNODE_ROLE_ANGLE);
 }
 
+TEST_CASE(the_169_image_offers_angle_and_power_and_starts_in_angle)
+{
+    const ncore_role_image_t *c =
+        node_image(RCNODE_BOARD_WS169, BLEOTA_KIND_NODE_WS169);
+    CHECK(c != NULL);
+    CHECK_EQ(c->kind, BLEOTA_KIND_NODE_WS169);
+    CHECK_EQ(ncore_role_pick(c, 0u), RCNODE_ROLE_ANGLE);
+    CHECK_EQ(ncore_role_pick(c, RCNODE_ROLE_POWER), RCNODE_ROLE_POWER);
+    CHECK_EQ(ncore_role_pick(c, RCNODE_ROLE_BALANCE), RCNODE_ROLE_ANGLE);
+    CHECK_EQ(ncore_role_pick(c, RCNODE_ROLE_SERVO), RCNODE_ROLE_ANGLE);
+    CHECK_EQ(ncore_role_count(c), 2u);
+    CHECK_EQ(ncore_role_change(c, RCNODE_ROLE_ANGLE, RCNODE_ROLE_POWER, 0u),
+             NCORE_ROLE_TAKE);
+    CHECK_EQ(ncore_role_change(c, RCNODE_ROLE_ANGLE, RCNODE_ROLE_BALANCE,
+                               0u), NCORE_ROLE_REFUSED);
+    /* The board takes no other image's kind, and no other board this one. */
+    CHECK(node_image(RCNODE_BOARD_WS169, BLEOTA_KIND_NODE_WS185) == NULL);
+    CHECK(node_image(RCNODE_BOARD_WS185, BLEOTA_KIND_NODE_WS169) == NULL);
+}
+
 TEST_CASE(no_image_is_built_for_the_discontinued_c6147)
 {
     for (unsigned k = 0u; k <= 15u; ++k) {
@@ -221,6 +241,7 @@ int main(void)
     RUN(the_role_write_takes_power_and_balance_only);
     RUN(config_carries_the_image_kind_in_bits_4_to_7);
     RUN(the_185_image_offers_power_and_angle_and_starts_in_power);
+    RUN(the_169_image_offers_angle_and_power_and_starts_in_angle);
     RUN(no_image_is_built_for_the_discontinued_c6147);
     return test_summary("ncore_role");
 }

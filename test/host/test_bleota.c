@@ -370,7 +370,6 @@ TEST_CASE(kind_7_stays_the_discontinued_c6147s)
     /* The number is reserved: a node in use takes this kind and no other,
      * and no other board's image has it. */
     CHECK_EQ(BLEOTA_KIND_NODE_C6147, 7u);
-    CHECK_EQ(BLEOTA_KIND_MAX, BLEOTA_KIND_NODE_C6147);
     CHECK_EQ(bleota_head_check(c6147, sizeof c6147, TEST_CHIP_C6,
                                BLEOTA_KIND_NODE_C6147), BLEOTA_OK);
     /* The C6-Zero's power node and the C6-1.47 are both ESP32-C6 node
@@ -384,6 +383,29 @@ TEST_CASE(kind_7_stays_the_discontinued_c6147s)
     /* Not for the 1.85, whose chip is the ESP32-S3. */
     CHECK(bleota_head_check(c6147, sizeof c6147, TEST_CHIP_S3,
                             BLEOTA_KIND_NODE_WS185) != BLEOTA_OK);
+}
+
+TEST_CASE(the_ws169_image_is_kind_8_and_crosses_with_no_other_s3_image)
+{
+    static const uint8_t k_other[] = { BLEOTA_KIND_DIAL,
+                                       BLEOTA_KIND_NODE_POWER_S3,
+                                       BLEOTA_KIND_DIAL_K518,
+                                       BLEOTA_KIND_NODE_WS185,
+                                       BLEOTA_KIND_NODE_C6147 };
+    uint8_t ws[BLEOTA_HEAD_LEN];
+    uint8_t h[BLEOTA_HEAD_LEN];
+    test_head_write(ws, TEST_CHIP_S3, BLEOTA_KIND_NODE_WS169);
+    CHECK_EQ(BLEOTA_KIND_NODE_WS169, 8u);
+    CHECK_EQ(BLEOTA_KIND_MAX, BLEOTA_KIND_NODE_WS169);
+    CHECK_EQ(bleota_head_check(ws, sizeof ws, TEST_CHIP_S3,
+                               BLEOTA_KIND_NODE_WS169), BLEOTA_OK);
+    for (size_t i = 0u; i < sizeof k_other; ++i) {
+        CHECK_EQ(bleota_head_check(ws, sizeof ws, TEST_CHIP_S3, k_other[i]),
+                 BLEOTA_E_KIND);
+        test_head_write(h, TEST_CHIP_S3, k_other[i]);
+        CHECK_EQ(bleota_head_check(h, sizeof h, TEST_CHIP_S3,
+                                   BLEOTA_KIND_NODE_WS169), BLEOTA_E_KIND);
+    }
 }
 
 TEST_CASE(the_head_check_takes_only_this_chip_and_this_role)
@@ -441,6 +463,7 @@ int main(void)
     RUN(random_writes_decode_only_to_their_own_bytes);
     RUN(the_ws185_and_the_display_node_images_do_not_cross);
     RUN(kind_7_stays_the_discontinued_c6147s);
+    RUN(the_ws169_image_is_kind_8_and_crosses_with_no_other_s3_image);
     RUN(the_head_check_takes_only_this_chip_and_this_role);
     RUN(the_c6_and_s3_power_images_do_not_cross);
     return test_summary("bleota");

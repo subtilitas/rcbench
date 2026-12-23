@@ -86,6 +86,10 @@ const S = {
     'Use the USB-C socket J3. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
     'Verwende die USB-C-Buchse J3. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
   ],
+  'cn_node-ws169': [
+    'No cell under 2000mAh on the board while USB is connected: its charger is set to 2A. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
+    'Kein Akku unter 2000mAh am Board, solange USB angeschlossen ist: Sein Laderegler ist auf 2A eingestellt. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
+  ],
   'cn_node-pwr': [
     'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (GPIO9) while you plug in the cable.',
     'Trenne zuerst den Akku vom XT60-Stecker. Ein Board ohne rcbench-Firmware: Halte BOOT (GPIO9), während du das Kabel einsteckst.',
@@ -142,6 +146,10 @@ const S = {
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ANGLE NODE (angle role) or POWER NODE (power role).',
     'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
   ],
+  'nx_node-ws169': [
+    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ANGLE NODE (angle role) or POWER NODE (power role).',
+    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
+  ],
   'nx_node-display': [
     'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
     'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > POWER NODE.',
@@ -179,6 +187,7 @@ const S = {
   'b_node-display': ['Display node: ES3C28P', 'Anzeigemodul: ES3C28P'],
   'b_node-srv': ['Servo node: ES3C28P', 'Servomodul: ES3C28P'],
   'b_node-ws185': ['Round node: Waveshare ESP32-S3-Touch-LCD-1.85', 'Rundmodul: Waveshare ESP32-S3-Touch-LCD-1.85'],
+  'b_node-ws169': ['1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69', '1.69-Modul: Waveshare ESP32-S3-Touch-LCD-1.69'],
   b_dial: ['M5Stack Dial', 'M5Stack Dial'],
   'b_dial-k518': ['Dial on the Guition JC3636K518C (K518)', 'Dial auf dem Guition JC3636K518C (K518)'],
   'b_node-pwr': ['Power node', 'Leistungsmodul'],

@@ -42,8 +42,9 @@ export const VARIANTS: readonly Variant[] = [
   { key: 'inaSource', label: 'vInaSrc', values: [['wired', 'vInaWired'], ['node', 'vInaNode']] },
   {
     key: 'pnodeBoard', label: 'vPn',
-    values: [['c6zero', 'vPnZero'], ['es3c28p', 'vPnDisp'], ['ws185', 'vPnRound']],
+    values: [['c6zero', 'vPnZero'], ['es3c28p', 'vPnDisp'], ['ws185', 'vPnRound'], ['ws169', 'vPnWs169']],
   },
+  { key: 'anodeBoard', label: 'vAn', values: [['ws185a', 'vAnRound'], ['ws169a', 'vAnWs169']] },
   { key: 'escPower', label: 'vEscp', values: [['battery', 'vBatt'], ['pd', 'vPd']] },
   { key: 'servoPower', label: 'vServo', values: [['external', 'vSExt'], ['bench', 'vSBench']] },
   { key: 'stickBeep', label: 'vStick', values: [['tap', 'vStTap'], ['ina3221', 'vStIna']] },

@@ -60,6 +60,7 @@ Drei Wege führen weiter: [Aufbauen](#aufbauen), [Benutzen](#benutzen) und
 | Die 9 Ports des Servomoduls vom Panel aus ansteuern | [Das Servomodul in den Bildschirmen des Prüfstands](RemoteServo-de.md) |
 | Das Servomodul an seinem eigenen Bildschirm bedienen | [Der Bildschirm des Servomoduls](Nodes-servo-de.md) |
 | Das runde Modul bedienen | [Die Bildschirme des runden Moduls](Nodes-round-de.md) |
+| Das 1.69-Modul bauen und bedienen | [Das 1.69-Modul](Nodes-ws169-de.md) |
 | Ein Modul an seinem eigenen Bildschirm einstellen | [Die eigenen Einstellungen der Module](Nodes-setup-de.md) |
 | Die Status-LED eines Moduls mit dem ESP32-C6-Zero lesen | [Die Status-LED des C6-Zero-Moduls](Nodes-led-de.md) |
 | Einen Etikettendrucker über eine Beschreibungsdatei ergänzen | [Druckerdateien für Etikettendrucker](Printers-de.md) |

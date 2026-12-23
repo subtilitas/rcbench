@@ -160,12 +160,14 @@ of it; a longer stall is one `LOST`.
 Silence and ages go by the time on the line: a frame counts from when its last
 byte arrived, and while bytes wait they are judged at the time of the last byte
 read. So a line with frames in the ring is not silent, and on a line that died
-`RX_PASS` ends the pulse 100ms after the last good frame plus the time to read
-what waits. Noise on the dead line is read like any byte and can make that time
+`RX_PASS` ends the pulse the bus's timeout (100ms, on CRSF 250ms) after the last
+good frame plus the time to read what waits. Noise on the dead line is read like any byte and can make that time
 longer, above all while the main loop stalls. The limit holds whatever waits:
-200ms after the last good frame ended, plus one pass, by the clock.
-It holds on a live line too: `RX_PASS` goes SILENT when the line is read 200ms or
-more late, and comes back after 3 good frames read less than 100ms late.
+twice the timeout (200ms, on CRSF 500ms) after the last good frame ended, plus one
+pass, by the clock.
+It holds on a live line too: `RX_PASS` goes SILENT when the line is read twice the
+timeout or more late, and comes back after 3 good frames read less than the timeout
+late.
 
 | Record | Bytes |
 |---|---|
@@ -331,9 +333,9 @@ any other bus does.
 - No record is stored: `RX_DATA` reads 0, and `BLOCKS` and `DROPPED` stay 0. The
   bytes a stop drains from the line are counted in `BYTES` and not readable.
 - Without the bit, `RX_CTL` and `RX_DATA` behave as before 4.59.
-- `RX_PASS` runs beside it on SUMD, with the same decoder: `ENABLE` 1 leaves the
-  counters going, and the pass-through still waits for 3 frames that began after
-  it. CRSF in `RX_PASS` is refused with `BAD_VALUE`.
+- `RX_PASS` runs beside it on SUMD and, from 4.60, on CRSF, with the same decoder:
+  `ENABLE` 1 leaves the counters going, and the pass-through still waits for 3
+  frames that began after it.
 
 `RX_FRAME` reads, 32 registers:
 
@@ -395,8 +397,8 @@ holds and drives PWM outputs from the receiver's channels. Boards 1 and 2 serve
 it (`shared/outputs/rx_pass.c`, glue in `firmware/iomcu/src/iomcu_rx.c`);
 boards 3 and 4, an IOmcu before 4.55 and the `SENSE_TRACE` debug image, whose
 RAM holds the trace ring, refuse it with `BAD_PAGE`. The IOmcu
-decodes S.BUS, SUMD and, from 4.58, PPM; a page that asks for another bus is
-refused. One decoder takes the line's bytes (`shared/outputs/rx_frames.c`), each
+decodes S.BUS, SUMD, from 4.58 PPM and from 4.60 CRSF; an `ENABLE` 1 on another
+bus is refused. One decoder takes the line's bytes (`shared/outputs/rx_frames.c`), each
 byte once, and hands `RX_PASS` the complete frames and the dropped ones; it runs
 while `ENABLE` is 1. The line
 has to be open (`RX_CTL` in `RUN`) before `ENABLE` is written. Nothing is kept
@@ -412,10 +414,11 @@ bytes to the RECEIVER screen unchanged.
 | frame's last byte to the bank's command | 0 to 1ms, mean 0.5ms (the loop runs at 1000Hz) |
 | first byte to the start of the pulse, S.BUS, PWM at 333Hz | mean 5.0ms, at most 7.0ms |
 | first byte to the start of the pulse, SUMD with 16 channels, PWM at 333Hz | mean 5.2ms, at most 7.2ms |
+| first byte to the start of the pulse, CRSF, PWM at 333Hz | mean 2.6ms, at most 4.6ms |
 | PWM at 50Hz | add 8.5ms to the mean and 17ms to the most |
 
 The times are computed from the loop period, the frame time on the wire (3.0ms
-for S.BUS, 3.2ms for SUMD) and the PWM slice's wrap; they are not measured. The
+for S.BUS, 3.2ms for SUMD, 0.6ms for CRSF) and the PWM slice's wrap; they are not measured. The
 pass time of the loop with the line open is not measured.
 
 ### The map
@@ -429,7 +432,7 @@ The value is the receiver's pulse over 1000us to 2000us as the command 0 to
 1000, clamped. The bank's endpoints, slew and role then act as on any command:
 with the default endpoints of 1000us to 2000us the pulse equals the receiver's
 pulse to 1us, and with endpoints of 760us to 860us the same range is scaled
-onto them. The IOmcu reads S.BUS in the scale `ENABLE` names ([The S.BUS scale](#the-sbus-scale)): FUTABA by default (1024 is 1500us, 0.625us a count: 224 to 1824 is 1000us to 2000us); SUMD is the channel word over 8.
+onto them. The IOmcu reads S.BUS in the scale `ENABLE` names ([The S.BUS scale](#the-sbus-scale)): FUTABA by default (1024 is 1500us, 0.625us a count: 224 to 1824 is 1000us to 2000us); SUMD is the channel word over 8; CRSF is 1500us at 992 and 0.625us a count: 192 to 1792 is 1000us to 2000us, and the 172 to 1811 a transmitter sends at its ends, 988us to 2012us, are clamped to it.
 Reverse is the command 1000 minus the value.
 
 A bank channel can be mapped only when its role is surface and no slot renders
@@ -450,8 +453,8 @@ the next good frame supplies its value, and `PULSING` shows that.
 | `WAIT` | 1 | enabled, fewer than 3 good frames in a row | no pulse |
 | `LIVE` | 2 | good frames | follow the frame |
 | `HOLD` | 3 | the frame-lost flag, or a frame dropped for a wrong footer or CRC, a parity or framing error or a loss on the line (on PPM: a glitch, a missed edge, a slot out of range, a channel count the lock does not hold or a loss) | the last value |
-| `FAILSAFE` | 4 | the frame carries the failsafe flag (S.BUS bit 3, SUMD status 0x81); never on PPM, which has no flag | no pulse at once |
-| `SILENT` | 5 | no good frame for the bus's timeout, 100ms for S.BUS, SUMD and PPM, at the time the line has been read to, or for twice the timeout by the clock ([Bytes in blocks](#bytes-in-blocks)) | no pulse |
+| `FAILSAFE` | 4 | the frame carries the failsafe flag (S.BUS bit 3, SUMD status 0x81); never on PPM and CRSF, which have no flag | no pulse at once |
+| `SILENT` | 5 | no good frame for the bus's timeout, 100ms for S.BUS, SUMD and PPM, 250ms for CRSF, at the time the line has been read to, or for twice the timeout by the clock ([Bytes in blocks](#bytes-in-blocks)) | no pulse |
 
 A channel without a pulse is not driven: its slot renders no edge. The
 state runs while the bank is SAFE and the pulse comes with the ARM, within one
@@ -460,9 +463,9 @@ pass for a channel with no slew. The ARM is not touched by any state.
 - `WAIT`, `FAILSAFE` and `SILENT` return to `LIVE` after 3 good frames in a row
   without the failsafe flag, 21ms to 42ms on S.BUS (a chosen figure, not from a
   specification), with no new ARM. Frames count as in a row only while each
-  comes within the silence timeout (100ms on S.BUS, SUMD and PPM) of the one before:
+  comes within the silence timeout (100ms on S.BUS, SUMD and PPM, 250ms on CRSF) of the one before:
   a gap of that length restarts the count in every state. A frame with the failsafe or frame-lost flag or
-  a dropped frame restarts the count. A frame read 100ms or more after it ended
+  a dropped frame restarts the count. A frame read the timeout or more after it ended
   does not count: the line can have died since. `HOLD` returns to `LIVE` with one good
   frame.
 - `HOLD` keeps the channels alive, so the bank's command timeout does not
@@ -470,8 +473,8 @@ pass for a channel with no slew. The ARM is not touched by any state.
 - Silence shorter than the timeout leaves the state and the value as they
   are. `FAILSAFE` counts its timeout from the last frame of any kind, so a
   receiver that sends failsafe frames stays in `FAILSAFE` and one that stops is
-  `SILENT` after 100ms plus the time to read what waits, 200ms plus one pass at
-  the latest.
+  `SILENT` after the timeout plus the time to read what waits, twice the timeout
+  plus one pass at the latest.
 - A frame the bus delivers with fewer channels than the map names (SUMD with 6
   channels, map to 8): that output carries no pulse and `FLAGS` bit 0 is set;
   the other outputs follow.
@@ -501,8 +504,8 @@ they stand is taken.
 
 The receiver line stays an input. A receiver's failsafe, a lost frame and a
 silent line are states of this page; none of them is a bench error and none
-switches an output off for the bench. CRSF's link quality and a bus in to S.BUS
-out through the map are not part of it.
+switches an output off for the bench. CRSF's link quality is not judged by it. A bus in
+to S.BUS out through the map is not part of it.
 
 ### The S.BUS scale
 
@@ -513,7 +516,7 @@ back as written while the pass-through runs (1, 3 or 5) and 0 while it is off,
 so the panel compares what runs with what it asked for.
 
 - `BAD_VALUE`, with nothing changed: a scale of 3, a scale with ON clear, a
-  scale other than 0 with SUMD, a bit above bit 2.
+  scale other than 0 on a bus other than S.BUS, a bit above bit 2.
 - The scale is read at `ENABLE` 1. A write of `ENABLE` 1 with another scale
   than the one that runs is an ON again: the decoder starts fresh in `WAIT`,
   `FRAMES` and `BAD` read 0, no mapped output carries a pulse before 3 good
@@ -566,6 +569,35 @@ needs more than the 4 blocks a pass the panel reads ([Rates](#rates)) drops
 records of `RX_DATA` and leaves what `RX_PASS` decodes as it is. A loss the line reports (the ring
 written right round) drops the frame in progress and counts in `BAD`.
 
+### CRSF on the PWM outputs (from 4.60)
+
+From protocol 4.60 `RX_PASS` decodes bus 3 with the decoder of `RX_FRAME`
+([`protocols/crsf`](../protocols/crsf/README.md)). Channels 1 to 16 of a type 0x16
+frame command the mapped channels. No scale applies: `ENABLE` above 1 is refused
+with `BAD_VALUE`. `BUS` reads 3 while it runs.
+
+| State rule | CRSF |
+|---|---|
+| `WAIT` | 3 good channels frames: 60ms at 50Hz, 6ms at 500Hz. |
+| `HOLD` | a frame of any type with a wrong CRC, a framing error or a loss on the line. The last value stays; one good channels frame ends it. |
+| `FAILSAFE` | never entered: CRSF has no failsafe flag. |
+| `SILENT` | no good channels frame for 250ms, while bytes wait up to 500ms plus one pass: no pulse; 3 good frames in a row end it. A receiver that sends link reports and no channels is silent. |
+
+- Only type 0x16 counts as a frame. The link report (type 0x14) and every other
+  type with a right CRC change nothing.
+- At 4Hz, the slowest rate of the specification, the frames are 250ms apart: the
+  count of good frames never reaches 3 and no pulse comes. From 5Hz on it does.
+- A CRSF frame ends by its length alone. After a wrong length byte the decoder
+  can hold up to 63 bytes, 2 whole frames among them. When no byte has arrived for
+  5ms (`RX_FRAMES_IDLE_MS`), a whole frame among them goes out and the rest is
+  dropped. A frame counts from the time its own last byte arrived, whatever let it
+  out, so it neither lengthens a pulse nor counts after a silence. The 5ms go by the
+  times of the bytes: a stall of the main loop is no idle line.
+- A receiver that sends channels in its failsafe is followed, as on PPM. Set it to
+  stop them ([CRSF](Receivers.md#crsf)).
+- The panel opens the line with bit 8 of `BUS`, so `RX_FRAME` serves the screen
+  beside the pass-through. The bound of 64 bytes a pass holds for both together.
+
 ### The panel's end
 
 The panel holds the line and the map for the pass-through; the RECEIVER screen
@@ -577,7 +609,7 @@ and the OUTPUTS screen only post what the user taps.
   the map, and writes `ENABLE` 1 as soon as `RX_CTL` reads `RUN` on that port
   and bus and the bench is SAFE. The ask ends when the line is not `RUN`
   within 3000ms of ON. Against an IOmcu of 4.56 or later `ENABLE` carries the
-  scale shown on RECEIVER (`sbus_in_scale`) for an S.BUS ask, 0 for SUMD.
+  scale shown on RECEIVER (`sbus_in_scale`) for an S.BUS ask, 0 for any other bus.
 - The map goes to the IOmcu in frames of 4 registers (one link frame), only
   the frames that differ from the IOmcu's own `MAP`, only while the bench is
   SAFE, also with the pass-through off. A frame the IOmcu answers `BUSY` is
@@ -634,10 +666,18 @@ and the OUTPUTS screen only post what the user taps.
   (`IOMCU TOO OLD: PPM NEEDS 4.58`; the tap on PASS-THROUGH answers
   `Pass-through: PPM needs an IOmcu of 4.58 or later.`). S.BUS and SUMD on the
   same IOmcu are asked as before.
+- An ON on CRSF against an IOmcu with the page and a minor below 60 is refused
+  the same way, with the reason `RXP_R_CRSF_OLD` (`IOMCU TOO OLD: CRSF NEEDS
+  4.60`; the tap answers `Pass-through: CRSF needs an IOmcu of 4.60 or later.`).
+- An ON names the bus the screen has chosen, with AUTO the bus the search has found.
+  With AUTO and none found it is refused with the reason `RXP_R_NO_BUS` (`AUTO: NO BUS
+  FOUND YET`). While the ask stands the search stands still on its find
+  (`rx_auto_pass_on()`), so the end of the ask leaves the line as it is.
 - A tap on PASS-THROUGH that the screen refuses (the bench ARMED, a bus the
-  IOmcu does not decode, PPM on an IOmcu before 4.58) is also posted as an ON,
+  IOmcu does not decode, PPM on an IOmcu before 4.58, CRSF on one before 4.60, AUTO
+  without a bus found) is also posted as an ON,
   and the link module ends it in the same pass with the reason `RXP_R_ARMED`,
-  `RXP_R_REFUSED` or `RXP_R_PPM_OLD`: no ask stands, no line is held, nothing is
+  `RXP_R_REFUSED`, `RXP_R_PPM_OLD`, `RXP_R_CRSF_OLD` or `RXP_R_NO_BUS`: no ask stands, no line is held, nothing is
   written to the IOmcu, and the footer names the reason. Such an ON changes
   nothing of a pass-through that already runs: its ask, its line and the
   panel's belief that the IOmcu may feed outputs stand, and OFF, STOP and a cut
@@ -668,7 +708,7 @@ it: the panel decodes the same line.
 |---|---|---|
 | 0 | `STATE` | the state above |
 | 1 | `FLAGS` | bit 0 a mapped channel is not in the frame, bit 1 a mapped channel went back to the bench, bit 2 the line stopped and `ENABLE` went to 0, bit 3 the line's configuration changed (OPEN, CLOSE, REFORMAT) and `ENABLE` went to 0; bits 1 to 3 stay until `ENABLE` changes |
-| 2 | `BUS` | the bus decoded: S.BUS is 0, SUMD is 2 and PPM is 7 (from 4.58); 255 while off |
+| 2 | `BUS` | the bus decoded: S.BUS is 0, SUMD is 2, CRSF is 3 (from 4.60) and PPM is 7 (from 4.58); 255 while off |
 | 3 | `FRAMES` | good frames since `ENABLE`, modulo 65536 |
 | 4 | `BAD` | frames dropped since `ENABLE`; on PPM also the events that drop a frame in progress; stops at 65535 |
 | 5 | `AGE_MS` | ms since the last good frame; 65535 for none, or 65535ms or more |
@@ -684,17 +724,18 @@ in one; each frame is taken whole or not at all, and the entries of a frame
 that is taken are in force together. A write that touches register 0 to 8
 is refused with `READ_ONLY`, one past register 25 with `BAD_RANGE`. `BAD_VALUE`: `ENABLE` above
 bit 2 (0x0007), a scale of 3, a scale with ON clear, a scale other than
-0 with SUMD, a `MAP` register with a bit outside 0x01FF, a receiver channel
+0 on a bus other than S.BUS, a `MAP` register with a bit outside 0x01FF, a receiver channel
 above 16, reverse without a channel, a bank channel that cannot be mapped, or
 `ENABLE` 1 with the line not in `RUN` or on a bus the IOmcu does not decode.
 `BUSY`: see above, and a scale other than the running one.
 
 ### Not covered
 
-Nothing here has run on a receiver or a servo; the decoders and the page are
-tested on the host against frames built from the specifications and against
-the PIO model of the line. CRSF, EX Bus and iBUS bytes are received and not
-decoded on the IOmcu; their silence timeouts (250ms, 200ms, 100ms) are in the
+What has run on a receiver and a servo is in
+[Receivers on the bench](Receivers.md#receivers-on-the-bench); CRSF is held by the
+host suite against frames built from the specification and against the PIO model
+of the line, and is not measured on a receiver. EX Bus and iBUS bytes are received and not
+decoded on the IOmcu; their silence timeouts (200ms, 100ms) are in the
 bus table and take effect when their decoders run there. A receiver set to send
 failsafe values is passed as it sends them on a bus without a failsafe flag.
 
@@ -721,6 +762,9 @@ failsafe values is passed as it sends them on a bus without a failsafe flag.
 | 4.58 or older | 4.59 | it never sets bit 8 of `BUS` and reads neither `RX_FRAME` nor `RX_FRAW`; `RX_DATA` carries every bus, with the same loss at the fast rates |
 | 4.59 or newer | 4.58 or older, or the `SENSE_TRACE` image | it sets no bit 8 and reads SUMD and CRSF through `RX_DATA`, with the same loss at the fast rates |
 | any | 4.58 or older, or the `SENSE_TRACE` image | bit 8 of `BUS` is refused with `BUS`, `RX_FRAME` and `RX_FRAW` with `BAD_PAGE`; `LINK_CAP_RX_FRAMES` is not reported |
+| 4.59 or older | 4.60 | it never asks for CRSF in `RX_PASS`; the pass-through runs S.BUS, SUMD and PPM |
+| 4.60 or newer | 4.59 or older | it asks nothing for CRSF; the ON is refused with the reason `RXP_R_CRSF_OLD`; RECEIVER shows CRSF as before |
+| any | 4.59 or older | `ENABLE` 1 with the line on CRSF is refused with `BAD_VALUE` |
 | 4.54 or newer | 4.51 to 4.53 | it takes the IOmcu for one without the receiver pages (NO SIGNAL, no page); nothing is opened |
 
 ## What is not measured
