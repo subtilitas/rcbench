@@ -3246,7 +3246,9 @@ Ein Lauf, in seiner Reihenfolge:
 Das ARM des Laufs besteht dieselbe Prüfung wie ein lokales ARM: ein seit
 dem START-Halten verlorenes Berührungsereignis lehnt es ab, keine Karte
 öffnet, und der Lauf endet mit `BERÜHRUNG SEIT START VERLOREN: KEIN ARM`,
-SAFE angefragt, kein Fehler.
+SAFE angefragt, kein Fehler. Ein ARM, das nicht zum Modul geht, weil nach START
+ein SAFE oder AUS kam oder eines aussteht, beendet den Lauf ebenso mit `ARM DES
+MODULS NICHT ANGENOMMEN`.
 
 Das obere Ende ist die Mitte plus TEST RANGE des halben Wegs des Kanals
 (80%: Befehl 900 von 1000, 1900us auf einem Kanal von 1000us bis 2000us).
@@ -3966,6 +3968,7 @@ Namen sind die von `servo_run_code_t`.
 | 150 | `SERVO_RUN_C_NODE_CMD` | das Servomodul nahm keine Befehle an |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE am Servomodul, während der Vergleich wartet |
 | 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet |
+| 153 | `SERVO_RUN_C_NODE_ARM` | das ARM des Servomoduls nicht angenommen: abgelehnt, oder ein SAFE oder AUS kam danach |
 | 200 | `SERVO_RUN_C_PROG` | eine Sitzung des Programmierers ist gescheitert |
 | 201 | `SERVO_RUN_C_NO_SERVO` | kein Servo des Programmierers gelesen |
 | 202 | `SERVO_RUN_C_WRITE` | ein Schreiben abgelehnt oder verloren |

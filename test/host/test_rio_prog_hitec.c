@@ -138,6 +138,18 @@ TEST_CASE(open_is_refused_by_the_gates)
     g_in.stopped = true;
     CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 2u), HITEC_LINK_START_BUSY);
     g_in.stopped = false;
+    g_in.off_late = true;
+    CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 8u), HITEC_LINK_START_BUSY);
+    /* A POWER step ends with the supply on. */
+    hitec_prog_cmd_t pw;
+    memset(&pw, 0, sizeof pw);
+    pw.kind = HITEC_PROG_CMD_STEP;
+    pw.step.kind = HITEC_SES_STEP_POWER;
+    pw.id = 9u;
+    rio_prog_hitec_cmd(&g_rp, &g_r, &g_in, &pw);
+    CHECK_EQ(g_rp.ht_answer_id, 9u);
+    CHECK_EQ(g_rp.ht_answer, HITEC_LINK_START_BUSY);
+    g_in.off_late = false;
     g_in.board = 3u;
     CHECK_EQ(send(HITEC_PROG_CMD_OPEN, 0u, 3u), HITEC_LINK_START_BUSY);
     g_in.board = 4u;

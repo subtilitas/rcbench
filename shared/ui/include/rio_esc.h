@@ -95,6 +95,7 @@ typedef enum {
     RIO_ESC_STOPPED,        /**< the panel's STOP is latched */
     RIO_ESC_LOCAL_ARMED,    /**< the panel's own bench is ARMED */
     RIO_ESC_NODE_ARMED,     /**< the node is ARMED, arming, or its card waits */
+    RIO_ESC_OFF_LATE,        /**< the node has not taken an OFF: no power there */
     RIO_ESC_WHY_COUNT,
 } rio_esc_why_t;
 
@@ -107,6 +108,8 @@ typedef struct {
     bool     node_armed; /**< the node's frame reads other than SAFE */
     bool     local_armed; /**< the panel's own outputs are ARMED */
     bool     stopped;    /**< the panel's STOP latched or touch dead */
+    bool     off_late;   /**< the node has not taken an OFF
+                              (srv_node_off_late()) */
     bool     ext_held;   /**< KST or HITEC holds a node port (rio_prog.h) */
     uint32_t stops;      /**< the panel's stops, counted */
     uint32_t now;        /**< the clock, ms */

@@ -8,6 +8,7 @@
 #include "srv_pair.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 _Static_assert(PAIR_EV_STOP == RCNODE_SEV_STOP
@@ -71,6 +72,7 @@ void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out)
     out->win_steps = c->win_sent == 2u ? 2u : 1u;
     out->win_age_ms = srv_win_age(&c->wm, now_ms);
     out->bonded = c->bonded;
+    out->off_late = srv_node_off_late(c) != 0u;
     if (!out->up) {
         return;
     }
@@ -228,6 +230,7 @@ ui_text_id_t srv_pair_why_text(pair_why_t why)
     case PAIR_CARD_TIMEOUT:  return TX_SNODE_ASK_ENDED;
     case PAIR_CARD_LOST:     return TX_PAIR_CARD_LOST;
     case PAIR_LOCAL_REFUSED: return TX_PAIR_LOCAL_REFUSED;
+    case PAIR_OFF_LATE:      return TX_SNODE_ARM_OFF_LATE;
     case PAIR_OK:
     case PAIR_WAITING:
     case PAIR_CARD_STOP:
@@ -295,10 +298,43 @@ srv_err_t srv_err_pick(srv_errs_t *seen, const srv_errs_t *is)
     }
     const srv_errs_t was = *seen;
     *seen = *is;
-    return is->tunnel != was.tunnel       ? SRV_ERR_TUNNEL
+    return is->offs_late != was.offs_late ? SRV_ERR_OFF_LATE
+           : is->tunnel != was.tunnel     ? SRV_ERR_TUNNEL
            : is->cmd_gaps != was.cmd_gaps ? SRV_ERR_CMD
            : is->motor != was.motor       ? SRV_ERR_MOTOR
            : is->runs != was.runs         ? SRV_ERR_RUN
            : is->offs != was.offs         ? SRV_ERR_OFF
                                           : SRV_ERR_LOST;
+}
+
+void srv_off_late_line(char *out, size_t n, uint16_t what)
+{
+    if (out == NULL || n == 0u) {
+        return;
+    }
+    if ((what & RCNODE_SPT_RAIL) != 0u) {
+        /* Every port is behind the rail. */
+        snprintf(out, n, "%s", TR(ALERT_SRV_OFF_LATE_RAIL));
+        return;
+    }
+    char name[3u * RCNODE_SRV_CH + 1u] = "";
+    size_t at = 0u;
+    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+        if ((what & (1u << k)) == 0u) {
+            continue;
+        }
+        unsigned end = k;
+        while (end + 1u < RCNODE_SRV_CH && (what & (1u << (end + 1u))) != 0u) {
+            ++end;
+        }
+        const char *sep = at != 0u ? " " : "";
+        const int w = end > k + 1u
+                          ? snprintf(name + at, sizeof(name) - at, "%sS%u-S%u",
+                                     sep, k + 1u, end + 1u)
+                          : snprintf(name + at, sizeof(name) - at, "%sS%u",
+                                     sep, k + 1u);
+        at += w > 0 ? (size_t)w : 0u;
+        k = end > k + 1u ? end : k;
+    }
+    snprintf(out, n, TR(ALERT_SRV_OFF_LATE), name);
 }

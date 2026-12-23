@@ -602,6 +602,24 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Mehr:** [Das Leistungsmodul auf
   WIRELESS](Screens-de.md#wireless-das-leistungsmodul)
 
+### `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`
+
+- **Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der
+  Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird
+  abgelehnt mit `KEIN ARM: DAS SERVOMODUL HAT EIN AUS NICHT ANGENOMMEN.`
+- **Warum:** Das Panel hat ein AUS gesendet, und das Servomodul hat es 1000ms
+  lang nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands
+  ausgeschaltet und wiederholt das AUS.
+- **Was du tust:**
+  1. Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.
+  2. Danach kann das Band `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN`
+     zeigen. Das ist die verlorene Verbindung.
+  3. Löse den STOP: Halte ihn 2s.
+  4. Schließe die Versorgung des Moduls wieder an und warte, bis SETUP >
+     WIRELESS seine Verbindung zeigt.
+- **Mehr:** [Ein AUS, das das Modul nicht
+  annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)
+
 ### `KEINE FIRMWARE` beim Leistungsmodul auf UPDATES
 
 - **Was du siehst:** Ein Tippen zeigt `Dieses Release enthält keine Firmware für

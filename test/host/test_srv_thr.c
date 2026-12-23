@@ -834,6 +834,51 @@ TEST_CASE(the_writer_s_times_and_slot_hold_their_figures)
     CHECK_EQ(SRV_THR_PERIOD, 1u);
 }
 
+/* Nothing of the run passes a SAFE or a STOP that failed and waits: no
+ * THROTTLE, due or first after another write, no run's end, no LANG. */
+TEST_CASE(nothing_passes_a_safe_or_stop_that_waits_for_its_retry)
+{
+    for (unsigned stop = 0; stop < 2u; ++stop) {
+        for (uint32_t ms = 0; ms <= 40u; ms += 40u) {
+            static rig_t g;
+            up(&g);
+            srv_thr_set(&s_thr, true, S3, 5000u);
+            srv_node_run_scope(&g.c, true);
+            run(&g, 300u);
+            g.safe_st = 0x10Eu;
+            g.stop_st = 0x10Eu;
+            g.wr_delay = ms;
+            srv_node_run_scope(&g.c, false);
+            g.c.lang_sent = false;
+            if (stop != 0u) {
+                g.c.stop_due = true;        /* the writer not told of it */
+            } else {
+                CHECK(srv_node_safe(&g.c));
+            }
+            clear_writes(&g);
+            for (unsigned i = 0; i < 400u; ++i) {
+                srv_thr_set(&s_thr, true, S3, 5000u);
+                run(&g, 1u);
+            }
+            CHECK(g.safe_tries + g.stop_tries >= 3u);
+            for (unsigned i = 0; i < g.nw; ++i) {
+                /* One in flight at the ask lands; else the KEEPALIVE with
+                 * the STOP flag alone. */
+                CHECK(g.w_ms[i] <= g.now - 400u + ms
+                      || (stop != 0u && g.w[i].op == RCNODE_OP_SRV_KAT
+                          && (g.w[i].ka & RCNODE_KA_STOP) != 0u)
+                      || (g.w[i].op == RCNODE_OP_SRV_THR && g.w[i].thr == 0u));
+            }
+            g.safe_st = 0u;
+            g.stop_st = 0u;
+            g.wr_delay = 0u;
+            clear_writes(&g);
+            run(&g, 100u);
+            CHECK(writes_of(&g, RCNODE_OP_LANG, 0u) == 1u);
+        }
+    }
+}
+
 int main(void)
 {
     RUN(the_writer_s_times_and_slot_hold_their_figures);
@@ -850,5 +895,6 @@ int main(void)
     RUN(a_radio_gap_stops_the_motor_at_150ms_and_the_node_at_300ms);
     RUN(an_unbonded_link_carries_no_throttle_and_the_bond_lets_it_go);
     RUN(the_bond_s_end_mid_run_stops_the_motor_within_150ms);
+    RUN(nothing_passes_a_safe_or_stop_that_waits_for_its_retry);
     return test_summary("srv_thr");
 }
