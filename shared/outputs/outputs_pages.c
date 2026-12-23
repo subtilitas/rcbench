@@ -279,8 +279,10 @@ uint8_t outputs_servo_rate_check(const outputs_t *o, uint16_t hz)
 /** @brief The bank a page write would leave, judged on a copy: the bank itself
  *        is what drives, and a refused write must leave it as it was.
  *
- * Static rather
- * than on the stack, which on the IOmcu is the link task's. */
+ * Static rather than on the stack, which on the IOmcu is core 0's 4kB
+ * (firmware/iomcu/src/iomcu.h).  Held by one caller at a time: the IOmcu's
+ * CHAN_CFG handler calls outputs_chan_cfg_rate_check() on core 0 and nothing
+ * else does. */
 static outputs_t s_trial;
 
 uint8_t outputs_chan_cfg_rate_check(const outputs_t *o,

@@ -865,7 +865,8 @@ jobs:
   # baseline line that no longer occurs, and in a pull request on any
   # warning in a C file it adds, on a line it changes, or for a missing
   # @file block in a file it changes.  The Python docstrings are
-  # ruff's D rules in the analysis job.
+  # ruff's D rules in the analysis job.  The same job holds the names the
+  # comments give to the tree and the module pages of the reference.
   doc-comments:
     name: Doxygen comments
     runs-on: ubuntu-26.04
@@ -909,6 +910,17 @@ jobs:
             || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && 'origin/main')
             || '' }}
         run: python3 tools/doc_check.py --check ${BASE:+--base "$BASE"}
+
+      # A comment that names a test, a call, a type or a file names one the
+      # tree has (tools/check_comment_refs.py says what is judged).
+      - name: Comments name things that exist
+        run: python3 tools/check_comment_refs.py --check
+
+      # tools/doxygen/modules.dox has a page for each module folder, and
+      # its Uses and Used by lines and the tables of the main page are the
+      # include lines' and the briefs'; the three layers hold.
+      - name: The module pages of the reference match the tree
+        run: python3 tools/check_api_modules.py --check
 
   # What the suite does not notice in the lines a pull request changes, or a
   # branch run by hand changes against main.  It reports and does not fail on

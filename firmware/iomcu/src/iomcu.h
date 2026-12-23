@@ -32,6 +32,26 @@
  * The helpers at the end are `static inline`, so the main loop and each
  * page handler that calls one carry their own inlined copy.
  *
+ * Context.  The application has no RTOS (real-time operating system) and no
+ * task.  Core 0 runs main(): each pass reads the clock into s_now_ms, serves
+ * the link (iomcu_link_service()), which calls the page handlers below from
+ * inside the pass, polls both watchdogs, steps the output bank, the supply
+ * and the sensor and tone pages, and reports every 3s.  Every variable
+ * declared here is read and written by that one thread of control.  No
+ * interrupt handler of the application touches one: the handlers it
+ * installs are in protocols/i2c_txq/rp2350, protocols/tps55285/rp2350 and
+ * iomcu_rsn9_hw.c, and they use state of their own.  Core 1 runs
+ * sense_core1.c and tone_core1.c and reaches this state only through the
+ * hand-overs under a spin lock: s_sense_cmd and s_sense_snap for the
+ * current monitors, the TONE order and status and the beeps' queue
+ * (tone_core1.h).  A flash window (out_store.c) stops core 1 with
+ * flash_safe_execute() and stops core 0 for its length.  iomcu_can.c lists
+ * the waits a pass can hold, with their bounds, and names the one that has
+ * none: the supply's UART send while its PIO FIFO is full.  The loop
+ * watchdog (loop_watch.h) resets the chip when a pass does not return.  The
+ * logic analyser image (la_main.c) defines s_dev, s_beat, s_frames,
+ * s_refused, s_pass and s_loop_watch for itself and none of the rest.
+ *
  * SPDX-License-Identifier: MIT
  */
 #ifndef IOMCU_H
@@ -96,6 +116,14 @@ typedef struct {
 
 /**
  * @brief The register images of the pages in iomcu_state_t.
+ *
+ * Core 0 only.  main() writes identity at boot and the status, bench and
+ * channels registers each pass (sample(), outputs_off()), and outputs_off()
+ * clears ARM and THROTTLE in control.  capabilities_update()
+ * (iomcu_sense.c) writes the CAPABILITIES register of identity.  The page
+ * handlers of iomcu_pages.c write control, chan_cfg and slots; link_dev_init()
+ * hands this struct to them as their context.  iomcu_report.c reads bench
+ * for the 3s report.
  */
 extern iomcu_state_t s_state;
 
@@ -130,13 +158,21 @@ extern iomcu_state_t s_state;
 /**
  * @brief The SERVO page: the PWM target's frame rate and the sweep.
  *
- * Not kept.
+ * Not kept.  Core 0 only.  The SERVO page handlers and the binding
+ * helpers of iomcu_pages.c (target_sync(), slots_rerate(), ports_apply())
+ * change it through shared/outputs/servo_page.h; main() steps the sweep
+ * once a pass (servo_page_step()).
  */
 extern servo_page_t s_servo;
 /**
  * @brief The SUPPLY page and the PD mini it drives on a PIO UART.
  *
- * Not kept.
+ * Not kept.  Core 0 only.  iomcu_sense.c owns the page and the four
+ * variables below (supply_take(), supply_pass(), supply_rewire(),
+ * supply_boot_off()); supply_boot_off() runs before the main loop and
+ * reads the module itself.  The programming ports' supply hooks
+ * (iomcu_kst.c, iomcu_esc.c, iomcu_yge.c, iomcu_rsn.c) read the page and
+ * ask it for the supply.
  */
 extern supply_page_t s_supply;
 extern pdmini_t      s_pd; /**< the PD mini's driver state */
@@ -145,10 +181,16 @@ extern uint8_t       s_pd_rate;         /**< the rate it runs at, 0..6 */
 /**
  * @brief Wiring taken and not yet in flash: no ON until it is, so a restart
  * in the run finds the wiring that drives the module and can switch it off.
+ *
+ * Core 0 only.  supply_take() sets it from out_store_pending(); main()
+ * clears it when the store's window has written.
  */
 extern bool          s_supply_unsaved;
 /**
  * @brief New wiring taken, the UART to attach once it is saved.
+ *
+ * Core 0 only.  supply_take() and supply_probe() set it, supply_rewire()
+ * clears it, and main() clears it after the store's window.
  */
 extern bool          s_supply_attach;
 /**
@@ -157,6 +199,13 @@ extern bool          s_supply_attach;
  *
  * Core 1 reads the parts (sense_core1.h); this core
  * gives it its orders and publishes what it hands back.
+ *
+ * Core 0 only; core 1 never reads this struct.  iomcu_sense.c owns it (the
+ * SENSE, SERVO_SENSE, SERVO_WIN, SENSE_MAP, SENSE_WIN and SENSE_LIMIT
+ * handlers); main() restores it from the store at boot and steps it once a
+ * pass (sense_page_step()).  sense_order() (below) rebuilds core 1's order
+ * from it whenever a handler or main() changes it.  iomcu_pages.c and
+ * iomcu_tone.c read the pins it holds (sense_page_held()).
  */
 extern sense_page_t  s_sense;
 /**
@@ -165,6 +214,12 @@ extern sense_page_t  s_sense;
  *
  * Core 0 owns the PIO state machine and the DMA ring (tone_cap.c
  * in protocols/phase_tap/rp2350); core 1 reads and detects (tone_core1.c).
+ *
+ * This struct is core 0's.  iomcu_tone.c owns it (tone_write(),
+ * tone_order(), tone_rewire_as()); main() restores it at boot and copies
+ * the order to core 1 and the beeps and status back once a pass
+ * (tone_core1_sync()).  Core 1 reads a copy of the order under the spin lock
+ * of tone_core1.c, never this struct.
  */
 extern tone_page_t   s_tone;
 /**
@@ -173,17 +228,38 @@ extern tone_page_t   s_tone;
  * The pins it said it still holds are the page's
  * (sense_page_held()): a bus moved or closed keeps its old pins from the
  * outputs until core 1 has let them go, about 1ms.
+ *
+ * Written by core 0 only: sense_sync() (below) copies core 1's newest
+ * snapshot into it under the spin lock of sense_core1.c.  Read by
+ * sense_page_publish(), by sample() (sense_page_bench()) and by
+ * iomcu_rsn.c for the servo node's rail.
  */
 extern sense_snap_t  s_sense_snap;
-extern sense_cmd_t   s_sense_cmd;    /**< core 1's order as last built */
+/**
+ * @brief Core 1's order as last built.
+ *
+ * Core 0 only.  sense_build() fills it in main() before core 1 starts
+ * (sense_core1_start() copies it); sense_order() fills it again from
+ * main() and the handlers of iomcu_sense.c and hands the copy over with
+ * sense_core1_order() under the spin lock of sense_core1.c.
+ */
+extern sense_cmd_t   s_sense_cmd;
 /**
  * @brief Moves on each edge of the bank into driving: core 1 starts the
  * run's peaks and the INA228's totals on it.
+ *
+ * Core 0 only.  main() increments it in the pass that sees the edge and
+ * calls sense_order(); sense_build() and sense_sync() read it.
  */
 extern uint16_t      s_run_gen;
 /**
- * @brief The capture's PWM edge, stamped by outputs_hw for capture
- * order s_edge_gen.
+ * @brief The capture's PWM edge, taken by outputs_hw (outputs_hw_edge()) and
+ * copied here for capture order s_edge_gen.
+ *
+ * Core 0 only; s_edge_set, s_edge_gen and s_edge_us are written by main()
+ * in the pass that rendered the edge, which then calls sense_order().
+ * servo_sense_write() clears s_edge_set when a capture is armed.
+ * sense_build() reads all three and hands them to core 1 in its order.
  */
 extern bool          s_edge_set;
 /** @brief The capture order (s_sense.cap_gen) the edge was stamped for. */
@@ -193,14 +269,24 @@ extern uint64_t      s_edge_us;
 /**
  * @brief What the board and this application hold, before the supply and the
  * sensor bus take their pins.
+ *
+ * Core 0 only.  main() sets it once at boot; reserve_held() (below) reads
+ * it.
  */
 extern uint64_t      s_base_reserved;
-/** @brief A programming port was out of PWM at the last ports_hold_follow(). */
+/**
+ * @brief A programming port was out of PWM at the last ports_hold_follow().
+ *
+ * Core 0 only.  safety_gate_hold_follow() writes it from ports_hold_follow(),
+ * which main() and the KST, HITEC, ESC_WIRE and YGE_PROG write handlers call.
+ */
 extern bool          s_ports_held;
 #if IOMCU_CONSOLE
 /**
  * @brief The pin the console's test of a driver holds (ewline_console.c,
  *        oyline_console.c); one test runs at a time.
+ *
+ * Core 0 only, from the console command lines.  ewline_console.c defines it.
  */
 extern uint64_t      s_console_pins;
 #endif
@@ -210,6 +296,12 @@ extern uint64_t      s_console_pins;
  *
  * Pin, slew, endpoints and
  * function are kept; the pulse's switch and the tester's target are not.
+ *
+ * Core 0 only.  The PROG page handlers and the binding helpers of
+ * iomcu_pages.c write it through shared/outputs/prog_port.h; the KST, ESC_WIRE
+ * and RX_CTL hooks (iomcu_kst.c, iomcu_esc.c, iomcu_rx.c) read the port's pin
+ * from it, and the servo node's files (iomcu_rsn.c, iomcu_rsn9.c,
+ * iomcu_pass.c) read it to see which ports are in use.
  */
 extern prog_port_t   s_prog;
 /**
@@ -224,6 +316,10 @@ extern prog_port_t   s_prog;
  *
  * Not kept: a restart
  * finds the port in PWM (pulse-width modulation) with no session.
+ *
+ * Core 0 only.  iomcu_kst.c owns both: kst_write() and kst_read() and the
+ * wire hooks kst_hw_take() and kst_hw_give(); iomcu_pass.c and the servo
+ * node's files read the port's state to see whether it is in use.
  */
 extern kst_port_t    s_kst;
 extern kst_line_t    s_kst_line; /**< the wire driver of s_kst */
@@ -234,12 +330,22 @@ extern kst_line_t    s_kst_line; /**< the wire driver of s_kst */
  *
  * A port is free, the KST page's or this page's, never two of them.  Not kept:
  * a restart finds the port free.
+ *
+ * Core 0 only.  iomcu_hitec.c owns both (hitec_write(), hitec_read() and
+ * the wire hooks); iomcu_pass.c and the servo node's files read the port's
+ * state to see whether it is in use.
  */
 extern hitec_port_t  s_hitec;
 extern hitec_line_t  s_hitec_line; /**< the wire driver of s_hitec */
 /**
  * @brief The ESC_WIRE and ESC_DATA pages (shared/outputs/esc_port.h) and the wire
  * driver a throttle slot's or DShot port's pin is handed to.
+ *
+ * Core 0 only.  iomcu_esc.c owns both (esc_write(), esc_data_write(),
+ * esc_hw_give(), esc_hw_take()); iomcu_pages.c and iomcu_bind.c also use
+ * it when a slot, a channel's set-up or a binding changes, and
+ * iomcu_pass.c and the servo node's files read it to see whether it is in
+ * use.
  */
 extern esc_port_t    s_esc;
 extern ew_pin_line_t s_esc_line; /**< the wire driver of s_esc */
@@ -248,6 +354,10 @@ extern ew_pin_line_t s_esc_line; /**< the wire driver of s_esc */
  * telemetry wire's driver a programming port's pin is handed to.
  *
  * Not kept: a restart finds the port free.
+ *
+ * Core 0 only.  iomcu_yge.c owns both (yge_write(), yge_data_write(),
+ * yge_hw_give(), yge_hw_take()); iomcu_pass.c and the servo node's files
+ * read the port's state to see whether it is in use.
  */
 extern yge_port_t     s_yge;
 extern oy_pin_line_t  s_yge_line; /**< the wire driver of s_yge */
@@ -257,14 +367,32 @@ extern oy_pin_line_t  s_yge_line; /**< the wire driver of s_yge */
  *
  * Not kept: a restart finds the port free.  The page holds no ARM and no
  * supply.
+ *
+ * Core 0 only.  iomcu_rx.c owns it (rx_write(), rx_data_read(),
+ * rx_hw_give(), rxp_pass()); iomcu_pages.c reads the port's state when a
+ * programming port is written.
  */
 extern rx_port_t      s_rx_port;
 /**
  * @brief The SBUS_CTL page (shared/outputs/include/sbus_page.h): the two
  * digital channels of the S.BUS frames.  Not kept: a restart clears both.
+ *
+ * Core 0 only.  sbus_write() and sbus_read() in iomcu_sbus.c own it;
+ * target_sync() in iomcu_pages.c points its servo at the SERVO page's target.
  */
 extern sbus_page_t    s_sbus_page;
-extern link_dev_t    s_dev; /**< the link's device end */
+/**
+ * @brief The link's device end: the page table, the failsafe and the arm
+ * latch.
+ *
+ * Core 0 only, from main() and from inside iomcu_link_service(): the
+ * transport (can_serve() in iomcu_can.c, uart_answer() in iomcu_uart.c)
+ * dispatches each request through it to the page handlers; main() latches
+ * the arm through it (link_dev_latch_arm()); the supply hooks of the
+ * programming ports and the servo node's files read its failsafe.  The
+ * logic analyser image defines its own (la_main.c).
+ */
+extern link_dev_t    s_dev;
 
 /**
  * @brief Every output, behind one set of rules.
@@ -278,6 +406,14 @@ extern link_dev_t    s_dev; /**< the link's device end */
  * The throttle lives above that range, so the control page commands it
  * without colliding with a CHANNELS-page write, and a motor command keeps
  * the control page's priority on the wire.
+ *
+ * Core 0 only.  The rules and the state are shared/outputs/outputs.h's; the
+ * page handlers of iomcu_pages.c (channels_put(), control_write(),
+ * servo_write(), slots_take(), chan_cfg_take() and the rest) and of the
+ * ESC_WIRE, YGE_PROG, RX_CTL, SENSE, SERVO_SENSE, SUPPLY and TONE pages
+ * use it, and main() does the same in sample(), outputs_off() and
+ * flash_busy().  main() steps it once a pass (outputs_step()), and
+ * outputs_hw.c renders the result on the pins.
  */
 extern outputs_t s_outputs;
 
@@ -289,11 +425,19 @@ extern outputs_t s_outputs;
  *
  * The control page consults
  * it before it arms; see heartbeat_init() in iomcu_can.c.
+ *
+ * Core 0 only.  main() samples the line each pass (heartbeat_edge()) and
+ * steps the monitor through safety_gate_step(); control_write() and the
+ * supply hooks of the programming ports and the servo node's files read
+ * it.  The logic analyser image defines its own (la_main.c).
  */
 extern heartbeat_mon_t s_beat;
 
 /**
  * @brief Requests this end has answered, published on the STATUS page.
+ *
+ * Core 0 only.  The transport counts it (can_serve() in iomcu_can.c,
+ * uart_answer() in iomcu_uart.c); sample() in main() copies it into STATUS.
  */
 extern uint32_t s_frames;
 
@@ -305,6 +449,11 @@ extern uint32_t s_frames;
  * carries in it (mcp2515_recv_next()), on the UART a frame the decoder
  * drops (link_uart_feed()), and on both a frame link_can_decode() refuses
  * (link_can_decode_counted()).  Wraps at 2^32.
+ *
+ * Core 0 only.  The transport counts it (iomcu_can.c, iomcu_uart.c);
+ * sample() in main() copies it into STATUS.  out_store.c has a variable of
+ * the same name of its own, a static flag for a refused flash window, which
+ * is not this count.
  */
 extern uint32_t s_refused;
 
@@ -313,8 +462,11 @@ extern uint32_t s_refused;
  * the page callbacks, which run inside can_service() and have no `now` of
  * their own.
  *
- * Read at the top of the loop and once more before its tail, and nowhere
- * else.  The second read is there because a flash window, with the store's
+ * Core 0 only.  Written by main() at boot, before the first frame can
+ * arrive, at the top of the loop and once more before its tail, and by the
+ * boot wait of supply_boot_off() (iomcu_sense.c), which runs before the
+ * loop; nowhere else.  The page handlers read it.  The second write in the
+ * loop is there because a flash window, with the store's
  * printf to a USB host after it, stops this core for longer than a pass
  * lasts.  See the loop for why that matters to what is measured after it.
  *
@@ -333,6 +485,10 @@ extern uint32_t s_now_ms;
  * @brief The main loop's pass times: main() begins each pass, can_service()
  * and can_report() time themselves, and the report reads and clears the
  * figures every 3s.
+ *
+ * Core 0 only.  main(), can_service(), uart_link_service() and
+ * can_report() write it; iomcu_report.c reads it.  The logic analyser image
+ * defines its own (la_main.c).
  */
 extern pass_stats_t s_pass;
 
@@ -340,17 +496,31 @@ extern pass_stats_t s_pass;
  * @brief The watchdog on the main loop (loop_watch.h): main() feeds it at
  * the top of each pass, STATUS reads its fault bit, and a CLEAR on the
  * CONTROL page takes the bit away.
+ *
+ * Core 0 only.  main() initialises, feeds and enables it, and the output
+ * store calls loop_watch_feed_window() through out_store_before_window()
+ * on this core; control_write() passes the CONTROL writes to
+ * loop_watch_control() and status_gate() reads the fault.  The logic
+ * analyser image defines its own (la_main.c).
  */
 extern loop_watch_t s_loop_watch;
 
 /**
  * @brief The heartbeat line's level at the last sample; see iomcu_can.c.
+ *
+ * Core 0 only.  heartbeat_init() sets it and heartbeat_edge() updates it,
+ * both in iomcu_can.c.
  */
 extern bool s_beat_level;
 
 /**
  * @brief The CAN controller, its echoes and its receive overruns;
  * see iomcu_can.c.
+ *
+ * Core 0 only.  s_can_up, s_can_echoes, s_can_overflows and s_can_txq belong
+ * to iomcu_can.c (can_start(), can_serve(), can_service(), can_drain(),
+ * can_snap() and can_wire_errors()); nothing else writes them.  Only the
+ * CAN transport uses them (iomcu_link.h).
  */
 extern bool     s_can_up;
 extern uint32_t s_can_echoes; /**< echo frames answered since power-up */
@@ -365,11 +535,18 @@ extern can_txq_t s_can_txq;
 /**
  * @brief When a frame was last taken out of the controller or the UART's
  * receive ring; see iomcu_can.c.
+ *
+ * Core 0 only.  can_serve() (iomcu_can.c) and uart_link_service()
+ * (iomcu_uart.c) write it; main() reads it for the quiet-bus guard before a
+ * flash window and passes it to rsn9_pass().
  */
 extern uint32_t s_last_rx_ms;
 
 /**
  * @brief The binding BIND_CFG and BIND_OUT hold prepared; see iomcu_bind.c.
+ *
+ * Core 0 only.  main() initialises it from s_state at boot; the BIND_CFG,
+ * BIND_OUT and BIND handlers in iomcu_bind.c own it afterwards.
  */
 extern out_stage_t s_stage;
 

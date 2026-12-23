@@ -141,7 +141,13 @@ uint16_t out_stage_held_crc_all(const out_stage_t *st)
     return (st != NULL) ? out_stage_crc_all(st->cfg, st->slots) : 0u;
 }
 
-/** @brief The bank's channels from before a commit. */
+/**
+ * @brief The bank's channels from before a commit.
+ *
+ * The four variables from here to s_next_slots are the scratch of one
+ * commit (take_both()).  They are not reentrant: the IOmcu's BIND handler
+ * commits on core 0, one at a time.
+ */
 static out_channel_t s_held[OUT_MAX_CHANNELS];
 /** @brief The CHAN_CFG pages in force before a commit. */
 static uint16_t s_prev[LINK_CC_ALL];

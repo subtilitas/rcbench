@@ -11,8 +11,8 @@ the build quantity times the row's placements per board.
 A row whose second source is Digi-Key, and a part off the board with its
 alternate, is read at Digi-Key's API (Product Information V4) with the
 owner's credentials: DIGIKEY_CLIENT_ID and DIGIKEY_CLIENT_SECRET in the
-environment, or the KEY=value file named by DIGIKEY_ENV_FILE, as
-tools/research/vendors.py reads them.  They are never printed.  A row held
+environment, or the KEY=value file named by DIGIKEY_ENV_FILE.  They are never
+printed.  A row held
 in the owner's personal library is checked by rule 6 and printed apart: the
 quantity the owner stated, with its date, at or above the need.  Its
 second source at Digi-Key is read as for any other row.

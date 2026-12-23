@@ -54,7 +54,7 @@ typedef enum {
     LA_GET_RUN,      /**< blocks to ask for                        */
     LA_GET_WAIT,     /**< the link is lost; waits for it           */
     LA_GET_DONE,     /**< whole, matching its CRC                  */
-    LA_GET_FAILED,   /**< stopped; la_get_end() says why           */
+    LA_GET_FAILED,   /**< stopped; la_get_why() says why           */
 } la_get_state_t;
 
 /** @brief Why a fetch stopped. */

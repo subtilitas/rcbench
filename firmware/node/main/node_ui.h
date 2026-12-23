@@ -2,8 +2,8 @@
  * @file node_ui.h
  * @brief The parts of the ES3C28P nodes' screens that every role shares:
  *        the colours, the key face, the boot splash and the foot row of
- *        buttons.  Pure C, under the host suite (test_node_ui,
- *        tools/render_node.py).  The display node's splash and SETUP
+ *        buttons.  Pure C, under the host suite (test_node_setup,
+ *        test_nui, tools/render_node.py).  The display node's splash and SETUP
  *        (node_setup_view.h) and the servo node's splash and MENU
  *        (node_srv_view.h) draw with it.
  *
