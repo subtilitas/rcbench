@@ -1483,6 +1483,12 @@ rcbench_suite(servo_node_drive)
 # rule, the stall rule and every end (servo_node_run.h).
 rcbench_suite(servo_node_steps)
 rcbench_suite(servo_node_limrun)
+# A node port set up for one run and given back.
+rcbench_suite(servo_node_prep)
+target_sources(test_servo_node_prep PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+target_include_directories(test_servo_node_prep PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(servo_node_runs)
 target_include_directories(test_servo_node_runs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

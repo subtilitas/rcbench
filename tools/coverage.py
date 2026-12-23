@@ -116,6 +116,7 @@ TRACKED = [
     "shared/ui/servo_node_drive.c",
     "shared/ui/servo_node_link.c",
     "shared/ui/servo_node_run.c",
+    "shared/ui/servo_node_prep.c",
     "shared/ui/servo_node_runs.c",
     "shared/ui/servo_node_ready.c",
     "shared/ui/prog_registry.c",

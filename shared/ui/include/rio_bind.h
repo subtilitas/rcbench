@@ -69,7 +69,22 @@ typedef enum {
     RIO_BIND_SLOTS = 0, /**< the binding: OUTPUTS and CHAN_CFG */
     RIO_BIND_PORT_ON,   /**< a programming port on a pin, FUNC SERVO PWM */
     RIO_BIND_PORT_OFF,  /**< a programming port without a pin */
+    RIO_BIND_REGS,      /**< the windows of blk, in their order, each taken
+                             or refused by itself; the first refused ends
+                             the job (servo_node_prep.h) */
 } rio_bind_kind_t;
+
+/** @brief A window of a register job, and the most of them. @{ */
+#define RIO_BIND_BLK_REGS 4u
+#define RIO_BIND_BLKS     4u
+/** @} */
+/** @brief One window: @p n registers of a page. */
+typedef struct {
+    uint8_t  page;                 /**< OUTPUTS, CHAN_CFG, their _HI, PROG */
+    uint8_t  off;                  /**< its first register */
+    uint8_t  n;                    /**< 1 to RIO_BIND_BLK_REGS */
+    uint16_t v[RIO_BIND_BLK_REGS]; /**< the values */
+} rio_bind_blk_t;
 
 /** @brief One binding to write. */
 typedef struct {
@@ -79,6 +94,8 @@ typedef struct {
     uint8_t   kind; /**< rio_bind_kind_t */
     uint8_t   port; /**< a port job's programming port, from 0 */
     uint8_t   gpio; /**< RIO_BIND_PORT_ON's pin */
+    uint8_t   blks; /**< RIO_BIND_REGS' windows */
+    rio_bind_blk_t blk[RIO_BIND_BLKS]; /**< they */
 } rio_bind_job_t;
 
 /** @brief What became of a job. */
