@@ -1138,6 +1138,14 @@ der ATT-Fehler 0x09, 0x0E oder 0x11. Der Ausgang am Modul bleibt dann ein.
   Auslösen der Schiene. Ab 150ms je Write dauern zwei Writes die 300ms des
   Moduls, und es hält PANEL LOST. Ab 500ms je Write kann ein AUS als überfällig
   gelten, obwohl das Modul es annimmt.
+- Ein SAFE geht vor einem fälligen KEEPALIVE. Hat das Modul es angenommen, geht
+  dieser KEEPALIVE vor dem nächsten AUS. Ein SAFE während der AUS kann auf einer
+  langsamen Verbindung dennoch in PANEL LOST enden: in der Host-Simulation ab
+  101ms je Write, und von 76 bis 99ms je Write, wenn es direkt nach dem ersten
+  AUS der Schiene am Ende eines TEST oder bei einem Auslösen der Schiene kommt.
+  Das Modul schaltet dann selbst alle Ausgänge aus. War es ARMED oder ein
+  Ausgang in seinem letzten Frame ein, nimmt das Panel es als Fehler: alle
+  Ausgänge des Prüfstands aus.
 - Das AUS der Schiene geht zuerst, und solange es scheitert als jedes zweite AUS
   erneut. Von den anderen geht ein nie gesendetes vor einem gescheiterten, und
   die gescheiterten wechseln sich ab: Ein Ausgang, dessen AUS scheitert, hält

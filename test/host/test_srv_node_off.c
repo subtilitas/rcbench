@@ -683,6 +683,35 @@ static void node_ms(rig_t *g, node_srv_pol_t *p)
     node_srv_pol_step(p, g->now, &o);
 }
 
+/* The three ways to a row of OFFs, @p ms a write, @p phase of the KEEPALIVE:
+ * 0 ALL PORTS OFF, 1 the end of a 9-channel TEST, 2 a rail trip. */
+static void offs_begin(rig_t *g, node_srv_pol_t *p, uint32_t ms, unsigned way,
+                       uint32_t phase)
+{
+    up(g);
+    node_srv_pol_init(p, g->now);
+    node_srv_pol_ble(p, g->now, true);
+    node_srv_pol_keepalive(p, g->now, false);
+    g->wr_delay = ms;
+    for (uint32_t t = 0; t < 1000u + phase; ++t) {
+        node_ms(g, p);
+    }
+    CHECK_EQ(p->panel, NODE_SRV_LINKED);
+    (void)node_srv_pol_events(p);
+    if (way == 2u) {
+        rail_trips(g);
+    } else {
+        if (way == 1u) {
+            CHECK(srv_node_safe(&g->c));
+            CHECK(srv_node_rail(&g->c, false));
+        }
+        for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
+            CHECK(srv_node_port(&g->c, k, false));
+        }
+    }
+    step(g);
+}
+
 /* ALL PORTS OFF, the end of a 9-channel TEST and a rail trip at every phase
  * of the KEEPALIVE before them: the node's own 300ms never end, the rail's
  * OFF is the first OFF, and none waits behind two KEEPALIVEs. */
@@ -693,29 +722,8 @@ TEST_CASE(a_keepalive_goes_between_the_offs_and_the_node_keeps_the_panel)
         for (unsigned way = 0; way < 3u; ++way) {
             for (uint32_t phase = 0; phase < 2u * k_ms[m]; phase += 7u) {
                 static rig_t g;
-                up(&g);
                 node_srv_pol_t p;
-                node_srv_pol_init(&p, g.now);
-                node_srv_pol_ble(&p, g.now, true);
-                node_srv_pol_keepalive(&p, g.now, false);
-                g.wr_delay = k_ms[m];
-                for (uint32_t t = 0; t < 1000u + phase; ++t) {
-                    node_ms(&g, &p);
-                }
-                CHECK_EQ(p.panel, NODE_SRV_LINKED);
-                (void)node_srv_pol_events(&p);
-                if (way == 2u) {
-                    rail_trips(&g);
-                } else {
-                    if (way == 1u) {
-                        CHECK(srv_node_safe(&g.c));
-                        CHECK(srv_node_rail(&g.c, false));
-                    }
-                    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-                        CHECK(srv_node_port(&g.c, k, false));
-                    }
-                }
-                step(&g);
+                offs_begin(&g, &p, k_ms[m], way, phase);
                 unsigned offs = 0u, kas = 0u;
                 for (uint32_t t = 0; t < 4000u && g.c.off_seen != 0u; ++t) {
                     node_ms(&g, &p);
@@ -733,6 +741,85 @@ TEST_CASE(a_keepalive_goes_between_the_offs_and_the_node_keeps_the_panel)
                 CHECK_EQ(node_srv_pol_events(&p) & NODE_SRV_EV_KA_LOST, 0u);
                 CHECK_EQ(p.panel, NODE_SRV_LINKED);
                 CHECK_EQ(srv_node_errors(&g.c), 0u);
+            }
+        }
+    }
+}
+
+/* The worst age of the KEEPALIVE on the node after a SAFE or a STOP. */
+typedef struct {
+    uint32_t in_ka;   /* asked with a KEEPALIVE in flight */
+    uint32_t rest;    /* asked with another write in flight */
+} worst_t;
+
+/* One SAFE (or STOP) asked at every third of a write in a row of OFFs, one ask a run.  It
+ * reaches the node behind the write in flight alone, and every OFF is taken
+ * also when the node has latched PANEL LOST. */
+static worst_t worst_ka(uint32_t ms, unsigned way, bool stop, uint32_t phase)
+{
+    static rig_t g;
+    node_srv_pol_t p;
+    worst_t w = { 0u, 0u };
+    offs_begin(&g, &p, ms, way, phase);
+    while (g.c.off_seen != 0u) {
+        static rig_t at;
+        at = g;
+        const node_srv_pol_t p_at = p;
+        const uint8_t op = stop ? RCNODE_OP_SRV_STOP : RCNODE_OP_SRV_SAFE;
+        const bool in_ka = g.wr_held && (g.c.wr_op == RCNODE_OP_SRV_KA
+                                         || g.c.wr_op == RCNODE_OP_SRV_KAT);
+        const uint32_t lands = (g.wr_held ? g.wr_due - g.now : 1u) + ms;
+        if (stop) {
+            panel_stops(&g);
+        } else {
+            CHECK(srv_node_safe(&g.c));
+        }
+        bool came = false;
+        uint32_t worst = 0u;
+        for (uint32_t t = 1; t <= 30u * ms && (t < 6u * ms || g.c.off_seen != 0u);
+             ++t) {
+            node_ms(&g, &p);
+            for (unsigned i = 0; i < g.nw; ++i) {
+                came = came || (g.w[i].op == op && t == lands);
+            }
+            const uint32_t age = g.now - p.ka_ms;
+            worst = age > worst ? age : worst;
+        }
+        CHECK(came);
+        CHECK_EQ(g.c.off_seen, 0u);
+        CHECK_EQ(srv_node_errors(&g.c), 0u);
+        CHECK(stop || (p.panel == NODE_SRV_PANEL_LOST) == (worst >= NODE_SRV_KA_MS));
+        uint32_t *const to = in_ka ? &w.in_ka : &w.rest;
+        *to = worst > *to ? worst : *to;
+        g = at;                             /* the same storage: its pointers hold */
+        p = p_at;
+        for (unsigned i = 0; i < ms / 3u; ++i) {
+            node_ms(&g, &p);
+        }
+    }
+    return w;
+}
+
+/* A SAFE or a STOP the node took lets the KEEPALIVE go next: with one in
+ * flight at the ask the next lands 2 writes behind it, not 3.  The other
+ * asks have the limits Nodes-servo.md states: 100ms a write, and 75ms for a
+ * SAFE behind the rail's first OFF. */
+TEST_CASE(a_safe_or_stop_among_the_offs_lets_the_keepalive_go_next)
+{
+    static const uint32_t k_ms[] = { 60u, 75u, 76u, 100u, 101u, 140u };
+    for (size_t m = 0; m < sizeof k_ms / sizeof k_ms[0]; ++m) {
+        const uint32_t ms = k_ms[m];
+        for (unsigned way = 0; way < 3u; ++way) {
+            for (unsigned stop = 0; stop < 2u; ++stop) {
+                for (uint32_t phase = 0; phase < ms; phase += ms / 2u) {
+                    const worst_t w = worst_ka(ms, way, stop != 0u, phase);
+                    /* STOP and the SAFE of the TEST's end or the trip: two
+                     * writes before it, the node stopped by the first. */
+                    const bool two = stop != 0u && way != 0u && ms > 100u;
+                    CHECK_EQ(w.in_ka >= NODE_SRV_KA_MS, two);
+                    const bool lost = ms > 100u || (ms == 76u && way != 0u);
+                    CHECK_EQ(w.rest >= NODE_SRV_KA_MS, lost);
+                }
             }
         }
     }
@@ -1011,6 +1098,7 @@ int main(void)
     RUN(an_off_taken_in_the_last_step_is_no_error);
     RUN(a_late_off_is_named_before_a_quiet_node);
     RUN(a_keepalive_goes_between_the_offs_and_the_node_keeps_the_panel);
+    RUN(a_safe_or_stop_among_the_offs_lets_the_keepalive_go_next);
     RUN(a_rail_off_goes_before_the_keepalive);
     RUN(the_longest_time_to_an_error_at_100ms_a_write);
     RUN(a_press_during_a_failing_stop_or_safe_does_not_wait);

@@ -189,12 +189,19 @@ void srv_node_off_sent(srv_node_t *c, uint32_t bits)
 void srv_node_off_took(srv_node_t *c, uint32_t now_ms)
 {
     const uint32_t took = off_in_flight(c);
+    const bool stop = c->wr_op == RCNODE_OP_SRV_STOP
+                      || c->wr_op == RCNODE_OP_SRV_SAFE;
+    if (stop) {
+        /* It took a write's time as an OFF does: the KEEPALIVE has its turn
+         * again.  Only one taken: with one that fails it would take every
+         * turn of the OFFs. */
+        c->ka_off = false;
+    }
     if (took != 0u) {
         c->off_seen &= ~took;
         c->off_late &= ~took;
         c->off_tried &= ~took;
-    } else if ((c->wr_op == RCNODE_OP_SRV_STOP || c->wr_op == RCNODE_OP_SRV_SAFE)
-               && c->off_stops < SRV_OFF_STOPS) {
+    } else if (stop && c->off_stops < SRV_OFF_STOPS) {
         ++c->off_stops;
     } else {
         return;
