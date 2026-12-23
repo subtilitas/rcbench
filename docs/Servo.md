@@ -2097,9 +2097,10 @@ A part that reads ON already is not asked again: a bench set up by hand
 runs the same steps. A failed step names itself in the alert band and on
 the first line, `PROG 5V FAILED: NO READ-BACK IN 1000ms`, `ARM FAILED:
 NOT ARMED IN 500ms`, `FAILSAFE CLEAR FAILED: STILL LATCHED AFTER 500ms`,
-`Supply refused to switch on: IOmcu failsafe latched. Hold ARM, then
-DISARM.` at once where FAULT 10, or a FAULT 01 read after the supply's
-ON, refuses PROG 5V or the PD mini, `<step> FAILED: <reason>` for a row that turns red on
+`Supply refused to switch on: IOmcu failsafe latched. Press STOP, then
+hold it 2s.` at once where a FAULT 01 read after the supply's ON refuses
+PROG 5V or the PD mini, `Supply refused to switch on: no heartbeat (FAULT
+10). Check stop button and heartbeat wire.` at once where FAULT 10 does, `<step> FAILED: <reason>` for a row that turns red on
 the way, `<step> FAILED: STOP` for a tap on the hold, a STOP or a touch
 loss. The failure's band goes when the screen is left. A red row names
 the step of its own part: a supply row names PROG 5V or PD MINI, `PROG 5V FAILED: PROGRAMMING: SERVO RAIL BELOW 4.8V` for a

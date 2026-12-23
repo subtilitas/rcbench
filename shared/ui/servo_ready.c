@@ -977,6 +977,17 @@ static const char *part_name(servo_seq_part_t p)
 }
 
 /**
+ * @brief Whether the IOmcu does not trust the heartbeat: its STATUS bit
+ *        LINK_FAULT_HEARTBEAT, as the band's FAULT 10.  No CLEAR lifts it.
+ * @return true then
+ */
+static bool far_line_out(void)
+{
+    return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)
+           != 0u;
+}
+
+/**
  * @brief The failure's line and the band: `PROG 5V FAILED: NO READ-BACK
  *        IN 1000ms`, the caller's refusal, STOP, `FAILSAFE CLEAR FAILED:
  *        STILL LATCHED AFTER 500ms`, or for a supply in the IOmcu's
@@ -992,7 +1003,8 @@ static void name_failure(const char *refused)
         /* The words the control task gives the IOmcu's refusal of the
          * supply's ON (supply_link_on_ended()). */
         snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), "%s",
-                 TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
+                 far_line_out() ? TR(ALERT_SUPPLY_REFUSED_BEAT)
+                                : TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
         s.rdy.fail = s.rdy.fail_buf;
         ui_router_set_alert(s.rdy.fail);
         s.rdy.fail_alert = ui_router_alert_number();
@@ -1083,17 +1095,6 @@ static void apply(const servo_seq_do_t *d, const char *refused)
 static bool far_latched(void)
 {
     return (ui_router_status()->faults & (uint16_t)LINK_FAULT_LINK_SILENT)
-           != 0u;
-}
-
-/**
- * @brief Whether the IOmcu does not trust the heartbeat: its STATUS bit
- *        LINK_FAULT_HEARTBEAT, as the band's FAULT 10.  No CLEAR lifts it.
- * @return true then
- */
-static bool far_line_out(void)
-{
-    return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)
            != 0u;
 }
 

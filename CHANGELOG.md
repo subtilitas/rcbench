@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- An ON of a supply that the IOmcu refuses in its failsafe (FAULT 01, after every restart of the
+  panel) names a way out that SUPPLY and RECEIVER have: press STOP, then hold it 2s. It named
+  ARM. With FAULT 10, which STOP does not clear, it names the stop button and the heartbeat
+  wire. PROG 5V ON tells the two apart as well; it said `the IOmcu has no heartbeat` for both
+  ([Problems and solutions](docs/Problems.md)).
 - The alert band shows in green, for 4s, that something asked for has worked: a plane saved,
   every position of a plane given its servo by SCAN, a MOTOR log renamed, a screenshot taken
   or saved, the IMU's accelerometer calibrated, a release's printer files written with none

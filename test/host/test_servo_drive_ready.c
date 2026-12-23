@@ -659,7 +659,7 @@ TEST_CASE(a_failsafe_read_after_the_on_fails_at_once_not_at_1000ms)
 /* A fault that is not the failsafe (OVERCURRENT, 02) asks no CLEAR: the
  * steps run as without it.  The heartbeat distrusted (FAULT 10, a pressed
  * emergency stop or an open wire) asks no CLEAR either, which would not
- * lift it: the steps fail at once naming the failsafe, the PD mini's ON
+ * lift it: the steps fail at once naming the heartbeat, the PD mini's ON
  * never asked. */
 TEST_CASE(other_faults_take_no_clear_and_fault_10_refuses_at_once)
 {
@@ -689,7 +689,7 @@ TEST_CASE(other_faults_take_no_clear_and_fault_10_refuses_at_once)
     CHECK_EQ(ra.pd_ons, 0u);
     CHECK_EQ(ra.refused, 0u);
     CHECK_EQ(ra.arms, 0u);
-    CHECK_STR_EQ(nn(svs_seq_failure()), TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
+    CHECK_STR_EQ(nn(svs_seq_failure()), TR(ALERT_SUPPLY_REFUSED_BEAT));
     no_failsafe();
 }
 
