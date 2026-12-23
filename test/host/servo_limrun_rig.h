@@ -101,6 +101,13 @@ typedef struct {
     bool enc;
     bool neg;                    /* the shunt fitted the other way round  */
 
+    /* the asks (servo_ask.h) */
+    bool axes;                   /* the node's axes: X the angle, Y half   */
+    bool restless;               /* the angle is never still              */
+    servo_ident_t ident;         /* what the servo tells of itself        */
+    bool one_family;             /* it answers as answers_as alone        */
+    uint8_t answers_as;
+
     /* the supply */
     servo_test_reading_t sup;
     bool sup_feed;
@@ -264,9 +271,16 @@ static inline void programmer(void)
         }
         return;
     }
+    if (op == OP_CONNECT && g.one_family
+        && g.run.cfg.family != g.answers_as) {
+        ++g.connects;
+        servo_limrun_no_servo(&g.run, g.now);
+        return;
+    }
     if (op == OP_CONNECT) {
         servo_limrun_servo_t sv;
         memset(&sv, 0, sizeof(sv));
+        sv.ident = g.ident;
         sv.ok = !g.not_kst;
         sv.angle[0] = reg_get(KST_F_LEFT_ANGLE);
         sv.angle[1] = reg_get(KST_F_RIGHT_ANGLE);
@@ -498,6 +512,10 @@ static inline void tick(void)
         in.safe = g.safe;
         in.enc_valid = g.enc;
         in.enc_deg = (g.servo.position_us - (float)CENTER) * 0.09f;
+        in.still_ms = g.restless ? 0u : 1000u;
+        in.axes = g.axes;
+        in.raw_deg[0] = in.enc_deg;
+        in.raw_deg[1] = 0.5f * in.enc_deg;
         servo_limrun_step(&g.run, g.now, &in, &d);
         take(&d);
         if (servo_limrun_running(&g.run)) {

@@ -200,6 +200,22 @@
  *   - PASS: both sides within the tolerance, each measured after the last
  *     write.
  *
+ * The asks (cfg.ask, servo_ask.h), off in a zeroed configuration:
+ *
+ *   - The first move (phase FIRST), before the read session: the servo held
+ *     at PULSE CENTER by a measure's rule, then servo_ask_move_us() by the
+ *     ramp and held by the same rule; not still in servo_rauto_wait_ms()
+ *     ends the run as a measure does.  The servo stands there, the pulse on
+ *     and the guards acting (phase ASK_MOVE), until servo_rauto_answer().
+ *   - The comparison (phase ASK_SERVO), in the read session before the pulse
+ *     write: only where the servo read differs.
+ *   - The families (cfg.ask.more): a read session no servo answers leaves
+ *     the port and connects as the next family; cfg.family is then that
+ *     one.  A Hitec servo read with a margin set ends the run as FAIL
+ *     (SERVO_RAUTO_WHY_RESERVE), nothing written.
+ *   - An answer to end it, and none within SERVO_ASK_MS, end the run as
+ *     ABORTED (SERVO_TEST_AB_DECLINED, SERVO_TEST_AB_NO_ANSWER).
+ *
  * Every end lets the servo go and asks SAFE, and switches the output off;
  * an end inside the programmer's session that is no abort (a read that is
  * no servo) asks LEAVE in place of the output off, so the port comes
@@ -239,6 +255,7 @@
 #include <stdint.h>
 
 #include "servo_angle.h"
+#include "servo_ask.h"
 #include "servo_gap.h"
 #include "servo_limit.h"
 #include "servo_limrun.h"
@@ -337,6 +354,8 @@ typedef struct {
                                    window */
     uint32_t bench_ms;        /**< as servo_limrun_cfg_t's */
     uint32_t win_stale_ms;    /**< as servo_limrun_cfg_t's */
+    servo_ask_cfg_t ask;      /**< what it asks before it writes; zeroed
+                                   nothing */
     /* For the report only. */
     char     dut[24];         /**< DUT NAME */
     char     servo_id[24];    /**< the labelled servo's id; "" for none */
@@ -369,6 +388,7 @@ typedef struct {
                                    position counts, the travel's origin;
                                    else 0 */
     char     backup[16];      /**< the backup file; "" for memory only */
+    servo_ident_t ident;      /**< what it tells of itself */
 } servo_rauto_servo_t;
 
 /** @brief What the caller knows each step. */
@@ -381,6 +401,9 @@ typedef struct {
                                    IMU, the still time of the axis read */
     uint32_t settle_ms;       /**< the angle source's filter may take this
                                    much longer to settle, ms; 0 none */
+    bool  axes;               /**< raw_deg holds the angle node's axes */
+    float raw_deg[2];         /**< its angle about X and Y before NODE
+                                   SIGN, ° */
 } servo_rauto_in_t;
 
 /** @brief What the run wants done. */
@@ -409,6 +432,7 @@ typedef enum {
     SERVO_RAUTO_PH_WRITE, SERVO_RAUTO_PH_LEAVE, SERVO_RAUTO_PH_ARM,
     SERVO_RAUTO_PH_CHECK, SERVO_RAUTO_PH_VERIFY, SERVO_RAUTO_PH_APPROACH,
     SERVO_RAUTO_PH_SEARCH, SERVO_RAUTO_PH_RETURN,
+    SERVO_RAUTO_PH_FIRST, SERVO_RAUTO_PH_ASK_MOVE, SERVO_RAUTO_PH_ASK_SERVO,
 } servo_rauto_phase_t;
 /** @brief How a run ended. */
 typedef enum { SERVO_RAUTO_PASS = 0, SERVO_RAUTO_FAIL, SERVO_RAUTO_ABORTED } servo_rauto_verdict_t;
@@ -422,6 +446,7 @@ typedef enum {
     SERVO_RAUTO_WHY_NO_EFFECT, SERVO_RAUTO_WHY_CAP, SERVO_RAUTO_WHY_VERIFY,
     SERVO_RAUTO_WHY_STOP,
     SERVO_RAUTO_WHY_NEUTRAL,
+    SERVO_RAUTO_WHY_RESERVE,
     SERVO_RAUTO_WHY_COUNT,
 } servo_rauto_why_t;
 
@@ -594,6 +619,7 @@ typedef struct {
     uint16_t stop_us;                 /**< SERVO_RAUTO_WHY_STOP: the end */
     servo_rauto_srow_t srow[SERVO_RAUTO_SEARCH_MAX]; /**< positions judged */
     uint16_t srow_n;                  /**< rows recorded */
+    servo_ask_t ask;                  /**< the asks (servo_ask.h) */
 } servo_rauto_t;
 
 /**
@@ -675,8 +701,8 @@ bool servo_rauto_widen(const servo_rauto_t *r, uint16_t prof_us[2]);
  *          below 2000us, a settling window above
  *          SERVO_SETTLE_WIN_MAX_MS or one without a band above 0, or
  *          RUNNING; also for
- *          NULL, a family not in servo_rauto_family_t, and a center not
- *          strictly between 1000us and 2000us.
+ *          NULL, a family not in servo_rauto_family_t, cfg->ask.more
+ *          included, and a center not strictly between 1000us and 2000us.
  */
 bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg, uint32_t now_ms);
 /**
@@ -759,6 +785,19 @@ void servo_rauto_step(servo_rauto_t *r, uint32_t now_ms, const servo_rauto_in_t 
  */
 void servo_rauto_abort(servo_rauto_t *r, servo_test_abort_t why, uint32_t now_ms);
 /**
+ * @brief The caller's answer to the ask that waits (servo_ask_kind_t in
+ *        r->ask.kind).
+ * @param r      Run state.
+ * @param kind   The ask it answers; another than the one waiting is no
+ *               answer.
+ * @param go_on  true goes on; false ends the run as ABORTED
+ *               (SERVO_TEST_AB_DECLINED).
+ * @param now_ms Time, ms.
+ * @return whether the ask was waiting.
+ */
+bool servo_rauto_answer(servo_rauto_t *r, servo_ask_kind_t kind, bool go_on,
+                        uint32_t now_ms);
+/**
  * @brief The supply changed under the run outside a session: it answers
  *        where it did not at the start, its output went on, or its set
  *        points moved.  The run ends as ABORTED with WHY_SUPPLY, the limit
@@ -785,14 +824,14 @@ uint32_t servo_rauto_wait_ms(const servo_rauto_t *r);
  * @brief The run asked SAFE or ARMED and waits for it, or holds the
  *        programmer: a disarm then is its own.
  * @param r Run state; NULL gives false.
- * @return true in SAFE after SAFE was asked, READ, CONNECT, WRITE, LEAVE
- *         and ARM.
+ * @return true in SAFE after SAFE was asked, READ, ASK_SERVO, CONNECT,
+ *         WRITE, LEAVE and ARM.
  */
 bool servo_rauto_switching(const servo_rauto_t *r);
 /**
  * @brief The run holds the programmer.
  * @param r Run state; NULL gives false.
- * @return true in READ, CONNECT, WRITE and LEAVE.
+ * @return true in READ, ASK_SERVO, CONNECT, WRITE and LEAVE.
  */
 bool servo_rauto_programming(const servo_rauto_t *r);
 /**

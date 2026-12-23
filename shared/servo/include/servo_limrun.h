@@ -169,6 +169,26 @@
  * no servo of the family ends the run as SERVO_LIMRUN_WHY_NOT_KST or
  * SERVO_LIMRUN_WHY_NOT_HITEC.
  *
+ * The asks (cfg.ask, servo_ask.h), off in a zeroed configuration.  The
+ * first move comes before the read session, or before the search of a run
+ * that reads nothing, and needs an angle source (cfg.enc_on): PULSE CENTER,
+ * the angle once still for SERVO_ASK_STILL_MS, servo_ask_move_us() by the
+ * ramp, the angle again (phase FIRST), then the wait for
+ * servo_limrun_answer() (phase ASK_MOVE); an angle not still in
+ * SERVO_ASK_WAIT_MS ends the run (SERVO_LIMRUN_WHY_NOT_STILL).  The
+ * comparison (phase ASK_SERVO) comes in the read session of a run that is to
+ * write (cfg.program, cfg.set_pulses), and only where the servo differs.  A
+ * read session no servo answers goes on with the next of cfg.ask.more,
+ * which cfg.family then is.
+ *
+ * The center (cfg.center_only): no search, no session and no file.  The
+ * servo is brought to PULSE CENTER by the ramp and held there (phase CENTER)
+ * until it rests: SERVO_LIMRUN_RETURN_MS after the ramp's last pulse the
+ * window means stay within SERVO_CENTER_REST_MA of each other for
+ * SERVO_CENTER_REST_MS.  Then the run ends as FOUND, the output off and SAFE
+ * asked in the same step.  Not at rest in SERVO_CENTER_MAX_MS it ends as
+ * ABORTED (SERVO_LIMRUN_WHY_NOT_AT_REST).  Every protection above holds.
+ *
  * Pure: fed windows, the programmer's results and the clock, it moves
  * nothing itself.  Its files leave through an outbox (servo_limrun_peek()):
  * LIMITnnn.CSV, one row a position a search judged (servo_limrun_rows.c),
@@ -184,6 +204,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "servo_ask.h"
 #include "servo_limit.h"
 #include "servo_ramp.h"
 #include "servo_test.h"
@@ -249,6 +270,14 @@ extern "C" {
  * lithium cell's rail, 3.0V to 4.2V, still starts.  The voltage a given servo
  * stops moving at is not measured. */
 #define SERVO_LIMRUN_RAIL_MIN_MV  3000
+/** @brief The center run: the servo rests while the window means stay within
+ *         this of each other, mA.  Chosen, not measured: a holding servo's
+ *         steps lie under it, a servo that travels draws more. */
+#define SERVO_CENTER_REST_MA      100
+#define SERVO_CENTER_REST_MS      500u  /**< ... for this long, ms */
+/** @brief The center run ends without a rest after this long from the ramp's
+ *         last pulse, ms. */
+#define SERVO_CENTER_MAX_MS       5000u
 /** @brief The programmer's supply of every LIMIT RUN and RUDDER AUTO
  *         session, KST/CHASERVO and Hitec alike, mV: 5.0V, whatever the
  *         KST and HITEC pages' Programming voltage (SET_SERVO_PROG_V)
@@ -314,6 +343,9 @@ typedef struct {
     uint32_t win_stale_ms; /**< the meter's silence: 0 is
                                SERVO_LIMRUN_WIN_STALE_MS; a servo node
                                port's run takes the node's 300ms */
+    servo_ask_cfg_t ask;  /**< what it asks before it writes; zeroed
+                               nothing                                  */
+    bool     center_only; /**< PULSE CENTER and off; without read      */
 
     /* For the report only. */
     char     dut[24];  /**< the servo's name, for the report */
@@ -360,6 +392,7 @@ typedef struct {
     /** @brief The file the values before the run are backed up in; "" for the
      *         panel's memory only. */
     char     backup[16];
+    servo_ident_t ident;  /**< what it tells of itself                    */
 } servo_limrun_servo_t;
 
 /** @brief What the caller knows each step. */
@@ -368,6 +401,10 @@ typedef struct {
     bool  safe;           /**< the bench is SAFE, no ARM on its way       */
     bool  enc_valid;      /**< the AS5600 has an angle                    */
     float enc_deg;        /**< that angle from ENC CENTER                 */
+    uint16_t still_ms;    /**< the angle still this long, ms: for the first
+                               move alone                                 */
+    bool  axes;           /**< raw_deg holds the angle node's axes        */
+    float raw_deg[2];     /**< its angle about X and Y before NODE SIGN, ° */
 } servo_limrun_in_t;
 
 /** @brief What the run wants done. */
@@ -413,6 +450,10 @@ typedef enum {
     SERVO_LIMRUN_PH_CHECK,      /**< both sides searched at the end      */
     SERVO_LIMRUN_PH_RETURN,     /**< the run found what it was to find: the
                                      servo back to PULSE CENTER          */
+    SERVO_LIMRUN_PH_FIRST,      /**< the first move (servo_ask.h)        */
+    SERVO_LIMRUN_PH_ASK_MOVE,   /**< its ask waits                       */
+    SERVO_LIMRUN_PH_ASK_SERVO,  /**< the comparison's ask waits          */
+    SERVO_LIMRUN_PH_CENTER,     /**< cfg.center_only: to rest            */
 } servo_limrun_phase_t;
 
 /** @brief How a limit run ended. */
@@ -453,6 +494,8 @@ typedef enum {
     SERVO_LIMRUN_WHY_RANGE,         /**< PULSE LOWER to PULSE UPPER not
                                          inside PULSE MIN to PULSE MAX    */
     SERVO_LIMRUN_WHY_NOT_HITEC,     /**< no Hitec servo read              */
+    SERVO_LIMRUN_WHY_NOT_STILL,     /**< the first move: no still angle   */
+    SERVO_LIMRUN_WHY_NOT_AT_REST,   /**< the center run: no rest          */
     SERVO_LIMRUN_WHY_COUNT
 } servo_limrun_why_t;
 
@@ -611,6 +654,11 @@ typedef struct {
     char     scratch[SERVO_TEST_LINE_MAX];  /**< the line being handed out */
 
     servo_limrun_do_t pend;  /**< the calls owed to the caller */
+
+    servo_ask_t ask;        /**< the asks (servo_ask.h)                   */
+    bool     resting;       /**< PH_CENTER: rest_ma and rest_ms hold      */
+    int32_t  rest_ma[2];    /**< the least and the most window mean since */
+    uint32_t rest_ms;       /**< since when, ms                           */
 } servo_limrun_t;
 
 /**
@@ -630,7 +678,10 @@ void servo_limrun_init(servo_limrun_t *r);
  * @return true when the run started; false for a NULL r or cfg, a run already
  *        RUNNING, a center not strictly between min_us and max_us, program
  *        or set_pulses without read, a family not in servo_limrun_family_t,
- *        or set_pulses with a family other than SERVO_LIMRUN_FAM_KST.
+ *        set_pulses with a family other than SERVO_LIMRUN_FAM_KST, a
+ *        cfg->ask.more past the families or with set_pulses, a first move
+ *        without enc_on, or
+ *        center_only with read or a first move.
  */
 bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
                         uint32_t now_ms);
@@ -719,6 +770,20 @@ void servo_limrun_pulsed(servo_limrun_t *r, bool ok,
  * @param now_ms Time of the answer, ms.
  */
 void servo_limrun_left(servo_limrun_t *r, bool ok, uint32_t now_ms);
+
+/**
+ * @brief The caller's answer to the ask that waits (servo_ask_kind_t in
+ *        r->ask.kind).
+ *
+ * @param r      Run state.
+ * @param kind   The ask it answers; another than the one waiting is no answer.
+ * @param go_on  true goes on; false ends the run as ABORTED
+ *        (SERVO_TEST_AB_DECLINED).
+ * @param now_ms Time, ms.
+ * @return whether the ask was waiting.
+ */
+bool servo_limrun_answer(servo_limrun_t *r, servo_ask_kind_t kind, bool go_on,
+                         uint32_t now_ms);
 
 /**
  * @brief The caller will not hand the programmer's CONNECT a PD mini that the

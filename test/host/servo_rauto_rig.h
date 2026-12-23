@@ -105,6 +105,13 @@ typedef struct {
     bool not_servo;
     bool pulses_lost;
 
+    /* the asks (servo_ask.h) */
+    bool     axes;               /* the node's axes: X the angle negated,
+                                    Y a tenth of it                       */
+    servo_ident_t ident;         /* what the servo tells of itself        */
+    bool     one_family;         /* it answers as answers_as alone        */
+    uint8_t  answers_as;
+
     /* the outbox */
     char report[16384];
     size_t report_len;
@@ -250,7 +257,8 @@ static inline void programmer(void)
             servo_rauto_refused(&g.run, g.now);
             return;
         }
-        if (g.connects == g.no_servo_at) {
+        if (g.connects == g.no_servo_at
+            || (g.one_family && g.run.cfg.family != g.answers_as)) {
             servo_rauto_no_servo(&g.run, g.now);
             return;
         }
@@ -265,7 +273,8 @@ static inline void programmer(void)
         sv.lo = g.lo;
         sv.hi = g.hi;
         sv.reversion = g.reversion;
-        sv.mid = (g.cfg.family == SERVO_RAUTO_FAM_HITEC_D && !g.no_mid)
+        sv.ident = g.ident;
+        sv.mid = (g.run.cfg.family == SERVO_RAUTO_FAM_HITEC_D && !g.no_mid)
                      ? 8192u : 0u;
         memcpy(sv.pulse_dus, g.pulses, sizeof(sv.pulse_dus));
         servo_rauto_connected(&g.run, &sv, g.now);
@@ -468,6 +477,9 @@ static inline servo_rauto_in_t rig_in(void)
     in.angle_deg = g.angle;
     in.still_ms = still_ms();
     in.settle_ms = g.settle_ms;
+    in.axes = g.axes;
+    in.raw_deg[0] = -g.angle;
+    in.raw_deg[1] = 0.1f * g.angle;
     return in;
 }
 

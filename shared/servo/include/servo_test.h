@@ -570,6 +570,9 @@ typedef enum {
                                      page tunnel cut: no answer in 1000ms */
     SERVO_TEST_AB_SNODE_RANGE,  /**< a pulse past the node channel's
                                      CHAN_CFG range                      */
+    /* The asks of LIMIT RUN and RUDDER AUTO (servo_ask.h). */
+    SERVO_TEST_AB_DECLINED,     /**< the answer was to end it            */
+    SERVO_TEST_AB_NO_ANSWER,    /**< none came within SERVO_ASK_MS       */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 

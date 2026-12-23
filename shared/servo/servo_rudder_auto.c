@@ -48,24 +48,26 @@ bool servo_rauto_running(const servo_rauto_t *r)
 /**
  * @brief The phases that hold the programmer.
  * @param ph The phase.
- * @return true for READ, CONNECT, WRITE and LEAVE.
+ * @return true for READ, ASK_SERVO, CONNECT, WRITE and LEAVE.
  */
 static bool prog_phase(servo_rauto_phase_t ph)
 {
     return ph == SERVO_RAUTO_PH_READ || ph == SERVO_RAUTO_PH_CONNECT
-        || ph == SERVO_RAUTO_PH_WRITE || ph == SERVO_RAUTO_PH_LEAVE;
+        || ph == SERVO_RAUTO_PH_WRITE || ph == SERVO_RAUTO_PH_LEAVE
+        || ph == SERVO_RAUTO_PH_ASK_SERVO;
 }
 
 /**
  * @brief The phases that measure: the servo driven to a pulse.
  * @param ph The phase.
- * @return true for MOVE, SETTLE, CHECK and VERIFY.
+ * @return true for MOVE, SETTLE, CHECK, VERIFY, APPROACH, SEARCH and FIRST.
  */
 static bool measuring(servo_rauto_phase_t ph)
 {
     return ph == SERVO_RAUTO_PH_MOVE || ph == SERVO_RAUTO_PH_SETTLE
         || ph == SERVO_RAUTO_PH_CHECK || ph == SERVO_RAUTO_PH_VERIFY
-        || ph == SERVO_RAUTO_PH_APPROACH || ph == SERVO_RAUTO_PH_SEARCH;
+        || ph == SERVO_RAUTO_PH_APPROACH || ph == SERVO_RAUTO_PH_SEARCH
+        || ph == SERVO_RAUTO_PH_FIRST;
 }
 
 bool servo_rauto_switching(const servo_rauto_t *r)
@@ -199,6 +201,7 @@ static void finish(servo_rauto_t *r, servo_rauto_verdict_t v,
         r->in_flight    = false;
     }
     r->state   = SERVO_RAUTO_DONE;
+    r->ask.kind = (uint8_t)SERVO_ASK_NONE;
     r->return_cut = v == SERVO_RAUTO_ABORTED
                     && r->phase == SERVO_RAUTO_PH_RETURN
                     && !servo_rauto_why_error(why, r->test_why);
@@ -799,6 +802,38 @@ static void measure_step(servo_rauto_t *r, uint32_t now_ms,
     }
 }
 
+/**
+ * @brief The first move's step (phase FIRST): the angle at PULSE CENTER, the
+ *        move, the angle there, and the ask waits.
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ * @param in     What the caller knows.
+ */
+static void first_step(servo_rauto_t *r, uint32_t now_ms,
+                       const servo_rauto_in_t *in)
+{
+    if (servo_ramp_moving(&r->ramp)) {
+        return;
+    }
+    if (!rauto_still(r, now_ms, in)) {
+        if (due(now_ms, r->move_ms, servo_rauto_wait_ms(r))) {
+            fail(r, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
+        }
+        return;
+    }
+    if (!r->ask.out) {
+        servo_ask_center(&r->ask, in->angle_deg, in->axes, in->raw_deg);
+        rauto_command(r, SERVO_RAUTO_PH_FIRST,
+                      servo_ask_move_us(r->cfg.center_us, r->cfg.max_us),
+                      now_ms);
+        return;
+    }
+    servo_ask_moved(&r->ask, r->cfg.center_us, r->cmd_us, in->angle_deg,
+                    in->axes, in->raw_deg, now_ms);
+    r->phase    = SERVO_RAUTO_PH_ASK_MOVE;
+    r->phase_ms = now_ms;
+}
+
 uint32_t servo_rauto_wait_ms(const servo_rauto_t *r)
 {
     if (r == NULL) {
@@ -843,6 +878,12 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
         || (cfg->settle_win_ms > 0u && !(cfg->settle_band_deg > 0.0f))) {
         return false;
     }
+    for (unsigned k = 0; k < cfg->ask.more_n; ++k) {
+        if (cfg->ask.more_n > 2u
+            || cfg->ask.more[k] > (uint8_t)SERVO_RAUTO_FAM_HITEC_C) {
+            return false;
+        }
+    }
     for (int s = 0; s < 2; ++s) {
         /* 0.1° less half a float step, so 0.1 typed is taken. */
         if (!(cfg->target_deg[s] >= 0.0999f && cfg->target_deg[s] <= 90.0f)) {
@@ -867,6 +908,10 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
      * the pulse range (servo_rauto_kst_pulses()). */
     r->goal_deg[0] = cfg->target_deg[0];
     r->goal_deg[1] = cfg->target_deg[1];
+    if (cfg->ask.move) {
+        rauto_command(r, SERVO_RAUTO_PH_FIRST, cfg->center_us, now_ms);
+        return true;
+    }
     go_safe(r, now_ms);
     return true;
 }
@@ -889,11 +934,12 @@ static int32_t mag(int16_t ma)
  */
 static void stalled(servo_rauto_t *r, uint32_t now_ms)
 {
-    /* The verify pass's center and an approach have no goal to bind
-     * short of; the return measures nothing (measuring()). */
+    /* The verify pass's center, an approach and the first move have no
+     * goal to bind short of; the return measures nothing (measuring()). */
     const bool no_goal = (r->phase == SERVO_RAUTO_PH_VERIFY && r->vstep >= 2u)
                          || r->phase == SERVO_RAUTO_PH_APPROACH
-                         || r->phase == SERVO_RAUTO_PH_SEARCH;
+                         || r->phase == SERVO_RAUTO_PH_SEARCH
+                         || r->phase == SERVO_RAUTO_PH_FIRST;
     if (measuring(r->phase) && r->angle_valid && !no_goal) {
         const uint8_t s = r->side;
         const float along = r->sign[s] != 0
@@ -992,8 +1038,34 @@ static void mark_programmed(servo_rauto_t *r)
 }
 
 /**
- * @brief The read session's CONNECT: the servo as it is, then the pulse
- *        write (KST) or LEAVE.
+ * @brief The servo is read and is the one to write: the pulse write (KST)
+ *        or LEAVE.
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ */
+static void read_on(servo_rauto_t *r, uint32_t now_ms)
+{
+    if (r->cfg.family == SERVO_RAUTO_FAM_KST) {
+        const uint16_t *now = r->servo.pulse_dus;
+        uint16_t p[2];
+        servo_rauto_kst_pulses(r->cfg.margin_pct, now[0], p);
+        if (now[1] != p[0] || now[2] != p[1]) {
+            r->pulse_op = true;
+            r->phase    = SERVO_RAUTO_PH_WRITE;
+            r->phase_ms = now_ms;
+            r->pend.pulses       = true;
+            r->pend.pulse_dus[0] = p[0];
+            r->pend.pulse_dus[1] = p[1];
+            return;
+        }
+        r->pulses_held = true;
+    }
+    ask_leave(r, now_ms);
+}
+
+/**
+ * @brief The read session's CONNECT: the servo as it is, held against the
+ *        one expected where the run is to (servo_ask.h), then read_on().
  * @param r      Run state.
  * @param sv     The servo read.
  * @param now_ms Time, ms.
@@ -1018,6 +1090,12 @@ static void first_read(servo_rauto_t *r, const servo_rauto_servo_t *sv,
         fail(r, SERVO_RAUTO_WHY_NEUTRAL, now_ms);
         return;
     }
+    if (r->cfg.family != SERVO_RAUTO_FAM_KST && r->cfg.margin_pct > 0u) {
+        /* Found among the families tried: no pulse registers to hold a
+         * reserve. */
+        fail(r, SERVO_RAUTO_WHY_RESERVE, now_ms);
+        return;
+    }
     r->read_once = true;
     r->servo     = *sv;
     if (r->cfg.family == SERVO_RAUTO_FAM_HITEC_D && !sv->reversion) {
@@ -1029,21 +1107,31 @@ static void first_read(servo_rauto_t *r, const servo_rauto_servo_t *sv,
     r->cur[0]    = sv->value[0];
     r->cur[1]    = sv->value[1];
     memcpy(r->pulse_now, sv->pulse_dus, sizeof(r->pulse_now));
-    if (r->cfg.family == SERVO_RAUTO_FAM_KST) {
-        uint16_t p[2];
-        servo_rauto_kst_pulses(r->cfg.margin_pct, sv->pulse_dus[0], p);
-        if (sv->pulse_dus[1] != p[0] || sv->pulse_dus[2] != p[1]) {
-            r->pulse_op = true;
-            r->phase    = SERVO_RAUTO_PH_WRITE;
-            r->phase_ms = now_ms;
-            r->pend.pulses       = true;
-            r->pend.pulse_dus[0] = p[0];
-            r->pend.pulse_dus[1] = p[1];
-            return;
-        }
-        r->pulses_held = true;
+    if (servo_ask_servo(&r->ask, &r->cfg.ask, r->cfg.servo_id, &sv->ident,
+                        now_ms)) {
+        r->phase    = SERVO_RAUTO_PH_ASK_SERVO;
+        r->phase_ms = now_ms;
+        return;
     }
-    ask_leave(r, now_ms);
+    read_on(r, now_ms);
+}
+
+bool servo_rauto_answer(servo_rauto_t *r, servo_ask_kind_t kind, bool go_on,
+                        uint32_t now_ms)
+{
+    if (!servo_rauto_running(r) || kind == SERVO_ASK_NONE
+        || r->ask.kind != (uint8_t)kind) {
+        return false;
+    }
+    r->ask.kind = (uint8_t)SERVO_ASK_NONE;
+    if (!go_on) {
+        servo_rauto_abort(r, SERVO_TEST_AB_DECLINED, now_ms);
+    } else if (kind == SERVO_ASK_MOVE) {
+        go_safe(r, now_ms);
+    } else {
+        read_on(r, now_ms);
+    }
+    return true;
 }
 
 void servo_rauto_connected(servo_rauto_t *r, const servo_rauto_servo_t *sv,
@@ -1153,6 +1241,15 @@ void servo_rauto_left(servo_rauto_t *r, bool ok, uint32_t now_ms)
         abort_why(r, SERVO_RAUTO_WHY_PROG, now_ms);
         return;
     }
+    if (r->ask.again) {
+        /* No servo answered as the family before: the next one. */
+        r->ask.again    = false;
+        r->cfg.family   = r->cfg.ask.more[r->ask.more_at++];
+        r->phase        = SERVO_RAUTO_PH_READ;
+        r->phase_ms     = now_ms;
+        r->pend.connect = true;
+        return;
+    }
     r->phase    = SERVO_RAUTO_PH_ARM;
     r->phase_ms = now_ms;
     r->pend.arm = true;
@@ -1176,7 +1273,11 @@ void servo_rauto_no_servo(servo_rauto_t *r, uint32_t now_ms)
     if (!servo_rauto_running(r)) {
         return;
     }
-    if (r->phase == SERVO_RAUTO_PH_READ) {
+    if (r->phase == SERVO_RAUTO_PH_READ
+        && r->ask.more_at < r->cfg.ask.more_n) {
+        r->ask.again = true;
+        ask_leave(r, now_ms);
+    } else if (r->phase == SERVO_RAUTO_PH_READ) {
         fail(r, SERVO_RAUTO_WHY_NO_SERVO, now_ms);
     } else if (r->phase == SERVO_RAUTO_PH_CONNECT) {
         servo_rauto_refused(r, now_ms);
@@ -1238,6 +1339,21 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
             servo_rauto_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
         } else {
             rauto_search_step(r, now_ms, in);
+        }
+        break;
+    case SERVO_RAUTO_PH_FIRST:
+        if (!in->live) {
+            servo_rauto_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
+        } else {
+            first_step(r, now_ms, in);
+        }
+        break;
+    case SERVO_RAUTO_PH_ASK_MOVE:
+    case SERVO_RAUTO_PH_ASK_SERVO:
+        if (r->phase == SERVO_RAUTO_PH_ASK_MOVE && !in->live) {
+            servo_rauto_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
+        } else if (servo_ask_late(&r->ask, now_ms)) {
+            servo_rauto_abort(r, SERVO_TEST_AB_NO_ANSWER, now_ms);
         }
         break;
     case SERVO_RAUTO_PH_RETURN:

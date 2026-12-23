@@ -43,6 +43,7 @@ bool servo_limrun_switching(const servo_limrun_t *r)
     return servo_limrun_running(r)
         && ((r->phase == SERVO_LIMRUN_PH_SAFE && r->safe_asked)
             || r->phase == SERVO_LIMRUN_PH_CONNECT
+            || r->phase == SERVO_LIMRUN_PH_ASK_SERVO
             || r->phase == SERVO_LIMRUN_PH_WRITE
             || r->phase == SERVO_LIMRUN_PH_LEAVE
             || r->phase == SERVO_LIMRUN_PH_ARM);
@@ -52,6 +53,7 @@ bool servo_limrun_programming(const servo_limrun_t *r)
 {
     return servo_limrun_running(r)
         && (r->phase == SERVO_LIMRUN_PH_CONNECT
+            || r->phase == SERVO_LIMRUN_PH_ASK_SERVO
             || r->phase == SERVO_LIMRUN_PH_WRITE
             || r->phase == SERVO_LIMRUN_PH_LEAVE);
 }
@@ -163,15 +165,20 @@ static bool searching(const servo_limrun_t *r)
 }
 
 /**
- * @brief True while the run drives the servo: a search, or the return to
- *        PULSE CENTER after the last one.
+ * @brief True while the run drives the servo: a search, the return to PULSE
+ *        CENTER after the last one, the first move with its ask, the center
+ *        run.
  *
  * @param r Run state.
- * @return true in the SEARCH, PROBE, CHECK and RETURN phases.
+ * @return true in the SEARCH, PROBE, CHECK, RETURN, FIRST, ASK_MOVE and CENTER
+ *         phases.
  */
 static bool driving(const servo_limrun_t *r)
 {
-    return searching(r) || r->phase == SERVO_LIMRUN_PH_RETURN;
+    return searching(r) || r->phase == SERVO_LIMRUN_PH_RETURN
+        || r->phase == SERVO_LIMRUN_PH_FIRST
+        || r->phase == SERVO_LIMRUN_PH_ASK_MOVE
+        || r->phase == SERVO_LIMRUN_PH_CENTER;
 }
 
 /**
@@ -224,6 +231,7 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
         r->in_flight  = false;
     }
     r->state   = SERVO_LIMRUN_DONE;
+    r->ask.kind = (uint8_t)SERVO_ASK_NONE;
     r->return_cut = v == SERVO_LIMRUN_ABORTED
                     && r->phase == SERVO_LIMRUN_PH_RETURN
                     && !servo_limrun_why_error(why, r->test_why);
@@ -243,6 +251,11 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
         r->pend.disarm = r->phase == SERVO_LIMRUN_PH_ARM || driving(r)
                          || (r->phase == SERVO_LIMRUN_PH_SAFE
                              && !r->safe_asked);
+    }
+    if (r->cfg.center_only) {
+        /* The center run leaves nothing on, however it ends. */
+        r->pend.off    = true;
+        r->pend.disarm = true;
     }
     servo_ramp_drop(&r->ramp);
 }
@@ -755,13 +768,52 @@ static void search_done(servo_limrun_t *r, uint16_t bind_us, uint32_t now_ms)
 
 /* ------------------------------------------------------------- inputs */
 
+/**
+ * @brief Whether the families to try are ones there are.
+ *
+ * @param c What the run is to ask.
+ * @return true then.
+ */
+static bool more_ok(const servo_ask_cfg_t *c)
+{
+    if (c->more_n > 2u) {
+        return false;
+    }
+    for (unsigned k = 0; k < c->more_n; ++k) {
+        if (c->more[k] >= (uint8_t)SERVO_LIMRUN_FAM_COUNT) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * @brief The way of a run without an ask, or past the first move's: the
+ *        servo's read session, or the first search of a run that reads
+ *        nothing.
+ *
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ */
+static void begin_run(servo_limrun_t *r, uint32_t now_ms)
+{
+    if (r->cfg.read) {
+        /* The servo read first: its pulses are the search's ends. */
+        go_safe(r, now_ms);
+    } else {
+        begin_search(r, SERVO_LIMRUN_LO, SERVO_LIMRUN_PH_SEARCH, now_ms);
+    }
+}
+
 bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
                         uint32_t now_ms)
 {
     if (r == NULL || cfg == NULL || servo_limrun_running(r)
         || !(cfg->min_us < cfg->center_us && cfg->center_us < cfg->max_us)
         || ((cfg->program || cfg->set_pulses) && !cfg->read)
-        || !limrun_family_ok(cfg)) {
+        || !limrun_family_ok(cfg) || (cfg->ask.move && !cfg->enc_on)
+        || (cfg->center_only && (cfg->read || cfg->ask.move))
+        || !more_ok(&cfg->ask) || (cfg->set_pulses && cfg->ask.more_n > 0u)) {
         return false;
     }
     memset(r, 0, sizeof(*r));
@@ -777,12 +829,14 @@ bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
     if (cfg->from_us != 0u) {
         servo_ramp_at(&r->ramp, cfg->from_us, now_ms);
     }
-    if (cfg->read) {
-        /* The servo read first: its pulses are the search's ends. */
-        go_safe(r, now_ms);
-    } else {
-        begin_search(r, SERVO_LIMRUN_LO, SERVO_LIMRUN_PH_SEARCH, now_ms);
+    if (cfg->ask.move || cfg->center_only) {
+        r->phase    = cfg->center_only ? SERVO_LIMRUN_PH_CENTER
+                                       : SERVO_LIMRUN_PH_FIRST;
+        r->phase_ms = now_ms;
+        go(r, cfg->center_us, now_ms);
+        return true;
     }
+    begin_run(r, now_ms);
     return true;
 }
 
@@ -796,6 +850,40 @@ bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
 static int32_t mag(int16_t ma)
 {
     return ma < 0 ? -(int32_t)ma : (int32_t)ma;
+}
+
+/**
+ * @brief A window of the center run: at rest once the means held together
+ *        for SERVO_CENTER_REST_MS.
+ *
+ * @param r  Run state, in PH_CENTER.
+ * @param ma The window's mean, its magnitude, mA.
+ * @param at Its time, ms.
+ */
+static void center_window(servo_limrun_t *r, int32_t ma, uint32_t at)
+{
+    if (servo_ramp_moving(&r->ramp)
+        || !due(at, r->phase_ms, SERVO_LIMRUN_RETURN_MS)) {
+        r->resting = false;
+        return;
+    }
+    if (r->resting) {
+        const int32_t lo = ma < r->rest_ma[0] ? ma : r->rest_ma[0];
+        const int32_t hi = ma > r->rest_ma[1] ? ma : r->rest_ma[1];
+        r->resting = hi - lo <= SERVO_CENTER_REST_MA;
+        r->rest_ma[0] = lo;
+        r->rest_ma[1] = hi;
+    }
+    if (!r->resting) {
+        r->resting    = true;
+        r->rest_ma[0] = ma;
+        r->rest_ma[1] = ma;
+        r->rest_ms    = at;
+        return;
+    }
+    if (due(at, r->rest_ms, SERVO_CENTER_REST_MS)) {
+        finish(r, SERVO_LIMRUN_FOUND, SERVO_LIMRUN_WHY_NONE, at);
+    }
 }
 
 void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
@@ -862,6 +950,10 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
             abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
             return;
         }
+    }
+    if (r->phase == SERVO_LIMRUN_PH_CENTER) {
+        center_window(r, mag(w->mean_ma), at);
+        return;
     }
     /* The free current is not to see the servo travel: no window of the
      * ramp to the center goes into the search. */
@@ -1016,7 +1108,33 @@ static void read_done(servo_limrun_t *r, uint32_t now_ms)
 }
 
 /**
- * @brief The first CONNECT: the servo as it is.
+ * @brief The servo is read and is the one the run is for: the pulse write of
+ *        SERVO PULSES, or the read session's end.
+ *
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ */
+static void read_on(servo_limrun_t *r, uint32_t now_ms)
+{
+    if (r->cfg.set_pulses
+        && (r->pulse_now[SERVO_LIMRUN_P_LOWER] != SERVO_LIMRUN_STD_LOWER_DUS
+            || r->pulse_now[SERVO_LIMRUN_P_UPPER]
+                   != SERVO_LIMRUN_STD_UPPER_DUS)) {
+        /* SERVO PULSES 1000-2000: the pulse write before anything moves. */
+        r->pulse_op = true;
+        r->phase    = SERVO_LIMRUN_PH_WRITE;
+        r->phase_ms = now_ms;
+        r->pend.pulses = true;
+        r->pend.pulse_dus[0] = SERVO_LIMRUN_STD_LOWER_DUS;
+        r->pend.pulse_dus[1] = SERVO_LIMRUN_STD_UPPER_DUS;
+        return;
+    }
+    read_done(r, now_ms);
+}
+
+/**
+ * @brief The first CONNECT: the servo as it is, held against the one expected
+ *        where the run is to write (servo_ask.h).
  *
  * @param r      Run state.
  * @param sv     Servo as the programmer read it.
@@ -1040,20 +1158,32 @@ static void first_read(servo_limrun_t *r, const servo_limrun_servo_t *sv,
         fail(r, SERVO_LIMRUN_WHY_NEUTRAL, now_ms);
         return;
     }
-    if (r->cfg.set_pulses
-        && (r->pulse_now[SERVO_LIMRUN_P_LOWER] != SERVO_LIMRUN_STD_LOWER_DUS
-            || r->pulse_now[SERVO_LIMRUN_P_UPPER]
-                   != SERVO_LIMRUN_STD_UPPER_DUS)) {
-        /* SERVO PULSES 1000-2000: the pulse write before anything moves. */
-        r->pulse_op = true;
-        r->phase    = SERVO_LIMRUN_PH_WRITE;
+    servo_ask_cfg_t c = r->cfg.ask;
+    c.compare = c.compare && (r->cfg.program || r->cfg.set_pulses);
+    if (servo_ask_servo(&r->ask, &c, r->cfg.servo_id, &sv->ident, now_ms)) {
+        r->phase    = SERVO_LIMRUN_PH_ASK_SERVO;
         r->phase_ms = now_ms;
-        r->pend.pulses = true;
-        r->pend.pulse_dus[0] = SERVO_LIMRUN_STD_LOWER_DUS;
-        r->pend.pulse_dus[1] = SERVO_LIMRUN_STD_UPPER_DUS;
         return;
     }
-    read_done(r, now_ms);
+    read_on(r, now_ms);
+}
+
+bool servo_limrun_answer(servo_limrun_t *r, servo_ask_kind_t kind, bool go_on,
+                         uint32_t now_ms)
+{
+    if (!servo_limrun_running(r) || kind == SERVO_ASK_NONE
+        || r->ask.kind != (uint8_t)kind) {
+        return false;
+    }
+    r->ask.kind = (uint8_t)SERVO_ASK_NONE;
+    if (!go_on) {
+        servo_limrun_abort(r, SERVO_TEST_AB_DECLINED, now_ms);
+    } else if (kind == SERVO_ASK_MOVE) {
+        begin_run(r, now_ms);
+    } else {
+        read_on(r, now_ms);
+    }
+    return true;
 }
 
 void servo_limrun_connected(servo_limrun_t *r, const servo_limrun_servo_t *sv,
@@ -1207,6 +1337,15 @@ void servo_limrun_left(servo_limrun_t *r, bool ok, uint32_t now_ms)
         abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
         return;
     }
+    if (r->ask.again) {
+        /* No servo answered as the family before: the next one. */
+        r->ask.again    = false;
+        r->cfg.family   = r->cfg.ask.more[r->ask.more_at++];
+        r->phase        = SERVO_LIMRUN_PH_CONNECT;
+        r->phase_ms     = now_ms;
+        r->pend.connect = true;
+        return;
+    }
     r->phase    = SERVO_LIMRUN_PH_ARM;
     r->phase_ms = now_ms;
     r->pend.arm = true;
@@ -1231,7 +1370,10 @@ void servo_limrun_no_servo(servo_limrun_t *r, uint32_t now_ms)
     if (!servo_limrun_running(r) || r->phase != SERVO_LIMRUN_PH_CONNECT) {
         return;
     }
-    if (!r->read_once) {
+    if (!r->read_once && r->ask.more_at < r->cfg.ask.more_n) {
+        r->ask.again = true;
+        ask_leave(r, now_ms);
+    } else if (!r->read_once) {
         fail(r, limrun_not_servo(r->cfg.family), now_ms);
     } else {
         servo_limrun_refused(r, now_ms);
@@ -1294,6 +1436,64 @@ static void command_step(servo_limrun_t *r, uint32_t now_ms,
     }
 }
 
+/**
+ * @brief The first move's step (phase FIRST): the angle at PULSE CENTER, the
+ *        move, the angle there, and the ask waits.
+ *
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ * @param in     What the caller knows.
+ */
+static void first_step(servo_limrun_t *r, uint32_t now_ms,
+                       const servo_limrun_in_t *in)
+{
+    if (servo_ramp_moving(&r->ramp)) {
+        return;
+    }
+    if (!due(now_ms, r->phase_ms, SERVO_ASK_STILL_MS) || !in->enc_valid
+        || in->still_ms < SERVO_ASK_STILL_MS || r->enc_gap.open) {
+        if (due(now_ms, r->phase_ms, SERVO_ASK_WAIT_MS)) {
+            abort_why(r, SERVO_LIMRUN_WHY_NOT_STILL, now_ms);
+        }
+        return;
+    }
+    if (!r->ask.out) {
+        servo_ask_center(&r->ask, in->enc_deg, in->axes, in->raw_deg);
+        r->phase_ms = now_ms;
+        go(r, servo_ask_move_us(r->cfg.center_us, r->cfg.max_us), now_ms);
+        return;
+    }
+    servo_ask_moved(&r->ask, r->cfg.center_us, r->cmd_us, in->enc_deg,
+                    in->axes, in->raw_deg, now_ms);
+    r->phase    = SERVO_LIMRUN_PH_ASK_MOVE;
+    r->phase_ms = now_ms;
+}
+
+/**
+ * @brief The step of the phases beside the searches and the sessions: the
+ *        first move, the two asks, the center run.
+ *
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ * @param in     What the caller knows.
+ */
+static void ask_step(servo_limrun_t *r, uint32_t now_ms,
+                     const servo_limrun_in_t *in)
+{
+    if (r->phase != SERVO_LIMRUN_PH_ASK_SERVO && !in->live) {
+        servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
+    } else if (r->phase == SERVO_LIMRUN_PH_FIRST) {
+        first_step(r, now_ms, in);
+    } else if (r->phase == SERVO_LIMRUN_PH_CENTER) {
+        if (!servo_ramp_moving(&r->ramp)
+            && due(now_ms, r->phase_ms, SERVO_CENTER_MAX_MS)) {
+            abort_why(r, SERVO_LIMRUN_WHY_NOT_AT_REST, now_ms);
+        }
+    } else if (servo_ask_late(&r->ask, now_ms)) {
+        servo_limrun_abort(r, SERVO_TEST_AB_NO_ANSWER, now_ms);
+    }
+}
+
 void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                        const servo_limrun_in_t *in, servo_limrun_do_t *out)
 {
@@ -1353,6 +1553,12 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
             if (due(now_ms, r->phase_ms, SERVO_LIMRUN_PROG_MS)) {
                 abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
             }
+            break;
+        case SERVO_LIMRUN_PH_FIRST:
+        case SERVO_LIMRUN_PH_ASK_MOVE:
+        case SERVO_LIMRUN_PH_ASK_SERVO:
+        case SERVO_LIMRUN_PH_CENTER:
+            ask_step(r, now_ms, in);
             break;
         case SERVO_LIMRUN_PH_RETURN:
             if (!in->live) {

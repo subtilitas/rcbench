@@ -69,6 +69,8 @@ typedef enum {
     SERVO_STR_AB_SNODE_STALL,
     SERVO_STR_AB_SNODE_SESSION,
     SERVO_STR_AB_SNODE_RANGE,
+    SERVO_STR_AB_DECLINED,
+    SERVO_STR_AB_NO_ANSWER,
     SERVO_STR_START_OK,
     SERVO_STR_START_NO_STEPS,
     SERVO_STR_START_ABOVE_CAP,
@@ -366,6 +368,12 @@ typedef enum {
     /* LIMITnnn.CSV's rows in the limit run's report. */
     SERVO_STR_L_R_ROWS,
     SERVO_STR_L_R_ROWS_PAST,
+    /* The asks before a write (servo_ask.h) and the center run. */
+    SERVO_STR_PH_FIRST,
+    SERVO_STR_PH_ASK,
+    SERVO_STR_PH_CENTER,
+    SERVO_STR_RA_WHY_RESERVE,
+    SERVO_STR_L_WHY_NOT_AT_REST,
     SERVO_STR_COUNT
 } servo_str_t;
 

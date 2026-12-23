@@ -1,0 +1,225 @@
+/**
+ * @file test_servo_limrun_ask.c
+ * @brief LIMIT RUN's asks (servo_ask.h) on the rig of servo_limrun_rig.h, as
+ *        test_servo_rauto_ask.c has RUDDER AUTO's.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "servo_limrun_rig.h"
+
+/** @brief A run that programs and asks both. */
+static void ask_rig(void)
+{
+    rig_init(0u - 20000u, false);
+    g.cfg.from_us = CENTER;
+    g.enc = true;
+    g.axes = true;
+    g.cfg.ask.move = true;
+    g.cfg.ask.compare = true;
+    snprintf(g.cfg.servo_id, sizeof(g.cfg.servo_id), "KST_X10-0000A");
+    g.ident.known = true;
+}
+
+/** @brief To the first move's ask.  @return whether it waits */
+static bool to_move_ask(void)
+{
+    return start() && run_to(SERVO_LIMRUN_PH_ASK_MOVE, RUN_MS);
+}
+
+/** @brief To the comparison's ask, the first one answered. */
+static bool to_servo_ask(void)
+{
+    g.ident.family = (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
+    return to_move_ask()
+           && servo_limrun_answer(&g.run, SERVO_ASK_MOVE, true, g.now)
+           && run_to(SERVO_LIMRUN_PH_ASK_SERVO, RUN_MS);
+}
+
+TEST_CASE(the_first_move_waits_and_the_run_goes_on_as_without)
+{
+    uint16_t v[2][2];
+    for (int k = 0; k < 2; ++k) {
+        ask_rig();
+        g.cfg.ask.move = k == 1;
+        CHECK(start());
+        if (k == 1) {
+            CHECK(run_to(SERVO_LIMRUN_PH_ASK_MOVE, RUN_MS));
+            const servo_move_seen_t *m = &g.run.ask.seen;
+            CHECK(m->taken && m->axes);
+            CHECK_EQ(m->to_us, 1600u);
+            CHECK_EQ(g.cmd, 1600u);
+            CHECK_NEAR(m->deg, 9.0f, 0.5f);
+            CHECK_NEAR(m->raw_deg[1], 0.5f * m->deg, 0.01f);
+            idle_for(SERVO_ASK_MS - 100u);
+            CHECK_EQ(g.connects, 0u);
+            CHECK(!servo_limrun_answer(&g.run, SERVO_ASK_SERVO, true, g.now));
+            CHECK(servo_limrun_answer(&g.run, SERVO_ASK_MOVE, true, g.now));
+            CHECK(!servo_limrun_answer(&g.run, SERVO_ASK_MOVE, true, g.now));
+        }
+        run_for(RUN_MS);
+        CHECK_EQ(g.run.verdict, SERVO_LIMRUN_PASS);
+        v[k][0] = reg_get(KST_F_LEFT_ANGLE);
+        v[k][1] = reg_get(KST_F_RIGHT_ANGLE);
+    }
+    CHECK(memcmp(v[0], v[1], sizeof(v[0])) == 0);
+    /* A run that reads nothing: the search after the answer. */
+    ask_rig();
+    rig_pin();
+    CHECK(to_move_ask());
+    CHECK(servo_limrun_answer(&g.run, SERVO_ASK_MOVE, true, g.now));
+    CHECK_EQ(g.run.phase, SERVO_LIMRUN_PH_SEARCH);
+    run_for(RUN_MS);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FOUND);
+}
+
+TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_written)
+{
+    for (int at = 0; at < 2; ++at) {
+        for (int e = 0; e < 7; ++e) {
+            if (at == 1 && (e == 5 || e == 6)) {
+                continue;       /* SAFE already, and the session's supply */
+            }
+            ask_rig();
+            CHECK(at == 0 ? to_move_ask() : to_servo_ask());
+            idle_for(700u);
+            const uint32_t from = g.now;
+            const uint16_t cmd = g.cmd;
+            uint32_t within = 11u;      /* the rig's next step */
+            servo_test_abort_t why = SERVO_TEST_AB_NONE;
+            switch (e) {
+            case 0:
+                why = SERVO_TEST_AB_DECLINED;
+                CHECK(servo_limrun_answer(&g.run,
+                                          at == 0 ? SERVO_ASK_MOVE
+                                                  : SERVO_ASK_SERVO,
+                                          false, g.now));
+                break;
+            case 1: why = SERVO_TEST_AB_NO_ANSWER; within = SERVO_ASK_MS; break;
+            case 2:
+                why = SERVO_TEST_AB_STOP;
+                servo_limrun_abort(&g.run, why, g.now);
+                break;
+            case 3: g.extra_ma = 3500; within = 60u; break;
+            case 4:
+                why = SERVO_TEST_AB_WIN_STALE;
+                g.windows = false;
+                within = 300u;
+                break;
+            case 5: why = SERVO_TEST_AB_DISARMED; g.live = false; break;
+            default:
+                why = SERVO_TEST_AB_SUPPLY_OFF;
+                g.sup.output = false;
+                within = 110u;
+                break;
+            }
+            for (uint32_t k = 0; k < SERVO_ASK_MS + 1000u
+                                 && servo_limrun_running(&g.run); ++k) {
+                tick();
+            }
+            CHECK(g.now - from <= within);
+            CHECK_EQ(g.run.verdict, SERVO_LIMRUN_ABORTED);
+            CHECK_EQ(g.run.test_why, why);
+            idle_for(3000u);
+            CHECK_EQ(g.offs, 1u);
+            CHECK(g.released);
+            CHECK(!g.live);
+            CHECK_EQ(g.cmd, cmd);
+            CHECK_EQ(g.write_ops, 0u);
+            CHECK(!servo_limrun_restore(&g.run));
+        }
+    }
+}
+
+TEST_CASE(the_comparison_comes_before_a_write_and_only_there)
+{
+    ask_rig();
+    g.cfg.set_pulses = true;
+    CHECK(to_servo_ask());
+    CHECK_EQ(g.run.ask.diff, SERVO_DIFF_MODEL);
+    CHECK_EQ(g.write_ops, 0u);
+    CHECK(servo_limrun_programming(&g.run) && servo_limrun_switching(&g.run));
+    CHECK(servo_limrun_answer(&g.run, SERVO_ASK_SERVO, true, g.now));
+    run_for(RUN_MS);
+    CHECK_EQ(g.pulse_ops, 1u);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_PASS);
+    /* A search writes nothing and asks nothing; the servo is told. */
+    ask_rig();
+    g.cfg.program = false;
+    g.cfg.ask.move = false;
+    g.ident.family = (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
+    CHECK(start());
+    run_for(RUN_MS);
+    CHECK(g.run.verdict == SERVO_LIMRUN_FOUND);
+    CHECK(g.run.ask.is.known);
+}
+
+TEST_CASE(an_angle_that_never_rests_ends_the_first_move)
+{
+    ask_rig();
+    g.restless = true;
+    CHECK(start());
+    const uint32_t at = g.now;
+    run_for(RUN_MS);
+    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NOT_STILL);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_ABORTED);
+    CHECK(g.run.end_ms - at <= SERVO_ASK_WAIT_MS + 20u);
+    CHECK_EQ(g.offs, 1u);
+    CHECK_EQ(g.connects, 0u);
+}
+
+TEST_CASE(the_family_is_the_one_that_answers)
+{
+    ask_rig();
+    g.cfg.ask.move = false;
+    g.cfg.ask.compare = false;
+    g.one_family = true;
+    g.answers_as = (uint8_t)SERVO_LIMRUN_FAM_HITEC_C;
+    g.cfg.ask.more[0] = (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
+    g.cfg.ask.more[1] = (uint8_t)SERVO_LIMRUN_FAM_HITEC_C;
+    g.cfg.ask.more_n = 2u;
+    CHECK(start());
+    run_for(RUN_MS);
+    CHECK_EQ(g.run.cfg.family, SERVO_LIMRUN_FAM_HITEC_C);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_PASS);
+    ask_rig();
+    g.cfg.ask.move = false;
+    g.one_family = true;
+    g.answers_as = 9u;
+    g.cfg.ask.more[0] = (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
+    g.cfg.ask.more_n = 1u;
+    CHECK(start());
+    run_for(RUN_MS);
+    idle_for(1000u);
+    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NOT_HITEC);
+    CHECK_EQ(g.connects, 2u);
+    CHECK_EQ(g.leaves, 2u);
+}
+
+TEST_CASE(a_start_that_cannot_ask_is_refused)
+{
+    ask_rig();
+    g.enc = false;                      /* no angle to take */
+    CHECK(!start());
+    ask_rig();
+    g.cfg.ask.more_n = 3u;
+    CHECK(!start());
+    ask_rig();
+    g.cfg.ask.more_n = 1u;
+    g.cfg.ask.more[0] = (uint8_t)SERVO_LIMRUN_FAM_COUNT;
+    CHECK(!start());
+    ask_rig();
+    g.cfg.ask.more_n = 1u;
+    g.cfg.set_pulses = true;            /* KST's registers alone */
+    CHECK(!start());
+}
+
+int main(void)
+{
+    RUN(the_first_move_waits_and_the_run_goes_on_as_without);
+    RUN(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_written);
+    RUN(the_comparison_comes_before_a_write_and_only_there);
+    RUN(an_angle_that_never_rests_ends_the_first_move);
+    RUN(the_family_is_the_one_that_answers);
+    RUN(a_start_that_cannot_ask_is_refused);
+    return test_summary("servo_limrun_ask");
+}

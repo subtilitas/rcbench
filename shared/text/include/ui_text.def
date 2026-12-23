@@ -13500,6 +13500,12 @@ UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SESSION,
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_RANGE,
     "Pulse past node channel range",
     "Puls über Modulkanalbereich")
+UI_SERVO_TEXT(SERVO_STR_AB_DECLINED,
+    "ended by the answer",
+    "durch die Antwort beendet")
+UI_SERVO_TEXT(SERVO_STR_AB_NO_ANSWER,
+    "no answer within 30s",
+    "keine Antwort in 30s")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -14409,6 +14415,23 @@ UI_SERVO_TEXT(SERVO_STR_L_R_ROWS_PAST,
     "past its cap %lu",
     "Stellungen:      bewertet %lu, in der CSV "
     "%u, über ihrer Grenze %lu")
+/* What a run asks before it writes (servo_ask.h) and the center run: their
+ * phases and reasons. */
+UI_SERVO_TEXT(SERVO_STR_PH_FIRST,
+    "FIRST MOVE",
+    "ERSTE BEWEGUNG")
+UI_SERVO_TEXT(SERVO_STR_PH_ASK,
+    "WAITS FOR ANSWER",
+    "WARTET AUF ANTWORT")
+UI_SERVO_TEXT(SERVO_STR_PH_CENTER,
+    "TO CENTER",
+    "ZUR MITTE")
+UI_SERVO_TEXT(SERVO_STR_RA_WHY_RESERVE,
+    "no MARGIN with a Hitec servo",
+    "keine RESERVE beim Hitec-Servo")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_AT_REST,
+    "not at rest at PULSE CENTER in 5s",
+    "bei PULS MITTE nicht ruhig in 5s")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the
