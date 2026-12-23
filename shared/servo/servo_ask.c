@@ -127,7 +127,9 @@ uint8_t servo_ident_diff(const char *id, const servo_ident_t *want,
     if (!want->known) {
         return d;
     }
-    if (want->family != is->family || differ(want->model, is->model)) {
+    if (want->family != is->family || differ(want->model, is->model)
+        || (want->drive != 0u && is->drive != 0u
+            && want->drive != is->drive)) {
         d |= SERVO_DIFF_MODEL;
     }
     if (differ(want->unit, is->unit)) {

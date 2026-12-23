@@ -242,6 +242,7 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
         id->reversion = sv->reversion;
         if (!hitec(fam)) {
             memcpy(id->pulse_dus, sv->pulse_dus, sizeof(id->pulse_dus));
+            id->drive = sv->type != 0u ? 2u : 1u;
         }
         s_ident = *id;
     }

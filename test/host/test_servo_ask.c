@@ -86,6 +86,15 @@ TEST_CASE(what_a_servo_differs_in_is_named)
     is = kst();
     is.reversion = true;
     CHECK_EQ(servo_ident_diff("", &want, &is), SERVO_DIFF_RANGE);
+    /* The drive setting alone: another servo.  Not told, nothing. */
+    is = kst();
+    want.drive = 1u;
+    CHECK_EQ(servo_ident_diff("", &want, &is), 0u);
+    is.drive = 2u;
+    CHECK_EQ(servo_ident_diff("", &want, &is), SERVO_DIFF_MODEL);
+    want.drive = 2u;
+    CHECK_EQ(servo_ident_diff("", &want, &is), 0u);
+    is.reversion = true;
     want.range = false;                     /* no values to hold it to */
     CHECK_EQ(servo_ident_diff("", &want, &is), 0u);
     /* Hitec: name and serial number, each where both tell it. */

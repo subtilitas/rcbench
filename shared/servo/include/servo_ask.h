@@ -83,6 +83,10 @@ typedef struct {
     uint16_t pulse_dus[3];     /**< KST: NEUTRAL, PULSE LOWER and PULSE
                                     UPPER, 0.1us                          */
     bool     reversion;        /**< REVERSION on; Hitec: DIRECTION CCW    */
+    uint8_t  drive;            /**< KST: 20k_sel, a drive setting no page
+                                    edits, 1 OFF and 2 ON; 0 not told.  Two
+                                    servos that differ in it are not alike;
+                                    the same says nothing of the model    */
 } servo_ident_t;
 
 /** @brief Which ask waits. */
@@ -185,7 +189,8 @@ bool servo_ask_late(const servo_ask_t *a, uint32_t now_ms);
  * @brief What @p is differs in from @p want and from the maker the label's
  *        id names.
  *
- * A text one of the two does not tell is not compared.  The maker is the
+ * A text or a drive setting one of the two does not tell is not
+ * compared; another drive setting is another model.  The maker is the
  * id's first word: KST or CHASERVO, and HITEC; any other names none.
  *
  * @param id   The label's id, upper case; "" for none.

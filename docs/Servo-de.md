@@ -3884,8 +3884,10 @@ nutzt es keine Seite des Panels.
 - Ein Lauf, der schreibt, kann den Servo vor dem ersten Schreiben mit einem
   erwarteten vergleichen: Hersteller, Modell, Seriennummer, Endpoints und
   Pulse. Weichen sie ab, fragt er. Ein Servo von KST oder Chaservo nennt seine
-  Register und weder Modell noch Seriennummer, ein Hitec-Servo der D-Serie
-  sein Modell, ein klassischer Hitec-Servo Namen und Seriennummer.
+  Register und weder Modell noch Seriennummer; ein anderes 20k_sel zählt als
+  anderes Modell, das gleiche 20k_sel sagt über das Modell nichts. Ein
+  Hitec-Servo der D-Serie nennt sein Modell, ein klassischer Hitec-Servo
+  Namen und Seriennummer.
 - STOP beendet den Lauf sofort, auch während einer Frage. Ohne Antwort in 30s
   endet der Lauf mit allen Ausgängen aus.
 - Die Familie des Programmierers lässt sich vom Servo lesen: Der Lauf

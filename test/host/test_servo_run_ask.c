@@ -182,12 +182,15 @@ TEST_CASE(a_servo_that_is_not_the_expected_one_waits_before_the_write)
      * maker: the ask names it. */
     static const struct {
         int         add;            /* on the first value  */
+        uint8_t     drive;          /* 0 as read           */
         const char *id;             /* the label           */
         uint8_t     diff;           /* what the ask names  */
     } t[] = {
-        { 0, "KST_X10-0000A", 0u },
-        { 1, "KST_X10-0000A", SERVO_DIFF_RANGE },
-        { 0, "HITEC_D485HW-00001", SERVO_DIFF_MODEL },
+        { 0, 0u, "KST_X10-0000A", 0u },
+        { 1, 0u, "KST_X10-0000A", SERVO_DIFF_RANGE },
+        { 0, 1u, "KST_X10-0000A", SERVO_DIFF_MODEL },
+        { 0, 0u, "HITEC_D485HW-00001", SERVO_DIFF_MODEL },
+        { 0, 0u, "hitec_d485hw-00001", SERVO_DIFF_MODEL },
     };
     const servo_ident_t is = r.ident;
     for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
@@ -200,6 +203,10 @@ TEST_CASE(a_servo_that_is_not_the_expected_one_waits_before_the_write)
         c.compare = true;
         c.want = is;
         c.want.value[0] = (uint16_t)(c.want.value[0] + t[i].add);
+        if (t[i].drive != 0u) {
+            CHECK_EQ(is.drive, 2u);         /* the rig's servo has it ON */
+            c.want.drive = t[i].drive;
+        }
         snprintf(c.servo_id, sizeof(c.servo_id), "%s", t[i].id);
         CHECK_EQ(go_on(&c), SERVO_RUN_ST_RUNNING);
         servo_run_ask_t a;

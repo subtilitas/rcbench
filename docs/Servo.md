@@ -3645,8 +3645,9 @@ yet.
 - A run that writes can compare the servo with an expected one before its
   first write: maker, model, serial number, end points and pulses. Where they
   differ it asks. A KST or Chaservo servo tells its registers and no model or
-  serial number, a Hitec D series servo its model, a classic Hitec servo its
-  name and serial number.
+  serial number; another 20k_sel counts as another model, while the same
+  20k_sel says nothing of the model. A Hitec D series servo tells its model, a classic
+  Hitec servo its name and serial number.
 - STOP ends the run at once, during a question too. Without an answer in 30s
   the run ends with every output off.
 - The programmer's family can be read from the servo: the run connects as the
