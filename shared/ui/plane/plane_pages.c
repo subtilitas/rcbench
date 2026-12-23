@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "plane_art.h"
+#include "ui_cats.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
 
@@ -133,6 +134,19 @@ static void list_empty(gfx_canvas_t *c)
     }
 }
 
+/** @brief Where a cat may stand while the list is empty: on the floor of the
+ *         right column, under NEW PLANE's text. */
+static const ui_cat_spot_t k_spot[] = {
+    { UI_CAT_SPOT_PICKER_RIGHT, PL_RX + PL_RW, UI_FOOTER_FLOOR,
+      UI_CAT_FROM_RIGHT },
+};
+
+/** @brief Whether a cat's box is under the column's text. */
+static bool cat_clear(gfx_rect_t r)
+{
+    return r.y > PL_ROW_Y + PL_ROW_H + 16 + 5 * 24 && r.x >= PL_RX;
+}
+
 /** @brief LIST. */
 static void draw_list(gfx_canvas_t *c)
 {
@@ -143,6 +157,8 @@ static void draw_list(gfx_canvas_t *c)
             UI_ACCENT);
     if (plane_ctl_list_state() != PLANE_LIST_READY || count == 0u) {
         list_empty(c);
+        (void)ui_cats_draw(c, ui_cats_pick(k_spot, 1, cat_clear,
+                                           pl_v.cat_roll), k_spot, 1);
     }
     const int first = pl_v.list_page * PL_ROWS;
     for (int i = 0; i < PL_ROWS && first + i < (int)count; ++i) {

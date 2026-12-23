@@ -185,7 +185,7 @@ adxl345_drain_t adxl345_drain(const adxl345_io_t *io, int16_t *x);
  * stamp belongs to sample count popped + ADXL345_WATERMARK, where popped
  * counts the samples the task took out before.  A stamp taken between
  * adxl345_marks_pop_begin() and adxl345_marks_pop_end() is no mark: the
- * count moves under it.  pop_end() publishes the new count and ends the
+ * count moves under it.  The latter publishes the new count and ends the
  * pop in one step, before the samples go on to slower work, so a stamp
  * during that work counts them.
  */

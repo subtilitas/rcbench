@@ -22,27 +22,23 @@
 /** @brief The keypad, in the middle over the table. */
 #define PAD_AREA gfx_rect_make(202, 8, 620, UI_KEYS_FOOT - 4)
 
-/** @brief A text with two others in it, in the band. */
-static void say(ui_text_id_t id, const char *a, const char *b)
-{
-    char buf[UI_ALERT_MAX];
-    (void)snprintf(buf, sizeof(buf), ui_tr(id), a, b);
-    ui_action_refused(buf);
-}
-
 bool pl_set_servo(const char *id)
 {
     plane_key_t who = PLANE_K_NONE;
     const plane_err_t e = plane_set_servo(plane_ctl_edit(), pl_v.chosen, id,
                                           &who);
     if (e == PLANE_ERR_SERVO_TAKEN) {
-        char name[48];
-        say(TX_PL_ID_TAKEN, id,
-            pl_pos_name(plane_ctl_plane(), who, name, sizeof(name)));
+        char name[48], buf[UI_ALERT_MAX];
+        (void)snprintf(buf, sizeof(buf), TR(PL_ID_TAKEN), id,
+                       pl_pos_name(plane_ctl_plane(), who, name,
+                                   sizeof(name)));
+        ui_action_refused(buf);
         return false;
     }
     if (e != PLANE_OK) {
-        say(TX_PL_BAD_LABEL, id, "");
+        char buf[UI_ALERT_MAX];
+        (void)snprintf(buf, sizeof(buf), TR(PL_BAD_LABEL), id);
+        ui_action_refused(buf);
         return false;
     }
     plane_ctl_edited();
@@ -55,10 +51,13 @@ void pl_set_port(unsigned port)
     const plane_err_t e = plane_set_port(plane_ctl_edit(), pl_v.chosen, port,
                                          &who);
     if (e == PLANE_ERR_PORT_TAKEN) {
-        char name[48], text[8];
-        say(TX_PL_PORT_TAKEN,
-            pl_port_text(plane_ctl_plane(), port, text, sizeof(text)),
-            pl_pos_name(plane_ctl_plane(), who, name, sizeof(name)));
+        char name[48], text[8], buf[UI_ALERT_MAX];
+        (void)snprintf(buf, sizeof(buf), TR(PL_PORT_TAKEN),
+                       pl_port_text(plane_ctl_plane(), port, text,
+                                    sizeof(text)),
+                       pl_pos_name(plane_ctl_plane(), who, name,
+                                   sizeof(name)));
+        ui_action_refused(buf);
         return;
     }
     if (e == PLANE_OK) {

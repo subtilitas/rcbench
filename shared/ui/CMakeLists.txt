@@ -313,6 +313,7 @@ set(SRCS
     plane/plane_draw.c
     plane/plane_edit.c
     plane/plane_focus.c
+    plane/plane_guide.c
     plane/plane_pages.c
     plane/plane_parts.c
     plane/plane_pop.c

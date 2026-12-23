@@ -111,6 +111,7 @@ typedef struct {
     ui_keypad_t  kp;         /**< the keypad                              */
     char         prefix[SERVO_ID_PREFIX_MAX + 2u]; /**< the prefix typed
                                   last and its "-"; "" for the setting's  */
+    uint32_t     cat_roll;   /**< the cat of an empty list                */
     uint32_t     rev;        /**< a change repaints                       */
     uint32_t     drawn[4];   /**< the signature each buffer shows         */
 } plane_view_t;
@@ -184,6 +185,16 @@ void pl_create(void);
 void pl_target_pick(int i);
 /** @brief SCAN on or off. @param on On. */
 void pl_scan(bool on);
+
+/* -------------------------------------------------------- plane_guide.c */
+
+struct ui_help_page;
+/** @brief The guide's pages for what shows now; 0 under a list, a question
+ *         or a keyboard. @return How many. */
+int pl_help_count(void);
+/** @brief Page @p i of them. @param i From 0. @param out Receives it.
+ *  @return false past the last. */
+bool pl_help_page(int i, struct ui_help_page *out);
 
 /* -------------------------------------------------------- plane_touch.c */
 

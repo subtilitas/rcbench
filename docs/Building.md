@@ -17,7 +17,7 @@ rcbench/
   shared/                 pure C: no ESP-IDF, no pico-sdk, no FreeRTOS types
     gfx/                  rasteriser, eight fonts and antialiased ring tables
     touch/                coordinate and event mapping; the register decoders of the nodes' touch controllers (FT5x06, CST816)
-    ui/                   theme · widgets · icons · router · screens
+    ui/                   theme · widgets · icons · router · screens; PLANE's in ui/plane/
     settings/             typed schema and values
     logfile/              number and CSV parsing
     files/                file manager and editor core: text buffer · highlighting · names and paths · card table · panes · rules · jobs
@@ -35,7 +35,7 @@ rcbench/
     fwupdate/             panel firmware image check · upload staging · installer · IOmcu update slots and BUY
     devupd/               the wireless devices' update on the panel: the transfer engine and its Bluetooth LE client
     prnfiles/             the release's label printer files bundle: its strict reader and the card files it writes
-    plane/                a plane's set-up: types and counts, the servo positions with id, port, goals and result · the file plane.csv; host suite only
+    plane/                a plane's set-up: types and counts, the servo positions with id, port, goals and result · the file plane.csv and its reads and saves on the card
     webaccess/            Wi-Fi session · card listing and ZIP stream · the page · mDNS
     la_sr/                logic analyser (LA) capture as a sigrok .sr file (srzip version 2), through webaccess's ZIP pieces
     clock/                wall clock rules: real date or not · file stamps · time zones · the NTP request
@@ -136,8 +136,8 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `witmotion` · `la_sr` | yes | | yes |
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
-| `ncore` · `plane` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
+| `ncore` | | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` | yes | | yes |
 
 ## Toolchains
 

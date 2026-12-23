@@ -55,6 +55,11 @@ entries:
     bss -> extern_ram
     common -> extern_ram
 
+[mapping:rcbench_plane_psram]
+archive: libplane.a
+entries:
+    plane_store (rcbench_extram_bss)
+
 [mapping:rcbench_ui_psram]
 archive: libui.a
 entries:
@@ -86,6 +91,9 @@ entries:
     analyser_screen (rcbench_extram_bss)
     wifi_screen (rcbench_extram_bss)
     files_screen (rcbench_extram_bss)
+    plane_ctl (rcbench_extram_bss)
+    plane_screen (rcbench_extram_bss)
+    plane_pages (rcbench_extram_bss)
     text_view (rcbench_extram_bss)
     text_view_draw (rcbench_extram_bss)
     update_screen (rcbench_extram_bss)

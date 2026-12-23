@@ -4807,8 +4807,8 @@ UI_TEXT(PL_MORE, 0,
     "The first %u of %u.",
     "Die ersten %u von %u.")
 UI_TEXT(PL_BENCH, 0,
-    "BENCH",
-    "PRÜFSTAND")
+    "ON THE BENCH",
+    "AM PRÜFSTAND")
 UI_TEXT(PL_NODE, 0,
     "SERVO NODE",
     "SERVOMODUL")
@@ -5049,6 +5049,9 @@ UI_TEXT(PL_OWN_NONE, 0,
 UI_TEXT(PL_NEXT_OPEN, 0,
     "NEXT: %s",
     "WEITER: %s")
+UI_TEXT(PL_NEXT_WORD, 0,
+    "NEXT",
+    "WEITER")
 UI_TEXT(PL_ALL_SET, 0,
     "EVERY SERVO HAS A PORT",
     "JEDES SERVO HAT EINEN PORT")
@@ -5109,9 +5112,6 @@ UI_TEXT(PL_NO_IDS, 0,
 UI_TEXT(PL_LEAVE_WHY, 0,
     "%s has changes the card does not have yet.",
     "%s hat Änderungen, die noch nicht auf der Karte sind.")
-UI_TEXT(PL_LEAVE_NEW, 0,
-    "The card has no copy of the plane %s yet.",
-    "Die Karte hat das Modell %s noch nicht.")
 UI_TEXT(PL_CHANGED_TITLE, 0,
     "CHANGED ON THE CARD",
     "AUF DER KARTE GEÄNDERT")
@@ -5136,9 +5136,12 @@ UI_TEXT(PL_BAD_LABEL, 0,
 UI_TEXT(PL_LONG_LABEL, 0,
     "THE LABEL IS TOO LONG FOR A SERVO ID",
     "DAS ETIKETT IST ZU LANG FÜR EINE SERVO-ID")
-UI_TEXT(PL_NOT_BOUND, 0,
-    "NO SERVO NODE BOUND: SETUP > WIRELESS",
-    "KEIN SERVOMODUL GEBUNDEN: SETUP > WIRELESS")
+UI_TEXT(PL_BIND_ROW, 0,
+    "BIND A SERVO NODE",
+    "SERVOMODUL BINDEN")
+UI_TEXT(PL_BIND_ARMED, 0,
+    "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON A SAFE BENCH",
+    "ERST AUF SAFE SCHALTEN: BINDEN ÖFFNET SETUP NUR BEI SAFE")
 UI_TEXT(PL_PORTS_OFF, 0,
     "THE TARGET CHANGED: THE PORTS ARE OFF, SET THEM ANEW",
     "ANDERES ZIEL: DIE PORTS SIND LEER, SETZE SIE NEU")
@@ -5229,6 +5232,75 @@ UI_TEXT(PL_N_CHAR, 0,
 UI_TEXT(PL_N_ELSE, 0,
     "NO NAME FOR A FOLDER ON THE CARD",
     "KEIN NAME FÜR EINEN ORDNER AUF DER KARTE")
+UI_TEXT(HG_SVH_PLANE, 0,
+    "A plane's surfaces, the servo at each and the port it plugs into.",
+    "Die Ruder eines Modells, das Servo an jedem und der Port, an dem es steckt.")
+UI_TEXT(HG_PL_T_LIST, 0,
+    "PLANE: THE PLANES ON THE CARD",
+    "MODELL: DIE MODELLE AUF DER KARTE")
+UI_TEXT(HG_PL_ROW, 0,
+    "A tap opens the plane. A red line names what is wrong with its file.",
+    "Tippen öffnet das Modell. Eine rote Zeile nennt den Fehler in seiner Datei.")
+UI_TEXT(HG_PL_NEW, 0,
+    "Asks for the type, a name, the number of surfaces and where the servos plug in.",
+    "Fragt nach Typ, Name, Zahl der Ruder und wo die Servos stecken.")
+UI_TEXT(HG_PL_T_SETUP, 0,
+    "PLANE: NAME AND SURFACES",
+    "MODELL: NAME UND RUDER")
+UI_TEXT(HG_PL_NAME, 0,
+    "The name is the plane's folder on the card. FILES renames it.",
+    "Der Name ist der Ordner auf der Karte. FILES benennt ihn um.")
+UI_TEXT(HG_PL_COUNT, 0,
+    "A surface taken away keeps its servo and has it again when it comes back.",
+    "Ein entferntes Ruder behält sein Servo und hat es wieder, wenn es zurückkommt.")
+UI_TEXT(HG_PL_TARGET, 0,
+    "The bench's PROG PORTs or a servo node. Another target clears the ports.",
+    "Die PROG-PORTs des Prüfstands oder ein Servomodul. Ein anderes Ziel leert die Ports.")
+UI_TEXT(HG_PL_CREATE, 0,
+    "Writes plane.csv into the plane's folder and opens the drawing.",
+    "Schreibt plane.csv in den Ordner des Modells und öffnet die Zeichnung.")
+UI_TEXT(HG_PL_T_ART, 0,
+    "PLANE: THE DRAWING",
+    "MODELL: DIE ZEICHNUNG")
+UI_TEXT(HG_PL_DOT, 0,
+    "A tap chooses the servo. + has none, -- has no port, a filled dot shows its port.",
+    "Tippen wählt das Servo. + hat keins, -- hat keinen Port, ein voller Punkt zeigt den Port.")
+UI_TEXT(HG_PL_DOT_NAME, 0,
+    "DOT",
+    "PUNKT")
+UI_TEXT(HG_PL_FOOT_NAME, 0,
+    "PLANE",
+    "MODELL")
+UI_TEXT(HG_PL_FOOT, 0,
+    "The plane and how many of its positions have a servo.",
+    "Das Modell und wie viele Positionen ein Servo haben.")
+UI_TEXT(HG_PL_T_SERVO, 0,
+    "PLANE: THE CHOSEN SERVO",
+    "MODELL: DAS GEWÄHLTE SERVO")
+UI_TEXT(HG_PL_ID, 0,
+    "SCAN reads labels one after another, SELECT lists the card's servos, TYPE opens the keyboard.",
+    "SCANNEN liest Etiketten nacheinander, AUSWÄHLEN listet die Servos der Karte, EINGEBEN öffnet die Tastatur.")
+UI_TEXT(HG_PL_PORT, 0,
+    "Where the servo is plugged in. A port stands at one position at a time.",
+    "Wo das Servo steckt. Ein Port gehört immer nur zu einer Position.")
+UI_TEXT(HG_PL_ANGLES, 0,
+    "The throws RUDDER AUTO aims for, one set per group.",
+    "Die Ausschläge für RUDER AUTO, einmal je Gruppe.")
+UI_TEXT(HG_PL_NEXT, 0,
+    "Goes to the next position without a servo or a port.",
+    "Springt zur nächsten Position ohne Servo oder Port.")
+UI_TEXT(HG_PL_SAVE, 0,
+    "Writes the changes to the card. Until then they are in the panel only.",
+    "Schreibt die Änderungen auf die Karte. Bis dahin sind sie nur im Panel.")
+UI_TEXT(HG_PL_T_ANGLES, 0,
+    "PLANE: ANGLES PER GROUP",
+    "MODELL: AUSSCHLAG JE GRUPPE")
+UI_TEXT(HG_PL_UP, 0,
+    "The throw from the center. The first one typed is taken for both directions.",
+    "Der Ausschlag aus der Mitte. Der erste Wert gilt zuerst für beide Richtungen.")
+UI_TEXT(HG_PL_DOWN, 0,
+    "The throw the other way.",
+    "Der Ausschlag in die andere Richtung.")
 /* --------------------------------------------------------------- PLANE, end */
 
 /* ------------------------------------------------- the ESC signal wire */

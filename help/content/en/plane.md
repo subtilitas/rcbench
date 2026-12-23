@@ -1,0 +1,87 @@
+---
+screen: PLANE
+title: Planes
+order: 24
+---
+
+# Planes
+
+SERVO > PLANE holds the set-up of a plane: its type, how many surfaces it has, which servo sits at each of them, the port the servo is plugged into, and the throws of each group of surfaces. A set-up is a file on the SD card and is there again after a restart. The screen starts no run and drives no servo.
+
+## The list
+
+![The planes on the card](view:plane)
+
+The PLANE tile at the top of the [SERVO hub](servo.md#the-hub) opens the list of the planes on the card, by name, 5 a page and at most 48. A row shows the name, the type, how many positions have a servo, and the target. A tap opens the plane. NEW PLANE starts a new one.
+
+A file that does not read shows its folder's name, the line and the reason in red. It does not open: repair or delete `plane.csv` in FILES. The screen renames and deletes no plane; FILES does both on the plane's folder. Without a card the list says so, and a card put in is read at once.
+
+## A new plane
+
+![The questions of a new plane](view:plane-new)
+
+1. Choose the type: GLIDER, AEROBATICS, MOTOR PLANE, DELTA, HELICOPTER, or SERVOS, NO PLANE for up to 4 servos on the table.
+2. Tap NAME and type it. The name is the plane's folder on the card: at most 59 bytes, without the characters a card's file name refuses.
+3. Choose the counts. The drawing beside them follows each tap.
+4. Tap SERVOS PLUG INTO and choose the bench, for PROG PORT 1 to 4, or the bound [servo node](servo.md#servo-node), for S1 to S9. With no node bound, BIND A SERVO NODE opens its entry in WIRELESS; the home tag comes back. One plane has one target.
+5. CREATE writes the file and opens the drawing. It is grey until the plane has a name. A name that is on the card already is refused, in any case of its letters.
+
+| Type | Questions |
+| --- | --- |
+| GLIDER | ailerons 1 or 2 a wing, flaps 0 to 2 a wing, airbrakes 0 or 1 a wing, tail cross, T or V, other servos 0 to 4 |
+| MOTOR PLANE | ailerons 1 or 2 a wing, flaps 0 to 2 a wing, tail cross, T or V, elevator servos 1 or 2, other servos 0 to 4 |
+| AEROBATICS | ailerons 1 or 2 a wing, elevator servos 1 or 2, rudder servos 1 or 2, other servos 0 to 4 |
+| DELTA | elevons 1 or 2 a side, rudder servos 0 to 2, other servos 0 to 4 |
+| HELICOPTER | swash plate servos 3 or 4, other servos 0 to 4; the tail rotor has one servo |
+| SERVOS, NO PLANE | how many, 1 to 4 |
+
+EDIT PLANE on the drawing opens the same page for a plane on the card. A surface taken away keeps its servo and has it again when it comes back. A change between the bench and a node clears the ports, and the band says so.
+
+## Servos and ports
+
+![A glider with its servos](view:plane-edit)
+
+Each position is a dot on the drawing. A tap chooses it; an amber ring and its amber surface mark the choice.
+
+| Dot | Meaning |
+| --- | --- |
+| `+`, grey ring | no servo |
+| `--`, cyan ring | a servo, no port |
+| `P2` or `S4`, filled cyan | a servo and its port |
+| green, red | the result the file holds for it: passed, failed |
+
+The card on the right belongs to the chosen position:
+
+- SCAN waits for the QR code on the servo's [label](setup-sensors.md). Each label read goes to the position shown, and the next one without a servo is chosen, until END SCAN or the last position. The same label again within 3s counts once. While SCAN is on, a label does not change the active servo.
+- SELECT lists the servos the card has a folder for, `Servos/<id>`, the highest serial first, at most 96. The first row takes the servo off.
+- TYPE opens the keyboard. It starts with the prefix typed last.
+- PORT lists the target's ports with the position that has each.
+- ANGLES opens the throws of the position's group. A servo that moves no surface has a name of up to 23 bytes there instead.
+- NEXT goes to the next position without a servo or without a port.
+
+An id and a port stand at one position at a time. One that is taken is refused, and the band names the position that has it.
+
+## Angles per group
+
+![The angles of each group](view:plane-edit-angles)
+
+A group is all ailerons, all flaps, all airbrakes, all elevons, the V tail, the elevators, or the rudders; the left and the right side share one set. Servos in no plane have a set each. The values are those of [AUTO end points](servo-rudder.md):
+
+| Column | Range |
+| --- | --- |
+| UP and DOWN, LEFT and RIGHT for a rudder | 0.1° to 90.0°, more than twice the tolerance |
+| TOLERANCE | 0.1° to 5.0° |
+| RESERVE | 0% to 50% |
+| LENGTH | 0mm to 500mm, 0 is none |
+
+The first throw typed is taken for both directions. TOLERANCE and RESERVE start from RUDDER AUTO's settings.
+
+## Saving
+
+SAVE in the footer writes the changes; until then they are in the panel only. The home tag asks with unsaved changes: STAY, DISCARD or SAVE. Another way off the screen keeps the plane and its changes in the panel until the next visit; a restart loses them.
+
+- A card pulled out leaves the plane in the panel. SAVE writes it once a card is in.
+- A full or a write-protected card is named in the band. The file on the card stays as it was.
+- A file that another hand changed on the card since it was read is not written over at once: STAY, READ AGAIN, or a 2s hold on OVERWRITE.
+
+The file is `Planes/<plane>/plane.csv`, at most 4,096 bytes, with a checksum in its last line. A save writes `plane.new` beside it, removes `plane.csv` and renames the new file. A card that loses power between the last two steps holds the plane in `plane.new`, and the panel reads it from there.

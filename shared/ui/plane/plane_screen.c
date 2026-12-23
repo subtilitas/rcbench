@@ -17,6 +17,7 @@
 #include "scanner_pane.h"
 #include "servo_active.h"
 #include "settings.h"
+#include "ui_cats.h"
 
 plane_view_t pl_v;
 
@@ -153,7 +154,8 @@ void plane_screen_card_changed(void)
 static void opened(plane_st_t st, const plane_file_res_t *file)
 {
     if (st != PLANE_ST_OK || file == NULL) {
-        ui_router_set_alert(pl_store_text(st));
+        ui_router_set_alert((st == PLANE_ST_NO_CARD) ? TR(PL_NO_CARD)
+                                                     : pl_store_text(st));
         pl_go(PLANE_PAGE_LIST);
         return;
     }
@@ -258,6 +260,7 @@ static void reset(void)
 /** @brief Shown: the list anew, or the plane as it was left. */
 static void enter(void)
 {
+    v.cat_roll = ui_cats_roll();
     drop_press();
     if (v.page == (uint8_t)PLANE_PAGE_LIST) {
         plane_ctl_ask_list();
@@ -342,6 +345,8 @@ static const ui_screen_t k_screen = {
     .cancel    = pl_cancel,
     .render    = render,
     .back      = back,
+    .help_count = pl_help_count,
+    .help_page  = pl_help_page,
 };
 
 const ui_screen_t *plane_screen(void) { return &k_screen; }

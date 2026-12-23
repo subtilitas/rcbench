@@ -10,6 +10,8 @@
 
 #include <string.h>
 
+#include "settings_screen.h"
+#include "wireless_pane.h"
 
 /** @brief Short name for the state in this file. */
 #define v pl_v
@@ -88,6 +90,20 @@ static void save_tapped(void)
     plane_ctl_ask_save(false);
 }
 
+/** @brief BIND A SERVO NODE: the node's entry in WIRELESS, whose home tag
+ *         comes back here (ui_router_parent()); refused while the bench is
+ *         ARMED.  The plane stays as it is in the panel. */
+static void bind_open(void)
+{
+    pl_pop_close();
+    if (ui_router_status()->armed) {
+        ui_action_refused(TR(PL_BIND_ARMED));
+        return;
+    }
+    ui_router_goto(SCREEN_SETUP);
+    settings_screen_open_on(SET_CAT_WIRELESS, WL_ENTRY_SRV);
+}
+
 /** @brief A row of the list that covers the page. */
 static void pop_row(int row)
 {
@@ -107,7 +123,11 @@ static void pop_row(int row)
         break;
     }
     case PLANE_POP_TARGET:
-        pl_target_pick(i);
+        if (!pl_node_bound() && i == pl_pop_count() - 1) {
+            bind_open();
+        } else {
+            pl_target_pick(i);
+        }
         break;
     default:
         break;
@@ -191,11 +211,7 @@ static bool act_new(const plane_part_t *p)
         count_tapped(p->arg);
         return true;
     case PLANE_C_TARGET:
-        if (!pl_node_bound() && !pl_other_node()) {
-            ui_action_refused(TR(PL_NOT_BOUND));
-        } else {
-            pl_pop_open(PLANE_POP_TARGET);
-        }
+        pl_pop_open(PLANE_POP_TARGET);
         return true;
     case PLANE_C_CREATE:
         pl_create();

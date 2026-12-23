@@ -170,7 +170,8 @@ int pl_pop_count(void)
         return 1 + (int)n;
     }
     case PLANE_POP_TARGET:
-        return 1 + (pl_node_bound() ? 1 : 0) + (pl_other_node() ? 1 : 0);
+        /* The bench, a node and, with none bound, the way to bind one. */
+        return 2 + (pl_other_node() ? 1 : 0);
     default:
         return 0;
     }

@@ -17,7 +17,7 @@ rcbench/
   shared/                 reines C: kein ESP-IDF, kein pico-sdk, keine FreeRTOS-Typen
     gfx/                  Rasterizer, acht Fonts und kantengeglättete Ring-Tabellen
     touch/                Koordinaten- und Event-Mapping; die Register-Decoder der Touch-Controller der Module (FT5x06, CST816)
-    ui/                   Theme · Widgets · Icons · Router · Bildschirme
+    ui/                   Theme · Widgets · Icons · Router · Bildschirme; die von MODELL in ui/plane/
     settings/             typisiertes Schema und Werte
     logfile/              Zahlen- und CSV-Parsing
     files/                Kern von Dateimanager und Editor: Textpuffer · Hervorhebung · Namen und Pfade · Kartentabelle · Fenster · Regeln · Aufträge
@@ -35,7 +35,7 @@ rcbench/
     fwupdate/             Prüfung des Panel-Firmware-Images · Upload-Puffer · Installer · Update-Slots und BUY des IOmcu
     devupd/               das Update der Funkgeräte auf dem Panel: die Übertragung und ihr Bluetooth-LE-Client
     prnfiles/             das Paket der Druckerdateien eines Release: sein strenger Leser und die Kartendateien, die es schreibt
-    plane/                die Einrichtung eines Modells: Typen und Anzahlen, die Servopositionen mit ID, Port, Zielen und Ergebnis · die Datei plane.csv; nur die Host-Suite
+    plane/                die Einrichtung eines Modells: Typen und Anzahlen, die Servopositionen mit ID, Port, Zielen und Ergebnis · die Datei plane.csv, ihr Lesen und Schreiben auf der Karte
     webaccess/            WLAN-Sitzung · Kartenliste und ZIP-Strom · die Seite · mDNS
     la_sr/                Capture des Logic Analyser (LA) als sigrok-Datei .sr (srzip Version 2), über die ZIP-Bausteine von webaccess
     clock/                Regeln der Uhr: echtes Datum oder nicht · Zeitstempel · Zeitzonen · die NTP-Anfrage
@@ -136,8 +136,8 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 | `witmotion` · `la_sr` | ja | | ja |
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | ja |
 | `tps55285` · `rsn9` | | ja | ja |
-| `ncore` · `plane` | | | ja |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | ja | | ja |
+| `ncore` | | | ja |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` | ja | | ja |
 
 ## Toolchains
 

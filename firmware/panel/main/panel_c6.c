@@ -60,6 +60,7 @@
 #include "panel_devupd.h"
 #include "panel_print.h"
 #include "panel_rio_prog.h"
+#include "panel_plane.h"
 #include "panel_sbk.h"
 #include "panel_shot.h"
 #include "settings_screen.h"
@@ -426,7 +427,7 @@ static void retry_service(bool armed, uint32_t now)
         .log_run = panel_run_open(),
         .card = panel_files_busy() || panel_shot_busy(),
         .drawing = s_artbusy || atomic_load(&s_keeping),
-        .backup = panel_sbk_busy(),
+        .backup = panel_sbk_busy() || panel_plane_busy(),
         .printing = panel_print_busy(),
     };
     const fw_c6_busy_t busy = fw_c6_bench_busy(&b);

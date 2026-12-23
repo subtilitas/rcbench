@@ -455,6 +455,8 @@ ENGLISH_QUOTES = {
     ("Nodes-servo-de.md", "PORT OFF"),
     ("Nodes-servo-de.md", "ENGLISH"),
     ("Link-de.md", "TARGET"),
+    # The state of an ESC wire message, ESC_PROG_MSG_LEFT.
+    ("EscWire-de.md", "LEFT"),
     # The RX_PASS page's registers and states, named as the wire names them.
     ("LinkRx-de.md", "CHANNELS"),
     ("LinkRx-de.md", "OFF"),

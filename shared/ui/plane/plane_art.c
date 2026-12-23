@@ -213,7 +213,11 @@ static bool wing_spot(const plane_t *p, plane_key_t key, plane_spot_t *s)
     const bool above = n > 2 && (at == 1 || (n > 3 && at == n - 1));
     const bool low = n == 5 && at == 2;
     const int under = w->root_te + 10;
-    label_at(s, MID + x, above ? w->root_le - 28 : low ? under + 26 : under);
+    /* On a short wing two labels above it are closer than a label is wide:
+     * the inner one takes the row over the other. */
+    const int over = (at == n - 1 && n > 3 && span * 2 / n < 160)
+                         ? w->root_le - 28 - 26 : w->root_le - 28;
+    label_at(s, MID + x, above ? over : low ? under + 26 : under);
     if (s->label.x < MID + w->root + 6) {   /* clear of the fuselage */
         s->label.x = (int16_t)(MID + w->root + 6);
         s->align = (uint8_t)GFX_ALIGN_LEFT;

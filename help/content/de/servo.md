@@ -12,10 +12,11 @@ SERVO steuert ein Servo, misst seinen Strom an der Servoschiene, testet es bei m
 
 ![Der SERVO-Hub](view:servo-hub)
 
-Der Hub enthält neun Kacheln. Jede öffnet eine eigene Seite:
+Der Hub enthält zehn Kacheln, oben über die ganze Breite MODELL und darunter neun. Jede öffnet eine eigene Seite:
 
 | Kachel | Seite |
 |---|---|
+| MODELL | die Modelle auf der Karte, jedes mit Servos, Ports und Ausschlägen ([Modelle](plane.md)) |
 | LIVE | Hornwinkel, Zifferblatt und darunter SOLL-PULSBREITE, GEMESSEN und STROM |
 | SWEEP | Zifferblatt mit SWEEP; seine Liste stellt KURVE, TEMPO, BEREICH und Haltezeit ein ([Servo-Optionen](servo-settings.md)) |
 | TEST | AUTOMATISCHER TEST mit Zusammenfassung, letztem Ergebnis und Datei; SUPPLY-Grenzen als Anzeige; die Grafik der Versorgung und die Laufanzeige darunter; die Karte BEREIT und 2s HALTEN: ARM + START |

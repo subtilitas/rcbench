@@ -413,7 +413,8 @@ on the left card decides the first pages:
 
 | Screen and task | Pages, items |
 | --- | --- |
-| SERVO hub | LIVE, LIMIT RUN, RUDDER and KST's tiles and the port line (5); a tile and OPTIONS (2) |
+| SERVO hub | LIVE, LIMIT RUN, RUDDER and KST's tiles and the port line (5); PLANE, a tile and OPTIONS (3) |
+| PLANE | the list (1 or 2), the types (1), a plane's set-up (3) with CREATE (1), the chosen servo's card (5), the drawing (2), the angles (2) |
 | SERVO LIVE and SWEEP | the horn's angle, the dial and the readings (3) |
 | SERVO TEST | the AUTOMATIC TEST card, the caps, the plot and GRAPH in the run's box (3 or 4); PORT, READY, the rail line, ARM + START and OPTIONS (5) |
 | SERVO LIMIT RUN | LOW END with HIGH END, the state lines and GRAPH after a run (2 or 3); PORT, READY, the rail line, ARM + START and OPTIONS (5) |
@@ -2130,11 +2131,13 @@ ESC's own values and do not open a keypad.
 ![The SERVO hub](img/servo-hub.png)
 ![LIVE](img/servo.png)
 
-SERVO opens on its hub: eight tiles of 328 x 130px in SETUP's grid, at x
-10, 348 and 686 and y 10, 150 and 290 of the body, in the order of use.
+SERVO opens on its hub: the PLANE tile across the top, 1004 x 96px at x 10
+and y 10 of the body, and under it nine tiles of 328 x 96px, at x 10, 348
+and 686 and y 116, 222 and 328, in the order of use.
 
 | Tile | Screen | Shows |
 | --- | --- | --- |
+| PLANE | PLANE | the planes on the card, each with its servos, ports and angles ([Planes](Planes.md)) |
 | LIVE | LIVE | the dial, the knob, the readings COMMANDED, MEASURED and CURRENT; OPTIONS opens the servo profile |
 | SWEEP | SWEEP | the dial with the sweep; OPTIONS opens CURVE, SPEED, RANGE and DWELL TIME |
 | TEST | TEST | the AUTOMATIC TEST card, SUPPLY's caps, the plot and the run's box, the READY card in place of the output card, HOLD 2s: ARM + START in the footer; OPTIONS opens the automatic test's list |
@@ -2154,8 +2157,8 @@ does: `4.8-6.0V, BROWN-OUT` with HV SERVO off, `4.8-8.4V, BROWN-OUT` with
 it on, `NO STEP CHOSEN` with no step and no BROWN-OUT. KST's
 and HITEC's tiles are grey while the IOmcu does not report the capability
 their port needs or another session holds the port; a tap on a grey tile
-names the reason in the alert band and opens nothing. The ninth slot
-stays free.
+names the reason in the alert band and opens nothing. The last tile is
+[SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels).
 
 The hub drives nothing. Its footer holds SERVO with the port line under
 it, an empty middle slot and OPTIONS, which opens the servo profile's

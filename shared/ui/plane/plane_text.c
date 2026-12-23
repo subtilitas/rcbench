@@ -243,6 +243,9 @@ const char *pl_target_row(int i, char *buf, size_t n)
         return TR(PL_BENCH_ROW);
     }
     const bool bound = pl_node_bound();
+    if (!bound && i == pl_pop_count() - 1) {
+        return TR(PL_BIND_ROW);
+    }
     const char *name = (i == 1 && bound) ? settings_text(SET_TEXT_SNODE_NAME)
                                          : plane_ctl_plane()->node_name;
     (void)snprintf(buf, n, "%s %s", TR(PL_NODE), name);

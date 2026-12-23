@@ -178,7 +178,7 @@ def check(ui: pathlib.Path = UI) -> list[str]:
         The problems, empty when every hold flashes.
     """
     sources = {p.name: strip_comments(p.read_text(encoding="utf-8"))
-               for p in sorted(ui.glob("*.c")) if p.name != "ui_widgets.c"}
+               for p in sorted(ui.rglob("*.c")) if p.name != "ui_widgets.c"}
     problems = []
     for name, text in sources.items():
         for args in calls(text, "ui_hold_begin"):

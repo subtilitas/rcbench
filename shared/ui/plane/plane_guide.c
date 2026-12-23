@@ -1,0 +1,152 @@
+/**
+ * @file
+ * @brief The PLANE screen's guide: the list, a plane's set-up, the drawing
+ *        with the chosen servo, the angles.  See plane_int.h and ui_help.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "plane_int.h"
+
+#include <string.h>
+
+#include "ui_help.h"
+
+/** @brief A control of the screen as an item. */
+static void item(ui_help_page_t *p, const char *label, ui_text_id_t text,
+                 plane_ctl_id_t id, int arg)
+{
+    (void)ui_help_add(p, label, text, plane_screen_part(id, arg));
+}
+
+/** @brief LIST's page: the dock over the rows' names, NEW PLANE and the
+ *         rows' right ends in view. */
+static void page_list(ui_help_page_t *p)
+{
+    p->title = TX_HG_PL_T_LIST;
+    uint8_t n = 0u;
+    (void)plane_ctl_planes(&n, NULL);
+    p->side = UI_HELP_DOCK_LEFT;
+    if (n > 0u) {
+        item(p, TR(HG_PL_FOOT_NAME), TX_HG_PL_ROW, PLANE_C_ROW, 0);
+    }
+    item(p, TR(PL_NEW), TX_HG_PL_NEW, PLANE_C_NEW, 0);
+}
+
+/** @brief TYPE's page. */
+static void page_type(ui_help_page_t *p)
+{
+    p->title = TX_PL_CHOOSE_TYPE;
+    p->side = UI_HELP_DOCK_LEFT;
+    item(p, pl_type_name(PLANE_MOTOR), TX_HG_PL_NEW, PLANE_C_TYPE,
+         (int)PLANE_MOTOR);
+}
+
+/** @brief SETUP's page: the dock over the drawing. */
+static void page_setup(ui_help_page_t *p)
+{
+    p->title = TX_HG_PL_T_SETUP;
+    p->side = UI_HELP_DOCK_RIGHT;
+    item(p, TR(PL_NAME), TX_HG_PL_NAME, PLANE_C_NAME, 0);
+    plane_part_t all[PL_PARTS_MAX];
+    const int n = pl_parts(all);
+    for (int i = 0; i < n; ++i) {
+        if (all[i].id == (uint8_t)PLANE_C_COUNT) {
+            item(p, pl_ask_name((plane_ask_t)(all[i].arg / 8)),
+                 TX_HG_PL_COUNT, PLANE_C_COUNT, all[i].arg);
+            break;
+        }
+    }
+    item(p, TR(PL_TARGET), TX_HG_PL_TARGET, PLANE_C_TARGET, 0);
+}
+
+/** @brief SETUP's second page for a new plane: the dock over the rows. */
+static void page_create(ui_help_page_t *p)
+{
+    p->title = TX_HG_PL_T_SETUP;
+    p->side = UI_HELP_DOCK_LEFT;
+    item(p, TR(PL_CREATE), TX_HG_PL_CREATE, PLANE_C_CREATE, 0);
+}
+
+/** @brief PLANE's first page: the chosen servo's card. */
+static void page_servo(ui_help_page_t *p)
+{
+    p->title = TX_HG_PL_T_SERVO;
+    p->side = UI_HELP_DOCK_LEFT;
+    item(p, TR(PL_SCAN), TX_HG_PL_ID, PLANE_C_SCAN, 0);
+    item(p, TR(PL_PORT), TX_HG_PL_PORT, PLANE_C_PORT, 0);
+    item(p, TR(PL_ANGLES_ONE), TX_HG_PL_ANGLES, PLANE_C_ANGLES, 0);
+    item(p, TR(PL_NEXT_WORD), TX_HG_PL_NEXT, PLANE_C_NEXT_OPEN, 0);
+    item(p, TR(SET_SAVE), TX_HG_PL_SAVE, PLANE_C_SAVE, 0);
+}
+
+/** @brief PLANE's second page: the drawing, its left half. */
+static void page_art(ui_help_page_t *p)
+{
+    p->title = TX_HG_PL_T_ART;
+    p->side = UI_HELP_DOCK_RIGHT;
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    if (plane_list(plane_ctl_plane(), keys) > 0u) {
+        item(p, TR(HG_PL_DOT_NAME), TX_HG_PL_DOT, PLANE_C_DOT, (int)keys[0]);
+    }
+    (void)ui_help_add(p, TR(HG_PL_FOOT_NAME), TX_HG_PL_FOOT,
+                      ui_footer_rect(UI_FOOTER_NAME));
+}
+
+/** @brief ANGLES' page. */
+static void page_angles(ui_help_page_t *p)
+{
+    p->title = TX_HG_PL_T_ANGLES;
+    p->side = UI_HELP_DOCK_RIGHT;
+    plane_group_t g[PLANE_GROUPS_MAX];
+    if (plane_groups(plane_ctl_plane(), g) == 0u) {
+        return;
+    }
+    const bool side = g[0] == PLANE_G_RUDDERS;
+    item(p, side ? TR(PL_LEFT) : TR(PL_UP), TX_HG_PL_UP, PLANE_C_GOAL,
+         plane_goal_arg(g[0], PLANE_CELL_UP));
+    item(p, side ? TR(PL_RIGHT) : TR(PL_DOWN), TX_HG_PL_DOWN, PLANE_C_GOAL,
+         plane_goal_arg(g[0], PLANE_CELL_DOWN));
+}
+
+int pl_help_count(void)
+{
+    if (pl_v.pop != (uint8_t)PLANE_POP_NONE || pl_v.scan) {
+        return 0;
+    }
+    const bool create = pl_v.page == (uint8_t)PLANE_PAGE_SETUP
+                        && plane_ctl_fresh();
+    return (create || pl_v.page == (uint8_t)PLANE_PAGE_PLANE) ? 2 : 1;
+}
+
+bool pl_help_page(int i, ui_help_page_t *out)
+{
+    if (out == NULL || i < 0 || i >= pl_help_count()) {
+        return false;
+    }
+    memset(out, 0, sizeof(*out));
+    out->armed_ok = true;       /* nothing here stops an output */
+    switch ((plane_page_t)pl_v.page) {
+    case PLANE_PAGE_TYPE:   page_type(out);   break;
+    case PLANE_PAGE_SETUP:
+        if (i == 0) {
+            page_setup(out);
+        } else {
+            page_create(out);
+        }
+        break;
+    case PLANE_PAGE_ANGLES: page_angles(out); break;
+    case PLANE_PAGE_PLANE:
+        if (i == 0) {
+            page_servo(out);
+        } else {
+            page_art(out);
+        }
+        break;
+    case PLANE_PAGE_LIST:
+    default:
+        page_list(out);
+        break;
+    }
+    return true;
+}

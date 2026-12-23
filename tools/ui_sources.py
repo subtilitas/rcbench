@@ -360,6 +360,7 @@ SOURCES = [
     "shared/ui/plane/plane_draw.c",
     "shared/ui/plane/plane_edit.c",
     "shared/ui/plane/plane_focus.c",
+    "shared/ui/plane/plane_guide.c",
     "shared/ui/plane/plane_pages.c",
     "shared/ui/plane/plane_parts.c",
     "shared/ui/plane/plane_pop.c",

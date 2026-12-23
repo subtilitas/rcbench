@@ -2760,7 +2760,7 @@ measured: the walk of 1,000 id folders and the create time in a folder of
 
 SERVO NODE shows the 9 channels, the rail and the 9 port switches of the
 servo node ([Servo node](Nodes-servo.md)) over Bluetooth LE (low energy).
-It opens from the ninth tile of the SERVO hub. The tile's line names the
+It opens from the last tile of the SERVO hub. The tile's line names the
 bound node and its word from SETUP > WIRELESS (`rcbench-srv-5B20 RAIL ON`). The tile is grey with
 `NO SERVO NODE BOUND` while Servo node is OFF in SETUP > WIRELESS or no node
 is bound; a tap then names the reason. The home tag returns to the hub.

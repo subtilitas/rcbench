@@ -52,6 +52,7 @@
 #include "panel_prnfetch.h"
 #include "panel_main.h"
 #include "panel_perf.h"
+#include "panel_plane.h"
 #include "panel_sbk.h"
 #include "panel_scan.h"
 #include "panel_servo.h"
@@ -1035,6 +1036,8 @@ void panel_frame_loop(void)
          * or an arm waiting, refuses a load that arrives in it, which the
          * ARMED of the frame's start would let through. */
         panel_sbk_frame(committed, arm_live_or_coming());
+        /* And PLANE's card requests, by the same task (panel_plane.h). */
+        panel_plane_frame();
         /* And the ramp, from the task that owns the values, for the control
          * task to read on its next pump. */
         publish_throttle_ramp();

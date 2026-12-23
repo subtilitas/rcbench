@@ -509,13 +509,19 @@ static void page_tiles(ui_help_page_t *p)
                       ui_footer_rect(UI_FOOTER_NAME));
 }
 
-/** @brief The second page: a tile's states and SETTINGS, the dock on the
- *         left.  @param p The page. */
+/** @brief The second page: PLANE, a tile's states and SETTINGS, the dock on
+ *         the left; of PLANE's wide tile the part right of the dock.
+ *  @param p The page. */
 static void page_footer(ui_help_page_t *p)
 {
     p->title = TX_HG_SVH_TITLE_FOOTER;
     p->side = UI_HELP_DOCK_LEFT;
     p->armed_ok = true;
+    gfx_rect_t wide = servo_hub_tile_rect(SERVO_HUB_PLANE_TILE);
+    const gfx_rect_t last = servo_hub_tile_rect(2);
+    wide.w = (int16_t)(last.x + last.w - servo_hub_tile_rect(1).x);
+    wide.x = servo_hub_tile_rect(1).x;
+    (void)ui_help_add(p, plane_screen_name(), TX_HG_SVH_PLANE, wide);
     (void)ui_help_add(p, TR(HG_SVH_TILE_NAME), TX_HG_SVH_TILE,
                       servo_hub_tile_rect(5));
     (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SVH_SETTINGS,

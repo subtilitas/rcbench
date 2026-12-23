@@ -2931,7 +2931,7 @@ die Anlegezeit in einem Ordner mit 999 Läufen einer Art.
 
 SERVO NODE zeigt die 9 Kanäle, die Schiene und die 9 Portschalter des
 Servomoduls ([Servomodul](Nodes-servo-de.md)) über Bluetooth LE (Low
-Energy). Der Bildschirm öffnet von der neunten Kachel des SERVO-Hubs. Die
+Energy). Der Bildschirm öffnet von der letzten Kachel des SERVO-Hubs. Die
 Zeile der Kachel nennt das gebundene Modul und seine Verbindung
 (`rcbench-srv-5B20 RAIL ON`, das Wort aus SETUP > WIRELESS). Die Kachel ist grau mit
 `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul in SETUP > WIRELESS AUS ist

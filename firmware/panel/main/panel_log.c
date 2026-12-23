@@ -33,6 +33,7 @@
 #include "log_viewer_screen.h"
 #include "log_writer.h"
 #include "panel.h"
+#include "panel_plane.h"
 #include "panel_sbk.h"
 #include "panel_servo.h"
 #include "panel_srvlog.h"
@@ -1431,6 +1432,8 @@ void log_task(void *arg)
         yge_card_serve();
         /* And the settings backup's request, when one waits. */
         panel_sbk_card_serve();
+        /* And PLANE's, when one waits. */
+        panel_plane_card_serve();
         /* And the card's servo ids: the walk after a mount or a FILES
          * change, and a NEW ID's folder. */
         panel_servo_card_serve();

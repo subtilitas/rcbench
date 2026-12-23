@@ -12,10 +12,11 @@ SERVO drives a servo, measures its current on the servo rail, runs an automatic 
 
 ![The SERVO hub](view:servo-hub)
 
-The hub holds nine tiles, each opening a screen of its own:
+The hub holds ten tiles, PLANE across the top and nine under it. Each opens a screen of its own:
 
 | Tile | Screen |
 |---|---|
+| PLANE | the planes on the card, each with its servos, ports and angles ([Planes](plane.md)) |
 | LIVE | the horn's angle, the dial, and the readings COMMANDED, MEASURED and CURRENT along its foot |
 | SWEEP | the dial with SWEEP; its list sets CURVE, SPEED, RANGE and Dwell time ([Servo settings](servo-settings.md)) |
 | TEST | the AUTOMATIC TEST card with a summary line, the last result and its file; SUPPLY's caps, read-only; the supply's plot and the run's box under them; the READY card and HOLD 2s: ARM + START |

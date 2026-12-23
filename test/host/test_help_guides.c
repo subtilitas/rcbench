@@ -140,7 +140,7 @@ static void servo_to(const servo_state_t *st)
 static const servo_state_t k_servo[] = {
     { "HUB", SERVO_FN_HUB, false, 2, 2,
       { TX_HG_SVH_TITLE_TILES, TX_HG_SVH_TITLE_FOOTER },
-      { 5, 2 } },
+      { 5, 3 } },
     { "LIVE", SERVO_FN_LIVE, false, 3, 0,
       { TX_HG_SV_TITLE_LIVE, TX_HG_SV_TITLE_DRV_READY, TX_HG_SV_TITLE_CARD },
       { 3, 5, 5 } },
