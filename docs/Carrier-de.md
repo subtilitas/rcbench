@@ -317,7 +317,8 @@ wie es AUSGANG EIN des PD mini beurteilt:
 - Es wird einmal als OUTPUT 1 geschrieben und nicht wiederholt. Der IOmcu
   lehnt es ohne lebenden Heartbeat ab (NOT_ARMED) und solange ein Port die
   5V hält (BAD_VALUE); beides und keine Antwort melden eine Warnung
-  (die Tabelle oben). Ein ON ohne Antwort
+  (die Tabelle oben). Im Failsafe des IOmcu (FEHLER 01) löst das Panel ihn
+  zuerst ([Arm-Latch](Safety-de.md#arm-latch)). Ein ON ohne Antwort
   zieht ein OFF nach: der IOmcu kann es genommen haben.
 - Ein ON über verlorene Touch-Ereignisse hinweg ist ein Fehler: SAFE, die
   5V aus.

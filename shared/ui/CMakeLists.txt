@@ -187,6 +187,8 @@ set(SRCS
     ui_setlist_save.c
     ui_footer.c
     prog5v_box.c
+    on_clear.c
+    supply_refusal.c
     prog_choice.c
     sensors_pane.c
     wireless_pane.c

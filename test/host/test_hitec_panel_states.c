@@ -672,6 +672,19 @@ TEST_CASE(a_note_that_does_not_fit_above_the_message_is_not_drawn)
     CHECK(unsafe);
     d = hitec_panel_notes_drawn();
     CHECK(d.y + d.h <= shorter.y + shorter.h);
+    /* With FAULT 10 in the band, which no CLEAR lifts: the wire, no STOP. */
+    ui_bench_status_t b = *ui_router_status();
+    b.faults = (uint16_t)LINK_FAULT_HEARTBEAT;
+    ui_router_set_status(&b);
+    unsafe = false;
+    bool beat = false;
+    for (n = 0; hitec_panel_note(n) != NULL; ++n) {
+        unsafe |= strcmp(hitec_panel_note(n), TR(HP_UNSAFE_2)) == 0;
+        beat |= strcmp(hitec_panel_note(n), TR(KP_R_NO_BEAT)) == 0;
+    }
+    CHECK(beat && !unsafe);
+    b.faults = 0u;
+    ui_router_set_status(&b);
 }
 
 int main(void)

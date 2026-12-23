@@ -333,7 +333,9 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   on. For the 5V of the programming ports the line begins
   `PROG ports 5V not switched on: IOmcu failsafe latched.`
 - **Why:** the link was silent for 200ms, for example while the panel restarted.
-  The IOmcu holds its failsafe until it is cleared.
+  The IOmcu holds its failsafe until it is cleared. The 2s hold of the ON clears
+  it, but only with the bench SAFE, FAULT 01 as the only fault and no
+  programming port held.
 - **What to do:**
   1. Press STOP. The bench stays SAFE, and no output switches on.
   2. Hold STOP for 2s. The reset clears the failsafe.

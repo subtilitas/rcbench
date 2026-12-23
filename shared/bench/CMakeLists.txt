@@ -55,6 +55,7 @@ set(SRCS
     kst_prog_card.c
     kst_prog_file.c
     prog_link.c
+    start_clear.c
     knob.c
     panel_i2c.c
 )

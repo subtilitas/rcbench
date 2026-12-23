@@ -66,8 +66,9 @@ host-tested in `test_stop_latch` and `test_stop_hold`.
   within 2s.` The next hold asks again.
 - **No link.** If no IOmcu answers, the reset checks the panel's own output
   bank and model, and sends no CLEAR. A connected IOmcu that is not
-  answering has entered failsafe because the link is silent. It needs the
-  CLEAR sent by ARM, as after any link failsafe.
+  answering has entered failsafe because the link is silent. It needs a
+  CLEAR, as after any link failsafe: ARM's, the one ahead of a supply's ON, or
+  another reset of STOP with the link up.
 - **FAULT 10.** While STOP is latched, while its reset finishes, and for
   1000ms after it (`STOP_LATCH_GRACE_MS`), the band leaves out
   LINK_FAULT_HEARTBEAT: the

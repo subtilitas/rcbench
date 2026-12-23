@@ -737,6 +737,11 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
   Abbruch beenden sie wie üblich mit `ENABLE` 0. Eine Änderung der Konfiguration der Leitung unter
   einer laufenden Durchleitung beendet sie mit `RXP_R_BUS` (`LEITUNG GEÄNDERT:
   NEU TIPPEN`).
+- Ein EIN, für das `ENABLE` nicht 1 liest, endet mit `RXP_R_CLEAR` (`NICHT
+  ÜBERNOMMEN: NEU TIPPEN`), bevor das Panel CLEAR schreibt, bei jeder Stelle,
+  die es schreibt. Der IOmcu weist die Leitung in seinem Failsafe ab; das EIN
+  wartet bis zu 3000ms auf die Leitung und ginge nach dem CLEAR hinaus, ohne
+  dass jemand es verlangt (`test_start_clear`).
 - Das Panel sendet an einen IOmcu vor 4.56 kein Skalabit: `ENABLE` ist 1, und
   der IOmcu decodiert FUTABA. Solange `sbus_in_scale` nicht FUTABA ist, sagt die
   Fußzeile von RECEIVER `ALTER IOMCU LIEST NUR FUTABA` statt der Leerlaufzeile

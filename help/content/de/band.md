@@ -76,7 +76,7 @@ Das Hilfefeld von FEHLER ist 1008px breit und erstreckt sich über das Panel. Je
 
 | Code | Name | In diesem Release gesetzt, wenn |
 |---|---|---|
-| 01 | LINK_SILENT | der IOmcu 200ms keine Anfrage gehört und auf SAFE geschaltet hat; bleibt bis zum nächsten ARM |
+| 01 | LINK_SILENT | der IOmcu 200ms keine Anfrage gehört und auf SAFE geschaltet hat; bleibt bis zum nächsten ARM, bis zum 2s-Halten von EIN einer Versorgung oder bis zum Zurücksetzen von STOP |
 | 02 | OVERCURRENT | nie |
 | 04 | OVERTEMP | nie |
 | 08 | STALL | nie |

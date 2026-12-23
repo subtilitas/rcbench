@@ -571,6 +571,16 @@ void supply_screen_set_on_coming(bool coming);
  */
 bool supply_screen_poll_cmd(supply_cmd_t *out);
 
+/**
+ * @brief Whether an ON is asked and not collected, one that waits for the
+ *        failsafe's CLEAR among them (on_clear.h).
+ * @return true while it is.
+ */
+bool supply_screen_on_waits(void);
+
+/** @brief Drop an ON not collected: the button reads ON again. */
+void supply_screen_on_drop(void);
+
 /** @brief Everything SUPPLY draws is drawn again on its next frame. */
 void supply_invalidate(void);
 /**

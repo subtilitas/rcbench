@@ -302,7 +302,8 @@ mini's OUTPUT ON:
 - It is written once as OUTPUT 1 and not repeated. The IOmcu refuses it
   without a live heartbeat (NOT_ARMED) and while a port holds the 5V
   (BAD_VALUE); each, and no answer, gets an alert
-  (the table above). An ON without an answer owes an
+  (the table above). In the IOmcu's failsafe (FAULT 01) the panel clears that
+  first ([Arm latch](Safety.md#arm-latch)). An ON without an answer owes an
   OFF: the IOmcu may have taken it and lost its reply.
 - An ON taken across lost touch events is an error: SAFE, the 5V off.
 - An error, PROG 5V OFF and leaving the screen whose box switched it on

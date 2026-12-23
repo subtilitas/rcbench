@@ -75,7 +75,7 @@ The FAULT box spans the panel, 1008px, with one paragraph per set bit:
 
 | Code | Name | Set in this release when |
 |---|---|---|
-| 01 | LINK_SILENT | the IOmcu heard no request for 200ms and switched to SAFE; stays until the next arm |
+| 01 | LINK_SILENT | the IOmcu heard no request for 200ms and switched to SAFE; stays until the next arm, a supply's ON held 2s or STOP's reset |
 | 02 | OVERCURRENT | never |
 | 04 | OVERTEMP | never |
 | 08 | STALL | never |
