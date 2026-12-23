@@ -1529,7 +1529,7 @@ static void let_go(kst_prog_t *p)
     if (!p->letting_go) {
         return;
     }
-    if (p->f.stopped) {
+    if (p->f.stopped && p->let_waits) {
         p->let_ms = p->f.now_ms;        /* its time begins with the reset */
         return;
     }
@@ -1539,8 +1539,9 @@ static void let_go(kst_prog_t *p)
     }
     if (p->wait != W_NONE || p->cmd_ready || p->card_op != KST_PROG_CARD_IDLE
         || st == KST_PROG_SYNC || st == KST_PROG_WORKING
-        || st == KST_PROG_ENTERING || st == KST_PROG_LEAVING) {
-        return;                         /* something runs yet */
+        || st == KST_PROG_ENTERING || st == KST_PROG_LEAVING
+        || p->f.stopped) {
+        return;                         /* something runs yet, or a STOP */
     }
     if (st != KST_PROG_PROGRAMMING || p->let_tries >= KST_PROG_LET_GO_TRIES) {
         p->letting_go = false;          /* in PWM, gone, or not to be had */
@@ -2930,6 +2931,7 @@ void kst_prog_give_up(kst_prog_t *p, bool cut)
     } else {
         p->let_aborted = false;
     }
+    p->let_waits = false;
     p->letting_go = true;
     p->let_tries = 0u;
     p->let_ms = p->f.now_ms;
@@ -2937,6 +2939,10 @@ void kst_prog_give_up(kst_prog_t *p, bool cut)
 
 void kst_prog_leave_idle(kst_prog_t *p)
 {
+    p->let_waits = true;
+    if (p->letting_go) {
+        return;                         /* a CONNECT given up already */
+    }
     p->let_aborted = true;              /* nobody takes it up again */
     p->letting_go = true;
     p->let_tries = 0u;
