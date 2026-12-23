@@ -1340,7 +1340,9 @@ Koppeln, einmal je Panel und Modul:
 
 Das Panel koppelt, löscht den Bond und löst die Bindung nur auf einem
 Prüfstand in SAFE mit ausgeschalteten Netzteilen und nimmt kein ARM und kein
-ON an, solange ein Koppeln läuft ([Sicherheit](Safety-de.md)).
+ON an, solange ein Koppeln läuft ([Sicherheit](Safety-de.md)). Ein Modul, das
+das Netzteil des Panels oder ein Port speist, lässt sich so nicht koppeln: es
+braucht dafür eine andere Quelle.
 
 Die Telefon-App koppeln, einmal je Telefon und Modul:
 

@@ -1252,7 +1252,8 @@ Pairing, once per panel and node:
 
 The panel pairs, forgets the bond and unbinds only on a SAFE bench with every
 supply off, and takes no ARM and no ON while a pairing runs
-([Safety](Safety.md)).
+([Safety](Safety.md)). A node fed from the panel's supply or from a port cannot
+be paired that way: feed it from another source for the pairing.
 
 Pairing the phone app, once per phone and node:
 
