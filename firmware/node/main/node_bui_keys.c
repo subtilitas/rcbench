@@ -129,8 +129,116 @@ static void keyboard(const nb_t *s, const nb_live_t *l, nui_page_t *p)
     nui_keys(p, KEY_Y + 3 * KEY_P, KEY_H, last, 4u);
 }
 
+/** @brief The 1.69's rows: the field, two rows of keys, the hint; the
+ *  strip is the frame's. @{ */
+#define RC_FIELD_Y 5   /**< the field's top */
+#define RC_FIELD_H 33  /**< the field's height */
+#define RC_KEY_Y   40  /**< the first row of keys */
+#define RC_KEY_P   64  /**< the rows' pitch */
+#define RC_HINT_Y  142 /**< under the stepper's one row */
+/** @} */
+
+/**
+ * @brief The 1.69's field: a setting's name over its value.
+ * @param p    the page
+ * @param name the setting
+ * @return the field, its text for the caller
+ */
+static nui_item_t *rc_field(nui_page_t *p, const char *name)
+{
+    const nui_frame_t *f = nui_frame(p->geo);
+    int x0 = 0;
+    int x1 = 0;
+    (void)nui_span(f, RC_FIELD_Y, RC_FIELD_Y + RC_FIELD_H, &x0, &x1);
+    nui_item_t *it = nui_add(p, NUI_K_FIELD,
+                             gfx_rect_make(x0 + 2, RC_FIELD_Y, x1 - x0 - 4,
+                                           RC_FIELD_H), 0u);
+    nui_copy(it->sub, sizeof it->sub, name);
+    it->font = NUI_FONT_10;
+    return it;
+}
+
+/**
+ * @brief The 1.69's BACK and OK on the strip.
+ * @param p    the page
+ * @param lang RCNODE_LANG_*
+ */
+static void rc_strip(nui_page_t *p, uint8_t lang)
+{
+    const nui_btn_t b[2] = {
+        { nb_tx(lang, DIAL_N_BACK), NB_A_BACK, 0u, 0u },
+        { "OK", NB_A_OK, NB_C_SEL, 0u },
+    };
+    nui_buttons(p, nui_frame(p->geo)->strip_y, b, 2u);
+}
+
+/** @brief The 1.69's stepper: the panel's - and + with hold-repeat.
+ *  @param s the state @param l the readings @param p the page */
+static void rc_stepper(const nb_t *s, const nb_live_t *l, nui_page_t *p)
+{
+    const uint8_t lang = l->lang;
+    nui_item_t *it = rc_field(p, nb_row_name(lang, s->row));
+    snprintf(it->text, sizeof it->text, "%s%s", s->buf, nb_pad_unit(s->row));
+    const nui_btn_t k[2] = {
+        { "-", NB_A_MINUS, 0u, NUI_F_REPEAT },
+        { "+", NB_A_PLUS, 0u, NUI_F_REPEAT },
+    };
+    const int key_h = nui_frame(p->geo)->tap;
+    nui_keys(p, RC_KEY_Y + 20, key_h, k, 2u);
+    char range[NUI_TXT * 2];
+    nb_pad_range(lang, s->row, range, sizeof range);
+    nui_line(p, RC_HINT_Y, 16, range, NUI_FONT_8,
+             s->bad ? UI_C_WARN : UI_C_TEXT_DIM);
+    rc_strip(p, lang);
+}
+
+/** @brief The 1.69's NAME: < and > move the cursor, - and + change the
+ *  character under it, with hold-repeat.  @param s the state @param l the
+ *  readings @param p the page */
+static void rc_name(const nb_t *s, const nb_live_t *l, nui_page_t *p)
+{
+    const uint8_t lang = l->lang;
+    nui_item_t *it = rc_field(p, nb_row_name(lang, s->row));
+    /* The character under the cursor in brackets; past the end "[_]". */
+    const size_t len = strlen(s->buf);
+    /* The name, 2 brackets and a '_' past its end: 16 + 3 and the NUL. */
+    char t[RCNODE_UNAME_MAX + 4u];
+    size_t o = 0u;
+    for (size_t i = 0u; i <= len && i <= RCNODE_UNAME_MAX; ++i) {
+        if (i == s->cur && o + 3u < sizeof t) {
+            t[o++] = '[';
+            t[o++] = i < len ? s->buf[i] : '_';
+            t[o++] = ']';
+        } else if (i < len && o + 1u < sizeof t) {
+            t[o++] = s->buf[i];
+        }
+    }
+    t[o] = '\0';
+    nui_copy(it->text, sizeof it->text, t);
+    const nui_btn_t move[2] = {
+        { "<", NB_A_LEFT, 0u, NUI_F_REPEAT },
+        { ">", NB_A_RIGHT, 0u, NUI_F_REPEAT },
+    };
+    const nui_btn_t step[2] = {
+        { "-", NB_A_MINUS, 0u, NUI_F_REPEAT },
+        { "+", NB_A_PLUS, 0u, NUI_F_REPEAT },
+    };
+    const int key_h = nui_frame(p->geo)->tap;
+    nui_keys(p, RC_KEY_Y, key_h, move, 2u);
+    nui_keys(p, RC_KEY_Y + RC_KEY_P, key_h, step, 2u);
+    rc_strip(p, lang);
+}
+
 void nb_page_keys(const nb_t *s, const nb_live_t *l, nui_page_t *p)
 {
+    if (p->geo != NUI_GEO_ROUND) {
+        if (s->scr == NB_PAD) {
+            rc_stepper(s, l, p);
+        } else {
+            rc_name(s, l, p);
+        }
+        return;
+    }
     if (s->scr == NB_PAD) {
         keypad(s, l, p);
     } else {

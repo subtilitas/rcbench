@@ -8425,6 +8425,9 @@ UI_TEXT(DEV_NAME_DNODE, 36,
 UI_TEXT(DEV_NAME_WS185, 36,
     "1.85 node",
     "1.85-Modul")
+UI_TEXT(DEV_NAME_WS169, 36,
+    "1.69 node",
+    "1.69-Modul")
 UI_TEXT(DEV_NAME_BAL, 36,
     "Balance node",
     "Auswuchtmodul")
@@ -11206,6 +11209,9 @@ UI_TEXT(UPD_DNODE_LINE, 0,
 UI_TEXT(UPD_WS185_LINE, 0,
     "1.85 node: %s. Release: %s.",
     "1.85-Modul: %s. Release: %s.")
+UI_TEXT(UPD_WS169_LINE, 0,
+    "1.69 node: %s. Release: %s.",
+    "1.69-Modul: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
     "BOOT AM MODUL 1s HALTEN: %us")
@@ -11218,6 +11224,9 @@ UI_TEXT(UPD_DNODE_HEAD, 0,
 UI_TEXT(UPD_WS185_HEAD, 0,
     "1.85 NODE FIRMWARE",
     "1.85-MODUL-FIRMWARE")
+UI_TEXT(UPD_WS169_HEAD, 0,
+    "1.69 NODE FIRMWARE",
+    "1.69-MODUL-FIRMWARE")
 UI_TEXT(UPD_PNODE_HOLD, 0,
     "HOLD 2s TO UPDATE THE POWER NODE",
     "2s HALTEN ZUM LEISTUNGSMODUL-UPDATE")
@@ -11417,6 +11426,9 @@ UI_TEXT(UPD_WIZ_N_DNODE, 0,
 UI_TEXT(UPD_WIZ_N_WS185, 0,
     "1.85 NODE",
     "1.85-MODUL")
+UI_TEXT(UPD_WIZ_N_WS169, 0,
+    "1.69 NODE",
+    "1.69-MODUL")
 UI_TEXT(UPD_WIZ_N_BAL, 0,
     "BALANCE NODE",
     "AUSWUCHTMODUL")
@@ -18485,8 +18497,8 @@ UI_DIAL_TEXT(DIAL_L_PULSE,
     "PULS")
 
 /* The touch nodes' screens (firmware/node/main/node_bui*.c, node_aface.c)
- * on the Waveshare ESP32-S3-Touch-LCD-1.85: the ANGLE home, its ZERO, the
- * 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
+ * on the Waveshare ESP32-S3-Touch-LCD-1.85 and -1.69: the ANGLE home, its
+ * ZERO, the 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
  * either role.  test_node_bui holds every string inside the glass where it is
  * drawn, in both languages. */
 UI_DIAL_TEXT(DIAL_N_DEFLECTION,
@@ -18660,6 +18672,9 @@ UI_DIAL_TEXT(DIAL_N_SWITCHING_OFF,
 UI_DIAL_TEXT(DIAL_N_CHARGE_USB,
     "CHARGE OVER USB-C",
     "ÜBER USB-C LADEN")
+UI_DIAL_TEXT(DIAL_N_CELL_NOT_USB,
+    "CELL UNDER 2000mAh: NOT ON USB",
+    "ZELLE UNTER 2000mAh: KEIN USB")
 UI_DIAL_TEXT(DIAL_N_ON_USB,
     "ON USB",
     "AN USB")
@@ -18705,7 +18720,7 @@ UI_DIAL_TEXT(DIAL_N_AGAIN,
     "ERNEUT")
 UI_DIAL_TEXT(DIAL_N_TILE_NODE,
     "NODE",
-    "NODE")
+    "MODUL")
 UI_DIAL_TEXT(DIAL_N_TILE_NODE_SUB,
     "ROLE, NAME",
     "ROLLE, NAME")
@@ -18733,6 +18748,21 @@ UI_DIAL_TEXT(DIAL_N_TILE_SCREEN,
 UI_DIAL_TEXT(DIAL_N_TILE_SCREEN_SUB,
     "DIM, AUTO OFF",
     "DIMMEN, AUTO-AUS")
+UI_DIAL_TEXT(DIAL_N_TILE_BATT,
+    "BATTERY",
+    "AKKU")
+UI_DIAL_TEXT(DIAL_N_CELL,
+    "CELL",
+    "ZELLE")
+UI_DIAL_TEXT(DIAL_N_CHARGE_1,
+    "USB CHARGES WITH UP TO 2A",
+    "USB LÄDT MIT BIS ZU 2A")
+UI_DIAL_TEXT(DIAL_N_CHARGE_2,
+    "NO CELL UNDER 2000mAh",
+    "KEINE ZELLE UNTER 2000mAh")
+UI_DIAL_TEXT(DIAL_N_CHARGE_3,
+    "WHILE USB IS CONNECTED",
+    "SOLANGE USB ANGESTECKT IST")
 UI_DIAL_TEXT(DIAL_N_BOARD,
     "BOARD",
     "BOARD")

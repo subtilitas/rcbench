@@ -26,6 +26,10 @@ uint8_t devimg_node_roles(uint8_t board, uint8_t kind)
         return board == RCNODE_BOARD_WS185
                    ? (uint8_t)(pwr | DEVIMG_ROLE_BIT(RCNODE_ROLE_ANGLE))
                    : 0u;
+    case BLEOTA_KIND_NODE_WS169:
+        return board == RCNODE_BOARD_WS169
+                   ? (uint8_t)(pwr | DEVIMG_ROLE_BIT(RCNODE_ROLE_ANGLE))
+                   : 0u;
     case BLEOTA_KIND_NODE_C6147:   /* discontinued; nodes in use run it */
         return board == RCNODE_BOARD_C6147
                    ? (uint8_t)(pwr | DEVIMG_ROLE_BIT(RCNODE_ROLE_ANGLE))

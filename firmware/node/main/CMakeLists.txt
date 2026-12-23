@@ -9,7 +9,7 @@ set(SRCS node_main.c node_ble.c node_console.c node_policy.c node_set.c
 set(REQS rcnode vibe ina228 adxl345 devota gfx bt nvs_flash esp_adc esp_timer console
          esp_driver_i2c esp_driver_gpio esp_driver_spi esp_lcd esp_driver_uart
          esp_driver_rmt link safety mstime ledstrip nodecore ncore bleota dial
-         esp_app_format espressif__esp_lcd_st77916 angmath)
+         esp_app_format espressif__esp_lcd_st77916 angmath touch)
 # The roles the image carries (main/node_board.h): the servo image the servo
 # role alone; every other image the power role, and the C6-Zero's two
 # images the balance role beside it, chosen at the start (node_role.c).
@@ -47,11 +47,15 @@ else()
         list(APPEND SRCS node_bal.c node_b345.c node_led.c)
     endif()
 endif()
-if(CONFIG_RCNODE_BOARD_WS185)
-    # The touch-face board: the bring-up with its boot face, the power (the
-    # key, dimming, AUTO OFF, cutoff), and the angle role beside the power
-    # role.
-    list(APPEND SRCS node_ws185.c)
+if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_WS169)
+    # The touch-face boards: the bring-up (the 1.85's with its boot face, the
+    # 1.69's), the power (the key, dimming, AUTO OFF, cutoff), and the angle
+    # role beside the power role.
+    if(CONFIG_RCNODE_BOARD_WS185)
+        list(APPEND SRCS node_ws185.c)
+    else()
+        list(APPEND SRCS node_ws169.c)
+    endif()
     list(APPEND SRCS node_ws185_pwr.c node_ang.c node_ang_bus.c
         node_ang_policy.c node_ang_rcal.c)
     # The screens in the bench's menu style (node_bui.h) with the rows,

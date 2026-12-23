@@ -63,7 +63,7 @@ def block(addr, no, count, family, flags):
     return head + bytes(476) + struct.pack("<I", 0x0AB16F30)
 
 
-S3_BOARDS = ("dial-k518", "node-srv", "node-ws185")
+S3_BOARDS = ("dial-k518", "node-srv", "node-ws185", "node-ws169")
 
 ROOT = pathlib.Path(fm.__file__).resolve().parent.parent
 RSN9_PARTITIONS = json.loads(
@@ -76,8 +76,9 @@ def write_release(root, tag, *, panel=True, dial=True, sums=True,
                   rsn9_table=None, rsn9_install=None, rsn9_console=False):
     """Write the assets of one release into root/<tag>/.
 
-    `s3` adds the merged images of the K518, the servo node and the 1.85
-    round node, each with a signature beside it.  `rsn9` adds the rsn9
+    `s3` adds the merged images of the K518, the servo node, the 1.85
+    round node and the 1.69 node, each with a signature beside it.
+    `rsn9` adds the rsn9
     carrier's archive and its partition table (`rsn9_table`, the 2MB
     table of the tree by default); `rsn9_install` replaces its install
     image.  `rsn9_console` adds the rsn9 console image's archive.
@@ -119,7 +120,7 @@ def write_release(root, tag, *, panel=True, dial=True, sums=True,
         (folder / f"rcbench-dial-{ver}.bin").write_bytes(
             esp_image(9, app=True))
     if s3:
-        for name in ("dial-k518", "node-srv", "node-ws185"):
+        for name in S3_BOARDS:
             image = folder / f"rcbench-{name}-merged-{ver}.bin"
             image.write_bytes(esp_image(s3_chip, app=s3_app))
             (folder / (image.name + ".sig")).write_bytes(name.encode())
@@ -243,8 +244,8 @@ def test_the_k518_the_servo_node_and_the_round_node_are_rows_of_the_page(
     m = json.loads((out / "v0.24.0" / "manifest.json").read_text())
     boards = {i["board"]: i for i in m["images"]}
     assert list(boards) == ["panel", "iomcu", "iomcu-rbmod", "node-srv",
-                            "node-ws185", "dial", "dial-k518", "node-pwr",
-                            "c6"]
+                            "node-ws185", "node-ws169", "dial", "dial-k518",
+                            "node-pwr", "c6"]
     for board in S3_BOARDS:
         row = boards[board]
         assert row["chip"] == "esp32s3" and row["offset"] == 0

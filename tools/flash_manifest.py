@@ -30,6 +30,7 @@ Format) addresses:
     node-display  rcbench-node-display-merged-<version>.bin, ESP32-S3
     node-srv      rcbench-node-srv-merged-<version>.bin, ESP32-S3
     node-ws185    rcbench-node-ws185-merged-<version>.bin, ESP32-S3
+    node-ws169    rcbench-node-ws169-merged-<version>.bin, ESP32-S3
     dial          rcbench-dial-merged-<version>.bin, ESP32-S3
     dial-k518     rcbench-dial-k518-merged-<version>.bin, ESP32-S3
     node-pwr      rcbench-node-pwr-merged-<version>.bin, ESP32-C6
@@ -125,6 +126,8 @@ IMAGES = (
     ("node-srv", "esp32s3", "rcbench-node-srv-merged-[0-9]*.bin",
      None, None, False),
     ("node-ws185", "esp32s3", "rcbench-node-ws185-merged-[0-9]*.bin",
+     None, None, False),
+    ("node-ws169", "esp32s3", "rcbench-node-ws169-merged-[0-9]*.bin",
      None, None, False),
     ("dial", "esp32s3", "rcbench-dial-merged-[0-9]*.bin", None, None, False),
     ("dial-k518", "esp32s3", "rcbench-dial-k518-merged-[0-9]*.bin",

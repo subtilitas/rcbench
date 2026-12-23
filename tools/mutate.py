@@ -42,7 +42,7 @@ that ends early has run those files first.
 
 The working tree is never written.  The tool copies shared/, protocols/,
 test/host, firmware/iomcu, firmware/panel/components/storage,
-firmware/node/main, testbench/touch-injector/core and
+firmware/node/main, firmware/nodecore, testbench/touch-injector/core and
 tools/gen_esc_profiles.py into a temporary directory,
 builds there, and removes the directory on every way out: the end of the
 run, an error, Ctrl-C and SIGTERM.
@@ -95,7 +95,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 # the host build compiles.
 COPIED = ("shared", "protocols", "test/host", "firmware/iomcu",
           "firmware/panel/components/storage", "firmware/panel/main/keys",
-          "firmware/node/main", "firmware/nodecore/include",
+          "firmware/node/main", "firmware/nodecore",
           "firmware/rpbb/core", "firmware/rpbb/include",
           "testbench/touch-injector/core", "tools/gen_esc_profiles.py",
           "tools/printer_files.py", "tools/printer_spec.py",

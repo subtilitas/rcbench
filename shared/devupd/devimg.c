@@ -38,7 +38,21 @@ static const devimg_fact_t k_fact[DEVIMG_COUNT] = {
       DEVUPD_PROJECT_DIAL, BLEOTA_KIND_DIAL_K518 },
     { "rcbench-node-ws185-", DEVUPD_SLOT_NODE, DEVUPD_CHIP_ESP32S3,
       DEVUPD_PROJECT_NODE, BLEOTA_KIND_NODE_WS185 },
+    [DEVIMG_HOLE_C6147] = { NULL, 0u, 0u, NULL, 0u },  /* no image */
+    [DEVIMG_NODE_WS169] = { "rcbench-node-ws169-", DEVUPD_SLOT_NODE,
+      DEVUPD_CHIP_ESP32S3, DEVUPD_PROJECT_NODE, BLEOTA_KIND_NODE_WS169 },
 };
+
+/**
+ * @brief Whether an image exists: an id in range that is not the reserved
+ *        kind's.
+ * @param id the image
+ * @return true when it does
+ */
+static bool known(devimg_id_t id)
+{
+    return (unsigned)id < DEVIMG_COUNT && k_fact[id].stem != NULL;
+}
 
 _Static_assert(DEVIMG_DIAL == BLEOTA_KIND_DIAL
                    && DEVIMG_PNODE == BLEOTA_KIND_NODE_POWER
@@ -46,11 +60,12 @@ _Static_assert(DEVIMG_DIAL == BLEOTA_KIND_DIAL
                    && DEVIMG_PNODE_S3 == BLEOTA_KIND_NODE_POWER_S3
                    && DEVIMG_DIAL_K518 == BLEOTA_KIND_DIAL_K518
                    && DEVIMG_NODE_WS185 == BLEOTA_KIND_NODE_WS185
-                   && DEVIMG_COUNT == BLEOTA_KIND_NODE_C6147,
+                   && DEVIMG_HOLE_C6147 == BLEOTA_KIND_NODE_C6147
+                   && DEVIMG_NODE_WS169 == BLEOTA_KIND_NODE_WS169,
                "a wireless device's image number is its BLEOTA_KIND_*; kind"
                " 7 is reserved and has no image");
-_Static_assert(DEVIMG_COUNT == BLEOTA_KIND_MAX,
-               "the reserved kind is the last one");
+_Static_assert(DEVIMG_COUNT == BLEOTA_KIND_MAX + 1u,
+               "every kind has its number");
 
 devimg_id_t devimg_pnode_image(uint8_t board)
 {
@@ -62,6 +77,8 @@ devimg_id_t devimg_pnode_image(uint8_t board)
         return DEVIMG_PNODE_S3;
     case RCNODE_BOARD_WS185:
         return DEVIMG_NODE_WS185;
+    case RCNODE_BOARD_WS169:
+        return DEVIMG_NODE_WS169;
     default:   /* RCNODE_BOARD_C6147, discontinued, among them */
         return DEVIMG_COUNT;
     }
@@ -77,6 +94,7 @@ devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind)
     case BLEOTA_KIND_NODE_BAL:
     case BLEOTA_KIND_NODE_POWER_S3:
     case BLEOTA_KIND_NODE_WS185:
+    case BLEOTA_KIND_NODE_WS169:
         return (devimg_id_t)kind;   /* an image's number is its kind */
     case BLEOTA_KIND_NODE_C6147:
         return DEVIMG_COUNT;   /* no release image takes this kind */
@@ -131,7 +149,7 @@ devimg_err_t devimg_fits(devimg_id_t id, uint8_t board, const uint8_t *img,
 
 bool devimg_name(devimg_id_t id, fw_version_t v, char *out, size_t n)
 {
-    if ((unsigned)id >= DEVIMG_COUNT || out == NULL || n == 0u) {
+    if (!known(id) || out == NULL || n == 0u) {
         return false;
     }
     char t[FW_VERSION_TEXT_MAX];
@@ -160,7 +178,7 @@ devimg_err_t devimg_verify(devimg_id_t id, const uint8_t *img, uint32_t n,
                            fw_image_info_t *info,
                            uint8_t sha[FW_SHA256_BYTES], fw_err_t *why)
 {
-    if ((unsigned)id >= DEVIMG_COUNT) {
+    if (!known(id)) {
         return DEVIMG_E_ID;
     }
     const devimg_fact_t *f = &k_fact[id];

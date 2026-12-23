@@ -11,9 +11,9 @@ Beschleunigungssensors und einen Indexsensor und sendet alle 250ms einen
 Auswuchtbericht. Das Anzeigemodul ist das Leistungsmodul auf einem
 2,8"-Touch-Display-Board mit ESP32-S3, versorgt aus dem Pack, das seine
 Messwerte auch auf dem eigenen Bildschirm zeigt
-([Das Anzeigemodul](#das-anzeigemodul)). Das runde Modul ist das
-Modul-Image auf einem Touch-Display-Board von Waveshare: Es läuft in der
-Rolle POWER oder in der Rolle ANGLE ([Das runde Modul](#das-runde-modul)). Das Winkelmodul sendet die
+([Das Anzeigemodul](#das-anzeigemodul)). Das runde Modul und das
+1.69-Modul sind das Modul-Image auf zwei Touch-Display-Boards von
+Waveshare: Jedes läuft in der Rolle POWER oder in der Rolle ANGLE ([Das runde Modul](#das-runde-modul)). Das Winkelmodul sendet die
 Winkel eines Ruders ([Das Winkelmodul am Panel](Nodes-angle-de.md)).
 
 Das Leistungsmodul dient der Messung, nicht als Schutzfunktion. Keine
@@ -52,7 +52,7 @@ enthält den Hinweis des Projekts.
 | die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
 | Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
 | der Code, den die Module und das Dial teilen: Boards, Display, Touch, Zelle und Latch, Speicher, BLE-Basis, Rollenregeln | [Der Node-Kern](Nodes-core-de.md): `firmware/nodecore`, `shared/ncore` |
-| Gesichter, SETUP und Winkelrolle des runden Moduls | [Die Bildschirme des runden Moduls](Nodes-round-de.md) |
+| Gesichter, SETUP und Winkelrolle des runden Moduls und des 1.69-Moduls | [Die Bildschirme des runden Moduls](Nodes-round-de.md), [Das 1.69-Modul](Nodes-ws169-de.md) |
 | die Konsole | `firmware/node/main/node_console.c` |
 | die Servo-Rolle: die UART-Verbindung zum Core2350B, die Pumpe, `srv` auf der Konsole, die Frames zum Panel | `firmware/node/main/node_srv_link.c`, `firmware/node/main/node_srv_stream.c`, `firmware/node/main/node_srv.c` |
 | die Sicherheitsentscheidungen und die Abfrage des Servomoduls, unter der Host-Testsuite | `firmware/node/main/node_srv_policy.c`, `firmware/node/main/node_srv_poll.c` |
@@ -725,19 +725,27 @@ Bytes und braucht 27.
 Das runde Modul ist das Modul-Image auf dem Waveshare
 ESP32-S3-Touch-LCD-1.85 (rundes Display von 360 × 360 Pixeln, eine
 LiPo-Zelle hinter einer Selbsthaltung): Das Board-Byte in INFO ist 3
-(`RCNODE_BOARD_WS185`), die Update-Art 6 (`BLEOTA_KIND_NODE_WS185`). Es
-läuft in der Rolle POWER oder in der Rolle ANGLE, gewählt im eigenen SETUP
+(`RCNODE_BOARD_WS185`), die Update-Art 6 (`BLEOTA_KIND_NODE_WS185`). Das
+1.69-Modul ist dasselbe Image auf dem Waveshare ESP32-S3-Touch-LCD-1.69
+(Display von 280 × 240 Pixeln mit runden Ecken): Board-Byte 5
+(`RCNODE_BOARD_WS169`), Update-Art 8 (`BLEOTA_KIND_NODE_WS169`). Beide
+laufen in der Rolle POWER oder in der Rolle ANGLE, gewählt im eigenen SETUP
 des Moduls oder mit `role pwr` und `role ang` der Konsole. Die Auswucht-
-und die Servo-Rolle trägt es nicht.
+und die Servo-Rolle trägt keines.
 
 | Modul | Chip | Release-Dateien | Seite |
 | --- | --- | --- | --- |
 | rundes Modul (ESP32-S3-Touch-LCD-1.85) | ESP32-S3, 16MB Flash | `rcbench-node-ws185-merged-<version>.bin` für USB, `rcbench-node-ws185-<version>.bin` für das Update über Bluetooth LE | [Die Bildschirme des runden Moduls](Nodes-round-de.md) |
+| 1.69-Modul (ESP32-S3-Touch-LCD-1.69) | ESP32-S3, 16MB Flash | `rcbench-node-ws169-merged-<version>.bin` für USB, `rcbench-node-ws169-<version>.bin` für das Update über Bluetooth LE | [Das 1.69-Modul](Nodes-ws169-de.md) |
 
 Jede Datei hat eine `.sig`-Datei. Die Zeile LEISTUNGSMODULE von UPDATES
 wählt das Image nach dem Board, das INFO nennt ([Update über Bluetooth
 LE](#update-über-bluetooth-le)). SETUP > WIRELESS > ANGLE NODE hat keinen
 Update-Bedienpunkt.
+
+Der Laderegler des 1.69-Moduls ist auf 2A eingestellt: keine Zelle unter
+2000mAh am Board, solange USB angeschlossen ist
+([Der Laderegler](Nodes-ws169-de.md#der-laderegler)).
 
 ### Das eingestellte C6-1.47-Modul
 
@@ -941,9 +949,9 @@ Ein Modul nimmt ein neues Anwendungs-Image über BLE von einem Central an,
 Das Panel-Image bringt die Images der Module nicht mit: Das Halten einer
 Zeile lädt die Datei seiner Rolle aus dem Release, das das Panel ausführt,
 `rcbench-node-pwr-<Version>.bin`, `rcbench-node-bal-<Version>.bin` oder,
-für das Anzeigemodul und das runde Modul
-`rcbench-node-display-<Version>.bin` oder
-`rcbench-node-ws185-<Version>.bin`, oder liest sie
+für das Anzeigemodul, das runde Modul und das 1.69-Modul,
+`rcbench-node-display-<Version>.bin`, `rcbench-node-ws185-<Version>.bin`
+oder `rcbench-node-ws169-<Version>.bin`, oder liest sie
 aus `BENCH/UPDATES` der SD-Karte, prüft sie
 ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)) und sendet sie
 von der Seite der Funkgeräte auf UPDATES:
@@ -969,6 +977,7 @@ des Moduls nennt (`devimg_pnode_image()`, Feld `board` von INFO,
 | 1, ESP32-C6-Zero | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSMODUL-FIRMWARE |
 | 2, ES3C28P | `rcbench-node-display-<Version>.bin` | 4 | ESP32-S3, 0x0009 | ANZEIGEMODUL-FIRMWARE |
 | 3, rundes Modul 1.85 | `rcbench-node-ws185-<Version>.bin` | 6 | ESP32-S3, 0x0009 | 1.85-MODUL-FIRMWARE |
+| 5, 1.69-Modul | `rcbench-node-ws169-<Version>.bin` | 8 | ESP32-S3, 0x0009 | 1.69-MODUL-FIRMWARE |
 | noch keins gelesen | `rcbench-node-pwr-<Version>.bin` | 2 | ESP32-C6, 0x000D | LEISTUNGSMODUL-FIRMWARE |
 | jedes andere, darunter das eingestellte C6-1.47-Modul (4) | keins: `KEINE FIRMWARE`, ein Tippen zeigt `Dieses Release enthält keine Firmware für dieses Gerät.` | | | LEISTUNGSMODUL-FIRMWARE |
 
@@ -1058,7 +1067,7 @@ Bytes, 41,1% eines Slots; das des Auswuchtmoduls 680.512 Bytes, 43,3%, mit dem P
 
 ## Bauen und Flashen
 
-Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) Power und Angle, das Servomodul (Art 0, nur USB) nur Servo: Es treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist. Jedes Image trägt den Rolleneintrag (`DEVOTA_ROLE`, Magic 0x52626372, Art, Protokoll 1) bei Byte 288 des Anwendungsimages, das des Servomoduls mit Art 0; Leser wie der Web-Flasher und die Android-App unterscheiden das Image des Servomoduls daran von dem des Anzeigemoduls (Art 4). Ein Servomodul-Image von v0.24.0-rc5 oder früher hat keinen Eintrag und gilt als Image des Anzeigemoduls.
+Der Build wählt das Image (`main/Kconfig.projbuild`): seine Update-Art und die Rolle, in der es ohne gespeicherte Rolle startet (`main/node_role.c`, `main/node_roles.c`, im Node-Kern `shared/ncore/ncore_role.c`). `rcbench-node-pwr` (Art 2, Standard Power) und `rcbench-node-bal` (Art 3, Standard Balance) auf dem C6-Zero bieten beide Rollen an, `rcbench-node-display` (Art 4) nur Power, `rcbench-node-ws185` (Art 6, Standard Power) und `rcbench-node-ws169` (Art 8, Standard Angle) Power und Angle, das Servomodul (Art 0, nur USB) nur Servo: Es treibt die Pins RUN und Heartbeat des Core2350B, für die nur sein Board verdrahtet ist. Jedes Image trägt den Rolleneintrag (`DEVOTA_ROLE`, Magic 0x52626372, Art, Protokoll 1) bei Byte 288 des Anwendungsimages, das des Servomoduls mit Art 0; Leser wie der Web-Flasher und die Android-App unterscheiden das Image des Servomoduls daran von dem des Anzeigemoduls (Art 4). Ein Servomodul-Image von v0.24.0-rc5 oder früher hat keinen Eintrag und gilt als Image des Anzeigemoduls.
 Die Rolle liegt im NVS (Namensraum "node", Schlüssel "role"); `role pwr` oder `role bal` an der Konsole oder das CONTROL-Schreiben ROLE des Panels (0x0C, [protocols/rcnode](https://github.com/subtilitas/rcbench/blob/main/protocols/rcnode/README.md)) aus MODULROLLE in SETUP > WIRELESS ([Die Rolle](Nodes-setup-de.md#die-rolle)) setzt sie, und das Modul startet 200ms später in ihr neu. Abgelehnt wird eine Rolle, die das Image nicht anbietet, und ein Wechsel, solange die laufende Rolle das Modul belegt (ein Akku am XT60 des Power-Moduls) oder ein Firmware-Update läuft. Ohne gespeicherte Rolle startet die Standardrolle. [Der Node-Kern](Nodes-core-de.md#rollen) hält die Tabelle der Images und die Regeln. Ein C6-Modul nimmt weiter das Image seiner Update-Art, welche Rolle es auch fährt; CONFIG nennt die Art (Bits 4-7), und UPDATES am Panel sendet aus beiden Modulzeilen das Image dieser Art (`devimg_node_image()` in `shared/devupd/devimg.c`).
 
 ```sh
@@ -1132,12 +1141,14 @@ esptool.py --chip esp32s3 write_flash 0x0 \
   build-ws185/rcbench-node-ws185-merged.bin
 ```
 
-Ein Release enthält von jedem
-Modul das gemergte Image für USB und das Anwendungs-Image für das Update
+Das 1.69-Modul baut auf dieselbe Weise mit `-B build-ws169` und
+`sdkconfig.defaults;sdkconfig.ws169`
+([Das 1.69-Modul](Nodes-ws169-de.md#bauen-und-flashen)). Ein Release
+enthält von jedem Modul das gemergte Image für USB und das Anwendungs-Image für das Update
 über Bluetooth LE, jeweils mit `.sig`-Datei; der
-[Web-Flasher](../flasher/README.md) listet das gemergte Image. Der
+[Web-Flasher](../flasher/README.md) listet die gemergten Images. Der
 CI-Job "Node image" prüft jedes Anwendungs-Image gegen seine Rolle
-(`tools/c6_image.py device node-ws185`).
+(`tools/c6_image.py device node-ws185` und `node-ws169`).
 
 Ein schlafendes Modul antwortet nicht über USB. RESET drücken, um es zu
 starten, oder BOOT halten und RESET drücken für den Download-Modus des ROM.
