@@ -755,6 +755,25 @@ TEST_CASE(a_rail_off_goes_before_the_keepalive)
     CHECK(g.nw >= 2u);
     CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_KAT);
     CHECK_EQ(g.w[1].op, RCNODE_OP_SRV_POWER);
+    /* Behind a SAFE as well, with the last KEEPALIVE 160ms old. */
+    up(&g);
+    run(&g, 60u);
+    g.wr_delay = 80u;
+    run(&g, 500u);
+    for (unsigned i = 0; i < 200u && g.wr_held; ++i) {
+        rail_on(&g, 1u);
+    }
+    for (unsigned i = 0; i < 200u && !g.wr_held; ++i) {
+        rail_on(&g, 1u);
+    }
+    clear_writes(&g);
+    CHECK(srv_node_safe(&g.c));
+    CHECK(srv_node_rail(&g.c, false));
+    rail_on(&g, 241u);
+    CHECK(g.nw >= 3u);
+    CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_KAT);
+    CHECK_EQ(g.w[1].op, RCNODE_OP_SRV_SAFE);
+    CHECK_EQ(g.w[2].op, RCNODE_OP_SRV_POWER);
 }
 
 /* The time the last OFF's error takes at 100ms a write: S9 fails for ever,
