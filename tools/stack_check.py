@@ -410,12 +410,12 @@ PRNB_CALLS = {
 
 # plane_io_t (shared/plane/plane_store.c), the planes on the card
 # (panel_plane.c), on the runlog task: plane_store_run() has the lists
-# inlined, run_save() the look at the name and at the file on the card.
+# and the save inlined, with the look at the name and at the file on the card.
 PLANE_CALLS = {
-    "plane_store_run": ("panel_plane.c:io_mounted", "panel_plane.c:io_walk"),
-    "run_save": ("panel_plane.c:io_walk", "panel_plane.c:io_read",
-                 "panel_plane.c:io_write", "panel_plane.c:io_rename",
-                 "panel_plane.c:io_remove", "panel_plane.c:io_make_dir"),
+    "plane_store_run": ("panel_plane.c:io_mounted", "panel_plane.c:io_walk",
+                        "panel_plane.c:io_read", "panel_plane.c:io_write",
+                        "panel_plane.c:io_rename", "panel_plane.c:io_remove",
+                        "panel_plane.c:io_make_dir"),
     "read_file": ("panel_plane.c:io_read",),
 }
 
