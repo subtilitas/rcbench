@@ -232,16 +232,18 @@ test('a chip too narrow for a file\'s name cuts its middle and shows its number'
   const kept = [['', '000.csv'], ['', '001.csv'], ['LIMIT002', '.CSV'], ['LIMIT003', '.CSV']];
   for (const [k, [start, end]] of kept.entries()) {
     const line = page.locator(`#files .chip[data-file="${k + 1}"] .l2.file`).last();
-    const got = await line.evaluate((e) => {
+    const read = () => line.evaluate((e) => {
       const s = [...e.children] as HTMLElement[];
       return {
         start: s[0]!.textContent, end: s[2]!.textContent, cut: s[1]!.scrollWidth > s[1]!.clientWidth,
         over: s[2]!.getBoundingClientRect().right - e.getBoundingClientRect().right,
       };
     });
+    // The widths settle after the four chips are there.
+    await expect.poll(async () => (await read()).cut).toBe(true);
+    const got = await read();
     expect(got.start).toBe(start);
     expect(got.end?.startsWith(end!)).toBe(true);
-    expect(got.cut).toBe(true);
     expect(got.over).toBeLessThanOrEqual(1);
   }
 });
