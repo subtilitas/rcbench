@@ -12,6 +12,8 @@
  */
 #include "nc_power.h"
 
+#include <stddef.h>
+
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "ncore_policy.h"
@@ -20,6 +22,8 @@
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
 /** @brief The log's tag. */
 static const char *TAG = "node";
@@ -27,11 +31,19 @@ static const char *TAG = "node";
 static adc_oneshot_unit_handle_t s_unit;   /**< ADC1 */
 static adc_cali_handle_t         s_cali;   /**< the calibration */
 static adc_channel_t             s_chan;   /**< the pin's channel */
+/** @brief One reading at a time: a second task's adc_oneshot_read() on the
+ *         claimed unit fails at once. @{ */
+static StaticSemaphore_t s_lock_mem;
+static SemaphoreHandle_t s_lock;   /**< the mutex; NULL before the set-up */
+/** @} */
 
 void nc_bat_init(void)
 {
     if (s_unit != NULL) {
         return;   /* set up already: a second unit on the pin fails */
+    }
+    if (s_lock == NULL) {
+        s_lock = xSemaphoreCreateMutexStatic(&s_lock_mem);
     }
     adc_unit_t unit;
     if (adc_oneshot_io_to_channel(NC_PIN_BAT, &unit, &s_chan) != ESP_OK) {
@@ -60,11 +72,12 @@ void nc_bat_init(void)
     }
 }
 
-uint16_t nc_bat_read(void)
+/**
+ * @brief The samples of one reading; the caller holds s_lock.
+ * @return the cell, mV; NCORE_BAT_ERR when a sample failed
+ */
+static uint16_t read_samples(void)
 {
-    if (s_unit == NULL || s_cali == NULL) {
-        return NCORE_BAT_ERR;
-    }
     uint32_t sum = 0u;
     for (unsigned k = 0; k < NC_BAT_SAMPLES; ++k) {
         int raw = 0;
@@ -76,6 +89,17 @@ uint16_t nc_bat_read(void)
         sum += (uint32_t)(mv < 0 ? 0 : mv);
     }
     return ncore_bat_mv(sum, NC_BAT_DIVIDER, NC_BAT_SAMPLES);
+}
+
+uint16_t nc_bat_read(void)
+{
+    if (s_unit == NULL || s_cali == NULL) {
+        return NCORE_BAT_ERR;
+    }
+    (void)xSemaphoreTake(s_lock, portMAX_DELAY);
+    const uint16_t mv = read_samples();
+    (void)xSemaphoreGive(s_lock);
+    return mv;
 }
 #else
 void nc_bat_init(void)

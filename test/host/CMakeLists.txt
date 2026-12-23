@@ -421,6 +421,17 @@ target_include_directories(test_nc_board_ws169 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/stub/ws169"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
+# The node core's cell read and touch read on the ESP-IDF calls of nc_stub/.
+rcbench_suite(nc_glue)
+target_sources(test_nc_glue PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power/nc_power.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch/nc_touch.c")
+target_include_directories(test_nc_glue PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/ws169"
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/power"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/touch")
 rcbench_suite(node_vmodel)
 target_sources(test_node_vmodel PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
