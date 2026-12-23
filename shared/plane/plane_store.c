@@ -345,9 +345,9 @@ static bool batch_paths(const plane_req_t *req, char *file, char *tmp)
         return false;
     }
     const size_t n = strlen(file);
-    memcpy(tmp, file, n + 1u);
-    memcpy(tmp + n - 3u, "new", 3u);
-    return true;
+    /* "batch_007.csv" becomes "batch_007.new". */
+    return snprintf(tmp, PLANE_BATCH_PATH_SIZE, "%.*snew", (int)(n - 3u),
+                    file) == (int)n;
 }
 
 /** @brief PLANE_REQ_BATCH_READ; where a cut save left the new file alone,

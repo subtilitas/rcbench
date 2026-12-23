@@ -12,7 +12,7 @@
 #include <string.h>
 
 #include "plane_art.h"
-#include "../servo_ready_int.h"
+#include "servo_ready_int.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
 
@@ -560,7 +560,7 @@ static void draw_by_hand(gfx_canvas_t *c)
         y = para(c, CX, y, CW, 3, pb_why_check((uint16_t)pb.res.code),
                  UI_TEXT) + 6;
     }
-    y = para(c, CX, y, CW, 5,
+    (void)para(c, CX, y, CW, 5,
              look       ? TR(PB_LOOK_HOW)
              : plug     ? TR(PB_PLUG_HOW)
              : pb.b.side ? ""

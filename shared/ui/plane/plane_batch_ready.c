@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../servo_ready_int.h"
+#include "servo_ready_int.h"
 #include "prog_choice.h"
 #include "settings.h"
 

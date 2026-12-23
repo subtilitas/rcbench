@@ -8,7 +8,6 @@
 #include "plane_rig.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 
 #include "plane_batch.h"
 #include "plane_batch_file.h"
@@ -159,12 +158,13 @@ TEST_CASE(a_damaged_file_is_refused_whole)
     /* Without its checksum, random cells: read or refused, never past the
      * plane's keys. */
     const size_t body = (size_t)(sum - g_text);
-    srand(7);
+    uint32_t x = 7u;
     for (int i = 0; i < 20000; ++i) {
         memcpy(hurt, g_text, body);
         for (int j = 0; j < 3; ++j) {
             static const char k_c[] = ",0189.-xP\n";
-            hurt[(size_t)rand() % body] = k_c[(size_t)rand() % 10u];
+            x = x * 1664525u + 1013904223u;
+            hurt[(x >> 8) % body] = k_c[(x >> 4) % 10u];
         }
         const plane_file_res_t r = plane_batch_parse(hurt, body, &g_p, &g_e);
         CHECK(r.err != PLANE_FILE_OK || r.line == 0u);

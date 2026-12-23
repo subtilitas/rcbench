@@ -10,7 +10,7 @@
 
 #include <stdio.h>
 
-#include "../servo_ready_int.h"
+#include "servo_ready_int.h"
 #include "ui_wrap.h"
 
 /** @brief RUNS: a kind's card. */
@@ -349,7 +349,7 @@ bool pb_act(const plane_part_t *p)
         return false;
     }
     switch ((plane_ctl_id_t)p->id) {
-    case PLANE_C_DOT:        pb_to((plane_key_t)p->arg); return true;
+    case PLANE_C_DOT:
     case PLANE_C_AGAIN:      pb_to((plane_key_t)p->arg); return true;
     case PLANE_C_REPEAT:     pb_repeat(); return true;
     case PLANE_C_SKIP:       pb_skip(); return true;

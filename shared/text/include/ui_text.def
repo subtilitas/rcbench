@@ -5317,9 +5317,6 @@ UI_TEXT(PB_FORGET, 0,
 UI_TEXT(PB_SAVE_AGAIN, 0,
     "SAVE AGAIN",
     "NEU SPEICHERN")
-UI_TEXT(PB_WHICH_RUN, 0,
-    "%s: WHICH RUN",
-    "%s: WELCHER LAUF")
 UI_TEXT(PB_W_RAUTO, 0,
     "Sets the end points so that each surface reaches its angles. With the angle node.",
     "Stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat. Mit Winkelmodul.")
@@ -5746,8 +5743,8 @@ UI_TEXT(PBW_REGISTER, 32,
     "The servo cannot turn that far",
     "So weit dreht das Servo nicht")
 UI_TEXT(PBW_NO_EFFECT, 32,
-    "New ends, the surface stays",
-    "Neue Enden, Ruder bleibt gleich")
+    "New end points change nothing",
+    "Neue Endpunkte ändern nichts")
 UI_TEXT(PBW_VALUE_FAR, 32,
     "A value was far from the rest",
     "Ein Wert lag weit daneben")

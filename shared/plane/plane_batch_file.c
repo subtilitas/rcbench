@@ -497,21 +497,21 @@ static bool read_row(reader_t *r, span_t line)
         return false;
     }
     r->row[key] = true;
-    plane_row_t *w = &r->d->row[key];
+    plane_row_t *row = &r->d->row[key];
     servo_id_t id;
     char servo[CELL_SIZE];
     if (!text_of(c[C_SERVO], servo, sizeof(servo))
         || !servo_id_parse(servo, &id)
-        || !text_of(c[C_RUN], w->run, sizeof(w->run))) {
+        || !text_of(c[C_RUN], row->run, sizeof(row->run))) {
         return need(r, false, PLANE_FILE_ERR_VALUE);
     }
-    memcpy(w->servo, id.text, sizeof(w->servo));
-    return need(r, read_port(r->p, c[C_PORT], &w->port)
-                       && word(c[C_STATE], k_state, WORDS(k_state), &w->state)
-                       && num(c[C_REASON], &w->code) && read_goals(c, w)
-                       && read_figures(c, w)
-                       && word(c[C_MAKER], k_maker, WORDS(k_maker), &w->maker)
-                       && read_ident(c, &w->ident),
+    memcpy(row->servo, id.text, sizeof(row->servo));
+    return need(r, read_port(r->p, c[C_PORT], &row->port)
+                       && word(c[C_STATE], k_state, WORDS(k_state), &row->state)
+                       && num(c[C_REASON], &row->code) && read_goals(c, row)
+                       && read_figures(c, row)
+                       && word(c[C_MAKER], k_maker, WORDS(k_maker), &row->maker)
+                       && read_ident(c, &row->ident),
                 PLANE_FILE_ERR_VALUE);
 }
 

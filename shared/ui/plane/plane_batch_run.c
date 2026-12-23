@@ -65,23 +65,23 @@ static uint16_t why_of(const servo_run_result_t *r)
 /** @brief The figures of the run into the position's row. */
 static void fill_row(void)
 {
-    plane_row_t *w = pb_row_now();
+    plane_row_t *row = pb_row_now();
     const servo_run_result_t *r = &pb.res;
     const plane_t *p = plane_ctl_plane();
-    const uint8_t maker = w->maker;
-    const servo_ident_t ident = r->ident.known ? r->ident : w->ident;
-    memset(w, 0, sizeof(*w));
-    memcpy(w->servo, p->pos[pb.b.key].servo, sizeof(w->servo));
-    w->maker = maker;
-    w->ident = ident;
-    w->port = (uint8_t)plane_batch_port(&pb.b);
-    w->code = why_of(r);
-    w->goals_known = p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
-                     && plane_goals(p, plane_group(pb.b.key), &w->goals);
-    w->throws = r->values.throws;
+    const uint8_t maker = row->maker;
+    const servo_ident_t ident = r->ident.known ? r->ident : row->ident;
+    memset(row, 0, sizeof(*row));
+    memcpy(row->servo, p->pos[pb.b.key].servo, sizeof(row->servo));
+    row->maker = maker;
+    row->ident = ident;
+    row->port = (uint8_t)plane_batch_port(&pb.b);
+    row->code = why_of(r);
+    row->goals_known = p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
+                     && plane_goals(p, plane_group(pb.b.key), &row->goals);
+    row->throws = r->values.throws;
     const unsigned low = p->pos[pb.b.key].learned.at_1000us;
-    w->ends = r->values.ends;
-    w->bound = (uint8_t)(w->ends ? 1u + (r->values.bound[0] ? 1u : 0u)
+    row->ends = r->values.ends;
+    row->bound = (uint8_t)(row->ends ? 1u + (r->values.bound[0] ? 1u : 0u)
                                        + (r->values.bound[1] ? 2u : 0u)
                                  : 0u);
     for (unsigned k = 0u; k < 2u; ++k) {
@@ -91,15 +91,15 @@ static void fill_row(void)
         const float deg = (way == (unsigned)PLANE_THROW_UP)
                               ? r->values.throw_deg[k]
                               : -r->values.throw_deg[k];
-        w->throw_ddeg[k] = (int16_t)(w->throws ? lroundf(deg * 10.0f) : 0);
-        w->end_us[k] = w->ends ? r->values.end_us[k] : 0u;
-        w->bind_us[k] = w->ends ? r->values.bind_us[k] : 0u;
+        row->throw_ddeg[k] = (int16_t)(row->throws ? lroundf(deg * 10.0f) : 0);
+        row->end_us[k] = row->ends ? r->values.end_us[k] : 0u;
+        row->bind_us[k] = row->ends ? r->values.bind_us[k] : 0u;
     }
-    w->idle = r->values.quiet;
-    w->idle_ma = r->values.quiet_ma;
-    w->peak_ma = r->values.peak_ma;
+    row->idle = r->values.quiet;
+    row->idle_ma = r->values.quiet_ma;
+    row->peak_ma = r->values.peak_ma;
     if (r->files == SERVO_RUN_F_WRITTEN) {
-        (void)snprintf(w->run, sizeof(w->run), "%s", r->csv);
+        (void)snprintf(row->run, sizeof(row->run), "%s", r->csv);
     }
 }
 
@@ -308,14 +308,19 @@ static void fire(void)
     }
 }
 
-/** @brief FNV-1a over @p n bytes. */
-static uint32_t mix(uint32_t h, const void *p, size_t n)
+/** @brief A number into the hash @p h, FNV-1a a word. */
+static uint32_t mix(uint32_t h, uint32_t v)
 {
-    const uint8_t *b = (const uint8_t *)p;
-    for (size_t i = 0u; i < n; ++i) {
-        h = (h ^ b[i]) * 16777619u;
+    return (h ^ v) * 16777619u;
+}
+
+/** @brief A text into it. */
+static uint32_t mix_text(uint32_t h, const char *t)
+{
+    for (; *t != '\0'; ++t) {
+        h = mix(h, (uint8_t)*t);
     }
-    return h;
+    return mix(h, 0u);
 }
 
 uint32_t pb_signature(void)
@@ -328,16 +333,16 @@ uint32_t pb_signature(void)
         pb.saving, pb.have ? 1u : 0u, pb.b.node_off ? 1u : 0u, pb.move,
         pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b),
     };
-    uint32_t h = mix(2166136261u, part, sizeof(part));
-    h = mix(h, pb.st.phase, strlen(pb.st.phase));
+    uint32_t h = mix_text(2166136261u, pb.st.phase);
+    for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
+        h = mix(h, part[i]);
+    }
     for (uint8_t i = 0u; i < pb.rows; ++i) {
-        h = mix(h, pb.row[i].value, strlen(pb.row[i].value));
-        h = mix(h, pb.row[i].why, strlen(pb.row[i].why));
+        h = mix_text(mix_text(h, pb.row[i].value), pb.row[i].why);
     }
     /* The hold's fade and its flash move with every frame. */
-    const float held = pb.hold.down ? pb.hold.held_s : -1.0f;
-    h = mix(h, &held, sizeof(held));
-    return mix(h, &pb.hold.flash_ms, sizeof(pb.hold.flash_ms));
+    h = mix(h, pb.hold.down ? 1u + (uint32_t)(pb.hold.held_s * 1000.0f) : 0u);
+    return mix(h, (uint32_t)pb.hold.flash_ms);
 }
 
 void pb_tick(float dt_s)

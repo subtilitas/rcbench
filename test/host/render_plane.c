@@ -296,6 +296,25 @@ static void pose_step(const char *what)
         }
         (void)snprintf(pb.st.phase, sizeof(pb.st.phase), "%s",
                        ui_servo_str(SERVO_STR_PH_CENTER));
+    } else if (strcmp(what, "one") == 0 || strcmp(what, "one-off") == 0
+               || strcmp(what, "one-free") == 0
+               || strcmp(what, "all-free") == 0) {
+        /* CENTER for one servo: plugged in, after a STOP, without a node. */
+        if (strstr(what, "free") != NULL) {
+            plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        }
+        b->all = what[0] == 'a';
+        b->node_off = strcmp(what, "one-off") == 0;
+        b->step = (uint8_t)PLANE_STEP_CENTER;
+        b->waits[b->key] = true;
+        rows_ok(false);
+        if (b->all) {
+            pb.row[1].bad = true;
+            (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
+                           TR(PB_T_WRITING));
+            (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
+                           TR(PB_WRITING));
+        }
     } else if (strcmp(what, "look") == 0) {
         b->step = (uint8_t)PLANE_STEP_LOOK;
         pb.have = true;
@@ -303,6 +322,18 @@ static void pose_step(const char *what)
     } else if (strcmp(what, "ready") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
+    } else if (strcmp(what, "ready-free") == 0) {
+        plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        b->step = (uint8_t)PLANE_STEP_READY;
+        rows_ok(true);
+        pb.failed = (uint8_t)PLANE_ST_FULL;
+        pb.row[1].bad = pb.row[2].bad = true;
+        (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
+                       TR(PB_T_NOT_SAVED));
+        (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
+                       pl_store_text(PLANE_ST_FULL));
+        (void)snprintf(pb.row[2].value, sizeof(pb.row[2].value), "%s",
+                       TR(PB_T_NOT_SET));
     } else if (strcmp(what, "refused") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
@@ -343,18 +374,21 @@ static void pose_step(const char *what)
         pb.ask = what[0] == 'w' || what[0] == 'o';
         pb.asked.kind = what[0] == 'w' ? SERVO_ASK_MOVE : SERVO_ASK_SERVO;
         pb.asked.left_ms = 24000u;
-        pb.asked.diff = SERVO_DIFF_MODEL | SERVO_DIFF_RANGE;
+        pb.asked.diff = SERVO_DIFF_MODEL | SERVO_DIFF_RANGE
+                        | SERVO_DIFF_ID;
         if (strcmp(what, "way-rudder") == 0) {
             b->key = PLANE_K_RUDDER_1;
             b->side = true;
         }
     } else if (strcmp(what, "pass") == 0 || strcmp(what, "fail") == 0
-               || strcmp(what, "stop") == 0 || strcmp(what, "kept") == 0) {
+               || strcmp(what, "stop") == 0 || strcmp(what, "error") == 0
+               || strcmp(what, "kept") == 0) {
         b->step = (uint8_t)PLANE_STEP_RESULT;
         const bool pass = what[0] == 'p', fail = what[0] == 'f';
         b->ended = (uint8_t)(pass            ? PLANE_ENDED_PASS
                              : fail          ? PLANE_ENDED_FAIL
                              : what[0] == 's' ? PLANE_ENDED_STOP
+                             : what[0] == 'e' ? PLANE_ENDED_ERROR
                                               : PLANE_ENDED_MOVE);
         b->node_off = !pass;
         pb.move = what[0] == 'k' ? (uint8_t)PLANE_MOVE_DIRECTION : 0u;
@@ -363,6 +397,7 @@ static void pose_step(const char *what)
                   pass            ? 0u
                   : fail          ? (uint16_t)SERVO_RUN_C_NO_EFFECT
                   : what[0] == 's' ? (uint16_t)SERVO_RUN_C_STOP
+                  : what[0] == 'e' ? (uint16_t)SERVO_RUN_C_ANGLE_SILENT
                                    : (uint16_t)PLANE_WHY_MOVE_WAY);
         if (fail) {
             plane_ctl_batch()->row[b->key].idle_ma = 240u;
@@ -421,6 +456,14 @@ static void pose_step(const char *what)
         b->at[2] = PLANE_K_ELEVATOR_1;
         result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
         result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0, 0u);
+    } else if (strcmp(what, "upright") == 0) {
+        b->side = true;
+        b->step = (uint8_t)PLANE_STEP_SIDE;
+    } else if (strcmp(what, "end-open") == 0) {
+        /* A position whose servo is gone, one still open. */
+        (void)plane_set_servo(plane_ctl_edit(), PLANE_K_ELEVATOR_2, "", NULL);
+        b->step = (uint8_t)PLANE_STEP_END;
+        b->key = PLANE_K_NONE;
     } else if (strcmp(what, "side") == 0) {
         b->key = PLANE_K_RUDDER_1;
         b->at[0] = PLANE_K_ELEVATOR_2;
@@ -463,6 +506,7 @@ static void pose_batch(const char *what)
     }
     tap_part(PLANE_C_BATCH, 0);
     if (strncmp(what, "runs", 4) == 0) {
+        pb.starting = strcmp(what, "runs-writing") == 0;
         if (strcmp(what, "runs-limit") == 0) {
             tap_part(PLANE_C_RUN, (int)PLANE_RUN_LIMIT_RUN);
         }
@@ -470,13 +514,18 @@ static void pose_batch(const char *what)
     }
     tap_part(PLANE_C_START, 0);
     frames(6);
-    if (strcmp(what, "again") == 0) {
+    if (strncmp(what, "again", 5) == 0) {
         pb.on = false;
         result_at(PLANE_K_AILERON_L1, PLANE_PASSED, 199, -121, 0u);
         plane_ctl_edited();
         plane_ctl_ask_save(false);
         frames(4);
         pl_go(PLANE_PAGE_PLANE);
+        if (strcmp(what, "again-bad") == 0) {
+            char path[PLANE_BATCH_PATH_SIZE];
+            (void)plane_batch_path(path, sizeof(path), "Bixler", 1u);
+            pcard_put(path, "rcbench batch, format 1\n", 24u);
+        }
         tap_part(PLANE_C_BATCH, 0);
         frames(4);
         return;

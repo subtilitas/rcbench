@@ -214,8 +214,8 @@ gewählt, nicht gemessen.
 
 Positionen ohne Port kommen nach denen mit einem. Alles ist aus: Wähle den Port,
 zieh das Servo dort ab und stecke das neue ein. Es fährt mit eigenem Halten zur
-Mitte. Die Punkte zeigen, wo jedes Servo jetzt steckt; die Ports, die beim
-Modell gespeichert sind, bleiben.
+Mitte. Die Punkte zeigen den Port jedes Servos in der Serie; die Ports, die
+beim Modell gespeichert sind, bleiben.
 
 Bei RUDDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
 Seite: Das Winkelmodul misst über die Schwerkraft.

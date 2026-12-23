@@ -587,6 +587,7 @@ INCLUDES = [
     "shared/gfx/include",
     "shared/touch/include",
     "shared/ui/include",
+    "shared/ui",
     "shared/plane/include",
     "shared/text/include",
     "shared/bench/include",

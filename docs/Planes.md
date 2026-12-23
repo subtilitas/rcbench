@@ -205,7 +205,7 @@ chosen, not measured.
 
 Positions without a port come after those with one. Everything is off: choose
 the port, unplug the servo there, plug the new one in. It goes to the center on
-its own hold. The dots show where each servo is plugged in now; the ports stored
+its own hold. The dots show the port each servo has in the batch; the ports stored
 with the plane stay.
 
 With RUDDER AUTO the rudders come last, with the plane on its side: the angle
