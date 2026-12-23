@@ -751,7 +751,8 @@ void servo_rauto_pulsed(servo_rauto_t *r, bool ok, const uint16_t *pulse_dus, ui
 void servo_rauto_left(servo_rauto_t *r, bool ok, uint32_t now_ms);
 /**
  * @brief The programmer refused the step asked: CONNECT and LEAVE end the
- *        run with PROG, a write with WRITE.
+ *        run with PROG, a write with WRITE; the port lost to it while the
+ *        comparison's ask waits, with PROG.
  * @param r      Run state.
  * @param now_ms Time, ms.
  */

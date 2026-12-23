@@ -97,7 +97,7 @@ static void up(void)
 /** @brief What the run watches now. */
 static snr_in_t in_now(bool expect)
 {
-    const snr_in_t in = { &g.v, 0u, expect };
+    const snr_in_t in = { &g.v, 0u, expect, false };
     return in;
 }
 
@@ -593,7 +593,7 @@ TEST_CASE(the_nodes_stall_stop_ends_the_run_every_output_off)
 TEST_CASE(a_session_cut_ends_the_run_as_an_error)
 {
     up();
-    snr_in_t in = { &g.v, 41u, true };
+    snr_in_t in = { &g.v, 41u, true, false };
     CHECK(snr_start(&run, 3u, 1000u, 400u, &in, g.now));
     g.nreq = 0;
     /* A programmer session through the tunnel: SAFE, the count unmoved. */
@@ -705,6 +705,52 @@ TEST_CASE(done_ends_the_stall_rule_alone_and_user_switches_all_off)
     CHECK(!snr_running(&bare));
 }
 
+/* The comparison's ask: the node is SAFE, and what was counted before the
+ * ask is not of it. */
+TEST_CASE(an_ask_ends_on_safe_an_error_or_the_rail_of_the_node)
+{
+    static const snr_end_t k_end[] = {
+        SNR_END_NONE, SNR_END_SAFE, SNR_END_NODE, SNR_END_NODE, SNR_END_RAIL,
+        SNR_END_RAIL,
+    };
+    for (int asks = 0; asks < 2; ++asks) {
+        for (int e = 0; e < (int)(sizeof(k_end) / sizeof(k_end[0])); ++e) {
+            up();
+            start_s3();
+            snr_in_t in = in_now(false);
+            g.v.f.arm = RCNODE_SRV_SAFE;
+            g.v.safe_asks = 3u;
+            pkt_at(g.now + 50u, 100);
+            CHECK_EQ(snr_watch(&run, &in, g.now), SNR_END_NONE);
+            in.ask = asks == 1;
+            g.v.safe_asks = 7u;             /* of the session before it */
+            g.v.node_errs = 2u;
+            /* The session's own off and on, a frame late. */
+            g.v.f.flags &= (uint16_t)~RCNODE_SF_RAIL;
+            pkt_at(g.now + 50u, 100);
+            CHECK_EQ(snr_watch(&run, &in, g.now), SNR_END_NONE);
+            g.v.f.flags |= RCNODE_SF_RAIL;
+            pkt_at(g.now + 50u, 100);
+            CHECK_EQ(snr_watch(&run, &in, g.now), SNR_END_NONE);
+            switch (e) {
+            case 1: ++g.v.safe_asks; break;
+            case 2: ++g.v.node_errs; break;
+            case 3: g.v.f.flags |= RCNODE_SF_IOMCU_LOST; break;
+            case 4: g.v.f.flags &= (uint16_t)~RCNODE_SF_RAIL; break;
+            case 5: g.v.f.port_on &= (uint16_t)~0x0004u; break;
+            default: break;
+            }
+            pkt_at(g.now + 50u, 100);
+            CHECK_EQ(snr_watch(&run, &in, g.now),
+                     asks == 1 ? k_end[e] : SNR_END_NONE);
+            CHECK(asks == 0 || e == 0 || all_off_from(0));
+        }
+    }
+    CHECK_EQ(snr_abort_of(SNR_END_SAFE), SERVO_TEST_AB_SNODE_SAFE);
+    CHECK_EQ(snr_abort_of(SNR_END_NODE), SERVO_TEST_AB_SNODE_ERROR);
+    CHECK_EQ(snr_abort_of(SNR_END_RAIL), SERVO_TEST_AB_SUPPLY_OFF);
+}
+
 TEST_CASE(each_end_names_its_reason_and_the_node_reasons_are_errors)
 {
     CHECK_EQ(snr_abort_of(SNR_END_NONE), SERVO_TEST_AB_NONE);
@@ -733,10 +779,11 @@ TEST_CASE(each_end_names_its_reason_and_the_node_reasons_are_errors)
     CHECK_STR_EQ(servo_test_abort_name(SERVO_TEST_AB_SNODE_STALL),
                  "Stall stop on the servo node");
     /* The guard's errors are servo_test_abort_error()'s: every end but the
-     * operator's, the panel's STOP and DONE. */
+     * operator's, the panel's STOP, DONE and an ask's SAFE and OFF. */
     for (int e = SNR_END_DONE; e < SNR_END_ENGINE; ++e) {
         const bool err = e != SNR_END_DONE && e != SNR_END_USER
-                         && e != SNR_END_STOP;
+                         && e != SNR_END_STOP && e != SNR_END_SAFE
+                         && e != SNR_END_RAIL;
         CHECK_EQ(servo_test_abort_error(snr_abort_of((snr_end_t)e)), err);
     }
     /* The engine's own error (a hard-current sample, the meter's end):
@@ -777,6 +824,7 @@ int main(void)
     RUN(a_session_cut_ends_the_run_as_an_error);
     RUN(stop_link_trip_and_left_armed_each_end_the_run_all_off);
     RUN(done_ends_the_stall_rule_alone_and_user_switches_all_off);
+    RUN(an_ask_ends_on_safe_an_error_or_the_rail_of_the_node);
     RUN(each_end_names_its_reason_and_the_node_reasons_are_errors);
     return test_summary("servo_node_steps");
 }

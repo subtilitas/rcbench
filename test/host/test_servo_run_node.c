@@ -446,6 +446,124 @@ TEST_CASE(a_node_port_asks_after_the_first_move_as_a_local_one)
     }
 }
 
+/** @brief @p kind on S@p k waits with the comparison's ask: a KST servo
+ *         behind a label that names Hitec. */
+static void to_compare(servo_run_kind_t kind, unsigned k)
+{
+    caller_up(k, true);
+    servo_run_cfg_t c = cfg_of(kind, k);
+    snprintf(c.servo_id, sizeof(c.servo_id), "HITEC_D485HW-00001");
+    c.compare = true;
+    c.program = kind == SERVO_RUN_LIMIT;
+    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+    run_for(300u);
+    if (kind == SERVO_RUN_RAUTO) {
+        CHECK(servo_run_zero());
+    }
+    CHECK_EQ(hl_refusals(true), 0);
+    hl_press(false);
+    run_for(2300u);
+    hl_lift();
+    CHECK_EQ(hl_got, SERVO_RUN_GO);
+    for (int i = 0; i < 1200 && !servo_run_ask(NULL); ++i) {
+        run_for(50u);
+    }
+    servo_run_ask_t a;
+    CHECK(servo_run_ask(&a));
+    CHECK_EQ(a.kind, SERVO_ASK_SERVO);
+    CHECK_EQ(a.diff, SERVO_DIFF_MODEL);
+    CHECK_EQ(v.f.arm, RCNODE_SRV_SAFE);
+    CHECK((v.f.flags & RCNODE_SF_RAIL) != 0u);
+}
+
+/** @brief What ends the comparison's ask on a node port. */
+typedef enum { Q_YES, Q_NO, Q_30S, Q_TAP, Q_STOP, Q_SAFE, Q_NODE_ERR,
+               Q_IOMCU, Q_RAIL, Q_TRIP, Q_LINK, Q_SESSION, Q_COUNT } quit_t;
+
+/** @brief @p q now.  @return the longest it may take to end, ms */
+static uint32_t quit(quit_t q)
+{
+    switch (q) {
+    case Q_YES:      CHECK(servo_run_answer(SERVO_ASK_SERVO, true)); break;
+    case Q_NO:       CHECK(servo_run_answer(SERVO_ASK_SERVO, false)); break;
+    case Q_30S:      return SERVO_ASK_MS;
+    case Q_TAP:      CHECK(servo_run_stop()); break;
+    case Q_STOP:     run_stop(true); break;
+    case Q_SAFE:     ble_safe(); return 100u;
+    case Q_NODE_ERR: ++v.node_errs; return 100u;
+    case Q_IOMCU:    v.f.flags |= RCNODE_SF_IOMCU_LOST; return 100u;
+    case Q_RAIL:     v.f.flags &= (uint16_t)~RCNODE_SF_RAIL; return 100u;
+    case Q_TRIP:     ++v.trips; return 100u;
+    case Q_LINK:     run_link(false); return 600u;
+    default:         ++nio_rio.errors; return 100u;
+    }
+    return 0u;
+}
+
+TEST_CASE(a_node_port_waits_with_the_comparison_and_every_error_ends_it)
+{
+    static const servo_run_code_t k_code[Q_COUNT] = {
+        [Q_NO] = SERVO_RUN_C_DECLINED,     [Q_30S] = SERVO_RUN_C_NO_ANSWER,
+        [Q_TAP] = SERVO_RUN_C_STOP,        [Q_STOP] = SERVO_RUN_C_BENCH_STOP,
+        [Q_SAFE] = SERVO_RUN_C_NODE_SAFE,  [Q_NODE_ERR] = SERVO_RUN_C_NODE_ERROR,
+        [Q_IOMCU] = SERVO_RUN_C_NODE_ERROR,
+        [Q_RAIL] = SERVO_RUN_C_SUPPLY_OFF, [Q_TRIP] = SERVO_RUN_C_SUPPLY_TRIP,
+        /* Errors of the panel's own link: it latches its stop. */
+        [Q_LINK] = SERVO_RUN_C_BENCH_STOP, [Q_SESSION] = SERVO_RUN_C_BENCH_STOP,
+    };
+    for (int kind = 0; kind < 2; ++kind) {
+        for (int q = 0; q < (int)Q_COUNT; ++q) {
+            to_compare((servo_run_kind_t)kind, 4u);
+            uint8_t reg[KST_REG_COUNT];
+            memcpy(reg, run.kst.reg, sizeof(reg));
+            run_for(2000u);                     /* it waits */
+            CHECK_EQ(hl_state(), SERVO_RUN_ST_ASKING);
+            const uint32_t from = nio_now;
+            const uint32_t most = quit((quit_t)q);
+            while (servo_run_ask(NULL) && nio_now - from < 40000u) {
+                run_for(10u);
+            }
+            if (nio_now - from > most + 100u) {
+                T_FAIL("kind %d, end %d: after %ums", kind, q,
+                       (unsigned)(nio_now - from));
+            }
+            for (int n = 0; n < 6000 && hl_state() != SERVO_RUN_ST_DONE;
+                 ++n) {
+                run_for(100u);
+            }
+            if (q == Q_STOP) {
+                run_stop(false);
+            }
+            if (q == Q_LINK) {
+                run_link(true);
+            }
+            v.f.flags &= (uint16_t)~RCNODE_SF_IOMCU_LOST;
+            run_for(10000u);
+            servo_run_result_t r;
+            CHECK(servo_run_result(&r));
+            if (r.code != k_code[q]) {
+                T_FAIL("kind %d, end %d: code %d", kind, q, (int)r.code);
+            }
+            CHECK_EQ(r.ident.family, SERVO_LIMRUN_FAM_KST);
+            if (q == Q_YES) {
+                CHECK(r.verdict == SERVO_RUN_V_PASS
+                      || r.verdict == SERVO_RUN_V_FREE);
+            } else {
+                CHECK_EQ(r.verdict, (int)r.code < (int)SERVO_RUN_C_FAULTS
+                                        ? SERVO_RUN_V_STOPPED
+                                        : SERVO_RUN_V_ABORTED);
+                CHECK(memcmp(reg, run.kst.reg, sizeof(reg)) == 0);
+                CHECK(q == Q_LINK || ble_cards() == 1u);
+                CHECK_EQ(v.f.flags & RCNODE_SF_RAIL, 0u);
+            }
+            CHECK_EQ(kst_port_state(&run.page), LINK_KST_PWM);
+            quiet(4u);
+            given_back();
+            run_stop(false);
+        }
+    }
+}
+
 /* CENTER on a node port: one card, no programmer, the rail and the port
  * off. */
 TEST_CASE(center_on_a_node_port_ends_with_every_output_off)
@@ -487,6 +605,7 @@ int main(void)
     RUN(rudder_auto_on_a_node_port_ends_quiet_from_every_phase);
     RUN(limit_run_on_a_node_port_ends_quiet_from_every_phase);
     RUN(a_node_port_asks_after_the_first_move_as_a_local_one);
+    RUN(a_node_port_waits_with_the_comparison_and_every_error_ends_it);
     RUN(center_on_a_node_port_ends_with_every_output_off);
     return test_summary("servo_run_node");
 }

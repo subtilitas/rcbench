@@ -3649,10 +3649,16 @@ yet.
   20k_sel says nothing of the model. A Hitec D series servo tells its model, a classic
   Hitec servo its name and serial number.
 - STOP ends the run at once, during a question too. Without an answer in 30s
-  the run ends with every output off.
+  the run ends with every output off. While the comparison waits, an error ends the
+  run at once: the supply lost, tripped or off, the rail under 3.0V, the
+  programmer without the port, and on a servo node port a SAFE or an error of
+  the node.
 - The programmer's family can be read from the servo: the run connects as the
   maker the servo's label names, KST without one, and as the next while no
-  servo answers. LIMIT RUN and RUDDER AUTO program at 5.0V.
+  servo answers. LIMIT RUN and RUDDER AUTO program at 5.0V. LIMIT RUN refuses
+  a Hitec servo whose pulses, 850us to 2150us for the D series and 900us to
+  2100us for a classic one, are not inside PULSE MIN and MAX. Where a family tried after
+  the first one is concerned, the list before the start holds a warning.
 - TEST takes 4.8V, 6.0V, 7.4V or 8.4V. With ANGLE SOURCE NODE the list before
   the start holds a warning: TEST moves the servo at full speed, and the angle
   node on the surface can come off. On a servo node port the caller sets MOVE
@@ -3713,6 +3719,8 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 148 | `SERVO_RUN_C_NODE_PREP` | the servo node's sources or set point not read back |
 | 149 | `SERVO_RUN_C_NODE_CARD` | the hold on the servo node's card not done |
 | 150 | `SERVO_RUN_C_NODE_CMD` | the servo node took no commands |
+| 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE asked of the servo node while the comparison waits |
+| 152 | `SERVO_RUN_C_NODE_ERROR` | an error at the servo node while the comparison waits |
 | 200 | `SERVO_RUN_C_PROG` | a session of the programmer failed |
 | 201 | `SERVO_RUN_C_NO_SERVO` | no servo of the programmer read |
 | 202 | `SERVO_RUN_C_WRITE` | a write refused or lost |

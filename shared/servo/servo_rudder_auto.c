@@ -960,6 +960,12 @@ void servo_rauto_window(servo_rauto_t *r, const servo_test_win_t *w)
     } else {
         r->elevated = false;
     }
+    if (w->voltage
+        && servo_ask_rail_off(&r->ask, w->mean_mv, SERVO_LIMRUN_RAIL_MIN_MV,
+                              at, SERVO_TEST_WIN_MS)) {
+        servo_rauto_abort(r, SERVO_TEST_AB_SUPPLY_OFF, at);
+        return;
+    }
     if (r->phase == SERVO_RAUTO_PH_SEARCH) {
         rauto_search_window(r, (uint16_t)mag(w->mean_ma), at);
     }

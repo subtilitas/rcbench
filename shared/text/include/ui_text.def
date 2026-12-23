@@ -7845,6 +7845,9 @@ UI_TEXT(SV_RUN_PD_SET, 58,
 UI_TEXT(SV_RUN_WARN_NODE, 144,
     "TEST moves the servo at full speed, end to end. The angle node on the surface can come off: secure it or take it off first.",
     "TEST bewegt den Servo mit voller Geschwindigkeit von Ende zu Ende. Das Winkelmodul am Ruder kann sich lösen: vorher sichern oder abnehmen.")
+UI_TEXT(SV_RUN_WARN_FAMILY, 144,
+    "Maker not read yet: the run refuses a Hitec servo after its read. For one, PULSE MIN and MAX have to cover %uus to %uus.",
+    "Hersteller noch nicht gelesen: Einen Hitec-Servo weist der Lauf nach dem Lesen ab. Für ihn müssen PULS MIN und MAX %uus bis %uus abdecken.")
 UI_TEXT(SV_LIM_PROG_PD_OFF, 58,
     "PROGRAMMING: PD MINI OUTPUT OFF",
     "PROGRAMMIEREN: PD-MINI-AUSGANG AUS")
@@ -14109,6 +14112,12 @@ UI_SERVO_TEXT(SERVO_STR_AB_DECLINED,
 UI_SERVO_TEXT(SERVO_STR_AB_NO_ANSWER,
     "no answer within 30s",
     "keine Antwort in 30s")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SAFE,
+    "SAFE at the servo node",
+    "SAFE am Servomodul")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_ERROR,
+    "Error at the servo node",
+    "Fehler am Servomodul")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)

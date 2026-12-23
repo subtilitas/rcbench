@@ -324,6 +324,7 @@ void servo_limrun_refused(servo_limrun_t *r, uint32_t now_ms)
     if (r->phase == SERVO_LIMRUN_PH_WRITE) {
         limrun_abort_why(r, SERVO_LIMRUN_WHY_WRITE, now_ms);
     } else if (r->phase == SERVO_LIMRUN_PH_CONNECT
+               || r->phase == SERVO_LIMRUN_PH_ASK_SERVO
                || r->phase == SERVO_LIMRUN_PH_LEAVE) {
         limrun_abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
     }

@@ -746,7 +746,8 @@ void servo_limrun_encoder(servo_limrun_t *r, const servo_test_enc_t *e);
  *
  * @param r      Run state.
  * @param s      Supply reading. Ignored when NULL or during the programmer
- *        session.
+ *        session; while the comparison's ask waits in it, one that is lost,
+ *        tripped or off ends the run.
  * @param now_ms Time of the reading, ms.
  */
 void servo_limrun_supply(servo_limrun_t *r, const servo_test_reading_t *s,
@@ -835,7 +836,7 @@ void servo_limrun_backup(servo_limrun_t *r, const char *name);
 
 /**
  * @brief The programmer refused the CONNECT, write or LEAVE asked: it never
- *        started.
+ *        started; or it lost the port while the comparison's ask waits.
  *
  * @param r      Run state.
  * @param now_ms Time of the refusal, ms.

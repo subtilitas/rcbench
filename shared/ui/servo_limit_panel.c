@@ -353,6 +353,10 @@ static void lim_poll(void)
     }
     const uint8_t fam = s.lim.cfg.family;
     bool ok = false;
+    if (s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO && !lim_seam_holds(fam)) {
+        servo_limrun_refused(&s.lim, test_now());
+        return;
+    }
     if (!lim_seam_poll(fam, &ok)) {
         return;
     }

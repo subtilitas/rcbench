@@ -248,6 +248,11 @@ static void ra_poll(void)
     }
     const uint8_t fam = s.ra.run.cfg.family;
     bool ok = false;
+    if (s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO
+        && !lim_seam_holds(fam)) {
+        servo_rauto_refused(&s.ra.run, test_now());
+        return;
+    }
     if (!lim_seam_poll(fam, &ok)) {
         return;
     }
@@ -419,8 +424,15 @@ void rauto_angle(const servo_test_enc_t *e)
 
 void rauto_supply(const servo_test_reading_t *r)
 {
-    if (r == NULL || !servo_rauto_running(&s.ra.run)
-        || servo_rauto_programming(&s.ra.run) || lim_no_pd()) {
+    if (r == NULL || !servo_rauto_running(&s.ra.run) || lim_no_pd()) {
+        return;
+    }
+    /* The comparison's ask: the session is idle and switches nothing.  A
+     * reading from before it may be of the session's own off and on. */
+    const bool asks = s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO;
+    if (asks ? !s.ra.sup_watch || !s.ra.sup_online
+                   || (int32_t)(r->taken_ms - s.ra.run.phase_ms) <= 0
+             : servo_rauto_programming(&s.ra.run)) {
         return;
     }
     if (!s.ra.sup_watch) {
@@ -441,6 +453,8 @@ void rauto_supply(const servo_test_reading_t *r)
         why = SERVO_TEST_AB_TRIPPED;
     } else if (s.ra.sup_out && !r->output) {
         why = SERVO_TEST_AB_SUPPLY_OFF;
+    } else if (asks) {
+        return;                     /* its set points are the session's */
     } else if (r->output != s.ra.sup_out
                || fabsf(r->set_v - s.ra.sup_v) > 0.005f
                || fabsf(r->set_i - s.ra.sup_i) > 0.0005f) {

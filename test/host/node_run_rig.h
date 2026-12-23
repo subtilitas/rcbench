@@ -315,6 +315,9 @@ static inline void run_frame(void)
     run.top = 0.0f;
     run.n = 0u;
     v.f.arm = ble_arm();
+    srv_view_t ctl;                 /* the node's controller counts */
+    ble_view(&ctl);
+    v.safe_asks = ctl.safe_asks;
     run_kst();
     run_angle();
     if (run.cut) {                  /* no packet: the stream ages */

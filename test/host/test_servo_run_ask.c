@@ -232,6 +232,62 @@ TEST_CASE(a_servo_that_is_not_the_expected_one_waits_before_the_write)
     }
 }
 
+/* An error while the comparison waits: every output goes off at once and
+ * not after the 30s, and nothing is written. */
+TEST_CASE(an_error_while_the_comparison_waits_ends_the_run_at_once)
+{
+    static const servo_run_code_t k_code[5] = {
+        SERVO_RUN_C_SUPPLY_OFF, SERVO_RUN_C_SUPPLY_LOST,
+        SERVO_RUN_C_SUPPLY_TRIP, SERVO_RUN_C_SUPPLY_OFF, SERVO_RUN_C_PROG,
+    };
+    for (int i = 0; i < 10; ++i) {
+        const int e = i % 5;
+        caller_up();
+        servo_run_cfg_t c = cfg_of(i < 5 ? SERVO_RUN_RAUTO : SERVO_RUN_LIMIT);
+        c.compare = true;
+        c.program = i >= 5;
+        snprintf(c.servo_id, sizeof(c.servo_id), "HITEC_D485HW-00001");
+        CHECK_EQ(go_on(&c), SERVO_RUN_ST_RUNNING);
+        servo_run_ask_t a;
+        CHECK(to_ask(&a));
+        CHECK_EQ(a.kind, SERVO_ASK_SERVO);
+        CHECK_EQ(a.diff, SERVO_DIFF_MODEL);
+        ra_pd_reading(true);
+        ra_ms(500u);
+        CHECK_EQ(hl_state(), SERVO_RUN_ST_ASKING);
+        uint8_t reg[KST_REG_COUNT];
+        memcpy(reg, g_rig.sim.reg, sizeof(reg));
+        supply_state_t st;
+        memset(&st, 0, sizeof(st));
+        st.online = e == 2;
+        st.trip = e == 2 ? 1u : 0u;
+        st.samples = 1u;
+        st.taken_ms = g_rig.ms;
+        st.stamped = true;
+        switch (e) {
+        case 0: ra_pd_reading(false); break;
+        case 1:
+        case 2: servo_screen_supply(&st); break;
+        case 3: ra.rail_dead = true; break;     /* the meter alone */
+        default: rig_port_fresh(); break;       /* the IOmcu starts */
+        }
+        ra_ms(300u);
+        CHECK(!servo_run_ask(NULL));
+        CHECK(!servo_screen_rauto_running());
+        CHECK(!servo_screen_limit_running());
+        to_done();
+        all_off();
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK_EQ(r.verdict, SERVO_RUN_V_ABORTED);
+        if (r.code != k_code[e]) {
+            T_FAIL("run %d: code %d", i, (int)r.code);
+        }
+        CHECK(memcmp(reg, g_rig.sim.reg, sizeof(reg)) == 0);
+        given_back();
+    }
+}
+
 TEST_CASE(the_family_is_read_from_the_servo)
 {
     for (int kind = 0; kind < 2; ++kind) {
@@ -324,6 +380,7 @@ int main(void)
     RUN(the_first_move_waits_for_the_answer_and_the_run_goes_on);
     RUN(an_ask_that_is_not_answered_with_yes_ends_the_run);
     RUN(a_servo_that_is_not_the_expected_one_waits_before_the_write);
+    RUN(an_error_while_the_comparison_waits_ends_the_run_at_once);
     RUN(the_family_is_read_from_the_servo);
     RUN(a_run_that_reads_no_servo_tells_none);
     RUN(the_values_are_not_known_from_a_write_to_its_read_back);

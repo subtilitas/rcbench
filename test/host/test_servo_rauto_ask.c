@@ -91,7 +91,7 @@ TEST_CASE(the_ways_of_a_run_after_its_answer_are_the_same_as_without)
 /** @brief What ends an ask. */
 typedef enum {
     END_ANSWER = 0, END_LATE, END_STOP, END_HARD, END_METER, END_ANGLE,
-    END_SAFE, ENDS
+    END_SAFE, END_RAIL, END_PROG, ENDS
 } end_t;
 
 TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_written)
@@ -99,12 +99,13 @@ TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_writte
     static const servo_test_abort_t k_test[ENDS] = {
         SERVO_TEST_AB_DECLINED, SERVO_TEST_AB_NO_ANSWER, SERVO_TEST_AB_STOP,
         SERVO_TEST_AB_NONE, SERVO_TEST_AB_WIN_STALE, SERVO_TEST_AB_NONE,
-        SERVO_TEST_AB_DISARMED,
+        SERVO_TEST_AB_DISARMED, SERVO_TEST_AB_SUPPLY_OFF, SERVO_TEST_AB_NONE,
     };
     for (int at = 0; at < 2; ++at) {
         for (int e = 0; e < (int)ENDS; ++e) {
-            if (at == 1 && e == (int)END_SAFE) {
-                continue;               /* a session is SAFE already */
+            if (at == 1 ? e == (int)END_SAFE : e > (int)END_SAFE) {
+                continue;               /* a session is SAFE already; the
+                                           last two are of the session */
             }
             ask_rig();
             CHECK(at == 0 ? to_move_ask() : to_servo_ask());
@@ -130,6 +131,8 @@ TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_writte
                 g.lost_to = g.now + 60000u;
                 within = SERVO_GAP_MAX_MS + 50u;
                 break;
+            case END_RAIL: g.no_rail = true; within = 60u; break;
+            case END_PROG: servo_rauto_refused(&g.run, g.now); break;
             default: g.live = false; break;
             }
             for (uint32_t k = 0; k < SERVO_ASK_MS + 1000u

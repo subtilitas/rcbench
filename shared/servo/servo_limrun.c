@@ -900,6 +900,12 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
     } else {
         r->elevated = false;
     }
+    if (w->voltage
+        && servo_ask_rail_off(&r->ask, w->mean_mv, SERVO_LIMRUN_RAIL_MIN_MV,
+                              at, SERVO_TEST_WIN_MS)) {
+        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, at);
+        return;
+    }
     /* While a search drives the servo every window holds the rail too: the
      * rail band's reference is a window's, and a window without the rail
      * ends the run before it moves the search. */
@@ -960,10 +966,40 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
     }
 }
 
+/**
+ * @brief End the run on a supply that is lost, tripped or off.
+ * @param r      Run state.
+ * @param s      The reading.
+ * @param now_ms Time, ms.
+ * @return whether it ended
+ */
+static bool supply_gone(servo_limrun_t *r, const servo_test_reading_t *s,
+                        uint32_t now_ms)
+{
+    if (!s->online) {
+        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_LOST, now_ms);
+    } else if (r->sup_out && s->trip != 0u) {
+        servo_limrun_abort(r, SERVO_TEST_AB_TRIPPED, now_ms);
+    } else if (r->sup_out && !s->output) {
+        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, now_ms);
+    }
+    return !servo_limrun_running(r);
+}
+
 void servo_limrun_supply(servo_limrun_t *r, const servo_test_reading_t *s,
                          uint32_t now_ms)
 {
     if (!servo_limrun_running(r) || s == NULL) {
+        return;
+    }
+    if (r->phase == SERVO_LIMRUN_PH_ASK_SERVO) {
+        /* The session is idle and switches nothing: a supply lost, tripped
+         * or off since is an error.  A reading from before the ask may be
+         * of the session's own off and on. */
+        if (r->sup_watch && r->sup_online
+            && (int32_t)(s->taken_ms - r->phase_ms) > 0) {
+            (void)supply_gone(r, s, now_ms);
+        }
         return;
     }
     if (servo_limrun_programming(r)) {
@@ -993,13 +1029,10 @@ void servo_limrun_supply(servo_limrun_t *r, const servo_test_reading_t *s,
         }
         return;
     }
-    if (!s->online) {
-        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_LOST, now_ms);
-    } else if (r->sup_out && s->trip != 0u) {
-        servo_limrun_abort(r, SERVO_TEST_AB_TRIPPED, now_ms);
-    } else if (r->sup_out && !s->output) {
-        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, now_ms);
-    } else if (s->output != r->sup_out
+    if (supply_gone(r, s, now_ms)) {
+        return;
+    }
+    if (s->output != r->sup_out
                || s->set_v > r->sup_v + 0.005f || s->set_v < r->sup_v - 0.005f
                || s->set_i > r->sup_i + 0.0005f
                || s->set_i < r->sup_i - 0.0005f) {

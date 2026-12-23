@@ -166,6 +166,20 @@ bool lim_answer(servo_ask_kind_t kind, bool go_on);
  *         next one: the one before it ends, the next begins.
  *  @param had the family begun; becomes the run's  @param fam the run's now */
 void lim_seam_turn(uint8_t *had, uint8_t fam);
+/** @brief Whether the programmer of family @p fam holds the port: an idle
+ *         session that lost it shows no error of its own.  True on a servo
+ *         node port, whose guard watches the session.
+ *  @param fam servo_limrun_family_t  @return true while it does */
+bool lim_seam_holds(uint8_t fam);
+/** @brief The warning before a LIMIT RUN that reads the family: PULSE MIN
+ *         and MAX leave out the pulses of a family it tries after the
+ *         first, and a servo of it ends the run after its read.  No refusal:
+ *         the servo may be of the first.  servo_run_ask.c.
+ *  @return the text, valid until the next call; NULL for none */
+const char *svs_run_warn_family(void);
+/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits,
+ *         servo_run_ask.c.  @return true while it does */
+bool svs_asks_servo(void);
 /** @brief A run starts: no servo is read yet, whether or not it reads
  *         one. */
 void lim_seam_fresh(void);

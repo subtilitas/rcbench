@@ -3889,11 +3889,18 @@ nutzt es keine Seite des Panels.
   Hitec-Servo der D-Serie nennt sein Modell, ein klassischer Hitec-Servo
   Namen und Seriennummer.
 - STOP beendet den Lauf sofort, auch während einer Frage. Ohne Antwort in 30s
-  endet der Lauf mit allen Ausgängen aus.
+  endet der Lauf mit allen Ausgängen aus. Während der Vergleich wartet, beendet
+  ein Fehler den Lauf sofort: Versorgung weg, ausgelöst oder aus, die Schiene
+  unter 3.0V, der Programmierer ohne den Port, und an einem Port des
+  Servomoduls ein SAFE oder ein Fehler des Moduls.
 - Die Familie des Programmierers lässt sich vom Servo lesen: Der Lauf
   verbindet sich als der Hersteller, den das Etikett des Servos nennt, ohne
   einen als KST, und als der nächste, solange kein Servo antwortet. LIMIT RUN
-  und RUDDER AUTO programmieren mit 5.0V.
+  und RUDDER AUTO programmieren mit 5.0V. LIMIT RUN weist einen Hitec-Servo
+  ab, dessen Pulse, 850us bis 2150us bei der D-Serie und 900us bis 2100us bei
+  einem klassischen, nicht innerhalb von PULS MIN und MAX liegen. Betrifft das
+  eine Familie, die der Lauf nach der ersten versucht, enthält die Liste vor
+  dem Start eine Warnung.
 - TEST nimmt 4.8V, 6.0V, 7.4V oder 8.4V. Bei WINKELQUELLE NODE enthält die
   Liste vor dem Start eine Warnung: TEST bewegt den Servo mit voller
   Geschwindigkeit, und das Winkelmodul am Ruder kann sich lösen. An einem
@@ -3955,6 +3962,8 @@ Namen sind die von `servo_run_code_t`.
 | 148 | `SERVO_RUN_C_NODE_PREP` | Quellen oder Sollwert des Servomoduls nicht zurückgelesen |
 | 149 | `SERVO_RUN_C_NODE_CARD` | das Halten auf der Karte des Servomoduls blieb aus |
 | 150 | `SERVO_RUN_C_NODE_CMD` | das Servomodul nahm keine Befehle an |
+| 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE am Servomodul, während der Vergleich wartet |
+| 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet |
 | 200 | `SERVO_RUN_C_PROG` | eine Sitzung des Programmierers ist gescheitert |
 | 201 | `SERVO_RUN_C_NO_SERVO` | kein Servo des Programmierers gelesen |
 | 202 | `SERVO_RUN_C_WRITE` | ein Schreiben abgelehnt oder verloren |

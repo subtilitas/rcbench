@@ -573,6 +573,9 @@ typedef enum {
     /* The asks of LIMIT RUN and RUDDER AUTO (servo_ask.h). */
     SERVO_TEST_AB_DECLINED,     /**< the answer was to end it            */
     SERVO_TEST_AB_NO_ANSWER,    /**< none came within SERVO_ASK_MS       */
+    /* While the comparison's ask waits on a servo node port. */
+    SERVO_TEST_AB_SNODE_SAFE,   /**< SAFE asked of the servo node        */
+    SERVO_TEST_AB_SNODE_ERROR,  /**< an error at the servo node          */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 

@@ -75,9 +75,10 @@ TEST_CASE(the_first_move_waits_and_the_run_goes_on_as_without)
 TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_written)
 {
     for (int at = 0; at < 2; ++at) {
-        for (int e = 0; e < 7; ++e) {
-            if (at == 1 && (e == 5 || e == 6)) {
-                continue;       /* SAFE already, and the session's supply */
+        for (int e = 0; e < 11; ++e) {
+            if (at == 1 ? e == 5 : e > 7) {
+                continue;       /* SAFE already; what the wait in the
+                                   session alone looks for */
             }
             ask_rig();
             CHECK(at == 0 ? to_move_ask() : to_servo_ask());
@@ -86,6 +87,7 @@ TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_writte
             const uint16_t cmd = g.cmd;
             uint32_t within = 11u;      /* the rig's next step */
             servo_test_abort_t why = SERVO_TEST_AB_NONE;
+            servo_limrun_why_t own = SERVO_LIMRUN_WHY_TEST;
             switch (e) {
             case 0:
                 why = SERVO_TEST_AB_DECLINED;
@@ -99,17 +101,40 @@ TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_writte
                 why = SERVO_TEST_AB_STOP;
                 servo_limrun_abort(&g.run, why, g.now);
                 break;
-            case 3: g.extra_ma = 3500; within = 60u; break;
+            case 3:
+                own = SERVO_LIMRUN_WHY_HARD;
+                g.extra_ma = 3500;
+                within = 60u;
+                break;
             case 4:
                 why = SERVO_TEST_AB_WIN_STALE;
                 g.windows = false;
                 within = 300u;
                 break;
             case 5: why = SERVO_TEST_AB_DISARMED; g.live = false; break;
-            default:
+            case 6:
                 why = SERVO_TEST_AB_SUPPLY_OFF;
                 g.sup.output = false;
                 within = 110u;
+                break;
+            case 7:
+                why = SERVO_TEST_AB_TRIPPED;
+                g.sup.trip = 1u;
+                within = 110u;
+                break;
+            case 8:
+                why = SERVO_TEST_AB_SUPPLY_LOST;
+                g.sup.online = false;
+                within = 110u;
+                break;
+            case 9:                     /* the meter alone sees the rail */
+                why = SERVO_TEST_AB_SUPPLY_OFF;
+                g.rail_mv = 2900u;
+                within = 60u;
+                break;
+            default:                    /* the programmer lost the port */
+                own = SERVO_LIMRUN_WHY_PROG;
+                servo_limrun_refused(&g.run, g.now);
                 break;
             }
             for (uint32_t k = 0; k < SERVO_ASK_MS + 1000u
@@ -118,6 +143,7 @@ TEST_CASE(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_writte
             }
             CHECK(g.now - from <= within);
             CHECK_EQ(g.run.verdict, SERVO_LIMRUN_ABORTED);
+            CHECK_EQ(g.run.why, own);
             CHECK_EQ(g.run.test_why, why);
             idle_for(3000u);
             CHECK_EQ(g.offs, 1u);
@@ -152,6 +178,32 @@ TEST_CASE(the_comparison_comes_before_a_write_and_only_there)
     run_for(RUN_MS);
     CHECK(g.run.verdict == SERVO_LIMRUN_FOUND);
     CHECK(g.run.ask.is.known);
+}
+
+/* What the supply and the meter tell of the time before the ask is the
+ * session's own off and on; new set points are the session's as well. */
+TEST_CASE(readings_from_before_the_ask_end_nothing)
+{
+    ask_rig();
+    CHECK(to_servo_ask());
+    g.sup_feed = false;
+    servo_test_reading_t r = g.sup;
+    r.output = false;
+    r.taken_ms = g.run.phase_ms;
+    servo_limrun_supply(&g.run, &r, g.now);
+    servo_test_win_t w;
+    memset(&w, 0, sizeof(w));
+    w.current = w.voltage = true;
+    w.taken_ms = g.run.phase_ms + SERVO_TEST_WIN_MS - 1u;
+    servo_limrun_window(&g.run, &w);
+    r = g.sup;
+    r.set_v = 5.0f;
+    r.taken_ms = g.now + 1u;
+    servo_limrun_supply(&g.run, &r, g.now);
+    CHECK(servo_limrun_running(&g.run));
+    ++w.taken_ms;
+    servo_limrun_window(&g.run, &w);
+    CHECK_EQ(g.run.test_why, SERVO_TEST_AB_SUPPLY_OFF);
 }
 
 /* The answer lets the run go on to rules of its own, which may refuse the
@@ -235,6 +287,7 @@ int main(void)
     RUN(the_first_move_waits_and_the_run_goes_on_as_without);
     RUN(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_written);
     RUN(the_comparison_comes_before_a_write_and_only_there);
+    RUN(readings_from_before_the_ask_end_nothing);
     RUN(a_servo_refused_after_the_answer_gives_the_port_back);
     RUN(an_angle_that_never_rests_ends_the_first_move);
     RUN(the_family_is_the_one_that_answers);

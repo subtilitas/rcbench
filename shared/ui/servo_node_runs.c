@@ -54,6 +54,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
 #include "servo_ready_int.h"
 #include "servo_rudder_auto_int.h"
 
@@ -173,7 +174,8 @@ static snr_in_t in_now(void)
         expect = !servo_rauto_switching(&s.ra.run)
                  && !servo_rauto_programming(&s.ra.run);
     }
-    const snr_in_t in = { srvn_screen_view(), nr.sessions, expect };
+    const snr_in_t in = { srvn_screen_view(), nr.sessions, expect,
+                          svs_asks_servo() };
     return in;
 }
 

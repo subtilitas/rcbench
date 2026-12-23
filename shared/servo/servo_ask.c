@@ -167,6 +167,13 @@ bool servo_ask_late(const servo_ask_t *a, uint32_t now_ms)
            && (uint32_t)(now_ms - a->from_ms) >= SERVO_ASK_MS;
 }
 
+bool servo_ask_rail_off(const servo_ask_t *a, uint16_t mv, uint16_t min_mv,
+                        uint32_t taken_ms, uint32_t win_ms)
+{
+    return a->kind == (uint8_t)SERVO_ASK_SERVO && mv < min_mv
+           && (int32_t)(taken_ms - win_ms - a->from_ms) >= 0;
+}
+
 void servo_ident_order(const char *id, uint8_t order[3])
 {
     const bool hitec = maker_of(id) == MAKER_HITEC;

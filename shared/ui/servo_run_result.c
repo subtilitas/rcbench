@@ -71,6 +71,8 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_SNODE_RANGE]   = SERVO_RUN_C_NODE_RANGE,
         [SERVO_TEST_AB_DECLINED]      = SERVO_RUN_C_DECLINED,
         [SERVO_TEST_AB_NO_ANSWER]     = SERVO_RUN_C_NO_ANSWER,
+        [SERVO_TEST_AB_SNODE_SAFE]    = SERVO_RUN_C_NODE_SAFE,
+        [SERVO_TEST_AB_SNODE_ERROR]   = SERVO_RUN_C_NODE_ERROR,
     };
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;

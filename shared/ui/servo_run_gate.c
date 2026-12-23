@@ -265,6 +265,13 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
                                     false, true };
         n = add_why(list, max, n, &w);
     }
+    const char *range = svs_run_warn_family();
+    if (range != NULL) {
+        const servo_run_why_t w = {
+            range, label_of(kind, row_of(kind, TR(SV_LIM_REFUSED))), false, true
+        };
+        n = add_why(list, max, n, &w);
+    }
     return n;
 }
 

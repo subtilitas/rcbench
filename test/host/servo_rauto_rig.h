@@ -82,6 +82,7 @@ typedef struct {
     /* the meter */
     bool windows;
     int  extra_ma;
+    bool no_rail;                /* windows with the rail at 0V */
     float sum; int16_t mx, mn; unsigned n;
     uint32_t win_end;
 
@@ -381,7 +382,7 @@ static inline void meter(int ma)
         w.mean_ma  = (int16_t)lroundf(g.sum / (float)g.n);
         w.max_ma   = g.mx;
         w.min_ma   = g.mn;
-        w.mean_mv  = 5000u;
+        w.mean_mv  = g.no_rail ? 0u : 5000u;
         w.min_mv   = 5000u;
         w.taken_ms = g.now;
         servo_rauto_window(&g.run, &w);

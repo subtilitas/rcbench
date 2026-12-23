@@ -23,7 +23,12 @@
  *
  * An ask ends with the caller's answer, go on or end, or with none within
  * SERVO_ASK_MS: the run then ends, every output off.  A STOP and every
- * other end act during an ask as everywhere.
+ * other end act during an ask as everywhere.  The comparison waits in a
+ * session nothing runs in, so an error is not left to the next step of the
+ * programmer: a supply lost, tripped or off, the rail under 3.0V in a window
+ * (servo_ask_rail_off()), the port lost to the programmer, and on a servo
+ * node port a SAFE or an error of the node (servo_node_run.h) end the run at
+ * once.
  *
  * What a servo tells of itself: a KST or Chaservo servo its registers and
  * no model or serial number; a Hitec D series servo its model number; a
@@ -184,6 +189,21 @@ bool servo_ask_servo(servo_ask_t *a, const servo_ask_cfg_t *c, const char *id,
  * @return true then; false with none.
  */
 bool servo_ask_late(const servo_ask_t *a, uint32_t now_ms);
+
+/**
+ * @brief Whether a window shows the servo's rail off while the comparison's
+ *        ask waits: the programmer's session is idle then, and nothing of
+ *        the run switches the supply.
+ * @param a        The state.
+ * @param mv       The window's mean of the rail, mV.
+ * @param min_mv   Under this it is off, mV.
+ * @param taken_ms The window's end, ms.
+ * @param win_ms   Its length, ms: one that began before the ask tells
+ *                 nothing.
+ * @return true then.
+ */
+bool servo_ask_rail_off(const servo_ask_t *a, uint16_t mv, uint16_t min_mv,
+                        uint32_t taken_ms, uint32_t win_ms);
 
 /**
  * @brief What @p is differs in from @p want and from the maker the label's

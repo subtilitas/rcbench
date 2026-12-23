@@ -333,6 +333,8 @@ typedef enum {
                                        back                               */
     SERVO_RUN_C_NODE_CARD = 149,  /**< the hold on its card not done      */
     SERVO_RUN_C_NODE_CMD = 150,   /**< it took no commands                */
+    SERVO_RUN_C_NODE_SAFE = 151,  /**< SAFE asked of it while an ask waited */
+    SERVO_RUN_C_NODE_ERROR = 152, /**< an error at it while an ask waited */
     SERVO_RUN_C_PROG = 200,       /**< the programmer's session failed    */
     SERVO_RUN_C_NO_SERVO = 201,   /**< no servo of the programmer read    */
     SERVO_RUN_C_WRITE = 202,      /**< a write refused or lost            */

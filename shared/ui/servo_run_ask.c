@@ -13,6 +13,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <stdio.h>
 #include <string.h>
 
 #include "servo_id.h"
@@ -68,6 +69,37 @@ void svs_run_asks(const servo_run_cfg_t *c, servo_ask_cfg_t *a)
     }
 }
 
+const char *svs_run_warn_family(void)
+{
+    static char text[176];
+    const servo_run_cfg_t *c = svs_run_cfg();
+    if (c == NULL || c->kind != SERVO_RUN_LIMIT
+        || c->family != SERVO_RUN_FAMILY_READ) {
+        return NULL;
+    }
+    servo_ask_cfg_t a;
+    svs_run_asks(c, &a);
+    unsigned need[2] = { 0u, 0u };
+    for (unsigned i = 0; i < a.more_n; ++i) {
+        uint16_t p[3];
+        if (!servo_limrun_family_pulses(a.more[i], p)
+            || (s.min_us * 10u <= p[SERVO_LIMRUN_P_LOWER]
+                && s.max_us * 10u >= p[SERVO_LIMRUN_P_UPPER])) {
+            continue;
+        }
+        const unsigned lo = p[SERVO_LIMRUN_P_LOWER] / 10u;
+        const unsigned hi = p[SERVO_LIMRUN_P_UPPER] / 10u;
+        need[0] = need[1] == 0u || lo < need[0] ? lo : need[0];
+        need[1] = hi > need[1] ? hi : need[1];
+    }
+    if (need[1] == 0u) {
+        return NULL;
+    }
+    (void)snprintf(text, sizeof(text), TR(SV_RUN_WARN_FAMILY), need[0],
+                   need[1]);
+    return text;
+}
+
 /**
  * @brief The ask that waits in the run of @p kind.
  * @param kind the run
@@ -80,6 +112,14 @@ static const servo_ask_t *waiting(servo_run_kind_t kind)
     return a != NULL && svs_run_going(kind)
                    && a->kind != (uint8_t)SERVO_ASK_NONE
                ? a : NULL;
+}
+
+bool svs_asks_servo(void)
+{
+    return (servo_limrun_running(&s.lim)
+            && s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO)
+           || (servo_rauto_running(&s.ra.run)
+               && s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO);
 }
 
 bool servo_run_ask(servo_run_ask_t *out)

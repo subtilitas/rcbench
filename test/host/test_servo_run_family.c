@@ -119,6 +119,69 @@ TEST_CASE(another_model_and_another_unit_are_asked_about)
     CHECK_EQ(r.code, SERVO_RUN_C_DECLINED);
 }
 
+/** @brief The warning of the list before the start.
+ *  @param out receives its text, "" for none
+ *  @return the refusals beside it */
+static unsigned warning(char out[176])
+{
+    servo_run_why_t w[SERVO_RUN_WHY_MAX];
+    const size_t n = servo_run_blocked(w, SERVO_RUN_WHY_MAX);
+    unsigned hard = 0u;
+    out[0] = '\0';
+    for (size_t i = 0; i < n; ++i) {
+        if (w[i].warn) {
+            CHECK_EQ(i, n - 1u);
+            CHECK(!w[i].by_start);
+            CHECK_STR_EQ(w[i].part, "RANGE");
+            snprintf(out, 176u, "%s", w[i].why);
+        } else {
+            hard += w[i].by_start ? 0u : 1u;
+        }
+    }
+    return hard;
+}
+
+/* The family is not known before the read: that a Hitec servo would be
+ * refused after it stands in the list as a warning, and refuses nothing. */
+TEST_CASE(a_range_a_later_family_does_not_fit_is_a_warning)
+{
+    static const struct {
+        const char *id;
+        uint16_t    lo, hi;
+        uint8_t     family;
+        unsigned    hard;           /* refusals                      */
+        unsigned    need[2];        /* the warning's pulses, 0 none  */
+    } t[] = {
+        { "OWN-00001", 1000u, 2000u, SERVO_RUN_FAMILY_READ, 0u,
+          { 850u, 2150u } },
+        { "OWN-00001", 900u, 2100u, SERVO_RUN_FAMILY_READ, 0u,
+          { 850u, 2150u } },
+        { "OWN-00001", 850u, 2150u, SERVO_RUN_FAMILY_READ, 0u, { 0u, 0u } },
+        { "HITEC-00001", 1000u, 2000u, SERVO_RUN_FAMILY_READ, 1u,
+          { 900u, 2100u } },
+        { "OWN-00001", 1000u, 2000u, SERVO_LIMRUN_FAM_KST, 0u, { 0u, 0u } },
+    };
+    for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
+        servo_run_cfg_t c = family_cfg();
+        with_kst();
+        snprintf(c.servo_id, sizeof(c.servo_id), "%s", t[i].id);
+        c.family = t[i].family;
+        c.profile = (servo_run_profile_t){ true, 0u, t[i].lo, 1500u, t[i].hi,
+                                           50u };
+        CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+        hl_ms(200u);
+        char is[176], want[176] = "";
+        CHECK_EQ(warning(is), t[i].hard);
+        if (t[i].need[0] != 0u) {
+            snprintf(want, sizeof(want), TR(SV_RUN_WARN_FAMILY), t[i].need[0],
+                     t[i].need[1]);
+        }
+        CHECK_STR_EQ(is, want);
+        servo_run_release();
+        hl_ms(2000u);
+    }
+}
+
 /* The label as a person types it, in lower case: its maker first. */
 TEST_CASE(a_lower_case_label_names_its_maker)
 {
@@ -295,6 +358,7 @@ int main(void)
 {
     RUN(a_classic_servo_is_found_after_the_d_series_did_not_answer);
     RUN(another_model_and_another_unit_are_asked_about);
+    RUN(a_range_a_later_family_does_not_fit_is_a_warning);
     RUN(a_lower_case_label_names_its_maker);
     RUN(without_a_switched_supply_the_d_series_alone_is_tried_next);
     RUN(the_first_programmer_is_ended_however_the_run_goes_on);

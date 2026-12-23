@@ -196,7 +196,8 @@ TEST_CASE(which_reasons_are_errors)
             || why == SERVO_TEST_AB_SNODE_LEFT
             || why == SERVO_TEST_AB_SNODE_STALL
             || why == SERVO_TEST_AB_SNODE_SESSION
-            || why == SERVO_TEST_AB_SNODE_RANGE;
+            || why == SERVO_TEST_AB_SNODE_RANGE
+            || why == SERVO_TEST_AB_SNODE_ERROR;
         CHECK_EQ(servo_test_abort_error(why), error);
     }
 }

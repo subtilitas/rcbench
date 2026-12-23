@@ -311,6 +311,35 @@ TEST_CASE(a_live_node_lost_is_one_error)
     CHECK_EQ(srv_node_errors(&g.c), 3u);
 }
 
+/* SERVO's guard takes both counts from the view. */
+TEST_CASE(the_view_counts_the_nodes_errors_and_the_safes_asked)
+{
+    static rig_t g;
+    rig_up(&g);
+    srv_view_t v;
+    static const struct {
+        uint8_t  ev;
+        uint32_t n;
+    } t[] = {
+        { 0u, 0u },                  { RCNODE_SEV_STOP, 1u },
+        { RCNODE_SEV_KA_LOST, 1u },  { RCNODE_SEV_IOMCU_LOST, 1u },
+        { RCNODE_SEV_STALL, 1u },    { RCNODE_SEV_ARMED, 0u },
+        { RCNODE_SEV_ASK_END, 0u },  { RCNODE_SEV_ARM_FAILED, 0u },
+    };
+    for (size_t i = 0; i < sizeof t / sizeof t[0]; ++i) {
+        srv_node_view(&g.c, g.now, &v);
+        const uint32_t was = v.node_errs;
+        g.events = t[i].ev;
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+        srv_node_view(&g.c, g.now, &v);
+        CHECK_EQ(v.node_errs - was, t[i].n);
+    }
+    const uint32_t was = v.safe_asks;
+    (void)srv_node_safe(&g.c);
+    srv_node_view(&g.c, g.now, &v);
+    CHECK_EQ(v.safe_asks - was, 1u);
+}
+
 TEST_CASE(frame_live_names_each_live_output)
 {
     rcnode_srv_t f;
@@ -529,6 +558,7 @@ int main(void)
     RUN(a_stop_drops_an_arm_owed);
     RUN(safe_is_owed_on_the_press);
     RUN(a_live_node_lost_is_one_error);
+    RUN(the_view_counts_the_nodes_errors_and_the_safes_asked);
     RUN(frame_live_names_each_live_output);
     RUN(info_of_another_role_or_board_takes_no_frame_and_no_write);
     RUN(frames_and_status_make_the_view);

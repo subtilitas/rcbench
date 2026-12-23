@@ -148,6 +148,14 @@ bool lim_seam_leaving(uint8_t fam)
     return kst_prog_state(kst_panel_model()) == KST_PROG_LEAVING;
 }
 
+bool lim_seam_holds(uint8_t fam)
+{
+    /* On a servo node port the guard of the run names what cut the session:
+     * the link, the tunnel or the node (snr_watch()). */
+    return nr_on() || (hitec(fam) ? hitec_panel_holds_port()
+                                  : kst_panel_holds_port());
+}
+
 bool lim_seam_poll(uint8_t fam, bool *ok)
 {
     if (hitec(fam)) {
