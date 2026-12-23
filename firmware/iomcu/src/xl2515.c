@@ -14,6 +14,7 @@
 #include "pico/stdlib.h"
 
 #include "can_timing.h"
+#include "can_watch.h"
 #include "iomcu_pins.h"
 #include "mcp2515.h"
 
@@ -99,46 +100,39 @@ static void bit_modify(uint8_t addr, uint8_t mask, uint8_t value)
     cs_high();
 }
 
-bool xl2515_init(uint32_t bitrate)
+bool xl2515_timing(uint32_t bitrate, uint8_t cnf[3])
 {
-    spi_init(IOMCU_CAN_SPI, IOMCU_CAN_SPI_HZ);
-    spi_set_format(IOMCU_CAN_SPI, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
-    gpio_set_function(IOMCU_CAN_PIN_SCK, GPIO_FUNC_SPI);
-    gpio_set_function(IOMCU_CAN_PIN_MOSI, GPIO_FUNC_SPI);
-    gpio_set_function(IOMCU_CAN_PIN_MISO, GPIO_FUNC_SPI);
+    can_timing_limits_t lim;
+    can_timing_limits_mcp2515(&lim, IOMCU_CAN_CRYSTAL_HZ);
+    can_timing_t t;
+    /* False: the crystal cannot make this rate; see can_timing. */
+    return can_timing_solve(&lim, bitrate, CAN_SAMPLE_POINT_LINK, &t)
+           && mcp2515_encode_timing(&t, cnf);
+}
 
-    gpio_init(IOMCU_CAN_PIN_CS);
-    gpio_set_dir(IOMCU_CAN_PIN_CS, GPIO_OUT);
-    cs_high();
-    gpio_init(IOMCU_CAN_PIN_INT);
-    gpio_set_dir(IOMCU_CAN_PIN_INT, GPIO_IN);
-    gpio_pull_up(IOMCU_CAN_PIN_INT);
+void xl2515_look(void *ctx, uint8_t *canstat, uint8_t cnf[3])
+{
+    (void)ctx;
+    *canstat = read_reg(MCP2515_CANSTAT);
+    uint8_t up[3];                  /* CNF3, CNF2, CNF1 by address */
+    read_regs(MCP2515_CNF3, up, sizeof(up));
+    cnf[0] = up[2];
+    cnf[1] = up[1];
+    cnf[2] = up[0];
+}
 
-    /* Reset, then let the oscillator settle. */
+void xl2515_reset(void *ctx)
+{
+    (void)ctx;
     const uint8_t reset = MCP2515_CMD_RESET;
     cs_low();
     spi_write_blocking(IOMCU_CAN_SPI, &reset, 1);
     cs_high();
-    sleep_ms(10);
+}
 
-    /*
-     * The datasheet guarantees configuration mode after a reset, so this
-     * tests the SPI (Serial Peripheral Interface) wiring: a failure here
-     * means nothing is listening on the SPI bus, which is a different fault
-     * from a CAN (Controller Area Network) bus fault.
-     */
-    if ((read_reg(MCP2515_CANSTAT) & MCP2515_MODE_MASK) != MCP2515_MODE_CONFIG) {
-        return false;
-    }
-
-    can_timing_limits_t lim;
-    can_timing_limits_mcp2515(&lim, IOMCU_CAN_CRYSTAL_HZ);
-    can_timing_t t;
-    uint8_t cnf[3];
-    if (!can_timing_solve(&lim, bitrate, CAN_SAMPLE_POINT_LINK, &t)
-        || !mcp2515_encode_timing(&t, cnf)) {
-        return false;   /* the crystal cannot make this rate; see can_timing */
-    }
+void xl2515_configure(void *ctx, const uint8_t cnf[3])
+{
+    (void)ctx;
     write_reg(MCP2515_CNF1, cnf[0]);
     write_reg(MCP2515_CNF2, cnf[1]);
     write_reg(MCP2515_CNF3, cnf[2]);
@@ -155,7 +149,38 @@ bool xl2515_init(uint32_t bitrate)
     write_reg(MCP2515_CANINTF, 0);
 
     write_reg(MCP2515_CANCTRL, MCP2515_MODE_NORMAL);
-    sleep_ms(1);
+}
+
+bool xl2515_init(const uint8_t cnf[3])
+{
+    spi_init(IOMCU_CAN_SPI, IOMCU_CAN_SPI_HZ);
+    spi_set_format(IOMCU_CAN_SPI, 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
+    gpio_set_function(IOMCU_CAN_PIN_SCK, GPIO_FUNC_SPI);
+    gpio_set_function(IOMCU_CAN_PIN_MOSI, GPIO_FUNC_SPI);
+    gpio_set_function(IOMCU_CAN_PIN_MISO, GPIO_FUNC_SPI);
+
+    gpio_init(IOMCU_CAN_PIN_CS);
+    gpio_set_dir(IOMCU_CAN_PIN_CS, GPIO_OUT);
+    cs_high();
+    gpio_init(IOMCU_CAN_PIN_INT);
+    gpio_set_dir(IOMCU_CAN_PIN_INT, GPIO_IN);
+    gpio_pull_up(IOMCU_CAN_PIN_INT);
+
+    /* Reset, then let the oscillator settle. */
+    xl2515_reset(NULL);
+    sleep_ms(CAN_WATCH_RESET_MS);
+
+    /*
+     * The datasheet guarantees configuration mode after a reset, so this
+     * tests the SPI (Serial Peripheral Interface) wiring: a failure here
+     * means nothing is listening on the SPI bus, which is a different fault
+     * from a CAN (Controller Area Network) bus fault.
+     */
+    if ((read_reg(MCP2515_CANSTAT) & MCP2515_MODE_MASK) != MCP2515_MODE_CONFIG) {
+        return false;
+    }
+    xl2515_configure(NULL, cnf);
+    sleep_ms(CAN_WATCH_MODE_MS);
     return (read_reg(MCP2515_CANSTAT) & MCP2515_MODE_MASK)
            == MCP2515_MODE_NORMAL;
 }

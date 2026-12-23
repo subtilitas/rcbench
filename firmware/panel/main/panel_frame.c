@@ -74,11 +74,13 @@
 #include "settings_screen.h"
 #include "settings_sensors.h"
 #include "splash_screen.h"
+#include "start_reason.h"
 #include "stop_hold.h"
 #include "supply_screen.h"
 #include "touch.h"
 #include "ui_band.h"
 #include "ui_screen.h"
+#include "ui_setlist.h"
 #include "ui_board.h"
 #include "ui_text.h"
 #include "wireless_srv.h"
@@ -824,10 +826,14 @@ void panel_frame_loop(void)
              * one of them would show the same nothing without saying why.
              */
             ui_router_goto(s_bus_ok ? SCREEN_OVERVIEW : SCREEN_BUSFAULT);
-            if (s_boot_alert[0] != '\0') {
-                ui_router_set_alert(s_boot_alert);
-                s_boot_alert[0] = '\0';
-            }
+        }
+        /* What the start found, once the band is free of an alert raised
+         * during the splash. */
+        if (start_alert_due(s_boot_alert[0] != '\0',
+                            ui_router_current() == SCREEN_SPLASH,
+                            ui_router_alert_number())) {
+            ui_router_set_alert(s_boot_alert);
+            s_boot_alert[0] = '\0';
         }
 
         /*
@@ -1035,6 +1041,11 @@ void panel_frame_loop(void)
          * or an arm waiting, refuses a load that arrives in it, which the
          * ARMED of the frame's start would let through. */
         panel_sbk_frame(committed, arm_live_or_coming());
+        /* A save the IOmcu's flash failed is asked for again with SAVE, and
+         * with every write of the settings while it stands. */
+        if (ui_setlist_take_store_again() || committed) {
+            atomic_fetch_add(&s_store_again, 1u);
+        }
         /* And the ramp, from the task that owns the values, for the control
          * task to read on its next pump. */
         publish_throttle_ramp();

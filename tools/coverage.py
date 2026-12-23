@@ -18,6 +18,9 @@ READMEs state the total in whole percent.  The figure fails when it is more
 than README_TOLERANCE from the measurement or when the text around it is not
 the one this script writes; a smaller difference passes.  The floors and the
 completeness rules have no tolerance: they compare the measured numbers.
+A slow fall over many changes therefore shows: each percentage point below
+the stated figure fails the check until a commit lowers the figure in both
+READMEs, and the floors end it.
 
 The table per file is not in the tree.  ``--table`` writes it as Markdown and
 ``--json`` writes the raw numbers; CI puts both into the ``coverage``
@@ -122,6 +125,7 @@ TRACKED = [
     "shared/ui/ui_alert_slot.c",
     "shared/ui/ui_value_ask.c",
     "shared/ui/splash_screen.c",
+    "shared/ui/start_reason.c",
     "shared/ui/overview_screen.c",
     "shared/ui/motor_screen.c",
     "shared/ui/motor_events.c",
@@ -262,6 +266,7 @@ TRACKED = [
     "shared/ui/ui_setlist.c",
     "shared/ui/ui_setlist_draw.c",
     "shared/ui/ui_setlist_hold.c",
+    "shared/ui/ui_setlist_save.c",
     "shared/ui/ui_footer.c",
     "shared/ui/sensors_pane.c",
     "shared/ui/sensors_rows.c",
@@ -615,6 +620,7 @@ TRACKED = [
     "shared/can/can_selftest.c",
     "shared/can/mcp2515.c",
     "shared/can/can_txq.c",
+    "shared/can/can_watch.c",
     "shared/link/link_bringup.c",
     "shared/link/link_can.c",
     "shared/link/link_uart.c",
@@ -656,6 +662,8 @@ TRACKED = [
     "shared/outputs/out_store_map.c",
     "shared/outputs/out_store_range.c",
     "shared/outputs/out_store_rec.c",
+    "shared/outputs/out_store_verify.c",
+    "shared/outputs/out_store_run.c",
     "shared/outputs/out_stage.c",
     "shared/outputs/out_render.c",
     "shared/outputs/bind_link.c",

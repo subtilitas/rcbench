@@ -110,6 +110,15 @@ void can_txq_pump(can_txq_t *q, uint32_t now_us)
     q->since_us = now_us;
 }
 
+void can_txq_clear(can_txq_t *q)
+{
+    q->dropped += (uint32_t)q->count + q->on_wire;
+    q->count   = 0u;
+    q->head    = 0u;
+    q->on_wire = 0u;
+    q->timed   = false;
+}
+
 bool can_txq_busy(const can_txq_t *q)
 {
     return q->count != 0u || q->on_wire != 0u;

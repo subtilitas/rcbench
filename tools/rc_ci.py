@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""What tools/rc.py reads out of the workflows: checks, images and pins.
+
+The workflows under .github/workflows/ hold the one list of the checks, of
+the images with their options, and of the tool releases.  This module reads
+them with the standard library, so a check or an image added there is in
+``rc`` without an entry here.
+
+``parse()`` reads the part of YAML the workflows use: nested maps, lists of
+maps, plain and quoted values, and block text (``|`` and ``>``).  A flow
+list such as ``[a, b]`` stays text.
+
+SPDX-License-Identifier: MIT
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import pathlib
+import re
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+WORKFLOWS = REPO / ".github" / "workflows"
+
+KEY = re.compile(r"""(?P<key>'[^']*'|"[^"]*"|[\w./-]+):"""
+                 r"(?:\s+(?P<value>.*))?$")
+BLOCK = re.compile(r"[|>][+-]?$")
+
+
+class Reader:
+    """The lines of a YAML text and the place of the next one."""
+
+    def __init__(self, text: str) -> None:
+        """Split @p text into lines."""
+        self.lines = text.split("\n")
+        self.at = 0
+
+    def peek(self) -> tuple[int, str] | None:
+        """The indent and the text of the next line, comments left out."""
+        while self.at < len(self.lines):
+            line = self.lines[self.at]
+            body = line.strip()
+            if body and not body.startswith("#"):
+                return len(line) - len(line.lstrip()), body
+            self.at += 1
+        return None
+
+    def value(self, indent: int):
+        """The map or list whose first line is at @p indent."""
+        _, body = self.peek()
+        if body == "-" or body.startswith("- "):
+            return self.items(indent)
+        return self.fields(indent)
+
+    def items(self, indent: int) -> list:
+        """The list whose dashes are at @p indent."""
+        out = []
+        while (line := self.peek()) and line[0] == indent and (
+                line[1].startswith("- ")):
+            inner = line[1][2:].lstrip()
+            if KEY.match(inner):
+                # The first key of a map stands behind the dash.
+                column = indent + len(line[1]) - len(inner)
+                self.lines[self.at] = " " * column + inner
+                out.append(self.fields(column))
+            else:
+                self.at += 1
+                out.append(self.scalar(inner, indent))
+        return out
+
+    def fields(self, indent: int) -> dict:
+        """The map whose keys are at @p indent."""
+        out = {}
+        while (line := self.peek()) and line[0] == indent and (
+                m := KEY.match(line[1])):
+            self.at += 1
+            key, value = m["key"].strip("'\""), m["value"] or ""
+            if value and not value.startswith("#"):
+                out[key] = self.scalar(value, indent)
+                continue
+            below = self.peek()
+            deeper = below and (below[0] > indent or (
+                below[0] == indent and below[1].startswith("- ")))
+            out[key] = self.value(below[0]) if deeper else None
+        return out
+
+    def scalar(self, first: str, indent: int) -> str:
+        """The value that starts with @p first, below a key at @p indent."""
+        if BLOCK.match(first):
+            return self.block(indent, first[0] == ">")
+        parts = [first]
+        while self.at < len(self.lines):
+            line = self.lines[self.at]
+            if not line.strip() or len(line) - len(line.lstrip()) <= indent:
+                break
+            parts.append(line.strip())
+            self.at += 1
+        text = re.sub(r"\s+#.*$", "", " ".join(parts))
+        if text[:1] in "'\"" and text[-1:] == text[:1] and len(text) > 1:
+            text = text[1:-1]
+        return text
+
+    def block(self, indent: int, folded: bool) -> str:
+        """The block text below a key at @p indent, without its indent."""
+        lines = []
+        while self.at < len(self.lines):
+            line = self.lines[self.at]
+            if line.strip() and len(line) - len(line.lstrip()) <= indent:
+                break
+            lines.append(line)
+            self.at += 1
+        while lines and not lines[-1].strip():
+            lines.pop()
+        margin = min((len(x) - len(x.lstrip()) for x in lines if x.strip()),
+                     default=0)
+        lines = [x[margin:] for x in lines]
+        return " ".join(x.strip() for x in lines) if folded else (
+            "\n".join(lines))
+
+
+def parse(text: str) -> dict:
+    """Read a workflow.
+
+    Args:
+        text: The YAML text.
+
+    Returns:
+        The maps, lists and values as Python objects; every value is text.
+
+    Raises:
+        ValueError: A line is not in the part of YAML this reads.
+    """
+    reader = Reader(text)
+    first = reader.peek()
+    out = reader.value(first[0]) if first else {}
+    if reader.peek():
+        raise ValueError(f"line {reader.at + 1} is not read: "
+                         f"{reader.lines[reader.at]!r}")
+    return out
+
+
+@dataclasses.dataclass(frozen=True)
+class Step:
+    """One step of a job that runs a script."""
+
+    job: str
+    name: str
+    script: str
+    env: dict[str, str]
+
+
+def load(name: str, folder: pathlib.Path = WORKFLOWS) -> dict:
+    """Read the workflow file @p name."""
+    return parse((folder / name).read_text(encoding="utf-8"))
+
+
+def script_steps(workflow: dict) -> list[Step]:
+    """Every step with a script, in the order of the file.
+
+    A step without a name goes by its script.
+    """
+    out = []
+    for job, body in workflow["jobs"].items():
+        for step in body.get("steps") or []:
+            if step.get("run"):
+                env = {**(workflow.get("env") or {}),
+                       **(body.get("env") or {}), **(step.get("env") or {})}
+                out.append(Step(job, step.get("name") or step["run"],
+                                step["run"], env))
+    return out
+
+
+def commands(script: str) -> list[str]:
+    """The lines of @p script, each with its continuation lines."""
+    text = re.sub(r"\s*\\\n\s*", " ", script)
+    return [line.strip() for line in text.split("\n") if line.strip()]
+
+
+def pins(folder: pathlib.Path = WORKFLOWS) -> dict[str, str]:
+    """The releases CI uses, by the name of the package or tool.
+
+    Python packages are pinned where a step installs them (``ruff==0.16.5``),
+    the others in the environment of ci.yml (``DOXYGEN_VERSION``).
+    """
+    ci = (folder / "ci.yml").read_text(encoding="utf-8")
+    deps = (folder.parent / "actions" / "host-deps" / "action.yml"
+            ).read_text(encoding="utf-8")
+    out = {name.lower(): version for name, version in re.findall(
+        r"\b([a-z][\w-]*)==(\d[\d.]*\d)", ci + deps)}
+    for name, version in re.findall(
+            r"^\s+([A-Z_]+)_(?:VERSION|TAG): '?(\d[\d.]*)'?$", ci, re.M):
+        out[name.lower().replace("_", "-")] = version
+    m = re.search(r"esp_idf_version: (v[\d.]+)",
+                  (folder / "panel.yml").read_text(encoding="utf-8"))
+    out["esp-idf"] = m[1]
+    out["node"] = re.search(r"node-version: (\d+)", ci)[1]
+    return out
+
+
+@dataclasses.dataclass(frozen=True)
+class Image:
+    """One firmware image and how CI builds it."""
+
+    name: str
+    # "pico" for a CMake build with the pico-sdk, "idf" for idf.py.
+    kind: str
+    # The folder the commands run in and the build folder, from the
+    # repository root.
+    project: str
+    build: str
+    # The build's commands; {build} is the build folder.
+    commands: tuple[str, ...]
+    target: str = ""
+    # The checks of the finished image: their command lines in CI.
+    checks: tuple[str, ...] = ()
+
+
+def image_checks(workflow: dict, build: str, also: str = "") -> list[str]:
+    """The tool calls of @p workflow that read the build folder @p build.
+
+    A call that names a second build folder, or that needs a value of the
+    run, is left out.
+
+    Args:
+        workflow: The parsed workflow.
+        build: The build folder, from the repository root.
+        also: The sdkconfig of that build in CI, when it is outside the
+            build folder.  The lines name it inside, where rc puts it.
+
+    Returns:
+        The command lines as they stand in the workflow.
+    """
+    out = []
+    for step in script_steps(workflow):
+        for line in commands(step.script):
+            line = line.replace(' "${doc[@]}"', "")
+            if not line.startswith("python3 tools/") or "$" in line:
+                continue
+            if "ci_changes.py" in line:
+                continue  # the path table of CI, not the image
+            named = set(re.findall(r"[\w./-]+/build(?:-[\w-]+)?(?![\w-])",
+                                   line))
+            if not named and also and also in line:
+                named = {build}
+                line = line.replace(also, f"{build}/sdkconfig")
+            if named == {build} and line not in out:
+                out.append(line)
+    return out
+
+
+def pico_images(workflow: dict) -> list[Image]:
+    """The images a workflow configures with ``cmake -S``."""
+    out = []
+    for job in workflow["jobs"].values():
+        for step in job.get("steps") or []:
+            where = step.get("working-directory") or ""
+            for line in commands(step.get("run") or ""):
+                m = re.match(r"cmake -S (\S+) -B (\S+) (.*)$", line)
+                if not m or not (m[1].startswith("firmware/") or where):
+                    continue
+                project = where if m[1] == "." else m[1]
+                build = f"{where}/{m[2]}" if where else m[2]
+                if project.startswith("test/"):
+                    continue
+                suffix = pathlib.PurePosixPath(build).name.removeprefix(
+                    "build")
+                out.append(Image(
+                    pathlib.PurePosixPath(project).name + suffix, "pico",
+                    project, build,
+                    (f"cmake -S {project} -B {{build}} {m[3]}",
+                     'cmake --build {build} -j"$(nproc)"'),
+                    checks=tuple(image_checks(workflow, build))))
+    return out
+
+
+def matrix_rows(job: dict) -> list[dict]:
+    """The rows of a job's ``matrix.include``, or one empty row."""
+    matrix = (job.get("strategy") or {}).get("matrix") or {}
+    rows = matrix.get("include")
+    return rows if isinstance(rows, list) else [{}]
+
+
+def fill_in(text: str, row: dict) -> str:
+    """@p text with the matrix values of @p row in place of their names."""
+    for key, value in row.items():
+        text = text.replace("${{ matrix.%s }}" % key, value or "")
+    return text
+
+
+def idf_images(workflow: dict) -> list[Image]:
+    """The images a workflow builds with ``idf.py``.
+
+    The first command that builds a folder makes the image, and a merge-bin
+    that follows for the same folder belongs to it.  A build without -B is
+    named after the matrix variant the step is for; ``default`` and a build
+    without a variant are the project's plain name.
+    """
+    out = []
+    for job in workflow["jobs"].values():
+        for step in job.get("steps") or []:
+            given = step.get("with") or {}
+            if "esp-idf-ci-action" not in (step.get("uses") or ""):
+                continue
+            m = re.search(r"matrix\.variant == '(\w+)'",
+                          step.get("if") or "")
+            variant = m[1] if m and m[1] != "default" else ""
+            for row in matrix_rows(job):
+                out += idf_step(workflow, given["path"],
+                                fill_in(given["target"], row),
+                                fill_in(given["command"], row), variant)
+    return out
+
+
+def idf_step(workflow: dict, project: str, target: str, command: str,
+             variant: str) -> list[Image]:
+    """The images of one ``command`` of the ESP-IDF action."""
+    parts = [part.strip() for part in command.split("&&")]
+    name = pathlib.PurePosixPath(project).name
+    if any(not part.startswith("idf.py ") for part in parts):
+        # The command makes the project first: it runs as it stands.
+        inner = "".join(f"/{part[3:]}" for part in parts
+                        if part.startswith("cd "))
+        return [Image(name, "idf", project, f"{project}{inner}/build",
+                      tuple(parts), target)]
+    out: dict[str, list[str]] = {}
+    for part in parts:
+        m = re.search(r" -B (\S+)", part)
+        folder = m[1] if m else "build" + (f"-{variant}" if variant else "")
+        bare = part.replace(m[0], "", 1) if m else part
+        # The build folder holds its own sdkconfig, so no build reads
+        # another's.
+        bare = re.sub(r" -D SDKCONFIG=\S+", "", bare)
+        call = bare.replace("idf.py", "idf.py -B {build}", 1)
+        if part.endswith(" build"):
+            extra = " -D SDKCONFIG={build}/sdkconfig"
+            if "IDF_TARGET=" not in part:
+                extra += f" -D IDF_TARGET={target}"
+            call = call.replace(" -B {build}", " -B {build}" + extra, 1)
+            out[folder] = [call]
+        elif " merge-bin" in part and folder in out:
+            out[folder].append(call)
+    images = []
+    for folder, calls in out.items():
+        # Each variant of the panel is in `build` in CI, in a job of its own.
+        in_ci = f"{project}/build" if variant else f"{project}/{folder}"
+        sdkconfig = (f"{project}/sdkconfig" if in_ci == f"{project}/build"
+                     else "")
+        images.append(Image(
+            name + folder.removeprefix("build"), "idf", project,
+            f"{project}/{folder}", tuple(calls), target,
+            tuple(line.replace(in_ci, f"{project}/{folder}")
+                  for line in image_checks(workflow, in_ci, sdkconfig))))
+    return images
+
+
+def images(folder: pathlib.Path = WORKFLOWS) -> dict[str, Image]:
+    """Every firmware image CI builds, by its name.
+
+    The panel comes last: it carries the IOmcu images.
+    """
+    found = []
+    for path in sorted(folder.glob("*.yml"),
+                       key=lambda p: (p.name == "panel.yml", p.name)):
+        text = path.read_text(encoding="utf-8")
+        if "cmake -S" in text or "esp-idf-ci-action" in text:
+            workflow = parse(text)
+            found += pico_images(workflow) + idf_images(workflow)
+    return {image.name: image for image in found}

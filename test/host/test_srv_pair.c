@@ -716,8 +716,8 @@ TEST_CASE(the_pair_s_own_writes_go_in_their_order_and_the_frame_maps_whole)
  * it: the next error of another kind keeps its own name. */
 TEST_CASE(an_error_seen_beside_another_is_not_named_later)
 {
-    srv_errs_t seen = { 0u, 0u, 0u, 0u };
-    srv_errs_t is = { 1u, 1u, 0u, 1u };
+    srv_errs_t seen = { 0 };
+    srv_errs_t is = { .tunnel = 1u, .cmd_gaps = 1u, .runs = 1u };
     CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_TUNNEL);
     CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_LOST);
     ++is.motor;
@@ -729,6 +729,8 @@ TEST_CASE(an_error_seen_beside_another_is_not_named_later)
     ++is.runs;
     CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_CMD);
     CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_LOST);
+    ++is.offs;
+    CHECK_EQ(srv_err_pick(&seen, &is), SRV_ERR_OFF);
     CHECK_EQ(srv_err_pick(NULL, &is), SRV_ERR_LOST);
     CHECK_EQ(srv_err_pick(&seen, NULL), SRV_ERR_LOST);
 }

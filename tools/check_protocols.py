@@ -23,6 +23,22 @@ module and fails when one of these does not hold:
   interface is read without the SDK (software development kit);
 - every header under include/ and rp2350/ carries `extern "C"` and
   compiles by itself as C11 and as C++17, with `-Wall -Wextra -Werror`;
+- every C file of the core compiles by itself as strict C11, `-std=c11
+  -pedantic -Wall -Wextra -Werror` with the module's include/ folder as the
+  only include path.  Its object needs no symbol but the module's own, the
+  C11 functions in C_FUNCTIONS and the C library's names behind them, so a
+  function of POSIX (Portable Operating System Interface) or GNU C such as
+  strnlen() fails also behind a declaration of the file's own.  The check
+  runs on the host: it sees no function that an inline expansion of the
+  compiler replaces.  A C file under rp2350/ needs the pico-sdk and is not
+  compiled here;
+- a core C file or header defines no feature test macro (`_GNU_SOURCE` and
+  every other `_..._SOURCE`, `__EXTENSIONS__`), has no pragma but `#pragma
+  once`, and no `#if`, `#ifdef`, `#ifndef` or `#elif` form names a macro
+  other than `__cplusplus`, `__GNUC__` and the ones a core file of the
+  module defines;
+- a module holds no file named .C, .inc or another of UNREAD_SUFFIXES, and
+  no rp2350/ folder but the one beside its README.md;
 - an include of a module file names no path with a `..` component and no
   absolute path, also when the file it reaches has the name of a header of the
   module.  The scan reads `#include`, `#include_next`, `#import` and their `%:`
@@ -104,16 +120,16 @@ module and fails when one of these does not hold:
 - a limit a module shares with the project is held equal by a
   `_Static_assert` in the caller (CONTRIBUTING.md, "Where code goes"): a
   `_Static_assert` (or `static_assert`) outside protocols/ that names a macro
-  or enumerator of a module's public headers is listed in ASSERTED below by
-  file and by condition, and each listed condition is still asserted in its
-  file.  Conditions compare with whitespace collapsed and the message
-  dropped.  The list is checked in both directions, so a new assertion is
-  recorded and a removed one fails, also when its file keeps another.  The
-  form is a table of the assertions that exist, read from the callers, and
-  not a search for expressions that mix a module macro with a LINK_ macro:
-  the table fails on a removed assertion and on a new one that is not
-  recorded, and the search would flag every comparison that is not a pinned
-  limit.
+  or enumerator of a module's public headers is listed in ASSERTED
+  (tools/protocols_asserted.py) by file and by condition, and each listed
+  condition is still asserted in its file.  Conditions compare with whitespace
+  collapsed and the message dropped.  The list is checked in both directions,
+  so a new assertion is recorded and a removed one fails, also when its file
+  keeps another.  The form is a table of the assertions that exist, read from
+  the callers, and not a search for expressions that mix a module macro with a
+  LINK_ macro: the table fails on a removed assertion and on a new one that is
+  not recorded, and the search would flag every comparison that is not a
+  pinned limit.
 
 Current limitation: the CMake include directories and link targets of a
 module are not checked.  A module that adds a project directory with
@@ -147,12 +163,15 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import bisect
+import concurrent.futures
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+
+from protocols_asserted import ASSERTED
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 PROTOCOLS = REPO / "protocols"
@@ -339,6 +358,9 @@ PIO_BLOCK_END_RE = re.compile(r"%\}[ \t\r]*")
 PIO_DIRECTIVE_RE = re.compile(r"\.(lang_opt|program)(?![A-Za-z0-9_])", re.I)
 C_COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 SOURCE_SUFFIXES = (".c", ".h", ".pio")
+# Code under another name, which no rule here would read.
+UNREAD_SUFFIXES = (".C", ".H", ".S", ".cc", ".cpp", ".cxx", ".hh", ".hpp",
+                   ".hxx", ".inc", ".inl", ".ipp", ".s")
 # Folders of data under protocols/: no module, and no code in them.
 DATA_DIRS = ("printers",)
 
@@ -370,486 +392,6 @@ CMAKE_COMMENT_RE = re.compile(r"#[^\n]*")
 REQUIRES_RE = re.compile(r"\b(?:PRIV_)?REQUIRES\b")
 LIBRARY_RE = re.compile(r"\brcbench_\w+")
 
-# The caller-side `_Static_assert` files of each module: the files outside
-# protocols/ with an assertion that names a macro or enumerator of the
-# module's public headers.  Paths are relative to the repository root.
-ASSERTED = {
-    "bleota": {
-        "firmware/panel/main/panel_devupd.c": (
-            "UPD_DEV_COUNT == BLEOTA_KIND_NODE_BAL"
-            " && UPD_DEV_DIAL == BLEOTA_KIND_DIAL - 1"
-            " && UPD_DEV_PNODE == BLEOTA_KIND_NODE_POWER - 1"
-            " && UPD_DEV_BAL == BLEOTA_KIND_NODE_BAL - 1",
-        ),
-        "shared/devupd/devimg.c": (
-            "DEVIMG_DIAL == BLEOTA_KIND_DIAL"
-            " && DEVIMG_PNODE == BLEOTA_KIND_NODE_POWER"
-            " && DEVIMG_BAL == BLEOTA_KIND_NODE_BAL"
-            " && DEVIMG_PNODE_S3 == BLEOTA_KIND_NODE_POWER_S3"
-            " && DEVIMG_DIAL_K518 == BLEOTA_KIND_DIAL_K518"
-            " && DEVIMG_NODE_WS185 == BLEOTA_KIND_NODE_WS185"
-            " && DEVIMG_COUNT == BLEOTA_KIND_NODE_C6147",
-            "DEVIMG_COUNT == BLEOTA_KIND_MAX",
-        ),
-        "shared/devupd/devupd_client.c": (
-            "BLEOTA_CTRL_MAX <= BLEU_WRITE_MAX",
-            "BLEOTA_LEN_STATUS <= BLEU_EVT_DATA",
-        ),
-    },
-    "bleuart": {
-        "shared/plane/plane.c": (
-            "PLANE_ADDR_SIZE == BLEU_ADDR_TEXT_MAX",
-        ),
-        "shared/ui/prn_index_build.c": (
-            "PRN_INDEX_MAX < BLEU_MATCH_NONE",
-        ),
-        "firmware/panel/main/panel_ble.c": (
-            "BLEU_EVT_DATA >= BLE_HS_ADV_MAX_SZ",
-            "BLE_HS_HCI_ERR(BLE_ERR_CONN_LIMIT) == BLEU_STATUS_CONN_LIMIT",
-            "BLE_HS_HCI_ERR(BLE_ERR_MEM_CAPACITY) == BLEU_STATUS_MEM_CAP",
-        ),
-        "firmware/panel/main/panel_blec.c": (
-            "PANEL_BLEC_SRV < BLEU_HUB_CLIENTS",
-        ),
-        "firmware/panel/main/panel_devupd.c": (
-            "PANEL_BLEC_UPD < BLEU_OWNER_MAX",
-        ),
-        "shared/devupd/devupd_client.c": (
-            "BLEOTA_CTRL_MAX <= BLEU_WRITE_MAX",
-            "BLEOTA_LEN_STATUS <= BLEU_EVT_DATA",
-            "DEVUPD_CHR_DATA < BLEU_CHR_MAX",
-        ),
-        "shared/ui/imu_ble.c": (
-            "BLEU_ADDR_TEXT_MAX <= IMU_ADDR_MAX",
-            "BLEU_NAME_MAX <= IMU_NAME_MAX",
-            "BLEU_FOUND_MAX <= IMU_FOUND_MAX",
-            "WIT_CMD_LEN <= BLEU_WRITE_MAX",
-        ),
-        "shared/ui/node_cfg_link.c": (
-            "RCNODE_CONFIG_LEN <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-        ),
-        "shared/ui/dial_ctl.c": (
-            "DIAL_BLE_OWNER < BLEU_OWNER_MAX",
-            "DK_LEN_INFO <= BLEU_PARAM_MAX",
-            "DK_PKT_MAX <= BLEU_WRITE_MAX",
-        ),
-        "shared/ui/rnode_ctl.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-            "RNODE_ADDR_MAX == BLEU_ADDR_TEXT_MAX",
-            "RNODE_NAME_MAX == BLEU_NAME_MAX",
-            "RNODE_FOUND_MAX == BLEU_FOUND_MAX",
-        ),
-        "shared/ui/pnode_ctl.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-            "PNODE_BLE_OWNER < BLEU_OWNER_MAX",
-            "PNODE_ADDR_MAX == BLEU_ADDR_TEXT_MAX",
-            "PNODE_NAME_MAX == BLEU_NAME_MAX",
-            "PNODE_FOUND_MAX == BLEU_FOUND_MAX",
-        ),
-        "shared/ui/bal_ctl.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
-            "RCNODE_BAL_REPORT_LEN <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-            "BAL_BLE_OWNER < BLEU_OWNER_MAX",
-        ),
-        "shared/ui/ang_node.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
-            "RCNODE_ANG_LEN <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-            "ANG_BLE_OWNER < BLEU_OWNER_MAX",
-        ),
-        "shared/ui/srv_node.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
-            "RCNODE_SRV_LEN <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-            "SRV_BLE_OWNER < BLEU_OWNER_MAX",
-            "RCNODE_SRV_PW_LEN <= BLEU_EVT_DATA",
-        ),
-        # The servo node's long packets come in events of BLEU_EVT_DATA.
-        "shared/ui/srv_win.c": (
-            "SRV_WIN_SLICE == BLEU_EVT_DATA",
-        ),
-        # A SRV_TUN is one long write.
-        "shared/ui/srv_tun.c": (
-            "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
-        ),
-        # The printer's central: its owner in a token, a command in one
-        # long write, an address in the view's printer field.
-        "shared/ui/print_ctl.c": (
-            "PRINT_BLE_OWNER < BLEU_OWNER_MAX",
-            "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
-            "PRINT_NAME_SIZE >= BLEU_ADDR_TEXT_MAX",
-        ),
-    },
-    "dialknob": {
-        "shared/ui/dial_ctl.c": (
-            "DK_LEN_INFO <= BLEU_PARAM_MAX",
-            "DK_PKT_MAX <= BLEU_WRITE_MAX",
-        ),
-        "shared/ui/dial_stream.c": (
-            "DK_K_SCALE - DK_K_SCREEN + 1u == 8u",
-        ),
-    },
-    "dshot": {
-        "firmware/iomcu/src/outputs_hw.c": (
-            "OUT_DSHOT_MAX_PINS >= OUT_MAX_SLOTS + LINK_PG_PORTS_MAX",
-        ),
-    },
-    "la": {
-        # LA_CTL stages the request's 4 pins and 8 pattern bytes.
-        "shared/outputs/la_page.c": (
-            "LA_MAX_PINS == 4u",
-            "LA_PATTERN_MAX == 8u",
-        ),
-        # LA_CTL's END is the session's la_end_t.
-        "shared/outputs/la_page_run.c": (
-            "(int)LA_END_NONE == (int)LINK_LA_END_NONE "
-            "&& (int)LA_END_FULL == (int)LINK_LA_END_FULL "
-            "&& (int)LA_END_STOP == (int)LINK_LA_END_STOP "
-            "&& (int)LA_END_ARMED == (int)LINK_LA_END_ARMED "
-            "&& (int)LA_END_TIMEOUT == (int)LINK_LA_END_TIMEOUT "
-            "&& (int)LA_END_PIN == (int)LINK_LA_END_PIN",
-        ),
-    },
-    "kst": {
-        "shared/bench/kst_link.c": (
-            "KST_REG_COUNT == 2u * LINK_KS_IMAGE_REGS",
-        ),
-        "shared/outputs/kst_port.c": (
-            "KST_SES_OK == 0 && KST_SES_BUSY == 1",
-            "KST_SES_ERR_NO_SERVO == 4 && KST_SES_ERR_NOT_IN_MODE == 5 "
-            "&& KST_SES_ERR_READ == 6 && KST_SES_ERR_NO_BACKUP == 7 "
-            "&& KST_SES_ERR_FINGERPRINT == 8 && KST_SES_ERR_LOCKED == 9 "
-            "&& KST_SES_ERR_BAD_PLAN == 10 "
-            "&& KST_SES_ERR_UNCONFIRMED == 11 "
-            "&& KST_SES_ERR_CHANGED == 12 "
-            "&& KST_SES_ERR_WRITE_FAILED == 13 "
-            "&& KST_SES_ERR_ROLLED_BACK == 14 && KST_SES_ERR_TORN == 15 "
-            "&& KST_SES_ERR_UNINTENDED == 16 && KST_SES_ERR_VERIFY == 17 "
-            "&& KST_SES_ERR_DRIVER == 18 && KST_SES_ERR_ABORTED == 19",
-            "KST_F_COUNT <= 64",
-            "KST_REG_COUNT == 2u * LINK_KS_IMAGE_REGS",
-            "LINK_KST_RESULT_SUPPLY > KST_SES_ERR_NO_PLAN",
-        ),
-        "shared/ui/kst_panel_draw.c": (
-            "KST_PORT_STOP_MS + KST_PORT_LOW_MS + KST_ENTRY_LOW_US / 1000u "
-            "== 250u",
-        ),
-    },
-    "escwire": {
-        "shared/outputs/esc_port.c": (
-            "LINK_ED_BLOCK_BYTES * 4u == EW_PAGE_MAX",
-            "LINK_ED_BLOCK_BYTES * 4u == EW_E32_MUSIC_MAX + 1u",
-            "EW_ID_NAME_MAX + 1u <= LINK_ED_BLOCK_BYTES - 4u",
-            "(int)LINK_ESC_LINE_PARK == (int)EW_LINE_PARK "
-            "&& (int)LINK_ESC_LINE_HIGH == (int)EW_LINE_HIGH "
-            "&& (int)LINK_ESC_LINE_UP == (int)EW_LINE_UP "
-            "&& (int)LINK_ESC_LINE_LOW == (int)EW_LINE_LOW",
-        ),
-    },
-    "hitec": {
-        "shared/bench/hitec_link.c": (
-            "(int)HITEC_DEC_ENTRY == (int)LINK_HITEC_DEC_ENTRY "
-            "&& (int)HITEC_DEC_LISTEN == (int)LINK_HITEC_DEC_LISTEN "
-            "&& (int)HITEC_DEC_D == (int)LINK_HITEC_DEC_D "
-            "&& (int)HITEC_DEC_C == (int)LINK_HITEC_DEC_C",
-        ),
-        "shared/outputs/hitec_port.c": (
-            "LINK_HT_BYTES + HITEC_RX_MAX / 2 == LINK_HT_DATA",
-            "HITEC_RX_MAX == 16 && HITEC_TX_MAX == 8",
-            "(int)LINK_HITEC_RX_PULL_UP == (int)HITEC_RX_PULL_UP "
-            "&& (int)LINK_HITEC_RX_PRECHARGE == (int)HITEC_RX_PRECHARGE",
-        ),
-        "shared/outputs/page_console.c": (
-            "sizeof(k_rx) / sizeof(k_rx[0]) == (size_t)HITEC_RX_ERR_SUM + 1u",
-        ),
-    },
-    "i2c_txq": {
-        "firmware/iomcu/src/sense_i2c.c": (
-            "SENSE_I2C_HZ == I2C_TXQ_HZ",
-            "SENSE_I2C_TIMEOUT_US == I2C_TXQ_TIMEOUT_US",
-            "SENSE_I2C_IDLE_US == I2C_TXQ_SETTLE_US",
-            "SENSE_I2C_PROBE_US == I2C_TXQ_PROBE_US",
-            "SENSE_I2C_CLEAR_HALF_US == I2C_TXQ_CLEAR_HALF_US",
-            "SENSE_I2C_CLEAR_STRETCH_US == I2C_TXQ_CLEAR_STRETCH_US",
-        ),
-    },
-    "openyge": {
-        "shared/outputs/yge_port.c": (
-            "LINK_YD_COUNT * 2u == OPENYGE_MAX_PARAMS",
-        ),
-        "shared/bench/include/yge_link.h": (
-            "YGE_LINK_VALUES_MAX == OPENYGE_MAX_PARAMS",
-        ),
-    },
-    "passthru": {
-        "shared/outputs/pass_page.c": (
-            "LINK_PA_CHANNELS == PASS_CHANNELS",
-        ),
-    },
-    "sumd": {
-        "shared/outputs/rx_frame_page.c": (
-            "RXBUS_RAW_MAX >= SUMD_FRAME_MAX",
-        ),
-    },
-    "rxuart": {
-        "shared/outputs/rx_frames.c": (
-            "(unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS"
-            " && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD"
-            " && (unsigned)RXBUS_CRSF == (unsigned)RXU_BUS_CRSF"
-            " && (unsigned)RXBUS_PPM == (unsigned)RXU_BUS_PPM"
-            " && (unsigned)RXBUS_COUNT == (unsigned)RXU_BUS_COUNT",
-        ),
-        "shared/outputs/rx_port.c": (
-            "LINK_RD_BYTES == RXU_BLOCK_BYTES",
-            "LINK_RD_COUNT == RXU_BLOCK_REGS",
-            "LINK_RX_BUS_PPM == (unsigned)RXU_BUS_PPM"
-            " && LINK_RX_BUS_PPM + 1u == (unsigned)RXU_BUS_COUNT",
-        ),
-    },
-    "ppm": {
-        "firmware/iomcu/src/outputs_hw.c": (
-            "OUT_PPM_MAX_PINS >= OUT_MAX_SLOTS",
-            "PPM_MAX_CHANNELS == OUT_RENDER_PPM_MAX",
-            "PPM_CHANNEL_MIN_US == OUT_FLOOR_US "
-            "&& PPM_CHANNEL_MAX_US == OUT_CEILING_US",
-        ),
-    },
-    "ppmin": {
-        "shared/rxbus/rxbus_ppm.c": (
-            "PPMIN_CH_MAX <= RXBUS_CH_MAX",
-        ),
-    },
-    "rcnode": {
-        # The link's axes and faces are the angle node's own (node_aface.h,
-        # acc_cal.h): AXIS and CAL FACE pass straight through.
-        "firmware/node/main/node_ang.c": (
-            "RCNODE_AXIS_X == NAF_AXIS_X && RCNODE_AXIS_Y == NAF_AXIS_Y",
-            "RCNODE_FACE_XP == (unsigned)ACC_CAL_X_UP"
-            " && RCNODE_FACE_ZN == (unsigned)ACC_CAL_Z_DN",
-        ),
-        "firmware/node/main/node_ang_rcal.c": (
-            "ACC_CAL_FACES == RCNODE_FACES",
-        ),
-        # The node's battery thresholds are the node core's (ncore_policy.h).
-        "firmware/node/main/node_policy.c": (
-            "RCNODE_BAT_OFF_MV == NCORE_BAT_OFF_MV",
-            "RCNODE_BAT_LOW_MV == NCORE_BAT_LOW_MV",
-        ),
-        # The panel's central keeps INFO whole, takes a packet in one event
-        # and writes a control in one write: the rcnode central every role
-        # runs on, and the power node's handler on it.
-        "shared/ui/rnode_ctl.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-        ),
-        "shared/ui/pnode_ctl.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_PKT_MAX <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-        ),
-        # A node's own settings come in one event and go in one write.
-        "shared/ui/node_cfg_link.c": (
-            "RCNODE_CONFIG_LEN <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-        ),
-        # The panel's motor run on the servo node: its BENCH subscription
-        # is one of the node's slots and the whole BENCH page fits it.
-        "shared/ui/srv_thr.c": (
-            "SRV_THR_SLOT < RCNODE_SUB_SLOTS",
-            "LINK_BN_COUNT <= RCNODE_SUB_COUNT_MAX",
-            "SRV_THR_SENSE_SLOT < RCNODE_SUB_SLOTS"
-            " && SRV_THR_SENSE_SLOT != SRV_THR_SLOT",
-        ),
-        # The panel's name keyboard holds a node's name and no more.
-        "shared/ui/wireless_pnode.c": (
-            "UI_TEXTKEY_NODE_MAX == RCNODE_UNAME_MAX",
-        ),
-        # The panel's client keeps INFO and STATUS whole, takes a report in
-        # one event and a CONTROL write in one write.
-        "shared/ui/bal_ctl.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
-            "RCNODE_BAL_REPORT_LEN <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-        ),
-        # The angle node's client alike, with its 20-byte frame.
-        "shared/ui/ang_node.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
-            "RCNODE_ANG_LEN <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-        ),
-        # The servo node's client alike, with its 26-byte frame.
-        "shared/ui/srv_node.c": (
-            "RCNODE_INFO_LEN <= BLEU_PARAM_MAX",
-            "RCNODE_STATUS_LEN <= BLEU_EVT_DATA",
-            "RCNODE_SRV_LEN <= BLEU_EVT_DATA",
-            "RCNODE_CTL_MAX <= BLEU_WRITE_MAX",
-            "RCNODE_SRV_PW_LEN <= BLEU_EVT_DATA",
-        ),
-        # The panel joins the servo node's long packets from its events: a
-        # short packet is one event, a long one's length fits a byte.
-        "shared/ui/srv_win.c": (
-            "RCNODE_PKT_MAX <= SRV_WIN_SLICE",
-            "RCNODE_PKT_LONG <= 255u",
-        ),
-        # A SRV_TUN is one long write, and the panel waits for a tunnel
-        # answer as long as the node waits for one frame's.
-        "shared/ui/srv_tun.c": (
-            "RCNODE_TUN_MAX <= BLEU_WRITE_EXT_MAX",
-            "SRV_TUN_ANSWER_MS == RCNODE_TUN_ANSWER_MS",
-        ),
-        # The bench's one state reads the servo node's frame events, ports
-        # and rail packet STATE as they are.
-        "shared/ui/srv_pair.c": (
-            "PAIR_EV_STOP == RCNODE_SEV_STOP"
-            " && PAIR_EV_KA_LOST == RCNODE_SEV_KA_LOST"
-            " && PAIR_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"
-            " && PAIR_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
-            " && PAIR_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
-            " && PAIR_EV_ARMED == RCNODE_SEV_ARMED"
-            " && PAIR_EV_ASK_END == RCNODE_SEV_ASK_END"
-            " && PAIR_EV_STALL == RCNODE_SEV_STALL",
-            "PAIR_PW_PORTS == RCNODE_SPT_PORTS",
-            "PAIR_PW_STATE_NONE == RCNODE_SPS_NONE",
-        ),
-        # The servo node's channel stream and writes: its channels are the
-        # node's outputs and PASS's, its sources PASS SOURCE's, SETMV's
-        # range RAIL_MV's, and the write reasons 1 to 4 the gate's.
-        "firmware/node/main/node_srv_win.c": (
-            "RCNODE_SRV_CH == NSB_OUTS && RCNODE_SRV_CH == LINK_PA_CHANNELS",
-            "(int)RCNODE_SOY_NO_PANEL == (int)NODE_SRV_PW_NO_PANEL"
-            " && (int)RCNODE_SOY_STOP == (int)NODE_SRV_PW_STOP"
-            " && (int)RCNODE_SOY_NO_IOMCU == (int)NODE_SRV_PW_NO_IOMCU"
-            " && (int)RCNODE_SOY_OFF_OWED == (int)NODE_SRV_PW_OFF_OWED",
-            "RCNODE_SSRC_OFF == LINK_PA_SRC_OFF"
-            " && RCNODE_SSRC_PASS == LINK_PA_SRC_PASS"
-            " && RCNODE_SSRC_BENCH == LINK_PA_SRC_BENCH",
-            "RCNODE_SMV_MIN == LINK_PW_MV_MIN"
-            " && RCNODE_SMV_MAX == LINK_PW_MV_MAX",
-        ),
-        # The power node's shunt fits INFO's and SHUNT's 16 bits, the
-        # smallest shunt runs at ADCRANGE 1 within the INA228 driver's
-        # limit, and the first shunt at ADCRANGE 0, 82uOhm, is within it
-        # too (rcnode_adcrange()); COARSE's 2000A is the driver's limit.
-        "firmware/node/main/node_aface.c": (
-            "NAF_LEN_MIN == RCNODE_LEN_MIN_MM"
-            " && NAF_LEN_MAX == RCNODE_LEN_MAX_MM",
-        ),
-        "firmware/node/main/node_pwr_sens.c": (
-            "RCNODE_SHUNT_MAX_UOHM <= UINT16_MAX",
-            "(uint64_t)RCNODE_FS_NARROW_NV "
-            "<= (uint64_t)INA228_FS_MA_LIMIT * RCNODE_SHUNT_MIN_UOHM",
-            "RCNODE_FS_MAX_MA == INA228_FS_MA_LIMIT",
-            "RCNODE_FS_NARROW_NV / RCNODE_SHUNT_MIN_UOHM >= RCNODE_FS_WANT_MA",
-            "RCNODE_FS_NARROW_NV "
-            "/ (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u) "
-            "< RCNODE_FS_WANT_MA",
-            "(uint64_t)RCNODE_FS_WIDE_NV "
-            "<= (uint64_t)INA228_FS_MA_LIMIT "
-            "* (RCNODE_FS_NARROW_NV / RCNODE_FS_WANT_MA + 1u)",
-        ),
-        # The servo frame's panel and arm fields and its events are the
-        # node's policy's values (node_srv_policy.h).
-        "firmware/node/main/node_srv_frame.c": (
-            "(int)NODE_SRV_LINKED == (int)RCNODE_SRV_LINKED"
-            " && (int)NODE_SRV_PANEL_LOST == (int)RCNODE_SRV_LOST"
-            " && (int)NODE_SRV_STOPPED == (int)RCNODE_SRV_STOPPED",
-            "(int)NODE_SRV_ARM_WAIT == (int)RCNODE_SRV_ARM_WAIT"
-            " && (int)NODE_SRV_ARMED == (int)RCNODE_SRV_ARMED",
-            "(int)NODE_SRV_ARM_OK == (int)RCNODE_ARMWHY_NONE"
-            " && (int)NODE_SRV_ARM_NO_PANEL == (int)RCNODE_ARMWHY_NO_PANEL"
-            " && (int)NODE_SRV_ARM_STOP == (int)RCNODE_ARMWHY_STOP"
-            " && (int)NODE_SRV_ARM_NO_IOMCU == (int)RCNODE_ARMWHY_NO_IOMCU"
-            " && (int)NODE_SRV_ARM_ROLES == (int)RCNODE_ARMWHY_ROLES"
-            " && (int)NODE_SRV_ARM_OFF_OWED == (int)RCNODE_ARMWHY_OFF_OWED"
-            " && (int)NODE_SRV_ARM_BUSY == (int)RCNODE_ARMWHY_BUSY"
-            " && (int)NODE_SRV_ARM_WAIT_OUT == (int)RCNODE_ARMWHY_WAIT"
-            " && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_NACK"
-            " && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_MAX",
-            "NODE_SRV_EV_STOP == RCNODE_SEV_STOP"
-            " && NODE_SRV_EV_KA_LOST == RCNODE_SEV_KA_LOST"
-            " && NODE_SRV_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"
-            " && NODE_SRV_EV_IOMCU_LOST == RCNODE_SEV_IOMCU_LOST"
-            " && NODE_SRV_EV_ARM_FAILED == RCNODE_SEV_ARM_FAILED"
-            " && NODE_SRV_EV_ARMED == RCNODE_SEV_ARMED",
-            "((NODE_SRV_EV_STOP | NODE_SRV_EV_KA_LOST | NODE_SRV_EV_BLE_LOST"
-            " | NODE_SRV_EV_IOMCU_LOST | NODE_SRV_EV_ARM_FAILED"
-            " | NODE_SRV_EV_ARMED) & RCNODE_SEV_ASK_END) == 0",
-            "NODE_SRV_EV_STALL == RCNODE_SEV_STALL"
-            " && (NODE_SRV_EV_STALL & RCNODE_SEV_ASK_END) == 0",
-            # The rail packet: SRV_POWER's targets, the switch's ends and
-            # the policy's reasons, and board 4's last STATE.
-            "NODE_SRV_PW_RAIL == RCNODE_SPT_RAIL"
-            " && LINK_PW_PORT_ALL == RCNODE_SPT_PORTS",
-            "(int)NODE_SRV_PWR_TAKEN == (int)RCNODE_SPW_TAKEN"
-            " && (int)NODE_SRV_PWR_REFUSED == (int)RCNODE_SPW_REFUSED"
-            " && (int)NODE_SRV_PWR_NACK == (int)RCNODE_SPW_NACK"
-            " && (int)NODE_SRV_PWR_NO_ANSWER == (int)RCNODE_SPW_NO_ANSWER"
-            " && (int)NODE_SRV_PWR_TIMEOUT == (int)RCNODE_SPW_TIMEOUT"
-            " && (int)NODE_SRV_PWR_SUPPLY_OFF == (int)RCNODE_SPW_SUPPLY_OFF"
-            " && (int)NODE_SRV_PWR_PORTS_OFF == (int)RCNODE_SPW_PORTS_OFF"
-            " && (int)NODE_SRV_PWR_ALL_OFF == (int)RCNODE_SPW_ALL_OFF",
-            "(int)NODE_SRV_PW_OK == (int)RCNODE_SPY_OK"
-            " && (int)NODE_SRV_PW_NO_PANEL == (int)RCNODE_SPY_NO_PANEL"
-            " && (int)NODE_SRV_PW_STOP == (int)RCNODE_SPY_STOP"
-            " && (int)NODE_SRV_PW_NO_IOMCU == (int)RCNODE_SPY_NO_IOMCU"
-            " && (int)NODE_SRV_PW_OFF_OWED == (int)RCNODE_SPY_OFF_OWED"
-            " && (int)NODE_SRV_PW_NO_SUPPLY == (int)RCNODE_SPY_NO_SUPPLY"
-            " && (int)NODE_SRV_PW_SUPPLY_UNSET == (int)RCNODE_SPY_SUPPLY_UNSET"
-            " && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY",
-            "LINK_PW_STATE_FAULT == RCNODE_SPS_MAX",
-        ),
-        # The balance report's flags are shared/vibe's, bit for bit.
-        "firmware/node/main/node_bal.c": (
-            "RCNODE_BF_VALID == VIBE_F_VALID",
-            "RCNODE_BF_INDEX_SEEN == VIBE_F_INDEX_SEEN",
-            "RCNODE_BF_INDEX_STEADY == VIBE_F_INDEX_STEADY",
-            "RCNODE_BF_INDEX_LOST == VIBE_F_INDEX_LOST",
-            "RCNODE_BF_NO_INDEX == VIBE_F_NO_INDEX",
-            "RCNODE_BF_CLIPPED == VIBE_F_CLIPPED",
-            "RCNODE_BF_DC_OK == VIBE_F_DC_OK",
-            "RCNODE_BF_BLADE_OK == VIBE_F_BLADE_OK",
-            "RCNODE_BF_QUALITY == VIBE_F_QUALITY",
-            "RCNODE_BF_EDGE_DROPPED == VIBE_F_EDGE_DROPPED",
-            "RCNODE_BF_RPM_RANGE == VIBE_F_RPM_RANGE",
-            "RCNODE_BF_RESTARTED == VIBE_F_RESTARTED",
-            "RCNODE_BF_AMBIG == VIBE_F_AMBIG",
-            "RCNODE_BLADES_MAX == VIBE_BLADES_MAX",
-            "(BAL_VIBE_FLAGS & RCNODE_BF_COUNTS) == 0u",
-        ),
-    },
-    "prnengine": {
-        # The printer's central writes a command in one long write; a
-        # file's edges are the bitmap's and its longest line fits the
-        # bitmap's.
-        "shared/ui/print_ctl.c": (
-            "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
-        ),
-        "shared/ui/print_spec.c": (
-            "(int)LABEL_EDGE_TOP == (int)PRN_EDGE_TOP "
-            "&& (int)LABEL_EDGE_BOTTOM == (int)PRN_EDGE_BOTTOM "
-            "&& (int)LABEL_EDGE_LEFT == (int)PRN_EDGE_LEFT "
-            "&& (int)LABEL_EDGE_RIGHT == (int)PRN_EDGE_RIGHT",
-            "PRN_LINE_BYTES <= LABEL_LINE_BYTES_MAX",
-        ),
-    },
-    "witmotion": {
-        "shared/ui/imu_ble.c": (
-            "WIT_CMD_LEN <= BLEU_WRITE_MAX",
-        ),
-    },
-}
 CALLER_DIRS = ("shared", "firmware")
 STATIC_ASSERT_RE = re.compile(
     r"\b(?:_Static_assert|static_assert)\s*\((.*?)\)\s*;", re.S)
@@ -859,6 +401,42 @@ ENUM_BODY_RE = re.compile(r"\benum\b[^{;]*\{(.*?)\}", re.S)
 ENUMERATOR_RE = re.compile(r"(?:^|,)\s*([A-Za-z_]\w*)\s*(?:=[^,]*)?", re.S)
 
 WARNINGS = ("-Wall", "-Wextra", "-Werror")
+# The functions of ISO C11 a core may call, by header: ctype.h, math.h (each
+# also with f and l), stdio.h, stdlib.h and string.h, without the ones that
+# need a file system or a process.
+C_MATH = """
+    acos asin atan atan2 cbrt ceil copysign cos cosh erf erfc exp exp2 expm1
+    fabs fdim floor fma fmax fmin fmod frexp hypot ilogb ldexp llrint llround
+    log log10 log1p log2 logb lrint lround modf nan nearbyint nextafter pow
+    remainder rint round scalbn sin sinh sqrt tan tanh tgamma trunc
+""".split()
+C_FUNCTIONS = frozenset("""
+    isalnum isalpha isblank iscntrl isdigit isgraph islower isprint ispunct
+    isspace isupper isxdigit tolower toupper
+    snprintf sprintf sscanf vsnprintf vsprintf vsscanf
+    abs atof atoi atol atoll bsearch calloc div free labs ldiv llabs lldiv
+    malloc qsort realloc strtod strtof strtol strtold strtoll strtoul strtoull
+    memchr memcmp memcpy memmove memset strcat strchr strcmp strcpy strcspn
+    strlen strncat strncmp strncpy strpbrk strrchr strspn strstr
+""".split()) | {name + end for name in C_MATH for end in ("", "f", "l")}
+# What the C library puts behind them in an object: assert(), errno, ctype.h
+# and the scanf() and strtol() families of glibc.
+LIBC_OWN_RE = re.compile(r"__assert_fail|__errno_location|__ctype_\w+_loc"
+                         r"|__isoc\d+_\w+|_GLOBAL_OFFSET_TABLE_")
+# On a text with comments and literals blanked: a feature test macro that is
+# defined or undefined, a pragma's first word, a conditional's operand.
+FEATURE_RE = re.compile(r"^" + WS + r"*(?:#|%:)" + WS + r"*(?:define|undef)"
+                        + WS + r"+(_\w+_SOURCE|__EXTENSIONS__)\b", re.M)
+PRAGMA_RE = re.compile(r"(?:^" + WS + r"*(?:#|%:)" + WS + r"*pragma\b" + WS
+                       + r"*(\w*)|\b_Pragma\b)", re.M)
+CONDITION_RE = re.compile(
+    r"^" + WS + r"*(?:#|%:)" + WS + r"*(?:if|ifdef|ifndef|elif|elifdef"
+    r"|elifndef)\b(.*)$", re.M)
+NAME_RE = re.compile(r"(?<![\w$])[A-Za-z_$][\w$]*")
+# What a core's conditional may name beside the module's own macros: the
+# language, GCC's attributes, and what has a rule of its own.
+CONDITION_NAMES = ("defined", "__cplusplus", "__GNUC__", "__has_include",
+                   "__has_include_next")
 LANGUAGES = (("C11", "c", "-std=c11"), ("C++17", "c++", "-std=c++17"))
 
 
@@ -1114,7 +692,7 @@ def data_problems(root: pathlib.Path = PROTOCOLS) -> list[str]:
 
 def is_driver(path: pathlib.Path, module: pathlib.Path) -> bool:
     """Whether @p path lies in the pin driver folder of @p module."""
-    return DRIVER in path.relative_to(module).parts
+    return path.relative_to(module).parts[0] == DRIVER
 
 
 def sources(module: pathlib.Path) -> list[pathlib.Path]:
@@ -1236,6 +814,13 @@ def layout_problems(module: pathlib.Path) -> list[str]:
         problems.append(f"{name}/ has no header under include/")
     if not [p for p in module.rglob("*.c") if not is_driver(p, module)]:
         problems.append(f"{name}/ has no C file outside {DRIVER}/")
+    for path in sorted(module.rglob("*")):
+        rel = path.relative_to(module.parent).as_posix()
+        if path.is_dir() and path.name == DRIVER and path.parent != module:
+            problems.append(f"{rel}/ is a second driver folder")
+        if path.is_file() and path.suffix in UNREAD_SUFFIXES:
+            problems.append(f"{rel} is code the check does not read: C is in "
+                            ".c and .h files")
     if (module / DRIVER).is_dir():
         for suffix, what in ((".pio", "PIO program"), (".c", "C file"),
                              (".h", "header")):
@@ -1323,6 +908,15 @@ def cmake_problems(module: pathlib.Path) -> list[str]:
     return problems
 
 
+def compile_error(command: list[str]) -> str | None:
+    """The first error line of a compiler run, or None when it passes."""
+    run = subprocess.run(command, capture_output=True, text=True)
+    if run.returncode == 0:
+        return None
+    lines = run.stderr.strip().splitlines() or ["?"]
+    return ([line for line in lines if "error" in line] or lines)[0]
+
+
 def header_problems(module: pathlib.Path, cc: str, cxx: str) -> list[str]:
     """Every public header of @p module that is not self-contained.
 
@@ -1344,16 +938,101 @@ def header_problems(module: pathlib.Path, cc: str, cxx: str) -> list[str]:
                 src = pathlib.Path(tmp) / "unit.txt"
                 src.write_text(unit, encoding="utf-8")
                 compiler = cc if lang_flag == "c" else cxx
-                run = subprocess.run(
+                error = compile_error(
                     [compiler, "-x", lang_flag, std, "-fsyntax-only",
-                     *WARNINGS, *flags, str(src)],
-                    capture_output=True, text=True)
-                if run.returncode != 0:
-                    first = (run.stderr.strip().splitlines() or ["?"])
-                    wanted = [line for line in first if "error" in line]
-                    problems.append(
-                        f"{rel} does not compile as {language}: "
-                        + (wanted or first)[0].replace(tmp + "/", ""))
+                     *WARNINGS, *flags, str(src)])
+                if error is not None:
+                    problems.append(f"{rel} does not compile as {language}: "
+                                    + error.replace(tmp + "/", ""))
+    return problems
+
+
+def core_files(module: pathlib.Path) -> list[pathlib.Path]:
+    """The C files of the core of @p module."""
+    return [path for path in sources(module)
+            if path.suffix == ".c" and not is_driver(path, module)]
+
+
+def core_problems(module: pathlib.Path, cc: str) -> list[str]:
+    """Every core C file of @p module that is not strict C11.
+
+    The host suite and the firmware compile with the compiler's extensions
+    on; -std=c11 also hides the functions the C library adds to C11.  A
+    declaration of the file's own brings such a function back, so the
+    objects' undefined symbols are read as well (symbol_problems()).
+    """
+    files = core_files(module)
+    command = [cc, "-std=c11", "-pedantic", *WARNINGS,
+               "-fno-stack-protector", "-I", str(module / "include"), "-c"]
+    with tempfile.TemporaryDirectory(prefix="rcbench-proto-") as tmp:
+        objects = [f"{tmp}/{i}.o" for i in range(len(files))]
+        # In parallel: about 100 files take over 10s one after the other.
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            errors = list(pool.map(
+                lambda path, obj: compile_error([*command, str(path), "-o",
+                                                 obj]), files, objects))
+        problems = [f"{path.relative_to(module.parent).as_posix()} does not "
+                    "compile as strict C11: "
+                    + error.replace(f"{module.parent}/", "")
+                    for path, error in zip(files, errors, strict=True)
+                    if error is not None]
+        return problems or symbol_problems(module, files, objects)
+
+
+def symbol_problems(module: pathlib.Path, files: list[pathlib.Path],
+                    objects: list[str]) -> list[str]:
+    """Every symbol the core's objects need from outside the module.
+
+    One of C_FUNCTIONS and of the C library's own names behind them passes.
+    """
+    needs, defined = [], set()
+    for path, obj in zip(files, objects, strict=True):
+        run = subprocess.run(["nm", "-P", obj], capture_output=True,
+                             text=True, check=True)
+        for line in run.stdout.splitlines():
+            name, kind = line.split()[:2]
+            if kind == "U":
+                needs.append((path, name))
+            elif kind.isupper():
+                defined.add(name)
+    return [f"{path.relative_to(module.parent).as_posix()} needs {name}(), "
+            f"which is neither in {module.name}/ nor a function of C11 the "
+            "check knows (C_FUNCTIONS)"
+            for path, name in needs
+            if name not in defined and name not in C_FUNCTIONS
+            and LIBC_OWN_RE.fullmatch(name) is None]
+
+
+def platform_problems(module: pathlib.Path) -> list[str]:
+    """What ties a core file of @p module to one platform or hides a warning.
+
+    A feature test macro, a pragma other than `#pragma once`, and a
+    conditional on a macro that is not the module's own.
+    """
+    texts = [(path, NEWLINE_RE.sub("\n",
+                                   path.read_bytes().decode("utf-8-sig")))
+             for path in sources(module)
+             if path.suffix != ".pio" and not is_driver(path, module)]
+    own = {name for _, text in texts for name in MACRO_RE.findall(text)}
+    problems = []
+    for path, text in texts:
+        rel = path.relative_to(module.parent).as_posix()
+        found = set()
+        for token_re in SOURCE_TOKEN_RES:
+            _, bare = blank_source(text, token_re)
+            for name in FEATURE_RE.findall(bare):
+                found.add(f"{rel} defines {name}: a feature test macro "
+                          "brings functions outside C11")
+            for word in PRAGMA_RE.findall(bare):
+                if word != "once":
+                    found.add(f"{rel} has the pragma {word or '_Pragma'}: a "
+                              "core file takes no pragma but once")
+            for line in CONDITION_RE.findall(bare):
+                for name in NAME_RE.findall(line):
+                    if name not in own and name not in CONDITION_NAMES:
+                        found.add(f"{rel} has a conditional on {name}: a core "
+                                  "file is the same on every platform")
+        problems += sorted(found)
     return problems
 
 
@@ -1361,8 +1040,8 @@ def compilers() -> tuple[str, str]:
     """The C and the C++ compiler on PATH; exits when one is missing."""
     cc = shutil.which("cc") or shutil.which("gcc")
     cxx = shutil.which("c++") or shutil.which("g++")
-    if cc is None or cxx is None:
-        sys.exit("a C and a C++ compiler are required on PATH")
+    if cc is None or cxx is None or shutil.which("nm") is None:
+        sys.exit("a C and a C++ compiler and nm are required on PATH")
     return cc, cxx
 
 
@@ -1447,6 +1126,8 @@ def check(root: pathlib.Path = PROTOCOLS) -> list[str]:
         problems += readme_problems(module)
         problems += cmake_problems(module)
         problems += header_problems(module, cc, cxx)
+        problems += core_problems(module, cc)
+        problems += platform_problems(module)
     problems += data_problems(root)
     problems += assertion_problems(root, ASSERTED if root == PROTOCOLS
                                    else {})

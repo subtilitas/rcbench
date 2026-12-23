@@ -11,6 +11,24 @@ history is in git.
   to 1.5s into the run, and the port stayed in programming with ARM refused.
   A STOP inside a later KST/Chaservo session gives the port back once the STOP is reset;
   RESTORE is offered after CONNECT and READ ALL.
+- The IOmcu brings its CAN controller up again when it did not answer at boot, with a try
+  every 1000ms, and when it lost its set-up while running: the link comes back without a
+  power cycle of the IOmcu. One wrong read of the controller restarts nothing. The outputs
+  stay off until the next ARM ([The IOmcu's CAN controller](docs/Link.md#the-iomcus-can-controller)).
+- The panel writes the reset reason of every start and its firmware version as one line to
+  `BENCH/RCBENCH.LOG` at the first mounted card. After a panic, a watchdog reset or a drop of
+  its supply voltage the alert band says so. An UNKNOWN reason carries the boot ROM's own,
+  and the reason of a start whose radio failed survives the restart that follows
+  ([A start in the fault log](docs/Screens.md#a-start-in-the-fault-log)).
+- The IOmcu reads back every save of its outputs and set-ups and compares it. A wrong record
+  is written again, 3 attempts in all; then the save has failed, FAULT 40 (`STORE_OFF`) shows
+  with its alert, and the binding in use stays in force. It counted as saved, and a restart
+  brought back the binding before it. SAVE on SETUP is offered while the failure stands and
+  asks for the save again, and every failed save shows its alert
+  ([A save that fails](docs/Link.md#a-save-that-fails)).
+- The PD mini is not switched on while its wiring is missing from the IOmcu's flash, also
+  when the store is off for this boot: a restarted IOmcu could not switch it off. Wiring that
+  is in flash stays usable ([A save that fails](docs/Link.md#a-save-that-fails)).
 - Safety: a servo node's Bluetooth keys are written to the panel's flash only on a bench that
   stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
   a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The
@@ -27,6 +45,11 @@ history is in git.
   back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold. A dropped
   throttle, HOLD, or CENTER that ends a sweep switches the bench to SAFE when nothing newer
   replaces it.
+- `tools/rc` builds, tests, checks and renders with one command (`rc build`, `rc test`,
+  `rc check`, `rc render`, `rc list`), on Linux and in Git Bash on Windows. It reads the
+  checks and the images from the workflows and names a missing tool with the way to get it.
+- CI: on a pull request whose base is not `main`, the check `Doxygen comments` carries the
+  suffix ` (base is not main)`, as `IOmcu` and `Panel` do.
 - CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
   (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
   in jobs of their own. A pull request builds the firmware images its changes can reach
@@ -667,6 +690,17 @@ history is in git.
   full scale with 0.05Ω shunts.
 - The docs state that the shipped C6 radio took the SDIO update to 2.13.0 on
   2026-12-18 and that rev 2 of the carrier holds the PROG 5V zener as D2.
+- Update over Bluetooth LE: a BEGIN, HASH or END that a central sends again while a Dial or a
+  node compares, installs or waits for the restart is ignored. The device reported a FAIL, and
+  after a HASH or END it did not restart, although the new image was set for the next start.
+- Safety: a local arm refused after the servo node reads ARMED sends the OFF of the node's rail
+  and ports that an ARM before it switched on, with the SRV_SAFE. SRV_SAFE alone leaves them
+  on. No screen asks the ARM to switch the node's rail or ports.
+- Safety: an OFF of the servo node's rail, a port or a channel's source that fails in the
+  panel's Bluetooth stack (status 6 with its buffers full) or with a passing ATT error goes
+  again every 20ms until the node takes it or the link ends. It went again after a timeout
+  only, so the node could stay SAFE with its rail on. An OFF the node refuses with the output
+  still on switches every output off: `SERVO NODE REFUSED AN OFF`.
 
 ## 0.24.1-rc6 - 2026-12-17
 

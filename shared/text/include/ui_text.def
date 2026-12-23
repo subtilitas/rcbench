@@ -305,8 +305,8 @@ UI_TEXT(BH_F_VERSION, 0,
     "The versions on the two devices do not match.",
     "Die Versionen der beiden Geräte passen nicht zusammen.")
 UI_TEXT(BH_F_STORE_OFF, 0,
-    "The IOmcu cannot write to flash during this boot. Sent settings take effect in RAM but are lost at restart. Restart it to try again. Whether that clears the fault bit has not been tested.",
-    "Der IOmcu kann seit diesem Start nicht in den Flash schreiben. Übertragene Einstellungen gelten nur im RAM und gehen beim Neustart verloren. Starte ihn neu und versuche es erneut. Ob das Fehlerbit dadurch verschwindet, wurde nicht geprüft.")
+    "The IOmcu cannot write its flash during this boot, or its last save failed. Sent settings run from RAM, and a restart brings back the ones saved before. Press SAVE on SETUP. If STORE_OFF stays, restart the IOmcu.",
+    "Der IOmcu kann seit diesem Start nicht in den Flash schreiben, oder sein letztes Speichern ist gescheitert. Gesendete Einstellungen laufen aus dem RAM, ein Neustart bringt die zuvor gespeicherten zurück. Drücke SPEICHERN auf SETUP. Bleibt STORE_OFF, starte den IOmcu neu.")
 /* One line of the box, after its name: with every bit set the German box
  * has room for one line more above the alert strip, and no second
  * (test_nav_bubble). */
@@ -7871,6 +7871,14 @@ UI_TEXT(ALERT_FW_ROLLED_BACK, 94,
 UI_TEXT(ALERT_FW_UNCONFIRMED, 188,
     "Panel firmware %s was not kept. The next restart restores the previous version.",
     "Panel-Firmware %s wurde nicht übernommen. Beim nächsten Start läuft wieder die vorherige Version.")
+/* The panel's own reset reason at its start (start_reason.h); %s is its
+ * word, PANIC or BROWNOUT for example. */
+UI_TEXT(ALERT_START_FAULT, 94,
+    "The panel restarted after a firmware fault (%s).",
+    "Panel nach einem Firmware-Fehler neu gestartet (%s).")
+UI_TEXT(ALERT_START_SUPPLY, 188,
+    "The panel restarted: its supply voltage dropped (%s). Check cable and supply.",
+    "Panel neu gestartet: Versorgungsspannung eingebrochen (%s). Prüfe Kabel und Netzteil.")
 UI_TEXT(ALERT_POLES, 94,
     "The IOmcu rejected the pole count.",
     "Der IOmcu hat die Polzahl abgelehnt.")
@@ -16221,6 +16229,9 @@ UI_TEXT(ALERT_SRV_LOST, 94,
 UI_TEXT(ALERT_SRV_CMD_GAP, 94,
     "SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "SERVOMODUL NAHM KEINE BEFEHLE AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(ALERT_SRV_OFF_NO, 94,
+    "SERVO NODE REFUSED AN OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(ALERT_PNODE_LOST, 94,
     "POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")

@@ -128,6 +128,7 @@ typedef enum {
     SUPPLY_LINK_W_WIRING,
     SUPPLY_LINK_W_COMMAND,
     SUPPLY_LINK_W_RESET,
+    SUPPLY_LINK_W_AGAIN,   /**< the wiring the page holds, written again */
 } supply_link_write_t;
 
 /**
@@ -177,6 +178,8 @@ typedef struct {
     uint16_t sag_vin_mv,          /**< the input voltage then, mV */
              sag_set_mv;          /**< the set point then, mV */
     bool     reset_owed;     /**< a module restart asked, not yet written */
+    bool     again;          /**< supply_link_again() asked, not yet
+                                  written                               */
     bool     port_held;      /**< the last read had LINK_SP_PORT set      */
     bool     judge;          /**< set points refused on an output that is
                                 on: the next read says by whom           */
@@ -262,6 +265,20 @@ bool supply_link_keep(supply_link_t *s);
  * @param s The link state.
  */
 void supply_link_reset(supply_link_t *s);
+
+/**
+ * @brief Write the wiring the page holds to it once more, unchanged.
+ *
+ * For an IOmcu whose save has failed (LINK_FAULT_STORE_OFF): a write of
+ * SUPPLY's wiring asks it to save its whole set-up again, every page's.
+ * What is written is what the last read showed, so no page refuses it,
+ * whether or not the settings' wiring was refused.  It waits for the page's
+ * output to be off, for a port to let go of the page and for a wiring
+ * change under way.  Dropped with the link.
+ *
+ * @param s The link state; nothing is done for NULL.
+ */
+void supply_link_again(supply_link_t *s);
 
 /**
  * @brief The next write owed, or SUPPLY_LINK_W_NONE.

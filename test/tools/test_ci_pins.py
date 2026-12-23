@@ -135,7 +135,7 @@ REQUIRED = {
 }
 # The checks whose jobs depend on the base of the pull request, and what
 # follows their name when it is not main.
-BASE_BOUND = ("iomcu", "panel")
+BASE_BOUND = ("doc-comments", "iomcu", "panel")
 OTHER_BASE = ("${{ github.event_name == 'pull_request' && github.base_ref != "
               "'main' && ' (base is not main)' || '' }}")
 # What reports and gates nothing.
@@ -172,8 +172,9 @@ def test_a_run_against_another_base_gives_no_required_check(
         name, event, base, required):
     """The checks of a pull request outlive a change of its base.
 
-    The image jobs a run left out were compared with the old base.  GitHub
-    evaluates the name; this evaluates the expression the same way.
+    The image jobs a run left out and the lines the Doxygen check read were
+    compared with the old base.  GitHub evaluates the name; this evaluates
+    the expression the same way.
     """
     title = re.search(r"^    name: (.*)$", job(name), re.M)[1]
     text, expression = re.fullmatch(r"(.*?)\$\{\{ (.*) \}\}", title).groups()
@@ -185,10 +186,14 @@ def test_a_run_against_another_base_gives_no_required_check(
     assert (shown == REQUIRED[name]) is required
 
 
-def test_the_checks_bound_to_the_base_are_those_that_accept_a_skip():
-    """Only a join that asks the path table passes on a skipped job."""
+def test_the_checks_bound_to_the_base_are_those_that_read_it():
+    """A join that asks the path table, and a check given the base's name."""
     joins = {name for name in REQUIRED if "changes" in needs_of(name)}
-    assert joins == set(BASE_BOUND)
+    compare = {name for name in REQUIRED
+               if "github.base_ref)" in job(name).split("    steps:\n")[1]}
+    assert joins == {"iomcu", "panel"}
+    assert compare == {"doc-comments"}
+    assert joins | compare == set(BASE_BOUND)
 
 
 @pytest.mark.parametrize("release, code", [("true", 0), ("false", 2)])
