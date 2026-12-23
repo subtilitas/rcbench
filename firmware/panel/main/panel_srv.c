@@ -198,23 +198,25 @@ static bool keys_claim(void)
 }
 
 /**
- * @brief A command of SETUP's bond rows to the bond.
- * @param kind SRV_CMD_PAIR, _SAME, _NOT_SAME or _FORGET.
+ * @brief A command of SETUP's bond rows to the bond, or UNBIND's judgement.
+ * @param kind SRV_CMD_PAIR, _SAME, _NOT_SAME, _FORGET or _UNBIND.
  * @param now  The clock.
+ * @return true when it was taken.
  */
-static void bond_command(uint8_t kind, uint32_t now)
+static bool bond_command(uint8_t kind, uint32_t now)
 {
     static const char *const k_what[] = {
         [SRVB_ASK_TAKEN] = "taken",
         [SRVB_ASK_REFUSED] = "refused",
-        [SRVB_ASK_HELD] = "refused: the node is not SAFE",
-        [SRVB_ASK_LIVE] = "refused: ARMED, or a supply on",
+        [SRVB_ASK_HELD] = "refused: the node is not SAFE and off",
+        [SRVB_ASK_LIVE] = "refused: ARMED, a supply on or a programmer",
     };
     const bool quiet = !srvb_writes_keys(kind) || keys_claim();
     const srvb_ask_t r = srvb_ask(&s_bond, kind, srv_node_bond_held(&s_ctl),
                                   quiet, now);
     ESP_LOGI(TAG, "bond command %u %s, bond state %u", (unsigned)kind,
              k_what[r], (unsigned)s_bond.st);
+    return r == SRVB_ASK_TAKEN;
 }
 
 /**
@@ -294,9 +296,10 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
         const bool ok = srv_node_bind(&s_ctl, cmd->arg, now);
         panel_rnode_log_bind(TAG, &s_ctl.core, cmd->arg, ok, s_ctl.cfg.addr,
                              s_ctl.cfg.name);
-    } else if (cmd->kind == SRV_CMD_UNBIND && !keys_claim()) {
-        ESP_LOGW(TAG, "UNBIND refused: ARMED, or a supply on");
     } else if (cmd->kind == SRV_CMD_UNBIND) {
+        if (!bond_command(cmd->kind, now)) {
+            return;
+        }
         char was[sizeof(s_ctl.cfg.addr)];
         memcpy(was, s_ctl.cfg.addr, sizeof(was));
         panel_rnode_log_unbind(TAG, srv_node_unbind(&s_ctl, now), was);
@@ -321,7 +324,7 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
         ESP_LOGI(TAG, "SAFE to the node%s",
                  srv_node_safe(&s_ctl) ? "" : ": no node linked");
     } else {
-        bond_command(cmd->kind, now);
+        (void)bond_command(cmd->kind, now);
     }
 }
 
@@ -630,6 +633,10 @@ void panel_srv_frame(bool armed)
         }
         if (srvb_writes_keys((uint8_t)m.cmd.kind) && !panel_ble_sec_quiet()) {
             ui_router_set_alert(TR(SNODE_KEYS_LIVE));
+            continue;
+        }
+        if (m.cmd.kind == SRV_CMD_UNBIND && s_seen.v.bond_held) {
+            ui_router_set_alert(wireless_srv_bond_locked());
             continue;
         }
         if (xQueueSend(s_q, &m, 0) != pdTRUE) {

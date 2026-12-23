@@ -209,6 +209,7 @@ srvb_ask_t srvb_ask(srvb_t *b, uint8_t kind, bool held, bool quiet,
     case SRV_CMD_SAME:     ok = srvb_confirm(b, now_ms); break;
     case SRV_CMD_NOT_SAME: ok = srvb_refuse(b, now_ms); break;
     case SRV_CMD_FORGET:   ok = srvb_forget(b, now_ms); break;
+    case SRV_CMD_UNBIND:   ok = true; break;
     default:               break;
     }
     return ok ? SRVB_ASK_TAKEN : SRVB_ASK_REFUSED;

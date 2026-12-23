@@ -266,6 +266,11 @@ TEST_CASE(a_live_bench_or_an_armed_node_keeps_the_keys)
         CHECK_EQ(SRVB_ASK_TAKEN, srvb_ask(&b, k_writes[i], false, true, 2u));
         CHECK(srvb_holds_keys(&b));
     }
+    srvb_t u;
+    srvb_init(&u);
+    CHECK_EQ(SRVB_ASK_LIVE, srvb_ask(&u, SRV_CMD_UNBIND, false, false, 0u));
+    CHECK_EQ(SRVB_ASK_HELD, srvb_ask(&u, SRV_CMD_UNBIND, true, true, 0u));
+    CHECK_EQ(SRVB_ASK_TAKEN, srvb_ask(&u, SRV_CMD_UNBIND, false, true, 0u));
     CHECK(srvb_writes_keys(SRV_CMD_PAIR));
     CHECK(srvb_writes_keys(SRV_CMD_FORGET));
     CHECK(srvb_writes_keys(SRV_CMD_UNBIND));

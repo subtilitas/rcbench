@@ -158,7 +158,7 @@ srvb_act_t srvb_take(srvb_t *b);
 typedef enum {
     SRVB_ASK_TAKEN = 0, /**< taken */
     SRVB_ASK_REFUSED,   /**< the bond's state takes it not */
-    SRVB_ASK_HELD,      /**< the node is not SAFE: its bond stays */
+    SRVB_ASK_HELD,      /**< the node is not SAFE and off: its bond stays */
     SRVB_ASK_LIVE,      /**< the panel's flash may not be written now */
 } srvb_ask_t;
 
@@ -172,12 +172,13 @@ typedef enum {
 bool srvb_writes_keys(uint8_t kind);
 
 /**
- * @brief A command of SETUP's bond rows.  SAME and NOT SAME belong to a
+ * @brief A command of SETUP's bond rows, or UNBIND, which is judged here and
+ *        done by the caller.  SAME and NOT SAME belong to a
  *        pairing that holds the key store already (srvb_holds_keys()), so
  *        neither @p held nor @p quiet refuses them.
  * @param b      The bond.
- * @param kind   SRV_CMD_PAIR, _SAME, _NOT_SAME or _FORGET.
- * @param held   The node is not SAFE (srv_node_bond_held()).
+ * @param kind   SRV_CMD_PAIR, _SAME, _NOT_SAME, _FORGET or _UNBIND.
+ * @param held   The node is not SAFE and off (srv_node_bond_held()).
  * @param quiet  The key store may be written: the bench SAFE, no supply on
  *               and none of them coming.
  * @param now_ms The clock.

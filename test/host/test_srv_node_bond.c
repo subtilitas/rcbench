@@ -187,6 +187,17 @@ TEST_CASE(the_bond_is_held_until_the_node_is_safe)
         frame(&g, k_arm[i], 0u, 0u);
         CHECK(srv_node_bond_held(&g.c));
     }
+    /* SAFE with the rail starting or on, or a port on, holds it too; a node
+     * that has started reads neither and pairs. */
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_RAIL_BUSY, 0u);
+    CHECK(srv_node_bond_held(&g.c));
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_RAIL, 0u);
+    CHECK(srv_node_bond_held(&g.c));
+    frame(&g, RCNODE_SRV_SAFE, 0u, 0x0004u);
+    CHECK(srv_node_bond_held(&g.c));
+    frame(&g, RCNODE_SRV_SAFE, 0u, 0u);
+    CHECK(!srv_node_bond_held(&g.c));
+    frame(&g, RCNODE_SRV_ARMED, 0u, 0u);
     /* No frame for 5000ms with the link up: the view says so as well. */
     run(&g, 5000u);
     srv_view_t v;
