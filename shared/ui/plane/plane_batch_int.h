@@ -156,6 +156,11 @@ void pb_repeat(void);
 void pb_skip(void);
 /** @brief The step's one way on: NEXT, GO ON, PLUGGED IN, IT LIES. */
 void pb_go_on(void);
+
+/** @brief PLUG names a port: it is kept in the batch's file as one to look
+ *         at, before anybody touches a plug.
+ *  @param port The port, from 1. */
+void pb_plug_choose(unsigned port);
 /** @brief A dot tapped.  @param key The position. */
 void pb_to(plane_key_t key);
 /** @brief UP or DOWN tapped.  @param went PLANE_THROW_UP or _DOWN. */

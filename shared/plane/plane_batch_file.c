@@ -805,15 +805,32 @@ void plane_batch_plug_at(plane_batch_data_t *d, const plane_t *p,
     }
 }
 
-void plane_batch_as_drawn(plane_batch_data_t *d, const plane_t *p)
+bool plane_batch_plug_opens(plane_batch_data_t *d, const plane_t *p,
+                            plane_key_t key, unsigned port)
+{
+    if (d == NULL || p == NULL || key >= PLANE_KEYS || port == 0u
+        || port > PLANE_NODE_PORTS) {
+        return false;
+    }
+    const uint16_t was = d->check;
+    const unsigned own = p->pos[key].port;
+    d->check = (uint16_t)(was | (1u << (port - 1u))
+                          | (own != PLANE_PORT_NONE ? 1u << (own - 1u) : 0u));
+    return d->check != was;
+}
+
+void plane_batch_as_drawn(plane_batch_data_t *d, const plane_t *p,
+                          uint16_t ports)
 {
     if (d == NULL || p == NULL) {
         return;
     }
-    d->check = 0u;
+    d->check = (uint16_t)(d->check & ~(unsigned)ports);
     for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
-        if (d->row[k].port != 0u) {
-            d->row[k].port = p->pos[k].port;
+        plane_row_t *r = &d->row[k];
+        if (r->port != 0u && (ports & (1u << (r->port - 1u))) != 0u) {
+            r->port = strcmp(r->servo, p->pos[k].servo) == 0
+                          ? p->pos[k].port : 0u;
         }
     }
 }
@@ -824,16 +841,11 @@ uint16_t plane_batch_replugged(const plane_t *p, const plane_batch_data_t *d)
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = (p != NULL && d != NULL) ? plane_list(p, keys) : 0u;
     for (size_t i = 0u; i < n; ++i) {
+        /* Its port had another servo than the plane has now.  Where the
+         * plane's own ones were plugged in, `check` holds. */
         const plane_row_t *r = &d->row[keys[i]];
-        const plane_pos_t *pos = &p->pos[keys[i]];
-        const bool same = strcmp(r->servo, pos->servo) == 0;
-        if (r->port == 0u || (same && r->port == pos->port)) {
-            continue;
-        }
-        /* Its port had it, and its own port may still not. */
-        at = (uint16_t)(at | (1u << (r->port - 1u)));
-        if (same && pos->port != PLANE_PORT_NONE) {
-            at = (uint16_t)(at | (1u << (pos->port - 1u)));
+        if (r->port != 0u && strcmp(r->servo, p->pos[keys[i]].servo) != 0) {
+            at = (uint16_t)(at | (1u << (r->port - 1u)));
         }
     }
     return at;

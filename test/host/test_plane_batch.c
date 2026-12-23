@@ -277,6 +277,35 @@ TEST_CASE(a_replug_waits_at_the_end_too)
     CHECK_EQ(plane_batch_waiting(&g_b), 1u);
 }
 
+/* Two ports to look at, one servo to run: its own port is asked for alone,
+ * the other one before that is driven; a servo plugged in there by a person
+ * is known. */
+TEST_CASE(a_replug_asks_for_the_port_that_is_driven)
+{
+    start(PLANE_RUN_RUDDER_AUTO);
+    for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+        (void)plane_set_result(&g_p, (plane_key_t)k, PLANE_SKIPPED, NULL);
+    }
+    CHECK_EQ(plane_batch_open(&g_b, &g_p, 4u), PLANE_OK);
+    plane_batch_rewire(&g_b, 7u);
+    CHECK(plane_batch_to(&g_b, PLANE_K_AILERON_R1));
+    CHECK_EQ(g_b.step, PLANE_STEP_WIRE);
+    CHECK_EQ(g_b.due, 2u);
+    CHECK(plane_batch_wired(&g_b));
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(g_b.wire, 5u);
+    CHECK(plane_batch_to(&g_b, PLANE_K_AILERON_L1));
+    CHECK_EQ(g_b.step, PLANE_STEP_WIRE);
+    CHECK_EQ(g_b.due, 1u);
+    CHECK(plane_batch_wired(&g_b));
+    /* No port of its own: nothing to look at, and P3 is then known. */
+    CHECK(plane_batch_to(&g_b, PLANE_K_ELEVATOR_1));
+    CHECK_EQ(g_b.step, PLANE_STEP_PLUG);
+    CHECK(plane_batch_plugged(&g_b, 3u));
+    CHECK_EQ(g_b.wire, 0u);
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+}
+
 /* Before the first servo: a servo left out gets no hold, and one taken in
  * again waits once more; one past the row, or without a port, is neither. */
 TEST_CASE(a_servo_is_left_out_before_the_first_hold)
@@ -470,6 +499,7 @@ int main(void)
     RUN(a_batch_goes_on_after_a_power_loss);
     RUN(a_replug_waits_for_a_person);
     RUN(a_replug_waits_at_the_end_too);
+    RUN(a_replug_asks_for_the_port_that_is_driven);
     RUN(a_servo_is_left_out_before_the_first_hold);
     RUN(the_next_surface_is_known_before_it_comes);
     RUN(free_and_binds_are_results);

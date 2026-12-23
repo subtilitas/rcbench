@@ -88,13 +88,33 @@ static unsigned port_of(const plane_batch_t *b, plane_key_t key)
 
 /* -------------------------------------------------------------- the steps */
 
+/** @brief Ports about to be driven: those of them a person has to look at
+ *         first are asked for.  @return whether there are any */
+static bool look_first(plane_batch_t *b, uint16_t ports)
+{
+    b->due = (uint16_t)(b->wire & ports);
+    if (b->due != 0u) {
+        b->step = (uint8_t)PLANE_STEP_WIRE;
+    }
+    return b->due != 0u;
+}
+
+/** @brief The bit of the port a position's servo is plugged in at; 0 without
+ *         one. */
+static uint16_t bit_of(const plane_batch_t *b, plane_key_t key)
+{
+    const unsigned port = port_of(b, key);
+    return (uint16_t)(port != PLANE_PORT_NONE ? 1u << (port - 1u) : 0u);
+}
+
 /** @brief The step a position needs first; the batch is there. */
 static void settle(plane_batch_t *b, plane_key_t key)
 {
     b->key = key;
-    if (b->wire != 0u) {            /* nothing is driven before it is done */
-        b->step = (uint8_t)PLANE_STEP_WIRE;
-    } else if (b->p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
+    if (look_first(b, bit_of(b, key))) {
+        return;                     /* nothing is driven before it is done */
+    }
+    if (b->p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
         && on_side(b->p, key, PLANE_RUN_RUDDER_AUTO) != b->side) {
         b->step = (uint8_t)PLANE_STEP_SIDE;
     } else if (port_of(b, key) == PLANE_PORT_NONE) {
@@ -171,6 +191,14 @@ static plane_key_t first_waiting(const plane_batch_t *b)
 static void row_on(plane_batch_t *b)
 {
     const plane_key_t key = first_waiting(b);
+    uint16_t ports = 0u;
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        ports |= b->waits[k] ? bit_of(b, (plane_key_t)k) : 0u;
+    }
+    if (b->all && look_first(b, ports)) {
+        b->key = PLANE_K_NONE;
+        return;
+    }
     if (key != PLANE_K_NONE) {
         b->key = key;
         b->step = (uint8_t)PLANE_STEP_CENTER;
@@ -261,9 +289,13 @@ void plane_batch_rewire(plane_batch_t *b, uint16_t ports)
             b->wire = (uint16_t)(b->wire | (1u << i));
         }
     }
-    if (b->wire != 0u && b->step != (uint8_t)PLANE_STEP_END) {
-        b->key = PLANE_K_NONE;
-        b->step = (uint8_t)PLANE_STEP_WIRE;
+    if (b->wire == 0u || b->step == (uint8_t)PLANE_STEP_END) {
+        return;
+    }
+    if (b->all) {
+        row_on(b);
+    } else {
+        settle(b, b->key);
     }
 }
 
@@ -272,13 +304,13 @@ bool plane_batch_wired(plane_batch_t *b)
     if (b == NULL || b->step != (uint8_t)PLANE_STEP_WIRE) {
         return false;
     }
-    b->wire = 0u;
-    if (b->key != PLANE_K_NONE) {   /* one position, from the END */
+    b->wire = (uint16_t)(b->wire & ~(unsigned)b->due);
+    b->due = 0u;
+    if (b->all) {
+        row_on(b);
+    } else {
         settle(b, b->key);
-        return true;
     }
-    b->all = true;
-    row_on(b);
     return true;
 }
 
@@ -435,7 +467,8 @@ bool plane_batch_plugged(plane_batch_t *b, unsigned port)
     if (b->at[port - 1u] != PLANE_K_NONE) {
         b->centered[b->at[port - 1u]] = false;
     }
-    b->at[port - 1u] = b->key;
+    b->at[port - 1u] = b->key;      /* a person says so: known */
+    b->wire = (uint16_t)(b->wire & ~(1u << (port - 1u)));
     b->centered[b->key] = false;
     settle(b, b->key);
     return true;

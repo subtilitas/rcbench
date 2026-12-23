@@ -23,8 +23,9 @@
  *  - SIDE: the plane is laid on its side, once; back upright where a person
  *    goes back to a surface that is no rudder.
  *  - WIRE: a servo was plugged in elsewhere than the plane says
- *    (plane_batch_rewire()): a person plugs them in as drawn, before
- *    anything is driven.
+ *    (plane_batch_rewire()): a person plugs in as drawn what stands at the
+ *    ports driven next, before anything is driven.  CENTER's row asks for
+ *    its ports at once, a single position for its own.
  *  - READY: the position waits for GO.  RUNNING is its run.
  *  - RESULT: how it ended.  Nothing goes on by itself from here.
  *  - END: no position is open.
@@ -97,7 +98,10 @@ typedef struct {
                                plugged in at each port, from port 1       */
     bool        centered[PLANE_KEYS]; /**< at PULSE CENTER               */
     bool        waits[PLANE_KEYS];    /**< in CENTER's row               */
-    uint16_t    wire;     /**< WIRE: the ports to look at, bit 0 port 1  */
+    uint16_t    wire;     /**< the ports to look at before they are
+                               driven, bit 0 port 1                      */
+    uint16_t    due;      /**< WIRE: those of them driven next, which the
+                               step asks for                             */
 } plane_batch_t;
 
 /**
@@ -150,14 +154,14 @@ plane_err_t plane_batch_open(plane_batch_t *b, plane_t *p, unsigned ports);
  *        in than the plane says, so a person plugs them in first (WIRE).
  * @param b     The batch, just started or opened.
  * @param ports The ports, bit 0 port 1; those without a servo in the plane do
- *              not count, and with none left nothing changes.  A batch at
- *              its END stays there; the first position gone to from it comes
- *              after WIRE.
+ *              not count.  Each is asked for before it is driven and not
+ *              earlier; a batch at its END stays there.
  */
 void plane_batch_rewire(plane_batch_t *b, uint16_t ports);
 
 /**
- * @brief WIRE is done: every servo is plugged in as the plane says.
+ * @brief WIRE is done: at the ports it asked for (due) the servos are plugged
+ *        in as the plane says.
  * @param b The batch.
  * @return false in another step.
  */

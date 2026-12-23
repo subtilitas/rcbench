@@ -392,7 +392,7 @@ void pb_tick(float dt_s)
     servo_run_status(&pb.st);
     if (pb_step() == PLANE_STEP_PLUG && pb.plug == 0u) {
         const unsigned own = plane_ctl_plane()->pos[pb.b.key].port;
-        pb.plug = (uint8_t)((own != 0u && own <= pb.b.ports) ? own : 1u);
+        pb_plug_choose((own != 0u && own <= pb.b.ports) ? own : 1u);
     }
     chain_tick(dt_s);
     pb_rows_tick();
@@ -477,6 +477,15 @@ void pb_close(void)
     pb_save_tick();
 }
 
+void pb_plug_choose(unsigned port)
+{
+    pb.plug = (uint8_t)port;
+    if (plane_batch_plug_opens(plane_ctl_batch(), plane_ctl_plane(), pb.b.key,
+                               port)) {
+        pb_owe_save();
+    }
+}
+
 /** @brief A new step: what the last one showed goes. */
 static void moved_on(void)
 {
@@ -507,12 +516,14 @@ void pb_skip(void)
 void pb_go_on(void)
 {
     bool ok = false;
+    uint16_t wired;
     switch (pb_step()) {
     case PLANE_STEP_LOOK:   ok = plane_batch_look_on(&pb.b); break;
     case PLANE_STEP_WIRE:
+        wired = pb.b.due;
         ok = plane_batch_wired(&pb.b);
         if (ok) {                   /* and it is not asked again */
-            plane_batch_as_drawn(plane_ctl_batch(), plane_ctl_plane());
+            plane_batch_as_drawn(plane_ctl_batch(), plane_ctl_plane(), wired);
             pb_owe_save();
         }
         break;

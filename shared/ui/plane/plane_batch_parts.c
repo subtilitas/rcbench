@@ -435,7 +435,7 @@ bool pb_act(const plane_part_t *p)
     case PLANE_C_REPEAT:     pb_repeat(); return true;
     case PLANE_C_SKIP:       pb_skip(); return true;
     case PLANE_C_GO_ON:      pb_go_on(); return true;
-    case PLANE_C_PLUG:       pb.plug = (uint8_t)p->arg; return true;
+    case PLANE_C_PLUG:       pb_plug_choose((unsigned)p->arg); return true;
     case PLANE_C_WAY:        pb_way((unsigned)p->arg); return true;
     case PLANE_C_MAKER:      pb_maker((uint8_t)p->arg); return true;
     case PLANE_C_TAKE:       pb_other(true); return true;

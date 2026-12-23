@@ -565,8 +565,13 @@ TEST_CASE(after_a_replug_the_servos_are_plugged_in_as_drawn)
             bp_down();
             continue;               /* nothing is left to drive */
         }
+        if (anew == 0) {            /* none of the row is at P1 */
+            CHECK_EQ(pb.b.step, PLANE_STEP_PLUG);
+            bp_down();
+            continue;
+        }
         CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
-        CHECK_EQ(pb.b.wire, 1u);
+        CHECK_EQ(pb.b.due, 1u);
         CHECK(!bp_shows(PLANE_C_HOLD, 0));
         bp_page();
         band_clear();
@@ -599,6 +604,37 @@ static void elevator_at_p1(void)
     bp_go();
     CHECK(bp_run_out());
     bp_ms(500u);
+}
+
+/* The elevator is to go to P2: the plug moved, the power gone before PLUGGED
+ * IN, with the card out from then on.  P2 is asked for all the same. */
+TEST_CASE(a_plug_moved_before_plugged_in_is_known)
+{
+    for (int tapped = 0; tapped < 2; ++tapped) {
+        to_ready(PLANE_RUN_LIMIT_RUN, false);
+        for (int i = 0; i < 3; ++i) {
+            bp_tap(PLANE_C_SKIP, 0);
+        }
+        CHECK_EQ(pb.b.step, PLANE_STEP_PLUG);
+        if (tapped != 0) {
+            bp_tap(PLANE_C_PLUG, 2);
+        }
+        bp_ms(500u);
+        const pcard_t card = g_card;
+        const unsigned at = tapped != 0 ? 2u : 1u;
+        CHECK(bp_batch(1u, &g_d));
+        CHECK((g_d.check & (1u << (at - 1u))) != 0u);
+        bp_plug(PLANE_K_ELEVATOR_1, at);
+        bp_tap(PLANE_C_GO_ON, 0);
+        g_card = card;                          /* it took none of that */
+        power_cycle();
+        bp_tap(PLANE_C_RUN, PLANE_RUN_LIMIT_RUN);
+        bp_tap(PLANE_C_START, 0);
+        bp_ms(500u);
+        CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
+        CHECK((pb.b.due & (1u << (at - 1u))) != 0u);
+        bp_down();
+    }
 }
 
 /* A batch at its END runs one servo again: not before a person looked. */
@@ -705,7 +741,7 @@ TEST_CASE(without_its_file_a_batch_asks_for_pulses_and_wiring)
         bp_ms(500u);
         CHECK_EQ(plane_ctl_batch()->pulses, PLANE_PULSES_NARROW);
         CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
-        CHECK_EQ(pb.b.wire, 7u);           /* each port of the plane */
+        CHECK_EQ(pb.b.due, 7u);            /* each port of the plane */
         bp_tap(PLANE_C_GO_ON, 0);
         bp_ms(500u);
         CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
@@ -835,6 +871,7 @@ int main(void)
     RUN(a_failed_save_is_owed);
     RUN(a_verdict_stands_when_the_screen_is_left_on_the_way_back);
     RUN(after_a_replug_the_servos_are_plugged_in_as_drawn);
+    RUN(a_plug_moved_before_plugged_in_is_known);
     RUN(a_run_from_the_end_asks_for_the_wiring_first);
     RUN(a_new_batch_keeps_the_question_of_the_wiring);
     RUN(without_its_file_a_batch_asks_for_pulses_and_wiring);

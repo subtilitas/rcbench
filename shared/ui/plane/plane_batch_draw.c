@@ -664,7 +664,7 @@ static void draw_wire(gfx_canvas_t *c)
     int y = para(c, CX, PL_Y + 40, CW, 3, TR(PB_WIRE), UI_WARN) + 6;
     y = para(c, CX, y, CW, 5, TR(PB_WIRE_HOW), UI_TEXT) + 10;
     for (unsigned i = 0u; i < pb.b.ports; ++i) {
-        if ((pb.b.wire & (1u << i)) == 0u) {
+        if ((pb.b.due & (1u << i)) == 0u) {
             continue;
         }
         char name[48], port[8], line[64];
