@@ -268,21 +268,19 @@ typedef struct {
 typedef struct {
     pair_state_t st;        /**< the state */
     uint32_t     t;         /**< when it was entered */
-    uint32_t     passes;    /**< passes in it */
-    pair_need_t  need;      /**< the run under way */
+    pair_need_t  need;      /**< the run under way, as asked; roles holds
+                                 the union of its node roles */
     uint16_t     roles;     /**< the node roles held, or asked in CARD */
     uint16_t     pw_mask;   /**< what the ARM switched on */
     uint16_t     pw_want;   /**< what POWER asked */
     bool         pw_acked;  /**< the ON was acknowledged */
     uint32_t     pw_ack_ms; /**< when */
     uint32_t     pw_acks;   /**< the node's count when it was asked */
-    bool         ran;       /**< RUN and the ports read on */
     bool         init;      /**< the first pass took the counts */
     uint32_t     stops;     /**< the local count last seen */
     uint32_t     stop_ms;   /**< the last local stop's pass */
     bool         settle;    /**< a SAFE or stop of the panel is settling */
     uint32_t     settle_ms; /**< since when */
-    bool         gave_up;   /**< the last card was given up, no settle */
     bool         seen_safe; /**< the card's wait saw the node SAFE or asking */
     bool         card_linked; /**< the card's wait saw the node LINKED */
     bool         was_stopped; /**< the local bench stood stopped last pass */
