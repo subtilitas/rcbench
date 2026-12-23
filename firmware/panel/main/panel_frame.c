@@ -714,6 +714,7 @@ void panel_frame_loop(void)
         float    mcu_temp_c;
         uint32_t run_seconds;
         char     alert[ALERT_MAX];
+        static char done[ALERT_MAX];    /* off the frame's stack */
         bool     have_alert;
         cu_snap_t cu;
         snap_lock();
@@ -727,6 +728,8 @@ void panel_frame_loop(void)
         run_seconds = s_snap.run_seconds;
         const bool stop_latched = s_snap.held;
         have_alert  = ui_alert_slot_take(&s_snap.alert, alert, sizeof(alert));
+        const bool have_done = ui_alert_slot_take_done(&s_snap.alert, done,
+                                                       sizeof(done));
         const uint32_t alert_taken = s_snap.alert.taken;
         const uint32_t withdrawn   = s_snap.alert.withdrawn;
         snap_unlock();
@@ -736,6 +739,8 @@ void panel_frame_loop(void)
         static ui_alert_band_t s_band;
         (void)ui_alert_band_update(&s_band, have_alert ? alert : NULL,
                                    alert_taken, withdrawn);
+        /* After the alert, which it follows: an update's end. */
+        ui_router_set_success_long(have_done ? done : NULL);
         /* A servo test ends when the link goes. */
         servo_screen_set_link(link_up);
         /* The armed state this frame acted on, read before the touch was

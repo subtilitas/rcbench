@@ -78,9 +78,14 @@ typedef enum {
     IMU_LINK_NO_FRAMES,   /**< bound, frames stopped */
 } imu_link_t;
 
-/** @brief The accelerometer calibration: none yet, running, done, failed. */
+/** @brief The accelerometer calibration. */
 typedef enum {
-    IMU_CAL_NONE = 0, IMU_CAL_RUNNING, IMU_CAL_DONE, IMU_CAL_FAILED,
+    IMU_CAL_NONE = 0,   /**< none yet */
+    IMU_CAL_RUNNING,    /**< it runs, or its SAVE is on its way */
+    IMU_CAL_DONE,       /**< calibrated, and the SAVE was written */
+    IMU_CAL_FAILED,     /**< the frames stopped in it, or it did not start */
+    IMU_CAL_UNSAVED,    /**< the link was lost, or a write failed, before the
+                             SAVE was written */
 } imu_cal_t;
 
 /** @brief What the screen shows: the panel hands it over each frame. */

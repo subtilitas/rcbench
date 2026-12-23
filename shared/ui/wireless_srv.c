@@ -678,10 +678,17 @@ static bool same(const srv_view_t *a, const srv_view_t *b)
  */
 static void bond_alert(uint8_t was, uint8_t now)
 {
+    /** @brief The band's number of the last SNODE_BOND_ALERT_CMP. */
+    static uint32_t s_compare;
+    if (was == SRVB_COMPARE) {
+        (void)ui_router_withdraw_alert(s_compare);  /* compared, or over */
+        s_compare = 0u;
+    }
     if (now == SRVB_COMPARE) {
         ui_router_set_alert(TR(SNODE_BOND_ALERT_CMP));
+        s_compare = ui_router_alert_number();
     } else if (now == SRVB_BONDED && was == SRVB_WAIT) {
-        ui_router_set_alert(TR(SNODE_BOND_ALERT_OK));
+        ui_router_set_success(TR(SNODE_BOND_ALERT_OK));
     } else if (now == SRVB_FAILED) {
         ui_router_set_alert(TR(SNODE_BOND_ALERT_FAIL));
     } else if (now == SRVB_LOST) {

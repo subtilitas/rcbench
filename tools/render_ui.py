@@ -945,6 +945,8 @@ SCREENS = {
     "plane-edit-port": ("plane-edit-port.png", "plane", "dark"),
     "plane-edit-angles": ("plane-edit-angles.png", "plane", "dark"),
     "plane-edit-leave": ("plane-edit-leave.png", "plane", "dark"),
+    # A save that worked: the band's green.
+    "plane-edit-saved": ("plane-edit-saved.png", "plane", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),
@@ -1856,7 +1858,7 @@ OVERLAY_VIEWS = {"snode-source", "snode-test-list",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
                  "files-edit-see50", "printer-driver",
-                 "plane-new-target", "plane-edit-port",
+                 "plane-new-target", "plane-edit-port", "plane-edit-saved",
                  "plane-edit-select", "plane-edit-keypad"} | {
     name for name in (*SCREENS, *FIT_ONLY) if name.startswith("band-")}
 

@@ -202,6 +202,30 @@ TEST_CASE(a_full_card_is_said_and_the_changes_stay)
     CHECK_STR_EQ(band_text(), "THE CARD IS WRITE-PROTECTED: NOT SAVED");
 }
 
+/* The refusal of a save goes when the next one works, and does not hold
+ * its word back; another cause's alert stays before it. */
+TEST_CASE(a_save_that_works_takes_back_the_refusal_before_it)
+{
+    for (int other = 0; other < 2; ++other) {
+        with_glider();
+        tap(PLANE_C_ROW, 0);
+        tap(PLANE_C_PORT, 0);
+        tap(PLANE_C_POP_ROW, 1);
+        g_card.room = pcard_used();
+        tap(PLANE_C_SAVE, 0);
+        CHECK_STR_EQ(ui_router_alert(), "THE CARD IS FULL: NOT SAVED");
+        if (other != 0) {
+            ui_router_set_alert("another alert");
+        }
+        g_card.room = 1u << 20;
+        tap(PLANE_C_SAVE, 0);
+        CHECK(!plane_ctl_dirty());
+        CHECK_EQ(ui_router_alert_is_success(), other == 0);
+        CHECK_STR_EQ(ui_router_alert(),
+                     other == 0 ? "Discus SAVED" : "another alert");
+    }
+}
+
 TEST_CASE(a_damaged_file_is_shown_and_not_opened)
 {
     with_glider();
@@ -680,6 +704,7 @@ int main(void)
     RUN(a_save_asks_before_a_removed_surfaces_servo_goes);
     RUN(a_card_pulled_out_leaves_the_plane_and_a_later_save_works);
     RUN(a_full_card_is_said_and_the_changes_stay);
+    RUN(a_save_that_works_takes_back_the_refusal_before_it);
     RUN(a_damaged_file_is_shown_and_not_opened);
     RUN(every_reason_has_its_words);
     RUN(unsaved_changes_are_asked_about_and_kept);

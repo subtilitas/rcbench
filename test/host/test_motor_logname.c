@@ -333,15 +333,15 @@ TEST_CASE(ok_hands_one_request_over_and_the_answer_is_said)
     CHECK(!motor_screen_logname_live());
     tap(MO_LOGBTN_X, LOG_Y);
     CHECK_STR_EQ(alert(), TR(MO_LOG_BUSY));
-    /* Renamed: the notice names the new file.  It is a notice, amber, not
+    /* Renamed: the band names the new file.  It is a success, green, not
      * a red alert, and the busy alert of the tap before does not hold it
      * back. */
-    CHECK(!ui_router_alert_is_notice());
+    CHECK(!ui_router_alert_is_success());
     motor_screen_log_done(FM_OK, "MOTOR042_kv1200.CSV");
     char want[UI_ALERT_MAX];
     snprintf(want, sizeof(want), TR(MO_LOG_RENAMED), "MOTOR042_kv1200.CSV");
     CHECK_STR_EQ(alert(), want);
-    CHECK(ui_router_alert_is_notice());
+    CHECK(ui_router_alert_is_success());
     /* Pressed again: the label it carries now. */
     a_log("MOTOR042_kv1200.CSV");
     tap(MO_LOGBTN_X, LOG_Y);

@@ -54,6 +54,7 @@ static const ui_rgb_t k_base[UI_THEME_COUNT][UI_C_COUNT] = {
         [UI_C_TEAL]          = {  34, 244, 202 },
         [UI_C_BEVEL_LIT]     = {  74, 106, 140 },
         [UI_C_BEVEL_DARK]    = {   2,   5,   9 },
+        [UI_C_OK_BAND]       = {   0, 255, 148 },
     },
     [UI_THEME_LIGHT] = {
         [UI_C_BG]            = { 234, 239, 245 },
@@ -80,6 +81,7 @@ static const ui_rgb_t k_base[UI_THEME_COUNT][UI_C_COUNT] = {
         [UI_C_TEAL]          = {   0, 150, 130 },
         [UI_C_BEVEL_LIT]     = { 255, 255, 255 },
         [UI_C_BEVEL_DARK]    = { 150, 166, 186 },
+        [UI_C_OK_BAND]       = {   0, 216, 140 },
     },
 };
 
