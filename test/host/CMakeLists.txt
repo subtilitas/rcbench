@@ -271,6 +271,7 @@ rcbench_suite(plane_file)
 rcbench_suite(plane_store)
 rcbench_suite(plane_art)
 rcbench_suite(plane_screen)
+rcbench_suite(plane_card)
 # The generic IOmcu image on the rbmod carrier and the offer of the
 # carrier's image on UPDATES.
 rcbench_suite(cu_carrier)

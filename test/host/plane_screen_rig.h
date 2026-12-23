@@ -5,6 +5,7 @@
  *
  * Used by:
  * - test_plane_screen.c
+ * - test_plane_card.c
  * - test_plane_art.c
  *
  * SPDX-License-Identifier: MIT
@@ -19,6 +20,7 @@
 #include "plane_card_rig.h"
 #include "plane_rig.h"
 
+#include "../../shared/ui/plane/plane_int.h"
 #include "plane_screen.h"
 #include "port_view.h"
 #include "settings.h"
@@ -103,4 +105,53 @@ static inline const char *band_text(void)
     (void)snprintf(text, sizeof(text), "%s", (a != NULL) ? a : "");
     ui_router_set_alert(NULL);
     return text;
+}
+
+/* A glider "Discus" on the card and the screen on LIST. */
+static inline void with_glider(void)
+{
+    pcard_fresh();
+    const plane_t p = fresh(PLANE_GLIDER);
+    pcard_plane("Discus", &p);
+    on_plane();
+}
+
+static inline const plane_pos_t *at(plane_key_t key)
+{
+    return plane_pos(plane_ctl_plane(), key);
+}
+
+/* The card's file of a plane, read whole. */
+static inline bool on_card(const char *name, plane_t *out)
+{
+    static plane_t work;
+    char path[PLANE_PATH_SIZE];
+    (void)plane_path(path, sizeof(path), name);
+    const pcard_file_t *f = pcard_find(path);
+    return f != NULL
+           && plane_file_parse(f->data, (size_t)f->len, out, &work).err
+                  == PLANE_FILE_OK;
+}
+
+static inline void type_text(const char *text)
+{
+    (void)snprintf(pl_v.tk.text, sizeof(pl_v.tk.text), "%s", text);
+    pl_v.tk.len = (int)strlen(text);
+    pl_v.tk.cur = pl_v.tk.len;
+}
+
+static inline void key(int k)
+{
+    const gfx_rect_t r = ui_textkey_key_rect(&pl_v.tk, k);
+    touch_at(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN);
+    touch_at(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP);
+    frames(2);
+}
+
+static inline void pad(ui_key_t k)
+{
+    const gfx_rect_t r = ui_keypad_key_rect(&pl_v.kp, k);
+    touch_at(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN);
+    touch_at(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP);
+    frames(2);
 }
