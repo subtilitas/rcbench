@@ -222,7 +222,12 @@ uint8_t supply_take(uint8_t off, uint8_t n, const uint16_t *in,
                        && out_store_failed();
     if (wiring || again) {
         save_outputs(&s_state);
-        s_supply_unsaved = out_store_pending();
+        /* Usable while the flash holds this wiring, whatever else waits to
+         * be saved: a restart finds the module and switches it off.  Any
+         * other wiring waits for its save, and with the store off for this
+         * boot it waits until a restart. */
+        s_supply_unsaved =
+            !out_store_holds_supply(&s_supply.regs[LINK_SP_ENABLE]);
     }
     if (rewired) {
         /* Attached once the wiring is in flash, so a restart in between

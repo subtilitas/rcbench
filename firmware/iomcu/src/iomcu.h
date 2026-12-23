@@ -182,8 +182,9 @@ extern uint8_t       s_pd_rate;         /**< the rate it runs at, 0..6 */
  * @brief Wiring taken and not yet in flash: no ON until it is, so a restart
  * in the run finds the wiring that drives the module and can switch it off.
  *
- * Core 0 only.  supply_take() sets it from out_store_pending(); main()
- * clears it when the store's window has written.
+ * Core 0 only.  supply_take() sets it while the flash does not hold the
+ * wiring (out_store_holds_supply()); main() clears it when the store's
+ * window has written.  With the store off for this boot it stays set.
  */
 extern bool          s_supply_unsaved;
 /**
