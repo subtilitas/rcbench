@@ -29,10 +29,10 @@
 #include "sense_svc.h"
 
 /**
- * @brief Records the ring holds: 49,152 bytes, 3.9s of CH1 at 1000 samples
+ * @brief Records the ring holds: 24,576 bytes, 1.95s of CH1 at 1000 samples
  * and 50 voltages a second.
  */
-#define SENSE_TRACE_HW_RING 4096u
+#define SENSE_TRACE_HW_RING 2048u
 
 /**
  * @brief Core 0, before core 1 starts.
