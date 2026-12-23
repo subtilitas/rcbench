@@ -777,8 +777,9 @@ only).
 `shared/plane` and the PLANE screens `shared/ui/plane`, host-tested (`test_plane`,
 `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
 `test_plane_screen`, `test_plane_card`, `test_plane_batch`, `test_plane_batch_file`,
-`test_plane_batch_run`, `test_plane_batch_ways`, `test_plane_batch_fault_rauto`,
-`test_plane_batch_fault_limit`); the panel's logger task serves their card
+`test_plane_batch_run`, `test_plane_batch_ways`, `test_plane_batch_guard`,
+`test_plane_batch_hitec`, `test_plane_batch_fault_rauto`, `test_plane_batch_fault_limit`,
+`test_plane_stop_fingers`); the panel's logger task serves their card
 requests (`panel_plane.c`). `plane.h` holds the 6 types (glider,
 aerobatics, motor plane, delta, helicopter, servos in no plane), the counts each one
 asks for and the up to 16 positions that follow, in the order of a batch with the
@@ -822,8 +823,13 @@ simulated rbmod carrier with a servo behind each position.
 `test_plane_batch_fault_rauto` and `test_plane_batch_fault_limit` strike each phase of
 CENTER, RUDDER AUTO and LIMIT RUN with 9 faults: every output is off, nothing starts by
 itself, and the servo is centered again before its next GO. `test_plane_batch_ways` takes
-the power away over a whole batch and at each card call of a save. A batch on the bench
-hardware is not measured.
+the power away over a whole batch and at each card call of a save.
+`test_plane_batch_guard` takes a wrong UP or DOWN, SERVO left on other pulses, a link, a
+fault and a meter lost for 100ms to 1000ms between two ports, another card, a result left
+unsaved and a servo plugged in elsewhere after a restart. `test_plane_stop_fingers` stops a
+run through the router while up to 3 other fingers rest and after a release that never came.
+`test_plane_batch_hitec` runs a classic Hitec servo with the WIDE pulses. A batch on the
+bench hardware is not measured.
 
 ### One interface over the servo runs
 
@@ -859,7 +865,7 @@ it; no caller without a SERVO screen exists yet.
 `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`,
 `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`,
 `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`
-and `test_settings_lend` hold it to this on the servo models, `test_servo_run_ask`, `test_servo_run_center`,
+and `test_settings_lend` hold it to this on the servo models, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_row`,
 `test_servo_run_family` and `test_servo_run_code` its questions, CENTER, the family read and the reason codes: STOP, SAFE, an error, a lost
 link, a lost angle, the caller's stop, its release and its silence in every phase of each run,
 on the bench's port and on a servo node's. Host suite only.

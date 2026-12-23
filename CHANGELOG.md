@@ -13,7 +13,8 @@ history is in git.
   round. Positions without a port are plugged in on the way, rudders come last with the plane
   on its side. Results and reasons are on the card after every servo
   (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
-  ([Planes](docs/Planes.md#a-batch)). A plane on a servo node has no batch.
+  ([Planes](docs/Planes.md#a-batch)). The batch has its own pulses, STANDARD, NARROW 760 or
+  WIDE, whatever SERVO is set to. A plane on a servo node has no batch.
 - The alert band shows in green, for 4s, that something asked for has worked: a plane saved,
   every position of a plane given its servo by SCAN, a MOTOR log renamed, a screenshot taken
   or saved, the IMU's accelerometer calibrated, a release's printer files written with none

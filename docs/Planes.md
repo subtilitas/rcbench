@@ -136,6 +136,22 @@ One kind of run is chosen for the whole batch:
 | LIMIT RUN | finds where each servo binds ([LIMIT RUN](Servo.md#installed-mechanical-limit)); SEARCH ONLY writes nothing, SEARCH+PROG writes the end points | every servo |
 | AUTOMATIC TEST | speed, current and voltage steps | every servo; not on a carrier whose ports have 5V fixed |
 
+One choice of pulses holds for every servo of the batch, whatever SERVO is set
+to:
+
+| Pulses | PULSE MIN / CENTER / MAX | For |
+| --- | --- | --- |
+| STANDARD | 1000/1500/2000us | analog and digital servos, 50Hz |
+| NARROW 760 | 660/760/860us | tail servos with a center of 760us |
+| WIDE | 800/1500/2200us | servos whose range lies past 1000 to 2000us; a Hitec servo needs it for a run that programs |
+
+The choice is stored with the batch. PULSE names it before every hold, in amber
+when it is not STANDARD: pulses made for another servo drive this one into its
+stop. RUDDER AUTO drives 1000 to 2000us and does not go with NARROW 760. For a
+plane with one narrow tail servo, leave that servo out by a tap on its dot. Then
+run it in a LIMIT RUN or an AUTOMATIC TEST batch of its own with NARROW 760 and the
+others left out. The two helicopter types of SERVO are not in this choice.
+
 START A NEW BATCH gives the batch the next number, 001 to 999. CONTINUE BATCH
 goes on with the last one where it stopped.
 
@@ -156,6 +172,13 @@ A servo that draws less than 20mA all the way, or more than 150mA at rest, is
 named: REPEAT, SKIP, or go on after a look at it. The servos behind it wait for
 a new hold.
 
+When the last batch had a servo plugged in at another port than the plane says,
+the panel first asks to plug the servos in as drawn. It names each such port with
+its position and its servo. Nothing is driven before PLUGGED IN AS DRAWN.
+
+A link lost, a fault, or a meter silent for more than 120ms between two ports
+ends the row. The rest waits for a new hold.
+
 ### Servo by servo
 
 ![Ready for GO](img/plane-batch-ready.png)
@@ -168,13 +191,17 @@ on it says why.
 
 - The first run of a position moves the servo by at most 100us and asks UP or
   DOWN, LEFT or RIGHT for a rudder, seen from behind. The answer is stored with
-  the plane. Without one the run ends after 30s.
+  the plane once the run has passed. After a STOP, a FAIL or an error the next run
+  asks again. Without an answer the run ends after 30s.
+- WAY names the stored answer before the hold, and a PASS names what the surface
+  reached and which way each pulse moves it. When that is wrong, ASK AGAIN WHICH
+  WAY, or ASK THE WAY before the hold, drops the answer and the PASS that came by
+  it. Both show only while an answer is stored.
 - A later run compares its first move with that answer. When the surface did not
   move, moved about the other axis of the node, or went the other way, the run
-  ends before anything is written. ASK AGAIN WHICH WAY drops the stored answer.
-- When a first run finds the node on another axis than expected, it stores the
-  answer and ends before anything is written. The next GO runs without the
-  question.
+  ends before anything is written.
+- When a first run finds the node on another axis than expected, it ends before the
+  question and before anything is written. The next run reads that axis and asks.
 - When the servo read is not the one of the last batch, or not of the maker its
   label names, the run asks before the first write, with every output off.
 - When the label names no maker, a run that writes asks for it once: KST /
@@ -226,6 +253,15 @@ with the goals, the throws, the ends, the currents, the servo as the run left it
 and the name of the run's own file. At most 6,144 bytes, with a checksum. The
 next GO waits until the last result is on the card. A power loss costs at most
 the run under way.
+
+When the card did not take a result, leaving the batch asks: SAVE AGAIN, LEAVE
+WITHOUT IT or BACK. After LEAVE WITHOUT IT the result stays with the plane in the
+panel, and SAVE on the drawing writes both files. A restart loses it. When the
+card holds another plane of this name, nothing is written before HOLD 2s:
+OVERWRITE.
+
+The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`. A row
+of a position that is not on the plane is left out.
 
 A number in the column `reason` is one of the
 [reason codes](Servo.md#reason-codes), or one of the batch:
