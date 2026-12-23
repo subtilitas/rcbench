@@ -1,0 +1,140 @@
+# The words of the interface: one German word per English concept, on every
+# screen, in every report, on the web pages and in the documents.
+#
+# tools/gen_glossary.py writes the table of docs/Language.md and
+# docs/Language-de.md from this file; tools/check_texts.py finds the
+# forbidden words in the texts and the pages.
+#
+# One term a line, the fields split by one tab:
+#   key      the term's name in tools/check_texts_baseline.txt
+#   en, de   the words, several split by ", "
+#   note_en, note_de  the meaning or the use
+#   not_en, not_de    the forbidden words, split by "; ".  A word is found as
+#            a whole word in any case; "-" counts as a letter of a word.
+#            "=Word" is found in this case only, "Word*" and "*Word" also
+#            with letters after or before it.
+# On a page a word in capitals is the name of a label or a register, so only
+# the texts are searched for those.
+# Empty fields at the end of a line, and their tabs, are left out.
+# A forbidden word is one a reader can take for another concept, or a second
+# word for the same.  One that has a meaning of its own elsewhere stands in
+# the note and is not in the list.
+#
+# SPDX-License-Identifier: MIT
+key	en	de	note_en	note_de	not_en	not_de
+# The states and the controls of safety.
+safe	SAFE	SAFE	the bench state in which no output can move or drive	der Zustand des Prüfstands, in dem kein Ausgang bewegen oder antreiben kann	disarmed	entschärf*
+armed	ARMED	ARMED	the bench state in which the outputs follow their set points	der Zustand des Prüfstands, in dem die Ausgänge ihren Sollwerten folgen		scharf*
+arm	ARM, DISARM	ARM, DISARM	the two buttons and the commands on the wire	die beiden Tasten und die Befehle auf der Leitung
+stop	STOP	STOP	the control and its command	die Taste und ihr Befehl		=STOPP
+stop-event	stop	Stopp	the event: a run or the outputs were stopped	das Ereignis: ein Lauf oder die Ausgänge wurden gestoppt
+stop-latched	STOP latched	STOP GESETZT	STOP acted and holds until it is reset	STOP hat gewirkt und bleibt, bis er gelöst wird	STOP held; STOP is held; STOP active; STOP is active	STOP gehalten; STOP ist gehalten; STOPP gehalten; STOPP am Panel gehalten; STOP am Panel gehalten; STOP gesperrt; STOP am Panel gesperrt; STOP aktiv; STOP ist aktiv; STOP eingerastet; STOP ist eingerastet; eingerastete* STOP; gehaltene* STOP
+stop-reset	reset a STOP	STOP LÖSEN	a 2s hold: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button	2s halten: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste	clear* STOP; clear* the STOP; clear* a STOP; clear* the latched STOP; clear* a latched STOP	STOP löschen; STOP gelöscht; löscht den STOP; löscht einen STOP; löscht STOP; STOP aufheben; STOP aufgehoben; hebt den STOP auf
+emergency-stop	emergency stop	Not-Aus	the hardware button in the heartbeat wire	der Hardware-Taster in der Heartbeat-Leitung	E-STOP; ESTOP; kill switch	E-STOP; ESTOP; Notstopp; Not-Stopp; Notaus
+hold	hold, hold to …	halten, … halten	the 2s press; never a state	der Druck über 2s; nie ein Zustand		gedrückt halten; gedrückt gehalten
+hold-label	HOLD 2s TO …	2s HALTEN ZUM …	a hold button's label, with one verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` stands before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`)	die Beschriftung einer Halte-Taste, mit einem Verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` steht vor einer Wendung aus mehreren Wörtern (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`)
+trip	trip, current trip, voltage trip	Abschaltung, Überstrom, Überspannung	the supply or a port cut itself off: ABGESCHALTET as a state	das Netzteil oder ein Port hat sich selbst abgeschaltet: als Zustand ABGESCHALTET		=TRIPPED
+lost	lost	VERLOREN	a link or a device stopped answering	die Antworten einer Verbindung oder eines Geräts bleiben aus	=LINK GONE; =NODE GONE; =IOMCU GONE; =PANEL GONE; =RX GONE	=LINK WEG; =MODUL WEG; =IOMCU WEG; =PANEL WEG; =RX WEG
+# The bench and its parts.
+bench	bench	Prüfstand	the panel, the IOmcu and what is wired to them	das Panel, der IOmcu und was an ihnen angeschlossen ist	test stand	=Bench; Teststand; Messplatz
+bench-source	BENCH	BENCH	a source: the bench drives this channel, not the receiver	eine Quelle: der Prüfstand steuert diesen Kanal, nicht der Empfänger
+bank	Bank	Bank	an RP2350 GPIO bank or a group of 8 channels, never the bench	eine GPIO-Bank des RP2350 oder eine Gruppe von 8 Kanälen, nie der Prüfstand
+iomcu	IOmcu	IOmcu (der)	the RP2350 board	die Platine mit dem RP2350	coprocessor*; co-processor*	Koprozessor*; Coprozessor*
+panel	panel	Panel	the touch display with the ESP32-P4	das Touch-Display mit dem ESP32-P4		Bedienteil*
+supply	supply	Netzteil	the bench's PD mini, set by the panel	der PD mini des Prüfstands, vom Panel eingestellt	PSU; PSUs; power supply; power supplies	Speisung; Speisungen
+power	power, feed	Versorgung	what feeds a servo, an ESC or a board, whatever its source	was ein Servo, ein ESC oder eine Platine versorgt, gleich aus welcher Quelle		Stromversorgung; Stromversorgungen
+rail	rail	Schiene	the switched servo voltage of the IOmcu board or of a node	die geschaltete Servospannung der IOmcu-Platine oder eines Moduls		Rail; Rails; Rail-*; *-Rail
+port	port	Port	one connector of a servo or an ESC	ein Anschluss für ein Servo oder einen ESC
+prog-port	PROG PORT, programming port	PROG-PORT, Programmierport	one of the 2 programming connectors: capitals on a screen, the word in prose	einer der 2 Anschlüsse zum Programmieren: groß auf einer Seite, das Wort im Fließtext	programmer port	Programmieranschluss; Programmieranschlüsse
+node	node	Modul (das)	a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display)	ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display)		Node; Nodes; Node-*; *-Node; *-Nodes
+servo-node	servo node	Servomodul	the node that drives servos and ports	das Modul, das Servos und Ports treibt	remote servo; remote servo node	Servo-Modul*; Servo-Fernmodul*; Servo-Node*
+round-node	round node	rundes Modul	the Waveshare 1.85 board as a node	die Platine Waveshare 1.85 als Modul		Rundmodul*
+node-scan	node scan	Modulsuche
+dial	Dial	Dial (das)	the wireless knob, as its maker names it	der Funk-Drehknopf, wie sein Hersteller ihn nennt
+link	link, NO LINK	Verbindung, KEINE VERBINDUNG	the CAN link to the IOmcu and the radio link to a node; LINK stays on the pill, and the protocol's Link-Page keeps its name	die CAN-Verbindung zum IOmcu und die Funkverbindung zu einem Modul; LINK bleibt auf dem Feld der Kopfzeile, und die Link-Page des Protokolls behält ihren Namen		=Link; =Links
+link-page	protocol page	Page	a page of the link's registers	eine Page mit Registern der Verbindung
+output	output	Ausgang
+channel	channel	Kanal
+input	input, wiring	Eingang, Anschlüsse	the input of a supply; the connections of the PD mini	der Eingang eines Netzteils; die Anschlüsse des PD mini
+battery	pack, cell, spread	Akku, Zelle, Unterschied	the spread is the one between the cells	der Unterschied ist der zwischen den Zellen
+dut	device under test	Prüfling
+model	model	Modell	an aircraft, an ESC product	ein Flugmodell, ein ESC-Produkt
+terminator	terminator, branch	Abschluss, Stichleitung	of a bus	eines Busses
+probe	probe	Testframe	of the CAN self-test	des CAN-Selbsttests
+firmware	firmware, install, download	Firmware, installieren, laden	download is the panel update's hold	laden ist das Halten des Panel-Updates
+# The interface.
+screen	screen	Seite	one page of the interface	eine Seite der Oberfläche
+glass	screen, display	Bildschirm	the glass of a device	das Glas eines Geräts
+board	board	Platine	a printed circuit board; Board stays in product names and in "Board 4"	eine Leiterplatte; Board nur in Produktnamen und als „Board 4“
+card	card	Karte
+setting	setting	Einstellung	a SETUP entry	ein Eintrag in SETUP
+options	OPTIONS	OPTIONEN	a screen's own settings	die eigenen Einstellungen einer Seite
+defaults	defaults	Vorgaben
+graph	GRAPH, plot, table	GRAFIK, Grafik, Tabelle	tabs and columns	Reiter und Spalten		=GRAPH
+power-source	POWER, SOURCE	LEISTUNG, QUELLE	tabs and columns	Reiter und Spalten		=POWER; =SOURCE
+columns	separator, row, column	Trennzeichen, Zeile, Spalte
+on-off	ON, OFF	EIN, AUS
+fault	FAULT	FEHLER	a state	ein Zustand
+refused	refused	abgelehnt
+silent	SILENT	KEIN SIGNAL	the RECEIVER's verdict	das Urteil des RECEIVER
+dial-button	press, hold	DRÜCKEN, HALTEN	the Dial's screen button (`DRÜCKEN: ÖFFNEN`, `HALTEN: ZURÜCK`)	die Bildschirmtaste des Dial (`DRÜCKEN: ÖFFNEN`, `HALTEN: ZURÜCK`)
+save	save, reset, apply, close	speichern, zurücksetzen, übernehmen, schließen
+cancel	cancel, abort	abbrechen
+start	start	starten	START on a button	START auf einem Knopf
+acknowledge	acknowledge, confirm	bestätigen
+refresh	refresh, rescan, SCAN AGAIN	aktualisieren, AKTUALISIEREN	a list	eine Liste
+# Values and measurements.
+set-point	set point	Sollwert
+commanded-pulse	commanded pulse	SOLL-PULSBREITE	SERVO, COMMANDED: like PULS MIN, PULS MITTE and PULS MAX; the supply's SET line is SOLL	SERVO, COMMANDED: wie PULS MIN, PULS MITTE und PULS MAX; die Zeile SET des Netzteils heißt SOLL
+current-limit	current limit	Strombegrenzung
+cap	cap	Grenze	Obergrenze only for the upper end of a pair	Obergrenze nur für das obere Ende eines Paars
+step	step	Stufe	of the supply	des Netzteils
+threshold	threshold	Schwelle
+reading	reading	Messwert
+efficiency	EFF	WIRK.	the drivetrain estimate on MOTOR & ESC, LIVE	die Schätzung des Antriebsstrangs auf MOTOR & ESC, LIVE
+peak	peak	Spitze	max on a card	max auf einer Karte
+zero	zero, RESET MAX	Nullpunkt, MAX LÖSCHEN	the neutral taken	die genommene Neutrallage
+simulated	simulated, modelled	simuliert	computed by the panel	vom Panel berechnet
+throttle	throttle	Gas
+# Runs and the servo test.
+run	run	Lauf
+report	report	Bericht
+verdict	pass, fail, aborted	bestanden, nicht bestanden, abgebrochen	a verdict	ein Urteil
+servo-current	idle current, holding current	Ruhestrom, Haltestrom
+travel	travel, travel time	Weg, Stellzeit
+stall	stall	blockieren
+phases	movement, dwell, settle	Bewegung, Haltezeit, Einschwingzeit
+paused	PAUSED	PAUSIERT	the sweep button of a paused sweep	die Sweep-Taste eines pausierten Sweeps
+speed	speed, speed limit, range	Tempo, Tempogrenze, Bereich	of the servo test and of a programmed servo	des Servotests und eines programmierten Servos
+horn	horn	Ruderhorn	of a servo	eines Servos
+surface	surface	Ruder	an output's role	die Rolle eines Ausgangs
+deflection	deflection, trailing edge, hinge line	Ausschlag, Hinterkante, Scharnierlinie	of a surface	eines Ruders
+frame-rate	frame rate	Pulsrate	of a servo	eines Servos
+log	log, log run	Aufzeichnung, Aufzeichnungslauf	a recording	eine Aufzeichnung
+# Programming a servo or an ESC.
+servo-programmer	servo programmer	Servoprogrammierung
+not-read	NOT READ	NICHT AUSGELESEN	the device has not been asked yet	das Gerät wurde noch nicht gefragt		=NICHT GELESEN; noch nicht gelesen
+connect	connect, disconnect, read, write	verbinden, trennen, auslesen, schreiben	a device	ein Gerät
+restore	restore	zurückspielen	a backup to a servo	ein Backup auf ein Servo
+enable	enable	freigeben	the write to a servo	das Schreiben auf ein Servo
+release	release	freigeben	a held programming port (PORT FREIGEBEN)	einen gehaltenen Programmierport (PORT FREIGEBEN)
+series	series, classic	Serie, klassisch	of servos	von Servos
+record	record	Vermerk	of an interrupted write	eines unterbrochenen Schreibens
+store	store, stored	speichern, gespeichert	a backup	ein Backup
+verify	verify	prüfen	a servo against what was read	ein Servo gegen das Gelesene
+locked	locked	gesperrt	a value shown and not written	ein Wert, der gezeigt und nicht geschrieben wird
+binding	binding, bind	Zuordnung, zuordnen	a pin's role	die Rolle eines Pins
+beep	beep	Piepton
+menu-item	item, value	Punkt, Wert	of an ESC menu	eines ESC-Menüs
+menu-entry	entry, power-up	Einstieg, Einschalten	into an ESC menu	in ein ESC-Menü
+manual-step	manual step, MANUAL INTERVENTION REQUIRED, MANUAL	Handgriff, MANUELLER EINGRIFF NÖTIG, MANUELL	at the ESC; MANUAL is a tag	am ESC; MANUAL ist ein Schild
+done	DONE	ERLEDIGT	a manual step confirmed	ein Handgriff bestätigt
+floor	floor	Grund	of the current, stick programmer	des Stroms, Stick-Programmierung
+# Networks and files.
+wifi	Wi-Fi	WLAN
+network	network, home network, network name, hidden network	Netzwerk, Heimnetz, Netzwerkname, verstecktes Netzwerk
+access-point	access point	WLAN-Hotspot	the panel's own Wi-Fi	das eigene WLAN des Panels
+access-code	access code	Zugangscode
+ip-address	IP address	IP-Adresse
+forget	forget, unbind	löschen	a saved network, a bound device	ein gespeichertes Netz, ein gebundenes Gerät
+transfer	upload, download	hochladen, herunterladen
