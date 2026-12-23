@@ -44,7 +44,14 @@ static int para(gfx_canvas_t *c, int x, int y, int w, int rows, const char *t,
     return y;
 }
 
-/** @brief A control as a button.  @param go The primary colour. */
+/**
+ * @brief A control as a button.
+ * @param c   The canvas.
+ * @param id  The control.
+ * @param arg Its argument.
+ * @param on  It takes a tap.
+ * @param go  The primary colour.
+ */
 static void button(gfx_canvas_t *c, plane_ctl_id_t id, int arg, bool on,
                    bool go)
 {
@@ -120,7 +127,7 @@ static void draw_last(gfx_canvas_t *c, int x, int y, int w)
         y = para(c, x, y, w, 2, buf, UI_DANGER);
         line_at(c, x, y, w,
                 (pb.bad.err != PLANE_FILE_OK)
-                    ? pl_file_text(pb.bad.err, pb.bad.line, buf, sizeof(buf))
+                    ? pl_fault_line(pb.bad.err, pb.bad.line, buf, sizeof(buf))
                     : pl_store_text((plane_st_t)pb.bad_st),
                 UI_FONT_BAND, UI_TEXT_DIM);
         return;

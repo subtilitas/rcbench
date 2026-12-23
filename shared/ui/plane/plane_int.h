@@ -367,6 +367,16 @@ const char *pl_refused_text(plane_file_err_t e);
  *  @return The text. */
 const char *pl_file_text(plane_file_err_t e, unsigned line, char *buf,
                          size_t n);
+
+/** @brief The same without the file's name, for a batch's file, whose number
+ *         the line above it says.
+ *  @param e    What is wrong.
+ *  @param line The line, 0 for the file as a whole.
+ *  @param buf  Room for the text.
+ *  @param n    Size of @p buf, bytes.
+ *  @return The text, in @p buf or the table. */
+const char *pl_fault_line(plane_file_err_t e, unsigned line, char *buf,
+                          size_t n);
 /** @brief Why plane.h refuses a value.
  *  @param e The reason.
  *  @return The text. */

@@ -5241,7 +5241,7 @@ UI_TEXT(PB_T_NO_CARD, 0,
     "KEINE KARTE")
 UI_TEXT(PB_T_NOT_SAVED, 0,
     "NOT SAVED",
-    "NICHT GESPEICHERT")
+    "UNGESICHERT")
 UI_TEXT(PB_T_WRITING, 0,
     "WRITING",
     "SCHREIBT")
@@ -5907,6 +5907,9 @@ UI_TEXT(PL_E_WRITE, 94,
 UI_TEXT(PL_E_EXISTS, 94,
     "A PLANE OF THIS NAME IS ON THE CARD",
     "EIN MODELL MIT DIESEM NAMEN IST AUF DER KARTE")
+UI_TEXT(PB_F_LINE, 53,
+    "Line %u: %s",
+    "Zeile %u: %s")
 UI_TEXT(PL_F_LINE, 62,
     "plane.csv, line %u: %s",
     "plane.csv, Zeile %u: %s")

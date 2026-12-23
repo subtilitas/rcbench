@@ -31,7 +31,7 @@
  * | peak_ma                 | the highest current; empty for none |
  * | maker                   | kst, hitec_d, hitec_c or other: what a person chose for a label that names none; empty for none |
  * | family to drive         | the servo as the run left it (servo_ident_t); empty for none read |
- * | run                     | the run's CSV in Servos/<id>; empty for none |
+ * | run                     | the run's CSV in Servos/ID; empty for none |
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the

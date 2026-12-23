@@ -237,6 +237,12 @@ TEST_CASE(every_reason_has_its_words)
             (void)pl_file_text((plane_file_err_t)e, 1234u, buf, sizeof(buf));
             CHECK(gfx_text_cells(buf) <= 62);
             CHECK(strlen(buf) > 20u);
+            /* A batch's file is not plane.csv. */
+            const char *t = pl_fault_line((plane_file_err_t)e, 1234u, buf,
+                                          sizeof(buf));
+            CHECK(gfx_text_cells(t) <= 53);
+            CHECK(strstr(t, "1234") != NULL);
+            CHECK(strstr(t, "plane.csv") == NULL);
         }
         for (int st = PLANE_ST_ARG; st <= (int)PLANE_ST_CHANGED; ++st) {
             CHECK(pl_store_text((plane_st_t)st)[0] != '\0');

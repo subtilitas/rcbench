@@ -226,9 +226,7 @@ gfx_rect_t ready_rail_rect(void);
 /** @brief The card drawn whole into @p c.  @param c the canvas */
 void ready_render(gfx_canvas_t *c);
 /** @brief A value's raised tag alone, READY_TAG_H high: for a card of
- *         another screen (PLANE's batch).
- *  @param c the canvas @param x its left edge @param r its right edge
- *  @param y its top @param pressed lightens the fill */
+ *         another screen (PLANE's batch). */
 void ready_draw_tag(gfx_canvas_t *c, int x, int r, int y, bool pressed);
 /** @brief The rail line alone, as the meter's readings move.
  *  @param c the canvas */
