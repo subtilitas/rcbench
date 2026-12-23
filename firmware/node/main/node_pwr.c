@@ -228,6 +228,13 @@ static bool bus_up(void)
     if (s_dev != NULL) {
         return true;
     }
+#if NC_I2C_SHARED
+    /* The 1.69's one bus, opened at the start (node_board_i2c()). */
+    s_bus = node_board_i2c();
+    if (s_bus == NULL) {
+        return false;
+    }
+#else
     i2c_master_bus_config_t bc;
     memset(&bc, 0, sizeof bc);
     bc.i2c_port          = -1;
@@ -239,6 +246,7 @@ static bool bus_up(void)
     if (s_bus == NULL && i2c_new_master_bus(&bc, &s_bus) != ESP_OK) {
         return false;
     }
+#endif
     i2c_device_config_t dc;
     memset(&dc, 0, sizeof dc);
     dc.dev_addr_length = I2C_ADDR_BIT_LEN_7;
@@ -359,7 +367,9 @@ static void sample_step(uint32_t now_ms, rcnode_sample_t *s)
 {
     memset(s, 0, sizeof *s);
     if (sense_bus_recovery_due(&s_sbus, now_ms)) {
+        node_board_i2c_take();   /* no touch read under the reset */
         (void)i2c_master_bus_reset(s_bus);
+        node_board_i2c_give();
         sense_bus_recovered(&s_sbus, now_ms);
     }
     const unsigned req = atomic_exchange(&s_shunt_req, 0u);
@@ -601,7 +611,9 @@ void node_pwr_scan(nscan_t *out)
         return;
     }
     const nscan_io_t io = { scan_probe, scan_xfer, NULL };
+    node_board_i2c_take();   /* no bus reset under the scan */
     nscan_run(&io, out);
+    node_board_i2c_give();
     ESP_LOGI(NODE_TAG, "pwr: I2C scan, %u answered, %u INA228", (unsigned)out->n,
              (unsigned)out->n_ina228);
 }

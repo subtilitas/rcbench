@@ -59,16 +59,21 @@ nc_touch_add_t nc_touch_add(i2c_master_bus_handle_t bus, uint32_t hz,
                ? NC_TOUCH_OK : NC_TOUCH_SILENT;
 }
 
-bool nc_touch_read(uint16_t *x, uint16_t *y)
+touch_rd_t nc_touch_poll(uint16_t *x, uint16_t *y)
 {
     const uint8_t reg = TP_REG;
     uint8_t d[TP_LEN];
     if (s_dev == NULL
         || i2c_master_transmit_receive(s_dev, &reg, 1, d, sizeof d,
                                        s_timeout_ms) != ESP_OK) {
-        return false;
+        return TOUCH_RD_FAILED;
     }
-    return TP_DECODE(d, x, y);
+    return TP_DECODE(d, x, y) ? TOUCH_RD_FINGER : TOUCH_RD_NONE;
+}
+
+bool nc_touch_read(uint16_t *x, uint16_t *y)
+{
+    return nc_touch_poll(x, y) == TOUCH_RD_FINGER;
 }
 
 uint8_t nc_touch_addr(void)

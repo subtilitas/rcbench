@@ -18,17 +18,28 @@
 /**
  * @brief The frames.  The round 1.85: 360px over 47.0mm (7.66px/mm), the
  * smallest target 56px (7.3mm), the safe circle 6px (0.8mm) inside the
- * glass's edge.  The panel's smallest target is 48px at 6.67px/mm, 7.2mm
+ * glass's edge.  The 1.69: 280px over 32.634mm (8.58px/mm), the smallest
+ * target 62px (7.2mm), the picture's corner radius 46px (read off
+ * Waveshare's size drawing, not measured on the glass), the safe outline
+ * 3px inside it.  The panel's smallest target is 48px at 6.67px/mm, 7.2mm
  * (UI_TAP_MIN).
  */
 static const nui_frame_t k_frames[NUI_GEO_N] = {
     [NUI_GEO_ROUND] = {
         .geo = NUI_GEO_ROUND, .w = 360, .h = 360, .px_per_mm10 = 77,
-        .tap = 56, .drag = 10, .radius = 174,
-        .tag_y = 22, .tag_w = 145, .back_strip = true,
+        .tap = 56, .drag = 10, .radius = 174, .inset = 0, .corner = 0,
+        .tag_y = 22, .tag_w = 145, .tag_h = 56, .back_strip = true,
         .state_y = 80, .body_y = 100,
         .body_y2 = 274, .pitch = 59, .strip_y = 278, .gap = 5,
         .font = NUI_FONT_10,
+    },
+    [NUI_GEO_RECT] = {
+        .geo = NUI_GEO_RECT, .w = 280, .h = 240, .px_per_mm10 = 86,
+        .tap = 62, .drag = 11, .radius = 43, .inset = 3, .corner = 46,
+        .tag_y = 5, .tag_w = 0, .tag_h = 18, .back_strip = true,
+        .state_y = 23, .body_y = 40, .body_y2 = 166, .pitch = 64,
+        .strip_y = 168, .gap = 2,
+        .font = NUI_FONT_8,
     },
 };
 
@@ -75,14 +86,34 @@ static int32_t isqrt(int32_t v)
 static bool row_bounds(const nui_frame_t *f, int y, int32_t *lo, int32_t *hi)
 {
     const int32_t Y = 2 * y + 1;
-    const int32_t dy = Y - f->h;
+    if (f->corner == 0) {
+        const int32_t dy = Y - f->h;
+        const int32_t r2 = 2 * f->radius;
+        if (dy * dy > r2 * r2) {
+            return false;
+        }
+        const int32_t hx = isqrt(r2 * r2 - dy * dy);
+        *lo = f->w - hx;
+        *hi = f->w + hx;
+        return true;
+    }
+    const int32_t c2 = 2 * f->corner;
     const int32_t r2 = 2 * f->radius;
-    if (dy * dy > r2 * r2) {
+    if (Y < 2 * f->inset || Y > 2 * (f->h - f->inset)) {
+        return false;
+    }
+    int32_t dy = 0;
+    if (Y < c2) {
+        dy = c2 - Y;
+    } else if (Y > 2 * f->h - c2) {
+        dy = Y - (2 * f->h - c2);
+    }
+    if (dy > r2) {
         return false;
     }
     const int32_t hx = isqrt(r2 * r2 - dy * dy);
-    *lo = f->w - hx;
-    *hi = f->w + hx;
+    *lo = c2 - hx;
+    *hi = 2 * f->w - c2 + hx;
     return true;
 }
 

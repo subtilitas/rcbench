@@ -66,6 +66,8 @@
                                the ES3C28P */
 /** @} */
 
+/** @brief BATTERY EMPTY asks to charge over the USB-C socket. */
+#define NC_USB_ANY_CELL 1
 /** @brief The cell through R5 200kΩ over R11 100kΩ: pin = cell / 3. */
 #define NC_BAT_DIVIDER 3
 

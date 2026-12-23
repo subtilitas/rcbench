@@ -473,20 +473,22 @@ idf.py -C firmware/panel -D RCBENCH_IOMCU_BIN=$PWD/firmware/iomcu/build/rcbench-
     -D RCBENCH_IOMCU_RBMOD_BIN=$PWD/firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin build
 
 # die Images der Funkgeräte, die ein Panel über Bluetooth LE sendet, das
-# des Dial und die von vier Modul-Builds (Leistung, Auswuchten, Anzeige,
-# rundes Modul 1.85), geprüft und so benannt wie im Release, für
+# des Dial und die von fünf Modul-Builds (Leistung, Auswuchten, Anzeige,
+# rundes Modul 1.85, 1.69-Modul), geprüft und so benannt wie im Release, für
 # BENCH/UPDATES der SD-Karte (Bildschirme: Geräte-Images)
 python3 tools/c6_image.py device dial firmware/dial/build/rcbench-dial.bin
 python3 tools/c6_image.py device node-pwr firmware/node/build-pwr/rcbench-node.bin
 python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.bin
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
 python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
+python3 tools/c6_image.py device node-ws169 firmware/node/build-ws169/rcbench-node.bin
 v=0.24.1-rc6   # die Version des Baums, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
 cp firmware/node/build-display/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-display-$v.bin
 cp firmware/node/build-ws185/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws185-$v.bin
+cp firmware/node/build-ws169/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws169-$v.bin
 
 # die Modul-Images, je ein Build-Ordner (Die Sensormodule, Bauen und
 # Flashen); Board und Image kommen aus den sdkconfig-Dateien in
@@ -504,6 +506,9 @@ idf.py -B build-srv -D SDKCONFIG=build-srv/sdkconfig \
 idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig \
   -D IDF_TARGET=esp32s3 \
   -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+idf.py -B build-ws169 -D SDKCONFIG=build-ws169/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws169" build
 cd ../..
 
 # Panel ohne Touch-Injector: jeder Panel-Build, auch der eines Releases,
@@ -603,7 +608,8 @@ bis 32 GPIO (General-Purpose Input/Output).
 `tools/c6_image.py device ROLLE IMAGE` prüft das Image eines Funkgeräts,
 bevor ein Release es veröffentlicht: eine ESP-IDF-Anwendung für den Chip der Rolle
 (der ESP32-S3 des Dial für `dial`, ESP32-C6 für `node-pwr` und
-`node-bal`, ESP32-S3 für `node-display`, `node-srv` und `node-ws185`) und das
+`node-bal`, ESP32-S3 für `node-display`, `node-srv`, `node-ws185` und
+`node-ws169`) und das
 Projekt (`rcbench-dial`, `rcbench-node`), nicht größer als ihr Slot
 (3.145.728 oder 1.572.864 Bytes), mit stimmendem angehängtem SHA-256 und der
 Version des Baums und die Update-Art der Rolle, gelesen aus dem Rolleneintrag bei Byte 288 (`node-srv`: Art 0; fehlt der Eintrag, schlägt die Prüfung fehl). Die Modulrollen unterscheidet es am Konsolentext des
@@ -640,7 +646,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/stack_check.py` | liest die tiefste Aufrufkette jeder Panel-Task aus der gebauten ELF-Datei (Executable and Linkable Format) und schlägt fehl, wenn eine ihren Stack abzüglich 1024 Bytes überschreitet; dekodiert den RISC-V-Code des ESP32-P4 mit `tools/stack_riscv.py` und hält bei einer ELF-Datei einer anderen Maschine an; CI führt es nach beiden Panel-Builds aus; nimmt das Build-Verzeichnis, Standard `firmware/panel/build`; `-v` gibt jede tiefste Kette und jeden Aufruf aus, dem es nicht folgen kann; `--check-doc` hält die Task-Tabelle in [Performance](Performance-de.md#stacks) am Build; `--iomcu` liest stattdessen das IOmcu-Image und schlägt fehl, wenn die tiefste Kette eines Kerns, ein Interrupt und 256 Bytes seinen Stack überschreiten; mit `--check-doc` hält es die Zeile von Kern 0 der IOmcu-Tabelle, die Zahl der von `main` aus erreichbaren Aufrufe über ein Register in beiden Performance-Seiten und den Satz zu Kern 0 in `STATUS.md`; der ELF-Leser und der Aufrufgraph stehen in `tools/stack_elf.py`, die IOmcu-Hälfte in `tools/stack_iomcu.py` |
 | `tools/check_panel_console.py` | liest eine ELF-Datei des Panels auf die Symbole des Konsolen-Relays und seine Link-Zeile: `off ELF` schlägt fehl, wenn das Image eines davon enthält, `on ELF`, wenn ihm eines fehlt. CI und der Release-Workflow halten jeden veröffentlichten Build an `off` |
 | `tools/check_perf_log.py` | liest eine ELF-Datei des Panels auf den Text der Start-up-Messung, den Text des Stack-Scans und das Symbol `scan_stacks`: `off ELF` schlägt fehl, wenn das Image eines davon enthält, `on ELF`, wenn ihm eines fehlt; `ci.yml` führt beides auf seinen zwei Panel-Builds aus und `release.yml` führt `off` auf dem Release-Image aus, so dass ein Release-Build, der `-D RCBENCH_PERF_LOG=OFF` weglässt, fehlschlägt |
-| `tools/image_facts.py` | liest aus jedem Node- und Dial-Build die Fakten, von denen ein Gerät im Feld abhängt: Projekt, Chip, Update-Kind, Partitionstabelle, Befehle der USB-Konsole und welche NVS-Namensräume und -Schlüssel (Non-Volatile Storage), UUIDs (Universally Unique Identifiers) und Namensmuster das Image enthält; `--check NAME=BUILD ...` schlägt bei einem Fakt fehl, der von `tools/image_facts.json` abweicht, `--update NAME=BUILD ...` schreibt die Baseline nach einer gewollten Änderung; node.yml und dial.yml prüfen jeden Build; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `node-ws185`, `dial`, `dial-hooks` und `dial-k518` ([Der Node-Kern](Nodes-core-de.md#tests-und-baselines)) |
+| `tools/image_facts.py` | liest aus jedem Node- und Dial-Build die Fakten, von denen ein Gerät im Feld abhängt: Projekt, Chip, Update-Kind, Partitionstabelle, Befehle der USB-Konsole und welche NVS-Namensräume und -Schlüssel (Non-Volatile Storage), UUIDs (Universally Unique Identifiers) und Namensmuster das Image enthält; `--check NAME=BUILD ...` schlägt bei einem Fakt fehl, der von `tools/image_facts.json` abweicht, `--update NAME=BUILD ...` schreibt die Baseline nach einer gewollten Änderung; node.yml und dial.yml prüfen jeden Build; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `node-ws185`, `node-ws169`, `dial`, `dial-hooks` und `dial-k518` ([Der Node-Kern](Nodes-core-de.md#tests-und-baselines)) |
 | `tools/image_slot.py` | liest die Partitionstabelle eines Panel-Builds und schlägt fehl, wenn das Image größer ist als der kleinere der zwei OTA-Anwendungsslots (Over-the-Air), wenn die Tabelle weniger als zwei solche Slots hat oder wenn sie sich in der Größe unterscheiden; gibt den verbleibenden Platz aus; nimmt das Build-Verzeichnis, Standard `firmware/panel/build` |
 | `tools/psram_bss.py` | liest die Linker-Map eines Panel-Builds und schlägt fehl, wenn eine Zeile in den Einträgen eines Mappings in `firmware/panel/main/psram_bss.lf` nicht `<object> (rcbench_extram_bss)` lautet, wenn ein Objekt, das das Fragment in den PSRAM (Pseudo-Static Random-Access Memory) legt, kein .bss in `.ext_ram.bss` hat oder .bss im internen RAM behält; gibt die verschobenen Bytes aus; `--list N` listet außerdem jedes Objekt mit mehr als N Bytes .bss im internen RAM; nimmt das Build-Verzeichnis, Standard `firmware/panel/build` |
 | `tools/check_sizes.py` | zählt die Code-Zeilen jeder Datei, die git verfolgt (eine Code-Zeile ist weder leer noch nur Kommentar: Kommentare und Doxygen-Blöcke in C, C++, Headern, TypeScript und JavaScript sowie `#`-Kommentare und Docstrings in Python zählen nicht; andere Dateiarten zählen ihre nicht leeren Zeilen), und hält die Dateien über 1 000 Code-Zeilen an `tools/check_sizes.txt`, das für jede den Grund nennt, warum sie ganz bleibt, und für einige eine Code-Zeilenzahl mit Toleranz; `--check` schlägt fehl bei einer Datei über 1 000 Code-Zeilen, die die Liste nicht nennt, einer gelisteten Datei mit 1 000 Code-Zeilen oder weniger, einer Zahl außerhalb ihrer Toleranz und einem Ausschluss, der nichts trifft; eine Datei, deren Kopf das `tools/gen_*.py` nennt, das sie erzeugt, steht nicht in der Liste, wenn CI diesen Generator mit `--check` ausführt |
@@ -845,7 +851,7 @@ und Hash gecacht). Das cppcheck der Distribution ist älter (2.13 unter Ubuntu
 24.04) und meldet anders; lokal 2.17.1 mit `tools/install_cppcheck.sh 2.17.1
 <SHA-256 aus ci.yml> ~/cppcheck-2.17.1` oder aus einem Distributionspaket von
 2.17.1 installieren. Jeder Job hat ein `timeout-minutes`-Limit: 100min für die Jobs, die mit `tools/ci_gate.py` auf CI warten (bis zu 5400s, 90min), 360min für den wöchentlichen Mutationslauf von `mutation.yml`, 5 bis 75min für die übrigen. ctest
-bricht einen Test nach 120s ab, im Sanitizer-Job der CI nach 240s. Ist die Umgebungsvariable `CI` gesetzt,
+bricht einen Test nach 300s ab. Ist die Umgebungsvariable `CI` gesetzt,
 lässt ein fehlender C++-Compiler den CMake-Configure-Schritt der Host-Suite
 fehlschlagen, und ein fehlendes `git`, `cmake` oder `cc` lässt die
 End-to-End-Fälle von `tools/mutate.py` fehlschlagen. `tools/check_docs.py`

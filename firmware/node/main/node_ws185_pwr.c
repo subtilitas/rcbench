@@ -1,13 +1,14 @@
 /**
  * @file node_ws185_pwr.c
- * @brief The touch-face board's power in both roles (node.h): the key,
+ * @brief The touch-face boards' power in both roles (node.h): the key,
  *        the backlight's dimming, AUTO OFF, the low-cell cutoff and the
  *        off.  The decisions are shared/ncore's (ncore_latch.h); this file
  *        reads the key, applies the backlight, ends the link and releases
  *        the latch.
  *
  * The Waveshare ESP32-S3-Touch-LCD-1.85: the PWR key (IO6), the latch on
- * IO7, as below.
+ * IO7, as below.  The Waveshare ESP32-S3-Touch-LCD-1.69 has the same key
+ * and latch on IO40 and IO41 (nc_board_ws169.h).
  *
  * The `latch` task steps every NCORE_LATCH_STEP_MS (20ms) with the key
  * (IO6, low while pressed), the link, the console's hold, a running

@@ -313,7 +313,7 @@ def test_every_image_ci_builds_has_a_name_and_a_folder_of_its_own():
             assert build in folders
     node = (rc_ci.WORKFLOWS / "node.yml").read_text(encoding="utf-8")
     roles = re.findall(r"- role: (\w+)", node)
-    assert len(roles) == 5
+    assert len(roles) == 6
     assert {f"node-{role}" for role in roles} <= set(IMAGES)
     assert {"panel", "panel-release", "panel-noinject", "panel-console",
             "dial", "dial-hooks", "dial-k518", "c6", "iomcu", "iomcu-rbmod",

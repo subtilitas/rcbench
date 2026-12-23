@@ -281,6 +281,26 @@ Ein Vermerk `KST.TXT` oder `KST.NEW` in `/KST` wird beim Start nicht
 gefunden. Verschiebe die Datei zuerst, damit die Wiederherstellung nach
 einem unterbrochenen Schreibvorgang angeboten werden kann.
 
+### Das 1.69-Modul über USB
+
+Das Waveshare ESP32-S3-Touch-LCD-1.69 V2.x nimmt
+`rcbench-node-ws169-merged-<version>.bin` bei 0x0 aus dem
+[Web-Flasher](../flasher/README.md). Sein Laderegler ist auf 2A eingestellt:
+Nimm eine Zelle unter 2000mAh vom Board, bevor das Kabel eingesteckt wird
+([Der Laderegler](Nodes-ws169-de.md#der-laderegler)).
+
+1. Halte BOOT, während du das USB-C-Kabel einsteckst, schreibe das Image,
+   drücke RST.
+2. Halte das Board mit USB-C unten: `rcbench` steht aufrecht, SETUP ist unten.
+3. Tippe innerhalb von 10s auf SETUP, dann auf MODUL oben links. Öffnet sich
+   eine andere Kachel, läuft der Touch anders als das Bild.
+4. Bildschirm nach oben, senke die rechte Kante: Mit MODULACHSE X wird der
+   Winkel positiv. Mit MODULACHSE Y wird er positiv, wenn die Kante mit USB-C
+   nach unten geht.
+5. An einer Zelle, ohne USB: Halte PWR, bis der Bildschirm leuchtet, und lass
+   los. Das Board bleibt an. Halte PWR 5s, lass los, tippe auf AUS: Es wird
+   dunkel.
+
 ### Aus einem Quellbaum
 
 ```bash

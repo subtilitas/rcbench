@@ -226,7 +226,7 @@ Berührung.
 
 | Rolle | Kachel | Zeilen |
 | --- | --- | --- |
-| beide | NODE | ROLLE: LEISTUNG oder WINKEL; NAME |
+| beide | MODUL | ROLLE: LEISTUNG oder WINKEL; NAME |
 | POWER | SENSOR | INA228-ADRESSE: AUTO oder 0x40 bis 0x4F; SHUNT: 50 bis 10.000uΩ; INA228-MESSBEREICH: AUTO, FINE oder COARSE |
 | POWER | LICHT | LICHT: AUS, LEISTUNG oder TEMPERATUR, der LED-Streifen an IO44 (Stecker J9 Pin 1), wie beim Anzeigemodul ([Der LED-Streifen](Nodes-setup-de.md#der-led-streifen)) |
 | POWER | I2C-SCAN | die antwortenden Adressen von 0x08 bis 0x77: TCA9554 (0x20), PCF85063 (0x51) und QMI8658 (0x6B) des Boards mit Namen, INA228 und TMP1075 an ihren ID-Registern; ERNEUT scannt noch einmal |
@@ -265,7 +265,7 @@ DIMMEN NACH in "latch" ("autooff", "dim").
 | ![Der Hub](img/de/rnode-setup-hub.png) | der Hub der Rolle POWER, nichts zu speichern |
 | ![Der Hub mit einer Änderung](img/de/rnode-setup-hub-dirty.png) | SPEICHERN in Grün |
 | ![Der ANGLE-Hub](img/de/rnode-setup-angle-hub.png) | der Hub der Rolle ANGLE |
-| ![NODE](img/de/rnode-setup-node.png) | ROLLE und NAME |
+| ![MODUL](img/de/rnode-setup-node.png) | ROLLE und NAME |
 | ![SENSOR](img/de/rnode-setup-sensor.png) | INA228-ADRESSE, SHUNT, INA228-MESSBEREICH |
 | ![LICHT](img/de/rnode-setup-light.png) | LICHT |
 | ![MONTAGE](img/de/rnode-setup-mount.png) | MODULACHSE, LÄNGE, BOGENSKALA |

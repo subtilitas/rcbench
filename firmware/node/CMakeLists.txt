@@ -1,5 +1,5 @@
 # The sensor nodes' firmware: one ESP-IDF (Espressif Internet-of-Things
-# Development Framework) project, five images on three boards.  The board
+# Development Framework) project, six images on four boards.  The board
 # (Kconfig choice RCNODE_BOARD, main/Kconfig.projbuild; its pins and facts
 # are firmware/nodecore/include/nc_board_*.h) and the image (its update
 # kind and default role, choice RCNODE_ROLE) are chosen at build time by
@@ -12,6 +12,7 @@
 #   ES3C28P (S3)      display (4)                    power    power
 #   ES3C28P (S3)      servo node (0, USB only)       servo    servo
 #   Waveshare 1.85    ws185 (6)                      power    power, angle
+#   Waveshare 1.69    ws169 (8)                      angle    angle, power
 # Builds, from this folder (IDF_TARGET esp32c6 where none is given):
 #   idf.py build                                   the power node image
 #   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.balance" build
@@ -25,6 +26,9 @@
 #   idf.py -D IDF_TARGET=esp32s3 \
 #     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
 #                                                  the 1.85 node
+#   idf.py -D IDF_TARGET=esp32s3 \
+#     -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws169" build
+#                                                  the 1.69 node
 cmake_minimum_required(VERSION 3.16)
 
 # The packets (protocols/rcnode), the balance measurement (shared/vibe),

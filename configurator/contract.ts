@@ -42,7 +42,9 @@ export type Options = {
    */
   inaSource: 'wired' | 'node';
   /** The board of the power node, which the rule `ina-node` adds under `inaSource: node`. */
-  pnodeBoard: 'c6zero' | 'es3c28p' | 'ws185';
+  pnodeBoard: 'c6zero' | 'es3c28p' | 'ws185' | 'ws169';
+  /** The board of the angle node. Its values differ from those of `pnodeBoard`, as a drawing is picked by value. */
+  anodeBoard: 'ws185a' | 'ws169a';
 };
 export type OptionKey = keyof Options;
 

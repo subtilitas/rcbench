@@ -7769,7 +7769,7 @@ reads `ROLE r, PROTOCOL p` and its reports are not taken.
 ![WIRELESS on the ANGLE NODE entry](img/setup-wireless-ang.png)
 
 The ANGLE NODE entry connects the angle node, a Waveshare
-ESP32-S3-Touch-LCD-1.85 in its ANGLE role that sends a control surface's angles about its X and Y axes
+ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69 in its ANGLE role that sends a control surface's angles about its X and Y axes
 from its accelerometer every 20ms
 ([Sensor nodes](Nodes-angle.md)). The entry shows the angles;
 the servo runs read them with ANGLE SOURCE NODE
@@ -7800,7 +7800,8 @@ RESET ANGLE NODE sets Angle node back to OFF and the five settings under
 the live rows to their defaults; the bound node stays. A bind, an unbind
 and Angle node OFF forget the zero. A node whose INFO names another role
 or protocol reads `ROLE r, PROTOCOL p`, one that names the angle role on
-another board than the 1.85 (board 3) or the discontinued C6-1.47 (board 4) reads
+another board than the 1.85 (board 3), the 1.69 (board 5) or the discontinued C6-1.47
+(board 4) reads
 `BOARD b: NO ANGLE NODE`, and the frames of both are not taken.
 
 The panel sends the RUDDER task's LENGTH (10 to 500mm) to the linked node
@@ -9306,6 +9307,7 @@ the release the panel runs, tag `vMAJOR.MINOR.PATCH` or
 | BALANCE NODE | `rcbench-node-bal-<version>.bin` | 1,572,864 |
 | DISPLAY NODE, the POWER NODE step while the bound power node is the ES3C28P display node | `rcbench-node-display-<version>.bin` | 1,572,864 |
 | 1.85 NODE, the POWER NODE step while the bound power node is the Waveshare ESP32-S3-Touch-LCD-1.85 (board 3) | `rcbench-node-ws185-<version>.bin` | 1,572,864 |
+| 1.69 NODE, the POWER NODE step while the bound power node is the Waveshare ESP32-S3-Touch-LCD-1.69 (board 5) | `rcbench-node-ws169-<version>.bin` | 1,572,864 |
 
 A step's hold takes the image from one of three places, and the card names
 the file and the place:
@@ -9475,7 +9477,7 @@ runs the button reads that row's label.
 
 The page covers SINGLE UPDATES. It holds one row per device, at body
 y 24, 104 and 184: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
-FIRMWARE or 1.85 NODE FIRMWARE while the bound power node is that board) and BALANCE NODE FIRMWARE, and under them at y 264 the PRINTER FILES row
+FIRMWARE, 1.85 NODE FIRMWARE or 1.69 NODE FIRMWARE while the bound power node is that board) and BALANCE NODE FIRMWARE, and under them at y 264 the PRINTER FILES row
 ([Printer files](Printers.md#printer-files-of-a-release)). Each row's heading and line take 496px
 from x 16, its hold 480 x 56px from x 528. A note under the rows says how
 a device accepts an update. `BACK` in the footer's right slot and the home tag close the page
@@ -9592,8 +9594,9 @@ another address clears it.
 The power node's row sends the image of the board the node's INFO names
 (field `board`): `rcbench-node-pwr-<version>.bin` for the ESP32-C6-Zero
 (board 1), `rcbench-node-display-<version>.bin` for the ES3C28P display
-node (board 2) and `rcbench-node-ws185-<version>.bin` for the Waveshare
-ESP32-S3-Touch-LCD-1.85 (board 3). The row names the
+node (board 2), `rcbench-node-ws185-<version>.bin` for the Waveshare
+ESP32-S3-Touch-LCD-1.85 (board 3) and `rcbench-node-ws169-<version>.bin`
+for the Waveshare ESP32-S3-Touch-LCD-1.69 (board 5). The row names the
 board of the image it sends:
 
 | Image | Heading | Line | Step | Band |
@@ -9601,6 +9604,7 @@ board of the image it sends:
 | `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.1-rc6.` | `POWER NODE` | `Power node` |
 | `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.1-rc6.` | `DISPLAY NODE` | `Display node` |
 | `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.1-rc6.` | `1.85 NODE` | `1.85 node` |
+| `rcbench-node-ws169-<version>.bin` | `1.69 NODE FIRMWARE` | `1.69 node: 0.23.18. Release: 0.24.1-rc6.` | `1.69 NODE` | `1.69 node` |
 
 The panel's console names the same boards. The hold, its labels and the
 BOOT ask (IO0 on the display node) are the power node's. Before the first byte the panel holds the image to
