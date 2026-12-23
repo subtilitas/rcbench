@@ -317,13 +317,20 @@ TEST_CASE(the_angles_are_one_set_a_group)
         tap(PLANE_C_GOAL, plane_goal_arg(PLANE_G_AILERONS, k[i].cell));
         pad(k[i].key);
         pad(UI_KEY_OK);
+        if (k[i].cell == PLANE_CELL_LENGTH) {   /* 4mm: under 10mm */
+            CHECK_STR_EQ(pl_v.kp.reason, "0 for none, or 10mm to 500mm");
+            pad(UI_KEY_CLR);
+            pad(k[i].key);
+            pad(UI_KEY_0);
+            pad(UI_KEY_OK);
+        }
         CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
     }
     CHECK(plane_goals(plane_ctl_plane(), PLANE_G_AILERONS, &g));
     CHECK_EQ(g.throw_ddeg[1], 90);
     CHECK_EQ(g.tol_ddeg, 10);
     CHECK_EQ(g.reserve_pct, 5);
-    CHECK_EQ(g.length_mm, 4);
+    CHECK_EQ(g.length_mm, 40);
     CHECK(!plane_goals(plane_ctl_plane(), PLANE_G_FLAPS, NULL));
     tap(PLANE_C_GOAL, plane_goal_arg(PLANE_G_FLAPS, PLANE_CELL_UP));
     pad(UI_KEY_CANCEL);
@@ -340,6 +347,18 @@ TEST_CASE(the_angles_are_one_set_a_group)
     CHECK(!plane_ctl_dirty());
     tap(PLANE_C_DONE, 0);
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+}
+
+/* The reasons name the ranges the plane holds. */
+TEST_CASE(a_refused_angle_names_the_range_in_force)
+{
+    char want[48];
+    snprintf(want, sizeof(want), "%.1f° to %.1f°",
+             PLANE_THROW_MIN_DDEG / 10.0, PLANE_THROW_MAX_DDEG / 10.0);
+    CHECK_STR_EQ(pl_rule_text(PLANE_ERR_THROW), want);
+    snprintf(want, sizeof(want), "0 for none, or %umm to %umm",
+             (unsigned)PLANE_LENGTH_MIN_MM, (unsigned)PLANE_LENGTH_MAX_MM);
+    CHECK_STR_EQ(pl_rule_text(PLANE_ERR_LENGTH), want);
 }
 
 TEST_CASE(a_servo_without_a_surface_has_a_name_in_place_of_angles)
@@ -796,6 +815,7 @@ int main(void)
     RUN(a_port_stands_at_one_position);
     RUN(a_target_is_the_bench_the_bound_node_or_the_planes_own);
     RUN(the_angles_are_one_set_a_group);
+    RUN(a_refused_angle_names_the_range_in_force);
     RUN(a_servo_without_a_surface_has_a_name_in_place_of_angles);
     RUN(next_goes_round_the_open_positions);
     RUN(scan_fills_one_servo_after_the_other);

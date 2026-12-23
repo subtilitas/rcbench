@@ -103,7 +103,7 @@ TEST_CASE(the_runs_own_errors_in_a_search_ask_safe)
             }
             CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_STALL);
         } else {                                /* the meter silent */
-            servo_limrun_in_t in = { true, false, false, 0.0f };
+            servo_limrun_in_t in = { .live = true };
             servo_limrun_do_t d;
             servo_limrun_step(&g.run, g.now + 250u, &in, &d);
             CHECK_EQ(g.run.test_why, SERVO_TEST_AB_WIN_STALE);
@@ -196,7 +196,8 @@ TEST_CASE(which_reasons_are_errors)
             || why == SERVO_TEST_AB_SNODE_LEFT
             || why == SERVO_TEST_AB_SNODE_STALL
             || why == SERVO_TEST_AB_SNODE_SESSION
-            || why == SERVO_TEST_AB_SNODE_RANGE;
+            || why == SERVO_TEST_AB_SNODE_RANGE
+            || why == SERVO_TEST_AB_SNODE_ERROR;
         CHECK_EQ(servo_test_abort_error(why), error);
     }
 }

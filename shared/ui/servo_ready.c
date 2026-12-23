@@ -1218,6 +1218,7 @@ void svs_seq_end(servo_test_abort_t why)
         return;
     }
     servo_seq_do_t d;
+    s.rdy.stop_why = (uint8_t)why;
     servo_seq_abort(&s.rdy.seq, SERVO_SEQ_WHY_STOP, &d);
     s.rdy.clear_owed = false;
     if (why == SERVO_TEST_AB_LEFT) {
@@ -1288,4 +1289,9 @@ const char *svs_seq_label(char *buf, size_t n)
 const char *svs_seq_failure(void)
 {
     return s.rdy.fail;
+}
+
+servo_test_abort_t svs_seq_stop_why(void)
+{
+    return (servo_test_abort_t)s.rdy.stop_why;
 }

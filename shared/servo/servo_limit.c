@@ -59,7 +59,7 @@ void servo_limit_defaults(servo_limit_cfg_t *cfg, uint16_t center_us,
     cfg->settle_ms     = 120;    /* a slow digital servo arrives within this */
     cfg->measure_ms    = 80;
     cfg->knee_ratio    = 1.8f;
-    cfg->knee_margin_a = 0.15f;
+    cfg->knee_margin_a = SERVO_LIMIT_KNEE_MARGIN_A;
     cfg->hard_limit_a  = 3.0f;
     cfg->stall_above_a = 1.0f;   /* between free current and the hard limit */
     cfg->stall_ms      = 400;

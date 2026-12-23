@@ -17,6 +17,9 @@ history is in git.
 - Safety: an OFF of the servo node that fails holds the OFFs of the other outputs back no more:
   those not sent yet go first. A STOP or a SAFE that fails goes again after 20ms, and the OFFs
   go in between.
+- LIMIT RUN and RUDDER AUTO with a Hitec servo: a run stopped with its own STOP during a write
+  gives the port back once the write is done. The session stayed on the port, and ARM was
+  refused until LEAVE on the HITEC page.
 - RX>PWM drives servo outputs from CRSF receivers (ExpressLRS, TBS Crossfire), link
   4.60: `RX_PASS` takes `ENABLE` 1 with the line on CRSF, bus 3, where it answered
   `BAD_VALUE`. The rules are those of the other buses: 3 good channels frames before a

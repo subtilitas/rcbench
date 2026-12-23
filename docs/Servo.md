@@ -3616,6 +3616,147 @@ Limits on a node port:
   arrival jitter on a busy radio and the brown-out walk on the rail's set
   point.
 
+## Servo runs without a SERVO screen
+
+`shared/ui/include/servo_run.h` starts RUDDER AUTO, LIMIT RUN, TEST and
+CENTER for another screen of the panel: a configuration, a list of what keeps
+the start back, a 2s hold, the state, STOP and a result. The runs, their
+guards and their files are the ones of the SERVO screens; the settings of the
+SERVO screens stand unchanged after a run. No screen of the panel uses it
+yet.
+
+- CENTER brings the servo of one port to PULSE CENTER by the slow ramp,
+  at most 500us in 1s, and holds it there until the current stays within 100mA for
+  500ms, 1000ms after the ramp at the earliest. Then every output goes off
+  and the bench goes SAFE. A servo not at rest in 5s ends the run with
+  every output off. The result holds two currents, each the mean of 50ms windows:
+  the highest one, the ramp included, and the one at rest. A highest
+  current under 20mA ends CENTER as FAIL, no servo seen: the least current a
+  movement is told by. A servo that stood at PULSE CENTER and holds with
+  less ends the same way. A current at rest over 150mA ends it as FAIL, blocked
+  or loaded at rest. That is the rise over the free current at which LIMIT RUN sees a
+  bind, counted from 0. The limits 100mA and 150mA are chosen, not
+  measured. CENTER runs at 5.0V, reads no servo and writes no file.
+- RUDDER AUTO and LIMIT RUN can ask after a first move, before anything is
+  written: the servo goes from PULSE CENTER 20% of the way to PULSE MAX, 100us
+  at most, stays there, and the change of the angle is given, with the
+  angle node about both of its axes. The caller answers go on or end. The
+  option is off unless the caller sets it.
+- A run that writes can compare the servo with an expected one before its
+  first write: maker, model, serial number, end points and pulses. Where they
+  differ it asks. A KST or Chaservo servo tells its registers and no model or
+  serial number; another 20k_sel counts as another model, while the same
+  20k_sel says nothing of the model. A Hitec D series servo tells its model, a classic
+  Hitec servo its name and serial number.
+- STOP ends the run at once, during a question too. Without an answer in 30s
+  the run ends with every output off. While the comparison waits, an error ends the
+  run at once: the supply lost, tripped or off, the rail under 3.0V, the
+  programmer without the port, and on a servo node port a SAFE or an error of
+  the node.
+- The programmer's family can be read from the servo: the run connects as the
+  maker the servo's label names, KST without one, and as the next while no
+  servo answers. LIMIT RUN and RUDDER AUTO program at 5.0V. LIMIT RUN refuses
+  a Hitec servo whose pulses, 850us to 2150us for the D series and 900us to
+  2100us for a classic one, are not inside PULSE MIN and MAX. Where a family tried after
+  the first one is concerned, the list before the start holds a warning.
+- TEST takes 4.8V, 6.0V, 7.4V or 8.4V. With ANGLE SOURCE NODE the list before
+  the start holds a warning: TEST moves the servo at full speed, and the angle
+  node on the surface can come off. On a servo node port the caller sets MOVE
+  and SAG LIMIT, and the files go to the servo's folder as
+  `automatic test_nnn.csv` and `.txt`.
+
+### Reason codes
+
+A result names its reason with a number that stays the same over firmware
+versions. 1 to 99 is a person's end: the verdict is STOPPED. From 100 on the
+verdict is ABORTED, FAIL or NOT STARTED. The names are those of
+`servo_run_code_t`.
+
+| Code | Name | Reason |
+|------|------|--------|
+| 0 | `SERVO_RUN_C_NONE` | no reason: the run passed, or none ended |
+| 1 | `SERVO_RUN_C_STOP` | STOP pressed: the panel's, or the run's own |
+| 2 | `SERVO_RUN_C_LEFT` | the screen left, or the run released by its caller |
+| 3 | `SERVO_RUN_C_SETTINGS` | a setting of the run changed |
+| 4 | `SERVO_RUN_C_DECLINED` | a question of the run answered with its end |
+| 5 | `SERVO_RUN_C_NO_ANSWER` | no answer to it within 30s |
+| 100 | `SERVO_RUN_C_BENCH_STOP` | a stop no person pressed: the far end, a dead touch, an error |
+| 101 | `SERVO_RUN_C_DISARMED` | the bench went SAFE under the run, by DISARM or by an error |
+| 102 | `SERVO_RUN_C_LINK` | the link to the IOmcu lost |
+| 103 | `SERVO_RUN_C_TOUCH` | touch events lost |
+| 104 | `SERVO_RUN_C_NO_SWITCH` | the bench did not go SAFE or ARMED when asked |
+| 110 | `SERVO_RUN_C_SUPPLY_LOST` | the supply does not answer |
+| 111 | `SERVO_RUN_C_SUPPLY_TRIP` | the supply tripped |
+| 112 | `SERVO_RUN_C_SUPPLY_OFF` | the supply's output went off |
+| 113 | `SERVO_RUN_C_SUPPLY_STALE` | no new reading of the supply for 1.5s |
+| 114 | `SERVO_RUN_C_SUPPLY_NOT_ON` | the supply's output did not come on |
+| 115 | `SERVO_RUN_C_SUPPLY_SET` | a set point not taken |
+| 116 | `SERVO_RUN_C_SUPPLY_CAP` | a step past the supply's limits |
+| 117 | `SERVO_RUN_C_SUPPLY_CC` | the supply in constant current |
+| 118 | `SERVO_RUN_C_SUPPLY_CHANGED` | set points or the rail's voltage changed |
+| 119 | `SERVO_RUN_C_RAIL_LOW` | a window without the rail's voltage |
+| 120 | `SERVO_RUN_C_METER_STALE` | no window of the INA3221 |
+| 121 | `SERVO_RUN_C_METER_RESET` | the INA3221 reset itself |
+| 122 | `SERVO_RUN_C_METER_SILENT` | the INA3221 does not answer |
+| 123 | `SERVO_RUN_C_METER_EMPTY` | windows without a current |
+| 124 | `SERVO_RUN_C_METER_SETUP` | the set-up of the INA3221 is gone |
+| 125 | `SERVO_RUN_C_METER_OTHER` | another meter took over |
+| 130 | `SERVO_RUN_C_AS5600_SILENT` | no angle of the AS5600 |
+| 131 | `SERVO_RUN_C_AS5600_GAPS` | the same twice within 10s |
+| 132 | `SERVO_RUN_C_IMU_SILENT` | no angle of the IMU |
+| 133 | `SERVO_RUN_C_IMU_GAPS` | the same twice within 10s |
+| 134 | `SERVO_RUN_C_ANGLE_SILENT` | no angle of the angle node |
+| 135 | `SERVO_RUN_C_ANGLE_GAPS` | the same twice within 10s |
+| 136 | `SERVO_RUN_C_ANGLE_LOST` | RUDDER AUTO: the angle source gives none |
+| 140 | `SERVO_RUN_C_NODE_LOST` | the link of the servo node lost |
+| 141 | `SERVO_RUN_C_NODE_LATE` | windows of the servo node late |
+| 142 | `SERVO_RUN_C_NODE_LEFT` | the servo node left ARMED |
+| 143 | `SERVO_RUN_C_NODE_STALL` | the servo node's stall stop |
+| 144 | `SERVO_RUN_C_NODE_SESSION` | the programmer's session through the servo node cut |
+| 145 | `SERVO_RUN_C_NODE_RANGE` | a pulse past the range of the servo node's channel |
+| 146 | `SERVO_RUN_C_NODE_TRIP` | the servo node's rail tripped |
+| 147 | `SERVO_RUN_C_NODE_RAIL` | the servo node's rail did not come on in 3000ms |
+| 148 | `SERVO_RUN_C_NODE_PREP` | the servo node's sources or set point not read back |
+| 149 | `SERVO_RUN_C_NODE_CARD` | the hold on the servo node's card not done |
+| 150 | `SERVO_RUN_C_NODE_CMD` | the servo node took no commands |
+| 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE asked of the servo node while the comparison waits |
+| 152 | `SERVO_RUN_C_NODE_ERROR` | an error at the servo node while the comparison waits |
+| 200 | `SERVO_RUN_C_PROG` | a session of the programmer failed |
+| 201 | `SERVO_RUN_C_NO_SERVO` | no servo of the programmer read |
+| 202 | `SERVO_RUN_C_WRITE` | a write refused or lost |
+| 203 | `SERVO_RUN_C_WRITE_CAP` | the most writes of one run reached |
+| 204 | `SERVO_RUN_C_OTHER_VALUES` | the servo holds other values than the run wrote |
+| 205 | `SERVO_RUN_C_MAPPING` | the end a register moves not found |
+| 206 | `SERVO_RUN_C_RESERVE` | a MARGIN above 0% with a Hitec servo |
+| 300 | `SERVO_RUN_C_CURRENT` | a sample at 3.0A or more |
+| 301 | `SERVO_RUN_C_CLIPPED` | a sample past the range of the meter |
+| 302 | `SERVO_RUN_C_STALL` | the servo stalled |
+| 303 | `SERVO_RUN_C_BINDS` | the surface binds short of its throw |
+| 304 | `SERVO_RUN_C_NOT_STILL` | the angle did not settle in time |
+| 305 | `SERVO_RUN_C_NOT_AT_REST` | CENTER: the servo not at rest in 5s |
+| 306 | `SERVO_RUN_C_SEARCH_LONG` | a search past its time |
+| 307 | `SERVO_RUN_C_SMALLEST` | the servo binds at the smallest value |
+| 308 | `SERVO_RUN_C_STILL_BINDS` | an end binds after the programming |
+| 309 | `SERVO_RUN_C_NO_STOP` | no stop found after the write |
+| 310 | `SERVO_RUN_C_BEFORE_NEUTRAL` | a free end not past NEUTRAL |
+| 311 | `SERVO_RUN_C_NEUTRAL` | NEUTRAL outside the servo's pulses |
+| 312 | `SERVO_RUN_C_RANGE` | the servo's pulses past PULSE MIN or PULSE MAX |
+| 313 | `SERVO_RUN_C_REGISTER` | the throw needs a value past the register's range |
+| 314 | `SERVO_RUN_C_NO_EFFECT` | writes do not move the surface |
+| 315 | `SERVO_RUN_C_VALUE_FAR` | a value too far from its estimate, not written |
+| 316 | `SERVO_RUN_C_VERIFY` | a last measure off its goal |
+| 317 | `SERVO_RUN_C_STOP_SHORT` | a mechanical stop short of the throw |
+| 318 | `SERVO_RUN_C_LIMITS` | TEST: a limit of its report exceeded |
+| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest |
+| 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
+| 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
+| 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
+| 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |
+| 403 | `SERVO_RUN_C_START_PD` | the start: the PD mini did not come on |
+| 404 | `SERVO_RUN_C_START_ARM` | the start: no ARMED |
+| 405 | `SERVO_RUN_C_START_RUN` | the run refused its start |
+| 406 | `SERVO_RUN_C_START_FAILSAFE` | the start: the IOmcu's failsafe stands |
+
 ## Prerequisites
 
 Current sensing on the servo rail. The limit search reads the INA3221

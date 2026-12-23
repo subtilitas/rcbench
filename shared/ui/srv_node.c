@@ -434,6 +434,11 @@ static void take_stream(srv_node_t *c, const uint8_t *data, size_t len,
     srv_node_off_judge(c);
     c->events |= p.u.srv.events;
     c->ev_new |= p.u.srv.events;
+    if ((p.u.srv.events & (RCNODE_SEV_STOP | RCNODE_SEV_KA_LOST
+                           | RCNODE_SEV_IOMCU_LOST | RCNODE_SEV_STALL))
+        != 0u) {
+        ++c->node_errs;
+    }
     c->live = srv_node_frame_live(&c->frame);
     ++c->frames;
 }
@@ -1243,6 +1248,8 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
         out->lim = c->lim;
     }
     out->trips = c->trips;
+    out->node_errs = c->node_errs;
+    out->safe_asks = c->safe_asks;
     out->cmd_gaps = c->cmd_gaps;
     out->off_late = srv_node_off_late(c);
     out->src_late = srv_node_src_late(c);

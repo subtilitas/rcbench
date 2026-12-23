@@ -5269,11 +5269,14 @@ UI_TEXT(PL_THROW_FIRST, 94,
     "SET UP AND DOWN FIRST",
     "SETZE ZUERST OBEN UND UNTEN")
 UI_TEXT(PL_R_THROW, 46,
-    "0.1° to 90.0°",
-    "0.1° bis 90.0°")
+    "0.5° to 90.0°",
+    "0.5° bis 90.0°")
 UI_TEXT(PL_R_SMALL, 46,
     "More than twice the tolerance",
     "Mehr als die doppelte Toleranz")
+UI_TEXT(PL_R_LENGTH, 46,
+    "0 for none, or 10mm to 500mm",
+    "0 für keine, oder 10mm bis 500mm")
 UI_TEXT(PL_R_NAME, 46,
     "No comma, 23 characters at most",
     "Kein Komma, höchstens 23 Zeichen")
@@ -7837,6 +7840,14 @@ UI_TEXT(SV_RUN_PD_5V, 58,
 UI_TEXT(SV_RUN_PD_SET, 58,
     "PD MINI DID NOT TAKE 5.0V",
     "PD MINI HAT 5.0V NICHT ÜBERNOMMEN")
+/* servo_run_blocked()'s warning of a TEST with ANGLE SOURCE NODE: a caller
+ * wraps it over 3 lines of 48 cells or more. */
+UI_TEXT(SV_RUN_WARN_NODE, 144,
+    "TEST moves the servo at full speed, end to end. The angle node on the surface can come off: secure it or take it off first.",
+    "TEST bewegt den Servo mit voller Geschwindigkeit von Ende zu Ende. Das Winkelmodul am Ruder kann sich lösen: vorher sichern oder abnehmen.")
+UI_TEXT(SV_RUN_WARN_FAMILY, 144,
+    "Maker not read yet: the run refuses a Hitec servo after its read. For one, PULSE MIN and MAX have to cover %uus to %uus.",
+    "Hersteller noch nicht gelesen: Einen Hitec-Servo weist der Lauf nach dem Lesen ab. Für ihn müssen PULS MIN und MAX %uus bis %uus abdecken.")
 UI_TEXT(SV_LIM_PROG_PD_OFF, 58,
     "PROGRAMMING: PD MINI OUTPUT OFF",
     "PROGRAMMIEREN: PD-MINI-AUSGANG AUS")
@@ -14098,6 +14109,18 @@ UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SESSION,
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_RANGE,
     "Pulse past node channel range",
     "Puls über Modulkanalbereich")
+UI_SERVO_TEXT(SERVO_STR_AB_DECLINED,
+    "ended by the answer",
+    "durch die Antwort beendet")
+UI_SERVO_TEXT(SERVO_STR_AB_NO_ANSWER,
+    "no answer within 30s",
+    "keine Antwort in 30s")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SAFE,
+    "SAFE at the servo node",
+    "SAFE am Servomodul")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_ERROR,
+    "Error at the servo node",
+    "Fehler am Servomodul")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -15007,6 +15030,32 @@ UI_SERVO_TEXT(SERVO_STR_L_R_ROWS_PAST,
     "past its cap %lu",
     "Stellungen:      bewertet %lu, in der CSV "
     "%u, über ihrer Grenze %lu")
+/* What a run asks before it writes (servo_ask.h) and the center run: their
+ * phases and reasons. */
+UI_SERVO_TEXT(SERVO_STR_PH_FIRST,
+    "FIRST MOVE",
+    "ERSTE BEWEGUNG")
+UI_SERVO_TEXT(SERVO_STR_PH_ASK,
+    "WAITS FOR ANSWER",
+    "WARTET AUF ANTWORT")
+UI_SERVO_TEXT(SERVO_STR_PH_CENTER,
+    "TO CENTER",
+    "ZUR MITTE")
+UI_SERVO_TEXT(SERVO_STR_RA_WHY_RESERVE,
+    "no MARGIN with a Hitec servo",
+    "keine RESERVE beim Hitec-Servo")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_AT_REST,
+    "no rest at PULSE CENTER in 5s",
+    "in 5s nicht ruhig an PULS MITTE")
+UI_SERVO_TEXT(SERVO_STR_START_CENTER_RUNS,
+    "CENTER IS RUNNING",
+    "ZENTRIEREN LÄUFT")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_SEEN,
+    "no servo's current seen",
+    "kein Strom eines Servos")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
+    "blocked or loaded at rest",
+    "in Ruhe blockiert oder belastet")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the
