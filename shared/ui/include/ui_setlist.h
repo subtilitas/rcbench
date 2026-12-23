@@ -255,6 +255,7 @@ typedef struct ui_setlist {
     bool     drawn_dirty;               /**< SAVE's inputs as last drawn      */
     bool     drawn_asked;               /**< ditto: a save asked              */
     bool     drawn_failed;              /**< ditto: the last save refused     */
+    bool     drawn_store;               /**< ditto: the IOmcu's save failed   */
     bool     drawn_armed;               /**< ARMED as last drawn              */
 
     ui_textkey_t      tk;               /**< the keyboard of a string         */
@@ -591,10 +592,27 @@ gfx_rect_t ui_setlist_choice_rect(const ui_setlist_t *sl, int k);
 
 /**
  * @brief Whether SAVE takes a press: a setting is changed and no save is
- *        asked for.
+ *        asked for, or the IOmcu reports that its flash does not hold the
+ *        set-up in use (STATUS fault bit 6, LINK_FAULT_STORE_OFF).
  * @return True when it does.
  */
 bool ui_setlist_save_offered(void);
+
+/**
+ * @brief Whether SAVE was pressed while the IOmcu's save had failed, since
+ *        the last call: the panel then asks the IOmcu for that save again
+ *        (supply_link_again()).
+ * @return True once per press.
+ */
+bool ui_setlist_take_store_again(void);
+
+/**
+ * @brief Whether SAVE's state differs from what @p sl last drew.
+ * @param sl The list; ui_setlist_draw_save() or the list's own draw notes
+ *           the state drawn.
+ * @return True when the button is to be drawn again.
+ */
+bool ui_setlist_save_moved(const ui_setlist_t *sl);
 
 /**
  * @brief The setting the open keypad types.

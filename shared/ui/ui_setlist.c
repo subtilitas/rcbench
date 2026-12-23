@@ -629,17 +629,12 @@ bool ui_setlist_back(ui_setlist_t *sl)
     return false;
 }
 
-bool ui_setlist_save_offered(void)
-{
-    return settings_dirty() && !settings_save_asked();
-}
-
 bool ui_setlist_warn(ui_setlist_t *sl)
 {
     /* A save asked for is the operator saying keep, and holds nothing; a
      * save refused (NOT SAVED) leaves the values dirty and holds it. */
     sl_drop_press(sl);
-    if (!ui_setlist_save_offered()) {
+    if (!sl_edits_unsaved()) {
         return false;
     }
     sl->warn = true;
@@ -754,9 +749,7 @@ void ui_setlist_tick(ui_setlist_t *sl, float dt_s)
      * every frame after a save that ended once it closed. */
     const bool shown = sl->open || ui_setlist_covered(sl);
     if (shown
-        && (sl->drawn_dirty != settings_dirty()
-            || sl->drawn_asked != settings_save_asked()
-            || sl->drawn_failed != settings_save_failed()
+        && (ui_setlist_save_moved(sl)
             || ((sl->warn || sl->open)
                 && sl->drawn_armed != sl_bench_armed()))) {
         invalidate(sl);
@@ -1022,8 +1015,9 @@ static void release(ui_setlist_t *sl, int kind, int index, bool repeated,
     } else if (kind == UI_SL_HIT_SAVE && ui_setlist_save_offered()
                && gfx_rect_contains(ui_setlist_strip_rect(2), x, y)) {
         /* Asked for, not written.  The application decides when the bench
-         * can afford to stop for it. */
-        settings_request_save();
+         * can afford to stop for it.  With the IOmcu's own save failed
+         * the press asks for that one again as well. */
+        sl_ask_save();
         invalidate(sl);
     } else if (kind == UI_SL_HIT_STAY && sl->warn
                && gfx_rect_contains(ui_setlist_strip_rect(0), x, y)) {

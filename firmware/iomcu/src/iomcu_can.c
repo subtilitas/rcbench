@@ -15,6 +15,7 @@
 
 #include "can_selftest.h"
 #include "can_txq.h"
+#include "can_watch.h"
 #include "iomcu_link.h"
 #include "iomcu_pins.h"
 #include "xl2515.h"
@@ -47,6 +48,10 @@
  *   (can_txq.h) and leaves three frames per pass; a bus that accepts
  *   nothing costs no wait, and a batch still requested CAN_TXQ_STUCK_US
  *   (5000us) after its RTS is aborted with the rest of the queue.
+ * - can_recover() waits for nothing: with nothing driven and the bus silent
+ *   it reads or restarts the controller in steps of at most 32 bytes of
+ *   SPI, 25.6us of clock at 10MHz, and the controller's settling times
+ *   pass between passes (can_watch.h).
  * - The supply's UART send blocks while its PIO FIFO is full; that wait is
  *   not bounded here.
  * - A flash window of the output store stops this core for about 19ms.
@@ -72,7 +77,8 @@ void heartbeat_init(void)
 /* ------------------------------------------------------------ the CAN bus */
 
 /**
- * @brief Tried at boot, and not fatal if it fails.
+ * @brief Whether the controller is set up: tried at boot, and by
+ * can_recover() from the main loop when that failed or the set-up was lost.
  *
  * The controller either answers on SPI (Serial Peripheral Interface) or it
  * does not, and the datasheet guarantees the mode it wakes in, so this
@@ -101,6 +107,13 @@ static const can_txq_ops_t k_txq_ops = {
  */
 can_txq_t s_can_txq;
 
+/** @brief When the controller is set up again; see can_watch.h. */
+static can_watch_t s_can_watch;
+
+/** @brief The board has a controller and its crystal makes the bit rate:
+ *         can_recover() has something to watch. */
+static bool s_can_fitted;
+
 /**
  * @brief When a frame was last taken out of the controller.
  *
@@ -122,7 +135,17 @@ void can_start(void)
     s_can_up = false;
     printf("rcbench-iomcu: no CAN controller on this board\n");
 #else
-    s_can_up = xl2515_init(IOMCU_CAN_BITRATE);
+    /* The controller, as can_watch_step() drives it (xl2515.h). */
+    static const can_watch_ops_t k_watch_ops = {
+        xl2515_look, xl2515_reset, xl2515_configure, NULL,
+    };
+    uint8_t cnf[3];
+    s_can_fitted = xl2515_timing(IOMCU_CAN_BITRATE, cnf);
+    s_can_up = s_can_fitted && xl2515_init(cnf);
+    if (s_can_fitted) {
+        can_watch_init(&s_can_watch, &k_watch_ops, cnf, s_can_up,
+                       (uint32_t)to_ms_since_boot(get_absolute_time()));
+    }
     printf("rcbench-iomcu: CAN %s at %u bit/s\n",
            s_can_up ? "up" : "DID NOT ANSWER (module fitted? SPI wiring?)",
            (unsigned)IOMCU_CAN_BITRATE);
@@ -202,6 +225,21 @@ void can_service(uint32_t now)
     pass_stats_section(&s_pass, PASS_SEC_CAN, t0, time_us_32());
 }
 
+void can_recover(uint32_t now, bool driven)
+{
+    if (!s_can_fitted) {
+        return;
+    }
+    const bool was = s_can_up;
+    s_can_up = can_watch_step(&s_can_watch, (uint32_t)(now - s_last_rx_ms),
+                              driven, now);
+    if (was && !s_can_up) {
+        /* The reset emptied the transmit buffers, and the panel has given
+         * the queued answers up. */
+        can_txq_clear(&s_can_txq);
+    }
+}
+
 void can_drain(void)
 {
     if (!s_can_up) {
@@ -241,5 +279,6 @@ void can_snap(report_snap_t *s)
         s->tx_drop  = s_can_txq.dropped;
         s->txq_max  = can_txq_take_peak(&s_can_txq);
         s->overruns = s_can_overflows;
+        s->restarts = s_can_watch.restarts;
     }
 }
