@@ -150,6 +150,11 @@ The coverage figures are gcov's counts for the gcc of that runner. The table
 per file is in the summary of the CI run and in its `coverage` artifact. The
 READMEs state the total in whole percent. When the check asks for a new one,
 write it from the artifact: `python3 tools/coverage.py --from-json coverage.json`.
+Coverage that falls a little with each change ends at this check: once it is
+more than 1 percentage point below the figure, only a commit that lowers the
+figure in both READMEs passes, and the pull request says why. The floors have no
+tolerance. Codecov compares each pull request with its base and holds the lines
+it adds to 90%; its result blocks no merge.
 
 The check `Web apps` of `pages.yml` reports on every pull request that
 carries the label `ci`. It passes when the pull request touches no web part
