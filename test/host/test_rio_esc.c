@@ -226,6 +226,12 @@ TEST_CASE(an_open_is_judged_reason_by_reason_and_sends_nothing)
     tr_in.stopped = false;
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_LOCAL_ARMED);
     tr_in.local_armed = false;
+    tr_in.off_late = true;
+    CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_OFF_LATE);
+    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_BUSY);
+    /* ENTER switches the port's supply on: not in an open session either. */
+    CHECK_EQ(command(ESC_PROG_CMD_ENTER), ESC_LINK_START_BUSY);
+    tr_in.off_late = false;
     /* The node ARMED for a run that drives its throttle. */
     tr_in.node_armed = true;
     CHECK_EQ(rio_esc_why(&tr_p, &tr_r, &tr_in, false), RIO_ESC_NODE_ARMED);

@@ -69,6 +69,7 @@ typedef enum {
     SRVN_WHY_USER_LOGS,  /**< START LOG while USER LOGS is off */
     SRVN_WHY_NO_LOG,     /**< GRAPH with no log written */
     SRVN_WHY_TEST,       /**< START LOG while TEST runs: its NTEST files hold it */
+    SRVN_WHY_OFF_LATE,   /**< the node has not taken an OFF (srv_node_off_late()) */
 } srvn_why_t;
 
 /**
@@ -195,6 +196,15 @@ srvn_why_t srvn_port_why(const srv_view_t *v, unsigned k);
  *         SAFE only.
  */
 srvn_why_t srvn_src_why(const srv_view_t *v);
+
+/**
+ * @brief Why PASS or BENCH for channels takes no tap now: srvn_src_why(),
+ *        then a SOURCE OFF of one of them that is late.
+ * @param v    The view.
+ * @param mask The channels, bit k channel k.
+ * @return SRVN_WHY_OK or the first reason.
+ */
+srvn_why_t srvn_src_on_why(const srv_view_t *v, uint16_t mask);
 
 /**
  * @brief Why the footer's ARM takes no hold now.

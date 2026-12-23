@@ -125,3 +125,36 @@ def test_safe_node_does_not_wait_in_the_queue():
     assert poll.index("safe_service(now)") < poll.index("xQueueReceive(")
     assert "atomic_fetch_add(&s_safe_asks" in _function("panel_srv_frame",
                                                         "panel_srv.c")
+
+
+def test_an_off_the_node_did_not_take_holds_every_arm():
+    """Before the clear and the arm; an error and its cause in one reading."""
+    take = _code(MAIN / "panel_arm.c")
+    gate = take.index("if (arms && panel_srv_off_late())")
+    assert "arming_refuse_ask(&s_arm, ask);" in take[gate:gate + 200]
+    assert take.index("if (arms && arming_held(&s_arm))") < gate \
+        < take.index("if (pc.kind == PANEL_CMD_CLEAR)")
+    publish = _function("panel_srv_blec_publish", "panel_srv.c")
+    assert publish.index("atomic_store(&s_off_late,") \
+        < publish.index("s_err_pub = errs;")
+    errors = _function("panel_srv_errors", "panel_srv.c")
+    assert errors.index("s_err_seen = s_err_pub;") \
+        < errors.index("s_errs_seen = ")
+    alert = _function("panel_srv_alert", "panel_srv.c")
+    assert "srv_err_pick(&seen, &s_errs_seen)" in alert
+    assert "srv_off_late_line(late, sizeof(late), s_err_seen.off_err)" in alert
+
+
+def test_a_test_whose_arm_is_not_taken_ends():
+    """TEST waits for no card the controller never asked for."""
+    poll = _function("run_arm_poll", "panel_srv.c")
+    refused = poll[poll.index("if (!srvn_req_apply("):]
+    assert "run_arm_tell(false);" in refused
+
+
+def test_a_session_on_the_node_hears_of_a_late_off():
+    """Both node halves refuse what switches a port's power on."""
+    assert "out->off_late = panel_srv_off_late();" \
+        in _function("bench_now", "panel_rio_prog.c")
+    assert "out->off_late = in->off_late;" \
+        in _function("esc_now", "panel_rio_prog.c")

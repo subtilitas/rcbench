@@ -38,6 +38,7 @@
 #include "panel_pair.h"
 #include "panel_rio_prog.h"
 #include "panel_pnode.h"
+#include "panel_srv.h"
 #include "prog_link.h"
 #include "sense_link.h"
 #include "servo_link.h"
@@ -905,6 +906,13 @@ void drain_commands(bool link_up, bench_state_t *bench)
             /* A pressed STOP stands: its reset releases it, not an arm,
              * and takes this alert back.  The latch stays as it is. */
             s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+            arming_refuse_ask(&s_arm, ask);
+            continue;
+        }
+        if (arms && panel_srv_off_late()) {
+            /* An output of the servo node can be on, its OFF not taken: no
+             * bench is armed beside it, a STOP reset in between or not. */
+            control_alert(TR(SNODE_ARM_OFF_LATE));
             arming_refuse_ask(&s_arm, ask);
             continue;
         }

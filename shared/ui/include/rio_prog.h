@@ -82,6 +82,7 @@ typedef enum {
     RIO_PROG_NODE_ARMED,    /**< the node is ARMED, arming, or its card waits */
     RIO_PROG_STOPPED,       /**< the panel's STOP is latched */
     RIO_PROG_OTHER_HELD,    /**< another programmer holds a node port */
+    RIO_PROG_OFF_LATE,       /**< the node has not taken an OFF: no power there */
     RIO_PROG_WHY_COUNT,
 } rio_prog_why_t;
 
@@ -94,6 +95,8 @@ typedef struct {
     bool     port_on;    /**< the target's node port reads on (the node's
                               frame, PORT_ON bit k - 1) */
     bool     stopped;    /**< the panel's STOP latched or touch dead */
+    bool     off_late;   /**< the node has not taken an OFF
+                              (srv_node_off_late()) */
     bool     ext_held;   /**< the ESC wire or YGE programmer holds a node
                               port (rio_esc.h): no start here, and the
                               tunnel stays held through this module's

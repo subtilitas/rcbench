@@ -6,6 +6,22 @@ history is in git.
 
 ## Unreleased
 
+- Safety: an OFF of the servo node's rail, a port or a channel's source that the node has not
+  taken 1000ms after it was asked is an error of the panel: every output off, and the band
+  names the output and asks to pull the node's supply (`SERVO NODE: ITS RAIL MAY STILL BE ON`).
+  The panel repeated such an OFF without a word while the node answered with a passing status.
+  It goes on until the node takes it or the link ends. Until then every ARM of the bench,
+  ACCEPT, RAIL ON, the ports' ONs, TEST and the programming sessions on the node's ports are
+  refused with the reason. The time of an OFF that waits its turn behind others begins anew
+  with each OFF the node takes.
+- Servo node: a KEEPALIVE goes between OFFs in a row. With 30ms a write or more the OFFs of
+  ALL PORTS OFF held it back past 300ms, and the node latched PANEL LOST.
+- TEST, LIMIT RUN and RUDDER AUTO on a servo node: a run whose ARM does not go to the node, or is
+  refused, ends with `THE NODE'S ARM WAS NOT TAKEN`, code 153 of `servo_run.h`. It named a lost
+  touch.
+- Safety: an OFF of the servo node that fails holds the OFFs of the other outputs back no more:
+  those not sent yet go first. A STOP or a SAFE that fails goes again after 20ms, and the OFFs
+  go in between.
 - The alert band shows in green, for 4s, that something asked for has worked: a plane saved,
   every position of a plane given its servo by SCAN, a MOTOR log renamed, a screenshot taken
   or saved, the IMU's accelerometer calibrated, a release's printer files written with none

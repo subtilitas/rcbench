@@ -562,6 +562,23 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **More:** [The power node on
   WIRELESS](Screens.md#wireless-the-power-node)
 
+### `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`
+
+- **What you see:** the line ends with `BENCH OUTPUTS OFF`. It can name
+  ports in place of the rail, for example `S3` or `S1-S3`. Every ARM is refused
+  with `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`
+- **Why:** the panel sent an OFF, and the servo node did not take it within
+  1000ms. The panel switched every output of the bench off and repeats the OFF.
+- **What to do:**
+  1. Keep away from the servos at the node. Pull the node's supply.
+  2. The band can then read `SERVO NODE LOST WITH AN OUTPUT ON`. This is the
+     lost link.
+  3. Reset the STOP: hold it for 2s.
+  4. Connect the node's supply again and wait until SETUP > WIRELESS shows its
+     link.
+- **More:** [An OFF the node does not
+  take](Nodes-servo.md#an-off-the-node-does-not-take)
+
 ### `NO FIRMWARE` for the power node on UPDATES
 
 - **What you see:** a tap reads `This release has no firmware for this device.`
