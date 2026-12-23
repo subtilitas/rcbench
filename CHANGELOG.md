@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- The alert band shows in green, for 4s, that something asked for has worked: a plane saved,
+  every position of a plane given its servo by SCAN, a MOTOR log renamed, a screenshot taken
+  or saved, the IMU's accelerometer calibrated, a release's printer files written with none
+  failed. It was amber, the colour of a hint and of a refusal. A red alert and an amber notice
+  go before it ([The alert band](docs/Screens.md#the-alert-band)).
 - RX>PWM drives servo outputs from CRSF receivers (ExpressLRS, TBS Crossfire), link
   4.60: `RX_PASS` takes `ENABLE` 1 with the line on CRSF, bus 3, where it answered
   `BAD_VALUE`. The rules are those of the other buses: 3 good channels frames before a

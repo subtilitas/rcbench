@@ -633,6 +633,14 @@ end above it.
 - It clears 30s after the frame it arrived in. A new alert, even with the
   same text, starts the 30s again. A notice, the [hint of a hold
   button](#hold-buttons), shows in amber for 4s and gives way to an alert.
+- The word that something asked for has worked shows in green
+  (`UI_C_OK_BAND`) with dark text for 4s: a [plane saved](Planes.md#saving), a
+  SCAN on PLANE that has given every position its servo, a log renamed, a
+  screenshot taken or saved, the IMU's accelerometer calibrated, a release's
+  printer files written with none failed. An alert and a notice go before it:
+  while one shows, the green one waits, up to 30s. A notice that waits as well
+  takes its place. What clears a [notice](#hold-buttons) clears it, STOP on the
+  press among them.
 - A tap on the band clears it earlier: press and lift on the band, marked
   with an `x` at its right end. The screen beneath receives neither that tap
   nor a second finger's on the band; only the first finger's lift clears.
@@ -1833,7 +1841,7 @@ rename is a FILES rename: SAFE with no log file open, the name rules, and
 no existing name overwritten. FatFs on this panel runs without its file
 lock (`CONFIG_FATFS_FS_LOCK` 0), and a renamed open file would lose its
 later rows; the gate keeps the log closed. The answer shows in the alert
-band: a rename as a notice, amber for 4s, every other result as a red
+band: a rename as a success, green for 4s, every other result as a red
 alert for 30s.
 
 | Result | Band |

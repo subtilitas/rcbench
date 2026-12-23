@@ -90,6 +90,10 @@ SPEICHERN in der Fußleiste schreibt die Änderungen; bis dahin sind sie nur im 
 
 ![Die Frage bei ungespeicherten Änderungen](view:plane-edit-leave)
 
+Steht die Datei auf der Karte, nennt das Meldeband das Modell 4s lang in Grün.
+
+![Ein gespeichertes Modell: das Meldeband in Grün](view:plane-edit-saved)
+
 - Eine gezogene Karte lässt das Modell im Panel. SPEICHERN schreibt es, sobald eine Karte steckt.
 - Eine volle oder schreibgeschützte Karte nennt das Meldeband. Die Datei auf der Karte bleibt, wie sie war.
 - Eine Datei, die seit dem Lesen auf der Karte geändert wurde, wird nicht sofort überschrieben: BLEIBEN, NEU LESEN oder 2s Halten auf ÜBERSCHREIBEN. Scheitert NEU LESEN, bleiben das Modell und seine Änderungen.

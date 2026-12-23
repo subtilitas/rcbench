@@ -679,6 +679,16 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
   Alarm startet diese Zeit erneut, auch bei gleichem Text. Der [Hinweis
   einer Halte-Taste](#halte-tasten) erscheint dagegen 4s lang in
   Bernsteinfarbe und weicht einem Alarm.
+- Dass etwas Verlangtes geklappt hat, steht 4s lang in Grün
+  (`UI_C_OK_BAND`) mit dunkler Schrift: ein [gespeichertes
+  Modell](Planes-de.md#speichern), ein SCANNEN auf MODELL, das jeder Position
+  ihr Servo gegeben hat, ein umbenanntes Log, ein aufgenommener oder
+  gespeicherter Screenshot, der kalibrierte Beschleunigungssensor des IMU, die
+  Druckerdateien eines Release, wenn keine gescheitert ist. Ein Alarm und eine
+  Mitteilung gehen vor: Solange eines davon steht, wartet die grüne Meldung,
+  höchstens 30s. Eine Mitteilung, die ebenfalls wartet, nimmt ihren Platz ein.
+  Was eine [Mitteilung](#halte-tasten) löscht, löscht auch sie, STOP schon beim
+  Druck.
 - Tippe auf das Band, um den Alarm früher zu löschen: Drücke auf das Band
   und lasse dort los. Am rechten Rand steht ein `x`. Die darunterliegende
   Seite erhält weder diesen Tipp noch die Berührung eines zweiten Fingers
@@ -1982,7 +1992,7 @@ ohne offene Log-Datei, die Namensregeln, und kein vorhandener Name wird
 überschrieben. FatFs läuft auf diesem Panel ohne Dateisperre
 (`CONFIG_FATFS_FS_LOCK` 0), und eine offen umbenannte Datei verlöre ihre
 späteren Zeilen; die Sperre hält das Log geschlossen. Die Antwort erscheint
-im Alarmband: ein Umbenennen als Mitteilung, 4s in Bernstein, jedes andere
+im Alarmband: ein Umbenennen als Erfolg, 4s in Grün, jedes andere
 Ergebnis als rote Meldung für 30s.
 
 | Ergebnis | Meldung |
