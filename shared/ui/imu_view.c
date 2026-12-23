@@ -110,7 +110,7 @@ static void search_follow(void)
 }
 
 /**
- * @brief The band's word on a calibration that ended: DONE as a notice,
+ * @brief The band's word on a calibration that ended: DONE as a success,
  *        FAILED as an alert.
  * @param was The calibration's state before the view.
  * @param now Its state in the view.
@@ -121,7 +121,7 @@ static void cal_said(imu_cal_t was, imu_cal_t now)
         return;
     }
     if (now == IMU_CAL_DONE) {
-        ui_router_set_notice(TR(IMU_CAL_DONE));
+        ui_router_set_success(TR(IMU_CAL_DONE));
     } else if (now == IMU_CAL_FAILED) {
         ui_router_set_alert(TR(IMU_CAL_FAILED));
     }

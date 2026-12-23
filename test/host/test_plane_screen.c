@@ -117,6 +117,7 @@ TEST_CASE(a_new_plane_is_named_counted_and_saved_by_create)
     draw();
     tap(PLANE_C_CREATE, 0);
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+    CHECK(ui_router_alert_is_success());
     CHECK_STR_EQ(band_text(), "Extra 330 SAVED");
     static plane_t p;
     CHECK(on_card("Extra 330", &p));
@@ -430,6 +431,7 @@ TEST_CASE(scan_fills_one_servo_after_the_other)
                              30000u + 5000u * (uint32_t)i));
     }
     CHECK(!plane_screen_scanning());
+    CHECK(ui_router_alert_is_success());
     CHECK_STR_EQ(band_text(), "Every position has a servo.");
     /* Leaving the screen ends it too. */
     tap(PLANE_C_SCAN, 0);

@@ -52,7 +52,7 @@ static struct {
     ui_bench_status_t status;  /**< the status the band shows */
     char              alert[UI_ALERT_MAX];  /**< the passing alert's text */
     bool              has_alert;  /**< an alert is showing */
-    bool              alert_notice;   /**< the passing alert is a notice    */
+    ui_alert_kind_t   alert_kind;     /**< what the passing alert is        */
     float             alert_age_s;  /**< how long the passing alert has shown, s */
     bool              alert_fresh;    /**< set since the last tick          */
     uint32_t          alert_gen;      /**< counts alerts set                */
@@ -308,20 +308,21 @@ bool ui_router_shot_gap(gfx_rect_t *out)
 }
 
 /**
- * @brief Show the waiting notice, if one waits and no alert is up: it
- *        gets its own UI_NOTICE_SHOW_S from here.
+ * @brief Show the waiting notice or success, if one waits and no alert is
+ *        up: it gets its own UI_NOTICE_SHOW_S from here.
  */
 static void show_pending(void)
 {
-    const char *text = (s.has_alert || s.has_held) ? NULL
-                                                   : ui_router_wait_take();
+    ui_alert_kind_t kind = UI_ALERT_NOTICE;
+    const char *text = (s.has_alert || s.has_held)
+                           ? NULL : ui_router_wait_take(&kind);
     if (text != NULL) {
         ui_router_set_alert(text);
-        s.alert_notice = true;
+        s.alert_kind = kind;
     }
 }
 
-/** @brief Clears the passing alert; a notice that waited behind it shows. */
+/** @brief Clears the passing alert; what waited behind it shows. */
 static void clear_alert(void)
 {
     if (s.has_alert) {
@@ -330,7 +331,7 @@ static void clear_alert(void)
         ui_router_invalidate();
     }
     s.has_alert   = false;
-    s.alert_notice = false;
+    s.alert_kind  = UI_ALERT_FAULT;
     s.alert_fresh = false;
     s.alert_age_s = 0.0f;
     s.alert[0]    = '\0';
@@ -338,14 +339,14 @@ static void clear_alert(void)
 }
 
 /**
- * @brief Clear the band's notice, the one showing and the one waiting
- *        behind an alert: for a STOP and a switch to SAFE, which outrank a
- *        hold button's hint.  An alert stays.
+ * @brief Clear the band's notice or success, the one showing and the one
+ *        waiting: for a STOP and a switch to SAFE, which outrank a hold
+ *        button's hint and a word that something worked.  An alert stays.
  */
 static void drop_notice(void)
 {
     ui_router_wait_drop();
-    if (s.has_alert && s.alert_notice) {
+    if (s.has_alert && s.alert_kind != UI_ALERT_FAULT) {
         clear_alert();
     }
 }
@@ -411,8 +412,8 @@ void ui_router_tick(float dt_s)
         s.alert_fresh = false;
     } else if (s.has_alert && dt_s > 0.0f) {
         s.alert_age_s += dt_s;
-        if (s.alert_age_s >= (s.alert_notice ? UI_NOTICE_SHOW_S
-                                             : UI_ALERT_SHOW_S)) {
+        if (s.alert_age_s >= (s.alert_kind != UI_ALERT_FAULT
+                                 ? UI_NOTICE_SHOW_S : UI_ALERT_SHOW_S)) {
             clear_alert();
         }
     }
@@ -1145,7 +1146,7 @@ void ui_router_set_alert(const char *text)
     }
     snprintf(s.alert, sizeof(s.alert), "%s", text);
     s.has_alert   = true;
-    s.alert_notice = false;
+    s.alert_kind  = UI_ALERT_FAULT;
     s.alert_fresh = true;
     s.alert_age_s = 0.0f;
     ++s.alert_gen;
@@ -1159,18 +1160,36 @@ void ui_router_set_notice(const char *text)
     if (text == NULL) {
         return;
     }
-    if (s.has_held || (s.has_alert && !s.alert_notice)) {
+    if (s.has_held || (s.has_alert && s.alert_kind == UI_ALERT_FAULT)) {
         /* One notice waits; a later one takes its place. */
-        ui_router_wait_set(text);
+        ui_router_wait_set(text, UI_ALERT_NOTICE);
         return;
     }
     ui_router_set_alert(text);
-    s.alert_notice = true;
+    s.alert_kind = UI_ALERT_NOTICE;
+}
+
+void ui_router_set_success(const char *text)
+{
+    if (text == NULL) {
+        return;
+    }
+    if (s.has_held || (s.has_alert && s.alert_kind != UI_ALERT_SUCCESS)) {
+        ui_router_wait_set(text, UI_ALERT_SUCCESS);
+        return;
+    }
+    ui_router_set_alert(text);
+    s.alert_kind = UI_ALERT_SUCCESS;
 }
 
 bool ui_router_alert_is_notice(void)
 {
-    return s.has_alert && s.alert_notice;
+    return s.has_alert && s.alert_kind == UI_ALERT_NOTICE;
+}
+
+bool ui_router_alert_is_success(void)
+{
+    return s.has_alert && s.alert_kind == UI_ALERT_SUCCESS;
 }
 
 uint32_t ui_router_alert_number(void)
@@ -1189,14 +1208,16 @@ bool ui_router_withdraw_alert(uint32_t number)
 
 void ui_router_hold_alert(const char *text)
 {
-    if (text != NULL && s.alert_notice) {
-        clear_alert();                  /* a real alert replaces a notice */
-    }
     if (s.has_held && !s.has_alert) {
         ui_router_invalidate();         /* the band's red, as clear_alert() */
     }
     s.has_held = (text != NULL);
     (void)snprintf(s.held, sizeof(s.held), "%s", s.has_held ? text : "");
+    if (s.has_held && s.has_alert && s.alert_kind != UI_ALERT_FAULT) {
+        /* A real alert replaces a notice and a success.  It is held by
+         * now, so a success that waits behind the notice goes on waiting. */
+        clear_alert();
+    }
     show_pending();
 }
 

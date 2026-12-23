@@ -494,6 +494,22 @@ TEST_CASE(the_picture_is_the_frame_with_the_band_and_without_the_notice)
     CHECK(memcmp(img, fb, (size_t)W * H * sizeof(gfx_color_t)) != 0);
 }
 
+TEST_CASE(a_picture_that_opens_is_a_success_and_one_that_waits_a_notice)
+{
+    for (int idle = 0; idle < 2; ++idle) {
+        start();
+        ui_router_shot_set_idle(idle != 0);
+        touch(gap_x(), 30, TOUCH_EVENT_DOWN, 1);
+        wait_ms(1000);
+        frame();
+        REQUIRE(ui_router_alert() != NULL);
+        CHECK_STR_EQ(ui_router_alert(),
+                     idle != 0 ? TR(SHOT_TAKEN) : TR(SHOT_WAITS));
+        CHECK_EQ(ui_router_alert_is_success(), idle != 0);
+        CHECK_EQ(ui_router_alert_is_notice(), idle == 0);
+    }
+}
+
 TEST_CASE(a_kept_value_on_the_glass_is_never_copied)
 {
     wifi_view_t v;
@@ -616,6 +632,7 @@ int main(void)
     RUN(no_screen_sees_the_hold_and_it_works_over_a_keypad);
     RUN(a_screens_press_is_its_own_as_before);
     RUN(the_picture_is_the_frame_with_the_band_and_without_the_notice);
+    RUN(a_picture_that_opens_is_a_success_and_one_that_waits_a_notice);
     RUN(a_kept_value_on_the_glass_is_never_copied);
     RUN(no_memory_says_so_in_the_band_and_goes_on);
     RUN(a_second_hold_replaces_the_waiting_picture_in_the_same_memory);

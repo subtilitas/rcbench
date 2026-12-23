@@ -56,6 +56,9 @@ typedef enum {
                           than UI_C_PANEL_HI in both themes */
     UI_C_BEVEL_DARK, /**< a raised face's bottom edge: darker than
                           UI_C_PANEL_HI in both themes */
+    UI_C_OK_BAND,    /**< the alert band's fill for a success: UI_C_OK, in
+                          the light theme lighter, so its dark text reads as
+                          well as on UI_C_WARN */
     UI_C_COUNT
 } ui_color_id_t;
 

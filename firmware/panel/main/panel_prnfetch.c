@@ -530,7 +530,13 @@ static void job_service(void)
              (unsigned)s_job.sum.written, (unsigned)s_job.sum.kept,
              (unsigned)s_job.sum.failed);
     /* A backup left standing outranks the counts on the band. */
-    ui_router_set_notice(backup_line[0] != '\0' ? backup_line : line);
+    if (backup_line[0] != '\0') {
+        ui_router_set_notice(backup_line);
+    } else if (s_job.sum.failed > 0u) {
+        ui_router_set_notice(line);
+    } else {
+        ui_router_set_success(line);
+    }
     ESP_LOGI(TAG, "%s", line);
     atomic_store(&s_busy, false);
     if (s_job.sum.written > 0u) {
