@@ -6,6 +6,18 @@ history is in git.
 
 ## Unreleased
 
+- SUPPLY's OUTPUT ON and PROG 5V ON and RECEIVER's servo supply and PROG 5V ON switch on after a
+  restart of the panel with their own 2s hold. In the IOmcu's failsafe (FAULT 01) the hold ends
+  with a CLEAR, and the ON follows once STATUS reads clear within 500ms. This needs the bench
+  SAFE, FAULT 01 as the only fault, no STOP latched, no programming port held and the link up;
+  otherwise the ON is not sent and the reason shows ([Arm latch](docs/Safety.md#arm-latch)).
+- Safety: a PASS-THROUGH ON tapped in the IOmcu's failsafe ends when the failsafe is cleared, and
+  RECEIVER says `NOT TAKEN: TAP AGAIN`. It waited up to 3s for the receiver's line, and SERVO's
+  FAILSAFE CLEAR let it take the outputs with nobody asking.
+- Safety: a KST port's REBOOT that lost the heartbeat or the link while the supply was off does
+  not switch the supply on again, also when both are back before the 1000ms off time ends.
+- KST and HITEC: `its failsafe is latched` names STOP held 2s as the way out, and with FAULT 10
+  the line names the stop button and the heartbeat wire. The box of FAULT 01 names STOP too.
 - An ON of a supply that the IOmcu refuses in its failsafe (FAULT 01, after every restart of the
   panel) names a way out that SUPPLY and RECEIVER have: press STOP, then hold it 2s. It named
   ARM. With FAULT 10, which STOP does not clear, it names the stop button and the heartbeat

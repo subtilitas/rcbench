@@ -696,7 +696,7 @@ was immer im Register ARM steht.
 Eines löscht ihn: das Schreiben von 0x5AFE in CLEAR auf der Control-Page.
 Dasselbe Schreiben verlässt den Link-Failsafe (FEHLER 01). Den Fehler des
 Heartbeat (FEHLER 10) berührt es nicht; der erlischt erst, wenn die Leitung
-wieder Flanken zeigt. Das Panel schreibt CLEAR an drei Stellen, jede ein
+wieder Flanken zeigt. Das Panel schreibt CLEAR an vier Stellen, jede ein
 2s-Halten einer Person:
 
 | Schreibt | Bedingung |
@@ -705,12 +705,30 @@ wieder Flanken zeigt. Das Panel schreibt CLEAR an drei Stellen, jede ein
 | Das Zurücksetzen von STOP | der STOP-Latch gelöst und der IOmcu meldet alle Ausgänge aus ([STOP als Not-Aus](Stop-de.md)) |
 | FAILSAFE LÖSEN, der erste der Schritte von ARM auf SERVO | ARM oder ARM + START 2s gehalten bei SAFE, während STATUS FEHLER 01 und nicht FEHLER 10 zeigt; nicht bei gedrücktem STOP, bei einem Programmierer, der einen Port hält, und ohne Link. FEHLER 01 muss innerhalb von 500ms erlöschen (`SERVO_SEQ_CLEAR_MS`), sonst enden die Schritte mit allen Ausgängen aus |
 
+| FAILSAFE LÖSEN vor dem eigenen ON einer Versorgung: AUSGANG EIN und PROG 5V EIN auf SUPPLY, die Servoversorgung und PROG 5V EIN auf RECEIVER | EIN 2s gehalten bei SAFE, während STATUS FEHLER 01 und keinen anderen Fehler zeigt; nicht bei gesetztem STOP, bei einem Programmierer, der einen Port hält, und ohne Link. FEHLER 01 muss innerhalb von 500ms erlöschen, sonst wird das ON nicht gesendet |
+
 FAILSAFE LÖSEN gibt es, weil der IOmcu in seinem Failsafe jedes ON einer
 Versorgung abweist und die Schritte von ARM PROG 5V oder den PD mini
-einschalten, bevor sie auf ARMED schalten. Es schreibt kein ARM. Jeder Ausgang
-braucht weiter sein eigenes ON oder ARM. Host-getestet in
-`test_servo_start_seq`, `test_servo_drive_ready` und
-`test_servo_rauto_seq`; das Schreiben von CLEAR im Panel ist nicht
+einschalten, bevor sie auf ARMED schalten. Es schreibt kein ARM und schaltet
+nichts ein. Jeder Ausgang braucht weiter sein eigenes ON oder ARM.
+
+Vor dem eigenen ON einer Versorgung prüft das Panel die Bedingungen am Ende
+des Haltens, in jedem Frame der Wartezeit und an einem STATUS, der direkt vor
+dem Schreiben gelesen wird. Das ON geht, sobald FEHLER 01 erloschen ist. Ein
+STOP, ein AUS, das Verlassen des Bildschirms, ein Touch-Verlust oder ein Fehler
+in der Wartezeit verwirft das ON. Fehlt eine Bedingung oder fällt sie weg,
+zeigt das Alarmband den Grund, und das ON wird nicht gesendet.
+
+Jedes CLEAR geht durch eine Funktion (`start_clear_write()`). Sie beendet ein
+EIN der DURCHLEITUNG, das noch auf die Leitung des Empfängers wartet: der
+IOmcu schließt die Leitung in seinem Failsafe, und ohne diesen Schritt folgten
+die Ausgänge dem Empfänger allein durch das CLEAR. RECEIVER zeigt dann `NICHT
+ÜBERNOMMEN: NEU TIPPEN`. Die Leitung des Empfängers öffnet von selbst wieder;
+sie ist ein Eingang. Eine laufende Durchleitung bleibt an.
+
+Host-getestet in `test_servo_start_seq`, `test_servo_drive_ready`,
+`test_servo_rauto_seq`, `test_start_clear`, `test_on_clear` und
+`test_supply_refused`; der Control-Task, der sie aufruft, ist nicht
 host-getestet.
 
 Das ARM, das das Panel bei jedem

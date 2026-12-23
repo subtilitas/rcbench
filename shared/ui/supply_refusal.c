@@ -1,0 +1,52 @@
+/**
+ * @file
+ * @brief The words for a supply's ON that did not take.  See
+ *        supply_refusal.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "supply_refusal.h"
+
+#include <stddef.h>
+
+#include "link_msg.h"
+#include "link_pages.h"
+#include "prog_supply_link.h"
+#include "ui_screen.h"
+#include "ui_text.h"
+
+const char *supply_refusal_pd(supply_link_say_t say)
+{
+    switch (say) {
+    case SUPPLY_LINK_SAY_NONE:      return NULL;
+    case SUPPLY_LINK_SAY_TRIPPED:   return TR(ALERT_PDMINI_OFF);
+    case SUPPLY_LINK_SAY_LOST:      return TR(ALERT_SUPPLY_OFF_REMOTE);
+    case SUPPLY_LINK_SAY_FAILSAFE:  return TR(ALERT_SUPPLY_REFUSED_FAILSAFE);
+    case SUPPLY_LINK_SAY_HEARTBEAT: return TR(ALERT_SUPPLY_REFUSED_BEAT);
+    case SUPPLY_LINK_SAY_REFUSED:
+    default:                        return TR(ALERT_SUPPLY_REFUSED_ON);
+    }
+}
+
+const char *supply_refusal_p5(int result, uint16_t faults)
+{
+    switch (result) {
+    case PROG_SUPPLY_LINK_NONE:
+    case PROG_SUPPLY_LINK_ACK:
+        return NULL;
+    case PROG_SUPPLY_LINK_NO_ANSWER:
+        return TR(ALERT_P5_NO_ANSWER);
+    case (int)LINK_NACK_NOT_ARMED:
+        /* The heartbeat or the link failsafe: the way out differs. */
+        return supply_link_refused_by(faults) == SUPPLY_LINK_SAY_FAILSAFE
+                   ? TR(ALERT_P5_FAILSAFE) : TR(ALERT_P5_NO_BEAT);
+    default:
+        return TR(ALERT_P5_HELD);
+    }
+}
+
+bool supply_refusal_no_beat(void)
+{
+    return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)
+           != 0u;
+}

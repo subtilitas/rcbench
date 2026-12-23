@@ -279,8 +279,8 @@ UI_TEXT(BH_SERVO_GOES, 0,
     "Outside a run, a scan of another label replaces it. A restart clears it.",
     "Außerhalb eines Laufs ersetzt ein Scan eines anderen Etiketts es. Ein Neustart löscht es.")
 UI_TEXT(BH_F_LINK_SILENT, 0,
-    "The IOmcu received no data for 200ms and switched itself to SAFE. The PD mini output is off. A panel restart or loose CAN cable can cause this. The fault bit stays set until the next ARM. If it returns, check the CAN cable.",
-    "Der IOmcu hat 200ms keine Daten empfangen und selbst auf SAFE geschaltet. Der PD-mini-Ausgang ist aus. Ursache kann ein Panel-Neustart oder ein lockeres CAN-Kabel sein. Das Fehlerbit bleibt bis zum nächsten ARM gesetzt. Tritt es erneut auf, prüfe das CAN-Kabel.")
+    "The IOmcu received no data for 200ms and switched itself to SAFE. The PD mini output is off. A panel restart or loose CAN cable can cause this. ARM clears the fault bit, and so does STOP: press it, then hold it 2s. If it returns, check the CAN cable.",
+    "Der IOmcu hat 200ms keine Daten empfangen und selbst auf SAFE geschaltet. Der PD-mini-Ausgang ist aus. Mögliche Ursache: Panel-Neustart oder lockeres CAN-Kabel. ARM löscht das Fehlerbit, ebenso STOP: drücken, dann 2s halten. Tritt es erneut auf, prüfe das CAN-Kabel.")
 UI_TEXT(BH_F_OVERCURRENT, 0,
     "Stopped due to overcurrent.",
     "Wegen Überstrom gestoppt.")
@@ -1648,6 +1648,9 @@ UI_TEXT(RXP_WHY_PPM_OLD, 31,
 UI_TEXT(RXP_WHY_NO_BUS, 31,
     "AUTO: NO BUS FOUND YET",
     "AUTO: NOCH KEIN BUS GEFUNDEN")
+UI_TEXT(RXP_WHY_CLEAR, 31,
+    "NOT TAKEN: TAP AGAIN",
+    "NICHT ÜBERNOMMEN: NEU TIPPEN")
 UI_TEXT(RXP_WHY_CRSF_OLD, 31,
     "IOMCU TOO OLD: CRSF NEEDS 4.60",
     "IOMCU ZU ALT: CRSF BRAUCHT 4.60")
@@ -10393,8 +10396,11 @@ UI_TEXT(KP_R_NO_SUPPLY, 116,
     "Cannot switch the supply. PD mini is not responding or is off.",
     "Versorgung nicht schaltbar. PD mini antwortet nicht oder ist aus.")
 UI_TEXT(KP_R_UNSAFE, 116,
-    "The IOmcu refused: its failsafe is latched. Hold ARM, then DISARM, to clear it.",
-    "Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Halte ARM, dann tippe auf DISARM, um ihn aufzuheben.")
+    "The IOmcu refused: its failsafe is latched. Press STOP, then hold it 2s to clear it.",
+    "Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Drücke STOP, dann halte STOP 2s, um ihn aufzuheben.")
+UI_TEXT(KP_R_NO_BEAT, 116,
+    "The IOmcu refused: no heartbeat (FAULT 10). Check the stop button and the heartbeat wire.",
+    "Vom IOmcu abgelehnt: kein Heartbeat (FEHLER 10). Prüfe den STOP-Taster und die Heartbeat-Leitung.")
 UI_TEXT(KP_R_NOT_PROGRAMMING, 116,
     "Port not in programming mode. CONNECT first.",
     "Port nicht im Programmiermodus. Zuerst VERBINDEN.")
@@ -10851,8 +10857,8 @@ UI_TEXT(HP_UNSAFE, 116,
     "The IOmcu refused: its failsafe is latched.",
     "Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst.")
 UI_TEXT(HP_UNSAFE_2, 116,
-    "Hold ARM, then DISARM, to clear it. A held port needs LEAVE or RELEASE PORT first.",
-    "Halte ARM, dann tippe auf DISARM. Gib belegte Ports vorher mit VERLASSEN oder PORT FREIGEBEN frei.")
+    "Press STOP, then hold it 2s to clear it. A held port stays held.",
+    "Drücke STOP, dann halte STOP 2s, um ihn aufzuheben. Ein belegter Port bleibt belegt.")
 UI_TEXT(HP_SESSION_ENDED, 116,
     "The IOmcu ended the session. The port is back in tester mode.",
     "Der IOmcu hat die Sitzung beendet. Der Port ist wieder im Testermodus.")

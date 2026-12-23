@@ -19,6 +19,7 @@
 #include "ui_card_text.h"
 #include "prog_choice.h"
 #include "prog_node.h"
+#include "supply_refusal.h"
 #include "ui_text.h"
 
 /* Last: k names the state, which no header included after it may meet. */
@@ -406,6 +407,10 @@ int kst_panel_message_lines(const kst_prog_msg_t *m,
         }
     } else if (id >= KST_PROG_MSG_REF && id - KST_PROG_MSG_REF < REF_COUNT) {
         first = k_ref[id - KST_PROG_MSG_REF];
+        if (id == KST_PROG_MSG_REF + (unsigned)LINK_KST_REF_UNSAFE
+            && supply_refusal_no_beat()) {
+            first = TX_KP_R_NO_BEAT;    /* no CLEAR lifts that */
+        }
         if (id == KST_PROG_MSG_REF + (unsigned)LINK_KST_REF_LOCKED) {
             /* Only a port with a PD mini is asked to leave in doubt. */
             second = TX_KP_M_LEAVE_SUPPLY_2;

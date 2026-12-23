@@ -33,6 +33,7 @@
 #include "settings.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
+#include "supply_refusal.h"
 #include "supply_screen.h"
 #include "ui_footer.h"
 #include "ui_screen.h"
@@ -1005,8 +1006,9 @@ static void name_failure(const char *refused)
         /* The words the control task gives the IOmcu's refusal of the
          * supply's ON (supply_link_on_ended()). */
         snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), "%s",
-                 far_line_out() ? TR(ALERT_SUPPLY_REFUSED_BEAT)
-                                : TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
+                 supply_refusal_pd(far_line_out()
+                                       ? SUPPLY_LINK_SAY_HEARTBEAT
+                                       : SUPPLY_LINK_SAY_FAILSAFE));
         s.rdy.fail = s.rdy.fail_buf;
         ui_router_set_alert(s.rdy.fail);
         s.rdy.fail_alert = ui_router_alert_number();

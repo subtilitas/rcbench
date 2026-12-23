@@ -1042,7 +1042,7 @@ Schalten den ausgelösten Failsafe des IOmcu auf.
 | `Fehlerhafte Antwort vom Servo (Code 14). Werte werden erneut ausgelesen.` | ein Versuch schlug fehl; der Code ist der des Decoders (`hitec_rx_t`) |
 | `Auslesen bei Adresse 0x32 fehlgeschlagen. Tippe auf ALLES AUSLESEN.` | jeder Versuch an einer Adresse schlug fehl |
 | `Zwei Auslesevorgänge weichen bei 0x17 ab. Lies mit ALLES AUSLESEN erneut aus.` | das zweite Lesen vor einem Schreiben weicht vom Lesen ab, aus dem der Plan entsteht ([Das zweite Lesen](#das-zweite-lesen)) |
-| `Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst.` | OPEN oder CLEAR mit UNSAFE abgelehnt |
+| `Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst.` | OPEN oder CLEAR mit UNSAFE abgelehnt; bei FEHLER 10 im Band nennt die Zeile den STOP-Taster und die Heartbeat-Leitung |
 | `Der IOmcu hat die Sitzung beendet. Der Port ist wieder im Testermodus.` | der Port ging ohne Befehl dieses Panels zurück in PWM |
 | `Keine rechtzeitige Antwort vom IOmcu. Der Vorgang ist beendet.` | ein Befehl wurde nicht innerhalb von 2000ms angenommen, oder eine Anfrage hatte nach 30.000ms kein Ergebnis |
 | `Das Netzteil hat den POWER-Befehl nicht ausgeführt. Prüfe den PD mini.` | POWER endete mit SUPPLY |

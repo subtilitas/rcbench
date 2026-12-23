@@ -1337,18 +1337,13 @@ void far_end_refused_here(void);
 void arm_write_failed(uint32_t quiet_before, const char *alert);
 
 /**
- * @brief Write CLEAR with LINK_CLEAR_MAGIC to the control page, lifting a
- *        latched failsafe.
+ * @brief Write CLEAR to the control page, lifting a latched failsafe: the
+ *        panel's only writer of it (start_clear_write()), which ends a
+ *        pass-through's ask that still waits first.  Control task only.
  * @param reply takes the answer
  * @return true when the IOmcu acknowledged
  */
-static inline bool control_clear_failsafe(link_msg_t *reply)
-{
-    const uint16_t magic = LINK_CLEAR_MAGIC;
-    return write_regs(&s_host, LINK_PAGE_CONTROL, LINK_CT_CLEAR, 1u, &magic,
-                      reply)
-           && reply->op == LINK_OP_ACK;
-}
+bool control_clear_failsafe(link_msg_t *reply);
 
 /**
  * @brief What the panel knows about a link that stopped; the link report,
@@ -1854,9 +1849,9 @@ static inline uint16_t panel_throttle_ramp(void)
 /**
  * @brief The kinds of command a screen queues for the control task.
  *
- * PANEL_CMD_CLEAR is ARM + START's FAILSAFE CLEAR
- * (servo_screen_take_clear()): CLEAR on the control page while SAFE; see
- * apply_clear_cmd().
+ * PANEL_CMD_CLEAR is a start step's FAILSAFE CLEAR, ARM + START's
+ * (servo_screen_take_clear()) or a supply's own ON (on_clear_take()): CLEAR
+ * on the control page while SAFE; see apply_clear_cmd().
  */
 typedef enum { PANEL_CMD_MOTOR = 0, PANEL_CMD_SERVO,
                PANEL_CMD_STOP, PANEL_CMD_OUTPUTS,
@@ -1905,6 +1900,14 @@ typedef struct {
      *  an ON queued before an edit on SETUP is not applied after it, even
      *  one undone since. */
     uint32_t         pdmini_edits;
+    /** @brief And how many errors had been acted on (s_errors_acted), for an
+     *  ON of the supply or the ports' 5V.  This count and pdmini_edits are
+     *  those of the frame before the ON was asked: one that waited for the
+     *  failsafe's CLEAR (on_clear.h) is refused for what came in the wait. */
+    uint32_t         errors;
+    /** @brief PANEL_CMD_CLEAR: of a supply's own ON, written with FAULT 01
+     *  alone (start_clear.h). */
+    bool             clear_alone;
     /**
      * And what the render side knew of the touch stream when it queued
      * this: how many times it had dropped the screens' gestures for a loss
@@ -2095,6 +2098,10 @@ extern atomic_uint s_supply_ons_sent;
  * @brief ONs of the supply the control task has taken, applied or dropped.
  */
 extern atomic_uint s_supply_ons_taken;
+/** @brief Errors acted on (error_act() with a step), counted by the control
+ *         task.  The servo node takes each new one as a STOP, and an ON of
+ *         a supply asked before one is not applied. */
+extern atomic_uint s_errors_acted;
 /** @brief Edits of the PD mini's wiring, counted. */
 extern atomic_uint s_pdmini_edits;
 /** @brief How many times SAVE, or a write of the settings, asked the IOmcu for

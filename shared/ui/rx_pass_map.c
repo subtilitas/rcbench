@@ -402,6 +402,7 @@ bool rxp_reason_text(const rx_pass_feed_t *f, char *buf, size_t cap)
         case RXP_R_PPM_OLD: t = TR(RXP_WHY_PPM_OLD); break;
         case RXP_R_CRSF_OLD: t = TR(RXP_WHY_CRSF_OLD); break;
         case RXP_R_NO_BUS:  t = TR(RXP_WHY_NO_BUS); break;
+        case RXP_R_CLEAR:   t = TR(RXP_WHY_CLEAR); break;
         default:            t = f->scale_old ? TR(RXP_WHY_SCALE_OLD)
                                              : TR(RXP_WHY_IDLE);
                             break;

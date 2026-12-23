@@ -19,6 +19,7 @@
 #include "link_pages.h"
 #include "prog_choice.h"
 #include "prog_node.h"
+#include "supply_refusal.h"
 #include "ui_text.h"
 
 /* Last: its layout macros and hp, the state, which no header included
@@ -927,6 +928,11 @@ int hitec_panel_message_lines(const hitec_prog_msg_t *m,
     }
     if (k_lines[m->id][0] < 0) {
         return formatted(m, out);
+    }
+    if (m->id == HITEC_PROG_MSG_UNSAFE && supply_refusal_no_beat()) {
+        /* No CLEAR lifts that: the button and the wire, not STOP. */
+        snprintf(out[0], HITEC_PANEL_LINE, "%s", TR(KP_R_NO_BEAT));
+        return 1;
     }
     for (int i = 0; i < 2; ++i) {
         if (k_lines[m->id][i] >= 0) {

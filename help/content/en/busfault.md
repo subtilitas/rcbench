@@ -66,7 +66,7 @@ The counts on the right follow the link while the screen shows. Once the IOmcu h
 
 - HOLD 2s TO RECONNECT replaces HOLD 2s TO ACKNOWLEDGE. It opens the menu on the live bench, SAFE.
 - One request without an answer takes RECONNECT back at once. The next 1s of answers offers it again.
-- RECONNECT clears nothing. A STOP that stands stays, and so does the FAULT chip. FAULT 01, the IOmcu's failsafe, clears at the next ARM.
+- RECONNECT clears nothing. A STOP that stands stays, and so does the FAULT chip. FAULT 01, the IOmcu's failsafe, clears at the next ARM, at a supply's ON held 2s or at STOP's reset.
 
 ## Leaving the screen
 

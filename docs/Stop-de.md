@@ -70,8 +70,9 @@ und `shared/ui/stop_hold.c`, auf dem Host getestet in `test_stop_latch` und
 - **Kein Link.** Antwortet kein IOmcu, prüft das Panel beim Lösen seine
   eigene Ausgangsbank und sein eigenes Modell. Es sendet kein CLEAR. Ein
   angeschlossener IOmcu, der nicht antwortet, ist wegen der ausbleibenden
-  Verbindung in den Failsafe gewechselt. Er braucht das von ARM gesendete
-  CLEAR, wie nach jedem Verbindungs-Failsafe.
+  Verbindung in den Failsafe gewechselt. Er braucht ein CLEAR, wie nach
+  jedem Verbindungs-Failsafe: das von ARM, das vor dem ON einer Versorgung oder
+  ein erneutes Lösen von STOP bei stehendem Link.
 - **FEHLER 10.** Solange STOP eingerastet ist, solange sein Lösen läuft,
   und 1000ms danach (`STOP_LATCH_GRACE_MS`), lässt das Band
   LINK_FAULT_HEARTBEAT weg:

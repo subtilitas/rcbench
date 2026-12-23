@@ -969,7 +969,7 @@ IOmcu's latched failsafe.
 | `Bad answer from the servo (code 14). Reading again.` | a try failed; the code is the decoder's (`hitec_rx_t`) |
 | `Read failed at address 0x32. Tap READ ALL.` | every try of one address failed |
 | `Two reads differ at 0x17: read again with READ ALL.` | the second read before a write differs from the read the plan is made from ([The second read](#the-second-read)) |
-| `The IOmcu refused: its failsafe is latched.` | OPEN or CLEAR refused UNSAFE |
+| `The IOmcu refused: its failsafe is latched.` | OPEN or CLEAR refused UNSAFE; with FAULT 10 in the band the line names the stop button and the heartbeat wire |
 | `The IOmcu ended the session. The port is back in tester mode.` | the port went back to PWM with no command of this panel |
 | `No answer from the IOmcu in time. The operation ended.` | a command not taken within 2000ms, or a request without an outcome within 30,000ms |
 | `The supply did not execute the POWER request. Check the PD mini.` | POWER ended with SUPPLY |

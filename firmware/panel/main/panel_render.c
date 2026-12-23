@@ -25,6 +25,7 @@
 #include "knob.h"
 #include "knob_task.h"
 #include "dial_panel.h"
+#include "on_clear.h"
 #include "panel_dial.h"
 #include "panel_snode.h"
 #include "panel_srv.h"
@@ -660,6 +661,13 @@ void knob_apply(const knob_turn_t *turn, bool frame_lost,
  */
 uint32_t s_render_resets;
 
+/** @brief The counts an ON of a supply is held against, as the frame before
+ *         it was asked left them. */
+typedef struct {
+    unsigned edits;   /**< s_pdmini_edits */
+    unsigned errors;  /**< s_errors_acted */
+} on_counts_t;
+
 void flush_screen_commands(uint32_t stops_now)
 {
     const uint32_t loss_gen = atomic_load(&s_loss_gen);
@@ -743,6 +751,18 @@ void flush_screen_commands(uint32_t stops_now)
      * s_supply_set_mv. */
     publish_supply_levels();
     atomic_store(&s_supply_adopt_done, adopt);
+    /* FAILSAFE CLEAR ahead of a supply's own ON: the same command, for
+     * FAULT 01 alone.  The ON follows once STATUS reads clear. */
+    if (on_clear_take()) {
+        panel_cmd_t pc = { .kind = PANEL_CMD_CLEAR, .clear_alone = true,
+                           .stops = stops_now,
+                           .lets_go = atomic_load(&s_lets_go),
+                           .resets = s_render_resets,
+                           .loss_gen = loss_gen,
+                           .consumed_seq = consumed };
+        send_cmd(&pc);
+    }
+    static on_counts_t before;   /* app_main only */
     supply_cmd_t sc;
     if (supply_screen_poll_cmd(&sc)) {
         if (sc.on) {
@@ -752,7 +772,8 @@ void flush_screen_commands(uint32_t stops_now)
                            .stops = stops_now,
                            .supply_offs = atomic_load(&s_supply_offs),
                            .resets = s_render_resets,
-                           .pdmini_edits = atomic_load(&s_pdmini_edits),
+                           .pdmini_edits = before.edits,
+                           .errors = before.errors,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
         send_cmd(&pc);
@@ -771,10 +792,17 @@ void flush_screen_commands(uint32_t stops_now)
         panel_cmd_t pc = { .kind = PANEL_CMD_PROG5V, .prog5v = p5,
                            .stops = stops_now,
                            .prog5v_offs = atomic_load(&s_prog5v_offs),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
         send_cmd(&pc);
+    }
+    /* What an ON of a later frame is held against: not moved while one
+     * waits for its CLEAR. */
+    if (!supply_screen_on_waits() && !prog5v_box_on_waits()) {
+        before.edits  = atomic_load(&s_pdmini_edits);
+        before.errors = atomic_load(&s_errors_acted);
     }
 }
 

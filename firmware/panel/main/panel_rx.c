@@ -36,6 +36,7 @@
 #include "rx_pass_map.h"
 #include "rxbus_set.h"
 #include "settings.h"
+#include "start_clear.h"
 
 /** @brief The receiver pages' module (4.51).  Control task only. */
 rx_link_t s_rx_link;
@@ -139,6 +140,27 @@ static uint32_t s_fresh_gen;
 /** @brief The panel's stop edge, for rx_pass() to carry to the line after the
  *         pass's asks.  Control task only. */
 static bool s_stop_edge;
+
+/**
+ * @brief One register of the control page, as start_clear_send_t.
+ * @param ctx   The link_msg_t that takes the answer.
+ * @param reg   The register.
+ * @param value Its value.
+ * @return true when the IOmcu acknowledged.
+ */
+static bool send_clear(void *ctx, uint8_t reg, uint16_t value)
+{
+    link_msg_t *reply = (link_msg_t *)ctx;
+
+    return write_regs(&s_host, LINK_PAGE_CONTROL, reg, 1u, &value, reply)
+           && reply->op == LINK_OP_ACK;
+}
+
+/* Here, with the pass-through's module: no CLEAR goes past its ask. */
+bool control_clear_failsafe(link_msg_t *reply)
+{
+    return start_clear_write(&s_rxp_link, send_clear, reply);
+}
 
 __attribute__((noinline)) void rx_urgent(bool link_up)
 {

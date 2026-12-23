@@ -640,7 +640,7 @@ holds.
 One thing clears it: a write of 0x5AFE to CLEAR on the control page. The
 same write leaves the link failsafe (FAULT 01). It does not touch the
 heartbeat's fault (FAULT 10), which clears only when the line edges again.
-The panel writes CLEAR in three places, each an operator's 2s hold:
+The panel writes CLEAR in four places, each an operator's 2s hold:
 
 | Writer | Condition |
 | --- | --- |
@@ -648,11 +648,29 @@ The panel writes CLEAR in three places, each an operator's 2s hold:
 | STOP's reset | the STOP latch released and the IOmcu reporting every output off ([STOP as an emergency stop](Stop.md)) |
 | FAILSAFE CLEAR, the first of ARM's steps on SERVO | ARM or ARM + START held 2s on a SAFE bench while STATUS shows FAULT 01 and not FAULT 10; not while a pressed STOP stands, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms (`SERVO_SEQ_CLEAR_MS`), or the steps end with every output off |
 
+| FAILSAFE CLEAR ahead of a supply's own ON: OUTPUT ON and PROG 5V ON on SUPPLY, the servo supply and PROG 5V ON on RECEIVER | the ON held 2s on a SAFE bench while STATUS shows FAULT 01 and no other fault; not while a STOP is latched, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms, or the ON is not sent |
+
 FAILSAFE CLEAR exists because the IOmcu refuses every supply's ON in its
 failsafe, and ARM's steps switch PROG 5V or the PD mini on before they arm.
-It writes no ARM. Each output still needs its own ON or ARM. Host-tested in
-`test_servo_start_seq`, `test_servo_drive_ready` and
-`test_servo_rauto_seq`; the panel's write of CLEAR is not host-tested.
+It writes no ARM and switches nothing on. Each output still needs its own ON
+or ARM.
+
+Ahead of a supply's own ON the panel checks the conditions at the end of the
+hold, on every frame of the wait, and against a STATUS read directly before
+the write. The ON goes once FAULT 01 reads clear. A STOP, an OFF, leaving the
+screen, a touch loss or an error in the wait drops the ON. A condition that is
+missing or lost shows its reason in the alert band, and the ON is not sent.
+
+Every CLEAR goes through one function (`start_clear_write()`). It ends a
+PASS-THROUGH ON that still waits for the receiver's line: the IOmcu closes
+the line in its failsafe, and without this the outputs would follow the
+receiver by the CLEAR alone. RECEIVER then shows `NOT TAKEN: TAP AGAIN`. The
+receiver's line opens again by itself; it is an input. A pass-through that
+already runs stays on.
+
+Host-tested in `test_servo_start_seq`, `test_servo_drive_ready`,
+`test_servo_rauto_seq`, `test_start_clear`, `test_on_clear` and
+`test_supply_refused`; the control task that calls them is not host-tested.
 
 The ARM the panel writes at every 50ms poll while the
 bench is ARMED carries no CLEAR, so it never brings a latched IOmcu back.
