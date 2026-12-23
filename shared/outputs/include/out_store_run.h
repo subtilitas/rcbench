@@ -62,6 +62,16 @@ extern "C" {
 #define OUT_STORE_GAP_WAIT_MS  1000u
 
 /**
+ * @brief From an attempt that read back wrong to the next, ms.
+ *
+ * A save that fails is then under way for OUT_STORE_SETTLE_MS and two of
+ * these, 1400ms at least.  For that long STATUS says no failure, and the
+ * panel, which reads STATUS about every 500ms, sees the bit rise again and
+ * says it again.
+ */
+#define OUT_STORE_RETRY_MS  500u
+
+/**
  * @brief How many sectors the store spans, so a caller reclaiming at boot can
  * bound its loop by the store's shape rather than by the flash answering.
  */
@@ -120,6 +130,7 @@ typedef struct {
     int         keep_sector;
     bool        reclaim_wanted; /**< a sector may be worth erasing          */
     out_store_save_t save;     /**< the save's attempts and outcome         */
+    uint32_t    lost_ms;       /**< when an attempt was last lost, ms       */
     uint32_t    erase_us;      /**< how long the last erase's window was    */
     uint32_t    program_us;    /**< how long the last program's window was  */
     union {
@@ -188,9 +199,10 @@ out_store_step_t out_store_run_tick(out_store_run_t *r, uint32_t quiet_ms,
 bool out_store_run_reclaim(out_store_run_t *r, uint32_t quiet_ms);
 
 /**
- * @brief Whether the last save that ended has failed.
+ * @brief Whether the last save has failed and no other is under way.
  *
- * STATUS carries it as LINK_FAULT_STORE_OFF.
+ * STATUS carries it as LINK_FAULT_STORE_OFF.  A save asked for takes it back
+ * until its own outcome: a failure shows again after 1400ms at the earliest.
  *
  * @param r  The store.
  * @return true while the configuration in use is known not to be in flash.

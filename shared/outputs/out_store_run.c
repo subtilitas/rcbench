@@ -174,7 +174,7 @@ void out_store_run_save(out_store_run_t *r, const out_store_t *cfg,
 static out_store_step_t attempt_lost(out_store_run_t *r, out_store_verdict_t v,
                                      uint32_t now_ms)
 {
-    (void)now_ms;
+    r->lost_ms = now_ms;
     if (v != OUT_STORE_SAVE_FAILED) {
         return OUT_STORE_BAD;
     }
@@ -196,6 +196,11 @@ out_store_step_t out_store_run_tick(out_store_run_t *r, uint32_t quiet_ms,
      */
     const uint32_t waited = (uint32_t)(now_ms - r->asked_ms);
     if (waited < OUT_STORE_SETTLE_MS) {
+        return OUT_STORE_IDLE;
+    }
+    /* After an attempt that read back wrong, not at once. */
+    if (r->save.tries != 0u
+        && (uint32_t)(now_ms - r->lost_ms) < OUT_STORE_RETRY_MS) {
         return OUT_STORE_IDLE;
     }
     /*
@@ -296,7 +301,7 @@ bool out_store_run_reclaim(out_store_run_t *r, uint32_t quiet_ms)
 
 bool out_store_run_failed(const out_store_run_t *r)
 {
-    return r->save.failed;
+    return r->save.failed && !r->pending;
 }
 
 bool out_store_run_holds_supply(const out_store_run_t *r,

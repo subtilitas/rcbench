@@ -153,7 +153,7 @@ TEST_CASE(a_save_is_what_a_restart_brings_back)
     CHECK_EQ(step(), OUT_STORE_IDLE);
 }
 
-TEST_CASE(a_lost_attempt_is_made_again)
+TEST_CASE(a_lost_attempt_is_made_again_500ms_later)
 {
     fresh();
     CHECK_EQ(save(1u), OUT_STORE_WROTE);
@@ -165,7 +165,9 @@ TEST_CASE(a_lost_attempt_is_made_again)
     CHECK(R.pending && !out_store_run_failed(&R));
     CHECK_EQ(restart(), 1);
     s_stuck = 0u;
+    const uint32_t t1 = s_now;
     CHECK_EQ(step(), OUT_STORE_WROTE);
+    CHECK_EQ(s_now - t1, OUT_STORE_RETRY_MS);
     CHECK_EQ(restart(), 2);
     CHECK_EQ(s_programs, 3u);
 }
@@ -213,6 +215,24 @@ TEST_CASE(the_set_up_in_flash_in_use_again_ends_the_failure)
     /* And what failed is asked for in earnest again. */
     ask(2u);
     CHECK(R.pending);
+}
+
+TEST_CASE(a_failure_is_said_again_only_after_1400ms)
+{
+    fresh();
+    s_no_program = true;
+    CHECK_EQ(save(2u), OUT_STORE_FAILED);
+    const uint32_t t0 = s_now;
+    ask(2u);
+    CHECK(R.pending);
+    CHECK(!out_store_run_failed(&R));       /* under way: not failed */
+    unsigned under_way = 0u;
+    while (!out_store_run_failed(&R) && under_way < 5000u) {
+        (void)out_store_run_tick(&R, QUIET, ++s_now);
+        ++under_way;
+    }
+    CHECK(out_store_run_failed(&R));
+    CHECK_EQ(s_now - t0, 1400u);
 }
 
 /** The passes of f_program, then one byte wrong for the read-back alone. */
@@ -391,10 +411,11 @@ TEST_CASE(a_busy_bus_holds_a_save_1000ms_at_most)
 int main(void)
 {
     RUN(a_save_is_what_a_restart_brings_back);
-    RUN(a_lost_attempt_is_made_again);
+    RUN(a_lost_attempt_is_made_again_500ms_later);
     RUN(a_new_request_after_a_lost_attempt_has_every_attempt);
     RUN(three_wrong_records_are_a_failed_save);
     RUN(the_set_up_in_flash_in_use_again_ends_the_failure);
+    RUN(a_failure_is_said_again_only_after_1400ms);
     RUN(a_good_record_read_wrong_once_is_a_good_save);
     RUN(a_sector_that_does_not_erase_ends_the_save);
     RUN(a_spare_sector_is_erased_once);
