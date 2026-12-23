@@ -279,6 +279,9 @@ rcbench_suite(rx_link_ppm)
 rcbench_suite(rx_pass_shown)
 rcbench_suite(rx_frames)
 rcbench_suite(rx_pass_sumd)
+# CRSF on the PWM outputs: the IOmcu's page and the panel's end.
+rcbench_suite(rx_pass_crsf)
+rcbench_suite(rx_pass_crsf_link)
 # The bytes a pass decodes at most: catching up, silence and stops.
 rcbench_suite(rx_pass_bound)
 rcbench_suite(rx_frames_page)

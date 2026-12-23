@@ -55,6 +55,8 @@ DURCHLEITUNG gibt Empfängerkanäle an die Servo-PWM-Ausgänge, die du auf dem R
 
 Die Wahl bleibt nach einem Neustart erhalten. Bei ARMED lässt sie sich nicht ändern: Schalte erst auf SAFE. Zeigt der Reiter `Kein Ausgang steht auf SERVO PWM.`, tippe OUTPUTS ÖFFNEN an und belege dort zuerst den Ausgang des Servos.
 
+DURCHLEITUNG nimmt S.BUS, SUMD, CRSF und PPM. Bei AUTO wähle zuerst den Bus des Empfängers. CRSF braucht einen IOmcu ab Link 4.60; bei einem älteren sagt die Fußzeile `IOMCU ZU ALT: CRSF BRAUCHT 4.60`. Bei CRSF und PPM folgen die Ausgänge dem, was der Empfänger im Failsafe sendet. Stelle ihn so ein, dass er nichts sendet: der Puls endet dann bei CRSF 250ms und bei PPM 100ms nach dem letzten Frame.
+
 ## Servoversorgung
 
 ![Die Servoversorgung an, der Prüfstand ARMED von RECEIVER aus](view:analyser-sup-on-armed-raw-rbmod)

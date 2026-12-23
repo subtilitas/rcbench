@@ -231,6 +231,9 @@ typedef enum {
  * LINK_MINOR_RX_FRAMES), and IDENTITY reports LINK_CAP_RX_FRAMES; an older
  * IOmcu refuses the bit with LINK_RX_REF_BUS and the pages with
  * LINK_NACK_BAD_PAGE.
+ * From 4.60 RX_PASS decodes CRSF, bus 3 (LINK_MINOR_RX_PASS_CRSF); an older
+ * IOmcu refuses ENABLE 1 on it with LINK_NACK_BAD_VALUE, and the panel does
+ * not ask it.
  * An IOmcu never asks the panel's minor; a page an older panel does not
  * know is a page it never writes.
  *
@@ -243,13 +246,14 @@ typedef enum {
  * major change; it is a new page.
  */
 #define LINK_PROTOCOL_MAJOR 4u
-/** @brief The minor this build speaks: 59, with the frames decoded on the IOmcu
- *         (LINK_MINOR_RX_FRAMES) after the PPM bus in RX_PASS
+/** @brief The minor this build speaks: 60, with CRSF in RX_PASS
+ *         (LINK_MINOR_RX_PASS_CRSF) after the frames decoded on the IOmcu
+ *         (LINK_MINOR_RX_FRAMES, 59), the PPM bus in RX_PASS
  *         (LINK_MINOR_RX_PASS_PPM, 58), the PPM bus of RX_CTL
  *         (LINK_MINOR_RX_PPM, 57), the S.BUS scale (LINK_MINOR_SBUS_SCALE,
  *         56), RX_PASS (LINK_MINOR_RX_PASS, 55) and the RX_CTL operation
  *         REFORMAT (LINK_MINOR_RX_REFORMAT, 54). */
-#define LINK_PROTOCOL_MINOR 59u
+#define LINK_PROTOCOL_MINOR 60u
 
 /**
  * @brief The first minor whose IDENTITY page has register 9,

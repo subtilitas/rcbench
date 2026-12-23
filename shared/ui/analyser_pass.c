@@ -187,21 +187,10 @@ gfx_rect_t analyser_pass_switch_rect(void)
 }
 
 /**
- * @brief Whether the IOmcu decodes bus @p bus.
- * @param bus An rxbus_id_t.
- * @return true for S.BUS, SUMD and PPM.
- */
-static bool bus_ok(uint8_t bus)
-{
-    return bus == (uint8_t)RXBUS_SBUS || bus == (uint8_t)RXBUS_SUMD
-           || bus == (uint8_t)RXBUS_PPM;
-}
-
-/**
  * @brief ON: the refusal that stands in the way, or 0.
  * @param bus The bus chosen.
  * @return 0 for none, 1 not linked, 2 armed, 3 a bus the IOmcu does not decode,
- *         4 PPM with an IOmcu before 4.58.
+ *         4 PPM with an IOmcu before 4.58, 5 CRSF with one before 4.60.
  */
 static int refusal(uint8_t bus)
 {
@@ -213,10 +202,13 @@ static int refusal(uint8_t bus)
     if (!rxp_ui_editable()) {
         return 2;
     }
-    if (!bus_ok(bus)) {
+    if (!rxbus_on_outputs((rxbus_id_t)bus)) {
         return 3;
     }
-    return (bus == (uint8_t)RXBUS_PPM && f->ppm_old) ? 4 : 0;
+    if (bus == (uint8_t)RXBUS_PPM && f->ppm_old) {
+        return 4;
+    }
+    return (bus == (uint8_t)RXBUS_CRSF && f->crsf_old) ? 5 : 0;
 }
 
 /**
@@ -343,9 +335,9 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
         if (in && touch_event_is_tap_up(evt)) {
             /* A refusal is also posted as an ON: the link module ends the
              * ask at once with the reason (RXP_R_ARMED, RXP_R_REFUSED,
-             * RXP_R_PPM_OLD) and writes nothing to the IOmcu, and the
-             * footer names it.  With no link or no page the footer names
-             * that itself. */
+             * RXP_R_PPM_OLD, RXP_R_CRSF_OLD) and writes nothing to the
+             * IOmcu, and the footer names it.  With no link or no page the
+             * footer names that itself. */
             switch (refusal(bus)) {
             case 0:
                 rx_pass_cmd_on(port, bus);
@@ -359,6 +351,10 @@ bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus)
                 break;
             case 4:
                 ui_action_refused(TR(RXP_REFUSE_PPM_OLD));
+                rx_pass_cmd_on(port, bus);
+                break;
+            case 5:
+                ui_action_refused(TR(RXP_REFUSE_CRSF_OLD));
                 rx_pass_cmd_on(port, bus);
                 break;
             default:

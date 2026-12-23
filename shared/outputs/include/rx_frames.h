@@ -16,6 +16,7 @@
  * | a second one asks on S.BUS or PPM, or for another bus than the one decoded | goes on as it was; the ask is refused, since a fresh start would take the frames from the first |
  * | a byte with a parity or framing error, or after a loss | drops the frame in progress, once for each taker |
  * | a frame with a wrong tail or CRC; on PPM also a glitch or a missed edge | dropped, once for each taker |
+ * | on CRSF, which ends a frame by its length alone: the bytes held began the bus's silence (rxbus_silent_ms()) ago | dropped, not counted: a whole frame among them is older than the silence.  S.BUS and SUMD end such a frame by their own gap, PPM by its sync slot |
  * | a taker leaves (rx_frames_off()) | goes on for the other; without one it ends and bytes are ignored |
  * | the line's session changes (rx_frames_line()) | starts fresh on the line's bus |
  *
@@ -92,6 +93,8 @@ typedef struct {
                                   decoder started, stopped at 65535: each
                                   ended the frame in progress                */
     uint32_t      last_ms;   /**< the clock of the last byte                 */
+    uint32_t      begun_ms;  /**< when the first of the bytes the CRSF decoder
+                                  holds arrived                              */
     uint32_t      lag_ms;    /**< how far behind the line the last step left
                                   the decoder, ms; 0 with no byte waiting.
                                   Silence and ages are judged at the clock

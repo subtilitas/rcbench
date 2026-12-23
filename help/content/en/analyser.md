@@ -55,6 +55,8 @@ PASS-THROUGH sends receiver channels to the servo PWM outputs you choose on the 
 
 The choice is kept after a restart. On an ARMED bench it cannot be changed: switch to SAFE first. If the tab says `No output is set to SERVO PWM.`, tap OPEN OUTPUTS and bind the servo's output there first.
 
+PASS-THROUGH takes S.BUS, SUMD, CRSF and PPM. With AUTO, choose the receiver's bus first. CRSF needs an IOmcu of link 4.60 or later; with an older one the footer says `IOMCU TOO OLD: CRSF NEEDS 4.60`. On CRSF and PPM the outputs follow whatever the receiver sends in its failsafe. Set the receiver to send nothing: the pulse then ends 250ms after the last frame on CRSF, 100ms on PPM.
+
 ## Servo supply
 
 ![The servo supply on, the bench ARMED from RECEIVER](view:analyser-sup-on-armed-raw-rbmod)

@@ -47,6 +47,8 @@ extern "C" {
 #define RXP_LINK_MINOR LINK_MINOR_RX_PASS
 /** @brief The protocol minor whose page decodes the PPM bus. */
 #define RXP_LINK_MINOR_PPM LINK_MINOR_RX_PASS_PPM
+/** @brief The protocol minor whose page decodes the CRSF bus. */
+#define RXP_LINK_MINOR_CRSF LINK_MINOR_RX_PASS_CRSF
 /** @brief RX_PASS is read this often while it is asked for or runs, ms. */
 #define RXP_LINK_STATUS_MS 100u
 /** @brief RX_PASS is read this often otherwise, ms. */
@@ -87,6 +89,8 @@ typedef enum {
     RXP_R_PPM_OLD,  /**< ON on the PPM bus with an IOmcu that has the page
                          but not PPM in it (before 4.58): refused at once,
                          nothing is written                                 */
+    RXP_R_CRSF_OLD, /**< ON on the CRSF bus with an IOmcu that has the page
+                         but not CRSF in it (before 4.60): the same         */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -119,6 +123,7 @@ typedef struct {
     bool     ppm_old;   /**< the IOmcu has the page but its RX_PASS does not
                              decode PPM (before 4.58): an ON on that bus is
                              refused and nothing is written              */
+    bool     crsf_old;  /**< the same for CRSF (before 4.60)             */
     bool     armed;     /**< the bench was ARMED at the last service call:
                              ENABLE 1 and map changes wait for SAFE       */
     bool     armed_own; /**< the bench is ARMED and the receiver asked the
@@ -153,6 +158,7 @@ typedef struct {
     bool     ends_armed;   /**< the bench was ARMED when they were asked   */
     bool     scale_ok;     /**< the IOmcu takes the scale (4.56 or later)  */
     bool     ppm_ok;       /**< its page decodes PPM (4.58 or later)       */
+    bool     crsf_ok;      /**< and CRSF (4.60 or later)                   */
     uint8_t  scale;        /**< the S.BUS scale the panel holds, an
                                 sbus_scale_t                                 */
     uint8_t  on_scale;     /**< the scale the ask was taken with: the scale

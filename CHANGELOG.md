@@ -6,6 +6,15 @@ history is in git.
 
 ## Unreleased
 
+- RX>PWM drives servo outputs from CRSF receivers (ExpressLRS, TBS Crossfire), link
+  4.60: `RX_PASS` takes `ENABLE` 1 with the line on CRSF, bus 3, where it answered
+  `BAD_VALUE`. The rules are those of the other buses: 3 good channels frames before a
+  pulse, HOLD on a wrong CRC, no pulse from 250ms without a channels frame, off after
+  STOP. A link report is no channels frame. With an IOmcu before 4.60 the panel asks
+  nothing and names the reason (`IOMCU TOO OLD: CRSF NEEDS 4.60`).
+- IOmcu, CRSF: bytes the decoder has held for 250ms are dropped. After a wrong length
+  byte it could hold 2 whole frames over a silence and give them out with the first new
+  bytes, on RECEIVER as new frames.
 - CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
   (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
   in jobs of their own. A pull request builds the firmware images its changes can reach

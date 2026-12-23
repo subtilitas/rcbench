@@ -448,12 +448,9 @@ uint8_t rx_pass_write(rx_pass_t *p, uint8_t off, uint8_t n,
     if ((on || map_change) && c->armed) {
         return LINK_NACK_BUSY;
     }
-    /* The IOmcu decodes S.BUS, SUMD and PPM only (PPM since 4.58), whatever
-     * buses the panel decodes; the scale is S.BUS's. */
-    if (on && (!c->line_run
-               || (c->bus != (uint8_t)RXBUS_SBUS
-                   && c->bus != (uint8_t)RXBUS_SUMD
-                   && c->bus != (uint8_t)RXBUS_PPM)
+    /* The buses of the outputs only, whatever buses the panel decodes; the
+     * scale is S.BUS's. */
+    if (on && (!c->line_run || !rxbus_on_outputs((rxbus_id_t)c->bus)
                || (scale != 0u && c->bus != (uint8_t)RXBUS_SBUS)
                || !rx_frames_on(&p->mem, RX_FRAMES_PASS, c->bus, scale))) {
         return LINK_NACK_BAD_VALUE;

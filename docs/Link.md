@@ -137,7 +137,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.59. The
+IOmcu transmits only in answer to a request. Protocol version 4.60. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -317,7 +317,7 @@ BAD_VALUE ([S.BUS output](#sbus-output)).
 From 4.54 RX_CTL takes the operation REFORMAT: the held port's line changes
 bus and the pin stays with the page ([Receiver bus on a programming port](LinkRx.md)); an older IOmcu
 refuses it with BAD_VALUE.
-From 4.55 RX_PASS (0x4B) decodes S.BUS or SUMD (and, from 4.58, PPM) on the IOmcu and drives PWM
+From 4.55 RX_PASS (0x4B) decodes S.BUS or SUMD (from 4.58 also PPM, from 4.60 also CRSF) on the IOmcu and drives PWM
 outputs from the receiver's channels; an IOmcu before 4.55 and boards 3 and 4
 refuse it with BAD_PAGE ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)).
 From 4.56 the S.BUS count-to-pulse scale ([Receivers: Scale](Receivers.md#scale))
@@ -338,6 +338,10 @@ and the decoder's counters. The IOmcu of boards 1 and 2 reports
 `LINK_CAP_RX_FRAMES` (bit 13). An IOmcu before 4.59 refuses the bit with the
 refusal `BUS` and the pages with BAD_PAGE
 ([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)).
+From 4.60 RX_PASS decodes CRSF, bus 3, and drives the mapped PWM outputs from its
+channels ([CRSF on the PWM outputs](LinkRx.md#crsf-on-the-pwm-outputs-from-460)).
+An IOmcu before 4.60 refuses `ENABLE` 1 on it with BAD_VALUE, and the panel does
+not ask it.
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 

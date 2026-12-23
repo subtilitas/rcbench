@@ -164,6 +164,7 @@ void rx_pass_link_came_up(rx_pass_link_t *l, uint16_t minor, uint16_t caps)
                   && (caps & (uint16_t)LINK_CAP_RECEIVER) != 0u;
     l->scale_ok = l->has_page && minor >= LINK_MINOR_SBUS_SCALE;
     l->ppm_ok = l->has_page && minor >= RXP_LINK_MINOR_PPM;
+    l->crsf_ok = l->has_page && minor >= RXP_LINK_MINOR_CRSF;
     l->known = false;
     l->tries = 0u;
     l->poll_now = true;
@@ -296,9 +297,7 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
     }
     l->want_ends = want_ends;
     if (cmd == 1u && (l->stop_count == NULL
-                      || (bus != (uint8_t)RXBUS_SBUS
-                          && bus != (uint8_t)RXBUS_SUMD
-                          && bus != (uint8_t)RXBUS_PPM))) {
+                      || !rxbus_on_outputs((rxbus_id_t)bus))) {
         /* No count of STOPs to hold the ON against, or a bus the IOmcu does
          * not decode (it would refuse ENABLE 1): nothing is enabled. */
         refuse_on(l, RXP_R_REFUSED);
@@ -313,6 +312,9 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
     } else if (cmd == 1u && bus == (uint8_t)RXBUS_PPM && !l->ppm_ok) {
         /* An IOmcu before 4.58 refuses bus 7 in ENABLE: it is not asked. */
         refuse_on(l, RXP_R_PPM_OLD);
+    } else if (cmd == 1u && bus == (uint8_t)RXBUS_CRSF && !l->crsf_ok) {
+        /* And one before 4.60 refuses bus 3. */
+        refuse_on(l, RXP_R_CRSF_OLD);
     } else if (cmd == 1u) {
         l->want_on = true;
         l->on_gen = l->stop_count();
@@ -385,6 +387,7 @@ static void read_status(rx_pass_link_t *l, uint32_t now_ms,
         l->has_page = false;
         l->scale_ok = false;
         l->ppm_ok = false;
+        l->crsf_ok = false;
         l->known = false;
         l->fed_may = 0u;
         drop(l, RXP_R_REFUSED);
@@ -707,6 +710,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out)
     out->scale_old = l->up && l->has_page && !l->scale_ok
                      && (l->want_on ? scale_for(l, l->bus) : l->scale) != 0u;
     out->ppm_old = l->up && l->has_page && !l->ppm_ok;
+    out->crsf_old = l->up && l->has_page && !l->crsf_ok;
     out->armed = l->armed;
     out->armed_own = l->armed && l->own;
     out->unconfirmed = rx_pass_link_unconfirmed(l);

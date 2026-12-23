@@ -332,20 +332,26 @@ static uint8_t cmd(link_rx_op_t op, unsigned bus)
     return nack;
 }
 
+/* The bus's silence, ms: 100, on CRSF 250. */
+static uint32_t silence(void)
+{
+    return rxbus_silent_ms(g_bus);
+}
+
 /* What holds after every pass, whatever waits in the ring: no pulse and no
- * FAILSAFE from 200ms after the frame it rests on, and no return to LIVE on a
- * frame that ended 100ms ago or longer. */
+ * FAILSAFE from twice the silence after the frame it rests on, and no return to
+ * LIVE on a frame that ended the silence ago or longer. */
 static void check_age(unsigned was)
 {
     const unsigned is = pass_reg(LINK_RP_STATE);
     const uint32_t good = ms_of() - g_pass.last_good_ms;
 
     if (is == LINK_RXP_LIVE || is == LINK_RXP_HOLD) {
-        CHECK(good < 200u);
-        CHECK(good < 100u || was == LINK_RXP_LIVE || was == LINK_RXP_HOLD);
+        CHECK(good < 2u * silence());
+        CHECK(good < silence() || was == LINK_RXP_LIVE || was == LINK_RXP_HOLD);
     }
     if (is == LINK_RXP_FAILSAFE) {
-        CHECK(ms_of() - g_pass.last_frame_ms < 200u);
+        CHECK(ms_of() - g_pass.last_frame_ms < 2u * silence());
     }
 }
 
@@ -639,12 +645,16 @@ static const struct { rxbus_id_t bus; uint64_t period; } k_bus[] = {
     { RXBUS_SBUS, 14000000u },
     { RXBUS_SUMD, 10000000u },
     { RXBUS_PPM, 22500000u },
+    { RXBUS_CRSF, 6666667u },
 };
+#define BUSES (sizeof(k_bus) / sizeof(k_bus[0]))
 
-/* The pass-through LIVE on bus @p b, the bank armed. */
+/* The pass-through LIVE on bus @p b, the bank armed.  CRSF as the panel opens
+ * it: beside the page of the newest frame. */
 static void live(unsigned b)
 {
-    line_fresh(k_bus[b].bus, k_bus[b].period, 0u);
+    line_fresh(k_bus[b].bus, k_bus[b].period,
+               k_bus[b].bus == RXBUS_CRSF ? LINK_RX_BUS_FRAMES : 0u);
     enable();
     outputs_arm_roles(&g_bank, OUT_ROLE_BIT(OUT_ROLE_SURFACE), ms_of());
     for (unsigned t = 0u; t < 400u; ++t) {
@@ -656,7 +666,7 @@ static void live(unsigned b)
 
 TEST_CASE(a_live_line_stays_live_through_any_stall_the_ring_holds)
 {
-    for (unsigned b = 0u; b < 4u; ++b) {
+    for (unsigned b = 0u; b < BUSES; ++b) {
         for (unsigned ms = 5u; ms <= 170u; ms += 15u) {
             if (k_bus[b].bus == RXBUS_SUMD && ms > 165u) {
                 continue;               /* SUMD's ring holds 178ms of bytes */
@@ -676,13 +686,13 @@ TEST_CASE(a_live_line_stays_live_through_any_stall_the_ring_holds)
 }
 
 /* The receiver dies at any point of a period, with no stall and with one that
- * ends before, at and after the timeout: SILENT comes 100ms after the last
- * frame's end, or as soon as what waited is read. */
-TEST_CASE(a_dead_line_is_silent_100ms_after_its_last_frame)
+ * ends before, at and after the timeout: SILENT comes the bus's silence after
+ * the last frame's end, or as soon as what waited is read. */
+TEST_CASE(a_dead_line_is_silent_the_timeout_after_its_last_frame)
 {
     static const unsigned k_stall[] = { 0u, 20u, 60u, 95u, 110u, 150u };
 
-    for (unsigned b = 0u; b < 4u; ++b) {
+    for (unsigned b = 0u; b < BUSES; ++b) {
         for (unsigned s = 0u; s < 6u; ++s) {
             for (unsigned at = 0u; at < 23u; at += 3u) {
                 uint64_t due;
@@ -693,15 +703,15 @@ TEST_CASE(a_dead_line_is_silent_100ms_after_its_last_frame)
                 g_die = g_ns + at * 1000000u;
                 pass(1000u);
                 if (k_stall[s] != 0u) {
-                    pass(k_stall[s] * 1000u);
+                    pass((k_stall[s] + silence() - 100u) * 1000u);
                 }
                 end = g_ns;
                 if (waiting() == 0u
-                    && ms_of() - g_pass.last_good_ms >= 100u) {
+                    && ms_of() - g_pass.last_good_ms >= silence()) {
                     /* Read to its end in the pass that found it dead. */
                     CHECK_EQ(pass_reg(LINK_RP_STATE), LINK_RXP_SILENT);
                 }
-                while (pass_reg(LINK_RP_STATE) == LINK_RXP_LIVE && n < 300u) {
+                while (pass_reg(LINK_RP_STATE) == LINK_RXP_LIVE && n < 500u) {
                     pass(1000u);
                     ++n;
                 }
@@ -711,7 +721,7 @@ TEST_CASE(a_dead_line_is_silent_100ms_after_its_last_frame)
                 due = (uint64_t)(g_pass.last_good_ms - g_ms0) * 1000000u;
                 CHECK(due <= g_done_ns + 1000000u);
                 CHECK(due + 25000000u >= g_done_ns);
-                due += 100000000u;
+                due += silence() * 1000000ull;
                 CHECK(g_ns + 1000000u >= due);
                 CHECK(g_ns <= (due > end ? due + 2000000u
                                          : end + 32u * 1000000u));
@@ -720,27 +730,30 @@ TEST_CASE(a_dead_line_is_silent_100ms_after_its_last_frame)
     }
 }
 
-/* 2 frames, 120ms of silence, frames again, all read after one stall: the run
+/* 2 frames, the silence and 20ms more, frames again, all read after one stall: the run
  * of good frames starts again after the gap, as it does with no stall. */
 TEST_CASE(a_gap_on_the_line_ends_the_run_of_good_frames_inside_a_backlog)
 {
-    for (unsigned stall = 0u; stall < 2u; ++stall) {
+    for (unsigned i = 0u; i < 4u; ++i) {
+        const unsigned stall = i % 2u;
         unsigned good = 0u;
+        uint64_t again;                 /* when frame 2 starts, ns */
 
-        line_fresh(RXBUS_SBUS, 7000000u, 0u);
+        line_fresh(i < 2u ? RXBUS_SBUS : RXBUS_CRSF, 7000000u, 0u);
         g_gap_at = 2u;
-        g_gap = 120000000u;             /* frame 2 starts at 139ms */
+        g_gap = (silence() + 20u) * 1000000ull;
+        again = g_first + 2u * g_period + g_gap;
         pass(1000u);
         enable();
         if (stall == 0u) {
-            while (g_ns < 138000000u) {
+            while (g_ns < again - 1000000u) {
                 pass(1000u);
             }
             CHECK_EQ(pass_reg(LINK_RP_FRAMES), 2u);
             CHECK_EQ(pass_reg(LINK_RP_STATE), LINK_RXP_SILENT);
         }
         if (stall != 0u) {
-            pass(155000u);
+            pass((uint32_t)(again / 1000u) + 16000u);
         }
         for (unsigned t = 0u; t < 100u; ++t) {
             good = pass_reg(LINK_RP_FRAMES);
@@ -814,11 +827,11 @@ TEST_CASE(enable_with_bytes_waiting_is_not_silent)
 }
 
 /* ENABLE, one good frame read, a stall, and the line dies in it with noise
- * after its last frame.  Frames read 100ms or more after they ended do not
- * make the 3: the outputs do not start on a receiver that is gone. */
-TEST_CASE(frames_100ms_old_do_not_start_the_outputs)
+ * after its last frame.  Frames read the silence or more after they ended do
+ * not make the 3: the outputs do not start on a receiver that is gone. */
+TEST_CASE(frames_as_old_as_the_silence_do_not_start_the_outputs)
 {
-    for (unsigned b = 1u; b < 4u; ++b) {
+    for (unsigned b = 1u; b < BUSES; ++b) {
         unsigned old = 0u;
 
         for (unsigned ms = 85u; ms <= 205u; ms += 3u) {
@@ -832,7 +845,7 @@ TEST_CASE(frames_100ms_old_do_not_start_the_outputs)
             }
             g_noise = 400000u;
             g_die = g_ns + 3u * g_period;
-            pass(ms * 1000u);
+            pass((ms + silence() - 100u) * 1000u);
             age = (uint32_t)((g_ns - g_done_ns) / 1000000u);
             for (unsigned t = 0u; t < 400u; ++t) {
                 lived = lived || pass_reg(LINK_RP_STATE) == LINK_RXP_LIVE;
@@ -841,7 +854,7 @@ TEST_CASE(frames_100ms_old_do_not_start_the_outputs)
             CHECK(pass_reg(LINK_RP_FRAMES) >= 3u);
             CHECK_EQ(ctl(LINK_RC_LOST), 0u);
             CHECK_EQ(pass_reg(LINK_RP_STATE), LINK_RXP_SILENT);
-            if (age >= 100u) {
+            if (age >= silence()) {
                 CHECK(!lived);
                 ++old;
             }
@@ -853,15 +866,19 @@ TEST_CASE(frames_100ms_old_do_not_start_the_outputs)
 /* Passes of 4ms with a stall of 89ms at almost every one, on a line that died
  * with noise after its last frame: a pass reads less than arrives, and the
  * time the line has been read to stays behind.  The pulse, and FAILSAFE, end
- * by the clock, 200ms after the last frame and one pass; also where the clock
+ * by the clock, twice the silence after the last frame and one pass; also where the clock
  * wraps in between. */
-TEST_CASE(noise_on_a_dead_line_holds_no_state_past_200ms)
+TEST_CASE(noise_on_a_dead_line_holds_no_state_past_twice_the_silence)
 {
-    static const uint32_t k_ms0[] = { 0xFFFFF000u, 0u - 450u, 0u - 550u };
+    static const uint32_t k_ms0[] = {
+        0xFFFFF000u, 0u - 450u, 0u - 550u, 0u - 700u, 0u - 850u
+    };
 
-    for (unsigned b = 0u; b < 4u; ++b) {
-        for (unsigned fs = 0u; fs < (k_bus[b].bus == RXBUS_PPM ? 1u : 2u); ++fs) {
-            for (unsigned w = 0u; w < 3u; ++w) {
+    for (unsigned b = 0u; b < BUSES; ++b) {
+        for (unsigned fs = 0u; fs < (k_bus[b].bus == RXBUS_PPM
+                                     || k_bus[b].bus == RXBUS_CRSF ? 1u : 2u);
+             ++fs) {
+            for (unsigned w = 0u; w < 5u; ++w) {
                 const unsigned from = fs != 0u ? LINK_RXP_FAILSAFE
                                                : LINK_RXP_LIVE;
                 uint64_t end = 0u;
@@ -893,10 +910,10 @@ TEST_CASE(noise_on_a_dead_line_holds_no_state_past_200ms)
                     }
                     CHECK(end == 0u || st == LINK_RXP_SILENT);
                 }
-                CHECK(most > 200u);
+                CHECK(most > 2u * silence());
                 CHECK_EQ(ctl(LINK_RC_LOST), 0u);
                 CHECK(end != 0u);
-                CHECK(end <= g_done_ns + 201000000u + 93000000u);
+                CHECK(end <= g_done_ns + (2u * silence() + 94u) * 1000000ull);
                 CHECK_EQ(pass_reg(LINK_RP_PULSING), 0u);
             }
         }
@@ -908,7 +925,7 @@ TEST_CASE(noise_on_a_dead_line_holds_no_state_past_200ms)
  * between: never SILENT, also where the clock wraps. */
 TEST_CASE(a_live_line_with_stalls_of_up_to_150ms_is_never_silent)
 {
-    for (unsigned b = 0u; b < 4u; ++b) {
+    for (unsigned b = 0u; b < BUSES; ++b) {
         for (unsigned w = 0u; w < 2u; ++w) {
             g_ms0 = w == 0u ? 0xFFFFF000u : 0u - 1200u;
             live(b);
@@ -1053,12 +1070,12 @@ int main(void)
     RUN(a_stall_past_the_ring_is_one_loss_and_the_line_goes_on);
     RUN(the_ages_are_from_the_time_on_the_line);
     RUN(a_live_line_stays_live_through_any_stall_the_ring_holds);
-    RUN(a_dead_line_is_silent_100ms_after_its_last_frame);
+    RUN(a_dead_line_is_silent_the_timeout_after_its_last_frame);
     RUN(a_gap_on_the_line_ends_the_run_of_good_frames_inside_a_backlog);
     RUN(failsafe_is_entered_and_left_by_the_frames_of_a_backlog);
     RUN(enable_with_bytes_waiting_is_not_silent);
-    RUN(frames_100ms_old_do_not_start_the_outputs);
-    RUN(noise_on_a_dead_line_holds_no_state_past_200ms);
+    RUN(frames_as_old_as_the_silence_do_not_start_the_outputs);
+    RUN(noise_on_a_dead_line_holds_no_state_past_twice_the_silence);
     RUN(a_live_line_with_stalls_of_up_to_150ms_is_never_silent);
     RUN(a_frame_counts_below_100ms_and_a_state_lasts_below_200ms);
     RUN(a_clock_behind_the_last_frame_is_no_silence);

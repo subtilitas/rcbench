@@ -211,6 +211,36 @@ uint32_t rx_frames_elapsed(const rx_frames_t *f, uint32_t now_ms,
     return ms < 0x80000000u ? ms : 0u;
 }
 
+/**
+ * @brief Whether the decoder is CRSF's, whose frames end by their length
+ *        alone: it can hold bytes, whole frames among them, for as long as the
+ *        line is silent.
+ *
+ * @param f The decoder.
+ * @return  true on CRSF.
+ */
+static bool no_gap(const rx_frames_t *f)
+{
+    return f->dec != NULL && f->bus == (uint8_t)RXBUS_CRSF;
+}
+
+/**
+ * @brief Drops what the decoder holds once it began the bus's silence ago: a
+ *        frame from before a silence is not one of the frames after it.
+ *
+ * @param f     The decoder.
+ * @param at_ms The time on the line, ms.
+ */
+static void drop_old(rx_frames_t *f, uint32_t at_ms)
+{
+    const uint32_t ms = at_ms - f->begun_ms;
+
+    if (no_gap(f) && f->crsf.dec.len != 0u && ms < 0x80000000u
+        && ms >= rxbus_silent_ms(RXBUS_CRSF)) {
+        f->dec->ops->resync(f->dec);
+    }
+}
+
 bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
                    uint32_t late_ms)
 {
@@ -223,6 +253,7 @@ bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
     }
     if (ev == NULL) {
         f->lag_ms = late_ms;
+        drop_old(f, now_ms - late_ms);
         return false;
     }
     if (f->dec == NULL) {
@@ -240,6 +271,10 @@ bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
         f->cut = add16(f->cut, 1u);
         dropped(f);
         return true;
+    }
+    drop_old(f, now_ms - late_ms);
+    if (no_gap(f) && f->crsf.dec.len == 0u) {
+        f->begun_ms = now_ms - late_ms;
     }
     const bool got = f->dec->ops->byte(f->dec, ev->byte, ev->stamp_us, &fr);
 

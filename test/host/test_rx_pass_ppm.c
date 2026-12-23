@@ -285,8 +285,8 @@ TEST_CASE(enable_1_is_taken_on_bus_7_and_refused_as_before_elsewhere)
     g_line = false;
     CHECK_EQ(set_enable(1u), LINK_NACK_BAD_VALUE);
     g_line = true;
-    /* The buses the IOmcu does not decode. */
-    for (unsigned b = (unsigned)RXBUS_CRSF; b < (unsigned)RXBUS_PPM; ++b) {
+    /* The buses the outputs do not take. */
+    for (unsigned b = (unsigned)RXBUS_SRXL2; b < (unsigned)RXBUS_PPM; ++b) {
         g_bus = (uint8_t)b;
         CHECK_EQ(set_enable(1u), LINK_NACK_BAD_VALUE);
     }
