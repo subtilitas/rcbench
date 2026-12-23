@@ -4,6 +4,7 @@
  * (out_store_map.h) and record (out_store_rec.h) run on: a good write, a
  * record that reads back wrong, a sector that takes no program, one that
  * does not erase, and the live record and the next save after a failure.
+ * The sequence around it is test_out_store_run's.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -203,17 +204,6 @@ TEST_CASE(three_wrong_records_are_a_failed_save)
     CHECK_EQ(live(), 2);
 }
 
-TEST_CASE(the_set_up_in_flash_in_use_again_ends_the_failure)
-{
-    fresh();
-    CHECK_EQ(save(1u), ST_DONE);
-    s_no_program = true;
-    CHECK_EQ(save(2u), ST_FAILED);
-    out_store_save_kept(&S);
-    CHECK(!S.failed);
-    CHECK_EQ(S.tries, 0u);
-}
-
 TEST_CASE(a_flash_that_takes_no_program_fails)
 {
     fresh();
@@ -248,7 +238,6 @@ int main(void)
     RUN(a_good_write_is_done_at_once);
     RUN(a_wrong_record_is_written_again_in_the_next_slot);
     RUN(three_wrong_records_are_a_failed_save);
-    RUN(the_set_up_in_flash_in_use_again_ends_the_failure);
     RUN(a_flash_that_takes_no_program_fails);
     RUN(a_sector_that_does_not_erase_ends_the_save);
     return test_summary("out_store_verify");
