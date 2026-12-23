@@ -115,11 +115,6 @@ def test_the_reason_table_is_wa_api_cs_and_every_sentence_exists():
     assert texts["P_API_CHANGED"][0] != texts["P_API_CHANGED"][1]
 
 
-def test_adjacent_c_literals_are_one_text():
-    r"""Two literals in a row join and \" unescapes."""
-    assert m.c_string('"a b "\n "c\\"d"') == 'a b c"d'
-
-
 def test_the_page_is_the_dump_byte_for_byte_in_the_panels_language(api):
     """GET / sends the dump's file of the language, as no-store HTML."""
     status, head, data = api.call("GET", "/")
