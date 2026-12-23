@@ -23,7 +23,7 @@ A file that does not read shows its folder's name, the line and the reason in re
 ![The questions of a new plane](view:plane-new)
 
 1. Choose the type: GLIDER, AEROBATICS, MOTOR PLANE, DELTA, HELICOPTER, or SERVOS, NO PLANE for up to 4 servos on the table.
-2. Tap NAME and type it. The name is the plane's folder on the card: at most characters, without the characters a card's file name refuses.
+2. Tap NAME and type it. The name is the plane's folder on the card: at most 23 characters, without those a card's file name refuses.
 3. Choose the counts. The drawing beside them follows each tap.
 4. Tap SERVOS PLUG INTO and choose the bench, for PROG PORT 1 to 4, or the bound [servo node](servo.md#servo-node), for S1 to S9. With no node bound, BIND A SERVO NODE opens its entry in WIRELESS; the home tag comes back. One plane has one target.
 5. CREATE writes the file and opens the drawing. It is grey until the plane has a name. A name that is on the card already is refused, in any case of its letters.
