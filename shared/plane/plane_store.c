@@ -1,0 +1,364 @@
+/**
+ * @file
+ * @brief The planes on the card.  See plane_store.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "plane_store.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "card_tree.h"
+#include "fm_crc.h"
+#include "fm_rules.h"
+
+/** @brief Room to parse a file of the list: too large for a stack. */
+static plane_t s_plane;
+/** @brief plane_file_parse()'s own room. */
+static plane_t s_work;
+
+/** @brief Whether @p io has every function. */
+static bool io_whole(const plane_io_t *io)
+{
+    return io != NULL && io->mounted != NULL && io->walk != NULL
+           && io->read != NULL && io->write != NULL && io->rename != NULL
+           && io->remove != NULL && io->make_dir != NULL;
+}
+
+/** @brief A card function's answer to a write as a request's. */
+static plane_st_t from_io(plane_io_res_t r)
+{
+    switch (r) {
+    case PLANE_IO_OK:     return PLANE_ST_OK;
+    case PLANE_IO_FULL:   return PLANE_ST_FULL;
+    case PLANE_IO_DENIED: return PLANE_ST_DENIED;
+    default:              return PLANE_ST_WRITE;
+    }
+}
+
+/**
+ * @brief The paths of a plane's file and of the name a save writes first.
+ * @param name The plane.
+ * @param file Receives the one, PLANE_PATH_SIZE bytes.
+ * @param tmp  Receives the other, PLANE_PATH_SIZE bytes.
+ * @return false for a name plane_path() refuses.
+ */
+static bool paths_of(const char *name, char *file, char *tmp)
+{
+    char dir[PLANE_DIR_SIZE];
+    if (plane_dir(dir, sizeof(dir), name) != FM_NAME_OK
+        || plane_path(file, PLANE_PATH_SIZE, name) != FM_NAME_OK) {
+        return false;
+    }
+    const int n = snprintf(tmp, PLANE_PATH_SIZE, "%s/%s", dir,
+                           PLANE_FILE_NEW);
+    return n > 0 && (size_t)n < PLANE_PATH_SIZE;
+}
+
+/**
+ * @brief Read a plane's file; where a cut save left plane.new alone, that.
+ * @param io  The card.
+ * @param name The plane.
+ * @param buf Receives the bytes, one more than PLANE_FILE_MAX at most, so a
+ *            larger file is seen to be larger.
+ * @param len Receives how many.
+ * @return OK, ARG, MISSING or READ.
+ */
+static plane_st_t read_file(const plane_io_t *io, const char *name, char *buf,
+                            size_t *len)
+{
+    char file[PLANE_PATH_SIZE], tmp[PLANE_PATH_SIZE];
+    *len = 0u;
+    if (!paths_of(name, file, tmp)) {
+        return PLANE_ST_ARG;
+    }
+    int32_t n = io->read(io->ctx, file, buf, PLANE_FILE_MAX + 1u);
+    if (n == -1) {
+        n = io->read(io->ctx, tmp, buf, PLANE_FILE_MAX + 1u);
+    }
+    if (n < 0) {
+        return (n == -1) ? PLANE_ST_MISSING : PLANE_ST_READ;
+    }
+    *len = (size_t)n;
+    return PLANE_ST_OK;
+}
+
+/** @brief Two names in the list's order: ASCII letters without regard to
+ *         case.  @param a A name. @param b Another. @return As strcmp(). */
+static int name_order(const char *a, const char *b)
+{
+    for (;; ++a, ++b) {
+        const int x = (*a >= 'a' && *a <= 'z') ? *a - 32 : (uint8_t)*a;
+        const int y = (*b >= 'a' && *b <= 'z') ? *b - 32 : (uint8_t)*b;
+        if (x != y || x == '\0') {
+            return x - y;
+        }
+    }
+}
+
+/** @brief The walk of `Planes`: the names put in order. */
+static void take_plane(void *ctx, const char *name, bool is_dir)
+{
+    plane_done_t *d = (plane_done_t *)ctx;
+    char dir[PLANE_DIR_SIZE];
+    /* A folder no plane can have is none of a plane's. */
+    if (!is_dir || plane_dir(dir, sizeof(dir), name) != FM_NAME_OK) {
+        return;
+    }
+    size_t at = 0u;
+    while (at < d->count && name_order(d->plane[at].name, name) <= 0) {
+        ++at;
+    }
+    if (d->total < UINT16_MAX) {
+        ++d->total;
+    }
+    if (at >= PLANE_LIST_MAX) {
+        return;
+    }
+    const size_t held = (d->count < PLANE_LIST_MAX) ? d->count
+                                                    : PLANE_LIST_MAX - 1u;
+    memmove(&d->plane[at + 1u], &d->plane[at],
+            (held - at) * sizeof(d->plane[0]));
+    memset(&d->plane[at], 0, sizeof(d->plane[at]));
+    (void)snprintf(d->plane[at].name, sizeof(d->plane[at].name), "%s", name);
+    d->count = (uint8_t)(held + 1u);
+}
+
+/**
+ * @brief Fill an entry of the list from its file.
+ * @param io  The card.
+ * @param e   The entry, its name set.
+ * @param buf Room for the file.
+ * @return false for a folder without a plane's file.
+ */
+static bool list_one(const plane_io_t *io, plane_entry_t *e, char *buf)
+{
+    size_t len = 0u;
+    const plane_st_t st = read_file(io, e->name, buf, &len);
+    if (st == PLANE_ST_MISSING) {
+        return false;
+    }
+    if (st != PLANE_ST_OK) {
+        e->err = (uint8_t)PLANE_FILE_ERR_ARG;   /* it does not read */
+        return true;
+    }
+    const plane_file_res_t r = plane_file_parse(buf, len, &s_plane, &s_work);
+    e->err = (uint8_t)r.err;
+    if (r.err != PLANE_FILE_OK) {
+        e->line = (r.line < UINT16_MAX) ? (uint16_t)r.line : UINT16_MAX;
+        return true;
+    }
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(&s_plane, keys);
+    e->type = s_plane.type;
+    e->positions = (uint8_t)n;
+    for (size_t i = 0u; i < n; ++i) {
+        const plane_pos_t *pos = plane_pos(&s_plane, keys[i]);
+        if (pos != NULL && pos->servo[0] != '\0') {
+            ++e->servos;
+        }
+    }
+    e->on_node = s_plane.target == (uint8_t)PLANE_ON_NODE;
+    memcpy(e->node, s_plane.node_name, sizeof(e->node));
+    return true;
+}
+
+/** @brief PLANE_REQ_LIST. */
+static plane_st_t run_list(const plane_io_t *io, char *buf, plane_done_t *d)
+{
+    if (!io->walk(io->ctx, CARD_PLANES, take_plane, d)) {
+        d->count = 0u;
+        d->total = 0u;
+        return PLANE_ST_READ;
+    }
+    uint8_t kept = 0u;
+    for (uint8_t i = 0u; i < d->count; ++i) {
+        if (list_one(io, &d->plane[i], buf)) {
+            if (kept != i) {
+                d->plane[kept] = d->plane[i];
+            }
+            ++kept;
+        } else {
+            --d->total;
+        }
+    }
+    d->count = kept;
+    return PLANE_ST_OK;
+}
+
+/** @brief A name looked for in a walk, without regard to case. */
+typedef struct {
+    const char *path;   /**< the folder looked for */
+    bool        there;  /**< seen                  */
+    char        name[FM_NAME_BUF]; /**< as the card spells it */
+} seek_t;
+
+/** @brief The walk of `Planes` for one name. */
+static void seek_plane(void *ctx, const char *name, bool is_dir)
+{
+    (void)is_dir;               /* a file of that name is in the way too */
+    seek_t *s = (seek_t *)ctx;
+    char dir[PLANE_DIR_SIZE];
+    if (!s->there && plane_dir(dir, sizeof(dir), name) == FM_NAME_OK
+        && fm_same_path(dir, s->path)) {
+        s->there = true;
+        (void)snprintf(s->name, sizeof(s->name), "%s", name);
+    }
+}
+
+/**
+ * @brief Whether a save may write: a fresh name is free, a known file is
+ *        the one read.
+ * @param io  The card.
+ * @param req The save.
+ * @return OK, EXISTS, CHANGED or READ.
+ */
+static plane_st_t may_save(const plane_io_t *io, const plane_req_t *req)
+{
+    static char on_card[PLANE_FILE_MAX + 1u];
+    size_t len = 0u;
+    if (req->fresh) {
+        char dir[PLANE_DIR_SIZE];
+        (void)plane_dir(dir, sizeof(dir), req->name);
+        seek_t s = { .path = dir, .there = false, .name = "" };
+        if (!io->walk(io->ctx, CARD_PLANES, seek_plane, &s)) {
+            return PLANE_ST_READ;
+        }
+        /* A folder without a plane, as a save cut short leaves it, is
+         * free. */
+        return (s.there
+                && read_file(io, s.name, on_card, &len) != PLANE_ST_MISSING)
+                   ? PLANE_ST_EXISTS : PLANE_ST_OK;
+    }
+    if (req->force) {
+        return PLANE_ST_OK;
+    }
+    const plane_st_t st = read_file(io, req->name, on_card, &len);
+    if (st == PLANE_ST_MISSING) {
+        return PLANE_ST_OK;     /* another card, or the folder removed */
+    }
+    if (st != PLANE_ST_OK) {
+        return st;
+    }
+    return (fm_crc32(0u, on_card, len) == req->crc) ? PLANE_ST_OK
+                                                    : PLANE_ST_CHANGED;
+}
+
+/** @brief PLANE_REQ_SAVE. */
+static plane_st_t run_save(const plane_io_t *io, const plane_req_t *req,
+                           const char *text)
+{
+    char dir[PLANE_DIR_SIZE], file[PLANE_PATH_SIZE], tmp[PLANE_PATH_SIZE];
+    if (req->len == 0u || req->len > PLANE_FILE_MAX
+        || plane_dir(dir, sizeof(dir), req->name) != FM_NAME_OK
+        || !paths_of(req->name, file, tmp)) {
+        return PLANE_ST_ARG;
+    }
+    const plane_st_t may = may_save(io, req);
+    if (may != PLANE_ST_OK) {
+        return may;
+    }
+    plane_io_res_t r = io->make_dir(io->ctx, CARD_PLANES);
+    if (r == PLANE_IO_OK) {
+        r = io->make_dir(io->ctx, dir);
+    }
+    if (r != PLANE_IO_OK) {
+        return from_io(r);
+    }
+    /* plane.new alone is the plane: a cut in between left it, and writing
+     * over it would leave none for a moment.  It takes its name first. */
+    char byte;
+    if (io->read(io->ctx, file, &byte, 1u) == -1
+        && io->read(io->ctx, tmp, &byte, 1u) >= 0) {
+        (void)io->rename(io->ctx, tmp, file);
+    }
+    r = io->write(io->ctx, tmp, text, req->len);
+    if (r != PLANE_IO_OK) {
+        (void)io->remove(io->ctx, tmp);
+        return from_io(r);
+    }
+    r = io->remove(io->ctx, file);
+    if (r != PLANE_IO_OK && r != PLANE_IO_MISSING) {
+        (void)io->remove(io->ctx, tmp);
+        return from_io(r);
+    }
+    return from_io(io->rename(io->ctx, tmp, file));
+}
+
+/** @brief The walk of `Servos`: the ids by serial, highest first. */
+static void take_servo(void *ctx, const char *name, bool is_dir)
+{
+    plane_done_t *d = (plane_done_t *)ctx;
+    servo_id_t id;
+    if (!is_dir || !servo_id_parse(name, &id)) {
+        return;
+    }
+    if (d->total < UINT16_MAX) {
+        ++d->total;
+    }
+    size_t at = 0u;
+    for (; at < d->count; ++at) {
+        servo_id_t have;
+        if (!servo_id_parse(d->servo[at], &have)
+            || have.serial < id.serial) {
+            break;
+        }
+    }
+    if (at >= PLANE_SERVOS_MAX) {
+        return;
+    }
+    const size_t held = (d->count < PLANE_SERVOS_MAX) ? d->count
+                                                      : PLANE_SERVOS_MAX - 1u;
+    memmove(d->servo[at + 1u], d->servo[at],
+            (held - at) * sizeof(d->servo[0]));
+    memcpy(d->servo[at], id.text, sizeof(d->servo[at]));
+    d->count = (uint8_t)(held + 1u);
+}
+
+void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,
+                     size_t cap, plane_done_t *done)
+{
+    if (done == NULL) {
+        return;
+    }
+    memset(done, 0, sizeof(*done));
+    done->result = (uint8_t)PLANE_ST_ARG;
+    if (!io_whole(io) || req == NULL || text == NULL
+        || cap < PLANE_FILE_MAX + 1u) {
+        return;
+    }
+    done->op = req->op;
+    (void)snprintf(done->name, sizeof(done->name), "%s", req->name);
+    if (!io->mounted(io->ctx)) {
+        done->result = (uint8_t)PLANE_ST_NO_CARD;
+        return;
+    }
+    plane_st_t st = PLANE_ST_ARG;
+    switch ((plane_req_op_t)req->op) {
+    case PLANE_REQ_LIST:
+        st = run_list(io, text, done);
+        break;
+    case PLANE_REQ_READ:
+        st = read_file(io, req->name, text, &done->len);
+        done->crc = fm_crc32(0u, text, done->len);
+        break;
+    case PLANE_REQ_SAVE:
+        st = run_save(io, req, text);
+        done->crc = fm_crc32(0u, text, (st == PLANE_ST_OK) ? req->len : 0u);
+        break;
+    case PLANE_REQ_SERVOS:
+        st = io->walk(io->ctx, CARD_SERVOS, take_servo, done)
+                 ? PLANE_ST_OK : PLANE_ST_READ;
+        break;
+    case PLANE_REQ_NONE:
+    default:
+        break;
+    }
+    /* A card pulled out under the request: what failed was the card. */
+    if (st != PLANE_ST_OK && !io->mounted(io->ctx)) {
+        st = PLANE_ST_NO_CARD;
+    }
+    done->result = (uint8_t)st;
+}

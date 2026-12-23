@@ -95,6 +95,8 @@ SOURCES = [
     # The settings backup: its files on a folder in memory, the driver's
     # requests run between frames.
     "test/host/render_sbk.c",
+    # PLANE: its card in memory, every pose taps.
+    "test/host/render_plane.c",
     # UPDATES' steps: the views handed in, SKIP tapped.
     "test/host/render_upd_wiz.c",
     "shared/bench/hitec_link.c",
@@ -932,6 +934,32 @@ SCREENS = {
     # before READ ALL 9 switches a port off.
     "snode-bus": ("snode-bus.png", "servo-node", "dark"),
     "snode-bus-ask": ("snode-bus-ask.png", "servo-node", "dark"),
+    # PLANE: the planes on the card, a new one, the drawing with its servos,
+    # the lists, the keyboards, the angles and the questions; each type's
+    # drawing with every count at its most.
+    "plane": ("plane.png", "plane", "dark"),
+    "plane-nocard": ("plane-nocard.png", "plane", "dark"),
+    "plane-none": ("plane-none.png", "plane", "dark"),
+    "plane-type": ("plane-type.png", "plane", "dark"),
+    "plane-new": ("plane-new.png", "plane", "dark"),
+    "plane-new-target": ("plane-new-target.png", "plane", "dark"),
+    "plane-new-name": ("plane-new-name.png", "plane", "dark"),
+    "plane-edit": ("plane-edit.png", "plane", "dark"),
+    "plane-edit-rudder": ("plane-edit-rudder.png", "plane", "dark"),
+    "plane-edit-scan": ("plane-edit-scan.png", "plane", "dark"),
+    "plane-edit-select": ("plane-edit-select.png", "plane", "dark"),
+    "plane-edit-type": ("plane-edit-type.png", "plane", "dark"),
+    "plane-edit-port": ("plane-edit-port.png", "plane", "dark"),
+    "plane-edit-angles": ("plane-edit-angles.png", "plane", "dark"),
+    "plane-edit-keypad": ("plane-edit-keypad.png", "plane", "dark"),
+    "plane-edit-leave": ("plane-edit-leave.png", "plane", "dark"),
+    "plane-edit-changed": ("plane-edit-changed.png", "plane", "dark"),
+    "plane-full": ("plane-full.png", "plane", "dark"),
+    "plane-aero": ("plane-aero.png", "plane", "dark"),
+    "plane-motor": ("plane-motor.png", "plane", "dark"),
+    "plane-delta": ("plane-delta.png", "plane", "dark"),
+    "plane-heli": ("plane-heli.png", "plane", "dark"),
+    "plane-table": ("plane-table.png", "plane", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),

@@ -113,6 +113,9 @@ void servo_screen_show_fn(servo_fn_t fn);
  *         tiles; servo_hub_tile_rect() of it is the ninth slot. */
 #define SERVO_HUB_NODE_TILE SERVO_HUB_TILES
 
+/** @brief The wide tile over the others: PLANE (plane_screen.h). */
+#define SERVO_HUB_PLANE_TILE (SERVO_HUB_NODE_TILE + 1)
+
 /**
  * @brief SERVO NODE's tile line: the bound node's name and its word
  *        (wireless_pane_srv_word()), or NO SERVO NODE BOUND.
@@ -126,8 +129,8 @@ const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
                                 gfx_color_t *ink);
 
 /**
- * @brief Hub tile @p i's rectangle in the body, SETUP's geometry: 328 x
- *        130px at x 10, 348 and 686, y 10, 150 and 290.
+ * @brief Hub tile @p i's rectangle in the body: 328 x 96px at x 10, 348 and
+ *        686, y 116, 222 and 328; PLANE's 1004 x 96px at x 10, y 10.
  * @param i The tile, 0 for LIVE.
  * @return Its rectangle; an empty one past the last.
  */

@@ -99,6 +99,10 @@ typedef enum {
      * servo node's 9 channels, its rail and its ports; its home tag returns
      * to the hub. */
     SCREEN_SERVO_NODE,
+    /* PLANE, from the wide tile of the SERVO hub (plane_screen.h): the
+     * planes on the card and each servo's id, port and angles; its home tag
+     * climbs its pages, then returns to the hub. */
+    SCREEN_PLANE,
     SCREEN_COUNT
 } ui_screen_id_t;
 

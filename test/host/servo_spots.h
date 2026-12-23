@@ -44,7 +44,7 @@
 
 /** @brief The hub's tile @p i, LIVE first: its middle. */
 #define SV_HUB_TILE_X(i)   (10 + 338 * ((i) % 3) + 164)
-#define SV_HUB_TILE_Y(i)   (10 + 140 * ((i) / 3) + 65) /**< Its row. */
+#define SV_HUB_TILE_Y(i)   (116 + 106 * ((i) / 3) + 48) /**< Its row. */
 
 /** @brief The footer's slots: x 10, 348, 686, each 328px; y 444 to 492. */
 #define SV_FOOT_Y          468                /**< Their middle row. */

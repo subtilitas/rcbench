@@ -307,13 +307,25 @@ set(SRCS
     prn_index.c
     prn_index_build.c
     print_spec.c
+    # PLANE, in a folder of its own.
+    plane/plane_art.c
+    plane/plane_ctl.c
+    plane/plane_draw.c
+    plane/plane_edit.c
+    plane/plane_focus.c
+    plane/plane_pages.c
+    plane/plane_parts.c
+    plane/plane_pop.c
+    plane/plane_screen.c
+    plane/plane_text.c
+    plane/plane_touch.c
 )
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
                            REQUIRES gfx touch bench logfile settings rxbus sbus sumd crsf exbus link outputs servo can esc
                                     text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
-                                    safety
+                                    safety plane
                            PRIV_REQUIRES mstime qrcodegen)
     # RCBENCH_TOUCH_INJECTOR comes with component text (shared/text).
 else()
@@ -321,6 +333,6 @@ else()
     target_include_directories(rcbench_ui PUBLIC include "${CMAKE_CURRENT_LIST_DIR}/../link/include" "${CMAKE_CURRENT_LIST_DIR}/../can/include")
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
     target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_sumd rcbench_crsf rcbench_exbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
-                          rcbench_safety
+                          rcbench_safety rcbench_plane
                           PRIVATE rcbench_mstime rcbench_qrcodegen)
 endif()
