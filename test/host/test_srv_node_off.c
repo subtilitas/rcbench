@@ -757,11 +757,12 @@ typedef struct {
  * also when the node has latched PANEL LOST. */
 static worst_t worst_ka(uint32_t ms, unsigned way, bool stop, uint32_t phase)
 {
-    static rig_t g, at;
+    static rig_t g;
     node_srv_pol_t p;
     worst_t w = { 0u, 0u };
     offs_begin(&g, &p, ms, way, phase);
     while (g.c.off_seen != 0u) {
+        static rig_t at;
         at = g;
         const node_srv_pol_t p_at = p;
         const uint8_t op = stop ? RCNODE_OP_SRV_STOP : RCNODE_OP_SRV_SAFE;
