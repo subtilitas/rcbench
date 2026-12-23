@@ -110,6 +110,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->fw_known = false;
     c->wr_op = 0u;
     c->ka_any = false;
+    c->ka_off = false;
     drop_cards(c);
     c->safe_due = false;
     c->lang_sent = false;
@@ -504,12 +505,15 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
                            && c->b.wr_status != BLEU_STATUS_LOST;
         c->wr_failed += probe ? 0u : 1u;
         if (c->wr_op == RCNODE_OP_SRV_STOP) {
+            /* One pressed while this was in flight goes at once. */
+            c->stop_wait = !c->stop_due
+                           && c->b.wr_status != BLEU_STATUS_TIMEOUT;
             c->stop_due = true;
-            c->stop_wait = c->b.wr_status != BLEU_STATUS_TIMEOUT;
             c->stop_ms = now_ms;
         } else if (c->wr_op == RCNODE_OP_SRV_SAFE) {
+            c->safe_wait = !c->safe_due
+                           && c->b.wr_status != BLEU_STATUS_TIMEOUT;
             c->safe_due = true;
-            c->safe_wait = c->b.wr_status != BLEU_STATUS_TIMEOUT;
             c->safe_ms = now_ms;
         } else if (pw_off || (c->wr_op == RCNODE_OP_SRV_SOURCE
                               && c->wr_src == 0xFFu)) {
@@ -804,8 +808,37 @@ static bool retry_waits(bool *wait, uint32_t at_ms, uint32_t now_ms)
 }
 
 /**
+ * @brief The KEEPALIVE: with the stream it carries the clock (KAT), and the
+ *        tunnel's write goes in its place.
+ * @param c      The controller.
+ * @param stop   With the STOP flag.
+ * @param now_ms The clock.
+ * @return true when one went to the central.
+ */
+static bool ka_send(srv_node_t *c, bool stop, uint32_t now_ms)
+{
+    rcnode_ctl_t w;
+    memset(&w, 0, sizeof(w));
+    const uint16_t clock = (uint16_t)now_ms;
+    w.op = c->win_st == SRV_WINS_ON ? RCNODE_OP_SRV_KAT : RCNODE_OP_SRV_KA;
+    w.ka = stop ? RCNODE_KA_STOP : 0u;
+    w.ka_ms = clock != 0u ? clock : 1u;   /* 0 is no echo on the node */
+    if (!tun_send(c, &w, now_ms) && !send(c, &w, now_ms)) {
+        return false;
+    }
+    c->ka_any = true;
+    c->t_ka = now_ms;
+    c->ka_off = srv_node_off_next(c) != 0u;
+    c->ka_stop_last = stop;
+    ++c->kas;
+    c->ka_stops += stop ? 1u : 0u;
+    return true;
+}
+
+/**
  * @brief The write due now, in its order: STOP, SAFE, an OFF (rail,
- *        port, SOURCE OFF), the run's THROTTLE due after another write
+ *        port, SOURCE OFF) with a KEEPALIVE between two of them
+ *        (srv_node_off_ka_ms()), the run's THROTTLE due after another write
  *        (srv_thr_first()), a KEEPALIVE (KAT with the stream), a run's end,
  *        the run's THROTTLE or SUB,
  *        ACCEPT, ARM, the channel writes (chan_due()), LANG.  None without
@@ -852,13 +885,23 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         return false;
     }
     /* A STOP or a SAFE that waits lets the OFFs pass, and a KEEPALIVE with
-     * the STOP flag.  One without it would keep a node ARMED that is to be
+     * the STOP flag: a write sent in the 20ms holds the retry back by its
+     * own length.  One without it would keep a node ARMED that is to be
      * SAFE: it stays back, and the node stops by itself at 300ms. */
     const bool owed = c->stop_due || c->safe_due;
     const bool ka_stop = c->stopped || c->stop_due;
     /* An OFF that waits for its retry lets the KEEPALIVE and THROTTLE pass,
      * no ARM, ACCEPT or channel write: the OFF came first. */
     const bool off_waits = srv_node_off_waits(c, now_ms);
+    const uint32_t ka_age = (uint32_t)(now_ms - c->t_ka);
+    const bool ka_may = c->alive && (!c->safe_due || ka_stop);
+    /* OFFs in a row would age the KEEPALIVE past the node's 300ms: one goes
+     * between, never two, so no OFF waits longer than for one of them,
+     * also while a STOP that fails takes its own turns. */
+    if (!off_waits && ka_may && c->ka_any && !c->ka_off
+        && ka_age >= srv_node_off_ka_ms(c)) {
+        return ka_send(c, ka_stop, now_ms);
+    }
     if (!off_waits && off_due(c, now_ms)) {
         return true;
     }
@@ -887,30 +930,15 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     const bool chan = c->alive && !off_waits && !owed && chan_ready(c, now_ms);
     /* SRV_THR and SRV_SUB are a bonded link's own (RCNODE_BOND_PANEL). */
     const bool thr = c->alive && c->bonded && !owed && srv_thr_due(c->thr, now_ms);
-    const uint32_t ka_age = (uint32_t)(now_ms - c->t_ka);
     /* A slow link answers each write in 50ms or more, so a KEEPALIVE is
      * due at every completion; an ARM or LANG owed goes between them
      * while the last one is young and said what the panel now says. */
     const bool ka_young = c->ka_any && ka_age < SRV_KA_SLACK_MS
                           && c->ka_stop_last == ka_stop;
     const bool ka_due = !c->ka_any || ka_age >= SRV_KA_MS;
-    if (c->alive && ka_due && (!c->safe_due || ka_stop)
+    if (ka_may && ka_due
         && !((arm_ready || lang_ready || chan || thr) && ka_young)) {
-        /* With the stream the KEEPALIVE carries the clock (KAT); 0 is no
-         * echo on the node, so the clock skips it. */
-        const uint16_t clock = (uint16_t)now_ms;
-        w.op = c->win_st == SRV_WINS_ON ? RCNODE_OP_SRV_KAT : RCNODE_OP_SRV_KA;
-        w.ka = ka_stop ? RCNODE_KA_STOP : 0u;
-        w.ka_ms = clock != 0u ? clock : 1u;
-        if (tun_send(c, &w, now_ms) || send(c, &w, now_ms)) {
-            c->ka_any = true;
-            c->t_ka = now_ms;
-            c->ka_stop_last = ka_stop;
-            ++c->kas;
-            c->ka_stops += ka_stop ? 1u : 0u;
-            return true;
-        }
-        return false;
+        return ka_send(c, ka_stop, now_ms);
     }
     if (c->run_end_due && !owed) {
         /* A bonded link's own write: after STOP, SAFE, the OFFs and the

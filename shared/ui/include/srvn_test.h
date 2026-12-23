@@ -133,6 +133,8 @@ typedef enum {
     SNT_END_CARD,      /**< the node's card closed or timed out */
     SNT_END_TOUCH,     /**< the ARM refused: a touch lost since START */
     SNT_END_CMD,       /**< the node took no commands: srv_node.h's error */
+    SNT_END_ARM,       /**< the node's ARM not taken: refused, or a SAFE or an
+                            OFF came after it */
     SNT_ENDS
 } snt_end_t;
 

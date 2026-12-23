@@ -544,10 +544,10 @@ uint32_t srvn_screen_test_starts(void)
     return s_starts;
 }
 
-void srvn_screen_test_arm_refused(void)
+void srvn_screen_test_arm_refused(bool touch)
 {
     if (ts.run.st == (uint8_t)SNT_ARM) {
-        snt_abort(&ts.run, SNT_END_TOUCH, ts.view_ms);
+        snt_abort(&ts.run, touch ? SNT_END_TOUCH : SNT_END_ARM, ts.view_ms);
     }
 }
 

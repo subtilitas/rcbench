@@ -75,8 +75,12 @@
  *   commands are asked and the node is ARMED; SAFE needs no bond.
  * - The channel writes for the SERVO NODE screens: rail and port
  *   (RCNODE_OP_SRV_POWER), set point, sources, peaks, the stall rule
- *   (RCNODE_OP_SRV_STALL) and the BENCH commands.  Every OFF (rail, port, SOURCE OFF) goes before the
- *   KEEPALIVE, as SAFE does, and is owed again when its write fails, after
+ *   (RCNODE_OP_SRV_STALL) and the BENCH commands.  Every OFF (rail, port,
+ *   SOURCE OFF) goes before the KEEPALIVE, as SAFE does.  OFFs in a row let
+ *   one KEEPALIVE between two of them once the last is SRV_KA_SLACK_MS old
+ *   (before the rail's first OFF: SRV_KA_RAIL_MS), so the node's 300ms do not
+ *   end on a link of less than 150ms a write.  An OFF is owed again when its
+ *   write fails, after
  *   SRV_OFF_RETRY_MS (20ms) unless it timed out, until the node takes it or
  *   the link ends; no ARM, ACCEPT or channel write passes it meanwhile.  One
  *   the node refuses (an ATT error, but for 0x109, 0x10E and 0x111) goes no
@@ -84,10 +88,11 @@
  *   ARMED after a SOURCE OFF, that is one error (offs_no).
  * - An OFF the node has not taken SRV_OFF_LATE_MS (1000ms) after it was
  *   asked is late.  One not sent yet has its 1000ms anew each time the node
- *   takes another OFF, a STOP or a SAFE: 12 writes can be ahead of it at
- *   most, 10 OFFs (the rail, 9 ports and the sources in one write, less its
- *   own) and SRV_OFF_STOPS STOPs and SAFEs.  One sent keeps its time.  The
- *   rail's OFF goes first, and again at every second write while it fails;
+ *   takes another OFF, a STOP or a SAFE.  12 of these can go before it at
+ *   most while no output is asked OFF again: 10 OFFs (the rail, 9 ports and
+ *   the sources in one write, less its own) and SRV_OFF_STOPS STOPs and
+ *   SAFEs.  One sent keeps its time, and a KEEPALIVE renews none.  The
+ *   rail's OFF goes first, and again as every second OFF while it fails;
  *   of the others one never sent goes before one that failed, those in turn.
  *   Late is one error (offs_late), SAFE owed, and
  *   every ON and card owed dropped.  It goes on, also when the node now
@@ -175,6 +180,10 @@ extern "C" {
                                 is younger than this: half the node's
                                 300ms, so a write of up to 150ms each way
                                 keeps both moving */
+#define SRV_KA_RAIL_MS 200u /**< a KEEPALIVE this old goes also before the
+                                rail's first OFF, which else goes first: after
+                                it the KEEPALIVE would be 300ms old on a link
+                                of 100ms a write */
 #define SRV_CMD_MS     50u  /**< a CMD goes at most every this many ms */
 /** @brief While the node is ARMED and a command asked takes a servo off its
  *         rest, none taken by the node for this long is an error: 50ms
@@ -368,6 +377,7 @@ typedef struct {
     uint8_t      wr_op;      /**< the write in flight, 0 none */
     bool         ka_any;     /**< a KEEPALIVE went on this link */
     uint32_t     t_ka;       /**< when the last one went */
+    bool         ka_off;     /**< one went since the last OFF, with an OFF owed */
     bool         ka_stop_last; /**< the last one carried RCNODE_KA_STOP */
     uint32_t     kas;        /**< KEEPALIVEs handed to the central */
     uint32_t     ka_stops;   /**< of them with RCNODE_KA_STOP */

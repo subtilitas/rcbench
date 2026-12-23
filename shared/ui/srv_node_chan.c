@@ -142,8 +142,8 @@ uint32_t srv_node_off_next(const srv_node_t *c)
 {
     const uint32_t owed = off_owed(c);
     const uint32_t others = owed & ~OFF_RAIL;
-    /* The rail switches every port off: first, and one that fails again at
-     * every second write. */
+    /* The rail switches every port off: first, and one that fails again as
+     * every second OFF. */
     if ((owed & OFF_RAIL) != 0u && (!c->off_rail || others == 0u)) {
         return OFF_RAIL;
     }
@@ -160,9 +160,18 @@ uint32_t srv_node_off_next(const srv_node_t *c)
     return 0u;
 }
 
+uint32_t srv_node_off_ka_ms(const srv_node_t *c)
+{
+    const uint32_t next = srv_node_off_next(c);
+    return next == 0u ? UINT32_MAX
+           : next == OFF_RAIL && (c->off_tried & OFF_RAIL) == 0u ? SRV_KA_RAIL_MS
+                                                                 : SRV_KA_SLACK_MS;
+}
+
 void srv_node_off_sent(srv_node_t *c, uint32_t bits)
 {
     c->off_tried |= bits;
+    c->ka_off = false;
     c->off_rail = (bits & OFF_RAIL) != 0u;
     if (c->off_rail) {
         c->rail_off_due = false;

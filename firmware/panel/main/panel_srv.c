@@ -129,7 +129,8 @@ static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms strea
 static atomic_bool   s_win_log;   /**< a run logs node columns: the 50ms stream, control task's */
 static atomic_bool   s_pw_need;  /**< another screen needs the rail packets */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
-static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
+static atomic_uint   s_nt_refused; /**< TEST ARMs refused, counted */
+static atomic_bool   s_nt_touch;   /**< the last of them for a touch loss */
 static unsigned      s_nt_refused_seen; /**< frame task: the last one handled */
 static uint32_t      s_nt_starts;  /**< frame task: the START count stamped */
 static uint32_t      s_nt_gen;     /**< the loss count stamped at START, s_mux */
@@ -344,15 +345,27 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
 }
 
 /**
- * @brief TEST's ARM that waits is refused, the screen told.
- * @param why For the console.
+ * @brief TEST's ARM is refused, the screen told: its reason, then the count
+ *        that shows it.
+ * @param touch For a touch loss.
  */
-static void run_arm_drop(const char *why)
+static void run_arm_tell(bool touch)
+{
+    atomic_store(&s_nt_touch, touch);
+    atomic_fetch_add(&s_nt_refused, 1u);
+}
+
+/**
+ * @brief TEST's ARM that waits is refused, the screen told.
+ * @param why   For the console.
+ * @param touch For a touch loss.
+ */
+static void run_arm_drop(const char *why, bool touch)
 {
     if (s_run_arm_on) {
         s_run_arm_on = false;
         ESP_LOGW(TAG, "TEST's ARM refused: %s", why);
-        atomic_fetch_add(&s_nt_refused, 1u);
+        run_arm_tell(touch);
     }
 }
 
@@ -374,17 +387,17 @@ static void run_arm_poll(uint32_t now)
         return;
     }
     if (j == ARM_PUMP_OUT) {
-        run_arm_drop("no drain of the touch queue");
+        run_arm_drop("no drain of the touch queue", true);
         return;
     }
     if (!test_touch_ok()) {
-        run_arm_drop("a touch loss");
+        run_arm_drop("a touch loss", true);
         return;
     }
     s_run_arm_on = false;
     if (!srvn_req_apply(&s_ctl, &s_run_arm.req, now)) {
         ESP_LOGW(TAG, "TEST's ARM not taken");
-        atomic_fetch_add(&s_nt_refused, 1u);
+        run_arm_tell(false);
     }
 }
 
@@ -398,7 +411,7 @@ static void safe_service(uint32_t now)
     if (asks != s_safes) {
         s_safes = asks;
         const srv_cmd_t safe = { .kind = SRV_CMD_SAFE };
-        run_arm_drop("a SAFE came after it");
+        run_arm_drop("a SAFE came after it", false);
         run_command(&safe, now);
     }
 }
@@ -424,7 +437,7 @@ static bool safe_voids(const srv_msg_t *m)
     }
     ESP_LOGW(TAG, "an ARM from before a SAFE: dropped");
     if (r->kind == (uint8_t)SRVN_REQ_ARM_RUN) {
-        atomic_fetch_add(&s_nt_refused, 1u);
+        run_arm_tell(false);
     }
     return true;
 }
@@ -461,7 +474,7 @@ void panel_srv_blec_poll(uint32_t now)
                 continue;
             }
             if (srvn_req_is_off(&m.req)) {
-                run_arm_drop("an OFF or a SAFE came after it");
+                run_arm_drop("an OFF or a SAFE came after it", false);
             }
             if (!srvn_req_apply(&s_ctl, &m.req, now)) {
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
@@ -735,7 +748,7 @@ void panel_srv_frame(bool armed)
     const unsigned refused = atomic_load(&s_nt_refused);
     if (refused != s_nt_refused_seen) {
         s_nt_refused_seen = refused;
-        srvn_screen_test_arm_refused();
+        srvn_screen_test_arm_refused(atomic_load(&s_nt_touch));
     }
     /* TEST's errors, with the alert's line made here in the language
      * showing before the count moves. */

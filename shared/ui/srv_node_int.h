@@ -65,6 +65,14 @@ uint16_t srv_node_src_late(const srv_node_t *c);
 uint32_t srv_node_off_next(const srv_node_t *c);
 
 /**
+ * @brief How old the last KEEPALIVE is when the next goes before the OFF due.
+ * @param c The controller.
+ * @return SRV_KA_RAIL_MS before the rail's first OFF, SRV_KA_SLACK_MS before
+ *         another; UINT32_MAX with no OFF owed.
+ */
+uint32_t srv_node_off_ka_ms(const srv_node_t *c);
+
+/**
  * @brief That OFF went to the central: owed no more, unless it fails.
  * @param c    The controller.
  * @param bits What srv_node_off_next() gave.

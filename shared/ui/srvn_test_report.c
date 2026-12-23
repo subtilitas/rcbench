@@ -49,6 +49,7 @@ const char *snt_end_text(snt_end_t end)
     case SNT_END_CARD:    return TR(SNT_END_CARD);
     case SNT_END_TOUCH:   return TR(SNT_END_TOUCH);
     case SNT_END_CMD:     return TR(SNT_END_CMD);
+    case SNT_END_ARM:     return TR(SNT_END_ARM);
     default:              return "";
     }
 }

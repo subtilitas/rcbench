@@ -149,7 +149,7 @@ def test_a_test_whose_arm_is_not_taken_ends():
     """TEST waits for no card the controller never asked for."""
     poll = _function("run_arm_poll", "panel_srv.c")
     refused = poll[poll.index("if (!srvn_req_apply("):]
-    assert "atomic_fetch_add(&s_nt_refused, 1u);" in refused
+    assert "run_arm_tell(false);" in refused
 
 
 def test_a_session_on_the_node_hears_of_a_late_off():
