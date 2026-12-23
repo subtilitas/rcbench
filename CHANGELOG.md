@@ -127,6 +127,14 @@ history is in git.
   which dropped it when full while the node stayed ARMED. It is counted beside
   the queue as a STOP is and drops the ARMs and ONs that came before it
   ([The panel's link](docs/Nodes-servo.md#the-panels-link)).
+- `hardware/carrier/` holds the design and production files of the rbmod carrier,
+  rev 2 of 2026-11-20, under CC BY-NC-SA 4.0: schematic (KiCad 10 and PDF), board,
+  design rules, Gerber and drill files, parts list, placement and pictures of both
+  sides and of the 4 copper layers.
+- [Build the carrier](docs/BuildCarrier.md): parts, soldering order, module
+  orientation from both sides, wires, meter readings, first image, first power
+  and an error table. Carrier corrects the INA3221's VPU: the pad has no net on
+  the carrier.
 - Receivers read on a beta bench on 2026-12-22 with an image of main ee4484c49: a Graupner
   GR-16 set to SUMD with 10 channels, 10 channels with the transmitter's values, RATE 100Hz,
   BAD CRC 0, which confirms the CRC start value 0 of `protocols/sumd`; RX>PWM on SUMD,
