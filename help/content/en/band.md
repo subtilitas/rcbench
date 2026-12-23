@@ -81,7 +81,7 @@ The FAULT box spans the panel, 1008px, with one paragraph per set bit:
 | 08 | STALL | never |
 | 10 | HEARTBEAT | the safety line from the panel stopped while the panel sends it: a pressed emergency stop or an open heartbeat wire; a latched STOP shows STOP instead |
 | 20 | VERSION | never |
-| 40 | STORE_OFF | the IOmcu cannot write its flash this boot; set-ups sent to it last until it restarts |
+| 40 | STORE_OFF | the IOmcu cannot write its flash this boot, or its last save failed; set-ups sent to it last until it restarts. Press SAVE on SETUP to save again |
 | 80 | WATCHDOG | the IOmcu's watchdog restarted it after its main loop stood still for 500ms; every IOmcu output is off and the alert band shows `IOMCU RESTARTED (WATCHDOG)`; stays until the next arm |
 
 For a bit this release never sets, the box says to flash both boards from one release.
@@ -169,6 +169,7 @@ A fault the open screen does not show appears in a red band, 44px high, across t
 - A tap on the band, marked `x` at its right end, clears it earlier. The screen beneath receives neither that tap nor a second finger on the band.
 - DISARM, OUTPUT OFF, a stick run's ABORT, STOP TEST and STOP RUN end above the band: a press on one is its own, and the alert stays. ARM and OUTPUT ON under the band are not pressed.
 - "Touchscreen not responding. ARMED is blocked.", shown at start, stays until restart and has no `x`.
+- "The panel restarted after a firmware fault (PANIC)." or "The panel restarted: its supply voltage dropped (BROWNOUT). Check cable and supply." shows after a start that followed a fault. The reason of every start is in `BENCH/RCBENCH.LOG` on the card.
 
 ## Hold buttons
 

@@ -66,7 +66,7 @@ SAVE writes changed values to flash. Returning every value to its stored value c
 | Label | Meaning |
 |---|---|
 | `SAVED` | all values are saved; the button has no effect |
-| `SAVE` | unsaved values remain; press to request a write |
+| `SAVE` | unsaved values remain, or the IOmcu could not save its set-up (FAULT 40); press to request a write |
 | `WHEN IDLE` | a write awaits a quiet bench |
 | `NOT SAVED` | the write failed; press to retry |
 
