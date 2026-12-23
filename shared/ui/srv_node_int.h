@@ -84,6 +84,7 @@ void srv_node_off_sent(srv_node_t *c, uint32_t bits);
  *        asked for the same output meanwhile counts from now.  After an OFF,
  *        a STOP or a SAFE the 1000ms of every OFF not sent yet begin anew;
  *        STOP and SAFE count SRV_OFF_STOPS times while any OFF is open.
+ *        A STOP or a SAFE gives the KEEPALIVE its turn between OFFs again.
  * @param c The controller, wr_op and wr_what those of the write.
  * @param now_ms The clock.
  */

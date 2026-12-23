@@ -40,7 +40,8 @@ history is in git.
   refused with the reason. The time of an OFF that waits its turn behind others begins anew
   with each OFF the node takes.
 - Servo node: a KEEPALIVE goes between OFFs in a row. With 30ms a write or more the OFFs of
-  ALL PORTS OFF held it back past 300ms, and the node latched PANEL LOST.
+  ALL PORTS OFF held it back past 300ms, and the node latched PANEL LOST. A STOP or a SAFE
+  the node takes among the OFFs lets the next KEEPALIVE go before the next OFF.
 - TEST, LIMIT RUN and RUDDER AUTO on a servo node: a run whose ARM does not go to the node, or is
   refused, ends with `THE NODE'S ARM WAS NOT TAKEN`, code 153 of `servo_run.h`. It named a lost
   touch.
