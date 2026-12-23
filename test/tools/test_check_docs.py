@@ -362,6 +362,23 @@ def test_spdx_covers_the_tool_scripts(tree):
         "tools/bad.py has no SPDX-License-Identifier"]
 
 
+def test_what_a_build_leaves_in_the_tree_is_not_read(tree):
+    """A build tree, fetched components and the C6's copied project."""
+    for folder in ("firmware/c6/slave/main", "firmware/panel/build-x",
+                   "firmware/panel/managed_components/a",
+                   "firmware/node/slave"):
+        path = tree / folder / "x.c"
+        path.parent.mkdir(parents=True)
+        path.write_text("#define SOME_LIMIT 3\n")
+    (tree / "shared").mkdir(exist_ok=True)
+    problems = []
+    cd.check_spdx(problems)
+    assert problems == [
+        "firmware/node/slave/x.c has no SPDX-License-Identifier"]
+    (tree / "firmware/node/slave/x.c").write_text("#define SOME_LIMIT 4\n")
+    assert cd.defines()["SOME_LIMIT"] == "4"
+
+
 def sdk_tree(tree, **change):
     """The CI files and pages that agree on pico-sdk 2.3.0 and ESP-IDF v6.1.
 
