@@ -2,7 +2,8 @@
  * Why the panel started (start_reason.h): the word and the log line of every
  * reason, which starts raise an alert, both languages, and the line owed to
  * the card: no card at first, a card that refuses it, a card taken out in
- * between.
+ * between, the reason kept over the restart for the radio, and the alert
+ * that waits for the splash and for another alert.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -31,16 +32,37 @@ TEST_CASE(every_reason_has_its_own_word)
 TEST_CASE(the_line_names_the_reason_and_the_firmware)
 {
     char l[START_REASON_LINE];
-    start_reason_line(START_PANIC, "0.25.0", 3u, l, sizeof(l));
+    start_info_t s = { START_PANIC, 0x0Cu, false };
+    start_reason_line(&s, "0.25.0", 3u, l, sizeof(l));
     CHECK_STR_EQ(l, "t=3s panel start: reset=PANIC firmware=0.25.0");
-    start_reason_line(START_POWER_ON, NULL, 0u, l, sizeof(l));
+    s.reason = START_POWER_ON;
+    start_reason_line(&s, NULL, 0u, l, sizeof(l));
     CHECK_STR_EQ(l, "t=0s panel start: reset=POWER_ON firmware=?");
-    /* The widest: 40 characters of version, the longest word. */
-    start_reason_line(START_TASK_WATCHDOG,
-                      "0123456789012345678901234567890123456789",
-                      0xFFFFFFFFu, l, sizeof(l));
-    CHECK(strlen(l) < sizeof(l) - 1u);
-    CHECK_STR_EQ(l + strlen(l) - 2u, "89");
+    /* A reason without a name carries the boot ROM's own. */
+    s.raw = 0x1Fu;
+    s.reason = START_UNKNOWN;
+    start_reason_line(&s, "0.25.0", 3u, l, sizeof(l));
+    CHECK_STR_EQ(l, "t=3s panel start: reset=UNKNOWN rom=0x1F firmware=0.25.0");
+    s.reason = START_REASON_COUNT;
+    start_reason_line(&s, "0.25.0", 3u, l, sizeof(l));
+    CHECK_STR_EQ(l, "t=3s panel start: reset=UNKNOWN rom=0x1F firmware=0.25.0");
+    /* The start before the restart for the radio. */
+    s.reason = START_PANIC;
+    s.radio_restart = true;
+    start_reason_line(&s, "0.25.0", 3u, l, sizeof(l));
+    CHECK_STR_EQ(l, "t=3s panel start: reset=PANIC then=RADIO_RESTART firmware=0.25.0");
+    /* The widest: 40 characters of version, the longest word or a raw
+     * reason of 32 bits. */
+    static const start_reason_t k_wide[2] = { START_TASK_WATCHDOG,
+                                              START_UNKNOWN };
+    s.raw = 0xFFFFFFFFu;
+    for (unsigned i = 0; i < 2u; ++i) {
+        s.reason = k_wide[i];
+        start_reason_line(&s, "0123456789012345678901234567890123456789",
+                          0xFFFFFFFFu, l, sizeof(l));
+        CHECK(strlen(l) < sizeof(l) - 1u);
+        CHECK_STR_EQ(l + strlen(l) - 2u, "89");
+    }
 }
 
 TEST_CASE(a_fault_is_told_and_an_ordinary_start_is_not)
@@ -120,6 +142,58 @@ TEST_CASE(a_card_that_refuses_the_line_is_asked_three_times)
     CHECK_EQ(writes, START_NOTE_TRIES);
 }
 
+TEST_CASE(the_reason_survives_the_restart_for_the_radio)
+{
+    start_keep_t k;
+    memset(&k, 0xA5, sizeof(k));            /* RAM as the cells come up */
+    start_info_t s = start_keep_begin(&k, START_PANIC, 0x0Cu, false);
+    CHECK_EQ(s.reason, START_PANIC);
+    CHECK_EQ(s.raw, 0x0Cu);
+    CHECK(!s.radio_restart);
+    /* The radio failed before a card took the line: told by the PANIC. */
+    s = start_keep_begin(&k, START_SOFTWARE, 0x03u, true);
+    CHECK_EQ(s.reason, START_PANIC);
+    CHECK_EQ(s.raw, 0x0Cu);
+    CHECK(s.radio_restart);
+    /* Still not logged, still kept. */
+    s = start_keep_begin(&k, START_SOFTWARE, 0x03u, true);
+    CHECK_EQ(s.reason, START_PANIC);
+    /* Logged: the restart is a software restart. */
+    start_keep_clear(&k);
+    s = start_keep_begin(&k, START_SOFTWARE, 0x03u, true);
+    CHECK_EQ(s.reason, START_SOFTWARE);
+    CHECK(!s.radio_restart);
+}
+
+TEST_CASE(a_kept_reason_is_no_other_starts)
+{
+    start_keep_t k;
+    memset(&k, 0, sizeof(k));
+    (void)start_keep_begin(&k, START_PANIC, 0x0Cu, false);
+    /* A restart asked for by the operator is its own reason. */
+    start_info_t s = start_keep_begin(&k, START_SOFTWARE, 0x03u, false);
+    CHECK_EQ(s.reason, START_SOFTWARE);
+    CHECK(!s.radio_restart);
+    /* A fault in the start for the radio is that fault. */
+    (void)start_keep_begin(&k, START_PANIC, 0x0Cu, false);
+    s = start_keep_begin(&k, START_BROWNOUT, 0x0Fu, true);
+    CHECK_EQ(s.reason, START_BROWNOUT);
+    /* One bit wrong in any word, or a reason that is none: not taken. */
+    for (unsigned w = 0; w < 4u; ++w) {
+        (void)start_keep_begin(&k, START_PANIC, 0x0Cu, false);
+        uint32_t *at[4] = { &k.magic, &k.reason, &k.raw, &k.check };
+        *at[w] ^= 0x100u;
+        s = start_keep_begin(&k, START_SOFTWARE, 0x03u, true);
+        CHECK_EQ(s.reason, START_SOFTWARE);
+    }
+    k.magic  = START_KEEP_MAGIC;
+    k.reason = (uint32_t)START_REASON_COUNT;
+    k.raw    = 0u;
+    k.check  = ~(k.magic ^ k.reason ^ k.raw);
+    s = start_keep_begin(&k, START_SOFTWARE, 0x03u, true);
+    CHECK_EQ(s.reason, START_SOFTWARE);
+}
+
 int main(void)
 {
     RUN(every_reason_has_its_own_word);
@@ -127,5 +201,7 @@ int main(void)
     RUN(a_fault_is_told_and_an_ordinary_start_is_not);
     RUN(the_line_waits_for_the_first_card);
     RUN(a_card_that_refuses_the_line_is_asked_three_times);
+    RUN(the_reason_survives_the_restart_for_the_radio);
+    RUN(a_kept_reason_is_no_other_starts);
     return test_summary("start_reason");
 }

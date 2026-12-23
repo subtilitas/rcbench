@@ -14,6 +14,8 @@
  *        fault unless the build's trial has its line there.
  *
  * From app_main, once, after bring_up(): the settings hold the language.
+ * In the restart for a C6 that failed (c6_link_bt_off()) the reason is that
+ * of the start before, unless that one is in the fault log.
  */
 void panel_start_report(void);
 

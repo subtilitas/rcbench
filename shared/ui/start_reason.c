@@ -35,44 +35,53 @@ const char *start_reason_word(start_reason_t r)
                                                         : k_words[START_UNKNOWN];
 }
 
-void start_reason_line(start_reason_t r, const char *version,
+void start_reason_line(const start_info_t *s, const char *version,
                        uint32_t uptime_s, char *out, size_t n)
 {
-    (void)snprintf(out, n, "t=%lus panel start: reset=%s firmware=%s",
-                   (unsigned long)uptime_s, start_reason_word(r),
+    char rom[20] = "";
+    if (start_reason_word(s->reason) == start_reason_word(START_UNKNOWN)) {
+        (void)snprintf(rom, sizeof(rom), " rom=0x%02lX",
+                       (unsigned long)s->raw);
+    }
+    (void)snprintf(out, n, "t=%lus panel start: reset=%s%s%s firmware=%s",
+                   (unsigned long)uptime_s, start_reason_word(s->reason), rom,
+                   s->radio_restart ? " then=RADIO_RESTART" : "",
                    version != NULL ? version : "?");
 }
 
-bool start_reason_alert(start_reason_t r, char *out, size_t n)
+/**
+ * @brief The check word of a kept reason.
+ *
+ * @param k  The kept reason, its other words set.
+ * @return The word.
+ */
+static uint32_t keep_check(const start_keep_t *k)
 {
-    switch (r) {
-    case START_PANIC:
-    case START_INT_WATCHDOG:
-    case START_TASK_WATCHDOG:
-    case START_WATCHDOG:
-    case START_CPU_LOCKUP:
-        (void)snprintf(out, n, TR(ALERT_START_FAULT), start_reason_word(r));
-        return true;
-    case START_BROWNOUT:
-    case START_POWER_GLITCH:
-        (void)snprintf(out, n, TR(ALERT_START_SUPPLY), start_reason_word(r));
-        return true;
-    case START_UNKNOWN:
-    case START_POWER_ON:
-    case START_RESET_PIN:
-    case START_SOFTWARE:
-    case START_DEEP_SLEEP:
-    case START_USB:
-    case START_JTAG:
-    case START_EFUSE:
-    case START_REASON_COUNT:
-    default:
-        break;
+    return ~(k->magic ^ k->reason ^ k->raw);
+}
+
+start_info_t start_keep_begin(start_keep_t *k, start_reason_t own,
+                              uint32_t raw, bool radio_restart)
+{
+    start_info_t s = { .reason = own, .raw = raw, .radio_restart = false };
+    if (radio_restart && own == START_SOFTWARE
+        && k->magic == START_KEEP_MAGIC && k->check == keep_check(k)
+        && k->reason < (uint32_t)START_REASON_COUNT) {
+        s.reason        = (start_reason_t)k->reason;
+        s.raw           = k->raw;
+        s.radio_restart = true;
     }
-    if (n > 0u) {
-        out[0] = '\0';
-    }
-    return false;
+    k->magic  = START_KEEP_MAGIC;
+    k->reason = (uint32_t)s.reason;
+    k->raw    = s.raw;
+    k->check  = keep_check(k);
+    return s;
+}
+
+void start_keep_clear(start_keep_t *k)
+{
+    k->magic = 0u;
+    k->check = 0u;
 }
 
 bool start_note_due(const start_note_t *s, bool mounted)

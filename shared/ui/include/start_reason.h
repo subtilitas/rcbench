@@ -41,6 +41,29 @@ typedef enum {
     START_REASON_COUNT    /**< the number of reasons                      */
 } start_reason_t;
 
+/** @brief What a start is told by. */
+typedef struct {
+    start_reason_t reason;  /**< why                                      */
+    uint32_t raw;           /**< the boot ROM's reset reason, as it is    */
+    /** @brief The reason is the start's before this one, which the panel
+     *         left by its one restart for a radio that failed. */
+    bool     radio_restart;
+} start_info_t;
+
+/**
+ * @brief The start's reason in RAM that a software restart keeps and a
+ *        power-up leaves as the cells come up; kept until it is logged.
+ */
+typedef struct {
+    uint32_t magic;   /**< START_KEEP_MAGIC while a reason is kept        */
+    uint32_t reason;  /**< a start_reason_t                               */
+    uint32_t raw;     /**< start_info_t.raw                               */
+    uint32_t check;   /**< ~(magic ^ reason ^ raw)                        */
+} start_keep_t;
+
+/** @brief start_keep_t's magic: "strt" in ASCII. */
+#define START_KEEP_MAGIC 0x73747274uL
+
 /** @brief Bytes that hold the longest line of start_reason_line() for a
  *         version of up to 40 characters. */
 #define START_REASON_LINE 128u
@@ -66,13 +89,17 @@ const char *start_reason_word(start_reason_t r);
  * @brief The fault log's line, without a line feed:
  *        `t=3s panel start: reset=PANIC firmware=0.25.0`.
  *
- * @param r         The reason.
+ * An UNKNOWN reason carries the boot ROM's own, `reset=UNKNOWN rom=0x1F`.
+ * A reason kept over the restart for the radio says so,
+ * `reset=PANIC then=RADIO_RESTART`.
+ *
+ * @param s         What the start is told by.
  * @param version   The running firmware's version; NULL reads `?`.
  * @param uptime_s  Seconds since the start, as the log's other lines carry.
  * @param out       Receives the line, NUL-terminated and cut to fit.
  * @param n         Size of @p out in bytes; START_REASON_LINE holds it.
  */
-void start_reason_line(start_reason_t r, const char *version,
+void start_reason_line(const start_info_t *s, const char *version,
                        uint32_t uptime_s, char *out, size_t n);
 
 /**
@@ -87,6 +114,30 @@ void start_reason_line(start_reason_t r, const char *version,
  *         restart that was asked for, a tool, or no known reason.
  */
 bool start_reason_alert(start_reason_t r, char *out, size_t n);
+
+/**
+ * @brief The reason this start is told by, at its beginning: its own, or
+ *        after the panel's restart for its radio the kept one of the start
+ *        before, when that was not logged.
+ *
+ * What is told is kept in @p k from here on, so that restart cannot lose it.
+ *
+ * @param k              The kept reason.
+ * @param own            This start's reason; a software restart only can
+ *                       follow a kept one.
+ * @param raw            The boot ROM's reset reason of this start.
+ * @param radio_restart  This is the start after the restart for the radio.
+ * @return What the start is told by.
+ */
+start_info_t start_keep_begin(start_keep_t *k, start_reason_t own,
+                              uint32_t raw, bool radio_restart);
+
+/**
+ * @brief The reason is logged: nothing is kept any more.
+ *
+ * @param k  The kept reason.
+ */
+void start_keep_clear(start_keep_t *k);
 
 /**
  * @brief Whether the line is to be written now.

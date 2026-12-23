@@ -8,9 +8,12 @@
 
 #include <stdio.h>
 
+#include "esp_attr.h"
 #include "esp_log.h"
+#include "esp_rom_sys.h"
 #include "esp_system.h"
 
+#include "c6_link.h"
 #include "panel.h"
 #include "panel_main.h"
 #include "rcbench_version.h"
@@ -21,6 +24,14 @@ static const char *TAG = "rcbench";
 
 /** @brief The line owed to the fault log; the logger task's only. */
 static start_note_t s_note;
+
+/** @brief What this start is told by; written by app_main before the logger
+ *         task exists. */
+static start_info_t s_start;
+
+/** @brief The reason until it is logged, in internal RAM that
+ *         esp_restart() keeps, as the C6's retry mark is (c6_link.c). */
+static __NOINIT_ATTR start_keep_t s_keep;
 
 /**
  * @brief The chip's reset reason in start_reason.h's words.
@@ -51,17 +62,22 @@ static start_reason_t reason(void)
 
 void panel_start_report(void)
 {
-    const start_reason_t r = reason();
-    char line[ALERT_MAX];
-    if (!start_reason_alert(r, line, sizeof(line))) {
-        ESP_LOGI(TAG, "reset %s", start_reason_word(r));
+    s_start = start_keep_begin(&s_keep, reason(),
+                               (uint32_t)esp_rom_get_reset_reason(0),
+                               c6_link_bt_off());
+    char line[START_REASON_LINE];
+    start_reason_line(&s_start, RCBENCH_VERSION_STRING, now_ms() / 1000u,
+                      line, sizeof(line));
+    char alert[ALERT_MAX];
+    if (!start_reason_alert(s_start.reason, alert, sizeof(alert))) {
+        ESP_LOGI(TAG, "%s", line);
         return;
     }
-    ESP_LOGW(TAG, "reset %s", start_reason_word(r));
+    ESP_LOGW(TAG, "%s", line);
     /* A build that went back is told by the trial's line, which names the
      * builds; the reason is in the fault log either way. */
     if (s_boot_alert[0] == '\0') {
-        snprintf(s_boot_alert, sizeof(s_boot_alert), "%s", line);
+        snprintf(s_boot_alert, sizeof(s_boot_alert), "%s", alert);
     }
 }
 
@@ -71,7 +87,7 @@ const char *panel_start_note(bool mounted)
     if (!start_note_due(&s_note, mounted)) {
         return NULL;
     }
-    start_reason_line(reason(), RCBENCH_VERSION_STRING, now_ms() / 1000u,
+    start_reason_line(&s_start, RCBENCH_VERSION_STRING, now_ms() / 1000u,
                       line, sizeof(line));
     return line;
 }
@@ -79,4 +95,7 @@ const char *panel_start_note(bool mounted)
 void panel_start_noted(bool written, bool no_card)
 {
     start_note_took(&s_note, written, no_card);
+    if (written) {
+        start_keep_clear(&s_keep);
+    }
 }
