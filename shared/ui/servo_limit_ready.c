@@ -204,7 +204,7 @@ const char *lim_check(int k)
     case LK_FIRST: {
         const servo_run_cfg_t *c = svs_run_cfg();
         return (c != NULL && c->ask_move && !lim_angle_read())
-                   ? TR(SV_LIM_NO_ANGLE) : NULL;
+                   ? TR(RA_NO_ANGLE) : NULL;
     }
     default:
         return NULL;
@@ -287,7 +287,7 @@ limrun_row_t lim_row_of(const char *why)
             }
         }
     }
-    if (why == TR(RA_NODE_STEEP) || why == TR(SV_LIM_NO_ANGLE)) {
+    if (why == TR(RA_NODE_STEEP) || why == TR(RA_NO_ANGLE)) {
         return LRR_ANGLE;
     }
     return LRR_COUNT;

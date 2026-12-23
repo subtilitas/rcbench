@@ -239,7 +239,7 @@ TEST_CASE(a_limit_run_asks_for_no_first_move_without_an_angle)
     servo_screen_encoder(&none);
     CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
     ra_ms(200u);
-    CHECK(hl_lists(TR(SV_LIM_NO_ANGLE)));
+    CHECK(hl_lists(TR(RA_NO_ANGLE)));
     CHECK_EQ(hl_refusals(false), 1);
     given_back_from(true);
 }

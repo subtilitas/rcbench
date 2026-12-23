@@ -164,7 +164,7 @@ bool lim_answer(servo_ask_kind_t kind, bool go_on);
 
 /** @brief The programmer goes over to family @p fam where a run tries the
  *         next one: the one before it ends, the next begins.
- *  @param had the family begun; becomes @p fam  @param fam the run's now */
+ *  @param had the family begun; becomes the run's  @param fam the run's now */
 void lim_seam_turn(uint8_t *had, uint8_t fam);
 /** @brief The servo a run read or read back last.
  *  @param out receives it; its values not known after a write no read-back

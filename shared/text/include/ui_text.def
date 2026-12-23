@@ -7258,10 +7258,6 @@ UI_TEXT(SV_RUN_PD_SET, 58,
 UI_TEXT(SV_RUN_WARN_NODE, 0,
     "TEST moves the servo at full speed, end to end. The angle node on the surface can come off: secure it or take it off first.",
     "TEST bewegt den Servo mit voller Geschwindigkeit von Ende zu Ende. Das Winkelmodul am Ruder kann sich lösen: vorher sichern oder abnehmen.")
-/* LIMIT RUN that asks after its first move, without an angle. */
-UI_TEXT(SV_LIM_NO_ANGLE, 58,
-    "FIRST MOVE: NO ANGLE READ",
-    "ERSTE BEWEGUNG: KEIN WINKEL")
 UI_TEXT(SV_LIM_PROG_PD_OFF, 58,
     "PROGRAMMING: PD MINI OUTPUT OFF",
     "PROGRAMMIEREN: PD-MINI-AUSGANG AUS")
@@ -14438,8 +14434,8 @@ UI_SERVO_TEXT(SERVO_STR_RA_WHY_RESERVE,
     "no MARGIN with a Hitec servo",
     "keine RESERVE beim Hitec-Servo")
 UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_AT_REST,
-    "not at rest at PULSE CENTER in 5s",
-    "bei PULS MITTE nicht ruhig in 5s")
+    "no rest at PULSE CENTER in 5s",
+    "in 5s nicht ruhig an PULS MITTE")
 UI_SERVO_TEXT(SERVO_STR_START_CENTER_RUNS,
     "CENTER IS RUNNING",
     "ZENTRIEREN LÄUFT")
