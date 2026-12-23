@@ -51,7 +51,8 @@ eigenen Ladegerät. Das Board hat keinen Pin, der USB oder den Zustand des
 Ladereglers meldet. Der Ladestrom des Boards ist nicht gemessen.
 
 SETUP > AKKU zeigt die Spannung der Zelle in mV, alle 200ms einen neuen
-Mittelwert aus 16 Messungen, mit USB und ohne USB gleich. Die Seite bleibt
+Mittelwert, mit USB und ohne USB gleich. Ein Mittelwert fasst etwa 10
+Messungen aus je 16 Abtastungen zusammen. Die Seite bleibt
 offen; die anderen Seiten von SETUP schließen nach 60s ohne Berührung.
 DIMMEN NACH und AUTO-AUS zählen weiter.
 

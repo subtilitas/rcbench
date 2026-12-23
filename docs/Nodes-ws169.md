@@ -48,8 +48,9 @@ A cell under 2000mAh runs the node with USB unplugged; charge it on a
 separate charger. The board has no pin that tells of USB or of the
 charger's status. The board's charge current is not measured.
 
-SETUP > BATTERY shows the cell's voltage in mV, a new mean of 16 samples
-every 200ms, with and without USB alike. The page stays open; SETUP's other
+SETUP > BATTERY shows the cell's voltage in mV, a new mean
+every 200ms, with and without USB alike. A mean holds about 10 readings of
+16 samples each. The page stays open; SETUP's other
 pages close after 60s without a touch. DIM AFTER and AUTO OFF count on.
 
 | Part of the error | At 4.2V |
