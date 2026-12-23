@@ -14,6 +14,16 @@ history is in git.
   on its side. Results and reasons are on the card after every servo
   (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
   ([Planes](docs/Planes.md#a-batch)). A plane on a servo node has no batch.
+- The alert band shows in green, for 4s, that something asked for has worked: a plane saved,
+  every position of a plane given its servo by SCAN, a MOTOR log renamed, a screenshot taken
+  or saved, the IMU's accelerometer calibrated, a release's printer files written with none
+  failed or refused. It was amber, the colour of a hint and of a refusal. The servo node bonded
+  is green as well, and for 30s the end of an update of the IOmcu, the C6 radio or a wireless
+  device that worked; these were red. A red alert and an amber notice go before green, and a
+  newer one drops it ([The alert band](docs/Screens.md#the-alert-band)).
+- The IMU's calibration reads CALIBRATED AND SAVED once its SAVE was written to the sensor. It
+  read so as the SAVE was queued. A link lost or a write that failed before that reads
+  `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN`.
 - LIMIT RUN and RUDDER AUTO with a Hitec servo: a run stopped with its own STOP during a write
   gives the port back once the write is done. The session stayed on the port, and ARM was
   refused until LEAVE on the HITEC page.

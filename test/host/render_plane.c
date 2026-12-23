@@ -641,6 +641,11 @@ void render_plane_pose(const char *view)
     }
     if (strcmp(what, "full-name") == 0) {
         tap_part(PLANE_C_POS_NAME, 0);
+    } else if (strcmp(what, "edit-saved") == 0) {
+        tap_part(PLANE_C_DOT, (int)PLANE_K_ELEVATOR_1);
+        tap_part(PLANE_C_PORT, 0);
+        tap_part(PLANE_C_POP_ROW, 5);
+        tap_part(PLANE_C_SAVE, 0);
     } else if (strcmp(what, "edit-rudder") == 0) {
         tap_part(PLANE_C_DOT, (int)PLANE_K_RUDDER_1);
     } else if (strcmp(what, "edit-scan") == 0) {

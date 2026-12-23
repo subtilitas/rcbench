@@ -20,29 +20,55 @@
  */
 void ui_router_alert_draw(gfx_canvas_t *c, const char *text, bool closable);
 
-/**
- * @brief Keep @p text as the one notice that waits behind an alert
- *        (ui_router_alert.c): a later one takes its place and starts its
- *        own UI_NOTICE_WAIT_S.
- * @param text The notice, not NULL.
- */
-void ui_router_wait_set(const char *text);
+/** @brief What the band's passing text is. */
+typedef enum {
+    UI_ALERT_FAULT = 0,     /**< an alert, ui_router_set_alert(): red       */
+    UI_ALERT_NOTICE,        /**< a notice, ui_router_set_notice(): amber    */
+    UI_ALERT_SUCCESS,       /**< a success, ui_router_set_success(): green  */
+    UI_ALERT_SUCCESS_LONG   /**< the same for UI_ALERT_SHOW_S,
+                                 ui_router_set_success_long()               */
+} ui_alert_kind_t;
 
-/** @brief Drop the waiting notice: a STOP, a switch to SAFE, a fault bit
- *         or a change of screen. */
+/**
+ * @brief Keep @p text as the one notice or success that waits
+ *        (ui_router_alert.c): a later one takes its place and starts its
+ *        own UI_NOTICE_WAIT_S.  A success does not take the place of a
+ *        notice, nor a short one that of a long one; it is dropped.
+ * @param text    The text, not NULL.
+ * @param kind    What it is; not UI_ALERT_FAULT.
+ * @param shown_s How long it has shown already, s: a long success a notice
+ *                covers goes on where it was.
+ */
+void ui_router_wait_set(const char *text, ui_alert_kind_t kind,
+                        float shown_s);
+
+/** @brief Drop what waits: the router starts. */
+void ui_router_wait_clear(void);
+
+/** @brief Drop what waits but a long success: a STOP, a switch to SAFE, a
+ *         fault bit or a change of screen. */
 void ui_router_wait_drop(void);
 
 /**
- * @brief Hand over the waiting notice to show it; none waits after.
- * @return The notice, valid until the next ui_router_wait_set(), or NULL
- *         when none waits.
+ * @brief Drop a waiting success: a newer alert or notice was set, and green
+ *        after it would read as its answer.
+ * @param long_too A long one goes as well: the newer one is an alert.
  */
-const char *ui_router_wait_take(void);
+void ui_router_wait_drop_success(bool long_too);
 
 /**
- * @brief Run the waiting notice's time: after UI_NOTICE_WAIT_S it is
+ * @brief Hand over the waiting text to show it; none waits after.
+ * @param kind    Receives what it is; unchanged when none waits.
+ * @param shown_s Receives how long it has shown already, s; the same.
+ * @return The text, valid until the next ui_router_wait_set(), or NULL
+ *         when none waits.
+ */
+const char *ui_router_wait_take(ui_alert_kind_t *kind, float *shown_s);
+
+/**
+ * @brief Run the waiting text's time: after UI_NOTICE_WAIT_S it is
  *        dropped.  The frame it arrives in does not count, as for an
- *        alert, so a notice queued in an alert's first frame outlasts
+ *        alert, so a text queued in an alert's first frame outlasts
  *        that alert's UI_ALERT_SHOW_S.
  * @param dt_s Seconds since the last tick.
  */

@@ -259,6 +259,10 @@ im Panel; ein Neustart verliert sie.
 
 ![Die Frage bei ungespeicherten Änderungen](img/de/plane-edit-leave.png)
 
+Steht die Datei auf der Karte, nennt das Meldeband das Modell 4s lang in Grün.
+
+![Ein gespeichertes Modell: das Meldeband in Grün](img/de/plane-edit-saved.png)
+
 - Eine gezogene Karte lässt das Modell im Panel. SPEICHERN schreibt es, sobald
   eine Karte steckt.
 - Eine volle oder schreibgeschützte Karte nennt das Meldeband. Die Datei auf der

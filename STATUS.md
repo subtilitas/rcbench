@@ -2667,7 +2667,7 @@ The host suite is 1059 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
 `test_touch_merge_multi`, `test_inj_line_id`, `test_inj_emu`, `test_inj_multi`, `test_nav`,
-`test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_start_reason`, `test_nav_mark`,
+`test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_nav_success`, `test_start_reason`, `test_nav_mark`,
 `test_nav_contact`, `test_nav_drag`, `test_nav_stop`, `test_nav_bubble`, `test_band_hwstop`,
 `test_help_router`, `test_help_pages`, `test_help_guides`, `test_help_setup`,
 `test_help_outputs`, `test_help_logs`, `test_help_files`, `test_help_net`, `test_help_motor`,

@@ -1,8 +1,8 @@
 /**
  * @file
  * @brief The alert band's text and drawing (ui_router_int.h): what
- *        ui_router.c draws across the bottom of the panel while an alert or
- *        a notice shows.
+ *        ui_router.c draws across the bottom of the panel while an alert, a
+ *        notice or a success shows.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -35,31 +35,58 @@
 /** @brief The alert's face: 10 x 20px. */
 #define ALERT_FONT   UI_FONT_BAND
 
-/** @brief The one notice that waits behind an alert: set while a passing
- *         or a held alert is up, shown once neither is. */
+/** @brief The one text that waits: a notice behind a passing or a held
+ *         alert, a success behind either or a notice; shown once none of
+ *         them is up. */
 static struct {
-    char  text[UI_ALERT_MAX];   /**< the notice                      */
+    char  text[UI_ALERT_MAX];   /**< the text                        */
+    ui_alert_kind_t kind;       /**< a notice or a success           */
     bool  waits;                /**< one waits                       */
     bool  fresh;                /**< queued since the last tick      */
     float age_s;                /**< how long it has waited, s       */
-} w;    /**< The waiting notice. */
+    float shown_s;              /**< how long it showed before, s    */
+} w;    /**< The waiting text. */
 
-void ui_router_wait_set(const char *text)
+void ui_router_wait_set(const char *text, ui_alert_kind_t kind,
+                        float shown_s)
 {
+    if (w.waits
+        && ((w.kind == UI_ALERT_NOTICE && kind != UI_ALERT_NOTICE)
+            || (w.kind == UI_ALERT_SUCCESS_LONG
+                && kind == UI_ALERT_SUCCESS))) {
+        return;                 /* the one that waits keeps its place */
+    }
+    w.kind = kind;
     (void)snprintf(w.text, sizeof(w.text), "%s", text);
     w.waits = true;
     w.fresh = true;
     w.age_s = 0.0f;
+    w.shown_s = shown_s;
 }
 
-void ui_router_wait_drop(void) { w.waits = false; }
+void ui_router_wait_clear(void) { w.waits = false; }
 
-const char *ui_router_wait_take(void)
+void ui_router_wait_drop(void)
+{
+    w.waits = w.waits && w.kind == UI_ALERT_SUCCESS_LONG;
+}
+
+void ui_router_wait_drop_success(bool long_too)
+{
+    if (w.kind == UI_ALERT_SUCCESS
+        || (long_too && w.kind == UI_ALERT_SUCCESS_LONG)) {
+        w.waits = false;
+    }
+}
+
+const char *ui_router_wait_take(ui_alert_kind_t *kind, float *shown_s)
 {
     if (!w.waits) {
         return NULL;
     }
     w.waits = false;
+    *kind = w.kind;
+    *shown_s = w.shown_s;
     return w.text;
 }
 
@@ -87,11 +114,15 @@ int ui_router_alert_rows(const char *text)
 
 void ui_router_alert_draw(gfx_canvas_t *c, const char *text, bool closable)
 {
-    /* A notice is amber with dark text; an alert is the danger colour. */
+    /* A notice is amber and a success green, both with dark text; an alert
+     * is the danger colour. */
     const bool notice = ui_router_alert_is_notice();
-    const gfx_color_t fill = ui_theme_color(notice ? UI_C_WARN : UI_C_DANGER);
-    const gfx_color_t ink = ui_theme_color(notice ? UI_C_TEXT_ON_LIGHT
-                                                  : UI_C_TEXT);
+    const bool success = ui_router_alert_is_success();
+    const gfx_color_t fill = ui_theme_color(notice    ? UI_C_WARN
+                                            : success ? UI_C_OK_BAND
+                                                      : UI_C_DANGER);
+    const gfx_color_t ink = ui_theme_color(
+        (notice || success) ? UI_C_TEXT_ON_LIGHT : UI_C_TEXT);
     const int y = PANEL_H - ALERT_H;
     /* One row centered in the band's height. */
     const int y1 = y + (ALERT_H - gfx_text_height(ALERT_FONT, 1)) / 2;

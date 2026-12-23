@@ -103,6 +103,8 @@ typedef struct {
     uint8_t      keys;       /**< a plane_keys_t                          */
     int8_t       target;     /**< the target's row UNPLUG asks about      */
     int16_t      goal;       /**< the cell the keypad is for              */
+    uint32_t     save_alert;  /**< the band's number of the last save's
+                                   refusal, 0 none                      */
     bool         leave_after; /**< the save under way leaves the plane    */
     bool         creating;   /**< the save under way is CREATE's          */
     bool         press;      /**< a contact is on a control               */
