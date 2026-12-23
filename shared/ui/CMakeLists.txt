@@ -55,6 +55,7 @@ set(SRCS
     ui_value_ask.c
     ui_text.c
     splash_screen.c
+    start_reason.c
     overview_screen.c
     motor_screen.c
     motor_events.c
@@ -177,6 +178,7 @@ set(SRCS
     ui_setlist.c
     ui_setlist_draw.c
     ui_setlist_hold.c
+    ui_setlist_save.c
     ui_footer.c
     prog5v_box.c
     prog_choice.c

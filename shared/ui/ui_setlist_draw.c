@@ -43,7 +43,9 @@ void ui_setlist_draw_save(ui_setlist_t *sl, gfx_canvas_t *c)
     sl->drawn_dirty  = dirty;
     sl->drawn_asked  = asked;
     sl->drawn_failed = failed;
-    const char *label = !dirty ? TR(SET_SAVED)
+    const bool store = sl_store_failed();
+    sl->drawn_store  = store;
+    const char *label = !dirty ? (store ? TR(SET_SAVE) : TR(SET_SAVED))
                         : asked ? TR(SET_WHEN_IDLE)
                         : failed ? TR(SET_NOT_SAVED) : TR(SET_SAVE);
     /* Green while a press saves, amber while it waits for a SAFE bench,
@@ -55,7 +57,8 @@ void ui_setlist_draw_save(ui_setlist_t *sl, gfx_canvas_t *c)
         return;
     }
     ui_button_font(c, ui_setlist_strip_rect(2), label,
-                   dirty ? (asked ? UI_WARN : UI_OK) : UI_PANEL_HI,
+                   dirty ? (asked ? UI_WARN : UI_OK)
+                         : store ? UI_OK : UI_PANEL_HI,
                    sl->hit_kind == UI_SL_HIT_SAVE, ui_setlist_save_offered(),
                    SL_F_LABEL);
 }
@@ -466,6 +469,7 @@ void ui_setlist_draw_warning(ui_setlist_t *sl, gfx_canvas_t *c)
     sl->drawn_dirty  = settings_dirty();
     sl->drawn_asked  = settings_save_asked();
     sl->drawn_failed = settings_save_failed();
+    sl->drawn_store  = sl_store_failed();
 
     gfx_fill_rect(c, WARN_X, WARN_Y, WARN_W, WARN_H, UI_PANEL);
     for (int i = 0; i < 3; ++i) {
