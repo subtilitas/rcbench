@@ -176,6 +176,15 @@ bool plane_ctl_saving(void);
  *         then. */
 bool plane_ctl_opening(void);
 
+/** @brief The plane held, by number: another one has another. @return It. */
+uint32_t plane_ctl_held(void);
+
+/**
+ * @brief The plane as the card has it, back after a change that is not kept.
+ * @param was It.
+ */
+void plane_ctl_restore(const plane_t *was);
+
 /** @brief Drop the plane held and its changes. */
 void plane_ctl_drop(void);
 
@@ -196,8 +205,9 @@ void plane_ctl_ask_batch(unsigned number);
  * @brief Write plane_ctl_batch() to its file.  The answer goes to
  *        plane_screen_answer().
  * @param fresh A new batch: its number has to be free.
+ * @param force Onto a card whose plane is not the one read too.
  */
-void plane_ctl_save_batch(bool fresh);
+void plane_ctl_save_batch(bool fresh, bool force);
 
 /** @brief A count of what the screens show of the driver: a change repaints
  *         them. @return It. */

@@ -93,6 +93,7 @@ bool pl_question(void)
     return v.pop == (uint8_t)PLANE_POP_LEAVE
            || v.pop == (uint8_t)PLANE_POP_CHANGED
            || v.pop == (uint8_t)PLANE_POP_LOSE
+           || v.pop == (uint8_t)PLANE_POP_UNSAVED
            || v.pop == (uint8_t)PLANE_POP_UNPLUG;
 }
 
@@ -129,6 +130,7 @@ static bool back(void)
     if (v.pop != (uint8_t)PLANE_POP_NONE) {
         v.leave_after = false;
         v.creating = false;
+        pb.leave_after = false;
         pl_pop_close();
         return true;
     }
@@ -151,7 +153,7 @@ static bool back(void)
         if (pb_stop()) {
             return true;        /* what ran ends; the step says how */
         }
-        pl_go(PLANE_PAGE_PLANE);
+        pb_leave();
         return true;
     case PLANE_PAGE_RUNS:
         if (pb.starting) {
@@ -343,10 +345,10 @@ static void leave(void)
     }
 }
 
-/** @brief Whether a press stops what the page drives: STOP RUN. */
-static bool safe_at(int x, int y)
+bool pl_stops_at(int x, int y)
 {
     return v.page == (uint8_t)PLANE_PAGE_BATCH && pb_driven()
+           && v.pop == (uint8_t)PLANE_POP_NONE
            && gfx_rect_contains(plane_screen_part(PLANE_C_HOLD, 0), x, y);
 }
 
@@ -360,7 +362,7 @@ static void tick(float dt_s)
     ui_hold_flash_step(&v.hold, dt_s);
     if (v.pop == (uint8_t)PLANE_POP_CHANGED && ui_hold_tick(&v.hold, dt_s)) {
         pl_pop_close();
-        plane_ctl_ask_save(true);
+        pl_ask_save(true);
     }
 }
 
@@ -431,7 +433,7 @@ static const ui_screen_t k_screen = {
     .cancel    = pl_cancel,
     .render    = render,
     .back      = back,
-    .safe_at   = safe_at,
+    .safe_at   = pl_stops_at,
     .help_count = pl_help_count,
     .help_page  = pl_help_page,
 };

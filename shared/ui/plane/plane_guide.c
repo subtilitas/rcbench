@@ -103,6 +103,8 @@ static void page_runs(ui_help_page_t *p)
     static char buf[48];        /* the page keeps the label's place */
     item(p, pb_label(PLANE_C_RUN, pb.run, buf, sizeof(buf)), TX_HG_PB_RUN,
          PLANE_C_RUN, pb.run);
+    item(p, TR(PB_L_PULSE), TX_HG_PB_PULSES, PLANE_C_PULSES,
+         (int)PLANE_PULSES_WIDE);   /* its label leaves the badge room */
     if (!gfx_rect_empty(plane_screen_part(PLANE_C_CONTINUE, 0))) {
         item(p, pb_label(PLANE_C_CONTINUE, 0, buf, sizeof(buf)),
              TX_HG_PB_CONTINUE, PLANE_C_CONTINUE, 0);
@@ -123,6 +125,10 @@ static void page_step(ui_help_page_t *p)
     case PLANE_STEP_READY:
         item(p, TR(PL_PORT), TX_HG_PB_ROW, PLANE_C_CHECK, 0);
         item(p, TR(PB_SKIP), TX_HG_PB_SKIP, PLANE_C_SKIP, 0);
+        item(p, TR(PB_ASK_WAY), TX_HG_PB_FORGET, PLANE_C_FORGET, 0);
+        break;
+    case PLANE_STEP_RESULT:
+        item(p, TR(PB_FORGET), TX_HG_PB_FORGET, PLANE_C_FORGET, 0);
         break;
     case PLANE_STEP_PLUG:
         item(p, TR(PL_PORT), TX_HG_PB_PLUG, PLANE_C_PLUG, 1);

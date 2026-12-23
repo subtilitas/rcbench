@@ -224,8 +224,14 @@ static void rows_ok(bool ready)
     pb.set = true;
     row_ok(TR(PL_PORT), "P2");
     row_ok(TR(PB_L_CARD), TR(SET_SAVED));
+    row_ok(TR(PB_L_PULSE), "1000/1500/2000us");
     if (ready && plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
+        const plane_learned_t *l = pb_way_now();
+        char way[32], buf[16];
+        (void)snprintf(way, sizeof(way), "1000us: %s",
+                       pb_label(PLANE_C_WAY, l->at_1000us, buf, sizeof(buf)));
         row_ok(TR(PL_ANGLES_ONE), "20.0° / 12.0°");
+        row_ok(TR(PB_L_WAY), l->known ? way : TR(PB_WAY_ASKS));
         row_ok(TR(RDY_ANGLE), "0.3°");
     }
 }
@@ -247,6 +253,25 @@ static void result_at(plane_key_t key, plane_state_t st, int t0, int t1,
     r->state = (uint8_t)st;
     r->code = code;
     r->bound = 1u;
+}
+
+/** @brief Which way a surface goes, as a run before learned it. */
+static void way_known(plane_key_t key, uint8_t at_1000us)
+{
+    const plane_learned_t l = { .known = true,
+                                .at_1000us = at_1000us };
+    (void)plane_set_learned(plane_ctl_edit(), key, &l);
+}
+
+/** @brief The batch has NARROW 760: its row, amber. */
+static void narrow_row(void)
+{
+    plane_ctl_batch()->pulses = (uint8_t)PLANE_PULSES_NARROW;
+    pb.row[2].warn = true;
+    (void)pb_pulse_text((uint8_t)PLANE_PULSES_NARROW, pb.row[2].value,
+                        sizeof(pb.row[2].value));
+    (void)snprintf(pb.row[2].why, sizeof(pb.row[2].why), TR(PB_PULSE_WHY),
+                   TR(PB_PU_NARROW));
 }
 
 /** @brief The steps of a batch: the state set, the driver standing still, so
@@ -319,9 +344,30 @@ static void pose_step(const char *what)
         b->step = (uint8_t)PLANE_STEP_LOOK;
         pb.have = true;
         pb.res.code = SERVO_RUN_C_NOT_SEEN;
-    } else if (strcmp(what, "ready") == 0) {
+    } else if (strcmp(what, "wire") == 0) {
+        b->all = true;
+        plane_batch_rewire(b, 5u);
+    } else if (strcmp(what, "center-narrow") == 0) {
+        plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        b->all = true;
+        b->key = PLANE_K_AILERON_R1;
+        b->step = (uint8_t)PLANE_STEP_CENTER;
+        rows_ok(false);
+        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P2 P3 P4");
+        narrow_row();
+    } else if (strcmp(what, "ready") == 0
+               || strcmp(what, "ready-way") == 0
+               || strcmp(what, "ready-narrow") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
+        if (strcmp(what, "ready-narrow") == 0) {
+            plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        } else if (what[5] != '\0') {
+            way_known(b->key, PLANE_THROW_DOWN);
+        }
         rows_ok(true);
+        if (strcmp(what, "ready-narrow") == 0) {
+            narrow_row();
+        }
     } else if (strcmp(what, "ready-free") == 0) {
         plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
         b->step = (uint8_t)PLANE_STEP_READY;
@@ -335,10 +381,10 @@ static void pose_step(const char *what)
     } else if (strcmp(what, "no-goals") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
-        pb.row[2].bad = true;
-        (void)snprintf(pb.row[2].value, sizeof(pb.row[2].value), "%s",
+        pb.row[3].bad = true;
+        (void)snprintf(pb.row[3].value, sizeof(pb.row[3].value), "%s",
                        TR(PB_T_NOT_SET));
-        (void)snprintf(pb.row[2].why, sizeof(pb.row[2].why), "%s",
+        (void)snprintf(pb.row[3].why, sizeof(pb.row[3].why), "%s",
                        TR(PB_NO_GOALS));
     } else if (strcmp(what, "refused") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
@@ -357,9 +403,13 @@ static void pose_step(const char *what)
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P3");
-        (void)snprintf(pb.row[2].value, sizeof(pb.row[2].value),
+        (void)snprintf(pb.row[3].value, sizeof(pb.row[3].value),
                        "18.0° / 18.0°");
+        /* As the screen leaves out what its buttons have no room for. */
+        pb.row[1] = pb.row[2];
+        pb.row[2] = pb.row[3];
         pb.row[3] = pb.row[0];
+        pb.rows = 4u;
         pb.row[3].bad = true;
         pb.row[3].label = TR(PB_L_MAKER);
         (void)snprintf(pb.row[3].value, sizeof(pb.row[3].value), "%s",
@@ -397,6 +447,9 @@ static void pose_step(const char *what)
                              : what[0] == 'e' ? PLANE_ENDED_ERROR
                                               : PLANE_ENDED_MOVE);
         b->node_off = !pass;
+        if (pass || what[0] == 'k') {
+            way_known(b->key, PLANE_THROW_DOWN);
+        }
         pb.move = what[0] == 'k' ? (uint8_t)PLANE_MOVE_DIRECTION : 0u;
         result_at(b->key, pass   ? PLANE_PASSED
                           : fail ? PLANE_FAILED : PLANE_OPEN, -119, 198,
@@ -425,6 +478,7 @@ static void pose_step(const char *what)
         result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 178, -182, 0u);
         if (last) {
             result_at(PLANE_K_RUDDER_1, PLANE_PASSED, 251, -248, 0u);
+            way_known(PLANE_K_RUDDER_1, PLANE_THROW_UP);
         }
     } else if (strncmp(what, "search-", 7) == 0) {
         plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
@@ -487,6 +541,11 @@ static void pose_step(const char *what)
         result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 181, -179, 0u);
         result_at(PLANE_K_RUDDER_1, PLANE_PASSED, 251, -248, 0u);
     }
+    pb.run = plane_ctl_plane()->run;
+    if (strcmp(what, "unsaved") == 0) {
+        pb.failed = (uint8_t)PLANE_ST_NO_CARD;
+        pl_pop_open(PLANE_POP_UNSAVED);
+    }
     /* The comparison waits in the programmer's session, the bench SAFE. */
     ui_bench_status_t st = *ui_router_status();
     st.armed = pb_driven() && strcmp(what, "other") != 0;
@@ -513,6 +572,10 @@ static void pose_batch(const char *what)
     tap_part(PLANE_C_BATCH, 0);
     if (strncmp(what, "runs", 4) == 0) {
         pb.starting = strcmp(what, "runs-writing") == 0;
+        if (strcmp(what, "runs-narrow") == 0) {
+            tap_part(PLANE_C_RUN, (int)PLANE_RUN_LIMIT_RUN);
+            tap_part(PLANE_C_PULSES, (int)PLANE_PULSES_NARROW);
+        }
         if (strcmp(what, "runs-limit") == 0) {
             tap_part(PLANE_C_RUN, (int)PLANE_RUN_LIMIT_RUN);
         }

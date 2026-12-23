@@ -39,16 +39,27 @@ void pb_owe_save(void)
     rows_follow();
     plane_ctl_edited();
     pb.owed = true;
+    pb.owed_for = plane_ctl_held();
+}
+
+bool pb_unsaved(void)
+{
+    return pb.owed_for == plane_ctl_held()
+           && (pb.owed || pb.failed != (uint8_t)PLANE_ST_OK);
 }
 
 /** @brief The next of the two files, one at a time. */
 void pb_save_tick(void)
 {
+    if (pb.owed_for != plane_ctl_held()) {
+        pb.owed = false;            /* another plane is held since */
+        pb.saving = (uint8_t)PB_SAVE_NONE;
+    }
     if (pb.owed && pb.saving == (uint8_t)PB_SAVE_NONE
         && pb.failed == (uint8_t)PLANE_ST_OK) {
         pb.owed = false;
         pb.saving = (uint8_t)PB_SAVE_ROWS;
-        plane_ctl_save_batch(pb.starting);
+        plane_ctl_save_batch(pb.starting, pb.force);
     }
 }
 
@@ -56,11 +67,30 @@ void pb_save_again(void)
 {
     if (pb.failed == (uint8_t)PLANE_ST_CHANGED) {
         pl_pop_open(PLANE_POP_CHANGED);     /* its hold writes over it */
-        pb.saving = (uint8_t)PB_SAVE_PLANE;
         return;
+    }
+    (void)pb_save_plane(false);
+}
+
+bool pb_save_plane(bool force)
+{
+    if (!pb_unsaved()) {
+        return false;
     }
     pb.failed = (uint8_t)PLANE_ST_OK;
     pb.owed = true;
+    pb.force = force;
+    pb.tell = true;
+    return true;
+}
+
+void pb_leave(void)
+{
+    if (pb.failed != (uint8_t)PLANE_ST_OK) {
+        pl_pop_open(PLANE_POP_UNSAVED);
+        return;
+    }
+    pl_go(PLANE_PAGE_PLANE);
 }
 
 /** @brief Why the card took no result, for a batch: what counts is that the
@@ -107,8 +137,10 @@ static bool begin_new(unsigned number)
     plane_ctl_batch()->run = pb.run;
     plane_ctl_batch()->writes = pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                      || (pb.run == (uint8_t)PLANE_RUN_LIMIT_RUN && pb.writes);
+    plane_ctl_batch()->pulses = pb.pulses;
     plane_batch_carry(plane_ctl_batch(), &s_old, p);
     skip_others();
+    plane_batch_rewire(&pb.b, plane_batch_replugged(p, &s_old));
     pb_owe_save();
     return true;
 }
@@ -118,6 +150,7 @@ void pb_start(void)
     const plane_t *p = plane_ctl_plane();
     const char *why = pb_run_why((plane_run_t)pb.run);
     if (pb.starting || pb.file == (uint8_t)PB_FILE_READING) {
+        ui_action_refused(pb.starting ? TR(PB_WRITING) : TR(PL_READING));
         return;
     }
     if (why != NULL || !plane_ctl_mounted()) {
@@ -146,7 +179,8 @@ static void show_steps(void)
 void pb_continue(void)
 {
     plane_t *p = plane_ctl_edit();
-    const char *why = pb_run_why((plane_run_t)p->run);
+    const char *why = pb.starting ? TR(PB_WRITING)
+                                  : pb_run_why((plane_run_t)p->run);
     if (why != NULL || !plane_ctl_mounted()) {
         ui_action_refused(why != NULL ? why : TR(PL_NO_CARD));
         return;
@@ -164,12 +198,17 @@ void pb_continue(void)
         plane_ctl_batch()->writes = p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                          || (p->run == (uint8_t)PLANE_RUN_LIMIT_RUN
                              && pb.writes);
+        plane_ctl_batch()->pulses =
+            pb_pulse_why(p->run, pb.pulses) == NULL
+                ? pb.pulses : (uint8_t)PLANE_PULSES_STANDARD;
         pb_owe_save();
     } else if (plane_batch_catch_up(p, plane_ctl_batch()) > 0u) {
         (void)plane_batch_open(&pb.b, p, pl_bench_ports());
         pb_owe_save();
     }
+    pb.pulses = plane_ctl_batch()->pulses;
     rows_follow();
+    plane_batch_rewire(&pb.b, plane_batch_replugged(p, plane_ctl_batch()));
     show_steps();
 }
 
@@ -220,7 +259,7 @@ static void start_failed(plane_st_t st)
         && begin_new(number + 1u)) {
         return;
     }
-    *plane_ctl_edit() = s_was;
+    plane_ctl_restore(&s_was);
     *plane_ctl_batch() = s_old;
     plane_batch_close(&pb.b);
     pb.starting = false;
@@ -239,17 +278,33 @@ static void saved(plane_req_op_t op, plane_st_t st)
     pb.failed = (uint8_t)st;
     if (st != PLANE_ST_OK) {
         pb.owed = true;
-        ui_router_set_alert(lost_text(st));
+        pb.force = false;
+        pb.leave_after = false;
+        if (pb.on) {
+            ui_router_set_alert(lost_text(st));
+            pb.alert = ui_router_alert_number();
+        }
         return;
     }
     if (op == PLANE_REQ_BATCH_SAVE) {
         pb.saving = (uint8_t)PB_SAVE_PLANE;
-        plane_ctl_ask_save(false);
+        plane_ctl_ask_save(pb.force);
         return;
     }
+    pb.force = false;
+    /* The refusal of the save before is over. */
+    (void)ui_router_withdraw_alert(pb.alert);
+    pb.alert = 0u;
     if (pb.starting) {
         pb.starting = false;
         show_steps();
+    } else if (pb.on && pb.tell) {
+        ui_router_set_success(TR(PB_RESULT_KEPT));
+    }
+    pb.tell = false;
+    if (pb.leave_after) {
+        pb.leave_after = false;
+        pl_go(PLANE_PAGE_PLANE);
     }
 }
 
@@ -261,8 +316,11 @@ bool pb_answer(plane_req_op_t op, plane_st_t st, const plane_file_res_t *file)
     }
     if (op == PLANE_REQ_BATCH_SAVE
         || (op == PLANE_REQ_SAVE && pb.saving == (uint8_t)PB_SAVE_PLANE)) {
+        /* Off the page the end of both is the plane's save. */
+        const bool mine = pb.on || pb.starting
+                          || (op == PLANE_REQ_BATCH_SAVE && st == PLANE_ST_OK);
         saved(op, st);
-        return true;
+        return mine;
     }
     return false;
 }

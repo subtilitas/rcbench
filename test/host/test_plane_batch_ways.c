@@ -170,7 +170,7 @@ TEST_CASE(a_later_run_on_the_wrong_surface_writes_nothing)
 }
 
 /* A node on its other axis at the very first run: the run ends before a
- * write, and the next GO needs no question. */
+ * write and before a question, and the next GO asks which way it moved. */
 TEST_CASE(a_first_run_on_the_other_axis_learns_it)
 {
     bp_up();
@@ -182,7 +182,12 @@ TEST_CASE(a_first_run_on_the_other_axis_learns_it)
     bp_center();
     const unsigned writes = g_rig.sim.n_writes;
     bp_go();
-    CHECK(bp_run_out());
+    bool asked = false;
+    for (int i = 0; i < 12000 && pb_driven(); ++i) {
+        bp_ms(50u);
+        asked = asked || pb.ask;
+    }
+    CHECK(!asked);
     CHECK_EQ(pb.b.ended, PLANE_ENDED_MOVE);
     CHECK_EQ(pb_row_now()->code, PLANE_WHY_MOVE_TURNED);
     CHECK_EQ(g_rig.sim.n_writes, writes);
@@ -190,13 +195,9 @@ TEST_CASE(a_first_run_on_the_other_axis_learns_it)
     bp_clip(PLANE_K_NONE);
     bp_center();
     bp_go();
-    bool asked = false;
-    for (int i = 0; i < 12000 && pb_driven(); ++i) {
-        bp_ms(50u);
-        asked = asked || pb.ask;
-    }
-    CHECK(!asked);
+    CHECK(bp_run_out());
     CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+    CHECK_EQ(plane_ctl_plane()->pos[PLANE_K_AILERON_L1].learned.axis, 1u);
     /* The next surface starts from the axis learned. */
     bp_tap(PLANE_C_GO_ON, 0);
     pass();
@@ -250,6 +251,42 @@ TEST_CASE(another_servo_is_asked_about_before_a_write)
     }
 }
 
+/* READY's rows end over every button of the card. */
+static void rows_clear(void)
+{
+    static const struct { plane_ctl_id_t id; int arg; } k_under[] = {
+        { PLANE_C_MAKER, 1 }, { PLANE_C_SKIP, 0 }, { PLANE_C_SAVE_AGAIN, 0 },
+    };
+    CHECK(pb.rows > 0u);
+    const gfx_rect_t last = pb_check_rect((int)pb.rows - 1);
+    for (size_t i = 0u; i < sizeof(k_under) / sizeof(k_under[0]); ++i) {
+        const gfx_rect_t b = plane_screen_part(k_under[i].id, k_under[i].arg);
+        CHECK(gfx_rect_empty(b) || last.y + last.h <= b.y);
+    }
+}
+
+/* RUDDER AUTO's rows and the maker's question: the row that waits for the
+ * answer stays, over the buttons. */
+TEST_CASE(the_makers_question_covers_no_row)
+{
+    bp_up();
+    bp_open();
+    CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                             "ACME-00001", NULL), PLANE_OK);
+    bp_start(PLANE_RUN_RUDDER_AUTO, true);
+    bp_center();
+    bp_ms(500u);
+    CHECK(bp_shows(PLANE_C_MAKER, PLANE_MAKER_KST));
+    rows_clear();
+    bool asked = false, pulse = false;
+    for (unsigned i = 0u; i < pb.rows; ++i) {
+        asked = asked || strcmp(pb.row[i].label, TR(PB_L_MAKER)) == 0;
+        pulse = pulse || strcmp(pb.row[i].label, TR(PB_L_PULSE)) == 0;
+    }
+    CHECK(asked && pulse);
+    bp_down();
+}
+
 /* A label that names no maker: asked before the first GO of a run that
  * writes; the answer stays, in the next batch too. */
 TEST_CASE(a_maker_nobody_knows_is_asked_once)
@@ -265,6 +302,7 @@ TEST_CASE(a_maker_nobody_knows_is_asked_once)
     CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
     CHECK(bp_shows(PLANE_C_MAKER, PLANE_MAKER_KST));
     bp_ms(500u);
+    rows_clear();
     CHECK(!pb_ready());
     bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
     bp_ms(2500u);
@@ -546,6 +584,22 @@ TEST_CASE(a_test_names_a_voltage_past_a_standard_servos)
                           && strcmp(pb.row[i].value, "7.4V") == 0);
     }
     CHECK(named);
+    /* The press stood on 6.0V: the hold ends where the voltage changes, and
+     * starts nothing past it. */
+    CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_AILERON_L1, 60u),
+             PLANE_OK);
+    pb_drop_cfg();
+    CHECK(bp_ready());
+    bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+    bp_ms(1000u);
+    CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_AILERON_L1, 74u),
+             PLANE_OK);
+    pb_drop_cfg();
+    bp_ms(4000u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK(!pb_driven());
+    scr->cancel();
+    CHECK(bp_ready());
     bp_go();
     float top = 0.0f;
     for (int i = 0; i < 12000 && pb_driven(); ++i) {
@@ -620,6 +674,7 @@ TEST_CASE(rudder_auto_needs_the_throws_and_the_node)
     without_angles(PLANE_RUN_RUDDER_AUTO, true, false);
     bp_ms(3000u);
     CHECK(!pb_ready());
+    rows_clear();
     CHECK(names(TR(PL_ANGLES_ONE)));
     CHECK_EQ(plane_set_goals(plane_ctl_edit(), PLANE_G_AILERONS, &g),
              PLANE_OK);
@@ -688,6 +743,7 @@ int main(void)
     RUN(a_first_run_on_the_other_axis_learns_it);
     RUN(another_servo_is_asked_about_before_a_write);
     RUN(a_maker_nobody_knows_is_asked_once);
+    RUN(the_makers_question_covers_no_row);
     RUN(the_current_at_rest_is_measured_before_the_pulse);
     RUN(a_card_pulled_out_keeps_the_next_go_back);
     RUN(no_batch_starts_without_its_file);

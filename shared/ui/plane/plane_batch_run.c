@@ -79,7 +79,7 @@ static void fill_row(void)
     row->goals_known = p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                      && plane_goals(p, plane_group(pb.b.key), &row->goals);
     row->throws = r->values.throws;
-    const unsigned low = p->pos[pb.b.key].learned.at_1000us;
+    const unsigned low = pb_way_now()->at_1000us;
     row->ends = r->values.ends;
     row->bound = (uint8_t)(row->ends ? 1u + (r->values.bound[0] ? 1u : 0u)
                                        + (r->values.bound[1] ? 2u : 0u)
@@ -128,6 +128,24 @@ static plane_ended_t ended_as(const servo_run_result_t *r)
     }
 }
 
+const plane_learned_t *pb_way_now(void)
+{
+    static const plane_learned_t none;
+    return pb.way_new           ? &pb.way
+           : pb.b.key < PLANE_KEYS ? &plane_ctl_plane()->pos[pb.b.key].learned
+                                   : &none;
+}
+
+/** @brief What a person said of the direction stays only with a PASS: a run
+ *         that ended otherwise asks again. */
+static void way_settles(bool passed)
+{
+    if (pb.way_new && passed) {
+        (void)plane_set_learned(plane_ctl_edit(), pb.b.key, &pb.way);
+    }
+    pb.way_new = false;
+}
+
 /** @brief The run is over: its end to the steps, the rows and the card. */
 static void take_result(void)
 {
@@ -145,11 +163,13 @@ static void take_result(void)
         return;
     }
     fill_row();
+    way_settles(e == PLANE_ENDED_PASS);
     (void)plane_batch_done(&pb.b, e, pb_row_now()->run);
     if (pb.res.return_cut) {
         plane_batch_adrift(&pb.b);
     }
     pb_drop_cfg();
+    pb.tell = true;
     pb_owe_save();
 }
 
@@ -173,11 +193,17 @@ static void move_ends(uint8_t why)
 /** @brief The run goes on with the throws in their order. */
 static void move_goes_on(void)
 {
-    const plane_t *p = plane_ctl_plane();
-    float deg[2] = { 0.0f, 0.0f };
+    plane_goals_t g;
+    const plane_learned_t *l = pb_way_now();
+    bool ok = l->known
+              && plane_goals(plane_ctl_plane(), plane_group(pb.b.key), &g);
     pb.ask = false;
-    if (!plane_rauto_targets(p, pb.b.key, deg)
-        || !servo_run_answer_move(deg)) {
+    if (ok) {
+        const float deg[2] = { (float)g.throw_ddeg[l->at_1000us] / 10.0f,
+                               (float)g.throw_ddeg[1u - l->at_1000us] / 10.0f };
+        ok = servo_run_answer_move(deg);
+    }
+    if (!ok) {
         move_ends((uint8_t)PLANE_MOVE_UNKNOWN);
         return;
     }
@@ -198,6 +224,12 @@ static void move_seen(void)
     if (c == PLANE_MOVE_OK) {
         move_goes_on();
     } else if (c == PLANE_MOVE_UNKNOWN) {
+        pb.axis_known[pb.b.key] = true;
+        pb.axis[pb.b.key] = axis;
+        if (axis != (uint8_t)settings_get_int(SET_NOD_AXIS)) {
+            move_ends(PB_MOVE_TURNED);  /* the run reads the other axis */
+            return;
+        }
         pb.ask = true;
     } else {
         move_ends((uint8_t)c);
@@ -210,15 +242,10 @@ void pb_way(unsigned went)
         return;
     }
     const uint8_t axis = moved_axis(&pb.asked.move);
-    plane_learned_t l;
-    if (!plane_learn(axis, pb.asked.move.raw_deg[axis], false, went, &l)
-        || plane_set_learned(plane_ctl_edit(), pb.b.key, &l) != PLANE_OK) {
+    pb.way_new = plane_learn(axis, pb.asked.move.raw_deg[axis], false, went,
+                             &pb.way);
+    if (!pb.way_new) {
         move_ends((uint8_t)PLANE_MOVE_SMALL);
-        return;
-    }
-    plane_ctl_edited();
-    if (axis != (uint8_t)settings_get_int(SET_NOD_AXIS)) {
-        move_ends(PB_MOVE_TURNED);      /* the run reads the other axis */
         return;
     }
     move_goes_on();
@@ -278,7 +305,9 @@ static void chain_tick(float dt_s)
         return;
     }
     pb.chain = false;
-    pb.have = false;
+    memset(&pb.res, 0, sizeof(pb.res));
+    pb.res.code = servo_run_row_cut();
+    pb.have = pb.res.code != SERVO_RUN_C_NONE;
     (void)plane_batch_centered(&pb.b, PLANE_ENDED_STOP);
 }
 
@@ -294,6 +323,7 @@ static void fire(void)
         return;
     }
     pb.move = (uint8_t)PLANE_MOVE_OK;
+    pb.way_new = false;
     pb.have = false;
     pb.ran = true;
     if (pb_step() == PLANE_STEP_CENTER) {
@@ -331,7 +361,7 @@ uint32_t pb_signature(void)
         (uint32_t)pb.st.state, pb.ask ? 1u + (uint32_t)pb.asked.kind : 0u,
         pb.ask ? pb.asked.left_ms / 1000u : 0u, pb.plug, pb.failed,
         pb.saving, pb.have ? 1u : 0u, pb.b.node_off ? 1u : 0u, pb.move,
-        pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b),
+        pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b), pb.pulses,
     };
     uint32_t h = mix_text(2166136261u, pb.st.phase);
     for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
@@ -433,13 +463,14 @@ void pb_close(void)
         return;
     }
     (void)pb_stop();
+    if (pb.ran && pb_step() == PLANE_STEP_RUNNING) {
+        take_result();              /* on its way back it has a verdict */
+    }
     pb_drop_cfg();
     pb.on = false;
     pb.ask = false;
+    pb.way_new = false;
     plane_batch_close(&pb.b);
-    if (plane_ctl_dirty()) {        /* a direction learned in the run */
-        pb_owe_save();
-    }
     pb_save_tick();
 }
 
@@ -475,7 +506,14 @@ void pb_go_on(void)
     bool ok = false;
     switch (pb_step()) {
     case PLANE_STEP_LOOK:   ok = plane_batch_look_on(&pb.b); break;
-    case PLANE_STEP_PLUG:   ok = plane_batch_plugged(&pb.b, pb.plug); break;
+    case PLANE_STEP_WIRE:   ok = plane_batch_wired(&pb.b); break;
+    case PLANE_STEP_PLUG:
+        ok = plane_batch_plugged(&pb.b, pb.plug);
+        if (ok) {                   /* known after a power loss too */
+            pb_row_now()->port = pb.plug;
+            pb_owe_save();
+        }
+        break;
     case PLANE_STEP_SIDE:   ok = plane_batch_laid(&pb.b); break;
     case PLANE_STEP_RESULT:
     case PLANE_STEP_END:    ok = plane_batch_next(&pb.b); break;
@@ -496,7 +534,9 @@ void pb_to(plane_key_t key)
     } else if (plane_batch_to(&pb.b, key)) {
         moved_on();
     } else {
-        ui_action_refused(pb.b.all ? TR(PB_CENTER_FIRST) : TR(PB_NOT_IN));
+        ui_action_refused(pb_step() == PLANE_STEP_WIRE ? TR(PB_WIRE_FIRST)
+                          : pb.b.all                   ? TR(PB_CENTER_FIRST)
+                                                       : TR(PB_NOT_IN));
     }
 }
 
@@ -516,9 +556,19 @@ void pb_maker(uint8_t maker)
 
 void pb_forget(void)
 {
-    if (pb_step() == PLANE_STEP_RESULT
+    const bool ready = pb_step() == PLANE_STEP_READY;
+    if ((ready || pb_step() == PLANE_STEP_RESULT)
         && plane_set_learned(plane_ctl_edit(), pb.b.key, NULL) == PLANE_OK) {
+        /* A PASS by a direction nobody stands by is none. */
+        if (plane_ctl_plane()->pos[pb.b.key].state == (uint8_t)PLANE_PASSED) {
+            (void)plane_set_result(plane_ctl_edit(), pb.b.key, PLANE_OPEN,
+                                   NULL);
+            pb_row_now()->throws = false;
+        }
         pb_owe_save();
-        pb_repeat();
+        pb_drop_cfg();              /* its throws were in the old order */
+        if (!ready) {
+            pb_repeat();
+        }
     }
 }

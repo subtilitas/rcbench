@@ -272,6 +272,7 @@ int pl_parts(plane_part_t out[PL_PARTS_MAX])
         return p.n;
     case PLANE_POP_LEAVE:
     case PLANE_POP_CHANGED:
+    case PLANE_POP_UNSAVED:
         question_parts(&p, true);
         return p.n;
     case PLANE_POP_LOSE:

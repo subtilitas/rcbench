@@ -5231,8 +5231,8 @@ UI_TEXT(PB_WRITING, 0,
     "WRITING TO THE CARD",
     "KARTE WIRD BESCHRIEBEN")
 UI_TEXT(PB_NO_GOALS, 94,
-    "SET THE ANGLES OF THIS SURFACE FIRST: ANGLES ON THE PLANE",
-    "SETZE ZUERST DEN AUSSCHLAG DIESES RUDERS: AUSSCHLAG AM MODELL")
+    "SET THE ANGLES FIRST: ANGLES ON THE PLANE",
+    "SETZE ERST DEN AUSSCHLAG: AUSSCHLAG AM MODELL")
 UI_TEXT(PB_T_NOT_SET, 0,
     "NOT SET",
     "FEHLT")
@@ -5256,7 +5256,7 @@ UI_TEXT(PB_L_CARD, 0,
     "KARTE")
 UI_TEXT(PB_L_MAKER, 0,
     "MAKER",
-    "HERSTELLER")
+    "MARKE")
 UI_TEXT(PB_SEARCH, 0,
     "SEARCH ONLY",
     "NUR SUCHEN")
@@ -5424,7 +5424,7 @@ UI_TEXT(PB_PASS, 0,
     "BESTANDEN")
 UI_TEXT(PB_FAIL, 0,
     "FAIL",
-    "FEHLER")
+    "NICHT BESTANDEN")
 UI_TEXT(PB_STOPPED, 0,
     "STOPPED",
     "GESTOPPT")
@@ -5514,13 +5514,73 @@ UI_TEXT(PB_BINDS_AT, 0,
     "BLOCKIERT BEI %s")
 UI_TEXT(PB_COUNTS_RUN, 0,
     "%u PASSED, %u FAILED, %u SKIPPED, %u OPEN",
-    "%u BESTANDEN, %u FEHLER, %u ENTFALLEN, %u OFFEN")
+    "%u BESTANDEN, %u NICHT BESTANDEN, %u ENTFALLEN, %u OFFEN")
 UI_TEXT(PB_COUNTS_SEARCH, 0,
     "%u FREE, %u BINDS, %u FAILED, %u SKIPPED, %u OPEN",
-    "%u FREI, %u BLOCKIERT, %u FEHLER, %u ENTFALLEN, %u OFFEN")
+    "%u FREI, %u BLOCKIERT, %u NICHT BESTANDEN, %u ENTFALLEN, %u OFFEN")
 UI_TEXT(PB_HV_WHY, 94,
     "%u.%uV: ONLY A SERVO MADE FOR HIGH VOLTAGE (HV) TAKES MORE THAN 6.0V",
     "%u.%uV: ÜBER 6.0V NUR MIT EINEM SERVO FÜR HOCHVOLT (HV)")
+UI_TEXT(PB_PU_STANDARD, 0,
+    "STANDARD",
+    "STANDARD")
+UI_TEXT(PB_PU_NARROW, 0,
+    "NARROW 760",
+    "NARROW 760")
+UI_TEXT(PB_PU_WIDE, 0,
+    "WIDE",
+    "WIDE")
+UI_TEXT(PB_PULSE_RAUTO, 94,
+    "RUDDER AUTO drives 1000 to 2000us: not with NARROW 760",
+    "RUDDER AUTO fährt 1000 bis 2000us: nicht mit NARROW 760")
+UI_TEXT(PB_PULSE_ALL, 0,
+    "PULSES OF EVERY SERVO: %s",
+    "PULSE FÜR JEDES SERVO: %s")
+UI_TEXT(PB_L_PULSE, 0,
+    "PULSE",
+    "PULS")
+UI_TEXT(PB_PULSE_WHY, 94,
+    "%s: every servo of this batch gets these pulses.",
+    "%s: Jedes Servo dieser Serie bekommt diese Pulse.")
+UI_TEXT(PB_L_WAY, 0,
+    "WAY",
+    "RICHTUNG")
+UI_TEXT(PB_WAY_ASKS, 0,
+    "IT ASKS",
+    "FRAGT NACH")
+UI_TEXT(PB_ASK_WAY, 0,
+    "ASK THE WAY",
+    "RICHTUNG NEU")
+UI_TEXT(PB_REACHED, 0,
+    "REACHED AT THE SURFACE:",
+    "AM RUDER ERREICHT:")
+UI_TEXT(PB_ENDS_GO, 0,
+    "%uus %s, %uus %s",
+    "%uus %s, %uus %s")
+UI_TEXT(PB_WIRE, 0,
+    "PLUG THE SERVOS IN AS DRAWN",
+    "STECKE DIE SERVOS EIN WIE GEZEICHNET")
+UI_TEXT(PB_WIRE_HOW, 0,
+    "Everything is off. In the last batch another servo was plugged in here:",
+    "Alles ist aus. In der letzten Serie steckte hier ein anderes Servo:")
+UI_TEXT(PB_WIRED, 0,
+    "PLUGGED IN AS DRAWN",
+    "SIE STECKEN SO")
+UI_TEXT(PB_WIRE_FIRST, 94,
+    "PLUG THE SERVOS IN AS DRAWN FIRST",
+    "STECKE ZUERST DIE SERVOS EIN WIE GEZEICHNET")
+UI_TEXT(PB_RESULT_KEPT, 94,
+    "RESULT SAVED",
+    "ERGEBNIS GESPEICHERT")
+UI_TEXT(PB_UNSAVED_TITLE, 0,
+    "THE LAST RESULT IS NOT ON THE CARD",
+    "DAS LETZTE ERGEBNIS IST NICHT AUF DER KARTE")
+UI_TEXT(PB_UNSAVED_WHY, 0,
+    "It stays with the plane in the panel until you save the plane or drop its changes. A restart loses it.",
+    "Es bleibt mit dem Modell im Panel, bis du das Modell speicherst oder die Änderungen verwirfst. Ein Neustart verliert es.")
+UI_TEXT(PB_LEAVE_IT, 0,
+    "LEAVE WITHOUT IT",
+    "TROTZDEM VERLASSEN")
 UI_TEXT(PB_RUN_IT, 0,
     "RUN",
     "LAUF")
@@ -5538,7 +5598,7 @@ UI_TEXT(PB_V_PASSED, 0,
     "BESTANDEN")
 UI_TEXT(PB_V_FAILED, 0,
     "FAILED",
-    "FEHLER")
+    "NICHT BESTANDEN")
 UI_TEXT(PB_V_SKIPPED, 0,
     "SKIPPED",
     "ENTFALLEN")
@@ -5803,8 +5863,8 @@ UI_TEXT(PBW_W_MOVE_WAY, 32,
     "The surface went the other way",
     "Das Ruder ging andersherum")
 UI_TEXT(PBW_W_MOVE_TURNED, 32,
-    "The first move is known now",
-    "Die erste Bewegung ist bekannt")
+    "It moved about the other axis",
+    "Es ging um die andere Achse")
 UI_TEXT(PBW_W_NO_MOVE, 32,
     "No movement seen in the current",
     "Keine Bewegung im Strom")
@@ -5890,8 +5950,8 @@ UI_TEXT(PBC_WRONG, 84,
     "Is the node turned round, or on another surface?",
     "Sitzt das Modul andersherum oder auf einem anderen Ruder?")
 UI_TEXT(PBC_NOWGO, 84,
-    "Repeat it: the next run goes on without the question.",
-    "Wiederhole: Der nächste Lauf kommt ohne die Frage aus.")
+    "The axis is known now. Repeat: the next run asks which way it moved.",
+    "Die Achse ist jetzt bekannt. Wiederhole: Der nächste Lauf fragt nach der Richtung.")
 UI_TEXT(PBC_NOPROG, 84,
     "SEARCH ONLY and TEST work with it.",
     "NUR SUCHEN und der Test gehen damit.")
@@ -6027,6 +6087,12 @@ UI_TEXT(HG_PB_T_RUNS, 0,
 UI_TEXT(HG_PB_RUN, 0,
     "One kind of run for the whole batch. Its card says what it does.",
     "Eine Art Lauf für die ganze Serie. Die Karte sagt, was er tut.")
+UI_TEXT(HG_PB_PULSES, 0,
+    "The pulses every servo of the batch gets. They are the batch's own, not SERVO's.",
+    "Die Pulse für jedes Servo der Serie. Sie gehören zur Serie, nicht zu SERVO.")
+UI_TEXT(HG_PB_FORGET, 0,
+    "The stored direction goes. The next run asks which way it moved.",
+    "Verwirft die gespeicherte Richtung. Der nächste Lauf fragt, wohin es ging.")
 UI_TEXT(HG_PB_CONTINUE, 0,
     "Goes on with the positions that are open. All servos are centered again first.",
     "Macht mit den offenen Positionen weiter. Vorher fahren alle Servos nochmal zur Mitte.")

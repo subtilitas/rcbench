@@ -160,6 +160,10 @@ static void discard(void)
         plane_ctl_ask_open(plane_ctl_name());
         return;
     }
+    if (v.pop == (uint8_t)PLANE_POP_UNSAVED) {
+        pl_go(PLANE_PAGE_PLANE);    /* the plane keeps it, unsaved */
+        return;
+    }
     plane_ctl_drop();
     pl_go(PLANE_PAGE_LIST);
 }
@@ -172,7 +176,10 @@ static void keep(void)
     if (pop == (uint8_t)PLANE_POP_UNPLUG) {
         pl_target_pick(v.target);
     } else if (pop == (uint8_t)PLANE_POP_LOSE) {
-        plane_ctl_ask_save(false);      /* leave_after as SAVE left it */
+        pl_ask_save(false);             /* leave_after as SAVE left it */
+    } else if (pop == (uint8_t)PLANE_POP_UNSAVED) {
+        pb.leave_after = true;
+        pb_save_again();
     } else {
         pl_save(true);
     }
@@ -194,6 +201,7 @@ static bool act_pop(const plane_part_t *p)
         return true;
     case PLANE_C_POP_CLOSE:
     case PLANE_C_STAY:
+        pb.leave_after = false;
         v.leave_after = false;
         v.creating = false;
         pl_pop_close();
@@ -228,6 +236,10 @@ static bool act_new(const plane_part_t *p)
         row_tapped(p->arg);
         return true;
     case PLANE_C_NEW:
+        if (!plane_ctl_mounted()) {
+            ui_action_refused(TR(PL_NO_CARD));
+            return true;
+        }
         pl_go(PLANE_PAGE_TYPE);
         return true;
     case PLANE_C_PREV:
@@ -349,8 +361,14 @@ void pl_event(const touch_event_t *evt)
     }
     const int x = evt->point.x, y = evt->point.y;
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (v.press) {
-            return;                 /* one contact at a time */
+        /* A run stops on the press, whatever other fingers hold. */
+        if (pl_stops_at(x, y) && pb_stop()) {
+            ++v.rev;
+            return;
+        }
+        if (v.press && evt->point.id != v.press_id) {
+            return;                 /* one contact at a time; a DOWN of its
+                                       own means that its UP went missing */
         }
         v.down = part_at(x, y);
         if (v.down.id == (uint8_t)PLANE_C_NONE) {
@@ -359,8 +377,7 @@ void pl_event(const touch_event_t *evt)
         v.press = true;
         v.press_id = evt->point.id;
         if (v.down.id == (uint8_t)PLANE_C_HOLD) {
-            /* STOP RUN acts on the press; else the hold begins. */
-            (void)(pb_stop() || pb_press());
+            (void)pb_press();
         }
         if (v.down.id == (uint8_t)PLANE_C_KEEP
             && v.pop == (uint8_t)PLANE_POP_CHANGED) {

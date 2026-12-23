@@ -14,9 +14,9 @@
 #include "ui_wrap.h"
 
 /** @brief RUNS: a kind's card. */
-#define RUN_H 96
+#define RUN_H 78
 /** @brief RUNS: the cards' pitch. */
-#define RUN_P 106
+#define RUN_P 84
 /** @brief The card's inside: its left edge and its width. */
 #define CX (PL_RX + 10)
 #define CW (PL_RW - 20)       /**< see CX */
@@ -61,10 +61,16 @@ static void runs_parts(list_t *l)
             gfx_rect_make(PL_X, PL_Y + i * RUN_P, PL_SET_W, RUN_H));
     }
     if (pb.run == (uint8_t)PLANE_RUN_LIMIT_RUN) {
-        const int w = (PL_SET_W - 8) / 2, y = PL_Y + 3 * RUN_P + 26;
+        const int w = (PL_SET_W - 8) / 2, y = PL_Y + 3 * RUN_P + 22;
         add(l, PLANE_C_WRITES, 0, gfx_rect_make(PL_X, y, w, UI_BTN_H));
         add(l, PLANE_C_WRITES, 1,
             gfx_rect_make(PL_X + w + 8, y, w, UI_BTN_H));
+    }
+    for (int i = 0; i < (int)PLANE_PULSES_COUNT; ++i) {
+        const int w = (PL_SET_W - 16) / 3;
+        add(l, PLANE_C_PULSES, i,
+            gfx_rect_make(PL_X + i * (w + 8), PL_Y + PL_CH - UI_BTN_H, w,
+                          UI_BTN_H));
     }
     if (can_continue()) {
         add(l, PLANE_C_CONTINUE, 0, ui_footer_rect(UI_FOOTER_HOLD));
@@ -74,7 +80,15 @@ static void runs_parts(list_t *l)
 
 gfx_rect_t pb_check_rect(int i)
 {
-    return gfx_rect_make(CX, PL_Y + 134 + i * READY_ROW_H, CW, READY_ROW_H);
+    const int y = PL_Y + (pb.b.step == (uint8_t)PLANE_STEP_READY ? 118 : 134);
+    return gfx_rect_make(CX, y + i * READY_ROW_H, CW, READY_ROW_H);
+}
+
+int pb_check_room(int lines)
+{
+    const int top = pb_check_rect(0).y;
+    return pb_asks_maker() ? (MAKER_Y - top) / READY_ROW_H
+                           : (LOW_Y - top - 6 - 22 * lines) / READY_ROW_H;
 }
 
 /** @brief A button over the card's foot, or half of one. */
@@ -103,11 +117,17 @@ static void ready_parts(list_t *l)
     }
     /* Before the first servo a tap on a dot leaves it out, and NONE OF THEM
      * is the maker's skip. */
-    if (!pb.b.all && !maker) {
-        add(l, PLANE_C_SKIP, 0, low(0, again ? 1 : 0));
+    const bool way = !center && !maker && pb_way_now()->known
+                     && pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO;
+    const bool skip = !pb.b.all && !maker;
+    if (skip) {
+        add(l, PLANE_C_SKIP, 0, low(0, (again || way) ? 1 : 0));
+    }
+    if (way) {
+        add(l, PLANE_C_FORGET, 0, low(0, 2));
     }
     if (again) {
-        add(l, PLANE_C_SAVE_AGAIN, 0, low(0, (pb.b.all || maker) ? 0 : 2));
+        add(l, PLANE_C_SAVE_AGAIN, 0, way ? low(1, 0) : low(0, skip ? 2 : 0));
     }
     add(l, PLANE_C_HOLD, 0, ui_footer_rect(UI_FOOTER_HOLD));
 }
@@ -132,13 +152,16 @@ static void running_parts(list_t *l)
 static void result_parts(list_t *l)
 {
     const bool again = pb.failed != (uint8_t)PLANE_ST_OK;
-    const bool way = pb.move == (uint8_t)PLANE_MOVE_DIRECTION
-                     || pb.move == (uint8_t)PLANE_MOVE_AXIS;
-    if (way || again) {
-        add(l, again ? PLANE_C_SAVE_AGAIN : PLANE_C_FORGET, 0, low(1, 0));
+    const bool open = plane_ctl_plane()->pos[pb.b.key].state
+                      == (uint8_t)PLANE_OPEN;
+    if (pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO && pb_way_now()->known) {
+        add(l, PLANE_C_FORGET, 0, low((open || again) ? 1 : 0, 0));
     }
-    if (plane_ctl_plane()->pos[pb.b.key].state == (uint8_t)PLANE_OPEN) {
-        add(l, PLANE_C_SKIP, 0, low(0, 0));
+    if (open) {
+        add(l, PLANE_C_SKIP, 0, low(0, again ? 1 : 0));
+    }
+    if (again) {
+        add(l, PLANE_C_SAVE_AGAIN, 0, low(0, open ? 2 : 0));
     }
     add(l, PLANE_C_REPEAT, 0, ui_footer_rect(UI_FOOTER_HOLD));
     add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
@@ -225,6 +248,9 @@ static void batch_parts(list_t *l)
         add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
         break;
     }
+    case PLANE_STEP_WIRE:
+        add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
+        break;
     case PLANE_STEP_SIDE:
         add(l, PLANE_C_SKIP, 0, low(0, 0));
         add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
@@ -272,6 +298,7 @@ static const char *go_on_text(char *buf, size_t n)
     case PLANE_STEP_SIDE: return pb.b.side ? TR(PB_UPRIGHT) : TR(PB_LIES);
     case PLANE_STEP_LOOK: return TR(PB_LOOKED);
     case PLANE_STEP_END:  return TR(PB_CONTINUE_ON);
+    case PLANE_STEP_WIRE: return TR(PB_WIRED);
     default:              return next_text(buf, n);
     }
 }
@@ -286,6 +313,10 @@ static const char *arg_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
                                                    : TR(LOG_KIND_ATEST);
     case PLANE_C_WRITES:
         return arg == 0 ? TR(PB_SEARCH) : TR(PB_SEARCH_PROG);
+    case PLANE_C_PULSES:
+        return (arg == (int)PLANE_PULSES_NARROW) ? TR(PB_PU_NARROW)
+               : (arg == (int)PLANE_PULSES_WIDE) ? TR(PB_PU_WIDE)
+                                                 : TR(PB_PU_STANDARD);
     case PLANE_C_CONTINUE:
         (void)snprintf(buf, n, TR(PB_CONTINUE),
                        (unsigned)plane_ctl_plane()->batch);
@@ -337,7 +368,9 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
     case PLANE_C_GO_ON:      return go_on_text(buf, n);
     case PLANE_C_TAKE:       return TR(PB_TAKE);
     case PLANE_C_END_RUN:    return TR(PB_END_RUN);
-    case PLANE_C_FORGET:     return TR(PB_FORGET);
+    case PLANE_C_FORGET:
+        return (pb.b.step == (uint8_t)PLANE_STEP_READY) ? TR(PB_ASK_WAY)
+                                                        : TR(PB_FORGET);
     case PLANE_C_SAVE_AGAIN: return TR(PB_SAVE_AGAIN);
     default:                 return arg_label(id, arg, buf, n);
     }
@@ -348,12 +381,19 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
 /** @brief A control of RUNS. */
 static bool act_runs(const plane_part_t *p)
 {
+    if (pb.starting) {
+        ui_action_refused(TR(PB_WRITING));
+        return true;
+    }
     switch ((plane_ctl_id_t)p->id) {
     case PLANE_C_RUN: {
         const char *why = pb_run_why((plane_run_t)p->arg);
+        if (why == NULL) {
+            why = pb_pulse_why((uint8_t)p->arg, pb.pulses);
+        }
         if (why != NULL) {
             ui_action_refused(why);
-        } else if (!pb.starting) {
+        } else {
             pb.run = (uint8_t)p->arg;
         }
         return true;
@@ -361,6 +401,15 @@ static bool act_runs(const plane_part_t *p)
     case PLANE_C_WRITES:
         pb.writes = p->arg != 0;
         return true;
+    case PLANE_C_PULSES: {
+        const char *why = pb_pulse_why(pb.run, (uint8_t)p->arg);
+        if (why != NULL) {
+            ui_action_refused(why);
+        } else {
+            pb.pulses = (uint8_t)p->arg;
+        }
+        return true;
+    }
     case PLANE_C_START:
         pb_start();
         return true;
@@ -393,7 +442,7 @@ bool pb_act(const plane_part_t *p)
     case PLANE_C_END_RUN:    pb_other(false); return true;
     case PLANE_C_FORGET:     pb_forget(); return true;
     case PLANE_C_SAVE_AGAIN: pb_save_again(); return true;
-    case PLANE_C_DONE:       pl_go(PLANE_PAGE_PLANE); return true;
+    case PLANE_C_DONE:       pb_leave(); return true;
     case PLANE_C_CHECK:
         if (p->arg < (int)pb.rows && pb.row[p->arg].why[0] != '\0') {
             ui_action_refused(pb.row[p->arg].why);

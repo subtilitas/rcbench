@@ -70,6 +70,7 @@ typedef enum {
     PLANE_POP_CHANGED,   /**< the question on a file changed on the card */
     PLANE_POP_LOSE,      /**< the question on what a save leaves out     */
     PLANE_POP_UNPLUG,    /**< the question on the ports of another target */
+    PLANE_POP_UNSAVED,   /**< BATCH is left with a result not on the card */
     PLANE_POP_KEYS,      /**< the keyboard                               */
     PLANE_POP_PAD,       /**< the keypad                                 */
 } plane_pop_t;
@@ -123,6 +124,7 @@ typedef enum {
     PLANE_C_MAKER,      /**< BATCH: the servo's maker, by plane_maker_t   */
     PLANE_C_TAKE,       /**< BATCH: another servo: go on with it          */
     PLANE_C_END_RUN,    /**< BATCH: another servo: end the run            */
+    PLANE_C_PULSES,     /**< RUNS: the batch's pulses, a plane_pulses_t   */
     PLANE_C_FORGET,     /**< BATCH: ask again which way it moves          */
     PLANE_C_SAVE_AGAIN, /**< BATCH: the result to the card once more      */
     PLANE_C_CHECK,      /**< BATCH: a READY row, from 0                   */

@@ -24,6 +24,7 @@ typedef struct {
     bool     owe_batch;      /**< a batch's read is owed                  */
     bool     owe_rows;       /**< a batch's save is owed                  */
     bool     fresh_rows;     /**< its number has to be free               */
+    bool     force_rows;     /**< over the rows of another plane's file    */
     uint16_t batch;          /**< the batch a read is for                 */
     bool     force;          /**< the save writes over a changed file     */
     bool     opening;        /**< a read is asked and not answered        */
@@ -154,6 +155,8 @@ static bool next_batch(plane_req_t *req)
     req->op = (uint8_t)PLANE_REQ_BATCH_SAVE;
     req->batch = s_rows.number;
     req->fresh = k.fresh_rows;
+    req->force = k.force_rows;
+    req->crc = k.crc;
     return true;
 }
 
@@ -550,15 +553,25 @@ void plane_ctl_ask_batch(unsigned number)
     k.owe_batch = true;
 }
 
-void plane_ctl_save_batch(bool fresh)
+void plane_ctl_save_batch(bool fresh, bool force)
 {
     k.fresh_rows = fresh;
+    k.force_rows = force;
     k.owe_rows = true;
 }
 
 bool plane_ctl_saving(void) { return k.saving; }
 
 bool plane_ctl_opening(void) { return k.opening; }
+
+uint32_t plane_ctl_held(void) { return k.held; }
+
+void plane_ctl_restore(const plane_t *was)
+{
+    s_plane = *was;
+    k.saved = ++k.edits;
+    ++k.rev;
+}
 
 void plane_ctl_drop(void)
 {

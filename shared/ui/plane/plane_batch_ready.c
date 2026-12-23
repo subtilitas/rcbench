@@ -31,10 +31,39 @@ bool pb_asks_maker(void)
            && !r->ident.known && !servo_ident_named(r->servo);
 }
 
-/** @brief The axis a position without one starts with: the last one learned
- *         on this plane, else the setting's. */
-static uint8_t axis_guess(const plane_t *p)
+servo_run_profile_t pb_profile(uint8_t pulses)
 {
+    servo_run_profile_t f = { 0 };
+    if (!servo_run_profile(pulses, &f)) {
+        (void)servo_run_profile((uint8_t)PLANE_PULSES_STANDARD, &f);
+    }
+    return f;
+}
+
+const char *pb_pulse_why(uint8_t run, uint8_t pulses)
+{
+    const servo_run_profile_t f = pb_profile(pulses);
+    return run == (uint8_t)PLANE_RUN_RUDDER_AUTO
+                   && (f.min_us > 1000u || f.max_us < 2000u)
+               ? TR(PB_PULSE_RAUTO) : NULL;
+}
+
+const char *pb_pulse_text(uint8_t pulses, char *buf, size_t n)
+{
+    const servo_run_profile_t f = pb_profile(pulses);
+    (void)snprintf(buf, n, "%u/%u/%uus", (unsigned)f.min_us,
+                   (unsigned)f.center_us, (unsigned)f.max_us);
+    return buf;
+}
+
+/** @brief The axis a position without a direction starts with: the one its
+ *         last move showed, else the last one learned on this plane, else the
+ *         setting's. */
+static uint8_t axis_guess(const plane_t *p, plane_key_t key)
+{
+    if (pb.axis_known[key]) {
+        return pb.axis[key];
+    }
     uint8_t axis = (uint8_t)settings_get_int(SET_NOD_AXIS);
     for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
         axis = p->pos[k].learned.known ? p->pos[k].learned.axis : axis;
@@ -75,7 +104,7 @@ static bool cfg_rauto(servo_run_cfg_t *c, const plane_t *p, plane_key_t key)
     c->length_mm = (float)g.length_mm;
     c->angle = (servo_run_angle_t){
         .own = true, .src = (uint8_t)SERVO_ANGLE_NODE,
-        .axis = l->known ? l->axis : axis_guess(p),
+        .axis = l->known ? l->axis : axis_guess(p, key),
         .neg = l->known && l->neg,
     };
     c->ask_move = true;
@@ -92,6 +121,8 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
     memset(c, 0, sizeof(*c));
     c->port = (uint8_t)plane_batch_port(&pb.b);
     memcpy(c->servo_id, p->pos[key].servo, sizeof(c->servo_id));
+    /* The batch's own pulses, never the ones SERVO was left on. */
+    c->profile = pb_profile(plane_ctl_batch()->pulses);
     if (center) {
         c->kind = SERVO_RUN_CENTER;
         return true;
@@ -261,6 +292,40 @@ static void port_row(void)
     }
 }
 
+/** @brief The pulses every servo of the batch gets; amber when they are not
+ *         a standard servo's. */
+static void pulse_row(void)
+{
+    static const ui_text_id_t k_name[PLANE_PULSES_COUNT] = {
+        TX_PB_PU_STANDARD, TX_PB_PU_NARROW, TX_PB_PU_WIDE,
+    };
+    const uint8_t pulses = plane_ctl_batch()->pulses;
+    char why[128] = "";
+    if (pulses != (uint8_t)PLANE_PULSES_STANDARD) {
+        (void)snprintf(why, sizeof(why), TR(PB_PULSE_WHY),
+                       ui_tr(k_name[pulses]));
+    }
+    pb_check_t *r = check(TR(PB_L_PULSE), why, false);
+    r->warn = why[0] != '\0';
+    (void)pb_pulse_text(pulses, r->value, sizeof(r->value));
+}
+
+/** @brief RUDDER AUTO: which way the surface goes at PULSE MIN, or that the
+ *         run asks. */
+static void way_row(void)
+{
+    const plane_learned_t *l = pb_way_now();
+    pb_check_t *r = check(TR(PB_L_WAY), NULL, false);
+    if (!l->known) {
+        (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_WAY_ASKS));
+        return;
+    }
+    const servo_run_profile_t f = pb_profile(plane_ctl_batch()->pulses);
+    char buf[16];
+    (void)snprintf(r->value, sizeof(r->value), "%uus: %s", (unsigned)f.min_us,
+                   pb_label(PLANE_C_WAY, l->at_1000us, buf, sizeof(buf)));
+}
+
 /** @brief TEST past 6.0V: the voltage and who takes it. */
 static void voltage_row(void)
 {
@@ -275,6 +340,40 @@ static void voltage_row(void)
     (void)snprintf(r->value, sizeof(r->value), "%u.%uV", dv / 10u, dv % 10u);
 }
 
+/** @brief READY's rows as many as its card has room for, over the maker's
+ *         buttons or over the reason of a row: those that hold nothing back
+ *         and warn of nothing go first, the card's before the last. */
+static void rows_fit(void)
+{
+    if (pb.b.step != (uint8_t)PLANE_STEP_READY) {
+        return;
+    }
+    int lines = 0;
+    for (uint8_t i = 0u; i < pb.rows; ++i) {
+        if (pb.row[i].bad || pb.row[i].warn) {
+            const int w = gfx_text_width(UI_FONT_BAND, pb.row[i].why, 1);
+            const int n = (w + PL_RW - 81) / (PL_RW - 80);
+            lines = (n > lines) ? n : lines;
+        }
+    }
+    const int room = pb_check_room(lines);
+    while ((int)pb.rows > room) {
+        int out = -1;
+        for (int i = 0; i < (int)pb.rows; ++i) {
+            if (!pb.row[i].bad && !pb.row[i].warn
+                && (out < 0 || pb.row[out].label != TR(PB_L_CARD))) {
+                out = i;
+            }
+        }
+        if (out < 0) {
+            return;             /* each of them has something to say */
+        }
+        --pb.rows;
+        memmove(&pb.row[out], &pb.row[out + 1],
+                (size_t)(pb.rows - out) * sizeof(pb.row[0]));
+    }
+}
+
 /** @brief READY's rows for the step now. */
 void pb_rows_tick(void)
 {
@@ -285,8 +384,10 @@ void pb_rows_tick(void)
     }
     port_row();
     card_row();
+    pulse_row();
     if (!center && pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
         goals_row();
+        way_row();
     }
     if (!center) {
         voltage_row();
@@ -309,6 +410,7 @@ void pb_rows_tick(void)
         (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
                        (unsigned)pb.set_err);
     }
+    rows_fit();
 }
 
 bool pb_ready(void)
