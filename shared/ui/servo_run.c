@@ -108,11 +108,18 @@ static run_if_t taken;
 typedef struct {
     bool     open;       /**< a hold's row is not cut                    */
     bool     rested;     /**< its last CENTER ended at rest              */
+    bool     next;       /**< the one now went without a hold of its own */
     uint32_t rested_ms;  /**< when, ms                                   */
     uint32_t nav;        /**< the router's changes of screen by then     */
     uint16_t ports;      /**< the ports it had, bit 0 port 1             */
     bool     node;       /**< they are a servo node's                    */
+    uint16_t cut;        /**< what of the bench cut it, a
+                              servo_run_code_t; 0 nothing                */
 } center_row_t;
+
+/** @brief Between two ports: the meter's last window is at most this old,
+ *         ms.  It sends one every SENSE_LINK_WINDOW_MS. */
+#define ROW_WIN_MS 120u
 
 /** @brief The one row. */
 static center_row_t row;
@@ -204,6 +211,8 @@ static void row_went(bool held)
     }
     row.open = true;
     row.rested = false;
+    row.next = !held;
+    row.cut = 0u;
     row.ports |= row_bit();
 }
 
@@ -219,6 +228,39 @@ static void row_follow(void)
     row.rested = servo_run_result(&r) && r.verdict == SERVO_RUN_V_FOUND;
     row.open = row.rested;
     row.rested_ms = test_now();
+}
+
+/** @brief From the end of a port to the pulse of the next: a link lost, a
+ *         fault, a meter that went silent cuts the row in the frame it shows,
+ *         however short it is, and the next one's start with it. */
+static void row_watch(void)
+{
+    const bool steps = row.next && taken.own && svs_seq_busy();
+    if (!row.open || !(row.rested || steps)) {
+        return;
+    }
+    const bool meter = !row.node && s.source == SERVO_SOURCE_INA3221
+                       && (!s.have_win
+                           /* A window may be stamped after this frame. */
+                           || (int32_t)(test_now() - s.win.taken_ms)
+                                  > (int32_t)ROW_WIN_MS);
+    row.cut = !s.link_up                   ? (uint16_t)SERVO_RUN_C_LINK
+              : ui_router_status()->faults != 0u
+                  ? (uint16_t)SERVO_RUN_C_BENCH_STOP
+              : meter                     ? (uint16_t)SERVO_RUN_C_METER_STALE
+                                          : 0u;
+    row.open = row.cut == 0u;
+    if (!row.open && steps) {
+        svs_seq_end(row.cut == (uint16_t)SERVO_RUN_C_LINK
+                        ? SERVO_TEST_AB_LINK
+                    : row.cut == (uint16_t)SERVO_RUN_C_BENCH_STOP
+                        ? SERVO_TEST_AB_STOP : SERVO_TEST_AB_WIN_STALE);
+    }
+}
+
+servo_run_code_t servo_run_row_cut(void)
+{
+    return (servo_run_code_t)row.cut;
 }
 
 /* ---------------------------------------------- the configuration's check */
@@ -418,6 +460,18 @@ static servo_run_cfg_err_t profile_why(const servo_run_cfg_t *c)
                           && p->frame_hz == s.frame_hz;
     return dangerous(p->type, p->frame_hz) && !in_force
                ? SERVO_RUN_CFG_WARNING : SERVO_RUN_CFG_OK;
+}
+
+bool servo_run_profile(uint8_t type, servo_run_profile_t *out)
+{
+    if (out == NULL || type >= TYPE_COUNT
+        || dangerous(type, k_types[type].default_hz)) {
+        return false;
+    }
+    const servo_type_t *t = &k_types[type];
+    *out = (servo_run_profile_t){ true, type, t->min_us, t->center_us,
+                                  t->max_us, t->default_hz };
+    return true;
 }
 
 /**
@@ -751,6 +805,7 @@ static void quiet_follow(void)
 
 void svs_run_service(void)
 {
+    row_watch();
     if (!taken.own) {
         return;
     }
@@ -860,6 +915,7 @@ static bool feed_reads_on(void)
 
 servo_run_start_t servo_run_center_next(void)
 {
+    row_watch();
     const bool on = taken.own && !taken.giving
                     && taken.cfg.kind == SERVO_RUN_CENTER && row.open
                     && row.rested && taken.cfg.port != 0u

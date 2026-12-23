@@ -504,6 +504,15 @@ servo_run_kind_t servo_run_kind(void);
 size_t servo_run_blocked(servo_run_why_t *list, size_t max);
 
 /**
+ * @brief A profile of SERVO's TYPE list as it stands there, with the rate it
+ *        starts with, for servo_run_cfg_t.
+ * @param type Its place in the list, 0 STANDARD PWM.
+ * @param out  Receives it.
+ * @return false past the list and for one SERVO asks its warning for.
+ */
+bool servo_run_profile(uint8_t type, servo_run_profile_t *out);
+
+/**
  * @brief The DOWN on a hold button that is to start the run: begins the
  *        hold (ui_hold_begin()) and notes it.  The caller goes on with
  *        ui_hold_tick(), ui_hold_leave() and ui_hold_end().
@@ -530,12 +539,21 @@ servo_run_start_t servo_run_start(ui_hold_t *h);
  *        CENTER that a hold or this call started and that ended at rest
  *        (SERVO_RUN_V_FOUND) not longer than SERVO_RUN_NEXT_MS ago, for a
  *        port none of them had, and no STOP, no lost touch event, no change
- *        of screen and no other configuration came between.
+ *        of screen, no other configuration, no lost link, no fault and no
+ *        silent meter came between, however short.
  * @return SERVO_RUN_GO; SERVO_RUN_NO_HOLD where it needs a hold of its own;
  *         SERVO_RUN_BUSY also while the bench's supply still reads on after
  *         the CENTER before; else as servo_run_start().
  */
 servo_run_start_t servo_run_center_next(void);
+
+/**
+ * @brief What of the bench cut the row between two ports, for the reason
+ *        beside a SERVO_RUN_NO_HOLD of servo_run_center_next().
+ * @return SERVO_RUN_C_LINK, SERVO_RUN_C_BENCH_STOP for a fault or
+ *         SERVO_RUN_C_METER_STALE; SERVO_RUN_C_NONE for anything else.
+ */
+servo_run_code_t servo_run_row_cut(void);
 
 /**
  * @brief STOP, on the press: the run or the steps end now, every output
