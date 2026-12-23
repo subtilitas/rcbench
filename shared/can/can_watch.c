@@ -111,7 +111,11 @@ bool can_watch_step(can_watch_t *w, uint32_t quiet_ms, bool driven,
         w->since_ms = now_ms;
         /* Read twice before a restart: one transfer gone wrong on the SPI
          * bus says nothing about the controller. */
-        if (!set_up(w) && !set_up(w)) {
+        bool there = set_up(w);
+        if (!there) {
+            there = set_up(w);
+        }
+        if (!there) {
             w->ops->reset(w->ops->ctx);
             enter(w, CAN_WATCH_RESET, now_ms);
         }
