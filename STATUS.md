@@ -775,8 +775,10 @@ only).
 
 `shared/plane` and the PLANE screens `shared/ui/plane`, host-tested (`test_plane`,
 `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
-`test_plane_screen`, `test_plane_card`); the panel's logger task serves their card requests
-(`panel_plane.c`). No run starts from a plane yet. `plane.h` holds the 6 types (glider,
+`test_plane_screen`, `test_plane_card`, `test_plane_batch`, `test_plane_batch_file`,
+`test_plane_batch_run`, `test_plane_batch_ways`, `test_plane_batch_fault_rauto`,
+`test_plane_batch_fault_limit`); the panel's logger task serves their card
+requests (`panel_plane.c`). `plane.h` holds the 6 types (glider,
 aerobatics, motor plane, delta, helicopter, servos in no plane), the counts each one
 asks for and the up to 16 positions that follow, in the order of a batch with the
 rudders last. A position holds the servo's id, the port (PROG PORT 1 to 4 of the bench
@@ -809,6 +811,18 @@ label, no two dots closer than 48px.
 `Planes` is no place of the file manager's rules yet: FILES may rename or delete in it,
 and a log folder may be named `PLANES`, which is the same folder on the card. A plane
 whose name has a German letter is read on the Wi-Fi page and not written there.
+
+`plane_batch.h` is the batch as steps, without a screen, a card or a run: center, look,
+plug in, lay on the side, ready, running, result, end. `shared/ui/plane/plane_batch_*.c`
+ties it to `servo_run.h` and the card, for the bench's PROG PORTs; a batch on a servo node
+is not built. `plane_batch_file.h` writes and reads `batch_NNN.csv`, format 1, at most 6144
+bytes. `test_plane_batch_run` works whole batches by the screen's own holds and taps on a
+simulated rbmod carrier with a servo behind each position.
+`test_plane_batch_fault_rauto` and `test_plane_batch_fault_limit` strike each phase of
+CENTER, RUDDER AUTO and LIMIT RUN with 9 faults: every output is off, nothing starts by
+itself, and the servo is centered again before its next GO. `test_plane_batch_ways` takes
+the power away over a whole batch and at each card call of a save. A batch on the bench
+hardware is not measured.
 
 ### One interface over the servo runs
 

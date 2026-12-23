@@ -40,6 +40,8 @@ static inline float ra_video_amps(float a) { return a + bp_others_a; }
 
 #include "../../shared/ui/plane/plane_batch_int.h"
 #include "plane_screen.h"
+#include "ui_focus.h"
+#include "ui_help.h"
 #include "wireless_ang.h"
 
 /** @brief A position's servo and its linkage. */
@@ -216,6 +218,33 @@ static inline void bp_tap(plane_ctl_id_t id, int arg)
     bp_touch(id, arg, TOUCH_EVENT_DOWN);
     bp_touch(id, arg, TOUCH_EVENT_UP);
     bp_ms(100u);
+}
+
+/** @brief The page as it shows: every control has its words for the M5Stack
+ *         Dial, and the guide marks what is there and nothing in a run. */
+static inline void bp_page(void)
+{
+    static ui_focus_list_t f;
+    memset(&f, 0, sizeof(f));
+    CHECK(ui_focus_collect(SCREEN_PLANE, &f));
+    CHECK(f.count > 0);
+    for (int i = 0; i < f.count; ++i) {
+        if (f.item[i].label[0] == '\0') {
+            T_FAIL("step %u: item %d without words", pb.b.step, i);
+        }
+    }
+    const int n = scr->help_count();
+    CHECK(pb_driven() ? n == 0 : n > 0);
+    for (int i = 0; i < n; ++i) {
+        ui_help_page_t p;
+        CHECK(scr->help_page(i, &p));
+        CHECK(p.count > 0u);
+        for (unsigned k = 0u; k < p.count; ++k) {
+            CHECK(!gfx_rect_empty(p.item[k].rect));
+            CHECK(p.item[k].label[0] != '\0');
+        }
+    }
+    scr->render(&cv, 0);
 }
 
 /** @brief The step's hold, 2.1s and off. */

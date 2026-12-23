@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- SERVO > PLANE > BATCH runs RUDDER AUTO, LIMIT RUN or AUTOMATIC TEST over every servo of a
+  saved plane on PROG PORT 1 to 4, one after the other: one 2s hold brings all servos to
+  PULSE CENTER, one 2s hold starts each run. The first run of a surface asks which way it
+  moved; a later one ends before a write when the angle node sits on another surface or turned
+  round. Positions without a port are plugged in on the way, rudders come last with the plane
+  on its side. Results and reasons are on the card after every servo
+  (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
+  ([Planes](docs/Planes.md#a-batch)). A plane on a servo node has no batch.
 - LIMIT RUN and RUDDER AUTO with a Hitec servo: a run stopped with its own STOP during a write
   gives the port back once the write is done. The session stayed on the port, and ARM was
   refused until LEAVE on the HITEC page.

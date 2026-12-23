@@ -273,8 +273,12 @@ rcbench_suite(plane_file)
 rcbench_suite(plane_batch)
 rcbench_suite(plane_batch_file)
 # Whole batches on a simulated plane, by the PLANE screen's controls.
-foreach(t plane_batch_run plane_batch_ways)
-    rcbench_suite(${t})
+rcbench_suite(plane_batch_run)
+rcbench_suite(plane_batch_ways)
+rcbench_suite(plane_batch_fault_rauto)
+rcbench_suite(plane_batch_fault_limit)
+foreach(t plane_batch_run plane_batch_ways plane_batch_fault_rauto
+          plane_batch_fault_limit)
     target_include_directories(test_${t} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()

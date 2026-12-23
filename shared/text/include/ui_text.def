@@ -5325,7 +5325,7 @@ UI_TEXT(PB_W_RAUTO, 0,
     "Stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat. Mit Winkelmodul.")
 UI_TEXT(PB_W_LIMIT, 0,
     "Finds where each servo binds, both ways. Writes only with SEARCH+PROG.",
-    "Sucht, wo jedes Servo anläuft, in beide Richtungen. Schreibt nur mit SEARCH+PROG.")
+    "Sucht, wo jedes Servo blockiert, in beide Richtungen. Schreibt nur mit SEARCH+PROG.")
 UI_TEXT(PB_W_TEST, 0,
     "Speed, current and voltage steps of each servo.",
     "Stellzeit, Strom und Spannungsstufen jedes Servos.")
@@ -5502,7 +5502,7 @@ UI_TEXT(PB_MK_NONE, 0,
     "KEINS DAVON")
 UI_TEXT(PB_MK_NONE_HOW, 0,
     "NONE OF THEM: the bench cannot program it. It is skipped.",
-    "KEINS DAVON: nicht programmierbar, wird ausgelassen.")
+    "KEINS DAVON: kein Programmer, es wird ausgelassen.")
 UI_TEXT(PB_FREE_END, 0,
     "FREE",
     "FREI")
@@ -6009,6 +6009,51 @@ UI_TEXT(HG_PL_TARGET, 0,
 UI_TEXT(HG_PL_CREATE, 0,
     "Writes plane.csv into the plane's folder and opens the drawing.",
     "Schreibt plane.csv in den Ordner des Modells und öffnet die Zeichnung.")
+UI_TEXT(HG_PB_BATCH, 0,
+    "One run over every servo of the plane, one after the other.",
+    "Ein Lauf über jedes Servo des Modells, eins nach dem anderen.")
+UI_TEXT(HG_PB_T_RUNS, 0,
+    "PLANE: WHICH RUN",
+    "MODELL: WELCHER LAUF")
+UI_TEXT(HG_PB_RUN, 0,
+    "One kind of run for the whole batch. Its card says what it does.",
+    "Eine Art Lauf für die ganze Serie. Die Karte sagt, was er tut.")
+UI_TEXT(HG_PB_CONTINUE, 0,
+    "Goes on with the positions that are open. All servos are centered again first.",
+    "Macht mit den offenen Positionen weiter. Vorher fahren alle Servos nochmal zur Mitte.")
+UI_TEXT(HG_PB_T_STEP, 0,
+    "PLANE: THE BATCH",
+    "MODELL: DIE SERIE")
+UI_TEXT(HG_PB_ROW, 0,
+    "Red keeps the hold back. A tap on a row says why.",
+    "Rot hält den Start zurück. Tippe auf die Zeile, sie sagt warum.")
+UI_TEXT(HG_PB_SKIP, 0,
+    "Leaves this servo out. A tap on its dot brings it back.",
+    "Lässt dieses Servo aus. Ein Tipp auf seinen Punkt holt es zurück.")
+UI_TEXT(HG_PB_PLUG, 0,
+    "The port this servo goes to. Its old servo is unplugged.",
+    "Der Port für dieses Servo. Das bisherige wird abgezogen.")
+UI_TEXT(HG_PB_ON_NAME, 0,
+    "NEXT",
+    "WEITER")
+UI_TEXT(HG_PB_ON, 0,
+    "The next step. No servo moves by it.",
+    "Der nächste Schritt. Dabei bewegt sich kein Servo.")
+UI_TEXT(HG_PB_HOLD_NAME, 0,
+    "HOLD 2s",
+    "2s HALTEN")
+UI_TEXT(HG_PB_HOLD, 0,
+    "Every start is a hold. STOP RUN takes its place and acts on the press.",
+    "Jeder Start ist ein Halten. Danach steht hier LAUF STOPPEN und wirkt beim Drücken.")
+UI_TEXT(HG_PB_DOT, 0,
+    "The port now, or --. Green passed, amber binds, red failed. A tap goes there, or leaves it out before the first hold.",
+    "Der Port jetzt, oder --. Grün bestanden, gelb blockiert, rot Fehler. Tippen geht dorthin oder lässt es vor dem ersten Halten aus.")
+UI_TEXT(HG_PB_REPEAT, 0,
+    "The same servo again. After STOP or a fail it is centered first.",
+    "Das Servo nochmal. Nach STOP oder Fehler fährt es erst zur Mitte.")
+UI_TEXT(HG_PB_END, 0,
+    "This servo once more. DONE closes the batch; the results stay on the card.",
+    "Dieses Servo nochmal. FERTIG schließt die Serie; die Ergebnisse bleiben auf der Karte.")
 UI_TEXT(HG_PL_T_ART, 0,
     "PLANE: THE DRAWING",
     "MODELL: DIE ZEICHNUNG")

@@ -223,6 +223,92 @@ TEST_CASE(a_batch_goes_on_after_a_power_loss)
     CHECK_EQ(b.step, PLANE_STEP_END);
 }
 
+/* Before the first servo: a servo left out gets no hold, and one taken in
+ * again waits once more; one past the row, or without a port, is neither. */
+TEST_CASE(a_servo_is_left_out_before_the_first_hold)
+{
+    start(PLANE_RUN_RUDDER_AUTO);
+    CHECK(!plane_batch_leave_out(&g_b, PLANE_K_ELEVATOR_1));    /* no port */
+    CHECK(!plane_batch_leave_out(&g_b, PLANE_K_OTHER_1));    /* no hinge */
+    CHECK(plane_batch_leave_out(&g_b, PLANE_K_AILERON_L1));
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_L1)->state, PLANE_SKIPPED);
+    CHECK_EQ(plane_batch_waiting(&g_b), 2u);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_R1);
+    CHECK(plane_batch_leave_out(&g_b, PLANE_K_AILERON_L1));
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_L1)->state, PLANE_OPEN);
+    CHECK_EQ(plane_batch_waiting(&g_b), 3u);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
+    /* All of them out: the batch goes on to the one without a port. */
+    CHECK(plane_batch_leave_out(&g_b, PLANE_K_AILERON_L1));
+    CHECK(plane_batch_leave_out(&g_b, PLANE_K_AILERON_R1));
+    CHECK(plane_batch_leave_out(&g_b, PLANE_K_RUDDER_1));
+    CHECK_EQ(g_b.step, PLANE_STEP_PLUG);
+    CHECK_EQ(g_b.key, PLANE_K_ELEVATOR_1);
+    CHECK(!plane_batch_leave_out(&g_b, PLANE_K_AILERON_L1));
+    start(PLANE_RUN_LIMIT_RUN);
+    CHECK(plane_batch_center(&g_b));
+    CHECK(!plane_batch_leave_out(&g_b, PLANE_K_AILERON_R1));
+}
+
+/* Where the node goes: to the next surface when that is ready for it, off
+ * when its servo is to be plugged in or centered first. */
+TEST_CASE(the_next_surface_is_known_before_it_comes)
+{
+    start(PLANE_RUN_RUDDER_AUTO);
+    center_all();
+    CHECK_EQ(plane_batch_after(&g_b), PLANE_K_AILERON_R1);
+    passes("");
+    CHECK_EQ(plane_batch_after(&g_b), PLANE_K_AILERON_R1);
+    CHECK(plane_batch_moves_on(&g_b));
+    CHECK(plane_batch_next(&g_b));
+    passes("");
+    CHECK_EQ(plane_batch_after(&g_b), PLANE_K_ELEVATOR_1);
+    CHECK(!plane_batch_moves_on(&g_b));
+    CHECK(plane_batch_next(&g_b));
+    CHECK(plane_batch_plugged(&g_b, 1u));
+    CHECK_EQ(plane_batch_port_of(&g_b, PLANE_K_ELEVATOR_1), 1u);
+    CHECK_EQ(plane_batch_port_of(&g_b, PLANE_K_AILERON_L1), 0u);
+    center_all();
+    passes("");
+    CHECK_EQ(plane_batch_after(&g_b), PLANE_K_RUDDER_1);
+    CHECK(plane_batch_moves_on(&g_b));
+    CHECK(plane_batch_next(&g_b));
+    CHECK(plane_batch_laid(&g_b));
+    passes("");
+    CHECK_EQ(plane_batch_after(&g_b), PLANE_K_NONE);
+    CHECK(!plane_batch_moves_on(&g_b));
+    CHECK_EQ(plane_batch_after(NULL), PLANE_K_NONE);
+}
+
+/* A search's findings are results: the position does not come again. */
+TEST_CASE(free_and_binds_are_results)
+{
+    start(PLANE_RUN_LIMIT_RUN);
+    center_all();
+    CHECK(plane_batch_go(&g_b));
+    CHECK(plane_batch_done(&g_b, PLANE_ENDED_FREE, ""));
+    CHECK(!g_b.node_off);
+    CHECK(plane_batch_next(&g_b));
+    CHECK(plane_batch_go(&g_b));
+    CHECK(plane_batch_done(&g_b, PLANE_ENDED_BINDS, ""));
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_L1)->state, PLANE_FREE);
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_R1)->state, PLANE_BINDS);
+    CHECK(plane_batch_next(&g_b));
+    CHECK_EQ(g_b.key, PLANE_K_OTHER_1);
+    CHECK(plane_batch_to(&g_b, PLANE_K_AILERON_R1));
+    CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    /* Cut on its way back: the result stands, the center does not. */
+    CHECK(plane_batch_go(&g_b));
+    plane_batch_adrift(&g_b);
+    CHECK_EQ(g_b.step, PLANE_STEP_RUNNING);
+    CHECK(plane_batch_done(&g_b, PLANE_ENDED_FREE, ""));
+    plane_batch_adrift(&g_b);
+    CHECK(g_b.node_off);
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_R1)->state, PLANE_FREE);
+    CHECK(plane_batch_to(&g_b, PLANE_K_AILERON_R1));
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+}
+
 TEST_CASE(a_plane_without_a_part_starts_no_batch)
 {
     plane_t p = fresh(PLANE_HELICOPTER);
@@ -328,6 +414,9 @@ int main(void)
     RUN(a_stopped_position_comes_again_at_the_end);
     RUN(a_servo_not_seen_waits_for_a_look);
     RUN(a_batch_goes_on_after_a_power_loss);
+    RUN(a_servo_is_left_out_before_the_first_hold);
+    RUN(the_next_surface_is_known_before_it_comes);
+    RUN(free_and_binds_are_results);
     RUN(a_plane_without_a_part_starts_no_batch);
     RUN(random_walks_never_drive_a_servo_by_themselves);
     return test_summary("plane_batch");
