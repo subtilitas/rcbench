@@ -5,14 +5,17 @@ name: Node image
 # each: the C6-Zero's two images, which carry the power and the
 # balance role and differ in their update kind and default role;
 # the display node, the power role on the ES3C28P 2.8" ESP32-S3 display
-# board; the servo node, the servo role on the same board; and the 1.85
-# node, the power or angle role on the Waveshare ESP32-S3-Touch-LCD-1.85.
+# board; the servo node, the servo role on the same board; the 1.85
+# node, the power or angle role on the Waveshare ESP32-S3-Touch-LCD-1.85;
+# and the 1.69 node, the angle or power role on the Waveshare
+# ESP32-S3-Touch-LCD-1.69.
 # The build fails on a warning from the node's own code
 # (main/CMakeLists.txt sets -Werror).
 #
 # Each build is a job of its own, and the job named "Node images" joins
 # their files.  Called by ci.yml and by release.yml, which publishes the
-# images.  Artifact "node", for each build (pwr, bal, display, srv, ws185):
+# images.  Artifact "node", for each build (pwr, bal, display, srv, ws185,
+# ws169):
 # rcbench-node-<build>-<version>.bin, the application, and
 # rcbench-node-<build>-merged-<version>.bin, bootloader, partition table and
 # application for 0x0 over USB (docs/Nodes.md, "Building and flashing").
@@ -56,6 +59,9 @@ jobs:
           - role: ws185
             target: esp32s3
             defaults: sdkconfig.defaults;sdkconfig.ws185
+          - role: ws169
+            target: esp32s3
+            defaults: sdkconfig.defaults;sdkconfig.ws169
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
@@ -105,7 +111,7 @@ jobs:
       # in no other.  Both C6 images carry the power and the balance role
       # (the role is chosen at the start, main/node_role.c); the servo
       # role's link is in the servo image and the angle role in the 1.85
-      # image only.
+      # and the 1.69 image only.
       - name: The image carries its roles and no other
         run: |
           has() {
@@ -129,7 +135,7 @@ jobs:
           }
           want 'bal: ADC ' balance pwr bal
           want 'srv: UART0 ' servo srv
-          want 'angle role: ' angle ws185
+          want 'angle role: ' angle ws185 ws169
 
       # What the build compiled is in the folders a change of which starts
       # this workflow.  Not for a release: its tag can be older than the tool.

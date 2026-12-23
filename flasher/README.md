@@ -15,7 +15,7 @@ release, "Keep settings" off and the Core2350B (see "Advanced mode").
 | --- | --- | --- | --- |
 | Install or update the panel | panel | ESP32-P4, Web Serial | Task, Connect, Check, Write, Done |
 | Install the IOmcu | IOmcu on the Waveshare RP2350-CAN, IOmcu on the rbmod carrier, IOmcu on the rsn9 carrier | RP2350, WebUSB | Task, Board, Connect, Check, Write, Done |
-| Set up a wireless device | display node, servo node, 1.85 round node, M5Stack Dial, Dial on the K518, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
+| Set up a wireless device | display node, servo node, 1.85 round node, 1.69 node, M5Stack Dial, Dial on the K518, power node, balance node | ESP32-S3, ESP32-C6, Web Serial | Task, Board, Connect, Check, Write, Done |
 | Repair the panel's C6 radio | C6 radio over header H4 and a USB-to-UART adapter | ESP32-C6, Web Serial | Task, Prepare, Connect, Check, Write, Done |
 | Write a file of my own (Advanced only) | all 14 boards, the local file preselected | each board's chip and link | Task, Board, Connect, Check, Write, Done |
 
@@ -69,6 +69,7 @@ bound panel there (namespace `dial`, key `panel`).
 | Display node, power node | a node bound before stays bound: the panel binds a node by its address, kept in SETUP; a node never bound is bound on the panel, SETUP > WIRELESS > POWER NODE | the same |
 | Balance node | as the power node, SETUP > WIRELESS > BALANCE NODE | the same |
 | 1.85 round node | as the power node, SETUP > WIRELESS > ANGLE NODE in the angle role, POWER NODE in the power role | the same |
+| 1.69 node | as the power node, SETUP > WIRELESS > ANGLE NODE in the angle role, POWER NODE in the power role | the same |
 | Panel, IOmcu, rbmod carrier, C6 radio | the start of the bench or the C6 radio's version on the console | the same |
 
 The line carries `data-kept="nvs"` when the write left an nvs partition
@@ -128,6 +129,7 @@ repository's sources:
 | display node (`node-display`) | ESP32-S3 | `rcbench-node` | 4 | `firmware/node`, `sdkconfig.s3_es3c28p` |
 | servo node (`node-srv`) | ESP32-S3 | `rcbench-node` | 0 (a record that names no update kind) | `firmware/node`, `sdkconfig.servo` |
 | 1.85 round node (`node-ws185`) | ESP32-S3 | `rcbench-node` | 6 | `firmware/node`, `sdkconfig.ws185` |
+| 1.69 node (`node-ws169`) | ESP32-S3 | `rcbench-node` | 8 | `firmware/node`, `sdkconfig.ws169` |
 | Dial on the K518 (`dial-k518`) | ESP32-S3 | `rcbench-dial` | 5 | `firmware/dial`, `sdkconfig.k518` |
 | node-pwr | ESP32-C6 | `rcbench-node` | 2 | `firmware/node` |
 | node-bal | ESP32-C6 | `rcbench-node` | 3 | `firmware/node`, `sdkconfig.balance` |
@@ -137,12 +139,12 @@ repository's sources:
 What each chip tells:
 
 - ESP32-P4: the panel firmware or not.
-- ESP32-S3: Dial and node apart by project. The K518 and the 1.85 round
-  node carry a role record from their first build, so a head without one is
-  neither of them. A servo node image of v0.24.0-rc5 or earlier has no
+- ESP32-S3: Dial and node apart by project. The K518, the 1.85
+  round node and the 1.69 node carry a role record from their first build,
+  so a head without one is none of them. A servo node image of v0.24.0-rc5 or earlier has no
   record and reads as the display node; later servo images carry kind 0. The Dial (kind 1) and the K518 (5) are told
-  apart by the record. The display node (4), the servo node (0) and the
-  round node (6) are told apart by the record only; a display node of a
+  apart by the record. The display node (4), the servo node (0), the
+  round node (6) and the 1.69 node (8) are told apart by the record only; a display node of a
   release before v0.23.13 has none.
 - ESP32-C6: C6 radio and sensor node apart by project. The power node (2)
   and the balance node (3) are told apart by the record only: a node
@@ -236,6 +238,7 @@ same site (see "How releases reach the page").
 | Display node, ES3C28P | ESP32-S3 | Web Serial | `rcbench-node-display-merged-<version>.bin` | 0x0 |
 | Servo node, ES3C28P | ESP32-S3 | Web Serial | `rcbench-node-srv-merged-<version>.bin` | 0x0 |
 | Round node, Waveshare ESP32-S3-Touch-LCD-1.85 | ESP32-S3 | Web Serial | `rcbench-node-ws185-merged-<version>.bin` | 0x0 |
+| 1.69 node, Waveshare ESP32-S3-Touch-LCD-1.69 | ESP32-S3 | Web Serial | `rcbench-node-ws169-merged-<version>.bin` | 0x0 |
 | M5Stack Dial | ESP32-S3 | Web Serial | `rcbench-dial-merged-<version>.bin` | 0x0 |
 | Dial on the Guition JC3636K518C (K518) | ESP32-S3 | Web Serial | `rcbench-dial-k518-merged-<version>.bin` | 0x0 |
 | Power node | ESP32-C6 | Web Serial | `rcbench-node-pwr-merged-<version>.bin` | 0x0 |
@@ -673,9 +676,9 @@ the system setting.
   pending-verify state) is not followed.
 - The Core2350B has no image in a release: the page writes it from a local
   file in Advanced only.
-- The K518, the servo node and the 1.85 round node are listed from the
+- The K518, the servo node, the 1.85 round node and the 1.69 node are listed from the
   release that publishes their merged images; for a release before it the
-  boards are disabled in simple mode. A write of these three boards from the
+  boards are disabled in simple mode. A write of these four boards from the
   page has not run on hardware.
 - The C6-1.47 node is discontinued. A release that still holds
   `rcbench-node-c6147-merged-<version>.bin` loads without a row for it.
