@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "plane_batch_int.h"
 #include "plane_int.h"
 
 #include <stdio.h>
@@ -102,8 +103,11 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
         return (pl_v.pop == (uint8_t)PLANE_POP_LOSE
                 || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG)
                    ? TR(PL_BACK) : TR(SET_STAY);
-    default:
-        return plain_label((plane_ctl_id_t)p->id);
+    default: {
+        const char *t = plain_label((plane_ctl_id_t)p->id);
+        return (t[0] != '\0') ? t : pb_label((plane_ctl_id_t)p->id, p->arg,
+                                             buf, n);
+    }
     }
 }
 

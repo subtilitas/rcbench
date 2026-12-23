@@ -5196,6 +5196,313 @@ UI_TEXT(PL_UNPLUG_KEEP, 0,
 UI_TEXT(PL_SAVED, 94,
     "%s SAVED",
     "%s GESPEICHERT")
+/* PLANE's batch (shared/ui/plane/plane_batch_*.c). */
+UI_TEXT(PB_BATCH, 0,
+    "BATCH",
+    "SERIE")
+UI_TEXT(PB_NODE_LATER, 94,
+    "A BATCH ON A SERVO NODE FOLLOWS: IT RUNS ON THE BENCH",
+    "EINE SERIE AM SERVOMODUL FOLGT: SIE LÄUFT AM PRÜFSTAND")
+UI_TEXT(PB_SAVE_FIRST, 94,
+    "SAVE THE PLANE FIRST",
+    "SPEICHERE ZUERST DAS MODELL")
+UI_TEXT(PB_NO_TEST, 0,
+    "PROG PORTS RUN AT 5V FIXED: NO STEPS",
+    "PROG PORTS HABEN FEST 5V: KEINE STUFEN")
+UI_TEXT(PB_NO_ONE, 94,
+    "NO SERVO OF THIS PLANE TAKES PART: GIVE IT ONE",
+    "KEIN SERVO DIESES MODELLS MACHT MIT: GIB IHM EINES")
+UI_TEXT(PB_NO_NUMBER, 94,
+    "BATCH 999 WAS THE LAST NUMBER",
+    "SERIE 999 WAR DIE LETZTE NUMMER")
+UI_TEXT(PB_BUSY, 94,
+    "WAIT: THE BENCH IS BUSY",
+    "WARTE: DER PRÜFSTAND IST BESCHÄFTIGT")
+UI_TEXT(PB_HELD, 94,
+    "A SETTING THE RUN NEEDS IS HELD OR OUT OF RANGE",
+    "EINE EINSTELLUNG FÜR DEN LAUF IST FEST ODER PASST NICHT")
+UI_TEXT(PB_CENTER_FIRST, 94,
+    "THE SERVOS GO TO THE CENTER FIRST",
+    "ZUERST FAHREN DIE SERVOS ZUR MITTE")
+UI_TEXT(PB_NOT_IN, 94,
+    "THIS POSITION TAKES NO PART: NO SERVO OR NO SURFACE",
+    "DIESE POSITION MACHT NICHT MIT: KEIN SERVO ODER KEIN RUDER")
+UI_TEXT(PB_WRITING, 0,
+    "WRITING TO THE CARD",
+    "KARTE WIRD BESCHRIEBEN")
+UI_TEXT(PB_NO_GOALS, 94,
+    "SET THE ANGLES OF THIS SURFACE FIRST: ANGLES ON THE PLANE",
+    "SETZE ZUERST DEN AUSSCHLAG DIESES RUDERS: AUSSCHLAG AM MODELL")
+UI_TEXT(PB_MAKER_WHY, 94,
+    "THE LABEL NAMES NO MAKER: CHOOSE IT BELOW",
+    "DAS ETIKETT NENNT KEINEN HERSTELLER: WÄHLE IHN UNTEN")
+UI_TEXT(PB_T_NOT_SET, 0,
+    "NOT SET",
+    "FEHLT")
+UI_TEXT(PB_T_NO_CARD, 0,
+    "NO CARD",
+    "KEINE KARTE")
+UI_TEXT(PB_T_NOT_SAVED, 0,
+    "NOT SAVED",
+    "NICHT GESPEICHERT")
+UI_TEXT(PB_T_WRITING, 0,
+    "WRITING",
+    "SCHREIBT")
+UI_TEXT(PB_T_CHOOSE, 0,
+    "CHOOSE BELOW",
+    "UNTEN WÄHLEN")
+UI_TEXT(PB_T_REFUSED, 20,
+    "REFUSED (%u)",
+    "ABGELEHNT (%u)")
+UI_TEXT(PB_L_CARD, 0,
+    "CARD",
+    "KARTE")
+UI_TEXT(PB_L_MAKER, 0,
+    "MAKER",
+    "HERSTELLER")
+UI_TEXT(PB_HITEC_OLD, 0,
+    "HITEC",
+    "HITEC")
+UI_TEXT(PB_SEARCH, 0,
+    "SEARCH ONLY",
+    "NUR SUCHEN")
+UI_TEXT(PB_SEARCH_PROG, 0,
+    "SEARCH+PROG",
+    "SEARCH+PROG")
+UI_TEXT(PB_START, 0,
+    "START A NEW BATCH",
+    "NEUE SERIE STARTEN")
+UI_TEXT(PB_CONTINUE, 0,
+    "CONTINUE BATCH %03u",
+    "SERIE %03u FORTSETZEN")
+UI_TEXT(PB_STOP_RUN, 0,
+    "STOP RUN",
+    "LAUF STOPPEN")
+UI_TEXT(PB_HOLD_GO, 0,
+    "HOLD 2s: GO",
+    "2s HALTEN: GO")
+UI_TEXT(PB_HOLD_CENTER, 0,
+    "HOLD 2s: CENTER ALL",
+    "2s HALTEN: ALLE ZUR MITTE")
+UI_TEXT(PB_HOLD_ONE, 0,
+    "HOLD 2s: CENTER",
+    "2s HALTEN: ZUR MITTE")
+UI_TEXT(PB_HINT_CENTER, 94,
+    "Hold 2s to bring the servos to the center, one after the other.",
+    "Halte 2s, um die Servos nacheinander zur Mitte zu fahren.")
+UI_TEXT(PB_HINT_GO, 94,
+    "Hold 2s to start the run of this servo.",
+    "Halte 2s, um den Lauf dieses Servos zu starten.")
+UI_TEXT(PB_REPEAT, 0,
+    "REPEAT",
+    "WIEDERHOLEN")
+UI_TEXT(PB_SKIP, 0,
+    "SKIP",
+    "ÜBERSPRINGEN")
+UI_TEXT(PB_LOOKED, 0,
+    "LOOKED: GO ON",
+    "GEPRÜFT: WEITER")
+UI_TEXT(PB_PLUGGED, 0,
+    "PLUGGED IN",
+    "EINGESTECKT")
+UI_TEXT(PB_LIES, 0,
+    "IT LIES ON ITS SIDE",
+    "ES LIEGT AUF DER SEITE")
+UI_TEXT(PB_UPRIGHT, 0,
+    "IT STANDS UPRIGHT",
+    "ES STEHT AUFRECHT")
+UI_TEXT(PB_TAKE, 0,
+    "GO ON WITH THIS SERVO",
+    "MIT DIESEM SERVO WEITER")
+UI_TEXT(PB_END_RUN, 0,
+    "END THE RUN",
+    "LAUF BEENDEN")
+UI_TEXT(PB_FORGET, 0,
+    "ASK AGAIN WHICH WAY",
+    "RICHTUNG NEU FRAGEN")
+UI_TEXT(PB_SAVE_AGAIN, 0,
+    "SAVE AGAIN",
+    "NEU SPEICHERN")
+UI_TEXT(PB_WHICH_RUN, 0,
+    "%s: WHICH RUN",
+    "%s: WELCHER LAUF")
+UI_TEXT(PB_W_RAUTO, 0,
+    "Sets the end points so that each surface reaches its angles. With the angle node.",
+    "Stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat. Mit Winkelmodul.")
+UI_TEXT(PB_W_LIMIT, 0,
+    "Finds where each servo binds, both ways. Writes only with SEARCH+PROG.",
+    "Sucht, wo jedes Servo anläuft, in beide Richtungen. Schreibt nur mit SEARCH+PROG.")
+UI_TEXT(PB_W_TEST, 0,
+    "Speed, current and voltage steps of each servo.",
+    "Stellzeit, Strom und Spannungsstufen jedes Servos.")
+UI_TEXT(PB_LIMIT_MODE, 0,
+    "LIMIT RUN",
+    "LIMIT RUN")
+UI_TEXT(PB_BATCH_LINE, 0,
+    "BATCH %03u: %u OF %u OPEN",
+    "SERIE %03u: %u VON %u OFFEN")
+UI_TEXT(PB_BATCH_BAD, 0,
+    "BATCH %03u DOES NOT READ. START A NEW ONE.",
+    "SERIE %03u IST NICHT LESBAR. STARTE EINE NEUE.")
+UI_TEXT(PB_BATCH_GONE, 50,
+    "BATCH %03u: ITS FILE IS GONE, THE RESULTS STAY",
+    "SERIE %03u: DATEI FEHLT, ERGEBNISSE BLEIBEN")
+UI_TEXT(PB_SKIPS, 0,
+    "NO SURFACE, SKIPPED: %s",
+    "KEIN RUDER, ENTFÄLLT: %s")
+UI_TEXT(PB_STEP_OF, 0,
+    "%u OF %u",
+    "%u VON %u")
+UI_TEXT(PB_BEFORE, 0,
+    "BEFORE THE FIRST SERVO",
+    "VOR DEM ERSTEN SERVO")
+UI_TEXT(PB_CENTER_ALL, 0,
+    "Angle node off, surfaces free. The servos go to the center, one by one, then all is off.",
+    "Winkelmodul ab, Ruder frei. Die Servos fahren einzeln zur Mitte, dann ist alles aus.")
+UI_TEXT(PB_CENTER_ONE, 0,
+    "Angle node off, surface free. The servo goes to the center, then all is off.",
+    "Winkelmodul ab, Ruder frei. Das Servo fährt zur Mitte, dann ist alles aus.")
+UI_TEXT(PB_CENTER_ONE_OFF, 0,
+    "TAKE THE NODE OFF. Surface free: the servo goes to the center again.",
+    "NIMM DAS MODUL AB. Ruder frei: Das Servo fährt nochmal zur Mitte.")
+UI_TEXT(PB_LINKAGE, 0,
+    "Set the linkage at the center first: the angles count from there.",
+    "Stelle erst die Anlenkung in der Mitte ein: Von dort zählt der Ausschlag.")
+UI_TEXT(PB_CENTERING, 0,
+    "TO THE CENTER",
+    "ZUR MITTE")
+UI_TEXT(PB_LEFT_N, 0,
+    "%u TO GO",
+    "NOCH %u")
+UI_TEXT(PB_LOOK, 0,
+    "LOOK AT THIS SERVO",
+    "SIEH DIR DIESES SERVO AN")
+UI_TEXT(PB_LOOK_HOW, 0,
+    "Everything is off. Check plug, port and linkage. Then repeat, skip, or go on.",
+    "Alles ist aus. Prüfe Stecker, Port und Anlenkung. Dann wiederholen, überspringen oder weiter.")
+UI_TEXT(PB_PLUG, 0,
+    "PLUG THIS SERVO IN",
+    "STECKE DIESES SERVO EIN")
+UI_TEXT(PB_PLUG_HOW, 0,
+    "Everything is off. Choose the port, unplug what is there, plug it in.",
+    "Alles ist aus. Wähle den Port, zieh ab, was dort steckt, und stecke es ein.")
+UI_TEXT(PB_SIDE, 0,
+    "LAY THE PLANE ON ITS SIDE",
+    "LEGE DAS MODELL AUF DIE SEITE")
+UI_TEXT(PB_SIDE_HOW, 0,
+    "The rudders come last. The angle node measures by gravity.",
+    "Die Seitenruder kommen zuletzt. Das Winkelmodul misst über die Schwerkraft.")
+UI_TEXT(PB_UP_AGAIN, 0,
+    "SET THE PLANE UPRIGHT",
+    "STELLE DAS MODELL AUFRECHT")
+UI_TEXT(PB_CLIP, 0,
+    "CLIP THE ANGLE NODE ON",
+    "WINKELMODUL ANKLEMMEN")
+UI_TEXT(PB_FREE, 0,
+    "KEEP THE SURFACE FREE",
+    "LASS DAS RUDER FREI")
+UI_TEXT(PB_RUNS, 0,
+    "IT RUNS: HANDS OFF",
+    "ES LÄUFT: HÄNDE WEG")
+UI_TEXT(PB_ANGLE_NOW, 0,
+    "ANGLE %.1f°",
+    "WINKEL %.1f°")
+UI_TEXT(PB_WHICH_WAY, 0,
+    "WHICH WAY DID IT MOVE?",
+    "WOHIN HAT ES SICH BEWEGT?")
+UI_TEXT(PB_FROM_BEHIND, 0,
+    "Seen from behind.",
+    "Von hinten gesehen.")
+UI_TEXT(PB_ENDS_IN, 0,
+    "Ends without an answer in %us.",
+    "Endet ohne Antwort in %us.")
+UI_TEXT(PB_OTHER, 0,
+    "IS THIS THE RIGHT SERVO?",
+    "IST DAS DAS RICHTIGE SERVO?")
+UI_TEXT(PB_OTHER_HOW, 0,
+    "Nothing is written yet. It differs from what was expected:",
+    "Noch ist nichts geschrieben. Es weicht vom erwarteten ab:")
+UI_TEXT(PB_D_MODEL, 0,
+    "MAKER OR MODEL",
+    "HERSTELLER ODER MODELL")
+UI_TEXT(PB_D_ID, 0,
+    "SERIAL NUMBER",
+    "SERIENNUMMER")
+UI_TEXT(PB_D_RANGE, 0,
+    "END POINTS OR DIRECTION",
+    "ENDPUNKTE ODER RICHTUNG")
+UI_TEXT(PB_PASS, 0,
+    "PASS",
+    "BESTANDEN")
+UI_TEXT(PB_FAIL, 0,
+    "FAIL",
+    "FEHLER")
+UI_TEXT(PB_STOPPED, 0,
+    "STOPPED",
+    "GESTOPPT")
+UI_TEXT(PB_ERROR, 0,
+    "ENDED BY AN ERROR",
+    "DURCH FEHLER BEENDET")
+UI_TEXT(PB_KEPT, 0,
+    "NOTHING WRITTEN",
+    "NICHTS GESCHRIEBEN")
+UI_TEXT(PB_OFF, 0,
+    "TAKE THE NODE OFF",
+    "NIMM DAS MODUL AB")
+UI_TEXT(PB_SKIP_ONE, 0,
+    "SKIP: %s",
+    "OHNE: %s")
+UI_TEXT(PB_NO_SURFACE, 0,
+    "NO SURFACE",
+    "KEIN RUDER")
+UI_TEXT(PB_FOOT, 0,
+    "BATCH %03u: %s",
+    "SERIE %03u: %s")
+UI_TEXT(PB_ENDS, 0,
+    "ENDS %u / %uus",
+    "ENDEN %u / %uus")
+UI_TEXT(PB_IDLE, 0,
+    "AT REST: %umA",
+    "IN RUHE: %umA")
+UI_TEXT(PB_IDLE_HIGH, 0,
+    "The servos plugged in draw %umA at rest.",
+    "Die gesteckten Servos ziehen in Ruhe %umA.")
+UI_TEXT(PB_REASON, 0,
+    "REASON %u",
+    "GRUND %u")
+UI_TEXT(PB_M_SMALL, 0,
+    "THE ANGLE NODE DID NOT MOVE: IS IT ON THIS SURFACE?",
+    "DAS WINKELMODUL BEWEGTE SICH NICHT: SITZT ES AN DIESEM RUDER?")
+UI_TEXT(PB_M_AXIS, 0,
+    "THE NODE SITS TURNED BY 90°, OR ON ANOTHER SURFACE",
+    "DAS MODUL SITZT UM 90° GEDREHT ODER AM FALSCHEN RUDER")
+UI_TEXT(PB_M_WAY, 0,
+    "IT MOVED THE OTHER WAY: NODE TURNED ROUND, OR ANOTHER SURFACE",
+    "ANDERE RICHTUNG: MODUL ANDERSHERUM ODER FALSCHES RUDER")
+UI_TEXT(PB_M_TURNED, 0,
+    "DIRECTION AND NODE AXIS ARE KNOWN NOW: REPEAT",
+    "RICHTUNG UND MODULACHSE SIND JETZT BEKANNT: WIEDERHOLEN")
+UI_TEXT(PB_DONE, 0,
+    "THE BATCH IS DONE",
+    "DIE SERIE IST FERTIG")
+UI_TEXT(PB_COUNTS, 0,
+    "%u PASSED, %u FAILED, %u SKIPPED",
+    "%u BESTANDEN, %u FEHLER, %u ENTFALLEN")
+UI_TEXT(PB_V_PASSED, 0,
+    "PASSED",
+    "BESTANDEN")
+UI_TEXT(PB_V_FAILED, 0,
+    "FAILED",
+    "FEHLER")
+UI_TEXT(PB_V_SKIPPED, 0,
+    "SKIPPED",
+    "ENTFALLEN")
+UI_TEXT(PB_V_OPEN, 0,
+    "OPEN",
+    "OFFEN")
+UI_TEXT(PB_V_NONE, 0,
+    "NO SERVO",
+    "KEIN SERVO")
 UI_TEXT(PL_E_NO_CARD, 94,
     "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
     "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")

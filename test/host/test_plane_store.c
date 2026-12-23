@@ -14,7 +14,7 @@
 
 #include "fm_crc.h"
 
-static char g_text[PLANE_FILE_MAX + 1u];
+static char g_text[PLANE_STORE_BUF];
 static plane_done_t g_done;
 
 static plane_st_t run(const plane_req_t *q)
@@ -94,7 +94,7 @@ TEST_CASE(a_missing_part_of_the_call_is_refused)
     CHECK_EQ(g_done.result, PLANE_ST_ARG);
     plane_store_run(&k_card_io, &q, NULL, sizeof(g_text), &g_done);
     CHECK_EQ(g_done.result, PLANE_ST_ARG);
-    plane_store_run(&k_card_io, &q, g_text, PLANE_FILE_MAX, &g_done);
+    plane_store_run(&k_card_io, &q, g_text, PLANE_STORE_BUF - 1u, &g_done);
     CHECK_EQ(g_done.result, PLANE_ST_ARG);
     plane_store_run(&k_card_io, &q, g_text, sizeof(g_text), NULL);
     plane_io_t part = k_card_io;

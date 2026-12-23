@@ -1,0 +1,334 @@
+/*
+ * A plane's batch, step by step (plane_batch.h): the order, every step's
+ * ways on, and random walks against what a person must never see: a servo
+ * driven without its step, a run that starts by itself, a GO on a servo that
+ * was not centered since its last STOP, FAIL or error.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "plane_rig.h"
+
+#include "plane_batch.h"
+
+static plane_t g_p;
+static plane_batch_t g_b;
+
+static void fit(plane_key_t key, unsigned n, unsigned port)
+{
+    CHECK_EQ(plane_set_servo(&g_p, key, id_of(n), NULL), PLANE_OK);
+    CHECK_EQ(plane_set_port(&g_p, key, port, NULL), PLANE_OK);
+}
+
+/* A motor plane: 2 ailerons and the rudder with a port, the elevator
+ * without, a tow hook without a hinge. */
+static void motor(void)
+{
+    g_p = fresh(PLANE_MOTOR);
+    CHECK_EQ(plane_set_count(&g_p, PLANE_ASK_FLAPS, 0u), PLANE_OK);
+    CHECK_EQ(plane_set_count(&g_p, PLANE_ASK_OTHERS, 1u), PLANE_OK);
+    fit(PLANE_K_AILERON_L1, 1u, 1u);
+    fit(PLANE_K_AILERON_R1, 2u, 2u);
+    fit(PLANE_K_ELEVATOR_1, 3u, 0u);
+    fit(PLANE_K_RUDDER_1, 4u, 3u);
+    fit(PLANE_K_OTHER_1, 5u, 4u);
+}
+
+static void start(plane_run_t run)
+{
+    motor();
+    CHECK_EQ(plane_batch_start(&g_b, &g_p, run, 7u, 4u), PLANE_OK);
+}
+
+/* CENTER's row to its end, every servo at rest. */
+static void center_all(void)
+{
+    CHECK(plane_batch_center(&g_b));
+    while (plane_batch_centered(&g_b, PLANE_ENDED_PASS)) {
+        CHECK_EQ(g_b.step, PLANE_STEP_CENTERING);
+    }
+}
+
+static void passes(const char *run)
+{
+    CHECK(plane_batch_go(&g_b));
+    CHECK(plane_batch_done(&g_b, PLANE_ENDED_PASS, run));
+    CHECK_EQ(g_b.step, PLANE_STEP_RESULT);
+}
+
+TEST_CASE(the_order_is_ports_first_and_fins_last)
+{
+    motor();
+    plane_key_t k[PLANE_SHOWN_MAX];
+    CHECK_EQ(plane_batch_order(&g_p, PLANE_RUN_RUDDER_AUTO, 4u, k), 5u);
+    CHECK_EQ(k[0], PLANE_K_AILERON_L1);
+    CHECK_EQ(k[1], PLANE_K_AILERON_R1);
+    CHECK_EQ(k[2], PLANE_K_OTHER_1);
+    CHECK_EQ(k[3], PLANE_K_ELEVATOR_1);
+    CHECK_EQ(k[4], PLANE_K_RUDDER_1);
+    /* No angle, no side: the rudder with its port comes before the
+     * elevator without one. */
+    CHECK_EQ(plane_batch_order(&g_p, PLANE_RUN_LIMIT_RUN, 4u, k), 5u);
+    CHECK_EQ(k[3], PLANE_K_RUDDER_1);
+    CHECK_EQ(k[4], PLANE_K_ELEVATOR_1);
+    /* A bench with 2 ports: the others are to be plugged in. */
+    CHECK_EQ(plane_batch_order(&g_p, PLANE_RUN_LIMIT_RUN, 2u, NULL), 5u);
+}
+
+TEST_CASE(a_batch_goes_from_the_center_to_the_end)
+{
+    start(PLANE_RUN_RUDDER_AUTO);
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_OTHER_1)->state, PLANE_SKIPPED);
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK(g_b.all);
+    CHECK_EQ(plane_batch_waiting(&g_b), 3u);    /* those with a port */
+    unsigned at = 0u, left = 0u;
+    CHECK_EQ(plane_batch_count(&g_b, &at, &left), 4u);
+    CHECK_EQ(left, 4u);
+    CHECK(!plane_batch_go(&g_b));
+    CHECK(!plane_batch_next(&g_b));
+    CHECK(!plane_batch_to(&g_b, PLANE_K_AILERON_R1));
+    center_all();
+    CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
+    CHECK_EQ(plane_batch_port(&g_b), 1u);
+    passes("rudder auto_001.csv");
+    CHECK(!g_b.node_off);
+    CHECK(plane_batch_next(&g_b));
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_R1);
+    CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    passes("rudder auto_001.csv");
+    /* The elevator has no port: plugged in at the first aileron's. */
+    CHECK(plane_batch_next(&g_b));
+    CHECK_EQ(g_b.key, PLANE_K_ELEVATOR_1);
+    CHECK_EQ(g_b.step, PLANE_STEP_PLUG);
+    CHECK(!plane_batch_plugged(&g_b, 0u));
+    CHECK(!plane_batch_plugged(&g_b, 5u));
+    CHECK(plane_batch_plugged(&g_b, 1u));
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK(!g_b.all);
+    CHECK_EQ(plane_batch_waiting(&g_b), 1u);
+    center_all();
+    CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    CHECK_EQ(plane_batch_port(&g_b), 1u);
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_ELEVATOR_1)->port, 0u);
+    passes("");
+    CHECK(plane_batch_next(&g_b));
+    CHECK_EQ(g_b.key, PLANE_K_RUDDER_1);
+    CHECK_EQ(g_b.step, PLANE_STEP_SIDE);
+    CHECK(plane_batch_laid(&g_b));
+    CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    passes("rudder auto_002.csv");
+    CHECK(plane_batch_next(&g_b));
+    CHECK_EQ(g_b.step, PLANE_STEP_END);
+    CHECK(!plane_batch_skip(&g_b));
+    /* The first aileron again: upright, and its port has the elevator. */
+    CHECK(plane_batch_to(&g_b, PLANE_K_AILERON_L1));
+    CHECK_EQ(g_b.step, PLANE_STEP_SIDE);
+    CHECK(plane_batch_laid(&g_b));
+    CHECK(!g_b.side);
+    CHECK_EQ(g_b.step, PLANE_STEP_PLUG);
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_L1)->state, PLANE_PASSED);
+}
+
+TEST_CASE(a_stop_a_fail_and_an_error_center_the_servo_again)
+{
+    static const struct {
+        plane_ended_t e;
+        plane_state_t st;
+    } t[] = {
+        { PLANE_ENDED_FAIL, PLANE_FAILED },
+        { PLANE_ENDED_STOP, PLANE_OPEN },
+        { PLANE_ENDED_ERROR, PLANE_OPEN },
+        { PLANE_ENDED_MOVE, PLANE_OPEN },
+    };
+    for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
+        start(PLANE_RUN_RUDDER_AUTO);
+        center_all();
+        CHECK(plane_batch_go(&g_b));
+        CHECK(!plane_batch_next(&g_b));
+        CHECK(!plane_batch_skip(&g_b));
+        CHECK(!plane_batch_to(&g_b, PLANE_K_AILERON_R1));
+        CHECK(plane_batch_done(&g_b, t[i].e, ""));
+        CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_L1)->state, t[i].st);
+        CHECK(g_b.node_off);
+        CHECK(plane_batch_to(&g_b, g_b.key));       /* REPEAT */
+        CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+        CHECK(g_b.node_off);
+        CHECK_EQ(plane_batch_waiting(&g_b), 1u);
+        center_all();
+        CHECK_EQ(g_b.step, PLANE_STEP_READY);
+        CHECK(!g_b.node_off);
+        /* The other surface needs none. */
+        CHECK(plane_batch_to(&g_b, PLANE_K_AILERON_R1));
+        CHECK_EQ(g_b.step, PLANE_STEP_READY);
+    }
+}
+
+TEST_CASE(a_stopped_position_comes_again_at_the_end)
+{
+    start(PLANE_RUN_LIMIT_RUN);
+    center_all();
+    CHECK(plane_batch_go(&g_b));
+    CHECK(plane_batch_done(&g_b, PLANE_ENDED_STOP, ""));
+    CHECK(plane_batch_next(&g_b));
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_R1);
+    for (int i = 0; i < 4; ++i) {
+        CHECK(plane_batch_skip(&g_b));
+    }
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+}
+
+TEST_CASE(a_servo_not_seen_waits_for_a_look)
+{
+    start(PLANE_RUN_LIMIT_RUN);
+    CHECK(plane_batch_center(&g_b));
+    CHECK(!plane_batch_centered(&g_b, PLANE_ENDED_FAIL));
+    CHECK_EQ(g_b.step, PLANE_STEP_LOOK);
+    CHECK(plane_batch_look_again(&g_b));
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(plane_batch_waiting(&g_b), 4u);
+    CHECK(plane_batch_center(&g_b));
+    CHECK(!plane_batch_centered(&g_b, PLANE_ENDED_FAIL));
+    CHECK(plane_batch_look_on(&g_b));
+    /* The rest waits for a hold of its own. */
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(plane_batch_waiting(&g_b), 3u);
+    CHECK(plane_batch_center(&g_b));
+    CHECK(!plane_batch_centered(&g_b, PLANE_ENDED_ERROR));
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK(g_b.said);
+    CHECK_EQ(plane_batch_waiting(&g_b), 3u);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_R1);
+    CHECK(plane_batch_skip(&g_b));
+    CHECK_EQ(plane_pos(&g_p, PLANE_K_AILERON_R1)->state, PLANE_SKIPPED);
+    CHECK_EQ(plane_batch_waiting(&g_b), 2u);
+}
+
+TEST_CASE(a_batch_goes_on_after_a_power_loss)
+{
+    start(PLANE_RUN_RUDDER_AUTO);
+    center_all();
+    passes("rudder auto_001.csv");
+    static plane_batch_t b;
+    CHECK_EQ(plane_batch_open(&b, &g_p, 4u), PLANE_OK);
+    CHECK_EQ(b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(b.key, PLANE_K_AILERON_R1);
+    CHECK_EQ(plane_batch_waiting(&b), 2u);      /* the rest, anew */
+    /* Every result in: the end, nothing to center. */
+    for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+        (void)plane_set_result(&g_p, (plane_key_t)k, PLANE_SKIPPED, NULL);
+    }
+    CHECK_EQ(plane_batch_open(&b, &g_p, 4u), PLANE_OK);
+    CHECK_EQ(b.step, PLANE_STEP_END);
+}
+
+TEST_CASE(a_plane_without_a_part_starts_no_batch)
+{
+    plane_t p = fresh(PLANE_HELICOPTER);
+    CHECK_EQ(plane_batch_start(&g_b, &p, PLANE_RUN_TEST, 0u, 4u),
+             PLANE_ERR_NO_SERVO);
+    CHECK_EQ(plane_batch_open(&g_b, &p, 4u), PLANE_ERR_NO_BATCH);
+    CHECK_EQ(plane_set_servo(&p, PLANE_K_SWASH_1, id_of(1u), NULL), PLANE_OK);
+    CHECK_EQ(plane_batch_start(&g_b, &p, PLANE_RUN_RUDDER_AUTO, 0u, 4u),
+             PLANE_ERR_NO_SERVO);
+    CHECK_EQ(p.run, PLANE_RUN_NONE);
+    CHECK_EQ(plane_batch_start(&g_b, &p, PLANE_RUN_NONE, 0u, 4u),
+             PLANE_ERR_ARG);
+    CHECK_EQ(plane_batch_start(&g_b, &p, PLANE_RUN_TEST, 1000u, 4u),
+             PLANE_ERR_BATCH);
+    CHECK_EQ(plane_batch_start(&g_b, &p, PLANE_RUN_TEST, 0u, 4u), PLANE_OK);
+    CHECK_EQ(g_b.key, PLANE_K_SWASH_1);
+    CHECK_EQ(g_b.step, PLANE_STEP_PLUG);
+    CHECK_EQ(plane_batch_start(NULL, &p, PLANE_RUN_TEST, 0u, 4u),
+             PLANE_ERR_ARG);
+    plane_batch_close(&g_b);
+    CHECK(!plane_batch_next(&g_b));
+    CHECK(!plane_batch_skip(&g_b));
+    CHECK(!plane_batch_to(&g_b, PLANE_K_SWASH_1));
+    CHECK_EQ(plane_batch_count(&g_b, NULL, NULL), 0u);
+}
+
+/* A random person: whatever is tapped, a servo is driven in CENTERING and
+ * RUNNING alone, they are entered by center() and go() alone, and a GO is
+ * offered only where the servo is centered, plugged in and the plane lies
+ * right. */
+TEST_CASE(random_walks_never_drive_a_servo_by_themselves)
+{
+    unsigned r = 12345u;
+    bool dirty[PLANE_KEYS];
+    for (int walk = 0; walk < 400; ++walk) {
+        start(walk % 2 ? PLANE_RUN_RUDDER_AUTO : PLANE_RUN_LIMIT_RUN);
+        memset(dirty, 1, sizeof(dirty));
+        for (int i = 0; i < 120; ++i) {
+            r = r * 1103515245u + 12345u;
+            const unsigned what = (r >> 16) % 11u, arg = (r >> 20) % 5u;
+            const uint8_t was = g_b.step;
+            const plane_key_t key = g_b.key;
+            bool may = false;
+            switch (what) {
+            case 0: may = plane_batch_center(&g_b); break;
+            case 1:
+                may = plane_batch_centered(&g_b, (plane_ended_t)(arg % 4u));
+                if (was == PLANE_STEP_CENTERING && arg % 4u == 0u) {
+                    dirty[key] = false;
+                }
+                break;
+            case 2: (void)plane_batch_look_again(&g_b); break;
+            case 3:
+                if (plane_batch_look_on(&g_b)) {
+                    dirty[key] = false;
+                }
+                break;
+            case 4:
+                if (plane_batch_plugged(&g_b, arg)) {
+                    dirty[key] = true;
+                }
+                break;
+            case 5: (void)plane_batch_laid(&g_b); break;
+            case 6:
+                may = plane_batch_go(&g_b);
+                if (may) {
+                    CHECK(!dirty[key]);
+                }
+                break;
+            case 7:
+                if (plane_batch_done(&g_b, (plane_ended_t)arg, "")) {
+                    dirty[key] = arg != 0u;
+                }
+                break;
+            case 8: (void)plane_batch_next(&g_b); break;
+            case 9: (void)plane_batch_skip(&g_b); break;
+            default:
+                (void)plane_batch_to(&g_b, (plane_key_t)((r >> 18)
+                                                        % PLANE_KEYS));
+                break;
+            }
+            const bool on = g_b.step == PLANE_STEP_CENTERING
+                            || g_b.step == PLANE_STEP_RUNNING;
+            CHECK(!on || may || (g_b.step == was && g_b.key == key));
+            if (g_b.step == PLANE_STEP_READY) {
+                CHECK(!dirty[g_b.key]);
+                CHECK(plane_batch_port(&g_b) != 0u);
+                CHECK_EQ(plane_batch_takes(&g_p, g_b.key,
+                                           (plane_run_t)g_p.run), true);
+            }
+            if (g_b.step == PLANE_STEP_END) {
+                CHECK_EQ(plane_next_open(&g_p), PLANE_K_NONE);
+            }
+        }
+    }
+}
+
+int main(void)
+{
+    RUN(the_order_is_ports_first_and_fins_last);
+    RUN(a_batch_goes_from_the_center_to_the_end);
+    RUN(a_stop_a_fail_and_an_error_center_the_servo_again);
+    RUN(a_stopped_position_comes_again_at_the_end);
+    RUN(a_servo_not_seen_waits_for_a_look);
+    RUN(a_batch_goes_on_after_a_power_loss);
+    RUN(a_plane_without_a_part_starts_no_batch);
+    RUN(random_walks_never_drive_a_servo_by_themselves);
+    return test_summary("plane_batch");
+}

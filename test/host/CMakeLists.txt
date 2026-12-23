@@ -269,6 +269,9 @@ rcbench_suite(touch_hold)
 rcbench_suite(plane)
 rcbench_suite(plane_run)
 rcbench_suite(plane_file)
+# A plane's batch: its steps, its file and the file's place on the card.
+rcbench_suite(plane_batch)
+rcbench_suite(plane_batch_file)
 # The planes on the card, their drawing and PLANE's screens.
 rcbench_suite(plane_store)
 rcbench_suite(plane_art)

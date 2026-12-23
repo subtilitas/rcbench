@@ -15,11 +15,14 @@
  *  5. servo_run_press() on the DOWN of the caller's hold button and
  *     servo_run_start() with that hold once ui_hold_tick() completed it.
  *     Only such a hold starts a run: 2s (UI_HOLD_S) on this configuration,
- *     once.
+ *     once.  One exception: servo_run_center_next() takes CENTER from port
+ *     to port on the hold of the first.
  *  6. servo_run_status() until SERVO_RUN_ST_DONE; servo_run_stop() on the
  *     press of its STOP; servo_run_result() for the verdict, the reason and
  *     the files.  While it reads SERVO_RUN_ST_ASKING, servo_run_ask() says
  *     what the run asks and servo_run_answer() answers it.
+ *     servo_run_answer_move() answers the first move with the throws in their
+ *     order.
  *  7. servo_run_release(): the bench SAFE, what SERVO switched on off, and
  *     the person's own values back.
  *
@@ -87,6 +90,9 @@ extern "C" {
 /** @brief Frames without servo_run_tick() after which a configuration is
  *         released: about 0.2s at the panel's 60 frames a second. */
 #define SERVO_RUN_IDLE_FRAMES 12u
+/** @brief servo_run_center_next(): the next CENTER starts within this after
+ *         the end of the one before, ms. */
+#define SERVO_RUN_NEXT_MS 3000u
 /** @brief The most reasons servo_run_blocked() gives. */
 #define SERVO_RUN_WHY_MAX 22u
 /** @brief servo_run_cfg_t's family: read from the servo.  The run tries the
@@ -253,6 +259,8 @@ typedef struct {
     uint16_t step;              /**< which step of steps                 */
     uint16_t steps;             /**< of how many; 0 when not known       */
     uint16_t cmd_us;            /**< the pulse commanded last, us; 0 none */
+    bool     angle;             /**< RUDDER AUTO: angle_deg is read now   */
+    float    angle_deg;         /**< the surface from its zero, °         */
 } servo_run_status_t;
 
 /** @brief How a run ended. */
@@ -394,6 +402,10 @@ typedef struct {
                                  end of the range                        */
     uint16_t free_ma[2];    /**< the current of the free servo there, mA */
     uint16_t bind_ma[2];    /**< the current where it binds, mA; 0 free  */
+    bool     quiet;         /**< quiet_ma is measured                    */
+    uint16_t quiet_ma;      /**< the rail's current with the supply on and
+                                 no pulse, before the run, mA: every servo
+                                 plugged in at the meter's ports         */
     bool     draw;          /**< TEST: the highest of its steps          */
     bool     rest;          /**< CENTER: the servo came to rest, whatever
                                  the verdict; hold_ma and peak_ma        */
@@ -507,6 +519,19 @@ void servo_run_press(ui_hold_t *h, int hint, bool hv);
 servo_run_start_t servo_run_start(ui_hold_t *h);
 
 /**
+ * @brief CENTER for the next port on the hold of the one before, so that one
+ *        hold centers every servo of a plane, one at a time.  It starts only
+ *        where the configuration in force is a CENTER, the last run was a
+ *        CENTER that a hold or this call started and that ended at rest
+ *        (SERVO_RUN_V_FOUND) not longer than SERVO_RUN_NEXT_MS ago, for a
+ *        port none of them had, and no STOP, no lost touch event, no change
+ *        of screen and no other configuration came between.
+ * @return SERVO_RUN_GO; SERVO_RUN_NO_HOLD where it needs a hold of its own;
+ *         else as servo_run_start().
+ */
+servo_run_start_t servo_run_center_next(void);
+
+/**
  * @brief STOP, on the press: the run or the steps end now, every output
  *        off.
  * @return whether there was one
@@ -528,6 +553,18 @@ bool servo_run_ask(servo_run_ask_t *out);
  * @return whether it was waiting
  */
 bool servo_run_answer(servo_ask_kind_t kind, bool go_on);
+
+/**
+ * @brief Answer the first move's ask with yes: the run goes on.  RUDDER AUTO
+ *        takes the throws in the order the move showed, and the surface's
+ *        zero where it stood at PULSE CENTER before the move, with the pulse
+ *        on: a surface that sank without power is at its center there.
+ * @param goal_deg RUDDER AUTO: the throw at 1000us and the one at 2000us, °;
+ *                 NULL for LIMIT RUN.
+ * @return false where no first move waits, and for throws
+ *         servo_run_configure() refuses; the ask waits on then.
+ */
+bool servo_run_answer_move(const float goal_deg[2]);
 
 /** @brief Touch events were lost: the hold noted counts no more, and a run
  *         under way ends, its STOP may be the one lost. */

@@ -1,0 +1,691 @@
+/**
+ * @file
+ * @brief A batch's file: the path, the writer and the reader.  See
+ *        plane_batch_file.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "plane_batch_file.h"
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "fm_crc.h"
+
+/** @brief The header without the format. */
+#define HEAD "rcbench batch, format "
+/** @brief The rows' head. */
+#define COLUMNS \
+    "position,servo,port,state,reason,up_left_deg,down_right_deg," \
+    "reserve_pct,tolerance_deg,throw_1000us_deg,throw_2000us_deg," \
+    "end_1000us_us,end_2000us_us,idle_ma,peak_ma,maker,family,model," \
+    "serial,value_1,value_2,neutral_dus,lower_dus,upper_dus,reversed," \
+    "drive,run"
+/** @brief The checksum's line without its digits. */
+#define SUM "checksum,"
+/** @brief The UTF-8 byte order mark. */
+#define BOM "\xEF\xBB\xBF"
+/** @brief Room for a cell and its terminator. */
+#define CELL_SIZE 32u
+/** @brief The cells of a position's row, in COLUMNS' order. */
+enum {
+    C_POSITION = 0, C_SERVO, C_PORT, C_STATE, C_REASON, C_UP, C_DOWN,
+    C_RESERVE, C_TOL, C_THROW_1, C_THROW_2, C_END_1, C_END_2, C_IDLE,
+    C_PEAK, C_MAKER, C_FAMILY, C_MODEL, C_SERIAL, C_VALUE_1, C_VALUE_2,
+    C_NEUTRAL, C_LOWER, C_UPPER, C_REVERSED, C_DRIVE, C_RUN, CELLS
+};
+
+/** @brief The results' words, by plane_state_t. */
+static const char *const k_state[] = { "open", "passed", "failed", "skipped" };
+/** @brief The runs' words, by plane_run_t; none is no batch's. */
+static const char *const k_run[] = { "none", "rudder_auto", "limit_run",
+                                     "test" };
+/** @brief The makers' words, by plane_maker_t; the families' from the
+ *         second on, by servo_limrun_family_t. */
+static const char *const k_maker[] = { "", "kst", "hitec_d", "hitec_c" };
+/** @brief No and yes. */
+static const char *const k_yes[] = { "no", "yes" };
+
+/** @brief How many words a table holds. */
+#define WORDS(t) ((int)(sizeof(t) / sizeof((t)[0])))
+
+fm_name_t plane_batch_path(char *out, size_t n, const char *name,
+                           unsigned number)
+{
+    const fm_name_t e = plane_dir(out, n, name);
+    if (e != FM_NAME_OK) {
+        return e;
+    }
+    const size_t at = strlen(out);
+    const int k = snprintf(out + at, n - at, "/batch_%03u.csv", number);
+    if (number > PLANE_BATCH_LAST || k < 0 || (size_t)k >= n - at) {
+        out[0] = '\0';
+        return FM_NAME_LONG;
+    }
+    return FM_NAME_OK;
+}
+
+/* =============================================================== writing */
+
+/** @brief The text being written. */
+typedef struct {
+    char  *out;   /**< the buffer            */
+    size_t cap;   /**< its bytes             */
+    size_t len;   /**< bytes written         */
+    bool   full;  /**< something did not fit */
+} writer_t;
+
+/** @brief Append text.  @param w The text.  @param fmt As printf's. */
+__attribute__((format(printf, 2, 3)))
+static void put(writer_t *w, const char *fmt, ...)
+{
+    if (w->full) {
+        return;
+    }
+    va_list ap;
+    va_start(ap, fmt);
+    const int k = vsnprintf(w->out + w->len, w->cap - w->len, fmt, ap);
+    va_end(ap);
+    w->full = k < 0 || (size_t)k >= w->cap - w->len;
+    w->len += w->full ? 0u : (size_t)k;
+}
+
+/** @brief A cell with a whole number, empty where it is not known. */
+static void put_num(writer_t *w, bool known, unsigned v)
+{
+    if (known) {
+        put(w, "%u", v);
+    }
+    put(w, ",");
+}
+
+/** @brief A cell in degrees from tenths, empty where it is not known. */
+static void put_deg(writer_t *w, bool known, int ddeg)
+{
+    if (known) {
+        put(w, "%s%d.%d", ddeg < 0 ? "-" : "", abs(ddeg) / 10,
+            abs(ddeg) % 10);
+    }
+    put(w, ",");
+}
+
+/** @brief A cell with what a servo tells of itself: its commas, and what is
+ *         no printable ASCII, as "_". */
+static void put_told(writer_t *w, const char *t)
+{
+    for (; *t != '\0'; ++t) {
+        put(w, "%c", (*t < ' ' || *t > '~' || *t == ',') ? '_' : *t);
+    }
+    put(w, ",");
+}
+
+/** @brief The cells of the servo as the run left it. */
+static void put_ident(writer_t *w, const servo_ident_t *i)
+{
+    const bool r = i->known && i->range;
+    put(w, "%s,", i->known ? k_maker[i->family + 1u] : "");
+    put_told(w, i->known ? i->model : "");
+    put_told(w, i->known ? i->unit : "");
+    put_num(w, r, i->value[0]);
+    put_num(w, r, i->value[1]);
+    for (unsigned k = 0u; k < 3u; ++k) {
+        put_num(w, r, i->pulse_dus[k]);
+    }
+    put(w, "%s,", r ? k_yes[i->reversion ? 1 : 0] : "");
+    put_num(w, i->known, i->drive);
+}
+
+/** @brief A position's row. */
+static void put_row(writer_t *w, const plane_t *p, plane_key_t key,
+                    const plane_row_t *r)
+{
+    put(w, "%s,%s,", plane_key_text(key), p->pos[key].servo);
+    if (r->port != 0u) {
+        put(w, "%c%u", (p->target == (uint8_t)PLANE_ON_NODE) ? 'S' : 'P',
+            (unsigned)r->port);
+    }
+    put(w, ",%s,%u,", k_state[r->state], (unsigned)r->code);
+    const plane_goals_t *g = &r->goals;
+    put_deg(w, r->goals_known, g->throw_ddeg[0]);
+    put_deg(w, r->goals_known, g->throw_ddeg[1]);
+    put_num(w, r->goals_known, g->reserve_pct);
+    put_deg(w, r->goals_known, g->tol_ddeg);
+    put_deg(w, r->throws, r->throw_ddeg[0]);
+    put_deg(w, r->throws, r->throw_ddeg[1]);
+    put_num(w, r->ends, r->end_us[0]);
+    put_num(w, r->ends, r->end_us[1]);
+    put_num(w, r->idle, r->idle_ma);
+    put_num(w, r->peak_ma != 0u, r->peak_ma);
+    put(w, "%s,", k_maker[r->maker]);
+    put_ident(w, &r->ident);
+    put(w, "%s\n", r->run);
+}
+
+size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
+                          char *out, size_t cap)
+{
+    if (out == NULL || cap == 0u) {
+        return 0u;
+    }
+    out[0] = '\0';
+    if (p == NULL || d == NULL || d->run == 0u || d->run >= WORDS(k_run)) {
+        return 0u;
+    }
+    writer_t w = { out, cap, 0u, false };
+    put(&w, HEAD "%u\n", PLANE_BATCH_FORMAT);
+    put(&w, "# reason: a number of docs/Servo.md, Reason codes; 0 none.\n"
+            "# idle_ma: every servo plugged in, before the pulse.\n"
+            "# family to drive: the servo as the run left it.\n");
+    put(&w, "batch,%03u\nrun,%s\nwrites,%s\n", (unsigned)d->number,
+        k_run[d->run], k_yes[d->writes ? 1 : 0]);
+    put(&w, COLUMNS "\n");
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(p, keys);
+    for (size_t i = 0u; i < n; ++i) {
+        const plane_row_t *r = &d->row[keys[i]];
+        if (p->pos[keys[i]].servo[0] != '\0'
+            && strcmp(r->servo, p->pos[keys[i]].servo) == 0) {
+            put_row(&w, p, keys[i], r);
+        }
+    }
+    put(&w, "end\n");
+    put(&w, SUM "%08lX\n", (unsigned long)fm_crc32(0u, out, w.len));
+    if (w.full) {
+        out[0] = '\0';
+        return 0u;
+    }
+    return w.len;
+}
+
+/* =============================================================== reading */
+
+/** @brief A piece of the file. */
+typedef struct {
+    const char *p;   /**< its first byte */
+    size_t      n;   /**< its bytes      */
+} span_t;
+
+/** @brief Where the reader is, and what it has. */
+typedef struct {
+    span_t              rest;  /**< the bytes after the line           */
+    plane_file_res_t    res;   /**< the answer so far, with the line   */
+    const plane_t      *p;     /**< the plane                          */
+    plane_batch_data_t *d;     /**< the batch read into                */
+    unsigned            items; /**< lines before the rows that stood   */
+    bool                row[PLANE_KEYS]; /**< the rows that stood      */
+} reader_t;
+
+/** @brief Take the next line, without its line end and the empty cells a
+ *         spreadsheet adds.  @return false at the end of the file. */
+static bool next_line(reader_t *r, span_t *line)
+{
+    if (r->rest.n == 0u) {
+        return false;
+    }
+    const char *lf = memchr(r->rest.p, '\n', r->rest.n);
+    line->p = r->rest.p;
+    line->n = (lf != NULL) ? (size_t)(lf - r->rest.p) : r->rest.n;
+    const size_t took = line->n + ((lf != NULL) ? 1u : 0u);
+    r->rest.p += took;
+    r->rest.n -= took;
+    if (lf != NULL && line->n > 0u && line->p[line->n - 1u] == '\r') {
+        --line->n;
+    }
+    ++r->res.line;
+    return true;
+}
+
+/** @brief A line without the commas at its end. */
+static span_t bare(span_t s)
+{
+    while (s.n > 0u && s.p[s.n - 1u] == ',') {
+        --s.n;
+    }
+    return s;
+}
+
+/** @brief Whether a piece is a text. */
+static bool is(span_t s, const char *text)
+{
+    return s.n == strlen(text) && memcmp(s.p, text, s.n) == 0;
+}
+
+/** @brief Whether a piece starts with a text, which goes off its front. */
+static bool skip(span_t *s, const char *text)
+{
+    const size_t n = strlen(text);
+    if (s->n < n || memcmp(s->p, text, n) != 0) {
+        return false;
+    }
+    s->p += n;
+    s->n -= n;
+    return true;
+}
+
+/** @brief Refuse the file at its line unless @p ok.  @return @p ok. */
+static bool need(reader_t *r, bool ok, plane_file_err_t err)
+{
+    if (!ok && r->res.err == PLANE_FILE_OK) {
+        r->res.err = err;
+    }
+    return ok;
+}
+
+/** @brief A word's place in a table into @p out.  @return false for
+ *         another word. */
+static bool word(span_t s, const char *const *words, int n, uint8_t *out)
+{
+    for (int i = 0; i < n; ++i) {
+        if (is(s, words[i])) {
+            *out = (uint8_t)i;
+            return true;
+        }
+    }
+    return false;
+}
+
+/** @brief A whole number up to 65535.  @return false for anything else. */
+static bool num(span_t s, uint16_t *out)
+{
+    unsigned v = 0u;
+    if (s.n == 0u || s.n > 5u) {
+        return false;
+    }
+    for (size_t i = 0u; i < s.n; ++i) {
+        if (s.p[i] < '0' || s.p[i] > '9') {
+            return false;
+        }
+        v = v * 10u + (unsigned)(s.p[i] - '0');
+    }
+    *out = (uint16_t)v;
+    return v <= UINT16_MAX;
+}
+
+/** @brief Degrees with one decimal, or none, into tenths, 180.0° at most.
+ *         @return false for anything else. */
+static bool deg(span_t s, int16_t *out)
+{
+    const bool neg = skip(&s, "-");
+    uint16_t whole = 0u, tenth = 0u;
+    if (s.n > 2u && s.p[s.n - 2u] == '.') {
+        const span_t t = { s.p + s.n - 1u, 1u };
+        if (!num(t, &tenth)) {
+            return false;
+        }
+        s.n -= 2u;
+    }
+    if (!num(s, &whole) || whole > 180u) {
+        return false;
+    }
+    const int v = whole * 10 + tenth;
+    *out = (int16_t)(neg ? -v : v);
+    return true;
+}
+
+/** @brief A piece of printable ASCII as a text of @p size bytes.
+ *  @return false for one too long or with another character. */
+static bool text_of(span_t s, char *out, size_t size)
+{
+    if (s.n >= size) {
+        return false;
+    }
+    for (size_t i = 0u; i < s.n; ++i) {
+        if (s.p[i] < ' ' || s.p[i] > '~') {
+            return false;
+        }
+    }
+    memcpy(out, s.p, s.n);
+    out[s.n] = '\0';
+    return true;
+}
+
+/** @brief Whether @p n cells are all filled, into @p known, or all empty.
+ *  @return false for some filled. */
+static bool together(const span_t *c, size_t n, bool *known)
+{
+    size_t have = 0u;
+    for (size_t i = 0u; i < n; ++i) {
+        have += (c[i].n > 0u) ? 1u : 0u;
+    }
+    *known = have == n;
+    return have == 0u || have == n;
+}
+
+/** @brief A whole number, or an empty cell for 0. */
+static bool num_or_none(span_t s, uint16_t *out, bool *known)
+{
+    *known = s.n > 0u;
+    return !*known || num(s, out);
+}
+
+/** @brief The goals' cells. */
+static bool read_goals(const span_t *c, plane_row_t *w)
+{
+    int16_t up = 0, down = 0, tol = 0;
+    uint16_t reserve = 0u;
+    if (!together(&c[C_UP], 4u, &w->goals_known)) {
+        return false;
+    }
+    if (!w->goals_known) {
+        return true;
+    }
+    if (!deg(c[C_UP], &up) || !deg(c[C_DOWN], &down) || !deg(c[C_TOL], &tol)
+        || !num(c[C_RESERVE], &reserve) || up < 0 || down < 0 || tol < 0
+        || tol > UINT8_MAX || reserve > UINT8_MAX) {
+        return false;
+    }
+    w->goals = (plane_goals_t){ { (uint16_t)up, (uint16_t)down },
+                                (uint8_t)reserve, (uint8_t)tol, 0u };
+    return plane_goals_check(&w->goals) == PLANE_OK;
+}
+
+/** @brief The figures' cells. */
+static bool read_figures(const span_t *c, plane_row_t *w)
+{
+    bool peak = false;
+    return together(&c[C_THROW_1], 2u, &w->throws)
+           && (!w->throws || (deg(c[C_THROW_1], &w->throw_ddeg[0])
+                              && deg(c[C_THROW_2], &w->throw_ddeg[1])))
+           && together(&c[C_END_1], 2u, &w->ends)
+           && (!w->ends || (num(c[C_END_1], &w->end_us[0])
+                            && num(c[C_END_2], &w->end_us[1])))
+           && num_or_none(c[C_IDLE], &w->idle_ma, &w->idle)
+           && num_or_none(c[C_PEAK], &w->peak_ma, &peak);
+}
+
+/** @brief The cells of the servo as the run left it. */
+static bool read_ident(const span_t *c, servo_ident_t *i)
+{
+    uint8_t family = 0u, yes = 0u;
+    uint16_t drive = 0u;
+    if (!word(c[C_FAMILY], k_maker, WORDS(k_maker), &family)) {
+        return false;
+    }
+    i->known = family != 0u;
+    if (!i->known) {
+        bool any = false;
+        return together(&c[C_FAMILY], C_RUN - C_FAMILY, &any) && !any;
+    }
+    i->family = (uint8_t)(family - 1u);
+    if (!text_of(c[C_MODEL], i->model, sizeof(i->model))
+        || !text_of(c[C_SERIAL], i->unit, sizeof(i->unit))
+        || !together(&c[C_VALUE_1], C_DRIVE - C_VALUE_1, &i->range)
+        || !num(c[C_DRIVE], &drive) || drive > 2u) {
+        return false;
+    }
+    i->drive = (uint8_t)drive;
+    if (!i->range) {
+        return true;
+    }
+    const bool ok = num(c[C_VALUE_1], &i->value[0])
+                    && num(c[C_VALUE_2], &i->value[1])
+                    && num(c[C_NEUTRAL], &i->pulse_dus[0])
+                    && num(c[C_LOWER], &i->pulse_dus[1])
+                    && num(c[C_UPPER], &i->pulse_dus[2])
+                    && word(c[C_REVERSED], k_yes, WORDS(k_yes), &yes);
+    i->reversion = yes != 0u;
+    return ok;
+}
+
+/** @brief The port's cell. */
+static bool read_port(const plane_t *p, span_t c, uint8_t *port)
+{
+    if (c.n == 0u) {
+        return true;
+    }
+    const char want = (p->target == (uint8_t)PLANE_ON_NODE) ? 'S' : 'P';
+    if (c.n != 2u || c.p[0] != want || c.p[1] < '1'
+        || c.p[1] > (char)('0' + (int)plane_ports(p))) {
+        return false;
+    }
+    *port = (uint8_t)(c.p[1] - '0');
+    return true;
+}
+
+/** @brief A line's cells.  @return false for more or fewer than CELLS. */
+static bool cells_of(span_t line, span_t c[CELLS])
+{
+    size_t n = 0u, from = 0u;
+    for (size_t i = 0u; i <= line.n; ++i) {
+        if (i < line.n && line.p[i] != ',') {
+            continue;
+        }
+        const span_t cell = { line.p + from, i - from };
+        from = i + 1u;
+        if (n < (size_t)CELLS) {
+            c[n++] = cell;
+        } else if (cell.n > 0u) {
+            return false;
+        }
+    }
+    return n == (size_t)CELLS;
+}
+
+/** @brief A position's row. */
+static bool read_row(reader_t *r, span_t line)
+{
+    span_t c[CELLS];
+    if (!need(r, cells_of(line, c), PLANE_FILE_ERR_MALFORMED)) {
+        return false;
+    }
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(r->p, keys);
+    plane_key_t key = PLANE_K_NONE;
+    for (size_t i = 0u; i < n; ++i) {
+        key = is(c[C_POSITION], plane_key_text(keys[i])) ? keys[i] : key;
+    }
+    r->res.key = key;
+    if (!need(r, key != PLANE_K_NONE, PLANE_FILE_ERR_KEY)
+        || !need(r, !r->row[key], PLANE_FILE_ERR_TWICE)) {
+        return false;
+    }
+    r->row[key] = true;
+    plane_row_t *w = &r->d->row[key];
+    servo_id_t id;
+    char servo[CELL_SIZE];
+    if (!text_of(c[C_SERVO], servo, sizeof(servo))
+        || !servo_id_parse(servo, &id)
+        || !text_of(c[C_RUN], w->run, sizeof(w->run))) {
+        return need(r, false, PLANE_FILE_ERR_VALUE);
+    }
+    memcpy(w->servo, id.text, sizeof(w->servo));
+    return need(r, read_port(r->p, c[C_PORT], &w->port)
+                       && word(c[C_STATE], k_state, WORDS(k_state), &w->state)
+                       && num(c[C_REASON], &w->code) && read_goals(c, w)
+                       && read_figures(c, w)
+                       && word(c[C_MAKER], k_maker, WORDS(k_maker), &w->maker)
+                       && read_ident(c, &w->ident),
+                PLANE_FILE_ERR_VALUE);
+}
+
+/** @brief A line before the rows: batch, run, writes and the head, in this
+ *         order. */
+static bool read_item(reader_t *r, span_t line)
+{
+    static const char *const k_item[] = { "batch,", "run,", "writes," };
+    uint16_t v = 0u;
+    uint8_t w = 0u;
+    if (r->items == 3u) {
+        ++r->items;
+        return need(r, is(bare(line), COLUMNS), PLANE_FILE_ERR_MISSING);
+    }
+    line = bare(line);
+    if (!need(r, skip(&line, k_item[r->items]), PLANE_FILE_ERR_MISSING)) {
+        return false;
+    }
+    bool ok = false;
+    switch (r->items++) {
+    case 0u:
+        ok = num(line, &v) && v <= PLANE_BATCH_LAST;
+        r->d->number = v;
+        break;
+    case 1u:
+        ok = word(line, k_run, WORDS(k_run), &w) && w != 0u;
+        r->d->run = w;
+        break;
+    default:
+        ok = word(line, k_yes, WORDS(k_yes), &w);
+        r->d->writes = w != 0u;
+        break;
+    }
+    return need(r, ok, PLANE_FILE_ERR_VALUE);
+}
+
+/** @brief Line 1. */
+static bool read_head(reader_t *r)
+{
+    span_t line = { NULL, 0u };
+    uint16_t format = 0u;
+    (void)skip(&r->rest, BOM);
+    if (!next_line(r, &line) || !skip(&line, HEAD)) {
+        r->res.line = 1u;
+        return need(r, false, PLANE_FILE_ERR_NOT_PLANE);
+    }
+    return need(r, num(bare(line), &format) && format != 0u,
+                PLANE_FILE_ERR_VERSION)
+           && need(r, format <= PLANE_BATCH_FORMAT, PLANE_FILE_ERR_NEWER);
+}
+
+/** @brief The file's end: the line `end`, then the checksum, if any, and
+ *         nothing else. */
+static bool check_end(reader_t *r)
+{
+    span_t line = { NULL, 0u };
+    uint32_t sum = 0u;
+    bool end = false, summed = false;
+    (void)skip(&r->rest, BOM);
+    while (next_line(r, &line)) {
+        if (!end) {
+            sum = fm_crc32(sum, line.p, line.n);
+            sum = fm_crc32(sum, "\n", 1u);
+            end = is(bare(line), "end");
+        } else if (bare(line).n > 0u) {
+            char want[sizeof(SUM) + 8u];
+            (void)snprintf(want, sizeof(want), SUM "%08lX",
+                           (unsigned long)sum);
+            if (!need(r, !summed && is(bare(line), want),
+                      PLANE_FILE_ERR_CHECKSUM)) {
+                return false;
+            }
+            summed = true;
+        }
+    }
+    return need(r, end, PLANE_FILE_ERR_TRUNCATED);
+}
+
+/** @brief The lines after the first, up to `end`. */
+static bool read_body(reader_t *r)
+{
+    span_t line = { NULL, 0u };
+    while (next_line(r, &line) && !is(bare(line), "end")) {
+        if (bare(line).n == 0u || line.p[0] == '#') {
+            continue;
+        }
+        if (!((r->items < 4u) ? read_item(r, line) : read_row(r, line))) {
+            return false;
+        }
+    }
+    return need(r, r->items == 4u, PLANE_FILE_ERR_MISSING);
+}
+
+plane_file_res_t plane_batch_parse(const char *text, size_t len,
+                                   const plane_t *p, plane_batch_data_t *out)
+{
+    reader_t r;
+    memset(&r, 0, sizeof(r));
+    r.res.key = PLANE_K_NONE;
+    r.res.group = PLANE_G_NONE;
+    r.res.who = PLANE_K_NONE;
+    if (text == NULL || p == NULL || out == NULL) {
+        r.res.err = PLANE_FILE_ERR_ARG;
+        return r.res;
+    }
+    memset(out, 0, sizeof(*out));
+    if (len > PLANE_BATCH_MAX) {
+        r.res.err = PLANE_FILE_ERR_OVERSIZED;
+        return r.res;
+    }
+    r.p = p;
+    r.d = out;
+    r.rest = (span_t){ text, len };
+    bool ok = read_head(&r);
+    if (ok) {
+        r.rest = (span_t){ text, len };
+        r.res.line = 0u;
+        ok = check_end(&r);
+    }
+    if (ok) {
+        r.rest = (span_t){ text, len };
+        r.res.line = 0u;
+        ok = read_head(&r) && read_body(&r);
+    }
+    if (!ok) {
+        memset(out, 0, sizeof(*out));
+        return r.res;
+    }
+    r.res.line = 0u;
+    return r.res;
+}
+
+/* ================================================ from one to the other */
+
+void plane_batch_carry(plane_batch_data_t *to, const plane_batch_data_t *from,
+                       const plane_t *p)
+{
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        const char *id = p->pos[k].servo;
+        for (unsigned f = 0u; f < PLANE_KEYS && id[0] != '\0'; ++f) {
+            const plane_row_t *r = &from->row[f];
+            if (strcmp(r->servo, id) == 0) {
+                memcpy(to->row[k].servo, r->servo, sizeof(r->servo));
+                to->row[k].maker = r->maker;
+                to->row[k].ident = r->ident;
+                break;
+            }
+        }
+    }
+}
+
+/** @brief Whether a row's goals are the plane's for its position now. */
+static bool goals_stand(const plane_t *p, plane_key_t key,
+                        const plane_row_t *r)
+{
+    plane_goals_t g;
+    return p->run != (uint8_t)PLANE_RUN_RUDDER_AUTO
+           || (r->goals_known && plane_goals(p, plane_group(key), &g)
+               && g.throw_ddeg[0] == r->goals.throw_ddeg[0]
+               && g.throw_ddeg[1] == r->goals.throw_ddeg[1]
+               && g.reserve_pct == r->goals.reserve_pct
+               && g.tol_ddeg == r->goals.tol_ddeg);
+}
+
+unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d)
+{
+    unsigned n = 0u;
+    if (p == NULL || d == NULL || d->run != p->run || d->number != p->batch) {
+        return 0u;
+    }
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t k = plane_list(p, keys);
+    for (size_t i = 0u; i < k; ++i) {
+        const plane_row_t *r = &d->row[keys[i]];
+        const plane_pos_t *pos = &p->pos[keys[i]];
+        if (pos->servo[0] == '\0' || strcmp(r->servo, pos->servo) != 0
+            || pos->state != (uint8_t)PLANE_OPEN
+            || r->state == (uint8_t)PLANE_OPEN) {
+            continue;
+        }
+        const bool ended = r->state == (uint8_t)PLANE_PASSED
+                           || r->state == (uint8_t)PLANE_FAILED;
+        if (ended && !goals_stand(p, keys[i], r)) {
+            continue;               /* new goals opened it since */
+        }
+        n += (plane_set_result(p, keys[i], (plane_state_t)r->state,
+                               ended ? r->run : NULL) == PLANE_OK)
+                 ? 1u : 0u;
+    }
+    return n;
+}

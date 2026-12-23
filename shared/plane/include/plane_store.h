@@ -7,7 +7,7 @@
  * that has the card, against the functions of plane_io_t, so the same code
  * runs on a host without a card.  Each request gets one answer
  * (plane_done_t).  The text of a file travels in a buffer of the caller's,
- * PLANE_FILE_MAX + 1 bytes: a save's before the request, a read's after it.
+ * PLANE_STORE_BUF bytes: a save's before the request, a read's after it.
  *
  * - PLANE_REQ_LIST: the planes among the next PLANE_LIST_LOOK folders of
  *   `Planes` after or before a name, in the order of the names without
@@ -23,6 +23,11 @@
  *   @c force the file on the card has to be the one the panel read (the
  *   CRC-32, cyclic redundancy check, of its bytes), or be gone, else
  *   PLANE_ST_CHANGED and nothing is written.
+ * - PLANE_REQ_BATCH_READ: the bytes of one batch's file
+ *   (plane_batch_file.h).
+ * - PLANE_REQ_BATCH_SAVE: a batch's text, as `batch_NNN.new` first, then it
+ *   takes its name.  With @c fresh the number has to be free, else
+ *   PLANE_ST_EXISTS.
  * - PLANE_REQ_SERVOS: the ids of `Servos`, highest serial first,
  *   PLANE_SERVOS_MAX at most.
  *
@@ -40,6 +45,7 @@
 #include "fm_io.h"
 #include "fm_name.h"
 #include "plane.h"
+#include "plane_batch_file.h"
 #include "plane_file.h"
 #include "servo_id.h"
 
@@ -54,6 +60,11 @@ extern "C" {
 #define PLANE_SERVOS_MAX 96u
 /** @brief The name a save writes first. */
 #define PLANE_FILE_NEW "plane.new"
+
+/** @brief Bytes of a request's text at least: the largest file and one more,
+ *         so a larger one is seen to be larger. */
+#define PLANE_STORE_BUF (PLANE_BATCH_MAX + 1u)
+_Static_assert(PLANE_BATCH_MAX >= PLANE_FILE_MAX, "a plane's file fits too");
 
 /** @brief How a request ended.  The numbers are stable. */
 typedef enum {
@@ -76,6 +87,8 @@ typedef enum {
     PLANE_REQ_READ,       /**< one plane                 */
     PLANE_REQ_SAVE,       /**< one plane written         */
     PLANE_REQ_SERVOS,     /**< the servo ids             */
+    PLANE_REQ_BATCH_READ, /**< one batch's file          */
+    PLANE_REQ_BATCH_SAVE, /**< one batch's file written  */
 } plane_req_op_t;
 
 /** @brief What is asked. */
@@ -84,12 +97,14 @@ typedef struct {
     bool     back;                /**< LIST: the names before @c name, the
                                        nearest first; else those after it  */
     bool     incl;                /**< LIST: @c name itself too            */
-    bool     fresh;               /**< SAVE: a new plane, its name free    */
+    bool     fresh;               /**< SAVE: a new plane, its name free;
+                                       BATCH_SAVE: a new number            */
     bool     force;               /**< SAVE: over a changed file too       */
     uint32_t crc;                 /**< SAVE: the CRC-32 of the file read   */
-    size_t   len;                 /**< SAVE: bytes of the text             */
-    char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane; LIST: where
-                                       to start, "" for the end          */
+    size_t   len;                 /**< SAVE, BATCH_SAVE: bytes of the text */
+    uint16_t batch;               /**< BATCH_READ, BATCH_SAVE: its number  */
+    char     name[FM_NAME_BUF];   /**< the plane; LIST: where to start, ""
+                                       for the end                         */
 } plane_req_t;
 
 /** @brief A plane of the list. */
@@ -110,7 +125,9 @@ typedef struct {
     uint8_t  op;                  /**< the request's                       */
     uint8_t  result;              /**< a plane_st_t                        */
     uint32_t crc;                 /**< READ, SAVE: the CRC-32 of the file  */
-    size_t   len;                 /**< READ: bytes in the buffer           */
+    size_t   len;                 /**< READ, BATCH_READ: bytes in the
+                                       buffer                              */
+    uint16_t batch;               /**< the request's                       */
     char     name[FM_NAME_BUF];   /**< READ, SAVE: the plane; LIST: the last
                                        folder looked into                  */
     bool     end;                 /**< LIST: no folder is past @c name     */
@@ -165,8 +182,9 @@ typedef struct {
  * @brief Carry out a request.
  * @param io   The card.
  * @param req  The request.
- * @param text SAVE's text, READ's bytes, room for the list's reads.
- * @param cap  Its size, at least PLANE_FILE_MAX + 1 bytes.
+ * @param text The text of a save, the bytes of a read, room for the list's
+ *             reads.
+ * @param cap  Its size, at least PLANE_STORE_BUF bytes.
  * @param done Receives the answer.
  */
 void plane_store_run(const plane_io_t *io, const plane_req_t *req, char *text,

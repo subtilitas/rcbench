@@ -96,10 +96,26 @@ typedef struct {
                                    for one that was not                  */
     bool            pressed;  /**< the next stop is one a person pressed */
     bool            by_person; /**< the last stop was                    */
+    bool            quiet;    /**< quiet_ma is this start's               */
+    uint16_t        quiet_ma; /**< the rail's current before the pulse, mA */
 } run_if_t;
 
 /** @brief The one instance. */
 static run_if_t taken;
+
+/** @brief What one hold on CENTER still covers (servo_run_center_next()):
+ *         kept over the configurations of its ports. */
+typedef struct {
+    bool     open;       /**< a hold's row is not cut                    */
+    bool     rested;     /**< its last CENTER ended at rest              */
+    uint32_t rested_ms;  /**< when, ms                                   */
+    uint32_t nav;        /**< the router's changes of screen by then     */
+    uint16_t ports;      /**< the ports it had, bit 0 port 1             */
+    bool     node;       /**< they are a servo node's                    */
+} center_row_t;
+
+/** @brief The one row. */
+static center_row_t row;
 
 /* ---------------------------------------------------------- the kind */
 
@@ -163,6 +179,46 @@ static bool anything_left(void)
            || !servo_test_drained(&s.test) || !servo_limrun_drained(&s.lim)
            || !servo_rauto_drained(&s.ra.run) || s.logger_busy
            || srvn_screen_test_busy();
+}
+
+/* ----------------------------------------------- CENTER's row of ports */
+
+/** @brief The port of the configuration in force as a bit of the row. */
+static uint16_t row_bit(void)
+{
+    return (uint16_t)(taken.cfg.port > 0u ? 1u << (taken.cfg.port - 1u) : 0u);
+}
+
+/** @brief A CENTER went by a hold (@p held) or by the row: its port is in
+ *         the row, which waits for its end. */
+static void row_went(bool held)
+{
+    if (!taken.own || taken.cfg.kind != SERVO_RUN_CENTER) {
+        row.open = false;
+        return;
+    }
+    if (held) {
+        row.ports = 0u;
+        row.node = taken.cfg.node;
+        row.nav = ui_router_navigations();
+    }
+    row.open = true;
+    row.rested = false;
+    row.ports |= row_bit();
+}
+
+/** @brief The CENTER of the row ended: at rest the row waits for its next
+ *         port, any other end cuts it. */
+static void row_follow(void)
+{
+    if (!row.open || row.rested || !taken.own || !taken.asked
+        || svs_seq_busy() || going(taken.cfg.kind)) {
+        return;
+    }
+    servo_run_result_t r;
+    row.rested = servo_run_result(&r) && r.verdict == SERVO_RUN_V_FOUND;
+    row.open = row.rested;
+    row.rested_ms = test_now();
 }
 
 /* ---------------------------------------------- the configuration's check */
@@ -587,6 +643,8 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
     taken.press   = NULL;
     taken.asked   = false;
     taken.went    = false;
+    taken.quiet   = false;
+    row.open      = row.open && c->kind == SERVO_RUN_CENTER;
     if (c->profile.own) {
         const uint16_t us[3] = { c->profile.min_us, c->profile.center_us,
                                  c->profile.max_us };
@@ -633,6 +691,7 @@ void servo_run_release(void)
     if (!taken.own || taken.giving) {
         return;
     }
+    row_follow();
     (void)node_test_end(SNT_END_SCREEN);
     taken.press  = NULL;
     taken.giving = true;
@@ -657,6 +716,7 @@ bool svs_run_giving(void)
 
 void svs_run_entered(void)
 {
+    row.open = false;
     servo_run_release();
     taken.entered = taken.own;
 }
@@ -667,6 +727,26 @@ void svs_run_reset(void)
         settings_lend_end();
     }
     memset(&taken, 0, sizeof(taken));
+    memset(&row, 0, sizeof(row));
+}
+
+/**
+ * @brief The rail's current with every part the start switches reading ON
+ *        and no pulse yet: the last window before ARMED, taken wholly after
+ *        they did.
+ */
+static void quiet_follow(void)
+{
+    const servo_seq_t *q = &s.rdy.seq;
+    if (!svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
+        || !s.win.stamped || !s.win.current
+        || (int32_t)(s.win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS
+                     - q->parts_ms) < 0) {
+        return;
+    }
+    const int ma = s.win.mean_ma;
+    taken.quiet = true;
+    taken.quiet_ma = (uint16_t)(ma < 0 ? -ma : ma);
 }
 
 void svs_run_service(void)
@@ -674,6 +754,8 @@ void svs_run_service(void)
     if (!taken.own) {
         return;
     }
+    quiet_follow();
+    row_follow();
     if (!taken.giving && ++taken.idle > SERVO_RUN_IDLE_FRAMES) {
         servo_run_release();        /* nobody steps the run any more */
     }
@@ -736,6 +818,56 @@ static const char *start_why(servo_run_kind_t kind)
     return why != NULL ? why : "";
 }
 
+/**
+ * @brief The start of @p kind's steps, its evidence given.
+ * @param kind the run
+ * @return SERVO_RUN_GO, or why it did not start
+ */
+static servo_run_start_t begin(servo_run_kind_t kind)
+{
+    taken.asked = true;
+    taken.went  = false;
+    taken.by_person = false;
+    taken.quiet = false;
+    taken.refused[0] = '\0';
+    switch (kind) {
+    case SERVO_RUN_RAUTO: rauto_begin(); break;
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: lim_begin(); break;
+    default:              test_hold_fired(); break;
+    }
+    if (taken.went || svs_seq_busy()) {
+        return SERVO_RUN_GO;
+    }
+    /* The gate's reason, or the run's own. */
+    const char *why = svs_gate_hold(kind, NULL);
+    snprintf(taken.refused, sizeof(taken.refused), "%s",
+             why != NULL ? why : start_why(kind));
+    return SERVO_RUN_REFUSED;
+}
+
+servo_run_start_t servo_run_center_next(void)
+{
+    const bool on = taken.own && !taken.giving
+                    && taken.cfg.kind == SERVO_RUN_CENTER && row.open
+                    && row.rested && taken.cfg.port != 0u
+                    && row.node == taken.cfg.node
+                    && (row.ports & row_bit()) == 0u
+                    && row.nav == ui_router_navigations()
+                    && test_now() - row.rested_ms <= SERVO_RUN_NEXT_MS;
+    if (!on) {
+        row.open = false;
+        return SERVO_RUN_NO_HOLD;
+    }
+    if (svs_seq_busy() || going(SERVO_RUN_CENTER)) {
+        return SERVO_RUN_BUSY;
+    }
+    const servo_run_start_t r = begin(SERVO_RUN_CENTER);
+    row_went(false);
+    row.open = r == SERVO_RUN_GO;
+    return r;
+}
+
 servo_run_start_t servo_run_start(ui_hold_t *h)
 {
     /* The hold itself is the evidence: begun by servo_run_press() on what
@@ -759,24 +891,10 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     if (kind == SERVO_RUN_TEST && test_needs_hv() && !hv) {
         return SERVO_RUN_NO_HV;
     }
-    taken.asked = true;
-    taken.went  = false;
-    taken.by_person = false;
-    taken.refused[0] = '\0';
-    switch (kind) {
-    case SERVO_RUN_RAUTO: rauto_begin(); break;
-    case SERVO_RUN_LIMIT:
-    case SERVO_RUN_CENTER: lim_begin(); break;
-    default:              test_hold_fired(); break;
-    }
-    if (taken.went || svs_seq_busy()) {
-        return SERVO_RUN_GO;
-    }
-    /* The gate's reason, or the run's own. */
-    const char *why = svs_gate_hold(kind, NULL);
-    snprintf(taken.refused, sizeof(taken.refused), "%s",
-             why != NULL ? why : start_why(kind));
-    return SERVO_RUN_REFUSED;
+    const servo_run_start_t r = begin(kind);
+    row_went(true);
+    row.open = row.open && r == SERVO_RUN_GO;
+    return r;
 }
 
 void svs_run_went(void)
@@ -789,6 +907,7 @@ void svs_run_went(void)
 bool servo_run_stop(void)
 {
     const servo_run_kind_t kind = servo_run_kind();
+    row.open = false;
     if (node_test_end(SNT_END_USER)) {
         return true;
     }
@@ -815,6 +934,7 @@ void servo_screen_stop_pressed(bool pressed)
 
 void svs_run_stopped(void)
 {
+    row.open = false;
     taken.press = NULL;
     if (svs_seq_busy() || svs_run_going(SERVO_RUN_RAUTO)
         || svs_run_going(SERVO_RUN_LIMIT) || svs_run_going(SERVO_RUN_TEST)
@@ -831,6 +951,7 @@ void servo_run_cancel(void)
         return;
     }
     taken.press = NULL;
+    row.open = false;
     (void)node_test_end(SNT_END_TOUCH);
     svs_cancel();
 }
@@ -884,6 +1005,7 @@ void servo_run_status(servo_run_status_t *out)
     if (kind >= SERVO_RUN_KINDS) {
         return;
     }
+    out->angle = kind == SERVO_RUN_RAUTO && rudder_defl(&out->angle_deg);
     if (svs_seq_busy()) {
         out->state = SERVO_RUN_ST_STEPS;
         (void)svs_seq_line(out->phase, sizeof(out->phase));
@@ -929,5 +1051,7 @@ bool servo_run_result(servo_run_result_t *out)
     } else {
         svs_result_fill(kind, on_node_test(kind), taken.by_person, out);
     }
+    out->values.quiet = taken.quiet;
+    out->values.quiet_ma = taken.quiet ? taken.quiet_ma : 0u;
     return true;
 }

@@ -10,6 +10,7 @@
 #include "plane_int.h"
 
 #include "plane_art.h"
+#include "plane_batch_int.h"
 
 /** @brief The list being filled. */
 typedef struct {
@@ -99,8 +100,8 @@ static void setup_parts(parts_t *p)
     add(p, PLANE_C_CREATE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
-/** @brief PLANE: the dots and the chosen servo's card. */
-static void plane_parts(parts_t *p)
+/** @brief The dots of the drawing. */
+static void dot_parts(parts_t *p)
 {
     const plane_t *q = plane_ctl_plane();
     plane_key_t keys[PLANE_SHOWN_MAX];
@@ -115,6 +116,13 @@ static void plane_parts(parts_t *p)
                               2 * PLANE_ART_DOT + 4, 2 * PLANE_ART_DOT + 4));
         }
     }
+}
+
+/** @brief PLANE: the dots and the chosen servo's card. */
+static void plane_parts(parts_t *p)
+{
+    const plane_t *q = plane_ctl_plane();
+    dot_parts(p);
     add(p, PLANE_C_SURFACES, 0,
         gfx_rect_make(PL_X + PL_LW - 158, PL_Y + 8, 150, UI_BTN_H));
     const int x = PL_RX + 10, w = PL_RW - 20;
@@ -135,6 +143,7 @@ static void plane_parts(parts_t *p)
         add(p, PLANE_C_NEXT_OPEN, 0,
             gfx_rect_make(x, PL_Y + PL_CH - 58, w, UI_BTN_H));
     }
+    add(p, PLANE_C_BATCH, 0, ui_footer_rect(UI_FOOTER_HOLD));
     add(p, PLANE_C_SAVE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
 
@@ -238,6 +247,15 @@ static void page_parts(parts_t *p)
     case PLANE_PAGE_SETUP:  setup_parts(p); break;
     case PLANE_PAGE_PLANE:  plane_parts(p); break;
     case PLANE_PAGE_ANGLES: angle_parts(p); break;
+    case PLANE_PAGE_BATCH:
+        if (pb.b.step != (uint8_t)PLANE_STEP_END) {
+            dot_parts(p);
+        }
+        p->n = pb_parts(p->out, p->n, PL_PARTS_MAX);
+        break;
+    case PLANE_PAGE_RUNS:
+        p->n = pb_parts(p->out, p->n, PL_PARTS_MAX);
+        break;
     case PLANE_PAGE_LIST:
     default:                list_parts(p);  break;
     }

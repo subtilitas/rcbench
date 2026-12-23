@@ -22,7 +22,7 @@
 #include "plane_store.h"
 
 #define PCARD_FILES 240
-#define PCARD_BYTES (PLANE_FILE_MAX + 2u)
+#define PCARD_BYTES (PLANE_STORE_BUF + 1u)
 #define PCARD_DIR   (-1)     /* a file_t's len: a folder */
 
 typedef struct {

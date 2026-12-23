@@ -10,6 +10,7 @@
 
 #include <string.h>
 
+#include "plane_batch_int.h"
 #include "settings_screen.h"
 #include "wireless_pane.h"
 
@@ -88,6 +89,21 @@ static void save_tapped(void)
         return;
     }
     pl_save(false);
+}
+
+/** @brief BATCH: the choice of the run, for a saved plane on the bench. */
+static void batch_tapped(void)
+{
+    if (plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE) {
+        ui_action_refused(TR(PB_NODE_LATER));
+    } else if (plane_ctl_dirty() || plane_ctl_saving()) {
+        ui_action_refused(TR(PB_SAVE_FIRST));
+    } else if (plane_batch_order(plane_ctl_plane(), PLANE_RUN_LIMIT_RUN,
+                                 pl_bench_ports(), NULL) == 0u) {
+        ui_action_refused(TR(PB_NO_ONE));
+    } else {
+        pb_open_runs();
+    }
 }
 
 /** @brief BIND A SERVO NODE: the node's entry in WIRELESS, whose home tag
@@ -290,6 +306,9 @@ static void act_plane(const plane_part_t *p)
     case PLANE_C_DONE:
         pl_go(PLANE_PAGE_PLANE);
         break;
+    case PLANE_C_BATCH:
+        batch_tapped();
+        break;
     default:
         break;
     }
@@ -339,6 +358,10 @@ void pl_event(const touch_event_t *evt)
         }
         v.press = true;
         v.press_id = evt->point.id;
+        if (v.down.id == (uint8_t)PLANE_C_HOLD) {
+            /* STOP RUN acts on the press; else the hold begins. */
+            (void)(pb_stop() || pb_press());
+        }
         if (v.down.id == (uint8_t)PLANE_C_KEEP
             && v.pop == (uint8_t)PLANE_POP_CHANGED) {
             ui_hold_begin(&v.hold, TX_PL_HINT_OVERWRITE);
@@ -353,6 +376,7 @@ void pl_event(const touch_event_t *evt)
     if (evt->type == TOUCH_EVENT_MOVE) {
         if (!on) {
             (void)ui_hold_leave(&v.hold);
+            (void)ui_hold_leave(&pb.hold);
         }
         return;
     }
@@ -369,7 +393,12 @@ void pl_event(const touch_event_t *evt)
         (void)ui_hold_end(&v.hold, evt, p.r);
         return;
     }
-    if (on && touch_event_is_tap_up(evt) && !act_pop(&p) && !act_new(&p)) {
+    if (p.id == (uint8_t)PLANE_C_HOLD) {
+        (void)ui_hold_end(&pb.hold, evt, p.r);
+        return;
+    }
+    if (on && touch_event_is_tap_up(evt) && !act_pop(&p) && !pb_act(&p)
+        && !act_new(&p)) {
         act_plane(&p);
     }
 }
@@ -379,6 +408,7 @@ void pl_cancel(void)
     ui_textkey_cancel_press(&v.tk);
     ui_keypad_cancel_press(&v.kp);
     (void)ui_hold_left(&v.hold);
+    pb_cancel();
     v.press = false;
     v.down.id = (uint8_t)PLANE_C_NONE;
     ++v.rev;

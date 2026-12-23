@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "plane_art.h"
+#include "plane_batch_int.h"
 #include "scanner_pane.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
@@ -45,13 +46,13 @@ static void text_block(gfx_canvas_t *c, int x, int y, int w, int rows,
  *        ring.
  */
 static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key,
-                const plane_spot_t *s)
+                const plane_spot_t *s, plane_key_t chosen)
 {
     const plane_pos_t *pos = plane_pos(p, key);
     const int x = PL_ART_X + s->x, y = PL_ART_Y + s->y;
     const bool servo = pos->servo[0] != '\0';
     const bool ready = servo && pos->port != PLANE_PORT_NONE;
-    if (key == pl_v.chosen) {
+    if (key == chosen) {
         gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT + 5, UI_WARN);
         gfx_fill_circle_aa(c, x, y, PLANE_ART_DOT + 2, UI_PANEL_SUNK);
     }
@@ -78,12 +79,11 @@ static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key,
                 GFX_ALIGN_CENTER);
 }
 
-/** @brief The drawing's card. */
-static void draw_art(gfx_canvas_t *c)
+void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen)
 {
     const plane_t *p = plane_ctl_plane();
     ui_card(c, gfx_rect_make(PL_X, PL_Y, PL_LW, PL_CH), UI_PANEL_SUNK);
-    plane_art_draw(c, p, pl_art_box(), pl_v.chosen);
+    plane_art_draw(c, p, pl_art_box(), chosen);
     char buf[64];
     line_at(c, PL_X + 14, PL_Y + 12, 280, pl_target_text(p, buf, sizeof(buf)),
             UI_FONT_BODY, UI_TEXT);
@@ -100,15 +100,17 @@ static void draw_art(gfx_canvas_t *c)
         if (!plane_art_spot(p, keys[i], &s)) {
             continue;
         }
-        dot(c, p, keys[i], &s);
+        dot(c, p, keys[i], &s, chosen);
         gfx_text_in(c, gfx_rect_make(PL_ART_X + s.label.x,
                                      PL_ART_Y + s.label.y, s.label.w,
                                      s.label.h),
                     pl_pos_label(p, keys[i], buf, sizeof(buf)), UI_FONT_BAND,
-                    (keys[i] == pl_v.chosen) ? UI_WARN : UI_TEXT_DIM, 1,
+                    (keys[i] == chosen) ? UI_WARN : UI_TEXT_DIM, 1,
                     (gfx_align_t)s.align);
     }
-    pl_button(c, PLANE_C_SURFACES, 0, TR(PL_SURFACES), true, false);
+    if (pl_v.page == (uint8_t)PLANE_PAGE_PLANE) {
+        pl_button(c, PLANE_C_SURFACES, 0, TR(PL_SURFACES), true, false);
+    }
 }
 
 /** @brief A value's face that opens something: its text and the chevron. */
@@ -241,8 +243,10 @@ static void draw_servo(gfx_canvas_t *c)
 
 void pl_draw_plane(gfx_canvas_t *c)
 {
-    draw_art(c);
+    pl_draw_art(c, pl_v.chosen);
     draw_servo(c);
     pl_footer_name(c);
+    pl_button(c, PLANE_C_BATCH, 0, TR(PB_BATCH),
+              !plane_ctl_dirty() && !pl_v.scan, false);
     pl_draw_save(c);
 }

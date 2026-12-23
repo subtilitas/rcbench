@@ -23,6 +23,7 @@
 #include <stdint.h>
 
 #include "plane.h"
+#include "plane_batch_file.h"
 #include "plane_store.h"
 
 #ifdef __cplusplus
@@ -59,7 +60,7 @@ bool plane_ctl_tick(const plane_feed_t *f, plane_req_t *req);
  *         bytes. */
 char *plane_ctl_buffer(void);
 
-/** @brief The bytes of plane_ctl_buffer(). @return PLANE_FILE_MAX + 1. */
+/** @brief The bytes of plane_ctl_buffer(). @return PLANE_STORE_BUF. */
 size_t plane_ctl_buffer_size(void);
 
 /**
@@ -177,6 +178,26 @@ bool plane_ctl_opening(void);
 
 /** @brief Drop the plane held and its changes. */
 void plane_ctl_drop(void);
+
+/* --------------------------------------------------------------- the batch */
+
+/** @brief The batch's rows, held beside the plane: read and written by the
+ *         batch (plane_batch_run.c). @return Them. */
+plane_batch_data_t *plane_ctl_batch(void);
+
+/**
+ * @brief Read a batch's file of the plane held into plane_ctl_batch().  The
+ *        answer goes to plane_screen_answer().
+ * @param number The batch.
+ */
+void plane_ctl_ask_batch(unsigned number);
+
+/**
+ * @brief Write plane_ctl_batch() to its file.  The answer goes to
+ *        plane_screen_answer().
+ * @param fresh A new batch: its number has to be free.
+ */
+void plane_ctl_save_batch(bool fresh);
 
 /** @brief A count of what the screens show of the driver: a change repaints
  *         them. @return It. */

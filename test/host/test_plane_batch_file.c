@@ -1,0 +1,313 @@
+/*
+ * A batch's file (plane_batch_file.h) and its two requests on the card
+ * (plane_store.h): every cell there and back, a damaged file refused whole,
+ * the card pulled at each call of a save.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "plane_rig.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "plane_batch.h"
+#include "plane_batch_file.h"
+#include "plane_card_rig.h"
+
+static char g_text[PLANE_STORE_BUF + 8u];
+static plane_t g_p;
+static plane_batch_data_t g_d, g_e;
+static plane_done_t g_done;
+
+/* A full glider, each row filled to its longest. */
+static void full(bool node)
+{
+    g_p = fresh(PLANE_GLIDER);
+    CHECK_EQ(plane_set_count(&g_p, PLANE_ASK_AILERONS, 2u), PLANE_OK);
+    CHECK_EQ(plane_set_count(&g_p, PLANE_ASK_FLAPS, 2u), PLANE_OK);
+    CHECK_EQ(plane_set_count(&g_p, PLANE_ASK_AIRBRAKES, 1u), PLANE_OK);
+    CHECK_EQ(plane_set_count(&g_p, PLANE_ASK_OTHERS, 4u), PLANE_OK);
+    if (node) {
+        CHECK_EQ(plane_set_node(&g_p, ADDR, ""), PLANE_OK);
+    }
+    CHECK_EQ(plane_start_batch(&g_p, PLANE_RUN_RUDDER_AUTO, 999u), PLANE_OK);
+    memset(&g_d, 0, sizeof(g_d));
+    g_d.number = 999u;
+    g_d.run = PLANE_RUN_RUDDER_AUTO;
+    g_d.writes = true;
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(&g_p, keys);
+    CHECK_EQ(n, 16u);
+    for (size_t i = 0; i < n; ++i) {
+        CHECK_EQ(plane_set_servo(&g_p, keys[i], id_of(65000u + (unsigned)i),
+                                 NULL), PLANE_OK);
+        plane_row_t *r = &g_d.row[keys[i]];
+        memcpy(r->servo, g_p.pos[keys[i]].servo, sizeof(r->servo));
+        r->port = (uint8_t)(1u + i % (node ? 9u : 4u));
+        r->state = (uint8_t)(i % 4u);
+        r->code = 318u;
+        r->goals_known = true;
+        r->goals = (plane_goals_t){ { 900u, 899u }, 50u, 50u, 0u };
+        r->throws = r->ends = r->idle = true;
+        r->throw_ddeg[0] = -900;
+        r->throw_ddeg[1] = 5;
+        r->end_us[0] = 1000u;
+        r->end_us[1] = 2000u;
+        r->idle_ma = 12345u;
+        r->peak_ma = 12345u;
+        r->maker = PLANE_MAKER_HITEC_D;
+        r->ident = (servo_ident_t){ .known = true, .family = 2u,
+                                    .model = "HS-5645MG-ABCDEF",
+                                    .unit = "1234567", .range = true,
+                                    .value = { 65535u, 0u },
+                                    .pulse_dus = { 15000u, 9000u, 21000u },
+                                    .reversion = true, .drive = 2u };
+        (void)snprintf(r->run, sizeof(r->run), "rudder auto_999.csv");
+    }
+}
+
+/* Whether two batches are the same, every cell of them: as text. */
+static bool same(const plane_batch_data_t *a, const plane_batch_data_t *b)
+{
+    static char x[PLANE_STORE_BUF], y[PLANE_STORE_BUF];
+    const size_t n = plane_batch_format(&g_p, a, x, sizeof(x));
+    return n > 0u && plane_batch_format(&g_p, b, y, sizeof(y)) == n
+           && memcmp(x, y, n) == 0;
+}
+
+TEST_CASE(every_cell_comes_back)
+{
+    for (int node = 0; node < 2; ++node) {
+        full(node != 0);
+        const size_t n = plane_batch_format(&g_p, &g_d, g_text,
+                                            PLANE_BATCH_MAX + 1u);
+        CHECK(n > 0u && n <= PLANE_BATCH_MAX);
+        const plane_file_res_t r = plane_batch_parse(g_text, n, &g_p, &g_e);
+        CHECK_EQ(r.err, PLANE_FILE_OK);
+        CHECK(same(&g_d, &g_e));
+        const plane_row_t *w = &g_e.row[PLANE_K_AILERON_L1];
+        CHECK_EQ(w->throw_ddeg[0], -900);
+        CHECK_EQ(w->throw_ddeg[1], 5);
+        CHECK_EQ(w->goals.throw_ddeg[1], 899u);
+        CHECK_EQ(w->ident.pulse_dus[2], 21000u);
+        CHECK_EQ(w->ident.value[0], 65535u);
+        CHECK(w->ident.reversion);
+        CHECK_STR_EQ(w->ident.model, "HS-5645MG-ABCDEF");
+        CHECK_STR_EQ(w->ident.unit, "1234567");
+        CHECK_EQ(w->idle_ma, 12345u);
+        CHECK_EQ(plane_batch_format(&g_p, &g_d, g_text, n), 0u);
+    }
+    /* Nothing measured: empty cells, and nothing comes back. */
+    memset(g_d.row, 0, sizeof(g_d.row));
+    memcpy(g_d.row[PLANE_K_AILERON_L1].servo,
+           g_p.pos[PLANE_K_AILERON_L1].servo, SERVO_ID_SIZE);
+    size_t n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
+    CHECK_EQ(plane_batch_parse(g_text, n, &g_p, &g_e).err, PLANE_FILE_OK);
+    CHECK(same(&g_d, &g_e));
+    CHECK(!g_e.row[PLANE_K_AILERON_L1].ident.known);
+    CHECK(!g_e.row[PLANE_K_AILERON_L1].idle);
+    /* A comma in what a servo tells breaks no row. */
+    g_d.row[PLANE_K_AILERON_L1].ident = (servo_ident_t){ .known = true,
+                                                         .model = "A,B" };
+    n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
+    CHECK_EQ(plane_batch_parse(g_text, n, &g_p, &g_e).err, PLANE_FILE_OK);
+    CHECK_STR_EQ(g_e.row[PLANE_K_AILERON_L1].ident.model, "A_B");
+}
+
+TEST_CASE(a_damaged_file_is_refused_whole)
+{
+    static plane_batch_data_t none;
+    full(false);
+    const size_t n = plane_batch_format(&g_p, &g_d, g_text,
+                                        PLANE_BATCH_MAX + 1u);
+    static char hurt[PLANE_STORE_BUF + 8u];
+    /* Cut anywhere: no line `end`, or a checksum that does not fit. */
+    const char *sum = strstr(g_text, "checksum,");
+    REQUIRE_ALLOC(sum);
+    for (size_t k = 0; k < n - 1u; ++k) {
+        const plane_file_res_t r = plane_batch_parse(g_text, k, &g_p, &g_e);
+        const bool whole = k == (size_t)(sum - g_text)
+                           || k + 1u == (size_t)(sum - g_text);
+        if ((r.err == PLANE_FILE_OK) != whole) {
+            T_FAIL("cut at %u: %d", (unsigned)k, (int)r.err);
+        }
+        if (!whole) {
+            CHECK(memcmp(&g_e, &none, sizeof(none)) == 0);
+        }
+    }
+    /* A byte changed: the checksum sees it, or the header does. */
+    for (size_t k = 0; k < n; k += 3u) {
+        memcpy(hurt, g_text, n);
+        hurt[k] = (char)(hurt[k] ^ 0x02);
+        CHECK(plane_batch_parse(hurt, n, &g_p, &g_e).err != PLANE_FILE_OK);
+    }
+    /* Without its checksum, random cells: read or refused, never past the
+     * plane's keys. */
+    const size_t body = (size_t)(sum - g_text);
+    srand(7);
+    for (int i = 0; i < 20000; ++i) {
+        memcpy(hurt, g_text, body);
+        for (int j = 0; j < 3; ++j) {
+            static const char k_c[] = ",0189.-xP\n";
+            hurt[(size_t)rand() % body] = k_c[(size_t)rand() % 10u];
+        }
+        const plane_file_res_t r = plane_batch_parse(hurt, body, &g_p, &g_e);
+        CHECK(r.err != PLANE_FILE_OK || r.line == 0u);
+    }
+    CHECK_EQ(plane_batch_parse(NULL, 1u, &g_p, &g_e).err, PLANE_FILE_ERR_ARG);
+    CHECK_EQ(plane_batch_parse(g_text, PLANE_BATCH_MAX + 1u, &g_p, &g_e).err,
+             PLANE_FILE_ERR_OVERSIZED);
+}
+
+TEST_CASE(a_refusal_names_the_line)
+{
+    g_p = fresh(PLANE_SERVOS);
+    static const struct {
+        const char      *text;
+        plane_file_err_t err;
+        unsigned         line;
+    } t[] = {
+        { "", PLANE_FILE_ERR_NOT_PLANE, 1u },
+        { "rcbench plane, format 1\nend\n", PLANE_FILE_ERR_NOT_PLANE, 1u },
+        { "rcbench batch, format 0\nend\n", PLANE_FILE_ERR_VERSION, 1u },
+        { "rcbench batch, format 2\nend\n", PLANE_FILE_ERR_NEWER, 1u },
+        { "rcbench batch, format 1\nrun,test\nend\n",
+          PLANE_FILE_ERR_MISSING, 2u },
+        { "rcbench batch, format 1\nbatch,1000\nend\n",
+          PLANE_FILE_ERR_VALUE, 2u },
+        { "rcbench batch, format 1\nbatch,1\nrun,none\nend\n",
+          PLANE_FILE_ERR_VALUE, 3u },
+        { "rcbench batch, format 1\nbatch,1\nrun,test\nend\n",
+          PLANE_FILE_ERR_MISSING, 4u },
+    };
+    for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
+        const plane_file_res_t r = plane_batch_parse(t[i].text,
+                                                     strlen(t[i].text), &g_p,
+                                                     &g_e);
+        CHECK_EQ(r.err, t[i].err);
+        CHECK_EQ(r.line, t[i].line);
+    }
+}
+
+TEST_CASE(a_new_batch_takes_the_servos_along)
+{
+    full(false);
+    static plane_batch_data_t old, now;
+    old = g_d;
+    memset(&now, 0, sizeof(now));
+    /* A servo goes from one position to another, a new one takes its. */
+    char id[SERVO_ID_SIZE];
+    memcpy(id, g_p.pos[PLANE_K_AILERON_L1].servo, sizeof(id));
+    CHECK_EQ(plane_set_servo(&g_p, PLANE_K_AILERON_L1, "", NULL), PLANE_OK);
+    CHECK_EQ(plane_set_servo(&g_p, PLANE_K_FLAP_L1, id, NULL), PLANE_OK);
+    CHECK_EQ(plane_set_servo(&g_p, PLANE_K_AILERON_L1, "ACME-00001", NULL),
+             PLANE_OK);
+    old.row[PLANE_K_AILERON_L1].maker = PLANE_MAKER_KST;
+    plane_batch_carry(&now, &old, &g_p);
+    CHECK_EQ(now.row[PLANE_K_FLAP_L1].maker, PLANE_MAKER_KST);
+    CHECK(now.row[PLANE_K_FLAP_L1].ident.known);
+    CHECK(!now.row[PLANE_K_AILERON_L1].ident.known);
+    CHECK_EQ(now.row[PLANE_K_AILERON_L1].maker, PLANE_MAKER_NONE);
+    CHECK_EQ(now.row[PLANE_K_FLAP_L1].code, 0u);    /* no result with it */
+}
+
+TEST_CASE(a_plane_one_result_behind_catches_up)
+{
+    full(false);
+    static const plane_goals_t g = { { 900u, 899u }, 50u, 50u, 45u };
+    CHECK_EQ(plane_set_goals(&g_p, PLANE_G_AILERONS, &g), PLANE_OK);
+    memset(g_d.row, 0, sizeof(g_d.row));
+    plane_row_t *r = &g_d.row[PLANE_K_AILERON_L1];
+    memcpy(r->servo, g_p.pos[PLANE_K_AILERON_L1].servo, sizeof(r->servo));
+    r->state = PLANE_PASSED;
+    r->goals_known = true;
+    r->goals = g;
+    (void)snprintf(r->run, sizeof(r->run), "rudder auto_003.csv");
+    plane_t was = g_p;
+    CHECK_EQ(plane_batch_catch_up(&g_p, &g_d), 1u);
+    CHECK_EQ(g_p.pos[PLANE_K_AILERON_L1].state, PLANE_PASSED);
+    CHECK_STR_EQ(g_p.pos[PLANE_K_AILERON_L1].run, "rudder auto_003.csv");
+    CHECK_EQ(plane_batch_catch_up(&g_p, &g_d), 0u);
+    /* Other goals since, another servo, another batch: open stays open. */
+    g_p = was;
+    r->goals.throw_ddeg[0] = 300u;
+    CHECK_EQ(plane_batch_catch_up(&g_p, &g_d), 0u);
+    r->goals = g;
+    g_d.number = 998u;
+    CHECK_EQ(plane_batch_catch_up(&g_p, &g_d), 0u);
+    g_d.number = 999u;
+    CHECK_EQ(plane_set_servo(&g_p, PLANE_K_AILERON_L1, "ACME-00001", NULL),
+             PLANE_OK);
+    CHECK_EQ(plane_batch_catch_up(&g_p, &g_d), 0u);
+}
+
+static plane_st_t card(plane_req_op_t op, unsigned number, size_t len,
+                       bool fresh_one)
+{
+    plane_req_t q;
+    memset(&q, 0, sizeof(q));
+    q.op = (uint8_t)op;
+    q.batch = (uint16_t)number;
+    q.len = len;
+    q.fresh = fresh_one;
+    (void)snprintf(q.name, sizeof(q.name), "Discus");
+    plane_store_run(&k_card_io, &q, g_text, PLANE_STORE_BUF, &g_done);
+    CHECK_EQ(g_done.op, op);
+    return (plane_st_t)g_done.result;
+}
+
+/* The text of one state of the batch. */
+static size_t text_with(uint8_t state)
+{
+    g_d.row[PLANE_K_AILERON_L1].state = state;
+    return plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
+}
+
+TEST_CASE(a_cut_save_leaves_one_whole_batch)
+{
+    for (int cut = 0; cut < 12; ++cut) {
+        for (int torn = 0; torn < 2; ++torn) {
+            pcard_fresh();
+            full(false);
+            CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_OPEN),
+                          true), PLANE_ST_OK);
+            CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_OPEN),
+                          true), PLANE_ST_EXISTS);
+            const size_t n = text_with(PLANE_PASSED);
+            g_card.pull_after = cut;
+            g_card.fail_rename = (cut == 0 && torn) ? 1 : 0;
+            const plane_st_t st = card(PLANE_REQ_BATCH_SAVE, 7u, n, false);
+            const bool pulled = !g_card.mounted;
+            CHECK_EQ(st == PLANE_ST_NO_CARD, pulled);
+            g_card.mounted = true;
+            g_card.pull_after = 0;
+            CHECK_EQ(card(PLANE_REQ_BATCH_READ, 7u, 0u, false), PLANE_ST_OK);
+            CHECK_EQ(plane_batch_parse(g_text, g_done.len, &g_p, &g_e).err,
+                     PLANE_FILE_OK);
+            const uint8_t is = g_e.row[PLANE_K_AILERON_L1].state;
+            CHECK(is == PLANE_OPEN || is == PLANE_PASSED);
+            CHECK(st != PLANE_ST_OK || is == PLANE_PASSED);
+            /* And the next save works. */
+            CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_FAILED),
+                          false), PLANE_ST_OK);
+        }
+    }
+    CHECK_EQ(card(PLANE_REQ_BATCH_READ, 8u, 0u, false), PLANE_ST_MISSING);
+    CHECK_EQ(card(PLANE_REQ_BATCH_READ, 1000u, 0u, false), PLANE_ST_ARG);
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, 0u, false), PLANE_ST_ARG);
+    g_card.room = 10u;
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 9u, text_with(PLANE_OPEN), true),
+             PLANE_ST_FULL);
+    CHECK_EQ(card(PLANE_REQ_BATCH_READ, 9u, 0u, false), PLANE_ST_MISSING);
+}
+
+int main(void)
+{
+    RUN(every_cell_comes_back);
+    RUN(a_damaged_file_is_refused_whole);
+    RUN(a_refusal_names_the_line);
+    RUN(a_new_batch_takes_the_servos_along);
+    RUN(a_plane_one_result_behind_catches_up);
+    RUN(a_cut_save_leaves_one_whole_batch);
+    return test_summary("plane_batch_file");
+}

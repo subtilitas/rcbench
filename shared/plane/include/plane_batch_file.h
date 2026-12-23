@@ -1,0 +1,161 @@
+/**
+ * @file
+ * @brief A batch's file, `Planes/<plane>/batch_NNN.csv`: a row a position
+ *        with its result, its figures and the servo as the run left it.
+ *
+ * The text plane_batch_format() writes, format 1:
+ *
+ *     rcbench batch, format 1
+ *     # ...                                   3 comment lines
+ *     batch,007
+ *     run,rudder_auto                         limit_run, test
+ *     writes,yes                              no for a LIMIT RUN that searches
+ *     position,servo,port,state,...           the head
+ *     aileron_l1,KST_X10-0000A,P1,passed,...  a row a position with a servo
+ *     end
+ *     checksum,1A2B3C4D
+ *
+ * | Cell                    | Value |
+ * | ----------------------- | ----- |
+ * | position                | plane_key_text() |
+ * | servo                   | the id |
+ * | port                    | P1 to P4, S1 to S9: where it was plugged in; empty for none |
+ * | state                   | open, passed, failed or skipped |
+ * | reason                  | why the last run ended, servo_run_code_t's number; 0 for none |
+ * | up_left_deg to tolerance_deg | the goals of the run; empty for none |
+ * | throw_1000us_deg, throw_2000us_deg | the throws measured; empty for none |
+ * | end_1000us_us, end_2000us_us | where the servo binds, or the end of the range; empty for none |
+ * | idle_ma                 | the current of every servo plugged in, no pulse, before the run; empty where it was not measured |
+ * | peak_ma                 | the highest current; empty for none |
+ * | maker                   | kst, hitec_d or hitec_c: what a person chose for a label that names none; empty for none |
+ * | family to drive         | the servo as the run left it (servo_ident_t); empty for none read |
+ * | run                     | the run's CSV in Servos/<id>; empty for none |
+ *
+ * The file is written whole after every result.  It is read by
+ * plane_file.h's rules: comments, line ends, the byte order mark, the
+ * checksum, a file whole or refused with a line.  Rows of positions the plane
+ * does not have are refused, those it has may be left out.
+ *
+ * Bounded memory, no heap, no card access.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "fm_name.h"
+#include "plane.h"
+#include "plane_file.h"
+#include "servo_ask.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** @brief The format written and the newest one read. */
+#define PLANE_BATCH_FORMAT 1u
+/** @brief Bytes of a file at most. */
+#define PLANE_BATCH_MAX 6144u
+/** @brief Bytes of its path and the terminator, "batch_007.csv". */
+#define PLANE_BATCH_PATH_SIZE (PLANE_DIR_SIZE + 14u)
+
+/** @brief The maker a person chose, kept in @c maker. */
+typedef enum {
+    PLANE_MAKER_NONE = 0, /**< none asked                 */
+    PLANE_MAKER_KST,      /**< KST or Chaservo            */
+    PLANE_MAKER_HITEC_D,  /**< Hitec D series             */
+    PLANE_MAKER_HITEC_C,  /**< classic Hitec              */
+    PLANE_MAKERS          /**< the count                  */
+} plane_maker_t;
+
+/** @brief What a batch holds of a position beside the plane's own part. */
+typedef struct {
+    char     servo[SERVO_ID_SIZE]; /**< whose figures these are; "" none  */
+    uint8_t  port;           /**< where it was plugged in; 0 none         */
+    uint8_t  state;          /**< a plane_state_t                         */
+    uint16_t code;           /**< servo_run_code_t's number               */
+    bool     goals_known;    /**< @c goals is the last run's              */
+    plane_goals_t goals;     /**< its goals; the length is not kept       */
+    bool     throws;         /**< @c throw_ddeg is known                  */
+    int16_t  throw_ddeg[2];  /**< at 1000us and at 2000us, 0.1°           */
+    bool     ends;           /**< @c end_us is known                      */
+    uint16_t end_us[2];      /**< toward 1000us and toward 2000us, us     */
+    bool     idle;           /**< @c idle_ma is known                     */
+    uint16_t idle_ma;        /**< mA                                      */
+    uint16_t peak_ma;        /**< mA; 0 none                              */
+    uint8_t  maker;          /**< a plane_maker_t                         */
+    servo_ident_t ident;     /**< the servo as the run left it            */
+    char     run[SERVO_NAME_SIZE]; /**< the run's CSV; "" none            */
+} plane_row_t;
+
+/** @brief A batch's file in memory. */
+typedef struct {
+    uint16_t    number;      /**< the batch's number                      */
+    uint8_t     run;         /**< a plane_run_t                           */
+    bool        writes;      /**< the run programs the servo              */
+    plane_row_t row[PLANE_KEYS]; /**< by plane_key_t                      */
+} plane_batch_data_t;
+
+/**
+ * @brief The path of batch @p number of a plane.
+ * @param out    Receives it; "" when refused.
+ * @param n      Size of @p out, bytes; PLANE_BATCH_PATH_SIZE holds each.
+ * @param name   The plane's name.
+ * @param number 0 to PLANE_BATCH_LAST.
+ * @return As plane_dir(); FM_NAME_LONG for a number past the last.
+ */
+fm_name_t plane_batch_path(char *out, size_t n, const char *name,
+                           unsigned number);
+
+/**
+ * @brief Write a batch as text: a row for each position of @p p with a
+ *        servo.
+ * @param p   The plane: which positions there are, and its target.
+ * @param d   The batch.
+ * @param out Receives the text and its terminator; "" when 0.
+ * @param cap Size of @p out; PLANE_BATCH_MAX + 1 holds every batch.
+ * @return The text's length, bytes; 0 for a NULL or an @p out too small.
+ */
+size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
+                          char *out, size_t cap);
+
+/**
+ * @brief Read a batch's file.
+ * @param text The file's bytes; no terminator is needed.
+ * @param len  How many.
+ * @param p    The plane.
+ * @param out  Receives the batch; cleared for a refused file.
+ * @return Why and where it is refused, or PLANE_FILE_OK.
+ */
+plane_file_res_t plane_batch_parse(const char *text, size_t len,
+                                   const plane_t *p, plane_batch_data_t *out);
+
+/**
+ * @brief Take from an earlier batch what belongs to the servo, not to the
+ *        batch: the maker and the servo as its last run left it, for each
+ *        position whose servo is the same.  A servo that went to another
+ *        position takes them along.
+ * @param to   The new batch, its rows cleared.
+ * @param from The earlier one.
+ * @param p    The plane.
+ */
+void plane_batch_carry(plane_batch_data_t *to, const plane_batch_data_t *from,
+                       const plane_t *p);
+
+/**
+ * @brief Give the plane the results its file missed: a cut between the two
+ *        files' writes leaves the batch's file one result ahead.  A row
+ *        counts where the plane's position is open, the servo is the same and
+ *        the goals are still those of the run.
+ * @param p The plane.
+ * @param d Its batch.
+ * @return How many results it took.
+ */
+unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d);
+
+#ifdef __cplusplus
+}
+#endif

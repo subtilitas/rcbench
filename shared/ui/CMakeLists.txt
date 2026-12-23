@@ -316,6 +316,9 @@ set(SRCS
     print_spec.c
     # PLANE, in a folder of its own.
     plane/plane_art.c
+    plane/plane_batch_draw.c
+    plane/plane_batch_parts.c
+    plane/plane_batch_run.c
     plane/plane_ctl.c
     plane/plane_draw.c
     plane/plane_edit.c

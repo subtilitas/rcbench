@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "mstime.h"
+#include "plane_batch_int.h"
 #include "plane_int.h"
 #include "port_view.h"
 #include "scanner_pane.h"
@@ -98,6 +99,7 @@ bool pl_question(void)
 void pl_go(plane_page_t page)
 {
     pl_pop_close();
+    pb_close();
     v.scan = false;
     v.page = (uint8_t)page;
     if (page == PLANE_PAGE_LIST) {
@@ -144,6 +146,19 @@ static bool back(void)
         return true;
     case PLANE_PAGE_PLANE:
         pl_leave_plane();
+        return true;
+    case PLANE_PAGE_BATCH:
+        if (pb_stop()) {
+            return true;        /* what ran ends; the step says how */
+        }
+        pl_go(PLANE_PAGE_PLANE);
+        return true;
+    case PLANE_PAGE_RUNS:
+        if (pb.starting) {
+            ui_action_refused(TR(PB_WRITING));
+            return true;
+        }
+        pl_go(PLANE_PAGE_PLANE);
         return true;
     case PLANE_PAGE_ANGLES:
         pl_go(PLANE_PAGE_PLANE);
@@ -239,6 +254,10 @@ static void saved(plane_st_t st)
 void plane_screen_answer(plane_req_op_t op, plane_st_t st,
                          const plane_file_res_t *file)
 {
+    if (pb_answer(op, st, file)) {
+        ++v.rev;
+        return;
+    }
     if (op == PLANE_REQ_READ) {
         opened(st, file);
     } else {
@@ -293,6 +312,7 @@ bool plane_screen_scan(const char *line, bool too_long, uint32_t now_ms)
 static void reset(void)
 {
     memset(&v, 0, sizeof(v));
+    memset(&pb, 0, sizeof(pb));
     v.chosen = PLANE_K_NONE;
     plane_ctl_init();
 }
@@ -314,11 +334,22 @@ static void leave(void)
 {
     v.scan = false;
     pl_pop_close();
+    if (v.page == (uint8_t)PLANE_PAGE_BATCH) {
+        pl_go(PLANE_PAGE_PLANE);    /* every servo is centered anew */
+    }
 }
 
-/** @brief A frame: the hold on OVERWRITE and its flash. */
+/** @brief Whether a press stops what the page drives: STOP RUN. */
+static bool safe_at(int x, int y)
+{
+    return v.page == (uint8_t)PLANE_PAGE_BATCH && pb_driven()
+           && gfx_rect_contains(plane_screen_part(PLANE_C_HOLD, 0), x, y);
+}
+
+/** @brief A frame: the batch, the hold on OVERWRITE and its flash. */
 static void tick(float dt_s)
 {
+    pb_tick(dt_s);
     if (v.hold.down || ui_hold_flashing(&v.hold)) {
         ++v.rev;
     }
@@ -352,6 +383,7 @@ static uint32_t signature(void)
     h = (h ^ (plane_ctl_mounted() ? 1u : 0u) ^ (pl_bench_ports() << 1))
         * 16777619u;
     h = (h ^ scanner_pane_view()->state) * 16777619u;
+    h = (h ^ pb_signature()) * 16777619u;
     h = mix(h, settings_text(SET_TEXT_SNODE_NAME));
     h = mix(h, pl_node_bound() ? settings_text(SET_TEXT_SNODE_ADDR) : "");
     return (h != 0u) ? h : 1u;
@@ -395,6 +427,7 @@ static const ui_screen_t k_screen = {
     .cancel    = pl_cancel,
     .render    = render,
     .back      = back,
+    .safe_at   = safe_at,
     .help_count = pl_help_count,
     .help_page  = pl_help_page,
 };
