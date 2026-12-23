@@ -244,20 +244,58 @@ typedef enum {
  *        glass.
  *
  * ui_router_goto() drops every press under way: the 2s hold on STOP that
- * resets it, and a tap meant for the old screen.  This one changes nothing
- * while a contact is on the glass.  Nothing is queued: the caller asks
- * again each frame while its reason stands, so the change is not lost and
- * does not come after its reason has gone.
+ * resets it where a screen has no band, and a tap meant for the old
+ * screen.  This one changes nothing while a contact is on the glass.
+ * Nothing is queued: the caller asks again each frame while its reason
+ * stands, so the change is not lost and does not come after its reason has
+ * gone.
+ *
+ * The wait has an end: a contact on the glass for UI_GLASS_OLD_MS (10s,
+ * shot_hold.h) holds nothing back any more, as water or a stuck touch
+ * point would for good.  While STOP is pressed or a STOP is latched, any
+ * contact goes on holding the change back.
+ *
+ * An offer takes no press for UI_GUARD_MS after it opened
+ * (ui_router_guard()).
  *
  * What must not wait calls ui_router_goto(): a tap's or a hold's own
  * change, the bus-fault screen, the end of a programming session, and a
- * change away from a screen without STOP.
+ * change away from a screen without STOP.  An update's progress calls
+ * ui_router_goto_after().
  *
  * @param id   the screen
  * @param kind why it changes
  * @return true when @p id is on top; false while the change waits
  */
 bool ui_router_goto_self(ui_screen_id_t id, ui_self_t kind);
+
+/** @brief The longest ui_router_goto_after() waits, ms. */
+#define UI_AFTER_MS 1000u
+
+/**
+ * @brief Switch to the screen a hold led to, once that hold's contact has
+ *        lifted, UI_AFTER_MS after the first ask at the latest.  No other
+ *        contact holds it back.  Asked again each frame, as
+ *        ui_router_goto_self().
+ * @param id   the screen
+ * @param held the hold's contact is still down
+ * @return true when @p id is on top; false while the change waits
+ */
+bool ui_router_goto_after(ui_screen_id_t id, bool held);
+
+/** @brief How long a screen that opened by itself takes no press, ms. */
+#define UI_GUARD_MS 700u
+
+/**
+ * @brief The screen on top takes no press for UI_GUARD_MS from the next
+ *        frame, and draws its buttons grey: a tap meant for the screen
+ *        before it presses nothing.  A press begun meanwhile stays without
+ *        effect to its release.  The band, STOP among it, and a control
+ *        that stops what the bench drives (ui_screen_t's safe_at) stay
+ *        live.  ui_router_goto_self() calls it for an offer; a change of
+ *        screen ends it.
+ */
+void ui_router_guard(void);
 
 /**
  * @brief Gives the screen on top.

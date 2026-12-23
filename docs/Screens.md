@@ -8458,11 +8458,22 @@ The warning intercepts only the home tag:
 
 ## Screens the panel opens by itself
 
-A change of screen drops the presses under way, the 2s hold on STOP that
-resets it among them. A screen the panel opens without a tap or a hold
-therefore waits until no finger is on the panel. A question or an offer over
-the menu waits for the reset of a latched STOP as well. The change comes in
-the first frame that allows it, and not at all when its reason has gone.
+A change of screen drops the presses under way. A screen the panel opens
+without a tap or a hold therefore waits until no finger is on the panel. A
+question or an offer over the menu waits for the reset of a latched STOP as
+well. The change comes in the first frame that allows it, and not at all when
+its reason has gone.
+
+- The wait has an end. A contact that has been on the panel for 10s, such as
+  water or a stuck touch point, holds nothing back any more. While STOP is
+  pressed or latched, every contact goes on holding the change back.
+- UPDATES, the reminder, BACKUP and the question about the rbmod carrier take
+  no press for the first 700ms after they opened by themselves: their buttons
+  are grey, and a tap meant for the menu presses nothing. STOP and the home
+  tag work at once.
+- A press on STOP belongs to the band. Between two screens with the band the
+  2s hold that resets STOP goes on over the change. On a screen without the
+  band it ends, and STOP stays latched.
 
 | Screen | Waits for the finger | Waits for the reset of STOP |
 | --- | --- | --- |
@@ -8471,14 +8482,16 @@ the first frame that allows it, and not at all when its reason has gone.
 | BACKUP, for the [restore offer](#sd-card-the-settings-backup) | yes | yes |
 | The [question about the rbmod carrier](Carrier.md#the-question) | yes, for 1s without a touch | yes |
 | The menu, when the reminder or that question gives way | yes; the finger answers nothing meanwhile | no |
-| The IOmcu update's progress, for a switch of the image on [IOMCU](#iomcu) | yes | no |
+| The IOmcu update's progress, for a switch of the image on [IOMCU](#iomcu) | for the finger of the hold that started it, 1s at most; for no other | no |
 | IOMCU, when the logic analyser image comes up under a screen it does not serve | yes | no |
 | UPDATES, at the end of the IOmcu's update | no: the progress has no STOP, UPDATES has | no |
 | The menu or the bus-fault screen, after the splash | no: the splash has no STOP | no |
 | The [bus-fault screen](#the-bus-fault-screen), after 4000ms without a link | no: the bench cannot be driven, and the outputs are asked off with it | no |
-| SERVO's hub, when a KST or HITEC session ends | no: the page has lost its session | no |
+| SERVO's hub, when a KST or HITEC session ends | no: the page has lost its session | no; the hold on STOP goes on |
 
-A change that does not wait ends a reset under way: hold STOP for 2s again.
+The bus-fault screen has no band: it ends a reset under way, and the finger
+that held STOP presses nothing there. Back on a screen with the band, hold
+STOP for 2s again.
 
 ## The bus-fault screen
 
@@ -8779,12 +8792,15 @@ may have changed. A hold the forced screen ended starts nothing. STOP
 declines nothing.
 
 Once the hold completes, the update occupies the panel: the link to
-the IOmcu goes down, the outputs are off, the IOmcu refuses ARM
+the IOmcu goes down, the outputs are off, the IOmcu and the panel refuse ARM
 until the update ends, and the progress fills the screen. It has no band and
 no STOP, as the bus-fault screen has none: the bench cannot switch to ARMED
-behind it. Until the update ends the panel refuses the supply's OUTPUT ON,
-PROG 5V ON and a programmer session's start, for example with `Supply
-output not switched on: the IOmcu update is running.`
+behind it. Until the update ends, whatever screen shows, the panel refuses
+ARM (`Cannot switch to ARMED: the IOmcu update is running.`), the supply's
+OUTPUT ON, PROG 5V ON and a programmer session's start, for example with
+`Supply output not switched on: the IOmcu update is running.` Wi-Fi does not
+start: WI-FI reads `Wi-Fi stays off: the IOmcu or C6 radio update is
+running.`
 
 ![The progress](img/coproc-update-progress.png)
 

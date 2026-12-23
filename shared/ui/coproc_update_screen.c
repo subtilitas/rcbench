@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "fw_version.h"
+#include "iomcu_screen.h"
 #include "link_pages.h"
 #include "link_update_host.h"
 #include "ui_text.h"
@@ -467,8 +468,9 @@ void coproc_update_drive(cu_driver_t *d, const cu_feed_t *f, bool unsafe,
     if (f->active) {
         coproc_update_screen_progress(f->step, f->block, f->blocks);
         if (ui_router_current() != SCREEN_COPROC_UPDATE) {
-            /* Not UPDATES' hold, which opened it itself. */
-            (void)ui_router_goto_self(SCREEN_COPROC_UPDATE, UI_SELF_FOLLOW);
+            /* IOMCU's hold; UPDATES' opened it itself. */
+            (void)ui_router_goto_after(SCREEN_COPROC_UPDATE,
+                                       iomcu_screen_held());
         }
         return;
     }

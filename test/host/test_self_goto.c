@@ -10,7 +10,11 @@
  * opens nothing later.  The screens that follow what the bench did -- the
  * IOmcu update's progress, IOMCU under the logic analyser image, the
  * reminder's way back -- wait for the glass and not for the latch.  The
- * reminder takes no answer while it waits to go.  The progress's end goes
+ * reminder takes no answer while it waits to go.  A contact older than 10s
+ * holds nothing back, but for a STOP pressed or latched.  An offer takes no
+ * press for its first 700ms.  The progress waits for IOMCU's hold alone,
+ * 1s at most.  A press on STOP, and the reset's hold, go on between two
+ * screens with the band and end on one without.  The progress's end goes
  * to UPDATES under a contact: STOP comes back with it.  So does the end of a
  * KST session, to SERVO's hub.
  *
@@ -18,9 +22,14 @@
  */
 #include "nav_rig.h"
 
+#include "board_ask.h"
+#include "busfault_screen.h"
 #include "coproc_update_screen.h"
+#include "iomcu_screen.h"
 #include "link_pages.h"
+#include "shot_hold.h"
 #include "stop_hold.h"
+#include "ui_footer.h"
 #include "upd_run.h"
 #include "upd_screen.h"
 #include "upd_spots.h"
@@ -255,18 +264,110 @@ TEST_CASE(the_run_still_holds_the_offer_while_it_waits)
 
 /* ------------------------------- the screens that follow what happened */
 
-TEST_CASE(the_progress_of_a_switch_waits_for_the_glass_and_not_for_the_latch)
+/** @brief IOMCU on top, INSTALL's hold done by contact @p id, still down,
+ *         and the view on the switch it asked for. */
+static void hold_install(uint8_t id)
 {
-    start();
     ui_router_goto(SCREEN_IOMCU);
-    status(true, 0u);
-    g_cuf.active = true;
+    iomcu_view_t v;
+    memset(&v, 0, sizeof(v));
+    v.link_up = true;
+    v.la_carried = true;
+    iomcu_screen_set_view(&v);
+    const gfx_rect_t r = iomcu_screen_part(IOMCU_PART_INSTALL);
+    touch(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2, TOUCH_EVENT_DOWN, id);
+    CHECK(!iomcu_screen_held());
+    for (int f = 0; f < 130; ++f) {
+        ui_router_tick(FRAME_S);
+    }
+    iomcu_cmd_t cmd;
+    CHECK(iomcu_screen_take(&cmd) && cmd.op == IOMCU_CMD_INSTALL);
+    v.switching = true;
+    iomcu_screen_set_view(&v);
+    ui_router_tick(FRAME_S);
+    CHECK(iomcu_screen_held());
+}
+
+/** @brief Contact @p id lifts from INSTALL. */
+static void lift_install(uint8_t id)
+{
+    const gfx_rect_t r = iomcu_screen_part(IOMCU_PART_INSTALL);
+    touch(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2, TOUCH_EVENT_UP, id);
+}
+
+TEST_CASE(the_progress_of_a_switch_waits_for_its_hold_alone)
+{
+    /* A stuck contact and a latched STOP hold nothing back. */
+    start();
     touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
+    hold_install(2);
+    status(true, 0u);
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_UP, 1);
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
+    CHECK(iomcu_screen_held());          /* another contact's lift is none */
+    g_cuf.active = true;
     offer_frame();
     CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
-    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_UP, 1);
+    lift_install(2);
     offer_frame();
     CHECK_EQ(ui_router_current(), SCREEN_COPROC_UPDATE);
+
+    /* The hold's own finger rests: 1s from the first ask. */
+    start();
+    hold_install(2);
+    g_cuf.active = true;
+    offer_frame();
+    ui_router_tick(0.99f);
+    offer_frame();
+    CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
+    ui_router_tick(0.02f);
+    offer_frame();
+    CHECK_EQ(ui_router_current(), SCREEN_COPROC_UPDATE);
+
+    /* Frames with no update count nothing. */
+    start();
+    hold_install(2);
+    g_cuf.active = true;
+    offer_frame();
+    ui_router_tick(0.9f);
+    g_cuf.active = false;
+    ui_router_tick(0.9f);
+    g_cuf.active = true;
+    offer_frame();
+    CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
+
+    /* Lost touch events and a change of screen end it. */
+    start();
+    hold_install(2);
+    ui_router_cancel_gestures();
+    CHECK(!iomcu_screen_held());
+    hold_install(2);
+    ui_router_goto(SCREEN_OVERVIEW);
+    CHECK(!iomcu_screen_held());
+
+    /* Another control's finger is not the hold's. */
+    start();
+    ui_router_goto(SCREEN_IOMCU);
+    iomcu_view_t la;
+    memset(&la, 0, sizeof(la));
+    la.link_up = true;
+    la.carrier = (uint8_t)BOARD_ASK_ROW_NO;
+    la.carrier_ready = true;
+    iomcu_screen_set_view(&la);
+    const gfx_rect_t again = iomcu_screen_part(IOMCU_PART_CARRIER);
+    touch(again.x + 10, UI_BAND_H + again.y + 10, TOUCH_EVENT_DOWN, 1);
+    g_cuf.active = true;
+    offer_frame();
+    CHECK_EQ(ui_router_current(), SCREEN_COPROC_UPDATE);
+
+    /* HOME under a stuck contact: the progress comes over any screen. */
+    start();
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
+    ui_router_goto(SCREEN_MOTOR);
+    g_cuf.active = true;
+    offer_frame();
+    CHECK_EQ(ui_router_current(), SCREEN_COPROC_UPDATE);
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_UP, 1);
     /* Its end goes back at once: STOP is on UPDATES, not here. */
     touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
     g_cuf.active = false;
@@ -278,13 +379,12 @@ TEST_CASE(the_progress_of_a_switch_waits_for_the_glass_and_not_for_the_latch)
 TEST_CASE(an_update_over_before_the_finger_lifts_shows_no_progress)
 {
     start();
-    ui_router_goto(SCREEN_IOMCU);
+    hold_install(1);
     g_cuf.active = true;
-    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
     offer_frame();
     g_cuf.active = false;
     offer_frame();
-    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_UP, 1);
+    lift_install(1);
     offer_frame();
     CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
 }
@@ -341,10 +441,256 @@ TEST_CASE(a_session_that_ends_goes_to_the_hub_under_a_contact)
     REQUIRE(kst_panel_is_open());
     status(true, 0u);
     hold_stop();
-    kst_panel_close();
-    ui_router_tick(FRAME_S);
-    CHECK_EQ(ui_router_current(), SCREEN_SERVO);
+    bool reset = false;
+    for (int f = 0; f < 150; ++f) {
+        if (f == 60) {
+            kst_panel_close();          /* half way through the hold */
+        }
+        ui_router_tick(FRAME_S);
+        reset = stop_hold_take_reset() || reset;
+        CHECK_EQ(ui_router_current(), f < 60 ? SCREEN_SERVO_KST
+                                             : SCREEN_SERVO);
+        CHECK(!reset || f >= 119);
+    }
+    CHECK(reset);                       /* the hold went on over it */
     lift_stop();
+}
+
+/* ------------------------------------------ the press on STOP goes on */
+
+/** @brief Frames until @p s seconds have run; whether the reset came. */
+static bool frames(float s)
+{
+    bool reset = false;
+    for (int f = 0; f < (int)(s / FRAME_S + 0.5f); ++f) {
+        ui_router_tick(FRAME_S);
+        reset = stop_hold_take_reset() || reset;
+    }
+    return reset;
+}
+
+TEST_CASE(the_reset_goes_on_between_two_screens_with_the_band)
+{
+    start();
+    ui_router_goto(SCREEN_MOTOR);
+    status(true, 0u);
+    hold_stop();
+    CHECK(!frames(1.0f));
+    ui_router_goto(SCREEN_SUPPLY);
+    CHECK(!frames(0.9f));
+    CHECK(frames(0.3f));                 /* 2s in all, not 2s anew */
+    lift_stop();
+
+    /* A lift in between ends it. */
+    start();
+    status(true, 0u);
+    hold_stop();
+    CHECK(!frames(1.0f));
+    lift_stop();
+    ui_router_goto(SCREEN_SUPPLY);
+    CHECK(!frames(3.0f));
+
+    /* So does a lift after it: the release is still the band's. */
+    hold_stop();
+    CHECK(!frames(1.0f));
+    ui_router_goto(SCREEN_MOTOR);
+    lift_stop();
+    CHECK(!frames(3.0f));
+    CHECK(ui_router_alert() != NULL);    /* the hint of an early release */
+}
+
+TEST_CASE(another_press_of_the_band_does_not_go_on)
+{
+    start();
+    ui_router_goto(SCREEN_MOTOR);
+    touch(20, 30, TOUCH_EVENT_DOWN, 1);  /* the home tag */
+    ui_router_goto(SCREEN_SUPPLY);
+    touch(20, 30, TOUCH_EVENT_UP, 1);
+    CHECK_EQ(ui_router_current(), SCREEN_SUPPLY);
+}
+
+/* The bus-fault screen has no band: the reset ends, the stop stays latched,
+ * and the finger that held STOP answers nothing there. */
+TEST_CASE(the_bus_fault_screen_ends_the_reset_and_takes_no_old_finger)
+{
+    start();
+    status(true, 0u);
+    hold_stop();
+    CHECK(!frames(1.0f));
+    busfault_report_t r;
+    memset(&r, 0, sizeof(r));
+    r.kind = BUSFAULT_LINK_LOST;
+    busfault_screen_set(&r);
+    ui_router_goto(SCREEN_BUSFAULT);
+    CHECK_EQ(ui_router_current(), SCREEN_BUSFAULT);
+    CHECK(!frames(3.0f));
+    touch(512, 560, TOUCH_EVENT_MOVE, 1);
+    CHECK(!frames(3.0f));
+    CHECK_EQ(busfault_screen_take_exit(), BUSFAULT_EXIT_NONE);
+    ui_router_goto(SCREEN_OVERVIEW);
+    CHECK(!frames(3.0f));                /* back: STOP is held anew */
+    lift_stop();
+    busfault_screen_set(NULL);
+}
+
+/* ---------------------------------------------------- the wait's limit */
+
+TEST_CASE(a_contact_older_than_10s_holds_nothing_back)
+{
+    for (size_t i = 0u; i < OPENERS; ++i) {
+        const opener_t *o = &k_openers[i];
+        printf("    %s\n", o->name);
+        start();
+        touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
+        ui_router_tick(9.98f);
+        o->frame();
+        CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+        ui_router_tick(0.03f);
+        /* A younger contact beside it does. */
+        touch(SPOT_X + 40, SPOT_Y, TOUCH_EVENT_DOWN, 2);
+        o->frame();
+        CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+        touch(SPOT_X + 40, SPOT_Y, TOUCH_EVENT_UP, 2);
+        o->frame();
+        CHECK_EQ(ui_router_current(), o->to);
+        touch(SPOT_X, SPOT_Y, TOUCH_EVENT_UP, 1);
+    }
+    /* The same id come down anew is young. */
+    start();
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
+    ui_router_tick(11.0f);
+    CHECK(shot_hold_glass_free() && !shot_hold_glass_clear());
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
+    CHECK(!shot_hold_glass_free());
+    ui_router_tick(60.0f);
+    ui_router_tick(6.0f);                /* past what 16 bits count, ms */
+    CHECK(shot_hold_glass_free());
+    /* An old one that lifted does not stand for a young one. */
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_UP, 1);
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 2);
+    CHECK(!shot_hold_glass_free());
+    ui_router_cancel_gestures();
+    CHECK(shot_hold_glass_clear() && shot_hold_glass_free());
+}
+
+TEST_CASE(a_stop_keeps_the_change_waiting_past_10s)
+{
+    /* Latched, for both kinds. */
+    start();
+    status(true, 0u);
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_DOWN, 1);
+    ui_router_tick(30.0f);
+    CHECK(!ui_router_goto_self(SCREEN_UPDATES, UI_SELF_OFFER));
+    CHECK(!ui_router_goto_self(SCREEN_UPDATES, UI_SELF_FOLLOW));
+    touch(SPOT_X, SPOT_Y, TOUCH_EVENT_UP, 1);
+    /* Pressed, the latch gone already. */
+    start();
+    hold_stop();
+    ui_router_tick(30.0f);
+    CHECK(!ui_router_goto_self(SCREEN_UPDATES, UI_SELF_OFFER));
+    CHECK(!ui_router_goto_self(SCREEN_UPDATES, UI_SELF_FOLLOW));
+    lift_stop();
+    CHECK(ui_router_goto_self(SCREEN_UPDATES, UI_SELF_OFFER));
+}
+
+TEST_CASE(the_answer_says_whether_the_screen_is_on_top)
+{
+    start();
+    status(false, (uint16_t)LINK_CAP_LA_IMAGE);
+    CHECK(!ui_router_goto_self(SCREEN_SUPPLY, UI_SELF_FOLLOW));   /* shut */
+    CHECK(!ui_router_goto_self(SCREEN_SUPPLY, UI_SELF_OFFER));
+    CHECK(!ui_router_goto_after(SCREEN_SUPPLY, false));
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    /* A refused offer guards nothing: a tile still opens. */
+    tap(150, 150);
+    CHECK(ui_router_current() != SCREEN_OVERVIEW
+          || ui_router_alert_is_notice());
+    CHECK(ui_router_goto_self(SCREEN_IOMCU, UI_SELF_FOLLOW));
+}
+
+/* ------------------------------------------------------------ the guard */
+
+TEST_CASE(a_question_takes_no_press_for_its_first_700ms)
+{
+    /* NEVER REMIND ME, which is stored. */
+    start();
+    settings_set(SET_UPD_REMIND, 1.0f);
+    remind_frame();
+    REQUIRE(ui_router_current() == SCREEN_UPD_REMIND);
+    ui_router_tick(5.0f);                 /* a frame from before it */
+    tap(UP_R_NEVER_X, UI_BAND_H + UP_R_ROW_Y);
+    ui_router_tick(0.69f);
+    touch(UP_R_NEVER_X, UI_BAND_H + UP_R_ROW_Y, TOUCH_EVENT_DOWN, 1);
+    ui_router_tick(0.02f);
+    touch(UP_R_NEVER_X, UI_BAND_H + UP_R_ROW_Y, TOUCH_EVENT_UP, 1);
+    CHECK(settings_get_bool(SET_UPD_REMIND));
+    tap(UP_R_NEVER_X, UI_BAND_H + UP_R_ROW_Y);
+    CHECK(!settings_get_bool(SET_UPD_REMIND));
+    settings_set(SET_UPD_REMIND, 1.0f);
+
+    /* STOP and the home tag are live from the first frame. */
+    start();
+    remind_frame();
+    REQUIRE(ui_router_current() == SCREEN_UPD_REMIND);
+    touch(ui_band_stop_rect().x + 10, 30, TOUCH_EVENT_DOWN, 1);
+    CHECK(ui_router_take_stop());
+    lift_stop();
+    /* The guard is that screen's: the next one takes a press at once. */
+    ui_router_goto(SCREEN_OVERVIEW);
+    tap(150, 150);
+    CHECK(ui_router_current() != SCREEN_OVERVIEW);
+}
+
+/** @brief How many pixels of the body differ between @p a and fb. */
+static int differ(const gfx_color_t *a)
+{
+    int n = 0;
+    for (int i = UI_BAND_H * W; i < W * H; ++i) {
+        n += (a[i] != fb[i]) ? 1 : 0;
+    }
+    return n;
+}
+
+TEST_CASE(the_buttons_of_every_offer_are_grey_meanwhile)
+{
+    gfx_color_t *grey = malloc((size_t)W * H * sizeof(gfx_color_t));
+    REQUIRE_ALLOC(grey);
+    static const ui_screen_id_t k_to[] = { SCREEN_UPDATES, SCREEN_UPD_REMIND,
+                                           SCREEN_SET_LOAD };
+    for (size_t i = 0u; i < sizeof(k_to) / sizeof(k_to[0]); ++i) {
+        start();
+        REQUIRE(ui_router_goto_self(k_to[i], UI_SELF_OFFER));
+        ui_router_tick(FRAME_S);
+        ui_router_render(&cv, 0);
+        memcpy(grey, fb, (size_t)W * H * sizeof(gfx_color_t));
+        ui_router_tick(0.6f);
+        ui_router_render(&cv, 0);
+        CHECK_EQ(differ(grey), 0);
+        /* Only the screen's: a button drawn after it is itself. */
+        ui_button(&cv, gfx_rect_make(0, 0, 100, 40), NULL, GFX_WHITE, false,
+                  true);
+        CHECK(fb[20 * W + 50] == GFX_WHITE);
+        ui_router_tick(0.2f);
+        ui_router_render(&cv, 0);
+        CHECK(differ(grey) > 1000);
+        /* Opened by a tap: no guard. */
+        start();
+        ui_router_goto(k_to[i]);
+        ui_router_tick(FRAME_S);
+        ui_router_render(&cv, 0);
+        CHECK(differ(grey) > 1000);
+    }
+    /* The footer's OPTIONS, which draws its label itself. */
+    fresh();
+    ui_footer_settings(&cv, false, false);
+    memcpy(grey, fb, (size_t)W * H * sizeof(gfx_color_t));
+    ui_buttons_rest(true);
+    ui_footer_settings(&cv, false, true);
+    ui_buttons_rest(false);
+    CHECK_EQ(differ(grey), 0);
+    ui_footer_settings(&cv, false, true);
+    CHECK(differ(grey) > 100);
+    free(grey);
 }
 
 int main(void)
@@ -355,10 +701,18 @@ int main(void)
     RUN(a_tap_under_way_lands_where_it_was_meant);
     RUN(a_reason_that_goes_while_the_question_waits_opens_nothing);
     RUN(the_run_still_holds_the_offer_while_it_waits);
-    RUN(the_progress_of_a_switch_waits_for_the_glass_and_not_for_the_latch);
+    RUN(the_progress_of_a_switch_waits_for_its_hold_alone);
     RUN(an_update_over_before_the_finger_lifts_shows_no_progress);
     RUN(the_logic_analyser_image_takes_the_screen_once_the_glass_is_clear);
     RUN(the_reminder_gives_way_with_the_finger_and_takes_no_answer_before);
     RUN(a_session_that_ends_goes_to_the_hub_under_a_contact);
+    RUN(the_reset_goes_on_between_two_screens_with_the_band);
+    RUN(another_press_of_the_band_does_not_go_on);
+    RUN(the_bus_fault_screen_ends_the_reset_and_takes_no_old_finger);
+    RUN(a_contact_older_than_10s_holds_nothing_back);
+    RUN(a_stop_keeps_the_change_waiting_past_10s);
+    RUN(the_answer_says_whether_the_screen_is_on_top);
+    RUN(a_question_takes_no_press_for_its_first_700ms);
+    RUN(the_buttons_of_every_offer_are_grey_meanwhile);
     return test_summary("self_goto");
 }

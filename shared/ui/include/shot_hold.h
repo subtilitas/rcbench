@@ -74,6 +74,16 @@ void shot_hold_lost(void);
  */
 bool shot_hold_glass_clear(void);
 
+/** @brief How long a contact holds the panel's own changes back, ms: one
+ *         older than that is taken for water or a stuck touch point. */
+#define UI_GLASS_OLD_MS 10000u
+
+/**
+ * @brief No contact younger than UI_GLASS_OLD_MS is on the glass.
+ * @return true when every contact there, if any, is older
+ */
+bool shot_hold_glass_free(void);
+
 /**
  * @brief The presses the router was handed since its start, counted: a tap
  *        that came and went between two frames shows here.

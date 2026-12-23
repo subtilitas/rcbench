@@ -23,10 +23,11 @@
  * switches no output.  It stands only while the bench is idle and SAFE, no
  * STOP is latched and no alert is up; when that ends it takes no answer, and
  * it goes with the last contact off the glass and comes back unanswered.
- * It never changes the screen under a contact, so the 2s hold that resets a
+ * A contact older than UI_GLASS_OLD_MS counts as none (shot_hold.h).
+ * It never changes the screen under a younger one, so the 2s hold that resets a
  * STOP runs through.  It opens by itself after BOARD_ASK_QUIET_MS without a
- * press, and its buttons are grey for BOARD_ASK_GUARD_MS: a tap meant for
- * the menu answers nothing.  It is a screen under the band, so STOP stays
+ * press, and its buttons are grey for UI_GUARD_MS (ui_router_guard()): a
+ * tap meant for the menu answers nothing.  It is a screen under the band, so STOP stays
  * live.
  *
  * Pure C, no ESP-IDF.  Render task only, as the router.
@@ -53,9 +54,6 @@ extern "C" {
 
 /** @brief How long no press came before the question opens by itself, ms. */
 #define BOARD_ASK_QUIET_MS 1000u
-
-/** @brief How long after its opening YES, NO and X take no press, ms. */
-#define BOARD_ASK_GUARD_MS 700u
 
 /** @brief The stored answer, SET_RBMOD_SAID's values. */
 typedef enum {

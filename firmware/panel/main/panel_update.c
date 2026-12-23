@@ -911,7 +911,8 @@ static void wifi_unavailable_service(void)
  * WI-FI, once a frame: the radio's gate, STOP, what the screen
  * asked for, and what it shows.
  *
- * The radio's gate is wa_gate(): SAFE, the supply off and no log run open.
+ * The radio's gate is wa_gate(): SAFE, the supply off, no log run open and
+ * no update of the IOmcu or the C6 radio.
  * STOP and ARM end the session and drop an image that waits; the supply
  * coming on or a run opening ends the session and leaves the image, which
  * the question then says cannot be installed yet.
@@ -930,9 +931,10 @@ void wifi_service(bool armed, uint32_t stops_now)
     }
     const bool supply = supplies_live_or_coming();
     const bool run = panel_run_open();
-    /* The C6 radio's update has the C6: no session starts under it. */
-    const wa_off_t gate = panel_c6_busy() ? WA_OFF_INSTALL
-                                          : wa_gate(armed, supply, run);
+    /* The C6 radio's update has the C6, and the IOmcu's runs with the radio
+     * off: no session starts under either. */
+    const wa_off_t gate = wa_gate(armed, supply, run,
+                                  panel_c6_busy() || panel_cu_busy());
     const bool stop = (stops_now != seen_stops);
     seen_stops = stops_now;
     const fw_gate_t fgate = fw_gate_now(armed);
