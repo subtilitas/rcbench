@@ -45,14 +45,14 @@ supply	supply	Netzteil	the bench's PD mini, set by the panel	der PD mini des Pr�
 power	power, feed	Versorgung	what feeds a servo, an ESC or a board, whatever its source	was ein Servo, ein ESC oder eine Platine versorgt, gleich aus welcher Quelle		Stromversorgung; Stromversorgungen
 rail	rail	Schiene	the switched servo voltage of the IOmcu board or of a node	die geschaltete Servospannung der IOmcu-Platine oder eines Moduls		Rail; Rails; Rail-*; *-Rail
 port	port	Port	one connector of a servo or an ESC	ein Anschluss für ein Servo oder einen ESC
-prog-port	PROG PORT, programming port	PROG-PORT, Programmierport	one of the 2 programming connectors: capitals on a screen, the word in prose	einer der 2 Programmieranschlüsse: groß auf einer Seite, das Wort im Fließtext	programmer port	Programmieranschluss; Programmieranschlüsse
+prog-port	PROG PORT, programming port	PROG-PORT, Programmierport	one of the 2 programming connectors: capitals on a screen, the word in prose	einer der 2 Anschlüsse zum Programmieren: groß auf einer Seite, das Wort im Fließtext	programmer port	Programmieranschluss; Programmieranschlüsse
 node	node	Modul (das)	a device of the bench with a radio link: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display)	ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display)		Node; Nodes; Node-*; *-Node; *-Nodes
 servo-node	servo node	Servomodul	the node that drives servos and ports	das Modul, das Servos und Ports treibt	remote servo; remote servo node	Servo-Modul*; Servo-Fernmodul*; Servo-Node*
 round-node	round node	rundes Modul	the Waveshare 1.85 board as a node	die Platine Waveshare 1.85 als Modul		Rundmodul*
 node-scan	node scan	Modulsuche
 dial	Dial	Dial (das)	the wireless knob, as its maker names it	der Funk-Drehknopf, wie sein Hersteller ihn nennt
 link	link, NO LINK	Verbindung, KEINE VERBINDUNG	the CAN link to the IOmcu and the radio link to a node; LINK stays on the pill, and the protocol's Link-Page keeps its name	die CAN-Verbindung zum IOmcu und die Funkverbindung zu einem Modul; LINK bleibt auf dem Feld der Kopfzeile, und die Link-Page des Protokolls behält ihren Namen		=Link; =Links
-link-page	protocol page	Page	a page of the link's registers	eine Page mit Registern des Links
+link-page	protocol page	Page	a page of the link's registers	eine Page mit Registern der Verbindung
 output	output	Ausgang
 channel	channel	Kanal
 input	input, wiring	Eingang, Anschlüsse	the input of a supply; the connections of the PD mini	der Eingang eines Netzteils; die Anschlüsse des PD mini

@@ -128,14 +128,14 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | power, feed | Versorgung | was ein Servo, ein ESC oder eine Platine versorgt, gleich aus welcher Quelle | Stromversorgung, Stromversorgungen |
 | rail | Schiene | die geschaltete Servospannung der IOmcu-Platine oder eines Moduls | Rail, Rails, Rail-…, …-Rail |
 | port | Port | ein Anschluss für ein Servo oder einen ESC | |
-| PROG PORT, programming port | PROG-PORT, Programmierport | einer der 2 Programmieranschlüsse: groß auf einer Seite, das Wort im Fließtext | programmer port, Programmieranschluss, Programmieranschlüsse |
+| PROG PORT, programming port | PROG-PORT, Programmierport | einer der 2 Anschlüsse zum Programmieren: groß auf einer Seite, das Wort im Fließtext | programmer port, Programmieranschluss, Programmieranschlüsse |
 | node | Modul (das) | ein Gerät des Prüfstands mit Funkverbindung: Leistungsmodul (power), Auswuchtmodul (balance), Winkelmodul (angle), Servomodul (servo), Anzeigemodul (display) | Node, Nodes, Node-…, …-Node, …-Nodes |
 | servo node | Servomodul | das Modul, das Servos und Ports treibt | remote servo, remote servo node, Servo-Modul…, Servo-Fernmodul…, Servo-Node… |
 | round node | rundes Modul | die Platine Waveshare 1.85 als Modul | Rundmodul… |
 | node scan | Modulsuche | | |
 | Dial | Dial (das) | der Funk-Drehknopf, wie sein Hersteller ihn nennt | |
 | link, NO LINK | Verbindung, KEINE VERBINDUNG | die CAN-Verbindung zum IOmcu und die Funkverbindung zu einem Modul; LINK bleibt auf dem Feld der Kopfzeile, und die Link-Page des Protokolls behält ihren Namen | Link, Links |
-| protocol page | Page | eine Page mit Registern des Links | |
+| protocol page | Page | eine Page mit Registern der Verbindung | |
 | output | Ausgang | | |
 | channel | Kanal | | |
 | input, wiring | Eingang, Anschlüsse | der Eingang eines Netzteils; die Anschlüsse des PD mini | |
