@@ -142,6 +142,92 @@ TEST_CASE(an_arm_after_the_runs_end_needs_the_card)
     CHECK_EQ(p.arm, NODE_SRV_SAFE);
 }
 
+/* A bonded central in APP MODE runs without the card once this link's card was
+ * held; the run's end leaves that so.  Short of any of it the card opens. */
+TEST_CASE(a_bonded_central_in_app_mode_runs_without_the_card)
+{
+    linked_at(0u);
+    bool carded = true;
+    CHECK(!nsg_free(&g, &p, true, true));       /* nothing held yet */
+    granted_at(0u);                             /* the link's first card */
+    session(3000u);
+    CHECK(nsg_end(&g, NSG_END_RUN));
+    CHECK(!nsg_free(&g, &p, false, true));
+    CHECK(!nsg_free(&g, &p, true, false));
+    CHECK(nsg_free(&g, &p, true, true));
+    CHECK_EQ(nsg_run_bond(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true, true,
+                          8100u, &carded), NODE_SRV_ARM_OK);
+    CHECK(!carded && !a.open && g.on);
+    CHECK_EQ(g.roles, LINK_ARM_SURFACE);
+    CHECK(p.arm != NODE_SRV_SAFE);
+    for (int i = 0; i < 2; ++i) {               /* no bond, APP MODE off */
+        session(8200u + 6000u * (uint32_t)i);
+        CHECK(nsg_end(&g, NSG_END_RUN) || i > 0);
+        CHECK_EQ(nsg_run_bond(&g, &a, &p, LINK_ARM_SURFACE, k_addr, i == 0,
+                              i != 0, 13300u + 6000u * (uint32_t)i, &carded),
+                 NODE_SRV_ARM_OK);
+        CHECK(carded && !g.on);
+        CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    }
+}
+
+/* Every fault that ends a grant puts the card back before the next run, also
+ * once the fault is over and the link accepted anew. */
+TEST_CASE(after_a_fault_the_next_run_needs_the_card)
+{
+    static const nsg_end_t k_end[] = { NSG_END_STOP, NSG_END_LINK,
+                                       NSG_END_IOMCU, NSG_END_REFUSED };
+    for (size_t i = 0u; i < sizeof(k_end) / sizeof(k_end[0]); ++i) {
+        linked_at(0u);
+        granted_at(0u);
+        session(3000u);
+        CHECK(nsg_end(&g, k_end[i]));
+        CHECK(!nsg_free(&g, &p, true, true));
+        bool carded = false;
+        CHECK_EQ(nsg_run_bond(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true,
+                              true, 8100u, &carded), NODE_SRV_ARM_OK);
+        CHECK(carded && !g.on);
+        CHECK_EQ(p.arm, NODE_SRV_SAFE);
+        (void)run(8100u, 10100u);
+        CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, 10100u), NODE_SRV_ARM_OK);
+        CHECK(nsg_free(&g, &p, true, true));    /* held: free again */
+    }
+    /* A latch that stands, and the STOP flag. */
+    linked_at(0u);
+    granted_at(0u);
+    session(3000u);
+    CHECK(nsg_end(&g, NSG_END_RUN));
+    const node_srv_pol_t was = p;
+    p.ka_stop = true;
+    CHECK(!nsg_free(&g, &p, true, true));
+    p = was;
+    p.panel = NODE_SRV_STOPPED;
+    CHECK(!nsg_free(&g, &p, true, true));
+    p.panel = NODE_SRV_PANEL_LOST;
+    CHECK(!nsg_free(&g, &p, true, true));
+    p = was;
+    p.iomcu_lost = true;
+    CHECK(!nsg_free(&g, &p, true, true));
+    p = was;
+    p.card = false;
+    CHECK(!nsg_free(&g, &p, true, true));
+}
+
+/* The policy still judges it: refused, and the next one asks the card. */
+TEST_CASE(a_refused_run_without_the_card_asks_the_card_next)
+{
+    linked_at(0u);
+    granted_at(0u);
+    session(3000u);
+    CHECK(nsg_end(&g, NSG_END_RUN));
+    bool carded = true;
+    CHECK(nsg_run_bond(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true, true,
+                       9000u, &carded) != NODE_SRV_ARM_OK); /* KA too old */
+    CHECK(!carded && !g.on);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(!nsg_free(&g, &p, true, true));
+}
+
 TEST_CASE(a_stop_between_sessions_ends_the_grant)
 {
     /* STOP taken by the pump. */
@@ -591,6 +677,9 @@ int main(void)
 {
     RUN(a_second_arm_inside_the_run_takes_no_card);
     RUN(an_arm_after_the_runs_end_needs_the_card);
+    RUN(a_bonded_central_in_app_mode_runs_without_the_card);
+    RUN(after_a_fault_the_next_run_needs_the_card);
+    RUN(a_refused_run_without_the_card_asks_the_card_next);
     RUN(a_stop_between_sessions_ends_the_grant);
     RUN(the_link_the_iomcu_and_30000ms_of_safe_end_the_grant);
     RUN(nothing_outside_the_run_uses_the_grant);

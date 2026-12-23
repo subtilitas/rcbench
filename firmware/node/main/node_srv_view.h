@@ -279,6 +279,8 @@ typedef struct {
     bool       ask_run;    /**< a RUN card: its hold arms for the whole run (node_srv_grant.h) */
     uint8_t    ask_addr[6]; /**< the asking central, least significant byte first */
     uint8_t    ask_left_s; /**< its seconds left */
+    bool       run_free;   /**< an SRV_RUN begin of a bonded link in APP MODE
+                                takes no card (nsg_free()) */
     bool       ask_bonded; /**< the asking central's link is a bond */
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */

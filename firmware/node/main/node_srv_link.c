@@ -348,13 +348,17 @@ static void pump_event(uint8_t *ask_end, const srv_ev_t *ev)
         break;
     case EV_RUN: {
         bool carded = false;
-        const node_srv_arm_why_t why = nsg_run(&s_grant, &s_ask, &s_pol,
-                                               ev->value, ev->addr, now, &carded);
+        bool bonded_now = false;
+        bool app_mode = false;
+        node_srv_bsec_flags(&bonded_now, &app_mode);
+        const node_srv_arm_why_t why =
+            nsg_run_bond(&s_grant, &s_ask, &s_pol, ev->value, ev->addr,
+                         ev->bonded && bonded_now, app_mode, now, &carded);
         if (carded) {
             ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X: card %u waits for the hold",
                      (unsigned)ev->value, (unsigned)s_ask.seq);
         } else {
-            ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X under the grant %s (%d %s)",
+            ESP_LOGI(NODE_TAG, "srv: RUN ARM 0x%04X without the card %s (%d %s)",
                      (unsigned)ev->value,
                      why == NODE_SRV_ARM_OK ? "taken" : "refused", (int)why,
                      node_srv_arm_why_name((uint8_t)why));
@@ -491,6 +495,7 @@ static void pump(void)
     s_view.pol = s_pol;
     s_view.ask = s_ask;
     s_view.ask_left_s = (uint8_t)nsa_left_s(&s_ask, now);
+    s_view.run_free = nsg_free(&s_grant, &s_pol, true, true);
     s_view.beat = s_out.beat;
     s_view.linked = s_pol.identity_ok;
     s_view.run_pulses += pulses;

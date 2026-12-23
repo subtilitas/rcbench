@@ -588,7 +588,7 @@ TEST_CASE(the_frame_names_the_links_bond_and_app_mode)
             rcnode_srv_t f;
             memset(&f, 0, sizeof f);
             node_srv_frame_fill(&v, 0u, &f);
-            node_srv_frame_bond(&f, b != 0, a != 0);
+            node_srv_frame_bond(&f, b != 0, a != 0, true);
             uint8_t buf[RCNODE_SRV_LEN];
             f.hdr.type = RCNODE_T_SRV;
             CHECK_EQ(rcnode_enc_srv(&f, buf, sizeof buf), (size_t)RCNODE_SRV_LEN);
@@ -597,16 +597,20 @@ TEST_CASE(the_frame_names_the_links_bond_and_app_mode)
             const rcnode_srv_t d = p.u.srv;
             CHECK_EQ((d.flags & RCNODE_SF_BONDED) != 0u, b != 0);
             CHECK_EQ((d.flags & RCNODE_SF_APP_MODE) != 0u, a != 0);
+            CHECK_EQ((d.flags & RCNODE_SF_RUN_FREE) != 0u, a != 0 && b != 0);
+            node_srv_frame_bond(&f, true, true, false);
+            CHECK_EQ(f.flags & RCNODE_SF_RUN_FREE, 0u);
             CHECK_EQ(d.flags & (RCNODE_SF_BEAT | RCNODE_SF_THR_AGED),
                      RCNODE_SF_BEAT | RCNODE_SF_THR_AGED);
             /* Cleared again on a link that is not bonded. */
-            node_srv_frame_bond(&f, false, false);
-            CHECK_EQ(f.flags & (RCNODE_SF_BONDED | RCNODE_SF_APP_MODE), 0u);
+            node_srv_frame_bond(&f, false, false, true);
+            CHECK_EQ(f.flags & (RCNODE_SF_BONDED | RCNODE_SF_APP_MODE
+                                | RCNODE_SF_RUN_FREE), 0u);
         }
     }
     /* The bits are free of every other flag. */
     CHECK_EQ((RCNODE_SF_BONDED | RCNODE_SF_APP_MODE) & 0x01FFu, 0u);
-    node_srv_frame_bond(NULL, true, true);
+    node_srv_frame_bond(NULL, true, true, true);
 }
 
 /** @brief A view whose IOmcu is taken and whose STATUS is read. */
@@ -677,7 +681,7 @@ TEST_CASE(the_frame_says_whether_the_iomcu_sees_the_heartbeat)
     rcnode_srv_t g;
     memset(&g, 0, sizeof g);
     node_srv_frame_fill(&v, 0u, &g);
-    node_srv_frame_bond(&g, true, true);
+    node_srv_frame_bond(&g, true, true, false);
     CHECK_EQ(g.flags & (RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN),
              RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN);
 }

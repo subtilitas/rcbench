@@ -12,6 +12,7 @@
  * | Event | Result |
  * | --- | --- |
  * | RUN begin without a grant | the RUN card opens (nsa_request_run()); its 2s hold arms as the ARM card's does and, when the policy takes the ARM, grants the run to that central and those roles |
+ * | RUN begin without a grant from a bonded central in APP MODE that this link's card has accepted (nsg_free()) | no card: the ARM goes to the policy and, when it takes it, grants the run |
  * | RUN begin with the grant, same central and roles | the ARM goes to the policy at once, no card; a refusal ends the grant |
  * | RUN begin from another central or with other roles | the grant ends; the RUN card opens |
  * | RUN end | the grant ends |
@@ -124,6 +125,42 @@ nsg_end_t nsg_step(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms);
 node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
                            uint16_t roles, const uint8_t addr[6],
                            uint32_t now_ms, bool *carded);
+
+/**
+ * @brief Whether a RUN begin takes no card now: the grant stands, or a bonded
+ *        central in APP MODE whose ACCEPT or ARM card was held on this link
+ *        asks for a new one.  Never over a STOP, the STOP flag, PANEL LOST or
+ *        a lost IOmcu, and never after a grant that one of them, or a refused
+ *        ARM, ended: the next RUN then opens the card, and its hold makes
+ *        this true again.
+ * @param g        The grant.
+ * @param p        The policy.
+ * @param bonded   The link counts as bonded (nbd_bonded()).
+ * @param app_mode APP MODE is on.
+ * @return true when it does.
+ */
+bool nsg_free(const nsg_t *g, const node_srv_pol_t *p, bool bonded,
+              bool app_mode);
+
+/**
+ * @brief nsg_run() for a link that may be bonded: without a grant and with
+ *        nsg_free() the ARM goes to the policy at once and grants the run.
+ * @param g        The grant.
+ * @param a        The card.
+ * @param p        The policy.
+ * @param roles    The ARM value, not 0.
+ * @param addr     The central's address; NULL gives zeros.
+ * @param bonded   The link was bonded at the write and is now.
+ * @param app_mode APP MODE is on.
+ * @param now_ms   The clock.
+ * @param carded   Set true when the card opened; may be NULL.
+ * @return node_srv_pol_arm()'s answer without the card; NODE_SRV_ARM_OK when
+ *         the card opened.
+ */
+node_srv_arm_why_t nsg_run_bond(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
+                                uint16_t roles, const uint8_t addr[6],
+                                bool bonded, bool app_mode, uint32_t now_ms,
+                                bool *carded);
 
 /** @brief How an ARM outside a run went (nsg_arm()). */
 typedef enum {

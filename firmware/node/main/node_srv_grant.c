@@ -85,6 +85,56 @@ node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     return why;
 }
 
+bool nsg_free(const nsg_t *g, const node_srv_pol_t *p, bool bonded,
+              bool app_mode)
+{
+    if (!bonded || !app_mode || p->panel != NODE_SRV_LINKED || p->ka_stop
+        || !p->ble || !p->card || p->iomcu_lost) {
+        return false;
+    }
+    return g->on || g->last == (uint8_t)NSG_END_NONE
+           || g->last == (uint8_t)NSG_END_RUN
+           || g->last == (uint8_t)NSG_END_OTHER
+           || g->last == (uint8_t)NSG_END_SAFE;
+}
+
+/** @brief The run granted to a central.  @param g The grant.
+ *  @param roles The ARM value.  @param who The central. */
+static void grant(nsg_t *g, uint16_t roles, const uint8_t who[6])
+{
+    g->on = true;
+    g->roles = roles;
+    memcpy(g->addr, who, sizeof g->addr);
+    g->safe = false;
+    g->arms = 0u;
+    g->last = NSG_END_NONE;
+}
+
+node_srv_arm_why_t nsg_run_bond(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
+                                uint16_t roles, const uint8_t addr[6],
+                                bool bonded, bool app_mode, uint32_t now_ms,
+                                bool *carded)
+{
+    (void)nsg_step(g, p, now_ms);
+    if (g->on || !nsg_free(g, p, bonded, app_mode)) {
+        return nsg_run(g, a, p, roles, addr, now_ms, carded);
+    }
+    static const uint8_t k_none[6];
+    if (carded != NULL) {
+        *carded = false;
+    }
+    node_srv_pol_arm_asked(p);
+    const node_srv_arm_why_t why = node_srv_pol_arm(p, now_ms, roles);
+    if (why != NODE_SRV_ARM_OK) {
+        node_srv_pol_arm_failed(p, why);
+        g->last = (uint8_t)NSG_END_REFUSED;     /* the next asks the card */
+        return why;
+    }
+    (void)nsa_close(a, NSA_END_APP);
+    grant(g, roles, addr != NULL ? addr : k_none);
+    return why;
+}
+
 nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
                   const uint8_t addr[6], bool bonded, bool app_mode,
                   uint32_t now_ms, node_srv_arm_why_t *why)
@@ -121,12 +171,7 @@ node_srv_arm_why_t nsg_hold(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     const node_srv_arm_why_t why = node_srv_ask_confirm(a, p, seq, now_ms);
     node_srv_pol_arm_failed(p, why);
     if (run && why == NODE_SRV_ARM_OK) {
-        g->on = true;
-        g->roles = roles;
-        memcpy(g->addr, who, sizeof g->addr);
-        g->safe = false;
-        g->arms = 0u;
-        g->last = NSG_END_NONE;
+        grant(g, roles, who);
     }
     return why;
 }

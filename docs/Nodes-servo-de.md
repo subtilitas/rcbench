@@ -992,6 +992,7 @@ späteren ARMs des Laufs brauchen keine Karte.
 | Ereignis | Ergebnis |
 | --- | --- |
 | SRV_RUN-Beginn ohne Freigabe | die RUN-Karte öffnet sich; ihr Halten schaltet scharf und gibt den Lauf frei |
+| SRV_RUN-Beginn ohne Freigabe von einem gebundenen Central im APP MODE, auf einer Verbindung, deren ACCEPT-, ARM- oder RUN-Karte gehalten wurde | keine Karte: Das ARM geht sofort an die Regeln und gibt den Lauf frei. Nicht über einem gesetzten STOP oder PANEL LOST, dem STOP-Flag oder einem stummen IOmcu, und nicht nach einer Freigabe, die ein STOP, PANEL LOST, der IOmcu oder eine Ablehnung beendet hat: Dann öffnet sich die Karte. Flag 0x2000 (`RCNODE_SF_RUN_FREE`) im Frame des Moduls sagt, was der nächste Beginn trifft |
 | SRV_RUN-Beginn mit der Freigabe, gleiches Central und gleiche Rollen | das ARM geht sofort an die Regeln, mit jeder Prüfung eines ARM; eine Ablehnung beendet die Freigabe |
 | SRV_RUN-Beginn von einem anderen Central oder mit anderen Rollen | die Freigabe endet; die RUN-Karte öffnet sich |
 | SRV_RUN-Ende (Ende des Laufs, Bildschirm verlassen) | die Freigabe endet |

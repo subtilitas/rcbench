@@ -928,6 +928,7 @@ The run's later ARMs take no card.
 | Event | Result |
 | --- | --- |
 | SRV_RUN begin without a grant | the RUN card opens; its hold arms and grants the run |
+| SRV_RUN begin without a grant from a bonded central in APP MODE, on a link whose ACCEPT, ARM or RUN card was held | no card: the ARM goes to the policy at once and grants the run. Not over a latch, the STOP flag or a silent IOmcu, and not after a grant that a STOP, PANEL LOST, the IOmcu or a refusal ended: the card opens. Flag 0x2000 (`RCNODE_SF_RUN_FREE`) of the node's frame says which of the two the next begin meets |
 | SRV_RUN begin with the grant, same central and roles | the ARM goes to the policy at once, with every check of an ARM; a refusal ends the grant |
 | SRV_RUN begin from another central or with other roles | the grant ends; the RUN card opens |
 | SRV_RUN end (the run's end, the screen left) | the grant ends |

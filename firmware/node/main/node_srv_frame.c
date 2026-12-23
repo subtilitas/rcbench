@@ -240,14 +240,17 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     out->arm_why = v->pol.arm_why;
 }
 
-void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode)
+void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode,
+                         bool run_free)
 {
     if (f == NULL) {
         return;
     }
-    uint16_t g = (uint16_t)(f->flags & ~(RCNODE_SF_BONDED | RCNODE_SF_APP_MODE));
+    uint16_t g = (uint16_t)(f->flags & ~(RCNODE_SF_BONDED | RCNODE_SF_APP_MODE
+                                         | RCNODE_SF_RUN_FREE));
     g |= bonded ? RCNODE_SF_BONDED : 0u;
     g |= app_mode ? RCNODE_SF_APP_MODE : 0u;
+    g |= bonded && app_mode && run_free ? RCNODE_SF_RUN_FREE : 0u;
     f->flags = g;
 }
 

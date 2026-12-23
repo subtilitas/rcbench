@@ -132,8 +132,11 @@ node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool card);
  * @param f        The frame; NULL does nothing.
  * @param bonded   The node counts the link as bonded (nbd_bonded()).
  * @param app_mode APP MODE is on.
+ * @param run_free Its next run takes no card (nsg_free()): RCNODE_SF_RUN_FREE,
+ *                 on a bonded link in APP MODE alone.
  */
-void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode);
+void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode,
+                         bool run_free);
 
 /**
  * @brief The view as RCNODE_T_SRV_PW carries it.
