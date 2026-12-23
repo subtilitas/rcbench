@@ -457,7 +457,8 @@ const ui_setlist_custom_t wireless_srv_faults_row = {
 /* ------------------------------------------------------ ARM and SAFE */
 
 /** @brief ARM NODE takes no hold without a current frame, while an OFF of
- *         the node is late or while the panel stands stopped.  @return Why, NULL while it takes one. */
+ *         the node is late or while the panel stands stopped.
+ *  @return Why, NULL while it takes one. */
 static const char *arm_locked(void)
 {
     if (!s_srv.fresh) {

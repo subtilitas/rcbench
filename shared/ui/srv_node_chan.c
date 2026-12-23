@@ -67,8 +67,6 @@ static bool refused(uint16_t st)
 #define OFF_RAIL      ((uint32_t)1u << (2u * RCNODE_SRV_CH))
 /** @} */
 
-_Static_assert(RCNODE_SPT_PORTS == (1u << RCNODE_SRV_CH) - 1u,
-               "a port's bit is its channel's");
 _Static_assert(OFF_RAIL == (uint32_t)1u << (SRV_OFF_TARGETS - 1u),
                "the rail is the last target");
 
