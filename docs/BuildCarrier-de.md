@@ -22,13 +22,13 @@ die Platine bestellt. Eine Platine der Rev 1 braucht zusätzlich die
 
 | Bezeichnung | Modul | Anzahl | Befestigung |
 | --- | --- | --- | --- |
-| M1 | Waveshare RP2350-CAN, 21mm x 51mm | 1 | 2 Stiftleisten mit 20 Pins, 2,54mm |
+| M1 | Waveshare RP2350-CAN, 21mm x 51mm | 1 | auf 2 Stiftleisten mit 20 Pins, 2,54mm, gelötet |
 | M5 | INA3221-Platine von DAOKAI, 3 Kanäle, 38,0mm x 31,8mm, Shunts mit 0,1Ω (R100) | 1 | 1 Stiftleiste mit 8 Pins, 2,54mm, und Litze in den großen Löchern |
 | M6 | USB-C-PD-Trigger, 30mm x 20mm, DIP-Schalter mit 3 Stellen | 1 | flach auf dem Carrier, Litze in 2 Löchern |
 | M7, M8 | Buck-Wandler Mini560 mit 5V Ausgang, 30mm x 18mm, Eingang 6V bis 20V, Enable-Pad EN | 2 | je 4 Stiftleisten mit 2 Pins, 2,54mm, und ein Draht in EN |
 
 Die einstellbare Versorgung sitzt nicht auf der Platine: Der PD mini, ein
-WeAct PD Power Mini V1 Buck, wird an J6 und J8 angeschlossen.
+WeAct PD Power Mini V1 Buck, wird mit Leitungen angeschlossen, die in die Löcher von J6 und J8 gelötet sind.
 
 ### Stecker
 
@@ -49,8 +49,8 @@ bestückt sie der Leiterplattenhersteller.
 | --- | --- | --- | --- | --- |
 | C1, C3 | 100nF 25V | 0603 | 2 | C1590 |
 | C2 | 47µF 25V | 1210 | 1 | C90142 |
-| D1 | Zenerdiode, im Schaltplan `D_Zener 3V` | SMB | 1 | C53169 |
-| D2 | Zenerdiode 5,6V | SMB | 1 | C70260 |
+| D1 | Zenerdiode onsemi 1SMB5913BT3G: 3,3V ±5% (3,13V bis 3,47V) bei 113,6mA, 3W bei 75°C Anschlusstemperatur, 550mW bei 25°C Umgebung; der Schaltplan nennt sie `D_Zener 3V` | SMB | 1 | C53169 |
+| D2 | Zenerdiode onsemi 1SMB5919BT3G: 5,6V ±5% (5,32V bis 5,88V) bei 66,9mA | SMB | 1 | C70260 |
 | R1 bis R8 | 120Ω | 1206 | 8 | C17909 |
 | R9 | 4,7kΩ | 1206 | 1 | C137262 |
 | R10 | 2,2kΩ | 0402 | 1 | C82680 |
@@ -62,14 +62,14 @@ bestückt sie der Leiterplattenhersteller.
 | Teil | Grund |
 | --- | --- |
 | Filterkondensator (Elko) 25V 1500µF aus älteren Teilelisten | Er hat keinen Platz auf der Platine. Am Versorgungseingang verhindert er, dass USB-C PD arbeitet. Der Kondensator des Eingangs ist C2 mit 47µF. |
-| J6, J8 | Die Platine wird ohne diese beiden Stecker benutzt. Die Leitungen des PD mini kommen in ihre Löcher. |
+| J6, J8 | Die Platine hat an diesen beiden Stellen keine Stecker. Die Leitungen des PD mini sind in ihre Löcher gelötet. |
 
 ## Werkzeug
 
 - Lötkolben und Lötzinn
 - Seitenschneider
 - Multimeter mit Messbereichen für Widerstand und Gleichspannung
-- USB-C-Ladegerät oder Powerbank mit 15V über USB-C PD
+- USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet
 - Computer mit USB-Port für das erste Image des IOmcu
 
 ## Wie herum die Module sitzen
@@ -105,7 +105,7 @@ gezählt: Auf der Lötseite laufen die Nummern spiegelverkehrt.
 | 7 | M5: die 8-polige Stiftleiste, dann die Kanallöcher | |
 | 8 | M6 | |
 | 9 | J1 und J2, die Pins zeigen über die Kante nach außen | |
-| 10 | Die Leitungen des PD mini an J6 und J8 | |
+| 10 | Die Leitungen des PD mini, in die Löcher von J6 und J8 gelötet | |
 
 EN von M7 muss verbunden sein: Dort schaltet GPIO (General-Purpose
 Input/Output) 21 die 5V der Programmierports. EN von M8 hat auf dem Carrier kein
@@ -216,7 +216,7 @@ Browser stehen in [Erster Lauf](FirstRun-de.md#aus-den-release-assets).
 
 ## Erstes Einschalten
 
-Benutze ein USB-C-Ladegerät oder eine Powerbank, die 15V anbietet, an der
+Benutze ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet, an der
 USB-C-Buchse von M6. Panel, Servos und PD mini bleiben getrennt. Miss gegen GND:
 
 | Punkt | Erwartet | Ein anderer Wert bedeutet |

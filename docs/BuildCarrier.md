@@ -21,13 +21,13 @@ order the board. A rev 1 board also needs the
 
 | Reference | Module | Quantity | Mounted on |
 | --- | --- | --- | --- |
-| M1 | Waveshare RP2350-CAN, 21mm x 51mm | 1 | 2 pin headers of 20 pins, 2.54mm |
+| M1 | Waveshare RP2350-CAN, 21mm x 51mm | 1 | soldered on 2 pin headers of 20 pins, 2.54mm |
 | M5 | INA3221 board of DAOKAI, 3 channels, 38.0mm x 31.8mm, shunts of 0.1Ω (R100) | 1 | 1 pin header of 8 pins, 2.54mm, and stranded wire in the large holes |
 | M6 | USB-C PD trigger, 30mm x 20mm, DIP switch with 3 positions | 1 | flat on the carrier, stranded wire in 2 holes |
 | M7, M8 | buck converter Mini560 with 5V output, 30mm x 18mm, input 6V to 20V, enable pad EN | 2 | 4 pin headers of 2 pins each, 2.54mm, and a wire in EN |
 
 The programmable supply is not on the board: the PD mini, a WeAct PD Power
-Mini V1 Buck, is wired to J6 and J8.
+Mini V1 Buck, is connected to J6 and J8 by leads soldered into their holes.
 
 ### Connectors
 
@@ -47,8 +47,8 @@ fit them.
 | --- | --- | --- | --- | --- |
 | C1, C3 | 100nF 25V | 0603 | 2 | C1590 |
 | C2 | 47µF 25V | 1210 | 1 | C90142 |
-| D1 | zener diode, `D_Zener 3V` in the schematic | SMB | 1 | C53169 |
-| D2 | zener diode 5.6V | SMB | 1 | C70260 |
+| D1 | zener diode onsemi 1SMB5913BT3G: 3.3V ±5% (3.13V to 3.47V) at 113.6mA, 3W at a lead temperature of 75°C, 550mW at 25°C ambient; the schematic names it `D_Zener 3V` | SMB | 1 | C53169 |
+| D2 | zener diode onsemi 1SMB5919BT3G: 5.6V ±5% (5.32V to 5.88V) at 66.9mA | SMB | 1 | C70260 |
 | R1 to R8 | 120Ω | 1206 | 8 | C17909 |
 | R9 | 4.7kΩ | 1206 | 1 | C137262 |
 | R10 | 2.2kΩ | 0402 | 1 | C82680 |
@@ -60,14 +60,14 @@ fit them.
 | Part | Reason |
 | --- | --- |
 | Filter capacitor 25V 1500µF of older parts lists | It has no place on the board. On the supply input it stops USB-C PD from working. The capacitor of the input is C2, 47µF. |
-| J6, J8 | The board is used without these two connectors. The leads of the PD mini go into their holes. |
+| J6, J8 | The board has no connectors at these two places. The leads of the PD mini are soldered into their holes. |
 
 ## Tools
 
 - a soldering iron and solder
 - side cutters
 - a multimeter with resistance and DC voltage ranges
-- a USB-C charger or power bank that offers 15V over USB-C PD
+- a USB-C PD charger of at least 45W that offers 15V at 3A
 - a computer with a USB port, for the first image of the IOmcu
 
 ## Which way round the modules go
@@ -103,7 +103,7 @@ the top: on the solder side the numbers run mirrored.
 | 7 | M5: the 8-pin header, then the channel holes | |
 | 8 | M6 | |
 | 9 | J1 and J2, the pins pointing out over the edge | |
-| 10 | The leads of the PD mini to J6 and J8 | |
+| 10 | The leads of the PD mini, soldered into the holes of J6 and J8 | |
 
 EN of M7 must be connected: GPIO (general-purpose input/output) 21 switches
 the 5V of the programming ports there. EN of M8 has no net on the carrier;
@@ -211,8 +211,8 @@ are in [First run](FirstRun.md#from-the-release-assets).
 
 ## First power
 
-Use a USB-C charger or a power bank that offers 15V, on the USB-C socket of
-M6. Leave the panel, the servos and the PD mini disconnected. Measure
+Use a USB-C PD charger of at least 45W that offers 15V at 3A, on the USB-C
+socket of M6. Leave the panel, the servos and the PD mini disconnected. Measure
 against GND:
 
 | Point | Expected | Another reading means |

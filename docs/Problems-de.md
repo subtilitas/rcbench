@@ -125,7 +125,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:**
   1. Trenne den Prüfstand von der Versorgung.
   2. Stelle den DIP-Schalter des USB-C-Triggers auf 15V.
-  3. Nimm ein Ladegerät oder eine Powerbank, die 15V über USB-C PD anbietet.
+  3. Nimm ein USB-C-PD-Ladegerät mit mindestens 45W, das 15V bei 3A anbietet.
 - **Grenze:** Die Zeile braucht einen PD mini, der in den Einstellungen
   eingeschaltet ist und antwortet. Ohne ihn warnt am Eingang nichts.
 - **Mehr:** [Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)
@@ -251,8 +251,8 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:**
   1. Nimm bei einem von Hand verdrahteten Prüfstand für das Panel ein Ladegerät
      mit mindestens 3A bei 5V und ein kurzes Kabel.
-  2. Stelle beim rbmod-Carrier den USB-C-Trigger auf 15V und nimm ein Ladegerät,
-     das 15V anbietet.
+  2. Stelle beim rbmod-Carrier den USB-C-Trigger auf 15V und nimm ein USB-C-PD-Ladegerät
+     mit mindestens 45W, das 15V bei 3A anbietet.
   3. Startet der Prüfstand weiter unterschiedlich, gehe nach
      [`KEIN IOMCU` vor dem Menü](#kein-iomcu-vor-dem-menü) vor.
 

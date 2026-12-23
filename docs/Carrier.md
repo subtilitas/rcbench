@@ -17,12 +17,6 @@ Schematic, board and production files:
 | --- | --- | --- |
 | PROGP01, PROGP02, PROGP03, PROGP04 | 0, 13, 14, 15 | J1 |
 | PWM01, PWM02, PWM03, PWM04 | 5, 4, 2, 1 | J2 |
-
-These numbers hold from link protocol 4.48 (first pre-release `v0.24.1-rc1`).
-Release 0.24.0 and every tag before `v0.24.1-rc1` name the ports otherwise:
-PROGP01 to PROGP04 are GPIO 13, 14, 15, 0 and PWM01 to PWM04 are GPIO 2, 4,
-5, 1. The table under [Connectors J1 and J2](#connectors-j1-and-j2) gives the
-names by position.
 | SDA01 / SCL01, the sensor bus (I2C0) | 16 / 17 | J5 |
 | SDA02 / SCL02 (I2C1) | 18 / 19 | J4 |
 | PDMINI TX / RX | 7 / 6 | J6 |
@@ -31,6 +25,12 @@ names by position.
 | HEARTBEAT | 3 | J3 |
 | CAN (Controller Area Network) | 8 to 12 | on the module |
 | unused, reserved | 20, 26, 27, 28 | none |
+
+These numbers hold from link protocol 4.48 (first pre-release `v0.24.1-rc1`).
+Release 0.24.0 and every tag before `v0.24.1-rc1` name the ports otherwise:
+PROGP01 to PROGP04 are GPIO 13, 14, 15, 0 and PWM01 to PWM04 are GPIO 2, 4,
+5, 1. The table under [Connectors J1 and J2](#connectors-j1-and-j2) gives the
+names by position.
 
 GPIO 26 to GPIO 28 are ADC (analog-to-digital converter) pins and not 5V
 tolerant. No servo line is on them.

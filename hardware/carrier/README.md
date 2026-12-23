@@ -15,7 +15,7 @@ connectors and supplies.
 | Vias | 60, all 1.0mm with a 0.5mm hole |
 | Holes | 6 mounting holes of 3.0mm in the outline; pad holes 0.75mm to 2.6mm |
 | Parts | 31: 17 surface-mounted on the top side, 9 connectors, 5 modules |
-| Not fitted | J6 and J8 |
+| Not fitted | J6 and J8: the leads of the PD mini are soldered into their holes |
 
 | Top | Bottom |
 | --- | --- |
@@ -51,7 +51,9 @@ The net labels of the schematic name some pins differently from the panel:
    ([Build the carrier](../../docs/BuildCarrier.md)).
 3. Compare the position and the rotation of each part in the board house's
    preview with the picture above. D1 and D2 have their cathode mark
-   towards the edge with J6 and J8.
+   towards the edge with J6 and J8. D1 is the onsemi 1SMB5913BT3G, a 3.3V
+   zener (3.13V to 3.47V, 3W at a lead temperature of 75°C); the schematic
+   and the parts list name its value `D_Zener 3V`.
 
 The stackup in the board file names the materials of another board house. No
 track of the carrier has a controlled impedance, and the stackup of the
