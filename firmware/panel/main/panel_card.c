@@ -256,7 +256,7 @@ atomic_uint s_srv_open_run;
  * A test's report, ATESTnnn.TXT or LIMITnnn.TXT, from its open to its
  * close, as a run number, or 0: the automatic test's after its CSV, and the
  * limit run's, which has no CSV.  An open report is an open run
- * (run_open_now()).
+ * (panel_run_open()).
  */
 atomic_uint s_test_open_txt;
 

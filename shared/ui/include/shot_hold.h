@@ -73,3 +73,10 @@ void shot_hold_lost(void);
  * @return true when none is
  */
 bool shot_hold_glass_clear(void);
+
+/**
+ * @brief The presses the router was handed since its start, counted: a tap
+ *        that came and went between two frames shows here.
+ * @return the count, wrapping
+ */
+uint32_t shot_hold_presses(void);

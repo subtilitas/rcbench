@@ -213,13 +213,6 @@ bool cu_may_start(void)
 bool panel_cu_busy(void) { return atomic_load(&s_cu_busy); }
 
 
-/** @brief The version of the IOmcu image this build carries. */
-static cu_version_t cu_carried(void)
-{
-    return (cu_version_t){ RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
-                           RCBENCH_VERSION_PATCH, RCBENCH_VERSION_RC };
-}
-
 /**
  * @brief The update's own wire: exchange() after the bus has been asked back.
  *        An IOmcu that restarts answers nothing for a few hundred
@@ -499,15 +492,48 @@ static bool cu_switch_start(bool link_up)
 }
 
 /**
+ * @brief Control task: the YES behind the rbmod image's offer was taken
+ *        back.  With nothing else that shows the carrier the offer goes and
+ *        the build is checked against the generic image, as at a link-up.
+ */
+static void cu_rbmod_unsaid(void)
+{
+    fw_coproc_image_t tab[2];
+    const size_t n = panel_cu_images(tab, false);
+    const fw_coproc_image_t *img = fw_coproc_image(tab, n, s_cu_board);
+    if (s_cu_check != CU_CHECK_RBMOD || img == NULL
+        || (s_cu_state != CU_OFFERED && s_cu_state != CU_DECLINED)
+        || panel_cu_rbmod_offer(s_cu_board, s_cu_la_running, &s_cu_img)) {
+        return;
+    }
+    s_cu_img = *img;
+    /* A START held for the image gone fits no offer after it. */
+    snap_lock();
+    ++s_snap.cu.offer_gen;
+    snap_unlock();
+    cu_publish_offer(false);
+    link_uph_check(&s_cu, s_cu_img.image, s_cu_img.len, now_ms());
+    cu_enter(CU_CHECKING);
+    cu_publish_check(CU_CHECK_RUNNING);
+}
+
+/**
  * @brief Control task: the generic image on the rbmod carrier
  *        (panel_cu_rbmod_offer()), seen after a build check that found the
  *        same or another build, makes the rbmod image the offer, in place
  *        of the generic one.  Seen again only after the next link-up's
- *        check.  A declined rbmod offer stays declined: its hold still
- *        starts it from UPDATES.
+ *        check.  A declined rbmod offer stays declined until YES to
+ *        the question about the carrier: its hold still starts it from
+ *        UPDATES.
  */
 static void cu_rbmod_pass(void)
 {
+    if (panel_cu_take_said()) {
+        s_cu_rbmod_declined = false;
+    }
+    if (panel_cu_take_unsaid()) {
+        cu_rbmod_unsaid();
+    }
     if ((s_cu_check != CU_CHECK_SAME && s_cu_check != CU_CHECK_DIFFERENT)
         || !panel_cu_rbmod_offer(s_cu_board, s_cu_la_running, &s_cu_img)) {
         return;
@@ -671,35 +697,12 @@ bool cu_service(bool *link_up, bench_state_t *bench,
 
 /* ------------------------------------------------- Wi-Fi and the update */
 
-/**
- * @brief Whether a run's log, or a servo run's CSV or report, is open or
- *        about to be: a servo run under way, an OPEN queued for the logger
- *        and not yet answered, and the file from its open to its close,
- *        without a gap.
- */
-static bool run_open_now(void)
-{
-    return atomic_load(&s_log_run_now) != 0u
-           || atomic_load(&s_log_open_run) != 0u
-           || atomic_load(&s_test_open_run) != 0u
-           || atomic_load(&s_test_open_txt) != 0u
-           || atomic_load(&s_srv_open_run) != 0u
-           || atomic_load(&s_servo_testing)
-           || atomic_load(&s_test_opens_sent)
-                  != atomic_load(&s_test_opens_done);
-}
-
-bool panel_run_open(void)
-{
-    return run_open_now();
-}
-
 /** @brief Whether flash may be written now, and if not why: see fw_gate(). */
 static fw_gate_t fw_gate_now(bool armed)
 {
     /* A wireless device's update ends with the restart an install makes:
      * no install or download under it (panel_devupd.c, the other way). */
-    return fw_gate(armed, supplies_live_or_coming(), run_open_now(),
+    return fw_gate(armed, supplies_live_or_coming(), panel_run_open(),
                    atomic_load(&s_artbusy) || atomic_load(&s_keeping),
                    atomic_load(&s_cu_busy) || panel_c6_busy()
                        || panel_devupd_busy());
@@ -928,7 +931,7 @@ void wifi_service(bool armed, uint32_t stops_now)
         started = true;
     }
     const bool supply = supplies_live_or_coming();
-    const bool run = run_open_now();
+    const bool run = panel_run_open();
     /* The C6 radio's update has the C6: no session starts under it. */
     const wa_off_t gate = panel_c6_busy() ? WA_OFF_INSTALL
                                           : wa_gate(armed, supply, run);
@@ -1138,7 +1141,7 @@ static wa_why_t why_of_fw_gate(fw_gate_t g)
  */
 wa_why_t upd_dev_gate(bool armed)
 {
-    return wa_fetch_gate(armed, supplies_live_or_coming(), run_open_now(),
+    return wa_fetch_gate(armed, supplies_live_or_coming(), panel_run_open(),
                          atomic_load(&s_cu_busy) || panel_c6_busy()
                              || panel_devupd_busy(),
                          atomic_load(&s_fw_installing));
@@ -1394,7 +1397,7 @@ void cu_render_service(bool unsafe, bool link_up, const cu_snap_t *cs,
         .blocks       = cs->blocks,
         .starts_taken = cs->starts_taken,
         .running      = cs->running,
-        .carried      = cu_carried(),
+        .carried      = panel_cu_carried(),
         .have_image   = panel_cu_any_image(),
         .reachable    = link_up || cs->mismatch,
         .check        = (cu_check_t)cs->check,

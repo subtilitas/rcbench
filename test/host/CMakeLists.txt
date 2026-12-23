@@ -277,6 +277,8 @@ rcbench_suite(plane_card)
 # The generic IOmcu image on the rbmod carrier and the offer of the
 # carrier's image on UPDATES.
 rcbench_suite(cu_carrier)
+# The question whether the module sits on that carrier.
+rcbench_suite(board_ask)
 # The receiver line's edge bus (PPM): the edge reader and the edge program.
 rcbench_suite(rxu_edge)
 rcbench_suite(rxu_ppm_pio)

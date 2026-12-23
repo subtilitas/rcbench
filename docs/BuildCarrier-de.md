@@ -253,7 +253,7 @@ Mitte und GND unten.
 | --- | --- | --- |
 | `KEIN IOMCU` am Panel | keine Versorgung, kein Image, oder die CAN-Leitungen erreichen M1 nicht | Lies die USB-Konsole von M1. Keine Zeilen: Image erneut laden. `requests served` bei 0: CANH, CANL und GND prüfen. `CAN did not answer on SPI`: Der CAN-Controller auf dem Modul antwortet nicht ([Den Link in Betrieb nehmen](Bringup-de.md#iomcu)) |
 | `ARM abgelehnt: IOmcu ohne Heartbeat` | die Leitung von J3 Pin 1 zu IO28 ist offen oder ein STOP-Taster darin | Leitung und Taster prüfen |
-| Keine Kachel LAYOUT, Pins lassen sich ändern, PD mini TX und RX zeigen -1 | es läuft das Image für ein von Hand verdrahtetes Modul | `rcbench-iomcu-rbmod-install.uf2` laden ([Das generische Image auf dem Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)) |
+| Keine Kachel LAYOUT, Pins lassen sich ändern, PD mini TX und RX zeigen -1 | es läuft das Image für ein von Hand verdrahtetes Modul | `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` mit JA beantworten, oder `rcbench-iomcu-rbmod-install.uf2` laden ([Das generische Image auf dem Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)) |
 | `EINGANG 5.1V: BENÖTIGT 15V`, oder ein Servo an J1 antwortet nicht auf VERBINDEN | der Carrier bekommt 5V | DIP-Schalter von M6 auf 15V, eine Quelle mit 15V ([Die Eingangsversorgung](Carrier-de.md#die-eingangsversorgung)) |
 | Der PD mini bleibt offline | PD mini steht ab Werk auf AUS, oder TX und RX sind vertauscht | EIN, Baud AUTO, SPEICHERN; J6 Pin 2 und Pin 3 prüfen |
 | `INA3221 antwortet nicht unter 0x40. Ein Gerät antwortet unter 0x41.` | die Lötbrücke A0 von M5 ist offen | A0 nach GND schließen |

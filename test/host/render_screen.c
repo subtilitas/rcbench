@@ -2622,6 +2622,7 @@ static ui_screen_id_t id_of(const char *name)
         { "scan-code",  SCREEN_SCAN_CODE },
         { "about",      SCREEN_ABOUT },
         { "iomcu",      SCREEN_IOMCU },
+        { "board-ask",  SCREEN_BOARD_ASK },
         { "servo-node", SCREEN_SERVO_NODE },
         { "plane",      SCREEN_PLANE },
     };

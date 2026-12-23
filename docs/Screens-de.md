@@ -584,6 +584,7 @@ Erst ABBRECHEN oder erfolgreiches Speichern verwirft das wartende Bild.
 | keine STOP-Anforderung wartet | `s_stop_request` |
 | das Netzteil aus ist, keine Einschaltanforderung unterwegs | `supply.output` des Snapshots, der Ausgang des neuesten Samples, `supply_live_or_coming()` |
 | PROG 5V aus ist, keine Einschaltanforderung unterwegs | `prog5v_box_on()`, `supplies_live_or_coming()` |
+| nichts am Servomodul an ist, angefragt ist oder läuft | `panel_pair_chip()`, `srv_node_frame_live()`, `panel_srv_off_late()`, `panel_srv_test_watched()`, `panel_rio_prog_held()`, `servo_node_runs_scope()`, `servo_node_runs_running()` |
 | kein Port gehalten wird | `supply_screen_port_held()`, `kst_panel_holds_port()`, `hitec_panel_holds_port()`, die Holds der HITEC-Seite in `s_drive` |
 | keine Programmiersitzung offen ist | `kst_panel_is_open()`, `hitec_panel_is_open()`, `esc_stick_panel_stage()` |
 | kein Kartenauftrag einer Servoprogrammierung läuft | die Datei- und Karten-Zähler von KST und Hitec |
@@ -7531,7 +7532,8 @@ Panel berührt und der Prüfstand ruht.
   ist nicht gemessen.
 - Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Bedingungen
   wie beim Popup des Screenshots ([Das Popup](#das-popup)): SAFE ohne
-  wartendes ARM, Netzteil und PROG 5V aus, kein Port gehalten, keine
+  wartendes ARM, Netzteil und PROG 5V aus, nichts am Servomodul an, kein
+  Port gehalten, keine
   Programmiersitzung, kein Kartenauftrag, kein Sweep, kein Test, kein
   LIMIT RUN, kein ESC-STICK-Lauf, kein Update, kein FAULT-Bit und keine
   offene Aufzeichnung. Ein Frame, der eine davon findet, setzt sofort 100%
@@ -9373,6 +9375,16 @@ startet das IOmcu-Update mit dem Logic-Analyser-Image des Boards, das der
 IOmcu meldet. Ein IOmcu mit dem Logic-Analyser-Image wird gegen dieses
 Image geprüft: Es erscheint kein Update-Angebot zum normalen Image.
 
+Bei einem IOmcu mit dem generischen Image enthält die linke Spalte auch
+RBMOD-CARRIER: die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` und
+ERNEUT FRAGEN, 408 x 56px, das die Frage über IOMCU öffnet
+([Carrier: Die Frage](Carrier-de.md#die-frage)). ERNEUT FRAGEN ist grau,
+solange der Prüfstand nicht SAFE und untätig ist, ein STOP verriegelt ist oder
+ein Alarm ansteht, mit dem Grund darunter, und solange das Panel die Teile
+des Carriers von selbst erkennt.
+
+![IOMCU mit gespeichertem NEIN](img/de/iomcu-carrier.png)
+
 ![IOMCU mit dem Logic-Analyser-Image, ein Capture gespeichert](img/de/iomcu-la.png)
 
 Mit dem Logic-Analyser-Image enthält die rechte Spalte von oben nach
@@ -9426,6 +9438,12 @@ wartet:
 | SAFE und Netzteilausgang aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet bei SAFE und Netzteilausgang aus.` |
 | das WLAN des Panels aus | `IOmcu nutzt einen anderen Build. UPDATES öffnet, sobald das WLAN des Panels aus ist.` |
 | das Ende der Panel-Installation | `IOmcu nutzt einen anderen Build. UPDATES öffnet nach der Panel-Installation.` |
+
+Die Frage `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`
+([Carrier: Die Frage](Carrier-de.md#die-frage)) kommt vor dem Angebot des
+generischen Images: Bis sie beantwortet oder geschlossen ist, sagt dieses
+Angebot nichts und öffnet UPDATES nicht. Sie ist ein Kasten von 860 x 388px
+unter dem Band, mit JA und NEIN, je 398 x 72px, und X, 56 x 56px.
 
 Dem generischen Image auf dem rbmod-Carrier wird statt des eigenen das
 Image des Carriers angeboten, `rcbench-iomcu-rbmod`

@@ -543,9 +543,69 @@ bietet das Panel jedem IOmcu das Image für dessen gemeldetes Board an.
 ## Das generische Image auf dem Carrier
 
 Das generische Image, `rcbench-iomcu`, meldet auch auf dem Carrier Board 1
-(das von Hand verdrahtete Modul). Das Panel bietet dann das Image des
-Carriers an, `rcbench-iomcu-rbmod`, wenn zwei feste Teile des Carriers dem
-generischen Image antworten:
+(das von Hand verdrahtete Modul). Dieses Image kennt die Pins des Carriers
+nicht: J1 und J2 haben am Panel keine Namen, PD mini TX und RX zeigen -1, bis
+sie eingestellt sind, und 0x40 ist in den Einstellungen nicht bestückt. Das
+Panel bietet das Image des Carriers, `rcbench-iomcu-rbmod`, in zwei Fällen
+an: Du beantwortest seine Frage mit JA, oder zwei feste Teile des Carriers
+antworten dem generischen Image.
+
+### Die Frage
+
+Bei der ersten Verbindung mit einem IOmcu auf dem generischen Image fragt das
+Panel `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. Dafür ist keine Einstellung
+nötig.
+
+![Die Frage nach dem rbmod-Carrier](img/de/board-ask.png)
+
+| Antwort | Was folgt |
+| --- | --- |
+| JA | UPDATES öffnet, und Schritt 2 IOMCU bietet `rcbench-iomcu-rbmod` an. Vor den 2s Halten dort wird nichts installiert. JA wird gespeichert (Schlüssel `rbmod_said`), bis ein IOmcu Board 2 meldet; das Angebot steht deshalb auch nach einem Neustart des Panels. |
+| NEIN | Die Antwort wird gespeichert (derselbe Schlüssel), und die Frage kommt nicht wieder. SETUP > IOMCU zeigt sie unter RBMOD-CARRIER; ERNEUT FRAGEN öffnet dort die Frage. |
+| X oder das HOME-Schild | Die Frage schließt und kommt beim nächsten Start des Panels wieder. |
+
+- Das Image ist Teil der Panel-Firmware: Der Schritt braucht kein WLAN, kein
+  Release von GitHub und keine SD-Karte. Er ist grau, solange der Prüfstand
+  nicht SAFE ist, der Netzteilausgang an ist, das WLAN des Panels an ist oder
+  das Panel installiert, und nennt den Grund.
+- Ist ein neueres Panel-Release bekannt, kommt zuerst Schritt 1 PANEL. Seine
+  Karte sagt `Danach installiert Schritt 2 IOMCU das Carrier-Image. SCHRITT
+  ÜBERSPRINGEN führt direkt dorthin.` Nach der Installation startet das
+  Panel neu, und Schritt 2 bietet dann das Image des Carriers an: JA ist
+  gespeichert.
+- Das Panel fragt nur nach einem IOmcu, der Board 1 mit seinem normalen Image
+  meldet, nach einer Build-Prüfung, die denselben oder einen anderen Build
+  fand, und nur, wenn der Panel-Build `rcbench-iomcu-rbmod` enthält. Ein
+  IOmcu, der ein anderes Board meldet oder mit dem Logic-Analyser-Image läuft,
+  löst nie eine Frage aus, ebenso einer, der kein Update über CAN annimmt:
+  Lade dort `rcbench-iomcu-rbmod-install.uf2` über USB.
+- Die Frage öffnet im Menü (OVERVIEW), 3s nach dieser Prüfung. Sie wartet,
+  solange der Prüfstand oder das Servomodul ARMED ist, ein Ausgang, ein Lauf
+  oder eine Sitzung an ist, ein Update läuft, ein STOP verriegelt ist oder
+  ein FAULT oder ein Alarm ansteht, und bis 1s lang niemand das Panel berührt
+  hat. In den ersten 700ms sind ihre Tasten grau und nehmen nichts an. Kommt
+  eines davon, während die Frage offen ist, nimmt sie keine Antwort an,
+  schließt, sobald kein Finger auf dem Panel liegt, und kommt danach wieder.
+  FAULT 01 (LINK SILENT) allein hält sie nicht zurück: Der IOmcu meldet ihn
+  nach einem Neustart des Panels bis zum nächsten ARM.
+- Band und STOP wirken, während die Frage offen ist. Die Frage sendet nichts
+  an den IOmcu, treibt keinen Pin und schaltet keinen Ausgang.
+- Das Angebot des generischen Images wartet, bis die Frage beantwortet oder
+  geschlossen ist.
+- Eine Antwort gilt für jeden IOmcu, der an diesem Panel Board 1 meldet, auch
+  für ein später eingesetztes Modul: IDENTITY enthält keine Seriennummer.
+  Tippe nach NEIN und einem Umzug auf den Carrier auf ERNEUT FRAGEN. Die zwei
+  Signale unten geben das Angebot auch bei gespeichertem NEIN. Einem IOmcu
+  eines anderen Boards wird das Image des Carriers nie angeboten.
+- Um JA zurückzunehmen, tippe auf ERNEUT FRAGEN und antworte mit NEIN: Das
+  Angebot des Carrier-Images entfällt, und der Build wird wieder gegen das
+  generische Image geprüft.
+- Eine Einstellungsdatei bringt die Antwort auf das Panel, das sie lädt.
+  RESET auf einer SETUP-Liste ändert sie nicht.
+
+### Die zwei Signale
+
+Ohne Antwort bietet das Panel das Image an, wenn beide Teile antworten:
 
 | Signal | Was das Panel über den Link liest |
 | --- | --- |
@@ -559,14 +619,14 @@ generischen Image antworten:
 - Jedes Signal braucht die Einstellungen des Panels für das Teil: unter
   SENSORS den Sensorbus auf GPIO 16 / 17 (Standard) und 0x40 bestückt, in
   den PD-mini-Einstellungen von SUPPLY den PD mini aktiv auf TX GPIO 7 und
-  RX GPIO 6. Fehlt eines davon, gibt es keine Warnung. Das Panel tastet die
-  Pins nicht selbst ab.
+  RX GPIO 6. Fehlt eines davon, erkennt das Panel den Carrier nicht von
+  selbst. Es tastet die Pins nicht ab.
 - Die Schienen sind kein Signal: Mit ausgeschaltetem Ausgang des PD mini
   und nicht getriebenem GPIO 21 lesen CH1 bis CH3 auf jedem Board fast 0V.
 - Kein Angebot, solange der IOmcu das Logic-Analyser-Image verwendet, und
   keines an ein anderes Board als 1.
-- Das Panel prüft nach der Build-Prüfung jedes Verbindungsaufbaus, was
-  diese auch ergab. Das Angebot ist das normale IOmcu-Angebot mit dem
+- Das Panel prüft nach der Build-Prüfung jedes Verbindungsaufbaus, die
+  denselben oder einen anderen Build fand. Das Angebot ist das normale IOmcu-Angebot mit dem
   Image des Carriers: Das Band nennt das Image, der Schritt IOMCU von
   UPDATES nennt den Grund, und 2s Halten installiert es mit denselben
   Sperren (SAFE, Netzteilausgang aus, WLAN aus, keine Panel-Installation)

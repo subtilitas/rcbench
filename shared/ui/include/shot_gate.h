@@ -31,6 +31,9 @@ typedef struct {
     bool stop_served;    /**< no STOP request waits for the control task  */
     bool supply_off;     /**< the supply is off and no ON is on its way   */
     bool prog5v_off;     /**< the ports' 5V is off and no ON on its way   */
+    bool node_off;       /**< nothing of the servo node is live or asked:
+                              no ARMED, no card waiting, no rail or port on,
+                              no OFF late, no programmer on a port, no run  */
     bool port_free;      /**< no programmer and no page holds a port      */
     bool no_session;     /**< no KST, Hitec, ESC STICK or wire session    */
     bool no_program_io;  /**< no programmer's card job or record is out   */
@@ -57,6 +60,7 @@ typedef enum {
     SHOT_WAIT_STOP,
     SHOT_WAIT_SUPPLY,
     SHOT_WAIT_PROG5V,
+    SHOT_WAIT_NODE,
     SHOT_WAIT_PORT,
     SHOT_WAIT_SESSION,
     SHOT_WAIT_PROGRAM_IO,
@@ -87,6 +91,10 @@ typedef struct {
     bool     supply_coming;  /**< supply_live_or_coming()                   */
     bool     prog5v_on;      /**< the PROG 5V box's output                  */
     bool     prog5v_coming;  /**< supplies_live_or_coming()                 */
+    uint8_t  node;           /**< UI_NODE_*, the arm chip's word of the
+                                  servo node                              */
+    bool     node_busy;      /**< an output, late OFF, programmer or run on
+                                  the servo node                          */
     bool     hitec_holds;    /**< the HITEC page holds a port               */
     bool     card_job_out;   /**< a programmer's file or card job is out    */
     bool     testing;        /**< s_servo_testing                           */
@@ -114,7 +122,7 @@ shot_wait_t shot_gate(const shot_facts_t *f);
 
 /**
  * @brief A shot_wait_t's name for the console: "idle", "link", "armed",
- *        "stop", "supply", "prog5v", "port", "session", "program_io",
+ *        "stop", "supply", "prog5v", "node", "port", "session", "program_io",
  *        "motion", "test", "stick", "update", "fault", "card_fault",
  *        "recording".
  * @param w  the fact
