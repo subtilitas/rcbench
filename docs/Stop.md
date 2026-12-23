@@ -40,7 +40,7 @@ host-tested in `test_stop_latch` and `test_stop_hold`.
   Hold STOP 2s again.` A STOP or a break older than 60000ms
   (`STOP_LATCH_EVENT_AGE_MS`) refuses no hold.
   Between two screens with the band the hold goes on over the change. While
-  STOP is held or latched, a question or an offer of the panel opens no
+  a finger is on STOP or STOP is latched, a question or an offer of the panel opens no
   screen, however long a finger rests; otherwise a contact older than 10s
   holds such a screen back no more
   ([Screens the panel opens by itself](Screens.md#screens-the-panel-opens-by-itself)).

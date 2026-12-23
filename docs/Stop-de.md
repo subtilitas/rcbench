@@ -42,7 +42,7 @@ und `shared/ui/stop_hold.c`, auf dem Host getestet in `test_stop_latch` und
   oder ein Abbruch, der älter als 60000ms (`STOP_LATCH_EVENT_AGE_MS`) ist,
   lehnt kein Halten ab.
   Zwischen zwei Seiten mit Band geht das Halten über den Wechsel weiter.
-  Solange STOP gehalten oder verriegelt ist, öffnet keine Frage und kein
+  Solange ein Finger auf STOP liegt oder STOP gesetzt ist, öffnet keine Frage und kein
   Angebot des Panels eine Seite, wie lange auch ein Finger liegt; sonst hält
   ein Kontakt eine solche Seite höchstens 10s auf
   ([Bildschirme, die das Panel selbst öffnet](Screens-de.md#bildschirme-die-das-panel-selbst-öffnet)).

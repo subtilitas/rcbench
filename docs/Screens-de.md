@@ -9183,19 +9183,19 @@ Die Warnung betrifft nur das Verlassen über das Home-Feld:
 Ein Wechsel des Bildschirms verwirft jedes laufende Drücken. Ein Bildschirm,
 den das Panel ohne Tippen oder Halten öffnet, wartet deshalb, bis kein Finger
 auf dem Panel liegt. Eine Frage oder ein Angebot über dem Menü wartet auch,
-bis ein verriegelter STOP gelöst ist. Der Wechsel kommt im ersten Frame, der
+bis ein gesetzter STOP gelöst ist. Der Wechsel kommt im ersten Frame, der
 ihn zulässt, und gar nicht, wenn sein Grund entfallen ist.
 
 - Das Warten hat ein Ende. Ein Kontakt, der seit 10s auf dem Panel liegt, etwa
   Wasser oder ein hängender Touchpunkt, hält nichts mehr auf. Solange STOP
-  gedrückt oder verriegelt ist, hält jeder Kontakt den Wechsel weiter auf.
+  gedrückt oder gesetzt ist, hält jeder Kontakt den Wechsel weiter auf.
 - UPDATES, die Erinnerung, BACKUP und die Frage nach dem rbmod-Carrier nehmen
   in den ersten 700ms nichts an, wenn sie von selbst öffnen: Ihre Tasten sind
   grau, und ein Tippen, das dem Menü galt, drückt nichts. STOP und das
   Home-Feld wirken sofort.
 - Ein Druck auf STOP gehört dem Band. Zwischen zwei Bildschirmen mit Band geht
   das 2s Halten, das STOP löst, über den Wechsel weiter. Auf einem Bildschirm
-  ohne Band endet es, und STOP bleibt verriegelt.
+  ohne Band endet es, und STOP bleibt gesetzt.
 
 | Bildschirm | Wartet auf den Finger | Wartet auf das Lösen von STOP |
 | --- | --- | --- |
@@ -9208,7 +9208,7 @@ ihn zulässt, und gar nicht, wenn sein Grund entfallen ist.
 | IOMCU, wenn das Logic-Analyser-Image unter einem Bildschirm startet, den es nicht bedient | ja | nein |
 | UPDATES, am Ende des IOmcu-Updates | nein: Der Fortschritt hat kein STOP, UPDATES hat es | nein |
 | Das Menü oder der Bus-Fehler-Bildschirm, nach dem Splash | nein: Der Splash hat kein STOP | nein |
-| Der [Bus-Fehler-Bildschirm](#der-bus-fehler-bildschirm), nach 4000ms ohne Link | nein: Der Prüfstand ist nicht steuerbar, und die Ausgänge werden zugleich abgeschaltet | nein |
+| Der [Bus-Fehler-Bildschirm](#der-bus-fehler-bildschirm), nach 4000ms ohne Verbindung | nein: Der Prüfstand ist nicht steuerbar, und die Ausgänge werden zugleich abgeschaltet | nein |
 | Der Hub von SERVO, wenn eine KST- oder HITEC-Sitzung endet | nein: Die Seite hat ihre Sitzung verloren | nein; das Halten auf STOP geht weiter |
 
 Der Bus-Fehler-Bildschirm hat kein Band: Er beendet das Halten zum Lösen, und
