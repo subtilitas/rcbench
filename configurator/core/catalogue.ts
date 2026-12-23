@@ -2276,7 +2276,7 @@ const checks: Check[] = [
       '1.69 node: the image starts in the role ANGLE. Set ROLE to POWER in the node\'s SETUP (NODE tile), or role pwr on its console; the node restarts in the new role.',
       '1.69-Modul: Das Image startet in der Rolle ANGLE. Stelle ROLLE im SETUP des Moduls (Kachel MODUL) auf LEISTUNG oder gib role pwr an seiner Konsole ein; das Modul startet in der neuen Rolle neu.',
     ),
-    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 699, 'with the console\'s `role pwr` and `role ang`'),
+    when: all(PNODE, WS169), src: repo('docs/Nodes.md', 699, 'with the console\'s `role pwr` and'),
   },
   {
     id: 'node-image-c6zero', kind: 'note',
@@ -2348,7 +2348,7 @@ const checks: Check[] = [
       `1.69 node as angle node: the image starts in the role ANGLE. The screen lies in landscape, upright with USB-C at the bottom. Its update image is rcbench-node-ws169-${VERSION}.bin (kind 8), merged image rcbench-node-ws169-merged-${VERSION}.bin for USB. The angles are signed for the board's clip; the panel applies NODE SIGN only.`,
       `1.69-Modul als Winkelmodul: Das Image startet in der Rolle ANGLE. Der Bildschirm liegt quer, aufrecht mit USB-C unten. Sein Update-Image ist rcbench-node-ws169-${VERSION}.bin (Art 8), das Merged-Image rcbench-node-ws169-merged-${VERSION}.bin gilt für USB. Die Winkel sind für den Clip der Platine vorzeichenbehaftet; das Panel wendet nur NODE SIGN an.`,
     ),
-    when: all(ANODE, { opt: 'anodeBoard', is: 'ws169a' }), src: repo('docs/Nodes-angle.md', 14, 'each board\'s sign (`NC_ANG_SIGN`'),
+    when: all(ANODE, { opt: 'anodeBoard', is: 'ws169a' }), src: repo('docs/Nodes-angle.md', 14, 'node\'s mount: '),
   },
   {
     id: 'node-angle-charger', kind: 'note',
