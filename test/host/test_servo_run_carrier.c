@@ -146,6 +146,29 @@ TEST_CASE(a_stop_anywhere_in_a_run_that_writes_switches_the_5v_off_for_good)
     }
 }
 
+/* The panel's STOP, latched for 3s and lifted, on the same grid and in a
+ * run that writes, where it refuses the run's LEAVE: the port is given back
+ * once it is lifted, and nothing comes on. */
+TEST_CASE(the_panels_stop_anywhere_in_a_run_gives_the_port_back)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        for (unsigned at = 0u; at < 60000u; at += at < 3600u ? 100u : 700u) {
+            CHECK(started((servo_run_kind_t)kind));
+            p5_ms(at + 1u);
+            if (hl_state() != SERVO_RUN_ST_RUNNING) {
+                break;                      /* past the run's end */
+            }
+            p5_stop(true);
+            p5_ms(3000u);
+            CHECK(!g_p5_page.drive);
+            CHECK(!ra.armed);
+            p5_stop(false);
+            off_for_good((servo_run_kind_t)kind, at);
+            p5_done();
+        }
+    }
+}
+
 /* STOP RUN on RUDDER AUTO's own screen and on LIMIT RUN's, and another
  * SERVO screen 100ms later: no screen of SERVO takes the OFF back. */
 TEST_CASE(a_servo_screen_entered_after_stop_run_keeps_the_5v_off)
@@ -270,6 +293,7 @@ int main(void)
 {
     RUN(a_stop_anywhere_in_the_session_switches_the_5v_off_for_good);
     RUN(a_stop_anywhere_in_a_run_that_writes_switches_the_5v_off_for_good);
+    RUN(the_panels_stop_anywhere_in_a_run_gives_the_port_back);
     RUN(a_servo_screen_entered_after_stop_run_keeps_the_5v_off);
     RUN(a_servo_screen_entered_in_a_run_leaves_the_5v_off);
     RUN(a_release_after_a_finished_run_switches_the_5v_off);

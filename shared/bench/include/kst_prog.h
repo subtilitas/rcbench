@@ -1542,7 +1542,8 @@ bool kst_prog_connecting(const kst_prog_t *p);
  * read of a servo that keeps its supply run to their end: the IOmcu takes no
  * LEAVE after a read that was cut.  Where it owes a read all the same, a
  * READ_ALL goes first, and after one that failed the supply goes off and
- * stays off.  With STOP latched nothing is asked for.
+ * stays off.  With STOP latched nothing is asked for, and the time below
+ * begins with its reset.
  * It ends after KST_PROG_LET_GO_TRIES operations or KST_PROG_LET_GO_MS, and
  * with any operation asked for since.
  *
@@ -1551,6 +1552,14 @@ bool kst_prog_connecting(const kst_prog_t *p);
  *            the session at the IOmcu.
  */
 void kst_prog_give_up(kst_prog_t *p, bool cut);
+/**
+ * @brief The session of a run that is over leaves its port: once what runs
+ *        has ended and no STOP is latched, as a CONNECT given up leaves it
+ *        (kst_prog_give_up()), and nothing is aborted.  A port already in
+ *        PWM or on its way there is left alone.
+ * @param p The programmer state.
+ */
+void kst_prog_leave_idle(kst_prog_t *p);
 /** @brief The operations a CONNECT given up asks for, at most. */
 #define KST_PROG_LET_GO_TRIES 4u
 /** @brief How long a CONNECT given up tries to let its port go, ms. */

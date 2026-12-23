@@ -145,6 +145,11 @@ void kst_panel_leave(void);
  */
 bool kst_panel_servo_left(void);
 
+/** @brief A run was stopped inside its session: the port is left once
+ *         nothing runs on it and no STOP is latched (kst_prog_leave_idle()).
+ *         A CONNECT on its way is kst_panel_servo_left()'s. */
+void kst_panel_run_stopped(void);
+
 /**
  * @brief SERVO is shown again: a CONNECT it was left in that still runs
  *        goes on.

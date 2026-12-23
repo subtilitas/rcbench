@@ -9,6 +9,8 @@ history is in git.
 - LIMIT RUN and RUDDER AUTO: a run stopped while the servo programmer enters or reads ends
   that session. The programmer's power cycle switched the servo's 5V on again after a stop 1.1s
   to 1.5s into the run, and the port stayed in programming with ARM refused.
+  A STOP inside a later KST/Chaservo session gives the port back once the STOP is reset;
+  RESTORE is offered after CONNECT and READ ALL.
 - Safety: a servo node's Bluetooth keys are written to the panel's flash only on a bench that
   stands still. `Pair node`, `Forget bond` and UNBIND are refused with an alert while ARMED or
   a supply is on, and ARM, OUTPUT ON and PROG 5V ON are refused while a pairing runs. The

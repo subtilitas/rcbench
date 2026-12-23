@@ -208,6 +208,32 @@ TEST_CASE(a_stop_anywhere_in_the_session_gives_the_node_port_back)
     }
 }
 
+/* The panel's STOP, latched for 3s and lifted, on a grid over the run: the
+ * node's port is given back and the pin stays quiet. */
+TEST_CASE(the_panels_stop_anywhere_in_a_run_gives_the_node_port_back)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        for (uint32_t at = 0u; at < 40000u; at += at < 3600u ? 200u : 900u) {
+            CHECK(started((servo_run_kind_t)kind, 6u));
+            run_for(at + 10u);
+            if (hl_state() != SERVO_RUN_ST_RUNNING) {
+                break;
+            }
+            run_stop(true);
+            run_for(3000u);
+            run_stop(false);
+            run_for(10000u);
+            if (kst_port_state(&run.page) != LINK_KST_PWM) {
+                T_FAIL("kind %d stopped at %ums: port %d, model %d", kind,
+                       (unsigned)at, (int)kst_port_state(&run.page),
+                       (int)kst_prog_state(kst_panel_model()));
+            }
+            quiet(6u);
+            given_back();
+        }
+    }
+}
+
 /* A SERVO screen entered in the caller's place, on a 100ms grid over the
  * read session and in the run after it: 10s later the node's rail off, the port in
  * PWM and the person's values back. */
@@ -369,6 +395,7 @@ int main(void)
     RUN(a_node_that_cannot_run_is_on_the_list_and_gets_no_card);
     RUN(no_node_is_armed_without_the_callers_hold);
     RUN(a_stop_anywhere_in_the_session_gives_the_node_port_back);
+    RUN(the_panels_stop_anywhere_in_a_run_gives_the_node_port_back);
     RUN(a_servo_screen_entered_in_a_run_gives_the_node_port_back);
     RUN(rudder_auto_on_a_node_port_ends_quiet_from_every_phase);
     RUN(limit_run_on_a_node_port_ends_quiet_from_every_phase);

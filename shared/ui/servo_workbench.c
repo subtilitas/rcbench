@@ -121,6 +121,7 @@ bool prog_servo_left(void)
 
 void prog_run_stopped(void)
 {
+    kst_panel_run_stopped();
     const bool connecting = prog_servo_left();
     if (lim_no_pd()) {
         /* The run's OFF is asked (svs_run_off()): the node's rail, or the

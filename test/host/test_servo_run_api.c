@@ -43,6 +43,9 @@ static void caller_up(void)
     run_probe(&person);
 }
 
+/** @brief LIMIT RUN is to program (SEARCH+PROG). */
+static bool to_program;
+
 /** @brief A configuration of @p kind for the rig's port. */
 static servo_run_cfg_t cfg_of(servo_run_kind_t kind)
 {
@@ -65,6 +68,7 @@ static servo_run_cfg_t cfg_of(servo_run_kind_t kind)
      * servo's own pulses. */
     c.profile = (servo_run_profile_t){ true, 0u, 1000u, 1500u, 2000u, 50u };
     if (kind == SERVO_RUN_LIMIT) {
+        c.program = to_program;
         c.profile.min_us = 800u;
         c.profile.max_us = 2200u;
     }
@@ -722,6 +726,38 @@ TEST_CASE(a_stop_anywhere_in_the_session_switches_the_pd_mini_off_for_good)
     }
 }
 
+/* The panel's STOP, latched for 3s or 15s and lifted, on a grid over a run
+ * that writes: the PD mini off, the port given back once it is lifted, the
+ * next configuration taken. */
+TEST_CASE(the_panels_stop_anywhere_in_a_run_gives_the_port_back)
+{
+    to_program = true;
+    for (int kind = 0; kind < 2; ++kind) {
+        for (uint32_t at = 0u; at < 60000u; at += at < 3600u ? 100u : 700u) {
+            CHECK(started((servo_run_kind_t)kind));
+            ra_ms(at + 1u);
+            if (hl_state() != SERVO_RUN_ST_RUNNING) {
+                break;                      /* past the run's end */
+            }
+            rig_stop(true);
+            servo_screen_cancel_arm();
+            ra_ms((at / 100u) % 2u == 0u ? 3000u : 15000u);
+            CHECK(!g_rig.sup_on);
+            CHECK(!ra.armed);
+            rig_stop(false);
+            ra_ms(8000u);
+            if (kst_prog_state(M) != KST_PROG_PWM || g_rig.sup_on) {
+                T_FAIL("kind %d stopped at %ums: programmer %d, supply %d",
+                       kind, (unsigned)at, (int)kst_prog_state(M),
+                       g_rig.sup_on);
+            }
+            CHECK_EQ(hl_state(), SERVO_RUN_ST_DONE);
+            given_back();
+        }
+    }
+    to_program = false;
+}
+
 /* One owner of the outputs: under the hold's steps and the run neither a
  * second start nor a second configuration is taken, and the first run goes
  * on. */
@@ -1027,6 +1063,7 @@ int main(void)
     RUN(rudder_auto_ends_safe_from_every_phase);
     RUN(limit_run_ends_safe_from_every_phase);
     RUN(a_stop_anywhere_in_the_session_switches_the_pd_mini_off_for_good);
+    RUN(the_panels_stop_anywhere_in_a_run_gives_the_port_back);
     RUN(a_second_start_while_one_runs_is_refused);
     RUN(a_servo_screen_entered_ends_the_callers_run);
     RUN(a_servo_screen_entered_in_a_run_leaves_the_pd_mini_off);

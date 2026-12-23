@@ -236,6 +236,13 @@ bool kst_panel_servo_left(void)
     return on_way && here;
 }
 
+void kst_panel_run_stopped(void)
+{
+    if (!kst_prog_connecting(&k.prog) && kst_panel_holds_port()) {
+        kst_prog_leave_idle(&k.prog);
+    }
+}
+
 void kst_panel_servo_entered(void)
 {
     kst_prog_take_up(&k.prog);
