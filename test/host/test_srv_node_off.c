@@ -279,7 +279,8 @@ TEST_CASE(an_off_asked_again_in_flight_counts_from_the_answer)
         rail_off(&g, 0x10Eu);
         rail_on(&g, late != 0u ? 1100u : 500u);
         /* The next OFF stays without an answer for now. */
-        while (g.c.wr_op != RCNODE_OP_SRV_POWER) {
+        for (unsigned i = 0; i < 100u && g.c.wr_op != RCNODE_OP_SRV_POWER;
+             ++i) {
             g.wr_delay = !g.c.off_wait || g.now - g.c.off_ms == SRV_OFF_RETRY_MS - 1u
                              ? 100000u : 0u;
             rail_on(&g, 1u);
@@ -404,18 +405,69 @@ TEST_CASE(the_last_of_the_most_offs_waits_for_its_turn)
 {
     static rig_t g;
     up(&g);
+    /* Twice: each lot of OFFs has its own STOP and SAFE. */
+    for (unsigned lot = 0; lot < 2u; ++lot) {
+        rail_on(&g, 1000u);
+        clear_writes(&g);
+        g.wr_delay = 900u;
+        panel_stops(&g);
+        CHECK(srv_node_safe(&g.c));
+        all_off(&g);
+        CHECK(srv_node_source(&g.c, RCNODE_SPT_PORTS, RCNODE_SSRC_OFF));
+        rail_on(&g, 14u * 900u);
+        CHECK_EQ(g.c.offs_late, 0u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 10u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SOURCE, 0u), 1u);
+        CHECK_EQ(g.c.off_seen, 0u);
+        CHECK_EQ(g.c.off_stops, 0u);
+        g.wr_delay = 0u;
+    }
+}
+
+/* Failed OFFs take turns: one that passes at its second try is taken beside
+ * one that never does, and a new one goes before both. */
+TEST_CASE(failed_offs_take_turns_and_a_new_one_goes_first)
+{
+    static rig_t g;
+    up(&g);
+    run(&g, 60u);
+    g.off_st = 0x10Eu;
+    g.off_only = 0x0111u;
+    CHECK(srv_node_port(&g.c, 0u, false));
+    CHECK(srv_node_port(&g.c, 4u, false));
+    CHECK(srv_node_port(&g.c, 8u, false));
+    for (unsigned i = 0; i < 200u && g.off_tries < 3u; ++i) {
+        rail_on(&g, 1u);                    /* S1, S5, S9 */
+    }
+    CHECK_EQ(g.off_tries, 3u);
     clear_writes(&g);
+    CHECK(srv_node_port(&g.c, 6u, false));
+    for (unsigned i = 0; i < 100u && writes_of(&g, RCNODE_OP_SRV_POWER, 0u) == 0u;
+         ++i) {
+        rail_on(&g, 1u);
+    }
+    /* S7 before the failed ones; the first of them goes in the same step. */
+    CHECK_EQ(g.off_tries, 4u);
+    g.off_only = 0x0001u;
+    rail_on(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 3u);
+    CHECK_EQ(g.c.off_seen, 0x0001u);
+}
+
+/* Asked again while in flight, the second waits its turn as a new one. */
+TEST_CASE(an_off_asked_again_in_flight_waits_as_a_new_one)
+{
+    static rig_t g;
+    up(&g);
+    run(&g, 60u);
     g.wr_delay = 900u;
-    panel_stops(&g);
-    CHECK(srv_node_safe(&g.c));
-    all_off(&g);
-    CHECK(srv_node_source(&g.c, RCNODE_SPT_PORTS, RCNODE_SSRC_OFF));
-    rail_on(&g, 12u * 900u + 50u);
-    CHECK_EQ(g.c.offs_late, 0u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 10u);
-    rail_on(&g, 900u);
-    CHECK_EQ(g.c.offs_late, 0u);
-    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SOURCE, 0u), 1u);
+    CHECK(srv_node_rail(&g.c, false));
+    CHECK(srv_node_port(&g.c, 0u, false));
+    step(&g);
+    CHECK_EQ(g.c.wr_op, RCNODE_OP_SRV_POWER);
+    CHECK(srv_node_rail(&g.c, false));
+    rail_on(&g, 4u * 900u);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);
     CHECK_EQ(g.c.off_seen, 0u);
 }
 
@@ -527,9 +579,10 @@ TEST_CASE(a_safe_that_fails_holds_the_keepalive_and_not_the_off)
     CHECK_EQ(g.nw, 1u);
     CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_POWER);
     CHECK_EQ(g.w[0].pw_what, RCNODE_SPT_RAIL);
-    while (!g.c.safe_wait) {
+    for (unsigned i = 0; i < 100u && !g.c.safe_wait; ++i) {
         rail_on(&g, 1u);
     }
+    CHECK(g.c.safe_wait);
     const unsigned tries = g.safe_tries;
     CHECK(srv_node_safe(&g.c));
     step(&g);
@@ -697,6 +750,8 @@ int main(void)
     RUN(nothing_drives_while_an_off_is_late);
     RUN(offs_in_turn_on_a_slow_link_are_no_error);
     RUN(the_last_of_the_most_offs_waits_for_its_turn);
+    RUN(failed_offs_take_turns_and_a_new_one_goes_first);
+    RUN(an_off_asked_again_in_flight_waits_as_a_new_one);
     RUN(stops_and_safes_renew_the_time_twice);
     RUN(one_off_that_fails_holds_no_other_back_and_is_named_alone);
     RUN(a_stop_that_fails_lets_the_off_and_the_stop_flag_go);
