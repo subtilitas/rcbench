@@ -2651,8 +2651,8 @@ UI_TEXT(BA_YES_DOES, 67,
     "YES opens UPDATES. Only the 2s hold there installs the image.",
     "JA öffnet UPDATES. Erst 2s Halten dort installiert das Image.")
 UI_TEXT(BA_NO_DOES, 67,
-    "NO is stored. SETUP > IOMCU asks again.",
-    "NEIN wird gespeichert. SETUP > IOMCU fragt erneut.")
+    "NO is stored. IOMCU on SETUP asks again.",
+    "NEIN wird gespeichert. IOMCU unter SETUP fragt erneut.")
 UI_TEXT(BA_X_DOES, 67,
     "X closes the question until the next panel start.",
     "X schließt die Frage bis zum nächsten Start des Panels.")
@@ -2663,8 +2663,8 @@ UI_TEXT(BA_NO, 0,
     "NO",
     "NEIN")
 UI_TEXT(BA_SAID_NO, 94,
-    "NO is stored. To ask again: SETUP > IOMCU.",
-    "NEIN ist gespeichert. Erneut fragen: SETUP > IOMCU.")
+    "NO is stored. IOMCU on SETUP asks again.",
+    "NEIN ist gespeichert. IOMCU unter SETUP fragt erneut.")
 /* The notice of a screen the logic analyser image keeps shut, in the
  * alert band. */
 UI_TEXT(IOM_SHUT, 94,
