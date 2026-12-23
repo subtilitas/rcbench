@@ -16,7 +16,7 @@ Tap SAVE to store the language in NVS (non-volatile storage).
 | labels, setting names and their help, alerts in the band, warning panels, refusal notes, the splash's details | the terms listed under [Terms that stay English](#terms-that-stay-english) |
 | the servo test's TXT (plain text) report, in the language selected when the run starts | the servo test's CSV (comma-separated values) file: its header and the words in its rows (`test`, `phase`, `mode`), so tools read every run alike |
 | the stick programmer's notes and refusals, and an ESC profile's family and manual steps where the profile gives them in German (`family_de`, `action_de`) | the ESC (electronic speed controller) profile names, items and values as given in the manuals |
-| | firmware parameter names and values, as shown in the corresponding configurators |
+| | firmware parameter names and values, as shown in the corresponding configurators; the switches and the direction of a YGE ESC are translated |
 | | the console log |
 
 Current limitations:
@@ -61,7 +61,9 @@ manual beside the bench.
   PAUSE, the control, stays English.
 - The screen titles: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BATTERY, BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
-  PANEL UPDATE, and SERVO's LIVE, SWEEP, TEST and LIMIT RUN. The run itself
+  PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
+  IOMCU, PLANE, KST, HITEC, and SERVO's LIVE, SWEEP, TEST, LIMIT RUN, RUDDER and
+  RUDDER AUTO. The run itself
   is the Endlagenlauf in German prose. The titles of the bus fault screen are translated:
   CAN BUS FAULT is CAN-BUS-FEHLER and LINK LOST is VERBINDUNG VERLOREN. A tile, a tab of LOGS' strip and the
   band of the screen it opens carry the same word. A note that names a screen names it by its
@@ -74,6 +76,13 @@ manual beside the bench.
 - The bench's state words, short enough for their place: SAFE and ARMED on
   the status band. ARM and DISARM are
   the buttons; SAFE and ARMED are the states.
+- SERVO NODE's tabs PASS, LOG, TEST and BUS, its sources PASS-THROUGH and
+  BENCH, its column heads CH, PORT, DIFF and FRAMES, VIN, GLITCHES, and the
+  rail's states and trip reasons as the IOmcu's registers name them (RUN,
+  RAMP, FAULT, CRIT S4). The other tabs and heads are German: KANÄLE,
+  VERSORGUNG, GRAFIK, QUELLE, VERPASST, ZUSTAND, SPANN.
+- YGE's parameter names, among them DIRECTION, F3C AUTOROTATION, KEEP MAH
+  and BEC UP TO 12V. Their values are German: EIN, AUS, NORMAL, UMGEKEHRT.
 - The field's own terms: Failsafe, Brown-out, Timing, Endpoint, Live,
   Online, Touch, Display, Pin, Slot, Slice, Pad, Resync, Bad tail, tx err,
   rx err, bus err, Frame, Upload, Build.
@@ -145,6 +154,13 @@ One German word per English concept, on every screen and in the report.
 | pass, fail, aborted (a verdict) | bestanden, nicht bestanden, abgebrochen |
 | FAULT (a state) | FEHLER |
 | ON, OFF | EIN, AUS |
+| NORMAL, REVERSED (a direction) | NORMAL, UMGEKEHRT |
+| SOURCE (of a servo node's channel) | QUELLE |
+| POWER (SERVO NODE's tab: the feed of the ports), power, feed (of a servo or ESC) | VERSORGUNG, Versorgung |
+| POWER (watts, and the power node's role) | LEISTUNG |
+| VOLT (a column head) | SPANN. |
+| MISSED (pulses) | VERPASST |
+| LINKED, PANEL LOST (the servo node's view of the panel) | VERBUNDEN, PANEL WEG |
 | beep | Piepton |
 | item, value (of an ESC menu) | Punkt, Wert |
 | entry (into an ESC menu), power-up | Einstieg, Einschalten |
@@ -162,7 +178,7 @@ One German word per English concept, on every screen and in the report.
 | access code | Zugangscode |
 | upload, download | hochladen, herunterladen |
 | firmware (a file), install, download (the panel update's hold) | Firmware, installieren, laden |
-| plot, table | Grafik, Tabelle |
+| plot, graph, table | Grafik, Tabelle |
 | simulated, modelled (computed by the panel) | simuliert |
 | model (an aircraft, an ESC product) | Modell |
 | protocol page (of the link) | Page |
@@ -307,7 +323,8 @@ UTF-8. The Wi-Fi page is drawn by the browser and is not held to it; a
    `6.00V`, `%ums`, `%.2fV`, `100%`, `180°`. A word after a number keeps its
    space: `3 servos`.
 4. Run the host suite, `python3 tools/render_ui.py --fit`,
-   `python3 tools/check_formats.py`, `python3 tools/check_units.py --check`
+   `python3 tools/check_formats.py`, `python3 tools/check_texts.py --check`,
+   `python3 tools/check_units.py --check`
    and `python3 tools/check_docs.py`.
    `test_text` fails on an entry without German, on a German format that
    converts other arguments than its English, on a string wider than its
@@ -388,7 +405,7 @@ pages, supply commands and board markings that share a word with a label.
 
 ## Adding a language
 
-A language is one more column in every entry of the table: 6,241 entries
+A language is one more column in every entry of the table: 6,274 entries
 with an ID and 141 options, 10 of them with an empty English.
 
 1. Add the column to every entry of `shared/text/include/ui_text.def`, and

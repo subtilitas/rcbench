@@ -77,7 +77,7 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 | Bildschirm | An einem Modulport | Regeln |
 | --- | --- | --- |
 | SERVO-Hub, letzte Kachel | öffnet SERVO NODE; grau mit `KEIN SERVOMODUL GEBUNDEN` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
-| SERVO NODE | 7 Reiter: KANÄLE, PASS, POWER, GRAPH, LOG, TEST, BUS. Die Schiene, die Ports, die Quelle jedes Kanals, der Kanalstrom, das Log `RSRVnnn.CSV` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
+| SERVO NODE | 7 Reiter: KANÄLE, PASS, VERSORGUNG, GRAFIK, LOG, TEST, BUS. Die Schiene, die Ports, die Quelle jedes Kanals, der Kanalstrom, das Log `RSRVnnn.CSV` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
 | SERVO NODE > TEST | der automatische Test von bis zu 9 Servos in einem Lauf an der Schiene des Moduls; `NTESTnnn.CSV` und `.TXT` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
 | SERVO NODE > BUS | was jede der 9 Leitungen trägt; öffnet die Programmierer an einem Port; `2s HALTEN: ALLE 9 LESEN` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
 | PORT-Liste von SERVO | `MODUL S1` bis `MODUL S9`, solange Servomodul eingeschaltet ist | [Bildschirme, Servo](Screens-de.md#servo), [Servo](Servo-de.md#ports-des-servomoduls-als-ziel) |
@@ -95,13 +95,13 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 | Aufgabe | Am Panel | Am Modul |
 | --- | --- | --- |
 | Einen Modulport binden | OUTPUTS, Segment `SERVOMODUL`, ein Tippen auf S1 bis S9, das Modul SAFE | das Halten der ACCEPT-Karte |
-| LIVE, SWEEP oder RUDDER | Ziel `MODUL S3`; SOURCE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO NODE > POWER, 2s Halten); 2s Halten von ARM | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
-| LIMIT RUN oder RUDDER AUTO | Ziel `MODUL S3`; SOURCE BENCH für den Port (SERVO NODE > CHANNELS); `PROG-PORT` für den Port angehakt statt SERVO PWM (OUTPUTS, Segment `SERVOMODUL`); die Schiene des Moduls bei 4.90 bis 5.10V (SERVO NODE > POWER); `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf |
+| LIVE, SWEEP oder RUDDER | Ziel `MODUL S3`; QUELLE BENCH für den Port (Tippen auf die Zeile PORT); Schiene und Port des Moduls ein (SERVO NODE > VERSORGUNG, 2s Halten); 2s Halten von ARM | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
+| LIMIT RUN oder RUDDER AUTO | Ziel `MODUL S3`; QUELLE BENCH für den Port (SERVO NODE > KANÄLE); `PROG-PORT` für den Port angehakt statt SERVO PWM (OUTPUTS, Segment `SERVOMODUL`); die Schiene des Moduls bei 4.90 bis 5.10V (SERVO NODE > VERSORGUNG); `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; ein Halten der RUN-Karte für den ganzen Lauf |
 | TEST von bis zu 9 Servos | SERVO NODE > TEST, `2s HALTEN: ARM + START` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält; das Halten der ARM-Karte binnen 10s |
 | Ein KST- oder Hitec-Servo lesen oder schreiben | `PROG-PORT` für den Port angehakt (OUTPUTS, Segment `SERVOMODUL`); Ziel `MODUL S3`, CONNECT | das Halten der ACCEPT-Karte |
 | Einen ESC programmieren | Seite ESC wire oder YGE von PROGRAM, PORT `MODUL S3`, 2s Halten von CONNECT | das Halten der ACCEPT-Karte |
 | Alle 9 Servos lesen | SERVO NODE > BUS, `2s HALTEN: ALLE 9 LESEN` | das Halten der ACCEPT-Karte, wenn die Verbindung keine hält |
-| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO NODE, oder ARM Modul in SETUP > WIRELESS > SERVOMODUL; dann die EIN von POWER, 2s Halten | das Halten der ARM-Karte binnen 10s |
+| Das Durchreichen des Moduls, Schiene und Ports von Hand | `2s HALTEN: ARM MODUL` auf SERVO NODE, oder ARM Modul in SETUP > WIRELESS > SERVOMODUL; dann die EIN von VERSORGUNG, 2s Halten | das Halten der ARM-Karte binnen 10s |
 
 Die EIN von SERVO NODE (SCHIENE EIN, das EIN eines Ports, das Anheben des
 Sollwerts) gelten nur auf einer Verbindung, auf der die Karte des Moduls

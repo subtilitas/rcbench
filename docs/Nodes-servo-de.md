@@ -1240,7 +1240,7 @@ BINNEN 10s`, wenn die Karte öffnet, und `ARM AM SERVOMODUL NICHT
 BESTÄTIGT: ES BLEIBT SAFE`, wenn sie ohne Halten schließt. Das Modul
 nimmt die Verbindung des Panels erst mit einem auf seiner Karte
 gehaltenen ARM oder ACCEPT an, oder einem ARM ohne die Karte: bis dahin
-liest MODULVERBINDUNG `LINKED, ERST ARM`, und der Heartbeat bleibt aus.
+liest MODULVERBINDUNG `VERBUNDEN OHNE ARM`, und der Heartbeat bleibt aus.
 Auch das Halten STOP und PANEL LOST des Moduls endet nur mit einem
 solchen ARM oder Halten; nach jedem Stopp läuft der Heartbeat des Moduls
 also erst nach einem Halten am Modul wieder, oder nach ARM MODUL auf

@@ -17,7 +17,7 @@ Einstellungen im NVS (Non-Volatile Storage) ab.
 | Beschriftungen, Namen und Hilfetexte der Einstellungen, Alarme im Band, Warnfelder, Ablehnungshinweise, die Details des Splash | die Begriffe unter [Begriffe, die Englisch bleiben](#begriffe-die-englisch-bleiben) |
 | der TXT-Bericht (reiner Text) des Servotests, in der Sprache beim Start des Laufs | die CSV-Datei (Comma-Separated Values) des Servotests: Kopfzeile und die Wörter in ihren Zeilen (`test`, `phase`, `mode`), damit Werkzeuge jeden Lauf gleich lesen |
 | die Hinweise und Ablehnungen der Stick-Programmierung, und die Familie und die Handgriffe eines ESC-Profils, wo das Profil sie auf Deutsch nennt (`family_de`, `action_de`) | Namen, Punkte und Werte der Profile des ESC (Electronic Speed Controller), die aus den Anleitungen stammen |
-| | die Parameternamen des Programmers und ihre Werte, die der Firmware gehören, wie ihre Konfiguratoren sie zeigen |
+| | die Parameternamen des Programmers und ihre Werte, die der Firmware gehören, wie ihre Konfiguratoren sie zeigen; die Schalter und die Drehrichtung eines ESC von YGE sind übersetzt |
 | | das Konsolen-Log |
 
 Aktuelle Einschränkungen:
@@ -63,7 +63,9 @@ passen.
   Bedienung und heißt PAUSIERT; PAUSE, die Bedienung, bleibt Englisch.
 - Die Seitentitel: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BATTERY, BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
-  PANEL UPDATE, und LIVE, SWEEP, TEST und LIMIT RUN von SERVO. Der Lauf selbst
+  PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
+  IOMCU, PLANE, KST, HITEC, und LIVE, SWEEP, TEST, LIMIT RUN, RUDDER und RUDDER AUTO
+  von SERVO. Der Lauf selbst
   heißt im deutschen Fließtext Endlagenlauf. Die Titel der Busfehler-Seite sind übersetzt: CAN BUS FAULT
   heißt CAN-BUS-FEHLER und LINK LOST heißt VERBINDUNG VERLOREN. Eine Kachel, ein Tab des Streifens von LOGS und das Band des
   Bildschirms, den sie öffnet, tragen dasselbe Wort. Ein Hinweis, der eine
@@ -76,6 +78,14 @@ passen.
 - Die Zustandswörter des Prüfstands, kurz genug für ihren Platz: SAFE und
   ARMED im Statusband. ARM und DISARM sind
   die Tasten, SAFE und ARMED die Zustände.
+- Die Tabs PASS, LOG, TEST und BUS von SERVO NODE, seine Quellen
+  PASS-THROUGH und BENCH, die Spaltenköpfe CH, PORT, DIFF und FRAMES, VIN,
+  GLITCHES, und die Zustände und Auslösegründe der Schiene, wie die Register
+  des IOmcu sie nennen (RUN, RAMP, FAULT, CRIT S4). Die übrigen Tabs und
+  Köpfe sind deutsch: KANÄLE, VERSORGUNG, GRAFIK, QUELLE, VERPASST, ZUSTAND,
+  SPANN.
+- Die Parameternamen von YGE, darunter DIRECTION, F3C AUTOROTATION, KEEP MAH
+  und BEC UP TO 12V. Ihre Werte sind deutsch: EIN, AUS, NORMAL, UMGEKEHRT.
 - Die Begriffe des Fachs: Failsafe, Brown-out, Timing, Endpoint, Live,
   Online, Touch, Display, Pin, Slot, Slice, Pad, Resync, Bad tail, tx err,
   rx err, bus err, Frame, Upload, Build.
@@ -147,6 +157,13 @@ Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
 | pass, fail, aborted (ein Urteil) | bestanden, nicht bestanden, abgebrochen |
 | FAULT (ein Zustand) | FEHLER |
 | ON, OFF | EIN, AUS |
+| NORMAL, REVERSED (eine Drehrichtung) | NORMAL, UMGEKEHRT |
+| SOURCE (eines Kanals des Servomoduls) | QUELLE |
+| POWER (der Tab von SERVO NODE: die Speisung der Ports), power, feed (eines Servos oder ESC) | VERSORGUNG, Versorgung |
+| POWER (Watt, und die Rolle des Leistungsmoduls) | LEISTUNG |
+| VOLT (ein Spaltenkopf) | SPANN. |
+| MISSED (Pulse) | VERPASST |
+| LINKED, PANEL LOST (die Sicht des Servomoduls auf das Panel) | VERBUNDEN, PANEL WEG |
 | beep | Piepton |
 | item, value (eines ESC-Menüs) | Punkt, Wert |
 | entry (in ein ESC-Menü), power-up | Einstieg, Einschalten |
@@ -164,7 +181,7 @@ Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
 | access code | Zugangscode |
 | upload, download | hochladen, herunterladen |
 | firmware (eine Datei), install, download (das Halten des Panel-Updates) | Firmware, installieren, laden |
-| plot, table | Grafik, Tabelle |
+| plot, graph, table | Grafik, Tabelle |
 | simulated, modelled (vom Panel berechnet) | simuliert |
 | model (ein Flugmodell, ein ESC-Produkt) | Modell |
 | protocol page (des Links) | Page |
@@ -319,7 +336,8 @@ nicht. Ein deutscher Eintrag `NULL` zeigt auch dort sein Englisch
    `6.00V`, `%ums`, `%.2fV`, `100%`, `180°`. Ein Wort nach einer Zahl behält
    sein Leerzeichen: `3 Servos`.
 4. Führe die Host-Suite, `python3 tools/render_ui.py --fit`,
-   `python3 tools/check_formats.py`, `python3 tools/check_units.py --check`
+   `python3 tools/check_formats.py`, `python3 tools/check_texts.py --check`,
+   `python3 tools/check_units.py --check`
    und `python3 tools/check_docs.py` aus. `test_text` schlägt fehl bei einem Eintrag ohne Deutsch, bei
    einem deutschen Format, das andere Argumente wandelt als sein Englisch,
    bei einem Text, der breiter ist als seine angegebenen Zellen, bei einem
@@ -408,7 +426,7 @@ ein Wort mit einer Beschriftung der Oberfläche teilen.
 
 ## Eine Sprache hinzufügen
 
-Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.241
+Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.274
 Einträge mit ID und 141 Optionen, 10 davon mit leerem Englisch.
 
 1. Ergänze die Spalte in jedem Eintrag von `shared/text/include/ui_text.def`

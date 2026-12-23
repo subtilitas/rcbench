@@ -454,6 +454,25 @@ ENGLISH_QUOTES = {
     ("Nodes-servo-de.md", "RAIL OFF"),
     ("Nodes-servo-de.md", "PORT OFF"),
     ("Nodes-servo-de.md", "ENGLISH"),
+    # The STREAM frame's fields and the console's `srv` line, named as the
+    # wire names them.
+    ("Nodes-servo-de.md", "LINKED"),
+    ("Nodes-servo-de.md", "PANEL LOST"),
+    ("Nodes-servo-de.md", "ARM WAIT"),
+    ("Nodes-servo-de.md", "ARM WRITE"),
+    ("Nodes-de.md", "LINKED"),
+    ("Nodes-de.md", "PANEL LOST"),
+    ("Nodes-de.md", "ARM WAIT"),
+    ("Nodes-de.md", "ARM WRITE"),
+    # Registers of the link pages, which SERVO NODE shows in German.
+    ("Link-de.md", "SOURCE"),
+    ("Link-de.md", "MISSED"),
+    ("Link-de.md", "STATE"),
+    ("LinkEsc-de.md", "STATE"),
+    ("LinkHitec-de.md", "STATE"),
+    ("LinkKST-de.md", "STATE"),
+    ("LinkRx-de.md", "STATE"),
+    ("LinkYge-de.md", "STATE"),
     ("Link-de.md", "TARGET"),
     # The state of an ESC wire message, ESC_PROG_MSG_LEFT.
     ("EscWire-de.md", "LEFT"),

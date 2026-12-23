@@ -264,20 +264,20 @@ Das Servomodul ist die Anzeigeplatine des abgesetzten Servomoduls, ein ES3C28P n
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|
-| Servomodul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL LOST |
+| Servomodul | EIN, AUS | AUS | Bluetooth LE und die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG |
 | Modul suchen | `SUCHEN` | | Tippen öffnet [Search](#search) und sucht 10s nach Servomodulen in Reichweite, `rcbench-srv-XXXX`; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein hat |
 | Gebundenes Modul | `KEINS` oder der Name des Moduls | `KEINS` | Tippen öffnet [Search](#search) mit der Liste der letzten Suche. RESET behält das gebundene Modul |
-| Modulverbindung | `LINKED, HB EIN`, `LINKED, ERST ARM`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `LINKED, ERST ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
+| Modulverbindung | `VERBUNDEN, HB EIN`, `VERBUNDEN OHNE ARM`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `VERBUNDEN OHNE ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
 | IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | das Board hinter dem Modul und sein Link-Protokoll |
-| Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten des Moduls auf ARMED; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls wartet |
+| Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WARTET`, `ARM GESENDET`, `ARMED` | | das Schalten des Moduls auf ARMED; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene und ihre Spannung |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist |
 | Ports ein | `S1 S3`, `KEINE` | | die eingeschalteten Ports |
 | Fehler | `KEINE`, `0x0004` | | die Fehler des IOmcu |
-| ARM Modul | | | 2s halten: das Modul zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu auf ARMED, das beendet STOP oder PANEL LOST am Modul. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet das Modul sofort auf ARMED, ohne seine Karte. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gesetzt ist |
+| ARM Modul | | | 2s halten: das Modul zeigt seine ARM-Karte; 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu auf ARMED, das beendet STOP oder PANEL WEG am Modul. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`. Auf einer gebundenen Verbindung bei APP MODE ein des Moduls schaltet das Modul sofort auf ARMED, ohne seine Karte. Gesperrt ohne Zustand vom Modul und solange am Panel ein STOP gesetzt ist |
 | SAFE Modul | | | Tippen: das Modul auf SAFE |
 
-`--`: 500ms kein Zustand vom Modul. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVOMODUL BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `LINKED`, `STANDALONE`, `PANEL LOST` oder `STOP`. Ein Modul, das verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Das Modul nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Moduls erst nach dem Halten von ARM Modul und dem Halten am Modul wieder; SAFE Modul lässt es danach bei SAFE.
+`--`: 500ms kein Zustand vom Modul. Das Wort des Eintrags nennt zuerst, was ein ist: `ARMED` in Rot, `AM SERVOMODUL BESTÄTIGEN`, `SCHIENE EIN` und `PORTS EIN` in Gelb, dann `VERBUNDEN`, `STANDALONE`, `PANEL WEG` oder `STOP`. Ein Modul, das verloren geht, während ein Ausgang ein war, ist ein Fehler: der Prüfstand geht auf SAFE, alle Ausgänge aus, `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE AUS`. Das Modul nimmt die Verbindung des Panels erst mit einem auf seinem eigenen Bildschirm gehaltenen ARM an; nach einem STOP läuft der Heartbeat des Moduls erst nach dem Halten von ARM Modul und dem Halten am Modul wieder; SAFE Modul lässt es danach bei SAFE.
 
 ## Der Etikettendrucker
 

@@ -12,6 +12,7 @@
  */
 #include "greatest.h"
 
+#include "dialknob.h"
 #include "ncore_latch.h"
 
 #include <stdint.h>
@@ -477,6 +478,7 @@ TEST_CASE(a_restart_takes_a_whole_press_begun_after_the_off)
 
 TEST_CASE(every_message_fits_the_boot_face_lines)
 {
+    static const uint8_t k_lang[2] = { DK_LANG_EN, DK_LANG_DE };
     static const ncore_lmsg_t k_msgs[] = {
         NCORE_LM_WARN, NCORE_LM_ASK, NCORE_LM_EMPTY, NCORE_LM_OFF,
         NCORE_LM_ON_USB,
@@ -484,40 +486,61 @@ TEST_CASE(every_message_fits_the_boot_face_lines)
     ncore_latch_out_t o;
     ncore_latch_text_t t;
     memset(&o, 0, sizeof o);
-    CHECK(!ncore_latch_text(&o, false, &t));     /* NONE: the role's face */
+    CHECK(!ncore_latch_text(&o, false, DK_LANG_EN, &t));     /* NONE: the role's face */
     for (size_t k = 0u; k < sizeof k_msgs / sizeof k_msgs[0]; ++k) {
-        for (int touch = 0; touch < 2; ++touch) {
+        for (int n = 0; n < 4; ++n) {
+            const bool touch = (n & 1) != 0;
             o.msg = k_msgs[k];
             o.secs = 10u;
-            o.focus_off = touch != 0;
-            CHECK(ncore_latch_text(&o, touch != 0, &t));
+            o.focus_off = touch;
+            CHECK(ncore_latch_text(&o, touch, k_lang[n / 2], &t));
             CHECK(t.title != NULL && t.line1 != NULL);
+            /* Bytes, not characters: the face cuts at both. */
             CHECK(strlen(t.title) <= NCORE_LATCH_TITLE_MAX);
             CHECK(strlen(t.line1) <= NCORE_LATCH_LINE_MAX);
             CHECK(strlen(t.line2) <= NCORE_LATCH_LINE_MAX);
         }
     }
     o.msg = NCORE_LM_EMPTY;
-    CHECK(ncore_latch_text(&o, false, &t));
+    CHECK(ncore_latch_text(&o, false, DK_LANG_EN, &t));
     CHECK_STR_EQ(t.line1, "BATTERY EMPTY");
     o.msg = NCORE_LM_ON_USB;
-    CHECK(ncore_latch_text(&o, false, &t));
+    CHECK(ncore_latch_text(&o, false, DK_LANG_EN, &t));
     CHECK_STR_EQ(t.line1, "ON USB: UNPLUG");
     CHECK_STR_EQ(t.line2, "TO SWITCH OFF");
     o.msg = NCORE_LM_WARN;
-    CHECK(ncore_latch_text(&o, false, &t));
+    CHECK(ncore_latch_text(&o, false, DK_LANG_EN, &t));
     CHECK_STR_EQ(t.line1, "RELEASE NOW");
     o.msg = NCORE_LM_ASK;
     o.secs = 7u;
     o.focus_off = true;
-    CHECK(ncore_latch_text(&o, false, &t));
+    CHECK(ncore_latch_text(&o, false, DK_LANG_EN, &t));
     CHECK_STR_EQ(t.line1, "PRESS PWR: OFF");
     CHECK_STR_EQ(t.line2, "KEEP ON IN 7s");
-    CHECK(ncore_latch_text(&o, true, &t));
+    CHECK(ncore_latch_text(&o, true, DK_LANG_EN, &t));
     CHECK_STR_EQ(t.line1, "[OFF] KEEP ON");
     o.focus_off = false;
-    CHECK(ncore_latch_text(&o, true, &t));
+    CHECK(ncore_latch_text(&o, true, DK_LANG_EN, &t));
     CHECK_STR_EQ(t.line1, "OFF [KEEP ON]");
+}
+
+TEST_CASE(the_messages_are_german_on_a_german_node)
+{
+    ncore_latch_out_t o;
+    ncore_latch_text_t t;
+    memset(&o, 0, sizeof o);
+    o.msg = NCORE_LM_EMPTY;
+    CHECK(ncore_latch_text(&o, false, DK_LANG_DE, &t));
+    CHECK_STR_EQ(t.title, "LEER");
+    CHECK_STR_EQ(t.line1, "AKKU LEER");
+    CHECK_STR_EQ(t.line2, "SCHALTET AUS");
+    o.msg = NCORE_LM_ASK;
+    o.secs = 7u;
+    o.focus_off = true;
+    CHECK(ncore_latch_text(&o, true, DK_LANG_DE, &t));
+    CHECK_STR_EQ(t.title, "AUS?");
+    CHECK_STR_EQ(t.line1, "[AUS] AN LASSEN");
+    CHECK_STR_EQ(t.line2, "BLEIBT AN IN 7s");
 }
 
 TEST_CASE(dimming_and_auto_off_run_across_the_ms_clocks_wrap)
@@ -558,6 +581,7 @@ int main(void)
     RUN(on_usb_the_node_says_so_blanks_and_a_press_restarts_it);
     RUN(a_restart_takes_a_whole_press_begun_after_the_off);
     RUN(every_message_fits_the_boot_face_lines);
+    RUN(the_messages_are_german_on_a_german_node);
     RUN(dimming_and_auto_off_run_across_the_ms_clocks_wrap);
     return test_summary("ncore_latch");
 }
