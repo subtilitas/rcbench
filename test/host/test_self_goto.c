@@ -653,8 +653,7 @@ static int differ(const gfx_color_t *a)
 
 TEST_CASE(the_buttons_of_every_offer_are_grey_meanwhile)
 {
-    gfx_color_t *grey = malloc((size_t)W * H * sizeof(gfx_color_t));
-    REQUIRE_ALLOC(grey);
+    static gfx_color_t grey[W * H];
     static const ui_screen_id_t k_to[] = { SCREEN_UPDATES, SCREEN_UPD_REMIND,
                                            SCREEN_SET_LOAD };
     for (size_t i = 0u; i < sizeof(k_to) / sizeof(k_to[0]); ++i) {
@@ -690,7 +689,6 @@ TEST_CASE(the_buttons_of_every_offer_are_grey_meanwhile)
     CHECK_EQ(differ(grey), 0);
     ui_footer_settings(&cv, false, true);
     CHECK(differ(grey) > 100);
-    free(grey);
 }
 
 int main(void)

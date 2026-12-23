@@ -212,7 +212,9 @@ static __attribute__((noinline)) bool la_shut(ui_screen_id_t id)
     return false;
 }
 
-void ui_router_goto(ui_screen_id_t id)
+/* One piece: the compiler splits off the part behind the early return, and
+ * tools/stack_check.py finds the calls of a screen by this name. */
+__attribute__((noinline, noclone)) void ui_router_goto(ui_screen_id_t id)
 {
     if (id < 0 || id >= SCREEN_COUNT || id == s.current || la_shut(id)) {
         return;
