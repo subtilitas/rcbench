@@ -393,7 +393,7 @@ alle ihre Hilfeseiten auch in ARMED sichtbar.
 
 | Seite, Zustand | Hilfeseiten | Markiert |
 | --- | --- | --- |
-| SETUP, Kacheln | 2 | PANEL, SENSORS, SD CARD, WI-FI, IMU; OUTPUTS, UPDATES, WIRELESS, LAYOUT auf dem Träger, SPEICHERN |
+| SETUP, Kacheln | 2 | PANEL, SENSORS, SD CARD, WI-FI, UPDATES; OUTPUTS, WIRELESS, IOMCU, LAYOUT auf dem Träger, SPEICHERN |
 | SETUP, eine Liste | 2 | die erste ganze Zeile, der Name der Liste, ZURÜCKSETZEN; von den ganz sichtbaren Zeilen die erste, deren Wert das Ziffernfeld öffnet, sonst die erste mit Tasten: ihr `-` oder `<`, der Wert, `+` oder `>`; SPEICHERN |
 | SETUP, SENSORS und WIRELESS | 2 | wie eine Liste, zuerst der gewählte Eintrag |
 | OUTPUTS, Platinenansicht | 2 | die Fläche der Protokollliste, LETZTER SCHREIBVORGANG, PINS, die linke Taste; BELEGT, die Haltetaste zum Löschen aller Pin-Zuordnungen, wenn angeboten, die rechte Taste |
@@ -873,7 +873,7 @@ als Vibrationssensor. Die Seite öffnet sich trotzdem und verwendet ihr
 Modell.
 
 Die Markierung beschreibt die Seite insgesamt, nicht jeden einzelnen
-Messwert. RECEIVER und BATTERY tragen sie und zeigen keine Werte. SERVO
+Messwert. BATTERY trägt sie und zeigt keine Werte. SERVO
 kann ohne Markierung erscheinen und dennoch die berechneten Werte des
 Versorgungsmodells anzeigen, wenn weder ein PD mini noch ein INA3221
 aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
@@ -884,10 +884,11 @@ aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
 | SERVO | der IOmcu Servo-PWM-Ausgänge ansteuert |
 | SUPPLY | der PD mini im Abschnitt PD MINI der SUPPLY-Optionen eingeschaltet ist, unabhängig davon, was der IOmcu meldet; sonst rechnet das Panel mit seinem eigenen Netzteilmodell |
 | BALANCE | der IOmcu Vibrationsmessung meldet, oder Auswuchtmodul EIN ist und ein Modul gebunden ([Balance](Balance-de.md)), ob seine Verbindung steht oder abgerissen ist: die Kachel trägt die Marke genau dann, wenn die Seite BALANCE SIMULIERT zeigt |
-| RECEIVER, BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeiten |
+| RECEIVER | der IOmcu die Empfänger-Pages bedient: Boards 1 und 2 ab Link-Protokoll 4.51 |
+| BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeit |
 
 Der IOmcu meldet seine Capability-Bits beim Start. Antwortet kein IOmcu,
-tragen MOTOR & ESC und SERVO ebenfalls die Markierung.
+tragen MOTOR & ESC, SERVO und RECEIVER ebenfalls die Markierung.
 
 Beide Quellen der Akkumessung zählen, wie sie eingestellt sind, ob sie
 antworten oder nicht. Ein eingeschalteter INA228, der nicht

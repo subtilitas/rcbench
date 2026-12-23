@@ -1,0 +1,622 @@
+# Problems and solutions
+
+<sub>**English** · [Deutsch](Problems-de.md)</sub>
+
+Each entry starts with what the panel shows or what you see on the bench, then
+gives the cause and the steps to take. The sections follow the order in which a
+builder meets them. Texts in `code` are the panel's own.
+
+The IOmcu (input/output microcontroller) is the RP2350-CAN module. The rbmod
+carrier is the board that holds this module ([The rbmod carrier](Carrier.md)).
+
+If your problem is not here, open an
+[issue](https://github.com/subtilitas/rcbench/issues). Name the board, the
+firmware versions of the panel and the IOmcu, the steps and the exact text on
+the screen. SETUP > PANEL > About rcbench shows the versions.
+
+## Contents
+
+- [Building and power](#building-and-power)
+- [First start](#first-start)
+- [Link to the IOmcu](#link-to-the-iomcu)
+- [Updates](#updates)
+- [Servo and receiver](#servo-and-receiver)
+- [Motor and ESC](#motor-and-esc)
+- [Nodes and Bluetooth](#nodes-and-bluetooth)
+- [SD card, files and Wi-Fi](#sd-card-files-and-wi-fi)
+
+## Building and power
+
+### The display does not fit into the bench case
+
+- **What you see:** the glass meets the edge of the case window before the
+  board sits flat.
+- **Why:** the case is drawn without play. The glass sits about 0.5mm off
+  center to the board's screw holes.
+- **What to do:** do not press on a corner of the glass.
+  1. Cut off the switch on the display board with a side cutter.
+  2. Put the side with the ribbon cables into the recess in the rim.
+  3. Press the display in past the switch's place, then press in the rest.
+- **More:** [The bench enclosure's
+  display](../hardware/mechanical/README.md#the-bench-enclosures-display)
+
+### The soldering iron does not reach the pins of the module on the carrier
+
+- **What you see:** the JST PH connectors stand beside a pin row of the
+  RP2350-CAN module and are in the way of the iron.
+- **Why:** the connectors were soldered before the module.
+- **What to do:**
+  1. Solder the RP2350-CAN module first.
+  2. Solder the JST PH connectors after it.
+
+### A parts list names a capacitor of 25V 1500µF, and the carrier has no place for it
+
+- **What you see:** a filter capacitor is left over after the build.
+- **Why:** some older parts lists name it. The rbmod carrier does not use it. A
+  capacitor of this size on the supply input stops USB-C PD (Power Delivery)
+  from agreeing on 15V.
+- **What to do:** leave it out. Remove it if it is fitted on the input.
+
+### The large holes of the INA3221 board and of the USB-C trigger need a wire
+
+- **What you see:** two groups of holes on the rbmod carrier are too large for
+  a pin header.
+- **Why:** the bench's supply current and the current of the servos flow through
+  them.
+- **What to do:** use stranded wire of 1mm² to 1.5mm².
+
+### The bench case has an XT60 socket beside the USB-C input
+
+- **What you see:** two power connectors on the bottom wall of the case.
+- **Why:** only USB-C is an input. The XT60 socket carries the output of the PD
+  mini, the bench's programmable supply.
+- **What to do:**
+  1. Supply the bench through USB-C.
+  2. Use the XT60 socket to power an ESC (electronic speed controller) while
+     its settings are programmed, or as a small bench supply.
+  3. Do not connect a battery or a supply to the XT60 socket.
+
+### Two GND wires lead from the panel to the IOmcu
+
+- **What you see:** the CAN cable and the heartbeat cable each hold a GND wire.
+- **Why:** each cable carries its own return beside its signals. Both wires are
+  the same net.
+- **What to do:** fit both. One of them is enough for the function.
+
+### A meter shows a connection between pins of the carrier
+
+- **What you see:** the meter beeps or reads a low resistance on a carrier
+  without power.
+- **Why:** these readings are normal on the rbmod carrier:
+
+| Between | Reading |
+| --- | --- |
+| J7 pin 1 and pin 2 | connected: both +5V |
+| J7 pin 3 and pin 4 | connected: both GND |
+| J9 pin 1 and pin 2 | connected: both the input of the phase tap |
+| J4 pin 1 (+3.3V) and pin 4 (GND) | about 1.9kΩ, about 500Ω with the leads reversed |
+
+- **What to do:** compare your reading with the table. A direct connection
+  between J4 pin 1 and pin 4, or between J7 pin 1 and pin 3, is a short: look
+  for a solder bridge before you connect power.
+
+### A meter shows about 225kΩ between VCC_PDMINI and VIN3+ of the INA3221
+
+- **What you see:** channels 1 and 2 read a direct connection, channel 3 does
+  not.
+- **Why:** this is as designed. Channels 1 and 2 measure the servo rails, which
+  the PD mini feeds. Channel 3 measures the 5V of the programming ports, which
+  has its own converter, M7.
+- **What to do:** measure VIN3+ against the output of M7. This is a direct
+  connection. The leads of a meter read 0.1Ω to 0.2Ω by themselves.
+- **More:** [The current monitor](Carrier.md#the-current-monitor)
+
+### `INPUT 5.1V: NEEDS 15V. CHECK THE SUPPLY VOLTAGE`
+
+- **What you see:** this line in the alert band, or a servo on J1 that does not
+  answer CONNECT.
+- **Why:** the rbmod carrier gets 5V in place of 15V. The converter of the
+  programming ports then has too little input for its 5V.
+- **What to do:**
+  1. Disconnect the bench from its supply.
+  2. Set the DIP switch of the USB-C trigger to 15V.
+  3. Use a charger or a power bank that offers 15V over USB-C PD.
+- **Limit:** the line needs a PD mini that is switched on in the settings and
+  answers. Without one there is no warning from the input.
+- **More:** [The input supply](Carrier.md#the-input-supply)
+
+### `NOT ANSWERING` or `SIMULATED: SWITCH ON IN PD MINI` on SUPPLY
+
+- **What you see:** SUPPLY's header shows one of these texts, or
+  `PD MINI NO PINS`. RECEIVER shows `PD MINI NOT ANSWERING` or
+  `NO PD MINI SET UP`.
+- **Why:** the PD mini is OFF in the settings (the default), its pins are not
+  set, its two signal wires are swapped, or the baud rates differ.
+- **What to do:**
+  1. Open SUPPLY > OPTIONS and scroll to PD MINI.
+  2. Set PD mini to ON.
+  3. Set PD mini TX to the IOmcu pin that is wired to the module's DM, and PD
+     mini RX to the pin at its DP. On the rbmod carrier both are fixed: TX
+     GPIO 7, RX GPIO 6.
+  4. Set PD mini baud to AUTO.
+  5. Tap SAVE.
+- **Check:** SUPPLY's header reads `ONLINE` and the baud rate. The output is
+  OFF after every start; this is the normal state.
+- **More:** [The PD mini's rows](Screens.md#the-pd-minis-rows)
+
+### The output voltage of the PD mini does not go higher
+
+- **What you see:** with a 5V input the set point ends at 4.3V.
+- **Why:** the PD mini only steps the voltage down. Its output stays at least
+  0.7V under its input.
+- **What to do:** feed the PD mini from a USB-C PD source with a higher voltage.
+- **More:** [Supply](Screens.md#supply)
+
+## First start
+
+### Which file belongs to my board
+
+- **What you see:** a release holds several files for the IOmcu.
+- **Why:** the pins of the boards differ, so each board has its own image.
+- **What to do:** take the file for your board. It is for the first load over
+  USB.
+
+| Board | File | In the archive |
+| --- | --- | --- |
+| RP2350-CAN module wired by hand | `rcbench-iomcu-install.uf2` | `rcbench-iomcu-vX.Y.Z.zip` |
+| the same module on the rbmod carrier | `rcbench-iomcu-rbmod-install.uf2` | `rcbench-iomcu-rbmod-vX.Y.Z.zip` |
+| rsn9 carrier | `rcbench-iomcu-rsn9-install.uf2` | `rcbench-iomcu-rsn9-vX.Y.Z.zip` |
+| panel | `rcbench-panel-merged.bin` | `rcbench-panel-p4-vX.Y.Z.zip` |
+
+- **More:** [First run: From the release
+  assets](FirstRun.md#from-the-release-assets)
+
+### The web flasher says that the browser has no Web Serial or no WebUSB
+
+- **What you see:** `This browser has neither Web Serial nor WebUSB.` or
+  one of the two lines that name only one of them.
+- **Why:** the web flasher writes through these two interfaces. It works in
+  Chrome or Edge on a desktop computer.
+- **What to do:** open the page in Chrome or Edge, or flash without a browser:
+  1. IOmcu: hold BOOTSEL while you connect its USB socket. The module shows the
+     drive `RP2350`.
+  2. Copy the install file for your board onto the drive.
+  3. Panel: write `rcbench-panel-merged.bin` with `esptool.py`. The command is
+     in [First run](FirstRun.md#from-the-release-assets).
+
+### The drive `RP2350` disappears after the copy
+
+- **What you see:** the drive closes as soon as the file is copied. Some
+  computers report a removed drive.
+- **Why:** this is the normal end of the load. The module restarts into its new
+  image.
+- **What to do:** nothing more. To check, open the IOmcu's USB port in a serial
+  terminal: it prints `rcbench-iomcu: running from slot A` every 3s.
+- **More:** [The IOmcu's partition
+  table](FirstRun.md#the-iomcus-partition-table)
+
+### On the rbmod carrier the pins can be edited, or PD mini TX and RX read -1
+
+- **What you see:** SETUP has no tile LAYOUT, and OUTPUTS shows a board in place
+  of the cells PWM01 to PWM04. The panel can also show `IOmcu has the generic
+  image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`
+- **Why:** the IOmcu runs `rcbench-iomcu`, the image for a module wired by
+  hand. With the carrier's image the pins are fixed.
+- **What to do:** load `rcbench-iomcu-rbmod-install.uf2` over USB, or without
+  opening the case:
+  1. On SUPPLY > OPTIONS, under PD MINI, set PD mini to ON, PD mini TX to
+     GPIO 7 and PD mini RX to GPIO 6.
+  2. On SETUP > SENSORS set 0x40 fitted to ON. Tap SAVE.
+  3. When both parts answer, the panel offers the carrier's image on UPDATES.
+- **Limit:** the panel recognizes the carrier only while both parts are set up
+  and answer.
+- **More:** [The generic image on the
+  carrier](Carrier.md#the-generic-image-on-the-carrier)
+
+### The panel's settings are gone after flashing over USB
+
+- **What you see:** the panel starts with its default settings, and the nodes
+  are not bound.
+- **Why:** `rcbench-panel-merged.bin` written at 0x0 also covers the part of the
+  flash that holds the settings.
+- **What to do:**
+  1. If the card holds a backup, open SETUP > SD CARD > Load settings.
+  2. Next time use the web flasher. It keeps the settings unless "Keep
+     settings" is cleared under Advanced. With `esptool.py` use `@flash_args`.
+  3. Before you flash, tap SETUP > SD CARD > Save settings. An update over
+     Wi-Fi keeps the settings.
+- **More:** [The settings backup](Screens.md#sd-card-the-settings-backup)
+
+### The IOmcu is found at one start and not at the next
+
+- **What you see:** `NO IOMCU` at some starts, with the same wiring.
+- **Why:** the supply can be too weak. On a computer's USB port or a thin cable
+  the voltage drops while the panel starts.
+- **What to do:**
+  1. On a bench wired by hand, use a charger of at least 3A at 5V and a short
+     cable for the panel.
+  2. On the rbmod carrier, set the USB-C trigger to 15V and use a charger that
+     offers 15V.
+  3. If the start still differs, follow
+     [`NO IOMCU` before the menu](#no-iomcu-before-the-menu).
+
+### `INA3221 is not responding at 0x40. A device responds at 0x41.`
+
+- **What you see:** this line in the alert band, sometimes only at some starts.
+- **Why:** the four A0 solder bridges of the DAOKAI module are open as shipped.
+  Its address then changes between 0x40 and 0x41.
+- **What to do:** close the A0 bridge to GND on the module. The address is then
+  0x40.
+- **More:** [Current
+  monitors](FirstRun.md#8-current-monitors-ina228-ina3221)
+
+### A tile of the menu reads `SIMULATED`
+
+- **What you see:** the mark stands on the tile although parts are connected.
+- **Why:** the source of that screen's values is not set up. For MOTOR & ESC
+  this is the current sensor, not the ESC. With no IOmcu on the link, MOTOR &
+  ESC, SERVO and RECEIVER are marked too.
+- **What to do:** set up the source:
+
+| Tile | Source |
+| --- | --- |
+| MOTOR & ESC | INA228 ON under SETUP > SENSORS, or under SETUP > WIRELESS a bound power node with Power node ON and INA228 source NODE |
+| SUPPLY | PD mini ON on SUPPLY > OPTIONS, under PD MINI |
+| BALANCE | Balance node ON and a node bound under SETUP > WIRELESS |
+| RECEIVER | a release newer than `v0.24.1-rc6` on panel and IOmcu, with the RP2350-CAN module |
+| BATTERY | none: no board of this release measures cells, and the screen reads `NO PACK` |
+
+- **More:** [The SIMULATED
+  mark](https://subtilitas.github.io/rcbench/help/overview.html)
+
+## Link to the IOmcu
+
+### `NO IOMCU` before the menu
+
+- **What you see:** an amber bar with `NO IOMCU` and `No IOmcu answered.` TAP TO
+  CONTINUE leads to the menu in simulation.
+- **Why:** no IOmcu answers on the CAN (Controller Area Network) bus. It has no
+  power, holds no rcbench image, or the wires do not reach it.
+- **What to do:**
+  1. With both boards off, measure between CAN H and CAN L. About 60Ω is right.
+     120Ω means that one termination is missing.
+  2. Check CAN H to CAN H, CAN L to CAN L and GND to GND. Pin 1 of the panel's
+     header H11 is 5V, not a signal.
+  3. Open the IOmcu's USB port in a serial terminal. It prints a report every
+     3s. On the rbmod carrier the module's USB socket and the carrier's +5V are
+     one net: disconnect the carrier's own supply first.
+  4. Read the report:
+
+| The IOmcu's console | Meaning |
+| --- | --- |
+| no lines, or no serial port | no image runs: load the install file again ([Which file belongs to my board](#which-file-belongs-to-my-board)) |
+| `CAN did not answer on SPI` | the CAN controller on the module does not answer: not a fault of the bus wires |
+| `rcbench-iomcu: CAN up`, `requests served` stands at 0 | nothing arrives: check the three wires |
+| `rcbench-iomcu: CAN up`, `requests served` climbs | requests arrive and the answers do not get back |
+
+- **More:** [Bringing up the link](Bringup.md#iomcu)
+
+### A red screen with test frames before the menu
+
+- **What you see:** `No test frames returned.`, `Test frames returned with
+  changed data.`, `Some test frames were lost.` or `Test frames lost without a
+  bus error.`
+- **Why:** at every start the panel sends test frames over the CAN bus. They
+  did not come back, or came back changed.
+- **What to do:**
+  1. Follow the list on the screen from the top.
+  2. Restart the panel. The test runs again.
+  3. To look at the menu meanwhile, hold HOLD 2s TO ACKNOWLEDGE. The bench runs
+     in simulation and drives no output.
+- **More:** [The bus-fault screen](Bringup.md#the-bus-fault-screen)
+
+### `ARM refused: IOmcu gets no heartbeat.`
+
+- **What you see:** the line ends with `Check wire IO28 to GPIO 3 or stop button
+  (FAULT 10).` With the setting for a stop button it reads
+  `ARM refused: HWSTOP. Release the stop button or check its wire, IO28 to GPIO 3.`
+- **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or a
+  stop button in it is pressed.
+- **What to do:**
+  1. Release the stop button.
+  2. Check the wire from IO28 on the panel's header P3 to GPIO 3 of the IOmcu.
+     On the rbmod carrier GPIO 3 is on J3.
+  3. Hold ARM again.
+- **More:** [The heartbeat wire](FirstRun.md#3-the-heartbeat-wire)
+
+### `Supply refused to switch on: IOmcu failsafe latched. Hold ARM, then DISARM.`
+
+- **What you see:** the band shows `FAULT 01`, and the supply does not switch
+  on.
+- **Why:** the link was silent for 200ms, for example while the panel restarted.
+  The IOmcu holds its failsafe until it is cleared.
+- **What to do:**
+  1. Take the propeller off and keep clear of the servos: ARM drives the
+     outputs.
+  2. Hold ARM for 2s.
+  3. Tap DISARM. A restart is not needed.
+- **More:** [Failure behaviour](Link.md#failure-behaviour)
+
+## Updates
+
+### `IOmcu cannot update over CAN. Install firmware once via USB.`
+
+- **What you see:** this line in the alert band after a start.
+- **Why:** the IOmcu's flash has no partition table. This is the case with
+  0.18.0 and older, and with an image loaded without its install file.
+- **What to do:**
+  1. Load the install file for your board once over USB
+     ([Which file belongs to my board](#which-file-belongs-to-my-board)).
+  2. Later updates come from the panel over CAN, on UPDATES.
+- **More:** [The IOmcu over CAN](FirstRun.md#the-iomcu-over-can)
+
+### `Unexpected response from GitHub.` on a panel of 0.23.18 or older
+
+- **What you see:** the check for updates ends with this line and one of the
+  lines in the table. The panel is set to TESTING.
+- **Why:** these panels cannot read the list of releases:
+
+| Second line | Cause |
+| --- | --- |
+| `The version text has an invalid format.` | a release candidate such as `v0.24.0-rc1` is among the 5 newest releases |
+| `The download is too large for the panel.` | panels of 0.21.0 to 0.23.18: the list is over 262,144 bytes |
+
+- **What to do:** install one newer release by hand:
+  1. Download `rcbench-panel-p4-vX.Y.Z.bin` and
+     `rcbench-panel-p4-vX.Y.Z.bin.sig` from the release.
+  2. Upload both on the panel's Wi-Fi page. Or flash the panel with the
+     [web flasher](https://subtilitas.github.io/rcbench/flash/).
+  3. From then on the panel finds releases by itself. The setting STABLE is not
+     affected.
+- **More:** [Updates](Screens.md#updates)
+
+## Servo and receiver
+
+### A servo on J2 of the rbmod carrier does not move
+
+- **What you see:** the list PORT on SERVO holds `OUTPUTS` and PROGP01 to
+  PROGP04. J2 is not named.
+- **Why:** `OUTPUTS` is J2, the servo outputs PWM01 to PWM04. PROGP01 to PROGP04
+  are J1.
+- **What to do:**
+  1. Open SETUP > OUTPUTS, choose SERVO PWM and tap the cell of the position,
+     PWM01 to PWM04.
+  2. Open SERVO, tap PORT and choose `OUTPUTS`.
+  3. J2 gets its power from the PD mini. Set it up
+     ([`NOT ANSWERING`](#not-answering-or-simulated-switch-on-in-pd-mini-on-supply)).
+  4. Hold ARM for 2s.
+- **More:** [Carrier: On the panel](Carrier.md#on-the-panel)
+
+### The servo test drives the wrong connector
+
+- **What you see:** the servo stands still, and another one moves.
+- **Why:** the servo tester drives either the servo outputs or one programming
+  port, never both. It keeps the choice over a restart.
+- **What to do:**
+  1. Read the PORT button on SERVO. It names what is driven, for example
+     `SERVO PWM GPIO 2`.
+  2. Move the servo's plug to that connector, or tap PORT and choose the right
+     one.
+- **More:** [The programming port](Carrier.md#the-programming-port)
+
+### PROG PORT 1 is not at the first position of J1
+
+- **What you see:** the servo is on position 1, and the panel drives another
+  position.
+- **Why:** the numbers changed with `v0.24.1-rc1`:
+
+| J1 position | GPIO | From `v0.24.1-rc1` | 0.24.0 and older |
+| --- | --- | --- | --- |
+| 1 | 0 | PROG PORT 1 | PROG PORT 4 |
+| 2 | 13 | PROG PORT 2 | PROG PORT 1 |
+| 3 | 14 | PROG PORT 3 | PROG PORT 2 |
+| 4 | 15 | PROG PORT 4 | PROG PORT 3 |
+
+- **What to do:** open SETUP > LAYOUT. It draws J1 and J2 with the names of the
+  running firmware. Seen from the front, position 1 is on the right.
+- **More:** [Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)
+
+### Which way round a servo plug goes on J1 and J2
+
+- **What you see:** three pins one above the other, without a guide for the
+  plug.
+- **Why:** the connectors are plain pin headers.
+- **What to do:** on the rbmod V2 plug the servo with its signal wire up. Signal
+  is on top, + in the middle, GND at the bottom.
+- **More:** [Connectors J1 and J2](Carrier.md#connectors-j1-and-j2)
+
+### A servo on J1 has no power
+
+- **What you see:** 0V between + and GND of J1.
+- **Why:** the 5V of the programming ports is off until a screen switches it on.
+  Leaving that screen switches it off again.
+- **What to do:** hold the control for 2s that belongs to your task:
+
+| Task | Control |
+| --- | --- |
+| move the servo on LIVE, SWEEP or RUDDER | ARM |
+| read or program a servo on KST or HITEC | CONNECT, with the bench SAFE |
+| any other use | PROG 5V ON on SUPPLY |
+
+- **More:** [The programming port](Carrier.md#the-programming-port)
+
+### `INA3221 0x40 CH2 clipped at 1.64A. Reading shows only the limit.`
+
+- **What you see:** this line while a servo moves. The number after CH is the
+  channel.
+- **Why:** the module's 0.1Ω shunt reads up to 1.638A. A larger servo draws more
+  for a few ms at the start of a move. The reading is a lower bound. The bench
+  stays on.
+- **What to do:** to read higher currents on the servo rails:
+  1. Switch off the supply and solder a second 0.1Ω shunt on top of the one of
+     CH1 and of CH2.
+  2. On SETUP > SENSORS set 0x40 CH1 shunt and 0x40 CH2 shunt to 50.0mΩ. The
+     range is then 3.28A.
+  3. To hide the line only, set Range warnings to OFF on SETUP > SENSORS >
+     SENSOR BUS.
+- **More:** [Full scale of the rail
+  channels](Carrier.md#full-scale-of-the-rail-channels)
+
+### RECEIVER shows `NO SIGNAL`
+
+- **What you see:** the lanes stay empty with a receiver connected.
+- **Why:** no frames arrive. The receiver has no power, sits on another port, or
+  sends a bus the screen does not listen to. Releases up to `v0.24.1-rc6` have
+  no receiver input: they show `NO SIGNAL` with every receiver.
+- **What to do:**
+  1. Connect the receiver to one position of J1.
+  2. On RECEIVER choose that port and the bus `AUTO`.
+  3. Hold PROG 5V ON for 2s.
+  4. Switch the transmitter on. Some receivers send nothing without it.
+  5. Read the line under `NO SIGNAL`. It names the reason.
+- **More:** [Connect a receiver](Receivers.md#connect-a-receiver)
+
+## Motor and ESC
+
+### The ESC beeps while the bench is SAFE
+
+- **What you see:** the ESC repeats its tones until ARM.
+- **Why:** the bench sends no signal before ARM, and the ESC reports a missing
+  signal. This is not a fault.
+- **What to do:**
+  1. Hold ARM for 2s. The bench then sends the signal.
+  2. To make the ESC quieter, change the beep volume of AM32, or the beep and
+     beacon strength of BLHeli_S and Bluejay, on MOTOR & ESC > PROGRAM.
+- **More:** [A stopped pin is driven
+  low](DShot.md#a-stopped-pin-is-driven-low)
+
+### The ESC beeps after ARM and the motor does not start
+
+- **What you see:** the bench is ARMED with MOTOR PWM, and the ESC does not
+  accept zero throttle.
+- **Why:** the ESC is calibrated to a transmitter whose shortest pulse is under
+  the bench's 1000us.
+- **What to do:**
+  1. Open MOTOR & ESC > OPTIONS.
+  2. Set Idle pulse to the transmitter's shortest pulse or lower.
+  3. Set Full pulse to its longest pulse or higher. Example: a transmitter with
+     985us to 2012us needs 980us and 2020us.
+  4. Tap SAVE, then hold ARM again.
+- **More:** [Help: Motor
+  settings](https://subtilitas.github.io/rcbench/help/motor-settings.html)
+
+### The ESC runs and shows no telemetry
+
+- **What you see:** no RPM (revolutions per minute) on MOTOR & ESC while the
+  motor turns.
+- **Why:** the pin is bound to DSHOT300 or DSHOT600. These protocols have no way
+  back.
+- **What to do:**
+  1. Switch the bench to SAFE and open SETUP > OUTPUTS.
+  2. Bind the pin to DSHOT300 BIDIR or DSHOT600 BIDIR.
+  3. RPM comes from every ESC that answers. Voltage, current and temperature
+     come only from firmware with extended telemetry.
+- **More:** [Bidirectional DShot](DShot.md#bidirectional-dshot)
+
+### The RPM is wrong by a fixed factor
+
+- **What you see:** the RPM differs from a tachometer by the same factor at
+  every speed.
+- **Why:** Motor poles does not match the motor. The default is 14.
+- **What to do:** count the magnets of the bell and set Motor poles on MOTOR &
+  ESC > OPTIONS.
+- **More:** [Pole count](DShot.md#pole-count)
+
+### An ESC with BLHeli_32 cannot be programmed
+
+- **What you see:** PROGRAM has no entry for BLHeli_32.
+- **Why:** the information needed to read its settings is not published.
+- **What to do:** use the maker's tool for the settings. Identification, DShot
+  commands and telemetry work on the bench.
+- **More:** [ESCs with BLHeli_32 firmware](BLHeli32.md)
+
+## Nodes and Bluetooth
+
+### Which node do I need
+
+- **What you see:** the documentation names several wireless boards.
+- **Why:** each node has one role. The bench runs without any of them.
+- **What to do:** choose by the task. The table with the boards is in the
+  [README](../README.md#nodes).
+
+| Task | Node |
+| --- | --- |
+| measure the current of an ESC without wires to the bench | power node, display node or round node |
+| balance a propeller or a fan | balance node |
+| measure the angle of a control surface | round node in the angle role |
+| test up to 9 servos away from the bench | servo node |
+| turn values with a wireless knob | M5Stack Dial |
+
+- **More:** [The sensor nodes](Nodes.md)
+
+### `Cannot switch to ARMED: no power node readings.`
+
+- **What you see:** the line ends with `Set INA228 source WIRED or connect the
+  node.`
+- **Why:** INA228 source is NODE, and no reading of the power node came in the
+  last 100ms.
+- **What to do:**
+  1. Switch the node on and wait until SETUP > WIRELESS shows its link.
+  2. If no node is bound, tap Scan for node, then the node, then BIND.
+  3. To run without the node, set INA228 source to WIRED.
+- **More:** [The power node on
+  WIRELESS](Screens.md#wireless-the-power-node)
+
+### `NO FIRMWARE` for the power node on UPDATES
+
+- **What you see:** a tap reads `This release has no firmware for this device.`
+- **Why:** the node is a Waveshare ESP32-C6-Touch-LCD-1.47. This board is
+  discontinued, and releases carry no image for it.
+- **What to do:** keep the node with the firmware it has. For a new node use the
+  round node.
+- **More:** [The discontinued C6-1.47
+  node](Nodes.md#the-discontinued-c6-147-node)
+
+## SD card, files and Wi-Fi
+
+### `Card is not FAT32 or exFAT. Format it on a computer.`
+
+- **What you see:** this line on LOGS, or `not FAT32/exFAT` at the start.
+- **Why:** the card is formatted with NTFS or another file system, or it has a
+  GPT partition table.
+- **What to do:**
+  1. Copy the files you need from the card. Formatting erases it.
+  2. Format the card on a computer with FAT32 or exFAT and an MBR partition
+     table. The panel formats no card.
+  3. Put the card in and tap RESCAN.
+- **More:** [The SD card's format](Screens.md#the-sd-cards-format)
+
+### The browser page does not show the latest logs
+
+- **What you see:** the right pane shows `USER/LOGS`, without the run you
+  look for.
+- **Why:** `USER/LOGS` holds the reports of the automatic test, LIMIT RUN and
+  RUDDER AUTO. The logs of ARMED and supply runs are in `BENCH/LOGS`.
+- **What to do:**
+  1. In the left pane open `BENCH`, then `LOGS`. The first tap selects a
+     folder, the second opens it.
+  2. To keep all logs in one folder, set Auto log folder on SETUP > SD CARD to
+     `USER/LOGS`.
+- **More:** [Which logs are written, and
+  where](Screens.md#sd-card-which-logs-are-written-and-where)
+
+### Files carry a date of 1980
+
+- **What you see:** a computer shows 1980 for files the bench wrote. INFO on
+  FILES reads `not known`.
+- **Why:** the panel has no clock that runs without power. The time is unset
+  after each power-on.
+- **What to do:** open WI-FI and join your home network. The panel then takes
+  the time from the internet. Files written before that keep their date.
+- **More:** [Time zone and the clock](Screens.md#panel-time-zone-and-the-clock)
+
+### The buttons on WI-FI are grey
+
+- **What you see:** the card on the right reads `Wi-Fi requires SAFE, the supply
+  output off,` and `and no open recording session.`
+- **Why:** the radio starts only in this state.
+- **What to do:**
+  1. Tap DISARM.
+  2. Switch the supply's output off.
+  3. Start Wi-Fi again.
+- **More:** [Wi-Fi](Screens.md#wi-fi)

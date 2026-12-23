@@ -2,8 +2,7 @@
 
 This page records the implementation, remaining work and design decisions.
 `tools/check_docs.py` checks the suite list, the compile table and the links
-against the source tree. The directory sketch
-is an orientation guide; it is not a checked file inventory.
+against the source tree.
 
 The [subsystem status](#state) separates implementation and host tests from
 hardware measurements. The [open items](#open-items) identify the evidence or
@@ -37,11 +36,14 @@ output signals.
 | Servo outputs, PPM (pulse-position modulation), DShot, bidirectional DShot | | yes |
 | Receiver buses: S.BUS, iBUS, SUMD, CRSF, EX Bus, SRXL2 (iBUS and SRXL2: bytes only) | | yes |
 | One-wire programming | | yes |
-| Current, voltage, cells, rpm (revolutions per minute), temperature | | yes |
-| Accelerometer and index pulse, one timebase (sensors not fitted) | | yes |
+| Current, voltage, rpm (revolutions per minute), temperature | | yes |
 | Balancing arithmetic, plots, verdicts | yes | |
 | Power path, current limiting, protection | | yes |
 | CAN | TWAI, the ESP32-P4's CAN controller | XL2515 over SPI (Serial Peripheral Interface) |
+
+The accelerometer and the index sensor for balancing are on a third board, the
+wireless [balance node](docs/Nodes.md#the-balance-node). Its reports reach the
+panel over Bluetooth LE.
 
 **Link.** Classic CAN at 1Mbit/s. A 29-bit identifier carries priority, op,
 page, offset and count; a frame carries up to four registers; the transport
@@ -2535,44 +2537,8 @@ The C and the Python reader agree on 800 changed bundles
 
 ## The tree
 
-Directories only. `git ls-files <directory>` lists the files of one.
-
-```
-rcbench/
-  README.md  README-de.md  STATUS.md  CHANGELOG.md  CHANGELOG-0.9.md
-  CONTRIBUTING.md  SECURITY.md  LICENSE  NOTICE  .gitattributes  .gitignore
-  .clang-tidy  .cppcheck-suppress  ruff.toml  codecov.yml  Doxyfile
-  .github/workflows/      ci · docs · pages · release
-  docs/                   the wiki source, English and German
-  tools/                  generators, checks and analysis scripts
-  test/tools/             pytest cases for the tools
-  test/host/              one suite over shared/ and protocols/;
-                          fixtures/ holds the CSV corpus
-  hardware/               board design record: README, STATUS, docs/
-  testbench/              the measurement bench: README, WIRING, host scripts,
-                          decoders
-  configurator/           the bench configurator web page (own README)
-
-  shared/                 pure C: no ESP-IDF, no pico-sdk, no FreeRTOS types
-    artwork/ gfx/ touch/ ui/ settings/ logfile/ link/ bench/ outputs/
-    safety/ servo/ can/ esc/ sense/ fwupdate/ webaccess/ la_sr/ text/ files/
-    clock/ vibe/ dial/ scanner/ rxbus/ plane/
-
-  protocols/              one module per external interface: a pure C core,
-                          its RP2350 pin driver in rp2350/, a README.md
-    dshot/ ppm/ ppmin/ sbus/ sumd/ crsf/ exbus/ openyge/ pdmini/ phase_tap/ passthru/ kst/ hitec/
-    escwire/ hc05/ bleuart/ dialknob/ supvan/ prnengine/ tps55285/
-    mcp4728/ la/ rxuart/
-    printers/             label printer files (.prn): data, no code
-
-  firmware/panel/         ESP-IDF: main/, components/, sdkconfig.defaults,
-                          partitions.csv
-  firmware/iomcu/         pico-sdk: src/, include/
-  firmware/rpbb/          pico-sdk: the rpbb converter firmware, src/,
-                          include/, boards/, core/ (host-tested)
-  firmware/dial/          ESP-IDF: the M5Stack Dial, main/, sdkconfig.defaults,
-                          partitions.csv
-```
+[Building: The tree](docs/Building.md#the-tree) lists the directories and what
+each holds. `git ls-files <directory>` lists the files of one.
 
 ### Who compiles what
 
@@ -2605,10 +2571,12 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; the panel build on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of the embedded IOmcu image, of the touch injector and of exFAT, and a second build without the injector; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); firmware artifacts including a merged panel image for offset 0 |
-| `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit (`tools/ci_gate.py`, at most 5400s) and publishes `docs/` to the GitHub wiki when it passed |
+| `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; clang-tidy in 3 shards and cppcheck in 4 (`tools/ci_shards.py`); the firmware images a pull request can reach, and all of them on `main`, on a tag and on a manual run (`tools/ci_changes.py`); the panel builds on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4 in four variants (`panel.yml`), the release's among them, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of its stacks, of the embedded IOmcu image, of the touch injector and of exFAT; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); firmware artifacts including a merged panel image for offset 0 |
+| `docs.yml` | the end of a passed CI run of a push to `main`; manual, which waits for the CI run on the commit (`tools/ci_gate.py`, at most 5400s) | publishes `docs/` of that commit to the GitHub wiki, unless the wiki holds a later commit |
 | `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10581 mutants in 136 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1213 mutants of `shared/safety` run every week and about 1,355 of the 9368 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
-| `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`); beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
+| `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds the panel's, the IOmcu's, the C6 radio's, the nodes' and the Dial's images with the workflows CI runs (`panel.yml`, `iomcu.yml`, `c6.yml`, `node.yml`, `dial.yml`), signs them, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`), and starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
+| `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image from esp_hosted on ESP-IDF v6.1 and its checks (`tools/c6_image.py`); artifact `c6` |
+| `node.yml` | called by `ci.yml` and `release.yml` | the 5 images of the sensor nodes on ESP-IDF v6.1: power node and balance node for the ESP32-C6, display node, servo node and round node for the ESP32-S3; artifact `node` |
 | `dial.yml` | called by `ci.yml` and `release.yml` | the M5Stack Dial's image on ESP-IDF v6.1 for the ESP32-S3 and its test build with `RCBENCH_DIAL_HOOKS=ON`; the generated sdkconfig against `sdkconfig.defaults`, both images against their update slot, no hook in the released image; artifact `dial` |
 | `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; artifact `rpbb` |
 | `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `help/`, `docs/img/`, the help generator, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well | type check, tests, data check, size budget and Playwright browser tests of the configurator; the web help; the C API (application programming interface) reference built by Doxygen 1.18.0; on a push to `main` it publishes the built page to GitHub Pages, with the help under `help/` and the API reference under `api/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no Playwright test. The check `Web apps` reports on every pull request with the label: it passes when every needed job succeeded or the pull request touches no web part, and fails when a needed job failed, was cancelled or was skipped |
@@ -3858,11 +3826,11 @@ kept outside the repository; the specification in
 | --- | --- |
 | 1. Foundation: tree, ported modules with tests, tools and CI, link codec, heartbeat, IOmcu skeleton, screens | done |
 | 2. The CAN link | done 2026-08-28 |
-| 3. Measured numbers: ESC telemetry or bidirectional DShot, and the current sensor | extended DShot telemetry fills `bench_state` with the ESC's own voltage, current, power, speed and temperature; on one AM32 2.21 ESC on a tester's bench the voltage read correct and the current read 72A at idle, which looks like an ESC with no current sensor (#172). The bench's own current sensor is selected and not fitted. OpenYGE is pursued in a separate repository |
+| 3. Measured numbers: ESC telemetry or bidirectional DShot, and the current sensor | extended DShot telemetry fills `bench_state` with the ESC's own voltage, current, power, speed and temperature; on one AM32 2.21 ESC on a tester's bench the voltage read correct and the current read 72A at idle, which looks like an ESC with no current sensor (#172). The bench's own current sensor is selected and not fitted. YGE ESCs are programmed over their telemetry wire ([YGE ESC programming](docs/YgeProgramming.md)) |
 | 4. Recording: the logger, and the viewer reads what the bench wrote | done |
 | 5. Outputs: the control page from the panel, then PWM, then the sum-signal protocols | drivers built and host-tested; no timing seen on an instrument. SETUP > OUTPUTS configures a slot |
 | 6. Receiver buses, one decoder at a time | S.BUS, SUMD, CRSF, EX Bus and PPM received and decoded; S.BUS, SUMD and PPM read from receivers on a bench |
-| 7. Programming: ESCs with BLHeli_S and AM32 firmware, Hitec D-series servos | ESCs: AM32, Bluejay, BLHeli_S and ESCape32 settings are read and written over the signal wire ([ESC signal wire](docs/EscWire.md)); SimonK is not supported. Hitec servos: read, write, servo files, backups and RESTORE on SERVO > PROGRAM ([Servo programmer for Hitec servos](docs/HitecProgrammer.md)) |
+| 7. Programming: ESCs with BLHeli_S and AM32 firmware, Hitec D-series servos | ESCs: AM32, Bluejay, BLHeli_S and ESCape32 settings are read and written over the signal wire ([ESC signal wire](docs/EscWire.md)); SimonK is not supported. Hitec servos: read, write, servo files, backups and RESTORE on SERVO > HITEC ([Servo programmer for Hitec servos](docs/HitecProgrammer.md)) |
 
 The next step is to measure output signals with an instrument. Host tests
 exercise the protocol timing, but a moving servo alone does not verify the
