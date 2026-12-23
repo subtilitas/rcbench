@@ -275,6 +275,21 @@ TEST_CASE(the_stream_runs_at_20_a_second_while_open)
     CHECK(!srvn_req_apply(NULL, &r, 0u));
 }
 
+TEST_CASE(a_safe_past_the_queue_voids_the_arms_posted_before_it)
+{
+    srvn_req_t r = { SRVN_REQ_ARM, 0u, 0u, 0u };
+    CHECK(srvn_req_void(&r, 4u, 5u));
+    CHECK(!srvn_req_void(&r, 5u, 5u));          /* asked after it */
+    CHECK(srvn_req_void(&r, UINT32_MAX, 0u));
+    r.kind = SRVN_REQ_ARM_RUN;
+    CHECK(srvn_req_void(&r, 4u, 5u));
+    r.kind = SRVN_REQ_SAFE;
+    CHECK(!srvn_req_void(&r, 4u, 5u));          /* an OFF is never dropped */
+    r.kind = SRVN_REQ_RAIL;
+    CHECK(!srvn_req_void(&r, 4u, 5u));
+    CHECK(!srvn_req_void(NULL, 4u, 5u));
+}
+
 TEST_CASE(every_gate_has_words_in_both_languages)
 {
     srv_view_t v;
@@ -342,6 +357,7 @@ int main(void)
     RUN(ranges_and_figures);
     RUN(the_footer_line_names_live_then_the_rail_then_none);
     RUN(the_stream_runs_at_20_a_second_while_open);
+    RUN(a_safe_past_the_queue_voids_the_arms_posted_before_it);
     RUN(every_gate_has_words_in_both_languages);
     RUN(the_critical_limit_is_the_nodes_report_or_4000ma);
     return test_summary("srvn_model");

@@ -9,6 +9,8 @@
 
 #include <stddef.h>
 
+#include "srv_node.h"
+
 /**
  * @brief Enter a state.
  * @param b The bond.  @param st The state.  @param now_ms The clock.
@@ -182,6 +184,41 @@ srvb_act_t srvb_take(srvb_t *b)
         }
     }
     return SRVB_ACT_NONE;
+}
+
+bool srvb_writes_keys(uint8_t kind)
+{
+    return kind == SRV_CMD_PAIR || kind == SRV_CMD_FORGET
+           || kind == SRV_CMD_UNBIND;
+}
+
+srvb_ask_t srvb_ask(srvb_t *b, uint8_t kind, bool held, bool quiet,
+                    uint32_t now_ms)
+{
+    if (srvb_writes_keys(kind)) {
+        if (held) {
+            return SRVB_ASK_HELD;
+        }
+        if (!quiet) {
+            return SRVB_ASK_LIVE;
+        }
+    }
+    bool ok = false;
+    switch (kind) {
+    case SRV_CMD_PAIR:     ok = srvb_pair(b, now_ms); break;
+    case SRV_CMD_SAME:     ok = srvb_confirm(b, now_ms); break;
+    case SRV_CMD_NOT_SAME: ok = srvb_refuse(b, now_ms); break;
+    case SRV_CMD_FORGET:   ok = srvb_forget(b, now_ms); break;
+    case SRV_CMD_UNBIND:   ok = true; break;
+    default:               break;
+    }
+    return ok ? SRVB_ASK_TAKEN : SRVB_ASK_REFUSED;
+}
+
+bool srvb_holds_keys(const srvb_t *b)
+{
+    return pairing(b)
+           || (b->due & (1u << SRVB_ACT_FORGET | 1u << SRVB_ACT_FORGET_OTHERS)) != 0u;
 }
 
 bool srvb_bonded(const srvb_t *b)

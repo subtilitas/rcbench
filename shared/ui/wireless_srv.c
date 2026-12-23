@@ -148,13 +148,13 @@ static void bond_value(char *out, size_t n)
     }
 }
 
-/** @brief The bond stays while the node is not SAFE, by its last frame
- *         however old, as the Bluetooth task judges it: without the bond no
- *         command of the panel reaches the node.
- *  @return Why, NULL when SAFE. */
-static const char *bond_locked(void)
+const char *wireless_srv_bond_locked(void)
 {
-    return s_srv.bond_held ? TR(SNODE_LOCK_BOND) : NULL;
+    if (!s_srv.bond_held) {
+        return NULL;
+    }
+    return s_srv.fresh && s_srv.f.arm == RCNODE_SRV_SAFE
+               ? TR(SNODE_LOCK_RAIL) : TR(SNODE_LOCK_BOND);
 }
 
 /** @brief PAIR NODE takes no hold without a link, while the node is not
@@ -167,7 +167,7 @@ static const char *pair_locked(void)
     }
     return s_srv.bond == SRVB_PAIRING || s_srv.bond == SRVB_WAIT
            ? TR(SNODE_LOCK_PAIRING)
-           : comparing() ? NULL : bond_locked();
+           : comparing() ? NULL : wireless_srv_bond_locked();
 }
 
 /** @brief PAIR NODE's name: SAME NUMBER in a comparison.  @return It. */
@@ -194,7 +194,7 @@ static void pair_held(void)
 static const char *forget_locked(void)
 {
     return comparing() || s_srv.bond == SRVB_WAIT ? TR(SNODE_LOCK_PAIRING)
-                                                  : bond_locked();
+                                                  : wireless_srv_bond_locked();
 }
 
 /** @brief FORGET BOND's button.  @param out The text. @param n Its size. */

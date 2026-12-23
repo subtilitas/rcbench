@@ -26,6 +26,12 @@ bool srvn_req_is_off(const srvn_req_t *r)
     }
 }
 
+bool srvn_req_void(const srvn_req_t *r, uint32_t stamp, uint32_t safes)
+{
+    return r != NULL && stamp != safes
+           && (r->kind == SRVN_REQ_ARM || r->kind == SRVN_REQ_ARM_RUN);
+}
+
 /**
  * @brief Every port of a mask on or off.
  * @param c The controller.  @param mask The ports.  @param on ON or OFF.
