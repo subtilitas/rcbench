@@ -16,6 +16,17 @@ history is in git.
 - An ARM or an OUTPUTS binding that the panel's full command queue (16 entries) drops is
   answered: the screen returns to SAFE, and LAST WRITE reads NOT WRITTEN with the outputs read
   back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold.
+- CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
+  (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
+  in jobs of their own. A pull request builds the firmware images its changes can reach
+  (`tools/ci_changes.py`); `main`, a tag and a manual run build all of them. A required check
+  accepts a skipped image job only when that decision names it as not reached. `Tool tests`,
+  `Web file manager browser test`, the rpbb and the touch injector build are behind the
+  required checks. The artifact `iomcu-la` is part of `iomcu` and `iomcu-rbmod`.
+- CI builds the panel in the configuration a release publishes, with the slot, stack and
+  sdkconfig checks (artifact `panel-release`), and `release.yml` builds the panel and IOmcu
+  images with the same workflows, `panel.yml` and `iomcu.yml`.
+- The wiki is published at the end of a passed CI run on `main`; no job waits for CI there.
 - [Problems and solutions](docs/Problems.md): 44 entries in English and German, in the order in
   which a builder meets them. Each names what the panel shows or what is seen on the bench, the
   cause and the steps to take.

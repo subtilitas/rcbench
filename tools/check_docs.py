@@ -1655,18 +1655,20 @@ def check_sdk_tags(problems: list[str]) -> None:
     """Hold the SDK tags of the workflows and the pages together.
 
     The SDK (software development kit) tags are spelled in ci.yml,
-    release.yml, rpbb.yml and the build pages, and the copies agree.
+    iomcu.yml, panel.yml, rpbb.yml and the build pages, and the copies agree.
     The pico-sdk tag is env.PICO_SDK_TAG of ci.yml; the ESP-IDF (Espressif
     Internet-of-Things Development Framework) tag is the
-    `esp_idf_version` of the panel builds in ci.yml, which release.yml
-    repeats.  The panel job's name is the branch ruleset's required status
-    check and is held to PANEL_CHECK_NAME instead of to the tag.
+    `esp_idf_version` of the builds in panel.yml.  The panel job's name, up
+    to the expression that marks a pull request with another base than main, is
+    the branch ruleset's required status check and is held to
+    PANEL_CHECK_NAME instead of to the tag.
 
     Args:
         problems: Receives one line per disagreement.
     """
     ci = read(REPO / ".github" / "workflows" / "ci.yml")
-    rel = read(REPO / ".github" / "workflows" / "release.yml")
+    iomcu = read(REPO / ".github" / "workflows" / "iomcu.yml")
+    panel = read(REPO / ".github" / "workflows" / "panel.yml")
     rpbb = read(REPO / ".github" / "workflows" / "rpbb.yml")
     found: list[tuple[str, str | None]] = []
 
@@ -1679,8 +1681,8 @@ def check_sdk_tags(problems: list[str]) -> None:
 
     pico = first("PICO_SDK_TAG in ci.yml",
                  r"PICO_SDK_TAG:\s*'([\d.]+)'", ci)
-    found.append(("release.yml PICO_SDK_TAG", first(
-        "PICO_SDK_TAG in release.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", rel)))
+    found.append(("iomcu.yml PICO_SDK_TAG", first(
+        "PICO_SDK_TAG in iomcu.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", iomcu)))
     found.append(("rpbb.yml PICO_SDK_TAG", first(
         "PICO_SDK_TAG in rpbb.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", rpbb)))
     found.append(("rpbb.yml job name", first(
@@ -1709,20 +1711,16 @@ def check_sdk_tags(problems: list[str]) -> None:
             problems.append(f"SDK tags: {what} says pico-sdk {tag}; "
                             f"ci.yml builds {pico}")
 
-    idfs = sorted(set(re.findall(r"esp_idf_version:\s*(v[\d.]+)", ci)))
+    idfs = sorted(set(re.findall(r"esp_idf_version:\s*(v[\d.]+)", panel)))
     if len(idfs) != 1:
-        problems.append("SDK tags: ci.yml builds the panel with "
+        problems.append("SDK tags: panel.yml builds the panel with "
                         f"{len(idfs)} ESP-IDF versions "
                         f"({', '.join(idfs) or 'none'}); it names one")
         return
     idf = idfs[0]
-    release = first("esp_idf_version in release.yml",
-                    r"esp_idf_version:\s*(v[\d.]+)", rel)
-    if release and release != idf:
-        problems.append(f"SDK tags: release.yml builds ESP-IDF {release}; "
-                        f"ci.yml builds {idf}")
     job = first("'Panel (ESP-IDF vX, ...)' job name in ci.yml",
-                r"(?m)^    name: (Panel \(ESP-IDF v[\d.]+[,)][^\n]*)$", ci)
+                r"(?m)^    name: (Panel \(ESP-IDF v[\d.]+[,)][^\n$]*)"
+                r"(?:\$\{\{.*\}\})?$", ci)
     if job and job != PANEL_CHECK_NAME:
         problems.append(f"SDK tags: the ci.yml panel job is named "
                         f"'{job}'; the ruleset requires "
@@ -1737,7 +1735,7 @@ def check_sdk_tags(problems: list[str]) -> None:
         for tag in stated:
             if tag != idf:
                 problems.append(f"SDK tags: {page} says ESP-IDF {tag}; "
-                                f"ci.yml builds {idf}")
+                                f"panel.yml builds {idf}")
 
 
 # Where the SPDX line is required: the directories walked and the suffixes
