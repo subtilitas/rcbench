@@ -982,6 +982,18 @@ TEST_CASE(a_limit_run_ended_in_a_session_offers_restore)
         rig_stop(false);
         g_rig.cut = false;
         CHECK(rig_settle());
+        if (how == 0) {
+            /* The port is back; CONNECT on KST, and RESTORE is offered. */
+            lr_ms(3000u);
+            CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
+            lr.armed = false;
+            lr_ms(40u);
+            program_open();
+            press_port();
+            settle();
+            CHECK_EQ(kst_prog_state(M), KST_PROG_PROGRAMMING);
+            CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+        }
     }
 }
 

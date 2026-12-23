@@ -30,6 +30,7 @@
 /* Last: the layout macros of the headers it includes have short names
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run.h"
 
 /* ------------------------------------------------------------------- sweep */
 
@@ -902,9 +903,9 @@ void svs_tick_body(float dt_s)
     if (s.ask.open && s.ask.down) {
         ++s.ask.rev;
         if (ui_hold_tick(&s.ask.hold, dt_s)) {
-            ui_hold_spend(&s.ask.hold);     /* the press goes with it */
             ov_let_go();
             ask_apply();
+            ui_hold_spend(&s.ask.hold);     /* the press goes with it */
         }
     }
 
@@ -934,7 +935,7 @@ void svs_tick_body(float dt_s)
         if (ui_hold_tick(&s.lim_hold, dt_s)) {
             s.lim_down = false;
             ov_let_go();
-            lim_begin();
+            (void)servo_run_start(&s.lim_hold);
         }
     }
     lim_tick();

@@ -119,6 +119,22 @@ bool prog_servo_left(void)
     return hitec_panel_servo_left() || kst;
 }
 
+void prog_run_stopped(void)
+{
+    const bool connecting = prog_servo_left();
+    kst_panel_run_stopped();
+    if (lim_no_pd()) {
+        /* The run's OFF is asked (svs_run_off()): the node's rail, or the
+         * ports' 5V, which the IOmcu then keeps off until the port lets
+         * go (prog_supply.h). */
+        return;
+    }
+    supply_screen_off_for_good(SUPPLY_BY_SERVO);
+    if (connecting) {
+        supply_screen_give_up();
+    }
+}
+
 void prog_cancel(void)
 {
     const prog_page_set_t *set[PROG_LIST_MAX];

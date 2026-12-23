@@ -35,6 +35,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 
 /** @brief The card's inner column: from x 18, 500px wide. */
 #define RUD_X      (PAD + 10)
@@ -443,7 +444,9 @@ static void act(rudder_ctl_t k)
         open_length();
         break;
     case RUD_C_ZERO:
-        if (enc_shown()) {
+        if (svs_run_giving()) {     /* the person's own zero comes back */
+            ui_action_refused(ui_servo_str(SERVO_STR_START_BUSY));
+        } else if (enc_shown()) {
             take_zero();
         }
         break;
