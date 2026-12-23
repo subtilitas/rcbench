@@ -1,108 +1,150 @@
-"""check_texts.py: one German word for each thing of safety.
+"""check_texts.py: the forbidden words of the glossary and their baseline.
+
+A scratch tree with a table, a node source, a web page and two Markdown
+pages is checked, then a word is put into each.
 
 SPDX-License-Identifier: MIT
 """
 
+import re
+
 import pytest
 
 import check_texts as ct
+import textdb as db
+from test_textdb import COLUMNS, HEAD, git_tree
+
+GLOSSARY = COLUMNS + (
+    "node\tnode\tModul\t\t\twireless device\tNode; *-Node\n"
+    "link\tlink\tVerbindung\t\t\t\t=Link\n"
+    "armed\tARMED\tARMED\t\t\t\tscharf*\n"
+    "trip\ttrip\tAbschaltung\t\t\t\t=TRIPPED\n")
+FILES = {
+    db.GLOSSARY_PATH: GLOSSARY,
+    db.TABLE_PATH: HEAD + 'UI_TEXT(A, 0, "NODE", "MODUL")\n'
+                          'UI_TEXT(B, 0, "x", NULL)\n',
+    "firmware/node/main/a.c":
+        'static const char *const k[1][2] = { { "x", "y" } };\n',
+    "viewer/src/a.ts": "const S = { a: ['x', 'y'] };\n",
+    "docs/A.md": "# A\n\nThe node.\n",
+    "docs/A-de.md": "# A\n\nDas Modul und sein Node.\n",
+    "help/content/de/a.md": "# A\n\nDas Modul.\n",
+    ct.BASELINE_PATH: "docs/A-de.md\tnode.de\t1\n",
+}
 
 
-def rules(text, path="docs/A-de.md"):
-    """Lists the word rules that fire on a text, one name per hit.
-
-    Args:
-        text: The file's text.
-        path: Its path in the tree.
-
-    Returns:
-        The rule names in line order.
-    """
-    return [h[1] for h in ct.find_words(path, text)]
+@pytest.fixture
+def tree(tmp_path):
+    """The scratch tree, green as it is."""
+    return git_tree(tmp_path, FILES)
 
 
-def test_the_tree_holds_every_rule():
-    """No hit in the tree, and every exception matches its text."""
-    assert ct.check() == []
+def swap(root, name, old, new):
+    """Replaces one text of a file that holds it once."""
+    path = root / name
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
 
 
-@pytest.mark.parametrize("text", [
-    "ALLE AUSGÄNGE SCHARF", "das Modul ist scharf", "beim Schärfen",
-    "der Prüfstand ist entschärft", "die Bank armt nicht",
-    "ERST DAS MODUL ARMEN", '"Modul sicher"', "Modul\nsicher",
+def test_the_tree_as_it_is_passes(tree, capsys):
+    """The one use in the tree is in the baseline."""
+    assert ct.main(["--check"], tree) == 0
+    assert "1 in the baseline" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name, old, new, line, term", [
+    (db.TABLE_PATH, '"MODUL"', '"NODE"', 4, "node.de"),
+    (db.TABLE_PATH, '"NODE"', '"WIRELESS DEVICE"', 4, "node.en"),
+    (db.TABLE_PATH, '"MODUL"', '"TRIPPED"', 4, "trip.de"),
+    ("firmware/node/main/a.c", '"y"', '"ALLES SCHARF"', 1, "armed.de"),
+    ("viewer/src/a.ts", "'y'", "'Der Link'", 1, "link.de"),
+    ("docs/A.md", "The node", "The wireless\ndevice", 3, "node.en"),
+    ("docs/A-de.md", "Modul", "Node", 3, "node.de"),
+    ("help/content/de/a.md", "Modul", "Servo-Node", 3, "node.de"),
 ])
-def test_another_word_for_safe_or_armed_fails(text):
-    """The states are SAFE and ARMED, in any case and over a line's end."""
-    assert rules(text) == ["state-word"]
+def test_a_new_use_fails_in_every_place(tree, capsys, name, old, new, line,
+                                        term):
+    """The file, the line, the term and the glossary's word are named."""
+    swap(tree, name, old, new)
+    assert ct.main(["--check"], tree) == 1
+    err = capsys.readouterr().err
+    assert f"{name}: {term}: " in err and f"{name}:{line}:" in err
+    assert ct.advice(term, db.glossary(tree / db.GLOSSARY_PATH)) in err
 
 
-@pytest.mark.parametrize("text", [
-    "ALLE AUSGÄNGE ARMED", "schaltet auf ARMED", "ARM Modul", "SAFE Modul",
-    "halte ARM", "sicher befestigt", "MOTOR GESICHERT?",
+@pytest.mark.parametrize("name, old, new", [
+    ("docs/A-de.md", "Das Modul", "Das `Node` ([x](Node-de.md))"),
+    ("docs/A-de.md", "Das Modul", "SERVO NODE"),
+    ("docs/A-de.md", "Das Modul", "<!-- glossary -->\nNode\n"
+                                  "<!-- /glossary -->\nDas Modul"),
+    ("docs/A.md", "The node", "Der Link, scharf"),
+    ("viewer/src/a.ts", "'y'", "'{Link} <b class=\"Link\">y</b>'"),
+    (db.TABLE_PATH, '"MODUL"', '"LINK, Link-Page, Sub-Link, Nodes-Datei"'),
 ])
-def test_the_words_of_the_glossary_pass(text):
-    """SAFE, ARMED and ARM pass, and a motor that is tied down."""
-    assert rules(text) == []
+def test_what_is_no_use_passes(tree, name, old, new):
+    """Code, targets, capitals on a page, markup, a longer word."""
+    swap(tree, name, old, new)
+    assert ct.main(["--check"], tree) == 0
 
 
-@pytest.mark.parametrize("text", [
-    "STOPP AM PANEL GEHALTEN", "STOP AM PANEL GESPERRT", "STOP GEHALTEN",
-    "STOP ist eingerastet: Halte STOP 2s", "ABGELEHNT: STOP AKTIV",
-    "STOP LÖSCHEN", "der STOP des Panels rastet ein",
-    "BEI GEHALTENEM STOPP", "bei eingerastetem\nStopp",
-    "es kann den Stopp nicht aufheben", "das Zurücksetzen von STOP",
-    "die STOP-Sperre",
-])
-def test_another_word_for_a_latched_stop_fails(text):
-    """A STOP is gesetzt and is reset with lösen."""
-    assert rules(text) == ["stop-word"]
+def test_a_removed_use_passes_and_update_lowers_the_count(tree, capsys):
+    """--update takes the count off, and the old use fails from then on."""
+    swap(tree, "docs/A-de.md", "sein Node", "sein Teil")
+    assert ct.main(["--check"], tree) == 0
+    assert "1 use(s) fewer" in capsys.readouterr().out
+    assert ct.main(["--update"], tree) == 0
+    text = (tree / ct.BASELINE_PATH).read_text(encoding="utf-8")
+    assert text == ct.BASELINE_HEAD
+    swap(tree, "docs/A-de.md", "sein Teil", "sein Node")
+    assert ct.main(["--check"], tree) == 1
 
 
-@pytest.mark.parametrize("text", [
-    "STOP GESETZT", "STOP AM PANEL GESETZT", "STOP LÖSEN",
-    "bis STOP 2s gehalten ist", "während STOP gehalten wird",
-    "STOP und die Chips bleiben aktiv", "Durch einen Stopp beendet",
-])
-def test_the_words_of_a_stop_pass(text):
-    """The state, the reset, the press and the event pass."""
-    assert rules(text) == []
+@pytest.mark.parametrize("named", ["docs/A.md", "node", "node.en"])
+def test_update_raises_a_count_only_where_it_is_named(tree, named):
+    """A bare --update cannot hide a new use; one with its name writes it."""
+    swap(tree, "docs/A.md", "The node", "The wireless device")
+    assert ct.main(["--update"], tree) == 0
+    assert ct.main(["--check"], tree) == 1
+    assert ct.main(["--update", named], tree) == 0
+    assert ct.main(["--check"], tree) == 0
+    assert "docs/A.md\tnode.en\t1\n" in (
+        tree / ct.BASELINE_PATH).read_text(encoding="utf-8")
 
 
-def test_the_owners_manifest_is_not_read():
-    """The Manifest is the owner's own text, word for word."""
-    assert rules("mit allem und scharf", "docs/Manifest-de.md") == []
+def test_the_longer_of_two_words_at_one_place_counts():
+    """A use counts once, under the word that covers it."""
+    terms = tuple(db.parse_glossary(
+        COLUMNS + "a\tx\tx\t\t\t\tServo-Node; Node\n"
+        "b\ty\ty\t\t\t\tServo-Node am Panel; *-Node\n"))
+    assert ct.hits("Der Servo-Node am  Panel, ein Node", terms, "de") == [
+        (4, "b.de", "Servo-Node am Panel"), (30, "a.de", "Node")]
 
 
-def test_the_line_of_a_hit_is_the_line_it_begins_on():
-    """A phrase over two lines counts for its first line."""
-    assert ct.find_words("a", "x\nModul\nsicher\n")[0][0] == 2
+def test_the_list_and_the_table_of_uses(tree, capsys):
+    """--list names each use; no argument counts by place."""
+    assert ct.main(["--list", "node"], tree) == 0
+    assert "docs/A-de.md:3: Node:" in capsys.readouterr().out
+    assert ct.main([], tree) == 0
+    assert re.search(r"node\.de +0 +0 +0 +0 +0 +1 +1\n",
+                     capsys.readouterr().out)
+    with pytest.raises(SystemExit, match="no term nodes"):
+        ct.main(["--list", "nodes"], tree)
 
 
-SCREEN = "shared/ui/srvn_tabs.c"
+@pytest.mark.parametrize("line", ["a\tb\n", "a\tb\tx\n",
+                                  "a\tb\t1\na\tb\t2\n"])
+def test_a_baseline_of_another_form_stops_the_tool(tree, line):
+    """A merge that leaves a line twice is no silent pass."""
+    (tree / ct.BASELINE_PATH).write_text(line, encoding="utf-8")
+    with pytest.raises(SystemExit, match="check_texts_baseline.txt:"):
+        ct.main(["--check"], tree)
 
 
-@pytest.mark.parametrize("code", [
-    'cell(c, "VOLT");', 's == 2 ? "OFF" : "--"', 'snprintf(b, n, "CRIT %d");',
-    'puts("POWER");', "*q = toupper(*q);", 'x = "PASS ON";',
-])
-def test_a_word_drawn_without_the_table_fails(code):
-    """A capital word in a literal of a SERVO NODE screen is a hit."""
-    assert len(ct.find_literals(SCREEN, f"int a;\n{code}\n")) == 1
-    assert ct.find_literals(SCREEN, f"int a;\n{code}\n")[0][0] == 2
-
-
-@pytest.mark.parametrize("code", [
-    'cell(c, "PASS-THROUGH");', '"BENCH"', 'snprintf(b, n, "VIN %s", v);',
-    '"%sS%u-S%u"', '"%uHz %u-%uus"', '/* "VOLT" */', '// "VOLT"',
-    '#include "VOLT"', '_Static_assert(1, "TEST\'s rows end over it");',
-    'ESP_LOGI(TAG, "VOLT");', 'TR(SVN_H_VOLT)',
-])
-def test_a_term_a_unit_a_log_line_and_a_comment_pass(code):
-    """The words of ENGLISH and what no screen draws are no hits."""
-    assert ct.find_literals(SCREEN, code) == []
-
-
-def test_a_word_of_one_file_fails_in_another():
-    """OFF is the rail register's state in srvn_model.c alone."""
-    assert ct.find_literals("shared/ui/srvn_model.c", '"OFF"') == []
-    assert ct.find_literals("shared/ui/srvn_draw.c", '"OFF"') != []
+def test_no_word_of_the_glossary_is_forbidden_by_it():
+    """The repository's glossary does not forbid its own words."""
+    terms = tuple(db.glossary())
+    for term in terms:
+        for lang, words in (("en", term.en), ("de", term.de)):
+            found = [h for h in ct.hits(words, terms, lang)]
+            assert found == [], (term.key, found)

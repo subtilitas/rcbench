@@ -1,33 +1,33 @@
 #!/usr/bin/env python3
-"""Hold the German texts to one word for each thing of safety.
+"""Hold every text to the glossary's words.
 
-The rules of docs/Language.md's glossary a machine can hold, each a name in
-the output:
+shared/text/glossary.tsv names a word for each concept and the words that
+are not to be used for it.  This tool finds those forbidden words in
 
-- state-word      The states of the bench and of a node are SAFE and ARMED in
-                  both languages, and the act is "schaltet auf ARMED".
-                  scharf, schärfen, armen and "Modul sicher" fail.
-- stop-word       A latched STOP is "gesetzt" and is reset with "lösen":
-                  gehalten, gesperrt, aktiv, verriegelt and eingerastet fail
-                  beside STOP or Stopp, and so do "STOP LÖSCHEN" and a STOP
-                  that is aufgehoben or zurückgesetzt.  "STOP 2s gehalten"
-                  and "STOP gehalten wird", the press, pass.
+- every text with an English and a German (tools/textdb.py): the text
+  table, the nodes' own texts, the ESC profiles and the web pages;
+- the prose of the Markdown pages tools/check_prose.py reads: docs/,
+  help/content/, the READMEs.  Code, code spans, link targets and the
+  glossary's own table are not prose.
 
-- literal         A word drawn from a C literal stays English in German.  On
-                  the panel's SERVO NODE screens, the YGE programmer's
-                  values and the round node's boot face every word comes from
-                  the table, but for those of ENGLISH.
+English texts are held to the English list, German ones to the German list.
+On a page a word in capitals is not counted: it names a label, which the
+texts are held for, or a register.
 
-Read line by line for the first two are the interface's table
-(shared/text), the nodes' own texts (firmware/node, shared/ncore), the German
-pages of docs/ and help/content/, README-de.md, and the texts of the web
-pages.  The Manifest
-is the owner's own text, and the glossary (docs/Language-de.md) names the
-words it forbids; neither is read.  An exception is an entry of ALLOW;
-one that matches nothing fails, so it does not outlive its text.
+The uses that stand in the tree are counted in
+tools/check_texts_baseline.txt, one count for each file, term and language.
+--check fails where a file holds more of them than its count.  Fewer is no
+failure: the run names what --update takes off.
 
-    tools/check_texts.py            every hit, one per line
-    tools/check_texts.py --check    and exit 1 if there is one
+    tools/check_texts.py                 the uses by term and kind of place
+    tools/check_texts.py --list TERM     every use of one term, such as node
+    tools/check_texts.py --check         exit 1 on a use over the baseline
+    tools/check_texts.py --update        lower the counts to today's
+    tools/check_texts.py --update PATH|TERM...
+                                         write today's counts of these files
+                                         or terms, higher ones too: for a
+                                         page that moved or was split, and
+                                         for a word new in the glossary
 
 SPDX-License-Identifier: MIT
 """
@@ -35,210 +35,326 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import argparse
-import pathlib
+import functools
 import re
-import subprocess
 import sys
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+import check_prose
+import textdb
 
-#: The files the word rules read, as `git ls-files` patterns.
-WORD_FILES = (
-    "shared/text/include/*.def", "shared/ncore/*.c", "firmware/node/main/*.c",
-    "docs/*-de.md", "help/content/de/*.md", "README-de.md",
-    "configurator/core/*.ts", "configurator/src/*.ts", "flasher/src/*.ts",
-    "viewer/src/*.ts", "inlay/src/*.ts",
-)
-#: The files left out of them, each with its reason.
-WORD_SKIP = {
-    "docs/Manifest-de.md": "the owner's own text, word for word",
-    "docs/Language-de.md": "the glossary names the words it forbids",
-}
-#: The word rules: name, pattern.
-WORDS = (
-    ("state-word",
-     re.compile(r"scharf|schärf|\b(?:dis)?arm(?:en|t)\b|\bModul sicher\b",
-                re.I)),
-    ("stop-word",
-     re.compile(r"\bSTOPP?\b(?! 2s)[^.:;,()`\"|]{0,40}?"
-                r"\b(?:eingerastet|rastet|verriegelt|gehalten(?! wird)"
-                r"|gesperrt|aufheb\w*|aufgehoben|zurückgesetzt)\b"
-                r"|\b(?:eingerastet|verriegelt|gehalten|gesperrt|aktiv)"
-                r"e[mnrs]? STOPP?\b"
-                r"|\bSTOPP? (?:ist |ist nicht )?aktiv\b"
-                r"|\bSTOPP? LÖSCHEN\b|\bSTOPP?-Sperre\b"
-                r"|\bZurücksetzen (?:von|des) STOPP?\b", re.I)),
-)
-#: The exceptions: file, a part of the line, the reason.
-ALLOW = (
-    ("docs/DShot-de.md", "solange er armed ist und der Motor steht, und er",
-     "an ESC that arms itself, not a state of the bench"),
-    ("configurator/core/catalogue.ts", "drittel des Fotos ist unscharf",
-     "a blurred photo"),
-)
+ROOT = Path(__file__).resolve().parent.parent
+BASELINE_PATH = "tools/check_texts_baseline.txt"
 
-#: The files the literal rule reads.
-LITERAL_FILES = (
-    "shared/ui/srvn_*.c", "shared/ui/wireless_srv.c",
-    "shared/ui/yge_panel_edit.c", "shared/ncore/ncore_latch.c",
-    "firmware/node/main/node_ws185.c",
-)
-#: The words those files draw without the table: the same in German.
-ENGLISH = {
-    "the bench's states, controls and sources":
-        ("SAFE", "ARMED", "STOP", "DISARM", "BENCH", "PASS", "PASS-THROUGH"),
-    "a screen's title": ("SERVO NODE",),
-    "protocols, makers and boards":
-        ("KST", "HITEC", "HITEC D", "YGE", "ESC WIRE", "SERVO PWM",
-         "MOTOR PWM", "PPM", "DSHOT", "RSN9", "CORE2350B", "WAVESHARE"),
-    "a modeller's terms and column heads":
-        ("BEC", "VIN", "CH", "PORT", "FRAMES", "DIFF"),
-    "the rail's states, as the IOmcu's register names them":
-        ("OFF", "ACK", "RAMP", "PORTS", "RUN", "HOLD", "FAULT"),
-    "YGE's parameters, as its manual names them":
-        ("DIRECTION", "F3C AUTOROTATION", "KEEP MAH", "BEC UP TO"),
-    "the round node's role: LEISTUNG is longer than its large line":
-        ("POWER",),
-    "a file's ending": ("TXT",),
-}
-#: Where a word of ENGLISH passes in some files only: the word, the files.
-ONLY_IN = {"OFF": ("shared/ui/srvn_model.c",),
-           "POWER": ("firmware/node/main/node_ws185.c",)}
+BASELINE_HEAD = """\
+# The forbidden words of shared/text/glossary.tsv that stand in the tree.
+# One count a line: the file, the term with its language, the number of
+# uses, split by tabs.  tools/check_texts.py --check fails on a file with
+# more; a change that removes some lowers the counts with
+# tools/check_texts.py --update.
+"""
 
-#: A comment, or a string literal.
-C_TOKEN = re.compile(r'/\*.*?\*/|//[^\n]*|"((?:[^"\\\n]|\\.)*)"', re.S)
-#: A line whose literals no screen draws.
-NOT_DRAWN = re.compile(r"^\s*#\s*include|ESP_LOG[EWID]\(|\bTAG\b")
-#: A printf conversion.
-CONVERSION = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|z)?[a-zA-Z%]")
+# The generated table on the Language pages (tools/gen_glossary.py).
+GLOSSARY_BLOCK = re.compile(r"<!-- glossary -->.*?<!-- /glossary -->", re.S)
+# What a web text holds besides words: markup and its fields.
+MARKUP = re.compile(r"<[^<>]*>|\$?\{[^{}]*\}")
+# The kinds of place of the report, in its order.
+PLACES = ("table", "node", "profile", "web", "help", "docs")
+SHOWN = 12      # the uses named for one count that is exceeded
 
 
-def tracked(patterns: tuple[str, ...], root: pathlib.Path) -> list[str]:
-    """Returns the tracked files that match the patterns.
+@dataclass(frozen=True)
+class Use:
+    """One forbidden word in one text."""
+
+    path: str       # the file, from the root
+    line: int       # its line, 1-based
+    place: str      # one of PLACES
+    term: str       # the glossary's key and the language: "node.de"
+    word: str       # the forbidden word as it stands there
+    text: str       # the text or the line that holds it
+    name: str = ""  # the text's ID, "" on a page
+
+
+def pattern(word: str) -> str:
+    """Turns a forbidden word of the glossary into a regular expression.
 
     Args:
-        patterns: `git ls-files` patterns.
-        root: The tree's root.
+        word: The word as glossary.tsv writes it ("=Link", "Node*").
 
     Returns:
-        The paths relative to root, sorted.
+        The expression.  A space matches any run of white space.
     """
-    out = subprocess.run(["git", "ls-files", "-z", "--", *patterns], cwd=root,
-                         check=True, capture_output=True).stdout.decode()
-    return sorted(p for p in out.split("\0")
-                  if p and (root / p).is_file() and ".test." not in p)
+    exact = word.startswith("=")
+    body = word[1:] if exact else word
+    body = re.escape(body).replace(r"\*", r"[\w-]*")
+    body = re.sub(r"(?:\\ )+", lambda _: r"\s+", body)
+    return (r"(?<![\w-])" + ("" if exact else "(?i:") + body
+            + ("" if exact else ")") + r"(?![\w-])")
 
 
-def find_words(path: str, text: str) -> list[tuple[int, str, str, str]]:
-    """Finds the hits of the word rules in one file.
-
-    A phrase broken over two lines counts for the line it begins on.
+@functools.lru_cache(maxsize=8)
+def rules(terms: tuple[textdb.Term, ...],
+          lang: str) -> tuple[tuple[str, str, re.Pattern[str]], ...]:
+    """Gives the expressions of the forbidden words.
 
     Args:
-        path: The file's path; one in WORD_SKIP has no hits.
-        text: Its text.
+        terms: The glossary.
+        lang: "en" or "de".
 
     Returns:
-        (line number, rule, matched text, line) a rule and line.
+        (the term's key with the language, a part every match holds, in
+        lower case, the expression) per word.
     """
-    if path in WORD_SKIP:
-        return []
-    lines = text.split("\n")
-    # One character for each, so the offsets stay.
-    flat = text.replace("\n", " ")
-    hits = {}
-    for name, pattern in WORDS:
-        for m in pattern.finditer(flat):
-            row = text.count("\n", 0, m.start())
-            hits.setdefault((row, name), (row + 1, name, m[0], lines[row]))
-    return [hits[k] for k in sorted(hits)]
+    out = []
+    for term in terms:
+        for word in term.not_en if lang == "en" else term.not_de:
+            part = max(re.split(r"[\s*]+", word.lstrip("=")), key=len)
+            out.append((f"{term.key}.{lang}", part.lower(),
+                        re.compile(pattern(word))))
+    return tuple(out)
 
 
-def find_literals(path: str, text: str) -> list[tuple[int, str]]:
-    """Finds the capital words a C file draws without the table.
-
-    A literal with a word in small letters is a log line, a CSV head or an
-    assertion, and is skipped, as are units.
+def hits(text: str, terms: tuple[textdb.Term, ...], lang: str,
+         page: bool = False) -> list[tuple[int, str, str]]:
+    """Finds the forbidden words of one text.
 
     Args:
-        path: The file's path.
-        text: Its text.
+        text: The text.
+        terms: The glossary.
+        lang: "en" or "de".
+        page: True for a Markdown page, where a word in capitals names a
+            label or a register and is no use.
 
     Returns:
-        (line number, literal) a hit.
+        (offset, term with language, word) per use, in order.  Where two
+        words overlap, the one that starts first counts, and of two at one
+        place the longer.
     """
-    words = sorted((w for group in ENGLISH.values() for w in group
-                    if path in ONLY_IN.get(w, (path,))),
-                   key=len, reverse=True)
-    known = re.compile(r"(?<![A-Z])(?:" + "|".join(map(re.escape, words))
-                       + r")(?![A-Z])")
-    lines = text.split("\n")
-    hits = []
-    for m in C_TOKEN.finditer(text):
-        if m[1] is None:
+    low = text.lower()
+    found = [(m.start(), -m.end(), key, m.group())
+             for key, part, rule in rules(terms, lang) if part in low
+             for m in rule.finditer(text)
+             if not (page and m.group().isupper())]
+    out = []
+    end = 0
+    for start, stop, key, word in sorted(found):
+        if start >= end:
+            out.append((start, key, " ".join(word.split())))
+            end = -stop
+    return out
+
+
+def place_of(text: textdb.Text) -> str:
+    """The place of PLACES a text is counted under."""
+    return text.kind if text.kind in PLACES else "web"
+
+
+def uses(root: Path | None = None) -> Iterator[Use]:
+    """Finds every forbidden word of the tree.
+
+    Args:
+        root: The tree's root; the repository when None.
+
+    Yields:
+        The uses, the texts' first, then the pages'.
+    """
+    root = root or ROOT
+    terms = tuple(textdb.glossary(root / textdb.GLOSSARY_PATH))
+    for text in textdb.read_all(root):
+        for lang, words in (("en", text.en), ("de", text.de or "")):
+            words = MARKUP.sub(" ", words)
+            for _, key, word in hits(words, terms, lang):
+                yield Use(text.path, text.line, place_of(text), key, word,
+                          words, text.name)
+    for path in textdb.tree_files(root):
+        if not check_prose.in_scope(path) or not (root / path).is_file():
             continue
-        row = text.count("\n", 0, m.start())
-        bare = CONVERSION.sub(" ", m[1])
-        if NOT_DRAWN.search(lines[row]) or re.search(r"[a-z]{3}", bare):
-            continue
-        if re.search(r"[A-ZÄÖÜ]{2}", known.sub(" ", bare)):
-            hits.append((row + 1, m[1]))
-    # A name in small letters raised for the screen is one too.
-    hits += [(k + 1, "toupper()") for k, line in enumerate(lines)
-             if "toupper(" in line]
-    return hits
+        src = (root / path).read_text(encoding="utf-8")
+        view = check_prose.prose_view(
+            GLOSSARY_BLOCK.sub(check_prose.blank, src))
+        lang = "de" if check_prose.is_german(path) else "en"
+        lines = src.split("\n")
+        for at, key, word in hits(view, terms, lang, True):
+            row = src.count("\n", 0, at)
+            yield Use(path, row + 1,
+                      "help" if path.startswith("help/") else "docs", key,
+                      word, lines[row].strip())
 
 
-def check(root: pathlib.Path = ROOT) -> list[str]:
-    """Runs every rule over the tree.
+def counted(found: list[Use]) -> Counter[tuple[str, str]]:
+    """Counts the uses by file and term."""
+    return Counter((u.path, u.term) for u in found)
+
+
+def read_baseline(path: Path) -> Counter[tuple[str, str]]:
+    """Reads the baseline.
 
     Args:
-        root: The tree's root.
+        path: The file; a missing one is an empty baseline.
 
     Returns:
-        One line a problem.
+        The count of each (file, term).
     """
-    problems, used = [], set()
-    for path in tracked(WORD_FILES, root):
-        text = (root / path).read_text(encoding="utf-8")
-        for row, rule, matched, line in find_words(path, text):
-            ok = [k for k, a in enumerate(ALLOW)
-                  if a[0] == path and a[1].lower() in line.lower()]
-            used.update(ok)
-            if not ok:
-                problems.append(f"{path}:{row}: {rule}: {matched!r}")
-    drawn = ""
-    for path in tracked(LITERAL_FILES, root):
-        text = (root / path).read_text(encoding="utf-8")
-        drawn += " ".join(m[1] for m in C_TOKEN.finditer(text) if m[1])
-        problems += [f"{path}:{row}: literal: {lit!r} is drawn without the "
-                     "table" for row, lit in find_literals(path, text)]
-    problems += [f"tools/check_texts.py: ENGLISH holds {word!r}, which no "
-                 "file draws" for words in ENGLISH.values() for word in words
-                 if word not in drawn]
-    for k, (path, part, _) in enumerate(ALLOW):
-        if k not in used:
-            problems.append(f"tools/check_texts.py: ALLOW matches nothing: "
-                            f"{path}: {part}")
-    return problems
+    out: Counter[tuple[str, str]] = Counter()
+    if not path.is_file():
+        return out
+    for num, line in enumerate(path.read_text(encoding="utf-8").splitlines(),
+                               1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = line.split("\t")
+        if len(cells) != 3 or not cells[2].isdigit():
+            raise SystemExit(f"{path.name}:{num}: not a file, a term and a "
+                             "count split by tabs")
+        if (cells[0], cells[1]) in out:
+            raise SystemExit(f"{path.name}:{num}: stands twice")
+        out[cells[0], cells[1]] = int(cells[2])
+    return out
 
 
-def main() -> int:
-    """Runs the check.
+def write_baseline(path: Path, counts: Counter[tuple[str, str]]) -> None:
+    """Writes the baseline, sorted, a count of 0 left out."""
+    rows = [f"{file}\t{term}\t{n}\n"
+            for (file, term), n in sorted(counts.items()) if n]
+    path.write_text(BASELINE_HEAD + "".join(rows), encoding="utf-8",
+                    newline="\n")
+
+
+def lowered(have: Counter[tuple[str, str]], base: Counter[tuple[str, str]],
+            named: list[str]) -> Counter[tuple[str, str]]:
+    """Gives the baseline --update writes.
+
+    Args:
+        have: Today's counts.
+        base: The baseline.
+        named: The files and the terms ("node" or "node.de") whose counts
+            may rise.
 
     Returns:
-        0, or 1 with --check when a rule has a hit.
+        Today's count for what is named, and the lower of the two for
+        every other line.
+    """
+    rise = set(named)
+    return Counter({(path, term): have[path, term]
+                    if rise & {path, term, term.rsplit(".", 1)[0]}
+                    else min(have[path, term], base[path, term])
+                    for path, term in set(have) | set(base)})
+
+
+def advice(term: str, terms: list[textdb.Term]) -> str:
+    """The word the glossary has for a term such as "node.de"."""
+    key, lang = term.rsplit(".", 1)
+    row = next(t for t in terms if t.key == key)
+    return row.en if lang == "en" else row.de
+
+
+def check(found: list[Use], base: Counter[tuple[str, str]],
+          terms: list[textdb.Term]) -> int:
+    """Prints what is over the baseline and what is under it.
+
+    Args:
+        found: The uses of the tree.
+        base: The baseline.
+        terms: The glossary.
+
+    Returns:
+        1 when a file holds more uses of a term than its count, else 0.
+    """
+    have = counted(found)
+    over = sorted(k for k in have if have[k] > base[k])
+    under = sum(base[k] - have[k] for k in base if have[k] < base[k])
+    for path, term in over:
+        print(f"{path}: {term}: {have[path, term]} uses, the baseline has "
+              f"{base[path, term]}; the glossary's word is "
+              f"\"{advice(term, terms)}\"", file=sys.stderr)
+        rows = [u for u in found if (u.path, u.term) == (path, term)]
+        for u in rows[:SHOWN]:
+            name = f" {u.name}" if u.name else ""
+            print(f"  {path}:{u.line}:{name} {u.word}: "
+                  f"{check_prose.excerpt(u.text, u.word, 100)}",
+                  file=sys.stderr)
+        if len(rows) > SHOWN:
+            print(f"  and {len(rows) - SHOWN} more: tools/check_texts.py "
+                  f"--list {term}", file=sys.stderr)
+    if under:
+        print(f"{under} use(s) fewer than the baseline: "
+              "tools/check_texts.py --update takes them off")
+    if over:
+        print("a new use of a word the glossary forbids "
+              f"({textdb.GLOSSARY_PATH})", file=sys.stderr)
+        return 1
+    print(f"no new forbidden word; {sum(have.values())} in the baseline")
+    return 0
+
+
+def summary(found: list[Use]) -> str:
+    """The uses by term and place, as a table."""
+    by: dict[str, Counter[str]] = defaultdict(Counter)
+    for u in found:
+        by[u.term][u.place] += 1
+    rows = [f"{'term':<20}" + "".join(f"{p:>8}" for p in (*PLACES, "all"))]
+    for term, n in sorted(by.items(), key=lambda x: (-x[1].total(), x[0])):
+        rows.append(f"{term:<20}" + "".join(f"{n[p]:>8}" for p in PLACES)
+                    + f"{n.total():>8}")
+    rows.append(f"{'all':<20}" + "".join(
+        f"{sum(n[p] for n in by.values()):>8}" for p in PLACES)
+        + f"{len(found):>8}")
+    return "\n".join(rows)
+
+
+def main(argv: list[str] | None = None, root: Path | None = None) -> int:
+    """Lists, checks or counts the forbidden words.
+
+    Args:
+        argv: The arguments; None takes the command line's.
+        root: The tree's root; the repository when None.
+
+    Returns:
+        1 for --check with a use over the baseline, else 0.
     """
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--check", action="store_true",
-                    help="exit 1 when a rule has a hit")
-    args = ap.parse_args()
-    problems = check()
-    for line in problems:
-        print(line)
-    if not problems:
-        print("texts: every rule holds")
-    return 1 if args.check and problems else 0
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument("--check", action="store_true",
+                       help="exit 1 on a use the baseline does not hold")
+    group.add_argument("--update", nargs="*", metavar="PATH|TERM",
+                       help="lower the baseline to today's counts; for the "
+                       "files and terms named, write today's counts")
+    group.add_argument("--list", metavar="TERM",
+                       help="every use of a term: node, or node.de")
+    args = ap.parse_args(argv)
+    root = root or ROOT
+    # A Windows console writes the text in its own code page otherwise.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    terms = textdb.glossary(root / textdb.GLOSSARY_PATH)
+    found = list(uses(root))
+    base = read_baseline(root / BASELINE_PATH)
+    if args.check:
+        return check(found, base, terms)
+    if args.update is not None:
+        named = [Path(p).as_posix() for p in args.update]
+        write_baseline(root / BASELINE_PATH,
+                       lowered(counted(found), base, named))
+        print(f"wrote {BASELINE_PATH}")
+        return 0
+    if args.list:
+        keys = {t.key for t in terms}
+        if args.list.rsplit(".", 1)[0] not in keys:
+            sys.exit(f"no term {args.list}; the terms are "
+                     f"{', '.join(sorted(keys))}")
+        for u in found:
+            if args.list in (u.term, u.term.rsplit(".", 1)[0]):
+                name = f" {u.name}" if u.name else ""
+                print(f"{u.path}:{u.line}:{name} {u.word}: "
+                      f"{check_prose.excerpt(u.text, u.word, 100)}")
+        return 0
+    print(summary(found))
+    return 0
 
 
 if __name__ == "__main__":

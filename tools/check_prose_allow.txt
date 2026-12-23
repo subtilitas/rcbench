@@ -97,3 +97,7 @@ help/content/en/updates.md: stale-esp32s3: The ESP32-S3 panel accepts only 0.22.
 help/content/de/updates.md: stale-esp32s3: Das ESP32-S3-Panel ist auf die Linie 0.22 begrenzt
 help/content/de/updates.md: stale-esp32s3: 0.22 ist das letzte Release für das ESP32-S3-Panel.
 help/content/de/updates.md: stale-esp32s3: Das ESP32-S3-Panel akzeptiert nur 0.22.x
+
+# The glossary names the words that are not to be used for the IOmcu.
+docs/Language.md: stale-coprocessor: | IOmcu | IOmcu (der) |
+docs/Language-de.md: stale-coprocessor: | IOmcu | IOmcu (der) |
