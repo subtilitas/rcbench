@@ -263,6 +263,7 @@ every other SERVO screen opens KST again until **LEAVE**.
 | `Supply below 4.8V. Programming requires at least 4.8V.` | the programming voltage, or the voltage of an output that is on, is under 4.8V; the supply is not changed. With an output that is on and set under 4.8V the panel sends nothing to the IOmcu |
 | `The supply did not switch within 3000ms. Check the supply.` | the PD mini did not read as asked; the port is back in PWM, and an output this **CONNECT** switched on is off again |
 | `The IOmcu refused: its failsafe is latched. Press STOP, then hold it 2s to clear it.` | the link was silent for 200ms and the failsafe latched (FAULT 01). A write of CLEAR lifts it, and the panel writes it in four places ([Arm latch](Safety.md#arm-latch)); STOP's reset is the one this screen has. An IOmcu restart can leave FAULT 01 latched |
+| `The servo node's IOmcu refused: its failsafe is latched. Hold ARM on LIVE, then DISARM, to clear it.` | the port is one of the servo node's, and the node's IOmcu has its failsafe latched or does not trust its heartbeat. The node writes CLEAR with an ARM alone; STOP's reset clears the bench's own IOmcu. The band's FAULT chip shows the bench's IOmcu, not the node's |
 | `The IOmcu refused: no heartbeat (FAULT 10). Check the stop button and the heartbeat wire.` | the IOmcu does not trust the heartbeat (the band shows FAULT 10). It clears when the heartbeat line edges again, not by STOP |
 
 ![A port without a pin](img/servo-kst-nopin.png)

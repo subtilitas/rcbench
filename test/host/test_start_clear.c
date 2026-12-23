@@ -27,8 +27,9 @@ static const uint16_t k_01 = (uint16_t)LINK_FAULT_LINK_SILENT;
 /** @brief A bench on which the CLEAR goes. */
 static start_clear_t good(bool alone)
 {
-    const start_clear_t c = { .asked = { 3u, 5u, 7u }, .now = { 3u, 5u, 7u },
-                              .link_up = true, .alone = alone };
+    const start_clear_t c = { .asked = { 3u, 5u, 7u, 9u }, .now = { 3u, 5u, 7u, 9u },
+                              .touch = true, .link_up = true,
+                              .alone = alone };
     return c;
 }
 
@@ -38,7 +39,7 @@ TEST_CASE(each_condition_of_the_bench_alone_holds_the_clear_back)
         start_clear_t c = good(alone != 0);
 
         CHECK(start_clear_open(&c) && start_clear_go(&c, true, k_01));
-        for (int k = 0; k < 7; ++k) {
+        for (int k = 0; k < 9; ++k) {
             c = good(alone != 0);
             c.now.stops += k == 0 ? 1u : 0u;
             c.now.lets_go += k == 1 ? 1u : 0u;
@@ -47,6 +48,8 @@ TEST_CASE(each_condition_of_the_bench_alone_holds_the_clear_back)
             c.held = k == 4;
             c.port = k == 5;
             c.armed = k == 6;
+            c.touch = k != 7;
+            c.now.withdrawn += k == 8 ? 1u : 0u;
             CHECK(!start_clear_open(&c));
             CHECK(!start_clear_go(&c, true, k_01));
         }

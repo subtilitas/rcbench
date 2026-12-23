@@ -45,6 +45,21 @@ const char *supply_refusal_p5(int result, uint16_t faults)
     }
 }
 
+const char *supply_refusal_pd_now(uint16_t ev, supply_refusal_read_t read)
+{
+    const bool refused = (ev & (uint16_t)SUPPLY_LINK_EV_ON_REFUSED) != 0u;
+
+    return supply_refusal_pd(
+        supply_link_on_ended(ev, refused && read != NULL ? read() : 0u));
+}
+
+const char *supply_refusal_p5_now(int result, supply_refusal_read_t read)
+{
+    const bool refused = result == (int)LINK_NACK_NOT_ARMED;
+
+    return supply_refusal_p5(result, refused && read != NULL ? read() : 0u);
+}
+
 bool supply_refusal_no_beat(void)
 {
     return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)

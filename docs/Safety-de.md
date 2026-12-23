@@ -716,7 +716,8 @@ Vor dem eigenen ON einer Versorgung prüft das Panel die Bedingungen am Ende
 des Haltens, in jedem Frame der Wartezeit und an einem STATUS, der direkt vor
 dem Schreiben gelesen wird. Das ON geht, sobald FEHLER 01 erloschen ist. Ein
 STOP, ein AUS, das Verlassen des Bildschirms, ein Touch-Verlust oder ein Fehler
-in der Wartezeit verwirft das ON. Fehlt eine Bedingung oder fällt sie weg,
+in der Wartezeit verwirft das ON, und ein CLEAR, das noch in der Warteschlange
+steht, wird nicht geschrieben. Fehlt eine Bedingung oder fällt sie weg,
 zeigt das Alarmband den Grund, und das ON wird nicht gesendet.
 
 Jedes CLEAR geht durch eine Funktion (`start_clear_write()`). Sie beendet ein

@@ -7538,7 +7538,8 @@ Panel berührt und der Prüfstand ruht.
   und startet die Minuten neu. Ein Prüfstand bei ARMED oder ein
   eingeschalteter Ausgang steht nie hinter einem gedimmten Bild.
 - FAULT 01, LINK_SILENT, allein zählt nicht. Der IOmcu meldet es nach
-  einem Neustart des Panels, und es steht bis zum nächsten ARM. Jedes
+  einem Neustart des Panels, und es steht bis zum nächsten ARM, bis zum
+  2s-Halten von EIN einer Versorgung oder bis zum Zurücksetzen von STOP. Jedes
   andere FAULT-Bit hält das Bild hell, mit oder ohne Bit 01. Der Chip
   FAULT im Band zeigt Bit 01 weiter, und das Popup des Screenshots wartet
   weiter darauf.

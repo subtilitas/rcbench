@@ -15,6 +15,7 @@
 #include "prog5v_box.h"
 #include "prog_registry.h"
 #include "servo_start_seq.h"
+#include "start_clear.h"
 #include "supply_refusal.h"
 #include "supply_screen.h"
 #include "ui_screen.h"
@@ -44,9 +45,12 @@ static bool screen_waits(on_clear_supply_t k)
                             : prog5v_box_on_waits();
 }
 
-/** @brief Supply @p k's ON goes: nobody is asked for it any more. */
+/** @brief Supply @p k's ON goes, and with it a CLEAR asked and not yet
+ *         written: nobody is asked for either any more. */
 static void drop_on(on_clear_supply_t k)
 {
+    g.owed = false;
+    start_clear_withdraw();
     if (k == ON_CLEAR_PD) {
         supply_screen_on_drop();
     } else {
@@ -125,7 +129,6 @@ static void step(on_clear_supply_t k)
         g.owed = true;
     }
     if (d.all_off) {
-        g.owed = false;
         drop_on(k);
         say(k, servo_seq_why(&g.seq[k]));
     }
@@ -170,7 +173,6 @@ void on_clear_tick(float dt_s)
         if (!screen_waits(k) || ui_router_status()->stop_latched
             || supply_screen_stops() != g.stops) {
             servo_seq_abort(&g.seq[k], SERVO_SEQ_WHY_STOP, &d);
-            g.owed = false;
             drop_on(k);
             continue;
         }

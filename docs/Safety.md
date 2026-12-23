@@ -658,7 +658,8 @@ or ARM.
 Ahead of a supply's own ON the panel checks the conditions at the end of the
 hold, on every frame of the wait, and against a STATUS read directly before
 the write. The ON goes once FAULT 01 reads clear. A STOP, an OFF, leaving the
-screen, a touch loss or an error in the wait drops the ON. A condition that is
+screen, a touch loss or an error in the wait drops the ON, and a CLEAR still queued is not
+written. A condition that is
 missing or lost shows its reason in the alert band, and the ON is not sent.
 
 Every CLEAR goes through one function (`start_clear_write()`). It ends a

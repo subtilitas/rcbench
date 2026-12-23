@@ -157,6 +157,7 @@ SOURCES = [
     "shared/bench/prog_link.c",
     "shared/bench/rx_link.c",
     "shared/bench/rx_pass_link.c",
+    "shared/bench/start_clear.c",
     "shared/bench/supply_link.c",
     "shared/bench/rx_frame_link.c",
     "shared/rxbus/rxbus.c",

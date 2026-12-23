@@ -33,6 +33,7 @@
 #include "settings.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
+#include "start_clear.h"
 #include "supply_refusal.h"
 #include "supply_screen.h"
 #include "ui_footer.h"
@@ -1085,6 +1086,7 @@ static void apply(const servo_seq_do_t *d, const char *refused)
     }
     if (d->all_off) {
         s.rdy.clear_owed = false;
+        start_clear_withdraw();     /* one still queued is not written */
         svs_all_off();
         name_failure(refused);
     }
@@ -1224,6 +1226,7 @@ void svs_seq_end(servo_test_abort_t why)
     s.rdy.stop_why = (uint8_t)why;
     servo_seq_abort(&s.rdy.seq, SERVO_SEQ_WHY_STOP, &d);
     s.rdy.clear_owed = false;
+    start_clear_withdraw();
     if (why == SERVO_TEST_AB_LEFT) {
         /* The leave switches the outputs itself: SAFE, and the ports' 5V
          * kept for another SERVO screen. */

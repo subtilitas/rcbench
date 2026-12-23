@@ -29,12 +29,15 @@ typedef struct {
     uint32_t stops;   /**< stops applied                        */
     uint32_t lets_go; /**< disarms and releases asked           */
     uint32_t resets;  /**< STOP latches their reset released     */
+    uint32_t withdrawn; /**< start_clear_withdrawn()             */
 } start_clear_counts_t;
 
 /** @brief The bench as a start step's CLEAR finds it. */
 typedef struct {
     start_clear_counts_t asked; /**< the counts as it was asked            */
     start_clear_counts_t now;   /**< the counts now                        */
+    bool touch;     /**< no touch was lost since it was asked
+                         (arm_watch_take_ok())                             */
     bool link_up;   /**< the link answers                                  */
     bool held;      /**< a pressed STOP stands                             */
     bool port;      /**< a programmer holds a port                         */
@@ -44,12 +47,26 @@ typedef struct {
 } start_clear_t;
 
 /**
+ * @brief The steps that asked a CLEAR ended without their ON or ARM: one
+ *        still queued is not written.  UI task.
+ */
+void start_clear_withdraw(void);
+
+/**
+ * @brief How often start_clear_withdraw() was called; a CLEAR is queued with
+ *        the count of its moment.  Any task.
+ * @return The count.
+ */
+uint32_t start_clear_withdrawn(void);
+
+/**
  * @brief Whether the CLEAR may still be written, asked before STATUS is read
  *        for it and again after: the exchange pumps, and a STOP can land in
  *        it.
  * @param c The bench now.
- * @return true on a SAFE bench with the link up, nothing stopped, let go or
- *         reset since it was asked, no pressed STOP and no port held.
+ * @return true on a SAFE bench with the link up, nothing stopped, let go,
+ *         reset or withdrawn and no touch lost since it was asked, no pressed
+ *         STOP and no port held.
  */
 bool start_clear_open(const start_clear_t *c);
 

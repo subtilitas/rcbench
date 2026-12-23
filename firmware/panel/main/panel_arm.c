@@ -730,9 +730,11 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
 static start_clear_t clear_bench(const panel_cmd_t *pc, bool link_up)
 {
     const start_clear_t c = {
-        .asked = { pc->stops, pc->lets_go, pc->resets },
+        .asked = { pc->stops, pc->lets_go, pc->resets, pc->clear_withdrawn },
         .now = { arming_stop_count(&s_arm), atomic_load(&s_lets_go),
-                 atomic_load(&s_stop_resets) },
+                 atomic_load(&s_stop_resets), start_clear_withdrawn() },
+        .touch = arm_watch_take_ok(pc->loss_gen, atomic_load(&s_loss_gen),
+                                   s_tq_tx.lost_notice, pc->consumed_seq),
         .link_up = link_up,
         .held = arming_held(&s_arm),
         .port = s_prog_taken,

@@ -19,9 +19,11 @@
 #include "greatest.h"
 
 #include "analyser_supply_int.h"
+#include "hitec_panel.h"
 #include "link_pages.h"
 #include "on_clear.h"
 #include "prog5v_box.h"
+#include "prog_registry.h"
 #include "prog_supply_link.h"
 #include "servo_start_seq.h"
 #include "settings.h"
@@ -47,6 +49,9 @@ static struct {
     bool     held;       /**< a latched STOP                             */
     uint8_t  port;       /**< a held programming port, 0 for none        */
     bool     dead;       /**< a CLEAR is refused                         */
+    int      busy;       /**< passes the control task leaves the queue   */
+    bool     queued;     /**< a CLEAR stands in it                       */
+    uint32_t withdrawn;  /**< start_clear_withdrawn() as it was queued   */
     int      lag;        /**< frames from the CLEAR to STATUS shown      */
     int      in;         /**< frames left of it, or -1                   */
     bool     pd_on;      /**< the PD mini's output                       */
@@ -92,11 +97,20 @@ static void frame(void)
         w.faults &= (uint16_t)~(unsigned)LINK_FAULT_LINK_SILENT;
     }
     if (on_clear_take()) {
-        const start_clear_t b = { .link_up = w.link_up, .held = w.held,
+        ++w.clears;
+        w.queued = true;
+        w.withdrawn = start_clear_withdrawn();
+    }
+    if (w.queued && w.busy-- <= 0) {
+        const start_clear_t b = { .asked = { 0u, 0u, 0u, w.withdrawn },
+                                  .now = { 0u, 0u, 0u,
+                                           start_clear_withdrawn() },
+                                  .touch = true,
+                                  .link_up = w.link_up, .held = w.held,
                                   .port = w.port != 0u, .armed = w.armed,
                                   .alone = true };
 
-        ++w.clears;
+        w.queued = false;
         if (start_clear_go(&b, true, w.faults)) {
             ++w.written;
             w.in = w.dead ? -1 : w.lag;
@@ -473,6 +487,111 @@ TEST_CASE(a_leave_a_touch_loss_or_a_press_drops_the_waiting_on)
     }
 }
 
+/* The control task is busy for 200ms, or past the 500ms, and the ON goes
+ * meanwhile, by the screen's ways or by the time: the CLEAR queued is not
+ * written.  With the ON still waiting it is. */
+TEST_CASE(a_clear_still_queued_goes_with_its_on)
+{
+    for (int h = 0; h < HOLDS; ++h) {
+        for (int k = 0; k < 6; ++k) {
+            start(h, (uint16_t)LINK_FAULT_LINK_SILENT);
+            w.busy = k == 3 ? 40 : 10;
+            (void)hold(h);
+            CHECK(w.queued);
+            frames(3u);
+            if (k == 0) {
+                ui_router_goto(SCREEN_OVERVIEW);
+            } else if (k == 1) {
+                ui_router_cancel_gestures();
+            } else if (k == 2) {
+                touch(h, TOUCH_EVENT_DOWN);
+                touch(h, TOUCH_EVENT_UP);
+            } else if (k == 4) {
+                supply_screen_cancel_on();
+            }
+            if (k == 5) {
+                frames(60u);
+                CHECK_EQ(w.written, 1u);
+                CHECK(on(h));
+            } else {
+                stays_off(h);
+                CHECK(!w.queued);
+                CHECK_EQ(w.written, 0u);
+                CHECK_EQ(w.faults, LINK_FAULT_LINK_SILENT);
+            }
+        }
+    }
+}
+
+/* SUPPLY's model, no PD mini enabled: its ON goes in the hold's own frame,
+ * and the IOmcu is asked nothing. */
+TEST_CASE(the_model_asks_no_clear)
+{
+    start(H_OUTPUT, (uint16_t)LINK_FAULT_LINK_SILENT);
+    supply_screen_set_model(true);
+    frames(2u);
+    (void)hold(H_OUTPUT);
+    CHECK_EQ(w.pd_ons, 1u);
+    frames(60u);
+    CHECK_EQ(w.clears, 0u);
+    CHECK_EQ(w.pd_ons, 1u);
+}
+
+/* A programmer that holds a port by its own state, before the band has it. */
+TEST_CASE(a_session_the_band_does_not_show_yet_refuses)
+{
+    for (int h = 0; h < HOLDS; ++h) {
+        start(h, (uint16_t)LINK_FAULT_LINK_SILENT);
+        hitec_panel_model()->cmd_ready = true;
+        CHECK(prog_reg_servo_holds());
+        CHECK_EQ(ui_router_status()->prog_port, 0u);
+        on_clear_ask(p5(h) ? ON_CLEAR_P5 : ON_CLEAR_PD);
+        CHECK(!on_clear_take());
+        CHECK(!waits(h));
+        CHECK_STR_EQ(alert(), failsafe_text(h));
+        hitec_panel_model()->cmd_ready = false;
+    }
+}
+
+/* RESET PEAKS in the wait goes at once, and the ON waits on. */
+TEST_CASE(another_command_in_the_wait_leaves_the_on_waiting)
+{
+    supply_cmd_t c;
+
+    start(H_OUTPUT, (uint16_t)LINK_FAULT_LINK_SILENT);
+    w.lag = 10;
+    (void)hold(H_OUTPUT);
+    const touch_event_t down = { TOUCH_EVENT_DOWN,
+                                 { 1u, SU_RESET_X, SU_RESET_Y + UI_BAND_H,
+                                   40 }, 0u };
+    touch_event_t up = down;
+    up.type = TOUCH_EVENT_UP;
+    ui_router_event(&down);
+    ui_router_event(&up);
+    CHECK(supply_screen_poll_cmd(&c));
+    CHECK(c.reset && !c.on);
+    CHECK(supply_screen_on_waits());
+    frames(30u);
+    CHECK_EQ(w.pd_ons, 1u);
+    CHECK(w.pd_on);
+}
+
+/* A PROG 5V ON that ended without going leaves nobody the owner: leaving the
+ * screen afterwards sends no OFF. */
+TEST_CASE(a_5v_on_that_did_not_go_has_no_owner)
+{
+    for (int h = H_P5; h < HOLDS; h += H_RX_P5 - H_P5) {
+        start(h, (uint16_t)LINK_FAULT_LINK_SILENT);
+        w.dead = true;
+        (void)hold(h);
+        frames(40u);
+        CHECK(!waits(h));
+        ui_router_goto(SCREEN_OVERVIEW);
+        frames(10u);
+        CHECK_EQ(w.offs, 0u);
+    }
+}
+
 /* SERVO's steps and a stick run ask their ON through the same screen and
  * have their own start: no CLEAR is asked for them here. */
 TEST_CASE(the_ons_of_servo_and_a_stick_run_take_no_clear_here)
@@ -486,6 +605,46 @@ TEST_CASE(the_ons_of_servo_and_a_stick_run_take_no_clear_here)
     frame();
     CHECK_EQ(ons(), 3u);
     CHECK_EQ(w.clears, 0u);
+}
+
+static uint16_t g_status;     /* what STATUS reads now */
+static unsigned g_reads;
+
+static uint16_t read_status(void)
+{
+    ++g_reads;
+    return g_status;
+}
+
+/* A refusal reads STATUS once more before its text is chosen; an ON that was
+ * taken, lost or not answered, and a port that holds the 5V, read nothing. */
+TEST_CASE(a_refused_on_is_named_from_a_fresh_status)
+{
+    const uint16_t ref = (uint16_t)SUPPLY_LINK_EV_ON_REFUSED;
+
+    g_reads = 0u;
+    g_status = (uint16_t)LINK_FAULT_LINK_SILENT;
+    CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status),
+                 TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
+    CHECK_STR_EQ(supply_refusal_p5_now((int)LINK_NACK_NOT_ARMED, read_status),
+                 TR(ALERT_P5_FAILSAFE));
+    g_status = (uint16_t)LINK_FAULT_HEARTBEAT;
+    CHECK_STR_EQ(supply_refusal_pd_now(ref, read_status),
+                 TR(ALERT_SUPPLY_REFUSED_BEAT));
+    CHECK_STR_EQ(supply_refusal_p5_now((int)LINK_NACK_NOT_ARMED, read_status),
+                 TR(ALERT_P5_NO_BEAT));
+    CHECK_EQ(g_reads, 4u);
+    CHECK(supply_refusal_pd_now(0u, read_status) == NULL);
+    CHECK_STR_EQ(supply_refusal_pd_now((uint16_t)SUPPLY_LINK_EV_ON_LOST,
+                                       read_status),
+                 TR(ALERT_SUPPLY_OFF_REMOTE));
+    CHECK(supply_refusal_p5_now(PROG_SUPPLY_LINK_ACK, read_status) == NULL);
+    CHECK_STR_EQ(supply_refusal_p5_now(PROG_SUPPLY_LINK_NO_ANSWER,
+                                       read_status),
+                 TR(ALERT_P5_NO_ANSWER));
+    CHECK_STR_EQ(supply_refusal_p5_now((int)LINK_NACK_BAD_VALUE, read_status),
+                 TR(ALERT_P5_HELD));
+    CHECK_EQ(g_reads, 4u);
 }
 
 /* The alert of each ending of an ON, as the control task shows it. */
@@ -539,6 +698,12 @@ int main(void)
     RUN(a_failsafe_still_latched_after_500ms_sends_no_on);
     RUN(a_stop_at_any_moment_ends_it);
     RUN(a_leave_a_touch_loss_or_a_press_drops_the_waiting_on);
+    RUN(a_clear_still_queued_goes_with_its_on);
+    RUN(the_model_asks_no_clear);
+    RUN(a_session_the_band_does_not_show_yet_refuses);
+    RUN(another_command_in_the_wait_leaves_the_on_waiting);
+    RUN(a_5v_on_that_did_not_go_has_no_owner);
+    RUN(a_refused_on_is_named_from_a_fresh_status);
     RUN(the_ons_of_servo_and_a_stick_run_take_no_clear_here);
     RUN(each_ending_of_an_on_has_its_text);
     return test_summary("on_clear");

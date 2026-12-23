@@ -1908,6 +1908,8 @@ typedef struct {
     /** @brief PANEL_CMD_CLEAR: of a supply's own ON, written with FAULT 01
      *  alone (start_clear.h). */
     bool             clear_alone;
+    /** @brief PANEL_CMD_CLEAR: start_clear_withdrawn() as it was queued. */
+    uint32_t         clear_withdrawn;
     /**
      * And what the render side knew of the touch stream when it queued
      * this: how many times it had dropped the screens' gestures for a loss

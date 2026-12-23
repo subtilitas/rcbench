@@ -16,7 +16,9 @@
  * the wait, and by the control task as it writes (start_clear.h).  A STOP
  * ends the wait with the ON dropped, and its own alert stands.  An ON its
  * screen dropped -- its OFF, a leave, a touch loss, a port that took the
- * supply -- ends it too.  Without FAULT 01, and under a latched STOP, which
+ * supply -- ends it too.  A CLEAR still queued goes with the ON
+ * (start_clear_withdraw()).  SUPPLY's model switches no IOmcu: its ON asks
+ * none.  Without FAULT 01, and under a latched STOP, which
  * the control task names, an ON passes unchanged.
  *
  * UI task only.

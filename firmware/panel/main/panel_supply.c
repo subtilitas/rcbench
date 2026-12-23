@@ -976,6 +976,14 @@ static __attribute__((noinline)) void supply_page_off(uint16_t ev)
 static uint32_t s_wire_alert_gen;
 static uint16_t s_wire_alert_ev;  /**< The event of that alert. */
 
+/** @brief STATUS read now, as supply_refusal_read_t.
+ *  @return its fault bitmap; the last one known without an answer. */
+static uint16_t faults_read_now(void)
+{
+    (void)far_end_status_now();
+    return far_end_faults();
+}
+
 /**
  * @brief What the SUPPLY page said that the operator is told, and an ON it
  *        refused or let go switched off here too (supply_page_off()).  An
@@ -998,9 +1006,9 @@ static void supply_link_alerts(void)
      * every screen has: STOP and its 2s hold, whose reset writes the CLEAR.
      * One refused for the heartbeat names the stop button and the wire: no
      * CLEAR lifts that (supply_link_on_ended()). */
-    const supply_link_say_t say = supply_link_on_ended(ev, far_end_faults());
-    if (say != SUPPLY_LINK_SAY_NONE) {
-        control_alert(supply_refusal_pd(say));
+    const char *say = supply_refusal_pd_now(ev, faults_read_now);
+    if (say != NULL) {
+        control_alert(say);
     }
     if ((ev & SUPPLY_LINK_EV_SAGGED) != 0u) {
         /* Switched off at the IOmcu for an input under the set point
@@ -1173,8 +1181,8 @@ void prog_supply_service(void)
          * now, not after the next read. */
         prog_supply_publish();
         /* An ON of the PROG 5V box the IOmcu did not take is said. */
-        const char *why = supply_refusal_p5(
-            prog_supply_link_take_on_result(&s_psup_link), far_end_faults());
+        const char *why = supply_refusal_p5_now(
+            prog_supply_link_take_on_result(&s_psup_link), faults_read_now);
         if (why != NULL) {
             control_alert(why);
         }

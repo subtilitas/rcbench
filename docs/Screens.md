@@ -6931,7 +6931,8 @@ bench is idle.
   minutes again. An ARMED bench or an output that is on is never behind a
   dim screen.
 - FAULT 01, LINK_SILENT, alone does not count. The IOmcu reports it after
-  a restart of the panel, and it stands until the next ARM. Every other
+  a restart of the panel, and it stands until the next ARM, a supply's ON held
+  2s or STOP's reset. Every other
   FAULT bit keeps the screen lit, with bit 01 up or not. The band's FAULT
   chip shows bit 01 as before, and the screenshot's popup still waits for
   it.

@@ -524,8 +524,9 @@ void sup_post_on(supply_by_t by)
         s.owner      = by;
         s.off_owed   = false;
         /* The screens whose hold is the supply's own ON.  SERVO's steps and
-         * a stick run have their own start. */
-        if (by == SUPPLY_BY_SUPPLY || by == SUPPLY_BY_RECEIVER) {
+         * a stick run have their own start; the model has no IOmcu. */
+        if (!s.model
+            && (by == SUPPLY_BY_SUPPLY || by == SUPPLY_BY_RECEIVER)) {
             on_clear_ask(ON_CLEAR_PD);
         }
     }

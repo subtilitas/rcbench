@@ -10398,6 +10398,9 @@ UI_TEXT(KP_R_NO_SUPPLY, 116,
 UI_TEXT(KP_R_UNSAFE, 116,
     "The IOmcu refused: its failsafe is latched. Press STOP, then hold it 2s to clear it.",
     "Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Drücke STOP, dann halte STOP 2s, um ihn aufzuheben.")
+UI_TEXT(KP_R_UNSAFE_NODE, 116,
+    "The servo node's IOmcu refused: its failsafe is latched. Hold ARM on LIVE, then DISARM, to clear it.",
+    "Vom IOmcu des Servomoduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.")
 UI_TEXT(KP_R_NO_BEAT, 116,
     "The IOmcu refused: no heartbeat (FAULT 10). Check the stop button and the heartbeat wire.",
     "Vom IOmcu abgelehnt: kein Heartbeat (FEHLER 10). Prüfe den STOP-Taster und die Heartbeat-Leitung.")
@@ -10859,6 +10862,9 @@ UI_TEXT(HP_UNSAFE, 116,
 UI_TEXT(HP_UNSAFE_2, 116,
     "Press STOP, then hold it 2s to clear it. A held port stays held.",
     "Drücke STOP, dann halte STOP 2s, um ihn aufzuheben. Ein belegter Port bleibt belegt.")
+UI_TEXT(HP_UNSAFE_2_NODE, 116,
+    "Leave a held port first. Then hold ARM on LIVE, then DISARM, to clear it.",
+    "Verlasse zuerst einen belegten Port. Halte dann ARM auf LIVE und tippe auf DISARM.")
 UI_TEXT(HP_SESSION_ENDED, 116,
     "The IOmcu ended the session. The port is back in tester mode.",
     "Der IOmcu hat die Sitzung beendet. Der Port ist wieder im Testermodus.")

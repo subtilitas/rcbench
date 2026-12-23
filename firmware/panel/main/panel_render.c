@@ -43,6 +43,7 @@
 #include "settings.h"
 #include "srvn_screen.h"
 #include "srvn_test.h"
+#include "start_clear.h"
 #include "storage.h"
 #include "supply_screen.h"
 #include "touch_loss.h"
@@ -726,6 +727,7 @@ void flush_screen_commands(uint32_t stops_now)
      * asked before a stop, a disarm or a STOP's reset is not written. */
     if (servo_screen_take_clear()) {
         panel_cmd_t pc = { .kind = PANEL_CMD_CLEAR,
+                           .clear_withdrawn = start_clear_withdrawn(),
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
                            .resets = s_render_resets,
@@ -755,6 +757,7 @@ void flush_screen_commands(uint32_t stops_now)
      * FAULT 01 alone.  The ON follows once STATUS reads clear. */
     if (on_clear_take()) {
         panel_cmd_t pc = { .kind = PANEL_CMD_CLEAR, .clear_alone = true,
+                           .clear_withdrawn = start_clear_withdrawn(),
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
                            .resets = s_render_resets,
