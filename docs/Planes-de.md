@@ -129,9 +129,9 @@ beginnen mit den Einstellungen von RUDER AUTO.
 ![Die Wahl des Laufs](img/de/plane-batch-runs.png)
 
 SERIE in der Fußleiste der Zeichnung lässt jedes Servo eines gespeicherten
-Modells laufen, eins nach dem anderen. Das geht für ein Modell, das am Prüfstand
-steckt, PROG-PORT 1 bis 4. Für ein Modell am Servomodul lehnt das Panel ab: Die
-Serie läuft nur am Prüfstand.
+Modells laufen, eins nach dem anderen: an PROG-PORT 1 bis 4 für ein Modell, das
+am Prüfstand steckt, an S1 bis S9 für eines
+[am Servomodul](#ein-modell-am-servomodul).
 
 Eine Art Lauf gilt für die ganze Serie:
 
@@ -139,7 +139,7 @@ Eine Art Lauf gilt für die ganze Serie:
 | --- | --- | --- |
 | RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
 | LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | jedes Servo |
-| AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben |
+| AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben; am Servomodul mit den Pulsen STANDARD |
 
 Eine Wahl der Pulse gilt für jedes Servo der Serie, egal was unter SERVO
 eingestellt ist:
@@ -260,6 +260,54 @@ beim Modell gespeichert sind, bleiben.
 
 Bei RUDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
 Seite: Das Winkelmodul misst über die Schwerkraft.
+
+### Ein Modell am Servomodul
+
+![Das Modul fragt zuerst](img/de/plane-batch-node-accept.png)
+
+Die Serie läuft an dem RSN9, das beim Modell gespeichert ist. Nach jedem neuen
+Verbinden und nach einem STOP fragt das Modul einmal auf seinem eigenen
+Bildschirm: PANEL ANNEHMEN, dort 2s halten. Die Seite zeigt diese Frage so, wie
+das Modul sie zeichnet; NOCHMAL FRAGEN öffnet sie nach ihren 10s neu. Sie
+schaltet nichts scharf. Vorher kann das Panel die Ports des Moduls nicht lesen.
+
+![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
+
+SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung,
+den Port und ARM. Die Schiene hat 5.00V, beim AUTOMATISCHEN TEST die
+Versorgungsspannung der Position. Die 2s am Panel sind das eine Halten für ein
+Servo. AUCH AM MODUL HALTEN: Danach fragt das Modul auf seinem Bildschirm ARM FÜR
+EINEN LAUF, und vor den 2s dort bewegt sich nichts. Bei CENTER gelten ein Halten
+und eine solche Frage für alle Ports der Reihe.
+
+Das Panel richtet den Port nach dem Halten selbst ein: QUELLE PRÜFSTAND, einen
+Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
+Schiene, den Port. Nach dem Lauf, egal wie er endet, schaltet es Schiene und Port
+aus, liest beide als aus und gibt zurück, was der Port vorher hatte.
+
+| Ende, während der Port eingerichtet ist | Was das Panel tut |
+| --- | --- |
+| ein Ergebnis, STOP, LAUF STOPPEN, ein Fehler, der Bildschirm verlassen | sofort aus, dann der Port wie vorher |
+| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück |
+| Winkelmodul verloren | ein Lauf, der den Winkel misst, endet, Schiene und Port aus; CENTER und ein LIMIT RUN ohne Winkelmodul laufen weiter |
+| Panel neu gestartet | der Port geht zurück, sobald das Modul verbunden, angenommen, SAFE und aus ist; ein Hinweis sagt es |
+
+Was vorher stand, liegt vor der ersten Änderung mit einer Prüfsumme im Flash des
+Panels. Ein Port, den jemand inzwischen geändert hat, bleibt so, und ein Hinweis
+sagt es. Ein Eintrag, der nicht lesbar ist, wird nie zurückgegeben: Die Seite
+verlangt dann einen Blick auf AUSGÄNGE.
+
+Nichts startet, mit dem Grund auf der Seite:
+
+- wenn ein anderes Modul gebunden ist als das des Modells: Die Seite nennt beide.
+  DIESES MODUL NEHMEN stellt das Modell um, danach ist jeder Port zu prüfen;
+- wenn die Firmware des Moduls keinen Kanal-Stream hat oder sein Board kein RSN9
+  ist;
+- wenn der Port bei AUSGÄNGE einen Regler, PPM oder S.BUS steuert oder ein BEC ihn
+  speist: Das Panel nennt es und stellt es nicht um;
+- wenn alle 4 Programmierports des Moduls belegt sind;
+- solange ein Port eines anderen Moduls auf seine Rückgabe wartet. PORT SO LASSEN
+  verwirft sie.
 
 ### Das Ende
 

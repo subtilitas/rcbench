@@ -14,7 +14,9 @@ history is in git.
   on its side. Results and reasons are on the card after every servo
   (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
   ([Planes](docs/Planes.md#a-batch)). The batch has its own pulses, STANDARD, NARROW 760 or
-  WIDE, whatever SERVO is set to. A plane on a servo node has no batch.
+  WIDE, whatever SERVO is set to. A plane on an RSN9 runs its batch there on S1 to S9:
+  the hold at the panel sets the port, the voltage, the rail and ARM, and every end gives
+  back what the port had before, after a panel restart too.
 - SUPPLY's OUTPUT ON and PROG 5V ON and RECEIVER's servo supply and PROG 5V ON switch on after a
   restart of the panel with their own 2s hold. In the IOmcu's failsafe (FAULT 01) the hold ends
   with a CLEAR, and the ON follows once STATUS reads clear within 500ms. This needs the bench

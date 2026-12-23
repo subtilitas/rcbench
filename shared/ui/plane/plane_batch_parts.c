@@ -72,6 +72,11 @@ static void runs_parts(list_t *l)
             gfx_rect_make(PL_X + i * (w + 8), PL_Y + PL_CH - UI_BTN_H, w,
                           UI_BTN_H));
     }
+    if (pb_node_offers()) {
+        add(l, PLANE_C_USE_NODE, 0,
+            gfx_rect_make(PL_X + PL_SET_W + 24, PL_Y + PL_CH - UI_BTN_H - 10,
+                          UI_PANEL_W - PL_SET_W - 58, UI_BTN_H));
+    }
     if (can_continue()) {
         add(l, PLANE_C_CONTINUE, 0, ui_footer_rect(UI_FOOTER_HOLD));
     }
@@ -103,6 +108,10 @@ static gfx_rect_t low(int row, int half)
 /** @brief The rows of READY, and what goes with them. */
 static void ready_parts(list_t *l)
 {
+    if (pb_node_accept()) {
+        add(l, PLANE_C_ACCEPT, 0, low(0, 0));
+        return;
+    }
     for (int i = 0; i < (int)pb.rows; ++i) {
         add(l, PLANE_C_CHECK, i, pb_check_rect(i));
     }
@@ -128,6 +137,9 @@ static void ready_parts(list_t *l)
     }
     if (again) {
         add(l, PLANE_C_SAVE_AGAIN, 0, way ? low(1, 0) : low(0, skip ? 2 : 0));
+    } else if (pb_on_node() && servo_run_node_owed() != NULL
+               && !servo_run_node_here()) {
+        add(l, PLANE_C_LEAVE_PORT, 0, low(center && pb.b.all ? 0 : 1, 0));
     } else if (center && pb.b.all) {
         add(l, PLANE_C_ONLY, 0, low(0, 0));
     }
@@ -241,10 +253,13 @@ static void batch_parts(list_t *l)
         add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
         break;
     case PLANE_STEP_PLUG: {
-        const int n = (int)pb.b.ports, w = (CW - (n - 1) * 6) / n;
+        /* A node's 9 in two rows. */
+        const int n = (int)pb.b.ports, m = (n > 4) ? 5 : n;
+        const int w = (CW - (m - 1) * 6) / m, h = (n > 4) ? 46 : 60;
         for (int i = 0; i < n; ++i) {
             add(l, PLANE_C_PLUG, i + 1,
-                gfx_rect_make(CX + i * (w + 6), PL_Y + 230, w, 60));
+                gfx_rect_make(CX + i % m * (w + 6),
+                              PL_Y + 230 + i / m * (h + 6), w, h));
         }
         add(l, PLANE_C_SKIP, 0, low(0, 0));
         add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
@@ -365,6 +380,9 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
                : pb.b.all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE);
     case PLANE_C_REPEAT:     return TR(PB_REPEAT);
     case PLANE_C_SKIP:       return TR(PB_SKIP);
+    case PLANE_C_ACCEPT:     return TR(PB_ACC_AGAIN);
+    case PLANE_C_USE_NODE:   return TR(PB_NODE_USE);
+    case PLANE_C_LEAVE_PORT: return TR(PB_NODE_LEAVE);
     case PLANE_C_ONLY:       return pb.only ? TR(PB_ONLY_BACK) : TR(PB_ONLY);
     case PLANE_C_AGAIN:
         return has_result((plane_key_t)arg) ? TR(PB_REPEAT) : TR(PB_RUN_IT);
@@ -413,6 +431,9 @@ static bool act_runs(const plane_part_t *p)
         }
         return true;
     }
+    case PLANE_C_USE_NODE:
+        pb_node_use();
+        return true;
     case PLANE_C_START:
         pb_start();
         return true;
@@ -438,6 +459,8 @@ bool pb_act(const plane_part_t *p)
     case PLANE_C_REPEAT:     pb_repeat(); return true;
     case PLANE_C_SKIP:       pb_skip(); return true;
     case PLANE_C_ONLY:       pb_only(); return true;
+    case PLANE_C_ACCEPT:     pb_node_again(); return true;
+    case PLANE_C_LEAVE_PORT: servo_run_node_leave(); return true;
     case PLANE_C_GO_ON:      pb_go_on(); return true;
     case PLANE_C_PLUG:       pb_plug_choose((unsigned)p->arg); return true;
     case PLANE_C_WAY:        pb_way((unsigned)p->arg); return true;

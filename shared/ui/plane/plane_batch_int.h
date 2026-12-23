@@ -65,6 +65,7 @@ typedef struct {
     char        why[128];  /**< the whole reason, "" for a row met      */
     bool        bad;       /**< it keeps the hold back                  */
     bool        warn;      /**< to be looked at                         */
+    bool        keep;      /**< it stays when the card is short of room */
 } pb_check_t;
 
 /** @brief The driver's state. */
@@ -105,6 +106,7 @@ typedef struct {
     uint8_t       axis[PLANE_KEYS]; /**< it, for a position without a
                                  direction                               */
     uint8_t       plug;     /**< PLUG's port; 0 none proposed yet        */
+    float         again_s;  /**< ASK AGAIN: the step's need rests this long */
     bool          only;     /**< CENTER: the next dot tapped runs alone  */
     uint8_t       row_n;    /**< servos in CENTER's row as its hold ended */
     pb_check_t    row[PB_ROWS]; /**< READY's rows                        */
@@ -225,7 +227,7 @@ bool pb_wants(bool *center);
  *         next frames. */
 void pb_drop_cfg(void);
 /** @brief The step's configuration in force; another one's goes first. */
-void pb_cfg_tick(void);
+void pb_cfg_tick(float dt_s);
 /** @brief The pulses of a batch.  @param pulses A plane_pulses_t.
  *  @return The profile; STANDARD PWM for one there is not. */
 servo_run_profile_t pb_profile(uint8_t pulses);
@@ -297,3 +299,48 @@ void pb_draw_batch(gfx_canvas_t *c);
  *         its dots and labels.
  *  @param c The canvas.  @param chosen The marked position. */
 void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen);
+/* ------------------------------------------ the node, plane_batch_node.c */
+
+/** @brief Whether the plane is on a servo node.  @return true then */
+bool pb_on_node(void);
+/** @brief What of the plane's node keeps every start back: none bound,
+ *         another one, or one whose firmware has no channel stream.
+ *  @return the line, valid until the next call; NULL for nothing */
+const char *pb_node_why(void);
+/** @brief Whether USE THIS NODE is offered: another node is bound than the
+ *         plane's.  @return true then */
+bool pb_node_offers(void);
+/** @brief The plane goes over to the bound node: every port is to be looked
+ *         at before it is driven. */
+void pb_node_use(void);
+/** @brief Whether the step waits for ACCEPT on the node's own screen: a new
+ *         link, or after a STOP.  @return true then */
+bool pb_node_accept(void);
+/** @brief ASK AGAIN: the node's card opens once more. */
+void pb_node_again(void);
+/** @brief The rest between two asks.  @param dt_s the frame's time
+ *  @return true while the step asks for nothing */
+bool pb_node_waits(float dt_s);
+/** @brief READY's rows of the node: why it cannot be, or what the hold
+ *         switches on.  @param center the step is CENTER
+ *  @return false when it cannot: the run's own reasons say the same */
+bool pb_node_rows(bool center);
+/** @brief The step ACCEPT, with a picture of what the node shows.
+ *  @param c the canvas */
+void pb_draw_accept(gfx_canvas_t *c);
+
+/** @brief A READY row more.  @param label its label  @param why its reason,
+ *         NULL none  @param bad it keeps the hold back  @return the row */
+pb_check_t *pb_check(const char *label, const char *why, bool bad);
+/** @brief One line of text in a box.  @param c the canvas  @param x left
+ *  @param y top  @param w width  @param t the text  @param f the face
+ *  @param ink its colour */
+void pb_line(gfx_canvas_t *c, int x, int y, int w, const char *t,
+             const gfx_font_t *f, gfx_color_t ink);
+/** @brief Text broken at spaces, 22px a row in the label face.
+ *  @param c the canvas  @param x left  @param y top  @param w width
+ *  @param rows at most  @param t the text  @param ink its colour
+ *  @return the y under it */
+int pb_para(gfx_canvas_t *c, int x, int y, int w, int rows, const char *t,
+            gfx_color_t ink);
+

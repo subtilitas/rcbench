@@ -129,6 +129,9 @@ typedef enum {
     PLANE_C_SAVE_AGAIN, /**< BATCH: the result to the card once more      */
     PLANE_C_CHECK,      /**< BATCH: a READY row, from 0                   */
     PLANE_C_ONLY,       /**< BATCH: run one servo alone, or all again     */
+    PLANE_C_ACCEPT,     /**< BATCH: the node's own card once more         */
+    PLANE_C_USE_NODE,   /**< RUNS: the plane goes to the bound node       */
+    PLANE_C_LEAVE_PORT, /**< BATCH: a node's port stays as a run set it   */
 } plane_ctl_id_t;
 
 /** @brief The cells of a group's row. */

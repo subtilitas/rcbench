@@ -117,7 +117,7 @@ static void skip_others(void)
         }
     }
     if (any) {
-        (void)plane_batch_open(&pb.b, p, pl_bench_ports());
+        (void)plane_batch_open(&pb.b, p, pl_ports());
     }
 }
 
@@ -128,7 +128,7 @@ static void ask_wiring(const plane_batch_data_t *last)
 {
     const bool lost = pb.file == (uint8_t)PB_FILE_MISSING
                       || pb.file == (uint8_t)PB_FILE_BAD;
-    const uint16_t check = lost ? (uint16_t)((1u << pl_bench_ports()) - 1u)
+    const uint16_t check = lost ? (uint16_t)((1u << pl_ports()) - 1u)
                                 : plane_batch_replugged(plane_ctl_plane(),
                                                         last);
     plane_ctl_batch()->check = check;
@@ -150,7 +150,7 @@ static bool begin_new(unsigned number)
     plane_t *p = plane_ctl_edit();
     *p = s_was;
     if (plane_batch_start(&pb.b, p, (plane_run_t)pb.run, number,
-                          pl_bench_ports()) != PLANE_OK) {
+                          pl_ports()) != PLANE_OK) {
         *p = s_was;
         return false;
     }
@@ -178,6 +178,7 @@ void pb_start(void)
     if (why == NULL) {
         why = pulses_why(pb.run);
     }
+    why = (why == NULL) ? pb_node_why() : why;
     if (why != NULL || !plane_ctl_mounted()) {
         ui_action_refused(why != NULL ? why : TR(PL_NO_CARD));
         return;
@@ -209,11 +210,12 @@ void pb_continue(void)
     if (why == NULL && pb.file == (uint8_t)PB_FILE_MISSING) {
         why = pulses_why(p->run);   /* the file knew them */
     }
+    why = (why == NULL) ? pb_node_why() : why;
     if (why != NULL || !plane_ctl_mounted()) {
         ui_action_refused(why != NULL ? why : TR(PL_NO_CARD));
         return;
     }
-    const plane_err_t e = plane_batch_open(&pb.b, p, pl_bench_ports());
+    const plane_err_t e = plane_batch_open(&pb.b, p, pl_ports());
     if (e != PLANE_OK) {
         ui_action_refused(TR(PB_NO_ONE));
         return;
@@ -229,7 +231,7 @@ void pb_continue(void)
         plane_ctl_batch()->pulses = pb.pulses;
         pb_owe_save();
     } else if (plane_batch_catch_up(p, plane_ctl_batch()) > 0u) {
-        (void)plane_batch_open(&pb.b, p, pl_bench_ports());
+        (void)plane_batch_open(&pb.b, p, pl_ports());
         pb_owe_save();
     }
     pb.pulses = plane_ctl_batch()->pulses;

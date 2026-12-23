@@ -284,7 +284,9 @@ static void chain_tick(float dt_s)
     if (!pb.chain) {
         return;
     }
-    pb.chain_s += dt_s;
+    /* A node's port goes back first; that ends by itself or by a STOP. */
+    pb.chain_s = (pb_on_node() && !pb.set && servo_run_own())
+                     ? 0.0f : pb.chain_s + dt_s;
     if (pb.set) {
         bool ready = true;
         servo_run_why_t w[SERVO_RUN_WHY_MAX];
@@ -388,7 +390,7 @@ void pb_tick(float dt_s)
         pb.beat_s = 0.0f;
         pb.beat += pb_driven() ? 1u : 0u;
     }
-    pb_cfg_tick();
+    pb_cfg_tick(dt_s);
     servo_run_tick(dt_s);
     servo_run_status(&pb.st);
     if (pb_step() == PLANE_STEP_PLUG && pb.plug == 0u) {

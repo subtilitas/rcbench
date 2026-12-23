@@ -1,0 +1,165 @@
+/**
+ * @file
+ * @brief A batch on the plane's servo node: which node it is, what the node
+ *        asks for on its own screen, and READY's rows of it.  See
+ *        plane_batch_int.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "plane_batch_int.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "settings.h"
+#include "srv_bond.h"
+#include "srvn_screen.h"
+
+/** @brief CENTER's and READY's step without a configuration after ASK AGAIN,
+ *         s: the node's card is asked for once each time a step needs it. */
+#define AGAIN_S 0.4f
+
+bool pb_on_node(void)
+{
+    return plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE;
+}
+
+const char *pb_node_why(void)
+{
+    static char line[128];
+    const plane_t *p = plane_ctl_plane();
+    if (!pb_on_node()) {
+        return NULL;
+    }
+    if (!pl_node_bound()) {
+        return TR(PB_NODE_OFF);
+    }
+    if (pl_other_node()) {
+        (void)snprintf(line, sizeof(line), TR(PB_NODE_OTHER),
+                       (p->node_name[0] != '\0') ? p->node_name
+                                                 : p->node_addr,
+                       settings_text(SET_TEXT_SNODE_NAME));
+        return line;
+    }
+    const srv_view_t *v = srvn_screen_view();
+    return (v->fresh && v->win_st == (uint8_t)SRV_WINS_NONE)
+               ? TR(PB_NODE_OLD) : NULL;
+}
+
+bool pb_node_offers(void)
+{
+    return pb_on_node() && pl_node_bound() && pl_other_node();
+}
+
+void pb_node_use(void)
+{
+    plane_t *p = plane_ctl_edit();
+    if (pb.starting || !pb_node_offers()
+        || plane_set_node(p, settings_text(SET_TEXT_SNODE_ADDR),
+                          settings_text(SET_TEXT_SNODE_NAME)) != PLANE_OK) {
+        ui_action_refused(TR(PB_WRITING));
+        return;
+    }
+    /* Nobody has said that these servos are plugged in there. */
+    plane_ctl_batch()->check = (uint16_t)((1u << pl_ports()) - 1u);
+    plane_ctl_edited();
+    pb_owe_save();
+}
+
+bool pb_node_accept(void)
+{
+    const srv_view_t *v = srvn_screen_view();
+    bool center = false;
+    return pb_on_node() && pb.on && !pb_driven() && pb_wants(&center)
+           && pb_node_why() == NULL && v->fresh
+           && v->bond == (uint8_t)SRVB_BONDED
+           && ((v->f.flags & RCNODE_SF_ACCEPTED) == 0u
+               || v->f.panel == RCNODE_SRV_STOPPED
+               || v->f.panel == RCNODE_SRV_LOST);
+}
+
+void pb_node_again(void)
+{
+    pb.again_s = AGAIN_S;
+}
+
+bool pb_node_waits(float dt_s)
+{
+    pb.again_s = (pb.again_s > dt_s) ? pb.again_s - dt_s : 0.0f;
+    return pb.again_s > 0.0f;
+}
+
+bool pb_node_rows(bool center)
+{
+    if (!pb_on_node()) {
+        return true;
+    }
+    const srv_view_t *v = srvn_screen_view();
+    const char *why = pb_node_why();
+    if (why == NULL && !v->fresh) {
+        why = TR(PB_NODE_AWAY);
+    } else if (why == NULL && v->bond != (uint8_t)SRVB_BONDED) {
+        why = TR(PB_NODE_BOND);
+    }
+    if (why != NULL) {
+        pb_check_t *r = pb_check(TR(PL_NODE), why, true);
+        (void)snprintf(r->value, sizeof(r->value), "%s",
+                       (pl_other_node() || v->fresh) ? TR(PB_T_REFUSED_N)
+                                                     : TR(PB_T_AWAY));
+        return false;
+    }
+    /* What the hold switches on, all of it, before the finger is down. */
+    const unsigned dv = (!center && pb.run == (uint8_t)PLANE_RUN_TEST)
+                            ? plane_ctl_plane()->pos[pb.b.key].supply_dv : 50u;
+    const bool card = servo_run_node_card();
+    const char *say = card                        ? TR(PB_NODE_CARD)
+                      : servo_run_node_note_bad() ? TR(PB_NODE_NOTE)
+                                                  : NULL;
+    pb_check_t *r = pb_check(TR(PB_L_GOES_ON), say, false);
+    r->warn = say != NULL;
+    r->keep = true;
+    char port[8] = "";
+    if (!pb.b.all) {
+        (void)pl_port_text(plane_ctl_plane(), plane_batch_port(&pb.b), port,
+                           sizeof(port));
+    }
+    (void)snprintf(r->value, sizeof(r->value), TR(PB_T_GOES_ON), dv / 10u,
+                   dv % 10u * 10u, port[0] != '\0' ? ", " : "", port);
+    return true;
+}
+
+/* ------------------------------------------------------ the node's card */
+
+/** @brief The node's screen as it asks, in outline: its title, what it does
+ *         and its button.  @return the y below it */
+static int draw_picture(gfx_canvas_t *c, int y)
+{
+    const int x = PL_RX + 10, w = PL_RW - 20, h = 150;
+    const gfx_rect_t a = gfx_rect_make(x + (w - 268) / 2, y, 268, h);
+    gfx_fill_rect(c, a.x, a.y, a.w, a.h, UI_BG);
+    gfx_draw_rect(c, a.x, a.y, a.w, a.h, UI_TEXT_FAINT);
+    gfx_draw_rect(c, a.x + 4, a.y + 4, a.w - 8, a.h - 8, UI_WARN);
+    gfx_text_in(c, gfx_rect_make(a.x, a.y + 16, a.w, 20), TR(PB_ACC_TITLE),
+                UI_FONT_BAND, UI_WARN, 1, GFX_ALIGN_CENTER);
+    gfx_text_in(c, gfx_rect_make(a.x, a.y + 42, a.w, 20), TR(PB_ACC_WHAT),
+                UI_FONT_BAND, UI_TEXT, 1, GFX_ALIGN_CENTER);
+    const gfx_rect_t b = gfx_rect_make(a.x + 14, a.y + 76, a.w - 28, 52);
+    gfx_draw_rect(c, b.x, b.y, b.w, b.h, UI_WARN);
+    gfx_draw_rect(c, b.x + 1, b.y + 1, b.w - 2, b.h - 2, UI_WARN);
+    gfx_text_in(c, b, TR(PB_ACC_HOLD), UI_FONT_BAND, UI_WARN, 1,
+                GFX_ALIGN_CENTER);
+    return a.y + a.h;
+}
+
+void pb_draw_accept(gfx_canvas_t *c)
+{
+    const int x = PL_RX + 10, w = PL_RW - 20;
+    pb_line(c, x, PL_Y + 12, w, TR(PB_ACC_HEAD), UI_FONT_BAND, UI_ACCENT);
+    int y = pb_para(c, x, PL_Y + 38, w, 4, TR(PB_ACC_HOW), UI_TEXT) + 8;
+    y = draw_picture(c, y) + 8;
+    (void)pb_para(c, x, y, w, 3, TR(PB_ACC_WHY), UI_TEXT_DIM);
+    char buf[32];
+    pl_button(c, PLANE_C_ACCEPT, 0, pb_label(PLANE_C_ACCEPT, 0, buf,
+                                             sizeof(buf)), true, false);
+}
