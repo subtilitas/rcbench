@@ -1,0 +1,167 @@
+/* The main page of the C reference (Doxyfile, INPUT).  The module tables
+ * between the BEGIN and END marks are written by
+ * `tools/check_api_modules.py --update` from the `@dir` blocks of the three
+ * module files.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/**
+ * @mainpage rcbench C reference
+ *
+ * rcbench is a test bench for servos, ESCs (electronic speed controllers) and
+ * motors with two processors. The panel is an ESP32-P4 with a 1024 x 600
+ * touch display. The IOmcu (input/output microcontroller) is an RP2350 that
+ * measures, drives the outputs and runs every protocol with a deadline.
+ * CAN (Controller Area Network) at 1Mbit/s connects the two. Sensor nodes,
+ * the Dial knob and the remote servo node join over Bluetooth LE (Low
+ * Energy).
+ *
+ * This reference covers the C code of the repository. The user and build
+ * documentation is in the [wiki](https://github.com/subtilitas/rcbench/wiki)
+ * and in the [README](https://github.com/subtilitas/rcbench#readme).
+ *
+ * @section api_layers Layers
+ *
+ * The code is in three layers. An arrow reads "may include a header of".
+ *
+ * @htmlonly
+ * <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" width="680" height="250"
+ *      role="img" aria-label="firmware includes shared and protocols; shared includes protocols">
+ *  <defs><marker id="api-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
+ *        orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+ *  <g font-family="sans-serif" font-size="14" text-anchor="middle">
+ *   <rect x="20" y="10" width="600" height="60" rx="6" fill="#e8f0fa" stroke="#4a6a99"/>
+ *   <text x="320" y="36" font-weight="bold">firmware</text>
+ *   <text x="320" y="56" font-size="12">images: panel, IOmcu, nodes, Dial, rpbb; the code that needs an SDK</text>
+ *   <rect x="20" y="95" width="600" height="60" rx="6" fill="#eaf5ea" stroke="#4d8a4d"/>
+ *   <text x="320" y="121" font-weight="bold">shared</text>
+ *   <text x="320" y="141" font-size="12">logic of the panel and the IOmcu; the host suite runs it without hardware</text>
+ *   <rect x="20" y="180" width="600" height="60" rx="6" fill="#faf0e0" stroke="#a07a30"/>
+ *   <text x="320" y="206" font-weight="bold">protocols</text>
+ *   <text x="320" y="226" font-size="12">wire formats and pin drivers; includes nothing from the layers above</text>
+ *   <path d="M200,70 L200,95" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
+ *   <path d="M200,155 L200,180" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
+ *   <path d="M620,40 L650,40 L650,210 L622,210" fill="none" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
+ *  </g>
+ * </svg>
+ * @endhtmlonly
+ *
+ * `tools/check_api_modules.py` holds the three layers to this picture: it
+ * fails on a header in `protocols/` that includes one of `shared/` or
+ * `firmware/`, and on a header in `shared/` that includes one of `firmware/`.
+ * Each module page lists the modules it uses and the modules that use it.
+ *
+ * @section api_rules Rules
+ *
+ * - Every error switches all outputs off and leaves the bench SAFE:
+ *   `shared/safety`, `error_stop.h`.
+ * - The IOmcu arms the output bank while four things hold: the ARM register
+ *   is set, the heartbeat is trusted, the link is out of failsafe and the
+ *   arm latch is clear: `safety_gate.h`.
+ * - A module in `shared/` and the core of a module in `protocols/`, which
+ *   is everything outside its `rp2350/` folder, reads no clock. The caller
+ *   passes the time in, so the host suite drives every timing rule.
+ *
+ * @section api_use How to read it
+ *
+ * - The search box at the top right finds functions, types, macros and files.
+ * - "Files" lists the folders. A module page lists its files, each with its
+ *   summary line, and links to the modules it uses.
+ * - A module with a README in the repository links to it from its page.
+ *
+ * @section api_modules Modules
+ *
+ * <!-- BEGIN MODULES -->
+ * @subsection api_shared shared
+ *
+ * | Module | Summary |
+ * | --- | --- |
+ * | \ref shared/artwork | Fetching a board's drawing from the IOmcu and keeping it in the panel's flash. |
+ * | \ref shared/bench | The bench's model and the panel's half of every link page, with the programmers and the run log. |
+ * | \ref shared/can | CAN (Controller Area Network) bit timing, the MCP2515 frame arithmetic, a transmit queue and the bus self-test. |
+ * | \ref shared/clock | The panel's wall clock: whether it holds a real date, the time zones SETUP offers and the NTP (Network Time Protocol) rules. |
+ * | \ref shared/devupd | The update of a wireless device (the Dial, a sensor node) from an image the panel carries, over Bluetooth LE (Low Energy). |
+ * | \ref shared/dial | The faces of the M5Stack Dial and the Guition knob, and the bench's menu style for the touch nodes' small screens. |
+ * | \ref shared/esc | ESC (electronic speed controller) programming through its throttle-stick menu: profiles, the beep detector, a simulated ESC and the run. |
+ * | \ref shared/files | The file manager's core on the SD (Secure Digital) card: names, rules, operations, a text buffer and a PNG encoder. |
+ * | \ref shared/fwupdate | The panel's firmware update: release numbers, image checks, the release signature, the install and the first start. |
+ * | \ref shared/gfx | The RGB565 (16-bit red, green, blue) rasteriser with no dependencies: shapes, text, sprites, rings and damage tracking. |
+ * | \ref shared/la_sr | A logic analyser (LA) capture fetched over the link and written as a sigrok session file on the card. |
+ * | \ref shared/ledstrip | The display node's LED strip light: colour ramp, brightness, modes and the 0.80A current cap. |
+ * | \ref shared/link | The link between the panel and the IOmcu: the page map, framing on UART and CAN, the polling host and the answering device. |
+ * | \ref shared/logfile | The files the bench writes and reads on the SD (Secure Digital) card: run logs, servo folders, the fault log and LOGS' figures. |
+ * | \ref shared/mstime | Wrap-safe comparisons of a 32-bit millisecond counter. |
+ * | \ref shared/ncore | The node core's decisions that need no hardware: roles, power policy, the status LED, the latch and the settings records. |
+ * | \ref shared/outputs | The IOmcu's side of the link pages, the output bank and its bindings, and the ports for the programming protocols. |
+ * | \ref shared/plane | A plane's set-up: its type and counts, its servo positions, RUDDER AUTO's goals and the plane's file. |
+ * | \ref shared/prnfiles | The printer files of a release: the signed bundle, read strictly, and the card files it writes. |
+ * | \ref shared/rsn9 | The rsn9 carrier's rail controller, POWER page and programming sessions wired together. |
+ * | \ref shared/rxbus | One receiver bus behind one interface: bytes in, frames out, with decoders for S.BUS, CRSF, EX Bus, SUMD and PPM. |
+ * | \ref shared/safety | The safety policy: when the bench may arm, the rule for an error, the heartbeat, the watchdogs and the STOP latch. |
+ * | \ref shared/scanner | The QR scanner's command protocol, its serial stream split into code lines and its setup codes. |
+ * | \ref shared/sense | The sensor bus: register codecs and drivers of the current monitors, accelerometers and temperature sensors, and the IOmcu's sampling schedule. |
+ * | \ref shared/servo | The automatic servo test and the servo runs: limit search, move timing, ramp, sweep, sync and RUDDER AUTO. |
+ * | \ref shared/settings | The panel's settings: a typed schema, persistence, the settings file and the backups on the card. |
+ * | \ref shared/touch | Touch input without hardware: coordinate mapping, press and release tracking, and the controllers' point formats. |
+ * | \ref shared/ui | The panel's screens and widgets, drawn with `shared/gfx` and driven by touch events. |
+ * | \ref shared/vibe | The balance measurement: the balance node's signal processing and the panel's corrections from measured runs. |
+ * | \ref shared/webaccess | The Wi-Fi page: its file API, request guard, ZIP of the card, mDNS name and the panel's release fetch. |
+ *
+ * @subsection api_protocols protocols
+ *
+ * | Module | Summary |
+ * | --- | --- |
+ * | \ref protocols/bleota | A firmware image over Bluetooth LE (Low Energy), from a central to a peripheral: the GATT service, the codec and the device's side of a transfer. |
+ * | \ref protocols/bleuart | A Bluetooth LE central for a peer with a byte stream behind a GATT (generic attribute profile) service, by default the ISSC Transparent UART. |
+ * | \ref protocols/crsf | Decoder and encoder of CRSF frames: the RC channels frame and the link statistics frame. |
+ * | \ref protocols/dialknob | The protocol between the panel and an M5Stack Dial used as a wireless knob: packets, turn rules and link timing. |
+ * | \ref protocols/dshot | DShot frames to an ESC (electronic speed controller) and the telemetry reply on the same wire. |
+ * | \ref protocols/escwire | Reading and writing the settings of an ESC over its signal wire: BLHeli_S, Bluejay, AM32 and ESCape32. |
+ * | \ref protocols/exbus | Decoder of the packets a JETI receiver (the EX Bus master) sends: channel values and requests. |
+ * | \ref protocols/hc05 | Configuration of an HC-05 Bluetooth module as an SPP (serial port profile) master with AT commands. |
+ * | \ref protocols/hitec | Hitec servo programming over the signal wire: frames of both protocol families, transactions and reply decoders. |
+ * | \ref protocols/i2c_txq | A transaction queue for one I2C (Inter-Integrated Circuit) bus master, with deadlines, timeouts and bus clearing. |
+ * | \ref protocols/kst | KST and Chaservo servo programming over the signal wire: frames, register model, write planning and configuration files. |
+ * | \ref protocols/la | The bench logic analyser: capture request check, capture formats, trigger evaluation and a capture session. |
+ * | \ref protocols/mcp4728 | The Microchip MCP4728, a 4-channel 12-bit DAC (digital-to-analog converter) on I2C: codec and an RP2350 bus driver. |
+ * | \ref protocols/openyge | The OpenYGE ESC protocol: framing, CRC (cyclic redundancy check), telemetry, parameter table, programming session and settings file. |
+ * | \ref protocols/passthru | The remote servo node's pass-through: up to 9 receiver signals to 9 servo outputs, with a pulse measurement on both sides. |
+ * | \ref protocols/pdmini | The WeAct PD Power Mini V1 Buck, a USB-C PD (Power Delivery) trigger with a buck converter, controlled over its UART. |
+ * | \ref protocols/phase_tap | Edges of one ESC motor phase captured on an input pin, and the beeps and pitch found in them. |
+ * | \ref protocols/ppm | PPM (pulse-position modulation) output for up to 8 channels on one pin. |
+ * | \ref protocols/ppmin | Decoder of a PPM sum signal of 4 to 16 channels, fed one edge at a time. |
+ * | \ref protocols/prnengine | The engine that drives a Bluetooth LE label printer from a description file: image stream, command templates, answers and jobs. |
+ * | \ref protocols/rcnode | The Bluetooth LE protocol of the rcbench sensor nodes: power, balance, angle, display and servo node. |
+ * | \ref protocols/rxuart | The bytes of a receiver's signal wire on one pin, with the time each arrived, carried to a host. |
+ * | \ref protocols/sbus | Decoder and encoder of Futaba S.BUS frames (16 channels in 25 bytes) and an output pin driver for the RP2350. |
+ * | \ref protocols/sumd | Decoder and encoder of Graupner HoTT SUMD frames: 2 to 32 channels with a CRC-16. |
+ * | \ref protocols/supvan | The print protocol of Supvan T50-series thermal label printers: commands, status, image packing and a print job. |
+ * | \ref protocols/tps55285 | The register map of the TI TPS55285 buck-boost converter, a codec for its registers and a model of the part. |
+ * | \ref protocols/witmotion | The serial protocol of the WitMotion BWT901CL inertial sensor family: 11-byte frames in, 5-byte commands out. |
+ *
+ * @subsection api_firmware firmware and test bench
+ *
+ * | Module | Summary |
+ * | --- | --- |
+ * | \ref firmware/devota | A device's end of the firmware update over Bluetooth LE: the `bleota` GATT service on NimBLE. |
+ * | \ref firmware/dial | The firmware of the Dial: the M5Stack Dial v1.1 or the Guition JC3636K518C as a wireless knob. |
+ * | \ref firmware/iomcu | The IOmcu application on the RP2350: the link, the output bank, the programming ports, the sensors and the console. |
+ * | \ref firmware/node | The sensor and display node images: power, balance, angle, display and servo node on ESP32-C6 and ESP32-S3 boards. |
+ * | \ref firmware/nodecore | The node core's hardware side: boards, display drivers, touch, power, settings storage, the USB console and the Bluetooth LE peripheral. |
+ * | \ref firmware/panel | The panel application on the ESP32-P4: start-up, the control task, the render loop, the logger and the radio services. |
+ * | \ref firmware/panel/components/art_flash | The board-drawing partition of the panel's flash. |
+ * | \ref firmware/panel/components/board | Board bring-up and pin map of the 7-inch ESP32-P4 display board. |
+ * | \ref firmware/panel/components/c6_link | The SDIO (Secure Digital input/output) link to the board's ESP32-C6, shared by Wi-Fi and Bluetooth LE. |
+ * | \ref firmware/panel/components/can_twai | The panel's CAN (Controller Area Network) driver on the TWAI (Two-Wire Automotive Interface) controller. |
+ * | \ref firmware/panel/components/display | The double-buffered driver of the 1024 x 600 MIPI DSI (Mobile Industry Processor Interface, Display Serial Interface) display. |
+ * | \ref firmware/panel/components/fw_ota | The two application slots and `otadata`, as the installer and the start-up need them. |
+ * | \ref firmware/panel/components/gt911 | The GT911 touch controller driver, the touch task and the touch injector's side of it. |
+ * | \ref firmware/panel/components/settings_nvs | The settings' persistence in the panel's NVS (non-volatile storage). |
+ * | \ref firmware/panel/components/storage | The SD (Secure Digital) card: mounting it and listing what is on it. |
+ * | \ref firmware/panel/components/wifi_access | The panel's Wi-Fi: the radio, the page's HTTP (hypertext transfer protocol) server, the mDNS name, SNTP clock and the HTTPS client. |
+ * | \ref firmware/rpbb | The firmware of the rpbb board, an RP2354B that runs two 4-switch buck-boost converters: control loops, modulator, faults and hardware drivers. |
+ * | \ref testbench/touch-injector/core | The touch injector's logic: a GT911 emulator at 0x14 that presses where a USB command line tells it to. |
+ *
+ * <!-- END MODULES -->
+ */

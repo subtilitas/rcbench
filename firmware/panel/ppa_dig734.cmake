@@ -59,7 +59,7 @@ string(CONCAT _rcbench_srm
        "    ppa_ll_srm_bypass_mb_order(platform->hal.dev, true);\n"
        "${_rcbench_rest}")
 
-# The component without its tests and without ppa_srm.c: that one is
+# The component without its tests and without ESP-IDF's ppa_srm.c: that one is
 # written below, and only when it differs, so a configure that changes
 # nothing recompiles nothing.
 file(COPY "${_rcbench_idf_ppa}" DESTINATION "${_rcbench_ppa_root}"

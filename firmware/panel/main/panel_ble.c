@@ -42,7 +42,7 @@
  *         (rpc_slave_if.h), ms. */
 #define BLE_RPC_SILENT_MS 4500u
 /** @brief The first C6 firmware with the controller requests (FeatureControl,
- *         esp_hosted 2.5.2, docs/implemented_rpcs.md), as
+ *         esp_hosted 2.5.2, its docs/implemented_rpcs.md), as
  *         ESP_HOSTED_VERSION_VAL() packs it. */
 #define BLE_RPC_FIRST ESP_HOSTED_VERSION_VAL(2, 5, 2)
 
@@ -797,7 +797,7 @@ static void controller_requests(void)
  * @brief Whether the C6's firmware has the controller requests.
  *
  * The version request exists since esp_hosted 1.0.0 and the controller
- * requests since 2.5.2 (docs/implemented_rpcs.md): a C6 that answers no
+ * requests since 2.5.2 (esp_hosted's docs/implemented_rpcs.md): a C6 that answers no
  * version request, such as the board's 0.0.0, has neither, and its
  * controller runs from its own start.
  *
