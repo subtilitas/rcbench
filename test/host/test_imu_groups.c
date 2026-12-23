@@ -188,9 +188,11 @@ static void fz_take(fz_t *f)
 /* @p ms ms of a sensor streaming at 50Hz while connected. */
 static void fz_stream(fz_t *f, uint32_t ms)
 {
-    uint8_t b[2u * WIT_FRAME_LEN];
-    rig_frame(b, WIT_T_GYRO, 0, 0, 0, 400);
-    rig_angle(&b[WIT_FRAME_LEN], 0.0f, 0.0f, 0.0f);
+    static uint8_t b[2u * WIT_FRAME_LEN];
+    if (b[0] == 0u) {           /* the same sample each time */
+        rig_frame(b, WIT_T_GYRO, 0, 0, 0, 400);
+        rig_angle(&b[WIT_FRAME_LEN], 0.0f, 0.0f, 0.0f);
+    }
     for (uint32_t k = 0; k < ms; ++k) {
         if (f->r.t % 20u == 0u) {
             rig_notify(&f->r, b, sizeof b, 20u);

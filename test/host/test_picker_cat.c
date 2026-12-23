@@ -352,8 +352,13 @@ static unsigned differs_outside(gfx_rect_t r)
 {
     unsigned n = 0u;
     for (int y = 0; y < SCREEN_H; ++y) {
+        const size_t row = (size_t)y * SCREEN_W;
+        if (memcmp(&s_px[row], &s_bare[row],
+                   SCREEN_W * sizeof(s_px[0])) == 0) {
+            continue;                       /* the row is the same */
+        }
         for (int x = 0; x < SCREEN_W; ++x) {
-            const size_t i = (size_t)y * SCREEN_W + (size_t)x;
+            const size_t i = row + (size_t)x;
             n += (!gfx_rect_contains(r, x, y) && s_px[i] != s_bare[i]) ? 1u
                                                                        : 0u;
         }

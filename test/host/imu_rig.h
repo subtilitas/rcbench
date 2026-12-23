@@ -120,7 +120,8 @@ static void rig_deliver(rig_t *r)
         if (best == s->nev) {
             return;
         }
-        const bleu_evt_t e = s->ev[best].e;
+        static bleu_evt_t e;    /* off the stack: this runs every 1ms */
+        e = s->ev[best].e;
         memmove(&s->ev[best], &s->ev[best + 1u],
                 (s->nev - best - 1u) * sizeof s->ev[0]);
         --s->nev;
@@ -134,7 +135,7 @@ static void rig_deliver(rig_t *r)
 static void rig_tick(rig_t *r)
 {
     rig_deliver(r);
-    bleu_act_t a;
+    static bleu_act_t a;        /* off the stack: this runs every 1ms */
     for (int i = 0; i < 16 && imu_ctl_step(&r->c, r->t, &a); ++i) {
         if ((a.kind == BLEU_ACT_WRITE || a.kind == BLEU_ACT_WRITE_NR)
             && a.len == WIT_CMD_LEN && r->nsent < RIG_SENT_MAX) {
