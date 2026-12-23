@@ -266,26 +266,36 @@ TEST_CASE(each_off_has_its_own_1000ms_and_late_ones_share_an_error)
     CHECK_EQ(srv_node_errors(&g.c), 1u);
 }
 
-/* An OFF asked again while the first is in flight: the answer ends the
- * first, and the second counts from then. */
+/* An OFF asked again while the first is in flight: the node's answer ends
+ * the first, late or not, and the second counts from then. */
 TEST_CASE(an_off_asked_again_in_flight_counts_from_the_answer)
 {
-    static rig_t g;
-    up(&g);
-    run(&g, 5u);
-    g.wr_delay = 900u;
-    CHECK(srv_node_rail(&g.c, false));
-    step(&g);
-    CHECK(g.wr_held);
-    rail_on(&g, 500u);
-    CHECK(srv_node_rail(&g.c, false));
-    rail_on(&g, 399u);
-    g.wr_delay = 0u;
-    rail_on(&g, 1u);                        /* taken; the second goes */
-    CHECK_EQ(srv_node_off_late(&g.c), 0u);
-    rail_on(&g, 200u);
-    CHECK_EQ(srv_node_errors(&g.c), 0u);
-    CHECK_EQ(g.c.off_seen, 0u);
+    for (unsigned late = 0; late < 2u; ++late) {
+        static rig_t g;
+        up(&g);
+        rail_off(&g, 0x10Eu);
+        rail_on(&g, late != 0u ? 1100u : 500u);
+        /* The next OFF stays without an answer for now. */
+        while (g.c.wr_op != RCNODE_OP_SRV_POWER) {
+            g.wr_delay = !g.c.off_wait || g.now - g.c.off_ms == SRV_OFF_RETRY_MS - 1u
+                             ? 100000u : 0u;
+            rail_on(&g, 1u);
+        }
+        CHECK(g.wr_held);
+        rail_on(&g, 300u);
+        CHECK(srv_node_rail(&g.c, false));
+        CHECK_EQ(srv_node_errors(&g.c), late);
+        bleu_evt_t e = ev(BLEU_EV_WRITE_DONE, g.wr_act.token);
+        feed(&g, &e);                       /* taken */
+        g.wr_held = false;
+        g.wr_delay = 0u;                    /* the second fails from here */
+        step(&g);
+        CHECK_EQ(srv_node_off_late(&g.c), 0u);
+        rail_on(&g, 999u);
+        CHECK_EQ(srv_node_errors(&g.c), late);
+        rail_on(&g, 1u);
+        CHECK_EQ(srv_node_errors(&g.c), late + 1u);
+    }
 }
 
 TEST_CASE(nothing_drives_while_an_off_is_late)
