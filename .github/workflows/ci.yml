@@ -331,6 +331,15 @@ jobs:
       - name: Numbers carry their unit without a space
         run: python3 tools/check_units.py --check
 
+      # shared/text/glossary.tsv names one word for each concept of the
+      # interface.  The table of docs/Language*.md is written from it, and
+      # no text and no page holds more of the words it forbids than
+      # tools/check_texts_baseline.txt counts.
+      - name: The glossary's table matches its source
+        run: python3 tools/gen_glossary.py --check
+      - name: The texts keep to the glossary's words
+        run: python3 tools/check_texts.py --check
+
       # Every ui_hold_begin() of the screens is drawn through
       # ui_hold_button() and stepped by ui_hold_flash_step(): each 2s
       # hold flashes as it fires.
