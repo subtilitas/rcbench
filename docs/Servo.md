@@ -3051,7 +3051,9 @@ A run, in its order:
 
 The run's ARM passes the check a local ARM passes: a touch event lost
 since the START hold refuses it, no card opens, and the run ends with
-`TOUCH LOST SINCE START: NO ARM`, SAFE asked, no error.
+`TOUCH LOST SINCE START: NO ARM`, SAFE asked, no error. An ARM the node is
+not asked, since a SAFE or an OFF came after START or one is owed, ends the
+run the same way with `THE NODE'S ARM WAS NOT TAKEN`.
 
 The high end is the center plus TEST RANGE of the channel's half travel
 (80%: command 900 of 1000, 1900us on a channel of 1000us to 2000us). A
@@ -3721,6 +3723,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 150 | `SERVO_RUN_C_NODE_CMD` | the servo node took no commands |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE asked of the servo node while the comparison waits |
 | 152 | `SERVO_RUN_C_NODE_ERROR` | an error at the servo node while the comparison waits |
+| 153 | `SERVO_RUN_C_NODE_ARM` | the servo node's ARM not taken: refused, or a SAFE or an OFF came after it |
 | 200 | `SERVO_RUN_C_PROG` | a session of the programmer failed |
 | 201 | `SERVO_RUN_C_NO_SERVO` | no servo of the programmer read |
 | 202 | `SERVO_RUN_C_WRITE` | a write refused or lost |

@@ -19,9 +19,12 @@
 #include "panel_devimg.h"
 #include "panel_devupd.h"
 #include "panel_la.h"
+#include "panel_rio_prog.h"
+#include "panel_srv.h"
 #include "sense_link.h"
 #include "supply_link.h"
 #include "ui_board.h"
+#include "wireless_srv.h"
 
 /*
  * The IOmcu images this panel carries: the release's own, one per board,
@@ -158,6 +161,21 @@ static atomic_bool s_rbmod_said;
 /** @brief Render side -> control task: a YES cu_rbmod_pass() has not seen. */
 static atomic_bool s_rbmod_said_new;
 
+/**
+ * @brief Frame task: nothing runs on a wireless device, which the bench's
+ *        idle facts (shot_gate.h) do not read: no update of one and no image
+ *        on its way, no output of the servo node live or its OFF late, no
+ *        programmer on a port of the node.
+ * @return true while none does.
+ */
+static bool devices_idle(void)
+{
+    const srv_view_t *v = wireless_srv_view();
+    const bool live = v != NULL && v->fresh && srv_node_frame_live(&v->f);
+    return !live && !panel_srv_off_late() && !panel_rio_prog_held()
+           && !panel_devupd_busy() && !panel_devimg_busy();
+}
+
 bool panel_cu_ask(bool link_up, const cu_snap_t *cs, bool idle)
 {
     const board_ask_feed_t f = {
@@ -168,8 +186,7 @@ bool panel_cu_ask(bool link_up, const cu_snap_t *cs, bool idle)
         .check      = (cu_check_t)cs->check,
         .carried    = panel_cu_carries((uint16_t)OUTBIND_BOARD_RBMOD, false),
         .update_run = fw_ota_run_active() || !fw_ota_run_settled(),
-        .idle       = idle && !arm_live_or_coming() && !panel_devupd_busy()
-                      && !panel_devimg_busy(),
+        .idle       = idle && !arm_live_or_coming() && devices_idle(),
     };
     board_ask_drive(&f);
     if (board_ask_take_yes()) {

@@ -171,6 +171,8 @@ snt_why_t snt_why(const snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
         why = SNT_WHY_RUNNING;
     } else if (!srvn_win(v)) {
         why = SNT_WHY_NO_STREAM;
+    } else if (v->off_late != 0u) {
+        why = SNT_WHY_OFF_LATE;
     } else if (v->stopped) {
         why = SNT_WHY_STOPPED;
     } else if (v->f.arm != RCNODE_SRV_SAFE) {

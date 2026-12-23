@@ -177,6 +177,8 @@ uint8_t rio_esc_why(const rio_esc_t *p, const rio_t *r,
         why = RIO_ESC_NO_PIN;
     } else if ((in->bec & (1u << (k - 1u))) != 0u) {
         why = RIO_ESC_BEC;
+    } else if (in->off_late) {
+        why = RIO_ESC_OFF_LATE;
     } else if (in->stopped) {
         why = RIO_ESC_STOPPED;
     } else if (in->local_armed) {
@@ -210,7 +212,8 @@ void rio_esc_esc_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
         }
         break;
     case ESC_PROG_CMD_ENTER:
-        a = esc_link_enter(l, &c->power, c->id);
+        a = in->off_late ? ESC_LINK_START_BUSY
+                         : esc_link_enter(l, &c->power, c->id);
         break;
     case ESC_PROG_CMD_POWERED:
         a = esc_link_powered(l, c->id);
@@ -265,7 +268,8 @@ void rio_esc_yge_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
         }
         break;
     case YGE_PROG_CMD_ENTER:
-        a = yge_link_enter(l, &c->power, c->id);
+        a = in->off_late ? YGE_LINK_START_BUSY
+                         : yge_link_enter(l, &c->power, c->id);
         break;
     case YGE_PROG_CMD_HAND_DONE:
         a = yge_link_hand_done(l, c->id);

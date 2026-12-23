@@ -219,6 +219,9 @@ pair_why_t bench_pair_ready(const pair_need_t *need, const pair_local_t *local,
     if (need == NULL || local == NULL || node == NULL) {
         return PAIR_NO_NODE;
     }
+    if (node->off_late) {
+        return PAIR_OFF_LATE;
+    }
     if (need->node_roles == 0u) {
         return local->stopped ? PAIR_STOPPED : PAIR_OK;
     }
@@ -262,6 +265,9 @@ pair_why_t bench_pair_arm(bench_pair_t *p, const pair_need_t *need,
     }
     if (need->node_roles == 0u && need->local_roles == 0u) {
         return refuse(p, PAIR_NONE, act);
+    }
+    if (node->off_late) {
+        return refuse(p, PAIR_OFF_LATE, act);
     }
     if (p->st == PAIR_CARD && need->node_roles != 0u
         && roles_cover(p->roles, need->node_roles)) {
@@ -338,6 +344,9 @@ pair_why_t bench_pair_accept(bench_pair_t *p, const pair_local_t *local,
     }
     if (p->st != PAIR_IDLE) {
         return refuse(p, PAIR_BUSY, act);
+    }
+    if (node->off_late) {
+        return refuse(p, PAIR_OFF_LATE, act);
     }
     if (!node->up) {
         return refuse(p, PAIR_NO_NODE, act);

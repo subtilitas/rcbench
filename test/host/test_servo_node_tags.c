@@ -94,7 +94,7 @@ TEST_CASE(every_node_and_receiver_line_has_a_tag_that_fits)
             }
             ++seen;
         }
-        CHECK_EQ(seen, 39);
+        CHECK_EQ(seen, 40);
         /* Another line, and one that only starts like it: themselves. */
         char tag[64];
         CHECK_STR_EQ(ready_tag("NODE S3: ANOTHER", tag, sizeof(tag)),

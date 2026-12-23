@@ -53,7 +53,8 @@ typedef struct {
     cu_check_t check;      /**< its last build check                      */
     bool       carried;    /**< this build carries the rbmod image        */
     bool       update_run; /**< an update run stands (upd_run.h)          */
-    bool       idle;       /**< screen_dim_idle() and no arm on its way   */
+    bool       idle;       /**< screen_dim_idle(), no arm on its way and
+                                nothing live on a wireless device         */
 } board_ask_feed_t;
 
 /** @brief What SETUP > IOMCU shows of the question. */

@@ -128,11 +128,20 @@ void panel_srv_frame(bool armed);
 void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq);
 
 /**
- * @brief Control task: a servo node lost with an output live, and a page
+ * @brief Control task: a servo node lost with an output live, an OFF it did
+ *        not take or refused (srv_node_errors()), and a page
  *        tunnel session cut (panel_rio_errors()), counted.
  * @return The count; each new one is an error.
  */
 uint32_t panel_srv_errors(void);
+
+/**
+ * @brief Any task: whether an OFF of the node is late
+ *        (srv_node_off_late()): an output of it can be on, and nothing is
+ *        armed until the node takes the OFF or its link ends.
+ * @return true while one is.
+ */
+bool panel_srv_off_late(void);
 
 /**
  * @brief Any task: whether a SERVO NODE > TEST run is past PREP, as the
@@ -188,8 +197,9 @@ bool panel_srv_tun_up(uint32_t *gen);
 
 /**
  * @brief Control task: the alert for the newest of panel_srv_errors()'s
- *        errors: a page tunnel session cut (panel_rio_errors()) or a servo
- *        node lost with an output on.
+ *        errors (srv_err_pick()): an OFF the node did not take names the
+ *        output, a page tunnel session cut (panel_rio_errors()), a servo
+ *        node lost with an output on and the others their own line.
  * @return The text in the language showing.
  */
 const char *panel_srv_alert(void);

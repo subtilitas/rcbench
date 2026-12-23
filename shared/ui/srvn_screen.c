@@ -313,10 +313,16 @@ srvn_why_t sn_why(srvn_part_t p, int k)
     }
     case SRVN_P_SRC:
     case SRVN_P_CH_SRC:
+        return srvn_src_why(v);
     case SRVN_P_LIST:
+        /* OFF always; PASS and BENCH, its last row for every channel. */
+        return k == (int)RCNODE_SSRC_OFF ? srvn_src_why(v)
+               : srvn_src_on_why(v, k == SRVN_LIST_ROWS - 1 || sn.list < 0
+                                        ? (uint16_t)RCNODE_SPT_PORTS
+                                        : (uint16_t)(1u << sn.list));
     case SRVN_P_ALL_PASS:
     case SRVN_P_ALL_BENCH:
-        return srvn_src_why(v);
+        return srvn_src_on_why(v, RCNODE_SPT_PORTS);
     case SRVN_P_LOG_RUN:
         return log_why();
     case SRVN_P_LOG_GRAPH:

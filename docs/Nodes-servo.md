@@ -966,7 +966,7 @@ that the panel sends no write and takes no frame.
 | SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left) | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
 | SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
-| SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write fails, 20ms (`SRV_OFF_RETRY_MS`) later or at once after a timeout, until the node takes it or the link ends; ARM, ACCEPT and the channel writes wait behind it. One the node refuses (an ATT error other than 0x09, 0x0E and 0x11, which name a passing shortage) goes no more: with the rail or the port still on in the next frame, or the node ARMED after a SOURCE OFF, it is an error of the panel: SAFE and every output off |
+| SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE, but for one between two OFFs; owed again when the write fails, 20ms (`SRV_OFF_RETRY_MS`) later or at once after a timeout, until the node takes it or the link ends; ARM, ACCEPT and the channel writes wait behind it. One the node refuses (an ATT error other than 0x09, 0x0E and 0x11, which name a passing shortage) goes no more: with the rail or the port still on in the next frame, or the node ARMED after a SOURCE OFF, it is an error of the panel: SAFE and every output off. An OFF the node has not taken 1000ms (`SRV_OFF_LATE_MS`) after it was asked is late, one that waits its turn later: [An OFF the node does not take](#an-off-the-node-does-not-take) |
 | SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top or a run on a node port goes, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
 | SRV_PWREP | once a link, the first time SERVO NODE is on top, a screen needs the page tunnel ([The panel's ACCEPT](#the-panels-accept)) or SERVO's target is a node port (`srv_pwrep_need()`); the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
@@ -1031,6 +1031,60 @@ behind another write while the stream goes stale is dropped.
 The control task hands the client its state every pass
 (`srv_faults_follow()` in `panel_supply.c`): the pass's time, the STOP
 latch or a dead touch, and the stops and errors counted.
+
+### An OFF the node does not take
+
+An OFF can fail for as long as the node or the panel's Bluetooth stack
+answers it with a passing status: a full buffer (status 6) or ATT error
+0x09, 0x0E or 0x11. The output on the node then stays on.
+
+- 1000ms after the OFF was asked, one error of the panel: SAFE, every output
+  off, the panel's STOP latched. The band names the output and what to do:
+  `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY. BENCH OUTPUTS
+  OFF`, or the ports, `SERVO NODE: S1-S3 MAY STILL BE ON. ...`.
+- The panel sends one write at a time. An OFF that was not sent yet has its
+  1000ms anew each time the node takes another OFF, a STOP or a SAFE.
+  KEEPALIVEs and other writes renew nothing. An OFF that was sent keeps its
+  time.
+- 12 writes that renew the time can go before an OFF at most while no output is
+  switched off again: 10 OFFs (the rail, 9 ports, the sources in one write,
+  less its own) and 2 STOPs or SAFEs. By calculation the error of the last OFF
+  then comes less than 13000ms after it was asked, and less than 23000ms with
+  outputs switched off again meanwhile. In the host simulation, with
+  100ms a write and SAFE, the rail and 9 ports asked at once, it comes at
+  2801ms, and at 4401ms with a STOP that fails as well.
+- Between two OFFs one KEEPALIVE goes once the last is 150ms old, and one
+  before the rail's first OFF once it is 200ms old. In the host simulation
+  with 30 to 140ms a write the node keeps the panel through all OFFs of ALL
+  PORTS OFF, the end of a TEST on 9 channels and a rail trip. From 150ms a
+  write two writes take the node's 300ms, and it latches PANEL LOST. From 500ms
+  a write an OFF can count as late although the node takes it.
+- The rail's OFF goes first, and again as every second OFF while it fails.
+  Of the others one never sent goes before one that failed, and those that
+  failed go in turn: an output whose OFF fails holds no other OFF back, and
+  the alert names that output alone.
+- A STOP or a SAFE that fails goes again 20ms later, or at once after a
+  timeout; the OFFs go in between. A KEEPALIVE then carries the STOP flag. For
+  a failed SAFE with no STOP none goes, and the node stops 300ms after the
+  last one.
+- The OFF goes on every 20ms until the node takes it or the link ends, also
+  when the node refuses it from then on.
+- Until then every ARM of the bench, the node's or a local one, and every
+  ACCEPT is refused: `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF. PULL THE
+  NODE'S SUPPLY`. RAIL ON, the ports' ONs, the START of a TEST, READ ALL 9 and
+  every programming session on a node port are refused as well, and so is
+  another source for a channel whose SOURCE OFF is late. SUPPLY on the bench
+  stays allowed. A STOP's reset does
+  not change this.
+- Once the node takes the OFF the refusals end. The STOP stays latched until
+  its reset, as after every error. The next OFF has its own 1000ms.
+- A second OFF that turns 1000ms old while one is late adds no error.
+- The link's end drops the OFF. With an output live in the node's last frame
+  it is the error of a lost node, `SERVO NODE LOST WITH AN OUTPUT ON`, also
+  after the supply is pulled. A node that runs switches its outputs off when
+  it loses the link.
+- An OFF the node refuses for good before that has the error `SERVO NODE
+  REFUSED AN OFF`, goes no more and holds no ARM back.
 
 ### The panel's page tunnel
 

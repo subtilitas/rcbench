@@ -277,7 +277,9 @@ static const char *read_why(char *buf, size_t n)
     if (!srvn_up(v)) {
         return srvn_why_text(srvn_src_why(v), 0u, v, buf, n);
     }
-    if (v->stopped || st->stop_latched) {
+    if (v->off_late != 0u) {
+        snprintf(buf, n, TR(PNP_WHY_OFF_LATE), who);
+    } else if (v->stopped || st->stop_latched) {
         snprintf(buf, n, TR(PNP_WHY_STOPPED), who);
     } else if (v->f.board != (uint8_t)OUTBIND_BOARD_RSN9) {
         snprintf(buf, n, TR(PREF_NOT_BOARD), who, (unsigned)v->f.board);

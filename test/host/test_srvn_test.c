@@ -60,7 +60,13 @@ TEST_CASE(start_is_refused_with_its_first_reason)
     g.v.f.arm = RCNODE_SRV_SAFE;
     g.v.stopped = true;
     CHECK_EQ(snt_why(&run, &c, &g.v, 0x01FFu, NULL), SNT_WHY_STOPPED);
+    /* An OFF not taken outlasts the STOP's reset. */
+    g.v.off_late = 0x0001u;
+    CHECK_EQ(snt_why(&run, &c, &g.v, 0x01FFu, NULL), SNT_WHY_OFF_LATE);
     g.v.stopped = false;
+    CHECK_EQ(snt_start(&run, &c, &g.v, 0x01FFu, g.now), SNT_WHY_OFF_LATE);
+    CHECK_EQ(run.st, SNT_IDLE);
+    g.v.off_late = 0u;
     g.v.win_fresh = false;
     CHECK_EQ(snt_why(&run, &c, &g.v, 0x01FFu, NULL), SNT_WHY_NO_STREAM);
     g.v.fresh = false;
@@ -70,7 +76,7 @@ TEST_CASE(start_is_refused_with_its_first_reason)
     CHECK_EQ(snt_start(&run, &c, &g.v, 0x01FFu, g.now), SNT_WHY_OK);
     CHECK_EQ(snt_why(&run, &c, &g.v, 0x01FFu, NULL), SNT_WHY_RUNNING);
     char t[128];
-    for (int w = SNT_WHY_OK; w <= SNT_WHY_NO_SET; ++w) {
+    for (int w = SNT_WHY_OK; w <= SNT_WHY_OFF_LATE; ++w) {
         (void)snt_why_text((snt_why_t)w, 2u, t, sizeof(t));
         CHECK(w == SNT_WHY_OK ? t[0] == '\0' : t[0] != '\0');
     }

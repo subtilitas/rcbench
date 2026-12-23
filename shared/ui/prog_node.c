@@ -96,6 +96,9 @@ static bool why_line(uint8_t why, const char *name, char *line, size_t n)
     case RIO_PROG_NODE_ARMED:
         snprintf(line, n, TR(PNP_WHY_NODE_ARMED), name);
         return true;
+    case RIO_PROG_OFF_LATE:
+        snprintf(line, n, TR(PNP_WHY_OFF_LATE), name);
+        return true;
     case RIO_PROG_STOPPED:
         snprintf(line, n, TR(PNP_WHY_STOPPED), name);
         return true;

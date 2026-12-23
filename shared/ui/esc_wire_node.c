@@ -118,6 +118,9 @@ static bool why_line(uint8_t why, bool yge, const char *name, char *line,
     case RIO_ESC_BEC:
         snprintf(line, n, TR(PNP_WHY_BEC), name);
         return true;
+    case RIO_ESC_OFF_LATE:
+        snprintf(line, n, TR(PNP_WHY_OFF_LATE), name);
+        return true;
     case RIO_ESC_STOPPED:
         snprintf(line, n, TR(PNP_WHY_STOPPED), name);
         return true;
