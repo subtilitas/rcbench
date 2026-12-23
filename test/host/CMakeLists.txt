@@ -1461,6 +1461,10 @@ rcbench_suite(servo_run_api)
 target_sources(test_servo_run_api PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_api PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_carrier)
+target_sources(test_servo_run_carrier PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_carrier PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 rcbench_suite(servo_run_node)
 target_sources(test_servo_run_node PRIVATE
     servo_run_probe.c

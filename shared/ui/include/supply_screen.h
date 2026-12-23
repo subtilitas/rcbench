@@ -502,6 +502,14 @@ void supply_screen_left(supply_by_t by);
 void supply_screen_give_up(void);
 
 /**
+ * @brief supply_screen_left(), but an OFF owed under a port's hold is not
+ *        taken back by supply_screen_entered(): a stop's OFF.
+ *
+ * @param by the screen whose output it is
+ */
+void supply_screen_off_for_good(supply_by_t by);
+
+/**
  * @brief Screen @p by is shown again: an OFF owed for leaving it is dropped.
  *
  * @param by the screen shown

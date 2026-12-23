@@ -51,6 +51,9 @@ typedef struct {
     /** @brief The session's CONNECT was given up: the OFF owed waits for
      *         no gap (prog5v_box_give_up()).  app_main only */
     bool         gave_up;
+    /** @brief The OFF owed is a stop's (prog5v_box_off_for_good()): no
+     *         screen entered takes it back.  app_main only */
+    bool         for_good;
     /** @brief The supply has read ON since the owner was last let go.
      *         app_main only */
     bool         was_live;
@@ -259,6 +262,7 @@ static void post(bool on, prog5v_by_t by, uint32_t cuts)
             p5.cmd.cuts = cuts;
             p5.owner  = by;
             p5.owed   = false;
+            p5.for_good = false;
         }
         return;
     }
@@ -267,6 +271,7 @@ static void post(bool on, prog5v_by_t by, uint32_t cuts)
     p5.cmd.by  = by;
     p5.owner   = PROG5V_BY_NONE;
     p5.owed    = false;
+    p5.for_good = false;
     /* The ON on its way is taken back with this OFF. */
     p5.on_coming = false;
 }
@@ -307,9 +312,11 @@ static void settle(void)
     if (port || in_session()) {
         if (p5.owed && port && !p5.cut && (state == ST_OFF || p5.gave_up)) {
             const prog5v_by_t by = p5.owner;
+            const bool good = p5.for_good;
             post(false, by, 0u);
             p5.owner = by;
             p5.owed  = true;
+            p5.for_good = good;
             p5.cut   = true;
         }
         return;
@@ -577,6 +584,9 @@ void prog5v_box_render(const prog5v_box_t *b, gfx_canvas_t *c)
 void prog5v_box_entered(prog5v_by_t by)
 {
     p5.shown = by;
+    if (p5.for_good) {
+        return;               /* a stop's OFF is nobody's to take back */
+    }
     if (p5.owner == by) {
         p5.owed = false;
     }
@@ -616,6 +626,23 @@ void prog5v_box_left(prog5v_by_t by)
     post(false, by, 0u);
 }
 
+void prog5v_box_off_for_good(prog5v_by_t by)
+{
+    if (p5.owner == PROG5V_BY_NONE && in_session()) {
+        p5.owner = by;        /* the session's ON is still to come */
+    }
+    if (by == PROG5V_BY_NONE || p5.owner != by) {
+        return;
+    }
+    if (held() != PROG5V_HELD_NONE || in_session()) {
+        p5.owed     = true;
+        p5.for_good = true;
+        settle();
+        return;
+    }
+    post(false, by, 0u);
+}
+
 void prog5v_box_ask_off(prog5v_by_t by)
 {
     post(false, by, 0u);
@@ -648,7 +675,7 @@ void prog5v_box_reset(void)
     memset(&p5.cmd, 0, sizeof(p5.cmd));
     p5.owner = PROG5V_BY_NONE;
     p5.shown = PROG5V_BY_NONE;
-    p5.owed = p5.cut = p5.gave_up = p5.was_live = false;
+    p5.owed = p5.cut = p5.gave_up = p5.was_live = p5.for_good = false;
     memset(p5.ses, 0, sizeof(p5.ses));
     p5.on_coming = false;
     prog5v_box_publish(0u, 0u, (uint8_t)PROG5V_HELD_NONE);

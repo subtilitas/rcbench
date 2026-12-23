@@ -442,6 +442,9 @@ static void lim_ended(void)
     } else {
         lim_seam_ended();
     }
+    if (s.lim.verdict == SERVO_LIMRUN_ABORTED) {
+        prog_run_stopped();
+    }
     test_tell();
     ++s.test_rev;
     ++s.ctrl_rev;

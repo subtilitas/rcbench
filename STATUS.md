@@ -828,7 +828,7 @@ it; no caller without a SERVO screen exists yet.
 - A configuration ends by its release, with a SERVO screen entered, and after 12 frames
   without the caller's `servo_run_tick()`.
 
-`test_servo_run_api`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`
+`test_servo_run_api`, `test_servo_run_carrier`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`
 and `test_settings_lend` hold it to this on the servo models: STOP, SAFE, an error, a lost
 link, a lost angle, the caller's stop, its release and its silence in every phase of each run,
 on the bench's port and on a servo node's. Host suite only.
@@ -2621,7 +2621,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1017 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1018 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
@@ -2643,7 +2643,7 @@ The host suite is 1017 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
-`test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_target`,
+`test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_carrier`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
 `test_servo_node_runs`, `test_servo_node_tags`, `test_servo_node_start`, `test_servo_node_gap`,

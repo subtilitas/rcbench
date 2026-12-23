@@ -345,6 +345,9 @@ static void ra_ended(void)
     } else {
         ra_seam_ended();
     }
+    if (s.ra.run.verdict == SERVO_RAUTO_ABORTED) {
+        prog_run_stopped();
+    }
     test_tell();
     ++s.ctrl_rev;
 }

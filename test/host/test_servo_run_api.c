@@ -683,6 +683,34 @@ TEST_CASE(limit_run_ends_safe_from_every_phase)
     every_fault(SERVO_RUN_LIMIT);
 }
 
+/* STOP RUN on a 100ms grid over the read session, whose CONNECT cycles the
+ * PD mini's output: 10s later it is off, and the next configuration is
+ * taken. */
+TEST_CASE(a_stop_anywhere_in_the_session_switches_the_pd_mini_off_for_good)
+{
+    for (int kind = 0; kind < 2; ++kind) {
+        for (uint32_t at = 0u; at <= 3500u; at += 100u) {
+            CHECK(started((servo_run_kind_t)kind));
+            ra_ms(at + 1u);
+            CHECK(servo_run_stop());
+            ra_ms(1000u);
+            const unsigned ons = ra.pd_ons;
+            ra_ms(9000u);
+            if (g_rig.sup_on || ra.pd_ons != ons || ra.armed
+                || kst_prog_state(M) != KST_PROG_PWM) {
+                T_FAIL("kind %d stopped at %ums: supply %d, armed %d, "
+                       "programmer %d", kind, (unsigned)at, g_rig.sup_on,
+                       ra.armed, (int)kst_prog_state(M));
+            }
+            CHECK_EQ(hl_state(), SERVO_RUN_ST_DONE);
+            given_back();
+            const servo_run_cfg_t c = cfg_of((servo_run_kind_t)kind);
+            CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+            given_back();
+        }
+    }
+}
+
 /* One owner of the outputs: under the hold's steps and the run neither a
  * second start nor a second configuration is taken, and the first run goes
  * on. */
@@ -781,6 +809,7 @@ int main(void)
     RUN(a_limit_run_that_programs_writes_the_servo);
     RUN(rudder_auto_ends_safe_from_every_phase);
     RUN(limit_run_ends_safe_from_every_phase);
+    RUN(a_stop_anywhere_in_the_session_switches_the_pd_mini_off_for_good);
     RUN(a_second_start_while_one_runs_is_refused);
     RUN(a_servo_screen_entered_ends_the_callers_run);
     RUN(a_configuration_nobody_steps_is_released);

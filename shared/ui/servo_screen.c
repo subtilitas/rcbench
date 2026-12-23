@@ -812,7 +812,7 @@ void svs_enter(void)
     prog_entry();
     supply_screen_entered(SUPPLY_BY_SERVO);
     prog5v_box_entered(PROG5V_BY_SERVO);
-    kst_panel_servo_entered();
+    prog_take_up();
 }
 
 /*

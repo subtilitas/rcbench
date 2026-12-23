@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN and RUDDER AUTO: a run stopped while the servo programmer enters or reads ends
+  that session. The programmer's power cycle switched the servo's 5V on again after a stop 1.1s
+  to 1.5s into the run, and the port stayed in programming with ARM refused.
 - CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
   (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
   in jobs of their own. A pull request builds the firmware images its changes can reach

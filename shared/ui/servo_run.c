@@ -824,7 +824,7 @@ void servo_run_status(servo_run_status_t *out)
         out->state = SERVO_RUN_ST_RUNNING;
         progress(kind, out);
     } else if (taken.went) {
-        out->state = (anything_left() || bench_arming()
+        out->state = (anything_left() || bench_arming() || prog_holds()
                       || (kind == SERVO_RUN_LIMIT && s.lim_safe_due))
                          ? SERVO_RUN_ST_ENDING : SERVO_RUN_ST_DONE;
     }
