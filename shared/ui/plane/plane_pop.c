@@ -91,7 +91,7 @@ static void draw_list(gfx_canvas_t *c)
             char line[48];
             (void)snprintf(line, sizeof(line), TR(PL_NEWEST), (unsigned)have,
                            (unsigned)total);
-            gfx_text_in(c, gfx_rect_make(b.x + b.w - 262, b.y, 250, 40), line,
+            gfx_text_in(c, gfx_rect_make(b.x + b.w - 272, b.y, 260, 40), line,
                         UI_FONT_BAND, UI_WARN, 1, GFX_ALIGN_RIGHT);
         }
     }

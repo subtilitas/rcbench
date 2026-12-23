@@ -575,7 +575,7 @@ TEST_CASE(scan_needs_the_scanner_on)
     tap(PLANE_C_SCAN, 0);
     CHECK(!plane_screen_scanning());
     CHECK_STR_EQ(band_text(),
-                 "THE SCANNER IS OFF: SWITCH IT ON IN SETUP > SENSORS");
+                 "THE SCANNER IS OFF: SENSORS IN SETUP SWITCHES IT ON");
 }
 
 /* Every change of what the page draws paints it again, and a still page is

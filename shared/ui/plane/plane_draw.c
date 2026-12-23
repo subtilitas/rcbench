@@ -91,7 +91,7 @@ static void draw_art(gfx_canvas_t *c)
             UI_FONT_BAND, UI_TEXT_DIM);
     const char *warn = pl_target_warn(p, buf, sizeof(buf));
     if (warn != NULL) {
-        line_at(c, PL_X + 14, PL_Y + 62, 280, warn, UI_FONT_BAND, UI_WARN);
+        line_at(c, PL_X + 14, PL_Y + 62, 290, warn, UI_FONT_BAND, UI_WARN);
     }
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);
