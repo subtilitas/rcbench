@@ -328,6 +328,7 @@ static void io_snap(void *ctx, report_snap_t *s)
     (void)ctx;
     memset(s, 0, sizeof(*s));
     s->store_off = out_store_is_off();
+    s->store_failed = out_store_failed();
     s->slot      = (int8_t)update_hw_slot();
     s->on_trial  = update_hw_on_trial();
     s->reset     = s_why;

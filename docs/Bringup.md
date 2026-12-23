@@ -343,6 +343,11 @@ so only the output store and an update's checks read the flash this way.
 The start-up line leaves before a host has the USB port open in most
 cases; the 3s report repeats it.
 
+Every report starts with this line while the last save has failed
+([A save that fails](Link.md#a-save-that-fails)):
+
+    rcbench-iomcu: last save FAILED -- the flash read back wrong; the set-up runs from RAM and is lost at restart
+
 CHIP_RESET changes only at a chip-level reset, and its bits are read-only
 (RP2350 datasheet, sections 7.3 and 7.4, table 489). The boot ROM's reboot
 resets the system through the power-on state machine, not the chip: after

@@ -194,6 +194,27 @@ TEST_CASE(the_lines_read_as_before)
     check_lines(&s, c, 7u);
 }
 
+TEST_CASE(a_failed_save_has_a_line_in_every_report)
+{
+    report_snap_t s = snap_a();
+    s.store_off = false;
+    s.store_failed = true;
+    char l[REPORT_LINE_MAX];
+    for (unsigned i = 0; i < 3u; ++i) {
+        (void)report_line(&s, REPORT_L_STORE_OFF, l, sizeof(l));
+        CHECK_STR_EQ(l, "rcbench-iomcu: last save FAILED -- the flash read "
+                        "back wrong; the set-up runs from RAM and is lost at "
+                        "restart\n");
+    }
+    const size_t failed = strlen(l);
+    /* The store off says more, and the report is sized for it. */
+    s.store_off = true;
+    CHECK(report_line(&s, REPORT_L_STORE_OFF, l, sizeof(l)) >= failed);
+    CHECK(strstr(l, "last save") == NULL);
+    s.store_off = s.store_failed = false;
+    CHECK_EQ(report_line(&s, REPORT_L_STORE_OFF, l, sizeof(l)), 0u);
+}
+
 TEST_CASE(the_loop_line_reads_its_four_figures)
 {
     report_snap_t s;
@@ -381,6 +402,7 @@ TEST_CASE(a_line_out_of_range_or_without_a_buffer_is_empty)
 int main(void)
 {
     RUN(the_lines_read_as_before);
+    RUN(a_failed_save_has_a_line_in_every_report);
     RUN(the_loop_line_reads_its_four_figures);
     RUN(the_passes_line_reads_the_count_each_bin_and_the_misses);
     RUN(the_flash_line_names_m1_only_when_it_is_set_up);

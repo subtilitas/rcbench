@@ -366,6 +366,12 @@ die Prüfungen eines Updates den Flash.
 Die Zeile beim Start geht meist hinaus, bevor ein Host den USB-Port
 geöffnet hat; der 3s-Bericht wiederholt sie.
 
+Jeder Bericht beginnt mit dieser Zeile, solange das letzte Speichern
+gescheitert ist
+([Ein Speichern, das scheitert](Link-de.md#ein-speichern-das-scheitert)):
+
+    rcbench-iomcu: last save FAILED -- the flash read back wrong; the set-up runs from RAM and is lost at restart
+
 CHIP_RESET ändert sich nur bei einem Reset auf Chip-Ebene, und seine Bits
 sind nur lesbar (RP2350-Datenblatt, Abschnitte 7.3 und 7.4, Tabelle 489).
 Der Reboot des Boot-ROM setzt das System über die Power-on State Machine

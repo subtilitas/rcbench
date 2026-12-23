@@ -145,6 +145,12 @@ size_t report_line(const report_snap_t *s, unsigned i, char *buf,
     buf[0] = '\0';
     switch (i) {
     case REPORT_L_STORE_OFF:
+        if (!s->store_off && s->store_failed) {
+            return say(buf, cap,
+                       "rcbench-iomcu: last save FAILED -- the flash read "
+                       "back wrong; the set-up runs from RAM and is lost "
+                       "at restart\n");
+        }
         if (!s->store_off) {
             return 0u;
         }

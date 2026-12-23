@@ -79,6 +79,8 @@ typedef struct {
 /** @brief Every value the report prints, as the pages held it. */
 typedef struct {
     bool        store_off;  /**< the flash store is off                 */
+    bool        store_failed; /**< the last save failed; the set-up in
+                                   use is not in flash                  */
     int8_t      slot;       /**< the running slot, 0 for A and 1 for B;
                                  -1 without a partition table           */
     bool        on_trial;   /**< the slot runs on trial                 */
