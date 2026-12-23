@@ -15,14 +15,14 @@ elevons,20.0,10.0,10,0.5,
 rudders,,,,,
 position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
 elevon_l1,,GOLD-00000,P1,,x,+,up,open,
-elevon_l2,,GOLD-00001,P2,4.9,y,+,up,open,
-elevon_r2,,GOLD-00002,P3,5.0,x,-,up,open,
+elevon_l2,,GOLD-00001,P2,6.0,y,+,up,open,
+elevon_r2,,GOLD-00002,P3,7.4,x,-,up,open,
 elevon_r1,,GOLD-00003,P4,,y,-,up,open,
-other_1,own name 4,GOLD-00004,,5.2,,,,open,
-other_2,own name 5,GOLD-00005,,5.3,,,,open,
+other_1,own name 4,GOLD-00004,,4.8,,,,open,
+other_2,own name 5,GOLD-00005,,6.0,,,,open,
 other_3,own name 6,GOLD-00006,,,,,,open,
-other_4,own name 7,GOLD-00007,,5.5,,,,open,
-rudder_1,,GOLD-00008,,5.6,x,+,up,open,
+other_4,own name 7,GOLD-00007,,8.4,,,,open,
+rudder_1,,GOLD-00008,,4.8,x,+,up,open,
 rudder_2,,GOLD-00009,,,y,+,up,open,
 end
-checksum,387963C4
+checksum,21BC21E4

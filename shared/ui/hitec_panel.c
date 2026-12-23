@@ -562,6 +562,7 @@ void hitec_panel_feed(const hitec_prog_feed_t *f)
         g.angle = (uint16_t)(counts < 0 ? counts + 4096L : counts);
     }
     hitec_prog_feed(&hp.prog, &g);
+    hpn_run_follow();
     hpn_moved();
 }
 

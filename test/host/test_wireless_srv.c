@@ -347,10 +347,22 @@ TEST_CASE(the_bond_rows_follow_the_pairing)
     CHECK(wireless_srv_not_same_row.stop);
     v.bond = SRVB_WAIT;
     wireless_pane_set_srv(&v);
+    CHECK(ui_router_alert() == NULL);       /* compared: its alert goes */
     CHECK(wireless_srv_pair_row.locked() != NULL);
     v.bond = SRVB_BONDED;
     wireless_pane_set_srv(&v);
     CHECK_STR_EQ(ui_router_alert(), TR(SNODE_BOND_ALERT_OK));
+    CHECK(ui_router_alert_is_success());
+    /* Another cause's alert after the compare one stays. */
+    v.bond = SRVB_COMPARE;
+    wireless_pane_set_srv(&v);
+    ui_router_set_alert("another alert");
+    v.bond = SRVB_WAIT;
+    wireless_pane_set_srv(&v);
+    CHECK_STR_EQ(ui_router_alert(), "another alert");
+    ui_router_set_alert(NULL);
+    v.bond = SRVB_BONDED;
+    wireless_pane_set_srv(&v);
     value(&wireless_srv_bond_row, buf, sizeof buf);
     CHECK_STR_EQ(buf, TR(SNODE_BOND_ON));
     v.bond = SRVB_LOST;

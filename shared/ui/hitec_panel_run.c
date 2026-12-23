@@ -41,6 +41,11 @@ typedef struct {
 /** @brief The run's state; hitec_panel_run_begin() clears it. */
 static run_state_t s_run;
 
+/** @brief The LEAVEs a stopped run's session asks at most. */
+#define HITEC_RUN_LET_GO_TRIES 3u
+/** @brief Those left; 0 while no session is to leave. */
+static uint8_t s_let_go;
+
 /**
  * @brief Whatever the overlay has open goes: the run's step is no
  *        operator's.
@@ -225,6 +230,40 @@ const char *hitec_panel_run_backup(void)
     return s_run.backup;
 }
 
+/** @brief The HITEC page's series again, not a run's; taken in PWM. */
+static void series_back(void)
+{
+    (void)hitec_prog_series_set(&hp.prog,
+                                settings_get_int(SET_HITEC_SERIES)
+                                        == (int)HITEC_CLASSIC
+                                    ? (uint8_t)HITEC_CLASSIC
+                                    : (uint8_t)HITEC_D);
+}
+
+void hitec_panel_run_stopped(void)
+{
+    s_let_go = hitec_panel_holds_port() ? HITEC_RUN_LET_GO_TRIES : 0u;
+}
+
+void hpn_run_follow(void)
+{
+    if (s_let_go == 0u) {
+        return;
+    }
+    hitec_prog_t *p = &hp.prog;
+    if (!hitec_panel_holds_port()) {
+        s_let_go = 0u;
+        series_back();              /* refused while the port was held */
+        ++hp.rev;
+    } else if (hitec_prog_state(p) == HITEC_PROG_HELD && !p->f.stopped) {
+        --s_let_go;
+        (void)hitec_prog_write_enable(p, false);
+        hitec_prog_discard(p);
+        (void)hitec_prog_leave(p);
+        ++hp.rev;
+    }
+}
+
 void hitec_panel_run_end(void)
 {
     hitec_prog_t *p = &hp.prog;
@@ -235,10 +274,6 @@ void hitec_panel_run_end(void)
         s_run.kept = false;
         hitec_prog_supply_set(p, s_run.keep_mv, s_run.keep_ma);
     }
-    /* The HITEC page's series again, not the run's. */
-    (void)hitec_prog_series_set(p, settings_get_int(SET_HITEC_SERIES)
-                                           == (int)HITEC_CLASSIC
-                                       ? (uint8_t)HITEC_CLASSIC
-                                       : (uint8_t)HITEC_D);
+    series_back();
     ++hp.rev;
 }

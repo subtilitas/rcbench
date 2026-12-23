@@ -51,6 +51,8 @@ static struct {
     unsigned offs;          /* the supply's OFF taken */
     uint32_t win_end, win_no;
     float sum;
+    bool fixed;             /* the meter reads fixed_a, whatever is on it */
+    float fixed_a;
     unsigned n;
     unsigned disarms, arms, dropped;
     unsigned opens_csv, opens_txt, ends;
@@ -68,6 +70,7 @@ static struct {
      * panel does not ask for it (prog_choice_want_pwm()), on only while
      * SAFE. */
     bool port_rule;
+    bool outputs;           /* the drive is OUTPUTS', not the port's */
     bool port_pwm;
     /* The IMU on the surface in the AS5600's place, through its filter. */
     bool imu;
@@ -346,10 +349,15 @@ static inline uint16_t ra_rail_mv(void)
     return (uint16_t)(on >= 50u ? 6000u : 6000u * on / 50u);
 }
 
+/** @brief The KST model is served once a frame of the screen's, 20ms, as
+ *         kst_ui_service() does it (panel_render.c); false: every 1ms, for
+ *         the cases that look at a command's own ms. */
+static bool ra_framed;
+
 static inline void ra_ms(uint32_t ms)
 {
     for (uint32_t k = 0; k < ms; ++k) {
-        rig_frame();
+        rig_step(!ra_framed || (g_rig.ms + 1u) % 20u == 0u);
         float amps = servo_sim_step(
             &ra.sv,
             sim_horn_cmd(ra.hi_fixed && ra.cmd > 1500u ? ra.hi_reg
@@ -361,6 +369,7 @@ static inline void ra_ms(uint32_t ms)
          * the suites keep the model's levels. */
         amps = ra_video_amps(amps);
 #endif
+        amps = ra.fixed ? ra.fixed_a : amps;
         ra.sum += amps;
         ra.n++;
         const bool feed = ra_rail_on();
@@ -404,7 +413,8 @@ static inline void ra_ms(uint32_t ms)
             } else if (!ra.armed) {
                 ra.port_pwm = true;
             }
-            servo_screen_set_drive(1u + RIG_PORT, RIG_PIN,
+            servo_screen_set_drive((uint8_t)(ra.outputs ? 0u : 1u + RIG_PORT),
+                                   RIG_PIN,
                                    kst_prog_state(M) == KST_PROG_PWM
                                        && !kst_panel_holds_port()
                                        && (!ra.port_rule || ra.port_pwm));

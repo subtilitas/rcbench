@@ -1,8 +1,9 @@
 /**
  * @file
- * @brief What servo_limrun.c and servo_limrun_report.c share and nothing else
- *        reads: where a side stands, a side's span, and whether RESTORE is
- *        offered.  The two predicates are inline here so that the report, in
+ * @brief What servo_limrun.c, servo_limrun_prog.c and servo_limrun_report.c
+ *        share and nothing else reads: where a side stands, a side's span,
+ *        whether RESTORE is offered, and the run's steps the sessions go
+ *        on with.  The two predicates are inline here so that the report, in
  *        its own file, inlines them; the public servo_limrun_span() and
  *        servo_limrun_restore() wrap them.
  *
@@ -100,3 +101,64 @@ static inline int32_t span_now(const servo_limrun_t *r, uint8_t side)
     memcpy(sv.pulse_dus, r->pulse_now, sizeof(sv.pulse_dus));
     return limrun_span(&sv, side);
 }
+
+/**
+ * @brief End the run as FAIL.
+ *
+ * @param r      Run state.
+ * @param why    Reason for the failure.
+ * @param now_ms Time, ms.
+ */
+void limrun_fail(servo_limrun_t *r, servo_limrun_why_t why, uint32_t now_ms);
+
+/**
+ * @brief End the run as ABORTED.
+ *
+ * @param r      Run state.
+ * @param why    Reason for the abort.
+ * @param now_ms Time, ms.
+ */
+void limrun_abort_why(servo_limrun_t *r, servo_limrun_why_t why,
+                      uint32_t now_ms);
+
+/**
+ * @brief Count the register values that differ from the servo current ones.
+ *
+ * @param r    Run state.
+ * @param want The two register values wanted.
+ * @return number of registers that would change, 0 to 2.
+ */
+unsigned limrun_changes(const servo_limrun_t *r, const uint16_t *want);
+
+/**
+ * @brief The search center and ends: the servo's NEUTRAL, PULSE LOWER and PULSE
+ *        UPPER once read, rounded inward to whole microseconds so no command
+ *        passes a pulse limit; the bench's PULSE CENTER, MIN and MAX before.
+ *
+ * @param r Run state.
+ */
+void limrun_search_span(servo_limrun_t *r);
+
+/**
+ * @brief The next session's values and the side searched after it (-1: both
+ *        ends, the final check).
+ *
+ * Before the mapping is known: the first bound side's value in the register
+ * tried, the other register at its own value. After: each register at its
+ * side's stage.  Pure: called again at the session's CONNECT it gives the same.
+ *
+ * @param r      Run state.
+ * @param want   Out: the two register values of the session.
+ * @param search Out: the side to search after the session, or -1.
+ */
+void limrun_plan(const servo_limrun_t *r, uint16_t *want, int8_t *search);
+
+/**
+ * @brief The way of a run without an ask, or past the first move's: the
+ *        servo's read session, or the first search of a run that reads
+ *        nothing.
+ *
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ */
+void limrun_begin_run(servo_limrun_t *r, uint32_t now_ms);

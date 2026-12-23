@@ -528,6 +528,10 @@ static void center_1504(void)
  * and goes back to the center for the hold: the pulse alone changes then. */
 TEST_CASE(a_ramps_pulse_repaints_no_card_of_auto)
 {
+    static gfx_color_t none[(size_t)W * H];     /* a colour of no part */
+    for (size_t i = 0; i < (size_t)W * H; ++i) {
+        none[i] = (gfx_color_t)0x0821u;
+    }
     for (int k = 0; k < 2; ++k) {
         ra_setup(true, true);
         if (k) {
@@ -549,9 +553,7 @@ TEST_CASE(a_ramps_pulse_repaints_no_card_of_auto)
         while (servo_screen_rauto_running()) {
             const uint16_t cmd = ra.cmd;
             scr->render(&cv, 0);
-            for (size_t i = 0; i < (size_t)W * H; ++i) {
-                fb[i] = (gfx_color_t)0x0821u;
-            }
+            memcpy(fb, none, sizeof(none));
             ra_ms(10u);
             to_1504 = to_1504 || ra.cmd == 1504u;
             bool same = true;

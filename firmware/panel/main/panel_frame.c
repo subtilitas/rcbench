@@ -52,6 +52,7 @@
 #include "panel_prnfetch.h"
 #include "panel_main.h"
 #include "panel_perf.h"
+#include "panel_plane.h"
 #include "panel_sbk.h"
 #include "panel_scan.h"
 #include "panel_servo.h"
@@ -151,6 +152,7 @@ void panel_frame_loop(void)
     uint32_t last_us = (uint32_t)esp_timer_get_time();
     bool     was_armed = false;
     uint32_t last_stops = 0;
+    uint32_t last_pressed = 0;
     uint32_t last_resets = 0;
     /* The contact breaks the reset's hold has answered. */
     unsigned stop_breaks_seen = atomic_load(&s_touch_breaks);
@@ -239,6 +241,11 @@ void panel_frame_loop(void)
          * arm or an ON after the reset. */
         if (stops_now != last_stops || resets_now != last_resets) {
             motor_screen_cancel_arm();
+            /* Every stop of them one an operator pressed: STOPPED, and no
+             * error's end, for a servo run. */
+            servo_screen_stop_pressed(stops_now != last_stops
+                                      && stops_now - last_stops
+                                             == pressed_now - last_pressed);
             servo_screen_cancel_arm();
             supply_screen_cancel_on();
         }
@@ -248,6 +255,7 @@ void panel_frame_loop(void)
             esc_stick_panel_stop_released();
         }
         last_stops  = stops_now;
+        last_pressed = pressed_now;
         last_resets = resets_now;
         /* A refused ARM returns the screen that asked to SAFE, once its
          * stamp is the one it waits on; any other stamp, and the same one
@@ -706,6 +714,7 @@ void panel_frame_loop(void)
         float    mcu_temp_c;
         uint32_t run_seconds;
         char     alert[ALERT_MAX];
+        static char done[ALERT_MAX];    /* off the frame's stack */
         bool     have_alert;
         cu_snap_t cu;
         snap_lock();
@@ -719,6 +728,8 @@ void panel_frame_loop(void)
         run_seconds = s_snap.run_seconds;
         const bool stop_latched = s_snap.held;
         have_alert  = ui_alert_slot_take(&s_snap.alert, alert, sizeof(alert));
+        const bool have_done = ui_alert_slot_take_done(&s_snap.alert, done,
+                                                       sizeof(done));
         const uint32_t alert_taken = s_snap.alert.taken;
         const uint32_t withdrawn   = s_snap.alert.withdrawn;
         snap_unlock();
@@ -728,6 +739,8 @@ void panel_frame_loop(void)
         static ui_alert_band_t s_band;
         (void)ui_alert_band_update(&s_band, have_alert ? alert : NULL,
                                    alert_taken, withdrawn);
+        /* After the alert, which it follows: an update's end. */
+        ui_router_set_success_long(have_done ? done : NULL);
         /* A servo test ends when the link goes. */
         servo_screen_set_link(link_up);
         /* The armed state this frame acted on, read before the touch was
@@ -1041,6 +1054,8 @@ void panel_frame_loop(void)
          * or an arm waiting, refuses a load that arrives in it, which the
          * ARMED of the frame's start would let through. */
         panel_sbk_frame(committed, arm_live_or_coming());
+        /* And PLANE's card requests, by the same task (panel_plane.h). */
+        panel_plane_frame();
         /* A save the IOmcu's flash failed is asked for again with SAVE, and
          * with every write of the settings while it stands. */
         if (ui_setlist_take_store_again() || committed) {

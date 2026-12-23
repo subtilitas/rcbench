@@ -302,6 +302,8 @@ void panel_ang_frame(bool armed)
     /* A new zero drops RUDDER's zero and MAX taken on the node; AUTO
      * waits this much longer for the filtered angle to settle. */
     servo_screen_set_node_zero(s_seen.r.zero_gen);
+    const float axes[2] = { s_seen.r.r.angle[0], s_seen.r.r.angle[1] };
+    servo_screen_set_node_axes(s_seen.r.r.valid, axes);
     servo_screen_set_node_settle(imu_filter_settle_ms(
         settings_get_int(SET_NOD_FILTER), s_seen.r.r.rate_dhz));
     /* A bind that ended is kept in SETUP, with a save asked, so the node

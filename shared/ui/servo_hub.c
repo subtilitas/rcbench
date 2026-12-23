@@ -1,10 +1,11 @@
 /**
  * @file
- * @brief The SERVO hub: SETUP's grid of tiles, one for each function screen,
+ * @brief The SERVO hub: PLANE's wide tile, a tile for each function screen,
  * and the footer with the servo profile's SETTINGS list.
  *
- * Eight tiles of 328 x 130px at x 10, 348 and 686, y 70, 210 and 350 on
- * the panel, in the order of use: LIVE, SWEEP, TEST, then LIMIT RUN,
+ * PLANE's tile (plane_screen.h), 1004 x 96px, stands across the top at
+ * y 70 on the panel.  Under it eight tiles of 328 x 96px at x 10, 348 and
+ * 686, y 176, 282 and 388, in the order of use: LIVE, SWEEP, TEST, then LIMIT RUN,
  * RUDDER, RUDDER AUTO, then KST and HITEC; the ninth is SERVO NODE
  * (srvn_screen.h), with the bound node's name and its link word as its
  * line, grey with NO SERVO NODE BOUND while SETUP has none.  A
@@ -31,6 +32,8 @@
 
 #include "hitec_panel.h"
 #include "kst_panel.h"
+#include "plane_ctl.h"
+#include "plane_screen.h"
 #include "prog_registry.h"
 #include "settings.h"
 #include "srvn_screen.h"
@@ -46,21 +49,22 @@
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
 
-/** @brief The hub's grid: SETUP's (settings_screen_int.h). */
+/** @brief The hub's grid: PLANE's tile across the top, SETUP's 3 columns
+ *         (settings_screen_int.h) under it. */
 #define HUB_M  10   /**< the margin around and between tiles, px */
 #define HUB_TW 328  /**< a tile's width, px */
-#define HUB_TH 130  /**< a tile's height, px */
-#define HUB_ICON_DY 14 /**< the icon box's top in a tile, px */
-#define HUB_ICON 36    /**< the icon box's side, px */
-#define HUB_NAME_DY 60 /**< the name's top, px */
-#define HUB_LINE_DY 94 /**< the line's top, px */
+#define HUB_TH 96   /**< a tile's height, px */
+#define HUB_P  (HUB_TH + HUB_M) /**< the rows' pitch, px */
+#define HUB_ICON 32    /**< the icon box's side, px */
+#define HUB_NAME_DY 18 /**< the name's top, px */
+#define HUB_LINE_DY 58 /**< the line's top, px */
 /** @brief The tiles shown: eight of the nine slots. */
 #define HUB_TILES SERVO_HUB_TILES
 _Static_assert(HUB_TILES == SERVO_FN_COUNT - 1, "a tile per function");
 
 _Static_assert(3 * HUB_TW + 4 * HUB_M == W, "three tiles fill the width");
-_Static_assert(HUB_M + 3 * (HUB_TH + HUB_M) <= UI_FOOTER_Y,
-               "the third row ends above the footer");
+_Static_assert(HUB_M + 4 * HUB_P - HUB_M <= UI_FOOTER_FLOOR,
+               "the fourth row ends above the footer");
 
 /** @brief Each tile's line, LIVE first; TEST's is its steps
  *         (servo_hub_tile_line()). */
@@ -79,11 +83,14 @@ static void (*const k_icon[HUB_TILES])(gfx_canvas_t *, int, int, int,
 
 gfx_rect_t servo_hub_tile_rect(int i)
 {
+    if (i == SERVO_HUB_PLANE_TILE) {
+        return (gfx_rect_t){ HUB_M, HUB_M, W - 2 * HUB_M, HUB_TH };
+    }
     if (i < 0 || i > SERVO_HUB_NODE_TILE) {
         return (gfx_rect_t){ 0, 0, 0, 0 };
     }
     return (gfx_rect_t){ (int16_t)(HUB_M + (i % 3) * (HUB_TW + HUB_M)),
-                         (int16_t)(HUB_M + (i / 3) * (HUB_TH + HUB_M)),
+                         (int16_t)(HUB_M + (1 + i / 3) * HUB_P),
                          HUB_TW, HUB_TH };
 }
 
@@ -155,44 +162,86 @@ const char *servo_hub_tile_line(int i, char *buf, size_t n)
     return buf;
 }
 
+/** @brief What a tile shows. */
+typedef struct {
+    void (*icon)(gfx_canvas_t *, int, int, int, gfx_color_t); /**< icon */
+    const char *name;     /**< the name                                 */
+    const char *line;     /**< the line under it                        */
+    gfx_color_t line_ink; /**< the line's colour                        */
+    bool        grey;     /**< it opens nothing now                     */
+} tile_face_t;
+
 /**
- * @brief Tile @p i: SETUP's look, grey with the reason as its line while
- *        its function is refused.
+ * @brief Tile @p i's face: the icon left of the name, the line under both.
+ * @param c the canvas
+ * @param i the tile
+ * @param t what it shows
+ */
+static void draw_face(gfx_canvas_t *c, int i, const tile_face_t *t)
+{
+    const gfx_rect_t r = servo_hub_tile_rect(i);
+    const bool down = s.fp_pressed == FP_TILE && s.fp_tile == i;
+    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
+                        t->grey ? ui_button_off_fill()
+                        : down  ? ui_theme_color(UI_C_PANEL_HI)
+                                : ui_theme_color(UI_C_PANEL));
+    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
+                        ui_theme_color(UI_C_EDGE));
+    const int nw = gfx_text_width(&gfx_font_12x24, t->name, 1);
+    const int x = r.x + (r.w - nw - HUB_ICON - HUB_M) / 2;
+    t->icon(c, x + HUB_ICON / 2, r.y + HUB_NAME_DY + 12, HUB_ICON,
+            t->grey ? ui_theme_color(UI_C_TEXT_FAINT)
+                    : ui_theme_color(UI_C_ACCENT));
+    const gfx_rect_t inner = { (int16_t)(r.x + 8), r.y, (int16_t)(r.w - 16),
+                               r.h };
+    const gfx_rect_t saved = gfx_clip_get(c);
+    gfx_clip_intersect(c, inner);
+    gfx_text_in(c, (gfx_rect_t){ (int16_t)(x + HUB_ICON + HUB_M),
+                                 (int16_t)(r.y + HUB_NAME_DY), (int16_t)nw,
+                                 24 },
+                t->name, &gfx_font_12x24,
+                t->grey ? ui_theme_color(UI_C_TEXT_FAINT)
+                        : ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_LEFT);
+    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_LINE_DY),
+                                 inner.w, 20 },
+                t->line, SV_FONT_LABEL, t->line_ink, 1, GFX_ALIGN_CENTER);
+    c->clip = saved;
+}
+
+/**
+ * @brief Tile @p i, grey with the reason as its line while its function is
+ *        refused.
  * @param c the canvas
  * @param i the tile
  */
 static void draw_tile(gfx_canvas_t *c, int i)
 {
-    const gfx_rect_t r = servo_hub_tile_rect(i);
     char why[64], line[48];
     const bool refused = servo_hub_tile_refused(i, why, sizeof(why));
-    const bool down = s.fp_pressed == FP_TILE && s.fp_tile == i;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        refused ? ui_button_off_fill()
-                        : down  ? ui_theme_color(UI_C_PANEL_HI)
-                                : ui_theme_color(UI_C_PANEL));
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        ui_theme_color(UI_C_EDGE));
-    k_icon[i](c, r.x + r.w / 2, r.y + HUB_ICON_DY + HUB_ICON / 2, HUB_ICON,
-              refused ? ui_theme_color(UI_C_TEXT_FAINT)
-                      : ui_theme_color(UI_C_ACCENT));
-    const gfx_rect_t inner = { (int16_t)(r.x + 8), r.y, (int16_t)(r.w - 16),
-                               r.h };
-    const gfx_rect_t saved = gfx_clip_get(c);
-    gfx_clip_intersect(c, inner);
-    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_NAME_DY),
-                                 inner.w, 24 },
-                svs_fn_name((servo_fn_t)(i + 1)), &gfx_font_12x24,
-                refused ? ui_theme_color(UI_C_TEXT_FAINT)
-                        : ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_CENTER);
-    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_LINE_DY),
-                                 inner.w, 20 },
-                refused ? why : servo_hub_tile_line(i, line, sizeof(line)),
-                SV_FONT_LABEL,
-                refused ? ui_theme_color(UI_C_WARN)
-                        : ui_theme_color(UI_C_TEXT_DIM), 1,
-                GFX_ALIGN_CENTER);
-    c->clip = saved;
+    const tile_face_t t = {
+        .icon = k_icon[i],
+        .name = svs_fn_name((servo_fn_t)(i + 1)),
+        .line = refused ? why : servo_hub_tile_line(i, line, sizeof(line)),
+        .line_ink = refused ? ui_theme_color(UI_C_WARN)
+                            : ui_theme_color(UI_C_TEXT_DIM),
+        .grey = refused,
+    };
+    draw_face(c, i, &t);
+}
+
+/** @brief PLANE's tile (plane_screen.h), NOT SAVED on it while the plane held
+ *         has changes the card does not have.  @param c The canvas. */
+static void draw_plane_tile(gfx_canvas_t *c)
+{
+    const bool open = plane_ctl_dirty();
+    const tile_face_t t = {
+        .icon = ui_icon_plane, .name = plane_screen_name(),
+        .line = open ? TR(SVH_PLANE_OPEN) : TR(SVH_PLANE_LINE),
+        .line_ink = open ? ui_theme_color(UI_C_WARN)
+                         : ui_theme_color(UI_C_TEXT_DIM),
+        .grey = false,
+    };
+    draw_face(c, SERVO_HUB_PLANE_TILE, &t);
 }
 
 const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
@@ -229,34 +278,11 @@ const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
  */
 static void draw_node_tile(gfx_canvas_t *c)
 {
-    const gfx_rect_t r = servo_hub_tile_rect(SERVO_HUB_NODE_TILE);
     char line[64];
-    bool grey = true;
-    gfx_color_t ink;
-    (void)servo_hub_node_line(line, sizeof(line), &grey, &ink);
-    const bool down = s.fp_pressed == FP_TILE && s.fp_tile == SERVO_HUB_NODE_TILE;
-    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        grey ? ui_button_off_fill()
-                        : down ? ui_theme_color(UI_C_PANEL_HI)
-                               : ui_theme_color(UI_C_PANEL));
-    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, UI_R_CARD,
-                        ui_theme_color(UI_C_EDGE));
-    ui_icon_chart(c, r.x + r.w / 2, r.y + HUB_ICON_DY + HUB_ICON / 2, HUB_ICON,
-                  grey ? ui_theme_color(UI_C_TEXT_FAINT)
-                       : ui_theme_color(UI_C_ACCENT));
-    const gfx_rect_t inner = { (int16_t)(r.x + 8), r.y, (int16_t)(r.w - 16),
-                               r.h };
-    const gfx_rect_t saved = gfx_clip_get(c);
-    gfx_clip_intersect(c, inner);
-    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_NAME_DY),
-                                 inner.w, 24 },
-                "SERVO NODE", &gfx_font_12x24,
-                grey ? ui_theme_color(UI_C_TEXT_FAINT)
-                     : ui_theme_color(UI_C_TEXT), 1, GFX_ALIGN_CENTER);
-    gfx_text_in(c, (gfx_rect_t){ inner.x, (int16_t)(r.y + HUB_LINE_DY),
-                                 inner.w, 20 },
-                line, SV_FONT_LABEL, ink, 1, GFX_ALIGN_CENTER);
-    c->clip = saved;
+    tile_face_t t = { .icon = ui_icon_chart, .name = "SERVO NODE",
+                      .grey = true };
+    t.line = servo_hub_node_line(line, sizeof(line), &t.grey, &t.line_ink);
+    draw_face(c, SERVO_HUB_NODE_TILE, &t);
 }
 
 /**
@@ -273,6 +299,7 @@ static uint32_t hub_sig(void)
     sig = sig * 31u + ui_router_status()->capabilities;
     sig = sig * 31u + (prog_reg_servo_holds() ? 1u : 0u);
     sig = sig * 31u + (s.pins_known ? 1u : 0u);
+    sig = sig * 31u + (plane_ctl_dirty() ? 1u : 0u);
     sig = sig * 31u + foot_sig();
     char node[64];
     bool grey = true;
@@ -322,6 +349,7 @@ void hub_render(gfx_canvas_t *c, int buf)
                 draw_tile(c, i);
             }
             draw_node_tile(c);
+            draw_plane_tile(c);
             draw_footer(c);
         }
     }
@@ -343,7 +371,7 @@ void hub_render(gfx_canvas_t *c, int buf)
  */
 static int tile_at(int x, int y)
 {
-    for (int i = 0; i <= SERVO_HUB_NODE_TILE; ++i) {
+    for (int i = 0; i <= SERVO_HUB_PLANE_TILE; ++i) {
         if (gfx_rect_contains(servo_hub_tile_rect(i), x, y)) {
             return i;
         }
@@ -359,6 +387,10 @@ static int tile_at(int x, int y)
 static void tile_open(int i)
 {
     char why[64];
+    if (i == SERVO_HUB_PLANE_TILE) {
+        ui_router_goto(SCREEN_PLANE);
+        return;
+    }
     if (i == SERVO_HUB_NODE_TILE) {
         bool grey = true;
         (void)servo_hub_node_line(why, sizeof(why), &grey, NULL);
@@ -448,6 +480,8 @@ bool servo_hub_focus(ui_focus_list_t *out)
         return ui_focus_add_setlist(out, &s.sl);
     }
     out->list = 0x5354u;
+    (void)ui_focus_add(out, servo_hub_tile_rect(SERVO_HUB_PLANE_TILE),
+                       plane_screen_name());
     for (int i = 0; i < HUB_TILES; ++i) {
         (void)ui_focus_add(out, servo_hub_tile_rect(i),
                            svs_fn_name((servo_fn_t)(i + 1)));
@@ -481,13 +515,19 @@ static void page_tiles(ui_help_page_t *p)
                       ui_footer_rect(UI_FOOTER_NAME));
 }
 
-/** @brief The second page: a tile's states and SETTINGS, the dock on the
- *         left.  @param p The page. */
+/** @brief The second page: PLANE, a tile's states and SETTINGS, the dock on
+ *         the left; of PLANE's wide tile the part right of the dock.
+ *  @param p The page. */
 static void page_footer(ui_help_page_t *p)
 {
     p->title = TX_HG_SVH_TITLE_FOOTER;
     p->side = UI_HELP_DOCK_LEFT;
     p->armed_ok = true;
+    gfx_rect_t wide = servo_hub_tile_rect(SERVO_HUB_PLANE_TILE);
+    const gfx_rect_t last = servo_hub_tile_rect(2);
+    wide.w = (int16_t)(last.x + last.w - servo_hub_tile_rect(1).x);
+    wide.x = servo_hub_tile_rect(1).x;
+    (void)ui_help_add(p, plane_screen_name(), TX_HG_SVH_PLANE, wide);
     (void)ui_help_add(p, TR(HG_SVH_TILE_NAME), TX_HG_SVH_TILE,
                       servo_hub_tile_rect(5));
     (void)ui_help_add(p, TR(FOOT_SETTINGS), TX_HG_SVH_SETTINGS,

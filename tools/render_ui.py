@@ -95,6 +95,8 @@ SOURCES = [
     # The settings backup: its files on a folder in memory, the driver's
     # requests run between frames.
     "test/host/render_sbk.c",
+    # PLANE: its card in memory, every pose taps.
+    "test/host/render_plane.c",
     # UPDATES' steps: the views handed in, SKIP tapped.
     "test/host/render_upd_wiz.c",
     "shared/bench/hitec_link.c",
@@ -932,6 +934,19 @@ SCREENS = {
     # before READ ALL 9 switches a port off.
     "snode-bus": ("snode-bus.png", "servo-node", "dark"),
     "snode-bus-ask": ("snode-bus-ask.png", "servo-node", "dark"),
+    # PLANE: the planes on the card, a new one, the drawing with its servos,
+    # the lists, the keyboards, the angles and the questions; each type's
+    # drawing with every count at its most.
+    "plane": ("plane.png", "plane", "dark"),
+    "plane-type": ("plane-type.png", "plane", "dark"),
+    "plane-new": ("plane-new.png", "plane", "dark"),
+    "plane-edit": ("plane-edit.png", "plane", "dark"),
+    "plane-edit-scan": ("plane-edit-scan.png", "plane", "dark"),
+    "plane-edit-port": ("plane-edit-port.png", "plane", "dark"),
+    "plane-edit-angles": ("plane-edit-angles.png", "plane", "dark"),
+    "plane-edit-leave": ("plane-edit-leave.png", "plane", "dark"),
+    # A save that worked: the band's green.
+    "plane-edit-saved": ("plane-edit-saved.png", "plane", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
     "setup-about": ("setup-about.png", "about", "dark"),
     "setup-about-licences": ("setup-about-licences.png", "about", "dark"),
@@ -1330,6 +1345,40 @@ MIN_SHAPE = 8
 # network and shut by the gate, and the reminder's hold shut.  The same
 # shape as SCREENS, with no committed file.
 FIT_ONLY = {
+    # PLANE's guide, its other types and states.
+    "help-plane": (None, "plane", "dark"),
+    "help-plane-type": (None, "plane", "dark"),
+    "help-plane-new": (None, "plane", "dark"),
+    "help-plane-new-2": (None, "plane", "dark"),
+    "help-plane-edit": (None, "plane", "dark"),
+    "help-plane-edit-2": (None, "plane", "dark"),
+    "help-plane-angles": (None, "plane", "dark"),
+    "plane-ask-aero": (None, "plane", "dark"),
+    "plane-ask-delta": (None, "plane", "dark"),
+    "plane-ask-heli": (None, "plane", "dark"),
+    "plane-ask-table": (None, "plane", "dark"),
+    "plane-aero": (None, "plane", "dark"),
+    "plane-delta": (None, "plane", "dark"),
+    "plane-heli": (None, "plane", "dark"),
+    "plane-motor": (None, "plane", "dark"),
+    "plane-full": (None, "plane", "dark"),
+    "plane-full-name": (None, "plane", "dark"),
+    "plane-table": (None, "plane", "dark"),
+    "plane-new-name": (None, "plane", "dark"),
+    "plane-new-target": (None, "plane", "dark"),
+    "plane-new-saving": (None, "plane", "dark"),
+    "plane-odd": (None, "plane", "dark"),
+    "plane-edit-hub": (None, "servo", "dark"),
+    "plane-edit-lose": (None, "plane", "dark"),
+    "plane-edit-unplug": (None, "plane", "dark"),
+    "plane-edit-unbound": (None, "plane", "dark"),
+    "plane-nocard": (None, "plane", "dark"),
+    "plane-none": (None, "plane", "dark"),
+    "plane-edit-changed": (None, "plane", "dark"),
+    "plane-edit-keypad": (None, "plane", "dark"),
+    "plane-edit-rudder": (None, "plane", "dark"),
+    "plane-edit-select": (None, "plane", "dark"),
+    "plane-edit-type": (None, "plane", "dark"),
     # The videos' views of the SERVO hub, RUDDER and its ANGLE SOURCE
     # list with the tester on the rbmod carrier's PROG PORT 1.
     "servo-hub-rbmod-port": (None, "servo", "dark"),
@@ -1808,7 +1857,9 @@ OVERLAY_VIEWS = {"snode-source", "snode-test-list",
                  "logs-compare-pick", "logs-compare-panel",
                  "files-edit-unsaved", "files-edit-revert",
                  "files-edit-open", "files-edit-changed", "files-edit-see25",
-                 "files-edit-see50", "printer-driver"} | {
+                 "files-edit-see50", "printer-driver",
+                 "plane-new-target", "plane-edit-port", "plane-edit-saved",
+                 "plane-edit-select", "plane-edit-keypad"} | {
     name for name in (*SCREENS, *FIT_ONLY) if name.startswith("band-")}
 
 # The screen guide's views over SETUP, OUTPUTS, LOGS, FILES, SERVO,
@@ -1820,6 +1871,7 @@ OVERLAY_VIEWS = {"snode-source", "snode-test-list",
 GUIDE_VIEWS = {name for name in (*SCREENS, *FIT_ONLY)
                if name.startswith(("help-setup", "help-outputs", "help-logs",
                                    "help-files", "help-servo", "help-supply",
+                                   "help-plane",
                                    "help-motor", "help-wifi",
                                    "help-updates"))}
 

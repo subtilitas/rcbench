@@ -104,6 +104,11 @@ static const struct {
     { "help-servo-sweepfn", "servo-sweep-safe" },
     { "help-servo-limrun", "servo-limcard" },
     { "help-servo-dut", "servo-encoder" },
+    { "help-plane", "plane" },
+    { "help-plane-type", "plane-type" },
+    { "help-plane-new", "plane-new" },
+    { "help-plane-edit", "plane-edit" },
+    { "help-plane-angles", "plane-edit-angles" },
     { "help-supply", "supply-off" },
     /* After a run: GRAPH right of RESET PEAKS. */
     { "help-supply-graph", "supply-graph" },

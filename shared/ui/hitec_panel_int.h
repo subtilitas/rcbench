@@ -225,6 +225,9 @@ const hpn_row_t *hpn_row_at(int page, int row, int col);
  *        for the state they were opened in close and the revision counts.
  */
 void hpn_moved(void);
+/** @brief Each feed: a stopped run's session leaves its port
+ *         (hitec_panel_run_stopped()). */
+void hpn_run_follow(void);
 
 /* hitec_panel_draw.c */
 

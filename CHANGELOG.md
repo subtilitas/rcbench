@@ -6,6 +6,19 @@ history is in git.
 
 ## Unreleased
 
+- The alert band shows in green, for 4s, that something asked for has worked: a plane saved,
+  every position of a plane given its servo by SCAN, a MOTOR log renamed, a screenshot taken
+  or saved, the IMU's accelerometer calibrated, a release's printer files written with none
+  failed or refused. It was amber, the colour of a hint and of a refusal. The servo node bonded
+  is green as well, and for 30s the end of an update of the IOmcu, the C6 radio or a wireless
+  device that worked; these were red. A red alert and an amber notice go before green, and a
+  newer one drops it ([The alert band](docs/Screens.md#the-alert-band)).
+- The IMU's calibration reads CALIBRATED AND SAVED once its SAVE was written to the sensor. It
+  read so as the SAVE was queued. A link lost or a write that failed before that reads
+  `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN`.
+- LIMIT RUN and RUDDER AUTO with a Hitec servo: a run stopped with its own STOP during a write
+  gives the port back once the write is done. The session stayed on the port, and ARM was
+  refused until LEAVE on the HITEC page.
 - RX>PWM drives servo outputs from CRSF receivers (ExpressLRS, TBS Crossfire), link
   4.60: `RX_PASS` takes `ENABLE` 1 with the line on CRSF, bus 3, where it answered
   `BAD_VALUE`. The rules are those of the other buses: 3 good channels frames before a
@@ -82,6 +95,11 @@ history is in git.
   checks and the images from the workflows and names a missing tool with the way to get it.
 - CI: on a pull request whose base is not `main`, the check `Doxygen comments` carries the
   suffix ` (base is not main)`, as `IOmcu` and `Panel` do.
+- SERVO > PLANE (German MODELL): the set-up of a plane on the SD card, 6 types with their
+  counts, the servo and the port of each position on a drawing, the angles per group, for the
+  bench's PROG PORTs or a servo node's S1 to S9 ([Planes](docs/Planes.md)). An id is scanned,
+  selected or typed; an id or a port in use elsewhere in the plane is refused by the position's
+  name. No run starts from it. The SERVO hub's other tiles are 96px high instead of 130px.
 - CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
   (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
   in jobs of their own. A pull request builds the firmware images its changes can reach

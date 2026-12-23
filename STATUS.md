@@ -767,14 +767,17 @@ counts from 0xC2 on a D series servo and the raw cells 0x14 and 0x13 on a classi
 screen's SERVO is a saved setting of its own, picked on its READY card or list and written
 by nothing else (`shared/ui/servo_pick.c`, `test_servo_family_pick`;
 `shared/ui/servo_limit_seam.c`, `shared/servo/servo_limrun_family.c`;
-`test_servo_limrun_hitec` on the core, `test_servo_limit_hitec` and `test_servo_rauto_hitec`
+`test_servo_limrun_hitec` on the core, `test_servo_limit_hitec`, `test_servo_limit_hitec_stop` and
+`test_servo_rauto_hitec`
 through the screen and the Hitec programmer on the modelled D485HW and HS-5645MG; host suite
 only).
 
 ### Plane set-up
 
-`shared/plane`, host-tested (`test_plane`, `test_plane_run`, `test_plane_file`). No screen and no card
-worker calls it yet, and no firmware links it. `plane.h` holds the 6 types (glider,
+`shared/plane` and the PLANE screens `shared/ui/plane`, host-tested (`test_plane`,
+`test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
+`test_plane_screen`, `test_plane_card`); the panel's logger task serves their card requests
+(`panel_plane.c`). No run starts from a plane yet. `plane.h` holds the 6 types (glider,
 aerobatics, motor plane, delta, helicopter, servos in no plane), the counts each one
 asks for and the up to 16 positions that follow, in the order of a batch with the
 rudders last. A position holds the servo's id, the port (PROG PORT 1 to 4 of the bench
@@ -799,28 +802,39 @@ holds the format to a file per type (`test/host/fixtures/plane/`), brings 6000 r
 planes back, flips each bit of a file, cuts it at each byte and changes 60000 files at
 random, 7 of 8 without the checksum: each is refused with a line and leaves the plane as
 it was, or is a plane that obeys the rules.
+`plane_store.h` lists, reads and saves over the card's functions: `plane.new` is written
+whole, `plane.csv` removed, the new file renamed; `test_plane_store` takes the card away at
+each call and finds one whole plane every time. `test_plane_art` holds the drawing of each
+of the 444 type and count combinations, in both languages: no label on a dot or on another
+label, no two dots closer than 48px.
 `Planes` is no place of the file manager's rules yet: FILES may rename or delete in it,
 and a log folder may be named `PLANES`, which is the same folder on the card. A plane
 whose name has a German letter is read on the Wi-Fi page and not written there.
 
 ### One interface over the servo runs
 
-`shared/ui/include/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN and TEST for
-a caller with or without a SERVO screen. The SERVO screens' holds and STOP presses go through
+`shared/ui/include/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN, TEST and
+CENTER for a caller with or without a SERVO screen. The SERVO screens' holds and STOP presses go through
 it; no caller without a SERVO screen exists yet.
 
 - A configuration names the run, the port (PROG PORT 1 to 4, OUTPUTS for LIMIT RUN and TEST,
   or S1 to S9 of a servo node), the servo's id and programmer, RUDDER AUTO's throws, reserve,
   tolerance and surface length, LIMIT RUN's mode, the supply, the angle source with its axis
-  and sign, and the pulse profile. It is checked as a whole: one of 17 reasons refuses all of
+  and sign, and the pulse profile. It is checked as a whole: one of 20 reasons refuses all of
   it.
 - RUDDER AUTO and LIMIT RUN run at 5.0V. TEST takes one step of 4.8V, 6.0V, 7.4V or 8.4V
-  without the brown-out walk, or the steps as set. On a servo node port TEST takes no id, no
-  angle source and no profile.
+  without the brown-out walk, or the steps as set. On a servo node port TEST takes MOVE and
+  SAG LIMIT, no angle source and no profile, and files in the servo's folder.
 - `servo_run_blocked()` gives every reason that keeps the start back with its READY row, up
-  to 21, from the same checks as the card and the hold (`shared/ui/servo_run_gate.c`).
+  to 22, and the warning of a TEST with the angle node as the source, from the same checks as the card and the hold (`shared/ui/servo_run_gate.c`).
 - A start needs a 2s hold begun by `servo_run_press()` on the configuration in force, the
   finger still on it, once. A step past 6.0V needs it on a control that names HV servos.
+- RUDDER AUTO and LIMIT RUN can wait for an answer after a first move of 100us at most, and
+  before the first write to a servo that is not the one expected. STOP ends them at once, no
+  answer ends them after 30s; both switch every output off, and nothing is written before the
+  answer. CENTER ramps one port to PULSE CENTER and switches everything off.
+- A person's end is STOPPED, an error's ABORTED, each with a reason code that keeps its number
+  ([Reason codes](docs/Servo.md#reason-codes)).
 - The run reads the configuration's settings as lent values (`settings_lend()`, up to 16).
   They take no edit and no save. The person's settings, profile, modes, zero and active servo
   come back once the bench is SAFE and the files are written; until then every ARM on SERVO
@@ -828,8 +842,11 @@ it; no caller without a SERVO screen exists yet.
 - A configuration ends by its release, with a SERVO screen entered, and after 12 frames
   without the caller's `servo_run_tick()`.
 
-`test_servo_run_api`, `test_servo_run_carrier`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`
-and `test_settings_lend` hold it to this on the servo models: STOP, SAFE, an error, a lost
+`test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`,
+`test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`,
+`test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`
+and `test_settings_lend` hold it to this on the servo models, `test_servo_run_ask`, `test_servo_run_center`,
+`test_servo_run_family` and `test_servo_run_code` its questions, CENTER, the family read and the reason codes: STOP, SAFE, an error, a lost
 link, a lost angle, the caller's stop, its release and its silence in every phase of each run,
 on the bench's port and on a servo node's. Host suite only.
 
@@ -2592,8 +2609,8 @@ each holds. `git ls-files <directory>` lists the files of one.
 | `witmotion` · `la_sr` | yes | | yes |
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
-| `ncore` · `plane` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
+| `ncore` | | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` | yes | | yes |
 
 Each module carries one `CMakeLists.txt` that registers an IDF component under
 `ESP_PLATFORM` and a static library otherwise. The panel sets
@@ -2631,12 +2648,12 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1031 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1054 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
 `test_touch_merge_multi`, `test_inj_line_id`, `test_inj_emu`, `test_inj_multi`, `test_nav`,
-`test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_start_reason`, `test_nav_mark`,
+`test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_nav_success`, `test_start_reason`, `test_nav_mark`,
 `test_nav_contact`, `test_nav_drag`, `test_nav_stop`, `test_nav_bubble`, `test_band_hwstop`,
 `test_help_router`, `test_help_pages`, `test_help_guides`, `test_help_setup`,
 `test_help_outputs`, `test_help_logs`, `test_help_files`, `test_help_net`, `test_help_motor`,
@@ -2653,7 +2670,9 @@ The host suite is 1031 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
-`test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_carrier`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_target`,
+`test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
+`test_servo_run_family`, `test_servo_ask`, `test_servo_rauto_ask`, `test_servo_limrun_ask`, `test_servo_center`,
+`test_servo_rauto_same`, `test_servo_limrun_same`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
 `test_servo_node_runs`, `test_servo_node_tags`, `test_servo_node_start`, `test_servo_node_gap`,
@@ -2694,7 +2713,7 @@ The host suite is 1031 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_copy`, `test_picker_screen_table`,
 `test_picker_tags`, `test_pin_take`, `test_pin_take_grid`, `test_picker_layout`, `test_picker_cat`, `test_board_drawing`, `test_busfault_screen`, `test_busfault_reconnect`,
-`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_upd_layout`, `test_text`, `test_text_formats`,
+`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`, `test_plane_screen`, `test_plane_card`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
 `test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_crsf`, `test_rx_pass_crsf_link`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rx_auto_pass`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_map`, `test_prog_hold`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
@@ -2765,7 +2784,7 @@ The host suite is 1031 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_rauto_guard`, `test_servo_rauto_filter`, `test_servo_rauto_effect`,
 `test_servo_rauto_kst`, `test_servo_rauto_panel`, `test_servo_rauto_verify`, `test_servo_rauto_settle`, `test_servo_rauto_margin`, `test_servo_rauto_search`, `test_servo_settle`, `test_servo_rauto_seq`, `test_servo_ready`, `test_servo_ready_tags`, `test_servo_drive_ready`, `test_servo_live_zero`, `test_servo_drive_supply`, `test_servo_power_view`, `test_servo_settings_rows`, `test_servo_profile_live`, `test_servo_angle_pick`, `test_servo_start_seq`,
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
-`test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
+`test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_limit_hitec_stop`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
 `test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_pump`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_nc_board_ws169`, `test_nc_glue`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_bench_pair_acts`, `test_rio_bind`, `test_outputs_node`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
@@ -3332,7 +3351,7 @@ measurement, and on a C file under `shared/` or a core file under `protocols/` t
 neither of its two lists, is not compiled, or has no counters. CI runs `--check` on every
 event. The table per file is in the summary of each CI run and in its `coverage` artifact.
 `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1654 committed screenshots to the current render, 827 in English and the same 827 in German, and `render_ui.py --fit` fails on a string that
+1672 committed screenshots to the current render, 836 in English and the same 836 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

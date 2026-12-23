@@ -291,6 +291,46 @@ size_t plane_groups(const plane_t *p, plane_group_t list[PLANE_GROUPS_MAX])
     return n;
 }
 
+bool plane_hidden(const plane_t *p, unsigned *places, unsigned *groups)
+{
+    unsigned n = 0u, m = 0u;
+    for (unsigned k = 0u; p != NULL && k < PLANE_KEYS; ++k) {
+        const plane_pos_t *s = &p->pos[k];
+        if (!shown(p, (plane_key_t)k)
+            && (s->servo[0] != '\0' || s->port != PLANE_PORT_NONE
+                || s->name[0] != '\0')) {
+            ++n;
+        }
+    }
+    for (unsigned g = 0u; p != NULL && g < PLANE_GROUPS; ++g) {
+        if (!has_group(p, (plane_group_t)g)
+            && p->goals[g].throw_ddeg[0] != 0u) {
+            ++m;
+        }
+    }
+    if (places != NULL) {
+        *places = n;
+    }
+    if (groups != NULL) {
+        *groups = m;
+    }
+    return n + m > 0u;
+}
+
+void plane_drop_hidden(plane_t *p)
+{
+    for (unsigned k = 0u; p != NULL && k < PLANE_KEYS; ++k) {
+        if (!shown(p, (plane_key_t)k)) {
+            memset(&p->pos[k], 0, sizeof(p->pos[k]));
+        }
+    }
+    for (unsigned g = 0u; p != NULL && g < PLANE_GROUPS; ++g) {
+        if (!has_group(p, (plane_group_t)g)) {
+            memset(&p->goals[g], 0, sizeof(p->goals[g]));
+        }
+    }
+}
+
 plane_err_t plane_init(plane_t *p, plane_type_t type)
 {
     if (p == NULL || (unsigned)type >= PLANE_TYPE_COUNT) {
@@ -584,8 +624,10 @@ plane_err_t plane_goals_check(const plane_goals_t *g)
     if (!servo_rauto_goals_ok(deg, g->tol_ddeg)) {
         return PLANE_ERR_THROW_SMALL;
     }
-    return (g->length_mm <= PLANE_LENGTH_MAX_MM) ? PLANE_OK
-                                                 : PLANE_ERR_LENGTH;
+    return (g->length_mm == 0u
+            || (g->length_mm >= PLANE_LENGTH_MIN_MM
+                && g->length_mm <= PLANE_LENGTH_MAX_MM))
+               ? PLANE_OK : PLANE_ERR_LENGTH;
 }
 
 plane_err_t plane_set_goals(plane_t *p, plane_group_t group,
@@ -700,7 +742,7 @@ plane_err_t plane_set_supply(plane_t *p, plane_key_t key, unsigned dv)
     if (e != PLANE_OK) {
         return e;
     }
-    if (dv != 0u && (dv < PLANE_SUPPLY_MIN_DV || dv > PLANE_SUPPLY_MAX_DV)) {
+    if (dv != 0u && !servo_range_step_ok(100u * dv)) {
         return PLANE_ERR_SUPPLY;
     }
     if (dv != 0u && p->pos[key].servo[0] == '\0') {

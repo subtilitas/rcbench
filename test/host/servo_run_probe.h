@@ -57,3 +57,12 @@ void run_probe_profile(int t, uint16_t hz);
 /** @brief Values no screen's default has, so a run that keeps them is seen
  *         to: 12us of trim, REVERSE and LIMIT RUN's two modes. */
 void run_probe_mark(void);
+
+/** @brief The families a LIMIT RUN that reads the family tries after the
+ *         first one, for the label @p id.  @param pd receives whether a PD
+ *         mini feeds the servo  @param more receives the families, 0 past
+ *         the last  @return how many */
+unsigned run_probe_more(const char *id, bool *pd, uint8_t more[2]);
+
+/** @brief LIMIT RUN's page shows no run that ended.  @return true then */
+bool run_probe_limit_idle(void);

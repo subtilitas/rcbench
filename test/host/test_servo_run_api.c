@@ -5,155 +5,14 @@
  *        servo_run_rig.h).
  *
  * The failures this is about: a start without a completed hold on what is
- * in force; a configuration taken in part; a run that goes on after a STOP,
- * SAFE, an error, a lost link or a lost angle in any of its phases, or that
- * leaves an output on; two runs at once; a person's settings changed by a
- * run with values of its own.
+ * in force; a configuration taken in part; two runs at once; a person's
+ * settings changed by a run with values of its own.  What ends a run at any
+ * moment: test_servo_run_faults.c, test_servo_run_pd_off.c and
+ * test_servo_run_stop.c.
  *
  * SPDX-License-Identifier: MIT
  */
-#include "servo_rauto_kst_rig.h"
-#include "servo_run_rig.h"
-
-#include "servo_active.h"
-#include "servo_node_target.h"
-
-/** @brief The person's values before the configuration. */
-static run_probe_t person;
-
-/** @brief The bench SAFE, the caller in front of it, the person's values
- *         marked and photographed. */
-static void caller_up(void)
-{
-    ra_setup(true, true);
-    settings_set(SET_LOG_USER, 1.0f);
-    settings_set(SET_SERVO_TARGET, 0.0f);
-    settings_set(SET_INA_W(0), (float)SENS_W_PORT_1);
-    go(SERVO_FN_HUB);
-    run_probe_mark();
-    CHECK(servo_active_set("OWN_ONE-00001", SERVO_ACTIVE_PICK, false));
-    ra.armed = false;
-    servo_screen_set_armed(false);
-    ra_ms(200u);
-    scr->leave();
-    ra_ms(200u);
-    hl_fresh();
-    scr = &hl_screen;
-    ra.disarms = ra.arms = ra.offs = 0u;
-    run_probe(&person);
-}
-
-/** @brief LIMIT RUN is to program (SEARCH+PROG). */
-static bool to_program;
-
-/** @brief A configuration of @p kind for the rig's port. */
-static servo_run_cfg_t cfg_of(servo_run_kind_t kind)
-{
-    servo_run_cfg_t c;
-    memset(&c, 0, sizeof(c));
-    c.kind = kind;
-    c.port = 1u + RIG_PORT;
-    snprintf(c.servo_id, sizeof(c.servo_id), "KST_X10-0000A");
-    c.supply_mv = 5000u;
-    if (kind == SERVO_RUN_RAUTO) {
-        c.goal_deg[0] = 18.3f;
-        c.goal_deg[1] = 21.7f;
-        c.reserve_pct = 10u;
-        c.tol_deg = 0.5f;
-        c.length_mm = 40.0f;
-    }
-    c.angle = (servo_run_angle_t){ true, (uint8_t)SERVO_ANGLE_AS5600, 0u,
-                                   false };
-    /* LIMIT RUN searches inside PULSE MIN and MAX, which have to hold the
-     * servo's own pulses. */
-    c.profile = (servo_run_profile_t){ true, 0u, 1000u, 1500u, 2000u, 50u };
-    if (kind == SERVO_RUN_LIMIT) {
-        c.program = to_program;
-        c.profile.min_us = 800u;
-        c.profile.max_us = 2200u;
-    }
-    return c;
-}
-
-/** @brief @p kind in force and ready: the zero taken. */
-static void in_force(servo_run_kind_t kind)
-{
-    caller_up();
-    const servo_run_cfg_t c = cfg_of(kind);
-    CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
-    CHECK(servo_run_own());
-    ra_ms(200u);
-    if (kind == SERVO_RUN_RAUTO) {
-        CHECK(hl_lists(TR(RA_NO_ZERO)));
-        CHECK(servo_run_zero());
-        ra_ms(100u);
-    }
-    CHECK_EQ(hl_refusals(true), 0);
-}
-
-/** @brief The caller's 2s hold, then the steps to the run; whether it
- *         goes. */
-static bool started(servo_run_kind_t kind)
-{
-    in_force(kind);
-    hl_press(false);
-    ra_ms(2100u);
-    hl_lift();
-    CHECK_EQ(hl_got, SERVO_RUN_GO);
-    for (int i = 0; i < 400 && hl_state() == SERVO_RUN_ST_STEPS; ++i) {
-        ra_ms(20u);
-    }
-    return hl_state() == SERVO_RUN_ST_RUNNING;
-}
-
-/** @brief To the end of the run and of its files; 600s at most. */
-static void to_done(void)
-{
-    for (int i = 0; i < 6000 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
-        ra_ms(100u);
-    }
-    CHECK_EQ(hl_state(), SERVO_RUN_ST_DONE);
-}
-
-/** @brief Every output off, the bench SAFE and the port let go. */
-static void all_off(void)
-{
-    CHECK(!ra.armed);
-    CHECK(!g_rig.sup_on);
-    CHECK_EQ(ra.cmd, 1500u);
-    CHECK(!servo_screen_rauto_running());
-    CHECK(!servo_screen_limit_running());
-    CHECK(!svs_seq_busy());
-}
-
-/**
- * @brief The configuration released and the person's values back.
- * @param on the supply stays on: the person switched it on, and no run did
- *           anything with it
- */
-static void given_back_from(bool on)
-{
-    servo_run_release();
-    for (int i = 0; i < 200 && servo_run_own(); ++i) {
-        ra_ms(50u);
-    }
-    CHECK(!servo_run_own());
-    run_probe_t is;
-    run_probe(&is);
-    CHECK(run_probe_same(&person, &is));
-    if (on) {
-        CHECK(g_rig.sup_on);
-        CHECK(!ra.armed);
-        return;
-    }
-    all_off();
-}
-
-/** @brief given_back_from() after a run: every output off. */
-static void given_back(void)
-{
-    given_back_from(false);
-}
+#include "servo_run_bench_rig.h"
 
 /* Both runs from the configuration to the files, no SERVO screen in front:
  * the goals, the servo's folder and the names of the files are the
@@ -349,9 +208,34 @@ TEST_CASE(a_configuration_is_refused_as_a_whole)
     REFUSED(T, c.supply_mv = 7400u, SERVO_RUN_CFG_HV);
     REFUSED(T, (c.supply_mv = 6000u, c.hv = true), SERVO_RUN_CFG_HV);
     REFUSED(T, (c.supply_mv = 6000u, c.family = 1u), SERVO_RUN_CFG_FAMILY);
-    REFUSED(T, (c.node = true, c.supply_mv = 6000u), SERVO_RUN_CFG_ID);
-    REFUSED(T, (c.node = true, c.supply_mv = 6000u, c.servo_id[0] = '\0'),
-            SERVO_RUN_CFG_ANGLE);
+    REFUSED(T, (c.node = true, c.supply_mv = 6000u), SERVO_RUN_CFG_ANGLE);
+    REFUSED(A, c.length_mm = 1.0f, SERVO_RUN_CFG_LENGTH);
+    REFUSED(T, (c.supply_mv = 6000u, c.ask_move = true), SERVO_RUN_CFG_ASK);
+    REFUSED(T, (c.supply_mv = 6000u, c.compare = true), SERVO_RUN_CFG_ASK);
+    REFUSED(L, c.compare = true, SERVO_RUN_CFG_ASK);
+    REFUSED(A, c.want.known = true, SERVO_RUN_CFG_WANT);
+    REFUSED(A, (c.compare = true, c.want.known = true, c.want.family = 3u),
+            SERVO_RUN_CFG_WANT);
+    REFUSED(A, (c.compare = true, c.want.known = true,
+                memset(c.want.model, 'A', sizeof(c.want.model))),
+            SERVO_RUN_CFG_WANT);
+    REFUSED(A, c.node_test.move = 1u, SERVO_RUN_CFG_NODE_TEST);
+    REFUSED(T, (c.supply_mv = 6000u, c.node_test.own = true),
+            SERVO_RUN_CFG_NODE_TEST);
+    REFUSED(L, (c.family = SERVO_RUN_FAMILY_READ, c.set_pulses = true),
+            SERVO_RUN_CFG_MODE);
+    REFUSED(L, (c.port = 0u, c.family = SERVO_RUN_FAMILY_READ),
+            SERVO_RUN_CFG_FAMILY);
+    REFUSED(T, (c.supply_mv = 6000u, c.family = SERVO_RUN_FAMILY_READ),
+            SERVO_RUN_CFG_FAMILY);
+    const servo_run_kind_t Z = SERVO_RUN_CENTER;
+    REFUSED(Z, (void)0, SERVO_RUN_CFG_ANGLE);
+    REFUSED(Z, c.family = 1u, SERVO_RUN_CFG_FAMILY);
+    REFUSED(Z, c.program = true, SERVO_RUN_CFG_MODE);
+    REFUSED(Z, c.supply_mv = 6000u, SERVO_RUN_CFG_SUPPLY);
+    REFUSED(Z, c.tol_deg = 0.5f, SERVO_RUN_CFG_TOL);
+    REFUSED(Z, (c.angle = (servo_run_angle_t){ 0 }, c.ask_move = true),
+            SERVO_RUN_CFG_ASK);
     /* The bench's side: ARMED, and a setting another part holds. */
     ra.armed = true;
     servo_screen_set_armed(true);
@@ -442,196 +326,6 @@ TEST_CASE(a_failed_run_gives_its_reason_and_its_report_alone)
     given_back();
 }
 
-/** @brief What goes wrong. */
-typedef enum { F_STOP, F_SAFE, F_ERROR, F_LINK, F_ANGLE, F_TAP, F_CANCEL,
-               F_RELEASE, F_ASLEEP, F_COUNT } fault_t;
-/** @brief The faults' names. */
-static const char *const k_fault[F_COUNT] = {
-    "STOP", "SAFE", "error", "link", "angle", "stop()", "cancel()",
-    "release()", "no tick" };
-
-/** @brief Fault @p f now. */
-static void strike(fault_t f)
-{
-    switch (f) {
-    case F_STOP:
-        rig_stop(true);
-        servo_screen_cancel_arm();
-        break;
-    case F_SAFE:
-        ra.armed = false;
-        servo_screen_set_armed(false);
-        break;
-    case F_ERROR:                   /* the rail's meter is silent */
-        ra.win_end = g_rig.ms + 10000000u;
-        break;
-    case F_LINK:
-        servo_screen_set_link(false);
-        rig_link_lost();            /* the programmer's page with it */
-        break;
-    case F_ANGLE: {
-        ra.enc = false;
-        const servo_test_enc_t none = { .valid = false,
-                                        .taken_ms = g_rig.ms };
-        servo_screen_encoder(&none);
-        break;
-    }
-    case F_TAP:
-        CHECK(servo_run_stop());
-        CHECK(!servo_screen_rauto_running());
-        CHECK(!servo_screen_limit_running());
-        break;
-    case F_CANCEL:
-        servo_run_cancel();
-        break;
-    case F_RELEASE:
-        servo_run_release();
-        break;
-    default:
-        hl_asleep = true;
-        break;
-    }
-}
-
-/** @brief The phases a run of @p kind goes through, each once, by name.
- *  @return how many */
-static int phases_of(servo_run_kind_t kind, char (*ph)[48], int max)
-{
-    int n = 0;
-    CHECK(started(kind));
-    while (hl_state() == SERVO_RUN_ST_RUNNING) {
-        char b[48];
-        hl_phase(b, sizeof(b));
-        int i = 0;
-        while (i < n && strcmp(ph[i], b) != 0) {
-            ++i;
-        }
-        if (i == n && n < max) {
-            memcpy(ph[n++], b, sizeof(b));
-        }
-        ra_ms(20u);
-    }
-    to_done();
-    given_back();
-    return n;
-}
-
-/** @brief Fault @p f in phase @p ph of @p kind's run: it ends, every output
- *         off, SAFE, no ARM after it, the person's values back. */
-static void struck_in(servo_run_kind_t kind, const char *ph, fault_t f)
-{
-    CHECK(started(kind));
-    bool there = false;
-    while (!there && hl_state() == SERVO_RUN_ST_RUNNING) {
-        char b[48];
-        hl_phase(b, sizeof(b));
-        there = strcmp(b, ph) == 0;
-        if (!there) {
-            ra_ms(20u);
-        }
-    }
-    CHECK(there);
-    if (f == F_SAFE && !ra.armed) {
-        given_back();               /* SAFE for the programmer already */
-        return;
-    }
-    strike(f);
-    const unsigned arms = ra.arms;
-    /* What a phase does not need ends it where the run needs it next. */
-    for (int i = 0; i < 6000 && servo_run_own()
-                    && hl_state() != SERVO_RUN_ST_DONE; ++i) {
-        ra_ms(100u);
-    }
-    if (f != F_ERROR && f != F_ANGLE) {
-        /* A caller that falls silent is noticed SERVO_RUN_IDLE_FRAMES later:
-         * an ARM asked before it may still be answered, once. */
-        if (ra.arms > arms + (f == F_ASLEEP ? 1u : 0u)) {
-            T_FAIL("%s in %s: an ARM after it", k_fault[f], ph);
-        }
-    }
-    if (f == F_ANGLE && kind == SERVO_RUN_LIMIT) {
-        /* It reads no angle: it goes on to its end, and the servo's supply
-         * stays on until the release. */
-        CHECK_EQ(hl_state(), SERVO_RUN_ST_DONE);
-        given_back();
-        return;
-    }
-    if (servo_screen_rauto_running() || servo_screen_limit_running()
-        || ra.armed || g_rig.sup_on) {
-        T_FAIL("%s in %s: running %d %d, armed %d, supply %d", k_fault[f],
-               ph, servo_screen_rauto_running(),
-               servo_screen_limit_running(), ra.armed, g_rig.sup_on);
-    }
-    all_off();
-    servo_run_result_t r;
-    if (f < F_RELEASE) {
-        CHECK(servo_run_result(&r));
-        /* LIMIT RUN reads no angle, and the way back keeps a verdict that
-         * stood before it. */
-        if (strcmp(ph, ui_servo_str(servo_rauto_phase_str(
-                              SERVO_RAUTO_PH_RETURN))) != 0) {
-            if (r.verdict != SERVO_RUN_V_ABORTED
-                && r.verdict != SERVO_RUN_V_FAIL) {
-                T_FAIL("%s in %s: verdict %d", k_fault[f], ph,
-                       (int)r.verdict);
-            }
-            CHECK(r.why[0] != '\0');
-        }
-    }
-    hl_asleep = false;
-    rig_stop(false);
-    servo_screen_set_link(true);
-    if (f == F_LINK) {
-        CHECK(rig_link_up(LINK_PROTOCOL_MINOR));
-    }
-    ra_ms(500u);
-    CHECK(!ra.armed);
-    given_back();
-}
-
-/* The same faults while the start's steps wait for ARMED: no run follows,
- * no ARM after it, and the result names no run. */
-TEST_CASE(a_fault_in_the_starts_steps_leaves_no_run)
-{
-    for (int f = 0; f < (int)F_COUNT; ++f) {
-        if (f == F_SAFE || f == F_ERROR || f == F_ANGLE) {
-            continue;               /* SAFE already; no reading is due yet */
-        }
-        for (int kind = 0; kind < 2; ++kind) {
-            in_force((servo_run_kind_t)kind);
-            ra.no_arm = true;
-            hl_press(false);
-            ra_ms(2060u);
-            hl_lift();
-            CHECK_EQ(hl_got, SERVO_RUN_GO);
-            CHECK_EQ(hl_state(), SERVO_RUN_ST_STEPS);
-            servo_run_status_t st;
-            servo_run_status(&st);
-            CHECK(st.phase[0] != '\0');
-            CHECK(st.step >= 1u && st.step <= st.steps);
-            strike((fault_t)f);
-            ra_ms(300u);
-            ra.no_arm = false;      /* a late ARM would be taken now */
-            ra_ms(3000u);
-            all_off();
-            CHECK_EQ(ra.arms, 0u);
-            servo_run_result_t r;
-            if (f != F_RELEASE && f != F_ASLEEP) {
-                CHECK(servo_run_result(&r));
-                CHECK_EQ(r.verdict, SERVO_RUN_V_NOT_STARTED);
-            }
-            hl_asleep = false;
-            rig_stop(false);
-            servo_screen_set_link(true);
-            if (f == F_LINK) {
-                CHECK(rig_link_up(LINK_PROTOCOL_MINOR));
-            }
-            ra_ms(500u);
-            given_back();
-        }
-    }
-}
-
 /* An ARM the bench does not take: NOT_STARTED with the step that failed. */
 TEST_CASE(a_step_that_fails_is_the_result)
 {
@@ -643,6 +337,7 @@ TEST_CASE(a_step_that_fails_is_the_result)
     servo_run_result_t r;
     CHECK(servo_run_result(&r));
     CHECK_EQ(r.verdict, SERVO_RUN_V_NOT_STARTED);
+    CHECK_EQ(r.code, SERVO_RUN_C_START_ARM);
     CHECK(r.why[0] != '\0');
     CHECK_EQ(r.files, SERVO_RUN_F_NONE);
     given_back();
@@ -673,89 +368,6 @@ TEST_CASE(a_limit_run_that_programs_writes_the_servo)
     }
     CHECK(g_rig.fc.saves > saves);  /* the backup before the write */
     given_back();
-}
-
-/** @brief Every fault in every phase of @p kind. */
-static void every_fault(servo_run_kind_t kind)
-{
-    static char ph[20][48];
-    const int n = phases_of(kind, ph, 20);
-    CHECK(n >= 4);
-    for (int i = 0; i < n; ++i) {
-        for (int f = 0; f < (int)F_COUNT; ++f) {
-            struck_in(kind, ph[i], (fault_t)f);
-        }
-    }
-}
-
-TEST_CASE(rudder_auto_ends_safe_from_every_phase)
-{
-    every_fault(SERVO_RUN_RAUTO);
-}
-
-TEST_CASE(limit_run_ends_safe_from_every_phase)
-{
-    every_fault(SERVO_RUN_LIMIT);
-}
-
-/* STOP RUN on a 100ms grid over the read session, whose CONNECT cycles the
- * PD mini's output: 10s later it is off, and the next configuration is
- * taken. */
-TEST_CASE(a_stop_anywhere_in_the_session_switches_the_pd_mini_off_for_good)
-{
-    for (int kind = 0; kind < 2; ++kind) {
-        for (uint32_t at = 0u; at <= 3500u; at += 100u) {
-            CHECK(started((servo_run_kind_t)kind));
-            ra_ms(at + 1u);
-            CHECK(servo_run_stop());
-            ra_ms(1000u);
-            const unsigned ons = ra.pd_ons;
-            ra_ms(9000u);
-            if (g_rig.sup_on || ra.pd_ons != ons || ra.armed
-                || kst_prog_state(M) != KST_PROG_PWM) {
-                T_FAIL("kind %d stopped at %ums: supply %d, armed %d, "
-                       "programmer %d", kind, (unsigned)at, g_rig.sup_on,
-                       ra.armed, (int)kst_prog_state(M));
-            }
-            CHECK_EQ(hl_state(), SERVO_RUN_ST_DONE);
-            given_back();
-            const servo_run_cfg_t c = cfg_of((servo_run_kind_t)kind);
-            CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
-            given_back();
-        }
-    }
-}
-
-/* The panel's STOP, latched for 3s or 15s and lifted, on a grid over a run
- * that writes: the PD mini off, the port given back once it is lifted, the
- * next configuration taken. */
-TEST_CASE(the_panels_stop_anywhere_in_a_run_gives_the_port_back)
-{
-    to_program = true;
-    for (int kind = 0; kind < 2; ++kind) {
-        for (uint32_t at = 0u; at < 60000u; at += at < 3600u ? 100u : 700u) {
-            CHECK(started((servo_run_kind_t)kind));
-            ra_ms(at + 1u);
-            if (hl_state() != SERVO_RUN_ST_RUNNING) {
-                break;                      /* past the run's end */
-            }
-            rig_stop(true);
-            servo_screen_cancel_arm();
-            ra_ms((at / 100u) % 2u == 0u ? 3000u : 15000u);
-            CHECK(!g_rig.sup_on);
-            CHECK(!ra.armed);
-            rig_stop(false);
-            ra_ms(8000u);
-            if (kst_prog_state(M) != KST_PROG_PWM || g_rig.sup_on) {
-                T_FAIL("kind %d stopped at %ums: programmer %d, supply %d",
-                       kind, (unsigned)at, (int)kst_prog_state(M),
-                       g_rig.sup_on);
-            }
-            CHECK_EQ(hl_state(), SERVO_RUN_ST_DONE);
-            given_back();
-        }
-    }
-    to_program = false;
 }
 
 /* One owner of the outputs: under the hold's steps and the run neither a
@@ -820,32 +432,6 @@ TEST_CASE(a_servo_screen_entered_ends_the_callers_run)
     is.fn = person.fn;
     CHECK(run_probe_same(&person, &is));
     all_off();
-}
-
-/* A SERVO screen entered in the caller's place, on a 100ms grid over the
- * read session and in the run after it: 10s later the PD mini off, the port in
- * PWM and the person's values back. */
-TEST_CASE(a_servo_screen_entered_in_a_run_leaves_the_pd_mini_off)
-{
-    for (int kind = 0; kind < 2; ++kind) {
-        for (uint32_t at = 0u; at <= 9000u; at += at < 4000u ? 100u : 500u) {
-            CHECK(started((servo_run_kind_t)kind));
-            ra_ms(at + 1u);
-            scr = servo_fn_screen(SERVO_FN_LIVE);
-            scr->enter();
-            ra_ms(10000u);
-            if (g_rig.sup_on || kst_prog_state(M) != KST_PROG_PWM
-                || servo_run_own()) {
-                T_FAIL("kind %d entered at %ums: supply %d, port %d, own %d",
-                       kind, (unsigned)at, g_rig.sup_on,
-                       (int)kst_prog_state(M), servo_run_own());
-            }
-            run_probe_t is;
-            run_probe(&is);
-            is.fn = person.fn;
-            CHECK(run_probe_same(&person, &is));
-        }
-    }
 }
 
 /* What the person sets while the values go back: the profile's list opens
@@ -1057,16 +643,10 @@ int main(void)
     RUN(a_configuration_is_refused_as_a_whole);
     RUN(what_blocks_is_a_list_and_a_refused_hold_switches_nothing);
     RUN(a_failed_run_gives_its_reason_and_its_report_alone);
-    RUN(a_fault_in_the_starts_steps_leaves_no_run);
     RUN(a_step_that_fails_is_the_result);
     RUN(a_limit_run_that_programs_writes_the_servo);
-    RUN(rudder_auto_ends_safe_from_every_phase);
-    RUN(limit_run_ends_safe_from_every_phase);
-    RUN(a_stop_anywhere_in_the_session_switches_the_pd_mini_off_for_good);
-    RUN(the_panels_stop_anywhere_in_a_run_gives_the_port_back);
     RUN(a_second_start_while_one_runs_is_refused);
     RUN(a_servo_screen_entered_ends_the_callers_run);
-    RUN(a_servo_screen_entered_in_a_run_leaves_the_pd_mini_off);
     RUN(an_edit_while_the_values_go_back_is_not_lost);
     RUN(a_sources_axis_goes_back_with_the_settings);
     RUN(the_values_go_back_only_once_nothing_needs_them);

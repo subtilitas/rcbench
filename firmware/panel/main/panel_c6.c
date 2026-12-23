@@ -60,6 +60,7 @@
 #include "panel_devupd.h"
 #include "panel_print.h"
 #include "panel_rio_prog.h"
+#include "panel_plane.h"
 #include "panel_sbk.h"
 #include "panel_shot.h"
 #include "settings_screen.h"
@@ -237,7 +238,7 @@ static void report_end(uint32_t now_ms)
                       "in %ums", s_info.version_text, (unsigned long)o->total,
                  (unsigned)FW_C6_RESTART_MS);
         snprintf(line, sizeof(line), TR(ALERT_C6_DONE), s_info.version_text);
-        control_alert(line);
+        ui_router_set_success_long(line);
         upd_screen_set_result(UPD_WIZ_C6, NULL);
         fw_c6_restart_due(&s_restart, now_ms);
         break;
@@ -426,7 +427,7 @@ static void retry_service(bool armed, uint32_t now)
         .log_run = panel_run_open(),
         .card = panel_files_busy() || panel_shot_busy(),
         .drawing = atomic_load(&s_artbusy) || atomic_load(&s_keeping),
-        .backup = panel_sbk_busy(),
+        .backup = panel_sbk_busy() || panel_plane_busy(),
         .printing = panel_print_busy(),
     };
     const fw_c6_busy_t busy = fw_c6_bench_busy(&b);

@@ -76,7 +76,7 @@ das Modul braucht. Die übrigen Tabs von SERVO NODE fordern keine an.
 
 | Bildschirm | An einem Modulport | Regeln |
 | --- | --- | --- |
-| SERVO-Hub, neunte Kachel | öffnet SERVO NODE; grau mit `KEIN SERVOMODUL GEBUNDEN` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
+| SERVO-Hub, letzte Kachel | öffnet SERVO NODE; grau mit `KEIN SERVOMODUL GEBUNDEN` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
 | SERVO NODE | 7 Reiter: KANÄLE, PASS, POWER, GRAPH, LOG, TEST, BUS. Die Schiene, die Ports, die Quelle jedes Kanals, der Kanalstrom, das Log `RSRVnnn.CSV` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
 | SERVO NODE > TEST | der automatische Test von bis zu 9 Servos in einem Lauf an der Schiene des Moduls; `NTESTnnn.CSV` und `.TXT` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |
 | SERVO NODE > BUS | was jede der 9 Leitungen trägt; öffnet die Programmierer an einem Port; `2s HALTEN: ALLE 9 LESEN` | [Servo, SERVO NODE](Servo-de.md#servo-node-die-kanäle-des-servomoduls) |

@@ -300,32 +300,6 @@ TEST_CASE(a_stop_with_the_first_hitec_write_on_its_way_offers_restore)
     CHECK(!hitec_prog_write_on(model()));
 }
 
-/* The panel's STOP in the first two sessions of a run that programs, on a
- * 200ms grid, and its reset 3s later: the port is given back. */
-TEST_CASE(a_stop_in_a_hitec_session_gives_the_port_back)
-{
-    for (uint32_t at = 0u; at < 16000u; at += 200u) {
-        hl_fresh(false);
-        hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
-        hl_hold_start();
-        hl_ms(at + 1u);
-        CHECK(servo_screen_limit_running());
-        press_stop();
-        servo_screen_cancel_arm();
-        hl.armed = false;
-        servo_screen_set_armed(false);
-        hl_ms(3000u);
-        CHECK(!servo_screen_limit_running());
-        g_stopped = false;          /* STOP held 2s: the latch reset */
-        g_safe = true;
-        hl_ms(10000u);
-        if (hitec_prog_state(model()) != HITEC_PROG_PWM || hl.pd_out) {
-            T_FAIL("stopped at %ums: programmer %d, supply %d", (unsigned)at,
-                   (int)hitec_prog_state(model()), hl.pd_out);
-        }
-    }
-}
-
 /* SET_SERVO_PROG_V at 6.0V and at 4.8V, with and without a PD mini: the
  * run's sessions ask 5000mV.  A PD mini that feeds the servo is at 5.0V
  * after the run and stays there.  The run over, the HITEC page's
@@ -367,7 +341,6 @@ int main(void)
     RUN(a_classic_ccw_limit_run_lowers_cell_0x13_for_the_short_pulses);
     RUN(a_stop_during_a_hitec_run_ends_it_with_every_output_off);
     RUN(a_stop_with_the_first_hitec_write_on_its_way_offers_restore);
-    RUN(a_stop_in_a_hitec_session_gives_the_port_back);
     RUN(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds);
     return test_summary("servo_limit_hitec");
 }

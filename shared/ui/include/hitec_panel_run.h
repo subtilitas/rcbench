@@ -87,6 +87,11 @@ const char *hitec_panel_run_backup(void);
  *         (hitec_prog_run_end()), the programming voltage and current back
  *         to the operator's, the series back to SET_HITEC_SERIES. */
 void hitec_panel_run_end(void);
+/** @brief A run was stopped in a session: once what runs has ended and no
+ *         STOP is latched, the session leaves its port, with
+ *         HITEC_RUN_LET_GO_TRIES LEAVEs at most, as kst_panel_run_stopped()
+ *         has a KST one leave.  Nothing of a write is aborted. */
+void hitec_panel_run_stopped(void);
 #ifdef __cplusplus
 }
 #endif
