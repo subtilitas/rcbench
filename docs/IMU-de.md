@@ -264,7 +264,15 @@ zwischen zwei Befehlen einer Gruppe endet, in einer Lücke von 50ms,
 verwirft den Rest, und die ganze Gruppe steht ab ihrem Unlock bei der
 nächsten Verbindung wieder an. Eine Verbindung, die zwischen Unlock und
 CALSW 1 am Start einer Kalibrierung endet, lässt die Kalibrierung
-scheitern. Ein
+scheitern.
+
+Eine Kalibrierung ist fertig, sobald ihr SAVE geschrieben ist: mit Antwort hat
+der Sensor ihn beantwortet, ohne hat der C6 ihn gesendet. Nach den 3s bleibt
+ihre Zeile bis dahin gesperrt. Endet die Verbindung vorher, scheitert ein
+Schreiben oder geht IMU auf AUS, meldet das Band `KALIBRIERUNG NICHT IM SENSOR
+GESPEICHERT: KALIBRIERE ERNEUT`. Der Ausstieg bei der nächsten Verbindung
+beendet den Kalibriermodus des Sensors und speichert, was der Sensor dann hat;
+er kann sich inzwischen bewegt haben, kalibriere deshalb erneut. Ein
 abgelehntes Unlock oder CALSW 1 am Start der Kalibrierung lässt sie sofort
 scheitern, und ihr Ausstieg geht wie nach jedem Ende. Eine Änderung von RATE oder
 ALGORITHMUS bei nicht verbundenem Sensor wartet, bis dessen Frames

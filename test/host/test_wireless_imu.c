@@ -546,6 +546,20 @@ TEST_CASE(calibrate_needs_a_2s_hold_and_the_band_hint_on_a_short_press)
     imu_view_set(&v);
     CHECK(band_is(TX_IMU_CAL_FAILED));
     CHECK(!ui_router_alert_is_success());
+    /* The next one works: its own failure does not hold the green back.
+     * Not saved: an alert that says what to do. */
+    v.cal = IMU_CAL_RUNNING;
+    imu_view_set(&v);
+    v.cal = IMU_CAL_DONE;
+    imu_view_set(&v);
+    CHECK(band_is(TX_IMU_CAL_DONE));
+    CHECK(ui_router_alert_is_success());
+    v.cal = IMU_CAL_RUNNING;
+    imu_view_set(&v);
+    v.cal = IMU_CAL_UNSAVED;
+    imu_view_set(&v);
+    CHECK(band_is(TX_IMU_CAL_UNSAVED));
+    CHECK(!ui_router_alert_is_success());
     /* Without frames: locked. */
     v.link = IMU_LINK_NO_FRAMES;
     imu_view_set(&v);

@@ -13,7 +13,8 @@
  * The sensor is connected while the link is up and the reading is valid.
  *
  * The commands go each after the unlock, IMU_CMD_GAP_MS apart: CALIBRATE
- * is CALSW 1, IMU_CAL_MS, CALSW 0, SAVE; a RATE or ALGORITHM change is the
+ * is CALSW 1, IMU_CAL_MS, CALSW 0, SAVE, and DONE once the SAVE was
+ * written; a RATE or ALGORITHM change is the
  * register and SAVE, queued while the sensor is connected or when it next
  * connects.  RSW IMU_RSW and SAVE go once on a connection whose first
  * IMU_RSW_FRAMES frames show other types than IMU_RSW's: the stream is
@@ -77,6 +78,10 @@ typedef struct {
     uint32_t     cal_from_ms;    /**< when it started */
     bool         cal_lost;       /**< the reading went stale in it */
     uint32_t     cal_left_ms;    /**< as of the last tick */
+    bool         cal_saving;     /**< its time is over and the reading held:
+                                      the exit goes, RUNNING until its SAVE
+                                      was written */
+    bool         cal_save_sent;  /**< that SAVE went; its answer is open */
     bool         rate_due;       /**< RATE to send once connected */
     bool         algo_due;       /**< ALGORITHM to send once connected */
     bool         rsw_due;        /**< RSW IMU_RSW to send once connected */
@@ -127,7 +132,8 @@ void imu_sensor_values(imu_sensor_t *s, uint8_t rate_code, bool six,
                        bool send);
 
 /**
- * @brief IMU OFF: a running calibration ends FAILED with its exit due,
+ * @brief IMU OFF: a running calibration ends FAILED, one whose SAVE was not
+ *        yet written UNSAVED, with its exit due,
  *        a zero kept counts a new zero generation, the reading is
  *        forgotten.  The outbox is emptied: what its groups were for is
  *        due again at the next connection, each group whole.
@@ -163,7 +169,8 @@ void imu_sensor_feed(imu_sensor_t *s, const uint8_t *b, size_t n,
  *        that stops drops the commands held: a group cut between two of
  *        its commands and every group not begun are due again and go
  *        whole, from the unlock, at the next connection; a calibration
- *        whose start is cut fails.
+ *        whose start is cut fails, and one whose SAVE was not yet written
+ *        ends UNSAVED.
  * @param s       The sensor, not NULL.
  * @param now_ms  The clock.
  * @param link_up The sensor's stream flows.
@@ -173,7 +180,8 @@ void imu_sensor_tick(imu_sensor_t *s, uint32_t now_ms, bool link_up);
 /**
  * @brief The next sensor command, noted as sent: the oldest held, once
  *        IMU_CMD_GAP_MS passed since the one before.  Ask only when the
- *        link can send.
+ *        link can send: then the command before was written, and a
+ *        calibration whose SAVE it was ends DONE.
  * @param s      The sensor, not NULL.
  * @param now_ms The clock.
  * @param out    Takes WIT_CMD_LEN bytes.
@@ -213,7 +221,8 @@ bool imu_sensor_quiet(const imu_sensor_t *s);
  *        the calibration's exit (unlock, CALSW 0, SAVE), an RSW, a RATE,
  *        an ALGORITHM.  It is queued at the next connection (imu_sensor_tick()
  *        with the stream flowing again), with SETUP's values then.  A
- *        running calibration goes on and queues its exit at its end.
+ *        running calibration goes on and queues its exit at its end; one
+ *        whose exit failed ends UNSAVED.
  * @param s The sensor, not NULL.
  */
 void imu_sensor_flush(imu_sensor_t *s);

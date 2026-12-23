@@ -35,6 +35,8 @@ typedef struct {
                                     reached the panel, ms */
     uint32_t   rev;            /**< views that changed more than the
                                     reading, counted */
+    uint32_t   cal_alert;      /**< the band's number of the last
+                                    calibration's failure, 0 none */
     uint32_t   read_rev;       /**< views that changed the reading alone */
 } imv_state_t;
 
@@ -111,7 +113,7 @@ static void search_follow(void)
 
 /**
  * @brief The band's word on a calibration that ended: DONE as a success,
- *        FAILED as an alert.
+ *        FAILED and UNSAVED as an alert.
  * @param was The calibration's state before the view.
  * @param now Its state in the view.
  */
@@ -121,9 +123,14 @@ static void cal_said(imu_cal_t was, imu_cal_t now)
         return;
     }
     if (now == IMU_CAL_DONE) {
+        /* The failure of the one before is over. */
+        (void)ui_router_withdraw_alert(imv.cal_alert);
+        imv.cal_alert = 0u;
         ui_router_set_success(TR(IMU_CAL_DONE));
-    } else if (now == IMU_CAL_FAILED) {
-        ui_router_set_alert(TR(IMU_CAL_FAILED));
+    } else if (now == IMU_CAL_FAILED || now == IMU_CAL_UNSAVED) {
+        ui_router_set_alert(now == IMU_CAL_FAILED ? TR(IMU_CAL_FAILED)
+                                                  : TR(IMU_CAL_UNSAVED));
+        imv.cal_alert = ui_router_alert_number();
     }
 }
 
