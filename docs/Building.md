@@ -807,7 +807,7 @@ the tag (`tools/install_cppcheck.sh` checks its SHA-256 against the value in
 distribution's cppcheck is older (2.13 on Ubuntu 24.04) and reports differently;
 install 2.17.1 locally with `tools/install_cppcheck.sh 2.17.1 <SHA-256 from
 ci.yml> ~/cppcheck-2.17.1` or from a distribution package of 2.17.1. Every job has a `timeout-minutes` limit: 100min for the jobs that wait for CI with `tools/ci_gate.py` (up to 5400s, 90min), 360min for the weekly mutation run of `mutation.yml`, 5 to 75min for the others. ctest stops a
-test after 120s, and after 240s in the sanitizer job of CI. With the environment variable `CI` set, a missing C++
+test after 300s. With the environment variable `CI` set, a missing C++
 compiler fails the CMake configure step of the host suite, and a missing `git`, `cmake` or `cc`
 fails the end-to-end cases of `tools/mutate.py`. `tools/check_docs.py` holds
 the pico-sdk and ESP-IDF tags of this page to those in `ci.yml`, `iomcu.yml`

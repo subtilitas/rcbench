@@ -372,3 +372,14 @@ def test_the_table_is_written_when_the_check_fails(tmp_path, monkeypatch):
     assert run_main(monkeypatch, "--check", "--from-json", numbers,
                     "--table", table) == 1
     assert "| `shared/a/a.c` | 10000 | 5000 | 50.0% |" in table.read_text()
+
+
+def test_a_failed_command_shows_the_end_of_its_output(capfd):
+    """A failed command shows the end of its output, and still raises."""
+    code = ("import sys\nfor i in range(200): print('line', i)\n"
+            "sys.stderr.write('7 - servo_run (Timeout)')\nsys.exit(8)")
+    with pytest.raises(cov.subprocess.CalledProcessError):
+        cov.run([sys.executable, "-c", code])
+    err = capfd.readouterr().err
+    assert "7 - servo_run (Timeout)" in err
+    assert "line 199" in err and "line 10\n" not in err
