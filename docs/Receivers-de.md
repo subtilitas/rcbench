@@ -441,7 +441,11 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    Ein anderer Bus als S.BUS, SUMD, CRSF oder PPM wird abgelehnt. PPM wird bei
    einem IOmcu vor Link 4.58 abgelehnt (`Durchleitung: PPM braucht einen IOmcu
    ab 4.58.`) und CRSF bei einem vor 4.60 (`Durchleitung: CRSF braucht einen
-   IOmcu ab 4.60.`); das Panel fragt diesen IOmcu nichts. Bei S.BUS auch die
+   IOmcu ab 4.60.`); das Panel fragt diesen IOmcu nichts. Bei AUTO nimmt die
+   Durchleitung den Bus, den AUTO gefunden hat; vorher wird sie abgelehnt
+   (`Durchleitung: AUTO hat noch keinen Bus gefunden.`). Solange sie an ist, behält
+   AUTO diesen Bus und sucht nicht: ein Empfänger an einem anderen Bus wird gefunden,
+   sobald DURCHLEITUNG aus ist. Bei S.BUS auch die
    Skala wählen ([Skala](#skala)); die Durchleitung decodiert in ihr.
 2. Auf RECEIVER den Reiter ZUORDNEN öffnen und einen Servo-PWM-Ausgang
    antippen. Seine Liste nennt den Ausgang und bietet K 1 bis K 16, UMKEHREN
@@ -578,8 +582,7 @@ gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
 hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
 Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
 
-Grenzen: EX Bus wird auf dem IOmcu nicht decodiert; bei AUTO fragt
-DURCHLEITUNG S.BUS an, wähle also zuerst den Bus des Empfängers; die Liste auf RECEIVER und auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
+Grenzen: EX Bus wird auf dem IOmcu nicht decodiert; die Liste auf RECEIVER und auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
 OUTPUTS-Page; das Pulstiming am Pin und die Latenzwerte sind nicht gemessen.
 
 ### Empfänger am Prüfstand

@@ -12,6 +12,9 @@ history is in git.
   pulse, HOLD on a wrong CRC, no pulse from 250ms without a channels frame, off after
   STOP. A link report is no channels frame. With an IOmcu before 4.60 the panel asks
   nothing and names the reason (`IOMCU TOO OLD: CRSF NEEDS 4.60`).
+- RECEIVER: with AUTO chosen, PASS-THROUGH asks for the bus AUTO has found, where it
+  asked for S.BUS whatever was found. While none is found it is refused (`AUTO: NO BUS
+  FOUND YET`). While it is on, AUTO keeps the bus.
 - IOmcu, RX>PWM on every bus: a frame that arrives after the silence, in the pass of the
   main loop that would have ended the pulse for it, is the first of the 3 good frames. It
   carried the pulse on.

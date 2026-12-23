@@ -411,7 +411,10 @@ the map and the switch; the pulse does not pass through the panel.
    other than S.BUS, SUMD, CRSF or PPM is refused. PPM is refused with an IOmcu
    before link 4.58 (`Pass-through: PPM needs an IOmcu of 4.58 or later.`) and
    CRSF with one before 4.60 (`Pass-through: CRSF needs an IOmcu of 4.60 or
-   later.`); the panel asks that IOmcu nothing. For S.BUS choose the scale too
+   later.`); the panel asks that IOmcu nothing. With AUTO chosen the pass-through
+   takes the bus AUTO has found; before that it is refused (`Pass-through: AUTO has
+   found no bus yet.`). While it is on, AUTO keeps that bus and does not search: a
+   receiver on another bus is found once PASS-THROUGH is off. For S.BUS choose the scale too
    ([Scale](#scale)); the pass-through decodes in it.
 2. On RECEIVER, open the tab MAPPING and tap a servo PWM output. Its list
    names the output and offers CH 1 to CH 16, REVERSE and REMOVE. The output
@@ -540,7 +543,7 @@ role. OFF while armed is always taken: the mapped outputs go back to the
 bench at rest. Boards 3 and 4 and an IOmcu before 4.55
 do not offer the page.
 
-Limits: EX Bus is not decoded on the IOmcu; with AUTO chosen, PASS-THROUGH asks for S.BUS, so choose the receiver's bus first;
+Limits: EX Bus is not decoded on the IOmcu;
 the list on RECEIVER and on OUTPUTS reaches bank channels 1 to 8 of the first OUTPUTS page;
 the pulse timing on a pin and the latency figures are not measured.
 

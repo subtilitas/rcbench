@@ -720,10 +720,16 @@ RECEIVER-Bildschirm und der OUTPUTS-Bildschirm melden nur, was der Nutzer antipp
 - Ein EIN auf CRSF bei einem IOmcu mit der Page und einer Minor unter 60 wird
   ebenso abgelehnt, mit dem Grund `RXP_R_CRSF_OLD` (`IOMCU ZU ALT: CRSF BRAUCHT
   4.60`; der Tipp antwortet `Durchleitung: CRSF braucht einen IOmcu ab 4.60.`).
+- Ein EIN nennt den Bus, den der Bildschirm gewählt hat, bei AUTO den Bus, den die Suche
+  gefunden hat. Bei AUTO ohne Fund wird es mit dem Grund `RXP_R_NO_BUS` abgelehnt
+  (`AUTO: NOCH KEIN BUS GEFUNDEN`). Solange die Anfrage steht, steht die Suche auf ihrem
+  Fund still (`rx_auto_pass_on()`); das Ende der Anfrage lässt die Leitung also, wie sie
+  ist.
 - Ein Tipp auf DURCHLEITUNG, den der Bildschirm ablehnt (der Prüfstand ARMED,
-  ein Bus, den der IOmcu nicht decodiert, PPM bei einem IOmcu vor 4.58, CRSF bei einem vor 4.60), wird
+  ein Bus, den der IOmcu nicht decodiert, PPM bei einem IOmcu vor 4.58, CRSF bei einem vor 4.60, AUTO
+  ohne gefundenen Bus), wird
   zusätzlich als EIN gesendet, und das Link-Modul beendet es im selben Durchlauf
-  mit dem Grund `RXP_R_ARMED`, `RXP_R_REFUSED`, `RXP_R_PPM_OLD` oder `RXP_R_CRSF_OLD`: keine
+  mit dem Grund `RXP_R_ARMED`, `RXP_R_REFUSED`, `RXP_R_PPM_OLD`, `RXP_R_CRSF_OLD` oder `RXP_R_NO_BUS`: keine
   Anfrage steht, keine Leitung wird gehalten, nichts geht an den IOmcu, und die
   Fußleiste nennt den Grund. Ein solches EIN ändert nichts an einer
   Durchleitung, die schon läuft: ihre Anfrage, ihre Leitung und die Annahme des

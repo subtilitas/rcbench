@@ -91,6 +91,8 @@ typedef enum {
                          nothing is written                                 */
     RXP_R_CRSF_OLD, /**< ON on the CRSF bus with an IOmcu that has the page
                          but not CRSF in it (before 4.60): the same         */
+    RXP_R_NO_BUS,   /**< ON with AUTO chosen and no bus found yet
+                         (RXBUS_AUTO_ASK): refused at once                  */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -351,7 +353,8 @@ bool rx_pass_link_check_stop(rx_pass_link_t *l);
  *               no ask stands, the reason says why, and the line is not
  *               held for it.
  * @param port   The port of an ON.
- * @param bus    The bus of an ON, an rxbus_id_t.
+ * @param bus    The bus of an ON, an rxbus_id_t; RXBUS_AUTO_ASK while AUTO has
+ *               found none, which is refused (RXP_R_NO_BUS).
  * @param map    The panel's map, LINK_RP_CHANNELS registers (LINK_RP_MAP_CH
  *               and LINK_RP_MAP_REVERSE); NULL leaves it.
  * @param want_ends true while a screen lists the driven outputs.
@@ -421,7 +424,7 @@ void rx_pass_link_feed(const rx_pass_link_t *l, rx_pass_feed_t *out);
  *        and bus the receiver line is opened with.
  *
  * @param port The programming port, 0 to 3.
- * @param bus  The bus, an rxbus_id_t.
+ * @param bus  The bus, an rxbus_id_t, or RXBUS_AUTO_ASK for none found.
  */
 void rx_pass_cmd_on(uint8_t port, uint8_t bus);
 

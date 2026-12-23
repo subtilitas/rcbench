@@ -1645,6 +1645,9 @@ UI_TEXT(RXP_WHY_BUS, 31,
 UI_TEXT(RXP_WHY_PPM_OLD, 31,
     "IOMCU TOO OLD: PPM NEEDS 4.58",
     "IOMCU ZU ALT: PPM BRAUCHT 4.58")
+UI_TEXT(RXP_WHY_NO_BUS, 31,
+    "AUTO: NO BUS FOUND YET",
+    "AUTO: NOCH KEIN BUS GEFUNDEN")
 UI_TEXT(RXP_WHY_CRSF_OLD, 31,
     "IOMCU TOO OLD: CRSF NEEDS 4.60",
     "IOMCU ZU ALT: CRSF BRAUCHT 4.60")
@@ -1693,6 +1696,9 @@ UI_TEXT(RXP_REFUSE_BUS, 60,
 UI_TEXT(RXP_REFUSE_PPM_OLD, 60,
     "Pass-through: PPM needs an IOmcu of 4.58 or later.",
     "Durchleitung: PPM braucht einen IOmcu ab 4.58.")
+UI_TEXT(RXP_REFUSE_NO_BUS, 60,
+    "Pass-through: AUTO has found no bus yet.",
+    "Durchleitung: AUTO hat noch keinen Bus gefunden.")
 UI_TEXT(RXP_REFUSE_CRSF_OLD, 60,
     "Pass-through: CRSF needs an IOmcu of 4.60 or later.",
     "Durchleitung: CRSF braucht einen IOmcu ab 4.60.")

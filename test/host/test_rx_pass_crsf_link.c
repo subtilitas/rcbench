@@ -9,6 +9,7 @@
 #include "link_window.h"
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"
+#include "rxbus_auto.h"
 #include "ui_text.h"
 
 #include "rx_pass_rig.h"
@@ -138,6 +139,36 @@ TEST_CASE(an_iomcu_before_4_60_is_asked_nothing_and_the_screen_is_told_why)
     }
 }
 
+/* AUTO chosen and no bus found: refused with a reason of its own, and a
+ * pass-through that runs is left alone. */
+TEST_CASE(an_on_without_a_bus_found_is_refused_and_writes_nothing)
+{
+    char buf[48];
+    rx_pass_feed_t f;
+
+    fresh_link(60u);
+    ask(1u, RXBUS_AUTO_ASK);
+    f = feed();
+    CHECK_EQ(f.reason, RXP_R_NO_BUS);
+    CHECK(!f.want_on);
+    CHECK(!rx_pass_link_wants_line(&g_l));
+    run_ms(300u);
+    CHECK_EQ(g_en_writes, 0u);
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        CHECK(rxp_reason_text(&f, buf, sizeof(buf)));
+        CHECK(strstr(buf, "AUTO") != NULL);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    ask(1u, CRSF);
+    run_ms(100u);
+    ask(1u, RXBUS_AUTO_ASK);
+    run_ms(100u);
+    CHECK(feed().enabled);
+    CHECK_EQ(feed().reason, RXP_R_NONE);
+    CHECK_EQ(g_en_writes, 1u);
+}
+
 /* A refused ON on CRSF leaves a pass-through on another bus as it is. */
 TEST_CASE(a_refused_crsf_on_leaves_a_running_pass_through_alone)
 {
@@ -193,6 +224,7 @@ int main(void)
 {
     RUN(an_iomcu_of_4_60_or_later_is_asked_to_pass_bus_3);
     RUN(an_iomcu_before_4_60_is_asked_nothing_and_the_screen_is_told_why);
+    RUN(an_on_without_a_bus_found_is_refused_and_writes_nothing);
     RUN(a_refused_crsf_on_leaves_a_running_pass_through_alone);
     RUN(a_restart_of_the_iomcu_as_an_older_one_makes_it_a_refusal_again);
     RUN(a_stop_and_a_lost_link_end_the_ask_and_a_new_tap_is_needed);

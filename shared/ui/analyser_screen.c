@@ -292,6 +292,20 @@ static bool auto_chosen(void)
     return settings_get_int(SET_RX_BUS) == (int)RXBUS_CHOICE_AUTO;
 }
 
+/**
+ * @brief The bus an ON of the pass-through asks for: the one chosen, with AUTO
+ *        the one the search has found.
+ * @return An rxbus_id_t; RXBUS_AUTO_ASK while AUTO has found none.
+ */
+static uint8_t pass_bus(void)
+{
+    if (!auto_chosen()) {
+        return (uint8_t)bus_id();
+    }
+    return s.fed && s.auto_state == (uint8_t)RXBUS_AUTO_FOUND
+               ? (uint8_t)shown_bus() : (uint8_t)RXBUS_AUTO_ASK;
+}
+
 /** @brief The S.BUS scale chosen, an sbus_scale_t. */
 static sbus_scale_t scale_id(void)
 {
@@ -773,7 +787,7 @@ static void event(const touch_event_t *evt)
         || analyser_map_list_event(evt)
         || ((evt->type != TOUCH_EVENT_DOWN
              || (!s.list_open && s.press == PR_NONE))
-            && analyser_pass_event(evt, port_id(), (uint8_t)bus_id()))) {
+            && analyser_pass_event(evt, port_id(), pass_bus()))) {
         ++s.rev;
         return;
     }

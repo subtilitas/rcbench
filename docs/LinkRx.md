@@ -669,10 +669,15 @@ and the OUTPUTS screen only post what the user taps.
 - An ON on CRSF against an IOmcu with the page and a minor below 60 is refused
   the same way, with the reason `RXP_R_CRSF_OLD` (`IOMCU TOO OLD: CRSF NEEDS
   4.60`; the tap answers `Pass-through: CRSF needs an IOmcu of 4.60 or later.`).
+- An ON names the bus the screen has chosen, with AUTO the bus the search has found.
+  With AUTO and none found it is refused with the reason `RXP_R_NO_BUS` (`AUTO: NO BUS
+  FOUND YET`). While the ask stands the search stands still on its find
+  (`rx_auto_pass_on()`), so the end of the ask leaves the line as it is.
 - A tap on PASS-THROUGH that the screen refuses (the bench ARMED, a bus the
-  IOmcu does not decode, PPM on an IOmcu before 4.58, CRSF on one before 4.60) is also posted as an ON,
+  IOmcu does not decode, PPM on an IOmcu before 4.58, CRSF on one before 4.60, AUTO
+  without a bus found) is also posted as an ON,
   and the link module ends it in the same pass with the reason `RXP_R_ARMED`,
-  `RXP_R_REFUSED`, `RXP_R_PPM_OLD` or `RXP_R_CRSF_OLD`: no ask stands, no line is held, nothing is
+  `RXP_R_REFUSED`, `RXP_R_PPM_OLD`, `RXP_R_CRSF_OLD` or `RXP_R_NO_BUS`: no ask stands, no line is held, nothing is
   written to the IOmcu, and the footer names the reason. Such an ON changes
   nothing of a pass-through that already runs: its ask, its line and the
   panel's belief that the IOmcu may feed outputs stand, and OFF, STOP and a cut

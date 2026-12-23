@@ -3996,12 +3996,13 @@ The footer's middle slot is the PASS-THROUGH switch, 328 x 48px, reading
 hold: it switches no voltage and no supply (the servo supply box does), and an output pulses only after
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
 the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD, CRSF or
-PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later); else the line under the state
+PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later; with AUTO the bus it has found); else the line under the state
 says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: NEEDS 4.55`, `IOMCU TOO
-OLD: PPM NEEDS 4.58`, `IOMCU TOO OLD: CRSF NEEDS 4.60`, `NO LINK TO THE IOMCU`) and the tap answers with
+OLD: PPM NEEDS 4.58`, `IOMCU TOO OLD: CRSF NEEDS 4.60`, `AUTO: NO BUS FOUND YET`, `NO LINK TO THE IOMCU`) and the tap answers with
 `Pass-through: S.BUS, SUMD, CRSF and PPM only.`,
-`Pass-through: PPM needs an IOmcu of 4.58 or later.` or
-`Pass-through: CRSF needs an IOmcu of 4.60 or later.`
+`Pass-through: PPM needs an IOmcu of 4.58 or later.`,
+`Pass-through: CRSF needs an IOmcu of 4.60 or later.` or
+`Pass-through: AUTO has found no bus yet.`
 OFF acts on the press and is never refused. While the pass-through is off
 the right slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
 the reason in 12 x 24 under it.

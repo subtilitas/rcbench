@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "link_msg.h"
+#include "rxbus_auto.h"
 #include "sbus.h"
 
 /** @brief Whether @p every ms have passed since @p then. */
@@ -296,7 +297,10 @@ void rx_pass_link_ask(rx_pass_link_t *l, unsigned cmd, uint8_t port,
         }
     }
     l->want_ends = want_ends;
-    if (cmd == 1u && (l->stop_count == NULL
+    if (cmd == 1u && bus == RXBUS_AUTO_ASK) {
+        /* AUTO has found no bus: there is none to ask for. */
+        refuse_on(l, RXP_R_NO_BUS);
+    } else if (cmd == 1u && (l->stop_count == NULL
                       || !rxbus_on_outputs((rxbus_id_t)bus))) {
         /* No count of STOPs to hold the ON against, or a bus the IOmcu does
          * not decode (it would refuse ENABLE 1): nothing is enabled. */
