@@ -24,6 +24,7 @@
 #include <string.h>
 
 #include "hitec_panel.h"
+#include "hitec_panel_run.h"
 #include "kst_panel.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
@@ -123,6 +124,7 @@ void prog_run_stopped(void)
 {
     const bool connecting = prog_servo_left();
     kst_panel_run_stopped();
+    hitec_panel_run_stopped();
     if (lim_no_pd()) {
         /* The run's OFF is asked (svs_run_off()): the node's rail, or the
          * ports' 5V, which the IOmcu then keeps off until the port lets

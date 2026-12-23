@@ -111,10 +111,10 @@ points](Servo.md#auto-end-points):
 
 | Column | Range |
 | --- | --- |
-| UP and DOWN, LEFT and RIGHT for a rudder | 0.1° to 90.0°, more than twice the tolerance |
+| UP and DOWN, LEFT and RIGHT for a rudder | 0.5° to 90.0°, more than twice the tolerance |
 | TOLERANCE | 0.1° to 5.0° |
 | RESERVE | 0% to 50% |
-| LENGTH | 0mm to 500mm, 0 is none |
+| LENGTH | 10mm to 500mm, 0 is none |
 
 The first throw typed is taken for both directions. TOLERANCE and RESERVE start
 from RUDDER AUTO's settings.

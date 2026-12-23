@@ -21,19 +21,19 @@ elevators,20.2,10.2,12,0.7,40
 rudders,20.3,10.3,13,0.8,60
 position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
 aileron_l1,,GOLD-00000,S1,,x,+,up,open,
-aileron_l2,,GOLD-00001,S2,4.9,y,+,up,passed,automatic test_001.csv
-flap_l1,,GOLD-00002,S3,5.0,x,-,up,failed,automatic test_002.csv
+aileron_l2,,GOLD-00001,S2,6.0,y,+,up,passed,automatic test_001.csv
+flap_l1,,GOLD-00002,S3,7.4,x,-,up,failed,automatic test_002.csv
 flap_l2,,GOLD-00003,S4,,y,-,up,skipped,automatic test_003.csv
-flap_r2,,GOLD-00004,S5,5.2,x,+,down,open,
-flap_r1,,GOLD-00005,S6,5.3,y,+,down,passed,automatic test_005.csv
+flap_r2,,GOLD-00004,S5,4.8,x,+,down,open,
+flap_r1,,GOLD-00005,S6,6.0,y,+,down,passed,automatic test_005.csv
 aileron_r2,,GOLD-00006,S7,,x,-,down,failed,automatic test_006.csv
-aileron_r1,,GOLD-00007,S8,5.5,y,-,down,skipped,automatic test_007.csv
-elevator_1,,GOLD-00008,S9,5.6,x,+,up,open,
+aileron_r1,,GOLD-00007,S8,8.4,y,-,down,skipped,automatic test_007.csv
+elevator_1,,GOLD-00008,S9,4.8,x,+,up,open,
 elevator_2,,GOLD-00009,,,y,+,up,passed,automatic test_009.csv
-other_1,own name 10,GOLD-00010,,5.8,,,,failed,automatic test_010.csv
-other_2,own name 11,GOLD-00011,,5.9,,,,skipped,automatic test_011.csv
+other_1,own name 10,GOLD-00010,,7.4,,,,failed,automatic test_010.csv
+other_2,own name 11,GOLD-00011,,8.4,,,,skipped,automatic test_011.csv
 other_3,own name 12,GOLD-00012,,,,,,open,
-other_4,own name 13,GOLD-00013,,6.1,,,,passed,automatic test_013.csv
-rudder_1,,GOLD-00014,,6.2,x,-,down,failed,automatic test_014.csv
+other_4,own name 13,GOLD-00013,,6.0,,,,passed,automatic test_013.csv
+rudder_1,,GOLD-00014,,7.4,x,-,down,failed,automatic test_014.csv
 end
-checksum,5529B35E
+checksum,F7C3A98B

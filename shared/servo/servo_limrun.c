@@ -43,6 +43,7 @@ bool servo_limrun_switching(const servo_limrun_t *r)
     return servo_limrun_running(r)
         && ((r->phase == SERVO_LIMRUN_PH_SAFE && r->safe_asked)
             || r->phase == SERVO_LIMRUN_PH_CONNECT
+            || r->phase == SERVO_LIMRUN_PH_ASK_SERVO
             || r->phase == SERVO_LIMRUN_PH_WRITE
             || r->phase == SERVO_LIMRUN_PH_LEAVE
             || r->phase == SERVO_LIMRUN_PH_ARM);
@@ -52,6 +53,7 @@ bool servo_limrun_programming(const servo_limrun_t *r)
 {
     return servo_limrun_running(r)
         && (r->phase == SERVO_LIMRUN_PH_CONNECT
+            || r->phase == SERVO_LIMRUN_PH_ASK_SERVO
             || r->phase == SERVO_LIMRUN_PH_WRITE
             || r->phase == SERVO_LIMRUN_PH_LEAVE);
 }
@@ -163,15 +165,20 @@ static bool searching(const servo_limrun_t *r)
 }
 
 /**
- * @brief True while the run drives the servo: a search, or the return to
- *        PULSE CENTER after the last one.
+ * @brief True while the run drives the servo: a search, the return to PULSE
+ *        CENTER after the last one, the first move with its ask, the center
+ *        run.
  *
  * @param r Run state.
- * @return true in the SEARCH, PROBE, CHECK and RETURN phases.
+ * @return true in the SEARCH, PROBE, CHECK, RETURN, FIRST, ASK_MOVE and CENTER
+ *         phases.
  */
 static bool driving(const servo_limrun_t *r)
 {
-    return searching(r) || r->phase == SERVO_LIMRUN_PH_RETURN;
+    return searching(r) || r->phase == SERVO_LIMRUN_PH_RETURN
+        || r->phase == SERVO_LIMRUN_PH_FIRST
+        || r->phase == SERVO_LIMRUN_PH_ASK_MOVE
+        || r->phase == SERVO_LIMRUN_PH_CENTER;
 }
 
 /**
@@ -215,7 +222,11 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
     if (r->state != SERVO_LIMRUN_RUNNING) {
         return;
     }
-    const bool in_session = r->phase == SERVO_LIMRUN_PH_CONNECT
+    /* The comparison's ask waits in a session nothing runs in: an abort
+     * there gives the port back at once, beside the OFF, and a FAIL out of
+     * its answer (read_on()) as one out of a CONNECT. */
+    const bool asked = r->phase == SERVO_LIMRUN_PH_ASK_SERVO;
+    const bool in_session = asked || r->phase == SERVO_LIMRUN_PH_CONNECT
                             || r->phase == SERVO_LIMRUN_PH_WRITE;
     if (r->in_flight) {
         /* A write on its way when the run ended may have landed: RESTORE
@@ -224,6 +235,7 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
         r->in_flight  = false;
     }
     r->state   = SERVO_LIMRUN_DONE;
+    r->ask.kind = (uint8_t)SERVO_ASK_NONE;
     r->return_cut = v == SERVO_LIMRUN_ABORTED
                     && r->phase == SERVO_LIMRUN_PH_RETURN
                     && !servo_limrun_why_error(why, r->test_why);
@@ -233,7 +245,8 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
     memset(&r->pend, 0, sizeof(r->pend));
     r->pend.release = true;
     if (v == SERVO_LIMRUN_ABORTED) {
-        r->pend.off = true;
+        r->pend.off   = true;
+        r->pend.leave = asked;
     } else if (in_session) {
         r->pend.leave = true;
     }
@@ -243,6 +256,11 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
         r->pend.disarm = r->phase == SERVO_LIMRUN_PH_ARM || driving(r)
                          || (r->phase == SERVO_LIMRUN_PH_SAFE
                              && !r->safe_asked);
+    }
+    if (r->cfg.center_only) {
+        /* The center run leaves nothing on, however it ends. */
+        r->pend.off    = true;
+        r->pend.disarm = true;
     }
     servo_ramp_drop(&r->ramp);
 }
@@ -265,26 +283,12 @@ static void finish_well(servo_limrun_t *r, servo_limrun_verdict_t v,
     go(r, r->cfg.center_us, now_ms);
 }
 
-/**
- * @brief End the run as FAIL.
- *
- * @param r      Run state.
- * @param why    Reason for the failure.
- * @param now_ms Time, ms.
- */
-static void fail(servo_limrun_t *r, servo_limrun_why_t why, uint32_t now_ms)
+void limrun_fail(servo_limrun_t *r, servo_limrun_why_t why, uint32_t now_ms)
 {
     finish(r, SERVO_LIMRUN_FAIL, why, now_ms);
 }
 
-/**
- * @brief End the run as ABORTED.
- *
- * @param r      Run state.
- * @param why    Reason for the abort.
- * @param now_ms Time, ms.
- */
-static void abort_why(servo_limrun_t *r, servo_limrun_why_t why,
+void limrun_abort_why(servo_limrun_t *r, servo_limrun_why_t why,
                       uint32_t now_ms)
 {
     finish(r, SERVO_LIMRUN_ABORTED, why, now_ms);
@@ -297,7 +301,7 @@ void servo_limrun_abort(servo_limrun_t *r, servo_test_abort_t why,
         return;
     }
     r->test_why = why;
-    abort_why(r, SERVO_LIMRUN_WHY_TEST, now_ms);
+    limrun_abort_why(r, SERVO_LIMRUN_WHY_TEST, now_ms);
 }
 
 /* ------------------------------------------------------- the searches */
@@ -382,26 +386,12 @@ static unsigned reg_of(const servo_limrun_t *r, uint8_t side)
                ? (unsigned)SERVO_LIMRUN_LEFT : (unsigned)SERVO_LIMRUN_RIGHT;
 }
 
-/**
- * @brief Count the register values that differ from the servo current ones.
- *
- * @param r    Run state.
- * @param want The two register values wanted.
- * @return number of registers that would change, 0 to 2.
- */
-static unsigned changes(const servo_limrun_t *r, const uint16_t *want)
+unsigned limrun_changes(const servo_limrun_t *r, const uint16_t *want)
 {
     return (unsigned)(want[0] != r->cur[0]) + (unsigned)(want[1] != r->cur[1]);
 }
 
-/**
- * @brief The search center and ends: the servo's NEUTRAL, PULSE LOWER and PULSE
- *        UPPER once read, rounded inward to whole microseconds so no command
- *        passes a pulse limit; the bench's PULSE CENTER, MIN and MAX before.
- *
- * @param r Run state.
- */
-static void search_span(servo_limrun_t *r)
+void limrun_search_span(servo_limrun_t *r)
 {
     if (!r->read_once) {
         r->ctr_us = r->cfg.center_us;
@@ -483,19 +473,7 @@ static uint16_t stage_value(const servo_limrun_t *r, uint8_t side,
     }
 }
 
-/**
- * @brief The next session's values and the side searched after it (-1: both
- *        ends, the final check).
- *
- * Before the mapping is known: the first bound side's value in the register
- * tried, the other register at its own value. After: each register at its
- * side's stage.  Pure: called again at the session's CONNECT it gives the same.
- *
- * @param r      Run state.
- * @param want   Out: the two register values of the session.
- * @param search Out: the side to search after the session, or -1.
- */
-static void plan(const servo_limrun_t *r, uint16_t *want, int8_t *search)
+void limrun_plan(const servo_limrun_t *r, uint16_t *want, int8_t *search)
 {
     want[0] = r->cur[0];
     want[1] = r->cur[1];
@@ -554,8 +532,8 @@ static void next_step(servo_limrun_t *r, uint32_t now_ms)
 {
     uint16_t want[2];
     int8_t search = -1;
-    plan(r, want, &search);
-    if (changes(r, want) == 0u) {
+    limrun_plan(r, want, &search);
+    if (limrun_changes(r, want) == 0u) {
         begin_check(r, now_ms);
     } else {
         go_safe(r, now_ms);
@@ -579,15 +557,15 @@ static bool map_side(servo_limrun_t *r, uint32_t now_ms)
     const bool inward = res->bound && out <= -(int32_t)SERVO_LIMRUN_MOVED_US;
     const unsigned other = 1u - r->map_reg;
     if (inward) {
-        fail(r, SERVO_LIMRUN_WHY_MAPPING, now_ms);
+        limrun_fail(r, SERVO_LIMRUN_WHY_MAPPING, now_ms);
         return false;
     }
     if (!moved) {
         if (r->map_tries >= 2u) {
-            fail(r, SERVO_LIMRUN_WHY_MAPPING, now_ms);
+            limrun_fail(r, SERVO_LIMRUN_WHY_MAPPING, now_ms);
         } else if (!prepare_side(r, side, other)) {
             /* The other register holds the smallest value already. */
-            fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
+            limrun_fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
         } else {
             /* That register back to its value, the other one tried. */
             r->map_reg = (uint8_t)other;
@@ -600,7 +578,7 @@ static bool map_side(servo_limrun_t *r, uint32_t now_ms)
     r->reg_side[r->map_reg] = (int8_t)side;
     r->reg_side[other]      = (int8_t)(1 - side);
     if (r->need[1 - side] && !prepare_side(r, (uint8_t)(1 - side), other)) {
-        fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
+        limrun_fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
         return false;
     }
     return true;
@@ -623,12 +601,12 @@ static void next_after_probe(servo_limrun_t *r, uint32_t now_ms)
     if (r->stage[side] == ST_OVERSET_SEARCH) {
         if (!res->bound) {
             /* The stop the overset was to keep in reach is not there. */
-            fail(r, SERVO_LIMRUN_WHY_NO_STOP, now_ms);
+            limrun_fail(r, SERVO_LIMRUN_WHY_NO_STOP, now_ms);
             return;
         }
         const int32_t d1 = dist_now(r, side, res->free_us);
         if (d1 <= 0) {
-            fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
+            limrun_fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
             return;
         }
         r->d1_dus[side] = d1;
@@ -665,7 +643,7 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
         r->d0_dus[s] = dist_now(r, s, r->first[s].free_us);
         r->db_dus[s] = dist_now(r, s, r->first[s].bind_us);
         if (r->d0_dus[s] <= 0) {
-            fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
+            limrun_fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
             return;
         }
     }
@@ -680,7 +658,7 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
         r->map_reg   = SERVO_LIMRUN_RIGHT;
         r->map_tries = 2u;          /* LEFT ANGLE cannot be lowered */
     } else {
-        fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
+        limrun_fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
         return;
     }
     go_safe(r, now_ms);
@@ -702,11 +680,11 @@ static void after_check(servo_limrun_t *r, uint32_t now_ms)
     for (uint8_t s = 0; s < 2u; ++s) {
         if (r->after[s].bound && r->mapped
             && r->cur[reg_of(r, s)] <= r->servo.lo_raw) {
-            fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
+            limrun_fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
             return;
         }
     }
-    fail(r, SERVO_LIMRUN_WHY_STILL_BINDS, now_ms);
+    limrun_fail(r, SERVO_LIMRUN_WHY_STILL_BINDS, now_ms);
 }
 
 /**
@@ -720,7 +698,7 @@ static void search_done(servo_limrun_t *r, uint16_t bind_us, uint32_t now_ms)
 {
     if (r->lf.state == SERVO_LIMIT_FAULT
         && r->lf.fault != SERVO_LIMIT_FAULT_NO_LIMIT) {
-        abort_why(r, r->lf.fault == SERVO_LIMIT_FAULT_STALL
+        limrun_abort_why(r, r->lf.fault == SERVO_LIMIT_FAULT_STALL
                          ? SERVO_LIMRUN_WHY_STALL : SERVO_LIMRUN_WHY_HARD,
                   now_ms);
         return;
@@ -755,13 +733,44 @@ static void search_done(servo_limrun_t *r, uint16_t bind_us, uint32_t now_ms)
 
 /* ------------------------------------------------------------- inputs */
 
+/**
+ * @brief Whether the families to try are ones there are.
+ *
+ * @param c What the run is to ask.
+ * @return true then.
+ */
+static bool more_ok(const servo_ask_cfg_t *c)
+{
+    if (c->more_n > 2u) {
+        return false;
+    }
+    for (unsigned k = 0; k < c->more_n; ++k) {
+        if (c->more[k] >= (uint8_t)SERVO_LIMRUN_FAM_COUNT) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void limrun_begin_run(servo_limrun_t *r, uint32_t now_ms)
+{
+    if (r->cfg.read) {
+        /* The servo read first: its pulses are the search's ends. */
+        go_safe(r, now_ms);
+    } else {
+        begin_search(r, SERVO_LIMRUN_LO, SERVO_LIMRUN_PH_SEARCH, now_ms);
+    }
+}
+
 bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
                         uint32_t now_ms)
 {
     if (r == NULL || cfg == NULL || servo_limrun_running(r)
         || !(cfg->min_us < cfg->center_us && cfg->center_us < cfg->max_us)
         || ((cfg->program || cfg->set_pulses) && !cfg->read)
-        || !limrun_family_ok(cfg)) {
+        || !limrun_family_ok(cfg) || (cfg->ask.move && !cfg->enc_on)
+        || (cfg->center_only && (cfg->read || cfg->ask.move))
+        || !more_ok(&cfg->ask) || (cfg->set_pulses && cfg->ask.more_n > 0u)) {
         return false;
     }
     memset(r, 0, sizeof(*r));
@@ -772,17 +781,19 @@ bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
     r->reg_side[0] = -1;
     r->reg_side[1] = -1;
     r->probe_side  = -1;
-    search_span(r);
+    limrun_search_span(r);
     servo_ramp_rate(&r->ramp, cfg->min_us, cfg->center_us, cfg->max_us);
     if (cfg->from_us != 0u) {
         servo_ramp_at(&r->ramp, cfg->from_us, now_ms);
     }
-    if (cfg->read) {
-        /* The servo read first: its pulses are the search's ends. */
-        go_safe(r, now_ms);
-    } else {
-        begin_search(r, SERVO_LIMRUN_LO, SERVO_LIMRUN_PH_SEARCH, now_ms);
+    if (cfg->ask.move || cfg->center_only) {
+        r->phase    = cfg->center_only ? SERVO_LIMRUN_PH_CENTER
+                                       : SERVO_LIMRUN_PH_FIRST;
+        r->phase_ms = now_ms;
+        go(r, cfg->center_us, now_ms);
+        return true;
     }
+    limrun_begin_run(r, now_ms);
     return true;
 }
 
@@ -796,6 +807,56 @@ bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
 static int32_t mag(int16_t ma)
 {
     return ma < 0 ? -(int32_t)ma : (int32_t)ma;
+}
+
+/**
+ * @brief A window of the center run: at rest once the means held together
+ *        for SERVO_CENTER_REST_MS.
+ *
+ * @param r  Run state, in PH_CENTER.
+ * @param ma The window's mean, its magnitude, mA.
+ * @param at Its time, ms.
+ */
+static void center_window(servo_limrun_t *r, int32_t ma, uint32_t at)
+{
+    if (ma > r->center_ma[0]) {
+        r->center_ma[0] = ma;
+    }
+    if (servo_ramp_moving(&r->ramp)
+        || !due(at, r->phase_ms, SERVO_LIMRUN_RETURN_MS)) {
+        r->resting = false;
+        return;
+    }
+    if (r->resting) {
+        const int32_t lo = ma < r->rest_ma[0] ? ma : r->rest_ma[0];
+        const int32_t hi = ma > r->rest_ma[1] ? ma : r->rest_ma[1];
+        r->resting = hi - lo <= SERVO_CENTER_REST_MA;
+        r->rest_ma[0] = lo;
+        r->rest_ma[1] = hi;
+    }
+    if (!r->resting) {
+        r->resting    = true;
+        r->rest_ma[0] = ma;
+        r->rest_ma[1] = ma;
+        r->rest_ms    = at;
+        r->rest_sum   = ma;
+        r->rest_n     = 1u;
+        return;
+    }
+    r->rest_sum += ma;
+    ++r->rest_n;
+    if (!due(at, r->rest_ms, SERVO_CENTER_REST_MS)) {
+        return;
+    }
+    r->rested       = true;
+    r->center_ma[1] = r->rest_sum / (int32_t)r->rest_n;
+    if (r->center_ma[0] < SERVO_CENTER_SEEN_MA) {
+        limrun_fail(r, SERVO_LIMRUN_WHY_NOT_SEEN, at);
+    } else if (r->center_ma[1] > SERVO_CENTER_LOADED_MA) {
+        limrun_fail(r, SERVO_LIMRUN_WHY_LOADED, at);
+    } else {
+        finish(r, SERVO_LIMRUN_FOUND, SERVO_LIMRUN_WHY_NONE, at);
+    }
 }
 
 void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
@@ -815,13 +876,13 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
     /* Every 1ms sample against the ceiling, and a sample at the meter's
      * end as one past it: its true value is not known. */
     if (w->clipped != 0u) {
-        abort_why(r, SERVO_LIMRUN_WHY_CLIPPED, at);
+        limrun_abort_why(r, SERVO_LIMRUN_WHY_CLIPPED, at);
         return;
     }
     if (mag(w->max_ma) >= SERVO_LIMRUN_HARD_MA
         || mag(w->min_ma) >= SERVO_LIMRUN_HARD_MA
         || mag(w->mean_ma) >= SERVO_LIMRUN_HARD_MA) {
-        abort_why(r, SERVO_LIMRUN_WHY_HARD, at);
+        limrun_abort_why(r, SERVO_LIMRUN_WHY_HARD, at);
         return;
     }
     /* Window means above the working level, timed from the window's start
@@ -833,24 +894,30 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
             r->elevated_ms = from;
         }
         if (due(at, r->elevated_ms, SERVO_LIMRUN_STALL_MS)) {
-            abort_why(r, SERVO_LIMRUN_WHY_STALL, at);
+            limrun_abort_why(r, SERVO_LIMRUN_WHY_STALL, at);
             return;
         }
     } else {
         r->elevated = false;
     }
+    if (w->voltage
+        && servo_ask_rail_off(&r->ask, w->mean_mv, SERVO_LIMRUN_RAIL_MIN_MV,
+                              at, SERVO_TEST_WIN_MS)) {
+        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, at);
+        return;
+    }
     /* While a search drives the servo every window holds the rail too: the
      * rail band's reference is a window's, and a window without the rail
      * ends the run before it moves the search. */
     if (driving(r) && !w->voltage) {
-        abort_why(r, SERVO_LIMRUN_WHY_NO_VOLTAGE, at);
+        limrun_abort_why(r, SERVO_LIMRUN_WHY_NO_VOLTAGE, at);
         return;
     }
     /* Every search window holds the rail the start was let through on: a
      * rail that went off after START, its first window included, reads
      * free ends on a servo that never moved. */
     if (driving(r) && w->mean_mv < SERVO_LIMRUN_RAIL_MIN_MV) {
-        abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
+        limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
         return;
     }
     if (driving(r)) {
@@ -859,9 +926,13 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
             r->rail_mv   = w->mean_mv;
         } else if (abs((int)w->mean_mv - (int)r->rail_mv)
                    > SERVO_LIMRUN_RAIL_DV_MV) {
-            abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
+            limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
             return;
         }
+    }
+    if (r->phase == SERVO_LIMRUN_PH_CENTER) {
+        center_window(r, mag(w->mean_ma), at);
+        return;
     }
     /* The free current is not to see the servo travel: no window of the
      * ramp to the center goes into the search. */
@@ -895,10 +966,40 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
     }
 }
 
+/**
+ * @brief End the run on a supply that is lost, tripped or off.
+ * @param r      Run state.
+ * @param s      The reading.
+ * @param now_ms Time, ms.
+ * @return whether it ended
+ */
+static bool supply_gone(servo_limrun_t *r, const servo_test_reading_t *s,
+                        uint32_t now_ms)
+{
+    if (!s->online) {
+        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_LOST, now_ms);
+    } else if (r->sup_out && s->trip != 0u) {
+        servo_limrun_abort(r, SERVO_TEST_AB_TRIPPED, now_ms);
+    } else if (r->sup_out && !s->output) {
+        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, now_ms);
+    }
+    return !servo_limrun_running(r);
+}
+
 void servo_limrun_supply(servo_limrun_t *r, const servo_test_reading_t *s,
                          uint32_t now_ms)
 {
     if (!servo_limrun_running(r) || s == NULL) {
+        return;
+    }
+    if (r->phase == SERVO_LIMRUN_PH_ASK_SERVO) {
+        /* The session is idle and switches nothing: a supply lost, tripped
+         * or off since is an error.  A reading from before the ask may be
+         * of the session's own off and on. */
+        if (r->sup_watch && r->sup_online
+            && (int32_t)(s->taken_ms - r->phase_ms) > 0) {
+            (void)supply_gone(r, s, now_ms);
+        }
         return;
     }
     if (servo_limrun_programming(r)) {
@@ -924,22 +1025,19 @@ void servo_limrun_supply(servo_limrun_t *r, const servo_test_reading_t *s,
             /* A supply that did not answer at the start answers now, its
              * output on or off: a later CONNECT would hand it the rail
              * beside the feed the run started on. */
-            abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
+            limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
         }
         return;
     }
-    if (!s->online) {
-        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_LOST, now_ms);
-    } else if (r->sup_out && s->trip != 0u) {
-        servo_limrun_abort(r, SERVO_TEST_AB_TRIPPED, now_ms);
-    } else if (r->sup_out && !s->output) {
-        servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, now_ms);
-    } else if (s->output != r->sup_out
+    if (supply_gone(r, s, now_ms)) {
+        return;
+    }
+    if (s->output != r->sup_out
                || s->set_v > r->sup_v + 0.005f || s->set_v < r->sup_v - 0.005f
                || s->set_i > r->sup_i + 0.0005f
                || s->set_i < r->sup_i - 0.0005f) {
         /* Switched on from off, or its set points moved. */
-        abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
+        limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
     }
 }
 
@@ -954,287 +1052,7 @@ void servo_limrun_supply_refused(servo_limrun_t *r, bool output_on,
          * reading outside a session reports it. */
         servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, now_ms);
     } else {
-        abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
-    }
-}
-
-void servo_limrun_backup(servo_limrun_t *r, const char *name)
-{
-    if (r != NULL && r->read_once && name != NULL && name[0] != '\0') {
-        snprintf(r->servo.backup, sizeof(r->servo.backup), "%s", name);
-    }
-}
-
-/**
- * @brief Ask the programmer for LEAVE.
- *
- * @param r      Run state.
- * @param now_ms Time, ms.
- */
-static void ask_leave(servo_limrun_t *r, uint32_t now_ms)
-{
-    r->phase    = SERVO_LIMRUN_PH_LEAVE;
-    r->phase_ms = now_ms;
-    r->pend.leave = true;
-}
-
-/**
- * @brief NEUTRAL between PULSE LOWER and PULSE UPPER.
- *
- * @param p Pulses indexed by SERVO_LIMRUN_P_NEUTRAL, _P_LOWER and _P_UPPER, 0.1
- *        us.
- * @return true when PULSE LOWER < NEUTRAL < PULSE UPPER.
- */
-static bool pulses_ordered(const uint16_t *p)
-{
-    return p[SERVO_LIMRUN_P_LOWER] < p[SERVO_LIMRUN_P_NEUTRAL]
-        && p[SERVO_LIMRUN_P_NEUTRAL] < p[SERVO_LIMRUN_P_UPPER];
-}
-
-/**
- * @brief The read session's pulses stand: the search's ends, within the bench's
- *        PULSE MIN and PULSE MAX, and the port given back.  The bench stays
- *        SAFE where they are not.
- *
- * @param r      Run state.
- * @param now_ms Time, ms.
- */
-static void read_done(servo_limrun_t *r, uint32_t now_ms)
-{
-    const uint16_t *p = r->pulse_now;
-    if (!pulses_ordered(p)) {
-        fail(r, SERVO_LIMRUN_WHY_NEUTRAL, now_ms);
-        return;
-    }
-    if ((uint32_t)p[SERVO_LIMRUN_P_LOWER] < (uint32_t)r->cfg.min_us * 10u
-        || (uint32_t)p[SERVO_LIMRUN_P_UPPER] > (uint32_t)r->cfg.max_us * 10u) {
-        fail(r, SERVO_LIMRUN_WHY_RANGE, now_ms);
-        return;
-    }
-    search_span(r);
-    ask_leave(r, now_ms);
-}
-
-/**
- * @brief The first CONNECT: the servo as it is.
- *
- * @param r      Run state.
- * @param sv     Servo as the programmer read it.
- * @param now_ms Time, ms.
- */
-static void first_read(servo_limrun_t *r, const servo_limrun_servo_t *sv,
-                       uint32_t now_ms)
-{
-    if (!sv->ok || sv->lo_raw > sv->hi_raw
-        || sv->angle[0] < sv->lo_raw || sv->angle[1] < sv->lo_raw) {
-        /* No servo, or values the hard rules do not take. */
-        fail(r, limrun_not_servo(r->cfg.family), now_ms);
-        return;
-    }
-    r->read_once = true;
-    r->servo     = *sv;
-    r->cur[0]    = sv->angle[0];
-    r->cur[1]    = sv->angle[1];
-    memcpy(r->pulse_now, sv->pulse_dus, sizeof(r->pulse_now));
-    if (!pulses_ordered(r->pulse_now)) {
-        fail(r, SERVO_LIMRUN_WHY_NEUTRAL, now_ms);
-        return;
-    }
-    if (r->cfg.set_pulses
-        && (r->pulse_now[SERVO_LIMRUN_P_LOWER] != SERVO_LIMRUN_STD_LOWER_DUS
-            || r->pulse_now[SERVO_LIMRUN_P_UPPER]
-                   != SERVO_LIMRUN_STD_UPPER_DUS)) {
-        /* SERVO PULSES 1000-2000: the pulse write before anything moves. */
-        r->pulse_op = true;
-        r->phase    = SERVO_LIMRUN_PH_WRITE;
-        r->phase_ms = now_ms;
-        r->pend.pulses = true;
-        r->pend.pulse_dus[0] = SERVO_LIMRUN_STD_LOWER_DUS;
-        r->pend.pulse_dus[1] = SERVO_LIMRUN_STD_UPPER_DUS;
-        return;
-    }
-    read_done(r, now_ms);
-}
-
-void servo_limrun_connected(servo_limrun_t *r, const servo_limrun_servo_t *sv,
-                       uint32_t now_ms)
-{
-    if (!servo_limrun_running(r) || r->phase != SERVO_LIMRUN_PH_CONNECT
-        || sv == NULL) {
-        return;
-    }
-    ++r->sessions;
-    if (!r->read_once) {
-        first_read(r, sv, now_ms);
-        return;
-    }
-    if (!sv->ok) {
-        abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
-        return;
-    }
-    if (sv->angle[0] != r->cur[0] || sv->angle[1] != r->cur[1]
-        || sv->type != r->servo.type || sv->reversion != r->servo.reversion
-        || sv->lo_raw != r->servo.lo_raw || sv->hi_raw != r->servo.hi_raw
-        || memcmp(sv->pulse_dus, r->pulse_now, sizeof(r->pulse_now)) != 0) {
-        /* Another servo, or one set otherwise: the side each register
-         * limits and the values held before the run are not its. */
-        abort_why(r, SERVO_LIMRUN_WHY_OTHER_VALUES, now_ms);
-        return;
-    }
-    uint16_t want[2];
-    int8_t search = -1;
-    plan(r, want, &search);
-    r->probe_side = search;
-    if (changes(r, want) == 0u) {
-        ask_leave(r, now_ms);
-        return;
-    }
-    if (r->writes + changes(r, want) > SERVO_LIMRUN_WRITES_MAX) {
-        fail(r, SERVO_LIMRUN_WHY_WRITE_CAP, now_ms);
-        return;
-    }
-    r->want[0]  = want[0];
-    r->want[1]  = want[1];
-    r->pulse_op = false;
-    r->phase    = SERVO_LIMRUN_PH_WRITE;
-    r->phase_ms = now_ms;
-    r->pend.write    = true;
-    r->pend.angle[0] = want[0];
-    r->pend.angle[1] = want[1];
-}
-
-/**
- * @brief Record whether any value differs from the servo own.
- *
- * @param r Run state.
- */
-static void mark_programmed(servo_limrun_t *r)
-{
-    r->programmed = r->cur[0] != r->servo.angle[0]
-                    || r->cur[1] != r->servo.angle[1]
-                    || memcmp(r->pulse_now, r->servo.pulse_dus,
-                              sizeof(r->pulse_now)) != 0;
-}
-
-/**
- * @brief A write that failed once sent -- no answer, or one the programmer did
- *        not take: part of it may have landed, so the servo's values count as
- *        changed and RESTORE is offered.  A write refused before it was sent is
- *        servo_limrun_refused()'s.
- *
- * @param r      Run state.
- * @param now_ms Time, ms.
- */
-static void sent_failed(servo_limrun_t *r, uint32_t now_ms)
-{
-    r->in_flight = false;
-    r->write_ops += 1u;
-    r->programmed = true;
-    abort_why(r, SERVO_LIMRUN_WHY_WRITE, now_ms);
-}
-
-void servo_limrun_written(servo_limrun_t *r, bool ok, const uint16_t *angle,
-                          uint32_t now_ms)
-{
-    if (!servo_limrun_running(r) || r->phase != SERVO_LIMRUN_PH_WRITE
-        || r->pulse_op) {
-        return;
-    }
-    if (!ok || angle == NULL) {
-        sent_failed(r, now_ms);
-        return;
-    }
-    r->in_flight = false;
-    const unsigned n = changes(r, r->want);
-    r->writes    += n;
-    r->write_ops += 1u;
-    r->cur[0] = angle[0];
-    r->cur[1] = angle[1];
-    mark_programmed(r);
-    if (angle[0] != r->want[0] || angle[1] != r->want[1]) {
-        abort_why(r, SERVO_LIMRUN_WHY_OTHER_VALUES, now_ms);
-        return;
-    }
-    /* The values are in: each side's stage moves on. */
-    for (uint8_t s = 0; s < 2u; ++s) {
-        if (!r->mapped && s != r->map_side) {
-            continue;
-        }
-        if (r->stage[s] == ST_OVERSET) {
-            r->stage[s] = ST_OVERSET_SEARCH;
-        } else if (r->stage[s] == ST_FINAL) {
-            r->stage[s] = ST_DONE;
-        }
-    }
-    ask_leave(r, now_ms);
-}
-
-void servo_limrun_pulsed(servo_limrun_t *r, bool ok,
-                         const uint16_t *pulse_dus, uint32_t now_ms)
-{
-    if (!servo_limrun_running(r) || r->phase != SERVO_LIMRUN_PH_WRITE
-        || !r->pulse_op) {
-        return;
-    }
-    if (!ok || pulse_dus == NULL) {
-        sent_failed(r, now_ms);
-        return;
-    }
-    r->in_flight = false;
-    r->writes += (unsigned)(pulse_dus[SERVO_LIMRUN_P_LOWER]
-                            != r->pulse_now[SERVO_LIMRUN_P_LOWER])
-                 + (unsigned)(pulse_dus[SERVO_LIMRUN_P_UPPER]
-                              != r->pulse_now[SERVO_LIMRUN_P_UPPER]);
-    r->write_ops += 1u;
-    memcpy(r->pulse_now, pulse_dus, sizeof(r->pulse_now));
-    mark_programmed(r);
-    r->pulse_op = false;
-    if (pulse_dus[SERVO_LIMRUN_P_LOWER] != SERVO_LIMRUN_STD_LOWER_DUS
-        || pulse_dus[SERVO_LIMRUN_P_UPPER] != SERVO_LIMRUN_STD_UPPER_DUS) {
-        abort_why(r, SERVO_LIMRUN_WHY_OTHER_VALUES, now_ms);
-        return;
-    }
-    r->pulses_landed = true;
-    read_done(r, now_ms);
-}
-
-void servo_limrun_left(servo_limrun_t *r, bool ok, uint32_t now_ms)
-{
-    if (!servo_limrun_running(r) || r->phase != SERVO_LIMRUN_PH_LEAVE) {
-        return;
-    }
-    if (!ok) {
-        abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
-        return;
-    }
-    r->phase    = SERVO_LIMRUN_PH_ARM;
-    r->phase_ms = now_ms;
-    r->pend.arm = true;
-}
-
-void servo_limrun_refused(servo_limrun_t *r, uint32_t now_ms)
-{
-    if (!servo_limrun_running(r)) {
-        return;
-    }
-    r->in_flight = false;           /* refused before it was sent */
-    if (r->phase == SERVO_LIMRUN_PH_WRITE) {
-        abort_why(r, SERVO_LIMRUN_WHY_WRITE, now_ms);
-    } else if (r->phase == SERVO_LIMRUN_PH_CONNECT
-               || r->phase == SERVO_LIMRUN_PH_LEAVE) {
-        abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
-    }
-}
-
-void servo_limrun_no_servo(servo_limrun_t *r, uint32_t now_ms)
-{
-    if (!servo_limrun_running(r) || r->phase != SERVO_LIMRUN_PH_CONNECT) {
-        return;
-    }
-    if (!r->read_once) {
-        fail(r, limrun_not_servo(r->cfg.family), now_ms);
-    } else {
-        servo_limrun_refused(r, now_ms);
+        limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, now_ms);
     }
 }
 
@@ -1294,6 +1112,64 @@ static void command_step(servo_limrun_t *r, uint32_t now_ms,
     }
 }
 
+/**
+ * @brief The first move's step (phase FIRST): the angle at PULSE CENTER, the
+ *        move, the angle there, and the ask waits.
+ *
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ * @param in     What the caller knows.
+ */
+static void first_step(servo_limrun_t *r, uint32_t now_ms,
+                       const servo_limrun_in_t *in)
+{
+    if (servo_ramp_moving(&r->ramp)) {
+        return;
+    }
+    if (!due(now_ms, r->phase_ms, SERVO_ASK_STILL_MS) || !in->enc_valid
+        || in->still_ms < SERVO_ASK_STILL_MS || r->enc_gap.open) {
+        if (due(now_ms, r->phase_ms, SERVO_ASK_WAIT_MS)) {
+            limrun_abort_why(r, SERVO_LIMRUN_WHY_NOT_STILL, now_ms);
+        }
+        return;
+    }
+    if (!r->ask.out) {
+        servo_ask_center(&r->ask, in->enc_deg, in->axes, in->raw_deg);
+        r->phase_ms = now_ms;
+        go(r, servo_ask_move_us(r->cfg.center_us, r->cfg.max_us), now_ms);
+        return;
+    }
+    servo_ask_moved(&r->ask, r->cfg.center_us, r->cmd_us, in->enc_deg,
+                    in->axes, in->raw_deg, now_ms);
+    r->phase    = SERVO_LIMRUN_PH_ASK_MOVE;
+    r->phase_ms = now_ms;
+}
+
+/**
+ * @brief The step of the phases beside the searches and the sessions: the
+ *        first move, the two asks, the center run.
+ *
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ * @param in     What the caller knows.
+ */
+static void ask_step(servo_limrun_t *r, uint32_t now_ms,
+                     const servo_limrun_in_t *in)
+{
+    if (r->phase != SERVO_LIMRUN_PH_ASK_SERVO && !in->live) {
+        servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
+    } else if (r->phase == SERVO_LIMRUN_PH_FIRST) {
+        first_step(r, now_ms, in);
+    } else if (r->phase == SERVO_LIMRUN_PH_CENTER) {
+        if (!servo_ramp_moving(&r->ramp)
+            && due(now_ms, r->phase_ms, SERVO_CENTER_MAX_MS)) {
+            limrun_abort_why(r, SERVO_LIMRUN_WHY_NOT_AT_REST, now_ms);
+        }
+    } else if (servo_ask_late(&r->ask, now_ms)) {
+        servo_limrun_abort(r, SERVO_TEST_AB_NO_ANSWER, now_ms);
+    }
+}
+
 void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                        const servo_limrun_in_t *in, servo_limrun_do_t *out)
 {
@@ -1325,7 +1201,7 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
             if (!in->live) {
                 servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
             } else if (due(now_ms, r->search_ms, SERVO_LIMRUN_SEARCH_MS)) {
-                abort_why(r, SERVO_LIMRUN_WHY_SEARCH_LONG, now_ms);
+                limrun_abort_why(r, SERVO_LIMRUN_WHY_SEARCH_LONG, now_ms);
             }
             break;
         case SERVO_LIMRUN_PH_SAFE:
@@ -1344,15 +1220,21 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                 r->phase_ms = now_ms;
                 r->pend.connect = true;
             } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
-                abort_why(r, SERVO_LIMRUN_WHY_BENCH, now_ms);
+                limrun_abort_why(r, SERVO_LIMRUN_WHY_BENCH, now_ms);
             }
             break;
         case SERVO_LIMRUN_PH_CONNECT:
         case SERVO_LIMRUN_PH_WRITE:
         case SERVO_LIMRUN_PH_LEAVE:
             if (due(now_ms, r->phase_ms, SERVO_LIMRUN_PROG_MS)) {
-                abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
+                limrun_abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
             }
+            break;
+        case SERVO_LIMRUN_PH_FIRST:
+        case SERVO_LIMRUN_PH_ASK_MOVE:
+        case SERVO_LIMRUN_PH_ASK_SERVO:
+        case SERVO_LIMRUN_PH_CENTER:
+            ask_step(r, now_ms, in);
             break;
         case SERVO_LIMRUN_PH_RETURN:
             if (!in->live) {
@@ -1377,7 +1259,7 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                                  SERVO_LIMRUN_PH_PROBE, now_ms);
                 }
             } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
-                abort_why(r, SERVO_LIMRUN_WHY_BENCH, now_ms);
+                limrun_abort_why(r, SERVO_LIMRUN_WHY_BENCH, now_ms);
             }
             break;
         default:

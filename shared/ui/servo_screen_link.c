@@ -830,6 +830,15 @@ void servo_screen_set_node_axis(uint8_t axis, bool neg)
     s.nod_neg  = neg;
 }
 
+void servo_screen_set_node_axes(bool valid, const float deg[2])
+{
+    s.nod_axes = valid && deg != NULL;
+    if (s.nod_axes) {
+        s.nod_deg[0] = deg[0];
+        s.nod_deg[1] = deg[1];
+    }
+}
+
 void servo_screen_set_node_zero(uint32_t gen)
 {
     s.nod_zero_gen = gen;

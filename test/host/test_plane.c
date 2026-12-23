@@ -722,7 +722,11 @@ TEST_CASE(goals_are_held_to_rudder_autos_ranges)
         plane_goals_t g;
         plane_err_t   want;
     } k[] = {
-        { { { 3u, 3u }, 0u, 1u, 0u },       PLANE_OK },
+        { { { 5u, 5u }, 0u, 1u, 0u },       PLANE_OK },
+        { { { 4u, 5u }, 0u, 1u, 0u },       PLANE_ERR_THROW },
+        { { { 200u, 200u }, 10u, 5u, 10u }, PLANE_OK },
+        { { { 200u, 200u }, 10u, 5u, 9u },  PLANE_ERR_LENGTH },
+        { { { 200u, 200u }, 10u, 5u, 1u },  PLANE_ERR_LENGTH },
         { { { 900u, 900u }, 50u, 50u, 0u }, PLANE_OK },
         { { { 200u, 200u }, 10u, 5u, 500u }, PLANE_OK },
         { { { 200u, 200u }, 10u, 5u, 501u }, PLANE_ERR_LENGTH },
@@ -734,13 +738,22 @@ TEST_CASE(goals_are_held_to_rudder_autos_ranges)
         { { { 200u, 200u }, 10u, 0u, 0u },  PLANE_ERR_TOLERANCE },
         { { { 200u, 200u }, 10u, 51u, 0u }, PLANE_ERR_TOLERANCE },
         { { { 10u, 200u }, 10u, 5u, 0u },   PLANE_ERR_THROW_SMALL },
-        { { { 200u, 1u }, 10u, 5u, 0u },    PLANE_ERR_THROW_SMALL },
+        { { { 200u, 9u }, 10u, 5u, 0u },    PLANE_ERR_THROW_SMALL },
     };
     plane_t p = fresh(PLANE_GLIDER);
     const plane_t was = p;
 
-    CHECK_FEQ(settings_def(SET_RUDDER_LEN_MM)->max,
-              (float)PLANE_LENGTH_MAX_MM);
+    /* The settings a run takes them through have the same ranges. */
+    CHECK(settings_lendable(SET_RUDDER_LEN_MM, (float)PLANE_LENGTH_MIN_MM));
+    CHECK(settings_lendable(SET_RUDDER_LEN_MM, (float)PLANE_LENGTH_MAX_MM));
+    CHECK(!settings_lendable(SET_RUDDER_LEN_MM,
+                             (float)PLANE_LENGTH_MAX_MM + 1.0f));
+    CHECK(settings_lendable(SET_RUDDER_DEFL_LO,
+                            (float)PLANE_THROW_MIN_DDEG / 10.0f));
+    CHECK(!settings_lendable(SET_RUDDER_DEFL_HI,
+                             (float)(PLANE_THROW_MIN_DDEG - 1u) / 10.0f));
+    CHECK(settings_lendable(SET_RUDDER_DEFL_HI,
+                            (float)PLANE_THROW_MAX_DDEG / 10.0f));
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         CHECK_EQ(plane_goals_check(&k[i].g), k[i].want);
         if (k[i].want != PLANE_OK) {
@@ -755,7 +768,7 @@ TEST_CASE(goals_the_plane_takes_start_a_rudder_auto)
 {
     static servo_rauto_t run;
     static const plane_goals_t k[] = {
-        { { 3u, 3u }, 0u, 1u, 0u }, { { 900u, 900u }, 50u, 50u, 0u },
+        { { 5u, 5u }, 0u, 1u, 0u }, { { 900u, 900u }, 50u, 50u, 0u },
         { { 101u, 101u }, 7u, 50u, 0u }, { { 11u, 11u }, 7u, 5u, 0u },
     };
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {

@@ -21,7 +21,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "servo_limrun.h"
+#include "servo_rudder_auto.h"
 #include "servo_run.h"
+#include "servo_start_seq.h"
+#include "srvn_test.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -140,7 +144,90 @@ void svs_row_amber_value(char *b, size_t n, bool arm, bool supply);
  */
 bool svs_row_supply_fix(uint8_t st, const char *why);
 
+/* --- the asks, servo_run_ask.c --------------------------------------------- */
+
+/** @brief The family a run of @p c connects as first.
+ *  @param c the configuration  @return servo_limrun_family_t */
+uint8_t svs_run_family_first(const servo_run_cfg_t *c);
+/** @brief What a run of @p c asks, and the families it tries.
+ *  @param c the configuration; NULL for a run without one
+ *  @param a receives it */
+void svs_run_asks(const servo_run_cfg_t *c, servo_ask_cfg_t *a);
+/** @brief RUDDER AUTO's answer, acted on now.  @param kind the ask
+ *  @param go_on false ends the run  @return whether it was waiting */
+bool rauto_answer(servo_ask_kind_t kind, bool go_on);
+/** @brief LIMIT RUN's, as rauto_answer().  @param kind the ask
+ *  @param go_on false ends the run  @return whether it was waiting */
+bool lim_answer(servo_ask_kind_t kind, bool go_on);
+
+/* --- the servo as the run left it, servo_limit_seam.c ---------------------- */
+
+/** @brief The programmer goes over to family @p fam where a run tries the
+ *         next one: the one before it ends, the next begins.
+ *  @param had the family begun; becomes the run's  @param fam the run's now */
+void lim_seam_turn(uint8_t *had, uint8_t fam);
+/** @brief Whether the programmer of family @p fam holds the port: an idle
+ *         session that lost it shows no error of its own.  True on a servo
+ *         node port, whose guard watches the session.
+ *  @param fam servo_limrun_family_t  @return true while it does */
+bool lim_seam_holds(uint8_t fam);
+/** @brief The warning before a LIMIT RUN that reads the family: PULSE MIN
+ *         and MAX leave out the pulses of a family it tries after the
+ *         first, and a servo of it ends the run after its read.  No refusal:
+ *         the servo may be of the first.  servo_run_ask.c.
+ *  @return the text, valid until the next call; NULL for none */
+const char *svs_run_warn_family(void);
+/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits,
+ *         servo_run_ask.c.  @return true while it does */
+bool svs_asks_servo(void);
+/** @brief A run starts: no servo is read yet, whether or not it reads
+ *         one. */
+void lim_seam_fresh(void);
+/** @brief The servo the last run started read, or read back, last.
+ *  @param out receives it; its values not known after a write no read-back
+ *         answered */
+void lim_seam_ident(servo_ident_t *out);
+
+/* --- the result, servo_run_result.c ---------------------------------------- */
+
+/** @brief The code of an end servo_test_abort_t names.
+ *  @param why it  @param by_person a STOP was pressed, not raised
+ *  @return the code */
+servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person);
+/** @brief The code of LIMIT RUN's reason.
+ *  @param why it  @param test its servo_test_abort_t
+ *  @param by_person as svs_code_abort()  @return the code */
+servo_run_code_t svs_code_limit(servo_limrun_why_t why,
+                                servo_test_abort_t test, bool by_person);
+/** @brief The code of RUDDER AUTO's reason.
+ *  @param why it  @param test its servo_test_abort_t
+ *  @param by_person as svs_code_abort()  @return the code */
+servo_run_code_t svs_code_rauto(servo_rauto_why_t why,
+                                servo_test_abort_t test, bool by_person);
+/** @brief The code of SERVO NODE > TEST's end.
+ *  @param end it  @param by_person as svs_code_abort()
+ *  @return the code */
+servo_run_code_t svs_code_node(snt_end_t end, bool by_person);
+/** @brief The code of a start that came to no run.
+ *  @param q the start's steps  @param stop what ended them where they were
+ *         stopped  @param by_person as svs_code_abort()
+ *  @return the code */
+servo_run_code_t svs_code_start(const servo_seq_t *q, servo_test_abort_t stop,
+                                bool by_person);
+/**
+ * @brief The result of a run that went: verdict, reason, code, values, servo
+ *        and files.
+ * @param kind the run  @param node_test it is TEST on a servo node port
+ * @param by_person its STOP was pressed  @param o receives it, cleared
+ */
+void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
+                     servo_run_result_t *o);
+
 /* --- the interface, servo_run.c ------------------------------------------- */
+
+/** @brief The configuration in force.
+ *  @return it; NULL without one, and once it is released */
+const servo_run_cfg_t *svs_run_cfg(void);
 
 /** @brief The screen's reset(): no configuration, the settings their own. */
 void svs_run_reset(void);

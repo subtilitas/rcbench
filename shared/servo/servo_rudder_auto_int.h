@@ -1,8 +1,9 @@
 /**
  * @file
- * @brief What servo_rudder_auto.c and servo_rudder_auto_verify.c share and
- *        nothing else reads: the run's end, its tolerance and the verify
- *        pass's two steps.
+ * @brief What servo_rudder_auto.c, servo_rudder_auto_prog.c and
+ *        servo_rudder_auto_verify.c share and nothing else reads: the run's
+ *        end, its tolerance, the way into a session and the verify pass's
+ *        two steps.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -155,3 +156,36 @@ void rauto_searched(servo_rauto_t *r, uint32_t now_ms);
  * @param now_ms Time, ms.
  */
 void rauto_verify_take(servo_rauto_t *r, float deg, uint32_t now_ms);
+
+/**
+ * @brief The phases that hold the programmer.
+ * @param ph The phase.
+ * @return true for READ, ASK_SERVO, CONNECT, WRITE and LEAVE.
+ */
+bool rauto_prog_phase(servo_rauto_phase_t ph);
+
+/**
+ * @brief End the run as FAIL.
+ * @param r      Run state.
+ * @param why    Reason.
+ * @param now_ms Time, ms.
+ */
+void rauto_fail(servo_rauto_t *r, servo_rauto_why_t why, uint32_t now_ms);
+
+/**
+ * @brief End the run as ABORTED.
+ * @param r      Run state.
+ * @param why    Reason.
+ * @param now_ms Time, ms.
+ */
+void rauto_abort_why(servo_rauto_t *r, servo_rauto_why_t why,
+                     uint32_t now_ms);
+
+/**
+ * @brief A session next: the servo to PULSE CENTER by the ramp, SAFE asked
+ *        once it was held there for SERVO_LIMRUN_RETURN_MS
+ *        (servo_rauto_step()).
+ * @param r      Run state.
+ * @param now_ms Time, ms.
+ */
+void rauto_go_safe(servo_rauto_t *r, uint32_t now_ms);

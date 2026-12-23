@@ -15,8 +15,8 @@ servo_3,20.2,10.2,12,0.7,40
 servo_4,20.3,10.3,13,0.8,60
 position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
 servo_1,,GOLD-00000,P1,,x,+,up,open,
-servo_2,,GOLD-00001,P2,4.9,y,+,up,passed,automatic test_001.csv
-servo_3,,GOLD-00002,P3,5.0,x,-,up,failed,automatic test_002.csv
+servo_2,,GOLD-00001,P2,6.0,y,+,up,passed,automatic test_001.csv
+servo_3,,GOLD-00002,P3,7.4,x,-,up,failed,automatic test_002.csv
 servo_4,,GOLD-00003,P4,,y,-,up,skipped,automatic test_003.csv
 end
-checksum,6C7CDC12
+checksum,57D9B85E

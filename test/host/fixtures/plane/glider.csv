@@ -21,20 +21,20 @@ airbrakes,20.2,10.2,12,0.7,40
 vtail,20.3,10.3,13,0.8,60
 position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
 aileron_l1,,GOLD-00000,S1,,x,+,up,open,
-aileron_l2,,GOLD-00001,S2,4.9,y,+,up,passed,rudder auto_001.csv
-flap_l1,,GOLD-00002,S3,5.0,x,-,up,failed,rudder auto_002.csv
+aileron_l2,,GOLD-00001,S2,6.0,y,+,up,passed,rudder auto_001.csv
+flap_l1,,GOLD-00002,S3,7.4,x,-,up,failed,rudder auto_002.csv
 flap_l2,,GOLD-00003,S4,,y,-,up,skipped,rudder auto_003.csv
-airbrake_l,,GOLD-00004,S5,5.2,x,+,down,open,
-airbrake_r,,GOLD-00005,S6,5.3,y,+,down,passed,rudder auto_005.csv
+airbrake_l,,GOLD-00004,S5,4.8,x,+,down,open,
+airbrake_r,,GOLD-00005,S6,6.0,y,+,down,passed,rudder auto_005.csv
 flap_r2,,GOLD-00006,S7,,x,-,down,failed,rudder auto_006.csv
-flap_r1,,GOLD-00007,S8,5.5,y,-,down,skipped,rudder auto_007.csv
-aileron_r2,,GOLD-00008,S9,5.6,x,+,up,open,
+flap_r1,,GOLD-00007,S8,8.4,y,-,down,skipped,rudder auto_007.csv
+aileron_r2,,GOLD-00008,S9,4.8,x,+,up,open,
 aileron_r1,,GOLD-00009,,,y,+,up,passed,rudder auto_009.csv
-vtail_l,,GOLD-00010,,5.8,x,-,up,failed,rudder auto_010.csv
-vtail_r,,GOLD-00011,,5.9,y,-,up,skipped,rudder auto_011.csv
+vtail_l,,GOLD-00010,,7.4,x,-,up,failed,rudder auto_010.csv
+vtail_r,,GOLD-00011,,8.4,y,-,up,skipped,rudder auto_011.csv
 other_1,own name 12,GOLD-00012,,,,,,open,
-other_2,own name 13,GOLD-00013,,6.1,,,,passed,rudder auto_013.csv
-other_3,own name 14,GOLD-00014,,6.2,,,,failed,rudder auto_014.csv
+other_2,own name 13,GOLD-00013,,6.0,,,,passed,rudder auto_013.csv
+other_3,own name 14,GOLD-00014,,7.4,,,,failed,rudder auto_014.csv
 other_4,own name 15,GOLD-00015,,,,,,skipped,rudder auto_015.csv
 end
-checksum,F395C72E
+checksum,0B8D88B4

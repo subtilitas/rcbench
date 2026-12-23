@@ -142,7 +142,8 @@ bool snr_start(snr_t *r, unsigned port, uint16_t stall_ma, uint32_t stall_ms,
 /**
  * @brief The run ends: the stall rule ended, and for every end but DONE
  *        SAFE, the port OFF and the rail OFF.
- *        Every end but the operator's (USER), the panel's STOP and DONE
+ *        Every end but the operator's (USER), the panel's STOP, a SAFE or
+ *        an OFF of the rail or port while an ask waits, and DONE
  *        is an error, as servo_test_abort_error() classes its abort, and
  *        so is ENGINE, the run's own engine's error: the panel latches
  *        STOP for it and shows the run's alert.
@@ -295,6 +296,38 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
     return n;
 }
 
+/**
+ * @brief What ends the run while the comparison's ask waits: the node is
+ *        SAFE there, so leaving ARMED tells nothing.
+ * @param r  The run.  @param in What it watches; a view that is up.
+ * @return the end, SNR_END_NONE for none
+ */
+static snr_end_t ask_watch(snr_t *r, const snr_in_t *in)
+{
+    const srv_view_t *v = in->v;
+    if (!in->ask) {
+        r->asked = false;
+        return SNR_END_NONE;
+    }
+    if (!r->asked) {
+        r->asked   = true;
+        r->safe0   = v->safe_asks;
+        r->errs0   = v->node_errs;
+        r->powered = false;
+    }
+    const bool on = (v->f.flags & RCNODE_SF_RAIL) != 0u
+                    && (v->f.port_on & (1u << (r->port - 1u))) != 0u;
+    r->powered = r->powered || on;
+    if (v->node_errs != r->errs0
+        || (v->f.flags & RCNODE_SF_IOMCU_LOST) != 0u) {
+        return SNR_END_NODE;
+    }
+    if (v->safe_asks != r->safe0) {
+        return SNR_END_SAFE;
+    }
+    return r->powered && !on ? SNR_END_RAIL : SNR_END_NONE;
+}
+
 snr_end_t snr_watch(snr_t *r, const snr_in_t *in, uint32_t now_ms)
 {
     if (r == NULL || !r->on) {
@@ -323,6 +356,11 @@ snr_end_t snr_watch(snr_t *r, const snr_in_t *in, uint32_t now_ms)
         finish(r, SNR_END_STREAM);
     } else if (in->expect_armed && v->f.arm != RCNODE_SRV_ARMED) {
         finish(r, SNR_END_LEFT);
+    } else {
+        const snr_end_t end = ask_watch(r, in);
+        if (end != SNR_END_NONE) {
+            finish(r, end);
+        }
     }
     return r->on ? SNR_END_NONE : (snr_end_t)r->end;
 }
@@ -340,6 +378,9 @@ servo_test_abort_t snr_abort_of(snr_end_t end)
     case SNR_END_STALL_P: return SERVO_TEST_AB_STALL;
     case SNR_END_SESSION: return SERVO_TEST_AB_SNODE_SESSION;
     case SNR_END_TRIP:    return SERVO_TEST_AB_TRIPPED;
+    case SNR_END_SAFE:    return SERVO_TEST_AB_SNODE_SAFE;
+    case SNR_END_NODE:    return SERVO_TEST_AB_SNODE_ERROR;
+    case SNR_END_RAIL:    return SERVO_TEST_AB_SUPPLY_OFF;
     default:              return SERVO_TEST_AB_NONE;
     }
 }

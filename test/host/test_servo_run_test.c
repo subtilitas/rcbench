@@ -307,7 +307,10 @@ TEST_CASE(test_ends_safe_from_every_phase)
             servo_run_result_t r;
             if (f != F_RELEASE && f != F_ASLEEP && f != F_ANGLE) {
                 CHECK(servo_run_result(&r));
-                CHECK_EQ(r.verdict, SERVO_RUN_V_ABORTED);
+                CHECK_EQ(r.verdict, f == F_TAP ? SERVO_RUN_V_STOPPED
+                                               : SERVO_RUN_V_ABORTED);
+                CHECK(f == F_TAP ? r.code == SERVO_RUN_C_STOP
+                                 : r.code >= SERVO_RUN_C_FAULTS);
                 CHECK(r.why[0] != '\0');
             }
             hl_asleep = false;

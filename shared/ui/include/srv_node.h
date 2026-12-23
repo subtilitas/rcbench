@@ -298,6 +298,9 @@ typedef struct {
     bool     lim_fresh;    /**< an RCNODE_T_SRV_LIM within SRV_LIM_STALE_MS */
     rcnode_srv_lim_t lim;  /**< the last one, while fresh; zeros else */
     uint32_t trips;        /**< rail trips seen on the frames, counted */
+    uint32_t node_errs;    /**< frames with a STOP, a lost KEEPALIVE, a lost
+                                IOmcu or a stall stop, counted */
+    uint32_t safe_asks;    /**< SAFE asked of the node, counted */
     uint32_t cmd_gaps;     /**< commands an ARMED node did not take, counted */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */
     bool     bond_held;    /**< srv_node_bond_held(): the last frame, however
@@ -417,6 +420,7 @@ typedef struct {
     rcnode_srv_lim_t lim;    /**< the last RCNODE_T_SRV_LIM */
     uint32_t     lim_ms;     /**< its arrival */
     uint32_t     trips;      /**< rail trips seen on the frames, counted */
+    uint32_t     node_errs;  /**< srv_view_t's */
     bool         stall_due;  /**< RCNODE_OP_SRV_STALL owed */
     uint16_t     stall_mask; /**< its channels; 0 ends the rule */
     uint16_t     stall_ma;   /**< its threshold, mA */

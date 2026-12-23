@@ -11,6 +11,7 @@
 
 #include "settings_int.h"
 
+#include "servo_range.h"
 #include "settings_opts.h"
 
 /** @brief An enum row's options: list @p name of ui_text.def
@@ -537,8 +538,8 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
      */
     [SET_RUDDER_LEN_MM] = {
         "rud_len_mm", "mm",
-        SET_CAT_SERVO, SET_TYPE_FLOAT, 0.0f, 500.0f, 1.0f, 0.0f, NULL, 0,
-        10.0f },
+        SET_CAT_SERVO, SET_TYPE_FLOAT, 0.0f, SERVO_RANGE_LENGTH_MAX_MM, 1.0f,
+        0.0f, NULL, 0, SERVO_RANGE_LENGTH_MIN_MM },
     /*
      * The Bluetooth IMU (imu_ctl.h, docs/IMU.md): a WitMotion BWT901CL
      * over Bluetooth LE through the board's ESP32-C6.  ON starts Bluetooth
@@ -588,10 +589,12 @@ const setting_def_t settings_schema[SETTING_COUNT] = {
      */
     [SET_RUDDER_DEFL_LO] = {
         "rud_defl_lo", "°",
-        SET_CAT_SERVO, SET_TYPE_FLOAT, 0.5f, 90.0f, 0.5f, 20.0f, NULL, 0 },
+        SET_CAT_SERVO, SET_TYPE_FLOAT, SERVO_RANGE_THROW_MIN_DDEG / 10.0f,
+        SERVO_RANGE_THROW_MAX_DDEG / 10.0f, 0.5f, 20.0f, NULL, 0 },
     [SET_RUDDER_DEFL_HI] = {
         "rud_defl_hi", "°",
-        SET_CAT_SERVO, SET_TYPE_FLOAT, 0.5f, 90.0f, 0.5f, 20.0f, NULL, 0 },
+        SET_CAT_SERVO, SET_TYPE_FLOAT, SERVO_RANGE_THROW_MIN_DDEG / 10.0f,
+        SERVO_RANGE_THROW_MAX_DDEG / 10.0f, 0.5f, 20.0f, NULL, 0 },
     [SET_RUDDER_MARGIN] = {
         "rud_margin", "%",
         SET_CAT_SERVO, SET_TYPE_INT, 0, 50, 1, 10, NULL, 0 },

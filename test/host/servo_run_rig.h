@@ -89,7 +89,7 @@ static inline int hl_refusals(bool say)
     for (size_t i = 0; i < n; ++i) {
         CHECK(w[i].why != NULL && w[i].why[0] != '\0');
         CHECK(w[i].part != NULL);
-        if (!w[i].by_start) {
+        if (!w[i].by_start && !w[i].warn) {
             if (say) {
                 printf("refused: %s: %s\n", w[i].part, w[i].why);
             }
