@@ -1267,6 +1267,11 @@ typedef enum {
      *
      * Set-ups written over the link are taken and run from RAM, and are gone at
      * the next restart.  Set while it lasts, which is until a restart.
+     *
+     * Set as well after a save that failed: the flash did not hold what was
+     * written, OUT_STORE_TRIES (3) times (out_store_verify.h).  The set-up
+     * runs from RAM, a restart brings back the one saved before it, and the
+     * bit goes with the next save that is good.
      */
     LINK_FAULT_STORE_OFF     = 1u << 6,
     /**

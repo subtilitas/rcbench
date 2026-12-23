@@ -34,8 +34,8 @@
 extern "C" {
 #endif
 
-/* iomcu_can.c: CAN through the XL2515; can_start(), can_service() and
- * can_drain() are in iomcu.h. */
+/* iomcu_can.c: CAN through the XL2515; can_start(), can_service(),
+ * can_recover() and can_drain() are in iomcu.h. */
 /**
  * @brief STATUS registers 6 and 7 on CAN: the controller's receive and
  * transmit error counters, 0 to 255.
@@ -137,6 +137,23 @@ static inline void iomcu_link_service(uint32_t now)
     uart_link_service(now);
 #else
     can_service(now);
+#endif
+}
+
+/**
+ * @brief Bring a transport that stopped working up again, one step a pass;
+ * waits for nothing.  On the UART nothing: it has no set-up to lose.
+ *
+ * @param now The pass's clock in ms, iomcu_link_service()'s.
+ * @param driven An output is driven: the transport is left alone.
+ */
+static inline void iomcu_link_recover(uint32_t now, bool driven)
+{
+#if defined(IOMCU_LINK_UART) && IOMCU_LINK_UART
+    (void)now;
+    (void)driven;
+#else
+    can_recover(now, driven);
 #endif
 }
 

@@ -63,7 +63,7 @@ _STORE = ("the store's line; a flash window of about 19ms comes before it, "
           "drives")
 _SPI = ("the CAN controller's SPI at 10MHz (IOMCU_CAN_SPI_HZ), this end the "
         "master: a transfer clocks its own bytes and waits for no peer; the "
-        "longest is 2 bytes of header and 13 of a frame, 12us of clock")
+        "longest is 2 bytes of header and 14 of a frame, 13us of clock")
 _LOCK = ("the hand-over's spin lock between the two cores: each holder "
          "copies one structure with interrupts off and waits for nothing "
          "inside it, so a flash window never parks core 1 with the lock held")
@@ -84,6 +84,10 @@ ALLOWED = (
      "rcbench-iomcu: outputs saved", _STORE),
     ("firmware/iomcu/src/main.c", "main", "print",
      "rcbench-iomcu: output store window", _STORE),
+    ("firmware/iomcu/src/main.c", "main", "print",
+     "rcbench-iomcu: output store read back", _STORE),
+    ("firmware/iomcu/src/main.c", "main", "print",
+     "rcbench-iomcu: outputs NOT saved", _STORE),
     ("firmware/iomcu/src/iomcu_can.c", "can_start", "print",
      "rcbench-iomcu: CAN %s at", "the boot line, before the main loop"),
     ("firmware/iomcu/src/iomcu_can.c", "can_start", "print",
@@ -135,8 +139,8 @@ ALLOWED = (
     ("firmware/iomcu/src/xl2515.c", "xl2515_init", "sleep", None,
      "boot: the controller's reset and mode change, 11ms, before the main "
      "loop"),
-    ("firmware/iomcu/src/xl2515.c", "xl2515_init", "block",
-     "spi_write_blocking", "boot: the controller's reset command, 1 byte"),
+    ("firmware/iomcu/src/xl2515.c", "xl2515_reset", "block",
+     "spi_write_blocking", _SPI),
     ("firmware/iomcu/src/xl2515.c", "write_regs", "block",
      "spi_write_blocking", _SPI),
     ("firmware/iomcu/src/xl2515.c", "read_regs", "block", "spi_", _SPI),
