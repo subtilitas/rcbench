@@ -50,6 +50,71 @@ TEST_CASE(the_servo_goes_to_the_center_by_the_ramp_rests_and_all_goes_off)
     }
 }
 
+/* A steady current is no proof of a servo at its center: none is an empty
+ * port, a high one a servo held against something. */
+TEST_CASE(an_empty_port_and_a_blocked_servo_are_no_center)
+{
+    static const struct {
+        int                 ma;         /* the rail's current, steady */
+        servo_limrun_why_t  why;
+    } t[] = {
+        { 0, SERVO_LIMRUN_WHY_NOT_SEEN },
+        { 2, SERVO_LIMRUN_WHY_NOT_SEEN },
+        { SERVO_CENTER_SEEN_MA - 1, SERVO_LIMRUN_WHY_NOT_SEEN },
+        { SERVO_CENTER_SEEN_MA, SERVO_LIMRUN_WHY_NONE },
+        { SERVO_CENTER_LOADED_MA, SERVO_LIMRUN_WHY_NONE },
+        { SERVO_CENTER_LOADED_MA + 1, SERVO_LIMRUN_WHY_LOADED },
+        { 950, SERVO_LIMRUN_WHY_LOADED },
+        { -950, SERVO_LIMRUN_WHY_LOADED },     /* the shunt reversed */
+    };
+    for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
+        center_rig(1250u);
+        g.fixed = true;
+        g.extra_ma = t[i].ma;
+        CHECK(start());
+        run_for(10000u);
+        CHECK_EQ(g.run.why, t[i].why);
+        CHECK_EQ(g.run.verdict, t[i].why == SERVO_LIMRUN_WHY_NONE
+                                    ? SERVO_LIMRUN_FOUND : SERVO_LIMRUN_FAIL);
+        CHECK(g.run.rested);
+        CHECK_EQ(g.run.center_ma[0], abs(t[i].ma));
+        CHECK_EQ(g.run.center_ma[1], abs(t[i].ma));
+        idle_for(500u);
+        CHECK_EQ(g.offs, 1u);
+        CHECK(g.released);
+        CHECK(!g.live);
+    }
+    /* Seen on the way and quiet at rest: a servo. */
+    center_rig(1250u);
+    g.fixed = true;
+    CHECK(start());
+    g.extra_ma = 300;
+    idle_for(200u);
+    g.extra_ma = 4;
+    run_for(10000u);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FOUND);
+    CHECK(g.run.center_ma[0] > 250);
+    CHECK_EQ(g.run.center_ma[1], 4);
+}
+
+/* The band is 100mA: a servo that sways by 120mA is not at rest. */
+TEST_CASE(a_servo_that_sways_by_more_than_100ma_does_not_rest)
+{
+    for (int sway = 90; sway <= 120; sway += 30) {
+        center_rig(CENTER);
+        g.fixed = true;
+        CHECK(start());
+        while (servo_limrun_running(&g.run)) {
+            g.extra_ma = 30 + (((g.now - g.t0) / 50u) % 2u == 0u ? sway : 0);
+            tick();
+        }
+        CHECK_EQ(g.run.why, sway > SERVO_CENTER_REST_MA
+                                ? SERVO_LIMRUN_WHY_NOT_AT_REST
+                                : SERVO_LIMRUN_WHY_NONE);
+        CHECK_EQ(g.run.rested, sway <= SERVO_CENTER_REST_MA);
+    }
+}
+
 TEST_CASE(a_servo_that_does_not_rest_ends_as_an_error_after_5s)
 {
     center_rig(CENTER);
@@ -114,6 +179,8 @@ TEST_CASE(a_center_run_reads_nothing_and_asks_nothing)
 int main(void)
 {
     RUN(the_servo_goes_to_the_center_by_the_ramp_rests_and_all_goes_off);
+    RUN(an_empty_port_and_a_blocked_servo_are_no_center);
+    RUN(a_servo_that_sways_by_more_than_100ma_does_not_rest);
     RUN(a_servo_that_does_not_rest_ends_as_an_error_after_5s);
     RUN(a_stop_and_every_error_end_it_at_once_and_it_is_no_center);
     RUN(a_center_run_reads_nothing_and_asks_nothing);

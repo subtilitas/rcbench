@@ -51,6 +51,8 @@ static struct {
     unsigned offs;          /* the supply's OFF taken */
     uint32_t win_end, win_no;
     float sum;
+    bool fixed;             /* the meter reads fixed_a, whatever is on it */
+    float fixed_a;
     unsigned n;
     unsigned disarms, arms, dropped;
     unsigned opens_csv, opens_txt, ends;
@@ -362,6 +364,7 @@ static inline void ra_ms(uint32_t ms)
          * the suites keep the model's levels. */
         amps = ra_video_amps(amps);
 #endif
+        amps = ra.fixed ? ra.fixed_a : amps;
         ra.sum += amps;
         ra.n++;
         const bool feed = ra_rail_on();

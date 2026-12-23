@@ -15038,6 +15038,12 @@ UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_AT_REST,
 UI_SERVO_TEXT(SERVO_STR_START_CENTER_RUNS,
     "CENTER IS RUNNING",
     "ZENTRIEREN LÄUFT")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_SEEN,
+    "no servo's current seen",
+    "kein Strom eines Servos")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
+    "blocked or loaded at rest",
+    "in Ruhe blockiert oder belastet")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the

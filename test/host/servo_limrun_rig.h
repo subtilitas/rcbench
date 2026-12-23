@@ -94,6 +94,7 @@ typedef struct {
     int16_t mx, mn;
     unsigned n;
     int extra_ma;                /* added to every sample                 */
+    bool fixed;                  /* every sample is extra_ma alone        */
     uint8_t clip;
     uint16_t rail_mv;
     bool no_volt;                /* windows without the rail voltage      */
@@ -391,7 +392,7 @@ static inline void meter(void)
     float a = g.off   ? 0.0f
             : g.live  ? servo_sim_step(&g.servo, horn_cmd(), g.now)
                       : 0.02f;
-    int ma = (int)lroundf(a * 1000.0f) + g.extra_ma;
+    int ma = (g.fixed ? 0 : (int)lroundf(a * 1000.0f)) + g.extra_ma;
     if (ma > INT16_MAX) {
         ma = INT16_MAX;
     }

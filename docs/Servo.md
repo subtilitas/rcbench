@@ -3629,7 +3629,14 @@ yet.
   at most 500us in 1s, and holds it there until the current stays within 100mA for
   500ms, 1000ms after the ramp at the earliest. Then every output goes off
   and the bench goes SAFE. A servo not at rest in 5s ends the run with
-  every output off. CENTER runs at 5.0V, reads no servo and writes no file.
+  every output off. The result holds two currents, each the mean of 50ms windows:
+  the highest one, the ramp included, and the one at rest. A highest
+  current under 20mA ends CENTER as FAIL, no servo seen: the least current a
+  movement is told by. A servo that stood at PULSE CENTER and holds with
+  less ends the same way. A current at rest over 150mA ends it as FAIL, blocked
+  or loaded at rest. That is the rise over the free current at which LIMIT RUN sees a
+  bind, counted from 0. The limits 100mA and 150mA are chosen, not
+  measured. CENTER runs at 5.0V, reads no servo and writes no file.
 - RUDDER AUTO and LIMIT RUN can ask after a first move, before anything is
   written: the servo goes from PULSE CENTER 20% of the way to PULSE MAX, 100us
   at most, stays there, and the change of the angle is given, with the
@@ -3731,6 +3738,8 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 316 | `SERVO_RUN_C_VERIFY` | a last measure off its goal |
 | 317 | `SERVO_RUN_C_STOP_SHORT` | a mechanical stop short of the throw |
 | 318 | `SERVO_RUN_C_LIMITS` | TEST: a limit of its report exceeded |
+| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest |
+| 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

@@ -105,6 +105,8 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
         [SERVO_LIMRUN_WHY_NOT_HITEC]      = SERVO_RUN_C_NO_SERVO,
         [SERVO_LIMRUN_WHY_NOT_STILL]      = SERVO_RUN_C_NOT_STILL,
         [SERVO_LIMRUN_WHY_NOT_AT_REST]    = SERVO_RUN_C_NOT_AT_REST,
+        [SERVO_LIMRUN_WHY_NOT_SEEN]       = SERVO_RUN_C_NOT_SEEN,
+        [SERVO_LIMRUN_WHY_LOADED]         = SERVO_RUN_C_LOADED,
     };
     if (why == SERVO_LIMRUN_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -303,6 +305,19 @@ static void limit_values(servo_run_values_t *v)
     }
 }
 
+/**
+ * @brief CENTER's currents, once the servo came to rest.
+ * @param v receives them
+ */
+static void center_values(servo_run_values_t *v)
+{
+    v->rest = s.lim.rested;
+    if (v->rest) {
+        v->peak_ma = (uint16_t)s.lim.center_ma[0];
+        v->hold_ma = (uint16_t)s.lim.center_ma[1];
+    }
+}
+
 /* ------------------------------------------------------ the end of a run */
 
 /**
@@ -441,7 +456,10 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         case SERVO_RUN_RAUTO: rauto_values(&o->values); break;
         case SERVO_RUN_LIMIT: limit_values(&o->values); break;
         case SERVO_RUN_TEST:  test_draw(&o->values); break;
-        default:              o->files = SERVO_RUN_F_NONE; break;
+        default:
+            center_values(&o->values);
+            o->files = SERVO_RUN_F_NONE;
+            break;
         }
         if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
             lim_seam_ident(&o->ident);

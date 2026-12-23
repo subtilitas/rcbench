@@ -185,8 +185,10 @@
  * servo is brought to PULSE CENTER by the ramp and held there (phase CENTER)
  * until it rests: SERVO_LIMRUN_RETURN_MS after the ramp's last pulse the
  * window means stay within SERVO_CENTER_REST_MA of each other for
- * SERVO_CENTER_REST_MS.  Then the run ends as FOUND, the output off and SAFE
- * asked in the same step.  Not at rest in SERVO_CENTER_MAX_MS it ends as
+ * SERVO_CENTER_REST_MS.  Then the run ends, the output off and SAFE asked in
+ * the same step: as FAIL where no current of a servo was seen
+ * (SERVO_CENTER_SEEN_MA) and where the servo rests with one over
+ * SERVO_CENTER_LOADED_MA, else as FOUND.  Not at rest in SERVO_CENTER_MAX_MS it ends as
  * ABORTED (SERVO_LIMRUN_WHY_NOT_AT_REST).  Every protection above holds.
  *
  * Pure: fed windows, the programmer's results and the clock, it moves
@@ -275,6 +277,18 @@ extern "C" {
  *         steps lie under it, a servo that travels draws more. */
 #define SERVO_CENTER_REST_MA      100
 #define SERVO_CENTER_REST_MS      500u  /**< ... for this long, ms */
+/** @brief The center run: a highest window mean under this, mA, on the way
+ *         and at rest, is no servo seen.  SERVO_MOVE_MIN_A, the least
+ *         current a movement is told by.  A servo that stood at PULSE
+ *         CENTER already and holds with less is not told from an empty
+ *         port. */
+#define SERVO_CENTER_SEEN_MA      20
+/** @brief The center run: a resting current over this, mA, is a servo
+ *         blocked or loaded at rest.  SERVO_LIMIT_KNEE_MARGIN_A, the rise
+ *         over the free current at which LIMIT RUN's search sees a bind,
+ *         counted from 0: the center run has no free current to compare
+ *         with.  Chosen, not measured. */
+#define SERVO_CENTER_LOADED_MA    150
 /** @brief The center run ends without a rest after this long from the ramp's
  *         last pulse, ms. */
 #define SERVO_CENTER_MAX_MS       5000u
@@ -496,6 +510,9 @@ typedef enum {
     SERVO_LIMRUN_WHY_NOT_HITEC,     /**< no Hitec servo read              */
     SERVO_LIMRUN_WHY_NOT_STILL,     /**< the first move: no still angle   */
     SERVO_LIMRUN_WHY_NOT_AT_REST,   /**< the center run: no rest          */
+    SERVO_LIMRUN_WHY_NOT_SEEN,      /**< the center run: no servo's current */
+    SERVO_LIMRUN_WHY_LOADED,        /**< the center run: a current at rest of
+                                         a servo blocked or loaded        */
     SERVO_LIMRUN_WHY_COUNT
 } servo_limrun_why_t;
 
@@ -659,6 +676,12 @@ typedef struct {
     bool     resting;       /**< PH_CENTER: rest_ma and rest_ms hold      */
     int32_t  rest_ma[2];    /**< the least and the most window mean since */
     uint32_t rest_ms;       /**< since when, ms                           */
+    int32_t  rest_sum;      /**< the sum of those window means, mA        */
+    uint16_t rest_n;        /**< how many                                 */
+    bool     rested;        /**< the center run came to rest              */
+    int32_t  center_ma[2];  /**< the center run: the highest window mean of
+                                 it; the mean of the windows at rest, 0
+                                 before the rest                          */
 } servo_limrun_t;
 
 /**

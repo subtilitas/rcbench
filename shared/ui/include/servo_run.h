@@ -362,6 +362,13 @@ typedef enum {
     SERVO_RUN_C_VERIFY = 316,     /**< a last measure off its goal        */
     SERVO_RUN_C_STOP_SHORT = 317, /**< a mechanical stop short of the throw */
     SERVO_RUN_C_LIMITS = 318,     /**< TEST: a limit of the report failed */
+    SERVO_RUN_C_NOT_SEEN = 319,   /**< CENTER: never SERVO_CENTER_SEEN_MA,
+                                       20mA: no servo, or one that stood at
+                                       PULSE CENTER and holds with less   */
+    SERVO_RUN_C_LOADED = 320,     /**< CENTER: at rest with more than
+                                       SERVO_CENTER_LOADED_MA, 150mA,
+                                       chosen, not measured: blocked, or
+                                       under a load                       */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */
@@ -386,9 +393,13 @@ typedef struct {
     uint16_t free_ma[2];    /**< the current of the free servo there, mA */
     uint16_t bind_ma[2];    /**< the current where it binds, mA; 0 free  */
     bool     draw;          /**< TEST: the highest of its steps          */
+    bool     rest;          /**< CENTER: the servo came to rest, whatever
+                                 the verdict; hold_ma and peak_ma        */
     uint16_t idle_ma;       /**< the idle current, mA                    */
-    uint16_t hold_ma;       /**< the holding current, mA                 */
-    uint16_t peak_ma;       /**< the highest reading, mA                 */
+    uint16_t hold_ma;       /**< the holding current, mA; CENTER: the mean of
+                                 the 50ms windows at rest                */
+    uint16_t peak_ma;       /**< the highest reading, mA; CENTER: the highest
+                                 mean of a 50ms window, the ramp included */
 } servo_run_values_t;
 
 /** @brief What a run asks (servo_ask.h). */

@@ -3866,7 +3866,15 @@ nutzt es keine Seite des Panels.
   höchstens 500us in 1s, auf PULS MITTE und hält ihn dort, bis der Strom 500ms lang innerhalb von
   100mA bleibt, frühestens 1000ms nach der Rampe. Dann gehen alle Ausgänge
   aus und der Prüfstand auf SAFE. Ein Servo, der in 5s nicht zur Ruhe kommt,
-  beendet den Lauf mit allen Ausgängen aus. CENTER läuft mit 5.0V, liest
+  beendet den Lauf mit allen Ausgängen aus. Das Ergebnis hält zwei Ströme,
+  jeder der Mittelwert von Fenstern zu 50ms: den höchsten, die Rampe eingeschlossen,
+  und den in Ruhe. Ein höchster Strom unter 20mA beendet CENTER als FAIL,
+  kein Servo zu sehen: Das ist der kleinste Strom, an dem eine Bewegung
+  erkannt wird. Ein Servo, der schon auf PULS MITTE stand und mit weniger
+  hält, endet ebenso. Ein Strom in Ruhe über 150mA beendet es als FAIL,
+  blockiert oder belastet. Um so viel liegt er über dem freien Strom, wenn
+  LIMIT RUN ein Klemmen sieht, hier von 0 aus gezählt. Die Grenzen 100mA und
+  150mA sind gewählt, nicht gemessen. CENTER läuft mit 5.0V, liest
   keinen Servo und schreibt keine Datei.
 - RUDDER AUTO und LIMIT RUN können nach einer ersten Bewegung fragen, bevor
   etwas geschrieben wird: Der Servo geht von PULS MITTE 20% des Wegs zu PULS
@@ -3971,6 +3979,8 @@ Namen sind die von `servo_run_code_t`.
 | 316 | `SERVO_RUN_C_VERIFY` | eine letzte Messung neben dem Ziel |
 | 317 | `SERVO_RUN_C_STOP_SHORT` | ein mechanischer Anschlag vor dem Ausschlag |
 | 318 | `SERVO_RUN_C_LIMITS` | TEST: eine Grenze seines Berichts überschritten |
+| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe |
+| 320 | `SERVO_RUN_C_LOADED` | CENTER: über 150mA in Ruhe |
 | 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
 | 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |

@@ -666,6 +666,8 @@ servo_str_t servo_limrun_why_str(const servo_limrun_t *r)
     case SERVO_LIMRUN_WHY_NOT_HITEC:      return SERVO_STR_L_WHY_NOT_HITEC;
     case SERVO_LIMRUN_WHY_NOT_STILL:      return SERVO_STR_RA_WHY_NOT_STILL;
     case SERVO_LIMRUN_WHY_NOT_AT_REST:    return SERVO_STR_L_WHY_NOT_AT_REST;
+    case SERVO_LIMRUN_WHY_NOT_SEEN:       return SERVO_STR_L_WHY_NOT_SEEN;
+    case SERVO_LIMRUN_WHY_LOADED:         return SERVO_STR_L_WHY_LOADED;
     default:                              return SERVO_STR_AB_NONE;
     }
 }

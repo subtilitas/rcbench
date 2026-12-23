@@ -819,6 +819,9 @@ static int32_t mag(int16_t ma)
  */
 static void center_window(servo_limrun_t *r, int32_t ma, uint32_t at)
 {
+    if (ma > r->center_ma[0]) {
+        r->center_ma[0] = ma;
+    }
     if (servo_ramp_moving(&r->ramp)
         || !due(at, r->phase_ms, SERVO_LIMRUN_RETURN_MS)) {
         r->resting = false;
@@ -836,9 +839,22 @@ static void center_window(servo_limrun_t *r, int32_t ma, uint32_t at)
         r->rest_ma[0] = ma;
         r->rest_ma[1] = ma;
         r->rest_ms    = at;
+        r->rest_sum   = ma;
+        r->rest_n     = 1u;
         return;
     }
-    if (due(at, r->rest_ms, SERVO_CENTER_REST_MS)) {
+    r->rest_sum += ma;
+    ++r->rest_n;
+    if (!due(at, r->rest_ms, SERVO_CENTER_REST_MS)) {
+        return;
+    }
+    r->rested       = true;
+    r->center_ma[1] = r->rest_sum / (int32_t)r->rest_n;
+    if (r->center_ma[0] < SERVO_CENTER_SEEN_MA) {
+        limrun_fail(r, SERVO_LIMRUN_WHY_NOT_SEEN, at);
+    } else if (r->center_ma[1] > SERVO_CENTER_LOADED_MA) {
+        limrun_fail(r, SERVO_LIMRUN_WHY_LOADED, at);
+    } else {
         finish(r, SERVO_LIMRUN_FOUND, SERVO_LIMRUN_WHY_NONE, at);
     }
 }
