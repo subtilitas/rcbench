@@ -52,7 +52,7 @@
  *
  * Uses: no other module of this reference.
  *
- * Used by: \ref firmware/dial, \ref shared/dial, \ref shared/ui.
+ * Used by: \ref firmware/dial, \ref firmware/node, \ref shared/dial, \ref shared/ui.
  *
  * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/dialknob/README.md)
  */
