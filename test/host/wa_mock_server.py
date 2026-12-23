@@ -66,6 +66,10 @@ import urllib.parse
 import zlib
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(REPO / "tools"))
+
+import textdb  # noqa: E402
+
 WA_API_C = REPO / "shared/webaccess/wa_api.c"
 UI_TEXT_DEF = REPO / "shared/text/include/ui_text.def"
 VERSION_H = REPO / "shared/link/include/rcbench_version.h"
@@ -132,24 +136,8 @@ REASONS = {400: "Bad Request", 403: "Forbidden", 404: "Not Found",
 
 # ------------------------------------------------------------ the sources
 
-def c_string(literals: str) -> str:
-    """Join and unescape adjacent C string literals.
-
-    Args:
-        literals: One or more C string literals, each in double quotes.
-
-    Returns:
-        The text they make.
-    """
-    out = []
-    for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', literals):
-        out.append(re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(
-            m.group(1), m.group(1)), lit))
-    return "".join(out)
-
-
 def read_texts(path: pathlib.Path = UI_TEXT_DEF) -> dict[str, tuple[str, str]]:
-    """The English and German text of every entry of ui_text.def.
+    """The screens' and the Wi-Fi page's texts that have a German.
 
     Args:
         path: The table.
@@ -157,13 +145,8 @@ def read_texts(path: pathlib.Path = UI_TEXT_DEF) -> dict[str, tuple[str, str]]:
     Returns:
         A map from an entry's identifier to its English and German text.
     """
-    src = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"),
-                 flags=re.DOTALL)
-    lit = r'((?:"(?:[^"\\]|\\.)*"\s*)+)'
-    rx = re.compile(r"UI_(?:WEB_)?TEXT\(\s*(\w+)\s*,\s*(?:\d+\s*,\s*)?" +
-                    lit + r",\s*" + lit + r"\)")
-    return {m.group(1): (c_string(m.group(2)), c_string(m.group(3)))
-            for m in rx.finditer(src)}
+    return {t.key: (t.en, t.de) for t in textdb.read_table(path)
+            if t.macro in ("UI_TEXT", "UI_WEB_TEXT") and t.de is not None}
 
 
 def read_reasons(path: pathlib.Path = WA_API_C) -> dict[str, tuple[int, str]]:

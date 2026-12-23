@@ -28,6 +28,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import os
 import pathlib
 import re
@@ -1299,22 +1300,33 @@ INCLUDES = ui_sources.INCLUDES
 def build(tmp: pathlib.Path, trace: bool = False) -> pathlib.Path:
     """Build the screen renderer and return its path.
 
-    With @p trace the renderer records the text it draws.
+    With @p trace the renderer records the text it draws.  The sources are
+    compiled side by side, one compiler a processor.
     """
     exe = tmp / ("render_trace" if trace else "render_screen")
+    objects = tmp / f"{exe.name}-objects"
+    objects.mkdir(exist_ok=True)
     # With the touch injector's texts, as the host suite builds: the
     # band-inject view draws INJECT's bubble and --fit measures it.
     cmd = ["cc", "-O2", "-g", *STRICT, *FP_FLAGS,
            "-DRCBENCH_TOUCH_INJECTOR=1",
-           f'-DRENDER_FIXTURE_DIR="{REPO / "test" / "host" / "fixtures"}"',
-           "-o", str(exe)]
+           f'-DRENDER_FIXTURE_DIR="{REPO / "test" / "host" / "fixtures"}"']
     if trace:
         cmd += ["-DGFX_TEXT_TRACE"]
-    cmd += [str(REPO / s) for s in SOURCES]
     for inc in INCLUDES:
         cmd += ["-I", str(REPO / inc)]
-    cmd += ["-lm"]
-    subprocess.run(cmd, check=True)
+
+    def compile_one(numbered: tuple[int, str]) -> str:
+        """Compiles one source and gives the object's path."""
+        n, source = numbered
+        obj = str(objects / f"{n}-{pathlib.Path(source).stem}.o")
+        subprocess.run([*cmd, "-c", str(REPO / source), "-o", obj],
+                       check=True)
+        return obj
+
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        made = list(pool.map(compile_one, enumerate(SOURCES)))
+    subprocess.run(["cc", "-g", "-o", str(exe), *made, "-lm"], check=True)
     return exe
 
 
