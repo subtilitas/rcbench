@@ -63,6 +63,49 @@ cmdq_op_t cmdq_next(cmdq_op_t op, bool ok);
  */
 bool cmdq_lost_owed(uint32_t lost, uint32_t taken, uint32_t *told);
 
+/** @brief What a command does to what moves, for a dropped one. */
+typedef enum {
+    CMDQ_DRIVE_NONE = 0,   /**< nothing                                   */
+    CMDQ_DRIVE_THROTTLE,   /**< sets the throttle                         */
+    CMDQ_DRIVE_SERVO,      /**< moves the servo on: a position, a sweep   */
+    CMDQ_DRIVE_SERVO_STOP, /**< ends the servo's movement: a HOLD, a
+                                CENTER or a touch that ends a sweep       */
+    CMDQ_DRIVE_SERVO_OFF,  /**< a RELEASE or a DISARM: acts through its
+                                flag, whatever the queue keeps            */
+} cmdq_drive_t;
+
+/** @brief The drives offered so far; zeroed at the start. */
+typedef struct {
+    uint32_t throttle; /**< throttles, counted                            */
+    uint32_t servo;    /**< servo drives, stops and offs, counted         */
+} cmdq_drives_t;
+
+/**
+ * @brief Number a command before its offer.
+ * @param d    The drives.
+ * @param kind What the command does.
+ * @return Its number among its kind; 0 for CMDQ_DRIVE_NONE.
+ */
+uint32_t cmdq_drive_offer(cmdq_drives_t *d, cmdq_drive_t kind);
+
+/**
+ * @brief Whether a dropped command leaves something moving that the operator
+ *        has stopped or slowed: the bench is then disarmed, the policy of a
+ *        servo node's full ring (snl_full_ring_disarms()).
+ *
+ * A throttle, because the output would stay at the older value, a 0% among
+ * them, and a command that ends the servo's movement.  A newer command of
+ * the same kind says what holds now, and one dropped after it is judged by
+ * itself.
+ *
+ * @param d      The drives offered so far.
+ * @param kind   What the dropped command does.
+ * @param number Its number.
+ * @return true when the bench has to be disarmed.
+ */
+bool cmdq_drop_disarms(const cmdq_drives_t *d, cmdq_drive_t kind,
+                       uint32_t number);
+
 #ifdef __cplusplus
 }
 #endif

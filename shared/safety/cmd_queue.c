@@ -32,3 +32,25 @@ bool cmdq_lost_owed(uint32_t lost, uint32_t taken, uint32_t *told)
     const uint32_t ahead = lost - taken;
     return ahead != 0u && ahead < 0x80000000u;
 }
+
+uint32_t cmdq_drive_offer(cmdq_drives_t *d, cmdq_drive_t kind)
+{
+    switch (kind) {
+    case CMDQ_DRIVE_THROTTLE:
+        return ++d->throttle;
+    case CMDQ_DRIVE_SERVO:
+    case CMDQ_DRIVE_SERVO_STOP:
+    case CMDQ_DRIVE_SERVO_OFF:
+        return ++d->servo;
+    case CMDQ_DRIVE_NONE:
+    default:
+        return 0u;
+    }
+}
+
+bool cmdq_drop_disarms(const cmdq_drives_t *d, cmdq_drive_t kind,
+                       uint32_t number)
+{
+    return (kind == CMDQ_DRIVE_THROTTLE && number == d->throttle)
+           || (kind == CMDQ_DRIVE_SERVO_STOP && number == d->servo);
+}

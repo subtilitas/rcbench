@@ -15,7 +15,9 @@ history is in git.
   as it refuses a local ARM.
 - An ARM or an OUTPUTS binding that the panel's full command queue (16 entries) drops is
   answered: the screen returns to SAFE, and LAST WRITE reads NOT WRITTEN with the outputs read
-  back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold.
+  back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold. A dropped
+  throttle, HOLD, or CENTER that ends a sweep switches the bench to SAFE when nothing newer
+  replaces it.
 - CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
   (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
   in jobs of their own. A pull request builds the firmware images its changes can reach

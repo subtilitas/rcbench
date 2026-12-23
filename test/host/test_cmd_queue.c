@@ -5,7 +5,8 @@
  * The failures this is about: a command thrown out of a full queue whose
  * sender waits for its answer for ever; one told as lost that the control
  * task takes as well; a dropped output binding shown as if it were written,
- * or one a newer binding replaced told as not written.
+ * or one a newer binding replaced told as not written; a throttle's 0% or a
+ * servo's HOLD dropped with the bench left driving.
  *
  * The queue is a model of the panel's: a FIFO of 16 with one consumer that
  * can run between any two steps of an offer.
@@ -167,11 +168,47 @@ TEST_CASE(a_dropped_write_is_answered_once_unless_a_newer_one_was_taken)
     CHECK(!cmdq_lost_owed(1u, 0u, NULL));
 }
 
+TEST_CASE(a_dropped_stop_disarms_unless_a_newer_drive_was_offered)
+{
+    cmdq_drives_t d = { 0u, 0u };
+    const uint32_t zero = cmdq_drive_offer(&d, CMDQ_DRIVE_THROTTLE);
+    const uint32_t hold = cmdq_drive_offer(&d, CMDQ_DRIVE_SERVO_STOP);
+    /* Sixteen commands of no drive behind them: both were the last word. */
+    for (unsigned i = 0u; i < LEN; ++i) {
+        CHECK_EQ(cmdq_drive_offer(&d, CMDQ_DRIVE_NONE), 0u);
+    }
+    CHECK(cmdq_drop_disarms(&d, CMDQ_DRIVE_THROTTLE, zero));
+    CHECK(cmdq_drop_disarms(&d, CMDQ_DRIVE_SERVO_STOP, hold));
+    /* A newer one of its kind speaks for it, one of the other does not. */
+    const uint32_t next = cmdq_drive_offer(&d, CMDQ_DRIVE_THROTTLE);
+    CHECK(!cmdq_drop_disarms(&d, CMDQ_DRIVE_THROTTLE, zero));
+    CHECK(cmdq_drop_disarms(&d, CMDQ_DRIVE_THROTTLE, next));
+    CHECK(cmdq_drop_disarms(&d, CMDQ_DRIVE_SERVO_STOP, hold));
+    (void)cmdq_drive_offer(&d, CMDQ_DRIVE_SERVO);
+    CHECK(!cmdq_drop_disarms(&d, CMDQ_DRIVE_SERVO_STOP, hold));
+    const uint32_t touch = cmdq_drive_offer(&d, CMDQ_DRIVE_SERVO_STOP);
+    CHECK(cmdq_drop_disarms(&d, CMDQ_DRIVE_SERVO_STOP, touch));
+    (void)cmdq_drive_offer(&d, CMDQ_DRIVE_SERVO_OFF);
+    CHECK(!cmdq_drop_disarms(&d, CMDQ_DRIVE_SERVO_STOP, touch));
+}
+
+TEST_CASE(a_dropped_move_or_off_disarms_nothing)
+{
+    cmdq_drives_t d = { 0u, 0u };
+    CHECK(!cmdq_drop_disarms(&d, CMDQ_DRIVE_NONE, 0u));
+    const uint32_t move = cmdq_drive_offer(&d, CMDQ_DRIVE_SERVO);
+    CHECK(!cmdq_drop_disarms(&d, CMDQ_DRIVE_SERVO, move));
+    const uint32_t off = cmdq_drive_offer(&d, CMDQ_DRIVE_SERVO_OFF);
+    CHECK(!cmdq_drop_disarms(&d, CMDQ_DRIVE_SERVO_OFF, off));
+}
+
 int main(void)
 {
     RUN(a_full_queue_tells_the_sender_of_the_oldest);
     RUN(every_command_is_taken_or_told_and_never_both);
     RUN(the_steps_of_an_offer);
     RUN(a_dropped_write_is_answered_once_unless_a_newer_one_was_taken);
+    RUN(a_dropped_stop_disarms_unless_a_newer_drive_was_offered);
+    RUN(a_dropped_move_or_off_disarms_nothing);
     return test_summary("cmd_queue");
 }

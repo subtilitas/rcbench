@@ -211,14 +211,49 @@ void hitec_ui_service(void)
  */
 void flush_screen_commands(uint32_t stops_now);
 
+/** @brief The drives offered to s_cmd_q (cmd_queue.h); render loop only. */
+static cmdq_drives_t s_drives;
+
+/**
+ * @brief What a command does to what moves (cmd_queue.h).
+ * @param pc The command.
+ * @return Its drive.
+ */
+static cmdq_drive_t cmd_drive(const panel_cmd_t *pc)
+{
+    if (pc->kind == PANEL_CMD_MOTOR) {
+        return pc->motor.kind == MOTOR_CMD_THROTTLE ? CMDQ_DRIVE_THROTTLE
+                                                    : CMDQ_DRIVE_NONE;
+    }
+    if (pc->kind != PANEL_CMD_SERVO || pc->servo.bank) {
+        return CMDQ_DRIVE_NONE;
+    }
+    if (pc->servo.kind == SERVO_CMD_HOLD || pc->servo.ends_sweep) {
+        return CMDQ_DRIVE_SERVO_STOP;
+    }
+    switch (pc->servo.kind) {
+    case SERVO_CMD_POSITION:
+    case SERVO_CMD_CENTER:
+    case SERVO_CMD_SWEEP:
+        return CMDQ_DRIVE_SERVO;
+    case SERVO_CMD_RELEASE:
+    case SERVO_CMD_DISARM:
+        return CMDQ_DRIVE_SERVO_OFF;
+    default:
+        return CMDQ_DRIVE_NONE;
+    }
+}
+
 /**
  * @brief Answer for a command a full queue dropped (cmd_queue.h): the control
  *        task never sees it.  An ARM or an ON counts as dealt with, so no
  *        flash gate waits on it, and an ARM's stamp is refused, so the screen
  *        that asked reads SAFE.  A binding's number goes to the control task,
  *        which reads the outputs back (outputs_lost_service()).  An OFF, a
- *        DISARM, a RELEASE and a HOLD act through their flags already.
- *        Render loop only.
+ *        DISARM and a RELEASE act through their flags already.  A throttle,
+ *        a HOLD or an end of a sweep that nothing newer replaces disarms the
+ *        bench (cmdq_drop_disarms()): a HOLD's flag gives a sweep's write
+ *        way and stops no sweep that runs.  Render loop only.
  * @param pc The command.
  */
 static void cmd_dropped(const panel_cmd_t *pc)
@@ -237,6 +272,9 @@ static void cmd_dropped(const panel_cmd_t *pc)
         atomic_fetch_add(&s_psup_ons_taken, 1u);
     } else if (pc->kind == PANEL_CMD_OUTPUTS) {
         atomic_store(&s_outputs_lost, pc->outputs_seq);
+    } else if (cmdq_drop_disarms(&s_drives, cmd_drive(pc), pc->drive_no)) {
+        atomic_fetch_add(&s_lets_go, 1u);
+        atomic_store(&s_disarm_request, true);
     }
 }
 
@@ -312,6 +350,7 @@ static void send_cmd(const panel_cmd_t *in)
         atomic_fetch_add(&s_arms_sent, 1u);
     }
 
+    cmd.drive_no = cmdq_drive_offer(&s_drives, cmd_drive(pc));
     panel_cmd_t stale;
     bool ok = false;
     for (cmdq_op_t op = CMDQ_SEND; op != CMDQ_DONE; op = cmdq_next(op, ok)) {

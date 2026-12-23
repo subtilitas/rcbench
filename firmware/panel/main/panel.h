@@ -1874,6 +1874,8 @@ typedef struct {
     supply_cmd_t     supply; /**< PANEL_CMD_SUPPLY: set points and the switch */
     /** @brief PANEL_CMD_OUTPUTS: the binding's number, from 1 (cmd_queue.h). */
     uint32_t         outputs_seq;
+    /** @brief Its number among the drives offered (cmdq_drive_offer()). */
+    uint32_t         drive_no;
     prog5v_cmd_t     prog5v; /**< PANEL_CMD_PROG5V: the ports' 5V switch    */
     /**
      * How many stops the sender had seen when it queued this.
