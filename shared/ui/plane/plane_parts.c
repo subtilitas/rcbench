@@ -274,7 +274,8 @@ static gfx_rect_t find(const plane_part_t *all, int n, plane_ctl_id_t id,
 gfx_rect_t plane_screen_part(plane_ctl_id_t id, int arg)
 {
     plane_part_t all[PL_PARTS_MAX];
-    return find(all, pl_parts(all), id, arg);
+    const int n = pl_parts(all);
+    return find(all, n, id, arg);
 }
 
 gfx_rect_t pl_rect(plane_ctl_id_t id, int arg)
