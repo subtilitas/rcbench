@@ -636,6 +636,9 @@ Quelle: TBS, Crossfire-Protokollspezifikation,
   gelesen). Eine Einstellung liest daher beide. Der Teiler bei 150MHz ist
   22,5 und stellt die Bitzeit auf 0,00016% genau ein. Das Lesen eines
   Empfängers mit 420000 ist an Hardware nicht erfolgt (nicht gemessen).
+- Ein Empfänger mit einer anderen Rate wird nicht dekodiert, und die Seite zeigt KEIN
+  SIGNAL: die Leitung liest Raten im Umkreis von 3% um 416666, und am Panel lässt sich
+  keine andere einstellen. Stelle die serielle Rate des Empfängers auf 420000.
 - Frame: Sync 0xC8, Länge (2 bis 62), Typ, Nutzdaten, CRC-8 (Polynom 0xD5,
   Start 0, über Typ und Nutzdaten). Ein Frame hat höchstens 64 Bytes. Die Seite
   nutzt Typ 0x16 (RC-Kanäle: 16 Kanäle zu 11 Bit, 992 sind 1500us, 5/8us je

@@ -20,7 +20,7 @@ Wähle den Bus im Bus-Feld: AUTO versucht nacheinander S.BUS, SUMD, CRSF, EX250,
 
 ![Die Seite RECEIVER mit SUMD](view:analyser-sumd)
 
-CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe sendet entweder keine Kanalframes mehr, was nach 250ms KEIN SIGNAL zeigt, oder sendet seine Failsafe-Werte, die LIVE zeigen. Der Linkbericht (RSSI, LQ, SNR) steht an der Stelle von CH17 und CH18.
+Ein CRSF-Empfänger mit einer anderen Baudrate zeigt KEIN SIGNAL: stelle seine serielle Rate auf 420000. CRSF hat kein Failsafe-Flag. Ein Empfänger im Failsafe sendet entweder keine Kanalframes mehr, was nach 250ms KEIN SIGNAL zeigt, oder sendet seine Failsafe-Werte, die LIVE zeigen. Der Linkbericht (RSSI, LQ, SNR) steht an der Stelle von CH17 und CH18.
 
 ![Die Seite RECEIVER mit CRSF](view:analyser-crsf)
 

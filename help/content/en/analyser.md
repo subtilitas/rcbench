@@ -20,7 +20,7 @@ Choose the bus in the bus face: AUTO tries S.BUS, SUMD, CRSF, EX250, EX125 and P
 
 ![The receiver screen on SUMD](view:analyser-sumd)
 
-CRSF has no failsafe flag. A receiver in failsafe either stops its channel frames, which reads NO SIGNAL after 250ms, or sends its failsafe values, which read LIVE. The link report (RSSI, LQ, SNR) takes the place of CH17 and CH18.
+A CRSF receiver set to another baud rate reads NO SIGNAL: set its serial rate to 420000. CRSF has no failsafe flag. A receiver in failsafe either stops its channel frames, which reads NO SIGNAL after 250ms, or sends its failsafe values, which read LIVE. The link report (RSSI, LQ, SNR) takes the place of CH17 and CH18.
 
 ![The receiver screen on CRSF](view:analyser-crsf)
 

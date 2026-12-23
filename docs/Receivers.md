@@ -597,6 +597,9 @@ Source: TBS, Crossfire protocol specification,
   therefore reads both. The divider at 150MHz is 22.5, which sets the bit
   time 0.00016% off. Reading a receiver at 420000 has not been done on
   hardware (not measured).
+- A receiver set to another rate is not decoded, and the screen reads NO SIGNAL: the
+  line reads rates within 3% of 416666, and no other rate can be set on the panel. Set
+  the receiver's serial rate to 420000.
 - Frame: sync 0xC8, length (2 to 62), type, payload, CRC-8 (polynomial 0xD5,
   start 0, over type and payload). A frame is 64 bytes at most. The screen
   uses type 0x16 (RC channels: 16 channels of 11 bits, 992 is 1500us, 5/8us a
