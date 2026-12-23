@@ -145,7 +145,17 @@ extern bool           s_outputs_read_fresh;
  */
 extern bind_read_t    s_bind_read;
 /* The IOmcu's protocol minor, and its board identity. */
-extern uint16_t       s_far_minor;  /**< The IOmcu's protocol minor. */
+/** @brief The IOmcu's protocol minor: control task writes, the render side
+ *         reads. */
+extern atomic_uint    s_far_minor;
+/**
+ * @brief The IOmcu's protocol minor as last read; any task.
+ * @return s_far_minor; 0 before the first read
+ */
+static inline uint16_t far_minor(void)
+{
+    return (uint16_t)atomic_load(&s_far_minor);
+}
 extern uint16_t       s_board;  /**< The IOmcu's board identity. */
 
 extern QueueHandle_t s_kst_q;     /**< app_main -> control task */
@@ -1862,6 +1872,10 @@ typedef struct {
     servo_cmd_t      servo;
     outbind_t        bind;   /**< PANEL_CMD_OUTPUTS: the protocols and their pins */
     supply_cmd_t     supply; /**< PANEL_CMD_SUPPLY: set points and the switch */
+    /** @brief PANEL_CMD_OUTPUTS: the binding's number, from 1 (cmd_queue.h). */
+    uint32_t         outputs_seq;
+    /** @brief Its number among the drives offered (cmdq_drive_offer()). */
+    uint32_t         drive_no;
     prog5v_cmd_t     prog5v; /**< PANEL_CMD_PROG5V: the ports' 5V switch    */
     /**
      * How many stops the sender had seen when it queued this.
@@ -1928,6 +1942,10 @@ static inline bool panel_cmd_arms(const panel_cmd_t *pc)
  *         bits 7 to 0 and, for a refusal, its link_bind_why_t in bits 15 to
  *         8 (OUTPUTS_RESULT_PACK()). */
 extern atomic_int s_outputs_result;
+/** @brief The number of the last binding a full s_cmd_q dropped, 0 for none:
+ *         render side writes, control task reads
+ *         (outputs_lost_service()). */
+extern atomic_uint s_outputs_lost;
 /** @brief A result and its cause as s_outputs_result holds them. */
 #define OUTPUTS_RESULT_PACK(res, why) ((int)(res) | ((int)(why) << 8))
 
@@ -2066,6 +2084,11 @@ bool panel_upd_refuses(fw_c6_ask_t ask);
  *        it switches.
  */
 extern atomic_bool s_supply_live;
+/** @brief The PD mini's output is on, as its page last read, while a
+ *         programming port holds it: an OFF asked meanwhile is owed and
+ *         s_supply_live is false already.  Control task writes, every
+ *         pass. */
+extern atomic_bool s_supply_port_on;
 /** @brief ONs of the supply the render side has queued. */
 extern atomic_uint s_supply_ons_sent;
 /**
@@ -2092,6 +2115,15 @@ extern atomic_uint s_tq_published;
 /** @brief s_touch_q's producer: the numbers offered and the last loss
  *         notice's (touch_loss.h); the control task's alone. */
 extern touch_seq_tx_t s_tq_tx;
+/** @brief The drains of the driver's touch queue that ended, counted: control
+ *         task writes at each control_pump(), the render loop stamps an ARM
+ *         for a servo node with it and `blec` judges that ARM after a whole
+ *         drain (arm_pump_judge()). */
+extern atomic_uint s_pumps;
+/** @brief s_tq_tx.lost_notice at that drain's end, stored before s_pumps
+ *         counts it: what other tasks read, as s_tq_tx is the control
+ *         task's alone. */
+extern atomic_uint s_pump_notice;
 /**
  * @brief Times the render loop dropped the screens' gestures for a touch
  *        loss.
@@ -2422,8 +2454,8 @@ bool supply_live_or_coming(void);
 /**
  * @brief Whether the bench is ARMED, an arm waits for the line to settle,
  *        or an ARM is queued and not yet dealt with (flash_gate_arm()):
- *        flash_gate_open()'s armed, read at the moment it is asked.  Render
- *        side only.
+ *        flash_gate_open()'s armed, read at the moment it is asked, from any
+ *        task but the control task.
  * @return true while armed or an arm is under way
  */
 bool arm_live_or_coming(void);
@@ -2433,9 +2465,10 @@ bool arm_live_or_coming(void);
  *         as an ON on its way (prog5v_box_set_on_coming()).
  *  @return true while the ports' 5V is on, owed or coming */
 bool prog5v_live_or_coming(void);
-/** @brief supply_live_or_coming(), or the programming ports' own supply
- *         live (s_psup_live): what the install, update and flash gates
- *         wait on.
+/** @brief supply_live_or_coming(), the programming ports' own supply live
+ *         (s_psup_live), or the PD mini's output on behind a port with its
+ *         OFF owed (s_supply_port_on): what the install, update and flash
+ *         gates wait on.
  *  @return true while either supply is on or coming */
 bool supplies_live_or_coming(void);
 /**
@@ -2504,7 +2537,7 @@ void outputs_apply(const outbind_t *b);
 extern const art_flash_t *s_artflash;
 /* A drawing fetch is under way; see art_begin(). */
 /** @brief Whether a drawing fetch is under way. */
-extern bool               s_artbusy;
+extern atomic_bool        s_artbusy;
 /** @brief Whether the kept copy of the drawing is being written. */
 extern atomic_bool        s_keeping;
 /** @brief Guards the published drawing: s_drawpub, its size and its board. */

@@ -64,6 +64,19 @@ typedef struct {
 bool srvn_req_is_off(const srvn_req_t *r);
 
 /**
+ * @brief Whether a SAFE that passed the queue voids a request behind it.
+ *
+ * SETUP's SAFE goes past the queue, so none is lost to a full one.  An ARM
+ * posted before it would then be taken after it.  Each request carries how
+ * many SAFEs its sender had counted.
+ * @param r     The request; NULL is not.
+ * @param stamp The SAFEs counted at its post.
+ * @param safes The SAFEs served; the counts wrap at 2^32.
+ * @return true for an ARM posted before the last SAFE.
+ */
+bool srvn_req_void(const srvn_req_t *r, uint32_t stamp, uint32_t safes);
+
+/**
  * @brief Hand a request to the controller.
  *
  * Runs in the task that owns the controller (the panel's blec task), never

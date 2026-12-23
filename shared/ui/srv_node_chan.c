@@ -223,7 +223,8 @@ void srv_node_cmd_unbonded(srv_node_t *c)
 bool srv_node_bond_held(const srv_node_t *c)
 {
     return c != NULL && c->linked && c->have_frame
-           && c->frame.arm != RCNODE_SRV_SAFE;
+           && (c->frame.arm != RCNODE_SRV_SAFE
+               || srv_node_frame_live(&c->frame));
 }
 
 bool srv_node_cmd(srv_node_t *c, const uint16_t *cmd, uint32_t now_ms)

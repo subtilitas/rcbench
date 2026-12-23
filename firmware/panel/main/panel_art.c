@@ -42,7 +42,7 @@ static art_fetch_t        s_artfetch;
 /** @brief The buffer the fetch fills, in PSRAM. */
 static uint8_t           *s_artbuf;
 static uint16_t           s_artboard;  /**< The board the fetch is for. */
-bool                      s_artbusy;
+atomic_bool               s_artbusy;
 
 /*
  * Writing it down: one sector a control pass, and only on a safe bench.
@@ -213,11 +213,11 @@ void art_stop(const char *why)
         heap_caps_free(s_artbuf);
         s_artbuf = NULL;
     }
-    if (s_artbusy && why != NULL) {
+    if (atomic_load(&s_artbusy) && why != NULL) {
         ESP_LOGW(TAG, "gave up on hardware %u's drawing: %s",
                  (unsigned)s_artboard, why);
     }
-    s_artbusy = false;
+    atomic_store(&s_artbusy, false);
 }
 
 /*
@@ -269,10 +269,10 @@ void art_begin(uint16_t board)
     draw_publish(board, NULL, 0u);
     s_artboard = board;
 
-    if (s_far_minor < LINK_MINOR_DRAWING) {
+    if (far_minor() < LINK_MINOR_DRAWING) {
         ESP_LOGI(TAG, "hardware %u serves no board drawing (protocol 4.%u); "
                       "OUTPUTS draws its shape", (unsigned)board,
-                 (unsigned)s_far_minor);
+                 atomic_load(&s_far_minor));
         return;
     }
     uint16_t meta[LINK_AW_COUNT];
@@ -310,7 +310,7 @@ void art_begin(uint16_t board)
         art_stop(NULL);
         return;
     }
-    s_artbusy = true;
+    atomic_store(&s_artbusy, true);
     ESP_LOGI(TAG, "fetching hardware %u's drawing: %u bytes, hash %08lx",
              (unsigned)board, (unsigned)bytes, (unsigned long)key.hash);
 }
@@ -320,7 +320,7 @@ void art_begin(uint16_t board)
  */
 static void art_finish(void)
 {
-    s_artbusy = false;
+    atomic_store(&s_artbusy, false);
     const uint32_t bytes = art_fetch_bytes(&s_artfetch);
     draw_publish(s_artboard, s_artbuf, bytes);
     if (s_artflash == NULL || atomic_load(&s_keeping)) {
@@ -367,7 +367,7 @@ static void art_finish(void)
 void art_slice(void)
 {
     const uint32_t began = now_ms();
-    while (s_artbusy && (uint32_t)(now_ms() - began) < ART_SLICE_MS) {
+    while (atomic_load(&s_artbusy) && (uint32_t)(now_ms() - began) < ART_SLICE_MS) {
         switch (art_fetch_step(&s_artfetch, &s_art_link, 1u)) {
         case ART_FETCH_RUNNING:
             break;

@@ -123,6 +123,18 @@ bool arm_watch_take_ok(uint32_t loss_gen_stamp, uint32_t loss_gen_now,
     return ahead == 0u || ahead >= HALF_RANGE;
 }
 
+arm_pump_t arm_pump_judge(uint32_t stamp, uint32_t pumps, uint32_t age_ms,
+                          bool off)
+{
+    if (off) {
+        return ARM_PUMP_OUT;
+    }
+    if (pumps - stamp >= 2u) {
+        return ARM_PUMP_GO;
+    }
+    return age_ms >= ARM_PUMP_MAX_MS ? ARM_PUMP_OUT : ARM_PUMP_WAIT;
+}
+
 bool stop_mark_keeps(uint32_t mark, uint32_t cur, bool cur_is_event)
 {
     if (mark == 0u) {

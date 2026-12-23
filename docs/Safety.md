@@ -1008,7 +1008,9 @@ Current limitations:
 - Switching to ARMED is a two-second hold on ARM, and the command goes when the hold
   completes rather than when the finger lifts. Switching to SAFE (DISARM) is a press.
 - The panel writes its own flash only while the bench is SAFE, with no
-  switch to ARMED waiting, and with the supply output off and no ON queued. Flash
+  switch to ARMED waiting, and with the supply output off and no ON queued. An
+  output that a programming port keeps on after its OFF was asked counts as on;
+  a settings save waits and is made up for when the port lets go. Flash
   auto-suspend is off, so each erase or write stalls both of the panel's
   cores, the control task with its heartbeat, STOP, OUTPUT OFF and the
   supply trips included. The rule is `flash_gate_open()` in
@@ -1016,7 +1018,16 @@ Current limitations:
   a screen and not yet taken by the control task counts as a switch to
   ARMED waiting (`flash_gate_arm()`). It holds back the
   settings save and the board drawing's keep. Switching to ARMED and the supply are
-  never refused for a write: the write waits. The keep (2 erases of 4kB and
+  never refused for a write: the write waits. The Bluetooth keys of the servo
+  node's bond are the exception, because the host stores them when the node
+  answers. `Pair node`, `Forget bond` and UNBIND are refused while the bench or
+  the node is ARMED, an ARM waits, or a supply is on, an output that a
+  programming port holds with its OFF owed included, or a programmer holds a
+  port. While a pairing runs, 90s at most, switching to ARMED, OUTPUT ON, PROG 5V
+  ON and the start of a programmer session are refused with an alert; STOP, DISARM and OUTPUT OFF act as always. `Not the same number`
+  ends the pairing on the press. The host reaches the store only through this
+  gate (`flash_gate_keys()`, `srvb_holds_keys()`, under `test_flash_gate` and
+  `test_srv_bond`). The keep (2 erases of 4kB and
   2 writes for the RP2350-CAN's 1,560-byte drawing) runs one sector per 5ms
   control pass and stops between two sectors when the bench is ARMED or the
   supply comes on. It resumes from the same sector on the first safe pass.
@@ -1170,7 +1181,10 @@ Current limitations:
   drops the ARM when the render task has dropped gestures since, or has a
   loss notice it had not yet taken. An ARM for a servo node port carries the
   same two numbers to the Bluetooth task, which refuses it by the same
-  rule before the node is asked (`snl_touch_ok()`). Once the ARM is applied, any loss (the
+  rule before the node is asked (`snl_touch_ok()`). It judges that ARM after the
+  control task has drained the driver's queue once since the ARM was posted, 5ms
+  to 10ms later, and refuses it after 100ms without a drain or with a DISARM
+  behind it (`arm_pump_judge()`). Once the ARM is applied, any loss (the
   render task dropping gestures, or a gap in the driver's stream) undoes it
   until the render task acknowledges the ARMED bench, which a frame does
   only when it began ARMED and found the stream whole. The control task

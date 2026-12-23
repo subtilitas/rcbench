@@ -27,6 +27,11 @@ idf_component_register(
              esp_driver_gpio esp_driver_i2c esp_driver_tsens esp_driver_uart esp_timer
     LDFRAGMENTS "psram_bss.lf"
 )
+# The Bluetooth key store's writes go through the flash gate
+# (main/panel_ble_sec.c): every ble_store_config_init(), the panel's and the
+# host's own at each sync, reaches __wrap_ble_store_config_init().
+target_link_options(${COMPONENT_LIB} INTERFACE
+                    "-Wl,--wrap=ble_store_config_init")
 if(RCBENCH_PERF_LOG)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE RCBENCH_PERF_LOG=1)
 else()
