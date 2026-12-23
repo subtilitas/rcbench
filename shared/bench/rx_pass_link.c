@@ -138,6 +138,13 @@ bool rx_pass_link_check_stop(rx_pass_link_t *l)
     return true;
 }
 
+void rx_pass_link_clearing(rx_pass_link_t *l)
+{
+    if (l != NULL && l->want_on && !enabled(l)) {
+        drop(l, RXP_R_CLEAR);
+    }
+}
+
 /**
  * @brief The outputs a map names, the panel's and the IOmcu's as last read.
  * @param l The module.

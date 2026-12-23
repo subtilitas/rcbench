@@ -684,6 +684,11 @@ and the OUTPUTS screen only post what the user taps.
   end it with `ENABLE` 0 as usual. A change of the line's
   configuration under a running pass-through ends it with `RXP_R_BUS`
   (`LINE CHANGED: TAP AGAIN`).
+- An ON that `ENABLE` does not read 1 for ends with `RXP_R_CLEAR` (`NOT TAKEN:
+  TAP AGAIN`) before the panel writes CLEAR, for every writer of it. The
+  IOmcu refuses the line in its failsafe; the ON waits up to 3000ms for the
+  line and would be sent after the CLEAR with nobody asking
+  (`test_start_clear`).
 - The panel sends no scale bit to an IOmcu before 4.56: `ENABLE` is 1 and the
   IOmcu decodes FUTABA. While `sbus_in_scale` is not FUTABA, the footer of
   RECEIVER says `OLD IOMCU DECODES FUTABA ONLY` in place of the idle line and

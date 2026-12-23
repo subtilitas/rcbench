@@ -32,6 +32,7 @@
  */
 #include "servo_rauto_kst_rig.h"
 #include "rx_pass_map.h"
+#include "start_clear.h"
 #include "ui_setlist.h"
 
 /* LIVE's rows, and RUDDER's, as the card orders them; SWEEP's are
@@ -603,11 +604,14 @@ TEST_CASE(a_clear_that_does_not_come_fails_at_500ms_naming_the_failsafe)
     ra_faults();
     ra_ms(100u);
     const unsigned offs = ra.offs;
+    const uint32_t wd = start_clear_withdrawn();
     CHECK(arm_until_steps());
     ra_ms(460u);
     CHECK(svs_seq_busy());
+    CHECK_EQ(start_clear_withdrawn(), wd);
     ra_ms(100u);
     CHECK(!svs_seq_busy());
+    CHECK(start_clear_withdrawn() != wd);  /* one still queued goes too */
     ev(SV_ARM_X, SV_FOOT_Y, TOUCH_EVENT_UP, 1);
     ra_ms(100u);
     CHECK_EQ(ra.clears, 1u);
@@ -620,6 +624,30 @@ TEST_CASE(a_clear_that_does_not_come_fails_at_500ms_naming_the_failsafe)
     CHECK_STR_EQ(nn(svs_seq_failure()), want);
     CHECK_STR_EQ(nn(ui_router_alert()), want);
     CHECK(ra.offs > offs);
+    no_failsafe();
+}
+
+/* Leaving SERVO in the steps withdraws the CLEAR as well: one the control
+ * task has not written yet is not written after the leave. */
+TEST_CASE(a_leave_in_the_steps_withdraws_the_clear)
+{
+    pd_off_on_live();
+    ra.latched = true;
+    ra.clear_dead = true;
+    ra_faults();
+    ra_ms(100u);
+    CHECK(arm_until_steps());
+    ra_ms(60u);
+    CHECK(svs_seq_busy());
+    const uint32_t wd = start_clear_withdrawn();
+    ev(SV_ARM_X, SV_FOOT_Y, TOUCH_EVENT_UP, 1);
+    CHECK_EQ(start_clear_withdrawn(), wd);
+    servo_fn_screen(SERVO_FN_LIVE)->leave();
+    CHECK(!svs_seq_busy());
+    CHECK(start_clear_withdrawn() != wd);
+    ra_ms(600u);
+    CHECK_EQ(ra.arms, 0u);
+    CHECK_EQ(ra.pd_ons, 0u);
     no_failsafe();
 }
 
@@ -753,6 +781,7 @@ int main(void)
     RUN(a_finger_on_arm_takes_no_zero);
     RUN(a_latched_failsafe_is_cleared_and_arm_switches_the_pd_mini_on);
     RUN(a_clear_that_does_not_come_fails_at_500ms_naming_the_failsafe);
+    RUN(a_leave_in_the_steps_withdraws_the_clear);
     RUN(a_failsafe_read_after_the_on_fails_at_once_not_at_1000ms);
     RUN(other_faults_take_no_clear_and_fault_10_refuses_at_once);
     return test_summary("servo_drive_ready");

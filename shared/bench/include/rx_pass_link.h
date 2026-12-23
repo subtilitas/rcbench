@@ -93,6 +93,8 @@ typedef enum {
                          but not CRSF in it (before 4.60): the same         */
     RXP_R_NO_BUS,   /**< ON with AUTO chosen and no bus found yet
                          (RXBUS_AUTO_ASK): refused at once                  */
+    RXP_R_CLEAR,    /**< the ask was still waiting as a CLEAR was written:
+                         not taken, nothing is enabled                      */
     RXP_R_COUNT     /**< reasons                                             */
 } rxp_reason_t;
 
@@ -334,6 +336,15 @@ void rx_pass_link_stop(rx_pass_link_t *l);
  *              with RXP_R_REFUSED and no ENABLE 1 is written.
  */
 void rx_pass_link_set_stop_source(rx_pass_link_t *l, uint32_t (*count)(void));
+
+/**
+ * @brief A CLEAR is about to be written (start_clear_write()): an ask that
+ *        ENABLE does not read 1 for ends with RXP_R_CLEAR.  The IOmcu
+ *        refuses the receiver line in its failsafe, so such an ask may be
+ *        waiting for nothing but the CLEAR.  A pass-through that runs stays.
+ * @param l The module; nothing for NULL.
+ */
+void rx_pass_link_clearing(rx_pass_link_t *l);
 
 /**
  * @brief Ends an ON that a STOP has passed since it was accepted, with the

@@ -459,6 +459,9 @@ with the bench in SAFE. While the heartbeat is not trusted or the link is silent
 frame starts and every operation but ABORT and POWER_CYCLED is refused with
 UNSAFE.
 
+A heartbeat or a link lost at any moment of RAIL_OFF takes the cycle's ON,
+also when both are trusted again before the 1000ms end.
+
 A link lost during RAIL_OFF leaves the supply off and the port in PWM: with
 no panel on the link nobody could switch the supply off again, and a servo
 that had no power for 1000ms has left programming mode if 1000ms is

@@ -445,6 +445,16 @@ void prog5v_box_ask_on(prog5v_by_t by);
 bool prog5v_box_poll_cmd(prog5v_cmd_t *out);
 
 /**
+ * @brief Whether an ON is asked and not collected, one that waits for the
+ *        failsafe's CLEAR among them (on_clear.h).
+ * @return true while it is.
+ */
+bool prog5v_box_on_waits(void);
+
+/** @brief Drop an ON not collected: the button reads ON again. */
+void prog5v_box_on_drop(void);
+
+/**
  * @brief Forget the command and the owner: a fresh start (tests, a
  *        restart of the screens).
  */
