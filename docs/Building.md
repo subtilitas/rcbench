@@ -727,9 +727,10 @@ and the checks run whatever changed. The required checks `IOmcu (pico-sdk
 2.3.0)` and `Panel (ESP-IDF v6.1, ESP32-P4)` join the image jobs. They take a
 skipped job only when the decision succeeded and names that job as not reached;
 a job that failed, was cancelled or was skipped for any other reason fails
-them. A pull request whose base is not `main` reports the two with the
-suffix ` (base is not main)`: the decision holds for one base, so after a change
-of the base to `main` the required names are missing until a new run. Each image
+them. A pull request whose base is not `main` reports the two and `Doxygen
+comments` with the suffix ` (base is not main)`: the decision and the changed
+lines hold for one base, so after a change of the base to `main` the required
+names are missing until a new run. Each image
 job but the C6's also compares the compile commands of its
 build with the folders the tool found, and fails on one outside them.
 

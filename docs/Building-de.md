@@ -759,8 +759,8 @@ Image-Jobs zusammen. Sie nehmen einen übersprungenen Job nur hin, wenn die
 Entscheidung erfolgreich war und diesen Job als nicht erreicht nennt; ein Job,
 der fehlschlug, abgebrochen oder aus einem anderen Grund übersprungen wurde,
 lässt sie fehlschlagen. Ein Pull Request, dessen Basis nicht `main` ist, meldet die
-beiden mit dem Zusatz ` (base is not main)`: Die Entscheidung gilt für eine
-Basis, also fehlen die vorgeschriebenen Namen nach einem Wechsel der Basis auf
+beiden und `Doxygen comments` mit dem Zusatz ` (base is not main)`: Die
+Entscheidung und die geänderten Zeilen gelten für eine Basis, also fehlen die vorgeschriebenen Namen nach einem Wechsel der Basis auf
 `main` bis zu einem neuen Lauf. Jeder Image-Job außer dem des C6 vergleicht außerdem
 die Compile-Befehle seines Builds mit den Ordnern, die das Werkzeug fand, und
 schlägt bei einem außerhalb fehl.
