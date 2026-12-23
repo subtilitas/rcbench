@@ -857,6 +857,31 @@ TEST_CASE(a_new_plane_stands_still_while_it_is_created)
     CHECK(!plane_ctl_tick(&feed, &req));        /* one save, not two */
 }
 
+/* The rows show once the page is whole: more folders than one request looks
+ * into stand between the two planes. */
+TEST_CASE(a_page_read_in_parts_shows_no_row_before_its_end)
+{
+    pcard_fresh();
+    const plane_t p = fresh(PLANE_DELTA);
+    pcard_plane("A", &p);
+    char path[24];
+    for (unsigned i = 0u; i < 8u; ++i) {
+        (void)snprintf(path, sizeof(path), "Planes/B%u", i);
+        pcard_dir(path);
+    }
+    pcard_plane("C", &p);
+    on_plane();
+    plane_ctl_ask_list();
+    ask_only();
+    plane_ctl_done(&g_late);
+    CHECK_EQ(g_late.count, 1);
+    CHECK(!shows(PLANE_C_ROW, 0));
+    ask_only();
+    plane_ctl_done(&g_late);
+    CHECK_STR_EQ(row_name(0), "A");
+    CHECK_STR_EQ(row_name(1), "C");
+}
+
 /* A save asked on the drawing answers on EDIT PLANE: the page stays. */
 TEST_CASE(a_saves_answer_leaves_edit_plane_open)
 {
@@ -1486,6 +1511,7 @@ int main(void)
     RUN(a_file_changed_by_another_hand_is_asked_about);
     RUN(read_again_that_fails_keeps_the_plane);
     RUN(a_new_plane_stands_still_while_it_is_created);
+    RUN(a_page_read_in_parts_shows_no_row_before_its_end);
     RUN(a_saves_answer_leaves_edit_plane_open);
     RUN(a_change_during_the_last_save_keeps_the_plane);
     RUN(a_read_answered_late_takes_no_other_planes_place);
