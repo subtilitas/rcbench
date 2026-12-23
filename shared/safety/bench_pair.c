@@ -57,7 +57,6 @@ static void enter(bench_pair_t *p, pair_state_t st, uint32_t now_ms)
 {
     p->st = st;
     p->t = now_ms;
-    p->passes = 0u;
 }
 
 /**
@@ -69,7 +68,19 @@ static void to_idle(bench_pair_t *p, uint32_t now_ms)
     enter(p, PAIR_IDLE, now_ms);
     p->settle = true;
     p->settle_ms = now_ms;
-    p->gave_up = false;
+}
+
+/**
+ * @brief The OFF of the power the ARM switched on, sent once.
+ * @param p The pair.  @param act The actions.
+ */
+static void power_off(bench_pair_t *p, pair_act_t *act)
+{
+    if (p->pw_mask != 0u) {
+        act->power_off = true;
+        act->pw_off = p->pw_mask;
+        p->pw_mask = 0u;
+    }
 }
 
 /**
@@ -171,7 +182,6 @@ static void all_armed(bench_pair_t *p, const pair_node_t *node,
     p->pw_mask |= want;
     p->pw_acked = false;
     p->pw_acks = node->pw_acks;
-    p->ran = false;
     enter(p, PAIR_POWER, now_ms);
 }
 
@@ -279,7 +289,6 @@ pair_why_t bench_pair_arm(bench_pair_t *p, const pair_need_t *need,
     if (p->st == PAIR_ARMED && roles_cover(p->roles, need->node_roles)) {
         /* The node stands ARMED for these roles: no SRV_ARM, no card. */
         p->need = *need;
-        p->need.node_roles = p->roles;
         node_armed(p, local, node, now_ms, act);
         return PAIR_OK;
     }
@@ -293,11 +302,7 @@ pair_why_t bench_pair_arm(bench_pair_t *p, const pair_need_t *need,
          * the union; what the last ARM switched on goes off. */
         roles = roles_union(p->roles, need->node_roles);
         act->srv_safe = true;
-        if (p->pw_mask != 0u) {
-            act->power_off = true;
-            act->pw_off = p->pw_mask;
-            p->pw_mask = 0u;
-        }
+        power_off(p, act);
     }
     /* The frame the ARM was judged on counts as the card's SAFE: it is
      * within PAIR_SRV_STALE_MS (bench_pair_ready()), and a confirmation
@@ -307,9 +312,7 @@ pair_why_t bench_pair_arm(bench_pair_t *p, const pair_need_t *need,
                                        || node->arm == PAIR_NARM_ASK);
     p->seen_safe = p->st != PAIR_ARMED && safe_now;
     p->need = *need;
-    p->need.node_roles = roles;
     p->roles = roles;
-    p->gave_up = false;
     p->settle = false;
     p->card_linked = false;
     act->srv_arm = true;
@@ -369,11 +372,7 @@ void bench_pair_disarm(bench_pair_t *p, const pair_local_t *local,
                     || (node->up && (node->arm != PAIR_NARM_SAFE
                                      || node->accept_ask));
     act->local_disarm = local->armed || local->arming;
-    if (p->pw_mask != 0u) {
-        act->power_off = true;
-        act->pw_off = p->pw_mask;
-        p->pw_mask = 0u;
-    }
+    power_off(p, act);
     to_idle(p, now_ms);
 }
 
@@ -495,7 +494,6 @@ static void step_card(bench_pair_t *p, const pair_local_t *local,
         (void)refuse(p, PAIR_CARD_TIMEOUT, act);
         to_idle(p, now_ms);
         p->settle = false;
-        p->gave_up = true;
     } else if (node->up && p->seen_safe && node->arm == PAIR_NARM_ARMED) {
         node_armed(p, local, node, now_ms, act);
     } else if (newf
@@ -548,7 +546,6 @@ static void step_power(bench_pair_t *p, const pair_node_t *node,
                              && (node->pw_state == PAIR_PW_STATE_RUN
                                  || node->pw_state == PAIR_PW_STATE_NONE));
     if (node->up && rail_ok && (node->port_on & ports) == ports) {
-        p->ran = true;
         enter(p, PAIR_ARMED, now_ms);
     }
 }
@@ -611,7 +608,6 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
         p->last_pw = node->pw_state;
         p->last_thr = node->thr_aged;
     }
-    ++p->passes;
     /* A stop of the panel, counted or standing, ends whatever waits or is
      * held: its SRV_STOP and the KEEPALIVE's STOP flag reach the node
      * (srv_node.h), and every output goes off. */
@@ -654,11 +650,12 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
     case PAIR_LOCAL:
         if (local->armed) {
             all_armed(p, node, now_ms, act);
-        } else if (!local->arming && p->passes > 0u) {
+        } else if (!local->arming) {
             /* The local arm was refused after the node's ARMED: SRV_SAFE
-             * in this pass, both SAFE. */
+             * in this pass, both SAFE.  SRV_SAFE leaves the node's rail
+             * and ports on: what an ARM before switched on goes off. */
             act->srv_safe = true;
-            p->pw_mask = 0u;
+            power_off(p, act);
             (void)refuse(p, PAIR_LOCAL_REFUSED, act);
             to_idle(p, now_ms);
         }

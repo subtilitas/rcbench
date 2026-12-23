@@ -55,6 +55,7 @@ set(SRCS
     ui_value_ask.c
     ui_text.c
     splash_screen.c
+    start_reason.c
     overview_screen.c
     motor_screen.c
     motor_events.c
@@ -87,7 +88,10 @@ set(SRCS
     servo_workbench.c
     servo_rudder_panel.c
     servo_rudder_auto_panel.c
+    servo_rudder_auto_run.c
     servo_rudder_auto_ready.c
+    servo_run.c
+    servo_run_gate.c
     servo_ready.c
     servo_power_view.c
     servo_prog_ready.c
@@ -177,6 +181,7 @@ set(SRCS
     ui_setlist.c
     ui_setlist_draw.c
     ui_setlist_hold.c
+    ui_setlist_save.c
     ui_footer.c
     prog5v_box.c
     prog_choice.c

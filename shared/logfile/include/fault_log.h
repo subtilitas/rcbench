@@ -1,7 +1,8 @@
 /**
  * @file
  * @brief The fault log, BENCH/RCBENCH.LOG: one line every 5s while the link to
- *        the IOmcu is down, written whatever SETUP > SD CARD says.
+ *        the IOmcu is down and one per start of the panel with its reset
+ *        reason (start_reason.h), written whatever SETUP > SD CARD says.
  *
  * The file is held to FAULT_LOG_CAP, 1MiB (1,048,576 bytes).  A line that
  * would take it past the cap first renames it to BENCH/RCBENCH.OLD,

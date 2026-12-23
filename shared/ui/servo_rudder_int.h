@@ -90,8 +90,8 @@ typedef struct {
     uint8_t  pressed;       /**< rudder_ctl_t a tap is on, RUD_C_NONE   */
     uint8_t  press_id;      /**< that contact's track id                */
     float    held_s;        /**< how long -10us or +10us is held, s     */
-    uint32_t drawn_card[2]; /**< rudder_card_sig() as each buffer drew it */
-    uint32_t drawn_read[2]; /**< rudder_read_sig() as each buffer drew it */
+    uint32_t drawn_card[2]; /**< card_sig() as each buffer drew it */
+    uint32_t drawn_read[2]; /**< read_sig() as each buffer drew it */
     uint32_t drawn_flap[2]; /**< the side view's sig as each buffer drew it,
                              *   its angle left out                     */
     int16_t  drawn_dd[2];   /**< the flap's angle each buffer drew, 0.1° */

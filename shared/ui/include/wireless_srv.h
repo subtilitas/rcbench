@@ -86,6 +86,14 @@ void wireless_pane_set_srv(const srv_view_t *v);
 bool wireless_pane_take_srv(srv_cmd_t *out);
 
 /**
+ * @brief Why the bond stays: the node is not SAFE, or its rail or a port is
+ *        on, by its last frame however old (srv_node_bond_held()).  Without
+ *        the bond no command of the panel reaches the node.
+ * @return The reason; NULL when the bond may go.
+ */
+const char *wireless_srv_bond_locked(void);
+
+/**
  * @brief The node as the panel last read it (wireless_pane_set_srv()).
  * @return The view; never NULL.
  */

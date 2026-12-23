@@ -301,7 +301,7 @@ size_t rcnode_enc_info(const rcnode_info_t *p, uint8_t *out, size_t cap)
 static void put_name(uint8_t *b, const char *name)
 {
     memset(b, 0, RCNODE_UNAME_MAX);
-    const size_t n = strnlen(name, RCNODE_UNAME_MAX);
+    const size_t n = rcnode_name_len(name, RCNODE_UNAME_MAX);
     memcpy(b, name, n);
 }
 
@@ -336,7 +336,7 @@ size_t rcnode_enc_config(const rcnode_config_t *p, uint8_t *out, size_t cap)
         return 0u;
     }
     const size_t len = p->has_len ? RCNODE_CONFIG_LEN2 : RCNODE_CONFIG_LEN;
-    if (cap < len || strnlen(p->name, sizeof p->name) > RCNODE_UNAME_MAX
+    if (cap < len || rcnode_name_len(p->name, sizeof p->name) > RCNODE_UNAME_MAX
         || !rcnode_uname_ok(p->name) || !rcnode_i228_ok(p->i228_set)
         || (p->has_len && !rcnode_len_ok(p->len_mm))) {
         return 0u;
@@ -571,7 +571,7 @@ static bool ctl_in_range(const rcnode_ctl_t *c)
                && c->shunt_uohm <= RCNODE_SHUNT_MAX_UOHM;
     }
     if (c->op == RCNODE_OP_NAME) {
-        return strnlen(c->name, sizeof c->name) <= RCNODE_UNAME_MAX
+        return rcnode_name_len(c->name, sizeof c->name) <= RCNODE_UNAME_MAX
                && rcnode_uname_ok(c->name);
     }
     if (c->op == RCNODE_OP_I228) {

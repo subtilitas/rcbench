@@ -126,7 +126,7 @@ est. ms and est. fps: not measured
 | `servo-current` | as `servo-grip`, with the INA3221 as the servo rail's meter and a window in every frame whose current differs in the digits shown: the grip, the CURRENT row's value, the line and the plot repainted, each clipped to itself |
 | `servo-rudder` | SERVO > RUDDER with an AS5600 reading in every frame, 0.26° from the one before: the readout, the state lines and the side view's flap repainted, each clipped to itself |
 | `servo-test` | SERVO > TEST with the arm moved and an AS5600 reading in every frame, as an automatic test or a limit run gives: the page shows neither, so nothing is repainted |
-| `servo-kst` | SERVO > PROGRAM's KST session on a port in PWM, the PD mini's reading 3mV and 1mA off the one before in every frame: there the state line shows the set point, so nothing is repainted |
+| `servo-kst` | SERVO > KST's session on a port in PWM, the PD mini's reading 3mV and 1mA off the one before in every frame: there the state line shows the set point, so nothing is repainted |
 | `servo-hitec` | the same on the Hitec session |
 | `supply` | the supply screen with its output on, a sample landing every frame: the plot, the readings and the totals repainted; the PLOT and TABLE tabs and the heading row only when the supply starts or stops answering |
 | `motor-wire-hold` | the ESC signal wire session on LEAVE's page, a finger on its 2s hold |
@@ -414,15 +414,15 @@ its stack less 1024 bytes.
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,632 | 1,520 |
-| `control` | `control_task` | 6,144 | 3,984 | 1,120 |
+| `control` | `control_task` | 6,144 | 4,032 | 1,072 |
 | `runlog` | `log_task` | 6,656 | 4,336 | 1,280 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
-| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 2,016 | 1,040 |
-| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot, the requests of the other tasks and the KST and HITEC sessions on node ports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, its service followed by name); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,264 | 816 |
-| `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,696 | 1,360 |
-| `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 5,120 | 2,016 | 2,064 |
-| `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,392 | 1,664 |
+| `blec` | `blec_task`, every Bluetooth LE client's link through the hub: the IMU's, the Dial's and both sensor nodes' SETUP values, the host stack's events and the actions to NimBLE (`panel_blec.c`, the IMU's side in `panel_imu.c`, the Dial's in `panel_dial.c`, the power node's in `panel_pnode.c`, the balance node's in `panel_bal.c`, the angle node's in `panel_ang.c`, the servo node's in `panel_srv.c`, the wireless devices' update in `panel_devupd.c`, the label printer's link, the printer engine's job (`prn_job`), layout and encoding in `panel_print.c`, 1,664 bytes deep, and its long write through `panel_ble_write_long()`) | 4,096 | 2,032 | 1,024 |
+| `rio` | `rio_task`, the servo node's IOmcu through the page tunnel: its snapshot, the requests of the other tasks and the KST and HITEC sessions on node ports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, its service followed by name); the depth counts the link code's calls through the port as the control task's exchange, which `rio`'s batch port does not reach | 5,120 | 3,280 | 800 |
+| `blestart` | `ble_start_task`, the C6's link, its controller requests, the host's start and the wait for its sync, then gone (`panel_ble.c`) | 4,096 | 1,712 | 1,344 |
+| `nimble_host` | `ble_host_task`, NimBLE's host: HCI (host controller interface) to and from the C6, the scan's reports, the connection's and GATT's answers (`panel_ble.c`) | 5,120 | 2,032 | 2,048 |
+| `touch` | `touch_task`, the GT911 reader (`components/gt911`) | 4,096 | 1,408 | 1,648 |
 | `wifi_ctl` | `worker`, which starts and stops the radio and the page's server (`components/wifi_access`) | 6,912 | 2,912 | 2,960 |
 | `mdns` | `mdns_task`, the mDNS (multicast domain name system) responder while the panel is joined to a home network | 4,096 | 1,440 | 1,616 |
 | `wifi_get` | `fetch_task`, one release check or download from GitHub, the panel's image or a device's (`components/wifi_access`) | 8,192 | 1,904 | 5,248 |
@@ -507,7 +507,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   which the tool reads out of every screen's table, and the link port's
   callbacks, the drawing store's flash callbacks, the start check's after
   an update, the SERVO screen link's callbacks into the panel, the
-  hooks of the sessions SERVO > PROGRAM and MOTOR & ESC > PROGRAM open,
+  hooks of the sessions SERVO > KST, SERVO > HITEC and MOTOR & ESC > PROGRAM open,
   the card functions the run logs, the fault log and the servo files
   are written through, the screen guide's text watch, a screen's
   translated band title and the servo programmers' look at the card slot,
@@ -515,7 +515,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  489 such
+  491 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its
@@ -672,7 +672,7 @@ ones are counted as `tx_drop`.
 Each depth is a lower bound:
 
 - calls through a register are not followed, except a page's read and write
-  handler, which the tool reads out of the link's page table: 352 such calls
+  handler, which the tool reads out of the link's page table: 338 such calls
   are reachable from `main` in the image CI builds (arm-none-eabi-gcc
   14.2.1);
 - the 1,088-byte frame of newlib's `two_way_long_needle()` is left out.

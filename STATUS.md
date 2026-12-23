@@ -2,8 +2,7 @@
 
 This page records the implementation, remaining work and design decisions.
 `tools/check_docs.py` checks the suite list, the compile table and the links
-against the source tree. The directory sketch
-is an orientation guide; it is not a checked file inventory.
+against the source tree.
 
 The [subsystem status](#state) separates implementation and host tests from
 hardware measurements. The [open items](#open-items) identify the evidence or
@@ -37,11 +36,14 @@ output signals.
 | Servo outputs, PPM (pulse-position modulation), DShot, bidirectional DShot | | yes |
 | Receiver buses: S.BUS, iBUS, SUMD, CRSF, EX Bus, SRXL2 (iBUS and SRXL2: bytes only) | | yes |
 | One-wire programming | | yes |
-| Current, voltage, cells, rpm (revolutions per minute), temperature | | yes |
-| Accelerometer and index pulse, one timebase (sensors not fitted) | | yes |
+| Current, voltage, rpm (revolutions per minute), temperature | | yes |
 | Balancing arithmetic, plots, verdicts | yes | |
 | Power path, current limiting, protection | | yes |
 | CAN | TWAI, the ESP32-P4's CAN controller | XL2515 over SPI (Serial Peripheral Interface) |
+
+The accelerometer and the index sensor for balancing are on a third board, the
+wireless [balance node](docs/Nodes.md#the-balance-node). Its reports reach the
+panel over Bluetooth LE.
 
 **Link.** Classic CAN at 1Mbit/s. A 29-bit identifier carries priority, op,
 page, offset and count; a frame carries up to four registers; the transport
@@ -686,7 +688,7 @@ ANGLE SOURCE sets where the servo test, the LIMIT RUN and the run log take the a
 the AS5600, or the IMU or the angle node in AS5600 counts from count 0
 (`shared/servo/servo_angle.c`, `test_servo_angle`, `test_servo_source_angle`,
 `test_servo_source_node`). RUDDER AUTO
-(`shared/servo/servo_rudder_auto.c`, `shared/ui/servo_rudder_auto_panel.c`) programs a KST
+(`shared/servo/servo_rudder_auto.c`, `shared/ui/servo_rudder_auto_run.c`) programs a KST
 or Chaservo servo's LEFT ANGLE and RIGHT ANGLE on the programming port until 1000us and
 2000us reach the target deflection within TOLERANCE on the angle source: the pulse range
 written to MARGIN's in the read session, 1000us - 5us x MARGIN to 2000us + 5us x MARGIN on the
@@ -800,6 +802,36 @@ it was, or is a plane that obeys the rules.
 `Planes` is no place of the file manager's rules yet: FILES may rename or delete in it,
 and a log folder may be named `PLANES`, which is the same folder on the card. A plane
 whose name has a German letter is read on the Wi-Fi page and not written there.
+
+### One interface over the servo runs
+
+`shared/ui/include/servo_run.h` starts, watches and ends RUDDER AUTO, LIMIT RUN and TEST for
+a caller with or without a SERVO screen. The SERVO screens' holds and STOP presses go through
+it; no caller without a SERVO screen exists yet.
+
+- A configuration names the run, the port (PROG PORT 1 to 4, OUTPUTS for LIMIT RUN and TEST,
+  or S1 to S9 of a servo node), the servo's id and programmer, RUDDER AUTO's throws, reserve,
+  tolerance and surface length, LIMIT RUN's mode, the supply, the angle source with its axis
+  and sign, and the pulse profile. It is checked as a whole: one of 17 reasons refuses all of
+  it.
+- RUDDER AUTO and LIMIT RUN run at 5.0V. TEST takes one step of 4.8V, 6.0V, 7.4V or 8.4V
+  without the brown-out walk, or the steps as set. On a servo node port TEST takes no id, no
+  angle source and no profile.
+- `servo_run_blocked()` gives every reason that keeps the start back with its READY row, up
+  to 21, from the same checks as the card and the hold (`shared/ui/servo_run_gate.c`).
+- A start needs a 2s hold begun by `servo_run_press()` on the configuration in force, the
+  finger still on it, once. A step past 6.0V needs it on a control that names HV servos.
+- The run reads the configuration's settings as lent values (`settings_lend()`, up to 16).
+  They take no edit and no save. The person's settings, profile, modes, zero and active servo
+  come back once the bench is SAFE and the files are written; until then every ARM on SERVO
+  is refused.
+- A configuration ends by its release, with a SERVO screen entered, and after 12 frames
+  without the caller's `servo_run_tick()`.
+
+`test_servo_run_api`, `test_servo_run_carrier`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`
+and `test_settings_lend` hold it to this on the servo models: STOP, SAFE, an error, a lost
+link, a lost angle, the caller's stop, its release and its silence in every phase of each run,
+on the bench's port and on a servo node's. Host suite only.
 
 ### Supply screen
 
@@ -1916,7 +1948,8 @@ refusals by code, the confirmation window in both modes at 30,000ms and the
 1,000ms hold at their limits, a key already down, the HASH and idle
 timeouts, a skipped chunk answered once with the gap mark, the 512-byte
 credit step, the image head checked before the first write, the SHA-256
-compare, an ABORT and a lost link during the install, and a lost link
+compare, a second BEGIN, HASH or END from the compare to the restart, an ABORT and
+a lost link during the install, and a lost link
 (`test_bleota_dev`). The panel's engine (`shared/devupd`, `test_devupd`)
 against that device side: an image sent whole, a lossless link with 0ms,
 20ms and 40ms of latency sent once with no rewind, a lost chunk and a lost
@@ -2535,44 +2568,8 @@ The C and the Python reader agree on 800 changed bundles
 
 ## The tree
 
-Directories only. `git ls-files <directory>` lists the files of one.
-
-```
-rcbench/
-  README.md  README-de.md  STATUS.md  CHANGELOG.md  CHANGELOG-0.9.md
-  CONTRIBUTING.md  SECURITY.md  LICENSE  NOTICE  .gitattributes  .gitignore
-  .clang-tidy  .cppcheck-suppress  ruff.toml  codecov.yml  Doxyfile
-  .github/workflows/      ci · docs · pages · release
-  docs/                   the wiki source, English and German
-  tools/                  generators, checks and analysis scripts
-  test/tools/             pytest cases for the tools
-  test/host/              one suite over shared/ and protocols/;
-                          fixtures/ holds the CSV corpus
-  hardware/               board design record: README, STATUS, docs/
-  testbench/              the measurement bench: README, WIRING, host scripts,
-                          decoders
-  configurator/           the bench configurator web page (own README)
-
-  shared/                 pure C: no ESP-IDF, no pico-sdk, no FreeRTOS types
-    artwork/ gfx/ touch/ ui/ settings/ logfile/ link/ bench/ outputs/
-    safety/ servo/ can/ esc/ sense/ fwupdate/ webaccess/ la_sr/ text/ files/
-    clock/ vibe/ dial/ scanner/ rxbus/ plane/
-
-  protocols/              one module per external interface: a pure C core,
-                          its RP2350 pin driver in rp2350/, a README.md
-    dshot/ ppm/ ppmin/ sbus/ sumd/ crsf/ exbus/ openyge/ pdmini/ phase_tap/ passthru/ kst/ hitec/
-    escwire/ hc05/ bleuart/ dialknob/ supvan/ prnengine/ tps55285/
-    mcp4728/ la/ rxuart/
-    printers/             label printer files (.prn): data, no code
-
-  firmware/panel/         ESP-IDF: main/, components/, sdkconfig.defaults,
-                          partitions.csv
-  firmware/iomcu/         pico-sdk: src/, include/
-  firmware/rpbb/          pico-sdk: the rpbb converter firmware, src/,
-                          include/, boards/, core/ (host-tested)
-  firmware/dial/          ESP-IDF: the M5Stack Dial, main/, sdkconfig.defaults,
-                          partitions.csv
-```
+[Building: The tree](docs/Building.md#the-tree) lists the directories and what
+each holds. `git ls-files <directory>` lists the files of one.
 
 ### Who compiles what
 
@@ -2596,8 +2593,9 @@ Each module carries one `CMakeLists.txt` that registers an IDF component under
 `add_subdirectory()`. Includes are flat: `#include "gfx.h"`. A module under
 `protocols/` includes nothing from the rest of the tree, and its `rp2350/`
 folder is built by the IOmcu only; `tools/check_protocols.py --check`
-fails on an include that leaves the module and on a public header that does
-not compile as C++17.
+fails on an include that leaves the module, on a public header that does
+not compile as C++17 and on a core C file that does not compile as strict
+C11.
 
 ## Tests and CI
 
@@ -2605,10 +2603,12 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
-| `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; the panel build on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of the embedded IOmcu image, of the touch injector and of exFAT, and a second build without the injector; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); firmware artifacts including a merged panel image for offset 0 |
-| `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit (`tools/ci_gate.py`, at most 5400s) and publishes `docs/` to the GitHub wiki when it passed |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10553 mutants in 134 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1213 mutants of `shared/safety` run every week and about 1,355 of the 9340 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
-| `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`); beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
+| `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; clang-tidy in 3 shards and cppcheck in 4 (`tools/ci_shards.py`); the firmware images a pull request can reach, and all of them on `main`, on a tag and on a manual run (`tools/ci_changes.py`); the panel builds on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4 in four variants (`panel.yml`), the release's among them, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of its stacks, of the embedded IOmcu image, of the touch injector and of exFAT; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); firmware artifacts including a merged panel image for offset 0 |
+| `docs.yml` | the end of a passed CI run of a push to `main`; manual, which waits for the CI run on the commit (`tools/ci_gate.py`, at most 5400s) | publishes `docs/` of that commit to the GitHub wiki, unless the wiki holds a later commit |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10685 mutants in 140 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1221 mutants of `shared/safety` run every week and about 1,347 of the 9464 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds the panel's, the IOmcu's, the C6 radio's, the nodes' and the Dial's images with the workflows CI runs (`panel.yml`, `iomcu.yml`, `c6.yml`, `node.yml`, `dial.yml`), signs them, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`), and starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
+| `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image from esp_hosted on ESP-IDF v6.1 and its checks (`tools/c6_image.py`); artifact `c6` |
+| `node.yml` | called by `ci.yml` and `release.yml` | the 5 images of the sensor nodes on ESP-IDF v6.1: power node and balance node for the ESP32-C6, display node, servo node and round node for the ESP32-S3; artifact `node` |
 | `dial.yml` | called by `ci.yml` and `release.yml` | the M5Stack Dial's image on ESP-IDF v6.1 for the ESP32-S3 and its test build with `RCBENCH_DIAL_HOOKS=ON`; the generated sdkconfig against `sdkconfig.defaults`, both images against their update slot, no hook in the released image; artifact `dial` |
 | `rpbb.yml` | called by `ci.yml` | the rpbb converter firmware on pico-sdk 2.3.0 for the RP2354B, with every function of its GPIO map checked against the SDK's `io_bank0.h` at compile time; artifact `rpbb` |
 | `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `help/`, `docs/img/`, the help generator, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well | type check, tests, data check, size budget and Playwright browser tests of the configurator; the web help; the C API (application programming interface) reference built by Doxygen 1.18.0; on a push to `main` it publishes the built page to GitHub Pages, with the help under `help/` and the API reference under `api/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no Playwright test. The check `Web apps` reports on every pull request with the label: it passes when every needed job succeeded or the pull request touches no web part, and fails when a needed job failed, was cancelled or was skipped |
@@ -2623,12 +2623,12 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1025 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_merge`,
 `test_touch_merge_multi`, `test_inj_line_id`, `test_inj_emu`, `test_inj_multi`, `test_nav`,
-`test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_nav_mark`,
+`test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_start_reason`, `test_nav_mark`,
 `test_nav_contact`, `test_nav_drag`, `test_nav_stop`, `test_nav_bubble`, `test_band_hwstop`,
 `test_help_router`, `test_help_pages`, `test_help_guides`, `test_help_setup`,
 `test_help_outputs`, `test_help_logs`, `test_help_files`, `test_help_net`, `test_help_motor`,
@@ -2645,7 +2645,7 @@ The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
-`test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_target`,
+`test_servo_restore`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_carrier`, `test_servo_run_node`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
 `test_servo_node_runs`, `test_servo_node_tags`, `test_servo_node_start`, `test_servo_node_gap`,
@@ -2659,16 +2659,16 @@ The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_esc_stick_panel_touch`, `test_esc_stick_panel_home`, `test_esc_stick_panel_keypad`, `test_esc_stick_panel_source`,
 `test_esc_stick_layout`, `test_balance`, `test_battery`, `test_instruments_layout`,
 `test_settings`, `test_settings_screen`, `test_settings_gesture`, `test_settings_pins_hub`,
-`test_settings_carrier`, `test_sensors_carrier`, `test_sensors_pane`, `test_settings_leave`,
+`test_settings_carrier`, `test_sensors_carrier`, `test_sensors_pane`, `test_settings_leave`, `test_settings_lend`,
 `test_settings_folders`, `test_settings_file`, `test_settings_backup`, `test_sbk_screen`, `test_settings_sensors`, `test_settings_keypad`,
 `test_settings_rows`, `test_settings_grid`, `test_setting_keypad_eq`, `test_log_numbers`, `test_log_reader`,
 `test_log_csv`, `test_link_crc`, `test_link_pages`, `test_link_watchdog`,
 `test_link_loopback`, `test_link_bringup`, `test_link_read_split`, `test_link_retry`, `test_link_can`, `test_link_uart`, `test_link_uart_loopback`, `test_link_uart_retry`,
 `test_link_sha256`, `test_link_update`, `test_link_artxfer`, `test_link_drawing`,
 `test_art_store`, `test_art_fetch`, `test_outputs`, `test_outputs_hw`,
-`test_outputs_hw_ports`, `test_out_render`, `test_outstore`, `test_outstore_range`, `test_can_timing`, `test_can_selftest`,
-`test_mcp2515`, `test_can_txq`, `test_link_reply_order`, `test_heartbeat`, `test_arming`, `test_stop_latch`, `test_stop_hold`,
-`test_safety_gate`, `test_flash_gate`, `test_reset_cause`, `test_boot_diag`, `test_touch_loss`,
+`test_outputs_hw_ports`, `test_out_render`, `test_outstore`, `test_outstore_range`, `test_out_store_verify`, `test_out_store_run`, `test_can_timing`, `test_can_selftest`,
+`test_mcp2515`, `test_can_txq`, `test_can_watch`, `test_link_reply_order`, `test_heartbeat`, `test_arming`, `test_stop_latch`, `test_stop_hold`,
+`test_safety_gate`, `test_flash_gate`, `test_cmd_queue`, `test_reset_cause`, `test_boot_diag`, `test_touch_loss`,
 `test_frame_watch`, `test_loop_watch`, `test_error_stop`, `test_error_sites`, `test_error_remote`, `test_error_steps`, `test_servo_limit`,
 `test_servo_limrun`, `test_servo_limrun_gaps`, `test_servo_limrun_abort`,
 `test_servo_limrun_error`, `test_servo_limrun_report`, `test_servo_limrun_rows`, `test_servo_sync`,
@@ -2677,7 +2677,7 @@ The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_test_enc`, `test_servo_gap`, `test_servo_report_width`, `test_servo_test_win`,
 `test_servo_test_win_read`, `test_servo_test_win_chain`, `test_servo_page`,
 `test_supply_page`, `test_supply_hold`, `test_supply_boot`, `test_sense_page`,
-`test_sense_i228_setup`, `test_supply_link`, `test_supply_keep`, `test_sense_link`,
+`test_sense_i228_setup`, `test_supply_link`, `test_supply_link_again`, `test_supply_keep`, `test_sense_link`,
 `test_sense_clip_alert`, `test_sense_link_view`, `test_sense_map_link`, `test_sense_win_link`,
 `test_sense_limit_link`, `test_log_cols`, `test_log_throttle`, `test_sense_windows`, `test_servo_source`,
 `test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_sbus_copy`, `test_out_copy`, `test_copy_pick`, `test_sbus_link`, `test_servo_sbus`, `test_servo_link_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`, `test_ppmin`,
@@ -2759,7 +2759,7 @@ The host suite is 1012 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_pump`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_rio_bind`, `test_outputs_node`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_pump`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_bench_pair_acts`, `test_rio_bind`, `test_outputs_node`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
@@ -3595,7 +3595,7 @@ stop, a pulled cable, the input lowered under a live set point in 0.5V steps.
 `stack_check.py --iomcu` measures 1568 bytes for the deepest chain and 528 for one interrupt
 on the 4096-byte stack, 1744 bytes above the 256-byte margin. The figures are those of the
 image CI builds with arm-none-eabi-gcc 14.2.1, and `stack_check.py --iomcu --check-doc`
-holds them. The depth is a lower bound: 352 calls through a register are not followed. The
+holds them. The depth is a lower bound: 338 calls through a register are not followed. The
 stack has no guard (`PICO_USE_STACK_GUARDS` is off). Not measured on hardware. An image
 built with another option set is measured only when CI builds it.
 
@@ -3858,11 +3858,11 @@ kept outside the repository; the specification in
 | --- | --- |
 | 1. Foundation: tree, ported modules with tests, tools and CI, link codec, heartbeat, IOmcu skeleton, screens | done |
 | 2. The CAN link | done 2026-08-28 |
-| 3. Measured numbers: ESC telemetry or bidirectional DShot, and the current sensor | extended DShot telemetry fills `bench_state` with the ESC's own voltage, current, power, speed and temperature; on one AM32 2.21 ESC on a tester's bench the voltage read correct and the current read 72A at idle, which looks like an ESC with no current sensor (#172). The bench's own current sensor is selected and not fitted. OpenYGE is pursued in a separate repository |
+| 3. Measured numbers: ESC telemetry or bidirectional DShot, and the current sensor | extended DShot telemetry fills `bench_state` with the ESC's own voltage, current, power, speed and temperature; on one AM32 2.21 ESC on a tester's bench the voltage read correct and the current read 72A at idle, which looks like an ESC with no current sensor (#172). The bench's own current sensor is selected and not fitted. YGE ESCs are programmed over their telemetry wire ([YGE ESC programming](docs/YgeProgramming.md)) |
 | 4. Recording: the logger, and the viewer reads what the bench wrote | done |
 | 5. Outputs: the control page from the panel, then PWM, then the sum-signal protocols | drivers built and host-tested; no timing seen on an instrument. SETUP > OUTPUTS configures a slot |
 | 6. Receiver buses, one decoder at a time | S.BUS, SUMD, CRSF, EX Bus and PPM received and decoded; S.BUS, SUMD and PPM read from receivers on a bench |
-| 7. Programming: ESCs with BLHeli_S and AM32 firmware, Hitec D-series servos | ESCs: AM32, Bluejay, BLHeli_S and ESCape32 settings are read and written over the signal wire ([ESC signal wire](docs/EscWire.md)); SimonK is not supported. Hitec servos: read, write, servo files, backups and RESTORE on SERVO > PROGRAM ([Servo programmer for Hitec servos](docs/HitecProgrammer.md)) |
+| 7. Programming: ESCs with BLHeli_S and AM32 firmware, Hitec D-series servos | ESCs: AM32, Bluejay, BLHeli_S and ESCape32 settings are read and written over the signal wire ([ESC signal wire](docs/EscWire.md)); SimonK is not supported. Hitec servos: read, write, servo files, backups and RESTORE on SERVO > HITEC ([Servo programmer for Hitec servos](docs/HitecProgrammer.md)) |
 
 The next step is to measure output signals with an instrument. Host tests
 exercise the protocol timing, but a moving servo alone does not verify the

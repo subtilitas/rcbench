@@ -407,6 +407,150 @@ TEST_CASE(an_off_the_node_refuses_is_not_sent_again)
     CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, 0u) >= 5u);
 }
 
+/* A frame of the SAFE node with its flags and ports, then @p ms. */
+static void framed(rig_t *g, uint8_t arm, uint16_t flags, uint16_t ports,
+                   uint32_t ms)
+{
+    frame(g, arm, flags, ports);
+    run(g, ms);
+}
+
+/** @brief The statuses after which the node may not have the OFF: NimBLE's
+ *         BLE_HS_ENOMEM, a timeout and an HCI error of the host's own, the
+ *         ATT errors of a full buffer, and bleuart.h's. */
+static const uint16_t k_again[] = { 6u, 13u, 0x109u, 0x10Eu, 0x111u, 0x200u,
+                                    0x208u, BLEU_STATUS_NOMEM,
+                                    BLEU_STATUS_TIMEOUT };
+
+TEST_CASE(an_off_that_does_not_reach_the_node_goes_until_it_does)
+{
+    for (size_t i = 0; i < sizeof k_again / sizeof k_again[0]; ++i) {
+        static rig_t g;
+        up_streaming(&g, 50u, 1u);
+        clear_writes(&g);
+        g.fail_writes = 3u;
+        g.fail_st = k_again[i];
+        CHECK(srv_node_rail(&g.c, false));
+        CHECK(srv_node_port(&g.c, 8u, false));
+        CHECK(srv_node_source(&g.c, 0x0011u, RCNODE_SSRC_OFF));
+        run(&g, 200u);
+        /* Each of the three once, in their order, and none after it. */
+        const unsigned r = first_of(&g, RCNODE_OP_SRV_POWER, 0u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 2u);
+        CHECK_EQ(g.w[r].pw_what, RCNODE_SPT_RAIL);
+        CHECK_EQ(g.w[r].pw_on, 0u);
+        CHECK_EQ(g.w[first_of(&g, RCNODE_OP_SRV_POWER, r + 1u)].pw_what,
+                 0x0100u);
+        const unsigned s = first_of(&g, RCNODE_OP_SRV_SOURCE, 0u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SOURCE, 0u), 1u);
+        CHECK_EQ(g.w[s].src_mask, 0x0011u);
+        CHECK_EQ(srv_node_errors(&g.c), 0u);
+        /* The source's OFF alone fails. */
+        clear_writes(&g);
+        g.fail_writes = 1u;
+        CHECK(srv_node_source(&g.c, 0x0002u, RCNODE_SSRC_OFF));
+        run(&g, 100u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SOURCE, 0u), 1u);
+    }
+}
+
+TEST_CASE(a_failed_off_waits_20ms_and_lets_the_keepalive_pass_and_no_on)
+{
+    static rig_t g;
+    up_streaming(&g, 50u, 1u);
+    clear_writes(&g);
+    const uint32_t failed = g.c.wr_failed;
+    g.fail_writes = 1u;
+    g.fail_st = 6u;                          /* the stack's buffers are full */
+    CHECK(srv_node_rail(&g.c, false));
+    run(&g, 1u);
+    CHECK_EQ(g.c.wr_failed, failed + 1u);
+    const uint32_t t0 = g.now;
+    CHECK(srv_node_port(&g.c, 2u, true));    /* asked after the OFF */
+    /* The OFF waits its 20ms; the KEEPALIVE due meanwhile goes. */
+    g.c.t_ka = g.now - SRV_KA_MS;
+    run(&g, SRV_OFF_RETRY_MS - 1u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 0u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, 0u) >= 1u);
+    run(&g, 100u);
+    const unsigned r = first_of(&g, RCNODE_OP_SRV_POWER, 0u);
+    CHECK_EQ(g.w_ms[r], t0 + SRV_OFF_RETRY_MS);
+    CHECK_EQ(g.w[r].pw_on, 0u);
+    CHECK_EQ(g.w[r].pw_what, RCNODE_SPT_RAIL);
+    const unsigned on = first_of(&g, RCNODE_OP_SRV_POWER, r + 1u);
+    CHECK_EQ(g.w[on].pw_on, 1u);
+    CHECK_EQ(g.w[on].pw_what, 0x0004u);
+    /* A stack that stays full gets a bounded number of tries. */
+    const uint32_t f1 = g.c.wr_failed;
+    CHECK(srv_node_rail(&g.c, false));
+    g.fail_writes = 100000u;
+    run(&g, 1000u);
+    CHECK(g.c.wr_failed - f1 >= 40u);
+    CHECK(g.c.rail_off_due || g.c.off_wait);
+    /* The link's end drops it: the node switches off by itself. */
+    srv_node_radio(&g.c, IMU_RADIO_OFF, g.now);
+    run(&g, 5u);
+    CHECK(!g.c.rail_off_due && !g.c.off_wait);
+}
+
+TEST_CASE(an_arm_waits_behind_a_failed_off)
+{
+    static rig_t g;
+    up_streaming(&g, 50u, 1u);
+    framed(&g, RCNODE_SRV_SAFE, 0u, 0u, 1u);
+    clear_writes(&g);
+    g.fail_writes = 1u;
+    g.fail_st = 6u;
+    CHECK(srv_node_rail(&g.c, false));
+    run(&g, 1u);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 1u);
+    CHECK(first_of(&g, RCNODE_OP_SRV_POWER, 0u)
+          < first_of(&g, RCNODE_OP_SRV_ARM, 0u));
+}
+
+TEST_CASE(a_refused_off_with_its_output_still_on_is_one_error)
+{
+    /* 0x113: a node that does not know the write; 0x180: RCNODE_ATT_BOND;
+     * the ends of the ATT range. */
+    static const uint16_t k_no[] = { 0x100u, 0x10Du, 0x113u, 0x180u, 0x1FFu };
+    static const struct { uint8_t what, arm; uint16_t flags, ports; bool err; }
+        k[] = {
+        { 0u, RCNODE_SRV_SAFE, RCNODE_SF_RAIL, 0u, true },
+        { 0u, RCNODE_SRV_SAFE, RCNODE_SF_RAIL_BUSY, 0u, true },
+        { 0u, RCNODE_SRV_SAFE, 0u, 0x0004u, false },    /* another output */
+        { 1u, RCNODE_SRV_SAFE, 0u, 0x0004u, true },
+        { 1u, RCNODE_SRV_SAFE, RCNODE_SF_RAIL, 0x0002u, false },
+        { 2u, RCNODE_SRV_ARMED, 0u, 0u, true },
+        { 2u, RCNODE_SRV_SAFE, 0u, 0u, false },
+        { 2u, RCNODE_SRV_ARM_ASK, 0u, 0u, false },
+    };
+    for (size_t n = 0; n < sizeof k_no / sizeof k_no[0]; ++n) {
+        for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+            static rig_t g;
+            up_streaming(&g, 50u, 1u);
+            clear_writes(&g);
+            g.fail_writes = 1u;
+            g.fail_st = k_no[n];
+            CHECK(k[i].what == 0u   ? srv_node_rail(&g.c, false)
+                  : k[i].what == 1u ? srv_node_port(&g.c, 2u, false)
+                                    : srv_node_source(&g.c, 0x0004u,
+                                                      RCNODE_SSRC_OFF));
+            run(&g, 30u);
+            CHECK_EQ(srv_node_errors(&g.c), 0u);
+            framed(&g, k[i].arm, k[i].flags, k[i].ports, 30u);
+            CHECK_EQ(srv_node_errors(&g.c), k[i].err ? 1u : 0u);
+            CHECK_EQ(g.c.offs_no, k[i].err ? 1u : 0u);
+            /* Judged once, and the write goes no more. */
+            framed(&g, k[i].arm, k[i].flags, k[i].ports, 30u);
+            CHECK_EQ(srv_node_errors(&g.c), k[i].err ? 1u : 0u);
+            CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 0u);
+            CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_SOURCE, 0u), 0u);
+        }
+    }
+}
+
 TEST_CASE(a_cmd_goes_at_most_every_50ms_and_a_stale_one_not_at_all)
 {
     static rig_t g;
@@ -475,6 +619,10 @@ int main(void)
     RUN(ons_and_channel_writes_go_once_in_their_order);
     RUN(a_stop_drops_the_ons_owed_and_keeps_the_offs);
     RUN(an_off_the_node_refuses_is_not_sent_again);
+    RUN(an_off_that_does_not_reach_the_node_goes_until_it_does);
+    RUN(a_failed_off_waits_20ms_and_lets_the_keepalive_pass_and_no_on);
+    RUN(an_arm_waits_behind_a_failed_off);
+    RUN(a_refused_off_with_its_output_still_on_is_one_error);
     RUN(a_cmd_goes_at_most_every_50ms_and_a_stale_one_not_at_all);
     RUN(a_link_end_drops_the_stream_and_the_writes_owed);
     return test_summary("srv_node_win");

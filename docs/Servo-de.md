@@ -2009,7 +2009,8 @@ Augenmaß eingestellten Weg am Sender. An einem KST- oder Chaservo-Servo
 liegt RESERVE in der Pulslänge: Der Pulsbereich des Servos reicht über
 1000us und 2000us hinaus, so dass ein Sender bei vollem Knüppel plus
 Trimmung, über 2000us, die Fläche noch bewegt. Der Lauf steht in
-`shared/servo/servo_rudder_auto.c`, der Bildschirm in
+`shared/servo/servo_rudder_auto.c`, sein Schritt am Prüfstand in
+`shared/ui/servo_rudder_auto_run.c`, der Bildschirm in
 `shared/ui/servo_rudder_auto_panel.c`, seine Karte BEREIT in
 `shared/ui/servo_rudder_auto_ready.c` und `shared/ui/servo_ready.c`. AUTO vertraut der Winkelquelle: Mit
 WINKELQUELLE IMU oder NODE nimmt es die Winkel, die die
@@ -3409,7 +3410,7 @@ ist zur Zeit ein:
    `VERBINDEN ABGELEHNT`.
 3. VERBINDEN von KST mit seinem Lesen. Antwortet kein Servo: VERBINDEN von
    HITEC D mit seinem Lesen. Klassische Hitec-Servos werden nicht
-   versucht; SERVO > PROGRAMM programmiert sie an einem Modulport eines
+   versucht; SERVO > HITEC programmiert sie an einem Modulport eines
    IOmcu ab Link-Protokoll 4.47. Die Zeile liest
    `KST V8 GELESEN`, `HITEC D485HW GELESEN` oder
    `KEIN SERVO ANTWORTETE AUF KST ODER HITEC D`.

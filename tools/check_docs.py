@@ -10,7 +10,8 @@ Covered: docs/ (the wiki source), README.md and README-de.md, STATUS.md, and
 the pages under hardware/; CONTRIBUTING.md, SECURITY.md and CHANGELOG.md for
 their links and anchors only.  A screenshot the web help (help/content) shows
 by view name counts as shown.  The wiki pages are additionally held to the
-sidebar and to having a German counterpart.  The `Who compiles what` table in
+sidebar, to the Home page of their language and to having a German
+counterpart.  The `Who compiles what` table in
 STATUS.md and docs/Building.md is derived from the three build files, and the
 screenshot count in STATUS.md from docs/img.  The stick pages' table of how
 a run ends is held to esc_stick_reason_is_fault().  A German page that
@@ -268,6 +269,18 @@ def check_sidebar(problems: list[str]) -> None:
             continue
         if page.name not in linked:
             problems.append(f"_Sidebar.md does not link {page.name}")
+
+
+def check_home(problems: list[str]) -> None:
+    """Home.md and Home-de.md each link every page of their language."""
+    for name, german in (("Home.md", False), ("Home-de.md", True)):
+        linked = {t.split("#")[0] for t in LINK_RE.findall(read(DOCS / name))}
+        for page in pages():
+            if (page.name in SIDEBAR_EXEMPT
+                    or page.name.endswith(DE_SUFFIX) != german):
+                continue
+            if page.name not in linked:
+                problems.append(f"{name} does not link {page.name}")
 
 
 def suites() -> list[str]:
@@ -1121,6 +1134,27 @@ LINK_PAGES_H = "shared/link/include/link_pages.h"
 CI_YML = REPO / ".github" / "workflows" / "ci.yml"
 
 
+# The project the C6's build copies out of esp_hosted (tools/c6_image.py).
+C6_COPY = "firmware/c6/slave"
+
+
+def own_folders(folder: str, names: list[str]) -> list[str]:
+    """The folders of the repository among those a walk finds, sorted.
+
+    Left out are build trees (build, build-san, build-cov) with a toolchain's
+    own probe files, and what a build fetches or copies in, which carries its
+    own licences: managed_components and C6_COPY.
+
+    Args:
+        folder: The folder the walk is in.
+        names: The folders in it.
+    """
+    copy = REPO / C6_COPY
+    return sorted(name for name in names if not name.startswith("build")
+                  and name != "managed_components"
+                  and pathlib.Path(folder, name) != copy)
+
+
 def defines() -> dict[str, str | None]:
     """NAME -> the text of its value, for every #define with one.
 
@@ -1131,8 +1165,7 @@ def defines() -> dict[str, str | None]:
     found: dict[str, str | None] = {}
     for base in DEFINE_DIRS:
         for dp, dn, fn in os.walk(REPO / base):
-            dn[:] = sorted(d for d in dn if not d.startswith("build")
-                           and d != "managed_components")
+            dn[:] = own_folders(dp, dn)
             for f in sorted(fn):
                 if not f.endswith((".c", ".h")):
                     continue
@@ -1642,18 +1675,20 @@ def check_sdk_tags(problems: list[str]) -> None:
     """Hold the SDK tags of the workflows and the pages together.
 
     The SDK (software development kit) tags are spelled in ci.yml,
-    release.yml, rpbb.yml and the build pages, and the copies agree.
+    iomcu.yml, panel.yml, rpbb.yml and the build pages, and the copies agree.
     The pico-sdk tag is env.PICO_SDK_TAG of ci.yml; the ESP-IDF (Espressif
     Internet-of-Things Development Framework) tag is the
-    `esp_idf_version` of the panel builds in ci.yml, which release.yml
-    repeats.  The panel job's name is the branch ruleset's required status
-    check and is held to PANEL_CHECK_NAME instead of to the tag.
+    `esp_idf_version` of the builds in panel.yml.  The panel job's name, up
+    to the expression that marks a pull request with another base than main, is
+    the branch ruleset's required status check and is held to
+    PANEL_CHECK_NAME instead of to the tag.
 
     Args:
         problems: Receives one line per disagreement.
     """
     ci = read(REPO / ".github" / "workflows" / "ci.yml")
-    rel = read(REPO / ".github" / "workflows" / "release.yml")
+    iomcu = read(REPO / ".github" / "workflows" / "iomcu.yml")
+    panel = read(REPO / ".github" / "workflows" / "panel.yml")
     rpbb = read(REPO / ".github" / "workflows" / "rpbb.yml")
     found: list[tuple[str, str | None]] = []
 
@@ -1666,8 +1701,8 @@ def check_sdk_tags(problems: list[str]) -> None:
 
     pico = first("PICO_SDK_TAG in ci.yml",
                  r"PICO_SDK_TAG:\s*'([\d.]+)'", ci)
-    found.append(("release.yml PICO_SDK_TAG", first(
-        "PICO_SDK_TAG in release.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", rel)))
+    found.append(("iomcu.yml PICO_SDK_TAG", first(
+        "PICO_SDK_TAG in iomcu.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", iomcu)))
     found.append(("rpbb.yml PICO_SDK_TAG", first(
         "PICO_SDK_TAG in rpbb.yml", r"PICO_SDK_TAG:\s*'([\d.]+)'", rpbb)))
     found.append(("rpbb.yml job name", first(
@@ -1696,20 +1731,16 @@ def check_sdk_tags(problems: list[str]) -> None:
             problems.append(f"SDK tags: {what} says pico-sdk {tag}; "
                             f"ci.yml builds {pico}")
 
-    idfs = sorted(set(re.findall(r"esp_idf_version:\s*(v[\d.]+)", ci)))
+    idfs = sorted(set(re.findall(r"esp_idf_version:\s*(v[\d.]+)", panel)))
     if len(idfs) != 1:
-        problems.append("SDK tags: ci.yml builds the panel with "
+        problems.append("SDK tags: panel.yml builds the panel with "
                         f"{len(idfs)} ESP-IDF versions "
                         f"({', '.join(idfs) or 'none'}); it names one")
         return
     idf = idfs[0]
-    release = first("esp_idf_version in release.yml",
-                    r"esp_idf_version:\s*(v[\d.]+)", rel)
-    if release and release != idf:
-        problems.append(f"SDK tags: release.yml builds ESP-IDF {release}; "
-                        f"ci.yml builds {idf}")
     job = first("'Panel (ESP-IDF vX, ...)' job name in ci.yml",
-                r"(?m)^    name: (Panel \(ESP-IDF v[\d.]+[,)][^\n]*)$", ci)
+                r"(?m)^    name: (Panel \(ESP-IDF v[\d.]+[,)][^\n$]*)"
+                r"(?:\$\{\{.*\}\})?$", ci)
     if job and job != PANEL_CHECK_NAME:
         problems.append(f"SDK tags: the ci.yml panel job is named "
                         f"'{job}'; the ruleset requires "
@@ -1724,7 +1755,7 @@ def check_sdk_tags(problems: list[str]) -> None:
         for tag in stated:
             if tag != idf:
                 problems.append(f"SDK tags: {page} says ESP-IDF {tag}; "
-                                f"ci.yml builds {idf}")
+                                f"panel.yml builds {idf}")
 
 
 # Where the SPDX line is required: the directories walked and the suffixes
@@ -1747,8 +1778,9 @@ def check_spdx(problems: list[str]) -> None:
     Python, shell and JavaScript files of tools/ and test/tools/.  The
     configurator's TypeScript, .github/, hardware/ and testbench/ are not
     walked.  A new file of the walk without the licence line fails the
-    build.  The walk skips build trees, tool caches and the
-    registry components a panel build fetches.
+    build.  The walk skips build trees, tool caches, the
+    registry components a panel build fetches and the C6 build's copy of
+    esp_hosted.
 
     Args:
         problems: Receives one line per file without the licence line.
@@ -1757,14 +1789,10 @@ def check_spdx(problems: list[str]) -> None:
     seen = set()
     for base, suffixes in SPDX_DIRS:
         for dp, dn, fn in os.walk(REPO / base):
-            # Prune build trees in place (build, build-san, build-cov) so the
-            # walk never reaches a toolchain's own probe files, the caches
-            # and installed packages of the tools, and the registry
-            # components a panel build fetches (managed_components), which
-            # are not the repository's and carry their own licences.
-            dn[:] = [d for d in dn if not d.startswith("build")
-                     and d not in ("__pycache__", "node_modules",
-                                   "managed_components")]
+            # Prune in place, so the walk reaches no build tree and no cache
+            # or installed package of a tool.
+            dn[:] = [d for d in own_folders(dp, dn)
+                     if d not in ("__pycache__", "node_modules")]
             for f in fn:
                 path = pathlib.Path(dp) / f
                 if not f.endswith(suffixes) or path in seen:
@@ -1782,6 +1810,7 @@ def main() -> int:
     check_version(problems)
     check_anchors(problems)
     check_sidebar(problems)
+    check_home(problems)
     check_translations(problems)
     check_suites(problems)
     check_option_lists(problems)

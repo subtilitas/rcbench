@@ -15,10 +15,10 @@ on:
   #
   # GitHub has no trigger filter on a label's name, so any other label
   # starts a run too.  That run builds and tests nothing and ends within
-  # 2min: the three required checks that are single jobs (lint, Doxygen
-  # comments, IOmcu) fail in their first step, the three that join other
-  # jobs (host suite, panel, cppcheck) fail on their skipped needs, and every
-  # other job is skipped.  The required checks fail and do not skip,
+  # 2min: the required check that is a single job (Doxygen comments) fails
+  # in its first step, the five that join other jobs (host suite, lint,
+  # cppcheck, IOmcu, panel) fail on their skipped needs, and every other
+  # job is skipped.  The required checks fail and do not skip,
   # because a skipped required check counts as passed.  After another
   # label the head needs `ci` taken off and added again.
   pull_request:
@@ -29,8 +29,7 @@ on:
 # the run of the one before it.  A run another label starts has a group of
 # its own and cancels no `ci` run in flight.  A push to main is the
 # exception and has a group of its own, so its run is never cancelled:
-# docs.yml waits for the run on its commit, and a later push to main that
-# does not touch docs/ starts no docs.yml run to publish in its place.
+# docs.yml publishes a commit when the run on it passes.
 concurrency:
   group: ci-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}${{ github.event_name == 'pull_request' && github.event.label.name != 'ci' && '-other-label' || '' }}
   cancel-in-progress: true
@@ -56,10 +55,17 @@ env:
 # images the checks compare (warnings, stack depths, screenshots) are those
 # of its compilers and libraries.
 #
-# The host suite is five jobs that run in parallel, and the job named
-# "Host suite, coverage and the checks that hold prose to the tree" joins
-# them.  The branch ruleset requires that name, so it exists on every run
-# and fails when any of the five does not succeed.
+# The long steps are split into jobs that run in parallel, and a job whose
+# name the branch ruleset requires joins them.  It exists on every run and
+# fails when a job it needs does not succeed.  Every job but two is behind a
+# required check: the upload to Codecov and the mutation check report and
+# gate nothing (test/tools/test_ci_pins.py holds the graph).
+#
+# The host suite, the analysers and the checks run on every run, whatever
+# changed.  The image jobs run when the job `changes` finds that a pull
+# request can reach them (tools/ci_changes.py), and all of them on main, on a
+# tag and on a manual run.  A required check takes a skipped image job only
+# when `changes` succeeded and named that job as not reached.
 #
 # The coverage check is the same on every event: the floors are exact, and
 # the whole percent in the READMEs may be 1 percentage point off.  A pull
@@ -112,15 +118,12 @@ jobs:
       - name: Sanitizers reach the code under test
         run: python3 tools/check_sanitizers.py --check
 
-      # 240s a test in place of the 120s of test/host/CMakeLists.txt: the
-      # slowest took 22s to 30s one at a time on this runner, and 96s with 4 at
-      # once on a loaded machine.  A test with a TIMEOUT of its own keeps it.
       - name: Unit tests under sanitizers
         run: |
           cmake -S test/host -B test/host/build-san -DCMAKE_BUILD_TYPE=Debug \
             -DENABLE_SANITIZERS=ON
           cmake --build test/host/build-san -j"$(nproc)"
-          ctest --test-dir test/host/build-san -j"$(nproc)" --timeout 240 \
+          ctest --test-dir test/host/build-san -j"$(nproc)" \
             --output-on-failure
 
   host-coverage:
@@ -282,6 +285,16 @@ jobs:
       - name: The checked-in file manager strings match their sources
         run: python3 tools/gen_web_blob.py --check
 
+      # The folders tools/ci_changes.py finds from the CMake files hold what
+      # an image is built from; an #include with ../ would reach past them.
+      - name: No source of an image includes a path out of its folder
+        run: python3 tools/ci_changes.py --check
+
+      # clang-tidy and cppcheck run in shards; every C file is in exactly one
+      # shard of each.
+      - name: The shards of the analysers hold every C file once
+        run: python3 tools/ci_shards.py --check
+
       # Every file over 1,000 code lines (not blank, not comment-only) is
       # in tools/check_sizes.txt with the reason it stays whole, and no
       # listed file is at or under 1,000 code lines.
@@ -346,7 +359,8 @@ jobs:
 
       # A module under protocols/ is built in other pico-sdk projects, C
       # and C++, without the rest of this tree: no include leaves the
-      # module, and every public header compiles alone as C11 and as C++17.
+      # module, every public header compiles alone as C11 and as C++17, and
+      # every C file of a core as strict C11.
       - name: The protocol modules stand alone
         run: python3 tools/check_protocols.py --check
 
@@ -422,7 +436,8 @@ jobs:
 
   host-tests:
     name: Host suite, coverage and the checks that hold prose to the tree
-    needs: [host-build, host-sanitizers, host-coverage, host-checks, host-frames]
+    needs: [host-build, host-sanitizers, host-coverage, host-checks,
+            host-frames, tools, web-files]
     # Also when a job above failed or was cancelled: a skipped required check
     # counts as passed, so this job runs and fails in its place.
     if: ${{ always() }}
@@ -438,8 +453,15 @@ jobs:
             [ "$r" = success ] || { echo "a host job ended as $r"; exit 1; }
           done
 
-  analysis:
-    name: Lint and static analysis
+  # clang-tidy reads every file on every run, in three jobs over a third of
+  # the files each (tools/ci_shards.py).  No result is kept between runs.
+  clang-tidy:
+    name: clang-tidy (${{ matrix.shard }})
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/3, 2/3, 3/3]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
@@ -450,26 +472,15 @@ jobs:
       CLANG_TIDY_VERSION: 22.1.8
       CLANG_TIDY_SHA256: 1a3de07ba82d4403d8b692ae63a5520d4db5c606014c92c24bbcef9259057bf1
     steps:
-      # A required check fails on a label other than `ci`: skipped, it
-      # would count as passed (the comment at `on:` above).
-      - name: The run was started by the label ci
-        if: github.event_name == 'pull_request' && github.event.label.name != 'ci'
-        env:
-          LABEL: ${{ github.event.label.name }}
-        run: |
-          echo "::error::the label '$LABEL' starts no CI run; take the label ci off and add it again"
-          exit 1
-
       - uses: actions/checkout@v6
 
       - uses: ./.github/actions/apt-prepare
 
       # The version check fails the step when the clang-tidy on the path is
       # not the pinned one.
-      - name: Install the analysers
+      - name: Install the analyser
         run: |
           sudo apt-get install -y --no-install-recommends cmake ninja-build zlib1g-dev
-          python3 -m pip install --quiet ruff==0.16.5
           echo "clang-tidy==$CLANG_TIDY_VERSION --hash=sha256:$CLANG_TIDY_SHA256" \
             > "$RUNNER_TEMP/clang-tidy.txt"
           python3 -m pip install --quiet --require-hashes \
@@ -483,48 +494,35 @@ jobs:
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       # The analyser and the bug-shaped checks over the pure-C core, the
-      # protocol cores, the rpbb control core and the host tests.  A module's rp2350/ folder is not
-      # in the host build; cppcheck reads it with the firmware.
-      # render_screen.c, render_files.c, render_hitec.c, render_esc_wire.c,
-      # render_yge.c, render_help.c, render_shot.c, render_rudder.c,
-      # render_imu.c, render_scanner.c, render_about.c, render_printer.c,
-      # render_dial.c, render_node.c, render_bnode.c, render_upd_wiz.c,
-      # render_outputs.c, render_servo_label.c, render_iomcu.c and
-      # bench_frame.c are built by tools/render_ui.py, tools/render_dial.py,
-      # tools/render_node.py, tools/render_rnode.py and tools/frame_cost.py,
-      # not by CMake, so they have no compile command here; the four render
-      # tools build the first nineteen with -Werror, cppcheck reads all
-      # twenty.
-      # Configuration and the reason for each disabled check are in
-      # .clang-tidy and test/host/.clang-tidy.  Every file runs on every
-      # run; no result is kept between runs.
+      # protocol cores, the rpbb control core and the host tests.  A module's
+      # rp2350/ folder is not in the host build; cppcheck reads it with the
+      # firmware.  The files without a compile command are
+      # NO_COMPILE_COMMAND of the tool.  Configuration and the reason for each
+      # disabled check are in .clang-tidy and test/host/.clang-tidy.
       - name: clang-tidy
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
-          git ls-files 'shared/**/*.c' 'protocols/**/*.c' 'test/host/*.c' \
-                       'testbench/touch-injector/core/*.c' \
-                       'firmware/rpbb/core/*.c' \
-              | grep -v -e 'gfx_font' -e '/rp2350/' \
-                        -e 'test/host/render_screen.c' \
-                        -e 'test/host/render_files.c' \
-                        -e 'test/host/render_hitec.c' \
-                        -e 'test/host/render_esc_wire.c' \
-                        -e 'test/host/render_yge.c' \
-                        -e 'test/host/render_help.c' \
-                        -e 'test/host/render_shot.c' \
-                        -e 'test/host/render_rudder.c' \
-                        -e 'test/host/render_imu.c' \
-                        -e 'test/host/render_scanner.c' \
-                        -e 'test/host/render_about.c' \
-                        -e 'test/host/render_printer.c' \
-                        -e 'test/host/render_dial.c' \
-                        -e 'test/host/render_node.c' \
-                        -e 'test/host/render_bnode.c' \
-                        -e 'test/host/render_upd_wiz.c' \
-                        -e 'test/host/render_outputs.c' \
-                        -e 'test/host/render_servo_label.c' \
-                        -e 'test/host/render_iomcu.c' \
-                        -e 'test/host/bench_frame.c' \
-              | xargs -P "$(nproc)" -n 4 clang-tidy -p test/host/build --quiet
+          python3 tools/ci_shards.py files clang-tidy --shard "$SHARD" \
+            > "$RUNNER_TEMP/files"
+          test -s "$RUNNER_TEMP/files"
+          xargs -a "$RUNNER_TEMP/files" -P "$(nproc)" -n 4 \
+            clang-tidy -p test/host/build --quiet
+
+  lint:
+    name: Format, printer file, main loop and Python checks
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/apt-prepare
+
+      - name: Install the tools
+        run: |
+          sudo apt-get install -y --no-install-recommends cmake ninja-build zlib1g-dev
+          python3 -m pip install --quiet ruff==0.16.5
 
       # The IOmcu's main loop sends each DShot frame: no busy wait, sleep,
       # clock-polling loop or blocking print in the code the IOmcu builds,
@@ -568,25 +566,51 @@ jobs:
       - name: ruff
         run: ruff check tools/ test/tools/ test/host/ testbench/
 
-  # cppcheck runs in two jobs of its own beside clang-tidy, which checks
-  # every file on every run, and the job named `cppcheck` joins them: it is
-  # the check the branch ruleset requires.  Each job restores the build
-  # directory of the newest earlier run it can see and saves its own.
-  # cppcheck re-reads a file only when its content or an included file's
-  # content differs from the record in the directory, and replays the
-  # findings of the files it skips.  A change to shared/text/include/
-  # ui_text.def changes what most files include, so a run that carries one
-  # re-reads about nine tenths of the files: 25min to 34min for the first
-  # job on the runners measured.  The directory is restored by prefix, not
-  # by the options: cppcheck keys each record on the enabled checks, the
-  # defines, the standard and the preprocessed text, so a record made with
-  # other options is read again, and the suppressions apply to the replayed
-  # findings.
-  cppcheck-shared:
-    name: cppcheck over shared, protocols and the host tests
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+  analysis:
+    name: Lint and static analysis
+    needs: [lint, clang-tidy]
+    # Also when a job above failed, was cancelled or was skipped by another
+    # label: a skipped required check counts as passed, so this job runs and
+    # fails in its place.
+    if: ${{ always() }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 75
+    timeout-minutes: 5
+    steps:
+      - name: Every lint and clang-tidy job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || { echo "an analysis job ended as $r"; exit 1; }
+          done
+
+  # cppcheck runs over shared/, protocols/ and the host tests in four jobs
+  # over a part of the files each (tools/ci_shards.py), and over the firmware
+  # in one.  The job named `cppcheck` joins them: it is the check the branch
+  # ruleset requires.  cppcheck keeps a build directory with one record a
+  # file.  It re-reads a file only when its content or an included file's
+  # content differs from the record, and replays the findings of the files it
+  # skips.  Each shard starts from the directory of the newest run on main
+  # and hands its records on; the join puts them together and runs cppcheck
+  # over every file, which reads none again and does the whole-program
+  # checks over all of them.
+  #
+  # A change to shared/text/include/ui_text.def changes what most files
+  # include, so a run that carries one re-reads about nine tenths of the
+  # files.  The directory is restored by prefix, not by the options:
+  # cppcheck keys each record on the enabled checks, the defines, the
+  # standard and the preprocessed text, so a record made with other options
+  # is read again, and the suppressions apply to the replayed findings.
+  cppcheck-shared:
+    name: cppcheck over shared, protocols and the host tests (${{ matrix.shard }})
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
 
@@ -595,28 +619,7 @@ jobs:
           version: ${{ env.CPPCHECK_VERSION }}
           sha256: ${{ env.CPPCHECK_SHA256 }}
 
-      # The options and include paths of the run below, in a file.
-      - name: Describe the cppcheck run
-        run: |
-          {
-            echo --error-exitcode=1 --std=c11 --quiet
-            echo --enable=warning,style,performance,portability
-            echo --inline-suppr --suppressions-list=.cppcheck-suppress
-            echo --check-level=exhaustive -Itest/host -Ifirmware/iomcu/include
-            git ls-files 'shared/**/include/*' \
-                | sed 's|/include/.*|/include|; s|^|-I|' | sort -u
-            git ls-files 'protocols/**/include/*' \
-                | sed 's|/include/.*|/include|; s|^|-I|' | sort -u
-            echo -Itestbench/touch-injector/core/include
-            echo -Ifirmware/rpbb/core
-            echo -Ifirmware/rpbb/include
-          } > "$RUNNER_TEMP/cppcheck-options"
-
-      # A run restores the newest directory its branch can see for this
-      # version.  Only a run on main saves its own, also when a file fails:
-      # every branch can restore main's, and no other branch can restore a
-      # pull request's.  A run that was cancelled at the timeout saves
-      # nothing.
+      # The directory a run on main saved in the job `cppcheck`.
       - name: Restore the cppcheck build directory
         uses: actions/cache/restore@v6
         with:
@@ -624,26 +627,29 @@ jobs:
           key: cppcheck-build-${{ env.CPPCHECK_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: cppcheck-build-${{ env.CPPCHECK_VERSION }}-
 
-      # cppcheck sees different things: it is weaker on flow and better at
-      # arithmetic and at the shapes that look wrong on their own.
-      # A build directory keeps the whole-program checks under -j, which
-      # cppcheck drops without one; settings_rig.h includes iomcu_pins.h.
-      - name: cppcheck
+      # cppcheck sees different things from clang-tidy: it is weaker on flow
+      # and better at arithmetic and at the shapes that look wrong on their
+      # own.
+      - name: cppcheck over this shard
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p "$RUNNER_TEMP/cppcheck"
+          python3 tools/ci_shards.py options > "$RUNNER_TEMP/cppcheck-options"
+          python3 tools/ci_shards.py files cppcheck --shard "$SHARD" \
+            > "$RUNNER_TEMP/files"
+          test -s "$RUNNER_TEMP/files"
           cppcheck -j "$(nproc)" --cppcheck-build-dir="$RUNNER_TEMP/cppcheck" \
-            $(cat "$RUNNER_TEMP/cppcheck-options") \
-            $(git ls-files 'shared/**/*.c' 'protocols/**/*.c' \
-                'testbench/touch-injector/core/*.c' 'firmware/rpbb/core/*.c' \
-                | grep -v -e 'gfx_font' -e '/rp2350/') \
-            $(git ls-files 'test/host/*.c')
+            $(cat "$RUNNER_TEMP/cppcheck-options" "$RUNNER_TEMP/files")
+          python3 tools/ci_shards.py pack "$RUNNER_TEMP/cppcheck" \
+            "$RUNNER_TEMP/records"
 
-      - name: Save the cppcheck build directory
-        if: (success() || failure()) && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v6
+      - uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/cppcheck
-          key: cppcheck-build-${{ env.CPPCHECK_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: cppcheck-records-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/records
+          if-no-files-found: error
+          retention-days: 1
 
   # The firmware and the pin drivers under protocols/*/rp2350 are hardware
   # access and wiring, and cppcheck reads them without the vendor SDKs
@@ -720,9 +726,9 @@ jobs:
     # fails in its place.
     if: ${{ always() }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 45
     steps:
-      - name: Both cppcheck jobs succeeded
+      - name: Every cppcheck job succeeded
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
@@ -730,6 +736,44 @@ jobs:
           for r in $RESULTS; do
             [ "$r" = success ] || { echo "a cppcheck job ended as $r"; exit 1; }
           done
+
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/cppcheck
+        with:
+          version: ${{ env.CPPCHECK_VERSION }}
+          sha256: ${{ env.CPPCHECK_SHA256 }}
+
+      - name: Put the records of the shards together
+        uses: actions/download-artifact@v7
+        with:
+          pattern: cppcheck-records-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/cppcheck
+
+      # The options and include paths of the run below, in a file.
+      - name: Describe the cppcheck run
+        run: |
+          python3 tools/ci_shards.py options > "$RUNNER_TEMP/cppcheck-options"
+
+      # Every file, from the records of the shards.  A build directory keeps
+      # the whole-program checks under -j, which cppcheck drops without one;
+      # settings_rig.h includes iomcu_pins.h.
+      - name: cppcheck
+        run: |
+          mkdir -p "$RUNNER_TEMP/cppcheck"
+          cppcheck -j "$(nproc)" --cppcheck-build-dir="$RUNNER_TEMP/cppcheck" \
+            $(cat "$RUNNER_TEMP/cppcheck-options") \
+            $(python3 tools/ci_shards.py files cppcheck)
+
+      # Only a run on main saves the directory: every branch can restore
+      # main's, and no other branch can restore a pull request's.
+      - name: Save the cppcheck build directory
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/cppcheck
+          key: cppcheck-build-${{ env.CPPCHECK_VERSION }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   tools:
     name: Tool tests
@@ -743,19 +787,26 @@ jobs:
       # servo card and the motor bench twice under cachegrind.
       - uses: ./.github/actions/host-deps
 
+      # test_ci_shards.py joins the records of two cppcheck runs.
+      - uses: ./.github/actions/cppcheck
+        with:
+          version: ${{ env.CPPCHECK_VERSION }}
+          sha256: ${{ env.CPPCHECK_SHA256 }}
+
       # The runner image carries git, cmake and a C compiler, which the
       # end-to-end cases of the mutation tool build a three-file project
       # with.  test_gen_cats.py draws the cats with the Pillow the
       # checked-in tables were made with.  OpenCV is what test_label_qr.py
       # reads its codes back with; pyserial is what test_ygesim.py's
-      # loop:// case opens.
+      # loop:// case opens.  test_rc.py holds the workflow reader of
+      # tools/rc to PyYAML.
       # A case whose tool or module is missing fails here and skips on a
       # developer's machine (conftest.py, skip_or_fail and import_or_fail).
       - name: Install pytest and the modules the cases import
         run: >-
           python3 -m pip install --quiet pytest==9.1.1 markdown-it-py==3.0.0
           pillow==12.3.0
-          opencv-python-headless==5.0.0.93 pyserial==3.5
+          opencv-python-headless==5.0.0.93 pyserial==3.5 pyyaml==6.0.3
 
       # test_check_protocols.py holds the check's reading of a .pio file
       # to the C pioasm writes.  pioasm is built from the pinned pico-sdk
@@ -812,9 +863,14 @@ jobs:
   # baseline line that no longer occurs, and in a pull request on any
   # warning in a C file it adds, on a line it changes, or for a missing
   # @file block in a file it changes.  The Python docstrings are
-  # ruff's D rules in the analysis job.
+  # ruff's D rules in the analysis job.  The same job holds the names the
+  # comments give to the tree and the module pages of the reference.
+  #
+  # The new files and changed lines are those against the base of the pull
+  # request, so the check carries the suffix of the job `changes` with
+  # another base than main.
   doc-comments:
-    name: Doxygen comments
+    name: Doxygen comments${{ github.event_name == 'pull_request' && github.base_ref != 'main' && ' (base is not main)' || '' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -857,16 +913,33 @@ jobs:
             || '' }}
         run: python3 tools/doc_check.py --check ${BASE:+--base "$BASE"}
 
+      # A comment that names a test, a call, a type or a file names one the
+      # tree has (tools/check_comment_refs.py says what is judged).
+      - name: Comments name things that exist
+        run: python3 tools/check_comment_refs.py --check
+
+      # tools/doxygen/modules.dox has a page for each module folder, and
+      # its Uses and Used by lines and the tables of the main page are the
+      # include lines' and the briefs'; the three layers hold.
+      - name: The module pages of the reference match the tree
+        run: python3 tools/check_api_modules.py --check
+
   # What the suite does not notice in the lines a pull request changes, or a
   # branch run by hand changes against main.  It reports and does not fail on
-  # a survivor: the job fails only when the tool cannot run.  The run is bounded at 2700s by the tool's defaults.
+  # a survivor: the job fails only when the tool cannot run.  Two jobs take
+  # every second mutant each.  A job is bounded at 2100s: a budget of 600s and
+  # five timeouts of 300s.
   mutation:
-    name: Mutation check of the changed lines (advisory)
+    name: Mutation check of the changed lines (advisory, ${{ matrix.shard }})
     if: >-
       (github.event_name == 'pull_request' && github.event.label.name == 'ci') ||
       (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0/2, 1/2]
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
@@ -876,584 +949,158 @@ jobs:
       - name: Mutate the changed lines of shared/ and protocols/
         env:
           BASE: origin/${{ github.base_ref || 'main' }}
+          SHARD: ${{ matrix.shard }}
         run: |
-          python3 tools/mutate.py --base "$BASE" --json mutation.json \
+          python3 tools/mutate.py --base "$BASE" --shard "$SHARD" \
+            --max-mutants 30 --budget 600 --json mutation.json \
             --summary "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: mutation
+          name: mutation-${{ strategy.job-index }}
           path: mutation.json
           if-no-files-found: warn
 
-  panel:
-    # The name is the status check the branch ruleset requires: the two
-    # change together (tools/check_docs.py, PANEL_CHECK_NAME).
-    name: Panel (ESP-IDF v6.1, ESP32-P4)
-    # The build carries the IOmcu images of this commit, as the release
-    # does; the C6's, the Dial's and the nodes' images are checked here
-    # and not carried (a panel downloads them for an update).
-    needs: [iomcu, c6, dial, node]
-    # Also when a job above failed, was cancelled or was skipped: a skipped
-    # required check counts as passed, so this job runs and fails in its
-    # first step in place of being skipped.
-    if: ${{ always() }}
+  # Which image jobs a pull request can reach (tools/ci_changes.py).  On a
+  # pull request HEAD is the merge commit, and its first parent the base:
+  # depth 2 holds both.
+  #
+  # The decision holds for the base it was made against.  A change of the base
+  # starts no run, and the checks stay on the head: with another base than
+  # main the two checks that join image jobs carry another name, as
+  # `Doxygen comments` does, so the required ones are missing until a run
+  # against main.
+  changes:
+    name: Which images the change reaches
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      iomcu-images: ${{ steps.decide.outputs.iomcu-images }}
+      panel-images: ${{ steps.decide.outputs.panel-images }}
+      c6: ${{ steps.decide.outputs.c6 }}
+      node: ${{ steps.decide.outputs.node }}
+      dial: ${{ steps.decide.outputs.dial }}
+      rpbb: ${{ steps.decide.outputs.rpbb }}
+      touch-injector: ${{ steps.decide.outputs.touch-injector }}
     steps:
-      - name: The IOmcu, C6, Dial and node builds succeeded
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "results: $RESULTS"
-          for r in $RESULTS; do
-            [ "$r" = success ] || { echo "::error::an image job ended as $r"; exit 1; }
-          done
-
+      # The folders with the CMake files the tool reads; the file names of
+      # the change come from the commits.
       - uses: actions/checkout@v6
-
-      # Inside firmware/panel, the directory the build runs in, so the
-      # container sees it under the same relative path: each artifact in a
-      # folder of its name (iomcu, iomcu-console, iomcu-rbmod, iomcu-la, c6,
-      # dial, node).
-      - name: Fetch the IOmcu, C6, Dial and node images
-        uses: actions/download-artifact@v7
         with:
-          pattern: '{iomcu,iomcu-console,iomcu-rbmod,iomcu-la,c6,dial,node}'
-          path: firmware/panel
+          fetch-depth: 2
+          sparse-checkout: |
+            firmware
+            protocols
+            shared
+            testbench
+            third_party
+            tools
 
-      # Each device image a panel downloads for an update is its role's
-      # application of this tree's version, inside its slot
-      # (tools/c6_image.py device).
-      - name: The Dial and node images are their roles' builds
+      - name: Decide
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          python3 tools/c6_image.py device dial \
-            "$(ls firmware/panel/dial/rcbench-dial-[0-9]*.bin)"
-          python3 tools/c6_image.py device node-pwr \
-            "$(ls firmware/panel/node/rcbench-node-pwr-[0-9]*.bin)"
-          python3 tools/c6_image.py device node-bal \
-            "$(ls firmware/panel/node/rcbench-node-bal-[0-9]*.bin)"
-          python3 tools/c6_image.py device node-display \
-            "$(ls firmware/panel/node/rcbench-node-display-[0-9]*.bin)"
-          python3 tools/c6_image.py device node-ws185 \
-            "$(ls firmware/panel/node/rcbench-node-ws185-[0-9]*.bin)"
+          set -o pipefail
+          python3 tools/ci_changes.py --event "$EVENT" --head "$HEAD" \
+            | tee -a "$GITHUB_OUTPUT"
 
-      # The managed components (firmware/panel/managed_components) come from
-      # the ESP component registry at build time; the lock file pins their
-      # versions.  The step runs once the lock file is committed.
-      - name: Restore the managed components
-        if: hashFiles('firmware/panel/dependencies.lock') != ''
-        uses: actions/cache@v6
-        with:
-          path: firmware/panel/managed_components
-          key: managed-components-${{ hashFiles('firmware/panel/dependencies.lock') }}
+  # The IOmcu's images on pico-sdk 2.3.0 (iomcu.yml).
+  iomcu-images:
+    needs: changes
+    if: needs.changes.outputs.iomcu-images == 'true'
+    uses: ./.github/workflows/iomcu.yml
 
-      # v6.1 is the version the panel is built with.  A Rev3.2
-      # ESP32-P4 needs v5.5.5 or v6.0.1 and later.  storage.c follows
-      # v6.1's SDMMC slot handling, and v6.1's legacy TWAI driver passes
-      # a DLC 0 CAN frame through as DLC 0, which can_twai.c needs.
-      # No cache step: the build runs inside the espressif/idf container, so
-      # ~/.espressif on the runner is never written or read and a cache would
-      # never hit.  The checkout holds no sdkconfig, so every build
-      # generates one from sdkconfig.defaults.
-      - name: Build
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v6.1
-          target: esp32p4
-          path: 'firmware/panel'
-          # A single image flashable at 0x0, as well as the three parts.
-          # Flashing bootloader, partition table and app at three offsets is
-          # three chances to get an offset wrong; the merged one has none.
-          command: >-
-            idf.py -D RCBENCH_IOMCU_BIN=iomcu/rcbench-iomcu.bin
-            -D RCBENCH_IOMCU_RBMOD_BIN=iomcu-rbmod/rcbench-iomcu-rbmod.bin
-            -D RCBENCH_IOMCU_LA_BIN=iomcu-la/build/rcbench-iomcu-la.bin
-            -D RCBENCH_IOMCU_RBMOD_LA_BIN=iomcu-la/build-rbmod/rcbench-iomcu-rbmod-la.bin
-            build
-            && idf.py merge-bin -o rcbench-panel-merged.bin
-
-      # The sdkconfig the build generated holds every setting of
-      # sdkconfig.defaults: a misspelled option, or one whose dependencies
-      # are off, fails here rather than doing nothing.
-      - name: Every default takes effect
-        run: python3 tools/check_sdkconfig.py --check
-             --sdkconfig firmware/panel/sdkconfig
-
-      # A build that rewrites the lock file resolved a version the commit
-      # does not pin.
-      - name: The build leaves the lock file as committed
-        run: |
-          if [ -f firmware/panel/dependencies.lock ]; then
-            git diff --exit-code firmware/panel/dependencies.lock
-          fi
-
-      - name: Size report
-        run: |
-          ls -l firmware/panel/build/*.bin firmware/panel/build/bootloader/bootloader.bin
-          sha256sum firmware/panel/build/*.bin
-
-      # The image against the smaller of the two update slots: an update
-      # writes the slot that is not running.
-      - name: The image fits its update slot
-        run: python3 tools/image_slot.py firmware/panel/build
-
-      # ldgen skips a mapping it cannot apply without a message; the linker
-      # map shows where the objects psram_bss.lf names are placed.
-      - name: The objects psram_bss.lf names are in PSRAM
-        run: python3 tools/psram_bss.py firmware/panel/build
-
-      # tools/stack_check.py decodes the ESP32-P4's RISC-V code itself
-      # (tools/stack_riscv.py) and holds every panel task's deepest call
-      # chain, a margin of 1024 bytes on top, to its stack; and the task
-      # table in docs/Performance.md to this build.
-      - name: Every task's stack holds its deepest call chain
-        run: python3 tools/stack_check.py firmware/panel/build --check-doc
-
-      # The symbols target_add_binary_data() names the embedded images by.
-      # Only the IOmcu images are embedded (the module's and the rbmod
-      # carrier's, each normal and logic analyser); the C6, Dial and node
-      # images are release assets the panel downloads for an update, so
-      # none of their symbols may appear.
-      - name: The four IOmcu images are carried, no device image is
-        run: |
-          for s in iomcu iomcu_rbmod iomcu_la iomcu_rbmod_la; do
-            grep -aq "_binary_rcbench_${s}_bin_start" \
-              firmware/panel/build/rcbench-panel.elf
-          done
-          for s in c6 dial node_pwr node_bal node_display; do
-            if grep -aq "_binary_rcbench_${s}_bin_start" \
-                firmware/panel/build/rcbench-panel.elf; then
-              echo "rcbench_${s}.bin is embedded"; exit 1
-            fi
-          done
-
-      # The default build reads a touch injector at 0x14 beside the glass
-      # (testbench/touch-injector).  The image must hold its code, INJECT's
-      # mode name and one literal of INJECT's bubble text
-      # (shared/text/include/ui_text.def).
-      - name: The default image holds the touch injector
-        run: |
-          for s in touch_inject_attach ui_band_mode_inject \
-              "the injector at I2C address 0x14"; do
-            if ! grep -aqF "$s" firmware/panel/build/rcbench-panel.elf; then
-              echo "::error::the default image lacks touch injector code: $s"
-              exit 1
-            fi
-          done
-
-      # FatFs with exFAT (firmware/panel/fatfs_exfat.cmake): ff.c's
-      # check_fs() compares a boot sector with "EXFAT   " only when
-      # FF_FS_EXFAT is 1, and the string is in no image without it.
-      - name: The image mounts exFAT
-        run: |
-          if ! grep -aqF 'EXFAT   ' firmware/panel/build/rcbench-panel.elf; then
-            echo "::error::the panel image is built without exFAT"
-            exit 1
-          fi
-
-      # The build without the injector and without the console's frame,
-      # stack and heap lines (RCBENCH_PERF_LOG), so both options keep
-      # building: the image must hold none of that code.  Not uploaded.
-      - name: The build without the injector and the frame lines compiles
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v6.1
-          target: esp32p4
-          path: 'firmware/panel'
-          command: idf.py -B build-noinject -D RCBENCH_TOUCH_INJECTOR=OFF
-                   -D RCBENCH_PERF_LOG=OFF build
-
-      - name: The objects psram_bss.lf names are in PSRAM without the injector
-        run: python3 tools/psram_bss.py firmware/panel/build-noinject
-
-      - name: Every task's stack holds its deepest call chain without the injector
-        run: python3 tools/stack_check.py firmware/panel/build-noinject
-
-      - name: The injector code is not in the build without it
-        run: |
-          if grep -aqF -e touch_inject_ -e touch_merge_ \
-              -e ui_band_mode_inject \
-              -e "the injector at I2C address 0x14" \
-              firmware/panel/build-noinject/rcbench-panel.elf; then
-            echo "::error::the build without the injector holds its code"
-            exit 1
-          fi
-
-      # A debug panel: the IOmcu's bench console over the link, the console
-      # image carried.  The default build holds none of it.
-      - name: Build the panel's console build
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v6.1
-          target: esp32p4
-          path: 'firmware/panel'
-          command: idf.py -B build-console -D RCBENCH_PANEL_CONSOLE=ON
-                   -D RCBENCH_IOMCU_BIN=iomcu-console/rcbench-iomcu.bin
-                   -D RCBENCH_IOMCU_LA_BIN=iomcu-console/rcbench-iomcu-la.bin
-                   build
-
-      - name: Every task's stack holds its deepest call chain in the console build
-        run: python3 tools/stack_check.py firmware/panel/build-console --check-doc
-
-      - name: The console relay is in the console build only
-        run: |
-          python3 tools/check_panel_console.py on firmware/panel/build-console/rcbench-panel.elf
-          python3 tools/check_panel_console.py off firmware/panel/build/rcbench-panel.elf
-          python3 tools/check_panel_console.py off firmware/panel/build-noinject/rcbench-panel.elf
-
-      # And the default image holds the frame lines' code, the build
-      # without RCBENCH_PERF_LOG none of it (tools/check_perf_log.py).
-      - name: The frame lines are in the default build only
-        run: |
-          python3 tools/check_perf_log.py on firmware/panel/build/rcbench-panel.elf
-          python3 tools/check_perf_log.py off firmware/panel/build-noinject/rcbench-panel.elf
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: panel
-          path: |
-            firmware/panel/build/rcbench-panel-merged.bin
-            firmware/panel/build/rcbench-panel.bin
-            firmware/panel/build/rcbench-panel.elf
-            firmware/panel/build/bootloader/bootloader.bin
-            firmware/panel/build/partition_table/partition-table.bin
-            firmware/panel/build/ota_data_initial.bin
-            firmware/panel/build/flash_args
-          if-no-files-found: error
+  # The panel's images on ESP-IDF v6.1, the release's among them (panel.yml).
+  # They carry the IOmcu images of this commit, as the release does.
+  panel-images:
+    needs: [changes, iomcu-images]
+    if: needs.changes.outputs.panel-images == 'true'
+    uses: ./.github/workflows/panel.yml
 
   c6:
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.c6 == 'true'
     uses: ./.github/workflows/c6.yml
 
-  # The sensor nodes' firmware (node.yml): the power and balance nodes' images.
+  # The sensor nodes' firmware (node.yml).
   node:
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.node == 'true'
     uses: ./.github/workflows/node.yml
 
   # The M5Stack Dial's firmware, the wireless knob (dial.yml).
   dial:
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.dial == 'true'
     uses: ./.github/workflows/dial.yml
+
+  # The rpbb converter firmware for its RP2354B (rpbb.yml).
+  rpbb:
+    needs: changes
+    if: needs.changes.outputs.rpbb == 'true'
+    uses: ./.github/workflows/rpbb.yml
 
   iomcu:
     # The env context is not available in a job name (only github, needs,
     # strategy, matrix, vars and inputs are), so the pin is spelled out here
-    # and lives in env.PICO_SDK_TAG below.
-    name: IOmcu (pico-sdk 2.3.0)
+    # and lives in env.PICO_SDK_TAG above.
+    # The suffix: see the job `changes`.
+    name: IOmcu (pico-sdk 2.3.0)${{ github.event_name == 'pull_request' && github.base_ref != 'main' && ' (base is not main)' || '' }}
+    needs: [changes, iomcu-images]
+    # Also when a job above failed, was cancelled or was skipped: a skipped
+    # required check counts as passed, so this job runs and decides.
+    if: ${{ always() }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
-      # A required check fails on a label other than `ci`: skipped, it
-      # would count as passed (the comment at `on:` above).
-      - name: The run was started by the label ci
-        if: github.event_name == 'pull_request' && github.event.label.name != 'ci'
-        env:
-          LABEL: ${{ github.event.label.name }}
-        run: |
-          echo "::error::the label '$LABEL' starts no CI run; take the label ci off and add it again"
-          exit 1
-
       - uses: actions/checkout@v6
-
-      # The .deb files are cached because the Azure mirror serves at about
-      # 50kB/s at times: gcc-arm-none-eabi (57.5MB) took 19min on one run.
-      # The key carries the runner image version, so a new image saves a fresh
-      # entry that starts from the previous one.
-      - name: Key for the toolchain packages
-        id: arm-keys
-        run: tools/install_arm_toolchain.sh cache-keys >> "$GITHUB_OUTPUT"
-
-      - name: Cache the toolchain packages
-        uses: actions/cache@v6
         with:
-          path: ~/apt-arm/*.deb
-          key: ${{ steps.arm-keys.outputs.key }}
-          restore-keys: ${{ steps.arm-keys.outputs.restore }}
+          sparse-checkout: tools
 
-      # Ubuntu's packaged toolchain rather than ARM's tarball: one line, and
-      # the RP2350's Cortex-M33 needs nothing newer.  Fallback if the package
-      # fails: ARM's 14.2 release, unpacked and put on PATH.
-      - name: Install the ARM toolchain
-        run: tools/install_arm_toolchain.sh install "$HOME/apt-arm"
-
-      # Pinned, and cached on the tag: the SDK (software development kit) is
-      # 400MB of checkout and does not change between runs unless this pin
-      # does.
-      - name: Cache the pico-sdk
-        id: sdk-cache
-        uses: actions/cache@v6
-        with:
-          path: pico-sdk
-          key: pico-sdk-${{ env.PICO_SDK_TAG }}
-
-      - name: Clone the pico-sdk
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
-        run: |
-          git clone --depth 1 -b "$PICO_SDK_TAG" --recursive \
-            --shallow-submodules https://github.com/raspberrypi/pico-sdk.git
-
-      # The IO board's draft pin map against the functions the RP2350 has on
-      # each pin, read from the SDK's io_bank0.h.  Here because this job has
-      # the SDK.
-      - name: The pin map asks nothing the RP2350 cannot do
-        run: python3 tools/pinmap_check.py hardware/docs/ioboard-pinmap-draft.json
-             --sdk pico-sdk
-
-      - name: Build
+      # Passes when each job succeeded, or was skipped while `changes`
+      # succeeded and named it as not reached.
+      - name: Every image job succeeded or is not reached
         env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build -G Ninja
-          cmake --build firmware/iomcu/build -j"$(nproc)"
-          ls -l firmware/iomcu/build/rcbench-iomcu.uf2 \
-                firmware/iomcu/build/rcbench-iomcu-install.uf2
-          sha256sum firmware/iomcu/build/rcbench-iomcu.uf2 \
-                    firmware/iomcu/build/rcbench-iomcu-install.uf2
+          python3 tools/ci_changes.py --join
 
-      # Core 0 runs main() on 4096 bytes with no guard under them, and an
-      # interrupt lands on the same stack.  Read out of the ELF: each core's
-      # deepest call chain, one interrupt, and 256 bytes, against its stack;
-      # and core 0's row in docs/Performance.md against this build.
-      - name: Each core's stack holds its deepest call chain and an interrupt
-        run: python3 tools/stack_check.py --iomcu firmware/iomcu/build
-             --check-doc
-
-      # The debug build that prints INA3221 CH1's samples is not released,
-      # and nothing else compiles its firmware side: built here so it keeps
-      # building, under the target's -Werror, with its two stacks checked
-      # as the released image's are.  The image above must hold none of it.
-      - name: The trace build compiles, and the released image has no trace
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-trace -G Ninja \
-            -DSENSE_TRACE=ON
-          cmake --build firmware/iomcu/build-trace -j"$(nproc)"
-          arm-none-eabi-nm firmware/iomcu/build-trace/rcbench-iomcu.elf \
-            | grep -q sense_trace_feed
-          if arm-none-eabi-nm firmware/iomcu/build/rcbench-iomcu.elf \
-              | grep -i sense_trace; then
-            echo "::error::the default image holds trace code"
-            exit 1
-          fi
-          python3 tools/stack_check.py --iomcu firmware/iomcu/build-trace
-
-      # The bench console (docs/BenchConsole.md) is not released either: built
-      # here so it keeps building, with its two stacks checked.  The default
-      # image must hold none of it.
-      - name: The console build compiles, and the released image has no console
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-console -G Ninja \
-            -DIOMCU_CONSOLE=ON
-          cmake --build firmware/iomcu/build-console -j"$(nproc)"
-          arm-none-eabi-nm firmware/iomcu/build-console/rcbench-iomcu.elf \
-            | grep -q page_console_key
-          if arm-none-eabi-nm firmware/iomcu/build/rcbench-iomcu.elf \
-              | grep -iE 'page_console|console_hw|console_tunnel|ewline|oyline'; then
-            echo "::error::the default image holds console code"
-            exit 1
-          fi
-          python3 tools/stack_check.py --iomcu firmware/iomcu/build-console
-
-      # The rbmod carrier's image (IOMCU_BOARD=rbmod): the same sources with
-      # the carrier's board identity, so each role starts on its soldered
-      # pin.  Its files carry the board's name, and its two stacks are
-      # checked as the module's are.
-      - name: The rbmod carrier's image
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-rbmod -G Ninja \
-            -DIOMCU_BOARD=rbmod
-          cmake --build firmware/iomcu/build-rbmod -j"$(nproc)"
-          sha256sum firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.uf2 \
-                    firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-install.uf2
-          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rbmod
-
-      # The remote servo node's image (IOMCU_BOARD=rsn): the Core2350B's
-      # board identity, the stepping check and the POWER page.  No CAN
-      # controller on that board; its stacks are checked as the others are.
-      - name: The remote servo node's image
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn -G Ninja \
-            -DIOMCU_BOARD=rsn
-          cmake --build firmware/iomcu/build-rsn -j"$(nproc)"
-          sha256sum firmware/iomcu/build-rsn/rcbench-iomcu-rsn.uf2 \
-                    firmware/iomcu/build-rsn/rcbench-iomcu-rsn-install.uf2
-          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn
-
-      # The rsn9 carrier's image (IOMCU_BOARD=rsn9): an RP2354B on its own
-      # board header with 2MB flash (partitions-rsn9.json), the link on
-      # UART0 at GPIO 2 and 3, the VIN and RAIL sampler and the rail
-      # controller.  RAIL_EN goes high only on an A4 chip with the loop
-      # watchdog running (F10), at a request of the POWER page.  Its stacks
-      # are checked as the others are, and the sampler's handler, the USB
-      # status line (rsn9_kv.h) and the pass-through's capture are in it.
-      - name: The rsn9 carrier's image
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9 -G Ninja \
-            -DIOMCU_BOARD=rsn9
-          cmake --build firmware/iomcu/build-rsn9 -j"$(nproc)"
-          sha256sum firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2 \
-                    firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
-          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
-            | grep -q ' adc_isr$'
-          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
-            | grep -q ' rsn9_kv_format$'
-          arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
-            | grep -q ' pass_cap_start$'
-          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9
-
-      # The rsn9 carrier's bring-up console (docs/BenchConsole.md, "The rsn9
-      # carrier's bring-up"), released as rcbench-iomcu-rsn9-console-<tag>.zip
-      # beside the rsn9 image.  It must hold its words; the rsn9 release
-      # image must hold no console word.  That the rsn9 images enable the
-      # loop watchdog (rule F10: RAIL_EN goes high only with it running) is
-      # a _Static_assert in main.c, so the build above fails without it.
-      # Its stacks are checked as the others are.
-      - name: The rsn9 console image
-        env:
-          PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
-        run: |
-          cmake -S firmware/iomcu -B firmware/iomcu/build-rsn9-console -G Ninja \
-            -DIOMCU_BOARD=rsn9 -DIOMCU_CONSOLE=ON
-          cmake --build firmware/iomcu/build-rsn9-console -j"$(nproc)"
-          sha256sum firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.uf2 \
-                    firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console-install.uf2
-          arm-none-eabi-nm \
-            firmware/iomcu/build-rsn9-console/rcbench-iomcu-rsn9-console.elf \
-            | grep -q ' rsn9_console_line$'
-          # The check below passes on a missing file, so the file is
-          # required first.
-          test -f firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
-          if arm-none-eabi-nm firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf \
-              | grep -E 'rsn9_console|page_console'; then
-            echo "::error::the rsn9 image holds console code"
-            exit 1
-          fi
-          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rsn9-console
-
-      # The images run from SRAM, and the rsn9 image once overflowed it by
-      # 18,988 bytes through a 32KiB alignment step.  Every image of the
-      # builds above keeps 4096 bytes between the end of .bss and the heap
-      # limit, and the rsn and rsn9 images, whose DMA rings sit at the top of
-      # the SRAM (firmware/iomcu/ld/), keep them after the largest step
-      # of .bss's alignment as well (tools/check_ram.py).
-      - name: Each IOmcu image keeps 4KiB of SRAM
-        run: python3 tools/check_ram.py --check
-             firmware/iomcu/build firmware/iomcu/build-trace
-             firmware/iomcu/build-console firmware/iomcu/build-rbmod
-             firmware/iomcu/build-rsn firmware/iomcu/build-rsn9
-             firmware/iomcu/build-rsn9-console
-
-      # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the
-      # builds of boards 1 and 2 make rcbench-iomcu-la beside the normal
-      # image.  Core 0's stack is checked in each; the normal images must
-      # hold none of the LA.
-      - name: The logic analyser image, and the normal images have no LA
-        run: |
-          for elf in firmware/iomcu/build/rcbench-iomcu-la.elf \
-                     firmware/iomcu/build-console/rcbench-iomcu-la.elf \
-                     firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf; do
-            arm-none-eabi-nm "$elf" | grep -q la_run_pass
-            arm-none-eabi-nm "$elf" | grep -q la_page_ctl_write
-            python3 tools/stack_check.py --iomcu "$elf"
-          done
-          for elf in firmware/iomcu/build/rcbench-iomcu.elf \
-                     firmware/iomcu/build-console/rcbench-iomcu.elf \
-                     firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf \
-                     firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf \
-                     firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf; do
-            if arm-none-eabi-nm "$elf" | grep -E ' (la_run_|la_cap_|la_hw_|la_page_|lap_)'; then
-              echo "::error::$elf holds logic analyser code"
-              exit 1
-            fi
-          done
-          ls -l firmware/iomcu/build/rcbench-iomcu-la.bin \
-                firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
-
-      - uses: actions/upload-artifact@v7
+  panel:
+    # The name is the status check the branch ruleset requires: the two
+    # change together (tools/check_docs.py, PANEL_CHECK_NAME).
+    # The suffix: see the job `changes`.
+    name: Panel (ESP-IDF v6.1, ESP32-P4)${{ github.event_name == 'pull_request' && github.base_ref != 'main' && ' (base is not main)' || '' }}
+    # Every image job, so none is outside the required checks.
+    needs: [changes, iomcu-images, panel-images, c6, node, dial, rpbb,
+            touch-injector]
+    # Also when a job above failed, was cancelled or was skipped: a skipped
+    # required check counts as passed, so this job runs and decides.
+    if: ${{ always() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
         with:
-          name: iomcu
-          path: |
-            firmware/iomcu/build/rcbench-iomcu.uf2
-            firmware/iomcu/build/rcbench-iomcu-install.uf2
-            firmware/iomcu/build/rcbench-iomcu-pt.uf2
-            firmware/iomcu/build/rcbench-iomcu.bin
-            firmware/iomcu/build/rcbench-iomcu.elf
-          if-no-files-found: error
+          sparse-checkout: tools
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu-console
-          path: |
-            firmware/iomcu/build-console/rcbench-iomcu.bin
-            firmware/iomcu/build-console/rcbench-iomcu-la.bin
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu-rbmod
-          path: |
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.uf2
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-install.uf2
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-pt.uf2
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.elf
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu-la
-          path: |
-            firmware/iomcu/build/rcbench-iomcu-la.uf2
-            firmware/iomcu/build/rcbench-iomcu-la.bin
-            firmware/iomcu/build/rcbench-iomcu-la.elf
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.uf2
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.bin
-            firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu-rsn
-          path: |
-            firmware/iomcu/build-rsn/rcbench-iomcu-rsn.uf2
-            firmware/iomcu/build-rsn/rcbench-iomcu-rsn-install.uf2
-            firmware/iomcu/build-rsn/rcbench-iomcu-rsn-pt.uf2
-            firmware/iomcu/build-rsn/rcbench-iomcu-rsn.bin
-            firmware/iomcu/build-rsn/rcbench-iomcu-rsn.elf
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: iomcu-rsn9
-          path: |
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.uf2
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-install.uf2
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9-pt.uf2
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.bin
-            firmware/iomcu/build-rsn9/rcbench-iomcu-rsn9.elf
-          if-no-files-found: error
-
-  # The rpbb converter firmware for its RP2354B (rpbb.yml).
-  rpbb:
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
-    uses: ./.github/workflows/rpbb.yml
+      # Passes when each job succeeded, or was skipped while `changes`
+      # succeeded and named it as not reached.
+      - name: Every image job succeeded or is not reached
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          python3 tools/ci_changes.py --join
 
   touch-injector:
     # A test-bench tool (testbench/touch-injector), built so it keeps
     # building.  Its UF2 is not uploaded and no release carries it.
     name: Touch injector (pico-sdk 2.3.0)
-    if: github.event_name != 'pull_request' || github.event.label.name == 'ci'
+    needs: changes
+    if: needs.changes.outputs.touch-injector == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
@@ -1498,10 +1145,18 @@ jobs:
           PICO_SDK_PATH: ${{ github.workspace }}/pico-sdk
         working-directory: testbench/touch-injector
         run: |
-          cmake -S . -B build -G Ninja -DPICO_BOARD=waveshare_rp2350_zero
+          cmake -S . -B build -G Ninja -DPICO_BOARD=waveshare_rp2350_zero \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           cmake --build build -j"$(nproc)"
           ls -l build/rcbench-touch-injector.uf2
           sha256sum build/rcbench-touch-injector.uf2
+
+      # What the build compiled is in the folders a change of which starts
+      # this job.
+      - name: The path table of CI covers this build
+        run: |
+          python3 tools/ci_changes.py --covers touch-injector \
+            testbench/touch-injector/build
 
   web-files:
     # The Wi-Fi page's file manager in Chromium, against test/host/

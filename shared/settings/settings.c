@@ -78,6 +78,12 @@ static const struct {
     [SET_TEXT_SNODE_NAME]   = { "snd_name", "", SET_CAT_COUNT },
 }; /**< the string settings' table */
 
+/** @brief A value lent (settings_lend()). */
+typedef struct {
+    setting_id_t id;      /**< the setting */
+    float        value;   /**< what it reads while lent */
+} lent_t;
+
 /** @brief The values, the copy the medium holds, the store and the hooks. */
 typedef struct {
     float values[SETTING_COUNT];  /**< the values in force */
@@ -108,6 +114,10 @@ typedef struct {
      *         fix_on[id] says whether fix[id] stands for the value */
     bool  fix_on[SETTING_COUNT];
     float fix[SETTING_COUNT];  /**< the fixed values */
+    /** @brief The values lent (settings_lend()), over the values in force
+     *         and the fixed ones: lent_n of them, few enough to search. */
+    lent_t lent[SETTINGS_LEND_MAX];
+    uint8_t lent_n;           /**< how many are lent */
 } settings_state_t;
 
 /** @brief The settings' one instance. */
@@ -221,10 +231,28 @@ bool settings_safe_only(setting_id_t id)
            || (id >= SET_RXP_MAP0 && id <= SET_RXP_MAP15);
 }
 
+/**
+ * @brief The place of @p id among the lent values.
+ * @param id The setting.
+ * @return Its index in lent[]; -1 for one not lent.
+ */
+static int lent_at(setting_id_t id)
+{
+    for (int i = 0; i < (int)s.lent_n; ++i) {
+        if (s.lent[i].id == id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 bool settings_held(setting_id_t id)
 {
     if (id < 0 || id >= SETTING_COUNT) {
         return false;
+    }
+    if (lent_at(id) >= 0) {
+        return true;
     }
     if (settings_safe_only(id) && s.armed != NULL && s.armed()) {
         return true;
@@ -523,6 +551,7 @@ static void index_categories(void);
 
 void settings_init(void)
 {
+    s.lent_n = 0u;
     index_categories();
     defaults(true);
     /* A SENSORS key the store does not hold stays NAN through the load and
@@ -595,10 +624,66 @@ bool settings_fixed(setting_id_t id)
     return id >= 0 && id < SETTING_COUNT && s.fix_on[id];
 }
 
+bool settings_lendable(setting_id_t id, float value)
+{
+    const setting_def_t *d = settings_def(id);
+    if (d == NULL || isnan(value) || isinf(value)) {
+        return false;
+    }
+    if (d->type == SET_TYPE_FLOAT) {
+        return value >= d->min && value <= d->max
+               && !(value > 0.0f && value < d->off_below);
+    }
+    /* A switch, an option, a pin and a number of whole steps: what the
+     * schema makes of it is the value itself. */
+    return value == floorf(value) && settings_takes(id, value)
+           && coerce(d, value) == value;
+}
+
+bool settings_lend(setting_id_t id, float value)
+{
+    if (!settings_lendable(id, value) || settings_derived(id)
+        || settings_fixed(id) || settings_held(id)
+        || s.lent_n >= SETTINGS_LEND_MAX) {
+        return false;
+    }
+    const float was = settings_get(id);
+    s.lent[s.lent_n].id = id;
+    s.lent[s.lent_n].value = value;
+    ++s.lent_n;
+    if (s.observer != NULL && settings_get(id) != was) {
+        s.observer(id);
+    }
+    return true;
+}
+
+bool settings_lent(setting_id_t id)
+{
+    return lent_at(id) >= 0;
+}
+
+void settings_lend_end(void)
+{
+    /* One at a time, the last first: the observer reads the setting's own
+     * value as it is told. */
+    while (s.lent_n > 0u) {
+        --s.lent_n;
+        const setting_id_t id = s.lent[s.lent_n].id;
+        if (s.observer != NULL
+            && settings_get(id) != s.lent[s.lent_n].value) {
+            s.observer(id);
+        }
+    }
+}
+
 float settings_get(setting_id_t id)
 {
     if (id < 0 || id >= SETTING_COUNT) {
         return 0.0f;
+    }
+    const int lent = lent_at(id);
+    if (lent >= 0) {
+        return s.lent[lent].value;
     }
     return s.fix_on[id] ? s.fix[id] : s.values[id];
 }

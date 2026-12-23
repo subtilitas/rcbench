@@ -601,6 +601,8 @@ typedef struct {
     bool letting_go;          /**< kst_prog_give_up(): a port held
                                    once nothing runs is left       */
     bool let_aborted;         /**< it was aborted, not left to end  */
+    bool let_waits;           /**< its time begins once no STOP is
+                                   latched (kst_prog_leave_idle())  */
     uint8_t let_tries;        /**< the operations asked for that    */
     uint32_t let_ms;          /**< when it was given up             */
     bool armed;               /**< kst_prog_bench_armed()         */
@@ -1551,6 +1553,16 @@ bool kst_prog_connecting(const kst_prog_t *p);
  *            the session at the IOmcu.
  */
 void kst_prog_give_up(kst_prog_t *p, bool cut);
+/**
+ * @brief The session of a run that is over leaves its port: once what runs
+ *        has ended and no STOP is latched, as a CONNECT given up leaves it
+ *        (kst_prog_give_up()), and nothing is aborted.  KST_PROG_LET_GO_MS
+ *        begins with the reset of the STOP, also for a CONNECT the run was
+ *        stopped in and that is given up already.  A port already in PWM
+ *        or on its way there is left alone.
+ * @param p The programmer state.
+ */
+void kst_prog_leave_idle(kst_prog_t *p);
 /** @brief The operations a CONNECT given up asks for, at most. */
 #define KST_PROG_LET_GO_TRIES 4u
 /** @brief How long a CONNECT given up tries to let its port go, ms. */

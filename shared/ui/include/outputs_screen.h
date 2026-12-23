@@ -106,7 +106,7 @@ void outputs_screen_set_binding(const outbind_t *b);
 void outputs_screen_set_reading(const bind_reading_t *r);
 
 /**
- * @brief The state of the last reading; BIND_READ_OK after a set_binding().
+ * @brief The state of the last reading; BIND_READ_OK after an outputs_screen_set_binding().
  *
  * @return the state
  */

@@ -151,7 +151,7 @@ Das Hilfefeld von FEHLER nennt jedes Bit, seinen Code und seine Bedeutung:
 | 08 | STALL | nie |
 | 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein eingerastetes STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
-| 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben |
+| 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben, oder sein letztes Speichern las sich 3-mal falsch zurück; Einstellungen laufen aus dem RAM |
 | 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `IOMCU NEU GESTARTET (WATCHDOG)`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Zurücksetzen von STOP |
 
 Bei einem Bit, das dieses Release nicht setzt oder das dem Panel unbekannt
@@ -393,7 +393,7 @@ alle ihre Hilfeseiten auch in ARMED sichtbar.
 
 | Seite, Zustand | Hilfeseiten | Markiert |
 | --- | --- | --- |
-| SETUP, Kacheln | 2 | PANEL, SENSORS, SD CARD, WI-FI, IMU; OUTPUTS, UPDATES, WIRELESS, LAYOUT auf dem Träger, SPEICHERN |
+| SETUP, Kacheln | 2 | PANEL, SENSORS, SD CARD, WI-FI, UPDATES; OUTPUTS, WIRELESS, IOMCU, LAYOUT auf dem Träger, SPEICHERN |
 | SETUP, eine Liste | 2 | die erste ganze Zeile, der Name der Liste, ZURÜCKSETZEN; von den ganz sichtbaren Zeilen die erste, deren Wert das Ziffernfeld öffnet, sonst die erste mit Tasten: ihr `-` oder `<`, der Wert, `+` oder `>`; SPEICHERN |
 | SETUP, SENSORS und WIRELESS | 2 | wie eine Liste, zuerst der gewählte Eintrag |
 | OUTPUTS, Platinenansicht | 2 | die Fläche der Protokollliste, LETZTER SCHREIBVORGANG, PINS, die linke Taste; BELEGT, die Haltetaste zum Löschen aller Pin-Zuordnungen, wenn angeboten, die rechte Taste |
@@ -697,6 +697,16 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
 - Die Startmeldung "Touchscreen antwortet nicht. ARMED ist gesperrt."
   bleibt bis zum Neustart und hat kein `x`, da keine Touch-Bedienung möglich
   ist. Spätere Alarme überlagern sie; nach deren Ende erscheint sie wieder.
+- "Panel nach einem Firmware-Fehler neu gestartet (PANIC)." erscheint nach
+  dem Startbildschirm, wenn der letzte Reset des Panels ein Fehler seiner
+  Firmware war: PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP.
+  "Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe
+  Kabel und Netzteil." erscheint bei BROWNOUT und POWER_GLITCH. Ein Alarm,
+  der während des Startbildschirms kam, steht zuerst da; diese Meldung folgt,
+  sobald er geschlossen ist. Nach einem
+  Update, das zurückging, zeigt das Band an ihrer Stelle die Zeile des
+  Updates. Der Prüfstand startet wie bei jedem Start in SAFE. Der Grund jedes
+  Starts steht im [Fehlerprotokoll](#ein-start-im-fehlerprotokoll).
 
 ## Halte-Tasten
 
@@ -811,7 +821,7 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 | Ausgangsaktion: schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf, schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, 2s HALTEN: ARM + START auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN auf LIVE, SWEEP auf SWEEP, 1000us, ZENTRIEREN, 2000us, -10us, +10us und NULLPUNKT auf RUDER, VERBINDEN, n WERTE SCHREIBEN und SERVO BEWEGEN der Programmierungen | grün (`UI_C_OK`) | rot (`UI_C_DANGER`): ein Ausgang ist ein, ARMED, ein Schreiben läuft, das Servo wird angesteuert; die Beschriftung sagt, was ein Druck anhält (DISARM, AUSGANG AUS, LAUF BEENDEN, PAUSE, VERLASSEN, ABBRECHEN, EIN) | bernstein (`UI_C_WARN`): PAUSIERT, WARTEN, der Schritt von ARM + START und von ARM auf LIVE, SWEEP und RUDER und von n WERTE SCHREIBEN der Programmierungen | grau (`ui_button_off_fill()`), blasse Beschriftung |
 | Notfall | STOP | rot | rot, blitzt beim Druck | - | nie |
 | Bearbeiten | `-` `+`, Wertfelder, MAX LÖSCHEN, KATEGORIE ZURÜCKSETZEN auf SETUP, VERWERFEN, NEU LESEN | neutral (`UI_C_PANEL_HI`) | - | - | grau |
-| SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | grün, solange etwas ungespeichert ist (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
+| SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | grün, solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; ein gewählter Reiter cyan (`UI_C_ACCENT`) | - | - | grau |
 | Löschen | LÖSCHEN auf FILES und LOGS | neutral, die Beschriftung rot | - | - | grau |
 
@@ -865,7 +875,7 @@ als Vibrationssensor. Die Seite öffnet sich trotzdem und verwendet ihr
 Modell.
 
 Die Markierung beschreibt die Seite insgesamt, nicht jeden einzelnen
-Messwert. RECEIVER und BATTERY tragen sie und zeigen keine Werte. SERVO
+Messwert. BATTERY trägt sie und zeigt keine Werte. SERVO
 kann ohne Markierung erscheinen und dennoch die berechneten Werte des
 Versorgungsmodells anzeigen, wenn weder ein PD mini noch ein INA3221
 aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
@@ -876,10 +886,11 @@ aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
 | SERVO | der IOmcu Servo-PWM-Ausgänge ansteuert |
 | SUPPLY | der PD mini im Abschnitt PD MINI der SUPPLY-Optionen eingeschaltet ist, unabhängig davon, was der IOmcu meldet; sonst rechnet das Panel mit seinem eigenen Netzteilmodell |
 | BALANCE | der IOmcu Vibrationsmessung meldet, oder Auswuchtmodul EIN ist und ein Modul gebunden ([Balance](Balance-de.md)), ob seine Verbindung steht oder abgerissen ist: die Kachel trägt die Marke genau dann, wenn die Seite BALANCE SIMULIERT zeigt |
-| RECEIVER, BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeiten |
+| RECEIVER | der IOmcu die Empfänger-Pages bedient: Boards 1 und 2 ab Link-Protokoll 4.51 |
+| BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeit |
 
 Der IOmcu meldet seine Capability-Bits beim Start. Antwortet kein IOmcu,
-tragen MOTOR & ESC und SERVO ebenfalls die Markierung.
+tragen MOTOR & ESC, SERVO und RECEIVER ebenfalls die Markierung.
 
 Beide Quellen der Akkumessung zählen, wie sie eingestellt sind, ob sie
 antworten oder nicht. Ein eingeschalteter INA228, der nicht
@@ -1050,7 +1061,7 @@ SETUP; die Liste selbst schreibt nichts.
 | SPEICHERN zeigt | Farbe | Stand |
 | --- | --- | --- |
 | `GESPEICHERT` | neutral, ohne Wirkung | nichts ist ungeschrieben |
-| `SPEICHERN` | grün | eine Änderung ist ungeschrieben; ein Tippen fordert das Schreiben an |
+| `SPEICHERN` | grün | eine Änderung ist ungeschrieben, oder FEHLER 40 (`STORE_OFF`) steht an; ein Tippen fordert das Schreiben an |
 | `BEI STILLSTAND` | gelb | Schreiben ist angefordert und wartet auf einen Prüfstand in SAFE |
 | `NICHT GESPEICHERT` | rote Schrift auf neutral | das letzte Schreiben wurde abgelehnt |
 
@@ -8516,7 +8527,9 @@ Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
 `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE
 AUS`; ein Modul, ARMED unter einem Lauf, das 450ms keine Befehle
 annimmt oder dessen Bond verloren geht, liest `SERVOMODUL NAHM KEINE BEFEHLE
-AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
+AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS ablehnt
+und den Ausgang weiter ein zeigt, liest `SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE
+GESCHALTET, ALLE AUSGÄNGE AUS`; das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
 setzt Servomodul auf AUS zurück; das gebundene Modul bleibt. Ein Modul,
 dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
 `ROLLE r, PROTOKOLL p`, eines, das die Servorolle auf einer anderen
@@ -9007,7 +9020,7 @@ Kacheln und alle Listen denselben Speicherzustand.
 | Beschriftung | Bedeutung |
 | --- | --- |
 | `GESPEICHERT` | Nichts ist ungeschrieben. Die Taste ist inaktiv. |
-| `SPEICHERN` | Etwas ist ungeschrieben. Ein Druck fordert das Schreiben an. |
+| `SPEICHERN` | Etwas ist ungeschrieben. Ein Druck fordert das Schreiben an. Auch solange FEHLER 40 (`STORE_OFF`) ansteht: Ein Druck fordert vom IOmcu sein gescheitertes Speichern erneut an ([Ein Speichern, das scheitert](Link-de.md#ein-speichern-das-scheitert)). |
 | `BEI STILLSTAND` | Das Schreiben ist angefordert und wartet auf einen Moment dafür. |
 | `NICHT GESPEICHERT` | Das Speichern wurde abgelehnt. Der Bildschirm kann nicht bestimmen, welche Werte das Medium erreicht haben. Scheitert ein Schlüssel, bleiben vorherige Schlüssel gespeichert; der nächste Start kann deshalb neue und alte Werte laden. Ein Druck versucht das Speichern erneut. |
 
@@ -9230,6 +9243,25 @@ beiden Pins führt etwas anderes.
 
 [Den Link in Betrieb nehmen](Link-de.md) erklärt die Testergebnisse und
 ihre Bedeutung.
+
+#### Ein Start im Fehlerprotokoll
+
+Jeder Start des Panels schreibt eine Zeile mit seinem Reset-Grund, sobald die
+erste Karte eingebunden ist:
+
+    t=3s panel start: reset=PANIC firmware=0.25.0
+
+`t` ist die Zeit vom Start bis zur Zeile, `firmware` die laufende
+Version. Die Gründe sind POWER_ON, RESET_PIN, SOFTWARE (ein Neustart, den die
+Firmware selbst auslöst, etwa nach einem Update), PANIC, INT_WATCHDOG,
+TASK_WATCHDOG, WATCHDOG, CPU_LOCKUP, BROWNOUT, POWER_GLITCH, DEEP_SLEEP, USB,
+JTAG, EFUSE und UNKNOWN. Auf UNKNOWN folgt der Grund des Boot-ROM,
+`reset=UNKNOWN rom=0x1F`. Fällt der ESP32-C6 aus und startet das Panel
+seinetwegen neu, bevor die Zeile auf einer Karte steht, behält sie den Grund
+des Starts davor: `reset=PANIC then=RADIO_RESTART`. Die Zeile enthält nur den Grund, keinen Stack und
+keinen Speicherauszug. Ohne Karte steht der Grund nur auf der Konsole; eine
+später im selben Betrieb eingesetzte Karte bekommt die Zeile dann. Lehnt eine
+Karte die Zeile ab, wird sie 3-mal versucht.
 
 ### Eine Verbindung, die wieder antwortet
 

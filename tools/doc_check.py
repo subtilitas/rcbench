@@ -176,17 +176,21 @@ def read_doxyfile(path: pathlib.Path) -> dict[str, list[str]]:
 
 
 def in_scope(rel: str, settings: dict[str, list[str]]) -> bool:
-    """Tell whether Doxygen reads a file.
+    """Tell whether Doxygen reads a file as a C source.
 
     Args:
         rel: The path relative to the repository root.
         settings: The Doxyfile's settings.
 
     Returns:
-        True when the file is under an INPUT directory, its name matches a
-        FILE_PATTERNS entry and its path matches no EXCLUDE_PATTERNS entry.
+        True when the file is a `.c` or `.h` file under an INPUT directory,
+        its name matches a FILE_PATTERNS entry and its path matches no
+        EXCLUDE_PATTERNS entry.  The `.dox` pages of tools/doxygen/ are
+        read by Doxygen and hold no `@file` block.
     """
     inputs = settings.get("INPUT", [])
+    if not rel.endswith((".c", ".h")):
+        return False
     if not any(rel == top or rel.startswith(top.rstrip("/") + "/")
                for top in inputs):
         return False

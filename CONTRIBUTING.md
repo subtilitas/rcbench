@@ -45,76 +45,41 @@ in [Safety](docs/Safety.md).
 
 ## What CI checks
 
-Run the checks locally with these commands:
+`tools/rc` builds, tests, checks and draws. It runs on Linux and in Git Bash on
+Windows with Python 3.10 or newer:
 
 ```bash
-cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
-cmake --build test/host/build -j"$(nproc)" && ctest --test-dir test/host/build -j"$(nproc)" --output-on-failure
+tools/rc check --fast          # before a commit: the checks that need no build of the tree
+tools/rc check                 # before a push: also the host suite, and for C code the analysers and two images
+tools/rc test arming           # the tests whose name matches; without a pattern all of them
+tools/rc build iomcu panel     # firmware images, with the options and image checks of CI
+tools/rc render overview --de  # a screen into docs/img/de/; without --de the English one into docs/img/
+tools/rc list                  # the images, the checks, and the tools this machine lacks
+```
 
-cmake -S test/host -B test/host/build-san -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON
-cmake --build test/host/build-san -j"$(nproc)" && ctest --test-dir test/host/build-san -j"$(nproc)" --output-on-failure
+The checks are the steps of `.github/workflows/ci.yml`, read from the file: a
+check added there runs in `rc check` as well. `rc check` runs up to 8 text checks
+at once and names a tool that is missing with the command that installs it. It
+exits with 0 when everything ran and passed, 1 when a check failed and 2 when one
+could not run. `-j 4` in front of the command bounds the jobs. `--base` names the
+branch a pull request goes to when that is not `main`. When C code differs from
+the base, `rc check` also runs clang-tidy over the changed files, the suite under
+the sanitizers, cppcheck, and the builds of the images `iomcu` and `panel`.
+The first cppcheck run in a tree reads every file; its records stay in
+`test/host/build-cppcheck/`.
 
+`rc check` leaves these to CI or to a command of their own:
+
+```bash
 python3 tools/coverage.py --check     # coverage floors, the README figure to 1 percentage point
-python3 tools/frame_cost.py --check   # every screen under its ceiling of cache-line fills, the tables in Performance
-python3 tools/check_docs.py           # links, translations, SPDX, the suite list, numbers against constants
-python3 tools/check_mutants.py --check  # the weekly mutation run's figures against the tree
-python3 tools/render_ui.py --check    # the committed screenshots match
-python3 tools/gen_font.py --check
-python3 tools/gen_board_drawing.py --check
-python3 tools/gen_esc_profiles.py --check
-python3 tools/check_sizes.py --check  # every file over 1,000 code lines is in tools/check_sizes.txt
-python3 tools/check_sanitizers.py --check  # the sanitizer build's flags, on every file
-python3 tools/check_protocols.py --check   # every module under protocols/ stands alone
-python3 tools/pio_budget.py --check        # every board's PIO programs and DMA channels fit the RP2350
-python3 tools/check_loop_waits.py --check  # no busy wait, sleep, blocking call or blocking print in the IOmcu's code
-python3 tools/check_ram.py --check firmware/iomcu/build  # every IOmcu image keeps 4KiB of SRAM (an IOmcu build first)
-python3 tools/security_parsers.py --check  # the parser table in SECURITY.md
-python3 tools/check_formats.py        # every translated format against its call
-python3 tools/check_twins.py --check  # EN and DE pages: same headings and table rows
-python3 tools/check_units.py --check  # a number and its unit without a space
-python3 tools/check_prose.py --check  # the writing rules, exceptions in check_prose_allow.txt
-python3 tools/render_ui.py --fit      # every string fits where it is drawn
-python3 tools/render_diff.py origin/main  # the views, EN and DE, whose pixels differ from main
-python3 tools/help_site.py --check    # the help pages: headings, screenshots and links in both languages
-python3 -m pytest test/tools          # the tools' own tests
-python3 tools/doc_check.py --check --base origin/main  # Doxygen comments, see Comments
 python3 tools/mutate.py               # what the suite misses in the changed lines
-
-# After a panel build on ESP-IDF v6.1 for the ESP32-P4: the image against
-# the smaller of its two update slots.
-python3 tools/image_slot.py firmware/panel/build
-# Before a panel build: a firmware/panel/sdkconfig left from an older build
-# against sdkconfig.defaults, which ESP-IDF reads only when no sdkconfig
-# exists. A difference means the local build is not CI's: delete the file,
-# or build with -D SDKCONFIG=<build folder>/sdkconfig.
-python3 tools/check_sdkconfig.py --check
-# After an IOmcu build: the stacks of its two cores, and core 0's row
-# in docs/Performance.md.
-python3 tools/stack_check.py --iomcu firmware/iomcu/build --check-doc
+python3 tools/render_diff.py origin/main  # the views, EN and DE, whose pixels differ from main
 # With a pico-sdk checkout: the IO board's pin map.
 python3 tools/pinmap_check.py hardware/docs/ioboard-pinmap-draft.json --sdk "$PICO_SDK_PATH"
-
-# cppcheck 2.17.1, as in CI: build the official source with
-#   tools/install_cppcheck.sh 2.17.1 <SHA-256 from ci.yml> ~/cppcheck-2.17.1
-# and put ~/cppcheck-2.17.1/bin on PATH, or use a distribution package of 2.17.1.
-mkdir -p /tmp/cppcheck-build
-cppcheck -j "$(nproc)" --error-exitcode=1 --std=c11 \
-         --cppcheck-build-dir=/tmp/cppcheck-build \
-         --enable=warning,style,performance,portability \
-         --inline-suppr --suppressions-list=.cppcheck-suppress --check-level=exhaustive \
-         -Itest/host -Ifirmware/iomcu/include \
-         $(git ls-files 'shared/**/include/*' 'protocols/**/include/*' \
-             | sed 's|/include/.*|/include|; s|^|-I|' | sort -u) \
-         $(git ls-files 'shared/**/*.c' 'protocols/**/*.c' | grep -v -e gfx_font -e /rp2350/) \
-         $(git ls-files 'test/host/*.c')
-# clang-tidy 22.1.8, as in CI (another release finds other things):
-#   python3 -m pip install --user clang-tidy==22.1.8
-cmake -S test/host -B test/host/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-git ls-files 'shared/**/*.c' 'protocols/**/*.c' 'test/host/*.c' \
-    | grep -v -e gfx_font -e /rp2350/ -e test/host/render_screen.c -e test/host/bench_frame.c \
-    | xargs -P "$(nproc)" -n 4 clang-tidy -p test/host/build --quiet
-ruff check tools/ test/tools/ test/host/   # with the docstring (D) rules
 ```
+
+CI uses cppcheck 2.17.1 and clang-tidy 22.1.8; another release finds other
+things. `tools/rc list tools` names a release that differs.
 
 cppcheck also runs over `firmware/` and the pin drivers in
 `protocols/*/rp2350/`, with the warning, performance and portability
@@ -122,26 +87,47 @@ classes and without the style class; the two commands are in
 `.github/workflows/ci.yml`. clang-tidy does not run over `firmware/` or a
 pin driver: it needs the ESP-IDF and pico-sdk headers.
 
-CI runs the commands above in parallel jobs on Ubuntu 26.04: the build and
+CI runs the checks in parallel jobs on Ubuntu 26.04: the build and
 ctest, the sanitizer run, the coverage check, the checks that hold prose and
 generated files to the tree, and the frame-cost ceilings. The job named
 `Host suite, coverage and the checks that hold prose to the tree` ends last
-and fails when any of them does not succeed; the branch ruleset requires it.
+and fails when any of them, the tools' pytest cases or the file manager's
+browser test does not succeed; the branch ruleset requires it.
 The upload of the coverage report to Codecov runs in a job of its own that
 the required job does not need: an outage of Codecov fails that job and
 blocks no merge. The coverage gate is `coverage.py --check`, which runs
 offline in the required set.
-cppcheck runs in two parallel jobs, one over `shared/`, `protocols/` and
-`test/host/` and one over `firmware/` and the pin drivers; the job named
-`cppcheck` joins them and is the check the branch ruleset requires. Each job
-keeps cppcheck's build directory between runs. A pull request that changes
-`shared/text/include/ui_text.def` makes cppcheck read about nine tenths of the
-files again: 25min to 34min on the CI runner for the first job.
+clang-tidy runs in 3 parallel jobs over a third of the files each, joined by
+`Lint and static analysis`. cppcheck runs in 4 over `shared/`, `protocols/` and
+`test/host/` and in one over `firmware/` and the pin drivers; the job named
+`cppcheck` joins them and is the check the branch ruleset requires.
+`tools/ci_shards.py` splits the files, and its `--check` fails unless every C
+file is in exactly one job of each analyser: a new folder with C files needs an
+entry in `ROOTS` there. cppcheck keeps its build directory between runs. A pull
+request that changes `shared/text/include/ui_text.def` makes cppcheck read about
+nine tenths of the files again.
 Only a run on `main` saves the directory; a pull request restores it.
+
+A pull request builds the firmware images its changes can reach
+(`tools/ci_changes.py`). The tool follows the CMake files of each project, so a
+module added there needs no entry. A file no list knows starts every image. The
+checks `IOmcu`, `Panel` and `Doxygen comments` hold for the base they ran
+against: a run on a pull request whose base is not `main` reports them as
+`... (base is not main)`, so after its base is changed to `main` the pull
+request needs the label `ci` again.
+The panel is built in the configuration of a release on every pull request that
+reaches it: `release.yml` and `ci.yml` call the same `panel.yml` and
+`iomcu.yml`.
+
 The coverage figures are gcov's counts for the gcc of that runner. The table
 per file is in the summary of the CI run and in its `coverage` artifact. The
 READMEs state the total in whole percent. When the check asks for a new one,
 write it from the artifact: `python3 tools/coverage.py --from-json coverage.json`.
+Coverage that falls a little with each change ends at this check: once it is
+more than 1 percentage point below the figure, only a commit that lowers the
+figure in both READMEs passes, and the pull request says why. The floors have no
+tolerance. Codecov compares each pull request with its base and holds the lines
+it adds to 90%; its result blocks no merge.
 
 The check `Web apps` of `pages.yml` reports on every pull request that
 carries the label `ci`. It passes when the pull request touches no web part
@@ -247,14 +233,14 @@ fail the job. Answer each survivor of a change with a test, or say in the
 pull request why the two lines behave the same.
 
 `mutation.yml` runs the mutants of every line of `shared/safety` and
-`shared/outputs` (10553 mutants in 134 files) each Sunday at 03:17 UTC and on
+`shared/outputs` (10685 mutants in 140 files) each Sunday at 03:17 UTC and on
 demand. It has no mutant limit and runs in 6 shards. `shared/safety` leads the
 list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and
 `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i
 (`--first`, `--shard i/6`). A shard starts no mutant after 18000s, stops one
 build or suite run after 600s and ends within 21000s. At 42s a mutant on a
-hosted runner a shard runs about 428 mutants: the 1213 mutants of
-`shared/safety` run every week, and about 1,355 of the 9340 of
+hosted runner a shard runs about 428 mutants: the 1221 mutants of
+`shared/safety` run every week, and about 1,347 of the 9464 of
 `shared/outputs`. A shard that leaves mutants unrun says so in a warning
 annotation and in its summary, with the count for each file. Neither a
 survivor nor a mutant left fails the job. The result is the job summaries and
@@ -346,7 +332,15 @@ under `shared/safety` or `shared/outputs` is added or changed.
   the line end, a `;` inside a `/* */` comment ends nothing, a block name
   is trimmed of spaces and tabs and an empty one is c-sdk, a lone CR is a
   character of its line, and a block ends only at `%}` in column 0 with
-  spaces, tabs or CRs after it; that
+  spaces, tabs or CRs after it; that every C file of the core compiles by
+  itself as strict C11, `-std=c11 -pedantic -Wall -Wextra -Werror`, and
+  its object needs no function but the module's own and the ones of C11 in
+  the tool's `C_FUNCTIONS`, so `strnlen()` fails also behind a declaration of
+  the file's own; that no core file defines a feature test macro
+  (`_GNU_SOURCE`), has a pragma but `#pragma once` or a conditional on a macro
+  other than `__cplusplus`, `__GNUC__` and the module's own (`ESP_PLATFORM`
+  fails); that no code is in a `.C` or `.inc` file or in a second `rp2350/`
+  folder; that
   the `README.md` has a heading with "Interface", a heading with
   "Trademark" in it where it names a brand from the tool's `BRANDS` list,
   and the words "no pin driver" where the module has no `rp2350/` folder,
@@ -359,8 +353,8 @@ under `shared/safety` or `shared/outputs` is added or changed.
   `kst_session_t`, `www.futaba.com` or `2kst`, but not next to a letter:
   not inside a longer word such as `KSTART` and not in a CamelCase
   identifier such as `KstSession`; and that every `_Static_assert` in the C files under
-  `shared/` and `firmware/` on a module constant is listed in the tool's
-  `ASSERTED` table and every listed one exists. Assertions under `test/`
+  `shared/` and `firmware/` on a module constant is listed in the
+  `ASSERTED` table of `tools/protocols_asserted.py` and every listed one exists. Assertions under `test/`
   are not checked. The CMake include directories and link targets of a
   module are not checked: only `REQUIRES` and `rcbench_` library names are
   read. A `__has_include` that a macro pastes together with `##`
@@ -481,6 +475,31 @@ request and a new one does.
   Python file passes every D rule: a missing or malformed docstring is an
   error, and no file is excused.
 
+Two more checks keep the comments true to the tree. Both run in CI beside
+`doc_check.py`.
+
+- `tools/check_comment_refs.py --check` fails on a comment that names a
+  test (`test_nui`), a call (`sbus_counts()`), a type (`fw_up_state_t`) or
+  a file (`node_srv_subq.c`, `shared/outputs/prog_port.h`) that is not in
+  the tree. The tool's docstring lists what it judges: a call or type
+  only when its prefix is one the tree defines in at least 3 places, a
+  path only when its first folder is a folder of the tree. A paragraph
+  of a comment that names an SDK (ESP-IDF, NimBLE, FatFs, the pico-sdk) may
+  name the SDK's symbols and files. Name a thing that lives outside the tree with the
+  system it belongs to ("ESP-IDF's `app_startup.c`").
+- `tools/check_api_modules.py --check` holds the module pages of the
+  reference. `tools/doxygen/modules_shared.dox`, `modules_protocols.dox` and
+  `modules_firmware.dox` have one `@dir` block for each
+  module folder (`shared/<name>`, `protocols/<name>`, `firmware/<name>`,
+  each component of `firmware/panel/components/`): a summary of at most
+  25 words and, where the module needs it, a short paragraph. The
+  `Uses`, `Used by` and `Documentation` lines at the end of a block and
+  the module tables of `tools/doxygen/mainpage.dox` are written by
+  `tools/check_api_modules.py --update`. The check also fails on a header
+  in `protocols/` that includes one of `shared/` or `firmware/`, and on a
+  header in `shared/` that includes one of `firmware/`. A new module
+  folder gets its block in the pull request that adds it.
+
 `doc_check.py` and `tools/install_doxygen.sh` run on Linux on x86-64, as
 in CI. On Windows (Git Bash), `doc_check.py` runs with a Doxygen 1.18.0
 on PATH or named by `--doxygen`; `install_doxygen.sh` installs the Linux
@@ -535,4 +554,4 @@ open work and settled decisions. `CHANGELOG.md` records version history;
 
 ## Pull requests
 
-One change per pull request, with CI green. A push to a pull request starts no CI run. A maintainer adds the label `ci` once the head's reviews are clean, and that starts the run; a later head needs the label taken off and added again. The four required checks that are single jobs fail on any other label within 2min, the two that join other jobs fail on their skipped needs, and nothing is built: a skipped required check would count as passed. After another label the head needs `ci` taken off and added again. Only such a pull request run counts for the branch rules' required checks: a run started with `gh workflow run ci.yml --ref <branch>` reports its checks on the commit, and the pull request does not take them. A pull request from a fork runs the same way, with GitHub's read-only token and no secrets. State the change and its effect.
+One change per pull request, with CI green. A push to a pull request starts no CI run. A maintainer adds the label `ci` once the head's reviews are clean, and that starts the run; a later head needs the label taken off and added again. The required check that is a single job (`Doxygen comments`) fails on any other label within 2min, the five that join other jobs fail on their skipped needs, and nothing is built: a skipped required check would count as passed. After another label the head needs `ci` taken off and added again. Only such a pull request run counts for the branch rules' required checks: a run started with `gh workflow run ci.yml --ref <branch>` reports its checks on the commit, and the pull request does not take them. A pull request from a fork runs the same way, with GitHub's read-only token and no secrets. State the change and its effect.

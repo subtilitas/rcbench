@@ -14,10 +14,11 @@ is ESC STICK, the STICK MENU row of MOTOR & ESC > PROGRAM
 
 What it does not know:
 
-- No ESC has been recorded. Every time below is a default standing in for a
-  measurement, kept as a setting so a recording can replace it without a
-  build.
-- No profile is verified. Item numbers, value numbers and entry gestures are
+- One ESC has been recorded, a Flycolor FlyDragon Lite 40A ([Current
+  limitations](#current-limitations)). For every other ESC the times below
+  are defaults standing in for a measurement, kept as settings so a
+  recording can replace them without a build.
+- No other profile is verified. Item numbers, value numbers and entry gestures are
   the manuals'.
 - The ESC's own tones after a selection are not decoded. DONE means every
   selection move was made on a counted group in the menu's order, not that

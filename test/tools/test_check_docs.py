@@ -362,10 +362,27 @@ def test_spdx_covers_the_tool_scripts(tree):
         "tools/bad.py has no SPDX-License-Identifier"]
 
 
+def test_what_a_build_leaves_in_the_tree_is_not_read(tree):
+    """A build tree, fetched components and the C6's copied project."""
+    for folder in ("firmware/c6/slave/main", "firmware/panel/build-x",
+                   "firmware/panel/managed_components/a",
+                   "firmware/node/slave"):
+        path = tree / folder / "x.c"
+        path.parent.mkdir(parents=True)
+        path.write_text("#define SOME_LIMIT 3\n")
+    (tree / "shared").mkdir(exist_ok=True)
+    problems = []
+    cd.check_spdx(problems)
+    assert problems == [
+        "firmware/node/slave/x.c has no SPDX-License-Identifier"]
+    (tree / "firmware/node/slave/x.c").write_text("#define SOME_LIMIT 4\n")
+    assert cd.defines()["SOME_LIMIT"] == "4"
+
+
 def sdk_tree(tree, **change):
     """The CI files and pages that agree on pico-sdk 2.3.0 and ESP-IDF v6.1.
 
-    ci.yml, release.yml and the build and performance pages, agreeing on
+    The workflows and the build and performance pages, agreeing on
     pico-sdk 2.3.0 and ESP-IDF v6.1, the panel job named as the ruleset
     requires it, unless a name in @p change
     replaces its text.
@@ -373,12 +390,13 @@ def sdk_tree(tree, **change):
     files = {
         ".github/workflows/ci.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n"
-            "    name: Panel (ESP-IDF v6.1, ESP32-P4)\n"
-            "          esp_idf_version: v6.1\n"
-            "          esp_idf_version: v6.1\n"
+            "    name: Panel (ESP-IDF v6.1, ESP32-P4)${{ x && ' y' || '' }}\n"
             "    name: IOmcu (pico-sdk 2.3.0)\n",
-        ".github/workflows/release.yml":
-            "env:\n  PICO_SDK_TAG: '2.3.0'\n  esp_idf_version: v6.1\n",
+        ".github/workflows/iomcu.yml":
+            "env:\n  PICO_SDK_TAG: '2.3.0'\n",
+        ".github/workflows/panel.yml":
+            "          esp_idf_version: v6.1\n"
+            "          esp_idf_version: v6.1\n",
         ".github/workflows/rpbb.yml":
             "env:\n  PICO_SDK_TAG: '2.3.0'\n"
             "    name: rpbb (pico-sdk 2.3.0)\n",
@@ -411,8 +429,8 @@ def test_sdk_tags_that_agree_pass(tree):
 
 
 @pytest.mark.parametrize("rel, old, new, said", [
-    (".github/workflows/release.yml", "'2.3.0'", "'2.3.1'",
-     "release.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
+    (".github/workflows/iomcu.yml", "'2.3.0'", "'2.3.1'",
+     "iomcu.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
     (".github/workflows/rpbb.yml", "'2.3.0'", "'2.3.1'",
      "rpbb.yml PICO_SDK_TAG says pico-sdk 2.3.1"),
     (".github/workflows/rpbb.yml", "(pico-sdk 2.3.0)", "(pico-sdk 2.2.0)",
@@ -425,8 +443,6 @@ def test_sdk_tags_that_agree_pass(tree):
      "Performance.md says pico-sdk 2.1.0"),
     (".github/workflows/ci.yml", "(pico-sdk 2.3.0)", "(pico-sdk 2.0.0)",
      "ci.yml job name says pico-sdk 2.0.0"),
-    (".github/workflows/release.yml", "esp_idf_version: v6.1",
-     "esp_idf_version: v5.4", "release.yml builds ESP-IDF v5.4"),
     ("docs/Building-de.md", "CI baut v6.1", "CI baut v5.5.3",
      "Building-de.md says ESP-IDF v5.5.3"),
     ("docs/Building.md", "CI builds v6.1", "CI builds v5.5",
@@ -455,19 +471,19 @@ def test_a_page_without_the_esp_idf_statement_is_named(tree, rel, old, new):
 
 def test_two_esp_idf_versions_in_ci_are_named(tree):
     """The build without the injector names the same ESP-IDF as the first."""
-    ci = {".github/workflows/ci.yml": [
+    ci = {".github/workflows/panel.yml": [
         ("          esp_idf_version: v6.1\n"
          "          esp_idf_version: v6.1\n",
          "          esp_idf_version: v6.1\n"
          "          esp_idf_version: v5.5.3\n")]}
     out = sdk_tree(tree, **ci)
-    assert out == ["SDK tags: ci.yml builds the panel with 2 ESP-IDF "
+    assert out == ["SDK tags: panel.yml builds the panel with 2 ESP-IDF "
                    "versions (v5.5.3, v6.1); it names one"]
 
 
 def test_a_ci_without_a_panel_build_is_named(tree):
     """A CI without a panel build is named."""
-    ci = {".github/workflows/ci.yml": [
+    ci = {".github/workflows/panel.yml": [
         ("          esp_idf_version: v6.1\n"
          "          esp_idf_version: v6.1\n", "")]}
     assert sdk_tree(tree, **ci)[0].endswith("(none); it names one")
@@ -608,3 +624,17 @@ def test_the_changelog_heading_may_name_an_rc():
     assert cd.changelog_version("## 0.23.18 - 2026-11-27\n") == "0.23.18"
     assert cd.changelog_version("## 0.24.0-rc0 - x\n") is None
     assert cd.changelog_version("## Unreleased\n") is None
+
+
+def test_home_links_every_page_of_its_language(tmp_path, monkeypatch):
+    """A page its language's Home does not link is a problem, by name."""
+    monkeypatch.setattr(cd, "DOCS", tmp_path)
+    for name in ("One.md", "One-de.md", "Two.md", "Two-de.md", "_Sidebar.md"):
+        (tmp_path / name).write_text("x\n", encoding="utf-8")
+    (tmp_path / "Home.md").write_text("[a](One.md#part) [b](Two.md)\n",
+                                      encoding="utf-8")
+    (tmp_path / "Home-de.md").write_text("[a](One-de.md) [b](Two.md)\n",
+                                         encoding="utf-8")
+    problems: list[str] = []
+    cd.check_home(problems)
+    assert problems == ["Home-de.md does not link Two-de.md"]

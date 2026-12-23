@@ -431,6 +431,49 @@ typedef bool (*settings_hold_fn)(setting_id_t id);
  * @param fn  The source; NULL for none.
  */
 void settings_set_hold(settings_hold_fn fn);
+/** @brief The most settings lent at one time (settings_lend()). */
+#define SETTINGS_LEND_MAX 16u
+
+/**
+ * @brief Whether @p id can read @p value while it is lent: in the schema's
+ *        range.  A number with decimals need not lie on the setting's
+ *        step, the one its keys and its list count in: RUDDER AUTO's
+ *        throws step by 0.5°, a caller's lie on 0.1°.
+ * @param id    The setting.
+ * @param value The value.
+ * @return True when settings_lend() takes it, unless the setting is held.
+ */
+bool settings_lendable(setting_id_t id, float value);
+
+/**
+ * @brief Lend @p value to setting @p id: settings_get() and every reader
+ *        behind it give @p value until settings_lend_end().
+ *
+ * The setting's own value stays as it is and is what a save writes, what a
+ * backup holds and what a restart reads.  While lent the setting is held
+ * (settings_held()): no edit reaches it.  The observer hears the change.
+ * One borrower at a time: a servo run with a configuration of its own
+ * (servo_run.h).
+ *
+ * @param id    The setting.
+ * @param value The value, read back as it is given (settings_lendable()).
+ * @return False with nothing changed for a value that is not lendable, a
+ *         setting held, lent, derived or fixed by the board, or with
+ *         SETTINGS_LEND_MAX lent.
+ */
+bool settings_lend(setting_id_t id, float value);
+
+/**
+ * @brief Whether @p id reads a lent value.
+ * @param id The setting.
+ * @return True while it does.
+ */
+bool settings_lent(setting_id_t id);
+
+/** @brief Every lent setting reads its own value again; the observer hears
+ *         each one that moves. */
+void settings_lend_end(void);
+
 /**
  * @brief Whether @p id is held now: settings_set(), settings_adjust(),
  *        settings_reset() and settings_reset_all() leave it, and SETUP
@@ -438,7 +481,7 @@ void settings_set_hold(settings_hold_fn fn);
  *
  * The servo tester's target and the port's pulse while the servo
  * programmer holds the port (kst_panel.h); a SAFE-only setting while the
- * bench is ARMED (settings_safe_only()).
+ * bench is ARMED (settings_safe_only()); a lent one (settings_lend()).
  *
  * @param id The setting.
  * @return True while held; false for an id out of range.

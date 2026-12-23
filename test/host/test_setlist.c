@@ -381,6 +381,36 @@ TEST_CASE(save_is_offered_for_a_change_and_asks_for_the_write)
     settings_cancel_save();
 }
 
+TEST_CASE(save_is_offered_while_the_iomcus_save_has_failed)
+{
+    fresh(true);
+    ui_bench_status_t st = *ui_router_status();
+    const ui_bench_status_t was = st;
+    (void)ui_setlist_take_store_again();
+    ui_setlist_tick(&sl, 0.016f);
+    st.link_up = true;
+    st.faults  = (uint16_t)LINK_FAULT_STORE_OFF;
+    ui_router_set_status(&st);
+    CHECK(ui_setlist_save_offered());
+    CHECK(ui_setlist_save_moved(&sl));
+    CHECK(!ui_setlist_warn(&sl));       /* no edit to lose by leaving */
+    tap_rect(ui_setlist_strip_rect(2));
+    CHECK(ui_setlist_take_store_again());
+    CHECK(!ui_setlist_take_store_again());      /* once a press */
+    CHECK(!settings_save_asked());      /* nothing of the panel's to write */
+    /* Without a link, or with another fault, SAVED as ever. */
+    st.link_up = false;
+    ui_router_set_status(&st);
+    CHECK(!ui_setlist_save_offered());
+    st.link_up = true;
+    st.faults  = (uint16_t)~LINK_FAULT_STORE_OFF;
+    ui_router_set_status(&st);
+    CHECK(!ui_setlist_save_offered());
+    tap_rect(ui_setlist_strip_rect(2));
+    CHECK(!ui_setlist_take_store_again());
+    ui_router_set_status(&was);
+}
+
 TEST_CASE(the_warning_holds_an_unsaved_change_and_discard_restores_it)
 {
     fresh(true);
@@ -573,6 +603,7 @@ int main(void)
     RUN(a_custom_row_steps_taps_and_offers_its_choices);
     RUN(reset_sets_the_lists_settings_and_no_other);
     RUN(save_is_offered_for_a_change_and_asks_for_the_write);
+    RUN(save_is_offered_while_the_iomcus_save_has_failed);
     RUN(the_warning_holds_an_unsaved_change_and_discard_restores_it);
     RUN(a_locked_row_takes_no_press_and_says_why);
     RUN(a_discard_brings_supplys_limits_back_from_any_list);

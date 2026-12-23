@@ -138,7 +138,7 @@ The FAULT box names each bit, its code and what it means:
 | 08 | STALL | never |
 | 10 | HEARTBEAT | the safety line from the panel stopped while the panel sends it: a pressed emergency stop or an open heartbeat wire; a latched STOP shows STOP instead |
 | 20 | VERSION | never |
-| 40 | STORE_OFF | the IOmcu cannot write its flash this boot |
+| 40 | STORE_OFF | the IOmcu cannot write its flash this boot, or its last save read back wrong 3 times; set-ups run from RAM |
 | 80 | WATCHDOG | the IOmcu's watchdog restarted it after its main loop stood still for 500ms; its outputs are off; the alert band shows `IOMCU RESTARTED (WATCHDOG)`; stays until the next arm, ARM + START's FAILSAFE CLEAR or STOP's reset |
 
 For a bit this release never sets, or one the panel has no name for, the box
@@ -364,7 +364,7 @@ ARMED.
 
 | Screen, state | Pages | Marked |
 | --- | --- | --- |
-| SETUP, tiles | 2 | PANEL, SENSORS, SD CARD, WI-FI, IMU; OUTPUTS, UPDATES, WIRELESS, LAYOUT on the carrier, SAVE |
+| SETUP, tiles | 2 | PANEL, SENSORS, SD CARD, WI-FI, UPDATES; OUTPUTS, WIRELESS, IOMCU, LAYOUT on the carrier, SAVE |
 | SETUP, a list | 2 | the first whole row, the list's name, RESET; of the rows whole in view the first whose value opens the keypad, else the first with keys: its `-` or `<`, the value, `+` or `>`; SAVE |
 | SETUP, SENSORS and WIRELESS | 2 | as a list, with the selected entry first |
 | OUTPUTS, board view | 2 | the protocol list's face, LAST WRITE, PINS, the leftmost key; IN USE, UNBIND ALL PINS when offered, the rightmost key |
@@ -649,6 +649,15 @@ end above it.
 - "Touchscreen not responding. ARMED is blocked.", shown at start, stays
   until restart and has no `x`: no touch is there to tap with. A later alert
   shows over it; once that one clears, it shows again.
+- "The panel restarted after a firmware fault (PANIC)." shows after the start
+  screen when the panel's last reset was a fault of its firmware: PANIC,
+  INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG or CPU_LOCKUP. "The panel restarted:
+  its supply voltage dropped (BROWNOUT). Check cable and supply." shows for
+  BROWNOUT and POWER_GLITCH. An alert raised during the start screen shows
+  first, and this one once that is closed. After an update that went back, the band shows
+  the update's line in their place. The bench starts SAFE as at every start.
+  The reason of every start is in the
+  [fault log](#a-start-in-the-fault-log).
 
 ## Hold buttons
 
@@ -753,7 +762,7 @@ The fill of a button says what a press does to an output.
 | Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us, +10us and ZERO on RUDDER, the programmers' CONNECT, WRITE n VALUES and MOVE SERVO | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, STOP RUN, PAUSE, LEAVE, ABORT, ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES | grey (`ui_button_off_fill()`), faint label |
 | Emergency | STOP | red | red, flashes on the press | - | never |
 | Edit | `-` `+`, value boxes, RESET MAX, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
-| SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | green while something is unsaved (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
+| SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | green while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
 | Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
 
@@ -803,7 +812,7 @@ BALANCE the balance node counts as the vibration sensor. The screen still
 opens and uses its model.
 
 The mark describes the screen as a whole, not each displayed value.
-RECEIVER and BATTERY carry the mark and show no values. SERVO can appear
+BATTERY carries the mark and shows no values. SERVO can appear
 without the mark while using the panel's supply model as its rail meter,
 if neither a PD mini nor an INA3221 is enabled. Each screen identifies the
 source of its readings.
@@ -814,10 +823,11 @@ source of its readings.
 | SERVO | the IOmcu drives servo PWM outputs |
 | SUPPLY | the PD mini is enabled in SUPPLY's PD mini settings whatever the IOmcu reports; otherwise the panel runs its own model of a supply |
 | BALANCE | the IOmcu reports vibration sensing, or Balance node is ON and a node is bound (SETUP > WIRELESS, [Balance](Balance.md)), whether its link is up or dropped: the tile carries the mark exactly when the BALANCE screen shows SIMULATED |
-| RECEIVER, BATTERY | never in this release: no IOmcu reports these capabilities |
+| RECEIVER | the IOmcu serves the receiver pages: boards 1 and 2 from link protocol 4.51 |
+| BATTERY | never in this release: no IOmcu reports this capability |
 
 The capability bits come from the IOmcu at bring-up. With no IOmcu
-answering, MOTOR & ESC and SERVO carry the mark too.
+answering, MOTOR & ESC, SERVO and RECEIVER carry the mark too.
 
 Both sources of pack sensing count as configured, whether they answer or
 not. An enabled INA228 that does not answer, or a bound node that is not
@@ -973,7 +983,7 @@ SETUP; the list itself writes nothing.
 | SAVE reads | Colour | State |
 | --- | --- | --- |
 | `SAVED` | neutral, no press | nothing is unwritten |
-| `SAVE` | green | a change is unwritten; a tap asks for the write |
+| `SAVE` | green | a change is unwritten, or FAULT 40 (`STORE_OFF`) shows; a tap asks for the write |
 | `WHEN IDLE` | amber | a write is asked and waits for a SAFE bench |
 | `NOT SAVED` | red label on neutral | the last write was refused |
 
@@ -7855,7 +7865,9 @@ CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
 of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST
 WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
 ARMED under a run that takes no commands for 450ms, or whose bond is lost,
-reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
+that refuses an OFF and still shows its output on reads `SERVO NODE REFUSED AN
+OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
 names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
 OFF; the bound node stays. A node whose INFO names another role or
 protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on
@@ -8309,7 +8321,7 @@ state is the same on the tiles and on every list.
 | Label | Meaning |
 | --- | --- |
 | `SAVED` | Nothing is unwritten. The button is inert. |
-| `SAVE` | Something is unwritten. Pressing it asks for a write. |
+| `SAVE` | Something is unwritten. Pressing it asks for a write. Also while FAULT 40 (`STORE_OFF`) shows: pressing it asks the IOmcu for its failed save again ([A save that fails](Link.md#a-save-that-fails)). |
 | `WHEN IDLE` | A write has been asked for and is waiting for a moment to happen in. |
 | `NOT SAVED` | The store refused the write. What reached the medium is not known from the screen: a refusal on one key leaves the keys written before it committed, so the next boot can load a mix of the new values and the old. Pressing it tries again. |
 
@@ -8501,6 +8513,7 @@ timestamp is the one where the controller would not answer.
 
 Recording on the card preserves evidence of a bench fault even when no
 console is attached.
+
 The console is UART0 (universal asynchronous receiver-transmitter 0) with
 USB-Serial-JTAG (the ESP32-P4's built-in USB serial and debug bridge) as
 secondary, and which of the board's two USB-C sockets reaches which is not
@@ -8509,6 +8522,25 @@ on GPIO21 (receive) and GPIO22 (transmit), to a TJA1051T/3 transceiver; neither
 pin carries anything else.
 
 [Bringing up the link](Link.md) has the verdicts and what each one means.
+
+#### A start in the fault log
+
+Every start of the panel writes one line with its reset reason, at the first
+mounted card:
+
+    t=3s panel start: reset=PANIC firmware=0.25.0
+
+`t` is the time from the start to the line. `firmware` is the running
+version. The reasons are POWER_ON, RESET_PIN, SOFTWARE (a restart the firmware
+asked for, as after an update), PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG,
+CPU_LOCKUP, BROWNOUT, POWER_GLITCH, DEEP_SLEEP, USB, JTAG, EFUSE and UNKNOWN.
+UNKNOWN is followed by the boot ROM's own reason, `reset=UNKNOWN rom=0x1F`.
+When the ESP32-C6 fails and the panel restarts for it before the line is on a
+card, the line keeps the reason of the start before:
+`reset=PANIC then=RADIO_RESTART`.
+The line holds the reason alone, without a stack or a memory dump. Without a
+card the reason is on the console only; a card inserted later in the same
+run gets the line then. A card that refuses the line is tried 3 times.
 
 ### A link that answers again
 

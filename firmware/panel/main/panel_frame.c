@@ -74,11 +74,13 @@
 #include "settings_screen.h"
 #include "settings_sensors.h"
 #include "splash_screen.h"
+#include "start_reason.h"
 #include "stop_hold.h"
 #include "supply_screen.h"
 #include "touch.h"
 #include "ui_band.h"
 #include "ui_screen.h"
+#include "ui_setlist.h"
 #include "ui_board.h"
 #include "ui_text.h"
 #include "wireless_srv.h"
@@ -384,7 +386,7 @@ void panel_frame_loop(void)
             /* On the rbmod carrier the chosen port once its FUNC reads
              * SERVO PWM, and its pulse only with the PROG 5V on
              * (prog_choice.h); the settings as they are elsewhere. */
-            prog_choice_set_far_minor(s_far_minor);
+            prog_choice_set_far_minor(far_minor());
             prog_choice_tick();
             prog_node_frame();
             atomic_store(&s_prog_want_target,
@@ -824,10 +826,14 @@ void panel_frame_loop(void)
              * one of them would show the same nothing without saying why.
              */
             ui_router_goto(s_bus_ok ? SCREEN_OVERVIEW : SCREEN_BUSFAULT);
-            if (s_boot_alert[0] != '\0') {
-                ui_router_set_alert(s_boot_alert);
-                s_boot_alert[0] = '\0';
-            }
+        }
+        /* What the start found, once the band is free of an alert raised
+         * during the splash. */
+        if (start_alert_due(s_boot_alert[0] != '\0',
+                            ui_router_current() == SCREEN_SPLASH,
+                            ui_router_alert_number())) {
+            ui_router_set_alert(s_boot_alert);
+            s_boot_alert[0] = '\0';
         }
 
         /*
@@ -1027,7 +1033,7 @@ void panel_frame_loop(void)
          */
         const bool quiet =
             flash_gate_open(arm_live_or_coming(), supplies_live_or_coming());
-        const bool committed = settings_save_tick(quiet && !s_artbusy
+        const bool committed = settings_save_tick(quiet && !atomic_load(&s_artbusy)
                                                   && !atomic_load(&s_keeping));
         /* And the settings backup: a save to NVS just made is copied to
          * the card, by the logger task (panel_sbk.h).  ARMED as the flash
@@ -1035,6 +1041,11 @@ void panel_frame_loop(void)
          * or an arm waiting, refuses a load that arrives in it, which the
          * ARMED of the frame's start would let through. */
         panel_sbk_frame(committed, arm_live_or_coming());
+        /* A save the IOmcu's flash failed is asked for again with SAVE, and
+         * with every write of the settings while it stands. */
+        if (ui_setlist_take_store_again() || committed) {
+            atomic_fetch_add(&s_store_again, 1u);
+        }
         /* And the ramp, from the task that owns the values, for the control
          * task to read on its next pump. */
         publish_throttle_ramp();
@@ -1055,7 +1066,7 @@ void panel_frame_loop(void)
          * save's rule above.
          */
         panel_trial_frame(flipped == ESP_OK,
-                          quiet && !s_artbusy && !atomic_load(&s_keeping));
+                          quiet && !atomic_load(&s_artbusy) && !atomic_load(&s_keeping));
 
         /*
          * The console's frame, stack and heap lines (panel_perf.h), at

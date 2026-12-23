@@ -966,7 +966,7 @@ that the panel sends no write and takes no frame.
 | SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left) | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
 | SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
-| SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write times out, not when the node refuses it |
+| SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE; owed again when the write fails, 20ms (`SRV_OFF_RETRY_MS`) later or at once after a timeout, until the node takes it or the link ends; ARM, ACCEPT and the channel writes wait behind it. One the node refuses (an ATT error other than 0x09, 0x0E and 0x11, which name a passing shortage) goes no more: with the rail or the port still on in the next frame, or the node ARMED after a SOURCE OFF, it is an error of the panel: SAFE and every output off |
 | SRV_WINREP | once a link after INFO, with 1 step (20 packets a second) while SERVO NODE is on top or a run on a node port goes, else 2 (10), and on each change of the rate; one that times out goes again, one the node refuses does not | after ARM |
 | SRV_PWREP | once a link, the first time SERVO NODE is on top, a screen needs the page tunnel ([The panel's ACCEPT](#the-panels-accept)) or SERVO's target is a node port (`srv_pwrep_need()`); the rail packet then comes every 100ms until the link ends | after WINREP |
 | SRV_KAT in place of SRV_KA | from the WINREP the node took on | every 50ms, as SRV_KA |
@@ -1250,6 +1250,11 @@ Pairing, once per panel and node:
    press.
 4. The node shows `PAIRED`, the panel `BONDED`.
 
+The panel pairs, forgets the bond and unbinds only on a SAFE bench with every
+supply off, and takes no ARM and no ON while a pairing runs
+([Safety](Safety.md)). A node fed from the panel's supply or from a port cannot
+be paired that way: feed it from another source for the pairing.
+
 Pairing the phone app, once per phone and node:
 
 1. On the node: restart it, tap `MENU` on the splash, then `BOND >`, and hold `PAIR` for 2s. The
@@ -1350,8 +1355,9 @@ NODE FIRST`.
 
 `FORGET ALL` on the node (2s hold) deletes every bond and ends the link.
 `Forget bond` on the panel (2s hold) deletes the panel's key for the node.
-While the last frame of the node, however old, reads other than SAFE,
-neither it nor `Pair node` takes a hold; the line reads `NODE ARMED: SAFE NODE FIRST`, since without the bond no command
+While the last frame of the node, however old, reads other than SAFE, or its
+rail or a port on, neither it nor `Pair node` takes a hold and UNBIND is refused;
+the line reads `NODE ARMED: SAFE NODE FIRST` or `NODE'S RAIL OR A PORT ON: ALL OFF FIRST`, since without the bond no command
 of the panel but STOP, SAFE and the OFFs reaches the node.
 
 ### The panel's motor run

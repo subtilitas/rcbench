@@ -5,7 +5,7 @@
  *        ROLE writes.
  *        The power node's controller (pnode_ctl.h) and the balance node's
  *        (bal_ctl.h) each run one beside their central.  Pure C, under the
- *        host suite (test_node_cfg_link).
+ *        host suite (test_wireless_pnode_cfg).
  *
  * After INFO is taken on each link, CONTROL gets RCNODE_OP_CONFIG.  A node
  * built before CONFIG refuses it (ATT error 0x13): the settings are not

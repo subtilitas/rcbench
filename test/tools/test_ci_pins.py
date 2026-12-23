@@ -3,13 +3,20 @@
 SPDX-License-Identifier: MIT
 """
 
+import os
 import pathlib
 import re
+import subprocess
+import sys
 
 import pytest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
-CI = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+WORKFLOWS = REPO / ".github" / "workflows"
+CI = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+
+sys.path.insert(0, str(REPO / "tools"))
+import ci_changes  # noqa: E402
 
 
 def job(name):
@@ -29,7 +36,7 @@ def job(name):
 
 def test_clang_tidy_is_pinned_by_release_and_hash():
     """The runner's package moves with its image; the wheel does not."""
-    analysis = job("analysis")
+    analysis = job("clang-tidy")
     assert re.search(r"CLANG_TIDY_VERSION: \d+\.\d+\.\d+\n", analysis)
     assert re.search(r"CLANG_TIDY_SHA256: [0-9a-f]{64}\n", analysis)
     assert "--require-hashes" in analysis
@@ -49,8 +56,8 @@ def test_the_pages_name_the_pinned_clang_tidy_release(page):
 def test_no_required_job_waits_for_codecov():
     """The coverage gate runs offline; an outage of Codecov blocks nothing.
 
-    host-tests is the job the branch ruleset requires; it needs the five
-    host jobs, and none of them uploads.
+    host-tests is the job the branch ruleset requires, and no job it needs
+    uploads.
     """
     needs = re.search(r"needs: \[([^\]]*)\]", job("host-tests")).group(1)
     names = [n.strip() for n in needs.split(",")]
@@ -82,15 +89,14 @@ def test_the_coverage_table_reaches_the_artifact_and_the_summary():
     assert "            coverage.json\n            coverage.md\n" in files
 
 
-@pytest.mark.parametrize("name, build, limit", [
-    ("host-build", "build", ""),
-    ("host-sanitizers", "build-san", "--timeout 240 ")])
-def test_ctest_runs_the_whole_suite_in_parallel(name, build, limit):
-    """Every test, one job a processor."""
+@pytest.mark.parametrize("name, build", [
+    ("host-build", "build"), ("host-sanitizers", "build-san")])
+def test_ctest_runs_the_whole_suite_in_parallel(name, build):
+    """Every test, one job a processor; the limit is CMakeLists.txt's."""
     text = re.sub(r"\s*\\\n\s*", " ", job(name))
     assert re.findall(r"^ *(ctest .*)$", text, re.M) == [
         f'ctest --test-dir test/host/{build} -j"$(nproc)" '
-        f'{limit}--output-on-failure']
+        '--output-on-failure']
 
 
 def test_the_frame_cost_job_holds_the_ceilings_in_one_call():
@@ -99,12 +105,205 @@ def test_the_frame_cost_job_holds_the_ceilings_in_one_call():
                       re.M) == ["python3 tools/frame_cost.py --check"]
 
 
-@pytest.mark.parametrize("name", ["cppcheck-shared", "cppcheck-firmware"])
-def test_only_main_saves_the_cppcheck_directory(name):
+@pytest.mark.parametrize("restorer, saver, when", [
+    ("cppcheck-shared", "cppcheck", ""),
+    ("cppcheck-firmware", "cppcheck-firmware",
+     "(success() || failure()) && ")])
+def test_only_main_saves_the_cppcheck_directory(restorer, saver, when):
     """No other branch can restore what a pull request saves."""
-    text = job(name)
-    assert text.count("actions/cache/restore@") == 1
-    save = text.split("- name: Save the cppcheck build directory\n")[1]
-    assert save.startswith("        if: (success() || failure()) && "
+    assert job(restorer).count("actions/cache/restore@") == 1
+    save = job(saver).split("- name: Save the cppcheck build directory\n")[1]
+    assert save.startswith(f"        if: {when}"
                            "github.ref == 'refs/heads/main'\n")
     assert "actions/cache/save@" in save
+    key = re.compile(r"^          key: (.*)$", re.M)
+    assert key.findall(save)[0] == key.findall(job(restorer))[0]
+    assert CI.count("uses: actions/cache/save@") == 2
+
+
+# The checks the branch ruleset requires, by the id of their job.  The names
+# are the ruleset's; a job renamed here alone blocks every merge.
+REQUIRED = {
+    "analysis": "Lint and static analysis",
+    "host-tests": "Host suite, coverage and the checks that hold prose to "
+                  "the tree",
+    "iomcu": "IOmcu (pico-sdk 2.3.0)",
+    "cppcheck": "cppcheck",
+    "doc-comments": "Doxygen comments",
+    "panel": "Panel (ESP-IDF v6.1, ESP32-P4)",
+}
+# The checks whose jobs depend on the base of the pull request, and what
+# follows their name when it is not main.
+BASE_BOUND = ("doc-comments", "iomcu", "panel")
+OTHER_BASE = ("${{ github.event_name == 'pull_request' && github.base_ref != "
+              "'main' && ' (base is not main)' || '' }}")
+# What reports and gates nothing.
+ADVISORY = {"coverage-upload", "mutation"}
+IDS = re.findall(r"^  ([a-z][\w-]*):\n", CI[CI.index("\njobs:\n"):], re.M)
+SKIP = "github.event_name != 'pull_request' || github.event.label.name == 'ci'"
+
+
+def needs_of(name):
+    """List the jobs a job of ci.yml needs."""
+    m = re.search(r"^    needs: (?:\[([^\]]*)\]|([\w-]+))$", job(name), re.M)
+    return re.findall(r"[\w-]+", m[1] or m[2]) if m else []
+
+
+def condition(name):
+    """Return the job-level `if:` of a job of ci.yml, or an empty text."""
+    m = re.search(r"^    if: (.*)$", job(name), re.M)
+    return m[1] if m else ""
+
+
+@pytest.mark.parametrize("name, title", REQUIRED.items())
+def test_a_required_check_reports_on_every_run(name, title):
+    """A skipped required check counts as passed, so none can be skipped."""
+    suffix = OTHER_BASE if name in BASE_BOUND else ""
+    assert f"    name: {title}{suffix}\n" in job(name)
+    assert condition(name) == ("${{ always() }}" if needs_of(name) else "")
+
+
+@pytest.mark.parametrize("event, base, required", [
+    ("push", "", True), ("workflow_dispatch", "", True),
+    ("pull_request", "main", True), ("pull_request", "rework-bundle", False)])
+@pytest.mark.parametrize("name", BASE_BOUND)
+def test_a_run_against_another_base_gives_no_required_check(
+        name, event, base, required):
+    """The checks of a pull request outlive a change of its base.
+
+    The image jobs a run left out and the lines the Doxygen check read were
+    compared with the old base.  GitHub evaluates the name; this evaluates
+    the expression the same way.
+    """
+    title = re.search(r"^    name: (.*)$", job(name), re.M)[1]
+    text, expression = re.fullmatch(r"(.*?)\$\{\{ (.*) \}\}", title).groups()
+    for old, new in (("github.event_name", repr(event)),
+                     ("github.base_ref", repr(base)),
+                     ("&&", "and"), ("||", "or")):
+        expression = expression.replace(old, new)
+    shown = text + eval(expression)  # noqa: S307
+    assert (shown == REQUIRED[name]) is required
+
+
+def test_the_checks_bound_to_the_base_are_those_that_read_it():
+    """A join that asks the path table, and a check given the base's name."""
+    joins = {name for name in REQUIRED if "changes" in needs_of(name)}
+    compare = {name for name in REQUIRED
+               if "github.base_ref)" in job(name).split("    steps:\n")[1]}
+    assert joins == {"iomcu", "panel"}
+    assert compare == {"doc-comments"}
+    assert joins | compare == set(BASE_BOUND)
+
+
+@pytest.mark.parametrize("release, code", [("true", 0), ("false", 2)])
+def test_only_a_release_of_an_old_tag_goes_without_the_sram_check(
+        tmp_path, release, code):
+    """A commit without tools/check_ram.py."""
+    iomcu = (WORKFLOWS / "iomcu.yml").read_text(encoding="utf-8")
+    step = iomcu.split("- name: Each IOmcu image keeps 4KiB of SRAM\n")[1]
+    script = step.split("        run: |\n")[1].split("\n\n")[0]
+    done = subprocess.run(["bash", "-e", "-c", script], cwd=tmp_path,
+                          env={"RELEASE": release, "PATH": os.environ["PATH"]},
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == code
+    assert ("::notice::" in done.stdout) == (code == 0)
+
+
+def test_a_docs_run_that_publishes_nothing_enters_no_group():
+    """A group on the workflow would drop a waiting publish for it."""
+    docs = (WORKFLOWS / "docs.yml").read_text(encoding="utf-8")
+    assert not re.search(r"^concurrency:", docs, re.M)
+    publish = docs[docs.index("\n  publish:\n"):]
+    assert "\n    concurrency:\n      group: docs\n" in publish
+
+
+def test_every_job_is_behind_a_required_check():
+    """A red job outside the advisory ones fails a required check."""
+    reached = set(REQUIRED)
+    for name in REQUIRED:
+        reached |= set(needs_of(name))
+    assert set(IDS) - reached == ADVISORY
+
+
+@pytest.mark.parametrize("name", ["host-tests", "analysis", "cppcheck"])
+def test_a_join_of_jobs_that_always_run_takes_success_only(name):
+    """These jobs do not depend on what changed: a skipped one is a fault."""
+    step = job(name).split("    steps:\n")[1].split("      - ")[1]
+    assert "RESULTS: ${{ join(needs.*.result, ' ') }}" in step
+    script = step.split("        run: |\n")[1]
+    for results, code in (("success success", 0), ("success skipped", 1),
+                          ("failure success", 1), ("cancelled", 1)):
+        done = subprocess.run(["bash", "-e", "-c", script], check=False,
+                              env={"RESULTS": results}, capture_output=True)
+        assert done.returncode == code, results
+    for need in needs_of(name):
+        assert condition(need) == SKIP, need
+
+
+@pytest.mark.parametrize("name", ["iomcu", "panel"])
+def test_a_join_of_image_jobs_asks_the_path_table(name):
+    """A skipped image job passes only when `changes` named it."""
+    text = job(name)
+    assert "changes" in needs_of(name)
+    assert "NEEDS: ${{ toJSON(needs) }}" in text
+    assert ("        run: |\n"
+            "          python3 tools/ci_changes.py --join\n") in text
+
+
+def test_the_image_jobs_are_the_areas_of_the_path_table():
+    """Each area is an output of `changes` and the condition of its job."""
+    outputs = re.findall(r"^      ([\w-]+): \$\{\{ steps\.decide\.outputs\."
+                         r"([\w-]+) \}\}$", job("changes"), re.M)
+    assert outputs == [(area, area) for area in ci_changes.AREAS]
+    for area in ci_changes.AREAS:
+        assert condition(area) == f"needs.changes.outputs.{area} == 'true'"
+        assert set(needs_of(area)) == {"changes",
+                                       *ci_changes.NEEDS.get(area, ())}
+    assert condition("changes") == SKIP
+    assert set(ci_changes.AREAS) <= set(needs_of("panel"))
+    assert "          fetch-depth: 2\n" in job("changes")
+
+
+def test_a_release_builds_with_the_workflows_ci_runs():
+    """No image of a release has build steps of its own."""
+    release = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    assert not re.search(r"idf\.py|cmake |esp-idf-ci-action", release)
+    called = set(re.findall(r"uses: \./\.github/workflows/([\w-]+\.yml)",
+                            release))
+    assert called == {"panel.yml", "iomcu.yml", "c6.yml", "node.yml",
+                      "dial.yml"}
+    assert called < set(re.findall(
+        r"uses: \./\.github/workflows/([\w-]+\.yml)", CI))
+
+
+def test_ci_builds_the_panel_of_a_release():
+    """The variant `release` is one step, the same for CI and a release."""
+    panel = (WORKFLOWS / "panel.yml").read_text(encoding="utf-8")
+    [variants] = re.findall(r"^        variant: >-\n((?: {10}.*\n)+)", panel,
+                            re.M)
+    assert " ".join(variants.split()) == (
+        "${{ fromJSON(inputs.release && '[\"release\"]' || "
+        "'[\"release\", \"default\", \"noinject\", \"console\"]') }}")
+    steps = re.split(r"^      - ", panel, flags=re.M)
+    build = [step for step in steps if "esp-idf-ci-action" in step
+             and "matrix.variant == 'release'" in step]
+    assert len(build) == 1
+    assert "-D RCBENCH_PERF_LOG=OFF build" in build[0]
+    assert "RCBENCH_TOUCH_INJECTOR" not in build[0]
+    assert "inputs." not in build[0]
+    for tool in ("stack_check.py", "image_slot.py", "check_sdkconfig.py",
+                 "psram_bss.py", "check_perf_log.py"):
+        [step] = [step for step in steps if f"python3 tools/{tool} " in step]
+        assert "\n        if: " not in step, tool
+
+
+def test_docs_are_published_from_a_passed_push_run_on_main():
+    """The wiki takes no pull request's run and no failed one."""
+    docs = (WORKFLOWS / "docs.yml").read_text(encoding="utf-8")
+    assert re.search(r"^  workflow_run:\n    workflows: \[CI\]\n"
+                     r"    types: \[completed\]\n    branches: \[main\]\n",
+                     docs, re.M)
+    assert CI.startswith("name: CI\n")
+    for part in ("conclusion == 'success'", "event == 'push'",
+                 "head_branch == 'main'"):
+        assert f"github.event.workflow_run.{part}" in docs

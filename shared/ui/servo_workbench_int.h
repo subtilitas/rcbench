@@ -66,6 +66,13 @@ void prog_leave(void);
 /** @brief SERVO is left for another screen: a CONNECT on its way ends.
  *  @return true when one was */
 bool prog_servo_left(void);
+/**
+ * @brief A run that was stopped lets go of its session: a CONNECT on its way
+ *        ends (prog_servo_left()), so its port switches nothing on again,
+ *        and the servo's supply goes off for good.  A write under way
+ *        finishes first, the OFF owed until the port lets go.
+ */
+void prog_run_stopped(void);
 /** @brief Cancels what the programmer's pages hold. */
 void prog_cancel(void);
 /**

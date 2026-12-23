@@ -26,7 +26,7 @@ der Page Map nicht belegt ist.
 Boot-Ausgabe auf der USB-Konsole (Universal Serial Bus) des IOmcu,
 alle 3s wiederholt:
 
-    rcbench-iomcu: CAN up, 1000000 bit/s, 0 requests served, 0 self-test echoes, tx_err 0 rx_err 0 eflg 0x00 tx_drop 0 txq_max 0
+    rcbench-iomcu: CAN up, 1000000 bit/s, 0 requests served, 0 self-test echoes, tx_err 0 rx_err 0 eflg 0x00 tx_drop 0 txq_max 0 restarts 0
 
 `requests served` zählt Link-Page-Anfragen, die das Panel gesendet und der
 IOmcu beantwortet hat. `self-test echoes` zählt Testframes und steht auf
@@ -44,7 +44,11 @@ Stapel ohne Bestätigung: Er wird nach 5000us abgebrochen, und seine Frames
 und die der Warteschlange zählen in `tx_drop`. Auf der Station brachte ein
 Neustart des Panels 4.
 `txq_max` ist die größte Zahl gleichzeitig
-wartender Frames seit dem letzten Bericht. Die ersten beiden Zähler zeigen zusammen, welche
+wartender Frames seit dem letzten Bericht. `restarts` zählt, wie oft die
+Hauptschleife den Controller hochgebracht hat: nach einem Start, bei dem er
+nicht antwortete, oder nach verlorenen Einstellungen
+([Der CAN-Controller des IOmcu](Link-de.md#der-can-controller-des-iomcu)).
+Die ersten beiden Zähler zeigen zusammen, welche
 Seite ausfällt:
 
 | Requests | Panel zeigt | Lesart |
@@ -56,7 +60,8 @@ Seite ausfällt:
 `CAN did not answer on SPI` heißt, dass der Controller nach dem Reset nicht
 den Configuration Mode gemeldet hat. Der Fehler liegt an SPI (Serial
 Peripheral Interface; Modul nicht bestückt, Verdrahtung an GPIO 8 bis GPIO 12),
-nicht am CAN-Bus.
+nicht am CAN-Bus. Der IOmcu versucht es alle 1000ms erneut; antwortet
+er, steht dort wieder die Zeile mit den Zählern.
 
 Auf Board 3, dessen Link über den UART läuft (Universal Asynchronous
 Receiver-Transmitter, [Der UART-Transport](Link-de.md#der-uart-transport)),
@@ -360,6 +365,12 @@ die Prüfungen eines Updates den Flash.
 
 Die Zeile beim Start geht meist hinaus, bevor ein Host den USB-Port
 geöffnet hat; der 3s-Bericht wiederholt sie.
+
+Jeder Bericht beginnt mit dieser Zeile, solange das letzte Speichern
+gescheitert ist
+([Ein Speichern, das scheitert](Link-de.md#ein-speichern-das-scheitert)):
+
+    rcbench-iomcu: last save FAILED -- the flash read back wrong; the set-up runs from RAM and is lost at restart
 
 CHIP_RESET ändert sich nur bei einem Reset auf Chip-Ebene, und seine Bits
 sind nur lesbar (RP2350-Datenblatt, Abschnitte 7.3 und 7.4, Tabelle 489).

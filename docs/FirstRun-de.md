@@ -12,7 +12,9 @@ brauchen ein Oszilloskop.
 1. **Teile.** Wähle die Funktionen im
    [Bench configurator](https://subtilitas.github.io/rcbench/). Seine
    Teileliste, Verdrahtungszeichnung und Pin-zu-Pin-Tabelle gelten für
-   diesen Aufbau.
+   diesen Aufbau. Der rbmod-Carrier fehlt in seinen Daten:
+   [Den Carrier aufbauen](BuildCarrier-de.md) nennt seine Teile, Leitungen und
+   Messwerte.
 2. **Der Link.** Drei Leitungen vom CAN-Stecker H11 des Panels zum
    CAN-Modul des IOmcu: CAN H, CAN L und GND, mit eingeschaltetem
    120Ω-Abschluss an beiden Enden ([Link: Verkabelung](Link-de.md#verkabelung)).
@@ -39,6 +41,8 @@ brauchen ein Oszilloskop.
    2s: Das Band zeigt ARMED MOTOR. Tippe DISARM. Lehnt der IOmcu hier ab,
    deutet das auf die Heartbeat-Leitung.
    [§5](#5-armen-ohne-angeschlossene-last) prüft die Verriegelung vollständig.
+
+Liefert ein Schritt dieses Ergebnis nicht: [Probleme und Lösungen](Problems-de.md).
 
 ---
 
@@ -811,8 +815,8 @@ liegt, entfällt. Jeder Trace enthält auch die Samples von bis zu 64ms vor
 seinem Trigger.
 
 **Was es kostet.** Core 1 liest CH1 alle 1ms wie im veröffentlichten
-Image und kopiert das Sample in einen Ring aus 4096 Einträgen (49.152
-Bytes; 3,9s bei 1000 Samples und 50 Busspannungen je Sekunde). Der Tick
+Image und kopiert das Sample in einen Ring aus 2048 Einträgen (24.576
+Bytes; 1,95s bei 1000 Samples und 50 Busspannungen je Sekunde). Der Tick
 bekommt keine Bus-Transaktion dazu. Eine Änderung der Konfiguration oder
 des Zustands des Bauteils ist ein Eintrag im selben Ring und behält so
 ihren Platz zwischen den Samples. Core 0 schreibt ganze Zeilen in den

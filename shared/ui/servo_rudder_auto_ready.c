@@ -53,6 +53,7 @@
  * included after it may meet. */
 #include "servo_screen_core_int.h"
 #include "servo_node_ready.h"
+#include "servo_run_int.h"
 
 /** @brief The gate's frame-rate text, MARGIN NEEDS 301Hz OR LESS, and its
  *         rate: kept here so a row and its tag know it by its address. */
@@ -107,19 +108,15 @@ enum {
     CK_COUNT        /**< the count                                     */
 };
 
-/** @brief Whether the PD mini answers with its output on.
- *  @return true then */
-static bool pd_output_on(void)
+_Static_assert(CK_COUNT < (int)SERVO_RUN_WHY_MAX,
+               "servo_run_blocked() holds every check and the target's");
+
+int rauto_checks(void)
 {
-    return s.have_sup && s.sup.online && s.sup.output;
+    return CK_COUNT;
 }
 
-/**
- * @brief Check @p k: why a START cannot run now on its account.
- * @param k the check
- * @return the text; NULL when the check is met
- */
-static const char *check(int k)
+const char *rauto_check(int k)
 {
     if (nr_on()) {
         /* A node port: no carrier, PD mini or PORT PWM, and a programming
@@ -243,13 +240,7 @@ static const char *check(int k)
 
 const char *rauto_blocked(void)
 {
-    for (int k = 0; k < CK_COUNT; ++k) {
-        const char *why = check(k);
-        if (why != NULL) {
-            return why;
-        }
-    }
-    return NULL;
+    return svs_gate_first(SERVO_RUN_RAUTO);
 }
 
 /* -------------------------------------------------------------- the rows */
@@ -335,13 +326,6 @@ static bool rail_dead(void)
            && s.win.mean_mv < (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV;
 }
 
-/** @brief Whether the bench is SAFE and nothing arms it: the steps the
- *         hold switches are taken only then. */
-static bool safe_now(void)
-{
-    return !s.gate.armed && !s.gate.arm_asked && !bench_arming();
-}
-
 bool rauto_seq_fixes(const char *why)
 {
     if (why == NULL) {
@@ -350,7 +334,7 @@ bool rauto_seq_fixes(const char *why)
     if (why == ui_servo_str(SERVO_STR_START_NOT_ARMED)) {
         return true;
     }
-    if (!safe_now()) {
+    if (!svs_bench_safe()) {
         return false;
     }
     if (why == ui_servo_str(SERVO_STR_START_PROG_5V)) {
@@ -370,39 +354,14 @@ bool rauto_seq_fixes(const char *why)
     return why == TR(SV_LIM_PROG_PD_OFF) && rail_dead();
 }
 
-/**
- * @brief Every check's text, each on its own, and the row of each.
- * @param why receives the texts
- * @param row receives their rows
- */
-static void checks_now(const char *why[CK_COUNT], rauto_row_t row[CK_COUNT])
-{
-    for (int k = 0; k < CK_COUNT; ++k) {
-        why[k] = check(k);
-        row[k] = rauto_row_of(why[k]);
-    }
-}
-
 const char *rauto_hold_blocked(rauto_row_t *row)
 {
-    /* A node target: refused, never a local output instead. */
-    const char *node = servo_arm_refusal();
-    if (node != NULL) {
-        if (row != NULL) {
-            *row = RAR_PORT;
-        }
-        return node;
+    int r = (int)RAR_COUNT;
+    const char *why = svs_gate_hold(SERVO_RUN_RAUTO, &r);
+    if (why != NULL && row != NULL) {
+        *row = (rauto_row_t)r;
     }
-    for (int k = 0; k < CK_COUNT; ++k) {
-        const char *why = check(k);
-        if (why != NULL && !rauto_seq_fixes(why)) {
-            if (row != NULL) {
-                *row = rauto_row_of(why);
-            }
-            return why;
-        }
-    }
-    return NULL;
+    return why;
 }
 
 /** @brief Each row's label. */
@@ -410,22 +369,6 @@ static const ui_text_id_t k_label[RAR_COUNT] = {
     TX_SVH_PORT,  TX_SVH_SERVO, TX_RDY_METER, TX_RDY_ANGLE, TX_RDY_ZERO,
     TX_RDY_RANGE, TX_RDY_PROG,  TX_RDY_SUPPLY, TX_RDY_PWM,  TX_COUNT,
 };
-
-/**
- * @brief The supply row's label: PROG 5V on the carrier's port, PD MINI
- *        where it feeds the servo, SUPPLY otherwise.
- * @return the label
- */
-static const char *supply_label(void)
-{
-    if (nr_on()) {
-        return TR(SND_RAIL);        /* the node's rail feeds the port */
-    }
-    if (lim_fixed_supply()) {
-        return "PROG 5V";
-    }
-    return lim_pd_feeds() ? "PD MINI" : TR(RDY_SUPPLY);
-}
 
 /**
  * @brief A met row's value: what it holds now.
@@ -480,24 +423,9 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
     case RAR_PROG:
         snprintf(b, n, "%s", TR(RDY_FREE));
         break;
-    case RAR_SUPPLY: {
-        /* The run's 5.0V where the bench sets the supply: the carrier's
-         * PROG 5V, or the PD mini START sets; the rail as read else.  SET A
-         * after it where the PD mini feeds the servo. */
-        char head[16] = "";
-        if (lim_fixed_supply() || rsup_pd_used()) {
-            rsup_text(head, sizeof(head));
-            if (lim_fixed_supply() || pd_output_on()) {
-                *st = (uint8_t)RDY_LIVE;
-            }
-        } else if (s.win.voltage) {
-            snprintf(head, sizeof(head), "%u.%02uV",
-                     (unsigned)(s.win.mean_mv / 1000u),
-                     (unsigned)((s.win.mean_mv % 1000u) / 10u));
-        }
-        rcur_join(b, n, head, rcur_set_a());
+    case RAR_SUPPLY:
+        svs_row_supply_value(b, n, st, "");
         break;
-    }
     case RAR_PWM:
         snprintf(b, n, "%s", ui_on_off(1));
         if (value_live()) {
@@ -505,14 +433,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         }
         break;
     case RAR_ARM:
-        /* The bench as it is: a run under way goes SAFE for each
-         * session of the programmer, and the band reads SAFE with it. */
-        if (value_live()) {
-            snprintf(b, n, "ARMED");
-            *st = (uint8_t)RDY_LIVE;
-        } else {
-            snprintf(b, n, "%s", TR(BAND_SAFE));
-        }
+        svs_row_arm_value(b, n, st);
         break;
     default:
         break;
@@ -527,74 +448,35 @@ static bool waits_on_port(int i)
            || i == RAR_RANGE;
 }
 
-/**
- * @brief Whether a row with @p why reads amber: a part the hold switches,
- *        or the rail the steps' supply still raises (svs_seq_rail_waits()).
- * @param why a gate text
- * @return true then
- */
-static bool row_amber(const char *why)
-{
-    return rauto_seq_fixes(why) || svs_seq_rail_waits(why);
-}
-
 bool rauto_ready_row(int i, rdy_row_t *r)
 {
     if (r == NULL || i < 0 || i >= (int)RAR_COUNT) {
         return false;
     }
     memset(r, 0, sizeof(*r));
-    r->label = (i == RAR_SUPPLY) ? supply_label()
+    r->label = (i == RAR_SUPPLY) ? svs_row_supply_label()
                : (i == RAR_ARM)    ? "ARM"
                                    : ui_tr(k_label[i]);
-    const char *why[CK_COUNT];
-    rauto_row_t row[CK_COUNT];
-    checks_now(why, row);
-    bool port_bad = false;
-    /* The row's first text that refuses the hold, else its first the hold
-     * does: an amber text never hides a red one of the same row. */
-    const char *bad = NULL, *seq = NULL;
-    for (int k = 0; k < CK_COUNT; ++k) {
-        if (row[k] == RAR_PORT && why[k] != NULL) {
-            port_bad = true;
-        }
-        if (why[k] == NULL || row[k] != (rauto_row_t)i) {
-            continue;
-        }
-        if (!row_amber(why[k])) {
-            if (bad == NULL) {
-                bad = why[k];
-            }
-        } else if (seq == NULL) {
-            seq = why[k];
-        }
-    }
-    const char *mine = (bad != NULL) ? bad : seq;
-    /* A run under way: its rows as it started, the ARM row its own. */
-    if (servo_rauto_running(&s.ra.run)) {
-        mine = NULL;
-    }
-    if (port_bad && waits_on_port(i)) {
+    svs_gate_row_t g;
+    svs_gate_row(SERVO_RUN_RAUTO, i, &g);
+    const char *mine = g.why;
+    if (g.port_bad && waits_on_port(i)) {
         /* Without a PROG PORT the row means nothing yet; its text stays
          * for a tap. */
         r->st  = (uint8_t)RDY_IDLE;
         r->why = mine;
         snprintf(r->value, sizeof(r->value), "--");
-    } else if (mine != NULL && row_amber(mine)) {
+    } else if (g.amber) {
         r->st  = (uint8_t)RDY_SEQ;
         r->why = mine;
-        const bool arm = (i == RAR_ARM);
-        snprintf(r->value, sizeof(r->value), "%s",
-                 arm ? (s.gate.arm_asked ? TR(RDY_ARMING) : TR(RDY_SEQ_ARM))
-                     : TR(RDY_SEQ_ON));
-        if (i == RAR_SUPPLY) {
-            rcur_seq(r->value, sizeof(r->value), rcur_set_a());
-        }
+        svs_row_amber_value(r->value, sizeof(r->value), i == RAR_ARM,
+                            i == RAR_SUPPLY);
     } else if (mine != NULL) {
         /* The whole text for the band, its tag on the row. */
         r->st = (uint8_t)RDY_BAD;
         ready_set_why(r, mine);
-    } else if (i == RAR_PWM && !s.drive_pwm && safe_now() && !nr_on()) {
+    } else if (i == RAR_PWM && !s.drive_pwm && svs_bench_safe()
+               && !nr_on()) {
         /* PORT PWM on, the pulse not yet: it comes with the PROG 5V the
          * hold switches, which the read-back waits for. */
         r->st = (uint8_t)RDY_SEQ;
@@ -615,10 +497,7 @@ bool rauto_ready_row(int i, rdy_row_t *r)
               || i == RAR_RANGE)
              || ((i == RAR_METER || i == RAR_ZERO)
                  && r->st == (uint8_t)RDY_BAD)
-             || (i == RAR_SUPPLY && r->st == (uint8_t)RDY_BAD
-                 && r->why == TR(SV_RUN_PD_5V))
-             || (i == RAR_SUPPLY && r->st != (uint8_t)RDY_BAD
-                 && r->st != (uint8_t)RDY_IDLE && rcur_set_a());
+             || (i == RAR_SUPPLY && svs_row_supply_fix(r->st, r->why));
     return true;
 }
 

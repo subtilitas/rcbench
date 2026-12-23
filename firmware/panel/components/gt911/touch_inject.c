@@ -5,6 +5,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <stdatomic.h>
+
 #include "touch_inject.h"
 
 #include "esp_log.h"
@@ -21,8 +23,8 @@ static const char *TAG = "touch_inject";
 /*
  * Written by touch_init() before the touch task exists, then by that task
  * alone.  s_ok_ms and s_attached are copies of the merge's state for
- * touch_age_ms() and the status band, which run in other tasks: each is one
- * aligned load, and s_ok_ms is stored before s_attached is set.  A reader
+ * touch_age_ms() and the status band, which run in other tasks: each is
+ * atomic, and s_ok_ms is stored before s_attached is set.  A reader
  * that sees s_attached with an s_ok_ms from before a detach gets an age of
  * at least TOUCH_MERGE_DETACH_MS, which touch_merge_inject_age() counts as
  * 0, so the order of the two loads cannot age touch.
@@ -43,8 +45,8 @@ static const touch_map_t k_inject_map = {
 static gt911_handle_t    s_dev;       /**< @brief the injector's handle   */
 static bool              s_is_glass;  /**< @brief alone, in the glass's place */
 static touch_merge_t     s_merge;     /**< @brief the two sources merged   */
-static volatile uint32_t s_ok_ms;     /**< @brief its last good read       */
-static volatile bool     s_attached;  /**< @brief attached, for the band   */
+static atomic_uint       s_ok_ms;     /**< @brief its last good read       */
+static atomic_bool       s_attached;  /**< @brief attached, for the band   */
 
 void touch_inject_attach(i2c_master_bus_handle_t bus, uint16_t glass_addr,
                          touch_role_t glass_role, uint32_t now_ms)
@@ -52,7 +54,7 @@ void touch_inject_attach(i2c_master_bus_handle_t bus, uint16_t glass_addr,
     /* Absent until the probe below says otherwise, and absent for good
      * when it does: nothing after start-up looks for the injector. */
     touch_merge_start(&s_merge, false, now_ms);
-    s_ok_ms = now_ms;
+    atomic_store(&s_ok_ms, now_ms);
     if (glass_role == TOUCH_ROLE_INJECTOR) {
         /* No controller at 0x5D, and the injector's product ID at 0x14;
          * touch_init() says so on the console. */
@@ -92,7 +94,7 @@ void touch_inject_attach(i2c_master_bus_handle_t bus, uint16_t glass_addr,
         return;
     }
     touch_merge_start(&s_merge, true, now_ms);
-    s_attached = true;
+    atomic_store(&s_attached, true);
     ESP_LOGW(TAG, "touch injector attached at 0x%02x", TOUCH_INJECT_ADDR);
 }
 
@@ -106,14 +108,14 @@ bool touch_injector_attached(void)
     if (s_is_glass) {
         return true;
     }
-    if (!s_attached) {
+    if (!atomic_load(&s_attached)) {
         return false;
     }
     /* touch_age_ms()'s rule: an injector silent this long counts as
      * detached before the touch task has detached it.  s_ok_ms is loaded
      * before the clock, so a good read in between cannot put it ahead of
      * now and wrap the age. */
-    const uint32_t ok_ms = s_ok_ms;
+    const uint32_t ok_ms = (uint32_t)atomic_load(&s_ok_ms);
     const uint32_t now = (uint32_t)(esp_timer_get_time() / 1000);
     return (uint32_t)(now - ok_ms) < TOUCH_MERGE_DETACH_MS;
 }
@@ -143,8 +145,8 @@ static void probe(uint32_t now_ms)
     const bool answered = gt911_info(s_dev, id, NULL) == ESP_OK
                           && touch_merge_is_injector(id);
     if (touch_merge_probe(&s_merge, answered, now_ms)) {
-        s_ok_ms = now_ms;
-        s_attached = true;
+        atomic_store(&s_ok_ms, now_ms);
+        atomic_store(&s_attached, true);
         ESP_LOGW(TAG, "touch injector at 0x%02x answers again; re-attached",
                  TOUCH_INJECT_ADDR);
     }
@@ -167,7 +169,7 @@ bool touch_inject_read(touch_point_t *pts, int *count, uint32_t now_ms)
      * one.
      */
     if (touch_merge_expire(&s_merge, now_ms)) {
-        s_attached = false;
+        atomic_store(&s_attached, false);
         changed = true;
         ESP_LOGW(TAG, "touch injector at 0x%02x silent for %u ms; detached",
                  TOUCH_INJECT_ADDR, (unsigned)TOUCH_MERGE_DETACH_MS);
@@ -179,7 +181,7 @@ bool touch_inject_read(touch_point_t *pts, int *count, uint32_t now_ms)
         int n = 0;
         bool fresh = false;
         if (gt911_read(s_dev, got, TOUCH_MAX_POINTS, &n, &fresh) == ESP_OK) {
-            s_ok_ms = now_ms;
+            atomic_store(&s_ok_ms, now_ms);
             if (fresh) {
                 touch_map_points(&k_inject_map, got, n);
             }
@@ -206,7 +208,7 @@ uint32_t touch_inject_age_ms(uint32_t now_ms)
     if (s_dev == NULL) {
         return 0u;
     }
-    const bool attached = s_attached;
-    const uint32_t ok_ms = s_ok_ms;
+    const bool attached = atomic_load(&s_attached);
+    const uint32_t ok_ms = (uint32_t)atomic_load(&s_ok_ms);
     return touch_merge_inject_age(attached, ok_ms, now_ms);
 }

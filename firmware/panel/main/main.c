@@ -171,6 +171,7 @@ void publish_throttle_ramp(void)
 #include "panel_console.h"
 #include "panel.h"
 #include "panel_main.h"
+#include "panel_start.h"
 #include "panel_trial.h"
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
@@ -279,7 +280,7 @@ bool           s_outputs_read_fresh;    /* both under s_snap_lock */
  */
 bind_read_t    s_bind_read = BIND_READ_NONE;
 /* The IOmcu serves BIND_CFG, BIND_OUT and BIND (protocol 4.10). */
-uint16_t       s_far_minor;
+atomic_uint    s_far_minor;
 
 /* The IOmcu's board identity, from the identity page at bring-up. */
 uint16_t  s_board;
@@ -462,6 +463,8 @@ atomic_uint s_pdmini_wiring;
 /* And how many times it has been edited: an edit undone before a queued ON
  * is applied leaves the word as it was, but not this count. */
 atomic_uint s_pdmini_edits;
+/* And how many times a failed save of the IOmcu's was asked for again. */
+atomic_uint s_store_again;
 /*
  * Whether the SUPPLY screen drives the PD mini rather than the panel's
  * model: SUPPLY's PD MINI tab enables it.  Stored by the control task, read by
@@ -500,6 +503,10 @@ atomic_uint        s_tq_published;
 /** @brief s_touch_q's producer: the numbers offered and the last loss
  *         notice's (touch_loss.h); the control task's alone. */
 touch_seq_tx_t     s_tq_tx;
+/** @brief control_pump()'s drains ended, and the last loss notice's number
+ *         then (panel.h). */
+atomic_uint        s_pumps;
+atomic_uint        s_pump_notice;
 
 /*
  * The render loop's side.  s_loss_gen counts the times it dropped the
@@ -1045,6 +1052,7 @@ void app_main(void)
     supply_screen_set_model(true);
 
     const bool healthy = bring_up();
+    panel_start_report();
     /* The settings are loaded now: the supply screen takes its limits and
      * starts its set points from them, and both reach the control task's
      * levels before that task exists. */

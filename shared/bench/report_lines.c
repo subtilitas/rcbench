@@ -145,6 +145,12 @@ size_t report_line(const report_snap_t *s, unsigned i, char *buf,
     buf[0] = '\0';
     switch (i) {
     case REPORT_L_STORE_OFF:
+        if (!s->store_off && s->store_failed) {
+            return say(buf, cap,
+                       "rcbench-iomcu: last save FAILED -- the flash read "
+                       "back wrong; the set-up runs from RAM and is lost "
+                       "at restart\n");
+        }
         if (!s->store_off) {
             return 0u;
         }
@@ -191,11 +197,12 @@ size_t report_line(const report_snap_t *s, unsigned i, char *buf,
         return say(buf, cap,
                    "rcbench-iomcu: CAN up, %u bit/s, %lu requests served, "
                    "%lu self-test echoes, tx_err %u rx_err %u eflg 0x%02X "
-                   "tx_drop %lu txq_max %u\n",
+                   "tx_drop %lu txq_max %u restarts %lu\n",
                    (unsigned)s->bitrate, (unsigned long)s->requests,
                    (unsigned long)s->echoes, (unsigned)s->tec,
                    (unsigned)s->rec, (unsigned)s->eflg,
-                   (unsigned long)s->tx_drop, (unsigned)s->txq_max);
+                   (unsigned long)s->tx_drop, (unsigned)s->txq_max,
+                   (unsigned long)s->restarts);
     case REPORT_L_CAN_OVERRUN:
         /* In words: an overrun is the one thing that explains a frame going
          * missing while the bus reports no error. */

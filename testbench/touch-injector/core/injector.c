@@ -16,7 +16,7 @@
 /** @brief Tokens a line may hold: swipe's five numbers, its id= and itself. */
 #define MAX_TOKENS 7
 
-/** @brief Ids from 0 to INJ_ID_MAX: the size of injector_t.c. */
+/** @brief Ids from 0 to INJ_ID_MAX: the size of injector_t's contact table. */
 #define N_IDS ((unsigned)(INJ_ID_MAX + 1u))
 
 /* ------------------------------------------------------------- replies */

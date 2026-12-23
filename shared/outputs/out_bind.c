@@ -158,7 +158,15 @@ typedef struct {
     bool            have;                 /**< board holds a learned board */
 } learned_t;
 
-/** @brief The board learned last. */
+/**
+ * @brief The board learned last.
+ *
+ * Written by outbind_learn_board(), outbind_learn_shape(),
+ * outbind_learn_pads() and outbind_forget_learned(); the panel calls them
+ * from the control task (panel_poll.c).  Read by outbind_board(), which the
+ * control task and the screens (shared/ui/picker_screen.c,
+ * outputs_view.c, picker_geometry.c) call.  No lock or atomic guards it.
+ */
 static learned_t s_learn;
 
 const outbind_board_t *outbind_board(uint16_t id)
@@ -710,7 +718,12 @@ _Static_assert(OUTBIND_PROTO_SBUS + 2u == OUTBIND_PROTO_COPY
 
 const outbind_proto_t *outbind_protos(void) { return k_protos; }
 
-/** @brief Whether the IOmcu reports S.BUS output; false until it does. */
+/**
+ * @brief Whether the IOmcu reports S.BUS output; false until it does.
+ *
+ * Written by outbind_set_sbus(), which sbus_link.c calls on the control
+ * task; read by outbind_proto_offered() and outbind_list_cols().  Atomic.
+ */
 static atomic_bool s_sbus_offered;
 
 void outbind_set_sbus(bool offered)
@@ -937,7 +950,7 @@ void outbind_trim(outbind_t *b)
             channel = (uint8_t)(channel + ch);
             ++slot;
         } else {
-            /* to_slots() stops at this pin rather than skipping it, so
+            /* outbind_to_slots() stops at this pin rather than skipping it, so
              * nothing beyond it is written either. */
             room = false;
             b->pins[g] &= ~bit;

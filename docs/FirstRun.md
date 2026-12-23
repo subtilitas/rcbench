@@ -10,7 +10,9 @@ quick start takes for granted, and sections 6 to 8 need an oscilloscope.
 
 1. **Parts.** Choose the functions in the
    [bench configurator](https://subtilitas.github.io/rcbench/). Its parts
-   list, wiring diagram and pin-to-pin table are for that set-up.
+   list, wiring diagram and pin-to-pin table are for that set-up. The rbmod
+   carrier is not in its data: [Build the carrier](BuildCarrier.md) has its
+   parts, wires and meter readings.
 2. **The link.** Three wires from the panel's CAN header H11 to the IOmcu's
    CAN module: CAN H, CAN L and GND, with the 120Ω termination on at both
    ends ([Link: Wiring](Link.md#wiring)). Then the heartbeat wire: IO28 of
@@ -37,6 +39,8 @@ quick start takes for granted, and sections 6 to 8 need an oscilloscope.
    2s: the band reads ARMED MOTOR. Tap DISARM. A refusal by the IOmcu here
    points at the heartbeat wire. [§5](#5-arm-with-nothing-connected) tests
    the interlock in full.
+
+If a step does not give this result: [Problems and solutions](Problems.md).
 
 ---
 
@@ -761,7 +765,7 @@ dropped. Each trace also holds the samples of up to 64ms before its
 trigger.
 
 **What it costs.** Core 1 reads CH1 every 1ms as in the released image
-and copies the sample into a ring of 4096 records (49,152 bytes; 3.9s of
+and copies the sample into a ring of 2048 records (24,576 bytes; 1.95s of
 1000 samples and 50 bus voltages a second). No bus transaction is added
 to the tick. A change of the part's set-up or state is a record in the
 same ring, so it keeps its place among the samples. Core 0 writes whole lines into the room the console's 64-byte

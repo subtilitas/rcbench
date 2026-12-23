@@ -1912,7 +1912,8 @@ for each side, measured on the angle source. It closes the loop on the
 surface's angle in place of the throw a radio's end points are set to by
 eye. On a KST or Chaservo servo MARGIN lies in the pulse length: the
 servo's pulse range runs past 1000us and 2000us, so a radio at full stick
-plus trim, past 2000us, still moves the surface. The run is `shared/servo/servo_rudder_auto.c`; the screen is
+plus trim, past 2000us, still moves the surface. The run is `shared/servo/servo_rudder_auto.c`,
+its step on the bench `shared/ui/servo_rudder_auto_run.c`; the screen is
 `shared/ui/servo_rudder_auto_panel.c`, its READY card
 `shared/ui/servo_rudder_auto_ready.c` and `shared/ui/servo_ready.c`. AUTO trusts the angle source: with
 ANGLE SOURCE IMU or NODE it takes the angles the Bluetooth link delivers,
@@ -3203,7 +3204,7 @@ a time:
    3500ms from the port's turn (and again from HITEC D's), and only one
    still standing then reads `CONNECT REFUSED`.
 3. KST CONNECT with its read. No servo answering: HITEC D CONNECT with its
-   read. Classic Hitec servos are not tried; SERVO > PROGRAM programs them
+   read. Classic Hitec servos are not tried; SERVO > HITEC programs them
    on a node port of an IOmcu at link protocol 4.47 or later. The row reads `KST V8 READ`, `HITEC D485HW READ` or
    `NO SERVO ANSWERED KST OR HITEC D`.
 4. LEAVE, then the port's OFF. The next port starts once this one reads

@@ -421,10 +421,12 @@ typedef struct {
     bool     knob_had_driving;  /**< the output was being driven before the knob's command */
     uint32_t knob_post;  /**< the post count at which the knob's command was posted */
     float    knob_prev_deg;  /**< the commanded angle before the knob's command, degrees */
-    /** @brief A finger owned the dial at some point since knob_frame(). */
+    /** @brief A finger owned the dial at some point since
+     * servo_screen_knob_frame(). */
     bool     knob_finger;
     /** @brief The settings, a sweep or a test owned the horn at some point since
-     * knob_frame(), even if it let go again before the turn is applied. */
+     * servo_screen_knob_frame(), even if it let go again before the turn is
+     * applied. */
     bool     knob_owned;
 
     /*
@@ -468,7 +470,7 @@ typedef struct {
                drawn_kst_hold[2];  /**< kst_panel_hold_revision() as each buffer drew it */
     ui_slider_t speed;  /**< SPEED's slider */
 
-    /* The servo rail's live power, from its meter (rail_now()): the line
+    /* The servo rail's live power, from its meter (svs_rail_now()): the line
      * of readings and the plot under it. */
     ui_plot_t      power;  /**< the servo rail's power plot */
     /** @brief The rbmod carrier's PROG 5V, from the channel that watches

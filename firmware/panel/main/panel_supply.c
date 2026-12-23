@@ -23,6 +23,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel_ang.h"
+#include "panel_ble_sec.h"
 #include "panel_pair.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
@@ -238,7 +239,7 @@ static error_bench_t error_bench(void)
                                               s_prog_taken),
         .supply_real = s_supply_is_real,
         .supply_page = s_supply_page,
-        .far_minor   = s_far_minor,
+        .far_minor   = far_minor(),
         /* The page served and the switch fitted, as read or as the board
          * says before the first read. */
         .prog_supply = ports_own_supply(),
@@ -422,6 +423,8 @@ static __attribute__((noinline)) void pnode_faults_follow(void)
     control_alert(TR(ALERT_PNODE_LOST));
 }
 
+atomic_bool s_supply_port_on;
+
 /** @brief The servo node's losses with an output live
  *         (panel_srv_errors()), each taken as an error once; control task
  *         only. */
@@ -441,6 +444,7 @@ static __attribute__((noinline)) void srv_faults_follow(void)
     const error_bench_t b = error_bench();
     const uint32_t now = now_ms();
     const uint32_t seq = arming_stop_count(&s_arm) + s_errors_acted;
+    atomic_store(&s_supply_port_on, b.port_holds && s_supply_link.page_on);
     panel_srv_panel(b.live,
                     arming_stopped(&s_arm) || arming_touch_dead(&s_arm, now),
                     seq);
@@ -565,6 +569,10 @@ void apply_supply_cmd(const panel_cmd_t *pc)
              * and a device's holds the device's link (the Dial's stop, the
              * nodes' readings): no ON from an update's start to its end.
              * The alert names the update. */
+        } else if (panel_ble_sec_writing()) {
+            /* The flash write of a pairing's keys stalls OUTPUT OFF and
+             * the trips (flash_gate.h). */
+            control_alert(TR(ALERT_ON_PAIRING));
         } else if (!supply_link_session_blocks(s_prog_taken, ports_own_supply())
             && pc->stops == arming_stop_count(&s_arm)
             && pc->resets == atomic_load(&s_stop_resets)
@@ -611,6 +619,9 @@ void apply_prog5v_cmd(const panel_cmd_t *pc)
     } else if (panel_upd_refuses(FW_C6_ASK_PROG5V_ON)) {
         /* As the supply's ON: no 5V from an update's start to its end.
          * The alert names the update. */
+    } else if (panel_ble_sec_writing()) {
+        /* As the supply's ON: no 5V while a pairing's keys are due. */
+        control_alert(TR(ALERT_ON_PAIRING));
     } else if (low != 0u) {
         /* The carrier's input went low after the box or the steps asked:
          * M7 makes no 5V from it.  Nothing is written. */
@@ -1065,6 +1076,16 @@ void supply_link_service(void)
     if (!s_supply_page) {
         input_publish();
         return;
+    }
+    /* SAVE pressed: the IOmcu is asked for the save its flash failed.  Not
+     * while its last STATUS shows none failed, which needs no write. */
+    static unsigned again_seen;     /* the control task's only */
+    const unsigned again = atomic_load(&s_store_again);
+    if (again != again_seen) {
+        again_seen = again;
+        if ((far_end_faults() & (uint16_t)LINK_FAULT_STORE_OFF) != 0u) {
+            supply_link_again(&s_supply_link);
+        }
     }
     supply_wiring_t w = { 0 };
     for (int k = 0; k < 3; ++k) {
