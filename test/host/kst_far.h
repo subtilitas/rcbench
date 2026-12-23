@@ -10,6 +10,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 /** @brief The KST programmer afresh, its port in PWM, a PD mini that
  *         answers. */
@@ -20,6 +21,10 @@ void kst_far_ms(void);
 
 /** @brief Whether it holds the port. */
 bool kst_far_busy(void);
+
+/** @brief The voltage on its page: the person's, a run's in its session.
+ *  @return it, mV */
+uint16_t kst_far_page_mv(void);
 
 /** @brief The operations it started since kst_far_fresh(). */
 unsigned kst_far_starts(void);

@@ -46,6 +46,13 @@ static servo_run_cfg_t family_cfg(void)
     return c;
 }
 
+/** @brief The KST programmer beside the Hitec one, its line silent. */
+static void with_kst(void)
+{
+    kst_far_fresh();
+    hl.each_ms = kst_far_ms;
+}
+
 /** @brief @p c held to its start, then to its next ask or its end. */
 static void goes(const servo_run_cfg_t *c)
 {
@@ -112,6 +119,95 @@ TEST_CASE(another_model_and_another_unit_are_asked_about)
     CHECK_EQ(r.code, SERVO_RUN_C_DECLINED);
 }
 
+/* The label as a person types it, in lower case: its maker first. */
+TEST_CASE(a_lower_case_label_names_its_maker)
+{
+    servo_run_cfg_t c = family_cfg();
+    with_kst();
+    snprintf(c.servo_id, sizeof(c.servo_id), "hitec-00001");
+    goes(&c);
+    CHECK_EQ(hl_state(), SERVO_RUN_ST_DONE);
+    servo_run_result_t r;
+    CHECK(servo_run_result(&r));
+    CHECK_EQ(r.verdict, SERVO_RUN_V_PASS);
+    CHECK_EQ(kst_far_starts(), 0u);
+    servo_run_release();
+    hl_ms(2000u);
+    CHECK(!servo_run_own());
+}
+
+/* Without a supply the bench switches a KST and a classic Hitec servo
+ * cannot enter programming: the D series alone is tried after the first. */
+TEST_CASE(without_a_switched_supply_the_d_series_alone_is_tried_next)
+{
+    static const struct {
+        bool        pd;             /* a PD mini feeds the servo */
+        const char *id;
+        uint8_t     n;
+        uint8_t     more[2];
+    } t[] = {
+        { true, "OWN-00001", 2u,
+          { SERVO_LIMRUN_FAM_HITEC_D, SERVO_LIMRUN_FAM_HITEC_C } },
+        { true, "HITEC-00001", 2u,
+          { SERVO_LIMRUN_FAM_HITEC_C, SERVO_LIMRUN_FAM_KST } },
+        { false, "OWN-00001", 1u, { SERVO_LIMRUN_FAM_HITEC_D, 0u } },
+        { false, "HITEC-00001", 0u, { 0u, 0u } },
+    };
+    for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
+        hl_fresh(t[i].pd);
+        bool pd;
+        uint8_t more[2];
+        CHECK_EQ(run_probe_more(t[i].id, &pd, more), t[i].n);
+        CHECK_EQ(pd, t[i].pd);
+        CHECK(memcmp(more, t[i].more, sizeof(more)) == 0);
+    }
+}
+
+/* The first programmer is ended where the run goes over to the next one,
+ * and where it ends on the way there: the voltage on its page is the
+ * person's again. */
+TEST_CASE(the_first_programmer_is_ended_however_the_run_goes_on)
+{
+    for (int off = 0; off < 2; ++off) {
+        servo_run_cfg_t c = family_cfg();
+        settings_set(SET_SERVO_PROG_V, 6.0f);
+        with_kst();
+        snprintf(c.servo_id, sizeof(c.servo_id), "OWN-00001");
+        CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+        hl_ms(200u);
+        CHECK_EQ(hl_refusals(true), 0);
+        hl_press(false);
+        hl_ms(2100u);
+        hl_lift();
+        for (int i = 0; i < 20000 && kst_far_page_mv() == 6000u; ++i) {
+            hl_ms(1u);
+        }
+        CHECK_EQ(kst_far_page_mv(), 5000u);     /* the run's session */
+        for (int i = 0; i < 20000 && kst_far_starts() < 2u; ++i) {
+            hl_ms(1u);
+        }
+        /* Its LEAVE runs.  The PD mini's output goes off here, or not: the
+         * next CONNECT is refused with it off. */
+        if (off == 1) {
+            hl.pd_out = false;
+            hl.pd_stays_off = true;
+        }
+        for (int i = 0; i < 6000 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
+            hl_ms(100u);
+        }
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK_EQ(r.verdict, off == 1 ? SERVO_RUN_V_ABORTED
+                                     : SERVO_RUN_V_PASS);
+        CHECK_EQ(kst_far_page_mv(), 6000u);
+        CHECK(!kst_far_busy());
+        CHECK(!hl.armed);
+        servo_run_release();
+        hl_ms(2000u);
+        CHECK(!servo_run_own());
+    }
+}
+
 /* A label without a maker: the KST programmer first, which finds no servo,
  * then the D series, then the classic one that answers.  Its pulses reach
  * past the profile's, which no start could know: the run refuses it once
@@ -120,8 +216,7 @@ TEST_CASE(a_servo_refused_after_go_on_gives_the_port_back)
 {
     for (int limits = 0; limits < 2; ++limits) {
         servo_run_cfg_t c = family_cfg();
-        kst_far_fresh();
-        hl.each_ms = kst_far_ms;
+        with_kst();
         snprintf(c.servo_id, sizeof(c.servo_id), "OWN_ONE-00001");
         c.compare = true;
         c.want.known = true;
@@ -200,6 +295,9 @@ int main(void)
 {
     RUN(a_classic_servo_is_found_after_the_d_series_did_not_answer);
     RUN(another_model_and_another_unit_are_asked_about);
+    RUN(a_lower_case_label_names_its_maker);
+    RUN(without_a_switched_supply_the_d_series_alone_is_tried_next);
+    RUN(the_first_programmer_is_ended_however_the_run_goes_on);
     RUN(a_servo_refused_after_go_on_gives_the_port_back);
     RUN(a_callers_stop_at_any_time_gives_the_port_back);
     return test_summary("servo_run_family");

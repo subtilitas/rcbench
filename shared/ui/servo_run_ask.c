@@ -15,6 +15,7 @@
 
 #include <string.h>
 
+#include "servo_id.h"
 #include "servo_limrun.h"
 #include "ui_text.h"
 
@@ -23,13 +24,25 @@
 #include "servo_screen_core_int.h"
 #include "servo_run_int.h"
 
+/**
+ * @brief servo_ident_order() for the label as it is read: a person may type
+ *        an id in lower case.
+ * @param c the configuration, its id taken by servo_run_configure()
+ * @param order receives the three families
+ */
+static void order_of(const servo_run_cfg_t *c, uint8_t order[3])
+{
+    servo_id_t id;
+    servo_ident_order(servo_id_parse(c->servo_id, &id) ? id.text : "", order);
+}
+
 uint8_t svs_run_family_first(const servo_run_cfg_t *c)
 {
     if (c->family != SERVO_RUN_FAMILY_READ) {
         return c->family;
     }
     uint8_t order[3];
-    servo_ident_order(c->servo_id, order);
+    order_of(c, order);
     return order[0];
 }
 
@@ -47,7 +60,7 @@ void svs_run_asks(const servo_run_cfg_t *c, servo_ask_cfg_t *a)
     }
     const bool switched = nr_on() || lim_fixed_supply() || lim_pd_feeds();
     uint8_t order[3];
-    servo_ident_order(c->servo_id, order);
+    order_of(c, order);
     for (unsigned i = 1; i < 3u; ++i) {
         if (switched || order[i] == (uint8_t)SERVO_LIMRUN_FAM_HITEC_D) {
             a->more[a->more_n++] = order[i];

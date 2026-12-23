@@ -34,3 +34,8 @@ unsigned kst_far_starts(void)
 {
     return g_rig.starts;
 }
+
+uint16_t kst_far_page_mv(void)
+{
+    return kst_prog_supply_mv(kst_panel_model());
+}

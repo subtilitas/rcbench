@@ -12,6 +12,7 @@
 #include "servo_active.h"
 
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 
 void run_probe(run_probe_t *o)
 {
@@ -103,4 +104,18 @@ void run_probe_mark(void)
 bool run_probe_limit_idle(void)
 {
     return s.lim.state == SERVO_LIMRUN_IDLE;
+}
+
+unsigned run_probe_more(const char *id, bool *pd, uint8_t more[2])
+{
+    servo_run_cfg_t c;
+    memset(&c, 0, sizeof(c));
+    c.kind = SERVO_RUN_LIMIT;
+    c.family = SERVO_RUN_FAMILY_READ;
+    snprintf(c.servo_id, sizeof(c.servo_id), "%s", id);
+    servo_ask_cfg_t a;
+    svs_run_asks(&c, &a);
+    *pd = lim_pd_feeds();
+    memcpy(more, a.more, sizeof(a.more));
+    return a.more_n;
 }

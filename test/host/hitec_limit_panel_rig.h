@@ -46,6 +46,7 @@ static struct {
     bool armed;
     bool pd;                    /* a PD mini answers on the SERVO screen */
     bool pd_out;                /* its output                            */
+    bool pd_stays_off;          /* it takes no ON                        */
     bool enc;                   /* the AS5600 reads the surface          */
     void (*each_ms)(void);      /* a suite's own 1ms, NULL none          */
     uint16_t b0_fixed;          /* not 0: the horn's 2000us side takes
@@ -234,7 +235,7 @@ static inline void hl_ms(uint32_t ms)
             if (sc.off) {
                 hl.offs++;
                 hl.pd_out = false;
-            } else if (sc.on) {
+            } else if (sc.on && !hl.pd_stays_off) {
                 hl.pd_out = true;
             }
         }
