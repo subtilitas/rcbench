@@ -8,14 +8,22 @@
  * damaged file, and 9 servo folders.  The driver's requests run on it
  * between frames, as the logger task runs them, and every pose is taps.
  *
+ * The batch's views take another plane from the file that the environment
+ * variable RCBENCH_PLANE_FILE names, a plane.csv in a folder of its name:
+ *
+ *     RCBENCH_PLANE_FILE="$PWD/Planes/My plane/plane.csv" \
+ *         python3 tools/render_ui.py -o out.png plane-batch-ready
+ *
  * SPDX-License-Identifier: MIT
  */
 #include "render_plane.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "plane_card_rig.h"
+#include "plane_file.h"
 #include "plane_screen.h"
 #include "settings.h"
 #include "touch_types.h"
@@ -29,6 +37,8 @@
 #include "prog_choice.h"
 #include "servo_rudder_auto.h"
 #include "servo_screen.h"
+#include "srv_bond.h"
+#include "srvn_screen.h"
 #include "ui_board.h"
 
 /** @brief The bound node's address. */
@@ -170,10 +180,105 @@ static void new_plane(plane_type_t type, const char *name)
 
 /* --------------------------------------------------------------- a batch */
 
-/** @brief The motor plane of the batch: 5 servos on 4 ports. */
-static void batch_plane(void)
+/** @brief The positions the poses name, on the plane of a file; without one
+ *         each is itself. */
+static struct {
+    bool        on;     /**< the plane is a file's */
+    plane_key_t to[6];  /**< for k_posed's */
+} s_map;
+
+/** @brief The positions the poses name. */
+static const plane_key_t k_posed[6] = {
+    PLANE_K_AILERON_L1, PLANE_K_AILERON_R1, PLANE_K_ELEVATOR_1,
+    PLANE_K_RUDDER_1, PLANE_K_ELEVATOR_2, PLANE_K_OTHER_1,
+};
+
+/** @brief The position a pose's @p key stands for on the plane shown. */
+static plane_key_t at(plane_key_t key)
+{
+    for (size_t i = 0u; s_map.on && i < 6u; ++i) {
+        if (k_posed[i] == key) {
+            return s_map.to[i];
+        }
+    }
+    return key;
+}
+
+/** @brief The plane of the file RCBENCH_PLANE_FILE names, a plane.csv; its
+ *         folder is its name.  Its servos in the order of their ports, then
+ *         those without one, stand for the poses' positions.
+ *  @return the name; NULL without a file, or for one that does not read */
+static const char *file_plane(plane_t *p)
+{
+    static char text[PLANE_FILE_MAX + 1u];
+    static char name[FM_NAME_BUF];
+    static plane_t work;
+    const char *path = getenv("RCBENCH_PLANE_FILE");
+    FILE *f = (path != NULL && path[0] != '\0') ? fopen(path, "rb") : NULL;
+    if (f == NULL) {
+        return NULL;
+    }
+    const size_t n = fread(text, 1u, sizeof(text) - 1u, f);
+    (void)fclose(f);
+    const plane_file_res_t r = plane_file_parse(text, n, p, &work);
+    if (r.err != PLANE_FILE_OK) {
+        fprintf(stderr, "render_plane: %s: line %u, error %d\n", path,
+                (unsigned)r.line, (int)r.err);
+        return NULL;
+    }
+    const char *end = strrchr(path, '/');
+    const char *from = end;
+    while (from != NULL && from > path && from[-1] != '/') {
+        --from;
+    }
+    (void)snprintf(name, sizeof(name), "%.*s",
+                   (end != NULL && end > from) ? (int)(end - from) : 5,
+                   (end != NULL && end > from) ? from : "Plane");
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t have = plane_list(p, keys);
+    size_t to = 0u;
+    s_map.on = true;
+    for (size_t i = 0u; i < 6u; ++i) {
+        s_map.to[i] = PLANE_K_NONE;
+    }
+    for (unsigned port = 1u; port <= PLANE_NODE_PORTS + 1u; ++port) {
+        const unsigned want = port <= PLANE_NODE_PORTS ? port
+                                                       : PLANE_PORT_NONE;
+        for (size_t i = 0u; i < have && to < 6u; ++i) {
+            const plane_pos_t *pos = plane_pos(p, keys[i]);
+            if (pos->servo[0] != '\0' && pos->port == want) {
+                char dir[48];
+                (void)snprintf(dir, sizeof(dir), "Servos/%s", pos->servo);
+                pcard_dir(dir);
+                s_map.to[to++] = keys[i];
+            }
+        }
+    }
+    if (to == 0u) {
+        fprintf(stderr, "render_plane: %s: no servo on it\n", path);
+        s_map.on = false;
+        return NULL;
+    }
+    for (; to < 5u; ++to) {
+        s_map.to[to] = s_map.to[0]; /* a pose names 5; the 6th is left out */
+    }
+    if (p->target == (uint8_t)PLANE_ON_NODE) {
+        settings_set_text(SET_TEXT_SNODE_ADDR, p->node_addr);
+        settings_set_text(SET_TEXT_SNODE_NAME, p->node_name);
+    }
+    return name;
+}
+
+/** @brief The batch's plane: a file's, or a motor plane with 5 servos on 4
+ *         ports.  @return its name */
+static const char *batch_plane(void)
 {
     static plane_t p;
+    const char *name = file_plane(&p);
+    if (name != NULL) {
+        pcard_plane(name, &p);
+        return name;
+    }
     (void)plane_init(&p, PLANE_MOTOR);
     (void)plane_set_count(&p, PLANE_ASK_FLAPS, 0u);
     (void)plane_set_count(&p, PLANE_ASK_ELEVATORS, 2u);
@@ -189,6 +294,7 @@ static void batch_plane(void)
     goal(&p, PLANE_G_ELEVATORS, 180u, 180u, 50u);
     goal(&p, PLANE_G_RUDDERS, 250u, 250u, 80u);
     pcard_plane("Bixler", &p);
+    return "Bixler";
 }
 
 /** @brief 10s of the port's meter: a servo that moves now and then. */
@@ -217,12 +323,31 @@ static void row_ok(const char *label, const char *value)
     (void)snprintf(r->value, sizeof(r->value), "%s", value);
 }
 
+/** @brief The first row's ports: those CENTER ALL holds, or the one servo's. */
+static void ports_row(void)
+{
+    char *out = pb.row[0].value;
+    size_t n = 0u;
+    out[0] = '\0';
+    for (unsigned i = 0u; i < pb.b.ports; ++i) {
+        const plane_key_t key = pb.b.at[i];
+        if (key < PLANE_KEYS && (pb.b.all ? pb.b.waits[key]
+                                          : key == pb.b.key)) {
+            char port[8];
+            (void)pl_port_text(plane_ctl_plane(), i + 1u, port, sizeof(port));
+            n += (size_t)snprintf(out + n, sizeof(pb.row[0].value) - n,
+                                  "%s%s", n > 0u ? " " : "", port);
+        }
+    }
+}
+
 /** @brief The rows of a bench that is ready. */
 static void rows_ok(bool ready)
 {
     pb.rows = 0u;
     pb.set = true;
-    row_ok(TR(PL_PORT), "P2");
+    row_ok(TR(PL_PORT), "");
+    ports_row();
     row_ok(TR(PB_L_CARD), TR(SET_SAVED));
     row_ok(TR(PB_L_PULSE), "1000/1500/2000us");
     if (ready && plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
@@ -240,6 +365,9 @@ static void rows_ok(bool ready)
 static void result_at(plane_key_t key, plane_state_t st, int t0, int t1,
                       uint16_t code)
 {
+    if (key >= PLANE_KEYS) {
+        return;                 /* the plane of a file has fewer servos */
+    }
     plane_row_t *r = &plane_ctl_batch()->row[key];
     (void)plane_set_result(plane_ctl_edit(), key, st, "");
     r->throws = st == PLANE_PASSED;
@@ -281,43 +409,42 @@ static void pose_step(const char *what)
     plane_batch_t *b = &pb.b;
     pb.on = false;
     feed_meter();
-    result_at(PLANE_K_AILERON_L1, PLANE_PASSED, 199, -121, 0u);
-    b->key = PLANE_K_AILERON_R1;
+    result_at(at(PLANE_K_AILERON_L1), PLANE_PASSED, 199, -121, 0u);
+    b->key = at(PLANE_K_AILERON_R1);
     b->all = false;
     memset(b->waits, 0, sizeof(b->waits));
     for (int k = 0; k < (int)PLANE_KEYS; ++k) {
         b->centered[k] = true;
     }
     if (strcmp(what, "center") == 0) {
-        (void)plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_L1,
+        (void)plane_set_result(plane_ctl_edit(), at(PLANE_K_AILERON_L1),
                                PLANE_OPEN, "");
         b->all = true;
-        b->key = PLANE_K_AILERON_L1;
+        b->key = at(PLANE_K_AILERON_L1);
         b->step = (uint8_t)PLANE_STEP_CENTER;
         for (unsigned i = 0u; i < b->ports; ++i) {
             b->waits[b->at[i]] = true;
         }
         rows_ok(false);
-        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value),
-                       "P1 P2 P3 P4");
     } else if (strcmp(what, "only") == 0) {
         pose_step("center");
         pb.only = true;
     } else if (strcmp(what, "left-out") == 0) {
-        (void)plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_L1,
+        (void)plane_set_result(plane_ctl_edit(), at(PLANE_K_AILERON_L1),
                                PLANE_OPEN, "");
-        (void)plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_R1,
+        (void)plane_set_result(plane_ctl_edit(), at(PLANE_K_AILERON_R1),
                                PLANE_SKIPPED, "");
         b->all = true;
-        b->key = PLANE_K_AILERON_L1;
+        b->key = at(PLANE_K_AILERON_L1);
         b->step = (uint8_t)PLANE_STEP_CENTER;
         rows_ok(false);
-        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P1 P3 P4");
+        b->waits[b->key] = b->waits[b->at[2]] = b->waits[b->at[3]] = true;
+        ports_row();
     } else if (strcmp(what, "centering") == 0) {
         b->all = true;
         b->step = (uint8_t)PLANE_STEP_CENTERING;
         pb.row_n = 4u;
-        (void)plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_L1,
+        (void)plane_set_result(plane_ctl_edit(), at(PLANE_K_AILERON_L1),
                                PLANE_OPEN, "");
         for (unsigned i = 1u; i < b->ports; ++i) {
             b->waits[b->at[i]] = true;
@@ -353,10 +480,11 @@ static void pose_step(const char *what)
     } else if (strcmp(what, "center-narrow") == 0) {
         plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
         b->all = true;
-        b->key = PLANE_K_AILERON_R1;
+        b->key = at(PLANE_K_AILERON_R1);
         b->step = (uint8_t)PLANE_STEP_CENTER;
         rows_ok(false);
-        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P2 P3 P4");
+        b->waits[b->key] = b->waits[b->at[2]] = b->waits[b->at[3]] = true;
+        ports_row();
         narrow_row();
     } else if (strcmp(what, "ready") == 0
                || strcmp(what, "ready-way") == 0
@@ -399,10 +527,10 @@ static void pose_step(const char *what)
                        TR(PB_LOST));
         pb.failed = (uint8_t)PLANE_ST_NO_CARD;
     } else if (strcmp(what, "maker") == 0) {
-        b->key = PLANE_K_ELEVATOR_2;
+        b->key = at(PLANE_K_ELEVATOR_2);
         b->at[2] = b->key;
-        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
-        result_at(PLANE_K_ELEVATOR_1, PLANE_PASSED, 181, -179, 0u);
+        result_at(at(PLANE_K_AILERON_R1), PLANE_PASSED, -119, 198, 0u);
+        result_at(at(PLANE_K_ELEVATOR_1), PLANE_PASSED, 181, -179, 0u);
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P3");
@@ -436,7 +564,7 @@ static void pose_step(const char *what)
         pb.asked.diff = SERVO_DIFF_MODEL | SERVO_DIFF_RANGE
                         | SERVO_DIFF_ID;
         if (strcmp(what, "way-rudder") == 0) {
-            b->key = PLANE_K_RUDDER_1;
+            b->key = at(PLANE_K_RUDDER_1);
             b->side = true;
         }
     } else if (strcmp(what, "pass") == 0 || strcmp(what, "fail") == 0
@@ -474,14 +602,14 @@ static void pose_step(const char *what)
         const bool last = what[5] == 'l';
         b->step = (uint8_t)PLANE_STEP_RESULT;
         b->ended = (uint8_t)PLANE_ENDED_PASS;
-        b->key = last ? PLANE_K_RUDDER_1 : PLANE_K_ELEVATOR_2;
-        b->at[2] = PLANE_K_ELEVATOR_2;
-        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
-        result_at(PLANE_K_ELEVATOR_1, PLANE_PASSED, 181, -179, 0u);
-        result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 178, -182, 0u);
+        b->key = last ? at(PLANE_K_RUDDER_1) : at(PLANE_K_ELEVATOR_2);
+        b->at[2] = at(PLANE_K_ELEVATOR_2);
+        result_at(at(PLANE_K_AILERON_R1), PLANE_PASSED, -119, 198, 0u);
+        result_at(at(PLANE_K_ELEVATOR_1), PLANE_PASSED, 181, -179, 0u);
+        result_at(at(PLANE_K_ELEVATOR_2), PLANE_PASSED, 178, -182, 0u);
         if (last) {
-            result_at(PLANE_K_RUDDER_1, PLANE_PASSED, 251, -248, 0u);
-            way_known(PLANE_K_RUDDER_1, PLANE_THROW_UP);
+            result_at(at(PLANE_K_RUDDER_1), PLANE_PASSED, 251, -248, 0u);
+            way_known(at(PLANE_K_RUDDER_1), PLANE_THROW_UP);
         }
     } else if (strncmp(what, "search-", 7) == 0) {
         plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
@@ -491,8 +619,8 @@ static void pose_step(const char *what)
         const bool binds = strcmp(what, "search-binds") == 0;
         b->step = (uint8_t)(end ? PLANE_STEP_END : PLANE_STEP_RESULT);
         b->ended = (uint8_t)(binds ? PLANE_ENDED_BINDS : PLANE_ENDED_FREE);
-        result_at(PLANE_K_AILERON_L1, PLANE_FREE, 0, 0, 0u);
-        plane_ctl_batch()->row[PLANE_K_AILERON_L1].throws = false;
+        result_at(at(PLANE_K_AILERON_L1), PLANE_FREE, 0, 0, 0u);
+        plane_ctl_batch()->row[at(PLANE_K_AILERON_L1)].throws = false;
         result_at(b->key, (binds || end) ? PLANE_BINDS : PLANE_FREE, 0, 0,
                   0u);
         plane_row_t *r = &plane_ctl_batch()->row[b->key];
@@ -503,46 +631,46 @@ static void pose_step(const char *what)
             r->bind_us[1] = 1890u;
         }
         if (end) {
-            result_at(PLANE_K_ELEVATOR_1, PLANE_FREE, 0, 0, 0u);
-            result_at(PLANE_K_ELEVATOR_2, PLANE_BINDS, 0, 0, 0u);
-            plane_ctl_batch()->row[PLANE_K_ELEVATOR_2].bound = 2u;
-            plane_ctl_batch()->row[PLANE_K_ELEVATOR_2].bind_us[0] = 1085u;
-            result_at(PLANE_K_RUDDER_1, PLANE_FAILED, 0, 0,
+            result_at(at(PLANE_K_ELEVATOR_1), PLANE_FREE, 0, 0, 0u);
+            result_at(at(PLANE_K_ELEVATOR_2), PLANE_BINDS, 0, 0, 0u);
+            plane_ctl_batch()->row[at(PLANE_K_ELEVATOR_2)].bound = 2u;
+            plane_ctl_batch()->row[at(PLANE_K_ELEVATOR_2)].bind_us[0] = 1085u;
+            result_at(at(PLANE_K_RUDDER_1), PLANE_FAILED, 0, 0,
                       (uint16_t)SERVO_RUN_C_NOT_AT_REST);
-            result_at(PLANE_K_OTHER_1, PLANE_SKIPPED, 0, 0, 0u);
+            result_at(at(PLANE_K_OTHER_1), PLANE_SKIPPED, 0, 0, 0u);
             b->key = PLANE_K_NONE;
         }
     } else if (strcmp(what, "plug") == 0) {
-        b->key = PLANE_K_ELEVATOR_2;
+        b->key = at(PLANE_K_ELEVATOR_2);
         b->step = (uint8_t)PLANE_STEP_PLUG;
         pb.plug = 1u;
-        b->at[2] = PLANE_K_ELEVATOR_1;
-        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
-        result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0, 0u);
+        b->at[2] = at(PLANE_K_ELEVATOR_1);
+        result_at(at(PLANE_K_AILERON_R1), PLANE_PASSED, -119, 198, 0u);
+        result_at(at(PLANE_K_ELEVATOR_1), PLANE_FAILED, 0, 0, 0u);
     } else if (strcmp(what, "upright") == 0) {
         b->side = true;
         b->step = (uint8_t)PLANE_STEP_SIDE;
     } else if (strcmp(what, "end-open") == 0) {
         /* A position whose servo is gone, one still open. */
-        (void)plane_set_servo(plane_ctl_edit(), PLANE_K_ELEVATOR_2, "", NULL);
+        (void)plane_set_servo(plane_ctl_edit(), at(PLANE_K_ELEVATOR_2), "", NULL);
         b->step = (uint8_t)PLANE_STEP_END;
         b->key = PLANE_K_NONE;
     } else if (strcmp(what, "side") == 0) {
-        b->key = PLANE_K_RUDDER_1;
-        b->at[0] = PLANE_K_ELEVATOR_2;
+        b->key = at(PLANE_K_RUDDER_1);
+        b->at[0] = at(PLANE_K_ELEVATOR_2);
         b->step = (uint8_t)PLANE_STEP_SIDE;
-        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
-        result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0, 0u);
-        result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 181, -179, 0u);
+        result_at(at(PLANE_K_AILERON_R1), PLANE_PASSED, -119, 198, 0u);
+        result_at(at(PLANE_K_ELEVATOR_1), PLANE_FAILED, 0, 0, 0u);
+        result_at(at(PLANE_K_ELEVATOR_2), PLANE_PASSED, 181, -179, 0u);
     } else if (strcmp(what, "end") == 0) {
         b->step = (uint8_t)PLANE_STEP_END;
-        b->at[0] = PLANE_K_ELEVATOR_2;
+        b->at[0] = at(PLANE_K_ELEVATOR_2);
         b->key = PLANE_K_NONE;
-        result_at(PLANE_K_AILERON_R1, PLANE_PASSED, -119, 198, 0u);
-        result_at(PLANE_K_ELEVATOR_1, PLANE_FAILED, 0, 0,
+        result_at(at(PLANE_K_AILERON_R1), PLANE_PASSED, -119, 198, 0u);
+        result_at(at(PLANE_K_ELEVATOR_1), PLANE_FAILED, 0, 0,
                   (uint16_t)SERVO_RUN_C_NO_EFFECT);
-        result_at(PLANE_K_ELEVATOR_2, PLANE_PASSED, 181, -179, 0u);
-        result_at(PLANE_K_RUDDER_1, PLANE_PASSED, 251, -248, 0u);
+        result_at(at(PLANE_K_ELEVATOR_2), PLANE_PASSED, 181, -179, 0u);
+        result_at(at(PLANE_K_RUDDER_1), PLANE_PASSED, 251, -248, 0u);
     }
     pb.run = plane_ctl_plane()->run;
     if (strcmp(what, "unsaved") == 0) {
@@ -556,19 +684,118 @@ static void pose_step(const char *what)
     ui_router_set_status(&st);
 }
 
-/** @brief A view of a batch: its RUNS page by taps, a step posed.
- *  @param what The view behind "batch-". */
-static void pose_batch(const char *what)
+/** @brief The glider of a batch on a servo node: 9 servos on S1 to S9, one
+ *         without a port. */
+static const char *node_plane(void)
 {
-    batch_plane();
-    frames(3);
-    plane_ctl_ask_list();
-    frames(8);
+    static plane_t p;
+    static const plane_key_t k_at[] = {
+        PLANE_K_AILERON_L1, PLANE_K_AILERON_R1, PLANE_K_FLAP_L1,
+        PLANE_K_FLAP_R1, PLANE_K_ELEVATOR_1, PLANE_K_RUDDER_1,
+        PLANE_K_AIRBRAKE_L, PLANE_K_AIRBRAKE_R, PLANE_K_OTHER_1,
+        PLANE_K_OTHER_2,
+    };
+    (void)plane_init(&p, PLANE_GLIDER);
+    (void)plane_set_count(&p, PLANE_ASK_AIRBRAKES, 1u);
+    (void)plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_CROSS);
+    (void)plane_set_count(&p, PLANE_ASK_OTHERS, 2u);
+    (void)plane_set_node(&p, NODE_ADDR, "RSN9 DISCUS");
+    for (unsigned i = 0u; i < sizeof(k_at) / sizeof(k_at[0]); ++i) {
+        char id[24];
+        (void)snprintf(id, sizeof(id), "KST_X10-0010%u", i);
+        fit(&p, k_at[i], id, i < 9u ? i + 1u : PLANE_PORT_NONE);
+        (void)snprintf(id, sizeof(id), "Servos/KST_X10-0010%u", i);
+        pcard_dir(id);
+    }
+    goal(&p, PLANE_G_AILERONS, 200u, 120u, 45u);
+    pcard_plane("ASW 28", &p);
+    return "ASW 28";
+}
+
+/** @brief The node as its frames show it: linked, bonded, everything off. */
+static void node_view(bool accepted)
+{
+    srv_view_t v;
+    memset(&v, 0, sizeof(v));
+    v.link = (uint8_t)SRV_LINK_UP;
+    v.fresh = v.win_fresh = true;
+    v.bond = (uint8_t)SRVB_BONDED;
+    v.f.board = OUTBIND_BOARD_RSN9;
+    v.f.panel = RCNODE_SRV_LINKED;
+    v.f.flags = (uint16_t)(RCNODE_SF_IOMCU
+                           | (accepted ? RCNODE_SF_ACCEPTED : 0u));
+    v.f.fitted = 0x01FFu;
+    v.win_st = SRV_WINS_ON;
+    srvn_screen_set_view(&v, 1000u);
+}
+
+/** @brief A view of a batch on a servo node.
+ *  @param what The view behind "node-".  @param name The plane. */
+static void pose_node(const char *what, const char *name)
+{
+    node_view(strcmp(what, "accept") != 0);
+    if (strcmp(what, "runs-other") == 0) {
+        settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
+        settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 ASW");
+    }
+    open_plane(name);
+    tap_part(PLANE_C_BATCH, 0);
+    if (strncmp(what, "runs", 4) == 0) {
+        return;
+    }
+    tap_part(PLANE_C_START, 0);
+    frames(6);
+    plane_batch_t *b = &pb.b;
+    pb.on = strcmp(what, "accept") == 0;
+    if (strcmp(what, "center") == 0) {
+        rows_ok(false);
+        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "S1-S9");
+        (void)pb_node_rows(true);
+    } else if (strcmp(what, "ready") == 0) {
+        b->all = false;
+        b->key = PLANE_K_AILERON_R1;
+        b->step = (uint8_t)PLANE_STEP_READY;
+        rows_ok(true);
+        /* As the screen leaves a row out for the amber one's reason. */
+        --pb.rows;
+        memmove(&pb.row[1], &pb.row[2],
+                (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
+        (void)pb_node_rows(false);
+    } else if (strcmp(what, "wire") == 0) {
+        plane_batch_rewire(b, 0x01FFu);
+    } else if (strcmp(what, "plug") == 0) {
+        b->all = false;
+        b->key = PLANE_K_OTHER_2;
+        b->step = (uint8_t)PLANE_STEP_PLUG;
+        pb.plug = 7u;
+    } else if (strcmp(what, "unseen") == 0) {
+        b->all = false;
+        b->key = PLANE_K_AILERON_R1;
+        b->step = (uint8_t)PLANE_STEP_RESULT;
+        b->ended = (uint8_t)PLANE_ENDED_ERROR;
+        pb.have = true;
+        pb.res.off = SERVO_RUN_OFF_LOST;
+        b->node_off = true;
+        result_at(b->key, PLANE_OPEN, 0, 0, SERVO_RUN_C_NODE_LOST);
+        plane_ctl_batch()->row[b->key].throws = false;
+        plane_ctl_batch()->row[b->key].ends = false;
+    }
+}
+
+/** @brief A view of a batch: its RUNS page by taps, a step posed.
+ *  @param what The view behind "batch-".  @param name The plane, on the
+ *         card. */
+static void pose_batch(const char *what, const char *name)
+{
+    if (strncmp(what, "node-", 5) == 0) {
+        pose_node(what + 5, name);
+        return;
+    }
     if (strcmp(what, "runs-carrier") == 0) {
         ui_board_set(OUTBIND_BOARD_RBMOD);
         prog_choice_set_far_minor(LINK_MINOR_RBMOD_PORTS);
     }
-    tap_part(PLANE_C_ROW, 0);
+    open_plane(name);
     if (strcmp(what, "plane") == 0) {
         return;
     }
@@ -591,14 +818,14 @@ static void pose_batch(const char *what)
     frames(6);
     if (strncmp(what, "again", 5) == 0) {
         pb.on = false;
-        result_at(PLANE_K_AILERON_L1, PLANE_PASSED, 199, -121, 0u);
+        result_at(at(PLANE_K_AILERON_L1), PLANE_PASSED, 199, -121, 0u);
         plane_ctl_edited();
         plane_ctl_ask_save(false);
         frames(4);
         pl_go(PLANE_PAGE_PLANE);
         if (strcmp(what, "again-bad") == 0) {
             char path[PLANE_BATCH_PATH_SIZE];
-            (void)plane_batch_path(path, sizeof(path), "Bixler", 1u);
+            (void)plane_batch_path(path, sizeof(path), name, 1u);
             pcard_put(path, "rcbench batch, format 1\n", 24u);
         }
         tap_part(PLANE_C_BATCH, 0);
@@ -674,11 +901,14 @@ void render_plane_pose(const char *view)
     } else if (strcmp(what, "edit-unbound") == 0) {
         settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
     }
+    const char *name = strncmp(what, "batch-node-", 11) == 0 ? node_plane()
+                       : strncmp(what, "batch-", 6) == 0     ? batch_plane()
+                                                             : NULL;
     ui_router_goto(SCREEN_SERVO);
     ui_router_goto(SCREEN_PLANE);
     frames(8);
     if (strncmp(what, "batch-", 6) == 0) {
-        pose_batch(what + 6);
+        pose_batch(what + 6, name);
         plane_screen_invalidate();
         return;
     }

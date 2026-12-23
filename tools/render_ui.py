@@ -955,6 +955,10 @@ SCREENS = {
     "plane-batch-pass": ("plane-batch-pass.png", "plane", "dark"),
     "plane-batch-plug": ("plane-batch-plug.png", "plane", "dark"),
     "plane-batch-end": ("plane-batch-end.png", "plane", "dark"),
+    "plane-batch-node-accept":
+        ("plane-batch-node-accept.png", "plane", "dark"),
+    "plane-batch-node-center":
+        ("plane-batch-node-center.png", "plane", "dark"),
     # A save that worked: the band's green.
     "plane-edit-saved": ("plane-edit-saved.png", "plane", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
@@ -1408,6 +1412,12 @@ FIT_ONLY = {
     "plane-batch-again-bad": (None, "plane", "dark"),
     "plane-batch-left-out": (None, "plane", "dark"),
     "plane-batch-only": (None, "plane", "dark"),
+    "plane-batch-node-runs": (None, "plane", "dark"),
+    "plane-batch-node-runs-other": (None, "plane", "dark"),
+    "plane-batch-node-ready": (None, "plane", "dark"),
+    "plane-batch-node-wire": (None, "plane", "dark"),
+    "plane-batch-node-plug": (None, "plane", "dark"),
+    "plane-batch-node-unseen": (None, "plane", "dark"),
     "plane-batch-pass-plugged": (None, "plane", "dark"),
     "plane-batch-pass-last": (None, "plane", "dark"),
     "plane-batch-search-free": (None, "plane", "dark"),
