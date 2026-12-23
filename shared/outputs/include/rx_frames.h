@@ -16,8 +16,12 @@
  * | a second one asks on S.BUS or PPM, or for another bus than the one decoded | goes on as it was; the ask is refused, since a fresh start would take the frames from the first |
  * | a byte with a parity or framing error, or after a loss | drops the frame in progress, once for each taker |
  * | a frame with a wrong tail or CRC; on PPM also a glitch or a missed edge | dropped, once for each taker |
+ * | on CRSF, which ends a frame by its length alone: no byte for RX_FRAMES_IDLE_MS on the line | the bytes held are looked through: a whole frame behind a wrong length byte goes out, the rest is dropped.  S.BUS and SUMD end such a frame by their own gap, PPM by its sync slot |
  * | a taker leaves (rx_frames_off()) | goes on for the other; without one it ends and bytes are ignored |
  * | the line's session changes (rx_frames_line()) | starts fresh on the line's bus |
+ *
+ * A frame counts from the time its own last byte arrived, also when the decoder
+ * held it and a later byte, or the idle line, let it out.
  *
  * A drop is reported before the frame the same byte completes.  The module
  * runs in the main loop of core 0 only.
@@ -40,6 +44,18 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/** @brief The line is idle after this long without a byte, ms: 3 times the
+ *         longest CRSF frame on it (64 bytes, 1.5ms), and less than the 6.0ms
+ *         between two frames at 150Hz.  Judged by the times the bytes arrived,
+ *         rounded to 1ms, so a stall of the main loop is no idle line.  2ms is
+ *         within that rounding and cuts frames of a clean line; from 7ms on a
+ *         false header holds more frames back (test_rx_pass_bound). */
+#define RX_FRAMES_IDLE_MS 5u
+
+/** @brief Bytes whose arrival is kept: a power of 2, more than a decoder
+ *         holds. */
+#define RX_FRAMES_TIMES 128u
 
 /** @brief Who takes frames. */
 typedef enum {
@@ -92,6 +108,11 @@ typedef struct {
                                   decoder started, stopped at 65535: each
                                   ended the frame in progress                */
     uint32_t      last_ms;   /**< the clock of the last byte                 */
+    uint32_t      byte_ms;   /**< when the last byte arrived                 */
+    uint16_t      at[RX_FRAMES_TIMES]; /**< when each of the last bytes arrived,
+                                  the low 16 bits of the ms                  */
+    uint8_t       n_at;      /**< bytes taken, modulo 256: the newest is at
+                                  n_at - 1                                   */
     uint32_t      lag_ms;    /**< how far behind the line the last step left
                                   the decoder, ms; 0 with no byte waiting.
                                   Silence and ages are judged at the clock

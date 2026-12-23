@@ -152,8 +152,10 @@ test('a group names a part that is one of several boards and the parts the rules
   const node = short('pnode', 'en');
   const pd = (last: string): string => ['pdmini', 'charger', last, 'usbtap'].map((id) => (id === last ? last : short(id, 'en'))).join(' + ');
   assert.ok(escpow.includes(`Also needs, by variant: ${short('batt', 'en')} + ${pull}, or ${short('batt', 'en')} + ${node}, or ${pd(pull)}, or ${pd(node)}.`), escpow);
+  // The angle node is 1 of 2 boards.
   const angle = text(fieldset(en, 'g-anode'));
   assert.ok(angle.startsWith(`Needs: ${short('anode', 'en')}`), angle);
+  assert.ok(angle.includes(`${short('anode', 'en')}: one of Round node: Waveshare ESP32-S3-Touch-LCD-1.85, or 1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69.`), angle);
   // A servo takes its power from the servo supply or from a pin of the bench: the 5V pin adds no part,
   // the V pin of the Osoyoo breakout board adds its DC supply.
   const servocur = text(fieldset(en, 'g-ina3221'));
@@ -691,21 +693,21 @@ test('the variants of the nodes show with the part they choose a board for, in b
   for (const lang of LANGS) {
     // No INA228, no node: no variant of the nodes.
     const none = chooser(view({}, lang), false);
-    for (const key of ['inaSource', 'pnodeBoard']) assert.deepEqual(radios(none, key), [], key);
+    for (const key of ['inaSource', 'pnodeBoard', 'anodeBoard']) assert.deepEqual(radios(none, key), [], key);
     // An INA228: the source, not yet the board of a node.
     const wired = chooser(view({ functions: ['escpow'] }, lang), false);
     assert.deepEqual(radios(wired, 'inaSource'), ['wired', 'node']);
     assert.deepEqual(radios(wired, 'pnodeBoard'), []);
     assert.ok(wired.includes(`<input type="radio" name="inaSource" id="o-inaSource-wired" data-o="inaSource" value="wired" checked>`));
     assert.ok(text(wired).includes(STRINGS.vInaSrc[col(lang)]));
-    // Source NODE: the 3 boards of the power node.
+    // Source NODE: the 4 boards of the power node.
     const node = chooser(view({ functions: ['escpow'], options: { ...DEFAULT_OPTIONS, inaSource: 'node', pnodeBoard: 'ws185' } }, lang), false);
-    assert.deepEqual(radios(node, 'pnodeBoard'), ['c6zero', 'es3c28p', 'ws185']);
+    assert.deepEqual(radios(node, 'pnodeBoard'), ['c6zero', 'es3c28p', 'ws185', 'ws169']);
     assert.ok(node.includes(`id="o-pnodeBoard-ws185" data-o="pnodeBoard" value="ws185" checked`));
     assert.ok(text(node).includes(STRINGS.vInaNode[col(lang)]));
-    // The angle node is 1 board: no variant.
+    // The angle node: its 2 boards.
     const angle = chooser(view({ functions: ['anglenode'] }, lang), false);
-    assert.deepEqual(radios(angle, 'pnodeBoard'), []);
+    assert.deepEqual(radios(angle, 'anodeBoard'), ['ws185a', 'ws169a']);
     assert.deepEqual(radios(angle, 'inaSource'), []);
     // The power node is no tick under "Parts you own": a rule brings it. The angle node is one.
     assert.ok(!node.includes('id="p-pnode"'));

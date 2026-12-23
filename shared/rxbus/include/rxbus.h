@@ -208,6 +208,20 @@ static inline bool rxbus_on_iomcu(rxbus_id_t id)
 }
 
 /**
+ * @brief Whether RX_PASS drives the PWM outputs from the bus: the one list the
+ *        IOmcu's page, the panel's link module and the RECEIVER screen judge
+ *        an ON by.  Inline, as rxbus_on_iomcu().
+ * @param id The bus.
+ * @return true for S.BUS, SUMD, PPM (IOmcu of link 4.58) and CRSF (4.60);
+ *         false for the others and for an id past the table.
+ */
+static inline bool rxbus_on_outputs(rxbus_id_t id)
+{
+    return id == RXBUS_SBUS || id == RXBUS_SUMD || id == RXBUS_CRSF
+           || id == RXBUS_PPM;
+}
+
+/**
  * @brief The name the screen shows.
  * @param id The bus.
  * @return "S.BUS", "IBUS" ..., "EX125" and "EX250" for the two EX Bus

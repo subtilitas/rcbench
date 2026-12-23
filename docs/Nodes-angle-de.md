@@ -3,15 +3,16 @@
 <sub>[English](Nodes-angle.md) · **Deutsch**</sub>
 
 Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85
-([Die Bildschirme des runden Moduls](Nodes-round-de.md)) in der Rolle ANGLE
-(Rolle 4), flach an ein Ruder geklemmt. Sein
+([Die Bildschirme des runden Moduls](Nodes-round-de.md)) oder
+ESP32-S3-Touch-LCD-1.69 ([Das 1.69-Modul](Nodes-ws169-de.md)) in der Rolle
+ANGLE (Rolle 4), flach an ein Ruder geklemmt. Sein
 Beschleunigungssensor QMI8658 misst die Schwerkraft im Bezugssystem der
 Fläche; das Modul sendet die Winkel um seine X- und Y-Achse in Schritten
 von 0,01° alle 20ms in `RCNODE_T_ANG` (`protocols/rcnode`), mit q, der
 Schwerkraft in der Ebene, in der jeder Winkel gelesen wird, und seinen
 Flags. Gieren sendet es nicht: Eine Drehung um den Schwerkraftvektor
 ändert ihn nicht. Die Winkel kommen mit dem Vorzeichen der Halterung des
-Moduls an: Das Vorzeichen des Boards (`NC_ANG_SIGN`, +1) wirkt im Modul.
+Moduls an: Das Vorzeichen des Boards (`NC_ANG_SIGN`, bei beiden +1) wirkt im Modul.
 Das Panel wendet nur das Modul-Vorzeichen an.
 
 | Punkt | Wert |
@@ -50,6 +51,8 @@ abschalten. Die Verbindung des Moduls ist nicht authentifiziert
 
 ## Teile und Montage
 
+Die Teile des Moduls auf dem 1.85:
+
 | Teil | Wert |
 | --- | --- |
 | Platine | Waveshare ESP32-S3-Touch-LCD-1.85 mit dem QMI8658, Glas 47,0mm im Durchmesser |
@@ -64,12 +67,28 @@ abschalten. Die Verbindung des Moduls ist nicht authentifiziert
 | Firmware | `rcbench-node-ws185-merged-<version>.bin` nach 0x0 über USB, aus dem [Web-Flasher](../flasher/README.md) ([Flashen über USB](Nodes-round-de.md#flashen-über-usb)) |
 
 Die Länge der M2-Schrauben ist nicht angegeben. Das Image startet in der Rolle
-POWER: Stelle ROLLE im SETUP des Moduls unter NODE auf WINKEL, oder gib
+POWER: Stelle ROLLE im SETUP des Moduls unter MODUL auf WINKEL, oder gib
 `role ang` an seiner Konsole ein. Das Modul startet in der neuen Rolle neu.
 Binde es dann am Panel unter SETUP > WIRELESS > WINKELMODUL und führe
 KALIBRIEREN aus ([KALIBRIEREN](Nodes-round-de.md#kalibrieren)).
 
-Die Achsen des Moduls sind in den Boden des Gehäuses graviert:
+Die Teile des Moduls auf dem 1.69:
+
+| Teil | Wert |
+| --- | --- |
+| Platine | Waveshare ESP32-S3-Touch-LCD-1.69 V2.x mit dem QMI8658 |
+| Zelle | eine Lithium-Polymer-Zelle, Typ 702030 (380mAh). Nicht am Board, solange USB angeschlossen ist: Der Laderegler ist auf 2A eingestellt ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)) |
+| Gehäuse | `lcd169_case_back` und `lcd169_case_front`, 47,1 x 39,1mm, 4 gewindeformende Schrauben 2,0 x 10 ([STEP, hinten](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, hinten](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, vorn](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, vorn](../hardware/mechanical/models/casing/lcd169_case_front.stl)) |
+| Klammer, 5 bis 9mm | `lcd169_clip`, "5-9" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd169_clip.step), [STL](../hardware/mechanical/models/casing/lcd169_clip.stl)) |
+| Klammer, 2 bis 5mm | `lcd169_clip_2_5`, "2-5" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd169_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd169_clip_2_5.stl)) |
+| Kalibrierplatte | `lcd169_cal_plate` ([Die Kalibrierplatte](#die-kalibrierplatte)) |
+| Firmware | `rcbench-node-ws169-merged-<version>.bin` nach 0x0 über USB ([Bauen und Flashen](Nodes-ws169-de.md#bauen-und-flashen)); es startet in der Rolle ANGLE |
+
+Gehäuse, Klammern und Platte des 1.69 sind nicht gedruckt und nicht
+gemessen.
+
+Die Achsen des Moduls sind in den Boden des Gehäuses graviert, bei beiden
+Platinen gleich:
 
 | Achse des Moduls | Richtung auf der Platine | Liest positiv, wenn |
 | --- | --- | --- |
@@ -241,6 +260,7 @@ Oberfläche berechnet und nicht gewogen. Eine ältere Kalibrierplatte von
 | Platte | Modul | Größe (mm) | Dateien |
 |---|---|---|---|
 | `lcd185_cal_plate` | das 1.85 in `lcd185_case` mit jeder der beiden Klammern | 158,4 x 168,9 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
+| `lcd169_cal_plate` | das 1.69 in `lcd169_case_back` und `lcd169_case_front` mit jeder der beiden Klammern | 142,7 x 153,4 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd169_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd169_cal_plate.stl) |
 
 | | |
 |---|---|

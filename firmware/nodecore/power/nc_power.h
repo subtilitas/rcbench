@@ -26,7 +26,8 @@ void nc_bat_init(void);
 
 /**
  * @brief One cell reading: NC_BAT_SAMPLES samples averaged, through the
- *        board's divider.
+ *        board's divider.  Any task may call it: a mutex takes one reading
+ *        at a time.
  * @return the cell, mV; NCORE_BAT_ERR without the channel, without its
  *         calibration, or when a sample failed
  */

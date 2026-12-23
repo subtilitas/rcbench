@@ -315,7 +315,7 @@
  *
  * Uses: no other module of this reference.
  *
- * Used by: \ref firmware/nodecore, \ref firmware/panel, \ref firmware/panel/components/gt911, \ref shared/ui.
+ * Used by: \ref firmware/node, \ref firmware/nodecore, \ref firmware/panel, \ref firmware/panel/components/gt911, \ref shared/ui.
  */
 
 /**

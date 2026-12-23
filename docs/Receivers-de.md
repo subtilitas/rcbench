@@ -433,14 +433,19 @@ gemessen, ebenso wenig der Flankenjitter eines Senders.
 
 Ab Link-Protokoll 4.55 kann der IOmcu die Leitung eines S.BUS- oder
 SUMD-Empfängers decodieren und PWM-Ausgänge aus seinen Kanälen steuern (die
-Page `RX_PASS`; ab 4.58 auch ein PPM-Summensignal,
+Page `RX_PASS`; ab 4.58 auch ein PPM-Summensignal, ab 4.60 auch ein CRSF-Empfänger,
 [LinkRx](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)). Das Panel
 hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
 
 1. RECEIVER öffnen und den Bus und den Port wählen, an dem der Empfänger hängt.
-   Ein anderer Bus als S.BUS, SUMD oder PPM wird abgelehnt, und PPM wird bei
+   Ein anderer Bus als S.BUS, SUMD, CRSF oder PPM wird abgelehnt. PPM wird bei
    einem IOmcu vor Link 4.58 abgelehnt (`Durchleitung: PPM braucht einen IOmcu
-   ab 4.58.`; das Panel fragt diesen IOmcu nichts). Bei S.BUS auch die
+   ab 4.58.`) und CRSF bei einem vor 4.60 (`Durchleitung: CRSF braucht einen
+   IOmcu ab 4.60.`); das Panel fragt diesen IOmcu nichts. Bei AUTO nimmt die
+   Durchleitung den Bus, den AUTO gefunden hat; vorher wird sie abgelehnt
+   (`Durchleitung: AUTO hat noch keinen Bus gefunden.`). Solange sie an ist, behält
+   AUTO diesen Bus und sucht nicht: ein Empfänger an einem anderen Bus wird gefunden,
+   sobald DURCHLEITUNG aus ist. Bei S.BUS auch die
    Skala wählen ([Skala](#skala)); die Durchleitung decodiert in ihr.
 2. Auf RECEIVER den Reiter ZUORDNEN öffnen und einen Servo-PWM-Ausgang
    antippen. Seine Liste nennt den Ausgang und bietet K 1 bis K 16, UMKEHREN
@@ -530,7 +535,7 @@ IOmcu hält den Wert des letzten guten Frames. Der Zustand wird alle 100ms
 gelesen, ein Wort folgt dem Ausgang also um bis zu 100ms. Fällt der Link aus,
 wartet das Panel bis zu 1000ms auf die Antwort auf seine letzte Anfrage: eine
 Breite verschwindet nach der Stillezeit des Busses (100ms bei S.BUS, SUMD und
-PPM), ein Wort wechselt zu `--`, wenn das Warten endet. REV fehlt, wo eine
+PPM, 250ms bei CRSF), ein Wort wechselt zu `--`, wenn das Warten endet. REV fehlt, wo eine
 Zeile keinen Platz dafür hat, bei mehr als 27 Zeichen:
 `GPIO 13 <- CH16 FAILSAFE`.
 
@@ -539,8 +544,8 @@ Zeile keinen Platz dafür hat, bei mehr als 27 Zeichen:
 | WARTEN | kein Puls: weniger als 3 gute Frames seit EIN (PPM: auch die 2 Frames, die die Kanalzahl sperren) |
 | LIVE | folgt dem Empfänger |
 | HALTEN | hält den letzten Wert: ein Frame ging verloren oder wurde verworfen (PPM: ein Glitch, eine verpasste Flanke, ein Slot außerhalb seines Bereichs oder eine andere Kanalzahl als die des Locks) |
-| FAILSAFE | sofort kein Puls; das Failsafe-Flag des Empfängers ist gesetzt (nie bei PPM: das Signal hat kein Flag) |
-| SILENT | kein Puls: kein guter Frame in 100ms; solange empfangene Bytes auf das Lesen warten, etwa bei Rauschen auf der Leitung, spätestens nach 200ms plus einem Durchlauf des IOmcu |
+| FAILSAFE | sofort kein Puls; das Failsafe-Flag des Empfängers ist gesetzt (nie bei PPM und CRSF: sie haben kein Flag) |
+| SILENT | kein Puls: kein guter Frame in 100ms, bei CRSF in 250ms; solange empfangene Bytes auf das Lesen warten, etwa bei Rauschen auf der Leitung, spätestens nach dem Doppelten plus einem Durchlauf des IOmcu |
 
 PPM: vor 5 vollständigen Frames kommt kein Puls, 90ms bei Frames von 18ms und
 200ms bei 40ms. Ein Frame, den der Decoder verwirft, gibt keinen Puls, und keiner
@@ -555,6 +560,16 @@ ausschalten und den Zustand lesen. Der Puls von Kanal 1 folgt seinem Slot um
 einen Frame (18ms bis 40ms) plus bis zu 4ms, 22ms bis 44ms, berechnet und nicht
 gemessen.
 
+CRSF: der erste Puls kommt mit dem dritten Kanalframe, 60ms nach EIN bei 50Hz und
+6ms bei 500Hz. Auch CRSF hat kein Failsafe-Flag, und der Linkbericht ist kein
+Kanalframe: ein Empfänger, der keine Kanäle mehr sendet und seine Berichte
+weiter, ist 250ms nach dem letzten Kanalframe SILENT, und der Puls endet. Einem
+Empfänger, der im Failsafe Positionen sendet, folgen die Ausgänge. Stelle ihn so
+ein, dass er keine sendet, schalte dann den Handsender aus und lies den Zustand:
+er muss SILENT sein. Die Linkqualität schaltet nichts ab. Ein Empfänger mit 4Hz,
+der langsamsten Rate der Spezifikation, gibt keinen Puls, denn seine Frames
+liegen 250ms auseinander.
+
 Nach FAILSAFE, SILENT oder WARTEN kommt der Ausgang nach 3 guten Frames in
 Folge zurück, ohne neues ARM. STOP, ein Fehler, ein verlorener Link, ein
 verlorener Heartbeat und eine Empfängerleitung, die ausfällt, schalten die
@@ -567,8 +582,7 @@ gesetzt. Das ARM von RECEIVER wird abgelehnt, solange ein SERVO-Lauf die Rolle
 hält. AUS wird bei ARMED immer angenommen: die zugeordneten Ausgänge gehen in
 Ruhe an den Prüfstand zurück. Die Boards 3 und 4 und ein IOmcu vor 4.55 bieten die Page nicht an.
 
-Grenzen: CRSF, EX Bus und die automatische Buswahl werden auf dem IOmcu nicht
-decodiert; die Liste auf RECEIVER und auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
+Grenzen: EX Bus wird auf dem IOmcu nicht decodiert; die Liste auf RECEIVER und auf OUTPUTS reicht an die Bankkanäle 1 bis 8 der ersten
 OUTPUTS-Page; das Pulstiming am Pin und die Latenzwerte sind nicht gemessen.
 
 ### Empfänger am Prüfstand
@@ -625,6 +639,9 @@ Quelle: TBS, Crossfire-Protokollspezifikation,
   gelesen). Eine Einstellung liest daher beide. Der Teiler bei 150MHz ist
   22,5 und stellt die Bitzeit auf 0,00016% genau ein. Das Lesen eines
   Empfängers mit 420000 ist an Hardware nicht erfolgt (nicht gemessen).
+- Ein Empfänger mit einer anderen Rate wird nicht dekodiert, und die Seite zeigt KEIN
+  SIGNAL: die Leitung liest Raten im Umkreis von 3% um 416666, und am Panel lässt sich
+  keine andere einstellen. Stelle die serielle Rate des Empfängers auf 420000.
 - Frame: Sync 0xC8, Länge (2 bis 62), Typ, Nutzdaten, CRC-8 (Polynom 0xD5,
   Start 0, über Typ und Nutzdaten). Ein Frame hat höchstens 64 Bytes. Die Seite
   nutzt Typ 0x16 (RC-Kanäle: 16 Kanäle zu 11 Bit, 992 sind 1500us, 5/8us je
@@ -644,6 +661,7 @@ Quelle: TBS, Crossfire-Protokollspezifikation,
   und die Seite zeigt LIVE, weil diese Frames wie jeder andere aussehen. Schalte
   zum Prüfen des Failsafe eines Empfängers den Sender aus und beobachte, welches
   von beiden geschieht.
+- RX>PWM decodiert CRSF ab Link 4.60 ([Empfänger auf PWM-Ausgängen](#empfänger-auf-pwm-ausgängen)).
 - Rate: 150Hz, 250Hz, 500Hz und 1000Hz zählt ein IOmcu ab Link 4.59 ganz. Ein
   älterer trägt 150Hz ganz, solange der Durchlauf des Panels unter 26ms bleibt,
   und kann ab 250Hz Records verwerfen ([Raten](#raten)). Die Host-Suite hält die vier

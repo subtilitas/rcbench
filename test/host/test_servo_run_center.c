@@ -89,7 +89,7 @@ TEST_CASE(a_stop_ends_center_on_the_press)
     given_back();
 }
 
-TEST_CASE(a_test_with_the_angle_node_as_source_warns_and_starts)
+TEST_CASE(a_test_with_the_angle_node_as_source_warnings_and_starts)
 {
     caller_up();
     servo_run_cfg_t c = cfg_of(SERVO_RUN_TEST);
@@ -99,16 +99,16 @@ TEST_CASE(a_test_with_the_angle_node_as_source_warns_and_starts)
         CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
         servo_run_why_t w[SERVO_RUN_WHY_MAX];
         const size_t n = servo_run_blocked(w, SERVO_RUN_WHY_MAX);
-        unsigned warns = 0u;
+        unsigned warnings = 0u;
         for (size_t i = 0; i < n; ++i) {
             if (w[i].warn) {
-                ++warns;
+                ++warnings;
                 CHECK_STR_EQ(w[i].why, TR(SV_RUN_WARN_NODE));
                 CHECK(!w[i].by_start);
                 CHECK_EQ(i, n - 1u);
             }
         }
-        CHECK_EQ(warns, node ? 1u : 0u);
+        CHECK_EQ(warnings, node ? 1u : 0u);
         given_back_from(true);
         caller_up();
     }
@@ -124,6 +124,6 @@ int main(void)
 {
     RUN(center_ends_at_rest_with_every_output_off);
     RUN(a_stop_ends_center_on_the_press);
-    RUN(a_test_with_the_angle_node_as_source_warns_and_starts);
+    RUN(a_test_with_the_angle_node_as_source_warnings_and_starts);
     return test_summary("servo_run_center");
 }

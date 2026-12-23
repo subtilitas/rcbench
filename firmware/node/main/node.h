@@ -32,6 +32,9 @@
 #include "ncore_latch.h"
 #include "node_aface.h"
 #endif
+#if NC_I2C_SHARED
+#include "driver/i2c_types.h"
+#endif
 
 #if NODE_BOARD_DISPLAY
 #include "driver/i2c_types.h"
@@ -44,6 +47,18 @@ extern "C" {
 
 /** @brief The console's log tag. */
 #define NODE_TAG "node"
+
+#if !NC_I2C_SHARED
+/** @brief No shared bus: each task has its own. */
+static inline void node_board_i2c_take(void)
+{
+}
+
+/** @brief No shared bus: nothing to give back. */
+static inline void node_board_i2c_give(void)
+{
+}
+#endif
 
 /* ------------------------------------------------------------- the role */
 
@@ -100,26 +115,30 @@ typedef struct {
 extern const node_role_t node_role_pwr;  /**< node_pwr.c */
 extern const node_role_t node_role_bal;  /**< node_bal.c, the C6-Zero's images */
 extern const node_role_t node_role_srv;  /**< node_srv.c, the servo image */
-/** @brief node_ang.c, the touch-face board's image. */
+/** @brief node_ang.c, the touch-face boards' images. */
 extern const node_role_t node_role_ang;
 /** @} */
 
 #if NODE_BOARD_TFACE
-/* ------------------------------------------- the touch-face board */
+/* ------------------------------------------ the touch-face boards */
 /*
- * The Waveshare ESP32-S3-Touch-LCD-1.85 (node_ws185.c) brings its board up
- * with the node_board_* functions and runs the round GUI's faces
- * (node_rdisp.c) and the latch's power logic (node_ws185_pwr.c).
+ * The Waveshare ESP32-S3-Touch-LCD-1.85 (node_ws185.c) and
+ * ESP32-S3-Touch-LCD-1.69 (node_ws169.c) each bring their board up with the
+ * node_board_* functions; both run the bench-style screens (node_rdisp.c)
+ * and the latch's power logic (node_ws185_pwr.c, whose node_ws185_*
+ * functions serve both boards).
  */
 
-/** @brief The first thing at the start: IO7 high, so the board stays on
- *         once the PWR key is let go. */
+/** @brief The first thing at the start: the latch's pin high (IO7 on the
+ *         1.85, IO41 on the 1.69), so the board stays on once the PWR key
+ *         is let go. */
 void node_board_hold(void);
 
 /** @brief Bring the board up before the role starts: the resets, the
  *         display with its frame and backlight, the board's power
- *         (node_ws185_pwr_start()), the expander and the `ws185` task that
- *         draws the boot face until the round GUI does. */
+ *         (node_ws185_pwr_start()); on the 1.85 the expander and the
+ *         `ws185` task that draws the boot face until the round GUI does;
+ *         on the 1.69 the shared I2C bus (node_board_i2c()). */
 void node_board_start(void);
 
 /** @brief Start the board's power: the PWR key, dimming, AUTO OFF and the
@@ -231,14 +250,30 @@ void node_ang_console_register(void);
 
 /** @brief The display's frame that node_board_start() set up, for the
  *         faces (node_rdisp.c).
- *  @return NC_LCD_W x NC_LCD_H RGB565 pixels, 360 x 360 in PSRAM; NULL
- *          without a display */
+ *  @return NC_LCD_W x NC_LCD_H RGB565 pixels in PSRAM, 360 x 360 on the
+ *          1.85, 280 x 240 on the 1.69; NULL without a display */
 uint16_t *node_board_frame(void);
 
 /** @brief Whether a power message of the latch stands: the switch-off's
  *         warning or choice, BATTERY EMPTY, ON USB (node_ws185_pwr.c).
  *  @return true while one does */
 bool node_board_power_msg(void);
+
+#if NC_I2C_SHARED
+/** @brief The board's one I2C bus, which the touch controller and the
+ *         role's sensors share (node_ws169.c): opened by
+ *         node_board_start(), before any role or task uses it.
+ *  @return the bus; NULL when it did not open */
+i2c_master_bus_handle_t node_board_i2c(void);
+
+/** @brief Take the shared I2C bus: a reset of the bus and the reads of the
+ *         touch controller and the IMU, one at a time.  The driver's own
+ *         lock does not cover i2c_master_bus_reset(). */
+void node_board_i2c_take(void);
+
+/** @brief Give the shared I2C bus back (node_board_i2c_take()). */
+void node_board_i2c_give(void);
+#endif
 
 /** @brief Take the display: its frame and its bus, one task at a time.
  *         Every draw into the frame and every flush holds it. */

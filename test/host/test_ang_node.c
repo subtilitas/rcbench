@@ -445,6 +445,24 @@ TEST_CASE(a_node_in_use_on_the_discontinued_c6147_stays_an_angle_node)
     CHECK_EQ(v.ang_x, 2500);
 }
 
+TEST_CASE(the_ws169_board_carries_the_angle_role)
+{
+    rig_t g;
+    rig_init(&g);
+    g.board = RCNODE_BOARD_WS169;
+    run(&g, 50u);
+    CHECK(g.c.linked);
+    CHECK(g.c.info_ok);
+    frame(&g, 2500, 100, 9900u, 9900u, 0u);
+    CHECK_EQ(ang_node_link(&g.c, g.now), ANG_LINK_UP);
+    CHECK_EQ(g.c.frames, 1u);
+    ang_view_t v;
+    ang_node_view(&g.c, g.now, &v);
+    CHECK(v.fresh);
+    CHECK_EQ(v.info_board, RCNODE_BOARD_WS169);
+    CHECK_EQ(v.ang_x, 2500);
+}
+
 TEST_CASE(zero_takes_the_angles_now_and_writes_zero_once)
 {
     rig_t g;
@@ -1058,5 +1076,6 @@ int main(void)
     RUN(a_config_with_length_is_the_nodes_settings_too);
     RUN(the_nodes_unbind_flag_forgets_the_node);
     RUN(a_node_in_use_on_the_discontinued_c6147_stays_an_angle_node);
+    RUN(the_ws169_board_carries_the_angle_role);
     return test_summary("ang_node");
 }

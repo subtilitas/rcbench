@@ -250,8 +250,8 @@ UI_TEXT(BH_ARMED_SIM, 0,
     "No IOmcu is responding. ARM runs the panel's simulation, not real outputs.",
     "Kein IOmcu antwortet. ARM startet nur die Simulation des Panels. Keine echten Ausgänge werden angesteuert.")
 UI_TEXT(BH_RXPWM, 200,
-    "The receiver's channels drive PWM outputs: the IOmcu decodes the bus (S.BUS, SUMD or PPM) and sets the mapped outputs. The pulses come with the ARM of the servo role.",
-    "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS, SUMD oder PPM) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
+    "The receiver's channels drive PWM outputs: the IOmcu decodes the bus (S.BUS, SUMD, CRSF or PPM) and sets the mapped outputs. The pulses come with the ARM of the servo role.",
+    "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS, SUMD, CRSF oder PPM) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
 UI_TEXT(BH_RXPWM_OFF, 150,
     "RECEIVER switches it off. STOP, a lost link and a receiver line that stops switch it off too.",
     "RECEIVER schaltet es aus. STOP, ein verlorener Link und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
@@ -1645,6 +1645,12 @@ UI_TEXT(RXP_WHY_BUS, 31,
 UI_TEXT(RXP_WHY_PPM_OLD, 31,
     "IOMCU TOO OLD: PPM NEEDS 4.58",
     "IOMCU ZU ALT: PPM BRAUCHT 4.58")
+UI_TEXT(RXP_WHY_NO_BUS, 31,
+    "AUTO: NO BUS FOUND YET",
+    "AUTO: NOCH KEIN BUS GEFUNDEN")
+UI_TEXT(RXP_WHY_CRSF_OLD, 31,
+    "IOMCU TOO OLD: CRSF NEEDS 4.60",
+    "IOMCU ZU ALT: CRSF BRAUCHT 4.60")
 UI_TEXT(RXP_WHY_SCALE_OLD, 31,
     "OLD IOMCU DECODES FUTABA ONLY",
     "ALTER IOMCU LIEST NUR FUTABA")
@@ -1685,11 +1691,17 @@ UI_TEXT(RXP_ARM_CENTER, 80,
     "The IOmcu did not center the outputs: ARM refused.",
     "Der IOmcu zentrierte die Ausgänge nicht: ARM abgelehnt.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
-    "Pass-through: the IOmcu decodes S.BUS, SUMD and PPM only.",
-    "Durchleitung: der IOmcu decodiert nur S.BUS, SUMD und PPM.")
+    "Pass-through: S.BUS, SUMD, CRSF and PPM only.",
+    "Durchleitung: nur S.BUS, SUMD, CRSF und PPM.")
 UI_TEXT(RXP_REFUSE_PPM_OLD, 60,
     "Pass-through: PPM needs an IOmcu of 4.58 or later.",
     "Durchleitung: PPM braucht einen IOmcu ab 4.58.")
+UI_TEXT(RXP_REFUSE_NO_BUS, 60,
+    "Pass-through: AUTO has found no bus yet.",
+    "Durchleitung: AUTO hat noch keinen Bus gefunden.")
+UI_TEXT(RXP_REFUSE_CRSF_OLD, 60,
+    "Pass-through: CRSF needs an IOmcu of 4.60 or later.",
+    "Durchleitung: CRSF braucht einen IOmcu ab 4.60.")
 UI_TEXT(RXP_REFUSE_LINK, 60,
     "Pass-through: no link to an IOmcu of 4.55 or later.",
     "Durchleitung: kein Link zu einem IOmcu ab 4.55.")
@@ -8430,6 +8442,9 @@ UI_TEXT(DEV_NAME_DNODE, 36,
 UI_TEXT(DEV_NAME_WS185, 36,
     "1.85 node",
     "1.85-Modul")
+UI_TEXT(DEV_NAME_WS169, 36,
+    "1.69 node",
+    "1.69-Modul")
 UI_TEXT(DEV_NAME_BAL, 36,
     "Balance node",
     "Auswuchtmodul")
@@ -11211,6 +11226,9 @@ UI_TEXT(UPD_DNODE_LINE, 0,
 UI_TEXT(UPD_WS185_LINE, 0,
     "1.85 node: %s. Release: %s.",
     "1.85-Modul: %s. Release: %s.")
+UI_TEXT(UPD_WS169_LINE, 0,
+    "1.69 node: %s. Release: %s.",
+    "1.69-Modul: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
     "BOOT AM MODUL 1s HALTEN: %us")
@@ -11223,6 +11241,9 @@ UI_TEXT(UPD_DNODE_HEAD, 0,
 UI_TEXT(UPD_WS185_HEAD, 0,
     "1.85 NODE FIRMWARE",
     "1.85-MODUL-FIRMWARE")
+UI_TEXT(UPD_WS169_HEAD, 0,
+    "1.69 NODE FIRMWARE",
+    "1.69-MODUL-FIRMWARE")
 UI_TEXT(UPD_PNODE_HOLD, 0,
     "HOLD 2s TO UPDATE THE POWER NODE",
     "2s HALTEN ZUM LEISTUNGSMODUL-UPDATE")
@@ -11422,6 +11443,9 @@ UI_TEXT(UPD_WIZ_N_DNODE, 0,
 UI_TEXT(UPD_WIZ_N_WS185, 0,
     "1.85 NODE",
     "1.85-MODUL")
+UI_TEXT(UPD_WIZ_N_WS169, 0,
+    "1.69 NODE",
+    "1.69-MODUL")
 UI_TEXT(UPD_WIZ_N_BAL, 0,
     "BALANCE NODE",
     "AUSWUCHTMODUL")
@@ -18516,8 +18540,8 @@ UI_DIAL_TEXT(DIAL_L_PULSE,
     "PULS")
 
 /* The touch nodes' screens (firmware/node/main/node_bui*.c, node_aface.c)
- * on the Waveshare ESP32-S3-Touch-LCD-1.85: the ANGLE home, its ZERO, the
- * 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
+ * on the Waveshare ESP32-S3-Touch-LCD-1.85 and -1.69: the ANGLE home, its
+ * ZERO, the 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
  * either role.  test_node_bui holds every string inside the glass where it is
  * drawn, in both languages. */
 UI_DIAL_TEXT(DIAL_N_DEFLECTION,
@@ -18691,6 +18715,9 @@ UI_DIAL_TEXT(DIAL_N_SWITCHING_OFF,
 UI_DIAL_TEXT(DIAL_N_CHARGE_USB,
     "CHARGE OVER USB-C",
     "ÜBER USB-C LADEN")
+UI_DIAL_TEXT(DIAL_N_CELL_NOT_USB,
+    "CELL UNDER 2000mAh: NOT ON USB",
+    "ZELLE UNTER 2000mAh: KEIN USB")
 UI_DIAL_TEXT(DIAL_N_ON_USB,
     "ON USB",
     "AN USB")
@@ -18736,7 +18763,7 @@ UI_DIAL_TEXT(DIAL_N_AGAIN,
     "ERNEUT")
 UI_DIAL_TEXT(DIAL_N_TILE_NODE,
     "NODE",
-    "NODE")
+    "MODUL")
 UI_DIAL_TEXT(DIAL_N_TILE_NODE_SUB,
     "ROLE, NAME",
     "ROLLE, NAME")
@@ -18764,6 +18791,21 @@ UI_DIAL_TEXT(DIAL_N_TILE_SCREEN,
 UI_DIAL_TEXT(DIAL_N_TILE_SCREEN_SUB,
     "DIM, AUTO OFF",
     "DIMMEN, AUTO-AUS")
+UI_DIAL_TEXT(DIAL_N_TILE_BATT,
+    "BATTERY",
+    "AKKU")
+UI_DIAL_TEXT(DIAL_N_CELL,
+    "CELL",
+    "ZELLE")
+UI_DIAL_TEXT(DIAL_N_CHARGE_1,
+    "USB CHARGES WITH UP TO 2A",
+    "USB LÄDT MIT BIS ZU 2A")
+UI_DIAL_TEXT(DIAL_N_CHARGE_2,
+    "NO CELL UNDER 2000mAh",
+    "KEINE ZELLE UNTER 2000mAh")
+UI_DIAL_TEXT(DIAL_N_CHARGE_3,
+    "WHILE USB IS CONNECTED",
+    "SOLANGE USB ANGESTECKT IST")
 UI_DIAL_TEXT(DIAL_N_BOARD,
     "BOARD",
     "BOARD")

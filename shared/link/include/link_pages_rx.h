@@ -68,6 +68,12 @@
  *         without them. */
 #define LINK_MINOR_RX_FRAMES 59u
 
+/** @brief The first minor whose RX_PASS decodes CRSF: ENABLE 1 with RX_CTL
+ *         open on bus 3 is taken.  An IOmcu before it refuses that ENABLE with
+ *         LINK_NACK_BAD_VALUE; the panel asks an IOmcu of this minor or later
+ *         only (rx_pass_link.c). */
+#define LINK_MINOR_RX_PASS_CRSF 60u
+
 /** @brief Bit 8 of RX_CTL's write register BUS (since 4.59), with the bus SUMD
  *         or CRSF in the low byte: the IOmcu decodes the frames, RX_FRAME and
  *         RX_FRAW hold the newest, and no block is stored for RX_DATA.  With
@@ -205,8 +211,8 @@ typedef enum {
  * @brief The RX_PASS page (0x4B, since 4.55): a bus receiver's channels on the
  *        PWM outputs.
  *
- * The IOmcu decodes the bytes of the line RX_CTL holds (S.BUS, SUMD, and PPM
- * since 4.58) and
+ * The IOmcu decodes the bytes of the line RX_CTL holds (S.BUS, SUMD, PPM since
+ * 4.58 and CRSF since 4.60) and
  * commands the bank's channels from the receiver's channels, in the pass that
  * takes the bytes.  Registers 0 to 8 are read only
  * (LINK_NACK_READ_ONLY).  A write window lies inside registers 9 to 25: ENABLE

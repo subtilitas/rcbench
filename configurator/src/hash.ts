@@ -46,6 +46,8 @@ const TOKENS: ReadonlyArray<readonly [string, keyof Options, string]> = [
   ['inanode', 'inaSource', 'node'],
   ['pndisplay', 'pnodeBoard', 'es3c28p'],
   ['pnround', 'pnodeBoard', 'ws185'],
+  ['pnws169', 'pnodeBoard', 'ws169'],
+  ['anws169', 'anodeBoard', 'ws169a'],
 ];
 
 /** Resistance as a token: "470r", "1k", "4k7". */

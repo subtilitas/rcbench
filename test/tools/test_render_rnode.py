@@ -35,7 +35,8 @@ def renderer(tmp_path_factory):
 def images(renderer, tmp_path, monkeypatch, capsys):
     """A scratch image folder holding the English render of one scene."""
     monkeypatch.setattr(rt, "build", lambda tmp, sources, name: renderer)
-    assert run(monkeypatch, NAME, "--lang", "en", "--dir", str(tmp_path)) == 0
+    assert run(monkeypatch, NAME, "--lang", "en", "--board", "ws185",
+               "--dir", str(tmp_path)) == 0
     assert f"wrote {tmp_path / PNG}" in capsys.readouterr().out
     return tmp_path
 
@@ -48,8 +49,8 @@ def run(monkeypatch, *args):
 
 def check(monkeypatch, images):
     """Run --check on the one image of the scratch folder."""
-    return run(monkeypatch, NAME, "--lang", "en", "--dir", str(images),
-               "--check")
+    return run(monkeypatch, NAME, "--lang", "en", "--board", "ws185",
+               "--dir", str(images), "--check")
 
 
 def test_a_written_image_passes_the_check(images, monkeypatch, capsys):
@@ -101,7 +102,8 @@ def test_a_missing_image_fails(images, monkeypatch, capsys):
 
 def test_the_german_image_goes_into_the_de_folder(images, monkeypatch):
     """German renders are written under de/."""
-    assert run(monkeypatch, NAME, "--lang", "de", "--dir", str(images)) == 0
+    assert run(monkeypatch, NAME, "--lang", "de", "--board", "ws185",
+               "--dir", str(images)) == 0
     assert (images / "de" / PNG).is_file()
 
 
@@ -115,18 +117,30 @@ def test_an_unknown_name_stops_the_tool(renderer, monkeypatch):
 
 def test_an_output_file_takes_one_scene_and_one_language(
         renderer, monkeypatch, tmp_path):
-    """--output needs one language; with it the file is written."""
+    """--output needs one language and one board; with both it writes."""
     monkeypatch.setattr(rt, "build", lambda tmp, sources, name: renderer)
     with pytest.raises(SystemExit):
-        run(monkeypatch, NAME, "-o", str(tmp_path / "x.png"))
-    assert run(monkeypatch, NAME, "--lang", "de", "-o",
+        run(monkeypatch, NAME, "--board", "ws185", "-o",
+            str(tmp_path / "x.png"))
+    with pytest.raises(SystemExit):
+        run(monkeypatch, NAME, "--lang", "de", "-o", str(tmp_path / "x.png"))
+    assert run(monkeypatch, NAME, "--lang", "de", "--board", "ws185", "-o",
                str(tmp_path / "x.png")) == 0
     assert (tmp_path / "x.png").is_file()
 
 
 def test_every_scene_has_its_two_committed_images():
-    """docs/img holds the scenes in English and in German."""
-    for name in rt.SCENES:
-        for sub in rt.LANGS.values():
-            path = rt.REPO / "docs" / "img" / sub / f"{rt.PREFIX}-{name}.png"
-            assert path.is_file(), path
+    """docs/img holds each board's scenes in English and in German."""
+    for prefix, _, scenes in rt.BOARDS.values():
+        for name in scenes:
+            for sub in rt.LANGS.values():
+                path = rt.REPO / "docs" / "img" / sub / f"{prefix}-{name}.png"
+                assert path.is_file(), path
+
+
+def test_the_battery_page_is_the_169s_alone():
+    """The 1.69 renders SETUP's BATTERY; the 1.85 has no such page."""
+    prefix, frame, scenes = rt.BOARDS["ws169"]
+    assert (prefix, frame) == ("ws169", "rect")
+    assert "setup-battery" in scenes
+    assert "setup-battery" not in rt.BOARDS["ws185"][2]

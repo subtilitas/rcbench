@@ -529,6 +529,7 @@ to the same roles for every board an image is built for):
 | C6-Zero (1) | 2 `rcbench-node-pwr`, 3 `rcbench-node-bal` | POWER NODE, BALANCE NODE |
 | ES3C28P (2) | 4 `rcbench-node-display` | POWER NODE alone: no list |
 | 1.85 (3) | 6 `rcbench-node-ws185` | POWER NODE, ANGLE NODE |
+| 1.69 (5) | 8 `rcbench-node-ws169` | POWER NODE, ANGLE NODE |
 | C6-1.47 (4), [discontinued](Nodes.md#the-discontinued-c6-147-node) | 7, older releases | POWER NODE, ANGLE NODE |
 
 - A tap without a list says why on the band: `NODE NOT LINKED: ITS
@@ -551,8 +552,8 @@ to the same roles for every board an image is built for):
 - The update image follows the image kind, not the role
   ([Building and flashing](Nodes.md#building-and-flashing)). UPDATES has
   no row for a node in the ANGLE role: switched to POWER, the 1.85
-  takes its image on POWER NODE's row, which reads 1.85 NODE FIRMWARE for
-  it.
+  and the 1.69 take their image on POWER NODE's row, which reads 1.85 NODE
+  FIRMWARE and 1.69 NODE FIRMWARE for them.
 
 ### The packets
 

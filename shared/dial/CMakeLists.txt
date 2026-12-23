@@ -11,7 +11,8 @@
 # builders of dial_scene.c.  nui_frame.c, nui_draw.c and nui_build.c are
 # the touch nodes' bench-style screens: the band, buttons, lists, popup
 # lists, keys and cards on the Waveshare ESP32-S3-Touch-LCD-1.85's round
-# 360 x 360 glass, and the finger's gesture on them.
+# 360 x 360 glass and the Waveshare ESP32-S3-Touch-LCD-1.69's 280 x 240
+# frame with rounded corners, and the finger's gesture on them.
 set(SRCS dial_scene.c dial_draw.c dial_text.c dial_rings.c dial_button.c
          dk518_boot.c dk518_draw.c nui_frame.c nui_draw.c nui_build.c)
 

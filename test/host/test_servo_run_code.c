@@ -27,7 +27,7 @@ static int repeats(const servo_run_code_t *c, int n)
 
 TEST_CASE(every_reason_has_a_code)
 {
-    servo_run_code_t c[64];
+    servo_run_code_t c[64] = { SERVO_RUN_C_NONE };
     CHECK(SERVO_TEST_AB_COUNT <= 64);
     for (int i = 0; i < (int)SERVO_TEST_AB_COUNT; ++i) {
         c[i] = svs_code_abort((servo_test_abort_t)i, true);

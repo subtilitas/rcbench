@@ -42,6 +42,15 @@ typedef struct {
  */
 rxbus_t *rxbus_crsf_init(rxbus_crsf_t *s);
 
+/**
+ * @brief The next channels frame among the bytes held on a line that has gone
+ *        idle (crsf_decode_idle()); a link report on the way is taken.
+ * @param s   The bus.
+ * @param out Receives the frame.
+ * @return true for a frame; false when no byte is held any more.
+ */
+bool rxbus_crsf_idle(rxbus_crsf_t *s, rxbus_frame_t *out);
+
 #ifdef __cplusplus
 }
 #endif
