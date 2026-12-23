@@ -218,6 +218,9 @@ gfx_rect_t pb_check_rect(int i);
  *         nothing yet: its place is the servo's run.
  *  @param i From 0.  @return It. */
 gfx_rect_t pb_end_row(int i);
+/** @brief How many positions the batch's run takes that have a servo and no
+ *         result.  @return It. */
+unsigned pb_still_open(void);
 /** @brief A control tapped.  @param p It.  @return false for another's. */
 bool pb_act(const plane_part_t *p);
 /** @brief A control's words, for the drawing and the M5Stack Dial.

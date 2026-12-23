@@ -477,7 +477,8 @@ void pb_go_on(void)
     case PLANE_STEP_LOOK:   ok = plane_batch_look_on(&pb.b); break;
     case PLANE_STEP_PLUG:   ok = plane_batch_plugged(&pb.b, pb.plug); break;
     case PLANE_STEP_SIDE:   ok = plane_batch_laid(&pb.b); break;
-    case PLANE_STEP_RESULT: ok = plane_batch_next(&pb.b); break;
+    case PLANE_STEP_RESULT:
+    case PLANE_STEP_END:    ok = plane_batch_next(&pb.b); break;
     default:                break;
     }
     if (ok) {

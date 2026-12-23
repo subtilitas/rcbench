@@ -5521,6 +5521,15 @@ UI_TEXT(PB_COUNTS_SEARCH, 0,
 UI_TEXT(PB_HV_WHY, 94,
     "%u.%uV: ONLY A SERVO MADE FOR HIGH VOLTAGE (HV) TAKES MORE THAN 6.0V",
     "%u.%uV: ÜBER 6.0V NUR MIT EINEM SERVO FÜR HOCHVOLT (HV)")
+UI_TEXT(PB_RUN_IT, 0,
+    "RUN",
+    "LAUF")
+UI_TEXT(PB_CONTINUE_ON, 0,
+    "CONTINUE",
+    "FORTSETZEN")
+UI_TEXT(PB_STILL_OPEN, 0,
+    "BATCH %03u: %u STILL OPEN",
+    "SERIE %03u: %u NOCH OFFEN")
 UI_TEXT(PB_DONE, 0,
     "THE BATCH IS DONE",
     "DIE SERIE IST FERTIG")
@@ -6052,8 +6061,8 @@ UI_TEXT(HG_PB_REPEAT, 0,
     "The same servo again. After STOP or a fail it is centered first.",
     "Das Servo nochmal. Nach STOP oder Fehler fährt es erst zur Mitte.")
 UI_TEXT(HG_PB_END, 0,
-    "This servo once more. DONE closes the batch; the results stay on the card.",
-    "Dieses Servo nochmal. FERTIG schließt die Serie; die Ergebnisse bleiben auf der Karte.")
+    "This servo once more, or for the first time. DONE closes the batch; the results stay on the card.",
+    "Dieses Servo nochmal oder zum ersten Mal. FERTIG schließt die Serie; die Ergebnisse bleiben auf der Karte.")
 UI_TEXT(HG_PL_T_ART, 0,
     "PLANE: THE DRAWING",
     "MODELL: DIE ZEICHNUNG")

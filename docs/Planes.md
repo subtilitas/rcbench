@@ -193,7 +193,8 @@ the center again before its next GO. Nothing starts without a 2s hold.
 | FAIL, red | the servo or its linkage failed; the card says what happened and what to check |
 | FREE, green | SEARCH ONLY: no end binds |
 | BINDS, amber | SEARCH ONLY: the pulses at which the servo binds |
-| STOPPED, ENDED BY AN ERROR, NOTHING WRITTEN, amber | no result; the position comes again at the end |
+| ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
+| STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
 
 AT REST is the current of every servo plugged in with the supply on and no
 pulse, measured before each run. Above 200mA it is shown in amber. The 200mA are
@@ -216,7 +217,8 @@ node measures by gravity.
 ![The list at the end](img/plane-batch-end.png)
 
 The list names each position with its result and its throws, its ends or its
-reason. REPEAT runs one servo again.
+reason. REPEAT runs one servo again. While a position is open, the page counts
+the open ones in amber: RUN is for one of them, CONTINUE for the next one.
 
 The results are on the card after every servo: `plane.csv` holds the batch's
 number and each position's result, `batch_NNN.csv` beside it a line per servo

@@ -151,8 +151,24 @@ gfx_rect_t pb_end_row(int i)
                          PL_Y + 40 + (i % PB_END_ROWS) * 48, w, 46);
 }
 
-/** @brief The END: a REPEAT on each row that takes part.  The row itself
- *         takes no tap. */
+unsigned pb_still_open(void)
+{
+    const plane_t *p = plane_ctl_plane();
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(p, keys);
+    unsigned open = 0u;
+    for (size_t i = 0u; i < n; ++i) {
+        const plane_pos_t *pos = &p->pos[keys[i]];
+        open += (pos->servo[0] != '\0' && pos->state == (uint8_t)PLANE_OPEN
+                 && plane_batch_takes(p, keys[i], (plane_run_t)p->run))
+                    ? 1u : 0u;
+    }
+    return open;
+}
+
+/** @brief The END: REPEAT, or RUN where there is no result, on each row that
+ *         takes part.  The row itself takes no tap.  CONTINUE while a
+ *         position is open and the results are on the card. */
 static void end_parts(list_t *l)
 {
     const plane_t *p = plane_ctl_plane();
@@ -169,6 +185,10 @@ static void end_parts(list_t *l)
     }
     if (pb.failed != (uint8_t)PLANE_ST_OK) {
         add(l, PLANE_C_SAVE_AGAIN, 0, ui_footer_rect(UI_FOOTER_HOLD));
+    } else if (pb_still_open() > 0u) {
+        add(l, PLANE_C_DONE, 0, ui_footer_rect(UI_FOOTER_HOLD));
+        add(l, PLANE_C_GO_ON, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
+        return;
     }
     add(l, PLANE_C_DONE, 0, ui_footer_rect(UI_FOOTER_SETTINGS));
 }
@@ -251,6 +271,7 @@ static const char *go_on_text(char *buf, size_t n)
     case PLANE_STEP_PLUG: return TR(PB_PLUGGED);
     case PLANE_STEP_SIDE: return pb.b.side ? TR(PB_UPRIGHT) : TR(PB_LIES);
     case PLANE_STEP_LOOK: return TR(PB_LOOKED);
+    case PLANE_STEP_END:  return TR(PB_CONTINUE_ON);
     default:              return next_text(buf, n);
     }
 }
@@ -289,6 +310,16 @@ static const char *arg_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
     }
 }
 
+/** @brief Whether the batch has run a position. */
+static bool has_result(plane_key_t key)
+{
+    if (key >= PLANE_KEYS) {
+        return false;
+    }
+    const uint8_t s = plane_ctl_plane()->pos[key].state;
+    return s != (uint8_t)PLANE_OPEN && s != (uint8_t)PLANE_SKIPPED;
+}
+
 const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
 {
     switch (id) {
@@ -301,7 +332,8 @@ const char *pb_label(plane_ctl_id_t id, int arg, char *buf, size_t n)
                : pb.b.all ? TR(PB_HOLD_CENTER) : TR(PB_HOLD_ONE);
     case PLANE_C_REPEAT:     return TR(PB_REPEAT);
     case PLANE_C_SKIP:       return TR(PB_SKIP);
-    case PLANE_C_AGAIN:      return TR(PB_REPEAT);
+    case PLANE_C_AGAIN:
+        return has_result((plane_key_t)arg) ? TR(PB_REPEAT) : TR(PB_RUN_IT);
     case PLANE_C_GO_ON:      return go_on_text(buf, n);
     case PLANE_C_TAKE:       return TR(PB_TAKE);
     case PLANE_C_END_RUN:    return TR(PB_END_RUN);

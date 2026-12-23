@@ -224,7 +224,7 @@ static void rows_ok(bool ready)
     pb.set = true;
     row_ok(TR(PL_PORT), "P2");
     row_ok(TR(PB_L_CARD), TR(SET_SAVED));
-    if (ready) {
+    if (ready && plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
         row_ok(TR(PL_ANGLES_ONE), "20.0° / 12.0°");
         row_ok(TR(RDY_ANGLE), "0.3°");
     }
@@ -327,13 +327,19 @@ static void pose_step(const char *what)
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
         pb.failed = (uint8_t)PLANE_ST_FULL;
-        pb.row[1].bad = pb.row[2].bad = true;
+        pb.row[1].bad = true;
         (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                        TR(PB_T_NOT_SAVED));
         (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
                        pl_store_text(PLANE_ST_FULL));
+    } else if (strcmp(what, "no-goals") == 0) {
+        b->step = (uint8_t)PLANE_STEP_READY;
+        rows_ok(true);
+        pb.row[2].bad = true;
         (void)snprintf(pb.row[2].value, sizeof(pb.row[2].value), "%s",
                        TR(PB_T_NOT_SET));
+        (void)snprintf(pb.row[2].why, sizeof(pb.row[2].why), "%s",
+                       TR(PB_NO_GOALS));
     } else if (strcmp(what, "refused") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);

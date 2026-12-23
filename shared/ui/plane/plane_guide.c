@@ -131,7 +131,9 @@ static void page_step(ui_help_page_t *p)
         p->side = UI_HELP_DOCK_RIGHT;
         for (int k = 0; k < (int)PLANE_KEYS && p->count == 0u; ++k) {
             if (!gfx_rect_empty(plane_screen_part(PLANE_C_AGAIN, k))) {
-                item(p, TR(PB_REPEAT), TX_HG_PB_END, PLANE_C_AGAIN, k);
+                char buf[8];
+                item(p, pb_label(PLANE_C_AGAIN, k, buf, sizeof(buf)),
+                     TX_HG_PB_END, PLANE_C_AGAIN, k);
             }
         }
         return;

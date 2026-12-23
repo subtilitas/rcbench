@@ -562,6 +562,123 @@ TEST_CASE(a_test_names_a_voltage_past_a_standard_servos)
     bp_down();
 }
 
+/* Each run asks for what it needs and for nothing else: no throws are set
+ * and no angle node answers. */
+static void without_angles(plane_run_t run, bool writes, bool pd)
+{
+    bp_up_on(pd);
+    bp.node_ok = false;
+    bp_open();
+    CHECK_EQ(plane_set_goals(plane_ctl_edit(), PLANE_G_AILERONS, NULL),
+             PLANE_OK);
+    bp_start(run, writes);
+    if (pd) {                       /* its meter watches PORT 1 alone */
+        bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+        bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+    }
+    bp_center();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
+}
+
+/* Whether READY names something by a label. */
+static bool names(const char *label)
+{
+    for (unsigned i = 0u; i < pb.rows; ++i) {
+        if (strcmp(pb.row[i].label, label) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+TEST_CASE(limit_run_and_test_ask_for_no_throws_and_no_node)
+{
+    static const struct {
+        plane_run_t run;
+        bool        writes, pd;
+    } k_run[] = {
+        { PLANE_RUN_LIMIT_RUN, false, false },
+        { PLANE_RUN_LIMIT_RUN, true, false },
+        { PLANE_RUN_TEST, false, true },
+    };
+    for (size_t i = 0u; i < sizeof(k_run) / sizeof(k_run[0]); ++i) {
+        without_angles(k_run[i].run, k_run[i].writes, k_run[i].pd);
+        CHECK(bp_ready());
+        CHECK(!names(TR(PL_ANGLES_ONE)));
+        CHECK(!names(TR(RDY_ANGLE)));
+        bp_go();
+        CHECK_EQ(pb.b.step, PLANE_STEP_RUNNING);
+        CHECK(pb_driven());
+        bp_down();
+    }
+}
+
+TEST_CASE(rudder_auto_needs_the_throws_and_the_node)
+{
+    static const plane_goals_t g = { { 200u, 180u }, 5u, 5u, 0u };
+    without_angles(PLANE_RUN_RUDDER_AUTO, true, false);
+    bp_ms(3000u);
+    CHECK(!pb_ready());
+    CHECK(names(TR(PL_ANGLES_ONE)));
+    CHECK_EQ(plane_set_goals(plane_ctl_edit(), PLANE_G_AILERONS, &g),
+             PLANE_OK);
+    bp_ms(3000u);
+    CHECK(!pb_ready());             /* no node */
+    bp.node_ok = true;
+    bp_clip(PLANE_K_AILERON_L1);
+    CHECK(bp_ready());
+    bp_down();
+}
+
+/* The banner of a result, as drawn. */
+static gfx_color_t banner(plane_ended_t e)
+{
+    pb.b.ended = (uint8_t)e;
+    ++pl_v.rev;                     /* a page is drawn once a change */
+    scr->render(&cv, 0);
+    return cv.pixels[(PL_Y + 70) * cv.stride + PL_RX + 13];
+}
+
+/* The END with positions open: it says so, goes on with them, and an open
+ * one is run, not repeated.  Nothing starts by it. */
+TEST_CASE(an_end_with_open_positions_goes_on_with_them)
+{
+    char a[48], b[48];
+    to_ready(PLANE_RUN_LIMIT_RUN, false);
+    bp_go();
+    CHECK(bp_run_out());
+    CHECK_EQ(banner(PLANE_ENDED_FAIL), UI_DANGER);
+    CHECK_EQ(banner(PLANE_ENDED_ERROR), UI_DANGER);
+    CHECK_EQ(banner(PLANE_ENDED_STOP), UI_WARN);
+    CHECK_EQ(banner(PLANE_ENDED_FREE), UI_OK);
+    bp_tap(PLANE_C_GO_ON, 0);
+    for (int i = 0; i < 6 && pb.b.step != (uint8_t)PLANE_STEP_END; ++i) {
+        bp_tap(PLANE_C_SKIP, 0);
+        bp_ms(500u);
+    }
+    CHECK_EQ(pb.b.step, PLANE_STEP_END);
+    CHECK_EQ(pb_still_open(), 0u);
+    CHECK(bp_shows(PLANE_C_DONE, 0));
+    CHECK(!bp_shows(PLANE_C_GO_ON, 0));
+    bp_page();
+    CHECK_EQ(plane_set_result(plane_ctl_edit(), PLANE_K_AILERON_R1,
+                              PLANE_OPEN, ""), PLANE_OK);
+    CHECK_EQ(pb_still_open(), 1u);
+    CHECK(bp_shows(PLANE_C_DONE, 0));
+    CHECK(bp_shows(PLANE_C_GO_ON, 0));
+    bp_page();
+    CHECK(strcmp(pb_label(PLANE_C_AGAIN, PLANE_K_AILERON_L1, a, sizeof(a)),
+                 TR(PB_REPEAT)) == 0);
+    CHECK(strcmp(pb_label(PLANE_C_AGAIN, PLANE_K_AILERON_R1, b, sizeof(b)),
+                 TR(PB_RUN_IT)) == 0);
+    bp_tap(PLANE_C_GO_ON, 0);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    bp_all_off("CONTINUE");
+    bp_down();
+}
+
 int main(void)
 {
     RUN(a_hold_let_go_early_or_slid_off_starts_nothing);
@@ -577,5 +694,8 @@ int main(void)
     RUN(a_power_loss_costs_at_most_the_run_under_way);
     RUN(a_power_loss_inside_a_save_leaves_one_whole_batch);
     RUN(a_test_names_a_voltage_past_a_standard_servos);
+    RUN(limit_run_and_test_ask_for_no_throws_and_no_node);
+    RUN(rudder_auto_needs_the_throws_and_the_node);
+    RUN(an_end_with_open_positions_goes_on_with_them);
     return test_summary("plane_batch_ways");
 }

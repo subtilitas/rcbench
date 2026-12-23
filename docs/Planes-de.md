@@ -202,7 +202,8 @@ Mitte. Ohne 2s Halten startet nichts.
 | FEHLER, rot | das Servo oder seine Anlenkung hat nicht bestanden; die Karte sagt, was war und was zu prüfen ist |
 | FREI, grün | NUR SUCHEN: kein Ende blockiert |
 | BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert |
-| GESTOPPT, DURCH FEHLER BEENDET, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
+| DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
+| GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
 
 IN RUHE ist der Strom aller gesteckten Servos bei eingeschalteter Versorgung
 ohne Puls, gemessen vor jedem Lauf. Über 200mA steht er in Gelb. Die 200mA sind
@@ -225,7 +226,9 @@ Seite: Das Winkelmodul misst über die Schwerkraft.
 ![Die Liste am Ende](img/de/plane-batch-end.png)
 
 Die Liste nennt jede Position mit ihrem Ergebnis und ihren Ausschlägen, ihren
-Enden oder ihrem Grund. WIEDERHOLEN lässt ein Servo nochmal laufen.
+Enden oder ihrem Grund. WIEDERHOLEN lässt ein Servo nochmal laufen. Solange
+Positionen offen sind, zählt die Seite sie in Gelb: LAUF ist für eine davon,
+FORTSETZEN für die nächste.
 
 Nach jedem Servo sind die Ergebnisse auf der Karte: `plane.csv` hält die Nummer
 der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je

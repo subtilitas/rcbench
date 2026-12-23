@@ -523,7 +523,9 @@ static void draw_result(gfx_canvas_t *c)
     const plane_ended_t e = (plane_ended_t)pb.b.ended;
     const gfx_color_t fill = (e == PLANE_ENDED_PASS || e == PLANE_ENDED_FREE)
                                  ? UI_OK
-                             : e == PLANE_ENDED_FAIL ? UI_DANGER : UI_WARN;
+                             : (e == PLANE_ENDED_FAIL
+                                || e == PLANE_ENDED_ERROR)
+                                 ? UI_DANGER : UI_WARN;
     draw_head(c, "", UI_TEXT);
     const gfx_rect_t r = gfx_rect_make(CX, PL_Y + 68, CW, 52);
     gfx_fill_rect(c, r.x, r.y, r.w, r.h, fill);
@@ -689,7 +691,11 @@ static void draw_end(gfx_canvas_t *c)
                                        box.h - 16));
     }
     char head[96];
-    line_at(c, PL_X + 4, PL_Y + 6, 320, TR(PB_DONE), UI_FONT_BODY, UI_ACCENT);
+    const unsigned open = pb_still_open();
+    (void)snprintf(head, sizeof(head), TR(PB_STILL_OPEN), (unsigned)p->batch,
+                   open);
+    line_at(c, PL_X + 4, PL_Y + 6, 320, open > 0u ? head : TR(PB_DONE),
+            UI_FONT_BODY, open > 0u ? UI_WARN : UI_ACCENT);
     if (p->run == (uint8_t)PLANE_RUN_LIMIT_RUN
         && !plane_ctl_batch()->writes) {
         (void)snprintf(head, sizeof(head), TR(PB_COUNTS_SEARCH),
@@ -724,7 +730,9 @@ void pb_draw_batch(gfx_canvas_t *c)
     if (pb.b.step == (uint8_t)PLANE_STEP_END) {
         draw_end(c);
         button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
-        pl_button(c, PLANE_C_DONE, 0, TR(PL_DONE), true, true);
+        const bool on = !gfx_rect_empty(pl_rect(PLANE_C_GO_ON, 0));
+        button(c, PLANE_C_GO_ON, 0, true, true);
+        pl_button(c, PLANE_C_DONE, 0, TR(PL_DONE), true, !on);
         return;
     }
     /* The row before the first servo is about all of them. */
