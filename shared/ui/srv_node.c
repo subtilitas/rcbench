@@ -473,6 +473,13 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
     const bool pw_off = c->wr_op == RCNODE_OP_SRV_POWER && c->wr_src == 0u;
     if (c->b.wr == BLEU_WR_OK) {
         srv_node_off_took(c, now_ms);
+        if (c->wr_op == RCNODE_OP_SRV_STOP || c->wr_op == RCNODE_OP_SRV_SAFE) {
+            /* It took a write's time as an OFF does: the KEEPALIVE has its
+             * turn again.  Only one taken: a STOP or SAFE that fails goes
+             * again and again, and with it the KEEPALIVE would take every
+             * turn of the OFFs. */
+            c->ka_off = false;
+        }
         if (c->wr_op == RCNODE_OP_LANG) {
             c->lang_sent = true;
             c->lang_was = c->lang_wr;

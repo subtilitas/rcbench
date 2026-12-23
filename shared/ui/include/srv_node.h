@@ -377,7 +377,8 @@ typedef struct {
     uint8_t      wr_op;      /**< the write in flight, 0 none */
     bool         ka_any;     /**< a KEEPALIVE went on this link */
     uint32_t     t_ka;       /**< when the last one went */
-    bool         ka_off;     /**< one went since the last OFF, with an OFF owed */
+    bool         ka_off;     /**< one went with an OFF owed, and since then no OFF was
+                                sent and no STOP or SAFE taken */
     bool         ka_stop_last; /**< the last one carried RCNODE_KA_STOP */
     uint32_t     kas;        /**< KEEPALIVEs handed to the central */
     uint32_t     ka_stops;   /**< of them with RCNODE_KA_STOP */
