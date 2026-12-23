@@ -1462,12 +1462,22 @@ rcbench_suite(servo_run_api)
 target_sources(test_servo_run_api PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_api PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
-foreach(suite servo_run_ask servo_run_center servo_run_code servo_run_family)
-    rcbench_suite(${suite})
-    target_sources(test_${suite} PRIVATE servo_run_probe.c)
-    target_include_directories(test_${suite} PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
-endforeach()
+rcbench_suite(servo_run_ask)
+target_sources(test_servo_run_ask PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_ask PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_center)
+target_sources(test_servo_run_center PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_center PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_code)
+target_sources(test_servo_run_code PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_code PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_family)
+target_sources(test_servo_run_family PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_family PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 rcbench_suite(servo_run_carrier)
 target_sources(test_servo_run_carrier PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_carrier PRIVATE

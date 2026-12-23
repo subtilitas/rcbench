@@ -294,14 +294,14 @@
  *
  * Uses: \ref shared/mstime.
  *
- * Used by: \ref firmware/panel, \ref shared/outputs, \ref shared/plane, \ref shared/sense, \ref shared/ui.
+ * Used by: \ref firmware/panel, \ref shared/outputs, \ref shared/plane, \ref shared/sense, \ref shared/settings, \ref shared/ui.
  */
 
 /**
  * @dir shared/settings
  * @brief The panel's settings: a typed schema, persistence, the settings file and the backups on the card.
  *
- * Uses: \ref shared/files, \ref shared/link, \ref shared/outputs.
+ * Uses: \ref shared/files, \ref shared/link, \ref shared/outputs, \ref shared/servo.
  *
  * Used by: \ref firmware/panel, \ref firmware/panel/components/settings_nvs, \ref shared/ui.
  */

@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN and RUDDER AUTO with a Hitec servo: a run stopped with its own STOP during a write
+  gives the port back once the write is done. The session stayed on the port, and ARM was
+  refused until LEAVE on the HITEC page.
 - The IOmcu's trace build (`SENSE_TRACE`, in no release) holds 2048 samples in its ring in place
   of 4096, 1.95s: the larger ring no longer fits beside the program in the RAM.
 - LIMIT RUN and RUDDER AUTO: a run stopped while the servo programmer enters or reads ends

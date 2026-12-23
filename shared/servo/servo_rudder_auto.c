@@ -45,12 +45,7 @@ bool servo_rauto_running(const servo_rauto_t *r)
     return r != NULL && r->state == SERVO_RAUTO_RUNNING;
 }
 
-/**
- * @brief The phases that hold the programmer.
- * @param ph The phase.
- * @return true for READ, ASK_SERVO, CONNECT, WRITE and LEAVE.
- */
-static bool prog_phase(servo_rauto_phase_t ph)
+bool rauto_prog_phase(servo_rauto_phase_t ph)
 {
     return ph == SERVO_RAUTO_PH_READ || ph == SERVO_RAUTO_PH_CONNECT
         || ph == SERVO_RAUTO_PH_WRITE || ph == SERVO_RAUTO_PH_LEAVE
@@ -74,12 +69,12 @@ bool servo_rauto_switching(const servo_rauto_t *r)
 {
     return servo_rauto_running(r)
         && ((r->phase == SERVO_RAUTO_PH_SAFE && r->safe_asked)
-            || prog_phase(r->phase) || r->phase == SERVO_RAUTO_PH_ARM);
+            || rauto_prog_phase(r->phase) || r->phase == SERVO_RAUTO_PH_ARM);
 }
 
 bool servo_rauto_programming(const servo_rauto_t *r)
 {
-    return servo_rauto_running(r) && prog_phase(r->phase);
+    return servo_rauto_running(r) && rauto_prog_phase(r->phase);
 }
 
 bool servo_rauto_wrote(const servo_rauto_t *r)
@@ -228,24 +223,12 @@ void rauto_end(servo_rauto_t *r, servo_rauto_verdict_t v,
     finish(r, v, why, now_ms);
 }
 
-/**
- * @brief End the run as FAIL.
- * @param r      Run state.
- * @param why    Reason.
- * @param now_ms Time, ms.
- */
-static void fail(servo_rauto_t *r, servo_rauto_why_t why, uint32_t now_ms)
+void rauto_fail(servo_rauto_t *r, servo_rauto_why_t why, uint32_t now_ms)
 {
     finish(r, SERVO_RAUTO_FAIL, why, now_ms);
 }
 
-/**
- * @brief End the run as ABORTED.
- * @param r      Run state.
- * @param why    Reason.
- * @param now_ms Time, ms.
- */
-static void abort_why(servo_rauto_t *r, servo_rauto_why_t why,
+void rauto_abort_why(servo_rauto_t *r, servo_rauto_why_t why,
                       uint32_t now_ms)
 {
     finish(r, SERVO_RAUTO_ABORTED, why, now_ms);
@@ -258,7 +241,7 @@ void servo_rauto_abort(servo_rauto_t *r, servo_test_abort_t why,
         return;
     }
     r->test_why = why;
-    abort_why(r, SERVO_RAUTO_WHY_TEST, now_ms);
+    rauto_abort_why(r, SERVO_RAUTO_WHY_TEST, now_ms);
 }
 
 void servo_rauto_supply_changed(servo_rauto_t *r, uint32_t now_ms)
@@ -266,7 +249,7 @@ void servo_rauto_supply_changed(servo_rauto_t *r, uint32_t now_ms)
     if (!servo_rauto_running(r)) {
         return;
     }
-    abort_why(r, SERVO_RAUTO_WHY_SUPPLY, now_ms);
+    rauto_abort_why(r, SERVO_RAUTO_WHY_SUPPLY, now_ms);
 }
 
 /* ------------------------------------------------------------ the steps */
@@ -276,14 +259,7 @@ void rauto_pass(servo_rauto_t *r, uint32_t now_ms)
     rauto_command(r, SERVO_RAUTO_PH_RETURN, r->cfg.center_us, now_ms);
 }
 
-/**
- * @brief A session next: the servo to PULSE CENTER by the ramp, SAFE asked
- *        once it was held there for SERVO_LIMRUN_RETURN_MS
- *        (servo_rauto_step()).
- * @param r      Run state.
- * @param now_ms Time, ms.
- */
-static void go_safe(servo_rauto_t *r, uint32_t now_ms)
+void rauto_go_safe(servo_rauto_t *r, uint32_t now_ms)
 {
     r->phase      = SERVO_RAUTO_PH_SAFE;
     r->phase_ms   = now_ms;
@@ -462,7 +438,7 @@ static bool capped_ok(servo_rauto_t *r, int g, uint8_t s, uint16_t next,
                               r->first_deg[s], next)) {
         return true;
     }
-    fail(r, SERVO_RAUTO_WHY_CAP, now_ms);
+    rauto_fail(r, SERVO_RAUTO_WHY_CAP, now_ms);
     return false;
 }
 
@@ -477,7 +453,7 @@ static bool capped_ok(servo_rauto_t *r, int g, uint8_t s, uint16_t next,
 static void plan_write(servo_rauto_t *r, uint8_t s, float ms, uint32_t now_ms)
 {
     if (r->writes[s] >= SERVO_RAUTO_WRITES_MAX) {
-        fail(r, SERVO_RAUTO_WHY_WRITE_CAP, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_WRITE_CAP, now_ms);
         return;
     }
     int g = reg_of(r, s);
@@ -496,7 +472,7 @@ static void plan_write(servo_rauto_t *r, uint8_t s, float ms, uint32_t now_ms)
         can = next_value(r, g, ms, r->goal_deg[s], &next);
     }
     if (!can) {
-        fail(r, SERVO_RAUTO_WHY_LIMIT, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_LIMIT, now_ms);
         return;
     }
     if (!capped_ok(r, g, s, next, now_ms)) {
@@ -521,7 +497,7 @@ static void plan_write(servo_rauto_t *r, uint8_t s, float ms, uint32_t now_ms)
         r->eff_due = true;
     }
     r->side = s;
-    go_safe(r, now_ms);
+    rauto_go_safe(r, now_ms);
 }
 
 /**
@@ -550,12 +526,12 @@ static bool judge_map(servo_rauto_t *r, float ms, bool within,
         return true;
     }
     if (half > 0.0f && d <= -half) {
-        fail(r, SERVO_RAUTO_WHY_MAPPING, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_MAPPING, now_ms);
         return false;
     }
     /* It stayed.  A second time: neither register moved the side. */
     if (r->map_tries >= 2u) {
-        fail(r, SERVO_RAUTO_WHY_NO_EFFECT, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_NO_EFFECT, now_ms);
         return false;
     }
     /* The register is found on the run's first writes of a side: no cap
@@ -563,7 +539,7 @@ static bool judge_map(servo_rauto_t *r, float ms, bool within,
     const int g = 1 - (int)r->map_reg;
     uint16_t next = 0u;
     if (!next_value(r, g, ms, r->goal_deg[s], &next)) {
-        fail(r, SERVO_RAUTO_WHY_LIMIT, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_LIMIT, now_ms);
         return false;
     }
     if (!capped_ok(r, g, s, next, now_ms)) {
@@ -577,7 +553,7 @@ static bool judge_map(servo_rauto_t *r, float ms, bool within,
     r->map_tries  = 2u;
     r->map_before = ms;
     r->map_expect = expect(r, g, next, ms, r->goal_deg[s]);
-    go_safe(r, now_ms);
+    rauto_go_safe(r, now_ms);
     return false;
 }
 
@@ -607,7 +583,7 @@ static bool judge_effect(servo_rauto_t *r, float ms, bool within,
     }
     if (r->eff_writes[s] >= SERVO_RAUTO_NO_EFFECT_WRITES
         && big >= tol - RAUTO_EPS_DEG) {
-        fail(r, SERVO_RAUTO_WHY_NO_EFFECT, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_NO_EFFECT, now_ms);
         return false;
     }
     return true;
@@ -668,7 +644,7 @@ static bool assess(servo_rauto_t *r, float deg, float *ms, bool *within,
     record(r, *ms, *within);
     if (r->sign[s] != 0 && r->sign[s] == r->sign[1u - s]) {
         /* Both end pulses move the surface to the same side. */
-        fail(r, SERVO_RAUTO_WHY_MAPPING, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_MAPPING, now_ms);
         return false;
     }
     return true;
@@ -688,7 +664,7 @@ static void outside(servo_rauto_t *r, uint8_t s, float ms, uint32_t now_ms)
     if (r->sign[s] == 0 || !(ms > 0.0f)) {
         /* Too close to the zero to give the side a direction, or on the
          * other side of it. */
-        fail(r, SERVO_RAUTO_WHY_MAPPING, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_MAPPING, now_ms);
         return;
     }
     plan_write(r, s, ms, now_ms);
@@ -801,7 +777,7 @@ static void measure_step(servo_rauto_t *r, uint32_t now_ms,
             measured(r, rauto_at_side(r, r->side, in->angle_deg), now_ms);
         }
     } else if (due(now_ms, r->move_ms, servo_rauto_wait_ms(r))) {
-        fail(r, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
+        rauto_fail(r, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
     }
 }
 
@@ -820,7 +796,7 @@ static void first_step(servo_rauto_t *r, uint32_t now_ms,
     }
     if (!rauto_still(r, now_ms, in)) {
         if (due(now_ms, r->move_ms, servo_rauto_wait_ms(r))) {
-            fail(r, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
+            rauto_fail(r, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
         }
         return;
     }
@@ -915,7 +891,7 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
         rauto_command(r, SERVO_RAUTO_PH_FIRST, cfg->center_us, now_ms);
         return true;
     }
-    go_safe(r, now_ms);
+    rauto_go_safe(r, now_ms);
     return true;
 }
 
@@ -954,7 +930,7 @@ static void stalled(servo_rauto_t *r, uint32_t now_ms)
             return;
         }
     }
-    abort_why(r, SERVO_RAUTO_WHY_STALL, now_ms);
+    rauto_abort_why(r, SERVO_RAUTO_WHY_STALL, now_ms);
 }
 
 void servo_rauto_window(servo_rauto_t *r, const servo_test_win_t *w)
@@ -969,7 +945,7 @@ void servo_rauto_window(servo_rauto_t *r, const servo_test_win_t *w)
         || mag(w->min_ma) >= SERVO_LIMRUN_HARD_MA
         || mag(w->mean_ma) >= SERVO_LIMRUN_HARD_MA) {
         /* A clipped sample's true value is not known: as one past it. */
-        abort_why(r, SERVO_RAUTO_WHY_HARD, at);
+        rauto_abort_why(r, SERVO_RAUTO_WHY_HARD, at);
         return;
     }
     if (mag(w->mean_ma) > SERVO_LIMRUN_STALL_MA) {
@@ -1000,290 +976,11 @@ void servo_rauto_angle(servo_rauto_t *r, const servo_angle_in_t *a)
     if (!a->valid) {
         if (servo_gap_lost(&r->gap, a->taken_ms) == SERVO_GAP_TOO_SOON
             && !returning) {
-            abort_why(r, SERVO_RAUTO_WHY_ANGLE, a->taken_ms);
+            rauto_abort_why(r, SERVO_RAUTO_WHY_ANGLE, a->taken_ms);
         }
     } else if (servo_gap_back(&r->gap, a->taken_ms) == SERVO_GAP_TOO_LONG
                && !returning) {
-        abort_why(r, SERVO_RAUTO_WHY_ANGLE, a->taken_ms);
-    }
-}
-
-void servo_rauto_backup(servo_rauto_t *r, const char *name)
-{
-    if (r != NULL && r->read_once && name != NULL && name[0] != '\0') {
-        snprintf(r->servo.backup, sizeof(r->servo.backup), "%s", name);
-    }
-}
-
-/**
- * @brief Ask the programmer for LEAVE.
- * @param r      Run state.
- * @param now_ms Time, ms.
- */
-static void ask_leave(servo_rauto_t *r, uint32_t now_ms)
-{
-    r->phase      = SERVO_RAUTO_PH_LEAVE;
-    r->phase_ms   = now_ms;
-    r->pend.leave = true;
-}
-
-/**
- * @brief Whether any value differs from the servo's own.
- * @param r Run state.
- */
-static void mark_programmed(servo_rauto_t *r)
-{
-    r->programmed = r->programmed
-                    || r->cur[0] != r->servo.value[0]
-                    || r->cur[1] != r->servo.value[1]
-                    || memcmp(r->pulse_now, r->servo.pulse_dus,
-                              sizeof(r->pulse_now)) != 0;
-}
-
-/**
- * @brief The servo is read and is the one to write: the pulse write (KST)
- *        or LEAVE.
- * @param r      Run state.
- * @param now_ms Time, ms.
- */
-static void read_on(servo_rauto_t *r, uint32_t now_ms)
-{
-    if (r->cfg.family == SERVO_RAUTO_FAM_KST) {
-        const uint16_t *now = r->servo.pulse_dus;
-        uint16_t p[2];
-        servo_rauto_kst_pulses(r->cfg.margin_pct, now[0], p);
-        if (now[1] != p[0] || now[2] != p[1]) {
-            r->pulse_op = true;
-            r->phase    = SERVO_RAUTO_PH_WRITE;
-            r->phase_ms = now_ms;
-            r->pend.pulses       = true;
-            r->pend.pulse_dus[0] = p[0];
-            r->pend.pulse_dus[1] = p[1];
-            return;
-        }
-        r->pulses_held = true;
-    }
-    ask_leave(r, now_ms);
-}
-
-/**
- * @brief The read session's CONNECT: the servo as it is, held against the
- *        one expected where the run is to (servo_ask.h), then read_on().
- * @param r      Run state.
- * @param sv     The servo read.
- * @param now_ms Time, ms.
- */
-static void first_read(servo_rauto_t *r, const servo_rauto_servo_t *sv,
-                       uint32_t now_ms)
-{
-    if (!sv->ok || sv->lo > sv->hi || sv->value[0] < sv->lo
-        || sv->value[1] < sv->lo || sv->value[0] > sv->hi
-        || sv->value[1] > sv->hi
-        || (r->cfg.family == SERVO_RAUTO_FAM_HITEC_D && sv->mid == 0u)) {
-        /* A D series servo without NEUTRAL has no end point positions. */
-        fail(r, SERVO_RAUTO_WHY_NO_SERVO, now_ms);
-        return;
-    }
-    if (r->cfg.family == SERVO_RAUTO_FAM_KST
-        && (sv->pulse_dus[0] < SERVO_RAUTO_NEUTRAL_MIN_DUS
-            || sv->pulse_dus[0] > SERVO_RAUTO_NEUTRAL_MAX_DUS)) {
-        /* The margin's range is taken from NEUTRAL, which the KST holds
-         * in 1360.0us to 1640.0us; outside it the range would not be the
-         * servo's. */
-        fail(r, SERVO_RAUTO_WHY_NEUTRAL, now_ms);
-        return;
-    }
-    if (r->cfg.family != SERVO_RAUTO_FAM_KST && r->cfg.margin_pct > 0u) {
-        /* Found among the families tried: no pulse registers to hold a
-         * reserve. */
-        fail(r, SERVO_RAUTO_WHY_RESERVE, now_ms);
-        return;
-    }
-    r->read_once = true;
-    r->servo     = *sv;
-    if (r->cfg.family == SERVO_RAUTO_FAM_HITEC_D && !sv->reversion) {
-        /* Known: LEFT END (0xB2) at 1000us, RIGHT END (0xB0) at 2000us on
-         * a D series servo set to CW (servo_rudder_auto.h). */
-        r->reg_side[0] = 0;
-        r->reg_side[1] = 1;
-    }
-    r->cur[0]    = sv->value[0];
-    r->cur[1]    = sv->value[1];
-    memcpy(r->pulse_now, sv->pulse_dus, sizeof(r->pulse_now));
-    if (servo_ask_servo(&r->ask, &r->cfg.ask, r->cfg.servo_id, &sv->ident,
-                        now_ms)) {
-        r->phase    = SERVO_RAUTO_PH_ASK_SERVO;
-        r->phase_ms = now_ms;
-        return;
-    }
-    read_on(r, now_ms);
-}
-
-bool servo_rauto_answer(servo_rauto_t *r, servo_ask_kind_t kind, bool go_on,
-                        uint32_t now_ms)
-{
-    if (!servo_rauto_running(r) || kind == SERVO_ASK_NONE
-        || r->ask.kind != (uint8_t)kind) {
-        return false;
-    }
-    r->ask.kind = (uint8_t)SERVO_ASK_NONE;
-    if (!go_on) {
-        servo_rauto_abort(r, SERVO_TEST_AB_DECLINED, now_ms);
-    } else if (kind == SERVO_ASK_MOVE) {
-        go_safe(r, now_ms);
-    } else {
-        read_on(r, now_ms);
-    }
-    return true;
-}
-
-void servo_rauto_connected(servo_rauto_t *r, const servo_rauto_servo_t *sv,
-                           uint32_t now_ms)
-{
-    if (!servo_rauto_running(r) || sv == NULL
-        || (r->phase != SERVO_RAUTO_PH_READ
-            && r->phase != SERVO_RAUTO_PH_CONNECT)) {
-        return;
-    }
-    ++r->sessions;
-    if (r->phase == SERVO_RAUTO_PH_READ) {
-        first_read(r, sv, now_ms);
-        return;
-    }
-    if (!sv->ok || sv->value[0] != r->cur[0] || sv->value[1] != r->cur[1]
-        || sv->lo != r->servo.lo || sv->hi != r->servo.hi
-        || sv->reversion != r->servo.reversion
-        || memcmp(sv->pulse_dus, r->pulse_now, sizeof(r->pulse_now)) != 0) {
-        /* Another servo, or one set otherwise since the run left it. */
-        abort_why(r, SERVO_RAUTO_WHY_PROG, now_ms);
-        return;
-    }
-    r->pulse_op = false;
-    r->phase    = SERVO_RAUTO_PH_WRITE;
-    r->phase_ms = now_ms;
-    r->pend.write    = true;
-    r->pend.value[0] = r->want[0];
-    r->pend.value[1] = r->want[1];
-}
-
-/**
- * @brief A write that failed once sent: part of it may have landed.
- * @param r      Run state.
- * @param now_ms Time, ms.
- */
-static void sent_failed(servo_rauto_t *r, uint32_t now_ms)
-{
-    r->in_flight = false;
-    ++r->write_ops;
-    r->programmed   = true;
-    r->left_unknown = true;
-    abort_why(r, SERVO_RAUTO_WHY_WRITE, now_ms);
-}
-
-void servo_rauto_written(servo_rauto_t *r, bool ok, const uint16_t *value,
-                         uint32_t now_ms)
-{
-    if (!servo_rauto_running(r) || r->phase != SERVO_RAUTO_PH_WRITE
-        || r->pulse_op) {
-        return;
-    }
-    if (!ok || value == NULL) {
-        sent_failed(r, now_ms);
-        return;
-    }
-    r->in_flight = false;
-    ++r->write_ops;
-    r->cur[0] = value[0];
-    r->cur[1] = value[1];
-    mark_programmed(r);
-    if (value[0] != r->want[0] || value[1] != r->want[1]) {
-        abort_why(r, SERVO_RAUTO_WHY_WRITE, now_ms);
-        return;
-    }
-    ++r->writes[r->side];
-    ++r->total;
-    ask_leave(r, now_ms);
-}
-
-void servo_rauto_pulsed(servo_rauto_t *r, bool ok, const uint16_t *pulse_dus,
-                        uint32_t now_ms)
-{
-    if (!servo_rauto_running(r) || r->phase != SERVO_RAUTO_PH_WRITE
-        || !r->pulse_op) {
-        return;
-    }
-    if (!ok || pulse_dus == NULL) {
-        sent_failed(r, now_ms);
-        return;
-    }
-    r->in_flight = false;
-    ++r->write_ops;
-    memcpy(r->pulse_now, pulse_dus, sizeof(r->pulse_now));
-    mark_programmed(r);
-    r->pulse_op = false;
-    uint16_t p[2];
-    servo_rauto_kst_pulses(r->cfg.margin_pct, r->servo.pulse_dus[0], p);
-    /* The range is the read NEUTRAL's: a NEUTRAL moved by the write
-     * leaves it wrong. */
-    if (pulse_dus[0] != r->servo.pulse_dus[0] || pulse_dus[1] != p[0]
-        || pulse_dus[2] != p[1]) {
-        abort_why(r, SERVO_RAUTO_WHY_WRITE, now_ms);
-        return;
-    }
-    r->pulses_landed = true;
-    r->pulses_held   = true;
-    ask_leave(r, now_ms);
-}
-
-void servo_rauto_left(servo_rauto_t *r, bool ok, uint32_t now_ms)
-{
-    if (!servo_rauto_running(r) || r->phase != SERVO_RAUTO_PH_LEAVE) {
-        return;
-    }
-    if (!ok) {
-        abort_why(r, SERVO_RAUTO_WHY_PROG, now_ms);
-        return;
-    }
-    if (r->ask.again) {
-        /* No servo answered as the family before: the next one. */
-        r->ask.again    = false;
-        r->cfg.family   = r->cfg.ask.more[r->ask.more_at++];
-        r->phase        = SERVO_RAUTO_PH_READ;
-        r->phase_ms     = now_ms;
-        r->pend.connect = true;
-        return;
-    }
-    r->phase    = SERVO_RAUTO_PH_ARM;
-    r->phase_ms = now_ms;
-    r->pend.arm = true;
-}
-
-void servo_rauto_refused(servo_rauto_t *r, uint32_t now_ms)
-{
-    if (!servo_rauto_running(r)) {
-        return;
-    }
-    r->in_flight = false;           /* refused before it was sent */
-    if (r->phase == SERVO_RAUTO_PH_WRITE) {
-        abort_why(r, SERVO_RAUTO_WHY_WRITE, now_ms);
-    } else if (prog_phase(r->phase)) {
-        abort_why(r, SERVO_RAUTO_WHY_PROG, now_ms);
-    }
-}
-
-void servo_rauto_no_servo(servo_rauto_t *r, uint32_t now_ms)
-{
-    if (!servo_rauto_running(r)) {
-        return;
-    }
-    if (r->phase == SERVO_RAUTO_PH_READ
-        && r->ask.more_at < r->cfg.ask.more_n) {
-        r->ask.again = true;
-        ask_leave(r, now_ms);
-    } else if (r->phase == SERVO_RAUTO_PH_READ) {
-        fail(r, SERVO_RAUTO_WHY_NO_SERVO, now_ms);
-    } else if (r->phase == SERVO_RAUTO_PH_CONNECT) {
-        servo_rauto_refused(r, now_ms);
+        rauto_abort_why(r, SERVO_RAUTO_WHY_ANGLE, a->taken_ms);
     }
 }
 
@@ -1312,7 +1009,7 @@ static void safe_step(servo_rauto_t *r, uint32_t now_ms,
         r->phase_ms = now_ms;
         r->pend.connect = true;
     } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
-        abort_why(r, SERVO_RAUTO_WHY_BENCH, now_ms);
+        rauto_abort_why(r, SERVO_RAUTO_WHY_BENCH, now_ms);
     }
 }
 
@@ -1375,7 +1072,7 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
     case SERVO_RAUTO_PH_WRITE:
     case SERVO_RAUTO_PH_LEAVE:
         if (due(now_ms, r->phase_ms, SERVO_LIMRUN_PROG_MS)) {
-            abort_why(r, SERVO_RAUTO_WHY_PROG, now_ms);
+            rauto_abort_why(r, SERVO_RAUTO_WHY_PROG, now_ms);
         }
         break;
     case SERVO_RAUTO_PH_ARM:
@@ -1394,7 +1091,7 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
                 begin_measure(r, r->side, false, now_ms);
             }
         } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
-            abort_why(r, SERVO_RAUTO_WHY_BENCH, now_ms);
+            rauto_abort_why(r, SERVO_RAUTO_WHY_BENCH, now_ms);
         }
         break;
     default:
@@ -1451,7 +1148,7 @@ void servo_rauto_step(servo_rauto_t *r, uint32_t now_ms,
         } else if (r->phase != SERVO_RAUTO_PH_RETURN
                    && servo_gap_check(&r->gap, now_ms)
                           == SERVO_GAP_TOO_LONG) {
-            abort_why(r, SERVO_RAUTO_WHY_ANGLE, now_ms);
+            rauto_abort_why(r, SERVO_RAUTO_WHY_ANGLE, now_ms);
         } else {
             phase_step(r, now_ms, in);
         }
