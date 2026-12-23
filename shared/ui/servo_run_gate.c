@@ -243,10 +243,21 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
         seen[n] = node;
         n = add_why(list, max, n, &w);
     }
+    const servo_run_cfg_t *cfg = svs_run_cfg();
+    const bool prep = cfg != NULL && cfg->node_prep;
+    if (prep) {
+        const char *port = srn_refusal(cfg);
+        if (port != NULL) {
+            const servo_run_why_t w = { port, label_of(kind, 0), false,
+                                        false };
+            seen[n] = port;
+            n = add_why(list, max, n, &w);
+        }
+    }
     const int checks = checks_of(kind);
     for (int k = 0; k < checks; ++k) {
         const char *why = check_of(kind, k);
-        bool twice = why == NULL;
+        bool twice = why == NULL || (prep && srn_mends(why));
         for (size_t i = 0; i < n && !twice; ++i) {
             twice = seen[i] == why;
         }

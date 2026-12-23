@@ -53,6 +53,7 @@
 #include "srv_tun.h"
 #include "srv_win_log.h"
 #include "servo_node_runs.h"
+#include "servo_run.h"
 #include "srvn_screen.h"
 #include "touch_loss.h"
 #include "ui_text.h"
@@ -695,7 +696,7 @@ void panel_srv_frame(bool armed)
     const srv_need_in_t need = {
         .screen = ui_router_current(),
         .node_on = settings_get_bool(SET_SNODE_EN) && srvn_up(&s_seen.v),
-        .servo_k = servo_node_target(),
+        .servo_k = servo_run_node_need(ui_router_current()),
         .esc_k = esc_wire_node_k(false),
         .yge_k = esc_wire_node_k(true),
         .esc_open = esc_wire_pages.is_open(),

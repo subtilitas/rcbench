@@ -161,6 +161,14 @@ TEST_CASE(the_screens_that_need_the_tunnel_and_the_rail_packets)
         CHECK_EQ(srv_accept_need(&in), k[i].accept);
         CHECK_EQ(srv_pwrep_need(&in, k[i].srvn_open), k[i].pwrep);
     }
+    /* PLANE: a batch on a node, or a port that is not back yet. */
+    srv_need_in_t p = { .screen = SCREEN_PLANE, .node_on = true };
+    CHECK(!srv_accept_need(&p));
+    p.servo_k = 9u;
+    CHECK(srv_accept_need(&p));
+    CHECK(srv_pwrep_need(&p, false));
+    p.node_on = false;
+    CHECK(!srv_accept_need(&p));
     CHECK(!srv_accept_need(NULL));
     CHECK(!srv_pwrep_need(NULL, true));
 }

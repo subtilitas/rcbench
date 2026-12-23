@@ -63,7 +63,9 @@ extern "C" {
 typedef struct {
     ui_screen_id_t screen;  /**< the screen shown */
     bool           node_on; /**< the servo node is enabled and linked */
-    unsigned       servo_k; /**< SERVO's target: 0 local, else NODE S1 to S9 */
+    unsigned       servo_k; /**< SERVO's target: 0 local, else NODE S1 to S9;
+                                 on PLANE also a port that waits to go back as
+                                 it was (servo_run_node_need()) */
     unsigned       esc_k;   /**< the ESC wire programmer's node port, 0 none */
     unsigned       yge_k;   /**< the YGE programmer's node port, 0 none */
     bool           esc_open; /**< MOTOR's ESC wire programmer is open */
@@ -80,7 +82,8 @@ typedef struct {
  * @brief Whether the screen shown needs the node's page tunnel.
  * @param in The frame's view; NULL gives false.
  * @return true for OUTPUTS with the node on, a SERVO function screen on a
- *         node port, SERVO NODE's TEST or BUS tab, MOTOR with the ESC wire
+ *         node port, PLANE with a batch on one or a port to go back,
+ *         SERVO NODE's TEST or BUS tab, MOTOR with the ESC wire
  *         or YGE programmer open or a node port of theirs picked.
  */
 bool srv_accept_need(const srv_need_in_t *in);

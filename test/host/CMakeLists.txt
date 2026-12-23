@@ -1565,7 +1565,11 @@ endforeach()
 rcbench_suite(servo_run_node)
 rcbench_suite(servo_run_node_end)
 rcbench_suite(servo_run_node_stop)
-foreach(suite servo_run_node servo_run_node_end servo_run_node_stop)
+rcbench_suite(servo_run_node_prep)
+rcbench_suite(plane_batch_node)
+rcbench_suite(plane_batch_node_fault)
+foreach(suite servo_run_node servo_run_node_end servo_run_node_stop
+        servo_run_node_prep plane_batch_node plane_batch_node_fault)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c

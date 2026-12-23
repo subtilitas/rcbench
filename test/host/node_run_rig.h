@@ -193,9 +193,20 @@ static inline uint32_t run_errors(void)
            + rio_pulse_errors(&run.ru) + servo_node_runs_errors();
 }
 
+/** @brief A suite whose node judges and takes the requests itself
+ *         (servo_run_prep_rig.h); NULL: OFFs and ONs act at once. */
+static bool (*run_req)(const srvn_req_t *q);
+/** @brief And what it does each frame before the screen's tick, and in each
+ *         turn of the `rio` task. */
+static void (*run_see)(void);
+static void (*run_job)(void); /**< see run_see */
+
 /** @brief One turn of the `rio` task (panel_rio_prog.c service()). */
 static inline void run_rio(void)
 {
+    if (run_job != NULL) {
+        run_job();
+    }
     rio_pulse_in_t pin = run_pin();
     const bool drives = rio_pulse_driving(&run.ru, &pin);
     rio_prog_in_t in = run_in(drives);
@@ -239,7 +250,9 @@ static inline void run_commands(void)
     servo_screen_set_armed(ble_session()->st == (uint8_t)SNL_ARMED);
     srvn_req_t q;
     while (srvn_screen_take(&q)) {
-        if (q.kind == SRVN_REQ_SAFE) {
+        if (run_req != NULL) {
+            (void)run_req(&q);
+        } else if (q.kind == SRVN_REQ_SAFE) {
             ble_safe();
         } else if (q.kind == SRVN_REQ_PORT) {
             v.f.port_on = q.on != 0u ? (uint16_t)(v.f.port_on | q.a)
@@ -318,6 +331,9 @@ static inline void run_frame(void)
     srv_view_t ctl;                 /* the node's controller counts */
     ble_view(&ctl);
     v.safe_asks = ctl.safe_asks;
+    if (run_see != NULL) {
+        run_see();
+    }
     run_kst();
     run_angle();
     if (run.cut) {                  /* no packet: the stream ages */

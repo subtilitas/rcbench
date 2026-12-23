@@ -74,6 +74,7 @@ typedef struct {
     uint8_t   press_id;     /**< that contact's track id                */
     bool      seen;         /**< the run was running when last looked   */
     bool      leaving;      /**< the ended run's LEAVE is on its way    */
+    bool      connect_due;  /**< a node port: the CONNECT waits (nr_connect()) */
     bool      end_due;      /**< the programmer's run ends after it     */
     uint8_t   fam;          /**< the family the programmer's run began as */
     bool      off_due;      /**< a FAIL: the supplies off after that    */

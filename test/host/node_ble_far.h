@@ -47,6 +47,9 @@ void ble_cmd(const uint16_t *cmd);
 /** @brief Each write the node took goes to @p fn; NULL none. */
 void ble_on_write(void (*fn)(const rcnode_ctl_t *w));
 
+/** @brief The node's rail and ports in its frames. */
+void ble_power(bool rail, uint16_t ports);
+
 /** @brief A write is answered this many ms after it went, 0 at once. */
 void ble_write_ms(uint32_t ms);
 

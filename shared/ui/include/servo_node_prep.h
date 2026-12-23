@@ -126,7 +126,7 @@ typedef struct {
     uint8_t  k;            /**< the port, 1 to 9; 0 no note */
     uint8_t  src;          /**< its RCNODE_SSRC_*, SNP_SRC_NONE without one */
     uint16_t mv_was;       /**< the set point, mV; 0 not read */
-    uint16_t mv;           /**< the run's */
+    uint16_t mv;           /**< the run's; 0 for TEST, which walks its steps */
     uint8_t  n;            /**< blocks */
     rio_bind_blk_t blk[RIO_BIND_BLKS]; /**< as written, in their order */
     uint16_t was[RIO_BIND_BLKS][RIO_BIND_BLK_REGS]; /**< as they stood */

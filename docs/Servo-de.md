@@ -3962,8 +3962,8 @@ Namen sind die von `servo_run_code_t`.
 | 144 | `SERVO_RUN_C_NODE_SESSION` | die Sitzung des Programmierers über das Servomodul abgerissen |
 | 145 | `SERVO_RUN_C_NODE_RANGE` | ein Puls über dem Bereich des Modulkanals |
 | 146 | `SERVO_RUN_C_NODE_TRIP` | die Schiene des Servomoduls hat ausgelöst |
-| 147 | `SERVO_RUN_C_NODE_RAIL` | die Schiene des Servomoduls kam in 3000ms nicht |
-| 148 | `SERVO_RUN_C_NODE_PREP` | Quellen oder Sollwert des Servomoduls nicht zurückgelesen |
+| 147 | `SERVO_RUN_C_NODE_RAIL` | die Schiene des Servomoduls oder der Port kam in 3000ms nicht |
+| 148 | `SERVO_RUN_C_NODE_PREP` | Port des Servomoduls nicht eingerichtet: Quellen, Sollwert oder Einstellungen nicht zurückgelesen |
 | 149 | `SERVO_RUN_C_NODE_CARD` | das Halten auf der Karte des Servomoduls blieb aus |
 | 150 | `SERVO_RUN_C_NODE_CMD` | das Servomodul nahm keine Befehle an |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE am Servomodul, während der Vergleich wartet |

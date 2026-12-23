@@ -197,7 +197,8 @@ static void ra_step(void)
         }
         const servo_rauto_in_t in = {
             .live        = value_live(),
-            .safe        = !bench_arming() && !s.gate.armed,
+            .safe        = !bench_arming() && !s.gate.armed
+                         && nr_safe(),
             .angle_valid = have,
             .angle_deg   = deg,
             .still_ms    = have ? s.ra.still_ms : 0u,
@@ -209,6 +210,8 @@ static void ra_step(void)
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);
+        d.connect = nr_connect(&s.ra.connect_due, d.connect,
+                               servo_rauto_running(&s.ra.run));
         test_tell();
         ra_drive_range();
         if (ra_apply(&d)) {

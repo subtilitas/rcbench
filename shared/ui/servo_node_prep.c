@@ -353,7 +353,7 @@ snp_why_t snp_plan(const snp_in_t *in, unsigned k, snp_for_t what,
     o.k = (uint8_t)k;
     o.src = source_of(in->v, k);
     o.mv_was = in->v->pw.set_mv;
-    o.mv = mv;
+    o.mv = what == SNP_FOR_SLOT ? 0u : mv;          /* TEST walks its own steps */
     if (out != NULL) {
         *out = o;
     }
@@ -689,7 +689,7 @@ static void step_values(snp_t *p, const snp_in_t *in)
             return;
         }
         need = o->mv_was != 0u && o->mv_was != in->v->pw.set_mv;
-        mine = in->v->pw.set_mv == o->mv;
+        mine = o->mv == 0u || in->v->pw.set_mv == o->mv;
     }
     if (!need || !mine) {
         if (p->st == (uint8_t)SNP_B_SOURCE) {

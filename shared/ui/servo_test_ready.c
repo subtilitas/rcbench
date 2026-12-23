@@ -117,6 +117,11 @@ static const char *node_why(void)
                                  sizeof(s_node_why));
 }
 
+const char *test_node_line(void)
+{
+    return s_node_why;
+}
+
 /**
  * @brief Whether check @p k is the local bench's alone, met on a node
  *        port: SERVO NODE > TEST's run arms the node, switches its rail and

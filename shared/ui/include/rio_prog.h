@@ -115,6 +115,12 @@ typedef struct {
  */
 typedef void (*rio_prog_claim_fn)(void *ctx, bool held);
 
+/** @brief CONNECT's power cycle and its ENTER are one step: the snapshot the
+ *         REBOOT was judged on, which it paused, counts for the ENTER on the
+ *         same port this long after it, ms.  At 140ms an exchange the REBOOT
+ *         takes about 2000ms. */
+#define RIO_PROG_CYCLE_MS 10000u
+
 /** @brief The module.  Its members are private but for the tests. */
 typedef struct {
     rio_prog_claim_fn claim; /**< rio_prog_on_claim(); NULL none */
@@ -130,6 +136,10 @@ typedef struct {
     uint32_t     errors;    /**< losses while held, counted */
     uint32_t     kst_answer_id;   /**< the last KST start carried out */
     uint8_t      kst_answer;      /**< kst_link_start_t of it */
+    bool         cycle;           /**< the last one was a CONNECT's REBOOT */
+    uint8_t      cycle_port;      /**< its port */
+    uint32_t     cycle_ms;        /**< when it was taken */
+    uint32_t     cycle_gen;       /**< on which link */
     uint32_t     kst_outcomes;    /**< KST outcomes handed out */
     kst_link_outcome_t kst_outcome; /**< the last */
     uint32_t     ht_answer_id;    /**< the last HITEC command carried out */

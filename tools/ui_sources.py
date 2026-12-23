@@ -57,6 +57,7 @@ SOURCES = [
     "shared/ui/servo_node_ready.c",
     "shared/ui/servo_node_run.c",
     "shared/ui/servo_node_prep.c",
+    "shared/ui/servo_run_node.c",
     "shared/ui/servo_node_runs.c",
     "shared/ui/prog_registry.c",
     "shared/ui/ui_watermark.c",
@@ -367,6 +368,7 @@ SOURCES = [
     # PLANE: its screens, its driver, and the model and the file it edits.
     "shared/ui/plane/plane_art.c",
     "shared/ui/plane/plane_batch_card.c",
+    "shared/ui/plane/plane_batch_node.c",
     "shared/ui/plane/plane_batch_draw.c",
     "shared/ui/plane/plane_batch_ready.c",
     "shared/ui/plane/plane_batch_why.c",

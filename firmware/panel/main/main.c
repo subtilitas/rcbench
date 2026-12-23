@@ -148,6 +148,7 @@ void publish_throttle_ramp(void)
 #include "panel_blec.h"
 #include "panel_ang.h"
 #include "panel_rio.h"
+#include "panel_node_note.h"
 #include "panel_rio_bind.h"
 #include "panel_rio_prog.h"
 #include "panel_srv.h"
@@ -1165,6 +1166,7 @@ void app_main(void)
      * OUTPUTS' node binding and the programmers' node half are its
      * services. */
     panel_rio_bind_init();
+    panel_node_note_init();
     panel_rio_prog_start();
     panel_rio_start();
     panel_blec_start();
