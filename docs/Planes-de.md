@@ -181,7 +181,10 @@ Servos danach warten auf ein neues Halten.
 Steckte in der letzten Serie ein Servo an einem anderen Port, als das Modell
 sagt, verlangt das Panel zuerst, die Servos wie gezeichnet einzustecken. Es nennt
 jeden solchen Port mit seiner Position und seinem Servo. Vor SIE STECKEN SO wird
-nichts angesteuert.
+nichts angesteuert. Bis dahin kommt die Frage wieder, auch in einer neuen Serie
+und bevor ein Servo aus der Liste am Ende nochmal läuft. Fehlt die Datei der
+letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
+Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
 
 Ein verlorener Link, ein Fehler oder ein Messgerät, das zwischen zwei Ports
 länger als 120ms schweigt, beendet die Reihe. Der Rest wartet auf ein neues
@@ -275,7 +278,9 @@ Ergebnis mit dem Modell im Panel, und SPEICHERN in der Zeichnung schreibt beide
 Dateien. Ein Neustart verliert es. Liegt auf der Karte ein anderes Modell dieses
 Namens, wird vor 2s HALTEN: ÜBERSCHREIBEN nichts geschrieben.
 
-Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`.
+Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
+`narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,
+die vor dem ersten Ansteuern zu prüfen sind, `check,P1 P3`, oder `check,none`.
 Eine Zeile einer Position, die das Modell nicht hat, entfällt.
 
 Eine Zahl in der Spalte `reason` ist einer der

@@ -174,7 +174,11 @@ a new hold.
 
 When the last batch had a servo plugged in at another port than the plane says,
 the panel first asks to plug the servos in as drawn. It names each such port with
-its position and its servo. Nothing is driven before PLUGGED IN AS DRAWN.
+its position and its servo. Nothing is driven before PLUGGED IN AS DRAWN, and the
+question comes again until then, also in a new batch and before a servo is run
+again from the list at the end. When the file of the last batch is gone or not
+readable, it names every port, and the pulses have to be chosen on the page of
+the runs first.
 
 A link lost, a fault, or a meter silent for more than 120ms between two ports
 ends the row. The rest waits for a new hold.
@@ -193,9 +197,9 @@ on it says why.
   DOWN, LEFT or RIGHT for a rudder, seen from behind. The answer is stored with
   the plane once the run has passed. After a STOP, a FAIL or an error the next run
   asks again. Without an answer the run ends after 30s.
-- WAY names the stored answer before the hold, and a PASS names what the surface
-  reached and which way each pulse moves it. When that is wrong, ASK AGAIN WHICH
-  WAY, or ASK THE WAY before the hold, drops the answer and the PASS that came by
+- DIRECTION names the stored answer before the hold, and a PASS names what the surface
+  reached and which way each pulse moves it. When that is wrong, ASK
+  DIRECTION AGAIN, or ASK DIRECTION before the hold, drops the answer and the PASS that came by
   it. Both show only while an answer is stored.
 - A later run compares its first move with that answer. When the surface did not
   move, moved about the other axis of the node, or went the other way, the run
@@ -260,7 +264,9 @@ panel, and SAVE on the drawing writes both files. A restart loses it. When the
 card holds another plane of this name, nothing is written before HOLD 2s:
 OVERWRITE.
 
-The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`. A row
+The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
+`narrow_760` with `rudder_auto` is refused. The line `check` names the ports to
+look at before anything is driven, `check,P1 P3`, or `check,none`. A row
 of a position that is not on the plane is left out.
 
 A number in the column `reason` is one of the
