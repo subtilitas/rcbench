@@ -547,6 +547,24 @@ TEST_CASE(a_stop_that_fails_lets_the_off_and_the_stop_flag_go)
         CHECK(g.w[i].op != RCNODE_OP_SRV_KAT
               || (g.w[i].ka & RCNODE_KA_STOP) != 0u);
     }
+    /* The panel's STOP reset meanwhile: the one owed still flags them. */
+    g.stopped = false;
+    clear_writes(&g);
+    rail_on(&g, 200u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, 0u) >= 2u);
+    for (unsigned i = 0; i < g.nw; ++i) {
+        CHECK(g.w[i].op != RCNODE_OP_SRV_KAT
+              || (g.w[i].ka & RCNODE_KA_STOP) != 0u);
+    }
+    /* A new STOP goes at once, not after the wait of the last. */
+    for (unsigned i = 0; i < 100u && !g.c.stop_wait; ++i) {
+        rail_on(&g, 1u);
+    }
+    CHECK(g.c.stop_wait);
+    const unsigned tries = g.stop_tries;
+    panel_stops(&g);
+    step(&g);
+    CHECK_EQ(g.stop_tries, tries + 1u);
     /* On a slow link too: every second write is the OFF's. */
     g.wr_delay = 100u;
     g.off_tries = 0u;
@@ -571,9 +589,9 @@ TEST_CASE(a_safe_that_fails_holds_the_keepalive_and_not_the_off)
     g.safe_st = 6u;
     clear_writes(&g);
     CHECK(srv_node_safe(&g.c));
-    CHECK(srv_node_port(&g.c, 1u, true));
     CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
     CHECK(srv_node_rail(&g.c, false));
+    CHECK(srv_node_port(&g.c, 1u, true));
     rail_on(&g, 200u);
     CHECK(g.safe_tries >= 9u && g.safe_tries <= 11u);
     CHECK_EQ(g.nw, 1u);

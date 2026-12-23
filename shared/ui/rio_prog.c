@@ -274,13 +274,14 @@ void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
                          && c->family == (uint8_t)HITEC_CLASSIC
                          && !rio_prog_classic_ok(p);
     /* An OPEN takes the receive mode the node holds: none while the
-     * setting's is not acknowledged yet (rx_owed()). */
-    if (c->kind == HITEC_PROG_CMD_OPEN
-        && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in))) {
+     * setting's is not acknowledged yet (rx_owed()).  A POWER step ends with
+     * the supply on: none while an OFF of the node is late. */
+    const bool open = c->kind == HITEC_PROG_CMD_OPEN
+                      && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in));
+    const bool power = c->kind == HITEC_PROG_CMD_STEP && in->off_late
+                       && c->step.kind == HITEC_SES_STEP_POWER;
+    if (open || power) {
         a = HITEC_LINK_START_BUSY;
-    } else if (c->kind == HITEC_PROG_CMD_STEP && in->off_late
-               && c->step.kind == HITEC_SES_STEP_POWER) {
-        a = HITEC_LINK_START_BUSY;      /* it ends with the supply on */
     } else if (!other && !classic) {
         switch (c->kind) {
         case HITEC_PROG_CMD_OPEN:
