@@ -483,6 +483,7 @@ static void owner_drop(void)
     if (!s.on && !s.on_asked && !s.pending.on && !s.unsure) {
         s.owner    = SUPPLY_BY_NONE;
         s.off_owed = false;
+        s.for_good = false;
     }
 }
 
@@ -502,9 +503,11 @@ void sup_owner_settle(void)
     if (s.off_owed && !s.off_cut
         && ((!s.on && !s.on_asked) || s.gave_up)) {
         const supply_by_t by = s.owner;
+        const bool good = s.for_good;
         sup_post_off();
         s.owner    = by;
         s.off_owed = true;
+        s.for_good = good;
         s.off_cut  = true;
     }
 }
@@ -529,6 +532,7 @@ void sup_post_off(void)
     ++s.off_asks;
     s.on_asked    = false;
     s.off_owed    = false;
+    s.for_good    = false;
     s.unsure      = false;
     /* Nor is it the live output a port left: no set points are offered
      * back onto it (supply_screen_restore_offer()). */
@@ -1081,6 +1085,9 @@ void supply_screen_claim(supply_by_t by)
 
 void supply_screen_entered(supply_by_t by)
 {
+    if (s.for_good) {
+        return;              /* a stop's OFF is nobody's to take back */
+    }
     if (s.owner == by) {
         s.off_owed = false;
     }
@@ -1114,6 +1121,12 @@ void supply_screen_left(supply_by_t by)
     if (s.on || s.on_asked || s.pending.on || s.unsure) {
         sup_post_off();
     }
+}
+
+void supply_screen_off_for_good(supply_by_t by)
+{
+    supply_screen_left(by);
+    s.for_good = s.off_owed;
 }
 
 void supply_screen_ask_off(void) { sup_post_off(); }

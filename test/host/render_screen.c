@@ -2271,8 +2271,8 @@ static void limrun_view(const char *view)
         return;
     }
     if (strcmp(v, "-restore") == 0) {
-        /* STOP in the session after the first write; STOP let go, READ
-         * ALL and RESTORE's list. */
+        /* STOP in the session after the first write, which gives the port
+         * back; STOP let go, KST's CONNECT, READ ALL and RESTORE's list. */
         unsigned sessions = 0u;
         bool held = false;
         for (int i = 0; i < 400000 && sessions < 3u; ++i) {
@@ -2288,6 +2288,10 @@ static void limrun_view(const char *view)
         limrun_ms(2000u);
         rig_stop(false);
         limrun_ms(100u);
+        ui_router_goto(SCREEN_SERVO_KST);
+        limrun_ms(100u);
+        kconnect();
+        limrun_ms(4000u);
         ktap(kst_panel_value_rect(0, 1, 0));        /* READ ALL */
         ksettle();
         ktap(kst_panel_value_rect(0, 3, 0));        /* RESTORE */

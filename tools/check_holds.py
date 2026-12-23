@@ -8,7 +8,8 @@ ui_hold_button(), ui_hold_button_fill() or ui_hold_ghost()
 its first phase, white, on the glass; one that is never drawn through
 those calls shows no flash at all.
 
-The check: every ui_hold_begin(&X, ...) in shared/ui/*.c names a hold X.
+The check: every ui_hold_begin(&X, ...) in shared/ui/*.c names a hold X,
+and so does every servo_run_press(&X, ...), which begins the caller's hold.
 Its path after the root, `arm` of `s.arm`, `page.hold` of `hp.page.hold`,
 must appear as the last part of the hold argument of a ui_hold_flash_step()
 call and of a ui_hold_button(), ui_hold_button_fill() or ui_hold_ghost()
@@ -43,7 +44,11 @@ EXCEPTIONS = {
     ("stop_hold.c", "hold"): "STOP is drawn by ui_band.c's stop_body() "
                                "from stop_hold_flash_ms(), its own red and "
                                "frame around the flash",
+    ("servo_run.c", "h"): "servo_run_press() begins its caller's hold: "
+                          "each call of it is checked as a begin",
 }
+
+BEGINS = ("ui_hold_begin", "servo_run_press")
 
 DRAWS = ("ui_hold_button", "ui_hold_button_fill", "ui_hold_ghost")
 STEP = "ui_hold_flash_step"
@@ -181,8 +186,10 @@ def check(ui: pathlib.Path = UI) -> list[str]:
                for p in sorted(ui.glob("*.c")) if p.name != "ui_widgets.c"}
     problems = []
     for name, text in sources.items():
-        for args in calls(text, "ui_hold_begin"):
+        for args in (a for b in BEGINS for a in calls(text, b)):
             hold = args.split(",", 1)[0]
+            if re.match(r"\s*ui_hold_t\b", hold):
+                continue        # the function itself, not a call
             path = path_of(hold)
             if (name, path) in EXCEPTIONS:
                 continue

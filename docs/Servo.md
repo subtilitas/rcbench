@@ -1912,7 +1912,8 @@ for each side, measured on the angle source. It closes the loop on the
 surface's angle in place of the throw a radio's end points are set to by
 eye. On a KST or Chaservo servo MARGIN lies in the pulse length: the
 servo's pulse range runs past 1000us and 2000us, so a radio at full stick
-plus trim, past 2000us, still moves the surface. The run is `shared/servo/servo_rudder_auto.c`; the screen is
+plus trim, past 2000us, still moves the surface. The run is `shared/servo/servo_rudder_auto.c`,
+its step on the bench `shared/ui/servo_rudder_auto_run.c`; the screen is
 `shared/ui/servo_rudder_auto_panel.c`, its READY card
 `shared/ui/servo_rudder_auto_ready.c` and `shared/ui/servo_ready.c`. AUTO trusts the angle source: with
 ANGLE SOURCE IMU or NODE it takes the angles the Bluetooth link delivers,

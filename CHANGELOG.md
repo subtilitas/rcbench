@@ -18,6 +18,13 @@ history is in git.
   K518 on the DIAL step. It stood on the C6 RADIO step.
 - The nodes read their cell from the sum of the 16 samples, without rounding each step to the
   divider's 2mV or 3mV.
+- The 1.85 node keeps a finger over up to 3 failed reads of its touch controller. One failed
+  read gave a second tap, on the page the first one opened.
+- LIMIT RUN and RUDDER AUTO: a run stopped while the servo programmer enters or reads ends
+  that session. The programmer's power cycle switched the servo's 5V on again after a stop 1.1s
+  to 1.5s into the run, and the port stayed in programming with ARM refused.
+  A STOP inside a later KST/Chaservo session gives the port back once the STOP is reset;
+  RESTORE is offered after CONNECT and READ ALL.
 - The IOmcu brings its CAN controller up again when it did not answer at boot, with a try
   every 1000ms, and when it lost its set-up while running: the link comes back without a
   power cycle of the IOmcu. One wrong read of the controller restarts nothing. The outputs

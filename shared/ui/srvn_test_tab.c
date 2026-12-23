@@ -26,6 +26,7 @@
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "servo_run.h"
 
 /** @brief SAG LIMIT's values, mV; 0 is OFF. */
 static const uint16_t k_sag[] = { 0u, 200u, 300u, 500u, 750u, 1000u };
@@ -241,14 +242,18 @@ const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
     if (start) {
         /* The run shows on TEST with its one channel picked; its START
          * was SERVO > TEST's hold, stamped as this tab's. */
-        ts.chans = c.chans;
-        ts.picked = true;
-        ts.hv = hv;
+        if (!servo_run_own()) {
+            /* A configuration of servo_run.h is not the person's choice:
+             * HV SERVO above all does not stay on for the tab's next. */
+            ts.chans = c.chans;
+            ts.picked = true;
+            ts.hv = hv;
+            sn.tab = SRVN_TAB_TEST;
+            sn.chan = -1;
+        }
         ts.list = (uint8_t)TL_NONE;
         ts.name[0] = '\0';
         ts.steps_of = -1;
-        sn.tab = SRVN_TAB_TEST;
-        sn.chan = -1;
         ++s_starts;
     }
     return NULL;
@@ -473,6 +478,26 @@ void srvn_screen_test_files(const char *dir, const char *name, unsigned mount)
     (void)snprintf(ts.name, sizeof(ts.name), "%s", name != NULL ? name : "");
     ts.mount = mount;
     snt_set_file(run(), ts.name);
+}
+
+const snt_t *srvn_screen_test_run(void)
+{
+    return run();
+}
+
+void srvn_screen_test_end(snt_end_t why)
+{
+    snt_abort(run(), why, ts.view_ms);
+}
+
+bool srvn_screen_test_file(char *dir, size_t dn, char *name, size_t nn)
+{
+    if (ts.name[0] == '\0') {
+        return false;
+    }
+    (void)snprintf(dir, dn, "%s", ts.dir);
+    (void)snprintf(name, nn, "%s", ts.name);
+    return true;
 }
 
 void srvn_screen_test_logger_busy(bool busy)

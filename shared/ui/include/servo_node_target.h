@@ -77,8 +77,10 @@ const char *servo_node_target_arm_refusal(void);
 
 /**
  * @brief The one gate every SERVO ARM, start and ready card goes through:
- *        what refuses an ARM on the target now.  A node target's refusal
- *        (servo_node_target_arm_refusal()) first, then an output the
+ *        what refuses an ARM on the target now.  A run's released
+ *        configuration whose values are not back yet (servo_run.h) comes
+ *        first, then a node target's refusal
+ *        (servo_node_target_arm_refusal()), then an output the
  *        receiver pass-through feeds (rxp_servo_refusal()): the receiver is
  *        the only writer of such an output, so no run may arm the surface
  *        role under it.  post() of SERVO_CMD_ARM, svs_arm_locked() and the
