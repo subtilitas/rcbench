@@ -40,6 +40,11 @@ history is in git.
   back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold. A dropped
   throttle, HOLD, or CENTER that ends a sweep switches the bench to SAFE when nothing newer
   replaces it.
+- `tools/rc` builds, tests, checks and renders with one command (`rc build`, `rc test`,
+  `rc check`, `rc render`, `rc list`), on Linux and in Git Bash on Windows. It reads the
+  checks and the images from the workflows and names a missing tool with the way to get it.
+- CI: on a pull request whose base is not `main`, the check `Doxygen comments` carries the
+  suffix ` (base is not main)`, as `IOmcu` and `Panel` do.
 - SERVO > PLANE (German MODELL): the set-up of a plane on the SD card, 6 types with their
   counts, the servo and the port of each position on a drawing, the angles per group, for the
   bench's PROG PORTs or a servo node's S1 to S9 ([Planes](docs/Planes.md)). An id is scanned,

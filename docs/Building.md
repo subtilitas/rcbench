@@ -402,6 +402,29 @@ The next software restart sets the clock back by the time the RTC timer lost.
 
 ## Commands
 
+`tools/rc` is the one command for the daily work:
+
+```bash
+tools/rc build iomcu iomcu-rbmod panel   # images, as CI builds them; the panel carries the IOmcu images in the tree
+tools/rc test arming                     # the tests of the host suite and of the tools whose name matches; all without a pattern
+tools/rc check --fast                    # CI's checks that need no build of the tree
+tools/rc check                           # the same and the host suite; for C code also sanitizers, analysers and the images iomcu and panel
+tools/rc render overview --de            # draw a screen into docs/img/de/; English into docs/img/ without --de
+tools/rc list                            # images, checks, and the tools this machine lacks with the way to get them
+```
+
+It needs Python 3.10 or newer and runs on Linux and in Git Bash on Windows. On
+Windows it starts `idf.py` in `cmd.exe`, because ESP-IDF does not support the
+shell of Git Bash. The builds of the images and of the host suite are measured on
+Linux; on Windows they are not measured. `rc` reads the images, their options
+and the checks from the files in `.github/workflows/`, so it holds no list of its
+own. It takes ESP-IDF from `IDF_PATH` or from `~/esp/`, and the pico-sdk from
+`PICO_SDK_PATH`. The image `panel` goes to `firmware/panel/build/` and every other
+one to a folder of its own (`rc list images`), each with its own `sdkconfig`,
+which `rc` makes again when `sdkconfig.defaults` is newer.
+
+The commands below are the single steps:
+
 ```bash
 # host suite
 cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
@@ -571,6 +594,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 
 | Tool | Purpose |
 | --- | --- |
+| `tools/rc`, `tools/rc.py`, `tools/rc_ci.py` | one command to build, test, check and render ([Commands](#commands)); `rc` finds a Python, `rc.py` holds the commands, `rc_ci.py` reads the checks, the images and the tool releases from the workflows; `rc check` exits with 0 when everything ran and passed, 1 when a check failed, 2 when a tool is missing |
 | `tools/coverage.py` | measures host-suite line coverage, enforces the floors (94% total, 85% per file) and writes the whole percent in `README.md` and `README-de.md`; `--check` fails below a floor, when that figure is more than 1 percentage point from the measurement, and on a C file under `shared/` or a core file under `protocols/` that is not in the measurement or has no counters; `--table` writes the table per file, `--json` the raw numbers and `--from-json` reads them |
 | `tools/mutate.py` | changes one line of `shared/` or of a core under `protocols/` at a time in a copy of the tree (a comparison flipped, a bound plus or minus 1, a stored assignment dropped), builds and runs the host suite and reports the changes the suite passes with; by default the lines changed since `origin/main`, at most 60 mutants and 2700s; CI runs it on a pull request and on a run started by hand on a branch other than `main`, and does not fail on a survivor |
 | `tools/check_mutants.py` | counts the mutants `tools/mutate.py` makes of every `.c` and `.h` file under `shared/safety` and `shared/outputs`, as the weekly run in `mutation.yml` names them, reads the shards and the budget from that run's call, and derives the share one week reaches (the budget divided by 42s a mutant per shard; the mutants of `shared/safety` lead every shard); `--check` fails when a figure in `mutation.yml`, `STATUS.md`, `CONTRIBUTING.md`, `docs/Building.md` or `docs/Building-de.md` differs, or when a sentence that states one is not found exactly once; `--update` writes the counted figures and keeps each one's thousands separator |
@@ -727,9 +751,10 @@ and the checks run whatever changed. The required checks `IOmcu (pico-sdk
 2.3.0)` and `Panel (ESP-IDF v6.1, ESP32-P4)` join the image jobs. They take a
 skipped job only when the decision succeeded and names that job as not reached;
 a job that failed, was cancelled or was skipped for any other reason fails
-them. A pull request whose base is not `main` reports the two with the
-suffix ` (base is not main)`: the decision holds for one base, so after a change
-of the base to `main` the required names are missing until a new run. Each image
+them. A pull request whose base is not `main` reports the two and `Doxygen
+comments` with the suffix ` (base is not main)`: the decision and the changed
+lines hold for one base, so after a change of the base to `main` the required
+names are missing until a new run. Each image
 job but the C6's also compares the compile commands of its
 build with the folders the tool found, and fails on one outside them.
 
