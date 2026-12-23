@@ -164,7 +164,7 @@ inlay/src/state.ts	node.de	1
 protocols/la/README.md	servo-node.en	6
 protocols/passthru/README.md	servo-node.en	1
 protocols/rcnode/README.md	servo-node.en	2
-shared/text/include/ui_text.def	armed.de	1
+shared/text/include/ui_text.def	armed.de	2
 shared/text/include/ui_text.def	bench.de	1
 shared/text/include/ui_text.def	graph.de	1
 shared/text/include/ui_text.def	link.de	5

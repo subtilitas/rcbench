@@ -268,8 +268,8 @@ Seite: Das Winkelmodul misst über die Schwerkraft.
 Die Serie läuft an dem RSN9, das beim Modell gespeichert ist. Nach jedem neuen
 Verbinden und nach einem STOP fragt das Modul einmal auf seinem eigenen
 Bildschirm: PANEL ANNEHMEN, dort 2s halten. Die Seite zeigt diese Frage so, wie
-das Modul sie zeichnet; NOCHMAL FRAGEN öffnet sie nach ihren 10s neu. Sie
-schaltet nichts scharf. Vorher kann das Panel die Ports des Moduls nicht lesen.
+das Modul sie zeichnet; NOCHMAL FRAGEN öffnet sie nach ihren 10s neu. Dabei
+wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht lesen.
 
 ![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
 
