@@ -103,13 +103,13 @@ TEST_CASE(a_new_plane_is_named_counted_and_saved_by_create)
     tap(PLANE_C_TYPE, PLANE_AEROBATICS);
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
     tap(PLANE_C_CREATE, 0);
-    CHECK_STR_EQ(band(), "NAME THE PLANE FIRST");
+    CHECK_STR_EQ(band_text(), "NAME THE PLANE FIRST");
     tap(PLANE_C_NAME, 0);
     CHECK_EQ(plane_screen_pop(), PLANE_POP_KEYS);
     draw();
     type_text("Extra ~1");
     key(UI_TK_OK);
-    CHECK_STR_EQ(band(), "THIS CHARACTER IS NOT ALLOWED IN A PLANE'S NAME");
+    CHECK_STR_EQ(band_text(), "THIS CHARACTER IS NOT ALLOWED IN A PLANE'S NAME");
     CHECK_STR_EQ(plane_ctl_name(), "");
     tap(PLANE_C_NAME, 0);
     type_text("Extra 330");
@@ -124,7 +124,7 @@ TEST_CASE(a_new_plane_is_named_counted_and_saved_by_create)
     draw();
     tap(PLANE_C_CREATE, 0);
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
-    CHECK_STR_EQ(band(), "Extra 330 SAVED");
+    CHECK_STR_EQ(band_text(), "Extra 330 SAVED");
     static plane_t p;
     CHECK(on_card("Extra 330", &p));
     CHECK_EQ(p.type, PLANE_AEROBATICS);
@@ -138,7 +138,7 @@ TEST_CASE(a_new_plane_is_named_counted_and_saved_by_create)
     tap(PLANE_C_TYPE, PLANE_DELTA);
     plane_ctl_set_name("EXTRA 330");
     tap(PLANE_C_CREATE, 0);
-    CHECK_STR_EQ(band(), "A PLANE OF THIS NAME IS ON THE CARD");
+    CHECK_STR_EQ(band_text(), "A PLANE OF THIS NAME IS ON THE CARD");
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
     CHECK(plane_ctl_fresh());
     tap(PLANE_C_CANCEL, 0);
@@ -166,7 +166,7 @@ TEST_CASE(a_servo_is_typed_selected_and_taken_off)
     CHECK_STR_EQ(pl_v.tk.text, "KST_X10-");     /* the prefix typed last */
     type_text("KST_X10-00001");
     key(UI_TK_OK);
-    CHECK_STR_EQ(band(), "KST_X10-00001 IS AT FLAP RIGHT ALREADY");
+    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT FLAP RIGHT ALREADY");
     CHECK_STR_EQ(at(PLANE_K_FLAP_L1)->servo, "");
     tap(PLANE_C_SELECT, 0);
     CHECK_EQ(plane_screen_pop(), PLANE_POP_SERVOS);
@@ -195,7 +195,7 @@ TEST_CASE(a_port_stands_at_one_position)
     tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
     tap(PLANE_C_PORT, 0);
     tap(PLANE_C_POP_ROW, 2);
-    CHECK_STR_EQ(band(), "P2 IS TAKEN BY AILERON LEFT");
+    CHECK_STR_EQ(band_text(), "P2 IS TAKEN BY AILERON LEFT");
     CHECK_EQ(at(PLANE_K_AILERON_R1)->port, PLANE_PORT_NONE);
     tap(PLANE_C_DOT, PLANE_K_AILERON_L1);
     tap(PLANE_C_PORT, 0);
@@ -229,7 +229,7 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     ui_router_set_status(&st);
     tap(PLANE_C_POP_ROW, 1);
     CHECK_EQ(ui_router_current(), SCREEN_PLANE);
-    CHECK_STR_EQ(band(), "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON "
+    CHECK_STR_EQ(band_text(), "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON "
                          "A SAFE BENCH");
     st.armed = false;
     ui_router_set_status(&st);
@@ -251,7 +251,7 @@ TEST_CASE(a_target_is_the_bench_the_bound_node_or_the_planes_own)
     CHECK_EQ(plane_ctl_plane()->target, PLANE_ON_NODE);
     CHECK_STR_EQ(plane_ctl_plane()->node_name, "RSN9");
     CHECK_EQ(at(PLANE_K_AILERON_L1)->port, PLANE_PORT_NONE);
-    CHECK_STR_EQ(band(),
+    CHECK_STR_EQ(band_text(),
                  "THE TARGET CHANGED: THE PORTS ARE OFF, SET THEM ANEW");
     tap(PLANE_C_CREATE, 0);                     /* DONE */
     tap(PLANE_C_PORT, 0);
@@ -284,7 +284,7 @@ TEST_CASE(the_angles_are_one_set_a_group)
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_ANGLES);
     draw();
     tap(PLANE_C_GOAL, plane_goal_arg(PLANE_G_AILERONS, PLANE_CELL_TOL));
-    CHECK_STR_EQ(band(), "SET UP AND DOWN FIRST");
+    CHECK_STR_EQ(band_text(), "SET UP AND DOWN FIRST");
     tap(PLANE_C_GOAL, plane_goal_arg(PLANE_G_AILERONS, PLANE_CELL_UP));
     draw();
     pad(UI_KEY_1);
@@ -351,7 +351,7 @@ TEST_CASE(a_servo_without_a_surface_has_a_name_in_place_of_angles)
     tap(PLANE_C_POS_NAME, 0);
     type_text("tow, hook");
     key(UI_TK_OK);
-    CHECK_STR_EQ(band(), "No comma, 23 characters at most");
+    CHECK_STR_EQ(band_text(), "No comma, 23 characters at most");
     tap(PLANE_C_POS_NAME, 0);
     type_text("tow hook");
     key(UI_TK_OK);
@@ -398,7 +398,7 @@ TEST_CASE(scan_fills_one_servo_after_the_other)
     CHECK(scan_flow_line("KST_X10-00009", false, 0u));
     CHECK_STR_EQ(servo_active_id(), "KST_X10-00009");
     CHECK_STR_EQ(at(PLANE_K_AILERON_L1)->servo, "");
-    (void)band();
+    (void)band_text();
     tap(PLANE_C_SCAN, 0);
     CHECK(plane_screen_scanning());
     draw();
@@ -408,11 +408,11 @@ TEST_CASE(scan_fills_one_servo_after_the_other)
     CHECK_EQ(plane_screen_chosen(), PLANE_K_FLAP_L1);
     draw();
     CHECK(scan_flow_line("https://example.org", false, 14000u));
-    CHECK_STR_EQ(band(), "NO SERVO ID: https://example.org");
+    CHECK_STR_EQ(band_text(), "NO SERVO ID: https://example.org");
     CHECK(scan_flow_line("x", true, 14000u));
-    CHECK_STR_EQ(band(), "THE LABEL IS TOO LONG FOR A SERVO ID");
+    CHECK_STR_EQ(band_text(), "THE LABEL IS TOO LONG FOR A SERVO ID");
     CHECK(scan_flow_line("KST_X10-00001", false, 20000u));
-    CHECK_STR_EQ(band(), "KST_X10-00001 IS AT AILERON LEFT ALREADY");
+    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT AILERON LEFT ALREADY");
     CHECK_EQ(plane_screen_chosen(), PLANE_K_FLAP_L1);
     tap(PLANE_C_SCAN_END, 0);
     CHECK(!plane_screen_scanning());
@@ -426,7 +426,7 @@ TEST_CASE(scan_fills_one_servo_after_the_other)
                              30000u + 5000u * (uint32_t)i));
     }
     CHECK(!plane_screen_scanning());
-    CHECK_STR_EQ(band(), "Every position has a servo.");
+    CHECK_STR_EQ(band_text(), "Every position has a servo.");
     /* Leaving the screen ends it too. */
     tap(PLANE_C_SCAN, 0);
     ui_router_goto(SCREEN_SERVO);
@@ -443,13 +443,13 @@ TEST_CASE(a_repeated_label_counts_once_over_the_clocks_wrap)
     tap(PLANE_C_SCAN, 0);
     const uint32_t t0 = UINT32_MAX - 1000u;
     CHECK(plane_screen_scan("KST_X10-00001", false, t0));
-    (void)band();
+    (void)band_text();
     CHECK(plane_screen_scan("KST_X10-00001", false,
                             t0 + SERVO_SCAN_REPEAT_MS - 1u));
-    CHECK_STR_EQ(band(), "");
+    CHECK_STR_EQ(band_text(), "");
     CHECK(plane_screen_scan("KST_X10-00001", false,
                             t0 + 2u * SERVO_SCAN_REPEAT_MS - 1u));
-    CHECK_STR_EQ(band(), "KST_X10-00001 IS AT AILERON LEFT ALREADY");
+    CHECK_STR_EQ(band_text(), "KST_X10-00001 IS AT AILERON LEFT ALREADY");
     CHECK(!plane_screen_scan(NULL, false, 0u));
 }
 
@@ -465,16 +465,16 @@ TEST_CASE(a_card_pulled_out_leaves_the_plane_and_a_later_save_works)
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
     CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 3);
     tap(PLANE_C_SELECT, 0);
-    CHECK_STR_EQ(band(), "No SD card.");
+    CHECK_STR_EQ(band_text(), "No SD card.");
     tap(PLANE_C_SAVE, 0);
-    CHECK_STR_EQ(band(),
+    CHECK_STR_EQ(band_text(),
                  "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED");
     CHECK(plane_ctl_dirty());
     g_card.mounted = true;
     ++g_card.mount;
     frames(3);
     tap(PLANE_C_SAVE, 0);
-    CHECK_STR_EQ(band(), "Discus SAVED");
+    CHECK_STR_EQ(band_text(), "Discus SAVED");
     static plane_t p;
     CHECK(on_card("Discus", &p));
     CHECK_EQ(plane_pos(&p, PLANE_K_AILERON_L1)->port, 3);
@@ -510,12 +510,12 @@ TEST_CASE(a_full_card_is_said_and_the_changes_stay)
     tap(PLANE_C_POP_ROW, 1);
     g_card.room = pcard_used();
     tap(PLANE_C_SAVE, 0);
-    CHECK_STR_EQ(band(), "THE CARD IS FULL: NOT SAVED");
+    CHECK_STR_EQ(band_text(), "THE CARD IS FULL: NOT SAVED");
     CHECK(plane_ctl_dirty());
     CHECK(ui_router_home());
     draw();
     tap(PLANE_C_KEEP, 0);           /* a save that fails does not leave */
-    CHECK_STR_EQ(band(), "THE CARD IS FULL: NOT SAVED");
+    CHECK_STR_EQ(band_text(), "THE CARD IS FULL: NOT SAVED");
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
     g_card.room = 1u << 20;
     tap(PLANE_C_SAVE, 0);
@@ -525,7 +525,7 @@ TEST_CASE(a_full_card_is_said_and_the_changes_stay)
     tap(PLANE_C_PORT, 0);
     tap(PLANE_C_POP_ROW, 2);
     tap(PLANE_C_SAVE, 0);
-    CHECK_STR_EQ(band(), "THE CARD IS WRITE-PROTECTED: NOT SAVED");
+    CHECK_STR_EQ(band_text(), "THE CARD IS WRITE-PROTECTED: NOT SAVED");
 }
 
 TEST_CASE(a_damaged_file_is_shown_and_not_opened)
@@ -540,17 +540,17 @@ TEST_CASE(a_damaged_file_is_shown_and_not_opened)
     CHECK(shows(PLANE_C_ROW, 0));
     tap(PLANE_C_ROW, 0);
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_LIST);
-    CHECK_STR_EQ(band(), "DAMAGED: REPAIR OR DELETE plane.csv IN FILES");
+    CHECK_STR_EQ(band_text(), "DAMAGED: REPAIR OR DELETE plane.csv IN FILES");
     /* Damaged between the list and the tap: the read says so. */
     with_glider();
     pcard_put("Planes/Discus/plane.csv", "x", 1u);
     tap(PLANE_C_ROW, 0);
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_LIST);
-    CHECK_STR_EQ(band(), "plane.csv, line 1: not a plane's file");
+    CHECK_STR_EQ(band_text(), "plane.csv, line 1: not a plane's file");
     with_glider();
     pcard_find("Planes/Discus/plane.csv")->used = false;
     tap(PLANE_C_ROW, 0);
-    CHECK_STR_EQ(band(), "THE PLANE IS NOT ON THIS CARD");
+    CHECK_STR_EQ(band_text(), "THE PLANE IS NOT ON THIS CARD");
 }
 
 /* Every reason a file is refused for has words, in both languages. */
@@ -643,7 +643,7 @@ TEST_CASE(a_file_changed_by_another_hand_is_asked_about)
     CHECK_EQ(plane_screen_pop(), PLANE_POP_CHANGED);
     draw();
     hold_overwrite(1.0f);
-    CHECK_STR_EQ(band(), "HOLD OVERWRITE FOR 2s");
+    CHECK_STR_EQ(band_text(), "HOLD OVERWRITE FOR 2s");
     CHECK_EQ(plane_screen_pop(), PLANE_POP_CHANGED);
     hold_overwrite(2.2f);
     CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
@@ -829,7 +829,7 @@ TEST_CASE(a_request_not_sent_ends_with_its_card)
     frames(3);
     CHECK(!plane_ctl_opening());
     CHECK_EQ(plane_screen_page(), PLANE_PAGE_LIST);
-    CHECK_STR_EQ(band(), "No SD card.");
+    CHECK_STR_EQ(band_text(), "No SD card.");
     g_card.mounted = true;
     ++g_card.mount;
     frames(5);

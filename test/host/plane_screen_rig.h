@@ -91,7 +91,7 @@ static inline void tap(plane_ctl_id_t id, int arg)
 }
 
 /* The band's alert or notice, "" for none; taken off. */
-static inline const char *band(void)
+static inline const char *band_text(void)
 {
     static char text[UI_ALERT_MAX];
     const char *a = ui_router_alert();

@@ -153,15 +153,17 @@ typedef struct {
     uint32_t cmd_gaps; /**< commands an ARMED node did not take */
     uint32_t motor;    /**< a motor run's on the node */
     uint32_t runs;     /**< SERVO NODE's TEST and the SERVO runs' */
+    uint32_t offs;     /**< refused OFFs with the output still on */
 } srv_errs_t;
 
 /** @brief Which one the band names. */
 typedef enum {
-    SRV_ERR_LOST = 0, /**< none of the four: the node lost */
+    SRV_ERR_LOST = 0, /**< none of the five: the node lost */
     SRV_ERR_TUNNEL,   /**< srv_errs_t tunnel */
     SRV_ERR_CMD,      /**< srv_errs_t cmd_gaps */
     SRV_ERR_MOTOR,    /**< srv_errs_t motor */
     SRV_ERR_RUN,      /**< srv_errs_t runs */
+    SRV_ERR_OFF,      /**< srv_errs_t offs */
 } srv_err_t;
 
 /**

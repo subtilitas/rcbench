@@ -37,6 +37,7 @@
 #include "panel_sbk.h"
 #include "panel_servo.h"
 #include "panel_srvlog.h"
+#include "panel_start.h"
 #include "panel_bal.h"
 #include "panel_trial.h"
 #include "panel_prnfiles.h"
@@ -1259,8 +1260,12 @@ static bool note_append(void *ctx, const char *path, const char *line)
     return ok;
 }
 
-/** @brief One line to BENCH/RCBENCH.LOG, whatever AUTO LOGS says. */
-static void log_note(const char *line)
+/**
+ * @brief One line to BENCH/RCBENCH.LOG, whatever AUTO LOGS says.
+ * @param line The line, without its line feed.
+ * @return FAULT_LOG_OK, or the reason the line was not written.
+ */
+static fault_log_t log_note(const char *line)
 {
     static const fault_log_io_t io = {
         .ctx      = NULL,
@@ -1287,6 +1292,23 @@ static void log_note(const char *line)
     if (r != FAULT_LOG_OK && r != FAULT_LOG_NO_CARD) {
         ESP_LOGW(TAG, "fault log line not written (%d)", (int)r);
     }
+    return r;
+}
+
+/**
+ * @brief This start's reset reason into the fault log, at the first card
+ *        mounted (panel_start.h).
+ */
+static void start_note_serve(void)
+{
+    const char *line = panel_start_note(storage_mounted());
+    if (line == NULL) {
+        return;
+    }
+    atomic_store(&s_note_writing, true);
+    const fault_log_t r = log_note(line);
+    atomic_store(&s_note_writing, false);
+    panel_start_noted(r == FAULT_LOG_OK, r == FAULT_LOG_NO_CARD);
 }
 
 /**
@@ -1404,6 +1426,7 @@ void log_task(void *arg)
             log_close();
         }
 
+        start_note_serve();
         /* Busy from before the first line is taken off the queue, so the
          * file manager never sees a line between the queue and the card
          * as none (log_fault_busy()). */
@@ -1411,7 +1434,7 @@ void log_task(void *arg)
         if (uxQueueMessagesWaiting(s_note_q) > 0u) {
             atomic_store(&s_note_writing, true);
             while (xQueueReceive(s_note_q, note, 0) == pdTRUE) {
-                log_note(note);
+                (void)log_note(note);
             }
             atomic_store(&s_note_writing, false);
         }

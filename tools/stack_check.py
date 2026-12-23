@@ -331,7 +331,8 @@ PROG_CALLS = {
 # title_now and card check in shared/ and the panel.
 UI_HOOK_CALLS = {
     "watch_text": ("note_text",),
-    "ui_router_title": ("rudder_title", "rauto_title"),
+    "ui_router_title": ("rudder_title", "rauto_title",
+                        "plane_screen_name"),
     "kpn_card_now": ("card_mounted_now",),
     "hpn_card_now": ("card_mounted_now",),
 }

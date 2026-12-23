@@ -41,6 +41,28 @@ ist vom Failsafe unabhängig: STATUS meldet ihn nicht, und ON der Versorgung
 prüft ihn nicht. Die Regeln stehen in
 [Sicherheit](Safety-de.md#arm-latch).
 
+### Der CAN-Controller des IOmcu
+
+Der XL2515 verliert seine Einstellungen, wenn er von selbst neu startet, zum
+Beispiel bei einem Einbruch seiner Versorgung: Er steht dann im
+Configuration Mode und beantwortet nichts. Der IOmcu bringt ihn aus seiner
+Hauptschleife wieder hoch (`shared/can/can_watch.h`):
+
+| | |
+| --- | --- |
+| Geprüft | nach 200ms ohne Frame, ohne angesteuerten Ausgang, einmal je 1000ms: der Modus in CANSTAT und das Bit-Timing in CNF1 bis CNF3 |
+| Neu gestartet | wenn eines davon bei zwei Lesungen hintereinander von dem abweicht, was der IOmcu gesetzt hat; eine einzelne falsche SPI-Übertragung (Serial Peripheral Interface) startet nichts neu: Reset, 10ms, Konfiguration, 1ms, Normal Mode. Die Wartezeiten vergehen zwischen Durchläufen der Hauptschleife |
+| Keine Antwort | auch, wenn der Controller beim Start nicht antwortet: ein neuer Versuch alle 1000ms |
+| Bus-off | kein Neustart: Der Controller behält seine Einstellungen und kehrt von selbst auf den Bus zurück |
+| Ausgänge | unverändert. Die 200ms Stille haben sie abgeschaltet, und Failsafe und Arm-Latch bleiben bis zu einem CLEAR gesetzt |
+
+Verlorene Einstellungen sind nach diesen Grenzen rechnerisch in etwa 1,3s
+gefunden und ersetzt; wie lange es dauert, bis das Band des Panels die
+Verbindung wieder zeigt, ist nicht gemessen. `restarts` im
+[Konsolenbericht](Bringup-de.md#iomcu) zählt, wie oft die Hauptschleife den
+Controller hochgebracht hat. Der UART-Transport hat keine solchen
+Einstellungen zu verlieren.
+
 ### Eine verlorene Antwort
 
 Ab Protokoll 4.37 nummeriert das Panel seine Anfragen und sendet eine
@@ -730,6 +752,51 @@ leerem Speicher.
 17, die Bindung über beide Hälften, ein Panel mit 4.40 gegen einen IOmcu
 mit 4.41 und umgekehrt; `test_outstore` liest einen Satz der Version 8
 zurück und speichert ihn als Version 9.
+
+### Ein Speichern, das scheitert
+
+Der IOmcu liest jeden Sektor, den er für ein Speichern löscht, und jeden
+Satz, den er programmiert, zurück und vergleicht die Bytes
+(`shared/outputs/include/out_store_verify.h`). Ein Speichern hat 3 Versuche,
+jeden in einem eigenen Durchlauf, während nichts angesteuert wird. Ein
+Sektor, der nach dem Löschen nicht ganz 0xFF ist, und ein Satz, der vom
+Geschriebenen abweicht, verbrauchen je einen; ein falscher Satz wird
+übersprungen, der nächste Versuch nimmt den nächsten Slot. Nach dem dritten:
+
+- setzt der IOmcu Fault-Bit 6 (`STORE_OFF`), und das Alarmband des Panels
+  zeigt `IOmcu-Speicher nicht verfügbar. Einstellungen gehen beim Neustart
+  verloren.`
+- bleibt die laufende Bindung aus dem RAM in Kraft und der zuvor
+  gespeicherte Satz der gültige im Flash: Ein Neustart bringt diesen zurück;
+- bleibt eine Verdrahtung des PD mini, die nicht im Flash steht, unverbunden
+  und ihr ON wird mit NOT_ARMED abgelehnt, weil ein neu gestarteter IOmcu
+  das Modul zum Ausschalten nicht fände. Das gilt nach einem gescheiterten
+  Speichern und ebenso, wenn der Speicher für diesen Start abgeschaltet ist.
+  Eine Verdrahtung, die im Flash steht, bleibt nutzbar.
+
+Das nächste Speichern beginnt mit 3 neuen Versuchen im Abstand von
+mindestens 500ms. Solange es läuft, ist das Bit gelöscht; scheitert es,
+frühestens nach 1400ms, ist das Bit wieder gesetzt. So erscheint der Alarm
+nach jedem gescheiterten Speichern. Die Rückkehr zu der Konfiguration, die
+im Flash steht, löscht das Bit ohne Schreiben.
+
+SPEICHERN auf SETUP wird angeboten, solange das Bit gesetzt ist. Ein Druck,
+und jedes Schreiben der Einstellungen des Panels, schreibt die Verdrahtung
+von SUPPLY noch einmal so in den IOmcu, wie die Page sie hält, sobald ihr
+Ausgang aus ist. Solange ein Speichern gescheitert ist, fordert ein
+Schreiben auf die Verdrahtung von SUPPLY, auf SENSE, SENSE_MAP, SENSE_LIMIT
+oder PROG auch mit gleichem Inhalt ein Speichern an. Ein Speichern enthält
+die ganze Konfiguration des IOmcu. Ist der Speicher für diesen Start
+abgeschaltet, hilft nur ein Neustart des IOmcu.
+
+Ein Sektor ohne benötigten Inhalt wird vor dem Speichern gelöscht, das ihn
+braucht. Liest er sich danach nicht als gelöscht, wird er erst nach einem
+guten Speichern erneut gelöscht.
+
+`test_out_store_run` prüft den Ablauf aus Laden, Speichern und Löschen,
+`test_out_store_verify` das Zurücklesen, beide auf einem nachgebildeten
+Flash. Wie oft ein Speichern auf dem Flash des Moduls scheitert,
+ist nicht gemessen.
 
 ### Lesen von höchstens 16 Registern
 
@@ -1542,7 +1609,9 @@ Stall, Bit 4 Heartbeat ausgeblieben, Bit 5 Protokollversion abweichend,
 Bit 6 der Flash-Speicher des IOmcu ist für diesen Start aus (seit
 4.7): sein zweiter Core hat sich nicht für die Flash-Sperre angemeldet,
 also wird nichts gespeichert, und über den Link geschriebene
-Konfigurationen laufen bis zu einem Neustart aus dem RAM, Bit 7 der
+Konfigurationen laufen bis zu einem Neustart aus dem RAM, oder das letzte
+Speichern ist gescheitert
+([Ein Speichern, das scheitert](#ein-speichern-das-scheitert)), Bit 7 der
 eigene Watchdog des IOmcu hat ihn neu gestartet (seit 4.39): Core 0 hat
 seine Hauptschleife 500ms nicht durchlaufen, der Neustart hat jeden Ausgang
 freigegeben, und das Bit ist vom Start danach bis zu einem CLEAR gesetzt
@@ -1554,7 +1623,8 @@ Start bis zu einem Neustart gesetzt. Auf Board 3 steht Bit 1 für die Bits
 0 bis 9 und 11 von TRIPPED der Page POWER und Bit 2 für ihr Bit 10,
 solange sie gesetzt sind.
 Faults bleiben gesetzt, bis sie gelesen und gelöscht werden; Bit 6 bleibt
-bis zu einem Neustart gesetzt. Bit 0 setzt
+bis zu einem Neustart gesetzt, nach einem gescheiterten Speichern, bis das
+nächste beginnt; scheitert auch dieses, ist es wieder gesetzt. Bit 0 setzt
 voraus, dass über den Link mindestens eine Anfrage gelaufen ist: der
 IOmcu ist wach, bevor das Panel pollt, und das Warten auf die erste
 Anfrage ist keine Stille.

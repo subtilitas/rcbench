@@ -182,8 +182,9 @@ extern uint8_t       s_pd_rate;         /**< the rate it runs at, 0..6 */
  * @brief Wiring taken and not yet in flash: no ON until it is, so a restart
  * in the run finds the wiring that drives the module and can switch it off.
  *
- * Core 0 only.  supply_take() sets it from out_store_pending(); main()
- * clears it when the store's window has written.
+ * Core 0 only.  supply_take() sets it while the flash does not hold the
+ * wiring (out_store_holds_supply()); main() clears it when the store's
+ * window has written.  With the store off for this boot it stays set.
  */
 extern bool          s_supply_unsaved;
 /**
@@ -1561,9 +1562,20 @@ void heartbeat_init(void);
  * @brief Brings up the CAN controller at IOMCU_CAN_BITRATE.
  *
  * A failure is not fatal: it is reported on the USB serial port, and s_can_up
- * stays false.
+ * stays false until can_recover() has brought the controller up.
  */
 void can_start(void);
+/**
+ * @brief Sets the controller up again after a start on which it did not
+ * answer or a set-up it lost, one step a pass (can_watch.h).
+ *
+ * Waits for nothing.  Switches no output: a lost link has switched them
+ * off, and only a CLEAR and an ARM bring them back.
+ *
+ * @param now     The pass's clock in ms, not earlier than s_last_rx_ms.
+ * @param driven  An output is driven: the controller is left alone.
+ */
+void can_recover(uint32_t now, bool driven);
 /**
  * @brief Empties the CAN receive buffers and answers each frame; its time
  * goes into s_pass as PASS_SEC_CAN.
@@ -1871,7 +1883,7 @@ uint8_t thru_stat_write(void *ctx, uint8_t off, uint8_t n, const uint16_t *in);
  *
  * The state and the link and heartbeat
  * bits are the gate's (safety_gate_status()); the arm latch is on neither.
- * STORE_OFF is the flash store's and WATCHDOG the loop watch's.
+ * STORE_OFF is the flash store's, off for this boot or its last save failed, and WATCHDOG the loop watch's.
  *
  * @param s  The state whose STATUS registers are updated.
  */
@@ -1880,7 +1892,7 @@ static inline void status_gate(iomcu_state_t *s)
     uint16_t faults = 0;
     safety_gate_status(&s_beat, &s_dev, s->control,
                        &s->status[LINK_ST_STATE], &faults);
-    if (out_store_is_off()) {
+    if (out_store_is_off() || out_store_failed()) {
         faults |= (uint16_t)LINK_FAULT_STORE_OFF;
     }
     /* A restart by the loop's watchdog, until a CLEAR (loop_watch.h). */

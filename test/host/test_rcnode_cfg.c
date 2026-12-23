@@ -38,6 +38,28 @@ TEST_CASE(a_name_is_16_characters_of_the_name_keyboard_trimmed)
     CHECK(!rcnode_uname_ok(NULL));
 }
 
+TEST_CASE(a_name_without_its_nul_is_encoded_by_neither_packet)
+{
+    /* All 17 bytes set: 16 characters and no NUL behind them. */
+    uint8_t b[64];
+    rcnode_config_t c;
+    memset(&c, 0, sizeof c);
+    c.i228_set = RCNODE_I228_AUTO;
+    memset(c.name, 'A', sizeof c.name);
+    CHECK_EQ(sizeof c.name, 17u);
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), 0u);
+    c.name[16] = '\0';
+    CHECK_EQ(rcnode_enc_config(&c, b, sizeof b), RCNODE_CONFIG_LEN);
+    rcnode_ctl_t w;
+    memset(&w, 0, sizeof w);
+    w.op = RCNODE_OP_NAME;
+    memset(w.name, 'A', sizeof w.name);
+    CHECK_EQ(sizeof w.name, 17u);
+    CHECK_EQ(rcnode_enc_ctl(&w, b, sizeof b), 0u);
+    w.name[16] = '\0';
+    CHECK(rcnode_enc_ctl(&w, b, sizeof b) > 0u);
+}
+
 TEST_CASE(an_address_setting_is_auto_or_0x40_to_0x4f)
 {
     CHECK(rcnode_i228_ok(RCNODE_I228_AUTO));
@@ -388,6 +410,7 @@ TEST_CASE(range_is_two_bytes_and_config_carries_the_choice_in_its_flags)
 int main(void)
 {
     RUN(a_name_is_16_characters_of_the_name_keyboard_trimmed);
+    RUN(a_name_without_its_nul_is_encoded_by_neither_packet);
     RUN(an_address_setting_is_auto_or_0x40_to_0x4f);
     RUN(config_has_its_bytes_and_comes_back_as_written);
     RUN(config_refuses_a_bad_name_padding_or_address);

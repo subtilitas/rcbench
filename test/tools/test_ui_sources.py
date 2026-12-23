@@ -36,7 +36,7 @@ def panel_ui_sources(text):
         line = line.split("#", 1)[0].strip()
         if not line:
             continue
-        assert re.fullmatch(r"[\w.-]+\.c", line), (
+        assert re.fullmatch(r"(?:[\w-]+/)?[\w.-]+\.c", line), (
             f"set(SRCS ...) holds a line this test does not read: {line!r}")
         out.append(f"{UI}/{line}")
     return out

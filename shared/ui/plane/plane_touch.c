@@ -115,10 +115,11 @@ static void pop_row(int row)
         break;
     case PLANE_POP_SERVOS: {
         uint8_t n = 0u;
-        const char (*id)[SERVO_ID_SIZE] = plane_ctl_servos(&n, NULL);
+        (void)plane_ctl_servos(&n, NULL);
         if (i <= (int)n) {
             pl_pop_close();
-            (void)pl_set_servo((i == 0) ? "" : id[i - 1]);
+            (void)pl_set_servo((i == 0) ? ""
+                                        : plane_ctl_servos(NULL, NULL)[i - 1]);
         }
         break;
     }
