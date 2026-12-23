@@ -223,6 +223,35 @@ TEST_CASE(a_batch_goes_on_after_a_power_loss)
     CHECK_EQ(b.step, PLANE_STEP_END);
 }
 
+/* Ports whose servo was another in the last batch: nothing goes on before a
+ * person has plugged them in as drawn. */
+TEST_CASE(a_replug_waits_for_a_person)
+{
+    start(PLANE_RUN_RUDDER_AUTO);
+    plane_batch_rewire(&g_b, 0u);
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);          /* none differs */
+    CHECK(!plane_batch_wired(&g_b));
+    plane_batch_rewire(&g_b, 0xFFF0u);
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);          /* no port of the row */
+    plane_batch_rewire(&g_b, 1u);
+    CHECK_EQ(g_b.step, PLANE_STEP_WIRE);
+    CHECK_EQ(g_b.wire, 1u);
+    CHECK(!plane_batch_center(&g_b));
+    CHECK(!plane_batch_next(&g_b));
+    CHECK(!plane_batch_skip(&g_b));
+    CHECK(!plane_batch_to(&g_b, PLANE_K_AILERON_R1));
+    CHECK_EQ(g_b.step, PLANE_STEP_WIRE);
+    CHECK(plane_batch_wired(&g_b));
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(g_b.key, PLANE_K_AILERON_L1);
+    CHECK_EQ(plane_batch_waiting(&g_b), 3u);
+    CHECK(plane_batch_center(&g_b));
+    plane_batch_rewire(&g_b, 1u);                   /* not while it drives */
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTERING);
+    plane_batch_rewire(NULL, 1u);
+    CHECK(!plane_batch_wired(NULL));
+}
+
 /* Before the first servo: a servo left out gets no hold, and one taken in
  * again waits once more; one past the row, or without a port, is neither. */
 TEST_CASE(a_servo_is_left_out_before_the_first_hold)
@@ -414,6 +443,7 @@ int main(void)
     RUN(a_stopped_position_comes_again_at_the_end);
     RUN(a_servo_not_seen_waits_for_a_look);
     RUN(a_batch_goes_on_after_a_power_loss);
+    RUN(a_replug_waits_for_a_person);
     RUN(a_servo_is_left_out_before_the_first_hold);
     RUN(the_next_surface_is_known_before_it_comes);
     RUN(free_and_binds_are_results);

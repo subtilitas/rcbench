@@ -248,6 +248,35 @@ plane_err_t plane_batch_open(plane_batch_t *b, plane_t *p, unsigned ports)
     return begin(b, p, ports);
 }
 
+void plane_batch_rewire(plane_batch_t *b, uint16_t ports)
+{
+    if (b == NULL || b->p == NULL || driven(b)
+        || b->step == (uint8_t)PLANE_STEP_END) {
+        return;
+    }
+    b->wire = 0u;
+    for (unsigned i = 0u; i < b->ports; ++i) {
+        if ((ports & (1u << i)) != 0u && b->at[i] != PLANE_K_NONE) {
+            b->wire = (uint16_t)(b->wire | (1u << i));
+        }
+    }
+    if (b->wire != 0u) {
+        b->key = PLANE_K_NONE;
+        b->step = (uint8_t)PLANE_STEP_WIRE;
+    }
+}
+
+bool plane_batch_wired(plane_batch_t *b)
+{
+    if (b == NULL || b->step != (uint8_t)PLANE_STEP_WIRE) {
+        return false;
+    }
+    b->wire = 0u;
+    b->all = true;
+    row_on(b);
+    return true;
+}
+
 void plane_batch_close(plane_batch_t *b)
 {
     if (b != NULL) {
@@ -462,7 +491,8 @@ void plane_batch_adrift(plane_batch_t *b)
 
 bool plane_batch_next(plane_batch_t *b)
 {
-    if (b == NULL || b->p == NULL || driven(b)) {
+    if (b == NULL || b->p == NULL || driven(b)
+        || b->step == (uint8_t)PLANE_STEP_WIRE) {
         return false;
     }
     if (b->all && plane_batch_waiting(b) > 0u) {
@@ -493,6 +523,7 @@ bool plane_batch_skip(plane_batch_t *b)
 bool plane_batch_to(plane_batch_t *b, plane_key_t key)
 {
     if (b == NULL || b->p == NULL || driven(b) || b->all
+        || b->step == (uint8_t)PLANE_STEP_WIRE
         || !plane_batch_takes(b->p, key, (plane_run_t)b->p->run)
         || b->p->pos[key].servo[0] == '\0') {
         return false;

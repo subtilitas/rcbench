@@ -256,6 +256,10 @@ TEST_CASE(a_plane_one_result_behind_catches_up)
     CHECK_EQ(plane_batch_catch_up(&g_p, &g_d), 0u);
 }
 
+/* The plane's file as the requests know it, and "over whatever is there". */
+static uint32_t g_crc;
+static bool g_force;
+
 static plane_st_t card(plane_req_op_t op, unsigned number, size_t len,
                        bool fresh_one)
 {
@@ -265,6 +269,8 @@ static plane_st_t card(plane_req_op_t op, unsigned number, size_t len,
     q.batch = (uint16_t)number;
     q.len = len;
     q.fresh = fresh_one;
+    q.force = g_force;
+    q.crc = g_crc;
     (void)snprintf(q.name, sizeof(q.name), "Discus");
     plane_store_run(&k_card_io, &q, g_text, PLANE_STORE_BUF, &g_done);
     CHECK_EQ(g_done.op, op);
@@ -278,12 +284,103 @@ static size_t text_with(uint8_t state)
     return plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
 }
 
+/* The plane itself on the card. */
+static void with_plane(void)
+{
+    plane_req_t q;
+    memset(&q, 0, sizeof(q));
+    q.op = (uint8_t)PLANE_REQ_SAVE;
+    q.fresh = true;
+    q.len = plane_file_format(&g_p, g_text, sizeof(g_text));
+    (void)snprintf(q.name, sizeof(q.name), "Discus");
+    plane_store_run(&k_card_io, &q, g_text, PLANE_STORE_BUF, &g_done);
+    CHECK_EQ(g_done.result, PLANE_ST_OK);
+    g_crc = g_done.crc;
+}
+
+/* The rows of a plane that is not the one on the card: refused before a
+ * byte is written, and written once a person said so. */
+TEST_CASE(another_planes_rows_are_not_written_over)
+{
+    pcard_fresh();
+    full(false);
+    with_plane();
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_OPEN), true),
+             PLANE_ST_OK);
+    g_crc ^= 1u;                    /* another plane of this name */
+    const unsigned writes = g_card.writes;
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_PASSED), false),
+             PLANE_ST_CHANGED);
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 8u, text_with(PLANE_PASSED), true),
+             PLANE_ST_CHANGED);
+    CHECK_EQ(g_card.writes, writes);
+    g_force = true;
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_PASSED), false),
+             PLANE_ST_OK);
+    g_force = false;
+    /* A card without the plane, with such a file: another's as well. */
+    char path[PLANE_PATH_SIZE];
+    (void)plane_path(path, sizeof(path), "Discus");
+    CHECK_EQ(k_card_io.remove(k_card_io.ctx, path), PLANE_IO_OK);
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_PASSED), false),
+             PLANE_ST_CHANGED);
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_PASSED), true),
+             PLANE_ST_EXISTS);
+    CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 8u, text_with(PLANE_PASSED), false),
+             PLANE_ST_OK);
+}
+
+/* A position taken off the plane: its row is left out, the others stay. */
+TEST_CASE(a_row_of_a_position_that_went_is_left_out)
+{
+    full(false);
+    g_d.pulses = (uint8_t)PLANE_PULSES_NARROW;
+    const size_t n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
+    CHECK_EQ(plane_set_count(&g_p, PLANE_ASK_FLAPS, 0u), PLANE_OK);
+    CHECK_EQ(plane_batch_parse(g_text, n, &g_p, &g_e).err, PLANE_FILE_OK);
+    CHECK_EQ(g_e.pulses, PLANE_PULSES_NARROW);
+    CHECK_EQ(g_e.row[PLANE_K_FLAP_L1].servo[0], '\0');
+    CHECK_STR_EQ(g_e.row[PLANE_K_AILERON_L1].servo,
+                 g_p.pos[PLANE_K_AILERON_L1].servo);
+}
+
+/* Which ports to look at after a replug. */
+TEST_CASE(the_ports_of_a_replug)
+{
+    full(false);
+    memset(&g_d.row, 0, sizeof(g_d.row));
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        (void)plane_set_port(&g_p, (plane_key_t)k, PLANE_PORT_NONE, NULL);
+    }
+    CHECK_EQ(plane_set_port(&g_p, PLANE_K_AILERON_L1, 1u, NULL), PLANE_OK);
+    CHECK_EQ(plane_set_port(&g_p, PLANE_K_AILERON_R1, 2u, NULL), PLANE_OK);
+    static const plane_key_t k_at[3] = { PLANE_K_AILERON_L1,
+                                         PLANE_K_AILERON_R1,
+                                         PLANE_K_FLAP_L1 };
+    for (int i = 0; i < 3; ++i) {
+        memcpy(g_d.row[k_at[i]].servo, g_p.pos[k_at[i]].servo,
+               SERVO_ID_SIZE);
+    }
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 0u);
+    g_d.row[PLANE_K_AILERON_L1].port = 1u;
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 0u);
+    g_d.row[PLANE_K_FLAP_L1].port = 2u;     /* no port of its own */
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 2u);
+    g_d.row[PLANE_K_AILERON_L1].port = 4u;  /* its own is P1 */
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 11u);
+    g_d.row[PLANE_K_AILERON_L1].servo[0] = '\0';    /* another servo now */
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 2u);
+    CHECK_EQ(plane_batch_replugged(NULL, &g_d), 0u);
+    CHECK_EQ(plane_batch_replugged(&g_p, NULL), 0u);
+}
+
 TEST_CASE(a_cut_save_leaves_one_whole_batch)
 {
     for (int cut = 0; cut < 12; ++cut) {
         for (int torn = 0; torn < 2; ++torn) {
             pcard_fresh();
             full(false);
+            with_plane();
             CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_OPEN),
                           true), PLANE_ST_OK);
             CHECK_EQ(card(PLANE_REQ_BATCH_SAVE, 7u, text_with(PLANE_OPEN),
@@ -323,6 +420,9 @@ int main(void)
     RUN(a_refusal_names_the_line);
     RUN(a_new_batch_takes_the_servos_along);
     RUN(a_plane_one_result_behind_catches_up);
+    RUN(another_planes_rows_are_not_written_over);
+    RUN(a_row_of_a_position_that_went_is_left_out);
+    RUN(the_ports_of_a_replug);
     RUN(a_cut_save_leaves_one_whole_batch);
     return test_summary("plane_batch_file");
 }

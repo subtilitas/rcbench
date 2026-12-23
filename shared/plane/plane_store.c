@@ -255,6 +255,9 @@ static bool free_folder(const plane_io_t *io, const char *name, char *buf)
     return e != PLANE_FILE_OK && e != PLANE_FILE_ERR_NEWER;
 }
 
+/** @brief The plane's file on the card, to be held against the one read. */
+static char on_card[PLANE_FILE_MAX + 1u];
+
 /**
  * @brief Whether a save may write: a fresh name is free, a known file is
  *        the one read.
@@ -264,7 +267,6 @@ static bool free_folder(const plane_io_t *io, const char *name, char *buf)
  */
 static plane_st_t may_save(const plane_io_t *io, const plane_req_t *req)
 {
-    static char on_card[PLANE_FILE_MAX + 1u];
     size_t len = 0u;
     if (req->fresh) {
         char dir[PLANE_DIR_SIZE];
@@ -370,6 +372,33 @@ static plane_st_t read_batch(const plane_io_t *io, const plane_req_t *req,
     return PLANE_ST_OK;
 }
 
+/**
+ * @brief Whether a batch's rows are this card's: its plane is the one read,
+ *        and a card without the plane has no such batch.
+ * @param io   The card.
+ * @param req  The save.
+ * @param have The batch's file is there.
+ * @return OK, EXISTS, CHANGED or READ.
+ */
+static plane_st_t may_save_rows(const plane_io_t *io, const plane_req_t *req,
+                                bool have)
+{
+    size_t len = 0u;
+    const plane_st_t st = req->force ? PLANE_ST_OK
+                          : read_file(io, req->name, on_card, &len);
+    if (req->force || (st == PLANE_ST_MISSING && !have)) {
+        return PLANE_ST_OK;
+    }
+    if (st == PLANE_ST_MISSING) {   /* a new batch takes the next number */
+        return req->fresh ? PLANE_ST_EXISTS : PLANE_ST_CHANGED;
+    }
+    if (st != PLANE_ST_OK) {
+        return st;
+    }
+    return (fm_crc32(0u, on_card, len) == req->crc) ? PLANE_ST_OK
+                                                    : PLANE_ST_CHANGED;
+}
+
 /** @brief PLANE_REQ_BATCH_SAVE. */
 static plane_st_t save_batch(const plane_io_t *io, const plane_req_t *req,
                              const char *text)
@@ -383,6 +412,10 @@ static plane_st_t save_batch(const plane_io_t *io, const plane_req_t *req,
     const int32_t left = io->read(io->ctx, tmp, &byte, 1u);
     if (old == -2 || left == -2) {
         return PLANE_ST_READ;
+    }
+    const plane_st_t may = may_save_rows(io, req, old >= 0 || left >= 0);
+    if (may != PLANE_ST_OK) {
+        return may;
     }
     if (req->fresh && (old >= 0 || left >= 0)) {
         return PLANE_ST_EXISTS;

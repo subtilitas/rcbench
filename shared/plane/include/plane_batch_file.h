@@ -10,6 +10,7 @@
  *     batch,007
  *     run,rudder_auto                         limit_run, test
  *     writes,yes                              no for a LIMIT RUN that searches
+ *     pulses,standard                         narrow_760, wide
  *     position,servo,port,state,...           the head
  *     aileron_l1,KST_X10-0000A,P1,passed,...  a row a position with a servo
  *     end
@@ -35,8 +36,8 @@
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the
- * checksum, a file whole or refused with a line.  Rows of positions the plane
- * does not have are refused, those it has may be left out.
+ * checksum, a file whole or refused with a line.  A row of a position the
+ * plane no longer has is left out; one it has may be missing.
  *
  * Bounded memory, no heap, no card access.
  *
@@ -73,6 +74,15 @@ typedef enum {
     PLANE_MAKER_OTHER,    /**< none the bench programs    */
     PLANE_MAKERS          /**< the count                  */
 } plane_maker_t;
+
+/** @brief The pulses of every servo of a batch: SERVO's profiles that ask no
+ *         warning, by their place in its TYPE list. */
+typedef enum {
+    PLANE_PULSES_STANDARD = 0, /**< 1000/1500/2000us */
+    PLANE_PULSES_NARROW,       /**< 660/760/860us    */
+    PLANE_PULSES_WIDE,         /**< 800/1500/2200us  */
+    PLANE_PULSES_COUNT         /**< the count        */
+} plane_pulses_t;
 
 /** @brief Why a position has no result, beside the reasons of a run
  *         (servo_run_code_t, under 900).  The numbers are stable. */
@@ -118,6 +128,7 @@ typedef struct {
     uint16_t    number;      /**< the batch's number                      */
     uint8_t     run;         /**< a plane_run_t                           */
     bool        writes;      /**< the run programs the servo              */
+    uint8_t     pulses;      /**< a plane_pulses_t                        */
     plane_row_t row[PLANE_KEYS]; /**< by plane_key_t                      */
 } plane_batch_data_t;
 
@@ -177,6 +188,16 @@ void plane_batch_carry(plane_batch_data_t *to, const plane_batch_data_t *from,
  * @return How many results it took.
  */
 unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d);
+
+/**
+ * @brief The ports on which another servo may be plugged in than the plane
+ *        says: where the batch had another position's servo, and those whose
+ *        servo it had elsewhere.
+ * @param p The plane.
+ * @param d A batch of it.
+ * @return Them, bit 0 port 1.
+ */
+uint16_t plane_batch_replugged(const plane_t *p, const plane_batch_data_t *d);
 
 #ifdef __cplusplus
 }

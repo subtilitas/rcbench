@@ -53,6 +53,10 @@ static const char *const k_maker[] = { "", "kst", "hitec_d", "hitec_c",
 /** @brief Which ends bind, by plane_row_t's bound. */
 static const char *const k_bound[] = { "", "none", "1000us", "2000us",
                                        "both" };
+/** @brief The pulses' words, by plane_pulses_t. */
+static const char *const k_pulses[] = { "standard", "narrow_760", "wide" };
+_Static_assert(sizeof(k_pulses) / sizeof(k_pulses[0])
+                   == (size_t)PLANE_PULSES_COUNT, "a word for each");
 /** @brief No and yes. */
 static const char *const k_yes[] = { "no", "yes" };
 
@@ -181,7 +185,8 @@ size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
         return 0u;
     }
     out[0] = '\0';
-    if (p == NULL || d == NULL || d->run == 0u || d->run >= WORDS(k_run)) {
+    if (p == NULL || d == NULL || d->run == 0u || d->run >= WORDS(k_run)
+        || d->pulses >= WORDS(k_pulses)) {
         return 0u;
     }
     writer_t w = { out, cap, 0u, false };
@@ -189,8 +194,9 @@ size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
     put(&w, "# reason: docs/Servo.md, Reason codes; from 900 docs/Planes.md.\n"
             "# idle_ma: every servo plugged in, before the pulse.\n"
             "# family to drive: the servo as the run left it.\n");
-    put(&w, "batch,%03u\nrun,%s\nwrites,%s\n", (unsigned)d->number,
-        k_run[d->run], k_yes[d->writes ? 1 : 0]);
+    put(&w, "batch,%03u\nrun,%s\nwrites,%s\npulses,%s\n",
+        (unsigned)d->number, k_run[d->run], k_yes[d->writes ? 1 : 0],
+        k_pulses[d->pulses]);
     put(&w, COLUMNS "\n");
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(p, keys);
@@ -478,7 +484,21 @@ static bool cells_of(span_t line, span_t c[CELLS])
     return n == (size_t)CELLS;
 }
 
-/** @brief A position's row. */
+/** @brief The number of lines before the rows' head. */
+#define ITEMS 4u
+
+/** @brief Whether a name is a position's, of any plane. */
+static bool any_key(span_t s)
+{
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        if (is(s, plane_key_text((plane_key_t)k))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** @brief A position's row; one the plane no longer has is left out. */
 static bool read_row(reader_t *r, span_t line)
 {
     span_t c[CELLS];
@@ -490,6 +510,9 @@ static bool read_row(reader_t *r, span_t line)
     plane_key_t key = PLANE_K_NONE;
     for (size_t i = 0u; i < n; ++i) {
         key = is(c[C_POSITION], plane_key_text(keys[i])) ? keys[i] : key;
+    }
+    if (key == PLANE_K_NONE && any_key(c[C_POSITION])) {
+        return true;
     }
     r->res.key = key;
     if (!need(r, key != PLANE_K_NONE, PLANE_FILE_ERR_KEY)
@@ -515,14 +538,15 @@ static bool read_row(reader_t *r, span_t line)
                 PLANE_FILE_ERR_VALUE);
 }
 
-/** @brief A line before the rows: batch, run, writes and the head, in this
- *         order. */
+/** @brief A line before the rows: batch, run, writes, pulses and the head,
+ *         in this order. */
 static bool read_item(reader_t *r, span_t line)
 {
-    static const char *const k_item[] = { "batch,", "run,", "writes," };
+    static const char *const k_item[] = { "batch,", "run,", "writes,",
+                                          "pulses," };
     uint16_t v = 0u;
     uint8_t w = 0u;
-    if (r->items == 3u) {
+    if (r->items == ITEMS) {
         ++r->items;
         return need(r, is(bare(line), COLUMNS), PLANE_FILE_ERR_MISSING);
     }
@@ -540,9 +564,13 @@ static bool read_item(reader_t *r, span_t line)
         ok = word(line, k_run, WORDS(k_run), &w) && w != 0u;
         r->d->run = w;
         break;
-    default:
+    case 2u:
         ok = word(line, k_yes, WORDS(k_yes), &w);
         r->d->writes = w != 0u;
+        break;
+    default:
+        ok = word(line, k_pulses, WORDS(k_pulses), &w);
+        r->d->pulses = w;
         break;
     }
     return need(r, ok, PLANE_FILE_ERR_VALUE);
@@ -598,11 +626,11 @@ static bool read_body(reader_t *r)
         if (bare(line).n == 0u || line.p[0] == '#') {
             continue;
         }
-        if (!((r->items < 4u) ? read_item(r, line) : read_row(r, line))) {
+        if (!((r->items <= ITEMS) ? read_item(r, line) : read_row(r, line))) {
             return false;
         }
     }
-    return need(r, r->items == 4u, PLANE_FILE_ERR_MISSING);
+    return need(r, r->items == ITEMS + 1u, PLANE_FILE_ERR_MISSING);
 }
 
 plane_file_res_t plane_batch_parse(const char *text, size_t len,
@@ -701,4 +729,25 @@ unsigned plane_batch_catch_up(plane_t *p, const plane_batch_data_t *d)
                  ? 1u : 0u;
     }
     return n;
+}
+
+uint16_t plane_batch_replugged(const plane_t *p, const plane_batch_data_t *d)
+{
+    uint16_t at = 0u;
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = (p != NULL && d != NULL) ? plane_list(p, keys) : 0u;
+    for (size_t i = 0u; i < n; ++i) {
+        const plane_row_t *r = &d->row[keys[i]];
+        const plane_pos_t *pos = &p->pos[keys[i]];
+        if (r->port == 0u || r->port == pos->port || pos->servo[0] == '\0'
+            || strcmp(r->servo, pos->servo) != 0) {
+            continue;
+        }
+        /* Its port had it, and its own port may still not. */
+        at = (uint16_t)(at | (1u << (r->port - 1u)));
+        if (pos->port != PLANE_PORT_NONE) {
+            at = (uint16_t)(at | (1u << (pos->port - 1u)));
+        }
+    }
+    return at;
 }

@@ -99,8 +99,10 @@ typedef struct {
     bool     incl;                /**< LIST: @c name itself too            */
     bool     fresh;               /**< SAVE: a new plane, its name free;
                                        BATCH_SAVE: a new number            */
-    bool     force;               /**< SAVE: over a changed file too       */
-    uint32_t crc;                 /**< SAVE: the CRC-32 of the file read   */
+    bool     force;               /**< SAVE, BATCH_SAVE: over a plane that
+                                       is not the one read too             */
+    uint32_t crc;                 /**< SAVE, BATCH_SAVE: the CRC-32 of the
+                                       plane's file as read                */
     size_t   len;                 /**< SAVE, BATCH_SAVE: bytes of the text */
     uint16_t batch;               /**< BATCH_READ, BATCH_SAVE: its number  */
     char     name[FM_NAME_BUF];   /**< the plane; LIST: where to start, ""

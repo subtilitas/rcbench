@@ -22,6 +22,9 @@
  *    person chooses the port and plugs it in; CENTER for this servo follows.
  *  - SIDE: the plane is laid on its side, once; back upright where a person
  *    goes back to a surface that is no rudder.
+ *  - WIRE: a servo was plugged in elsewhere than the plane says
+ *    (plane_batch_rewire()): a person plugs them in as drawn, before
+ *    anything is driven.
  *  - READY: the position waits for GO.  RUNNING is its run.
  *  - RESULT: how it ended.  Nothing goes on by itself from here.
  *  - END: no position is open.
@@ -65,6 +68,7 @@ typedef enum {
     PLANE_STEP_RUNNING,   /**< the run                                   */
     PLANE_STEP_RESULT,    /**< the run is over                           */
     PLANE_STEP_END,       /**< no position is open                       */
+    PLANE_STEP_WIRE,      /**< the servos to plug in as the plane says    */
 } plane_step_t;
 
 /** @brief How a run, or a servo's way to PULSE CENTER, ended. */
@@ -93,6 +97,7 @@ typedef struct {
                                plugged in at each port, from port 1       */
     bool        centered[PLANE_KEYS]; /**< at PULSE CENTER               */
     bool        waits[PLANE_KEYS];    /**< in CENTER's row               */
+    uint16_t    wire;     /**< WIRE: the ports to look at, bit 0 port 1  */
 } plane_batch_t;
 
 /**
@@ -139,6 +144,22 @@ plane_err_t plane_batch_start(plane_batch_t *b, plane_t *p, plane_run_t run,
  * @return As plane_batch_start(); PLANE_ERR_NO_BATCH for a plane without.
  */
 plane_err_t plane_batch_open(plane_batch_t *b, plane_t *p, unsigned ports);
+
+/**
+ * @brief Before the first servo: on some ports another servo may be plugged
+ *        in than the plane says, so a person plugs them in first (WIRE).
+ * @param b     The batch, just started or opened.
+ * @param ports The ports, bit 0 port 1; those without a servo in the plane do
+ *              not count, and with none left nothing changes.
+ */
+void plane_batch_rewire(plane_batch_t *b, uint16_t ports);
+
+/**
+ * @brief WIRE is done: every servo is plugged in as the plane says.
+ * @param b The batch.
+ * @return false in another step.
+ */
+bool plane_batch_wired(plane_batch_t *b);
 
 /** @brief Leave the batch: its steps go, the plane keeps its results.
  *  @param b The batch. */
