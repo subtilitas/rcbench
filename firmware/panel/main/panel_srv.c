@@ -109,6 +109,7 @@ static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
 static atomic_uint   s_errors;   /**< the controller's errors, published */
 static atomic_uint   s_cmd_gaps; /**< of them, no command taken while ARMED */
+static atomic_uint   s_offs_no;  /**< of them, a refused OFF with its output on */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
@@ -440,6 +441,7 @@ void panel_srv_blec_publish(uint32_t now)
     s_pub_next.bind_seq = s_ctl.bind_seq;
     /* The cause before the count that shows it. */
     atomic_store(&s_cmd_gaps, s_ctl.cmd_gaps);
+    atomic_store(&s_offs_no, s_ctl.offs_no);
     atomic_store(&s_errors, srv_node_errors(&s_ctl));
     if (srv_tun_take(&s_tun) != NULL) {
         atomic_store(&s_job_st, JOB_DONE);
@@ -651,6 +653,7 @@ const char *panel_srv_alert(void)
         .cmd_gaps = (uint32_t)atomic_load(&s_cmd_gaps),
         .motor = panel_node_motor_errors(),
         .runs = (uint32_t)atomic_load(&s_nt_errors),
+        .offs = (uint32_t)atomic_load(&s_offs_no),
     };
     const srv_err_t which = srv_err_pick(&seen, &is);
     if (which == SRV_ERR_TUNNEL) {
@@ -658,6 +661,9 @@ const char *panel_srv_alert(void)
     }
     if (which == SRV_ERR_CMD) {
         return TR(ALERT_SRV_CMD_GAP);
+    }
+    if (which == SRV_ERR_OFF) {
+        return TR(ALERT_SRV_OFF_NO);
     }
     if (which == SRV_ERR_MOTOR) {
         return panel_node_motor_alert();
