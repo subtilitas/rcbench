@@ -151,6 +151,7 @@ void panel_frame_loop(void)
     uint32_t last_us = (uint32_t)esp_timer_get_time();
     bool     was_armed = false;
     uint32_t last_stops = 0;
+    uint32_t last_pressed = 0;
     uint32_t last_resets = 0;
     /* The contact breaks the reset's hold has answered. */
     unsigned stop_breaks_seen = atomic_load(&s_touch_breaks);
@@ -239,6 +240,11 @@ void panel_frame_loop(void)
          * arm or an ON after the reset. */
         if (stops_now != last_stops || resets_now != last_resets) {
             motor_screen_cancel_arm();
+            /* Every stop of them one an operator pressed: STOPPED, and no
+             * error's end, for a servo run. */
+            servo_screen_stop_pressed(stops_now != last_stops
+                                      && stops_now - last_stops
+                                             == pressed_now - last_pressed);
             servo_screen_cancel_arm();
             supply_screen_cancel_on();
         }
@@ -248,6 +254,7 @@ void panel_frame_loop(void)
             esc_stick_panel_stop_released();
         }
         last_stops  = stops_now;
+        last_pressed = pressed_now;
         last_resets = resets_now;
         /* A refused ARM returns the screen that asked to SAFE, once its
          * stamp is the one it waits on; any other stamp, and the same one

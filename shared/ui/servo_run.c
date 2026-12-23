@@ -1,11 +1,12 @@
 /**
  * @file
- * @brief The one interface over RUDDER AUTO, LIMIT RUN and TEST; see
- *        servo_run.h.
+ * @brief The one interface over RUDDER AUTO, LIMIT RUN, TEST and CENTER;
+ *        see servo_run.h.
  *
  * The runs' steps stay where they are: servo_rudder_auto_run.c,
  * servo_limit_panel.c, servo_test_ready.c with servo_test_panel.c, and
- * srvn_test_tab.c for TEST on a servo node port.  This file holds the
+ * srvn_test_tab.c for TEST on a servo node port; what a run asks is in
+ * servo_run_ask.c and its end in servo_run_result.c.  This file holds the
  * configuration a caller handed over, what it stands in for, and the hold
  * that may start the run.
  *
@@ -51,7 +52,7 @@ typedef struct {
     setting_id_t id;   /**< the setting that chooses it */
     uint16_t     mv;   /**< its voltage, mV             */
 } step_t;
-/** @brief TEST's steps: a setting each. */
+/** @brief TEST's steps (servo_range_step_ok()): a setting each. */
 static const step_t k_step[] = {
     { SET_SERVO_STEP_48, 4800u }, { SET_SERVO_STEP_60, 6000u },
     { SET_SERVO_STEP_74, 7400u }, { SET_SERVO_STEP_84, 8400u },
@@ -93,6 +94,8 @@ typedef struct {
     bool            went;     /**< and the engine took it                */
     char            refused[128]; /**< why the last start was refused, ""
                                    for one that was not                  */
+    bool            pressed;  /**< the next stop is one a person pressed */
+    bool            by_person; /**< the last stop was                    */
 } run_if_t;
 
 /** @brief The one instance. */
@@ -107,9 +110,9 @@ static run_if_t taken;
  */
 static servo_fn_t fn_of(servo_run_kind_t kind)
 {
-    return kind == SERVO_RUN_RAUTO   ? SERVO_FN_RAUTO
-           : kind == SERVO_RUN_LIMIT ? SERVO_FN_LIMRUN
-                                     : SERVO_FN_TEST;
+    return kind == SERVO_RUN_RAUTO  ? SERVO_FN_RAUTO
+           : kind == SERVO_RUN_TEST ? SERVO_FN_TEST
+                                    : SERVO_FN_LIMRUN;
 }
 
 servo_run_kind_t servo_run_kind(void)
@@ -180,9 +183,7 @@ static servo_run_cfg_err_t target_why(const servo_run_cfg_t *c)
     servo_id_t id;
     if (memchr(c->servo_id, '\0', sizeof(c->servo_id)) == NULL
         || (c->servo_id[0] != '\0'
-            && (!servo_id_parse(c->servo_id, &id)
-                /* Its files go to the User log folder, by no servo. */
-                || (c->node && c->kind == SERVO_RUN_TEST)))) {
+            && !servo_id_parse(c->servo_id, &id))) {
         return SERVO_RUN_CFG_ID;
     }
     return SERVO_RUN_CFG_OK;
@@ -217,7 +218,7 @@ static servo_run_cfg_err_t goals_why(const servo_run_cfg_t *c)
     /* A Hitec servo has no pulse registers to hold a reserve. */
     if (!settings_lendable(SET_RUDDER_MARGIN, (float)c->reserve_pct)
         || (c->family != (uint8_t)SERVO_LIMRUN_FAM_KST
-            && c->reserve_pct != 0u)) {
+            && c->family != SERVO_RUN_FAMILY_READ && c->reserve_pct != 0u)) {
         return SERVO_RUN_CFG_RESERVE;
     }
     if (!settings_lendable(SET_RUDDER_LEN_MM, c->length_mm)
@@ -235,8 +236,10 @@ static servo_run_cfg_err_t goals_why(const servo_run_cfg_t *c)
  */
 static servo_run_cfg_err_t mode_why(const servo_run_cfg_t *c)
 {
-    const bool reads = c->kind != SERVO_RUN_TEST && c->port != 0u;
-    if (c->family > (reads ? (uint8_t)SERVO_LIMRUN_FAM_HITEC_C : 0u)) {
+    const bool reads = (c->kind == SERVO_RUN_RAUTO
+                        || c->kind == SERVO_RUN_LIMIT) && c->port != 0u;
+    if (c->family > (reads ? (uint8_t)SERVO_LIMRUN_FAM_HITEC_C : 0u)
+        && !(reads && c->family == SERVO_RUN_FAMILY_READ)) {
         return SERVO_RUN_CFG_FAMILY;
     }
     /* OUTPUTS has no programmer; SERVO PULSES are KST's registers. */
@@ -248,6 +251,33 @@ static servo_run_cfg_err_t mode_why(const servo_run_cfg_t *c)
         return SERVO_RUN_CFG_MODE;
     }
     return SERVO_RUN_CFG_OK;
+}
+
+/**
+ * @brief What the run asks, and TEST's choices on a servo node port.
+ * @param c the configuration
+ * @return SERVO_RUN_CFG_OK or the reason
+ */
+static servo_run_cfg_err_t ask_why(const servo_run_cfg_t *c)
+{
+    const bool rauto = c->kind == SERVO_RUN_RAUTO;
+    if ((c->ask_move && !rauto && c->kind != SERVO_RUN_LIMIT)
+        || (c->compare && !rauto && !c->program && !c->set_pulses)) {
+        return SERVO_RUN_CFG_ASK;
+    }
+    const servo_ident_t *w = &c->want;
+    if (w->known
+        && (!c->compare || w->family > (uint8_t)SERVO_LIMRUN_FAM_HITEC_C
+            || memchr(w->model, '\0', sizeof(w->model)) == NULL
+            || memchr(w->unit, '\0', sizeof(w->unit)) == NULL)) {
+        return SERVO_RUN_CFG_WANT;
+    }
+    const servo_run_node_test_t *t = &c->node_test;
+    const bool ok = t->own ? c->kind == SERVO_RUN_TEST && c->node
+                                 && t->move < (uint8_t)SNT_MOVES
+                                 && srvn_screen_test_sag_ok(t->sag_mv)
+                           : t->move == 0u && t->sag_mv == 0u;
+    return ok ? SERVO_RUN_CFG_OK : SERVO_RUN_CFG_NODE_TEST;
 }
 
 /**
@@ -266,11 +296,7 @@ static servo_run_cfg_err_t supply_why(const servo_run_cfg_t *c)
     if (c->supply_mv == 0u) {
         return SERVO_RUN_CFG_OK;
     }
-    bool known = false;
-    for (size_t i = 0; i < STEPS; ++i) {
-        known = known || k_step[i].mv == c->supply_mv;
-    }
-    if (!known) {
+    if (!servo_range_step_ok(c->supply_mv)) {
         return SERVO_RUN_CFG_SUPPLY;
     }
     return c->hv != (c->supply_mv > STD_MV) ? SERVO_RUN_CFG_HV
@@ -288,8 +314,9 @@ static servo_run_cfg_err_t angle_why(const servo_run_cfg_t *c)
     bool ok = false;
     if (!a->own) {
         ok = a->src == 0u && a->axis == 0u && !a->neg;
-    } else if (c->node && c->kind == SERVO_RUN_TEST) {
-        ok = false;                 /* its run reads no angle */
+    } else if (c->kind == SERVO_RUN_CENTER
+               || (c->node && c->kind == SERVO_RUN_TEST)) {
+        ok = false;                 /* the run reads no angle */
     } else if (a->src == (uint8_t)SERVO_ANGLE_AS5600) {
         ok = a->axis == 0u && !a->neg;
     } else if (a->src == (uint8_t)SERVO_ANGLE_IMU) {
@@ -352,6 +379,7 @@ static servo_run_cfg_err_t cfg_why(const servo_run_cfg_t *c)
     e = (e != SERVO_RUN_CFG_OK) ? e : goals_why(c);
     e = (e != SERVO_RUN_CFG_OK) ? e : supply_why(c);
     e = (e != SERVO_RUN_CFG_OK) ? e : angle_why(c);
+    e = (e != SERVO_RUN_CFG_OK) ? e : ask_why(c);
     return (e != SERVO_RUN_CFG_OK) ? e : profile_why(c);
 }
 
@@ -396,15 +424,15 @@ static void lends_of(const servo_run_cfg_t *c, lends_t *l)
     lend(l, SET_RUDDER_ZERO_KEY, 0.0f);
     lend(l, SET_RUDDER_ZERO_DEG, settings_get(SET_RUDDER_ZERO_DEG));
     if (c->kind == SERVO_RUN_RAUTO) {
-        lend(l, SET_RAUTO_FAMILY, (float)c->family);
+        lend(l, SET_RAUTO_FAMILY, (float)svs_run_family_first(c));
         lend(l, SET_RUDDER_DEFL_LO, c->goal_deg[0]);
         lend(l, SET_RUDDER_DEFL_HI, c->goal_deg[1]);
         lend(l, SET_RUDDER_MARGIN, (float)c->reserve_pct);
         lend(l, SET_RUDDER_TOL, c->tol_deg);
         lend(l, SET_RUDDER_LEN_MM, c->length_mm);
     } else if (c->kind == SERVO_RUN_LIMIT) {
-        lend(l, SET_LIMIT_FAMILY, (float)c->family);
-    } else if (c->supply_mv != 0u) {
+        lend(l, SET_LIMIT_FAMILY, (float)svs_run_family_first(c));
+    } else if (c->kind == SERVO_RUN_TEST && c->supply_mv != 0u) {
         for (size_t i = 0; i < STEPS; ++i) {
             lend(l, k_step[i].id, k_step[i].mv == c->supply_mv ? 1.0f : 0.0f);
         }
@@ -502,6 +530,9 @@ static void put_back(void)
     servo_put(k->id, k->id_from);
     if (k->id_printed) {
         servo_active_set_printed();
+    }
+    if (taken.cfg.kind == SERVO_RUN_CENTER) {
+        servo_limrun_init(&s.lim);  /* no LIMIT RUN's end to show */
     }
     const bool show = !taken.entered;
     const uint8_t fn = k->fn;
@@ -614,6 +645,11 @@ bool servo_run_own(void)
     return taken.own;
 }
 
+const servo_run_cfg_t *svs_run_cfg(void)
+{
+    return (taken.own && !taken.giving) ? &taken.cfg : NULL;
+}
+
 bool svs_run_giving(void)
 {
     return taken.giving;
@@ -695,7 +731,7 @@ static const char *start_why(servo_run_kind_t kind)
     const char *why = svs_seq_failure();
     if (why == NULL) {
         why = kind == SERVO_RUN_RAUTO   ? s.ra.note
-              : kind == SERVO_RUN_LIMIT ? s.lim_note : NULL;
+              : kind != SERVO_RUN_TEST  ? s.lim_note : NULL;
     }
     return why != NULL ? why : "";
 }
@@ -725,10 +761,12 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     }
     taken.asked = true;
     taken.went  = false;
+    taken.by_person = false;
     taken.refused[0] = '\0';
     switch (kind) {
     case SERVO_RUN_RAUTO: rauto_begin(); break;
-    case SERVO_RUN_LIMIT: lim_begin(); break;
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: lim_begin(); break;
     default:              test_hold_fired(); break;
     }
     if (taken.went || svs_seq_busy()) {
@@ -756,7 +794,8 @@ bool servo_run_stop(void)
     if (svs_run_going(kind)) {
         switch (kind) {
         case SERVO_RUN_RAUTO: rauto_end_now(SERVO_TEST_AB_OPERATOR); break;
-        case SERVO_RUN_LIMIT: lim_end_now(SERVO_TEST_AB_OPERATOR); break;
+        case SERVO_RUN_LIMIT:
+        case SERVO_RUN_CENTER: lim_end_now(SERVO_TEST_AB_OPERATOR); break;
         default:              test_end_now(SERVO_TEST_AB_OPERATOR); break;
         }
         return true;
@@ -768,9 +807,20 @@ bool servo_run_stop(void)
     return false;
 }
 
+void servo_screen_stop_pressed(bool pressed)
+{
+    taken.pressed = pressed;
+}
+
 void svs_run_stopped(void)
 {
     taken.press = NULL;
+    if (svs_seq_busy() || svs_run_going(SERVO_RUN_RAUTO)
+        || svs_run_going(SERVO_RUN_LIMIT) || svs_run_going(SERVO_RUN_TEST)
+        || snt_running(srvn_screen_test_run())) {
+        taken.by_person = taken.pressed;
+    }
+    taken.pressed = false;
     (void)node_test_end(SNT_END_STOP);
 }
 
@@ -809,7 +859,7 @@ static void progress(servo_run_kind_t kind, servo_run_status_t *o)
             o->step  = (uint16_t)r->s_steps;
             o->steps = (uint16_t)r->s_plan;
         }
-    } else if (kind == SERVO_RUN_LIMIT) {
+    } else if (kind != SERVO_RUN_TEST) {
         ph = servo_limrun_phase_str(s.lim.phase);
         o->cmd_us = s.lim.cmd_us;
     } else {
@@ -841,122 +891,14 @@ void servo_run_status(servo_run_status_t *out)
             &s.rdy.need, servo_seq_step_now(&s.rdy.seq), &count);
         out->steps = (uint16_t)count;
     } else if (going(kind)) {
-        out->state = SERVO_RUN_ST_RUNNING;
+        out->state = servo_run_ask(NULL) ? SERVO_RUN_ST_ASKING
+                                         : SERVO_RUN_ST_RUNNING;
         progress(kind, out);
     } else if (taken.went) {
         out->state = (anything_left() || bench_arming() || prog_holds()
-                      || (kind == SERVO_RUN_LIMIT && s.lim_safe_due))
+                      || ((kind == SERVO_RUN_LIMIT || kind == SERVO_RUN_CENTER)
+                          && s.lim_safe_due))
                          ? SERVO_RUN_ST_ENDING : SERVO_RUN_ST_DONE;
-    }
-}
-
-/**
- * @brief The files of a run of the bench.
- * @param kind the run
- * @param o receives them
- */
-static void files_of(servo_run_kind_t kind, servo_run_result_t *o)
-{
-    const uint8_t from = kind == SERVO_RUN_RAUTO   ? (uint8_t)PEEK_RAUTO
-                         : kind == SERVO_RUN_LIMIT ? (uint8_t)PEEK_LIM
-                                                   : (uint8_t)PEEK_TEST;
-    const int file = kind == SERVO_RUN_RAUTO   ? s.ra.file
-                     : kind == SERVO_RUN_LIMIT ? s.lim_file : s.test_file;
-    const bool off = kind == SERVO_RUN_RAUTO   ? s.ra.off
-                     : kind == SERVO_RUN_LIMIT ? s.lim_off : s.test_off;
-    const bool whole = kind == SERVO_RUN_RAUTO   ? s.ra.report
-                       : kind == SERVO_RUN_LIMIT ? s.lim_report
-                                                 : s.test_report;
-    o->files = off        ? SERVO_RUN_F_OFF
-               : file > 0 ? SERVO_RUN_F_WRITTEN
-               : file < 0 ? SERVO_RUN_F_NONE
-                          : SERVO_RUN_F_WAIT;
-    if (o->files != SERVO_RUN_F_WRITTEN) {
-        return;
-    }
-    snprintf(o->dir, sizeof(o->dir), "%s", s.gk_dir[from]);
-    /* The logger names the CSV, or the report of a run that has no CSV. */
-    _Static_assert(sizeof(s.files_name[0]) == sizeof(o->csv)
-                       && sizeof(o->csv) == sizeof(o->txt),
-                   "a name the logger gives fits the result");
-    const char *name = s.files_name[from];
-    const size_t len = strlen(name);
-    if (len > 4u && (name[len - 3u] == 'T' || name[len - 3u] == 't')) {
-        memcpy(o->txt, name, len + 1u);
-        return;
-    }
-    memcpy(o->csv, name, len + 1u);
-    if (whole) {
-        svs_report_name(o->txt, sizeof(o->txt), from);
-    }
-}
-
-/**
- * @brief The end of TEST on a servo node port.
- * @param o receives it
- */
-static void node_test_result(servo_run_result_t *o)
-{
-    const snt_t *t = srvn_screen_test_run();
-    const unsigned k = servo_node_target();
-    if (t->end != (uint8_t)SNT_END_DONE) {
-        o->verdict = SERVO_RUN_V_ABORTED;
-        snprintf(o->why, sizeof(o->why), "%s",
-                 snt_end_text((snt_end_t)t->end));
-    } else if (t->run_fail) {
-        o->verdict = SERVO_RUN_V_FAIL;
-    } else {
-        o->verdict = t->verdict[k - 1u] == (uint8_t)SNT_V_PASS
-                         ? SERVO_RUN_V_PASS : SERVO_RUN_V_UNSEEN;
-    }
-    o->files = !t->cfg.files ? SERVO_RUN_F_OFF
-               : srvn_screen_test_busy() || s.logger_busy
-                   ? SERVO_RUN_F_WAIT
-               : srvn_screen_test_file(o->dir, sizeof(o->dir), o->csv,
-                                       sizeof(o->csv))
-                   ? SERVO_RUN_F_WRITTEN : SERVO_RUN_F_NONE;
-    const size_t len = strlen(o->csv);
-    if (len > 4u) {
-        snprintf(o->txt, sizeof(o->txt), "%.*sTXT", (int)(len - 3u), o->csv);
-    }
-}
-
-/**
- * @brief How a run of the bench ended.
- * @param kind the run
- * @param o receives the verdict and the reason
- */
-static void verdict_of(servo_run_kind_t kind, servo_run_result_t *o)
-{
-    if (kind == SERVO_RUN_RAUTO) {
-        const servo_rauto_verdict_t v = s.ra.run.verdict;
-        o->verdict = v == SERVO_RAUTO_PASS   ? SERVO_RUN_V_PASS
-                     : v == SERVO_RAUTO_FAIL ? SERVO_RUN_V_FAIL
-                                             : SERVO_RUN_V_ABORTED;
-        if (v != SERVO_RAUTO_PASS) {
-            rauto_why_text(o->why, sizeof(o->why));
-        }
-    } else if (kind == SERVO_RUN_LIMIT) {
-        const servo_limrun_verdict_t v = s.lim.verdict;
-        o->verdict = v == SERVO_LIMRUN_PASS   ? SERVO_RUN_V_PASS
-                     : v == SERVO_LIMRUN_FREE ? SERVO_RUN_V_FREE
-                     : v == SERVO_LIMRUN_FAIL ? SERVO_RUN_V_FAIL
-                     : v == SERVO_LIMRUN_ABORTED ? SERVO_RUN_V_ABORTED
-                                                 : SERVO_RUN_V_FOUND;
-        if (v == SERVO_LIMRUN_FAIL || v == SERVO_LIMRUN_ABORTED) {
-            snprintf(o->why, sizeof(o->why), "%s",
-                     ui_servo_str(servo_limrun_why_str(&s.lim)));
-        }
-    } else {
-        const servo_test_verdict_t v = servo_test_verdict(&s.test);
-        o->verdict = v == SERVO_TEST_PASS   ? SERVO_RUN_V_PASS
-                     : v == SERVO_TEST_FAIL ? SERVO_RUN_V_FAIL
-                     : v == SERVO_TEST_ABORTED ? SERVO_RUN_V_ABORTED
-                                               : SERVO_RUN_V_UNSEEN;
-        if (v == SERVO_TEST_ABORTED) {
-            snprintf(o->why, sizeof(o->why), "%s",
-                     ui_servo_str(servo_test_abort_str(s.test.why)));
-        }
     }
 }
 
@@ -976,11 +918,15 @@ bool servo_run_result(servo_run_result_t *out)
         out->files   = SERVO_RUN_F_NONE;
         snprintf(out->why, sizeof(out->why), "%s",
                  taken.refused[0] != '\0' ? taken.refused : start_why(kind));
-    } else if (on_node_test(kind)) {
-        node_test_result(out);
+        out->code = svs_seq_failure() != NULL
+                        ? svs_code_start(&s.rdy.seq, svs_seq_stop_why(),
+                                         taken.by_person)
+                        : SERVO_RUN_C_REFUSED;
+        if ((unsigned)out->code < (unsigned)SERVO_RUN_C_FAULTS) {
+            out->verdict = SERVO_RUN_V_STOPPED;
+        }
     } else {
-        verdict_of(kind, out);
-        files_of(kind, out);
+        svs_result_fill(kind, on_node_test(kind), taken.by_person, out);
     }
     return true;
 }

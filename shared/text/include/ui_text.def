@@ -7254,6 +7254,14 @@ UI_TEXT(SV_RUN_PD_5V, 58,
 UI_TEXT(SV_RUN_PD_SET, 58,
     "PD MINI DID NOT TAKE 5.0V",
     "PD MINI HAT 5.0V NICHT ÜBERNOMMEN")
+/* servo_run_blocked()'s warning of a TEST with ANGLE SOURCE NODE. */
+UI_TEXT(SV_RUN_WARN_NODE, 0,
+    "TEST moves the servo at full speed, end to end. The angle node on the surface can come off: secure it or take it off first.",
+    "TEST bewegt den Servo mit voller Geschwindigkeit von Ende zu Ende. Das Winkelmodul am Ruder kann sich lösen: vorher sichern oder abnehmen.")
+/* LIMIT RUN that asks after its first move, without an angle. */
+UI_TEXT(SV_LIM_NO_ANGLE, 58,
+    "FIRST MOVE: NO ANGLE READ",
+    "ERSTE BEWEGUNG: KEIN WINKEL")
 UI_TEXT(SV_LIM_PROG_PD_OFF, 58,
     "PROGRAMMING: PD MINI OUTPUT OFF",
     "PROGRAMMIEREN: PD-MINI-AUSGANG AUS")
@@ -14432,6 +14440,9 @@ UI_SERVO_TEXT(SERVO_STR_RA_WHY_RESERVE,
 UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_AT_REST,
     "not at rest at PULSE CENTER in 5s",
     "bei PULS MITTE nicht ruhig in 5s")
+UI_SERVO_TEXT(SERVO_STR_START_CENTER_RUNS,
+    "CENTER IS RUNNING",
+    "ZENTRIEREN LÄUFT")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the

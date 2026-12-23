@@ -322,6 +322,17 @@ void srvn_screen_test_end(snt_end_t why);
 bool srvn_screen_test_file(char *dir, size_t dn, char *name, size_t nn);
 
 /**
+ * @brief The servo whose folder takes the files of TEST's run: the one of a
+ *        configuration of servo_run.h.
+ * @return Its id; "" for the User log folder.
+ */
+const char *srvn_screen_test_servo(void);
+
+/** @brief Whether SAG LIMIT has a choice of @p mv.
+ *  @param mv mV, 0 OFF  @return true then */
+bool srvn_screen_test_sag_ok(uint16_t mv);
+
+/**
  * @brief TEST's next line for the card (srvn_test.h's snt_peek()).
  * @param text Receives the line.
  * @return SNT_OUT_*.

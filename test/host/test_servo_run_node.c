@@ -347,7 +347,8 @@ static void struck_in(servo_run_kind_t kind, const char *ph, fault_t f)
              || (f == F_ANGLE && kind == SERVO_RUN_RAUTO))
             && strcmp(ph, ui_servo_str(servo_rauto_phase_str(
                               SERVO_RAUTO_PH_RETURN))) != 0
-            && r.verdict != SERVO_RUN_V_ABORTED
+            && r.verdict != (f == F_TAP ? SERVO_RUN_V_STOPPED
+                                        : SERVO_RUN_V_ABORTED)
             && r.verdict != SERVO_RUN_V_FAIL) {
             T_FAIL("%s in %s: verdict %d", k_fault[f], ph, (int)r.verdict);
         }

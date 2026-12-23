@@ -124,6 +124,7 @@ typedef struct {
  *         screen's state. */
 typedef struct {
     servo_seq_t seq;        /**< ARM + START's steps                     */
+    uint8_t stop_why;       /**< servo_test_abort_t that stopped them    */
     servo_seq_need_t need;  /**< what the sequence under way needs        */
     int         pressed;    /**< the row a tap is on, -1 for none        */
     uint8_t     press_id;   /**< that contact's track id                 */
@@ -326,6 +327,9 @@ const char *svs_seq_label(char *buf, size_t n);
 /** @brief The last failure's line, `PROG 5V FAILED: NO READ-BACK IN
  *         1000ms`, until a hold begins a new one.  @return it, or NULL */
 const char *svs_seq_failure(void);
+/** @brief What svs_seq_end() stopped the last sequence with.
+ *  @return it */
+servo_test_abort_t svs_seq_stop_why(void);
 /**
  * @brief Whether @p why is the servo rail read low (SV_LIM_RAIL_LOW,
  *        SV_LIM_PROG_RAIL) while the sequence's READ-BACK still gives the

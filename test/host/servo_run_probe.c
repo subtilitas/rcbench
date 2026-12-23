@@ -99,3 +99,8 @@ void run_probe_mark(void)
     s.lim_prog   = true;
     s.lim_pulses = true;
 }
+
+bool run_probe_limit_idle(void)
+{
+    return s.lim.state == SERVO_LIMRUN_IDLE;
+}

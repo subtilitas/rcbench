@@ -497,8 +497,9 @@ void test_lines_service(void)
                           || k == SERVO_TEST_OUT_OPEN_TXT;
         /* An OPEN carries the servo the run took at its START: none can
          * be set while the run holds it (servo_screen_run_active()).
-         * TEST's files go to the User log folder: no servo. */
-        const char *id = nt ? "" : servo_active_id();
+         * SERVO NODE > TEST names the servo itself: one its caller
+         * configured (servo_run.h), else none. */
+        const char *id = nt ? srvn_screen_test_servo() : servo_active_id();
         snprintf(l.text, sizeof(l.text), "%s",
                  open ? ((id != NULL) ? id : "") : text);
         if (xQueueSend(s_test_q, &l, 0) != pdTRUE) {

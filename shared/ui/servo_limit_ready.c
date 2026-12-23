@@ -76,6 +76,7 @@ enum {
                          no supply the bench switches for it; the screen
                          searches only and says so                      */
     LK_HINGE,       /**< the angle node's hinge too steep              */
+    LK_FIRST,       /**< a configuration's first move, and no angle    */
     LK_COUNT        /**< the count                                     */
 };
 
@@ -90,6 +91,15 @@ static lk_hitec_t s_hitec;
 
 _Static_assert(LK_COUNT < (int)SERVO_RUN_WHY_MAX,
                "servo_run_blocked() holds every check and the target's");
+
+/**
+ * @brief Whether the angle source gives the angle a run reads (lim_step()).
+ * @return true then
+ */
+static bool lim_angle_read(void)
+{
+    return enc_on_now() && enc_shown() && (enc_wireless() || s.enc_held);
+}
 
 int lim_checks(void)
 {
@@ -190,7 +200,12 @@ const char *lim_check(int k)
                    ? lim_write_why() : NULL;
     case LK_HINGE:
         /* ANGLE SOURCE NODE with the hinge of NODE AXIS too steep. */
-        return angle_node_hold_why(false);
+        return lim_center_only() ? NULL : angle_node_hold_why(false);
+    case LK_FIRST: {
+        const servo_run_cfg_t *c = svs_run_cfg();
+        return (c != NULL && c->ask_move && !lim_angle_read())
+                   ? TR(SV_LIM_NO_ANGLE) : NULL;
+    }
     default:
         return NULL;
     }
@@ -272,7 +287,7 @@ limrun_row_t lim_row_of(const char *why)
             }
         }
     }
-    if (why == TR(RA_NODE_STEEP)) {
+    if (why == TR(RA_NODE_STEEP) || why == TR(SV_LIM_NO_ANGLE)) {
         return LRR_ANGLE;
     }
     return LRR_COUNT;

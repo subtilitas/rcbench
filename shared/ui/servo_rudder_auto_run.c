@@ -75,6 +75,7 @@ static void ra_cfg(servo_rauto_cfg_t *c)
     c->margin_pct    = rauto_margin_now();
     c->tol_ddeg = (uint16_t)lroundf(settings_get(SET_RUDDER_TOL) * 10.0f);
     c->family    = svs_family_of(SERVO_FN_RAUTO);
+    svs_run_asks(svs_run_cfg(), &c->ask);
     c->center_us = s.center_us;
     c->min_us    = s.min_us;
     c->max_us    = s.max_us;
@@ -151,6 +152,7 @@ static bool ra_apply(const servo_rauto_do_t *d)
     } else if (d->connect) {
         /* 5.0V, whatever the programmers' own voltage reads; the PD
          * mini's current limit, or the programmers' without one. */
+        lim_seam_turn(&s.ra.fam, fam);
         taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma());
     } else if (d->write) {
         taken = lim_seam_write(fam, d->value);
@@ -202,6 +204,8 @@ static void ra_step(void)
             .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)    ? s.imu_settle_ms
                            : (enc_src() == SERVO_ANGLE_NODE) ? s.nod_settle_ms
                                                              : 0u,
+            .axes        = enc_src() == SERVO_ANGLE_NODE && s.nod_axes,
+            .raw_deg     = { s.nod_deg[0], s.nod_deg[1] },
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);
@@ -230,6 +234,7 @@ static void ra_servo(uint8_t fam, servo_rauto_servo_t *sv)
     sv->hi = l.hi_raw;
     sv->reversion = l.reversion;
     sv->mid = l.mid;
+    sv->ident = l.ident;
     if (fam == SERVO_RAUTO_FAM_KST) {
         memcpy(sv->pulse_dus, l.pulse_dus, sizeof(sv->pulse_dus));
     }
@@ -290,7 +295,7 @@ static void ra_poll(void)
  *         its LEAVE gave the port back: an error leaves no output on. */
 static void ra_seam_ended(void)
 {
-    lim_seam_end(s.ra.run.cfg.family);
+    lim_seam_end(s.ra.fam);
     if (s.ra.off_due) {
         s.ra.off_due = false;
         svs_supplies_off();
@@ -374,6 +379,16 @@ void rauto_end_now(servo_test_abort_t why)
     servo_rauto_abort(&s.ra.run, why, test_now());
     ra_step();
     ra_ended();
+}
+
+bool rauto_answer(servo_ask_kind_t kind, bool go_on)
+{
+    if (!servo_rauto_answer(&s.ra.run, kind, go_on, test_now())) {
+        return false;
+    }
+    ra_step();
+    ra_ended();
+    return true;
 }
 
 void rauto_meter_follow(servo_source_id_t id, uint32_t changes)
@@ -487,6 +502,7 @@ static bool ra_start(void)
     if (!nr_begin()) {      /* a node port without its stream */
         servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SNODE_LOST, test_now());
     }
+    s.ra.fam = c.family;
     lim_seam_begin(c.family);
     if (!lim_no_pd()) {
         servo_test_reading_t r;

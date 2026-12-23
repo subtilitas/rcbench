@@ -119,6 +119,8 @@ SOURCES = [
     "shared/ui/servo_rudder_auto_ready.c",
     "shared/ui/servo_run.c",
     "shared/ui/servo_run_gate.c",
+    "shared/ui/servo_run_ask.c",
+    "shared/ui/servo_run_result.c",
     "shared/ui/servo_ready.c",
     "shared/ui/servo_power_view.c",
     "shared/ui/servo_prog_ready.c",
