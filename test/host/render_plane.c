@@ -158,10 +158,17 @@ static bool pose_type(const char *what)
     static const struct {
         const char  *name;   /**< the view's end */
         plane_type_t type;   /**< its type       */
+        bool         create; /**< its drawing, else its questions */
     } k[] = {
-        { "aero", PLANE_AEROBATICS }, { "motor", PLANE_MOTOR },
-        { "delta", PLANE_DELTA },     { "heli", PLANE_HELICOPTER },
-        { "table", PLANE_SERVOS },
+        { "aero", PLANE_AEROBATICS, true },
+        { "motor", PLANE_MOTOR, true },
+        { "delta", PLANE_DELTA, true },
+        { "heli", PLANE_HELICOPTER, true },
+        { "table", PLANE_SERVOS, true },
+        { "ask-aero", PLANE_AEROBATICS, false },
+        { "ask-delta", PLANE_DELTA, false },
+        { "ask-heli", PLANE_HELICOPTER, false },
+        { "ask-table", PLANE_SERVOS, false },
     };
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         if (strcmp(what, k[i].name) != 0) {
@@ -177,7 +184,9 @@ static bool pose_type(const char *what)
                                           ? (unsigned)PLANE_TAIL_T : r.max);
             }
         }
-        tap_part(PLANE_C_CREATE, 0);
+        if (k[i].create) {
+            tap_part(PLANE_C_CREATE, 0);
+        }
         return true;
     }
     return false;

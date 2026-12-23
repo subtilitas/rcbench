@@ -4902,7 +4902,7 @@ UI_TEXT(PL_TAIL_CROSS, 0,
 UI_TEXT(PL_CREATE, 0,
     "CREATE",
     "ANLEGEN")
-UI_TEXT(PL_CREATING, 0,
+UI_TEXT(PL_CREATING, 26,
     "SAVING",
     "SPEICHERT")
 UI_TEXT(PL_DONE, 0,
@@ -5052,7 +5052,7 @@ UI_TEXT(PL_NEXT_OPEN, 0,
 UI_TEXT(PL_NEXT_WORD, 14,
     "NEXT",
     "WEITER")
-UI_TEXT(PL_ALL_SET, 0,
+UI_TEXT(PL_ALL_SET, 29,
     "EVERY SERVO HAS A PORT",
     "JEDES SERVO HAT EINEN PORT")
 UI_TEXT(PL_SCAN_NOW, 0,
@@ -5136,7 +5136,7 @@ UI_TEXT(PL_BAD_LABEL, 94,
 UI_TEXT(PL_LONG_LABEL, 94,
     "THE LABEL IS TOO LONG FOR A SERVO ID",
     "DAS ETIKETT IST ZU LANG FÜR EINE SERVO-ID")
-UI_TEXT(PL_BIND_ROW, 0,
+UI_TEXT(PL_BIND_ROW, 40,
     "BIND A SERVO NODE",
     "SERVOMODUL BINDEN")
 UI_TEXT(PL_BIND_ARMED, 94,
@@ -5296,11 +5296,8 @@ UI_TEXT(HG_PL_T_ANGLES, 0,
     "PLANE: ANGLES PER GROUP",
     "MODELL: AUSSCHLAG JE GRUPPE")
 UI_TEXT(HG_PL_UP, 0,
-    "The throw from the center. The first one typed is taken for both directions.",
-    "Der Ausschlag aus der Mitte. Der erste Wert gilt zuerst für beide Richtungen.")
-UI_TEXT(HG_PL_DOWN, 0,
-    "The throw the other way.",
-    "Der Ausschlag in die andere Richtung.")
+    "The throws from the center, each way. The first one typed is taken for both.",
+    "Die Ausschläge aus der Mitte, je Richtung. Der erste Wert gilt zuerst für beide.")
 /* --------------------------------------------------------------- PLANE, end */
 
 /* ------------------------------------------------- the ESC signal wire */

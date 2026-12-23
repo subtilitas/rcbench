@@ -102,11 +102,13 @@ static void page_angles(ui_help_page_t *p)
     if (plane_groups(plane_ctl_plane(), g) == 0u) {
         return;
     }
-    const bool side = g[0] == PLANE_G_RUDDERS;
-    item(p, side ? TR(PL_LEFT) : TR(PL_UP), TX_HG_PL_UP, PLANE_C_GOAL,
-         plane_goal_arg(g[0], PLANE_CELL_UP));
-    item(p, side ? TR(PL_RIGHT) : TR(PL_DOWN), TX_HG_PL_DOWN, PLANE_C_GOAL,
-         plane_goal_arg(g[0], PLANE_CELL_DOWN));
+    /* Both throws as one item: a badge on DOWN's cell would cover its text. */
+    const gfx_rect_t up =
+        plane_screen_part(PLANE_C_GOAL, plane_goal_arg(g[0], PLANE_CELL_UP));
+    const gfx_rect_t down =
+        plane_screen_part(PLANE_C_GOAL, plane_goal_arg(g[0], PLANE_CELL_DOWN));
+    (void)ui_help_add(p, TR(PL_ANGLES_ONE), TX_HG_PL_UP,
+                      gfx_rect_make(up.x, up.y, down.x + down.w - up.x, up.h));
 }
 
 int pl_help_count(void)

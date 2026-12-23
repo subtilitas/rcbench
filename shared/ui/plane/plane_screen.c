@@ -316,6 +316,15 @@ static uint32_t signature(void)
     return (h != 0u) ? h : 1u;
 }
 
+/** @brief Whether a question or the keyboard takes the whole body, so the
+ *         page under it need not be drawn. */
+static bool page_hidden(void)
+{
+    return v.pop == (uint8_t)PLANE_POP_LEAVE
+           || v.pop == (uint8_t)PLANE_POP_CHANGED
+           || v.pop == (uint8_t)PLANE_POP_KEYS;
+}
+
 /** @brief The page, whole, once per framebuffer after each change. */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
@@ -326,7 +335,9 @@ static void render(gfx_canvas_t *c, int buffer_index)
         return;
     }
     v.drawn[at] = sig;
-    pl_draw_page(c);
+    if (!page_hidden()) {
+        pl_draw_page(c);
+    }
     if (covered()) {
         pl_draw_pop(c);
     }

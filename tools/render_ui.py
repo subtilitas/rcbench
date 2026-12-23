@@ -1343,7 +1343,18 @@ MIN_SHAPE = 8
 # network and shut by the gate, and the reminder's hold shut.  The same
 # shape as SCREENS, with no committed file.
 FIT_ONLY = {
-    # PLANE's other types and states.
+    # PLANE's guide, its other types and states.
+    "help-plane": (None, "plane", "dark"),
+    "help-plane-type": (None, "plane", "dark"),
+    "help-plane-new": (None, "plane", "dark"),
+    "help-plane-new-2": (None, "plane", "dark"),
+    "help-plane-edit": (None, "plane", "dark"),
+    "help-plane-edit-2": (None, "plane", "dark"),
+    "help-plane-angles": (None, "plane", "dark"),
+    "plane-ask-aero": (None, "plane", "dark"),
+    "plane-ask-delta": (None, "plane", "dark"),
+    "plane-ask-heli": (None, "plane", "dark"),
+    "plane-ask-table": (None, "plane", "dark"),
     "plane-aero": (None, "plane", "dark"),
     "plane-delta": (None, "plane", "dark"),
     "plane-heli": (None, "plane", "dark"),
@@ -1849,6 +1860,7 @@ OVERLAY_VIEWS = {"snode-source", "snode-test-list",
 GUIDE_VIEWS = {name for name in (*SCREENS, *FIT_ONLY)
                if name.startswith(("help-setup", "help-outputs", "help-logs",
                                    "help-files", "help-servo", "help-supply",
+                                   "help-plane",
                                    "help-motor", "help-wifi",
                                    "help-updates"))}
 
