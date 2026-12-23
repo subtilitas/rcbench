@@ -640,7 +640,7 @@ TEST_CASE(the_words_name_every_reason_and_phase)
         SERVO_STR_L_WHY_BENCH, SERVO_STR_L_WHY_SUPPLY,
         SERVO_STR_RA_WHY_NO_EFFECT_LO, SERVO_STR_RA_WHY_CAP,
         SERVO_STR_RA_WHY_VERIFY_LO, SERVO_STR_RA_WHY_STOP,
-        SERVO_STR_RA_WHY_NEUTRAL,
+        SERVO_STR_RA_WHY_NEUTRAL, SERVO_STR_RA_WHY_RESERVE,
     };
     r.test_why = SERVO_TEST_AB_STOP;
     for (int k = 0; k < (int)SERVO_RAUTO_WHY_COUNT; ++k) {
@@ -668,6 +668,8 @@ TEST_CASE(the_words_name_every_reason_and_phase)
         SERVO_STR_L_PH_WRITE, SERVO_STR_L_PH_LEAVE, SERVO_STR_L_PH_ARM,
         SERVO_STR_L_PH_CHECK, SERVO_STR_RA_PH_VERIFY,
         SERVO_STR_RA_PH_APPROACH, SERVO_STR_L_PH_SEARCH,
+        SERVO_STR_L_PH_RETURN, SERVO_STR_PH_FIRST, SERVO_STR_PH_ASK,
+        SERVO_STR_PH_ASK,
     };
     for (int k = 0; k < (int)(sizeof(k_ph) / sizeof(k_ph[0])); ++k) {
         CHECK_EQ(servo_rauto_phase_str((servo_rauto_phase_t)k), k_ph[k]);

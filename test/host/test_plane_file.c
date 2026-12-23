@@ -86,12 +86,16 @@ static bool same(const plane_t *a, const plane_t *b)
     return true;
 }
 
+/** @brief TEST's steps, 0.1V. */
+static const unsigned k_supply[4] = { 48u, 60u, 74u, 84u };
+
 static plane_goals_t random_goals(void)
 {
     plane_goals_t g;
     g.tol_ddeg = (uint8_t)(1u + rnd(50u));
     for (unsigned i = 0u; i < 2u; ++i) {
-        const unsigned low = 2u * g.tol_ddeg + 1u;
+        const unsigned low = 2u * g.tol_ddeg + 1u > PLANE_THROW_MIN_DDEG
+                                 ? 2u * g.tol_ddeg + 1u : PLANE_THROW_MIN_DDEG;
         g.throw_ddeg[i] = (uint16_t)(low + rnd(PLANE_THROW_MAX_DDEG + 1u
                                                - low));
     }
@@ -164,7 +168,7 @@ static plane_t random_plane(plane_type_t type, bool full)
             CHECK_EQ(plane_set_name(&p, keys[i],
                                     full ? "ABCDEFGHIJKLMNOPQRSTUVW"
                                          : "H\xC3\xB6he 2"), PLANE_OK);
-            CHECK_EQ(plane_set_supply(&p, keys[i], 48u + rnd(37u)),
+            CHECK_EQ(plane_set_supply(&p, keys[i], k_supply[rnd(4u)]),
                      PLANE_OK);
         }
         if (info.hinge && (full || rnd(2u) == 0u)) {
@@ -534,7 +538,8 @@ static plane_t golden(plane_type_t type)
         CHECK_EQ(plane_set_servo(&p, k, text, NULL), PLANE_OK);
         CHECK_EQ(plane_set_port(&p, k, (i < plane_ports(&p)) ? i + 1u : 0u,
                                 NULL), PLANE_OK);
-        CHECK_EQ(plane_set_supply(&p, k, (i % 3u) ? 48u + i : 0u), PLANE_OK);
+        CHECK_EQ(plane_set_supply(&p, k, (i % 3u) ? k_supply[i % 4u] : 0u),
+                 PLANE_OK);
         if (!info.hinge) {
             (void)snprintf(text, sizeof(text), "own name %u", i);
             CHECK_EQ(plane_set_name(&p, k, text), PLANE_OK);
@@ -825,6 +830,8 @@ TEST_CASE(a_group_is_held_to_its_cells)
     (void)refused_edit("0.5,45", "0.5,0", PLANE_FILE_ERR_VALUE);
     (void)refused_edit("0.5,45", "0.5,4.5", PLANE_FILE_ERR_VALUE);
     rule_edit("0.5,45", "0.5,501", PLANE_ERR_LENGTH);
+    rule_edit("0.5,45", "0.5,9", PLANE_ERR_LENGTH);
+    rule_edit("20.0,", "0.4,", PLANE_ERR_THROW);
     rule_edit("20.0,", "90.1,", PLANE_ERR_THROW);
     rule_edit("20.0,", "999.9,", PLANE_ERR_THROW);
     rule_edit(",10,0.5", ",51,0.5", PLANE_ERR_RESERVE);
@@ -864,6 +871,7 @@ TEST_CASE(a_row_is_held_to_its_cells)
     (void)refused_edit(",7.4,", ",0,", PLANE_FILE_ERR_VALUE);
     (void)refused_edit(",7.4,", ",7.4V,", PLANE_FILE_ERR_VALUE);
     rule_edit(",7.4,", ",8.5,", PLANE_ERR_SUPPLY);
+    rule_edit(",7.4,", ",5.0,", PLANE_ERR_SUPPLY);
     rule_edit(",7.4,", ",30.0,", PLANE_ERR_SUPPLY);
     rule_edit("flap_l1,,,,", "flap_l1,,,,6.0", PLANE_ERR_NO_SERVO);
     rule_edit("KST_X10-0000A", "KST_X10-000A", PLANE_ERR_SERVO);

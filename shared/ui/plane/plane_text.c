@@ -370,6 +370,7 @@ const char *pl_rule_text(plane_err_t e)
     switch (e) {
     case PLANE_ERR_THROW:       return TR(PL_R_THROW);
     case PLANE_ERR_THROW_SMALL: return TR(PL_R_SMALL);
+    case PLANE_ERR_LENGTH:      return TR(PL_R_LENGTH);
     case PLANE_ERR_NAME:        return TR(PL_R_NAME);
     default:                    return TR(PL_R_ELSE);
     }

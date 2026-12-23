@@ -32,7 +32,8 @@ servo_kind_t servo_kind_of_prefix(log_prefix_t p)
     switch (p) {
     case LOG_PREFIX_LIMIT: return SERVO_KIND_LIMIT;
     case LOG_PREFIX_RUDDR: return SERVO_KIND_RAUTO;
-    case LOG_PREFIX_ATEST: return SERVO_KIND_ATEST;
+    case LOG_PREFIX_ATEST:
+    case LOG_PREFIX_NTEST: return SERVO_KIND_ATEST;
     case LOG_PREFIX_SERVO: return SERVO_KIND_RUN;
     default:               return SERVO_KIND_COUNT;
     }

@@ -33,6 +33,10 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
+
+/** @brief The servo the last run started read, or read back, last. */
+static servo_ident_t s_ident;
 
 uint8_t lim_family_now(void)
 {
@@ -65,6 +69,11 @@ bool lim_seam_ready(uint8_t fam)
     return hitec(fam) ? hitec_panel_run_ready() : kst_panel_run_ready();
 }
 
+void lim_seam_fresh(void)
+{
+    memset(&s_ident, 0, sizeof(s_ident));
+}
+
 void lim_seam_begin(uint8_t fam)
 {
     if (hitec(fam)) {
@@ -72,6 +81,21 @@ void lim_seam_begin(uint8_t fam)
     } else {
         kst_panel_run_begin();
     }
+}
+
+void lim_seam_turn(uint8_t *had, uint8_t fam)
+{
+    if (*had == fam) {
+        return;
+    }
+    lim_seam_end(*had);
+    lim_seam_begin(fam);
+    *had = fam;
+}
+
+void lim_seam_ident(servo_ident_t *out)
+{
+    *out = s_ident;
 }
 
 const char *lim_seam_supply_why(void)
@@ -96,12 +120,14 @@ bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma)
 
 bool lim_seam_write(uint8_t fam, const uint16_t v[2])
 {
+    s_ident.range = false;          /* until the read-back */
     return hitec(fam) ? hitec_panel_run_write(v[0], v[1]) == HITEC_PROG_MSG_NONE
                    : kst_panel_run_write(v[0], v[1]) == KST_PROG_MSG_NONE;
 }
 
 bool lim_seam_pulses(uint8_t fam, const uint16_t p[2])
 {
+    s_ident.range = false;
     /* A Hitec servo has no pulse registers; the run never asks for them
      * with a Hitec family (servo_limrun_start()). */
     return !hitec(fam) && kst_panel_run_pulses(p[0], p[1]) == KST_PROG_MSG_NONE;
@@ -122,6 +148,14 @@ bool lim_seam_leaving(uint8_t fam)
     return kst_prog_state(kst_panel_model()) == KST_PROG_LEAVING;
 }
 
+bool lim_seam_holds(uint8_t fam)
+{
+    /* On a servo node port the guard of the run names what cut the session:
+     * the link, the tunnel or the node (snr_watch()). */
+    return nr_on() || (hitec(fam) ? hitec_panel_holds_port()
+                                  : kst_panel_holds_port());
+}
+
 bool lim_seam_poll(uint8_t fam, bool *ok)
 {
     if (hitec(fam)) {
@@ -137,6 +171,36 @@ bool lim_seam_poll(uint8_t fam, bool *ok)
 bool lim_seam_no_servo(uint8_t fam)
 {
     return hitec(fam) ? hitec_panel_run_no_servo() : kst_panel_run_no_servo();
+}
+
+/**
+ * @brief The model and the serial number a Hitec servo tells: the model's
+ *        name, a D series one not known by name its number; the serial
+ *        number of a classic one.
+ * @param id receives both
+ */
+static void hitec_ident(servo_ident_t *id)
+{
+    const hitec_prog_t *p = hitec_panel_model();
+    const hitec_model_t *m = hitec_prog_model(p);
+    const hitec_image_t *img = hitec_prog_servo(p);
+    if (m == NULL || img == NULL) {
+        return;
+    }
+    const char *name = hitec_model_name(m->model);
+    if (name[0] != '\0') {
+        snprintf(id->model, sizeof(id->model), "%s", name);
+    } else if (m->number != 0u) {
+        snprintf(id->model, sizeof(id->model), "D %u", (unsigned)m->number);
+    } else {
+        snprintf(id->model, sizeof(id->model), "%s", m->name);
+    }
+    hitec_value_t v;
+    if (hitec_param_get(img, m->layout, HITEC_P_C_SERIAL, &v)
+        == HITEC_GET_OK) {
+        snprintf(id->unit, sizeof(id->unit), "%07lu",
+                 (unsigned long)v.value % 10000000uL);
+    }
 }
 
 /**
@@ -161,6 +225,7 @@ static bool hitec_servo(uint8_t fam, servo_limrun_servo_t *sv)
     sv->mid = h.mid;
     (void)servo_limrun_family_pulses(fam, sv->pulse_dus);
     sv->ok = read && h.series == series;
+    hitec_ident(&sv->ident);
     return sv->ok;
 }
 
@@ -168,12 +233,27 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
 {
     memset(sv, 0, sizeof(*sv));
     if (hitec(fam)) {
-        return hitec_servo(fam, sv);
+        (void)hitec_servo(fam, sv);
+    } else {
+        unsigned type_no = 0u;
+        sv->ok = kst_panel_run_servo(sv->angle, &sv->lo_raw, &sv->hi_raw,
+                                     &sv->reversion, &type_no, sv->pulse_dus);
+        sv->type = type_no;
     }
-    unsigned type_no = 0u;
-    sv->ok = kst_panel_run_servo(sv->angle, &sv->lo_raw, &sv->hi_raw,
-                                 &sv->reversion, &type_no, sv->pulse_dus);
-    sv->type = type_no;
+    if (sv->ok) {
+        servo_ident_t *id = &sv->ident;
+        id->known     = true;
+        id->family    = fam;
+        id->range     = true;
+        id->value[0]  = sv->angle[0];
+        id->value[1]  = sv->angle[1];
+        id->reversion = sv->reversion;
+        if (!hitec(fam)) {
+            memcpy(id->pulse_dus, sv->pulse_dus, sizeof(id->pulse_dus));
+            id->drive = sv->type != 0u ? 2u : 1u;
+        }
+        s_ident = *id;
+    }
     return sv->ok;
 }
 

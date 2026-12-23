@@ -238,16 +238,20 @@ TEST_CASE(a_supply_is_the_servos)
 {
     plane_t p = fresh(PLANE_GLIDER);
     const plane_key_t k = PLANE_K_FLAP_L1;
-    const setting_def_t *d = settings_def(SET_SERVO_PROG_V);
 
-    CHECK_NEAR(d->min * 10.0f, PLANE_SUPPLY_MIN_DV, 0.001);
-    CHECK_NEAR(d->max * 10.0f, PLANE_SUPPLY_MAX_DV, 0.001);
     CHECK_EQ(plane_set_supply(&p, k, 0u), PLANE_OK);
     CHECK_EQ(plane_set_supply(&p, k, 60u), PLANE_ERR_NO_SERVO);
     CHECK_EQ(plane_set_servo(&p, k, id_of(1u), NULL), PLANE_OK);
     CHECK_EQ(plane_set_supply(&p, k, 47u), PLANE_ERR_SUPPLY);
     CHECK_EQ(plane_set_supply(&p, k, 85u), PLANE_ERR_SUPPLY);
     CHECK_EQ(plane_set_supply(&p, k, 256u + 60u), PLANE_ERR_SUPPLY);
+    /* TEST has four steps; what it cannot run is refused here. */
+    for (unsigned dv = 1u; dv < 256u; ++dv) {
+        const bool step = dv == 48u || dv == 60u || dv == 74u || dv == 84u;
+        CHECK_EQ(plane_set_supply(&p, k, dv),
+                 step ? PLANE_OK : PLANE_ERR_SUPPLY);
+    }
+    CHECK_EQ(plane_set_supply(&p, k, 0u), PLANE_OK);
     CHECK_EQ(plane_pos(&p, k)->supply_dv, 0u);
     CHECK_EQ(plane_set_supply(&p, k, 48u), PLANE_OK);
     CHECK_EQ(plane_set_supply(&p, k, 84u), PLANE_OK);

@@ -275,7 +275,8 @@ TEST_CASE(a_stop_in_the_steps_ends_them_on_the_press)
         CHECK(hl_state() != SERVO_RUN_ST_STEPS);
         servo_run_result_t r;
         CHECK(servo_run_result(&r));
-        CHECK_EQ(r.verdict, SERVO_RUN_V_NOT_STARTED);
+        CHECK_EQ(r.verdict, SERVO_RUN_V_STOPPED);
+        CHECK_EQ(r.code, SERVO_RUN_C_STOP);
         p5_ms(3000u);
         CHECK_EQ(ra.arms, 0u);
         CHECK(!g_p5_page.drive);

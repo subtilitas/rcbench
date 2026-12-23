@@ -48,6 +48,11 @@
  * while the run expects it ARMED, the node's stall stop, the panel's
  * stall judgment, a programmer session through the page tunnel cut (no
  * answer in 1000ms: rio_prog.h counts it as an error), and a rail trip.
+ * While the comparison's ask waits (servo_ask.h) the node is SAFE and
+ * nothing runs in the programmer's session, so no step of the run finds an
+ * error.  There the run ends as well on a SAFE asked of the node, on a
+ * STOP, a lost KEEPALIVE, a lost IOmcu or a stall stop the node reports, and
+ * on the rail or the port off once both were seen on.
  * Every end but the run's own DONE asks, at once and in this order: the
  * stall rule ended, SAFE, the port OFF and the rail OFF, so no output of
  * the node stays on (owner rule: an error switches every output off).  A
@@ -113,6 +118,9 @@ typedef enum {
     SNR_END_STALL_P,  /**< the panel's stall judgment */
     SNR_END_SESSION,  /**< a programmer session through the tunnel cut */
     SNR_END_TRIP,     /**< the rail tripped */
+    SNR_END_SAFE,     /**< SAFE asked of the node while an ask waits */
+    SNR_END_NODE,     /**< an error at the node while an ask waits */
+    SNR_END_RAIL,     /**< the rail or the port off while an ask waits */
     SNR_END_ENGINE,   /**< the run's own engine ended on an error of the
                            bench (servo_limrun_why_error(),
                            servo_rauto_why_error()) */
@@ -135,6 +143,8 @@ typedef struct {
                                 counted (rio_prog_errors()) */
     bool     expect_armed; /**< the run's steps expect the node ARMED: not
                                 switching the bench, not in a session */
+    bool     ask;          /**< the comparison's ask waits: the node is SAFE
+                                in a session nothing runs in */
 } snr_in_t;
 
 /** @brief The run.  Its members are private but for the tests. */
@@ -164,6 +174,11 @@ typedef struct {
     uint32_t wins;        /**< windows handed to the run, counted */
     uint32_t trips0;      /**< the view's trips at the start */
     uint32_t sess0;       /**< the sessions cut at the start */
+    bool     asked;       /**< an ask waited at the last watch: the three
+                               below hold */
+    uint32_t safe0;       /**< the view's safe_asks as it began */
+    uint32_t errs0;       /**< the view's node_errs as it began */
+    bool     powered;     /**< the rail and the port were seen on in it */
     uint32_t start_ms;    /**< the start */
     srv_win_cursor_t cur; /**< the packets taken from the view */
 } snr_t;

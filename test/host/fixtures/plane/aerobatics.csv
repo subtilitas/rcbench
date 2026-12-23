@@ -17,16 +17,16 @@ elevators,,,,,
 rudders,20.2,10.2,12,0.7,40
 position,name,servo,port,supply_v,axis,sign,at_1000us,state,run
 aileron_l1,,GOLD-00000,P1,,x,+,up,open,
-aileron_l2,,GOLD-00001,P2,4.9,y,+,up,passed,limit run_001.csv
-aileron_r2,,GOLD-00002,P3,5.0,x,-,up,failed,limit run_002.csv
+aileron_l2,,GOLD-00001,P2,6.0,y,+,up,passed,limit run_001.csv
+aileron_r2,,GOLD-00002,P3,7.4,x,-,up,failed,limit run_002.csv
 aileron_r1,,GOLD-00003,P4,,y,-,up,skipped,limit run_003.csv
-elevator_1,,GOLD-00004,,5.2,x,+,down,open,
-elevator_2,,GOLD-00005,,5.3,y,+,down,passed,limit run_005.csv
+elevator_1,,GOLD-00004,,4.8,x,+,down,open,
+elevator_2,,GOLD-00005,,6.0,y,+,down,passed,limit run_005.csv
 other_1,own name 6,GOLD-00006,,,,,,failed,limit run_006.csv
-other_2,own name 7,GOLD-00007,,5.5,,,,skipped,limit run_007.csv
-other_3,own name 8,GOLD-00008,,5.6,,,,open,
+other_2,own name 7,GOLD-00007,,8.4,,,,skipped,limit run_007.csv
+other_3,own name 8,GOLD-00008,,4.8,,,,open,
 other_4,own name 9,GOLD-00009,,,,,,passed,limit run_009.csv
-rudder_1,,GOLD-00010,,5.8,x,-,up,failed,limit run_010.csv
-rudder_2,,GOLD-00011,,5.9,y,-,up,skipped,limit run_011.csv
+rudder_1,,GOLD-00010,,7.4,x,-,up,failed,limit run_010.csv
+rudder_2,,GOLD-00011,,8.4,y,-,up,skipped,limit run_011.csv
 end
-checksum,70784302
+checksum,726BEBDB

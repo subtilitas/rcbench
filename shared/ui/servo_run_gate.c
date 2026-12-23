@@ -33,7 +33,8 @@ static int checks_of(servo_run_kind_t kind)
 {
     switch (kind) {
     case SERVO_RUN_RAUTO: return rauto_checks();
-    case SERVO_RUN_LIMIT: return lim_checks();
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return lim_checks();
     case SERVO_RUN_TEST:  return test_checks();
     default:              return 0;
     }
@@ -49,7 +50,8 @@ static const char *check_of(servo_run_kind_t kind, int k)
 {
     switch (kind) {
     case SERVO_RUN_RAUTO: return rauto_check(k);
-    case SERVO_RUN_LIMIT: return lim_check(k);
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return lim_check(k);
     case SERVO_RUN_TEST:  return test_check(k);
     default:              return NULL;
     }
@@ -65,7 +67,8 @@ static bool fixes(servo_run_kind_t kind, const char *why)
 {
     switch (kind) {
     case SERVO_RUN_RAUTO: return rauto_seq_fixes(why);
-    case SERVO_RUN_LIMIT: return lim_seq_fixes(why);
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return lim_seq_fixes(why);
     case SERVO_RUN_TEST:  return test_seq_fixes(why);
     default:              return false;
     }
@@ -81,7 +84,8 @@ static int row_of(servo_run_kind_t kind, const char *why)
 {
     switch (kind) {
     case SERVO_RUN_RAUTO: return (int)rauto_row_of(why);
-    case SERVO_RUN_LIMIT: return (int)lim_row_of(why);
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return (int)lim_row_of(why);
     default:              return (int)test_row_of(why);
     }
 }
@@ -90,7 +94,8 @@ bool svs_run_going(servo_run_kind_t kind)
 {
     switch (kind) {
     case SERVO_RUN_RAUTO: return servo_rauto_running(&s.ra.run);
-    case SERVO_RUN_LIMIT: return servo_limrun_running(&s.lim);
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return servo_limrun_running(&s.lim);
     case SERVO_RUN_TEST:  return servo_test_running(&s.test);
     default:              return false;
     }
@@ -191,9 +196,9 @@ void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
 static const char *label_of(servo_run_kind_t kind, int row)
 {
     rdy_row_t r;
-    const bool ok = kind == SERVO_RUN_RAUTO   ? rauto_ready_row(row, &r)
-                    : kind == SERVO_RUN_LIMIT ? lim_ready_row(row, &r)
-                                              : test_ready_row(row, &r);
+    const bool ok = kind == SERVO_RUN_RAUTO  ? rauto_ready_row(row, &r)
+                    : kind == SERVO_RUN_TEST ? test_ready_row(row, &r)
+                                             : lim_ready_row(row, &r);
     return ok ? r.label : "";
 }
 
@@ -218,7 +223,7 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
 {
     static const servo_str_t k_going[SERVO_RUN_KINDS] = {
         SERVO_STR_START_AUTO_RUNS, SERVO_STR_START_LIMIT_RUNS,
-        SERVO_STR_START_TEST_RUNS,
+        SERVO_STR_START_TEST_RUNS, SERVO_STR_START_CENTER_RUNS,
     };
     const servo_run_kind_t kind = servo_run_kind();
     if (kind >= SERVO_RUN_KINDS) {
@@ -226,14 +231,15 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
     }
     if (svs_run_going(kind) || svs_seq_busy()) {
         const servo_run_why_t w = { ui_servo_str(k_going[kind]), "ARM",
-                                    false };
+                                    false, false };
         return add_why(list, max, 0u, &w);
     }
     size_t n = 0u;
     const char *seen[SERVO_RUN_WHY_MAX];
     const char *node = arm_refusal(kind);
     if (node != NULL) {
-        const servo_run_why_t w = { node, label_of(kind, 0), false };
+        const servo_run_why_t w = { node, label_of(kind, 0), false,
+                                    false };
         seen[n] = node;
         n = add_why(list, max, n, &w);
     }
@@ -248,8 +254,22 @@ size_t servo_run_blocked(servo_run_why_t *list, size_t max)
             continue;
         }
         const servo_run_why_t w = { why, label_of(kind, row_of(kind, why)),
-                                    fixes(kind, why) };
+                                    fixes(kind, why), false };
         seen[n] = why;
+        n = add_why(list, max, n, &w);
+    }
+    if (kind == SERVO_RUN_TEST && enc_src() == SERVO_ANGLE_NODE) {
+        /* TEST steps the pulse from end to end: the servo's full speed, and
+         * no slow ramp. */
+        const servo_run_why_t w = { TR(SV_RUN_WARN_NODE), TR(RDY_ANGLE),
+                                    false, true };
+        n = add_why(list, max, n, &w);
+    }
+    const char *range = svs_run_warn_family();
+    if (range != NULL) {
+        const servo_run_why_t w = {
+            range, label_of(kind, row_of(kind, TR(SV_LIM_REFUSED))), false, true
+        };
         n = add_why(list, max, n, &w);
     }
     return n;

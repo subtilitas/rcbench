@@ -62,6 +62,7 @@ typedef struct {
     bool         wr_held;       /* a write waits for its completion */
     bleu_act_t   wr_act;        /* it */
     uint32_t     wr_due;        /* when it completes */
+    uint8_t events;                /* RCNODE_SEV_* of the next frames */
 } rig_t;
 
 static inline bleu_evt_t ev(uint8_t kind, uint16_t token)
@@ -315,6 +316,7 @@ static inline void frame(rig_t *g, uint8_t arm, uint16_t flags, uint16_t ports)
     p.port_on = ports;
     p.rail_mv = 6000u;
     p.vin_mv = 15000u;
+    p.events = g->events;
     bleu_evt_t e = ev(BLEU_EV_NOTIFY, 0u);
     e.h1 = AR_STREAM_VAL;
     e.len = (uint8_t)rcnode_enc_srv(&p, e.data, sizeof e.data);

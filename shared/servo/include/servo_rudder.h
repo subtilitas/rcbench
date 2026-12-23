@@ -11,14 +11,16 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "servo_range.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /** @brief LENGTH's range: the shortest surface taken, mm. */
-#define SERVO_RUDDER_LEN_MIN_MM 10.0f    /**< LENGTH's range */
+#define SERVO_RUDDER_LEN_MIN_MM ((float)SERVO_RANGE_LENGTH_MIN_MM)
 /** @brief LENGTH's range: the longest surface taken, mm. */
-#define SERVO_RUDDER_LEN_MAX_MM 500.0f
+#define SERVO_RUDDER_LEN_MAX_MM ((float)SERVO_RANGE_LENGTH_MAX_MM)
 
 /**
  * @brief L x sin(theta); 0 for a length under SERVO_RUDDER_LEN_MIN_MM.

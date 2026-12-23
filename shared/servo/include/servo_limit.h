@@ -76,6 +76,8 @@ typedef enum {
  * positions average that away and are over within three steps of travel.
  */
 #define SERVO_LIMIT_BASELINE_STEPS 3u
+/** @brief The default of knee_margin_a, A. */
+#define SERVO_LIMIT_KNEE_MARGIN_A  0.15f
 
 /** @brief The settings of a limit search. */
 typedef struct {
