@@ -24,30 +24,46 @@ void ui_router_alert_draw(gfx_canvas_t *c, const char *text, bool closable);
 typedef enum {
     UI_ALERT_FAULT = 0,     /**< an alert, ui_router_set_alert(): red       */
     UI_ALERT_NOTICE,        /**< a notice, ui_router_set_notice(): amber    */
-    UI_ALERT_SUCCESS        /**< a success, ui_router_set_success(): green  */
+    UI_ALERT_SUCCESS,       /**< a success, ui_router_set_success(): green  */
+    UI_ALERT_SUCCESS_LONG   /**< the same for UI_ALERT_SHOW_S,
+                                 ui_router_set_success_long()               */
 } ui_alert_kind_t;
 
 /**
  * @brief Keep @p text as the one notice or success that waits
  *        (ui_router_alert.c): a later one takes its place and starts its
  *        own UI_NOTICE_WAIT_S.  A success does not take the place of a
- *        notice; it is dropped.
- * @param text The text, not NULL.
- * @param kind UI_ALERT_NOTICE or UI_ALERT_SUCCESS.
+ *        notice, nor a short one that of a long one; it is dropped.
+ * @param text    The text, not NULL.
+ * @param kind    What it is; not UI_ALERT_FAULT.
+ * @param shown_s How long it has shown already, s: a long success a notice
+ *                covers goes on where it was.
  */
-void ui_router_wait_set(const char *text, ui_alert_kind_t kind);
+void ui_router_wait_set(const char *text, ui_alert_kind_t kind,
+                        float shown_s);
 
-/** @brief Drop what waits: a STOP, a switch to SAFE, a fault bit
- *         or a change of screen. */
+/** @brief Drop what waits: the router starts. */
+void ui_router_wait_clear(void);
+
+/** @brief Drop what waits but a long success: a STOP, a switch to SAFE, a
+ *         fault bit or a change of screen. */
 void ui_router_wait_drop(void);
 
 /**
+ * @brief Drop a waiting success: a newer alert or notice was set, and green
+ *        after it would read as its answer.
+ * @param long_too A long one goes as well: the newer one is an alert.
+ */
+void ui_router_wait_drop_success(bool long_too);
+
+/**
  * @brief Hand over the waiting text to show it; none waits after.
- * @param kind Receives what it is; unchanged when none waits.
+ * @param kind    Receives what it is; unchanged when none waits.
+ * @param shown_s Receives how long it has shown already, s; the same.
  * @return The text, valid until the next ui_router_wait_set(), or NULL
  *         when none waits.
  */
-const char *ui_router_wait_take(ui_alert_kind_t *kind);
+const char *ui_router_wait_take(ui_alert_kind_t *kind, float *shown_s);
 
 /**
  * @brief Run the waiting text's time: after UI_NOTICE_WAIT_S it is

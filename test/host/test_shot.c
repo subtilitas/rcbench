@@ -510,6 +510,23 @@ TEST_CASE(a_picture_that_opens_is_a_success_and_one_that_waits_a_notice)
     }
 }
 
+/* The bench is idle again, but the picture the hold replaces is gone: its
+ * word stays a notice. */
+TEST_CASE(a_picture_that_replaces_one_is_a_notice_with_an_idle_bench_too)
+{
+    start();
+    ui_router_shot_set_idle(false);
+    hold_shot();
+    touch(gap_x(), 30, TOUCH_EVENT_UP, 1);
+    CHECK(ui_shot_held());
+    touch(gap_x(), 30, TOUCH_EVENT_DOWN, 1);
+    wait_ms(1000);
+    CHECK(ui_shot_wanted());
+    ui_shot_capture(&cv, true);
+    CHECK_STR_EQ(ui_router_alert(), TR(SHOT_REPLACED));
+    CHECK(ui_router_alert_is_notice());
+}
+
 TEST_CASE(a_kept_value_on_the_glass_is_never_copied)
 {
     wifi_view_t v;
@@ -633,6 +650,7 @@ int main(void)
     RUN(a_screens_press_is_its_own_as_before);
     RUN(the_picture_is_the_frame_with_the_band_and_without_the_notice);
     RUN(a_picture_that_opens_is_a_success_and_one_that_waits_a_notice);
+    RUN(a_picture_that_replaces_one_is_a_notice_with_an_idle_bench_too);
     RUN(a_kept_value_on_the_glass_is_never_copied);
     RUN(no_memory_says_so_in_the_band_and_goes_on);
     RUN(a_second_hold_replaces_the_waiting_picture_in_the_same_memory);

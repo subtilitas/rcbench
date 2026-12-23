@@ -44,29 +44,49 @@ static struct {
     bool  waits;                /**< one waits                       */
     bool  fresh;                /**< queued since the last tick      */
     float age_s;                /**< how long it has waited, s       */
+    float shown_s;              /**< how long it showed before, s    */
 } w;    /**< The waiting text. */
 
-void ui_router_wait_set(const char *text, ui_alert_kind_t kind)
+void ui_router_wait_set(const char *text, ui_alert_kind_t kind,
+                        float shown_s)
 {
-    if (w.waits && w.kind == UI_ALERT_NOTICE && kind == UI_ALERT_SUCCESS) {
-        return;                 /* the notice keeps its place */
+    if (w.waits
+        && ((w.kind == UI_ALERT_NOTICE && kind != UI_ALERT_NOTICE)
+            || (w.kind == UI_ALERT_SUCCESS_LONG
+                && kind == UI_ALERT_SUCCESS))) {
+        return;                 /* the one that waits keeps its place */
     }
     w.kind = kind;
     (void)snprintf(w.text, sizeof(w.text), "%s", text);
     w.waits = true;
     w.fresh = true;
     w.age_s = 0.0f;
+    w.shown_s = shown_s;
 }
 
-void ui_router_wait_drop(void) { w.waits = false; }
+void ui_router_wait_clear(void) { w.waits = false; }
 
-const char *ui_router_wait_take(ui_alert_kind_t *kind)
+void ui_router_wait_drop(void)
+{
+    w.waits = w.waits && w.kind == UI_ALERT_SUCCESS_LONG;
+}
+
+void ui_router_wait_drop_success(bool long_too)
+{
+    if (w.kind == UI_ALERT_SUCCESS
+        || (long_too && w.kind == UI_ALERT_SUCCESS_LONG)) {
+        w.waits = false;
+    }
+}
+
+const char *ui_router_wait_take(ui_alert_kind_t *kind, float *shown_s)
 {
     if (!w.waits) {
         return NULL;
     }
     w.waits = false;
     *kind = w.kind;
+    *shown_s = w.shown_s;
     return w.text;
 }
 

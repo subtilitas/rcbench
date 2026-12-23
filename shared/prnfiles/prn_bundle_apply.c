@@ -197,6 +197,17 @@ void prnb_apply(const uint8_t *b, const prnb_t *bl, const prnb_io_t *io,
     }
 }
 
+bool prnb_sum_good(const prnb_sum_t *sum)
+{
+    for (unsigned i = 0; i < PRNB_FILES_MAX; ++i) {
+        if (sum->act[i] == PRNB_ACT_REFUSED || sum->act[i] == PRNB_ACT_FAILED
+            || sum->act[i] == PRNB_ACT_BACKUP) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool prnb_take(const uint8_t *b, size_t n, fw_version_t rel, fw_sig_t sig,
                prn_spec_t *scratch, const prnb_io_t *io, prnb_t *bl,
                prnb_res_t *res, prnb_sum_t *sum)

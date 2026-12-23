@@ -222,8 +222,12 @@ static void saved(plane_st_t st)
     }
     if (st != PLANE_ST_OK) {
         ui_router_set_alert(pl_store_text(st));
+        v.save_alert = ui_router_alert_number();
         return;
     }
+    /* The refusal of the save before is over: it does not hold this back. */
+    (void)ui_router_withdraw_alert(v.save_alert);
+    v.save_alert = 0u;
     char buf[UI_ALERT_MAX];
     (void)snprintf(buf, sizeof(buf), TR(PL_SAVED), plane_ctl_name());
     ui_router_set_success(buf);

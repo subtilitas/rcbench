@@ -503,7 +503,7 @@ explain where to hold.
 | What ends it | a slide out of the gap, a chip that appears under the contact, any event of another contact, a lost touch event, a change of screen. Its release does nothing |
 | Over a chip's box or the guide | they stay up for the picture and close when the hold ends, with a picture or without one. A release before 1000ms closes them and takes nothing. A second contact ends the hold and meets them by their own rules: its press closes them |
 | What it is not | a press on a chip, the home tag, "?" or STOP. No screen sees the contact |
-| Response at 1000ms | the band's notice, no fill while held: `Screenshot taken.`, or `Screenshot taken. The preview opens when the bench is idle.` |
+| Response at 1000ms | the band, no fill while held: `Screenshot taken.` in green, or the notice `Screenshot taken. The preview opens when the bench is idle.` in amber |
 | Memory | 1,305,600B of PSRAM (pseudo-static RAM), the picture's 1,228,800B and the preview's 76,800B, from the capture to CANCEL or a save that worked. A restart loses it |
 | No memory | the band says `Screenshot not taken: 1,305,600B of PSRAM are not free.`, and nothing else changes |
 | A hold while one waits | replaces it in the same memory: `New screenshot taken. It replaces the waiting one.` |
@@ -637,10 +637,15 @@ end above it.
   (`UI_C_OK_BAND`) with dark text for 4s: a [plane saved](Planes.md#saving), a
   SCAN on PLANE that has given every position its servo, a log renamed, a
   screenshot taken or saved, the IMU's accelerometer calibrated, a release's
-  printer files written with none failed. An alert and a notice go before it:
-  while one shows, the green one waits, up to 30s. A notice that waits as well
-  takes its place. What clears a [notice](#hold-buttons) clears it, STOP on the
-  press among them.
+  printer files written with none failed or refused, the servo node bonded. An
+  alert and a notice go before it: while one shows, the green one waits, up to
+  30s. A newer alert or notice drops it, waiting or shown, so green never
+  follows a newer refusal. What clears a [notice](#hold-buttons) clears it, STOP
+  on the press among them.
+- The end of an update that worked, of the IOmcu, the C6 radio or a wireless
+  device, is green for 30s or until a tap on the band. STOP, a fault bit and a
+  change of screen leave it. A notice covers it for its 4s, and it goes on for
+  the rest of its time. A newer alert drops it.
 - A tap on the band clears it earlier: press and lift on the band, marked
   with an `x` at its right end. The screen beneath receives neither that tap
   nor a second finger's on the band; only the first finger's lift clears.
@@ -7642,7 +7647,7 @@ IMU and ANGLE SOURCE; on, 18 rows more, 19 while LAST ERROR shows:
 | C6 version | `2.13.0`, `---` | the ESP32-C6's firmware |
 | Zero | | a tap takes the current angles as the zero; locked without a reading, `NO ANGLE FROM THE SENSOR YET` |
 | Clear zero | | a tap forgets the zero; locked while none is set, `NO ZERO SET` |
-| Calibrate | `HOLD 2s: CALIBRATE`, a button of 278 x 48px at the row's right | a 2s hold starts the accelerometer's calibration of 3s; released before 2000ms the band reads `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR SENDS NO FRAMES`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. The band reads `ACCELEROMETER CALIBRATED AND SAVED` at its end, or the alert `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN` |
+| Calibrate | `HOLD 2s: CALIBRATE`, a button of 278 x 48px at the row's right | a 2s hold starts the accelerometer's calibration of 3s; released before 2000ms the band reads `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR SENDS NO FRAMES`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. The band reads `ACCELEROMETER CALIBRATED AND SAVED` at its end, or the alert `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN` or `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN` |
 
 The settings follow: IMU axis (X, Y, Z), IMU sign (+, -), IMU rate (10,
 20, 50, 100 or 200Hz, 50Hz by default), IMU algorithm (6-AXIS or
@@ -8736,7 +8741,7 @@ next attempt or the next start:
 
 | Alert | Meaning |
 | --- | --- |
-| `IOmcu updated to 0.22.0.` | the new image runs and is kept |
+| `IOmcu updated to 0.22.0.` | green: the new image runs and is kept |
 | `IOmcu update stopped: no response. Previous firmware is running.` | nothing answered for 4s |
 | `IOmcu update stopped: refused, error 6. Previous firmware is running.` | the IOmcu refused a step; the error numbers are in [Link](Link.md#the-pages) |
 | `IOmcu update stopped: firmware check failed. Previous firmware is running.` | the SHA-256 of the slot is not the image's |
@@ -9462,7 +9467,7 @@ The alert band says how an update ended:
 
 | Alert | Meaning |
 | --- | --- |
-| `C6 radio updated to 2.13.0. The panel restarts.` | The C6 took and checked the image; the panel restarts 3s later, and the update run goes on after it ([After a restart](#after-a-restart)). |
+| `C6 radio updated to 2.13.0. The panel restarts.` | Green. The C6 took and checked the image; the panel restarts 3s later, and the update run goes on after it ([After a restart](#after-a-restart)). |
 | `C6 radio updated to 2.13.0. The panel restarts once SAFE with all outputs off.` | The restart waits: the bench is ARMED, an output is on or a programmer holds a port ([The ESP32-C6 radio](C6.md)). |
 | `The C6 radio takes no update over SDIO. Flash it over header H4.` | The begin call failed or ran out: the C6's firmware has no update over SDIO ([The ESP32-C6 radio: Recovery over header H4](C6.md#recovery-over-header-h4)). |
 | `The C6 radio did not answer. Wi-Fi is off until the panel restarts.` | The link to the C6 failed. |
@@ -9545,7 +9550,7 @@ The alert band says how an update ended:
 
 | Alert | Meaning |
 | --- | --- |
-| `Dial updated to 0.22.0. It connects again by itself.` | The Dial took, checked and installed the image and restarts; its knob link connects again from SETUP's values. |
+| `Dial updated to 0.22.0. It connects again by itself.` | Green. The Dial took, checked and installed the image and restarts; its knob link connects again from SETUP's values. |
 | `Dial update stopped: <reason>. Previous firmware is running.` | The update ended without an install. |
 | `Dial did not report after its update. Check its version on UPDATES.` | The link dropped after END, or DONE did not come in 15s, and no Dial reported its version within 60s. |
 
