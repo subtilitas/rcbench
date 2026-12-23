@@ -451,9 +451,10 @@ static inline unsigned nio_owners(unsigned k)
 /** @brief The servo pulse on S@p k's pin, us; 0 while it is quiet. */
 static inline uint16_t nio_pulse_us(unsigned k)
 {
+    const uint8_t pin = nio_gpio(k);
     for (unsigned s = 0u; s < OUT_MAX_SLOTS; ++s) {
         const out_slot_t *sl = &nio.bank.slot[s];
-        if (sl->driver == OUT_DRIVER_PWM && sl->pin == nio_gpio(k)
+        if (sl->driver == OUT_DRIVER_PWM && sl->pin == pin
             && outputs_slot_driving(&nio.bank, (uint8_t)s)) {
             return outputs_pulse_us(&nio.bank, sl->first_channel);
         }
@@ -461,12 +462,36 @@ static inline uint16_t nio_pulse_us(unsigned k)
     const uint8_t on = (uint8_t)(prog_port_pwm(&nio.prog)
                                  & prog_port_pwm_ports(&nio.prog)
                                  & ~nio.wire);
-    for (uint8_t p = 0u; p < prog_port_count(&nio.prog); ++p) {
-        if (prog_port_pin(&nio.prog, p) == nio_gpio(k)
-            && (on & (1u << p)) != 0u
+    for (uint8_t p = 0u; (on >> p) != 0u && p < prog_port_count(&nio.prog);
+         ++p) {
+        if ((on & (1u << p)) != 0u && prog_port_pin(&nio.prog, p) == pin
             && outputs_channel_driving(&nio.bank, prog_port_channel(p))) {
             return outputs_pulse_us(&nio.bank, prog_port_channel(p));
         }
     }
     return 0u;
+}
+
+/** @brief How many S ports beside S@p k carry a pulse.  Every port is asked
+ *         only when a source drives a pin that is not S@p k's: without one
+ *         none has a pulse. */
+static inline unsigned nio_pulses_beside(unsigned k)
+{
+    const uint8_t own = nio_gpio(k);
+    bool other = false;
+    for (unsigned s = 0u; s < OUT_MAX_SLOTS; ++s) {
+        const out_slot_t *sl = &nio.bank.slot[s];
+        other = other || (sl->driver == OUT_DRIVER_PWM && sl->pin != own
+                          && outputs_slot_driving(&nio.bank, (uint8_t)s));
+    }
+    for (uint8_t p = 0u; p < prog_port_count(&nio.prog); ++p) {
+        other = other || (prog_port_pin(&nio.prog, p) != own
+                          && outputs_channel_driving(&nio.bank,
+                                                     prog_port_channel(p)));
+    }
+    unsigned n = 0u;
+    for (unsigned at = 1u; other && at <= PORT_REF_NODE_PORTS; ++at) {
+        n += at != k && nio_pulse_us(at) != 0u ? 1u : 0u;
+    }
+    return n;
 }
