@@ -4,13 +4,14 @@
  * list's whole rows and position bar, the strip's buttons with BACK first
  * at the bottom left, the display node's palette, and the finger's
  * gesture: a tap on the release on its target, no tap off it, a drag that
- * taps nothing and scrolls nothing.
+ * taps nothing and scrolls nothing, the hold-repeat of 500ms and 150ms.
  *
  * The failures this is about: a target smaller on the glass than the
  * panel's; a row or a button whose corner lies outside the round glass; a
  * list that shows a cut row; a tap taken when the finger slid off; a drag
  * read as a tap or as a scroll; BACK in the band's tag where the display
- * node has it in the foot row.
+ * node has it in the foot row; a repeat that runs on after the finger left
+ * its key.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -35,6 +36,7 @@ TEST_CASE(targets_are_7_2mm_or_more_on_every_glass)
     }
     /* The round glass: 360px over 47.0mm. */
     CHECK_EQ(nui_frame(NUI_GEO_ROUND)->tap, 56);
+    CHECK_EQ(nui_frame(NUI_GEO_RECT)->tap, 62);
 }
 
 /** @brief The round span is the circle's chord, symmetric, widest at the
@@ -70,6 +72,29 @@ TEST_CASE(round_span_is_the_chord_of_radius_174)
         CHECK(!nui_inside(f, gfx_rect_make(x0 - 1, y0, x1 - x0, 56))
               || !nui_inside(f, gfx_rect_make(x0, y0, x1 - x0 + 1, 56)));
     }
+}
+
+/** @brief The 1.69's span follows the rounded corners and is the full
+ *  width between them, 3px off the edge; its strip holds 3 targets, the
+ *  round glass's 2. */
+TEST_CASE(rectangle_span_follows_the_corners)
+{
+    const nui_frame_t *f = nui_frame(NUI_GEO_RECT);
+    CHECK_EQ(f->w, 280);
+    CHECK_EQ(f->h, 240);
+    int x0 = 0;
+    int x1 = 0;
+    CHECK(nui_span(f, 60, 180, &x0, &x1));
+    CHECK_EQ(x0, 3);
+    CHECK_EQ(x1, 277);
+    CHECK(nui_span(f, 4, 60, &x0, &x1));
+    CHECK(x0 > 25 && x1 < 255);
+    CHECK_EQ(x0, 280 - x1);
+    CHECK(!nui_span(f, 0, 2, &x0, &x1));
+    CHECK(!nui_span(f, 200, 239, &x0, &x1));
+    CHECK_EQ(nui_strip_max(f), 3u);
+    CHECK_EQ(nui_strip_max(nui_frame(NUI_GEO_ROUND)), 2u);
+    CHECK_EQ(nui_strip_max(NULL), 0u);
 }
 
 /** @brief A list shows whole rows only, as many as fit, and a position bar
@@ -209,17 +234,21 @@ TEST_CASE(fit_takes_the_largest_that_fits)
     CHECK_EQ(b[0], '\0');
 }
 
+/** @brief The time of the case, ms. */
+static uint32_t s_now;
+
 /** @brief One read.  @param t the gesture @param p the page @param down a
  *  finger @param x column @param y row @return what it gave */
 static nui_ev_t step(nui_touch_t *t, const nui_page_t *p, bool down, int x,
                      int y)
 {
     nui_ev_t ev;
-    nui_touch_step(t, p, down, x, y, &ev);
+    nui_touch_step(t, p, down, x, y, s_now, &ev);
+    s_now += 20u;
     return ev;
 }
 
-/** @brief A page with two buttons.  @param p the page */
+/** @brief A page with two buttons and a repeat key.  @param p the page */
 static void two_buttons(nui_page_t *p)
 {
     nui_page_init(p, NUI_GEO_ROUND);
@@ -227,6 +256,8 @@ static void two_buttons(nui_page_t *p)
     a->flags = 0u;
     nui_item_t *b = nui_add(p, NUI_K_BTN, gfx_rect_make(200, 100, 60, 60), 2u);
     b->flags = NUI_F_OFF;
+    nui_item_t *r = nui_add(p, NUI_K_KEY, gfx_rect_make(100, 200, 60, 60), 3u);
+    r->flags = NUI_F_REPEAT;
 }
 
 /** @brief A tap acts on the release on its target, a target that takes
@@ -289,6 +320,40 @@ TEST_CASE(a_drag_taps_nothing_and_scrolls_nothing)
     CHECK_EQ(ev.tap, 1);
 }
 
+/** @brief A repeat key acts on the press, again after 500ms, then every
+ *  150ms, and stops when the finger leaves it. */
+TEST_CASE(a_repeat_key_acts_on_the_press_and_repeats)
+{
+    nui_page_t p;
+    nui_touch_t t;
+    two_buttons(&p);
+    nui_touch_init(&t);
+    s_now = 1000u;
+    int taps = 0;
+    nui_ev_t ev = step(&t, &p, true, 130, 230);
+    taps += ev.tap == 3u;
+    CHECK_EQ(taps, 1);
+    /* 1020 to 1480: none; 1500 the second; then 1650, 1800, 1950. */
+    while (s_now < 1500u) {
+        ev = step(&t, &p, true, 130, 230);
+        taps += ev.tap == 3u;
+    }
+    CHECK_EQ(taps, 1);
+    while (s_now <= 1960u) {
+        ev = step(&t, &p, true, 130, 230);
+        taps += ev.tap == 3u;
+    }
+    CHECK_EQ(taps, 5);
+    /* Off the key: no more. */
+    for (int i = 0; i < 20; ++i) {
+        ev = step(&t, &p, true, 300, 300);
+        taps += ev.tap == 3u;
+    }
+    ev = step(&t, &p, false, 0, 0);
+    taps += ev.tap == 3u;
+    CHECK_EQ(taps, 5);
+}
+
 /** @brief The hit is the last added target holding the point. */
 TEST_CASE(hit_finds_the_topmost_target)
 {
@@ -308,10 +373,90 @@ TEST_CASE(hit_finds_the_topmost_target)
     CHECK(nui_find(&p, 9) == NULL);
 }
 
+/** @brief A title wider than the rectangle's band drops its first words, a
+ *  last word stays whole however long it is. */
+TEST_CASE(a_title_too_wide_for_the_band_drops_its_first_words)
+{
+    static const struct {
+        const char *title;
+        const char *shown;
+    } k[] = {
+        { "MESSBEREICH", "MESSBEREICH" },
+        { "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-MESSBEREICH", "MESSBEREICH" },
+        { "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+          " END", "END" },
+        { NULL, "" },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        nui_page_t p;
+        nui_page_init(&p, NUI_GEO_RECT);
+        nui_band(&p, k[i].title, NULL, 0u, NULL);
+        const nui_item_t *tag = NULL;
+        for (unsigned j = 0; j < p.n; ++j) {
+            if (p.it[j].kind == NUI_K_TAG) {
+                tag = &p.it[j];
+            }
+        }
+        CHECK(tag != NULL);
+        if (tag != NULL) {
+            CHECK_STR_EQ(tag->text, k[i].shown);
+            CHECK(gfx_text_width(nui_font(NUI_FONT_6), tag->text, 1)
+                  <= tag->r.w - 8);
+        }
+    }
+    /* One word alone, and a mark at the very end, leave nothing to drop. */
+    static const char *const k_whole[] = {
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW-",
+    };
+    for (size_t i = 0; i < 2u; ++i) {
+        nui_page_t p;
+        nui_page_init(&p, NUI_GEO_RECT);
+        nui_band(&p, k_whole[i], NULL, 0u, NULL);
+        CHECK_EQ(p.n, 1);
+        CHECK_EQ(p.it[0].text[0], 'W');
+    }
+}
+
+/** @brief After a read that came late the key repeats once, and then at its
+ *  period again: no burst for the time it missed. */
+TEST_CASE(a_repeat_key_read_late_repeats_once)
+{
+    nui_page_t p;
+    nui_touch_t t;
+    nui_ev_t ev;
+    two_buttons(&p);
+    nui_touch_init(&t);
+    nui_touch_step(&t, &p, true, 120, 220, 1000u, &ev);
+    CHECK_EQ(ev.tap, 3);
+    const uint32_t late = 1000u + NUI_REPEAT_MS + 5u * NUI_REPEAT_EVERY_MS;
+    nui_touch_step(&t, &p, true, 120, 220, late, &ev);
+    CHECK_EQ(ev.tap, 3);
+    nui_touch_step(&t, &p, true, 120, 220, late + 1u, &ev);
+    CHECK_EQ(ev.tap, 0);
+    nui_touch_step(&t, &p, true, 120, 220, late + NUI_REPEAT_EVERY_MS - 1u,
+                   &ev);
+    CHECK_EQ(ev.tap, 0);
+    nui_touch_step(&t, &p, true, 120, 220, late + NUI_REPEAT_EVERY_MS, &ev);
+    CHECK_EQ(ev.tap, 3);
+    /* Held on, but beside the key: no repeat; and nothing on the release. */
+    nui_touch_step(&t, &p, true, 175, 220, late + 1000u, &ev);
+    CHECK_EQ(ev.tap, 0);
+    nui_touch_step(&t, &p, false, 0, 0, late + 1010u, &ev);
+    CHECK_EQ(ev.tap, 0);
+}
+
+/** @brief No frame has no strip. */
+TEST_CASE(no_frame_takes_no_strip_buttons)
+{
+    CHECK_EQ(nui_strip_max(NULL), 0);
+}
+
 int main(void)
 {
     RUN(targets_are_7_2mm_or_more_on_every_glass);
     RUN(round_span_is_the_chord_of_radius_174);
+    RUN(rectangle_span_follows_the_corners);
     RUN(a_list_shows_whole_rows_and_a_position_bar);
     RUN(strip_buttons_fit_the_glass);
     RUN(back_is_the_strips_first_button_on_every_frame);
@@ -320,6 +465,10 @@ int main(void)
     RUN(fit_takes_the_largest_that_fits);
     RUN(a_tap_acts_on_the_release_on_its_target);
     RUN(a_drag_taps_nothing_and_scrolls_nothing);
+    RUN(a_repeat_key_acts_on_the_press_and_repeats);
     RUN(hit_finds_the_topmost_target);
+    RUN(a_title_too_wide_for_the_band_drops_its_first_words);
+    RUN(a_repeat_key_read_late_repeats_once);
+    RUN(no_frame_takes_no_strip_buttons);
     return test_summary("nui");
 }

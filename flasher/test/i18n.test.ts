@@ -55,9 +55,16 @@ test('the K518 hint names its BOOT key, the cable and the plug orientation; the 
   assert.match(strings('cn_node-srv')[0], /XT60.*BOOT \(IO0\)/s);
 });
 
-test('Done names both roles of the 1.85 node', () => {
-  assert.match(strings('nx_node-ws185')[0], /stays bound.*never bound: bind it.*ANGLE NODE.*POWER NODE/s);
-  assert.match(strings('nx_node-ws185')[1], /bleibt gebunden.*ANGLE NODE.*POWER NODE/s);
+test('Done names both roles of the 1.85 node and of the 1.69 node', () => {
+  for (const k of ['nx_node-ws185', 'nx_node-ws169'] as const) {
+    assert.match(strings(k)[0], /stays bound.*never bound: bind it.*ANGLE NODE.*POWER NODE/s);
+    assert.match(strings(k)[1], /bleibt gebunden.*ANGLE NODE.*POWER NODE/s);
+  }
+});
+
+test('the 1.69 hint names the charger limit before BOOT: 2A, no cell under 2000mAh with USB', () => {
+  assert.match(strings('cn_node-ws169')[0], /No cell under 2000mAh.*USB.*2A.*BOOT \(IO0\)/s);
+  assert.match(strings('cn_node-ws169')[1], /Kein Akku unter 2000mAh.*USB.*2A.*BOOT \(IO0\)/s);
 });
 
 test('the discontinued C6-1.47 node has a name for the board check and no other text', () => {
@@ -84,7 +91,7 @@ test('Done: the Dial names its kept binding after a write that kept the NVS, and
   assert.match(strings('nk_dial')[0], /keeps its settings and its binding/);
   assert.match(strings('nk_dial')[1], /behält seine Einstellungen und seine Bindung/);
   // A node is bound by its address on the panel: the same line either way, naming both cases.
-  for (const id of ['node-display', 'node-pwr', 'node-bal', 'node-ws185']) {
+  for (const id of ['node-display', 'node-pwr', 'node-bal', 'node-ws185', 'node-ws169']) {
     assert.equal(nextKey(id, true), `nx_${id}`, id);
     assert.equal(nextKey(id, false), `nx_${id}`, id);
     assert.match(strings(`nx_${id}` as never)[0], /stays bound.*never bound: bind it/, id);

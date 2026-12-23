@@ -15,15 +15,15 @@ test('every board of the page has a chip, and the planned Core2350B is the one b
   assert.equal(BOARDS.find((b) => b.id === 'iomcu-rbmod')?.chip, 'rp2350');
 });
 
-test('the K518, the servo node and the 1.85 round node are ESP32-S3 boards of the wireless group, with an image in a release', () => {
-  for (const id of ['dial-k518', 'node-srv', 'node-ws185']) {
+test('the K518, the servo node, the 1.85 round node and the 1.69 node are ESP32-S3 boards of the wireless group, with an image in a release', () => {
+  for (const id of ['dial-k518', 'node-srv', 'node-ws185', 'node-ws169']) {
     const b = BOARDS.find((x) => x.id === id);
     assert.equal(b?.chip, 'esp32s3', id);
     assert.equal(b?.group, 'wireless', id);
     assert.equal(b?.planned, undefined, id);
   }
   assert.deepEqual(BOARDS.map((b) => b.id), [
-    'panel', 'iomcu', 'iomcu-rbmod', 'iomcu-rsn9', 'iomcu-rsn9-console', 'core2350b', 'node-display', 'node-srv', 'node-ws185',
+    'panel', 'iomcu', 'iomcu-rbmod', 'iomcu-rsn9', 'iomcu-rsn9-console', 'core2350b', 'node-display', 'node-srv', 'node-ws185', 'node-ws169',
     'dial', 'dial-k518', 'node-pwr', 'node-bal', 'c6',
   ]);
 });

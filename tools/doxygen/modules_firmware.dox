@@ -48,7 +48,7 @@
  * @dir firmware/node
  * @brief The sensor and display node images: power, balance, angle, display and servo node on ESP32-C6 and ESP32-S3 boards.
  *
- * Uses: \ref firmware/devota, \ref firmware/nodecore, \ref protocols/bleota, \ref protocols/rcnode, \ref shared/bench, \ref shared/dial, \ref shared/gfx, \ref shared/ledstrip, \ref shared/link, \ref shared/mstime, \ref shared/ncore, \ref shared/outputs, \ref shared/safety, \ref shared/sense, \ref shared/ui, \ref shared/vibe.
+ * Uses: \ref firmware/devota, \ref firmware/nodecore, \ref protocols/bleota, \ref protocols/rcnode, \ref shared/bench, \ref shared/dial, \ref shared/gfx, \ref shared/ledstrip, \ref shared/link, \ref shared/mstime, \ref shared/ncore, \ref shared/outputs, \ref shared/safety, \ref shared/sense, \ref shared/touch, \ref shared/ui, \ref shared/vibe.
  *
  * Used by: no other module of this reference.
  */

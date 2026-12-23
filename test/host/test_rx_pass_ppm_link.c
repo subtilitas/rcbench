@@ -111,7 +111,7 @@ static void map_1_to_4_panel(void)
 TEST_CASE(the_constants_name_58_for_the_page_and_the_link_speaks_it)
 {
     CHECK_EQ(LINK_MINOR_RX_PASS_PPM, 58u);
-    CHECK_EQ(LINK_PROTOCOL_MINOR, 59u);
+    CHECK(LINK_PROTOCOL_MINOR >= LINK_MINOR_RX_PASS_PPM);
     CHECK(LINK_MINOR_RX_PASS_PPM > LINK_MINOR_RX_PPM);
     CHECK_EQ(RXP_LINK_MINOR_PPM, LINK_MINOR_RX_PASS_PPM);
 }
@@ -195,7 +195,7 @@ TEST_CASE(an_iomcu_that_refuses_enable_on_bus_7_ends_the_ask_with_the_refused_re
      * says BAD_VALUE and the ask ends; nothing stays enabled. */
     fresh_link(58u);
     map_1_to_4_panel();
-    g_bus = (uint8_t)RXBUS_CRSF;
+    g_bus = (uint8_t)RXBUS_EXBUS;
     ask(1u, (uint8_t)RXBUS_PPM);
     run_ms(100u);
     CHECK(!feed().want_on);
@@ -321,7 +321,7 @@ TEST_CASE(an_off_clears_what_may_be_fed_only_with_a_read_that_shows_enable_0)
 static void refused_on(unsigned kind)
 {
     rx_pass_link_set_armed(&g_l, kind == 2u);
-    ask(1u, kind == 0u ? (uint8_t)RXBUS_CRSF
+    ask(1u, kind == 0u ? (uint8_t)RXBUS_EXBUS
             : kind == 1u ? (uint8_t)RXBUS_PPM : (uint8_t)RXBUS_SBUS);
     rx_pass_link_set_armed(&g_l, false);
 }

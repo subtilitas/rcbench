@@ -10,6 +10,13 @@
 
 #include "rxu_cfg.h"
 
+_Static_assert(RX_FRAMES_TIMES >= CRSF_FRAME_MAX,
+               "the arrival of every byte the CRSF decoder holds is kept");
+_Static_assert(RX_FRAMES_TIMES >= SUMD_FRAME_MAX,
+               "the arrival of every byte the SUMD decoder holds is kept");
+_Static_assert(RX_FRAMES_TIMES <= 256u
+               && (RX_FRAMES_TIMES & (RX_FRAMES_TIMES - 1u)) == 0u,
+               "n_at runs round with the array");
 _Static_assert((unsigned)RXBUS_SBUS == (unsigned)RXU_BUS_SBUS
                && (unsigned)RXBUS_SUMD == (unsigned)RXU_BUS_SUMD
                && (unsigned)RXBUS_CRSF == (unsigned)RXU_BUS_CRSF
@@ -211,37 +218,41 @@ uint32_t rx_frames_elapsed(const rx_frames_t *f, uint32_t now_ms,
     return ms < 0x80000000u ? ms : 0u;
 }
 
-bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
-                   uint32_t late_ms)
+/**
+ * @brief How long ago the frame just found ended: when its own last byte
+ *        arrived, which is the last one the decoder does not hold.
+ *
+ * @param f       The decoder.
+ * @param late_ms How long ago the last byte of all arrived, ms.
+ * @return        ms, late_ms or more; late_ms on S.BUS and PPM, whose frames
+ *                end at the byte just taken.
+ */
+static uint32_t frame_late(const rx_frames_t *f, uint32_t late_ms)
 {
-    rx_frames_t *f = (rx_frames_t *)ctx;
-    rxbus_frame_t fr;
-    rxbus_stats_t st;
+    if (!rxbus_on_iomcu((rxbus_id_t)f->bus)) {
+        return late_ms;
+    }
+    const uint16_t at = f->at[(uint8_t)(f->n_at - 1u - held(f))
+                              % RX_FRAMES_TIMES];
+    const uint16_t ago = (uint16_t)((uint16_t)f->byte_ms - at);
 
-    if (f == NULL) {
-        return false;
-    }
-    if (ev == NULL) {
-        f->lag_ms = late_ms;
-        return false;
-    }
-    if (f->dec == NULL) {
-        return false;
-    }
-    f->last_ms = now_ms;
-    for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
-        if (f->since[w] < SINCE_ALL - 1u) {
-            ++f->since[w];
-        }
-    }
-    if ((ev->flags & (RXU_EV_PARITY | RXU_EV_FRAMING | RXU_EV_LOST)) != 0u) {
-        /* The character is not trusted, and neither is the frame it is in. */
-        f->dec->ops->resync(f->dec);
-        f->cut = add16(f->cut, 1u);
-        dropped(f);
-        return true;
-    }
-    const bool got = f->dec->ops->byte(f->dec, ev->byte, ev->stamp_us, &fr);
+    /* A byte's time can read 1ms after the next one's. */
+    return late_ms + (ago < 0x8000u ? ago : 0u);
+}
+
+/**
+ * @brief What the decoder counted and found since the last look, told to the
+ *        takers: a drop first, then the frame.
+ *
+ * @param f       The decoder.
+ * @param fr      The frame, or NULL for none.
+ * @param now_ms  The clock, ms.
+ * @param late_ms How long before it the last byte arrived, ms.
+ */
+static void tell(rx_frames_t *f, const rxbus_frame_t *fr, uint32_t now_ms,
+                 uint32_t late_ms)
+{
+    rxbus_stats_t st;
 
     f->dec->ops->stats(f->dec, &st);
     /* A PPM frame the decoder gives up is counted as a resync (a glitch or a
@@ -256,16 +267,81 @@ bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
     }
     if (st.bad_tail != f->seen.bad_tail || bad_edge) {
         /* A frame of the right length with a wrong tail or CRC, before the
-         * one this byte may have completed. */
+         * one that was found. */
         f->bad = add16(f->bad, st.bad_tail - f->seen.bad_tail);
         f->seen.bad_tail = st.bad_tail;
         dropped(f);
     }
-    for (unsigned w = 0u; got && w < RX_FRAMES_TAKERS; ++w) {
+    for (unsigned w = 0u; fr != NULL && w < RX_FRAMES_TAKERS; ++w) {
         if ((f->on & (1u << w)) != 0u && whole(f, w)) {
-            f->taker[w].frame(f->taker[w].ctx, &fr, now_ms, late_ms);
+            f->taker[w].frame(f->taker[w].ctx, fr, now_ms,
+                              frame_late(f, late_ms));
         }
     }
+}
+
+/**
+ * @brief The bytes CRSF's decoder holds, once the line is idle: the whole
+ *        frames among them go out, the rest is dropped.
+ *
+ * @param f       The decoder.
+ * @param now_ms  The clock, ms.
+ * @param late_ms How far behind it the line has been read to, ms.
+ */
+static void idle(rx_frames_t *f, uint32_t now_ms, uint32_t late_ms)
+{
+    const uint32_t gap = now_ms - late_ms - f->byte_ms;
+
+    if (f->dec == NULL || f->bus != (uint8_t)RXBUS_CRSF
+        || f->crsf.dec.len == 0u || gap < RX_FRAMES_IDLE_MS
+        || gap >= 0x80000000u) {
+        return;
+    }
+    for (bool got = true; got;) {
+        rxbus_frame_t fr;
+
+        got = rxbus_crsf_idle(&f->crsf, &fr);
+        tell(f, got ? &fr : NULL, now_ms, late_ms + gap);
+    }
+}
+
+bool rx_frames_tap(void *ctx, const rxu_ev_t *ev, uint32_t now_ms,
+                   uint32_t late_ms)
+{
+    rx_frames_t *f = (rx_frames_t *)ctx;
+    rxbus_frame_t fr;
+
+    if (f == NULL) {
+        return false;
+    }
+    if (ev == NULL) {
+        f->lag_ms = late_ms;
+        idle(f, now_ms, late_ms);
+        return false;
+    }
+    if (f->dec == NULL) {
+        return false;
+    }
+    idle(f, now_ms, late_ms);
+    f->last_ms = now_ms;
+    f->byte_ms = now_ms - late_ms;
+    f->at[f->n_at % RX_FRAMES_TIMES] = (uint16_t)f->byte_ms;
+    ++f->n_at;
+    for (unsigned w = 0u; w < RX_FRAMES_TAKERS; ++w) {
+        if (f->since[w] < SINCE_ALL - 1u) {
+            ++f->since[w];
+        }
+    }
+    if ((ev->flags & (RXU_EV_PARITY | RXU_EV_FRAMING | RXU_EV_LOST)) != 0u) {
+        /* The character is not trusted, and neither is the frame it is in. */
+        f->dec->ops->resync(f->dec);
+        f->cut = add16(f->cut, 1u);
+        dropped(f);
+        return true;
+    }
+    const bool got = f->dec->ops->byte(f->dec, ev->byte, ev->stamp_us, &fr);
+
+    tell(f, got ? &fr : NULL, now_ms, late_ms);
     return true;
 }
 

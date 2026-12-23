@@ -89,3 +89,18 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
         rx_link_step(l, decoder(set, next));
     }
 }
+
+void rx_auto_pass_on(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, uint8_t ask,
+                     uint8_t port, uint8_t bus)
+{
+    if (a == NULL || l == NULL || set == NULL) {
+        return;
+    }
+    a->on = a->on && ask == RXBUS_AUTO_ASK && port == a->port
+            && a->m.state == RXBUS_AUTO_FOUND
+            && (uint8_t)rxbus_auto_bus(&a->m) == bus;
+    if (a->on) {
+        rxbus_auto_hold(&a->m);
+    }
+    rx_link_want(l, true, port, decoder(set, (rxbus_id_t)bus));
+}

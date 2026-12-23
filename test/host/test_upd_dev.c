@@ -615,10 +615,10 @@ TEST_CASE(the_display_node_names_its_row_and_its_step)
                  "This release has no firmware for this device.");
 }
 
-/* The power node's row names the Waveshare 1.85 the node's INFO names, by
+/* The power node's row names the Waveshare board the node's INFO names, by
  * the image it sends: the heading, the line, UPDATES' step and the
  * band's name, in both languages, each in its field. */
-TEST_CASE(the_ws185_node_names_its_row_and_its_step)
+TEST_CASE(the_waveshare_nodes_name_their_row_and_their_step)
 {
     static const struct {
         upd_dev_board_t board;
@@ -629,6 +629,10 @@ TEST_CASE(the_ws185_node_names_its_row_and_its_step)
           "1.85 node: 0.24.0. Release: 0.25.0.", "1.85 NODE", "1.85 node",
           "1.85-MODUL-FIRMWARE", "1.85-Modul: 0.24.0. Release: 0.25.0.",
           "1.85-MODUL", "1.85-Modul" },
+        { UPD_DEV_BOARD_WS169, "1.69 NODE FIRMWARE",
+          "1.69 node: 0.24.0. Release: 0.25.0.", "1.69 NODE", "1.69 node",
+          "1.69-MODUL-FIRMWARE", "1.69-Modul: 0.24.0. Release: 0.25.0.",
+          "1.69-MODUL", "1.69-Modul" },
     };
     char line[96];
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
@@ -671,6 +675,7 @@ TEST_CASE(the_image_picks_the_board_name)
 {
     CHECK(upd_dev_board_of(DEVIMG_PNODE_S3) == UPD_DEV_BOARD_DISPLAY);
     CHECK(upd_dev_board_of(DEVIMG_NODE_WS185) == UPD_DEV_BOARD_WS185);
+    CHECK(upd_dev_board_of(DEVIMG_NODE_WS169) == UPD_DEV_BOARD_WS169);
     CHECK(upd_dev_board_of(DEVIMG_PNODE) == UPD_DEV_BOARD_ROW);
     CHECK(upd_dev_board_of(DEVIMG_BAL) == UPD_DEV_BOARD_ROW);
     CHECK(upd_dev_board_of(DEVIMG_DIAL) == UPD_DEV_BOARD_ROW);
@@ -680,6 +685,9 @@ TEST_CASE(the_image_picks_the_board_name)
     CHECK(upd_dev_board_of(devimg_node_image(
               devimg_pnode_image(RCNODE_BOARD_WS185), 0u))
           == UPD_DEV_BOARD_WS185);
+    CHECK(upd_dev_board_of(devimg_node_image(
+              devimg_pnode_image(RCNODE_BOARD_WS169), BLEOTA_KIND_NODE_WS169))
+          == UPD_DEV_BOARD_WS169);
     CHECK(upd_dev_board_of(devimg_node_image(
               devimg_pnode_image(RCNODE_BOARD_C6147), BLEOTA_KIND_NODE_C6147))
           == UPD_DEV_BOARD_ROW);
@@ -718,7 +726,7 @@ TEST_CASE(the_image_picks_the_board_name)
 int main(void)
 {
     RUN(the_entry_opens_the_page_and_back_and_the_home_tag_close_it);
-    RUN(the_ws185_node_names_its_row_and_its_step);
+    RUN(the_waveshare_nodes_name_their_row_and_their_step);
     RUN(the_image_picks_the_board_name);
     RUN(each_hold_fires_at_2s_and_not_at_1999ms);
     RUN(a_short_press_shows_each_rows_hint_and_its_reinstall_hint);

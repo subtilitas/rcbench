@@ -4,9 +4,10 @@
  *        the RX_PASS page's rules (docs/LinkRx.md).
  *
  * The line's decoder (rx_frames.h) takes each byte of the receiver line and
- * hands this module the frames of the bus (shared/rxbus: S.BUS, SUMD or, since
- * 4.58, PPM) and what it dropped, from ENABLE 1 to ENABLE 0.  A complete
- * frame commands the bank's channels in the pass that took its last byte.  The receiver's 1000us to 2000us is the command 0 to 1000, so the bank's
+ * hands this module the frames of the bus (shared/rxbus: S.BUS, SUMD, since
+ * 4.58 PPM and since 4.60 CRSF) and what it dropped, from ENABLE 1 to ENABLE 0.
+ * A complete frame commands the bank's channels in the pass that took its last
+ * byte.  The receiver's 1000us to 2000us is the command 0 to 1000, so the bank's
  * endpoints, slew and role act on it as on any command: with the default
  * endpoints the pulse equals the receiver's pulse to 1us.  MAP names, for each
  * of the bank's channels 1 to 16, the receiver channel that feeds it and
@@ -38,6 +39,13 @@
  * 3 good frames end WAIT: 5 frames before the first pulse.  Silence is
  * 100ms (rxbus_silent_ms()).  The slot's width in us is the value, so 1000us
  * to 2000us is the command 0 to OUT_SPAN as for SUMD.
+ *
+ * CRSF (bus 3, since 4.60) has no failsafe flag either, so FAILSAFE is never
+ * entered and silence is the receiver's one sign: the pulse ends 250ms after
+ * the last channels frame (rxbus_silent_ms()).  Only channels frames count as
+ * frames; a link report and any other type neither feed an output nor end
+ * the silence.  A wrong CRC of any type is a dropped frame (HOLD).  Counts of
+ * 172 to 1811 are 988us to 2012us and clamp to 1000us to 2000us.
  *
  * The S.BUS scale (since 4.56) is part of ENABLE: bits 1 to 2 name the
  * sbus_scale_t that turns the receiver's count into a pulse, FUTABA (0) when
@@ -110,7 +118,7 @@ typedef struct {
     uint8_t      state;                  /**< a link_rxp_state_t            */
     uint8_t      bus;                    /**< the bus decoded; 0xFF none    */
     uint8_t      scale;                  /**< the S.BUS scale decoded with, an
-                                              sbus_scale_t; 0 off or SUMD   */
+                                              sbus_scale_t; 0 for another   */
     uint8_t      nch;                    /**< channels in the newest frame  */
     uint8_t      good_run;               /**< good frames in a row          */
     bool         enabled;                /**< the pass-through runs         */
@@ -135,7 +143,7 @@ void rx_pass_init(rx_pass_t *p, outputs_t *o);
  * a scale other than 0 with a bus other than S.BUS, a MAP register with a bit
  * outside LINK_RP_MAP_CH and LINK_RP_MAP_REVERSE, a receiver channel above 16, REVERSE without a channel,
  * a channel that cannot be mapped, or ENABLE 1 with the line not open on a
- * bus the IOmcu decodes (S.BUS, SUMD, PPM), and LINK_NACK_BUSY for ENABLE 1
+ * bus of the outputs (rxbus_on_outputs()), and LINK_NACK_BUSY for ENABLE 1
  * or a changed MAP while the bank is ARMED.  The same registers written as
  * they stand are taken.
  *

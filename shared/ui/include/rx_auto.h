@@ -56,6 +56,22 @@ void rx_auto_pass(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, bool open,
                   uint8_t port, uint8_t bus, uint32_t now_ms);
 
 /**
+ * @brief One pass while the pass-through holds the line on a bus it names, in
+ *        place of rx_auto_pass(): the line stays on that bus.  A search that
+ *        found this bus on this port stands still and keeps its find, so the
+ *        end of the pass-through changes nothing of the line and a new ON
+ *        finds the same bus; any other search ends.
+ * @param a    The search.
+ * @param l    The link module.
+ * @param set  The decoders.
+ * @param ask  What the screen asks: an rxbus_id_t, or RXBUS_AUTO_ASK.
+ * @param port The pass-through's port, 0 to 3.
+ * @param bus  Its bus, an rxbus_id_t.
+ */
+void rx_auto_pass_on(rx_auto_t *a, rx_link_t *l, rxbus_set_t *set, uint8_t ask,
+                     uint8_t port, uint8_t bus);
+
+/**
  * @brief The user chose a bus or a port: a parked line is resumed and the
  *        search begins again at the first bus, even when the choice is the one
  *        in force.

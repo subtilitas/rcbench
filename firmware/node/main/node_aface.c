@@ -19,6 +19,9 @@ _Static_assert(NAF_LEN_MIN == RCNODE_LEN_MIN_MM
                && NAF_LEN_MAX == RCNODE_LEN_MAX_MM,
                "the node's LENGTH takes the panel's rule");
 
+/** @brief LENGTH steps 1mm up to here, 5mm above, mm. */
+#define LEN_FINE_MAX 100u
+
 /** @brief ARC SCALE's choices, °. */
 static const uint8_t k_arc[NAF_ARC_N] = { 10u, 20u, 30u, 45u, 60u, 90u };
 
@@ -106,6 +109,19 @@ bool naf_set_mend(naf_set_t *s)
 uint8_t naf_arc_deg(unsigned i)
 {
     return i < NAF_ARC_N ? k_arc[i] : (uint8_t)NAF_ARC_DEFAULT;
+}
+
+uint16_t naf_len_turn(uint16_t mm, int32_t n)
+{
+    uint32_t v = mm;
+    for (; n > 0 && v < NAF_LEN_MAX; --n) {
+        v = v < NAF_LEN_MIN ? NAF_LEN_MIN : v < LEN_FINE_MAX ? v + 1u : v + 5u;
+    }
+    for (; n < 0 && v > 0u; ++n) {
+        v = v <= NAF_LEN_MIN ? 0u : v <= LEN_FINE_MAX ? v - 1u
+            : v - 5u < LEN_FINE_MAX ? LEN_FINE_MAX : v - 5u;
+    }
+    return (uint16_t)(v > NAF_LEN_MAX ? NAF_LEN_MAX : v);
 }
 
 int naf_cal_face(unsigned step)

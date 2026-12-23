@@ -4,7 +4,7 @@ This module is the Bluetooth LE (Low Energy) protocol of the rcbench sensor
 nodes: the power node, an ESP32-C6 that reads an INA228 on the ESC's
 (electronic speed controller's) XT60 power path, and the balance node, an
 ESP32-C6 with a vibration sensor and an index sensor, and the angle node, a
-Waveshare ESP32-S3-Touch-LCD-1.85 that reads a control surface's deflection
+Waveshare ESP32-S3-Touch-LCD-1.69 or -1.85 that reads a control surface's deflection
 from its accelerometer, and the servo node, the remote servo node's ES3C28P
 beside its IOmcu. A node sends finished readings. The node firmware
 (`firmware/node`) encodes the packets, the panel decodes them, and the host
@@ -145,7 +145,8 @@ types only.
   servo, 4 angle), the board (1 = Waveshare ESP32-C6-Zero, 2 = the LCDWIKI
   ES3C28P 2.8" ESP32-S3 display board, 3 = the Waveshare
   ESP32-S3-Touch-LCD-1.85, 360 x 360 round, 4 = reserved for
-  nodes on the discontinued Waveshare ESP32-C6-Touch-LCD-1.47),
+  nodes on the discontinued Waveshare ESP32-C6-Touch-LCD-1.47, 5 = the
+  Waveshare ESP32-S3-Touch-LCD-1.69, 240 x 280),
   the address and its type, and for the power node the INA228's address
   the node found it at (0x40 to 0x4F; 0 before a find or after a search
   that found none), ADCRANGE and the shunt in force in µΩ. ADCRANGE is

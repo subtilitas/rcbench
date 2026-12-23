@@ -21,6 +21,9 @@
  *   1.85 node     rcbench-node-ws185-VERSION.bin, the node on the
  *                 Waveshare ESP32-S3-Touch-LCD-1.85 in either of its
  *                 roles, power or angle
+ *   1.69 node     rcbench-node-ws169-VERSION.bin, the node on the
+ *                 Waveshare ESP32-S3-Touch-LCD-1.69 in either of its
+ *                 roles, angle or power
  *
  * No image is for the discontinued Waveshare ESP32-C6-Touch-LCD-1.47: a node
  * on it (RCNODE_BOARD_C6147, BLEOTA_KIND_NODE_C6147) is offered none.
@@ -78,9 +81,11 @@ typedef enum {
                            over Bluetooth LE */
     DEVIMG_NODE_WS185, /**< the node on the Waveshare
                             ESP32-S3-Touch-LCD-1.85, over Bluetooth LE */
-    DEVIMG_COUNT,  /**< the count: 7, BLEOTA_KIND_NODE_C6147, a reserved
-                        kind.  The next image takes BLEOTA_KIND_MAX + 1, so
-                        7 stays without one */
+    DEVIMG_HOLE_C6147, /**< 7, the reserved kind BLEOTA_KIND_NODE_C6147: no
+                            image, no name, no slot */
+    DEVIMG_NODE_WS169, /**< the node on the Waveshare
+                            ESP32-S3-Touch-LCD-1.69, over Bluetooth LE */
+    DEVIMG_COUNT,  /**< the count, BLEOTA_KIND_MAX + 1 */
 } devimg_id_t;
 
 /** @brief The SD card's folder for the images, from the card's root. */
@@ -122,7 +127,8 @@ bool devimg_card_path(devimg_id_t id, fw_version_t v, char *out, size_t n);
 /**
  * @brief The most bytes the image may have: its device's slot.
  * @param id the image
- * @return the slot's bytes, 0 for an @p id out of range
+ * @return the slot's bytes, 0 for an @p id out of range or without an
+ *         image
  */
 uint32_t devimg_slot(devimg_id_t id);
 
@@ -132,7 +138,8 @@ uint32_t devimg_slot(devimg_id_t id);
  * @param board the board; 0 before any INFO
  * @return DEVIMG_PNODE for the ESP32-C6-Zero and for 0, DEVIMG_PNODE_S3
  *         for the ES3C28P, DEVIMG_NODE_WS185 for the Waveshare
- *         ESP32-S3-Touch-LCD-1.85, DEVIMG_COUNT for a board no release
+ *         ESP32-S3-Touch-LCD-1.85, DEVIMG_NODE_WS169 for the
+ *         ESP32-S3-Touch-LCD-1.69, DEVIMG_COUNT for a board no release
  *         image is for (RCNODE_BOARD_C6147 among them)
  */
 devimg_id_t devimg_pnode_image(uint8_t board);
@@ -148,7 +155,7 @@ devimg_id_t devimg_pnode_image(uint8_t board);
  *             row, devimg_pnode_image() for the power node's row
  * @param kind the kind the node names; 0 from a node built before the kind
  * @return the image of a node kind (BLEOTA_KIND_NODE_POWER, _NODE_BAL,
- *         _NODE_POWER_S3, _NODE_WS185); DEVIMG_COUNT for
+ *         _NODE_POWER_S3, _NODE_WS185, _NODE_WS169); DEVIMG_COUNT for
  *         BLEOTA_KIND_NODE_C6147, which no release image takes; @p row for
  *         0 or any other kind, and DEVIMG_COUNT when @p row is
  *         DEVIMG_COUNT (a board no image is for).  devimg_fits() holds the
@@ -174,6 +181,7 @@ devimg_id_t devimg_node_image(devimg_id_t row, uint8_t kind);
  * | ES3C28P (2)   | 4    | POWER           |
  * | WS185 (3)     | 6    | POWER, ANGLE    |
  * | C6147 (4)     | 7    | ANGLE, POWER    |
+ * | WS169 (5)     | 8    | ANGLE, POWER    |
  *
  * @param board RCNODE_BOARD_*
  * @param kind  BLEOTA_KIND_*; 0 from a node built before the kind

@@ -36,11 +36,12 @@ static bool near(float a, float b)
 }
 
 /* A frame goes into the model: X as roll, Y as pitch, yaw 0.0; the angle
- * each axis hands to a run is the node's, signed as asked; on the 1.85 and
- * on a node in use on the discontinued C6-1.47 alike. */
+ * each axis hands to a run is the node's, signed as asked; on the 1.85, the
+ * 1.69 and on a node in use on the discontinued C6-1.47 alike. */
 TEST_CASE(a_frame_is_the_models_reading_x_as_roll_y_as_pitch)
 {
     static const uint8_t k_boards[] = { RCNODE_BOARD_WS185,
+                                        RCNODE_BOARD_WS169,
                                         RCNODE_BOARD_C6147 };
     for (size_t b = 0; b < sizeof k_boards; ++b) {
         agr_up(&g, k_boards[b], 1u);

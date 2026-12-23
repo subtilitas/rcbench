@@ -57,7 +57,8 @@ void analyser_pass_drop_press(void);
  * @brief A touch event for the switch.
  * @param evt  The event.
  * @param port The programming port the RECEIVER screen has chosen, 0 to 3.
- * @param bus  The bus it has chosen, an rxbus_id_t.
+ * @param bus  The bus it has chosen, or AUTO has found, an rxbus_id_t;
+ *             RXBUS_AUTO_ASK while AUTO has found none.
  * @return true when the switch took the event, and the screen repaints.
  */
 bool analyser_pass_event(const touch_event_t *evt, uint8_t port, uint8_t bus);

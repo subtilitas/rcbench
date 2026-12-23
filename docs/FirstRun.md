@@ -189,7 +189,7 @@ simulation ([Bringing up the link](Bringup.md#the-bus-fault-screen)).
 
 An IOmcu on 0.19.0 or later carries the partition table from its USB load
 and takes the image the panel carries over CAN. The panel's link protocol
-is 4.59, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
+is 4.60, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
 4, is the same, so the two boards link before and after the update.
 
 1. Power both boards with the link wired. At link-up the panel compares
@@ -264,6 +264,24 @@ The panel keeps its files on the SD (Secure Digital) card in folders under
 A record `KST.TXT` or `KST.NEW` left in `/KST` is not seen at start-up:
 the restore it offers for an interrupted servo write needs the file moved
 first.
+
+### The 1.69 node over USB
+
+The Waveshare ESP32-S3-Touch-LCD-1.69 V2.x takes
+`rcbench-node-ws169-merged-<version>.bin` at 0x0 from the
+[web flasher](../flasher/README.md). Its charger is set to 2A: take a cell
+under 2000mAh off the board before the cable goes in
+([The charger](Nodes-ws169.md#the-charger)).
+
+1. Hold BOOT while the USB-C cable goes in, write the image, press RST.
+2. Hold the board with USB-C at the bottom: `rcbench` stands upright, SETUP is
+   at the bottom.
+3. Tap SETUP within 10s, then NODE at the top left. Another tile that opens
+   means the touch runs another way than the picture.
+4. Screen up, lower the right edge: with NODE AXIS X the angle goes positive.
+   With NODE AXIS Y it goes positive when the USB-C edge goes down.
+5. On a cell, without USB: hold PWR until the screen lights and let go. The
+   board stays on. Hold PWR for 5s, let go, tap OFF: it goes dark.
 
 ### From a source tree
 

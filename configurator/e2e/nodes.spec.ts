@@ -44,13 +44,14 @@ for (const size of SIZES) {
       await open(page, '#v=1&f=escpow');
       await page.locator('#o-inaSource-node').check();
       await expect.poll(() => hashOf(page)).toBe('#v=1&f=escpow&o=inanode');
-      expect(await radios(page, 'pnodeBoard')).toEqual(['c6zero', 'es3c28p', 'ws185']);
+      expect(await radios(page, 'pnodeBoard')).toEqual(['c6zero', 'es3c28p', 'ws185', 'ws169']);
       await expect(page.locator('#o-pnodeBoard-c6zero')).toBeChecked();
       await expect(buyRow(page, 'pnode')).not.toHaveCount(0);
       await expect(buyRow(page, 'pnode').filter({ hasText: 'ESP32-C6-Zero' }).first()).toBeAttached();
       const boards: Array<[string, string, string]> = [
         ['es3c28p', 'pndisplay', 'ES3C28P'],
         ['ws185', 'pnround', 'ESP32-S3-Touch-LCD-1.85'],
+        ['ws169', 'pnws169', 'ESP32-S3-Touch-LCD-1.69'],
       ];
       for (const [value, token, text] of boards) {
         await page.locator(`#o-pnodeBoard-${value}`).check();
@@ -70,14 +71,18 @@ for (const size of SIZES) {
       expect(seen.errors).toEqual([]);
     });
 
-    test('the angle node is a function with a part and 1 board', async ({ page }) => {
+    test('the angle node is a function with a part and 2 boards', async ({ page }) => {
       const seen = watch(page);
       await open(page, '#v=1');
       await page.locator('#f-anglenode').check();
       await expect.poll(() => hashOf(page)).toBe('#v=1&f=anglenode');
       await expect(buyRow(page, 'anode')).not.toHaveCount(0);
-      await expect(buyRow(page, 'anode').filter({ hasText: 'ESP32-S3-Touch-LCD-1.85' }).first()).toBeAttached();
-      expect(await radios(page, 'pnodeBoard')).toEqual([]);
+      expect(await radios(page, 'anodeBoard')).toEqual(['ws185a', 'ws169a']);
+      await page.locator('#o-anodeBoard-ws169a').check();
+      await expect.poll(() => hashOf(page)).toBe('#v=1&f=anglenode&o=anws169');
+      await expect(buyRow(page, 'anode').filter({ hasText: 'ESP32-S3-Touch-LCD-1.69' }).first()).toBeAttached();
+      await open(page, '#v=1&f=anglenode&o=anws169');
+      await expect(page.locator('#o-anodeBoard-ws169a')).toBeChecked();
       expect(seen.errors).toEqual([]);
     });
 

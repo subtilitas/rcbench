@@ -24,8 +24,9 @@ ASSERTED = {
             " && DEVIMG_PNODE_S3 == BLEOTA_KIND_NODE_POWER_S3"
             " && DEVIMG_DIAL_K518 == BLEOTA_KIND_DIAL_K518"
             " && DEVIMG_NODE_WS185 == BLEOTA_KIND_NODE_WS185"
-            " && DEVIMG_COUNT == BLEOTA_KIND_NODE_C6147",
-            "DEVIMG_COUNT == BLEOTA_KIND_MAX",
+            " && DEVIMG_HOLE_C6147 == BLEOTA_KIND_NODE_C6147"
+            " && DEVIMG_NODE_WS169 == BLEOTA_KIND_NODE_WS169",
+            "DEVIMG_COUNT == BLEOTA_KIND_MAX + 1u",
         ),
         "shared/devupd/devupd_client.c": (
             "BLEOTA_CTRL_MAX <= BLEU_WRITE_MAX",
@@ -123,6 +124,11 @@ ASSERTED = {
             "PRINT_BLE_OWNER < BLEU_OWNER_MAX",
             "PRN_CMD_MAX <= BLEU_WRITE_EXT_MAX",
             "PRINT_NAME_SIZE >= BLEU_ADDR_TEXT_MAX",
+        ),
+    },
+    "crsf": {
+        "shared/outputs/rx_frames.c": (
+            "RX_FRAMES_TIMES >= CRSF_FRAME_MAX",
         ),
     },
     "dialknob": {
@@ -234,6 +240,9 @@ ASSERTED = {
     "sumd": {
         "shared/outputs/rx_frame_page.c": (
             "RXBUS_RAW_MAX >= SUMD_FRAME_MAX",
+        ),
+        "shared/outputs/rx_frames.c": (
+            "RX_FRAMES_TIMES >= SUMD_FRAME_MAX",
         ),
     },
     "rxuart": {

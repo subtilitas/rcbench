@@ -78,9 +78,11 @@ uint32_t nab_fifo_resets(void)
  */
 bool nab_rd(uint8_t reg, uint8_t *buf, size_t n)
 {
+    node_board_i2c_take();
     const bool ok = s_imu != NULL
         && i2c_master_transmit_receive(s_imu, &reg, 1, buf, n,
                                        BUS_TIMEOUT_MS) == ESP_OK;
+    node_board_i2c_give();
     if (!ok) {
         ++s_errors;
     }
@@ -96,8 +98,10 @@ bool nab_rd(uint8_t reg, uint8_t *buf, size_t n)
 static bool wr(uint8_t reg, uint8_t val)
 {
     const uint8_t b[2] = { reg, val };
+    node_board_i2c_take();
     const bool ok = s_imu != NULL
         && i2c_master_transmit(s_imu, b, sizeof b, BUS_TIMEOUT_MS) == ESP_OK;
+    node_board_i2c_give();
     if (!ok) {
         ++s_errors;
     }
@@ -110,6 +114,12 @@ static bool bus_up(void)
     if (s_imu != NULL) {
         return true;
     }
+#if NC_I2C_SHARED
+    s_bus = node_board_i2c();
+    if (s_bus == NULL) {
+        return false;
+    }
+#else
     i2c_master_bus_config_t bc;
     memset(&bc, 0, sizeof bc);
     bc.i2c_port = -1;
@@ -121,6 +131,7 @@ static bool bus_up(void)
         s_bus = NULL;
         return false;
     }
+#endif
     i2c_device_config_t dc;
     memset(&dc, 0, sizeof dc);
     dc.dev_addr_length = I2C_ADDR_BIT_LEN_7;

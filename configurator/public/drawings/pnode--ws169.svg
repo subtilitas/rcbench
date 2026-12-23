@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" xml:lang="en" viewBox="0 0 340 230" width="340" height="230" role="img" aria-labelledby="pnw-t" aria-describedby="pnw-d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<title id="pnw-t">Power node (INA228 over Bluetooth LE), 1.69 node: Waveshare ESP32-S3-Touch-LCD-1.69</title>
+<desc id="pnw-d">Generic picture of the Waveshare ESP32-S3-Touch-LCD-1.69 board of the 1.69 node, not to scale: the pads SCL, SDA, 3V3 and G on the left edge, a wide screen with rounded corners on the right.</desc>
+<defs>
+<linearGradient id="pnw-tin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f7f8"/><stop offset=".5" stop-color="#c9ced4"/><stop offset="1" stop-color="#9aa1a9"/></linearGradient>
+<linearGradient id="pnw-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9ad"/><stop offset=".5" stop-color="#dcb450"/><stop offset="1" stop-color="#a47a1e"/></linearGradient>
+<linearGradient id="pnw-copper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eeb184"/><stop offset=".5" stop-color="#c47c45"/><stop offset="1" stop-color="#8f5628"/></linearGradient>
+<radialGradient id="pnw-ring" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#cfd3d8"/><stop offset="1" stop-color="#8e959d"/></radialGradient>
+<linearGradient id="pnw-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c42"/><stop offset="1" stop-color="#1b1c20"/></linearGradient>
+<filter id="pnw-sh" x="-15%" y="-15%" width="130%" height="135%"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#000" flood-opacity=".35"/></filter>
+<filter id="pnw-s2" x="-30%" y="-30%" width="160%" height="180%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".7"/></filter>
+<filter id="pnw-s3" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000" flood-opacity=".45"/></filter>
+<linearGradient id="pnw-pcb-black" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#24262b"/><stop offset="0.5" stop-color="#17181c"/><stop offset="1" stop-color="#101114"/></linearGradient>
+</defs>
+<rect width="340" height="230" rx="10" fill="#efebe3"/>
+<g filter="url(#pnw-sh)"><rect x="24" y="20" width="292" height="190" rx="10" fill="url(#pnw-pcb-black)"/></g><rect x="24.5" y="20.5" width="291" height="189" rx="10" fill="none" stroke="#fff" stroke-opacity=".10"/>
+<circle cx="44" cy="58" r="7.5" fill="url(#pnw-ring)"/><circle cx="44" cy="58" r="3.4" fill="#8e959d" stroke="#6d737b" stroke-width=".8"/>
+<text id="pnw-lbl-WSCL" x="62" y="62.5" font-size="12" font-weight="600" fill="#f2f2f2" text-anchor="start">Pad SCL: IO10</text>
+<circle cx="44" cy="88" r="7.5" fill="url(#pnw-ring)"/><circle cx="44" cy="88" r="3.4" fill="#8e959d" stroke="#6d737b" stroke-width=".8"/>
+<text id="pnw-lbl-WSDA" x="62" y="92.5" font-size="12" font-weight="600" fill="#f2f2f2" text-anchor="start">Pad SDA: IO11</text>
+<circle cx="44" cy="118" r="7.5" fill="url(#pnw-ring)"/><circle cx="44" cy="118" r="3.4" fill="#8e959d" stroke="#6d737b" stroke-width=".8"/>
+<text id="pnw-lbl-WV3" x="62" y="122.5" font-size="12" font-weight="600" fill="#f2f2f2" text-anchor="start">Pad 3V3</text>
+<circle cx="44" cy="148" r="7.5" fill="url(#pnw-ring)"/><circle cx="44" cy="148" r="3.4" fill="#8e959d" stroke="#6d737b" stroke-width=".8"/>
+<text id="pnw-lbl-WG" x="62" y="152.5" font-size="12" font-weight="600" fill="#f2f2f2" text-anchor="start">Pad G: GND</text>
+<g filter="url(#pnw-s3)"><rect x="212" y="67" width="92" height="80" rx="17" fill="url(#pnw-body)"/></g><rect x="217" y="72" width="82" height="70" rx="13" fill="#0d1a2b"/>
+<text x="170" y="204" font-size="11" font-weight="500" fill="#f2f2f2" text-anchor="middle">ESP32-S3-Touch-LCD-1.69</text>
+</svg>

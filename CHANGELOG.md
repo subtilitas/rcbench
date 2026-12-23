@@ -6,6 +6,36 @@ history is in git.
 
 ## Unreleased
 
+- RX>PWM drives servo outputs from CRSF receivers (ExpressLRS, TBS Crossfire), link
+  4.60: `RX_PASS` takes `ENABLE` 1 with the line on CRSF, bus 3, where it answered
+  `BAD_VALUE`. The rules are those of the other buses: 3 good channels frames before a
+  pulse, HOLD on a wrong CRC, no pulse from 250ms without a channels frame, off after
+  STOP. A link report is no channels frame. With an IOmcu before 4.60 the panel asks
+  nothing and names the reason (`IOMCU TOO OLD: CRSF NEEDS 4.60`).
+- RECEIVER: with AUTO chosen, PASS-THROUGH asks for the bus AUTO has found, where it
+  asked for S.BUS whatever was found. While none is found it is refused (`AUTO: NO BUS
+  FOUND YET`). While it is on, AUTO keeps the bus.
+- IOmcu, RX>PWM on every bus: a frame that arrives after the silence, in the pass of the
+  main loop that would have ended the pulse for it, is the first of the 3 good frames. It
+  carried the pulse on.
+- IOmcu, CRSF: a frame counts from the time its own last byte arrived, and on a line
+  without a byte for 5ms the bytes the decoder holds are looked through for whole frames
+  and dropped. After a wrong length byte it could hold 2 whole frames over a silence and
+  give them out with the first new bytes, on RECEIVER as new frames.
+- The 1.69 node: the node image on the Waveshare ESP32-S3-Touch-LCD-1.69 V2.x (board byte 5,
+  update kind 8), `rcbench-node-ws169-<version>.bin` for the update over Bluetooth LE and
+  `rcbench-node-ws169-merged-<version>.bin` for USB. It starts in the angle role and runs the
+  power role by its own SETUP. Its screens are those of the round node on 280 x 240 pixels with
+  USB-C at the bottom. SETUP > BATTERY shows the cell in mV every 200ms. The board's charger is
+  set to 2A: no cell under 2000mAh on the board while USB is connected. The panel's UPDATES, the
+  web flasher and the configurator list the board ([The 1.69 node](docs/Nodes-ws169.md)).
+- The German SETUP tile and page of the touch nodes read MODUL in place of NODE.
+- UPDATES shows the result of a download for the 1.85 node on the POWER NODE step and for the
+  K518 on the DIAL step. It stood on the C6 RADIO step.
+- The nodes read their cell from the sum of the 16 samples, without rounding each step to the
+  divider's 2mV or 3mV.
+- The 1.85 node keeps a finger over up to 3 failed reads of its touch controller. One failed
+  read gave a second tap, on the page the first one opened.
 - The IOmcu's trace build (`SENSE_TRACE`, in no release) holds 2048 samples in its ring in place
   of 4096, 1.95s: the larger ring no longer fits beside the program in the RAM.
 - LIMIT RUN and RUDDER AUTO: a run stopped while the servo programmer enters or reads ends
