@@ -6,7 +6,8 @@
  * it shut or takes it down unanswered: the link, the board, the logic
  * analyser image, the build check, the carried image, an update run, every
  * fact of the bench's idle gate, an alert, another screen, the guide.
- * FAULT 01 (LINK SILENT) alone does not.  NO, YES, X and the home tag; the
+ * FAULT 01 (LINK SILENT) alone does not.  A latched STOP and its 2s hold,
+ * a contact or a press shortly before, the guard after the opening.  NO, YES, X and the home tag; the
  * next start; ASK AGAIN from IOMCU; the band and STOP under it; the offer
  * that waits for it.  And the rule YES adds to fw_carrier.h.
  *
@@ -21,6 +22,7 @@
 #include "link_pages.h"
 #include "screen_dim.h"
 #include "settings.h"
+#include "stop_hold.h"
 #include "ui_text.h"
 
 /** @brief A condition the rest of the case stands on: fail and return. */
@@ -39,7 +41,8 @@ static shot_facts_t idle_facts(void)
 {
     return (shot_facts_t){
         .link_known = true, .safe = true, .stop_served = true,
-        .supply_off = true, .prog5v_off = true, .port_free = true,
+        .supply_off = true, .prog5v_off = true, .node_off = true,
+        .port_free = true,
         .no_session = true, .no_program_io = true, .no_motion = true,
         .no_test = true, .no_stick_run = true, .no_update = true,
         .no_fault = true, .no_lit_fault = true, .no_card_fault = true,
@@ -69,7 +72,7 @@ static void start(void)
 static void first_start(void)
 {
     fresh();
-    settings_set(SET_RBMOD_NONE, 0.0f);
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_NONE);
     start();
 }
 
@@ -87,10 +90,28 @@ static void settle(void)
     after(BOARD_ASK_SETTLE_MS);
 }
 
+/** @brief The question's buttons past their guard. */
+static void guard_over(void)
+{
+    after(16u);
+    after(BOARD_ASK_GUARD_MS);
+}
+
+/** @brief The band's STOP latched, or not. */
+static void latch(bool on)
+{
+    const ui_bench_status_t st = { .link_up = true, .stop_latched = on };
+    ui_router_set_status(&st);
+}
+
+static bool said_no(void) { return board_ask_said() == BOARD_ASK_SAID_NO; }
+
 static bool asked(void) { return ui_router_current() == SCREEN_BOARD_ASK; }
 
+/** @brief A tap on @p part once the buttons take one. */
 static void press(board_ask_part_t part)
 {
+    guard_over();
     const gfx_rect_t r = board_ask_part(part);
     tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
 }
@@ -154,7 +175,7 @@ static bool busy_fact(int i, shot_facts_t *f)
 {
     bool *const k[] = {
         &f->link_known, &f->safe, &f->stop_served, &f->supply_off,
-        &f->prog5v_off, &f->port_free, &f->no_session, &f->no_program_io,
+        &f->prog5v_off, &f->node_off, &f->port_free, &f->no_session, &f->no_program_io,
         &f->no_motion, &f->no_test, &f->no_stick_run, &f->no_update,
         &f->no_lit_fault, &f->no_recording,
     };
@@ -185,12 +206,12 @@ TEST_CASE(a_bench_that_is_not_idle_keeps_it_shut_and_takes_it_down)
         g_f.idle = screen_dim_idle(&f);
         after(16u);
         CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
-        CHECK(!settings_get_bool(SET_RBMOD_NONE));
+        CHECK(!said_no());
         g_f.idle = true;
         after(16u);
         CHECK(asked());                    /* it was not answered */
     }
-    CHECK_EQ(n, 14);
+    CHECK_EQ(n, 15);
     /* FAULT 01, which stands after a restart of the panel until the next
      * ARM, and a fault log line on its way keep nothing shut. */
     shot_facts_t f = idle_facts();
@@ -262,10 +283,12 @@ TEST_CASE(it_opens_on_overview_only_and_not_over_the_guide)
     tap(g.x + g.w / 2, g.y + g.h / 2);
     REQUIRE(ui_router_guide_open());
     after(16u);
+    after(BOARD_ASK_QUIET_MS);
     CHECK(!asked());
     tap(g.x + g.w / 2, g.y + g.h / 2);
     REQUIRE(!ui_router_guide_open());
     after(16u);
+    after(BOARD_ASK_QUIET_MS);
     CHECK(asked());
 }
 
@@ -278,7 +301,7 @@ TEST_CASE(no_is_stored_and_ends_the_question_for_every_generic_board)
     REQUIRE(asked());
     press(BOARD_ASK_NO);
     CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
-    CHECK(settings_get_bool(SET_RBMOD_NONE));
+    CHECK(said_no());
     CHECK(settings_save_asked());
     CHECK(!board_ask_take_yes());
     CHECK_STR_EQ(ui_router_alert(), TR(BA_SAID_NO));
@@ -305,26 +328,67 @@ TEST_CASE(no_is_stored_and_ends_the_question_for_every_generic_board)
     CHECK_EQ(board_ask_row(), BOARD_ASK_ROW_OFFERED);
 }
 
-TEST_CASE(yes_opens_updates_and_is_not_stored)
+TEST_CASE(yes_opens_updates_and_stays_until_the_carriers_board_is_seen)
 {
     first_start();
+    (void)settings_save_tick(true);
     settle();
     REQUIRE(asked());
     press(BOARD_ASK_YES);
     CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
     CHECK(board_ask_take_yes());
     CHECK(!board_ask_take_yes());          /* once */
-    CHECK(!settings_get_bool(SET_RBMOD_NONE));
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_YES);
+    CHECK(settings_save_asked());
     ui_router_goto(SCREEN_OVERVIEW);
     after(BOARD_ASK_SETTLE_MS);
-    CHECK(!asked());                       /* answered in this session */
-    CHECK_EQ(board_ask_row(), BOARD_ASK_ROW_OFFERED);
-    CHECK(!board_ask_ready());
+    CHECK(!asked());
+    CHECK(!board_ask_holds_offer());
+    CHECK_EQ(board_ask_row(), BOARD_ASK_ROW_YES);
 
-    /* Not installed: the next start asks again. */
-    start();
+    /* Installed, and the generic image on it again: YES was an answer, no
+     * close, so it asks again in the same session. */
+    g_f.board = FW_CARRIER_RBMOD_BOARD;
+    after(16u);
+    g_f.board = FW_CARRIER_GENERIC_BOARD;
     settle();
     CHECK(asked());
+    ui_router_goto(SCREEN_OVERVIEW);
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_YES);
+
+    /* The panel's own image first: the next start has the YES, and an
+     * IOmcu of any other board leaves it. */
+    start();
+    settle();
+    CHECK(!asked());
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_YES);
+    static const uint16_t k_other[] = { 0u, 1u, 3u, 4u, 0xFFFFu };
+    for (size_t i = 0u; i < sizeof(k_other) / sizeof(k_other[0]); ++i) {
+        g_f.board = k_other[i];
+        after(16u);
+        CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_YES);
+    }
+    g_f.board = FW_CARRIER_RBMOD_BOARD;
+    g_f.link_up = false;                   /* a board read before */
+    after(16u);
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_YES);
+    g_f.link_up = true;
+    after(16u);
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_NONE);
+    /* The generic image loaded on it again: a new question. */
+    ui_router_goto(SCREEN_OVERVIEW);
+    g_f.board = FW_CARRIER_GENERIC_BOARD;
+    settle();
+    CHECK(asked());
+    g_f.board = FW_CARRIER_RBMOD_BOARD;
+    after(16u);
+    CHECK(!asked());
+    /* A NO stays with the carrier's board. */
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_NO);
+    after(16u);
+    CHECK(said_no());
+    settings_reset_all();
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_NONE);
 }
 
 TEST_CASE(x_and_the_home_tag_close_it_until_the_next_start)
@@ -341,7 +405,7 @@ TEST_CASE(x_and_the_home_tag_close_it_until_the_next_start)
             tap(h.x + h.w / 2, h.y + h.h / 2);
         }
         CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
-        CHECK(!settings_get_bool(SET_RBMOD_NONE));
+        CHECK(!said_no());
         CHECK(!board_ask_take_yes());
         settle();
         CHECK(!asked());
@@ -359,6 +423,7 @@ TEST_CASE(only_a_tap_on_a_control_answers)
     first_start();
     settle();
     REQUIRE(asked());
+    guard_over();
     const gfx_rect_t no = board_ask_part(BOARD_ASK_NO);
     const gfx_rect_t yes = board_ask_part(BOARD_ASK_YES);
     const int y = UI_BAND_H + no.y + no.h / 2;
@@ -368,9 +433,161 @@ TEST_CASE(only_a_tap_on_a_control_answers)
     CHECK(asked());
     touch(no.x + 20, y - 100, TOUCH_EVENT_UP, 1);
     CHECK(asked());
-    CHECK(!settings_get_bool(SET_RBMOD_NONE));
+    CHECK(!said_no());
     tap(512, UI_BAND_H + 300);             /* between the controls */
     CHECK(asked());
+    /* A release the merger made for a jump is no tap. */
+    touch(no.x + 20, y, TOUCH_EVENT_DOWN, 1);
+    touch_event_t cut = { .type = TOUCH_EVENT_UP, .flags = TOUCH_FLAG_NO_TAP,
+                          .point = { .id = 1, .x = (int16_t)(no.x + 20),
+                                     .y = (int16_t)y, .strength = 40 } };
+    ui_router_event(&cut);
+    CHECK(asked());
+    CHECK(!said_no());
+    /* A second finger's release leaves the first its press. */
+    touch(no.x + 20, y, TOUCH_EVENT_DOWN, 1);
+    touch(yes.x + 20, y, TOUCH_EVENT_DOWN, 2);
+    touch(yes.x + 20, y, TOUCH_EVENT_UP, 2);
+    CHECK(asked());
+    touch(no.x + 20, y, TOUCH_EVENT_UP, 1);
+    CHECK(said_no());
+}
+
+/* STOP latched: neither opens nor answers, and the 2s hold that resets it
+ * runs through whatever the bench does meanwhile. */
+TEST_CASE(a_latched_stop_and_its_hold_come_first)
+{
+    first_start();
+    latch(true);
+    settle();
+    after(BOARD_ASK_QUIET_MS);
+    CHECK(!asked());
+    CHECK(!board_ask_ready());
+    CHECK(board_ask_holds_offer());        /* the reset frees it */
+
+    /* The bench gets idle inside the hold. */
+    g_f.idle = false;
+    const gfx_rect_t stop = ui_band_stop_rect();
+    touch_event_t down = { .type = TOUCH_EVENT_DOWN,
+                           .flags = TOUCH_FLAG_STOP_LATCHED,
+                           .point = { .id = 1, .x = (int16_t)(stop.x + 10),
+                                      .y = 30, .strength = 40 } };
+    ui_router_event(&down);
+    bool reset = false;
+    for (int i = 0; i < 150; ++i) {
+        g_f.idle = i > 30;
+        after(17u);
+        ui_router_tick(1.0f / 60.0f);
+        reset = stop_hold_take_reset() || reset;
+        if (reset) {
+            latch(false);
+        }
+        CHECK(!asked());
+    }
+    CHECK(reset);
+    touch(stop.x + 10, 30, TOUCH_EVENT_UP, 1);
+    after(BOARD_ASK_QUIET_MS - 1u);
+    CHECK(!asked());
+    after(16u);
+    CHECK(asked());
+
+    /* Latched while it stands, under a hold of STOP: it takes no answer,
+     * and goes with the finger. */
+    guard_over();
+    touch(stop.x + 10, 30, TOUCH_EVENT_DOWN, 1);
+    latch(true);
+    after(16u);
+    CHECK(asked());
+    const gfx_rect_t no = board_ask_part(BOARD_ASK_NO);
+    touch(no.x + 20, UI_BAND_H + no.y + 20, TOUCH_EVENT_DOWN, 2);
+    touch(stop.x + 10, 30, TOUCH_EVENT_UP, 1);
+    after(16u);
+    CHECK(asked());                        /* the second finger is down */
+    touch(no.x + 20, UI_BAND_H + no.y + 20, TOUCH_EVENT_UP, 2);
+    CHECK(!said_no());
+    after(16u);
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    latch(false);
+    after(BOARD_ASK_QUIET_MS);
+    CHECK(asked());                        /* unanswered: it is back */
+}
+
+/* An answer while another finger holds the band's STOP changes nothing. */
+TEST_CASE(no_answer_counts_with_another_contact_down)
+{
+    first_start();
+    settle();
+    REQUIRE(asked());
+    guard_over();
+    const gfx_rect_t no = board_ask_part(BOARD_ASK_NO);
+    const int x = no.x + 20, y = UI_BAND_H + no.y + 20;
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    touch(ui_band_stop_rect().x + 10, 30, TOUCH_EVENT_DOWN, 2);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    CHECK(asked());
+    CHECK(!said_no());
+    touch(ui_band_stop_rect().x + 10, 30, TOUCH_EVENT_UP, 2);
+    /* Nor with one that lies between the controls. */
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    touch(512, UI_BAND_H + 300, TOUCH_EVENT_DOWN, 2);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    CHECK(asked());
+    CHECK(!said_no());
+}
+
+TEST_CASE(a_tap_meant_for_the_menu_answers_nothing)
+{
+    /* A press within the last second, held or gone between two frames. */
+    first_start();
+    after(0u);
+    after(BOARD_ASK_SETTLE_MS - 16u);
+    touch(512, 590, TOUCH_EVENT_DOWN, 1);
+    touch(512, 590, TOUCH_EVENT_UP, 1);
+    after(16u);
+    CHECK(!asked());
+    after(BOARD_ASK_QUIET_MS - 1u);
+    CHECK(!asked());
+    after(1u);
+    REQUIRE(asked());
+    /* Its buttons are dead at first; a press begun then stays dead. */
+    after(16u);
+    after(BOARD_ASK_GUARD_MS - 1u);
+    for (int p = 0; p < (int)BOARD_ASK_PARTS; ++p) {
+        const gfx_rect_t r = board_ask_part((board_ask_part_t)p);
+        tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
+        CHECK(asked());
+    }
+    const gfx_rect_t no = board_ask_part(BOARD_ASK_NO);
+    touch(no.x + 20, UI_BAND_H + no.y + 20, TOUCH_EVENT_DOWN, 1);
+    after(1u);
+    touch(no.x + 20, UI_BAND_H + no.y + 20, TOUCH_EVENT_UP, 1);
+    CHECK(asked());
+    CHECK(!said_no());
+    tap(no.x + 20, UI_BAND_H + no.y + 20);
+    CHECK(said_no());
+    /* STOP is live from the first frame. */
+    first_start();
+    settle();
+    REQUIRE(asked());
+    touch(ui_band_stop_rect().x + 10, 30, TOUCH_EVENT_DOWN, 1);
+    CHECK(ui_router_take_stop());
+    touch(ui_band_stop_rect().x + 10, 30, TOUCH_EVENT_UP, 1);
+}
+
+/* The buttons are drawn grey, then again once they take a press. */
+TEST_CASE(the_guard_shows)
+{
+    first_start();
+    settle();
+    REQUIRE(asked());
+    after(16u);
+    const gfx_rect_t no = board_ask_part(BOARD_ASK_NO);
+    const int at = (UI_BAND_H + no.y + 10) * W + no.x + 20;
+    ui_router_render(&cv, 0);
+    const gfx_color_t grey = fb[at];
+    after(BOARD_ASK_GUARD_MS);
+    ui_router_render(&cv, 0);
+    CHECK(fb[at] != grey);
 }
 
 TEST_CASE(stop_and_the_band_stay_live_under_it)
@@ -383,7 +600,7 @@ TEST_CASE(stop_and_the_band_stay_live_under_it)
     touch(ui_band_stop_rect().x + 10, 30, TOUCH_EVENT_DOWN, 1);
     CHECK(ui_router_take_stop());          /* on the touch */
     touch(ui_band_stop_rect().x + 10, 30, TOUCH_EVENT_UP, 1);
-    CHECK(!settings_get_bool(SET_RBMOD_NONE));
+    CHECK(!said_no());
 }
 
 /* ------------------------------------------------------- SETUP > IOMCU */
@@ -399,7 +616,8 @@ static void iomcu_row(void)
     iomcu_screen_set_view(&v);
 }
 
-/** @brief ASK AGAIN tapped on IOMCU, its command served. */
+/** @brief ASK AGAIN tapped on IOMCU, its command served as
+ *         panel_la_frame() does. @return true when the tap gave one. */
 static bool ask_again(void)
 {
     ui_router_goto(SCREEN_IOMCU);
@@ -419,27 +637,68 @@ static bool ask_again(void)
 TEST_CASE(ask_again_opens_it_over_iomcu_and_returns_there)
 {
     first_start();
-    settings_set(SET_RBMOD_NONE, 1.0f);
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_NO);
     settle();
     REQUIRE(ask_again());
     REQUIRE(asked());
     press(BOARD_ASK_CLOSE);                /* the stored NO stays */
     CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
-    CHECK(settings_get_bool(SET_RBMOD_NONE));
+    CHECK(said_no());
     after(16u);
     CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
+    ui_router_goto(SCREEN_OVERVIEW);
+    settle();
+    CHECK(!asked());                       /* answered: it asks no more */
+
+    /* Closed by the home tag likewise. */
+    REQUIRE(ask_again());
+    REQUIRE(asked());
+    const gfx_rect_t h = ui_home_tag_rect(ui_router_title(SCREEN_BOARD_ASK));
+    tap(h.x + h.w / 2, h.y + h.h / 2);
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    settle();
+    CHECK(!asked());
 
     REQUIRE(ask_again());
     REQUIRE(asked());
     press(BOARD_ASK_YES);
-    CHECK(!settings_get_bool(SET_RBMOD_NONE));
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_YES);
     CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
+}
+
+/* A mistaken YES: the offer stands, ASK AGAIN takes the YES back and NO
+ * ends it, over the check the control task runs again meanwhile. */
+TEST_CASE(ask_again_takes_a_yes_back)
+{
+    first_start();
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_YES);
+    g_f.check = CU_CHECK_RBMOD;
+    after(16u);
+    CHECK_EQ(board_ask_row(), BOARD_ASK_ROW_YES);
+    CHECK(board_ask_ready());
+    REQUIRE(ask_again());
+    REQUIRE(asked());
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_NONE);
+    g_f.check = CU_CHECK_RUNNING;
+    after(16u);
+    CHECK(asked());
+    g_f.check = CU_CHECK_SAME;
+    press(BOARD_ASK_NO);
+    CHECK(said_no());
+    CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
+
+    /* The carrier's parts answer without a YES: no answer is needed. */
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_NONE);
+    g_f.check = CU_CHECK_RBMOD;
+    after(16u);
+    CHECK_EQ(board_ask_row(), BOARD_ASK_ROW_OFFERED);
+    CHECK(!board_ask_ready());
 }
 
 TEST_CASE(ask_again_is_grey_while_the_bench_is_not_idle_and_gone_for_others)
 {
     first_start();
-    settings_set(SET_RBMOD_NONE, 1.0f);
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_NO);
     g_f.idle = false;
     settle();
     CHECK(!ask_again());
@@ -450,6 +709,55 @@ TEST_CASE(ask_again_is_grey_while_the_bench_is_not_idle_and_gone_for_others)
     iomcu_row();
     CHECK(!iomcu_screen_ready(IOMCU_PART_CARRIER));
     CHECK(!ask_again());
+}
+
+/* Refused, ASK AGAIN says why and keeps nothing for later. */
+TEST_CASE(ask_again_refused_keeps_no_request)
+{
+    for (int i = 0; i < 3; ++i) {
+        first_start();
+        settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_NO);
+        settle();
+        ui_router_goto(SCREEN_IOMCU);
+        if (i == 0) {
+            ui_router_set_alert("SOMETHING");
+            after(16u);
+            CHECK(!board_ask_ready());
+        } else if (i == 1) {               /* raised after the frame */
+            after(16u);
+            ui_router_set_alert("SOMETHING");
+        } else {
+            after(16u);
+            touch(512, 590, TOUCH_EVENT_DOWN, 2);
+        }
+        board_ask_again();
+        CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
+        if (i < 2) {
+            ui_router_set_alert(NULL);     /* the notice waits behind it */
+        }
+        REQUIRE(ui_router_alert() != NULL);
+        CHECK_STR_EQ(ui_router_alert(), TR(IOM_RB_WAIT));
+        touch(512, 590, TOUCH_EVENT_UP, 2);
+        after(60000u);
+        CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
+        ui_router_goto(SCREEN_OVERVIEW);
+        after(60000u);
+        CHECK(!asked());
+    }
+    /* Nor does one whose IOmcu went while it stood. */
+    first_start();
+    settings_set(SET_RBMOD_SAID, (float)BOARD_ASK_SAID_NO);
+    settle();
+    REQUIRE(ask_again());
+    REQUIRE(asked());
+    g_f.link_up = false;
+    after(16u);
+    CHECK_EQ(ui_router_current(), SCREEN_IOMCU);
+    g_f.link_up = true;
+    settle();
+    ui_router_goto(SCREEN_OVERVIEW);
+    after(60000u);
+    CHECK(!asked());
 }
 
 /* ------------------------------------------------- the offer and the rule */
@@ -530,12 +838,18 @@ int main(void)
     RUN(it_never_stands_over_an_alert);
     RUN(it_opens_on_overview_only_and_not_over_the_guide);
     RUN(no_is_stored_and_ends_the_question_for_every_generic_board);
-    RUN(yes_opens_updates_and_is_not_stored);
+    RUN(yes_opens_updates_and_stays_until_the_carriers_board_is_seen);
     RUN(x_and_the_home_tag_close_it_until_the_next_start);
     RUN(only_a_tap_on_a_control_answers);
+    RUN(a_latched_stop_and_its_hold_come_first);
+    RUN(no_answer_counts_with_another_contact_down);
+    RUN(a_tap_meant_for_the_menu_answers_nothing);
+    RUN(the_guard_shows);
     RUN(stop_and_the_band_stay_live_under_it);
     RUN(ask_again_opens_it_over_iomcu_and_returns_there);
+    RUN(ask_again_takes_a_yes_back);
     RUN(ask_again_is_grey_while_the_bench_is_not_idle_and_gone_for_others);
+    RUN(ask_again_refused_keeps_no_request);
     RUN(the_generic_offer_waits_for_the_answer);
     RUN(yes_stands_for_both_signals_on_the_generic_image_alone);
     RUN(it_draws_in_both_languages);

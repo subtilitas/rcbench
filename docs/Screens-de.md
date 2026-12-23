@@ -584,6 +584,7 @@ Erst ABBRECHEN oder erfolgreiches Speichern verwirft das wartende Bild.
 | keine STOP-Anforderung wartet | `s_stop_request` |
 | das Netzteil aus ist, keine Einschaltanforderung unterwegs | `supply.output` des Snapshots, der Ausgang des neuesten Samples, `supply_live_or_coming()` |
 | PROG 5V aus ist, keine Einschaltanforderung unterwegs | `prog5v_box_on()`, `supplies_live_or_coming()` |
+| nichts am Servomodul an ist, angefragt ist oder läuft | `panel_pair_chip()`, `srv_node_frame_live()`, `panel_srv_off_late()`, `panel_srv_test_watched()`, `panel_rio_prog_held()`, `servo_node_runs_scope()`, `servo_node_runs_running()` |
 | kein Port gehalten wird | `supply_screen_port_held()`, `kst_panel_holds_port()`, `hitec_panel_holds_port()`, die Holds der HITEC-Seite in `s_drive` |
 | keine Programmiersitzung offen ist | `kst_panel_is_open()`, `hitec_panel_is_open()`, `esc_stick_panel_stage()` |
 | kein Kartenauftrag einer Servoprogrammierung läuft | die Datei- und Karten-Zähler von KST und Hitec |
@@ -7520,7 +7521,8 @@ Panel berührt und der Prüfstand ruht.
   ist nicht gemessen.
 - Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Bedingungen
   wie beim Popup des Screenshots ([Das Popup](#das-popup)): SAFE ohne
-  wartendes ARM, Netzteil und PROG 5V aus, kein Port gehalten, keine
+  wartendes ARM, Netzteil und PROG 5V aus, nichts am Servomodul an, kein
+  Port gehalten, keine
   Programmiersitzung, kein Kartenauftrag, kein Sweep, kein Test, kein
   LIMIT RUN, kein ESC-STICK-Lauf, kein Update, kein FAULT-Bit und keine
   offene Aufzeichnung. Ein Frame, der eine davon findet, setzt sofort 100%
@@ -9364,8 +9366,9 @@ Bei einem IOmcu mit dem generischen Image enthält die linke Spalte auch
 RBMOD-CARRIER: die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` und
 ERNEUT FRAGEN, 408 x 56px, das die Frage über IOMCU öffnet
 ([Carrier: Die Frage](Carrier-de.md#die-frage)). ERNEUT FRAGEN ist grau,
-solange der Prüfstand nicht SAFE und untätig ist, mit dem Grund darunter, und
-solange UPDATES das Image des Carriers anbietet.
+solange der Prüfstand nicht SAFE und untätig ist, ein STOP verriegelt ist oder
+ein Alarm ansteht, mit dem Grund darunter, und solange das Panel die Teile
+des Carriers von selbst erkennt.
 
 ![IOMCU mit gespeichertem NEIN](img/de/iomcu-carrier.png)
 

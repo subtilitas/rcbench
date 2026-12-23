@@ -559,8 +559,8 @@ nötig.
 
 | Antwort | Was folgt |
 | --- | --- |
-| JA | UPDATES öffnet, und Schritt 2 IOMCU bietet `rcbench-iomcu-rbmod` an. Vor den 2s Halten dort wird nichts installiert. JA wird nicht gespeichert: Ohne Installation fragt das Panel beim nächsten Start erneut. |
-| NEIN | Die Antwort wird gespeichert (Schlüssel `rbmod_none`), und die Frage kommt nicht wieder. SETUP > IOMCU zeigt sie unter RBMOD-CARRIER; ERNEUT FRAGEN öffnet dort die Frage. |
+| JA | UPDATES öffnet, und Schritt 2 IOMCU bietet `rcbench-iomcu-rbmod` an. Vor den 2s Halten dort wird nichts installiert. JA wird gespeichert (Schlüssel `rbmod_said`), bis ein IOmcu Board 2 meldet; das Angebot steht deshalb auch nach einem Neustart des Panels. |
+| NEIN | Die Antwort wird gespeichert (derselbe Schlüssel), und die Frage kommt nicht wieder. SETUP > IOMCU zeigt sie unter RBMOD-CARRIER; ERNEUT FRAGEN öffnet dort die Frage. |
 | X oder das HOME-Schild | Die Frage schließt und kommt beim nächsten Start des Panels wieder. |
 
 - Das Image ist Teil der Panel-Firmware: Der Schritt braucht kein WLAN, kein
@@ -569,8 +569,9 @@ nötig.
   das Panel installiert, und nennt den Grund.
 - Ist ein neueres Panel-Release bekannt, kommt zuerst Schritt 1 PANEL. Seine
   Karte sagt `Danach installiert Schritt 2 IOMCU das Carrier-Image. SCHRITT
-  ÜBERSPRINGEN führt direkt dorthin.` Eine Installation startet das Panel
-  neu, und die Frage kommt wieder, sobald der Update-Lauf beendet ist.
+  ÜBERSPRINGEN führt direkt dorthin.` Nach der Installation startet das
+  Panel neu, und Schritt 2 bietet dann das Image des Carriers an: JA ist
+  gespeichert.
 - Das Panel fragt nur nach einem IOmcu, der Board 1 mit seinem normalen Image
   meldet, nach einer Build-Prüfung, die denselben oder einen anderen Build
   fand, und nur, wenn der Panel-Build `rcbench-iomcu-rbmod` enthält. Ein
@@ -578,23 +579,28 @@ nötig.
   löst nie eine Frage aus, ebenso einer, der kein Update über CAN annimmt:
   Lade dort `rcbench-iomcu-rbmod-install.uf2` über USB.
 - Die Frage öffnet im Menü (OVERVIEW), 3s nach dieser Prüfung. Sie wartet,
-  solange der Prüfstand ARMED ist, ein Ausgang, ein Lauf oder eine Sitzung an
-  ist, ein Update läuft oder ein STOP, ein FAULT oder ein Alarm ansteht.
-  Kommt eines davon, während die Frage offen ist, schließt sie unbeantwortet
-  und kommt danach wieder. FAULT 01 (LINK SILENT) allein hält sie nicht
-  zurück: Der IOmcu meldet ihn nach einem Neustart des Panels bis zum
-  nächsten ARM.
+  solange der Prüfstand oder das Servomodul ARMED ist, ein Ausgang, ein Lauf
+  oder eine Sitzung an ist, ein Update läuft, ein STOP verriegelt ist oder
+  ein FAULT oder ein Alarm ansteht, und bis 1s lang niemand das Panel berührt
+  hat. In den ersten 700ms sind ihre Tasten grau und nehmen nichts an. Kommt
+  eines davon, während die Frage offen ist, nimmt sie keine Antwort an,
+  schließt, sobald kein Finger auf dem Panel liegt, und kommt danach wieder.
+  FAULT 01 (LINK SILENT) allein hält sie nicht zurück: Der IOmcu meldet ihn
+  nach einem Neustart des Panels bis zum nächsten ARM.
 - Band und STOP wirken, während die Frage offen ist. Die Frage sendet nichts
   an den IOmcu, treibt keinen Pin und schaltet keinen Ausgang.
 - Das Angebot des generischen Images wartet, bis die Frage beantwortet oder
   geschlossen ist.
-- Ein gespeichertes NEIN gilt für jeden IOmcu, der an diesem Panel Board 1
-  meldet, auch für ein später eingesetztes Modul: IDENTITY enthält keine
-  Seriennummer. Tippe nach dem Umzug auf den Carrier auf ERNEUT FRAGEN. Die
-  zwei Signale unten geben das Angebot auch bei gespeichertem NEIN. Eine mit
-  NEIN gespeicherte Einstellungsdatei bringt NEIN auf das Panel, das sie lädt.
-- Nach JA bekommt jeder IOmcu, der Board 1 meldet, das Image des Carriers
-  angeboten, bis das Panel neu startet.
+- Eine Antwort gilt für jeden IOmcu, der an diesem Panel Board 1 meldet, auch
+  für ein später eingesetztes Modul: IDENTITY enthält keine Seriennummer.
+  Tippe nach NEIN und einem Umzug auf den Carrier auf ERNEUT FRAGEN. Die zwei
+  Signale unten geben das Angebot auch bei gespeichertem NEIN. Einem IOmcu
+  eines anderen Boards wird das Image des Carriers nie angeboten.
+- Um JA zurückzunehmen, tippe auf ERNEUT FRAGEN und antworte mit NEIN: Das
+  Angebot des Carrier-Images entfällt, und der Build wird wieder gegen das
+  generische Image geprüft.
+- Eine Einstellungsdatei bringt die Antwort auf das Panel, das sie lädt.
+  RESET auf einer SETUP-Liste ändert sie nicht.
 
 ### Die zwei Signale
 

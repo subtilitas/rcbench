@@ -543,6 +543,7 @@ successful save discards the pending image.
 | no STOP request waits | `s_stop_request` |
 | the supply is off, no ON on its way | the snapshot's `supply.output`, the newest sample's output, `supply_live_or_coming()` |
 | PROG 5V is off, no ON on its way | `prog5v_box_on()`, `supplies_live_or_coming()` |
+| nothing of the servo node is live, asked or run | `panel_pair_chip()`, `srv_node_frame_live()`, `panel_srv_off_late()`, `panel_srv_test_watched()`, `panel_rio_prog_held()`, `servo_node_runs_scope()`, `servo_node_runs_running()` |
 | no port is held | `supply_screen_port_held()`, `kst_panel_holds_port()`, `hitec_panel_holds_port()`, the HITEC page's holds in `s_drive` |
 | no programming session is open | `kst_panel_is_open()`, `hitec_panel_is_open()`, `esc_stick_panel_stage()` |
 | no programmer's card job is out | the KST and Hitec file and card counters |
@@ -6915,7 +6916,7 @@ bench is idle.
   dims. How much light 20% duty gives is not measured.
 - It dims only while the bench is idle, by the same facts as the
   screenshot's popup ([The popup](#the-popup)): SAFE with no arm waiting,
-  the supply and PROG 5V off, no port held, no programming session, card
+  the supply and PROG 5V off, nothing live on the servo node, no port held, no programming session, card
   job, sweep, test, limit run, ESC STICK run, update, FAULT bit or open
   log. A frame that finds any of them sets 100% at once and starts the
   minutes again. An ARMED bench or an output that is on is never behind a
@@ -8634,8 +8635,8 @@ For an IOmcu on the generic image the left column also holds RBMOD CARRIER:
 the answer to `IS THE MODULE ON THE RBMOD CARRIER?` and ASK AGAIN, 408 x
 56px, which opens the question over IOMCU
 ([Carrier: The question](Carrier.md#the-question)). ASK AGAIN is grey while
-the bench is not SAFE and idle, with the reason under it, and while UPDATES
-offers the carrier's image.
+the bench is not SAFE and idle, a STOP is latched or an alert stands, with
+the reason under it, and while the panel sees the carrier's parts by itself.
 
 ![IOMCU with NO stored](img/iomcu-carrier.png)
 

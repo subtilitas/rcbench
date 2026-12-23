@@ -2627,6 +2627,9 @@ UI_TEXT(IOM_RB_OPEN, 40,
 UI_TEXT(IOM_RB_NO, 40,
     "Is the module on it? NO is stored.",
     "Sitzt das Modul darauf? NEIN.")
+UI_TEXT(IOM_RB_YES, 40,
+    "Is the module on it? YES is stored.",
+    "Sitzt das Modul darauf? JA.")
 UI_TEXT(IOM_RB_OFFERED, 40,
     "UPDATES offers the carrier's image.",
     "UPDATES bietet das Carrier-Image an.")
@@ -2634,8 +2637,8 @@ UI_TEXT(IOM_RB_ASK, 0,
     "ASK AGAIN",
     "ERNEUT FRAGEN")
 UI_TEXT(IOM_RB_WAIT, 56,
-    "Asks while SAFE: outputs off, no run, no fault.",
-    "Fragt nur bei SAFE: Ausgänge aus, kein Lauf, kein FAULT.")
+    "Asks while SAFE: outputs off, no run, STOP or alert.",
+    "Nur bei SAFE: Ausgänge aus, kein Lauf, STOP oder Alarm.")
 /* The question about the rbmod carrier (board_ask.c): the question in the
  * heading face, 5 lines in the body face, 67 cells each. */
 UI_TEXT(BA_QUESTION, 0,
@@ -17342,12 +17345,12 @@ UI_SETTING_LABEL(SET_RBMOD_PORTS,
 UI_SETTING_HELP(SET_RBMOD_PORTS,
     "1: port numbers in J1 order, 2: output channels too",
     "1: Portnummern in J1-Reihenfolge, 2: auch Ausgangskanäle")
-UI_SETTING_LABEL(SET_RBMOD_NONE,
-    "Not on the rbmod carrier",
-    "Nicht auf dem rbmod-Carrier")
-UI_SETTING_HELP(SET_RBMOD_NONE,
-    "1: NO is stored and the question about the carrier ends",
-    "1: NEIN ist gespeichert, die Frage nach dem Carrier entfällt")
+UI_SETTING_LABEL(SET_RBMOD_SAID,
+    "On the rbmod carrier",
+    "Auf dem rbmod-Carrier")
+UI_SETTING_HELP(SET_RBMOD_SAID,
+    "The answer to the question: 0: none, 1: NO, 2: YES",
+    "Die Antwort auf die Frage: 0: keine, 1: NEIN, 2: JA")
 UI_SETTING_LABEL(SET_RX_BUS,
     "Receiver bus",
     "Empfängerbus")

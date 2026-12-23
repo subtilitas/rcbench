@@ -644,6 +644,7 @@ static void draw_carrier(gfx_canvas_t *c)
     line(c, IM_RB_Y, TR(IOM_RB_HEAD), UI_FONT_HEAD, UI_ACCENT);
     line(c, IM_RB_SAY,
          offered ? TR(IOM_RB_OFFERED)
+         : v.view.carrier == (uint8_t)BOARD_ASK_ROW_YES ? TR(IOM_RB_YES)
          : v.view.carrier == (uint8_t)BOARD_ASK_ROW_NO ? TR(IOM_RB_NO)
                                                        : TR(IOM_RB_OPEN),
          UI_FONT_LABEL, UI_TEXT);

@@ -16,6 +16,7 @@
 #include "fw_carrier.h"
 #include "mstime.h"
 #include "settings.h"
+#include "shot_hold.h"
 #include "ui_layout.h"
 #include "ui_shot.h"
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
@@ -48,12 +49,17 @@ typedef struct {
     uint8_t         press_id;   /**< the press's contact                    */
     bool            routed;     /**< left by the driver or an answer: not
                                      a close                                */
-    bool            want;       /**< ASK AGAIN, until an answer or a close  */
+    bool            again;      /**< it stands for ASK AGAIN                */
     bool            closed;     /**< closed without an answer               */
-    bool            yes;        /**< YES                                    */
     bool            yes_new;    /**< YES not taken yet                      */
     bool            settling;   /**< since_ms holds                         */
+    bool            fresh;      /**< entered, and no frame driven since     */
+    bool            stands;     /**< it may stand, as the last frame said   */
+    bool            live;       /**< its buttons take a press               */
     uint32_t        since_ms;   /**< when the IOmcu became one to ask about */
+    uint32_t        open_ms;    /**< the first frame it stood               */
+    uint32_t        touch_ms;   /**< the last frame with a press or contact */
+    uint32_t        presses;    /**< shot_hold_presses() at that frame      */
     ui_screen_id_t  from;       /**< the screen it opened over              */
     board_ask_row_t row;        /**< SETUP > IOMCU's row                    */
     bool            ready;      /**< ASK AGAIN takes a press                */
@@ -95,30 +101,57 @@ static bool generic(const board_ask_feed_t *f)
            && f->carried;
 }
 
+board_ask_said_t board_ask_said(void)
+{
+    const int v = settings_get_int(SET_RBMOD_SAID);
+    return (v == (int)BOARD_ASK_SAID_NO || v == (int)BOARD_ASK_SAID_YES)
+               ? (board_ask_said_t)v : BOARD_ASK_SAID_NONE;
+}
+
+/** @brief Store @p said, when it is another answer. */
+static void say(board_ask_said_t said)
+{
+    if (board_ask_said() != said) {
+        settings_set(SET_RBMOD_SAID, (float)said);
+        settings_request_save();
+    }
+}
+
 /**
- * @brief Whether the question may be put about @p f's IOmcu: generic(), its
- *        build check ended with an image the panel can send after, and no
- *        update run on.  A carrier the panel sees by itself
- *        (CU_CHECK_RBMOD) needs no question.
+ * @brief Whether the question may be put about @p f's IOmcu: generic(), no
+ *        update run on, and its build check ended with an image the panel
+ *        can send after.  A carrier the panel sees by itself
+ *        (CU_CHECK_RBMOD without a YES) needs no question.  ASK AGAIN's
+ *        question also stands while the build is checked again after the
+ *        YES it took back.
  */
 static bool askable(const board_ask_feed_t *f)
 {
-    return generic(f) && !f->update_run
-           && (f->check == CU_CHECK_SAME || f->check == CU_CHECK_DIFFERENT);
+    if (!generic(f) || f->update_run) {
+        return false;
+    }
+    switch (f->check) {
+    case CU_CHECK_SAME:
+    case CU_CHECK_DIFFERENT: return true;
+    case CU_CHECK_RBMOD:
+        return a.again || board_ask_said() == BOARD_ASK_SAID_YES;
+    case CU_CHECK_RUNNING:   return a.again;
+    default:                 return false;
+    }
 }
 
 /** @brief SETUP > IOMCU's row for @p f. */
 static board_ask_row_t row_of(const board_ask_feed_t *f)
 {
-    if (generic(f) && f->check == CU_CHECK_RBMOD) {
-        return BOARD_ASK_ROW_OFFERED;
-    }
     if (!askable(f)) {
-        return BOARD_ASK_ROW_NONE;
+        return (generic(f) && f->check == CU_CHECK_RBMOD)
+                   ? BOARD_ASK_ROW_OFFERED : BOARD_ASK_ROW_NONE;
     }
-    return a.yes ? BOARD_ASK_ROW_OFFERED
-           : settings_get_bool(SET_RBMOD_NONE) ? BOARD_ASK_ROW_NO
-                                               : BOARD_ASK_ROW_OPEN;
+    switch (board_ask_said()) {
+    case BOARD_ASK_SAID_YES: return BOARD_ASK_ROW_YES;
+    case BOARD_ASK_SAID_NO:  return BOARD_ASK_ROW_NO;
+    default:                 return BOARD_ASK_ROW_OPEN;
+    }
 }
 
 /** @brief An alert is on the band: neither a notice nor a success. */
@@ -136,43 +169,72 @@ static void route(ui_screen_id_t to)
     a.routed = false;
 }
 
+/**
+ * @brief The question on top, a frame on: its buttons take a press after
+ *        BOARD_ASK_GUARD_MS; when it may no longer stand they take none, and
+ *        it goes once nothing touches the glass.
+ */
+static void drive_open(uint32_t now_ms)
+{
+    if (a.fresh) {
+        a.fresh = false;
+        a.open_ms = now_ms;
+    }
+    const bool live = a.stands
+                      && mstime_elapsed(now_ms, a.open_ms,
+                                        BOARD_ASK_GUARD_MS);
+    if (live != a.live) {
+        a.live = live;
+        a.hit = -1;
+        board_ask_invalidate();
+    }
+    if (!a.stands && shot_hold_glass_clear()) {
+        route(a.from);
+    }
+}
+
 void board_ask_drive(const board_ask_feed_t *f)
 {
     if (f == NULL) {
         return;
     }
-    const bool can = askable(f) && !a.yes;
+    if (f->link_up && f->board == FW_CARRIER_RBMOD_BOARD
+        && board_ask_said() == BOARD_ASK_SAID_YES) {
+        say(BOARD_ASK_SAID_NONE);       /* the carrier's image runs */
+    }
+    if (!shot_hold_glass_clear() || shot_hold_presses() != a.presses) {
+        a.touch_ms = f->now_ms;
+        a.presses = shot_hold_presses();
+    }
+    const bool can = askable(f);
     if (!can) {
         a.settling = false;
-        a.want = false;
     } else if (!a.settling) {
         a.settling = true;
         a.since_ms = f->now_ms;
     }
-    const bool first = !a.closed && !settings_get_bool(SET_RBMOD_NONE);
-    const bool due = can && f->idle && (first || a.want);
+    const bool due = can && (a.again
+                             || (!a.closed
+                                 && board_ask_said() == BOARD_ASK_SAID_NONE));
+    const bool calm = f->idle && !ui_router_status()->stop_latched
+                      && !alert_up();
     a.row = row_of(f);
-    a.ready = can && f->idle;
+    a.ready = can && calm;
+    a.stands = due && calm;
     /* An alert that no time clears would hold the offer for good: it does
      * not hold it. */
-    a.holds = due && !(alert_up() && ui_router_alert_number() == 0u);
-
-    const bool stands = due && !alert_up();
-    const ui_screen_id_t cur = ui_router_current();
-    if (cur == SCREEN_BOARD_ASK) {
-        if (!stands) {
-            route(a.from);
-        }
+    a.holds = due && f->idle
+              && !(alert_up() && ui_router_alert_number() == 0u);
+    if (ui_router_current() == SCREEN_BOARD_ASK) {
+        drive_open(f->now_ms);
         return;
     }
-    if (!stands || ui_shot_open() || ui_router_guide_open()) {
-        return;
-    }
-    const bool settled =
-        mstime_elapsed(f->now_ms, a.since_ms, BOARD_ASK_SETTLE_MS);
-    if ((cur == SCREEN_OVERVIEW && (a.want || settled))
-        || (cur == SCREEN_IOMCU && a.want)) {
-        a.from = cur;
+    if (a.stands && ui_router_current() == SCREEN_OVERVIEW
+        && !ui_shot_open() && !ui_router_guide_open()
+        && shot_hold_glass_clear()
+        && mstime_elapsed(f->now_ms, a.since_ms, BOARD_ASK_SETTLE_MS)
+        && mstime_elapsed(f->now_ms, a.touch_ms, BOARD_ASK_QUIET_MS)) {
+        a.from = SCREEN_OVERVIEW;
         ui_router_goto(SCREEN_BOARD_ASK);
     }
 }
@@ -190,7 +252,19 @@ board_ask_row_t board_ask_row(void) { return a.row; }
 
 bool board_ask_ready(void) { return a.ready; }
 
-void board_ask_again(void) { a.want = true; }
+void board_ask_again(void)
+{
+    if (!a.ready || alert_up() || !shot_hold_glass_clear()) {
+        ui_router_set_notice(TR(IOM_RB_WAIT));
+        return;
+    }
+    if (board_ask_said() == BOARD_ASK_SAID_YES) {
+        say(BOARD_ASK_SAID_NONE);
+    }
+    a.again = true;
+    a.from = ui_router_current();
+    ui_router_goto(SCREEN_BOARD_ASK);
+}
 
 /* =========================================================== the screen */
 
@@ -208,22 +282,19 @@ static int hit_at(int x, int y)
 /** @brief An answer, or X. */
 static void answer(board_ask_part_t part)
 {
-    a.want = false;
-    a.holds = false;
-    if (part == BOARD_ASK_YES) {
-        a.yes = true;
+    switch (part) {
+    case BOARD_ASK_YES:
         a.yes_new = true;
-        settings_set(SET_RBMOD_NONE, 0.0f);
-        settings_request_save();
+        say(BOARD_ASK_SAID_YES);
         route(SCREEN_UPDATES);
         return;
-    }
-    if (part == BOARD_ASK_NO) {
-        settings_set(SET_RBMOD_NONE, 1.0f);
-        settings_request_save();
+    case BOARD_ASK_NO:
+        say(BOARD_ASK_SAID_NO);
         ui_router_set_success(TR(BA_SAID_NO));
-    } else {
+        break;
+    default:
         a.closed = true;
+        break;
     }
     route(a.from);
 }
@@ -235,7 +306,8 @@ static void cancel(void)
     board_ask_invalidate();
 }
 
-/** @brief Takes a touch event: a tap on a control answers. */
+/** @brief Takes a touch event: a tap on a control answers, while the
+ *         question may stand and no other contact is on the glass. */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {
@@ -243,7 +315,7 @@ static void event(const touch_event_t *evt)
     }
     const int at = hit_at(evt->point.x, evt->point.y);
     if (evt->type == TOUCH_EVENT_DOWN) {
-        if (a.hit < 0 && at >= 0) {
+        if (a.live && a.hit < 0 && at >= 0) {
             a.hit = at;
             a.press_id = evt->point.id;
             board_ask_invalidate();
@@ -256,7 +328,7 @@ static void event(const touch_event_t *evt)
     }
     const int hit = a.hit;
     cancel();
-    if (touch_event_is_tap_up(evt) && at == hit) {
+    if (touch_event_is_tap_up(evt) && at == hit && shot_hold_glass_clear()) {
         answer((board_ask_part_t)hit);
     }
 }
@@ -269,14 +341,23 @@ static void reset(void)
     a.from = SCREEN_OVERVIEW;
 }
 
-/** @brief Left by the home tag or the menu: closed without an answer. */
+/** @brief Shown: its buttons wait for BOARD_ASK_GUARD_MS. */
+static void enter(void)
+{
+    a.fresh = true;
+    a.live = false;
+    cancel();
+}
+
+/** @brief Left by the home tag or the menu: closed without an answer.  Left
+ *         while it could not stand, it comes back. */
 static void leave(void)
 {
-    if (!a.routed) {
+    if (!a.routed && a.stands) {
         a.closed = true;
-        a.want = false;
-        a.holds = false;
     }
+    a.again = false;
+    a.live = false;
     cancel();
 }
 
@@ -307,7 +388,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
                                                   "X" };
     for (int p = 0; p < (int)BOARD_ASK_PARTS; ++p) {
         ui_button_font(c, board_ask_part((board_ask_part_t)p), labels[p],
-                       UI_PANEL_HI, a.hit == p, true, UI_FONT_BODY);
+                       UI_PANEL_HI, a.hit == p, a.live, UI_FONT_BODY);
     }
     a.drawn_mask |= bit;
 }
@@ -316,7 +397,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
 static const ui_screen_t k_screen = {
     .title  = "IOMCU",
     .reset  = reset,
-    .enter  = cancel,
+    .enter  = enter,
     .leave  = leave,
     .event  = event,
     .cancel = cancel,

@@ -9,6 +9,7 @@
 
 #include "board_ask.h"
 #include "fw_carrier.h"
+#include "screen_dim.h"
 
 /* -------------------------------------------------------------- the gate */
 
@@ -38,6 +39,7 @@ TEST_CASE(the_gate_is_true_only_with_every_fact_idle)
         { offsetof(shot_facts_t, stop_served), SHOT_WAIT_STOP },
         { offsetof(shot_facts_t, supply_off), SHOT_WAIT_SUPPLY },
         { offsetof(shot_facts_t, prog5v_off), SHOT_WAIT_PROG5V },
+        { offsetof(shot_facts_t, node_off), SHOT_WAIT_NODE },
         { offsetof(shot_facts_t, port_free), SHOT_WAIT_PORT },
         { offsetof(shot_facts_t, no_session), SHOT_WAIT_SESSION },
         { offsetof(shot_facts_t, no_program_io), SHOT_WAIT_PROGRAM_IO },
@@ -103,6 +105,7 @@ TEST_CASE(each_reading_of_the_panel_reaches_its_fact)
         { offsetof(shot_bench_t, supply_coming), SHOT_WAIT_SUPPLY },
         { offsetof(shot_bench_t, prog5v_on), SHOT_WAIT_PROG5V },
         { offsetof(shot_bench_t, prog5v_coming), SHOT_WAIT_PROG5V },
+        { offsetof(shot_bench_t, node_busy), SHOT_WAIT_NODE },
         { offsetof(shot_bench_t, hitec_holds), SHOT_WAIT_PORT },
         { offsetof(shot_bench_t, card_job_out), SHOT_WAIT_PROGRAM_IO },
         { offsetof(shot_bench_t, testing), SHOT_WAIT_TEST },
@@ -120,6 +123,15 @@ TEST_CASE(each_reading_of_the_panel_reaches_its_fact)
     b.faults = 0x40u;
     shot_facts_read(&b, &f);
     CHECK_EQ(shot_gate(&f), SHOT_WAIT_FAULT);
+    /* The servo node ARMED, asked, lost, its rail or a port on, with this
+     * bench SAFE. */
+    for (uint8_t n = UI_NODE_CONFIRM; n <= UI_NODE_PORT; ++n) {
+        b = bench_with(sizeof(shot_bench_t));
+        b.node = n;
+        shot_facts_read(&b, &f);
+        CHECK_EQ(shot_gate(&f), SHOT_WAIT_NODE);
+        CHECK(!screen_dim_idle(&f));
+    }
     /* No link, and the simulated bench that stands in for it. */
     b = bench_with(sizeof(shot_bench_t));
     b.link_up = false;

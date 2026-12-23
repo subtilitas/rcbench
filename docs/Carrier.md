@@ -527,8 +527,8 @@ At the first link to an IOmcu on the generic image the panel asks
 
 | Answer | What follows |
 | --- | --- |
-| YES | UPDATES opens, and step 2 IOMCU offers `rcbench-iomcu-rbmod`. Nothing is installed before the 2s hold there. YES is not stored: without an install the panel asks again at its next start. |
-| NO | The answer is stored (key `rbmod_none`), and the question does not come again. SETUP > IOMCU shows it under RBMOD CARRIER; ASK AGAIN there opens the question. |
+| YES | UPDATES opens, and step 2 IOMCU offers `rcbench-iomcu-rbmod`. Nothing is installed before the 2s hold there. YES is stored (key `rbmod_said`) until an IOmcu reports board 2, so the offer stands after a restart of the panel too. |
+| NO | The answer is stored (the same key), and the question does not come again. SETUP > IOMCU shows it under RBMOD CARRIER; ASK AGAIN there opens the question. |
 | X, or the HOME tag | The question closes and comes again at the next start of the panel. |
 
 - The image is part of the panel's firmware: the step needs no Wi-Fi, no
@@ -537,8 +537,8 @@ At the first link to an IOmcu on the generic image the panel asks
   installs, and names the reason.
 - If a newer panel release is known, step 1 PANEL comes first. Its card
   says `Next, step 2 IOMCU installs the carrier's image. SKIP THIS STEP goes
-  there now.` An install of the panel restarts it, and the question comes
-  again once the update run has ended.
+  there now.` The panel restarts after its install, and step 2 then offers
+  the carrier's image: YES is stored.
 - The panel asks only about an IOmcu that reports board 1 on its normal
   image, after a build check that found the same or another build, and only
   when the panel build carries `rcbench-iomcu-rbmod`. An IOmcu that reports
@@ -546,22 +546,27 @@ At the first link to an IOmcu on the generic image the panel asks
   one that takes no update over CAN: load
   `rcbench-iomcu-rbmod-install.uf2` over USB there.
 - The question opens on the menu (OVERVIEW), 3s after that check. It waits
-  while the bench is ARMED, an output, a run or a session is on, an update
-  runs, or a STOP, a FAULT or an alert stands. If one of these comes while
-  the question is open, the question closes unanswered and returns
-  afterwards. FAULT 01 (LINK SILENT) alone does not hold it back: the
-  IOmcu reports it after a restart of the panel until the next ARM.
+  while the bench or the servo node is ARMED, an output, a run or a session
+  is on, an update runs, a STOP is latched, or a FAULT or an alert stands,
+  and until nothing has touched the panel for 1s. For the first 700ms its
+  buttons are grey and take no press. If one of these comes while the
+  question is open, it takes no answer, closes once no finger is on the
+  panel, and returns afterwards. FAULT 01 (LINK SILENT) alone does not hold
+  it back: the IOmcu reports it after a restart of the panel until the next
+  ARM.
 - The band and STOP work while the question is open. The question sends
   nothing to the IOmcu, drives no pin and switches no output.
 - The offer of the generic image waits until the question is answered or
   closed.
-- A stored NO counts for every IOmcu that reports board 1 on this panel,
-  also for a module fitted later: IDENTITY carries no serial number. After
-  a move to the carrier, tap ASK AGAIN. The two signals below give the
-  offer with NO stored too. A settings file saved with NO brings NO to the
-  panel that loads it.
-- After YES, every IOmcu that reports board 1 is offered the carrier's
-  image until the panel restarts.
+- An answer counts for every IOmcu that reports board 1 on this panel, also
+  for a module fitted later: IDENTITY carries no serial number. After NO and
+  a move to the carrier, tap ASK AGAIN. The two signals below give the offer
+  with NO stored too. An IOmcu of another board is never offered the
+  carrier's image.
+- To take YES back, tap ASK AGAIN and answer NO: the offer of the carrier's
+  image goes, and the build is checked against the generic image again.
+- A settings file carries the answer to the panel that loads it. RESET on a
+  SETUP list does not change it.
 
 ### The two signals
 

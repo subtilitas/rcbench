@@ -10,6 +10,7 @@
  */
 #include "nav_rig.h"
 
+#include "board_ask.h"
 #include "iomcu_screen.h"
 #include "link_pages.h"
 #include "settings_screen.h"
@@ -376,6 +377,45 @@ TEST_CASE(the_band_names_the_la_mode)
           && strcmp(ui_router_status()->mode, "LA") == 0);
 }
 
+/* RBMOD CARRIER's ASK AGAIN: under the normal image alone, and a change of
+ * its row or of its readiness draws the screen again. */
+TEST_CASE(ask_again_shows_under_the_normal_image_alone)
+{
+    iomcu_view_t v = la_view(LINK_LA_IDLE);
+    v.carrier = (uint8_t)BOARD_ASK_ROW_NO;
+    v.carrier_ready = true;
+    open(&v, true);
+    REQUIRE(ui_router_current() == SCREEN_IOMCU);
+    iomcu_cmd_t c;
+    tap_part(IOMCU_PART_CARRIER);
+    CHECK(!iomcu_screen_take(&c));
+
+    v = normal_view();
+    v.carrier = (uint8_t)BOARD_ASK_ROW_NO;
+    v.carrier_ready = true;
+    open(&v, false);
+    tap_part(IOMCU_PART_CARRIER);
+    CHECK(iomcu_screen_take(&c));
+    CHECK_EQ(c.op, IOMCU_CMD_CARRIER);
+
+    const size_t n = (size_t)W * H * sizeof(gfx_color_t);
+    gfx_color_t *was = malloc(n);
+    REQUIRE_ALLOC(was);
+    for (int i = 0; i < 2; ++i) {
+        ui_router_render(&cv, 0);
+        memcpy(was, fb, n);
+        if (i == 0) {
+            v.carrier = (uint8_t)BOARD_ASK_ROW_YES;
+        } else {
+            v.carrier_ready = false;
+        }
+        iomcu_screen_set_view(&v);
+        ui_router_render(&cv, 0);
+        CHECK(memcmp(was, fb, n) != 0);
+    }
+    free(was);
+}
+
 int main(void)
 {
     RUN(the_setup_tile_opens_iomcu_and_home_returns);
@@ -387,5 +427,6 @@ int main(void)
     RUN(every_state_and_save_draws);
     RUN(the_la_image_keeps_the_output_screens_shut);
     RUN(the_band_names_the_la_mode);
+    RUN(ask_again_shows_under_the_normal_image_alone);
     return test_summary("iomcu_screen");
 }

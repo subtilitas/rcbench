@@ -19,12 +19,10 @@
 #include "panel_devimg.h"
 #include "panel_devupd.h"
 #include "panel_la.h"
-#include "panel_rio_prog.h"
-#include "panel_srv.h"
+#include "rcbench_version.h"
 #include "sense_link.h"
 #include "supply_link.h"
 #include "ui_board.h"
-#include "wireless_srv.h"
 
 /*
  * The IOmcu images this panel carries: the release's own, one per board,
@@ -154,27 +152,14 @@ bool panel_cu_any_image(void)
 
 _Static_assert(FW_CARRIER_GENERIC_BOARD == (unsigned)OUTBIND_BOARD_PICO_HEADER,
                "the generic image reports the pico-header board");
+_Static_assert(FW_CARRIER_RBMOD_BOARD == (unsigned)OUTBIND_BOARD_RBMOD,
+               "the carrier's image reports the rbmod board");
 
 /** @brief Render side -> control task: YES to IS THE MODULE ON THE RBMOD
- *         CARRIER?, until the panel restarts. */
+ *         CARRIER? is stored. */
 static atomic_bool s_rbmod_said;
 /** @brief Render side -> control task: a YES cu_rbmod_pass() has not seen. */
 static atomic_bool s_rbmod_said_new;
-
-/**
- * @brief Frame task: nothing runs on a wireless device, which the bench's
- *        idle facts (shot_gate.h) do not read: no update of one and no image
- *        on its way, no output of the servo node live or its OFF late, no
- *        programmer on a port of the node.
- * @return true while none does.
- */
-static bool devices_idle(void)
-{
-    const srv_view_t *v = wireless_srv_view();
-    const bool live = v != NULL && v->fresh && srv_node_frame_live(&v->f);
-    return !live && !panel_srv_off_late() && !panel_rio_prog_held()
-           && !panel_devupd_busy() && !panel_devimg_busy();
-}
 
 bool panel_cu_ask(bool link_up, const cu_snap_t *cs, bool idle)
 {
@@ -186,21 +171,31 @@ bool panel_cu_ask(bool link_up, const cu_snap_t *cs, bool idle)
         .check      = (cu_check_t)cs->check,
         .carried    = panel_cu_carries((uint16_t)OUTBIND_BOARD_RBMOD, false),
         .update_run = fw_ota_run_active() || !fw_ota_run_settled(),
-        .idle       = idle && !arm_live_or_coming() && devices_idle(),
+        .idle       = idle && !arm_live_or_coming() && !panel_devupd_busy()
+                      && !panel_devimg_busy(),
     };
     board_ask_drive(&f);
     if (board_ask_take_yes()) {
         /* The new YES first: the control task clears an old decline
          * before it makes the offer. */
         atomic_store(&s_rbmod_said_new, true);
-        atomic_store(&s_rbmod_said, true);
     }
+    atomic_store(&s_rbmod_said, board_ask_said() == BOARD_ASK_SAID_YES);
     return board_ask_holds_offer();
 }
 
 bool panel_cu_take_said(void)
 {
     return atomic_exchange(&s_rbmod_said_new, false);
+}
+
+bool panel_cu_take_unsaid(void)
+{
+    static bool was;             /* the control task's only */
+    const bool said = atomic_load(&s_rbmod_said);
+    const bool unsaid = was && !said;
+    was = said;
+    return unsaid;
 }
 
 bool panel_cu_rbmod_offer(uint16_t board, bool la, fw_coproc_image_t *img)
@@ -260,3 +255,8 @@ cu_version_t cu_read_running(const link_msg_t *reply)
                                  rc_read, rc);
 }
 
+cu_version_t panel_cu_carried(void)
+{
+    return (cu_version_t){ RCBENCH_VERSION_MAJOR, RCBENCH_VERSION_MINOR,
+                           RCBENCH_VERSION_PATCH, RCBENCH_VERSION_RC };
+}

@@ -266,7 +266,7 @@ typedef enum {
     /* --- kept, on no screen (ui_board.h) ------------------------------- */
     SET_RBMOD_PORTS,
     /* --- the question about the rbmod carrier (board_ask.h) ------------ */
-    SET_RBMOD_NONE,
+    SET_RBMOD_SAID,
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
     SET_RX_BUS,
     SET_RX_PORT,

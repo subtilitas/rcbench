@@ -51,8 +51,8 @@ bool panel_cu_rbmod_offer(uint16_t board, bool la, fw_coproc_image_t *img);
 /**
  * @brief The question IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h),
  *        once a frame, before the reminder and the IOmcu's offer.  Render
- *        side.  YES makes panel_cu_rbmod_offer() true for a board-1 IOmcu
- *        on its normal image until the panel restarts; it starts nothing.
+ *        side.  A stored YES makes panel_cu_rbmod_offer() true for a
+ *        board-1 IOmcu on its normal image; it starts nothing.
  *
  * @param link_up The link is up.
  * @param cs      The update as the snapshot holds it.
@@ -68,3 +68,16 @@ bool panel_cu_ask(bool link_up, const cu_snap_t *cs, bool idle);
  * @return true on the first call after a YES.
  */
 bool panel_cu_take_said(void);
+
+/**
+ * @brief The stored YES went since the last call, once: by NO, ASK AGAIN or
+ *        settings loaded without it.  Control task.
+ * @return true on the first call after it went.
+ */
+bool panel_cu_take_unsaid(void);
+
+/**
+ * @brief The version of the IOmcu images this build carries.  Any task.
+ * @return The version, the panel's own.
+ */
+cu_version_t panel_cu_carried(void);
