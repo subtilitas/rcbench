@@ -132,7 +132,7 @@ The FAULT box names each bit, its code and what it means:
 
 | Code | Bit | Set by this release |
 | --- | --- | --- |
-| 01 | LINK_SILENT | the IOmcu heard no request for 200ms; stays until the next arm, ARM's or ARM + START's FAILSAFE CLEAR on SERVO, STOP's reset or the IOmcu's next start |
+| 01 | LINK_SILENT | the IOmcu heard no request for 200ms; stays until the next arm, ARM's or ARM + START's FAILSAFE CLEAR on SERVO, the 2s hold of a supply's ON on SUPPLY or RECEIVER, STOP's reset or the IOmcu's next start |
 | 02 | OVERCURRENT | never |
 | 04 | OVERTEMP | never |
 | 08 | STALL | never |
@@ -2474,8 +2474,18 @@ it 2s.` and wait for no read-back. With FAULT 10 they end at once with
 `Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and
 heartbeat wire.`
 
-An ON of SUPPLY's OUTPUT or of RECEIVER's servo supply that the IOmcu
-refuses reads the same two alerts. For PROG 5V ON they read `PROG ports 5V
+OUTPUT ON and PROG 5V ON on SUPPLY, and the servo supply and PROG 5V ON on
+RECEIVER, begin with the same FAILSAFE CLEAR. At the end of the 2s hold, with
+the bench SAFE, FAULT 01 as the only fault, no STOP latched, no port held and
+the link up, the panel writes CLEAR. The ON goes once FAULT 01 reads clear;
+nothing is on before it. After 500ms the hold ends with `FAILSAFE CLEAR
+FAILED: STILL LATCHED AFTER 500ms` and no ON. A STOP in the wait drops the ON
+([Arm latch](Safety.md#arm-latch), `test_on_clear`).
+
+With the bench ARMED, a port held or another fault beside FAULT 01 the ON is
+not sent, and the alert band says so. An ON of SUPPLY's OUTPUT or of
+RECEIVER's servo supply that the panel or the IOmcu refuses reads the two
+alerts above. For PROG 5V ON they read `PROG ports 5V
 not switched on: IOmcu failsafe latched. Press STOP, then hold it 2s.` and
 `PROG ports 5V not switched on: the IOmcu has no heartbeat.` The STOP reset
 clears FAULT 01 on every screen; it does not clear FAULT 10
@@ -4033,7 +4043,7 @@ the ARM of the surface role, which this screen carries (below). ON acts when the
 the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD, CRSF or
 PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later; with AUTO the bus it has found); else the line under the state
 says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: NEEDS 4.55`, `IOMCU TOO
-OLD: PPM NEEDS 4.58`, `IOMCU TOO OLD: CRSF NEEDS 4.60`, `AUTO: NO BUS FOUND YET`, `NO LINK TO THE IOMCU`) and the tap answers with
+OLD: PPM NEEDS 4.58`, `IOMCU TOO OLD: CRSF NEEDS 4.60`, `AUTO: NO BUS FOUND YET`, `NO LINK TO THE IOMCU`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
 `Pass-through: S.BUS, SUMD, CRSF and PPM only.`,
 `Pass-through: PPM needs an IOmcu of 4.58 or later.`,
 `Pass-through: CRSF needs an IOmcu of 4.60 or later.` or
@@ -6922,7 +6932,8 @@ bench is idle.
   minutes again. An ARMED bench or an output that is on is never behind a
   dim screen.
 - FAULT 01, LINK_SILENT, alone does not count. The IOmcu reports it after
-  a restart of the panel, and it stands until the next ARM. Every other
+  a restart of the panel, and it stands until the next ARM, a supply's ON held
+  2s or STOP's reset. Every other
   FAULT bit keeps the screen lit, with bit 01 up or not. The band's FAULT
   chip shows bit 01 as before, and the screenshot's popup still waits for
   it.
@@ -8604,8 +8615,9 @@ band's LINK), the screen offers RECONNECT:
   right column keeps the test's counts.
 - RECONNECT clears nothing. A STOP that stands stays, and so does the FAULT
   chip. FAULT 01 (`LINK_SILENT`: the IOmcu received no data for 200ms and
-  switched itself to SAFE) clears at the next ARM, or at FAILSAFE CLEAR,
-  the first of ARM's steps on SERVO. After RECONNECT the band
+  switched itself to SAFE) clears at the next ARM, at FAILSAFE CLEAR,
+  the first of ARM's steps on SERVO, at a supply's ON held 2s, or at STOP's
+  reset. After RECONNECT the band
   shows SAFE, LINK and BENCH, and STOP or FAULT 01 where either stands.
 - An acknowledgement while the link is silent ends the screen for that
   outage. The screen opens again only after the link has answered and then

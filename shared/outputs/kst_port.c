@@ -440,8 +440,15 @@ static void on_stop(kst_port_t *p)
             p->must_read = 1;
         }
         break;
-    case LINK_KST_PWM:
     case LINK_KST_RAIL_OFF:
+        /* A heartbeat or a link lost in the cycle takes its ON for good:
+         * back in time for RAIL_OFF's end, or a CLEAR written before it,
+         * would switch the supply on with nobody asking. */
+        if (p->safe == 0u) {
+            p->again = 0;
+        }
+        break;
+    case LINK_KST_PWM:
     case LINK_KST_RAIL_WAIT:
     default:
         break;

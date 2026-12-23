@@ -28,7 +28,7 @@ TEST_CASE(rudder_auto_goes_over_the_whole_plane)
     CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
     bp_page();
     for (int i = 0; i < 2; ++i) {
-        const plane_key_t key = pb.b.key;
+        const plane_key_t now = pb.b.key;
         bp_go();
         bp_page();
         CHECK(bp_run_out());
@@ -36,16 +36,16 @@ TEST_CASE(rudder_auto_goes_over_the_whole_plane)
         CHECK_EQ(pb.b.step, PLANE_STEP_RESULT);
         bp_page();
         if (pb.b.ended != (uint8_t)PLANE_ENDED_PASS) {
-            T_FAIL("%s: ended %u, code %d %s", plane_key_text(key),
+            T_FAIL("%s: ended %u, code %d %s", plane_key_text(now),
                    pb.b.ended, (int)pb.res.code, pb.res.why);
         }
         CHECK(bp_plane(&g_p));
-        CHECK_EQ(g_p.pos[key].state, PLANE_PASSED);
-        CHECK(g_p.pos[key].learned.known);
+        CHECK_EQ(g_p.pos[now].state, PLANE_PASSED);
+        CHECK(g_p.pos[now].learned.known);
         CHECK(bp_batch(1u, &g_d));
-        CHECK_EQ(g_d.row[key].state, PLANE_PASSED);
-        CHECK(g_d.row[key].throws && g_d.row[key].idle);
-        CHECK_EQ(g_d.row[key].port, i + 1);
+        CHECK_EQ(g_d.row[now].state, PLANE_PASSED);
+        CHECK(g_d.row[now].throws && g_d.row[now].idle);
+        CHECK_EQ(g_d.row[now].port, i + 1);
         bp_tap(PLANE_C_GO_ON, 0);
     }
     /* 1000us is up on one aileron and down on the other: 20° up, 18° down

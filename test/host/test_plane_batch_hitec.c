@@ -84,10 +84,10 @@ static void batch(const char *id, uint8_t pulses)
     hl_ms(200u);
     pcard_fresh();
     CHECK_EQ(plane_init(&p, PLANE_SERVOS), PLANE_OK);
-    plane_key_t keys[PLANE_SHOWN_MAX];
-    CHECK(plane_list(&p, keys) > 0u);
-    CHECK_EQ(plane_set_servo(&p, keys[0], id, NULL), PLANE_OK);
-    CHECK_EQ(plane_set_port(&p, keys[0], 1u + CH, NULL), PLANE_OK);
+    plane_key_t at[PLANE_SHOWN_MAX];
+    CHECK(plane_list(&p, at) > 0u);
+    CHECK_EQ(plane_set_servo(&p, at[0], id, NULL), PLANE_OK);
+    CHECK_EQ(plane_set_port(&p, at[0], 1u + CH, NULL), PLANE_OK);
     pcard_plane("Table", &p);
     ui_router_goto(SCREEN_PLANE);
     scr = plane_screen();

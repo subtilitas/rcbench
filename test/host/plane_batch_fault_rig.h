@@ -130,7 +130,7 @@ static inline bool struck(plane_run_t run, bool centering, int phase, fault_t f)
                    at);
     const bool safe = !ra.armed;
     const bool ending = pb.st.state == SERVO_RUN_ST_ENDING;
-    const plane_key_t key = pb.b.key;
+    const plane_key_t now = pb.b.key;
     if (f == F_SAFE && safe) {
         bp_down();                  /* SAFE for the programmer already */
         return true;
@@ -173,7 +173,7 @@ static inline bool struck(plane_run_t run, bool centering, int phase, fault_t f)
             && !(f == F_SAFE && ending)) {
             T_FAIL("%s: step %u", when, pb.b.step);
         }
-        if (pb.b.centered[key] && !ending) {
+        if (pb.b.centered[now] && !ending) {
             T_FAIL("%s: it counts as centered", when);
         }
     } else {
@@ -192,7 +192,7 @@ static inline bool struck(plane_run_t run, bool centering, int phase, fault_t f)
         if ((f == F_TAP || f == F_BACK) && !passed) {
             CHECK_EQ(pb.b.ended, PLANE_ENDED_STOP);
         }
-        again = !pb.b.centered[key];
+        again = !pb.b.centered[now];
     }
     heal(f);
     if (again) {

@@ -145,7 +145,7 @@ Das Hilfefeld von FEHLER nennt jedes Bit, seinen Code und seine Bedeutung:
 
 | Code | Bit | Von diesem Release gesetzt |
 | --- | --- | --- |
-| 01 | LINK_SILENT | der IOmcu hat 200ms keine Anfrage empfangen; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM oder ARM + START auf SERVO, bis zum Zurücksetzen von STOP oder bis zum nächsten Start des IOmcu |
+| 01 | LINK_SILENT | der IOmcu hat 200ms keine Anfrage empfangen; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM oder ARM + START auf SERVO, bis zum 2s-Halten von EIN einer Versorgung auf SUPPLY oder RECEIVER, bis zum Zurücksetzen von STOP oder bis zum nächsten Start des IOmcu |
 | 02 | OVERCURRENT | nie |
 | 04 | OVERTEMP | nie |
 | 08 | STALL | nie |
@@ -2682,8 +2682,19 @@ STOP, dann halte STOP 2s.` und warten auf keine Rückmeldung. Bei FEHLER 10
 enden sie sofort mit `Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe
 STOP-Taster und Heartbeat-Leitung.`
 
-Weist der IOmcu ein ON von AUSGANG auf SUPPLY oder der Servoversorgung auf
-RECEIVER ab, erscheinen dieselben zwei Warnungen. Bei PROG 5V EIN lauten sie
+AUSGANG EIN und PROG 5V EIN auf SUPPLY sowie die Servoversorgung und PROG 5V
+EIN auf RECEIVER beginnen mit demselben FAILSAFE LÖSEN. Am Ende des 2s-Haltens
+schreibt das Panel CLEAR, wenn der Prüfstand SAFE ist, FEHLER 01 als einziger
+Fehler steht, kein STOP gesetzt ist, kein Port gehalten wird und der Link
+steht. Das ON geht, sobald FEHLER 01 erloschen ist; vorher ist nichts an. Nach
+500ms endet das Halten mit `FAILSAFE LÖSEN FEHLGESCHLAGEN: NACH 500ms NOCH
+AUSGELÖST` und ohne ON. Ein STOP in der Wartezeit verwirft das ON
+([Arm-Latch](Safety-de.md#arm-latch), `test_on_clear`).
+
+Bei ARMED, einem gehaltenen Port oder einem weiteren Fehler neben FEHLER 01
+wird das ON nicht gesendet, und das Alarmband sagt es. Weist das Panel oder
+der IOmcu ein ON von AUSGANG auf SUPPLY oder der Servoversorgung auf RECEIVER
+ab, erscheinen die zwei Warnungen von oben. Bei PROG 5V EIN lauten sie
 `PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte
 STOP 2s.` und `PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen
 Heartbeat.` Das Lösen von STOP löscht FEHLER 01 auf jedem Bildschirm, FEHLER
@@ -4361,7 +4372,7 @@ pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
 Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD, CRSF oder
 PPM (PPM mit einem IOmcu ab Link 4.58, CRSF mit einem ab 4.60; bei AUTO der gefundene Bus); sonst nennt die Zeile unter dem Zustand
 den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `IOMCU ZU ALT: BRAUCHT 4.55`, `IOMCU ZU
-ALT: PPM BRAUCHT 4.58`, `IOMCU ZU ALT: CRSF BRAUCHT 4.60`, `AUTO: NOCH KEIN BUS GEFUNDEN`, `KEIN LINK ZUM IOMCU`), und der Tipp antwortet mit
+ALT: PPM BRAUCHT 4.58`, `IOMCU ZU ALT: CRSF BRAUCHT 4.60`, `AUTO: NOCH KEIN BUS GEFUNDEN`, `KEIN LINK ZUM IOMCU`; `NICHT ÜBERNOMMEN: NEU TIPPEN` nach einem EIN, das beim Lösen des Failsafe noch wartete), und der Tipp antwortet mit
 `Durchleitung: nur S.BUS, SUMD, CRSF und PPM.`,
 `Durchleitung: PPM braucht einen IOmcu ab 4.58.`,
 `Durchleitung: CRSF braucht einen IOmcu ab 4.60.` oder
@@ -7529,7 +7540,8 @@ Panel berührt und der Prüfstand ruht.
   und startet die Minuten neu. Ein Prüfstand bei ARMED oder ein
   eingeschalteter Ausgang steht nie hinter einem gedimmten Bild.
 - FAULT 01, LINK_SILENT, allein zählt nicht. Der IOmcu meldet es nach
-  einem Neustart des Panels, und es steht bis zum nächsten ARM. Jedes
+  einem Neustart des Panels, und es steht bis zum nächsten ARM, bis zum
+  2s-Halten von EIN einer Versorgung oder bis zum Zurücksetzen von STOP. Jedes
   andere FAULT-Bit hält das Bild hell, mit oder ohne Bit 01. Der Chip
   FAULT im Band zeigt Bit 01 weiter, und das Popup des Screenshots wartet
   weiter darauf.
@@ -9333,8 +9345,9 @@ LINK des Bands), bietet der Bildschirm NEUVERBINDEN an:
   Ihre rechte Spalte behält die Zähler des Tests.
 - NEUVERBINDEN löscht nichts. Ein bestehender STOP bleibt, ebenso der
   FEHLER-Chip. FEHLER 01 (`LINK_SILENT`: Der IOmcu hat 200ms keine Daten
-  empfangen und selbst auf SAFE geschaltet) erlischt beim nächsten ARM
-  oder bei FAILSAFE LÖSEN, dem ersten der Schritte von ARM auf SERVO. Nach
+  empfangen und selbst auf SAFE geschaltet) erlischt beim nächsten ARM,
+  bei FAILSAFE LÖSEN, dem ersten der Schritte von ARM auf SERVO, beim
+  2s-Halten von EIN einer Versorgung oder beim Zurücksetzen von STOP. Nach
   NEUVERBINDEN zeigt das Band SAFE, LINK und BENCH, dazu STOP oder FEHLER 01,
   wo eines davon besteht.
 - Eine Bestätigung bei schweigender Verbindung beendet den Bildschirm für

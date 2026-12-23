@@ -535,7 +535,7 @@ static void power_cycle(void)
 TEST_CASE(after_a_replug_the_servos_are_plugged_in_as_drawn)
 {
     for (int ran = 0; ran < 2; ++ran) {
-    for (int fresh = 0; fresh < 2; ++fresh) {
+    for (int anew = 0; anew < 2; ++anew) {
         to_ready(PLANE_RUN_LIMIT_RUN, false);
         for (int i = 0; i < 3; ++i) {
             bp_tap(PLANE_C_SKIP, 0);
@@ -553,14 +553,14 @@ TEST_CASE(after_a_replug_the_servos_are_plugged_in_as_drawn)
             bp_ms(500u);
         }
         power_cycle();
-        if (fresh == 0) {
+        if (anew == 0) {
             bp_tap(PLANE_C_CONTINUE, 0);
         } else {
             bp_tap(PLANE_C_RUN, PLANE_RUN_LIMIT_RUN);
             bp_tap(PLANE_C_START, 0);
         }
         bp_ms(500u);
-        if (ran != 0 && fresh == 0) {
+        if (ran != 0 && anew == 0) {
             CHECK_EQ(pb.b.step, PLANE_STEP_END);
             bp_down();
             continue;               /* nothing is left to drive */

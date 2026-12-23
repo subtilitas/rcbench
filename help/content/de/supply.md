@@ -89,7 +89,7 @@ Halte AUSGANG EIN 2s. Die Taste zeigt denselben Farbverlauf wie ARM. Früheres L
 
 Das Band nennt den Grund der Abschaltung.
 
-Bei ausgelöstem IOmcu-Failsafe wird EIN abgelehnt. Das Band zeigt FEHLER 01 nach 200ms ohne Link-Verkehr, etwa nach einem Neustart des Panels. Das Halten endet mit `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.` Das Lösen von STOP hebt den Failsafe auf und schaltet nichts ein. Halte anschließend AUSGANG EIN erneut.
+Nach einem Neustart des Panels zeigt das Band FEHLER 01: Der Link war 200ms still, und der IOmcu hat seinen Failsafe ausgelöst. Das 2s-Halten von AUSGANG EIN oder PROG 5V EIN hebt ihn zuerst auf und schaltet dann ein. Dazu muss der Prüfstand SAFE sein, FEHLER 01 der einzige Fehler und kein Programmierport belegt. Sonst endet das Halten mit `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.` Das Lösen von STOP hebt den Failsafe auf und schaltet nichts ein. Halte anschließend AUSGANG EIN erneut.
 
 Bei FEHLER 10 empfängt der IOmcu keinen Heartbeat: Ein STOP-Taster ist gedrückt oder die Leitung ist offen. Das Halten endet mit `Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` STOP hebt das nicht auf.
 

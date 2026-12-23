@@ -587,8 +587,37 @@ TEST_CASE(a_lost_heartbeat_during_a_held_off_cuts_at_once)
     CHECK(!g_drv.want_output);
 }
 
+/* The heartbeat or the link lost for 250ms at any moment of a port's hold,
+ * then trusted again, as a CLEAR leaves it: the supply stays off, whatever
+ * the port was doing, and the port ends in PWM.  A REBOOT's cycle is the
+ * case that has an ON ahead of it: 1000ms after the supply reads off. */
+TEST_CASE(a_failsafe_cleared_under_a_held_port_switches_no_supply_on)
+{
+    for (unsigned at = 0u; at <= 900u; at += 150u) {
+        for (int reboot = 0; reboot < 2; ++reboot) {
+            up();
+            if (reboot != 0) {
+                CHECK_EQ(cmd(LINK_KST_OP_REBOOT, 0, 0), 0);
+                CHECK_EQ(refusal(), LINK_KST_REF_NONE);
+                until_state(LINK_KST_RAIL_OFF);
+            }
+            run_ms(at);
+            for (unsigned i = 0u; i < 2500u; ++i) {
+                tick_as(false);
+            }
+            CHECK(!g_drv.want_output);
+            const unsigned ons = g_ons;
+            run_ms(5000u);
+            CHECK_EQ(g_ons, ons);
+            CHECK(!g_drv.want_output);
+            CHECK_EQ(state(), LINK_KST_PWM);
+        }
+    }
+}
+
 int main(void)
 {
+    RUN(a_failsafe_cleared_under_a_held_port_switches_no_supply_on);
     RUN(an_off_while_a_write_plans_is_at_once_and_writes_nothing);
     RUN(an_off_mid_write_waits_for_each_write_kind_to_end_verified);
     RUN(an_off_in_the_tail_waits_and_one_after_it_is_at_once);

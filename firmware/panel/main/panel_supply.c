@@ -36,6 +36,7 @@
 #include "servo_source.h"
 #include "supply.h"
 #include "supply_link.h"
+#include "supply_refusal.h"
 #include "supply_screen.h"
 #include "supply_page.h"
 #include "touch_loss.h"
@@ -247,9 +248,7 @@ static error_bench_t error_bench(void)
     return b;
 }
 
-/** @brief Errors acted on (error_act() with a step), counted; control
- *         task only.  The servo node takes each new one as a STOP. */
-static uint32_t s_errors_acted;
+atomic_uint s_errors_acted;
 
 /**
  * @brief What an error asks (error_sites.h), done from here as the steps
@@ -275,7 +274,8 @@ static void error_act(error_act_t a, log_site_t site)
     const uint8_t n = error_act_steps(&a, steps);
     if (n > 0u) {
         log_event_here(LOG_EVT_ERROR, site);
-        ++s_errors_acted;   /* the servo node takes it as a STOP */
+        /* The servo node takes it as a STOP. */
+        atomic_fetch_add(&s_errors_acted, 1u);
     }
     for (uint8_t i = 0u; i < n; ++i) {
         switch (steps[i]) {
@@ -443,7 +443,8 @@ static __attribute__((noinline)) void srv_faults_follow(void)
 {
     const error_bench_t b = error_bench();
     const uint32_t now = now_ms();
-    const uint32_t seq = arming_stop_count(&s_arm) + s_errors_acted;
+    const uint32_t seq = arming_stop_count(&s_arm)
+                         + (uint32_t)atomic_load(&s_errors_acted);
     atomic_store(&s_supply_port_on, b.port_holds && s_supply_link.page_on);
     panel_srv_panel(b.live,
                     arming_stopped(&s_arm) || arming_touch_dead(&s_arm, now),
@@ -578,6 +579,7 @@ void apply_supply_cmd(const panel_cmd_t *pc)
             && pc->resets == atomic_load(&s_stop_resets)
             && pc->supply_offs == atomic_load(&s_supply_offs)
             && pc->pdmini_edits == atomic_load(&s_pdmini_edits)
+            && pc->errors == atomic_load(&s_errors_acted)
             && arm_watch_take_ok(pc->loss_gen, atomic_load(&s_loss_gen),
                                  s_tq_tx.lost_notice, pc->consumed_seq)) {
             /* At the set points stored before this ON was queued. */
@@ -633,6 +635,7 @@ void apply_prog5v_cmd(const panel_cmd_t *pc)
         && pc->stops == arming_stop_count(&s_arm)
         && pc->resets == atomic_load(&s_stop_resets)
         && pc->prog5v_offs == atomic_load(&s_prog5v_offs)
+        && pc->errors == atomic_load(&s_errors_acted)
         && arm_watch_take_ok(pc->loss_gen, atomic_load(&s_loss_gen),
                              s_tq_tx.lost_notice, pc->consumed_seq)
         && prog_supply_link_ask_on(&s_psup_link, c->cuts)) {
@@ -973,6 +976,14 @@ static __attribute__((noinline)) void supply_page_off(uint16_t ev)
 static uint32_t s_wire_alert_gen;
 static uint16_t s_wire_alert_ev;  /**< The event of that alert. */
 
+/** @brief STATUS read now, as supply_refusal_read_t.
+ *  @return its fault bitmap; the last one known without an answer. */
+static uint16_t faults_read_now(void)
+{
+    (void)far_end_status_now();
+    return far_end_faults();
+}
+
 /**
  * @brief What the SUPPLY page said that the operator is told, and an ON it
  *        refused or let go switched off here too (supply_page_off()).  An
@@ -995,17 +1006,9 @@ static void supply_link_alerts(void)
      * every screen has: STOP and its 2s hold, whose reset writes the CLEAR.
      * One refused for the heartbeat names the stop button and the wire: no
      * CLEAR lifts that (supply_link_on_ended()). */
-    const supply_link_say_t say = supply_link_on_ended(ev, far_end_faults());
-    if (say != SUPPLY_LINK_SAY_NONE) {
-        control_alert((say == SUPPLY_LINK_SAY_TRIPPED)
-                          ? TR(ALERT_PDMINI_OFF)
-                      : (say == SUPPLY_LINK_SAY_LOST)
-                          ? TR(ALERT_SUPPLY_OFF_REMOTE)
-                      : (say == SUPPLY_LINK_SAY_FAILSAFE)
-                          ? TR(ALERT_SUPPLY_REFUSED_FAILSAFE)
-                      : (say == SUPPLY_LINK_SAY_HEARTBEAT)
-                          ? TR(ALERT_SUPPLY_REFUSED_BEAT)
-                          : TR(ALERT_SUPPLY_REFUSED_ON));
+    const char *say = supply_refusal_pd_now(ev, faults_read_now);
+    if (say != NULL) {
+        control_alert(say);
     }
     if ((ev & SUPPLY_LINK_EV_SAGGED) != 0u) {
         /* Switched off at the IOmcu for an input under the set point
@@ -1178,23 +1181,10 @@ void prog_supply_service(void)
          * now, not after the next read. */
         prog_supply_publish();
         /* An ON of the PROG 5V box the IOmcu did not take is said. */
-        switch (prog_supply_link_take_on_result(&s_psup_link)) {
-        case PROG_SUPPLY_LINK_NONE:
-        case PROG_SUPPLY_LINK_ACK:
-            break;
-        case PROG_SUPPLY_LINK_NO_ANSWER:
-            control_alert(TR(ALERT_P5_NO_ANSWER));
-            break;
-        case (int)LINK_NACK_NOT_ARMED:
-            /* The heartbeat or the link failsafe: the way out differs. */
-            control_alert(supply_link_refused_by(far_end_faults())
-                                  == SUPPLY_LINK_SAY_FAILSAFE
-                              ? TR(ALERT_P5_FAILSAFE)
-                              : TR(ALERT_P5_NO_BEAT));
-            break;
-        default:
-            control_alert(TR(ALERT_P5_HELD));
-            break;
+        const char *why = supply_refusal_p5_now(
+            prog_supply_link_take_on_result(&s_psup_link), faults_read_now);
+        if (why != NULL) {
+            control_alert(why);
         }
     }
     if (prog_supply_link_read_due(&s_psup_link, now_ms())) {
