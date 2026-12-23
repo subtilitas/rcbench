@@ -801,14 +801,15 @@ jobs:
       # with.  test_gen_cats.py draws the cats with the Pillow the
       # checked-in tables were made with.  OpenCV is what test_label_qr.py
       # reads its codes back with; pyserial is what test_ygesim.py's
-      # loop:// case opens.
+      # loop:// case opens.  test_rc.py holds the workflow reader of
+      # tools/rc to PyYAML.
       # A case whose tool or module is missing fails here and skips on a
       # developer's machine (conftest.py, skip_or_fail and import_or_fail).
       - name: Install pytest and the modules the cases import
         run: >-
           python3 -m pip install --quiet pytest==9.1.1 markdown-it-py==3.0.0
           pillow==12.3.0
-          opencv-python-headless==5.0.0.93 pyserial==3.5
+          opencv-python-headless==5.0.0.93 pyserial==3.5 pyyaml==6.0.3
 
       # test_check_protocols.py holds the check's reading of a .pio file
       # to the C pioasm writes.  pioasm is built from the pinned pico-sdk
@@ -867,8 +868,12 @@ jobs:
   # @file block in a file it changes.  The Python docstrings are
   # ruff's D rules in the analysis job.  The same job holds the names the
   # comments give to the tree and the module pages of the reference.
+  #
+  # The new files and changed lines are those against the base of the pull
+  # request, so the check carries the suffix of the job `changes` with
+  # another base than main.
   doc-comments:
-    name: Doxygen comments
+    name: Doxygen comments${{ github.event_name == 'pull_request' && github.base_ref != 'main' && ' (base is not main)' || '' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -966,8 +971,9 @@ jobs:
   #
   # The decision holds for the base it was made against.  A change of the base
   # starts no run, and the checks stay on the head: with another base than
-  # main the two checks that join image jobs carry another name, so the
-  # required ones are missing until a run against main.
+  # main the two checks that join image jobs carry another name, as
+  # `Doxygen comments` does, so the required ones are missing until a run
+  # against main.
   changes:
     name: Which images the change reaches
     if: github.event_name != 'pull_request' || github.event.label.name == 'ci'

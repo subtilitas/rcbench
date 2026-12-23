@@ -1,0 +1,17 @@
+#!/bin/sh
+# One command for build, test, check and render: tools/rc.py says what it does.
+# This file finds a Python 3.10 or newer to run it with.  On Windows python3
+# can be the Microsoft Store's stand-in, which runs nothing, so each name is
+# tried before it is used.
+#
+# SPDX-License-Identifier: MIT
+for python in python3 python "py -3"; do
+    if $python -c 'import sys; sys.exit(sys.version_info < (3, 10))' \
+        > /dev/null 2>&1; then
+        exec $python "$(dirname "$0")/rc.py" "$@"
+    fi
+done
+echo "rc: no Python 3.10 or newer as python3, python or py -3" >&2
+echo "rc: Debian, Ubuntu: sudo apt-get install python3" >&2
+echo "rc: Windows: winget install Python.Python.3.13" >&2
+exit 2

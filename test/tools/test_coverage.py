@@ -232,6 +232,17 @@ def test_a_figure_just_written_holds_a_move_of_0_3_points(total, move):
     assert cov.readme_problem(text, "en", total + move, "x") is None
 
 
+def test_a_slow_fall_cannot_pass_without_a_lower_figure():
+    """0.3 points a change: every point lost takes a commit to the READMEs."""
+    total, stated, lowered = 98.0, 98, []
+    while total >= cov.MIN_TOTAL_COVERAGE:
+        if cov.readme_problem(readme(stated), "en", total, "x"):
+            stated = round(total)
+            lowered.append(stated)
+        total -= 0.3
+    assert lowered == [97, 96, 95]
+
+
 @pytest.mark.parametrize("change", [
     ("**98%**", "**98.0%**"), ("**98%**", "98%"), ("below 94%", "below 90%"),
     ("below 85%", "below 80%"), ("artifact.", "artifact, mostly.")])

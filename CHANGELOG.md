@@ -56,6 +56,11 @@ history is in git.
   back from the IOmcu. The screen showed ARMING, or a binding the IOmcu did not hold. A dropped
   throttle, HOLD, or CENTER that ends a sweep switches the bench to SAFE when nothing newer
   replaces it.
+- `tools/rc` builds, tests, checks and renders with one command (`rc build`, `rc test`,
+  `rc check`, `rc render`, `rc list`), on Linux and in Git Bash on Windows. It reads the
+  checks and the images from the workflows and names a missing tool with the way to get it.
+- CI: on a pull request whose base is not `main`, the check `Doxygen comments` carries the
+  suffix ` (base is not main)`, as `IOmcu` and `Panel` do.
 - CI: clang-tidy runs in 3 parallel jobs and cppcheck in 4, each over a part of the files
   (`tools/ci_shards.py`); the node images, the IOmcu's boards and the panel's variants build
   in jobs of their own. A pull request builds the firmware images its changes can reach
