@@ -222,11 +222,12 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
     if (r->state != SERVO_LIMRUN_RUNNING) {
         return;
     }
-    const bool in_session = r->phase == SERVO_LIMRUN_PH_CONNECT
-                            || r->phase == SERVO_LIMRUN_PH_WRITE;
-    /* The comparison's ask waits in a session nothing runs in: its end
-     * gives the port back at once, beside the OFF. */
+    /* The comparison's ask waits in a session nothing runs in: an abort
+     * there gives the port back at once, beside the OFF, and a FAIL out of
+     * its answer (read_on()) as one out of a CONNECT. */
     const bool asked = r->phase == SERVO_LIMRUN_PH_ASK_SERVO;
+    const bool in_session = asked || r->phase == SERVO_LIMRUN_PH_CONNECT
+                            || r->phase == SERVO_LIMRUN_PH_WRITE;
     if (r->in_flight) {
         /* A write on its way when the run ended may have landed: RESTORE
          * is offered for it. */

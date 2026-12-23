@@ -154,6 +154,22 @@ TEST_CASE(the_comparison_comes_before_a_write_and_only_there)
     CHECK(g.run.ask.is.known);
 }
 
+/* The answer lets the run go on to rules of its own, which may refuse the
+ * servo: the port the ask waited in is given back by that end as well. */
+TEST_CASE(a_servo_refused_after_the_answer_gives_the_port_back)
+{
+    ask_rig();
+    rig_pulses(7000, 23000);        /* past PULSE MIN 800us, MAX 2200us */
+    CHECK(to_servo_ask());
+    CHECK(servo_limrun_answer(&g.run, SERVO_ASK_SERVO, true, g.now));
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
+    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_RANGE);
+    idle_for(3000u);
+    CHECK_EQ(g.leaves, 1u);
+    CHECK_EQ(g.write_ops, 0u);
+    CHECK(g.released);
+}
+
 TEST_CASE(an_angle_that_never_rests_ends_the_first_move)
 {
     ask_rig();
@@ -219,6 +235,7 @@ int main(void)
     RUN(the_first_move_waits_and_the_run_goes_on_as_without);
     RUN(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_written);
     RUN(the_comparison_comes_before_a_write_and_only_there);
+    RUN(a_servo_refused_after_the_answer_gives_the_port_back);
     RUN(an_angle_that_never_rests_ends_the_first_move);
     RUN(the_family_is_the_one_that_answers);
     RUN(a_start_that_cannot_ask_is_refused);

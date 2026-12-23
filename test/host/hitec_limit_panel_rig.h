@@ -47,6 +47,7 @@ static struct {
     bool pd;                    /* a PD mini answers on the SERVO screen */
     bool pd_out;                /* its output                            */
     bool enc;                   /* the AS5600 reads the surface          */
+    void (*each_ms)(void);      /* a suite's own 1ms, NULL none          */
     uint16_t b0_fixed;          /* not 0: the horn's 2000us side takes
                                    this 0xB0, whatever the servo holds    */
     int last_raw;
@@ -192,6 +193,9 @@ static inline void hl_ms(uint32_t ms)
 {
     for (uint32_t k = 0; k < ms; ++k) {
         pms();
+        if (hl.each_ms != NULL) {
+            hl.each_ms();
+        }
         const float amps = hl.armed ? servo_sim_step(&hl.sv, hl_horn(), g_ms)
                                     : 0.0f;
         hl.sum += amps;

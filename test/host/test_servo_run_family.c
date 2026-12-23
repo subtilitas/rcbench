@@ -19,6 +19,9 @@
 #undef hl_fresh
 #undef hl_tick
 
+#include "kst_far.h"
+#include "settings.h"
+
 /** @brief LIMIT RUN that programs, on the rig's port, the classic servo on
  *         it. */
 static servo_run_cfg_t family_cfg(void)
@@ -109,6 +112,49 @@ TEST_CASE(another_model_and_another_unit_are_asked_about)
     CHECK_EQ(r.code, SERVO_RUN_C_DECLINED);
 }
 
+/* A label without a maker: the KST programmer first, which finds no servo,
+ * then the D series, then the classic one that answers.  Its pulses reach
+ * past the profile's, which no start could know: the run refuses it once
+ * the person let it go on, and the port the ask waited in is given back. */
+TEST_CASE(a_servo_refused_after_go_on_gives_the_port_back)
+{
+    for (int limits = 0; limits < 2; ++limits) {
+        servo_run_cfg_t c = family_cfg();
+        kst_far_fresh();
+        hl.each_ms = kst_far_ms;
+        snprintf(c.servo_id, sizeof(c.servo_id), "OWN_ONE-00001");
+        c.compare = true;
+        c.want.known = true;
+        c.want.family = (uint8_t)SERVO_LIMRUN_FAM_HITEC_C;
+        snprintf(c.want.model, sizeof(c.want.model), "HS-7955TG");
+        if (limits == 1) {
+            c.profile = (servo_run_profile_t){ true, 0u, 1000u, 1500u, 2000u,
+                                               50u };
+        }
+        goes(&c);
+        CHECK_EQ(hl_state(), SERVO_RUN_ST_ASKING);
+        CHECK(kst_far_starts() > 0u);
+        CHECK(!kst_far_busy());
+        CHECK(hitec_prog_state(model()) != HITEC_PROG_PWM);
+        CHECK(servo_run_answer(SERVO_ASK_SERVO, true));
+        for (int i = 0; i < 6000 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
+            hl_ms(100u);
+        }
+        servo_run_result_t r;
+        CHECK(servo_run_result(&r));
+        CHECK_EQ(r.verdict, limits == 1 ? SERVO_RUN_V_FAIL
+                                        : SERVO_RUN_V_PASS);
+        CHECK_EQ(r.ident.family, SERVO_LIMRUN_FAM_HITEC_C);
+        CHECK(!hl.armed);
+        CHECK(!hitec_panel_holds_port());
+        CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
+        CHECK(limits == 0 || !hl.pd_out);
+        servo_run_release();
+        hl_ms(2000u);
+        CHECK(!servo_run_own());
+    }
+}
+
 /* The caller's STOP at any time of the run, no STOP latched: the port comes
  * back, the outputs are off and the configuration ends. */
 TEST_CASE(a_callers_stop_at_any_time_gives_the_port_back)
@@ -154,6 +200,7 @@ int main(void)
 {
     RUN(a_classic_servo_is_found_after_the_d_series_did_not_answer);
     RUN(another_model_and_another_unit_are_asked_about);
+    RUN(a_servo_refused_after_go_on_gives_the_port_back);
     RUN(a_callers_stop_at_any_time_gives_the_port_back);
     return test_summary("servo_run_family");
 }
