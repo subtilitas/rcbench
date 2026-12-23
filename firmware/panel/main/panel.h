@@ -2097,6 +2097,9 @@ extern atomic_uint s_supply_ons_sent;
 extern atomic_uint s_supply_ons_taken;
 /** @brief Edits of the PD mini's wiring, counted. */
 extern atomic_uint s_pdmini_edits;
+/** @brief How many times SAVE, or a write of the settings, asked the IOmcu for
+ *         a save its flash had failed; counted by the render core. */
+extern atomic_uint s_store_again;
 /**
  * @brief Whether the SUPPLY screen drives the PD mini rather than the panel's
  *        model.

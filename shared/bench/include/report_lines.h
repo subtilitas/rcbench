@@ -38,7 +38,7 @@ extern "C" {
  *        every line that can appear together, every field at its widest.
  *        The USB console adds one "\r" a line, 12 bytes at most.
  */
-#define REPORT_BYTES_MAX 1639u
+#define REPORT_BYTES_MAX 1659u
 
 /** @brief Channels of the INA3221 map line: three parts of three. */
 #define REPORT_MAP_CHANNELS 12u
@@ -79,6 +79,8 @@ typedef struct {
 /** @brief Every value the report prints, as the pages held it. */
 typedef struct {
     bool        store_off;  /**< the flash store is off                 */
+    bool        store_failed; /**< the last save failed; the set-up in
+                                   use is not in flash                  */
     int8_t      slot;       /**< the running slot, 0 for A and 1 for B;
                                  -1 without a partition table           */
     bool        on_trial;   /**< the slot runs on trial                 */
@@ -89,7 +91,7 @@ typedef struct {
     bool         qmi_m1_set; /**< M1 differs from its reset values      */
     report_qmi_t qmi_m1;    /**< chip select 1's window                 */
 
-    bool     can_up;        /**< the controller answered at boot; on the
+    bool     can_up;        /**< the controller is set up; on the
                                  UART, the UART and its DMA channel
                                  started                                */
     uint32_t bitrate;       /**< the CAN bit rate, bit/s                */
@@ -101,6 +103,8 @@ typedef struct {
     uint32_t tx_drop;       /**< reply frames dropped                   */
     uint8_t  txq_max;       /**< the most frames queued at once         */
     uint32_t overruns;      /**< receive overruns                       */
+    uint32_t restarts;      /**< times the main loop brought the
+                                 controller up (can_watch.h)            */
 
     /**
      * @brief The link runs on the UART (universal asynchronous

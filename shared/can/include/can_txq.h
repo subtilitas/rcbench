@@ -132,6 +132,18 @@ bool can_txq_put(can_txq_t *q, const link_can_frame_t *frames, size_t n);
 void can_txq_pump(can_txq_t *q, uint32_t now_us);
 
 /**
+ * @brief Empties the queue after the controller was reset, which cleared
+ *        its transmit buffers.
+ *
+ * Every queued frame and every frame of the batch on the wire adds 1 to the
+ * dropped count: the panel stopped waiting for these answers.  Makes no
+ * call to the controller.
+ *
+ * @param q  The queue.
+ */
+void can_txq_clear(can_txq_t *q);
+
+/**
  * @brief Whether frames are queued or the last batch has not been seen to
  *        leave.
  *

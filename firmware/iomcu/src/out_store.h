@@ -68,6 +68,7 @@
 
 #include "link_pages.h"
 #include "out_store_rec.h"
+#include "out_store_run.h"
 
 /**
  * @brief Read what was saved.
@@ -106,43 +107,6 @@ bool out_store_load(out_store_t *out);
  *                settle window.
  */
 void out_store_save(const out_store_t *cfg, uint32_t now_ms);
-
-/**
- * @brief How long after the last write the save is taken.
- */
-#define OUT_STORE_SETTLE_MS  400u
-
-/**
- * @brief How long the bus is quiet before a window is opened in it.
- *
- * The panel polls every 50ms and each poll is a run of back-to-back
- * transactions, so silence longer than any gap inside a run means the run is
- * over.  Five milliseconds is that.
- *
- * It is a minimum and nothing more.  The test says the last frame was 5ms
- * ago; it does not say how much of the gap is left, so a window can open in
- * front of the next run as well as behind the last one.  A run that has just
- * ended leaves up to 45ms before the next, which is more than the 19,178us
- * an erase and a program together measured; a 5ms lull inside a run leaves
- * whatever the run has left.  Nothing enforces the pattern either -- a write
- * from a screen arrives when a finger moves.  This narrows the odds rather
- * than removing them.
- */
-#define OUT_STORE_QUIET_MS  5u
-
-/**
- * @brief How many sectors the store spans, so a caller reclaiming at boot can
- * bound its loop by the store's shape rather than by the flash answering.
- */
-#define OUT_STORE_SECTORS  2u
-
-/**
- * @brief How long a settled save waits for a gap before taking one anyway.
- *
- * A save that waits for ever is a binding an operator set that the next boot
- * does not have.  One second is twenty of the panel's poll periods.
- */
-#define OUT_STORE_GAP_WAIT_MS  1000u
 
 /*
  * Where core 1 stands decides how a window opens.  Until either call below,
@@ -202,19 +166,6 @@ bool out_store_is_off(void);
 #define OUT_STORE_REFUSED_WAIT_MS  1000u
 
 /**
- * @brief What a pass of out_store_tick() did.
- */
-typedef enum {
-    OUT_STORE_IDLE = 0,   /**< nothing to do, or not yet the moment for it */
-    OUT_STORE_ERASED,     /**< a sector was erased; the record follows */
-    OUT_STORE_WROTE,      /**< the record is in flash */
-    /** Core 1 did not stop within OUT_STORE_LOCKOUT_MS: nothing was
-     *  written, the save stays asked for, and no window is tried for
-     *  OUT_STORE_REFUSED_WAIT_MS. */
-    OUT_STORE_REFUSED
-} out_store_step_t;
-
-/**
  * @brief Take a deferred save if it is safe to.
  *
  * Call every pass with whether the bank is driving, how long the bus has been
@@ -257,6 +208,27 @@ bool out_store_reclaim(bool driving, uint32_t quiet_ms);
  * @return True while a save is pending.
  */
 bool out_store_pending(void);
+
+/**
+ * @brief Whether the last save has failed and no other is under way: the
+ *        flash did not hold what was written, OUT_STORE_TRIES times.
+ *
+ * STATUS carries it as LINK_FAULT_STORE_OFF.  The configuration runs on
+ * from RAM.
+ *
+ * @return True until the next save is asked for.
+ */
+bool out_store_failed(void);
+
+/**
+ * @brief Whether a restart finds the PD mini's wiring @p supply in flash.
+ *
+ * True with the store off as well, for the wiring loaded at boot.
+ *
+ * @param supply  SUPPLY's registers ENABLE to BAUD.
+ * @return True when the live record carries the same.
+ */
+bool out_store_holds_supply(const uint16_t *supply);
 
 /**
  * @brief How long the last sector erase held interrupts off, in microseconds.

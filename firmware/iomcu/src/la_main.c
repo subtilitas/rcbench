@@ -312,6 +312,7 @@ int main(void)
         loop_watch_feed();
         const uint32_t now = (uint32_t)to_ms_since_boot(get_absolute_time());
         iomcu_link_service(now);
+        iomcu_link_recover(now, false);
         update_hw_poll(now);
         /* The link's failsafe edge: counted, the capture goes on. */
         if (link_dev_tick(&s_dev, now)) {
