@@ -345,18 +345,32 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   3. Halte ARM erneut.
 - **Mehr:** [Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)
 
-### `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Halte ARM, dann tippe DISARM.`
+### `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.`
 
 - **Was du siehst:** Das Band zeigt `FEHLER 01`, und das Netzteil schaltet nicht
-  ein.
+  ein. Bei den 5V der Programmierports beginnt die Zeile mit
+  `PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst.`
 - **Warum:** Der Link war 200ms still, zum Beispiel bei einem Neustart des
   Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird.
 - **Was du tust:**
-  1. Nimm den Propeller ab und halte Abstand zu den Servos: ARM steuert die
-     Ausgänge an.
-  2. Halte ARM 2s.
-  3. Tippe auf DISARM. Ein Neustart ist nicht nötig.
+  1. Drücke STOP. Der Prüfstand bleibt SAFE, und kein Ausgang schaltet ein.
+  2. Halte STOP 2s. Das Lösen löscht den Failsafe.
+  3. Halte EIN erneut 2s. Ein Neustart ist nicht nötig.
 - **Mehr:** [Verhalten bei Linkausfall](Link-de.md#verhalten-bei-linkausfall)
+
+### `Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+
+- **Was du siehst:** Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht
+  ein. Bei den 5V der Programmierports lautet die Zeile
+  `PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen Heartbeat.`
+- **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung
+  ist offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel hebt das
+  nicht auf.
+- **Was du tust:**
+  1. Löse den STOP-Taster.
+  2. Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu.
+  3. Halte EIN erneut 2s.
+- **Mehr:** [Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)
 
 ## Updates
 

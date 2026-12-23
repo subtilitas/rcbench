@@ -89,7 +89,9 @@ Halte AUSGANG EIN 2s. Die Taste zeigt denselben Farbverlauf wie ARM. Früheres L
 
 Das Band nennt den Grund der Abschaltung.
 
-Bei ausgelöstem IOmcu-Failsafe wird EIN abgelehnt. Das Band zeigt FEHLER 01 nach 200ms ohne Link-Verkehr, etwa bei einem IOmcu-Neustart, oder FEHLER 10 bei ausgebliebenem Heartbeat. Das Halten endet mit `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Halte ARM, dann tippe DISARM.` Nur der CLEAR-Befehl beim ARM hebt den Failsafe auf. Halte dazu ARM auf SERVO oder MOTOR & ESC, tippe auf DISARM und halte anschließend AUSGANG EIN erneut.
+Bei ausgelöstem IOmcu-Failsafe wird EIN abgelehnt. Das Band zeigt FEHLER 01 nach 200ms ohne Link-Verkehr, etwa nach einem Neustart des Panels. Das Halten endet mit `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.` Das Lösen von STOP hebt den Failsafe auf und schaltet nichts ein. Halte anschließend AUSGANG EIN erneut.
+
+Bei FEHLER 10 empfängt der IOmcu keinen Heartbeat: Ein STOP-Taster ist gedrückt oder die Leitung ist offen. Das Halten endet mit `Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.` STOP hebt das nicht auf.
 
 Ein von einer anderen Seite eingeschalteter Ausgang bleibt beim Verlassen von SUPPLY unverändert. Nach jedem Neustart ist der Ausgang aus, unabhängig von den Startwerten.
 

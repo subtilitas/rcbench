@@ -467,17 +467,32 @@ typedef enum {
     SUPPLY_LINK_SAY_TRIPPED,   /**< the module switched its output off    */
     SUPPLY_LINK_SAY_LOST,      /**< the IOmcu let an ON go                */
     SUPPLY_LINK_SAY_REFUSED,   /**< an ON refused                         */
-    /** @brief An ON refused while the IOmcu reports its failsafe:
-     *         LINK_FAULT_LINK_SILENT or LINK_FAULT_HEARTBEAT.  It takes no
-     *         ON until a CLEAR: ARM's, STOP's reset's, or FAILSAFE CLEAR,
-     *         the first of ARM's steps on SERVO (servo_start_seq.h). */
+    /** @brief An ON refused while the IOmcu trusts the heartbeat and
+     *         reports its link failsafe (LINK_FAULT_LINK_SILENT).  It takes
+     *         no ON until a CLEAR: STOP's reset writes one on every screen;
+     *         ARM's and FAILSAFE CLEAR, the first of ARM's steps on SERVO
+     *         (servo_start_seq.h), are the others. */
     SUPPLY_LINK_SAY_FAILSAFE,
+    /** @brief An ON refused while the IOmcu does not trust the heartbeat
+     *         (LINK_FAULT_HEARTBEAT): the hardware stop button or an open
+     *         wire.  No CLEAR lifts it. */
+    SUPPLY_LINK_SAY_HEARTBEAT,
 } supply_link_say_t;
 
 /**
+ * @brief Why the IOmcu refuses a supply's ON, by its STATUS page: the way out
+ *        differs.  The heartbeat first: with both faults no CLEAR lets an ON
+ *        through before the line edges again.
+ * @param faults The STATUS page's fault bitmap at its last read.
+ * @return       SUPPLY_LINK_SAY_HEARTBEAT, SUPPLY_LINK_SAY_FAILSAFE, or
+ *               SUPPLY_LINK_SAY_REFUSED when neither fault is there.
+ */
+supply_link_say_t supply_link_refused_by(uint16_t faults);
+
+/**
  * @brief Which of the ON's endings @p ev holds, the module's own trip first,
- *        then an ON let go, then an ON refused, named for the failsafe when
- *        @p faults holds it.
+ *        then an ON let go, then an ON refused, named by
+ *        supply_link_refused_by().
  *
  * The IOmcu takes an ON only with the heartbeat trusted and the link out
  * of failsafe (safety_gate_supply_ok()); the STATUS page reports those two

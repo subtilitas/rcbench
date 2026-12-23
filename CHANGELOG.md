@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- An ON of a supply that the IOmcu refuses in its failsafe (FAULT 01, after every restart of the
+  panel) names a way out that SUPPLY and RECEIVER have: press STOP, then hold it 2s. It named
+  ARM. With FAULT 10, which STOP does not clear, it names the stop button and the heartbeat
+  wire. PROG 5V ON tells the two apart as well; it said `the IOmcu has no heartbeat` for both
+  ([Problems and solutions](docs/Problems.md)).
 - Safety: an OFF of the servo node's rail, a port or a channel's source that the node has not
   taken 1000ms after it was asked is an error of the panel: every output off, and the band
   names the output and asks to pull the node's supply (`SERVO NODE: ITS RAIL MAY STILL BE ON`).
