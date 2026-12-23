@@ -79,6 +79,7 @@
 #include "touch.h"
 #include "ui_band.h"
 #include "ui_screen.h"
+#include "ui_setlist.h"
 #include "ui_board.h"
 #include "ui_text.h"
 #include "wireless_srv.h"
@@ -1035,6 +1036,11 @@ void panel_frame_loop(void)
          * or an arm waiting, refuses a load that arrives in it, which the
          * ARMED of the frame's start would let through. */
         panel_sbk_frame(committed, arm_live_or_coming());
+        /* A save the IOmcu's flash failed is asked for again with SAVE, and
+         * with every write of the settings while it stands. */
+        if (ui_setlist_take_store_again() || committed) {
+            atomic_fetch_add(&s_store_again, 1u);
+        }
         /* And the ramp, from the task that owns the values, for the control
          * task to read on its next pump. */
         publish_throttle_ramp();

@@ -463,6 +463,8 @@ atomic_uint s_pdmini_wiring;
 /* And how many times it has been edited: an edit undone before a queued ON
  * is applied leaves the word as it was, but not this count. */
 atomic_uint s_pdmini_edits;
+/* And how many times a failed save of the IOmcu's was asked for again. */
+atomic_uint s_store_again;
 /*
  * Whether the SUPPLY screen drives the PD mini rather than the panel's
  * model: SUPPLY's PD MINI tab enables it.  Stored by the control task, read by

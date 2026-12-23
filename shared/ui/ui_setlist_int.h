@@ -156,6 +156,12 @@ const char *sl_locked(const ui_setlist_t *sl, setting_id_t id);
  * @return True when ARMED.
  */
 bool sl_bench_armed(void);
+/**
+ * @brief Whether the IOmcu reports that its flash does not hold the set-up
+ *        in use (LINK_FAULT_STORE_OFF), with the link up.
+ * @return True while it does.
+ */
+bool sl_store_failed(void);
 
 /**
  * @brief The rows' pitches added up, px: the scroll bar's content; one

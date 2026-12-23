@@ -563,7 +563,8 @@ uint8_t prog_write(void *ctx, uint8_t off, uint8_t n,
     rsn_throttle_hold();
     prog_port_kept(&s_prog, kept_now);
     kept_now[PROG_PORT_KEPT_COUNT] = prog_port_kept_func(&s_prog);
-    if (memcmp(kept_was, kept_now, sizeof(kept_was)) != 0) {
+    if (memcmp(kept_was, kept_now, sizeof(kept_was)) != 0
+        || out_store_failed()) {
         save_outputs(&s_state);
     }
     return 0u;

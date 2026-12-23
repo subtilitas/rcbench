@@ -49,6 +49,7 @@ void supply_link_lost(supply_link_t *s)
     s->found     = SUPPLY_LINK_BAUD_AUTO;
     s->reset_owed = false;
     s->port_held  = false;
+    s->again      = false;
     s->judge      = false;
     s->adopted    = false;
     s->off_owed   = false;
@@ -150,6 +151,27 @@ void supply_link_reset(supply_link_t *s)
     }
 }
 
+void supply_link_again(supply_link_t *s)
+{
+    if (s != NULL) {
+        s->again = true;
+    }
+}
+
+/**
+ * @brief Whether the page's output is off and nothing on it may be on, as a
+ *        read since the last command showed: the page takes wiring then.
+ *
+ * @param s The link state.
+ * @return true when it does.
+ */
+static bool page_off(const supply_link_t *s)
+{
+    return s->commanded && !s->page_on && s->read_any
+           && s->regs[LINK_SP_OUTPUT] == 0u
+           && (s->regs[LINK_SP_FLAGS] & LINK_SP_LIVE) == 0u;
+}
+
 supply_link_write_t supply_link_next(supply_link_t *s, uint8_t *off,
                                      uint8_t *n, uint16_t *regs)
 {
@@ -190,10 +212,7 @@ supply_link_write_t supply_link_next(supply_link_t *s, uint8_t *off,
     }
     if (!s->refused && !s->wire_busy
         && (!s->wired || !same_wiring(&s->page, &w))) {
-        const bool page_off = s->commanded && !s->page_on && s->read_any
-                              && s->regs[LINK_SP_OUTPUT] == 0u
-                              && (s->regs[LINK_SP_FLAGS] & LINK_SP_LIVE) == 0u;
-        if (!page_off) {
+        if (!page_off(s)) {
             return SUPPLY_LINK_W_NONE;   /* the OFF's read first */
         }
         s->out[LINK_SP_ENABLE] = w.en ? 1u : 0u;
@@ -204,6 +223,16 @@ supply_link_write_t supply_link_next(supply_link_t *s, uint8_t *off,
         *n   = 4u;
         memcpy(regs, &s->out[LINK_SP_ENABLE], 4u * sizeof(uint16_t));
         s->pending = SUPPLY_LINK_W_WIRING;
+        return s->pending;
+    }
+
+    /* The page's own wiring again, for the save it asks of the IOmcu. */
+    if (s->again && !s->port_held && page_off(s)
+        && (s->regs[LINK_SP_FLAGS] & LINK_SP_WIRE_WAIT) == 0u) {
+        *off = (uint8_t)LINK_SP_ENABLE;
+        *n   = 4u;
+        memcpy(regs, &s->regs[LINK_SP_ENABLE], 4u * sizeof(uint16_t));
+        s->pending = SUPPLY_LINK_W_AGAIN;
         return s->pending;
     }
 
@@ -311,6 +340,12 @@ void supply_link_written(supply_link_t *s, int result)
     case SUPPLY_LINK_W_RESET:
         s->reset_owed = false;         /* taken, or refused: not repeated */
         break;
+    case SUPPLY_LINK_W_AGAIN:
+        /* A port that took the page meanwhile answers BUSY: once it lets
+         * go.  Any other answer ends it. */
+        s->again     = result == LINK_NACK_BUSY;
+        s->port_held = s->port_held || s->again;
+        break;
     case SUPPLY_LINK_W_NONE:
     default:
         break;
@@ -323,7 +358,7 @@ bool supply_link_settled(const supply_link_t *s)
         return false;
     }
     const supply_wiring_t w = as_written(&s->want);
-    return s->commanded && !s->off_owed && s->page_on == s->on
+    return s->commanded && !s->off_owed && !s->again && s->page_on == s->on
            && s->page_mv == s->mv
            && s->page_ma == s->ma
            && (s->refused || (s->wired && same_wiring(&s->page, &w)));

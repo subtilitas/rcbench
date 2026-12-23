@@ -1066,6 +1066,16 @@ void supply_link_service(void)
         input_publish();
         return;
     }
+    /* SAVE pressed: the IOmcu is asked for the save its flash failed.  Not
+     * while its last STATUS shows none failed, which needs no write. */
+    static unsigned again_seen;     /* the control task's only */
+    const unsigned again = atomic_load(&s_store_again);
+    if (again != again_seen) {
+        again_seen = again;
+        if ((far_end_faults() & (uint16_t)LINK_FAULT_STORE_OFF) != 0u) {
+            supply_link_again(&s_supply_link);
+        }
+    }
     supply_wiring_t w = { 0 };
     for (int k = 0; k < 3; ++k) {
         /*

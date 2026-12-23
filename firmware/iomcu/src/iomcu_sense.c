@@ -215,7 +215,12 @@ uint8_t supply_take(uint8_t off, uint8_t n, const uint16_t *in,
         }
         return LINK_NACK_BAD_VALUE;
     }
-    if (wiring) {
+    /* Saved when it changed, and when it was written again after a save
+     * that failed: the whole set-up goes into one record, so this write
+     * repeats that save for every page. */
+    const bool again = (unsigned)off <= (unsigned)LINK_SP_BAUD
+                       && out_store_failed();
+    if (wiring || again) {
         save_outputs(&s_state);
         s_supply_unsaved = out_store_pending();
     }
@@ -283,6 +288,8 @@ uint8_t sense_write(void *ctx, uint8_t off, uint8_t n,
         save_outputs(&s_state);
         capabilities_update();
         sense_order();
+    } else if (out_store_failed()) {
+        save_outputs(&s_state);     /* written again: saved again */
     }
     return 0u;
 }
@@ -340,7 +347,8 @@ uint8_t sense_map_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
         sense_order();
     }
     if (s_sense.cfg_gen != gen || !was_set
-        || memcmp(was, s_sense.map, sizeof(was)) != 0) {
+        || memcmp(was, s_sense.map, sizeof(was)) != 0
+        || out_store_failed()) {
         /* A WATCH alone moves IDENTITY's SERVO_SENSE bit as well. */
         capabilities_update();
         save_outputs(&s_state);
@@ -391,6 +399,8 @@ uint8_t sense_limit_wr(void *ctx, uint8_t off, uint8_t n, const uint16_t *in)
     if (memcmp(was, now, sizeof(was)) != 0) {
         sense_order();
         save_outputs(&s_state);
+    } else if (out_store_failed()) {
+        save_outputs(&s_state);     /* written again: saved again */
     }
     return 0u;
 }

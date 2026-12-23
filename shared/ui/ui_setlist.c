@@ -629,9 +629,44 @@ bool ui_setlist_back(ui_setlist_t *sl)
     return false;
 }
 
-bool ui_setlist_save_offered(void)
+/** @brief SAVE pressed while the IOmcu's save had failed. */
+static bool s_store_again;
+
+/**
+ * @brief Whether an edit waits for SAVE and no save is asked for: what the
+ *        leave warning is about.
+ * @return True when one does.
+ */
+static bool edits_unsaved(void)
 {
     return settings_dirty() && !settings_save_asked();
+}
+
+bool sl_store_failed(void)
+{
+    const ui_bench_status_t *st = ui_router_status();
+    return st->link_up
+           && (st->faults & (uint16_t)LINK_FAULT_STORE_OFF) != 0u;
+}
+
+bool ui_setlist_save_offered(void)
+{
+    return edits_unsaved() || (sl_store_failed() && !settings_save_asked());
+}
+
+bool ui_setlist_take_store_again(void)
+{
+    const bool was = s_store_again;
+    s_store_again = false;
+    return was;
+}
+
+bool ui_setlist_save_moved(const ui_setlist_t *sl)
+{
+    return sl->drawn_dirty != settings_dirty()
+           || sl->drawn_asked != settings_save_asked()
+           || sl->drawn_failed != settings_save_failed()
+           || sl->drawn_store != sl_store_failed();
 }
 
 bool ui_setlist_warn(ui_setlist_t *sl)
@@ -639,7 +674,7 @@ bool ui_setlist_warn(ui_setlist_t *sl)
     /* A save asked for is the operator saying keep, and holds nothing; a
      * save refused (NOT SAVED) leaves the values dirty and holds it. */
     sl_drop_press(sl);
-    if (!ui_setlist_save_offered()) {
+    if (!edits_unsaved()) {
         return false;
     }
     sl->warn = true;
@@ -754,9 +789,7 @@ void ui_setlist_tick(ui_setlist_t *sl, float dt_s)
      * every frame after a save that ended once it closed. */
     const bool shown = sl->open || ui_setlist_covered(sl);
     if (shown
-        && (sl->drawn_dirty != settings_dirty()
-            || sl->drawn_asked != settings_save_asked()
-            || sl->drawn_failed != settings_save_failed()
+        && (ui_setlist_save_moved(sl)
             || ((sl->warn || sl->open)
                 && sl->drawn_armed != sl_bench_armed()))) {
         invalidate(sl);
@@ -1022,7 +1055,9 @@ static void release(ui_setlist_t *sl, int kind, int index, bool repeated,
     } else if (kind == UI_SL_HIT_SAVE && ui_setlist_save_offered()
                && gfx_rect_contains(ui_setlist_strip_rect(2), x, y)) {
         /* Asked for, not written.  The application decides when the bench
-         * can afford to stop for it. */
+         * can afford to stop for it.  With the IOmcu's own save failed
+         * the press asks for that one again as well. */
+        s_store_again = s_store_again || sl_store_failed();
         settings_request_save();
         invalidate(sl);
     } else if (kind == UI_SL_HIT_STAY && sl->warn
