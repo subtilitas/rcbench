@@ -352,7 +352,7 @@ typedef struct {
 } servo_rauto_cfg_t;
 
 /**
- * @brief The servo as read, in travel units (see IMPL.md 3.5): KST's and a
+ * @brief The servo as read, in travel units: KST's and a
  *        classic Hitec servo's raw register values; a Hitec D series
  *        servo's distance of each end point from NEUTRAL, in position
  *        counts.  The report and the screen show registers as the

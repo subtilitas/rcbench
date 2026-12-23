@@ -1,0 +1,335 @@
+/* One \dir block for each module of the firmware layer of the C reference:
+ * what the module does and which modules it uses.  Doxygen reads this file
+ * (Doxyfile, INPUT).
+ *
+ * The first paragraph of a block is the module's summary on its page and
+ * in the table of the main page (mainpage.dox).  The lines that start with
+ * "Uses:", "Used by:" and "Documentation:" are written by
+ * `tools/check_api_modules.py --update` from the `#include` lines and the
+ * module's README.md; edit the text above them.  The groups at the end of
+ * the file are written from the blocks too; they list each module under
+ * "Topics" and in the search.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/**
+ * @dir firmware/devota
+ * @brief A device's end of the firmware update over Bluetooth LE: the `bleota` GATT service on NimBLE.
+ *
+ * Uses: \ref protocols/bleota.
+ *
+ * Used by: \ref firmware/dial, \ref firmware/node, \ref firmware/nodecore.
+ */
+
+/**
+ * @dir firmware/dial
+ * @brief The firmware of the Dial: the M5Stack Dial v1.1 or the Guition JC3636K518C as a wireless knob.
+ *
+ * Uses: \ref firmware/devota, \ref firmware/nodecore, \ref protocols/bleota, \ref protocols/dialknob, \ref shared/dial, \ref shared/gfx.
+ *
+ * Used by: no other module of this reference.
+ */
+
+/**
+ * @dir firmware/iomcu
+ * @brief The IOmcu application on the RP2350: the link, the output bank, the programming ports, the sensors and the console.
+ *
+ * Core 0 runs the application: the link, the failsafe and the output bank.
+ * Core 1 reads the current monitors on their I2C bus and runs the phase
+ * tap's capture service. `iomcu.h` lists the files and the state they share.
+ *
+ * Uses: \ref protocols/dshot, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/i2c_txq, \ref protocols/kst, \ref protocols/la, \ref protocols/openyge, \ref protocols/passthru, \ref protocols/pdmini, \ref protocols/phase_tap, \ref protocols/ppm, \ref protocols/rxuart, \ref protocols/sbus, \ref shared/bench, \ref shared/can, \ref shared/fwupdate, \ref shared/link, \ref shared/outputs, \ref shared/rsn9, \ref shared/safety, \ref shared/sense.
+ *
+ * Used by: no other module of this reference.
+ */
+
+/**
+ * @dir firmware/node
+ * @brief The sensor and display node images: power, balance, angle, display and servo node on ESP32-C6 and ESP32-S3 boards.
+ *
+ * Uses: \ref firmware/devota, \ref firmware/nodecore, \ref protocols/bleota, \ref protocols/rcnode, \ref shared/bench, \ref shared/dial, \ref shared/gfx, \ref shared/ledstrip, \ref shared/link, \ref shared/mstime, \ref shared/ncore, \ref shared/outputs, \ref shared/safety, \ref shared/sense, \ref shared/ui, \ref shared/vibe.
+ *
+ * Used by: no other module of this reference.
+ */
+
+/**
+ * @dir firmware/nodecore
+ * @brief The node core's hardware side: boards, display drivers, touch, power, settings storage, the USB console and the Bluetooth LE peripheral.
+ *
+ * Uses: \ref firmware/devota, \ref shared/ncore, \ref shared/touch.
+ *
+ * Used by: \ref firmware/dial, \ref firmware/node.
+ */
+
+/**
+ * @dir firmware/panel
+ * @brief The panel application on the ESP32-P4: start-up, the control task, the render loop, the logger and the radio services.
+ *
+ * `panel.h` lists what the files of `main` share. The drivers are the
+ * components in `firmware/panel/components`.
+ *
+ * Uses: \ref firmware/panel/components/art_flash, \ref firmware/panel/components/board, \ref firmware/panel/components/c6_link, \ref firmware/panel/components/can_twai, \ref firmware/panel/components/display, \ref firmware/panel/components/fw_ota, \ref firmware/panel/components/gt911, \ref firmware/panel/components/storage, \ref firmware/panel/components/wifi_access, \ref protocols/bleuart, \ref protocols/la, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref shared/artwork, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/la_sr, \ref shared/link, \ref shared/logfile, \ref shared/outputs, \ref shared/prnfiles, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/servo, \ref shared/settings, \ref shared/touch, \ref shared/ui, \ref shared/webaccess.
+ *
+ * Used by: no other module of this reference.
+ */
+
+/**
+ * @dir firmware/panel/components/art_flash
+ * @brief The board-drawing partition of the panel's flash.
+ *
+ * Uses: \ref shared/artwork.
+ *
+ * Used by: \ref firmware/panel.
+ */
+
+/**
+ * @dir firmware/panel/components/board
+ * @brief Board bring-up and pin map of the 7-inch ESP32-P4 display board.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/c6_link, \ref firmware/panel/components/can_twai, \ref firmware/panel/components/display, \ref firmware/panel/components/gt911, \ref firmware/panel/components/storage.
+ */
+
+/**
+ * @dir firmware/panel/components/c6_link
+ * @brief The SDIO (Secure Digital input/output) link to the board's ESP32-C6, shared by Wi-Fi and Bluetooth LE.
+ *
+ * Uses: \ref firmware/panel/components/board, \ref shared/fwupdate.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/wifi_access.
+ */
+
+/**
+ * @dir firmware/panel/components/can_twai
+ * @brief The panel's CAN (Controller Area Network) driver on the TWAI (Two-Wire Automotive Interface) controller.
+ *
+ * Uses: \ref firmware/panel/components/board, \ref shared/can, \ref shared/link.
+ *
+ * Used by: \ref firmware/panel.
+ */
+
+/**
+ * @dir firmware/panel/components/display
+ * @brief The double-buffered driver of the 1024 x 600 MIPI DSI (Mobile Industry Processor Interface, Display Serial Interface) display.
+ *
+ * Uses: \ref firmware/panel/components/board, \ref shared/gfx.
+ *
+ * Used by: \ref firmware/panel.
+ */
+
+/**
+ * @dir firmware/panel/components/fw_ota
+ * @brief The two application slots and `otadata`, as the installer and the start-up need them.
+ *
+ * Uses: \ref shared/fwupdate.
+ *
+ * Used by: \ref firmware/panel.
+ */
+
+/**
+ * @dir firmware/panel/components/gt911
+ * @brief The GT911 touch controller driver, the touch task and the touch injector's side of it.
+ *
+ * Uses: \ref firmware/panel/components/board, \ref shared/gfx, \ref shared/touch.
+ *
+ * Used by: \ref firmware/panel.
+ */
+
+/**
+ * @dir firmware/panel/components/settings_nvs
+ * @brief The settings' persistence in the panel's NVS (non-volatile storage).
+ *
+ * Uses: \ref shared/settings.
+ *
+ * Used by: no other module of this reference.
+ */
+
+/**
+ * @dir firmware/panel/components/storage
+ * @brief The SD (Secure Digital) card: mounting it and listing what is on it.
+ *
+ * Uses: \ref firmware/panel/components/board, \ref shared/logfile.
+ *
+ * Used by: \ref firmware/panel, \ref firmware/panel/components/wifi_access.
+ */
+
+/**
+ * @dir firmware/panel/components/wifi_access
+ * @brief The panel's Wi-Fi: the radio, the page's HTTP (hypertext transfer protocol) server, the mDNS name, SNTP clock and the HTTPS client.
+ *
+ * Uses: \ref firmware/panel/components/c6_link, \ref firmware/panel/components/storage, \ref shared/clock, \ref shared/files, \ref shared/fwupdate, \ref shared/webaccess.
+ *
+ * Used by: \ref firmware/panel.
+ */
+
+/**
+ * @dir firmware/rpbb
+ * @brief The firmware of the rpbb board, an RP2354B that runs two 4-switch buck-boost converters: control loops, modulator, faults and hardware drivers.
+ *
+ * Uses: \ref protocols/mcp4728, \ref protocols/tps55285, \ref shared/link.
+ *
+ * Used by: no other module of this reference.
+ */
+
+/**
+ * @dir testbench/touch-injector/core
+ * @brief The touch injector's logic: a GT911 emulator at 0x14 that presses where a USB command line tells it to.
+ *
+ * Uses: no other module of this reference.
+ *
+ * Used by: no other module of this reference.
+ */
+
+/* BEGIN GROUPS (written by tools/check_api_modules.py --update) */
+/**
+ * @defgroup grp_firmware firmware
+ * @brief The images, and the code that needs an SDK.
+ */
+
+/**
+ * @defgroup grp_firmware_devota firmware/devota
+ * @ingroup grp_firmware
+ * @brief A device's end of the firmware update over Bluetooth LE: the `bleota` GATT service on NimBLE.
+ *
+ * The module's folder: \ref firmware/devota.
+ */
+
+/**
+ * @defgroup grp_firmware_dial firmware/dial
+ * @ingroup grp_firmware
+ * @brief The firmware of the Dial: the M5Stack Dial v1.1 or the Guition JC3636K518C as a wireless knob.
+ *
+ * The module's folder: \ref firmware/dial.
+ */
+
+/**
+ * @defgroup grp_firmware_iomcu firmware/iomcu
+ * @ingroup grp_firmware
+ * @brief The IOmcu application on the RP2350: the link, the output bank, the programming ports, the sensors and the console.
+ *
+ * The module's folder: \ref firmware/iomcu.
+ */
+
+/**
+ * @defgroup grp_firmware_node firmware/node
+ * @ingroup grp_firmware
+ * @brief The sensor and display node images: power, balance, angle, display and servo node on ESP32-C6 and ESP32-S3 boards.
+ *
+ * The module's folder: \ref firmware/node.
+ */
+
+/**
+ * @defgroup grp_firmware_nodecore firmware/nodecore
+ * @ingroup grp_firmware
+ * @brief The node core's hardware side: boards, display drivers, touch, power, settings storage, the USB console and the Bluetooth LE peripheral.
+ *
+ * The module's folder: \ref firmware/nodecore.
+ */
+
+/**
+ * @defgroup grp_firmware_panel firmware/panel
+ * @ingroup grp_firmware
+ * @brief The panel application on the ESP32-P4: start-up, the control task, the render loop, the logger and the radio services.
+ *
+ * The module's folder: \ref firmware/panel.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_art_flash firmware/panel/components/art_flash
+ * @ingroup grp_firmware
+ * @brief The board-drawing partition of the panel's flash.
+ *
+ * The module's folder: \ref firmware/panel/components/art_flash.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_board firmware/panel/components/board
+ * @ingroup grp_firmware
+ * @brief Board bring-up and pin map of the 7-inch ESP32-P4 display board.
+ *
+ * The module's folder: \ref firmware/panel/components/board.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_c6_link firmware/panel/components/c6_link
+ * @ingroup grp_firmware
+ * @brief The SDIO (Secure Digital input/output) link to the board's ESP32-C6, shared by Wi-Fi and Bluetooth LE.
+ *
+ * The module's folder: \ref firmware/panel/components/c6_link.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_can_twai firmware/panel/components/can_twai
+ * @ingroup grp_firmware
+ * @brief The panel's CAN (Controller Area Network) driver on the TWAI (Two-Wire Automotive Interface) controller.
+ *
+ * The module's folder: \ref firmware/panel/components/can_twai.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_display firmware/panel/components/display
+ * @ingroup grp_firmware
+ * @brief The double-buffered driver of the 1024 x 600 MIPI DSI (Mobile Industry Processor Interface, Display Serial Interface) display.
+ *
+ * The module's folder: \ref firmware/panel/components/display.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_fw_ota firmware/panel/components/fw_ota
+ * @ingroup grp_firmware
+ * @brief The two application slots and `otadata`, as the installer and the start-up need them.
+ *
+ * The module's folder: \ref firmware/panel/components/fw_ota.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_gt911 firmware/panel/components/gt911
+ * @ingroup grp_firmware
+ * @brief The GT911 touch controller driver, the touch task and the touch injector's side of it.
+ *
+ * The module's folder: \ref firmware/panel/components/gt911.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_settings_nvs firmware/panel/components/settings_nvs
+ * @ingroup grp_firmware
+ * @brief The settings' persistence in the panel's NVS (non-volatile storage).
+ *
+ * The module's folder: \ref firmware/panel/components/settings_nvs.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_storage firmware/panel/components/storage
+ * @ingroup grp_firmware
+ * @brief The SD (Secure Digital) card: mounting it and listing what is on it.
+ *
+ * The module's folder: \ref firmware/panel/components/storage.
+ */
+
+/**
+ * @defgroup grp_firmware_panel_components_wifi_access firmware/panel/components/wifi_access
+ * @ingroup grp_firmware
+ * @brief The panel's Wi-Fi: the radio, the page's HTTP (hypertext transfer protocol) server, the mDNS name, SNTP clock and the HTTPS client.
+ *
+ * The module's folder: \ref firmware/panel/components/wifi_access.
+ */
+
+/**
+ * @defgroup grp_firmware_rpbb firmware/rpbb
+ * @ingroup grp_firmware
+ * @brief The firmware of the rpbb board, an RP2354B that runs two 4-switch buck-boost converters: control loops, modulator, faults and hardware drivers.
+ *
+ * The module's folder: \ref firmware/rpbb.
+ */
+
+/**
+ * @defgroup grp_testbench_touch_injector_core testbench/touch-injector/core
+ * @ingroup grp_firmware
+ * @brief The touch injector's logic: a GT911 emulator at 0x14 that presses where a USB command line tells it to.
+ *
+ * The module's folder: \ref testbench/touch-injector/core.
+ */
+
+/* END GROUPS */

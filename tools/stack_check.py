@@ -674,7 +674,7 @@ def tls_bytes(elf: Elf) -> int:
 
     Returns:
         The data and bss between the linker's _thread_local_* bounds,
-        rounded up to 16 bytes as port.c rounds them.
+        rounded up to 16 bytes as FreeRTOS's port.c rounds them.
 
     Raises:
         SystemExit: A bound is not in the ELF.

@@ -190,7 +190,7 @@ void outputs_screen_set_reading(const bind_reading_t *r)
     if (r->bind.board != s.bind.board || r->state == BIND_READ_NO_BOARD) {
         /* Another board, or one with no pin map: nothing read earlier is a
          * binding of it.  The reading names no protocol, and the selection
-         * goes to OFF, picked, as in set_binding(), so the next binding
+         * goes to OFF, picked, as in outputs_screen_set_binding(), so the next binding
          * read keeps it. */
         s.bind = r->bind;
         outbind_trim(&s.bind);

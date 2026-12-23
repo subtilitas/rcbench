@@ -304,7 +304,7 @@ static void act_value(const hpn_row_t *r, char *out, size_t n)
         snprintf(out, n, "%s", TR(KP_CHOOSE));
         break;
     case A_FIND:
-        /* Two keys, each with its own label (hpn_find_draw()). */
+        /* Two keys, each with its own label (act_cell() of hitec_panel_draw.c). */
         snprintf(out, n, "%s", TR(HP_FIND));
         break;
     case A_MOVE:

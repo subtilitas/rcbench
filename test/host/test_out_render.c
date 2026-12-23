@@ -136,7 +136,7 @@ void out_render_hw_ppm_stop(uint8_t pin)
     log_ev(EV_PPM_STOP, pin, OUT_DRIVER_PPM, 0u, false);
 }
 
-/* The S.BUS rendering is held by test_out_sbus.c; here a send is only
+/* The S.BUS rendering is held by test_sbus_out.c; here a send is only
  * refused. */
 bool out_render_hw_sbus_send(uint8_t pin, const uint8_t *frame)
 {

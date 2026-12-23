@@ -5,10 +5,11 @@ The one table is shared/text/include/ui_text.def: every text with its
 English and its German in one entry.  The per-file form it replaces held
 them in seven places:
 
-- shared/ui/include/ui_text.def: `UI_TEXT(id, cells, en)`, the screens'
+- a `ui_text.def` of shared/ui: `UI_TEXT(id, cells, en)`, the screens'
   strings in English;
-- shared/ui/ui_text_de.c: the German of those, and of the settings' labels,
-  help lines, option names and categories and of the servo test's words;
+- a C file of shared/ui with the German of those, and of the settings'
+  labels, help lines, option names and categories and of the servo test's
+  words;
 - shared/settings/settings.c and settings_sensors.c: the settings' English,
   inside the schema rows and in the option arrays;
 - shared/servo/servo_str.c: the servo test's English (k_str);

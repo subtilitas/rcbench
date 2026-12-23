@@ -20,7 +20,7 @@
  * Pure C: no heap, no clock read, no I/O.  Times are unsigned differences
  * of a free-running 32-bit ms clock the caller passes in.
  *
- * Protocol source: heeen/supvan-cups (MIT), docs/PROTOCOL.md, and a
+ * Protocol source: heeen/supvan-cups (MIT) and its protocol description, and a
  * T50M Pro with firmware 2.4 on the bench's station.
  *
  * SPDX-License-Identifier: MIT

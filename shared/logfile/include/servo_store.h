@@ -22,8 +22,9 @@
  *
  * A save never replaces a file.
  *
- * The layer knows nothing of a file's content.  It is kst_store.h's layer
- * with the stem as a parameter.
+ * The layer knows nothing of a file's content.  The card layers of the
+ * KST, Hitec, YGE and ESC programmers (kst_card.h, hitec_card.h,
+ * yge_card.h, esc_card.h) each pass their own stem.
  *
  * Pure C, no ESP-IDF (Espressif Internet-of-Things Development Framework).
  *

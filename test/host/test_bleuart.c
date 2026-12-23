@@ -253,7 +253,7 @@ TEST_CASE(notifications_off_the_link_are_not_stream_bytes)
     CHECK(s3.angles > 0u);
 }
 
-/* The scan's start tick in scan_case(); the time left it reads
+/* The scan's start tick is t0; the time left it reads
  * (bleu_scan_left_ms()) on the way. */
 static void scan_ends_at_its_limit(uint32_t t0)
 {

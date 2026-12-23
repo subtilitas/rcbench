@@ -143,6 +143,7 @@ on:
       # runs Doxygen in ci.yml; main publishes the reference again.
       - 'Doxyfile'
       - 'tools/install_doxygen.sh'
+      - 'tools/doxygen/**'
       - 'shared/**'
       - 'protocols/**'
       - 'firmware/panel/**'

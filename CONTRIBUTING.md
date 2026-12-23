@@ -488,6 +488,31 @@ request and a new one does.
   Python file passes every D rule: a missing or malformed docstring is an
   error, and no file is excused.
 
+Two more checks keep the comments true to the tree. Both run in CI beside
+`doc_check.py`.
+
+- `tools/check_comment_refs.py --check` fails on a comment that names a
+  test (`test_nui`), a call (`sbus_counts()`), a type (`fw_up_state_t`) or
+  a file (`node_srv_subq.c`, `shared/outputs/prog_port.h`) that is not in
+  the tree. The tool's docstring lists what it judges: a call or type
+  only when its prefix is one the tree defines in at least 3 places, a
+  path only when its first folder is a folder of the tree. A paragraph
+  of a comment that names an SDK (ESP-IDF, NimBLE, FatFs, the pico-sdk) may
+  name the SDK's symbols and files. Name a thing that lives outside the tree with the
+  system it belongs to ("ESP-IDF's `app_startup.c`").
+- `tools/check_api_modules.py --check` holds the module pages of the
+  reference. `tools/doxygen/modules_shared.dox`, `modules_protocols.dox` and
+  `modules_firmware.dox` have one `@dir` block for each
+  module folder (`shared/<name>`, `protocols/<name>`, `firmware/<name>`,
+  each component of `firmware/panel/components/`): a summary of at most
+  25 words and, where the module needs it, a short paragraph. The
+  `Uses`, `Used by` and `Documentation` lines at the end of a block and
+  the module tables of `tools/doxygen/mainpage.dox` are written by
+  `tools/check_api_modules.py --update`. The check also fails on a header
+  in `protocols/` that includes one of `shared/` or `firmware/`, and on a
+  header in `shared/` that includes one of `firmware/`. A new module
+  folder gets its block in the pull request that adds it.
+
 `doc_check.py` and `tools/install_doxygen.sh` run on Linux on x86-64, as
 in CI. On Windows (Git Bash), `doc_check.py` runs with a Doxygen 1.18.0
 on PATH or named by `--doxygen`; `install_doxygen.sh` installs the Linux

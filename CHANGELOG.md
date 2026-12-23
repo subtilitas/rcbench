@@ -59,6 +59,17 @@ history is in git.
   state the mounting steps with the felt pad and the M3 x 6 screw, the clamping forces
   (calculated) and the limits of the clips; the configurator lists both clips and the new plate
   size; the inlay element "Angle node, 1.85in" is 36.9mm high instead of 34.5mm.
+- The C API reference has a main page (the three layers, rules, a table of the
+  75 modules), a page for each module folder (its purpose, its files, the
+  modules it uses and the modules that use it) and a topic for each module,
+  which the search finds first.
+  `tools/check_api_modules.py --check` keeps the pages and the layers true to
+  the `#include` lines.
+- `tools/check_comment_refs.py --check` fails CI on a comment that names a
+  test, a call, a type or a file the tree does not have. The comments that
+  named a gone name are corrected.
+- `firmware/iomcu/src/iomcu.h` and `shared/outputs/include/outputs.h` state
+  which core and task touch each shared variable and who owns it.
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE
   MIN to MAX in 1.0s and at most 500us in 1.0s (350us on HELI TAIL 760, 100us on
   NARROW 760), on the

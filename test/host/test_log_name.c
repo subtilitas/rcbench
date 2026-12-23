@@ -62,7 +62,7 @@ static bool card_has(const char *name)
     return false;
 }
 
-/* log_numbering(): the highest number on the card, and the next above it. */
+/* The highest number on the card, and the next above it (log_name_next()). */
 static int card_next(void)
 {
     int highest = LOG_RUN_FIRST - 1;
