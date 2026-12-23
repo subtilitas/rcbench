@@ -25,9 +25,20 @@ module and fails when one of these does not hold:
   compiles by itself as C11 and as C++17, with `-Wall -Wextra -Werror`;
 - every C file of the core compiles by itself as strict C11, `-std=c11
   -pedantic -Wall -Wextra -Werror` with the module's include/ folder as the
-  only include path, so it calls no function of POSIX (Portable Operating
-  System Interface) or GNU C such as strnlen().  A C file under rp2350/
-  needs the pico-sdk and is not compiled here;
+  only include path.  Its object needs no symbol but the module's own, the
+  C11 functions in C_FUNCTIONS and the C library's names behind them, so a
+  function of POSIX (Portable Operating System Interface) or GNU C such as
+  strnlen() fails also behind a declaration of the file's own.  The check
+  runs on the host: it sees no function that an inline expansion of the
+  compiler replaces.  A C file under rp2350/ needs the pico-sdk and is not
+  compiled here;
+- a core C file or header defines no feature test macro (`_GNU_SOURCE` and
+  every other `_..._SOURCE`, `__EXTENSIONS__`), has no pragma but `#pragma
+  once`, and no `#if`, `#ifdef`, `#ifndef` or `#elif` form names a macro
+  other than `__cplusplus`, `__GNUC__` and the ones a core file of the
+  module defines;
+- a module holds no file named .C, .inc or another of UNREAD_SUFFIXES, and
+  no rp2350/ folder but the one beside its README.md;
 - an include of a module file names no path with a `..` component and no
   absolute path, also when the file it reaches has the name of a header of the
   module.  The scan reads `#include`, `#include_next`, `#import` and their `%:`
@@ -347,6 +358,9 @@ PIO_BLOCK_END_RE = re.compile(r"%\}[ \t\r]*")
 PIO_DIRECTIVE_RE = re.compile(r"\.(lang_opt|program)(?![A-Za-z0-9_])", re.I)
 C_COMMENT_RE = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
 SOURCE_SUFFIXES = (".c", ".h", ".pio")
+# Code under another name, which no rule here would read.
+UNREAD_SUFFIXES = (".C", ".H", ".S", ".cc", ".cpp", ".cxx", ".hh", ".hpp",
+                   ".hxx", ".inc", ".inl", ".ipp", ".s")
 # Folders of data under protocols/: no module, and no code in them.
 DATA_DIRS = ("printers",)
 
@@ -387,6 +401,42 @@ ENUM_BODY_RE = re.compile(r"\benum\b[^{;]*\{(.*?)\}", re.S)
 ENUMERATOR_RE = re.compile(r"(?:^|,)\s*([A-Za-z_]\w*)\s*(?:=[^,]*)?", re.S)
 
 WARNINGS = ("-Wall", "-Wextra", "-Werror")
+# The functions of ISO C11 a core may call, by header: ctype.h, math.h (each
+# also with f and l), stdio.h, stdlib.h and string.h, without the ones that
+# need a file system or a process.
+C_MATH = """
+    acos asin atan atan2 cbrt ceil copysign cos cosh erf erfc exp exp2 expm1
+    fabs fdim floor fma fmax fmin fmod frexp hypot ilogb ldexp llrint llround
+    log log10 log1p log2 logb lrint lround modf nan nearbyint nextafter pow
+    remainder rint round scalbn sin sinh sqrt tan tanh tgamma trunc
+""".split()
+C_FUNCTIONS = frozenset("""
+    isalnum isalpha isblank iscntrl isdigit isgraph islower isprint ispunct
+    isspace isupper isxdigit tolower toupper
+    snprintf sprintf sscanf vsnprintf vsprintf vsscanf
+    abs atof atoi atol atoll bsearch calloc div free labs ldiv llabs lldiv
+    malloc qsort realloc strtod strtof strtol strtold strtoll strtoul strtoull
+    memchr memcmp memcpy memmove memset strcat strchr strcmp strcpy strcspn
+    strlen strncat strncmp strncpy strpbrk strrchr strspn strstr
+""".split()) | {name + end for name in C_MATH for end in ("", "f", "l")}
+# What the C library puts behind them in an object: assert(), errno, ctype.h
+# and the scanf() and strtol() families of glibc.
+LIBC_OWN_RE = re.compile(r"__assert_fail|__errno_location|__ctype_\w+_loc"
+                         r"|__isoc\d+_\w+|_GLOBAL_OFFSET_TABLE_")
+# On a text with comments and literals blanked: a feature test macro that is
+# defined or undefined, a pragma's first word, a conditional's operand.
+FEATURE_RE = re.compile(r"^" + WS + r"*(?:#|%:)" + WS + r"*(?:define|undef)"
+                        + WS + r"+(_\w+_SOURCE|__EXTENSIONS__)\b", re.M)
+PRAGMA_RE = re.compile(r"(?:^" + WS + r"*(?:#|%:)" + WS + r"*pragma\b" + WS
+                       + r"*(\w*)|\b_Pragma\b)", re.M)
+CONDITION_RE = re.compile(
+    r"^" + WS + r"*(?:#|%:)" + WS + r"*(?:if|ifdef|ifndef|elif|elifdef"
+    r"|elifndef)\b(.*)$", re.M)
+NAME_RE = re.compile(r"(?<![\w$])[A-Za-z_$][\w$]*")
+# What a core's conditional may name beside the module's own macros: the
+# language, GCC's attributes, and what has a rule of its own.
+CONDITION_NAMES = ("defined", "__cplusplus", "__GNUC__", "__has_include",
+                   "__has_include_next")
 LANGUAGES = (("C11", "c", "-std=c11"), ("C++17", "c++", "-std=c++17"))
 
 
@@ -642,7 +692,7 @@ def data_problems(root: pathlib.Path = PROTOCOLS) -> list[str]:
 
 def is_driver(path: pathlib.Path, module: pathlib.Path) -> bool:
     """Whether @p path lies in the pin driver folder of @p module."""
-    return DRIVER in path.relative_to(module).parts
+    return path.relative_to(module).parts[0] == DRIVER
 
 
 def sources(module: pathlib.Path) -> list[pathlib.Path]:
@@ -764,6 +814,13 @@ def layout_problems(module: pathlib.Path) -> list[str]:
         problems.append(f"{name}/ has no header under include/")
     if not [p for p in module.rglob("*.c") if not is_driver(p, module)]:
         problems.append(f"{name}/ has no C file outside {DRIVER}/")
+    for path in sorted(module.rglob("*")):
+        rel = path.relative_to(module.parent).as_posix()
+        if path.is_dir() and path.name == DRIVER and path.parent != module:
+            problems.append(f"{rel}/ is a second driver folder")
+        if path.is_file() and path.suffix in UNREAD_SUFFIXES:
+            problems.append(f"{rel} is code the check does not read: C is in "
+                            ".c and .h files")
     if (module / DRIVER).is_dir():
         for suffix, what in ((".pio", "PIO program"), (".c", "C file"),
                              (".h", "header")):
@@ -890,33 +947,101 @@ def header_problems(module: pathlib.Path, cc: str, cxx: str) -> list[str]:
     return problems
 
 
+def core_files(module: pathlib.Path) -> list[pathlib.Path]:
+    """The C files of the core of @p module."""
+    return [path for path in sources(module)
+            if path.suffix == ".c" and not is_driver(path, module)]
+
+
 def core_problems(module: pathlib.Path, cc: str) -> list[str]:
     """Every core C file of @p module that is not strict C11.
 
     The host suite and the firmware compile with the compiler's extensions
-    on; -std=c11 also hides the functions the C library adds to C11.
+    on; -std=c11 also hides the functions the C library adds to C11.  A
+    declaration of the file's own brings such a function back, so the
+    objects' undefined symbols are read as well (symbol_problems()).
     """
-    files = [path for path in sources(module)
-             if path.suffix == ".c" and not is_driver(path, module)]
-    command = [cc, "-std=c11", "-pedantic", *WARNINGS, "-fsyntax-only",
-               "-I", str(module / "include")]
-    # In parallel: about 100 files take over 10s one after the other.
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
-        errors = pool.map(lambda path: compile_error([*command, str(path)]),
-                          files)
-        return [f"{path.relative_to(module.parent).as_posix()} does not "
-                "compile as strict C11: "
-                + error.replace(f"{module.parent}/", "")
-                for path, error in zip(files, errors, strict=True)
-                if error is not None]
+    files = core_files(module)
+    command = [cc, "-std=c11", "-pedantic", *WARNINGS,
+               "-fno-stack-protector", "-I", str(module / "include"), "-c"]
+    with tempfile.TemporaryDirectory(prefix="rcbench-proto-") as tmp:
+        objects = [f"{tmp}/{i}.o" for i in range(len(files))]
+        # In parallel: about 100 files take over 10s one after the other.
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            errors = list(pool.map(
+                lambda path, obj: compile_error([*command, str(path), "-o",
+                                                 obj]), files, objects))
+        problems = [f"{path.relative_to(module.parent).as_posix()} does not "
+                    "compile as strict C11: "
+                    + error.replace(f"{module.parent}/", "")
+                    for path, error in zip(files, errors, strict=True)
+                    if error is not None]
+        return problems or symbol_problems(module, files, objects)
+
+
+def symbol_problems(module: pathlib.Path, files: list[pathlib.Path],
+                    objects: list[str]) -> list[str]:
+    """Every symbol the core's objects need from outside the module.
+
+    One of C_FUNCTIONS and of the C library's own names behind them passes.
+    """
+    needs, defined = [], set()
+    for path, obj in zip(files, objects, strict=True):
+        run = subprocess.run(["nm", "-P", obj], capture_output=True,
+                             text=True, check=True)
+        for line in run.stdout.splitlines():
+            name, kind = line.split()[:2]
+            if kind == "U":
+                needs.append((path, name))
+            elif kind.isupper():
+                defined.add(name)
+    return [f"{path.relative_to(module.parent).as_posix()} needs {name}(), "
+            f"which is neither in {module.name}/ nor a function of C11 the "
+            "check knows (C_FUNCTIONS)"
+            for path, name in needs
+            if name not in defined and name not in C_FUNCTIONS
+            and LIBC_OWN_RE.fullmatch(name) is None]
+
+
+def platform_problems(module: pathlib.Path) -> list[str]:
+    """What ties a core file of @p module to one platform or hides a warning.
+
+    A feature test macro, a pragma other than `#pragma once`, and a
+    conditional on a macro that is not the module's own.
+    """
+    texts = [(path, NEWLINE_RE.sub("\n",
+                                   path.read_bytes().decode("utf-8-sig")))
+             for path in sources(module)
+             if path.suffix != ".pio" and not is_driver(path, module)]
+    own = {name for _, text in texts for name in MACRO_RE.findall(text)}
+    problems = []
+    for path, text in texts:
+        rel = path.relative_to(module.parent).as_posix()
+        found = set()
+        for token_re in SOURCE_TOKEN_RES:
+            _, bare = blank_source(text, token_re)
+            for name in FEATURE_RE.findall(bare):
+                found.add(f"{rel} defines {name}: a feature test macro "
+                          "brings functions outside C11")
+            for word in PRAGMA_RE.findall(bare):
+                if word != "once":
+                    found.add(f"{rel} has the pragma {word or '_Pragma'}: a "
+                              "core file takes no pragma but once")
+            for line in CONDITION_RE.findall(bare):
+                for name in NAME_RE.findall(line):
+                    if name not in own and name not in CONDITION_NAMES:
+                        found.add(f"{rel} has a conditional on {name}: a core "
+                                  "file is the same on every platform")
+        problems += sorted(found)
+    return problems
 
 
 def compilers() -> tuple[str, str]:
     """The C and the C++ compiler on PATH; exits when one is missing."""
     cc = shutil.which("cc") or shutil.which("gcc")
     cxx = shutil.which("c++") or shutil.which("g++")
-    if cc is None or cxx is None:
-        sys.exit("a C and a C++ compiler are required on PATH")
+    if cc is None or cxx is None or shutil.which("nm") is None:
+        sys.exit("a C and a C++ compiler and nm are required on PATH")
     return cc, cxx
 
 
@@ -1002,6 +1127,7 @@ def check(root: pathlib.Path = PROTOCOLS) -> list[str]:
         problems += cmake_problems(module)
         problems += header_problems(module, cc, cxx)
         problems += core_problems(module, cc)
+        problems += platform_problems(module)
     problems += data_problems(root)
     problems += assertion_problems(root, ASSERTED if root == PROTOCOLS
                                    else {})

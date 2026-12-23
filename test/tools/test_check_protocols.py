@@ -460,6 +460,117 @@ def test_a_core_file_that_is_not_strict_c11_is_flagged(tmp_path, monkeypatch,
 
 
 @needs_compilers
+@pytest.mark.parametrize("name", ["strnlen", "strdup", "fopen", "wire_far"])
+def test_a_function_outside_c11_behind_an_own_prototype_is_flagged(tmp_path,
+                                                                   name):
+    """An own prototype compiles; the object still needs the function."""
+    m = module(tmp_path)
+    path = m / "wire_n.c"
+    path.write_text("int %s(const char *s, int n);\n"
+                    "int wire_n(const char *s, int n);\n"
+                    "int wire_n(const char *s, int n) { return %s(s, n); }\n"
+                    % (name, name))
+    if name in ("strnlen", "strdup", "fopen"):
+        # GCC knows the type of these; a prototype of another type warns.
+        real = {"strnlen": "unsigned long strnlen(const char *s, "
+                           "unsigned long n);", "strdup":
+                "char *strdup(const char *s);", "fopen":
+                "void *fopen(const char *a, const char *b);"}[name]
+        args = {"strnlen": "s, 4u", "strdup": "s", "fopen": "s, s"}[name]
+        path.write_text("%s\nint wire_n(const char *s);\n"
+                        "int wire_n(const char *s) { return %s(%s) != 0; }\n"
+                        % (real, name, args))
+    found = cp.core_problems(m, cp.compilers()[0])
+    assert len(found) == 1
+    assert found[0].startswith("wire/wire_n.c ")
+    assert name in found[0]
+
+
+@needs_compilers
+def test_a_c11_function_and_the_modules_own_pass(tmp_path):
+    """The library's functions of C11 and a function of another core file."""
+    m = module(tmp_path)
+    (m / "wire_n.c").write_text(
+        '#include <ctype.h>\n#include <errno.h>\n#include <math.h>\n'
+        '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n'
+        '#include "wire.h"\nint wire_n(char *s);\n'
+        "int wire_n(char *s)\n{ errno = 0; long v = strtol(s, 0, 10); "
+        'snprintf(s, 4u, "%d", isdigit(s[0]) ? 1 : 0); '
+        "return (int)v + errno + (int)sqrtf((float)strlen(s))"
+        " + wire_sum(0, 0); }\n")
+    assert cp.core_problems(m, cp.compilers()[0]) == []
+
+
+@pytest.mark.parametrize("text, said", [
+    ("#define _GNU_SOURCE\n", "defines _GNU_SOURCE"),
+    ("#define _POSIX_C_SOURCE 200809L\n", "defines _POSIX_C_SOURCE"),
+    ("# \\\n define /* x */ _DEFAULT_SOURCE 1\n", "defines _DEFAULT_SOURCE"),
+    ("%:define _XOPEN_SOURCE 700\n", "defines _XOPEN_SOURCE"),
+    ("#define __EXTENSIONS__\n", "defines __EXTENSIONS__"),
+    ('#pragma GCC diagnostic ignored "-Wunused"\n', "pragma GCC"),
+    ('#pragma clang diagnostic push\n', "pragma clang"),
+    ('_Pragma("GCC diagnostic push")\n', "pragma _Pragma"),
+    ("#ifdef ESP_PLATFORM\n#endif\n", "conditional on ESP_PLATFORM"),
+    ("#if defined(__linux__) || 0\n#endif\n", "conditional on __linux__"),
+    ("#if 0\n#elif PICO_RP2350\n#endif\n", "conditional on PICO_RP2350"),
+    ("#ifndef __STRICT_ANSI__\n#endif\n", "conditional on __STRICT_ANSI__")])
+def test_a_platforms_macro_or_a_pragma_in_a_core_is_flagged(tmp_path, text,
+                                                            said):
+    """In a C file and in a header; the driver's files are free of it."""
+    m = module(tmp_path)
+    assert cp.platform_problems(m) == []
+    (m / cp.DRIVER / "wire_pin.c").write_text(text)
+    assert cp.platform_problems(m) == []
+    for name in ("wire.c", "include/wire.h"):
+        path = m / name
+        was = path.read_text()
+        path.write_text(text + was)
+        found = cp.platform_problems(m)
+        path.write_text(was)
+        assert len(found) == 1, name
+        assert found[0].startswith("wire/" + name)
+        assert said in found[0]
+
+
+@pytest.mark.parametrize("text", [
+    "#pragma once\n", "/* #pragma GCC poison */\n",
+    'const char *wire_s = "#define _GNU_SOURCE";\n',
+    "#if defined(__GNUC__) && !defined(__cplusplus)\n#endif\n",
+    "#define WIRE_LONG 1\n#if WIRE_LONG\n#endif\n",
+    "#define WIRE_OP_SOURCE 1\n"])
+def test_a_guard_and_the_modules_own_macros_pass(tmp_path, text):
+    """What a core file may hold of these."""
+    m = module(tmp_path)
+    (m / "wire.c").write_text(text)
+    assert cp.platform_problems(m) == []
+
+
+@pytest.mark.parametrize("name", ["wire_n.C", "wire_n.inc", "src/wire_n.cpp"])
+def test_code_under_an_unread_name_is_flagged(tmp_path, name):
+    """No rule reads such a file, so a module holds none."""
+    m = module(tmp_path)
+    (m / name).parent.mkdir(exist_ok=True)
+    (m / name).write_text("int x;\n")
+    found = cp.layout_problems(m)
+    assert len(found) == 1
+    assert found[0].startswith("wire/%s is code the check does not" % name)
+
+
+@needs_compilers
+def test_a_nested_driver_folder_is_flagged_and_read_as_core(tmp_path):
+    """A second rp2350/ hides no file from the core's rules."""
+    m = module(tmp_path)
+    nested = m / "src" / cp.DRIVER
+    nested.mkdir(parents=True)
+    (nested / "x.c").write_text('#include "hardware/pio.h"\n')
+    assert cp.layout_problems(m) == [
+        "wire/src/rp2350/ is a second driver folder"]
+    assert any("a pico-sdk header belongs in" in line
+               for line in cp.include_problems(m))
+    assert cp.core_problems(m, cp.compilers()[0])
+
+
+@needs_compilers
 def test_a_driver_file_is_not_compiled_without_the_sdk(tmp_path):
     """A C file under rp2350/ includes the pico-sdk and is left out."""
     m = module(tmp_path)

@@ -354,8 +354,14 @@ under `shared/safety` or `shared/outputs` is added or changed.
   is trimmed of spaces and tabs and an empty one is c-sdk, a lone CR is a
   character of its line, and a block ends only at `%}` in column 0 with
   spaces, tabs or CRs after it; that every C file of the core compiles by
-  itself as strict C11, `-std=c11 -pedantic -Wall -Wextra -Werror`, which
-  hides POSIX functions such as `strnlen()`; that
+  itself as strict C11, `-std=c11 -pedantic -Wall -Wextra -Werror`, and
+  its object needs no function but the module's own and the ones of C11 in
+  the tool's `C_FUNCTIONS`, so `strnlen()` fails also behind a declaration of
+  the file's own; that no core file defines a feature test macro
+  (`_GNU_SOURCE`), has a pragma but `#pragma once` or a conditional on a macro
+  other than `__cplusplus`, `__GNUC__` and the module's own (`ESP_PLATFORM`
+  fails); that no code is in a `.C` or `.inc` file or in a second `rp2350/`
+  folder; that
   the `README.md` has a heading with "Interface", a heading with
   "Trademark" in it where it names a brand from the tool's `BRANDS` list,
   and the words "no pin driver" where the module has no `rp2350/` folder,
