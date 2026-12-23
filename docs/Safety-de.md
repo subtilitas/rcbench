@@ -915,7 +915,7 @@ Bluetooth LE (NODE). Beide teilen einen Zustand des Prüfstands
 | Modul ARMED, dann ein lokaler Lauf | das lokale ARM wie immer; das Modul bleibt ARMED |
 | Lokal ARMED, dann ein Lauf, der das Modul braucht | abgelehnt, nichts geschrieben: `ERST DISARM: DAS SERVOMODUL WIRD VOR DEM PRÜFSTAND ARMED` |
 | Ein Lauf mit anderen Rollen des Moduls | das Modul auf SAFE, dann erneut seine Karte mit der Vereinigung der Rollen |
-| DISARM, Ende eines Laufs, Verlassen mit Wechsel auf SAFE | SRV_SAFE und das lokale DISARM im selben Durchlauf des Control-Tasks, dazu AUS für Schiene und Ports, die das ARM eingeschaltet hat. Ein SAFE an das Modul (MODUL SICHER, die Seite SERVOMODUL) schaltet auch den lokalen Prüfstand auf SAFE |
+| DISARM, Ende eines Laufs, Verlassen mit Wechsel auf SAFE | SRV_SAFE und das lokale DISARM im selben Durchlauf des Control-Tasks, dazu AUS für Schiene und Ports, die das ARM eingeschaltet hat. Ein lokales ARM, das nach dem ARMED des Moduls abgelehnt wird, sendet dasselbe SRV_SAFE und AUS. Ein SAFE an das Modul (MODUL SICHER, die Seite SERVOMODUL) schaltet auch den lokalen Prüfstand auf SAFE |
 | STOP, jeder Fehler auf einer der Seiten | der STOP des Panels rastet ein: zuerst SRV_STOP, das STOP-Flag in jedem KEEPALIVE, alle lokalen Ausgänge aus |
 | Schiene und Ports des Laufs | erst eingeschaltet, wenn beide IOmcus ARMED melden, durch das 2s Halten des ARM selbst: nur die Ports des Laufs, nie ein Sollwert über 6000mV. Die Schiene muss unter 3000ms nach der vom Modul bestätigten POWER-EIN-Schreibung RUN mit eingeschalteten Ports melden; 3000ms oder mehr, oder ein EIN ohne Bestätigung binnen 1000ms, ist ein Fehler |
 
@@ -997,8 +997,8 @@ Aktuelle Einschränkungen: Kein Bildschirm fordert ein ARM beider IOmcus
 an, und keiner fordert, dass das ARM Schiene oder Ports des Moduls
 einschaltet. Die Reihenfolge Modul-dann-lokal in einem ARM, die Leistung
 des Laufs durch das ARM und die RUN-Frist sind nur auf dem Host getestet
-(`test_bench_pair`, `test_bench_pair_halts`, `test_srv_pair`). Nicht an
-Hardware gemessen.
+(`test_bench_pair`, `test_bench_pair_halts`, `test_bench_pair_acts`,
+`test_srv_pair`). Nicht an Hardware gemessen.
 
 ## Das rsn9-Konsolen-Image
 

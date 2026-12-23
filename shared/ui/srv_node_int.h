@@ -31,6 +31,31 @@ static inline bool srv_node_bonded_up(const srv_node_t *c)
 }
 
 /**
+ * @brief An OFF in flight (SRV_POWER OFF, SOURCE OFF) failed.  One the node
+ *        refused, an ATT (attribute protocol) error other than the three
+ *        that name a passing shortage, goes no more: the next frame says
+ *        whether its output is still on (srv_node_off_judge()).  Every other
+ *        one is owed again, after SRV_OFF_RETRY_MS unless it timed out.
+ * @param c The controller, wr_op and wr_what those of the write.
+ * @param now_ms The clock.
+ */
+void srv_node_off_failed(srv_node_t *c, uint32_t now_ms);
+
+/**
+ * @brief Whether an OFF owed again waits for its next try.
+ * @param c The controller.  @param now_ms The clock.
+ * @return true under SRV_OFF_RETRY_MS after it failed.
+ */
+bool srv_node_off_waits(srv_node_t *c, uint32_t now_ms);
+
+/**
+ * @brief The first frame after a refused OFF: with the rail or the port still
+ *        on, or the node ARMED after a SOURCE OFF, one error.
+ * @param c The controller, its frame the new one.
+ */
+void srv_node_off_judge(srv_node_t *c);
+
+/**
  * @brief The CMD owed went to the central.
  * @param c The controller.  @param now_ms The clock.
  */

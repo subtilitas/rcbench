@@ -8,6 +8,7 @@
  */
 
 #include "rcnode.h"
+#include "rcnode_int.h"
 
 #include <string.h>
 
@@ -23,12 +24,21 @@ static bool name_char(char ch)
            || ch == '-' || ch == '_' || ch == '.';
 }
 
+size_t rcnode_name_len(const char *s, size_t max)
+{
+    size_t n = 0u;
+    while (n < max && s[n] != '\0') {
+        ++n;
+    }
+    return n;
+}
+
 bool rcnode_uname_ok(const char *s)
 {
     if (s == NULL) {
         return false;
     }
-    const size_t n = strnlen(s, RCNODE_UNAME_MAX + 1u);
+    const size_t n = rcnode_name_len(s, RCNODE_UNAME_MAX + 1u);
     if (n > RCNODE_UNAME_MAX) {
         return false;
     }
