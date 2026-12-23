@@ -343,6 +343,11 @@ void servo_seq_step(servo_seq_t *q, uint32_t now_ms,
         if (q->need.pd_mini && !in->pd_on) {
             d->pd_on = true;
         }
+        if (q->need.on_only) {
+            q->step = (uint8_t)SERVO_SEQ_IDLE;
+            q->done = true;
+            return;
+        }
         q->step     = (uint8_t)SERVO_SEQ_READBACK;
         q->step_ms  = now_ms;
         q->parts_on = false;

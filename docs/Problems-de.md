@@ -353,7 +353,9 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   ein. Bei den 5V der Programmierports beginnt die Zeile mit
   `PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst.`
 - **Warum:** Der Link war 200ms still, zum Beispiel bei einem Neustart des
-  Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird.
+  Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten
+  von EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem Fehler und
+  ohne gehaltenen Programmierport.
 - **Was du tust:**
   1. Drücke STOP. Der Prüfstand bleibt SAFE, und kein Ausgang schaltet ein.
   2. Halte STOP 2s. Das Lösen löscht den Failsafe.

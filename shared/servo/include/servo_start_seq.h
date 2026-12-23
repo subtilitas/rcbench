@@ -131,6 +131,9 @@ typedef struct {
                           SERVO_SEQ_ARMED_MS; a servo node port's run
                           waits for the 2s hold on the node's card
                           (servo_node_run.h, SNR_BENCH_MS)            */
+    bool on_only;   /**< the steps end, done, with the supply's ON asked:
+                         a supply's own hold (on_clear.h).  No read-back,
+                         no ARM, no run                                */
 } servo_seq_need_t;
 
 /** @brief What the bench reads now, each step. */

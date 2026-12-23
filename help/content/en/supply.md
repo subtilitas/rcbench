@@ -89,7 +89,7 @@ OUTPUT ON is a 2s hold, with the fade ARM uses. A release before 2s switches not
 
 The band reports why the output switched off.
 
-The IOmcu refuses an ON while its failsafe is latched: the band shows FAULT 01. The link was silent for 200ms, which a restart of the panel causes. The hold then ends with `Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.` The reset of STOP clears the failsafe and switches nothing on. Then hold OUTPUT ON again.
+After a restart of the panel the band shows FAULT 01: the link was silent for 200ms and the IOmcu latched its failsafe. The 2s hold of OUTPUT ON or PROG 5V ON clears it first and then switches on. It needs the bench SAFE, FAULT 01 as the only fault and no programming port held. Otherwise the hold ends with `Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.` The reset of STOP clears the failsafe and switches nothing on. Then hold OUTPUT ON again.
 
 With FAULT 10 the IOmcu receives no heartbeat: a stop button is pressed or the wire is open. The hold ends with `Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and heartbeat wire.` STOP does not clear this.
 

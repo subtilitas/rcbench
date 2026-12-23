@@ -2645,7 +2645,8 @@ TEST_CASE(a_power_cycle_with_a_pd_mini_is_run_by_the_port)
     CHECK_EQ(kst_port_pin_mask(&g_port), 1u << CH);
     CHECK_EQ(kst_port_quiet_mask(&g_port), 1u << CH);
 
-    /* Nothing is taken on the way, and a stop changes nothing. */
+    /* Nothing is taken on the way, and a stop changes nothing.  A lost
+     * heartbeat takes the ON: test_kst_port_cut.c. */
     CHECK_EQ(cmd(LINK_KST_OP_ENTER, CH, 0, 0), 0);
     CHECK_EQ(refusal(), LINK_KST_REF_BUSY);
     CHECK_EQ(cmd(LINK_KST_OP_POWER_CYCLED, CH, 0, 0), 0);
@@ -2653,7 +2654,7 @@ TEST_CASE(a_power_cycle_with_a_pd_mini_is_run_by_the_port)
     CHECK_EQ(cmd(LINK_KST_OP_REBOOT, CH, 0, 0), 0);
     CHECK_EQ(refusal(), LINK_KST_REF_BUSY);
     tick_as(true, true);
-    tick_as(false, false);
+    tick();
     CHECK_EQ(state(), LINK_KST_RAIL_OFF);
 
     /* The off time counts from the reading, LAG_MS after the command. */

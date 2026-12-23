@@ -49,6 +49,36 @@ static bool page_has(const char *s)
     return false;
 }
 
+/* An UNSAFE of the node's IOmcu names ARM on the node, in both languages and
+ * whatever the band shows of this bench's own IOmcu: STOP's reset does not
+ * reach the node. */
+TEST_CASE(an_unsafe_refusal_names_the_nodes_way_out)
+{
+    static const uint16_t k_faults[] = {
+        0u, LINK_FAULT_LINK_SILENT, LINK_FAULT_HEARTBEAT };
+    const kst_prog_msg_t m = {
+        .id = (uint8_t)(KST_PROG_MSG_REF + LINK_KST_REF_UNSAFE) };
+    char t[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
+
+    fresh();
+    on_node(0u, 5000u, RIO_PROG_OK);
+    ui_bench_status_t b = *ui_router_status();
+    for (int l = 0; l < 2; ++l) {
+        ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+        for (size_t i = 0; i < sizeof(k_faults) / sizeof(k_faults[0]); ++i) {
+            b.faults = k_faults[i];
+            ui_router_set_status(&b);
+            CHECK(kst_panel_message_lines(&m, t) >= 1);
+            CHECK_STR_EQ(t[0], TR(KP_R_UNSAFE_NODE));
+            CHECK(strstr(t[0], "ARM") != NULL);
+            CHECK(strstr(t[0], "STOP") == NULL);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+    b.faults = 0u;
+    ui_router_set_status(&b);
+}
+
 /* A reason refuses CONNECT: no ENTER, the port stays in PWM. */
 TEST_CASE(connect_on_a_refused_node_port_sends_nothing)
 {
@@ -457,6 +487,7 @@ TEST_CASE(a_stopped_cycle_names_its_supply)
 
 int main(void)
 {
+    RUN(an_unsafe_refusal_names_the_nodes_way_out);
     RUN(connect_on_a_refused_node_port_sends_nothing);
     RUN(the_ask_page_holds_connect_back_until_its_hold);
     RUN(the_ask_page_without_a_set_point_and_a_late_reason);

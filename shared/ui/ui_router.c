@@ -16,6 +16,7 @@
 
 #include "iomcu_screen.h"
 #include "link_pages.h"
+#include "on_clear.h"
 #include "servo_screen.h"
 #include "settings.h"
 #include "settings_screen.h"
@@ -175,6 +176,7 @@ void ui_router_init(void)
     if (scr != NULL && scr->enter != NULL) {
         scr->enter();
     }
+    on_clear_reset();
     ui_shot_reset();
     shot_hold_reset();
     stop_hold_reset();
@@ -463,6 +465,7 @@ void ui_router_tick(float dt_s)
     if (scr != NULL && scr->tick != NULL) {
         scr->tick(dt_s);
     }
+    on_clear_tick(dt_s);    /* after the hold that asks */
 }
 
 void ui_router_set_status(const ui_bench_status_t *status)

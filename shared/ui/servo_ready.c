@@ -33,6 +33,8 @@
 #include "settings.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
+#include "start_clear.h"
+#include "supply_refusal.h"
 #include "supply_screen.h"
 #include "ui_footer.h"
 #include "ui_screen.h"
@@ -1005,8 +1007,9 @@ static void name_failure(const char *refused)
         /* The words the control task gives the IOmcu's refusal of the
          * supply's ON (supply_link_on_ended()). */
         snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), "%s",
-                 far_line_out() ? TR(ALERT_SUPPLY_REFUSED_BEAT)
-                                : TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
+                 supply_refusal_pd(far_line_out()
+                                       ? SUPPLY_LINK_SAY_HEARTBEAT
+                                       : SUPPLY_LINK_SAY_FAILSAFE));
         s.rdy.fail = s.rdy.fail_buf;
         ui_router_set_alert(s.rdy.fail);
         s.rdy.fail_alert = ui_router_alert_number();
@@ -1083,6 +1086,7 @@ static void apply(const servo_seq_do_t *d, const char *refused)
     }
     if (d->all_off) {
         s.rdy.clear_owed = false;
+        start_clear_withdraw();     /* one still queued is not written */
         svs_all_off();
         name_failure(refused);
     }
@@ -1222,6 +1226,7 @@ void svs_seq_end(servo_test_abort_t why)
     s.rdy.stop_why = (uint8_t)why;
     servo_seq_abort(&s.rdy.seq, SERVO_SEQ_WHY_STOP, &d);
     s.rdy.clear_owed = false;
+    start_clear_withdraw();
     if (why == SERVO_TEST_AB_LEFT) {
         /* The leave switches the outputs itself: SAFE, and the ports' 5V
          * kept for another SERVO screen. */

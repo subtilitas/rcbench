@@ -44,6 +44,7 @@
 #include "servo_link.h"
 #include "servo_source.h"
 #include "settings.h"
+#include "start_clear.h"
 #include "supply.h"
 #include "supply_link.h"
 #include "telemetry_sim.h"
@@ -721,47 +722,56 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
 }
 
 /**
- * @brief Whether a CLEAR asked by ARM + START still means what it meant:
- *        no stop, disarm or STOP reset since it was asked, no pressed STOP
- *        standing and no programmer holding a port.
- * @param pc the CLEAR as queued
- * @return true while it may be written
+ * @brief The bench as a start step's CLEAR finds it now (start_clear.h).
+ * @param pc      the CLEAR as queued
+ * @param link_up whether the link is up
+ * @return the bench
  */
-static bool clear_still_current(const panel_cmd_t *pc)
+static start_clear_t clear_bench(const panel_cmd_t *pc, bool link_up)
 {
-    return pc->stops == arming_stop_count(&s_arm)
-           && pc->lets_go == atomic_load(&s_lets_go)
-           && pc->resets == atomic_load(&s_stop_resets)
-           && !arming_held(&s_arm) && !s_prog_taken;
+    const start_clear_t c = {
+        .asked = { pc->stops, pc->lets_go, pc->resets, pc->clear_withdrawn },
+        .now = { arming_stop_count(&s_arm), atomic_load(&s_lets_go),
+                 atomic_load(&s_stop_resets), start_clear_withdrawn() },
+        .touch = arm_watch_take_ok(pc->loss_gen, atomic_load(&s_loss_gen),
+                                   s_tq_tx.lost_notice, pc->consumed_seq),
+        .link_up = link_up,
+        .held = arming_held(&s_arm),
+        .port = s_prog_taken,
+        .armed = outputs_armed(&s_out),
+        .alone = pc->clear_alone,
+    };
+    return c;
 }
 
 /**
- * @brief ARM + START's FAILSAFE CLEAR (servo_start_seq.h): CLEAR written once
- *        while SAFE, the same write as ARM's own CLEAR (ARMING_HS_GO), so it
- *        lifts what that lifts -- the IOmcu's link failsafe and its arm latch
- *        (link_dev_clear_failsafe()) -- and nothing more.  It arms nothing:
- *        ARM stays 0 and each output still needs its own ON or ARM.  Not
- *        without a link, not while a pressed STOP stands or a programmer
- *        holds a port (an ARM is refused then too), and not while the IOmcu
- *        distrusts the heartbeat: ARM writes its CLEAR only once the line is
- *        trusted, and a CLEAR does not lift FAULT 10.  STATUS is read
- *        straight after, so the screens see the failsafe go within a frame
- *        rather than at the next 500ms read.  A CLEAR not written leaves the
- *        steps to fail at SERVO_SEQ_CLEAR_MS (500ms).
+ * @brief A start step's FAILSAFE CLEAR (servo_start_seq.h), ARM + START's or
+ *        a supply's own ON's (on_clear.h): CLEAR written once while SAFE,
+ *        the write of ARM's own CLEAR (ARMING_HS_GO), so it lifts what that
+ *        lifts and nothing more.  It arms nothing: ARM stays 0 and each
+ *        output still needs its own ON or ARM.  When it may go is
+ *        start_clear_open()'s and start_clear_go()'s.  STATUS is read before
+ *        it, for the faults as they are now, and straight after, so the
+ *        screens see the failsafe go within a frame rather than at the next
+ *        500ms read.  A CLEAR not written leaves the steps to fail at
+ *        SERVO_SEQ_CLEAR_MS (500ms).
  * @param pc      the CLEAR as queued, with the counts it was asked under
  * @param link_up whether the link is up
  */
 static void apply_clear_cmd(const panel_cmd_t *pc, bool link_up)
 {
-    if (!link_up || !clear_still_current(pc)) {
+    start_clear_t c = clear_bench(pc, link_up);
+    if (!start_clear_open(&c)) {
         return;
     }
     bool answered = false;
-    const bool trusted = far_line_trusted(&answered, NULL);
+    uint16_t faults = (uint16_t)LINK_FAULT_HEARTBEAT;
+    (void)far_line_trusted(&answered, &faults);
     /* The STATUS exchange can wait up to LINK_HOST_TIMEOUT_MS (1000ms) and
      * the pump inside it applies a STOP: asked again before the write, as
      * ARM's handshake asks before each of its writes. */
-    if (trusted && clear_still_current(pc)) {
+    c = clear_bench(pc, link_up);
+    if (start_clear_go(&c, answered, faults)) {
         link_msg_t ack = { 0 };
         (void)control_clear_failsafe(&ack);
     }
