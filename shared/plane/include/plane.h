@@ -77,6 +77,7 @@
 
 #include "servo_id.h"
 #include "servo_name.h"
+#include "servo_range.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -100,17 +101,19 @@ extern "C" {
 /** @brief Bytes of a node's name of up to 23 characters and its
  *         terminator. */
 #define PLANE_NODE_NAME_SIZE 24u
-/** @brief The smallest throw, 0.1°. */
-#define PLANE_THROW_MIN_DDEG 1u
+/** @brief The smallest throw, 0.1°: 0.5°, RUDDER AUTO's. */
+#define PLANE_THROW_MIN_DDEG SERVO_RANGE_THROW_MIN_DDEG
 /** @brief The largest throw, 0.1°: 90.0°. */
-#define PLANE_THROW_MAX_DDEG 900u
+#define PLANE_THROW_MAX_DDEG SERVO_RANGE_THROW_MAX_DDEG
 
-/** @brief A servo's supply, 0.1V: 4.8V to 8.4V, the range of the setting for
- *         a programming port's voltage (SET_SERVO_PROG_V). */
+/** @brief A servo's supply, 0.1V: 4.8V to 8.4V, of which TEST's steps are
+ *         taken: 4.8V, 6.0V, 7.4V and 8.4V (servo_range_step_ok()). */
 #define PLANE_SUPPLY_MIN_DV 48u
 #define PLANE_SUPPLY_MAX_DV 84u   /**< 8.4V */
-/** @brief The longest surface, mm, as SET_RUDDER_LEN_MM's. */
-#define PLANE_LENGTH_MAX_MM 500u
+/** @brief The shortest surface with a length, mm, as RUDDER AUTO's. */
+#define PLANE_LENGTH_MIN_MM SERVO_RANGE_LENGTH_MIN_MM
+/** @brief The longest surface, mm. */
+#define PLANE_LENGTH_MAX_MM SERVO_RANGE_LENGTH_MAX_MM
 /** @brief Bytes of a position's free name of up to 23 bytes and its
  *         terminator. */
 #define PLANE_POS_NAME_SIZE 24u
@@ -352,7 +355,7 @@ typedef struct {
     uint8_t  tol_ddeg;      /**< TOLERANCE, 0.1°, SERVO_RAUTO_TOL_MIN_DDEG
                                  (0.1°) to _MAX_DDEG (5.0°)              */
     uint16_t length_mm;     /**< the surface's length from the hinge to the
-                                 trailing edge, mm, 1 to
+                                 trailing edge, mm, PLANE_LENGTH_MIN_MM to
                                  PLANE_LENGTH_MAX_MM; 0 for no mm in the
                                  report                                  */
 } plane_goals_t;
@@ -709,8 +712,8 @@ plane_move_t plane_move_check(const plane_t *p, plane_key_t key, uint8_t axis,
  * @brief Give a position's servo a supply of its own.  Its result stays.
  * @param p   The plane.
  * @param key The position.
- * @param dv  0.1V, PLANE_SUPPLY_MIN_DV to _MAX_DV; 0 for the bench's
- *            setting.
+ * @param dv  0.1V, one of TEST's steps: 48, 60, 74 or 84; 0 for the
+ *            bench's setting.
  * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_POSITION, PLANE_ERR_SUPPLY or
  *         PLANE_ERR_NO_SERVO.
  */

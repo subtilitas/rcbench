@@ -584,8 +584,10 @@ plane_err_t plane_goals_check(const plane_goals_t *g)
     if (!servo_rauto_goals_ok(deg, g->tol_ddeg)) {
         return PLANE_ERR_THROW_SMALL;
     }
-    return (g->length_mm <= PLANE_LENGTH_MAX_MM) ? PLANE_OK
-                                                 : PLANE_ERR_LENGTH;
+    return (g->length_mm == 0u
+            || (g->length_mm >= PLANE_LENGTH_MIN_MM
+                && g->length_mm <= PLANE_LENGTH_MAX_MM))
+               ? PLANE_OK : PLANE_ERR_LENGTH;
 }
 
 plane_err_t plane_set_goals(plane_t *p, plane_group_t group,
@@ -700,7 +702,7 @@ plane_err_t plane_set_supply(plane_t *p, plane_key_t key, unsigned dv)
     if (e != PLANE_OK) {
         return e;
     }
-    if (dv != 0u && (dv < PLANE_SUPPLY_MIN_DV || dv > PLANE_SUPPLY_MAX_DV)) {
+    if (dv != 0u && !servo_range_step_ok(100u * dv)) {
         return PLANE_ERR_SUPPLY;
     }
     if (dv != 0u && p->pos[key].servo[0] == '\0') {

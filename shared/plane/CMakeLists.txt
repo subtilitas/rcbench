@@ -8,11 +8,11 @@ set(SRCS plane.c plane_file.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
-                           REQUIRES logfile files
-                           PRIV_REQUIRES servo bleuart)
+                           REQUIRES logfile files servo
+                           PRIV_REQUIRES bleuart)
 else()
     add_library(rcbench_plane STATIC ${SRCS})
     target_include_directories(rcbench_plane PUBLIC include)
     target_link_libraries(rcbench_plane PUBLIC rcbench_logfile rcbench_files
-                          PRIVATE rcbench_servo rcbench_bleuart)
+                          rcbench_servo PRIVATE rcbench_bleuart)
 endif()
