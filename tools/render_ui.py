@@ -1360,6 +1360,7 @@ FIT_ONLY = {
     "plane-heli": (None, "plane", "dark"),
     "plane-motor": (None, "plane", "dark"),
     "plane-full": (None, "plane", "dark"),
+    "plane-full-name": (None, "plane", "dark"),
     "plane-table": (None, "plane", "dark"),
     "plane-new-name": (None, "plane", "dark"),
     "plane-new-target": (None, "plane", "dark"),
