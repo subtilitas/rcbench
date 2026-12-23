@@ -27,8 +27,6 @@ bool pb_on_node(void)
 
 const char *pb_node_why(void)
 {
-    static char line[128];
-    const plane_t *p = plane_ctl_plane();
     if (!pb_on_node()) {
         return NULL;
     }
@@ -36,6 +34,8 @@ const char *pb_node_why(void)
         return TR(PB_NODE_OFF);
     }
     if (pl_other_node()) {
+        static char line[128];
+        const plane_t *p = plane_ctl_plane();
         (void)snprintf(line, sizeof(line), TR(PB_NODE_OTHER),
                        (p->node_name[0] != '\0') ? p->node_name
                                                  : p->node_addr,

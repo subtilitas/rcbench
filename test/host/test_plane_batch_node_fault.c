@@ -97,7 +97,7 @@ TEST_CASE(any_fault_switches_off_and_gives_the_port_back)
                        (unsigned)lat, centering ? "centering" : "running",
                        (int)kind);
         const bool goes_on = f == F_ANGLE && !measures();
-        const plane_key_t key = pb.b.key;
+        const plane_key_t struck = pb.b.key;
         const bool ending = pb.st.state == SERVO_RUN_ST_ENDING;
         strike(f);
         if (goes_on) {
@@ -119,7 +119,7 @@ TEST_CASE(any_fault_switches_off_and_gives_the_port_back)
         if (f == F_LEAVE) {
             CHECK_EQ(pb.b.step, PLANE_STEP_NONE);
             scr->enter();
-        } else if (!goes_on && !ending && pb.b.centered[key] && centering) {
+        } else if (!goes_on && !ending && pb.b.centered[struck] && centering) {
             T_FAIL("%s: it counts as centered", when);
         }
         bn_down();
@@ -200,9 +200,11 @@ TEST_CASE(the_hold_on_the_node_shows_while_it_asks)
         CHECK(bn_ready());
         CHECK(servo_run_node_card());
         v.f.flags |= RCNODE_SF_RUN_FREE;
+        push();
         CHECK_EQ(servo_run_node_card(), test != 0);
         v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
         v.f.flags |= RCNODE_SF_BONDED | RCNODE_SF_APP_MODE;
+        push();
         CHECK_EQ(servo_run_node_card(), test == 0);
         bn_down();
     }
@@ -236,6 +238,7 @@ TEST_CASE(another_node_is_never_driven_silently)
     settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:12 P");
     bn_ms(200u);
     CHECK(!pb_ready());
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 0);    /* none of it asked */
     bn_hold();
     CHECK(!pb_driven());
     CHECK_EQ(np.ons, 0u);

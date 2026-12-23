@@ -61,6 +61,7 @@ size_t snp_note_put(const snp_note_t *note, uint8_t buf[SNP_NOTE_MAX])
     _Static_assert(4u + 4u + RNODE_ADDR_MAX
                        + RIO_BIND_BLKS * (3u + 4u * RIO_BIND_BLK_REGS) + 2u
                        + 2u <= SNP_NOTE_MAX, "a full note fits");
+    memset(buf, 0, SNP_NOTE_MAX);
     uint8_t *b = buf;
     *b++ = NOTE_MAGIC;
     *b++ = NOTE_FORM;

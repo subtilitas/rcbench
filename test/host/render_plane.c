@@ -236,6 +236,11 @@ static const char *file_plane(plane_t *p)
                    (end != NULL && end > from) ? from : "Plane");
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t have = plane_list(p, keys);
+    p->run = (uint8_t)PLANE_RUN_NONE;   /* the poses start their own batch */
+    p->batch = 0u;
+    for (size_t i = 0u; i < have; ++i) {
+        (void)plane_set_result(p, keys[i], PLANE_OPEN, "");
+    }
     size_t to = 0u;
     s_map.on = true;
     for (size_t i = 0u; i < 6u; ++i) {
