@@ -253,6 +253,24 @@ bool node_board_power_msg(void);
  *         node_board_start(), before any role or task uses it.
  *  @return the bus; NULL when it did not open */
 i2c_master_bus_handle_t node_board_i2c(void);
+
+/** @brief Take the shared I2C bus: a reset of the bus and the reads of the
+ *         touch controller and the IMU, one at a time.  The driver's own
+ *         lock does not cover i2c_master_bus_reset(). */
+void node_board_i2c_take(void);
+
+/** @brief Give the shared I2C bus back (node_board_i2c_take()). */
+void node_board_i2c_give(void);
+#else
+/** @brief No shared bus: each task has its own. */
+static inline void node_board_i2c_take(void)
+{
+}
+
+/** @brief No shared bus: nothing to give back. */
+static inline void node_board_i2c_give(void)
+{
+}
 #endif
 
 /** @brief Take the display: its frame and its bus, one task at a time.

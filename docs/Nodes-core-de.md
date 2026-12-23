@@ -76,7 +76,7 @@ reserviert.
 | Untersystem | Hardware-Hälfte (`firmware/nodecore`) | Hälfte in reinem C | Host-Test |
 | --- | --- | --- | --- |
 | Display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c`, `st7789.c` | keine; die Gesichter zeichnen `shared/gfx` und `shared/dial` | die Suiten der Gesichter |
-| Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c` | `test_ft5x06`, `test_cst816` |
+| Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold` |
 | Strom | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | Speicher und Konsole | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet |
@@ -111,6 +111,13 @@ liest den ersten Punkt. Der Aufrufer setzt den Baustein zurück und bildet
 seine Koordinaten auf den Bildschirm ab. Die Registerdecoder sind reines C:
 `ft5x06.c` liest den FT6336G und den FT3267 (dieselben Register),
 `cst816.c` den CST816S und den CST816T.
+
+`nc_touch_poll()` unterscheidet eine fehlgeschlagene Lesung von keinem
+Finger. Der 1.85 und der 1.69 nutzen es mit `touch_hold.c`: Eine
+fehlgeschlagene Lesung behält den letzten Zustand des Fingers für bis zu 3
+Lesungen (60ms), die nächste beendet den Finger ohne Antippen. Für
+`nc_touch_read()`, das der ES3C28P und die Dials nutzen, ist eine
+fehlgeschlagene Lesung kein Finger.
 
 ### Strom
 

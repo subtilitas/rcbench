@@ -69,7 +69,7 @@ kind 7 are reserved for the
 | Subsystem | Hardware half (`firmware/nodecore`) | Pure C half | Host test |
 | --- | --- | --- | --- |
 | display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c`, `st7789.c` | none; the faces are drawn by `shared/gfx` and `shared/dial` | the faces' own suites |
-| touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c` | `test_ft5x06`, `test_cst816` |
+| touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold` |
 | power | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | store and console | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | none | `test_rcnode_golden`, `test_dialknob_golden` hold the bytes it advertises |
@@ -100,6 +100,12 @@ circuit) bus the caller owns and probes it; `nc_touch_read()` reads the
 first point. The caller resets the part and maps its coordinates to the
 screen. The register decoders are pure C: `ft5x06.c` reads the FT6336G and
 the FT3267 (the same registers), `cst816.c` the CST816S and CST816T.
+
+`nc_touch_poll()` tells a failed read from no finger. The 1.85 and the 1.69
+use it with `touch_hold.c`: a failed read keeps the finger's last state for
+up to 3 reads (60ms), and the next one ends the finger without a tap.
+`nc_touch_read()`, which the ES3C28P and the Dials use, reads a failed read
+as no finger.
 
 ### Power
 

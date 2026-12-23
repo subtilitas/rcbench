@@ -54,6 +54,8 @@ static gfx_color_t *s_fb;
 static SemaphoreHandle_t s_lcd;
 /** @brief The board's one I2C bus. */
 static i2c_master_bus_handle_t s_bus;
+/** @brief One task at a time across a reset of the bus. */
+static SemaphoreHandle_t s_i2c;
 
 void node_board_hold(void)
 {
@@ -74,6 +76,20 @@ uint16_t *node_board_frame(void)
 i2c_master_bus_handle_t node_board_i2c(void)
 {
     return s_bus;
+}
+
+void node_board_i2c_take(void)
+{
+    if (s_i2c != NULL) {
+        (void)xSemaphoreTake(s_i2c, portMAX_DELAY);
+    }
+}
+
+void node_board_i2c_give(void)
+{
+    if (s_i2c != NULL) {
+        (void)xSemaphoreGive(s_i2c);
+    }
 }
 
 void node_board_lcd_take(void)
@@ -126,6 +142,7 @@ static void touch_reset(void)
 
 void node_board_start(void)
 {
+    s_i2c = xSemaphoreCreateMutex();
     const bool bus = bus_open();
     touch_reset();
     s_lcd = xSemaphoreCreateMutex();

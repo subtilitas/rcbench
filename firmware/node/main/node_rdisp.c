@@ -42,6 +42,8 @@
  *
  * The CST816's coordinates are taken as the display's, 0 to 359 on each
  * axis, unturned; that they match the glass has not run on hardware.
+ * A read that fails keeps the finger's last state for up to 3 reads, 60ms;
+ * the next one ends the finger without a tap (touch_hold.h).
  * Its auto sleep is switched off at the start (register 0xFE = 1), so a
  * poll always finds it awake.  Its interrupt line (IO4) is not used.
  *
@@ -158,6 +160,7 @@ static bool           s_drawn;        /**< s_shown is in the frame */
 static uint16_t       s_down;         /**< the target drawn pressed */
 static bool           s_press_went;   /**< the last step sent a pressed
                                            look alone (nui_dirty_tick()) */
+static touch_hold_t   s_finger;       /**< the finger over failed reads */
 static nui_touch_t    s_touch;        /**< the finger's gesture */
 static face_t         s_nrf;          /**< the faces' state */
 static gfx_canvas_t   s_canvas;       /**< the canvas over the frame */
@@ -282,16 +285,19 @@ static bool touch_init(void)
 
 /**
  * @brief One read of the first touch point in the display's frame.
- * @param x receives the column
- * @param y receives the row
- * @return true when a finger is on the glass
+ * @param x receives the column with TOUCH_RD_FINGER
+ * @param y receives the row with TOUCH_RD_FINGER
+ * @return TOUCH_RD_FINGER, TOUCH_RD_NONE or TOUCH_RD_FAILED
  */
-static bool touch_read(int *x, int *y)
+static touch_rd_t touch_read(int *x, int *y)
 {
     uint16_t tx;
     uint16_t ty;
-    if (!nc_touch_read(&tx, &ty)) {
-        return false;
+    node_board_i2c_take();
+    const touch_rd_t rd = nc_touch_poll(&tx, &ty);
+    node_board_i2c_give();
+    if (rd != TOUCH_RD_FINGER) {
+        return rd;
     }
 #if CONFIG_RCNODE_BOARD_WS169
     /* The controller counts on the portrait glass; the frame is turned. */
@@ -307,7 +313,7 @@ static bool touch_read(int *x, int *y)
     *x = tx < NC_LCD_SIZE ? (int)tx : NC_LCD_SIZE - 1;
     *y = ty < NC_LCD_SIZE ? (int)ty : NC_LCD_SIZE - 1;
 #endif
-    return true;
+    return rd;
 }
 
 /** @brief The highest and lowest and the run start again. */
@@ -555,7 +561,12 @@ static void input_step(uint32_t now)
     int x = 0;
     int y = 0;
     nui_ev_t ev;
-    const bool down = touch_read(&x, &y);
+    const touch_rd_t rd = touch_read(&x, &y);
+    const touch_hold_ev_t held = touch_hold_step(&s_finger, rd, &x, &y);
+    const bool down = held == TOUCH_HOLD_DOWN;
+    if (held == TOUCH_HOLD_LOST) {
+        nui_touch_init(&s_touch);   /* the reads fail on: no tap */
+    }
     nui_touch_step(&s_touch, &s_shown, down, x, y, now, &ev);
     node_ws185_touch(down, 0);   /* activity */
     if (node_board_power_msg()) {
@@ -614,6 +625,7 @@ static void disp_task(void *arg)
         return;
     }
     gfx_canvas_init(&s_canvas, fb, NC_LCD_W, NC_LCD_H, 0);
+    touch_hold_init(&s_finger);
     nui_touch_init(&s_touch);
     nst_vals_t v;
     node_set_vals(&v);
@@ -629,7 +641,10 @@ static void disp_task(void *arg)
         face_aset(&s_nrf, &a);
     }
     show(now, node_ble_linked());
-    if (!touch_init()) {
+    node_board_i2c_take();
+    const bool touch = touch_init();
+    node_board_i2c_give();
+    if (!touch) {
         ESP_LOGW(TAG, "no touch: the faces show, SETUP cannot open");
     }
     TickType_t wake = xTaskGetTickCount();
