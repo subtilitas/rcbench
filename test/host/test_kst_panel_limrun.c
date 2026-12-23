@@ -943,7 +943,7 @@ TEST_CASE(servo_pulses_is_not_offered_for_a_pwm_pin)
  * servo as the run found it. */
 TEST_CASE(a_limit_run_ended_in_a_session_offers_restore)
 {
-    for (int how = 0; how < 2; ++how) {
+    for (int how = 0; how < 3; ++how) {
         bool wrote = false, back = false, again = false;
 
         lr_fresh(false);
@@ -964,7 +964,7 @@ TEST_CASE(a_limit_run_ended_in_a_session_offers_restore)
             }
         }
         CHECK(again);
-        if (how == 0) {
+        if (how != 1) {
             rig_stop(true);
             servo_screen_cancel_arm();
         } else {
@@ -979,10 +979,13 @@ TEST_CASE(a_limit_run_ended_in_a_session_offers_restore)
         CHECK(strstr(lr.report, "ABORTED") != NULL
               || strstr(lr.report, "FAIL") != NULL);
         CHECK(strstr(lr.report, "RESTORE") != NULL);
+        if (how == 2) {
+            lr_ms(KST_PROG_LET_GO_MS + 5000u);     /* a STOP held for longer */
+        }
         rig_stop(false);
         g_rig.cut = false;
         CHECK(rig_settle());
-        if (how == 0) {
+        if (how != 1) {
             /* The port is back; CONNECT on KST, and RESTORE is offered. */
             lr_ms(3000u);
             CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
