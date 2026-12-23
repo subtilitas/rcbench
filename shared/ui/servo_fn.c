@@ -29,6 +29,7 @@
 /* Last: the layout macros of the headers it includes have short names
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 
 /* ------------------------------------------------------------ the map */
 
@@ -181,6 +182,7 @@ static bool fn_covered(void)
 #define FN_ENTER(name, fn)                                                   \
     static void name(void)                                                   \
     {                                                                        \
+        svs_run_entered();                                                   \
         servo_screen_show_fn(fn);                                            \
         svs_enter();                                                         \
     }

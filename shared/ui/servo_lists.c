@@ -62,6 +62,7 @@
 /* Last: the layout macros of the headers it includes have short names
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 
 /* -------------------------------------------------- the profile's rows */
 
@@ -732,6 +733,10 @@ bool svs_press_held(void)
 
 const char *svs_list_bench_why(void)
 {
+    /* A run's own profile stands until the person's is back. */
+    if (svs_run_giving()) {
+        return ui_servo_str(SERVO_STR_START_BUSY);
+    }
     /* A session that holds its port owns its settings: HITEC's SERIES and
      * KST's EXPERT MODE are the programmer's until LEAVE. */
     if (prog_holds()) {

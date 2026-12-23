@@ -50,6 +50,7 @@
  * included after it may meet. */
 #include "servo_screen_core_int.h"
 #include "servo_node_ready.h"
+#include "servo_run_int.h"
 
 /* ------------------------------------------------------------ the checks */
 
@@ -71,6 +72,9 @@ enum {
     LK_PROG,        /**< the programmer, and the supply it switches    */
     LK_PD_5V,       /**< the PD mini's caps leave out the run's 5.0V
                          (servo_run_supply.c)                           */
+    LK_WRITE,       /**< a configuration (servo_run.h) that programs, and
+                         no supply the bench switches for it; the screen
+                         searches only and says so                      */
     LK_HINGE,       /**< the angle node's hinge too steep              */
     LK_COUNT        /**< the count                                     */
 };
@@ -84,19 +88,15 @@ typedef struct {
 /** @brief The one instance. */
 static lk_hitec_t s_hitec;
 
-/** @brief Whether the PD mini answers with its output on.
- *  @return true then */
-static bool pd_output_on(void)
+_Static_assert(LK_COUNT < (int)SERVO_RUN_WHY_MAX,
+               "servo_run_blocked() holds every check and the target's");
+
+int lim_checks(void)
 {
-    return s.have_sup && s.sup.online && s.sup.output;
+    return LK_COUNT;
 }
 
-/**
- * @brief Check @p k: why a run cannot start now on its account.
- * @param k the check
- * @return the text; NULL when the check is met
- */
-static const char *check(int k)
+const char *lim_check(int k)
 {
     if (nr_on()) {
         /* A node port: no carrier, PD mini or PORT PWM; the port, the
@@ -185,6 +185,9 @@ static const char *check(int k)
         return lim_reads() ? lim_prog_why() : NULL;
     case LK_PD_5V:
         return rsup_why();
+    case LK_WRITE:
+        return (servo_run_own() && (s.lim_prog || s.lim_pulses))
+                   ? lim_write_why() : NULL;
     case LK_HINGE:
         /* ANGLE SOURCE NODE with the hinge of NODE AXIS too steep. */
         return angle_node_hold_why(false);
@@ -196,13 +199,7 @@ static const char *check(int k)
 /* Why a limit run cannot start now, before any hold, or NULL. */
 const char *lim_blocked(void)
 {
-    for (int k = 0; k < LK_COUNT; ++k) {
-        const char *why = check(k);
-        if (why != NULL) {
-            return why;
-        }
-    }
-    return NULL;
+    return svs_gate_first(SERVO_RUN_LIMIT);
 }
 
 bool lim_hitec_nums(const char *why, unsigned v[2])
@@ -297,19 +294,12 @@ rdy_kind_t lim_kind_of(const char *why)
     }
 }
 
-/** @brief Whether the bench is SAFE and nothing arms it: the steps the
- *         hold switches are taken only then. */
-static bool safe_now(void)
-{
-    return !s.gate.armed && !s.gate.arm_asked && !bench_arming();
-}
-
 bool lim_seq_fixes(const char *why)
 {
     if (rauto_seq_fixes(why)) {
         return true;
     }
-    if (why == NULL || why != TR(SV_LIM_RAIL_LOW) || !safe_now()) {
+    if (why == NULL || why != TR(SV_LIM_RAIL_LOW) || !svs_bench_safe()) {
         return false;
     }
     /* A dead rail the hold's supply feeds: the read-back waits for a
@@ -318,29 +308,17 @@ bool lim_seq_fixes(const char *why)
         return !prog5v_box_on() && prog5v_box_live();
     }
     /* START sets the PD mini to 5.0V before the steps switch it on. */
-    return lim_pd_feeds() && !pd_output_on();
+    return lim_pd_feeds() && !svs_pd_output_on();
 }
 
 const char *lim_hold_blocked(limrun_row_t *row)
 {
-    /* A node target: refused, never a local output instead. */
-    const char *node = servo_arm_refusal();
-    if (node != NULL) {
-        if (row != NULL) {
-            *row = LRR_PORT;
-        }
-        return node;
+    int r = (int)LRR_COUNT;
+    const char *why = svs_gate_hold(SERVO_RUN_LIMIT, &r);
+    if (why != NULL && row != NULL) {
+        *row = (limrun_row_t)r;
     }
-    for (int k = 0; k < LK_COUNT; ++k) {
-        const char *why = check(k);
-        if (why != NULL && !lim_seq_fixes(why)) {
-            if (row != NULL) {
-                *row = lim_row_of(why);
-            }
-            return why;
-        }
-    }
-    return NULL;
+    return why;
 }
 
 const char *lim_write_why_held(void)
@@ -358,37 +336,6 @@ static const ui_text_id_t k_label[LRR_COUNT] = {
     TX_SVH_PORT,  TX_SVH_SERVO, TX_RDY_METER, TX_RDY_ANGLE, TX_RDY_RAIL,
     TX_RDY_RANGE, TX_RDY_PROG,  TX_RDY_SUPPLY, TX_RDY_PWM,  TX_COUNT,
 };
-
-/**
- * @brief The supply row's label: PROG 5V on the carrier's port, PD MINI
- *        where it feeds the servo, SUPPLY otherwise.
- * @return the label
- */
-static const char *supply_label(void)
-{
-    if (nr_on()) {
-        return TR(SND_RAIL);        /* the node's rail feeds the port */
-    }
-    if (lim_fixed_supply()) {
-        return "PROG 5V";
-    }
-    return lim_pd_feeds() ? "PD MINI" : TR(RDY_SUPPLY);
-}
-
-/**
- * @brief The rail's voltage as the INA3221's last window read it.
- * @param b where it goes
- * @param n its size
- */
-static void rail_text(char *b, size_t n)
-{
-    if (s.win.voltage) {
-        snprintf(b, n, "%u.%02uV", (unsigned)(s.win.mean_mv / 1000u),
-                 (unsigned)((s.win.mean_mv % 1000u) / 10u));
-    } else {
-        snprintf(b, n, "--");
-    }
-}
 
 /** @brief Whether the run under way or one started now reads the servo on
  *         a PROG PORT.  @return true then */
@@ -435,7 +382,7 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         (void)sensors_rows_meter(b, n);
         break;
     case LRR_RAIL:
-        rail_text(b, n);
+        svs_row_rail_text(b, n, "--");
         break;
     case LRR_RANGE:
         snprintf(b, n, "%u-%uus", (unsigned)s.min_us, (unsigned)s.max_us);
@@ -448,22 +395,9 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
             *st = (uint8_t)RDY_IDLE;
         }
         break;
-    case LRR_SUPPLY: {
-        /* The run's 5.0V where the bench sets the supply: the carrier's
-         * PROG 5V, or the PD mini START sets; the rail as read else.  SET A
-         * after it where the PD mini feeds the servo. */
-        char head[16];
-        if (lim_fixed_supply() || rsup_pd_used()) {
-            rsup_text(head, sizeof(head));
-            if (lim_fixed_supply() || pd_output_on()) {
-                *st = (uint8_t)RDY_LIVE;
-            }
-        } else {
-            rail_text(head, sizeof(head));
-        }
-        rcur_join(b, n, head, rcur_set_a());
+    case LRR_SUPPLY:
+        svs_row_supply_value(b, n, st, "--");
         break;
-    }
     case LRR_PWM:
         if (s.drive_target == 0u) {
             /* OUTPUTS: the pulse comes with ARM, no PORT PWM to switch. */
@@ -477,29 +411,11 @@ static void met_value(int i, char *b, size_t n, uint8_t *st)
         }
         break;
     case LRR_ARM:
-        /* The bench as it is: a run under way goes SAFE for each
-         * session of the programmer, and the band reads SAFE with it. */
-        if (value_live()) {
-            snprintf(b, n, "ARMED");
-            *st = (uint8_t)RDY_LIVE;
-        } else {
-            snprintf(b, n, "%s", TR(BAND_SAFE));
-        }
+        svs_row_arm_value(b, n, st);
         break;
     default:
         break;
     }
-}
-
-/**
- * @brief Whether a row with @p why reads amber: a part the hold switches,
- *        or the rail the steps' supply still raises (svs_seq_rail_waits()).
- * @param why a gate text
- * @return true then
- */
-static bool row_amber(const char *why)
-{
-    return lim_seq_fixes(why) || svs_seq_rail_waits(why);
 }
 
 bool lim_ready_row(int i, rdy_row_t *r)
@@ -525,54 +441,23 @@ bool lim_ready_row(int i, rdy_row_t *r)
         }
         return true;
     }
-    r->label = (i == LRR_SUPPLY) ? supply_label()
+    r->label = (i == LRR_SUPPLY) ? svs_row_supply_label()
                : (i == LRR_ARM)    ? "ARM"
                                    : ui_tr(k_label[i]);
-    bool port_bad = false;
-    /* The row's first text that refuses the hold, else its first the hold
-     * does: an amber text never hides a red one of the same row. */
-    const char *bad = NULL, *seq = NULL;
-    for (int k = 0; k < LK_COUNT; ++k) {
-        const char *why = check(k);
-        if (why == NULL) {
-            continue;
-        }
-        const limrun_row_t row = lim_row_of(why);
-        if (row == LRR_PORT) {
-            port_bad = true;
-        }
-        if (row != (limrun_row_t)i) {
-            continue;
-        }
-        if (!row_amber(why)) {
-            if (bad == NULL) {
-                bad = why;
-            }
-        } else if (seq == NULL) {
-            seq = why;
-        }
-    }
-    const char *mine = (bad != NULL) ? bad : seq;
-    /* A run under way: its rows as it started, the ARM row its own. */
-    if (servo_limrun_running(&s.lim)) {
-        mine = NULL;
-    }
-    if (port_bad && i != LRR_PORT && i != LRR_ARM) {
+    svs_gate_row_t g;
+    svs_gate_row(SERVO_RUN_LIMIT, i, &g);
+    const char *mine = g.why;
+    if (g.port_bad && i != LRR_PORT && i != LRR_ARM) {
         /* Without an output to drive the row means nothing yet; its text
          * stays for a tap. */
         r->st  = (uint8_t)RDY_IDLE;
         r->why = mine;
         snprintf(r->value, sizeof(r->value), "--");
-    } else if (mine != NULL && row_amber(mine)) {
+    } else if (g.amber) {
         r->st  = (uint8_t)RDY_SEQ;
         r->why = mine;
-        const bool arm = (i == LRR_ARM);
-        snprintf(r->value, sizeof(r->value), "%s",
-                 arm ? (s.gate.arm_asked ? TR(RDY_ARMING) : TR(RDY_SEQ_ARM))
-                     : TR(RDY_SEQ_ON));
-        if (i == LRR_SUPPLY) {
-            rcur_seq(r->value, sizeof(r->value), rcur_set_a());
-        }
+        svs_row_amber_value(r->value, sizeof(r->value), i == LRR_ARM,
+                            i == LRR_SUPPLY);
     } else if (mine != NULL) {
         /* The whole text for the band, its tag on the row. */
         r->st = (uint8_t)RDY_BAD;
@@ -586,10 +471,7 @@ bool lim_ready_row(int i, rdy_row_t *r)
      * its keypad while the row is not red and shows one. */
     r->fix = (i == LRR_PORT || i == LRR_SERVO || i == LRR_RANGE)
              || (i == LRR_METER && r->st == (uint8_t)RDY_BAD)
-             || (i == LRR_SUPPLY && r->st == (uint8_t)RDY_BAD
-                 && r->why == TR(SV_RUN_PD_5V))
-             || (i == LRR_SUPPLY && r->st != (uint8_t)RDY_BAD
-                 && r->st != (uint8_t)RDY_IDLE && rcur_set_a());
+             || (i == LRR_SUPPLY && svs_row_supply_fix(r->st, r->why));
     return true;
 }
 
