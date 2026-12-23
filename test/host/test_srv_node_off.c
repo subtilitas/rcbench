@@ -393,18 +393,18 @@ TEST_CASE(the_bench_refuses_every_arm_and_names_the_off)
     pair_node_t n;
     memset(&n, 0, sizeof n);
     n.off_late = true;                      /* linked or its frames stale */
-    pair_act_t act;
+    pair_act_t pa;
     bench_pair_init(&p);
     CHECK_EQ(bench_pair_ready(&node_run, &local, &n), PAIR_OFF_LATE);
-    CHECK_EQ(bench_pair_arm(&p, &node_run, &local, &n, 0u, &act), PAIR_OFF_LATE);
-    CHECK(act.refused && !act.srv_arm && !act.local_arm);
-    CHECK_EQ(bench_pair_arm(&p, &local_run, &local, &n, 0u, &act), PAIR_OFF_LATE);
-    CHECK(act.refused && !act.local_arm);
-    CHECK_EQ(bench_pair_accept(&p, &local, &n, 0u, &act), PAIR_OFF_LATE);
-    CHECK(act.refused && !act.srv_accept);
+    CHECK_EQ(bench_pair_arm(&p, &node_run, &local, &n, 0u, &pa), PAIR_OFF_LATE);
+    CHECK(pa.refused && !pa.srv_arm && !pa.local_arm);
+    CHECK_EQ(bench_pair_arm(&p, &local_run, &local, &n, 0u, &pa), PAIR_OFF_LATE);
+    CHECK(pa.refused && !pa.local_arm);
+    CHECK_EQ(bench_pair_accept(&p, &local, &n, 0u, &pa), PAIR_OFF_LATE);
+    CHECK(pa.refused && !pa.srv_accept);
     CHECK_EQ(srv_pair_why_text(PAIR_OFF_LATE), TX_SNODE_ARM_OFF_LATE);
     n.off_late = false;
-    CHECK_EQ(bench_pair_arm(&p, &local_run, &local, &n, 0u, &act), PAIR_OK);
+    CHECK_EQ(bench_pair_arm(&p, &local_run, &local, &n, 0u, &pa), PAIR_OK);
 }
 
 /* The band's cells of a UTF-8 line. */
