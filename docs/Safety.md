@@ -1020,9 +1020,9 @@ Current limitations:
   node's bond are the exception, because the host stores them when the node
   answers. `Pair node`, `Forget bond` and UNBIND are refused while the bench or
   the node is ARMED, an ARM waits, or a supply is on, an output that a
-  programming port holds with its OFF owed included. While a pairing runs, 90s at
-  most, switching to ARMED, OUTPUT ON and PROG 5V ON are refused with an
-  alert; STOP, DISARM and OUTPUT OFF act as always. `Not the same number`
+  programming port holds with its OFF owed included, or a programmer holds a
+  port. While a pairing runs, 90s at most, switching to ARMED, OUTPUT ON, PROG 5V
+  ON and the start of a programmer session are refused with an alert; STOP, DISARM and OUTPUT OFF act as always. `Not the same number`
   ends the pairing on the press. The host reaches the store only through this
   gate (`flash_gate_keys()`, `srvb_holds_keys()`, under `test_flash_gate` and
   `test_srv_bond`). The keep (2 erases of 4kB and

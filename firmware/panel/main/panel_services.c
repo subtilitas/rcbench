@@ -23,6 +23,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel.h"
+#include "panel_ble_sec.h"
 #include "panel_devupd.h"
 #include "panel_rio_prog.h"
 #include "prog5v_box.h"
@@ -140,7 +141,12 @@ bool prog_start_refused_upd(void)
      * both start (fw_c6_prog_t). */
     fw_c6_prog_claim(&s_c6_prog, now_ms());
     atomic_store(&s_prog_open, true);
-    if (!panel_upd_refuses(FW_C6_ASK_SESSION)) {
+    if (panel_ble_sec_writing()) {
+        /* The IOmcu switches the port's supply on by itself, and a
+         * pairing's keys go to the panel's flash (flash_gate.h).  The claim
+         * above is read by panel_ble_sec_quiet(): never both. */
+        control_alert(TR(ALERT_PROG_PAIRING));
+    } else if (!panel_upd_refuses(FW_C6_ASK_SESSION)) {
         return false;
     }
     /* The C6 radio's update ends in a restart of the panel, the IOmcu's in

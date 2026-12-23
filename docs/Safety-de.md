@@ -1112,9 +1112,10 @@ Aktuelle Einschränkungen:
   ab, wenn das Modul antwortet. `Modul koppeln`, `Bond löschen` und
   BINDUNG LÖSEN werden abgelehnt, solange der Prüfstand oder das Modul ARMED
   ist, ein ARM wartet oder ein Netzteil an ist, auch ein Ausgang, den ein
-  Programmier-Port hält und dessen OFF aussteht. Solange ein Koppeln läuft,
-  höchstens 90s, werden das Schalten auf ARMED, OUTPUT ON und PROG 5V ON mit
-  einem Hinweis abgelehnt; STOP, DISARM und OUTPUT OFF wirken wie immer.
+  Programmier-Port hält und dessen OFF aussteht, oder ein Programmer einen Port
+  hält. Solange ein Koppeln läuft, höchstens 90s, werden das Schalten auf ARMED,
+  OUTPUT ON, PROG 5V ON und der Start einer Programmiersitzung mit einem Hinweis
+  abgelehnt; STOP, DISARM und OUTPUT OFF wirken wie immer.
   `Nicht die gleiche Zahl` beendet das Koppeln beim Drücken. Der Host erreicht
   den Speicher nur durch dieses Tor (`flash_gate_keys()`,
   `srvb_holds_keys()`, unter `test_flash_gate` und `test_srv_bond`). Das Ablegen (2 Löschvorgänge zu 4kB

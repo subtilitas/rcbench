@@ -72,9 +72,10 @@ void panel_ble_sec_hold(bool on);
 /**
  * @brief Whether the bench stands still for a write of the key store:
  *        flash_gate_open(), no ARM under way or standing on the servo node,
- *        which can ARM the bench beside it (panel_pair.h), and no supply
- *        output on behind a port whose OFF is owed (s_supply_port_on).  Any
- *        task but the control task.
+ *        which can ARM the bench beside it (panel_pair.h), no supply
+ *        output on behind a port whose OFF is owed (s_supply_port_on), and
+ *        no programmer session held or starting, whose supply the IOmcu
+ *        switches on (s_prog_open).  Any task but the control task.
  * @return true then.
  */
 bool panel_ble_sec_quiet(void);

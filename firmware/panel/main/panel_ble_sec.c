@@ -61,7 +61,8 @@ bool panel_ble_sec_quiet(void)
 {
     return flash_gate_open(arm_live_or_coming() || panel_pair_node_live(),
                            supplies_live_or_coming()
-                               || atomic_load(&s_supply_port_on));
+                               || atomic_load(&s_supply_port_on))
+           && !atomic_load(&s_prog_open);
 }
 
 /**
