@@ -344,7 +344,7 @@ TEST_CASE(frames_held_back_over_a_silence_do_not_count_after_it)
             /* The bytes that follow the two frames before the line stops. */
             for (unsigned more = 0u; more < 10u; ++more) {
                 static const uint8_t k_lie[2] = { CRSF_SYNC, CRSF_LEN_MAX };
-                uint8_t b[CRSF_FRAME_MAX] = { 0u };
+                static const uint8_t b[CRSF_FRAME_MAX] = { 0u };
 
                 live_at(k_ms[w], 1700u);
                 tap_bytes(k_lie, 2u, CHAR_US);
