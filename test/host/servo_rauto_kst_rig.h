@@ -349,10 +349,15 @@ static inline uint16_t ra_rail_mv(void)
     return (uint16_t)(on >= 50u ? 6000u : 6000u * on / 50u);
 }
 
+/** @brief The KST model is served once a frame of the screen's, 20ms, as
+ *         kst_ui_service() does it (panel_render.c); false: every 1ms, for
+ *         the cases that look at a command's own ms. */
+static bool ra_framed;
+
 static inline void ra_ms(uint32_t ms)
 {
     for (uint32_t k = 0; k < ms; ++k) {
-        rig_frame();
+        rig_step(!ra_framed || (g_rig.ms + 1u) % 20u == 0u);
         float amps = servo_sim_step(
             &ra.sv,
             sim_horn_cmd(ra.hi_fixed && ra.cmd > 1500u ? ra.hi_reg
