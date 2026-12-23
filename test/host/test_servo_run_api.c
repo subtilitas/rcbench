@@ -801,6 +801,59 @@ TEST_CASE(a_servo_screen_entered_in_a_run_leaves_the_pd_mini_off)
     }
 }
 
+/* What the person sets while the values go back: the profile's list opens
+ * only once it is theirs, and an axis the run did not lend is the one the
+ * screen reads after it. */
+TEST_CASE(an_edit_while_the_values_go_back_is_not_lost)
+{
+    CHECK(started(SERVO_RUN_RAUTO));
+    ra_ms(500u);                    /* in the read session */
+    scr = servo_fn_screen(SERVO_FN_LIVE);
+    scr->enter();
+    CHECK(servo_run_own());
+    CHECK(!run_probe_list_opens());
+    settings_set(SET_IMU_AXIS, 2.0f);
+    servo_screen_set_imu_axis(2u, false);
+    settings_set(SET_NOD_AXIS, 1.0f);
+    servo_screen_set_node_axis(1u, false);
+    /* RUDDER's ZERO, the surface off its neutral. */
+    ui_router_goto(SCREEN_SERVO_RUDDER);        /* a notice needs the band */
+    go(SERVO_FN_RUDDER);
+    ra.sv.position_us = 1700.0f;
+    ra_encoder();
+    ui_router_set_alert(NULL);
+    screen_tap(ZERO_X, SV_RUD_ZERO_Y);
+    CHECK(servo_run_own());
+    CHECK(ui_router_alert() != NULL
+          && strcmp(ui_router_alert(),
+                    ui_servo_str(SERVO_STR_START_BUSY)) == 0);
+    ra_ms(10000u);
+    CHECK(!servo_run_own());
+    CHECK(run_probe_list_opens());
+    run_probe_t is;
+    run_probe(&is);
+    CHECK(is.zero == person.zero);
+    CHECK_EQ((is.flags >> 8) & 0xF, 2);
+    CHECK_EQ((is.flags >> 12) & 0xF, 1);
+}
+
+/* An axis and a sign of the run's own are the screen's only until the
+ * release. */
+TEST_CASE(a_sources_axis_goes_back_with_the_settings)
+{
+    static const uint8_t k_src[2] = { SERVO_ANGLE_IMU, SERVO_ANGLE_NODE };
+    for (int i = 0; i < 2; ++i) {
+        caller_up();
+        servo_run_cfg_t c = cfg_of(SERVO_RUN_LIMIT);
+        c.angle = (servo_run_angle_t){ true, k_src[i], 1u, true };
+        CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
+        run_probe_t is;
+        run_probe(&is);
+        CHECK(is.flags != person.flags);
+        given_back_from(true);
+    }
+}
+
 /* The caller gone before any start: its configuration is released after
  * SERVO_RUN_IDLE_FRAMES frames without a tick, and not before. */
 TEST_CASE(a_configuration_nobody_steps_is_released)
@@ -839,6 +892,8 @@ int main(void)
     RUN(a_second_start_while_one_runs_is_refused);
     RUN(a_servo_screen_entered_ends_the_callers_run);
     RUN(a_servo_screen_entered_in_a_run_leaves_the_pd_mini_off);
+    RUN(an_edit_while_the_values_go_back_is_not_lost);
+    RUN(a_sources_axis_goes_back_with_the_settings);
     RUN(a_configuration_nobody_steps_is_released);
     return test_summary("servo_run_api");
 }

@@ -29,6 +29,8 @@ static void caller_up(unsigned k, bool bound)
         CHECK_EQ(run_bind_port(k), OUTPUTS_OK);
     }
     run_up(SERVO_FN_RAUTO);
+    servo_screen_set_node_axis((uint8_t)settings_get_int(SET_NOD_AXIS),
+                               settings_get_int(SET_NOD_SIGN) == 1);
     settings_set(SET_SERVO_TARGET, 0.0f);
     settings_set(SET_ANGLE_SOURCE, (float)SERVO_ANGLE_AS5600);
     go(SERVO_FN_HUB);

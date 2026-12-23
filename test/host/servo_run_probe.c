@@ -71,6 +71,27 @@ bool run_probe_armed(void)
     return bench_arming();
 }
 
+bool run_probe_list_opens(void)
+{
+    svs_profile_open(SVS_PROF_MIN);
+    const bool open = svs_list_shown();
+    svs_list_close();
+    return open;
+}
+
+bool run_probe_pressed(void)
+{
+    return s.test_down || s.ra.down || s.lim_down;
+}
+
+void run_probe_profile(int t, uint16_t hz)
+{
+    s.min_us    = k_types[t].min_us;
+    s.center_us = k_types[t].center_us;
+    s.max_us    = k_types[t].max_us;
+    apply_profile(t, hz);
+}
+
 void run_probe_mark(void)
 {
     s.reverse    = true;

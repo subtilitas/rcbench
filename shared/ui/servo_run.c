@@ -71,10 +71,6 @@ typedef struct {
     bool     test_hv;         /**< HV SERVO                              */
     bool     lim_prog;        /**< LIMIT RUN's mode                      */
     bool     lim_pulses;      /**< SERVO PULSES                          */
-    uint8_t  imu_axis;        /**< the IMU's axis on the screen          */
-    uint8_t  nod_axis;        /**< the angle node's                      */
-    bool     imu_neg;         /**< the IMU's sign                        */
-    bool     nod_neg;         /**< the angle node's                      */
     servo_rudder_t geo;       /**< RUDDER's zero and MAX                 */
     uint32_t geo_src;         /**< the source they were taken from       */
     uint8_t  fn;              /**< the function shown                    */
@@ -439,10 +435,6 @@ static void keep(void)
     k->test_hv    = s.test_hv;
     k->lim_prog   = s.lim_prog;
     k->lim_pulses = s.lim_pulses;
-    k->imu_axis   = s.imu_axis;
-    k->imu_neg    = s.imu_neg;
-    k->nod_axis   = s.nod_axis;
-    k->nod_neg    = s.nod_neg;
     k->geo        = *rudder_geo();
     k->geo_src    = s.rud.geo_src;
     /* KST's and HITEC's functions open their session as they show. */
@@ -495,10 +487,12 @@ static void put_back(void)
     s.test_hv    = k->test_hv;
     s.lim_prog   = k->lim_prog;
     s.lim_pulses = k->lim_pulses;
-    s.imu_axis   = k->imu_axis;
-    s.imu_neg    = k->imu_neg;
-    s.nod_axis   = k->nod_axis;
-    s.nod_neg    = k->nod_neg;
+    /* The settings are the axes' owner: one the run did not lend may have
+     * been set meanwhile. */
+    servo_screen_set_imu_axis((uint8_t)settings_get_int(SET_IMU_AXIS),
+                              settings_get_int(SET_IMU_SIGN) == 1);
+    servo_screen_set_node_axis((uint8_t)settings_get_int(SET_NOD_AXIS),
+                               settings_get_int(SET_NOD_SIGN) == 1);
     s.rud.geo     = k->geo;
     s.rud.geo_src = k->geo_src;
     const uint16_t us[3] = { k->min_us, k->center_us, k->max_us };

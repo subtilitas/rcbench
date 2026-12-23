@@ -42,6 +42,18 @@ bool run_probe_same(const run_probe_t *a, const run_probe_t *b);
 /** @brief The bench is ARMED or an ARM is asked.  @return true then */
 bool run_probe_armed(void);
 
+/** @brief SERVO's list opened at PULSE MIN as a tap on a card opens it, and
+ *         shut again.  @return whether it opened */
+bool run_probe_list_opens(void);
+
+/** @brief A start hold of SERVO runs: RUDDER AUTO, LIMIT RUN or TEST.
+ *  @return true then */
+bool run_probe_pressed(void);
+
+/** @brief The profile of type @p t at @p hz in force.  @param t its place in
+ *         the TYPE list  @param hz the frame rate */
+void run_probe_profile(int t, uint16_t hz);
+
 /** @brief Values no screen's default has, so a run that keeps them is seen
  *         to: 12us of trim, REVERSE and LIMIT RUN's two modes. */
 void run_probe_mark(void);
