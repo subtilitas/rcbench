@@ -742,6 +742,194 @@ TEST_CASE(a_file_changed_by_another_hand_is_asked_about)
     CHECK(!plane_ctl_dirty());
 }
 
+/* READ AGAIN on a file that does not read, and without a card: the plane and
+ * its changes stay, and can still be saved. */
+TEST_CASE(read_again_that_fails_keeps_the_plane)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_PORT, 0);
+    tap(PLANE_C_POP_ROW, 1);
+    pcard_put("Planes/Discus/plane.csv", "x", 1u);
+    tap(PLANE_C_SAVE, 0);
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_CHANGED);
+    tap(PLANE_C_DISCARD, 0);                    /* READ AGAIN */
+    CHECK_STR_EQ(band_text(), "plane.csv, line 1: not a plane's file");
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 1);
+    CHECK(plane_ctl_dirty());
+    tap(PLANE_C_SAVE, 0);
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_CHANGED);
+    g_card.mounted = false;
+    tap(PLANE_C_DISCARD, 0);
+    CHECK_STR_EQ(band_text(), "No SD card.");
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+    CHECK(plane_ctl_dirty());
+    g_card.mounted = true;
+    ++g_card.mount;
+    frames(3);
+    tap(PLANE_C_SAVE, 0);
+    hold_overwrite(2.2f);
+    static plane_t p;
+    CHECK(on_card("Discus", &p));
+    CHECK_EQ(plane_pos(&p, PLANE_K_AILERON_L1)->port, 1);
+}
+
+/* The next request out and its answer held back, as a slow card does it. */
+static plane_done_t g_late;
+static void ask_only(void)
+{
+    const plane_feed_t feed = { g_card.mounted, g_card.mount };
+    plane_req_t req;
+    CHECK(plane_ctl_tick(&feed, &req));
+    plane_store_run(&k_card_io, &req, plane_ctl_buffer(),
+                    plane_ctl_buffer_size(), &g_late);
+}
+
+/* A press and a release without a frame between or after. */
+static void tap_now(plane_ctl_id_t id, int arg)
+{
+    const gfx_rect_t r = plane_screen_part(id, arg);
+    CHECK(!gfx_rect_empty(r));
+    touch_at(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN);
+    touch_at(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP);
+}
+
+/* CREATE while its save is under way: name, counts, target, CANCEL and the
+ * home tag stand still, a second CREATE asks for nothing, and the plane is
+ * the file that was written. */
+TEST_CASE(a_new_plane_stands_still_while_it_is_created)
+{
+    pcard_fresh();
+    const plane_t other = fresh(PLANE_DELTA);
+    pcard_plane("Other", &other);
+    on_plane();
+    tap(PLANE_C_NEW, 0);
+    tap(PLANE_C_TYPE, PLANE_GLIDER);
+    plane_ctl_set_name("Wing");
+    tap_now(PLANE_C_CREATE, 0);
+    ask_only();
+    draw();
+    tap_now(PLANE_C_CREATE, 0);
+    static const struct {
+        plane_ctl_id_t id;
+        int            arg;
+    } k_still[] = {
+        { PLANE_C_NAME, 0 }, { PLANE_C_TARGET, 0 }, { PLANE_C_CANCEL, 0 },
+        { PLANE_C_COUNT, (int)PLANE_ASK_FLAPS * 8 + 2 },
+    };
+    for (size_t i = 0u; i < sizeof(k_still) / sizeof(k_still[0]); ++i) {
+        (void)band_text();
+        tap_now(k_still[i].id, k_still[i].arg);
+        CHECK_STR_EQ(band_text(), "SAVING");
+        CHECK_EQ(plane_screen_pop(), PLANE_POP_NONE);
+        CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
+    }
+    CHECK_EQ(plane_ctl_plane()->count[PLANE_ASK_FLAPS], 1);
+    CHECK(ui_router_home());
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
+    plane_ctl_set_name("Other");                /* past the screen */
+    plane_ctl_done(&g_late);
+    CHECK_STR_EQ(plane_ctl_name(), "Wing");
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+    const plane_feed_t feed = { true, g_card.mount };
+    plane_req_t req;
+    CHECK(!plane_ctl_tick(&feed, &req));        /* one save, not two */
+}
+
+/* A save asked on the drawing answers on EDIT PLANE: the page stays. */
+TEST_CASE(a_saves_answer_leaves_edit_plane_open)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_PORT, 0);
+    tap(PLANE_C_POP_ROW, 1);
+    tap_now(PLANE_C_SAVE, 0);
+    ask_only();
+    tap_now(PLANE_C_SURFACES, 0);
+    plane_ctl_done(&g_late);
+    CHECK(!plane_ctl_dirty());
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
+}
+
+/* SAVE in the question on the way out, and a change made before its answer:
+ * the plane stays with that change. */
+TEST_CASE(a_change_during_the_last_save_keeps_the_plane)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_PORT, 0);
+    tap(PLANE_C_POP_ROW, 1);
+    CHECK(ui_router_home());
+    tap_now(PLANE_C_KEEP, 0);
+    ask_only();
+    pl_set_port(3u);
+    plane_ctl_done(&g_late);
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_PLANE);
+    CHECK_EQ(at(PLANE_K_AILERON_L1)->port, 3);
+    CHECK(plane_ctl_dirty());
+}
+
+/* A plane read for a row, and a new one begun before the answer: the new
+ * one stays. */
+TEST_CASE(a_read_answered_late_takes_no_other_planes_place)
+{
+    with_glider();
+    tap_now(PLANE_C_ROW, 0);
+    ask_only();
+    tap_now(PLANE_C_NEW, 0);
+    tap_now(PLANE_C_TYPE, PLANE_DELTA);
+    plane_ctl_done(&g_late);
+    CHECK_EQ(plane_ctl_plane()->type, PLANE_DELTA);
+    CHECK(plane_ctl_fresh());
+    CHECK_STR_EQ(plane_ctl_name(), "");
+    CHECK_EQ(plane_screen_page(), PLANE_PAGE_SETUP);
+}
+
+/* A label read while the question on a changed file shows goes to no
+ * position of the plane. */
+TEST_CASE(a_question_ends_the_scan)
+{
+    with_glider();
+    tap(PLANE_C_ROW, 0);
+    tap(PLANE_C_SCAN, 0);
+    CHECK(plane_screen_scan("KST_X10-00001", false, 100u));
+    const plane_t other = fresh(PLANE_DELTA);
+    pcard_plane("Discus", &other);
+    tap(PLANE_C_SAVE, 0);
+    CHECK_EQ(plane_screen_pop(), PLANE_POP_CHANGED);
+    CHECK(!plane_screen_scanning());
+    CHECK(!plane_screen_scan("KST_X10-00002", false, 9000u));
+}
+
+/* A file of a newer format is not damaged, and neither is one the card does
+ * not read: the advice differs. */
+TEST_CASE(each_file_that_does_not_open_has_its_own_advice)
+{
+    static const char k_newer[] = "rcbench plane, format 2\nend\n";
+    with_glider();
+    pcard_put("Planes/Discus/plane.csv", k_newer, sizeof(k_newer) - 1u);
+    ui_router_goto(SCREEN_SERVO);
+    ui_router_goto(SCREEN_PLANE);
+    frames(3);
+    tap(PLANE_C_ROW, 0);
+    CHECK_STR_EQ(band_text(), "THIS PLANE IS FROM A NEWER FIRMWARE: UPDATE THE "
+                              "PANEL TO OPEN IT");
+    g_card.fail_read = true;
+    ui_router_goto(SCREEN_SERVO);
+    ui_router_goto(SCREEN_PLANE);
+    frames(3);
+    tap(PLANE_C_ROW, 0);
+    CHECK_STR_EQ(band_text(), "THE CARD DOES NOT READ plane.csv: TAKE IT OUT "
+                              "AND PUT IT IN AGAIN");
+    /* Newer since the list was read. */
+    with_glider();
+    pcard_put("Planes/Discus/plane.csv", k_newer, sizeof(k_newer) - 1u);
+    tap(PLANE_C_ROW, 0);
+    CHECK_STR_EQ(band_text(), "THIS PLANE IS FROM A NEWER FIRMWARE: UPDATE THE "
+                              "PANEL TO OPEN IT");
+}
+
 TEST_CASE(a_list_past_a_page_turns_round)
 {
     pcard_fresh();
@@ -1106,6 +1294,13 @@ int main(void)
     RUN(every_reason_has_its_words);
     RUN(unsaved_changes_are_asked_about_and_kept);
     RUN(a_file_changed_by_another_hand_is_asked_about);
+    RUN(read_again_that_fails_keeps_the_plane);
+    RUN(a_new_plane_stands_still_while_it_is_created);
+    RUN(a_saves_answer_leaves_edit_plane_open);
+    RUN(a_change_during_the_last_save_keeps_the_plane);
+    RUN(a_read_answered_late_takes_no_other_planes_place);
+    RUN(a_question_ends_the_scan);
+    RUN(each_file_that_does_not_open_has_its_own_advice);
     RUN(a_list_past_a_page_turns_round);
     RUN(empty_folders_hide_no_plane);
     RUN(a_press_on_a_row_takes_no_row_of_the_next_list);

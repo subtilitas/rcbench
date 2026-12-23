@@ -327,6 +327,15 @@ static const char *fault_text(plane_file_err_t e)
     }
 }
 
+const char *pl_refused_text(plane_file_err_t e)
+{
+    if (e == PLANE_FILE_ERR_NEWER) {
+        return TR(PL_F_UPDATE);
+    }
+    /* A list's entry that did not read at all has this code. */
+    return (e == PLANE_FILE_ERR_ARG) ? TR(PL_F_AGAIN) : TR(PL_F_REFUSED);
+}
+
 const char *pl_file_text(plane_file_err_t e, unsigned line, char *buf,
                          size_t n)
 {

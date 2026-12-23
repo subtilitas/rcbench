@@ -104,6 +104,7 @@ typedef struct {
     int8_t       target;     /**< the target's row UNPLUG asks about      */
     int16_t      goal;       /**< the cell the keypad is for              */
     bool         leave_after; /**< the save under way leaves the plane    */
+    bool         creating;   /**< the save under way is CREATE's          */
     bool         press;      /**< a contact is on a control               */
     uint8_t      press_id;   /**< the contact                             */
     plane_part_t down;       /**< the control                             */
@@ -201,8 +202,12 @@ void pl_target_tapped(int i);
 /** @brief SAVE: at once, or the question on what the file has no place for.
  *  @param leave The plane is left once it is saved. */
 void pl_save(bool leave);
-/** @brief Whether a question of two or three buttons covers the page. */
+/** @brief Whether a question of two or three buttons covers the page.
+ *  @return true while one does. */
 bool pl_question(void);
+/** @brief Whether CREATE's save is under way: the plane's name, counts and
+ *         target stand still until its answer. @return true while it is. */
+bool pl_locked(void);
 /** @brief SCAN on or off. @param on On. */
 void pl_scan(bool on);
 
@@ -333,6 +338,12 @@ const char *pl_cell_text(plane_group_t g, plane_cell_t cell, char *buf,
  *  @param st How the request ended.
  *  @return The text. */
 const char *pl_store_text(plane_st_t st);
+/** @brief What to do about a file that does not open: update the panel for
+ *         a newer one, try the card again for one that does not read, repair
+ *         or delete a damaged one.
+ *  @param e The reason.
+ *  @return The text. */
+const char *pl_refused_text(plane_file_err_t e);
 /** @brief Why a file is refused, with its line.
  *  @param e The reason.
  *  @param line The line in the file, 0 for none.

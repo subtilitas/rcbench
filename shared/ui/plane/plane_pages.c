@@ -253,7 +253,7 @@ static int setup_counts(gfx_canvas_t *c, int row)
             ui_button_font(c, pl_rect(PLANE_C_COUNT, arg),
                            pl_ask_value((plane_ask_t)a, k, buf, sizeof(buf)),
                            (p->count[a] == k) ? UI_ACCENT : UI_PANEL_HI,
-                           pl_pressed(PLANE_C_COUNT, arg), true,
+                           pl_pressed(PLANE_C_COUNT, arg), !pl_locked(),
                            UI_FONT_BODY);
         }
     }
@@ -264,26 +264,34 @@ static int setup_counts(gfx_canvas_t *c, int row)
 static void draw_setup(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
-    const bool fresh = plane_ctl_fresh();
+    const bool fresh = plane_ctl_fresh(), still = pl_locked();
     int row = 0;
     if (fresh) {
         setup_label(c, row++, TR(PL_NAME));
         const bool named = plane_ctl_name()[0] != '\0';
-        ui_choice_face(c, pl_rect(PLANE_C_NAME, 0), NULL,
-                       pl_pressed(PLANE_C_NAME, 0), false);
         const gfx_rect_t r = pl_rect(PLANE_C_NAME, 0);
+        if (still) {
+            ui_choice_face_locked(c, r, NULL);
+        } else {
+            ui_choice_face(c, r, NULL, pl_pressed(PLANE_C_NAME, 0), false);
+        }
         text_at(c, r.x + 10, r.y + 14, r.w - 50,
                 named ? plane_ctl_name() : TR(PL_NAME_TAP), UI_FONT_BAND,
-                named ? UI_TEXT : UI_WARN);
+                still ? UI_TEXT_FAINT : named ? UI_TEXT : UI_WARN);
     }
     row = setup_counts(c, row);
     setup_label(c, row, TR(PL_TARGET));
     char buf[48];
     const gfx_rect_t t = pl_rect(PLANE_C_TARGET, 0);
-    ui_choice_face(c, t, NULL, pl_pressed(PLANE_C_TARGET, 0),
-                   pl_v.pop == (uint8_t)PLANE_POP_TARGET);
+    if (still) {
+        ui_choice_face_locked(c, t, NULL);
+    } else {
+        ui_choice_face(c, t, NULL, pl_pressed(PLANE_C_TARGET, 0),
+                       pl_v.pop == (uint8_t)PLANE_POP_TARGET);
+    }
     text_at(c, t.x + 10, t.y + 14, t.w - 40,
-            pl_target_text(p, buf, sizeof(buf)), UI_FONT_BAND, UI_TEXT);
+            pl_target_text(p, buf, sizeof(buf)), UI_FONT_BAND,
+            still ? UI_TEXT_FAINT : UI_TEXT);
 
     const gfx_rect_t card = gfx_rect_make(PL_X + PL_SET_W + 10, PL_Y,
                                           UI_PANEL_W - PL_SET_W - 30, PL_CH);
@@ -302,7 +310,7 @@ static void draw_setup(gfx_canvas_t *c)
     pl_footer_name(c);
     if (fresh) {
         const bool busy = plane_ctl_saving();
-        pl_button(c, PLANE_C_CANCEL, 0, TR(EW_CANCEL), true, false);
+        pl_button(c, PLANE_C_CANCEL, 0, TR(EW_CANCEL), !busy, false);
         pl_button(c, PLANE_C_CREATE, 0, busy ? TR(PL_CREATING)
                                              : TR(PL_CREATE),
                   !busy && plane_ctl_name()[0] != '\0', true);

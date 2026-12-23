@@ -221,6 +221,8 @@ static void take_read(const plane_done_t *d)
 static void take_save(const plane_done_t *d)
 {
     if (d->result == (uint8_t)PLANE_ST_OK) {
+        /* The file that was written is the plane's from now on. */
+        (void)snprintf(k.name, sizeof(k.name), "%s", d->name);
         k.fresh = false;
         k.crc = d->crc;
         k.saved = k.going;

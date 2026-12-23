@@ -81,8 +81,11 @@ void pl_pop_close(void)
 void pl_pop_open(plane_pop_t pop)
 {
     pl_pop_close();
+    v.scan = false;             /* a label then would go to no one's eyes */
     v.pop = (uint8_t)pop;
 }
+
+bool pl_locked(void) { return plane_ctl_fresh() && plane_ctl_saving(); }
 
 bool pl_question(void)
 {
@@ -123,6 +126,7 @@ static bool back(void)
 {
     if (v.pop != (uint8_t)PLANE_POP_NONE) {
         v.leave_after = false;
+        v.creating = false;
         pl_pop_close();
         return true;
     }
@@ -132,6 +136,10 @@ static bool back(void)
         pl_go(PLANE_PAGE_LIST);
         return true;
     case PLANE_PAGE_SETUP:
+        if (pl_locked()) {
+            ui_action_refused(TR(PL_CREATING));
+            return true;
+        }
         pl_go(plane_ctl_fresh() ? PLANE_PAGE_TYPE : PLANE_PAGE_PLANE);
         return true;
     case PLANE_PAGE_PLANE:
@@ -170,20 +178,31 @@ void plane_screen_listed(void)
     ++v.rev;
 }
 
-/** @brief A plane read: PLANE opens on it, or the band says why not. */
+/** @brief A read failed: LIST reads its rows anew, any other page stays. */
+static void relist(void)
+{
+    if (v.page == (uint8_t)PLANE_PAGE_LIST) {
+        plane_ctl_ask_list();
+    }
+}
+
+/** @brief A plane read: PLANE opens on it, or the band says why not.  After
+ *         READ AGAIN the plane held stays with its changes then. */
 static void opened(plane_st_t st, const plane_file_res_t *file)
 {
     if (st != PLANE_ST_OK || file == NULL) {
         ui_router_set_alert((st == PLANE_ST_NO_CARD) ? TR(PL_NO_CARD)
                                                      : pl_store_text(st));
-        pl_go(PLANE_PAGE_LIST);
+        relist();
         return;
     }
     if (file->err != PLANE_FILE_OK) {
         char buf[UI_ALERT_MAX];
-        ui_router_set_alert(pl_file_text(file->err, file->line, buf,
-                                         sizeof(buf)));
-        pl_go(PLANE_PAGE_LIST);
+        ui_router_set_alert((file->err == PLANE_FILE_ERR_NEWER)
+                                ? pl_refused_text(file->err)
+                                : pl_file_text(file->err, file->line, buf,
+                                               sizeof(buf)));
+        relist();
         return;
     }
     v.chosen = PLANE_K_NONE;
@@ -194,8 +213,9 @@ static void opened(plane_st_t st, const plane_file_res_t *file)
  *         save out of the question leaves the plane. */
 static void saved(plane_st_t st)
 {
-    const bool leave = v.leave_after;
+    const bool leave = v.leave_after, created = v.creating;
     v.leave_after = false;
+    v.creating = false;
     if (st == PLANE_ST_CHANGED) {
         pl_pop_open(PLANE_POP_CHANGED);
         return;
@@ -210,7 +230,7 @@ static void saved(plane_st_t st)
     if (leave && !plane_ctl_dirty()) {
         plane_ctl_drop();
         pl_go(PLANE_PAGE_LIST);
-    } else if (v.page == (uint8_t)PLANE_PAGE_SETUP) {
+    } else if (created && v.page == (uint8_t)PLANE_PAGE_SETUP) {
         v.chosen = PLANE_K_NONE;
         pl_go(PLANE_PAGE_PLANE);
     }

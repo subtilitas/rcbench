@@ -44,7 +44,7 @@ static void row_tapped(int row)
         return;
     }
     if (e[i].err != (uint8_t)PLANE_FILE_OK) {
-        ui_action_refused(TR(PL_F_REFUSED));
+        ui_action_refused(pl_refused_text((plane_file_err_t)e[i].err));
         return;
     }
     plane_ctl_ask_open(e[i].name);
@@ -179,6 +179,7 @@ static bool act_pop(const plane_part_t *p)
     case PLANE_C_POP_CLOSE:
     case PLANE_C_STAY:
         v.leave_after = false;
+        v.creating = false;
         pl_pop_close();
         return true;
     case PLANE_C_DISCARD:
@@ -192,9 +193,20 @@ static bool act_pop(const plane_part_t *p)
     }
 }
 
+/** @brief Whether a control changes the new plane or drops it. */
+static bool changes_new(uint8_t id)
+{
+    return id == (uint8_t)PLANE_C_NAME || id == (uint8_t)PLANE_C_COUNT
+           || id == (uint8_t)PLANE_C_TARGET || id == (uint8_t)PLANE_C_CANCEL;
+}
+
 /** @brief A control of LIST, TYPE and SETUP. @return false for another's. */
 static bool act_new(const plane_part_t *p)
 {
+    if (pl_locked() && changes_new(p->id)) {
+        ui_action_refused(TR(PL_CREATING));
+        return true;
+    }
     switch ((plane_ctl_id_t)p->id) {
     case PLANE_C_ROW:
         row_tapped(p->arg);

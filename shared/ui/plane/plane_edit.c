@@ -285,6 +285,7 @@ void pl_create(void)
         return;
     }
     if (!plane_ctl_saving()) {
+        pl_v.creating = true;
         pl_save(false);
     }
 }
