@@ -87,6 +87,7 @@ typedef struct {
     srvn_req_t req;  /**< SERVO NODE's request */
     uint32_t   pumps; /**< of a request: s_pumps at its post */
     uint32_t   at_ms; /**< of a request: when it was posted */
+    uint32_t   safes; /**< s_safe_asks at the post */
     uint16_t   ncmd[RCNODE_SRV_CH]; /**< TEST's commands */
 } srv_msg_t;
 
@@ -130,6 +131,8 @@ static uint32_t      s_nr_seen;    /**< servo_node_runs_errors() as last seen; f
 
 static srv_msg_t     s_run_arm;    /**< TEST's ARM until it is judged, `blec`'s own */
 static bool          s_run_arm_on; /**< s_run_arm waits; `blec`'s own */
+static atomic_uint   s_safe_asks;  /**< SETUP's SAFEs, counted: past s_q, which can be full */
+static uint32_t      s_safes;      /**< of them served, `blec`'s own */
 
 /** @brief Where s_job stands. */
 enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
@@ -372,13 +375,60 @@ static void run_arm_poll(uint32_t now)
     }
 }
 
+/**
+ * @brief SETUP's SAFE, before whatever the queue holds.
+ * @param now The clock.
+ */
+static void safe_service(uint32_t now)
+{
+    const uint32_t asks = (uint32_t)atomic_load(&s_safe_asks);
+    if (asks != s_safes) {
+        s_safes = asks;
+        const srv_cmd_t safe = { .kind = SRV_CMD_SAFE };
+        run_arm_drop("a SAFE came after it");
+        run_command(&safe, now);
+    }
+}
+
+/**
+ * @brief Whether a message was posted before the last SAFE and would drive
+ *        after it: an ARM (srvn_req_void()) or TEST's commands.
+ * @param m The message.
+ * @return true when it is dropped; TEST is told of its ARM.
+ */
+static bool safe_voids(const srv_msg_t *m)
+{
+    static const srvn_req_t k_arm = { .kind = SRVN_REQ_ARM };
+    if (m->kind == SRV_MSG_NCMD) {
+        return m->safes != s_safes;
+    }
+    const srvn_req_t *r = m->kind == SRV_MSG_REQ ? &m->req
+                          : m->kind == SRV_MSG_CMD
+                                  && m->cmd.kind == SRV_CMD_ARM ? &k_arm
+                                                                : NULL;
+    if (!srvn_req_void(r, m->safes, s_safes)) {
+        return false;
+    }
+    ESP_LOGW(TAG, "an ARM from before a SAFE: dropped");
+    if (r->kind == (uint8_t)SRVN_REQ_ARM_RUN) {
+        atomic_fetch_add(&s_nt_refused, 1u);
+    }
+    return true;
+}
+
 void panel_srv_blec_poll(uint32_t now)
 {
     if (s_q == NULL) {
         return;
     }
     srv_msg_t m;
+    safe_service(now);
     while (xQueueReceive(s_q, &m, 0) == pdTRUE) {
+        /* Again with each message: one posted after a SAFE meets it served. */
+        safe_service(now);
+        if (safe_voids(&m)) {
+            continue;
+        }
         if (m.kind == SRV_MSG_CFG) {
             if (m.cfg.en && panel_ble_state() == PANEL_BLE_OFF) {
                 ESP_LOGI(TAG, "servo node ON: starting Bluetooth LE");
@@ -409,9 +459,6 @@ void panel_srv_blec_poll(uint32_t now)
              * a SAFE, and 150ms old or older (srv_node_cmd()). */
             (void)srv_node_cmd(&s_ctl, m.ncmd, now);
         } else {
-            if (m.cmd.kind == SRV_CMD_SAFE) {
-                run_arm_drop("a SAFE came after it");
-            }
             run_command(&m.cmd, now);
         }
     }
@@ -625,8 +672,13 @@ void panel_srv_frame(bool armed)
      * is the bound one after a restart. */
     panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,
                      SET_TEXT_SNODE_ADDR, SET_TEXT_SNODE_NAME);
-    srv_msg_t m = { .kind = SRV_MSG_CMD };
+    srv_msg_t m = { .kind = SRV_MSG_CMD,
+                    .safes = (uint32_t)atomic_load(&s_safe_asks) };
     while (wireless_pane_take_srv(&m.cmd)) {
+        if (m.cmd.kind == SRV_CMD_SAFE) {
+            m.safes = (uint32_t)atomic_fetch_add(&s_safe_asks, 1u) + 1u;
+            continue;
+        }
         if (!panel_rnode_pass(&m.cmd, armed, s_seen.v.link,
                               TX_BNODE_SCAN_ARMED, TX_BNODE_SCAN_OFF)) {
             continue;
