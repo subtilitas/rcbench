@@ -178,6 +178,7 @@ set(SRCS
     ui_setlist.c
     ui_setlist_draw.c
     ui_setlist_hold.c
+    ui_setlist_save.c
     ui_footer.c
     prog5v_box.c
     prog_choice.c

@@ -260,6 +260,7 @@ TRACKED = [
     "shared/ui/ui_setlist.c",
     "shared/ui/ui_setlist_draw.c",
     "shared/ui/ui_setlist_hold.c",
+    "shared/ui/ui_setlist_save.c",
     "shared/ui/ui_footer.c",
     "shared/ui/sensors_pane.c",
     "shared/ui/sensors_rows.c",

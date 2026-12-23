@@ -162,6 +162,15 @@ bool sl_bench_armed(void);
  * @return True while it does.
  */
 bool sl_store_failed(void);
+/**
+ * @brief Whether an edit waits for SAVE and no save is asked for: what the
+ *        leave warning is about.
+ * @return True when one does.
+ */
+bool sl_edits_unsaved(void);
+/** @brief SAVE's press: a write of the settings, and with the IOmcu's own
+ *         save failed that one again (ui_setlist_take_store_again()). */
+void sl_ask_save(void);
 
 /**
  * @brief The rows' pitches added up, px: the scroll bar's content; one

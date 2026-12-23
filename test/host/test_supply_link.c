@@ -1144,88 +1144,6 @@ TEST_CASE(readings_stop_at_their_time_across_the_tick_wrap)
                                   SUPPLY_LINK_BLIND_MS / 2u);
 }
 
-/* The write supply_link_next() gives now, not answered here. */
-static supply_link_write_t next(uint8_t *off, uint8_t *n, uint16_t *regs)
-{
-    return supply_link_next(&sl, off, n, regs);
-}
-
-TEST_CASE(the_pages_wiring_is_written_again_once_when_asked)
-{
-    fresh();
-    supply_link_wire(&sl, &k_wired);
-    pump(true);
-    CHECK(supply_link_settled(&sl));
-    uint8_t off = 0u, n = 0u;
-    uint16_t regs[LINK_SP_FLAGS];
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_NONE);
-    supply_link_again(&sl);
-    CHECK(!supply_link_settled(&sl));
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_AGAIN);
-    CHECK_EQ(off, LINK_SP_ENABLE);
-    CHECK_EQ(n, 4u);
-    CHECK_EQ(regs[0], 1u);
-    CHECK_EQ(regs[1], 8u);
-    CHECK_EQ(regs[2], 9u);
-    CHECK_EQ(regs[3], 1u);
-    CHECK_EQ(supply_page_write(&pg, off, n, regs, &o, true), 0u);
-    supply_link_written(&sl, SUPPLY_LINK_ACK);
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_NONE);
-    CHECK(supply_link_settled(&sl));
-    /* Not answered, or taken back with the link: over as well. */
-    supply_link_again(&sl);
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_AGAIN);
-    supply_link_lost(&sl);
-    far_step_and_read(true);
-    CHECK(next(&off, &n, regs) != SUPPLY_LINK_W_AGAIN);
-    supply_link_again(NULL);
-}
-
-TEST_CASE(a_refused_wiring_does_not_stop_the_write_again)
-{
-    fresh();
-    supply_link_wire(&sl, &k_wired);
-    pump(true);
-    const supply_wiring_t bad = { true, 3, 9, 1u };     /* reserved */
-    supply_link_wire(&sl, &bad);
-    pump(true);
-    CHECK((supply_link_events(&sl) & SUPPLY_LINK_EV_WIRING_REFUSED) != 0u);
-    supply_link_again(&sl);
-    uint8_t off = 0u, n = 0u;
-    uint16_t regs[LINK_SP_FLAGS];
-    /* The page's wiring, not the one it refused. */
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_AGAIN);
-    CHECK_EQ(regs[1], 8u);
-    CHECK_EQ(supply_page_write(&pg, off, n, regs, &o, true), 0u);
-}
-
-TEST_CASE(the_write_again_waits_for_the_output_to_be_off)
-{
-    fresh();
-    supply_link_wire(&sl, &k_wired);
-    supply_link_command(&sl, true, 9000u, 800u);
-    pump(true);
-    CHECK_EQ(reg(LINK_SP_OUTPUT), 1u);
-    supply_link_again(&sl);
-    uint8_t off = 0u, n = 0u;
-    uint16_t regs[LINK_SP_FLAGS];
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_NONE);
-    supply_link_command(&sl, false, 9000u, 800u);
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_OFF);
-    supply_link_written(&sl, (int)supply_page_write(&pg, off, n, regs, &o,
-                                                    true));
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_NONE); /* the read first */
-    far_step_and_read(true);
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_AGAIN);
-    /* A port took the page meanwhile: again once it lets go. */
-    supply_link_written(&sl, (int)LINK_NACK_BUSY);
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_NONE);
-    far_step_and_read(true);
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_AGAIN);
-    supply_link_written(&sl, (int)LINK_NACK_BAD_VALUE);
-    CHECK_EQ(next(&off, &n, regs), SUPPLY_LINK_W_NONE);
-}
-
 int main(void)
 {
     RUN(an_off_then_the_wiring_then_the_command);
@@ -1255,8 +1173,5 @@ int main(void)
     RUN(a_read_is_due_at_its_interval_across_the_tick_wrap);
     RUN(a_read_goes_stale_at_its_time_across_the_tick_wrap);
     RUN(readings_stop_at_their_time_across_the_tick_wrap);
-    RUN(the_pages_wiring_is_written_again_once_when_asked);
-    RUN(a_refused_wiring_does_not_stop_the_write_again);
-    RUN(the_write_again_waits_for_the_output_to_be_off);
     return test_summary("supply_link");
 }

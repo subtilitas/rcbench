@@ -629,52 +629,12 @@ bool ui_setlist_back(ui_setlist_t *sl)
     return false;
 }
 
-/** @brief SAVE pressed while the IOmcu's save had failed. */
-static bool s_store_again;
-
-/**
- * @brief Whether an edit waits for SAVE and no save is asked for: what the
- *        leave warning is about.
- * @return True when one does.
- */
-static bool edits_unsaved(void)
-{
-    return settings_dirty() && !settings_save_asked();
-}
-
-bool sl_store_failed(void)
-{
-    const ui_bench_status_t *st = ui_router_status();
-    return st->link_up
-           && (st->faults & (uint16_t)LINK_FAULT_STORE_OFF) != 0u;
-}
-
-bool ui_setlist_save_offered(void)
-{
-    return edits_unsaved() || (sl_store_failed() && !settings_save_asked());
-}
-
-bool ui_setlist_take_store_again(void)
-{
-    const bool was = s_store_again;
-    s_store_again = false;
-    return was;
-}
-
-bool ui_setlist_save_moved(const ui_setlist_t *sl)
-{
-    return sl->drawn_dirty != settings_dirty()
-           || sl->drawn_asked != settings_save_asked()
-           || sl->drawn_failed != settings_save_failed()
-           || sl->drawn_store != sl_store_failed();
-}
-
 bool ui_setlist_warn(ui_setlist_t *sl)
 {
     /* A save asked for is the operator saying keep, and holds nothing; a
      * save refused (NOT SAVED) leaves the values dirty and holds it. */
     sl_drop_press(sl);
-    if (!edits_unsaved()) {
+    if (!sl_edits_unsaved()) {
         return false;
     }
     sl->warn = true;
@@ -1057,8 +1017,7 @@ static void release(ui_setlist_t *sl, int kind, int index, bool repeated,
         /* Asked for, not written.  The application decides when the bench
          * can afford to stop for it.  With the IOmcu's own save failed
          * the press asks for that one again as well. */
-        s_store_again = s_store_again || sl_store_failed();
-        settings_request_save();
+        sl_ask_save();
         invalidate(sl);
     } else if (kind == UI_SL_HIT_STAY && sl->warn
                && gfx_rect_contains(ui_setlist_strip_rect(0), x, y)) {
