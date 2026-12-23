@@ -10,6 +10,7 @@
  * - test_nav.c
  * - test_nav_tiles.c
  * - test_nav_alert.c
+ * - test_nav_success.c
  * - test_nav_mark.c
  * - test_nav_contact.c
  * - test_nav_drag.c

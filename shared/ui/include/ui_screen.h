@@ -654,10 +654,49 @@ void ui_router_set_alert(const char *text);
 void ui_router_set_notice(const char *text);
 
 /**
+ * @brief Show @p text in the alert band as a success: green (UI_C_OK_BAND)
+ *        with dark text, for the word that something the person asked for
+ *        has worked, such as a saved plane.
+ *
+ * It clears as a notice does: after UI_NOTICE_SHOW_S, at a tap on the band,
+ * a DOWN on STOP, a fault bit that comes up and a switch from ARMED to SAFE.
+ * An alert and a notice take priority: while one is up the success waits,
+ * the latest one, under the rules of a waiting notice, and either replaces
+ * a success that shows.  An alert or a notice set while a success waits
+ * drops it: green after a newer refusal would read as its answer.  A
+ * success that finds a notice waiting is dropped.  A success replaces
+ * another success.
+ * What needs attention, was refused or asks for an act is a notice.
+ * @param text The text; NULL does nothing.
+ */
+void ui_router_set_success(const char *text);
+
+/**
+ * @brief ui_router_set_success() for the end of what ran for minutes, such
+ *        as an update, which the person may have looked away from.
+ *
+ * It shows for UI_ALERT_SHOW_S or until a tap on the band.  A STOP, a fault
+ * bit, a switch to SAFE and a change of screen leave it.  A notice or a
+ * short success covers it, and it goes on after that one for the rest of
+ * its time.  An alert set while it shows or waits drops it.
+ * @param text The text; NULL does nothing.
+ */
+void ui_router_set_success_long(const char *text);
+
+/**
  * @brief Whether the passing alert is a notice, ui_router_set_notice().
- * @return True while a notice shows; false for an alert and for none.
+ * @return True while a notice shows; false for an alert, a success and for
+ *         none.
  */
 bool ui_router_alert_is_notice(void);
+
+/**
+ * @brief Whether the passing alert is a success, ui_router_set_success() or
+ *        ui_router_set_success_long().
+ * @return True while a success shows; false for an alert, a notice and for
+ *         none.
+ */
+bool ui_router_alert_is_success(void);
 
 /**
  * @brief The number of the alert ui_router_set_alert() shows now, 0 while none

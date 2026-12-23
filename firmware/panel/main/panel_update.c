@@ -417,7 +417,9 @@ static __attribute__((noinline)) void cu_ended(void)
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(ALERT_CU_DONE),
                  RCBENCH_VERSION_STRING);
-        control_alert(line);
+        snap_lock();
+        ui_alert_slot_post_done(&s_snap.alert, line);
+        snap_unlock();
     } else if (s_cu.result == LINK_UPH_NEEDS_USB) {
         control_alert(TR(ALERT_CU_USB));
     } else {

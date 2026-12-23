@@ -128,6 +128,10 @@ its changes in the panel until the next visit; a restart loses them.
 
 ![The question on unsaved changes](img/plane-edit-leave.png)
 
+The band names the plane in green for 4s once its file is on the card.
+
+![A plane saved: the band in green](img/plane-edit-saved.png)
+
 - A card pulled out leaves the plane in the panel. SAVE writes it once a card is
   in.
 - A full or a write-protected card is named in the band. The file on the card

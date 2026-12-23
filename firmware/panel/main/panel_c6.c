@@ -238,7 +238,7 @@ static void report_end(uint32_t now_ms)
                       "in %ums", s_info.version_text, (unsigned long)o->total,
                  (unsigned)FW_C6_RESTART_MS);
         snprintf(line, sizeof(line), TR(ALERT_C6_DONE), s_info.version_text);
-        control_alert(line);
+        ui_router_set_success_long(line);
         upd_screen_set_result(UPD_WIZ_C6, NULL);
         fw_c6_restart_due(&s_restart, now_ms);
         break;

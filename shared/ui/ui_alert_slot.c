@@ -56,6 +56,28 @@ bool ui_alert_slot_take(ui_alert_slot_t *s, char *out, size_t size)
     return true;
 }
 
+void ui_alert_slot_post_done(ui_alert_slot_t *s, const char *text)
+{
+    (void)snprintf(s->done, sizeof(s->done), "%s", text);
+    s->done_pending = true;
+    s->done_after = s->posted;
+}
+
+bool ui_alert_slot_take_done(ui_alert_slot_t *s, char *out, size_t size)
+{
+    if (!s->done_pending) {
+        return false;
+    }
+    s->done_pending = false;
+    if (s->done_after != s->posted) {
+        return false;                   /* a newer alert */
+    }
+    if (size > 0u) {
+        (void)snprintf(out, size, "%s", s->done);
+    }
+    return true;
+}
+
 bool ui_alert_band_update(ui_alert_band_t *b, const char *text,
                           uint32_t taken, uint32_t withdrawn)
 {

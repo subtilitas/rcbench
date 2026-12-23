@@ -241,7 +241,14 @@ SAVE once the sensor is connected again. A group is sent whole on one
 connection or not at all: a link that ends between two commands of a
 group, in a 50ms gap, drops the rest, and the whole group, from its
 unlock, is due again at the next connection. A link that ends between the
-unlock and CALSW 1 of a calibration's start fails the calibration. A refused unlock or CALSW 1 at
+unlock and CALSW 1 of a calibration's start fails the calibration.
+
+A calibration is DONE once its SAVE was written: with a response the sensor
+has answered it, without one the C6 has sent it. After the 3s its row stays
+locked until then. A link lost, a write that fails or IMU OFF before that ends
+it as `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN`. The exit that
+goes at the next connection ends the sensor's calibration mode and saves what
+the sensor holds by then; it may have moved since, so calibrate again. A refused unlock or CALSW 1 at
 the calibration's start fails the calibration at once, and its exit goes
 as after any end. A RATE or ALGORITHM change made while the sensor is not
 connected waits until its frames arrive. A change made during calibration

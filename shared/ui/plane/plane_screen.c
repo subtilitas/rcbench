@@ -222,11 +222,15 @@ static void saved(plane_st_t st)
     }
     if (st != PLANE_ST_OK) {
         ui_router_set_alert(pl_store_text(st));
+        v.save_alert = ui_router_alert_number();
         return;
     }
+    /* The refusal of the save before is over: it does not hold this back. */
+    (void)ui_router_withdraw_alert(v.save_alert);
+    v.save_alert = 0u;
     char buf[UI_ALERT_MAX];
     (void)snprintf(buf, sizeof(buf), TR(PL_SAVED), plane_ctl_name());
-    ui_router_set_notice(buf);
+    ui_router_set_success(buf);
     if (leave && !plane_ctl_dirty()) {
         plane_ctl_drop();
         pl_go(PLANE_PAGE_LIST);
@@ -278,7 +282,7 @@ bool plane_screen_scan(const char *line, bool too_long, uint32_t now_ms)
         const plane_key_t next = pl_next_open(true);
         if (next == PLANE_K_NONE) {
             v.scan = false;
-            ui_router_set_notice(TR(PL_SCAN_ALL));
+            ui_router_set_success(TR(PL_SCAN_ALL));
         } else {
             v.chosen = next;
         }

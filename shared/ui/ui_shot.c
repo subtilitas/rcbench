@@ -166,9 +166,12 @@ void ui_shot_capture(const gfx_canvas_t *c, bool opens_now)
     s.previewed = false;
     s.status[0] = '\0';
     s.state = ST_WAITING;
-    ui_router_set_notice(replaced    ? TR(SHOT_REPLACED)
-                         : opens_now ? TR(SHOT_TAKEN)
-                                     : TR(SHOT_WAITS));
+    if (!replaced && opens_now) {
+        ui_router_set_success(TR(SHOT_TAKEN));
+    } else {
+        /* The picture waits for an idle bench, or an older one is gone. */
+        ui_router_set_notice(replaced ? TR(SHOT_REPLACED) : TR(SHOT_WAITS));
+    }
 }
 
 /**
@@ -332,7 +335,7 @@ void ui_shot_poll(void)
         s.name[0] = '\0';
         drop_image();
         ui_router_invalidate();
-        ui_router_set_notice(line);
+        ui_router_set_success(line);
         return;
     }
     /* Shut popup: the bench stopped the save and the picture waits.  The

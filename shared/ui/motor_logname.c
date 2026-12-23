@@ -444,12 +444,12 @@ void motor_screen_log_done(int err, const char *name)
     ++g.rev;
     switch ((fm_err_t)err) {
     case FM_OK:
-        /* A success is a notice: the dimmed tap's "busy" while the logger
-         * renamed is over, and would hold the notice back. */
+        /* The dimmed tap's "busy" while the logger
+         * renamed is over, and would hold the success back. */
         snprintf(g.last, sizeof(g.last), "%s", nm);
         snprintf(line, sizeof(line), TR(MO_LOG_RENAMED), nm);
         refusal_over();
-        ui_router_set_notice(line);
+        ui_router_set_success(line);
         return;
     case FM_ERR_NOT_FOUND:
     case FM_ERR_NO_CARD:
