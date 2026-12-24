@@ -34,6 +34,8 @@
 /** @brief A standard servo's highest supply, 0.1V: a TEST past it is named
  *         before the hold. */
 #define PB_STD_DV 60u
+/** @brief What every run but TEST feeds a servo with, 0.1V. */
+#define PB_RUN_DV 50u
 /** @brief How long a row's port waits to be ready before the hold is asked
  *         again, ms. */
 #define PB_NEXT_MS 2500

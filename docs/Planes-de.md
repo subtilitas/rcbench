@@ -98,7 +98,8 @@ Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie vers
 jedes Servo mit 5.0V, auch eines für Hochvolt, ebenso der AUTOMATISCHE TEST am
 Servomodul. Am Prüfstand läuft der AUTOMATISCHE TEST mit 4.8V und 6.0V und danach von
 5.0V abwärts, und jedes Servo, das dort steckt, bekommt das. Verträgt eines davon keine
-6.0V, schalte vor dem Start unter SERVO > TEST > OPTIONEN `Stufe 6.0V` aus.
+6.0V, schalte vor dem Start unter SERVO > TEST > OPTIONEN `Stufe 6.0V` aus,
+oder lass das Servo abgezogen und ohne PORT.
 
 Lass die Pulse auf STANDARD, außer bei zwei Arten von Servos. Ein Heckservo mit der
 Mitte bei 760us braucht NARROW 760: STANDARD fährt es in seinen Anschlag. Ein
@@ -353,9 +354,12 @@ kommt und geht, wird nicht gesehen. START auf dem eigenen Tab SERVO NODE > TEST
   von 5.0V abwärts. Eine Position mit eigener `supply_v` in `plane.csv` läuft mit dieser
   einen Spannung.
 - Jedes eingesteckte Servo bekommt die Spannung des Laufs, denn sie teilen sich die
-  Versorgung. Über 6.0V ist SPANNUNG gelb und nennt ihre Ports: Das vertragen nur Servos
-  für Hochvolt (HV). Hat eines davon eine niedrigere eigene `supply_v`, ist SPANNUNG
-  rot, nennt seinen Port, und GO startet nicht.
+  Versorgung. Hat eines davon eine eigene `supply_v`, die niedriger ist als die höchste
+  Spannung des Laufs, und liegt diese über 5.0V, ist SPANNUNG rot mit seinem Port, und GO
+  startet nicht: Zieh das Servo ab, lösche seinen PORT und mach mit SERIE FORTSETZEN
+  weiter, oder ändere seine `supply_v`.
+- Über 6.0V ist SPANNUNG gelb und nennt die Ports aller eingesteckten Servos: Das
+  vertragen nur Servos für Hochvolt (HV).
 - Der erste Lauf einer Position bewegt das Servo um höchstens 100us und fragt
   OBEN oder UNTEN, beim Seitenruder LINKS oder RECHTS, von hinten gesehen. Die
   Antwort wird beim Modell gespeichert, sobald der Lauf bestanden hat. Nach einem

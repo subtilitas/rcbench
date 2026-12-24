@@ -120,20 +120,23 @@ void rsup_text(char *b, size_t n)
              SERVO_LIMRUN_SUPPLY_MV % 1000u / 100u);
 }
 
-bool servo_run_feeds(char *b, size_t n)
+bool servo_run_feeds(char *b, size_t n, uint16_t *top_mv)
 {
     const servo_run_kind_t kind = servo_run_kind();
+    *top_mv = 0u;
     if (kind == SERVO_RUN_KINDS || nr_on()) {
         return false;
     }
     if (kind != SERVO_RUN_TEST) {
         if (lim_fixed_supply() || rsup_pd_used()) {
             rsup_text(b, n);
+            *top_mv = (uint16_t)SERVO_LIMRUN_SUPPLY_MV;
         } else {
             svs_row_rail_text(b, n, "--");
         }
         return true;
     }
+    *top_mv = (uint16_t)lroundf(test_top_v() * 1000.0f);
     float v[SERVO_TEST_STEPS_MAX];
     const uint8_t steps = test_steps(v);
     int at = 0;

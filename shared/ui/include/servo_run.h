@@ -537,9 +537,11 @@ void servo_run_tick(float dt_s);
  *        bench switches no supply.
  * @param b Receives them, as "4.8/6.0/5.0-3.0V"; "--" for a rail that is not read.
  * @param n The size of @p b.
+ * @param top_mv Receives the highest the run itself asks for, mV; 0 for a
+ *        rail it does not switch.
  * @return false without a configuration and for a servo node's port.
  */
-bool servo_run_feeds(char *b, size_t n);
+bool servo_run_feeds(char *b, size_t n, uint16_t *top_mv);
 
 /**
  * @brief RUDDER AUTO's ZERO: the angle on show is the surface's neutral.

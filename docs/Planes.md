@@ -92,7 +92,7 @@ You set no voltage for the center, RUDDER AUTO and LIMIT RUN: they feed every se
 5.0V, one for high voltage too, and so does AUTOMATIC TEST on a servo node. On the bench
 AUTOMATIC TEST runs at 4.8V and 6.0V and then from 5.0V down, and every servo plugged in
 gets that. If one of them must not have 6.0V, switch off `Step 6.0V` in SERVO > TEST >
-OPTIONS before you start.
+OPTIONS before you start, or leave that servo unplugged and without a PORT.
 
 Leave the pulses at STANDARD but for two kinds of servo. A tail servo with its center at
 760us needs NARROW 760: STANDARD drives it into its stop. A Hitec servo needs WIDE for a
@@ -336,10 +336,12 @@ watch the panel's link and faults.
 - SUPPLY names the voltages of an AUTOMATIC TEST on the bench in the order of the run:
   `4.8/6.0/5.0-3.0V` are the steps 4.8V and 6.0V and then the brown-out test, down from
   5.0V. A position with a `supply_v` of its own in `plane.csv` runs at that one voltage.
-- Every servo plugged in gets the voltage of the run, since they share the supply. Above
-  6.0V SUPPLY is amber and names their ports: only servos for high voltage (HV) take
-  that. When one of them has a lower `supply_v` of its own, SUPPLY is red, names its
-  port, and GO does not start.
+- Every servo plugged in gets the voltage of the run, since they share the supply. When
+  one of them has a `supply_v` of its own that is lower than the highest voltage of the
+  run, and that is over 5.0V, SUPPLY is red with its port, and GO does not start: unplug
+  the servo and clear its PORT, then go on with CONTINUE BATCH, or change its `supply_v`.
+- Above 6.0V SUPPLY is amber and names the ports of all servos plugged in: only servos
+  for high voltage (HV) take that.
 - The first run of a position moves the servo by at most 100us and asks UP or
   DOWN, LEFT or RIGHT for a rudder, seen from behind. The answer is stored with
   the plane once the run has passed. After a STOP, a FAIL or an error the next run

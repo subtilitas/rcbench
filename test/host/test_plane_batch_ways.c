@@ -731,6 +731,77 @@ TEST_CASE(a_high_voltage_names_every_servo_plugged_in)
     bp_down();
 }
 
+/* A servo with a voltage of its own gets no higher one from a test of its
+ * neighbour, once that is over the 5.0V of every run. */
+TEST_CASE(a_servo_set_to_a_lower_voltage_keeps_the_test_back)
+{
+    static const struct { uint8_t test, own; bool s60, ok; } k_v[] = {
+        { 0u, 48u, true, false },   /* the steps go to 6.0V */
+        { 0u, 48u, false, true },   /* 4.8V, the brown-out from 5.0V */
+        { 0u, 60u, true, true },    { 60u, 48u, true, false },
+        { 48u, 48u, true, true },   { 60u, 0u, true, true },
+        { 84u, 74u, true, false },
+    };
+    for (size_t i = 0u; i < sizeof(k_v) / sizeof(k_v[0]); ++i) {
+        bp_up_on(true);
+        settings_set(SET_SERVO_STEP_60, k_v[i].s60 ? 1.0f : 0.0f);
+        bp_open();
+        CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                                  k_v[i].test), PLANE_OK);
+        CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_RUDDER_1,
+                                  k_v[i].own), PLANE_OK);
+        bp_start(PLANE_RUN_TEST, false);
+        bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+        bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+        CHECK(bp_ready() && !supply_row()->bad);    /* 5.0V never does */
+        bp_center();
+        bp_ms(1000u);
+        CHECK(supply_row() != NULL);
+        if (supply_row()->bad == k_v[i].ok || pb_ready() != k_v[i].ok) {
+            T_FAIL("case %d: %s, %s", (int)i, supply_row()->value,
+                   supply_row()->why);
+        }
+        if (!k_v[i].ok) {
+            CHECK(strstr(supply_row()->why, "P3") != NULL);
+            bp_hold();
+            CHECK(!pb_driven() && !g_rig.sup_on);
+        }
+        settings_set(SET_SERVO_STEP_60, 1.0f);
+        bp_down();
+    }
+}
+
+/* The way out the row names: the servo unplugged and its port cleared. */
+TEST_CASE(a_cleared_port_lets_the_test_go)
+{
+    bp_up_on(true);
+    bp_open();
+    CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_RUDDER_1, 48u),
+             PLANE_OK);
+    bp_start(PLANE_RUN_TEST, false);
+    bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+    bp_center();
+    bp_ms(1000u);
+    CHECK(supply_row() != NULL && supply_row()->bad);
+    CHECK(scr->back());
+    bp_ms(500u);
+    CHECK_EQ(plane_set_port(plane_ctl_edit(), PLANE_K_RUDDER_1,
+                            PLANE_PORT_NONE, NULL), PLANE_OK);
+    bp_tap(PLANE_C_BATCH, 0);
+    bp_ms(500u);
+    bp_tap(PLANE_C_CONTINUE, 0);
+    bp_ms(500u);
+    if (pb.b.step == (uint8_t)PLANE_STEP_CENTER) {
+        bp_center();
+    }
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
+    CHECK(bp_ready());
+    CHECK(supply_row() != NULL && !supply_row()->bad);
+    bp_down();
+}
+
 /* Each run asks for what it needs and for nothing else: no throws are set
  * and no angle node answers. */
 static void without_angles(plane_run_t run, bool writes, bool pd)
@@ -896,6 +967,8 @@ int main(void)
     RUN(a_test_names_a_voltage_past_a_standard_servos);
     RUN(supply_names_what_the_hold_switches_on);
     RUN(a_high_voltage_names_every_servo_plugged_in);
+    RUN(a_servo_set_to_a_lower_voltage_keeps_the_test_back);
+    RUN(a_cleared_port_lets_the_test_go);
     RUN(limit_run_and_test_ask_for_no_throws_and_no_node);
     RUN(rudder_auto_needs_the_throws_and_the_node);
     RUN(an_end_with_open_positions_goes_on_with_them);
