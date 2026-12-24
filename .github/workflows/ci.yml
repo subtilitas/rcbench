@@ -373,6 +373,12 @@ jobs:
       - name: The documents follow the writing rules
         run: python3 tools/check_prose.py --check
 
+      # The version of the tree stands in the firmware header; every place
+      # of the docs that names it follows, and no other text names it
+      # (tools/release_texts.tsv).
+      - name: The version texts agree with the header
+        run: python3 tools/release.py --check
+
       # The web help: every screen has a page in English and German, every
       # screenshot it shows exists in render_ui.py and in docs/img/, the two
       # languages of a page have the same headings and screenshots, every

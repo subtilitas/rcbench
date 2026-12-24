@@ -98,7 +98,19 @@ typedef struct {
     uint16_t read_crc; /**< WRITE: LINK_YP_READ_CRC                           */
     uint16_t n;        /**< WRITE: values of @c draft                         */
     uint16_t draft[YGE_LINK_VALUES_MAX]; /**< WRITE                           */
+    uint32_t errors;   /**< the panel's errors, counted, before the tap or the
+                            hold that asked it (the feed's)                */
 } yge_prog_cmd_t;
+
+/**
+ * @brief Whether a command would switch a supply on after an error that came
+ *        since the tap or the hold that asked it: an OPEN or an ENTER
+ *        with another count than now.
+ * @param c      The command.
+ * @param errors The panel's errors, counted.
+ * @return true: it is answered YGE_LINK_START_ERROR and not carried out.
+ */
+bool yge_prog_cmd_late(const yge_prog_cmd_t *c, uint32_t errors);
 
 /** @brief The pass a command needs to be carried out, as esc_prog.h's gate. */
 typedef struct {
@@ -130,6 +142,9 @@ typedef struct {
     yge_link_outcome_t outcome; /**< the last of them                         */
     bool     stopped;     /**< STOP is latched at the panel                   */
     bool     armed;       /**< the bench is ARMED or asked to arm             */
+    uint32_t errors;     /**< the panel's errors, counted, that a tap or a
+                              hold now comes after; while a run works off a
+                              hold, those before that hold                 */
 } yge_prog_feed_t;
 
 /** @brief What happened last; a screen has the text. */
@@ -176,6 +191,8 @@ typedef enum {
     YGE_PROG_MSG_LOAD_REFUSED,  /**< a load refused: detail, an oy_load_t     */
     YGE_PROG_MSG_LOADED,        /**< a file is in the draft: detail, the
                                      values it changes                        */
+    YGE_PROG_MSG_ERROR,         /**< an error came before the start: nothing
+                                     started                                 */
 } yge_prog_msg_t;
 
 /** @brief What CONNECT asks. */
@@ -208,6 +225,7 @@ typedef enum {
 
 /** @brief The state of the model. */
 typedef struct {
+    uint32_t errors;     /**< the feed's, at the last tap or hold       */
     yge_prog_feed_t f;       /**< the last feed                               */
     yge_prog_gate_t *gate;   /**< yge_prog_gate_set()                         */
     uint32_t next_id;        /**< the next command's id                       */

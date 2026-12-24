@@ -22,6 +22,25 @@ history is in git.
 - LOGS: the tab PLANES lists the planes and their batches. OPEN shows a batch's summary.
 - `batch_NNN.csv` is format 2, with the plane it ran on, the travel time, the currents and the values to
   restore after a failed run. The panel reads format 1 as well.
+- Safety: a CONNECT of the KST, HITEC, ESC WIRE or YGE programmer, on the bench or on a servo node's
+  port, could switch the servo's or the ESC's supply on right after an error had switched it off,
+  when the error came shortly after the tap or the hold. Such a CONNECT is refused now, and the page
+  asks to try again.
+- SERVO NODE: READ ALL 9 ends at an error with `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF`. It went
+  on over the remaining ports, each read as failed.
+- ESC STICK: a run whose ARM or supply ON is refused ends at once and no longer after 3000ms.
+- RECEIVER: a PASS-THROUGH ON that waits for the receiver's line ends at an error.
+- Safety: an ARM held shortly before an error could switch the bench to ARMED right after the error
+  had switched the outputs off. An ARM, a throttle or a servo command asked before an error or a stop
+  is refused now, also when the error or the stop comes in the moment the ARM is taken; hold ARM
+  again.
+- Safety: an ESC STICK run could switch the supply on for a moment right after an error had
+  switched it off. Every ON and ARM a run asks after its start is refused now once an error came
+  since the hold that started it.
+- SERVO: LIMIT RUN and RUDDER AUTO that read the maker from the servo find a HITEC D servo whose
+  label names no maker. The KST programmer without an answer counted as an error, which switched the
+  supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
+  and `SERVO_RUN_C_NO_SERVO`.
 - Safety: a start on a servo node port ends when the panel's link to its IOmcu is lost, a fault shows
   on the band, or the node, its stream or its IOmcu goes, from the 2s hold to the first pulse, in
   the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the
@@ -33,9 +52,15 @@ history is in git.
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
 - Developers: `tools/gen_plane_tables.py` writes what the log viewer knows of a plane from the C sources,
-  and the host program `plane_web` holds its reading of 42 batches to the panel's.
+  and the host program `plane_web` holds its reading of 51 batches to the panel's.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
+- Developers: `shared/fwupdate/fw_cu.c` holds the sequence of the IOmcu's update from the panel: the
+  check, the offer, the START, the switch to the logic analyser image and every end, under
+  `test_fw_cu`.
+- Developers: `cmdq_offer_acts()` and `cmdq_drop_acts()` in `shared/safety/cmd_queue.c` decide which
+  flags a command raises before it is queued and what one a full queue dropped still owes, under
+  `test_cmd_queue`.
 - Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the
   PD mini or of PROG 5V still counts, one rule for both, under the host suite `test_cmd_judge`.
 - German: the servo node's boot splash names its role `SERVOMODUL`.
@@ -43,6 +68,11 @@ history is in git.
   `shared/text/include/node_text.def`. `tools/texts.py` finds, shows and checks them, and marks a
   text without German `EN only`; `tools/check_literals.py` fails on a pair of English and German
   outside the text tables ([The tables](docs/Language.md#the-tables)).
+- Developers: `tools/release.py bump X.Y.Z[-rcN]` moves the version of the tree with its docs and
+  screenshots, and `tools/release.py pages X.Y.Z[-rcN]` moves the web pages to a published release;
+  each lists what is left for a person. `--check` holds the version texts in CI
+  ([Cutting a release](docs/Building.md#cutting-a-release)). The configurator's data check warns
+  about a release tag newer than its data and no longer fails on it.
 - Developers: a module's `CMakeLists.txt` names the modules it includes and no other;
   `tools/check_cmake_edges.py --check` holds it in CI.
 - Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of

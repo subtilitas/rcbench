@@ -104,6 +104,8 @@ static void finish(kst_link_t *k, kst_link_outcome_kind_t kind, uint8_t nack)
         o->kind = kind;
         o->op = (link_kst_op_t)k->op;
         o->id = k->id;
+        o->probe = k->probe;
+        o->error = k->errored && kind == KST_LINK_OUT_DROPPED;
         o->nack = nack;
         o->taken = k->taken;
         o->fail_reg = 0xFFu;
@@ -271,6 +273,9 @@ kst_link_start_t kst_link_start(kst_link_t *k, const kst_link_request_t *r)
 
     k->op = (uint8_t)r->op;
     k->id = r->id;
+    k->probe = r->probe && r->op == LINK_KST_OP_ENTER;
+    k->session = r->session;
+    k->errored = false;
     k->stage_at = op_staged(r->op) ? 0u : (uint8_t)STAGE_WINDOWS;
     k->active = true;
     k->verdict = false;
@@ -326,6 +331,15 @@ void kst_link_abort(kst_link_t *k)
         /* On its way: kst_link_done() decides with its answer. */
     }
     k->abort_wanted = true;
+}
+
+void kst_link_error(kst_link_t *k)
+{
+    if (k != NULL && k->active && k->session
+        && k->phase == (uint8_t)KST_LINK_SENDING) {
+        k->errored = true;
+        kst_link_abort(k);
+    }
 }
 
 /* --- the exchanges ------------------------------------------------------------ */
@@ -809,6 +823,7 @@ bool kst_link_outcome_fault(const kst_link_outcome_t *o)
     }
     switch (o->result) {
     case KST_SES_ERR_NO_SERVO:
+        return !o->probe;
     case KST_SES_ERR_READ:
     case KST_SES_ERR_CHANGED:
     case KST_SES_ERR_WRITE_FAILED:

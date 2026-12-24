@@ -731,9 +731,11 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
 static start_clear_t clear_bench(const panel_cmd_t *pc, bool link_up)
 {
     const start_clear_t c = {
-        .asked = { pc->stops, pc->lets_go, pc->resets, pc->clear_withdrawn },
+        .asked = { pc->stops, pc->lets_go, pc->resets, pc->clear_withdrawn,
+                   pc->errors },
         .now = { arming_stop_count(&s_arm), atomic_load(&s_lets_go),
-                 atomic_load(&s_stop_resets), start_clear_withdrawn() },
+                 atomic_load(&s_stop_resets), start_clear_withdrawn(),
+                 atomic_load(&s_errors_found) },
         .touch = arm_watch_take_ok(pc->loss_gen, atomic_load(&s_loss_gen),
                                    s_tq_tx.lost_notice, pc->consumed_seq),
         .link_up = link_up,
@@ -865,6 +867,20 @@ static cmd_kind_t cmd_kind(const panel_cmd_t *pc)
 }
 
 /**
+ * @brief The counts a command that drives is held to, read now.
+ * @return The counts.
+ */
+static cmd_counts_t cmd_counts_now(void)
+{
+    cmd_counts_t c;
+    c.stops = arming_stop_count(&s_arm);
+    c.lets_go = atomic_load(&s_lets_go);
+    c.resets = atomic_load(&s_stop_resets);
+    c.errors = atomic_load(&s_errors_found);
+    return c;
+}
+
+/**
  * @brief A command and the bench as it is now, for cmd_judge(): read one
  *        after the other in the judge's order, an ARM's part for an ARM
  *        only.
@@ -877,12 +893,9 @@ static cmd_facts_t cmd_facts(const panel_cmd_t *pc, char *line)
 {
     cmd_facts_t f = { .kind = cmd_kind(pc) };
     f.owner = arming_owner(&s_arm);
-    f.asked.stops = pc->stops;
-    f.now.stops = arming_stop_count(&s_arm);
-    f.asked.lets_go = pc->lets_go;
-    f.now.lets_go = atomic_load(&s_lets_go);
-    f.asked.resets = pc->resets;
-    f.now.resets = atomic_load(&s_stop_resets);
+    f.asked = (cmd_counts_t){ .stops = pc->stops, .lets_go = pc->lets_go,
+                              .resets = pc->resets, .errors = pc->errors };
+    f.now = cmd_counts_now();
     if (cmd_kind_arms(f.kind)) {
         f.held = arming_held(&s_arm);
         f.node_off_late = panel_srv_off_late();
@@ -971,7 +984,7 @@ static __attribute__((noinline)) cmd_verdict_t cmd_first(const panel_cmd_t *pc,
 {
     char line[ALERT_MAX];
     *f = cmd_facts(pc, line);
-    const cmd_verdict_t v = cmd_judge(f);
+    const cmd_verdict_t v = cmd_judge(f, NULL);
     arm_refused_say(v, line);
     return v;
 }
@@ -1001,17 +1014,18 @@ static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
     cmd_verdict_t v = cmd_first(pc, &f);
     if (v == CMD_PUMP) {
         control_pump();
-        f.pumped = true;
-        f.touch.asked_gen = pc->loss_gen;
-        f.touch.now_gen = atomic_load(&s_loss_gen);
-        f.touch.notice = s_tq_tx.lost_notice;
-        f.touch.consumed = pc->consumed_seq;
-        f.cancelled = f.kind == CMD_KIND_ARM_BANK
-                      && rx_cancelled(pc->servo.ask);
-        v = cmd_judge(&f);
-        if (v != CMD_TOUCH) {
+        cmd_after_t after;
+        after.now = cmd_counts_now();
+        after.touch.asked_gen = pc->loss_gen;
+        after.touch.now_gen = atomic_load(&s_loss_gen);
+        after.touch.notice = s_tq_tx.lost_notice;
+        after.touch.consumed = pc->consumed_seq;
+        after.cancelled = f.kind == CMD_KIND_ARM_BANK
+                          && rx_cancelled(pc->servo.ask);
+        v = cmd_judge(&f, &after);
+        if (v == CMD_GO) {
             /* What the watch on the applied arm starts from
-             * (arm_applied()). */
+             * (arm_applied()); a refused ARM leaves an earlier one's. */
             s_arm_take_gen = pc->loss_gen;
             s_arm_take_drv = atomic_load(&s_drv_gaps);
         }
@@ -1144,7 +1158,7 @@ void drain_commands(bool link_up, bench_state_t *bench)
             continue;
         }
         if (pc.kind == PANEL_CMD_SERVO) {
-            servo_link_apply(pc.servo, link_up, pc.stops);
+            servo_link_apply(pc.servo, link_up, pc.stops + pc.errors);
             continue;
         }
 

@@ -631,6 +631,44 @@ TEST_CASE(a_d_series_line_with_no_servo_says_so)
     CHECK_EQ(msg(), HITEC_PROG_MSG_LEFT);
 }
 
+/* A CONNECT that asks whether a servo is there counts no fault where none
+ * is; one that gets the wrong byte does, and so does the next CONNECT, which
+ * asks nothing. */
+TEST_CASE(a_probe_counts_no_fault_for_a_silent_servo_alone)
+{
+    static const struct {
+        uint8_t  series;
+        uint32_t boot_ns;       /* 0: the rig's */
+        uint8_t  boot_byte;
+        uint8_t  want;          /* hitec_prog_msg_id_t */
+        unsigned faults;
+    } t[] = {
+        { HITEC_D, 0u, 0u, HITEC_PROG_MSG_NO_D, 0u },
+        { HITEC_CLASSIC, 3500000000u, HITEC_C_ACK, HITEC_PROG_MSG_NO_C, 0u },
+        { HITEC_CLASSIC, 59000000u, 0x5Au, HITEC_PROG_MSG_ENTRY_BAD, 1u },
+    };
+    for (size_t i = 0; i < sizeof(t) / sizeof(t[0]); ++i) {
+        rig();
+        servo_hs5645();
+        g_drv.d_silent = true;
+        if (t[i].boot_ns != 0u) {
+            g_drv.boot_ns = t[i].boot_ns;
+            g_drv.boot_byte = t[i].boot_byte;
+        }
+        CHECK(hitec_prog_series_set(model(), t[i].series));
+        const uint32_t was = hitec_prog_gate_faults(&g_gate);
+        hitec_prog_probe(model(), true);
+        connected();
+        CHECK_EQ(msg(), t[i].want);
+        CHECK_EQ(hitec_prog_gate_faults(&g_gate) - was, t[i].faults);
+        CHECK_EQ(hitec_prog_leave(model()), HITEC_PROG_MSG_NONE);
+        until(HITEC_PROG_PWM);
+        connected();
+        CHECK_EQ(msg(), t[i].want);
+        CHECK_EQ(hitec_prog_gate_faults(&g_gate) - was, t[i].faults + 1u);
+    }
+}
+
 TEST_CASE(a_classic_servo_that_does_not_answer_or_answers_wrong_says_so)
 {
     /* No `+` within the window: 3s of waiting for both `+` in one
@@ -767,6 +805,7 @@ int main(void)
     RUN(connect_takes_the_last_port_and_pin_and_refuses_one_past);
     RUN(an_abort_with_nothing_out_does_nothing);
     RUN(a_d_series_line_with_no_servo_says_so);
+    RUN(a_probe_counts_no_fault_for_a_silent_servo_alone);
     RUN(a_classic_servo_that_does_not_answer_or_answers_wrong_says_so);
     RUN(a_classic_entry_runs_in_one_step_from_4_47_and_two_below);
     RUN(a_read_that_fails_on_every_try_names_the_address);

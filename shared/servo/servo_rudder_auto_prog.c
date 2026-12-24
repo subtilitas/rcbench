@@ -298,13 +298,18 @@ void servo_rauto_refused(servo_rauto_t *r, uint32_t now_ms)
     }
 }
 
+bool servo_rauto_probes(const servo_rauto_t *r)
+{
+    return r->phase == SERVO_RAUTO_PH_READ
+           && servo_ask_more(&r->cfg.ask, &r->ask);
+}
+
 void servo_rauto_no_servo(servo_rauto_t *r, uint32_t now_ms)
 {
     if (!servo_rauto_running(r)) {
         return;
     }
-    if (r->phase == SERVO_RAUTO_PH_READ
-        && r->ask.more_at < r->cfg.ask.more_n) {
+    if (servo_rauto_probes(r)) {
         r->ask.again = true;
         ask_leave(r, now_ms);
     } else if (r->phase == SERVO_RAUTO_PH_READ) {

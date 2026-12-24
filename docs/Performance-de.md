@@ -549,6 +549,7 @@ oben ist deshalb eine Untergrenze:
   Blick der Servoprogrammierer auf den Kartensteckplatz, die es anhand
   ihrer Namen verfolgt
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
+  `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
   502

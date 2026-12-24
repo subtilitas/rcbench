@@ -43,6 +43,7 @@ typedef struct {
     snl_range_t range;  /**< the port's channel range, from the snapshot */
     uint32_t    loss_gen; /**< the render loop's gestures dropped, at the post */
     uint32_t    consumed; /**< the last touch event it had taken, then */
+    uint32_t    seq;      /**< panel_srv_stop_seq() before it was asked */
     uint32_t    pumps;    /**< the control task's drains then (s_pumps) */
     uint32_t    at_ms;    /**< when */
 } snode_item_t;
@@ -80,7 +81,7 @@ static uint32_t      s_starts_told; /**< starts the screen was told */
 static uint32_t      s_helds_told;  /**< HOLDs the screen was told */
 
 bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
-                       uint32_t consumed)
+                       uint32_t consumed, uint32_t seq)
 {
     const unsigned k = servo_node_target();
     if (sv == NULL || k == 0u) {
@@ -103,6 +104,7 @@ bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
     it.port = (uint8_t)k;
     it.loss_gen = loss_gen;
     it.consumed = consumed;
+    it.seq = seq;
     it.pumps = atomic_load(&s_pumps);
     it.at_ms = now_ms();
     /* The slot's range; a run's programming port and its pulses. */
@@ -241,16 +243,19 @@ void panel_snode_blec(srv_node_t *c, uint32_t now)
     arm_pump_t judge;
     snode_item_t it;
     while (ring_take(&it, &judge)) {
-        /* An ARM posted before gestures were dropped, or before a loss
-         * notice the render loop had not taken, is refused here as the
+        /* An ARM asked before a stop, an error, a dropped gesture or a loss
+         * notice the render loop had not taken is refused here as the
          * control task refuses a local one: no card, the screen told. */
-        if (judge == ARM_PUMP_OUT
+        const bool stale = it.cmd.kind == SERVO_CMD_ARM
+                           && it.seq != panel_srv_stop_seq();
+        if (judge == ARM_PUMP_OUT || stale
             || !snl_touch_ok(&it.cmd, it.loss_gen, atomic_load(&s_loss_gen),
                              atomic_load(&s_pump_notice), it.consumed)) {
             ESP_LOGW(TAG, "ARM refused: %s",
                      judge == ARM_PUMP_OUT ? "a DISARM behind it, or no drain "
                                              "of the touch queue"
-                                           : "a touch loss");
+                     : stale ? "a stop or an error came after it"
+                             : "a touch loss");
             snl_refuse(&s_l, it.cmd.ask);
             continue;
         }

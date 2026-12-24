@@ -193,6 +193,14 @@ plane_pop_t plane_screen_pop(void);
 /** @brief The position chosen on PLANE. @return It; PLANE_K_NONE without. */
 plane_key_t plane_screen_chosen(void);
 
+/**
+ * @brief Whether a batch works off a hold: CENTERING over its ports, the
+ *        wait between two of them included, or a run.  Every ON and ARM
+ *        asked meanwhile goes back to that hold.
+ * @return true from the hold to the last port's end
+ */
+bool plane_screen_batch_driven(void);
+
 /** @brief Whether SCAN waits for labels. @return true until END SCAN. */
 bool plane_screen_scanning(void);
 

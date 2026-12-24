@@ -11578,6 +11578,9 @@ UI_TEXT(KP_ST_DOWN, 116,
 UI_TEXT(KP_ST_NO_PAGE, 116,
     "Unavailable: the IOmcu has no programming port.",
     "Nicht verfügbar: Der IOmcu hat keinen Programmierport.")
+UI_TEXT(PROG_ST_ERROR, 100,
+    "An error switched the outputs off before the start. Try again.",
+    "Ein Fehler hat vor dem Start alles ausgeschaltet. Noch einmal starten.")
 UI_TEXT(KP_ST_BUSY, 116,
     "Another operation is running.",
     "Ein anderer Vorgang läuft.")

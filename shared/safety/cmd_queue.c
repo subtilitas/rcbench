@@ -54,3 +54,68 @@ bool cmdq_drop_disarms(const cmdq_drives_t *d, cmdq_drive_t kind,
     return (kind == CMDQ_DRIVE_THROTTLE && number == d->throttle)
            || (kind == CMDQ_DRIVE_SERVO_STOP && number == d->servo);
 }
+
+cmdq_drive_t cmdq_drive_of(const cmdq_cmd_t *c)
+{
+    if (!c->servo) {
+        return c->ask == CMDQ_ASK_THROTTLE ? CMDQ_DRIVE_THROTTLE
+                                           : CMDQ_DRIVE_NONE;
+    }
+    if (c->bank) {
+        return CMDQ_DRIVE_NONE;
+    }
+    if (c->ask == CMDQ_ASK_HOLD || c->ends_sweep) {
+        return CMDQ_DRIVE_SERVO_STOP;
+    }
+    switch (c->ask) {
+    case CMDQ_ASK_MOVE:
+        return CMDQ_DRIVE_SERVO;
+    case CMDQ_ASK_RELEASE:
+    case CMDQ_ASK_DISARM:
+        return CMDQ_DRIVE_SERVO_OFF;
+    default:
+        return CMDQ_DRIVE_NONE;
+    }
+}
+
+uint32_t cmdq_offer_acts(const cmdq_cmd_t *c)
+{
+    uint32_t acts = c->ask == CMDQ_ASK_ARM ? CMDQ_OFFER_ARM : 0u;
+
+    if (c->ask == CMDQ_ASK_DISARM) {
+        if (!c->servo) {
+            acts |= CMDQ_OFFER_LETS_GO | CMDQ_OFFER_DISARM;
+        } else if (!c->bank) {
+            acts |= CMDQ_OFFER_LETS_GO | CMDQ_OFFER_DISARM
+                    | CMDQ_OFFER_RELEASE;
+        }
+    } else if (c->servo && c->ask == CMDQ_ASK_RELEASE) {
+        acts |= CMDQ_OFFER_LETS_GO | CMDQ_OFFER_RELEASE;
+    } else if (c->servo && (c->ask == CMDQ_ASK_HOLD || c->ends_sweep)) {
+        acts |= CMDQ_OFFER_LETS_GO | CMDQ_OFFER_HOLD;
+    } else if (c->supply_off) {
+        acts |= CMDQ_OFFER_SUPPLY_OFF;
+    } else if (c->prog_off) {
+        acts |= CMDQ_OFFER_PROG_OFF;
+    }
+    return acts;
+}
+
+uint32_t cmdq_drop_acts(const cmdq_drives_t *d, const cmdq_cmd_t *c,
+                        uint32_t number)
+{
+    if (c->ask == CMDQ_ASK_ARM) {
+        return CMDQ_DROP_ARM;
+    }
+    if (c->supply_on) {
+        return CMDQ_DROP_SUPPLY;
+    }
+    if (c->prog_on) {
+        return CMDQ_DROP_PROG;
+    }
+    if (c->binding) {
+        return CMDQ_DROP_BINDING;
+    }
+    return cmdq_drop_disarms(d, cmdq_drive_of(c), number) ? CMDQ_DROP_DISARM
+                                                          : 0u;
+}

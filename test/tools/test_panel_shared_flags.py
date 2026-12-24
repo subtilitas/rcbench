@@ -81,7 +81,9 @@ def test_every_command_is_judged_before_it_is_carried_out():
                          say), verdict
     judge = _function("cmd_counts", "panel_arm.c")
     assert judge.index("cmd_first(pc, &f)") < judge.index("control_pump()") \
-        < judge.index("s_tq_tx.lost_notice") < judge.index("cmd_judge(&f)") \
+        < judge.index("after.now = cmd_counts_now();") \
+        < judge.index("s_tq_tx.lost_notice") \
+        < judge.index("cmd_judge(&f, &after)") \
         < judge.index("arming_refuse_ask(&s_arm,")
     assert "return v == CMD_GO;" in judge
     drain = _function("drain_commands", "panel_arm.c")
@@ -104,6 +106,53 @@ def test_an_on_is_judged_after_the_pump():
         body = _function(name, "panel_supply.c")
         assert body.index("control_pump()") < body.index("if (on_counts(pc)") \
             < body.index(on), name
+
+
+def test_what_drives_carries_the_errors_of_its_hold():
+    """Every stamped command names the count, and it stands over a start."""
+    flush = _function("flush_screen_commands", "panel_render.c")
+    asks = re.findall(r"panel_cmd_t pc = \{(.*?)\};", flush, flags=re.S)
+    assert len(asks) == 8
+    assert all(".errors = before.errors" in ask for ask in asks)
+    assert flush.index("send_cmd(&pc);") \
+        < flush.index("before.errors = atomic_load(&s_errors_found);")
+    assert "if (!waits && !run_span_on())" in flush
+    assert "panel_snode_route(&sv, loss_gen, consumed," in flush
+    counts = _function("cmd_counts_now", "panel_arm.c")
+    assert "c.errors = atomic_load(&s_errors_found);" in counts
+    assert "servo_link_apply(pc.servo, link_up, pc.stops + pc.errors);" \
+        in _function("drain_commands", "panel_arm.c")
+    assert "+ (uint32_t)atomic_load(&s_errors_found);" \
+        in _function("servo_ctx_stop_count", "main.c")
+
+
+def test_every_error_found_is_counted():
+    """Also one that finds every output off, before anything else."""
+    act = _function("error_act", "panel_supply.c")
+    assert act.index("if (found || n > 0u)") < act.index("s_errors_found") \
+        < act.index("supply_switch(false)")
+    assert "error_act(error_sites_stop(&b), site, true);" \
+        in _function("bench_error_stop", "panel_supply.c")
+    for name, watch, site in (("card_faults_follow", "s_card_watch", "CARD"),
+                              ("prog_faults_follow", "s_prog_watch", "PROG")):
+        body = _function(name, "panel_supply.c")
+        assert f"const bool found = count != {watch}.seen;" in body, name
+        assert re.search(rf"LOG_SITE_{site},\s*found\);", body), name
+
+
+def test_a_nodes_arm_is_held_to_the_stops_and_errors():
+    """SERVO's on a node port, TEST's and SERVO NODE's."""
+    assert "it.seq != panel_srv_stop_seq()" \
+        in _function("panel_snode_blec", "panel_snode.c")
+    for name in ("run_arm_poll", "safe_voids"):
+        assert "seq != (uint32_t)atomic_load(&s_stop_seq)" \
+            in _function(name, "panel_srv.c"), name
+    # TEST's ARM goes back to its START, the others to the frame before.
+    frame = _function("panel_srv_frame", "panel_srv.c")
+    assert re.search(r"m\.seq = m\.req\.kind == \(uint8_t\)SRVN_REQ_ARM_RUN"
+                     r" \? s_nt_seq : seq;", frame)
+    assert "s_nt_seq = seq;" in _function("panel_srv_test_stamp",
+                                          "panel_srv.c")
 
 
 def test_a_session_is_claimed_before_the_pairing_is_read():
@@ -187,3 +236,85 @@ def test_a_session_on_the_node_hears_of_a_late_off():
         in _function("bench_now", "panel_rio_prog.c")
     assert "out->off_late = in->off_late;" \
         in _function("esc_now", "panel_rio_prog.c")
+
+
+def test_a_programmers_start_goes_back_to_its_tap():
+    """A programmer's start carries the errors from before its tap.
+
+    The feed brings the count of the frame before, held still under a run;
+    the control task answers a start with an older count ERROR and drops one
+    on its way when an error comes.
+    """
+    step = _function("prog_asked_frame", "panel_render.c")
+    assert re.search(r"cmd_asked_step\(&s_prog_asked, "
+                     r"atomic_load\(&s_errors_found\),\s*run_span_on\(\)\);",
+                     step)
+    # Once a frame: before the services, and they before the touch events,
+    # the flush and the screens' tick, where a hold ends.
+    frame = _function("panel_frame_loop", "panel_frame.c")
+    assert frame.count("prog_asked_frame();") == 1
+    order = [frame.index(x) for x in (
+        "prog_asked_frame();", "kst_ui_service();", "hitec_ui_service();",
+        "esc_wire_ui_service();", "yge_ui_service();",
+        "flush_screen_commands(stops_now);")]
+    assert order == sorted(order)
+    # KST's page is written last in a pass: asked again before each exchange.
+    kst = _function("kst_link_service", "panel_services.c")
+    assert kst.index("for (") < kst.index("kst_errors_follow();") \
+        < kst.index("kst_link_next(")
+    assert "kst_errors_follow();" in _function("kst_commands",
+                                               "panel_services.c")
+    for m, ui, name, src, take in (
+            ("kst", "kst_ui_service", "kst_commands", "panel_services.c", ""),
+            ("hitec", "hitec_ui_service", "hitec_commands", "panel_hitec.c",
+             "hitec_command"),
+            ("esc", "esc_wire_ui_service", "esc_commands", "panel_esc.c",
+             "esc_command"),
+            ("yge", "yge_ui_service", "yge_pass", "panel_yge.c",
+             "yge_command")):
+        assert "feed.errors = s_prog_asked.asked;" \
+            in _function(ui, "panel_render.c"), m
+        follow = _function("kst_errors_follow" if m == "kst" else name, src)
+        assert f"{m}_link_error(&s_{m}_link);" in follow, m
+        judge = _function(take or name, src)
+        assert re.search(rf"{m}_prog_cmd_late\(&?c(md)?,\s*"
+                         r"atomic_load\(&s_errors_found\)\)", judge), m
+    now = _function("bench_now", "panel_rio_prog.c")
+    assert "out->errors = (uint32_t)atomic_load(&s_errors_found);" in now
+    assert "out->errors = in->errors;" in _function("esc_now",
+                                                    "panel_rio_prog.c")
+
+
+def test_a_stick_run_hears_of_a_refused_ask():
+    """The frame hands ESC STICK the refused ONs' count and the ARM's stamp."""
+    apply = _function("apply_supply_cmd", "panel_supply.c")
+    assert re.search(r"\} else \{[^}]*s_supply_ons_refused, 1u\);", apply)
+    frame = _code(MAIN / "panel_frame.c")
+    assert "esc_stick_panel_arm_refused(arm_refused_now);" in frame
+    assert "esc_stick_panel_on_refused(atomic_load(&s_supply_ons_refused));" \
+        in frame
+
+
+def test_a_command_is_offered_and_dropped_by_cmd_queue():
+    """send_cmd() and cmd_dropped() do what cmd_queue.c says, bit for bit."""
+    send = _function("send_cmd", "panel_render.c")
+    for bit, act in (
+            ("LETS_GO", "atomic_fetch_add(&s_lets_go, 1u)"),
+            ("DISARM", "atomic_store(&s_disarm_request, true);"),
+            ("RELEASE", "servo_link_ask_release();"),
+            ("HOLD", "servo_link_ask_hold();"),
+            ("SUPPLY_OFF", "atomic_store(&s_supply_off_request, true);"),
+            ("PROG_OFF", "atomic_store(&s_prog5v_off_request, true);"),
+            ("ARM", "atomic_fetch_add(&s_arms_sent, 1u);")):
+        part = send.split(f"if ((acts & CMDQ_OFFER_{bit}) != 0u) {{")[-1]
+        assert act in part.split("}")[0], bit
+    assert send.index("CMDQ_OFFER_ARM") < send.index("xQueueSend(")
+    drop = _function("cmd_dropped", "panel_render.c")
+    for bit, act in (
+            ("ARM", "atomic_fetch_add(&s_arms_taken, 1u);"),
+            ("SUPPLY", "atomic_fetch_add(&s_supply_ons_taken, 1u);"),
+            ("PROG", "atomic_fetch_add(&s_psup_ons_taken, 1u);"),
+            ("BINDING", "atomic_store(&s_outputs_lost, pc->outputs_seq);"),
+            ("DISARM", "atomic_store(&s_disarm_request, true);")):
+        part = drop.split(f"case CMDQ_DROP_{bit}:")[1]
+        assert act in part.split("break;")[0], bit

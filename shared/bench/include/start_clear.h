@@ -30,6 +30,7 @@ typedef struct {
     uint32_t lets_go; /**< disarms and releases asked           */
     uint32_t resets;  /**< STOP latches their reset released     */
     uint32_t withdrawn; /**< start_clear_withdrawn()             */
+    uint32_t errors;  /**< errors found                         */
 } start_clear_counts_t;
 
 /** @brief The bench as a start step's CLEAR finds it. */

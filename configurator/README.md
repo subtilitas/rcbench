@@ -1,6 +1,7 @@
 # rcbench configurator
 
-This static page plans a bench for rcbench release 0.24.1-rc6. Select the
+This static page plans a bench for the rcbench release that `package.json`
+names ([Release number](#release-number)). Select the
 functions you need to see the required parts, a wiring drawing and a
 pin-to-pin table. Functions are grouped by their required bench hardware.
 Each part beyond the base setup has a remove control. With no functions
@@ -91,21 +92,20 @@ the checks import them. The anchor table `drawings/anchors.json` is written
 by `npm run drawings` from the data file, and `npm run drawings:check` fails
 when it names another release.
 
-The release moves in 2 steps, because the data check reads the files at the
-git tag and the tag exists only after the release pull request is merged:
+The release moves in 2 steps, because the pages go online with every merge
+and describe the release a reader can have:
 
-1. In the release pull request, set `RCBENCH_VERSION_MAJOR`, `_MINOR` and
-   `_PATCH` in `shared/link/include/rcbench_version.h`. `npm run check` in
+1. `python3 tools/release.py bump X.Y.Z` in the root of the repository moves
+   the firmware header, in the release's pull request. `npm run check` in
    `core/` then reports a warning: the header is ahead of the configurator
    data. The warning does not fail `--strict`.
-2. After the tag `vX.Y.Z` exists, set `version` in `configurator/package.json`
-   (and the 2 `version` fields at the top of `package-lock.json`), run
-   `npm run drawings` to rewrite `drawings/anchors.json` and
-   `python3 tools/gen_panel_words.py` in the root of the repository to rewrite
-   the words of the panel the texts quote, and replace the
-   release number in the prose of the 3 README files of the configurator.
+2. After the release is published, `python3 tools/release.py pages X.Y.Z`
+   writes `version` in `package.json` and `package-lock.json` and `release` in
+   `drawings/anchors.json`, moves the anchors of `core/catalogue.ts` to their
+   lines at the tag, and rewrites the words of the panel the texts quote. It
+   lists the anchors that need a person.
    `python3 tools/gen_panel_words.py --check` lists the words this changes
-   before the bump.
+   beforehand.
 
 `core/tools/release-sources.ts`, run by `npm run check` in `core/`, compares
 `package.json` with the header and with `package-lock.json`:
@@ -114,7 +114,7 @@ git tag and the tag exists only after the release pull request is merged:
 |---|---|
 | `package.json` equals the header | none |
 | Header ahead, tag of the header version absent | warning |
-| Header ahead, tag of the header version present | error |
+| Header ahead, tag of the header version present | warning |
 | `package.json` ahead of the header | error |
 | A `version` field of `package-lock.json` differs from `package.json` | error |
 | A README names another release, in prose or as `"release": "X.Y.Z"` | error |

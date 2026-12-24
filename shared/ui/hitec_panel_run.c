@@ -80,6 +80,11 @@ void hitec_panel_run_begin(void)
     hitec_prog_run_begin(&hp.prog);
 }
 
+void hitec_panel_run_probe(bool probe)
+{
+    hitec_prog_probe(&hp.prog, probe);
+}
+
 hitec_prog_msg_id_t hitec_panel_run_connect(uint8_t series, bool supply,
                                             uint16_t mv, uint16_t ma)
 {

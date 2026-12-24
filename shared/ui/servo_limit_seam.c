@@ -128,7 +128,7 @@ const char *lim_seam_supply_why(void)
     return nr_on() ? nr_rail_5v_why() : prog5v_box_input_why();
 }
 
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma)
+bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma, bool probe)
 {
     if (lim_seam_supply_why() != NULL) {
         return false;
@@ -136,9 +136,18 @@ bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma)
     /* The session's supply is the run's, with or without a PD mini: the
      * programmer's own, loaded from SET_SERVO_PROG_V when its page opened,
      * never reaches a run. */
-    return hitec(fam) ? hitec_panel_run_connect(series_of(fam), true, mv, ma)
-                            == HITEC_PROG_MSG_NONE
-                   : kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
+    bool taken;
+    if (hitec(fam)) {
+        hitec_panel_run_probe(probe);
+        taken = hitec_panel_run_connect(series_of(fam), true, mv, ma)
+                == HITEC_PROG_MSG_NONE;
+        hitec_panel_run_probe(false);
+    } else {
+        kst_panel_run_probe(probe);
+        taken = kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
+        kst_panel_run_probe(false);
+    }
+    return taken;
 }
 
 bool lim_seam_write(uint8_t fam, const uint16_t v[2])

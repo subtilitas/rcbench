@@ -141,6 +141,14 @@ typedef struct {
 } servo_ask_t;
 
 /**
+ * @brief Whether a run has another family to try when no servo answers.
+ * @param c What the run is to ask.
+ * @param a The state.
+ * @return true while one of c->more is untried.
+ */
+bool servo_ask_more(const servo_ask_cfg_t *c, const servo_ask_t *a);
+
+/**
  * @brief The pulse the first move goes to.
  * @param center_us PULSE CENTER, us.
  * @param max_us    PULSE MAX, us, above it.
