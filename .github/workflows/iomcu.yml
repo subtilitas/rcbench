@@ -116,8 +116,9 @@ jobs:
       # and core 0's row in docs/Performance.md against this build.
       - name: Each core's stack holds its deepest call chain and an interrupt
         if: matrix.boards == 'module'
-        run: python3 tools/stack_check.py --iomcu firmware/iomcu/build
-             --check-doc
+        run: |
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build --check-doc
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build/rcbench-iomcu-la.elf
 
       # The debug build that prints INA3221 CH1's samples is not released,
       # and nothing else compiles its firmware side: built here so it keeps
@@ -161,6 +162,7 @@ jobs:
             exit 1
           fi
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-console
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-console/rcbench-iomcu-la.elf
 
       # The rbmod carrier's image (IOMCU_BOARD=rbmod): the same sources with
       # the carrier's board identity, so each role starts on its soldered
@@ -178,6 +180,7 @@ jobs:
           sha256sum firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.uf2 \
                     firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-install.uf2
           python3 tools/stack_check.py --iomcu firmware/iomcu/build-rbmod
+          python3 tools/stack_check.py --iomcu firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod-la.elf
 
       # The remote servo node's image (IOMCU_BOARD=rsn): the Core2350B's
       # board identity, the stepping check and the POWER page.  No CAN
@@ -271,8 +274,8 @@ jobs:
 
       # The logic analyser image (docs/LogicAnalyser.md#the-la-image): the
       # builds of boards 1 and 2 make rcbench-iomcu-la beside the normal
-      # image.  Core 0's stack is checked in each; the normal images must
-      # hold none of the LA.
+      # image, and the steps above check the stack of each.  The normal images
+      # must hold none of the LA.
       - name: The logic analyser image, and the normal images have no LA
         env:
           BOARDS: ${{ matrix.boards }}
@@ -300,7 +303,6 @@ jobs:
           for elf in "${la[@]}"; do
             arm-none-eabi-nm "$elf" | grep -q la_run_pass
             arm-none-eabi-nm "$elf" | grep -q la_page_ctl_write
-            python3 ../../tools/stack_check.py --iomcu "$elf"
           done
           for elf in "${normal[@]}"; do
             # The check below passes on a missing file.
