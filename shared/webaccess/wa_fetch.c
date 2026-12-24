@@ -94,7 +94,12 @@ static uint32_t budget(const wa_fetch_t *f)
                                        : WA_FETCH_DOWNLOAD_MS;
 }
 
-/** @brief End the job with @p got, and @p why for BLOCKED and ABORTED. */
+/**
+ * @brief End the job with @p got, and @p why for BLOCKED and ABORTED.
+ * @param f the job state
+ * @param got how it ended
+ * @param why the reason; WA_WHY_NONE for the other ends
+ */
 static void end(wa_fetch_t *f, wa_got_t got, wa_why_t why)
 {
     if (got == WA_GOT_TIMEOUT) {
@@ -175,7 +180,12 @@ void wa_fetch_abort(wa_fetch_t *f, wa_why_t why)
     }
 }
 
-/** @brief The session went off under the job: end it with the reason in the job's words. */
+/**
+ * @brief The session went off under the job: end it with the reason in the
+ *        job's words.
+ * @param f the job state
+ * @param w the session, its off reason set
+ */
 static void session_off(wa_fetch_t *f, const wa_t *w)
 {
     switch (w->off) {
@@ -243,7 +253,13 @@ bool wa_fetch_take_run(wa_fetch_t *f)
     return owe;
 }
 
-/** @brief Whether a report for job @p gen belongs to the job that runs past the join. */
+/**
+ * @brief Whether a report for job @p gen belongs to the job that runs past
+ *        the join.
+ * @param f the job state
+ * @param gen the job the report names
+ * @return true when it does
+ */
 static bool mine(const wa_fetch_t *f, uint32_t gen)
 {
     return gen == f->gen && wa_fetch_busy(f) && f->phase != WA_PH_JOINING;
@@ -305,20 +321,35 @@ void wa_fetch_on_end(wa_fetch_t *f, uint32_t gen, const wa_fetch_res_t *r)
 
 /* ---------------------------------------------------------- the runner */
 
-/** @brief The budget the runner has left, in ms. */
+/**
+ * @brief The budget the runner has left, in ms.
+ * @param r the runner
+ * @return ms; 0 once it is spent
+ */
 static uint32_t run_left(const wa_run_t *r)
 {
     const uint32_t spent = (uint32_t)(r->now(r->ctx) - r->start_ms);
     return (spent >= r->budget_ms) ? 0u : r->budget_ms - spent;
 }
 
-/** @brief One step's wait: @p left, at most WA_FETCH_OP_MS. */
+/**
+ * @brief One step's wait: @p left, at most WA_FETCH_OP_MS.
+ * @param left the budget left, ms
+ * @return the wait, ms
+ */
 static uint32_t op_ms(uint32_t left)
 {
     return (left < WA_FETCH_OP_MS) ? left : WA_FETCH_OP_MS;
 }
 
-/** @brief Pass a phase and the image's bytes to the runner's report callback, if any. */
+/**
+ * @brief Pass a phase and the image's bytes to the runner's report callback,
+ *        if any.
+ * @param r the runner
+ * @param ph the phase
+ * @param done the image's bytes so far
+ * @param total its bytes, 0 before they are known
+ */
 static void report(const wa_run_t *r, wa_phase_t ph, uint32_t done,
                    uint32_t total)
 {
@@ -327,14 +358,25 @@ static void report(const wa_run_t *r, wa_phase_t ph, uint32_t done,
     }
 }
 
-/** @brief Set the result's @p got and @p rel. */
+/**
+ * @brief Set the result's @p got and @p rel.
+ * @param out the result
+ * @param got how the job ended
+ * @param rel why an answer was refused; FW_REL_OK for none
+ */
 static void res(wa_fetch_res_t *out, wa_got_t got, fw_rel_err_t rel)
 {
     out->got = got;
     out->rel = rel;
 }
 
-/** @brief What a step that cannot go on says: an abort, the budget, or @p got. */
+/**
+ * @brief What a step that cannot go on says: an abort, the budget, or @p got.
+ * @param r the runner
+ * @param out the result
+ * @param got the step's own end, without an abort and with budget left
+ * @param rel why an answer was refused, set with @p got
+ */
 static void failed(const wa_run_t *r, wa_fetch_res_t *out, wa_got_t got,
                    fw_rel_err_t rel)
 {
@@ -693,7 +735,14 @@ typedef struct {
     uint32_t n;   /**< bytes taken */
 } sums_t;
 
-/** @brief Start SHA256SUMS: nothing taken yet. */
+/**
+ * @brief Start SHA256SUMS: nothing taken yet.
+ * @param r the runner
+ * @param ctx the sums_t
+ * @param bytes not used: fetch() holds the cap
+ * @param out not used
+ * @return true
+ */
 static bool sums_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
                        wa_fetch_res_t *out)
 {
@@ -704,7 +753,15 @@ static bool sums_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
     return true;
 }
 
-/** @brief Take a piece of SHA256SUMS into r->sums. */
+/**
+ * @brief Take a piece of SHA256SUMS into r->sums.
+ * @param r the runner
+ * @param ctx the sums_t
+ * @param d the piece
+ * @param n its bytes
+ * @param done bytes taken, this piece included
+ * @param total the announced length, bytes
+ */
 static void sums_add(const wa_run_t *r, void *ctx, const uint8_t *d,
                      uint32_t n, uint32_t done, uint32_t total)
 {
@@ -715,7 +772,14 @@ static void sums_add(const wa_run_t *r, void *ctx, const uint8_t *d,
     s->n = done;
 }
 
-/** @brief Start the image: take a buffer for it into r->up, or end the job. */
+/**
+ * @brief Start the image: take a buffer for it into r->up, or end the job.
+ * @param r the runner
+ * @param ctx not used
+ * @param bytes the announced length, which the buffer gets
+ * @param out the result, set on false
+ * @return false without the memory, or for a length fw_upload_begin() refuses
+ */
 static bool image_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
                         wa_fetch_res_t *out)
 {
@@ -736,7 +800,15 @@ static bool image_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
     return true;
 }
 
-/** @brief Take a piece of the image into r->up. */
+/**
+ * @brief Take a piece of the image into r->up.
+ * @param r the runner
+ * @param ctx not used
+ * @param d the piece
+ * @param n its bytes
+ * @param done bytes taken, this piece included
+ * @param total the announced length, bytes
+ */
 static void image_add(const wa_run_t *r, void *ctx, const uint8_t *d,
                       uint32_t n, uint32_t done, uint32_t total)
 {
@@ -752,7 +824,14 @@ typedef struct {
     uint32_t n;             /**< bytes taken */
 } sigbuf_t;
 
-/** @brief Start the signature: nothing taken yet. */
+/**
+ * @brief Start the signature: nothing taken yet.
+ * @param r the runner
+ * @param ctx the sigbuf_t
+ * @param bytes not used: fetch() holds the cap
+ * @param out not used
+ * @return true
+ */
 static bool sig_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
                       wa_fetch_res_t *out)
 {
@@ -763,7 +842,15 @@ static bool sig_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
     return true;
 }
 
-/** @brief Take a piece of the signature. */
+/**
+ * @brief Take a piece of the signature.
+ * @param r the runner
+ * @param ctx the sigbuf_t
+ * @param d the piece
+ * @param n its bytes
+ * @param done bytes taken, this piece included
+ * @param total the announced length, bytes
+ */
 static void sig_add(const wa_run_t *r, void *ctx, const uint8_t *d,
                     uint32_t n, uint32_t done, uint32_t total)
 {
@@ -922,7 +1009,14 @@ typedef struct {
     uint32_t bytes;  /**< the announced length */
 } dev_sink_t;
 
-/** @brief Start a device's file: a buffer of @p bytes, or end the job. */
+/**
+ * @brief Start a device's file: a buffer of @p bytes, or end the job.
+ * @param r the runner
+ * @param ctx the dev_sink_t
+ * @param bytes the announced length, which the buffer gets
+ * @param out the result, set on false
+ * @return false without the memory
+ */
 static bool dev_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
                       wa_fetch_res_t *out)
 {
@@ -937,7 +1031,15 @@ static bool dev_begin(const wa_run_t *r, void *ctx, uint32_t bytes,
     return true;
 }
 
-/** @brief Take a piece of a device's file. */
+/**
+ * @brief Take a piece of a device's file.
+ * @param r the runner
+ * @param ctx the dev_sink_t
+ * @param d the piece
+ * @param n its bytes
+ * @param done bytes taken, this piece included
+ * @param total the announced length, bytes
+ */
 static void dev_add(const wa_run_t *r, void *ctx, const uint8_t *d,
                     uint32_t n, uint32_t done, uint32_t total)
 {

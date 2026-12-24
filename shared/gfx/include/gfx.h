@@ -584,14 +584,25 @@ typedef struct {
     const uint16_t *extra;  /**< their code points, ascending                  */
 } gfx_font_t;
 
-/** 8x16 monospaced, code points 0x20..0x7E (printable ASCII, the American
- *  Standard Code for Information Interchange) and the German letters.
- *  Labels, units, dense text. */
+/**
+ * @brief 8x16 monospaced, code points 0x20..0x7E (printable ASCII, the
+ *        American Standard Code for Information Interchange) and the German
+ *        letters.
+ *
+ * Labels, units, dense text.
+ */
 extern const gfx_font_t gfx_font_8x16;
-/** 16x28 monospaced, ASCII 0x20..0x7E and the German letters.  Headings and
- *  medium readouts. */
+/**
+ * @brief 16x28 monospaced, ASCII 0x20..0x7E and the German letters.
+ *
+ * Headings and medium readouts.
+ */
 extern const gfx_font_t gfx_font_16x28;
-/** 24x30 digits and punctuation, 0x20..0x3A.  Hero numerals. */
+/**
+ * @brief 24x30 digits and punctuation, 0x20..0x3A.
+ *
+ * Hero numerals.
+ */
 extern const gfx_font_t gfx_font_num_24x30;
 /** @brief 10x20 monospaced, ASCII 0x20..0x7E and the German letters.  Cap height
  *  12px.  Labels, tabs, buttons and row values on the 1024 x 600 panel. */
@@ -787,9 +798,9 @@ void gfx_text_rotated(gfx_canvas_t *c, int cx, int cy, const char *s,
 
 /** @brief Where text sits inside a box. */
 typedef enum {
-    GFX_ALIGN_LEFT = 0,
-    GFX_ALIGN_CENTER,
-    GFX_ALIGN_RIGHT,
+    GFX_ALIGN_LEFT = 0, /**< at the left edge */
+    GFX_ALIGN_CENTER,   /**< in the middle */
+    GFX_ALIGN_RIGHT,    /**< up to the right edge */
 } gfx_align_t;
 
 /**

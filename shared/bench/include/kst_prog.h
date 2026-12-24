@@ -168,14 +168,14 @@ typedef unsigned kst_prog_msg_id_t;
  * @brief The message ids of the programmer's screen.
  */
 enum {
-    KST_PROG_MSG_NONE = 0,
+    KST_PROG_MSG_NONE = 0,        /**< nothing */
     KST_PROG_MSG_READ,            /**< all registers read                   */
     KST_PROG_MSG_READ_ONLY,       /**< read; the fingerprint fails          */
     KST_PROG_MSG_WRITTEN,         /**< arg values written and verified      */
     KST_PROG_MSG_VERIFIED,        /**< the servo holds what was read        */
     KST_PROG_MSG_VERIFY_DIFF,     /**< arg registers differ                 */
-    KST_PROG_MSG_RESTORED,
-    KST_PROG_MSG_RELEASED,
+    KST_PROG_MSG_RESTORED,        /**< an image written back and verified */
+    KST_PROG_MSG_RELEASED,        /**< pairing released */
     KST_PROG_MSG_LEFT,            /**< the tester has the output again      */
     KST_PROG_MSG_SAVED,           /**< the servo's image is in the file
                                          kst_prog_card_name()                 */
@@ -195,7 +195,7 @@ enum {
     KST_PROG_MSG_FORGOTTEN,       /**< the journal was discarded            */
     KST_PROG_MSG_EDIT_HARD,       /**< arg: the kst_rule_t that refuses     */
     KST_PROG_MSG_EDIT_LOCKED,     /**< the field is not editable            */
-    KST_PROG_MSG_NO_CHANGES,
+    KST_PROG_MSG_NO_CHANGES,      /**< the draft is what the servo holds */
     KST_PROG_MSG_NEED_ENABLE,     /**< the write gate is shut               */
     KST_PROG_MSG_NEED_READ,       /**< read the servo first                 */
     KST_PROG_MSG_NEED_PORT,       /**< no servo is connected                */
@@ -280,20 +280,20 @@ enum {
     KST_PROG_MSG_LEFT_CYCLED_OLD, /**< as KST_PROG_MSG_LEFT_CYCLED, by an
                                        IOmcu below link 4.30: the wait
                                        before PWM was not applied           */
-    KST_PROG_MSG_START = 0x40,
-    KST_PROG_MSG_OUT   = 0x50,
-    KST_PROG_MSG_REF   = 0x60,
-    KST_PROG_MSG_SES   = 0x80,
-    KST_PROG_MSG_END   = 0xB0
+    KST_PROG_MSG_START = 0x40,    /**< + KST_LINK_START_*: a start refused */
+    KST_PROG_MSG_OUT   = 0x50,    /**< + KST_LINK_OUT_*: an outcome */
+    KST_PROG_MSG_REF   = 0x60,    /**< + LINK_KST_REF_*: a refusal */
+    KST_PROG_MSG_SES   = 0x80,    /**< + KST_SES_*: a session's result */
+    KST_PROG_MSG_END   = 0xB0     /**< the first number past them */
 };
 
 /**
  * @brief The level of a message: information, warning or danger.
  */
 typedef enum {
-    KST_PROG_INFO = 0,
-    KST_PROG_WARN,
-    KST_PROG_DANGER,
+    KST_PROG_INFO = 0, /**< for the record */
+    KST_PROG_WARN,     /**< something the operator has to look at */
+    KST_PROG_DANGER,   /**< refused, failed or stopped */
 } kst_prog_level_t;
 
 /**
@@ -316,7 +316,7 @@ typedef enum {
 
 /** @brief Where a restore takes its image from. */
 typedef enum {
-    KST_PROG_FROM_NONE = 0,
+    KST_PROG_FROM_NONE = 0, /**< from nowhere */
     KST_PROG_FROM_SESSION,  /**< the backup of the IOmcu's session */
     KST_PROG_FROM_JOURNAL,  /**< the image recorded before a write       */
     KST_PROG_FROM_RUN,      /**< the servo before a limit run's first
@@ -338,7 +338,7 @@ typedef struct {
 
 /** @brief What the card's side is asked for. */
 typedef enum {
-    KST_PROG_CARD_IDLE = 0,
+    KST_PROG_CARD_IDLE = 0, /**< nothing */
     KST_PROG_CARD_SAVE,   /**< the image into a new file                   */
     KST_PROG_CARD_LIST,   /**< the names of the files and the next preset  */
     KST_PROG_CARD_LOAD,   /**< the file with the name, against the servo   */
@@ -347,9 +347,9 @@ typedef enum {
 /** @brief How it went. */
 typedef enum {
     KST_PROG_CARD_OK = 0,
-    KST_PROG_CARD_NO_CARD,
+    KST_PROG_CARD_NO_CARD,    /**< no card is in */
     KST_PROG_CARD_FULL,       /**< no space, or no preset name is left     */
-    KST_PROG_CARD_WRITE_ERR,
+    KST_PROG_CARD_WRITE_ERR,  /**< the file was not written whole */
     KST_PROG_CARD_READ_ERR,   /**< the directory or the file does not read */
     KST_PROG_CARD_NAME,       /**< the name is not one a file may have     */
     KST_PROG_CARD_EXISTS,     /**< a file has the name; nothing written    */
@@ -363,7 +363,7 @@ typedef enum {
     KST_PROG_CARD_DENIED,     /**< the card takes no file: it is write
                                    protected, or a file has the name of
                                    the directory                           */
-    KST_PROG_CARD_RESULTS
+    KST_PROG_CARD_RESULTS     /**< the number of results */
 } kst_prog_card_result_t;
 
 /** @brief What a file that loads is. */
@@ -371,7 +371,7 @@ typedef enum {
     KST_PROG_FILE_VERIFIED = 0,  /**< as written, its check value fits  */
     KST_PROG_FILE_EDITED,        /**< no check value; names its type    */
     KST_PROG_FILE_UNTYPED,       /**< no check value and no servo type  */
-    KST_PROG_FILE_KINDS
+    KST_PROG_FILE_KINDS          /**< the number of kinds */
 } kst_prog_file_kind_t;
 
 /**

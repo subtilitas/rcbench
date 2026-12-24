@@ -86,8 +86,8 @@ typedef enum {
 
 /** @brief What a prog_link_ask() asks: a port's PIN or its FUNC. */
 typedef enum {
-    PROG_LINK_ASK_PIN = 0,
-    PROG_LINK_ASK_FUNC,
+    PROG_LINK_ASK_PIN = 0,     /**< its GPIO */
+    PROG_LINK_ASK_FUNC,        /**< its function */
 } prog_link_ask_kind_t;
 
 /** @brief Where the last prog_link_ask() stands. */

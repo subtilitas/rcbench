@@ -8,7 +8,12 @@
 
 #include <string.h>
 
-/** @brief a x 255 / b rounded, for 0 <= a <= b and b > 0, in 64 bits. */
+/**
+ * @brief a x 255 / b rounded, for 0 <= a <= b and b > 0, in 64 bits.
+ * @param a the part
+ * @param b the whole
+ * @return 0 to 255
+ */
 static uint8_t share_of(int64_t a, int64_t b)
 {
     return (uint8_t)((a * 255 + b / 2) / b);

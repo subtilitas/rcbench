@@ -19,25 +19,25 @@
 
 /* What is awaited. */
 enum {
-    W_NONE = 0,
-    W_SAVE,      /* the servo's file, before the first write      */
-    W_FILE,      /* the journal's file, before the request goes   */
-    W_ANSWER,    /* the control task's answer to the command      */
-    W_OUTCOME,   /* the operation's outcome                       */
+    W_NONE = 0,  /**< nothing */
+    W_SAVE,      /**< the servo's file, before the first write      */
+    W_FILE,      /**< the journal's file, before the request goes   */
+    W_ANSWER,    /**< the control task's answer to the command      */
+    W_OUTCOME,   /**< the operation's outcome                       */
 };
 
 /* The supply cycle the model asked of the port (kst_prog_t.cycle). */
 enum {
-    CYCLE_NONE = 0,
-    CYCLE_CONNECT,   /* a REBOOT that ends off, and an ENTER after it   */
-    CYCLE_LEAVE,     /* a REBOOT in place of LEAVE, after a write       */
+    CYCLE_NONE = 0,  /**< none */
+    CYCLE_CONNECT,   /**< a REBOOT that ends off, and an ENTER after it   */
+    CYCLE_LEAVE,     /**< a REBOOT in place of LEAVE, after a write       */
 };
 
 /* What a write of the file is for. */
 enum {
-    FILE_NONE = 0,
-    FILE_KEEP,     /* the state changed; nobody waits            */
-    FILE_JOURNAL,  /* a write to the servo waits                 */
+    FILE_NONE = 0, /**< no write */
+    FILE_KEEP,     /**< the state changed; nobody waits            */
+    FILE_JOURNAL,  /**< a write to the servo waits                 */
 };
 
 /**

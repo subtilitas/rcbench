@@ -31,7 +31,13 @@
 #define VERSION_45   45u    /**< the version needed with ZIP64 */
 #define ATTR_DIR     0x10u  /**< the MS-DOS directory attribute */
 
-enum { PH_ENTRIES = 0, PH_CENTRAL, PH_END, PH_DONE, PH_FAILED };
+enum {
+    PH_ENTRIES = 0, /**< the entries and their data */
+    PH_CENTRAL,     /**< the central directory */
+    PH_END,         /**< the end records */
+    PH_DONE,        /**< every byte is out */
+    PH_FAILED       /**< ended early; err says why */
+};
 
 /* ------------------------------------------------------------- CRC */
 
@@ -58,7 +64,12 @@ void wa_dos_time(int64_t t, uint16_t *time, uint16_t *date)
 
 /* ------------------------------------------------------------- pieces */
 
-/** @brief Write @p v as a little-endian 16-bit value at @p p; return the byte after it. */
+/**
+ * @brief Write @p v as a little-endian 16-bit value at @p p.
+ * @param p where, room for 2 bytes
+ * @param v the value
+ * @return the byte after it
+ */
 static uint8_t *put16(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)v;
@@ -66,7 +77,12 @@ static uint8_t *put16(uint8_t *p, uint32_t v)
     return p + 2;
 }
 
-/** @brief Write @p v as a little-endian 32-bit value at @p p; return the byte after it. */
+/**
+ * @brief Write @p v as a little-endian 32-bit value at @p p.
+ * @param p where, room for 4 bytes
+ * @param v the value
+ * @return the byte after it
+ */
 static uint8_t *put32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)v;
@@ -76,14 +92,23 @@ static uint8_t *put32(uint8_t *p, uint32_t v)
     return p + 4;
 }
 
-/** @brief Write @p v as a little-endian 64-bit value at @p p; return the byte after it. */
+/**
+ * @brief Write @p v as a little-endian 64-bit value at @p p.
+ * @param p where, room for 8 bytes
+ * @param v the value
+ * @return the byte after it
+ */
 static uint8_t *put64(uint8_t *p, uint64_t v)
 {
     p = put32(p, (uint32_t)v);
     return put32(p, (uint32_t)(v >> 32));
 }
 
-/** @brief @p v, or WA_ZIP_MAX32 when it is that large or larger. */
+/**
+ * @brief @p v, or WA_ZIP_MAX32 when it is that large or larger.
+ * @param v the value
+ * @return the value the 32-bit field carries
+ */
 static uint32_t clamp32(uint64_t v)
 {
     return (v >= WA_ZIP_MAX32) ? WA_ZIP_MAX32 : (uint32_t)v;
@@ -116,13 +141,23 @@ uint32_t wa_zip_desc_bytes(uint64_t size)
  * An entry past 4GiB carries them too, set to the mark in the header:
  * Info-ZIP unzip 6.0 reads the field by the sizes of the entry before when it
  * lists, and an entry of exactly 0xFFFFFFFF bytes then shifts the next one's.
+ *
+ * @param size the entry's bytes
+ * @param offset its local header's offset
+ * @return true when it does
  */
 static bool central_sizes64(uint64_t size, uint64_t offset)
 {
     return wa_zip_entry64(size) || offset >= WA_ZIP_MAX32;
 }
 
-/** @brief The 8-byte values of the central header's ZIP64 field: sizes (2) and offset (1). */
+/**
+ * @brief How many 8-byte values the central header's ZIP64 field has: 2 for
+ *        the sizes, 1 for the offset.
+ * @param size the entry's bytes
+ * @param offset its local header's offset
+ * @return 0 to 3 values
+ */
 static unsigned central_fields(uint64_t size, uint64_t offset)
 {
     return (central_sizes64(size, offset) ? 2u : 0u)
@@ -184,7 +219,12 @@ size_t wa_zip_desc(uint8_t *out, uint32_t crc, uint64_t size)
     return wa_zip_desc_sizes(out, crc, size, size);
 }
 
-/** @brief The larger of @p a and @p b. */
+/**
+ * @brief The larger of @p a and @p b.
+ * @param a a value
+ * @param b another
+ * @return the larger
+ */
 static uint64_t max64(uint64_t a, uint64_t b)
 {
     return (a > b) ? a : b;
@@ -318,9 +358,13 @@ uint64_t wa_zip_len_total(const wa_zip_len_t *l)
 /* ------------------------------------------------------------- walks */
 
 /**
- * @brief The entry a walk event stands for: its name in the walk's path
- *        buffer, a folder's with "/" added; false for the root and the walk's
- *        end.
+ * @brief The entry a walk event stands for: its name is the walk's path
+ *        buffer, a folder's with a "/" the caller puts after it.
+ * @param w the walk
+ * @param ev its event
+ * @param len receives the name's length, a folder's with its "/"
+ * @param dir receives whether it is a folder
+ * @return false for the root and the walk's end, nothing received
  */
 static bool entry_of(const wa_walk_t *w, wa_walk_ev_t ev, size_t *len,
                      bool *dir)
@@ -512,7 +556,12 @@ void wa_zip_end_early(wa_zip_t *z)
     wa_walk_end(&z->walk);
 }
 
-/** @brief End the archive as failed with @p e; return -1. */
+/**
+ * @brief End the archive as failed with @p e.
+ * @param z the archive
+ * @param e why
+ * @return -1, what the caller returns
+ */
 static int32_t fail(wa_zip_t *z, wa_zip_err_t e)
 {
     wa_zip_end_early(z);
@@ -521,13 +570,21 @@ static int32_t fail(wa_zip_t *z, wa_zip_err_t e)
     return -1;
 }
 
-/** @brief The archive error for a walk's closing event. */
+/**
+ * @brief The archive error for a walk's closing event.
+ * @param ev the event
+ * @return WA_ZIP_NO_CARD or WA_ZIP_READ
+ */
 static wa_zip_err_t walk_err(wa_walk_ev_t ev)
 {
     return (ev == WA_WALK_NO_CARD) ? WA_ZIP_NO_CARD : WA_ZIP_READ;
 }
 
-/** @brief Queue a piece of @p n bytes; the caller sends it before anything else. */
+/**
+ * @brief Queue a piece of @p n bytes; the caller sends it before anything else.
+ * @param z the archive, the piece in its buffer
+ * @param n the piece's bytes
+ */
 static void queue(wa_zip_t *z, size_t n)
 {
     z->piece_len = n;

@@ -137,10 +137,14 @@ def test_a_line_without_a_reason_is_refused(tmp_path):
 
 
 # Folders without a known gap.
-EMPTY = ("protocols/", "firmware/iomcu/", "shared/can/", "shared/link/",
+EMPTY = ("protocols/", "firmware/iomcu/", "shared/artwork/",
+         "shared/bench/", "shared/can/", "shared/dial/", "shared/files/",
+         "shared/fwupdate/", "shared/gfx/", "shared/la_sr/",
+         "shared/ledstrip/", "shared/link/", "shared/logfile/",
          "shared/outputs/", "shared/rsn9/", "shared/rxbus/",
-         "shared/safety/", "shared/sense/", "shared/servo/",
-         "shared/settings/")
+         "shared/safety/", "shared/scanner/", "shared/sense/",
+         "shared/servo/", "shared/settings/", "shared/touch/",
+         "shared/webaccess/")
 
 
 def test_the_finished_folders_stay_empty():

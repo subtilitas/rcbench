@@ -40,15 +40,24 @@ typedef enum {
 
 /** @brief The calls that settle a start; the panel's are fw_ota.c's. */
 typedef struct {
-    /** True when the running build is on its first start (a trial). */
+    /**
+     * @brief True when the running build is on its first start (a trial).
+     */
     bool (*pending)(void *ctx);
-    /** Mark the running build invalid and restart; returns only on failure. */
+    /**
+     * @brief Mark the running build invalid and restart; returns only on
+     *        failure.
+     */
     void (*mark_invalid)(void *ctx);
-    /** Keep the running build; false when otadata could not be written. */
+    /**
+     * @brief Keep the running build; false when otadata could not be written.
+     */
     bool (*mark_valid)(void *ctx);
-    /** Restart; does not return on the panel. */
+    /** @brief Restart; does not return on the panel. */
     void (*restart)(void *ctx);
-    /** True when a slot is marked invalid by a start that went back. */
+    /**
+     * @brief True when a slot is marked invalid by a start that went back.
+     */
     bool (*last_invalid)(void *ctx);
     void *ctx;   /**< passed to each call */
 } fw_boot_ops_t;

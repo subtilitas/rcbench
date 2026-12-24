@@ -39,7 +39,7 @@
 extern "C" {
 #endif
 
-/** Folders below the root a walk goes into. */
+/** @brief Folders below the root a walk goes into. */
 #define WA_WALK_DEPTH 16u
 
 /** @brief One entry of a folder. */
@@ -50,17 +50,19 @@ typedef struct {
     int64_t  mtime;   /**< seconds since 1970, as the card has it */
 } wa_dirent_t;
 
-/** The card, by paths relative to its root ("" is the root). */
+/** @brief The card, by paths relative to its root ("" is the root). */
 typedef struct {
     /** @brief Open the folder @p path: a handle, NULL when it cannot be opened. */
     void   *(*opendir)(void *ctx, const char *path);
-    /** The next entry: 1, 0 at the end, -1 on an error. */
+    /** @brief The next entry: 1, 0 at the end, -1 on an error. */
     int     (*readdir)(void *ctx, void *dir, wa_dirent_t *out);
     /** @brief Close a folder's handle. */
     void    (*closedir)(void *ctx, void *dir);
     /** @brief Open the file @p path: a handle, NULL when it cannot be opened. */
     void   *(*open)(void *ctx, const char *path);
-    /** Up to @p len bytes: how many, 0 at the end, -1 on an error. */
+    /**
+     * @brief Up to @p len bytes: how many, 0 at the end, -1 on an error.
+     */
     int32_t (*read)(void *ctx, void *file, uint8_t *dst, uint32_t len);
     /** @brief Close a file's handle. */
     void    (*close)(void *ctx, void *file);
