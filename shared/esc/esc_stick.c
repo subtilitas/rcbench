@@ -39,6 +39,7 @@
 
 #include "esc_stick.h"
 #include "esc_stick_int.h"
+#include "mstime.h"
 
 #include <string.h>
 
@@ -70,22 +71,6 @@ uint32_t esc_stick_read_max_ms(const esc_stick_timing_t *t)
 }
 /* ------------------------------------------------------------ the run */
 
-
-/**
- * @brief The time from @p then to @p now, 0 when @p then is later.
- *
- * A reading is stamped by the task that took it and the bench's time by the one
- * that steps the run, so a reading can carry a time a little after the step's.
- *
- * @param now   Later time, ms.
- * @param then  Earlier time, ms.
- * @return now - then in ms, or 0 when @p then is later.
- */
-static uint32_t since(uint32_t now, uint32_t then)
-{
-    const int32_t d = (int32_t)(now - then);
-    return (d > 0) ? (uint32_t)d : 0u;
-}
 
 /**
  * @brief Whether the supply is on in a phase.
@@ -124,7 +109,8 @@ bool esc_stick_light_green(esc_stick_light_t *l, const esc_stick_t *e,
         l->from_ms = now_ms;
         l->held = true;
     }
-    if (l->held && since(now_ms, l->from_ms) >= ESC_STICK_BEEP_LIGHT_MS) {
+    if (l->held
+        && mstime_since(now_ms, l->from_ms) >= ESC_STICK_BEEP_LIGHT_MS) {
         l->held = false;
     }
     return e->det.high || l->held;
@@ -366,7 +352,7 @@ static bool meter_fresh(const esc_stick_t *e)
 {
     return e->src != ESC_STICK_SRC_METER
            || (e->have_meter
-               && since(e->now_ms, e->m_rx_ms) <= ESC_STICK_STALE_MS);
+               && mstime_since(e->now_ms, e->m_rx_ms) <= ESC_STICK_STALE_MS);
 }
 
 /**
@@ -387,7 +373,7 @@ static void before_power(esc_stick_t *e, unsigned from)
         return;
     }
     /* Off, by a reading new enough to say so now. */
-    if (since(e->now_ms, e->read_ms) > ESC_STICK_STALE_MS) {
+    if (mstime_since(e->now_ms, e->read_ms) > ESC_STICK_STALE_MS) {
         finish(e, ESC_STICK_ABORTED, ESC_STICK_R_STALE);
         return;
     }
@@ -503,7 +489,7 @@ uint32_t esc_stick_entry_ms(const esc_stick_t *e)
 bool esc_stick_hand_ready(const esc_stick_t *e)
 {
     return esc_stick_hand(e) != NULL && !e->hand_done
-           && since(e->now_ms, e->hand_ms) >= ESC_STICK_HAND_MIN_MS;
+           && mstime_since(e->now_ms, e->hand_ms) >= ESC_STICK_HAND_MIN_MS;
 }
 
 uint32_t esc_stick_hand_left_ms(const esc_stick_t *e)
@@ -511,7 +497,7 @@ uint32_t esc_stick_hand_left_ms(const esc_stick_t *e)
     if (esc_stick_hand(e) == NULL) {
         return 0u;
     }
-    const uint32_t in = since(e->now_ms, e->hand_ms);
+    const uint32_t in = mstime_since(e->now_ms, e->hand_ms);
     return (in < ESC_STICK_HAND_WAIT_MS) ? ESC_STICK_HAND_WAIT_MS - in : 0u;
 }
 
@@ -902,7 +888,7 @@ static void off_reading(esc_stick_t *e, const esc_stick_sample_t *s)
         e->off_since_known = true;
         e->off_since_ms = s->at_ms;
     }
-    if (since(s->at_ms, e->off_since_ms) >= ESC_STICK_OFF_SETTLE_MS) {
+    if (mstime_since(s->at_ms, e->off_since_ms) >= ESC_STICK_OFF_SETTLE_MS) {
         e->off_seen = true;
     }
 }
@@ -993,7 +979,7 @@ void esc_stick_meter(esc_stick_t *e, const esc_stick_meter_t *m)
     }
     const bool had = e->have_meter;
     const uint16_t step = (uint16_t)(m->seq - e->m_seq);
-    const uint32_t iv = since(m->at_ms, e->m_at_ms);
+    const uint32_t iv = mstime_since(m->at_ms, e->m_at_ms);
     e->have_meter = true;
     e->m_seq = m->seq;
     e->m_at_ms = m->at_ms;
@@ -1024,7 +1010,7 @@ void esc_stick_meter(esc_stick_t *e, const esc_stick_meter_t *m)
         return;
     }
     if (e->phase == ESC_STICK_ENTRY
-        && since(e->now_ms, e->on_ms) < ESC_STICK_SETTLE_MS) {
+        && mstime_since(e->now_ms, e->on_ms) < ESC_STICK_SETTLE_MS) {
         return;     /* the input capacitors, not the ESC */
     }
     const bool was_high = e->det.high;
@@ -1133,7 +1119,7 @@ void esc_stick_step(esc_stick_t *e, const esc_stick_bench_t *b)
         return;
     }
     e->now_ms = b->now_ms;
-    const uint32_t in_phase = since(e->now_ms, e->phase_ms);
+    const uint32_t in_phase = mstime_since(e->now_ms, e->phase_ms);
 
     if (b->stops != e->stops0) {
         finish(e, ESC_STICK_ABORTED,
@@ -1150,7 +1136,7 @@ void esc_stick_step(esc_stick_t *e, const esc_stick_bench_t *b)
     }
     /* The tap counts only while its capture is seen running. */
     if (e->src == ESC_STICK_SRC_TAP
-        && since(e->now_ms, e->tap_ok_ms) > ESC_STICK_STALE_MS) {
+        && mstime_since(e->now_ms, e->tap_ok_ms) > ESC_STICK_STALE_MS) {
         finish(e, ESC_STICK_ABORTED, ESC_STICK_R_TAP_STOP);
         return;
     }
@@ -1188,7 +1174,7 @@ void esc_stick_step(esc_stick_t *e, const esc_stick_bench_t *b)
             finish(e, ESC_STICK_ABORTED, ESC_STICK_R_SUPPLY_OFF);
             return;
         }
-        if (since(e->now_ms, e->read_ms) > ESC_STICK_STALE_MS) {
+        if (mstime_since(e->now_ms, e->read_ms) > ESC_STICK_STALE_MS) {
             finish(e, ESC_STICK_ABORTED, ESC_STICK_R_STALE);
             return;
         }
@@ -1200,7 +1186,8 @@ void esc_stick_step(esc_stick_t *e, const esc_stick_bench_t *b)
 
     /* The stick at the entry position, or a person at the ESC, with the
      * supply off: no reading for ESC_STICK_STALE_MS says it still is. */
-    if (entry_made(e) && since(e->now_ms, e->read_ms) > ESC_STICK_STALE_MS) {
+    if (entry_made(e)
+        && mstime_since(e->now_ms, e->read_ms) > ESC_STICK_STALE_MS) {
         finish(e, ESC_STICK_ABORTED, ESC_STICK_R_STALE);
         return;
     }
@@ -1260,7 +1247,7 @@ void esc_stick_step(esc_stick_t *e, const esc_stick_bench_t *b)
         }
         break;
     case ESC_STICK_ENTRY:
-        if (since(e->now_ms, e->on_ms) >= e->entry_wait) {
+        if (mstime_since(e->now_ms, e->on_ms) >= e->entry_wait) {
             before_menu(e, 0u);
         }
         break;
@@ -1271,13 +1258,13 @@ void esc_stick_step(esc_stick_t *e, const esc_stick_bench_t *b)
              * until it is done, so SILENCE and TIMEOUT run from then. */
             if (e->hand_done) {
                 hand_menu_done(e);
-            } else if (since(e->now_ms, e->hand_ms)
+            } else if (mstime_since(e->now_ms, e->hand_ms)
                        >= ESC_STICK_HAND_WAIT_MS) {
                 finish(e, ESC_STICK_ABORTED, ESC_STICK_R_HAND);
             }
             break;
         }
-        if (since(e->now_ms, e->heard_ms) >= e->t.silence_ms) {
+        if (mstime_since(e->now_ms, e->heard_ms) >= e->t.silence_ms) {
             finish(e, ESC_STICK_ABORTED, ESC_STICK_R_NO_BEEPS);
         } else if (in_phase >= e->t.timeout_ms) {
             finish(e, ESC_STICK_ABORTED, ESC_STICK_R_TIMEOUT);

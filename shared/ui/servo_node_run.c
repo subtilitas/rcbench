@@ -9,20 +9,9 @@
 
 #include <string.h>
 
+#include "mstime.h"
 #include "rcnode.h"
 #include "srvn_model.h"
-
-/**
- * @brief The time from @p then to @p now, signed: a packet the view took
- *        after the frame read its clock reads as 0 or less, not as a
- *        wrapped 49 days.
- * @param now The frame's clock, ms.  @param then The earlier time, ms.
- * @return ms, negative when @p then is after @p now.
- */
-static int32_t elapsed(uint32_t now, uint32_t then)
-{
-    return (int32_t)(now - then);
-}
 
 snr_gap_t snr_gap_judge(uint32_t gap_ms, uint32_t period_ms, bool late_any,
                         uint32_t since_late_ms)
@@ -227,9 +216,9 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
             continue;               /* ended: passed by */
         }
         if (r->have_win) {
-            const int32_t d = elapsed(rec->ms, r->last_ms);
-            const uint32_t gap = d > 0 ? (uint32_t)d : 0u;
-            const int32_t dl = elapsed(rec->ms, r->late_ms);
+            /* A packet the view took after the frame read its clock lies
+             * 0ms back, not a wrapped 49 days. */
+            const uint32_t gap = mstime_since(rec->ms, r->last_ms);
             const uint16_t step = (uint16_t)(rec->win.num - r->last_num);
             if (step > 1u && step < 0x8000u) {
                 r->lost += (uint32_t)(step - 1u);
@@ -239,7 +228,7 @@ size_t snr_windows(snr_t *r, const snr_in_t *in, uint32_t now_ms,
                 r->longest_ms = gap;
             }
             switch (snr_gap_judge(gap, period_ms(v), r->late_any,
-                                  dl > 0 ? (uint32_t)dl : 0u)) {
+                                  mstime_since(rec->ms, r->late_ms))) {
             case SNR_GAP_STALE:
                 finish(r, SNR_END_STREAM);
                 return 0u;
@@ -350,9 +339,9 @@ snr_end_t snr_watch(snr_t *r, const snr_in_t *in, uint32_t now_ms)
         finish(r, SNR_END_TRIP);
     } else if (!srvn_win(v)
                || (r->have_win
-                   && elapsed(now_ms, r->last_ms) >= (int32_t)SNR_STALE_MS)
+                   && mstime_since(now_ms, r->last_ms) >= SNR_STALE_MS)
                || (!r->have_win
-                   && elapsed(now_ms, r->start_ms) >= (int32_t)SNR_STALE_MS)) {
+                   && mstime_since(now_ms, r->start_ms) >= SNR_STALE_MS)) {
         finish(r, SNR_END_STREAM);
     } else if (in->expect_armed && v->f.arm != RCNODE_SRV_ARMED) {
         finish(r, SNR_END_LEFT);
