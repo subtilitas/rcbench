@@ -236,6 +236,11 @@ ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
 Winkelmodul kommt ab, und das Servo fährt vor seinem nächsten GO nochmal zur
 Mitte. Ohne 2s Halten startet nichts.
 
+Endet ein Lauf, der schreibt, nach einem Schreiben mit NICHT BESTANDEN oder einem Fehler,
+hält das Servo andere Werte als davor. Die Karte nennt sie, `LINKS 120>96  RECHTS 120>104`,
+und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN` oder die Backup-Datei
+eines Hitec-Servos. Ein späterer Lauf mit BESTANDEN beendet das.
+
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
 | Ergebnis | Bedeutung |

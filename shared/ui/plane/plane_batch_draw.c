@@ -630,7 +630,8 @@ static int draw_node(gfx_canvas_t *c, int y)
 
 /** @brief A failed run that left other values in the servo: why it ended, the
  *         values, RESTORE, where the angle node goes, and what to check while
- *         there is room.  @param y from  @param code the reason */
+ *         there is room.
+ *  @param c the canvas  @param y from  @param code the reason */
 static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
 {
     const int floor = PL_Y + PL_CH - 56;

@@ -222,6 +222,11 @@ STOP RUN and STOP act on the press. A STOP, a FAIL and an error switch every
 output off, and the batch waits. The angle node comes off, and the servo goes to
 the center again before its next GO. Nothing starts without a 2s hold.
 
+When a run that writes ends with a FAIL or an error after a write, the servo holds other
+values than before. The card names them, `LEFT 120>96  RIGHT 120>104`, and how they come
+back: `RESTORE IN KST BEFORE A NEW RUN`, or the backup file of a Hitec servo. A run that
+passes afterwards ends that.
+
 ![A pass, and where the node goes](img/plane-batch-pass.png)
 
 | Result | Meaning |

@@ -259,8 +259,8 @@ static bool move_turn(const servo_move_seen_t *m, plane_turn_t *out)
         if (goal + 5.0f > out->reach_deg) {
             out->reach_deg = goal + 5.0f;
         }
-        const float pct = goal > 0.0f
-                              ? 100.0f * hinge_line_miss(&h, goal) / goal : 0.0f;
+        const float miss = hinge_line_miss(&h, goal);
+        const float pct = goal > 0.0f ? 100.0f * miss / goal : 0.0f;
         out->miss_pct = pct > out->miss_pct ? pct : out->miss_pct;
     }
     return true;
