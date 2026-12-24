@@ -814,14 +814,14 @@ static void first_step(servo_rauto_t *r, uint32_t now_ms,
         return;
     }
     if (!r->ask.out) {
-        servo_ask_center(&r->ask, in->angle_deg, in->axes, in->raw_deg);
+        servo_ask_center(&r->ask, in->angle_deg, &in->grav);
         rauto_command(r, SERVO_RAUTO_PH_FIRST,
                       servo_ask_move_us(r->cfg.center_us, r->cfg.max_us),
                       now_ms);
         return;
     }
     servo_ask_moved(&r->ask, r->cfg.center_us, r->cmd_us, in->angle_deg,
-                    in->axes, in->raw_deg, now_ms);
+                    &in->grav, now_ms);
     r->phase    = SERVO_RAUTO_PH_ASK_MOVE;
     r->phase_ms = now_ms;
 }
@@ -881,6 +881,17 @@ bool servo_rauto_retarget(servo_rauto_t *r, const float target_deg[2])
         r->cfg.target_deg[s] = target_deg[s];
         r->goal_deg[s] = target_deg[s];
     }
+    return true;
+}
+
+bool servo_rauto_room(servo_rauto_t *r, const float room_deg[2])
+{
+    if (!servo_rauto_running(r) || r->phase != SERVO_RAUTO_PH_ASK_MOVE) {
+        return false;
+    }
+    r->room_set = true;
+    r->room[0]  = room_deg[0];
+    r->room[1]  = room_deg[1];
     return true;
 }
 

@@ -288,31 +288,19 @@ static bool held_lines(lc_lines_t *L)
         || !servo_limrun_held(r, was)) {
         return false;
     }
+    servo_run_held_t h = { .on = true, .family = r->cfg.family,
+                           .was = { was[0], was[1] },
+                           .now = { r->cur[0], r->cur[1] } };
+    svs_held_pulses(&h, r->pulses_landed, r->servo.pulse_dus, r->pulse_now);
+    snprintf(h.backup, sizeof(h.backup), "%s",
+             servo_limrun_restore(r) ? r->servo.backup : r->servo.base_backup);
     char b[96];
-    if (was[0] != r->cur[0] || was[1] != r->cur[1]) {
-        snprintf(b, sizeof(b), TR(SV_LIM_SET), (unsigned)was[0],
-                 (unsigned)r->cur[SERVO_LIMRUN_LEFT], (unsigned)was[1],
-                 (unsigned)r->cur[SERVO_LIMRUN_RIGHT]);
-        add(L, UI_C_TEXT, b);
+    for (int i = SERVO_RUN_HELD_VALUES; i < SERVO_RUN_HELD_RESTORE; ++i) {
+        if (servo_run_held_text(&h, (servo_run_held_line_t)i, b, sizeof(b))) {
+            add(L, UI_C_TEXT, b);
+        }
     }
-    if (r->pulses_landed) {
-        const uint16_t *p0 = r->servo.pulse_dus, *p = r->pulse_now;
-        snprintf(b, sizeof(b), TR(SV_LIM_HELD_PULSES),
-                 (unsigned)(p0[SERVO_LIMRUN_P_LOWER] / 10u),
-                 (unsigned)(p0[SERVO_LIMRUN_P_UPPER] / 10u),
-                 (unsigned)(p[SERVO_LIMRUN_P_LOWER] / 10u),
-                 (unsigned)(p[SERVO_LIMRUN_P_UPPER] / 10u));
-        add(L, UI_C_TEXT, b);
-    }
-    const char *file = servo_limrun_restore(r) ? r->servo.backup
-                                               : r->servo.base_backup;
-    if (r->cfg.family == SERVO_LIMRUN_FAM_KST) {
-        snprintf(b, sizeof(b), TR(SV_LIM_HELD_RESTORE), TR(SVH_KST));
-    } else if (file[0] != '\0') {
-        snprintf(b, sizeof(b), TR(SV_LIM_HELD_HITEC), file);
-    } else {
-        snprintf(b, sizeof(b), "%s", TR(SV_LIM_NO_BACKUP));
-    }
+    (void)servo_run_held_text(&h, SERVO_RUN_HELD_RESTORE, b, sizeof(b));
     add(L, UI_C_WARN, b);
     return true;
 }

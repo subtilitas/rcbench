@@ -45,6 +45,16 @@ void run_info_servo(char *out, size_t n, const char *servo, const char *meter,
                     const char *angle, const char *id);
 
 /**
+ * @brief The hinge line a run reads the angle about, into its cell; the date
+ *        and the rest stay.
+ * @param cell  The cell run_info_servo() wrote.
+ * @param n     Size of @p cell, bytes.
+ * @param angle The angle source with the axis next to the line.
+ * @param line  The line from that axis, °, "-12.3".
+ */
+void run_info_line(char *cell, size_t n, const char *angle, const char *line);
+
+/**
  * @brief The cell of a bench run's file (MOTOR, SERVO, SUPPL), from the
  *        texts the caller holds: @p dut on a SERVO run's, NULL on a MOTOR
  *        or supply run's; @p note, the date from log_info_now() and the

@@ -101,6 +101,49 @@ void run_probe_mark(void)
     s.lim_pulses = true;
 }
 
+bool run_probe_line(float *off_deg)
+{
+    *off_deg = s.nod_line.off_deg;
+    return s.nod_line.on && s.ra.lined;
+}
+
+bool run_probe_ends_moved(void)
+{
+    const servo_rauto_t *r = &s.ra.run;
+    return r->cur[0] != r->servo.value[0] || r->cur[1] != r->servo.value[1];
+}
+
+const char *run_probe_info(void)
+{
+    return s.ra.run.cfg.info;
+}
+
+bool run_probe_zeroed(void)
+{
+    return s.rud.geo.zeroed;
+}
+
+uint16_t run_probe_still(void)
+{
+    return s.ra.still_ms;
+}
+
+void run_probe_line_taken(void)
+{
+    s.ra.lined = s.ra.run.phase == SERVO_RAUTO_PH_FIRST && s.ra.run.ask.out;
+}
+
+float run_probe_first_move(void)
+{
+    return s.ra.run.ask.seen.deg;
+}
+
+void run_probe_line_again(bool own)
+{
+    s.ra.lined = false;
+    ((servo_run_cfg_t *)svs_run_cfg())->angle.own = own;
+}
+
 bool run_probe_limit_idle(void)
 {
     return s.lim.state == SERVO_LIMRUN_IDLE;
