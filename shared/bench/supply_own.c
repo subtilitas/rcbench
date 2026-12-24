@@ -85,6 +85,9 @@ void supply_own_ask_reset(supply_own_t *o)
 
 void supply_own_ask_module_reset(supply_own_t *o)
 {
+    if (supply_own_port_held(o)) {
+        return;
+    }
     o->pending.module_reset = true;
     o->pending.off          = true;
 }

@@ -115,6 +115,10 @@ TEST_CASE(reset_pd_mini_goes_with_an_off_that_ends_no_run)
     const supply_cmd_t c = taken();
     CHECK(c.module_reset && c.off && !c.on);
     CHECK_EQ(o.off_asks, 0u);
+    /* Not under a port's hold. */
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
+    supply_own_ask_module_reset(&o);
+    CHECK(!o.pending.module_reset && !o.pending.off);
 }
 
 TEST_CASE(a_stop_drops_an_on_wherever_it_is)

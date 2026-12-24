@@ -207,6 +207,11 @@ static uint8_t page_write(supply_page_t *p, uint8_t off, uint8_t n,
         return 0u;
     }
     if (off == (uint8_t)LINK_SP_RESET) {
+        /* Not under a programming port: in its power cycle the output is
+         * asked off, and the module is about to be asked on. */
+        if (p->held) {
+            return LINK_NACK_BUSY;
+        }
         /* A restart, alone: 1, with the output asked off. */
         if (n != 1u || in[0] != 1u || p->regs[LINK_SP_OUTPUT] != 0u
             || !supply_page_enabled(p)) {

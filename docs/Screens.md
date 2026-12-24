@@ -3991,7 +3991,8 @@ The PD MINI heading holds the wiring, four rows of the settings list.
 
 A change applies at once; SAVE asks for the write, as for the other rows.
 The stored keys are `pdm_en`, `pdm_tx`, `pdm_rx` and `pdm_baud`. RESET PD
-MINI restarts the module and writes none of the four.
+MINI restarts the module and writes none of the four; the locks below hold
+for it too, with the reason in its help line.
 
 Any change of the wiring switches a live output off, so a row changes nothing
 in these states:

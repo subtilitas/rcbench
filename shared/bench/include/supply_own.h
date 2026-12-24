@@ -166,7 +166,8 @@ void supply_own_ask_reset(supply_own_t *o);
  * @brief RESET PD MINI is asked: the module restarted, its output off.  Its
  *        list closes while the output is live, so the OFF ends no run: it
  *        is not counted in `off_asks` and leaves owner and offer as they
- *        are.
+ *        are.  Nothing is asked while a programming port holds the supply:
+ *        the module restarted in a port's session cuts the servo's power.
  * @param o the model
  */
 void supply_own_ask_module_reset(supply_own_t *o);

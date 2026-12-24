@@ -11,6 +11,10 @@ history is in git.
   forgot in that gap that the output was its own; no screen switched it off then. The output stays
   SERVO's now and goes off as SERVO is left, also when SERVO is left while the LEAVE still runs. In
   v0.24.1-rc6 and older: after LEAVE of a classic Hitec servo look at SUPPLY and press `OUTPUT OFF`.
+- Safety: SUPPLY > SETTINGS: `RESET PD MINI` takes no press while a programming port holds the supply,
+  the output is on or the bench is ARMED, and its line says which. In the power cycle of a CONNECT or
+  LEAVE it could restart the module under the session. The IOmcu refuses the restart then too, from
+  the console as well.
 - Safety: an OFF a screen asks while a programmer has the output off for a moment, in the power cycle
   of its CONNECT or LEAVE, reaches the IOmcu, which then refuses to switch the output on again. It
   was dropped, as the panel read the output as off, and the output came on for up to 0.2s.

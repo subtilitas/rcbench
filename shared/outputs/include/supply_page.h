@@ -185,7 +185,8 @@ uint32_t supply_page_uart_baud(const supply_page_t *p);
  * an ON without the supply enabled or without its set points in the same frame,
  * a set point above the module's range, an ON while a wiring change waits, a
  * wiring change that waits in the same frame as OUTPUT to SET_MA (BAD_VALUE);
- * an ON without a live heartbeat (NOT_ARMED).
+ * an ON without a live heartbeat (NOT_ARMED); a RESET while a programming port
+ * holds the page (BUSY).
  *
  * A wiring change that passes, while the driver's module has answered
  * (supply_page_follow()), is acknowledged and not yet taken: it waits
@@ -201,7 +202,8 @@ uint32_t supply_page_uart_baud(const supply_page_t *p);
  * @param beat_alive Whether the panel's heartbeat is live.
  * @return 0 when taken, or when the write waits for a state read. The NACK
  *         reason otherwise: LINK_NACK_BAD_RANGE, LINK_NACK_READ_ONLY,
- *         LINK_NACK_BAD_VALUE or LINK_NACK_NOT_ARMED, as listed above.
+ *         LINK_NACK_BAD_VALUE, LINK_NACK_NOT_ARMED or LINK_NACK_BUSY, as
+ *         listed above.
  */
 uint8_t supply_page_write(supply_page_t *p, uint8_t off, uint8_t n,
                           const uint16_t *in, const outputs_t *o,

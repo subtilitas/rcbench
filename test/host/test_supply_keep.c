@@ -139,6 +139,29 @@ TEST_CASE(an_off_asked_in_a_ports_cycle_reaches_the_page)
     supply_link_ask_off(NULL, LINK_PROTOCOL_MINOR);
 }
 
+/* A restart asked as a port takes the page is dropped: none is written in
+ * the port's power cycle, and none after its session. */
+TEST_CASE(a_restart_asked_before_a_ports_hold_ends_with_it)
+{
+    fresh();
+    supply_link_wire(&sl, &k_wired);
+    pump(true);
+    supply_page_hold(&pg, true);
+    far_step_and_read(true);
+    writes = 0u;
+    supply_link_reset(&sl);
+    pump(true);
+    supply_page_hold(&pg, false);
+    far_step_and_read(true);
+    pump(true);
+    CHECK_EQ(writes, 0u);
+    CHECK(!drv.reset_owed);
+    supply_link_reset(&sl);
+    pump(true);
+    CHECK_EQ(writes, 1u);
+    CHECK(drv.reset_owed);
+}
+
 /* A port's ON on a page whose wiring the settings' refused: refused, as
  * the panel's own would be.  Left to the port (an IOmcu older than 4.31),
  * no OFF is written over it and it is not refused again while the port
@@ -529,6 +552,7 @@ TEST_CASE(a_refused_wiring_under_a_ports_on_is_refused_at_once)
 int main(void)
 {
     RUN(an_off_asked_in_a_ports_cycle_reaches_the_page);
+    RUN(a_restart_asked_before_a_ports_hold_ends_with_it);
     RUN(an_on_left_to_a_port_is_not_cut_until_it_lets_go);
     RUN(a_keep_needs_a_held_page_and_no_cut);
     RUN(a_port_holds_the_pd_mini_as_the_page_and_the_session_say);
