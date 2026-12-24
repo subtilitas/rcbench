@@ -27,6 +27,7 @@
 
 #include "plane_file.h"
 #include "plane_screen.h"
+#include "port_ref.h"
 #include "settings.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
@@ -306,8 +307,10 @@ static void node_rows(void)
 }
 
 /** @brief LIMIT RUN at its question on the low end, 21% of the travel, the
- *         supply off. */
-static void end_asked(void)
+ *         supply off.
+ *  @param what near; near-going before its reading says so, near-stays on a
+ *         supply no session switches, near-node on a servo node */
+static void end_asked(const char *what)
 {
     servo_limrun_t *r = limit_state();
     plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
@@ -324,7 +327,12 @@ static void end_asked(void)
     r->state = SERVO_LIMRUN_RUNNING;
     r->phase = SERVO_LIMRUN_PH_ASK_END;
     r->ask.kind = (uint8_t)SERVO_ASK_END;
-    r->own_off = r->off_seen = true;
+    const char *sup = what + 4;
+    r->off_seen = strcmp(sup, "-going") != 0;
+    r->own_off = strcmp(sup, "-stays") != 0;
+    if (strcmp(sup, "-node") == 0) {
+        settings_set(SET_SERVO_TARGET, (float)PORT_REF_TARGET_NODE_FIRST);
+    }
     r->end[SERVO_LIMRUN_LO] = (servo_limrun_end_t){
         .asked = SERVO_LIMRUN_END_WAITS, .judged = true, .pct = 21u,
         .us = 1402u, .value = 32u, .of = 150u,
@@ -481,7 +489,7 @@ static void pose_step(const char *what)
     } else if (strcmp(what, "running") == 0 || strcmp(what, "way") == 0
                || strcmp(what, "way-rudder") == 0
                || strcmp(what, "other") == 0
-               || strcmp(what, "near") == 0) {
+               || strncmp(what, "near", 4) == 0) {
         b->step = (uint8_t)PLANE_STEP_RUNNING;
         (void)snprintf(pb.st.phase, sizeof(pb.st.phase), "%s",
                        ui_servo_str(servo_rauto_phase_str(
@@ -492,7 +500,7 @@ static void pose_step(const char *what)
         pb.st.angle_deg = 7.4f;
         pb.ask = what[0] != 'r';
         if (what[0] == 'n') {
-            end_asked();
+            end_asked(what);
         }
         pb.asked.kind = what[0] == 'w'   ? SERVO_ASK_MOVE
                         : what[0] == 'n' ? SERVO_ASK_END : SERVO_ASK_SERVO;
@@ -629,7 +637,7 @@ static void pose_step(const char *what)
     /* The comparison waits in the programmer's session, the bench SAFE. */
     ui_bench_status_t st = *ui_router_status();
     st.armed = pb_driven() && strcmp(what, "other") != 0
-               && strcmp(what, "near") != 0;
+               && strncmp(what, "near", 4) != 0;
     if (pb_on_node()) {
         st.node = st.armed ? UI_NODE_ARMED : UI_NODE_NONE;
         st.armed = false;       /* the node drives, the bench stays SAFE */

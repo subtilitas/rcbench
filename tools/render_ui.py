@@ -1452,6 +1452,9 @@ FIT_ONLY = {
     "plane-batch-other": (None, "plane", "dark"),
     "servo-limrun-ask-go": (None, "servo", "dark"),
     "plane-batch-left": (None, "plane", "dark"),
+    "plane-batch-near-going": (None, "plane", "dark"),
+    "plane-batch-near-stays": (None, "plane", "dark"),
+    "plane-batch-near-node": (None, "plane", "dark"),
     "plane-batch-fail": (None, "plane", "dark"),
     "plane-batch-stop": (None, "plane", "dark"),
     "plane-batch-kept": (None, "plane", "dark"),
@@ -2030,7 +2033,9 @@ FIT_ONLY.update({f"outputs-cat-{i}": (None, "outputs", "dark")
 # text editor's question or its see-through keyboard over the screen: the
 # list, the bubble, the band, the box or the keys cover the labels under it
 # by design, so a fill drawn over a string is not a finding there.
-OVERLAY_VIEWS = {"snode-source", "snode-test-list",
+OVERLAY_VIEWS = {"plane-batch-near", "plane-batch-near-going",
+                 "plane-batch-near-stays", "plane-batch-near-node",
+                 "snode-source", "snode-test-list",
                  "outputs-protocol", "outputs-port-dshot", "outputs-take",
                  "outputs-take-last", "outputs-grid-take",
                  "outputs-rbmod-take", "outputs-rbmod-rx", "outputs-copy",
