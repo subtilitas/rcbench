@@ -252,12 +252,13 @@ findet, über `shared/safety/error_sites.c` an, getestet in
 Nach einem Fehler schaltet kein Befehl etwas ein, der vor ihm gegeben wurde.
 Jedes ON eines Netzteils, jeder ARM, jeder Gas- und Servobefehl und jedes
 FAILSAFE CLEAR trägt den Fehlerzähler von vor dem Ende seines Haltens; die
-eines automatischen Tests, eines LIMIT RUN und eines RUDER AUTO tragen den
-vom Halten auf START. Die Control-Task lehnt einen Befehl ab, dessen Zähler
-sich bewegt hat (`cmd_on_judge()`, `cmd_judge()` in
-`shared/safety/cmd_judge.c`, getestet in `test_cmd_judge`), und vergleicht
-die Zähler eines ARM nach dem letzten Leeren der Touch-Queue noch einmal.
-Die Meldung des Fehlers bleibt stehen, und der Bildschirm zeigt SAFE.
+eines automatischen Tests, eines LIMIT RUN, eines RUDER AUTO und des
+Zentrierens einer Serie tragen den Zähler vom Halten, das sie begann. Die
+Control-Task lehnt einen Befehl ab, dessen Zähler sich bewegt hat
+(`cmd_on_judge()`, `cmd_judge()` in `shared/safety/cmd_judge.c`, getestet
+in `test_cmd_judge`), und vergleicht die Zähler eines ARM nach dem letzten
+Leeren der Touch-Queue noch einmal. Die Meldung des Fehlers bleibt stehen,
+und der Bildschirm zeigt SAFE.
 
 Die Zeilen oben gelten für einen IOmcu ab Link 4.31. Mit einem älteren
 IOmcu behält ein Programmierport, der das Netzteil hält, es bei einem

@@ -30,6 +30,8 @@ bool pb_driven(void)
            || pb_step() == PLANE_STEP_RUNNING;
 }
 
+bool plane_screen_batch_driven(void) { return pb.on && pb_driven(); }
+
 void pb_run_lost(void)
 {
     memset(&pb.res, 0, sizeof(pb.res));

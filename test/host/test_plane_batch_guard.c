@@ -282,6 +282,7 @@ TEST_CASE(nothing_goes_on_after_a_short_fault_between_two_ports)
                 bp_ms(2u);
             }
             CHECK(pb.chain);
+            CHECK(plane_screen_batch_driven());
             const unsigned arms = ra.arms, rises = g_p5_rises;
             strike((short_t)f, true);
             bp_ms(k_ms[t]);

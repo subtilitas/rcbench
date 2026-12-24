@@ -116,7 +116,9 @@ def test_what_drives_carries_the_errors_of_its_hold():
     assert all(".errors = before.errors" in ask for ask in asks)
     assert flush.index("send_cmd(&pc);") \
         < flush.index("before.errors = atomic_load(&s_errors_found);")
-    assert "!servo_screen_start_under_way()" in flush
+    for holds in ("servo_screen_start_under_way", "srvn_screen_test_watched",
+                  "plane_screen_batch_driven"):
+        assert f"!{holds}()" in flush, holds
     assert "panel_snode_route(&sv, loss_gen, consumed," in flush
     counts = _function("cmd_counts_now", "panel_arm.c")
     assert "c.errors = atomic_load(&s_errors_found);" in counts

@@ -232,8 +232,8 @@ The control task applies it where it finds an error through
 Nothing comes on after an error by a command given before it. Every ON of a
 supply, every ARM, throttle and servo command and every FAILSAFE CLEAR
 carries the count of errors from before its hold ended; those of an
-automatic test, a LIMIT RUN and a RUDDER AUTO carry the count from the
-START hold. The control task refuses a command whose count has moved
+automatic test, a LIMIT RUN, a RUDDER AUTO and a batch's centering carry
+the count from the hold that started them. The control task refuses a command whose count has moved
 (`cmd_on_judge()`, `cmd_judge()` in `shared/safety/cmd_judge.c`, under
 `test_cmd_judge`) and compares an ARM's counts again after the last drain
 of the touch queue. The error's own alert stands, and the screen reads SAFE.

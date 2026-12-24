@@ -29,6 +29,7 @@
 #include "panel_dial.h"
 #include "panel_snode.h"
 #include "panel_srv.h"
+#include "plane_screen.h"
 #include "servo_node_runs.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
@@ -812,15 +813,15 @@ void flush_screen_commands(uint32_t stops_now)
         send_cmd(&pc);
     }
     /* What the commands of the next flush are held against: not moved while
-     * an ON waits for its CLEAR, and the errors not from a servo run's
-     * start hold to its end either, whose ONs and ARMs all go back to that
-     * hold. */
+     * an ON waits for its CLEAR, and the errors not from the hold that starts a
+     * servo run or a batch's centering to its end either: its ONs and ARMs
+     * all go back to that hold. */
     const bool waits = supply_screen_on_waits() || prog5v_box_on_waits();
     if (!waits) {
         before.edits = atomic_load(&s_pdmini_edits);
     }
     if (!waits && !servo_screen_start_under_way()
-        && !srvn_screen_test_watched()) {
+        && !srvn_screen_test_watched() && !plane_screen_batch_driven()) {
         before.errors = atomic_load(&s_errors_found);
         before.seq    = panel_srv_stop_seq();
     }
