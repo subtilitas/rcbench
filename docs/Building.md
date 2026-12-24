@@ -518,7 +518,7 @@ python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.b
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
 python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
 python3 tools/c6_image.py device node-ws169 firmware/node/build-ws169/rcbench-node.bin
-v=0.24.1-rc6   # the tree's version, shared/link/include/rcbench_version.h
+v=$(python3 tools/release.py version)   # the tree's version, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
@@ -713,6 +713,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/ci_gate.py` | waits for the CI run on a commit and fails unless one passed; run by `release.yml` and by a manual run of `docs.yml` before anything is published |
 | `tools/ci_changes.py` | decides which firmware images the CI run of a pull request builds; `--join` is the step of the required checks that accepts a skipped image job only on that decision; `--covers AREA BUILD_DIR` holds a build's compile commands to the folders the decision uses; `--check`, which CI runs, fails on a source of an image with an `#include` that has `../` |
 | `tools/ci_shards.py` | the C files clang-tidy and cppcheck read in CI and their shards: `files ANALYSER --shard I/N`, `options` (cppcheck's options), `pack` (the records of a cppcheck shard); `--check`, which CI runs, fails unless every C file is in exactly one shard of each |
+| `tools/release.py`, `tools/release_texts.tsv` | `bump X.Y.Z[-rcN]` moves the version of the tree, `pages X.Y.Z[-rcN]` moves the web pages to a published release, `version` prints the tree's version; `--check` fails when a text of the docs names another version than `rcbench_version.h` ([Cutting a release](#cutting-a-release)) |
 | `tools/release_kind.py` | reads a release tag and prints its kind, `testing` for a release candidate (`-rcN`) or an odd minor number and `stable` for an even one, with the `prerelease` and `latest` flags `release.yml` publishes by; with the tags of the full releases on GitHub after it, `latest` is `false` for a stable tag older than one of them; exits 1 on a tag out of form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | runs Doxygen 1.18.0 with the `Doxyfile` over the C of `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` and `testbench/touch-injector/core/`, without the generated tables, and compares its warnings, as file, message and the text of the line they name, without the line number, with `tools/doc_check_baseline.txt`; adds a warning for a C file without a `@file` block or without its `@brief`; `--check` fails on a warning not in the baseline and on a baseline line the tree does not produce, and with `--base REF` on any warning in a C file added since the merge base with `REF`, on a changed line or its comment block, for a missing `@file` block in a changed file, and on a comment block without `@brief` that the change adds or edits; a renamed file counts as new; `--update` rewrites the baseline. It also counts, with `tools/doc_gaps.py`, static helpers without `@param` or `@return`, comment blocks without `@brief` and enumerators without a text, and fails on a file with more of them than `tools/doc_gaps_baseline.txt` holds; `--update` only lowers those counts, `--update FILE` writes a file's. `tools/doc_gaps_names.txt` lists the enumerators whose name says it all, with the reason. The HTML in `build/doxygen/html/` is the [C API (application programming interface) reference](https://subtilitas.github.io/rcbench/api/) |
 | `tools/check_comment_refs.py` | `--check` fails on a comment of the tracked sources (C, headers, PIO, Python, shell, YAML, CMake, TypeScript, JavaScript) that names a test (`test_<name>`), a call (`name()`), a type (`name_t`), a macro, variable or function without brackets (`PDMINI_READ_STATE`, `press_pane`) or a file that the tree does not have: a test is a file stem or an identifier of the code; a call, type or name is judged in C under `shared/`, `protocols/`, `firmware/`, `testbench/` and `test/host/` when its prefix starts at least 3 definitions of the tree; a file with a path when its first folder is one of the tree (a module's `include/` folder may be left out), a file without one when it starts with such a prefix; a paragraph of a comment that names an SDK may name its symbols and files; placeholders (`x.h`, `BRAND_panel.c`) and the file names in `test/tools/` are left alone; a name may be short by whole segments of an identifier; `tools/check_comment_refs_allow.txt` holds the names of chips, schematics and SDKs with their reasons, and a line no comment needs fails |
@@ -788,7 +789,7 @@ update and recovery, failures and the Bluetooth LE service.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, tag `v*`, the label `ci` added to a pull request, once its reviews are clean (a push to a pull request starts no run; any other label starts a run that builds nothing and fails the required checks within 2min, and the head then needs `ci` taken off and added again), manual (`gh workflow run ci.yml --ref <branch>`, whose checks a pull request does not take) | host suite; the same suite under AddressSanitizer and UBSan (UndefinedBehaviorSanitizer); coverage floors and the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the checks that hold generated files to their sources (fonts, board drawings, cat tables, ESC profile tables, file manager strings); the file-size, docs, mutation-run figure, Wi-Fi secret, units, writing-rule, web help, `SECURITY.md` parser, wiki-link, screenshot and string-fit checks; the translated-format check; the check of the code the IOmcu builds for busy waits, sleeps, blocking calls and blocking prints (`tools/check_loop_waits.py`); the frame-cost job; the protocol module check; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff; the tools' pytest cases; the Doxygen comment check of `tools/doc_check.py`, which in a pull request also fails on any warning in a C file the pull request adds or on a line it changes; on a pull request the mutation check of the changed lines, which reports and does not fail on a survivor; the C6 radio's image from esp_hosted's `slave/` folder on ESP-IDF v6.1 for the ESP32-C6 (`c6.yml`, [The C6 image](C6.md#the-c6-image)); panel builds on ESP-IDF v6.1 for the ESP32-P4 in four variants (`panel.yml`), the one a release publishes among them, each with the check of the generated sdkconfig against `sdkconfig.defaults` (`tools/check_sdkconfig.py`), the check of the image against its update slot, its stack check, and the check that it holds what its variant names and nothing else: the IOmcu images, the touch injector, the console's frame lines (`tools/check_perf_log.py`), the console relay and exFAT; the nodes' and the Dial's images with their checks (`node.yml`, `dial.yml`); IOmcu build on pico-sdk 2.3.0 with the pin map check and the stack check of its two cores, once more with `-DSENSE_TRACE=ON`, with the same stack check, failing when the default image holds a trace symbol, and once more with `-DIOMCU_CONSOLE=ON`, with the same stack check, failing when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); the touch injector build on pico-sdk 2.3.0 for `waveshare_rp2350_zero`, not uploaded; the file manager's browser test (`Web file manager browser test`: the `wa_page_dump` target, then `test/web` on Node.js 24 and Chromium, traces and screenshots kept for 14 days on a failure only); firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | the end of a passed CI run of a push to `main`; manual, which waits for the CI run on the commit (`tools/ci_gate.py`) | mirrors `docs/` of that commit to the GitHub wiki, unless the wiki holds a later commit |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10777 mutants in 143 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1269 mutants of `shared/safety` run every week and about 1,299 of the 9508 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10826 mutants in 143 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1318 mutants of `shared/safety` run every week and about 1,250 of the 9508 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `iomcu.yml` | called by `ci.yml` and `release.yml` | the IOmcu's images on pico-sdk 2.3.0 in three parallel jobs (module, carriers, rsn9) with their stack and SRAM checks; a release leaves out the trace, console and `rsn` builds |
 | `panel.yml` | called by `ci.yml` and `release.yml` | the panel's image, one job a variant: `release` (`-D RCBENCH_PERF_LOG=OFF`), `default`, `noinject` and `console`; a release builds `release` alone, with the steps and checks CI runs; artifacts `panel-release` and `panel` (the default build) |
 | `node.yml`, `dial.yml` | called by `ci.yml` and `release.yml` | the five node images, one job each, and the Dial's images; artifacts `node`, `dial` and `dial-k518` |
@@ -913,8 +914,8 @@ patch release before it: 0.23.18 < 0.24.0-rc1 < 0.24.0-rc2 < 0.24.0.
 0 for a final release; the images carry `MAJOR.MINOR.PATCH-rcN` as their
 version text and in their file names (`rcbench-panel-p4-v0.24.0-rc1.bin`,
 `rcbench-dial-0.24.0-rc1.bin`). The IOmcu's IDENTITY page carries N in
-register 9 from protocol 4.50, so an IOmcu on 0.24.1-rc6 reports
-0.24.1-rc6 and its image differs from the image of every other rc. The
+register 9 from protocol 4.50, so an IOmcu on a release candidate reports
+its `-rcN` and its image differs from the image of every other rc. The
 nodes' and the Dial's Bluetooth LE status and BLE OTA (over-the-air
 update) carry MAJOR.MINOR.PATCH alone: a device on 0.24.0-rc1 reports
 0.24.0.
@@ -930,6 +931,37 @@ python3 tools/release_kind.py v0.21.0   # kind=testing prerelease=true latest=fa
 python3 tools/release_kind.py v0.22.0   # kind=stable prerelease=false latest=true
 python3 tools/release_kind.py v0.22.0 v0.20.0 v0.24.0   # kind=stable prerelease=false latest=false
 ```
+
+### Cutting a release
+
+`shared/link/include/rcbench_version.h` is the one source of the version.
+Two commands move the numbers, one before the tag and one after the release:
+
+```bash
+python3 tools/release.py bump X.Y.Z-rcN    # in the release's pull request
+python3 tools/release.py pages X.Y.Z-rcN   # once the release is published
+```
+
+| | `bump` | `pages` |
+| --- | --- | --- |
+| Follows | the tree | the published release: a reader of the web pages has its panel, not the tree's |
+| Writes | the header, the places of `docs/` and `help/` that `tools/release_texts.tsv` names, the screenshots of the start screen and SETUP > ABOUT in both languages | `configurator/package.json` and its lock file, `configurator/drawings/anchors.json`, the anchors of `configurator/core/catalogue.ts`, and with `tools/gen_panel_words.py` the panel's words in the configurator and the flasher |
+| Refuses | a version that is not newer (`--back` takes an older one and undoes a bump), a tree whose version texts disagree | a release whose tag is not in the clone |
+
+Both end with the list of what a person does. After `bump` that is the
+section of `CHANGELOG.md`, the panel image's size in
+[Performance](Performance.md), and the statements that name the version left
+behind. The command makes no commit and no tag: the tag goes on the merged
+commit on `main`.
+
+`python3 tools/release.py --check` runs in CI. A page that needs no exact
+release says "the current release". A text that names the tree's version has
+a row in `tools/release_texts.tsv`: `place` for one `bump` writes, `measured`
+for a figure taken on a version, `limit` for the last or first version of a
+behaviour, and `fact` for a date or an example. While the tree is at a
+release candidate, its version outside the table fails the check; at a final
+release the check lists such a text and passes, because examples name final
+releases too.
 
 `https://github.com/subtilitas/rcbench/releases/latest` names the newest
 stable release. 0.22 is the last release line for the ESP32-S3 panel, and

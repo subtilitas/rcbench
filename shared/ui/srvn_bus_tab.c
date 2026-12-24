@@ -110,12 +110,21 @@ static bool io_connect(void *ctx, unsigned fam)
     (void)ctx;
     uint16_t mv = 0u, ma = 0u;
     kst_panel_run_options(&mv, &ma);
+    /* The scan asks whether a servo is there: a port without one is its
+     * answer, NO SERVO, and no error that ends the ports after it. */
+    bool taken;
     if (fam == (unsigned)SNB_FAM_HITEC) {
         hitec_panel_run_begin();
-        return hitec_panel_run_connect((uint8_t)HITEC_D, true, mv, ma) == HITEC_PROG_MSG_NONE;
+        hitec_panel_run_probe(true);
+        taken = hitec_panel_run_connect((uint8_t)HITEC_D, true, mv, ma) == HITEC_PROG_MSG_NONE;
+        hitec_panel_run_probe(false);
+        return taken;
     }
     kst_panel_run_begin();
-    return kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
+    kst_panel_run_probe(true);
+    taken = kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
+    kst_panel_run_probe(false);
+    return taken;
 }
 
 /** @brief The step's end; kst_panel_run_t and hitec_panel_run_t count as
@@ -257,6 +266,8 @@ void sn_bus_in(snb_in_t *in, const srv_view_t *v)
 }
 
 const snb_t *sn_bus_run(void) { return run(); }
+
+bool srvn_screen_read_all_on(void) { return snb_running(run()); }
 
 int sn_bus_sel(void) { return bs.sel; }
 

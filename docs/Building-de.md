@@ -538,7 +538,7 @@ python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.b
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
 python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
 python3 tools/c6_image.py device node-ws169 firmware/node/build-ws169/rcbench-node.bin
-v=0.24.1-rc6   # die Version des Baums, shared/link/include/rcbench_version.h
+v=$(python3 tools/release.py version)   # die Version des Baums, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
@@ -736,6 +736,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/ci_gate.py` | wartet auf den CI-Lauf eines Commits und schlägt fehl, wenn keiner bestanden hat; `release.yml` und ein manueller Lauf von `docs.yml` führen es aus, bevor sie etwas veröffentlichen |
 | `tools/ci_changes.py` | entscheidet, welche Firmware-Images der CI-Lauf eines Pull Requests baut; `--join` ist der Schritt der vorgeschriebenen Checks, der einen übersprungenen Image-Job nur auf diese Entscheidung hin hinnimmt; `--covers AREA BUILD_DIR` hält die Compile-Befehle eines Builds an die Ordner, die die Entscheidung benutzt; `--check`, das CI ausführt, schlägt bei einer Quelle eines Images mit einem `#include` mit `../` fehl |
 | `tools/ci_shards.py` | die C-Dateien, die clang-tidy und cppcheck in der CI lesen, und ihre Shards: `files ANALYSER --shard I/N`, `options` (die Optionen von cppcheck), `pack` (die Einträge eines cppcheck-Shards); `--check`, das CI ausführt, schlägt fehl, wenn eine C-Datei nicht in genau einem Shard von jedem steht |
+| `tools/release.py`, `tools/release_texts.tsv` | `bump X.Y.Z[-rcN]` setzt die Version des Baums, `pages X.Y.Z[-rcN]` setzt die Webseiten auf ein veröffentlichtes Release, `version` gibt die Version des Baums aus; `--check` schlägt fehl, wenn ein Text der Dokumentation eine andere Version nennt als `rcbench_version.h` ([Ein Release vorbereiten](#ein-release-vorbereiten)) |
 | `tools/release_kind.py` | liest einen Release-Tag und gibt seine Art aus, `testing` für einen Release Candidate (`-rcN`) oder eine ungerade Minor-Nummer und `stable` für eine gerade, mit den Flags `prerelease` und `latest`, nach denen `release.yml` veröffentlicht; mit den Tags der vollen Releases auf GitHub dahinter ist `latest` `false` für einen stabilen Tag, der älter als einer davon ist; Exit-Code 1 bei einem Tag außerhalb der Form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | lässt Doxygen 1.18.0 mit dem `Doxyfile` über den C-Code von `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` und `testbench/touch-injector/core/` laufen, ohne die erzeugten Tabellen, und vergleicht seine Warnungen, als Datei, Meldung und Text der genannten Zeile ohne Zeilennummer, mit `tools/doc_check_baseline.txt`; ergänzt eine Warnung für eine C-Datei ohne `@file`-Block oder ohne dessen `@brief`; `--check` schlägt fehl bei einer Warnung, die nicht in der Baseline steht, und bei einer Zeile der Baseline, die der Baum nicht erzeugt, mit `--base REF` außerdem bei jeder Warnung in einer C-Datei, die seit der Merge-Base mit `REF` hinzugekommen ist, auf einer geänderten Zeile oder deren Kommentarblock bei einem fehlenden `@file`-Block in einer geänderten Datei und bei einem Kommentarblock ohne `@brief`, den die Änderung hinzufügt oder bearbeitet; eine umbenannte Datei gilt als neu; `--update` schreibt die Baseline neu. Es zählt außerdem mit `tools/doc_gaps.py` statische Hilfsfunktionen ohne `@param` oder `@return`, Kommentarblöcke ohne `@brief` und Enumeratoren ohne Text und schlägt fehl bei einer Datei mit mehr davon, als `tools/doc_gaps_baseline.txt` hält; `--update` senkt diese Zahlen nur, `--update DATEI` schreibt die einer Datei. `tools/doc_gaps_names.txt` nennt die Enumeratoren, deren Name alles sagt, mit dem Grund. Das HTML in `build/doxygen/html/` ist die [C-API-Referenz](https://subtilitas.github.io/rcbench/api/) (API: Application Programming Interface) |
 | `tools/check_comment_refs.py` | `--check` schlägt fehl bei einem Kommentar der versionierten Quellen (C, Header, PIO, Python, Shell, YAML, CMake, TypeScript, JavaScript), der einen Test (`test_<name>`), einen Aufruf (`name()`), einen Typ (`name_t`), ein Makro, eine Variable oder Funktion ohne Klammern (`PDMINI_READ_STATE`, `press_pane`) oder eine Datei nennt, die der Baum nicht hat: ein Test ist ein Dateiname ohne Endung oder ein Bezeichner im Code; ein Aufruf, Typ oder Name wird in C unter `shared/`, `protocols/`, `firmware/`, `testbench/` und `test/host/` beurteilt, wenn sein Präfix mindestens 3 Definitionen des Baums beginnt; eine Datei mit Pfad, wenn ihr erster Ordner ein Ordner des Baums ist (der `include/`-Ordner eines Moduls darf fehlen), eine Datei ohne Pfad, wenn sie mit einem solchen Präfix beginnt; ein Absatz eines Kommentars, der ein SDK nennt, darf dessen Symbole und Dateien nennen; Platzhalter (`x.h`, `BRAND_panel.c`) und Dateinamen in `test/tools/` bleiben unbeachtet; ein Name darf um ganze Segmente eines Bezeichners kürzer sein; `tools/check_comment_refs_allow.txt` hält die Namen von Chips, Schaltplänen und SDKs mit ihrem Grund, und eine Zeile, die kein Kommentar braucht, schlägt fehl |
@@ -817,7 +818,7 @@ Dienst.
 | --- | --- | --- |
 | `ci.yml` | Push auf `main`, Tag `v*`, das Label `ci` an einem Pull Request, sobald seine Reviews sauber sind (ein Push auf einen Pull Request startet keinen Lauf; jedes andere Label startet einen Lauf, der nichts baut und die Pflicht-Checks binnen 2min fehlschlagen lässt, danach braucht der Head `ci` abgenommen und neu gesetzt), manuell (`gh workflow run ci.yml --ref <branch>`, dessen Checks ein Pull Request nicht übernimmt) | Host-Suite; dieselbe Suite unter AddressSanitizer und UBSan (UndefinedBehaviorSanitizer); Coverage-Untergrenzen; der Codecov-Upload in einem eigenen Job, den keine vorgeschriebene Prüfung braucht und der fehlschlägt, wenn der Upload fehlschlägt; die Prüfungen, die erzeugte Dateien an ihre Quellen binden (Fonts, Platinenzeichnungen, Katzentabellen, ESC-Profiltabellen, Dateimanager-Texte); die Prüfungen von Dateigröße, Docs, Zahlen des Mutationslaufs, Wi-Fi-Geheimnissen, Einheiten, Schreibregeln, Webhilfe, `SECURITY.md`-Parsern, Wiki-Links, Screenshots und Textbreite; die Prüfung der übersetzten Formate; die Prüfung des Codes, den der IOmcu baut, auf Warteschleifen, Sleeps, blockierende Aufrufe und blockierende Ausgaben (`tools/check_loop_waits.py`); der Frame-Kosten-Job; die Prüfung der Protokollmodule; clang-tidy 22.1.8 und cppcheck 2.17.1 über `shared/`, die Kerne unter `protocols/` und `test/host/`, die Klassen warning, performance und portability von cppcheck über `firmware/` und die Pin-Treiber unter `protocols/`, und ruff; die pytest-Fälle der Werkzeuge; die Prüfung der Doxygen-Kommentare mit `tools/doc_check.py`, die bei einem Pull Request auch bei jeder Warnung in einer C-Datei fehlschlägt, die er hinzufügt, oder auf einer Zeile, die er ändert; bei einem Pull Request die Mutationsprüfung der geänderten Zeilen, die meldet und bei einem Überlebenden nicht fehlschlägt; das Image des C6-Funks aus dem Ordner `slave/` von esp_hosted mit ESP-IDF v6.1 für den ESP32-C6 (`c6.yml`, [Das C6-Image](C6-de.md#das-c6-image)); Panel-Builds mit ESP-IDF v6.1 für den ESP32-P4 in vier Varianten (`panel.yml`), darunter die, die ein Release veröffentlicht, jede mit der Prüfung der erzeugten sdkconfig gegen `sdkconfig.defaults` (`tools/check_sdkconfig.py`), der Prüfung des Images gegen seinen Update-Slot, der Stack-Prüfung und der Prüfung, dass es enthält, was seine Variante nennt, und sonst nichts: die IOmcu-Images, den Touch-Injector, die Frame-Zeilen der Konsole (`tools/check_perf_log.py`), das Konsolen-Relay und exFAT; die Images der Module und des Dial mit ihren Prüfungen (`node.yml`, `dial.yml`); IOmcu-Build mit pico-sdk 2.3.0 mit der Prüfung der Pinbelegung und der Stacks seiner zwei Kerne, ein zweiter mit `-DSENSE_TRACE=ON` und derselben Stack-Prüfung, der fehlschlägt, wenn das Standard-Image ein Trace-Symbol enthält, und ein dritter mit `-DIOMCU_CONSOLE=ON` und derselben Stack-Prüfung, der fehlschlägt, wenn das Standard-Image ein Symbol der Konsole enthält, und die Prüfung des SRAM-Spielraums jedes IOmcu-Images (`tools/check_ram.py`); der Build des Touch-Injectors mit pico-sdk 2.3.0 für `waveshare_rp2350_zero`, nicht hochgeladen; der Browser-Test des Dateimanagers (`Web file manager browser test`: das Target `wa_page_dump`, dann `test/web` mit Node.js 24 und Chromium, Traces und Screenshots 14 Tage lang nur bei einem Fehlschlag aufbewahrt); Firmware-Artefakte einschließlich eines zusammengeführten Panel-Images für Offset 0 |
 | `docs.yml` | das Ende eines bestandenen CI-Laufs eines Push auf `main`; manuell, dann wartet er auf den CI-Lauf des Commits (`tools/ci_gate.py`) | spiegelt `docs/` dieses Commits ins GitHub-Wiki, außer das Wiki enthält einen späteren Commit |
-| `mutation.yml` | sonntags 03:17 UTC, manuell | die Mutanten der Zeilen von `shared/safety` und `shared/outputs` (10777 Mutanten in 143 Dateien) in 6 parallelen Shards, ohne Obergrenze der Mutantenzahl; `shared/safety` steht vorn in der Liste, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` und `prog5v_lost.c` an ihrem Anfang, und Shard i nimmt jede 6. Mutante ab Platz i; nach 18000s startet in einem Shard keine mehr, das sind etwa 428 Mutanten zu je 42s, also laufen die 1269 Mutanten von `shared/safety` jede Woche und etwa 1.299 der 9508 von `shared/outputs`; ein Shard, der Mutanten übrig lässt, meldet das in einer Warnung am Lauf und in seiner Zusammenfassung, mit der Zahl je Datei; schlägt bei einer überlebenden oder übrig gebliebenen Mutante nicht fehl; das Ergebnis sind die Artifacts `mutation-full-0` bis `mutation-full-5` und die Job-Zusammenfassungen |
+| `mutation.yml` | sonntags 03:17 UTC, manuell | die Mutanten der Zeilen von `shared/safety` und `shared/outputs` (10826 Mutanten in 143 Dateien) in 6 parallelen Shards, ohne Obergrenze der Mutantenzahl; `shared/safety` steht vorn in der Liste, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` und `prog5v_lost.c` an ihrem Anfang, und Shard i nimmt jede 6. Mutante ab Platz i; nach 18000s startet in einem Shard keine mehr, das sind etwa 428 Mutanten zu je 42s, also laufen die 1318 Mutanten von `shared/safety` jede Woche und etwa 1.250 der 9508 von `shared/outputs`; ein Shard, der Mutanten übrig lässt, meldet das in einer Warnung am Lauf und in seiner Zusammenfassung, mit der Zahl je Datei; schlägt bei einer überlebenden oder übrig gebliebenen Mutante nicht fehl; das Ergebnis sind die Artifacts `mutation-full-0` bis `mutation-full-5` und die Job-Zusammenfassungen |
 | `iomcu.yml` | von `ci.yml` und `release.yml` aufgerufen | die Images des IOmcu mit pico-sdk 2.3.0 in drei parallelen Jobs (module, carriers, rsn9) mit ihren Stack- und SRAM-Prüfungen; ein Release lässt die Builds mit Trace und Konsole und den Build `rsn` weg |
 | `panel.yml` | von `ci.yml` und `release.yml` aufgerufen | das Image des Panels, ein Job je Variante: `release` (`-D RCBENCH_PERF_LOG=OFF`), `default`, `noinject` und `console`; ein Release baut nur `release`, mit den Schritten und Prüfungen der CI; Artefakte `panel-release` und `panel` (der Build `default`) |
 | `node.yml`, `dial.yml` | von `ci.yml` und `release.yml` aufgerufen | die fünf Images der Module, je ein Job, und die Images des Dial; Artefakte `node`, `dial` und `dial-k518` |
@@ -955,8 +956,8 @@ Release und über dem Patch-Release davor: 0.23.18 < 0.24.0-rc1 <
 die Images tragen `MAJOR.MINOR.PATCH-rcN` als Versionstext und im
 Dateinamen (`rcbench-panel-p4-v0.24.0-rc1.bin`,
 `rcbench-dial-0.24.0-rc1.bin`). Die IDENTITY-Page des IOmcu trägt N ab
-Protokoll 4.50 in Register 9: ein IOmcu auf 0.24.1-rc6 meldet 0.24.1-rc6,
-und sein Image unterscheidet sich vom Image jedes anderen rc. Der
+Protokoll 4.50 in Register 9: ein IOmcu auf einem Release Candidate meldet
+sein `-rcN`, und sein Image unterscheidet sich vom Image jedes anderen rc. Der
 Bluetooth-LE-Status der Module und des Dial und BLE OTA
 (Over-the-Air-Update) tragen nur MAJOR.MINOR.PATCH: ein Gerät auf
 0.24.0-rc1 meldet 0.24.0.
@@ -974,6 +975,39 @@ python3 tools/release_kind.py v0.21.0   # kind=testing prerelease=true latest=fa
 python3 tools/release_kind.py v0.22.0   # kind=stable prerelease=false latest=true
 python3 tools/release_kind.py v0.22.0 v0.20.0 v0.24.0   # kind=stable prerelease=false latest=false
 ```
+
+### Ein Release vorbereiten
+
+`shared/link/include/rcbench_version.h` ist die einzige Quelle der Version.
+Zwei Befehle setzen die Nummern, einer vor dem Tag und einer nach dem
+Release:
+
+```bash
+python3 tools/release.py bump X.Y.Z-rcN    # im Pull Request des Release
+python3 tools/release.py pages X.Y.Z-rcN   # sobald das Release veröffentlicht ist
+```
+
+| | `bump` | `pages` |
+| --- | --- | --- |
+| Folgt | dem Baum | dem veröffentlichten Release: Wer die Webseiten liest, hat dessen Panel, nicht das des Baums |
+| Schreibt | den Header, die Stellen in `docs/` und `help/`, die `tools/release_texts.tsv` nennt, die Screenshots des Startbilds und von SETUP > ABOUT in beiden Sprachen | `configurator/package.json` und ihre Lock-Datei, `configurator/drawings/anchors.json`, die Anker von `configurator/core/catalogue.ts` und mit `tools/gen_panel_words.py` die Wörter des Panels im Konfigurator und im Flasher |
+| Lehnt ab | eine Version, die nicht neuer ist (`--back` nimmt eine ältere und macht einen Schritt rückgängig), einen Baum, dessen Versionstexte sich widersprechen | ein Release, dessen Tag im Klon fehlt |
+
+Beide enden mit der Liste dessen, was ein Mensch tut. Nach `bump` sind das
+der Abschnitt in `CHANGELOG.md`, die Größe des Panel-Images in
+[Performance](Performance-de.md) und die Aussagen, die die alte Version
+nennen. Der Befehl macht keinen Commit und keinen Tag: Der Tag kommt auf den
+gemergten Commit auf `main`.
+
+`python3 tools/release.py --check` läuft in CI. Eine Seite, die kein genaues
+Release braucht, sagt "das aktuelle Release". Ein Text, der die Version des
+Baums nennt, hat eine Zeile in `tools/release_texts.tsv`: `place` für einen,
+den `bump` schreibt, `measured` für eine Zahl, die an einer Version gemessen
+ist, `limit` für die letzte oder erste Version eines Verhaltens und `fact` für
+ein Datum oder ein Beispiel. Steht der Baum auf einem Release Candidate,
+schlägt die Prüfung bei seiner Version außerhalb der Tabelle fehl; bei einem
+finalen Release listet sie einen solchen Text und besteht, weil auch Beispiele
+finale Releases nennen.
 
 `https://github.com/subtilitas/rcbench/releases/latest` nennt das neueste
 Stable-Release. 0.22 ist die letzte Release-Linie für das ESP32-S3-Panel,

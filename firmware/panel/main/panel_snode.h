@@ -35,11 +35,13 @@
  * @param sv       The command.
  * @param loss_gen The render loop's dropped gestures, counted, now.
  * @param consumed The last touch event it took.
+ * @param seq      panel_srv_stop_seq() before the command was asked: an ARM
+ *                 is refused when it has moved.
  * @return true when it is the node's alone; false for a local target and
  *         for a DISARM, which the control task takes as well.
  */
 bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
-                       uint32_t consumed);
+                       uint32_t consumed, uint32_t seq);
 
 /**
  * @brief Frame task: whether the SERVO screen's surfaces are ARMED.

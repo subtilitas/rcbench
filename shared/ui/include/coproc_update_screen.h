@@ -31,6 +31,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "fw_cu.h"
+
 #include "ui_screen.h"
 #include "ui_text.h"
 
@@ -46,26 +48,6 @@ typedef enum {
     CU_STEP_RESTART,      /**< it restarts into the new slot             */
     CU_STEP_BUY,          /**< and this panel keeps the new image        */
 } cu_step_t;
-
-/**
- * @brief The rc of a version whose rc is not known: an IOmcu before
- *        protocol 4.50, or one whose IDENTITY register 9 was not read.
- */
-#define CU_RC_UNKNOWN 0xFFFFu
-
-/**
- * @brief A firmware version: major, minor, patch and the release
- *        candidate's number.  The running IOmcu's rc comes from IDENTITY
- *        register 9 (protocol 4.50 or later); it is CU_RC_UNKNOWN when
- *        the IOmcu does not report one.
- */
-typedef struct {
-    uint16_t major,              /**< the major number */
-             minor,              /**< the minor number */
-             patch,              /**< the patch number */
-             rc;                 /**< N of -rcN; 0 for the final release;
-                                       CU_RC_UNKNOWN when not reported */
-} cu_version_t;
 
 /**
  * @brief Whether an IOmcu of this protocol serves IDENTITY register 9,
@@ -158,22 +140,6 @@ void coproc_update_screen_invalidate(void);
  *         reset at the next start
  */
 bool coproc_update_opened(void);
-
-/** The control task's last look at the IOmcu's build. */
-typedef enum {
-    CU_CHECK_NONE = 0,    /**< no IOmcu checked since the start      */
-    CU_CHECK_RUNNING,     /**< the build check runs                        */
-    CU_CHECK_SAME,        /**< it runs the build this panel carries        */
-    CU_CHECK_DIFFERENT,   /**< another build: offered, or declined         */
-    CU_CHECK_USB,         /**< it takes no update over CAN                 */
-    CU_CHECK_FAILED,      /**< the check ended without an answer           */
-    CU_CHECK_UPDATING,    /**< an update, or the BUY of an image on trial  */
-    CU_CHECK_NO_BOARD,    /**< it reports a board this panel carries no
-                               image for                                    */
-    CU_CHECK_RBMOD,       /**< it runs the generic image on the rbmod
-                               carrier (fw_carrier.h): the rbmod image is
-                               offered, whatever the build check found      */
-} cu_check_t;
 
 /**
  * UPDATES' IOmcu section: whether its hold may start the update, and
@@ -283,22 +249,9 @@ typedef struct {
     uint32_t start_gen;         /**< with starts: the offer_gen the hold's
                                      press began on
                                      (upd_screen_coproc_gen(),
-                                     coproc_update_start_fits())            */
+                                     fw_cu_start_fits())            */
     bool     decline;           /**< the offer UPDATES showed was declined  */
 } cu_hand_t;
-
-/**
- * @brief Whether a START may start the update: it was held for the offer
- *        that stands now.  An offer replaced between the hold and the
- *        control task's take (another image, as the rbmod image's offer
- *        replaces the generic one) spends the START unused, and the new
- *        offer needs a hold of its own.
- *
- * @param start_gen The offer_gen the hold was completed on (cu_hand_t).
- * @param offer_gen The offer_gen of the offer published last.
- * @return true when they are the same offer.
- */
-bool coproc_update_start_fits(uint32_t start_gen, uint32_t offer_gen);
 
 /**
  * @brief Whether UPDATES' hold may start the update now, and if not why: the

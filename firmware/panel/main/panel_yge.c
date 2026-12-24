@@ -62,6 +62,10 @@ static void yge_command(const yge_prog_cmd_t *c)
     yge_link_start_t a = YGE_LINK_START_ARG;
 
     s_yge_answer_id = c->id;
+    if (yge_prog_cmd_late(c, atomic_load(&s_errors_found))) {
+        s_yge_answer = (uint8_t)YGE_LINK_START_ERROR;
+        return;
+    }
     if (!yge_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))
         || ((c->kind == YGE_PROG_CMD_OPEN || c->kind == YGE_PROG_CMD_ENTER)
             && prog_start_refused_upd())) {
@@ -225,6 +229,13 @@ static void yge_node_not_back_alert(void)
 __attribute__((noinline)) void yge_pass(bool link_up)
 {
     yge_link_stop_follow(&s_yge_link, arming_stop_count(&s_arm));
+    /* An error ends an OPEN or an ENTER the page has not taken. */
+    static uint32_t errors_seen;
+    const uint32_t errors = atomic_load(&s_errors_found);
+    if (errors != errors_seen) {
+        errors_seen = errors;
+        yge_link_error(&s_yge_link);
+    }
     if (link_up) {
         (void)yge_link_service(&s_yge_link, now_ms(), yge_xchg, NULL);
     }

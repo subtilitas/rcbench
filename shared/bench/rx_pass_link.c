@@ -268,6 +268,13 @@ void rx_pass_link_stop(rx_pass_link_t *l)
     }
 }
 
+void rx_pass_link_error(rx_pass_link_t *l)
+{
+    if (l != NULL && !enabled(l)) {
+        drop(l, RXP_R_STOP);
+    }
+}
+
 bool rx_pass_link_wants_line(const rx_pass_link_t *l)
 {
     return l != NULL && l->want_on;

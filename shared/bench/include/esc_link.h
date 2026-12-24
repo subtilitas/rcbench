@@ -126,6 +126,8 @@ typedef enum {
     ESC_LINK_START_BUSY,    /**< the phase is not ESC_LINK_READY, or an exchange
                                  is still out                                 */
     ESC_LINK_START_ARG,     /**< a NULL, or a page of no length that fits     */
+    ESC_LINK_START_ERROR,   /**< an error since the hold that asked it: nothing
+                                 starts                                       */
 } esc_link_start_t;
 
 /** @brief How a request went. */
@@ -155,6 +157,7 @@ typedef struct {
     uint8_t  ses;     /**< the session's last result                          */
     uint8_t  guard;   /**< the guard's last refusal                           */
     bool     taken;   /**< the page took the command: it may have run         */
+    bool     error;   /**< ESC_LINK_OUT_DROPPED: by esc_link_error()          */
 } esc_link_outcome_t;
 
 /** @brief The caller's copy of the page: a plain value. */
@@ -260,6 +263,7 @@ typedef struct {
 
     /* The request. */
     uint8_t  active;     /**< a request is on its way                         */
+    bool     errored;    /**< esc_link_error() took it back                   */
     uint8_t  op;         /**< a link_esc_op_t                                 */
     uint32_t id;         /**< the caller's number of it                       */
     uint16_t send_at;    /**< frames of it gone                               */
@@ -436,6 +440,15 @@ void esc_link_stop_follow(esc_link_t *l, uint32_t stops);
  * @param l The module.
  */
 void esc_link_abort(esc_link_t *l);
+
+/**
+ * @brief An error of the panel: a session's start the page has not taken is
+ *        dropped as by esc_link_abort(), so it switches no supply on after
+ *        the error's OFF.  One the page took holds the supply there, and the
+ *        IOmcu refuses its ON after that OFF; every other request goes on.
+ * @param l The module; NULL does nothing.
+ */
+void esc_link_error(esc_link_t *l);
 
 /**
  * @brief The next exchange owed at @p now_ms, into @p x; false for none.

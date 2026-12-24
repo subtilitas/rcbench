@@ -513,8 +513,65 @@ TEST_CASE(the_screen_passes_the_supplys_own_state)
     CHECK_EQ(esc_sim_stored(&r.sim, 3), 2);
 }
 
+/** @brief A run started on a bench that does as @p no_arm and @p no_power
+ *         say, its ARM taken.  @param r the bench */
+static void asked_run(rig_t *r, bool no_arm, bool no_power)
+{
+    fresh();
+    descend_to_hobbywing();
+    pick_cutoff();
+    tap(WRITE_X, BTN_CY);
+    memset(r, 0, sizeof(*r));
+    esc_stick_panel_bench(0u, false, 0u, 0u, false);
+    hold_for(2.25f);
+    esc_sim_init(&r->sim, esc_stick_panel_stick()->p, NULL);
+    r->no_arm = no_arm;
+    r->no_power = no_power;
+    rig_step(r);
+    CHECK(r->ask != 0u);
+}
+
+/* The ARM or the supply ON the bench refused ends the run in the same frame,
+ * not after the 3000ms it would wait; another's changes nothing. */
+TEST_CASE(a_refused_ask_ends_the_run_at_once)
+{
+    static rig_t r;
+    const esc_stick_t *run = esc_stick_panel_stick();
+
+    asked_run(&r, true, false);
+    CHECK_EQ(run->phase, ESC_STICK_ARMING);
+    esc_stick_panel_arm_refused(0u);
+    esc_stick_panel_arm_refused(r.ask + 1u);
+    esc_stick_panel_on_refused(1u);         /* no ON of this run */
+    CHECK_EQ(run->phase, ESC_STICK_ARMING);
+    esc_stick_panel_arm_refused(r.ask);
+    CHECK_EQ(run->phase, ESC_STICK_ABORTED);
+    CHECK_EQ(run->reason, ESC_STICK_R_NOT_ARMED);
+    rig_run(&r, 100u);
+    CHECK(!r.armed);
+    CHECK(!r.on);
+
+    asked_run(&r, false, true);
+    esc_stick_panel_on_refused(1u);         /* the bench's count so far */
+    for (int i = 0; i < 60000 && run->phase != ESC_STICK_POWER; ++i) {
+        rig_step(&r);
+    }
+    CHECK_EQ(run->phase, ESC_STICK_POWER);
+    esc_stick_panel_arm_refused(r.ask);     /* taken long ago */
+    esc_stick_panel_on_refused(1u);         /* counted before */
+    CHECK_EQ(run->phase, ESC_STICK_POWER);
+    esc_stick_panel_on_refused(2u);
+    CHECK_EQ(run->phase, ESC_STICK_ABORTED);
+    CHECK_EQ(run->reason, ESC_STICK_R_NO_POWER);
+    rig_run(&r, 100u);
+    CHECK(!r.armed);
+    CHECK(!r.on);
+    esc_stick_panel_on_refused(0u);
+}
+
 int main(void)
 {
+    RUN(a_refused_ask_ends_the_run_at_once);
     RUN(the_settings_list_steps_the_stick_settings_and_save_writes_them);
     RUN(an_item_steps_from_keep_and_stops_at_its_ends);
     RUN(every_phase_of_a_run_draws);

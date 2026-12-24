@@ -20,6 +20,7 @@ static uint8_t g_answer;
 static uint32_t g_outcomes;
 static esc_link_outcome_t g_out;
 static bool g_stopped;
+static uint32_t g_errors;     /* the panel's errors, counted */
 static bool g_armed;
 static char g_text[EW_FILE_MAX];
 
@@ -28,6 +29,11 @@ static void carry_out(const esc_prog_cmd_t *c)
     esc_link_start_t a = ESC_LINK_START_ARG;
 
     if (!esc_prog_gate_claim(&g_gate, c->id)) {
+        return;
+    }
+    if (esc_prog_cmd_late(c, g_errors)) {
+        g_answer = (uint8_t)ESC_LINK_START_ERROR;
+        g_answer_id = c->id;
         return;
     }
     switch (c->kind) {
@@ -91,6 +97,7 @@ static void model_run(uint32_t ms)
         g_f.outcomes = g_outcomes;
         g_f.outcome = g_out;
         g_f.stopped = g_stopped;
+        g_f.errors = g_errors;
         g_f.armed = g_armed;
         esc_prog_feed(&g_m, &g_f);
     }
@@ -107,6 +114,7 @@ static void model_up(void)
     g_answer = 0u;
     g_outcomes = 0u;
     g_stopped = false;
+    g_errors = 0u;
     g_armed = false;
     model_run(10u);
 }
@@ -690,8 +698,44 @@ TEST_CASE(the_screenshot_waits_for_the_page)
     CHECK(!s.no_session);
 }
 
+/* An error after CONNECT's hold, at each 5ms until the page took the ENTER,
+ * between the OPEN and the ENTER too: the supply never comes on.  A hold
+ * after it does. */
+TEST_CASE(an_error_after_the_hold_switches_no_supply_on)
+{
+    unsigned n = 0u;
+    for (unsigned at = 0u;; at += 5u) {
+        up_am_rig();
+        model_up();
+        CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
+        model_run(at);
+        if (reg(LINK_EW_OP) == LINK_ESC_OP_ENTER) {
+            break;
+        }
+        ++g_errors;
+        esc_link_error(&g_l);
+        bool on = false;
+        for (unsigned i = 0u; i < 400u; ++i) {
+            model_run(5u);
+            on = on || g.v.asked_on;
+        }
+        if (on || esc_prog_message(&g_m, NULL) != ESC_PROG_MSG_ERROR) {
+            T_FAIL("at %ums: supply %d, message %u", at, on,
+                   (unsigned)esc_prog_message(&g_m, NULL));
+        }
+        ++n;
+        CHECK_EQ(g_f.rd.held ? esc_prog_enter_again(&g_m, &k_conn)
+                             : esc_prog_connect(&g_m, &k_conn),
+                 ESC_PROG_MSG_NONE);
+        model_run(30000u);
+        CHECK_EQ(esc_prog_message(&g_m, NULL), ESC_PROG_MSG_READ_DONE);
+    }
+    CHECK(n >= 3u);
+}
+
 int main(void)
 {
+    RUN(an_error_after_the_hold_switches_no_supply_on);
     RUN(connect_is_open_enter_read);
     RUN(what_a_connect_refuses_with_nothing_sent);
     RUN(a_failure_on_the_way_says_what_failed);

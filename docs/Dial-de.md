@@ -288,8 +288,8 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
    und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.18 AUF
    v0.24.0`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
    `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht. Die
-   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, 0.24.1-rc6
-   lautet also `v0.24.1`.
+   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, ein Release
+   Candidate lautet also wie sein finales Release.
    - Ein Druck der Bildschirmtaste, innerhalb von 1s losgelassen, nimmt an.
    - Ein Halten von 1s lehnt ab.
    - Kein Druck in 30s lehnt ab.

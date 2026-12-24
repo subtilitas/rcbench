@@ -7,11 +7,12 @@
 //   - the release numbers that the Markdown files of the configurator state
 //     in prose ("release 0.23.18", "the tag `v0.23.18`", "v0.24.0-rc1").
 //
-// The release pull request moves the header and package.json to the new
-// version together, before the tag exists; until the tag exists the data
-// check reads the files at HEAD (gitTree() in check.ts). A header one release
-// ahead of package.json with no tag for the header version yet is a warning:
-// the release pull request has not moved package.json yet. The functions
+// The release pull request moves the header (tools/release.py bump).
+// package.json follows once the release is published (tools/release.py
+// pages): the pages go online with every merge and describe the release a
+// reader can have. A header ahead of package.json is a warning, before the
+// tag and after it: the workflow that publishes a release also publishes the
+// pages, and an error would hold the web flasher's images back. The functions
 // return findings; main() in check.ts prints them.
 
 import { execFileSync } from 'node:child_process';
@@ -94,7 +95,8 @@ export function headerVersion(header: string): string | null {
   return parts.join('.') + (rc > 0 ? `-rc${rc}` : '');
 }
 
-const FIX = 'change configurator/package.json ("version") to the release of shared/link/include/rcbench_version.h (RCBENCH_VERSION_MAJOR, _MINOR, _PATCH, _RC)';
+/** The command that moves the pages to a published release. */
+const pagesTo = (version: string): string => `python3 tools/release.py pages ${version}`;
 
 /**
  * The release of package.json against the firmware header. `header` is the
@@ -102,10 +104,10 @@ const FIX = 'change configurator/package.json ("version") to the release of shar
  * whether the git tag of a release exists.
  *
  * - equal: no finding;
- * - header ahead, tag of the header version absent: warning, the release PR
- *   moved the header and not yet package.json;
- * - header ahead, tag present: error, the configurator is behind a published
- *   release;
+ * - header ahead, tag of the header version absent: warning, the release is
+ *   not published yet;
+ * - header ahead, tag present: warning, the configurator is behind a
+ *   published release;
  * - package.json ahead of the header: error.
  */
 export function checkHeader(version: string, header: string | null, tagExists: (tag: string) => boolean = () => false): Finding[] {
@@ -115,12 +117,12 @@ export function checkHeader(version: string, header: string | null, tagExists: (
   const order = compareVersions(version, fw);
   if (order === 0) return [];
   if (order > 0) {
-    return [err('release-source', `configurator/package.json is ${version}, ahead of rcbench_version.h ${fw}; ${FIX}`)];
+    return [err('release-source', `configurator/package.json is ${version}, ahead of rcbench_version.h ${fw}; it names a published release, never a later one`)];
   }
   if (tagExists(`v${fw}`)) {
-    return [err('release-source', `the tag v${fw} exists, configurator/package.json is ${version}; ${FIX}`)];
+    return [warn('release-source', `the tag v${fw} exists, configurator/package.json is ${version}: run ${pagesTo(fw)}`)];
   }
-  return [warn('release-source', `the firmware header is ${fw}, the configurator data describes ${version}: move configurator/package.json to ${fw} in the release pull request, before the tag v${fw} exists`)];
+  return [warn('release-source', `the firmware header is ${fw}, the configurator data describes ${version}: once v${fw} is published, run ${pagesTo(fw)}`)];
 }
 
 /** One "version" field of package-lock.json must equal the release. */
