@@ -389,6 +389,14 @@ CONNECT and stays off. Connect again.` The suites `test_supply_cycle_kst`,
 `_hitec`, `_esc` and `_yge` press OUTPUT OFF at every phase of a CONNECT, the
 first two at every phase of a LEAVE as well.
 
+The rule ends at the panel: an OFF pressed on the servo node itself, its
+`PORT OFF` or `RAIL OFF`, is not in the count. Pressed in the off time of a
+KST CONNECT from the panel, or before the node's IOmcu has the start, it does
+not last: the CONNECT goes on and switches the port on again. A STOP on the
+node does last: it latches, and the node lets no command of a CONNECT through
+to its IOmcu until a 2s hold on its card or an ARM from a bonded panel in APP
+MODE (`node_srv_pol_power_on()`, under `test_node_srv_power`).
+
 The longest calculated write sequences finish within 10000ms. These times
 are computed, not measured: a KST write of 33 steps is 1.93s on the wire after its planning;
 a classic Hitec write of 56 steps with its read-back of 36 cells is 2.9s

@@ -402,7 +402,7 @@ ein Schreiben in den Speicher des Servos läuft (`supply_page.h`):
   sofort aus, nach einem Frame auf der Leitung, höchstens 12ms.
 
 Das OFF, das ein Bildschirm verlangt, geht denselben Weg an einen IOmcu ab
-Link 4.31 (`supply_link_ask_off()`): im Versorgungszyklus einer Sitzung liest
+Protokoll 4.31 (`supply_link_ask_off()`): im Versorgungszyklus einer Sitzung liest
 das Panel den Ausgang noch bis zu 100ms lang aus, nachdem der Port ihn wieder
 eingeschaltet hat. Wird SERVO verlassen, während eine Sitzung den Port hält,
 bleibt sein OFF offen. Es geht einmal in der Aus-Zeit des Zyklus und noch
@@ -430,6 +430,15 @@ Seite zeigt `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch
 einmal verbinden.` Die Suiten `test_supply_cycle_kst`, `_hitec`, `_esc` und
 `_yge` drücken OUTPUT OFF in jeder Phase eines VERBINDEN, die ersten zwei auch
 in jeder Phase eines VERLASSEN.
+
+Die Regel endet am Panel: ein OFF, das am Servomodul selbst gedrückt wird,
+sein `PORT AUS` oder `SCHIENE AUS`, steht nicht im Zähler. In der Aus-Zeit
+eines VERBINDEN von KST am Panel gedrückt, oder bevor der IOmcu des Moduls den
+Start hat, hält es nicht: das VERBINDEN läuft weiter und schaltet den Port
+wieder ein. Ein STOP am Modul hält: er rastet ein, und das Modul lässt keinen
+Befehl eines VERBINDEN zu seinem IOmcu durch, bis 2s auf seiner Karte gehalten
+wird oder ein gekoppeltes Panel im APP MODE ein ARM schickt
+(`node_srv_pol_power_on()`, getestet in `test_node_srv_power`).
 
 Die längsten berechneten Schreibfolgen enden innerhalb von 10000ms.
 Diese Zeiten sind berechnet, nicht gemessen: ein KST-Schreiben mit 33 Schritten
