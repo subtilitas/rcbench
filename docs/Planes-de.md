@@ -139,10 +139,8 @@ gegangen ist. Antworte so, wie du es von hinten siehst.
 Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Dann nennt
 die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden Ausgang
 sofort aus, egal wann du es drückst. Ein Lauf, der schreibt und dann nicht besteht,
-lässt andere Werte im Servo: Die Karte sagt es. Bei einem Servo von KST oder Chaservo
-bringt ZURÜCKSPIELEN unter SERVO > KST die alten zurück. Bei einem Hitec-Servo lädst du
-unter SERVO > HITEC bei DATEIEN die Backup-Datei, die die Karte nennt, und schreibst
-sie.
+lässt andere Werte im Servo: Die Karte sagt es. ZURÜCKSPIELEN unter SERVO > KST, bei einem
+Hitec-Servo unter SERVO > HITEC, bringt die alten zurück.
 
 ### 8. Die nächsten Servos einstecken
 
@@ -338,15 +336,21 @@ abgedeckt. Fehlt die Datei der
 letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
 Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
 
-Vom Halten bis zum letzten Port beendet eine verlorene Verbindung zwischen Panel und
-IOmcu oder ein Fehler im Band die Reihe, sobald ein Bild des Panels es zeigt. Ein
-Messgerät, das zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle
-Ausgänge gehen aus, und der Grund nennt die Verbindung, den Fehler oder das Messgerät.
-Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
-zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem Halten da
-war, beendet den ersten Start nicht. Ein Verlust, der zwischen zwei Bildern des Panels
-kommt und geht, wird nicht gesehen. START auf dem eigenen Tab SERVO NODE > TEST
-überwacht Verbindung und Fehler des Panels nicht.
+Vom Halten bis zum letzten Port beendet eine verlorene Verbindung zwischen
+Panel und IOmcu oder ein Fehler im Band die Reihe, sobald ein Bild des Panels es
+zeigt. Ein Messgerät, das
+zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle Ausgänge
+gehen aus, und der Grund nennt die Verbindung, den Fehler oder das
+Messgerät. Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
+zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem
+Halten da war, beendet den ersten Start nicht. Die Steuerung des Panels zählt jeden
+Verlust der Verbindung und jeden neuen Fehler. So beendet auch einer den Start,
+der vor dem nächsten Bild des Panels vorbei ist. Die Verbindung wird alle 50ms
+abgefragt, die Fehler werden alle 500ms gelesen, alle 50ms, solange das Band HWSTOP zeigt:
+ein Fehler, der 500ms ansteht, wird gesehen, einer, der zwischen zwei
+Lesungen kommt und geht, nicht. START auf dem eigenen
+Tab SERVO NODE > TEST wird ebenso überwacht, bis Schiene und Ports
+eingeschaltet sind.
 
 ### Servo für Servo
 
@@ -399,15 +403,14 @@ Mitte. Ohne 2s Halten startet nichts.
 
 Endet ein Lauf, der schreibt, nach einem Schreiben mit NICHT BESTANDEN oder einem Fehler,
 hält das Servo andere Werte als davor. Die Karte nennt sie, `LINKS 120>96  RECHTS 120>104`,
-und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN` oder die Backup-Datei
-eines Hitec-Servos. Ein späterer Lauf mit BESTANDEN beendet das.
+und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein späterer Lauf mit BESTANDEN beendet das.
 
 | Ergebnis | Bedeutung |
 | --- | --- |
 | BESTANDEN, grün | der Lauf hat bestanden |
 | NICHT BESTANDEN, rot | das Servo oder seine Anlenkung hat nicht bestanden; die Karte sagt, was war und was zu prüfen ist |
 | FREI, grün | NUR SUCHEN: kein Ende blockiert |
-| BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert |
+| BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert. Ein Servo, das höchstens 30us neben PULS MITTE blockiert, bekommt den Grund 321 und was zu prüfen ist: ein solches Ende ist kein Ende des Wegs |
 | DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
 | GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
 
@@ -581,20 +584,19 @@ behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
 - ein späterer Lauf mit RUDER AUTO besteht, oder einer mit LIMIT RUN und SEARCH+PROG, der
   ein Ende setzt. AUTOMATISCHER TEST und NUR SUCHEN setzen nichts im Servo und lassen die
   Werte in der Zeile, ebenso ein SEARCH+PROG, das beide Enden frei findet;
-- ZURÜCKSPIELEN auf der Seite KST oder HITEC schreibt sie zurück, nach dem letzten nicht
-  bestandenen Lauf und vor einem Neustart des Panels;
-- jemand stellt auf der Seite KST oder HITEC von Hand Werte ein, die kein gescheiterter Lauf
-  hinterließ, auch mit mehr Weg als vorher: Sie gelten als die eigenen des Servos;
+- ZURÜCKSPIELEN auf der Seite KST oder HITEC bringt sie zurück;
 - ein späterer Lauf der Position liest genau die alten Werte im Servo.
 
 Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eines,
-das du vom Modell nimmst und nach dem Speichern wieder zuordnest, kommt ohne sie zurück:
-Spiel seine Werte zurück, bevor du es wegnimmst. Eine
+das du vom Modell nimmst und später wieder zuordnest, bekommt sie aus dem Eintrag des
+Panels, einem der letzten 8. Eine
 Zeile mit solchen Werten zeigt unter ihrem Namen in Gelb `ZURÜCKSPIELEN`, ein Paar mit der
 Seite.
 
-Die Programmierer lesen keine Kennung aus einem Servo. Nach einem Neustart, oder wenn
-dazwischen ein anderer Lauf nicht bestanden hat, erfährt die Zeile vom ZURÜCKSPIELEN mit
+Das Panel führt einen [Eintrag für das Servo](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)
+mit der Kennung, die das Servo im fehlgeschlagenen Lauf hatte. Wird der Eintrag geschlossen, erfährt
+es die Zeile, auch nach einem Neustart und mit anderen fehlgeschlagenen Läufen dazwischen. Gibt es
+keinen Eintrag mehr, oder kamen die Werte von Hand oder aus einer Datei zurück, erfährt sie es mit
 dem nächsten Lauf der Position.
 
 ÜBERSICHT unter SERIE zeigt die letzte Serie wieder, und [LOGS](Screens-de.md#logs) unter

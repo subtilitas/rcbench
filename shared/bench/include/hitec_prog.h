@@ -235,7 +235,9 @@ typedef enum {
     HITEC_PROG_MSG_NEED_PD_C,     /**< classic, and no PD mini answers     */
     HITEC_PROG_MSG_SUPPLY_CAPS,   /**< the programming voltage or current
                                        is above the SUPPLY limits          */
-    HITEC_PROG_MSG_HELD_KST,      /**< the KST page holds the port         */
+    HITEC_PROG_MSG_HELD_KST,      /**< KST, an ESC, the receiver or a firmware
+                                       update has the port, or the rail
+                                       refuses it                         */
     HITEC_PROG_MSG_HELD_OTHER,    /**< the page holds a port this panel did
                                        not open; arg its port              */
     HITEC_PROG_MSG_NO_C,          /**< no classic servo answered           */
@@ -663,6 +665,11 @@ typedef struct {
 
     /* --- the write side, hitec_prog_write.c --------------------------- */
     hitec_image_t draft;      /**< the servo read with the edits          */
+    hitec_image_t kept;       /**< the draft before RESTORE's page put the two
+                                   ends of a record into it               */
+    uint64_t kept_soft;       /**< soft_has then                          */
+    int32_t  kept_val[HITEC_P_COUNT]; /**< soft_val then                  */
+    bool     kept_on;         /**< they are held                          */
     hitec_image_t wr_target;  /**< what the running write is to leave     */
     hitec_image_t rr_first;   /**< the read the write's plan is made from,
                                    kept while the second read runs        */

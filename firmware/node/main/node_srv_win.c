@@ -216,7 +216,8 @@ void nsw_fill_win(const node_srv_view_t *v, const nsw_t *w, uint32_t now,
     if (w != NULL) {
         out->num = w->num;
         if (w->ka_have) {
-            const uint32_t age = now - w->ka_at;
+            /* The Bluetooth host stamps a KAT, perhaps after the pump's clock. */
+            const uint32_t age = mstime_since(now, w->ka_at);
             out->ka_ms = w->ka_ms;
             out->ka_age_ms = (uint16_t)(age > UINT16_MAX ? UINT16_MAX : age);
         }

@@ -870,7 +870,7 @@ plane_file_res_t plane_batch_parse(const char *text, size_t len,
 
 /* ================================================ from one to the other */
 
-void plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
+bool plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
                            const char *id)
 {
     (void)snprintf(to->servo, sizeof(to->servo), "%s", id);
@@ -880,17 +880,10 @@ void plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
             to->maker = r->maker;
             to->ident = r->ident;
             memcpy(to->restore, r->restore, sizeof(to->restore));
-            return;
+            return true;
         }
     }
-}
-
-void plane_batch_carry(plane_batch_data_t *to, const plane_batch_data_t *from,
-                       const plane_t *p)
-{
-    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
-        plane_batch_carry_one(&to->row[k], from, p->pos[k].servo);
-    }
+    return false;
 }
 
 void plane_batch_then(const plane_batch_data_t *d, const plane_t *now,

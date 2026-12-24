@@ -2676,7 +2676,7 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; clang-tidy in 3 shards and cppcheck in 4 (`tools/ci_shards.py`); the firmware images a pull request can reach, and all of them on `main`, on a tag and on a manual run (`tools/ci_changes.py`); the panel builds on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4 in four variants (`panel.yml`), the release's among them, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of its stacks, of the embedded IOmcu image, of the touch injector and of exFAT; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | the end of a passed CI run of a push to `main`; manual, which waits for the CI run on the commit (`tools/ci_gate.py`, at most 5400s) | publishes `docs/` of that commit to the GitHub wiki, unless the wiki holds a later commit |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10826 mutants in 143 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1318 mutants of `shared/safety` run every week and about 1,250 of the 9508 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10855 mutants in 147 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1322 mutants of `shared/safety` run every week and about 1,246 of the 9533 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds the panel's, the IOmcu's, the C6 radio's, the nodes' and the Dial's images with the workflows CI runs (`panel.yml`, `iomcu.yml`, `c6.yml`, `node.yml`, `dial.yml`), signs them, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`), and starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image from esp_hosted on ESP-IDF v6.1 and its checks (`tools/c6_image.py`); artifact `c6` |
 | `node.yml` | called by `ci.yml` and `release.yml` | the 5 images of the sensor nodes on ESP-IDF v6.1: power node and balance node for the ESP32-C6, display node, servo node and round node for the ESP32-S3; artifact `node` |
@@ -2694,7 +2694,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1095 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1101 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2717,8 +2717,8 @@ The host suite is 1095 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
 `test_servo_restore`, `test_servo_node_prep`, `test_servo_node_prep_back`, `test_servo_node_prep_cut`, `test_plane_parts`,
-`test_servo_run_node_prep`, `test_servo_run_node_words`, `test_servo_run_search`, `test_servo_run_node_row`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
-`test_servo_run_family`, `test_servo_ask`, `test_servo_rauto_ask`, `test_servo_limrun_ask`, `test_servo_center`,
+`test_servo_run_node_prep`, `test_servo_run_node_words`, `test_servo_run_node_row`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
+`test_servo_run_family`, `test_servo_run_search`, `test_servo_ask`, `test_servo_rauto_ask`, `test_servo_limrun_ask`, `test_servo_center`,
 `test_servo_rauto_same`, `test_servo_limrun_same`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
@@ -2741,11 +2741,11 @@ The host suite is 1095 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_link_sha256`, `test_link_update`, `test_link_artxfer`, `test_link_drawing`,
 `test_art_store`, `test_art_fetch`, `test_outputs`, `test_outputs_hw`,
 `test_outputs_hw_ports`, `test_out_render`, `test_outstore`, `test_outstore_range`, `test_out_store_verify`, `test_out_store_run`, `test_can_timing`, `test_can_selftest`,
-`test_mcp2515`, `test_can_txq`, `test_can_watch`, `test_link_reply_order`, `test_heartbeat`, `test_arming`, `test_stop_latch`, `test_stop_hold`,
+`test_mcp2515`, `test_can_txq`, `test_can_watch`, `test_link_reply_order`, `test_heartbeat`, `test_arming`, `test_stop_latch`, `test_bench_loss`, `test_stop_hold`,
 `test_safety_gate`, `test_flash_gate`, `test_cmd_queue`, `test_cmd_judge`, `test_reset_cause`, `test_boot_diag`, `test_touch_loss`,
 `test_frame_watch`, `test_loop_watch`, `test_error_stop`, `test_error_sites`, `test_error_remote`, `test_error_steps`, `test_servo_limit`,
 `test_servo_limrun`, `test_servo_limrun_gaps`, `test_servo_limrun_abort`,
-`test_servo_limrun_error`, `test_servo_limrun_report`, `test_servo_limrun_rows`, `test_servo_limrun_near`,
+`test_servo_limrun_error`, `test_servo_limrun_report`, `test_servo_limrun_rows`, `test_servo_limrun_near`, `test_servo_orig`, `test_servo_orig_rand`,
 `test_servo_sync`,
 `test_servo_sweep`, `test_servo_move`, `test_servo_test`, `test_servo_brownout`,
 `test_servo_brownout_page`, `test_servo_test_judge`, `test_servo_test_replay`,
@@ -2756,7 +2756,7 @@ The host suite is 1095 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_sense_clip_alert`, `test_sense_link_view`, `test_sense_map_link`, `test_sense_win_link`,
 `test_sense_limit_link`, `test_log_cols`, `test_log_throttle`, `test_sense_windows`, `test_servo_source`,
 `test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_sbus_copy`, `test_out_copy`, `test_copy_pick`, `test_sbus_link`, `test_servo_sbus`, `test_servo_link_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`, `test_ppmin`,
-`test_outbind`, `test_outbind_regs`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_iomcu_pins_gen`, `test_iomcu_pins_rbmod`, `test_iomcu_pins_rsn`, `test_iomcu_pins_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_bits`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_outputs_screen`, `test_outputs_screen_draw`,
+`test_outbind`, `test_outbind_regs`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_iomcu_pins_gen`, `test_iomcu_pins_rbmod`, `test_iomcu_pins_rsn`, `test_iomcu_pins_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_bits`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_wire_set`, `test_iomcu_ports`, `test_outputs_screen`, `test_outputs_screen_draw`,
 `test_outputs_screen_off`, `test_outputs_screen_copy`, `test_outputs_screen_port`, `test_outputs_screen_carrier`,
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_copy`, `test_picker_screen_table`,
@@ -2788,7 +2788,7 @@ The host suite is 1095 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_kst_panel_leave`, `test_kst_panel_edit`, `test_kst_panel_write`, `test_kst_panel_gate`, `test_kst_panel_node`,
 `test_kst_panel_texts`, `test_kst_panel_writepage`, `test_kst_panel_screen`,
 `test_kst_panel_notes`, `test_kst_panel_files`, `test_kst_panel_nocard`,
-`test_kst_panel_limrun`, `test_kst_panel_limrun_again`, `test_kst_panel_ports`, `test_kst_panel_layout`,
+`test_kst_panel_limrun`, `test_kst_panel_limrun_again`, `test_kst_panel_orig`, `test_kst_panel_ports`, `test_kst_panel_layout`,
 `test_kst_panel_type`, `test_kst_panel_expert`, `test_hitec_wire`, `test_hitec_pio`,
 `test_hitec_pio_answer`, `test_hitec_line`, `test_hitec_pre`,
 `test_hitec_reg`, `test_hitec_reg_plan`, `test_hitec_session`, `test_hitec_session_write`,
@@ -2938,7 +2938,7 @@ no test can fail on them: in `heartbeat_mon_window()`, `>` to `>=` and `HEARTBEA
 to `HEARTBEAT_MAX_GAP_MS - 1` on line 70 set a window of exactly 150ms to the 150ms it
 already is, and `>` to `>=` on line 73 stores the window already stored. A defined test case that is never called fails the build
 (`-Werror=unused-function`). `tools/check_docs.py` holds this list to
-`test/host/CMakeLists.txt`. Of the 34 `test_kst_*` binaries, 33 run against the servo and
+`test/host/CMakeLists.txt`. Of the 35 `test_kst_*` binaries, 33 run against the servo and
 line model in `test/host/kst_sim.h`; no servo is connected. 5 run the core of
 `protocols/kst/`; `test_kst_file` is the one for the configuration file and reads 40000
 random texts from 1 fixed seed. `test_servo_store` runs the card layer for those files,
@@ -3399,13 +3399,13 @@ measurement, and on a C file under `shared/` or a core file under `protocols/` t
 neither of its two lists, is not compiled, or has no counters. CI runs `--check` on every
 event. The table per file is in the summary of each CI run and in its `coverage` artifact.
 `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1700 committed screenshots to the current render, 850 in English and the same 850 in German, and `render_ui.py --fit` fails on a string that
+1708 committed screenshots to the current render, 854 in English and the same 854 in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.
 
 `stack_check.py --iomcu` holds each IOmcu core's deepest chain, one interrupt and 256 bytes
-to the core's stack: core 0 reaches 1568 of 4096 with 528 for an interrupt. `stack_check.py`
+to the core's stack: core 0 reaches 1740 of 4096 with 528 for an interrupt. `stack_check.py`
 holds each panel task's deepest chain on the ESP32-P4, decoded from its RISC-V code, and
 1024 bytes to the task's stack; the main task reaches 5424 of 8192. `frame_cost.py --check` holds 40
 modes to ceilings of L2 fills under the P4's caches; the bench frame has no ceiling while
@@ -3667,8 +3667,8 @@ stop, a pulled cable, the input lowered under a live set point in 0.5V steps.
 
 ### IOmcu core 0's stack
 
-`stack_check.py --iomcu` measures 1568 bytes for the deepest chain and 528 for one interrupt
-on the 4096-byte stack, 1744 bytes above the 256-byte margin. The figures are those of the
+`stack_check.py --iomcu` measures 1740 bytes for the deepest chain and 528 for one interrupt
+on the 4096-byte stack, 1572 bytes above the 256-byte margin. The figures are those of the
 image CI builds with arm-none-eabi-gcc 14.2.1, and `stack_check.py --iomcu --check-doc`
 holds them. The depth is a lower bound: 338 calls through a register are not followed. The
 stack has no guard (`PICO_USE_STACK_GUARDS` is off). Not measured on hardware. An image

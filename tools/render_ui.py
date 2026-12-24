@@ -289,6 +289,9 @@ SCREENS = {
     "servo-limrun-found":   ("servo-limrun-found.png",   "servo", "dark"),
     "servo-limrun-stopped": ("servo-limrun-stopped.png", "servo", "dark"),
     "servo-limrun-restore": ("servo-limrun-restore.png", "servo", "dark"),
+    # RESTORE's list of the records of failed runs, and the page of one.
+    "servo-limrun-records": ("servo-limrun-records.png", "servo", "dark"),
+    "servo-limrun-record":  ("servo-limrun-record.png",  "servo", "dark"),
     "servo-limrun-range":   ("servo-limrun-range.png",   "servo", "dark"),
     # LIMIT RUN's list on PROG PORT with SERVO picked at HITEC D SERIES:
     # D RECEIVE under SERVO, SERVO PULSES locked, KST and Chaservo only.
@@ -422,6 +425,8 @@ SCREENS = {
                                    "servo", "dark"),
     "servo-hitec-restore-page": ("servo-hitec-restore-page.png", "servo",
                                  "dark"),
+    "servo-hitec-records": ("servo-hitec-records.png", "servo", "dark"),
+    "servo-hitec-record": ("servo-hitec-record.png", "servo", "dark"),
     # RESTORE of a D485HW's session backup: no serial, the unit asked for.
     "servo-hitec-restore-unit": ("servo-hitec-restore-unit.png", "servo",
                                  "dark"),

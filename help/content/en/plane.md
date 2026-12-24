@@ -68,7 +68,7 @@ The card names the surface. For RUDDER AUTO, clip the angle node flat onto it, o
 
 ![Which way did it move](view:plane-batch-way)
 
-At the first RUDDER AUTO of a surface, say which way it moved, seen from behind. STOP switches every output off at once. A run that fails after it wrote leaves other values in the servo: RESTORE on SERVO > KST gives the old ones back; for a Hitec servo, load the backup file that the card names on SERVO > HITEC, under FILES, and write it.
+At the first RUDDER AUTO of a surface, say which way it moved, seen from behind. STOP switches every output off at once. A run that fails after it wrote leaves other values in the servo: RESTORE on SERVO > KST or SERVO > HITEC gives the old ones back.
 
 On a servo node, hold 2s on the node too: ACCEPT THIS PANEL once, ARM FOR ONE RUN after each hold here.
 

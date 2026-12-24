@@ -277,7 +277,7 @@
  *
  * Level: 4, Outputs, updates, a plane's set-up; the rules every node shares.
  *
- * Entry points: \ref shared/outputs/include/out_bind.h "out_bind.h", \ref shared/outputs/include/outputs.h "outputs.h", \ref shared/outputs/include/outputs_pages.h "outputs_pages.h", \ref shared/outputs/include/prog_port.h "prog_port.h", \ref shared/outputs/include/rsn9_pins.h "rsn9_pins.h", \ref shared/outputs/include/supply_page.h "supply_page.h", \ref shared/outputs/include/bind_link.h "bind_link.h", \ref shared/outputs/include/board_fix.h "board_fix.h" and 41 more headers.
+ * Entry points: \ref shared/outputs/include/out_bind.h "out_bind.h", \ref shared/outputs/include/outputs.h "outputs.h", \ref shared/outputs/include/outputs_pages.h "outputs_pages.h", \ref shared/outputs/include/prog_port.h "prog_port.h", \ref shared/outputs/include/rsn9_pins.h "rsn9_pins.h", \ref shared/outputs/include/supply_page.h "supply_page.h", \ref shared/outputs/include/bind_link.h "bind_link.h", \ref shared/outputs/include/board_fix.h "board_fix.h" and 42 more headers.
  *
  * Uses: \ref protocols/dshot, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/la, \ref protocols/openyge, \ref protocols/passthru, \ref protocols/pdmini, \ref protocols/phase_tap, \ref protocols/rxuart, \ref protocols/sbus, \ref shared/bench, \ref shared/link, \ref shared/rxbus, \ref shared/sense, \ref shared/servo.
  *
@@ -348,7 +348,7 @@
  *
  * Level: 3, The bench's model, sensors, safety and card files; the small screens.
  *
- * Entry points: \ref shared/safety/include/flash_gate.h "flash_gate.h", \ref shared/safety/include/heartbeat.h "heartbeat.h", \ref shared/safety/include/bench_pair.h "bench_pair.h", \ref shared/safety/include/rx_cancel.h "rx_cancel.h", \ref shared/safety/include/safety_gate.h "safety_gate.h", \ref shared/safety/include/touch_loss.h "touch_loss.h", \ref shared/safety/include/arming.h "arming.h", \ref shared/safety/include/boot_diag.h "boot_diag.h" and 8 more headers.
+ * Entry points: \ref shared/safety/include/flash_gate.h "flash_gate.h", \ref shared/safety/include/heartbeat.h "heartbeat.h", \ref shared/safety/include/bench_pair.h "bench_pair.h", \ref shared/safety/include/rx_cancel.h "rx_cancel.h", \ref shared/safety/include/safety_gate.h "safety_gate.h", \ref shared/safety/include/touch_loss.h "touch_loss.h", \ref shared/safety/include/arming.h "arming.h", \ref shared/safety/include/bench_loss.h "bench_loss.h" and 9 more headers.
  *
  * Uses: \ref shared/link, \ref shared/mstime.
  *
@@ -473,7 +473,7 @@
  *
  * Level: 6, The panel's screens; the LA's files.
  *
- * Entry points: \ref shared/ui/include/log_viewer_screen.h "log_viewer_screen.h", \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/servo_run.h "servo_run.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/srv_bond.h "srv_bond.h" and 112 more headers.
+ * Entry points: \ref shared/ui/include/log_viewer_screen.h "log_viewer_screen.h", \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/servo_run.h "servo_run.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/srv_bond.h "srv_bond.h" and 113 more headers.
  *
  * Uses: \ref protocols/bleuart, \ref protocols/dialknob, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref protocols/sbus, \ref protocols/supvan, \ref protocols/witmotion, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/link, \ref shared/logfile, \ref shared/mstime, \ref shared/outputs, \ref shared/plane, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/sense, \ref shared/servo, \ref shared/settings, \ref shared/text, \ref shared/theme, \ref shared/touch, \ref shared/vibe.
  *

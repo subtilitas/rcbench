@@ -61,8 +61,7 @@ static void both_as(bool beat, bool stop)
     pass_as(beat, stop);
     supply_page_hold(&g_sp, yge_port_supply_hold(&g_p));
     supply_page_port_writes(&g_sp,
-                            supply_page_session_writes(false, false,
-                                                       yge_port_writing(&g_p)));
+                            yge_port_writing(&g_p));
     sp_pass(beat);
     supply_page_port_view(&g_sp, &g.v);
     esc_follow_power();

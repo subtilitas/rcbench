@@ -68,7 +68,7 @@ Die Karte nennt das Ruder. Bei RUDER AUTO klemmst du das Winkelmodul flach darau
 
 ![Wohin hat es sich bewegt](view:plane-batch-way)
 
-Beim ersten RUDER AUTO eines Ruders sagst du, wohin es gegangen ist, von hinten gesehen. STOP schaltet jeden Ausgang sofort aus. Ein Lauf, der schreibt und dann nicht besteht, lässt andere Werte im Servo: ZURÜCKSPIELEN unter SERVO > KST bringt die alten zurück; bei einem Hitec-Servo lädst du unter SERVO > HITEC bei DATEIEN die Backup-Datei, die die Karte nennt, und schreibst sie.
+Beim ersten RUDER AUTO eines Ruders sagst du, wohin es gegangen ist, von hinten gesehen. STOP schaltet jeden Ausgang sofort aus. Ein Lauf, der schreibt und dann nicht besteht, lässt andere Werte im Servo: ZURÜCKSPIELEN unter SERVO > KST oder SERVO > HITEC bringt die alten zurück.
 
 Bei einem Servomodul hältst du auch dort 2s: einmal PANEL ANNEHMEN, ARM FÜR EINEN LAUF nach jedem Halten hier.
 

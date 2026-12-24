@@ -1152,15 +1152,20 @@ Richtungen gleich.
   Sitzung desselben Laufs, nach VERLASSEN und VERBINDEN, speichert keine
   Datei: ihr eigenes Backup hält die früheren Schreibvorgänge des Laufs.
   Ohne Karte liegt das Backup nur im RAM, und VERLASSEN beendet es.
-- ZURÜCKSPIELEN nach einem Lauf: lade die Backup-Datei des Laufs unter
-  DATEIEN ([Laden einer Backup-Datei](#laden-einer-backup-datei)) und
-  schreibe sie mit n WERTE SCHREIBEN. Sie bringt beide Enden zurück, mit
-  jeder anderen Adresse, die ein Schreiben sendet. ZURÜCKSPIELEN des
+- ZURÜCKSPIELEN nach einem Lauf, der nicht bestand, bringt beide Enden zurück: mit Label der
+  Eintrag `Werte vor dem Endlagenlauf.`, ohne Label die Werte, die in einer Liste gewählt werden
+  ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)).
+  Die Backup-Datei des Laufs, unter DATEIEN geladen ([Laden einer Backup-Datei](#laden-einer-backup-datei))
+  und mit n WERTE SCHREIBEN geschrieben, bringt jede Adresse zurück, die ein Schreiben sendet. ZURÜCKSPIELEN des
   Sitzungsbackups stellt die Werte vom Beginn dieser Sitzung wieder her;
   in einer späteren Sitzung desselben Laufs enthalten sie bereits frühere
   Änderungen des Laufs. An einem Servo der D-Serie fragt seine Seite nach
   dem Exemplar ([Zurückspielen des Backups der
   Sitzung](#zurückspielen-des-backups-der-sitzung)).
+
+![Die Liste der Einträge in ZURÜCKSPIELEN](img/de/servo-hitec-records.png)
+![Ein gewählter Eintrag, vor dem Halten](img/de/servo-hitec-record.png)
+
 - Das Ende des Laufs schließt die Schreibfreigabe, verwirft
   den Entwurf und setzt Programmierspannung und -strom auf die Werte der
   Einstellungen zurück.

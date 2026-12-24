@@ -1,12 +1,13 @@
 /**
  * @file
  * @brief Wrap-safe comparisons of a 32-bit millisecond counter: a deadline
- *        reached, a deadline passed, a span elapsed.
+ *        reached, a deadline passed, a span elapsed, and the time since.
  *
  * The counters wrap after 49.7 days (2^32ms).  Each helper subtracts first and
  * reads the difference as a signed or an unsigned span, so it stays correct
  * across the wrap as long as the two times are less than 2^31ms apart (the
- * deadline helpers) or the span is under 2^32ms (the elapsed helper).
+ * deadline helpers and mstime_since()) or the span is under 2^32ms
+ * (mstime_elapsed()).
  *
  * A module under protocols/ does not include this header, because a protocol
  * module stands alone (CONTRIBUTING.md, "Where code goes"); it keeps its own
@@ -65,6 +66,25 @@ static inline bool mstime_past(uint32_t now_ms, uint32_t deadline_ms)
 static inline bool mstime_elapsed(uint32_t now_ms, uint32_t then_ms, uint32_t ms)
 {
     return (uint32_t)(now_ms - then_ms) >= ms;
+}
+
+/**
+ * @brief How many milliseconds @p then_ms lies back, 0 when it is later than
+ *        @p now_ms.
+ *
+ * For a time another task stamped: a reading can carry a time a little after
+ * the one the caller's pass reads, which mstime_elapsed() takes for a span
+ * of almost 2^32ms.
+ *
+ * @param now_ms  Current time, in milliseconds.
+ * @param then_ms The time the span started, less than 2^31ms back.
+ * @return the span in milliseconds, 0 for a start that is still to come.
+ */
+static inline uint32_t mstime_since(uint32_t now_ms, uint32_t then_ms)
+{
+    const int32_t span = (int32_t)(now_ms - then_ms);
+
+    return (span > 0) ? (uint32_t)span : 0u;
 }
 
 #ifdef __cplusplus

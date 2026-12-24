@@ -292,9 +292,12 @@ void svs_run_watch(void)
         && test_now() - row.end_ms < ROW_BACK_MS) {
         row.rested_ms = test_now(); /* the node's port goes back first */
     }
-    row.cut = !s.link_up  ? (uint16_t)SERVO_RUN_C_LINK
+    /* Between two ports a loss under a frame is one too. */
+    const servo_run_code_t gone = svs_watch_code(false);
+    row.cut = !s.link_up || gone == SERVO_RUN_C_LINK
+                          ? (uint16_t)SERVO_RUN_C_LINK
               : node != 0u ? node
-              : ui_router_status()->faults != 0u
+              : ui_router_status()->faults != 0u || gone != SERVO_RUN_C_NONE
                   ? (uint16_t)SERVO_RUN_C_FAULT
               : !row.node && svs_watch_silent()
                   ? (uint16_t)SERVO_RUN_C_METER_STALE : 0u;
@@ -879,8 +882,8 @@ static void quiet_follow(void)
 void svs_run_service(void)
 {
     svs_run_watch();            /* before the set-up asks an ON */
+    svs_watch_tab();
     prep_follow();
-    lim_seam_follow();
     if (!taken.own) {
         return;
     }

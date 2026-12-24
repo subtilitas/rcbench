@@ -133,9 +133,7 @@ way it went. Answer as seen from behind.
 The result says PASS, or what happened and what to check. Then the card names the
 surface the node goes to next. STOP switches every output off at once, whenever it is
 pressed. A run that fails after it wrote leaves other values in the servo: the card says
-so. For a KST or Chaservo servo, RESTORE on SERVO > KST gives the old ones back. For a
-Hitec servo, load the backup file that the card names on SERVO > HITEC, under FILES, and
-write it.
+so. RESTORE on SERVO > KST, or SERVO > HITEC for a Hitec servo, gives the old ones back.
 
 ### 8. Plug in the next servos
 
@@ -329,9 +327,12 @@ the band ends the row in the frame that shows it. A meter silent for more than 1
 two ports ends it too. All outputs go off, and the reason names the link, the
 fault or the meter. The rest waits for a new hold. GO's start on a node port ends
 the same way, up to the first pulse. A fault or a missing link that stood before
-the hold does not end the first start. A loss that comes and goes between two
-frames of the panel is not seen. START on SERVO NODE > TEST's own tab does not
-watch the panel's link and faults.
+the hold does not end the first start. The control task counts each loss of the
+link and each new fault, so one that is over before the next frame of the panel
+ends the start as well. The link is polled every 50ms and the faults are read
+every 500ms, every 50ms while the band shows HWSTOP: a fault that stands for
+500ms is seen, one that comes and goes between two reads is not. START on SERVO NODE > TEST's own tab is watched the same way until
+its rail and ports are on.
 
 ### Servo by servo
 
@@ -378,7 +379,7 @@ the center again before its next GO. Nothing starts without a 2s hold.
 
 When a run that writes ends with a FAIL or an error after a write, the servo holds other
 values than before. The card names them, `LEFT 120>96  RIGHT 120>104`, and how they come
-back: `RESTORE IN KST BEFORE A NEW RUN`, or the backup file of a Hitec servo. A run that
+back: `RESTORE IN KST BEFORE A NEW RUN`. A run that
 passes afterwards ends that.
 
 | Result | Meaning |
@@ -386,7 +387,7 @@ passes afterwards ends that.
 | PASS, green | the run passed |
 | FAIL, red | the servo or its linkage failed; the card says what happened and what to check |
 | FREE, green | SEARCH ONLY: no end binds |
-| BINDS, amber | SEARCH ONLY: the pulses at which the servo binds |
+| BINDS, amber | SEARCH ONLY: the pulses at which the servo binds. A servo that binds within 30us of PULSE CENTER gets reason 321 and what to check: such an end is no end of the travel |
 | ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
 | STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
 
@@ -550,19 +551,18 @@ values before them, `VALUES BEFORE`, until one of these happens:
 - a later RUDDER AUTO, or LIMIT RUN with SEARCH+PROG that sets an end, passes. AUTOMATIC
   TEST and SEARCH ONLY set nothing in the servo and leave the values in the row, and so
   does a SEARCH+PROG that finds both ends free;
-- RESTORE on the KST or HITEC page writes them back, after the last failed run and
-  before the panel restarts;
-- a person sets values by hand on the KST or HITEC page that no failed run left, also with
-  more travel than before: they count as the servo's own;
+- RESTORE on the KST or HITEC page puts them back;
 - a later run of the position reads exactly the old values in the servo.
 
 A servo that goes to another position of the plane takes its values along. One that is
-taken off the plane, with the plane saved, and put back on comes without them: restore
-its values before you take it off. A row that
+taken off the plane and put back on later gets them from the panel's record of it, one of the
+last 8. A row that
 holds some says `RESTORE` in amber under its name, a pair with the side.
 
-The programmers read no id from a servo. After a restart, or when another run failed in
-between, the row learns of a RESTORE with the next run of the position.
+The panel keeps a [record of the servo](Servo.md#the-values-before-a-failed-run) with the id
+the servo had in the failed run. When the record closes, the row learns of it, also after a restart
+and with other failed runs in between. With no record left, or values put back by hand or from a
+file, the row learns of it with the next run of the position.
 
 SUMMARY in BATCH shows the last batch again, and [LOGS](Screens.md#logs) under PLANES
 any batch. There it reads only, and says when a later batch exists. It is drawn from the

@@ -65,6 +65,11 @@ static uint16_t why_of(const servo_run_result_t *r)
     case PB_MOVE_NO_LINE:      return PLANE_WHY_NO_LINE;
     default:                   return PLANE_WHY_MOVE_SMALL;
     }
+    if (r->verdict == SERVO_RUN_V_FOUND
+        && (r->values.at_center[0] || r->values.at_center[1])) {
+        /* A search alone ends with its finding: this one is no end. */
+        return (uint16_t)SERVO_RUN_C_AT_CENTER;
+    }
     if (r->code == SERVO_RUN_C_ROOM) {
         return PLANE_WHY_HINGE_STEEP;
     }
@@ -99,17 +104,11 @@ static void left_behind(plane_row_t *row, const servo_run_result_t *r)
 
 bool pb_put_back(void)
 {
-    char id[SERVO_ID_SIZE];
-    uint16_t v[2];
     bool any = false;
-    if (servo_run_put_back(id, v) == 0u || id[0] == '\0') {
-        return false;
-    }
     for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
         plane_row_t *r = &plane_ctl_batch()->row[k];
-        if (strcmp(r->servo, id) == 0
-            && (r->restore[0] != 0u || r->restore[1] != 0u)
-            && v[0] >= r->restore[0] && v[1] >= r->restore[1]) {
+        if ((r->restore[0] != 0u || r->restore[1] != 0u)
+            && servo_run_put_back(r->servo, r->restore)) {
             memset(r->restore, 0, sizeof(r->restore));
             any = true;
         }

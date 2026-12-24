@@ -224,7 +224,7 @@ void app_main(void)
             status_ms = now;
             status_lost = view.lost;
         }
-        dial_ble_poll(now);
+        dial_ble_poll();
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(DIAL_FACE_MS));
     }
 }

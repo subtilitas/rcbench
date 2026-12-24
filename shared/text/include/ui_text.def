@@ -9138,9 +9138,6 @@ UI_TEXT(SV_LIM_HELD_PULSES, 58,
 UI_TEXT(SV_LIM_HELD_RESTORE, 58,
     "RESTORE IN %s BEFORE A NEW RUN",
     "VOR EINEM NEUEN LAUF IN %s ZURÜCKSPIELEN")
-UI_TEXT(SV_LIM_HELD_HITEC, 58,
-    "LOAD %s IN FILES BEFORE A NEW RUN",
-    "VOR EINEM NEUEN LAUF %s IN DATEIEN LADEN")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -10391,6 +10388,9 @@ UI_TEXT(HOLD_HINT_WRITE, 94,
 UI_TEXT(HOLD_HINT_RESTORE, 94,
     "Hold 2s to restore.",
     "Halte 2s, um zurückzuspielen.")
+UI_TEXT(HOLD_HINT_DISMISS, 94,
+    "Hold 2s to dismiss.",
+    "Halte 2s, um zu verwerfen.")
 UI_TEXT(HOLD_HINT_ACKNOWLEDGE, 81,
     "Hold 2s to acknowledge.",
     "Halte 2s, um zu bestätigen.")
@@ -11633,8 +11633,8 @@ UI_TEXT(KP_O_DROPPED, 116,
     "Connection lost during the operation. Tap READ ALL.",
     "Verbindung während des Vorgangs verloren. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_R_BUSY, 116,
-    "Port busy. Try again.",
-    "Port belegt. Versuche es erneut.")
+    "Port busy, or a BEC, another active output or an IOmcu update blocks it. Try again later.",
+    "Port belegt oder gesperrt: ein BEC, ein anderer aktiver Ausgang oder ein IOmcu-Update. Versuche es später erneut.")
 UI_TEXT(KP_R_PORT, 116,
     "This programming port does not exist on the IOmcu.",
     "Diesen Programmierport gibt es auf dem IOmcu nicht.")
@@ -12070,8 +12070,8 @@ UI_TEXT(HP_RX_PENDING, 116,
     "Receive mode not set on the IOmcu yet. Try again.",
     "Empfangsart im IOmcu noch nicht gesetzt. Versuche es erneut.")
 UI_TEXT(HP_HELD_KST, 116,
-    "The KST programmer holds this port.",
-    "Die KST-Programmierung belegt diesen Port.")
+    "Port blocked: KST, an ESC, the receiver, a firmware update, a BEC or another active output.",
+    "Port gesperrt: KST, ein ESC, der Empfänger, ein Firmware-Update, ein BEC oder ein anderer aktiver Ausgang.")
 UI_TEXT(HP_HELD_OTHER, 116,
     "Port held by another Hitec session.",
     "Port von einer anderen Hitec-Sitzung belegt.")
@@ -16364,6 +16364,11 @@ UI_SERVO_TEXT(SERVO_STR_L_R_BACKUP_MEM,
     "no card",
     "Backup:          nur im "
     "Speicher des Panels, keine Karte")
+UI_SERVO_TEXT(SERVO_STR_L_R_BACKUP_KEPT,
+    "Backup:         no card; the panel keeps "
+    "%s",
+    "Backup:          keine Karte; das Panel "
+    "behält %s")
 UI_SERVO_TEXT(SERVO_STR_L_R_RESTORE,
     "Restore:        RESTORE on the programming "
     "page, from the values before the limit run",
@@ -20367,12 +20372,44 @@ UI_TEXT(SV_LIM_HITEC_RANGE, 58,
 UI_TEXT(SV_SUM_LIM_HITEC, 58,
     "%s, HITEC %s",
     "%s, HITEC %s")
-UI_TEXT(SV_LIM_RESTORE_HITEC, 31,
-    "LOAD %s IN FILES",
-    "%s IN DATEIEN LADEN")
-UI_TEXT(SV_LIM_NO_BACKUP, 31,
-    "NO BACKUP FILE",
-    "KEINE BACKUP-DATEI")
+/* The records of what servos held before a failed run (servo_orig_keep.c):
+ * RESTORE's list of them, and what its page says before the hold. */
+UI_TEXT(SOR_LIST, 58,
+    "Values before a failed run (%u).",
+    "Werte vor einem Fehllauf (%u).")
+UI_TEXT(SOR_TITLE, 60,
+    "VALUES BEFORE FAILED RUNS",
+    "WERTE VOR FEHLLÄUFEN")
+UI_TEXT(SOR_MORE, 58,
+    "Show more.",
+    "Weitere anzeigen.")
+UI_TEXT(SOR_DROP, 14,
+    "DISMISS",
+    "VERWERFEN")
+UI_TEXT(SOR_NO_FILE, 12,
+    "NO FILE",
+    "KEINE DATEI")
+UI_TEXT(SOR_FITS, 6,
+    "FITS",
+    "PASST")
+UI_TEXT(SOR_AFTER, 34,
+    "AFTER %s",
+    "NACH %s")
+UI_TEXT(SOR_FROM, 116,
+    "Values from before the failed run %s.",
+    "Werte von vor dem Fehllauf %s.")
+UI_TEXT(SOR_FROM_LABEL, 116,
+    "Values from before the failed run %s, label %s.",
+    "Werte von vor dem Fehllauf %s, Etikett %s.")
+UI_TEXT(SOR_NOT_SURE, 116,
+    "They are from another run. The panel cannot tell if it was this servo.",
+    "Sie sind aus einem anderen Lauf. Ob es dieses Servo war, weiß das Panel nicht.")
+UI_TEXT(SV_LIM_RECORD, 31,
+    "BEFORE: %s",
+    "VORHER: %s")
+UI_TEXT(SOR_NO_FLASH, 80,
+    "THE SERVO'S VALUES BEFORE THE RUN ARE NOT IN THE FLASH YET",
+    "DIE SERVOWERTE VOR DEM LAUF SIND NOCH NICHT IM FLASH")
 UI_TEXT(RA_SERVO, 50,
     "SERVO %s",
     "SERVO %s")
@@ -20470,13 +20507,6 @@ UI_SERVO_TEXT(SERVO_STR_L_R_UNIT_HITEC_C,
     "linear zum Zellwert und zur Pulsbreite "
     "von NEUTRAL bis zum vollen Weg des "
     "Pulsmodells angenommen. Das ist nicht gemessen.")
-UI_SERVO_TEXT(SERVO_STR_L_R_RESTORE_HITEC,
-    "Restore:        load the backup file on "
-    "FILES of the Hitec programmer and write it "
-    "with WRITE n VALUES",
-    "Zurückspielen:   Lade die Backup-Datei "
-    "unter DATEIEN der Hitec-Servoprogrammierung "
-    "und schreibe sie mit n WERTE SCHREIBEN")
 UI_SERVO_TEXT(SERVO_STR_L_R_MODE_PROGRAM_HITEC,
     "Mode:           search, then LEFT END "
     "and RIGHT END programmed",

@@ -437,6 +437,7 @@ void read_outputs_binding(void)
  * All of it costs a transaction and none of it changes while the link is up,
  * so it runs once per edge rather than once per 50ms poll.  reply is the
  * identity page that detected the edge.
+ * @param reply that page
  */
 static void link_came_up(const link_msg_t *reply)
 {
@@ -540,16 +541,17 @@ static void link_came_up(const link_msg_t *reply)
     tone_link_came_up(&s_tone_link, reply->regs[LINK_ID_PROTOCOL_MINOR],
                       now_ms());
     tone_link_alerts();
-    /* And the servo programmer's page (4.12). */
-    kst_link_came_up(&s_kst_link, reply->regs[LINK_ID_PROTOCOL_MINOR]);
-    /* And the Hitec programmer's (4.23): its port, held or not, is read
-     * before a request goes. */
-    hitec_link_came_up(&s_hitec_link, reply->regs[LINK_ID_PROTOCOL_MINOR]);
-    /* And the ESC programmer's (4.34): a pin held over a panel restart is
-     * closed at its first read. */
-    esc_link_came_up(&s_esc_link, reply->regs[LINK_ID_PROTOCOL_MINOR]);
-    /* And programming for YGE ESCs (4.42): the same at its first read. */
-    yge_link_came_up(&s_yge_link, reply->regs[LINK_ID_PROTOCOL_MINOR]);
+    /* And the programmers' pages: KST from 4.12, Hitec from 4.23, the ESC
+     * wire from 4.34 and YGE from 4.42.  A port held over a panel restart is
+     * read before a request goes; an ESC's pin is closed at its first
+     * read. */
+/// @cond X_MACRO
+#define PROG_CAME_UP(name, NAME, panel, kind, wait) \
+    name##_link_came_up(&s_##name##_link, \
+                            reply->regs[LINK_ID_PROTOCOL_MINOR]);
+    PROG_FAMILIES(PROG_CAME_UP)
+#undef PROG_CAME_UP
+/// @endcond
     /* And the receiver pages (4.51), the same. */
     rx_came_up(reply->regs[LINK_ID_PROTOCOL_MINOR],
                 reply->regs[LINK_ID_CAPABILITIES]);
@@ -796,10 +798,12 @@ bool poll_far_end(bool *link_up, bench_state_t *bench,
             tone_link_lost(&s_tone_link);
             /* An operation under way ends unanswered; the programmer
              * says what that means for the servo. */
-            kst_link_lost(&s_kst_link);
-            hitec_link_lost(&s_hitec_link);
-            esc_link_lost(&s_esc_link);
-            yge_link_lost(&s_yge_link);
+/// @cond X_MACRO
+#define PROG_LOST(name, NAME, panel, kind, wait) \
+            name##_link_lost(&s_##name##_link);
+            PROG_FAMILIES(PROG_LOST)
+#undef PROG_LOST
+/// @endcond
             /* And no port is the target or names a pin, and the SERVO
              * screen's TARGET row says no link. */
             prog_link_lost(&s_prog_link);
@@ -1117,6 +1121,8 @@ void publish_snapshot(const bench_state_t *bench, bool link_up,
                                                      s_snap.held,
                                                      s_dev_faults)
                                  : (uint16_t)0;
+    /* Every pass, for a loss that is over before the next frame. */
+    bench_loss_step(&s_snap.lost, link_up, s_snap.faults);
     s_snap.link_errors = (uint32_t)s_bring.dev_crc_errors
                          + (uint32_t)s_bring.dev_resyncs;
     s_snap.link_refused = s_bring.dev_refused;
@@ -1130,10 +1136,12 @@ void publish_snapshot(const bench_state_t *bench, bool link_up,
         servo_source_dropped(&s_servo_source,
                              &s_snap.servo_source_dropped_at);
     s_snap.servo_win_lost = sense_link_win_lost(&s_sense_link);
-    kst_publish(&s_snap.kst);
-    hitec_publish(&s_snap.hitec);
-    esc_publish(&s_snap.esc);
-    yge_publish(&s_snap.yge);
+/// @cond X_MACRO
+#define PROG_PUBLISH(name, NAME, panel, kind, wait) \
+    name##_publish(&s_snap.name);
+    PROG_FAMILIES(PROG_PUBLISH)
+#undef PROG_PUBLISH
+/// @endcond
     rx_publish(&s_snap.rx, &s_snap.rxp);
     snap_unlock();
 

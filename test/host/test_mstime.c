@@ -2,7 +2,8 @@
  * @file
  * @brief The wrap-safe millisecond helpers: the deadline helpers at the
  *        deadline, one millisecond either side and across the 2^32 wrap; the
- *        span helper at its edge and across the wrap.
+ *        span helper at its edge and across the wrap; the time since a
+ *        start that lies ahead.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -44,10 +45,24 @@ TEST_CASE(a_span_is_elapsed_from_its_length_on_also_across_the_wrap)
     CHECK(mstime_elapsed(1000u, 1000u, 0u));
 }
 
+TEST_CASE(the_time_since_a_start_that_lies_ahead_is_0)
+{
+    CHECK_EQ(mstime_since(1100u, 1000u), 100u);
+    CHECK_EQ(mstime_since(1000u, 1000u), 0u);
+    CHECK_EQ(mstime_since(4u, 0xFFFFFFFBu), 9u);
+    CHECK_EQ(mstime_since(0x7FFFFFFFu, 0u), 0x7FFFFFFFu);
+    /* Stamped 1ms ahead by another task, also across the wrap: nothing has
+     * passed, where mstime_elapsed() reads 49.7 days. */
+    CHECK_EQ(mstime_since(1000u, 1001u), 0u);
+    CHECK_EQ(mstime_since(0xFFFFFFFFu, 0u), 0u);
+    CHECK(mstime_elapsed(1000u, 1001u, 500u));
+}
+
 int main(void)
 {
     RUN(a_deadline_is_reached_at_and_after_it_and_past_only_after);
     RUN(the_deadline_helpers_hold_across_the_counter_wrap);
     RUN(a_span_is_elapsed_from_its_length_on_also_across_the_wrap);
+    RUN(the_time_since_a_start_that_lies_ahead_is_0);
     return test_summary("mstime");
 }

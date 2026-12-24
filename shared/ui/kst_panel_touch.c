@@ -179,6 +179,9 @@ static void act_on(sprog_result_t r)
     case SPROG_R_LIST:
         kpn_choice_done(r.what, (int)r.value);
         break;
+    case SPROG_R_LIST_DROP:
+        kpn_record_drop((int)r.value);
+        break;
     case SPROG_R_LIST_CANCEL:
         k.type_file[0] = '\0';      /* a load that waited for the type */
         break;
@@ -192,6 +195,7 @@ static void act_on(sprog_result_t r)
         if (r.what == W_SOFT) {
             kst_prog_soft_cancel(&k.prog);
         }
+        servo_orig_keep_unpick();
         kpn_close_editors();
         break;
     default:

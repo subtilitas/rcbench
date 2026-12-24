@@ -26,6 +26,7 @@
 #include "pdmini.h"
 #include "sense_link.h"
 #include "servo_limrun.h"
+#include "servo_orig_keep.h"
 #include "servo_screen.h"
 #include "servo_sim.h"
 #include "servo_source.h"
@@ -103,6 +104,7 @@ static inline void fresh_screen(void)
     supply_screen_settings_loaded();
     scr = servo_fn_screen(SERVO_FN_LIVE);
     scr->reset();
+    servo_orig_keep_start(NULL, NULL, 0u);  /* no servo of another case */
     rig_fresh();
     /* An IOmcu that reports its servo PWM bank, which the programming
      * port is a channel of: the KST tile is live. */

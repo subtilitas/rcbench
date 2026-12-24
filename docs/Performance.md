@@ -413,7 +413,7 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,744 | 1,408 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,368 | 784 |
 | `control` | `control_task` | 6,144 | 4,224 | 880 |
 | `runlog` | `log_task` | 6,656 | 4,336 | 1,280 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
@@ -516,7 +516,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  502 such
+  504 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its
@@ -611,7 +611,7 @@ core's chain, one interrupt and a margin of 256 bytes exceed its stack.
 
 | Core | Entry | Stack (bytes) | Deepest chain (bytes) | One interrupt (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| core 0 | `main` | 4,096 | 1,568 | 528 | 1,744 |
+| core 0 | `main` | 4,096 | 1,740 | 528 | 1,572 |
 | core 1 | `core1_main` | 4,096 | 644 | 528 | 2,668 |
 
 Measured on the image CI builds, pico-sdk 2.3.0 with arm-none-eabi-gcc
@@ -818,7 +818,9 @@ starts after the link. This tree moves the .bss of 8 screen objects to
 PSRAM (`psram_bss.lf`): `ui_focus.c` 42,832 bytes, `srvn_screen.c` 36,600,
 `esc_wire_panel.c` 20,852, `prn_index.c` 8,766, `yge_panel.c` 8,652,
 `wireless_srv.c` 3,848, `log_graph_draw.c` 3,080 and `upd_wiz_card.c`
-2,836, 127,466 bytes. `tools/psram_bss.py` fails a build over 240,000
+2,836, 127,466 bytes. The file lists of `esc_card.c` and `yge_card.c`,
+2,368 bytes each, are in PSRAM as well. `tools/psram_bss.py` fails a
+build over 240,000
 bytes of internal .bss and .data (`DRAM_MAX`). The heap the radio's
 start finds at run time on this tree is not measured; the console line
 `c6: C6: link start; internal RAM <n> B free, largest DMA block <n> B`

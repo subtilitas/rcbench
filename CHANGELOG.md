@@ -23,6 +23,29 @@ history is in git.
 - LOGS: the tab PLANES lists the planes and their batches. OPEN shows a batch's summary.
 - `batch_NNN.csv` is format 2, with the plane it ran on, the travel time, the currents and the values to
   restore after a failed run. The panel reads format 1 as well.
+- LIMIT RUN and RUDDER AUTO: after failed runs in a row RESTORE gives the values from before the first.
+  It wrote back what the first one had left. The panel keeps the records of the last 8 failed runs over
+  a restart. A servo with a label or a serial number gets its own while it holds what that run left;
+  in any other case RESTORE on the KST and the HITEC page lists the records and a person picks one
+  ([The values before a failed run](docs/Servo.md#the-values-before-a-failed-run)).
+- HITEC page: RESTORE brings the values from before a failed run back. The card named a file to load.
+- Safety: a start on a servo node port and CENTER's row also end at a lost link or a fault that is over
+  before the panel's next frame. The panel compared the state of two frames and went on.
+- Safety: START on SERVO NODE > TEST ends when the panel's link to its IOmcu is lost or a fault shows on
+  the band before the node's rail and ports are on. They came on after it. The reason names
+  the link or the fault.
+- PLANE: a batch of LIMIT RUN, SEARCH ONLY, marks a servo that binds within 30us of PULSE CENTER with
+  reason 321 and what to check. The row showed the center as its end, with no word that the current
+  rises beside it.
+- Safety: a start on a servo node port ends when the panel's link to its IOmcu is lost, a fault shows
+  on the band, or the node, its stream or its IOmcu goes, from the 2s hold to the first pulse, in
+  the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the
+  next servo. It holds for CENTER, GO, and LIMIT RUN, RUDDER AUTO and TEST on NODE S1 to S9. The
+  reason names the link or the fault ([Planes](docs/Planes.md)).
+- `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
+  firmware images included, and names what it did not run and why. `./rc setup`, `size`,
+  `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser
+  builds get their stack check from `rc build` too.
 - Safety: a CONNECT of the KST, HITEC, ESC WIRE or YGE programmer, on the bench or on a servo node's
   port, could switch the servo's or the ESC's supply on right after an error had switched it off,
   when the error came shortly after the tap or the hold. Such a CONNECT is refused now, and the page
@@ -42,18 +65,34 @@ history is in git.
   label names no maker. The KST programmer without an answer counted as an error, which switched the
   supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
   and `SERVO_RUN_C_NO_SERVO`.
-- Safety: a start on a servo node port ends when the panel's link to its IOmcu is lost, a fault shows
-  on the band, or the node, its stream or its IOmcu goes, from the 2s hold to the first pulse, in
-  the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the
-  next servo. It holds for CENTER, GO, and LIMIT RUN, RUDDER AUTO and TEST on NODE S1 to S9. The
-  reason names the link or the fault ([Planes](docs/Planes.md)).
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
+- Safety: a hold on the wireless Dial that disarms MOTOR & ESC or SERVO could be lost, and the motor
+  or the servo ran on. It happened when a packet of the panel reached the Dial in the same moment: the
+  Dial took the link for lost for one message and dropped the hold. On older versions, hold the Dial
+  again or use STOP on the panel.
+- Dial: the link stays at its fast setting while the knob turns. A turn during a redraw could ask for
+  the slow one, which delays the panel's figures on the Dial by up to 195ms.
+- Wi-Fi: the session no longer closes as idle, or as joined without an address, when a request ends or
+  the network answers in the moment the panel checks its times.
+- MOTOR & ESC on a servo node, STOP's 2s hold and a servo node's channel command no longer take a
+  reading, a touch or a command for 49.7 days old when it comes in the moment its age is read.
+- Developers: `tools/check_stamps.py --check` fails on an age taken from another task's stamp in one
+  expression, and `mstime_since()` gives the time since a stamp, 0 for one that lies ahead.
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
 - Developers: `tools/gen_plane_tables.py` writes what the log viewer knows of a plane from the C sources,
   and the host program `plane_web` holds its reading of 51 batches to the panel's.
+- IOmcu: a CONNECT of the KST or the HITEC programmer is refused while the IOmcu's firmware is
+  updated, as one of ESC WIRE and YGE is. The panel refuses it before; the console's page commands
+  reached the IOmcu, and the update then could not finish.
+- Screenshot: one asked while the ESC WIRE or the YGE programmer reads or writes its file waits for
+  the file, as it does for the KST and the HITEC programmer.
+- Developers: the programmer families stand in one list a side, `WIRE_FAMILIES()` for the IOmcu
+  (`shared/outputs/wire_set.h`) and `PROG_FAMILIES()` for the panel (`shared/ui/prog_hold.h`). Every
+  question what a programmer holds runs over it, and a family without one of its hooks does not build;
+  `test_wire_set` holds the rules to the families named by hand over 294,912 states of the four ports.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
 - Developers: `shared/fwupdate/fw_cu.c` holds the sequence of the IOmcu's update from the panel: the

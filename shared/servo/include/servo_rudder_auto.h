@@ -402,6 +402,9 @@ typedef struct {
                                    else 0 */
     char     backup[16];      /**< the backup file; "" for memory only */
     servo_ident_t ident;      /**< what it tells of itself */
+    char     record[28];      /**< the record of the values before by its
+                                   name (servo_orig.h): its file or the
+                                   values; "" for none */
 } servo_rauto_servo_t;
 
 /** @brief What the caller knows each step. */

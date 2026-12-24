@@ -9,9 +9,15 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_limit_panel_rig.h"
+#include "hitec_prog_run.h"
+#include "servo_active.h"
 
 #include "servo_ready_int.h"
 #include "ui_text.h"
+
+/* Of servo_screen_int.h, whose layout macros are the rig's too. */
+void servo_orig_keep_begin(void);
+bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
 
 /* Row @p i of the open list. */
 static ui_setlist_row_t list_row(int i)
@@ -263,7 +269,7 @@ TEST_CASE(a_stop_during_a_hitec_run_ends_it_with_every_output_off)
     CHECK(!hl.armed);
     hl_ms(1000u);
     CHECK(strstr(hl.report, "ABORTED") != NULL);
-    CHECK(strstr(hl.report, "Restore:        load the backup file") != NULL);
+    CHECK(strstr(hl.report, "Restore:        RESTORE on the programming page") != NULL);
     CHECK(!hitec_prog_write_on(model()));
     /* No ARM follows the STOP. */
     const unsigned arms = hl.arms;
@@ -295,7 +301,7 @@ TEST_CASE(a_stop_with_the_first_hitec_write_on_its_way_offers_restore)
     hl_ms(10000u);
     CHECK(strstr(hl.report, "ABORTED") != NULL);
     CHECK(strstr(hl.report, "Backup:         HITEC001") != NULL);
-    CHECK(strstr(hl.report, "Restore:        load the backup file") != NULL);
+    CHECK(strstr(hl.report, "Restore:        RESTORE on the programming page") != NULL);
     CHECK(!hl.armed);
     CHECK(!hitec_prog_write_on(model()));
 }
@@ -315,6 +321,7 @@ static void stop_comes_near(void)
 TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
 {
     hl_fresh(false);
+    CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
     hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
     hl.each_ms = stop_comes_near;
     hl_hold_start();
@@ -351,6 +358,347 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
                                 "HITEC001") != NULL;
     }
     CHECK(named);
+}
+
+/** @brief A run ended by a person at its next save in the servo. */
+static void stopped_at_a_save(void)
+{
+    const unsigned saves = g_drv.d_saves;
+    hl.armed = true;
+    servo_screen_set_armed(true);
+    hl_ms(200u);
+    memset(hl.report, 0, sizeof(hl.report));
+    hl.len = 0u;
+    hl_hold_start();
+    CHECK(servo_screen_limit_running());
+    for (int i = 0; i < 400000 && servo_screen_limit_running()
+                    && g_drv.d_saves == saves; ++i) {
+        hl_ms(1u);
+    }
+    CHECK(servo_screen_limit_running());
+    servo_screen_cancel_arm();
+    hl.armed = false;
+    servo_screen_set_armed(false);
+    hl_ms(10000u);
+    CHECK(!servo_screen_limit_running());
+}
+
+/* Two D series runs in a row that end with a value written: the second one
+ * saves a file of the first one's leftovers, and the card and the report
+ * still name the first file, which holds the servo's own values. */
+TEST_CASE(a_second_failed_hitec_run_names_the_first_file)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    hl_fresh(false);
+    CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    for (int run = 0; run < 2; ++run) {
+        if (run == 1) {
+            hl.sv.cfg.stop_lo_us = 1250u;   /* another value is written */
+            hl.sv.cfg.stop_hi_us = 2000u;
+        }
+        stopped_at_a_save();
+        CHECK_EQ(g_files_saves, (unsigned)run + 1u);
+        CHECK(strstr(hl.report, "Backup:         HITEC001") != NULL);
+        bool named = false;
+        for (int i = 0; i < 8; ++i) {
+            char b[96];
+            const char *line = servo_screen_limit_line(i, b, sizeof(b));
+            named = named || strstr(line, "HITEC001") != NULL;
+            CHECK(strstr(line, "HITEC002") == NULL);
+        }
+        CHECK(named);
+    }
+    servo_orig_list_t l;
+    memset(&l, 0, sizeof(l));
+    (void)servo_orig_get(&l, mem[0], SERVO_ORIG_BYTES);
+    (void)servo_orig_get(&l, mem[1], SERVO_ORIG_BYTES);
+    CHECK_EQ(l.n, 1u);
+    CHECK_EQ(l.rec[0].value[0], 4841u);
+    CHECK_EQ(l.rec[0].value[1], 4811u);
+}
+
+/** @brief A tap or a press on the HITEC page. */
+static void page_press(gfx_rect_t r, uint32_t ms)
+{
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                        .point = { .id = 1, .strength = 40 } };
+    e.point.x = (int16_t)(r.x + r.w / 2);
+    e.point.y = (int16_t)(r.y + r.h / 2);
+    CHECK(r.w > 0);
+    hitec_panel_event(&e);
+    hl_ms(ms);
+    e.type = TOUCH_EVENT_UP;
+    hitec_panel_event(&e);
+    hl_ms(40u);
+}
+
+/** @brief The entry of the open list that reads @p t. */
+static int entry(const char *t)
+{
+    for (int i = 0; hitec_panel_choice_label(i) != NULL; ++i) {
+        if (strcmp(hitec_panel_choice_label(i), t) == 0) {
+            return i;
+        }
+    }
+    printf("      no entry \"%s\"\n", t);
+    return -1;
+}
+
+/** @brief RESTORE's row of the SERVO tab, pressed. */
+static void restore_open(void)
+{
+    page_press(hitec_panel_tab_rect(HITEC_PANEL_SERVO), 0u);
+    for (int row = 0; row < 5; ++row) {
+        for (int col = 0; col < 2; ++col) {
+            const char *l = hitec_panel_label(HITEC_PANEL_SERVO, row, col);
+            if (hitec_panel_editor() == 0 && l != NULL
+                && strcmp(l, TR(KP_RESTORE)) == 0) {
+                page_press(hitec_panel_value_rect(HITEC_PANEL_SERVO, row, col),
+                           0u);
+            }
+        }
+    }
+    CHECK(hitec_panel_choice_label(0) != NULL);
+}
+
+/* RESTORE on the HITEC page after a failed run.  With the label the entry
+ * writes the servo's own values; without it the list has them, the page
+ * says that the servo is not known, CANCEL writes nothing, and with a card
+ * or without the two ends go back as registers. */
+TEST_CASE(the_hitec_page_restores_a_failed_run)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    for (int known = 0; known < 2; ++known) {
+        char t[128];
+        hl_fresh(false);
+        hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+        memset(mem, 0, sizeof(mem));
+        servo_orig_keep_start(mem, NULL, 0u);
+        if (known != 0) {
+            CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
+        } else {
+            (void)servo_active_clear(false);
+        }
+        stopped_at_a_save();
+        CHECK(g_drv.dreg[0xB2] != 3351u || g_drv.dreg[0xB0] != 13003u);
+        const uint32_t b2 = g_drv.dreg[0xB2];
+        hitec_panel_open();
+        CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u, 1000u),
+                 HITEC_PROG_MSG_NONE);
+        hl_ms(8000u);
+        CHECK(hitec_panel_holds_port());
+        hitec_panel_run_end();
+        CHECK_EQ(servo_orig_keep_count(false), 1u);
+        restore_open();
+        if (known != 0) {
+            page_press(hitec_panel_choice_rect(entry(TR(KP_FROM_RUN))), 0u);
+        } else {
+            CHECK(strcmp(hitec_panel_choice_label(0), TR(KP_FROM_RUN)) != 0);
+            for (int k = 0; k < 2; ++k) {
+                if (k == 1) {
+                    restore_open();
+                }
+                snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
+                page_press(hitec_panel_choice_rect(entry(t)), 0u);
+                page_press(hitec_panel_choice_rect(
+                               entry("3351/13003 HITEC001  FITS")), 0u);
+                CHECK_EQ(hitec_panel_editor(), 3);
+                if (k == 0) {
+                    page_press(hitec_panel_cancel_rect(), 0u);
+                    CHECK_EQ(hitec_prog_changes(model()), 0u);
+                }
+            }
+        }
+        bool says = false, asks = false;
+        if (known != 0) {
+            snprintf(t, sizeof(t), TR(SOR_FROM_LABEL), "HITEC001",
+                     "HIT_D-00001");
+        } else {
+            snprintf(t, sizeof(t), TR(SOR_FROM), "HITEC001");
+        }
+        for (int i = 0; hitec_panel_page_line(i) != NULL; ++i) {
+            says = says || strcmp(hitec_panel_page_line(i), t) == 0;
+            asks = asks
+                   || strcmp(hitec_panel_page_line(i), TR(SOR_NOT_SURE)) == 0;
+        }
+        CHECK(says);
+        CHECK_EQ(asks, known == 0);
+        CHECK_EQ(g_drv.dreg[0xB2], b2);
+        page_press(hitec_panel_apply_rect(), 2300u);
+        hl_ms(12000u);
+        CHECK_EQ(g_drv.dreg[0xB2], 3351u);
+        CHECK_EQ(g_drv.dreg[0xB0], 13003u);
+        CHECK_EQ(servo_orig_keep_count(false), 0u);
+        (void)hitec_prog_leave(hitec_panel_model());
+        hl_ms(8000u);
+        hitec_panel_close();
+    }
+}
+
+/* DISMISS on the HITEC page takes 2s and writes nothing.  A record whose
+ * values the servo holds already opens no page, and stays. */
+TEST_CASE(the_hitec_page_dismisses_a_record)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    char t[64];
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    (void)servo_active_clear(false);
+    stopped_at_a_save();
+    g_drv.dreg[0xB2] = 3351u;
+    g_drv.dreg[0xB0] = 13003u;
+    hitec_panel_open();
+    CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u, 1000u),
+             HITEC_PROG_MSG_NONE);
+    hl_ms(8000u);
+    hitec_panel_run_end();
+    CHECK_EQ(servo_orig_keep_count(false), 1u);
+    snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_SOFT_START, 60),
+             HITEC_PROG_EDIT_OK);
+    restore_open();
+    page_press(hitec_panel_choice_rect(entry(t)), 0u);
+    page_press(hitec_panel_choice_rect(entry("3351/13003 HITEC001  FITS")), 0u);
+    CHECK_EQ(hitec_panel_editor(), 0);
+    CHECK_EQ(hitec_prog_changes(model()), 1u);  /* the edit stands */
+    CHECK_EQ(servo_orig_keep_count(false), 1u);
+    const unsigned saves = g_drv.d_saves;
+    for (int k = 0; k < 2; ++k) {
+        restore_open();
+        page_press(hitec_panel_choice_rect(entry(t)), 0u);
+        const gfx_rect_t r = hitec_panel_choice_rect(0);
+        const gfx_rect_t drop = { (int16_t)(r.x + r.w + 8), r.y, 130, r.h };
+        page_press(drop, k == 0 ? 1000u : 2200u);
+        CHECK_EQ(servo_orig_keep_count(false), k == 0 ? 1u : 0u);
+        if (k == 0) {
+            page_press(hitec_panel_choice_cancel_rect(), 0u);
+        }
+    }
+    CHECK_EQ(hitec_panel_editor(), 0);
+    CHECK_EQ(g_drv.d_saves, saves);
+    (void)hitec_prog_leave(hitec_panel_model());
+    hl_ms(8000u);
+    hitec_panel_close();
+}
+
+/* RESTORE opened and cancelled, by its button or by the home tag, or opened
+ * with nothing to write: the edits a person has not written yet stand as
+ * before.  Only the hold drops them. */
+TEST_CASE(a_restore_cancelled_keeps_the_edits)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    char t[64];
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
+    stopped_at_a_save();
+    hitec_panel_open();
+    CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u, 1000u),
+             HITEC_PROG_MSG_NONE);
+    hl_ms(8000u);
+    hitec_panel_run_end();
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_SOFT_START, 60),
+             HITEC_PROG_EDIT_OK);
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_LEFT_END, 5000),
+             HITEC_PROG_EDIT_CHECK);
+    CHECK_EQ(hitec_prog_confirm(hitec_panel_model()), HITEC_PROG_EDIT_OK);
+    CHECK_EQ(hitec_prog_changes(model()), 2u);
+    const hitec_image_t was = *hitec_prog_draft(model());
+    snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
+    for (int k = 0; k < 3; ++k) {
+        restore_open();
+        if (k == 2) {
+            page_press(hitec_panel_choice_rect(entry(t)), 0u);
+            page_press(hitec_panel_choice_rect(0), 0u);
+        } else {
+            page_press(hitec_panel_choice_rect(entry(TR(KP_FROM_RUN))), 0u);
+        }
+        CHECK_EQ(hitec_panel_editor(), 3);
+        CHECK(memcmp(&was, hitec_prog_draft(model()), sizeof(was)) != 0);
+        if (k == 1) {
+            hitec_panel_back();
+        } else {
+            page_press(hitec_panel_cancel_rect(), 0u);
+        }
+        CHECK_EQ(hitec_panel_editor(), 0);
+        CHECK(memcmp(&was, hitec_prog_draft(model()), sizeof(was)) == 0);
+    }
+    /* A value confirmed stays confirmed: nothing is asked again. */
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_LEFT_END, 5200),
+             HITEC_PROG_EDIT_OK);
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_LEFT_END, 5000),
+             HITEC_PROG_EDIT_OK);
+    /* A record whose end the servo does not take. */
+    static const uint16_t k_bad[2] = { 3351u, UINT16_MAX };
+    static const uint16_t k_good[2] = { 3351u, 13003u };
+    hitec_prog_t *p = hitec_panel_model();
+    uint16_t rules = 0u;
+    const hitec_image_t mine = *hitec_prog_draft(p);
+    CHECK(!hitec_prog_draft_ends(p, k_bad, &rules));
+    CHECK(memcmp(&mine, hitec_prog_draft(p), sizeof(mine)) == 0);
+    restore_open();
+    page_press(hitec_panel_choice_rect(entry(TR(KP_FROM_RUN))), 0u);
+    page_press(hitec_panel_apply_rect(), 2300u);
+    hl_ms(12000u);
+    CHECK_EQ(hitec_prog_changes(model()), 0u);
+    hitec_prog_draft_back(p);       /* written: nothing to go back to */
+    CHECK_EQ(hitec_prog_changes(p), 0u);
+    CHECK_EQ(hitec_prog_edit(p, HITEC_P_D_SOFT_START, 80),
+             HITEC_PROG_EDIT_OK);
+    CHECK(hitec_prog_draft_ends(p, k_good, &rules));
+    (void)hitec_prog_read(p);
+    hl_ms(8000u);
+    hitec_prog_draft_back(p);       /* nor after a read */
+    CHECK_EQ(hitec_prog_changes(p), 0u);
+    CHECK_EQ(g_drv.dreg[0xB2], 3351u);
+    CHECK_EQ(servo_orig_keep_count(false), 0u);
+    (void)hitec_prog_leave(hitec_panel_model());
+    hl_ms(8000u);
+    hitec_panel_close();
+    (void)servo_active_clear(false);
+}
+
+/* NEUTRAL changed since the failed run: the ends count from another point,
+ * so a run takes no value of the record and names none. */
+TEST_CASE(another_neutral_takes_nothing_from_the_record)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
+    stopped_at_a_save();
+    for (int k = 0; k < 2; ++k) {
+        servo_limrun_servo_t sv;
+        memset(&sv, 0, sizeof(sv));
+        if (k == 1) {               /* the ends' travels stay */
+            g_drv.dreg[0xC2] += 10u;
+            g_drv.dreg[0xB2] += 10u;
+            g_drv.dreg[0xB0] += 10u;
+        }
+        hitec_panel_open();
+        CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u,
+                                         1000u), HITEC_PROG_MSG_NONE);
+        hl_ms(8000u);
+        servo_orig_keep_begin();
+        CHECK(servo_orig_keep_first(SERVO_LIMRUN_FAM_HITEC_D, &sv));
+        CHECK_STR_EQ(sv.record, k == 0 ? "HITEC001" : "");
+        CHECK_EQ(sv.base[0], k == 0 ? 4841u : 0u);
+        CHECK_EQ(sv.wide[0] != 0u, k == 0);
+        hitec_panel_run_end();
+        (void)hitec_prog_leave(hitec_panel_model());
+        hl_ms(8000u);
+        hitec_panel_close();
+    }
+    (void)servo_active_clear(false);
 }
 
 /* SET_SERVO_PROG_V at 6.0V and at 4.8V, with and without a PD mini: the
@@ -395,6 +743,11 @@ int main(void)
     RUN(a_stop_during_a_hitec_run_ends_it_with_every_output_off);
     RUN(a_stop_with_the_first_hitec_write_on_its_way_offers_restore);
     RUN(a_new_hitec_run_counts_on_the_values_of_the_backup);
+    RUN(a_second_failed_hitec_run_names_the_first_file);
+    RUN(the_hitec_page_restores_a_failed_run);
+    RUN(the_hitec_page_dismisses_a_record);
+    RUN(a_restore_cancelled_keeps_the_edits);
+    RUN(another_neutral_takes_nothing_from_the_record);
     RUN(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds);
     return test_summary("servo_limit_hitec");
 }

@@ -6,7 +6,7 @@
  * Under test: a pin to its output; the active ports from OUTPUTS slots,
  * programming ports with a function and PASS-THROUGH; the session's
  * output from a held programming port, the ESC wire line or the pin last
- * asked for; the hold and write of every page, a YGE write among them;
+ * asked for;
  * CONNECT refused for one session at a time and for a BEC, ESC wire's
  * OPEN; the throttle mask without a held target; an OFF in F8 deferred to
  * F8's end and taken then without the heartbeat; RAIL_MV refused with
@@ -79,21 +79,6 @@ TEST_CASE(the_sessions_output_is_the_held_port_the_line_or_the_last_asked)
     g_pp.regs[LINK_PG_REG(0u, LINK_PG_PIN)] = LINK_PG_PIN_NONE;
     CHECK_EQ(rsn9_glue_session_port(&g_pp, 2u, 0x01u, line, 1, roles()),
              PROG_RAIL_NO_PORT);
-}
-
-TEST_CASE(every_pages_hold_and_write_count_a_yge_write_too)
-{
-    rsn9_glue_in_t in;
-    memset(&in, 0, sizeof(in));
-    rsn9_glue_hold(&in, false, false, false, false, false, false);
-    CHECK(!in.held);
-    CHECK(!in.writing);
-    rsn9_glue_hold(&in, false, false, true, false, false, true);
-    CHECK(in.held);
-    CHECK(in.writing);                  /* yge_port_writing() */
-    rsn9_glue_hold(&in, true, false, false, false, true, false);
-    CHECK(in.held);
-    CHECK(in.writing);
 }
 
 TEST_CASE(connect_and_open_follow_the_shared_rules)
@@ -199,9 +184,6 @@ TEST_CASE(the_k_of_build_and_the_open_sessions)
     rsn9_glue_k_of(&g_pp, 2u, roles(), k_of);
     CHECK_EQ(k_of[0], PROG_RAIL_NO_PORT);
     CHECK_EQ(k_of[1], 6);
-    CHECK_EQ(rsn9_glue_open(0x01u, 0x02u, 0x04u, false), 0x07u);
-    CHECK_EQ(rsn9_glue_open(0u, 0u, 0u, true), 0xFFu);
-    CHECK_EQ(rsn9_glue_open(0u, 0u, 0u, false), 0u);
 }
 
 TEST_CASE(the_port_gate_masks_only_the_sessions_own_f8)
@@ -253,7 +235,6 @@ int main(void)
     RUN(a_pin_is_its_output);
     RUN(the_active_ports_are_slots_programming_ports_and_pass_through);
     RUN(the_sessions_output_is_the_held_port_the_line_or_the_last_asked);
-    RUN(every_pages_hold_and_write_count_a_yge_write_too);
     RUN(connect_and_open_follow_the_shared_rules);
     RUN(a_held_target_is_no_throttle_every_other_is);
     RUN(an_off_in_f8_waits_for_its_end);

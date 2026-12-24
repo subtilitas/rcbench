@@ -43,8 +43,8 @@ const P = {
     '{name}, {id}: In diesem Servo können noch die Werte eines Laufs stehen, der nicht bestanden hat. Vor diesem Lauf waren es {a} / {b}. Am Panel zeigt ZURÜCKSPIELEN unter SERVO > {page} sie an, bevor es sie schreibt. Bietet das Panel kein ZURÜCKSPIELEN an, stelle {a} / {b} dort von Hand ein.',
   ],
   owedHitec: [
-    '{name}, {id}: this servo can still hold the values of a run that failed. Before that run they were {a} / {b}. The way back is the backup file of that run: at the panel, load it on SERVO > {page} under FILES and write it. The report of the run names the file.',
-    '{name}, {id}: In diesem Servo können noch die Werte eines Laufs stehen, der nicht bestanden hat. Vor diesem Lauf waren es {a} / {b}. Zurück geht es mit der Backup-Datei dieses Laufs: Lade sie am Panel unter SERVO > {page} bei DATEIEN und schreibe sie. Der Bericht des Laufs nennt die Datei.',
+    '{name}, {id}: this servo can still hold the values of a run that failed. Before that run they were {a} / {b}. At the panel, RESTORE on SERVO > {page} shows them before it writes them. When the panel offers no RESTORE, load the backup file of that run there under FILES and write it. The report of the run names the file.',
+    '{name}, {id}: In diesem Servo können noch die Werte eines Laufs stehen, der nicht bestanden hat. Vor diesem Lauf waren es {a} / {b}. Am Panel zeigt ZURÜCKSPIELEN unter SERVO > {page} sie an, bevor es sie schreibt. Bietet das Panel kein ZURÜCKSPIELEN an, lade dort bei DATEIEN die Backup-Datei dieses Laufs und schreibe sie. Der Bericht des Laufs nennt die Datei.',
   ],
   owedThen: [
     '{name}, {id}: a run of this batch failed and left its values in the servo. Before that run they were {a} / {b}.',

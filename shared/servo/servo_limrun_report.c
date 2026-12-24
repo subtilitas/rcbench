@@ -621,14 +621,15 @@ static bool prog_lines(const servo_limrun_t *r, cur_t *c)
     if ((r->write_ops > 0u || limrun_restore(r)) && here(c)) {
         if (r->servo.backup[0] != '\0') {
             snprintf(c->buf, c->n, LS(L_R_BACKUP), r->servo.backup);
+        } else if (r->servo.record[0] != '\0') {
+            snprintf(c->buf, c->n, LS(L_R_BACKUP_KEPT), r->servo.record);
         } else {
             snprintf(c->buf, c->n, "%s", LS(L_R_BACKUP_MEM));
         }
         return true;
     }
     if (limrun_restore(r)
-        && text_line(c, hitec ? SERVO_STR_L_R_RESTORE_HITEC
-                              : SERVO_STR_L_R_RESTORE)) {
+        && text_line(c, SERVO_STR_L_R_RESTORE)) {
         return true;
     }
     if (!r->cfg.program || r->verdict == SERVO_LIMRUN_FREE) {

@@ -19,10 +19,8 @@
  * modulo 65536, RESET taking the counts as zero at once, 0 doing nothing,
  * 2 refused, and its other registers read only; PASS-THROUGH counted as
  * an active channel for a session on the common rail, and the channels a
- * session drops switched to OFF except a BENCH channel a slot holds; the
- * session flag's source set by KST and Hitec on a programming port and by
- * ESC wire on a programming port and on an output slot, from the session's
- * first frame until its driver gives the pin back; a programming port's
+ * session drops switched to OFF except a BENCH channel a slot holds; a
+ * programming port's
  * pin (a prebound SERVO PWM port), a slot's and one held elsewhere busy,
  * OFF and PASS-THROUGH refused there until the port gives it back; every
  * route setting each held pad again after another driver touched it
@@ -347,61 +345,6 @@ TEST_CASE(a_session_counts_pass_through_active_and_switches_channels_off)
     CHECK_EQ(pass_page_active(&p), 1u << 0);
 }
 
-TEST_CASE(every_programming_session_sets_the_session_flag)
-{
-    kst_port_t   kst;
-    hitec_port_t hitec;
-    esc_port_t   esc;
-    memset(&kst, 0, sizeof(kst));
-    memset(&hitec, 0, sizeof(hitec));
-    memset(&esc, 0, sizeof(esc));
-    /* None open: PWM, FREE, FREE. */
-    CHECK(!pass_page_session(&kst, &hitec, &esc));
-    CHECK(!pass_page_session(NULL, NULL, NULL));
-    /* KST on programming port 2: from STOPPING, and while its driver
-     * still holds the pin after PWM. */
-    kst.port = 2u;
-    kst.state = (uint8_t)LINK_KST_STOPPING;
-    CHECK(pass_page_session(&kst, &hitec, &esc));
-    kst.state = (uint8_t)LINK_KST_PROGRAMMING;
-    kst.has_pin = 1u;
-    CHECK(pass_page_session(&kst, NULL, NULL));
-    kst.state = (uint8_t)LINK_KST_PWM;
-    CHECK(pass_page_session(&kst, NULL, NULL));
-    kst.has_pin = 0u;
-    CHECK(!pass_page_session(&kst, &hitec, &esc));
-    /* Hitec on programming port 1. */
-    hitec.port = 1u;
-    hitec.state = (uint8_t)LINK_HITEC_OPEN;
-    CHECK(pass_page_session(&kst, &hitec, &esc));
-    hitec.state = (uint8_t)LINK_HITEC_FREE;
-    hitec.has_pin = 1u;
-    CHECK(pass_page_session(NULL, &hitec, NULL));
-    hitec.has_pin = 0u;
-    CHECK(!pass_page_session(&kst, &hitec, &esc));
-    /* ESC wire on programming port 0. */
-    esc.target = (uint16_t)LINK_EW_TARGET_PORT;   /* port 0 */
-    esc.state = (uint8_t)LINK_ESC_OPEN;
-    esc.has_pin = true;
-    esc.pin = 22u;
-    CHECK(pass_page_session(&kst, &hitec, &esc));
-    /* ESC wire on output slot 2 (S3's pin, GPIO 20): the pin mask of the
-     * programming ports names none, the session counts all the same. */
-    esc.target = 2u;
-    esc.pin = 20u;
-    CHECK_EQ(esc_port_pin_mask(&esc), 0u);
-    CHECK(pass_page_session(&kst, &hitec, &esc));
-    /* From OPEN's frame, before the line takes the slot's pin. */
-    esc.has_pin = false;
-    CHECK(pass_page_session(NULL, NULL, &esc));
-    /* A line still holding its pin once the page reads FREE. */
-    esc.state = (uint8_t)LINK_ESC_FREE;
-    esc.has_pin = true;
-    CHECK(pass_page_session(NULL, NULL, &esc));
-    esc.has_pin = false;
-    CHECK(!pass_page_session(&kst, &hitec, &esc));
-}
-
 /* A model of the 9 output pads: who drives each. */
 enum { PAD_BENCH = 0, PAD_MIRROR, PAD_LOW, PAD_PWM };
 static unsigned pads[LINK_PA_CHANNELS];
@@ -499,7 +442,6 @@ int main(void)
     RUN(lost_and_glitch_bits_are_published_per_input);
     RUN(missed_saturates_frames_wrap_and_reset_takes_the_counts_as_zero);
     RUN(a_session_counts_pass_through_active_and_switches_channels_off);
-    RUN(every_programming_session_sets_the_session_flag);
     RUN(a_programming_ports_pin_is_busy_for_every_source_change);
     RUN(every_route_sets_each_held_pad_again);
     return test_summary("pass_page");
