@@ -2042,6 +2042,12 @@ code 0.24.0 releases:
   CANCEL), with the 32-byte report `RCNODE_T_ANG_SET` (0x41) on STREAM.
   The node's screen shows `REMOTE CALIBRATION` during a session. An
   additive change of protocol 1.
+- Calibration plates for the angle nodes,
+  `hardware/mechanical/models/casing/lcd185_cal_plate` and
+  `c6lcd147_cal_plate` (STEP and STL, renders in `renders/casing/`): 6
+  recesses hold the node with its case and clip in the 6 positions of
+  CALIBRATE, in the steps' order, each engraved with the step's number
+  and the name the screen shows. Printed in PETG without support.
 
 ### Changed
 
@@ -2198,6 +2204,11 @@ code 0.24.0 releases:
   all six node images. A servo node image of v0.24.0-rc5 or earlier has
   no record and reads as the display node in the web flasher and the
   Android app.
+- The overview's BALANCE tile carries SIMULATED exactly when the BALANCE
+  screen does: Balance node OFF or no node bound. With the node ON and
+  bound the mark is off, also while its link is down, and the tile is drawn
+  again when the node comes or goes. Before, the tile asked only for the
+  IOmcu's vibration capability and showed SIMULATED beside live readings.
 
 ## 0.24.0 - 2026-12-14
 
@@ -2331,12 +2342,6 @@ was closed.
 
 ### Added
 
-- Calibration plates for the angle nodes,
-  `hardware/mechanical/models/casing/lcd185_cal_plate` and
-  `c6lcd147_cal_plate` (STEP and STL, renders in `renders/casing/`): 6
-  recesses hold the node with its case and clip in the 6 positions of
-  CALIBRATE, in the steps' order, each engraved with the step's number
-  and the name the screen shows. Printed in PETG without support.
 - Releases carry the rsn9 carrier's console image as
   `rcbench-iomcu-rsn9-console-vX.Y.Z.zip`, signed like the others; its
   build's files are named `rcbench-iomcu-rsn9-console.*`. The web flasher
@@ -2400,11 +2405,6 @@ was closed.
 
 ### Fixed
 
-- The overview's BALANCE tile carries SIMULATED exactly when the BALANCE
-  screen does: Balance node OFF or no node bound. With the node ON and
-  bound the mark is off, also while its link is down, and the tile is drawn
-  again when the node comes or goes. Before, the tile asked only for the
-  IOmcu's vibration capability and showed SIMULATED beside live readings.
 
 - The web flasher keeps a local file it was given while the board check
   after CONNECT on an RP2350 board redraws Check: the file input stays the
@@ -4913,6 +4913,55 @@ to #908, #910 to #927, #930, #931, #933 and #934.
   ([Mechanical parts](hardware/mechanical/README.md)).
 - `hardware/kicad/tools/step_render.py`: `--from` picks the corner the
   view looks from, `--suffix` names the PNGs of a second view.
+- Storyboard `rbmod-first-program`: the first programming of a bench with
+  the rbmod carrier in 6 chapters, narrated, 321.22s. The panel, the
+  carrier and the RP2350-CAN come from their STEP models, the releases
+  page and the ESP Web Tool from captures of the pages, and the copy onto
+  the drive RP2350 runs on a drawn Windows desktop
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
+- Storyboard `auto-rudder`: RUDDER AUTO setting a rudder's end points in 4
+  steps, narrated, 300.77s. One 3D scene holds a wing slice with its flap,
+  the IMU on double-sided gel tape, the M5Stack Dial in its base and the
+  cased bench; `test/host/video_rauto.c` runs RUDDER AUTO on the host
+  suites' rig, and the display and the flap follow that run.
+- `tools/make_video.py`: the case models `part`, one STEP model, and
+  `rudder`; `windows` over a board or case scene, a browser with captures
+  of a web page, a folder, a Windows desktop with File Explorer windows
+  and a pointer that clicks and drags; `tilt` and `enter` of a board
+  scene; `versions` of a tour step, the versions its update screens
+  show; `rauto` of a rudder scene.
+- Music bed `beethoven-moonlight`: bars 1 to 4 of Ludwig van
+  Beethoven's Sonata Op. 27 No. 2, first movement, as a loop of 17.76s:
+  the triplets plucked over the bass octaves, then the chord of bar 5.
+  The notes are read from the first edition (Vienna: Cappi, 1802). No
+  storyboard uses it
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
+- Music bed `bach-cello`: the Prelude of J. S. Bach's Suite No. 1 for
+  cello solo, BWV 1007, 41 bars at 4s a bar, plucked over each bar's
+  lowest note. The notes are those of the Mutopia Project's edition
+  Mutopia-2018/01/19-517, which its typesetter placed in the public
+  domain. `phase-tap` uses it
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
+- Storyboard `phase-tap`: ESC STICK programming counted from the phase
+  tap in 7 steps, narrated. `tools/video_tap.py` models the motor lead of
+  a beeping ESC from the FlyDragon Lite 40A's measured beeps, simulates
+  the tap (4.7kΩ, 3.0V zener, 8.2kΩ) with ngspice and runs the capture's
+  hold-off and the detector of `protocols/phase_tap/tone.c` on the
+  simulated edges. A plot's time axis reads in s from 2s of width, and a
+  circuit draws a zener diode
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-phase-tap)).
+- Storyboard `hitec-precharge`: reading an open-drain answer on an
+  RP2350 pin without a pull-up resistor, the Hitec D series PRECHARGE
+  receive, in 6 steps, narrated, 348.67s, with no product named: a device that only pulls low, the 2.2kΩ
+  pull-up and what it changes for the pin's other uses, one precharge and
+  sample, the sampling window, one answer byte in 80 samples, and 3 logic
+  analyser captures of a read of register 0x32. A `scope` scene draws
+  plots and a circuit from a figure under `tools/video/plots/`.
+  `tools/video_scope.py` simulates the signal wire with ngspice and
+  writes the figure; its pad driver (50Ω), line capacitance (72pF), input
+  threshold (1.1V) and servo output (37Ω) are fitted to the measured
+  window of 40 to 213ns and to the captured pulse width of 280ns at 1.4V
+  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-signal-wire)).
 
 ### Changed
 - Web flasher: the size budget of the first load is 120kB (was 80kB).
@@ -5143,23 +5192,6 @@ The entries below cover the 11 pull requests merged since v0.23.15: #893 to
   footprint each, for 1:1 cables from the display node's ES3C28P sockets;
   `ES3C28P_PWR` feeds the ES3C28P's USB-C VBUS
   ([KiCad library](hardware/kicad/README.md#es3c28p-sockets)).
-- Storyboard `rbmod-first-program`: the first programming of a bench with
-  the rbmod carrier in 6 chapters, narrated, 321.22s. The panel, the
-  carrier and the RP2350-CAN come from their STEP models, the releases
-  page and the ESP Web Tool from captures of the pages, and the copy onto
-  the drive RP2350 runs on a drawn Windows desktop
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
-- Storyboard `auto-rudder`: RUDDER AUTO setting a rudder's end points in 4
-  steps, narrated, 300.77s. One 3D scene holds a wing slice with its flap,
-  the IMU on double-sided gel tape, the M5Stack Dial in its base and the
-  cased bench; `test/host/video_rauto.c` runs RUDDER AUTO on the host
-  suites' rig, and the display and the flap follow that run.
-- `tools/make_video.py`: the case models `part`, one STEP model, and
-  `rudder`; `windows` over a board or case scene, a browser with captures
-  of a web page, a folder, a Windows desktop with File Explorer windows
-  and a pointer that clicks and drags; `tilt` and `enter` of a board
-  scene; `versions` of a tour step, the versions its update screens
-  show; `rauto` of a rudder scene.
 - `hardware/mechanical/`: `servo_standard.step`, a standard size servo with
   a round horn, black with the white print "Standard Servo", from an owner
   sketch with dimensions: case 40.5mm x 20.0mm x 36.3mm, 2 ears with 2 open
@@ -5786,38 +5818,6 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   under `hardware/kicad/modules/`. `--keep` keeps the captured parts per
   scene, so that a changed scene is captured alone; a kept part of
   1024 bytes or less is captured again ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
-- Music bed `beethoven-moonlight`: bars 1 to 4 of Ludwig van
-  Beethoven's Sonata Op. 27 No. 2, first movement, as a loop of 17.76s:
-  the triplets plucked over the bass octaves, then the chord of bar 5.
-  The notes are read from the first edition (Vienna: Cappi, 1802). No
-  storyboard uses it
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
-- Music bed `bach-cello`: the Prelude of J. S. Bach's Suite No. 1 for
-  cello solo, BWV 1007, 41 bars at 4s a bar, plucked over each bar's
-  lowest note. The notes are those of the Mutopia Project's edition
-  Mutopia-2018/01/19-517, which its typesetter placed in the public
-  domain. `phase-tap` uses it
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md)).
-- Storyboard `phase-tap`: ESC STICK programming counted from the phase
-  tap in 7 steps, narrated. `tools/video_tap.py` models the motor lead of
-  a beeping ESC from the FlyDragon Lite 40A's measured beeps, simulates
-  the tap (4.7kΩ, 3.0V zener, 8.2kΩ) with ngspice and runs the capture's
-  hold-off and the detector of `protocols/phase_tap/tone.c` on the
-  simulated edges. A plot's time axis reads in s from 2s of width, and a
-  circuit draws a zener diode
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-phase-tap)).
-- Storyboard `hitec-precharge`: reading an open-drain answer on an
-  RP2350 pin without a pull-up resistor, the Hitec D series PRECHARGE
-  receive, in 6 steps, narrated, 348.67s, with no product named: a device that only pulls low, the 2.2kΩ
-  pull-up and what it changes for the pin's other uses, one precharge and
-  sample, the sampling window, one answer byte in 80 samples, and 3 logic
-  analyser captures of a read of register 0x32. A `scope` scene draws
-  plots and a circuit from a figure under `tools/video/plots/`.
-  `tools/video_scope.py` simulates the signal wire with ngspice and
-  writes the figure; its pad driver (50Ω), line capacitance (72pF), input
-  threshold (1.1V) and servo output (37Ω) are fitted to the measured
-  window of 40 to 213ns and to the captured pulse width of 280ns at 1.4V
-  ([Videos from storyboards](https://github.com/subtilitas/rcbench/blob/f35dd779dd0ce22230875d79963d8945affc2520/tools/video/README.md#the-simulated-signal-wire)).
 - Storyboard `minircbench-build`: building a MiniRcBench in 10 steps,
   narrated, 505.57s. A `case` scene with the model `mini` draws the bench
   from its assembly, seats its components, shows stills on its display
@@ -5855,6 +5855,15 @@ The entries below cover the 7 pull requests merged since v0.23.13: #847,
   builds it with OpenCASCADE and its `--check`, run in CI, fails when a part
   shares volume with the dial, its nut or the cell
   ([Mechanical parts](hardware/mechanical/README.md)).
+- `protocols/sbus` encodes frames. `sbus_encode()` packs an
+  `sbus_frame_t` into the 25 bytes the decoder reads: header 0x0F, 16
+  channels of 11 bits, the flag byte with CH17, CH18, frame lost and
+  failsafe in bits 0 to 3, footer 0x00. A channel above 2047 refuses the
+  frame and leaves the output unwritten. `sbus_from_us()` maps a pulse
+  width to a raw value on 172 = 1000us and 1811 = 2000us, rounded to the
+  nearest and clamped to 0 to 2047; from 895us to 2144us `sbus_to_us()`
+  gives the same pulse back. The module has no pin driver
+  ([sbus](protocols/sbus/README.md)).
 
 ### Changed
 
@@ -6263,15 +6272,6 @@ The entries below cover the 52 pull requests merged since v0.23.12: #803 to
   pockets and estimates. `step_gen.py` writes solids with faces on
   curved surfaces (`"brep"`) besides prisms and turned profiles
   ([Mechanical parts](hardware/mechanical/README.md)).
-- `protocols/sbus` encodes frames. `sbus_encode()` packs an
-  `sbus_frame_t` into the 25 bytes the decoder reads: header 0x0F, 16
-  channels of 11 bits, the flag byte with CH17, CH18, frame lost and
-  failsafe in bits 0 to 3, footer 0x00. A channel above 2047 refuses the
-  frame and leaves the output unwritten. `sbus_from_us()` maps a pulse
-  width to a raw value on 172 = 1000us and 1811 = 2000us, rounded to the
-  nearest and clamped to 0 to 2047; from 895us to 2144us `sbus_to_us()`
-  gives the same pulse back. The module has no pin driver
-  ([sbus](protocols/sbus/README.md)).
 
 ### Changed
 

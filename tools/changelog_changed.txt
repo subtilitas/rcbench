@@ -3,15 +3,15 @@
 # every other one with its tag and these with the digest (the first 16
 # digits of the section's SHA-256).  After a correction of a released section:
 #     tools/check_changelog.py --pin VERSION REASON
-0.24.1-rc1 | 6820180d3b584452 | link targets changed after the release
+0.24.1-rc1 | 4f116bc1ee9f36b3 | link targets changed after the release; the 2 entries on calibration plates and the BALANCE tile, first shipped here, moved in from 0.24.0-rc5
 0.24.0 | 9c9d805ff5660112 | reworded after the release
-0.24.0-rc5 | d98cc0346607b052 | reworded after the release; the 2 entries on calibration plates and the BALANCE tile first shipped in 0.24.1-rc1
+0.24.0-rc5 | d7d3169beb417520 | reworded after the release; 2 entries that first shipped in 0.24.1-rc1 moved there
 0.24.0-rc4 | 2b384101ab6f683f | link targets changed after the release
 0.23.18 | 0f4bd6f6e00db175 | reworded after the release
-0.23.17 | 6a0f807e854ffa02 | reworded after the release
-0.23.16 | 304b9514931c03a5 | reworded after the release; the 3 entries on two storyboards and make_video.py came with 0.23.17
-0.23.14 | 740f4891baa4b16f | reworded after the release; the 4 entries on two music beds and two storyboards came with 0.23.17
-0.23.13 | 75bb7dd9f3f61817 | reworded after the release; the entry on sbus_encode() came with 0.23.14
+0.23.17 | 3cb7076d68d0bab4 | reworded after the release; 7 entries on storyboards, music beds and make_video.py, first shipped here, moved in from 0.23.16 and 0.23.14
+0.23.16 | 10ae4e893a0d9172 | reworded after the release; 3 entries that first shipped in 0.23.17 moved there
+0.23.14 | 4e1e3600ca0ae805 | reworded after the release; the entry on sbus_encode(), first shipped here, moved in from 0.23.13; 4 entries that first shipped in 0.23.17 moved there
+0.23.13 | 9411c2af45488058 | reworded after the release; 1 entry that first shipped in 0.23.14 moved there
 0.23.7 | 5280fa8a4434c40a | reworded after the release
 0.23.6 | 267adb9e1bc8b92b | reworded after the release
 0.23.5 | d93303f299e864f9 | reworded after the release
