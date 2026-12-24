@@ -473,7 +473,7 @@
  *
  * Level: 6, The panel's screens; the LA's files.
  *
- * Entry points: \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/plane_screen.h "plane_screen.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/servo_run.h "servo_run.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/srv_bond.h "srv_bond.h" and 111 more headers.
+ * Entry points: \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/servo_run.h "servo_run.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/srv_bond.h "srv_bond.h", \ref shared/ui/include/srvn_screen.h "srvn_screen.h" and 112 more headers.
  *
  * Uses: \ref protocols/bleuart, \ref protocols/dialknob, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref protocols/sbus, \ref protocols/supvan, \ref protocols/witmotion, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/link, \ref shared/logfile, \ref shared/mstime, \ref shared/outputs, \ref shared/plane, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/sense, \ref shared/servo, \ref shared/settings, \ref shared/text, \ref shared/theme, \ref shared/touch, \ref shared/vibe.
  *

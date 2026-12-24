@@ -791,6 +791,8 @@ static bool sp_drop_drive(void)
     return arm;
 }
 
+bool esc_stick_panel_run_on(void) { return esc_stick_running(&s.st.run); }
+
 /* The run ends now, and nothing it queued to drive survives the end. */
 void sp_end_run(esc_stick_reason_t why)
 {

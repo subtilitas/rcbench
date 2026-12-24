@@ -116,9 +116,7 @@ def test_what_drives_carries_the_errors_of_its_hold():
     assert all(".errors = before.errors" in ask for ask in asks)
     assert flush.index("send_cmd(&pc);") \
         < flush.index("before.errors = atomic_load(&s_errors_found);")
-    for holds in ("servo_screen_start_under_way", "srvn_screen_test_watched",
-                  "plane_screen_batch_driven"):
-        assert f"!{holds}()" in flush, holds
+    assert "if (!waits && !run_span_on())" in flush
     assert "panel_snode_route(&sv, loss_gen, consumed," in flush
     counts = _function("cmd_counts_now", "panel_arm.c")
     assert "c.errors = atomic_load(&s_errors_found);" in counts
@@ -135,6 +133,11 @@ def test_every_error_found_is_counted():
         < act.index("supply_switch(false)")
     assert "error_act(error_sites_stop(&b), site, true);" \
         in _function("bench_error_stop", "panel_supply.c")
+    for name, watch, site in (("card_faults_follow", "s_card_watch", "CARD"),
+                              ("prog_faults_follow", "s_prog_watch", "PROG")):
+        body = _function(name, "panel_supply.c")
+        assert f"const bool found = count != {watch}.seen;" in body, name
+        assert re.search(rf"LOG_SITE_{site},\s*found\);", body), name
 
 
 def test_a_nodes_arm_is_held_to_the_stops_and_errors():
@@ -144,6 +147,12 @@ def test_a_nodes_arm_is_held_to_the_stops_and_errors():
     for name in ("run_arm_poll", "safe_voids"):
         assert "seq != (uint32_t)atomic_load(&s_stop_seq)" \
             in _function(name, "panel_srv.c"), name
+    # TEST's ARM goes back to its START, the others to the frame before.
+    frame = _function("panel_srv_frame", "panel_srv.c")
+    assert re.search(r"m\.seq = m\.req\.kind == \(uint8_t\)SRVN_REQ_ARM_RUN"
+                     r" \? s_nt_seq : seq;", frame)
+    assert "s_nt_seq = seq;" in _function("panel_srv_test_stamp",
+                                          "panel_srv.c")
 
 
 def test_a_session_is_claimed_before_the_pairing_is_read():

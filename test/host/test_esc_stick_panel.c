@@ -380,9 +380,11 @@ TEST_CASE(a_whole_run_on_the_modelled_bench_stores_and_lets_go)
     hold_for(2.25f);
     static rig_t r;
     rig_start(&r);
+    CHECK(esc_stick_panel_run_on());
     rig_run(&r, 300000u);
     const esc_stick_t *run = esc_stick_panel_stick();
     CHECK_EQ(run->phase, ESC_STICK_DONE);
+    CHECK(!esc_stick_panel_run_on());
     CHECK_EQ(esc_sim_stored(&r.sim, 3), 2);
     CHECK_EQ(r.sim.stores, 1u);
     CHECK_EQ(r.arms, 1);
@@ -415,10 +417,14 @@ TEST_CASE(leaving_abort_and_stop_end_a_run_and_let_go)
         descend_to_hobbywing();
         pick_cutoff();
         tap(WRITE_X, BTN_CY);
+        CHECK(!esc_stick_panel_run_on());    /* the page open, no run */
         hold_for(2.25f);
         static rig_t r;
         rig_start(&r);
+        /* From the hold on, the ON seconds after it included: the errors
+         * its commands are held against are those of the hold. */
         for (int i = 0; i < 12000; ++i) {
+            CHECK(esc_stick_panel_run_on());
             rig_step(&r);                    /* powered, in the menu */
         }
         CHECK(r.on && r.armed);
@@ -446,6 +452,7 @@ TEST_CASE(leaving_abort_and_stop_end_a_run_and_let_go)
         const esc_stick_t *run = esc_stick_panel_stick();
         CHECK_EQ(run->phase, ESC_STICK_ABORTED);
         CHECK_EQ(run->reason, want);
+        CHECK(!esc_stick_panel_run_on());
         /* An end the operator chose lights no red; the bench's own does. */
         bool red = true, green = true;
         esc_stick_panel_lights(&red, &green);

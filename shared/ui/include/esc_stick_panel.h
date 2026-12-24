@@ -86,6 +86,12 @@ void esc_stick_panel_stop_released(void);
  * @return true when a run ended.
  */
 bool esc_stick_panel_dial_hold(void);
+/**
+ * @brief Whether a stick run is under way: from HOLD TO RUN's end to the
+ *        run's, whose ONs and ARM go back to that hold (run_span.h).
+ * @return true while it is.
+ */
+bool esc_stick_panel_run_on(void);
 
 /**
  * @brief The output binding, every frame: whether one is read

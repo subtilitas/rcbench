@@ -304,6 +304,46 @@ TEST_CASE(nothing_goes_on_after_a_short_fault_between_two_ports)
     }
 }
 
+/* The batch drives from a hold to the end of what it started, and at no
+ * other time: not while it is open, and not after a pass, a STOP, an error
+ * or the screen left. */
+TEST_CASE(a_batch_drives_from_its_hold_to_the_end_of_the_run)
+{
+    enum { E_STOP, E_LINK, E_LEFT, E_COUNT };
+    for (int e = 0; e < (int)E_COUNT; ++e) {
+        bp_up();
+        CHECK(!plane_screen_batch_driven());
+        bp_open();
+        bp_start(PLANE_RUN_LIMIT_RUN, false);
+        CHECK(bp_ready());
+        CHECK(pb.on);
+        CHECK(!plane_screen_batch_driven());
+        bp_hold();
+        CHECK(plane_screen_batch_driven());
+        CHECK(bp_run_out());
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);  /* every port centered */
+        CHECK(!plane_screen_batch_driven());
+        bp_go();
+        CHECK(plane_screen_batch_driven());
+        if (e == (int)E_STOP) {
+            bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+            bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+        } else if (e == (int)E_LINK) {
+            strike(S_LINK, true);
+            bp_ms(300u);
+            strike(S_LINK, false);
+        } else {
+            bp_ms(500u);
+            scr->leave();
+        }
+        bp_ms(3000u);
+        if (plane_screen_batch_driven()) {
+            T_FAIL("end %d: still driven", e);
+        }
+        bp_down();
+    }
+}
+
 /* ----------------------------------------------------------- grey buttons */
 
 /* CONTINUE and every choice of RUNS while START writes: refused with the
@@ -860,6 +900,7 @@ int main(void)
     RUN(a_batch_drives_its_own_pulses);
     RUN(rudder_auto_and_narrow_pulses_are_no_choice);
     RUN(nothing_goes_on_after_a_short_fault_between_two_ports);
+    RUN(a_batch_drives_from_its_hold_to_the_end_of_the_run);
     RUN(nothing_of_runs_acts_while_a_new_batch_is_written);
     RUN(another_cards_batch_is_not_written_over);
     RUN(a_failed_start_leaves_the_plane_unchanged);
