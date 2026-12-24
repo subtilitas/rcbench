@@ -95,6 +95,7 @@ entries:
     plane_screen (rcbench_extram_bss)
     plane_pages (rcbench_extram_bss)
     plane_batch_card (rcbench_extram_bss)
+    plane_batch_run (rcbench_extram_bss)
     text_view (rcbench_extram_bss)
     text_view_draw (rcbench_extram_bss)
     update_screen (rcbench_extram_bss)
