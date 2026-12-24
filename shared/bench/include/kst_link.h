@@ -159,6 +159,8 @@ typedef struct {
     kst_field_set_t unlock;    /**< WRITE: fields beyond the editable class */
     uint32_t id;               /**< the caller's number of the request: the
                                     outcome of the operation carries it   */
+    bool     probe;            /**< ENTER: a question whether a KST servo is
+                                    there; a silent one is the answer      */
 } kst_link_request_t;
 
 /** @brief How an operation went. */
@@ -185,6 +187,7 @@ typedef struct {
     link_kst_op_t      op;  /**< the operation that ended */
     uint32_t id;                  /**< kst_link_request_t.id of the
                                        operation that ended               */
+    bool     probe;               /**< kst_link_request_t.probe of it       */
     link_kst_refusal_t refusal;   /**< KST_LINK_OUT_REFUSED               */
     uint8_t  nack;                /**< KST_LINK_OUT_NACK: link_nack_t     */
     bool     taken;               /**< the page acknowledged the command:
@@ -285,6 +288,7 @@ typedef struct {
                                     sent again, and the next status read
                                     says whether the page took it        */
     uint16_t cmd[LINK_KS_W_CMD_FRAME];  /**< the registers of the command in flight */
+    bool     probe;         /**< kst_link_request_t.probe of the operation */
     bool     abort_wanted;  /**< an abort is owed */
 
     /* What was fetched. */
@@ -474,7 +478,8 @@ uint32_t kst_link_faults(const kst_link_t *k);
  * nothing (_BUSY, _ARG, _NOT_IN_MODE, _NO_BACKUP, _FINGERPRINT, _LOCKED,
  * _BAD_PLAN, _UNCONFIRMED, _NO_PLAN, LINK_KST_RESULT_NO_PATH and
  * _TOO_COMPLEX), an ABORT (_ABORTED: the operator's, or a stop's, which
- * cuts the session itself), and every other outcome kind.
+ * cuts the session itself), KST_SES_ERR_NO_SERVO of an ENTER that was a
+ * probe (kst_link_request_t.probe), and every other outcome kind.
  *
  * @param o The outcome.
  * @return true for a fault; false for NULL.

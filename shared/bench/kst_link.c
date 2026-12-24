@@ -104,6 +104,7 @@ static void finish(kst_link_t *k, kst_link_outcome_kind_t kind, uint8_t nack)
         o->kind = kind;
         o->op = (link_kst_op_t)k->op;
         o->id = k->id;
+        o->probe = k->probe;
         o->nack = nack;
         o->taken = k->taken;
         o->fail_reg = 0xFFu;
@@ -271,6 +272,7 @@ kst_link_start_t kst_link_start(kst_link_t *k, const kst_link_request_t *r)
 
     k->op = (uint8_t)r->op;
     k->id = r->id;
+    k->probe = r->probe && r->op == LINK_KST_OP_ENTER;
     k->stage_at = op_staged(r->op) ? 0u : (uint8_t)STAGE_WINDOWS;
     k->active = true;
     k->verdict = false;
@@ -809,6 +811,7 @@ bool kst_link_outcome_fault(const kst_link_outcome_t *o)
     }
     switch (o->result) {
     case KST_SES_ERR_NO_SERVO:
+        return !o->probe;
     case KST_SES_ERR_READ:
     case KST_SES_ERR_CHANGED:
     case KST_SES_ERR_WRITE_FAILED:

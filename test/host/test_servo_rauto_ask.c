@@ -242,6 +242,10 @@ TEST_CASE(the_family_is_the_one_that_answers)
         CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
         CHECK_EQ(g.run.cfg.family, fam);
         CHECK_EQ(g.pulse_ops, fam == SERVO_RAUTO_FAM_KST ? 1u : 0u);
+        /* A question while another family is left, and no session after
+         * the servo was read. */
+        CHECK_EQ(g.probes, fam < 2u ? fam + 1u : 2u);
+        CHECK(g.connects > g.probes);
     }
     /* None answers: the last one's end, the port given back. */
     ask_rig();
@@ -254,6 +258,7 @@ TEST_CASE(the_family_is_the_one_that_answers)
     run_for(RAUTO_MS);
     CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_NO_SERVO);
     CHECK_EQ(g.connects, 2u);
+    CHECK_EQ(g.probes, 1u);
     idle_for(1000u);
     CHECK_EQ(g.leaves, 2u);
     CHECK_EQ(g.write_ops, 0u);

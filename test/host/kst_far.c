@@ -39,3 +39,29 @@ uint16_t kst_far_page_mv(void)
 {
     return kst_prog_supply_mv(kst_panel_model());
 }
+
+uint32_t kst_far_faults(void)
+{
+    return kst_link_faults(&g_rig.link);
+}
+
+void kst_far_fixed(bool fixed)
+{
+    g_rig.fixed = fixed;
+}
+
+void kst_far_supply(bool on, uint16_t mv)
+{
+    g_rig.sup_on = on;
+    g_rig.sup_mv = mv;
+}
+
+bool kst_far_supply_on(void)
+{
+    return g_rig.sup_on;
+}
+
+uint16_t kst_far_supply_mv(void)
+{
+    return g_rig.sup_mv;
+}

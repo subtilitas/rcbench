@@ -516,6 +516,27 @@ TEST_CASE(every_cut_says_its_end_in_the_band)
     CHECK(alert_has("NO END IN 30s"));
 }
 
+/* READ ALL asks each port whether a servo is there: a port without one is
+ * no error of the panel, which would send the node a STOP and end the ports
+ * after it.  A CONNECT on a programmer's page after it is no probe. */
+TEST_CASE(read_all_connects_as_a_question)
+{
+    open_tab();
+    models(1u);
+    const snb_io_t *io = &sn_bus_run()->io;
+    CHECK(io->pick(io->ctx, 1u));
+    CHECK(io->connect(io->ctx, SNB_FAM_KST));
+    CHECK(kst_panel_model()->probe);
+    CHECK(!kst_panel_model()->probe_next);
+    io->abort(io->ctx, SNB_FAM_KST);
+    io->end(io->ctx, SNB_FAM_KST);
+    CHECK(io->connect(io->ctx, SNB_FAM_HITEC));
+    CHECK(hitec_panel_model()->probe);
+    CHECK(!hitec_panel_model()->probe_next);
+    io->abort(io->ctx, SNB_FAM_HITEC);
+    io->end(io->ctx, SNB_FAM_HITEC);
+}
+
 TEST_CASE(each_connect_takes_the_settings_voltage_the_same_for_kst_and_hitec)
 {
     open_tab();
@@ -645,6 +666,7 @@ int main(void)
     RUN(read_all_connects_the_kst_model_and_a_stop_aborts_it);
     RUN(the_seams_reach_both_programmers);
     RUN(every_cut_says_its_end_in_the_band);
+    RUN(read_all_connects_as_a_question);
     RUN(each_connect_takes_the_settings_voltage_the_same_for_kst_and_hitec);
     RUN(test_start_is_refused_while_read_all_runs_and_taken_after_it);
     RUN(an_off_of_the_rail_or_a_port_on_any_tab_ends_read_all);

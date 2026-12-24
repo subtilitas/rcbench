@@ -3271,7 +3271,8 @@ a time:
    3500ms from the port's turn (and again from HITEC D's), and only one
    still standing then reads `CONNECT REFUSED`.
 3. KST CONNECT with its read. No servo answering: HITEC D CONNECT with its
-   read. Classic Hitec servos are not tried; SERVO > HITEC programs them
+   read. A port without an answer is no error, and the next one is read.
+   Classic Hitec servos are not tried; SERVO > HITEC programs them
    on a node port of an IOmcu at link protocol 4.47 or later. The row reads `KST V8 READ`, `HITEC D485HW READ` or
    `NO SERVO ANSWERED KST OR HITEC D`.
 4. LEAVE, then the port's OFF. The next port starts once this one reads
@@ -3722,7 +3723,9 @@ yet.
   the node.
 - The programmer's family can be read from the servo: the run connects as the
   maker the servo's label names, KST without one, and as the next while no
-  servo answers. LIMIT RUN and RUDDER AUTO program at 5.0V. LIMIT RUN refuses
+  servo answers. A maker without an answer is no error while another is left;
+  with none left the run ends with every output off and code 201. LIMIT RUN
+  and RUDDER AUTO program at 5.0V. LIMIT RUN refuses
   a Hitec servo whose pulses, 850us to 2150us for the D series and 900us to
   2100us for a classic one, are not inside PULSE MIN and MAX. Where a family tried after
   the first one is concerned, the list before the start holds a warning.

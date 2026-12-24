@@ -301,7 +301,8 @@ static bool lim_apply(const servo_limrun_do_t *d)
         /* 5.0V, whatever the programmers' own voltage reads; the PD
          * mini's current limit, or the programmers' without one. */
         lim_seam_turn(&s.lim_fam, fam);
-        taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma());
+        taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma(),
+                                 servo_limrun_probes(&s.lim));
     } else if (d->write) {
         taken = lim_seam_write(fam, d->angle);
     } else if (d->pulses) {

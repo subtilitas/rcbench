@@ -10,6 +10,13 @@ history is in git.
   had switched the outputs off. An ARM, a throttle or a servo command asked before an error or a stop
   is refused now, also when the error or the stop comes in the moment the ARM is taken; hold ARM
   again.
+- Safety: an ESC STICK run could switch the supply on for a moment right after an error had
+  switched it off. Every ON and ARM a run asks after its start is refused now once an error came
+  since the hold that started it.
+- SERVO: LIMIT RUN and RUDDER AUTO that read the maker from the servo find a HITEC D servo whose
+  label names no maker. The KST programmer without an answer counted as an error, which switched the
+  supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
+  and `SERVO_RUN_C_NO_SERVO`.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
 - Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the

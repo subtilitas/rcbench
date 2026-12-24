@@ -506,14 +506,18 @@ void hpg_ses_say(hitec_prog_t *p, hitec_ses_t r)
 static void ses_done(hitec_prog_t *p, hitec_ses_t r)
 {
     const uint8_t op = p->op;
+    /* The answer a probe expects of another maker's servo. */
+    const bool answer = p->probe && op == OP_ENTER
+                        && r == HITEC_SES_ERR_NO_SERVO;
 
-    if (hitec_prog_ses_fault((unsigned)r) && p->gate != NULL) {
+    if (hitec_prog_ses_fault((unsigned)r) && !answer && p->gate != NULL) {
         atomic_fetch_add(&p->gate->faults, 1u);
     }
     p->st = ST_IDLE;
     p->op = OP_NONE;
     switch (op) {
     case OP_ENTER:
+        p->probe = false;       /* a later entry is the person's */
         if (r == HITEC_SES_OK) {
             read_all(p);
             return;
@@ -1017,11 +1021,18 @@ static hitec_prog_msg_id_t from_pwm(const hitec_prog_t *p)
     return HITEC_PROG_MSG_NONE;
 }
 
+void hitec_prog_probe(hitec_prog_t *p, bool probe)
+{
+    p->probe_next = probe;
+}
+
 hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p)
 {
     hitec_prog_cmd_t c;
     const hitec_prog_msg_id_t m = from_pwm(p);
 
+    p->probe = p->probe_next;
+    p->probe_next = false;
     if (m != HITEC_PROG_MSG_NONE) {
         return say(p, m, m == HITEC_PROG_MSG_HELD_OTHER ? p->f.rd.port_no
                                                         : 0u);

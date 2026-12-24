@@ -452,7 +452,8 @@ void hitec_prog_gate_init(hitec_prog_gate_t *g);
 bool hitec_prog_gate_claim(hitec_prog_gate_t *g, uint32_t id);
 /**
  * @brief The session's operations that ended in a fault
- *        (hitec_prog_ses_fault()), counted by the model, modulo 2^32.
+ *        (hitec_prog_ses_fault()), counted by the model, modulo 2^32; the
+ *        silence a probe asked for (hitec_prog_probe()) is not counted.
  *
  * @param g The gate.
  * @return The count; 0 for NULL.
@@ -614,6 +615,8 @@ typedef struct {
                                    port is said when it comes back        */
     bool     armed;           /**< hitec_prog_bench_armed()               */
     bool     reenter;         /**< after CLEAR: the entry, not the read   */
+    bool     probe_next;      /**< hitec_prog_probe()                     */
+    bool     probe;           /**< the CONNECT under way is a probe       */
     uint16_t supply_mv;       /**< the programming voltage asked, mV      */
     uint16_t supply_ma;       /**< the current limit asked, mA            */
     uint16_t caps_mv;         /**< the SUPPLY limit, mV; 0 none           */
@@ -840,6 +843,16 @@ bool hitec_prog_mv_capped(const hitec_prog_t *p);
  * @return HITEC_PROG_MSG_NONE when it starts, else the message said.
  */
 hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p);
+/**
+ * @brief The next hitec_prog_connect() asks whether a servo of the series is
+ *        there: a servo silent at the entry is the answer, said as ever and
+ *        no fault (hitec_prog_gate_faults()).  For one CONNECT; every other
+ *        end of the session is the fault it is without a probe.
+ *
+ * @param p     The programmer.
+ * @param probe true for a probe.
+ */
+void hitec_prog_probe(hitec_prog_t *p, bool probe);
 
 /**
  * @brief READ ALL.

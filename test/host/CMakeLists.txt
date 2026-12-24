@@ -1583,6 +1583,10 @@ rcbench_suite(servo_run_family)
 target_sources(test_servo_run_family PRIVATE servo_run_probe.c kst_far.c)
 target_include_directories(test_servo_run_family PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_search)
+target_sources(test_servo_run_search PRIVATE servo_run_probe.c kst_far.c)
+target_include_directories(test_servo_run_search PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 rcbench_suite(servo_run_carrier)
 rcbench_suite(servo_run_carrier_end)
 rcbench_suite(servo_run_carrier_stop)

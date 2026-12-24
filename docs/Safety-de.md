@@ -251,14 +251,25 @@ findet, über `shared/safety/error_sites.c` an, getestet in
 
 Nach einem Fehler schaltet kein Befehl etwas ein, der vor ihm gegeben wurde.
 Jedes ON eines Netzteils, jeder ARM, jeder Gas- und Servobefehl und jedes
-FAILSAFE CLEAR trägt den Fehlerzähler von vor dem Ende seines Haltens; die
-eines automatischen Tests, eines LIMIT RUN, eines RUDER AUTO und des
-Zentrierens einer Serie tragen den Zähler vom Halten, das sie begann. Die
-Control-Task lehnt einen Befehl ab, dessen Zähler sich bewegt hat
-(`cmd_on_judge()`, `cmd_judge()` in `shared/safety/cmd_judge.c`, getestet
-in `test_cmd_judge`), und vergleicht die Zähler eines ARM nach dem letzten
+FAILSAFE CLEAR trägt den Fehlerzähler von vor dem Ende seines Haltens. Ein
+Lauf fordert manches ON und manchen ARM erst Sekunden später an: die eines
+automatischen Tests, eines LIMIT RUN, eines RUDER AUTO, des Zentrierens
+einer Serie, von SERVO NODE > TEST und eines Laufs von ESC STICK tragen den
+Zähler vom Halten, das den Lauf begann (`run_span_on()`). Die Control-Task
+lehnt einen Befehl ab, dessen Zähler sich bewegt hat (`cmd_on_judge()`,
+`cmd_judge()` in `shared/safety/cmd_judge.c`, getestet in
+`test_cmd_judge`), und vergleicht die Zähler eines ARM nach dem letzten
 Leeren der Touch-Queue noch einmal. Die Meldung des Fehlers bleibt stehen,
 und der Bildschirm zeigt SAFE.
+
+Ein KST- oder Hitec-VERBINDEN, das fragt, ob ein Servo da ist, nimmt ein
+stummes Servo als Antwort und nicht als Fehler: das VERBINDEN eines Laufs,
+der den Hersteller vom Servo liest, solange er noch einen weiteren zu
+versuchen hat, getestet in `test_servo_run_search`, und jedes VERBINDEN von
+ALLE 9 LESEN auf SERVO NODE. Antwortet auch beim letzten Hersteller kein
+Servo, endet der Lauf als Fehler. Eine falsche oder abgeschnittene Antwort,
+eine Versorgung, die nicht schaltet, und eine verlorene Verbindung sind bei
+jedem VERBINDEN Fehler.
 
 Die Zeilen oben gelten für einen IOmcu ab Link 4.31. Mit einem älteren
 IOmcu behält ein Programmierport, der das Netzteil hält, es bei einem

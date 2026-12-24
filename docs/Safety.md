@@ -231,12 +231,22 @@ The control task applies it where it finds an error through
 
 Nothing comes on after an error by a command given before it. Every ON of a
 supply, every ARM, throttle and servo command and every FAILSAFE CLEAR
-carries the count of errors from before its hold ended; those of an
-automatic test, a LIMIT RUN, a RUDDER AUTO and a batch's centering carry
-the count from the hold that started them. The control task refuses a command whose count has moved
-(`cmd_on_judge()`, `cmd_judge()` in `shared/safety/cmd_judge.c`, under
-`test_cmd_judge`) and compares an ARM's counts again after the last drain
-of the touch queue. The error's own alert stands, and the screen reads SAFE.
+carries the count of errors from before its hold ended. A run asks some of
+its ONs and ARMs seconds later: those of an automatic test, a LIMIT RUN, a
+RUDDER AUTO, a batch's centering, SERVO NODE > TEST and an ESC STICK run
+carry the count from the hold that started the run (`run_span_on()`). The
+control task refuses a command whose count has moved (`cmd_on_judge()`,
+`cmd_judge()` in `shared/safety/cmd_judge.c`, under `test_cmd_judge`) and
+compares an ARM's counts again after the last drain of the touch queue. The
+error's own alert stands, and the screen reads SAFE.
+
+A KST or Hitec CONNECT that asks whether a servo is there takes a silent
+servo as the answer, not as a fault: the CONNECT of a run that reads the
+maker from the servo while it has another maker to try, under
+`test_servo_run_search`, and each CONNECT of SERVO NODE's READ ALL 9. With no
+servo at the last maker's CONNECT the run ends as an error. A wrong or cut
+answer, a supply that does not switch and a lost link are errors at every
+CONNECT.
 
 The rows above are an IOmcu of link 4.31 or later. With an older IOmcu a
 programming port that holds the supply keeps it through an error the panel

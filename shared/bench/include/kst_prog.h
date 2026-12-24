@@ -583,6 +583,8 @@ typedef struct {
     bool no_file;             /**< a write went with no card for one */
     bool held_no_file;        /**< and the held write is such a one  */
     uint8_t port;                       /**< the programming port the session works on */
+    bool probe_next;          /**< kst_prog_probe()                  */
+    bool probe;               /**< the CONNECT under way is a probe  */
     uint16_t supply_mv;       /**< what an ENTER asks of the PD mini */
     uint16_t supply_ma;                 /**< what an ENTER asks of the PD mini, mA */
     uint16_t caps_mv;         /**< the supply's limits, 0 for none   */
@@ -1163,6 +1165,16 @@ void kst_prog_discard(kst_prog_t *p);
  * @return The message for the connect attempt.
  */
 kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port);
+/**
+ * @brief The next kst_prog_connect() asks whether a KST servo is there: a
+ *        servo silent at the ENTER is the answer, said as ever and no fault
+ *        (kst_link_outcome_fault()).  For one CONNECT; every other end of
+ *        the session is the fault it is without a probe.
+ *
+ * @param p     The programmer state.
+ * @param probe true for a probe.
+ */
+void kst_prog_probe(kst_prog_t *p, bool probe);
 /**
  * @brief Whether CONNECT switches the supply off and on first: a PD mini
  *        answers and the panel reads its output on.

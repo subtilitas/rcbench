@@ -3484,7 +3484,8 @@ ist zur Zeit ein:
    versucht; SERVO > HITEC programmiert sie an einem Modulport eines
    IOmcu ab Link-Protokoll 4.47. Die Zeile liest
    `KST V8 GELESEN`, `HITEC D485HW GELESEN` oder
-   `KEIN SERVO ANTWORTETE AUF KST ODER HITEC D`.
+   `KEIN SERVO ANTWORTETE AUF KST ODER HITEC D`. Ein Port ohne Antwort ist
+   kein Fehler, der nächste wird gelesen.
 4. VERLASSEN, dann das AUS des Ports. Der nächste Port beginnt, sobald
    dieser aus liest, binnen 1000ms.
 
@@ -3966,7 +3967,9 @@ nutzt es keine Seite des Panels.
   Servomoduls ein SAFE oder ein Fehler des Moduls.
 - Die Familie des Programmierers lässt sich vom Servo lesen: Der Lauf
   verbindet sich als der Hersteller, den das Etikett des Servos nennt, ohne
-  einen als KST, und als der nächste, solange kein Servo antwortet. LIMIT RUN
+  einen als KST, und als der nächste, solange kein Servo antwortet. Ein
+  Hersteller ohne Antwort ist kein Fehler, solange ein weiterer übrig ist;
+  ist keiner übrig, endet der Lauf mit allen Ausgängen aus und Code 201. LIMIT RUN
   und RUDER AUTO programmieren mit 5.0V. LIMIT RUN weist einen Hitec-Servo
   ab, dessen Pulse, 850us bis 2150us bei der D-Serie und 900us bis 2100us bei
   einem klassischen, nicht innerhalb von PULS MIN und MAX liegen. Betrifft das
