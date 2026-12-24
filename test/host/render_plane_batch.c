@@ -329,6 +329,7 @@ static void end_asked(const char *what)
     r->state = SERVO_LIMRUN_RUNNING;
     r->phase = SERVO_LIMRUN_PH_ASK_END;
     r->ask.kind = (uint8_t)SERVO_ASK_END;
+    r->need[SERVO_LIMRUN_LO] = r->need[SERVO_LIMRUN_HI] = true;
     const char *sup = what + 4;
     r->off_seen = strcmp(sup, "-going") != 0;
     r->own_off = strcmp(sup, "-stays") != 0;
