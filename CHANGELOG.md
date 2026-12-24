@@ -902,8 +902,8 @@ history is in git.
 - Safety: a local arm refused after the servo node reads ARMED sends the OFF of the node's rail
   and ports that an ARM before it switched on, with the SRV_SAFE. SRV_SAFE alone leaves them
   on. No screen asks the ARM to switch the node's rail or ports.
-- Safety: an OFF of the servo node's rail, a port or a channel's source that fails in the
-  panel's Bluetooth stack (status 6 with its buffers full) or with a passing ATT error goes
+- Safety: an OFF that fails in the panel's Bluetooth stack (status 6 with its buffers full) or
+  with a passing ATT error, of the servo node's rail, a port or a channel's source, goes
   again every 20ms until the node takes it or the link ends. It went again after a timeout
   only, so the node could stay SAFE with its rail on. An OFF the node refuses with the output
   still on switches every output off: `SERVO NODE REFUSED AN OFF`.

@@ -376,6 +376,16 @@ jobs:
       - name: The documents follow the writing rules
         run: python3 tools/check_prose.py --check
 
+      # CHANGELOG.md merges with merge=union (.gitattributes), which never
+      # reports a conflict: a released section is the one of its tag or the
+      # one tools/changelog_changed.txt pins, and no unreleased entry stands
+      # twice.  The checkout holds one commit, so the tags come first.
+      - name: Fetch the tags of the released sections
+        run: python3 tools/check_changelog.py --fetch
+
+      - name: No merge moved or doubled an entry of the change log
+        run: python3 tools/check_changelog.py --check
+
       # The version of the tree stands in the firmware header; every place
       # of the docs that names it follows, and no other text names it
       # (tools/release_texts.tsv).

@@ -1,0 +1,40 @@
+# The released sections of CHANGELOG.md that differ from the ones at their
+# tags: VERSION | DIGEST | REASON.  tools/check_changelog.py --check compares
+# every other one with its tag and these with the digest (the first 16
+# digits of the section's SHA-256).  After a correction of a released section:
+#     tools/check_changelog.py --pin VERSION REASON
+0.24.1-rc1 | 6820180d3b584452 | link targets changed after the release
+0.24.0 | 9c9d805ff5660112 | reworded after the release
+0.24.0-rc5 | d98cc0346607b052 | reworded after the release; the 2 entries on calibration plates and the BALANCE tile first shipped in 0.24.1-rc1
+0.24.0-rc4 | 2b384101ab6f683f | link targets changed after the release
+0.23.18 | 0f4bd6f6e00db175 | reworded after the release
+0.23.17 | 6a0f807e854ffa02 | reworded after the release
+0.23.16 | 304b9514931c03a5 | reworded after the release; the 3 entries on two storyboards and make_video.py came with 0.23.17
+0.23.14 | 740f4891baa4b16f | reworded after the release; the 4 entries on two music beds and two storyboards came with 0.23.17
+0.23.13 | 75bb7dd9f3f61817 | reworded after the release; the entry on sbus_encode() came with 0.23.14
+0.23.7 | 5280fa8a4434c40a | reworded after the release
+0.23.6 | 267adb9e1bc8b92b | reworded after the release
+0.23.5 | d93303f299e864f9 | reworded after the release
+0.23.4 | 0066c848d59bf3f9 | reworded after the release
+0.23.3 | e87c1719b2a34029 | reworded after the release
+0.23.2 | 2fe7e70661fd9d38 | reworded after the release
+0.23.1 | 5e4fd530bd9bc12a | reworded after the release
+0.23.0 | 3d7afd7e0fd236dc | reworded after the release
+0.22.1 | ef3201e01c11ec1d | reworded after the release
+0.22.0 | 3e046101bd909873 | reworded after the release
+0.21.2 | f33e80b98961a64f | reworded after the release
+0.21.1 | b3235a333a9db0f8 | reworded after the release
+0.21.0 | 8515c3ee5727d7db | reworded after the release
+0.20.0 | 3516831327092318 | reworded after the release
+0.19.0 | c6ee302821d1ad7c | reworded after the release
+0.18.0 | fba2a78bf5a1a79e | reworded after the release
+0.17.0 | e0bd85282733ea42 | reworded after the release
+0.16.0 | 29b83701888fff19 | reworded after the release
+0.15.0 | a96c6eadb204b09c | reworded after the release
+0.14.0 | eb22dc3e13723d89 | reworded after the release
+0.13.1 | e750c326055c2cad | reworded after the release
+0.13.0 | ea388a6631b84496 | reworded after the release
+0.12.0 | afd5e1743920c5c0 | reworded after the release
+0.11.0 | 6cdbb07614d9716f | reworded after the release
+0.10.1 | 30511a033a5156a5 | reworded after the release
+0.10.0 | 10b23199b996d55e | reworded after the release

@@ -181,6 +181,9 @@ A change fails if:
   a suite CMake does not build; the list of suites in `test/host/CMakeLists.txt`
   is not one name a line, sorted. Counts that grow with every change are floors
   in the pages; `python3 tools/check_docs.py --figures` prints them;
+- a released section of `CHANGELOG.md` differs from the one at its tag and is
+  not pinned in `tools/changelog_changed.txt`, or two unreleased entries have
+  the same first 60 characters or share 65% of their words;
 - the module tree in `STATUS.md` or `docs/Building.md`
   disagrees with what CMake builds;
 - a test fails to build under `-Wall -Wextra -Werror -Wshadow -Wconversion
@@ -573,6 +576,13 @@ register and field names.
 The wiki is the user manual. `STATUS.md` records implemented features,
 open work and settled decisions. `CHANGELOG.md` records version history;
 `CHANGELOG-0.9.md` covers versions 0.9.1 and older.
+
+A new entry goes under `Unreleased`. `CHANGELOG.md` merges with `merge=union`
+(`.gitattributes`): of two branches that change one place git keeps the lines of
+both and reports no conflict. `tools/check_changelog.py --check` finds the two
+wrong results of that, an entry in a section that is released and an entry that
+stands twice. A correction of a released section is pinned with
+`python3 tools/check_changelog.py --pin VERSION REASON`.
 
 ## Pull requests
 
