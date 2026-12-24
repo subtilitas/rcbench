@@ -391,6 +391,7 @@ static void lim_poll(void)
         /* The file saved before the run's first write, sent whether it
          * ended well or not. */
         servo_limrun_backup(&s.lim, lim_seam_backup(fam));
+        servo_orig_keep_name(s.lim.servo.record, sizeof(s.lim.servo.record));
         if (s.lim.pulse_op) {
             servo_limrun_pulsed(&s.lim, ok, ok ? sv.pulse_dus : NULL,
                                 test_now());
@@ -450,6 +451,7 @@ static void lim_ended(void)
      * servo as the run found it. */
     if (servo_limrun_restore(&s.lim)) {
         servo_limrun_backup(&s.lim, lim_seam_backup_kept(s.lim.cfg.family));
+        servo_orig_keep_name(s.lim.servo.record, sizeof(s.lim.servo.record));
     }
     if (s.lim.cfg.read) {
         const servo_limrun_t *r = &s.lim;

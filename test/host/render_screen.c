@@ -27,6 +27,8 @@
 #include "card_tree.h"
 #include "scan_flow.h"
 #include "servo_active.h"
+#include "servo_limrun.h"
+#include "servo_orig_keep.h"
 #include "graph_key.h"
 #include "log_name.h"
 #include "log_select.h"
@@ -1997,7 +1999,9 @@ static void servo_run_view(bool to_the_end, bool ina)
  *   -stopped  STOP in the probe after the first write: ABORTED, RESTORE
  *             named
  *   -restore  STOP in the session after the first write, then READ ALL
- *             and RESTORE's list: the servo as the run found it
+ *             and RESTORE's list: the values before a failed run
+ *   -records  -restore, and the list of the records, four of them
+ *   -record   and the first one picked: the page before the hold
  *   -nopd     -ready, and then no PD mini answers: SEARCH+PROG and SERVO
  *             PULSES chosen and not offered
  *   -hitec    LIMIT RUN's list, SERVO picked from its list at HITEC D
@@ -2103,6 +2107,7 @@ static void limrun_ms(uint32_t ms)
         g_rig.safe = !s_lr.armed;
         servo_screen_set_armed(s_lr.armed);
         ui_router_tick(0.02f);
+        servo_screen_service();
         const char *text = NULL;
         while (servo_screen_test_peek(&text) != SERVO_TEST_OUT_NONE) {
             servo_screen_test_pop();
@@ -2166,6 +2171,56 @@ static void rauto_rbmod_hold(const char *view)
 }
 
 static void servo_list_tap(int i, ui_sl_part_t part);
+
+/** @brief The records -records and -record show beside the stopped run's own:
+ *         a row of two failed runs, one with a label, one without a file. */
+static void limrun_records(void)
+{
+    static const struct {
+        const char *id, *file;
+        uint16_t from[2], to[2];
+        uint32_t when;
+    } k_rec[] = {
+        { "KST_X10-0000A", "KST004", { 140u, 138u }, { 96u, 101u },
+          1796900000u },
+        { "", "", { 131u, 130u }, { 88u, 90u }, 1796990000u },
+        { "", "KST007", { 88u, 90u }, { 85u, 86u }, 1797076000u },
+    };
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    static const int8_t k_side[2] = { -1, -1 };
+    servo_orig_list_t l;
+    memset(&l, 0, sizeof(l));
+    for (size_t k = 0; k < sizeof(k_rec) / sizeof(k_rec[0]) + 1u; ++k) {
+        servo_orig_read_t r;
+        uint16_t want[SERVO_ORIG_FIELDS];
+        memset(&r, 0, sizeof(r));
+        r.who.family = (uint8_t)SERVO_LIMRUN_FAM_KST;
+        r.now[SERVO_ORIG_F_LOWER] = 1125u;
+        r.now[SERVO_ORIG_F_UPPER] = 2625u;
+        memcpy(want, r.now, sizeof(want));
+        const bool own = k == sizeof(k_rec) / sizeof(k_rec[0]);
+        if (own) {
+            /* The run on the port: what the servo holds now. */
+            const kst_image_t *img = kst_prog_servo(kst_panel_model());
+            r.now[0] = r.now[1] = 150u;
+            want[0] = kst_field_get(img, KST_F_LEFT_ANGLE);
+            want[1] = kst_field_get(img, KST_F_RIGHT_ANGLE);
+            want[2] = kst_field_get(img, KST_F_PULSE_LOWER);
+            want[3] = kst_field_get(img, KST_F_PULSE_UPPER);
+        } else {
+            memcpy(r.now, k_rec[k].from, sizeof(k_rec[k].from));
+            memcpy(want, k_rec[k].to, sizeof(k_rec[k].to));
+            snprintf(r.who.id, sizeof(r.who.id), "%s", k_rec[k].id);
+        }
+        servo_orig_write(&l, &r, want, own ? 1797120000u : k_rec[k].when);
+        servo_orig_file(&l, own ? "KST001" : k_rec[k].file);
+        servo_orig_landed(&l, want);
+        servo_orig_end(&l, &r.who, false, true, k_side);
+    }
+    (void)servo_orig_put(&l, mem[0]);
+    servo_orig_keep_start(mem, NULL, 0u);
+    limrun_ms(200u);
+}
 
 static void limrun_view(const char *view)
 {
@@ -2293,7 +2348,8 @@ static void limrun_view(const char *view)
         limrun_ms(20u);
         return;
     }
-    if (strcmp(v, "-restore") == 0) {
+    if (strcmp(v, "-restore") == 0 || strcmp(v, "-records") == 0
+        || strcmp(v, "-record") == 0) {
         /* STOP in the session after the first write, which gives the port
          * back; STOP let go, KST's CONNECT, READ ALL and RESTORE's list. */
         unsigned sessions = 0u;
@@ -2317,7 +2373,21 @@ static void limrun_view(const char *view)
         limrun_ms(4000u);
         ktap(kst_panel_value_rect(0, 1, 0));        /* READ ALL */
         ksettle();
+        limrun_ms(100u);
+        if (v[4] == 'o') {
+            limrun_records();
+        }
         ktap(kst_panel_value_rect(0, 3, 0));        /* RESTORE */
+        if (v[4] == 'o') {
+            char t[64];
+            snprintf(t, sizeof(t), ui_tr(TX_SOR_LIST),
+                     servo_orig_keep_count(true));
+            kpick(t);
+        }
+        if (strcmp(v, "-record") == 0) {
+            ktap(kst_panel_choice_rect(0));
+            khold();                    /* the limits' warnings first */
+        }
         ui_router_tick(0.02f);
         return;
     }

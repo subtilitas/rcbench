@@ -15,6 +15,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "hitec_panel.h"
 #include "hitec_panel_run.h"
@@ -22,6 +23,10 @@
 #include "run_span.h"
 #include "servo_active.h"
 #include "servo_id.h"
+#include "sprog.h"
+#include "ui_widgets.h"
+#include "ui_wrap.h"
+#include "wall_clock.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
@@ -33,9 +38,6 @@ static const kst_field_id_t k_field[SERVO_ORIG_FIELDS] = {
     KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER, KST_F_PULSE_UPPER,
 };
 
-/** @brief Bytes of a record's name: its file, or its values. */
-#define SERVO_ORIG_NAME 28u
-
 /** @brief The records and their stores. */
 static struct {
     servo_orig_list_t list; /**< the records                                */
@@ -45,14 +47,11 @@ static struct {
     uint32_t  in_flash;  /**< and in the flash                              */
     uint32_t  tried_ms;  /**< the last write the flash did not take         */
     bool      failed;    /**< it did not                                    */
-    bool      followed;  /**< a person's session is open                    */
-    bool      writes;    /**< a write is under way in it                    */
-    bool      of_run;    /**< one the run before sent, not the page         */
+    bool      followed;  /**< a person's session read a servo               */
     servo_orig_read_t last; /**< the servo as last read                     */
-    char      two[2][SERVO_ORIG_NAME]; /**< the two records that fit it, as
-                               names; "" for none                           */
-    bool      doubt;     /**< the last run's record names one in doubt      */
-    bool      two_files; /**< each of them has its file                     */
+    uint32_t  pick;      /**< the record a person chose to write back; 0
+                               none                                         */
+    uint8_t   page;      /**< the first record the list shows                */
     char      id[SERVO_ID_SIZE]; /**< the label's id the run began with     */
     void    (*sync)(const uint8_t *p, size_t n); /**< a copy in memory is
                                written: past the cache; NULL for none       */
@@ -125,203 +124,112 @@ void servo_orig_keep_frame(bool may, uint32_t now_ms,
 
 /* -------------------------------------------------------- the servo read */
 
-/** @brief The four fields of an image of a KST servo.
- *  @param img the image  @param now receives them */
-static void kst_fields(const kst_image_t *img, uint16_t now[SERVO_ORIG_FIELDS])
+/** @brief The active label's id.  @return it; "" for none */
+static const char *label_id(void)
 {
-    for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
-        now[f] = kst_field_get(img, k_field[f]);
-    }
+    const char *id = servo_active_id();
+    return id != NULL ? id : "";
 }
 
-/** @brief The servo the KST programmer holds, as the records compare it.
+/** @brief The servo the KST programmer holds, as the records take it.
  *  @param r receives it  @return false without a read that stands */
 static bool kst_read(servo_orig_read_t *r)
 {
     const kst_prog_t *p = kst_panel_model();
-    memset(r, 0, sizeof(*r));
-    if (!kst_prog_have_servo(p) || kst_prog_in_doubt(p)) {
+    if (!kst_prog_have_servo(p) || kst_prog_in_doubt(p)
+        || kst_prog_writing(p)) {
         return false;
     }
-    const kst_image_t *img = kst_prog_servo(p);
-    kst_image_t rest;
-    memset(&rest, 0, sizeof(rest));
-    for (unsigned id = 0u; id < KST_F_COUNT; ++id) {
-        /* The servo keeps DUTY_COPY by itself: no setting. */
-        if (id != KST_F_DUTY_COPY) {
-            (void)kst_field_set(&rest, (kst_field_id_t)id,
-                                kst_field_get(img, (kst_field_id_t)id));
-        }
-    }
-    r->family = SERVO_LIMRUN_FAM_KST;
-    kst_fields(img, r->now);
+    r->who.family = SERVO_LIMRUN_FAM_KST;
     for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
-        (void)kst_field_set(&rest, k_field[f], 0u);
+        r->now[f] = kst_field_get(kst_prog_servo(p), k_field[f]);
     }
-    _Static_assert(sizeof(rest.r) <= SERVO_ORIG_REST, "the registers fit");
-    memcpy(r->rest, rest.r, sizeof(rest.r));
     return true;
 }
 
-/** @brief And the one the Hitec programmer holds: its series, DIRECTION,
- *         NEUTRAL and model; a classic one by its serial number too.
+/** @brief And the one the Hitec programmer holds.
  *  @param r receives it  @return false without one a run could write */
 static bool hitec_read(servo_orig_read_t *r)
 {
     hitec_run_servo_t h;
     servo_ident_t id;
-    memset(r, 0, sizeof(*r));
-    if (!hitec_panel_run_servo(&h)) {
+    const hitec_prog_state_t st = hitec_prog_state(hitec_panel_model());
+    memset(&id, 0, sizeof(id));
+    if (st == HITEC_PROG_READING || st == HITEC_PROG_RECORDING
+        || st == HITEC_PROG_WRITING || st == HITEC_PROG_BACKUP
+        || !hitec_panel_run_servo(&h)) {
         return false;
     }
-    memset(&id, 0, sizeof(id));
     lim_seam_hitec_ident(&id);
-    r->family = h.series == (uint8_t)HITEC_D ? SERVO_LIMRUN_FAM_HITEC_D
-                                             : SERVO_LIMRUN_FAM_HITEC_C;
-    (void)snprintf(r->unit, sizeof(r->unit), "%s", id.unit);
-    r->rest[0] = h.cw ? 1u : 0u;
-    r->rest[1] = (uint8_t)h.mid;
-    r->rest[2] = (uint8_t)(h.mid >> 8u);
-    memcpy(&r->rest[3], id.model, sizeof(id.model));
+    r->who.family = h.series == (uint8_t)HITEC_D ? SERVO_LIMRUN_FAM_HITEC_D
+                                                 : SERVO_LIMRUN_FAM_HITEC_C;
+    r->who.cw  = h.cw;
+    r->who.mid = h.mid;
+    (void)snprintf(r->who.unit, sizeof(r->who.unit), "%s", id.unit);
+    (void)snprintf(r->who.model, sizeof(r->who.model), "%s", id.model);
     r->now[SERVO_ORIG_F_LEFT]  = h.value[0];
     r->now[SERVO_ORIG_F_RIGHT] = h.value[1];
     return true;
 }
 
-/** @brief Whether two reads say the same of a servo.
- *  @param a the one  @param b the other  @return true then */
-static bool same_read(const servo_orig_read_t *a, const servo_orig_read_t *b)
-{
-    return a->family == b->family
-           && memcmp(a->unit, b->unit, sizeof(a->unit)) == 0
-           && memcmp(a->rest, b->rest, sizeof(a->rest)) == 0
-           && memcmp(a->now, b->now, sizeof(a->now)) == 0;
-}
-
 /** @brief The servo of a family's programmer.
- *  @param fam servo_limrun_family_t  @param r receives it
- *  @return false without one */
-static bool read_of(uint8_t fam, servo_orig_read_t *r)
+ *  @param fam servo_limrun_family_t  @param id its label's id
+ *  @param r receives it  @return false without one */
+static bool read_of(uint8_t fam, const char *id, servo_orig_read_t *r)
 {
-    return fam == SERVO_LIMRUN_FAM_KST ? kst_read(r) : hitec_read(r);
-}
-
-/** @brief What a write from the page under way is to leave.
- *  @param kst the KST page's programmer, else the Hitec one
- *  @param to receives the four fields  @return false without one */
-static bool page_writes(bool kst, uint16_t to[SERVO_ORIG_FIELDS])
-{
-    if (kst) {
-        const kst_image_t *img = kst_prog_write_target(kst_panel_model());
-        if (img != NULL) {
-            kst_fields(img, to);
-        }
-        return img != NULL;
-    }
-    hitec_run_servo_t h;
-    if (!hitec_prog_run_target(hitec_panel_model(), &h)) {
+    memset(r, 0, sizeof(*r));
+    if (!(fam == SERVO_LIMRUN_FAM_KST ? kst_read(r) : hitec_read(r))) {
         return false;
     }
-    memset(to, 0, sizeof(to[0]) * SERVO_ORIG_FIELDS);
-    to[SERVO_ORIG_F_LEFT]  = h.value[0];
-    to[SERVO_ORIG_F_RIGHT] = h.value[1];
+    (void)snprintf(r->who.id, sizeof(r->who.id), "%s", id);
     return true;
 }
 
-/** @brief KST's RESTORE writes the originals of the servo's record.  Without
- *         one, and with two that fit, it has nothing to write: the picture of
- *         a servo before would go into this one. */
-static void to_programmer(void)
-{
-    const servo_orig_t *o = servo_orig_of(&keep.list);
-    if (o != NULL && o->family == SERVO_LIMRUN_FAM_KST) {
-        kst_prog_run_original(kst_panel_model(), o->value);
-    } else {
-        kst_prog_run_original(kst_panel_model(), NULL);
-    }
-}
-
-/* ------------------------------------------------------- the two that fit */
-
-/** @brief An end as the servo's page shows it: a Hitec D series one as its
- *         register, NEUTRAL and the travel (hitec_read()'s rest).
+/** @brief What a record's end is on the servo's page: a Hitec D series one
+ *         as its register, NEUTRAL and the travel.
  *  @param o the record  @param g the end  @return it */
 static unsigned shown(const servo_orig_t *o, uint8_t g)
 {
-    if (o->family == SERVO_LIMRUN_FAM_KST) {
+    if (o->who.family != SERVO_LIMRUN_FAM_HITEC_D) {
         return o->value[g];
     }
-    const hitec_run_servo_t h = {
-        .series = o->family == SERVO_LIMRUN_FAM_HITEC_D
-                      ? (uint8_t)HITEC_D : (uint8_t)HITEC_CLASSIC,
-        .mid = (uint16_t)(o->rest[1] | ((unsigned)o->rest[2] << 8u)),
-    };
+    const hitec_run_servo_t h = { .series = (uint8_t)HITEC_D,
+                                  .mid = o->who.mid };
     return (unsigned)hitec_run_to_reg(&h, g, o->value[g]);
 }
 
-/** @brief A record as a person finds it: its file, or its two ends, on a KST
- *         servo with PULSE LOWER and UPPER in whole us.
+/** @brief A record's values, on a KST servo with PULSE LOWER and UPPER in
+ *         whole us.
+ *  @param o the record  @param b where they go  @param n its size */
+static void values_of(const servo_orig_t *o, char *b, size_t n)
+{
+    int32_t lo = 0, hi = 0;
+    /* An end has five digits at most and a pulse four: the remainder tells
+     * the compiler. */
+    const unsigned l = shown(o, SERVO_ORIG_F_LEFT) % 100000u;
+    const unsigned r = shown(o, SERVO_ORIG_F_RIGHT) % 100000u;
+    if (o->who.family == SERVO_LIMRUN_FAM_KST
+        && kst_field_display(KST_F_PULSE_LOWER, o->value[SERVO_ORIG_F_LOWER],
+                             &lo)
+        && kst_field_display(KST_F_PULSE_UPPER, o->value[SERVO_ORIG_F_UPPER],
+                             &hi)) {
+        (void)snprintf(b, n, "%u/%u %u-%uus", l, r,
+                       (((unsigned)lo + 5u) / 10u) % 10000u,
+                       (((unsigned)hi + 5u) / 10u) % 10000u);
+    } else {
+        (void)snprintf(b, n, "%u/%u", l, r);
+    }
+}
+
+/** @brief A record by its name, the one the card, the report, a batch and
+ *         the pages use: its file, or its values.
  *  @param o the record  @param b where it goes  @param n its size */
 static void name_of(const servo_orig_t *o, char *b, size_t n)
 {
     if (o->file[0] != '\0') {
         (void)snprintf(b, n, "%s", o->file);
-        return;
-    }
-    const unsigned left = shown(o, SERVO_ORIG_F_LEFT);
-    const unsigned right = shown(o, SERVO_ORIG_F_RIGHT);
-    int32_t lo = 0, hi = 0;
-    if (o->family == SERVO_LIMRUN_FAM_KST
-        && kst_field_display(KST_F_PULSE_LOWER, o->value[SERVO_ORIG_F_LOWER],
-                             &lo)
-        && kst_field_display(KST_F_PULSE_UPPER, o->value[SERVO_ORIG_F_UPPER],
-                             &hi)) {
-        /* An end has three digits and a pulse four: the registers hold no
-         * more, and the remainder tells the compiler. */
-        (void)snprintf(b, n, "%u/%u %u-%uus", left % 1000u, right % 1000u,
-                       (((unsigned)lo + 5u) / 10u) % 10000u,
-                       (((unsigned)hi + 5u) / 10u) % 10000u);
     } else {
-        (void)snprintf(b, n, "%u/%u", left, right);
-    }
-}
-
-/** @brief The names of the two that fit the servo just read, or none.
- *  @return whether two do */
-static bool two_noted(void)
-{
-    const servo_orig_t *o[2] = { NULL, NULL };
-    const bool two = servo_orig_conflict(&keep.list, &o[0], &o[1]);
-    for (unsigned i = 0u; i < 2u; ++i) {
-        keep.two[i][0] = '\0';
-        if (two) {
-            name_of(o[i], keep.two[i], sizeof(keep.two[i]));
-        }
-    }
-    keep.two_files = two && o[0]->file[0] != '\0' && o[1]->file[0] != '\0';
-    return two;
-}
-
-bool servo_orig_keep_two(char *buf, size_t n)
-{
-    if (keep.two[0][0] == '\0') {
-        return false;
-    }
-    if (keep.two_files) {
-        (void)snprintf(buf, n, TR(SOR_TWO), keep.two[0], keep.two[1]);
-    } else {
-        (void)snprintf(buf, n, TR(SOR_TWO_VAL), keep.two[0], keep.two[1]);
-    }
-    return true;
-}
-
-void servo_orig_keep_how(char *buf, size_t n, bool kst)
-{
-    const char *page = kst ? TR(SVH_KST) : TR(SVH_HITEC);
-    if (keep.two_files) {
-        (void)snprintf(buf, n, TR(SOR_TWO_HOW), page);
-    } else {
-        (void)snprintf(buf, n, TR(SOR_TWO_SET), page);
+        values_of(o, b, n);
     }
 }
 
@@ -329,41 +237,48 @@ void servo_orig_keep_how(char *buf, size_t n, bool kst)
 
 void servo_orig_keep_begin(void)
 {
-    servo_orig_leave(&keep.list);
     keep.followed = false;
-    keep.writes = false;
-    keep.doubt = false;
+    keep.pick = 0u;
+    memset(&keep.last, 0, sizeof(keep.last));
     _Static_assert(SERVO_ID_SIZE == SERVO_ORIG_ID, "an id fits");
-    (void)snprintf(keep.id, sizeof(keep.id), "%s", servo_active_id());
+    (void)snprintf(keep.id, sizeof(keep.id), "%s", label_id());
+}
+
+/** @brief The record of the run's servo: the one the run writes, or the
+ *         servo's own.  @return it; NULL for none */
+static const servo_orig_t *of_the_run(void)
+{
+    const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.list.run);
+    return o != NULL ? o : servo_orig_of(&keep.list, &keep.last.who);
 }
 
 bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv)
 {
     sv->base[0] = sv->base[1] = 0u;
-    sv->base_backup[0] = '\0';
-    sv->two_fit = false;
-    if (!read_of(fam, &keep.last)) {
+    sv->wide[0] = sv->wide[1] = 0u;
+    sv->record[0] = '\0';
+    if (!read_of(fam, keep.id, &keep.last)) {
         return false;
     }
-    servo_orig_leave(&keep.list);
-    servo_orig_read(&keep.list, &keep.last);
-    to_memory();
-    sv->two_fit = two_noted();
-    const servo_orig_t *o = servo_orig_of(&keep.list);
+    servo_orig_wide(&keep.list, &keep.last, sv->wide);
+    const servo_orig_t *o = of_the_run();
     if (o == NULL) {
         return true;
+    }
+    name_of(o, sv->record, sizeof(sv->record));
+    if (o->who.mid != keep.last.who.mid || o->who.cw != keep.last.who.cw) {
+        return true;        /* its ends count from another NEUTRAL */
     }
     for (unsigned g = 0u; g < 2u; ++g) {
         sv->base[g]      = o->value[g];
         sv->base_side[g] = o->side[g];
     }
-    (void)snprintf(sv->base_backup, sizeof(sv->base_backup), "%s", o->file);
     return true;
 }
 
 void servo_orig_keep_landed(uint8_t fam)
 {
-    if (read_of(fam, &keep.last)) {
+    if (read_of(fam, keep.id, &keep.last)) {
         servo_orig_landed(&keep.list, keep.last.now);
         to_memory();
     }
@@ -372,7 +287,7 @@ void servo_orig_keep_landed(uint8_t fam)
 bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses)
 {
     uint16_t want[SERVO_ORIG_FIELDS];
-    if (!read_of(fam, &keep.last)) {
+    if (!read_of(fam, keep.id, &keep.last)) {
         return false;
     }
     memcpy(want, keep.last.now, sizeof(want));
@@ -385,43 +300,39 @@ bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses)
             return false;
         }
     }
-    if (!servo_orig_write(&keep.list, &keep.last, want)) {
-        return false;
-    }
-    servo_orig_label(&keep.list, keep.id);
+    const time_t now = time(NULL);
+    servo_orig_write(&keep.list, &keep.last, want,
+                     wall_valid((int64_t)now) ? (uint32_t)now : 0u);
     to_memory();
     return true;
-}
-
-void servo_orig_keep_sent(void)
-{
-    to_programmer();
 }
 
 const char *servo_orig_keep_file(const char *name)
 {
     servo_orig_file(&keep.list, name);
     to_memory();
-    const servo_orig_t *o = servo_orig_of(&keep.list);
-    return keep.list.run && !keep.list.opened && o != NULL ? o->file : name;
+    const servo_orig_t *o = of_the_run();
+    return keep.list.run != 0u && !keep.list.opened && o != NULL ? o->file
+                                                                 : name;
+}
+
+void servo_orig_keep_name(char *buf, size_t n)
+{
+    const servo_orig_t *o = of_the_run();
+    buf[0] = '\0';
+    if (o != NULL) {
+        name_of(o, buf, n);
+    }
 }
 
 bool servo_orig_keep_held(servo_orig_t *out)
 {
-    const servo_orig_t *o = servo_orig_of(&keep.list);
-    if (o == NULL) {
-        o = servo_orig_doubted(&keep.list);
-    }
+    const servo_orig_t *o = of_the_run();
     if (o == NULL) {
         return false;
     }
     *out = *o;
     return true;
-}
-
-bool servo_orig_keep_doubt(void)
-{
-    return keep.doubt;
 }
 
 bool servo_run_put_back(const char *id, const uint16_t value[2])
@@ -431,13 +342,44 @@ bool servo_run_put_back(const char *id, const uint16_t value[2])
 
 void servo_orig_keep_end(bool passed, bool open, const int8_t side[2])
 {
-    servo_orig_label(&keep.list, keep.id);
-    keep.doubt = servo_orig_doubted(&keep.list) != NULL;
-    servo_orig_end(&keep.list, passed, open, side);
+    servo_orig_end(&keep.list, &keep.last.who, passed, open, side);
     to_memory();
 }
 
 /* ---------------------------------------------------- a person's sessions */
+
+/** @brief KST's RESTORE writes the record picked, else the servo's own.
+ *         Without one it has nothing to write: the picture of a servo before
+ *         would go into this one. */
+static void to_programmer(void)
+{
+    const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.pick);
+    if (o == NULL) {
+        o = servo_orig_of(&keep.list, &keep.last.who);
+    }
+    kst_prog_run_original(kst_panel_model(),
+                          o != NULL && o->who.family == SERVO_LIMRUN_FAM_KST
+                              ? o->value : NULL);
+}
+
+/** @brief Whether the servo read holds the values of a record.
+ *  @param o the record  @return true then */
+static bool holds(const servo_orig_t *o)
+{
+    const servo_orig_read_t *r = &keep.last;
+    if (o->who.family == SERVO_LIMRUN_FAM_KST) {
+        return memcmp(r->now, o->value, sizeof(r->now)) == 0;
+    }
+    for (uint8_t g = 0u; g < 2u; ++g) {
+        servo_orig_t is = { .who = r->who };
+        is.value[g] = r->now[g];
+        const unsigned a = shown(&is, g), b = shown(o, g);
+        if ((a > b ? a - b : b - a) > 1u) { /* it can read one beside */
+            return false;
+        }
+    }
+    return true;
+}
 
 void servo_orig_keep_follow(void)
 {
@@ -447,48 +389,150 @@ void servo_orig_keep_follow(void)
     }
     const bool kst = kst_panel_holds_port();
     if (!kst && !hitec_panel_holds_port()) {
-        if (keep.followed) {
-            keep.followed = false;
-            keep.writes = false;
-            servo_orig_leave(&keep.list);
-        }
+        keep.followed = false;
+        keep.pick = 0u;
         return;
     }
-    uint16_t to[SERVO_ORIG_FIELDS];
-    const bool writes = page_writes(kst, to);
-    if (keep.followed && writes) {
-        if (!keep.of_run) {
-            servo_orig_sent(&keep.list, keep.last.now, to);
-            to_memory();
-        }
-        keep.writes = true;
+    if (!read_of(kst ? SERVO_LIMRUN_FAM_KST : SERVO_LIMRUN_FAM_HITEC_D,
+                 label_id(), &r)
+        || (keep.followed && memcmp(&r, &keep.last, sizeof(r)) == 0)) {
         return;
     }
-    keep.of_run = writes;       /* a stopped run's own, still on its way */
-    if (!(kst ? kst_read(&r) : hitec_read(&r))
-        || (keep.followed && !keep.writes && same_read(&r, &keep.last))) {
-        return;
-    }
-    keep.writes = false;
-    const bool first = !keep.followed;
     keep.followed = true;
     keep.last = r;
-    servo_orig_read(&keep.list, &r);
+    const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.pick);
+    if (o != NULL && holds(o)) {
+        servo_orig_restored(&keep.list, keep.pick);
+        keep.pick = 0u;
+        to_memory();
+    }
+    if (kst) {
+        to_programmer();
+    }
+}
+
+/* --------------------------------------------------- the list to pick from */
+
+/** @brief The records of the servo on a page, as the list has them.
+ *  @param kst the KST page, else the HITEC one  @param at receives their
+ *  places  @return how many; 0 without a servo read */
+static unsigned order(bool kst, uint8_t at[SERVO_ORIG_MAX])
+{
+    if (!keep.followed
+        || (keep.last.who.family == SERVO_LIMRUN_FAM_KST) != kst) {
+        return 0u;
+    }
+    return servo_orig_order(&keep.list, &keep.last, at);
+}
+
+unsigned servo_orig_keep_count(bool kst)
+{
+    uint8_t at[SERVO_ORIG_MAX];
+    return order(kst, at);
+}
+
+/** @brief An entry's second line: the label, the date and the record it is
+ *         after.  @param i its place  @param b where it goes  @param n its size
+ */
+static void line_two(unsigned i, char *b, size_t n)
+{
+    const servo_orig_t *o = &keep.list.rec[i];
+    const int after = servo_orig_after(&keep.list, i);
+    char day[32] = "", name[SERVO_ORIG_NAME] = "", who[SERVO_ORIG_ID + 2u] = "";
+    char tail[SPROG_LIST_LABEL] = "";
+    if (o->when != 0u) {
+        (void)wall_utc_text(day, sizeof(day), wall_local_s((int64_t)o->when));
+        day[10] = '\0';
+    }
+    if (after >= 0) {
+        name_of(&keep.list.rec[after], name, sizeof(name));
+        (void)snprintf(tail, sizeof(tail), TR(SOR_AFTER), name);
+    }
+    /* The label gives way: its start and its end stay. */
+    const unsigned used = (unsigned)(strlen(day) + strlen(tail)) + 2u;
+    const unsigned room = used + 8u < SPROG_LIST_CELLS
+                              ? SPROG_LIST_CELLS - used : 8u;
+    if (o->who.id[0] != '\0') {
+        ui_name_cut(o->who.id, room, who, sizeof(who));
+    }
+    (void)snprintf(b, n, "%s%s%s%s%s", who,
+                   who[0] != '\0' && day[0] != '\0' ? " " : "", day,
+                   (who[0] != '\0' || day[0] != '\0') && tail[0] != '\0'
+                       ? " " : "", tail);
+}
+
+void servo_orig_keep_list(sprog_t *f, int16_t what, bool kst, bool more)
+{
+    uint8_t at[SERVO_ORIG_MAX];
+    const unsigned n = order(kst, at);
+    const unsigned page = n > SPROG_LIST_ROWS ? SPROG_LIST_ROWS - 1u
+                                              : SPROG_LIST_ROWS;
+    keep.pick = 0u;
+    /* Behind the last one the list starts again. */
+    keep.page = more && keep.page + page < n ? (uint8_t)(keep.page + page)
+                                             : 0u;
+    sprog_list_open(f, what, TR(SOR_TITLE), false);
+    sprog_list_drops(f, TR(SOR_DROP), TX_HOLD_HINT_DISMISS);
+    for (unsigned k = keep.page; k < n && k < keep.page + page; ++k) {
+        const servo_orig_t *o = &keep.list.rec[at[k]];
+        char v[SERVO_ORIG_NAME], one[SPROG_LIST_LABEL], two[SPROG_LIST_LABEL];
+        values_of(o, v, sizeof(v));
+        (void)snprintf(one, sizeof(one), "%s %s", v,
+                       o->file[0] != '\0' ? o->file : TR(SOR_NO_FILE));
+        line_two(at[k], two, sizeof(two));
+        (void)sprog_list_add(f, one, two, (int32_t)o->no);
+    }
+    if (n > page) {
+        (void)sprog_list_add(f, TR(SOR_MORE), NULL, SERVO_ORIG_LIST_MORE);
+    }
+}
+
+bool servo_orig_keep_pick(uint32_t no)
+{
+    const servo_orig_t *o =
+        no != 0u ? servo_orig_by_no(&keep.list, no)
+                 : servo_orig_of(&keep.list, &keep.last.who);
+    keep.pick = keep.followed && o != NULL ? o->no : 0u;
+    if (keep.last.who.family == SERVO_LIMRUN_FAM_KST) {
+        to_programmer();
+    }
+    return keep.pick != 0u;
+}
+
+void servo_orig_keep_unpick(void)
+{
+    (void)servo_orig_keep_pick(UINT32_MAX);
+}
+
+void servo_orig_keep_drop(uint32_t no)
+{
+    servo_orig_drop(&keep.list, no);
     to_memory();
-    to_programmer();
-    (void)two_noted();
-    char t[128];
-    const servo_orig_t *o = servo_orig_of(&keep.list);
-    if (!first) {
-        return;
+    servo_orig_keep_unpick();
+}
+
+bool servo_orig_keep_said(unsigned line, char *buf, size_t n)
+{
+    const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.pick);
+    char name[SERVO_ORIG_NAME];
+    if (o == NULL || line > 1u
+        || (line == 1u && servo_orig_own(o, &keep.last.who))) {
+        return false;
     }
-    if (servo_orig_keep_two(t, sizeof(t))) {
-        ui_router_set_notice(t);
-    } else if (o != NULL && !kst) {
-        /* The HITEC page has no RESTORE: it loads the file. */
-        char x[SERVO_ORIG_NAME];
-        name_of(o, x, sizeof(x));
-        (void)snprintf(t, sizeof(t), TR(SOR_BEFORE), x);
-        ui_router_set_notice(t);
+    if (line == 0u) {
+        name_of(o, name, sizeof(name));
+        (void)snprintf(buf, n, TR(SOR_FROM), name);
+    } else {
+        (void)snprintf(buf, n, "%s", TR(SOR_NOT_SURE));
     }
+    return true;
+}
+
+bool servo_orig_keep_ends(uint16_t reg[2])
+{
+    const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.pick);
+    for (uint8_t g = 0u; o != NULL && g < 2u; ++g) {
+        reg[g] = (uint16_t)shown(o, g);
+    }
+    return o != NULL;
 }

@@ -169,6 +169,9 @@ static void act(sprog_result_t r)
     case SPROG_R_LIST:
         hpn_choice_done((int)r.value);
         break;
+    case SPROG_R_LIST_DROP:
+        hpn_record_drop((int)r.value);
+        break;
     case SPROG_R_NAME:
         hpn_name_done(hp.f.name);
         break;

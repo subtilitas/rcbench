@@ -11,6 +11,9 @@
  * loses the record; the backup file on the card is left then, and without a
  * card nothing.
  *
+ * It also gives RESTORE of the KST and the HITEC page its list: the records
+ * of the servo's model, for a person to pick one.  The panel picks none.
+ *
  * All of it runs on the frame task.
  *
  * SPDX-License-Identifier: MIT
@@ -22,6 +25,7 @@
 #include <stdint.h>
 
 #include "servo_orig.h"
+#include "sprog.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -56,6 +60,42 @@ void servo_orig_keep_sync(void (*sync)(const uint8_t *p, size_t n));
  */
 void servo_orig_keep_frame(bool may, uint32_t now_ms,
                            bool (*store)(const uint8_t *buf, size_t n));
+
+/** @brief Bytes of a record's name: its file, or its values. */
+#define SERVO_ORIG_NAME 28u
+/** @brief The list's entry that shows the next records. */
+#define SERVO_ORIG_LIST_MORE (-1)
+
+/** @brief The records that RESTORE's list has for the servo read.
+ *  @param kst the KST page, else the HITEC one
+ *  @return how many; 0 without a servo read */
+unsigned servo_orig_keep_count(bool kst);
+/** @brief Opens the list: an entry a record, its number the value, and
+ *         SERVO_ORIG_LIST_MORE where they are more than fit.
+ *  @param f    the page's frame
+ *  @param what the page's code of the list
+ *  @param kst  the KST page, else the HITEC one
+ *  @param more the next ones, else from the first */
+void servo_orig_keep_list(sprog_t *f, int16_t what, bool kst, bool more);
+/** @brief A person picks a record to write back; it closes once the servo
+ *         reads its values.  KST's RESTORE writes it.
+ *  @param no its number; 0 for the servo's own
+ *  @return false for none */
+bool servo_orig_keep_pick(uint32_t no);
+/** @brief The pick is taken back. */
+void servo_orig_keep_unpick(void);
+/** @brief DISMISS: a record goes, its file stays on the card.
+ *  @param no its number */
+void servo_orig_keep_drop(uint32_t no);
+/** @brief What the page says of the record picked, before the hold: the
+ *         record by its name, and where neither number nor label tells it,
+ *         that it may be another servo's.
+ *  @param line 0 or 1  @param buf receives it  @param n its size
+ *  @return false for a line there is not */
+bool servo_orig_keep_said(unsigned line, char *buf, size_t n);
+/** @brief The two ends of the record picked, as a Hitec servo's registers.
+ *  @param reg receives them  @return false for none */
+bool servo_orig_keep_ends(uint16_t reg[2]);
 
 /** @brief From a flash write that failed to the next try, ms. */
 #define SERVO_ORIG_RETRY_MS 10000u

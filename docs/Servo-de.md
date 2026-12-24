@@ -633,10 +633,9 @@ Was anders ist:
   Endpoints sich nicht ändern lassen, beendet den Lauf als NICHT BESTANDEN
   mit `kein Hitec-Servo ausgelesen`.
 - Die Backup-Datei HITEC001 bis HITEC999 wird vor dem ersten Schreiben
-  des Laufs gespeichert. Lade sie zum Zurückspielen unter DATEIEN der
-  Hitec-Servoprogrammierung und schreibe sie mit n WERTE SCHREIBEN. Das
-  Die linke Karte nennt sie, `HITEC001 IN DATEIEN LADEN`, oder `KEINE BACKUP-DATEI`, wenn keine gespeichert ist: ohne Karte, oder der Lauf
-  endete, bevor die Sitzung des ersten Schreibens eine speicherte.
+  des Laufs gespeichert. Nach einem NICHT BESTANDEN, das geschrieben hat, bringt ZURÜCKSPIELEN
+  auf der Seite HITEC beide Endpunkte zurück. Die linke Karte nennt den Eintrag,
+  `VORHER: HITEC001`, oder ohne Datei seine beiden Werte, `VORHER: 3351/13003`.
 - Der Bericht nennt die Register, `LEFT END (0xB2): 4841 vorher, 2341
   nachher`, das Servo als `Hitec D SERIES, DIRECTION CW` und die Pulse als
   Pulsmodell.
@@ -712,8 +711,8 @@ fährt das Servo mit der Rampe auf PULS MITTE zurück, schaltet den Prüfstand
 auf SAFE und lässt die Versorgung an.
 
 Die zuletzt geschriebenen Werte bleiben im Servo. Ein Lauf, der schrieb und
-nicht bestand, zeigt auf der linken Karte `ZURÜCKSPIELEN IN KST`, an
-einem Hitec-Servo `HITEC001 IN DATEIEN LADEN` ([Hitec-Servos](#hitec-servos)). Ein
+nicht bestand, zeigt auf der linken Karte `VORHER: KST001` und `ZURÜCKSPIELEN IN KST`, an
+einem Hitec-Servo `ZURÜCKSPIELEN IN HITEC`. Ein
 Schreiben, das nach dem Senden scheitert, ohne Antwort oder mit einer
 Antwort, die der Programmierer nicht annimmt, gilt als geschrieben: ein Teil
 davon kann angekommen sein. Ebenso ein Schreiben, das dem Programmierer
@@ -721,11 +720,8 @@ davon kann angekommen sein. Ebenso ein Schreiben, das dem Programmierer
 STOP in seiner Sitzung; die Zeile `Backup:` nennt dann die Datei, die diese
 Sitzung davor gespeichert hat. Ein Schreiben, das der Programmierer vor dem
 Senden ablehnt, gilt als keines.
-ZURÜCKSPIELEN im Programmierer bietet nach VERBINDEN und ALLES AUSLESEN `Werte vor dem Endlagenlauf.` an: das Servo, wie die erste Sitzung des Laufs es las,
-zurückgeschrieben als gewöhnliches Schreiben von LEFT ANGLE, RIGHT ANGLE,
-PULSE LOWER und PULSE UPPER. Das Angebot steht, solange das gelesene Servo
-sich darin in diesen vier Feldern und in keinem anderen unterscheidet. Nach mehreren
-fehlgeschlagenen Läufen ist es das Servo vor dem ersten davon
+ZURÜCKSPIELEN im Programmierer gibt nach VERBINDEN und ALLES AUSLESEN die Werte vor dem Lauf zurück,
+als gewöhnliches Schreiben von LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE UPPER
 ([Die Werte vor einem fehlgeschlagenen Lauf](#die-werte-vor-einem-fehlgeschlagenen-lauf)).
 Eine Sitzung nach dem Lauf ist unabhängig davon; ihr erstes Schreiben
 legt eine eigene Backup-Datei an.
@@ -735,69 +731,41 @@ legt eine eigene Backup-Datei an.
 
 ### Die Werte vor einem fehlgeschlagenen Lauf
 
-LIMIT RUN mit SEARCH+PROG und RUDDER AUTO führen ab ihrem ersten Schreiben einen Eintrag
-für das Servo: seine beiden Endregister, bei KST und Chaservo auch PULSE LOWER und PULSE
-UPPER, wie sie vor diesem Schreiben waren, und die Backup-Datei, die sie hält.
-ZURÜCKSPIELEN, die für ein Hitec-Servo genannte Datei und die 25% von LIMIT RUN verwenden
-den Eintrag.
+LIMIT RUN mit SEARCH+PROG und RUDDER AUTO führen einen Eintrag für jeden Lauf, der schrieb und
+nicht bestand: die beiden Endregister, wie der Lauf sie las, bei KST und Chaservo auch PULSE LOWER
+und PULSE UPPER, die Backup-Datei, das Datum und das Label des Servos. Karte und Bericht des Laufs
+nennen den Eintrag mit seiner Datei, `VORHER: KST001`, oder ohne Karte mit seinen Werten,
+`VORHER: 150/150 900-2100us`.
 
-| Was geschieht | Der Eintrag |
+**Mit Label.** Gib dem Servo ein [Label](#gelabelte-servos-ablage) und scanne oder wähle es vor dem Lauf.
+ZURÜCKSPIELEN auf der Seite KST oder HITEC bietet dann die Werte an, die dieses Servo vor seinem
+ersten fehlgeschlagenen Lauf hatte. Ein BESTANDEN mit dem Label oder ZURÜCKSPIELEN schließt den Eintrag.
+
+**Ohne Label.** Das Panel kann zwei Servos eines Modells nicht unterscheiden. Es zeigt deshalb eine
+Liste, und ein Mensch wählt aus: ZURÜCKSPIELEN, `Werte vor einem Fehllauf (4).`. Vergleiche Werte und
+Datei mit dem Bericht des Laufs. Die Seite eines Eintrags nennt die alten und die neuen
+Werte und schreibt nichts vor dem Halten über 2s.
+
+![Die Liste von ZURÜCKSPIELEN ohne Label](img/de/servo-limrun-records.png)
+![Einer davon, vor dem Halten](img/de/servo-limrun-record.png)
+
+| In der Liste | Bedeutung |
 | --- | --- |
-| ein weiterer Lauf an dem Servo endet als NICHT BESTANDEN oder ABGEBROCHEN | behält die ersten Werte und die erste Datei |
-| ein Lauf besteht | wird geschlossen; ohne Seriennummer nur, wenn der Lauf die Label-ID des Laufs hat, der ihn anlegte, oder ihn selbst anlegte |
-| das Servo wird wieder mit den Werten gelesen, nach ZURÜCKSPIELEN, nach dem Laden und Schreiben einer Datei oder nach dem Setzen von Hand | wird geschlossen |
-| jemand setzt einen der Werte auf der Seite KST oder HITEC auf etwas anderes | dieser Wert gilt als der eigene des Servos; die anderen bleiben, bis kein Wert eines Laufs übrig ist |
-| das Panel startet neu | bleibt |
-| ein neuntes Servo | ersetzt einen Eintrag, dessen Schreiben nicht als angekommen gelesen wurde und dessen Servo mit den eigenen Werten gelesen wurde, sonst den ältesten; die Datei bleibt auf der Karte |
+| Reihenfolge | der neueste zuerst; ein Eintrag, der als einziger zu den Werten des Servos passt, wie sein Lauf sie sendete oder zuletzt sah, steht oben |
+| `KEINE DATEI` | der Lauf hat keine Backup-Datei gespeichert: keine Karte |
+| `NACH KST001` | der Lauf begann mit dem, was der fehlgeschlagene Lauf KST001 hinterließ. Der Eintrag von KST001 steht darüber und hat die Werte von vor beiden |
+| die ID eines Labels | der Eintrag eines Servos mit diesem Label. Für ein anderes Servo steht er nie oben |
+| VERWERFEN, 2s halten | entfernt den Eintrag. Die Datei bleibt auf der Karte |
 
-Bis zu 8 Servos haben einen Eintrag. Das Panel erkennt ein Servo an seinem Hersteller,
-seiner Seriennummer und den Einstellungen, die ein Lauf nicht schreibt. Eine Seriennummer
-hat nur ein klassisches Hitec-Servo. Ein anderes Servo mit demselben Modell und denselben
-Einstellungen wird an seinen Werten unterschieden: es muss alle vier Werte so haben, wie der
-fehlgeschlagene Lauf sie hinterließ, oder wie ein abgebrochenes Schreiben sie hinterlassen kann. Ein solcher Eintrag
-wird nur in einer Sitzung geschlossen, die zuerst einen solchen Wert las. Ein zweites Servo mit
-Werkswerten schließt deshalb nichts. Ändert sich NEUTRAL oder DIRECTION eines Hitec-Servos,
-passt sein Eintrag nicht.
+Ein klassisches Hitec-Servo nennt eine Seriennummer; sie zählt wie ein Label. Ein Eintrag wird
+geschlossen durch sein ZURÜCKSPIELEN, durch ein BESTANDEN eines Laufs mit derselben Seriennummer oder
+demselben Label, durch VERWERFEN, oder als ältester, wenn ein neunter Lauf nicht besteht. Von Hand
+gesetzte Werte, eine unter DATEIEN geladene Datei und ein BESTANDEN ohne Label schließen nichts. Das
+Panel behält bis zu 8 Einträge.
 
-Ein Servo ohne Seriennummer kann beim VERBINDEN andere Werte haben: ein
-anderes Servo des Modells, oder dasselbe nach einer Änderung an einem anderen Programmierer. Das
-Panel bietet dann nichts an und lässt den Eintrag, wie er ist. Ist es das Servo des
-fehlgeschlagenen Laufs, lade seine eigene Datei unter DATEIEN auf der Seite KST oder HITEC und
-schreibe sie. Es ist die Datei, die die Karte des ersten fehlgeschlagenen Laufs nannte, zum Beispiel `KST001`.
-
-Ein weiterer Lauf an einem solchen Servo, der fehlschlägt, würde einen Wert des ersten fehlgeschlagenen
-Laufs für den eigenen halten. Das Panel erkennt einen solchen Wert. Es bietet dann kein ZURÜCKSPIELEN an, und die Karte sagt
-`ERSTE DATEI DES SERVOS LADEN`. Der Bericht des Laufs nennt dort trotzdem ZURÜCKSPIELEN.
-
-Besteht an einem Servo ohne Seriennummer ein Lauf ohne Label-ID oder mit einer anderen, bleibt der Eintrag, wie er
-vor diesem Lauf war: das Panel kann nicht erkennen, ob es das Servo des fehlgeschlagenen Laufs ist. Das
-Servo, das bestanden hat, hat kein ZURÜCKSPIELEN. Ein anderes auf den Werten des fehlgeschlagenen Laufs behält seines.
-
-Zwei Servos eines Modells auf denselben vier Werten sind nicht zu unterscheiden. Dem zweiten werden
-die Werte des ersten angeboten. ZURÜCKSPIELEN zeigt die Werte und die Datei, bevor es schreibt.
-
-Ein abgebrochenes Schreiben, durch ein abgezogenes Servo oder einen Neustart, kann einen Wert
-hinterlassen, den niemand gesetzt hat. PULSE LOWER und PULSE UPPER eines KST-Servos belegen je zwei
-Register: 900us und 2100us auf dem Weg zu 1000us und 2000us können als 900us und 1895us gelesen
-werden. Der Eintrag zählt jede solche Mischung als Wert des Laufs, und ZURÜCKSPIELEN gibt die ursprünglichen
-Werte zurück. Auch ein abgebrochenes ZURÜCKSPIELEN wird so wiedergefunden. An einem Hitec-Servo zählt auch ein Wert, der einen Schritt neben dem gesendeten liegt. Nach
-einem abgebrochenen Schreiben an ein Servo mit Seriennummer zählt beim nächsten VERBINDEN jeder Wert
-als Wert des Laufs, auch einer, der dazwischen an einem anderen Programmierer gesetzt wurde.
-
-Zwei Servos eines Modells können nach ihren fehlgeschlagenen Läufen auf denselben Werten
-stehen und davor verschiedene gehabt haben. Das Panel kann dann nicht erkennen,
-welches angeschlossen ist. ZURÜCKSPIELEN bietet keine Werte an. Ein Lauf, der schreiben würde,
-endet beim ersten Lesen als NICHT BESTANDEN, `zwei fehlgeschlagene Läufe passen`, Grund 324,
-und nennt beide Dateien: `EIGENE WERTE SCHREIBEN: KST001 ODER KST002`. Lade
-die eigene Datei des Servos unter DATEIEN auf der Seite KST oder HITEC und schreibe sie, damit alle Werte zurück
-sind, bei einem KST-Servo auch die Pulse. Die
-Dateien unterscheiden sich in ihrer Nummer und auf dem Bildschirm DATEIEN in ihrem Datum. Der Eintrag dieses Servos wird geschlossen,
-der andere bleibt, und der Lauf startet wieder. Ohne Datei nennt die Zeile die beiden
-Enden und bei einem KST-Servo die Pulse: `SEINE WERTE: 150/150 900-2100us ODER 150/150 1000-2000us`.
-Stelle alle auf der Seite ein und schreibe sie.
-
-Die Seite HITEC hat kein ZURÜCKSPIELEN. Nach VERBINDEN an einem Servo mit einem Eintrag nennt
-das Band die Datei: `EIN FEHLLAUF HAT DIESES SERVO GEÄNDERT. WERTE DAVOR: HITEC001`.
+Ein neuer Lauf wird bei offenen Einträgen nicht abgelehnt. Die 25% von LIMIT RUN zählen von den Werten
+vor dem ersten fehlgeschlagenen Lauf: beim eigenen Eintrag des Servos von dessen Werten, ohne Label von
+den weitesten Werten der Einträge, die zum Servo passen.
 
 Der Eintrag geht vor jedem Schreiben an das Servo in den Speicher des Panels. Dieser Speicher
 übersteht einen Neustart, auch einen durch den Watchdog, keinen Stromausfall. Das Flash des Panels bekommt einen geänderten Eintrag nach dem Lauf, wenn
@@ -2324,8 +2292,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   und danach, oder `NICHT BESTANDEN: Grund`; das Servo, das der Lauf
   programmiert, `SERVO KST/CHASERVO` oder `SERVO HITEC D-SERIE`, während
   er läuft und vor dem ersten Lauf; danach die Datei des Berichts, oder
-  `ZURÜCKSPIELEN IN KST` (an einem Hitec-Servo `HITEC001 IN DATEIEN
-  LADEN`) nach einem NICHT BESTANDEN oder einem Abbruch, der geschrieben
+  `ZURÜCKSPIELEN: KST001` nach einem NICHT BESTANDEN oder einem Abbruch, der geschrieben
   hat oder ein Schreiben unterwegs abbrach, das angekommen sein kann,
   danach PULS MIN und MAX des Prüfstands, wo der Lauf sie geweitet hat; die
   Enden der Endlagensuche ab ihrem Beginn, `UNTERES ENDE 995us, OBERES
@@ -2673,9 +2640,8 @@ angefragt ist).
   Prüfstand in SAFE und den Versorgungen aus (siehe Schutz). Nach einem
   Lauf mit NICHT BESTANDEN oder ABGEBROCHEN, der einen Wert geändert hat,
   nennt die dritte Zeile der AUTO-Box, wie die Werte vor dem Lauf
-  zurückkommen: `ZURÜCKSPIELEN IN KST` bei KST/Chaservo, `HITEC001 IN
-  DATEIEN LADEN` mit dem Namen der Backup-Datei bei Hitec, `KEINE
-  BACKUP-DATEI`, wo keine gespeichert wurde. Der Lauf schreibt selbst
+  zurückkommen: `ZURÜCKSPIELEN: KST001` mit dem Namen der Backup-Datei, oder ohne
+  Datei die Werte, `ZURÜCKSPIELEN: 150/150 900-2100us`. Der Lauf schreibt selbst
   keinen Wert zurück. Die Zeile nennt wieder den Bericht, sobald ein
   späteres Lesen oder Schreiben auf der KST- oder HITEC-Seite die Werte vor
   dem Lauf zeigt oder Werte, die der Lauf nicht hinterlassen hat; ein
@@ -2708,12 +2674,9 @@ findet, fordert zuerst ein LEAVE an, damit der Port zurückkommt, und
 schaltet die Versorgung aus, sobald das LEAVE vorbei ist. Während des
 Laufs zeigt die Zeile ARM ARMED, oder SAFE, solange eine Sitzung des
 Programmierers den Prüfstand SAFE hält.
-Die zuletzt geschriebenen Werte bleiben im Servo. Bei KST/Chaservo
-bietet ZURÜCKSPIELEN auf der Programmierseite die Werte vor dem Lauf an, nach mehreren
-fehlgeschlagenen Läufen die vor dem ersten
+Die zuletzt geschriebenen Werte bleiben im Servo. ZURÜCKSPIELEN auf der Seite KST oder
+HITEC bringt die Werte vor dem Lauf zurück
 ([Die Werte vor einem fehlgeschlagenen Lauf](#die-werte-vor-einem-fehlgeschlagenen-lauf)).
-Bei Hitec lädst du die Backup-Datei unter DATEIEN der
-Hitec-Servoprogrammierung und schreibst sie mit n WERTE SCHREIBEN.
 
 ### Ergebnisse
 
@@ -4159,7 +4122,6 @@ Namen sind die von `servo_run_code_t`.
 | 321 | `SERVO_RUN_C_AT_CENTER` | ein Ende höchstens 30us neben der Mitte: der Strom steigt daneben |
 | 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 25% des Weges seiner Seite |
 | 323 | `SERVO_RUN_C_ROOM` | RUDER AUTO in der Serie eines Modells: das gelesene Servo dreht das Ruder zu nahe an die Senkrechte für das Winkelmodul; nichts geschrieben |
-| 324 | `SERVO_RUN_C_TWO_FIT` | die Einträge zweier Servos passen, mit verschiedenen Werten vor ihren fehlgeschlagenen Läufen: nichts geschrieben ([Die Werte vor einem fehlgeschlagenen Lauf](#die-werte-vor-einem-fehlgeschlagenen-lauf)) |
 | 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
 | 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |

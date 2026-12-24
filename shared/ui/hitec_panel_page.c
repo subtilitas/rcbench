@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "hitec_move.h"
+#include "hitec_prog_run.h"
 #include "hitec_reg.h"
 #include "prog_node.h"
 #include "ui_text.h"
@@ -280,6 +281,40 @@ void hpn_page_restore(void)
     (void)hpn_page_fit();
 }
 
+void hpn_page_record(void)
+{
+    hitec_prog_t *p = &hp.prog;
+    char line[HITEC_PANEL_LINE];
+    uint16_t reg[2];
+    uint16_t rules = 0u;
+
+    if (!servo_orig_keep_ends(reg) || !hitec_prog_draft_ends(p, reg, &rules)) {
+        servo_orig_keep_unpick();
+        return;                         /* the edit said why not */
+    }
+    if (hitec_prog_changes(p) == 0u || hpn_write_refused()) {
+        if (hitec_prog_changes(p) == 0u) {
+            (void)hitec_prog_write(p);  /* nothing to write: says so */
+        }
+        hitec_prog_discard(p);
+        servo_orig_keep_unpick();
+        return;
+    }
+    hpn_page_open(W_RECORD, true, TR(KP_RESTORE_TITLE), TR(KP_HOLD_RESTORE),
+                  TX_HOLD_HINT_RESTORE);
+    if (servo_orig_keep_said(0u, line, sizeof(line))) {
+        hpn_page_add(HITEC_PROG_INFO, line);
+    }
+    if (servo_orig_keep_said(1u, line, sizeof(line))) {
+        hpn_page_add(HITEC_PROG_WARN, line);
+    }
+    hpn_page_values(hitec_prog_draft(p), 2);
+    hpn_page_rules(rules);
+    hpn_page_add(HITEC_PROG_INFO, TR(KP_WRITE_2));
+    hpn_page_saves();
+    (void)hpn_page_fit();
+}
+
 void hpn_page_apply(int kind, bool drop)
 {
     hitec_prog_t *p = &hp.prog;
@@ -318,6 +353,12 @@ void hpn_page_apply(int kind, bool drop)
         break;
     case W_BACKUP:
         (void)hpn_write_go((uint8_t)HITEC_PROG_WR_BACKUP);
+        break;
+    case W_RECORD:
+        if (!hpn_write_go((uint8_t)HITEC_PROG_WR_EDITS)) {
+            hitec_prog_discard(p);
+            servo_orig_keep_unpick();
+        }
         break;
     case W_MOVE:
         (void)hitec_prog_move_start(p);

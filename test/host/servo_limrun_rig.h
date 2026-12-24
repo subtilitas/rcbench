@@ -80,7 +80,6 @@ typedef struct {
     unsigned refuse_write;       /* this write op (1-based) is refused    */
     unsigned lose_write;         /* this one does not land                */
     bool not_kst, prog_silent, leave_fails;
-    bool two_fit;               /* the records of two servos fit it */
     unsigned leave_fail_at;      /* this LEAVE (1-based) does not end well */
     uint32_t prog_ms;
     unsigned fail_at;            /* this CONNECT (1-based) ends in failure */
@@ -286,7 +285,6 @@ static inline void programmer(void)
         memset(&sv, 0, sizeof(sv));
         sv.ident = g.ident;
         sv.ok = !g.not_kst;
-        sv.two_fit = g.two_fit;
         sv.angle[0] = reg_get(KST_F_LEFT_ANGLE);
         sv.angle[1] = reg_get(KST_F_RIGHT_ANGLE);
         sv.lo_raw = g.lo_raw;

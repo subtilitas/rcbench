@@ -430,14 +430,16 @@ typedef struct {
      *         panel's memory only. */
     char     backup[16];
     servo_ident_t ident;  /**< what it tells of itself                    */
-    /** @brief The angles before a failed run whose RESTORE is still open
-     *         (servo_orig.h); 0 for none.  The 25% count on them. */
+    /** @brief The angles before a failed run on this servo whose RESTORE is
+     *         still open (servo_orig.h); 0 for none. */
     uint16_t base[2];
     int8_t   base_side[2];  /**< with base: the side each limits, -1 not
                                  known                                    */
-    char     base_backup[16]; /**< with base: the file that holds them    */
-    bool     two_fit;     /**< the records of two servos fit it, with
-                               different originals: nothing is written  */
+    /** @brief The widest angles before the failed runs that may have been on
+     *         this servo; 0 for none.  The 25% count on them. */
+    uint16_t wide[2];
+    char     record[28];  /**< the record of the values before by its name,
+                               its file or the values; "" for none      */
 } servo_limrun_servo_t;
 
 /** @brief What the caller knows each step. */
@@ -545,8 +547,6 @@ typedef enum {
     SERVO_LIMRUN_WHY_NOT_SEEN,      /**< the center run: no servo's current */
     SERVO_LIMRUN_WHY_LOADED,        /**< the center run: a current at rest of
                                          a servo blocked or loaded        */
-    SERVO_LIMRUN_WHY_TWO_FIT,       /**< servo_limrun_servo_t.two_fit: which
-                                         values are its own is not known  */
     SERVO_LIMRUN_WHY_CENTER,        /**< an end to program lies at the center:
                                          bound within 30us of it          */
     SERVO_LIMRUN_WHY_NEAR,          /**< an end to program lies under

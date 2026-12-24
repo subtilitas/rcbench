@@ -288,14 +288,11 @@ static bool held_lines(lc_lines_t *L)
         || !servo_limrun_held(r, was)) {
         return false;
     }
-    servo_run_held_t h = { .on = true,
-                           .doubt = servo_orig_keep_doubt(),
-                           .family = r->cfg.family,
+    servo_run_held_t h = { .on = true, .family = r->cfg.family,
                            .was = { was[0], was[1] },
                            .now = { r->cur[0], r->cur[1] } };
     svs_held_pulses(&h, r->pulses_landed, r->servo.pulse_dus, r->pulse_now);
-    snprintf(h.backup, sizeof(h.backup), "%s",
-             servo_limrun_restore(r) ? r->servo.backup : r->servo.base_backup);
+    snprintf(h.record, sizeof(h.record), "%s", r->servo.record);
     char b[96];
     for (int i = SERVO_RUN_HELD_VALUES; i < SERVO_RUN_HELD_RESTORE; ++i) {
         if (servo_run_held_text(&h, (servo_run_held_line_t)i, b, sizeof(b))) {
@@ -355,28 +352,16 @@ static void result_lines(lc_lines_t *L)
         add(L, UI_C_WARN, TR(SV_LIM_CUT));
     }
     const bool center = center_lines(L);
-    char two[96];
     if (held) {
         /* Said first, above. */
-    } else if (r->why == SERVO_LIMRUN_WHY_TWO_FIT
-               && servo_orig_keep_two(two, sizeof(two))) {
-        add(L, UI_C_WARN, two);
-        servo_orig_keep_how(b, sizeof(b),
-                            r->cfg.family == SERVO_LIMRUN_FAM_KST);
-        add(L, UI_C_WARN, b);
     } else if (servo_limrun_restore(r)) {
-        /* The values last written stay in the servo; the programmer puts
-         * back the ones before the run: KST's RESTORE, the Hitec
-         * programmer's backup file. */
-        if (servo_orig_keep_doubt()) {
-            snprintf(b, sizeof(b), "%s", TR(SOR_DOUBT));
-        } else if (r->cfg.family == SERVO_LIMRUN_FAM_KST) {
-            snprintf(b, sizeof(b), TR(SV_LIM_RESTORE), TR(SVH_KST));
-        } else if (r->servo.backup[0] != '\0') {
-            snprintf(b, sizeof(b), TR(SV_LIM_RESTORE_HITEC), r->servo.backup);
-        } else {
-            snprintf(b, sizeof(b), "%s", TR(SV_LIM_NO_BACKUP));
-        }
+        /* The values last written stay in the servo; RESTORE on the
+         * programmer's page puts back the ones before the run. */
+        snprintf(b, sizeof(b), TR(SV_LIM_RECORD), r->servo.record);
+        add(L, UI_C_TEXT, b);
+        snprintf(b, sizeof(b), TR(SV_LIM_RESTORE),
+                 r->cfg.family == SERVO_LIMRUN_FAM_KST ? TR(SVH_KST)
+                                                       : TR(SVH_HITEC));
         add(L, UI_C_WARN, b);
     } else if (r->why == SERVO_LIMRUN_WHY_RANGE) {
         /* The servo's pulses and the bench's range, side by side. */

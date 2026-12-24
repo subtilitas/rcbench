@@ -575,10 +575,9 @@ What differs:
 - A first CONNECT with no servo answering, or a servo whose end points do
   not edit, ends the run as FAIL with `no Hitec servo read`.
 - The backup file HITEC001 to HITEC999 is saved before the run's first
-  write; RESTORE is loading it on FILES of the Hitec programmer and writing
-  it with WRITE n VALUES. The left card names it, `LOAD HITEC001 IN FILES`, or
-  `NO BACKUP FILE` when none is saved: no card, or the run ended before
-  the first write's session saved one.
+  write. After a FAIL that wrote, RESTORE on the HITEC page brings both end points
+  back. The left card names the record, `BEFORE: HITEC001`, or without a file its two
+  values, `BEFORE: 3351/13003`.
 - The report names the registers, `LEFT END (0xB2): 4841 before, 2341
   after`, the servo as `Hitec D SERIES, DIRECTION CW`, and the pulses as
   the pulse model.
@@ -648,19 +647,16 @@ PASS returns the servo to PULSE CENTER by the ramp, switches the bench to
 SAFE and leaves the supply on.
 
 The values last written stay in the servo. A run that wrote and did not
-pass says `RESTORE IN KST` on the left card, on a Hitec servo `LOAD HITEC001
-IN FILES` ([Hitec servos](#hitec-servos)). A write that fails once sent,
+pass says `BEFORE: KST001` and `RESTORE IN KST` on the left card, on a Hitec servo
+`RESTORE IN HITEC`. A write that fails once sent,
 with no answer or an answer the programmer does not take, counts as
 written: part of it may have landed. So does a write handed to the
 programmer and not answered when the run ends, a STOP during its session
 included; the `Backup:` line then names the file that session saved
 before it. A write the programmer refuses before it is sent counts as
 none. RESTORE on the programmer, after
-CONNECT and READ ALL, offers `Settings before the limit run.`: the servo as the
-run's first session read it, written back as an ordinary write of LEFT
-ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER. It is offered while the
-servo read differs from it in those four fields and in no other. After failed runs in a
-row it is the servo before the first of them
+CONNECT and READ ALL, gives the values before the run back as an ordinary write of LEFT
+ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER
 ([The values before a failed run](#the-values-before-a-failed-run)). A session after
 the run is the operator's: its first write saves its own backup file.
 
@@ -669,65 +665,40 @@ the run is the operator's: its first write saves its own backup file.
 
 ### The values before a failed run
 
-LIMIT RUN with SEARCH+PROG and RUDDER AUTO keep a record of a servo from their first
-write on: its two end registers, on a KST or Chaservo servo also PULSE LOWER and PULSE
-UPPER, as they were before that write, and the backup file that holds them. RESTORE, the
-file named for a Hitec servo and the 25% of LIMIT RUN use the record.
+LIMIT RUN with SEARCH+PROG and RUDDER AUTO keep a record of each run that wrote and did
+not pass: the two end registers as the run read them, on a KST or Chaservo servo also
+PULSE LOWER and PULSE UPPER, the backup file, the date and the servo's label. The card and
+the report of the run name the record by its file, `BEFORE: KST001`, or without a card by its
+values, `BEFORE: 150/150 900-2100us`.
 
-| What happens | The record |
+**With a label.** Give the servo a [label](#labelled-servos-filing) and scan or pick it before the run.
+RESTORE on the KST or HITEC page then offers the values this servo had before its first failed
+run. A PASS with the label, or RESTORE, closes the record.
+
+**Without a label.** The panel cannot tell two servos of one model apart, so it offers a list
+and a person picks: RESTORE, `Values before a failed run (4).`. Compare the values and the file with
+the report of the run. The page of an entry gives the old and the new values and
+writes nothing before the 2s hold.
+
+![RESTORE's list without a label](img/servo-limrun-records.png)
+![One of them, before the hold](img/servo-limrun-record.png)
+
+| In the list | Meaning |
 | --- | --- |
-| a further run on the servo ends as FAIL or ABORTED | keeps the first values and the first file |
-| a run passes | closes; without a serial number only if the run has the label id of the run that opened it, or opened it itself |
-| the servo is read holding the values again, after RESTORE, a file loaded and written, or values set by hand | closes |
-| a person sets one of the values to something else on the KST or HITEC page | that value counts as the servo's own; the others stay until no value of a run is left |
-| the panel restarts | stays |
-| a ninth servo | takes the place of a record whose write was not seen to land and whose servo was read with its own values, else of the oldest; the file stays on the card |
+| order | the newest first; a record that alone fits the servo's values, as its run sent them or last saw them, stands on top |
+| `NO FILE` | the run saved no backup file: no card |
+| `AFTER KST001` | the run started from what the failed run KST001 had left. The entry of KST001 stands above it and has the values from before both |
+| a label's id | the record of a servo with this label. It is never first for another servo |
+| DISMISS, 2s hold | removes the entry. The file stays on the card |
 
-Up to 8 servos have a record. The panel tells a servo by its maker, its serial number
-and the settings a run does not write. Only a classic Hitec servo has a serial number.
-Another servo of the same model and settings is told apart by its values: it must hold
-all four values as the failed run left them, or as a write that was cut can have left them. Its record closes only in
-a session that read such a value first, so a second servo with factory values closes
-nothing. If NEUTRAL or DIRECTION of a Hitec servo changes, its record does not fit it.
+A classic Hitec servo tells a serial number, which counts as a label does. A record closes by
+its RESTORE, by a PASS of a run with the same serial number or label, by DISMISS, or as the
+oldest when a ninth run fails. Values set by hand, a file loaded under FILES, and a PASS
+without a label close nothing. The panel keeps up to 8 records.
 
-A servo without a serial number can hold other values when it
-is connected: another servo of the model, or the same one after a change on another programmer.
-The panel then offers nothing and leaves the record as it is. If the servo is the one with the
-failed run, load its own file under FILES on the KST or HITEC page and write it. The file is the
-one the card of the first failed run named, `KST001` for example.
-
-A further run on such a servo that fails would take a value of the first failed run for the servo's own. The
-panel recognizes such a value. It offers no RESTORE then, and the card says `LOAD THE SERVO'S FIRST FILE`.
-The run's report names RESTORE there all the same.
-
-If a run without a label id passes on a servo without a serial number, or one with another id, the record
-stays as it was before that run: the panel cannot tell whether it is the servo of the failed run. The
-servo that passed has no RESTORE. Another one at the failed run's values keeps its own.
-
-Two servos of one model that stand at the same four values cannot be told apart. The second one is offered
-the values of the first. RESTORE shows the values and the file before it writes.
-
-A write that is cut, by a servo unplugged or a restart, can leave a value that nobody set. PULSE LOWER
-and PULSE UPPER of a KST servo take two registers each: 900us and 2100us on their way to 1000us and
-2000us can read back as 900us and 1895us. The record counts every such mix as the run's, and
-RESTORE gives the originals. A RESTORE that is cut is found again the same way. On a Hitec servo a value one count beside the one sent
-counts too. After a cut write to a servo with a serial number, any value at the next CONNECT
-counts as the run's, also one set on another programmer in between.
-
-Two servos of one model can stand at the same values after their failed runs, with
-different ones before. The panel cannot tell which one is connected. RESTORE
-offers no values then. A run that would write ends at its first read as FAIL, `two
-failed runs fit this servo`, reason 324, and names both files:
-`WRITE ITS OWN VALUES BACK: KST001 OR KST002`. Load the servo's own file
-under FILES on the KST or HITEC page and write it, so that all its values are back, on a KST
-servo the pulses too. The files differ by their number, and by
-their date on the FILES screen. The record of that servo closes, the other one stays, and the run starts
-again. Without a file the line gives the two ends, and on a KST
-servo the pulses: `WRITE ITS VALUES: 150/150 900-2100us OR 150/150 1000-2000us`. Set all of them on the page
-and write them.
-
-The HITEC page has no RESTORE. After CONNECT on a servo with a record, the band names the
-file to load: `A FAILED RUN CHANGED THIS SERVO. VALUES BEFORE IT: HITEC001`.
+A new run is not refused while records are open. LIMIT RUN's 25% count from the values before the
+first failed run: of the servo's own record, or without a label from the widest values
+among the records that fit the servo.
 
 The record goes into the panel's memory before each write to the servo. That memory
 survives a restart, a reset by the watchdog included, not a power loss. The panel's flash gets a changed record after the run, when the
@@ -2197,8 +2168,7 @@ the angle node).
   `PULSES 1000-2000us: 20.0°, 20.0°`); the result, `PASS: 150>92, 150>92` with each end point's
   value before and after, or `FAIL: reason`; the servo the run programs,
   `SERVO KST/CHASERVO` or `SERVO HITEC D SERIES`, while it runs and before
-  the first run; then the report's file, or `RESTORE IN KST` (a Hitec
-  servo: `LOAD HITEC001 IN FILES`) after a FAIL or an abort that wrote, or
+  the first run; then the report's file, or `RESTORE: KST001` after a FAIL or an abort that wrote, or
   that cut off a write on its way, which may have landed, followed by the
   bench's PULSE MIN and MAX where the run widened them; the limit search's
   ends from its start on, `LOW END 995us, HIGH END FREE`: the end in us
@@ -2508,9 +2478,8 @@ ARMED is asked).
 - A FAIL ends with the servo let go, the bench SAFE and the supplies off,
   as every end (see Protections). After a FAIL or ABORTED run that changed
   a value, the third line of AUTO's box names how the values before the
-  run come back: `RESTORE IN KST` for KST/Chaservo, `LOAD HITEC001 IN
-  FILES` with the backup file's name for Hitec, `NO BACKUP FILE` where none
-  was saved. The run writes no value back by itself. The line names the
+  run come back: `RESTORE: KST001` with the backup file's name, or without a file
+  the values, `RESTORE: 150/150 900-2100us`. The run writes no value back by itself. The line names the
   report again once a later read or write on the KST or HITEC page shows
   the values before the run, or values the run did not leave; a read that
   shows the values the run left keeps it. After an end with a write's
@@ -2539,11 +2508,9 @@ Every end lets the servo go, asks SAFE and switches the supply's output
 off; a read in the first session that finds no servo asks LEAVE first, so
 the port comes back, and switches the supply off once the LEAVE is over.
 While the run runs, the ARM row reads ARMED, or SAFE while a session of
-the programmer holds the bench SAFE. The last written values remain in the servo. For KST/Chaservo, RESTORE
-on the programming page offers the values from before the run, after several failed runs
-those before the first ([The values before a failed run](#the-values-before-a-failed-run)). For Hitec,
-load the backup under FILES in the Hitec programmer and write it with
-WRITE n VALUES.
+the programmer holds the bench SAFE. The last written values remain in the servo. RESTORE on the KST or
+HITEC page brings the values from before the run back
+([The values before a failed run](#the-values-before-a-failed-run)).
 
 ### Results
 
@@ -3905,7 +3872,6 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
 | 322 | `SERVO_RUN_C_END_NEAR` | an end under 25% of its side's travel |
 | 323 | `SERVO_RUN_C_ROOM` | RUDDER AUTO in a plane's batch: the servo as read turns the surface too near upright for the angle node; nothing written |
-| 324 | `SERVO_RUN_C_TWO_FIT` | the records of two servos fit it, with different values before their failed runs: nothing written ([The values before a failed run](#the-values-before-a-failed-run)) |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

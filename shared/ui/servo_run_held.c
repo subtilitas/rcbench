@@ -39,17 +39,17 @@ bool servo_run_held_text(const servo_run_held_t *h, servo_run_held_line_t line,
                  (unsigned)h->pulse_was[1], (unsigned)h->pulse_now[0],
                  (unsigned)h->pulse_now[1]);
         return true;
+    case SERVO_RUN_HELD_RECORD:
+        if (h->record[0] == '\0') {
+            return false;
+        }
+        snprintf(buf, n, TR(SV_LIM_RECORD), h->record);
+        return true;
     default:
         break;
     }
-    if (h->doubt) {
-        snprintf(buf, n, "%s", TR(SOR_DOUBT));
-    } else if (h->family == (uint8_t)SERVO_LIMRUN_FAM_KST) {
-        snprintf(buf, n, TR(SV_LIM_HELD_RESTORE), TR(SVH_KST));
-    } else if (h->backup[0] != '\0') {
-        snprintf(buf, n, TR(SV_LIM_HELD_HITEC), h->backup);
-    } else {
-        snprintf(buf, n, "%s", TR(SV_LIM_NO_BACKUP));
-    }
+    snprintf(buf, n, TR(SV_LIM_HELD_RESTORE),
+             h->family == (uint8_t)SERVO_LIMRUN_FAM_KST ? TR(SVH_KST)
+                                                        : TR(SVH_HITEC));
     return true;
 }

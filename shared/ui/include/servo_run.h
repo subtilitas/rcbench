@@ -397,9 +397,7 @@ typedef enum {
     SERVO_RUN_C_ROOM = 323,       /**< RUDDER AUTO in a batch: the servo as read
                                        turns the surface too near upright for
                                        the angle node; nothing written    */
-    SERVO_RUN_C_TWO_FIT = 324,    /**< the records of two servos fit it, with
-                                       different values before their failed
-                                       runs: nothing written              */
+    /* 324 is not given. */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */
@@ -468,16 +466,14 @@ typedef enum {
  *         it, or than before an earlier one whose RESTORE is still open. */
 typedef struct {
     bool     on;           /**< it does: RESTORE comes before a new run     */
-    bool     doubt;        /**< one of was[] may be an earlier failed run's:
-                                they are no values to put back              */
     uint8_t  family;       /**< servo_limrun_family_t                       */
     uint16_t was[2];       /**< the two end values before                   */
     uint16_t now[2];       /**< and as they are                             */
     bool     pulses;       /**< KST: the end pulses changed too             */
     uint16_t pulse_was[2]; /**< PULSE LOWER and UPPER before, us            */
     uint16_t pulse_now[2]; /**< and as they are, us                         */
-    char     backup[16];   /**< Hitec: the file with the values before; ""
-                                for none                                    */
+    char     record[28];   /**< the record with the values before, by its
+                                name: its file, or the values               */
 } servo_run_held_t;
 
 /** @brief The end of the last run started. */
@@ -703,6 +699,7 @@ bool servo_run_put_back(const char *id, const uint16_t value[2]);
 typedef enum {
     SERVO_RUN_HELD_VALUES = 0, /**< "LEFT 120>96  RIGHT 120>104"            */
     SERVO_RUN_HELD_PULSES,     /**< "PULSES 900-2100>1000-2000us"           */
+    SERVO_RUN_HELD_RECORD,     /**< "BEFORE: KST00001.KST"                  */
     SERVO_RUN_HELD_RESTORE,    /**< "RESTORE IN KST BEFORE A NEW RUN"       */
 } servo_run_held_line_t;
 

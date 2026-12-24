@@ -307,11 +307,13 @@ static void third_lines(cands_t *c)
     cand(c, t);
     snprintf(t, sizeof(t), TR(RA_FILE), TR(SV_NOT_RECORDED));
     cand(c, t);
-    snprintf(t, sizeof(t), TR(SV_LIM_RESTORE), TR(SVH_KST));
-    cand(c, t);
-    snprintf(t, sizeof(t), TR(SV_LIM_RESTORE_HITEC), "HITEC999.TXT");
-    cand(c, t);
-    cand(c, TR(SV_LIM_NO_BACKUP));
+    static const char *const k_record[] = {
+        "KST99999.KST", "HITEC999.TXT", "255/255 1000-2000us",
+    };
+    for (size_t k = 0u; k < sizeof(k_record) / sizeof(k_record[0]); ++k) {
+        snprintf(t, sizeof(t), "%s: %s", TR(KP_RESTORE), k_record[k]);
+        cand(c, t);
+    }
     cand(c, TR(SV_USER_LOGS_OFF));
 }
 

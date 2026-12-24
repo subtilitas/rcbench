@@ -238,7 +238,7 @@ static void ra_servo(uint8_t fam, servo_rauto_servo_t *sv)
     sv->reversion = l.reversion;
     sv->mid = l.mid;
     sv->ident = l.ident;
-    sv->two_fit = l.two_fit;
+    memcpy(sv->record, l.record, sizeof(sv->record));
     if (fam == SERVO_RAUTO_FAM_KST) {
         memcpy(sv->pulse_dus, l.pulse_dus, sizeof(sv->pulse_dus));
     }
@@ -282,6 +282,8 @@ static void ra_poll(void)
         }
         /* The file saved before the run's first write. */
         servo_rauto_backup(&s.ra.run, lim_seam_backup(fam));
+        servo_orig_keep_name(s.ra.run.servo.record,
+                             sizeof(s.ra.run.servo.record));
         if (s.ra.run.pulse_op) {
             servo_rauto_pulsed(&s.ra.run, ok, ok ? sv.pulse_dus : NULL,
                                test_now());
@@ -354,6 +356,8 @@ static void ra_ended(void)
     if (servo_rauto_restore(&s.ra.run)) {
         servo_rauto_backup(&s.ra.run,
                            lim_seam_backup_kept(s.ra.run.cfg.family));
+        servo_orig_keep_name(s.ra.run.servo.record,
+                             sizeof(s.ra.run.servo.record));
     }
     {
         const servo_rauto_t *r = &s.ra.run;

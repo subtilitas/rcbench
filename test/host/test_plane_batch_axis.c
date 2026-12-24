@@ -649,16 +649,10 @@ static void failed_from(uint16_t from)
     }
     if (from != 0u) {
         set_ends(67u, 65u);
-        /* A second failure keeps the values of before the first.  The servo
-         * was changed on another programmer and its pulses are the failed
-         * run's: no RESTORE, the card names the servo's first file. */
+        /* A second failure keeps the values of before the first. */
         again();
         fail_after_a_write(sv);
         CHECK(pb.res.held.on);
-        CHECK(pb.res.held.doubt);
-        CHECK(servo_run_held_text(&pb.res.held, SERVO_RUN_HELD_RESTORE, is,
-                                  sizeof(is)));
-        CHECK_STR_EQ(is, "LOAD THE SERVO'S FIRST FILE");
         CHECK(pb.res.found[0] != was[0]);
         CHECK_EQ(pb_row_now()->restore[0], was[0]);
         CHECK_EQ(pb_row_now()->restore[1], was[1]);
@@ -732,6 +726,15 @@ TEST_CASE(a_row_learns_of_a_restore_after_a_restart)
         CHECK_EQ(kst_panel_run_connect(true, 5000u, 1000u), KST_PROG_MSG_NONE);
         prog_step();
         bp_ms(100u);
+        /* RESTORE.  The batch's label is not at hand on the page: the
+         * record is picked from the list. */
+        servo_orig_list_t l;
+        memset(&l, 0, sizeof(l));
+        (void)servo_orig_get(&l, mem[0], SERVO_ORIG_BYTES);
+        (void)servo_orig_get(&l, mem[1], SERVO_ORIG_BYTES);
+        CHECK_EQ(l.n, 1u);
+        CHECK_EQ(servo_orig_keep_count(true), 1u);
+        CHECK(servo_orig_keep_pick(l.rec[0].no));
         if (servo(KST_F_LEFT_ANGLE) != was[0]
             || servo(KST_F_RIGHT_ANGLE) != was[1]) {
             CHECK_EQ(kst_panel_run_write(was[0], was[1]), KST_PROG_MSG_NONE);

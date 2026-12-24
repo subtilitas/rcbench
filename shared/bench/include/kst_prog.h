@@ -811,13 +811,6 @@ link_kst_op_t kst_prog_op(const kst_prog_t *p);
  */
 bool kst_prog_writing(const kst_prog_t *p);
 /**
- * @brief What the write under way is to leave in the servo.
- *
- * @param p The programmer state.
- * @return The image; NULL while kst_prog_writing() is false.
- */
-const kst_image_t *kst_prog_write_target(const kst_prog_t *p);
-/**
  * @brief The registers that write writes, as this model planned it; 0 when no
  *        write runs or the IOmcu alone plans it (a restore with no checked
  *        order, a release).

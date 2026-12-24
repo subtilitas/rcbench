@@ -402,9 +402,9 @@ typedef struct {
                                    else 0 */
     char     backup[16];      /**< the backup file; "" for memory only */
     servo_ident_t ident;      /**< what it tells of itself */
-    bool     two_fit;         /**< the records of two servos fit it, with
-                                   different originals (servo_orig.h):
-                                   nothing is written */
+    char     record[28];      /**< the record of the values before by its
+                                   name (servo_orig.h): its file or the
+                                   values; "" for none */
 } servo_rauto_servo_t;
 
 /** @brief What the caller knows each step. */
@@ -509,7 +509,6 @@ typedef enum {
     SERVO_RAUTO_WHY_RESERVE,   /**< a margin set for a Hitec servo */
     SERVO_RAUTO_WHY_NO_VOLTAGE, /**< a window without the rail voltage while
                                      the run drives the servo */
-    SERVO_RAUTO_WHY_TWO_FIT,    /**< servo_rauto_servo_t.two_fit */
     SERVO_RAUTO_WHY_CENTER,     /**< an end at the center: bound within 30us
                                      of it, no travel to measure */
     SERVO_RAUTO_WHY_ROOM,       /**< the servo as read turns the surface

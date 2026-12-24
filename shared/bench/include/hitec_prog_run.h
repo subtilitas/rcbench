@@ -64,11 +64,6 @@ void hitec_prog_run_end(hitec_prog_t *p);
  *  @param out Receives the servo; zero but series and backup with none.
  *  @return out->ok. */
 bool hitec_prog_run_servo(const hitec_prog_t *p, hitec_run_servo_t *out);
-/** @brief What the write asked for or under way is to leave, the same way.
- *  @param p   The programmer.
- *  @param out Receives it; zero but series and backup with none.
- *  @return out->ok, false without a write. */
-bool hitec_prog_run_target(const hitec_prog_t *p, hitec_run_servo_t *out);
 /** @brief Edit the draft's two end points from travel units and start the
  *         write (hitec_prog_write()).
  *  @param p     The programmer.
@@ -76,6 +71,15 @@ bool hitec_prog_run_target(const hitec_prog_t *p, hitec_run_servo_t *out);
  *  @param right The right travel, lo to hi.
  *  @return HITEC_PROG_MSG_NONE when it starts. */
 hitec_prog_msg_id_t hitec_prog_run_write(hitec_prog_t *p, uint16_t left, uint16_t right);
+/** @brief Put the two end points into the draft, outside a run: every other
+ *         edit is dropped, and a soft rule is taken as confirmed for the page
+ *         that names it before the write.
+ *  @param p     The programmer.
+ *  @param reg   LEFT END and RIGHT END, registers.
+ *  @param rules Receives the soft rules they break.
+ *  @return false when one is refused: the draft is the servo as read. */
+bool hitec_prog_draft_ends(hitec_prog_t *p, const uint16_t reg[2],
+                           uint16_t *rules);
 /** @brief The values the servo holds after a write's read-back, travel
  *         units.
  *  @param p     The programmer.

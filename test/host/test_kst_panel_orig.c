@@ -1,22 +1,20 @@
 /*
  * What a servo held before failed runs, through the screens: LIMIT RUN run
- * after run, KST's RESTORE, a restart of the panel inside a run, two servos
- * that cannot be told apart, and the stores (shared/ui/servo_orig_keep.c).
+ * after run, KST's RESTORE with a label and its list without one, a restart
+ * of the panel inside a run, and the stores (shared/ui/servo_orig_keep.c).
  * The bench is kst_limrun_rig.h; the records alone are test_servo_orig.c's.
  *
- * The failures this is about: RESTORE that writes a failed run's values;
- * the originals lost by a restart; a run that writes a servo two records fit,
- * and a refusal with no way out of it; a flash write while a run goes.
+ * The failures this is about: RESTORE that writes a failed run's values, or
+ * another servo's without a person's pick; the originals lost by a restart
+ * or by a twin's PASS; a card and a report that name two records; a flash
+ * write while a run goes.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "kst_limrun_rig.h"
 
+#include "servo_active.h"
 #include "servo_orig_keep.h"
-
-/* servo_screen_int.h's: its macros have this file's short names. */
-bool servo_orig_keep_two(char *buf, size_t n);
-void servo_orig_keep_how(char *buf, size_t n, bool kst);
 
 /** @brief The memory a restart leaves. */
 static uint8_t g_mem[2][SERVO_ORIG_BYTES];
@@ -53,14 +51,26 @@ static void synced(const uint8_t *p, size_t n)
     g_synced = p;
 }
 
+/** @brief The label of the servo in hand.  @param id its id; "" for none */
+static void label(const char *id)
+{
+    if (id[0] == '\0') {
+        (void)servo_active_clear(false);
+    } else {
+        CHECK(servo_active_set(id, SERVO_ACTIVE_SCAN, false));
+    }
+}
+
 /** @brief A bench whose servo has 150 and 150 and the pulses 900us and 2100us,
- *         which the run sets to 1000us and 2000us first, and no record. */
+ *         which the run sets to 1000us and 2000us first, a label and no
+ *         record. */
 static void bench(void)
 {
     lr_fresh(false);
     memset(g_mem, 0, sizeof(g_mem));
     memset(&g_flash, 0, sizeof(g_flash));
     servo_orig_keep_start(g_mem, NULL, 0u);
+    label("KST_X10-0000A");
 }
 
 /** @brief The list as the memory has it. */
@@ -138,6 +148,56 @@ static void restore(void)
     lr_ms(60u);
 }
 
+/** @brief RESTORE's list of the records, opened on the page. */
+static void list_open(unsigned n)
+{
+    char t[64];
+    (void)snprintf(t, sizeof(t), TR(SOR_LIST), n);
+    tap(val(PG_SERVO, 3, 0));
+    tap(kst_panel_choice_rect(choice(t)));
+    CHECK_EQ(kst_panel_editor(), 2);
+}
+
+/** @brief The button right of an entry. */
+static gfx_rect_t drop_rect(int i)
+{
+    const gfx_rect_t r = kst_panel_choice_rect(i);
+    return (gfx_rect_t){ (int16_t)(r.x + r.w + 8), r.y, 130, r.h };
+}
+
+/** @brief It held for @p secs. */
+static void press_drop(int i, float secs)
+{
+    const gfx_rect_t r = drop_rect(i);
+    ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 3);
+    lr_ms((uint32_t)(secs * 1000.0f));
+    ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 3);
+    lr_ms(40u);
+}
+
+/** @brief The page says @p t. */
+static bool page_line(const char *t)
+{
+    for (int i = 0; kst_panel_warning_line(i) != NULL; ++i) {
+        if (strcmp(kst_panel_warning_line(i), t) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** @brief A line of LIMIT RUN's card, and one of the report, name @p what as
+ *         the record of the values before the run. */
+static void card_and_report(const char *what)
+{
+    char t[96];
+    (void)snprintf(t, sizeof(t), TR(SV_LIM_RECORD), what);
+    CHECK(lr_card_line(t));
+    const char *b = strstr(lr.report, "Backup:");
+    const char *w = b != NULL ? strstr(b, what) : NULL;
+    CHECK(w != NULL && w < strchr(b, '\n'));
+}
+
 TEST_CASE(restore_after_failed_runs_gives_the_first_values)
 {
     for (int runs = 1; runs <= 3; ++runs) {
@@ -195,108 +255,6 @@ TEST_CASE(a_restart_inside_a_run_keeps_the_originals)
     }
 }
 
-/* One end set by hand on the page after a failed run: RESTORE gives the other
- * one its value before the run, and leaves the person's. */
-TEST_CASE(a_value_set_by_hand_stays_at_restore)
-{
-    bench();
-    CHECK(to_a_write(true));
-    stop_run();
-    page_open();
-    edit(KST_F_RIGHT_ANGLE, 140u);
-    hold_write();
-    settle();
-    lr_ms(60u);
-    CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 140u);
-    CHECK_EQ(kept().n, 1u);
-    restore();
-    CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
-    CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 140u);
-    CHECK_EQ(kept().n, 0u);
-    page_leave();
-}
-
-/* Two servos of one model left at the same values, 150 and 150 before the
- * run or 145 and 145: the second one on the port.  The run ends before a
- * write and names both files, RESTORE offers none; its own values written on
- * the page, the run goes to its PASS, and the first servo's record stays. */
-TEST_CASE(two_alike_find_their_way_from_the_refusal_to_a_pass)
-{
-    bench();
-    CHECK(to_a_write(true));
-    stop_run();
-    servo_orig_list_t l = kept();
-    CHECK_EQ(l.n, 1u);
-    l.rec[1] = l.rec[0];
-    l.rec[1].value[0] = l.rec[1].value[1] = 145u;
-    (void)snprintf(l.rec[0].file, sizeof(l.rec[0].file), "KST00001.KST");
-    (void)snprintf(l.rec[1].file, sizeof(l.rec[1].file), "KST00002.KST");
-    for (unsigned g = 0u; g < 2u; ++g) {
-        /* What the run did not write stands at each one's own value. */
-        if (l.rec[0].left[g] == 150u) {
-            l.rec[0].left[g] = l.rec[1].left[g] = 100u;
-            l.rec[0].sent[g] = l.rec[1].sent[g] = 100u;
-            kst_image_t img;
-            memcpy(img.r, g_rig.sim.reg, sizeof(img.r));
-            (void)kst_field_set(&img, g == 0u ? KST_F_LEFT_ANGLE
-                                              : KST_F_RIGHT_ANGLE, 100u);
-            memcpy(g_rig.sim.reg, img.r, sizeof(img.r));
-        }
-    }
-    l.n = 2u;
-    ++l.seq;
-    (void)servo_orig_put(&l, g_mem[0]);
-    servo_orig_keep_start(g_mem, NULL, 0u);
-    const uint16_t at[2] = { servo(KST_F_LEFT_ANGLE),
-                             servo(KST_F_RIGHT_ANGLE) };
-    lr.len = 0u;
-    lr.armed = true;
-    servo_screen_set_armed(true);
-    lr_hold_start();
-    lr_run_out();
-    CHECK_EQ(servo(KST_F_LEFT_ANGLE), at[0]);
-    CHECK_EQ(servo(KST_F_RIGHT_ANGLE), at[1]);
-    CHECK(strstr(lr.report, "FAIL - two failed runs fit this servo\n")
-          != NULL);
-    for (int lang = 0; lang < 2; ++lang) {
-        char want[96];
-        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
-        snprintf(want, sizeof(want), TR(SOR_TWO), "KST00001.KST",
-                 "KST00002.KST");
-        CHECK(lr_card_line(want));
-        snprintf(want, sizeof(want), TR(SOR_TWO_HOW), TR(SVH_KST));
-        CHECK(lr_card_line(want));
-    }
-    ui_text_set_language(UI_LANG_EN);
-    CHECK_EQ(kept().n, 2u);
-    lr.armed = false;
-    lr_ms(100u);
-    page_open();
-    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
-    CHECK(ui_router_alert() != NULL
-          && strstr(ui_router_alert(), "KST00002.KST") != NULL);
-    edit(KST_F_LEFT_ANGLE, 145u);
-    edit(KST_F_RIGHT_ANGLE, 145u);
-    edit(KST_F_PULSE_LOWER, l.rec[1].value[SERVO_ORIG_F_LOWER]);
-    edit(KST_F_PULSE_UPPER, l.rec[1].value[SERVO_ORIG_F_UPPER]);
-    hold_write();
-    settle();
-    lr_ms(60u);
-    CHECK_EQ(servo(KST_F_LEFT_ANGLE), 145u);
-    CHECK_EQ(kept().n, 1u);
-    CHECK_STR_EQ(kept().rec[0].file, "KST00001.KST");
-    page_leave();
-    lr.len = 0u;
-    lr.armed = true;
-    servo_screen_set_armed(true);
-    lr_hold_start();
-    CHECK(servo_screen_limit_running());
-    lr_run_out();
-    CHECK(strstr(lr.report, "Result:         PASS\n") != NULL);
-    CHECK_EQ(kept().n, 1u);
-    CHECK_STR_EQ(kept().rec[0].file, "KST00001.KST");
-}
-
 /* The flash gets the records after the run, on a frame that may write it,
  * once for each change; one it does not take is said and tried again.  A
  * start with both stores has each record once. */
@@ -342,7 +300,7 @@ TEST_CASE(the_flash_is_written_after_the_run)
     page_leave();
     servo_orig_keep_frame(true, 60000u, flash_store);
     CHECK_EQ(g_flash.writes, 3u);
-    CHECK_EQ(g_flash.n, 48u);           /* the label's closed one */
+    CHECK_EQ(g_flash.n, 44u);           /* the label's closed one */
     /* A run that passes leaves the list as the flash has it: the same servo
      * closed: no write. */
     const uint32_t seq = kept().seq;
@@ -477,121 +435,242 @@ TEST_CASE(a_write_cut_in_the_middle_is_restored)
     }
 }
 
-/** @brief A run that fails after its write is read back. */
-static void fails_read_back(bool first)
-{
-    CHECK(to_a_write(first));
-    uint16_t left = 0u;
-    for (int i = 0; i < 5000 && left != servo(KST_F_LEFT_ANGLE); ++i) {
-        lr_ms(1u);
-        const servo_orig_list_t l = kept();
-        left = l.n != 0u ? l.rec[l.n - 1u].left[0] : 0u;
-    }
-    CHECK_EQ(left, servo(KST_F_LEFT_ANGLE));
-    stop_run();
-}
-
-/** @brief The registers of the servo on the port taken off it, and another
- *         servo of the model plugged in.  @param to what it holds
- *  @param was receives what the one before held */
-static void swap(const uint8_t *to, uint8_t *was)
-{
-    memcpy(was, g_rig.sim.reg, sizeof(g_rig.sim.reg));
-    memcpy(g_rig.sim.reg, to, sizeof(g_rig.sim.reg));
-}
-
-/* A run fails on servo A.  Its twin B, one end at A's value by right, comes
- * onto the KST page straight after, with A read there before or not: RESTORE
- * offers B nothing, and A its own values after it. */
-TEST_CASE(restore_offers_a_twin_nothing)
-{
-    for (int first = 0; first < 2; ++first) {
-        bench();
-        fails_read_back(true);
-        CHECK_EQ(kept().n, 1u);
-        if (first != 0) {
-            page_open();
-            CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
-            page_leave();
-        }
-        uint8_t a[sizeof(g_rig.sim.reg)], b[sizeof(g_rig.sim.reg)];
-        memcpy(a, g_rig.sim.reg, sizeof(a));
-        set_reg(KST_F_RIGHT_ANGLE, 120u);
-        set_reg(KST_F_LEFT_ANGLE, (uint16_t)(servo(KST_F_LEFT_ANGLE) + 1u));
-        page_open();
-        CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
-        page_leave();
-        swap(a, b);
-        page_open();
-        restore();
-        CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
-        CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
-        CHECK_EQ(kept().n, 0u);
-        page_leave();
-    }
-}
-
-/* Servo A after a failed run that wrote the pulses and an end.  Its twin at
- * the originals but for the same pulses is read and changes nothing: A fits
- * its record still, also after its next failed run. */
-TEST_CASE(a_twin_that_is_read_leaves_the_record)
+/* The three runs of a servo whose label is set after the first: it fails,
+ * passes and fails.  RESTORE is the third run's own values and its own file,
+ * on the card, in the report and on the servo; the first run's record stays
+ * in the list. */
+TEST_CASE(a_label_set_after_the_first_run)
 {
     bench();
-    fails_read_back(true);
-    CHECK(servo(KST_F_LEFT_ANGLE) != 150u);
-    const servo_orig_list_t was = kept();
-    CHECK_EQ(was.n, 1u);
-    uint8_t a[sizeof(g_rig.sim.reg)], b[sizeof(g_rig.sim.reg)];
-    memcpy(a, g_rig.sim.reg, sizeof(a));
-    set_reg(KST_F_LEFT_ANGLE, 150u);
-    set_reg(KST_F_RIGHT_ANGLE, 150u);
-    page_open();
-    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
-    page_leave();
-    CHECK_EQ(memcmp(kept().rec[0].left, was.rec[0].left,
-                    sizeof(was.rec[0].left)), 0);
-    swap(a, b);
+    label("");
+    CHECK(to_a_write(true));
+    stop_run();
+    const servo_orig_list_t first = kept();
+    CHECK_EQ(first.n, 1u);
+    CHECK_EQ(first.rec[0].value[0], 150u);
+    CHECK_STR_EQ(first.rec[0].who.id, "");      /* no "(null)" */
+    label("KST_X10-0000A");
+    lr.len = 0u;
+    lr.armed = true;
+    servo_screen_set_armed(true);
+    lr_hold_start();
+    lr_run_out();
+    CHECK(strstr(lr.report, "Result:         PASS\n") != NULL);
+    lr_ms(3000u);
+    CHECK_EQ(kept().n, 1u);
+    const uint16_t good[4] = {
+        servo(KST_F_LEFT_ANGLE), servo(KST_F_RIGHT_ANGLE),
+        servo(KST_F_PULSE_LOWER), servo(KST_F_PULSE_UPPER),
+    };
+    CHECK(good[0] < 150u && good[1] < 150u && good[2] != 1125u);
+    lr.len = 0u;
+    lr.sv.cfg.stop_hi_us = 1780u;        /* another value is written */
     CHECK(to_a_write(false));
     stop_run();
-    CHECK_EQ(kept().n, 1u);
-    CHECK_EQ(kept().rec[0].value[0], 150u);
-    CHECK_EQ(kept().rec[0].value[1], 150u);
-    CHECK_EQ(kept().rec[0].value[SERVO_ORIG_F_LOWER], 1125u);
+    const servo_orig_list_t l = kept();
+    CHECK_EQ(l.n, 2u);
+    CHECK_EQ(memcmp(l.rec[1].value, good, sizeof(good)), 0);
+    CHECK(l.rec[1].file[0] != '\0'
+          && strcmp(l.rec[1].file, l.rec[0].file) != 0);
+    card_and_report(l.rec[1].file);
     page_open();
     restore();
+    CHECK_EQ(servo(KST_F_LEFT_ANGLE), good[0]);
+    CHECK_EQ(servo(KST_F_RIGHT_ANGLE), good[1]);
+    CHECK_EQ(servo(KST_F_PULSE_LOWER), good[2]);
+    CHECK_EQ(kept().n, 1u);
+    CHECK_STR_EQ(kept().rec[0].file, first.rec[0].file);
+    page_leave();
+}
+
+/* No label.  RESTORE writes nothing by itself: it has the list, the page
+ * says whose values they may be, and only the hold writes.  A second failed
+ * run's record stands under the first one's. */
+TEST_CASE(without_a_label_a_person_picks)
+{
+    char t[128];
+    bench();
+    label("");
+    CHECK(to_a_write(true));
+    stop_run();
+    CHECK(to_a_write(false));
+    stop_run();
+    servo_orig_list_t l = kept();
+    CHECK_EQ(l.n, 2u);
+    CHECK_EQ(l.rec[0].value[0], 150u);
+    const uint16_t left = servo(KST_F_LEFT_ANGLE);
+    page_open();
+    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    CHECK_EQ(servo_orig_keep_count(true), 2u);
+    CHECK_EQ(servo_orig_keep_count(false), 0u);
+    list_open(2u);
+    (void)snprintf(t, sizeof(t), "150/150 900-2100us %s", l.rec[0].file);
+    CHECK_EQ(choice(t), 0);
+    /* CANCEL on the page: nothing is written, nothing is picked. */
+    tap(kst_panel_choice_rect(0));
+    CHECK_EQ(kst_panel_editor(), 3);
+    for (int lang = 0; lang < 2; ++lang) {
+        if (lang == 1) {
+            tap(kst_panel_cancel_rect());
+            ui_text_set_language(UI_LANG_DE);
+            list_open(2u);
+            tap(kst_panel_choice_rect(0));
+        }
+        (void)snprintf(t, sizeof(t), TR(SOR_FROM), l.rec[0].file);
+        CHECK(page_line(t));
+        CHECK(page_line(TR(SOR_NOT_SURE)));
+    }
+    ui_text_set_language(UI_LANG_EN);
+    /* The first page has the limits' warnings; the one that writes names
+     * the values, the old and the new. */
+    hold(2.1f);
+    CHECK_EQ(kst_panel_editor(), 3);
+    (void)snprintf(t, sizeof(t), TR(SOR_FROM), l.rec[0].file);
+    CHECK(page_line(t));
+    CHECK(page_line(TR(SOR_NOT_SURE)));
+    char want[32];
+    (void)snprintf(want, sizeof(want), "%u -> 150", left);
+    bool ends = false;
+    for (int i = 0; kst_panel_warning_line(i) != NULL; ++i) {
+        ends = ends || strstr(kst_panel_warning_line(i), want) != NULL;
+    }
+    CHECK(ends);
+    tap(kst_panel_cancel_rect());
+    lr_ms(200u);
+    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    CHECK_EQ(servo(KST_F_LEFT_ANGLE), left);
+    CHECK_EQ(kept().n, 2u);
+    list_open(2u);
+    tap(kst_panel_choice_rect(0));
+    for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
+        hold(2.1f);
+    }
+    settle();
+    lr_ms(60u);
     CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
     CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
     CHECK_EQ(servo(KST_F_PULSE_LOWER), 1125u);
-    CHECK_EQ(kept().n, 0u);
+    CHECK_EQ(kept().n, 1u);
+    CHECK_STR_EQ(kept().rec[0].file, l.rec[1].file);
     page_leave();
 }
 
-/* One end changed on another programmer after a failed run, then a run that
- * fails: the other end's leftover is no original.  No RESTORE, and the card
- * names the file of the first run in its place. */
-TEST_CASE(a_leftover_is_not_offered)
+/* A twin without a label passes a run: servo A's record stays.  So it does
+ * where the twin is read on the page. */
+TEST_CASE(a_twin_closes_nothing)
 {
     bench();
-    fails_read_back(true);
-    const uint16_t left = servo(KST_F_LEFT_ANGLE);
-    CHECK(left != 150u);
-    set_reg(KST_F_RIGHT_ANGLE, 140u);
-    fails_read_back(false);
-    const servo_orig_list_t l = kept();
-    CHECK_EQ(l.n, 2u);
-    CHECK_EQ(l.rec[1].value[0], left);
-    CHECK((l.rec[1].doubt & 1u) != 0u);
-    char no[64];
-    (void)snprintf(no, sizeof(no), TR(SV_LIM_RESTORE), TR(SVH_KST));
-    CHECK(lr_card_line(TR(SOR_DOUBT)));
-    CHECK(!lr_card_line(no));
+    label("");
+    CHECK(to_a_write(true));
+    stop_run();
+    const servo_orig_list_t was = kept();
+    CHECK_EQ(was.n, 1u);
+    page_open();
+    page_leave();
+    CHECK_EQ(kept().n, 1u);
+    lr.len = 0u;
+    lr.armed = true;
+    servo_screen_set_armed(true);
+    lr_hold_start();
+    lr_run_out();
+    CHECK(strstr(lr.report, "Result:         PASS\n") != NULL);
+    lr_ms(3000u);
+    CHECK_EQ(kept().n, 1u);
+    CHECK_EQ(memcmp(&kept().rec[0], &was.rec[0], sizeof(was.rec[0])), 0);
+}
+
+/* A run without a card: the report, the card and the list name the values,
+ * and RESTORE writes them back. */
+TEST_CASE(without_a_card_the_values_are_the_name)
+{
+    static const char k_values[] = "150/150 900-2100us";
+    bench();
+    g_rig.card = false;
+    lr_ms(100u);
+    CHECK(to_a_write(true));
+    stop_run();
+    CHECK_EQ(kept().n, 1u);
+    CHECK_STR_EQ(kept().rec[0].file, "");
+    card_and_report(k_values);
+    label("");                          /* the label is not at hand */
     page_open();
     CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    list_open(1u);
+    char t[96];
+    (void)snprintf(t, sizeof(t), "%s %s", k_values, TR(SOR_NO_FILE));
+    CHECK_EQ(choice(t), 0);
+    tap(kst_panel_choice_rect(0));
+    for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
+        hold(2.1f);
+    }
+    settle();
+    lr_ms(60u);
+    CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
+    CHECK_EQ(kept().n, 0u);
+    page_leave();
+    g_rig.card = true;
+}
+
+/* Nine failed runs: the last eight, four a page and the way to the next,
+ * then from the first again.  DISMISS takes a hold of 2s, a shorter one
+ * leaves the record. */
+TEST_CASE(nine_failed_runs_in_the_list)
+{
+    servo_orig_list_t l;
+    char t[96];
+    bench();
+    label("");
+    memset(&l, 0, sizeof(l));
+    for (unsigned k = 0u; k < 9u; ++k) {
+        static const int8_t k_side[2] = { -1, -1 };
+        servo_orig_read_t r;
+        memset(&r, 0, sizeof(r));
+        r.who.family = SERVO_LIMRUN_FAM_KST;
+        r.now[0] = r.now[1] = (uint16_t)(140u + k);
+        r.now[2] = 1125u;
+        r.now[3] = 2625u;
+        const uint16_t want[4] = { (uint16_t)(20u + k), 30u, 1125u, 2625u };
+        servo_orig_write(&l, &r, want, 1797000000u);
+        servo_orig_landed(&l, want);
+        servo_orig_end(&l, &r.who, false, true, k_side);
+    }
+    CHECK_EQ(l.n, 8u);
+    (void)servo_orig_put(&l, g_mem[0]);
+    servo_orig_keep_start(g_mem, NULL, 0u);
+    lr.armed = false;
+    lr_ms(100u);
+    page_open();
+    list_open(8u);
+    for (unsigned k = 0u; k < 12u; ++k) {
+        const unsigned v = 148u - k % 8u;
+        (void)snprintf(t, sizeof(t), "%u/%u 900-2100us %s", v, v,
+                       TR(SOR_NO_FILE));
+        CHECK_EQ(choice(t), (int)(k % 4u));
+        if (k % 4u == 3u) {
+            tap(kst_panel_choice_rect(choice(TR(SOR_MORE))));
+        }
+    }
+    /* 144 to 141 show now. */
+    press_drop(0, 1.0f);
+    CHECK_EQ(kept().n, 8u);
+    CHECK_EQ(kst_panel_editor(), 2);
+    press_drop(1, 2.2f);
+    CHECK_EQ(kept().n, 7u);
+    for (unsigned i = 0u; i < 7u; ++i) {
+        CHECK(kept().rec[i].value[0] != 143u);
+    }
+    CHECK_EQ(kst_panel_editor(), 2);    /* open again, from the first */
+    for (unsigned i = 0u; i < 7u; ++i) {
+        press_drop(0, 2.2f);
+    }
+    CHECK_EQ(kept().n, 0u);
+    CHECK_EQ(kst_panel_editor(), 0);
+    CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
     page_leave();
 }
 
 /* RESTORE is cut between two registers of the pulses and the panel restarts:
- * its record tells the servo, and RESTORE goes on. */
+ * the label tells the servo, and RESTORE goes on. */
 TEST_CASE(a_restore_cut_in_the_middle_goes_on)
 {
     bench();
@@ -605,14 +684,9 @@ TEST_CASE(a_restore_cut_in_the_middle_goes_on)
     for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
         hold(2.1f);
     }
-    for (int i = 0; i < 4000 && l.n == 1u && !l.rec[0].by_hand; ++i) {
-        lr_ms(1u);
-        l = kept();
-    }
-    CHECK(l.n == 1u && l.rec[0].by_hand);
-    CHECK_EQ(l.rec[0].sent[SERVO_ORIG_F_UPPER], 2625u);
     uint8_t then[2][SERVO_ORIG_BYTES];
     memcpy(then, g_mem, sizeof(then));
+    CHECK_EQ(l.n, 1u);
     settle();
     lr_ms(100u);
     page_leave();
@@ -631,74 +705,18 @@ TEST_CASE(a_restore_cut_in_the_middle_goes_on)
     page_leave();
 }
 
-/* Two alike without a card, the same ends before and other pulses: the line
- * names both, and what it names, typed on the page, is the way out. */
-TEST_CASE(two_alike_without_a_file_are_told_by_their_pulses)
-{
-    bench();
-    CHECK(to_a_write(true));
-    stop_run();
-    servo_orig_list_t l = kept();
-    CHECK_EQ(l.n, 1u);
-    l.rec[0].file[0] = '\0';
-    l.rec[1] = l.rec[0];
-    l.rec[1].value[SERVO_ORIG_F_LOWER] = 1127u;     /* 901.6us */
-    l.rec[1].value[SERVO_ORIG_F_UPPER] = 2500u;
-    l.n = 2u;
-    ++l.seq;
-    (void)servo_orig_put(&l, g_mem[0]);
-    servo_orig_keep_start(g_mem, NULL, 0u);
-    page_open();
-    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
-    CHECK(ui_router_alert() != NULL
-          && strcmp(ui_router_alert(),
-                    "WRITE ITS VALUES: 150/150 900-2100us OR "
-                    "150/150 902-2000us") == 0);
-    char how[96];
-    servo_orig_keep_how(how, sizeof(how), true);
-    CHECK_STR_EQ(how, "ON THE KST PAGE: LOAD OR SET THEM, WRITE. THEN START");
-    for (int lang = 0; lang < 2; ++lang) {
-        char t[96];
-        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
-        CHECK(servo_orig_keep_two(t, sizeof(t)));
-        CHECK(gfx_text_width(UI_FONT_LABEL, t, 1) <= 600);
-        servo_orig_keep_how(t, sizeof(t), false);
-        CHECK(gfx_text_width(UI_FONT_LABEL, t, 1) <= 600);
-    }
-    ui_text_set_language(UI_LANG_EN);
-    /* 902.0us, as the line names it, is one count beside the servo's own. */
-    uint16_t lo = 0u;
-    CHECK(kst_field_raw_from_display(KST_F_PULSE_LOWER, 9020, &lo));
-    CHECK_EQ(lo, 1128u);
-    edit(KST_F_LEFT_ANGLE, 150u);
-    edit(KST_F_RIGHT_ANGLE, 150u);
-    hold_write();
-    settle();
-    lr_ms(60u);
-    CHECK_EQ(kept().n, 2u);             /* the pulses are a run's still */
-    edit(KST_F_PULSE_LOWER, lo);
-    edit(KST_F_PULSE_UPPER, 2500u);
-    hold_write();
-    settle();
-    lr_ms(60u);
-    CHECK_EQ(kept().n, 1u);
-    CHECK_EQ(kept().rec[0].value[SERVO_ORIG_F_UPPER], 2625u);
-    page_leave();
-}
-
 int main(void)
 {
     RUN(restore_after_failed_runs_gives_the_first_values);
     RUN(a_restart_inside_a_run_keeps_the_originals);
-    RUN(a_value_set_by_hand_stays_at_restore);
-    RUN(two_alike_find_their_way_from_the_refusal_to_a_pass);
     RUN(the_flash_is_written_after_the_run);
     RUN(the_two_copies_take_turns);
     RUN(a_write_cut_in_the_middle_is_restored);
-    RUN(restore_offers_a_twin_nothing);
-    RUN(a_twin_that_is_read_leaves_the_record);
-    RUN(a_leftover_is_not_offered);
+    RUN(a_label_set_after_the_first_run);
+    RUN(without_a_label_a_person_picks);
+    RUN(a_twin_closes_nothing);
+    RUN(without_a_card_the_values_are_the_name);
+    RUN(nine_failed_runs_in_the_list);
     RUN(a_restore_cut_in_the_middle_goes_on);
-    RUN(two_alike_without_a_file_are_told_by_their_pulses);
     return test_summary("kst_panel_orig");
 }

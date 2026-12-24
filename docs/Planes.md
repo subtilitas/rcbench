@@ -233,7 +233,7 @@ the center again before its next GO. Nothing starts without a 2s hold.
 
 When a run that writes ends with a FAIL or an error after a write, the servo holds other
 values than before. The card names them, `LEFT 120>96  RIGHT 120>104`, and how they come
-back: `RESTORE IN KST BEFORE A NEW RUN`, or the backup file of a Hitec servo. A run that
+back: `RESTORE IN KST BEFORE A NEW RUN`. A run that
 passes afterwards ends that.
 
 ![A pass, and where the node goes](img/plane-batch-pass.png)
@@ -414,9 +414,7 @@ values before them, `VALUES BEFORE`, until one of these happens:
 - a later RUDDER AUTO, or LIMIT RUN with SEARCH+PROG that sets an end, passes. AUTOMATIC
   TEST and SEARCH ONLY set nothing in the servo and leave the values in the row, and so
   does a SEARCH+PROG that finds both ends free;
-- RESTORE, or the backup file loaded and written, on the KST or HITEC page puts them back;
-- a person sets values by hand on the KST or HITEC page that no failed run left, also with
-  more travel than before: they count as the servo's own;
+- RESTORE on the KST or HITEC page puts them back;
 - a later run of the position reads exactly the old values in the servo.
 
 A servo that goes to another position of the plane takes its values along. A row that
@@ -424,8 +422,8 @@ holds some says `RESTORE` in amber under its name, a pair with the side.
 
 The panel keeps a [record of the servo](Servo.md#the-values-before-a-failed-run) with the id
 the servo had in the failed run. When the record closes, the row learns of it, also after a restart
-and with other failed runs in between. With no record left, and with two servos of one model
-that had the same values before their runs, the row learns of it with the next run of the position.
+and with other failed runs in between. With no record left, or values put back by hand or from a
+file, the row learns of it with the next run of the position.
 
 SUMMARY in BATCH shows the last batch again, and [LOGS](Screens.md#logs) under PLANES
 any batch. There it reads only, and says when a later batch exists. It is drawn from the

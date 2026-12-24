@@ -5,8 +5,8 @@
  * SERVO_LIMRUN_END_MIN_PCT of the travel are written on neither side, after
  * the first search and after the overset's; the check beside the center, its
  * time, its range, and a stop on the other side that is no stall; the
- * values before a failed run, which the quarter counts on; and a servo that
- * two records fit (servo_orig.h).
+ * values before a failed run, which the quarter counts on
+ * (servo_orig.h).
  *
  * The rig is servo_limrun_rig.h.
  *
@@ -323,6 +323,7 @@ TEST_CASE(the_quarter_counts_on_the_travel_before_a_failed_run)
             sv.angle[1] = 80u;
             sv.base[0] = 150u;
             sv.base[1] = 150u;
+            sv.wide[0] = sv.wide[1] = 150u;
             sv.base_side[0] = known ? SERVO_LIMRUN_LO : -1;
             sv.base_side[1] = known ? SERVO_LIMRUN_HI : -1;
             g.run.servo = sv;                   /* white box */
@@ -347,27 +348,6 @@ TEST_CASE(the_quarter_counts_on_the_travel_before_a_failed_run)
     }
 }
 
-/* Two records fit the servo: a run that would write ends at its first read,
- * nothing sent; one that only searches goes on. */
-TEST_CASE(a_servo_two_records_fit_is_not_written)
-{
-    for (int c = 0; c < 3; ++c) {
-        CHECK(rig_near_stop(SERVO_LIMRUN_HI, 300u, 15000));
-        g.cfg.program = c == 0;
-        g.cfg.set_pulses = c == 1;
-        g.two_fit = true;
-        CHECK(start());
-        run_for(RUN_MS);
-        CHECK_EQ(g.write_ops, 0u);
-        CHECK_EQ(g.run.why == SERVO_LIMRUN_WHY_TWO_FIT, c < 2);
-        CHECK_EQ(g.run.verdict == SERVO_LIMRUN_FAIL, c < 2);
-        CHECK(!servo_limrun_restore(&g.run));
-        if (c < 2) {
-            CHECK_EQ(servo_limrun_why_str(&g.run), SERVO_STR_L_WHY_TWO_FIT);
-        }
-    }
-}
-
 int main(void)
 {
     RUN(the_quarter_counts_on_the_travel_before_a_failed_run);
@@ -379,6 +359,5 @@ int main(void)
     RUN(an_overset_search_that_ends_too_near_fails);
     RUN(a_check_keeps_to_the_range_of_the_run);
     RUN(an_overset_search_that_ends_at_the_center_fails);
-    RUN(a_servo_two_records_fit_is_not_written);
     return test_summary("servo_limrun_near");
 }

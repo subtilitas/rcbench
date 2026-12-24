@@ -1,66 +1,57 @@
 /*
- * Random work on 3 servos of one model without a number, over
- * shared/servo/servo_orig.c, with a plain model of each beside it: runs that
- * pass, fail, are refused or are cut, RESTORE, values typed on the page or on
- * another programmer, and restarts of the panel.
+ * The records of what servos held before a failed run (servo_orig.c), under
+ * runs, RESTOREs, typed values, DISMISS and restarts drawn at random, beside
+ * a model that knows which servo is which and what each one held.
  *
- * The failure this is about: a RESTORE that writes the values of one servo
- * into another one.  The rule held: what is offered to a servo are values it
- * held itself before its failed run, or nothing is offered.  A record can only
- * break it once two servos could not be told apart: at a session's first read
- * the other one held the four values that the record's own servo holds (same),
- * held since the record was opened (earlier), or can hold after a write nobody
- * saw end (open).  Each such meeting is counted, and what a record gives after
- * one is counted and not judged.
+ * The rules it holds, without an exception:
+ *
+ * - With a serial number or a label the record is the servo's own, and has
+ *   what the servo held before its first failed run since the last RESTORE,
+ *   PASS or DISMISS.  Never another servo's.
+ * - Without one the panel offers none by itself, and the list has the
+ *   servo's own originals while its record is one of the last 8.
+ * - A record goes by its RESTORE, a PASS of a servo known to be its own,
+ *   DISMISS, or as the oldest of 8, and by nothing else.
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "greatest.h"
-
 #include "servo_limrun.h"
 #include "servo_orig.h"
 
-#define SERVOS  3u    /**< servos on the bench                         */
-#define ROUNDS  60000 /**< benches                                     */
-#define WORK    40    /**< steps on each                               */
-#define STATES  256u  /**< states of a servo remembered                */
-#define F       SERVO_ORIG_FIELDS
+#define SERVOS 3u
+#define F      SERVO_ORIG_FIELDS
+#define WORK   60       /**< what a bench does            */
+#define ROUNDS 8000     /**< benches                      */
 
-/** @brief A servo as it is. */
+/** @brief A servo of the model. */
 typedef struct {
-    uint16_t now[F];            /**< what it holds                          */
-    uint16_t own[F];            /**< its own values: no failed run's        */
-    uint16_t of_run[F];         /**< the bits a run set last, by register: a
-                                     KST pulse has two, an end one          */
-    bool     run;               /**< any of them: a failed run's            */
-    bool     away;              /**< changed on another programmer since    */
-    bool     met;               /**< its state went into another's record    */
-    unsigned rec;               /**< the record opened for it last, 0 none  */
+    servo_orig_who_t who;     /**< what it tells, its label as set now       */
+    uint16_t now[F];          /**< what it holds                             */
 } model_t;
 
-/** @brief What is known of a record, by the number in its file's name. */
+/** @brief A record that has to be there. */
 typedef struct {
-    unsigned who;               /**< its servo                              */
-    uint16_t held[F][STATES];   /**< values of its servo's own since        */
-    unsigned held_n[F];         /**< how many                               */
-    uint16_t state[STATES][F];  /**< what its servo held since              */
-    unsigned state_n;           /**< how many                               */
-    bool     mixed;             /**< another servo could not be told apart  */
+    unsigned servo;           /**< whose                                     */
+    uint32_t no;              /**< its number in the list                    */
+    uint16_t value[F];        /**< what the servo held                       */
+    char     unit[8];         /**< told as it was opened                     */
+    char     id[24];          /**< its label then, or a later run's          */
 } truth_t;
 
 static servo_orig_list_t l;
 static model_t  g_s[SERVOS];
-static truth_t  g_t[WORK + 2];
-static unsigned g_opened;
+static truth_t  g_t[SERVO_ORIG_MAX + 1u];
+static unsigned g_open;
 static uint32_t g_rng;
-static bool     g_hitec, g_label;
 static struct {
-    unsigned long reads, offers, to_other, same, earlier, open, after, wrong,
-                  two, doubt, lost;
+    unsigned long runs, own, list, first, above, pushed, cut;
 } g_n;
 static const int8_t k_none[2] = { -1, -1 };
 
@@ -73,20 +64,18 @@ static unsigned rnd(unsigned n)
     return (g_rng >> 3u) % n;
 }
 
-/** @brief Values a servo comes with or a person sets, a run's among them. */
-static void some_values(uint16_t v[F])
+/** @brief Values from a few, so that servos hold the same ones often. */
+static void some_values(const servo_orig_who_t *w, uint16_t v[F])
 {
-    static const uint16_t k_end[6] = { 150u, 140u, 131u, 120u, 93u, 86u };
-    static const uint16_t k_lo[4] = { 1125u, 1000u, 1250u, 1379u };
-    static const uint16_t k_hi[4] = { 2625u, 2750u, 2500u, 2369u };
-    memset(v, 0, sizeof(uint16_t) * F);
+    static const uint16_t k_end[6] = { 150u, 140u, 120u, 93u, 87u, 86u };
+    static const uint16_t k_lo[3] = { 1125u, 1250u, 1379u };
+    static const uint16_t k_up[3] = { 2625u, 2500u, 2369u };
+    const unsigned p = rnd(3u);
+    const bool kst = w->family == (uint8_t)SERVO_LIMRUN_FAM_KST;
     v[0] = k_end[rnd(6u)];
     v[1] = k_end[rnd(6u)];
-    if (!g_hitec) {
-        const unsigned p = rnd(4u);
-        v[2] = k_lo[p];
-        v[3] = k_hi[p];
-    }
+    v[2] = kst ? k_lo[p] : 0u;
+    v[3] = kst ? k_up[p] : 0u;
 }
 
 /** @brief The servo as a session reads it. */
@@ -94,81 +83,107 @@ static servo_orig_read_t read_of(unsigned s)
 {
     servo_orig_read_t r;
     memset(&r, 0, sizeof(r));
-    r.family = g_hitec ? SERVO_LIMRUN_FAM_HITEC_D : SERVO_LIMRUN_FAM_KST;
+    r.who = g_s[s].who;
     memcpy(r.now, g_s[s].now, sizeof(r.now));
     return r;
 }
 
-/** @brief The registers that a write changed are its maker's.
- *  @param s the servo  @param from what it held  @param run a run wrote */
-static void wrote(unsigned s, const uint16_t from[F], bool run)
+/** @brief A record of the model goes. */
+static void forget(unsigned i)
 {
-    model_t *m = &g_s[s];
-    for (unsigned f = 0u; f < F; ++f) {
-        const uint16_t part[2] = { f < 2u ? 0xFFFFu : 0xFFu,
-                                   f < 2u ? 0u : 0xFF00u };
-        for (unsigned k = 0u; k < 2u; ++k) {
-            if (((from[f] ^ m->now[f]) & part[k]) != 0u) {
-                m->of_run[f] = (uint16_t)(run ? m->of_run[f] | part[k]
-                                              : m->of_run[f] & ~part[k]);
+    for (; i + 1u < g_open; ++i) {
+        g_t[i] = g_t[i + 1u];
+    }
+    --g_open;
+}
+
+/** @brief The model's record that servo @p s is known by.
+ *  @return its place; g_open for none */
+static unsigned known(unsigned s)
+{
+    const servo_orig_who_t *w = &g_s[s].who;
+    unsigned i = 0u;
+    while (i < g_open
+           && !((w->unit[0] != '\0' && strcmp(w->unit, g_t[i].unit) == 0)
+                || (w->id[0] != '\0' && strcmp(w->id, g_t[i].id) == 0))) {
+        ++i;
+    }
+    return i;
+}
+
+/** @brief The two rules, for a read of servo @p s. */
+static void judge(unsigned s)
+{
+    const servo_orig_read_t r = read_of(s);
+    const servo_orig_t *o = servo_orig_of(&l, &r.who);
+    const unsigned k = known(s);
+    if (l.n != g_open) {
+        T_FAIL("%u records, not %u", l.n, g_open);
+        return;
+    }
+    if ((o != NULL) != (k < g_open)) {
+        T_FAIL("servo %u: a record %s", s, o != NULL ? "too many" : "is gone");
+        return;
+    }
+    if (o != NULL) {
+        ++g_n.own;
+        if (g_t[k].servo != s || o->no != g_t[k].no
+            || memcmp(o->value, g_t[k].value, sizeof(o->value)) != 0) {
+            T_FAIL("servo %u is offered %u/%u of servo %u", s, o->value[0],
+                   o->value[1], g_t[k].servo);
+        }
+    }
+    uint8_t at[SERVO_ORIG_MAX];
+    const unsigned n = servo_orig_order(&l, &r, at);
+    unsigned place[SERVO_ORIG_MAX + 1u];
+    for (unsigned i = 0u; i < g_open; ++i) {
+        /* Every record of the model stands in the list, once, with the
+         * values its servo held. */
+        unsigned seen = 0u;
+        for (unsigned j = 0u; j < n; ++j) {
+            if (l.rec[at[j]].no == g_t[i].no) {
+                ++seen;
+                place[i] = j;
+                if (memcmp(l.rec[at[j]].value, g_t[i].value,
+                           sizeof(g_t[i].value)) != 0) {
+                    T_FAIL("record %u changed", (unsigned)g_t[i].no);
+                }
             }
         }
+        const bool differ = r.who.unit[0] != '\0' && g_t[i].unit[0] != '\0'
+                            && strcmp(r.who.unit, g_t[i].unit) != 0;
+        if (seen != (differ ? 0u : 1u)) {
+            T_FAIL("servo %u: the record of %u/%u stands %u times", s,
+                   g_t[i].value[0], g_t[i].value[1], seen);
+            return;
+        }
+        if (g_t[i].servo == s) {
+            ++g_n.list;
+            g_n.first += place[i] == 0u ? 1u : 0u;
+        }
+    }
+    for (unsigned j = 0u; j < n; ++j) {
+        const int after = servo_orig_after(&l, at[j]);
+        for (unsigned i = j; after >= 0 && i < n; ++i) {
+            if (at[i] == (unsigned)after) {
+                T_FAIL("the later run stands above the first");
+            }
+        }
+        g_n.above += after >= 0 ? 1u : 0u;
     }
 }
 
-/** @brief The servo's state and its own values into its records' truth.  A
- *         value without a register that a run set is its own. */
-static void note(unsigned s)
-{
-    model_t *m = &g_s[s];
-    m->run = false;
-    for (unsigned f = 0u; f < F; ++f) {
-        bool own = m->now[f] == m->own[f];
-        const truth_t *t = &g_t[m->rec];
-        for (unsigned i = 0u; m->rec != 0u && i < t->held_n[f]; ++i) {
-            /* A run can write what the servo came with. */
-            own = own || t->held[f][i] == m->now[f];
-        }
-        if (m->of_run[f] == 0u || own) {
-            m->own[f] = m->now[f];
-            m->of_run[f] = 0u;
-        }
-        m->run = m->run || m->of_run[f] != 0u;
-    }
-    m->met = m->met && m->run;
-    m->away = m->away && m->run;
-    for (unsigned k = 1u; k <= g_opened; ++k) {
-        truth_t *t = &g_t[k];
-        if (t->who != s) {
-            continue;
-        }
-        if (t->state_n < STATES) {
-            memcpy(t->state[t->state_n++], m->now, sizeof(m->now));
-        }
-        for (unsigned f = 0u; f < F && t->held_n[f] < STATES; ++f) {
-            t->held[f][t->held_n[f]++] = m->own[f];
-        }
-    }
-}
-
-/** @brief The registers a write from the servo's values to @p to reaches
- *         before it is cut: each or none. */
+/** @brief The registers a write to @p to reaches before it is cut. */
 static void cut(unsigned s, const uint16_t to[F])
 {
     uint16_t *now = g_s[s].now;
-    for (unsigned f = 0u; f < 2u; ++f) {
-        if (now[f] != to[f] && rnd(2u) != 0u) {
-            now[f] = to[f];
-            if (g_hitec && rnd(3u) == 0u) {
-                now[f] = (uint16_t)(now[f] + (rnd(2u) != 0u ? 1u : 0xFFFFu));
-            }
-        }
-    }
-    const unsigned in = g_hitec ? 0u : rnd(8u);
+    const unsigned in = rnd(32u);
+    now[0] = (in & 1u) != 0u ? to[0] : now[0];
+    now[1] = (in & 2u) != 0u ? to[1] : now[1];
     for (unsigned f = 2u; f < F; ++f) {
-        const uint16_t lo = (in & (f == 2u ? 1u : 2u)) != 0u ? to[f] : now[f];
-        const uint16_t hi = (in & 4u) != 0u ? to[f] : now[f];
-        now[f] = (uint16_t)((lo & 0xFFu) | (hi & 0xF00u));
+        const uint16_t lo = (in & (f == 2u ? 4u : 8u)) != 0u ? to[f] : now[f];
+        const uint16_t up = (in & 16u) != 0u ? to[f] : now[f];
+        now[f] = (uint16_t)((lo & 0xFFu) | (up & 0xF00u));
     }
 }
 
@@ -177,323 +192,178 @@ static void restart(void)
     uint8_t buf[SERVO_ORIG_BYTES];
     const size_t n = servo_orig_put(&l, buf);
     memset(&l, 0, sizeof(l));
-    if (n == 0u) {
-        T_FAIL("no bytes");
-    }
     (void)servo_orig_get(&l, buf, n);   /* a list never changed has count 0 */
 }
 
-/** @brief The record's truth. */
-static truth_t *truth_of(const servo_orig_t *o)
-{
-    unsigned n = 0u;
-    if (sscanf(o->file, "R%u", &n) != 1 || n == 0u || n > g_opened) {
-        T_FAIL("a record without its name: \"%s\"", o->file);
-        return NULL;
-    }
-    return &g_t[n];
-}
-
-/** @brief A session's first read of @p s met the record of another servo:
- *         whether the two could be told apart.
- *  @param o the record as it was before the read */
-static void meet(const servo_orig_t *o, truth_t *t, unsigned s)
-{
-    const uint16_t *now = g_s[s].now;
-    if (memcmp(g_s[t->who].now, now, sizeof(g_s[s].now)) == 0) {
-        ++g_n.same;
-        t->mixed = true;
-        return;
-    }
-    for (unsigned i = 0u; i < t->state_n; ++i) {
-        if (memcmp(t->state[i], now, sizeof(t->state[i])) == 0) {
-            ++g_n.earlier;
-            t->mixed = true;
-            return;
-        }
-    }
-    if (memcmp(o->left, o->sent, sizeof(o->left)) != 0) {
-        ++g_n.open;
-        t->mixed = true;
-    }
-}
-
-/** @brief The first read of a session or a run, and what is offered.
- *  @return the record offered; NULL for none */
-static const servo_orig_t *first_read(unsigned s)
-{
-    static servo_orig_list_t was;
-    const servo_orig_read_t r = read_of(s);
-    was = l;
-    servo_orig_leave(&l);
-    servo_orig_read(&l, &r);
-    ++g_n.reads;
-    for (unsigned i = 0u; i < was.n; ++i) {
-        /* Before the read: what it changes is after the meeting. */
-        servo_orig_list_t one;
-        memset(&one, 0, sizeof(one));
-        one.rec[0] = was.rec[i];
-        one.n = 1u;
-        servo_orig_read(&one, &r);
-        truth_t *t = truth_of(&was.rec[i]);
-        if (one.fits != 0u && t != NULL && t->who != s) {
-            meet(&was.rec[i], t, s);
-        }
-    }
-    const servo_orig_t *o = servo_orig_of(&l);
-    if (o == NULL) {
-        const model_t *m = &g_s[s];
-        if (m->run && !m->away && !m->met && !g_t[m->rec].mixed) {
-            if (servo_orig_conflict(&l, NULL, NULL)) {
-                ++g_n.two;
-            } else if (servo_orig_doubted(&l)) {
-                ++g_n.doubt;
-            } else {
-                ++g_n.lost;
-            }
-        }
-        return NULL;
-    }
-    ++g_n.offers;
-    const truth_t *t = truth_of(o);
-    if (t == NULL) {
-        return NULL;
-    }
-    g_n.to_other += t->who != s ? 1u : 0u;
-    bool good = t->who == s;
-    for (unsigned f = 0u; f < F; ++f) {
-        bool held = o->value[f] == r.now[f];
-        for (unsigned i = 0u; i < t->held_n[f]; ++i) {
-            /* A Hitec end reads one beside at times. */
-            const unsigned a = t->held[f][i], b = o->value[f];
-            held = held || a == b
-                   || (g_hitec && (a > b ? a - b : b - a) == 1u);
-        }
-        good = good && held;
-    }
-    g_n.after += t->mixed ? 1u : 0u;
-    g_n.wrong += t->mixed && !good ? 1u : 0u;
-    if (!good && !t->mixed) {
-        T_FAIL("servo %u at %u/%u/%u/%u is offered %u/%u/%u/%u, of servo %u",
-               s, r.now[0], r.now[1], r.now[2], r.now[3], o->value[0],
-               o->value[1], o->value[2], o->value[3], t->who);
-    }
-    return o;
-}
-
-/** @brief The index of the record that the run writes into. */
-static unsigned at_record(void)
-{
-    unsigned i = 0u;
-    while (i + 1u < l.n && (l.fits & (1u << i)) == 0u) {
-        ++i;
-    }
-    return i;
-}
-
-/** @brief A run on @p s. */
+/** @brief A run on @p s, one to four writes: ends as PASS, as FAIL, cut, by a
+ *         restart, or with nothing sent. */
 static void run(unsigned s)
 {
-    static const char *const k_id[SERVOS] = { "KST-1", "KST-2", "KST-3" };
-    const char *id = g_label ? k_id[s] : "";
     model_t *m = &g_s[s];
-    (void)first_read(s);
-    const unsigned writes = 1u + rnd(3u);
-    bool open = false, seen = true;
+    const unsigned writes = 1u + rnd(4u);
+    truth_t new = { .servo = s };
+    unsigned at = known(s);
+    bool sent = false, pushed = false;
+    truth_t oldest = { .servo = 0u };
+    ++g_n.runs;
+    memcpy(new.value, m->now, sizeof(new.value));
+    memcpy(new.unit, m->who.unit, sizeof(new.unit));
+    memcpy(new.id, m->who.id, sizeof(new.id));
     for (unsigned w = 0u; w < writes; ++w) {
         const servo_orig_read_t r = read_of(s);
-        uint16_t to[F];
-        memcpy(to, m->now, sizeof(to));
-        if (!g_hitec && w == 0u && rnd(2u) != 0u) {
-            to[2] = 1250u;
-            to[3] = 2500u;
-        } else {
-            to[0] = (uint16_t)(80u + 7u * rnd(3u));
-            to[1] = (uint16_t)(79u + 7u * rnd(3u));
-        }
-        if (!servo_orig_write(&l, &r, to)) {
-            servo_orig_end(&l, false, open, k_none);
+        uint16_t to[F], v[F];
+        memcpy(to, r.now, sizeof(to));
+        some_values(&m->who, v);
+        const unsigned f = rnd(2u) * 2u;    /* the ends or the pulses */
+        to[f] = v[f];
+        to[f + 1u] = v[f + 1u];
+        const bool none = !sent && rnd(8u) == 0u;
+        servo_orig_write(&l, &r, to, 0u);
+        if (none) {
+            servo_orig_end(&l, &m->who, false, false, k_none);
             return;
         }
-        servo_orig_label(&l, id);
-        if (l.opened && !open && w == 0u) {
-            char file[SERVO_ORIG_FILE];
-            ++g_opened;
-            truth_t *t = &g_t[g_opened];
-            memset(t, 0, sizeof(*t));
-            if (m->run) {
-                /* A failed run's values are in it still: its own ones are
-                 * those of before that run. */
-                memcpy(t->held, g_t[m->rec].held, sizeof(t->held));
-                memcpy(t->held_n, g_t[m->rec].held_n, sizeof(t->held_n));
+        if (!sent && at >= g_open) {
+            /* Opened: the oldest of 8 gives its place. */
+            if (g_open == SERVO_ORIG_MAX) {
+                pushed = true;
+                oldest = g_t[0];
+                forget(0u);
+                ++g_n.pushed;
             }
-            t->who = s;
-            /* What the panel lost of it by such a meeting stays lost. */
-            t->mixed = m->run && (m->met || g_t[m->rec].mixed);
-            (void)snprintf(file, sizeof(file), "R%u", g_opened);
-            servo_orig_file(&l, file);
-            note(s);
+            at = g_open++;
+            g_t[at] = new;
+            g_t[at].no = l.rec[l.n - 1u].no;
+        } else if (!sent && g_t[at].id[0] == '\0') {
+            memcpy(g_t[at].id, m->who.id, sizeof(g_t[at].id));
         }
+        sent = true;
         const unsigned how = rnd(8u);
-        if (how == 0u && !open) {       /* refused: nothing sent */
-            servo_orig_end(&l, false, false, k_none);
-            return;
-        }
-        open = true;
-        const truth_t *t = truth_of(&l.rec[at_record()]);
-        m->met = m->met || (t != NULL && t->who != s);
-        if (t != NULL && t->who == s) {
-            m->rec = (unsigned)(t - g_t);
-        }
-        if (how <= 2u) {
+        if (how == 0u) {                    /* cut, seen or not */
             cut(s, to);
-            seen = how == 2u && rnd(2u) != 0u;
-        } else {
-            memcpy(m->now, to, sizeof(to));
-        }
-        wrote(s, r.now, true);
-        note(s);
-        if (seen) {
-            servo_orig_landed(&l, m->now);
-        }
-        if (how == 1u && rnd(2u) != 0u) {
-            restart();                  /* in the middle of the run */
+            ++g_n.cut;
+            if (rnd(2u) != 0u) {
+                servo_orig_landed(&l, m->now);
+            }
+            servo_orig_end(&l, &m->who, false, true, k_none);
             return;
         }
-        if (how <= 2u) {
-            servo_orig_end(&l, false, true, k_none);
+        memcpy(m->now, to, sizeof(to));
+        if (how == 1u) {
+            restart();                      /* in the middle of the run */
             return;
         }
+        servo_orig_landed(&l, m->now);
     }
     const bool pass = rnd(3u) == 0u;
     if (pass) {
-        memcpy(m->own, m->now, sizeof(m->own));
-        memset(m->of_run, 0, sizeof(m->of_run));
-        m->run = false;
-        m->met = false;
-        m->rec = 0u;
-        note(s);                        /* passed: they are its own */
-    }
-    servo_orig_end(&l, pass, !pass, k_none);
-}
-
-/** @brief A write from the page to @p to, RESTORE or typed, whole or cut, seen
- *         or not.  Where it lands, the value is the servo's own from then on.
- *  @return false when the session is over with it */
-static bool page_write(unsigned s, const uint16_t to[F], bool restore)
-{
-    model_t *m = &g_s[s];
-    const bool half = rnd(4u) == 0u;
-    uint16_t from[F];
-    memcpy(from, m->now, sizeof(from));
-    servo_orig_sent(&l, m->now, to);
-    if (half) {
-        cut(s, to);
-    } else {
-        memcpy(m->now, to, sizeof(m->now));
-    }
-    wrote(s, from, false);
-    for (unsigned f = 0u; f < F; ++f) {
-        if (m->now[f] == to[f] && (restore || to[f] != from[f])) {
-            m->of_run[f] = 0u;          /* whole there: every part is */
+        forget(at);
+        if (pushed) {                       /* it needed no place */
+            memmove(&g_t[1], &g_t[0], sizeof(g_t[0]) * g_open);
+            g_t[0] = oldest;
+            ++g_open;
+            --g_n.pushed;
         }
     }
-    note(s);
-    if (rnd(4u) == 0u) {                /* nobody sees how it ended */
-        return false;
-    }
+    servo_orig_end(&l, &m->who, pass, !pass, k_none);
+}
+
+/** @brief A person picks a record from the list, or takes one off it. */
+static void pick(unsigned s)
+{
+    uint8_t at[SERVO_ORIG_MAX];
     const servo_orig_read_t r = read_of(s);
-    servo_orig_read(&l, &r);
-    return true;
-}
-
-/** @brief A person's session on the page. */
-static void session(unsigned s)
-{
-    const servo_orig_t *o = first_read(s);
-    for (unsigned k = rnd(3u); k > 0u; --k) {
-        uint16_t to[F];
-        const bool restore = o != NULL && rnd(2u) != 0u;
-        if (restore) {
-            memcpy(to, o->value, sizeof(to));
-        } else {
-            memcpy(to, g_s[s].now, sizeof(to));
-            uint16_t v[F];
-            some_values(v);
-            const unsigned f = rnd(3u);
-            to[f] = v[f];
-            to[f == 2u ? 3u : f] = v[f == 2u ? 3u : f];
-        }
-        if (!page_write(s, to, restore)) {
-            break;
-        }
-        o = servo_orig_of(&l);
+    const unsigned n = servo_orig_order(&l, &r, at);
+    if (n == 0u) {
+        return;
     }
-    servo_orig_leave(&l);
+    const servo_orig_t *o = &l.rec[at[rnd(n)]];
+    const uint32_t no = o->no;
+    unsigned i = 0u;
+    while (i < g_open && g_t[i].no != no) {
+        ++i;
+    }
+    if (rnd(4u) == 0u) {
+        servo_orig_drop(&l, no);
+        forget(i);
+    } else if (rnd(4u) == 0u) {
+        cut(s, o->value);                   /* it stays */
+    } else {
+        memcpy(g_s[s].now, o->value, sizeof(g_s[s].now));
+        servo_orig_restored(&l, no);
+        forget(i);
+    }
 }
 
-/** @brief A value set on another programmer: the panel sees nothing of it. */
-static void elsewhere(unsigned s)
+/** @brief A bench: labels on none, some or all, set now or later. */
+static void bench(void)
 {
-    uint16_t v[F];
-    some_values(v);
-    const unsigned f = rnd(2u);
-    uint16_t from[F];
-    memcpy(from, g_s[s].now, sizeof(from));
-    g_s[s].now[f] = v[f];
-    wrote(s, from, false);
-    g_s[s].away = true;
-    note(s);
+    static const char *const k_id[SERVOS] = { "SRV-1", "SRV-2", "SRV-3" };
+    const uint8_t fam = rnd(3u) == 0u ? (uint8_t)SERVO_LIMRUN_FAM_HITEC_C
+                                      : (uint8_t)SERVO_LIMRUN_FAM_KST;
+    const bool unit = fam == (uint8_t)SERVO_LIMRUN_FAM_HITEC_C
+                      && rnd(2u) != 0u;
+    const unsigned labels = rnd(3u);
+    memset(&l, 0, sizeof(l));
+    memset(g_s, 0, sizeof(g_s));
+    g_open = 0u;
+    for (unsigned s = 0u; s < SERVOS; ++s) {
+        g_s[s].who.family = fam;
+        if (unit) {
+            (void)snprintf(g_s[s].who.unit, sizeof(g_s[s].who.unit), "%u",
+                           7u + s);
+        }
+        if (labels == 2u) {
+            (void)snprintf(g_s[s].who.id, sizeof(g_s[s].who.id), "%s",
+                           k_id[s]);
+        }
+        some_values(&g_s[s].who, g_s[s].now);
+    }
+    for (int w = 0; w < WORK && t_case_failed == 0; ++w) {
+        const unsigned s = rnd(SERVOS), what = rnd(12u);
+        if (what < 6u) {
+            run(s);
+        } else if (what < 9u) {
+            pick(s);
+        } else if (what == 9u) {
+            some_values(&g_s[s].who, g_s[s].now);   /* typed, or elsewhere */
+        } else if (what == 10u) {
+            restart();
+        } else if (labels == 1u) {
+            /* A label set later, or not set for a while. */
+            (void)snprintf(g_s[s].who.id, sizeof(g_s[s].who.id), "%s",
+                           g_s[s].who.id[0] != '\0' ? "" : k_id[s]);
+        }
+        for (unsigned k = 0u; k < SERVOS; ++k) {
+            judge(k);
+        }
+    }
 }
 
-TEST_CASE(a_restore_gives_a_servo_its_own_values_or_none)
+TEST_CASE(a_known_servo_gets_its_own_and_the_list_has_every_record)
 {
     const char *seed_text = getenv("SERVO_ORIG_SEED");
     g_rng = seed_text != NULL ? (uint32_t)strtoul(seed_text, NULL, 0)
                               : 0x5EED1234u;
     for (int n = 0; n < ROUNDS && t_case_failed == 0; ++n) {
         const uint32_t seed = g_rng;
-        memset(&l, 0, sizeof(l));
-        memset(g_s, 0, sizeof(g_s));
-        g_opened = 0u;
-        g_hitec = rnd(4u) == 0u;
-        g_label = rnd(2u) != 0u;
-        for (unsigned s = 0u; s < SERVOS; ++s) {
-            some_values(g_s[s].now);
-            memcpy(g_s[s].own, g_s[s].now, sizeof(g_s[s].own));
-        }
-        for (int w = 0; w < WORK && t_case_failed == 0; ++w) {
-            const unsigned s = rnd(SERVOS), what = rnd(10u);
-            if (what < 4u) {
-                run(s);
-            } else if (what < 8u) {
-                session(s);
-            } else if (what == 8u) {
-                elsewhere(s);
-            } else {
-                restart();
-            }
-        }
+        bench();
         if (t_case_failed != 0) {
             printf("      bench %d, seed 0x%08lX\n", n, (unsigned long)seed);
         }
     }
-    printf("      %lu first reads, %lu offers, %lu of them of a record "
-           "another servo opened\n"
-           "      met another servo's record: %lu at the same values, %lu at "
-           "earlier ones, %lu at an open write's\n"
-           "      %lu offers after such a meeting, %lu of them with another "
-           "servo's values; without one: none\n"
-           "      no offer for a failed run's values, not changed elsewhere, no "
-           "meeting: %lu two records fit, %lu one in doubt, %lu no record\n",
-           g_n.reads, g_n.offers, g_n.to_other, g_n.same, g_n.earlier,
-           g_n.open, g_n.after, g_n.wrong, g_n.two, g_n.doubt, g_n.lost);
-    CHECK(g_n.offers > 100000u);
-    CHECK(g_n.same > 0u && g_n.earlier > 0u && g_n.open > 0u);
+    printf("      %lu runs, %lu cut, %lu records gone as the oldest of 8\n"
+           "      %lu offers to a servo that is known, each its own\n"
+           "      %lu looks for a servo's record in the list, each there, %lu "
+           "on top; %lu after another\n",
+           g_n.runs, g_n.cut, g_n.pushed, g_n.own, g_n.list, g_n.first,
+           g_n.above);
+    CHECK(g_n.own > 100000u && g_n.list > 100000u);
+    CHECK(g_n.pushed > 1000u && g_n.above > 1000u && g_n.cut > 1000u);
 }
 
 int main(void)
 {
-    RUN(a_restore_gives_a_servo_its_own_values_or_none);
+    RUN(a_known_servo_gets_its_own_and_the_list_has_every_record);
     return test_summary("servo_orig_rand");
 }

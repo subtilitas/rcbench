@@ -133,10 +133,6 @@ static void first_read(servo_rauto_t *r, const servo_rauto_servo_t *sv,
     r->cur[0]    = sv->value[0];
     r->cur[1]    = sv->value[1];
     memcpy(r->pulse_now, sv->pulse_dus, sizeof(r->pulse_now));
-    if (sv->two_fit) {
-        rauto_fail(r, SERVO_RAUTO_WHY_TWO_FIT, now_ms);
-        return;
-    }
     if (!in_room(r)) {
         rauto_fail(r, SERVO_RAUTO_WHY_ROOM, now_ms);
         return;

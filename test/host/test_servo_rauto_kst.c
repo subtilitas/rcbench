@@ -682,9 +682,8 @@ TEST_CASE(a_stop_during_the_pulse_write_offers_restore_and_names_the_backup)
     CHECK(strstr(ra.report, "ABORTED") != NULL);
     CHECK(strstr(ra.report, "Backup:         KST") != NULL);
     CHECK(strstr(ra.report, "Restore:        RESTORE") != NULL);
-    char b[96], want[96];
-    snprintf(want, sizeof(want), TR(SV_LIM_RESTORE), TR(SVH_KST));
-    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), want);
+    char b[96];
+    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: KST001");
     rig_stop(false);
     CHECK(rig_settle());
 }
@@ -721,8 +720,9 @@ TEST_CASE(a_failed_auto_run_keeps_its_values_for_limit_run)
     servo_limrun_servo_t sv;
     lim_seam_begin(SERVO_LIMRUN_FAM_KST);
     CHECK(lim_seam_servo(SERVO_LIMRUN_FAM_KST, &sv));
-    CHECK_EQ(sv.base[0], was[0]);
-    CHECK_EQ(sv.base[1], was[1]);
+    CHECK_EQ(sv.wide[0], was[0]);
+    CHECK_EQ(sv.wide[1], was[1]);
+    CHECK_EQ(sv.base[0], 0u);           /* no label: not known as its own */
 }
 
 /* On the rbmod carrier: the servo on PROGP01 reads CH3, PROG 5V, and AUTO
@@ -1001,11 +1001,8 @@ TEST_CASE(writes_that_do_not_move_the_2000us_side_end_auto_after_two)
     snprintf(want, sizeof(want), TR(RA_LAST), ui_servo_str(SERVO_STR_FAIL),
              ui_servo_str(SERVO_STR_RA_WHY_NO_EFFECT_HI));
     CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), want);
-    snprintf(want, sizeof(want), "%s, MIN/MAX 950-2050us",
-             TR(SV_LIM_RESTORE));
-    char kst[96];
-    snprintf(kst, sizeof(kst), want, TR(SVH_KST));
-    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), kst);
+    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)),
+                 "RESTORE: KST001, MIN/MAX 950-2050us");
     CHECK(strstr(ra.report, "RESTORE") != NULL);
     CHECK(!ra.armed);
     CHECK(ra.disarms >= 1u);

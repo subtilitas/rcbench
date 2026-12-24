@@ -149,7 +149,6 @@ bool lim_seam_write(uint8_t fam, const uint16_t v[2])
     s_wrote = hitec(fam)
                   ? hitec_panel_run_write(v[0], v[1]) == HITEC_PROG_MSG_NONE
                   : kst_panel_run_write(v[0], v[1]) == KST_PROG_MSG_NONE;
-    servo_orig_keep_sent();
     return s_wrote;
 }
 
@@ -162,7 +161,6 @@ bool lim_seam_pulses(uint8_t fam, const uint16_t p[2])
         return false;
     }
     s_wrote = kst_panel_run_pulses(p[0], p[1]) == KST_PROG_MSG_NONE;
-    servo_orig_keep_sent();
     return s_wrote;
 }
 
@@ -327,15 +325,14 @@ void lim_seam_result(bool passed, bool open, const int8_t side[2],
     s_held.on = servo_orig_keep_held(&o) && !passed
                 && (open || s_first.base[0] != 0u);
     if (s_held.on) {
-        s_held.family = o.family;
+        s_held.family = o.who.family;
         for (unsigned k = 0u; k < 2u; ++k) {
             s_held.was[k] = o.value[k];
             s_held.now[k] = left[k];
         }
-        snprintf(s_held.backup, sizeof(s_held.backup), "%s", o.file);
+        servo_orig_keep_name(s_held.record, sizeof(s_held.record));
     }
     servo_orig_keep_end(passed, open, side);
-    s_held.doubt = s_held.on && servo_orig_keep_doubt();
 }
 
 void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],

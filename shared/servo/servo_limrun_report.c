@@ -621,14 +621,15 @@ static bool prog_lines(const servo_limrun_t *r, cur_t *c)
     if ((r->write_ops > 0u || limrun_restore(r)) && here(c)) {
         if (r->servo.backup[0] != '\0') {
             snprintf(c->buf, c->n, LS(L_R_BACKUP), r->servo.backup);
+        } else if (r->servo.record[0] != '\0') {
+            snprintf(c->buf, c->n, LS(L_R_BACKUP_KEPT), r->servo.record);
         } else {
             snprintf(c->buf, c->n, "%s", LS(L_R_BACKUP_MEM));
         }
         return true;
     }
     if (limrun_restore(r)
-        && text_line(c, hitec ? SERVO_STR_L_R_RESTORE_HITEC
-                              : SERVO_STR_L_R_RESTORE)) {
+        && text_line(c, SERVO_STR_L_R_RESTORE)) {
         return true;
     }
     if (!r->cfg.program || r->verdict == SERVO_LIMRUN_FREE) {
@@ -743,7 +744,6 @@ servo_str_t servo_limrun_why_str(const servo_limrun_t *r)
     case SERVO_LIMRUN_WHY_NOT_AT_REST:    return SERVO_STR_L_WHY_NOT_AT_REST;
     case SERVO_LIMRUN_WHY_NOT_SEEN:       return SERVO_STR_L_WHY_NOT_SEEN;
     case SERVO_LIMRUN_WHY_LOADED:         return SERVO_STR_L_WHY_LOADED;
-    case SERVO_LIMRUN_WHY_TWO_FIT:        return SERVO_STR_L_WHY_TWO_FIT;
     case SERVO_LIMRUN_WHY_CENTER:         return SERVO_STR_L_WHY_CENTER;
     case SERVO_LIMRUN_WHY_NEAR:           return SERVO_STR_L_WHY_NEAR;
     default:                              return SERVO_STR_AB_NONE;

@@ -250,8 +250,7 @@ Mitte. Ohne 2s Halten startet nichts.
 
 Endet ein Lauf, der schreibt, nach einem Schreiben mit NICHT BESTANDEN oder einem Fehler,
 hält das Servo andere Werte als davor. Die Karte nennt sie, `LINKS 120>96  RECHTS 120>104`,
-und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN` oder die Backup-Datei
-eines Hitec-Servos. Ein späterer Lauf mit BESTANDEN beendet das.
+und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein späterer Lauf mit BESTANDEN beendet das.
 
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
@@ -440,10 +439,7 @@ behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
 - ein späterer Lauf mit RUDER AUTO besteht, oder einer mit LIMIT RUN und SEARCH+PROG, der
   ein Ende setzt. AUTOMATISCHER TEST und NUR SUCHEN setzen nichts im Servo und lassen die
   Werte in der Zeile, ebenso ein SEARCH+PROG, das beide Enden frei findet;
-- ZURÜCKSPIELEN, oder die geladene und geschriebene Backup-Datei, auf der Seite KST oder HITEC
-  bringt sie zurück;
-- jemand stellt auf der Seite KST oder HITEC von Hand Werte ein, die kein gescheiterter Lauf
-  hinterließ, auch mit mehr Weg als vorher: Sie gelten als die eigenen des Servos;
+- ZURÜCKSPIELEN auf der Seite KST oder HITEC bringt sie zurück;
 - ein späterer Lauf der Position liest genau die alten Werte im Servo.
 
 Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eine
@@ -453,8 +449,8 @@ Seite.
 Das Panel führt einen [Eintrag für das Servo](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)
 mit der Kennung, die das Servo im fehlgeschlagenen Lauf hatte. Wird der Eintrag geschlossen, erfährt
 es die Zeile, auch nach einem Neustart und mit anderen fehlgeschlagenen Läufen dazwischen. Gibt es
-keinen Eintrag mehr, oder hatten zwei Servos eines Modells vor ihren Läufen dieselben Werte, erfährt
-sie es mit dem nächsten Lauf der Position.
+keinen Eintrag mehr, oder kamen die Werte von Hand oder aus einer Datei zurück, erfährt sie es mit
+dem nächsten Lauf der Position.
 
 ÜBERSICHT unter SERIE zeigt die letzte Serie wieder, und [LOGS](Screens-de.md#logs) unter
 MODELLE jede. Dort ist sie nur zum Lesen und sagt, wenn es eine spätere Serie gibt. Sie

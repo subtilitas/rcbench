@@ -6196,9 +6196,6 @@ UI_TEXT(PBW_AT_CENTER, 32,
 UI_TEXT(PBW_END_NEAR, 32,
     "An end too near the center",
     "Ein Ende zu nahe der Mitte")
-UI_TEXT(PBW_TWO_FIT, 32,
-    "Two failed runs fit this servo",
-    "Zwei Fehlläufe passen zum Servo")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -6304,9 +6301,6 @@ UI_TEXT(PBC_STAY, 84,
 UI_TEXT(PBC_FAILSAFE, 84,
     "Reset STOP on the panel, then repeat.",
     "Löse STOP am Panel, dann wiederhole.")
-UI_TEXT(PBC_OWN_FILE, 84,
-    "Write its own backup file on the KST or HITEC page. Then repeat.",
-    "Schreibe seine Backup-Datei auf der Seite KST oder HITEC. Dann wiederhole.")
 UI_TEXT(PBC_REPORT, 84,
     "Its report in FILES names the limit.",
     "Der Bericht in DATEIEN nennt ihn.")
@@ -9126,9 +9120,6 @@ UI_TEXT(SV_LIM_HELD_PULSES, 58,
 UI_TEXT(SV_LIM_HELD_RESTORE, 58,
     "RESTORE IN %s BEFORE A NEW RUN",
     "VOR EINEM NEUEN LAUF IN %s ZURÜCKSPIELEN")
-UI_TEXT(SV_LIM_HELD_HITEC, 58,
-    "LOAD %s IN FILES BEFORE A NEW RUN",
-    "VOR EINEM NEUEN LAUF %s IN DATEIEN LADEN")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -10379,6 +10370,9 @@ UI_TEXT(HOLD_HINT_WRITE, 94,
 UI_TEXT(HOLD_HINT_RESTORE, 94,
     "Hold 2s to restore.",
     "Halte 2s, um zurückzuspielen.")
+UI_TEXT(HOLD_HINT_DISMISS, 94,
+    "Hold 2s to dismiss.",
+    "Halte 2s, um zu verwerfen.")
 UI_TEXT(HOLD_HINT_ACKNOWLEDGE, 81,
     "Hold 2s to acknowledge.",
     "Halte 2s, um zu bestätigen.")
@@ -16352,6 +16346,11 @@ UI_SERVO_TEXT(SERVO_STR_L_R_BACKUP_MEM,
     "no card",
     "Backup:          nur im "
     "Speicher des Panels, keine Karte")
+UI_SERVO_TEXT(SERVO_STR_L_R_BACKUP_KEPT,
+    "Backup:         no card; the panel keeps "
+    "%s",
+    "Backup:          keine Karte; das Panel "
+    "behält %s")
 UI_SERVO_TEXT(SERVO_STR_L_R_RESTORE,
     "Restore:        RESTORE on the programming "
     "page, from the values before the limit run",
@@ -16412,11 +16411,6 @@ UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
     "in Ruhe blockiert oder belastet")
 /* An end bound within 30us of the center: what was measured, and what to
  * check.  It can be a stop, or a load on that side alone. */
-/* Two servos of one model and without a serial number, each left by a failed
- * run with other values before it: which one this is cannot be read. */
-UI_SERVO_TEXT(SERVO_STR_L_WHY_TWO_FIT,
-    "two failed runs fit this servo",
-    "zwei fehlgeschlagene Läufe passen")
 UI_SERVO_TEXT(SERVO_STR_L_WHY_CENTER,
     "current rises beside the center",
     "Strom steigt neben der Mitte")
@@ -20360,35 +20354,38 @@ UI_TEXT(SV_LIM_HITEC_RANGE, 58,
 UI_TEXT(SV_SUM_LIM_HITEC, 58,
     "%s, HITEC %s",
     "%s, HITEC %s")
-UI_TEXT(SV_LIM_RESTORE_HITEC, 31,
-    "LOAD %s IN FILES",
-    "%s IN DATEIEN LADEN")
 /* The records of what servos held before a failed run (servo_orig_keep.c):
- * two that fit a servo, named by their files or by their two ends. */
-UI_TEXT(SOR_TWO, 58,
-    "WRITE ITS OWN VALUES BACK: %s OR %s",
-    "EIGENE WERTE SCHREIBEN: %s ODER %s")
-UI_TEXT(SOR_TWO_HOW, 58,
-    "ON THE %s PAGE: FILES, LOAD, WRITE. THEN START",
-    "SEITE %s: DATEIEN, LADEN, SCHREIBEN. DANN START")
-UI_TEXT(SOR_DOUBT, 31,
-    "LOAD THE SERVO'S FIRST FILE",
-    "ERSTE DATEI DES SERVOS LADEN")
-UI_TEXT(SOR_TWO_VAL, 58,
-    "WRITE ITS VALUES: %s OR %s",
-    "SEINE WERTE: %s ODER %s")
-UI_TEXT(SOR_TWO_SET, 58,
-    "ON THE %s PAGE: LOAD OR SET THEM, WRITE. THEN START",
-    "SEITE %s: LADEN ODER SETZEN, SCHREIBEN. DANN START")
-UI_TEXT(SOR_BEFORE, 80,
-    "A FAILED RUN CHANGED THIS SERVO. VALUES BEFORE IT: %s",
-    "EIN FEHLLAUF HAT DIESES SERVO GEÄNDERT. WERTE DAVOR: %s")
+ * RESTORE's list of them, and what its page says before the hold. */
+UI_TEXT(SOR_LIST, 58,
+    "Values before a failed run (%u).",
+    "Werte vor einem Fehllauf (%u).")
+UI_TEXT(SOR_TITLE, 60,
+    "VALUES BEFORE FAILED RUNS",
+    "WERTE VOR FEHLLÄUFEN")
+UI_TEXT(SOR_MORE, 58,
+    "Show more.",
+    "Weitere anzeigen.")
+UI_TEXT(SOR_DROP, 14,
+    "DISMISS",
+    "VERWERFEN")
+UI_TEXT(SOR_NO_FILE, 12,
+    "NO FILE",
+    "KEINE DATEI")
+UI_TEXT(SOR_AFTER, 34,
+    "AFTER %s",
+    "NACH %s")
+UI_TEXT(SOR_FROM, 116,
+    "Values from before the failed run %s.",
+    "Werte von vor dem Fehllauf %s.")
+UI_TEXT(SOR_NOT_SURE, 116,
+    "They are from another run. The panel cannot tell if it was this servo.",
+    "Sie sind aus einem anderen Lauf. Ob es dieses Servo war, weiß das Panel nicht.")
+UI_TEXT(SV_LIM_RECORD, 31,
+    "BEFORE: %s",
+    "VORHER: %s")
 UI_TEXT(SOR_NO_FLASH, 80,
     "THE SERVO'S VALUES BEFORE THE RUN ARE NOT IN THE FLASH YET",
     "DIE SERVOWERTE VOR DEM LAUF SIND NOCH NICHT IM FLASH")
-UI_TEXT(SV_LIM_NO_BACKUP, 31,
-    "NO BACKUP FILE",
-    "KEINE BACKUP-DATEI")
 UI_TEXT(RA_SERVO, 50,
     "SERVO %s",
     "SERVO %s")
@@ -20486,13 +20483,6 @@ UI_SERVO_TEXT(SERVO_STR_L_R_UNIT_HITEC_C,
     "linear zum Zellwert und zur Pulsbreite "
     "von NEUTRAL bis zum vollen Weg des "
     "Pulsmodells angenommen. Das ist nicht gemessen.")
-UI_SERVO_TEXT(SERVO_STR_L_R_RESTORE_HITEC,
-    "Restore:        load the backup file on "
-    "FILES of the Hitec programmer and write it "
-    "with WRITE n VALUES",
-    "Zurückspielen:   Lade die Backup-Datei "
-    "unter DATEIEN der Hitec-Servoprogrammierung "
-    "und schreibe sie mit n WERTE SCHREIBEN")
 UI_SERVO_TEXT(SERVO_STR_L_R_MODE_PROGRAM_HITEC,
     "Mode:           search, then LEFT END "
     "and RIGHT END programmed",
