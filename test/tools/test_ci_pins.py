@@ -17,6 +17,7 @@ CI = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
 
 sys.path.insert(0, str(REPO / "tools"))
 import ci_changes  # noqa: E402
+import rc_ci  # noqa: E402
 
 
 def job(name):
@@ -293,8 +294,10 @@ def test_ci_builds_the_panel_of_a_release():
     assert "inputs." not in build[0]
     for tool in ("stack_check.py", "image_slot.py", "check_sdkconfig.py",
                  "psram_bss.py", "check_perf_log.py"):
-        [step] = [step for step in steps if f"python3 tools/{tool} " in step]
-        assert "\n        if: " not in step, tool
+        ifs = [m[1] if (m := re.search(r"\n        if: (.*)", step)) else ""
+               for step in steps if f"python3 tools/{tool} " in step]
+        [when] = [when for when in ifs if rc_ci.for_variant(when, "release")]
+        assert "inputs." not in when, tool
 
 
 def test_docs_are_published_from_a_passed_push_run_on_main():

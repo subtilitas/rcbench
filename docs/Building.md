@@ -458,26 +458,48 @@ The next software restart sets the clock back by the time the RTC timer lost.
 
 ## Commands
 
-`tools/rc` is the one command for the daily work:
+`./rc` is the one command for the daily work; `python rc` and `tools/rc` are the same:
 
 ```bash
-tools/rc build iomcu iomcu-rbmod panel   # images, as CI builds them; the panel carries the IOmcu images in the tree
-tools/rc test arming                     # the tests of the host suite and of the tools whose name matches; all without a pattern
-tools/rc check --fast                    # CI's checks that need no build of the tree
-tools/rc check                           # the same and the host suite; for C code also sanitizers, analysers and the images iomcu and panel
-tools/rc render overview --de            # draw a screen into docs/img/de/; English into docs/img/ without --de
-tools/rc list                            # images, checks, and the tools this machine lacks with the way to get them
+./rc setup                          # the tools this machine lacks with the way to get them; --install gets some
+./rc build iomcu iomcu-rbmod panel  # images, as CI builds them; the panel carries the IOmcu images in the tree
+./rc test arming                    # the tests of the host suite and of the tools whose name matches; all without a pattern
+./rc check --fast                   # CI's checks of every change
+./rc check                          # the same and the host suite; for C code also sanitizers, analysers and 3 images
+./rc check --changed                # every CI job the change concerns, web pages and all images included
+./rc render overview --de           # draw a screen into docs/img/de/; English into docs/img/ without --de
+./rc size                           # hold the built images and pages to their size limits
+./rc release --check                # tools/release.py with the words behind it
+./rc list                           # images, checks and tools
+./rc help                           # this list; ./rc help check the options of a command
 ```
 
-It needs Python 3.10 or newer and runs on Linux and in Git Bash on Windows. On
+It needs Python 3.11 or newer and runs on Linux and in Git Bash on Windows. On
 Windows it starts `idf.py` in `cmd.exe`, because ESP-IDF does not support the
 shell of Git Bash. The builds of the images and of the host suite are measured on
 Linux; on Windows they are not measured. `rc` reads the images, their options
-and the checks from the files in `.github/workflows/`, so it holds no list of its
-own. It takes ESP-IDF from `IDF_PATH` or from `~/esp/`, and the pico-sdk from
+and the checks from the files in `.github/workflows/`. `tools/checks.toml` adds
+what they do not say: the paths a job concerns, its needs, its length, and the
+reason when `rc` leaves it to CI. It takes ESP-IDF from `IDF_PATH` or from `~/esp/`, and the pico-sdk from
 `PICO_SDK_PATH`. The image `panel` goes to `firmware/panel/build/` and every other
 one to a folder of its own (`rc list images`), each with its own `sdkconfig`,
 which `rc` makes again when `sdkconfig.defaults` is newer.
+
+`rc check --changed` compares the tree with `--base` (`origin/main`). It starts
+with the Doxygen check against the base and with cppcheck over the changed C files,
+those of the tests included. The checks of every change follow, up to 8 at once.
+A failure up to here ends the run. Then come the jobs the change concerns, from
+the shortest to the longest. A job of 5min or more on CI's runner says so before
+it starts. The images build in a folder of the run, and the panel carries the
+IOmcu images built before it. The run of a web page uses its folder in the tree:
+`npm ci` runs there when `package-lock.json` is newer than `node_modules/`. The end
+of the output names what did not run and why.
+
+`rc setup --install` shows each command before it runs it and calls neither
+`sudo` nor `winget`. It gets the Python packages, Doxygen and cppcheck (Linux), the
+pico-sdk and Chromium for Playwright. What is no Python package goes to
+`~/.local/share/rcbench-tools`, or to the folder `RC_TOOLS` names; Chromium goes to
+the folder Playwright uses.
 
 The commands below are the single steps:
 
@@ -656,7 +678,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 
 | Tool | Purpose |
 | --- | --- |
-| `tools/rc`, `tools/rc.py`, `tools/rc_ci.py` | one command to build, test, check and render ([Commands](#commands)); `rc` finds a Python, `rc.py` holds the commands, `rc_ci.py` reads the checks, the images and the tool releases from the workflows; `rc check` exits with 0 when everything ran and passed, 1 when a check failed, 2 when a tool is missing |
+| `rc`, `tools/rc`, `tools/rc.py`, `tools/rc_ci.py`, `tools/rc_table.py`, `tools/rc_changed.py`, `tools/rc_setup.py`, `tools/checks.toml` | one command to build, test, check and render ([Commands](#commands)); `rc` at the root is a shell script and a Python program in one, `tools/rc` finds a Python, `rc.py` holds the commands, `rc_ci.py` reads the checks, the images and the tool releases from the workflows, `rc_table.py` reads `checks.toml` and holds it to them (`rc list --check`, which CI runs), `rc_changed.py` is `check --changed`, `rc_setup.py` is `setup` and `size`; `rc check` exits with 0 when everything ran and passed, 1 when a check failed, 2 when a tool is missing |
 | `tools/coverage.py` | measures host-suite line coverage, enforces the floors (94% total, 85% per file) and writes the whole percent in `README.md` and `README-de.md`; `--check` fails below a floor, when that figure is more than 1 percentage point from the measurement, and on a C file under `shared/` or a core file under `protocols/` that is not in the measurement or has no counters; `--table` writes the table per file, `--json` the raw numbers and `--from-json` reads them |
 | `tools/mutate.py` | changes one line of `shared/` or of a core under `protocols/` at a time in a copy of the tree (a comparison flipped, a bound plus or minus 1, a stored assignment dropped), builds and runs the host suite and reports the changes the suite passes with; by default the lines changed since `origin/main`, at most 60 mutants and 2700s; CI runs it on a pull request and on a run started by hand on a branch other than `main`, and does not fail on a survivor |
 | `tools/check_cmake_edges.py` | holds the modules the CMake files name (`REQUIRES`, `PRIV_REQUIRES`, `target_link_libraries()`, include folders and sources of another module) to the `#include` lines, for the ESP-IDF branch and the plain one apart; `--check` fails on an included module that is not named, on a named one nothing includes, and on one a public header includes and only `PRIV_REQUIRES` or `PRIVATE` names; `EXCEPTIONS` in the tool holds what stays, with the reason ([Layers](#layers)) |

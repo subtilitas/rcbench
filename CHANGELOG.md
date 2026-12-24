@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
+  firmware images included, and names what it did not run and why. `./rc setup`, `size`,
+  `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser
+  builds get their stack check from `rc build` too.
 - Safety: a CONNECT of the KST, HITEC, ESC WIRE or YGE programmer, on the bench or on a servo node's
   port, could switch the servo's or the ESC's supply on right after an error had switched it off,
   when the error came shortly after the tap or the hold. Such a CONNECT is refused now, and the page
