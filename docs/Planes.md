@@ -183,8 +183,14 @@ When the file of the last batch is gone or not
 readable, it names every port, and the pulses have to be chosen on the page of
 the runs first.
 
-A link lost, a fault, or a meter silent for more than 120ms between two ports
-ends the row. The rest waits for a new hold.
+From the hold to its last port, the panel's link to its IOmcu lost or a fault on
+the band ends the row in the frame that shows it. A meter silent for more than 120ms between
+two ports ends it too. All outputs go off, and the reason names the link, the
+fault or the meter. The rest waits for a new hold. GO's start on a node port ends
+the same way, up to the first pulse. A fault or a missing link that stood before
+the hold does not end the first start. A loss that comes and goes between two
+frames of the panel is not seen. START on SERVO NODE > TEST's own tab does not
+watch the panel's link and faults.
 
 ### Servo by servo
 

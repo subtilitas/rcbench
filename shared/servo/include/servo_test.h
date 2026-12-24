@@ -581,6 +581,7 @@ typedef enum {
     /* While the comparison's ask waits on a servo node port. */
     SERVO_TEST_AB_SNODE_SAFE,   /**< SAFE asked of the servo node        */
     SERVO_TEST_AB_SNODE_ERROR,  /**< an error at the servo node          */
+    SERVO_TEST_AB_FAULT,        /**< a fault of the IOmcu on the band    */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 
