@@ -1,6 +1,6 @@
 // Build step: puts the panel's words into the texts that quote them, so the
 // built page carries the finished sentences and no table of words by ID.
-// Without it the page shows the same texts and is 3 kB larger.
+// Without it the page shows the same texts and is 4kB larger.
 
 import { DE, EN, FRESH } from '../core/panel_words.ts';
 
