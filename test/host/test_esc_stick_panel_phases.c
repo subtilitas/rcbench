@@ -541,7 +541,7 @@ TEST_CASE(a_refused_ask_ends_the_run_at_once)
     asked_run(&r, true, false);
     CHECK_EQ(run->phase, ESC_STICK_ARMING);
     esc_stick_panel_arm_refused(0u);
-    esc_stick_panel_arm_refused(r.ask - 1u);
+    esc_stick_panel_arm_refused(r.ask + 1u);
     esc_stick_panel_on_refused(1u);         /* no ON of this run */
     CHECK_EQ(run->phase, ESC_STICK_ARMING);
     esc_stick_panel_arm_refused(r.ask);

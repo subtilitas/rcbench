@@ -2444,6 +2444,12 @@ void arms_taken_publish(void);
 
 /* ---------------------------------------------------------- panel_render.c */
 
+/**
+ * @brief Step the count of errors the programmers' starts are stamped with
+ *        (cmd_asked_step()): once a frame, before their services and before
+ *        the frame's touch events.  Render loop only.
+ */
+void prog_asked_frame(void);
 /** @brief Serve the servo programmer's model, once a frame on app_main. */
 void kst_ui_service(void);
 /** @brief The Hitec programmer's model, once a frame on app_main. */

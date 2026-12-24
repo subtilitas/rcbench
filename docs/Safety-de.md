@@ -266,7 +266,10 @@ Der IOmcu schaltet die Versorgung eines Programmierports selbst ein, sobald
 dort eine Sitzung beginnt. Deshalb trägt auch ein Start den Zähler: das
 VERBINDEN von KST, Hitec, ESC-Signalleitung und YGE, an einem Programmierport des
 Prüfstands und am Port eines Servomoduls, vom Tippen oder Halten bis zu dem
-ENTER, das es abschließt. Ein Start mit älterem Zähler wird abgelehnt
+ENTER, das es abschließt. Es ist der Zähler vom Beginn des Bildes davor
+(`cmd_asked_step()`): älter als eine Berührung, die noch in der Queue steht,
+und als ein Halten, auf das eine Seite ein Bild später reagiert. Ein Start mit
+älterem Zähler wird abgelehnt
 (`kst_prog_cmd_late()` und die drei Gegenstücke), einer, den der IOmcu oder das
 Modul noch nicht übernommen hat, wird beim Fehler verworfen
 (`kst_link_error()` und die Gegenstücke), und die Seite zeigt `Ein Fehler hat

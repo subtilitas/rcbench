@@ -978,8 +978,41 @@ TEST_CASE(an_error_in_a_session_refuses_no_leave)
     CHECK_EQ(kst_prog_state(&g_p), KST_PROG_PWM);
 }
 
+/* LEAVE after a write switches the output off and on: that gives the port
+ * back, so an error on the way refuses nothing of it.  One a STOP drops does
+ * not name the error. */
+TEST_CASE(an_error_at_a_leave_after_a_write_still_gives_the_port_back)
+{
+    for (unsigned at = 0u; at < 6u; ++at) {
+        on_pd();
+        connect_cycled();
+        write_left(75u);
+        CHECK_EQ(kst_prog_leave(&g_p), KST_PROG_MSG_NONE);
+        CHECK_EQ(kst_prog_op(&g_p), LINK_KST_OP_REBOOT);
+        frames(at);
+        an_error();
+        settle();
+        if (msg() != KST_PROG_MSG_LEFT_CYCLED
+            || kst_prog_state(&g_p) != KST_PROG_PWM) {
+            T_FAIL("at %ums: message %u, state %d", at, (unsigned)msg(),
+                   (int)kst_prog_state(&g_p));
+        }
+    }
+    on_pd();
+    connect_cycled();
+    write_left(75u);
+    CHECK_EQ(kst_prog_leave(&g_p), KST_PROG_MSG_NONE);
+    frame();
+    an_error();
+    CHECK_EQ(kst_link_phase(&g_k), KST_LINK_SENDING);
+    kst_link_abort(&g_k);
+    settle();
+    CHECK(msg() != KST_PROG_MSG_START + KST_LINK_START_ERROR);
+}
+
 int main(void)
 {
+    RUN(an_error_at_a_leave_after_a_write_still_gives_the_port_back);
     RUN(an_error_after_the_tap_starts_no_session);
     RUN(an_error_in_the_off_time_of_a_connect_sends_no_enter);
     RUN(an_error_in_a_session_refuses_no_leave);

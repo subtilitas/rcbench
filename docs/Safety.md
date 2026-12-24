@@ -243,8 +243,10 @@ error's own alert stands, and the screen reads SAFE.
 The IOmcu switches a programming port's supply on by itself once a session
 starts there, so a start carries the count too: CONNECT of KST, Hitec, ESC
 wire and YGE, on a programming port of the bench and on a servo node's port,
-from its tap or hold to the ENTER that ends it. A start with an older count is
-refused (`kst_prog_cmd_late()` and its three siblings), one not yet taken by
+from its tap or hold to the ENTER that ends it. The count is the one read as
+the frame before began (`cmd_asked_step()`), older than a touch still in the
+queue and than a hold a page acts on one frame later. A start with an older
+count is refused (`kst_prog_cmd_late()` and its three siblings), one not yet taken by
 the IOmcu or the node is dropped at the error (`kst_link_error()` and its
 siblings), and the page reads `An error switched the outputs off before the
 start. Try again.` An operation of an open session goes on, a WRITE among

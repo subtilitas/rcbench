@@ -247,8 +247,30 @@ TEST_CASE(an_error_drops_only_a_start_that_has_not_gone)
     esc_link_error(&g_l);
     CHECK(esc_link_outcome(&g_l, &o));
     CHECK_EQ(o.kind, ESC_LINK_OUT_DROPPED);
+    CHECK(o.error);
     link_run(20u);
     CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
+    /* One the page took runs on. */
+    CHECK_EQ(esc_link_open(&g_l, 2u, 8u), ESC_LINK_START_OK);
+    for (unsigned i = 0u; i < 20u && g_l.taken == 0u; ++i) {
+        esc_link_xfer_t x;
+        CHECK(esc_link_next(&g_l, esc.now / 1000u, &x));
+        uint16_t regs[LINK_MAX_REGS] = { 0 };
+        const int r = link_xchg(NULL, &x, x.write ? NULL : regs);
+        esc_link_done(&g_l, r, x.write ? NULL : regs);
+    }
+    CHECK(g_l.taken != 0u);
+    CHECK(g_l.active != 0u);
+    esc_link_error(&g_l);
+    CHECK(link_wait(&o, 500u));
+    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK(!o.error);
+    CHECK(g_l.urgent == 0u);
+    link_run(20u);
+    CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_OPEN);     /* no ABORT */
+    link_up();
+    CHECK_EQ(esc_link_close(&g_l, 9u), ESC_LINK_START_OK);
+    CHECK(link_wait(&o, 500u));
     link_ready(2u);
     CHECK_EQ(esc_link_read(&g_l, 8u), ESC_LINK_START_OK);
     esc_link_error(&g_l);
