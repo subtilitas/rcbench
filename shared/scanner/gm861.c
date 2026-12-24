@@ -118,13 +118,24 @@ uint8_t gm861_zone_want(uint16_t addr, uint8_t found, gm861_mode_t mode)
     }
 }
 
-/** @brief The value read for a held zone. */
+/**
+ * @brief The value read for a held zone.
+ * @param g the scanner
+ * @param addr a held zone, or GM861_ZONE_CUT
+ * @return the zone's byte
+ */
 static uint8_t zone_now(const gm861_t *g, uint16_t addr)
 {
     return addr == GM861_ZONE_CUT ? g->cut : g->zones[addr];
 }
 
-/** @brief The first held zone at or after @p from that differs; GM861_NO_ZONE for none. */
+/**
+ * @brief The first held zone at or after @p from whose byte is not the wanted
+ *        one.
+ * @param g the scanner
+ * @param from the zone to start at
+ * @return the zone, or GM861_NO_ZONE
+ */
 static uint16_t next_diff(const gm861_t *g, uint16_t from)
 {
     for (uint16_t a = from; a < GM861_ZONES; ++a) {
@@ -139,13 +150,29 @@ static uint16_t next_diff(const gm861_t *g, uint16_t from)
     return GM861_NO_ZONE;
 }
 
-/** @brief @p now is at or past @p t, wrap-safe. */
+/**
+ * @brief @p now is at or past @p t, wrap-safe.
+ * @param now the time, ms
+ * @param t the moment, ms
+ * @return true from @p t on
+ */
 static bool reached(uint32_t now, uint32_t t)
 {
     return (int32_t)(now - t) >= 0;
 }
 
-/** @brief Put out a request and set when its answer is late. */
+/**
+ * @brief Put out a request and set when its answer is late.
+ * @param g the scanner
+ * @param now the time, ms
+ * @param tx receives the request, GM861_REQ_LEN bytes
+ * @param type GM861_T_*
+ * @param addr the zone
+ * @param data its byte, or the count to read
+ * @param expect the data bytes of the answer
+ * @param ack the answer is an acknowledge
+ * @return the request's bytes
+ */
 static size_t send(gm861_t *g, uint32_t now, uint8_t *tx, uint8_t type,
                    uint16_t addr, uint8_t data, uint8_t expect, bool ack)
 {
@@ -167,7 +194,11 @@ static size_t send(gm861_t *g, uint32_t now, uint8_t *tx, uint8_t type,
     return gm861_request(tx, type, addr, data);
 }
 
-/** @brief Start again at step 2. */
+/**
+ * @brief Start again at step 2.
+ * @param g the scanner
+ * @param now the time, ms
+ */
 static void to_level(gm861_t *g, uint32_t now)
 {
     g->phase = GM861_P_LEVEL;
@@ -180,7 +211,12 @@ static void to_level(gm861_t *g, uint32_t now)
     g->verify = false;
 }
 
-/** @brief Wait GM861_RETRY_MS in @p state, then start again. */
+/**
+ * @brief Wait GM861_RETRY_MS in @p state, then start again.
+ * @param g the scanner
+ * @param now the time, ms
+ * @param state what the screen shows meanwhile
+ */
 static void to_wait(gm861_t *g, uint32_t now, gm861_state_t state)
 {
     g->state = state;
@@ -189,7 +225,11 @@ static void to_wait(gm861_t *g, uint32_t now, gm861_state_t state)
     g->due = now + GM861_RETRY_MS;
 }
 
-/** @brief Go to @p phase with a fresh request. */
+/**
+ * @brief Go to @p phase with a fresh request.
+ * @param g the scanner
+ * @param phase the phase
+ */
 static void to_phase(gm861_t *g, gm861_phase_t phase)
 {
     g->phase = phase;
@@ -197,7 +237,11 @@ static void to_phase(gm861_t *g, gm861_phase_t phase)
     g->tries = 0u;
 }
 
-/** @brief READY: the first heartbeat GM861_HEARTBEAT_MS from @p now. */
+/**
+ * @brief READY: the first heartbeat GM861_HEARTBEAT_MS from @p now.
+ * @param g the scanner
+ * @param now the time, ms
+ */
 static void to_ready(gm861_t *g, uint32_t now)
 {
     g->state = GM861_READY;
@@ -207,7 +251,11 @@ static void to_ready(gm861_t *g, uint32_t now)
     g->due = now + GM861_HEARTBEAT_MS;
 }
 
-/** @brief The zones are read: write what differs, save, or be READY. */
+/**
+ * @brief The zones are read: write what differs, save, or be READY.
+ * @param g the scanner
+ * @param now the time, ms
+ */
 static void zones_read(gm861_t *g, uint32_t now)
 {
     if (!g->verify) {
@@ -241,6 +289,7 @@ static void zones_read(gm861_t *g, uint32_t now)
 /**
  * @brief The wanted zones changed: a fresh count of write passes in any
  *        phase, and a sequence past its first read reads the zones again.
+ * @param g the scanner
  */
 static void verify_again(gm861_t *g)
 {
@@ -263,7 +312,11 @@ static void verify_again(gm861_t *g)
     }
 }
 
-/** @brief The answer due has arrived: move on. */
+/**
+ * @brief The answer due has arrived: move on.
+ * @param g the scanner
+ * @param now the time, ms
+ */
 static void answered(gm861_t *g, uint32_t now)
 {
     switch (g->phase) {
@@ -304,7 +357,11 @@ static void answered(gm861_t *g, uint32_t now)
     }
 }
 
-/** @brief The answer due is late. */
+/**
+ * @brief The answer due is late.
+ * @param g the scanner
+ * @param now the time, ms
+ */
 static void late(gm861_t *g, uint32_t now)
 {
     g->sent = false;
@@ -335,7 +392,13 @@ static void late(gm861_t *g, uint32_t now)
     }
 }
 
-/** @brief The request of the phase, sent fresh. */
+/**
+ * @brief The request of the phase, sent fresh.
+ * @param g the scanner
+ * @param now the time, ms
+ * @param tx receives the request, GM861_REQ_LEN bytes
+ * @return its bytes; 0 while a heartbeat is not due
+ */
 static size_t request(gm861_t *g, uint32_t now, uint8_t *tx)
 {
     switch (g->phase) {

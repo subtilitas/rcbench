@@ -16,10 +16,11 @@ extern "C" {
 #endif
 
 /**
- * Every word the run puts in its files and on the SERVO screen, in one
- * table, so another language is another table.  The SERVO_STR_R_ entries
- * are the report's: some are printf formats, and a translation converts the
- * same arguments in the same order.
+ * @brief Every word the run puts in its files and on the SERVO screen, in one
+ *        table, so another language is another table.
+ *
+ * The SERVO_STR_R_ entries are the report's: some are printf formats, and a
+ * translation converts the same arguments in the same order.
  */
 typedef enum {
     SERVO_STR_PHASE_NONE = 0,

@@ -9,7 +9,11 @@
 
 #include <string.h>
 
-/** @brief @p n held to 0..TOUCH_MAX_POINTS. */
+/**
+ * @brief @p n held to 0..TOUCH_MAX_POINTS.
+ * @param n a count, as a driver gave it
+ * @return the count held
+ */
 static int clamp_count(int n)
 {
     if (n < 0) {
@@ -18,7 +22,12 @@ static int clamp_count(int n)
     return n > TOUCH_MAX_POINTS ? TOUCH_MAX_POINTS : n;
 }
 
-/** @brief The same contact at the same place and strength. */
+/**
+ * @brief The same contact at the same place and strength.
+ * @param a a contact
+ * @param b another
+ * @return true when id, place and strength are equal
+ */
 static bool same_point(const touch_point_t *a, const touch_point_t *b)
 {
     return a->id == b->id && a->x == b->x && a->y == b->y
@@ -153,7 +162,14 @@ bool touch_merge_inject_due(const touch_merge_t *m, uint32_t now_ms)
     return (uint32_t)(now_ms - m->last_try_ms) >= TOUCH_MERGE_RETRY_MS;
 }
 
-/** @brief Whether two merged sets differ. */
+/**
+ * @brief Whether two merged sets differ.
+ * @param a a set
+ * @param na its contacts
+ * @param b another
+ * @param nb its contacts
+ * @return true when the counts or a contact at one place in them differ
+ */
 static bool frames_differ(const touch_point_t *a, int na,
                           const touch_point_t *b, int nb)
 {

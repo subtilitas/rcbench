@@ -14,17 +14,17 @@
 
 /* The exchange in flight. */
 enum {
-    X_NONE = 0,
-    X_STATUS,        /* read 0 to 3 */
-    X_STAGE,         /* write a window of 4 to 24 */
-    X_SUPPLY,        /* write 26 and 27 */
-    X_LEAVE_MS,      /* write 28 */
-    X_CMD,           /* write 0 to 3 */
-    X_RESULTS,       /* read 4 to 15 */
-    X_VIEW_BACKUP,   /* write VIEW 1 */
-    X_BACKUP,        /* read 16 to 31 */
-    X_VIEW_IMAGE,    /* write VIEW 0 */
-    X_IMAGE,         /* read 16 to 31 */
+    X_NONE = 0,      /**< none */
+    X_STATUS,        /**< read 0 to 3 */
+    X_STAGE,         /**< write a window of 4 to 24 */
+    X_SUPPLY,        /**< write 26 and 27 */
+    X_LEAVE_MS,      /**< write 28 */
+    X_CMD,           /**< write 0 to 3 */
+    X_RESULTS,       /**< read 4 to 15 */
+    X_VIEW_BACKUP,   /**< write VIEW 1 */
+    X_BACKUP,        /**< read 16 to 31 */
+    X_VIEW_IMAGE,    /**< write VIEW 0 */
+    X_IMAGE,         /**< read 16 to 31 */
 };
 
 /** @brief The staged registers go out in windows of 4: 5 whole ones and

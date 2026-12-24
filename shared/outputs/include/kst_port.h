@@ -245,12 +245,17 @@ typedef struct {
     void *ctx;
     /** @brief Programming ports the build has, 1 to LINK_PG_PORTS_MAX. */
     uint8_t ports;
-    /** The pin the PWM generator has for @p port, or a value above
-     *  OUT_MAX_PIN while it has none. */
+    /**
+     * @brief The pin the PWM generator has for @p port, or a value above
+     *        OUT_MAX_PIN while it has none.
+     */
     uint8_t (*pin)(void *ctx, uint8_t port);
-    /** Take @p pin of @p port from the generator and open the wire driver
-     *  on it, which holds it low.  False when the driver gets no resources;
-     *  give() returns the pin. */
+    /**
+     * @brief Take @p pin of @p port from the generator and open the wire
+     *        driver on it, which holds it low.
+     *
+     * False when the driver gets no resources; give() returns the pin.
+     */
     bool (*take)(void *ctx, uint8_t port, uint8_t pin);
     /** @brief Close the wire driver and give the pin back to the generator.
      *
@@ -262,8 +267,12 @@ typedef struct {
      * NULL, with supply_set: the build has no supply to switch.
      */
     void (*supply)(void *ctx, supply_port_view_t *out);
-    /** Ask the supply on at @p mv and @p ma, or off (the set points are
-     *  then not read).  False when it does not take the request. */
+    /**
+     * @brief Ask the supply on at @p mv and @p ma, or off (the set points are
+     *        then not read).
+     *
+     * False when it does not take the request.
+     */
     bool (*supply_set)(void *ctx, bool on, uint16_t mv, uint16_t ma);
     /** @brief The wire driver.
      *

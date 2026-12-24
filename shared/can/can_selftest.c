@@ -45,21 +45,31 @@ static uint32_t probe_id(void)
                        OFF_ECHO, 4);
 }
 
-/** @brief The identifier of an echo: DATA on the self-test page, offset OFF_ECHO. */
+/**
+ * @brief The identifier of an echo: DATA on the self-test page, offset
+ *        OFF_ECHO.
+ * @return the 29-bit identifier
+ */
 static uint32_t echo_id(void)
 {
     return link_can_id(LINK_CAN_PRIO_BULK, LINK_OP_DATA, CAN_SELFTEST_PAGE,
                        OFF_ECHO, 4);
 }
 
-/** @brief The identifier of a status request: READ, offset OFF_STATUS. */
+/**
+ * @brief The identifier of a status request: READ, offset OFF_STATUS.
+ * @return the 29-bit identifier
+ */
 static uint32_t status_req_id(void)
 {
     return link_can_id(LINK_CAN_PRIO_BULK, LINK_OP_READ, CAN_SELFTEST_PAGE,
                        OFF_STATUS, 4);
 }
 
-/** @brief The identifier of a status answer: DATA, offset OFF_STATUS. */
+/**
+ * @brief The identifier of a status answer: DATA, offset OFF_STATUS.
+ * @return the 29-bit identifier
+ */
 static uint32_t status_rsp_id(void)
 {
     return link_can_id(LINK_CAN_PRIO_BULK, LINK_OP_DATA, CAN_SELFTEST_PAGE,

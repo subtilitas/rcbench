@@ -61,6 +61,12 @@ static uint8_t mask_for(char ch)
  * The interior goes through gfx_hline unchanged (whole pixels, nothing to
  * blend) and only the two ends, where a fractional edge lands, read the
  * destination back.  A segment costs one hline plus two blends per row.
+ *
+ * @param c the canvas
+ * @param x0 the left edge, px
+ * @param x1 the right edge, px; not right of x0 draws nothing
+ * @param y the row
+ * @param col the color
  */
 static void span_aa(gfx_canvas_t *c, float x0, float x1, int y,
                     gfx_color_t col)
@@ -88,10 +94,15 @@ static void span_aa(gfx_canvas_t *c, float x0, float x1, int y,
     }
 }
 
-/** @brief The lean @p y_from_foot px above the foot, as a fraction of a
+/**
+ * @brief The lean @p y_from_foot px above the foot, as a fraction of a
  *         pixel rather than a whole one -- an integer slant is a staircase
  *         down the side of every digit, which is exactly the artefact the
- *         tapers below are being smoothed to avoid. */
+ *         tapers below are being smoothed to avoid.
+ * @param st the style
+ * @param y_from_foot px above the foot
+ * @return px to the right; 0 for a style without a digit height
+ */
 static float slant_at(const gfx_seg_style_t *st, float y_from_foot)
 {
     return (st->digit_h > 0)
@@ -109,6 +120,15 @@ static float slant_at(const gfx_seg_style_t *st, float y_from_foot)
  * The tapers are 45 degrees and cross the pixel grid diagonally, so their
  * edges are carried in floating point and blended per row; integer steps
  * staircase.
+ *
+ * @param c the canvas
+ * @param x the bar's left tip, px, before the slant
+ * @param y its top row
+ * @param w its length, px
+ * @param t its thickness, px
+ * @param st the style, for the slant
+ * @param foot the row the slant is measured from
+ * @param col the color
  */
 static void bar_h(gfx_canvas_t *c, float x, int y, float w, int t,
                   const gfx_seg_style_t *st, int foot, gfx_color_t col)
@@ -122,8 +142,18 @@ static void bar_h(gfx_canvas_t *c, float x, int y, float w, int t,
     }
 }
 
-/** @brief A vertical bar at @p x, @p h tall, @p t thick, from row @p y;
- *         the same hexagon as bar_h() stood on its end. */
+/**
+ * @brief A vertical bar at @p x, @p h tall, @p t thick, from row @p y;
+ *         the same hexagon as bar_h() stood on its end.
+ * @param c the canvas
+ * @param x the bar's left edge, px, before the slant
+ * @param y its top row
+ * @param h its height, px
+ * @param t its thickness, px
+ * @param st the style, for the slant
+ * @param foot the row the slant is measured from
+ * @param col the color
+ */
 static void bar_v(gfx_canvas_t *c, float x, int y, int h, int t,
                   const gfx_seg_style_t *st, int foot, gfx_color_t col)
 {
@@ -157,8 +187,16 @@ static bool digit_meets_clip(const gfx_canvas_t *c, int x, int y,
            && y < k.y + k.h && y + st->digit_h > k.y;
 }
 
-/** @brief The bars @p segs of a digit's cell at (@p x, @p y) in @p col;
- *         nothing when the cell lies outside the clip. */
+/**
+ * @brief The bars @p segs of a digit's cell at (@p x, @p y) in @p col;
+ *         nothing when the cell lies outside the clip.
+ * @param c the canvas
+ * @param x the cell's left edge, px
+ * @param y its top, px
+ * @param st the style
+ * @param segs SEG_ bits
+ * @param col the color
+ */
 static void digit(gfx_canvas_t *c, int x, int y, const gfx_seg_style_t *st,
                   uint8_t segs, gfx_color_t col)
 {
@@ -187,10 +225,14 @@ static void digit(gfx_canvas_t *c, int x, int y, const gfx_seg_style_t *st,
     if (segs & SEG_C) { bar_v(c, fx + (float)(w - t), y + mid + t - 1, vh, t, st, by, col); }
 }
 
-/** @brief The cell of a dot or a colon, px.  They are not segments, so
+/**
+ * @brief The cell of a dot or a colon, px.  They are not segments, so
  *         they get their own cells and their own narrower advance -- a full
  *         digit cell of whitespace around a decimal point is what makes
- *         rendered numbers look spaced by accident. */
+ *         rendered numbers look spaced by accident.
+ * @param st the style
+ * @return px: one and a half times the thickness
+ */
 static int punct_w(const gfx_seg_style_t *st)
 {
     return st->thickness + st->thickness / 2;

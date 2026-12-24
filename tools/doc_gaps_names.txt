@@ -8,3 +8,9 @@ protocols/openyge/include/openyge.h	OPENYGE_ST_*	names of the state table in doc
 protocols/prnengine/include/prn_spec.h	PRN_EDGE_*	the four edges of a label
 protocols/prnengine/include/prn_spec.h	PRN_E_*	width and byte order, as a printer file writes them
 protocols/witmotion/include/witmotion.h	WIT_RATE_*	the rate is the name
+shared/servo/include/servo_str.h	SERVO_STR_*	text ids; their English and German stand in shared/text/include/ui_text.def
+shared/settings/include/settings.h	SET_INA_FIT_?	part and channel, as the comment above the rows says
+shared/settings/include/settings.h	SET_INA_W_*	part and channel, as the comment above the rows says
+shared/settings/include/settings.h	SET_INA_SH_*	part and channel, as the comment above the rows says
+shared/settings/include/settings.h	SET_INA_LIM_*	part and channel, as the comment above the rows says
+shared/settings/include/settings.h	SET_RXP_MAP*	the bank channel is the number

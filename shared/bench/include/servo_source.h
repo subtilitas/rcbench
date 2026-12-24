@@ -68,8 +68,8 @@ extern "C" {
 
 /** @brief The servo rail's meter. */
 typedef enum {
-    SERVO_SOURCE_PDMINI  = 0,
-    SERVO_SOURCE_INA3221 = 1,
+    SERVO_SOURCE_PDMINI  = 0,   /**< the supply's own readings */
+    SERVO_SOURCE_INA3221 = 1,   /**< the 50ms windows of its CH1 */
     SERVO_SOURCE_MODEL   = 2,   /**< no IOmcu answers */
 } servo_source_id_t;
 

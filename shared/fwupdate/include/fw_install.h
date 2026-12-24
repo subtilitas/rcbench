@@ -56,7 +56,7 @@ extern "C" {
 
 /** @brief Whether the bench lets the panel write its own flash for an update. */
 typedef enum {
-    FW_GATE_OPEN = 0,
+    FW_GATE_OPEN = 0, /**< it does */
     FW_GATE_ARMED,    /**< ARMED, or a switch to ARMED waiting            */
     FW_GATE_SUPPLY,   /**< the supply's output is on or an ON is queued   */
     FW_GATE_RUN,      /**< a run's log, or a servo test's, is still open  */
@@ -123,15 +123,23 @@ const fw_coproc_image_t *fw_coproc_image(const fw_coproc_image_t *tab,
 
 /* ----------------------------------------------------------- the installer */
 
-/** The slot that is not running, as the installer needs it. */
+/** @brief The slot that is not running, as the installer needs it. */
 typedef struct {
-    /** Open the slot for an image of @p bytes; erases nothing yet. */
+    /**
+     * @brief Open the slot for an image of @p bytes; erases nothing yet.
+     */
     bool (*begin)(void *ctx, uint32_t bytes);
-    /** Write @p len bytes at @p off, erasing what they land in first. */
+    /**
+     * @brief Write @p len bytes at @p off, erasing what they land in first.
+     */
     bool (*write)(void *ctx, uint32_t off, const uint8_t *src, uint32_t len);
-    /** Check what is in the slot and make it the one that starts next. */
+    /**
+     * @brief Check what is in the slot and make it the one that starts next.
+     */
     bool (*finish)(void *ctx);
-    /** Give up after a failed write or finish; the boot slot stays. */
+    /**
+     * @brief Give up after a failed write or finish; the boot slot stays.
+     */
     void (*abort)(void *ctx);
     void *ctx; /**< handed to every call */
 } fw_flash_t;

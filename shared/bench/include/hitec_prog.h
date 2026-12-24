@@ -218,7 +218,7 @@ typedef enum {
 
 /** @brief What the screen says. */
 typedef enum {
-    HITEC_PROG_MSG_NONE = 0,
+    HITEC_PROG_MSG_NONE = 0,      /**< nothing */
     HITEC_PROG_MSG_READ,          /**< read; arg the D series model number,
                                        reg the D series ID or the classic
                                        version                             */
@@ -384,9 +384,9 @@ typedef enum {
 
 /** @brief The level of a message. */
 typedef enum {
-    HITEC_PROG_INFO = 0,
-    HITEC_PROG_WARN,
-    HITEC_PROG_DANGER,
+    HITEC_PROG_INFO = 0, /**< for the record */
+    HITEC_PROG_WARN,     /**< something the operator has to look at */
+    HITEC_PROG_DANGER,   /**< refused, failed or stopped */
 } hitec_prog_level_t;
 
 /** @brief The last message, its level, its arguments and its number. */

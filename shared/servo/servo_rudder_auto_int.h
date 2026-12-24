@@ -1,9 +1,8 @@
 /**
  * @file
- * @brief What servo_rudder_auto.c, servo_rudder_auto_prog.c and
- *        servo_rudder_auto_verify.c share and nothing else reads: the run's
- *        end, its tolerance, the way into a session and the verify pass's
- *        two steps.
+ * @brief What the servo_rudder_auto*.c files share and nothing else reads:
+ *        the run's end, its tolerance, the way into a session, the limit
+ *        search's steps and the verify pass's two steps.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -47,7 +46,8 @@ float rauto_tol_deg(const servo_rauto_t *r);
  * @brief Command a measure's pulse: the phase, its start, the command and
  *        the settle window emptied.
  * @param r      Run state.
- * @param ph     MOVE, CHECK or VERIFY.
+ * @param ph     The phase: MOVE, CHECK, VERIFY, APPROACH, SEARCH, RETURN or
+ *               FIRST.
  * @param us     The pulse, us.
  * @param now_ms Time, ms.
  */

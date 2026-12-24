@@ -45,7 +45,11 @@ static inline gfx_color_t blend(gfx_color_t dst, gfx_color_t src, unsigned a)
     return (gfx_color_t)(src + (gfx_color_t)(d | (d >> 16)));
 }
 
-/** @brief A little-endian 16-bit value at @p p. */
+/**
+ * @brief A little-endian 16-bit value at @p p.
+ * @param p 2 bytes, at any alignment
+ * @return the value
+ */
 static inline gfx_color_t rd16(const uint8_t *p)
 {
     return (gfx_color_t)((unsigned)p[0] | ((unsigned)p[1] << 8));

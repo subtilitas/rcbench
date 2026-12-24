@@ -147,7 +147,7 @@ typedef enum {
 
 /** @brief What the caller must put on the link, if anything, after a step. */
 typedef enum {
-    ARMING_ACT_NONE = 0,
+    ARMING_ACT_NONE = 0, /**< nothing to write */
     ARMING_ACT_DISARM,   /**< write ARM = 0                          */
     ARMING_ACT_ARM,      /**< write CLEAR, then ARM = arming_roles() */
     /**

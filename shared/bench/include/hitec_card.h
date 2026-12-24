@@ -231,7 +231,7 @@ hitec_card_result_t hitec_card_file_parse(const char *text, size_t len,
 
 /** @brief What the card's side is asked for. */
 typedef enum {
-    HITEC_CARD_IDLE = 0,
+    HITEC_CARD_IDLE = 0, /**< nothing */
     HITEC_CARD_SAVE,   /**< the image into a new file                      */
     HITEC_CARD_LIST,   /**< a page of the files and the next proposed name */
     HITEC_CARD_LOAD,   /**< the file with the name                         */
@@ -240,7 +240,7 @@ typedef enum {
 /** @brief How the card's side answered. */
 typedef enum {
     HITEC_CARD_DONE_OK = 0,
-    HITEC_CARD_DONE_NO_CARD,
+    HITEC_CARD_DONE_NO_CARD, /**< no card is in */
     HITEC_CARD_DONE_FULL,    /**< no space, or no proposed name is left    */
     HITEC_CARD_DONE_WRITE,   /**< the file was not written whole           */
     HITEC_CARD_DONE_READ,    /**< the directory or the file does not read  */

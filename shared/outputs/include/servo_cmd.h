@@ -34,7 +34,7 @@ typedef enum {
     SERVO_CMD_RELEASE,
     SERVO_CMD_ARM,        /**< the two-second hold, as on MOTOR & ESC    */
     /**
-     * Let go of the output and disarm.
+     * @brief Let go of the output and disarm.
      *
      * One command rather than two, because leaving the screen has to do
      * both and a screen that can only post one of them would leave a pin
@@ -42,15 +42,17 @@ typedef enum {
      */
     SERVO_CMD_DISARM,
     /**
-     * Drive the surfaces through the curve in sweep_*, on the IOmcu.
-     * Repeated while it runs, which keeps it running; any other command
-     * stops it.
+     * @brief Drive the surfaces through the curve in sweep_*, on the IOmcu.
+     *
+     * Repeated while it runs, which keeps it running; any other command stops
+     * it.
      */
     SERVO_CMD_SWEEP,
     /**
-     * Stop a sweep and hold every surface where its output is, which only
-     * the IOmcu knows exactly.  Repeated while held; any other
-     * command ends it.
+     * @brief Stop a sweep and hold every surface where its output is, which
+     *        only the IOmcu knows exactly.
+     *
+     * Repeated while held; any other command ends it.
      */
     SERVO_CMD_HOLD,
 } servo_cmd_kind_t;
@@ -74,8 +76,8 @@ typedef struct {
     uint16_t         min_us;
     uint16_t         max_us;   /**< the range's upper end; see min_us   */
     /**
-     * How fast the bench may move the output, in channel-span units a
-     * second; zero is at once.
+     * @brief How fast the bench may move the output, in channel-span units a
+     *        second; zero is at once.
      *
      * The SPEED setting, as the far end takes it. A servo goes at its own
      * rate unless the bench ramps the command in front of it, so a speed
@@ -84,10 +86,11 @@ typedef struct {
      */
     uint16_t         slew_per_s;
     /**
-     * The frame rate the profile in force runs at, in Hz.  The panel writes
-     * it to the IOmcu's SERVO page, which runs the PWM target at it:
-     * every PWM output whose first channel is a surface, or from protocol
-     * 4.19 the one programming port the target names; see
+     * @brief The frame rate the profile in force runs at, in Hz.
+     *
+     * The panel writes it to the IOmcu's SERVO page, which runs the PWM target
+     * at it: every PWM output whose first channel is a surface, or from
+     * protocol 4.19 the one programming port the target names; see
      * servo_screen_rate().
      */
     uint16_t         frame_hz;

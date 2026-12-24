@@ -63,17 +63,17 @@ extern "C" {
 
 /** @brief What a command asks the link. */
 typedef enum {
-    ESC_PROG_CMD_NONE = 0,
-    ESC_PROG_CMD_OPEN,
-    ESC_PROG_CMD_ENTER,
-    ESC_PROG_CMD_POWERED,
-    ESC_PROG_CMD_READ,
-    ESC_PROG_CMD_WRITE,
-    ESC_PROG_CMD_RESTORE,
-    ESC_PROG_CMD_LEAVE,
-    ESC_PROG_CMD_CLEAR,
-    ESC_PROG_CMD_CLOSE,
-    ESC_PROG_CMD_ABORT,
+    ESC_PROG_CMD_NONE = 0, /**< nothing */
+    ESC_PROG_CMD_OPEN,     /**< take the pin */
+    ESC_PROG_CMD_ENTER,    /**< switch the supply and enter the bootloader */
+    ESC_PROG_CMD_POWERED,  /**< BY HAND: the ESC's power is connected */
+    ESC_PROG_CMD_READ,     /**< read the settings page */
+    ESC_PROG_CMD_WRITE,    /**< write the draft and read it back */
+    ESC_PROG_CMD_RESTORE,  /**< write a backup and read it back */
+    ESC_PROG_CMD_LEAVE,    /**< end the session on the wire */
+    ESC_PROG_CMD_CLEAR,    /**< clear a stop or a fault */
+    ESC_PROG_CMD_CLOSE,    /**< give the pin back */
+    ESC_PROG_CMD_ABORT,    /**< end the running operation */
 } esc_prog_cmd_kind_t;
 
 /** @brief One command for the link's task. */
@@ -123,7 +123,7 @@ typedef struct {
 
 /** @brief What happened last; a screen has the text. */
 typedef enum {
-    ESC_PROG_MSG_NONE = 0,
+    ESC_PROG_MSG_NONE = 0,      /**< nothing */
     ESC_PROG_MSG_ARMED,         /**< refused: the bench is ARMED              */
     ESC_PROG_MSG_STOPPED,       /**< refused: STOP is latched                 */
     ESC_PROG_MSG_NO_LINK,       /**< no IOmcu answers                         */
