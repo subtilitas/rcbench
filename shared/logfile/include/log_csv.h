@@ -177,13 +177,13 @@ int log_reader_row(log_reader_t *r, char delimiter, char *store,
  */
 typedef enum {
     LOG_OK = 0,
-    LOG_ERR_READ,
-    LOG_ERR_NO_HEADER,
-    LOG_ERR_NO_ROWS,
-    LOG_ERR_NO_NUMERIC,
-    LOG_ERR_TOO_MANY_COLUMNS,
-    LOG_ERR_MEMORY,
-    LOG_ERR_ARG
+    LOG_ERR_READ, /**< the source failed or cannot be rewound */
+    LOG_ERR_NO_HEADER, /**< no header line */
+    LOG_ERR_NO_ROWS,   /**< no data row below the header */
+    LOG_ERR_NO_NUMERIC, /**< no column of numbers: as a rule the delimiter */
+    LOG_ERR_TOO_MANY_COLUMNS, /**< more columns than a log holds */
+    LOG_ERR_MEMORY,           /**< no memory for the rows */
+    LOG_ERR_ARG               /**< a NULL argument */
 } log_err_t;
 
 /**

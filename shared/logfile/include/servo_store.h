@@ -92,11 +92,11 @@ typedef enum {
     SERVO_STORE_BAD_NAME = 5,     /**< the name fails the name check */
     SERVO_STORE_EXISTS = 6,       /**< the name is taken; nothing is
                                        written */
-    SERVO_STORE_CARD_FULL = 7,
-    SERVO_STORE_WRITE_ERROR = 8,
+    SERVO_STORE_CARD_FULL = 7,    /**< no space on the card */
+    SERVO_STORE_WRITE_ERROR = 8,  /**< the file was not written whole */
     SERVO_STORE_NOT_FOUND = 9,    /**< no file has that name */
     SERVO_STORE_TOO_LARGE = 10,   /**< the file is larger than the buffer */
-    SERVO_STORE_READ_ERROR = 11,
+    SERVO_STORE_READ_ERROR = 11,  /**< the file does not read to its end */
     SERVO_STORE_DENIED = 12,      /**< the card takes no file: it is write
                                        protected, or a file has the name of
                                        the directory */

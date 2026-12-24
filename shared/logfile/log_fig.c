@@ -47,7 +47,13 @@ static bool picked(const sel_t *s, int i)
 }
 
 /** @brief The column a statistic is of. */
-typedef enum { V_CUR = 0, V_ANG, V_VOLT, V_TRAVEL, V_TRAVEL_ANG } val_t;
+typedef enum {
+    V_CUR = 0,    /**< current */
+    V_ANG,        /**< angle */
+    V_VOLT,       /**< voltage */
+    V_TRAVEL,     /**< travel time by the current */
+    V_TRAVEL_ANG  /**< travel time by the angle */
+} val_t;
 
 /**
  * @brief Row @p o's value of column @p v.

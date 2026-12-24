@@ -29,7 +29,7 @@ static const char *const k_str[SERVO_STR_COUNT] = {
 
 /** @brief The count of UI_SERVO_TEXT entries in ui_text.def. */
 enum {
-    k_str_entries = 0
+    k_str_entries = 0 /**< 0 and one + 1 an entry */
 /// @cond X_MACRO
 /* A term of the sum, not an expression of its own. */
 /* NOLINTNEXTLINE(bugprone-macro-parentheses) */

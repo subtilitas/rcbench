@@ -248,12 +248,12 @@ size_t wa_zip_central_method(uint8_t *out, const char *name, size_t name_len,
                              uint64_t csize, uint64_t usize, uint32_t crc,
                              uint64_t offset, int64_t mtime, uint16_t method);
 
-/** The largest any one piece is. */
+/** @brief The largest any one piece is. */
 #define WA_ZIP_PIECE_MAX (46u + (WA_PATH_MAX + 1u) + 28u + 56u + 20u + 22u)
 
 /* -------------------------------------------------------- the length */
 
-/** An archive's length, an entry at a time. */
+/** @brief An archive's length, an entry at a time. */
 typedef struct {
     uint64_t entries;   /**< entries added */
     uint64_t at;        /**< where the next local header goes */
@@ -287,7 +287,7 @@ uint64_t wa_zip_len_total(const wa_zip_len_t *l);
 /** @brief How an archive failed. */
 typedef enum {
     WA_ZIP_OK = 0,
-    WA_ZIP_NO_CARD,
+    WA_ZIP_NO_CARD,    /**< the card went */
     WA_ZIP_READ,       /**< a read failed, or the card changed under it */
     WA_ZIP_MEMORY,     /**< too few slots for the entries                */
 } wa_zip_err_t;

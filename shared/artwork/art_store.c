@@ -50,6 +50,8 @@ _Static_assert(offsetof(art_head_t, hash) == 16u
 
 /**
  * @brief The checksum of a slot header, over the fields before it.
+ * @param h the header
+ * @return the CRC-16
  */
 static uint16_t head_crc(const art_head_t *h)
 {
@@ -81,7 +83,13 @@ uint32_t art_store_capacity(const art_flash_t *f)
     return usable(f) ? (ART_SLOT_BYTES - f->sector) : 0u;
 }
 
-/** @brief The header of slot @p i, if it has one that checks out. */
+/**
+ * @brief The header of slot @p i, if it has one that checks out.
+ * @param f the flash, usable()
+ * @param i the slot
+ * @param out receives the header; left as it is on false
+ * @return false for a slot that reads as empty or does not read
+ */
 static bool slot_head(const art_flash_t *f, uint32_t i, art_head_t *out)
 {
     art_head_t h;
@@ -102,7 +110,12 @@ static bool slot_head(const art_flash_t *f, uint32_t i, art_head_t *out)
     return true;
 }
 
-/** @brief Which slot holds @p board, or the count when none does. */
+/**
+ * @brief Which slot holds @p board, or the count when none does.
+ * @param f the flash, usable()
+ * @param board the board
+ * @return the slot, or art_store_slots()
+ */
 static uint32_t find_slot(const art_flash_t *f, uint16_t board)
 {
     const uint32_t n = art_store_slots(f);
@@ -181,6 +194,9 @@ bool art_store_read_same(const art_flash_t *f, const art_entry_t *key,
  * @brief A slot to put a drawing in: the board's own, else an empty one, else
  *        the first -- something has to give, and a store this small is not
  *        worth an eviction policy nobody can predict.
+ * @param f the flash, usable()
+ * @param board the board
+ * @return the slot
  */
 static uint32_t slot_for(const art_flash_t *f, uint16_t board)
 {
@@ -205,6 +221,10 @@ static uint32_t slot_for(const art_flash_t *f, uint16_t board)
  *
  * What the payload says inside is the reader's to check (link_drawing_parse());
  * the store keeps bytes.
+ *
+ * @param f the flash, usable()
+ * @param e the drawing's entry
+ * @return false for one of these
  */
 static bool entry_fits(const art_flash_t *f, const art_entry_t *e)
 {
@@ -244,11 +264,11 @@ bool art_store_put(const art_flash_t *f, uint16_t board,
  * never resumed, has to leave behind.
  */
 enum {
-    KEEP_IDLE = 0,
-    KEEP_ERASE,     /* the header's sector, then the payload's            */
-    KEEP_WRITE,     /* the payload, a sector at a time                    */
-    KEEP_VERIFY,    /* read back, a sector at a time, against the CRC     */
-    KEEP_HEAD,      /* the header, last                                   */
+    KEEP_IDLE = 0,  /**< no keep under way */
+    KEEP_ERASE,     /**< the header's sector, then the payload's            */
+    KEEP_WRITE,     /**< the payload, a sector at a time                    */
+    KEEP_VERIFY,    /**< read back, a sector at a time, against the CRC     */
+    KEEP_HEAD,      /**< the header, last                                   */
 };
 
 bool art_keep_begin(art_keep_t *k, const art_flash_t *f, uint16_t board,
@@ -282,6 +302,8 @@ bool art_keep_busy(const art_keep_t *k)
 /**
  * @brief The first step chooses the slot, and erases its header with the same
  *        call's first sector.
+ * @param k the keep
+ * @return false when a sector did not erase
  */
 static bool keep_erase(art_keep_t *k)
 {
@@ -332,6 +354,10 @@ static bool keep_write(art_keep_t *k)
  * A write that reported success and did not take would otherwise be sealed with
  * a header saying it did, and the store would hand out a corrupt drawing for as
  * long as the board is known.
+ *
+ * @param k the keep
+ * @return false when a read failed, or the payload read back is not the
+ *         entry's
  */
 static bool keep_verify(art_keep_t *k)
 {

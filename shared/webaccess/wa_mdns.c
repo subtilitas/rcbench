@@ -21,13 +21,22 @@
 #define CLASS_FLUSH 0x8000u  /**< in an answer: this replaces the cache */
 #define LEGACY_TTL 10u       /**< TTL (time to live) of a legacy answer, s */
 
-/** @brief The big-endian 16-bit value at @p p. */
+/**
+ * @brief The big-endian 16-bit value at @p p.
+ * @param p 2 bytes
+ * @return the value
+ */
 static uint16_t get16(const uint8_t *p)
 {
     return (uint16_t)((p[0] << 8) | p[1]);
 }
 
-/** @brief Write @p v as a big-endian 16-bit value at @p p; return the byte after it. */
+/**
+ * @brief Write @p v as a big-endian 16-bit value at @p p.
+ * @param p where, room for 2 bytes
+ * @param v the value
+ * @return the byte after it
+ */
 static uint8_t *put16(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)(v >> 8);
@@ -35,7 +44,11 @@ static uint8_t *put16(uint8_t *p, uint32_t v)
     return p + 2;
 }
 
-/** @brief @p c in lower case. */
+/**
+ * @brief @p c in lower case.
+ * @param c the character
+ * @return A-Z as a-z, every other as it is
+ */
 static char lower(char c)
 {
     return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
@@ -108,7 +121,12 @@ static int name_is(const uint8_t *m, size_t n, size_t at, const char *host,
     }
 }
 
-/** @brief Write host.local as labels at @p p; return the byte after it. */
+/**
+ * @brief Write host.local as labels at @p p.
+ * @param p where, room for the host's length + 8 bytes
+ * @param host the name, 1 to 63 characters, without ".local"
+ * @return the byte after it
+ */
 static uint8_t *put_name(uint8_t *p, const char *host)
 {
     const size_t h = strlen(host);

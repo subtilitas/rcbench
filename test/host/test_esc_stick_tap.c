@@ -129,17 +129,17 @@ TEST_CASE(a_run_without_a_beep_source_is_refused)
     esc_stick_change_t c[2];
     const size_t n = two_changes(c);
     const esc_stick_bench_t b = bench();
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     CHECK(!esc_stick_start(&r.e, r.p, c, n, &r.t, 7600u, 1000u,
                            ESC_STICK_SRC_NONE, &b, &why));
-    CHECK_STR_EQ(why, "no beep source");
+    CHECK_EQ(why, ESC_STICK_WHY_NO_SOURCE);
     CHECK(!esc_stick_running(&r.e));
 
     /* No timing at all: refused by the rules, with their reason. */
-    why = NULL;
+    why = ESC_STICK_WHY_NONE;
     CHECK(!esc_stick_start(&r.e, r.p, c, n, NULL, 7600u, 1000u,
                            ESC_STICK_SRC_TAP, &b, &why));
-    CHECK(why != NULL);
+    CHECK_EQ(why, ESC_STICK_WHY_NO_TIMING);
     CHECK(!esc_stick_running(&r.e));
 }
 

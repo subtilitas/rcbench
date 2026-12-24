@@ -163,8 +163,11 @@ void settings_sensors_unset(float *values)
 }
 
 /**
- * @brief Value @p i seeded with @p v where the store had none. Whether it
- *        was.
+ * @brief Value @p id seeded with @p v where the store had none.
+ * @param values the model's array of SETTING_COUNT
+ * @param id the setting
+ * @param v the value to seed it with
+ * @return 1 when it was seeded, else 0
  */
 static int seed(float *values, setting_id_t id, float v)
 {
@@ -280,6 +283,10 @@ bool settings_sensors_set_tester_rail(uint16_t code)
  * @brief Whether WATCH value @p code is the servo tester's target @p target:
  *        any output or the tester's rail for OUTPUTS (0), programming port n
  *        or the ports' 5V for n.
+ * @param code a LINK_SM_WATCH_ value
+ * @param target SET_SERVO_TARGET: 0 the servo outputs, 1 to 4 a programming
+ *               port
+ * @return true when a channel with it measures the target
  */
 static bool watches_target(uint16_t code, int target)
 {

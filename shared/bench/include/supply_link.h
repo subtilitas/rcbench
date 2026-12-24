@@ -123,11 +123,11 @@ enum {
  * @brief The writes the supply link asks for next.
  */
 typedef enum {
-    SUPPLY_LINK_W_NONE = 0,
-    SUPPLY_LINK_W_OFF,
-    SUPPLY_LINK_W_WIRING,
-    SUPPLY_LINK_W_COMMAND,
-    SUPPLY_LINK_W_RESET,
+    SUPPLY_LINK_W_NONE = 0, /**< none */
+    SUPPLY_LINK_W_OFF,      /**< OUTPUT 0 alone, ahead of everything else */
+    SUPPLY_LINK_W_WIRING,   /**< ENABLE to BAUD */
+    SUPPLY_LINK_W_COMMAND,  /**< OUTPUT to SET_MA */
+    SUPPLY_LINK_W_RESET,   /**< RESET 1: the module restarts */
     SUPPLY_LINK_W_AGAIN,   /**< the wiring the page holds, written again */
 } supply_link_write_t;
 

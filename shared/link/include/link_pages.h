@@ -605,7 +605,7 @@ enum {
     LINK_CC_SLEW    = 1, /**< span a second, 0 to LINK_CC_SLEW_MAX; 0 means at once */
     LINK_CC_MIN_US  = 2, /**< the pulse a command of 0 renders as       */
     LINK_CC_MAX_US  = 3, /**< and of LINK_CH_SPAN                       */
-    LINK_CC_STRIDE  = 4,
+    LINK_CC_STRIDE  = 4, /**< registers a channel */
 };
 #define LINK_CC_COUNT  (LINK_OUT_CHANNELS * LINK_CC_STRIDE)  /**< registers of the CHAN_CFG page: LINK_CC_STRIDE a channel */
 /** @brief CHAN_CFG and CHAN_CFG_HI as one array, CHAN_CFG first. */
@@ -667,7 +667,7 @@ enum {
      */
     LINK_OS_RANGE   = 2, /**< (first << 8) | count                       */
     LINK_OS_RATE_HZ = 3, /**< frames a second, or kbit/s for DShot       */
-    LINK_OS_STRIDE  = 4,
+    LINK_OS_STRIDE  = 4, /**< registers a slot */
 };
 #define LINK_OS_COUNT  (LINK_OUT_SLOTS * LINK_OS_STRIDE)  /**< registers of the OUTPUTS page: LINK_OS_STRIDE a slot */
 /** @brief OUTPUTS and OUTPUTS_HI as one array, OUTPUTS first. */
@@ -724,12 +724,14 @@ enum {
  *     Not kept: an IOmcu restart drives every slot at its own rate
  *     again, which is the binding's 50Hz for a servo, and runs no sweep. */
 enum {
-    LINK_SV_FRAME_HZ       = 0,
-    LINK_SV_SWEEP          = 1,
-    LINK_SV_SWEEP_MHZ      = 2,
-    LINK_SV_SWEEP_SPAN     = 3,
-    LINK_SV_SWEEP_DWELL_MS = 4,
-    LINK_SV_SWEEP_MOVES    = 5,
+    LINK_SV_FRAME_HZ       = 0,   /**< the target's frame rate; 0 each
+                                       slot's own */
+    LINK_SV_SWEEP          = 1,   /**< 0 off, 1 to 3 a curve, 4 HOLD, 5
+                                       RESUME */
+    LINK_SV_SWEEP_MHZ      = 2,   /**< 0.001 cycles a second, 50 to 5000 */
+    LINK_SV_SWEEP_SPAN     = 3,   /**< command units either side, 0 to 500 */
+    LINK_SV_SWEEP_DWELL_MS = 4,   /**< the hold at each end, 0 to 5000ms */
+    LINK_SV_SWEEP_MOVES    = 5,   /**< ends to reach; 0 for no end */
     LINK_SV_SWEEP_DONE     = 6,   /**< read only */
     LINK_SV_COUNT          = 7,
 };
@@ -796,22 +798,22 @@ enum {
  *     the output off, so a module left on is switched off after a restart;
  *     the command is not kept. */
 enum {
-    LINK_SP_ENABLE    = 0,
-    LINK_SP_TX_PIN    = 1,
-    LINK_SP_RX_PIN    = 2,
-    LINK_SP_BAUD      = 3,
-    LINK_SP_OUTPUT    = 4,
-    LINK_SP_SET_MV    = 5,
-    LINK_SP_SET_MA    = 6,
+    LINK_SP_ENABLE    = 0, /**< 1: a module on the wiring below */
+    LINK_SP_TX_PIN    = 1, /**< the IOmcu's TX GPIO */
+    LINK_SP_RX_PIN    = 2, /**< its RX GPIO */
+    LINK_SP_BAUD      = 3, /**< the rate's code */
+    LINK_SP_OUTPUT    = 4, /**< 1 asks the output on, 0 off */
+    LINK_SP_SET_MV    = 5, /**< the voltage asked, mV */
+    LINK_SP_SET_MA    = 6,   /**< the current limit asked, mA */
     LINK_SP_FLAGS     = 7,   /**< read only from here */
-    LINK_SP_V_MV      = 8,
-    LINK_SP_I_MA      = 9,
-    LINK_SP_SET_MV_RB = 10,
-    LINK_SP_SET_MA_RB = 11,
-    LINK_SP_IN_STATE  = 12,
-    LINK_SP_VIN_MV    = 13,
-    LINK_SP_SAMPLES   = 14,
-    LINK_SP_ERRORS    = 15,
+    LINK_SP_V_MV      = 8,   /**< the output's voltage, mV */
+    LINK_SP_I_MA      = 9,   /**< the output's current, mA */
+    LINK_SP_SET_MV_RB = 10,  /**< the voltage set, read back, mV */
+    LINK_SP_SET_MA_RB = 11,  /**< the current limit read back, mA */
+    LINK_SP_IN_STATE  = 12,  /**< what feeds the input: 4 QC, 5 PD, 6 DC */
+    LINK_SP_VIN_MV    = 13,  /**< the input's voltage, mV */
+    LINK_SP_SAMPLES   = 14,  /**< readings taken, modulo 65536 */
+    LINK_SP_ERRORS    = 15,   /**< transactions failed, modulo 65536 */
     LINK_SP_BAUD_FOUND = 16,  /**< protocol 4.4: the rate in use, 0..6, 7 none */
     LINK_SP_RESET     = 17,   /**< protocol 4.4: write 1 to restart the module */
     LINK_SP_COUNT     = 18,
@@ -862,11 +864,11 @@ enum {
  *             before 4.32 never writes it, so its ports never get the
  *             supply. */
 enum {
-    LINK_PS_OUTPUT = 0,
+    LINK_PS_OUTPUT = 0,   /**< 1 asks the supply on, 0 off */
     LINK_PS_FLAGS  = 1,   /**< read only from here to MV */
-    LINK_PS_PIN    = 2,
-    LINK_PS_MV     = 3,
-    LINK_PS_PANEL  = 4,
+    LINK_PS_PIN    = 2,   /**< the GPIO, or LINK_PS_NO_PIN */
+    LINK_PS_MV     = 3,   /**< the voltage it gives, mV */
+    LINK_PS_PANEL  = 4,   /**< 1: the panel knows the page */
     LINK_PS_COUNT  = 5,
 };
 #define LINK_PS_FITTED 0x01u  /**< the board has the switch               */
@@ -954,30 +956,30 @@ enum {
  *     so a wire connected to nothing reads low.  The panel's read at
  *     20Hz is registers 8 to 23: a request and 4 data frames. */
 enum {
-    LINK_TN_ENABLE       = 0,
-    LINK_TN_PIN          = 1,
-    LINK_TN_F_MIN_HZ     = 2,
-    LINK_TN_F_MAX_HZ     = 3,
-    LINK_TN_SPLIT_PCT    = 4,
-    LINK_TN_GAP_MS       = 5,
-    LINK_TN_MIN_PERIODS  = 6,
+    LINK_TN_ENABLE       = 0, /**< 1: the tap listens */
+    LINK_TN_PIN          = 1, /**< the tap's GPIO */
+    LINK_TN_F_MIN_HZ     = 2, /**< the lowest tone, Hz */
+    LINK_TN_F_MAX_HZ     = 3, /**< the highest tone, Hz */
+    LINK_TN_SPLIT_PCT    = 4, /**< the pitch change that splits a beep, % */
+    LINK_TN_GAP_MS       = 5, /**< the silence that ends a beep, 1 to 100ms */
+    LINK_TN_MIN_PERIODS  = 6,   /**< tone periods that make a beep, 1 to 64 */
     LINK_TN_RESERVED_7   = 7,   /**< reads 0; written 0                  */
     LINK_TN_FLAGS        = 8,   /**< read only from here                 */
-    LINK_TN_WINDOW       = 9,
-    LINK_TN_WIN_FREQ_DHZ = 10,
-    LINK_TN_WIN_PERIODS  = 11,
-    LINK_TN_BEEP_HEAD    = 12,
+    LINK_TN_WINDOW       = 9,   /**< 8ms windows, modulo 65536 */
+    LINK_TN_WIN_FREQ_DHZ = 10,  /**< the last window's tone, 0.1Hz; 0 none */
+    LINK_TN_WIN_PERIODS  = 11,  /**< the periods in it */
+    LINK_TN_BEEP_HEAD    = 12,  /**< the newest beep's number; 0 none */
     LINK_TN_EVT_SEL      = 13,  /**< writable, not kept                  */
-    LINK_TN_EVT_SEQ      = 14,
+    LINK_TN_EVT_SEQ      = 14,  /**< EVT_SEL while the ring has it, else 0 */
     LINK_TN_EVT_START_LO = 15,  /**< ms since ENABLE, uint32_t, low first*/
-    LINK_TN_EVT_START_HI = 16,
+    LINK_TN_EVT_START_HI = 16,  /**< its high half */
     LINK_TN_EVT_LEN_DMS  = 17,  /**< 0.1ms                               */
     LINK_TN_EVT_FREQ_DHZ = 18,  /**< 0.1Hz                               */
-    LINK_TN_EVT_BURSTS   = 19,
+    LINK_TN_EVT_BURSTS   = 19,    /**< its bursts, 65535 at most */
     LINK_TN_EVT_CARRIER_HHZ = 20, /**< 100Hz steps; 0 unchopped          */
-    LINK_TN_EVT_FLAGS    = 21,
-    LINK_TN_LOST         = 22,
-    LINK_TN_GLITCHES     = 23,
+    LINK_TN_EVT_FLAGS    = 21,    /**< LINK_TN_EVT_ bits */
+    LINK_TN_LOST         = 22,    /**< beeps dropped, modulo 65536 */
+    LINK_TN_GLITCHES     = 23,    /**< lows under 500ns, modulo 65536 */
     LINK_TN_COUNT        = 24,
 };
 /**
@@ -1052,10 +1054,10 @@ typedef enum {
  * appends.
  */
 typedef enum {
-    LINK_DRIVER_NONE        = 0,
-    LINK_DRIVER_PWM         = 1,
-    LINK_DRIVER_PPM         = 2,
-    LINK_DRIVER_DSHOT       = 3,
+    LINK_DRIVER_NONE        = 0, /**< the slot drives nothing */
+    LINK_DRIVER_PWM         = 1, /**< one channel, a pulse a frame */
+    LINK_DRIVER_PPM         = 2, /**< several channels on one pin */
+    LINK_DRIVER_DSHOT       = 3, /**< DShot, the ESC silent on the line */
     /*
      * Bidirectional DShot is its own driver rather than a flag on the one
      * above.  It inverts the line and the checksum, so an ESC (electronic
@@ -1063,7 +1065,7 @@ typedef enum {
      * a slot that could be switched between them by a flag would look like
      * one output with a setting instead of two incompatible wires.
      */
-    LINK_DRIVER_DSHOT_BIDIR = 4,
+    LINK_DRIVER_DSHOT_BIDIR = 4, /**< DShot, inverted, answered with eRPM */
     /**
      * @brief S.BUS out (4.52): up to 16 channels in a frame of 25 bytes on
      *        one pin.  The rate register is the frame rate in Hz and takes
@@ -1152,11 +1154,11 @@ typedef enum {
 /* ---------------------------------------------------------------- identity */
 /** @brief Registers of the IDENTITY page. */
 enum {
-    LINK_ID_PROTOCOL_MAJOR = 0,
-    LINK_ID_PROTOCOL_MINOR = 1,
-    LINK_ID_FIRMWARE_MAJOR = 2,
-    LINK_ID_FIRMWARE_MINOR = 3,
-    LINK_ID_FIRMWARE_PATCH = 4,
+    LINK_ID_PROTOCOL_MAJOR = 0, /**< another major: the link is refused */
+    LINK_ID_PROTOCOL_MINOR = 1, /**< raised with every addition */
+    LINK_ID_FIRMWARE_MAJOR = 2, /**< the IOmcu image's version */
+    LINK_ID_FIRMWARE_MINOR = 3, /**< its second number */
+    LINK_ID_FIRMWARE_PATCH = 4, /**< its third */
     LINK_ID_HARDWARE       = 5, /**< board revision                        */
     LINK_ID_CAPABILITIES   = 6, /**< bitmap: which optional pages are real */
     /** @brief The registers every IOmcu answers, frozen: what the panel
@@ -1226,12 +1228,13 @@ typedef enum {
 enum {
     LINK_ST_STATE      = 0, /**< a link_dev_state_t                      */
     LINK_ST_FAULTS     = 1, /**< a bitmap of link_fault_t                */
-    LINK_ST_UPTIME_MS_LO = 2,
-    LINK_ST_UPTIME_MS_HI = 3,
+    LINK_ST_UPTIME_MS_LO = 2, /**< ms since the IOmcu's start, low half */
+    LINK_ST_UPTIME_MS_HI = 3, /**< its high half */
     LINK_ST_FRAMES_LO  = 4, /**< frames accepted, for a link that is only */
     LINK_ST_FRAMES_HI  = 5, /**<   sometimes wrong                        */
-    LINK_ST_CRC_ERRORS = 6,
-    LINK_ST_RESYNCS    = 7,
+    LINK_ST_CRC_ERRORS = 6, /**< UART: frames refused for their CRC; CAN:
+                                 receive error counter */
+    LINK_ST_RESYNCS    = 7, /**< UART: resyncs; CAN: transmit error counter */
     /**
      * @brief Protocol 4.21: CAN frames received and refused since power-up, low
      * half first, modulo 2^32.
@@ -1244,7 +1247,7 @@ enum {
      * nothing clears it over the link.
      */
     LINK_ST_REFUSED_LO = 8,
-    LINK_ST_REFUSED_HI = 9,
+    LINK_ST_REFUSED_HI = 9, /**< its high half */
     LINK_ST_COUNT      = 10,
 };
 /** @brief The registers a 4.20 or older IOmcu's STATUS page has. */
@@ -1257,11 +1260,14 @@ enum {
  * the reason the motor stopped.
  */
 typedef enum {
-    LINK_FAULT_NONE          = 0,
-    LINK_FAULT_LINK_SILENT   = 1u << 0,
-    LINK_FAULT_OVERCURRENT   = 1u << 1,
-    LINK_FAULT_OVERTEMP      = 1u << 2,
-    LINK_FAULT_STALL         = 1u << 3,
+    LINK_FAULT_NONE          = 0,       /**< no fault */
+    LINK_FAULT_LINK_SILENT   = 1u << 0, /**< no frame from the panel in time */
+    LINK_FAULT_OVERCURRENT   = 1u << 1, /**< boards 3 and 4: a critical
+                                             alert or a SENSE_LIMIT trip cut
+                                             the rail */
+    LINK_FAULT_OVERTEMP      = 1u << 2, /**< board 4: a thermal shutdown cut
+                                             the rail */
+    LINK_FAULT_STALL         = 1u << 3, /**< no IOmcu sets it */
     LINK_FAULT_HEARTBEAT     = 1u << 4, /**< the safety line stopped edging */
     LINK_FAULT_VERSION       = 1u << 5, /**< the two ends disagree          */
     /**
@@ -1322,15 +1328,17 @@ enum {
     LINK_BN_VOLTAGE_CV   = 0,  /**< 10mV steps, 0..655.35V                */
     LINK_BN_CURRENT_CA   = 1,  /**< 10mA steps, 0..655.35A                */
     LINK_BN_POWER_W      = 2,  /**< watts                                  */
-    LINK_BN_RPM          = 3,
+    LINK_BN_RPM          = 3,  /**< mechanical; 65535 with LINK_BN_RPM_OK
+                                    clear above that */
     LINK_BN_TEMP_ESC_DC  = 4,  /**< 0.1C, signed -- read as int16_t        */
     LINK_BN_TEMP_MOT_DC  = 5,  /**< 0.1C, signed                           */
     LINK_BN_CHARGE_MAH   = 6,  /**< accumulated by the current monitor     */
     LINK_BN_ENERGY_DWH   = 7,  /**< 0.1Wh                                  */
     LINK_BN_VOLT_MIN_CV  = 8,  /**< sag: the lowest the bus went           */
-    LINK_BN_CURR_MAX_CA  = 9,
-    LINK_BN_POWER_MAX_W  = 10,
-    LINK_BN_RPM_MAX      = 11,
+    LINK_BN_CURR_MAX_CA  = 9,  /**< the highest current, 10mA steps */
+    LINK_BN_POWER_MAX_W  = 10, /**< the highest power, W */
+    LINK_BN_RPM_MAX      = 11, /**< the highest; above 65535
+                                    LINK_BN_RPM_MAX_OVER */
     LINK_BN_FLAGS        = 12, /**< a bitmap of link_bench_flag_t          */
     LINK_BN_COUNT        = 13,
 };
@@ -1437,9 +1445,9 @@ typedef enum {
     LINK_PIN_FREE      = 0,  /**< an output may have it                    */
     LINK_PIN_HEARTBEAT = 1,  /**< the safety line                          */
     LINK_PIN_CAN       = 2,  /**< the link to the panel                    */
-    LINK_PIN_FLASH     = 3,
-    LINK_PIN_DEBUG     = 4,
-    LINK_PIN_SENSOR    = 5,
+    LINK_PIN_FLASH     = 3,  /**< the flash chip */
+    LINK_PIN_DEBUG     = 4,  /**< a debug connection */
+    LINK_PIN_SENSOR    = 5,  /**< the sensor bus */
     LINK_PIN_OTHER     = 15, /**< spoken for, and this build has no word   */
 } link_pin_hold_t;
 
@@ -1492,10 +1500,10 @@ enum {
  * drawn.
  */
 typedef enum {
-    LINK_SH_BOTTOM_LEFT  = 0,
-    LINK_SH_BOTTOM_RIGHT = 1,
-    LINK_SH_TOP_LEFT     = 2,
-    LINK_SH_TOP_RIGHT    = 3,
+    LINK_SH_BOTTOM_LEFT  = 0, /**< pad 1 at the bottom left */
+    LINK_SH_BOTTOM_RIGHT = 1, /**< at the bottom right */
+    LINK_SH_TOP_LEFT     = 2, /**< at the top left */
+    LINK_SH_TOP_RIGHT    = 3, /**< at the top right */
 } link_shape_corner_t;
 
 /* ----------------------------------------------------------------- artwork */
@@ -1528,7 +1536,7 @@ enum {
     LINK_AW_HEIGHT   = 2, /**< the outline across them, 0.01mm            */
     LINK_AW_FORMAT   = 3, /**< a link_art_format_t                        */
     LINK_AW_BYTES_LO = 4, /**< payload length, low half                   */
-    LINK_AW_BYTES_HI = 5,
+    LINK_AW_BYTES_HI = 5, /**< its high half */
     /**
      * @brief link_crc() over the whole payload, seeded zero.
      *
@@ -1543,7 +1551,7 @@ enum {
      * share a sixteen-bit CRC and a length differ here.
      */
     LINK_AW_HASH_LO  = 7,
-    LINK_AW_HASH_HI  = 8,
+    LINK_AW_HASH_HI  = 8, /**< its high half */
     LINK_AW_COUNT    = 9,
 };
 
@@ -1551,7 +1559,7 @@ enum {
  * @brief The formats an ARTWORK drawing can have.
  */
 typedef enum {
-    LINK_ART_NONE    = 0,
+    LINK_ART_NONE    = 0, /**< the board has no drawing */
     /**
      * @brief A photograph, two bytes a pixel.
      *
@@ -1623,10 +1631,10 @@ typedef enum {
  * @brief The kinds of shape record a drawing holds.
  */
 typedef enum {
-    LINK_DRAW_RECT  = 1,
-    LINK_DRAW_RRECT = 2,
-    LINK_DRAW_DISC  = 3,
-    LINK_DRAW_LINE  = 4,
+    LINK_DRAW_RECT  = 1, /**< a rectangle */
+    LINK_DRAW_RRECT = 2, /**< a rectangle with round corners */
+    LINK_DRAW_DISC  = 3, /**< a filled circle */
+    LINK_DRAW_LINE  = 4, /**< a line */
 } link_draw_shape_kind_t;
 
 /**
@@ -1733,18 +1741,20 @@ enum {
                               operation expected; registers 0 to 15 */
     LINK_KS_DIFF_HI = 6, /**< registers 16 to 31 */
     LINK_KS_BAD_LO  = 7, /**< bit n: register n has no 3 equal reads */
-    LINK_KS_BAD_HI  = 8,
+    LINK_KS_BAD_HI  = 8,     /**< registers 16 to 31 */
     LINK_KS_FP_RULES = 9,    /**< bit n: fingerprint rule n is broken */
     LINK_KS_FP_REGS_LO = 10, /**< bit n: register n deviates from the
                                   fingerprint */
-    LINK_KS_FP_REGS_HI = 11,
+    LINK_KS_FP_REGS_HI = 11,  /**< registers 16 to 31 */
     LINK_KS_HALF_MIN_NS = 12, /**< the servo's half-cell as measured on its
                                    replies since the port took the channel,
                                    ns; 0 before the first reply */
-    LINK_KS_HALF_MAX_NS = 13,
+    LINK_KS_HALF_MAX_NS = 13,  /**< the longest of them; HALF_MIN is the
+                                    shortest */
     LINK_KS_DELAY_MIN_US = 14, /**< last edge of a read frame to the reply's
                                     first edge, us; 0 before the first */
-    LINK_KS_DELAY_MAX_US = 15,
+    LINK_KS_DELAY_MAX_US = 15, /**< the longest of them; DELAY_MIN is the
+                                    shortest */
     LINK_KS_IMAGE = 16,  /**< 16 registers: servo register 2 k in the low
                               byte of register 16 + k, 2 k + 1 in the high
                               byte.  The image last read, or the backup
@@ -1933,7 +1943,7 @@ typedef enum {
     LINK_KST_OP_NONE = 0,     /**< never written; LINK_KS_OP at start */
     LINK_KST_OP_ENTER = 1,    /**< take the port's pin out of PWM, set the
                                    supply and enter programming mode */
-    LINK_KST_OP_READ_ALL = 2,
+    LINK_KST_OP_READ_ALL = 2, /**< all 32 registers into LINK_KS_IMAGE */
     LINK_KST_OP_WRITE = 3,    /**< an edit from the image read to the staged
                                    image; needs the key */
     LINK_KST_OP_RESTORE = 4,  /**< back to the staged backup; needs the key */
@@ -1959,7 +1969,7 @@ typedef enum {
  * LINK_KS_RESULT.
  */
 typedef enum {
-    LINK_KST_REF_NONE = 0,
+    LINK_KST_REF_NONE = 0,       /**< it was not refused */
     LINK_KST_REF_BUSY = 1,       /**< an operation runs or the port moves;
                                       the bank is armed; or (4.23) the HITEC
                                       page holds the port */
@@ -2032,11 +2042,11 @@ enum {
     LINK_PG_TARGET = 3,  /**< what the SERVO page's rate, sweep and hold
                               command: 0 the standard servo ports, 1 + n
                               port n; a change sets the SERVO rate to 0 */
-    LINK_PG_PORT0  = 4,
+    LINK_PG_PORT0  = 4,     /**< port 0's LINK_PG_STRIDE registers */
     LINK_PG_REGS_V424 = 24, /**< the page of an IOmcu older than 4.26 */
     LINK_PG_FUNC0  = 24, /**< from 4.26: port n's FUNC is LINK_PG_FUNC0 + n,
                               a link_pg_func_t */
-    LINK_PG_REGS   = 28,
+    LINK_PG_REGS   = 28, /**< the page from 4.26 */
 };
 /**
  * @brief Register offsets of the PROG page: per-port fields and the function of
@@ -2049,7 +2059,7 @@ enum {
     LINK_PG_SLEW   = 2,  /**< as LINK_CC_SLEW */
     LINK_PG_MIN_US = 3,  /**< as LINK_CC_MIN_US */
     LINK_PG_MAX_US = 4,  /**< as LINK_CC_MAX_US */
-    LINK_PG_STRIDE = 5,
+    LINK_PG_STRIDE = 5,  /**< registers a port */
 };
 /**
  * @brief A port's function: what its pin carries while no wire page holds it.
@@ -2159,20 +2169,20 @@ typedef enum {
 /** @brief Registers 16 and up in LINK_HITEC_VIEW_RUN. */
 enum {
     LINK_HT_I_DELAY_LO = 16, /**< the decoder's delay_ns, low half */
-    LINK_HT_I_DELAY_HI = 17,
+    LINK_HT_I_DELAY_HI = 17, /**< its high half */
     LINK_HT_I_LEAD_LO  = 18, /**< lead's first edge to the release, ns */
-    LINK_HT_I_LEAD_HI  = 19,
+    LINK_HT_I_LEAD_HI  = 19, /**< its high half */
     LINK_HT_I_T_LO     = 20, /**< start to the capture, us */
-    LINK_HT_I_T_HI     = 21,
+    LINK_HT_I_T_HI     = 21, /**< its high half */
     LINK_HT_I_SPAN_LO  = 22, /**< the longest the run could take, us */
-    LINK_HT_I_SPAN_HI  = 23,
+    LINK_HT_I_SPAN_HI  = 23, /**< its high half */
     LINK_HT_I_BIT_NS   = 24, /**< the bit time of the open line, ns; 0
                                   while none is open */
     LINK_HT_I_LINE     = 25, /**< the open line, as LINK_HT_W_LINE, and
                                   LINK_HT_LINE_PRECHARGE */
     LINK_HT_I_PIN      = 26, /**< the port's pin, 0xFFFF while none */
     LINK_HT_I_WINDOW_LO = 27, /**< the window the capture asked, us */
-    LINK_HT_I_WINDOW_HI = 28,
+    LINK_HT_I_WINDOW_HI = 28, /**< its high half */
     LINK_HT_I_FRAMING  = 29, /**< bit k: byte k's stop bit was sampled at
                                   the start level */
 };
@@ -2196,15 +2206,15 @@ enum {
     LINK_HT_W_TX   = 6,  /**< 4 registers: byte 2 k in the low byte of
                               register 6 + k, 2 k + 1 in the high byte */
     LINK_HT_W_LEAD_LO   = 10, /**< SEND: the lead, us, 0 to 4 000 000 */
-    LINK_HT_W_LEAD_HI   = 11,
+    LINK_HT_W_LEAD_HI   = 11, /**< its high half */
     LINK_HT_W_WINDOW_LO = 12, /**< SEND, LISTEN, POWER: the window, us */
-    LINK_HT_W_WINDOW_HI = 13,
+    LINK_HT_W_WINDOW_HI = 13, /**< its high half */
     LINK_HT_W_RX   = 14, /**< low byte the bytes to receive, 0 to 16; bit 8
                               answer the first byte (LISTEN, POWER) */
     LINK_HT_W_ANSWER = 15, /**< low byte the answer; bit 8 the level of a
                                 LEVEL */
     LINK_HT_W_LEVEL_LO = 16, /**< LEVEL: how long, us, 1 to 4 000 000 */
-    LINK_HT_W_LEVEL_HI = 17,
+    LINK_HT_W_LEVEL_HI = 17, /**< its high half */
     LINK_HT_W_DECODE = 18,   /**< bits 0-2 link_hitec_dec_t (bit 2 from
                                   4.47), bits 8-15 its
                                   argument: the classic command whose reply
@@ -2320,15 +2330,18 @@ enum {
 
 /** @brief LINK_HT_CAP bits 8-11, as hitec_capture_t has them. */
 enum {
-    LINK_HT_CAP_FULL     = 0x0100u,
-    LINK_HT_CAP_ANSWERED = 0x0200u,
-    LINK_HT_CAP_OVERFLOW = 0x0400u,
-    LINK_HT_CAP_ABORTED  = 0x0800u,
+    LINK_HT_CAP_FULL     = 0x0100u, /**< the bytes asked came and ended
+                                         the receive */
+    LINK_HT_CAP_ANSWERED = 0x0200u, /**< the answer went out whole after
+                                         byte 0 */
+    LINK_HT_CAP_OVERFLOW = 0x0400u, /**< a stamp no count gives, or a
+                                         receiver past its time */
+    LINK_HT_CAP_ABORTED  = 0x0800u, /**< cut before its end */
 };
 
 /** @brief How the page decodes a capture. */
 typedef enum {
-    LINK_HITEC_DEC_NONE = 0,
+    LINK_HITEC_DEC_NONE = 0,    /**< not decoded */
     LINK_HITEC_DEC_C = 1,       /**< hitec_c_decode() */
     LINK_HITEC_DEC_D = 2,       /**< hitec_d_decode() */
     LINK_HITEC_DEC_LISTEN = 3,  /**< hitec_listen_decode() */
@@ -2380,7 +2393,7 @@ typedef enum {
  * @brief Why a command that was taken did nothing: LINK_HT_RESULT's high byte.
  */
 typedef enum {
-    LINK_HITEC_REF_NONE = 0,
+    LINK_HITEC_REF_NONE = 0,      /**< it was not refused */
     LINK_HITEC_REF_BUSY = 1,      /**< an operation runs, or the port is
                                        being taken */
     LINK_HITEC_REF_PORT = 2,      /**< no such programming port, or not
@@ -2425,7 +2438,7 @@ enum {
      * nobody has said, and rpm (revolutions per minute) is then not reported
      * rather than reported wrong.
      */
-    LINK_CT_MOTOR_POLES = 2,
+    LINK_CT_MOTOR_POLES = 2, /**< magnets, not pole pairs; 0 not known */
     LINK_CT_CLEAR      = 3, /**< write LINK_CLEAR_MAGIC to leave FAILSAFE   */
     LINK_CT_COUNT      = 4,
 };
@@ -2534,9 +2547,9 @@ enum {
     LINK_UPD_SIZE_LO     = 6,  /**< bytes of the session's image, or of the  */
     LINK_UPD_SIZE_HI     = 7,  /**<   running slot hashed by HASH_RUNNING     */
     LINK_UPD_CMD         = 8,  /**< a link_upd_cmd_t; reads the last taken   */
-    LINK_UPD_ARG0        = 9,
-    LINK_UPD_ARG1        = 10,
-    LINK_UPD_ARG2        = 11,
+    LINK_UPD_ARG0        = 9,  /**< the command's first argument */
+    LINK_UPD_ARG1        = 10, /**< its second */
+    LINK_UPD_ARG2        = 11, /**< its third */
     LINK_UPD_DIGEST_OF   = 12, /**< a link_upd_digest_t: what DIGEST holds   */
     /* 13 to 15 read 0. */
     LINK_UPD_DIGEST      = 16, /**< 16 registers, 32 bytes, low byte first   */
@@ -2588,7 +2601,7 @@ typedef enum {
  * @brief The commands the UPDATE_CTL page takes.
  */
 typedef enum {
-    LINK_UPD_CMD_NONE         = 0,
+    LINK_UPD_CMD_NONE         = 0, /**< none taken yet */
     /**
      * @brief SHA-256 of the running slot's first ARG0 | ARG1 << 16 bytes, with
      * the image's TBYB flag read as clear (link_update_image.h).
@@ -2626,7 +2639,7 @@ typedef enum {
  * @brief The reasons an update command or session was refused or failed.
  */
 typedef enum {
-    LINK_UPD_ERR_NONE     = 0,
+    LINK_UPD_ERR_NONE     = 0,  /**< nothing refused */
     LINK_UPD_ERR_NO_SLOTS = 1,  /**< no partition table to write into        */
     LINK_UPD_ERR_GATE     = 2,  /**< the store's gate is shut; try again     */
     LINK_UPD_ERR_SIZE     = 3,  /**< 0, or larger than a slot                */
@@ -2645,7 +2658,7 @@ typedef enum {
  * @brief What the UPDATE_CTL digest register holds.
  */
 typedef enum {
-    LINK_UPD_DIGEST_NONE    = 0,
+    LINK_UPD_DIGEST_NONE    = 0, /**< no digest */
     LINK_UPD_DIGEST_RUNNING = 1, /**< HASH_RUNNING's, over SIZE bytes        */
     LINK_UPD_DIGEST_IMAGE   = 2, /**< FINISH's, over the image written       */
 } link_upd_digest_t;

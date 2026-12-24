@@ -136,7 +136,18 @@ def test_a_line_without_a_reason_is_refused(tmp_path):
         dg.read_names(root)
 
 
-def test_the_first_batch_stays_empty():
-    """protocols/ and firmware/iomcu/ have no known gap."""
+# Folders without a known gap.
+EMPTY = ("protocols/", "firmware/iomcu/", "shared/artwork/",
+         "shared/bench/", "shared/can/", "shared/dial/", "shared/files/",
+         "shared/fwupdate/", "shared/gfx/", "shared/la_sr/",
+         "shared/ledstrip/", "shared/link/", "shared/logfile/",
+         "shared/outputs/", "shared/rsn9/", "shared/rxbus/",
+         "shared/safety/", "shared/scanner/", "shared/sense/",
+         "shared/servo/", "shared/settings/", "shared/touch/",
+         "shared/webaccess/")
+
+
+def test_the_finished_folders_stay_empty():
+    """The folders of EMPTY have no known gap."""
     assert [f for f, _ in dg.read_baseline(dc.REPO)
-            if f.startswith(("protocols/", "firmware/iomcu/"))] == []
+            if f.startswith(EMPTY)] == []
