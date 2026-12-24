@@ -277,7 +277,7 @@
  *
  * Level: 4, Outputs, updates, a plane's set-up; the rules every node shares.
  *
- * Entry points: \ref shared/outputs/include/out_bind.h "out_bind.h", \ref shared/outputs/include/outputs.h "outputs.h", \ref shared/outputs/include/outputs_pages.h "outputs_pages.h", \ref shared/outputs/include/prog_port.h "prog_port.h", \ref shared/outputs/include/rsn9_pins.h "rsn9_pins.h", \ref shared/outputs/include/supply_page.h "supply_page.h", \ref shared/outputs/include/bind_link.h "bind_link.h", \ref shared/outputs/include/board_fix.h "board_fix.h" and 41 more headers.
+ * Entry points: \ref shared/outputs/include/out_bind.h "out_bind.h", \ref shared/outputs/include/outputs.h "outputs.h", \ref shared/outputs/include/outputs_pages.h "outputs_pages.h", \ref shared/outputs/include/prog_port.h "prog_port.h", \ref shared/outputs/include/rsn9_pins.h "rsn9_pins.h", \ref shared/outputs/include/supply_page.h "supply_page.h", \ref shared/outputs/include/bind_link.h "bind_link.h", \ref shared/outputs/include/board_fix.h "board_fix.h" and 42 more headers.
  *
  * Uses: \ref protocols/dshot, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/la, \ref protocols/openyge, \ref protocols/passthru, \ref protocols/pdmini, \ref protocols/phase_tap, \ref protocols/rxuart, \ref protocols/sbus, \ref shared/bench, \ref shared/link, \ref shared/rxbus, \ref shared/sense, \ref shared/servo.
  *

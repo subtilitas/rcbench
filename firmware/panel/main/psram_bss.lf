@@ -117,6 +117,8 @@ entries:
 archive: libbench.a
 entries:
     kst_card (rcbench_extram_bss)
+    esc_card (rcbench_extram_bss)
+    yge_card (rcbench_extram_bss)
 
 [mapping:rcbench_logfile_psram]
 archive: liblogfile.a

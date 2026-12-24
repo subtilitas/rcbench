@@ -91,6 +91,11 @@ void kst_panel_open(void);
  * @return true when open
  */
 bool kst_panel_is_open(void);
+/**
+ * @brief Whether nothing of this programmer is under way (prog_reg_idle()).
+ * @return true with the overlay closed
+ */
+bool kst_panel_idle(void);
 
 /**
  * @brief The session's way back: closes while the tester has the port,

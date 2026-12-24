@@ -37,6 +37,7 @@
 #include "link_pages.h"
 #include "openyge_session.h"
 #include "supply_page.h"
+#include "wire_set.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -254,6 +255,14 @@ void yge_port_other(yge_port_t *p, uint8_t mask);
  */
 uint8_t yge_port_others(uint8_t servo_ports, bool esc, bool attach, bool update,
                         uint8_t rail);
+
+/**
+ * @brief What the family holds now, for the rules of wire_set.h.
+ * @param p      the page, may be NULL
+ * @param now_ms the clock, ms
+ * @param out    takes the facts
+ */
+void yge_port_facts(const yge_port_t *p, uint32_t now_ms, wire_facts_t *out);
 
 #ifdef __cplusplus
 }

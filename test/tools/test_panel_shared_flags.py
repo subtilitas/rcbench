@@ -254,9 +254,8 @@ def test_a_programmers_start_goes_back_to_its_tap():
     frame = _function("panel_frame_loop", "panel_frame.c")
     assert frame.count("prog_asked_frame();") == 1
     order = [frame.index(x) for x in (
-        "prog_asked_frame();", "kst_ui_service();", "hitec_ui_service();",
-        "esc_wire_ui_service();", "yge_ui_service();",
-        "flush_screen_commands(stops_now);")]
+        "prog_asked_frame();", "name##_ui_service();",
+        "PROG_FAMILIES(PROG_UI)", "flush_screen_commands(stops_now);")]
     assert order == sorted(order)
     # KST's page is written last in a pass: asked again before each exchange.
     kst = _function("kst_link_service", "panel_services.c")
@@ -268,7 +267,7 @@ def test_a_programmers_start_goes_back_to_its_tap():
             ("kst", "kst_ui_service", "kst_commands", "panel_services.c", ""),
             ("hitec", "hitec_ui_service", "hitec_commands", "panel_hitec.c",
              "hitec_command"),
-            ("esc", "esc_wire_ui_service", "esc_commands", "panel_esc.c",
+            ("esc", "esc_ui_service", "esc_commands", "panel_esc.c",
              "esc_command"),
             ("yge", "yge_ui_service", "yge_pass", "panel_yge.c",
              "yge_command")):

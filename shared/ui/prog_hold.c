@@ -18,6 +18,19 @@ bool prog_hold_bench(const prog_hold_t h[PROG_HOLD_COUNT])
     return false;
 }
 
+bool prog_hold_esc(const prog_hold_t h[PROG_HOLD_COUNT])
+{
+    bool any = false;
+
+/// @cond X_MACRO
+#define ESC_HOLDS(name, NAME, panel, kind, wait) \
+    any = any || (h[PROG_HOLD_##NAME].held && (kind) == PROG_KIND_ESC);
+    PROG_FAMILIES(ESC_HOLDS)
+#undef ESC_HOLDS
+/// @endcond
+    return any;
+}
+
 uint8_t prog_hold_band(const prog_hold_t h[PROG_HOLD_COUNT])
 {
     bool some = false;

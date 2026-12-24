@@ -96,24 +96,12 @@ void rsn9_glue_k_of(const prog_port_t *pp, uint8_t ports,
     }
 }
 
-uint8_t rsn9_glue_open(uint8_t kst, uint8_t hitec, uint8_t yge, bool esc)
-{
-    return (uint8_t)(kst | hitec | yge | (esc ? 0xFFu : 0u));
-}
-
 void rsn9_glue_port_gate(const rsn9_glue_t *g, bool supply_ok, bool failsafe,
                          bool gate_off, bool disarm, bool *safe, bool *stop)
 {
     const bool own = rsn9_glue_session_pause(g) && !failsafe;
     *safe = own || supply_ok;
     *stop = (gate_off && !own) || disarm;
-}
-
-void rsn9_glue_hold(rsn9_glue_in_t *in, bool prog_hold, bool esc_hold,
-                    bool yge_hold, bool prog_wr, bool esc_wr, bool yge_wr)
-{
-    in->held    = prog_hold || esc_hold || yge_hold;
-    in->writing = prog_wr || esc_wr || yge_wr;
 }
 
 uint16_t rsn9_glue_throttles(const rsn9_glue_in_t *in)

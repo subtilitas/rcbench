@@ -161,21 +161,52 @@ bool prog_start_refused_upd(void)
     return true;
 }
 
-__attribute__((noinline)) void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT])
+bool kst_taken(void)
 {
     kst_link_readout_t rd;
+
     kst_link_readout(&s_kst_link, &rd);
-    const prog_hold_t now[] = {
-        [PROG_HOLD_KST]   = { kst_prog_port_taken(&rd), (int)rd.port_no },
-        [PROG_HOLD_HITEC] = { hitec_taken(), hitec_taken_port() },
-        [PROG_HOLD_YGE]   = { yge_taken(), yge_taken_port() },
-        [PROG_HOLD_ESC]   = { esc_taken(), esc_taken_port() },
-        [PROG_HOLD_NODE]  = { panel_rio_prog_held(), -1 },
-    };
-    _Static_assert(sizeof(now) / sizeof(now[0]) == PROG_HOLD_COUNT
-                       && PROG_HOLD_COUNT == 5,
-                   "every programmer has its entry here");
-    memcpy(held, now, sizeof(now));
+    return kst_prog_port_taken(&rd);
+}
+
+int kst_taken_port(void)
+{
+    kst_link_readout_t rd;
+
+    kst_link_readout(&s_kst_link, &rd);
+    return (int)rd.port_no;
+}
+
+uint32_t kst_faults(void)
+{
+    return kst_link_faults(&s_kst_link);
+}
+
+void kst_pass(bool link_up)
+{
+    /* KST's exchange is one of the polls': poll_bench() calls
+     * kst_link_service() at their rate, and only with the link up. */
+    (void)link_up;
+}
+
+__attribute__((noinline)) void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT])
+{
+/// @cond X_MACRO
+#define PROG_HELD(name, NAME, panel, kind, wait) \
+    held[PROG_HOLD_##NAME] = (prog_hold_t){ name##_taken(), \
+                                            name##_taken_port() };
+    PROG_FAMILIES(PROG_HELD)
+#undef PROG_HELD
+/// @endcond
+    held[PROG_HOLD_NODE] = (prog_hold_t){ panel_rio_prog_held(), -1 };
+}
+
+bool panel_esc_taken(void)
+{
+    prog_hold_t held[PROG_HOLD_COUNT];
+
+    panel_prog_holds(held);
+    return prog_hold_esc(held);
 }
 
 __attribute__((noinline)) void kst_port_look(void)
@@ -195,11 +226,11 @@ __attribute__((noinline)) void kst_port_look(void)
 
 uint32_t prog_faults(void)
 {
-    return kst_link_faults(&s_kst_link)
-           + panel_rio_prog_errors()
-           + hitec_prog_gate_faults(&s_hitec_gate)
-           + esc_link_faults(&s_esc_link)
-           + yge_link_faults(&s_yge_link);
+/// @cond X_MACRO
+#define PROG_FAULTS(name, NAME, panel, kind, wait) + name##_faults()
+    return panel_rio_prog_errors() PROG_FAMILIES(PROG_FAULTS);
+#undef PROG_FAULTS
+/// @endcond
 }
 
 /**
@@ -209,13 +240,13 @@ uint32_t prog_faults(void)
  */
 static __attribute__((noinline)) void prog_hold_look(void)
 {
-    kst_link_readout_t rd;
-    kst_link_readout(&s_kst_link, &rd);
+    /* The first of the list that has one is the one named. */
+/// @cond X_MACRO
+#define PROG_WAITS(name, NAME, panel, kind, wait) name##_taken() ? wait :
     prog_link_hold_by(&s_prog_link,
-                      kst_prog_port_taken(&rd) ? PROG_LINK_WAIT_KST
-                      : hitec_taken()          ? PROG_LINK_WAIT_HITEC
-                      : esc_taken() || yge_taken() ? PROG_LINK_WAIT_ESC
-                                                   : PROG_LINK_WAIT_NONE);
+                      PROG_FAMILIES(PROG_WAITS) PROG_LINK_WAIT_NONE);
+#undef PROG_WAITS
+/// @endcond
 }
 
 /** @brief The part names as the alerts print them. */

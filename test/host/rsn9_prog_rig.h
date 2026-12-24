@@ -50,7 +50,7 @@ static bool            g_esc_held;
 static bool            g_hb_model;
 static bool            g_failsafe;
 /* The session pages as read_in() reads them: KST or Hitec, ESC wire and
- * YGE, each its hold and its write (rsn9_glue_hold()). */
+ * YGE, each its hold and its write. */
 static bool            g_prog_hold, g_esc_hold, g_yge_hold;
 /* The outputs of the two programming ports, as rsn9_glue_k_of() builds
  * them; rig_pass() asks the CONNECT mask over them every pass. */
@@ -96,10 +96,8 @@ static inline rsn9_glue_in_t rig_in(bool held, bool writing)
 /* What read_in() reads now, the hold and write from the session pages. */
 static inline rsn9_glue_in_t rig_now(void)
 {
-    rsn9_glue_in_t in = rig_in(false, false);
-    rsn9_glue_hold(&in, g_prog_hold, g_esc_hold, g_yge_hold, g_prog_wr,
-                   g_esc_wr, g_yge_wr);
-    return in;
+    return rig_in(g_prog_hold || g_esc_hold || g_yge_hold,
+                  g_prog_wr || g_esc_wr || g_yge_wr);
 }
 
 static inline uint16_t rig_throttles(void)
