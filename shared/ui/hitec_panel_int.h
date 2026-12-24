@@ -106,20 +106,23 @@ extern const hpn_row_t hpn_rows[HP_ROW_COUNT];
 
 /** @brief What a list was opened for. */
 enum { C_SERIES = 0, C_MORE, C_RESTORE, C_VALUE, C_FILES, C_RX, C_PORT,
-       C_RECORDS };
+       C_RECORDS /**< the records of failed runs */ };
 /** @brief The entries of MORE: the supply's in PWM, the session's while
  *         held. */
 enum { MORE_VOLTAGE = 0, MORE_CURRENT, MORE_DISCARD, MORE_REPAIR,
        MORE_FACTORY, MORE_FIXED, MORE_RX };
 /** @brief The entries of RESTORE. */
-enum { RS_RESTORE = 0, RS_FORGET, RS_BACKUP, RS_RUN, RS_RECORDS };
+enum { RS_RESTORE = 0, RS_FORGET, RS_BACKUP,
+       RS_RUN,     /**< the values before the servo's own failed run */
+       RS_RECORDS  /**< the list of the records of failed runs */ };
 /** @brief FILES' entries besides the files, numbered from 0. */
 enum { FL_SAVE = -2, FL_NEXT = -3 };
 /** @brief A D series FAILSAFE list's POSITION: its keypad follows. */
 #define HP_FS_POSITION (-1)
 /** @brief The hold pages. */
 enum { W_LEAVE = 0, W_RELEASE, W_SOFT, W_REPAIR, W_RESTORE, W_LOAD,
-       W_FACTORY, W_BACKUP, W_LOAD_MORE, W_MOVE, W_NODE, W_RECORD };
+       W_FACTORY, W_BACKUP, W_LOAD_MORE, W_MOVE, W_NODE,
+       W_RECORD /**< RESTORE of a failed run's record */ };
 /** @brief What the keypad edits. */
 enum { KP_NONE = 0, KP_VOLTAGE, KP_CURRENT, KP_VALUE };
 

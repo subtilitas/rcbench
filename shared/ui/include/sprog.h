@@ -306,7 +306,9 @@ typedef enum {
     SPROG_ON_NONE = 0, SPROG_ON_ABSORB, SPROG_ON_TAB, SPROG_ON_ROW,
     SPROG_ON_MINUS, SPROG_ON_PLUS, SPROG_ON_HOLD, SPROG_ON_PORT,
     SPROG_ON_NOTES, SPROG_ON_KEYPAD, SPROG_ON_TEXTKEY, SPROG_ON_LIST,
-    SPROG_ON_LIST_CANCEL, SPROG_ON_LIST_DROP, SPROG_ON_APPLY, SPROG_ON_CANCEL,
+    SPROG_ON_LIST_CANCEL,
+    SPROG_ON_LIST_DROP,   /**< the button beside a list's entry              */
+    SPROG_ON_APPLY, SPROG_ON_CANCEL,
 } sprog_on_t;
 
 /** @brief The frame's state, embedded in the brand's static state. */

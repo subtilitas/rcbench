@@ -204,18 +204,17 @@ static unsigned shown(const servo_orig_t *o, uint8_t g)
 static void values_of(const servo_orig_t *o, char *b, size_t n)
 {
     int32_t lo = 0, hi = 0;
-    /* An end has five digits at most and a pulse four: the remainder tells
-     * the compiler. */
-    const unsigned l = shown(o, SERVO_ORIG_F_LEFT) % 100000u;
-    const unsigned r = shown(o, SERVO_ORIG_F_RIGHT) % 100000u;
+    /* Sixteen bits: five digits at most, which the compiler counts. */
+    const uint16_t l = (uint16_t)shown(o, SERVO_ORIG_F_LEFT);
+    const uint16_t r = (uint16_t)shown(o, SERVO_ORIG_F_RIGHT);
     if (o->who.family == SERVO_LIMRUN_FAM_KST
         && kst_field_display(KST_F_PULSE_LOWER, o->value[SERVO_ORIG_F_LOWER],
                              &lo)
         && kst_field_display(KST_F_PULSE_UPPER, o->value[SERVO_ORIG_F_UPPER],
                              &hi)) {
-        (void)snprintf(b, n, "%u/%u %u-%uus", l, r,
-                       (((unsigned)lo + 5u) / 10u) % 10000u,
-                       (((unsigned)hi + 5u) / 10u) % 10000u);
+        const uint16_t from = (uint16_t)((lo + 5) / 10);
+        const uint16_t to = (uint16_t)((hi + 5) / 10);
+        (void)snprintf(b, n, "%u/%u %u-%uus", l, r, from, to);
     } else {
         (void)snprintf(b, n, "%u/%u", l, r);
     }
@@ -381,6 +380,18 @@ static bool holds(const servo_orig_t *o)
     return true;
 }
 
+/** @brief Two reads of one servo with the same values.
+ *  @param a the one  @param b the other  @return true then */
+static bool same_read(const servo_orig_read_t *a, const servo_orig_read_t *b)
+{
+    return a->who.family == b->who.family && a->who.mid == b->who.mid
+           && a->who.cw == b->who.cw
+           && strcmp(a->who.unit, b->who.unit) == 0
+           && strcmp(a->who.id, b->who.id) == 0
+           && strcmp(a->who.model, b->who.model) == 0
+           && memcmp(a->now, b->now, sizeof(a->now)) == 0;
+}
+
 void servo_orig_keep_follow(void)
 {
     servo_orig_read_t r;
@@ -395,7 +406,7 @@ void servo_orig_keep_follow(void)
     }
     if (!read_of(kst ? SERVO_LIMRUN_FAM_KST : SERVO_LIMRUN_FAM_HITEC_D,
                  label_id(), &r)
-        || (keep.followed && memcmp(&r, &keep.last, sizeof(r)) == 0)) {
+        || (keep.followed && same_read(&r, &keep.last))) {
         return;
     }
     keep.followed = true;

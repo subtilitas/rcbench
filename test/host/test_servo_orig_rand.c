@@ -135,7 +135,7 @@ static void judge(unsigned s)
     }
     uint8_t at[SERVO_ORIG_MAX];
     const unsigned n = servo_orig_order(&l, &r, at);
-    unsigned place[SERVO_ORIG_MAX + 1u];
+    unsigned place[SERVO_ORIG_MAX + 1u] = { 0 };
     for (unsigned i = 0u; i < g_open; ++i) {
         /* Every record of the model stands in the list, once, with the
          * values its servo held. */

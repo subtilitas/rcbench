@@ -115,6 +115,49 @@ TEST_CASE(a_known_servo_keeps_the_first_values)
     }
 }
 
+/* A label set on another servo since, one of another maker or model: the
+ * record under its id is not that servo's. */
+TEST_CASE(a_label_moved_to_another_model_owns_nothing)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = kst("SRV-1", 150u, 140u);
+    run_to(&r, 90u, 80u, false, "A");
+    servo_orig_read_t other = classic("0000123", 90u, 80u);
+    (void)snprintf(other.who.id, sizeof(other.who.id), "SRV-1");
+    CHECK(servo_orig_of(&l, &other.who) == NULL);
+    CHECK_STR_EQ(files(&other), "");
+    run_to(&other, 30u, 30u, true, "B");
+    CHECK_EQ(l.n, 1u);
+}
+
+/* Two records fit the values read: neither is put first, the newest stands
+ * on top as in any list.  With one of them gone the other one is first. */
+TEST_CASE(two_that_fit_leave_the_order_as_it_is)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t a = kst("", 150u, 140u), b = kst("", 130u, 120u);
+    servo_orig_read_t c = kst("", 145u, 145u);
+    run_to(&a, 90u, 80u, false, "A");
+    run_to(&b, 90u, 80u, false, "B");
+    run_to(&c, 60u, 60u, false, "C");
+    CHECK_STR_EQ(files(&a), "C B A");
+    servo_orig_drop(&l, l.rec[1].no);
+    CHECK_STR_EQ(files(&a), "A C");
+}
+
+/* The first run had no card, the second one saves a file: that file holds
+ * what the first run left, and is not the record's. */
+TEST_CASE(a_later_runs_file_is_not_the_records)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = kst("SRV-1", 150u, 140u);
+    run_to(&r, 90u, 80u, false, "");
+    run_to(&r, 70u, 60u, false, "B");
+    CHECK_EQ(l.n, 1u);
+    CHECK_STR_EQ(l.rec[0].file, "");
+    own_is(&r, 150u, 140u);
+}
+
 /* The label set after the first run, a PASS between two failures: the last
  * record is right about itself, and the first one stays, for no PASS of a
  * servo known to be its own came. */
@@ -458,6 +501,9 @@ TEST_CASE(only_whole_and_newer_bytes_are_taken)
 int main(void)
 {
     RUN(a_known_servo_keeps_the_first_values);
+    RUN(a_label_moved_to_another_model_owns_nothing);
+    RUN(two_that_fit_leave_the_order_as_it_is);
+    RUN(a_later_runs_file_is_not_the_records);
     RUN(a_label_set_late_has_its_own_record);
     RUN(without_a_label_nobody_owns_a_record);
     RUN(the_first_of_a_row_stands_above_the_later);

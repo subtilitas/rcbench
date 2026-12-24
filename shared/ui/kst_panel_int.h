@@ -82,7 +82,8 @@ extern const int16_t kpn_rule[KST_RULE_COUNT];
 
 /* -------------------------------------------------------------------- state */
 
-enum { C_STRETCH = 0, C_RESTORE, C_MORE, C_FILES, C_TYPE, C_PORT, C_RECORDS };
+enum { C_STRETCH = 0, C_RESTORE, C_MORE, C_FILES, C_TYPE, C_PORT,
+       C_RECORDS /**< the records of failed runs */ };
 #define FILES_SAVE (-1)                 /**< list entry value: the entry that saves a new file */
 /**
  * @brief List entry value: the entry that pages on to the files behind these
