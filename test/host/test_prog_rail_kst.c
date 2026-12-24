@@ -661,6 +661,31 @@ TEST_CASE(a_panels_off_beside_a_fault_of_the_rail_stays_a_fault)
     }
 }
 
+/* The rules cost a look at every output: asked once a pass of a session and
+ * of a waiting ON, by the rail itself, and in no other pass. */
+TEST_CASE(the_rules_are_asked_in_a_session_and_in_no_other_pass)
+{
+    rig_start(true, K, true);
+    g_rules = 0u;
+    for (unsigned i = 0u; i < 10u; ++i) {
+        rail_tell(false, false);
+    }
+    CHECK_EQ(g_rules, 0u);
+    for (unsigned i = 0u; i < 10u; ++i) {
+        rail_tell(true, false);
+    }
+    CHECK(!g_rail.pending);
+    CHECK_EQ(g_rules, 10u);
+    CHECK(!g_rail.fault);
+    g_rctx.power.limits_held = false;   /* broken for one pass */
+    rail_tell(true, false);
+    CHECK(g_rail.fault);
+    g_rctx.power.limits_held = true;
+    rail_tell(true, false);
+    CHECK(g_rail.fault);
+    CHECK_EQ(g_rules, 12u);
+}
+
 /* An OFF of the session before excuses no fault of this one, and its fault
  * makes none of this one's OFF: both words go as a hold ends and, should
  * one stand, as it begins. */
@@ -887,6 +912,7 @@ int main(void)
     RUN(a_lost_heartbeat_during_a_write_cuts_everything_at_once);
     RUN(a_trip_in_a_reboot_keeps_the_rail_off);
     RUN(a_panels_off_beside_a_fault_of_the_rail_stays_a_fault);
+    RUN(the_rules_are_asked_in_a_session_and_in_no_other_pass);
     RUN(a_session_starts_with_no_word_of_the_one_before);
     RUN(connect_is_refused_while_another_session_holds_a_port);
     RUN(a_higher_rail_never_reaches_the_sessions_servo);

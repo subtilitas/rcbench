@@ -291,17 +291,45 @@ static uint16_t active_ports(void)
 }
 
 /**
- * @brief What the rail's rules are judged against now.
+ * @brief What the rail's rules are judged against, the critical limits as
+ *        core 0 last took them from core 1: at most 20ms old, by the 50Hz
+ *        sample.
+ *
+ * @param c Takes it.
+ */
+static void rail_ctx_last(prog_rail_ctx_t *c)
+{
+    c->power.beat_alive  = safety_gate_supply_ok(&s_beat, &s_dev);
+    c->power.limits_held = (s_sense_snap.i3221_crit & 0x07u) == 0x07u;
+    c->power.throttle    = throttles();
+    c->active            = active_ports();
+}
+
+/**
+ * @brief What the rail's rules are judged against now: before an ON.
  *
  * @param c Takes it.
  */
 static void rail_ctx(prog_rail_ctx_t *c)
 {
     sense_sync();               /* the critical limits as core 1 has them */
-    c->power.beat_alive  = safety_gate_supply_ok(&s_beat, &s_dev);
-    c->power.limits_held = (s_sense_snap.i3221_crit & 0x07u) == 0x07u;
-    c->power.throttle    = throttles();
-    c->active            = active_ports();
+    rail_ctx_last(c);
+}
+
+/**
+ * @brief The rules for prog_rail_tell(), asked once a pass of a session: an
+ *        ON that waits is judged against core 1's newest limits, a session
+ *        with none against the last ones taken.
+ *
+ * @param c Takes it.
+ */
+static void rail_rules(prog_rail_ctx_t *c)
+{
+    if (s_rail.pending) {
+        rail_ctx(c);
+    } else {
+        rail_ctx_last(c);
+    }
 }
 
 /**
@@ -376,14 +404,8 @@ void rsn_prog_tell(void)
                                                     esc_port_writing(&s_esc),
                                                     yge_port_writing(&s_yge));
     prog_rail_port(&s_rail, session_port());
-    /* A pending ON is judged against the rules as they stand now. */
-    prog_rail_ctx_t c;
-    memset(&c, 0, sizeof(c));
-    if (s_rail.pending) {
-        rail_ctx(&c);
-    }
-    prog_rail_tell(&s_rail, &s_power, &s_supply, held, writing,
-                   s_rail.pending ? &c : NULL, s_now_ms);
+    prog_rail_tell(&s_rail, &s_power, &s_supply, held, writing, rail_rules,
+                   s_now_ms);
     drive();
 }
 

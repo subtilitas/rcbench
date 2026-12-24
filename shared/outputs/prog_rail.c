@@ -463,7 +463,7 @@ uint8_t prog_rail_page_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
 }
 
 void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
-                    bool held, bool writing, const prog_rail_ctx_t *ctx,
+                    bool held, bool writing, prog_rail_rules_t rules,
                     uint32_t now)
 {
     if (r == NULL || pg == NULL) {
@@ -481,15 +481,19 @@ void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
         r->dropped = 0u;
         r->pending = false;
     }
-    if (r->pending && sp != NULL && ctx != NULL) {
-        pending_step(r, pg, sp, ctx, now);
+    if (rules != NULL && (held || r->pending)) {
+        prog_rail_ctx_t ctx;
+        memset(&ctx, 0, sizeof(ctx));
+        rules(&ctx);
+        if (r->pending && sp != NULL) {
+            pending_step(r, pg, sp, &ctx, now);
+        }
+        if (held && prog_rail_judge_port(r, pg, &ctx) != PROG_RAIL_OK) {
+            r->fault = true;
+        }
     }
     r->held    = held;
     r->writing = writing;
-    if (ctx != NULL && held
-        && prog_rail_judge_port(r, pg, ctx) != PROG_RAIL_OK) {
-        r->fault = true;
-    }
     uint16_t keep = (held && writing) ? bit_of(r->port) : 0u;
     if (pg->held_on == 0u) {
         r->kept = false;

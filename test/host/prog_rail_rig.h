@@ -147,10 +147,20 @@ static inline bool rail_set(bool on, uint16_t mv, uint16_t ma)
     return prog_rail_set(&g_rail, &g_pw, &g_sp, on, mv, ma, &g_rctx, g_rnow);
 }
 
+/* What the rules are judged against, as the rail asks for it: iomcu_rsn.c's
+ * rail_rules(). */
+static unsigned g_rules;        /* times asked */
+
+static inline void rail_rules(prog_rail_ctx_t *c)
+{
+    ++g_rules;
+    *c = g_rctx;
+}
+
 /* The rail told of the session's hold and write: ports_tell_supply(). */
 static inline void rail_tell(bool held, bool writing)
 {
-    prog_rail_tell(&g_rail, &g_pw, &g_sp, held, writing, &g_rctx, g_rnow);
+    prog_rail_tell(&g_rail, &g_pw, &g_sp, held, writing, rail_rules, g_rnow);
 }
 
 /* A pass of 1ms: the SUPPLY page, the module and the rail. */
