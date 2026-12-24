@@ -104,6 +104,12 @@ typedef struct {
 void servo_node_drive_set_snap(const rio_snap_t *snap, uint32_t now_ms);
 
 /**
+ * @brief The snapshot last handed in.
+ * @return It; NULL while none is current.
+ */
+const rio_snap_t *servo_node_drive_snap(void);
+
+/**
  * @brief The slot and channel driving node port @p k, from the snapshot.
  * @param k   1 to 9.
  * @param out Receives them; NULL is allowed.

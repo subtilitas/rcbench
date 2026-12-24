@@ -13,12 +13,13 @@
 #include <string.h>
 
 #include "servo_ready_int.h"
+#include "srvn_test.h"
 #include "prog_choice.h"
 #include "settings.h"
 
 const char *pb_run_why(plane_run_t run)
 {
-    return (run == PLANE_RUN_TEST && prog_choice_carrier())
+    return (run == PLANE_RUN_TEST && !pb_on_node() && prog_choice_carrier())
                ? TR(PB_NO_TEST) : NULL;
 }
 
@@ -29,6 +30,11 @@ bool pb_asks_maker(void)
            && (r->maker == (uint8_t)PLANE_MAKER_NONE
                || r->maker == (uint8_t)PLANE_MAKER_OTHER)
            && !r->ident.known && !servo_ident_named(r->servo);
+}
+
+bool pb_shows_maker(void)
+{
+    return pb_asks_maker() && !pb_node_owes();
 }
 
 servo_run_profile_t pb_profile(uint8_t pulses)
@@ -43,6 +49,11 @@ servo_run_profile_t pb_profile(uint8_t pulses)
 const char *pb_pulse_why(uint8_t run, uint8_t pulses)
 {
     const servo_run_profile_t f = pb_profile(pulses);
+    if (run == (uint8_t)PLANE_RUN_TEST && pb_on_node()
+        && pulses != (uint8_t)PLANE_PULSES_STANDARD
+        && pulses < (uint8_t)PLANE_PULSES_COUNT) {
+        return TR(PB_PULSE_TEST_N); /* its channel goes 1000 to 2000us */
+    }
     return run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                    && (f.min_us > 1000u || f.max_us < 2000u)
                ? TR(PB_PULSE_RAUTO) : NULL;
@@ -120,6 +131,7 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
     const plane_row_t *r = pb_row_now();
     memset(c, 0, sizeof(*c));
     c->port = (uint8_t)plane_batch_port(&pb.b);
+    c->node = c->node_prep = pb_on_node();
     memcpy(c->servo_id, p->pos[key].servo, sizeof(c->servo_id));
     /* The batch's own pulses, never the ones SERVO was left on. */
     c->profile = pb_profile(plane_ctl_batch()->pulses);
@@ -134,6 +146,11 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
         c->kind = SERVO_RUN_TEST;
         c->supply_mv = (uint16_t)(p->pos[key].supply_dv * 100u);
         c->hv = c->supply_mv > 6000u;
+        if (c->node) {              /* its channel's range: STANDARD alone */
+            memset(&c->profile, 0, sizeof(c->profile));
+            c->node_test = (servo_run_node_test_t){
+                .own = true, .move = (uint8_t)SNT_MOVE_ONE, .sag_mv = 500u };
+        }
         return true;
     }
     /* A search reads no servo: no programmer is asked for. */
@@ -174,7 +191,8 @@ bool pb_wants(bool *center)
 void pb_cfg_tick(void)
 {
     bool center = false;
-    const bool want = pb.on && pb_wants(&center);
+    const bool want = pb_wants(&center) && pb.on
+                      && (pb_node_why() == NULL || pb_driven());
     if (pb.set && (!want || pb.set_key != pb.b.key || !servo_run_own()
                    || (pb.set_kind == (uint8_t)SERVO_RUN_CENTER) != center)) {
         pb_drop_cfg();
@@ -203,7 +221,7 @@ void pb_cfg_tick(void)
 /* ---------------------------------------------------------- the READY rows */
 
 /** @brief A row more. */
-static pb_check_t *check(const char *label, const char *why, bool bad)
+pb_check_t *pb_check(const char *label, const char *why, bool bad)
 {
     static pb_check_t past;
     pb_check_t *r = (pb.rows < PB_ROWS) ? &pb.row[pb.rows++] : &past;
@@ -220,12 +238,12 @@ static void goals_row(void)
     const plane_t *p = plane_ctl_plane();
     plane_goals_t g;
     if (plane_goals(p, plane_group(pb.b.key), &g)) {
-        pb_check_t *r = check(TR(PL_ANGLES_ONE), NULL, false);
+        pb_check_t *r = pb_check(TR(PL_ANGLES_ONE), NULL, false);
         (void)snprintf(r->value, sizeof(r->value), "%.1f° / %.1f°",
                        (double)g.throw_ddeg[0] / 10.0,
                        (double)g.throw_ddeg[1] / 10.0);
     } else {
-        pb_check_t *r = check(TR(PL_ANGLES_ONE), TR(PB_NO_GOALS), true);
+        pb_check_t *r = pb_check(TR(PL_ANGLES_ONE), TR(PB_NO_GOALS), true);
         (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_NOT_SET));
     }
 }
@@ -242,7 +260,7 @@ static void card_row(void)
                           ? pl_store_text((plane_st_t)pb.failed)
                       : failed ? TR(PB_NOT_KEPT)
                                : NULL;
-    pb_check_t *r = check(TR(PB_L_CARD), why != NULL ? why
+    pb_check_t *r = pb_check(TR(PB_L_CARD), why != NULL ? why
                                          : busy ? TR(PB_WRITING) : NULL,
                           why != NULL || busy);
     (void)snprintf(r->value, sizeof(r->value), "%s",
@@ -263,7 +281,7 @@ static void run_rows(void)
             || (w[i].why == TR(RA_NO_ZERO) && servo_run_zero())) {
             continue;           /* the run takes its own at PULSE CENTER */
         }
-        pb_check_t *r = check(w[i].part[0] != '\0' ? w[i].part : "RUN",
+        pb_check_t *r = pb_check(w[i].part[0] != '\0' ? w[i].part : "RUN",
                               w[i].why, !w[i].warn);
         r->warn = w[i].warn;
         (void)ready_tag(w[i].why, r->value, sizeof(r->value));
@@ -274,21 +292,31 @@ static void run_rows(void)
  *         row before the first servo. */
 static void port_row(void)
 {
-    pb_check_t *r = check(TR(PL_PORT), NULL, false);
+    pb_check_t *r = pb_check(TR(PL_PORT), NULL, false);
     size_t at = 0u;
-    for (unsigned port = 1u; port <= pb.b.ports; ++port) {
-        const plane_key_t key = pb.b.at[port - 1u];
-        if (key >= PLANE_KEYS
-            || (pb.b.all ? !pb.b.waits[key] : key != pb.b.key)) {
+    unsigned from = 0u;             /* the first of a run of ports, 0 none */
+    for (unsigned port = 1u; port <= pb.b.ports + 1u; ++port) {
+        const plane_key_t key = (port <= pb.b.ports) ? pb.b.at[port - 1u]
+                                                     : PLANE_K_NONE;
+        const bool in = key < PLANE_KEYS
+                        && (pb.b.all ? pb.b.waits[key] : key == pb.b.key);
+        if (in && from == 0u) {
+            from = port;
+        }
+        /* The bench's 4 one by one, a node's 9 as S1-S4 S6. */
+        if (from == 0u || (in && pb_on_node())) {
             continue;
         }
-        char buf[8];
-        const int n = snprintf(r->value + at, sizeof(r->value) - at, "%s%s",
-                               at > 0u ? " " : "",
-                               pl_port_text(plane_ctl_plane(), port, buf,
-                                            sizeof(buf)));
+        const unsigned to = pb_on_node() ? port - 1u : port;
+        char a[8], b[8];
+        (void)pl_port_text(plane_ctl_plane(), from, a, sizeof(a));
+        (void)pl_port_text(plane_ctl_plane(), to, b, sizeof(b));
+        const int n = snprintf(r->value + at, sizeof(r->value) - at,
+                               to != from ? "%s%s-%s" : "%s%s",
+                               at > 0u ? " " : "", a, b);
         at = (n > 0 && (size_t)n < sizeof(r->value) - at) ? at + (size_t)n
                                                           : at;
+        from = 0u;
     }
 }
 
@@ -305,7 +333,7 @@ static void pulse_row(void)
         (void)snprintf(why, sizeof(why), TR(PB_PULSE_WHY),
                        ui_tr(k_name[pulses]));
     }
-    pb_check_t *r = check(TR(PB_L_PULSE), why, false);
+    pb_check_t *r = pb_check(TR(PB_L_PULSE), why, false);
     r->warn = why[0] != '\0';
     (void)pb_pulse_text(pulses, r->value, sizeof(r->value));
 }
@@ -315,7 +343,7 @@ static void pulse_row(void)
 static void way_row(void)
 {
     const plane_learned_t *l = pb_way_now();
-    pb_check_t *r = check(TR(PB_L_WAY), NULL, false);
+    pb_check_t *r = pb_check(TR(PB_L_WAY), NULL, false);
     if (!l->known) {
         (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_WAY_ASKS));
         return;
@@ -335,14 +363,15 @@ static void voltage_row(void)
     }
     char why[128];
     (void)snprintf(why, sizeof(why), TR(PB_HV_WHY), dv / 10u, dv % 10u);
-    pb_check_t *r = check(TR(RDY_SUPPLY), why, false);
+    pb_check_t *r = pb_check(TR(RDY_SUPPLY), why, false);
     r->warn = true;
     (void)snprintf(r->value, sizeof(r->value), "%u.%uV", dv / 10u, dv % 10u);
 }
 
 /** @brief READY's rows as many as its card has room for, over the maker's
  *         buttons or over the reason of a row: those that hold nothing back
- *         and warn of nothing go first, the card's before the last. */
+ *         and warn of nothing go first, the card's before the last; then, with
+ *         the hold grey by another row, those that only warn. */
 static void rows_fit(void)
 {
     if (pb.b.step != (uint8_t)PLANE_STEP_READY) {
@@ -360,13 +389,19 @@ static void rows_fit(void)
     while ((int)pb.rows > room) {
         int out = -1;
         for (int i = 0; i < (int)pb.rows; ++i) {
-            if (!pb.row[i].bad && !pb.row[i].warn
+            if (!pb.row[i].bad && !pb.row[i].warn && !pb.row[i].keep
                 && (out < 0 || pb.row[out].label != TR(PB_L_CARD))) {
                 out = i;
             }
         }
+        for (int i = 0; out < 0 && i < (int)pb.rows; ++i) {
+            out = (!pb.row[i].bad && !pb.row[i].keep) ? i : -1;
+        }
+        for (int i = 0; out < 0 && i < (int)pb.rows; ++i) {
+            out = pb.row[i].bad ? -1 : i;
+        }
         if (out < 0) {
-            return;             /* each of them has something to say */
+            return;             /* each of them keeps the hold back */
         }
         --pb.rows;
         memmove(&pb.row[out], &pb.row[out + 1],
@@ -392,19 +427,23 @@ void pb_rows_tick(void)
     if (!center) {
         voltage_row();
     }
-    if (!center && pb_asks_maker()) {
-        pb_check_t *r = check(TR(PB_L_MAKER), TR(PB_MAKER_WHY), true);
+    if (!center && pb_shows_maker()) {
+        pb_check_t *r = pb_check(TR(PB_L_MAKER), TR(PB_MAKER_WHY), true);
         (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_CHOOSE));
+    }
+    if (!pb_node_rows(center)) {
+        rows_fit();
+        return;
     }
     if (pb.set) {
         run_rows();
         if (!center && pb.st.angle) {
-            pb_check_t *r = check(TR(RDY_ANGLE), NULL, false);
+            pb_check_t *r = pb_check(TR(RDY_ANGLE), NULL, false);
             (void)snprintf(r->value, sizeof(r->value), "%.1f°",
                            (double)pb.st.angle_deg);
         }
     } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
-        pb_check_t *r = check("RUN", (pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
+        pb_check_t *r = pb_check("RUN", (pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
                           || pb.set_err == (uint8_t)SERVO_RUN_CFG_BUSY)
                              ? TR(PB_BUSY) : TR(PB_HELD), true);
         (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
@@ -415,7 +454,8 @@ void pb_rows_tick(void)
 
 bool pb_ready(void)
 {
-    if (!pb.set || pb.rows == 0u || pb_driven()) {
+    if (!pb.set || pb.rows == 0u || pb_driven() || pb_node_accept()
+        || (pb.only && pb_step() == PLANE_STEP_CENTER)) {
         return false;
     }
     for (uint8_t i = 0u; i < pb.rows; ++i) {

@@ -141,7 +141,7 @@ Die aktiven Spannungs- und Stromgrenzen begrenzen Sollwerte und Laufstufen. Sie 
 ![Die Zeilen SERVO-ETIKETT](view:servo-label-rows)
 ![Die Auswahl von SERVO-ID](view:servo-label-pick)
 
-Die Listen des Hubs, von LIVE, TEST, LIMIT RUN und RUDDER AUTO enden mit SERVO-ETIKETT: das beschriftete Servo, unter dem der nächste Lauf abgelegt wird, in `Servos/<id>` auf der Karte.
+Die Listen des Hubs, von LIVE, TEST, LIMIT RUN und RUDER AUTO enden mit SERVO-ETIKETT: das beschriftete Servo, unter dem der nächste Lauf abgelegt wird, in `Servos/<id>` auf der Karte.
 
 | Zeile | Wirkung |
 |---|---|

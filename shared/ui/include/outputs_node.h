@@ -78,6 +78,21 @@ extern "C" {
 void outputs_node_set_snapshot(const rio_snap_t *snap, uint32_t now_ms);
 
 /**
+ * @brief A register job of another module (RIO_BIND_REGS), through this
+ *        screen's one writer.  Its end goes to outputs_node_set_written()'s
+ *        taker; the screen reads the node anew after it.
+ * @param job The job; its seq is set here.
+ * @return false while a write, a session or a run holds the node.
+ */
+bool outputs_node_post(rio_bind_job_t *job);
+
+/**
+ * @brief Who takes the end of outputs_node_post()'s jobs.
+ * @param fn Called with it on the UI task; NULL for nobody.
+ */
+void outputs_node_set_written(void (*fn)(const rio_bind_res_t *res));
+
+/**
  * @brief Whether a programmer session holds the node's tunnel.
  * @param held true while one does
  */

@@ -51,16 +51,16 @@ static uint8_t gate_of(const rio_t *r, const rio_bind_job_t *job,
 }
 
 /**
- * @brief One register of the PROG page written.
- * @param r   The context.  @param reg The register.  @param v Its value.
+ * @brief One window written.
+ * @param r   The context.  @param b The window.
  * @param out Receives the result and the tunnel's status.
  * @return true when the IOmcu took it.
  */
-static bool prog_put(rio_t *r, unsigned reg, uint16_t v, rio_bind_res_t *out)
+static bool blk_put(rio_t *r, const rio_bind_blk_t *b, rio_bind_res_t *out)
 {
     link_msg_t m;
-    const bool ans = link_write_acked(rio_host(r), rio_port(r), LINK_PAGE_PROG,
-                                      (uint8_t)reg, 1u, &v, &m);
+    const bool ans = link_write_acked(rio_host(r), rio_port(r), b->page,
+                                      b->off, b->n, b->v, &m);
     out->status = rio_last(r);
     out->result = (uint8_t)(!ans ? OUTPUTS_NO_LINK
                             : m.op == LINK_OP_NACK ? OUTPUTS_REFUSED
@@ -69,12 +69,34 @@ static bool prog_put(rio_t *r, unsigned reg, uint16_t v, rio_bind_res_t *out)
 }
 
 /**
- * @brief A port job: the programming port given its pin, or freed.
+ * @brief One register of the PROG page written.
+ * @param r   The context.  @param reg The register.  @param v Its value.
+ * @param out Receives the result and the tunnel's status.
+ * @return true when the IOmcu took it.
+ */
+static bool prog_put(rio_t *r, unsigned reg, uint16_t v, rio_bind_res_t *out)
+{
+    const rio_bind_blk_t b = { LINK_PAGE_PROG, (uint8_t)reg, 1u, { v } };
+    return blk_put(r, &b, out);
+}
+
+/**
+ * @brief A port job: the programming port given its pin, or freed; or a
+ *        register job.
  * @param r   The context, held.  @param job The job.
  * @param out Receives what became of it.
  */
 static void port_run(rio_t *r, const rio_bind_job_t *job, rio_bind_res_t *out)
 {
+    if (job->kind == (uint8_t)RIO_BIND_REGS) {
+        out->result = (uint8_t)OUTPUTS_OK;
+        for (unsigned i = 0u; i < job->blks && i < RIO_BIND_BLKS; ++i) {
+            if (!blk_put(r, &job->blk[i], out)) {
+                return;
+            }
+        }
+        return;
+    }
     const rio_snap_t *s = &r->snap;
     if (!s->have_prog || job->port >= LINK_PG_PORTS_MAX
         || job->port >= s->prog[LINK_PG_COUNT]) {

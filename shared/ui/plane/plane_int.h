@@ -138,6 +138,9 @@ void pl_leave_plane(void);
 /** @brief Bench ports there are: what the IOmcu reports, 4 while it is not
  *         read. @return 0 to PLANE_BENCH_PORTS. */
 unsigned pl_bench_ports(void);
+/** @brief The ports of the plane's target: the bench's as above, or a servo
+ *         node's 9.  @return how many */
+unsigned pl_ports(void);
 /** @brief Whether SETUP has a servo node bound and ON.
  *  @return Whether it is so. */
 bool pl_node_bound(void);

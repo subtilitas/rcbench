@@ -227,7 +227,7 @@ und das Band ist wie ohne ihn.
   beiden weiterhin. In der breitesten Reihe überhaupt, einer Laufzeituhr ab
   10 Stunden, ARMED SERVO, FEHLER und VERBINDUNG auf Deutsch, fehlt der
   Chip.
-- Solange ein Lauf aktiv ist (ein Servotest, ein Limit-Lauf, RUDDER AUTO,
+- Solange ein Lauf aktiv ist (ein Servotest, ein Limit-Lauf, RUDER AUTO,
   die Startsequenz eines davon oder der Prüfstand ARMED auf SERVO), hat der Chip die Akzentfarbe als
   Fläche: das Servo des Laufs, fest bis zu seinem Ende.
 - Sein Kasten sagt, wie das Servo gesetzt wurde (Scan, NEUE ID, Wahl oder
@@ -266,7 +266,7 @@ Der Hinweis nennt zuerst nur die ID, dann ersetzt ihn die Antwort:
 
 Der Name eines Laufs ist der Wert `dut` der Zelle `info` in seiner ersten
 Datenzeile. Die Suche liest den Ordner einmal und von jeder Art die höchste
-Nummer (LIMIT RUN, RUDDER AUTO, AUTOMATIC TEST, SERVO-Lauf): bis zu 4
+Nummer (LIMIT RUN, RUDER AUTO, AUTOMATIC TEST, SERVO-Lauf): bis zu 4
 Lesevorgänge von 2.048 Byte. Die Nummern zählen je Art, und ein
 FAT-Zeitstempel (File Allocation Table) ist keine Reihenfolge: Eine Datei,
 geschrieben bevor die Uhr gestellt ist, trägt 1980. Eine Art, deren Lauf
@@ -307,7 +307,7 @@ Listen, Boxen, Warnungen und Bestätigungsdialoge zeigen kein "?".
 | Hilfefeld | 480 x 488px, 8px vom linken oder rechten Rand des Panels, y 64 bis 552; die Hilfeseite bestimmt die Position |
 | Freie Hälfte | die übrigen 528px des Inhalts; die Seite bleibt dort sichtbar und läuft weiter |
 | Kopfzeile | der Titel der Seite und "Seite / Seiten" |
-| Eintrag | seine Nummer in einer 28px-Marke, der Name des Bedienelements in der Akzentfarbe, dann seine Funktion, in der Schrift 10 x 20px, 41 Zeichen pro Zeile, höchstens 3 Zeilen, umbrochen an einem Leerzeichen; eine Zeile endet vor SD CARD, PD MINI, MOTOR & ESC, ESC STICK, LIMIT RUN, RUDDER AUTO, RUDER AUTO oder PANEL UPDATE statt darin (`ui_help_row_len()`) |
+| Eintrag | seine Nummer in einer 28px-Marke, der Name des Bedienelements in der Akzentfarbe, dann seine Funktion, in der Schrift 10 x 20px, 41 Zeichen pro Zeile, höchstens 3 Zeilen, umbrochen an einem Leerzeichen; eine Zeile endet vor SD CARD, PD MINI, MOTOR & ESC, ESC STICK, LIMIT RUN, RUDER AUTO, RUDER AUTO oder PANEL UPDATE statt darin (`ui_help_row_len()`) |
 | Einträge pro Seite | höchstens 5 |
 | Web-Zeile | `Mehr: subtilitas.github.io/rcbench/help/de/`, auf Englisch die Adresse ohne `de/` |
 | VORIGE und NÄCHSTE | 124 x 48px, 8px auseinander, im Band von x 8 bis 264, y 6 bis 54, an der Stelle des Home-Felds, auf jeder Seite dieselbe |
@@ -3527,7 +3527,7 @@ gezählt von `tools/check_sizes.py`:
 | die Werte der Editoren in den Entwurf, Dateien und Backup | `<brand>_panel_edit.c` | 150 bis 250 | 554 |
 | Texte: Zeilen, Meldungen, Seitenzeilen | `<brand>_panel_text.c`; die Texte in `shared/text/include/ui_text.def` | 300 bis 500 | 483 |
 | weiche Grenzen und ihre Seitenzeilen | `<brand>_panel_warn.c` | 150 bis 250 | 382 |
-| Anschlüsse an LIMIT RUN und RUDDER AUTO, wo gewünscht | `<brand>_panel_run.c` | etwa 200 | 219 |
+| Anschlüsse an LIMIT RUN und RUDER AUTO, wo gewünscht | `<brand>_panel_run.c` | etwa 200 | 219 |
 | Referenzbilder EN und DE, eine Docs-Seite, eine Hilfeseite, die Hub-Kachel | `tools/render_ui.py`, `docs/`, `help/` | | |
 
 In Summe 1.300 bis 1.600 Zeilen für eine Marke mit wenigen Zeilen; KST
@@ -3734,9 +3734,9 @@ Warnfarbe, und der Grund steht im Alarmband und auf der READY-Karte. Bei
 verbundenem Modul mit Platine 4 treiben LIVE, SWEEP und RUDDER den Port,
 sobald er Befehle nimmt
 ([Servo](Servo-de.md#live-sweep-und-rudder-an-einem-modulport)), ebenso
-LIMIT RUN und RUDDER AUTO; das Halten von TEST startet SERVO NODE > TEST
+LIMIT RUN und RUDER AUTO; das Halten von TEST startet SERVO NODE > TEST
 an dem Port
-([Servo](Servo-de.md#test-limit-run-und-rudder-auto-an-einem-modulport)).
+([Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport)).
 Die anderen Funktionsbildschirme lehnen ab mit
 `MODUL S3: DIESER BILDSCHIRM TREIBT NUR LOKALE PORTS, NIMM SERVOMODUL`.
 Ein Modulziel fällt nie auf die lokalen Ausgänge zurück. Ein Panel ohne
@@ -4614,8 +4614,8 @@ Importansicht:
 ![MEHR auf einem SERVO-Lauf: X-ACHSE: ZEIT, X-ACHSE: PULS und SPALTEN](img/de/logs-servo-more.png)
 ![Ein SERVO-Lauf über seinem Puls: steigend 2px, fallend 1px und gedämpft](img/de/logs-servo-pulse.png)
 ![Ein LIMIT RUN in der Grafik: current und angle über dem Puls](img/de/logs-limit-graph.png)
-![Die Suche eines RUDDER AUTO in der Grafik](img/de/logs-ruddr-search.png)
-![Die Schritte eines RUDDER AUTO in der Grafik](img/de/logs-ruddr-steps.png)
+![Die Suche eines RUDER AUTO in der Grafik](img/de/logs-ruddr-search.png)
+![Die Schritte eines RUDER AUTO in der Grafik](img/de/logs-ruddr-steps.png)
 ![Ein AUTOMATIC TEST über seiner Zeit: seine Schritte und seine Phasen, das Halten eingeschlossen](img/de/logs-atest-graph.png)
 ![Ein SUPPLY-Lauf über seiner Zeit: die Streifen CC und MODELL, eine Lücke von 2s mit CARD danach, der STOP, der ihn beendete](img/de/logs-supply-graph.png)
 ![Ein SERVO-Lauf aus INA3221-Fenstern über seiner Zeit](img/de/logs-windows-graph.png)
@@ -4723,7 +4723,7 @@ Jede andere fehlende Spalte entfällt, und keine andere rückt nach:
 | Art | Kopfzeile enthält | Name | Gezeichnete Spalten |
 | --- | --- | --- | --- |
 | LIMIT RUN | `search`, `side`, `pulse`, `state` | `LIMITnnn` | `pulse`, `current`, `angle` |
-| RUDDER AUTO | `step`, `side`, `write`, `within` | `RUDDRnnn` | `pulse`, `current`, `measured` |
+| RUDER AUTO | `step`, `side`, `write`, `within` | `RUDDRnnn` | `pulse`, `current`, `measured` |
 | AUTOMATIC TEST | `test`, `phase`, `command` | `ATESTnnn` | `command`, `current`, `voltage`, `angle` |
 | SUPPLY-Lauf | `set`, `limit`, `mode` | `SUPPLnnn` | `set`, `voltage`, `limit`, `current` |
 | MOTOR-Lauf | `rpm` und `throttle` | `MOTORnnn`, `ESCnnn` | `throttle`, `rpm`, `current`, `voltage` |
@@ -4731,9 +4731,9 @@ Jede andere fehlende Spalte entfällt, und keine andere rückt nach:
 | Log von SERVO NODE | `window`, `s1 source`, `s1 out` | `RSRVnnn` | `s1 current`, `s2 current`, `s3 current`, `s4 current` |
 
 Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei öffnen in der Grafik: ihre
-Zeilen über dem Puls (bei RUDDER AUTO auf SCHRITTE über dem Schritt), nicht
+Zeilen über dem Puls (bei RUDER AUTO auf SCHRITTE über dem Schritt), nicht
 über der Zeilennummer. Die Grafik zeigt die ganze Datei mit bis zu 2.048
-Zeilen; eine längere Datei und eine ohne Pulsspalte (RUDDER AUTO der
+Zeilen; eine längere Datei und eine ohne Pulsspalte (RUDER AUTO der
 Firmware 0.23.17) zeichnet LOGS wie eine Datei keiner Art nach
 Zeilennummer. Die Zeile der Übersicht einer längeren Datei sagt es rechts:
 `KEINE XY-GRAFIK: 2100 ZEILEN, HÖCHSTENS 2048`.
@@ -4754,8 +4754,8 @@ der x-Spalte; die Cursorzeile rechtsbündig daneben
 | Bild | x | Reihen | Eine Linie je | Markierungen |
 | --- | --- | --- | --- | --- |
 | LIMIT RUN | `pulse` | `current`, `angle` | Suche und Seite; Suche 1 durchgezogen, 2 (nach dem Überstellen) und 3 (die letzte Prüfung) gestrichelt | M Mitte (Puls der ersten Zeile); je Seite A Anschlag (ihre letzte BOUND-Zeile) und E Endpunkt (deren `end point`), L letzte Position am äußersten Puls der Seite, wo er nicht ihr Anschlag ist; F Freistrom und S Schwelle als Pegel von `current` von der Mitte bis zum äußersten Puls der Seite |
-| RUDDER AUTO, SUCHE | `pulse` | `current`, `measured` | Seite: eine neue Linie, wo der Puls umkehrt | M Mitte, E Endpunkt (`side` der Schritte), L die äußerste Position jeder Seite |
-| RUDDER AUTO, SCHRITTE | `step` | `measured`, `goal` | Seite; die 3 Prüfmessungen als Punkte | eine Messung außerhalb der Toleranz (`within` 0) in der Warnfarbe; ein Strich von 10px am Fuß der Grafik unter jeder Messung nach einem Schreiben |
+| RUDER AUTO, SUCHE | `pulse` | `current`, `measured` | Seite: eine neue Linie, wo der Puls umkehrt | M Mitte, E Endpunkt (`side` der Schritte), L die äußerste Position jeder Seite |
+| RUDER AUTO, SCHRITTE | `step` | `measured`, `goal` | Seite; die 3 Prüfmessungen als Punkte | eine Messung außerhalb der Toleranz (`within` 0) in der Warnfarbe; ein Strich von 10px am Fuß der Grafik unter jeder Messung nach einem Schreiben |
 
 - Die x-Skala reicht vom kleinsten x-Wert der gezeichneten Zeilen und
   der Markierungen bis zum größten, ohne Rand: diese beiden stehen auf der
@@ -4764,7 +4764,7 @@ der x-Spalte; die Cursorzeile rechtsbündig daneben
 - Das Schild einer Markierung trägt ihren Buchstaben, 14 x 18px, in zwei
   Reihen am oberen Rand der Grafik; die Chips, die die Reihen frei
   lassen, tragen die Legende der Buchstaben (Englisch: C, B, E, L, F, T).
-  RUDDER AUTO zeigt SUCHE und SCHRITTE als zwei Reiter von 115 x 38px am
+  RUDER AUTO zeigt SUCHE und SCHRITTE als zwei Reiter von 115 x 38px am
   Platz des vierten Chips; ein Reiter lädt die Spalten seines Bilds.
 - Ein Tippen auf einen Chip hebt seine Reihe hervor: 2px dick, Ober- und
   Unterende ihrer Skala am linken Rand der Grafik in ihrer Farbe. Ein
@@ -4923,7 +4923,7 @@ einer XY-Grafik.
   die Zeilen, die sie zeichnet. Die Werte kommen aus den geladenen
   Zeilen, also ergeben ein vergrößertes Fenster und der ganze Lauf für
   ein Cursorpaar dieselben Werte. Eine neue Datei oder der andere Reiter
-  von RUDDER AUTO beginnt mit einem Cursor.
+  von RUDER AUTO beginnt mit einem Cursor.
 - Die Zellen, die sich nicht als Zahl lesen (`3 ZELLEN UNLESBAR`), stehen
   rechtsbündig in der Kopfzeile in der Warnfarbe.
 - Solange TABELLE zu sehen ist, sind `-`, `+`, ALLES und A|B grau; `<`,
@@ -5119,7 +5119,7 @@ Mit einer Datei in Zeile 2, 3 oder 4 wird die Grafik zum Vergleich:
 - Eine Datei mit Zellen, die nicht lesbar sind, steht in der Warnfarbe am
   rechten Ende der Kopfzeile, die erste solche Datei:
   `DATEI 2: 3 ZELLEN UNLESBAR`.
-- Die Datei eines RUDDER AUTO vergleicht bis zu 3 Dateien: ihre Register
+- Die Datei eines RUDER AUTO vergleicht bis zu 3 Dateien: ihre Register
   SUCHE und SCHRITTE halten den Platz des vierten Chips, und Zeile 4 des
   Felds nimmt kein Tippen an. Ein Register lädt jede Datei neu mit den
   Spalten seines Bildes.
@@ -5658,7 +5658,7 @@ Zoom bis auf 8 Zeilen und den Lücken, wo Zeilen fehlen; jede Spalte lässt
 sich einschalten, und eine Tabelle nennt den Wert jeder Spalte am Cursor
 und ihr Minimum, Maximum und Mittel im Bild. Er liest bis zu 1.000.000
 Zeilen mit bis zu 64 Spalten. Eine LIMIT-RUN- und eine RUDDER-AUTO-Datei
-werden über ihrem Puls gezeichnet (STEPS von RUDDER AUTO über dem Schritt),
+werden über ihrem Puls gezeichnet (STEPS von RUDER AUTO über dem Schritt),
 mit den Spuren und Markern des Panels, und ein SERVO-Lauf lässt sich über
 seinem Puls zeigen (X-ACHSE). Bis zu 4 Dateien einer Art werden verglichen
 wie am Panel: eine Farbe, ein Linienmuster und eine Nummer je Datei, ein
@@ -11124,8 +11124,8 @@ SERVOMODUL zeigt die Bindung des Moduls:
   Ausgangs, den ein Port hält, ist angehakt und nennt ihn, `PROG-PORT 1`; hat
   der Port FUNKTION KEINE, ist sie es nicht, und ein Tipp setzt SERVO PWM. Die
   Zählung zeigt `1 VON 4 PINS`. Ein solcher Ausgang nimmt die Programmierer KST
-  und HITEC sowie LIMIT RUN und RUDDER AUTO von SERVO
-  ([Servo](Servo-de.md#test-limit-run-und-rudder-auto-an-einem-modulport));
+  und HITEC sowie LIMIT RUN und RUDER AUTO von SERVO
+  ([Servo](Servo-de.md#test-limit-run-und-ruder-auto-an-einem-modulport));
   LIVE, SWEEP, RUDDER und TEST brauchen SERVO PWM.
 
 ![S4 mit PROG-PORT dem Programmierport 2 gegeben](img/de/outputs-node-port.png)
@@ -11151,7 +11151,7 @@ solange:
 | --- | --- |
 | das Modul ARMED ist oder seine ARM-Karte wartet | `SERVOMODUL ARMED: ERST SAFE, DANN ZUORDNEN` |
 | eine Programmier-Sitzung den Tunnel des Moduls hält | `EINE PROGRAMMIER-SITZUNG BELEGT DAS SERVOMODUL` |
-| ein LIMIT RUN oder RUDDER AUTO den Kanal eines Modulports hält, von seinem Start bis zu seinem Ende | `EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS` |
+| ein LIMIT RUN oder RUDER AUTO den Kanal eines Modulports hält, von seinem Start bis zu seinem Ende | `EIN SERVO-LAUF BELEGT DEN KANAL DES MODULPORTS` |
 | ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |
 | ein anderes Protokoll den Ausgang hält | `S3: DSHOT300. WÄHLE DSHOT300 ZUM ABWÄHLEN` |
 | ein Programmierport den Ausgang hält und ein Protokoll gewählt ist | `S4: PROG-PORT 1. WÄHLE PROG-PORT ZUM ABWÄHLEN` |

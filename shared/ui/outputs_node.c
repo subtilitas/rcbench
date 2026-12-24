@@ -313,6 +313,11 @@ bool outputs_node_quiet_since(uint32_t from_ms)
            && (!on_s.wrote || (int32_t)(from_ms - on_s.write_end) >= 0);
 }
 
+/** @brief Who takes the end of a register job, and whether one is on its
+ *         way. */
+static void (*s_written)(const rio_bind_res_t *res);
+static bool s_regs; /**< see s_written */
+
 void outputs_node_set_apply(outputs_node_apply_fn fn) { on_s.apply = fn; }
 
 void outputs_node_set_result(const rio_bind_res_t *res)
@@ -321,6 +326,12 @@ void outputs_node_set_result(const rio_bind_res_t *res)
         return;
     }
     on_s.writing = false;
+    if (s_regs) {
+        s_regs = false;
+        if (s_written != NULL) {
+            s_written(res);
+        }
+    }
     on_s.result = (outputs_result_t)res->result;
     on_s.why = res->why;
     on_s.wrote = true;
@@ -517,6 +528,21 @@ static bool send(rio_bind_job_t *job)
     on_s.result = OUTPUTS_IDLE;
     on_s.why = (uint8_t)LINK_BW_NONE;
     ++on_s.sw_gen;
+    return true;
+}
+
+void outputs_node_set_written(void (*fn)(const rio_bind_res_t *res))
+{
+    s_written = fn;
+}
+
+bool outputs_node_post(rio_bind_job_t *job)
+{
+    if (job == NULL || job->kind != (uint8_t)RIO_BIND_REGS || on_s.session
+        || on_s.writing || on_s.other || !send(job)) {
+        return false;
+    }
+    s_regs = true;
     return true;
 }
 
