@@ -85,14 +85,19 @@ Tap BATCH. A batch is one run for every servo of the plane.
 | end points a little before the stops, without the angle node | LIMIT RUN, SEARCH+PROG |
 | speed and current of each servo | AUTOMATIC TEST |
 
+RUDDER AUTO and SEARCH+PROG write the end points into the servo itself. The other two
+write nothing.
+
 You set no voltage for the center, RUDDER AUTO and LIMIT RUN: they feed every servo with
 5.0V, one for high voltage too, and so does AUTOMATIC TEST on a servo node. On the bench
-AUTOMATIC TEST steps through 4.8V and 6.0V, and every servo plugged in gets them. If one
-of them must not have 6.0V, switch off `Step 6.0V` in SERVO > TEST > OPTIONS before you
-start.
+AUTOMATIC TEST runs at 4.8V and 6.0V and then from 5.0V down, and every servo plugged in
+gets that. If one of them must not have 6.0V, switch off `Step 6.0V` in SERVO > TEST >
+OPTIONS before you start.
 
-Leave the pulses at STANDARD unless a servo needs others
-([Runs and pulses](#a-batch)). START A NEW BATCH.
+Leave the pulses at STANDARD but for two kinds of servo. A tail servo with its center at
+760us needs NARROW 760: STANDARD drives it into its stop. A Hitec servo needs WIDE for a
+run that writes. One batch has one choice for all its servos ([Runs and
+pulses](#a-batch)). START A NEW BATCH.
 
 ### 6. Bring every servo to its center
 
@@ -102,13 +107,21 @@ Leave the angle node off here, and see that every surface can move. Hold the but
 for 2s. The servos go to the center slowly, one after the other. Then look at the
 linkages: the angles count from where the surface stands here.
 
+Take a linkage off the servo arm first when the surface would press against a stop with
+the servo at its center. Put it back once the servo stands there.
+
+SUPPLY names the voltage that the hold switches on, 5.0V here. On an RSN9 the node asks
+twice on its own screen, each time for 2s: ACCEPT THIS PANEL once, and ARM FOR ONE RUN
+after each hold on the panel, here and in the steps 7 and 8. Nothing moves before that.
+
 ### 7. Run servo by servo
 
 ![Ready for GO](img/plane-batch-ready.png)
 
-The card names the surface that is next. For RUDDER AUTO, clip the angle node flat
-onto it, one edge parallel to the hinge. A red row says what is missing; tap it for
-the reason. When none is red, hold GO for 2s, then hands off.
+The card names the surface that is next. For RUDDER AUTO, clip the angle node flat onto
+it, one edge parallel to the hinge. A red row says what is missing; tap it for the
+reason. When none is red, hold GO for 2s, then hands off. Before an AUTOMATIC TEST,
+SUPPLY names every voltage of the run.
 
 ![Which way did it move](img/plane-batch-way.png)
 
@@ -118,25 +131,29 @@ way it went. Answer as seen from behind.
 ![A pass, and where the node goes](img/plane-batch-pass.png)
 
 The result says PASS, or what happened and what to check. Then the card names the
-surface the node goes to next. STOP switches every output off at once, whenever
-it is pressed.
+surface the node goes to next. STOP switches every output off at once, whenever it is
+pressed. A run that fails after it wrote leaves other values in the servo: the card says
+so, and RESTORE on SERVO > KST or HITEC gives the old ones back.
 
 ### 8. Plug in the next servos
 
 ![Plug the next servo in](img/plane-batch-plug.png)
 
 When servos without a port are left, everything is off and the card says which servo to
-plug in. Choose the port, unplug the servo there and plug the new one in. The rudders
-come last with RUDDER AUTO: lay the plane on its side for them, as the card says.
+plug in. Choose the port, unplug the servo there, plug the new one in and tap PLUGGED
+IN. Take the angle node off: the new servo goes to its center with a 2s hold of its own.
+After that, go on as in step 7. The rudders come last with RUDDER AUTO: lay the plane on
+its side for them, as the card says.
 
 ### 9. Read the summary
 
 ![The summary of a batch](img/plane-sum.png)
 
 SUMMARY sets left against right. The headline is green when every servo has passed, or
-is free of stops after SEARCH ONLY. An angle in red is off by more than the TOLERANCE.
-The line at the bottom names what to do next. Tap a row for all of its figures; REPEAT
-there runs that servo again.
+is free of stops after SEARCH ONLY. An angle in red is off by more than the TOLERANCE. A
+servo that still holds the values of a failed run has RESTORE under its name. The line
+at the bottom names what to do next. Tap a row for all of its figures; REPEAT there runs
+that servo again.
 
 The summary says what the batch checked. It does not say that the plane may fly:
 try the surfaces with your transmitter before you do.
@@ -285,10 +302,11 @@ goes on with the last one where it stopped.
 ### Before the first servo
 
 One 2s hold brings the servos to PULSE CENTER, one port after the other, one pulse at a
-time, by the slow ramp; then every output is off. PORT names the ports of the hold. A
-tap on a dot leaves that servo out before it gets a pulse, a second tap takes it in
-again; a servo without a port can be left out here as well. ONLY ONE SERVO and then a
-tap on a dot runs that servo alone and leaves the others out.
+time, by the slow ramp; then every output is off. PORT names the ports of the hold and
+SUPPLY the voltage it switches on: 5.0V, or the rail as it is measured where the bench
+switches no supply. A tap on a dot leaves that servo out before it gets a pulse, a
+second tap takes it in again; a servo without a port can be left out here as well. ONLY
+ONE SERVO and then a tap on a dot runs that servo alone and leaves the others out.
 
 A servo that draws less than 20mA all the way, or more than 150mA at rest, is
 named: REPEAT, SKIP, or go on after a look at it. The servos behind it wait for
@@ -315,6 +333,13 @@ watch the panel's link and faults.
 
 ### Servo by servo
 
+- SUPPLY names the voltages of an AUTOMATIC TEST on the bench in the order of the run:
+  `4.8/6.0/5.0-3.0V` are the steps 4.8V and 6.0V and then the brown-out test, down from
+  5.0V. A position with a `supply_v` of its own in `plane.csv` runs at that one voltage.
+- Every servo plugged in gets the voltage of the run, since they share the supply. Above
+  6.0V SUPPLY is amber and names their ports: only servos for high voltage (HV) take
+  that. When one of them has a lower `supply_v` of its own, SUPPLY is red, names its
+  port, and GO does not start.
 - The first run of a position moves the servo by at most 100us and asks UP or
   DOWN, LEFT or RIGHT for a rudder, seen from behind. The answer is stored with
   the plane once the run has passed. After a STOP, a FAIL or an error the next run
@@ -412,11 +437,11 @@ its 10s. It arms nothing. Until then the panel cannot read the node's ports.
 
 ![One hold for the ports of the node](img/plane-batch-node-center.png)
 
-RAIL ON names all that the hold switches on: the rail with its voltage, the port,
-and ARM. The rail is 5.00V, or the position's supply voltage in an AUTOMATIC TEST.
-The 2s hold at the panel is the one hold of a servo. HOLD ON THE NODE TOO: the
-node then asks ARM FOR ONE RUN on its own screen, and nothing moves before 2s
-there. In CENTER, one hold and one such question cover every port of the row.
+RAIL ON names all that the hold switches on: the rail with its voltage, the port, and
+ARM. The rail is 5.00V, or in an AUTOMATIC TEST the position's own `supply_v`. The 2s
+hold at the panel is the one hold of a servo. HOLD ON THE NODE TOO: the node then asks
+ARM FOR ONE RUN on its own screen, and nothing moves before 2s there. In CENTER, one
+hold and one such question cover every port of the row.
 
 The panel sets the port up by itself after the hold: SOURCE BENCH, a programming
 port or a PWM slot on the port's pin, the voltage, the rail, the port. After the

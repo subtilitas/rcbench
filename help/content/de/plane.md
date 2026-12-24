@@ -52,13 +52,13 @@ SERIE ist ein Lauf für jedes Servo.
 | LIMIT RUN, SEARCH+PROG | schreibt Endpunkte kurz vor den Anschlägen |
 | AUTOMATISCHER TEST | misst Stellzeit und Strom |
 
-Lass die Pulse auf STANDARD, solange kein Servo andere braucht.
+RUDER AUTO und SEARCH+PROG schreiben die Endpunkte in das Servo. Lass die Pulse auf STANDARD, aber nimm NARROW 760 für ein Heckservo mit der Mitte bei 760us, das STANDARD in seinen Anschlag fährt, und WIDE für ein Hitec-Servo und einen Lauf, der schreibt.
 
 ## 5. Alle Servos zur Mitte
 
 ![Alle Servos zur Mitte](view:plane-batch-center)
 
-Lass das Winkelmodul noch weg. Einmal 2s Halten bringt die Servos langsam zur Mitte, eins nach dem anderen. Prüfe die Anlenkungen: Der Ausschlag zählt von hier. Ein Tipp auf einen Punkt lässt dieses Servo aus.
+Lass das Winkelmodul noch weg. Einmal 2s Halten bringt die Servos langsam zur Mitte, eins nach dem anderen. Prüfe die Anlenkungen: Der Ausschlag zählt von hier. Nimm eine Anlenkung vorher ab, wenn sie in der Mitte des Servos gegen einen Anschlag drücken würde. SPANNUNG nennt, was das Halten einschaltet. Ein Tipp auf einen Punkt lässt dieses Servo aus.
 
 ## 6. Servo für Servo
 
@@ -68,17 +68,19 @@ Die Karte nennt das Ruder. Bei RUDER AUTO klemmst du das Winkelmodul flach darau
 
 ![Wohin hat es sich bewegt](view:plane-batch-way)
 
-Beim ersten RUDER AUTO eines Ruders sagst du, wohin es gegangen ist, von hinten gesehen. STOP schaltet jeden Ausgang sofort aus.
+Beim ersten RUDER AUTO eines Ruders sagst du, wohin es gegangen ist, von hinten gesehen. STOP schaltet jeden Ausgang sofort aus. Ein Lauf, der schreibt und dann nicht besteht, lässt andere Werte im Servo: ZURÜCKSPIELEN unter SERVO > KST oder HITEC bringt die alten zurück.
+
+Bei einem Servomodul hältst du auch dort 2s: einmal PANEL ANNEHMEN, ARM FÜR EINEN LAUF nach jedem Halten hier.
 
 ![Das nächste Servo einstecken](view:plane-batch-plug)
 
-Sind noch Servos ohne Port übrig, sagt die Karte, welches du einstecken sollst. Bei RUDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der Seite.
+Sind noch Servos ohne Port übrig, sagt die Karte, welches du einstecken sollst. Tippe auf EINGESTECKT, nimm das Winkelmodul ab und halte 2s für die Mitte des neuen. Bei RUDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der Seite.
 
 ## 7. Die Übersicht
 
 ![Die Übersicht einer Serie](view:plane-sum-rauto-fail)
 
-ÜBERSICHT stellt die linke gegen die rechte Seite. Ein Winkel in Rot liegt um mehr als die TOLERANZ daneben; sonst wird nichts bewertet. Tippe auf eine Zeile für ihre Werte und den Grund, WIEDERHOLEN lässt dort das Servo nochmal laufen. ZURÜCKSPIELEN unter einem Namen heißt, dass ein nicht bestandener Lauf seine Werte im Servo gelassen hat: Bring die alten unter SERVO > KST oder HITEC zurück.
+ÜBERSICHT stellt die linke gegen die rechte Seite. Ein Winkel in Rot liegt um mehr als die TOLERANZ daneben; sonst wird nichts bewertet. Tippe auf eine Zeile für ihre Werte und den Grund, WIEDERHOLEN lässt dort das Servo nochmal laufen. ZURÜCKSPIELEN unter einem Namen heißt, dass ein nicht bestandener Lauf seine Werte im Servo gelassen hat.
 
 Die Übersicht sagt, was die Serie geprüft hat. Sie sagt nicht, dass das Modell fliegen darf.
 

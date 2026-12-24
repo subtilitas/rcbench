@@ -52,13 +52,13 @@ BATCH is one run for every servo.
 | LIMIT RUN, SEARCH+PROG | writes end points a little before the stops |
 | AUTOMATIC TEST | measures speed and current |
 
-Leave the pulses at STANDARD unless a servo needs others.
+RUDDER AUTO and SEARCH+PROG write the end points into the servo. Leave the pulses at STANDARD, but NARROW 760 for a tail servo with its center at 760us, which STANDARD drives into its stop, and WIDE for a Hitec servo and a run that writes.
 
 ## 5. All servos to the center
 
 ![All servos to the center](view:plane-batch-center)
 
-Keep the angle node off. One hold of 2s brings the servos to the center, slowly, one after the other. Look at the linkages: the angles count from here. A tap on a dot leaves that servo out.
+Keep the angle node off. One hold of 2s brings the servos to the center, slowly, one after the other. Look at the linkages: the angles count from here. Take a linkage off first when it would press against a stop with the servo at its center. SUPPLY names the voltage the hold switches on. A tap on a dot leaves that servo out.
 
 ## 6. Servo by servo
 
@@ -68,17 +68,19 @@ The card names the surface. For RUDDER AUTO, clip the angle node flat onto it, o
 
 ![Which way did it move](view:plane-batch-way)
 
-At the first RUDDER AUTO of a surface, say which way it moved, seen from behind. STOP switches every output off at once.
+At the first RUDDER AUTO of a surface, say which way it moved, seen from behind. STOP switches every output off at once. A run that fails after it wrote leaves other values in the servo: RESTORE on SERVO > KST or HITEC gives the old ones back.
+
+On a servo node, hold 2s on the node too: ACCEPT THIS PANEL once, ARM FOR ONE RUN after each hold here.
 
 ![Plug the next servo in](view:plane-batch-plug)
 
-When servos without a port are left, the card says which one to plug in. The rudders come last with RUDDER AUTO, with the plane on its side.
+When servos without a port are left, the card says which one to plug in. Tap PLUGGED IN, take the angle node off, and hold 2s for the center of the new one. The rudders come last with RUDDER AUTO, with the plane on its side.
 
 ## 7. The summary
 
 ![The summary of a batch](view:plane-sum-rauto-fail)
 
-SUMMARY sets left against right. An angle in red is off by more than the TOLERANCE; nothing else has a verdict. Tap a row for its figures and the reason, REPEAT there runs the servo again. RESTORE under a name says that a failed run left its values in the servo: put the old ones back on SERVO > KST or HITEC.
+SUMMARY sets left against right. An angle in red is off by more than the TOLERANCE; nothing else has a verdict. Tap a row for its figures and the reason, REPEAT there runs the servo again. RESTORE under a name says that a failed run left its values in the servo.
 
 The summary says what the batch checked. It does not say that the plane may fly.
 

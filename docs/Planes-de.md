@@ -91,14 +91,19 @@ Tippe auf SERIE. Eine Serie ist ein Lauf für jedes Servo des Modells.
 | Endpunkte kurz vor den Anschlägen, ohne Winkelmodul | LIMIT RUN, SEARCH+PROG |
 | Stellzeit und Strom jedes Servos | AUTOMATISCHER TEST |
 
+RUDER AUTO und SEARCH+PROG schreiben die Endpunkte in das Servo selbst. Die anderen zwei
+schreiben nichts.
+
 Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie versorgen
 jedes Servo mit 5.0V, auch eines für Hochvolt, ebenso der AUTOMATISCHE TEST am
-Servomodul. Am Prüfstand geht der AUTOMATISCHE TEST durch 4.8V und 6.0V, und jedes
-Servo, das dort steckt, bekommt sie. Verträgt eines davon
-keine 6.0V, schalte vor dem Start unter SERVO > TEST > OPTIONEN `Stufe 6.0V` aus.
+Servomodul. Am Prüfstand läuft der AUTOMATISCHE TEST mit 4.8V und 6.0V und danach von
+5.0V abwärts, und jedes Servo, das dort steckt, bekommt das. Verträgt eines davon keine
+6.0V, schalte vor dem Start unter SERVO > TEST > OPTIONEN `Stufe 6.0V` aus.
 
-Lass die Pulse auf STANDARD, solange kein Servo andere braucht
-([Läufe und Pulse](#eine-serie)). Tippe dann auf NEUE SERIE STARTEN.
+Lass die Pulse auf STANDARD, außer bei zwei Arten von Servos. Ein Heckservo mit der
+Mitte bei 760us braucht NARROW 760: STANDARD fährt es in seinen Anschlag. Ein
+Hitec-Servo braucht WIDE für einen Lauf, der schreibt. Eine Serie hat eine Wahl für alle
+ihre Servos ([Läufe und Pulse](#eine-serie)). Tippe dann auf NEUE SERIE STARTEN.
 
 ### 6. Jedes Servo zur Mitte bringen
 
@@ -108,13 +113,21 @@ Lass das Winkelmodul noch weg und sieh nach, ob sich jedes Ruder bewegen kann. H
 die Taste 2s. Die Servos fahren langsam zur Mitte, eins nach dem anderen. Prüfe danach
 die Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
 
+Nimm eine Anlenkung vorher vom Servoarm ab, wenn das Ruder in der Mitte des Servos gegen
+einen Anschlag drücken würde. Häng sie wieder ein, wenn das Servo dort steht.
+
+SPANNUNG nennt, was das Halten einschaltet, hier 5.0V. Ein RSN9 fragt zweimal auf seinem
+eigenen Bildschirm, jedes Mal für 2s: einmal PANEL ANNEHMEN, und ARM FÜR EINEN LAUF nach
+jedem Halten am Panel, hier und in den Schritten 7 und 8. Vorher bewegt sich nichts.
+
 ### 7. Servo für Servo laufen lassen
 
 ![Bereit für GO](img/de/plane-batch-ready.png)
 
-Die Karte nennt das Ruder, das dran ist. Bei RUDER AUTO klemmst du das Winkelmodul
-flach darauf, eine Kante parallel zum Scharnier. Eine rote Zeile sagt, was fehlt;
-tippe darauf für den Grund. Ist keine rot, halte GO 2s, dann Hände weg.
+Die Karte nennt das Ruder, das dran ist. Bei RUDER AUTO klemmst du das Winkelmodul flach
+darauf, eine Kante parallel zum Scharnier. Eine rote Zeile sagt, was fehlt; tippe darauf
+für den Grund. Ist keine rot, halte GO 2s, dann Hände weg. Vor einem AUTOMATISCHEN TEST
+nennt SPANNUNG jede Spannung des Laufs.
 
 ![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
 
@@ -124,17 +137,20 @@ gegangen ist. Antworte so, wie du es von hinten siehst.
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
 Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Dann nennt
-die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden
-Ausgang sofort aus, egal wann du es drückst.
+die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden Ausgang
+sofort aus, egal wann du es drückst. Ein Lauf, der schreibt und dann nicht besteht,
+lässt andere Werte im Servo: Die Karte sagt es, und ZURÜCKSPIELEN unter SERVO > KST oder
+HITEC bringt die alten zurück.
 
 ### 8. Die nächsten Servos einstecken
 
 ![Das nächste Servo einstecken](img/de/plane-batch-plug.png)
 
 Sind noch Servos ohne Port übrig, ist alles aus, und die Karte sagt, welches Servo du
-einstecken sollst. Wähle den Port, zieh das Servo dort ab und stecke das neue ein. Bei
-RUDER AUTO kommen die Seitenruder zuletzt: Lege das Modell dafür auf die Seite, wie es
-die Karte sagt.
+einstecken sollst. Wähle den Port, zieh das Servo dort ab, stecke das neue ein und tippe
+auf EINGESTECKT. Nimm das Winkelmodul ab: Das neue Servo fährt mit einem eigenen Halten
+von 2s zur Mitte. Danach geht es weiter wie in Schritt 7. Bei RUDER AUTO kommen die
+Seitenruder zuletzt: Lege das Modell dafür auf die Seite, wie es die Karte sagt.
 
 ### 9. Die Übersicht lesen
 
@@ -142,8 +158,10 @@ die Karte sagt.
 
 ÜBERSICHT stellt die linke gegen die rechte Seite. Die Überschrift ist grün, wenn jedes
 Servo bestanden hat oder nach NUR SUCHEN frei ist. Ein Winkel in Rot liegt um mehr als
-die TOLERANZ daneben. Die Zeile unten nennt, was als Nächstes zu tun ist. Tippe auf eine
-Zeile für alle ihre Werte; WIEDERHOLEN lässt dort dieses Servo nochmal laufen.
+die TOLERANZ daneben. Ein Servo, in dem noch die Werte eines nicht bestandenen Laufs
+stehen, hat ZURÜCKSPIELEN unter seinem Namen. Die Zeile unten nennt, was als Nächstes zu
+tun ist. Tippe auf eine Zeile für alle ihre Werte; WIEDERHOLEN lässt dort dieses Servo
+nochmal laufen.
 
 Die Übersicht sagt, was die Serie geprüft hat. Sie sagt nicht, dass das Modell fliegen
 darf: Probiere die Ruder vorher mit deinem Sender.
@@ -295,13 +313,13 @@ FORTSETZEN macht mit der letzten dort weiter, wo sie stand.
 
 ### Vor dem ersten Servo
 
-Einmal 2s
-Halten bringt die Servos über die langsame Rampe auf PULSE CENTER, einen Port
-nach dem anderen, immer nur einen Puls; danach ist jeder Ausgang aus. PORT nennt
-die Ports, für die das Halten gilt. Tippen auf einen Punkt lässt dieses Servo
-aus, bevor es einen Puls bekommt; nochmal tippen nimmt es wieder dazu. Das geht
-hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein Tipp auf einen
-Punkt lässt dieses Servo allein laufen, die anderen entfallen.
+Einmal 2s Halten bringt die Servos über die langsame Rampe auf PULSE CENTER, einen Port
+nach dem anderen, immer nur einen Puls; danach ist jeder Ausgang aus. PORT nennt die
+Ports, für die das Halten gilt, und SPANNUNG, was es einschaltet: 5.0V, oder die
+Schiene, wie sie gemessen ist, wo der Prüfstand keine Versorgung schaltet. Tippen auf
+einen Punkt lässt dieses Servo aus, bevor es einen Puls bekommt; nochmal tippen nimmt es
+wieder dazu. Das geht hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein
+Tipp auf einen Punkt lässt dieses Servo allein laufen, die anderen entfallen.
 
 Ein Servo, das auf dem ganzen Weg weniger als 20mA oder in Ruhe mehr als 150mA
 zieht, wird genannt: WIEDERHOLEN, ÜBERSPRINGEN oder nach dem Prüfen weiter. Die
@@ -330,6 +348,14 @@ kommt und geht, wird nicht gesehen. START auf dem eigenen Tab SERVO NODE > TEST
 
 ### Servo für Servo
 
+- SPANNUNG nennt die Spannungen eines AUTOMATISCHEN TESTS am Prüfstand in der Folge des
+  Laufs: `4.8/6.0/5.0-3.0V` sind die Stufen 4.8V und 6.0V und dann der Brown-out-Test
+  von 5.0V abwärts. Eine Position mit eigener `supply_v` in `plane.csv` läuft mit dieser
+  einen Spannung.
+- Jedes eingesteckte Servo bekommt die Spannung des Laufs, denn sie teilen sich die
+  Versorgung. Über 6.0V ist SPANNUNG gelb und nennt ihre Ports: Das vertragen nur Servos
+  für Hochvolt (HV). Hat eines davon eine niedrigere eigene `supply_v`, ist SPANNUNG
+  rot, nennt seinen Port, und GO startet nicht.
 - Der erste Lauf einer Position bewegt das Servo um höchstens 100us und fragt
   OBEN oder UNTEN, beim Seitenruder LINKS oder RECHTS, von hinten gesehen. Die
   Antwort wird beim Modell gespeichert, sobald der Lauf bestanden hat. Nach einem
@@ -434,12 +460,12 @@ wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht lesen.
 
 ![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
 
-SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung,
-den Port und ARM. Die Schiene hat 5.00V, beim AUTOMATISCHEN TEST die
-Versorgungsspannung der Position. Die 2s am Panel sind das eine Halten für ein
-Servo. AUCH AM MODUL HALTEN: Danach fragt das Modul auf seinem Bildschirm ARM FÜR
-EINEN LAUF, und vor den 2s dort bewegt sich nichts. Bei CENTER gelten ein Halten
-und eine solche Frage für alle Ports der Reihe.
+SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung, den
+Port und ARM. Die Schiene hat 5.00V, beim AUTOMATISCHEN TEST die eigene `supply_v` der
+Position. Die 2s am Panel sind das eine Halten für ein Servo. AUCH AM MODUL HALTEN:
+Danach fragt das Modul auf seinem Bildschirm ARM FÜR EINEN LAUF, und vor den 2s dort
+bewegt sich nichts. Bei CENTER gelten ein Halten und eine solche Frage für alle Ports
+der Reihe.
 
 Das Panel richtet den Port nach dem Halten selbst ein: QUELLE BENCH, einen
 Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
