@@ -701,6 +701,10 @@ UI_NODE_NOTE(NSR_N_ALL_OFF,
 UI_NODE_NOTE(NSR_N_ON_BUSY,
     "ON UNDER WAY",
     "EIN LÄUFT")
+/* A central's ON past the port or the voltage of the panel's run */
+UI_NODE_NOTE(NSR_N_GRANT,
+    "NOT THIS RUN'S",
+    "NICHT DIESER LAUF")
 /* Before a note: REFUSED: NO PANEL */
 UI_NODE_NOTE(NSR_N_REFUSED,
     "REFUSED",

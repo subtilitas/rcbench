@@ -126,6 +126,7 @@ static srv_errs_t    s_errs_seen; /**< the counts panel_srv_errors() gave
                                        last, by cause; control task */
 static atomic_bool   s_off_late; /**< an OFF of the node is late now */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static srv_go_t      s_go;        /**< the run by the hold here, under s_mux */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
 static atomic_bool   s_win_log;   /**< a run logs node columns: the 50ms stream, control task's */
@@ -508,6 +509,11 @@ void panel_srv_blec_poll(uint32_t now)
                                      open, atomic_load(&s_win_fast)
                                                || atomic_load(&s_win_log)));
     srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
+    srv_go_t go;
+    taskENTER_CRITICAL(&s_mux);
+    go = s_go;
+    taskEXIT_CRITICAL(&s_mux);
+    srv_node_run_go(&s_ctl, &go);
     srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need)
                                  || panel_node_motor_pw_want());
     panel_node_motor_blec(&s_thr, s_ctl.bonded, now);
@@ -659,6 +665,13 @@ void panel_srv_text_changed(setting_text_id_t id)
     if (id == SET_TEXT_SNODE_ADDR || id == SET_TEXT_SNODE_NAME) {
         post_cfg();
     }
+}
+
+void panel_srv_run_go(const srv_go_t *go)
+{
+    taskENTER_CRITICAL(&s_mux);
+    s_go = *go;
+    taskEXIT_CRITICAL(&s_mux);
 }
 
 void panel_srv_run_scope(bool on)

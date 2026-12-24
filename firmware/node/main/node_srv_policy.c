@@ -168,6 +168,12 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)
     p->thr_seen = true;
 }
 
+void node_srv_pol_off(node_srv_pol_t *p)
+{
+    disarm(p);
+    owe_off(p);
+}
+
 const char *node_srv_arm_why_name(uint8_t why)
 {
     static const char *const k_name[] = {
@@ -180,6 +186,7 @@ const char *node_srv_arm_why_name(uint8_t why)
         "another ARM waits or runs",
         "ARM wait timed out",
         "IOmcu refused the arming frame",
+        "no grant for this run, port or voltage",
     };
     return why < sizeof k_name / sizeof k_name[0] ? k_name[why] : "unknown";
 }

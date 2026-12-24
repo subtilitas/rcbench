@@ -8,6 +8,7 @@
 
 #include <string.h>
 
+#include "link_pages.h"
 #include "mstime.h"
 
 void nsg_init(nsg_t *g)
@@ -21,6 +22,8 @@ bool nsg_end(nsg_t *g, nsg_end_t why)
         return false;
     }
     g->on = false;
+    g->off = g->off || g->by_panel;
+    g->by_panel = false;
     g->last = (uint8_t)why;
     return true;
 }
@@ -37,6 +40,9 @@ nsg_end_t nsg_step(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms)
         why = NSG_END_LINK;
     } else if (p->iomcu_lost) {
         why = NSG_END_IOMCU;
+    } else if (g->by_panel) {
+        why = mstime_elapsed(now_ms, g->word_ms, NSG_WORD_MS) ? NSG_END_WORD
+                                                               : NSG_END_NONE;
     } else if (p->arm == NODE_SRV_SAFE) {
         if (!g->safe) {
             g->safe = true;
@@ -61,7 +67,7 @@ node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     }
     node_srv_pol_arm_asked(p);
     (void)nsg_step(g, p, now_ms);
-    if (g->on && (g->roles != roles || memcmp(g->addr, who, sizeof who) != 0)) {
+    if (g->on && (g->by_panel || g->roles != roles || memcmp(g->addr, who, sizeof who) != 0)) {
         (void)nsg_end(g, NSG_END_OTHER);
     }
     if (!g->on) {
@@ -85,19 +91,6 @@ node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     return why;
 }
 
-bool nsg_free(const nsg_t *g, const node_srv_pol_t *p, bool bonded,
-              bool app_mode)
-{
-    if (!bonded || !app_mode || p->panel != NODE_SRV_LINKED || p->ka_stop
-        || !p->ble || !p->card || p->iomcu_lost) {
-        return false;
-    }
-    return g->on || g->last == (uint8_t)NSG_END_NONE
-           || g->last == (uint8_t)NSG_END_RUN
-           || g->last == (uint8_t)NSG_END_OTHER
-           || g->last == (uint8_t)NSG_END_SAFE;
-}
-
 /** @brief The run granted to a central.  @param g The grant.
  *  @param roles The ARM value.  @param who The central. */
 static void grant(nsg_t *g, uint16_t roles, const uint8_t who[6])
@@ -105,34 +98,114 @@ static void grant(nsg_t *g, uint16_t roles, const uint8_t who[6])
     g->on = true;
     g->roles = roles;
     memcpy(g->addr, who, sizeof g->addr);
+    g->by_panel = false;
     g->safe = false;
     g->arms = 0u;
     g->last = NSG_END_NONE;
 }
 
-node_srv_arm_why_t nsg_run_bond(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
-                                uint16_t roles, const uint8_t addr[6],
-                                bool bonded, bool app_mode, uint32_t now_ms,
-                                bool *carded)
+bool nsg_bond(nsg_t *g, bool bonded, bool app_mode)
+{
+    return g->by_panel && !(bonded && app_mode) && nsg_end(g, NSG_END_APP);
+}
+
+/** @brief Whether two GRANTs name the same.  @param a One.  @param b The
+ *         other.  @return true then. */
+static bool same_go(const nsg_go_t *a, const nsg_go_t *b)
+{
+    return a->run == b->run && a->roles == b->roles && a->port == b->port
+           && memcmp(a->mv, b->mv, sizeof a->mv) == 0;
+}
+
+nsg_gone_t nsg_go(nsg_t *g, const node_srv_pol_t *p, const nsg_go_t *go,
+                  const uint8_t addr[6], bool free_ok, bool mv_ok,
+                  uint32_t now_ms)
 {
     (void)nsg_step(g, p, now_ms);
-    if (g->on || !nsg_free(g, p, bonded, app_mode)) {
-        return nsg_run(g, a, p, roles, addr, now_ms, carded);
+    const bool ours = g->on && g->by_panel
+                      && memcmp(g->addr, addr, sizeof g->addr) == 0;
+    if (ours && free_ok && same_go(&g->go, go)) {
+        g->word_ms = now_ms;
+        return NSG_GO_KEPT;
     }
-    static const uint8_t k_none[6];
-    if (carded != NULL) {
-        *carded = false;
+    const bool fresh = go->run != 0u && go->run != g->used;
+    g->used = go->run;
+    /* A new run's grant takes the place of the one before it, at SAFE only;
+     * one that differs from the standing run's ends it. */
+    (void)nsg_end(g, NSG_END_OTHER);
+    if (!fresh || !free_ok || !mv_ok || p->arm != NODE_SRV_SAFE
+        || p->panel != NODE_SRV_LINKED || p->ka_stop || !p->ble || !p->card
+        || p->iomcu_lost || p->off_owed) {
+        g->last = (uint8_t)NSG_END_REFUSED;
+        return NSG_GO_REFUSED;
     }
+    grant(g, go->roles, addr);
+    g->by_panel = true;
+    g->off = false;
+    g->go = *go;
+    g->word_ms = now_ms;
+    return NSG_GO_TAKEN;
+}
+
+/** @brief The highest set point a grant names.  @param g The grant.
+ *  @return It, mV. */
+static uint16_t top_mv(const nsg_t *g)
+{
+    uint16_t top = 0u;
+    for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
+        top = g->go.mv[i] > top ? g->go.mv[i] : top;
+    }
+    return top;
+}
+
+bool nsg_on_ok(const nsg_t *g, uint16_t what, uint16_t set_mv)
+{
+    if (!g->on || !g->by_panel) {
+        return true;
+    }
+    const uint16_t mine = (uint16_t)(RCNODE_SPT_RAIL | (1u << (g->go.port - 1u)));
+    return (what & (uint16_t)~mine) == 0u && set_mv != 0u && set_mv <= top_mv(g);
+}
+
+bool nsg_mv_ok(const nsg_t *g, uint16_t mv)
+{
+    bool ok = !g->on || !g->by_panel;
+    for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
+        ok = ok || (mv != 0u && g->go.mv[i] == mv);
+    }
+    return ok;
+}
+
+node_srv_arm_why_t nsg_run_go(nsg_t *g, node_srv_pol_t *p, uint16_t run,
+                              const uint8_t addr[6], uint16_t ports_on,
+                              uint16_t set_mv, uint32_t now_ms)
+{
     node_srv_pol_arm_asked(p);
-    const node_srv_arm_why_t why = node_srv_pol_arm(p, now_ms, roles);
+    (void)nsg_step(g, p, now_ms);
+    const bool mine = g->on && g->by_panel && g->go.run == run
+                      && memcmp(g->addr, addr, sizeof g->addr) == 0
+                      && nsg_on_ok(g, (uint16_t)(ports_on & LINK_PW_PORT_ALL),
+                                   set_mv);
+    const node_srv_arm_why_t why = mine ? node_srv_pol_arm(p, now_ms, g->roles)
+                                        : NODE_SRV_ARM_NO_GRANT;
     if (why != NODE_SRV_ARM_OK) {
         node_srv_pol_arm_failed(p, why);
-        g->last = (uint8_t)NSG_END_REFUSED;     /* the next asks the card */
-        return why;
+        (void)nsg_end(g, NSG_END_REFUSED);
+    } else {
+        ++g->arms;
     }
-    (void)nsa_close(a, NSA_END_APP);
-    grant(g, roles, addr != NULL ? addr : k_none);
     return why;
+}
+
+bool nsg_take_off(nsg_t *g, const node_srv_pol_t *p)
+{
+    const bool off = g->off
+                     && (p->arm != NODE_SRV_SAFE
+                         || g->last == (uint8_t)NSG_END_WORD
+                         || g->last == (uint8_t)NSG_END_APP
+                         || g->last == (uint8_t)NSG_END_REFUSED);
+    g->off = false;
+    return off;
 }
 
 nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,

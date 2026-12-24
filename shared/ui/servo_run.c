@@ -880,6 +880,8 @@ void svs_run_service(void)
 {
     svs_run_watch();            /* before the set-up asks an ON */
     prep_follow();
+    srn_go_follow(taken.own && taken.cfg.node
+                  && (taken.wait || svs_seq_busy() || going(taken.cfg.kind)));
     if (!taken.own) {
         return;
     }
@@ -987,6 +989,9 @@ static servo_run_start_t begin(servo_run_kind_t kind)
     taken.cut = 0u;
     taken.watch = on_node() || kind == SERVO_RUN_CENTER;
     svs_watch_hold();
+    if (taken.own && on_node()) {
+        srn_go_begin(&taken.cfg);
+    }
     if (!taken.own || !taken.cfg.node_prep) {
         return begin_now(kind);
     }

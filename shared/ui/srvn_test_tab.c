@@ -167,6 +167,20 @@ static void cfg_now(snt_cfg_t *c)
     c->files = settings_get_bool(SET_LOG_USER);
 }
 
+size_t srvn_screen_test_mvs(uint16_t *mv, size_t n)
+{
+    snt_cfg_t c;
+    cfg_now(&c);
+    size_t k = 0u;
+    for (unsigned i = 0u; i < c.n_steps && k < n; ++i) {
+        mv[k++] = c.steps_mv[i];
+    }
+    if (c.brownout && k < n) {
+        mv[k++] = SNT_BO_START_MV;
+    }
+    return k;
+}
+
 /* --------------------------------------------------------------- parts */
 
 bool sn_test_shown(srvn_part_t p)
@@ -450,6 +464,9 @@ void sn_test_view(const srv_view_t *v, uint32_t now_ms)
     ts.view_ms = now_ms;
     ts.have_view = true;
     svs_run_watch();            /* before the run asks an ARM or an ON */
+    if (snt_running(&ts.run)) {
+        srn_go_word();
+    }
     snt_view(run(), v, now_ms);
 }
 

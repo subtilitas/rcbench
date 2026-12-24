@@ -142,90 +142,223 @@ TEST_CASE(an_arm_after_the_runs_end_needs_the_card)
     CHECK_EQ(p.arm, NODE_SRV_SAFE);
 }
 
-/* A bonded central in APP MODE runs without the card once this link's card was
- * held; the run's end leaves that so.  Short of any of it the card opens. */
-TEST_CASE(a_bonded_central_in_app_mode_runs_without_the_card)
+/* ------------------------------------------- the panel's own 2s hold */
+
+/** @brief The grant of run @p n: S3 at 5.00V and 4.80V. */
+static nsg_go_t go_of(uint16_t n)
 {
-    linked_at(0u);
-    bool carded = true;
-    CHECK(!nsg_free(&g, &p, true, true));       /* nothing held yet */
-    granted_at(0u);                             /* the link's first card */
-    session(3000u);
-    CHECK(nsg_end(&g, NSG_END_RUN));
-    CHECK(!nsg_free(&g, &p, false, true));
-    CHECK(!nsg_free(&g, &p, true, false));
-    CHECK(nsg_free(&g, &p, true, true));
-    CHECK_EQ(nsg_run_bond(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true, true,
-                          8100u, &carded), NODE_SRV_ARM_OK);
-    CHECK(!carded && !a.open && g.on);
-    CHECK_EQ(g.roles, LINK_ARM_SURFACE);
-    CHECK(p.arm != NODE_SRV_SAFE);
-    for (int i = 0; i < 2; ++i) {               /* no bond, APP MODE off */
-        session(8200u + 6000u * (uint32_t)i);
-        CHECK(nsg_end(&g, NSG_END_RUN) || i > 0);
-        CHECK_EQ(nsg_run_bond(&g, &a, &p, LINK_ARM_SURFACE, k_addr, i == 0,
-                              i != 0, 13300u + 6000u * (uint32_t)i, &carded),
-                 NODE_SRV_ARM_OK);
-        CHECK(carded && !g.on);
-        CHECK_EQ(p.arm, NODE_SRV_SAFE);
-    }
+    const nsg_go_t o = { .run = n, .roles = LINK_ARM_SURFACE,
+                         .mv = { 4800u, 5000u }, .port = 3u };
+    return o;
 }
 
-/* Every fault that ends a grant puts the card back before the next run, also
- * once the fault is over and the link accepted anew. */
-TEST_CASE(after_a_fault_the_next_run_needs_the_card)
+/** @brief The node linked, accepted by a card once, SAFE at @p t0 + 2000. */
+static void accepted_at(uint32_t t0)
 {
-    static const nsg_end_t k_end[] = { NSG_END_STOP, NSG_END_LINK,
-                                       NSG_END_IOMCU, NSG_END_REFUSED };
-    for (size_t i = 0u; i < sizeof(k_end) / sizeof(k_end[0]); ++i) {
-        linked_at(0u);
-        granted_at(0u);
-        session(3000u);
-        CHECK(nsg_end(&g, k_end[i]));
-        CHECK(!nsg_free(&g, &p, true, true));
-        bool carded = false;
-        CHECK_EQ(nsg_run_bond(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true,
-                              true, 8100u, &carded), NODE_SRV_ARM_OK);
-        CHECK(carded && !g.on);
-        CHECK_EQ(p.arm, NODE_SRV_SAFE);
-        (void)run(8100u, 10100u);
-        CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, 10100u), NODE_SRV_ARM_OK);
-        CHECK(nsg_free(&g, &p, true, true));    /* held: free again */
-    }
-    /* A latch that stands, and the STOP flag. */
-    linked_at(0u);
-    granted_at(0u);
-    session(3000u);
-    CHECK(nsg_end(&g, NSG_END_RUN));
-    const node_srv_pol_t was = p;
-    p.ka_stop = true;
-    CHECK(!nsg_free(&g, &p, true, true));
-    p = was;
-    p.panel = NODE_SRV_STOPPED;
-    CHECK(!nsg_free(&g, &p, true, true));
-    p.panel = NODE_SRV_PANEL_LOST;
-    CHECK(!nsg_free(&g, &p, true, true));
-    p = was;
-    p.iomcu_lost = true;
-    CHECK(!nsg_free(&g, &p, true, true));
-    p = was;
-    p.card = false;
-    CHECK(!nsg_free(&g, &p, true, true));
-}
-
-/* The policy still judges it: refused, and the next one asks the card. */
-TEST_CASE(a_refused_run_without_the_card_asks_the_card_next)
-{
-    linked_at(0u);
-    granted_at(0u);
-    session(3000u);
-    CHECK(nsg_end(&g, NSG_END_RUN));
-    bool carded = true;
-    CHECK(nsg_run_bond(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true, true,
-                       9000u, &carded) != NODE_SRV_ARM_OK); /* KA too old */
-    CHECK(!carded && !g.on);
+    linked_at(t0);
+    nsa_request_accept(&a, k_addr, t0);
+    (void)run(t0, t0 + 2000u);
+    CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, t0 + 2000u), NODE_SRV_ARM_OK);
     CHECK_EQ(p.arm, NODE_SRV_SAFE);
-    CHECK(!nsg_free(&g, &p, true, true));
+}
+
+/** @brief A GRANT with everything in order.  @return How it went. */
+static nsg_gone_t gone(const nsg_go_t *o, uint32_t t)
+{
+    return nsg_go(&g, &p, o, k_addr, true, true, t);
+}
+
+/** @brief Run 7 granted at 2000ms on a fresh node. */
+static void panel_granted(void)
+{
+    accepted_at(0u);
+    const nsg_go_t o = go_of(7u);
+    CHECK_EQ(gone(&o, 2000u), NSG_GO_TAKEN);
+    CHECK(g.on && g.by_panel && !a.open);
+}
+
+/** @brief Run @p n's ARM: nothing else on, 5.00V. */
+static node_srv_arm_why_t arm_go(uint16_t n, uint32_t t)
+{
+    return nsg_run_go(&g, &p, n, k_addr, 0u, 5000u, t);
+}
+
+TEST_CASE(a_panels_grant_arms_its_run_and_never_opens_a_card)
+{
+    panel_granted();
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);                 /* it arms nothing */
+    CHECK_EQ(arm_go(7u, 2000u), NODE_SRV_ARM_OK);
+    CHECK(p.arm != NODE_SRV_SAFE);
+    session(2050u);
+    CHECK_EQ(arm_go(7u, 7050u), NODE_SRV_ARM_OK);   /* after a session too */
+    CHECK_EQ(g.arms, 2u);
+    CHECK(!a.open);
+    /* The run's end: its number is used up, no card either. */
+    session(7100u);
+    CHECK(nsg_end(&g, NSG_END_RUN));
+    CHECK(!nsg_take_off(&g, &p));                   /* SAFE already */
+    CHECK_EQ(arm_go(7u, 12100u), NODE_SRV_ARM_NO_GRANT);
+    CHECK_EQ(p.arm_why, (uint8_t)NODE_SRV_ARM_NO_GRANT);
+    const nsg_go_t again = go_of(7u);
+    CHECK_EQ(gone(&again, 12100u), NSG_GO_REFUSED);
+    CHECK(!a.open && !g.on);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    const nsg_go_t next = go_of(8u);                /* a new hold */
+    CHECK_EQ(gone(&next, 12100u), NSG_GO_TAKEN);
+}
+
+TEST_CASE(a_grant_is_refused_as_a_whole_short_of_any_condition)
+{
+    for (unsigned i = 0u; i < 11u; ++i) {
+        accepted_at(0u);
+        const nsg_go_t o = go_of(7u);
+        const bool free_ok = i != 0u;       /* no bond, or APP MODE off */
+        const bool mv_ok = i != 1u;         /* a set point past the node's */
+        switch (i) {
+        case 2u: p.card = false; break;     /* the link not accepted */
+        case 3u: p.ka_stop = true; break;
+        case 4u: p.panel = NODE_SRV_STOPPED; break;
+        case 5u: p.panel = NODE_SRV_PANEL_LOST; break;
+        case 6u: p.iomcu_lost = true; break;
+        case 7u: p.off_owed = true; break;
+        case 8u: CHECK_EQ(node_srv_pol_arm(&p, 2000u, LINK_ARM_SURFACE),
+                          NODE_SRV_ARM_OK); break;
+        case 9u: p.ble = false; break;
+        default: break;
+        }
+        const bool all = i == 10u;
+        CHECK_EQ(nsg_go(&g, &p, &o, k_addr, free_ok, mv_ok, 2000u),
+                 all ? NSG_GO_TAKEN : NSG_GO_REFUSED);
+        CHECK_EQ(g.on, all);
+        CHECK(!a.open);
+        if (!all) {                         /* its number is gone with it */
+            CHECK_EQ(gone(&o, 2000u), NSG_GO_REFUSED);
+            CHECK_EQ(arm_go(7u, 2000u), NODE_SRV_ARM_NO_GRANT);
+        }
+    }
+}
+
+TEST_CASE(a_grant_binds_the_port_and_every_raise)
+{
+    panel_granted();
+    CHECK(nsg_on_ok(&g, RCNODE_SPT_RAIL, 5000u));
+    CHECK(nsg_on_ok(&g, 1u << 2, 4000u));           /* lower is taken */
+    CHECK(!nsg_on_ok(&g, 1u << 1, 5000u));
+    CHECK(!nsg_on_ok(&g, RCNODE_SPT_RAIL | (1u << 8), 5000u));
+    CHECK(!nsg_on_ok(&g, RCNODE_SPT_RAIL, 5001u));
+    CHECK(!nsg_on_ok(&g, RCNODE_SPT_RAIL, 0u));    /* not known */
+    CHECK(nsg_mv_ok(&g, 4800u) && nsg_mv_ok(&g, 5000u));
+    CHECK(!nsg_mv_ok(&g, 4900u) && !nsg_mv_ok(&g, 6000u) && !nsg_mv_ok(&g, 0u));
+    /* The run's ARM with another port on, over 5.00V, or by another
+     * central: refused, and the grant is over with every output off. */
+    for (unsigned i = 0u; i < 4u; ++i) {
+        panel_granted();
+        CHECK_EQ(nsg_run_go(&g, &p, i == 3u ? 8u : 7u, i == 2u ? k_other : k_addr,
+                            i == 0u ? (1u << 2) | 1u : 1u << 2,
+                            i == 1u ? 6000u : 5000u, 2000u),
+                 NODE_SRV_ARM_NO_GRANT);
+        CHECK(!g.on);
+        CHECK_EQ(p.arm, NODE_SRV_SAFE);
+        CHECK(nsg_take_off(&g, &p));
+        CHECK(!nsg_take_off(&g, &p));               /* once */
+    }
+    /* No grant of this kind binds nothing. */
+    nsg_init(&g);
+    CHECK(nsg_on_ok(&g, 1u << 1, 8400u) && nsg_mv_ok(&g, 8400u));
+}
+
+/* A run may stay SAFE for minutes: a question waits up to 5min.  Its word
+ * every 5000ms keeps the grant; 30000ms without it end it, ARMED too. */
+TEST_CASE(the_runs_word_keeps_the_grant_through_5min_of_safe)
+{
+    panel_granted();
+    const nsg_go_t o = go_of(7u);
+    uint32_t t = 2000u;
+    for (; t < 2000u + 300000u; t += 5000u) {
+        CHECK_EQ(gone(&o, t), NSG_GO_KEPT);
+        CHECK_EQ(run(t, t + 4950u), NSG_END_NONE);
+    }
+    CHECK_EQ(arm_go(7u, t), NODE_SRV_ARM_OK);       /* 5min later */
+    p.arm = NODE_SRV_ARMED;
+    CHECK_EQ(gone(&o, t), NSG_GO_KEPT);
+    CHECK_EQ(run(t, t + NSG_WORD_MS - 50u), NSG_END_NONE);
+    CHECK(p.arm != NODE_SRV_SAFE);
+    CHECK_EQ(run(t + NSG_WORD_MS, t + NSG_WORD_MS), NSG_END_WORD);
+    CHECK(nsg_take_off(&g, &p));
+    CHECK_EQ(gone(&o, t + NSG_WORD_MS), NSG_GO_REFUSED);    /* too late */
+}
+
+TEST_CASE(a_word_that_differs_is_refused_and_ends_the_grant)
+{
+    for (unsigned i = 0u; i < 6u; ++i) {
+        panel_granted();
+        CHECK_EQ(arm_go(7u, 2000u), NODE_SRV_ARM_OK);
+        nsg_go_t o = go_of(7u);
+        switch (i) {
+        case 0u: o.port = 4u; break;
+        case 1u: o.mv[1] = 6000u; break;
+        case 2u: o.mv[2] = 6000u; break;
+        case 3u: o.roles = LINK_ARM_THROTTLE; break;
+        case 4u: o.run = 8u; break;                 /* another run, ARMED */
+        default: break;
+        }
+        CHECK_EQ(nsg_go(&g, &p, &o, i == 5u ? k_other : k_addr, true, true, 2050u),
+                 NSG_GO_REFUSED);
+        CHECK(!g.on);
+        CHECK(nsg_take_off(&g, &p));
+        node_srv_pol_off(&p);
+        CHECK_EQ(p.arm, NODE_SRV_SAFE);
+        CHECK(p.off_owed);
+    }
+}
+
+TEST_CASE(a_panels_grant_ends_with_everything_that_ends_a_run)
+{
+    for (unsigned i = 0u; i < 8u; ++i) {
+        panel_granted();
+        CHECK_EQ(arm_go(7u, 2000u), NODE_SRV_ARM_OK);
+        switch (i) {
+        case 0u: node_srv_pol_stop(&p, 2050u); break;       /* either side */
+        case 1u: node_srv_pol_keepalive(&p, 2050u, true); break;
+        case 2u: node_srv_pol_ble(&p, 2050u, false); break; /* the link */
+        case 3u: p.iomcu_lost = true; break;
+        case 4u: CHECK(nsg_bond(&g, true, false)); break;   /* APP MODE off */
+        case 5u: CHECK(nsg_bond(&g, false, true)); break;   /* forgotten */
+        case 6u: (void)nsg_arm(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true, true,
+                               2050u, NULL); break;
+        default: nsg_init(&g); break;       /* the node restarted: RAM */
+        }
+        (void)nsg_step(&g, &p, 2050u);
+        CHECK(!g.on);
+        if (i == 4u || i == 5u) {
+            CHECK(nsg_take_off(&g, &p));
+        }
+        if (i != 7u) {
+            const nsg_go_t o = go_of(7u);
+            CHECK_EQ(gone(&o, 2100u), NSG_GO_REFUSED);
+        }
+        CHECK_EQ(arm_go(7u, 2100u), NODE_SRV_ARM_NO_GRANT);
+        CHECK(!a.open);
+    }
+    panel_granted();
+    CHECK(!nsg_bond(&g, true, true));
+    CHECK(g.on);
+}
+
+/* An older panel sends no GRANT: its RUN begin opens the card, bonded and
+ * in APP MODE or not, and never uses a panel's grant that stands. */
+TEST_CASE(a_run_begin_without_a_number_asks_the_card)
+{
+    panel_granted();
+    bool carded = false;
+    CHECK_EQ(nsg_run(&g, &a, &p, LINK_ARM_SURFACE, k_addr, 2050u, &carded),
+             NODE_SRV_ARM_OK);
+    CHECK(carded && a.open && !g.on);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    /* And the card's grant is none of a number. */
+    linked_at(0u);
+    granted_at(0u);
+    CHECK_EQ(arm_go(7u, 2100u), NODE_SRV_ARM_NO_GRANT);
 }
 
 TEST_CASE(a_stop_between_sessions_ends_the_grant)
@@ -677,9 +810,13 @@ int main(void)
 {
     RUN(a_second_arm_inside_the_run_takes_no_card);
     RUN(an_arm_after_the_runs_end_needs_the_card);
-    RUN(a_bonded_central_in_app_mode_runs_without_the_card);
-    RUN(after_a_fault_the_next_run_needs_the_card);
-    RUN(a_refused_run_without_the_card_asks_the_card_next);
+    RUN(a_panels_grant_arms_its_run_and_never_opens_a_card);
+    RUN(a_grant_is_refused_as_a_whole_short_of_any_condition);
+    RUN(a_grant_binds_the_port_and_every_raise);
+    RUN(the_runs_word_keeps_the_grant_through_5min_of_safe);
+    RUN(a_word_that_differs_is_refused_and_ends_the_grant);
+    RUN(a_panels_grant_ends_with_everything_that_ends_a_run);
+    RUN(a_run_begin_without_a_number_asks_the_card);
     RUN(a_stop_between_sessions_ends_the_grant);
     RUN(the_link_the_iomcu_and_30000ms_of_safe_end_the_grant);
     RUN(nothing_outside_the_run_uses_the_grant);

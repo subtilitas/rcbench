@@ -44,6 +44,8 @@ static struct {
     char        say[128];         /**< servo_run_node_say()'s */
     char        busy[128];        /**< srn_busy_why()'s */
     bool        again;            /**< a person asked for ACCEPT again */
+    srv_go_t    go;               /**< the run by the hold here, run 0 none */
+    uint16_t    go_last;          /**< the last number given */
 } sn; /**< the one instance */
 
 /* ------------------------------------------------------------- the outlets */
@@ -310,14 +312,78 @@ const char *servo_run_node_say(void)
     return line;
 }
 
+/** @brief A set point into the grant, once.  @param g It.  @param mv The
+ *         set point, mV; 0 for none. */
+static void go_mv(srv_go_t *g, uint16_t mv)
+{
+    unsigned i = 0u;
+    while (i < RCNODE_GRANT_MVS && g->mv[i] != 0u && g->mv[i] != mv) {
+        ++i;
+    }
+    if (i < RCNODE_GRANT_MVS && mv != 0u) {
+        g->mv[i] = mv;
+    }
+}
+
+void srn_go_begin(const servo_run_cfg_t *c)
+{
+    memset(&sn.go, 0, sizeof(sn.go));
+    const srv_view_t *v = srvn_screen_view();
+    if (!v->fresh || (v->f.flags & RCNODE_SF_RUN_FREE) == 0u || c->port == 0u) {
+        return;                         /* the node's own card, as before */
+    }
+    uint16_t mv = 0u;
+    (void)need_of(c, &mv);
+    go_mv(&sn.go, mv);
+    if (c->kind == SERVO_RUN_TEST) {
+        uint16_t steps[RCNODE_GRANT_MVS - 1u];
+        const size_t n = srvn_screen_test_mvs(steps, RCNODE_GRANT_MVS - 1u);
+        for (size_t i = 0u; i < n; ++i) {
+            go_mv(&sn.go, steps[i]);
+        }
+    }
+    sn.go_last = (uint16_t)(sn.go_last == UINT16_MAX ? 1u : sn.go_last + 1u);
+    sn.go.run = sn.go_last;
+    sn.go.port = c->port;
+    sn.go.roles = LINK_ARM_SURFACE;
+}
+
+void srn_go_follow(bool on)
+{
+    if (!on) {
+        sn.go.run = 0u;
+    }
+}
+
+void srn_go_word(void)
+{
+    ++sn.go.word;
+}
+
+bool servo_run_node_go(srv_go_t *out)
+{
+    if (out != NULL) {
+        *out = sn.go;
+    }
+    return sn.go.run != 0u;
+}
+
+void servo_run_node_go_seed(uint16_t n)
+{
+    sn.go_last = n;
+}
+
 bool servo_run_node_card(void)
 {
-    /* TEST's ARM is one outside a run: a bond in APP MODE takes it. */
-    const uint16_t need = servo_run_kind() == SERVO_RUN_TEST
-                              ? RCNODE_SF_BONDED | RCNODE_SF_APP_MODE
-                              : RCNODE_SF_RUN_FREE;
     const srv_view_t *v = srvn_screen_view();
-    return !v->fresh || (v->f.flags & need) != need;
+    if (v->fresh && (v->f.flags & RCNODE_SF_RUN_FREE) != 0u) {
+        return false;
+    }
+    /* An older node: TEST's ARM is one outside a run, a bond in APP MODE
+     * takes it; every other run asks its card. */
+    const uint16_t need = RCNODE_SF_BONDED | RCNODE_SF_APP_MODE;
+    return servo_run_kind() != SERVO_RUN_TEST || !v->fresh
+           || (v->f.flags & need) != need;
 }
 
 /* ----------------------------------------------------- servo_run.c's calls */
@@ -353,6 +419,9 @@ void srn_service(void)
     const bool power = p->st == (uint8_t)SNP_RAIL
                        || p->st == (uint8_t)SNP_PORT;
     const snp_in_t in = in_now();
+    if (srn_working()) {
+        srn_go_word();
+    }
     snp_step(p, &in);
     if (power && p->st == (uint8_t)SNP_END
         && (p->why == (uint8_t)SNP_NO_RAIL

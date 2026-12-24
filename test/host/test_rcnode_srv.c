@@ -168,7 +168,8 @@ TEST_CASE(byte_25_is_the_arm_why_and_an_old_frame_has_none)
     CHECK_EQ(RCNODE_ARMWHY_BUSY, 6u);
     CHECK_EQ(RCNODE_ARMWHY_WAIT, 7u);
     CHECK_EQ(RCNODE_ARMWHY_NACK, 8u);
-    CHECK_EQ(RCNODE_ARMWHY_MAX, 8u);
+    CHECK_EQ(RCNODE_ARMWHY_GRANT, 9u);
+    CHECK_EQ(RCNODE_ARMWHY_MAX, 9u);
     uint8_t b[RCNODE_SRV_LEN];
     rcnode_pkt_t p;
     for (uint8_t w = 0u; w <= RCNODE_ARMWHY_MAX; ++w) {
@@ -365,7 +366,7 @@ TEST_CASE(the_rail_packet_is_24_bytes_and_refuses_states_past_fault)
     r = rail();
     r.why = RCNODE_SPY_ON_BUSY;
     CHECK_EQ(rcnode_enc_srv_pw(&r, b, sizeof b), RCNODE_SRV_PW_LEN);
-    r.why = RCNODE_SPY_ON_BUSY + 1u;
+    r.why = RCNODE_SPY_GRANT + 1u;
     CHECK_EQ(rcnode_enc_srv_pw(&r, b, sizeof b), 0u);
     r = rail();
     CHECK_EQ(rcnode_enc_srv_pw(&r, b, sizeof b), RCNODE_SRV_PW_LEN);
@@ -379,9 +380,9 @@ TEST_CASE(the_rail_packet_is_24_bytes_and_refuses_states_past_fault)
     b[7] = 8u;
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
     b[7] = 7u;
-    b[8] = 7u;
-    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);   /* ON_BUSY */
     b[8] = 8u;
+    CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);   /* GRANT */
+    b[8] = 9u;
     CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_ERR_RANGE);
     CHECK_EQ(rcnode_decode(b, sizeof b - 1u, &p), RCNODE_ERR_LEN);
 }
@@ -704,7 +705,8 @@ TEST_CASE(the_channel_writes_are_the_servo_roles_alone)
     CHECK_EQ(RCNODE_OP_SRV_TRIP, 0x25u);
     CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_TRIP));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TRIP));
-    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x26u));
+    CHECK_EQ(RCNODE_OP_SRV_GRANT, 0x26u);
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x27u));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_RUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_ACCEPT));

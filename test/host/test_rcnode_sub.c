@@ -102,12 +102,63 @@ TEST_CASE(run_begin_and_end_round_trip_and_mixed_values_are_refused)
     c.run_on = 1u;
     c.arm = 0u;                                 /* a begin without */
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
-    const uint8_t two[4] = { RCNODE_OP_SRV_RUN, 2u, 0x02u, 0x00u };
-    CHECK_EQ(rcnode_dec_ctl(two, 4u, &d), RCNODE_ERR_RANGE);
+    const uint8_t two[4] = { RCNODE_OP_SRV_RUN, 2u, 0x02u, 0x01u };
+    CHECK_EQ(rcnode_dec_ctl(two, 4u, &d), RCNODE_OK);       /* granted */
+    CHECK_EQ(d.run, 0x0102u);
+    CHECK_EQ(d.arm, 0u);
+    CHECK_EQ(rcnode_enc_ctl(&d, b, sizeof b), 4u);
+    CHECK_EQ(memcmp(b, two, 4u), 0);
+    const uint8_t none[4] = { RCNODE_OP_SRV_RUN, 2u, 0u, 0u };
+    CHECK_EQ(rcnode_dec_ctl(none, 4u, &d), RCNODE_ERR_RANGE);
+    const uint8_t three[4] = { RCNODE_OP_SRV_RUN, 3u, 0x02u, 0x00u };
+    CHECK_EQ(rcnode_dec_ctl(three, 4u, &d), RCNODE_ERR_RANGE);
     const uint8_t ok[5] = { RCNODE_OP_SRV_RUN, 1u, 0x02u, 0x00u, 0x00u };
     CHECK_EQ(rcnode_dec_ctl(ok, 3u, &d), RCNODE_ERR_LEN);
     CHECK_EQ(rcnode_dec_ctl(ok, 5u, &d), RCNODE_ERR_LEN);
     CHECK_EQ(rcnode_dec_ctl(ok, 4u, &d), RCNODE_OK);
+}
+
+/* SRV_GRANT: 18 bytes; a number, a port S1 to S9, roles and 1 to 6 set
+ * points of 800 to 8400mV, none after a 0. */
+TEST_CASE(a_grant_round_trips_and_every_value_out_of_range_is_refused)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_GRANT;
+    c.run = 0x1234u;
+    c.run_port = 9u;
+    c.arm = 0x0002u;
+    c.run_mv[0] = 800u;
+    c.run_mv[1] = 8400u;
+    uint8_t b[RCNODE_CTL_MAX];
+    rcnode_ctl_t d;
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 18u);
+    CHECK_EQ(b[0], 0x26u);
+    CHECK_EQ(b[1], 0x34u);
+    CHECK_EQ(b[3], 9u);
+    CHECK_EQ(rcnode_dec_ctl(b, 18u, &d), RCNODE_OK);
+    CHECK_EQ(memcmp(&d, &c, sizeof d), 0);
+    CHECK_EQ(rcnode_dec_ctl(b, 17u, &d), RCNODE_ERR_LEN);
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_GRANT));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_GRANT));
+    CHECK_EQ(rcnode_srv_bond_class(RCNODE_OP_SRV_GRANT, 0u), RCNODE_BOND_PANEL);
+    for (unsigned i = 0u; i < 8u; ++i) {
+        rcnode_ctl_t w = c;
+        switch (i) {
+        case 0u: w.run = 0u; break;
+        case 1u: w.run_port = 0u; break;
+        case 2u: w.run_port = 10u; break;
+        case 3u: w.arm = 0u; break;
+        case 4u: w.run_mv[0] = 0u; break;       /* a set point after a 0 */
+        case 5u: w.run_mv[0] = 799u; break;
+        case 6u: w.run_mv[1] = 8401u; break;
+        default: w.run_mv[3] = 5000u; break;    /* the third is 0 */
+        }
+        CHECK_EQ(rcnode_enc_ctl(&w, b, sizeof b), 0u);
+    }
+    c.run_mv[1] = 0u;
+    c.run_mv[0] = 0u;                           /* no set point at all */
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
 }
 
 TEST_CASE(a_throttle_round_trips_at_0_and_10000_and_is_refused_at_10001)
@@ -323,6 +374,7 @@ int main(void)
 {
     RUN(the_numbers_are_the_plans);
     RUN(run_begin_and_end_round_trip_and_mixed_values_are_refused);
+    RUN(a_grant_round_trips_and_every_value_out_of_range_is_refused);
     RUN(a_throttle_round_trips_at_0_and_10000_and_is_refused_at_10001);
     RUN(a_throttle_needs_a_channel_within_s1_to_s9);
     RUN(a_throttle_of_5_or_7_bytes_is_refused_for_its_length);

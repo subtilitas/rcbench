@@ -303,6 +303,15 @@ void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
 const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
                                   size_t n);
 
+/**
+ * @brief The set points a TEST with the settings in force asks: its steps,
+ *        and the brown-out walk's start.
+ * @param mv Receives them, mV.
+ * @param n  Room.
+ * @return How many.
+ */
+size_t srvn_screen_test_mvs(uint16_t *mv, size_t n);
+
 /** @brief TEST's run for servo_run.h: its state and its figures.
  *  @return it, never NULL */
 const snt_t *srvn_screen_test_run(void);

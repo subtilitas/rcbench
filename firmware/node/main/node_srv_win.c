@@ -346,6 +346,24 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
     return rail_on && !hold ? RCNODE_SOY_HOLD : RCNODE_SOY_OK;
 }
 
+bool nsw_can_go(const node_srv_view_t *v)
+{
+    return iomcu(v) && has_rail_mv(v);
+}
+
+bool nsw_go_mv_ok(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                  const nsg_go_t *go)
+{
+    /* The gate for each, also where a SETMV of it would be a lower one: the
+     * grant is for the ON that follows. */
+    bool ok = gate == NODE_SRV_PW_OK && go->mv[0] != 0u;
+    for (unsigned i = 0u; i < RCNODE_GRANT_MVS && go->mv[i] != 0u; ++i) {
+        ok = ok && go->mv[i] >= RCNODE_SMV_MIN && go->mv[i] <= RCNODE_SMV_MAX
+             && nsw_judge_setmv(v, gate, go->mv[i], true) == RCNODE_SOY_OK;
+    }
+    return ok;
+}
+
 bool nsw_has_crit(const node_srv_view_t *v)
 {
     return v != NULL && v->linked && v->board == NODE_SRV_IOMCU_BOARD_RSN9

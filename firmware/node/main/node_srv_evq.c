@@ -62,6 +62,23 @@ void node_srv_evq_pwrep_end(void)
 }
 
 /**
+ * @brief Queue an operation for the pump, its stamps set here.
+ * @param ev The operation, its kind, value, address, bond and grant set.
+ */
+static void post_ev(srv_ev_t *ev)
+{
+    if (s_evq == NULL) {
+        return;
+    }
+    ev->ms = now_ms();
+    /* Before the queue: a STOP between the two makes the operation older. */
+    ev->mark = node_srv_evq_marks();
+    if (xQueueSend(s_evq, ev, 0) != pdTRUE) {
+        ESP_LOGW(NODE_TAG, "srv: operation %u dropped, queue full", (unsigned)ev->kind);
+    }
+}
+
+/**
  * @brief Queue an operation for the pump.
  * @param kind  EV_*.
  * @param value Its value.
@@ -71,23 +88,15 @@ void node_srv_evq_pwrep_end(void)
 static void post_addr(uint8_t kind, uint16_t value, const uint8_t addr[6],
                       bool bonded)
 {
-    if (s_evq == NULL) {
-        return;
-    }
     srv_ev_t ev;
     memset(&ev, 0, sizeof ev);
     ev.kind = kind;
     ev.value = value;
-    ev.ms = now_ms();
     ev.bonded = bonded;
-    /* Before the queue: a STOP between the two makes the operation older. */
-    ev.mark = node_srv_evq_marks();
     if (addr != NULL) {
         memcpy(ev.addr, addr, sizeof ev.addr);
     }
-    if (xQueueSend(s_evq, &ev, 0) != pdTRUE) {
-        ESP_LOGW(NODE_TAG, "srv: operation %u dropped, queue full", (unsigned)kind);
-    }
+    post_ev(&ev);
 }
 
 /**
@@ -128,9 +137,40 @@ void node_srv_post_accept(const uint8_t addr[6])
     post_addr(EV_ACCEPT, 0u, addr, false);
 }
 
-void node_srv_post_run(bool begin, uint16_t roles, const uint8_t addr[6])
+/** @brief RCNODE_OP_SRV_RUN or _GRANT into the queue.  @param c It.
+ *  @param addr The central.  @param bonded Its link is a bond. */
+static void post_run(const rcnode_ctl_t *c, const uint8_t addr[6], bool bonded)
 {
-    post_addr(begin ? EV_RUN : EV_RUN_END, roles, addr, false);
+    srv_ev_t ev;
+    memset(&ev, 0, sizeof ev);
+    ev.bonded = bonded;
+    if (addr != NULL) {
+        memcpy(ev.addr, addr, sizeof ev.addr);
+    }
+    if (c->op == RCNODE_OP_SRV_GRANT) {
+        ev.kind = EV_GRANT;
+        ev.go.run = c->run;
+        ev.go.roles = c->arm;
+        ev.go.port = c->run_port;
+        memcpy(ev.go.mv, c->run_mv, sizeof ev.go.mv);
+    } else if (c->run_on == RCNODE_RUN_GRANTED) {
+        ev.kind = EV_RUN_GO;
+        ev.value = c->run;
+    } else {
+        ev.kind = c->run_on == RCNODE_RUN_BEGIN ? EV_RUN : EV_RUN_END;
+        ev.value = c->arm;
+    }
+    post_ev(&ev);
+}
+
+void node_srv_post_run(const rcnode_ctl_t *c, const uint8_t addr[6])
+{
+    post_run(c, addr, false);
+}
+
+void node_srv_post_run_bonded(const rcnode_ctl_t *c, const uint8_t addr[6])
+{
+    post_run(c, addr, true);
 }
 
 void node_srv_post_ask_hold(uint8_t seq)

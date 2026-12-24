@@ -31,6 +31,31 @@
 
 static const uint8_t k_addr[6] = { 0x20, 0x5B, 0x4F, 0x3B, 0x01, 0x5C };
 
+/** @brief Post an SRV_RUN of the panel.  @param on RCNODE_RUN_*. */
+static void post_run(uint8_t on)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_RUN;
+    c.run_on = on;
+    c.arm = on == RCNODE_RUN_BEGIN ? LINK_ARM_SURFACE : 0u;
+    c.run = on == RCNODE_RUN_GRANTED ? 7u : 0u;
+    node_srv_post_run_bonded(&c, k_addr);
+}
+
+/** @brief Post the GRANT of run 7: S3 at 5.00V. */
+static void post_grant(void)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_GRANT;
+    c.run = 7u;
+    c.run_port = 3u;
+    c.arm = LINK_ARM_SURFACE;
+    c.run_mv[0] = 5000u;
+    node_srv_post_run_bonded(&c, k_addr);
+}
+
 /* ------------------------------------------- the queue and the clock */
 
 /** @brief The queue of node_srv_evq.c, with the number of each post. */
@@ -427,7 +452,7 @@ TEST_CASE(a_card_asked_before_a_stop_does_not_open)
 
     stopped();
     op();
-    node_srv_post_run(true, LINK_ARM_SURFACE, k_addr);
+    post_run(RCNODE_RUN_BEGIN);
     post_stop();
     CHECK(pump());
     CHECK_EQ(s_sev, RCNODE_SEV_ARM_FAILED);
@@ -597,7 +622,7 @@ TEST_CASE(what_arms_nothing_is_taken_past_a_stop)
 {
     stopped();
     op();
-    node_srv_post_run(false, 0u, k_addr);
+    post_run(RCNODE_RUN_END);
     s_grant.on = true;
     post_safe();
     CHECK(!pump());
@@ -617,7 +642,7 @@ TEST_CASE(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not)
     s_grant.roles = LINK_ARM_SURFACE;
     s_pol.card = true;
     op();
-    node_srv_post_run(true, LINK_ARM_SURFACE, k_addr);
+    post_run(RCNODE_RUN_BEGIN);
     post_safe();
     (void)pump();
     CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
@@ -628,6 +653,53 @@ TEST_CASE(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not)
     CHECK_EQ(s_pol.arm, NODE_SRV_SAFE);
     CHECK(!s_grant.on);
     CHECK_EQ(s_grant.last, NSG_END_OTHER);
+}
+
+TEST_CASE(a_grant_and_its_run_go_through_the_queue_whole)
+{
+    linked();
+    post_grant();
+    post_run(RCNODE_RUN_GRANTED);
+    srv_ev_t ev;
+    CHECK(node_srv_evq_take(&ev));
+    CHECK_EQ(ev.kind, EV_GRANT);
+    CHECK_EQ(ev.go.run, 7u);
+    CHECK_EQ(ev.go.port, 3u);
+    CHECK_EQ(ev.go.roles, LINK_ARM_SURFACE);
+    CHECK_EQ(ev.go.mv[0], 5000u);
+    CHECK_EQ(ev.go.mv[1], 0u);
+    CHECK(ev.bonded);
+    CHECK_EQ(memcmp(ev.addr, k_addr, 6), 0);
+    CHECK(node_srv_evq_take(&ev));
+    CHECK_EQ(ev.kind, EV_RUN_GO);
+    CHECK_EQ(ev.value, 7u);
+    CHECK(ev.bonded);
+}
+
+/* The hold before a STOP is no hold after it: dropped, its number used up.
+ * A SAFE after it, a session's, leaves it.  Its run is dropped by both. */
+TEST_CASE(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands)
+{
+    linked();
+    s_grant.used = 0u;
+    post_grant();
+    post_stop();
+    (void)pump();
+    CHECK(!s_grant.on);
+    CHECK_EQ(s_grant.used, 7u);
+    node_srv_mark_t now = node_srv_evq_marks();
+    srv_ev_t ev;
+    memset(&ev, 0, sizeof ev);
+    ev.mark = now;
+    ++now.safe;
+    ev.kind = EV_GRANT;
+    CHECK_EQ(nspm_late(&ev, &now), NSPM_FRESH);
+    ev.kind = EV_RUN_GO;
+    CHECK_EQ(nspm_late(&ev, &now), NSPM_SAFED);
+    ++now.stop;
+    CHECK_EQ(nspm_late(&ev, &now), NSPM_STOPPED);
+    ev.kind = EV_GRANT;
+    CHECK_EQ(nspm_late(&ev, &now), NSPM_STOPPED);
 }
 
 /** @brief A pseudo-random number below @p n (xorshift32). */
@@ -651,7 +723,7 @@ static void random_post(void)
     case 0:  post_stop(); break;
     case 1:  post_safe(); break;
     case 2:  op(); node_srv_post_accept(k_addr); break;
-    case 3:  op(); node_srv_post_run(true, LINK_ARM_SURFACE, k_addr); break;
+    case 3:  op(); post_run(RCNODE_RUN_BEGIN); break;
     case 4:  op(); node_srv_post_arm(LINK_ARM_SURFACE, k_addr); break;
     case 5:  op(); node_srv_post_ask_hold(s_ask.seq); break;
     case 6:
@@ -733,6 +805,8 @@ int main(void)
     RUN(a_dropped_on_ends_refused);
     RUN(what_arms_nothing_is_taken_past_a_stop);
     RUN(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not);
+    RUN(a_grant_and_its_run_go_through_the_queue_whole);
+    RUN(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands);
     RUN(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe);
     return test_summary("node_srv_pump");
 }

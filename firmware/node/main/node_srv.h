@@ -66,6 +66,9 @@ typedef struct {
     node_srv_pol_t pol;                     /**< the policy's state */
     nsa_t    ask;                           /**< the ARM card (node_srv_ask.h) */
     uint8_t  ask_left_s;                    /**< its seconds left, 0 when closed */
+    bool     run_free;                      /**< RCNODE_OP_SRV_GRANT is taken here (nsw_can_go()) */
+    uint8_t  run_port;                      /**< the port a panel's grant runs, 1 to 9; 0 none */
+    uint8_t  run_addr[6];                   /**< the panel that runs it */
     bool     beat;                          /**< the heartbeat edges */
     bool     linked;                        /**< IDENTITY taken since the last loss */
     uint16_t identity[LINK_ID_ALL];         /**< IDENTITY */
@@ -191,14 +194,19 @@ void node_srv_post_ask_release(uint8_t seq);
 void node_srv_post_accept(const uint8_t addr[6]);
 
 /**
- * @brief A run's ARM or its end (RCNODE_OP_SRV_RUN): under the run's grant
- *        the ARM goes to the policy without a card, else the RUN card
- *        opens; the end ends the grant (node_srv_grant.h).
- * @param begin true for a run's ARM, false for its end.
- * @param roles The ARM value; 0 with an end.
- * @param addr  The writing central's address; NULL gives zeros.
+ * @brief A run's ARM or its end (RCNODE_OP_SRV_RUN), or a panel's hold for a
+ *        run (RCNODE_OP_SRV_GRANT): node_srv_grant.h has the rules.
+ * @param c    The write.
+ * @param addr The writing central's address; NULL gives zeros.
  */
-void node_srv_post_run(bool begin, uint16_t roles, const uint8_t addr[6]);
+void node_srv_post_run(const rcnode_ctl_t *c, const uint8_t addr[6]);
+
+/**
+ * @brief node_srv_post_run() from a bonded link.
+ * @param c    The write.
+ * @param addr The writing central's address; NULL gives zeros.
+ */
+void node_srv_post_run_bonded(const rcnode_ctl_t *c, const uint8_t addr[6]);
 
 /**
  * @brief A tunnel batch (RCNODE_OP_SRV_TUN) from the GATT callback: into

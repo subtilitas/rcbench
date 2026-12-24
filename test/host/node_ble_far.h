@@ -33,6 +33,13 @@ void ble_post(const servo_cmd_t *c, unsigned k, const snl_range_t *range);
 
 /** @brief Whether a run stands on the port (servo_node_runs_scope()). */
 void ble_scope(bool on);
+/** @brief The panel's grants (RCNODE_OP_SRV_GRANT) taken since ble_fresh(). */
+unsigned ble_goes(void);
+/** @brief Writes a real node refuses for the grant that stands: another
+ *         port's ON, a higher set point, an ARM without its number. */
+unsigned ble_past(void);
+/** @brief The grant that stands; op 0 for none. */
+const rcnode_ctl_t *ble_go(void);
 
 /** @brief SAFE asked by the screen. */
 void ble_safe(void);

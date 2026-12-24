@@ -26,7 +26,8 @@ _Static_assert((int)NODE_SRV_ARM_OK == (int)RCNODE_ARMWHY_NONE
                && (int)NODE_SRV_ARM_BUSY == (int)RCNODE_ARMWHY_BUSY
                && (int)NODE_SRV_ARM_WAIT_OUT == (int)RCNODE_ARMWHY_WAIT
                && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_NACK
-               && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_MAX,
+               && (int)NODE_SRV_ARM_NO_GRANT == (int)RCNODE_ARMWHY_GRANT
+               && (int)NODE_SRV_ARM_NO_GRANT == (int)RCNODE_ARMWHY_MAX,
                "the frame's arm_why is the policy's");
 _Static_assert(NODE_SRV_EV_STOP == RCNODE_SEV_STOP
                && NODE_SRV_EV_KA_LOST == RCNODE_SEV_KA_LOST
@@ -62,7 +63,8 @@ _Static_assert((int)NODE_SRV_PW_OK == (int)RCNODE_SPY_OK
                && (int)NODE_SRV_PW_OFF_OWED == (int)RCNODE_SPY_OFF_OWED
                && (int)NODE_SRV_PW_NO_SUPPLY == (int)RCNODE_SPY_NO_SUPPLY
                && (int)NODE_SRV_PW_SUPPLY_UNSET == (int)RCNODE_SPY_SUPPLY_UNSET
-               && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY,
+               && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY
+               && (int)NODE_SRV_PW_GRANT == (int)RCNODE_SPY_GRANT,
                "the rail packet's why is the policy's");
 _Static_assert(LINK_PW_STATE_FAULT == RCNODE_SPS_MAX,
                "the rail packet's last state is board 4's FAULT");
@@ -135,10 +137,11 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
         sink->stall(c);
         return true;
     case RCNODE_OP_SRV_RUN:
+    case RCNODE_OP_SRV_GRANT:
         if (sink->run == NULL) {
             return false;
         }
-        sink->run(c->run_on != 0u, c->arm, addr != NULL ? addr : k_none);
+        sink->run(c, addr != NULL ? addr : k_none);
         return true;
     case RCNODE_OP_SRV_WINREP:
     case RCNODE_OP_SRV_SETMV:
@@ -159,7 +162,7 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
 bool node_srv_frame_wants_addr(uint8_t op)
 {
     return op == RCNODE_OP_SRV_ARM || op == RCNODE_OP_SRV_ACCEPT
-           || op == RCNODE_OP_SRV_RUN;
+           || op == RCNODE_OP_SRV_RUN || op == RCNODE_OP_SRV_GRANT;
 }
 
 bool node_srv_frame_tunnel(const rcnode_tun_t *t, const node_srv_sink_t *sink)

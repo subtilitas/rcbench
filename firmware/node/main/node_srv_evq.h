@@ -19,6 +19,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "node_srv_grant.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -35,16 +37,18 @@ typedef struct {
 /** @brief An operation from the panel. */
 typedef struct {
     uint8_t  kind;    /**< EV_* */
-    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles or the card's seq */
+    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles, the card's seq or EV_RUN_GO's run */
     uint32_t ms;      /**< when it was posted */
-    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT, EV_RUN: the central's address */
-    bool     bonded;  /**< EV_ARM: the writing link was a bond at the write (nbd_bonded()) */
+    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT, EV_RUN, EV_RUN_GO, EV_GRANT: the central's address */
+    bool     bonded;  /**< EV_ARM, EV_RUN_GO, EV_GRANT: the writing link was a bond at the write (nbd_bonded()) */
+    nsg_go_t go;      /**< EV_GRANT: what it names */
     node_srv_mark_t mark; /**< the counts at its post */
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
 enum { EV_KA = 1, EV_ARM, EV_PW_ON, EV_ASK_HOLD,
-       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN, EV_RUN_END, EV_RESTART };
+       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN, EV_RUN_END, EV_RESTART,
+       EV_RUN_GO, EV_GRANT };
 
 /**
  * @brief Create the queue; until then every post is dropped.

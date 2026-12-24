@@ -295,6 +295,7 @@ static const char *soy_text(uint8_t why)
     case RCNODE_SOY_NO_PASS:  return TR(SVN_R_NO_PASS);
     case RCNODE_SOY_NO_BENCH: return TR(SVN_R_NO_BENCH);
     case RCNODE_SOY_STALE:    return TR(SVN_R_STALE);
+    case RCNODE_SOY_GRANT:    return TR(SVN_R_GRANT);
     default:                  return "?";
     }
 }
@@ -353,6 +354,7 @@ static const char *spy_text(uint8_t why)
     case RCNODE_SPY_NO_SUPPLY:     return TR(SVN_R_NO_SUPPLY);
     case RCNODE_SPY_SUPPLY_UNSET:  return TR(SVN_R_SUPPLY_UNSET);
     case RCNODE_SPY_ON_BUSY:       return TR(SVN_R_ON_BUSY);
+    case RCNODE_SPY_GRANT:         return TR(SVN_R_GRANT);
     default:                       return soy_text(why);
     }
 }

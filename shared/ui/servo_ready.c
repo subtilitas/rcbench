@@ -1164,6 +1164,7 @@ bool svs_seq_frame(const char *refused)
     if (!svs_seq_busy()) {
         return false;
     }
+    srn_go_word();
     /* The PD mini was judged at the hold.  Until the steps ask its ON, a
      * rail fed from elsewhere since then refuses them, so the PD mini is
      * never switched on beside another supply. */

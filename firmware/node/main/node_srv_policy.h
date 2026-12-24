@@ -123,6 +123,8 @@ typedef enum {
     NODE_SRV_ARM_NACK,     /**< not returned by a check: the IOmcu refused the
                                 arming frame or did not take it
                                 (node_srv_pol_arm_done(), node_srv_pol_refused()) */
+    NODE_SRV_ARM_NO_GRANT, /**< not returned by a check: a run's ARM without
+                                its grant (nsg_run_go()) */
 } node_srv_arm_why_t;
 
 /** @brief Why the screen's ON is refused; NODE_SRV_PW_OK takes it. */
@@ -135,6 +137,7 @@ typedef enum {
     NODE_SRV_PW_NO_SUPPLY,   /**< board 3: the SUPPLY page not enabled or the PD mini silent */
     NODE_SRV_PW_SUPPLY_UNSET, /**< board 3: SUPPLY's SET_MV or SET_MA is 0 */
     NODE_SRV_PW_ON_BUSY,     /**< another ON is on its way (nsp_post_on()) */
+    NODE_SRV_PW_GRANT,       /**< a central's ON past the standing grant's port or set points (nsg_on_ok()) */
 } node_srv_pw_why_t;
 
 /** @brief Events for the panel (RCNODE_SEV_* of RCNODE_T_SRV), collected until taken. @{ */
@@ -290,6 +293,13 @@ void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value);
  */
 node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
                                     uint16_t roles);
+
+/**
+ * @brief SAFE and the all-off writes, without a latch: a run whose grant
+ *        ended under it (nsg_take_off()).
+ * @param p The state.
+ */
+void node_srv_pol_off(node_srv_pol_t *p);
 
 /**
  * @brief The words for a frame's arm_why, for the node's console.

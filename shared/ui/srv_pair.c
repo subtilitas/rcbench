@@ -275,6 +275,7 @@ static ui_text_id_t arm_why_text(uint8_t why)
     case RCNODE_ARMWHY_BUSY:     return TX_PAIR_ERR_ARM_BUSY;
     case RCNODE_ARMWHY_WAIT:     return TX_PAIR_ERR_ARM_WAIT;
     case RCNODE_ARMWHY_NACK:     return TX_PAIR_ERR_ARM_NACK;
+    case RCNODE_ARMWHY_GRANT:    return TX_PAIR_ERR_ARM_GRANT;
     default:                     return TX_COUNT;
     }
 }

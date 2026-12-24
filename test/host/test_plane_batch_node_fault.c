@@ -206,7 +206,8 @@ TEST_CASE(accept_comes_first_as_its_own_step)
 }
 
 /* The page names the second hold only while the node asks for it: by the
- * node's flags, TEST's ARM by its own two. */
+ * node's flag for the hold here, and from an older node for TEST by its own
+ * two. */
 TEST_CASE(the_hold_on_the_node_shows_while_it_asks)
 {
     for (int test = 0; test < 2; ++test) {
@@ -218,7 +219,7 @@ TEST_CASE(the_hold_on_the_node_shows_while_it_asks)
         CHECK(servo_run_node_card());
         v.f.flags |= RCNODE_SF_RUN_FREE;
         push();
-        CHECK_EQ(servo_run_node_card(), test != 0);
+        CHECK(!servo_run_node_card());
         v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
         v.f.flags |= RCNODE_SF_BONDED | RCNODE_SF_APP_MODE;
         push();

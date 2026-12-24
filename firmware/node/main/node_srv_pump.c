@@ -12,8 +12,11 @@
 nspm_late_t nspm_late(const srv_ev_t *ev, const node_srv_mark_t *now)
 {
     switch (ev->kind) {
+    case EV_GRANT:      /* arms nothing and stands through a session's SAFE */
+        return ev->mark.stop != now->stop ? NSPM_STOPPED : NSPM_FRESH;
     case EV_ARM:
     case EV_RUN:
+    case EV_RUN_GO:
     case EV_ACCEPT:
     case EV_ASK_HOLD:
     case EV_PW_ON:
@@ -74,6 +77,11 @@ uint8_t nspm_drop(nsg_t *g, node_srv_pol_t *p, nsp_t *pw, const srv_ev_t *ev,
     if (ev->kind == EV_PW_ON || ev->kind == EV_PW_ON_BLE) {
         nsp_post_on(pw, ev->value,
                     why == NSPM_STOPPED ? NODE_SRV_PW_STOP : NODE_SRV_PW_OFF_OWED);
+        return 0u;
+    }
+    if (ev->kind == EV_GRANT) {
+        g->used = ev->go.run;               /* the hold before the STOP */
+        (void)nsg_end(g, NSG_END_STOP);
         return 0u;
     }
     if (ev->kind == EV_ARM || ev->kind == EV_ACCEPT) {

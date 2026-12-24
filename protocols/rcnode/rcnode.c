@@ -733,7 +733,7 @@ bool rcnode_ctl_for_role(uint8_t role, uint8_t op)
                || op == RCNODE_OP_SRV_SAFE || op == RCNODE_OP_SRV_PWREP
                || op == RCNODE_OP_SRV_POWER || op == RCNODE_OP_SRV_TUN
                || op == RCNODE_OP_SRV_ACCEPT || op == RCNODE_OP_SRV_THR
-               || op == RCNODE_OP_SRV_RUN
+               || op == RCNODE_OP_SRV_RUN || op == RCNODE_OP_SRV_GRANT
                || op == RCNODE_OP_SRV_SUB || op == RCNODE_OP_SRV_STALL
                || op == RCNODE_OP_SRV_TRIP
                || (op >= RCNODE_OP_SRV_WINREP && op <= RCNODE_OP_SRV_CMD);
@@ -798,6 +798,7 @@ rcnode_bond_t rcnode_srv_bond_class(uint8_t op, uint8_t arg)
     case RCNODE_OP_SRV_SUB:
     case RCNODE_OP_SRV_STALL:
     case RCNODE_OP_SRV_RUN:
+    case RCNODE_OP_SRV_GRANT:
         return RCNODE_BOND_PANEL;
     default:
         return RCNODE_BOND_NONE;

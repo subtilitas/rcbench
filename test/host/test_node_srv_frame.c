@@ -313,11 +313,13 @@ TEST_CASE(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag)
 static int s_run_begin, s_run_end;
 static uint16_t s_run_roles;
 static uint8_t s_run_addr[6];
-static void rec_run(bool begin, uint16_t roles, const uint8_t addr[6])
+static int s_run_go;
+static void rec_run(const rcnode_ctl_t *c, const uint8_t addr[6])
 {
-    s_run_begin += begin ? 1 : 0;
-    s_run_end += begin ? 0 : 1;
-    s_run_roles = roles;
+    s_run_go += c->op == RCNODE_OP_SRV_GRANT ? 1 : 0;
+    s_run_begin += c->run_on != 0u ? 1 : 0;
+    s_run_end += c->op == RCNODE_OP_SRV_RUN && c->run_on == 0u ? 1 : 0;
+    s_run_roles = c->arm;
     memcpy(s_run_addr, addr, sizeof s_run_addr);
 }
 
@@ -337,6 +339,11 @@ TEST_CASE(run_posts_its_begin_and_end_with_the_central)
     c.arm = 0u;
     CHECK(node_srv_frame_control(&c, NULL, &k));
     CHECK_EQ(s_run_end, 1);
+    const rcnode_ctl_t go = ctl(RCNODE_OP_SRV_GRANT, 0u, 0x0002u);
+    CHECK(node_srv_frame_control(&go, k_addr, &k));
+    CHECK_EQ(s_run_go, 1);
+    CHECK_EQ(memcmp(s_run_addr, k_addr, 6), 0);
+    CHECK(!node_srv_frame_control(&go, k_addr, &k_rec));
     CHECK(!node_srv_frame_control(&c, k_addr, &k_rec));
     node_srv_view_t v;
     view(&v, 4u);
@@ -354,9 +361,10 @@ TEST_CASE(arm_and_accept_carry_the_centrals_address_and_nothing_else_does)
     CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ARM));
     CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ACCEPT));
     CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_RUN));
+    CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_GRANT));
     for (unsigned op = 0u; op < 256u; ++op) {
         if (op != RCNODE_OP_SRV_ARM && op != RCNODE_OP_SRV_ACCEPT
-            && op != RCNODE_OP_SRV_RUN) {
+            && op != RCNODE_OP_SRV_RUN && op != RCNODE_OP_SRV_GRANT) {
             CHECK(!node_srv_frame_wants_addr((uint8_t)op));
         }
     }

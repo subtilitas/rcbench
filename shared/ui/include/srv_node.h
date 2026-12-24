@@ -352,6 +352,18 @@ typedef struct {
 /** @brief What an OFF goes to: a port's power or source each, and the rail. */
 #define SRV_OFF_TARGETS (2u * RCNODE_SRV_CH + 1u)
 
+/** @brief A grant goes again this long after the last one, ms. */
+#define SRV_GO_EVERY_MS 5000u
+
+/** @brief A run by a 2s hold on this panel, for RCNODE_OP_SRV_GRANT. */
+typedef struct {
+    uint16_t run;                  /**< its number; 0 none */
+    uint16_t roles;                /**< the ARM value */
+    uint16_t mv[RCNODE_GRANT_MVS]; /**< its set points, mV, 0 past the last */
+    uint8_t  port;                 /**< 1 to RCNODE_SRV_CH */
+    uint32_t word;                 /**< moves with every step the run makes */
+} srv_go_t;
+
 /** @brief The controller.  Its members are private but for the tests. */
 typedef struct {
     RNODE_CORE;              /**< the central and the link, first */
@@ -468,6 +480,12 @@ typedef struct {
     bool         run_scope;  /**< a run on a node port stands: every ARM goes
                                   as RCNODE_OP_SRV_RUN begin (srv_node_run_scope()) */
     bool         run_end_due; /**< RCNODE_OP_SRV_RUN end is owed */
+    srv_go_t     go;         /**< the 2s hold the run goes by (srv_node_run_go()) */
+    bool         go_due;     /**< RCNODE_OP_SRV_GRANT is owed */
+    bool         go_dead;    /**< a stop, the link's or the bond's end: never again */
+    uint32_t     go_ms;      /**< when it was sent last */
+    uint32_t     go_word;    /**< go.word then */
+    uint32_t     goes;       /**< RCNODE_OP_SRV_GRANT writes handed to the central */
     uint32_t     run_ends;   /**< SRV_RUN end writes handed to the central */
     bool         pw_want;    /**< the screen asks for RCNODE_T_SRV_PW */
     srv_wins_t   pw_st;      /**< RCNODE_OP_SRV_PWREP on this link */
@@ -670,6 +688,21 @@ srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms);
  * @param on The run stands.
  */
 void srv_node_run_scope(srv_node_t *c, bool on);
+
+/**
+ * @brief The run that a 2s hold on this panel started without the node's
+ *        card (RCNODE_SF_RUN_FREE).  A new number owes one
+ *        RCNODE_OP_SRV_GRANT, before every ARM, ON and set point owed; while
+ *        it stands the ARMs of srv_node_run_scope() go as
+ *        RCNODE_RUN_GRANTED with it.  The grant goes again SRV_GO_EVERY_MS
+ *        after the last one, once @p go's word has moved: a run that hangs
+ *        sends none, and the node ends it after 30s.  A stop, the link's end
+ *        and the bond's end end it here for good: no GRANT of that number
+ *        goes again, also not on the next link.
+ * @param c  The controller.
+ * @param go The run; run 0 for none.
+ */
+void srv_node_run_go(srv_node_t *c, const srv_go_t *go);
 
 /**
  * @brief The bench's one state's own card (bench_pair.h): SRV_ARM with
