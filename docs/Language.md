@@ -16,7 +16,7 @@ Tap SAVE to store the language in NVS (non-volatile storage).
 | labels, setting names and their help, alerts in the band, warning panels, refusal notes, the splash's details | the terms listed under [Terms that stay English](#terms-that-stay-english) |
 | the servo test's TXT (plain text) report, in the language selected when the run starts | the servo test's CSV (comma-separated values) file: its header and the words in its rows (`test`, `phase`, `mode`), so tools read every run alike |
 | the stick programmer's notes and refusals, and an ESC profile's family and manual steps where the profile gives them in German (`family_de`, `action_de`) | the ESC (electronic speed controller) profile names, items and values as given in the manuals |
-| | firmware parameter names and values, as shown in the corresponding configurators |
+| | firmware parameter names and values, as shown in the corresponding configurators; the switches and the direction of a YGE ESC are translated |
 | | the console log |
 
 Current limitations:
@@ -61,7 +61,9 @@ manual beside the bench.
   PAUSE, the control, stays English.
 - The screen titles: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BATTERY, BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
-  PANEL UPDATE, and SERVO's LIVE, SWEEP, TEST and LIMIT RUN. The run itself
+  PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
+  IOMCU, PLANE, KST, HITEC, and SERVO's LIVE, SWEEP, TEST, LIMIT RUN, RUDDER and
+  RUDDER AUTO. The run itself
   is the Endlagenlauf in German prose. The titles of the bus fault screen are translated:
   CAN BUS FAULT is CAN-BUS-FEHLER and LINK LOST is VERBINDUNG VERLOREN. A tile, a tab of LOGS' strip and the
   band of the screen it opens carry the same word. A note that names a screen names it by its
@@ -74,6 +76,13 @@ manual beside the bench.
 - The bench's state words, short enough for their place: SAFE and ARMED on
   the status band. ARM and DISARM are
   the buttons; SAFE and ARMED are the states.
+- SERVO NODE's tabs PASS, LOG, TEST and BUS, its sources PASS-THROUGH and
+  BENCH, its column heads CH, PORT, DIFF and FRAMES, VIN, GLITCHES, and the
+  rail's states and trip reasons as the IOmcu's registers name them (RUN,
+  RAMP, FAULT, CRIT S4). The other tabs and heads are German: KANÄLE,
+  VERSORGUNG, GRAFIK, QUELLE, VERPASST, ZUSTAND, SPANN.
+- YGE's parameter names, among them DIRECTION, F3C AUTOROTATION, KEEP MAH
+  and BEC UP TO 12V. Their values are German: EIN, AUS, NORMAL, UMGEKEHRT.
 - The field's own terms: Failsafe, Brown-out, Timing, Endpoint, Live,
   Online, Touch, Display, Pin, Slot, Slice, Pad, Resync, Bad tail, tx err,
   rx err, bus err, Frame, Upload, Build.
@@ -105,13 +114,13 @@ the counts.
 <!-- glossary -->
 | English | German | Meaning or use | Not |
 | --- | --- | --- | --- |
-| SAFE | SAFE | the bench state in which no output can move or drive | disarmed, entschärf… |
-| ARMED | ARMED | the bench state in which the outputs follow their set points | scharf… |
-| ARM, DISARM | ARM, DISARM | the two buttons and the commands on the wire | |
+| SAFE | SAFE | the bench state in which no output can move or drive | disarmed, entschärf…, Modul sicher |
+| ARMED | ARMED | the bench state in which the outputs follow their set points; to arm is "schaltet auf ARMED" | scharf…, schärf…, geschärft…, ungeschärft…, armt, armen |
+| ARM, DISARM | ARM, DISARM | the two buttons and the commands on the wire; the servo node's are ARM MODUL and SAFE MODUL | |
 | STOP | STOP | the control and its command | STOPP |
 | stop | Stopp | the event: a run or the outputs were stopped | |
-| STOP latched | STOP GESETZT | STOP acted and holds until it is reset | STOP held, STOP is held, STOP active, STOP is active, STOP gehalten, STOP ist gehalten, STOPP gehalten, STOPP am Panel gehalten, STOP am Panel gehalten, STOP gesperrt, STOP am Panel gesperrt, STOP aktiv, STOP ist aktiv, STOP eingerastet, STOP ist eingerastet, eingerastete… STOP, gehaltene… STOP |
-| reset a STOP | STOP LÖSEN | a 2s hold: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf |
+| STOP latched | STOP GESETZT | STOP acted and holds until it is reset; a refusal reads `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` | STOP held, STOP is held, STOP active, STOP is active, STOP gehalten, STOP ist gehalten, STOPP gehalten, STOPP am Panel gehalten, STOP am Panel gehalten, STOP gesperrt, STOP am Panel gesperrt, STOP aktiv, STOP ist aktiv, STOP eingerastet, STOP ist eingerastet, eingerastete… STOP, gehaltene… STOP, Stopp eingerastet, STOP rastet, Stopp rastet, verriegelte… STOP, STOP verriegelt, gehaltene… Stopp, eingerastete… Stopp |
+| reset a STOP | STOP LÖSEN | a 2s hold: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf, Zurücksetzen von STOP, STOP zurückgesetzt, Stopp aufheben, Stopp aufgehoben |
 | emergency stop | Not-Aus | the hardware button in the heartbeat wire | E-STOP, ESTOP, kill switch, Notstopp, Not-Stopp, Notaus |
 | hold, hold to … | halten, … halten | the 2s press; never a state | gedrückt halten, gedrückt gehalten |
 | HOLD 2s TO … | 2s HALTEN ZUM … | a hold button's label, with one verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` stands before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
@@ -151,9 +160,13 @@ the counts.
 | OPTIONS | OPTIONEN | a screen's own settings | |
 | defaults | Vorgaben | | |
 | GRAPH, plot, table | GRAFIK, Grafik, Tabelle | tabs and columns | GRAPH |
-| POWER, SOURCE | LEISTUNG, QUELLE | tabs and columns | POWER, SOURCE |
+| POWER, SOURCE | VERSORGUNG, QUELLE | SERVO NODE's tab for the ports' feed, and a channel's source; POWER in watts is LEISTUNG | POWER, SOURCE |
 | separator, row, column | Trennzeichen, Zeile, Spalte | | |
 | ON, OFF | EIN, AUS | | |
+| NORMAL, REVERSED | NORMAL, UMGEKEHRT | of a motor | REVERSED |
+| MISSED | VERPASST | pulses | MISSED |
+| VOLT | SPANN. | a column head | VOLT |
+| LINKED | VERBUNDEN | the servo node's view of the panel | LINKED |
 | FAULT | FEHLER | a state | |
 | refused | abgelehnt | | |
 | SILENT | KEIN SIGNAL | the RECEIVER's verdict | |
@@ -370,7 +383,7 @@ lines is left with conflict markers.
 python3 tools/render_ui.py --fit
 ```
 
-builds the renderer with `GFX_TEXT_TRACE`, draws all 1094 views in English and
+builds the renderer with `GFX_TEXT_TRACE`, draws all 1097 views in English and
 in German, and fails when a string in either language
 
 - is wider than the box `gfx_text_in()` was given,
@@ -423,7 +436,7 @@ pages, supply commands and board markings that share a word with a label.
 
 ## Adding a language
 
-A language is one more column in every entry of the table: 6,287 entries
+A language is one more column in every entry of the table: 6,320 entries
 with an ID and 141 options, 10 of them with an empty English.
 
 1. Add the column to every entry of `shared/text/include/ui_text.def`, and

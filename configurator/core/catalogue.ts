@@ -2407,7 +2407,7 @@ const safety: Catalogue['safety'] = [
   {
     text: t(
       '<b>STOP</b> switches the bench to SAFE and every output off, the PD mini output and the carrier\'s 5V for the programming ports included, and latches. A 2s hold on STOP resets it; ARM then takes its own 2s hold. A restart of the panel clears the latch. Leaving MOTOR & ESC or SERVO also switches to SAFE.',
-      '<b>STOP</b> schaltet auf SAFE und jeden Ausgang ab, auch PD mini und Programmier-5V des Carriers, und rastet ein. STOP 2s halten setzt zurück; ARM braucht danach sein eigenes 2s-Halten. Ein Panel-Neustart löst die Verriegelung. Verlassen von MOTOR & ESC oder SERVO schaltet ebenfalls auf SAFE.',
+      '<b>STOP</b> schaltet auf SAFE und jeden Ausgang ab, auch PD mini und Programmier-5V des Carriers. STOP bleibt gesetzt, bis du STOP 2s hältst; ARM braucht danach sein eigenes 2s-Halten. Auch ein Panel-Neustart löst STOP. Verlassen von MOTOR & ESC oder SERVO schaltet ebenfalls auf SAFE.',
     ),
     src: repo('docs/Stop.md', 20, 'OUTPUT ON, PROG 5V ON, a test or a limit run start are refused'),
   },

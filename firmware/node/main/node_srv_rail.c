@@ -142,7 +142,7 @@ int nsr_note(const node_srv_view_t *v)
 /** @brief The notes' words, English then German. */
 static const char *const k_note[NSR_N_COUNT][2] = {
     [NSR_N_NO_PANEL]     = { "NO PANEL", "KEIN PANEL" },
-    [NSR_N_STOP]         = { "STOP LATCHED", "STOP AKTIV" },
+    [NSR_N_STOP]         = { "STOP LATCHED", "STOP GESETZT" },
     [NSR_N_NO_IOMCU]     = { "NO IOMCU", "KEIN IOMCU" },
     [NSR_N_OFF_OWED]     = { "OUTPUTS GOING OFF", "AUSGÄNGE GEHEN AUS" },
     [NSR_N_NO_HEARTBEAT] = { "NO HEARTBEAT", "KEIN HEARTBEAT" },

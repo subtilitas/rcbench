@@ -181,7 +181,7 @@ static void tile_head(gfx_canvas_t *c, gfx_rect_t r, unsigned k)
     const uint8_t s = srvn_src(v, k);
     sn_text(c, gfx_rect_make(r.x + 40, r.y + 2, 60, 22),
             s == RCNODE_SSRC_PASS ? "PASS" : s == RCNODE_SSRC_BENCH ? "BENCH"
-            : s == RCNODE_SSRC_OFF ? "OFF" : "--", UI_FONT_LABEL,
+            : s == RCNODE_SSRC_OFF ? TR(OFF) : "--", UI_FONT_LABEL,
             s == RCNODE_SSRC_PASS ? UI_ACCENT : s == RCNODE_SSRC_BENCH ? UI_WARN
             : UI_TEXT_DIM, GFX_ALIGN_LEFT);
     const bool hi = win && (v->w.win.have_i & (1u << k)) != 0u;

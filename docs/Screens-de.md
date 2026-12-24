@@ -28,13 +28,13 @@ Der Arm-Chip nennt die Ausgänge, die beim Wechsel auf ARMED aktiv werden:
 | ARMED SERVO | die Ruder und ein pulsender PROG-PORT, aktiviert auf SERVO; kein Gas-Ausgang |
 | ARMED | alle zugeordneten Ausgänge, bei einem IOmcu älter als Protokoll 4.18 |
 | ARMED MOTOR + MODUL | die lokalen Ausgänge wie oben und die des Servomoduls: sein Rahmen meldet ARMED oder den Wechsel dorthin |
-| ARMED MODUL | nur die Ausgänge des Servomoduls: MODUL SCHARF, der lokale Prüfstand SAFE |
+| ARMED MODUL | nur die Ausgänge des Servomoduls: ARM MODUL, der lokale Prüfstand SAFE |
 | AM MODUL HALTEN (gelb) | noch keine: die Karte des Servomoduls wartet auf ihr 2s Halten |
-| MODUL WEG | statt STOP, wenn der eingerastete STOP ein Fehler des Servomoduls ist |
+| MODUL WEG | statt STOP, wenn der gesetzte STOP ein Fehler des Servomoduls ist |
 | MODUL SCHIENE EIN, MODUL PORT EIN (gelb) | der Prüfstand SAFE und Schiene oder nur ein Port des Servomoduls eingeschaltet |
 
 STOP wirkt auf jeder Seite. Ein Druck schaltet den Prüfstand auf SAFE und
-rastet wie ein Not-Aus-Taster ein. STOP zeigt dann `GESTOPPT` über
+bleibt gesetzt wie ein Not-Aus-Taster. STOP zeigt dann `GESTOPPT` über
 `2s HALTEN ZUM LÖSEN` in einem gelben Rahmen, der Arm-Chip zeigt STOP.
 ARM und jedes Einschalten werden abgelehnt.
 
@@ -145,14 +145,14 @@ Das Hilfefeld von FEHLER nennt jedes Bit, seinen Code und seine Bedeutung:
 
 | Code | Bit | Von diesem Release gesetzt |
 | --- | --- | --- |
-| 01 | LINK_SILENT | der IOmcu hat 200ms keine Anfrage empfangen; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM oder ARM + START auf SERVO, bis zum 2s-Halten von EIN einer Versorgung auf SUPPLY oder RECEIVER, bis zum Zurücksetzen von STOP oder bis zum nächsten Start des IOmcu |
+| 01 | LINK_SILENT | der IOmcu hat 200ms keine Anfrage empfangen; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM oder ARM + START auf SERVO, bis zum 2s-Halten von EIN einer Versorgung auf SUPPLY oder RECEIVER, bis zum Lösen von STOP oder bis zum nächsten Start des IOmcu |
 | 02 | OVERCURRENT | nie |
 | 04 | OVERTEMP | nie |
 | 08 | STALL | nie |
-| 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein eingerastetes STOP zeigt stattdessen STOP |
+| 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein gesetzter STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
 | 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben, oder sein letztes Speichern las sich 3-mal falsch zurück; Einstellungen laufen aus dem RAM |
-| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `IOMCU NEU GESTARTET (WATCHDOG)`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Zurücksetzen von STOP |
+| 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `IOMCU NEU GESTARTET (WATCHDOG)`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Lösen von STOP |
 
 Bei einem Bit, das dieses Release nicht setzt oder das dem Panel unbekannt
 ist, fordert das Hilfefeld dazu auf, beide Platinen mit demselben Release
@@ -185,13 +185,13 @@ standardmäßig AUS, und mit AUS zeigt das Band FEHLER 10.
   breiter: HWSTOP hat 6 Zeichen, `FEHLER 7F` 9. Weitere gleichzeitig
   gesetzte Bits stehen im Kasten von HWSTOP nach dessen zwei Absätzen und
   erscheinen wieder als FEHLER-Code, sobald HWSTOP verschwindet.
-- Der Chip hat das Rot des Badges eines eingerasteten STOP, seine Schrift
+- Der Chip hat das Rot des Badges eines gesetzten STOP, seine Schrift
   die dunkle Farbe der hellen Flächen.
 - Solange er steht, liest das Panel STATUS bei jeder 50ms-Abfrage statt
   alle 500ms. Er verschwindet mit dem ersten Band, das aus einem STATUS ohne
   das Bit gezeichnet wird, 80 bis etwa 180ms nachdem die Leitung schließt,
   ohne ARM.
-- Solange der eigene STOP des Panels eingerastet ist, während sein Lösen
+- Solange der eigene STOP des Panels gesetzt ist, während sein Lösen
   läuft und 1000ms danach lässt das Band Bit 10 weg, als HWSTOP und als
   FEHLER 10.
 
@@ -826,7 +826,7 @@ wartet.
   Danach wird die Seite darunter neu gezeichnet.
 - Ein Zustand, der ohne Druck eintrifft, etwa ARMED von einer anderen
   Seite, lässt die Taste einmal aufblitzen.
-- Das Halten zum Zurücksetzen von STOP blitzt ebenso, im gelben Rahmen von
+- Das Halten zum Lösen von STOP blitzt ebenso, im gelben Rahmen von
   STOP.
 - Die Bildrate auf dem Panel während des Aufblitzens ist nicht gemessen.
 
@@ -1244,11 +1244,11 @@ das Panel nennt, sind die, die das Modul nimmt.
 | `MODUL S3 MODUL S5` | zwei Ausgänge des Moduls; so viele wie passen, dann `+N` |
 | `GPIO 0 MODUL S3` in Warnfarbe | Gasausgänge auf beiden Platinen: ARM wird abgelehnt |
 
-ARM schaltet zuerst das Modul scharf, dann den IOmcu des Prüfstands, wie
+ARM schaltet zuerst das Modul auf ARMED, dann den IOmcu des Prüfstands, wie
 jeder Lauf mit dem Modul ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)):
 das Band zeigt `AM MODUL HALTEN`, bis die Karte des Moduls 2s auf seinem
 Bildschirm gehalten wurde, binnen 10s, dann `ARMED MOTOR + MODUL`. Das
-Modul ist nur für die Gasrolle scharf, der IOmcu des Prüfstands für seine
+Modul ist nur für die Gasrolle ARMED, der IOmcu des Prüfstands für seine
 Gasrolle wie in jedem Lauf von MOTOR & ESC. Schiene und Ports des Moduls
 schaltet ARM nicht. Der IOmcu des Moduls bildet die Drehzahl aus
 bidirektionalem DShot mit der Polzahl des Motors, wie der des Prüfstands:
@@ -1293,7 +1293,7 @@ den Lauf mit allen Ausgängen aus, auch denen des Moduls.
 Gas und BENCH-Page gehen nur über einen Link mit Bond; das Modul lehnt
 SRV_THR, SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der
 Bond, während der Lauf ARMED ist, ist das ein Fehler: ab diesem Durchlauf
-geht kein THROTTLE mehr, der STOP des Panels rastet ein, SRV_STOP geht
+geht kein THROTTLE mehr, der STOP des Panels wird gesetzt, SRV_STOP geht
 und alle Ausgänge werden ausgeschaltet; das Band zeigt `BOND ZUM
 SERVOMODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
 Die eigene Regel des Moduls schreibt 150ms nach dem letzten THROTTLE 0,
@@ -1356,7 +1356,7 @@ ausläuft. SAFE fordert 0% Gas an. Das Auslaufen der Luftschraube ist in
 den laufenden Messwertanzeigen sichtbar, nicht in der Grafik oder der
 CSV-Datei; diese schließt ebenfalls beim Wechsel auf SAFE.
 
-Der Wechsel auf ARMED löscht die Grafik. Das Lösen eines eingerasteten
+Der Wechsel auf ARMED löscht die Grafik. Das Lösen eines gesetzten
 STOP lässt den Prüfstand SAFE; die Kurve des gestoppten Laufs bleibt daher
 bis zum nächsten ARM erhalten. Jeder Wechsel auf ARMED beginnt eine
 CSV-Datei, die LOGS darstellen kann.
@@ -1737,7 +1737,7 @@ Die Stellen:
 | `PROG` | ein Sitzungsfehler eines Programmers |
 | `DIAL` | das M5Stack Dial bei ARMED verloren |
 | `NODE` | die Messwerte des Leistungsmoduls verloren |
-| `LINK` | der IOmcu lehnte den Wechsel auf ARMED oder das ARM eines scharfen Prüfstands ab, verstummte oder erschien unter einem scharfen Prüfstand; mit SETUP > PANEL > Hardware-STOP auf AUS auch der STOP-Taster am Prüfstand |
+| `LINK` | der IOmcu lehnte den Wechsel auf ARMED oder das ARM eines Prüfstands bei ARMED ab, verstummte oder erschien unter einem Prüfstand bei ARMED; mit SETUP > PANEL > Hardware-STOP auf AUS auch der STOP-Taster am Prüfstand |
 | `RENDER` | die Zeichenschleife des Panels stand 1000ms still, während ein Ausgang an war |
 
 - Die letzte Zeile des Laufs ist eine eigene Zeile: ihre Zeit, das
@@ -4394,7 +4394,7 @@ Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger
 skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
 ARM wirken. Es nimmt einen Druck nur bei SAFE und solange kein SERVO-Lauf die
 Rolle hält (`Ein SERVO-Lauf hält die Ausgänge. Erst beenden.`). Ein Halten
-endet, wenn der Finger den Platz verlässt, der Prüfstand scharf wird oder die
+endet, wenn der Finger den Platz verlässt, der Prüfstand auf ARMED schaltet oder die
 Durchleitung ausgeht. Ein Halten gehört dem Kontakt, der es begonnen hat: seine
 Bewegungen und sein Abheben erreichen es, was sonst offen oder gehalten ist,
 und ein zweiter Finger anderswo lässt es weiterlaufen, wie beim ARM-Halten von
@@ -4409,10 +4409,10 @@ Reihenfolge, die der IOmcu annimmt (zuerst die niedrigere Rate, wenn die Pulse
 länger werden, zuerst die Grenzen, wenn die Rate steigt). ARM gilt für die Standard-Ausgänge, welches Ziel
 SERVO auch hat: sein Pulsbereich und seine Geschwindigkeit gehen an die
 Oberflächen der Bank, und ein Programmierport als SERVO-Ziel bekommt nichts.
-Bevor der Prüfstand scharf wird, bekommt jede Oberfläche der Bank unter diesem
+Bevor der Prüfstand auf ARMED schaltet, bekommt jede Oberfläche der Bank unter diesem
 Bereich den Befehl auf ihre Mitte, so dass eine Oberfläche, die die Zuordnung
 auslässt, keinen Befehl aus der Zeit vor einem Neustart des Panels wieder
-aufnimmt; ein Kanal, den der Empfänger speist, nimmt davon nichts. Ein Schritt der Vorbereitung, der abgelehnt oder nicht beantwortet wird (kein Link, die Bildrate, der Pulsbereich, das Zentrieren), oder ein Stopp dazwischen setzt nichts scharf und lehnt das ARM unter seinem Stempel ab, mit dem Grund im Band (`Kein Link zum IOmcu: ARM abgelehnt.`, `Der IOmcu nahm keine Bildrate: ARM abgelehnt.`, `Der IOmcu nahm keinen Pulsbereich: ARM abgelehnt.`, `Der IOmcu zentrierte die Ausgänge nicht: ARM abgelehnt.`); der Bildschirm liest die Ablehnung und beendet das Eigentum. Die ARM-Nebenwirkungen des SERVO-Bildschirms (die Absicherung des
+aufnimmt; ein Kanal, den der Empfänger speist, nimmt davon nichts. Ein Schritt der Vorbereitung, der abgelehnt oder nicht beantwortet wird (kein Link, die Bildrate, der Pulsbereich, das Zentrieren), oder ein Stopp dazwischen schaltet nichts auf ARMED und lehnt das ARM unter seinem Stempel ab, mit dem Grund im Band (`Kein Link zum IOmcu: ARM abgelehnt.`, `Der IOmcu nahm keine Bildrate: ARM abgelehnt.`, `Der IOmcu nahm keinen Pulsbereich: ARM abgelehnt.`, `Der IOmcu zentrierte die Ausgänge nicht: ARM abgelehnt.`); der Bildschirm liest die Ablehnung und beendet das Eigentum. Die ARM-Nebenwirkungen des SERVO-Bildschirms (die Absicherung des
 Profils, die Ruhe nach einer Profiländerung) wirken nicht auf ein ARM von
 RECEIVER. ARM wartet, bis ein Lesen von RX_PASS zeigt, dass jeder MAP-Eintrag auf dem IOmcu der ist, den das Panel will (EIN wartet vor dem Freigeben auf dasselbe); weicht einer ab, etwa weil der IOmcu einen Map-Frame wegen eines ungültigen Eintrags ganz abgelehnt hat, wird ein Druck auf ARM abgelehnt und der erste abweichende Ausgang genannt (`GPIO 7: der IOmcu hat eine andere Zuordnung. ARM bis zur Übereinstimmung abgelehnt.`); die Steuerung prüft dasselbe dort, wo das ARM angewendet wird. Eine Änderung in OUTPUTS und eine vom IOmcu gemeldete Belegung (ein Ersatzboard, eine Wiederherstellung), die einen Ausgang ohne PWM eines Servos zurücklässt, nimmt seinen Eintrag aus der Zuordnung, speichert das und sagt es im Band (`OUT03 ist aus der Empfängerzuordnung: kein Servo-PWM mehr.`). Die Arming-Logik hält fest, wer den geltenden Arm verlangt hat (MOTOR, SERVO, RECEIVER); RECEIVER liest DISARM, ARMED und das Ende des eigenen Arms nur an einem Arm, den es besitzt, und ein DISARM von RECEIVER beendet keinen Arm, den ein anderer Bildschirm verlangt hat. Jedes eigene Ende von RECEIVER (OFF, Verlassen, ein verlorener Touch, die 3s Wartezeit, ein Stopp) hebt eine Zahl über jedes bis dahin gesendete ARM. Die Zahl wächst nur und ist kein Eintrag einer Warteschlange. Ein ARM auf oder unter ihr wird überall abgelehnt, wo es wartet, und ein geltender Arm auf oder unter ihr wird disarmed und hält den Heartbeat sofort zurück, wie jedes DISARM, sodass ein blockierender Austausch die Ausgänge nicht weiter treibt. Ein Arm, der vor dem Eintreffen abgebrochen wird, lehnt seinen Stempel ab, was das Eigentum beendet. Ein DISARM von RECEIVER gibt die Standard-Ausgänge allein durch das Disarm frei: es fordert keine Freigabe des SERVO-Ziels an, so dass ein dort gewählter Programmierport kein Schreiben von Mitte, Bereich oder Rate bekommt. Ein ARM-Befehl behält seinen Stempel über die 3s Wartezeit hinaus, bis
 der Prüfstand ihn annimmt oder ablehnt; eine späte Ablehnung beendet daher das
@@ -7541,7 +7541,7 @@ Panel berührt und der Prüfstand ruht.
   eingeschalteter Ausgang steht nie hinter einem gedimmten Bild.
 - FAULT 01, LINK_SILENT, allein zählt nicht. Der IOmcu meldet es nach
   einem Neustart des Panels, und es steht bis zum nächsten ARM, bis zum
-  2s-Halten von EIN einer Versorgung oder bis zum Zurücksetzen von STOP. Jedes
+  2s-Halten von EIN einer Versorgung oder bis zum Lösen von STOP. Jedes
   andere FAULT-Bit hält das Bild hell, mit oder ohne Bit 01. Der Chip
   FAULT im Band zeigt Bit 01 weiter, und das Popup des Screenshots wartet
   weiter darauf.
@@ -8361,7 +8361,7 @@ Servomodul EIN startet Bluetooth LE bis zum Neustart des Panels.
 | AUSWUCHTMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `VERBUNDEN, KEIN BERICHT`, `BERICHTET` | 1 bei AUS; 5 bei EIN |
 | DRUCKER | `NICHT GEBUNDEN`, im Leerlauf der Name des gebundenen Druckers, `SUCHE LÄUFT`, `VERBUNDEN`, die Phase einer Anfrage oder ihr Ergebnis ([WIRELESS: der Etikettendrucker](#wireless-der-etikettendrucker)) | 8 |
 | WINKELMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN WINKEL`, `VERBUNDEN, KEIN WINKEL`, `SENDET WINKEL` ([WIRELESS: das Winkelmodul](#wireless-das-winkelmodul)) | 1 bei AUS; 17 bei EIN |
-| SERVOMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: das Servomodul](#wireless-das-servomodul)) | 1 bei AUS; 12 bei EIN |
+| SERVOMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `GEBUNDEN: KEIN MODUL`, `VERBUNDEN, LIEST INFO`, `ROLLE r, PROTOKOLL p`, `PLATINE b: KEIN SERVO`, `VERBUNDEN, KEIN ZUSTAND`, `ARMED`, `SCHIENE EIN`, `PORTS EIN`, `VERBUNDEN`, `STANDALONE`, `PANEL WEG`, `STOP` ([WIRELESS: das Servomodul](#wireless-das-servomodul)) | 1 bei AUS; 12 bei EIN |
 | LEISTUNGSMODUL | `BLUETOOTH STARTET`, `KEIN BLUETOOTH AM C6`, `C6 AUSGEFALLEN: NEUSTART`, `BLUETOOTH AUS: C6-FEHLER`, `KEIN MODUL GEBUNDEN`, `SUCHE LÄUFT`, `VERBINDE`, `KEIN LEISTUNGSMODUL`, `VERBUNDEN, KEIN MESSWERT`, `ANDERES PROTOKOLL n`, `INA228-SETUP ABGELEHNT`, `KEIN INA228 AM MODUL`, `VERBUNDEN`, `300ms KEIN MESSWERT`, `MODUL VERLOREN` ([WIRELESS: das Leistungsmodul](#wireless-das-leistungsmodul)) | 2 bei AUS: Leistungsmodul und INA228-QUELLE; 5 bei EIN |
 
 ![WIRELESS auf dem DIAL-Eintrag](img/de/setup-wireless-dial.png)
@@ -8541,30 +8541,30 @@ Port-EIN ab
 
 | Zeile | Werte | Vorgabe | Wirkung |
 | --- | --- | --- | --- |
-| Servomodul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL LOST 300ms nach dem letzten KEEPALIVE |
+| Servomodul | EIN, AUS | AUS | die Verbindung zum gebundenen Modul; AUS beendet sie, und das Modul hält PANEL WEG 300ms nach dem letzten KEEPALIVE |
 | Modul suchen | `SUCHEN`, `SUCHE LÄUFT`, `n GEFUNDEN`, `KEINS GEFUNDEN`, `DURCH ARM BEENDET` | | Tippen öffnet SEARCH ([WIRELESS: SEARCH](#wireless-search)) und sucht 10s nach Modulen, die die Servorolle (Rolle 3) senden; abgelehnt bei ARMED oder solange das Modul einen Ausgang ein zeigt |
 | Gebundenes Modul | der Name des gebundenen Moduls, sonst seine Adresse, sonst `KEINS` | `KEINS` | Tippen öffnet SEARCH mit der Liste der letzten Suche, ohne Suche |
-| Modulverbindung | `LINKED, HB EIN`, `LINKED, ERST ARM`, `STANDALONE, HB AUS`, `PANEL LOST, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `LINKED, ERST ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
+| Modulverbindung | `VERBUNDEN, HB EIN`, `VERBUNDEN OHNE ARM`, `STANDALONE, HB AUS`, `PANEL WEG, HB AUS`, `STOP, HB AUS`, `--` | | die Sicht des Moduls auf das Panel und ob seine Heartbeat-Leitung läuft; `VERBUNDEN OHNE ARM`: das Modul nimmt die Verbindung erst mit einem auf seinem Bildschirm gehaltenen ARM an |
 | IOmcu-Board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `KEINER`, `IOMCU VERLOREN`, `--` | | der IOmcu hinter dem Modul: Board 4 (der rsn9-Träger) oder 3 (der Core2350B), und sein Link-Protokoll; `KEINER` vor seiner IDENTITY, `IOMCU VERLOREN` nach 1000ms ohne Antwort |
-| Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | das Schalten auf ARMED, wie das Modul es führt; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls auf ihr 2s-Halten wartet |
+| Modulzustand | `SAFE`, `AM MODUL HALTEN`, `ARM WARTET`, `ARM GESENDET`, `ARMED` | | das Schalten auf ARMED, wie das Modul es führt; `AM MODUL HALTEN`, solange die ARM-Karte des Moduls auf ihr 2s-Halten wartet |
 | Schiene | `AUS`, `SCHIENE STARTET`, `EIN 6.02V`, `AUSGELÖST 0x1000` | | die Servoschiene laut POWER, mit ihrer Spannung (Board 4 RAIL_V_MV, Board 3 der Ausgang des PD mini); AUSGELÖST mit dem Register TRIPPED von POWER |
 | Eingang | `14.95V`, `--` | | die Spannung, die die Schiene speist: Board 4 VIN, Board 3 der Eingang des PD mini |
 | Ports ein | `S1 S3`, `KEINE` | | die Ports, die POWER als ein liest, S1 bis S9 |
 | Fehler | `KEINE`, `0x0004` | | STATUS FAULTS des IOmcu |
-| Modul scharf | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls scharf und beendet damit ein gehaltenes STOP oder PANEL LOST. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVOMODUL NICHT BESTÄTIGT: ES BLEIBT SAFE`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH KEIN ZUSTAND VOM MODUL` ohne Frame in den letzten 500ms und mit `STOPP AM PANEL GEHALTEN`, solange der STOP des Panels steht |
-| Modul sicher | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
+| ARM Modul | `2s HALTEN: ARM`, `AM MODUL HALTEN` | | 2s Halten schreibt ARM an das Modul, das seine ARM-Karte öffnet ([Die ARM-Karte](Nodes-servo-de.md#die-arm-karte)); 2s Halten auf dem Bildschirm des Moduls binnen 10s schaltet seinen IOmcu nach den Regeln des Moduls auf ARMED und beendet damit einen gesetzten STOP oder PANEL WEG. Das Band liest `AM SERVOMODUL BESTÄTIGEN: 2s AUF SEINEM BILDSCHIRM HALTEN, BINNEN 10s`, und `ARM AM SERVOMODUL NICHT BESTÄTIGT: ES BLEIBT SAFE`, wenn die Karte ohne Halten schließt; gesperrt mit `NOCH KEIN ZUSTAND VOM MODUL` ohne Frame in den letzten 500ms und mit `STOP AM PANEL GESETZT`, solange der STOP des Panels gesetzt ist |
+| SAFE Modul | | | Tippen schreibt SAFE: ARM 0 sofort, kein Halten |
 
 Jede Live-Zeile liest `--` ohne Frame in den letzten 500ms. Das Wort des
 Eintrags in der linken Liste nennt zuerst, was ein ist: `ARMED` (oder
-`ARM WAIT`, `ARM WRITE`) in Rot, dann `AM SERVOMODUL BESTÄTIGEN`,
-`SCHIENE EIN` und `PORTS EIN` in Gelb, dann die Sicht des Moduls auf das Panel: `LINKED` in Grün,
-`STANDALONE`, `PANEL LOST` und `STOP` in Gelb. Die eigenen Wörter des
-Moduls bleiben englisch, wie auf seinem Bildschirm.
+`ARM WARTET`, `ARM GESENDET`) in Rot, dann `AM SERVOMODUL BESTÄTIGEN`,
+`SCHIENE EIN` und `PORTS EIN` in Gelb, dann die Sicht des Moduls auf das Panel: `VERBUNDEN` in Grün,
+`STANDALONE`, `PANEL WEG` und `STOP` in Gelb. Die Wörter sind die
+des Moduls auf seinem eigenen Bildschirm.
 
-![Dasselbe Modul bei SAFE, gezogen bis MODUL SCHARF und MODUL SICHER](img/de/setup-wireless-srv-arm.png)
+![Dasselbe Modul bei SAFE, gezogen bis ARM MODUL und SAFE MODUL](img/de/setup-wireless-srv-arm.png)
 
 Ein am Panel abgelehntes ARM sagt im Band warum: `KEIN ARM DES
-SERVOMODULS BEI GEHALTENEM STOPP: ERST DEN STOPP LÖSEN` oder `KEIN ARM
+SERVOMODULS BEI GESETZTEM STOP: ERST STOP LÖSEN` oder `KEIN ARM
 DES SERVOMODULS: KEIN AKTUELLER ZUSTAND VOM MODUL`. Ein Modul, das
 verloren geht, während es einen Ausgang ein zeigte (ARMED oder das
 Schalten dorthin, die Schiene ein oder im Start, ein Port ein), ist ein
@@ -8576,7 +8576,7 @@ AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS ablehnt
 und den Ausgang weiter ein zeigt, liest `SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE
 GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS 1000ms nicht annimmt,
 liest `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL
-STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS` oder nennt seine Ports, und Modul scharf zeigt `AUS NICHT
+STROMLOS MACHEN. PRÜFSTAND-AUSGÄNGE AUS` oder nennt seine Ports, und ARM Modul zeigt `AUS NICHT
 ANGENOMMEN: MODUL STROMLOS MACHEN`, bis es das AUS annimmt ([Ein AUS, das das
 Modul nicht annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt));
 das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
@@ -8789,7 +8789,7 @@ wie eine verlorene Verbindung:
 | Gerät | Während ein Lauf es nutzt |
 | --- | --- |
 | Dial | ein Dial in UP oder DEGRADED ist sofort verloren; bei ARMED ist das ein Fehler: SAFE, jeder Ausgang aus |
-| Leistungsmodul | die Messwerte enden; ein Lauf, der auf das Modul zählt (INA228-QUELLE NODE, ein Lauf, der BENCH liest), überbrückt den Ausfall bis 300ms und endet dann als Fehler, jeder Ausgang aus; ein Scharfschalten auf NODE wird abgelehnt, solange kein Messwert kommt |
+| Leistungsmodul | die Messwerte enden; ein Lauf, der auf das Modul zählt (INA228-QUELLE NODE, ein Lauf, der BENCH liest), überbrückt den Ausfall bis 300ms und endet dann als Fehler, jeder Ausgang aus; ein ARM auf NODE wird abgelehnt, solange kein Messwert kommt |
 | Auswuchtmodul | die Messwerte veralten; das Modul treibt keinen Ausgang, sonst geschieht nichts |
 | Drucker | abgelehnt, während eine Anfrage läuft; der Drucker treibt keinen Ausgang |
 
@@ -9343,11 +9343,11 @@ LINK des Bands), bietet der Bildschirm NEUVERBINDEN an:
   Finger und halte erneut.
 - Die Seite des Starttests bietet NEUVERBINDEN unter derselben Bedingung an.
   Ihre rechte Spalte behält die Zähler des Tests.
-- NEUVERBINDEN löscht nichts. Ein bestehender STOP bleibt, ebenso der
+- NEUVERBINDEN löscht nichts. Ein gesetzter STOP bleibt, ebenso der
   FEHLER-Chip. FEHLER 01 (`LINK_SILENT`: Der IOmcu hat 200ms keine Daten
   empfangen und selbst auf SAFE geschaltet) erlischt beim nächsten ARM,
   bei FAILSAFE LÖSEN, dem ersten der Schritte von ARM auf SERVO, beim
-  2s-Halten von EIN einer Versorgung oder beim Zurücksetzen von STOP. Nach
+  2s-Halten von EIN einer Versorgung oder beim Lösen von STOP. Nach
   NEUVERBINDEN zeigt das Band SAFE, LINK und BENCH, dazu STOP oder FEHLER 01,
   wo eines davon besteht.
 - Eine Bestätigung bei schweigender Verbindung beendet den Bildschirm für
@@ -9379,7 +9379,7 @@ Bei einem IOmcu mit dem generischen Image enthält die linke Spalte auch
 RBMOD-CARRIER: die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?` und
 ERNEUT FRAGEN, 408 x 56px, das die Frage über IOMCU öffnet
 ([Carrier: Die Frage](Carrier-de.md#die-frage)). ERNEUT FRAGEN ist grau,
-solange der Prüfstand nicht SAFE und untätig ist, ein STOP verriegelt ist oder
+solange der Prüfstand nicht SAFE und untätig ist, ein STOP gesetzt ist oder
 ein Alarm ansteht, mit dem Grund darunter, und solange das Panel die Teile
 des Carriers von selbst erkennt.
 
@@ -11074,8 +11074,8 @@ SERVOMODUL zeigt die Bindung des Moduls:
   Umschalter und LETZTER SCHREIBVORGANG.
 - S1 bis S9 stehen in 3 Reihen zu 3 Zellen, je 225 x 156px, 8px Abstand,
   ab x 324. Eine Zelle zeigt das Kästchen, den Namen des Ausgangs in
-  20 x 36, seinen GPIO, die Port-Spannung wie auf CHANNELS von SERVO NODE
-  (`EIN`, `AUS`, `KEIN SCHALT`, `BEC`, `CRIT 4.0A` mit der kritischen Grenze des Ports, oder `--` ohne Frame
+  20 x 36, seinen GPIO, die Port-Spannung wie auf KANÄLE von SERVO NODE
+  (`EIN`, `PORT AUS`, `KEIN SCHALT`, `BEC`, `KRIT 4.0A` mit der kritischen Grenze des Ports, oder `--` ohne Frame
   des Moduls in 500ms) und was ihn hält: den Namen eines anderen
   Protokolls, oder rot `PROG-PORT n` für einen Ausgang, den ein
   Programmier-Port des Moduls hält, gleich mit welcher Funktion.
@@ -11116,7 +11116,7 @@ solange:
 | ein Schreiben unterwegs ist | `WARTE: DER LETZTE SCHREIBVORGANG LÄUFT` |
 | ein anderes Protokoll den Ausgang hält | `S3: DSHOT300. WÄHLE DSHOT300 ZUM ABWÄHLEN` |
 | ein Programmierport den Ausgang hält und ein Protokoll gewählt ist | `S4: PROG-PORT 1. WÄHLE PROG-PORT ZUM ABWÄHLEN` |
-| die SOURCE des Ausgangs nicht BENCH ist, PASS-THROUGH also seinen Pin hält | `S5: QUELLE NICHT BENCH, IM SERVOMODUL BEI KANÄLE SETZEN` |
+| die QUELLE des Ausgangs nicht BENCH ist, PASS-THROUGH also seinen Pin hält | `S5: QUELLE NICHT BENCH, IM SERVOMODUL BEI KANÄLE SETZEN` |
 | `PROG-PORT` gewählt ist und jeder Programmierport einen Pin hat | `ALLE 4 PROG-PORTS HABEN EINEN PIN: EINEN ABWÄHLEN` |
 | der Task `rio` des Panels kein Schreiben nahm | `NICHT GESENDET: DAS PANEL NAHM KEINEN AUFTRAG` |
 | die gelesenen Seiten keine Bindung beschreiben | `KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES` |
@@ -11131,7 +11131,7 @@ Ablehnung mit Ursache nennt diese unter dem Protokoll, wie an der Bench:
 
 Endet ein Tunnel-Austausch des Schreibens unbeantwortet, nach 1000ms, mit
 dem Ende der Verbindung oder BUSY, ist das ein Fehler des Panels: sein
-STOP rastet ein, beide IOmcus gehen auf SAFE und jeder Ausgang schaltet ab
+STOP wird gesetzt, beide IOmcus gehen auf SAFE und jeder Ausgang schaltet ab
 ([Nodes-servo: Der Seitentunnel des Panels](Nodes-servo-de.md#der-seitentunnel-des-panels)).
 Ein Schreiben ohne Ergebnis nach 69000ms zeigt KEINE VERBINDUNG: 34
 Austausche (die 33 des Schreibens und das Lesen der Ursache) mit ihrer

@@ -280,7 +280,7 @@ Servo. AUCH AM MODUL HALTEN: Danach fragt das Modul auf seinem Bildschirm ARM F�
 EINEN LAUF, und vor den 2s dort bewegt sich nichts. Bei CENTER gelten ein Halten
 und eine solche Frage für alle Ports der Reihe.
 
-Das Panel richtet den Port nach dem Halten selbst ein: QUELLE PRÜFSTAND, einen
+Das Panel richtet den Port nach dem Halten selbst ein: QUELLE BENCH, einen
 Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
 Schiene, den Port. Nach dem Lauf, egal wie er endet, schaltet es Schiene und Port
 aus, liest beide als aus und gibt zurück, was der Port vorher hatte.

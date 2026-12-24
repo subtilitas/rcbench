@@ -17,7 +17,7 @@ Einstellungen im NVS (Non-Volatile Storage) ab.
 | Beschriftungen, Namen und Hilfetexte der Einstellungen, Alarme im Band, Warnfelder, Ablehnungshinweise, die Details des Splash | die Begriffe unter [Begriffe, die Englisch bleiben](#begriffe-die-englisch-bleiben) |
 | der TXT-Bericht (reiner Text) des Servotests, in der Sprache beim Start des Laufs | die CSV-Datei (Comma-Separated Values) des Servotests: Kopfzeile und die Wörter in ihren Zeilen (`test`, `phase`, `mode`), damit Werkzeuge jeden Lauf gleich lesen |
 | die Hinweise und Ablehnungen der Stick-Programmierung, und die Familie und die Handgriffe eines ESC-Profils, wo das Profil sie auf Deutsch nennt (`family_de`, `action_de`) | Namen, Punkte und Werte der Profile des ESC (Electronic Speed Controller), die aus den Anleitungen stammen |
-| | die Parameternamen des Programmers und ihre Werte, die der Firmware gehören, wie ihre Konfiguratoren sie zeigen |
+| | die Parameternamen des Programmers und ihre Werte, die der Firmware gehören, wie ihre Konfiguratoren sie zeigen; die Schalter und die Drehrichtung eines ESC von YGE sind übersetzt |
 | | das Konsolen-Log |
 
 Aktuelle Einschränkungen:
@@ -63,7 +63,9 @@ passen.
   Bedienung und heißt PAUSIERT; PAUSE, die Bedienung, bleibt Englisch.
 - Die Seitentitel: MOTOR & ESC, SERVO, SUPPLY, RECEIVER, LOGS, SETUP,
   BATTERY, BALANCE, OUTPUTS, SENSORS, SD CARD, WI-FI, FILES, UPDATES, UPDATE,
-  PANEL UPDATE, und LIVE, SWEEP, TEST und LIMIT RUN von SERVO. Der Lauf selbst
+  PANEL UPDATE, SERVO NODE, ABOUT, BACKUP, LAYOUT, SEARCH, SETUP CODE,
+  IOMCU, PLANE, KST, HITEC, und LIVE, SWEEP, TEST, LIMIT RUN und RUDDER
+  von SERVO; RUDDER AUTO heißt RUDER AUTO. Der Lauf selbst
   heißt im deutschen Fließtext Endlagenlauf. Die Titel der Busfehler-Seite sind übersetzt: CAN BUS FAULT
   heißt CAN-BUS-FEHLER und LINK LOST heißt VERBINDUNG VERLOREN. Eine Kachel, ein Tab des Streifens von LOGS und das Band des
   Bildschirms, den sie öffnet, tragen dasselbe Wort. Ein Hinweis, der eine
@@ -76,6 +78,14 @@ passen.
 - Die Zustandswörter des Prüfstands, kurz genug für ihren Platz: SAFE und
   ARMED im Statusband. ARM und DISARM sind
   die Tasten, SAFE und ARMED die Zustände.
+- Die Tabs PASS, LOG, TEST und BUS von SERVO NODE, seine Quellen
+  PASS-THROUGH und BENCH, die Spaltenköpfe CH, PORT, DIFF und FRAMES, VIN,
+  GLITCHES, und die Zustände und Auslösegründe der Schiene, wie die Register
+  des IOmcu sie nennen (RUN, RAMP, FAULT, CRIT S4). Die übrigen Tabs und
+  Köpfe sind deutsch: KANÄLE, VERSORGUNG, GRAFIK, QUELLE, VERPASST, ZUSTAND,
+  SPANN.
+- Die Parameternamen von YGE, darunter DIRECTION, F3C AUTOROTATION, KEEP MAH
+  und BEC UP TO 12V. Ihre Werte sind deutsch: EIN, AUS, NORMAL, UMGEKEHRT.
 - Die Begriffe des Fachs: Failsafe, Brown-out, Timing, Endpoint, Live,
   Online, Touch, Display, Pin, Slot, Slice, Pad, Resync, Bad tail, tx err,
   rx err, bus err, Frame, Upload, Build.
@@ -107,13 +117,13 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 <!-- glossary -->
 | Englisch | Deutsch | Bedeutung oder Gebrauch | Nicht |
 | --- | --- | --- | --- |
-| SAFE | SAFE | der Zustand des Prüfstands, in dem kein Ausgang bewegen oder antreiben kann | disarmed, entschärf… |
-| ARMED | ARMED | der Zustand des Prüfstands, in dem die Ausgänge ihren Sollwerten folgen | scharf… |
-| ARM, DISARM | ARM, DISARM | die beiden Tasten und die Befehle auf der Leitung | |
+| SAFE | SAFE | der Zustand des Prüfstands, in dem kein Ausgang bewegen oder antreiben kann | disarmed, entschärf…, Modul sicher |
+| ARMED | ARMED | der Zustand des Prüfstands, in dem die Ausgänge ihren Sollwerten folgen; die Handlung ist "schaltet auf ARMED" | scharf…, schärf…, geschärft…, ungeschärft…, armt, armen |
+| ARM, DISARM | ARM, DISARM | die beiden Tasten und die Befehle auf der Leitung; die des Servomoduls sind ARM MODUL und SAFE MODUL | |
 | STOP | STOP | die Taste und ihr Befehl | STOPP |
 | stop | Stopp | das Ereignis: ein Lauf oder die Ausgänge wurden gestoppt | |
-| STOP latched | STOP GESETZT | STOP hat gewirkt und bleibt, bis er gelöst wird | STOP held, STOP is held, STOP active, STOP is active, STOP gehalten, STOP ist gehalten, STOPP gehalten, STOPP am Panel gehalten, STOP am Panel gehalten, STOP gesperrt, STOP am Panel gesperrt, STOP aktiv, STOP ist aktiv, STOP eingerastet, STOP ist eingerastet, eingerastete… STOP, gehaltene… STOP |
-| reset a STOP | STOP LÖSEN | 2s halten: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf |
+| STOP latched | STOP GESETZT | STOP hat gewirkt und bleibt, bis er gelöst wird; eine Ablehnung lautet `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.` | STOP held, STOP is held, STOP active, STOP is active, STOP gehalten, STOP ist gehalten, STOPP gehalten, STOPP am Panel gehalten, STOP am Panel gehalten, STOP gesperrt, STOP am Panel gesperrt, STOP aktiv, STOP ist aktiv, STOP eingerastet, STOP ist eingerastet, eingerastete… STOP, gehaltene… STOP, Stopp eingerastet, STOP rastet, Stopp rastet, verriegelte… STOP, STOP verriegelt, gehaltene… Stopp, eingerastete… Stopp |
+| reset a STOP | STOP LÖSEN | 2s halten: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste | clear… STOP, clear… the STOP, clear… a STOP, clear… the latched STOP, clear… a latched STOP, STOP löschen, STOP gelöscht, löscht den STOP, löscht einen STOP, löscht STOP, STOP aufheben, STOP aufgehoben, hebt den STOP auf, Zurücksetzen von STOP, STOP zurückgesetzt, Stopp aufheben, Stopp aufgehoben |
 | emergency stop | Not-Aus | der Hardware-Taster in der Heartbeat-Leitung | E-STOP, ESTOP, kill switch, Notstopp, Not-Stopp, Notaus |
 | hold, hold to … | halten, … halten | der Druck über 2s; nie ein Zustand | gedrückt halten, gedrückt gehalten |
 | HOLD 2s TO … | 2s HALTEN ZUM … | die Beschriftung einer Halte-Taste, mit einem Verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` steht vor einer Wendung aus mehreren Wörtern (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`) | |
@@ -153,9 +163,13 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | OPTIONS | OPTIONEN | die eigenen Einstellungen einer Seite | |
 | defaults | Vorgaben | | |
 | GRAPH, plot, table | GRAFIK, Grafik, Tabelle | Reiter und Spalten | GRAPH |
-| POWER, SOURCE | LEISTUNG, QUELLE | Reiter und Spalten | POWER, SOURCE |
+| POWER, SOURCE | VERSORGUNG, QUELLE | der Reiter von SERVO NODE für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG | POWER, SOURCE |
 | separator, row, column | Trennzeichen, Zeile, Spalte | | |
 | ON, OFF | EIN, AUS | | |
+| NORMAL, REVERSED | NORMAL, UMGEKEHRT | eines Motors | REVERSED |
+| MISSED | VERPASST | Pulse | MISSED |
+| VOLT | SPANN. | ein Spaltenkopf | VOLT |
+| LINKED | VERBUNDEN | die Sicht des Servomoduls auf das Panel | LINKED |
 | FAULT | FEHLER | ein Zustand | |
 | refused | abgelehnt | | |
 | SILENT | KEIN SIGNAL | das Urteil des RECEIVER | |
@@ -386,7 +400,7 @@ Konfliktmarkierungen stehen.
 python3 tools/render_ui.py --fit
 ```
 
-baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 1094 Ansichten auf
+baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 1097 Ansichten auf
 Englisch und auf Deutsch und schlägt fehl, wenn ein Text in einer der beiden
 Sprachen
 
@@ -445,7 +459,7 @@ ein Wort mit einer Beschriftung der Oberfläche teilen.
 
 ## Eine Sprache hinzufügen
 
-Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.287
+Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.320
 Einträge mit ID und 141 Optionen, 10 davon mit leerem Englisch.
 
 1. Ergänze die Spalte in jedem Eintrag von `shared/text/include/ui_text.def`

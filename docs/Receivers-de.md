@@ -109,7 +109,7 @@ der erst nach einem Handshake sendet oder seltener als alle 600ms, kann
 verlassen werden, bevor er gefunden ist; ein von Hand gewählter Bus hat keine
 Zeit.
 
-Solange die Leitung offen ist, darf die Bench armen und ihre anderen Ausgänge
+Solange die Leitung offen ist, darf die Bench auf ARMED schalten und ihre anderen Ausgänge
 treiben. Nur die PWM des gehaltenen Ports ist blockiert. Ein STOP, eine
 Stopp-Flanke, ein verlorener Heartbeat und ein 200ms stiller Link parken die
 Leitung; das Zustandsfeld zeigt dann KEIN SIGNAL mit
