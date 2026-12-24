@@ -398,7 +398,8 @@ void servo_orig_read(servo_orig_list_t *l, const servo_orig_read_t *r)
     }
     if (servo_orig_conflict(l, NULL, NULL)) {
         for (unsigned i = 0u; i < l->n; ++i) {
-            if ((l->fits & (1u << i)) != 0u && whole(&l->rec[i], r->now)) {
+            if ((l->fits & (1u << i)) != 0u && l->rec[i].doubt == 0u
+                && whole(&l->rec[i], r->now)) {
                 l->alone = true;    /* the person told which one it is */
                 close_one(l, i, true);
                 l->fits = 0u;
