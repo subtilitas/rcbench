@@ -22,6 +22,9 @@ endpoints_next_t endpoints_next(bool owed, bool far_disarmed,
     if (!far_disarmed) {
         return ENDPOINTS_WAIT_DISARM;
     }
+    /* An edit stamped after now reads as long ago and is paid at once: the
+     * far end is disarmed, and the wait only gathers edits into one write.
+     * A later edit is owed again. */
     if ((uint32_t)(now_ms - edit_ms) < ENDPOINTS_SETTLE_MS) {
         return ENDPOINTS_WAIT_SETTLE;
     }

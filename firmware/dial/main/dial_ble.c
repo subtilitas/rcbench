@@ -39,6 +39,7 @@
 #include "devota.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "host/ble_hs.h"
@@ -407,10 +408,15 @@ void dial_ble_turned(uint32_t now_ms)
     }
 }
 
-void dial_ble_poll(uint32_t now_ms)
+void dial_ble_poll(void)
 {
+    /* The input task stamps a turn while the face task draws: the stamp
+     * first, then the clock, or a turn during the drawing reads as 49.7 days
+     * without one. */
+    const uint32_t turn_ms = (uint32_t)atomic_load(&s_last_turn);
+    const uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
     if (dial_ble_ready() && !atomic_load(&s_idle)
-        && now_ms - (uint32_t)atomic_load(&s_last_turn) >= DK_IDLE_MS) {
+        && now_ms - turn_ms >= DK_IDLE_MS) {
         atomic_store(&s_idle, true);
         ask_params(DK_LATENCY_IDLE);
     }

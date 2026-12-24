@@ -448,8 +448,9 @@ void panel_frame_loop(void)
                 servo_screen_sweep_held(pause_seq, kept_ms);
             }
             if (servo_link_take_sweep_start()) {
-                const uint32_t now = now_ms();
+                /* The control task's stamps first, then the clock. */
                 const servo_link_start_t st = servo_link_sweep_start();
+                const uint32_t now = now_ms();
                 servo_screen_sweep_started(st.start_seq, now - st.start_ms,
                                            st.from, now - st.frozen_ms);
             }

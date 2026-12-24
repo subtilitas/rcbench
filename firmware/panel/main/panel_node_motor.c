@@ -92,13 +92,15 @@ static atomic_bool s_nm_err_bond; /**< the last failure was the bond's */
 
 /**
  * @brief The node's BENCH page as `blec` last published it.
- * @param now   The clock.
+ * @param now   Receives the clock, read with the page: `blec` stamps it, and a
+ *              stamp after an earlier clock would read as 49.7 days old;
+ *              NULL for none.
  * @param regs  Receives it, LINK_BN_COUNT registers.
  * @param age   Receives its age.
  * @param pages Receives the pages taken, counted; NULL for none.
  * @return true with one.
  */
-static bool page_now(uint32_t now, uint16_t *regs, uint32_t *age,
+static bool page_now(uint32_t *now, uint16_t *regs, uint32_t *age,
                      uint32_t *pages)
 {
     taskENTER_CRITICAL(&s_mux);
@@ -106,8 +108,12 @@ static bool page_now(uint32_t now, uint16_t *regs, uint32_t *age,
     memcpy(regs, s_nm_regs, sizeof(s_nm_regs));
     const uint32_t at = s_nm_page_at;
     const uint32_t n = s_nm_pages;
+    const uint32_t t = now_ms();
     taskEXIT_CRITICAL(&s_mux);
-    *age = have ? (uint32_t)(now - at) : UINT32_MAX;
+    if (now != NULL) {
+        *now = t;
+    }
+    *age = have ? (uint32_t)(t - at) : UINT32_MAX;
     if (pages != NULL) {
         *pages = n;
     }
@@ -216,7 +222,7 @@ static void poles_sync(const rio_snap_t *snap, bool up, uint32_t now)
         }
     }
     atomic_store(&s_nm_poles_ok, nmot_poles_taken(&s_nm_poles, poles, gen)
-                                 && nmot_boot_fresh(&s_boot, now));
+                                 && nmot_boot_fresh(&s_boot, now_ms()));
 }
 
 /**
@@ -288,8 +294,9 @@ static void endpoints_sync(const rio_snap_t *snap, bool up, uint32_t now)
 void panel_node_motor_frame(const srv_view_t *v)
 {
     static rio_snap_t snap;     /* the frame task's only, off its stack */
-    const uint32_t now = now_ms();
     panel_rio_snapshot(&snap);
+    /* After the snapshot, which `rio` stamps. */
+    const uint32_t now = now_ms();
     bool known = false;
     const uint16_t mask = rio_snap_fresh(&snap, now)
                               ? nmot_node_mask(&snap, &known) : 0u;
@@ -317,7 +324,8 @@ void panel_node_motor_frame(const srv_view_t *v)
     uint16_t regs[LINK_BN_COUNT];
     uint32_t age = 0u;
     uint32_t pages = 0u;
-    const bool have = page_now(now, regs, &age, &pages);
+    uint32_t at_page = 0u;
+    const bool have = page_now(&at_page, regs, &age, &pages);
     const bool src = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE;
     const bool reading = have && src && age < NMOT_PAGE_STALE_MS
                          && nmot_ina228(regs[LINK_BN_FLAGS]);
@@ -327,7 +335,7 @@ void panel_node_motor_frame(const srv_view_t *v)
         /* The window number from the page's time on the panel's clock. */
         fed = pages;
         esc_stick_panel_meter(ESC_STICK_PANEL_NODE_CH,
-                              (uint16_t)((now - age) / ESC_STICK_PANEL_WINDOW_MS),
+                              (uint16_t)((at_page - age) / ESC_STICK_PANEL_WINDOW_MS),
                               (int32_t)regs[LINK_BN_CURRENT_CA] * 10,
                               reading);
     }
@@ -360,17 +368,17 @@ void panel_node_motor_blec(srv_thr_t *t, bool bonded, uint32_t now)
 
 /**
  * @brief The node INA228's clip bit as `blec` last published it.
- * @param now     The clock.
  * @param clipped Receives it.
  * @param age     Receives its age; UINT32_MAX without one.
  * @return true with one.
  */
-static bool clip_now(uint32_t now, bool *clipped, uint32_t *age)
+static bool clip_now(bool *clipped, uint32_t *age)
 {
     taskENTER_CRITICAL(&s_mux);
     const bool have = s_nm_clip_have;
     *clipped = s_nm_clip;
     const uint32_t at = s_nm_clip_at;
+    const uint32_t now = now_ms();   /* after the stamp, as page_now() */
     taskEXIT_CRITICAL(&s_mux);
     *age = have ? (uint32_t)(now - at) : UINT32_MAX;
     return have;
@@ -388,7 +396,6 @@ bool panel_node_motor_arm(uint32_t ask)
     if (target != NMOT_NODE && target != NMOT_BOTH) {
         return false;
     }
-    const uint32_t now = now_ms();
     nmot_in_t in = {
         .target = target,
         .bonded = atomic_load(&s_nm_bonded),
@@ -401,10 +408,10 @@ bool panel_node_motor_arm(uint32_t ask)
         .src_node = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE,
     };
     uint16_t regs[LINK_BN_COUNT];
-    in.have_page = page_now(now, regs, &in.page_age_ms, NULL);
+    in.have_page = page_now(NULL, regs, &in.page_age_ms, NULL);
     in.page_flags = in.have_page ? regs[LINK_BN_FLAGS] : 0u;
     bool clipped = false;
-    in.have_clip = clip_now(now, &clipped, &in.clip_age_ms);
+    in.have_clip = clip_now(&clipped, &in.clip_age_ms);
     const nmot_why_t why = nmot_ready(&in);
     if (why != NMOT_OK) {
         ESP_LOGW(TAG, "ARM refused: reason %d", (int)why);
@@ -420,7 +427,6 @@ bool panel_node_motor_arm(uint32_t ask)
 
 void panel_node_motor_service(void)
 {
-    const uint32_t now = now_ms();
     const bool node = atomic_load(&s_nm_target) == (unsigned)NMOT_NODE;
     atomic_store(&s_nm_want, node);
     const bool bonded = atomic_load(&s_nm_bonded);
@@ -434,7 +440,8 @@ void panel_node_motor_service(void)
     atomic_store(&s_nm_drives, drives);
     uint16_t regs[LINK_BN_COUNT];
     uint32_t age = 0u;
-    const bool have = page_now(now, regs, &age, NULL);
+    uint32_t now = 0u;
+    const bool have = page_now(&now, regs, &age, NULL);
     if (nmot_bond_step(&s_nm_bond, armed, bonded)) {
         ESP_LOGE(TAG, "the bond to the node ended: the run ends");
         atomic_store(&s_nm_err_bond, true);
@@ -454,13 +461,12 @@ void panel_node_motor_bench(bench_state_t *b)
     }
     uint16_t regs[LINK_BN_COUNT];
     uint32_t age = 0u;
-    const uint32_t now = now_ms();
-    const bool have = page_now(now, regs, &age, NULL);
+    const bool have = page_now(NULL, regs, &age, NULL);
     const bool src = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE;
     nmot_bench(b, have ? regs : NULL, age, src);
     bool clipped = false;
     uint32_t clip_age = 0u;
-    const bool clip = clip_now(now, &clipped, &clip_age);
+    const bool clip = clip_now(&clipped, &clip_age);
     nmot_clip(b, src, clip, clipped, clip_age);
 }
 

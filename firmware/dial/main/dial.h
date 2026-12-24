@@ -237,8 +237,8 @@ bool dial_ble_take(uint8_t *buf, size_t *len);
  *         DK_LATENCY_IDLE. @param now_ms the time */
 void dial_ble_turned(uint32_t now_ms);
 /** @brief Ask for DK_LATENCY_IDLE after DK_IDLE_MS without a turn; called
- *         by the face task. @param now_ms the time */
-void dial_ble_poll(uint32_t now_ms);
+ *         by the face task */
+void dial_ble_poll(void);
 /** @brief Forget the bound panel: clear NVS and the accept list, end the
  *         link, advertise to anyone. */
 void dial_ble_forget(void);
