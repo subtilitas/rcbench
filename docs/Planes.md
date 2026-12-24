@@ -354,9 +354,67 @@ Nothing starts, with the reason on the page:
 
 ### The end
 
+![The summary of a batch](img/plane-sum.png)
+
+SUMMARY shows the batch at a glance: the pairs left against right, then the single
+servos, two a line. The headline names the run and counts what passed, failed, was
+skipped and is open; green means every servo of the batch has its result. It says
+what was checked and is no word on whether the plane flies. The line under the rows
+names the next step: values to restore, a failed servo, one that binds, an open or a
+skipped one.
+
+| Run | Left and right | Difference |
+| --- | --- | --- |
+| RUDDER AUTO | the throws up and down, rudder left and right, in ° | of the throws |
+| LIMIT RUN | the ends, UP first; `1084-1937us` where the direction is not known | of the distances of the ends from the PULSE CENTER, up with up |
+| AUTOMATIC TEST | travel time, holding current and highest current | of each of the three |
+
+One figure has a verdict: a throw is red when it is more than the TOLERANCE of its
+[group](#angles-per-group) off the angle asked. The tolerance is the one the run was
+made with. No limit is set for the rest, so a difference is shown without color.
+
+A difference needs a finished run on both sides, of the servo and with the angles the
+plane has now. In place of a difference the row says why there is none:
+
+| Text | Meaning |
+| --- | --- |
+| AXIS / HINGE LINE | one throw is read about the [hinge line](#where-the-node-sits), the other about the axis of the node |
+| DIRECTION NOT KNOWN | LIMIT RUN: whether 1000us is up is known from a RUDDER AUTO, and one side had none |
+| TWO VOLTAGES | the two tests ran at different supply voltages |
+| REST HIGH, NO REST | one rest is over 200mA, or was not measured; the figure is that of all servos and is drawn faint |
+| OTHER SERVO, OLD ANGLES | the position has another servo, or the group other angles or another TOLERANCE, since that run |
+
+On the bench the current of AUTOMATIC TEST is that of all servos on the supply. The
+current at rest, measured before the run with the servos still, is subtracted: ABOVE
+REST. On a servo node the figure is the port's own, and nothing is subtracted. A node
+gives no travel time; the column shows `-`.
+
+![One pair of the summary](img/plane-sum-one.png)
+
+A row with its `>` opens the page of its servos: every figure, the angle asked and the
+tolerance, what the current is measured on, the reason of a failed run and what
+to do. REPEAT runs that servo again, OPEN THE RUN opens the run's CSV in
+[LOGS](Screens.md#logs). A repeat replaces the row; the file of the earlier run stays.
+
+A run that failed after a write leaves its values in the servo. The row keeps the two
+values before them, `VALUES BEFORE`, until one of these happens:
+
+- a later run of this position passes;
+- RESTORE on the KST or HITEC page writes them back, after the last failed run and
+  before the panel restarts;
+- a later run of the position reads these values in the servo.
+
+The programmers read no id from a servo. After a restart, or when another run failed in
+between, the row learns of a RESTORE with the next run of the position.
+
+SUMMARY in BATCH shows the last batch again, and [LOGS](Screens.md#logs) under PLANES
+any batch. There it reads only, and says when a later batch exists. It is drawn from the
+batch's file: a plane changed since shows its batch as it was, with `THE PLANE WAS
+CHANGED SINCE` and the rows that no longer hold drawn faint.
+
 ![The list at the end](img/plane-batch-end.png)
 
-The list names each position with its result and its throws, its ends or its
+LIST names each position with its result and its throws, its ends or its
 reason. REPEAT runs one servo again. While a position is open, the page counts
 the open ones in amber: RUN is for one of them, CONTINUE for the next one.
 
@@ -372,6 +430,21 @@ WITHOUT IT or BACK. After LEAVE WITHOUT IT the result stays with the plane in th
 panel, and SAVE on the drawing writes both files. A restart loses it. When the
 card holds another plane of this name, nothing is written before HOLD 2s:
 OVERWRITE.
+
+`batch_NNN.csv` is format 2; the panel reads format 1 as well, whose rows have no
+travel time, no holding current and no current beside the ends. The line `plane` holds
+the type, the wiring and the counts of the plane,
+`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 2 has:
+
+| Column | Value |
+| --- | --- |
+| `line_deg` | the hinge line off the node's axis, °; empty for an angle about the axis |
+| `travel_ms`, `hold_ma` | AUTOMATIC TEST: travel time and holding current |
+| `free_1000us_ma`, `free_2000us_ma` | the current beside each end, the surface free |
+| `way_1000us` | what 1000us gives, `up` or `down`; on a rudder `up` is left; empty when not known |
+| `current_of` | `rail` for all servos, `port` for the port of a servo node |
+| `supply_v` | the supply voltage of the run |
+| `restore_1`, `restore_2` | the two values before a failed run that wrote; empty with nothing to restore |
 
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to

@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- PLANE: a batch ends on SUMMARY, left against right with the differences: throws, ends, or travel time
+  and currents. A row opens both servos in full, with REPEAT and the run's file
+  ([The end](docs/Planes.md#the-end)). A throw off by more than the group's TOLERANCE is red.
+- LOGS: the tab PLANES lists the planes and their batches. OPEN shows a batch's summary.
+- `batch_NNN.csv` is format 2, with the plane it ran on, the travel time, the currents and the values to
+  restore after a failed run. The panel reads format 1 as well.
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).

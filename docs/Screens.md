@@ -4297,9 +4297,10 @@ plot views, dialogs, boxes, keyboards, the text viewer and editor hide
 it and accept no tab presses. Their home tag first moves up a level.
 
 The file list has four layout areas. At the top, the shared strip opens
-[Files](#files). The header, body y 52 to 100, contains ROOT, USER and
-BENCH (110 x 40px each), folder and card names, and PREV/NEXT (140 x 48px)
-when the folder spans pages.
+[Files](#files). The header, body y 52 to 100, contains ROOT, USER,
+BENCH and PLANES (81 x 40px each), folder and card names, and PREV/NEXT
+(140 x 48px) when the folder spans pages. In a plane's folder UP (72 x 48px)
+stands before the folder's name.
 
 The 1008px list shows five 44px rows at 48px pitch. Each row responds across
 its full 48px height. It shows name, modification date and right-aligned
@@ -4879,9 +4880,9 @@ on the list, and the footer says
 
 ![The ROOT tab with the runs of an older firmware](img/logs-root.png)
 
-Three header tabs choose the folder: ROOT for the card root, USER for
-User log folder (default `USER/LOGS`), and BENCH for Auto log folder
-(default `BENCH/LOGS`). Tapping a tab loads its first page. Tabs work
+Four header tabs choose the folder: ROOT for the card root, USER for
+User log folder (default `USER/LOGS`), BENCH for Auto log folder
+(default `BENCH/LOGS`), and PLANES for the [planes](Planes.md). Tapping a tab loads its first page. Tabs work
 without a card: the selection changes, the box shows
 `No card. Insert one and tap RESCAN.` with the tab's explanation, and the
 panel checks for a card again as RESCAN does. A present card that cannot
@@ -4896,6 +4897,15 @@ its reason and accepted names: `No .csv files in BENCH/LOGS.`, or
 `AUTO LOGS OFF on SD CARD.` when disabled. The DELETE dialog hides these
 tabs. An opened file remains associated with its original tab and folder
 in import and plot views, regardless of later tab selection.
+
+![A plane's batches](img/logs-batches.png)
+
+PLANES lists one folder a plane, `Planes/<plane>`. OPEN enters it, with its
+batches on top, the latest first. OPEN on `batch_NNN.csv` shows that batch's
+[summary](Planes.md#the-end) on the PLANE screen, OPEN on `plane.csv` the plane;
+both need the bench SAFE. When PLANE holds another plane with unsaved changes, it
+asks first. UP, the home tag or another tab leave the folder. DELETE removes a
+batch's file and is not offered for `plane.csv` or a folder.
 
 LOGS loads 48 entries per page from a folder of up to 999 runs. Numbered
 runs and reports come first, highest number first, followed by external
@@ -5316,7 +5326,7 @@ above the row of buttons, using the 12 x 24 font.
 | INFO | shows the entry's name, folder, kind, size or entry count, time and rule |
 | OPEN | enters a folder, opens a recognised log CSV in LOGS, or opens another file in the text viewer, subject to the limits below |
 
-A CSV listed by LOGS in one of its three folders (ROOT, USER, BENCH)
+A CSV listed by LOGS in one of the folders of ROOT, USER and BENCH
 opens on that folder's [Logs](#logs) tab: a run file the bench wrote in
 the plot, any other CSV in the import view. A CSV in any other folder,
 a servo's folder or one made with NEW, opens in LOGS, read from that
