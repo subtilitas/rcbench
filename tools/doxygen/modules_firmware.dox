@@ -64,7 +64,7 @@
  *
  * Entry points: \ref firmware/node/main/node_main.c "node_main.c".
  *
- * Uses: \ref firmware/devota, \ref firmware/nodecore, \ref protocols/bleota, \ref protocols/dialknob, \ref protocols/rcnode, \ref shared/bench, \ref shared/dial, \ref shared/gfx, \ref shared/ledstrip, \ref shared/link, \ref shared/mstime, \ref shared/ncore, \ref shared/outputs, \ref shared/safety, \ref shared/sense, \ref shared/theme, \ref shared/touch, \ref shared/vibe.
+ * Uses: \ref firmware/devota, \ref firmware/nodecore, \ref protocols/bleota, \ref protocols/dialknob, \ref protocols/rcnode, \ref shared/bench, \ref shared/dial, \ref shared/gfx, \ref shared/ledstrip, \ref shared/link, \ref shared/mstime, \ref shared/ncore, \ref shared/outputs, \ref shared/safety, \ref shared/sense, \ref shared/text, \ref shared/theme, \ref shared/touch, \ref shared/vibe.
  *
  * Used by: no other module of this reference.
  */

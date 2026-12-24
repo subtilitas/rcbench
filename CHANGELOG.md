@@ -10,6 +10,11 @@ history is in git.
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
 - Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the
   PD mini or of PROG 5V still counts, one rule for both, under the host suite `test_cmd_judge`.
+- German: the servo node's boot splash names its role `SERVOMODUL`.
+- Developers: the words on the nodes' own screens are the entries of one table,
+  `shared/text/include/node_text.def`. `tools/texts.py` finds, shows and checks them, and marks a
+  text without German `EN only`; `tools/check_literals.py` fails on a pair of English and German
+  outside the text tables ([The tables](docs/Language.md#the-tables)).
 - Developers: a module's `CMakeLists.txt` names the modules it includes and no other;
   `tools/check_cmake_edges.py --check` holds it in CI.
 - Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of
@@ -211,11 +216,14 @@ history is in git.
   the receiver buses, the balance node, the five node images, the C6 image and the board
   numbers as they are. The help's menu page says when RECEIVER and BALANCE lose SIMULATED.
 - `hardware/mechanical/models/`: the Waveshare ESP32-S3-Touch-LCD-1.69 (`pcb/`), its case in
-  two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with 2 clips for control surfaces 2 to
-  5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`,
-  142.7 x 153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed
-  or measured. The board has no firmware image and no node role; the configurator, the
-  web flasher and the inlay creator do not list it. The README of the models states the charger of its
+  two halves for a cell 702030, 47.1 x 39.1 x 19.8mm, with 2 clips for control surfaces 2 to
+  5mm and 5 to 9mm thick, a plug for the lead's slot and a second back without the slot,
+  `lcd169_case_back_closed`, its calibration plate `lcd169_cal_plate`,
+  142.7 x 152.0 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). The rim runs on
+  from the glass's curved edge and ends in a dust lip that touches the glass; the bottom's edge
+  is rounded 5.0mm. The front, the back with the slot and the clips are printed and fit;
+  the back without the slot and the plate are not printed in this shape. No force is measured.
+  The inlay creator does not list the board. The README of the models states the charger of its
   schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
 - Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
   55.4 x 24.0 x 17.2mm, for control surfaces 5 to 9mm thick instead of 2 to 6mm;

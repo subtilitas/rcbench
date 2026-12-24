@@ -46,6 +46,7 @@ the project's notice.
 | the display node's graph model: windows, columns, axes, PEAK, run clock, Wh and Ah, under the host suite | `firmware/node/main/node_graph.c` |
 | the display node's 8 TMP1075 temperature sensors and their codec, under the host suite | `firmware/node/main/node_temp.c`, `shared/sense/tmp1075.c` |
 | the display node's splash and SETUP, the I2C SCAN, under the host suite | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
+| the words on the nodes' own screens, under the host suite | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
 | the node's own settings (NAME, INA228 ADDRESS, SHUNT) and RCNODE_T_CONFIG, the rules under the host suite | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | the panel's side of the node's own settings, under the host suite | `shared/ui/node_cfg_link.c` |
 | the display node's display and touch | `firmware/nodecore/lcd/nc_lcd.c` and `ili9341.c` (through `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |

@@ -51,6 +51,7 @@ SOURCES = [
     "firmware/node/main/node_rface.c",
     "firmware/node/main/node_aface.c",
     "firmware/node/main/node_setup.c",
+    "firmware/node/main/node_text.c",
     "firmware/node/main/node_scan.c",
     "firmware/node/main/node_vmodel.c",
     "shared/dial/nui_frame.c",

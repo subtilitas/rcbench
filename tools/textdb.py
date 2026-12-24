@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """The one reader of the texts that stand in English and German.
 
-`read_table()` reads the text table, shared/text/include/ui_text.def.
+`read_table()` reads the text table, shared/text/include/ui_text.def, and
+with its path the nodes' table beside it, node_text.def.
 `read_all()` reads the table and every other place that holds an English
 and a German text side by side (KINDS):
 
 - table: shared/text/include/ui_text.def;
-- node: the C sources of firmware/ and shared/: the items of an array of
-  `const char *` whose last dimension is 2, and `de ? "..." : "..."`;
+- node: shared/text/include/node_text.def, the words on the nodes' own
+  screens;
+- code: the C sources of firmware/ and shared/: the items of an array of
+  `const char *` whose last dimension is 2, and `de ? "..." : "..."`.  No
+  text belongs there (tools/check_literals.py);
 - profile: the ESC (electronic speed controller) profiles of
   shared/esc/profiles/: a string `x` beside a string `x_de`;
 - configurator, flasher, viewer, inlay: the sources of the web pages, as
@@ -43,14 +47,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TABLE_PATH = "shared/text/include/ui_text.def"
 TABLE = ROOT / TABLE_PATH
+NODE_TABLE_PATH = "shared/text/include/node_text.def"
+NODE_TABLE = ROOT / NODE_TABLE_PATH
 GLOSSARY_PATH = "shared/text/glossary.tsv"
 GLOSSARY = ROOT / GLOSSARY_PATH
 
 # The kinds of place, in the order a reader looks for a text.
-KINDS = ("table", "node", "profile", "configurator", "flasher", "viewer",
-         "inlay")
+KINDS = ("table", "node", "code", "profile", "configurator", "flasher",
+         "viewer", "inlay")
 
-# The entry macros of the table that have an ID, and the arguments before
+# The entry macros of the tables that have an ID, and the arguments before
 # the English: the ID, and for UI_TEXT the cells.
 ENTRY_MACROS = {
     "UI_TEXT": 2,
@@ -60,6 +66,9 @@ ENTRY_MACROS = {
     "UI_SERVO_TEXT": 1,
     "UI_WEB_TEXT": 1,
     "UI_DIAL_TEXT": 1,
+    "UI_NODE_TEXT": 1,
+    "UI_NODE_SRV_TEXT": 1,
+    "UI_NODE_NOTE": 1,
 }
 
 
@@ -91,9 +100,9 @@ class Text:
     def name(self) -> str:
         """What names the text in the whole tree.
 
-        The key for the table, `path:key` for every other place.
+        The key for a table's entry, `path:key` for every other place.
         """
-        return self.key if self.kind == "table" else f"{self.path}:{self.key}"
+        return self.key if self.macro else f"{self.path}:{self.key}"
 
 
 @dataclass(frozen=True)
@@ -323,7 +332,8 @@ def parse_table(src: str, path: str = TABLE_PATH) -> tuple[Text, ...]:
         if (macro, key) in seen:
             raise bad(f"{key} stands on line {seen[macro, key]} already")
         seen[macro, key] = cur.line(at)
-        out.append(Text("table", path, cur.line(at), key, joined(en),
+        out.append(Text("node" if path == NODE_TABLE_PATH else "table",
+                        path, cur.line(at), key, joined(en),
                         joined(de) if de else None, macro, cells, group,
                         tuple(en)))
     if group:
@@ -335,13 +345,14 @@ def read_table(path: Path | None = None) -> tuple[Text, ...]:
     """Reads the text table.
 
     Args:
-        path: The table; the repository's when None.
+        path: The table; the repository's ui_text.def when None.
 
     Returns:
         Its entries in order (parse_table()).
     """
     path = TABLE if path is None else path
-    return parse_table(path.read_text(encoding="utf-8"))
+    name = NODE_TABLE_PATH if path.name == NODE_TABLE.name else TABLE_PATH
+    return parse_table(path.read_text(encoding="utf-8"), name)
 
 
 # ------------------------------------------------------- the other places
@@ -363,7 +374,7 @@ def c_pairs(path: str, src: str) -> list[Text]:
     out = []
 
     def add(at: int, key: str, en: list[str], de: list[str]) -> None:
-        out.append(Text("node", path, cur.line(at), key, joined(en),
+        out.append(Text("code", path, cur.line(at), key, joined(en),
                         joined(de), en_src=tuple(en)))
 
     for i, tok in enumerate(toks):
@@ -597,12 +608,13 @@ def read_all(root: Path | None = None) -> list[Text]:
         root: The tree's root; the repository when None.
 
     Returns:
-        The table's entries, then those of every other place in the order
-        of KINDS.
+        The entries of ui_text.def and of node_text.def, then those of
+        every other place in the order of KINDS.
     """
     root = root or ROOT
     rest = sorted(read_places(root), key=lambda t: KINDS.index(t.kind))
-    return [*read_table(root / TABLE_PATH), *rest]
+    return [*read_table(root / TABLE_PATH),
+            *read_table(root / NODE_TABLE_PATH), *rest]
 
 
 # ------------------------------------------------------------ the glossary

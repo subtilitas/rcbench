@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "node_text.h"
 #include "ui_theme.h"
 
 /** @brief The keys' rows on the round glass: the field, 4 rows, the hint
@@ -37,7 +38,7 @@
 static const char *char_label(uint8_t lang, char ch, char buf[2])
 {
     if (ch == ' ') {
-        return lang == RCNODE_LANG_DE ? "LEER" : "SPACE";
+        return ns_text(lang, NS_TX_SPACE);
     }
     buf[0] = ch;
     buf[1] = '\0';

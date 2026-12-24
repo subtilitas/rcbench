@@ -13,6 +13,8 @@ import shutil
 import pytest
 
 import check_formats as cf
+import render_node
+import render_rnode
 from conftest import skip_or_fail
 
 DEF = """\
@@ -65,6 +67,29 @@ void face(int l, char *b, int n)
 }
 """
 
+NODE_DEF = """\
+UI_NODE_TEXT(NS_TX_PAGE, "PAGE %u", NULL)
+UI_NODE_TEXT(NS_TX_ONE, "%u ROW", "%u ZEILE")
+UI_NODE_TEXT(NS_TX_MANY, "%u ROWS", "%u ZEILEN")
+UI_NODE_SRV_TEXT(NSS_T_VIN, "VIN %s", NULL)
+"""
+
+NODE_C = """\
+#include <stdio.h>
+const char *ns_text(int lang, int id);
+const char *nss_text(int id, int lang);
+const char *nb_tx(int lang, int id);
+enum { NS_TX_PAGE, NS_TX_ONE, NS_TX_MANY, NSS_T_VIN, DIAL_PCT };
+void node(int l, char *b, unsigned n, const char *v)
+{
+    snprintf(b, 32, ns_text(l, NS_TX_PAGE), n);
+    snprintf(b, 32, ns_text(l, n == 1u ? NS_TX_ONE : NS_TX_MANY), n);
+    snprintf(b, 32, nss_text(NSS_T_VIN, l), v);
+    snprintf(b, 32, nb_tx(l, DIAL_PCT), (int)n);
+    snprintf(b, 32, "%s", ns_text(l, (int)n));
+}
+"""
+
 
 @pytest.fixture
 def tree(tmp_path, monkeypatch):
@@ -86,6 +111,15 @@ def tree(tmp_path, monkeypatch):
         path.write_text(REPORT_C % (macro, name[:-2], macro))
         lookups.append((path, macro))
     (shared / "dial" / "dial_scene.c").write_text(DIAL_C)
+    (shared / "text" / "include" / "node_text.def").write_text(NODE_DEF)
+    node = tmp_path / "firmware" / "node" / "main"
+    node.mkdir(parents=True)
+    (node / "node_a.c").write_text(NODE_C)
+    for tool in (render_node, render_rnode):
+        monkeypatch.setattr(tool, "SOURCES", ["firmware/node/main/node_a.c"])
+        monkeypatch.setattr(tool, "INCLUDES", [])
+    monkeypatch.setattr(cf, "NODE_DEF", shared / "text" / "include"
+                        / "node_text.def")
     monkeypatch.setattr(cf, "ROOT", tmp_path)
     monkeypatch.setattr(cf, "SHARED", shared)
     monkeypatch.setattr(cf, "PROTOCOLS", tmp_path / "protocols")
@@ -106,9 +140,9 @@ def swap(path, old, new):
 
 
 def test_formats_that_match_their_calls_pass(tree, capsys):
-    """The tree as written: 5 files, no warning."""
+    """The tree as written: 6 files, no warning."""
     assert cf.main() == 0
-    assert "5 files: every format matches its arguments" in \
+    assert "6 files: every format matches its arguments" in \
         capsys.readouterr().out
 
 
@@ -130,6 +164,13 @@ def test_the_english_column_is_read_with_adjacent_literals(tree):
      "servo_report.c"),
     ("text/include/ui_text.def", '"%d%%", "%d%%"', '"%u%%", "%u%%"',
      "dial_scene.c"),
+    ("text/include/node_text.def", '"PAGE %u"', '"PAGE %s"', "node_a.c"),
+    ("text/include/node_text.def", '"VIN %s"', '"VIN %u"', "node_a.c"),
+    ("text/include/node_text.def", '"%u ROWS"', '"ROWS OF %s"', "node_a.c"),
+    ("../firmware/node/main/node_a.c", "DIAL_PCT), (int)n", "DIAL_PCT)",
+     "node_a.c"),
+    ("../firmware/node/main/node_a.c", "NS_TX_PAGE), n", "l), n",
+     "node_a.c"),
     ("ui/screen.c", "TR(BF_LOST), n", "TR(BF_LOST), a", "screen.c"),
     ("servo/servo_limrun_report.c", "LS(STEP), n", "LS(STEP)",
      "servo_limrun_report.c"),

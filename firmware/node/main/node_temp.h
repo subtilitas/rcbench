@@ -69,10 +69,11 @@ uint8_t nt_addr(int tile);
 
 /**
  * @brief The tile's name as the graph screen writes it.
+ * @param lang RCNODE_LANG_*; another value is English.
  * @param tile 0 to NT_N - 1.
  * @return "IN+" and the like; "" out of range.
  */
-const char *nt_name(int tile);
+const char *nt_name(uint8_t lang, int tile);
 
 /**
  * @brief No sensor known, none read.
