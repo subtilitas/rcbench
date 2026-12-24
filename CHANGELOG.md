@@ -48,6 +48,18 @@ history is in git.
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
+- Safety: a hold on the wireless Dial that disarms MOTOR & ESC or SERVO could be lost, and the motor
+  or the servo ran on. It happened when a packet of the panel reached the Dial in the same moment: the
+  Dial took the link for lost for one message and dropped the hold. On older versions, hold the Dial
+  again or use STOP on the panel.
+- Dial: the link stays at its fast setting while the knob turns. A turn during a redraw could ask for
+  the slow one, which delays the panel's figures on the Dial by up to 195ms.
+- Wi-Fi: the session no longer closes as idle, or as joined without an address, when a request ends or
+  the network answers in the moment the panel checks its times.
+- MOTOR & ESC on a servo node, STOP's 2s hold and a servo node's channel command no longer take a
+  reading, a touch or a command for 49.7 days old when it comes in the moment its age is read.
+- Developers: `tools/check_stamps.py --check` fails on an age taken from another task's stamp in one
+  expression, and `mstime_since()` gives the time since a stamp, 0 for one that lies ahead.
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
 - IOmcu: a CONNECT of the KST or the HITEC programmer is refused while the IOmcu's firmware is

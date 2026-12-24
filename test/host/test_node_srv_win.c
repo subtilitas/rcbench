@@ -412,6 +412,12 @@ TEST_CASE(the_window_packet_holds_the_view)
     CHECK_EQ(rcnode_srv_src(p.src, 0u), RCNODE_SSRC_BENCH);
     CHECK_EQ(p.ka_ms, 0x2222u);
     CHECK_EQ(p.ka_age_ms, 30u);
+    /* A KAT stamped 1ms after the pump's clock is new, not 65,535ms old. */
+    rcnode_srv_win_t early;
+    memset(&early, 0, sizeof early);
+    nsw_fill_win(&v, &w, 999u, &early);
+    CHECK_EQ(early.ka_ms, 0x2222u);
+    CHECK_EQ(early.ka_age_ms, 0u);
     CHECK_EQ(p.op_seq, 1u);
     CHECK_EQ(p.op_why, RCNODE_SOY_HOLD);
     uint8_t b[RCNODE_SRV_WIN_LEN];
