@@ -26,7 +26,6 @@ flasher	DIAL	DIAL_ENTRY	the entry, the same in both languages
 flasher	WI-FI	LOG_WIFI	the tile, the same in both languages
 flasher	LINK	-	in LINK OK CAN 1Mbit/s, which the splash builds in English
 flasher	OK	-	in LINK OK CAN 1Mbit/s, which the splash builds in English
-flasher	NOT BOUND	-	a Dial that no panel gave a language shows English (docs/Dial.md)
 flasher	RUN	-	printed at the button SW201 of the rsn9 carrier
 flasher	RESET	-	printed at the board's button
 configurator	RESET	-	printed at the board's button
@@ -48,3 +47,6 @@ configurator	IMU	-	abbreviation: inertial measurement unit
 configurator	INA228	-	a chip
 configurator	INA3221	-	a chip
 configurator	AS5600	-	a chip
+configurator	1.69 NODE FIRMWARE	+UPD_WS169_HEAD	a row of the next release's panel
+configurator	BATTERY	+DIAL_N_TILE_BATT	a tile of the next release's 1.69 node
+configurator	AKKU	+DIAL_N_TILE_BATT	a tile of the next release's 1.69 node

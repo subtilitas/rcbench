@@ -3,7 +3,24 @@
 // at the tag v0.24.0, the release the flasher describes.
 
 export const EN = {
+  ANODE_ENTRY: 'ANGLE NODE',
+  BNODE_ENTRY: 'BALANCE NODE',
+  DIAL_NOT_BOUND: 'NOT BOUND',
+  NS_TX_POWER: 'POWER',
+  NS_TX_R_ANGLE: 'ANGLE',
+  PNODE_ENTRY: 'POWER NODE',
+  UPD_WIZ_N_C6: 'C6 RADIO',
 } as const;
 
 export const DE = {
+  ANODE_ENTRY: 'WINKELKNOTEN',
+  BNODE_ENTRY: 'AUSWUCHTKNOTEN',
+  DIAL_NOT_BOUND: 'OHNE PANEL',
+  NS_TX_POWER: 'LEISTUNG',
+  NS_TX_R_ANGLE: 'WINKEL',
+  PNODE_ENTRY: 'LEISTUNGSKNOTEN',
+  UPD_WIZ_N_C6: 'C6-FUNK',
 } as const;
+
+/** What a device shows that no panel has given a language yet. */
+export const FRESH = EN;

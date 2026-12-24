@@ -11,7 +11,7 @@
 // per function with a tick, no other, and applies the text rules of the data.
 
 import type { FunctionId, Text } from '../contract.ts';
-import { DE, EN } from './panel_words.ts';
+import { DE, EN, FRESH } from './panel_words.ts';
 
 function t(en: string, de: string): Text {
   return { en, de };
@@ -35,8 +35,8 @@ export const FUNCTION_HELP: Readonly<Partial<Record<FunctionId, Text>>> = Object
     'Erfasst den Winkel des Ruderhorns mit einem AS5600-Magnetsensor an der Abtriebswelle: 12 Bit Auflösung, 500 Messwerte pro Sekunde.',
   ),
   anglenode: t(
-    'Reads the angle of a control surface from an angle node over Bluetooth LE: a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69 in the ANGLE role, clamped flat to the surface. It sends the angles about its X and Y axes every 20ms, in 0.01° steps. With ANGLE SOURCE NODE the servo test, the LIMIT RUN, RUDDER, RUDDER AUTO and LIVE read it.',
-    'Liest den Winkel eines Ruders über Bluetooth LE von einem Winkelmodul: ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ESP32-S3-Touch-LCD-1.69 in der Rolle ANGLE, flach an das Ruder geklemmt. Es sendet die Winkel um seine X- und Y-Achse alle 20ms in Schritten von 0,01°. Mit ANGLE SOURCE NODE lesen es der Servotest, der LIMIT RUN, RUDDER, RUDDER AUTO und LIVE.',
+    `Reads the angle of a control surface from an angle node over Bluetooth LE: a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69 in the ${FRESH.NS_TX_R_ANGLE} role, clamped flat to the surface. It sends the angles about its X and Y axes every 20ms, in 0.01° steps. With ${EN.SVL_ANGLE_SOURCE} NODE the servo test, the LIMIT RUN, ${EN.SVH_RUDDER}, ${EN.SVH_RAUTO} and LIVE read it.`,
+    `Liest den Winkel eines Ruders über Bluetooth LE von einem Winkelmodul: ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ESP32-S3-Touch-LCD-1.69 in der Rolle ${FRESH.NS_TX_R_ANGLE}, flach an das Ruder geklemmt. Es sendet die Winkel um seine X- und Y-Achse alle 20ms in Schritten von 0,01°. Mit ${DE.SVL_ANGLE_SOURCE} NODE lesen es der Servotest, der LIMIT RUN, ${DE.SVH_RUDDER}, ${DE.SVH_RAUTO} und LIVE.`,
   ),
   servoprog: t(
     'Reads the 32 registers of a KST or Chaservo servo over its signal wire, displays their settings and writes changes back. The setup routes the servo signal to the programming port, GPIO 13.',
