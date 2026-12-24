@@ -76,12 +76,36 @@ typedef enum {
 #define OUTBIND_PINS  27u
 
 /**
+ * @brief What kind of thing holds a pin, beside its name
+ *        (outbind_pin_t.held_by).
+ *
+ * A board table states it.  For a board learned over the link it comes from
+ * the catalogue page's code, a link_pin_hold_t (outbind_learn_board()).  The
+ * screens give a kind its text in the language showing
+ * (outputs_holder_name()), in a switch without a default: -Wswitch names a
+ * kind added here and left out there.
+ */
+typedef enum {
+    OUTBIND_HOLD_NONE = 0,   /**< nothing: an output may have the pin      */
+    OUTBIND_HOLD_NAMED,      /**< a signal held_by names: "RX IN3"         */
+    OUTBIND_HOLD_HEARTBEAT,  /**< the safety line                          */
+    OUTBIND_HOLD_CAN,        /**< the link to the panel; held_by names the
+                                  signal, or "CAN" from the link           */
+    OUTBIND_HOLD_FLASH,      /**< the flash chip                           */
+    OUTBIND_HOLD_DEBUG,      /**< a debug connection                       */
+    OUTBIND_HOLD_SENSOR,     /**< the sensor bus                           */
+    OUTBIND_HOLD_IN_USE,     /**< held, and the link does not say by what  */
+} outbind_holder_t;
+
+/**
  * @brief One pin of a board's catalogue.
  */
 typedef struct {
     uint8_t     gpio;       /**< GPIO number                                */
     uint8_t     pad;        /**< the number printed on the board            */
     bool        reserved;   /**< the IOmcu refuses it                 */
+    uint8_t     holder;     /**< an outbind_holder_t: the kind of what has
+                                 it; OUTBIND_HOLD_NONE when it is free      */
     const char *held_by;    /**< what has it, or NULL when it is free       */
 } outbind_pin_t;
 

@@ -43,32 +43,32 @@
  * disagreeing costs a pin rather than the safety line.
  */
 static const outbind_pin_t k_pico_pins[PICO_PIN_COUNT] = {
-    {  0,  1, false, NULL },
-    {  1,  2, false, NULL },
-    {  2,  4, false, NULL },
-    {  3,  5, true,  "heartbeat" },
-    {  4,  6, false, NULL },
-    {  5,  7, false, NULL },
-    {  6,  9, false, NULL },
-    {  7, 10, false, NULL },
-    {  8, 11, true,  "CAN INT" },
-    {  9, 12, true,  "CAN CS" },
-    { 10, 14, true,  "CAN SCK" },
-    { 11, 15, true,  "CAN MOSI" },
-    { 12, 16, true,  "CAN MISO" },
-    { 13, 17, false, NULL },
-    { 14, 19, false, NULL },
-    { 15, 20, false, NULL },
-    { 16, 21, false, NULL },
-    { 17, 22, false, NULL },
-    { 18, 24, false, NULL },
-    { 19, 25, false, NULL },
-    { 20, 26, false, NULL },
-    { 21, 27, false, NULL },
-    { 22, 29, false, NULL },
-    { 26, 31, false, NULL },
-    { 27, 32, false, NULL },
-    { 28, 34, false, NULL },
+    {  0,  1, false, OUTBIND_HOLD_NONE, NULL },
+    {  1,  2, false, OUTBIND_HOLD_NONE, NULL },
+    {  2,  4, false, OUTBIND_HOLD_NONE, NULL },
+    {  3,  5, true,  OUTBIND_HOLD_HEARTBEAT, "heartbeat" },
+    {  4,  6, false, OUTBIND_HOLD_NONE, NULL },
+    {  5,  7, false, OUTBIND_HOLD_NONE, NULL },
+    {  6,  9, false, OUTBIND_HOLD_NONE, NULL },
+    {  7, 10, false, OUTBIND_HOLD_NONE, NULL },
+    {  8, 11, true,  OUTBIND_HOLD_CAN, "CAN INT" },
+    {  9, 12, true,  OUTBIND_HOLD_CAN, "CAN CS" },
+    { 10, 14, true,  OUTBIND_HOLD_CAN, "CAN SCK" },
+    { 11, 15, true,  OUTBIND_HOLD_CAN, "CAN MOSI" },
+    { 12, 16, true,  OUTBIND_HOLD_CAN, "CAN MISO" },
+    { 13, 17, false, OUTBIND_HOLD_NONE, NULL },
+    { 14, 19, false, OUTBIND_HOLD_NONE, NULL },
+    { 15, 20, false, OUTBIND_HOLD_NONE, NULL },
+    { 16, 21, false, OUTBIND_HOLD_NONE, NULL },
+    { 17, 22, false, OUTBIND_HOLD_NONE, NULL },
+    { 18, 24, false, OUTBIND_HOLD_NONE, NULL },
+    { 19, 25, false, OUTBIND_HOLD_NONE, NULL },
+    { 20, 26, false, OUTBIND_HOLD_NONE, NULL },
+    { 21, 27, false, OUTBIND_HOLD_NONE, NULL },
+    { 22, 29, false, OUTBIND_HOLD_NONE, NULL },
+    { 26, 31, false, OUTBIND_HOLD_NONE, NULL },
+    { 27, 32, false, OUTBIND_HOLD_NONE, NULL },
+    { 28, 34, false, OUTBIND_HOLD_NONE, NULL },
 };
 
 /**
@@ -202,8 +202,50 @@ uint8_t outbind_out_count(const outbind_roles_t *r)
 }
 
 /**
- * @brief The panel's words for what the wire can only number.  The panel
- *        shows them through ui_pin_holder(), in the language showing.
+ * @brief The kind of holder a catalogue page's code stands for.  A code this
+ *        build has no kind for is a pin in use.
+ *
+ * @param hold  The code from the page, any but LINK_PIN_FREE.
+ * @return      The kind.
+ */
+static outbind_holder_t hold_kind(uint8_t hold)
+{
+    switch (hold) {
+    case LINK_PIN_HEARTBEAT: return OUTBIND_HOLD_HEARTBEAT;
+    case LINK_PIN_CAN:       return OUTBIND_HOLD_CAN;
+    case LINK_PIN_FLASH:     return OUTBIND_HOLD_FLASH;
+    case LINK_PIN_DEBUG:     return OUTBIND_HOLD_DEBUG;
+    case LINK_PIN_SENSOR:    return OUTBIND_HOLD_SENSOR;
+    default:                 return OUTBIND_HOLD_IN_USE;
+    }
+}
+
+/**
+ * @brief The catalogue page's code for a held pin's kind of holder.  The
+ *        page has no name for a signal: a named one reads LINK_PIN_OTHER.
+ *
+ * @param holder  The kind.
+ * @return        The code, never LINK_PIN_FREE.
+ */
+static uint8_t hold_code(outbind_holder_t holder)
+{
+    switch (holder) {
+    case OUTBIND_HOLD_HEARTBEAT: return (uint8_t)LINK_PIN_HEARTBEAT;
+    case OUTBIND_HOLD_CAN:       return (uint8_t)LINK_PIN_CAN;
+    case OUTBIND_HOLD_FLASH:     return (uint8_t)LINK_PIN_FLASH;
+    case OUTBIND_HOLD_DEBUG:     return (uint8_t)LINK_PIN_DEBUG;
+    case OUTBIND_HOLD_SENSOR:    return (uint8_t)LINK_PIN_SENSOR;
+    case OUTBIND_HOLD_NONE:
+    case OUTBIND_HOLD_NAMED:
+    case OUTBIND_HOLD_IN_USE:
+        break;
+    }
+    return (uint8_t)LINK_PIN_OTHER;
+}
+
+/**
+ * @brief The words for what the wire can only number, for held_by.  The
+ *        screens show outputs_holder_name(), in the language showing.
  *
  * @param hold  A LINK_PIN_* value from the catalogue page.
  * @return      The word for @p hold, or "in use" for any other value.
@@ -241,12 +283,7 @@ void outbind_board_to_regs(const outbind_board_t *board, uint16_t *regs)
          */
         uint8_t hold = LINK_PIN_FREE;
         if (board->pins[i].reserved) {
-            hold = LINK_PIN_OTHER;
-            const char *why = board->pins[i].held_by;
-            if (why != NULL) {
-                if (strstr(why, "heart") != NULL) { hold = LINK_PIN_HEARTBEAT; }
-                else if (strstr(why, "CAN") != NULL) { hold = LINK_PIN_CAN; }
-            }
+            hold = hold_code((outbind_holder_t)board->pins[i].holder);
         }
         regs[i] = LINK_CAT_OF(board->pins[i].gpio, board->pins[i].pad, hold);
     }
@@ -303,6 +340,9 @@ bool outbind_learn_board(uint16_t id, const uint16_t *regs)
         s_learn.pins[i].gpio     = LINK_CAT_GPIO(regs[i]);
         s_learn.pins[i].pad      = LINK_CAT_PAD(regs[i]);
         s_learn.pins[i].reserved = (hold != LINK_PIN_FREE);
+        s_learn.pins[i].holder   = (uint8_t)((hold != LINK_PIN_FREE)
+                                         ? hold_kind(hold)
+                                         : OUTBIND_HOLD_NONE);
         s_learn.pins[i].held_by  = (hold != LINK_PIN_FREE)
                                          ? hold_name(hold) : NULL;
     }
