@@ -227,13 +227,13 @@ TEST_CASE(a_hinge_too_steep_keeps_the_hold_back)
             } else {
                 bp_ms(3000u);
                 CHECK(!pb_ready());
-                bool said = false;
+                bool named = false;
                 for (unsigned i = 0u; i < pb.rows; ++i) {
-                    said = said || (pb.row[i].bad
+                    named = named || (pb.row[i].bad
                                     && strcmp(pb.row[i].why,
                                               TR(RA_NODE_STEEP)) == 0);
                 }
-                CHECK(said);
+                CHECK(named);
                 bp_hold();
                 CHECK_EQ(pb.b.step, PLANE_STEP_READY);
                 bp_all_off("too steep");

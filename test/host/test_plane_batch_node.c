@@ -67,7 +67,7 @@ TEST_CASE(the_axis_is_found_on_a_node_port)
     CHECK(bn_go());
     for (unsigned n = 0u; n < 2u; ++n) {
         CHECK_EQ(pb.b.step, PLANE_STEP_READY);
-        const plane_key_t key = pb.b.key;
+        const plane_key_t at = pb.b.key;
         CHECK(bn_ready());
         CHECK_EQ(pb.set_axis, n);       /* the second starts on it */
         CHECK(bn_go());
@@ -75,7 +75,7 @@ TEST_CASE(the_axis_is_found_on_a_node_port)
             T_FAIL("servo %u: ended %u, code %d", n + 1u, pb.b.ended,
                    (int)pb_row_now()->code);
         }
-        CHECK_EQ(plane_ctl_plane()->pos[key].learned.axis, 1u);
+        CHECK_EQ(plane_ctl_plane()->pos[at].learned.axis, 1u);
         bn_all_off("after a run");
         bn_on();
     }

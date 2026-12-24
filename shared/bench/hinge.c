@@ -116,7 +116,7 @@ bool hinge_gravity(float ang_x, float ang_y, float g[3])
     const float sy = sinf(ang_y * r), cy = cosf(ang_y * r);
     /* gy / gz = tan X and -gx / gz = tan Y, times cos X cos Y; gz has the
      * sign both cosines have. */
-    float v[3] = { -sy * cx, sx * cy, cx * cy };
+    const float v[3] = { -sy * cx, sx * cy, cx * cy };
     const float n = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     if (!(n > 0.0f) || !(fabsf(v[2]) >= 0.05f * n)) {
         return false;
