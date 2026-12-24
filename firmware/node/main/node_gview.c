@@ -7,6 +7,7 @@
 #include "node_gview.h"
 
 #include "node_temp.h"
+#include "node_text.h"
 #include "node_ui.h"
 
 #include <inttypes.h>
@@ -390,7 +391,7 @@ static void draw_peak(gfx_canvas_t *c, const ngv_model_t *m)
         gfx_hline(c, x - 3 + r, y - 5 + r, 7 - 2 * r, C_TEXT);
     }
     char t[16];
-    (void)snprintf(t, sizeof t, "PEAK %dA", (int)div_round(m->peak_ma, 1000));
+    (void)snprintf(t, sizeof t, ns_text(m->lang, NS_TX_PEAK), (int)div_round(m->peak_ma, 1000));
     const int tw = gfx_text_width(&gfx_font_6x12, t, 1);
     int tx = x - tw + 6;
     tx = (int)clamp64(tx, NGV_GX + 46, NGV_GX + NGV_GW - 2 - tw);
@@ -446,10 +447,10 @@ static void draw_graph(gfx_canvas_t *c, const ngv_model_t *m)
  * @brief A temperature tile: its name and its reading on its heat colour,
  *        or "--" on the card colour without one.
  * @param c The canvas.  @param k The tile.  @param tp Its reading.
- * @param t Its text.
+ * @param t Its text.  @param lang RCNODE_LANG_*.
  */
 static void draw_tile(gfx_canvas_t *c, int k, const ngv_temp_t *tp,
-                      const char *t)
+                      const char *t, uint8_t lang)
 {
     const int x = NGV_TILE_X + k * NGV_TILE_P;
     if (tp->ok) {
@@ -459,7 +460,7 @@ static void draw_tile(gfx_canvas_t *c, int k, const ngv_temp_t *tp,
         gfx_draw_rect(c, x, NGV_TILE_Y, NGV_TILE_W, NGV_TILE_H, C_EDGE);
     }
     const gfx_color_t ink = tp->ok ? C_BG : C_DIM;
-    (void)gfx_text(c, x + 3, NGV_TILE_Y + 2, nt_name(k), &gfx_font_6x12, ink, 1);
+    (void)gfx_text(c, x + 3, NGV_TILE_Y + 2, nt_name(lang, k), &gfx_font_6x12, ink, 1);
     const gfx_font_t *f = ngv_tile_font(t);
     (void)gfx_text(c, x + 3, NGV_TILE_Y + 13 + (20 - f->height) / 2, t, f, ink, 1);
 }
@@ -582,7 +583,7 @@ int ngv_render(ngv_view_t *v, gfx_canvas_t *c, const ngv_model_t *m)
         const bool new_face = face != v->tile_face[k];
         v->tile_face[k] = face;
         if (changed(v->tile[k], sizeof v->tile[k], t) || new_face || all) {
-            draw_tile(c, k, tp, t);
+            draw_tile(c, k, tp, t, m->lang);
             tiles = true;
         }
     }
@@ -596,7 +597,7 @@ int ngv_render(ngv_view_t *v, gfx_canvas_t *c, const ngv_model_t *m)
     } else {
         (void)snprintf(mx, sizeof mx, "--");
     }
-    (void)snprintf(tot[2], sizeof tot[2], "MAX %s", mx);
+    (void)snprintf(tot[2], sizeof tot[2], ns_text(m->lang, NS_TX_MAX_TEMP), mx);
     bool tot_ch = all;
     for (int k = 0; k < 3; ++k) {
         tot_ch = changed(v->tot[k], sizeof v->tot[k], tot[k]) || tot_ch;

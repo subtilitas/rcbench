@@ -40,6 +40,13 @@ import textdb
 
 ROOT = Path(__file__).resolve().parent.parent
 DIAL_TEXT_C = "shared/dial/dial_text.c"
+# The source that reads the entries of a macro of the Dial or the nodes.
+READERS = {
+    "UI_DIAL_TEXT": DIAL_TEXT_C,
+    "UI_NODE_TEXT": "firmware/node/main/node_text.c",
+    "UI_NODE_SRV_TEXT": "firmware/node/main/node_srv_view.c",
+    "UI_NODE_NOTE": "firmware/node/main/node_srv_rail.c",
+}
 # The render tools of the Dial and the nodes.
 TOOLS = (render_dial, render_node, render_rnode)
 JOBS = max(1, min(12, (os.cpu_count() or 2) // 2))
@@ -171,7 +178,7 @@ def swapped(tool: ModuleType, text: textdb.Text, tmp: Path) -> Iterator[None]:
 
     Args:
         tool: The render tool.
-        text: The text; its source is one of the tool's, or the table.
+        text: The text; its source is one of the tool's, or a table.
         tmp: A folder for the altered source.
 
     Yields:
@@ -184,7 +191,7 @@ def swapped(tool: ModuleType, text: textdb.Text, tmp: Path) -> Iterator[None]:
     copy.write_text(altered((ROOT / text.path).read_text(encoding="utf-8"),
                             text), encoding="utf-8", newline="\n")
     try:
-        if text.kind == "table":
+        if text.macro:
             tool.INCLUDES = [str(folder), *includes]
         else:
             tool.SOURCES = [str(copy) if s == text.path else s
@@ -196,7 +203,7 @@ def swapped(tool: ModuleType, text: textdb.Text, tmp: Path) -> Iterator[None]:
 
 def tools_of(text: textdb.Text) -> list[ModuleType]:
     """The render tools of the Dial and the nodes that build a text in."""
-    source = DIAL_TEXT_C if text.macro == "UI_DIAL_TEXT" else text.path
+    source = READERS.get(text.macro, text.path)
     return [t for t in TOOLS if source in t.SOURCES]
 
 

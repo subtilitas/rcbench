@@ -194,7 +194,7 @@ TEST_CASE(the_splash_draws_whole_then_only_its_bar_and_names_the_role)
     CHECK_EQ(s_fb[(b.y + 3) * NSS_W + b.x + 3], face);
     /* The role and the button word, both languages. */
     CHECK_STR_EQ(nss_text(NSS_T_ROLE, RCNODE_LANG_EN), "SERVO NODE");
-    CHECK_STR_EQ(nss_text(NSS_T_ROLE, RCNODE_LANG_DE), "SERVO-MODUL");
+    CHECK_STR_EQ(nss_text(NSS_T_ROLE, RCNODE_LANG_DE), "SERVOMODUL");
     CHECK_STR_EQ(nss_text(NSS_T_MENU, RCNODE_LANG_DE), "MENÜ");
     CHECK_STR_EQ(nss_text(NSS_T_BACK, RCNODE_LANG_DE), "ZURÜCK");
     /* The splash ends: the overview draws whole. */

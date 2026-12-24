@@ -110,9 +110,6 @@ docs/StickProgramming.md	safe.en	1
 docs/StickProgramming.md	stop-reset.en	1
 docs/Stop-de.md	link.de	4
 docs/YgeProgramming-de.md	link.de	2
-firmware/node/main/node_srv_view.c	lost.de	3
-firmware/node/main/node_srv_view.c	servo-node.de	1
-firmware/node/main/node_srv_view.c	servo-node.en	1
 flasher/README.md	servo-node.en	1
 flasher/src/i18n.ts	node.de	7
 flasher/src/i18n.ts	power-source.de	6
@@ -143,6 +140,8 @@ inlay/src/state.ts	node.de	1
 protocols/la/README.md	servo-node.en	6
 protocols/passthru/README.md	servo-node.en	1
 protocols/rcnode/README.md	servo-node.en	2
+shared/text/include/node_text.def	lost.de	3
+shared/text/include/node_text.def	servo-node.en	1
 shared/text/include/ui_text.def	bench.de	1
 shared/text/include/ui_text.def	link.de	5
 shared/text/include/ui_text.def	lost.de	3

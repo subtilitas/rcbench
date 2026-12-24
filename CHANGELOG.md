@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- German: the servo node's boot splash names its role `SERVOMODUL`.
+- Developers: the words on the nodes' own screens are the entries of one table,
+  `shared/text/include/node_text.def`. `tools/texts.py` finds, shows and checks them, and marks a
+  text without German `EN only`; `tools/check_literals.py` fails on a pair of English and German
+  outside the text tables ([The tables](docs/Language.md#the-tables)).
 - Developers: a module's `CMakeLists.txt` names the modules it includes and no other;
   `tools/check_cmake_edges.py --check` holds it in CI.
 - Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of

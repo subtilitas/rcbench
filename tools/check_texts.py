@@ -5,7 +5,8 @@ shared/text/glossary.tsv names a word for each concept and the words that
 are not to be used for it.  This tool finds those forbidden words in
 
 - every text with an English and a German (tools/textdb.py): the text
-  table, the nodes' own texts, the ESC profiles and the web pages;
+  tables of the panel and of the nodes, the ESC profiles and the web
+  pages;
 - the prose of the Markdown pages tools/check_prose.py reads: docs/,
   help/content/, the READMEs.  Code, code spans, link targets and the
   glossary's own table are not prose.
@@ -150,6 +151,8 @@ def hits(text: str, terms: tuple[textdb.Term, ...], lang: str,
 
 def place_of(text: textdb.Text) -> str:
     """The place of PLACES a text is counted under."""
+    if text.kind == "code":
+        return "node"
     return text.kind if text.kind in PLACES else "web"
 
 

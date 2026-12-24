@@ -57,55 +57,6 @@ static const char k_kb[NS_KB_CHARS + 1] =
  *  -1 marks DEL, -2 CLR. */
 static const int8_t k_kp_grid[12] = { 1, 2, 3, -1, 4, 5, 6, -2, 7, 8, 9, 0 };
 
-/** @brief The texts, English then German, in ns_text_t order. */
-static const char *const k_text[NS_TX_COUNT][2] = {
-    { "POWER NODE",         "LEISTUNGSMODUL" },
-    { "FIRMWARE %u.%u.%u",  "FIRMWARE %u.%u.%u" },
-    { "JuWi made",          "JuWi made" },
-    { "SETUP",              "SETUP" },
-    { "NODE SETUP",         "MODUL-SETUP" },
-    { "NAME",               "NAME" },
-    { "I2C SCAN",           "I2C-SCAN" },
-    { "INA228 ADDRESS",     "INA228-ADRESSE" },
-    { "SHUNT",              "SHUNT" },
-    { "BACK",               "ZURÜCK" },
-    { "SAVE",               "SPEICHERN" },
-    { "AGAIN",              "ERNEUT" },
-    { "NONE",               "KEINER" },
-    { "TAP TO SCAN",        "ZUM SCANNEN TIPPEN" },
-    { "%u FOUND",           "%u GEFUNDEN" },
-    { "AUTO",               "AUTO" },
-    { "NO ADDRESS ANSWERS", "KEINE ADRESSE ANTWORTET" },
-    { "NO INA228 FOUND",    "KEIN INA228 GEFUNDEN" },
-    { "INA228",             "INA228" },
-    { "50-10000uΩ",         "50-10000uΩ" },
-    { "+%u",                "+%u" },
-    { "PAGE 1",             "SEITE 1" },
-    { "PAGE 2",             "SEITE 2" },
-    { "PAGE 3",             "SEITE 3" },
-    { "SCREEN",             "ANZEIGE" },
-    { "LIGHT",              "LICHT" },
-    { "VALUES",             "WERTE" },
-    { "GRAPH",              "GRAFIK" },
-    { "OFF",                "AUS" },
-    { "POWER",              "LEISTUNG" },
-    { "TEMPERATURE",        "TEMPERATUR" },
-    { "TMP1075",            "TMP1075" },
-    { "INA228 RANGE",       "INA228-MESSBEREICH" },
-    { "FINE",               "FINE" },
-    { "COARSE",             "COARSE" },
-    { "ANGLE NODE",         "WINKELMODUL" },
-    { "PAGE %u",            "SEITE %u" },
-};
-
-const char *ns_text(uint8_t lang, int t)
-{
-    if (t < 0 || t >= NS_TX_COUNT) {
-        return "";
-    }
-    return k_text[t][lang == RCNODE_LANG_DE ? 1 : 0];
-}
-
 void ns_init(ns_t *s, const nst_vals_t *vals, uint8_t lang,
              const uint8_t fw[4], uint32_t now_ms)
 {
@@ -509,7 +460,6 @@ const char *ns_kb_label(const ns_t *s, int key)
 {
     static char ch[2];
     const uint8_t lang = s != NULL ? s->lang : RCNODE_LANG_EN;
-    const bool de = lang == RCNODE_LANG_DE;
     if (key == NS_KB_DEL) {
         return "DEL";
     }
@@ -519,7 +469,7 @@ const char *ns_kb_label(const ns_t *s, int key)
         return ch;
     }
     switch (key) {
-    case NS_KB_SPACE:  return de ? "LEER" : "SPACE";
+    case NS_KB_SPACE:  return ns_text(lang, NS_TX_SPACE);
     case NS_KB_CLR:    return "CLR";
     case NS_KB_BACK:   return ns_text(lang, NS_TX_BACK);
     case NS_KB_PAGE:   return s != NULL && s->kpage != 0u ? "ABC" : "123";

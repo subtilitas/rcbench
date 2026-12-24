@@ -40,6 +40,31 @@ def test_a_word_of_one_file_fails_in_another():
     assert cl.find_literals("shared/ui/srvn_draw.c", '"OFF"') != []
 
 
+def test_a_word_of_the_nodes_fails_on_the_panel():
+    """The keyboards' DEL passes in every source of the nodes."""
+    assert cl.find_literals("firmware/node/main/node_setup.c", '"DEL"') == []
+    assert cl.find_literals(SCREEN, '"DEL"') != []
+
+
+@pytest.mark.parametrize("code, said", [
+    ('static const char *const k[1][2] = { { "On", "Ein" } };',
+     "a.c:1: 'On', 'Ein' is a pair outside"),
+    ('const char *f(int de) { return de ? "Ein" : "On"; }',
+     "a.c:1: 'On', 'Ein' is a pair outside"),
+])
+def test_a_pair_outside_the_tables_fails(tmp_path, monkeypatch, code, said):
+    """A private array and a choice by the language, in any C source."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    path = tmp_path / "firmware" / "node" / "main" / "a.c"
+    path.parent.mkdir(parents=True)
+    path.write_text(code + "\n", encoding="utf-8")
+    monkeypatch.setattr(cl, "ENGLISH", {})
+    monkeypatch.setattr(cl, "LITERAL_FILES", ())
+    assert [p for p in cl.check(tmp_path) if said in p]
+    path.write_text("int a;\n", encoding="utf-8")
+    assert cl.check(tmp_path) == []
+
+
 def test_the_tree_draws_every_word_from_the_table():
     """No hit in the tree, and every word of ENGLISH is drawn."""
     assert cl.check() == []

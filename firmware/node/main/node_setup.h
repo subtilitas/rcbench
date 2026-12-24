@@ -50,6 +50,7 @@
 #include "gfx.h"
 #include "node_scan.h"
 #include "node_store.h"
+#include "node_text.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -281,56 +282,6 @@ const char *ns_kb_label(const ns_t *s, int key);
  * @return The label; "" out of range.
  */
 const char *ns_kp_label(const ns_t *s, int key);
-
-/** @brief The texts the screens draw, by language. */
-typedef enum {
-    NS_TX_ROLE = 0,  /**< "POWER NODE" */
-    NS_TX_FW,        /**< "FIRMWARE %u.%u.%u" */
-    NS_TX_CREDIT,    /**< "JuWi made" */
-    NS_TX_SETUP,     /**< "SETUP" */
-    NS_TX_TITLE,     /**< "NODE SETUP" */
-    NS_TX_NAME,      /**< "NAME" */
-    NS_TX_SCAN,      /**< "I2C SCAN" */
-    NS_TX_ADDR,      /**< "INA228 ADDRESS" */
-    NS_TX_SHUNT,     /**< "SHUNT" */
-    NS_TX_BACK,      /**< "BACK" */
-    NS_TX_SAVE,      /**< "SAVE" */
-    NS_TX_AGAIN,     /**< "AGAIN" */
-    NS_TX_NONE,      /**< "NONE": no name */
-    NS_TX_TAP_SCAN,  /**< "TAP TO SCAN" */
-    NS_TX_FOUND,     /**< "%u FOUND" */
-    NS_TX_AUTO,      /**< "AUTO" */
-    NS_TX_NO_ANSWER, /**< "NO ADDRESS ANSWERS" */
-    NS_TX_NO_INA,    /**< "NO INA228 FOUND" */
-    NS_TX_LEGEND,    /**< "INA228" beside its colour */
-    NS_TX_RANGE,     /**< "50-10000uΩ" */
-    NS_TX_MORE,      /**< "+%u MORE" */
-    NS_TX_PAGE1,     /**< "PAGE 1" */
-    NS_TX_PAGE2,     /**< "PAGE 2" */
-    NS_TX_PAGE3,     /**< "PAGE 3" */
-    NS_TX_SCREEN,    /**< "SCREEN" */
-    NS_TX_LIGHT,     /**< "LIGHT" */
-    NS_TX_VALUES,    /**< "VALUES": SCREEN's values screen */
-    NS_TX_GRAPH,     /**< "GRAPH": SCREEN's graph screen */
-    NS_TX_OFF,       /**< "OFF": LIGHT off */
-    NS_TX_POWER,     /**< "POWER": LIGHT follows the power */
-    NS_TX_TEMP,      /**< "TEMPERATURE": LIGHT follows the temperature */
-    NS_TX_LEGEND_TMP,/**< "TMP1075" beside its colour */
-    NS_TX_INA_RANGE, /**< "INA228 RANGE" */
-    NS_TX_FINE,      /**< "FINE": ADCRANGE 1 */
-    NS_TX_COARSE,    /**< "COARSE": ADCRANGE 0 from 82uΩ */
-    NS_TX_ROLE_ANGLE,/**< "ANGLE NODE": the round node's ANGLE role */
-    NS_TX_PAGE_N,    /**< "PAGE %u": the round node's PAGE button */
-    NS_TX_COUNT
-} ns_text_t;
-
-/**
- * @brief A text in @p lang.
- * @param lang RCNODE_LANG_*; another value is English.
- * @param t    ns_text_t.
- * @return The text; "" out of range.
- */
-const char *ns_text(uint8_t lang, int t);
 
 /**
  * @brief A row's value as SETUP's list shows it: the name or NONE, the

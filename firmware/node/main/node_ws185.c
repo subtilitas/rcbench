@@ -53,6 +53,7 @@
 #include "gfx.h"
 #include "nc_lcd.h"
 #include "nc_power.h"
+#include "node_text.h"
 #include "st77916_init.h"
 #include "tca9554.h"
 #include "ui_theme.h"
@@ -219,11 +220,11 @@ static void compose(face_t *f, uint32_t now)
     ncore_latch_out_t p;
     node_ws185_pwr_view(&p);
     ncore_latch_text_t t;
-    const uint8_t lang = node_set_lang() == RCNODE_LANG_DE ? DK_LANG_DE
-                                                           : DK_LANG_EN;
-    /* POWER in both languages: LEISTUNG is longer than the large line. */
+    const uint8_t node_lang = node_set_lang();
+    const uint8_t lang = node_lang == RCNODE_LANG_DE ? DK_LANG_DE : DK_LANG_EN;
     const char *title = node_role->role == RCNODE_ROLE_ANGLE
-                            ? dial_text(lang, DIAL_B_ANGLE) : "POWER";
+                            ? dial_text(lang, DIAL_B_ANGLE)
+                            : ns_text(node_lang, NS_TX_BOOT_POWER);
     const char *line1 = node_ble_name();
     char ver[DK518_BOOT_TEXT_MAX + 1u];
     ver[0] = 'v';
