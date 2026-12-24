@@ -32,10 +32,6 @@ Aktuelle Einschränkungen:
   Öffnungs- oder Löschvorgang ersetzt oder leert sie.
 - Der Titel eines schon offenen Tastenfelds oder einer Auswahlliste bleibt
   in seiner Sprache, bis es sich schließt.
-- Die Stick-Engine meldet Ablehnungen auf Englisch. Die Seite sucht anhand
-  dieses englischen Textes die Übersetzung. Fehlt ein passender Eintrag,
-  erscheint die Ablehnung auf Englisch. `test_text` prüft, dass jede
-  Ablehnung der einkompilierten Profile einen deutschen Eintrag hat.
 
 ## Zahlen
 
