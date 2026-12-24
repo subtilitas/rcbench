@@ -306,12 +306,12 @@ static plane_file_res_t with_cell(int cell, const char *to)
     row_full();
     const size_t n = plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text));
     CHECK(n > 0u);
-    char *row = strstr(g_text, "\naileron_l1,");
+    const char *row = strstr(g_text, "\naileron_l1,");
     char *sum = strstr(g_text, "checksum,");
     REQUIRE_ALLOC(row);
     REQUIRE_ALLOC(sum);
     *sum = '\0';
-    char *at = row + 1;
+    const char *at = row + 1;
     for (int i = 0; i < cell; ++i) {
         at = strchr(at, ',') + 1;
     }
@@ -411,8 +411,9 @@ TEST_CASE(the_rows_are_each_there_once)
     static char t[2u * sizeof(g_text)];
     row_full();
     CHECK(plane_batch_format(&g_p, &g_d, g_text, sizeof(g_text)) > 0u);
-    char *sum = strstr(g_text, "checksum,"), *end = strstr(g_text, "end\n");
-    char *row = strstr(g_text, "aileron_l1,");
+    char *sum = strstr(g_text, "checksum,");
+    const char *end = strstr(g_text, "end\n");
+    const char *row = strstr(g_text, "aileron_l1,");
     REQUIRE_ALLOC(sum);
     REQUIRE_ALLOC(end);
     REQUIRE_ALLOC(row);
