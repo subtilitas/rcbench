@@ -25,6 +25,7 @@
 #include "coproc_update_screen.h"
 #include "display.h"
 #include "flash_gate.h"
+#include "fw_cu.h"
 #include "fw_install.h"
 #include "fw_ota.h"
 #include "fw_version.h"
@@ -91,44 +92,10 @@ static ui_screen_id_t s_update_back = SCREEN_SETUP;
 
 /* The IOmcu images this panel carries: panel_cu_images.h. */
 
-/** @brief Control task: the image the IOmcu that answered last is offered;
- *         its length is 0 while that IOmcu reports a board this panel
- *         carries no image for. */
-static fw_coproc_image_t s_cu_img;
-
-/**
- * @brief Steps run back to back in one pass of the control task while an
- *        update sends: a block is 9 exchanges, and the pass's own work and
- *        its 5ms delay come between two slices.
- */
-#define CU_SLICE_MS 20u
-
-/** @brief What the IOmcu's update is doing; control task only. */
-typedef enum {
-    CU_IDLE = 0,
-    CU_CHECKING,    /* does it run the carried build: link_uph_check()   */
-    CU_OFFERED,     /* it does not; UPDATES' IOmcu step waits for START  */
-    CU_DECLINED,    /* skipped or left, until the panel restarts         */
-    CU_UPDATING,    /* link_uph_update(): the link is the update's       */
-    CU_CONFIRMING,  /* an image found on trial is bought                 */
-} cu_state_t;
-
-/** @brief Control task only. */
-static link_uph_t s_cu;
-static cu_state_t s_cu_state;  /**< The state of the IOmcu's update. */
-static cu_version_t s_cu_running;  /**< The version the IOmcu runs. */
-static bool       s_cu_missed;     /**< the update's last exchange went unanswered */
-static bool       s_cu_took_down;  /**< the update has taken the link down */
-/** @brief STARTs the control task has taken. */
-static uint32_t   s_cu_starts_taken;
-/**
- * @brief A decline (SKIP THIS STEP, or the home tag that left UPDATES)
- *        holds for the version it was given for, until the panel
- *        restarts.
- */
-static bool         s_cu_declined;
-/** @brief The version the decline was given for. */
-static cu_version_t s_cu_declined_for;
+/** @brief Control task: the update, the offer and the switch (fw_cu.h). */
+static fw_cu_t s_cu;
+/** @brief Control task: the update's last exchange went unanswered. */
+static bool    s_cu_missed;
 /**
  * @brief Render side -> control task: STARTs given by UPDATES' holds, and
  *        the offer UPDATES showed that was declined (its offer_gen; 0
@@ -144,60 +111,23 @@ static atomic_uint s_cu_start_gen;
  * @brief The offer that was declined, its offer_gen; 0 for none.
  */
 static atomic_uint s_cu_declined_gen;
-/** @brief Control task: the offer_gen of the offer published last. */
-static uint32_t    s_cu_offer_gen;
-/** @brief Control task: the build check published last (cu_publish_check()). */
-static cu_check_t  s_cu_check;
-/** @brief Control task: the rbmod image's offer was declined; it holds until
- *         the panel restarts, as a decline of the update does. */
-static bool        s_cu_rbmod_declined;
 
 /*
  * The switch between the normal image and the logic analyser image
  * (SETUP > IOMCU): the render side counts each hold in s_cu_switch_asks and
- * names the image in s_cu_switch_la; the control task takes the newest
- * hold once nothing else holds the update and sends that image of the
- * board the IOmcu reported.
+ * names the image in s_cu_switch_la.
  */
 /** @brief Render side -> control task: holds given on SETUP > IOMCU. */
 static atomic_uint s_cu_switch_asks;
 /** @brief Render side -> control task: the newest hold asks for the logic
- *         analyser image (true) or the normal one. */
+ *         analyser image (true) or the normal one; stored before
+ *         s_cu_switch_asks grows. */
 static atomic_bool s_cu_switch_la;
-/** @brief Control task: the holds taken. */
-static uint32_t    s_cu_switch_taken;
-/** @brief Control task: the update under way is a switch, 1 to the logic
- *         analyser image, 2 back to the normal one; 0 none. */
-static uint8_t     s_cu_switch_to;
-/** @brief Control task: the board the IOmcu reported at its last link-up. */
-static uint16_t    s_cu_board;
-/** @brief Control task: the IOmcu that answered last runs the logic
- *         analyser image (LINK_CAP_LA_IMAGE). */
-static bool        s_cu_la_running;
 
 void panel_cu_switch(bool la)
 {
     atomic_store(&s_cu_switch_la, la);
     atomic_fetch_add(&s_cu_switch_asks, 1u);
-}
-
-/** @brief Control task: every change of s_cu_state, and with it s_cu_busy. */
-static void cu_enter(cu_state_t st)
-{
-    s_cu_state = st;
-    atomic_store(&s_cu_busy, st == CU_UPDATING || st == CU_CONFIRMING);
-}
-
-/**
- * @brief Control task: what UPDATES' IOmcu section reads of the last build
- *        check.
- */
-static void cu_publish_check(cu_check_t check)
-{
-    s_cu_check = check;
-    snap_lock();
-    s_snap.cu.check = (uint8_t)check;
-    snap_unlock();
 }
 
 /* Whether the update may start: see fw_coproc_may_start().  From any task. */
@@ -238,39 +168,284 @@ static const link_port_t k_cu_port = {
     cu_port_exchange, port_now, NULL, port_between,
 };
 
-/**
- * @brief Publish whether an update is on offer, with the running version, to
- *        the snapshot.
- */
-static void cu_publish_offer(bool offered)
+/** @brief The poll's own state, which the link-down edge changes. */
+typedef struct {
+    bool          *link_up;     /**< the poll's link flag          */
+    bench_state_t *bench;       /**< the bench sample              */
+    uint32_t      *last_poll;   /**< the bench poll gate's clock   */
+    uint32_t      *last_status; /**< the status gate's clock       */
+} cu_poll_t;
+
+/** @brief fw_cu_io_t.image: the board's image among those carried. */
+static bool cu_image(void *ctx, uint16_t board, bool la,
+                     fw_coproc_image_t *out)
 {
-    snap_lock();
-    s_snap.cu.offered = offered;
-    s_snap.cu.running = s_cu_running;
-    s_snap.cu.starts_taken = s_cu_starts_taken;
-    if (offered) {
-        ++s_snap.cu.offer_gen;
+    (void)ctx;
+    fw_coproc_image_t tab[2];
+    const size_t n = panel_cu_images(tab, la);
+    const fw_coproc_image_t *img = fw_coproc_image(tab, n, board);
+    if (img == NULL) {
+        return false;
     }
-    s_cu_offer_gen = s_snap.cu.offer_gen;
+    *out = *img;
+    return true;
+}
+
+/** @brief fw_cu_io_t.rbmod: the generic image runs on the rbmod carrier. */
+static bool cu_rbmod(void *ctx, uint16_t board, bool la,
+                     fw_coproc_image_t *out)
+{
+    (void)ctx;
+    return panel_cu_rbmod_offer(board, la, out);
+}
+
+/** @brief fw_cu_io_t.busy: see s_fw_installing. */
+static void cu_busy(void *ctx, bool on)
+{
+    (void)ctx;
+    atomic_store(&s_cu_busy, on);
+}
+
+/** @brief fw_cu_io_t.may_start: a radio held for the clock's NTP (Network
+ *         Time Protocol) answer goes off now, so an offer made again opens
+ *         as soon as it is down. */
+static bool cu_claim(void *ctx)
+{
+    (void)ctx;
+    if (s_wifi_ok) {
+        wifi_access_end_linger();
+    }
+    return cu_may_start();
+}
+
+/** @brief fw_cu_io_t.step: on the poll's wire, or on the update's own. */
+static link_uph_phase_t cu_step(void *ctx, link_uph_t *u, bool own)
+{
+    (void)ctx;
+    return link_uph_step(u, &s_host, own ? &k_cu_port : &k_port);
+}
+
+/** @brief fw_cu_io_t.now. */
+static uint32_t cu_now(void *ctx)
+{
+    (void)ctx;
+    return now_ms();
+}
+
+/** @brief fw_cu_io_t.take_down: s_link_quiet takes the link down at this
+ *         poll without a request.  @param ctx A cu_poll_t. */
+static void cu_take_down(void *ctx)
+{
+    const cu_poll_t *p = ctx;
+    s_cu_missed = false;
+    if (*p->link_up) {
+        s_link_quiet = true;
+        (void)poll_far_end(p->link_up, p->bench, p->last_poll,
+                           p->last_status);
+    }
+}
+
+/** @brief fw_cu_io_t.give_back.  An IOmcu of another protocol major gives no
+ *         link-up, and its next answer to the probe checks it. */
+static void cu_give_back(void *ctx)
+{
+    (void)ctx;
+    link_uph_mismatch_rearm(&s_mismatch);
+    s_cu_missed = false;
+    /* The link-lost screen counts from here, not from the update's start:
+     * the poll finds the IOmcu inside its LINK_LOST_SCREEN_MS. */
+    if (atomic_load(&s_link_lost_ms) != 0u) {
+        atomic_store(&s_link_lost_ms, now_ms());
+    }
+}
+
+/** @brief fw_cu_io_t.publish: into the snapshot, in one lock. */
+static void cu_publish(void *ctx, const fw_cu_view_t *v)
+{
+    (void)ctx;
+    snap_lock();
+    s_snap.cu.offer_gen = v->offer_gen;
+    s_snap.cu.offered = v->offered;
+    s_snap.cu.running = v->running;
+    s_snap.cu.active = v->active;
+    s_snap.cu.step = (uint8_t)coproc_update_step_of(v->phase);
+    s_snap.cu.block = v->block;
+    s_snap.cu.blocks = v->blocks;
+    s_snap.cu.starts_taken = v->starts_taken;
+    s_snap.cu.check = (uint8_t)v->check;
     snap_unlock();
 }
 
-/**
- * @brief An active update withdraws the offer in the same snapshot that shows
- *        its START taken.
- */
-static void cu_publish_progress(bool active)
+/** @brief The failure UPDATES' IOmcu step shows until a success or the next
+ *         start.  @param why Its words; "" for none. */
+static void cu_fail_set(const char *why)
 {
     snap_lock();
-    if (active) {
-        s_snap.cu.offered = false;
-    }
-    s_snap.cu.active = active;
-    s_snap.cu.step   = (uint8_t)coproc_update_step_of(s_cu.phase);
-    s_snap.cu.block  = s_cu.block;
-    s_snap.cu.blocks = s_cu.blocks;
-    s_snap.cu.starts_taken = s_cu_starts_taken;
+    snprintf(s_snap.cu.fail, sizeof(s_snap.cu.fail), "%s", why);
     snap_unlock();
+}
+
+/** @brief The update started: a new attempt, no failure yet. */
+static void cu_say_started(void)
+{
+    ESP_LOGI(TAG, "IOmcu %s: board %u, %lu bytes",
+             s_cu.switch_to == 1u   ? "switch to its logic analyser image"
+             : s_cu.switch_to == 2u ? "switch to its normal image"
+                                    : "update",
+             (unsigned)s_cu.img.board, (unsigned long)s_cu.img.len);
+    cu_fail_set("");
+}
+
+/** @brief The update ended well. */
+static __attribute__((noinline)) void cu_say_updated(void)
+{
+    char line[ALERT_MAX];
+    ESP_LOGI(TAG, "IOmcu updated to %s", RCBENCH_VERSION_STRING);
+    snprintf(line, sizeof(line), TR(ALERT_CU_DONE), RCBENCH_VERSION_STRING);
+    control_done(line);
+}
+
+/** @brief Why an update stopped, in the alert's words. */
+static __attribute__((noinline)) void cu_say_failed(void)
+{
+    char why[48];
+    char line[ALERT_MAX];
+    ESP_LOGW(TAG, "IOmcu update ended %u, error %u, block %u of %u",
+             (unsigned)s_cu.uph.result, (unsigned)s_cu.uph.error,
+             (unsigned)s_cu.uph.block, (unsigned)s_cu.uph.blocks);
+    coproc_update_why(s_cu.uph.result, s_cu.uph.error, why, sizeof(why));
+    snprintf(line, sizeof(line), TR(ALERT_CU_FAILED), why);
+    control_alert(line);
+    cu_fail_set(why);
+}
+
+/** @brief Another build runs.  The band line is the frame's
+ *         (coproc_update_drive()): it names what the opening of UPDATES waits
+ *         for, which this task does not know. */
+static __attribute__((noinline)) void cu_say_offered(void)
+{
+    char run[FW_VERSION_TEXT_MAX];
+    coproc_update_version_text(run, sizeof(run), s_cu.running);
+    ESP_LOGI(TAG, "IOmcu %s runs another build; %s offered", run,
+             RCBENCH_VERSION_STRING);
+}
+
+/** @brief The build check's log lines, and its one alert.  @param what It. */
+static void cu_say_check(fw_cu_say_t what)
+{
+    switch (what) {
+    case FW_CU_SAY_LA_UNCHECKED:
+        ESP_LOGW(TAG, "IOmcu runs the logic analyser image; this panel "
+                      "carries none for board %u to check it against",
+                 (unsigned)s_cu.board);
+        break;
+    case FW_CU_SAY_NO_BOARD:
+        ESP_LOGW(TAG, "IOmcu board %u: this panel carries no image for it",
+                 (unsigned)s_cu.board);
+        break;
+    case FW_CU_SAY_SAME:
+        ESP_LOGI(TAG, "IOmcu runs the build this panel carries");
+        break;
+    case FW_CU_SAY_OFFERED:
+        cu_say_offered();
+        break;
+    case FW_CU_SAY_WAS_DECLINED:
+        ESP_LOGI(TAG, "IOmcu runs another build; its update was declined");
+        break;
+    case FW_CU_SAY_TRIAL:
+        ESP_LOGI(TAG, "IOmcu runs an image on trial; buying it");
+        break;
+    case FW_CU_SAY_CHECK_USB:
+        ESP_LOGW(TAG, "IOmcu takes no update over CAN");
+        control_alert(TR(ALERT_CU_USB));
+        break;
+    case FW_CU_SAY_CHECK_FAILED:
+    default:
+        ESP_LOGW(TAG, "IOmcu build check ended %u, error %u",
+                 (unsigned)s_cu.uph.result, (unsigned)s_cu.uph.error);
+        break;
+    }
+}
+
+/** @brief fw_cu_io_t.say: the alert and the log line. */
+static void cu_say(void *ctx, fw_cu_say_t what)
+{
+    (void)ctx;
+    switch (what) {
+    case FW_CU_SAY_KEPT:
+        control_alert(TR(ALERT_CU_KEPT));
+        break;
+    case FW_CU_SAY_NOT_KEPT:
+        ESP_LOGW(TAG, "the image on trial was not bought: %u, error %u",
+                 (unsigned)s_cu.uph.result, (unsigned)s_cu.uph.error);
+        break;
+    case FW_CU_SAY_RBMOD:
+        ESP_LOGW(TAG, "IOmcu runs the generic image on the rbmod carrier; "
+                      "rcbench-iomcu-rbmod offered");
+        break;
+    case FW_CU_SAY_DECLINED:
+        ESP_LOGI(TAG, "IOmcu update declined");
+        break;
+    case FW_CU_SAY_START_OLD:
+        ESP_LOGW(TAG, "IOmcu update START for a replaced offer: spent");
+        break;
+    case FW_CU_SAY_START_REFUSED:
+        ESP_LOGW(TAG, "IOmcu update refused: the radio is on or the panel "
+                      "installs");
+        break;
+    case FW_CU_SAY_STARTED:
+        cu_say_started();
+        break;
+    case FW_CU_SAY_NO_LINK:
+        control_alert(TR(ALERT_LA_NO_LINK));
+        break;
+    case FW_CU_SAY_ARMED:
+        control_alert(TR(ALERT_LA_ARMED));
+        break;
+    case FW_CU_SAY_NO_IMAGE:
+        control_alert(TR(ALERT_LA_NO_IMAGE));
+        break;
+    case FW_CU_SAY_SWITCH_REFUSED:
+        control_alert(TR(ALERT_LA_BUSY));
+        break;
+    case FW_CU_SAY_UPDATED:
+        cu_say_updated();
+        break;
+    case FW_CU_SAY_LA_ON:
+        ESP_LOGI(TAG, "IOmcu switched to its logic analyser image");
+        control_done(TR(ALERT_LA_ON));
+        break;
+    case FW_CU_SAY_LA_OFF:
+        ESP_LOGI(TAG, "IOmcu switched to its normal image");
+        control_done(TR(ALERT_LA_OFF));
+        break;
+    case FW_CU_SAY_NEEDS_USB:
+        control_alert(TR(ALERT_CU_USB));
+        break;
+    case FW_CU_SAY_FAILED:
+        cu_say_failed();
+        break;
+    default:
+        cu_say_check(what);
+        break;
+    }
+}
+
+/** @brief The sequence, its hands set once.  Control task.  @return It. */
+static fw_cu_t *cu_seq(void)
+{
+    static const fw_cu_io_t k_io = {
+        .image = cu_image, .rbmod = cu_rbmod, .busy = cu_busy,
+        .may_start = cu_claim, .step = cu_step, .now = cu_now,
+        .take_down = cu_take_down, .give_back = cu_give_back,
+        .publish = cu_publish, .say = cu_say,
+    };
+    static bool ready;
+    if (!ready) {
+        fw_cu_init(&s_cu, &k_io);
+        ready = true;
+    }
+    return &s_cu;
 }
 
 /*
@@ -280,416 +455,48 @@ static void cu_publish_progress(bool active)
  */
 void cu_link_up(const link_msg_t *reply)
 {
-    if (reply == NULL || s_cu_state == CU_UPDATING) {
+    if (reply == NULL
+        || !fw_cu_answered(cu_seq(), reply->regs[LINK_ID_HARDWARE],
+                           (reply->regs[LINK_ID_CAPABILITIES]
+                            & (uint16_t)LINK_CAP_LA_IMAGE) != 0u)
+        || !panel_cu_any_image()) {
         return;
     }
-    s_cu_board = reply->regs[LINK_ID_HARDWARE];
-    s_cu_la_running = (reply->regs[LINK_ID_CAPABILITIES]
-                       & (uint16_t)LINK_CAP_LA_IMAGE) != 0u;
-    if (!panel_cu_any_image()) {
-        return;
-    }
-    s_cu_running = cu_read_running(reply);
-    cu_publish_offer(false);
-    /* The image of the board that answered, and none for a board this
-     * panel carries no image for: another board's image would put its pin
-     * map on this one. */
-    fw_coproc_image_t tab[2];
-    /* The logic analyser image is checked against the one this panel
-     * carries for the board: it is the image the operator chose, and it
-     * goes back to the normal one only from SETUP > IOMCU. */
-    const size_t n = panel_cu_images(tab, s_cu_la_running);
-    const fw_coproc_image_t *img =
-        fw_coproc_image(tab, n, reply->regs[LINK_ID_HARDWARE]);
-    memset(&s_cu_img, 0, sizeof(s_cu_img));
-    if (img == NULL && s_cu_la_running) {
-        ESP_LOGW(TAG, "IOmcu runs the logic analyser image; this panel "
-                      "carries none for board %u to check it against",
-                 (unsigned)reply->regs[LINK_ID_HARDWARE]);
-        cu_enter(CU_IDLE);
-        cu_publish_check(CU_CHECK_NONE);
-        return;
-    }
-    if (img == NULL) {
-        ESP_LOGW(TAG, "IOmcu board %u: this panel carries no image for it",
-                 (unsigned)reply->regs[LINK_ID_HARDWARE]);
-        cu_enter(CU_IDLE);
-        cu_publish_check(CU_CHECK_NO_BOARD);
-        return;
-    }
-    s_cu_img = *img;
-    link_uph_check(&s_cu, s_cu_img.image, s_cu_img.len, now_ms());
-    cu_enter(CU_CHECKING);
-    cu_publish_check(CU_CHECK_RUNNING);
-}
-
-/** @brief Why an update stopped, in the alert's words. */
-static void cu_alert_failed(void)
-{
-    char why[48];
-    coproc_update_why(s_cu.result, s_cu.error, why, sizeof(why));
-    char line[ALERT_MAX];
-    snprintf(line, sizeof(line), TR(ALERT_CU_FAILED), why);
-    control_alert(line);
-    /* UPDATES' IOmcu step shows it on its card until a success or the
-     * next start. */
-    snap_lock();
-    snprintf(s_snap.cu.fail, sizeof(s_snap.cu.fail), "%s", why);
-    snap_unlock();
-}
-
-/** @brief The check has ended: what it found decides the offer. */
-static void cu_checked(void)
-{
-    switch (s_cu.result) {
-    case LINK_UPH_SAME:
-        ESP_LOGI(TAG, "IOmcu runs the build this panel carries");
-        cu_enter(CU_IDLE);
-        cu_publish_check(CU_CHECK_SAME);
-        break;
-    case LINK_UPH_DIFFERENT:
-        cu_publish_check(CU_CHECK_DIFFERENT);
-        if (s_cu_declined
-            && memcmp(&s_cu_declined_for, &s_cu_running,
-                      sizeof(s_cu_running)) == 0) {
-            ESP_LOGI(TAG, "IOmcu runs another build; its update was "
-                          "declined");
-            cu_enter(CU_DECLINED);
-            break;
-        }
-        {
-            char run[FW_VERSION_TEXT_MAX];
-            coproc_update_version_text(run, sizeof(run), s_cu_running);
-            ESP_LOGI(TAG, "IOmcu %s runs another build; %s offered", run,
-                     RCBENCH_VERSION_STRING);
-        }
-        cu_enter(CU_OFFERED);
-        /* The band line is the frame's (coproc_update_drive()): it names
-         * what the opening of UPDATES waits for, which this task does not
-         * know. */
-        cu_publish_offer(true);
-        break;
-    case LINK_UPH_TRIAL:
-        /* A new image runs on trial, and answered: that is the condition
-         * for keeping it (link_pages.h), whichever panel sent it. */
-        ESP_LOGI(TAG, "IOmcu runs an image on trial; buying it");
-        link_uph_confirm(&s_cu, now_ms());
-        cu_enter(CU_CONFIRMING);
-        cu_publish_check(CU_CHECK_UPDATING);
-        break;
-    case LINK_UPH_NEEDS_USB:
-        ESP_LOGW(TAG, "IOmcu takes no update over CAN");
-        control_alert(TR(ALERT_CU_USB));
-        cu_enter(CU_IDLE);
-        cu_publish_check(CU_CHECK_USB);
-        break;
-    default:
-        ESP_LOGW(TAG, "IOmcu build check ended %u, error %u",
-                 (unsigned)s_cu.result, (unsigned)s_cu.error);
-        cu_enter(CU_IDLE);
-        cu_publish_check(CU_CHECK_FAILED);
-        break;
-    }
-}
-
-/**
- * @brief The update has ended: the link goes back to the poll, which finds
- *        the IOmcu again by its identity.  A frame of its own: inlined, its
- *        alert buffers sit in cu_service()'s frame, above poll_far_end() on
- *        the control task's deepest chain.
- */
-static __attribute__((noinline)) void cu_ended(void)
-{
-    if (s_cu.result == LINK_UPH_UPDATED && s_cu_switch_to != 0u) {
-        ESP_LOGI(TAG, "IOmcu switched to its %s image",
-                 s_cu_switch_to == 1u ? "logic analyser" : "normal");
-        control_done(s_cu_switch_to == 1u ? TR(ALERT_LA_ON)
-                                          : TR(ALERT_LA_OFF));
-    } else if (s_cu.result == LINK_UPH_UPDATED) {
-        ESP_LOGI(TAG, "IOmcu updated to %s", RCBENCH_VERSION_STRING);
-        char line[ALERT_MAX];
-        snprintf(line, sizeof(line), TR(ALERT_CU_DONE),
-                 RCBENCH_VERSION_STRING);
-        control_done(line);
-    } else if (s_cu.result == LINK_UPH_NEEDS_USB) {
-        control_alert(TR(ALERT_CU_USB));
-    } else {
-        ESP_LOGW(TAG, "IOmcu update ended %u, error %u, block %u of %u",
-                 (unsigned)s_cu.result, (unsigned)s_cu.error,
-                 (unsigned)s_cu.block, (unsigned)s_cu.blocks);
-        cu_alert_failed();
-    }
-    s_cu_switch_to = 0u;
-    cu_enter(CU_IDLE);
-    /* The link-up after the update checks the build again; an IOmcu of
-     * another protocol major gives no link-up, and its next answer to the
-     * probe checks it. */
-    cu_publish_check(CU_CHECK_NONE);
-    link_uph_mismatch_rearm(&s_mismatch);
-    s_cu_took_down = false;
-    s_cu_missed = false;
-    /* The link-lost screen counts from here, not from the update's start:
-     * the poll finds the IOmcu inside its LINK_LOST_SCREEN_MS. */
-    if (atomic_load(&s_link_lost_ms) != 0u) {
-        atomic_store(&s_link_lost_ms, now_ms());
-    }
-    cu_publish_progress(false);
-}
-
-/**
- * @brief A hold of SETUP > IOMCU taken: the image it names, for the board
- *        the IOmcu reported, sent as an update.  Refused with an alert
- *        while the link is down, the bench is ARMED or an arm waits, the
- *        image is not carried, or the radio is on or the panel installs.
- *
- * @param link_up The link is up.
- * @return true when the update started.
- */
-static bool cu_switch_start(bool link_up)
-{
-    const bool la = atomic_load(&s_cu_switch_la);
-    if (!link_up) {
-        control_alert(TR(ALERT_LA_NO_LINK));
-        return false;
-    }
-    if (arming_link_needed(&s_arm, outputs_armed(&s_out))) {
-        control_alert(TR(ALERT_LA_ARMED));
-        return false;
-    }
-    fw_coproc_image_t tab[2];
-    const size_t n = panel_cu_images(tab, la);
-    const fw_coproc_image_t *img = fw_coproc_image(tab, n, s_cu_board);
-    if (img == NULL) {
-        control_alert(TR(ALERT_LA_NO_IMAGE));
-        return false;
-    }
-    atomic_store(&s_cu_busy, true);
-    if (s_wifi_ok) {
-        wifi_access_end_linger();
-    }
-    if (!cu_may_start()) {
-        atomic_store(&s_cu_busy, false);
-        control_alert(TR(ALERT_LA_BUSY));
-        return false;
-    }
-    ESP_LOGI(TAG, "IOmcu switch to its %s image: board %u, %lu bytes",
-             la ? "logic analyser" : "normal", (unsigned)img->board,
-             (unsigned long)img->len);
-    s_cu_img = *img;
-    s_cu_switch_to = la ? 1u : 2u;
-    link_uph_update(&s_cu, s_cu_img.image, s_cu_img.len, now_ms());
-    cu_enter(CU_UPDATING);
-    snap_lock();
-    s_snap.cu.fail[0] = '\0';
-    snap_unlock();
-    s_cu_took_down = false;
-    s_cu_missed = false;
-    cu_publish_progress(true);
-    cu_publish_check(CU_CHECK_UPDATING);
-    return true;
-}
-
-/**
- * @brief Control task: the YES behind the rbmod image's offer was taken
- *        back.  With nothing else that shows the carrier the offer goes and
- *        the build is checked against the generic image, as at a link-up.
- */
-static void cu_rbmod_unsaid(void)
-{
-    fw_coproc_image_t tab[2];
-    const size_t n = panel_cu_images(tab, false);
-    const fw_coproc_image_t *img = fw_coproc_image(tab, n, s_cu_board);
-    if (s_cu_check != CU_CHECK_RBMOD || img == NULL
-        || (s_cu_state != CU_OFFERED && s_cu_state != CU_DECLINED)
-        || panel_cu_rbmod_offer(s_cu_board, s_cu_la_running, &s_cu_img)) {
-        return;
-    }
-    s_cu_img = *img;
-    /* A START held for the image gone fits no offer after it. */
-    snap_lock();
-    ++s_snap.cu.offer_gen;
-    snap_unlock();
-    cu_publish_offer(false);
-    link_uph_check(&s_cu, s_cu_img.image, s_cu_img.len, now_ms());
-    cu_enter(CU_CHECKING);
-    cu_publish_check(CU_CHECK_RUNNING);
-}
-
-/**
- * @brief Control task: the generic image on the rbmod carrier
- *        (panel_cu_rbmod_offer()), seen after a build check that found the
- *        same or another build, makes the rbmod image the offer, in place
- *        of the generic one.  Seen again only after the next link-up's
- *        check.  A declined rbmod offer stays declined until YES to
- *        the question about the carrier: its hold still starts it from
- *        UPDATES.
- */
-static void cu_rbmod_pass(void)
-{
-    if (panel_cu_take_said()) {
-        s_cu_rbmod_declined = false;
-    }
-    if (panel_cu_take_unsaid()) {
-        cu_rbmod_unsaid();
-    }
-    if ((s_cu_check != CU_CHECK_SAME && s_cu_check != CU_CHECK_DIFFERENT)
-        || !panel_cu_rbmod_offer(s_cu_board, s_cu_la_running, &s_cu_img)) {
-        return;
-    }
-    ESP_LOGW(TAG, "IOmcu runs the generic image on the rbmod carrier; "
-                  "rcbench-iomcu-rbmod offered");
-    if (s_cu_rbmod_declined) {
-        /* Another image, declined or not: a START held before it is for
-         * the image gone (coproc_update_start_fits()). */
-        snap_lock();
-        ++s_snap.cu.offer_gen;
-        snap_unlock();
-    }
-    cu_enter(s_cu_rbmod_declined ? CU_DECLINED : CU_OFFERED);
-    cu_publish_check(CU_CHECK_RBMOD);
-    cu_publish_offer(!s_cu_rbmod_declined);
+    fw_cu_check(&s_cu, cu_read_running(reply));
 }
 
 /*
- * One pass of the update, before the poll.  Returns true while the update
- * holds the link, and the poll is then not run.
+ * One pass of the update, before the poll (fw_cu_pass()).  Returns true
+ * while the update holds the link, and the poll is then not run.
  *
  * The check and the BUY of an image on trial share the link with the poll,
  * one step a pass.  An update takes the link down first -- the poll's own
  * edge, with everything that ends there: the arm, the supply, the pages'
- * state -- and then runs alone for CU_SLICE_MS a pass.  The IOmcu
+ * state -- and then runs alone for FW_CU_SLICE_MS a pass.  The IOmcu
  * refuses ARM for the whole session, and the panel shows no band.
  */
 bool cu_service(bool *link_up, bench_state_t *bench,
                 uint32_t *last_poll, uint32_t *last_status)
 {
-    cu_rbmod_pass();
-    /* A hold of SETUP > IOMCU, taken while nothing else holds the update:
-     * the newest of them counts. */
-    if (atomic_load(&s_cu_switch_asks) != s_cu_switch_taken
-        && (s_cu_state == CU_IDLE || s_cu_state == CU_OFFERED
-            || s_cu_state == CU_DECLINED)) {
-        s_cu_switch_taken = atomic_load(&s_cu_switch_asks);
-        /* Started, the state is CU_UPDATING and the switch below runs it
-         * from this pass on. */
-        (void)cu_switch_start(*link_up);
-    }
-    switch (s_cu_state) {
-    case CU_CHECKING:
-        if (link_uph_step(&s_cu, &s_host, &k_port) == LINK_UPH_DONE) {
-            cu_checked();
-        }
-        return false;
-    case CU_CONFIRMING:
-        if (link_uph_step(&s_cu, &s_host, &k_port) == LINK_UPH_DONE) {
-            if (s_cu.result == LINK_UPH_UPDATED) {
-                control_alert(TR(ALERT_CU_KEPT));
-                /* Bought, whichever panel sent it: whether it is the build
-                 * this panel carries is checked again, as at a link-up. */
-                link_uph_check(&s_cu, s_cu_img.image, s_cu_img.len,
-                               now_ms());
-                cu_enter(CU_CHECKING);
-                cu_publish_check(CU_CHECK_RUNNING);
-            } else {
-                ESP_LOGW(TAG, "the image on trial was not bought: %u, "
-                              "error %u", (unsigned)s_cu.result,
-                         (unsigned)s_cu.error);
-                cu_enter(CU_IDLE);
-                cu_publish_check(CU_CHECK_FAILED);
-            }
-        }
-        return false;
-    case CU_OFFERED:
-    case CU_DECLINED:
-        /* A decline counts for the offer it was given on only: one that
-         * crossed a newer link-up's check is for an offer gone.  A declined
-         * update still starts from SETUP > UPDATES. */
-        if (s_cu_state == CU_OFFERED
-            && atomic_load(&s_cu_declined_gen) == s_cu_offer_gen) {
-            ESP_LOGI(TAG, "IOmcu update declined");
-            cu_enter(CU_DECLINED);
-            s_cu_declined = true;
-            s_cu_declined_for = s_cu_running;
-            s_cu_rbmod_declined |= s_cu_check == CU_CHECK_RBMOD;
-            cu_publish_offer(false);
-            return false;
-        }
-        if (atomic_load(&s_cu_starts) == s_cu_starts_taken) {
-            return false;
-        }
-        s_cu_starts_taken = atomic_load(&s_cu_starts);
-        if (!coproc_update_start_fits(atomic_load(&s_cu_start_gen),
-                                      s_cu_offer_gen)) {
-            /* Held for an offer replaced since (the rbmod image's in place
-             * of the generic one): spent, and the offer standing now is
-             * made again for a hold of its own. */
-            ESP_LOGW(TAG, "IOmcu update START for a replaced offer: spent");
-            cu_publish_offer(s_cu_state == CU_OFFERED);
-            return false;
-        }
-        /* Busy first, then the install's flag: see s_fw_installing. */
-        atomic_store(&s_cu_busy, true);
-        /* A radio held for the clock's NTP answer goes off now, so the
-         * offer made again below opens as soon as it is down. */
-        if (s_wifi_ok) {
-            wifi_access_end_linger();
-        }
-        if (!cu_may_start()) {
-            /* The panel's radio is up or an install of the panel has
-             * begun: the START is spent and the offer made again, so
-             * UPDATES' IOmcu step takes it once both have ended.  A
-             * declined one stays declined: UPDATES says why its hold is
-             * grey. */
-            ESP_LOGW(TAG, "IOmcu update refused: the radio is on or "
-                          "the panel installs");
-            atomic_store(&s_cu_busy, false);
-            cu_publish_offer(s_cu_state == CU_OFFERED);
-            return false;
-        }
-        ESP_LOGI(TAG, "IOmcu update: board %u, %lu bytes",
-                 (unsigned)s_cu_img.board, (unsigned long)s_cu_img.len);
-        link_uph_update(&s_cu, s_cu_img.image, s_cu_img.len, now_ms());
-        cu_enter(CU_UPDATING);
-        snap_lock();
-        s_snap.cu.fail[0] = '\0';     /* a new attempt: no failure yet */
-        snap_unlock();
-        s_cu_took_down = false;
-        s_cu_missed = false;
-        /* The START taken and the update running in one snapshot: a render
-         * side that saw the one without the other would take it for spent. */
-        cu_publish_progress(true);
-        cu_publish_check(CU_CHECK_UPDATING);
-        return true;
-    case CU_UPDATING:
-        break;
-    case CU_IDLE:
-    default:
-        /* A START given while nothing is offered is spent. */
-        if (atomic_load(&s_cu_starts) != s_cu_starts_taken) {
-            s_cu_starts_taken = atomic_load(&s_cu_starts);
-            cu_publish_offer(false);
-        }
-        return false;
-    }
-
-    if (!s_cu_took_down) {
-        /* The poll's edge, once: s_link_quiet takes the link down at this
-         * poll without a request. */
-        if (*link_up) {
-            s_link_quiet = true;
-            (void)poll_far_end(link_up, bench, last_poll, last_status);
-        }
-        s_cu_took_down = true;
-    }
-    const uint32_t t0 = now_ms();
-    do {
-        if (link_uph_step(&s_cu, &s_host, &k_cu_port) == LINK_UPH_DONE) {
-            cu_ended();
-            return false;
-        }
-    } while ((uint32_t)(now_ms() - t0) < CU_SLICE_MS);
-    cu_publish_progress(true);
-    return true;
+    cu_poll_t poll = { link_up, bench, last_poll, last_status };
+    fw_cu_t *c = cu_seq();
+    /* A count before what it counts: the render side stores them the other
+     * way round. */
+    fw_cu_in_t in = {
+        .starts       = atomic_load(&s_cu_starts),
+        .declined_gen = atomic_load(&s_cu_declined_gen),
+        .switches     = atomic_load(&s_cu_switch_asks),
+        .said         = panel_cu_take_said(),
+        .unsaid       = panel_cu_take_unsaid(),
+        .link_up      = *link_up,
+        .armed        = arming_link_needed(&s_arm, outputs_armed(&s_out)),
+    };
+    in.start_gen = atomic_load(&s_cu_start_gen);
+    in.switch_la = atomic_load(&s_cu_switch_la);
+    c->io.ctx = &poll;
+    const bool holds = fw_cu_pass(c, &in);
+    c->io.ctx = NULL;
+    return holds;
 }
 
 

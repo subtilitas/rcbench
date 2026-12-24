@@ -1080,7 +1080,7 @@ boundary (no signal, the INA3221 alone, the PD mini alone, both; each fact one s
 analyser image; board 2 after the switch) and the rbmod offer on UPDATES: READY on the carried
 build, held by ARMED, the radio and an install, its band line and card reason, the 2s hold's START,
 and a START held for the generic offer spent unused once the rbmod offer replaced it
-(`coproc_update_start_fits()`); every IOmcu hold bound to the offer its press began on
+(`fw_cu_start_fits()`); every IOmcu hold bound to the offer its press began on
 (`upd_cu_view_t.offer_gen`, `upd_screen_coproc_gen()`): a hold under way when the offer changes ends
 unfired and a completed one not yet taken is dropped, on UPDATES and on SINGLE UPDATES.
 `panel_cu_rbmod_offer()` in `firmware/panel/main/panel_cu_images.c`, which gathers the facts from
@@ -2046,7 +2046,7 @@ cannot link it never waiting, SKIP and a failed attempt
 `bound` apart from connected and Bluetooth LE's state by `panel_devupd.c`;
 the refusal of the supply's ON, PROG 5V's ON and a programmer's start under
 each update and the alert that names it (`fw_upd_refuses()`,
-`upd_refusal_line()`, `test_fw_c6`, `test_upd_c6`); UPDATES' steps drawn: on a 16px grid over
+`upd_refusal_line()`, `test_fw_c6`, `test_fw_cu`, `test_upd_c6`); UPDATES' steps drawn: on a 16px grid over
 the body only the current step's control, SKIP, CHECK and OPTIONS take a
 press in each step, the rows none; each step's hold fires its own latch
 at 2.00s and not at 1.99s; a grey hold names its reason on the band for
@@ -2686,7 +2686,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1081 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1082 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2797,7 +2797,7 @@ The host suite is 1081 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_sprog`, `test_sprog_draw`, `test_sprog_page`,
 `test_hitec_panel_file`, `test_page_console`, `test_kst_card`, `test_prog_link`,
 `test_prog_link_ask`, `test_port_mail`, `test_port_screens`, `test_wifi_screen`,
-`test_wifi_kept`, `test_wifi_layout`, `test_update_sig`, `test_fw_image`, `test_fw_c6`, `test_fw_install`, `test_fw_run`, `test_fw_trial`,
+`test_wifi_kept`, `test_wifi_layout`, `test_update_sig`, `test_fw_image`, `test_fw_c6`, `test_fw_cu`, `test_fw_install`, `test_fw_run`, `test_fw_trial`,
 `test_fw_slots`, `test_fw_upload`, `test_fw_release`, `test_fw_release_scan`, `test_fw_version_rc`, `test_fw_sig`, `test_fw_sign`, `test_wa_session`,
 `test_wa_scan`, `test_wa_fetch`, `test_wa_fetch_sig`, `test_wa_fetch_dev`, `test_wa_fetch_channel`, `test_wa_fetch_size`, `test_wa_fetch_task`,
 `test_upd_screen`, `test_upd_settings`, `test_upd_single`, `test_upd_c6`, `test_wa_text`, `test_wa_walk`, `test_wa_send`, `test_wa_zip`, `test_la_sr`, `test_la_fmt_sr`, `test_la_fetch`, `test_iomcu_screen`,

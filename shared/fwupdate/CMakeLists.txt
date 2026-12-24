@@ -7,7 +7,8 @@
 # carries (fw_c6.c).  The IOmcu's two update slots on the RP2350 boot ROM:
 # which slot runs and which one an update writes, the trial and the BUY
 # (fw_slots.c).  Whether a generic IOmcu image runs on the rbmod carrier
-# (fw_carrier.c).  The verdict on an image's release signature and what the
+# (fw_carrier.c).  The panel's update of its IOmcu as a sequence: the check,
+# the offer, the START and the ends (fw_cu.c).  The verdict on an image's release signature and what the
 # panel does with it (fw_sig.c), and the verification itself with Mbed TLS
 # (fw_sign.c), which the host suite builds as a library of its own so that
 # only the suites that verify link Mbed TLS.
@@ -16,7 +17,7 @@
 # against memory.  The ESP-IDF calls are firmware/panel/components/fw_ota;
 # the boot ROM calls are firmware/iomcu/src/update_hw.c.
 set(SRCS fw_sha256.c fw_version.c fw_image.c fw_upload.c fw_install.c fw_boot.c fw_run.c
-         fw_trial.c fw_release.c fw_c6.c fw_slots.c fw_sig.c fw_carrier.c)
+         fw_trial.c fw_release.c fw_c6.c fw_slots.c fw_sig.c fw_carrier.c fw_cu.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} fw_sign.c INCLUDE_DIRS include
