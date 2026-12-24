@@ -158,6 +158,20 @@ TEST_CASE(a_later_runs_file_is_not_the_records)
     own_is(&r, 150u, 140u);
 }
 
+/* A run that finds nothing to write and passes closes the servo's own
+ * record as one that wrote does, and another servo's not. */
+TEST_CASE(a_pass_without_a_write_closes_its_own_record)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = kst("SRV-1", 150u, 140u);
+    run_to(&r, 90u, 80u, false, "A");
+    const servo_orig_read_t other = kst("SRV-2", 90u, 80u);
+    servo_orig_end(&l, &other.who, true, false, k_none);
+    CHECK_EQ(l.n, 1u);
+    servo_orig_end(&l, &r.who, true, false, k_none);
+    CHECK_EQ(l.n, 0u);
+}
+
 /* The label set after the first run, a PASS between two failures: the last
  * record is right about itself, and the first one stays, for no PASS of a
  * servo known to be its own came. */
@@ -504,6 +518,7 @@ int main(void)
     RUN(a_label_moved_to_another_model_owns_nothing);
     RUN(two_that_fit_leave_the_order_as_it_is);
     RUN(a_later_runs_file_is_not_the_records);
+    RUN(a_pass_without_a_write_closes_its_own_record);
     RUN(a_label_set_late_has_its_own_record);
     RUN(without_a_label_nobody_owns_a_record);
     RUN(the_first_of_a_row_stands_above_the_later);

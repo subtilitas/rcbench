@@ -555,6 +555,38 @@ TEST_CASE(without_a_label_a_person_picks)
     page_leave();
 }
 
+/* A record picked closes once the servo reads all of its values.  A write
+ * of one of them, the rest cut, leaves it. */
+TEST_CASE(a_part_of_the_values_closes_nothing)
+{
+    bench();
+    label("");
+    CHECK(to_a_write(true));
+    stop_run();
+    const servo_orig_list_t l = kept();
+    CHECK_EQ(l.n, 1u);
+    page_open();
+    CHECK(servo_orig_keep_pick(l.rec[0].no));
+    set_reg(KST_F_PULSE_LOWER, l.rec[0].value[2]);
+    set_reg(KST_F_LEFT_ANGLE, 77u);
+    tap(val(PG_SERVO, 1, 0));                       /* READ ALL */
+    settle();
+    lr_ms(60u);
+    CHECK_EQ(kept().n, 1u);
+    static const kst_field_id_t k_f[4] = {
+        KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER,
+        KST_F_PULSE_UPPER,
+    };
+    for (unsigned f = 0u; f < 4u; ++f) {
+        set_reg(k_f[f], l.rec[0].value[f]);
+    }
+    tap(val(PG_SERVO, 1, 0));
+    settle();
+    lr_ms(60u);
+    CHECK_EQ(kept().n, 0u);
+    page_leave();
+}
+
 /* A twin without a label passes a run: servo A's record stays.  So it does
  * where the twin is read on the page. */
 TEST_CASE(a_twin_closes_nothing)
@@ -714,6 +746,7 @@ int main(void)
     RUN(a_write_cut_in_the_middle_is_restored);
     RUN(a_label_set_after_the_first_run);
     RUN(without_a_label_a_person_picks);
+    RUN(a_part_of_the_values_closes_nothing);
     RUN(a_twin_closes_nothing);
     RUN(without_a_card_the_values_are_the_name);
     RUN(nine_failed_runs_in_the_list);
