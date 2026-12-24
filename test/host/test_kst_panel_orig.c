@@ -18,6 +18,8 @@
 
 /* Of servo_screen_int.h, whose layout macros are the rig's too. */
 void servo_orig_keep_begin(void);
+bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
+void servo_orig_keep_end(bool passed, bool open, const int8_t side[2]);
 
 /** @brief The memory a restart leaves. */
 static uint8_t g_mem[2][SERVO_ORIG_BYTES];
@@ -800,6 +802,29 @@ TEST_CASE(values_set_by_hand_are_restored_and_not_the_older_ones)
     page_leave();
 }
 
+/* A run reads the servo, finds its values right and passes with no write: the
+ * record it read as its own closes, another label's stays. */
+TEST_CASE(a_pass_without_a_write_closes_the_servos_record)
+{
+    static const int8_t k_none[2] = { -1, -1 };
+    for (int own = 0; own < 2; ++own) {
+        servo_limrun_servo_t sv;
+        memset(&sv, 0, sizeof(sv));
+        bench();
+        CHECK(to_a_write(true));
+        stop_run();
+        CHECK_EQ(kept().n, 1u);
+        label(own != 0 ? "KST_X10-0000A" : "KST_X10-0000B");
+        page_open();
+        servo_orig_keep_begin();
+        CHECK(servo_orig_keep_first(SERVO_LIMRUN_FAM_KST, &sv));
+        CHECK_EQ(sv.base[0], own != 0 ? 150u : 0u);
+        servo_orig_keep_end(true, false, k_none);
+        CHECK_EQ(kept().n, own != 0 ? 0u : 1u);
+        page_leave();
+    }
+}
+
 /* A record picked is picked for the page it opened and the write that page
  * starts: no page, a page closed, the port given back and a run each end it. */
 TEST_CASE(a_pick_ends_with_its_page)
@@ -862,6 +887,7 @@ int main(void)
     RUN(nine_failed_runs_in_the_list);
     RUN(a_restore_cut_in_the_middle_goes_on);
     RUN(values_set_by_hand_are_restored_and_not_the_older_ones);
+    RUN(a_pass_without_a_write_closes_the_servos_record);
     RUN(a_pick_ends_with_its_page);
     return test_summary("kst_panel_orig");
 }

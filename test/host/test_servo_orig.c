@@ -222,6 +222,15 @@ TEST_CASE(values_set_by_hand_get_a_record_of_their_own)
         run_to(&x, 20u, 21u, false, "X");
         CHECK_STR_EQ(files(&r), "B A X");       /* the own ones first */
         CHECK_STR_EQ(files(&x), "X B A");
+        /* Another label's record is the newest, and stands last. */
+        servo_orig_read_t y = kst("SRV-2", 13u, 14u);
+        y.who.family = r.who.family;
+        memcpy(y.who.model, r.who.model, sizeof(y.who.model));
+        if (c == 0) {
+            run_to(&y, 22u, 23u, false, "Y");
+            CHECK_STR_EQ(files(&r), "B A X Y");
+            servo_orig_drop(&l, l.rec[l.n - 1u].no);
+        }
         r.now[0] = 50u;
         run_to(&r, 45u, 45u, true, "D");
         CHECK_EQ(l.n, c == 0 ? 2u : 1u);

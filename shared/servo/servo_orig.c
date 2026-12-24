@@ -60,7 +60,7 @@ bool servo_orig_sure(const servo_orig_t *o, const servo_orig_read_t *r)
 
 const servo_orig_t *servo_orig_by_no(const servo_orig_list_t *l, uint32_t no)
 {
-    for (unsigned i = 0u; no != 0u && i < l->n; ++i) {
+    for (unsigned i = 0u; no != 0u && i < l->n && i < SERVO_ORIG_MAX; ++i) {
         if (l->rec[i].no == no) {
             return &l->rec[i];
         }
@@ -273,12 +273,12 @@ static void close_one(servo_orig_list_t *l, uint32_t no, bool back)
         memcpy(d->id, o->who.id, sizeof(d->id));
         memcpy(d->value, o->value, sizeof(d->value));
     }
-    for (unsigned k = (unsigned)(o - l->rec) + 1u;
-         k < l->n && k < SERVO_ORIG_MAX; ++k) {
-        l->rec[k - 1u] = l->rec[k];
+    unsigned k = (unsigned)(o - l->rec);
+    for (; k + 1u < l->n && k + 1u < SERVO_ORIG_MAX; ++k) {
+        l->rec[k] = l->rec[k + 1u];
     }
+    memset(&l->rec[k], 0, sizeof(l->rec[0]));
     --l->n;
-    memset(&l->rec[l->n], 0, sizeof(l->rec[0]));
     ++l->seq;
 }
 

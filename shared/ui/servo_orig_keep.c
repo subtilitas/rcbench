@@ -238,7 +238,6 @@ void servo_orig_keep_begin(void)
 {
     keep.followed = false;
     keep.pick = 0u;
-    keep.list.begun = false;
     memset(&keep.last, 0, sizeof(keep.last));
     _Static_assert(SERVO_ID_SIZE == SERVO_ORIG_ID, "an id fits");
     (void)snprintf(keep.id, sizeof(keep.id), "%s", label_id());
