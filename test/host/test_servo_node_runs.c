@@ -538,7 +538,8 @@ TEST_CASE(a_node_runs_connect_checks_the_node_rail_not_the_local_input)
         screen_on(SERVO_FN_LIMRUN, k_rail[i].mv);
         kst_in_pwm();
         prog5v_box_reset();
-        const bool fine = lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u);
+        const bool fine = lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u,
+                                           false);
         kst_panel_cancel();
         kst_in_pwm();
         prog5v_box_publish(2u, 21u, (uint8_t)PROG5V_HELD_NONE);
@@ -548,7 +549,8 @@ TEST_CASE(a_node_runs_connect_checks_the_node_rail_not_the_local_input)
         if (!k_rail[i].ok) {
             CHECK(has(lim_seam_supply_why(), "5.00V"));
         }
-        const bool low = lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u);
+        const bool low = lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u,
+                                          false);
         kst_panel_cancel();
         CHECK_EQ(low, fine);
         if (!k_rail[i].ok) {
@@ -559,7 +561,7 @@ TEST_CASE(a_node_runs_connect_checks_the_node_rail_not_the_local_input)
     settings_set(SET_SERVO_TARGET, 0.0f);
     CHECK(lim_seam_supply_why() == prog5v_box_input_why());
     CHECK(lim_seam_supply_why() != NULL);
-    CHECK(!lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u));
+    CHECK(!lim_seam_connect(SERVO_LIMRUN_FAM_KST, 5000u, 1000u, false));
     prog5v_box_reset();
     CHECK(lim_seam_supply_why() == NULL);
 }
