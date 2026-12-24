@@ -403,16 +403,14 @@ static __attribute__((noinline)) void cu_ended(void)
     if (s_cu.result == LINK_UPH_UPDATED && s_cu_switch_to != 0u) {
         ESP_LOGI(TAG, "IOmcu switched to its %s image",
                  s_cu_switch_to == 1u ? "logic analyser" : "normal");
-        control_alert(s_cu_switch_to == 1u ? TR(ALERT_LA_ON)
-                                           : TR(ALERT_LA_OFF));
+        control_done(s_cu_switch_to == 1u ? TR(ALERT_LA_ON)
+                                          : TR(ALERT_LA_OFF));
     } else if (s_cu.result == LINK_UPH_UPDATED) {
         ESP_LOGI(TAG, "IOmcu updated to %s", RCBENCH_VERSION_STRING);
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(ALERT_CU_DONE),
                  RCBENCH_VERSION_STRING);
-        snap_lock();
-        ui_alert_slot_post_done(&s_snap.alert, line);
-        snap_unlock();
+        control_done(line);
     } else if (s_cu.result == LINK_UPH_NEEDS_USB) {
         control_alert(TR(ALERT_CU_USB));
     } else {
@@ -913,7 +911,8 @@ static void wifi_unavailable_service(void)
  * WI-FI, once a frame: the radio's gate, STOP, what the screen
  * asked for, and what it shows.
  *
- * The radio's gate is wa_gate(): SAFE, the supply off and no log run open.
+ * The radio's gate is wa_gate(): SAFE, the supply off, no log run open and
+ * no update of the IOmcu or the C6 radio.
  * STOP and ARM end the session and drop an image that waits; the supply
  * coming on or a run opening ends the session and leaves the image, which
  * the question then says cannot be installed yet.
@@ -932,9 +931,10 @@ void wifi_service(bool armed, uint32_t stops_now)
     }
     const bool supply = supplies_live_or_coming();
     const bool run = panel_run_open();
-    /* The C6 radio's update has the C6: no session starts under it. */
-    const wa_off_t gate = panel_c6_busy() ? WA_OFF_INSTALL
-                                          : wa_gate(armed, supply, run);
+    /* The C6 radio's update has the C6, and the IOmcu's runs with the radio
+     * off: no session starts under either. */
+    const wa_off_t gate = wa_gate(armed, supply, run,
+                                  panel_c6_busy() || panel_cu_busy());
     const bool stop = (stops_now != seen_stops);
     seen_stops = stops_now;
     const fw_gate_t fgate = fw_gate_now(armed);

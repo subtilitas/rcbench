@@ -13,9 +13,9 @@
  * its data and a CRC8.  WHO_AM_I's reply ends in 0x0A by the sheet, and the
  * driver takes either that or a CRC.  A write is answered with nothing at
  * all, so the driver confirms each one with the matching read: the output
- * with READ_OUTPUT_STATE 250ms later -- and reads no state in between, so
+ * with PDMINI_READ_STATE 250ms later -- and reads no state in between, so
  * an early read of a module still settling is not taken for the answer --
- * a set point with READ_OUTPUT_DATA.
+ * a set point with PDMINI_READ_DATA.
  *
  * An OFF goes first, before anything else waiting: an ON or a set point
  * not yet sent is dropped -- an ON also when its set points change -- a
@@ -190,7 +190,7 @@ enum {
     PDMINI_READ_INPUT   = 0x8A,  /**< read the input state                  */
 };
 
-/** @brief READ_OUTPUT_STATE's bits 2..1. */
+/** @brief PDMINI_READ_STATE's bits 2..1. */
 enum { PDMINI_MODE_NORMAL = 0, PDMINI_MODE_CC = 1, PDMINI_MODE_OC = 2 };
 
 /** @brief Timing, from the vendor's working driver; none of it measured. */
@@ -218,7 +218,7 @@ enum { PDMINI_MODE_NORMAL = 0, PDMINI_MODE_CC = 1, PDMINI_MODE_OC = 2 };
 #define PDMINI_ABSENT_TRIES  10u   /**< WHO_AM_I unanswered by a byte this
                                         many times, about 10s: a restored
                                         module is taken not to be there   */
-#define PDMINI_INPUT_MISSES   3u   /**< READ_INPUT_STATE unanswered this many
+#define PDMINI_INPUT_MISSES   3u   /**< PDMINI_READ_INPUT unanswered this many
                                         times is not asked again until the
                                         module is identified again: the
                                         vendor's client has it from firmware
@@ -288,13 +288,13 @@ typedef struct {
 /** @brief What the module has said, read back rather than assumed. */
 typedef struct {
     bool     online;      /**< it answered WHO_AM_I and has since        */
-    bool     output;      /**< READ_OUTPUT_STATE says the output is on   */
+    bool     output;      /**< PDMINI_READ_STATE says the output is on   */
     uint8_t  mode;        /**< PDMINI_MODE_*                             */
-    uint16_t v_mv,                          /**< voltage at the terminals, READ_OUTPUT_DISPLAY, mV */
-             i_ma;                          /**< current at the terminals, READ_OUTPUT_DISPLAY, mA */
+    uint16_t v_mv,                          /**< voltage at the terminals, PDMINI_READ_DISPLAY, mV */
+             i_ma;                          /**< current at the terminals, PDMINI_READ_DISPLAY, mA */
     uint16_t set_mv;      /**< the active slot's set points, read back   */
     uint16_t set_ma;                    /**< the active slot's current limit, mA */
-    uint8_t  in_state;    /**< READ_INPUT_STATE: 5 PD, 4 QC, 6 DC, ...   */
+    uint8_t  in_state;    /**< PDMINI_READ_INPUT: 5 PD, 4 QC, 6 DC, ...   */
     uint16_t vin_mv;                    /**< the module's input voltage, mV */
     bool     stuck;       /**< the output would not reach what was asked */
     bool     set_stuck;   /**< the set points would not take             */
@@ -327,7 +327,7 @@ typedef struct {
     uint16_t who_failed;     /**< WHO_AM_I without a valid answer: a count
                                 to compare for a change, wrapping from
                                 65535 to 0                              */
-    bool     state_known;    /**< READ_OUTPUT_STATE answered since online */
+    bool     state_known;    /**< PDMINI_READ_STATE answered since online */
     int      slot;           /**< the active slot, -1 until read           */
     bool     data_known;     /**< set_mv/set_ma read back from it          */
     uint8_t  on_value;       /**< OUTPUT_EN's argument for on; learnt      */
@@ -348,9 +348,9 @@ typedef struct {
     uint8_t  data_tries;     /**< OUTPUT_DATA writes towards the set points */
     uint32_t data_at;        /**< when OUTPUT_DATA was written, ms */
     uint8_t  fails;          /**< consecutive                              */
-    uint8_t  state_fails;    /**< READ_OUTPUT_STATE failed, consecutive    */
-    uint8_t  input_misses;   /**< READ_INPUT_STATE unanswered, consecutive */
-    bool     input_known;    /**< READ_INPUT_STATE answered, the last read */
+    uint8_t  state_fails;    /**< PDMINI_READ_STATE failed, consecutive    */
+    uint8_t  input_misses;   /**< PDMINI_READ_INPUT unanswered, consecutive */
+    bool     input_known;    /**< PDMINI_READ_INPUT answered, the last read */
     bool     input_seen;     /**< and this firmware has answered it at all */
     uint8_t  on_step;        /**< reads before an ON: 1 data asked, 2 data
                                 seen, 3 slot asked, 4 slot seen          */

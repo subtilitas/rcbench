@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Fail on a comment that names a function, type, test or file that is gone.
+"""Fail on a comment that names a function, macro, test or file that is gone.
 
 A reader who meets "(test_nui)" or "see sbus_publish()" in a comment
 greps for the name.  When it is not in the tree, the comment misleads.  The
 tool reads the comments of the tracked sources (the parts that
 tools/check_units.py finds: C, headers, PIO, Python, shell, YAML, CMake,
-TypeScript, JavaScript) and resolves four kinds of reference:
+TypeScript, JavaScript) and resolves five kinds of reference:
 
 - a test, `test_<name>`: a file `test_<name>.*` or an identifier in code;
 - a call, `name()`, and a type, `name_t`, in snake case with an underscore:
   an identifier in code (a function, type, macro or variable of the tree,
   or anything else the code of the tree spells);
+- a name with an underscore and no brackets, `press_pane` or
+  `RCNODE_SEV_STOP`: an identifier in code, or whole segments at the end of
+  one: `pop_end` for `adxl345_marks_pop_end`.  A capital name may be any run
+  of segments: `PORT_WANT` for `LINK_PW_PORT_WANT`, `SV_STEP` for
+  `SV_STEP_START`;
 - a file with a path, `shared/ui/ui_screen.h` or `rp2350/out_sbus.c`: a
   tracked path that ends with it, with or without the module's `include/`
   folder;
@@ -19,11 +24,13 @@ TypeScript, JavaScript) and resolves four kinds of reference:
 
 What the tool leaves alone, by rule and not by list:
 
-- Calls and types are judged in C, headers and PIO under `shared/`,
+- Calls, types and names are judged in C, headers and PIO under `shared/`,
   `protocols/`, `firmware/`, `testbench/` and `test/host/`, and only when
   the name starts with a prefix that at least OWN_MIN definitions of the
-  tree share (`sbus_`, `fw_`, `knob_`): a name in a namespace the tree does
-  not define is another project's.
+  tree share (`sbus_`, `fw_`, `SV_`): a name in a namespace the tree does
+  not define is another project's.  A name before `*`, `<`, `{`, `/`, `-` or
+  `.` is a pattern or a part of a path, and the word after `@cond` is
+  Doxygen's.
 - A file name without a path is judged when it starts with such a prefix
   and is a code or build file, or is a Markdown file named in capitals
   (`DESIGN.md`); a path is judged when its first folder is a folder of
@@ -37,6 +44,11 @@ What the tool leaves alone, by rule and not by list:
 - A path under `build/`, `~`, `$` or `/`, and a path with `*`, `<` or `{`,
   is generated, outside the tree or a pattern.
 - A name inside a Markdown or text file is not read: only code comments.
+
+tools/check_comment_refs_allow.txt lists the names that are right and stand
+outside the tree: a chip's registers, a schematic's nets, an SDK's symbols, a
+printer's commands.  A line is a name, a tab and the reason.  A line whose name
+no comment needs any more fails too.
 
     tools/check_comment_refs.py            list each dead name, one per line
     tools/check_comment_refs.py --check    the same, exit 1 when there is one
@@ -57,6 +69,7 @@ from typing import NamedTuple
 import check_units as cu
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+ALLOW = pathlib.Path("tools") / "check_comment_refs_allow.txt"
 
 # Where a call or a type is judged.
 NAME_ROOTS = ("shared/", "protocols/", "firmware/", "testbench/",
@@ -72,7 +85,7 @@ FIXTURE_ROOTS = ("test/tools/",)
 SKIP = ("third_party/",)
 SKIP_PARTS = ("/managed_components/", "node_modules/")
 
-READ_SUFFIXES = cu.C_SUFFIXES + (".pio", ".py") + cu.HASH_SUFFIXES
+READ_SUFFIXES = cu.C_SUFFIXES + (".def", ".pio", ".py") + cu.HASH_SUFFIXES
 DATA_SUFFIXES = (".json", ".txt")
 
 # A comment that says one of these may name that system's own symbols.
@@ -87,10 +100,16 @@ _DEFS = (
     re.compile(r"^[A-Za-z_][\w \t*]*[ \t*]([A-Za-z_]\w*)\s*\(", re.M),
     re.compile(r"\}\s*([A-Za-z_]\w*)\s*;"),
     re.compile(r"\b(?:struct|enum|union)\s+([A-Za-z_]\w*)"),
+    re.compile(r"^\s*([A-Z][A-Z0-9]*_\w+)\s*(?:=[^,\n]*)?,", re.M),
 )
 _SNAKE = r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+"
 _CALL = re.compile(rf"(?<![\w.>:])({_SNAKE})\(\)")
 _TYPE = re.compile(rf"(?<![\w.>:])({_SNAKE}_t)\b")
+_BEFORE = r"(?<![\w.>:*/<\"-])"
+_AFTER = r"\b(?![*<{(/-]|\.\w|_)"
+_NAME = re.compile(rf"{_BEFORE}({_SNAKE})(?<!_t){_AFTER}")
+_CAPITALS = re.compile(
+    rf"{_BEFORE}(?<!@cond )([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+){_AFTER}")
 _TEST = re.compile(r"(?<![\w./-])(test_[a-z0-9]+(?:_[a-z0-9]+)*)\b(?![._*<{])")
 _PATH = re.compile(
     r"(?<![\w./~$*<{-])((?:[\w-]+/)*[\w-]+\.(?:c|h|cpp|py|md|def|json|ts|js"
@@ -187,7 +206,7 @@ def comment_parts(path: str, text: str) -> list:
         kind the tool does not read.
     """
     name = path.rsplit("/", 1)[-1]
-    if path.endswith(cu.C_SUFFIXES):
+    if path.endswith(cu.C_SUFFIXES + (".def",)):
         return c_comments(text)
     if path.endswith(".pio"):
         return cu.c_parts(text, False, pio=True)
@@ -231,7 +250,8 @@ def load(root: pathlib.Path) -> tuple[list[Source], list[str]]:
         name = path.rsplit("/", 1)[-1]
         readable = (path.endswith(READ_SUFFIXES + DATA_SUFFIXES)
                     or name in cu.HASH_NAMES or name == "CMakeLists.txt")
-        if not readable:
+        # The list of allowed names defines none of them.
+        if not readable or path == ALLOW.as_posix():
             continue
         try:
             text = (root / path).read_text(encoding="utf-8")
@@ -275,6 +295,56 @@ def universe(sources: list[Source], paths: list[str]
         known.add(name.rsplit(".", 1)[0] if "." in name else name)
     return (known, {p for p, n in owned.items() if n >= OWN_MIN}, included,
             names, folders)
+
+
+def short_forms(known: set[str]) -> set[str]:
+    """List the short forms of the code's names.
+
+    Args:
+        known: The identifiers of the code.
+
+    Returns:
+        Of a name in capitals every run of 2 or more whole segments
+        (PW_PORT and PORT_WANT of PW_PORT_WANT), of another name every
+        such run at its end.
+    """
+    found = set()
+    for name in known:
+        parts = name.split("_")
+        last = len(parts)
+        ends = range(2, last + 1) if name.isupper() else (last,)
+        found.update("_".join(parts[i:j]) for j in ends
+                     for i in range(j - 1))
+    return found
+
+
+def read_allow(root: pathlib.Path) -> dict[str, int]:
+    """Read the names allowed without a definition in the tree.
+
+    Args:
+        root: The repository root.
+
+    Returns:
+        Each name with its line; none when the list is missing.
+
+    Raises:
+        ValueError: A line has no reason, or a name stands twice.
+    """
+    found: dict[str, int] = {}
+    path = root / ALLOW
+    if not path.is_file():
+        return found
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines, 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        name, _, reason = line.partition("\t")
+        if not reason.strip():
+            raise ValueError(f"{ALLOW}:{number}: {name} has no reason")
+        if name in found:
+            raise ValueError(f"{ALLOW}:{number}: {name} stands twice")
+        found[name] = number
+    return found
 
 
 def judged_file(ref: str, owned: set[str], folders: set[str]) -> bool:
@@ -335,6 +405,7 @@ class Index(NamedTuple):
 
     Attributes:
         known: The identifiers of the code and the names of the files.
+        shorts: The short forms of the names.
         owned: The prefixes that OWN_MIN definitions of the tree share.
         included: The base names of the headers some file includes.
         folders: The names of the tree's folders.
@@ -343,6 +414,7 @@ class Index(NamedTuple):
     """
 
     known: set[str]
+    shorts: set[str]
     owned: set[str]
     included: set[str]
     folders: set[str]
@@ -378,7 +450,7 @@ def block_refs(block: str, index: Index, judged_names: bool,
     Args:
         block: The comment's text.
         index: What a reference can resolve to.
-        judged_names: True when calls and types are judged in this file.
+        judged_names: True when calls, types and names are judged in this file.
         fixture: True for a file whose names without a path are the
             fixtures of a test.
 
@@ -395,6 +467,11 @@ def block_refs(block: str, index: Index, judged_names: bool,
                       if m.group(1) not in index.known
                       and m.group(1).split("_")[0] in index.owned
                       and not m.group(1).startswith("test_")]
+        maybe += [(m.start(), m.group(1), "name")
+                  for rx in (_NAME, _CAPITALS) for m in rx.finditer(block)
+                  if m.group(1) not in index.known
+                  and m.group(1) not in index.shorts
+                  and m.group(1).split("_")[0] in index.owned]
     for m in _PATH.finditer(block):
         ref = m.group(1)
         if not judged_file(ref, index.owned, index.folders):
@@ -418,15 +495,19 @@ def check(root: pathlib.Path) -> list[tuple[str, int, str, str]]:
         root: The repository root.
 
     Returns:
-        (path, line, name, kind) for each reference that does not resolve,
-        sorted.
+        (path, line, name, kind) for each reference that does not resolve
+        and is not allowed, and for each line of the list of allowed names
+        that no comment needs, sorted.
     """
+    allowed = read_allow(root)
+    needed = set()
     sources, paths = load(root)
     known, owned, included, _names, folders = universe(sources, paths)
     ends: dict[str, list[str]] = collections.defaultdict(list)
     for p in paths:
         ends[p.rsplit("/", 1)[-1]].append(p)
-    index = Index(known, owned, included, folders, set(paths), ends)
+    index = Index(known, short_forms(known), owned, included, folders,
+                  set(paths), ends)
     dead = set()
     for src in sources:
         judged_names = (src.path.startswith(NAME_ROOTS)
@@ -436,7 +517,12 @@ def check(root: pathlib.Path) -> list[tuple[str, int, str, str]]:
             for offset, name, kind in block_refs(
                     src.text[start:end], index, judged_names, fixture):
                 line = src.text.count("\n", 0, start + offset) + 1
-                dead.add((src.path, line, name, kind))
+                if name in allowed:
+                    needed.add(name)
+                else:
+                    dead.add((src.path, line, name, kind))
+    dead.update((ALLOW.as_posix(), line, name, "allowed name")
+                for name, line in allowed.items() if name not in needed)
     return sorted(dead)
 
 
@@ -456,7 +542,9 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     dead = check(args.root)
     for path, line, name, kind in dead:
-        print(f"{path}:{line}: {kind} {name} is not in the tree")
+        print(f"{path}:{line}: {kind} {name} is "
+              + ("in no comment or has a definition now"
+                 if kind == "allowed name" else "not in the tree"))
     return 1 if dead and args.check else 0
 
 

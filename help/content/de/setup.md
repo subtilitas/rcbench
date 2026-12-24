@@ -226,7 +226,7 @@ IOMCU wechselt den IOmcu zwischen seinem normalen Image und seinem Logic-Analyse
 
 ![Die Frage nach dem rbmod-Carrier](view:board-ask)
 
-Die Frage öffnet von selbst im Menü bei der ersten Verbindung mit einem solchen IOmcu, solange der Prüfstand SAFE ist und nichts läuft. **JA** öffnet [Updates](updates.md), wo 2s Halten in Schritt 2 das Image des Carriers installiert. **JA** und **NEIN** werden gespeichert; **ERNEUT FRAGEN** nimmt beide zurück. **X** schließt die Frage bis zum nächsten Start.
+Die Frage öffnet von selbst im Menü bei der ersten Verbindung mit einem solchen IOmcu, solange der Prüfstand SAFE ist und nichts läuft. **JA** öffnet [Updates](updates.md), wo 2s Halten in Schritt 2 das Image des Carriers installiert. **JA** und **NEIN** werden gespeichert. **ERNEUT FRAGEN** nimmt ein JA sofort zurück; ein NEIN bleibt bis zu einer anderen Antwort. **X** schließt die Frage bis zum nächsten Start.
 
 ![IOMCU mit dem Logic-Analyser-Image, ein Capture gespeichert](view:iomcu-la)
 

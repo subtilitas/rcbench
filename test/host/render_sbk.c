@@ -199,7 +199,7 @@ void render_sbk_pose(const char *view)
         settings_init();
         sbk_init();
         ui_router_goto(SCREEN_OVERVIEW);
-        frames(10);
+        frames(60);     /* past the time its buttons are grey */
         settings_set(SET_LANGUAGE, (float)lang);
         ui_text_set_language((ui_lang_t)lang);
         sbk_screen_invalidate();

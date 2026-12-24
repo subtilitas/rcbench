@@ -32,8 +32,8 @@ und `shared/ui/stop_hold.c`, auf dem Host getestet in `test_stop_latch` und
   Berührung auf STOP über 2s, während der Touch-Controller durchgehend
   antwortet. Folgendes bricht das Halten ab, ohne das Lösen anzufordern: ein Loslassen
   vor 2s, das `Halte 2s, um den STOP zu lösen.` zeigt; ein Abgleiten von
-  STOP; eine zweite Berührung auf dem Band; verlorene Touch-Ereignisse; ein
-  Seitenwechsel; ein Touch-Controller, der 100ms
+  STOP; eine zweite Berührung auf dem Band; verlorene Touch-Ereignisse; ein Wechsel
+  auf eine Seite ohne Band, etwa die Busfehler-Seite; ein Touch-Controller, der 100ms
   (`STOP_LATCH_FRESH_MS`) nicht antwortet, was die Control-Task als
   Kontaktabbruch zählt. Ein STOP oder ein Abbruch weniger als 1900ms
   (`STOP_LATCH_HOLD_SEEN_MS`) vor dem Ende des Haltens, oder danach, lehnt
@@ -41,6 +41,11 @@ und `shared/ui/stop_hold.c`, auf dem Host getestet in `test_stop_latch` und
   Berührung oder Touch-Aussetzer im Halten. Halte STOP 2s erneut.` Ein STOP
   oder ein Abbruch, der älter als 60000ms (`STOP_LATCH_EVENT_AGE_MS`) ist,
   lehnt kein Halten ab.
+  Zwischen zwei Seiten mit Band geht das Halten über den Wechsel weiter.
+  Solange ein Finger auf STOP liegt oder STOP gesetzt ist, öffnet keine Frage und kein
+  Angebot des Panels eine Seite, wie lange auch ein Finger liegt; sonst hält
+  ein Kontakt eine solche Seite höchstens 10s auf
+  ([Bildschirme, die das Panel selbst öffnet](Screens-de.md#bildschirme-die-das-panel-selbst-öffnet)).
 - **Lösen.** Eine Zustandsmaschine in der Control-Task führt das Lösen aus,
   ein Schritt pro Durchlauf:
 
