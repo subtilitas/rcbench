@@ -1636,8 +1636,10 @@ void lim_seam_begin(uint8_t fam);
  *  @param fam the family
  *  @param mv the programming voltage, mV: SERVO_LIMRUN_SUPPLY_MV
  *  @param ma the current limit, mA
+ *  @param probe another family is tried when no servo answers this one
+ *         (servo_limrun_probes(), servo_rauto_probes())
  *  @return true when it started */
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
+bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma, bool probe);
 /** @brief Why a programmer CONNECT of a run gets no supply: the rbmod
  *         carrier's input under 13.5V, or on a node port the node's rail
  *         outside 4.90 to 5.10V (nr_rail_5v_why()) and never the local

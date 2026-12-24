@@ -160,6 +160,7 @@ static void finish(hitec_link_t *l, hitec_link_outcome_kind_t kind,
         o->nack = nack;
         o->taken = l->taken != 0u;
         o->ses.run = (uint8_t)HITEC_SES_FAILED;
+        o->error = l->errored && kind == HITEC_LINK_OUT_DROPPED;
         if (kind == HITEC_LINK_OUT_REFUSED) {
             o->refusal =
                 (link_hitec_refusal_t)(l->end[LINK_HT_RESULT] >> 8);
@@ -275,6 +276,7 @@ static void begin(hitec_link_t *l, link_hitec_op_t op, uint8_t port,
     l->op = (uint8_t)op;
     l->port = port;
     l->id = id;
+    l->errored = false;
     l->cmd_proto[LINK_HT_W_CMD] = LINK_HT_W_CMD_OF(op, port);
     l->cmd_proto[LINK_HT_W_SEQ] = 0u;
     l->cmd_proto[LINK_HT_W_KEY] = key;
@@ -503,6 +505,15 @@ void hitec_link_abort(hitec_link_t *l)
         /* On its way: hitec_link_done() decides with its answer. */
     }
     l->abort_wanted = 1;
+}
+
+void hitec_link_error(hitec_link_t *l)
+{
+    if (l != NULL && l->active != 0u && l->op == (uint8_t)LINK_HITEC_OP_OPEN
+        && l->phase == (uint8_t)HITEC_LINK_SENDING) {
+        l->errored = true;
+        hitec_link_abort(l);
+    }
 }
 
 /* --- the exchanges ------------------------------------------------------ */

@@ -513,6 +513,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   translated band title and the servo programmers' look at the card slot,
   which it follows by name
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
+  `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
   502 such

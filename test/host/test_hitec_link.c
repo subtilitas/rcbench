@@ -797,6 +797,34 @@ TEST_CASE(abort_in_the_off_time_of_a_power_leaves_the_supply_off)
     CHECK(!g_hw.v.asked_on);
 }
 
+/* An error drops an OPEN the page has not taken, and no step of a session. */
+TEST_CASE(an_error_drops_only_an_open_that_has_not_gone)
+{
+    const hitec_ses_step_t st = c_read_step(0x12u);
+    hitec_link_outcome_t out;
+
+    opened(HITEC_CLASSIC);
+    CHECK_EQ(hitec_link_step(&g_l, CH, &st, MV, MA, ++g_id),
+             HITEC_LINK_START_OK);
+    hitec_link_error(&g_l);
+    CHECK(!hitec_link_outcome(&g_l, &out));
+    until_phase(HITEC_LINK_READY);
+    CHECK(hitec_link_outcome(&g_l, &out));
+    CHECK_EQ(out.kind, HITEC_LINK_OUT_DONE);
+    CHECK_EQ(hitec_link_close(&g_l, CH, ++g_id), HITEC_LINK_START_OK);
+    hitec_link_error(&g_l);
+    until_phase(HITEC_LINK_READY);
+    CHECK(hitec_link_outcome(&g_l, &out));
+    CHECK_EQ(out.kind, HITEC_LINK_OUT_DONE);
+    run_for(100u);
+    CHECK_EQ(hitec_link_open(&g_l, CH, HITEC_CLASSIC, HITEC_DRIVE_PUSH_PULL,
+                             ++g_id), HITEC_LINK_START_OK);
+    hitec_link_error(&g_l);
+    CHECK(hitec_link_outcome(&g_l, &out));
+    CHECK_EQ(out.kind, HITEC_LINK_OUT_DROPPED);
+    hitec_link_error(NULL);
+}
+
 TEST_CASE(abort_before_the_command_drops_the_request)
 {
     const hitec_ses_step_t st = c_read_step(0x12u);
@@ -1108,6 +1136,7 @@ int main(void)
     RUN(a_stop_during_a_step_cuts_it);
     RUN(abort_while_busy_cuts_the_step_and_keeps_the_port);
     RUN(abort_in_the_off_time_of_a_power_leaves_the_supply_off);
+    RUN(an_error_drops_only_an_open_that_has_not_gone);
     RUN(abort_before_the_command_drops_the_request);
     RUN(abort_while_the_command_is_on_its_way_sends_it_no_more);
     RUN(an_abort_with_a_window_out_holds_the_next_request_for_its_answer);

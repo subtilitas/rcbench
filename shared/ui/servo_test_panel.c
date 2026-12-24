@@ -572,6 +572,12 @@ void svs_servo_id(char *out, size_t n)
     (void)snprintf(out, n, "%s", (id != NULL) ? id : "");
 }
 
+bool servo_screen_start_under_way(void)
+{
+    return svs_seq_busy() || servo_test_running(&s.test)
+           || servo_limrun_running(&s.lim) || servo_rauto_running(&s.ra.run);
+}
+
 bool servo_screen_run_active(void)
 {
     return s.gate.armed || svs_seq_busy() || servo_test_running(&s.test)

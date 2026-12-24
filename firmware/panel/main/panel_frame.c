@@ -267,6 +267,8 @@ void panel_frame_loop(void)
         motor_screen_arm_refused(arm_refused_now);
         servo_screen_arm_refused(arm_refused_now);
         analyser_pass_arm_refused(arm_refused_now);
+        esc_stick_panel_arm_refused(arm_refused_now);
+        esc_stick_panel_on_refused(atomic_load(&s_supply_ons_refused));
         /* And a stick run on MOTOR & ESC > PROGRAM, which ends on a stop,
          * a disarm or a link that went, and steps on the frame's time.
          * The pressed count tells an operator's STOP from the bench's
@@ -296,6 +298,7 @@ void panel_frame_loop(void)
         esc_stick_panel_tone(&s_snap.tone);
         snap_unlock();
         /* And the servo programmer on SERVO. */
+        prog_asked_frame();
         kst_ui_service();
         hitec_ui_service();
         esc_wire_ui_service();

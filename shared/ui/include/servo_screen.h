@@ -1271,6 +1271,14 @@ void servo_screen_test_files(int number, bool report);
  */
 void servo_screen_test_files_at(const log_test_files_t *f, bool report);
 /**
+ * @brief Whether a hold's start is under way on SERVO: the steps that switch
+ *        a supply and arm, an automatic test, a LIMIT RUN or a RUDDER AUTO.
+ *        Every ON and ARM asked meanwhile goes back to the hold that began
+ *        it.
+ * @return true from the hold to the run's end
+ */
+bool servo_screen_start_under_way(void);
+/**
  * @brief Whether a run holds the active servo (servo_active.h): the bench
  *        ARMED from SERVO, a start sequence's steps under way (its run's
  *        configuration holds the id already), or a LIMIT RUN, a RUDDER

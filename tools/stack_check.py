@@ -237,6 +237,24 @@ SERVO_CALLS = {
     "sl_refuse_arm": ("servo_ctx_refuse_arm",),
 }
 
+# The fw_cu_io_t callbacks shared/fwupdate/fw_cu.c calls: the IOmcu's update
+# on the control task, whose callbacks reach the poll, the link and the
+# alerts in panel_update.c.  Each is called from one function of its own
+# there.  The same checks as PORT_CALLS; test/tools/test_stack_check.py holds
+# the table to fw_cu.c and to the panel's k_io.
+CU_CALLS = {
+    "fwcu_image": ("cu_image",),
+    "fwcu_rbmod": ("cu_rbmod",),
+    "fwcu_busy": ("cu_busy",),
+    "fwcu_may_start": ("cu_claim",),
+    "fwcu_step": ("cu_step",),
+    "fwcu_now": ("cu_now",),
+    "fwcu_take_down": ("cu_take_down",),
+    "fwcu_give_back": ("cu_give_back",),
+    "fwcu_publish": ("cu_publish",),
+    "fwcu_say": ("cu_say",),
+}
+
 # The prog_page_set_t hooks of the programmers' registry
 # (shared/ui/prog_registry.h): the sessions SERVO and MOTOR & ESC open from
 # their PROGRAM lists, on the main task.  Each hook is called from one
@@ -861,6 +879,19 @@ class Reach:
                 print(f"     {c}")
 
 
+def by_clone(by_name: dict, name: str) -> list:
+    """The addresses of @p name, or of what GCC made of it alone.
+
+    A static function GCC gives other parameters stands in the ELF as
+    name.isra.0 or name.constprop.0, and not under its own name.
+    """
+    if name in by_name:
+        return by_name[name]
+    clone = re.compile(re.escape(name) + r"\.(isra|constprop)\.\d+")
+    return [a for n, addrs in by_name.items() if clone.fullmatch(n)
+            for a in addrs]
+
+
 def main() -> int:
     """Run the check the command line names.
 
@@ -952,6 +983,7 @@ def main() -> int:
                                 BOOT_CALLS),
                                ("SERVO_CALLS", "shared/outputs",
                                 SERVO_CALLS),
+                               ("CU_CALLS", "shared/fwupdate", CU_CALLS),
                                ("PROG_CALLS", "shared/ui", PROG_CALLS),
                                ("UI_HOOK_CALLS", "shared/ui and shared/gfx",
                                 UI_HOOK_CALLS),
@@ -975,7 +1007,7 @@ def main() -> int:
                                 NIMBLE_CALLS if by_name.get("ble_host_task")
                                 else {})):
         for caller, callbacks in calls.items():
-            addrs = by_name.get(caller, [])
+            addrs = by_clone(by_name, caller)
             if len(addrs) != 1:
                 fails.append(f"{table}: {caller} is {len(addrs)} functions "
                              f"in the ELF, not 1")
@@ -987,7 +1019,7 @@ def main() -> int:
                 continue
             for cb in callbacks:
                 targets = (sorted(by_file.get(cb, ())) if ":" in cb
-                           else by_name.get(cb, []))
+                           else by_clone(by_name, cb))
                 if len(targets) != 1:
                     fails.append(f"{table}: callback {cb} is "
                                  f"{len(targets)} functions in the ELF, "

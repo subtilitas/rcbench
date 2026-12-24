@@ -140,6 +140,8 @@ typedef enum {
     YGE_LINK_START_BUSY,    /**< the phase is not YGE_LINK_READY, or an
                                  exchange is still out                        */
     YGE_LINK_START_ARG,     /**< a NULL, or a draft of no length that fits    */
+    YGE_LINK_START_ERROR,   /**< an error since the hold that asked it: nothing
+                                 starts                                       */
 } yge_link_start_t;
 
 /** @brief How a request went. */
@@ -170,6 +172,7 @@ typedef struct {
     uint8_t  ses;     /**< the session's last result, an oy_res_t             */
     uint8_t  guard;   /**< the guard's last refusal, an oy_ref_t              */
     bool     taken;   /**< the page took the command: it may have run         */
+    bool     error;   /**< YGE_LINK_OUT_DROPPED: by yge_link_error()          */
 } yge_link_outcome_t;
 
 /** @brief The caller's copy of the page: a plain value. */
@@ -271,6 +274,7 @@ typedef struct {
 
     /* The request. */
     uint8_t  active;     /**< a request is on its way                         */
+    bool     errored;    /**< yge_link_error() took it back                   */
     uint8_t  op;         /**< a link_yge_op_t                                 */
     uint32_t id;         /**< the caller's number of it                       */
     uint16_t send_at;    /**< frames of it gone                               */
@@ -435,6 +439,15 @@ void yge_link_stop_follow(yge_link_t *l, uint32_t stops);
  * @param l The module.
  */
 void yge_link_abort(yge_link_t *l);
+
+/**
+ * @brief An error of the panel: a session's start the page has not taken is
+ *        dropped as by yge_link_abort(), so it switches no supply on after
+ *        the error's OFF.  One the page took holds the supply there, and the
+ *        IOmcu refuses its ON after that OFF; every other request goes on.
+ * @param l The module; NULL does nothing.
+ */
+void yge_link_error(yge_link_t *l);
 
 /**
  * @brief The next exchange owed at @p now_ms, into @p x; false for none.

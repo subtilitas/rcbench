@@ -308,6 +308,8 @@ typedef struct {
     bool     live;         /**< the last frame showed an output live */
     bool     alive;        /**< the panel counts as alive */
     bool     stopped;      /**< the panel stands stopped */
+    uint32_t stops;        /**< the panel's stops and errors, counted, wrapping
+                                (srv_node_panel()'s stop_seq) */
     bool     ka_flowing;   /**< a KEEPALIVE went within 3 of SRV_KA_MS */
     uint16_t arm_refused;  /**< ARMs refused here, counted: a change is
                                 the band's notice */

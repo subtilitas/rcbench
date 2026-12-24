@@ -256,6 +256,9 @@ TEST_CASE(a_stop_drops_an_arm_owed)
     CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_OK);
     g.stop_seq = 1u;
     srv_node_panel(&g.c, true, false, 1u);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK_EQ(v.stops, 1u);
     clear_writes(&g);
     act(&g, &a);
     run(&g, 100u);

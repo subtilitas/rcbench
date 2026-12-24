@@ -321,11 +321,6 @@ cu_wait_t coproc_update_wait(const cu_feed_t *f, bool unsafe)
     return CU_WAIT_NONE;
 }
 
-bool coproc_update_start_fits(uint32_t start_gen, uint32_t offer_gen)
-{
-    return start_gen == offer_gen;
-}
-
 cu_step_t coproc_update_step_of(uint8_t phase)
 {
     switch (phase) {

@@ -45,6 +45,13 @@ esc_prog_msg_t esc_prog_say(esc_prog_t *p, esc_prog_msg_t m, uint16_t detail)
     return m;
 }
 
+bool esc_prog_cmd_late(const esc_prog_cmd_t *c, uint32_t errors)
+{
+    return (c->kind == (uint8_t)ESC_PROG_CMD_OPEN
+            || c->kind == (uint8_t)ESC_PROG_CMD_ENTER)
+           && c->errors != errors;
+}
+
 esc_prog_cmd_t *esc_prog_issue(esc_prog_t *p, esc_prog_cmd_kind_t kind)
 {
     esc_prog_cmd_t *c = &p->out;
@@ -52,6 +59,7 @@ esc_prog_cmd_t *esc_prog_issue(esc_prog_t *p, esc_prog_cmd_kind_t kind)
     memset(c, 0, sizeof(*c));
     c->kind = (uint8_t)kind;
     c->id = p->next_id++;
+    c->errors = p->errors;
     if (p->next_id == 0u) {
         p->next_id = 1u;
     }
@@ -241,7 +249,8 @@ static void take_outcome(esc_prog_t *p, const esc_link_outcome_t *o)
         (void)esc_prog_say(p, ESC_PROG_MSG_RESTARTED, 0u);
         break;
     case ESC_LINK_OUT_DROPPED:
-        (void)esc_prog_say(p, ESC_PROG_MSG_DROPPED, 0u);
+        (void)esc_prog_say(p, o->error ? ESC_PROG_MSG_ERROR
+                                       : ESC_PROG_MSG_DROPPED, 0u);
         break;
     default:
         break;
@@ -313,7 +322,9 @@ void esc_prog_feed(esc_prog_t *p, const esc_prog_feed_t *f)
                                  ? ESC_PROG_MSG_NO_LINK
                              : f->answer == (uint8_t)ESC_LINK_START_NO_PAGE
                                  ? ESC_PROG_MSG_NO_PAGE
-                                 : ESC_PROG_MSG_BUSY, 0u);
+                                 : f->answer == (uint8_t)ESC_LINK_START_ERROR
+                                      ? ESC_PROG_MSG_ERROR
+                                      : ESC_PROG_MSG_BUSY, 0u);
             }
         } else if ((uint32_t)(f->now_ms - p->wait_ms) >= ESC_PROG_CMD_WAIT_MS) {
             /* Never reached the link's task.  The pass is taken back, so it
@@ -392,6 +403,7 @@ esc_prog_msg_t esc_prog_connect(esc_prog_t *p, const esc_prog_connect_t *c)
     }
     p->conn = *c;
     p->flow = ESC_PROG_FLOW_CONNECT;
+    p->errors = p->f.errors;
     p->backup_state = (uint8_t)ESC_PROG_BACKUP_NONE;
     (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
     esc_prog_issue(p, ESC_PROG_CMD_OPEN)->target = c->target;
@@ -412,6 +424,7 @@ esc_prog_msg_t esc_prog_powered(esc_prog_t *p)
         return esc_prog_say(p, m, 0u);
     }
     p->flow = ESC_PROG_FLOW_CONNECT;
+    p->errors = p->f.errors;
     (void)esc_prog_issue(p, ESC_PROG_CMD_POWERED);
     return ESC_PROG_MSG_NONE;
 }
@@ -433,6 +446,7 @@ esc_prog_msg_t esc_prog_enter_again(esc_prog_t *p, const esc_prog_connect_t *c)
         return esc_prog_say(p, m, 0u);
     }
     p->flow = ESC_PROG_FLOW_CONNECT;
+    p->errors = p->f.errors;
     (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);
     esc_prog_issue(p, ESC_PROG_CMD_ENTER)->power = c->power;
     return ESC_PROG_MSG_NONE;
@@ -588,6 +602,7 @@ void esc_prog_word_on_free(esc_prog_t *p)
     case ESC_PROG_MSG_RESTARTED:
     case ESC_PROG_MSG_NACK:
     case ESC_PROG_MSG_DROPPED:
+    case ESC_PROG_MSG_ERROR:
         break;
     default:
         (void)esc_prog_say(p, ESC_PROG_MSG_NONE, 0u);

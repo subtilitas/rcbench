@@ -795,8 +795,41 @@ TEST_CASE(the_esc_halfs_hold_stays_through_the_servo_halfs_reads)
     CHECK(!g_r.held);
 }
 
+/* CONNECT asked before an error of the panel: answered ERROR, the node's
+ * supply stays off.  One on its way to the node's page is dropped by it, and
+ * a READ ALL is not. */
+TEST_CASE(a_connect_asked_before_an_error_starts_nothing)
+{
+    fresh();
+    rig_up();
+    rig_passes(10u);
+    kst_prog_cmd_t c = start_cmd(LINK_KST_OP_ENTER, 0u, 1u);
+    c.req.session = true;
+    c.errors = 4u;
+    g_in.errors = 5u;
+    rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
+    CHECK_EQ(g_rp.kst_answer, KST_LINK_START_ERROR);
+    CHECK_EQ(g_rp.kst_answer_id, 1u);
+    rig_passes(100u);
+    CHECK(!g_supply.on);
+    CHECK(!g_pub.held);
+    c.errors = 5u;
+    c.id = 2u;
+    rio_prog_kst_cmd(&g_rp, &g_r, &g_in, &c);
+    CHECK_EQ(g_rp.kst_answer, KST_LINK_START_OK);
+    ++g_in.errors;
+    CHECK_EQ(outcome().kind, KST_LINK_OUT_DROPPED);
+    rig_passes(100u);
+    CHECK(!g_supply.on);
+    entered();
+    CHECK_EQ(start(LINK_KST_OP_READ_ALL, 0u, 7u), KST_LINK_START_OK);
+    ++g_in.errors;
+    CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);
+}
+
 int main(void)
 {
+    RUN(a_connect_asked_before_an_error_starts_nothing);
     RUN(the_node_port_maps_to_the_programming_port_on_its_pin);
     RUN(a_start_is_judged_reason_by_reason);
     RUN(a_start_needs_a_snapshot_younger_than_2500ms);

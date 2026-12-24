@@ -225,6 +225,7 @@ typedef struct {
     uint8_t  fam;      /**< snb_fam_t of the session */
     bool     hitec_next; /**< HITEC D follows the LEAVE */
     uint32_t t0;       /**< the step's start */
+    uint32_t stops;    /**< the view's stops and errors before the start */
     int      target0;  /**< SERVO's target at the start */
     uint8_t  res[SNB_PORTS];        /**< snb_res_t per port */
     char     ident[SNB_PORTS][SNB_IDENT]; /**< the servo read per port */

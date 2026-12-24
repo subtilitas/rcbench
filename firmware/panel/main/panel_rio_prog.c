@@ -12,6 +12,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "panel.h"
 #include "panel_rio_prog.h"
 #include "panel_srv.h"
 
@@ -64,7 +65,7 @@ static uint8_t        s_ask_st;  /**< rio_pulse_st_t of it */
 static rio_prog_pub_t s_next;    /**< `rio`'s publication before it goes */
 static rprog_msg_t    s_msg;     /**< `rio`'s command taken, off its stack */
 static atomic_uint    s_k;       /**< the target's node port */
-static atomic_uint    s_board;   /**< the node IOmcu's board */
+static atomic_uint    s_node_board;   /**< the node IOmcu's board */
 static atomic_bool    s_node_armed; /**< the node's frame not SAFE */
 static atomic_bool    s_port_on; /**< the target's node port reads on */
 static atomic_uint    s_rx;      /**< SET_HITEC_RX, link_hitec_rx_t */
@@ -95,13 +96,14 @@ static void bench_now(uint32_t now, rio_prog_in_t *out)
 {
     memset(out, 0, sizeof(*out));
     out->k = (uint8_t)atomic_load(&s_k);
-    out->board = (uint8_t)atomic_load(&s_board);
+    out->board = (uint8_t)atomic_load(&s_node_board);
     out->node_armed = atomic_load(&s_node_armed);
     out->local_armed = atomic_load(&s_armed);
     out->port_on = atomic_load(&s_port_on);
     out->stopped = atomic_load(&s_stopped);
     out->off_late = panel_srv_off_late();
     out->stops = (uint32_t)atomic_load(&s_stops);
+    out->errors = (uint32_t)atomic_load(&s_errors_found);
     out->rx_mode = (uint8_t)atomic_load(&s_rx);
     out->now = now;
 }
@@ -138,6 +140,7 @@ static void esc_now(const rio_prog_in_t *in, rio_esc_in_t *out)
     out->stopped = in->stopped;
     out->off_late = in->off_late;
     out->stops = in->stops;
+    out->errors = in->errors;
     out->now = in->now;
 }
 
@@ -292,7 +295,7 @@ void panel_rio_prog_node(uint8_t k, uint8_t board, bool node_armed,
 {
     atomic_store(&s_port_on, port_on);
     atomic_store(&s_k, (unsigned)k);
-    atomic_store(&s_board, (unsigned)board);
+    atomic_store(&s_node_board, (unsigned)board);
     atomic_store(&s_node_armed, node_armed);
 }
 
