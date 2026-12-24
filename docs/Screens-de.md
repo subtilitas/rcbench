@@ -9178,6 +9178,43 @@ Die Warnung betrifft nur das Verlassen über das Home-Feld:
   nach einem Verbindungsverlust, schließt die Warnung sofort. Die Werte
   gelten weiter und bleiben ungespeichert.
 
+## Bildschirme, die das Panel selbst öffnet
+
+Ein Wechsel des Bildschirms verwirft jedes laufende Drücken. Ein Bildschirm,
+den das Panel ohne Tippen oder Halten öffnet, wartet deshalb, bis kein Finger
+auf dem Panel liegt. Eine Frage oder ein Angebot über dem Menü wartet auch,
+bis ein gesetzter STOP gelöst ist. Der Wechsel kommt im ersten Frame, der
+ihn zulässt, und gar nicht, wenn sein Grund entfallen ist.
+
+- Das Warten hat ein Ende. Ein Kontakt, der seit 10s auf dem Panel liegt, etwa
+  Wasser oder ein hängender Touchpunkt, hält nichts mehr auf. Solange STOP
+  gedrückt oder gesetzt ist, hält jeder Kontakt den Wechsel weiter auf.
+- UPDATES, die Erinnerung, BACKUP und die Frage nach dem rbmod-Carrier nehmen
+  in den ersten 700ms nichts an, wenn sie von selbst öffnen: Ihre Tasten sind
+  grau, und ein Tippen, das dem Menü galt, drückt nichts. STOP und das
+  Home-Feld wirken sofort.
+- Ein Druck auf STOP gehört dem Band. Zwischen zwei Bildschirmen mit Band geht
+  das 2s Halten, das STOP löst, über den Wechsel weiter. Auf einem Bildschirm
+  ohne Band endet es, und STOP bleibt gesetzt.
+
+| Bildschirm | Wartet auf den Finger | Wartet auf das Lösen von STOP |
+| --- | --- | --- |
+| UPDATES, für ein [IOmcu-Angebot](#iomcu-update) oder einen [Update-Lauf](#nach-einem-neustart) | ja | ja |
+| Die [Erinnerung](#die-erinnerung) an ein Release | ja | ja |
+| BACKUP, für das [Angebot zur Wiederherstellung](#sd-card-die-sicherung-der-einstellungen) | ja | ja |
+| Die [Frage nach dem rbmod-Carrier](Carrier-de.md#die-frage) | ja, 1s ohne Berührung | ja |
+| Das Menü, wenn die Erinnerung oder diese Frage zurücktritt | ja; der Finger beantwortet solange nichts | nein |
+| Der Fortschritt des IOmcu-Updates, bei einem Wechsel des Images auf [IOMCU](#iomcu) | auf den Finger, der ihn durch Halten gestartet hat, höchstens 1s; auf keinen anderen | nein |
+| IOMCU, wenn das Logic-Analyser-Image unter einem Bildschirm startet, den es nicht bedient | ja | nein |
+| UPDATES, am Ende des IOmcu-Updates | nein: Der Fortschritt hat kein STOP, UPDATES hat es | nein |
+| Das Menü oder der Bus-Fehler-Bildschirm, nach dem Splash | nein: Der Splash hat kein STOP | nein |
+| Der [Bus-Fehler-Bildschirm](#der-bus-fehler-bildschirm), nach 4000ms ohne Verbindung | nein: Der Prüfstand ist nicht steuerbar, und die Ausgänge werden zugleich abgeschaltet | nein |
+| Der Hub von SERVO, wenn eine KST- oder HITEC-Sitzung endet | nein: Die Seite hat ihre Sitzung verloren | nein; das Halten auf STOP geht weiter |
+
+Der Bus-Fehler-Bildschirm hat kein Band: Er beendet das Halten zum Lösen, und
+der Finger, der STOP hielt, drückt dort nichts. Halte STOP noch einmal 2s,
+sobald ein Bildschirm mit Band zurück ist.
+
 ## Der Bus-Fehler-Bildschirm
 
 Bei jedem Start führt das Panel während des Splash 1200ms lang den
@@ -9399,7 +9436,7 @@ nebeneinander, AUF KARTE SPEICHERN und unten
   BALANCE zu: Ein Tippen auf ihre Kachel zeigt
   `IOmcu läuft mit dem Logic-Analyser-Image. IOMCU unter SETUP schaltet zurück.`
   im Alarmband. Eine davon, die offen ist, wenn das Image
-  startet, wechselt zu IOMCU. Der Modus-Chip im Band zeigt `LA`.
+  startet, wechselt zu IOMCU, sobald kein Finger auf dem Panel liegt. Der Modus-Chip im Band zeigt `LA`.
 - Das Home-Tag führt zurück zu den Kacheln.
 
 ## IOmcu-Update
@@ -9496,12 +9533,14 @@ Update aus. STOP lehnt nichts ab.
 
 Nach dem vollständigen Halten beginnt das Update. Die normale
 Verbindung zum IOmcu wird unterbrochen, die Ausgänge sind aus, und der
-IOmcu lehnt ARM bis zum Ende des Updates ab. Die Fortschrittsanzeige füllt
+IOmcu und das Panel lehnen ARM bis zum Ende des Updates ab. Die Fortschrittsanzeige füllt
 den Bildschirm. Er hat kein Band und kein STOP, wie der Bus-Fehler-Bildschirm:
 hinter ihm kann der Prüfstand nicht auf ARMED schalten. Bis zum Ende des
-Updates lehnt das Panel AUSGANG EIN des Netzteils, PROG 5V EIN und den Start
+Updates lehnt das Panel auf jedem Bildschirm ARM (`ARMED gesperrt: Das
+IOmcu-Update läuft.`), AUSGANG EIN des Netzteils, PROG 5V EIN und den Start
 einer Programmierung ab, zum Beispiel mit `Netzteilausgang nicht
-eingeschaltet: Das IOmcu-Update läuft.`
+eingeschaltet: Das IOmcu-Update läuft.` Das WLAN startet nicht: WI-FI meldet
+`WLAN bleibt aus: Das Update von IOmcu oder C6-Funk läuft.`
 
 ![Der Fortschritt](img/de/coproc-update-progress.png)
 

@@ -226,7 +226,7 @@ IOMCU switches the IOmcu between its normal image and its logic analyser image, 
 
 ![The question about the rbmod carrier](view:board-ask)
 
-The question opens by itself on the menu at the first link to such an IOmcu, while the bench is SAFE and idle. **YES** opens [Updates](updates.md), where the 2s hold of step 2 installs the carrier's image. **YES** and **NO** are stored; **ASK AGAIN** takes either back. **X** closes the question until the next start.
+The question opens by itself on the menu at the first link to such an IOmcu, while the bench is SAFE and idle. **YES** opens [Updates](updates.md), where the 2s hold of step 2 installs the carrier's image. **YES** and **NO** are stored. **ASK AGAIN** takes a YES back at once; a NO stays until another answer. **X** closes the question until the next start.
 
 ![IOMCU on the logic analyser image, a capture saved](view:iomcu-la)
 

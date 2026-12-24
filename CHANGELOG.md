@@ -6,6 +6,21 @@ history is in git.
 
 ## Unreleased
 
+- A screen the panel opens by itself waits until no finger is on the panel. The IOmcu's offer,
+  the release reminder, an update run, the restore offer and IOMCU under the logic analyser
+  image changed the screen under a finger: the 2s hold on STOP that resets it was lost, and so
+  was a tap. Questions and offers wait for the reset of a latched STOP as well, and take no
+  press for their first 700ms. A contact older than 10s holds nothing back. The bus-fault
+  screen, the end of a KST or HITEC session and the way back from the IOmcu's update do not
+  wait ([Screens the panel opens by itself](docs/Screens.md#screens-the-panel-opens-by-itself)).
+- The 2s hold on STOP that resets it goes on over a change between two screens with the band. It
+  ended with the change.
+- Safety: ARM is refused while the IOmcu's update runs (`Cannot switch to ARMED: the IOmcu update
+  is running.`), as under the C6 radio's and a wireless device's. Wi-Fi does not start under the
+  IOmcu's update, and WI-FI names the reason.
+- The offer of the generic image does not take the place of the open question about the rbmod
+  carrier when the bench gets busy for a moment.
+- `IOmcu runs the logic analyser image.` and `IOmcu runs its normal image again.` show in green.
 - German: the servo node's ARM card, its ACCEPT card, SETUP > WIRELESS and the docs write the
   states SAFE and ARMED and no longer scharf: `ALLE AUSGÄNGE ARMED`, `SCHALTET NICHTS AUF ARMED`,
   ARM Modul, SAFE Modul. A latched STOP is `STOP GESETZT` and is reset with `STOP LÖSEN` everywhere;

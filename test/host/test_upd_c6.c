@@ -271,13 +271,28 @@ TEST_CASE(a_refusal_names_the_update_that_runs)
             CHECK(strstr(line, ui_tr(k[r].name)) != NULL);
         }
     }
-    /* Nothing runs, an OFF, an ARM (alerts of its own): no line. */
+    /* ARM's line. */
+    CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_IOMCU, FW_C6_ASK_ARM));
+    CHECK_STR_EQ(line, "Cannot switch to ARMED: the IOmcu update is "
+                       "running.");
+    CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_C6, FW_C6_ASK_ARM));
+    CHECK_STR_EQ(line, ui_tr(TX_ALERT_ARM_C6));
+    for (int d = (int)FW_UPD_DIAL; d <= (int)FW_UPD_BAL; ++d) {
+        CHECK(upd_refusal_line(line, sizeof(line), (fw_upd_t)d,
+                               FW_C6_ASK_ARM));
+        CHECK_STR_EQ(line, ui_tr(TX_ALERT_ARM_DEVUPD));
+    }
+    ui_text_set_language(UI_LANG_DE);
+    CHECK(upd_refusal_line(line, sizeof(line), FW_UPD_IOMCU, FW_C6_ASK_ARM));
+    CHECK_STR_EQ(line, "ARMED gesperrt: Das IOmcu-Update läuft.");
+    ui_text_set_language(UI_LANG_EN);
+    /* Nothing runs, an OFF: no line. */
     CHECK(!upd_refusal_line(line, sizeof(line), FW_UPD_NONE,
                             FW_C6_ASK_SUPPLY_ON));
     CHECK_STR_EQ(line, "");
     CHECK(!upd_refusal_line(line, sizeof(line), FW_UPD_DIAL,
                             FW_C6_ASK_OFF));
-    CHECK(!upd_refusal_line(line, sizeof(line), FW_UPD_DIAL,
+    CHECK(!upd_refusal_line(line, sizeof(line), FW_UPD_NONE,
                             FW_C6_ASK_ARM));
     CHECK(!upd_refusal_line(NULL, 8u, FW_UPD_DIAL, FW_C6_ASK_SESSION));
     CHECK(!upd_refusal_line(line, 0u, FW_UPD_DIAL, FW_C6_ASK_SESSION));

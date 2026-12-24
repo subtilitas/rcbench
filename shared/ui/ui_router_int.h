@@ -74,6 +74,31 @@ const char *ui_router_wait_take(ui_alert_kind_t *kind, float *shown_s);
  */
 void ui_router_wait_tick(float dt_s);
 
+/** @brief No wait and no guard: the router starts (ui_router_self.c). */
+void ui_router_self_reset(void);
+
+/**
+ * @brief A frame on (ui_router_self.c): the guard, and the wait of
+ *        ui_router_goto_after(), over when no frame asked.
+ * @param dt_s Seconds since the last tick.
+ */
+void ui_router_self_tick(float dt_s);
+
+/** @brief The guard ends: another screen comes on top. */
+void ui_router_guard_end(void);
+
+/**
+ * @brief Whether the screen on top takes no press yet (ui_router_guard()).
+ * @return true meanwhile
+ */
+bool ui_router_guarded(void);
+
+/**
+ * @brief Whether a contact is down on the band's STOP (ui_router.c).
+ * @return true from the press to its release
+ */
+bool ui_router_stop_down(void);
+
 /**
  * @brief Whether @p opener opens screen @p id through one of its controls,
  *        so the home tag of @p id returns to it (ui_router_screens.c).

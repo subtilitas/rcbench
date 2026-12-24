@@ -9555,6 +9555,9 @@ UI_TEXT(ALERT_ARM_PROG, 94,
 UI_TEXT(ALERT_ARM_C6, 94,
     "Cannot switch to ARMED: the C6 radio update is running.",
     "ARMED gesperrt: Das C6-Funk-Update läuft.")
+UI_TEXT(ALERT_ARM_CU, 94,
+    "Cannot switch to ARMED: the IOmcu update is running.",
+    "ARMED gesperrt: Das IOmcu-Update läuft.")
 /* A scanned line's notice in the alert band (scan_flow.c, PLAN-B 3.3):
  * the id of 23 characters at most, a name of 23, a refused line's first
  * 24 characters. */
@@ -12235,6 +12238,9 @@ UI_TEXT(WF_NEEDS_1, 74,
 UI_TEXT(WF_NEEDS_2, 74,
     "and no open recording session.",
     "Es darf kein Aufzeichnungslauf offen sein.")
+UI_TEXT(WF_NEEDS_UPDATE, 88,
+    "Wi-Fi stays off: the IOmcu or C6 radio update is running.",
+    "WLAN bleibt aus: Das Update von IOmcu oder C6-Funk läuft.")
 UI_TEXT(WF_UNAVAIL_1, 88,
     "Wi-Fi setup failed at startup. It is unavailable.",
     "WLAN wurde beim Start nicht eingerichtet und ist nicht verfügbar.")
@@ -12271,6 +12277,9 @@ UI_TEXT(WF_OFF_IDLE, 88,
 UI_TEXT(WF_OFF_GUESSES, 88,
     "Wi-Fi switched off after 16 wrong access codes.",
     "WLAN nach 16 falschen Zugangscodes ausgeschaltet.")
+UI_TEXT(WF_OFF_UPDATE, 88,
+    "Wi-Fi switched off: the IOmcu or C6 radio update.",
+    "WLAN ausgeschaltet: Update von IOmcu oder C6-Funk.")
 UI_TEXT(WF_OFF_FAILED, 88,
     "Wi-Fi could not start.",
     "WLAN konnte nicht starten.")

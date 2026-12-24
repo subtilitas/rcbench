@@ -189,6 +189,14 @@ void iomcu_screen_invalidate(void);
  */
 bool iomcu_screen_shuts(ui_screen_id_t id);
 
+/**
+ * @brief Whether the contact of a completed hold that switches the image is
+ *        still down.
+ * @return true from the hold's end to the release, the change of screen or
+ *         lost touch events
+ */
+bool iomcu_screen_held(void);
+
 #ifdef __cplusplus
 }
 #endif

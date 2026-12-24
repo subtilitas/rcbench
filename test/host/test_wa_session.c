@@ -472,15 +472,17 @@ static void up_ap(uint32_t now)
 
 TEST_CASE(the_radio_does_not_start_armed_with_the_supply_on_or_a_run_open)
 {
-    const wa_off_t why[] = { wa_gate(true, false, false),
-                             wa_gate(false, true, false),
-                             wa_gate(false, false, true) };
+    const wa_off_t why[] = { wa_gate(true, false, false, false),
+                             wa_gate(false, true, false, false),
+                             wa_gate(false, false, true, false),
+                             wa_gate(false, false, false, true) };
     CHECK_EQ(why[0], WA_OFF_ARMED);
     CHECK_EQ(why[1], WA_OFF_SUPPLY);
     CHECK_EQ(why[2], WA_OFF_RUN);
-    CHECK_EQ(wa_gate(true, true, true), WA_OFF_ARMED);
-    CHECK_EQ(wa_gate(false, false, false), WA_OFF_NONE);
-    for (int i = 0; i < 3; ++i) {
+    CHECK_EQ(why[3], WA_OFF_UPDATE);
+    CHECK_EQ(wa_gate(true, true, true, true), WA_OFF_ARMED);
+    CHECK_EQ(wa_gate(false, false, false, false), WA_OFF_NONE);
+    for (int i = 0; i < 4; ++i) {
         wa_init(&g_w);
         CHECK_EQ(wa_start(&g_w, WA_MODE_AP, why[i], 0u, counter_rand, NULL),
                  why[i]);
@@ -492,8 +494,9 @@ TEST_CASE(the_radio_does_not_start_armed_with_the_supply_on_or_a_run_open)
 
 TEST_CASE(arm_stop_the_supply_and_a_run_each_switch_it_off)
 {
-    const wa_off_t gates[] = { WA_OFF_ARMED, WA_OFF_SUPPLY, WA_OFF_RUN };
-    for (int i = 0; i < 3; ++i) {
+    const wa_off_t gates[] = { WA_OFF_ARMED, WA_OFF_SUPPLY, WA_OFF_RUN,
+                               WA_OFF_UPDATE };
+    for (int i = 0; i < 4; ++i) {
         up_ap(1000u);
         CHECK(!wa_tick(&g_w, 1005u, WA_OFF_NONE, false));
         CHECK(wa_tick(&g_w, 1010u, gates[i], false));

@@ -391,6 +391,26 @@ TEST_CASE(the_offer_waits_for_a_card_overview_and_a_safe_bench)
     CHECK_EQ(sbk_offer_state(), SBK_OFFER_DONE);
 }
 
+/* A STOP's reset and a finger come first; the offer is not spent. */
+TEST_CASE(the_offer_waits_for_a_clear_glass_and_the_reset_of_a_stop)
+{
+    fake_fresh();
+    put_backup("AUTO1.TXT", "x");
+    start(true, true);
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN, .point = { .x = 512, .y = 590 } };
+    for (int way = 0; way < 2; ++way) {        /* a latched STOP, a finger */
+        ui_router_set_status(&(ui_bench_status_t){ .stop_latched = way == 0 });
+        settle();
+        CHECK_EQ(sbk_offer_state(), SBK_OFFER_DUE);
+        CHECK(ui_router_current() == SCREEN_OVERVIEW && !sbk_screen_offer());
+        ui_router_event(&e);                   /* down, then up */
+        e.type = TOUCH_EVENT_UP;
+    }
+    settle();
+    CHECK_EQ(sbk_offer_state(), SBK_OFFER_SHOWN);
+    CHECK(ui_router_current() == SCREEN_SET_LOAD && sbk_screen_offer());
+}
+
 TEST_CASE(no_copy_is_written_until_the_offer_is_answered)
 {
     fake_fresh();
@@ -408,11 +428,11 @@ TEST_CASE(no_copy_is_written_until_the_offer_is_answered)
     g_feed.armed = false;
     settle();
     CHECK_EQ(ui_router_current(), SCREEN_SET_LOAD);
+    frame(1.0f);                       /* past ui_router_guard() */
     tap_body(sbk_screen_part(SBK_PART_BACK));
-    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
     CHECK_EQ(sbk_offer_state(), SBK_OFFER_DONE);
     settle();
-    CHECK(g_fake.writes > writes);
+    CHECK(ui_router_current() == SCREEN_OVERVIEW && g_fake.writes > writes);
     static sf_load_t l;
     const fake_file_t *f2 = find("AUTO2.TXT");
     REQUIRE_ALLOC(f2);
@@ -747,6 +767,7 @@ TEST_CASE(a_card_gone_before_the_offer_s_list_is_looked_at_again)
     CHECK(sbk_screen_offer());
     CHECK(find("AUTO2.TXT") == NULL);
     CHECK_FEQ(file_brightness("AUTO1.TXT"), 40.0f);
+    frame(1.0f);                       /* past ui_router_guard() */
     /* SKIP: the owed copy goes. */
     tap_body(sbk_screen_part(SBK_PART_BACK));
     settle();
@@ -1134,6 +1155,7 @@ int main(void)
     RUN(the_offer_comes_for_a_panel_on_defaults_and_a_card_with_other_settings);
     RUN(no_offer_when_the_panel_holds_settings_or_the_card_none_other);
     RUN(the_offer_waits_for_a_card_overview_and_a_safe_bench);
+    RUN(the_offer_waits_for_a_clear_glass_and_the_reset_of_a_stop);
     RUN(no_copy_is_written_until_the_offer_is_answered);
     RUN(the_hold_loads_at_2000ms_and_not_at_1999ms);
     RUN(a_load_lists_each_refused_line_and_a_cut_file_loads_nothing);
