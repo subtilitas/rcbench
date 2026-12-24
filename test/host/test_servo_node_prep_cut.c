@@ -62,9 +62,10 @@ static void all_back(void)
 TEST_CASE(no_run_is_planned_from_pages_that_are_not_read)
 {
     up(0u, 4u, 40u);
-    rio_snap_t *s = &nio_rio.snap;
-    bool *const k_have[] = { &s->complete, &s->have_id, &s->have_out,
-                             &s->have_cfg, &s->have_prog };
+    bool *const k_have[] = {
+        &nio_rio.snap.complete, &nio_rio.snap.have_id, &nio_rio.snap.have_out,
+        &nio_rio.snap.have_cfg, &nio_rio.snap.have_prog
+    };
     for (size_t i = 0u; i < sizeof(k_have) / sizeof(k_have[0]); ++i) {
         *k_have[i] = false;
         CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_NOT_READ);

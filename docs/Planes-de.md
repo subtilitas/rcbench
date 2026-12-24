@@ -192,12 +192,15 @@ letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
 Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
 
 Vom Halten bis zum letzten Port beendet eine verlorene Verbindung zwischen
-Panel und IOmcu oder ein Fehler im Band die Reihe, egal wie kurz. Ein Messgerät, das
+Panel und IOmcu oder ein Fehler im Band die Reihe, sobald ein Bild des Panels es
+zeigt. Ein Messgerät, das
 zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle Ausgänge
 gehen aus, und der Grund nennt die Verbindung, den Fehler oder das
 Messgerät. Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
 zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem
-Halten da war, beendet den ersten Start nicht.
+Halten da war, beendet den ersten Start nicht. Ein Verlust, der zwischen zwei
+Bildern des Panels kommt und geht, wird nicht gesehen. START auf dem eigenen Tab
+SERVO NODE > TEST überwacht Verbindung und Fehler des Panels nicht.
 
 ### Servo für Servo
 

@@ -122,7 +122,7 @@ TEST_CASE(the_line_names_the_phase_the_voltage_and_the_port)
     CHECK(snt_running(t));
     CHECK(line_reads("SOURCES TO BENCH, SET POINT TO THE FIRST STEP", UI_TEXT));
     bool seen[WORDS] = { false };
-    int last = -1;
+    int shown = -1;
     unsigned who = 0u;
     for (int i = 0; i < 6000 && snt_running(t); ++i) {
         step();
@@ -133,10 +133,10 @@ TEST_CASE(the_line_names_the_phase_the_voltage_and_the_port)
         } else if (t->st == (uint8_t)SNT_POWER) {
             CHECK(line_reads("RAIL AND PORTS ON", UI_TEXT));
         }
-        if (w < 0 || (w == last && t->who == who)) {
+        if (w < 0 || (w == shown && t->who == who)) {
             continue;
         }
-        last = w;
+        shown = w;
         who = t->who;
         seen[w] = true;
         const unsigned mv = g.v.pw.set_mv;

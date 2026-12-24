@@ -239,7 +239,8 @@ static void row_follow(void)
 /** @brief The node's port comes to no run: everything off, its way back. */
 static void prep_end(void);
 
-/** @brief Whether what starts, or runs, is on a servo node port. */
+/** @brief Whether what starts, or runs, is on a servo node port.
+ *  @return true then */
 static bool on_node(void)
 {
     return taken.own ? taken.cfg.node : nr_on();
