@@ -1,11 +1,11 @@
 """The IOmcu's family list: a family without one of its hooks does not build.
 
 shared/outputs/include/wire_set.h names the programmer families once,
-WIRE_FAMILIES(), and firmware/iomcu/src/iomcu.h asks every family through
-functions made from that list.  This suite adds a fifth family to a copy of
-the header and compiles those functions, as they stand in iomcu.h, against
-declarations of its hooks: with all of them it compiles, and with any one
-left out the compiler names it.
+WIRE_FAMILIES(), and firmware/iomcu/src/iomcu_ports.c asks every family
+through functions made from that list.  This suite adds a fifth family to a
+copy of the header and compiles those functions, as they stand in
+iomcu_ports.c, against declarations of its hooks: with all of them it
+compiles, and with any one left out the compiler names it.
 
 SPDX-License-Identifier: MIT
 """
@@ -19,13 +19,14 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 WIRE_SET = ROOT / "shared" / "outputs" / "include" / "wire_set.h"
-IOMCU_H = ROOT / "firmware" / "iomcu" / "src" / "iomcu.h"
+PORTS_C = ROOT / "firmware" / "iomcu" / "src" / "iomcu_ports.c"
 CC = shutil.which("gcc") or shutil.which("clang")
 
 FAMILIES = ("kst", "hitec", "esc", "yge")
 HOOKS = {
     "facts": "void {0}_port_facts(const {0}_port_t *p, uint32_t now, "
              "wire_facts_t *out);",
+    "quiet_mask": "uint8_t {0}_port_quiet_mask(const {0}_port_t *p);",
     "bench_armed": "void {0}_port_bench_armed({0}_port_t *p, bool armed);",
     "other": "void {0}_port_other({0}_port_t *p, uint8_t mask);",
     "step": "void {0}_port_step({0}_port_t *p, bool safe, bool stop, "
@@ -34,7 +35,7 @@ HOOKS = {
 
 
 def expansions(text: str) -> list[str]:
-    """Each use of the list in iomcu.h: from its #define to its #undef."""
+    """Each use of the list in iomcu_ports.c, from its #define on."""
     return re.findall(
         r"^#define (?:\w+)\(name, NAME, kind\).*?^    WIRE_FAMILIES\(\w+\)\n",
         text, re.MULTILINE | re.DOTALL)
@@ -65,12 +66,12 @@ def compile_with(tmp: Path, families: tuple[str, ...],
     body = "\n".join(
         f"void use_{i}(void)\n{{\n{text}}}\n"
         for i, text in enumerate(
-            expansions(IOMCU_H.read_text(encoding="utf-8"))))
+            expansions(PORTS_C.read_text(encoding="utf-8"))))
     source = tmp / "use.c"
     source.write_text(
         '#include "wire_set.h"\n' + "\n".join(decls)
         + "\nstatic uint32_t s_now_ms, now;\n"
-          "static bool armed, safe, stop, update;\n"
+          "static bool armed, safe, stop, update;\nstatic uint8_t quiet;\n"
           "static wire_facts_t f[WIRE_COUNT];\n"
           "static wire_bench_t bench;\n" + body + "\n", encoding="utf-8")
     run = subprocess.run(
@@ -80,15 +81,15 @@ def compile_with(tmp: Path, families: tuple[str, ...],
     return "" if run.returncode == 0 else run.stderr
 
 
-def test_iomcu_h_asks_every_family_for_each_hook():
-    """The list's uses in iomcu.h ask for the four hooks and no other."""
-    text = "".join(expansions(IOMCU_H.read_text(encoding="utf-8")))
+def test_iomcu_ports_c_asks_every_family_for_each_hook():
+    """The list's uses in iomcu_ports.c ask for the four hooks and no other."""
+    text = "".join(expansions(PORTS_C.read_text(encoding="utf-8")))
     assert set(re.findall(r"name##_port_(\w+)\(", text)) == set(HOOKS)
 
 
-def test_no_other_line_of_iomcu_h_names_a_familys_question():
+def test_no_other_line_of_iomcu_ports_c_names_a_familys_question():
     """The questions run over the list; none names a family by hand."""
-    text = IOMCU_H.read_text(encoding="utf-8")
+    text = PORTS_C.read_text(encoding="utf-8")
     code = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
     assert re.findall(
         r"\b(?:kst|hitec|esc|yge)_port_(?:quiet_mask|pin_mask|supply_hold"

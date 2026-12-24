@@ -108,6 +108,7 @@ add_executable(rcbench-iomcu
     src/main.c
     # main.c cut by subject; iomcu.h lists what each holds.
     src/iomcu_pages.c
+    src/iomcu_ports.c
     src/iomcu_kst.c
     src/iomcu_hitec.c
     src/iomcu_esc.c
