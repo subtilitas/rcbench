@@ -21,7 +21,8 @@
 # together, and the node's reports that are errors of the bench.
 # cmd_queue.c is the offer of a screen's command to the control task's queue
 # and the answer for one a full queue dropped.  cmd_judge.c is whether a
-# queued command that switches an output on still counts when it is taken.
+# queued command that switches an output on or drives it still counts when
+# it is taken.
 set(SRCS heartbeat.c arming.c touch_loss.c safety_gate.c flash_gate.c
          reset_cause.c boot_diag.c frame_watch.c error_stop.c error_sites.c prog5v_lost.c
          stop_latch.c loop_watch.c bench_pair.c rx_cancel.c cmd_queue.c

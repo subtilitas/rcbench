@@ -853,7 +853,7 @@ from the readings while they are absent.
 whose runs read BENCH, is refused while POWER NODE is OFF or no reading
 came in the last 100ms. The band reads `Cannot switch to ARMED: no power
 node readings. Set INA228 source WIRED or connect the node.` The refusal
-sits with the panel's other arm refusals (`drain_commands()`), so every
+sits with the panel's other arm refusals (`cmd_judge()`), so every
 path that arms the throttle meets it. SERVO's and OUTPUTS' arms read no
 INA228 and are not refused for the node.
 

@@ -1,7 +1,8 @@
 /**
  * @file
- * @brief Whether a screen's command that switches an output on is still
- *        valid when the panel's control task takes it.  See cmd_judge.h.
+ * @brief Whether a screen's command that switches an output on or drives it
+ *        is still valid when the panel's control task takes it.  See
+ *        cmd_judge.h.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -49,4 +50,79 @@ cmd_on_verdict_t cmd_on_judge(const cmd_on_t *c)
         return CMD_ON_STALE;
     }
     return touch_whole(&c->touch) ? CMD_ON_GO : CMD_ON_TOUCH;
+}
+
+bool cmd_kind_arms(cmd_kind_t kind)
+{
+    return kind == CMD_KIND_ARM_MOTOR || kind == CMD_KIND_ARM_SERVO
+           || kind == CMD_KIND_ARM_BANK;
+}
+
+/**
+ * @brief An ARM against the bench, before the touch stream is asked.
+ * @param f The ARM and the bench.
+ * @return CMD_GO, or the first refusal that applies.
+ */
+static cmd_verdict_t arm_against_bench(const cmd_facts_t *f)
+{
+    if (f->held) {
+        return CMD_HELD;
+    }
+    if (f->node_off_late) {
+        return CMD_NODE_OFF_LATE;
+    }
+    if (f->programming) {
+        return CMD_PROGRAMMING;
+    }
+    if (f->kind == CMD_KIND_ARM_BANK && !f->pass_ok) {
+        return CMD_PASS_OFF;
+    }
+    if (f->kind == CMD_KIND_ARM_SERVO && f->fed) {
+        return CMD_FED;
+    }
+    if (f->updating) {
+        return CMD_UPDATE;
+    }
+    if (f->pairing) {
+        return CMD_PAIRING;
+    }
+    if (f->kind == CMD_KIND_ARM_MOTOR && f->no_meter) {
+        return CMD_NO_METER;
+    }
+    return CMD_GO;
+}
+
+cmd_verdict_t cmd_judge(const cmd_facts_t *f)
+{
+    if (f == NULL) {
+        return CMD_STALE;
+    }
+    if (f->kind == CMD_KIND_DISARM_BANK) {
+        /* Another screen's arm is not the receiver's to end. */
+        return f->owner == ARMING_OWNER_NONE
+                       || f->owner == ARMING_OWNER_RECEIVER
+                   ? CMD_GO : CMD_NOT_OWNER;
+    }
+    if (f->kind == CMD_KIND_OTHER) {
+        return CMD_GO;
+    }
+    if (f->asked.stops != f->now.stops || f->asked.lets_go != f->now.lets_go
+        || f->asked.resets != f->now.resets) {
+        return CMD_STALE;
+    }
+    if (!cmd_kind_arms(f->kind)) {
+        return CMD_GO;
+    }
+    const cmd_verdict_t v = arm_against_bench(f);
+    if (v != CMD_GO) {
+        return v;
+    }
+    if (!f->pumped) {
+        return CMD_PUMP;
+    }
+    if (!touch_whole(&f->touch)) {
+        return CMD_TOUCH;
+    }
+    return f->kind == CMD_KIND_ARM_BANK && f->cancelled ? CMD_CANCELLED
+                                                        : CMD_GO;
 }

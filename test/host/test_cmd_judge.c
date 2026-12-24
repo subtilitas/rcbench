@@ -1,10 +1,11 @@
 /*
- * Whether a screen's command that switches an output on is still valid when
- * the control task takes it (shared/safety/cmd_judge.c).
+ * Whether a screen's command that switches an output on or drives it is still
+ * valid when the control task takes it (shared/safety/cmd_judge.c).
  *
  * The failures this is about: an ON or an ARM asked before a STOP, an OFF,
  * an error or a touch loss that switches an output on after it; and a
- * refusal that names another reason than the first that applies.
+ * refusal that names another reason than the first that applies; and an ARM
+ * judged before the touch driver's queue was drained.
  *
  * Each table takes one condition false alone, then every pair of them for
  * the order.  A reference model, the panel's rules as chains of refusals,
@@ -270,6 +271,290 @@ TEST_CASE(both_supplies_judge_an_on_as_the_reference)
     CHECK(silent > 20000u);
 }
 
+/* ---------------------------------------------- an ARM and what drives */
+
+static const cmd_kind_t k_kinds[] = {
+    CMD_KIND_OTHER, CMD_KIND_DRIVE, CMD_KIND_ARM_MOTOR, CMD_KIND_ARM_SERVO,
+    CMD_KIND_ARM_BANK, CMD_KIND_DISARM_BANK,
+};
+#define KINDS (sizeof(k_kinds) / sizeof(k_kinds[0]))
+
+/** @brief A command that goes, after the drain, its counts at @p at. */
+static cmd_facts_t cmd_good(cmd_kind_t kind, uint32_t at)
+{
+    cmd_facts_t f;
+    memset(&f, 0, sizeof(f));
+    f.kind = kind;
+    f.asked = (cmd_counts_t){ at, at + 1u, at + 2u };
+    f.now = f.asked;
+    f.pass_ok = true;
+    f.pumped = true;
+    f.touch = (cmd_touch_t){ at, at, at, at };
+    return f;
+}
+
+#define K(kind) (1u << (unsigned)(kind))
+#define ARMS (K(CMD_KIND_ARM_MOTOR) | K(CMD_KIND_ARM_SERVO) \
+              | K(CMD_KIND_ARM_BANK))
+#define DRIVES (ARMS | K(CMD_KIND_DRIVE))
+
+/** @brief One reason a command is refused, its verdict and whom it holds
+ *         back, one bit a kind. */
+typedef struct {
+    void (*set)(cmd_facts_t *f);
+    cmd_verdict_t want;
+    unsigned kinds;
+} cmd_row_t;
+
+static void f_stop(cmd_facts_t *f) { ++f->now.stops; }
+static void f_let_go(cmd_facts_t *f) { ++f->now.lets_go; }
+static void f_reset(cmd_facts_t *f) { ++f->now.resets; }
+static void f_held(cmd_facts_t *f) { f->held = true; }
+static void f_late(cmd_facts_t *f) { f->node_off_late = true; }
+static void f_prog(cmd_facts_t *f) { f->programming = true; }
+static void f_pass(cmd_facts_t *f) { f->pass_ok = false; }
+static void f_fed(cmd_facts_t *f) { f->fed = true; }
+static void f_update(cmd_facts_t *f) { f->updating = true; }
+static void f_pairing(cmd_facts_t *f) { f->pairing = true; }
+static void f_meter(cmd_facts_t *f) { f->no_meter = true; }
+static void f_pump(cmd_facts_t *f) { f->pumped = false; }
+static void f_loss(cmd_facts_t *f) { ++f->touch.now_gen; }
+static void f_notice(cmd_facts_t *f) { ++f->touch.notice; }
+static void f_cancel(cmd_facts_t *f) { f->cancelled = true; }
+
+/** @brief Every answer but CMD_GO of a command that drives, in the order. */
+static const cmd_row_t k_cmd[] = {
+    { f_stop,    CMD_STALE,         DRIVES },
+    { f_let_go,  CMD_STALE,         DRIVES },
+    { f_reset,   CMD_STALE,         DRIVES },
+    { f_held,    CMD_HELD,          ARMS },
+    { f_late,    CMD_NODE_OFF_LATE, ARMS },
+    { f_prog,    CMD_PROGRAMMING,   ARMS },
+    { f_pass,    CMD_PASS_OFF,      K(CMD_KIND_ARM_BANK) },
+    { f_fed,     CMD_FED,           K(CMD_KIND_ARM_SERVO) },
+    { f_update,  CMD_UPDATE,        ARMS },
+    { f_pairing, CMD_PAIRING,       ARMS },
+    { f_meter,   CMD_NO_METER,      K(CMD_KIND_ARM_MOTOR) },
+    { f_pump,    CMD_PUMP,          ARMS },
+    { f_loss,    CMD_TOUCH,         ARMS },
+    { f_notice,  CMD_TOUCH,         ARMS },
+    { f_cancel,  CMD_CANCELLED,     K(CMD_KIND_ARM_BANK) },
+};
+#define CMD_ROWS (sizeof(k_cmd) / sizeof(k_cmd[0]))
+
+TEST_CASE(each_reason_alone_refuses_whom_it_concerns_and_nobody_else)
+{
+    /* The later starts take each count over the wrap at 2^32. */
+    static const uint32_t k_at[] = { 0u, 0xFFFFFFFDu, 0xFFFFFFFEu,
+                                     0xFFFFFFFFu };
+    for (unsigned a = 0u; a < 4u; ++a) {
+        for (unsigned k = 0u; k < KINDS; ++k) {
+            cmd_facts_t f = cmd_good(k_kinds[k], k_at[a]);
+            CHECK_EQ(cmd_judge(&f), CMD_GO);
+            for (unsigned i = 0u; i < CMD_ROWS; ++i) {
+                f = cmd_good(k_kinds[k], k_at[a]);
+                k_cmd[i].set(&f);
+                CHECK_EQ(cmd_judge(&f),
+                         (k_cmd[i].kinds & K(k_kinds[k])) != 0u ? k_cmd[i].want
+                                                                : CMD_GO);
+            }
+        }
+    }
+    CHECK_EQ(cmd_judge(NULL), CMD_STALE);
+}
+
+TEST_CASE(of_two_reasons_a_command_names_the_first_that_concerns_it)
+{
+    for (unsigned k = 0u; k < KINDS; ++k) {
+        for (unsigned i = 0u; i < CMD_ROWS; ++i) {
+            for (unsigned j = i + 1u; j < CMD_ROWS; ++j) {
+                cmd_facts_t f = cmd_good(k_kinds[k], 9u);
+                k_cmd[j].set(&f);
+                k_cmd[i].set(&f);
+                const unsigned me = K(k_kinds[k]);
+                const cmd_verdict_t want =
+                    (k_cmd[i].kinds & me) != 0u   ? k_cmd[i].want
+                    : (k_cmd[j].kinds & me) != 0u ? k_cmd[j].want
+                                                  : CMD_GO;
+                CHECK_EQ(cmd_judge(&f), want);
+            }
+        }
+    }
+}
+
+TEST_CASE(the_receivers_disarm_ends_its_own_arm_only)
+{
+    static const struct { arming_owner_t owner; cmd_verdict_t want; } k[] = {
+        { ARMING_OWNER_NONE,     CMD_GO },
+        { ARMING_OWNER_RECEIVER, CMD_GO },
+        { ARMING_OWNER_MOTOR,    CMD_NOT_OWNER },
+        { ARMING_OWNER_SERVO,    CMD_NOT_OWNER },
+        { ARMING_OWNER_OTHER,    CMD_NOT_OWNER },
+    };
+    for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        for (unsigned n = 0u; n < KINDS; ++n) {
+            cmd_facts_t f = cmd_good(k_kinds[n], 9u);
+            f.owner = k[i].owner;
+            CHECK_EQ(cmd_judge(&f), k_kinds[n] == CMD_KIND_DISARM_BANK
+                                        ? k[i].want : CMD_GO);
+        }
+    }
+}
+
+TEST_CASE(a_count_that_moved_either_way_makes_a_drive_stale)
+{
+    static const uint32_t k_by[] = { 1u, 0xFFFFFFFFu, 0x7FFFFFFFu,
+                                     0x80000000u };
+    for (unsigned k = 0u; k < KINDS; ++k) {
+        for (unsigned n = 0u; n < 12u; ++n) {
+            cmd_facts_t f = cmd_good(k_kinds[k], 9u);
+            uint32_t *const now[] = { &f.now.stops, &f.now.lets_go,
+                                      &f.now.resets };
+            *now[n % 3u] += k_by[n / 3u];
+            CHECK_EQ(cmd_judge(&f), (DRIVES & K(k_kinds[k])) != 0u
+                                        ? CMD_STALE : CMD_GO);
+        }
+    }
+}
+
+TEST_CASE(three_kinds_arm)
+{
+    for (unsigned k = 0u; k < KINDS; ++k) {
+        CHECK_EQ(cmd_kind_arms(k_kinds[k]), (ARMS & K(k_kinds[k])) != 0u);
+    }
+}
+
+/** @brief What the reference model did with a command. */
+typedef struct {
+    cmd_verdict_t v;
+    bool          pumped;   /**< it drained the driver's queue            */
+    bool          refused;  /**< it refused an ARM's stamp                */
+    bool          watch;    /**< it stored the watch's start              */
+} ref_cmd_t;
+
+/** @brief Reference: the drain's chain of refusals, in one pass.  The facts
+ *         after the pump are read there and not before. */
+static ref_cmd_t ref_command(const cmd_facts_t *f)
+{
+    ref_cmd_t r = { CMD_GO, false, false, false };
+    const bool motor = f->kind == CMD_KIND_ARM_MOTOR;
+    const bool servo = f->kind == CMD_KIND_ARM_SERVO
+                       || f->kind == CMD_KIND_ARM_BANK;
+    const bool bank = f->kind == CMD_KIND_ARM_BANK
+                      || f->kind == CMD_KIND_DISARM_BANK;
+    const bool arms = motor || servo;
+    const bool drives = arms || f->kind == CMD_KIND_DRIVE;
+
+    if (drives && (f->asked.stops != f->now.stops
+                   || f->asked.lets_go != f->now.lets_go
+                   || f->asked.resets != f->now.resets)) {
+        r.v = CMD_STALE;
+        r.refused = arms;
+        return r;
+    }
+    r.refused = arms;
+    if (arms && f->held) {
+        r.v = CMD_HELD;
+        return r;
+    }
+    if (arms && f->node_off_late) {
+        r.v = CMD_NODE_OFF_LATE;
+        return r;
+    }
+    if (arms && f->programming) {
+        r.v = CMD_PROGRAMMING;
+        return r;
+    }
+    if (arms && servo && bank && !f->pass_ok) {
+        r.v = CMD_PASS_OFF;
+        return r;
+    }
+    if (arms && servo && !bank && f->fed) {
+        r.v = CMD_FED;
+        return r;
+    }
+    if (arms && f->updating) {
+        r.v = CMD_UPDATE;
+        return r;
+    }
+    if (arms && f->pairing) {
+        r.v = CMD_PAIRING;
+        return r;
+    }
+    if (arms && motor && f->no_meter) {
+        r.v = CMD_NO_METER;
+        return r;
+    }
+    if (arms) {
+        r.pumped = true;
+        if (!arm_watch_take_ok(f->touch.asked_gen, f->touch.now_gen,
+                               f->touch.notice, f->touch.consumed)) {
+            r.v = CMD_TOUCH;
+            return r;
+        }
+        r.watch = true;
+    }
+    if (f->kind == CMD_KIND_DISARM_BANK && f->owner != ARMING_OWNER_NONE
+        && f->owner != ARMING_OWNER_RECEIVER) {
+        r.v = CMD_NOT_OWNER;
+        return r;
+    }
+    if (arms && bank && f->cancelled) {
+        r.v = CMD_CANCELLED;
+        return r;
+    }
+    r.refused = false;
+    return r;
+}
+
+TEST_CASE(a_command_is_judged_as_the_reference_judges_it)
+{
+    unsigned seen[CMD_NOT_OWNER + 1] = { 0u };
+    for (unsigned n = 0u; n < 600000u; ++n) {
+        /* Every set of the ten flags for every kind, and every second round
+         * without one. */
+        const unsigned bits = (n & 1u) != 0u ? 0u : (n / 12u) % 1024u;
+        cmd_facts_t f;
+        memset(&f, 0, sizeof(f));
+        f.kind = k_kinds[(n >> 1) % KINDS];
+        f.owner = (arming_owner_t)pick(5u);
+        f.asked = (cmd_counts_t){ count(), count(), count() };
+        f.now = (cmd_counts_t){ moved(f.asked.stops), moved(f.asked.lets_go),
+                                moved(f.asked.resets) };
+        f.held = (bits & 1u) != 0u;
+        f.node_off_late = (bits & 2u) != 0u;
+        f.programming = (bits & 4u) != 0u;
+        f.pass_ok = (bits & 8u) == 0u;
+        f.fed = (bits & 16u) != 0u;
+        f.updating = (bits & 32u) != 0u;
+        f.pairing = (bits & 64u) != 0u;
+        f.no_meter = (bits & 128u) != 0u;
+        const cmd_touch_t touch = touch_any();
+        const bool cancelled = one_in(4u);
+
+        /* As the glue asks: once, and again after the drain. */
+        cmd_verdict_t v = cmd_judge(&f);
+        const bool pumped = v == CMD_PUMP;
+        if (pumped) {
+            f.pumped = true;
+            f.touch = touch;
+            f.cancelled = cancelled;
+            v = cmd_judge(&f);
+        }
+        f.touch = touch;
+        f.cancelled = cancelled;
+        const ref_cmd_t want = ref_command(&f);
+        CHECK_EQ(v, want.v);
+        CHECK_EQ(pumped, want.pumped);
+        CHECK_EQ(v != CMD_GO && cmd_kind_arms(f.kind), want.refused);
+        CHECK_EQ(pumped && v != CMD_TOUCH, want.watch);
+        ++seen[want.v];
+    }
+    for (unsigned v = 0u; v <= CMD_NOT_OWNER; ++v) {
+        CHECK(v == CMD_PUMP ? seen[v] == 0u : seen[v] > 100u);
+    }
+}
+
 int main(void)
 {
     RUN(each_reason_alone_refuses_an_on);
@@ -277,5 +562,11 @@ int main(void)
     RUN(a_count_that_moved_either_way_makes_an_on_stale);
     RUN(a_loss_notice_counts_up_to_half_the_range_ahead);
     RUN(both_supplies_judge_an_on_as_the_reference);
+    RUN(each_reason_alone_refuses_whom_it_concerns_and_nobody_else);
+    RUN(of_two_reasons_a_command_names_the_first_that_concerns_it);
+    RUN(the_receivers_disarm_ends_its_own_arm_only);
+    RUN(a_count_that_moved_either_way_makes_a_drive_stale);
+    RUN(three_kinds_arm);
+    RUN(a_command_is_judged_as_the_reference_judges_it);
     return test_summary("cmd_judge");
 }
