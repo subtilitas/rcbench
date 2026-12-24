@@ -542,7 +542,7 @@ TEST_CASE(every_leave_page_fits_in_both_languages)
                      + 20,
                  hitec_panel_cancel_rect().x);
         /* As draw_hold() steps: each line's rows and 8px. */
-        y = AREA.y + 64;   /* HP_PAGE_TOP */
+        y = AREA.y + 64;   /* PAGE_TOP of sprog_page.c */
         for (int i = 1; hitec_panel_page_line(i) != NULL; ++i) {
             y += hitec_panel_text_rows(hitec_panel_page_line(i)) * 20
                  + 8;
