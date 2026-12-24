@@ -295,6 +295,11 @@ jobs:
       - name: The shards of the analysers hold every C file once
         run: python3 tools/ci_shards.py --check
 
+      # tools/checks.toml says when a job concerns a change and why rc
+      # leaves it to CI.  A job, step or image without a word there fails.
+      - name: The table of rc holds every job of the workflows
+        run: python3 tools/rc.py list --check
+
       # Every file over 1,000 code lines (not blank, not comment-only) is
       # in tools/check_sizes.txt with the reason it stays whole, and no
       # listed file is at or under 1,000 code lines.

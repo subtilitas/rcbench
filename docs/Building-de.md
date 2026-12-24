@@ -477,27 +477,51 @@ die dabei verlorene Zeit zurück.
 
 ## Befehle
 
-`tools/rc` ist der eine Befehl für die tägliche Arbeit:
+`./rc` ist der eine Befehl für die tägliche Arbeit; `python rc` und `tools/rc` sind dasselbe:
 
 ```bash
-tools/rc build iomcu iomcu-rbmod panel   # Images, wie CI sie baut; das Panel enthält die IOmcu-Images aus dem Baum
-tools/rc test arming                     # die Tests der Host-Suite und der Werkzeuge, deren Name passt; ohne Muster alle
-tools/rc check --fast                    # die Prüfungen von CI, die keinen Build des Baums brauchen
-tools/rc check                           # dazu die Host-Suite; bei C-Code auch Sanitizer, Analyse und die Images iomcu und panel
-tools/rc render overview --de            # einen Bildschirm nach docs/img/de/ zeichnen; ohne --de Englisch nach docs/img/
-tools/rc list                            # Images, Prüfungen und die Werkzeuge, die hier fehlen, mit dem Weg zu ihnen
+./rc setup                          # die Werkzeuge, die hier fehlen, mit dem Weg zu ihnen; --install holt einige
+./rc build iomcu iomcu-rbmod panel  # Images, wie CI sie baut; das Panel enthält die IOmcu-Images aus dem Baum
+./rc test arming                    # die Tests der Host-Suite und der Werkzeuge, deren Name passt; ohne Muster alle
+./rc check --fast                   # die Prüfungen von CI für jede Änderung
+./rc check                          # dazu die Host-Suite; bei C-Code auch Sanitizer, Analyse und 3 Images
+./rc check --changed                # jeder CI-Job, den die Änderung betrifft, auch Webseiten und alle Images
+./rc render overview --de           # einen Bildschirm nach docs/img/de/ zeichnen; ohne --de Englisch nach docs/img/
+./rc size                           # die gebauten Images und Seiten gegen ihre Größengrenzen halten
+./rc release --check                # tools/release.py mit den Wörtern dahinter
+./rc list                           # Images, Prüfungen und Werkzeuge
+./rc help                           # diese Liste; ./rc help check die Optionen eines Befehls
 ```
 
-Er braucht Python 3.10 oder neuer und läuft unter Linux und in Git Bash unter
+Er braucht Python 3.11 oder neuer und läuft unter Linux und in Git Bash unter
 Windows. Unter Windows startet er `idf.py` in `cmd.exe`, weil ESP-IDF die Shell
 von Git Bash nicht unterstützt. Die Builds der Images und der Host-Suite sind
 unter Linux gemessen; unter Windows sind sie nicht gemessen. `rc` liest die
-Images, ihre Optionen und die Prüfungen aus den Dateien in `.github/workflows/`
-und führt damit keine eigene Liste. ESP-IDF nimmt er aus `IDF_PATH` oder aus
+Images, ihre Optionen und die Prüfungen aus den Dateien in `.github/workflows/`.
+`tools/checks.toml` ergänzt, was dort nicht steht: die Pfade, die ein Job
+betrifft, was er braucht, seine Dauer und den Grund, wenn `rc` ihn CI überlässt.
+ESP-IDF nimmt er aus `IDF_PATH` oder aus
 `~/esp/`, das pico-sdk aus `PICO_SDK_PATH`. Das Image `panel` liegt in
 `firmware/panel/build/`, jedes andere in einem eigenen Ordner (`rc list images`),
 jedes mit eigener `sdkconfig`, die `rc` neu erzeugt, wenn `sdkconfig.defaults`
 neuer ist.
+
+`rc check --changed` vergleicht den Baum mit `--base` (`origin/main`). Zuerst
+laufen die Doxygen-Prüfung gegen diese Basis und cppcheck über die geänderten
+C-Dateien, die der Tests eingeschlossen. Es folgen die Prüfungen für jede
+Änderung, bis zu 8 zugleich. Ein Fehler bis hierher beendet den Lauf. Danach
+kommen die Jobs, die die Änderung betrifft, vom kürzesten zum längsten. Ein Job,
+der auf dem Runner von CI 5min oder länger dauert, sagt das vor seinem Start. Die
+Images entstehen in einem Ordner des Laufs, und das Panel enthält die vorher
+gebauten IOmcu-Images. Der Lauf einer Webseite nutzt ihren Ordner im Baum:
+`npm ci` läuft dort, wenn `package-lock.json` neuer ist als `node_modules/`. Das
+Ende der Ausgabe nennt, was nicht lief und warum.
+
+`rc setup --install` zeigt jeden Befehl, bevor er läuft, und ruft weder `sudo`
+noch `winget` auf. Es holt die Python-Pakete, Doxygen und cppcheck (Linux), das
+pico-sdk und Chromium für Playwright. Was kein Python-Paket ist, kommt nach
+`~/.local/share/rcbench-tools` oder in den Ordner, den `RC_TOOLS` nennt; Chromium
+kommt in den Ordner, den Playwright nutzt.
 
 Die Befehle darunter sind die einzelnen Schritte:
 
@@ -679,7 +703,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 
 | Werkzeug | Zweck |
 | --- | --- |
-| `tools/rc`, `tools/rc.py`, `tools/rc_ci.py` | ein Befehl zum Bauen, Testen, Prüfen und Zeichnen ([Befehle](#befehle)); `rc` findet ein Python, `rc.py` enthält die Befehle, `rc_ci.py` liest die Prüfungen, die Images und die Releases der Werkzeuge aus den Workflows; `rc check` endet mit 0, wenn alles lief und bestand, mit 1, wenn eine Prüfung fehlschlug, mit 2, wenn ein Werkzeug fehlt |
+| `rc`, `tools/rc`, `tools/rc.py`, `tools/rc_ci.py`, `tools/rc_table.py`, `tools/rc_changed.py`, `tools/rc_setup.py`, `tools/checks.toml` | ein Befehl zum Bauen, Testen, Prüfen und Zeichnen ([Befehle](#befehle)); `rc` im Wurzelordner ist Shell-Skript und Python-Programm in einem, `tools/rc` findet ein Python, `rc.py` enthält die Befehle, `rc_ci.py` liest die Prüfungen, die Images und die Releases der Werkzeuge aus den Workflows, `rc_table.py` liest `checks.toml` und hält es gegen sie (`rc list --check`, das CI ausführt), `rc_changed.py` ist `check --changed`, `rc_setup.py` ist `setup` und `size`; `rc check` endet mit 0, wenn alles lief und bestand, mit 1, wenn eine Prüfung fehlschlug, mit 2, wenn ein Werkzeug fehlt |
 | `tools/coverage.py` | misst die Line Coverage der Host-Suite, erzwingt die Untergrenzen (94% gesamt, 85% je Datei) und schreibt den Wert in ganzen Prozent in `README.md` und `README-de.md`; `--check` schlägt unter einer Untergrenze fehl, wenn dieser Wert um mehr als 1 Prozentpunkt von der Messung abweicht, und bei einer C-Datei unter `shared/` oder einer Kern-Datei unter `protocols/`, die nicht in der Messung steht oder keine Zähler hat; `--table` schreibt die Tabelle je Datei, `--json` die Rohzahlen, und `--from-json` liest sie |
 | `tools/mutate.py` | ändert in einer Kopie des Baums jeweils eine Zeile von `shared/` oder eines Kerns unter `protocols/` (ein Vergleich umgedreht, eine Grenze plus oder minus 1, eine gespeicherte Zuweisung entfernt), baut die Host-Suite, führt sie aus und meldet die Änderungen, mit denen die Suite besteht; standardmäßig die seit `origin/main` geänderten Zeilen, höchstens 60 Mutanten und 2700s; CI führt es bei einem Pull Request und bei einem von Hand gestarteten Lauf auf einem Branch außer `main` aus und schlägt bei einem Überlebenden nicht fehl |
 | `tools/check_cmake_edges.py` | hält die Module, die die CMake-Dateien nennen (`REQUIRES`, `PRIV_REQUIRES`, `target_link_libraries()`, Include-Ordner und Quellen eines anderen Moduls), an den `#include`-Zeilen, für den Zweig von ESP-IDF und den einfachen getrennt; `--check` schlägt fehl bei einem eingebundenen Modul, das nicht genannt ist, bei einem genannten, das nichts einbindet, und bei einem, das ein öffentlicher Header einbindet und nur `PRIV_REQUIRES` oder `PRIVATE` nennt; `EXCEPTIONS` im Werkzeug hält, was bleibt, mit dem Grund ([Ebenen](#ebenen)) |
