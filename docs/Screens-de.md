@@ -1289,12 +1289,15 @@ die es angenommen wurde: ZIEL zeigt sie, und ein veralteter Snapshot des
 Moduls ändert sie nicht. Ab dem ARMED des Moduls sendet das Panel ihm alle
 50ms ein Gas, 0 bis auch der Prüfstand ARMED ist
 ([Nodes-servo, Der Motorlauf des Panels](Nodes-servo-de.md#der-motorlauf-des-panels)).
-Ein Lauf beginnt bei 0: das Gas zählt, sobald das Modul eine 0 genommen hat
-und der Regler danach auf 0% stand. Ein Regler, der vorher angehoben wurde
-oder während 150ms lang kein Gas das Modul erreichte, startet keinen
-Motor; das Band zeigt `DER MOTOR BLEIBT BEI 0: KEIN GAS ERREICHTE DAS
-SERVOMODUL. ERST GAS AUF 0 STELLEN`. Die Knüppelstellung von ESC STICK am
-Beginn des Laufs zählt ohne den Regler: sie folgt der 0 des Moduls.
+Ein Lauf beginnt bei 0: das Gas zählt, sobald das Modul eine 0 genommen
+hat, die erste BENCH-Page des Laufs kam und der Regler nach beidem auf 0%
+stand. Ein Regler, der vorher angehoben wurde oder während 150ms lang kein
+Gas das Modul erreichte, startet keinen Motor; das Band zeigt `DER MOTOR
+BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN`. Die
+Knüppelstellung von ESC STICK am Beginn des Laufs zählt ohne den Regler und
+ohne die Page: sie folgt der 0 des Moduls, und die Versorgung des Laufs ist
+noch aus. Nach einer Lücke von 150ms zeigt sein Band `ESC STICK: DER KNÜPPEL
+BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN`.
 
 Diese Fälle beenden den Lauf als Fehler, STOP gesetzt und alle Ausgänge
 aus, auch vor ARMED:

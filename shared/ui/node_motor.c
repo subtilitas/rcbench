@@ -529,6 +529,11 @@ static bool away(nmot_run_t *r, const nmot_run_in_t *in, bool live,
            || (uint32_t)(now_ms - r->miss_ms) >= NMOT_MISS_MS;
 }
 
+ui_text_id_t nmot_zero_text(const nmot_run_t *r)
+{
+    return r != NULL && r->entry ? TX_NMOT_STICK_0 : TX_NMOT_TO_ZERO;
+}
+
 void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
                    nmot_run_out_t *out)
 {
@@ -543,8 +548,6 @@ void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
     const bool live = in->st == PAIR_LOCAL || in->st == PAIR_POWER
                       || in->st == PAIR_ARMED;
     out->drives = live && in->bonded && in->may;
-    out->thr = (out->drives && in->st == PAIR_ARMED && in->armed) ? in->thr
-                                                                  : 0u;
     if (!r->ref_any) {
         r->ref_any = true;
         r->refusals = in->refusals;
@@ -564,7 +567,15 @@ void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
         r->failed = true;
         out->err = err;
     }
-    const bool waits = in->waits && out->thr != 0u;
+    /* The slider counts after a reading came and it stood at 0 since. */
+    if (live && r->gap.first && in->thr == 0u) {
+        r->zeroed = true;
+    }
+    const bool asks = out->drives && in->st == PAIR_ARMED && in->armed
+                      && in->thr != 0u;
+    const bool early = asks && !r->entry && !r->zeroed;
+    out->thr = (asks && !early) ? in->thr : 0u;
+    const bool waits = asks && (early || in->waits);
     out->to_zero = waits && !r->waits;
     r->waits = waits;
 }

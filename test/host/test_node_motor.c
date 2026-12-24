@@ -899,7 +899,7 @@ TEST_CASE(armed_without_a_page_of_the_run_ends_within_1000ms)
     nmot_run_init(&r);
     nmot_run_take(&r, S3, false);
     in = good(PAIR_ARMED);
-    CHECK_EQ(pass(&r, &in, 5000u).err, NMOT_ERR_NONE);
+    CHECK_EQ(pass(&r, &in, 5000u).err, NMOT_ERR_NONE);   /* 0 asked */
     in.target = NMOT_NONE;
     in.mask = 0u;
     in.thr = 4000u;
@@ -983,6 +983,42 @@ TEST_CASE(a_throttle_that_waits_for_0_is_told_once)
     in.thr = 3000u;
     CHECK(pass(&r, &in, 1u).to_zero);
     CHECK(!pass(&r, &in, 2u).to_zero);
+    CHECK_EQ(nmot_zero_text(&r), TX_NMOT_TO_ZERO);
+    r.entry = true;                             /* no slider there */
+    CHECK_EQ(nmot_zero_text(&r), TX_NMOT_STICK_0);
+    CHECK_EQ(nmot_zero_text(NULL), TX_NMOT_TO_ZERO);
+}
+
+/*
+ * The slider at 100% before the run's first page: the motor stays at 0,
+ * and the page alone does not start it; 0 asked after it does.
+ */
+TEST_CASE(no_throttle_goes_before_the_first_page_and_a_0_after_it)
+{
+    for (unsigned entry = 0u; entry < 2u; ++entry) {
+        nmot_run_t r;
+        nmot_run_init(&r);
+        nmot_run_take(&r, S3, entry != 0u);
+        nmot_run_in_t in = good(PAIR_LOCAL);
+        in.have = false;
+        CHECK_EQ(pass(&r, &in, 0u).thr, 0u);    /* 0 asked, no page */
+        in.st = PAIR_ARMED;
+        in.armed = true;
+        in.thr = 10000u;
+        nmot_run_out_t o = pass(&r, &in, 810u);
+        CHECK(o.drives);
+        /* ESC STICK's stick position waits for no page. */
+        CHECK_EQ(o.thr, entry != 0u ? 10000u : 0u);
+        CHECK_EQ(o.to_zero, entry == 0u);
+        in.have = true;
+        CHECK_EQ(pass(&r, &in, 820u).thr, entry != 0u ? 10000u : 0u);
+        in.thr = 0u;
+        CHECK_EQ(pass(&r, &in, 830u).thr, 0u);
+        in.thr = 10000u;
+        o = pass(&r, &in, 840u);
+        CHECK_EQ(o.thr, 10000u);
+        CHECK(!o.to_zero);
+    }
 }
 
 /*
@@ -1029,5 +1065,6 @@ int main(void)
     RUN(the_throttle_goes_as_0_from_the_node_s_armed_and_counts_from_both);
     RUN(the_bond_and_a_refused_throttle_end_the_run_from_the_arm_on);
     RUN(a_throttle_that_waits_for_0_is_told_once);
+    RUN(no_throttle_goes_before_the_first_page_and_a_0_after_it);
     return test_summary("node_motor");
 }

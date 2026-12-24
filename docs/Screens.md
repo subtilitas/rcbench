@@ -1194,12 +1194,15 @@ TARGET shows them, and a snapshot of the node that goes stale does not
 change them. From the node's ARMED on the panel sends it a throttle every
 50ms, 0 until the bench is ARMED too
 ([Nodes-servo, The panel's motor run](Nodes-servo.md#the-panels-motor-run)).
-A run starts at 0: the throttle counts once the node took a 0 and the
-slider stood at 0% after it. A slider raised before that, or while no
-throttle reached the node for 150ms, starts no motor; the band reads
-`THE MOTOR STAYS AT 0: NO THROTTLE HAD REACHED THE SERVO NODE. SET THROTTLE
-TO 0 FIRST`. ESC STICK's stick position at the run's start counts without
-the slider: it follows the node's 0.
+A run starts at 0: the throttle counts once the node took a 0, the first
+BENCH page of the run came and the slider stood at 0% after both. A slider
+raised before that, or while no throttle reached the node for 150ms, starts
+no motor; the band reads `THE MOTOR STAYS AT 0: THE SERVO NODE DID NOT
+FOLLOW. SET THE THROTTLE TO 0 FIRST`. ESC STICK's stick position at the
+run's start counts without the slider and without the page: it follows the
+node's 0, and the run's supply is still off. After a gap of 150ms its band
+reads `ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START
+THE RUN AGAIN`.
 
 These end the run as an error, STOP latched and every output off, before
 ARMED as well:

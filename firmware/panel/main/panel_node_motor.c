@@ -516,7 +516,7 @@ void panel_node_motor_service(void)
         atomic_fetch_add(&s_nm_errors, 1u);
     }
     if (out.to_zero) {
-        control_alert(TR(NMOT_TO_ZERO));
+        control_alert(ui_tr(nmot_zero_text(&s_nm_hold)));
     }
 }
 

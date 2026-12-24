@@ -38,7 +38,10 @@
  *   end the run at once, not read they end it once the node is ARMED, and
  *   while its card waits after NMOT_MISS_MS (1500ms).  The THROTTLE and the
  *   BENCH page's gaps run from the node's ARMED on, before the bench's
- *   IOmcu arms: 0 goes until both are ARMED.  A THROTTLE the node refuses
+ *   IOmcu arms: 0 goes until both are ARMED, and for a slider's run until
+ *   the first BENCH page of the run came and the slider asked 0 after it:
+ *   no motor turns without a reading.  ESC STICK's stick position waits for
+ *   no page: it goes out before the run switches its supply on.  A THROTTLE the node refuses
  *   in the run ends it.  Each end is one error a run (nmot_err_t).
  * - A run on the node ARMs node first, then the bench (bench_pair.h): the
  *   node with LINK_ARM_THROTTLE, board 4 only, no rail and no port; the
@@ -236,6 +239,7 @@ typedef struct {
     uint32_t    miss_ms;  /**< since when */
     bool        ref_any;  /**< refusals holds the run's start */
     uint32_t    refusals; /**< the THROTTLEs refused before it */
+    bool        zeroed;   /**< 0 asked since the run's first page */
     bool        waits;    /**< the throttle waits for 0, as last seen */
     bool        failed;   /**< its error counted */
     nmot_gap_t  gap;      /**< the BENCH page's watch */
@@ -506,6 +510,14 @@ void nmot_run_init(nmot_run_t *r);
  * @param entry Its first throttle is a wanted one (srv_thr_entry()).
  */
 void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry);
+
+/**
+ * @brief The band's line of a throttle that stays at 0 (to_zero).
+ * @param r The run; NULL reads as a slider's.
+ * @return A slider is asked back to 0; ESC STICK's run, which has none, to
+ *         be started again.
+ */
+ui_text_id_t nmot_zero_text(const nmot_run_t *r);
 
 /**
  * @brief One control pass of the run, after the pair's.
