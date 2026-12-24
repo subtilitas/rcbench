@@ -378,6 +378,17 @@ off and its ON is refused (`RESULT` 3), and the port stays held without
 supply until CLOSE. A KST port that finds the output off after a write
 keeps it off 1000ms and returns to PWM.
 
+After an OFF no programmer switches a supply on without a new CONNECT. The
+panel counts every OFF asked there, of the PD mini's output, of PROG 5V and
+of a servo node's port or rail (`prog_offs_asked()`), and a CONNECT carries
+the count of its tap. The next command of a CONNECT is not sent once the
+count has moved: the KST ENTER after its power cycle, the Hitec entry, the
+ESC wire and YGE ENTER after their OPEN. A start still on its way is dropped
+as at an error (above), and the page reads `The supply was switched off after
+CONNECT and stays off. Connect again.` The suites `test_supply_cycle_kst`,
+`_hitec`, `_esc` and `_yge` press OUTPUT OFF at every phase of a CONNECT, the
+first two at every phase of a LEAVE as well.
+
 The longest calculated write sequences finish within 10000ms. These times
 are computed, not measured: a KST write of 33 steps is 1.93s on the wire after its planning;
 a classic Hitec write of 56 steps with its read-back of 36 cells is 2.9s

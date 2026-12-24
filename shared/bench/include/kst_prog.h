@@ -280,6 +280,8 @@ enum {
     KST_PROG_MSG_LEFT_CYCLED_OLD, /**< as KST_PROG_MSG_LEFT_CYCLED, by an
                                        IOmcu below link 4.30: the wait
                                        before PWM was not applied           */
+    KST_PROG_MSG_OFF_ASKED,       /**< a supply was asked off since the
+                                       CONNECT: it stays off                */
     KST_PROG_MSG_START = 0x40,    /**< + KST_LINK_START_*: a start refused */
     KST_PROG_MSG_OUT   = 0x50,    /**< + KST_LINK_OUT_*: an outcome */
     KST_PROG_MSG_REF   = 0x60,    /**< + LINK_KST_REF_*: a refusal */
@@ -443,17 +445,20 @@ typedef struct {
     kst_link_request_t req;             /**< the request for kind */
     uint32_t errors;   /**< the panel's errors, counted, before the tap or the
                             hold that asked it (the feed's)                */
+    uint32_t offs;     /**< supplies asked off, counted, as the CONNECT was
+                            asked (the feed's)                             */
 } kst_prog_cmd_t;
 
 /**
- * @brief Whether a command would switch a supply on after an error that came
- *        since the tap or the hold that asked it: the ENTER of a CONNECT or its supply cycle
- *        with another count than now.
+ * @brief Whether a command would switch a supply on after an error or an OFF
+ *        that came since the tap or the hold that asked it: the ENTER
+ *        of a CONNECT or its supply cycle with another count than now.
  * @param c      The command.
  * @param errors The panel's errors, counted.
+ * @param offs   The supplies asked off at the panel, counted.
  * @return true: it is answered KST_LINK_START_ERROR and not carried out.
  */
-bool kst_prog_cmd_late(const kst_prog_cmd_t *c, uint32_t errors);
+bool kst_prog_cmd_late(const kst_prog_cmd_t *c, uint32_t errors, uint32_t offs);
 
 /**
  * @brief The pass a START needs to be carried out.
@@ -566,6 +571,9 @@ typedef struct {
     uint32_t errors;     /**< the panel's errors, counted, that a tap or a
                               hold now comes after; while a run works off a
                               hold, those before that hold                 */
+    uint32_t offs;       /**< supplies asked off at the panel, counted: the
+                              PD mini's output, PROG 5V, a servo node's
+                              port and rail                                */
 } kst_prog_feed_t;
 
 /**
@@ -573,6 +581,7 @@ typedef struct {
  */
 typedef struct {
     uint32_t errors;     /**< the feed's, at the last tap or hold       */
+    uint32_t offs;       /**< the feed's, at the last CONNECT           */
     kst_prog_feed_t f;  /**< the programmer's input of the last frame */
     bool fed;  /**< f holds a frame */
     uint32_t outcomes_seen;  /**< outcomes of f already taken */

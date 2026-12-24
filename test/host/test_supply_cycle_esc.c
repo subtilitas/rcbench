@@ -43,6 +43,11 @@ static void carry_out(const esc_prog_cmd_t *c)
     if (!esc_prog_gate_claim(&g_gate, c->id)) {
         return;
     }
+    if (esc_prog_cmd_late(c, 0u, sup.offs)) {
+        g_answer = (uint8_t)ESC_LINK_START_ERROR;
+        g_answer_id = c->id;
+        return;
+    }
     switch (c->kind) {
     case ESC_PROG_CMD_OPEN:
         a = esc_link_open(&g_l, c->target, c->id);
@@ -85,6 +90,7 @@ static void feed_now(void)
     g_f.answer_id = g_answer_id;
     g_f.answer = g_answer;
     g_f.outcomes = g_outcomes;
+    g_f.offs = sup.offs;
     g_f.outcome = g_out;
     esc_prog_feed(&g_m, &g_f);
 }
@@ -134,6 +140,9 @@ static void cyc_ms(uint32_t n)
             if (esc_prog_next_cmd(&g_m, &c)) {
                 carry_out(&c);
             }
+            if (sup_off_seen()) {
+                esc_link_error(&g_l);
+            }
             (void)esc_link_service(&g_l, now_ms(), link_xchg, NULL);
             feed_now();
             sup_control_pass(now_ms());
@@ -158,6 +167,7 @@ static void connect_from(supply_by_t by, uint32_t read_at, uint32_t sample_at)
     g_p.hw.supply_set = port_set;
     sup_start(now_ms(), by, 7400u, 1000u, read_at, sample_at);
     supply_page_port_view(&sup.pg, &g.v);
+    feed_now();
     CHECK_EQ(esc_prog_connect(&g_m, &k_conn), ESC_PROG_MSG_NONE);
 }
 
@@ -239,9 +249,51 @@ TEST_CASE(esc_stick_left_before_the_cut_ends_with_the_output_off)
     CHECK(cuts_from(SUPPLY_BY_STICK, true) >= 100u);
 }
 
+/* OUTPUT OFF tapped every 7ms of a CONNECT's first 100ms, where it may pass
+ * the start on its way, and every 173ms until the ESC was read, from another
+ * ms at each phase. */
+static sup_off_tally_t off_during(supply_by_t by)
+{
+    sup_off_tally_t t = { 0u, 0u, 0u, 0u, 0u };
+
+    for (uint32_t r = 0u; r < 20u; ++r) {
+        bool read = false;
+
+        for (uint32_t at = 1u + r * 7u; !read; at += at < 100u ? 7u : 173u) {
+            connect_from(by, r * 5u, (r % 5u) * 10u);
+            cyc_ms(at);
+            read = esc_prog_message(&g_m, NULL) == ESC_PROG_MSG_READ_DONE;
+            sup_person_off(&t, cyc_ms);
+            if (!read && esc_prog_message(&g_m, NULL)
+                             != ESC_PROG_MSG_OFF_ASKED) {
+                ++t.unsaid;
+            }
+            CHECK(at < 60000u);
+        }
+    }
+    return t;
+}
+
+/* After a person's OFF no ON without a new press, and the page of a CONNECT
+ * it cut says so. */
+TEST_CASE(an_output_off_tapped_at_any_time_lasts)
+{
+    for (unsigned k = 0u; k < 2u; ++k) {
+        const sup_off_tally_t t = off_during(k != 0u ? SUPPLY_BY_STICK
+                                                     : SUPPLY_BY_NONE);
+
+        CHECK(t.n >= 100u);
+        CHECK(t.off >= 20u);
+        CHECK_EQ(t.again, 0u);
+        CHECK_EQ(t.on, 0u);
+        CHECK_EQ(t.unsaid, 0u);
+    }
+}
+
 int main(void)
 {
     RUN(a_connect_cut_at_any_time_ends_with_the_output_off);
     RUN(esc_stick_left_before_the_cut_ends_with_the_output_off);
+    RUN(an_output_off_tapped_at_any_time_lasts);
     return test_summary("supply_cycle_esc");
 }

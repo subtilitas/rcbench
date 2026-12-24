@@ -359,8 +359,11 @@ an den Ports des Carriers
 `Der Versorgungszyklus wurde abgebrochen. PROG 5V bleibt aus.`, am Port eines
 Servomoduls
 `Der Versorgungszyklus wurde abgebrochen. Die Schiene des Servomoduls bleibt aus.`;
-**STOP** sagt seine eigene Zeile. Ein Link, der in den 1000ms aus
-verloren geht, sendet danach nichts, und der Ausgang bleibt aus.
+**STOP** sagt seine eigene Zeile. **AUSGANG AUS**, **PROG 5V AUS** oder das
+**AUS** eines Servomoduls beendet **VERBINDEN** zu jeder Zeit genauso:
+`Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.`
+Ein Link, der in den 1000ms aus verloren geht, sendet danach nichts, und der
+Ausgang bleibt aus.
 **ABBRECHEN** oder **STOP** im Zyklus von **VERLASSEN** beendet die Sitzung
 mit ausgeschaltetem Ausgang.
 

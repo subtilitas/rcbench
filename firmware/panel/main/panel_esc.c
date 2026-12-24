@@ -60,7 +60,8 @@ static void esc_command(const esc_prog_cmd_t *c)
 {
     esc_link_start_t a = ESC_LINK_START_ARG;
 
-    if (esc_prog_cmd_late(c, atomic_load(&s_errors_found))) {
+    if (esc_prog_cmd_late(c, atomic_load(&s_errors_found),
+                          prog_offs_asked())) {
         s_esc_answer = (uint8_t)ESC_LINK_START_ERROR;
         s_esc_answer_id = c->id;
         return;
@@ -194,11 +195,9 @@ __attribute__((noinline)) void esc_commands(void)
         }
     }
     esc_link_stop_follow(&s_esc_link, arming_stop_count(&s_arm));
-    /* An error ends an OPEN or an ENTER the page has not taken. */
-    static uint32_t errors_seen;
-    const uint32_t errors = atomic_load(&s_errors_found);
-    if (errors != errors_seen) {
-        errors_seen = errors;
+    /* An error or an OFF ends an OPEN or an ENTER the page has not taken. */
+    static prog_cuts_t cuts;
+    if (prog_cuts_moved(&cuts)) {
         esc_link_error(&s_esc_link);
     }
 }

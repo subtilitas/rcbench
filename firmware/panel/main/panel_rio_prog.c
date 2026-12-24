@@ -104,6 +104,7 @@ static void bench_now(uint32_t now, rio_prog_in_t *out)
     out->off_late = panel_srv_off_late();
     out->stops = (uint32_t)atomic_load(&s_stops);
     out->errors = (uint32_t)atomic_load(&s_errors_found);
+    out->offs = prog_offs_asked();
     out->rx_mode = (uint8_t)atomic_load(&s_rx);
     out->now = now;
 }

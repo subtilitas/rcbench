@@ -259,6 +259,22 @@ static error_bench_t error_bench(void)
 
 atomic_uint s_errors_found;
 
+uint32_t prog_offs_asked(void)
+{
+    return (uint32_t)atomic_load(&s_supply_offs)
+           + (uint32_t)atomic_load(&s_prog5v_offs) + panel_srv_offs();
+}
+
+bool prog_cuts_moved(prog_cuts_t *c)
+{
+    const prog_cuts_t now = { atomic_load(&s_errors_found),
+                              prog_offs_asked() };
+    const bool moved = now.errors != c->errors || now.offs != c->offs;
+
+    *c = now;
+    return moved;
+}
+
 /**
  * @brief What an error asks (error_sites.h), done from here as the steps
  *        error_act_steps() lists, in their order.

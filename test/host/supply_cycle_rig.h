@@ -49,7 +49,8 @@ static struct {
     supply_cmd_t  cmd;
     bool          has_cmd;
     bool          item, has_item;
-    unsigned      offs;         /* OFFs the screen asked                    */
+    unsigned      offs;         /* OFFs the screen asked: prog_offs_asked() */
+    unsigned      offs_seen;    /* ... as the programmer's link last had it */
 } sup;
 
 /* The port's view of the supply and its request (supply_page_port_view(),
@@ -155,6 +156,16 @@ static inline void sup_control_pass(uint32_t ms)
     }
 }
 
+/* Whether an OFF was asked since the last call: prog_cuts_moved(), for the
+ * link's start on its way. */
+static inline bool sup_off_seen(void)
+{
+    const bool moved = sup.offs != sup.offs_seen;
+
+    sup.offs_seen = sup.offs;
+    return moved;
+}
+
 /* The render loop's frame up to the programmers' feeds: the sample on the
  * screen, the screen's command queued, an ON's way (panel_frame.c). */
 static inline void sup_frame(void)
@@ -256,4 +267,29 @@ static inline void sup_after_left(sup_tally_t *t, bool was,
     if (!was && on_ms > t->again_ms) {
         t->again_ms = on_ms;
     }
+}
+
+/* A person's OUTPUT OFF at a time of a cycle and what came after it. */
+typedef struct {
+    unsigned n;             /* OFFs tried                                 */
+    unsigned off;           /* ... with the output off as it was tapped   */
+    unsigned again;         /* ... after which an ON was taken            */
+    unsigned on;            /* ... with the output on at the end          */
+    unsigned unsaid;        /* ... in a CONNECT whose page names no OFF   */
+} sup_off_tally_t;
+
+/* OUTPUT OFF tapped now and the bench run 6s: no ON is taken after it. */
+static inline void sup_person_off(sup_off_tally_t *t, void (*run)(uint32_t ms))
+{
+    const bool was = sup_out_on();
+
+    supply_screen_ask_off();
+    run(30u);                           /* the OFF on its way */
+    const unsigned taken = sup.ons - sup.refused;
+
+    run(6000u);
+    ++t->n;
+    t->off += was ? 0u : 1u;
+    t->again += sup.ons - sup.refused != taken ? 1u : 0u;
+    t->on += sup_out_on() ? 1u : 0u;
 }

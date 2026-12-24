@@ -19,6 +19,11 @@ history is in git.
   of its CONNECT or LEAVE, reaches the IOmcu, which then refuses to switch the output on again. It
   was dropped, as the panel read the output as off, and the output came on again, for up to 1.3s in
   the LEAVE of a KST servo.
+- Safety: `OUTPUT OFF`, `PROG 5V OFF` and a servo node's `OFF` during a CONNECT of the KST, HITEC,
+  ESC WIRE or YGE programmer last. A KST CONNECT switches the output off for 1s first, and after an
+  OFF in that second it went on and switched the output on again; an OFF in the first moment after
+  the tap could be passed by the start of a KST or HITEC servo. The CONNECT ends, the page says
+  why, and the supply comes on only after a new CONNECT.
 - `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
   firmware images included, and names what it did not run and why. `./rc setup`, `size`,
   `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser

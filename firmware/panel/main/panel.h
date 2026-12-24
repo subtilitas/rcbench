@@ -2126,6 +2126,25 @@ extern atomic_uint s_supply_ons_refused;
  *         every output off.  The servo node takes each new one as a STOP,
  *         and an ON, an ARM or a drive asked before one is not applied. */
 extern atomic_uint s_errors_found;
+/**
+ * @brief The OFFs asked at the panel of every supply a programmer's session
+ *        can switch on: the PD mini's output, PROG 5V, a servo node's port
+ *        and rail.  A session started before one is not carried on.
+ * @return Their count, modulo 2^32; it moves before the OFF goes out.
+ */
+uint32_t prog_offs_asked(void);
+/** @brief The counts that end a programmer's start, as last seen by one
+ *         link's pass; control task only. */
+typedef struct {
+    uint32_t errors; /**< s_errors_found      */
+    uint32_t offs;   /**< prog_offs_asked()   */
+} prog_cuts_t;
+/**
+ * @brief Whether an error or an OFF came since the last call.
+ * @param c The counts last seen; they are the ones now afterwards.
+ * @return true then: a start the IOmcu has not taken is dropped.
+ */
+bool prog_cuts_moved(prog_cuts_t *c);
 /** @brief Edits of the PD mini's wiring, counted. */
 extern atomic_uint s_pdmini_edits;
 /** @brief How many times SAVE, or a write of the settings, asked the IOmcu for

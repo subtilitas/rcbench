@@ -730,14 +730,12 @@ void tone_link_service(void)
     atomic_store(&s_tone_unheld, (unsigned)tone_link_unheld(&s_tone_link));
 }
 
-/** @brief A new error ends a session's start the page has not taken
+/** @brief A new error or OFF ends a session's start the page has not taken
  *         (kst_link_error()).  Control task only. */
-static void kst_errors_follow(void)
+static void kst_cuts_follow(void)
 {
-    static uint32_t seen;
-    const uint32_t errors = atomic_load(&s_errors_found);
-    if (errors != seen) {
-        seen = errors;
+    static prog_cuts_t cuts;
+    if (prog_cuts_moved(&cuts)) {
         kst_link_error(&s_kst_link);
     }
 }
@@ -754,9 +752,10 @@ static void kst_errors_follow(void)
  * IOmcu runs.  After the commands, so a start queued before the stop
  * is dropped by it.
  *
- * And an error.  A session's start asked before one is answered ERROR, and
- * one on its way to the page is dropped (kst_prog_cmd_late(),
- * kst_link_error()): it would switch the supply on after the error's OFF.
+ * And an error, and an OFF of a supply asked at the panel.  A session's start
+ * asked before one is answered ERROR, and one on its way to the page is
+ * dropped (kst_prog_cmd_late(), kst_link_error()): it would switch the
+ * supply on after the OFF.
  */
 __attribute__((noinline)) void kst_commands(void)
 {
@@ -782,7 +781,8 @@ __attribute__((noinline)) void kst_commands(void)
              * REBOOT is the CONNECT that switches the supply off first. */
             const bool c6 = takes && prog_start_refused_upd();
             const bool late =
-                kst_prog_cmd_late(&cmd, atomic_load(&s_errors_found));
+                kst_prog_cmd_late(&cmd, atomic_load(&s_errors_found),
+                                  prog_offs_asked());
             s_kst_answer    = late ? KST_LINK_START_ERROR
                               : ((takes && outputs_armed(&s_out)) || c6)
                                   ? KST_LINK_START_BUSY
@@ -799,7 +799,7 @@ __attribute__((noinline)) void kst_commands(void)
         s_kst_stops = stops;
         kst_link_abort(&s_kst_link);
     }
-    kst_errors_follow();
+    kst_cuts_follow();
     /* The node half aborts both of its modules on each new stop. */
     panel_rio_prog_rx((uint8_t)atomic_load(&s_hitec_rx_want));
     panel_rio_prog_bench(stops,
@@ -820,10 +820,10 @@ __attribute__((noinline)) void kst_link_service(void)
 {
     for (int k = 0; k < 4; ++k) {
         kst_link_xfer_t x;
-        /* An error found since kst_commands(), by a pump of this pass or of
+        /* An error or an OFF since kst_commands(), by a pump of this pass or of
          * the exchange before: the supply's OFF went or goes now, no port
          * holds it, and an ENTER after it would switch it on. */
-        kst_errors_follow();
+        kst_cuts_follow();
         if (!kst_link_next(&s_kst_link, now_ms(), &x)) {
             break;
         }

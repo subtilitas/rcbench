@@ -39,6 +39,10 @@ static void cyc_ms(uint32_t n)
         supply_page_port_view(&sup.pg, &g_hw.v);
         if (g_ms % HITEC_LINK_POLL_MS == 0u) {
             sup_control_pass(g_ms);
+            g_offs = sup.offs;
+            if (sup_off_seen()) {
+                hitec_link_error(&g_l);
+            }
             control_pass();
             g_f.supply_read = sup.on;
             g_f.supply_held = supply_link_port_held(&sup.l);
@@ -233,6 +237,53 @@ TEST_CASE(on_an_older_iomcu_the_off_goes_as_the_port_lets_go)
     CHECK(t.again_ms <= 300u);
 }
 
+/* OUTPUT OFF tapped every 97ms of a CONNECT or a LEAVE, from another ms at
+ * each phase; the CONNECT with the output @p on before it. */
+static sup_off_tally_t off_during(uint8_t family, bool leave, bool on)
+{
+    const hitec_prog_state_t end = leave ? HITEC_PROG_PWM : HITEC_PROG_HELD;
+    sup_off_tally_t t = { 0u, 0u, 0u, 0u, 0u };
+
+    for (uint32_t r = 0u; r < READS; ++r) {
+        bool ended = false;
+
+        for (uint32_t at = 1u + r * 2u; !ended; at += 97u) {
+            if (leave) {
+                held(family, r * 5u, (r % SAMPLES) * 10u);
+                CHECK_EQ(hitec_prog_leave(model()), HITEC_PROG_MSG_NONE);
+            } else {
+                at_pwm(family, on, r * 5u, (r % SAMPLES) * 10u);
+                CHECK_EQ(hitec_prog_connect(model()), HITEC_PROG_MSG_NONE);
+            }
+            cyc_ms(at);
+            ended = pstate() == end;
+            sup_person_off(&t, cyc_ms);
+            /* Read already, and gone with its supply: no CONNECT was cut. */
+            if (!leave && !ended && msg() != HITEC_PROG_MSG_OFF_ASKED
+                && msg() != HITEC_PROG_MSG_READ) {
+                ++t.unsaid;
+            }
+        }
+    }
+    return t;
+}
+
+/* After a person's OFF no ON without a new press, and the page of a CONNECT
+ * it cut says so. */
+TEST_CASE(an_output_off_tapped_at_any_time_lasts)
+{
+    for (unsigned k = 0u; k < 6u; ++k) {
+        const sup_off_tally_t t = off_during(k < 3u ? HITEC_CLASSIC : HITEC_D,
+                                             k % 3u == 2u, k % 3u != 0u);
+
+        CHECK(t.n >= READS);
+        CHECK(k >= 3u || t.off >= 10u);
+        CHECK_EQ(t.again, 0u);
+        CHECK_EQ(t.on, 0u);
+        CHECK_EQ(t.unsaid, 0u);
+    }
+}
+
 int main(void)
 {
     RUN(after_a_leave_the_output_on_is_servos);
@@ -240,5 +291,6 @@ int main(void)
     RUN(servo_left_during_a_leave_ends_with_the_output_off);
     RUN(servo_left_during_a_connect_ends_with_the_output_off);
     RUN(on_an_older_iomcu_the_off_goes_as_the_port_lets_go);
+    RUN(an_output_off_tapped_at_any_time_lasts);
     return test_summary("supply_cycle_hitec");
 }

@@ -38,6 +38,10 @@ static void cyc_ms(uint32_t n)
         sim_power(&g_rig.sim, sup.drv.st.output);
         if (g_rig.ms % 5u == 0u) {
             sup_control_pass(g_rig.ms);
+            g_rig.offs = sup.offs;
+            if (sup_off_seen()) {
+                kst_link_error(&g_rig.link);
+            }
             g_rig.sup_on = sup.on;
         }
         if (frame) {
@@ -199,29 +203,43 @@ TEST_CASE(servo_left_during_a_connect_ends_with_the_output_off)
     }
 }
 
-/* The rbmod carrier's own 5V (prog_supply.h), its OFF every 97ms of a
- * LEAVE's cycle, as SERVO left writes it: off at the end, and no fault. */
+/* A bench on the rbmod carrier's own 5V (prog_supply.h), on. */
+static void ports_5v(prog_supply_t *ps)
+{
+    static const uint16_t k_on = 1u;
+
+    fresh();
+    supply_screen()->reset();
+    supply_screen_settings_loaded();
+    prog_supply_init(ps, 21u, 5000u);
+    CHECK_EQ(prog_supply_write(ps, LINK_PS_PANEL, 1u, &k_on, true),
+             0u);
+    g_rig.psup = ps;
+    g_rig.rail = true;
+    g_rig.on_rail = true;
+    g_rig.fixed = true;
+    g_rig.sup_mv = 5000u;
+    g_rig.sup_ma = KST_MA;
+    CHECK_EQ(prog_supply_write(ps, LINK_PS_OUTPUT, 1u, &k_on, true),
+             0u);
+}
+
+static void ports_5v_off(prog_supply_t *ps)
+{
+    const uint16_t off = 0u;
+
+    CHECK_EQ(prog_supply_write(ps, LINK_PS_OUTPUT, 1u, &off, true), 0u);
+}
+
+/* The carrier's own 5V, its OFF every 97ms of a LEAVE's cycle, as SERVO left
+ * writes it: off at the end, and no fault. */
 TEST_CASE(the_ports_own_5v_cut_in_a_leave_is_no_fault)
 {
     static prog_supply_t ps;
-    static const uint16_t k_word[2] = { 0u, 1u };
     unsigned cut = 0u;
 
     for (uint32_t at = 20u; at < 2200u; at += 97u) {
-        fresh();
-        supply_screen()->reset();
-        supply_screen_settings_loaded();
-        prog_supply_init(&ps, 21u, 5000u);
-        CHECK_EQ(prog_supply_write(&ps, LINK_PS_PANEL, 1u, &k_word[1], true),
-                 0u);
-        g_rig.psup = &ps;
-        g_rig.rail = true;
-        g_rig.on_rail = true;
-        g_rig.fixed = true;
-        g_rig.sup_mv = 5000u;
-        g_rig.sup_ma = KST_MA;
-        CHECK_EQ(prog_supply_write(&ps, LINK_PS_OUTPUT, 1u, &k_word[1], true),
-                 0u);
+        ports_5v(&ps);
         connected();
         edits();
         hold_write();
@@ -231,8 +249,7 @@ TEST_CASE(the_ports_own_5v_cut_in_a_leave_is_no_fault)
         rig_frames(at);
         const bool out = kst_port_state(&g_rig.port) != LINK_KST_PWM;
 
-        CHECK_EQ(prog_supply_write(&ps, LINK_PS_OUTPUT, 1u, &k_word[0], true),
-                 0u);
+        ports_5v_off(&ps);
         rig_frames(4000u);
         CHECK(!ps.drive);
         CHECK_EQ(kst_port_state(&g_rig.port), LINK_KST_PWM);
@@ -243,11 +260,84 @@ TEST_CASE(the_ports_own_5v_cut_in_a_leave_is_no_fault)
     CHECK(cut >= 10u);
 }
 
+/* OUTPUT OFF tapped every 97ms of a CONNECT or a LEAVE, from another ms at
+ * each phase; the CONNECT with the output @p on before it. */
+static sup_off_tally_t off_during(bool leave, bool on)
+{
+    const kst_prog_state_t end = leave ? KST_PROG_PWM : KST_PROG_PROGRAMMING;
+    sup_off_tally_t t = { 0u, 0u, 0u, 0u, 0u };
+
+    for (uint32_t r = 0u; r < READS; ++r) {
+        bool ended = false;
+
+        for (uint32_t at = 1u + r * 2u; !ended; at += 97u) {
+            if (leave) {
+                held(true, r * 5u, (r % SAMPLES) * 10u);
+                CHECK_EQ(kst_prog_leave(M), KST_PROG_MSG_NONE);
+            } else {
+                at_pwm(on, r * 5u, (r % SAMPLES) * 10u);
+                CHECK_EQ(kst_prog_connect(M, RIG_PORT), KST_PROG_MSG_NONE);
+            }
+            cyc_ms(at);
+            ended = kst_prog_state(M) == end;
+            sup_person_off(&t, cyc_ms);
+            /* Read already, and gone with its supply: no CONNECT was cut. */
+            if (!leave && !ended && msg() != KST_PROG_MSG_OFF_ASKED
+                && msg() != KST_PROG_MSG_SESSION_ENDED) {
+                ++t.unsaid;
+            }
+        }
+    }
+    return t;
+}
+
+/* After a person's OFF no ON without a new press, and the page of a CONNECT
+ * it cut says so. */
+TEST_CASE(an_output_off_tapped_at_any_time_lasts)
+{
+    for (unsigned k = 0u; k < 3u; ++k) {
+        const sup_off_tally_t t = off_during(k == 2u, k != 0u);
+
+        CHECK(t.n >= 100u);
+        CHECK(t.off >= 10u);
+        CHECK_EQ(t.again, 0u);
+        CHECK_EQ(t.on, 0u);
+        CHECK_EQ(t.unsaid, 0u);
+    }
+}
+
+/* The carrier's own 5V on, its OFF every 41ms of a CONNECT, counted at the
+ * panel as PROG 5V OFF is: off at the end, and none of the ENTER's ON. */
+TEST_CASE(the_ports_own_5v_switched_off_in_a_connect_stays_off)
+{
+    static prog_supply_t ps;
+    unsigned on = 0u, n = 0u;
+
+    for (uint32_t at = 1u; at < 2000u; at += 41u) {
+        ports_5v(&ps);
+        link_up();
+        rig_frames(200u);
+        CHECK_EQ(kst_prog_connect(M, RIG_PORT), KST_PROG_MSG_NONE);
+        rig_frames(at);
+        ports_5v_off(&ps);
+        ++g_rig.offs;
+        kst_link_error(&g_rig.link);    /* prog_cuts_moved() */
+        rig_frames(6000u);
+        on += ps.drive ? 1u : 0u;
+        CHECK_EQ(kst_port_state(&g_rig.port), LINK_KST_PWM);
+        ++n;
+    }
+    CHECK(n >= 40u);
+    CHECK_EQ(on, 0u);
+}
+
 int main(void)
 {
     RUN(after_a_leave_the_output_on_is_servos);
     RUN(servo_left_during_a_leave_ends_with_the_output_off);
     RUN(servo_left_during_a_connect_ends_with_the_output_off);
     RUN(the_ports_own_5v_cut_in_a_leave_is_no_fault);
+    RUN(an_output_off_tapped_at_any_time_lasts);
+    RUN(the_ports_own_5v_switched_off_in_a_connect_stays_off);
     return test_summary("supply_cycle_kst");
 }

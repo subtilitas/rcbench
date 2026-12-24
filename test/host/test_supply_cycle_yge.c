@@ -38,9 +38,13 @@ static void cyc_ms(uint32_t n)
         sup_iomcu_ms(now_ms(), yge_port_state(&g_p) != LINK_YGE_FREE, false);
         supply_page_port_view(&sup.pg, &g.v);
         esc_follow_power();
+        g_offs = sup.offs;
         if (now_ms() % 5u == 0u) {
             if (yge_prog_next_cmd(&g_m, &c)) {
                 carry_out(&c);
+            }
+            if (sup_off_seen()) {
+                yge_link_error(&g_l);
             }
             (void)yge_link_service(&g_l, now_ms(), link_xchg, NULL);
             feed_now();
@@ -147,9 +151,51 @@ TEST_CASE(esc_stick_left_before_the_cut_ends_with_the_output_off)
     CHECK(cuts_from(SUPPLY_BY_STICK, true) >= 100u);
 }
 
+/* OUTPUT OFF tapped every 7ms of a CONNECT's first 100ms, where it may pass
+ * the start on its way, and every 173ms until the ESC was read, from another
+ * ms at each phase. */
+static sup_off_tally_t off_during(supply_by_t by)
+{
+    sup_off_tally_t t = { 0u, 0u, 0u, 0u, 0u };
+
+    for (uint32_t r = 0u; r < 20u; ++r) {
+        bool read = false;
+
+        for (uint32_t at = 1u + r * 7u; !read; at += at < 100u ? 7u : 173u) {
+            connect_from(by, r * 5u, (r % 5u) * 10u);
+            cyc_ms(at);
+            read = yge_prog_message(&g_m, NULL) == YGE_PROG_MSG_READ_DONE;
+            sup_person_off(&t, cyc_ms);
+            if (!read && yge_prog_message(&g_m, NULL)
+                             != YGE_PROG_MSG_OFF_ASKED) {
+                ++t.unsaid;
+            }
+            CHECK(at < 60000u);
+        }
+    }
+    return t;
+}
+
+/* After a person's OFF no ON without a new press, and the page of a CONNECT
+ * it cut says so. */
+TEST_CASE(an_output_off_tapped_at_any_time_lasts)
+{
+    for (unsigned k = 0u; k < 2u; ++k) {
+        const sup_off_tally_t t = off_during(k != 0u ? SUPPLY_BY_STICK
+                                                     : SUPPLY_BY_NONE);
+
+        CHECK(t.n >= 100u);
+        CHECK(t.off >= 20u);
+        CHECK_EQ(t.again, 0u);
+        CHECK_EQ(t.on, 0u);
+        CHECK_EQ(t.unsaid, 0u);
+    }
+}
+
 int main(void)
 {
     RUN(a_connect_cut_at_any_time_ends_with_the_output_off);
     RUN(esc_stick_left_before_the_cut_ends_with_the_output_off);
+    RUN(an_output_off_tapped_at_any_time_lasts);
     return test_summary("supply_cycle_yge");
 }

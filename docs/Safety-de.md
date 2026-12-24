@@ -418,6 +418,19 @@ der Port bleibt ohne Versorgung gehalten bis CLOSE. Ein KST-Port, der den
 Ausgang nach einem Schreiben aus findet, hält ihn 1000ms aus und kehrt nach
 PWM zurück.
 
+Nach einem OFF schaltet kein Programmierer eine Versorgung ohne ein neues
+VERBINDEN ein. Das Panel zählt jedes dort verlangte OFF, das des Ausgangs des
+PD mini, von PROG 5V und von Port oder Schiene eines Servomoduls
+(`prog_offs_asked()`), und ein VERBINDEN trägt den Zähler vom Tippen. Der
+nächste Befehl eines VERBINDEN geht nicht hinaus, sobald sich der Zähler
+bewegt hat: das ENTER von KST nach seinem Versorgungszyklus, der Einstieg von
+Hitec, das ENTER der ESC-Signalleitung und von YGE nach ihrem OPEN. Ein Start,
+der noch unterwegs ist, wird wie bei einem Fehler verworfen (oben), und die
+Seite zeigt `Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch
+einmal verbinden.` Die Suiten `test_supply_cycle_kst`, `_hitec`, `_esc` und
+`_yge` drücken OUTPUT OFF in jeder Phase eines VERBINDEN, die ersten zwei auch
+in jeder Phase eines VERLASSEN.
+
 Die längsten berechneten Schreibfolgen enden innerhalb von 10000ms.
 Diese Zeiten sind berechnet, nicht gemessen: ein KST-Schreiben mit 33 Schritten
 dauert 1,93s auf der Leitung nach seinem Planen; ein classic-Hitec-Schreiben
