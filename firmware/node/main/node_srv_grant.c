@@ -18,6 +18,7 @@ void nsg_init(nsg_t *g)
 
 bool nsg_end(nsg_t *g, nsg_end_t why)
 {
+    g->acc_wait = g->acc_wait && why != NSG_END_STOP;
     if (!g->on || why == NSG_END_NONE) {
         return false;
     }
@@ -104,9 +105,56 @@ static void grant(nsg_t *g, uint16_t roles, const uint8_t who[6])
     g->last = NSG_END_NONE;
 }
 
-bool nsg_bond(nsg_t *g, bool bonded, bool app_mode)
+bool nsg_bond(nsg_t *g, node_srv_pol_t *p, bool bonded, bool app_mode)
 {
-    return g->by_panel && !(bonded && app_mode) && nsg_end(g, NSG_END_APP);
+    g->acc_free = g->acc_free && p->card;
+    if (bonded && app_mode) {
+        return false;
+    }
+    const bool gone = g->acc_free;
+    g->acc_free = false;
+    g->acc_wait = false;
+    if (gone) {
+        node_srv_pol_card_lost(p);
+        p->accepted = false;
+        node_srv_pol_off(p);
+    }
+    return (g->by_panel && nsg_end(g, NSG_END_APP)) || gone;
+}
+
+nsg_acc_t nsg_accept(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
+                     const uint8_t addr[6], bool free_ok, uint32_t now_ms)
+{
+    (void)nsg_end(g, NSG_END_OTHER);
+    g->acc_wait = false;
+    if (!free_ok) {
+        nsa_request_accept(a, addr, now_ms);
+        return NSG_ACC_CARD;
+    }
+    g->acc_wait = true;
+    g->acc_ms = now_ms;
+    return nsg_accept_step(g, a, p, now_ms);
+}
+
+nsg_acc_t nsg_accept_step(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
+                          uint32_t now_ms)
+{
+    if (!g->acc_wait) {
+        return NSG_ACC_NONE;
+    }
+    const node_srv_arm_why_t why = node_srv_pol_accept_card(p, now_ms);
+    if (why == NODE_SRV_ARM_OK) {
+        g->acc_wait = false;
+        g->acc_free = true;
+        (void)nsa_close(a, NSA_END_APP);
+        return NSG_ACC_TAKEN;
+    }
+    if ((why != NODE_SRV_ARM_NO_IOMCU && why != NODE_SRV_ARM_OFF_OWED)
+        || mstime_elapsed(now_ms, g->acc_ms, NSG_ACCEPT_MS)) {
+        g->acc_wait = false;
+        return NSG_ACC_REFUSED;
+    }
+    return NSG_ACC_WAITS;
 }
 
 /** @brief Whether two GRANTs name the same.  @param a One.  @param b The
@@ -222,6 +270,7 @@ nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
         }
         return NSG_ARM_CARD;
     }
+    const bool held = p->card && !g->acc_free;
     const node_srv_arm_why_t w = node_srv_pol_arm(p, now_ms, roles);
     if (why != NULL) {
         *why = w;
@@ -231,6 +280,7 @@ nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
         return NSG_ARM_REFUSED;
     }
     (void)nsa_close(a, NSA_END_APP);
+    g->acc_free = !held;        /* no hold on the node on this link yet */
     return NSG_ARM_TAKEN;
 }
 
@@ -243,6 +293,9 @@ node_srv_arm_why_t nsg_hold(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     memcpy(who, a->addr, sizeof who);
     const node_srv_arm_why_t why = node_srv_ask_confirm(a, p, seq, now_ms);
     node_srv_pol_arm_failed(p, why);
+    if (why == NODE_SRV_ARM_OK) {
+        g->acc_free = false;
+    }
     if (run && why == NODE_SRV_ARM_OK) {
         grant(g, roles, who);
     }

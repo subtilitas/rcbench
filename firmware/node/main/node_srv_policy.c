@@ -266,7 +266,7 @@ node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms)
     }
     p->panel = NODE_SRV_LINKED;
     p->accepted = true;
-    p->card = true;         /* only the card's hold calls this */
+    p->card = true;         /* the card's hold, or a bond in APP MODE */
     return NODE_SRV_ARM_OK;
 }
 

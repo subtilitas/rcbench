@@ -91,6 +91,9 @@ bool srv_accept_step(srv_accept_t *a, bool need, const pair_node_t *node,
         a->asked = false;
         return false;
     }
+    /* A node that accepts without its card is asked again after each STOP
+     * and each loss: no person has to be there. */
+    a->asked = a->asked && !node->accept_free;
     if (a->asked || !srv_accept_due(node, local, pair_idle)) {
         return false;
     }

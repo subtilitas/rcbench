@@ -144,6 +144,7 @@ typedef struct {
     bool     iomcu;       /**< its IOmcu taken and answering */
     bool     accepted;    /**< this link was accepted on the node */
     bool     accept_ask;  /**< the accept card waits */
+    bool     accept_free; /**< it accepts this link without its card */
     bool     ka_stop;     /**< the last KEEPALIVE it took carried STOP */
     bool     rail;        /**< POWER RAIL reads 1 */
     uint8_t  board;       /**< its IOmcu's board: 3 or 4, 0 none */

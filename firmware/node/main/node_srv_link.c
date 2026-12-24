@@ -253,6 +253,22 @@ static void grant_ended(bool ended, const char *why)
     }
 }
 
+/** @brief Log how an ACCEPT went.  @param r It.  @return RCNODE_SEV_* for the
+ *         next frame. */
+static uint8_t accept_went(nsg_acc_t r)
+{
+    if (r == NSG_ACC_CARD) {
+        ESP_LOGI(NODE_TAG, "srv: ACCEPT: card %u waits for the hold", (unsigned)s_ask.seq);
+    } else if (r == NSG_ACC_TAKEN) {
+        ESP_LOGI(NODE_TAG, "srv: ACCEPT: a bond in APP MODE, taken without the card");
+    } else if (r == NSG_ACC_REFUSED) {
+        ESP_LOGW(NODE_TAG, "srv: ACCEPT refused (%d %s)", (int)s_pol.arm_why,
+                 node_srv_arm_why_name(s_pol.arm_why));
+        return RCNODE_SEV_ASK_END;
+    }
+    return 0u;
+}
+
 /** @brief A STOP: the latch, the card and the grant.  @param ask_end
  *         Receives RCNODE_SEV_* for the next frame. */
 static void pump_stop(uint8_t *ask_end)
@@ -340,12 +356,17 @@ static void pump_event(uint8_t *ask_end, const srv_ev_t *ev)
         }
         break;
     }
-    case EV_ACCEPT:
-        /* Accepts nothing: the card waits for the 2s hold on the glass. */
-        grant_ended(nsg_end(&s_grant, NSG_END_OTHER), "ACCEPT");
-        nsa_request_accept(&s_ask, ev->addr, now);
-        ESP_LOGI(NODE_TAG, "srv: ACCEPT: card %u waits for the hold", (unsigned)s_ask.seq);
+    case EV_ACCEPT: {
+        /* A bond in APP MODE is accepted at once; any other waits for the
+         * 2s hold on the glass.  Neither switches anything on. */
+        bool bonded_now = false;
+        bool app_mode = false;
+        node_srv_bsec_flags(&bonded_now, &app_mode);
+        *ask_end |= accept_went(nsg_accept(&s_grant, &s_ask, &s_pol, ev->addr,
+                                           ev->bonded && bonded_now && app_mode
+                                               && nsw_can_go(&s_view), now));
         break;
+    }
     case EV_GRANT: {
         bool bonded_now = false;
         bool app_mode = false;
@@ -481,7 +502,12 @@ static void pump(void)
         bool bonded = false;
         bool app_mode = false;
         node_srv_bsec_flags(&bonded, &app_mode);
-        grant_ended(nsg_bond(&s_grant, bonded, app_mode), "APP MODE or bond");
+        if (nsg_bond(&s_grant, &s_pol, bonded, app_mode)) {
+            ESP_LOGW(NODE_TAG, "srv: APP MODE off or no bond: the link is no longer"
+                     " accepted, every output off");
+            nsp_post_off(&s_pw, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+        }
+        ask_end |= accept_went(nsg_accept_step(&s_grant, &s_ask, &s_pol, now));
     }
     const bool was_lost = s_pol.iomcu_lost;
     node_srv_pol_step(&s_pol, now, &s_out);

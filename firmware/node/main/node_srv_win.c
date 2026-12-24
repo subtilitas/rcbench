@@ -348,7 +348,8 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
 
 bool nsw_can_go(const node_srv_view_t *v)
 {
-    return iomcu(v) && has_rail_mv(v);
+    return iomcu(v) && v->board == NODE_SRV_IOMCU_BOARD_RSN9
+           && v->identity[LINK_ID_PROTOCOL_MINOR] >= LINK_MINOR_RSN9_RAIL;
 }
 
 bool nsw_go_mv_ok(const node_srv_view_t *v, node_srv_pw_why_t gate,

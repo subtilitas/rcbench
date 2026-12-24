@@ -194,6 +194,13 @@ void node_srv_post_ask_release(uint8_t seq);
 void node_srv_post_accept(const uint8_t addr[6]);
 
 /**
+ * @brief node_srv_post_accept() from a bonded link: while APP MODE is on the
+ *        link is accepted without the card (nsg_accept()).
+ * @param addr The writing central's address; NULL gives zeros.
+ */
+void node_srv_post_accept_bonded(const uint8_t addr[6]);
+
+/**
  * @brief A run's ARM or its end (RCNODE_OP_SRV_RUN), or a panel's hold for a
  *        run (RCNODE_OP_SRV_GRANT): node_srv_grant.h has the rules.
  * @param c    The write.

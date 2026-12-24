@@ -53,6 +53,19 @@
  * The node cannot tell the panel from another central with a bond: both
  * hold keys.  The phone app sends no GRANT.
  *
+ * An ACCEPT (RCNODE_OP_SRV_ACCEPT, nsg_accept()) accepts the link and ends a
+ * latch; it arms nothing and switches nothing on:
+ *
+ * | The writing link | APP MODE | Result |
+ * | --- | --- | --- |
+ * | a bond at the write and at the pump, on a node that takes GRANT | on | accepted at once with the checks of the card's hold; short of the IOmcu or of the all-off writes it waits NSG_ACCEPT_MS (2000ms) for them |
+ * | any other | on or off | the ACCEPT card opens |
+ *
+ * A link accepted without a hold on the node, by an ACCEPT or by an ARM, is
+ * accepted only while it is a bond and APP MODE is on: nsg_bond() ends the
+ * acceptance with either, with SAFE and every output off.  A STOP ends every
+ * grant and every ACCEPT that waits.
+ *
  * An ARM outside a run (RCNODE_OP_SRV_ARM, nsg_arm()) takes no card from
  * a bonded central while APP MODE is on:
  *
@@ -88,6 +101,9 @@ extern "C" {
 
 /** @brief A panel's grant without the run's word ends after this, ms. */
 #define NSG_WORD_MS 30000u
+
+/** @brief An ACCEPT waits this long for the IOmcu or the all-off writes, ms. */
+#define NSG_ACCEPT_MS 2000u
 
 /** @brief How a grant ended. */
 typedef enum {
@@ -125,6 +141,9 @@ typedef struct {
     uint32_t word_ms;  /**< the last GRANT that carried it */
     uint16_t used;     /**< the number of the last GRANT that came, 0 none */
     bool     off;      /**< a panel's grant ended: nsg_take_off() judges it */
+    bool     acc_wait; /**< an ACCEPT without the card waits */
+    uint32_t acc_ms;   /**< when it came */
+    bool     acc_free; /**< the link is accepted without a hold on the node */
 } nsg_t;
 
 /**
@@ -153,13 +172,49 @@ nsg_end_t nsg_step(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms);
 
 /**
  * @brief The bond and APP MODE, before nsg_step(): without both a panel's
- *        grant ends.
+ *        grant ends, and an acceptance without a hold on the node with SAFE
+ *        and the all-off writes.
  * @param g        The grant.
+ * @param p        The policy.
  * @param bonded   The link counts as bonded (nbd_bonded()).
  * @param app_mode APP MODE is on.
- * @return true when a grant ended.
+ * @return true when a grant or an acceptance ended.
  */
-bool nsg_bond(nsg_t *g, bool bonded, bool app_mode);
+bool nsg_bond(nsg_t *g, node_srv_pol_t *p, bool bonded, bool app_mode);
+
+/** @brief How an ACCEPT went (nsg_accept(), nsg_accept_step()). */
+typedef enum {
+    NSG_ACC_NONE = 0, /**< none waits */
+    NSG_ACC_CARD,     /**< the ACCEPT card opened */
+    NSG_ACC_TAKEN,    /**< the link is accepted, no card */
+    NSG_ACC_WAITS,    /**< the IOmcu or the all-off writes first */
+    NSG_ACC_REFUSED,  /**< not within NSG_ACCEPT_MS, or a STOP */
+} nsg_acc_t;
+
+/**
+ * @brief An ACCEPT (RCNODE_OP_SRV_ACCEPT); the grant ends.
+ * @param g       The grant.
+ * @param a       The card.
+ * @param p       The policy.
+ * @param addr    The central's address.
+ * @param free_ok The link was bonded at the write, is now, APP MODE is on and
+ *                the node takes GRANT (nsw_can_go()).
+ * @param now_ms  The clock.
+ * @return How it went.
+ */
+nsg_acc_t nsg_accept(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
+                     const uint8_t addr[6], bool free_ok, uint32_t now_ms);
+
+/**
+ * @brief An ACCEPT that waits, each pump after nsg_bond().
+ * @param g      The grant.
+ * @param a      The card.
+ * @param p      The policy.
+ * @param now_ms The clock.
+ * @return How it went; NSG_ACC_NONE while none waits.
+ */
+nsg_acc_t nsg_accept_step(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
+                          uint32_t now_ms);
 
 /** @brief How a GRANT went (nsg_go()). */
 typedef enum {

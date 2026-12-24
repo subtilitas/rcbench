@@ -322,8 +322,8 @@ TEST_CASE(a_panels_grant_ends_with_everything_that_ends_a_run)
         case 1u: node_srv_pol_keepalive(&p, 2050u, true); break;
         case 2u: node_srv_pol_ble(&p, 2050u, false); break; /* the link */
         case 3u: p.iomcu_lost = true; break;
-        case 4u: CHECK(nsg_bond(&g, true, false)); break;   /* APP MODE off */
-        case 5u: CHECK(nsg_bond(&g, false, true)); break;   /* forgotten */
+        case 4u: CHECK(nsg_bond(&g, &p, true, false)); break;   /* APP MODE off */
+        case 5u: CHECK(nsg_bond(&g, &p, false, true)); break;   /* forgotten */
         case 6u: (void)nsg_arm(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true, true,
                                2050u, NULL); break;
         default: nsg_init(&g); break;       /* the node restarted: RAM */
@@ -341,8 +341,108 @@ TEST_CASE(a_panels_grant_ends_with_everything_that_ends_a_run)
         CHECK(!a.open);
     }
     panel_granted();
-    CHECK(!nsg_bond(&g, true, true));
+    CHECK(!nsg_bond(&g, &p, true, true));
     CHECK(g.on);
+}
+
+/* --------------------------------------- ACCEPT without the node's card */
+
+/* A new link and a STOP: the bond in APP MODE is accepted with no hold on
+ * the node, nothing armed and nothing granted; without either the card. */
+TEST_CASE(a_paired_panel_is_accepted_without_the_card_and_arms_nothing)
+{
+    linked_at(0u);
+    CHECK(!p.card && !p.accepted);
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, 0u), NSG_ACC_TAKEN);
+    CHECK(p.card && p.accepted && !a.open);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK(!g.on);
+    CHECK_EQ(node_srv_pol_power_on(&p, 0u), NODE_SRV_PW_OK);
+    /* A run stands; a STOP ends it and the acceptance's latch.  The next
+     * ACCEPT ends the latch, never the grant's end. */
+    const nsg_go_t o = go_of(7u);
+    CHECK_EQ(gone(&o, 0u), NSG_GO_TAKEN);
+    node_srv_pol_stop(&p, 50u);
+    CHECK(nsg_end(&g, NSG_END_STOP));
+    (void)run(50u, 100u);
+    CHECK_EQ(p.panel, NODE_SRV_STOPPED);
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, 100u), NSG_ACC_TAKEN);
+    CHECK_EQ(p.panel, NODE_SRV_LINKED);
+    CHECK_EQ(p.arm, NODE_SRV_SAFE);
+    CHECK_EQ(arm_go(7u, 100u), NODE_SRV_ARM_NO_GRANT);
+    CHECK_EQ(gone(&o, 100u), NSG_GO_REFUSED);
+    /* Not a bond, APP MODE off, or a node without GRANT: the card. */
+    linked_at(0u);
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, false, 0u), NSG_ACC_CARD);
+    CHECK(a.open && a.accept && !p.card && !p.accepted);
+    CHECK_EQ(nsg_accept_step(&g, &a, &p, 50u), NSG_ACC_NONE);
+}
+
+TEST_CASE(an_accept_waits_2000ms_for_the_off_writes_and_no_stop_passes_it)
+{
+    linked_at(0u);
+    p.off_owed = true;
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, 0u), NSG_ACC_WAITS);
+    CHECK(!p.card && !a.open);
+    p.off_owed = false;
+    CHECK_EQ(nsg_accept_step(&g, &a, &p, 50u), NSG_ACC_TAKEN);
+    CHECK_EQ(nsg_accept_step(&g, &a, &p, 60u), NSG_ACC_NONE);   /* once */
+    linked_at(0u);
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, 0u), NSG_ACC_TAKEN);
+    p.card = p.accepted = false;
+    p.off_owed = true;
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, 0u), NSG_ACC_WAITS);
+    p.ka_ms = NSG_ACCEPT_MS;                    /* the panel is there */
+    p.answer_ms = NSG_ACCEPT_MS;
+    CHECK_EQ(nsg_accept_step(&g, &a, &p, NSG_ACCEPT_MS - 1u), NSG_ACC_WAITS);
+    CHECK_EQ(nsg_accept_step(&g, &a, &p, NSG_ACCEPT_MS), NSG_ACC_REFUSED);
+    CHECK(!p.card && !a.open);
+    /* A STOP while it waits ends it; the STOP flag refuses it. */
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, NSG_ACCEPT_MS), NSG_ACC_WAITS);
+    (void)nsg_end(&g, NSG_END_STOP);
+    p.off_owed = false;
+    CHECK_EQ(nsg_accept_step(&g, &a, &p, NSG_ACCEPT_MS), NSG_ACC_NONE);
+    CHECK(!p.card);
+    p.ka_stop = true;
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, NSG_ACCEPT_MS), NSG_ACC_REFUSED);
+}
+
+/* What APP MODE gave, APP MODE takes: the acceptance and a run with it at
+ * once, every output off.  An acceptance held on the node stays. */
+TEST_CASE(app_mode_off_ends_an_acceptance_without_a_hold_and_its_run)
+{
+    for (unsigned i = 0u; i < 4u; ++i) {
+        linked_at(0u);
+        if (i < 2u) {
+            CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, 0u), NSG_ACC_TAKEN);
+            const nsg_go_t o = go_of(7u);
+            CHECK_EQ(gone(&o, 0u), NSG_GO_TAKEN);
+            CHECK_EQ(arm_go(7u, 0u), NODE_SRV_ARM_OK);
+        } else {                /* an ARM without the card accepts as well */
+            CHECK_EQ(nsg_arm(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true, true, 0u,
+                             NULL), NSG_ARM_TAKEN);
+        }
+        CHECK(!nsg_bond(&g, &p, true, true));
+        CHECK(nsg_bond(&g, &p, i % 2u == 0u, i % 2u != 0u));
+        CHECK(!g.on && !p.card && !p.accepted);
+        CHECK_EQ(p.arm, NODE_SRV_SAFE);
+        CHECK(p.off_owed);
+        CHECK(!nsg_bond(&g, &p, false, false));     /* once */
+    }
+    accepted_at(0u);                                /* held on the card */
+    CHECK(!nsg_bond(&g, &p, true, false));
+    CHECK(p.card && p.accepted);
+    CHECK_EQ(nsg_arm(&g, &a, &p, LINK_ARM_SURFACE, k_addr, true, true, 2000u,
+                     NULL), NSG_ARM_TAKEN);
+    CHECK(!nsg_bond(&g, &p, true, false));
+    /* A free acceptance held afterwards is one held on the node. */
+    linked_at(0u);
+    CHECK_EQ(nsg_accept(&g, &a, &p, k_addr, true, 0u), NSG_ACC_TAKEN);
+    nsa_request_accept(&a, k_addr, 0u);
+    (void)run(0u, 2000u);
+    CHECK_EQ(nsg_hold(&g, &a, &p, a.seq, 2000u), NODE_SRV_ARM_OK);
+    CHECK(!nsg_bond(&g, &p, true, false));
+    CHECK(p.card);
 }
 
 /* An older panel sends no GRANT: its RUN begin opens the card, bonded and
@@ -817,6 +917,9 @@ int main(void)
     RUN(a_word_that_differs_is_refused_and_ends_the_grant);
     RUN(a_panels_grant_ends_with_everything_that_ends_a_run);
     RUN(a_run_begin_without_a_number_asks_the_card);
+    RUN(a_paired_panel_is_accepted_without_the_card_and_arms_nothing);
+    RUN(an_accept_waits_2000ms_for_the_off_writes_and_no_stop_passes_it);
+    RUN(app_mode_off_ends_an_acceptance_without_a_hold_and_its_run);
     RUN(a_stop_between_sessions_ends_the_grant);
     RUN(the_link_the_iomcu_and_30000ms_of_safe_end_the_grant);
     RUN(nothing_outside_the_run_uses_the_grant);

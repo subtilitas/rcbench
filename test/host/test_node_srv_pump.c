@@ -670,9 +670,13 @@ TEST_CASE(a_grant_and_its_run_go_through_the_queue_whole)
     CHECK_EQ(ev.go.mv[1], 0u);
     CHECK(ev.bonded);
     CHECK_EQ(memcmp(ev.addr, k_addr, 6), 0);
+    node_srv_post_accept_bonded(k_addr);
     CHECK(node_srv_evq_take(&ev));
     CHECK_EQ(ev.kind, EV_RUN_GO);
     CHECK_EQ(ev.value, 7u);
+    CHECK(ev.bonded);
+    CHECK(node_srv_evq_take(&ev));
+    CHECK_EQ(ev.kind, EV_ACCEPT);
     CHECK(ev.bonded);
 }
 

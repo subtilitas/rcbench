@@ -9,6 +9,8 @@ history is in git.
 - SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
   panel paired and APP MODE on. The node arms for that run, port and voltage only. An older node or
   panel keeps the second hold on the node.
+- An RSN9 accepts a paired panel without ACCEPT THIS PANEL while APP MODE is on, on a new link and
+  after a STOP. Accepting switches nothing on. APP MODE off ends it at once, a run with it.
 - `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
   firmware images included, and names what it did not run and why. `./rc setup`, `size`,
   `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser

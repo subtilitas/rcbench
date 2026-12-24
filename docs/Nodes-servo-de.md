@@ -456,7 +456,7 @@ wird nach seinen eigenen Regeln beurteilt ([Die ARM-Karte](#die-arm-karte)).
 | SRV_THR (0x20) | 6 | Byte 1: seq; Bytes 2 und 3: THROTTLE 0 bis 10000; Bytes 4 und 5: die Gasausgänge, die es treibt, Bit k S<k+1>. CONTROL THROTTLE, solange jünger als 150ms |
 | SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32, Offset + Anzahl höchstens 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
 | SRV_STALL (0x22) | 6 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
-| SRV_ACCEPT (0x23) | 1 | öffnet die ANNEHMEN-Karte; nur ihr 2s-Halten am Modul nimmt die Verbindung an und beendet ein Halten (Latch); es schaltet nichts auf ARMED |
+| SRV_ACCEPT (0x23) | 1 | nimmt die Verbindung eines gekoppelten Panels sofort an, solange APP MODE ein ist, an einem Modul, das SRV_GRANT annimmt; sonst öffnet es die ANNEHMEN-Karte, deren 2s-Halten am Modul sie annimmt. Beendet ein Halten (Latch), schaltet nichts auf ARMED und nichts ein |
 | SRV_RUN (0x24) | 4 | Byte 1: 1 Beginn, 0 Ende, 2 Beginn unter der Freigabe des Panels; Bytes 2 und 3: der ARM-Wert zum Beginn, 0 zum Ende, bei 2 die Nummer des Laufs. Ein Beginn ohne die Freigabe des Laufs öffnet die RUN-Karte; mit der Freigabe dieses Centrals und dieser Rollen schaltet er sofort auf ARMED; mit einer Nummer schaltet er unter dieser Freigabe auf ARMED oder wird abgelehnt, nie mit einer Karte. Ein Ende beendet die Freigabe |
 | SRV_GRANT (0x26) | 18 | Bytes 1 und 2: die Nummer des Laufs, nicht 0; Byte 3: der Port, 1 (S1) bis 9 (S9); Bytes 4 und 5: der ARM-Wert; dann 6 Sollwerte zu 16 Bit, 800 bis 8400mV, 0 für die unbenutzten am Ende. Das 2s-Halten an einem gekoppelten Panel für einen Lauf an einem Port ([Die Freigabe des Panels](#die-freigabe-des-panels)) |
 | SRV_TRIP (0x25) | 4 | Byte 1: der Port, 0 (S1) bis 8 (S9), oder 0xFF nur für den Bericht; Bytes 2 und 3: die kritische Grenze, 0 (der Standard, 4000mA) oder 100 bis 4000mA, 0 mit 0xFF. POWER `CRIT_MA` dieses Ports, und `RCNODE_T_SRV_LIM` auf STREAM bis zum Ende der Verbindung ([Kritische Grenzen](#kritische-grenzen)) |
@@ -928,7 +928,17 @@ während des Drucks schloss und neu öffnete, schaltet nichts auf ARMED. Der
 Frame liest `ARM ASK`, solange die Karte steht, und ein Schließen ohne
 Halten sendet das Ereignis der ARM-Karte.
 
-SRV_ACCEPT öffnet dieselbe Karte als ANNEHMEN-Karte: `PANEL ANNEHMEN`,
+SRV_ACCEPT eines gebundenen Centrals wird bei APP MODE ein ohne Karte angenommen
+(`nsg_accept()`): die Verbindung ist angenommen, und STOP oder PANEL LOST endet,
+mit den Prüfungen des Haltens auf der Karte. Es wartet bis zu 2000ms auf den
+IOmcu oder die Aus-Schreibvorgänge. Es schreibt kein ARM und schaltet nichts ein;
+jede Freigabe davor ist beendet. Eine so oder durch ein ARM ohne Karte
+angenommene Verbindung ist nur angenommen, solange APP MODE ein und die
+Verbindung ein Bond ist: endet eines davon, endet das Annehmen sofort, ein Lauf
+mit ihm, SAFE und alle Ausgänge aus. Das braucht Platine 4 mit IOmcu-Protokoll
+4.44 oder neuer (Flag 0x2000).
+
+In jedem anderen Fall öffnet SRV_ACCEPT dieselbe Karte als ANNEHMEN-Karte: `PANEL ANNEHMEN`,
 die Adresse des Centrals, `SCHALTET NICHTS AUF ARMED` und `2s HALTEN:
 ANNEHMEN`. Sie schließt wie die ARM-Karte. Ihr 2s-Halten nimmt die
 Verbindung an und beendet STOP oder PANEL LOST; es wird
@@ -974,8 +984,8 @@ senden SRV_ARM. Bei APP MODE ein schaltet auch ARM MODUL des Panels
 auf einer gebundenen Verbindung ohne die Karte auf ARMED.
 
 Eine Verbindung ist angenommen, sobald auf ihr ein auf der Karte
-gehaltenes ARM oder ACCEPT angenommen ist, ein ARM eines gebundenen
-Centrals bei APP MODE ein, oder solange `srv ka on` an der Konsole
+gehaltenes ARM oder ACCEPT angenommen ist, ein ARM oder ACCEPT eines
+gebundenen Centrals bei APP MODE ein, oder solange `srv ka on` an der Konsole
 steht. Bis dahin machen ihre KEEPALIVEs das Modul LINKED, aber der
 Heartbeat bleibt aus und der Bildschirm lehnt jedes EIN ab. Eine Trennung
 beendet das Annehmen. [SECURITY.md](../SECURITY.md) nennt, was ein
@@ -1423,9 +1433,10 @@ ARM des Panels sind Fehler des Panels.
 ### Das ACCEPT des Panels
 
 Das Modul beantwortet jeden Auftrag des Seitentunnels einer Verbindung,
-die kein Halten auf seiner Karte nahm, mit CLOSED. Das Panel sendet
-SRV_ACCEPT (0x23, die Annahme-Karte des Moduls: ihr 2s Halten nimmt die
-Verbindung an und beendet den Latch des Moduls, ohne ARM) über den einen
+die nicht angenommen ist, mit CLOSED. Das Panel sendet SRV_ACCEPT (0x23: ein
+gekoppeltes Panel ist bei APP MODE ein sofort angenommen, sonst verlangt die
+Annahme-Karte des Moduls dort 2s Halten; es beendet den Latch des Moduls, ohne
+ARM) über den einen
 Zustand des Prüfstands, wenn ein Bildschirm den Tunnel zu brauchen
 beginnt (`srv_accept.h`):
 
@@ -1446,6 +1457,12 @@ findet, fragt, sobald es endet. Solange der Bedarf steht, geht kein
 zweites SRV_ACCEPT, ob die Karte gehalten, ohne Halten geschlossen oder
 nach 11000ms aufgegeben wurde; den Bildschirm zu verlassen und wieder zu
 öffnen fragt erneut. Eine neue Verbindung fragt erneut.
+
+Ein Modul, dessen Frame Flag 0x2000 trägt, fragt niemanden. Das Panel sendet ihm
+SRV_ACCEPT, sooft ein Bildschirm den Tunnel braucht und die Verbindung nicht
+angenommen ist, auch nach einem STOP, sobald der STOP des Panels zurückgesetzt
+ist. Ein älteres Modul oder eines mit APP MODE aus verlangt das Halten, und das
+Panel sagt es.
 
 ## Bonding
 

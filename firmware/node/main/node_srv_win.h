@@ -229,7 +229,7 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
 
 /**
  * @brief Whether the node takes RCNODE_OP_SRV_GRANT: its IOmcu is taken and
- *        serves the rail's set point (board 4).
+ *        serves the rail's set point (board 4, protocol 4.44).
  * @param v The view.
  * @return true when it does.
  */

@@ -137,6 +137,11 @@ void node_srv_post_accept(const uint8_t addr[6])
     post_addr(EV_ACCEPT, 0u, addr, false);
 }
 
+void node_srv_post_accept_bonded(const uint8_t addr[6])
+{
+    post_addr(EV_ACCEPT, 0u, addr, true);
+}
+
 /** @brief RCNODE_OP_SRV_RUN or _GRANT into the queue.  @param c It.
  *  @param addr The central.  @param bonded Its link is a bond. */
 static void post_run(const rcnode_ctl_t *c, const uint8_t addr[6], bool bonded)

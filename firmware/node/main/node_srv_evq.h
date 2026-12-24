@@ -40,7 +40,7 @@ typedef struct {
     uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles, the card's seq or EV_RUN_GO's run */
     uint32_t ms;      /**< when it was posted */
     uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT, EV_RUN, EV_RUN_GO, EV_GRANT: the central's address */
-    bool     bonded;  /**< EV_ARM, EV_RUN_GO, EV_GRANT: the writing link was a bond at the write (nbd_bonded()) */
+    bool     bonded;  /**< EV_ARM, EV_ACCEPT, EV_RUN_GO, EV_GRANT: the writing link was a bond at the write (nbd_bonded()) */
     nsg_go_t go;      /**< EV_GRANT: what it names */
     node_srv_mark_t mark; /**< the counts at its post */
 } srv_ev_t;

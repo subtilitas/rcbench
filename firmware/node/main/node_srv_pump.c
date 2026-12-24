@@ -88,6 +88,7 @@ uint8_t nspm_drop(nsg_t *g, node_srv_pol_t *p, nsp_t *pw, const srv_ev_t *ev,
         (void)nsg_end(g, NSG_END_OTHER);    /* outside the run: as taken */
     }
     if (ev->kind == EV_ACCEPT) {
+        g->acc_wait = false;
         return RCNODE_SEV_ASK_END;
     }
     if (why != NSPM_STOPPED) {

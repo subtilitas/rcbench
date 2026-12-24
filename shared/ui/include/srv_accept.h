@@ -26,6 +26,10 @@
  *   stands no other goes, whether the card is held, refused or given up
  *   (PAIR_CARD_MS, 11000ms): leaving the screen and coming back asks again,
  *   and so does a person's ASK AGAIN (srv_accept_again()).
+ * - A node that accepts a paired panel without its card (RCNODE_SF_RUN_FREE)
+ *   is asked again whenever the need stands and the link is not accepted: after
+ *   a STOP once the panel's own is reset, and 11000ms after an ACCEPT that
+ *   came to nothing.
  * - Not on a link that already holds a card, not while the pair holds or
  *   waits for anything (PAIR_IDLE only), not while the node reads other
  *   than SAFE, not while the local bench is ARMED or arming, not while the

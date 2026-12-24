@@ -439,7 +439,7 @@ typedef struct {
 #define RCNODE_OP_SRV_THR   0x20u /**< 6 bytes: op, seq, THROTTLE 0 to RCNODE_THR_MAX (16 bits), the channels it drives (16 bits, within RCNODE_SPT_PORTS, not 0); servo only: CONTROL THROTTLE, written while younger than 150ms (rcnode_sub.h) */
 #define RCNODE_OP_SRV_SUB   0x21u /**< 6 bytes: op, slot 0 to 3, page, offset, count 1 to 32, period in steps of 50ms (1 to 20; 0 ends the slot); servo only: RCNODE_T_SRV_PAGE on this link (rcnode_sub.h) */
 #define RCNODE_OP_SRV_STALL 0x22u /**< 6 bytes: op, the channels (16 bits, within RCNODE_SPT_PORTS; 0 ends the rule), the threshold in mA (16 bits, 1 to RCNODE_STALL_MA_MAX), the windows in a row (1 to RCNODE_STALL_WINS_MAX); servo only: the node's stall stop (rcnode_sub.h) */
-#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing */
+#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: accepts the link and ends a latch, and arms nothing; at once on a link with RCNODE_SF_RUN_FREE, else by the 2s hold on the node's ACCEPT card */
 /** @brief The ATT (attribute protocol) application error a servo node
  *         answers a CONTROL write with that needs a bonded link, or that
  *         needs APP MODE on an unbonded one (firmware/node/main/
@@ -866,7 +866,7 @@ typedef struct {
 #define RCNODE_SF_APP_MODE   0x0400u  /**< the node's APP MODE is on: an unbonded central may send RCNODE_BOND_APP ops */
 #define RCNODE_SF_HB_KNOWN   0x0800u  /**< the IOmcu's STATUS is read and the IOmcu answers: RCNODE_SF_HB_SEEN is valid */
 #define RCNODE_SF_HB_SEEN    0x1000u  /**< with RCNODE_SF_HB_KNOWN: STATUS FAULTS bit 4 (LINK_FAULT_HEARTBEAT) is clear, the IOmcu sees the heartbeat line alive; clear with it set; never set without RCNODE_SF_HB_KNOWN */
-#define RCNODE_SF_RUN_FREE   0x2000u  /**< the node takes RCNODE_OP_SRV_GRANT on this link: bonded, APP MODE on, board 4 with a set point; clear, or from an older node: a run asks its card */
+#define RCNODE_SF_RUN_FREE   0x2000u  /**< the node takes RCNODE_OP_SRV_GRANT, and RCNODE_OP_SRV_ACCEPT without its card, on this link: bonded, APP MODE on, board 4 with a set point; clear, or from an older node: both ask its card */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries

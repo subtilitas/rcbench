@@ -420,7 +420,7 @@ its own rules ([The ARM card](#the-arm-card)).
 | SRV_THR (0x20) | 6 | byte 1: seq; bytes 2 and 3: THROTTLE 0 to 10000; bytes 4 and 5: the throttle outputs it drives, bit k S<k+1>. CONTROL THROTTLE while younger than 150ms |
 | SRV_SUB (0x21) | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot |
 | SRV_STALL (0x22) | 6 | bytes 1 and 2: the channels, bit k S<k+1>, 0 ends the rule; bytes 3 and 4: the threshold, 1 to 32767mA; byte 5: windows in a row, 1 to 20 |
-| SRV_ACCEPT (0x23) | 1 | opens the ACCEPT card; only its 2s hold on the node accepts the link and ends a latch; it arms nothing |
+| SRV_ACCEPT (0x23) | 1 | accepts the link of a paired panel at once while APP MODE is on, on a node that takes SRV_GRANT; otherwise opens the ACCEPT card, whose 2s hold on the node accepts it. Ends a latch, arms nothing, switches nothing on |
 | SRV_RUN (0x24) | 4 | byte 1: 1 begin, 0 end, 2 begin under the panel's grant; bytes 2 and 3: the ARM value to begin, 0 to end, the run's number with 2. A begin without the run's grant opens the RUN card; with the grant of this central and these roles it arms at once; with a number it arms under that grant or is refused, never with a card. An end ends the grant |
 | SRV_GRANT (0x26) | 18 | bytes 1 and 2: the run's number, not 0; byte 3: the port, 1 (S1) to 9 (S9); bytes 4 and 5: the ARM value; then 6 set points of 16 bits, 800 to 8400mV, 0 for the unused last ones. The 2s hold on a paired panel for one run of one port ([The panel's grant](#the-panels-grant)) |
 | SRV_TRIP (0x25) | 4 | byte 1: the port, 0 (S1) to 8 (S9), or 0xFF for the report only; bytes 2 and 3: the critical limit, 0 (the default, 4000mA) or 100 to 4000mA, 0 with 0xFF. POWER `CRIT_MA` of that port, and `RCNODE_T_SRV_LIM` on STREAM until the link ends ([Critical limits](#critical-limits)) |
@@ -870,7 +870,16 @@ A hold confirms only the card it started on: a card that closed and opened
 again during the press arms nothing. The frame reads `ARM ASK` while the
 card shows, and a close without the hold sends the ARM card event.
 
-SRV_ACCEPT opens the same card as the ACCEPT card: `ACCEPT THIS PANEL`,
+SRV_ACCEPT of a bonded central is taken without a card while APP MODE is on
+(`nsg_accept()`): the link is accepted and a STOP or PANEL LOST latch ends,
+under the checks of the card's hold. It waits up to 2000ms for the IOmcu or the
+all-off writes. It writes no ARM and switches nothing on; every grant that stood
+is over. A link accepted this way, or by an ARM without the card, is accepted
+only while APP MODE is on and the link is a bond: when either ends, the
+acceptance ends at once, a run with it, SAFE and every output off. This needs
+board 4 at IOmcu link protocol 4.44 or later (flag 0x2000).
+
+In every other case SRV_ACCEPT opens the same card as the ACCEPT card: `ACCEPT THIS PANEL`,
 the central's address, `ARMS NOTHING` and `HOLD 2s: ACCEPT`. Its closes
 are the ARM card's. Its 2s hold accepts the link and ends a STOP or PANEL
 LOST latch; it is refused while the last KEEPALIVE carries STOP, while
@@ -912,7 +921,7 @@ APP MODE is on, the panel's ARM NODE on a bonded link arms without the
 card as well.
 
 A link is accepted once an ARM or an ACCEPT held on the card is taken on
-it, an ARM from a bonded central in APP MODE, or while the console's
+it, an ARM or an ACCEPT from a bonded central in APP MODE, or while the console's
 `srv ka on` stands. Until then its KEEPALIVEs make the
 node LINKED, but the heartbeat stays low and the screen refuses every ON.
 A disconnect ends the acceptance. [SECURITY.md](../SECURITY.md) states what
@@ -1325,9 +1334,10 @@ errors of the panel.
 
 ### The panel's ACCEPT
 
-The node answers every page tunnel job of a link that took no hold on its
-card CLOSED. The panel sends SRV_ACCEPT (0x23, the node's accept card:
-its 2s hold accepts the link and ends the node's latch without arming)
+The node answers every page tunnel job of a link that is not accepted
+CLOSED. The panel sends SRV_ACCEPT (0x23: a paired panel is accepted at once
+while APP MODE is on, else the node's accept card asks for a 2s hold there; it
+ends the node's latch without arming)
 through the bench's one state when a screen comes to need the tunnel
 (`srv_accept.h`):
 
@@ -1347,6 +1357,11 @@ one of them asks once they end. While the need stands no second
 SRV_ACCEPT goes, whether the card is held, closed without its hold or
 given up at 11000ms; leaving the screen and opening it again asks again.
 A new link asks again.
+
+A node whose frame carries flag 0x2000 asks nobody. The panel sends it
+SRV_ACCEPT whenever a screen needs the tunnel and the link is not accepted, also
+after a STOP once the panel's own STOP is reset. An older node, or one with APP
+MODE off, asks for the hold, and the panel says so.
 
 ## Bonding
 

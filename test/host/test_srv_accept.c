@@ -417,8 +417,31 @@ TEST_CASE(a_person_asks_again_while_the_need_stands)
     srv_accept_again(NULL);
 }
 
+/* A node that accepts a paired panel without its card: asked by itself on
+ * the link, after a STOP once the panel's is reset, and no person's tap.  An
+ * older one keeps one ask a need. */
+TEST_CASE(a_node_without_the_card_is_asked_again_after_a_stop)
+{
+    static const pair_local_t stopped = { .stopped = true };
+    for (unsigned old = 0u; old < 2u; ++old) {
+        up();
+        s_flags |= old == 0u ? RCNODE_SF_RUN_FREE : 0u;
+        pass(true, &k_safe, 300u);
+        CHECK_EQ(s_accepts_sent, 1u);
+        s_flags |= RCNODE_SF_ACCEPTED;
+        pass(true, &k_safe, 15000u);            /* accepted: none */
+        CHECK_EQ(s_accepts_sent, 1u);
+        s_flags &= (uint16_t)~RCNODE_SF_ACCEPTED;
+        pass(true, &stopped, 2000u);            /* while it stands: none */
+        CHECK_EQ(s_accepts_sent, 1u);
+        pass(true, &k_safe, 300u);
+        CHECK_EQ(s_accepts_sent, old == 0u ? 2u : 1u);
+    }
+}
+
 int main(void)
 {
+    RUN(a_node_without_the_card_is_asked_again_after_a_stop);
     RUN(the_screens_that_need_the_tunnel_and_the_rail_packets);
     RUN(the_accept_waits_for_every_gate);
     RUN(one_accept_a_need_and_none_while_its_card_waits);
