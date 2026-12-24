@@ -39,8 +39,8 @@ history is in git.
   moved and finds the angle node's axis, X or Y, by that move; NODE AXIS of SETUP stays as it
   is. A run ends before a write when the node sits on another surface or turned round, when no
   axis of it lies along the hinge (908), and when the hinge is steeper than 60° (907)
-  ([Where the node sits](docs/Planes.md#where-the-node-sits)). Positions without a port are plugged in on the way, rudders come last with the plane
-  on its side. Results and reasons are on the card after every servo
+  ([Where the node sits](docs/Planes.md#where-the-node-sits)). Positions
+  without a port are plugged in on the way, rudders come last with the plane on its side. Results and reasons are on the card after every servo
   (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
   ([Planes](docs/Planes.md#a-batch)). The batch has its own pulses, STANDARD, NARROW 760 or
   WIDE, whatever SERVO is set to. A plane on an RSN9 runs its batch there on S1 to S9:

@@ -396,7 +396,7 @@ Konfliktmarkierungen stehen.
 python3 tools/render_ui.py --fit
 ```
 
-baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 1117 Ansichten auf
+baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 1144 Ansichten auf
 Englisch und auf Deutsch und schlägt fehl, wenn ein Text in einer der beiden
 Sprachen
 
