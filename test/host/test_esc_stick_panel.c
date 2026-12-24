@@ -621,18 +621,22 @@ TEST_CASE(a_profile_at_the_supplys_cap_opens_from_the_list)
     CHECK(esc_stick_panel_page() == NULL);
 }
 
-/* The run's ARM names the place of the motors as the run started: the node's
- * snapshot going stale before it goes out does not send it to the bench. */
-TEST_CASE(a_run_s_arm_carries_the_target_it_started_on)
+/* The run's ARM names the place of the motors as its hold began: the node's
+ * snapshot going stale under the finger does not send it to the bench. */
+TEST_CASE(a_run_s_arm_carries_the_target_shown_at_the_press)
 {
     fresh();
     descend_to_hobbywing();
     pick_cutoff();
     tap(WRITE_X, BTN_CY);
     motor_screen_set_node(0x0010u, (uint8_t)NMOT_BOTH);
-    hold_for(2.25f);
-    CHECK(esc_stick_panel_run_on());
+    press(TOUCH_EVENT_DOWN, HOLD_X, HOLD_Y);
     motor_screen_set_node(0u, (uint8_t)NMOT_LOCAL);
+    for (int i = 0; i < 9; ++i) {
+        scr->tick(0.25f);
+    }
+    press(TOUCH_EVENT_UP, HOLD_X, HOLD_Y);
+    CHECK(esc_stick_panel_run_on());
     static rig_t r;
     rig_start(&r);
     for (int i = 0; i < 2000 && r.arms == 0; ++i) {
@@ -685,7 +689,7 @@ int main(void)
     RUN(a_bench_that_loses_its_throttle_closes_the_warning);
     RUN(a_run_needs_a_change_and_the_warning_held_two_seconds);
     RUN(a_hold_that_is_interrupted_starts_nothing);
-    RUN(a_run_s_arm_carries_the_target_it_started_on);
+    RUN(a_run_s_arm_carries_the_target_shown_at_the_press);
     RUN(a_dial_hold_in_arming_ends_the_run_and_nothing_arms);
     RUN(a_whole_run_on_the_modelled_bench_stores_and_lets_go);
     RUN(leaving_abort_and_stop_end_a_run_and_let_go);

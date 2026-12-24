@@ -1179,6 +1179,7 @@ refused, with nothing written, for these reasons, in this order:
 
 | Band line | Condition |
 | --- | --- |
+| `NO ARM: THE MOTOR OUTPUTS CHANGED SINCE THE PRESS, SEE TARGET: HOLD ARM AGAIN` | the bench's or the node's throttle outputs in force are not the ones TARGET showed when ARM was pressed; the node's count as gone when its snapshot is 2500ms old. The ARM goes to no board |
 | `NO ARM: THE LINK TO THE SERVO NODE IS NOT BONDED: PAIR THE SERVO NODE FIRST` | the link to the node is not bonded ([Nodes-servo, Bonding](Nodes-servo.md#bonding)) |
 | `NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD` | throttle outputs on the bench's IOmcu and on the node |
 | `NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN` | the node's IOmcu is not board 4 |

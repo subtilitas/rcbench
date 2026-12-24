@@ -1274,6 +1274,7 @@ abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |
 | --- | --- |
+| `KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT, SIEHE ZIEL: ARM NEU HALTEN` | die geltenden Gasausgänge des Prüfstands oder des Moduls sind nicht die, die ZIEL beim Druck auf ARM zeigte; die des Moduls gelten als weg, wenn sein Snapshot 2500ms alt ist. Das ARM geht an keine Platine |
 | `KEIN ARM: DER LINK ZUM SERVOMODUL HAT KEINEN BOND: ERST DAS SERVOMODUL KOPPELN` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
 | `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
 | `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |

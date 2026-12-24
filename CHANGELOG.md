@@ -37,6 +37,10 @@ history is in git.
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
+- Safety: an ARM of MOTOR & ESC or ESC STICK goes to the board whose motor outputs TARGET showed as it
+  was pressed, or nowhere. With motor outputs on the bench and on a servo node, and the node's
+  readings gone stale during the hold, the ARM went to the bench's motor. It is refused now and the band says to hold ARM
+  again.
 - Safety: a hold on the wireless Dial that disarms MOTOR & ESC or SERVO could be lost, and the motor
   or the servo ran on. It happened when a packet of the panel reached the Dial in the same moment: the
   Dial took the link for lost for one message and dropped the hold. On older versions, hold the Dial

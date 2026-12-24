@@ -560,8 +560,6 @@ static void sp_start(void)
         esc_stick_tap(&t->run, &st);
         s.tap_fed = st.newest;
     }
-    t->arm_target = motor_node_target();
-    t->arm_node_mask = motor_node_mask();
     t->runs++;
     t->shown = true;
     esc_stick_light_reset(&t->light, &t->run);
