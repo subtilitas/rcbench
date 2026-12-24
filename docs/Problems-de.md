@@ -639,15 +639,16 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 
 - **Was du siehst:** Die Zelle wird warm oder dick, während USB-C angeschlossen
   ist.
-- **Warum:** Der Laderegler des Waveshare ESP32-S3-Touch-LCD-1.69 ist durch
-  seinen Widerstand R25 auf 2A eingestellt. Das ist zu viel für eine Zelle
-  unter 2000mAh. Keine Firmware ändert ihn.
+- **Warum:** Der Laderegler des Waveshare ESP32-S3-Touch-LCD-1.69 kann mehr
+  Strom geben, als die Zelle verträgt. Drei Boards laden mit geschätzt
+  höchstens 350mA, der Schaltplan stellt 2A ein. Keine Firmware ändert ihn.
 - **Was du tust:**
   1. Ziehe USB-C ab, dann nimm die Zelle vom Board. Benutze diese Zelle
      nie wieder.
   2. Schließe USB-C nur ohne Zelle an, oder mit einer Zelle ab 2000mAh, die für
      2A zugelassen ist.
-  3. Lade eine kleinere Zelle an einem eigenen Ladegerät.
+  3. Lade eine kleinere Zelle an einem eigenen Ladegerät, bis der Ladestrom des
+     Boards gemessen ist und der Hersteller der Zelle ihn erlaubt.
 - **Mehr:** [Der Laderegler des 1.69-Moduls](Nodes-ws169-de.md#der-laderegler)
 
 ### Das 1.69-Modul geht aus, sobald die Taste PWR losgelassen ist
