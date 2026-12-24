@@ -423,7 +423,7 @@ are 2 boards.
   display node, the light-load threshold of the CD42 module, and the ground rule for the round node and the
   1.69 node.
 - A pull-up of the I2C bus on the round node.
-- The charge current of the 1.69 board: it is not measured. The estimate is about 350mA at most, the
+- The charge current of the 1.69 board: it is not measured. Three boards charge with an estimated 350mA at most, the
   schematic sets 2A.
 
 ## Result

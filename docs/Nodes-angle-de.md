@@ -77,7 +77,7 @@ Die Teile des Moduls auf dem 1.69:
 | Teil | Wert |
 | --- | --- |
 | Platine | Waveshare ESP32-S3-Touch-LCD-1.69 V2.x mit dem QMI8658 |
-| Zelle | eine Lithium-Polymer-Zelle, Typ 702030 (380mAh). Nicht am Board, solange USB angeschlossen ist, bis der Ladestrom gemessen ist: Geschätzt sind höchstens etwa 350mA, der Schaltplan stellt 2A ein ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)) |
+| Zelle | eine Lithium-Polymer-Zelle, Typ 702030 (380mAh). Nicht am Board, solange USB angeschlossen ist, bis der Ladestrom gemessen ist: Drei Boards laden mit geschätzt höchstens 350mA, der Schaltplan stellt 2A ein ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)) |
 | Gehäuse | `lcd169_case_back` und `lcd169_case_front`, 47,1 x 39,1mm, 4 gewindeformende Schrauben 2,0 x 10 ([STEP, hinten](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, hinten](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, vorn](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, vorn](../hardware/mechanical/models/casing/lcd169_case_front.stl)). `lcd169_case_back_closed` ist die Rückseite ohne den Schlitz für ein Sensorkabel: Sie braucht keinen Stopfen ([STEP](../hardware/mechanical/models/casing/lcd169_case_back_closed.step), [STL](../hardware/mechanical/models/casing/lcd169_case_back_closed.stl)) |
 | Klammer, 5 bis 9mm | `lcd169_clip`, "5-9" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd169_clip.step), [STL](../hardware/mechanical/models/casing/lcd169_clip.stl)) |
 | Klammer, 2 bis 5mm | `lcd169_clip_2_5`, "2-5" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd169_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd169_clip_2_5.stl)) |

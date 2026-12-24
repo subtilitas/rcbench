@@ -7,8 +7,8 @@ history is in git.
 ## Unreleased
 
 - Docs, web help, flasher and configurator: the 1.69 node's charge current is stated by its source:
-  measured at USB, estimated at about 350mA at most into the cell, 2A by the schematic. A cell under
-  2000mAh stays off USB until the current of its board is measured.
+  one board measured at USB, three boards estimated at 350mA at most into the cell, 2A by the
+  schematic. A cell under 2000mAh stays off USB until the current of its board is measured.
 - `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
   firmware images included, and names what it did not run and why. `./rc setup`, `size`,
   `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser

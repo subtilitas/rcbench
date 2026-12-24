@@ -611,8 +611,8 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 
 - **What you see:** the cell warms up or swells while USB-C is connected.
 - **Why:** the charger of the Waveshare ESP32-S3-Touch-LCD-1.69 may give more
-  current than the cell takes. The estimate is about 350mA at most,
-  the schematic sets 2A. No firmware changes it.
+  current than the cell takes. Three boards charge with an estimated
+  350mA at most, the schematic sets 2A. No firmware changes it.
 - **What to do:**
   1. Unplug USB-C, then take the cell off the board. Do not use the cell again.
   2. Connect USB-C only without a cell, or with a cell of 2000mAh or more that

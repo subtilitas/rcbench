@@ -18,9 +18,9 @@ the pads SDA and SCL and serves the panel as the power node does
 
 > **Charger: measure before a small cell stays on USB.** No cell under
 > 2000mAh on the board while USB is connected, until the charge current of
-> that board is measured and the cell's maker allows it. The
-> estimate is about 350mA at most; the schematic sets 2A
-> ([The charger](#the-charger)).
+> that board is measured and the cell's maker allows it. Three boards charge
+> with an estimated 350mA at most; the schematic sets 2A, and a board of
+> another batch may do so ([The charger](#the-charger)).
 
 The node runs the round node's screens ([The round node's
 screens](Nodes-round.md)) on a rectangle, with the same settings, CALIBRATE
@@ -44,11 +44,11 @@ changes it.
 | Source | Current |
 | --- | --- |
 | measured on one board, at its USB input | 84mA without a cell, 320mA with a cell of 250mAh |
-| estimated, into the cell | about 350mA at most. The cell's voltage during the measurement is not known; near 4.2V the charger lowers the current by itself |
+| estimated on three boards, into the cell | 350mA at most, not the schematic's 2A. The cell's voltage during the measurement is not known; near 4.2V the charger lowers the current by itself |
 | schematic V2.1 | 2A, set by the resistor R25, 82kΩ |
 
-The charge current itself is not measured on any board. Another board may
-charge with up to 2A.
+The current in the lead to the cell is not measured on any board. A board of
+another batch may carry the schematic's part and charge with 2A.
 
 | Cell | On the board while USB is connected |
 | --- | --- |
@@ -288,8 +288,9 @@ with its `.sig` file.
 
 ## Current limitations
 
-- The charge current is not measured; the schematic sets 2A. No cell under
-  2000mAh on the board while USB is connected, until it is measured.
+- Three boards charge with an estimated 350mA at most; a board of another
+  batch may charge with the schematic's 2A. No cell under 2000mAh on the board
+  while USB is connected, until its charge current is measured.
 - SETUP > BATTERY does not show a cell under 3.30V: the cutoff switches the
   node off, with USB connected too.
 - The picture's and the touch's direction, the corner radius and the IMU's

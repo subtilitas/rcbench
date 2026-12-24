@@ -18,8 +18,9 @@ Panel wie das Leistungsmodul ([Die Sensormodule](Nodes-de.md)).
 
 > **Laderegler: messen, bevor eine kleine Zelle an USB bleibt.** Keine Zelle
 > unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom
-> dieses Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. Geschätzt
-> sind höchstens etwa 350mA; der Schaltplan stellt 2A ein
+> dieses Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. Drei
+> Boards laden mit geschätzt höchstens 350mA; der Schaltplan stellt 2A ein,
+> und ein Board aus einer anderen Serie kann so laden
 > ([Der Laderegler](#der-laderegler)).
 
 Das Modul zeigt die Bildschirme des runden Moduls ([Die Bildschirme des
@@ -45,11 +46,12 @@ also ändert ihn auch keine Firmware.
 | Quelle | Strom |
 | --- | --- |
 | an einem Board gemessen, am USB-Eingang | 84mA ohne Zelle, 320mA mit einer Zelle von 250mAh |
-| geschätzt, in die Zelle | höchstens etwa 350mA. Die Spannung der Zelle bei der Messung ist nicht bekannt; nahe 4,2V senkt der Laderegler den Strom von selbst |
+| an drei Boards geschätzt, in die Zelle | höchstens 350mA, nicht die 2A des Schaltplans. Die Spannung der Zelle bei der Messung ist nicht bekannt; nahe 4,2V senkt der Laderegler den Strom von selbst |
 | Schaltplan V2.1 | 2A, eingestellt durch den Widerstand R25 mit 82kΩ |
 
-Der Ladestrom selbst ist an keinem Board gemessen. Ein anderes Board kann
-mit bis zu 2A laden.
+Der Strom in der Leitung zur Zelle ist an keinem Board gemessen. Ein Board
+aus einer anderen Serie kann das Teil aus dem Schaltplan tragen und mit 2A
+laden.
 
 | Zelle | Am Board, solange USB angeschlossen ist |
 | --- | --- |
@@ -298,8 +300,9 @@ mit seiner `.sig`-Datei.
 
 ## Aktuelle Einschränkungen
 
-- Der Ladestrom ist nicht gemessen; der Schaltplan stellt 2A ein. Keine Zelle
-  unter 2000mAh am Board, solange USB angeschlossen ist, bis er gemessen ist.
+- Drei Boards laden mit geschätzt höchstens 350mA; ein Board aus einer anderen
+  Serie kann mit den 2A des Schaltplans laden. Keine Zelle unter 2000mAh am
+  Board, solange USB angeschlossen ist, bis sein Ladestrom gemessen ist.
 - SETUP > AKKU zeigt keine Zelle unter 3,30V: Die Abschaltung schaltet das
   Modul ab, auch mit angeschlossenem USB.
 - Die Richtung von Bild und Touch, der Radius der Ecken und die Achsen der

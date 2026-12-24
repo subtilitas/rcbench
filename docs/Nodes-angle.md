@@ -71,7 +71,7 @@ The parts of the node on the 1.69:
 | Part | Value |
 | --- | --- |
 | board | Waveshare ESP32-S3-Touch-LCD-1.69 V2.x with the QMI8658 |
-| cell | one lithium polymer cell, type 702030 (380mAh). Not on the board while USB is connected, until its charge current is measured: the estimate is about 350mA at most, the schematic sets 2A ([The charger](Nodes-ws169.md#the-charger)) |
+| cell | one lithium polymer cell, type 702030 (380mAh). Not on the board while USB is connected, until its charge current is measured: three boards charge with an estimated 350mA at most, the schematic sets 2A ([The charger](Nodes-ws169.md#the-charger)) |
 | case | `lcd169_case_back` and `lcd169_case_front`, 47.1 x 39.1mm, 4 thread-forming screws 2.0 x 10 ([STEP, back](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, back](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, front](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, front](../hardware/mechanical/models/casing/lcd169_case_front.stl)). `lcd169_case_back_closed` is the back without the slot for a sensor lead: it needs no plug ([STEP](../hardware/mechanical/models/casing/lcd169_case_back_closed.step), [STL](../hardware/mechanical/models/casing/lcd169_case_back_closed.stl)) |
 | clip, 5 to 9mm | `lcd169_clip`, "5-9" engraved ([STEP](../hardware/mechanical/models/casing/lcd169_clip.step), [STL](../hardware/mechanical/models/casing/lcd169_clip.stl)) |
 | clip, 2 to 5mm | `lcd169_clip_2_5`, "2-5" engraved ([STEP](../hardware/mechanical/models/casing/lcd169_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd169_clip_2_5.stl)) |
