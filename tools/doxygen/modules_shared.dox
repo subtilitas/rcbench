@@ -228,7 +228,7 @@
  *
  * Level: 2, The link, logs, receiver buses and servo procedures; the look.
  *
- * Entry points: \ref shared/logfile/include/card_tree.h "card_tree.h", \ref shared/logfile/include/servo_name.h "servo_name.h", \ref shared/logfile/include/log_info.h "log_info.h", \ref shared/logfile/include/log_name.h "log_name.h", \ref shared/logfile/include/servo_active.h "servo_active.h", \ref shared/logfile/include/servo_id.h "servo_id.h", \ref shared/logfile/include/card_state.h "card_state.h", \ref shared/logfile/include/log_event.h "log_event.h" and 13 more headers.
+ * Entry points: \ref shared/logfile/include/card_tree.h "card_tree.h", \ref shared/logfile/include/servo_name.h "servo_name.h", \ref shared/logfile/include/servo_id.h "servo_id.h", \ref shared/logfile/include/log_info.h "log_info.h", \ref shared/logfile/include/log_name.h "log_name.h", \ref shared/logfile/include/servo_active.h "servo_active.h", \ref shared/logfile/include/card_state.h "card_state.h", \ref shared/logfile/include/log_event.h "log_event.h" and 13 more headers.
  *
  * Uses: \ref shared/clock.
  *
@@ -290,7 +290,7 @@
  *
  * Level: 4, Outputs, updates, a plane's set-up; the rules every node shares.
  *
- * Entry points: \ref shared/plane/include/plane_batch_file.h "plane_batch_file.h", \ref shared/plane/include/plane.h "plane.h", \ref shared/plane/include/plane_store.h "plane_store.h", \ref shared/plane/include/plane_batch.h "plane_batch.h".
+ * Entry points: \ref shared/plane/include/plane_batch_file.h "plane_batch_file.h", \ref shared/plane/include/plane.h "plane.h", \ref shared/plane/include/plane_store.h "plane_store.h", \ref shared/plane/include/plane_batch.h "plane_batch.h", \ref shared/plane/include/plane_file.h "plane_file.h", \ref shared/plane/include/plane_sum.h "plane_sum.h".
  *
  * Uses: \ref protocols/bleuart, \ref shared/files, \ref shared/logfile, \ref shared/servo.
  *
@@ -390,7 +390,7 @@
  *
  * Level: 2, The link, logs, receiver buses and servo procedures; the look.
  *
- * Entry points: \ref shared/servo/include/servo_rudder_auto.h "servo_rudder_auto.h", \ref shared/servo/include/servo_angle.h "servo_angle.h", \ref shared/servo/include/servo_ask.h "servo_ask.h", \ref shared/servo/include/servo_move.h "servo_move.h", \ref shared/servo/include/servo_range.h "servo_range.h", \ref shared/servo/include/servo_sweep.h "servo_sweep.h", \ref shared/servo/include/servo_test_io.h "servo_test_io.h", \ref shared/servo/include/servo_gap.h "servo_gap.h" and 6 more headers.
+ * Entry points: \ref shared/servo/include/servo_rudder_auto.h "servo_rudder_auto.h", \ref shared/servo/include/servo_angle.h "servo_angle.h", \ref shared/servo/include/servo_ask.h "servo_ask.h", \ref shared/servo/include/servo_limrun.h "servo_limrun.h", \ref shared/servo/include/servo_move.h "servo_move.h", \ref shared/servo/include/servo_range.h "servo_range.h", \ref shared/servo/include/servo_sweep.h "servo_sweep.h", \ref shared/servo/include/servo_test_io.h "servo_test_io.h" and 6 more headers.
  *
  * Uses: \ref shared/mstime, \ref shared/text.
  *
@@ -473,7 +473,7 @@
  *
  * Level: 6, The panel's screens; the LA's files.
  *
- * Entry points: \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/servo_run.h "servo_run.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/srv_bond.h "srv_bond.h", \ref shared/ui/include/srvn_screen.h "srvn_screen.h" and 111 more headers.
+ * Entry points: \ref shared/ui/include/log_viewer_screen.h "log_viewer_screen.h", \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/servo_run.h "servo_run.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/srv_bond.h "srv_bond.h" and 111 more headers.
  *
  * Uses: \ref protocols/bleuart, \ref protocols/dialknob, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref protocols/sbus, \ref protocols/supvan, \ref protocols/witmotion, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/link, \ref shared/logfile, \ref shared/mstime, \ref shared/outputs, \ref shared/plane, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/sense, \ref shared/servo, \ref shared/settings, \ref shared/text, \ref shared/theme, \ref shared/touch, \ref shared/vibe.
  *

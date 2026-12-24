@@ -112,16 +112,19 @@ static gfx_color_t head_text(const plane_sum_t *s, char *buf, size_t n)
     }
     (void)snprintf(buf, n, search ? TR(PS_SOME_FREE) : TR(PS_SOME_OK), name,
                    good, (unsigned)s->total);
-    static const struct { uint8_t state; ui_text_id_t text; } k_rest[] = {
-        { PLANE_FAILED, TX_PS_N_FAILED }, { PLANE_BINDS, TX_PS_N_BIND },
-        { PLANE_OPEN, TX_PS_N_OPEN }, { PLANE_SKIPPED, TX_PS_N_SKIPPED },
-    };
-    for (size_t i = 0u; i < sizeof(k_rest) / sizeof(k_rest[0]); ++i) {
-        const unsigned k = s->count[k_rest[i].state];
-        if (k > 0u) {
-            char part[32];
-            (void)snprintf(part, sizeof(part), ui_tr(k_rest[i].text), k);
-            more(buf, n, ", %s", part);
+    static const uint8_t k_rest[] = { PLANE_FAILED, PLANE_BINDS, PLANE_OPEN,
+                                      PLANE_SKIPPED };
+    for (size_t i = 0u; i < sizeof(k_rest); ++i) {
+        const unsigned k = s->count[k_rest[i]];
+        if (k == 0u) {
+            continue;
+        }
+        more(buf, n, ", ");
+        switch ((plane_state_t)k_rest[i]) {
+        case PLANE_FAILED: more(buf, n, TR(PS_N_FAILED), k); break;
+        case PLANE_BINDS:  more(buf, n, TR(PS_N_BIND), k); break;
+        case PLANE_OPEN:   more(buf, n, TR(PS_N_OPEN), k); break;
+        default:           more(buf, n, TR(PS_N_SKIPPED), k); break;
         }
     }
     return s->count[PLANE_FAILED] > 0u ? UI_DANGER : UI_WARN;
@@ -520,9 +523,6 @@ static void put_test(card_t *k, const plane_sum_side_t *e,
 {
     static const ui_text_id_t k_name[] = { TX_PS_D_TIME, TX_PS_D_HOLD,
                                            TX_PS_D_PEAK };
-    const char *of = e->amps == (uint8_t)PLANE_AMPS_PORT ? TR(PS_D_OF_PORT)
-                     : e->amps == (uint8_t)PLANE_AMPS_ABOVE ? TR(PS_D_ABOVE)
-                                                            : TR(PS_D_RAIL);
     char buf[64], one[24];
     for (unsigned f = 0u; f < 3u; ++f) {
         if (!e->fig[f].known) {
@@ -530,7 +530,13 @@ static void put_test(card_t *k, const plane_sum_side_t *e,
         }
         (void)fig_text((uint8_t)PLANE_RUN_TEST, f, (int)e->fig[f].v, one,
                        sizeof(one));
-        (void)snprintf(buf, sizeof(buf), of, one);
+        if (e->amps == (uint8_t)PLANE_AMPS_PORT) {
+            (void)snprintf(buf, sizeof(buf), TR(PS_D_OF_PORT), one);
+        } else if (e->amps == (uint8_t)PLANE_AMPS_ABOVE) {
+            (void)snprintf(buf, sizeof(buf), TR(PS_D_ABOVE), one);
+        } else {
+            (void)snprintf(buf, sizeof(buf), TR(PS_D_RAIL), one);
+        }
         put(k, ui_tr(k_name[f]), f == 0u ? one : buf, UI_TEXT);
     }
     if (r->supply_dv != 0u) {

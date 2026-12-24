@@ -14,6 +14,13 @@ into the bench, 4 at a time, or into a [servo node](RemoteServo.md) of the kind
 RSN9, 9 at a time. The bench writes end points into servos of KST, Chaservo and
 Hitec; it finds the stops of any servo.
 
+Before you plug a servo in:
+
+- unplug the plane's own battery, and take the propeller off or unplug the motor
+  controller from the motor;
+- take the servo leads out of the receiver. The bench alone feeds and moves the
+  servos.
+
 The next ten steps go from the plane to servos that are set. Behind them,
 [In detail](#in-detail) has every rule, limit and file.
 
@@ -75,8 +82,14 @@ Tap BATCH. A batch is one run for every servo of the plane.
 | --- | --- |
 | every surface to reach its angles | RUDDER AUTO, with the angle node |
 | to know whether a linkage presses against a stop, and change nothing | LIMIT RUN, SEARCH ONLY |
-| end points just before the stops, without the angle node | LIMIT RUN, SEARCH+PROG |
+| end points a little before the stops, without the angle node | LIMIT RUN, SEARCH+PROG |
 | speed and current of each servo | AUTOMATIC TEST |
+
+You set no voltage for the center, RUDDER AUTO and LIMIT RUN: they feed every servo with
+5.0V, one for high voltage too, and so does AUTOMATIC TEST on a servo node. On the bench
+AUTOMATIC TEST steps through 4.8V and 6.0V, and every servo plugged in gets them. If one
+of them must not have 6.0V, switch off `Step 6.0V` in SERVO > TEST > OPTIONS before you
+start.
 
 Leave the pulses at STANDARD unless a servo needs others
 ([Runs and pulses](#a-batch)). START A NEW BATCH.
@@ -85,9 +98,9 @@ Leave the pulses at STANDARD unless a servo needs others
 
 ![All servos to the center](img/plane-batch-center.png)
 
-Keep the angle node off for now, and see that every surface can move. Hold the
-button for 2s. The servos go to the center slowly, one after the other. Now look
-at the linkages: the angles count from where the surface stands here.
+Leave the angle node off here, and see that every surface can move. Hold the button
+for 2s. The servos go to the center slowly, one after the other. Then look at the
+linkages: the angles count from where the surface stands here.
 
 ### 7. Run servo by servo
 
@@ -112,18 +125,18 @@ it is pressed.
 
 ![Plug the next servo in](img/plane-batch-plug.png)
 
-When servos without a port are left, everything is off and the card says which
-servo to plug in. Choose the port, unplug the servo there and plug the new one in. The rudders come last with
-RUDDER AUTO: lay the plane on its side for them, as the card says.
+When servos without a port are left, everything is off and the card says which servo to
+plug in. Choose the port, unplug the servo there and plug the new one in. The rudders
+come last with RUDDER AUTO: lay the plane on its side for them, as the card says.
 
 ### 9. Read the summary
 
 ![The summary of a batch](img/plane-sum.png)
 
-SUMMARY sets left against right. The headline is green when every servo has
-passed, or is free of stops after SEARCH ONLY. An angle in red is off by more than the TOLERANCE. The line at the bottom
-names what to do next. Tap a row for all of its figures; REPEAT there runs that
-servo again.
+SUMMARY sets left against right. The headline is green when every servo has passed, or
+is free of stops after SEARCH ONLY. An angle in red is off by more than the TOLERANCE.
+The line at the bottom names what to do next. Tap a row for all of its figures; REPEAT
+there runs that servo again.
 
 The summary says what the batch checked. It does not say that the plane may fly:
 try the surfaces with your transmitter before you do.
@@ -199,9 +212,9 @@ An amber ring and an amber surface mark the position chosen.
 
 The card on the right belongs to the chosen position:
 
-- SCAN goes on until END SCAN or the last position. The same label again within
-  3s counts once. While SCAN is on, a label does not change the active servo. SCAN needs the scanner switched on in
-  SETUP > SENSORS.
+- SCAN goes on until END SCAN or the last position. The same label again within 3s
+  counts once. While SCAN is on, a label does not change the active servo. SCAN needs
+  the scanner switched on in SETUP > SENSORS.
 - SELECT lists the servos the card has a folder for, `Servos/<id>`, the highest
   serial first, at most 96; with more on the card the list says so. The first
   row takes the servo off.
@@ -271,11 +284,11 @@ goes on with the last one where it stopped.
 
 ### Before the first servo
 
-One 2s hold brings the servos to PULSE CENTER, one port after the other, one
-pulse at a time, by the slow ramp; then every output is off. PORT names the ports of the hold. A tap
-on a dot leaves that servo out before it gets a pulse, a second tap takes it in
-again; a servo without a port can be left out here as well. ONLY ONE SERVO and
-then a tap on a dot runs that servo alone and leaves the others out.
+One 2s hold brings the servos to PULSE CENTER, one port after the other, one pulse at a
+time, by the slow ramp; then every output is off. PORT names the ports of the hold. A
+tap on a dot leaves that servo out before it gets a pulse, a second tap takes it in
+again; a servo without a port can be left out here as well. ONLY ONE SERVO and then a
+tap on a dot runs that servo alone and leaves the others out.
 
 A servo that draws less than 20mA all the way, or more than 150mA at rest, is
 named: REPEAT, SKIP, or go on after a look at it. The servos behind it wait for
@@ -314,8 +327,8 @@ watch the panel's link and faults.
   move, moved about the other axis of the node, or went the other way, the run
   ends before anything is written.
 - Every run finds the hinge line by its first move and reads the angle about it from
-  there on. The node's axis next to it, X or Y, is stored with the answer. NODE AXIS and NODE SIGN of
-  SETUP > WIRELESS > ANGLE NODE stay as they are.
+  there on. The node's axis next to it, X or Y, is stored with the answer. NODE AXIS and
+  NODE SIGN of SETUP > WIRELESS > ANGLE NODE stay as they are.
 - A run whose first move shows no usable line ends before anything is written and says why:
   [where the node sits](#where-the-node-sits).
 - When the servo read is not the one of the last batch, or not of the maker its
@@ -381,9 +394,9 @@ same angle.
 
 ### More servos than ports
 
-Positions without a port come after those with one. A servo plugged in later goes
-to the center on its own hold. The dots show the port each servo has in the batch; the ports stored
-with the plane stay.
+Positions without a port come after those with one. A servo plugged in later goes to the
+center on its own hold. The dots show the port each servo has in the batch; the ports
+stored with the plane stay.
 
 With RUDDER AUTO the rudders come last, with the plane on its side: the angle
 node measures by gravity.
@@ -473,7 +486,7 @@ One figure has a verdict: a throw is red when it is more than the TOLERANCE of i
 made with. No limit is set for the rest, so a difference is shown without color.
 
 A difference needs a finished run on both sides, of the servo and with the angles the
-plane has now. In place of a difference the row says why there is none:
+plane holds. In place of a difference the row says why there is none:
 
 | Text | Meaning |
 | --- | --- |
@@ -519,7 +532,7 @@ between, the row learns of a RESTORE with the next run of the position.
 SUMMARY in BATCH shows the last batch again, and [LOGS](Screens.md#logs) under PLANES
 any batch. There it reads only, and says when a later batch exists. It is drawn from the
 batch's file: a plane changed since shows its batch as it was, with `THE PLANE WAS
-CHANGED SINCE` and the rows that no longer hold drawn faint.
+CHANGED SINCE` and the rows that are out of date drawn faint.
 
 ![The list at the end](img/plane-batch-end.png)
 

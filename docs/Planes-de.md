@@ -16,6 +16,13 @@ Servos stecken am Prüfstand, 4 auf einmal, oder an einem
 Prüfstand in Servos von KST, Chaservo und Hitec; die Anschläge findet er bei jedem
 Servo.
 
+Bevor du ein Servo einsteckst:
+
+- Zieh den Akku des Modells ab und nimm die Luftschraube ab, oder trenne den Regler
+  vom Motor.
+- Zieh die Servokabel aus dem Empfänger. Nur der Prüfstand versorgt und bewegt die
+  Servos.
+
 Die nächsten zehn Schritte führen vom Modell zu Servos, die eingestellt sind.
 Dahinter stehen unter [Im Einzelnen](#im-einzelnen) jede Regel, jede Grenze und
 jede Datei.
@@ -84,6 +91,12 @@ Tippe auf SERIE. Eine Serie ist ein Lauf für jedes Servo des Modells.
 | Endpunkte kurz vor den Anschlägen, ohne Winkelmodul | LIMIT RUN, SEARCH+PROG |
 | Stellzeit und Strom jedes Servos | AUTOMATISCHER TEST |
 
+Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie versorgen
+jedes Servo mit 5.0V, auch eines für Hochvolt, ebenso der AUTOMATISCHE TEST am
+Servomodul. Am Prüfstand geht der AUTOMATISCHE TEST durch 4.8V und 6.0V, und jedes
+Servo, das dort steckt, bekommt sie. Verträgt eines davon
+keine 6.0V, schalte vor dem Start unter SERVO > TEST > OPTIONEN `Stufe 6.0V` aus.
+
 Lass die Pulse auf STANDARD, solange kein Servo andere braucht
 ([Läufe und Pulse](#eine-serie)). Tippe dann auf NEUE SERIE STARTEN.
 
@@ -92,7 +105,7 @@ Lass die Pulse auf STANDARD, solange kein Servo andere braucht
 ![Alle Servos zur Mitte](img/de/plane-batch-center.png)
 
 Lass das Winkelmodul noch weg und sieh nach, ob sich jedes Ruder bewegen kann. Halte
-die Taste 2s. Die Servos fahren langsam zur Mitte, eins nach dem anderen. Prüfe jetzt
+die Taste 2s. Die Servos fahren langsam zur Mitte, eins nach dem anderen. Prüfe danach
 die Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
 
 ### 7. Servo für Servo laufen lassen
@@ -119,17 +132,18 @@ Ausgang sofort aus, egal wann du es drückst.
 ![Das nächste Servo einstecken](img/de/plane-batch-plug.png)
 
 Sind noch Servos ohne Port übrig, ist alles aus, und die Karte sagt, welches Servo du
-einstecken sollst. Wähle den Port, zieh das Servo dort ab und stecke das neue ein. Bei RUDER AUTO kommen die
-Seitenruder zuletzt: Lege das Modell dafür auf die Seite, wie es die Karte sagt.
+einstecken sollst. Wähle den Port, zieh das Servo dort ab und stecke das neue ein. Bei
+RUDER AUTO kommen die Seitenruder zuletzt: Lege das Modell dafür auf die Seite, wie es
+die Karte sagt.
 
 ### 9. Die Übersicht lesen
 
 ![Die Übersicht einer Serie](img/de/plane-sum.png)
 
-ÜBERSICHT stellt die linke gegen die rechte Seite. Die Überschrift ist grün, wenn
-jedes Servo bestanden hat oder nach NUR SUCHEN frei ist. Ein Winkel in Rot liegt um mehr als die TOLERANZ daneben.
-Die Zeile unten nennt, was als Nächstes zu tun ist. Tippe auf eine Zeile für alle ihre
-Werte; WIEDERHOLEN lässt dort dieses Servo nochmal laufen.
+ÜBERSICHT stellt die linke gegen die rechte Seite. Die Überschrift ist grün, wenn jedes
+Servo bestanden hat oder nach NUR SUCHEN frei ist. Ein Winkel in Rot liegt um mehr als
+die TOLERANZ daneben. Die Zeile unten nennt, was als Nächstes zu tun ist. Tippe auf eine
+Zeile für alle ihre Werte; WIEDERHOLEN lässt dort dieses Servo nochmal laufen.
 
 Die Übersicht sagt, was die Serie geprüft hat. Sie sagt nicht, dass das Modell fliegen
 darf: Probiere die Ruder vorher mit deinem Sender.
@@ -268,13 +282,13 @@ eingestellt ist:
 | NARROW 760 | 660/760/860us | Heckservos mit der Mitte bei 760us |
 | WIDE | 800/1500/2200us | Servos, deren Bereich über 1000 bis 2000us hinausgeht; ein Hitec-Servo braucht es für einen Lauf, der programmiert |
 
-Die Wahl wird mit der Serie gespeichert. PULS nennt sie vor jedem Halten, in
-Gelb, wenn es nicht STANDARD ist: Pulse für ein anderes Servo fahren dieses in
-seinen Anschlag. RUDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760.
-Hat ein Modell ein einzelnes schmales Heckservo, lass es mit einem Tippen auf
-seinen Punkt aus. Danach läuft es in einer eigenen Serie mit LIMIT RUN oder
-AUTOMATISCHER TEST und NARROW 760, in der die anderen ausgelassen sind. Die zwei Heli-Typen von SERVO
-sind nicht in dieser Wahl.
+Die Wahl wird mit der Serie gespeichert. PULS nennt sie vor jedem Halten, in Gelb, wenn
+es nicht STANDARD ist: Pulse für ein anderes Servo fahren dieses in seinen Anschlag.
+RUDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760. Hat ein Modell ein
+einzelnes schmales Heckservo, lass es mit einem Tippen auf seinen Punkt aus. Danach
+läuft es in einer eigenen Serie mit LIMIT RUN oder AUTOMATISCHER TEST und NARROW 760, in
+der die anderen ausgelassen sind. Die zwei Heli-Typen von SERVO sind nicht in dieser
+Wahl.
 
 NEUE SERIE STARTEN gibt ihr die nächste Nummer, 001 bis 999. SERIE
 FORTSETZEN macht mit der letzten dort weiter, wo sie stand.
@@ -304,16 +318,15 @@ abgedeckt. Fehlt die Datei der
 letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
 Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
 
-Vom Halten bis zum letzten Port beendet eine verlorene Verbindung zwischen
-Panel und IOmcu oder ein Fehler im Band die Reihe, sobald ein Bild des Panels es
-zeigt. Ein Messgerät, das
-zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle Ausgänge
-gehen aus, und der Grund nennt die Verbindung, den Fehler oder das
-Messgerät. Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
-zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem
-Halten da war, beendet den ersten Start nicht. Ein Verlust, der zwischen zwei
-Bildern des Panels kommt und geht, wird nicht gesehen. START auf dem eigenen Tab
-SERVO NODE > TEST überwacht Verbindung und Fehler des Panels nicht.
+Vom Halten bis zum letzten Port beendet eine verlorene Verbindung zwischen Panel und
+IOmcu oder ein Fehler im Band die Reihe, sobald ein Bild des Panels es zeigt. Ein
+Messgerät, das zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle
+Ausgänge gehen aus, und der Grund nennt die Verbindung, den Fehler oder das Messgerät.
+Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
+zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem Halten da
+war, beendet den ersten Start nicht. Ein Verlust, der zwischen zwei Bildern des Panels
+kommt und geht, wird nicht gesehen. START auf dem eigenen Tab SERVO NODE > TEST
+überwacht Verbindung und Fehler des Panels nicht.
 
 ### Servo für Servo
 
@@ -330,9 +343,9 @@ SERVO NODE > TEST überwacht Verbindung und Fehler des Panels nicht.
 - Ein späterer Lauf vergleicht seine erste Bewegung damit. Hat sich das Ruder
   nicht bewegt, um die andere Achse des Moduls gedreht oder in die andere
   Richtung bewegt, endet der Lauf, bevor etwas geschrieben ist.
-- Jeder Lauf findet die Scharnierlinie an der ersten Bewegung und liest ab da den
-  Winkel um sie. Die Achse des Moduls daneben, X oder Y, wird mit der Antwort gespeichert. NODE AXIS und NODE SIGN in
-  SETUP bleiben, wie sie sind.
+- Jeder Lauf findet die Scharnierlinie an der ersten Bewegung und liest ab da den Winkel
+  um sie. Die Achse des Moduls daneben, X oder Y, wird mit der Antwort gespeichert. NODE
+  AXIS und NODE SIGN in SETUP bleiben, wie sie sind.
 - Zeigt die erste Bewegung keine brauchbare Linie, endet der Lauf, bevor etwas
   geschrieben ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
@@ -402,9 +415,9 @@ denselben Winkel.
 
 ### Mehr Servos als Ports
 
-Positionen ohne Port kommen nach denen mit einem. Ein später eingestecktes Servo
-fährt mit eigenem Halten zur Mitte. Die Punkte zeigen den Port jedes Servos in der Serie; die Ports, die
-beim Modell gespeichert sind, bleiben.
+Positionen ohne Port kommen nach denen mit einem. Ein später eingestecktes Servo fährt
+mit eigenem Halten zur Mitte. Die Punkte zeigen den Port jedes Servos in der Serie; die
+Ports, die beim Modell gespeichert sind, bleiben.
 
 Bei RUDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
 Seite: Das Winkelmodul misst über die Schwerkraft.
@@ -501,7 +514,7 @@ Lauf lief. Für den Rest ist keine Grenze festgelegt, deshalb steht ein Untersch
 Farbe da.
 
 Ein Unterschied braucht auf beiden Seiten einen fertigen Lauf, mit dem Servo und den
-Winkeln, die das Modell jetzt hat. Statt eines Unterschieds sagt die Zeile, warum keiner
+Winkeln, die beim Modell stehen. Statt eines Unterschieds sagt die Zeile, warum keiner
 da ist:
 
 | Text | Bedeutung |
@@ -551,7 +564,7 @@ dem nächsten Lauf der Position.
 ÜBERSICHT unter SERIE zeigt die letzte Serie wieder, und [LOGS](Screens-de.md#logs) unter
 MODELLE jede. Dort ist sie nur zum Lesen und sagt, wenn es eine spätere Serie gibt. Sie
 entsteht aus der Datei der Serie: Ein seither geändertes Modell zeigt seine Serie, wie sie
-war, mit `MODELL SEITHER GEÄNDERT`, und blass die Zeilen, die nicht mehr gelten.
+war, mit `MODELL SEITHER GEÄNDERT`, und blass die Zeilen, die veraltet sind.
 
 ![Die Liste am Ende](img/de/plane-batch-end.png)
 
