@@ -205,7 +205,12 @@ TEST_CASE(refusals_read_in_both_languages)
     ui_text_set_language(UI_LANG_DE);
     (void)srvn_op_text(&w, b, sizeof(b));
     CHECK_STR_EQ(b, "SERVOMODUL LEHNT BEFEHL AB: KEIN BENCH-KANAL MIT SERVO-SLOT");
+    ui_text_set_language(UI_LANG_EN);
     w.op = RCNODE_OP_SRV_SETMV;
+    w.op_why = RCNODE_SOY_GRANT;        /* past the panel's grant */
+    (void)srvn_op_text(&w, b, sizeof(b));
+    CHECK(strstr(b, TR(SVN_R_GRANT)) != NULL);
+    ui_text_set_language(UI_LANG_DE);
     w.op_res = RCNODE_SOR_NACK;
     w.op_why = 7u;
     (void)srvn_op_text(&w, b, sizeof(b));
@@ -219,6 +224,9 @@ TEST_CASE(refusals_read_in_both_languages)
     p.what = 0x0008u;
     (void)srvn_pw_text(&p, b, sizeof(b));
     CHECK_STR_EQ(b, "SERVO NODE REFUSED S4 ON: NO ARM HELD ON THE NODE");
+    p.why = RCNODE_SPY_GRANT;
+    (void)srvn_pw_text(&p, b, sizeof(b));
+    CHECK(strstr(b, TR(SVN_R_GRANT)) != NULL);
     p.what = RCNODE_SPT_RAIL;
     p.result = RCNODE_SPW_NO_ANSWER;
     (void)srvn_pw_text(&p, b, sizeof(b));

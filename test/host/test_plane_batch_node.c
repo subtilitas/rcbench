@@ -149,6 +149,9 @@ TEST_CASE(the_hold_here_alone_runs_every_kind)
         push();
         bn_open();
         bn_start(k_kind[i], false);
+        if (i == 1u) {
+            servo_run_node_go_seed(UINT16_MAX);     /* the number wraps past 0 */
+        }
         CHECK(!servo_run_node_card());
         CHECK(!servo_run_node_go(NULL));
         CHECK(bn_go());                         /* CENTER, S1 to S3 */
@@ -163,6 +166,7 @@ TEST_CASE(the_hold_here_alone_runs_every_kind)
                 bn_ms(50u);
             }
             CHECK_EQ(ble_go()->run_port, k);
+            CHECK(i != 1u || ble_go()->run == 4u + n);
             CHECK_EQ(ble_go()->arm, LINK_ARM_SURFACE);
             CHECK(names(ble_go(), 5000u));
             CHECK_EQ(names(ble_go(), 6000u),
@@ -186,6 +190,8 @@ TEST_CASE(the_hold_here_alone_runs_every_kind)
         CHECK(ble_quiet_ms() < 7000u);
         CHECK_EQ(run.errors, 0u);
         v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
+        push();
+        CHECK(servo_run_node_card());               /* an older node */
         bn_down();
     }
 }

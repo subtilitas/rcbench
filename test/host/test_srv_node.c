@@ -356,6 +356,55 @@ TEST_CASE(the_panels_name_goes_once_to_a_node_that_shows_it)
     CHECK_STR_EQ(g.w[first_of(&g, RCNODE_OP_SRV_WHO)].name, "rcbench-1A2B");
 }
 
+/* A GRANT and a name whose write timed out go again, with the same bytes; a
+ * name the node refuses does not. */
+TEST_CASE(a_grant_and_a_name_that_did_not_arrive_go_again)
+{
+    static rig_t g;
+    for (unsigned k = 0u; k < 2u; ++k) {
+        rig_up(&g);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+        run(&g, 100u);
+        const srv_go_t o = go_of(7u, 1u);
+        srv_node_run_scope(&g.c, true);
+        srv_node_run_go(&g.c, NULL);
+        srv_node_run_go(NULL, &o);
+        CHECK(!g.c.go_due);
+        srv_node_run_go(&g.c, &o);
+        for (unsigned ms = 0u; ms < 100u && g.c.wr_op != RCNODE_OP_SRV_GRANT; ++ms) {
+            g.wr_delay = 5u;
+            run(&g, 1u);
+        }
+        CHECK_EQ(g.c.wr_op, RCNODE_OP_SRV_GRANT);
+        g.fail_writes = 1u;
+        g.fail_st = BLEU_STATUS_TIMEOUT;
+        g.wr_delay = 0u;
+        clear_writes(&g);
+        if (k == 1u) {
+            ++g.stop_seq;               /* a stop meanwhile: it is over */
+        }
+        run(&g, 100u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), k == 0u ? 1u : 0u);
+    }
+    for (unsigned k = 0u; k < 2u; ++k) {
+        rig_up(&g);
+        run(&g, 100u);
+        memcpy(g.c.cfg.who, "rcbench-1A2B", 13u);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT | RCNODE_SF_RUN_FREE, 0u);
+        for (unsigned ms = 0u; ms < 100u && g.c.wr_op != RCNODE_OP_SRV_WHO; ++ms) {
+            g.wr_delay = 5u;
+            run(&g, 1u);
+        }
+        CHECK_EQ(g.c.wr_op, RCNODE_OP_SRV_WHO);
+        g.fail_writes = 1u;
+        g.fail_st = k == 0u ? BLEU_STATUS_TIMEOUT : 0x113u;
+        g.wr_delay = 0u;
+        clear_writes(&g);
+        run(&g, 100u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WHO, 0u), k == 0u ? 1u : 0u);
+    }
+}
+
 /* Two paired panels: the second is told that the node is taken, in SETUP's
  * line and in the view, tries on, and has the link once it is free. */
 TEST_CASE(a_second_panel_reads_that_the_node_is_taken)
@@ -742,6 +791,7 @@ int main(void)
     RUN(a_stop_flag_change_goes_before_an_arm_or_lang_owed);
     RUN(a_grant_goes_before_everything_its_run_asks);
     RUN(the_panels_name_goes_once_to_a_node_that_shows_it);
+    RUN(a_grant_and_a_name_that_did_not_arrive_go_again);
     RUN(a_second_panel_reads_that_the_node_is_taken);
     RUN(a_grant_goes_again_only_while_the_run_steps);
     RUN(a_stop_or_a_lost_link_ends_the_grant_here_for_good);
