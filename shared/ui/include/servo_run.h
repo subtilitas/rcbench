@@ -642,7 +642,9 @@ void servo_run_node_store(bool (*keep)(void *ctx, const uint8_t *note,
 /** @brief A register write of the preparation ended.
  *  @param res How. */
 void servo_run_node_written(const rio_bind_res_t *res);
-/** @brief The line of a port that is not back as it was; NULL for none.
+/** @brief The line of a port that is not back as it was, or of a note of one
+ *         that does not read; NULL for none.  No run of a batch starts while
+ *         there is one; servo_run_node_leave() ends it.
  *  @return Valid until the next call. */
 const char *servo_run_node_owed(void);
 /** @brief Whether that port is the bound node's.  @return true then. */
@@ -651,11 +653,14 @@ bool servo_run_node_here(void);
  *         and on PLANE the port that waits to go back.
  *  @param shown The screen shown.  @return 1 to 9; 0 none. */
 unsigned servo_run_node_need(ui_screen_id_t shown);
-/** @brief A person leaves that port as the run set it. */
+/** @brief A person leaves that port as the run set it, or has seen that its
+ *         note does not read. */
 void servo_run_node_leave(void);
-/** @brief Whether the panel's flash held a note that does not read: what a
- *         port had before is not known.  @return true until the next run's. */
-bool servo_run_node_note_bad(void);
+/** @brief A person asks for the node's ACCEPT card once more. */
+void servo_run_node_again(void);
+/** @brief That request, once: the panel asks the card anew
+ *         (srv_accept_again()).  @return true for one. */
+bool servo_run_node_take_again(void);
 /** @brief What became of a port given back later, once.
  *  @return The line; NULL for nothing. */
 const char *servo_run_node_say(void);

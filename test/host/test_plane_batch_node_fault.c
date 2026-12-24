@@ -15,10 +15,10 @@
 
 /** @brief What goes wrong. */
 typedef enum { F_TAP, F_STOP, F_LINK, F_TRIP, F_ANGLE, F_LEAVE, F_BACK,
-               F_LOST, F_COUNT } fault_t;
+               F_LOST, F_IOMCU, F_CARD, F_COUNT } fault_t;
 static const char *const k_fault[F_COUNT] = {
     "STOP RUN", "STOP", "link", "rail trip", "angle node", "leave", "back",
-    "lost touch" };
+    "lost touch", "IOmcu restart", "card pulled" };
 
 static void strike(fault_t f)
 {
@@ -30,6 +30,8 @@ static void strike(fault_t f)
     case F_ANGLE: run.blind = true; break;
     case F_LEAVE: scr->leave(); break;
     case F_BACK:  CHECK(scr->back()); break;
+    case F_IOMCU: np_iomcu_restart(); break;
+    case F_CARD:  g_card.mounted = false; break;
     default:      scr->cancel(); break;
     }
 }
@@ -47,6 +49,11 @@ static void heal(fault_t f)
         bn_link(true);
         np.accepted = true;
     }
+    if (f == F_CARD) {
+        g_card.mounted = true;
+        ++g_card.mount;
+    }
+    np.iomcu_gone = false;
     run.blind = false;
     (void)ui_router_withdraw_alert(ui_router_alert_number());
 }
@@ -65,7 +72,7 @@ TEST_CASE(any_fault_switches_off_and_gives_the_port_back)
 {
     uint32_t rnd = 11u;
 #define RND(n) (rnd = rnd * 1103515245u + 12345u, (rnd >> 16) % (n))
-    for (int walk = 0; walk < 96; ++walk) {
+    for (int walk = 0; walk < 120; ++walk) {
         const fault_t f = (fault_t)(walk % (int)F_COUNT);
         const bool centering = RND(2u) == 0u;
         const plane_run_t kind = RND(2u) == 0u ? PLANE_RUN_LIMIT_RUN
@@ -96,20 +103,24 @@ TEST_CASE(any_fault_switches_off_and_gives_the_port_back)
                        "%s of run %d", walk, k_fault[f], (unsigned)in,
                        (unsigned)lat, centering ? "centering" : "running",
                        (int)kind);
-        const bool goes_on = f == F_ANGLE && !measures();
+        const bool goes_on = f == F_CARD
+                             || (f == F_ANGLE && !measures());
         const plane_key_t struck = pb.b.key;
         const bool ending = pb.st.state == SERVO_RUN_ST_ENDING;
         strike(f);
         if (goes_on) {
             bn_ms(1500u);
-            if (!pb_driven() && pb.b.ended == (uint8_t)PLANE_ENDED_ERROR) {
+            if (!pb_driven() && f == F_ANGLE
+                && pb.b.ended == (uint8_t)PLANE_ENDED_ERROR) {
                 T_FAIL("%s: a run that reads no angle ended", when);
             }
             CHECK(bn_run_out());
         }
         bn_ms(2200u);
         if (!goes_on && !np_off()) {
-            T_FAIL("%s: on after 2200ms", when);
+            T_FAIL("%s: on after 2200ms: rail %d, ports %x, state %d, code %d",
+                   when, np.rail, np.ports, (int)pb.st.state,
+                   (int)pb.res.code);
         }
         heal(f);
         for (int i = 0; i < 300 && pb_driven(); ++i) {
@@ -174,11 +185,17 @@ TEST_CASE(accept_comes_first_as_its_own_step)
     CHECK(!bn_shows(PLANE_C_HOLD, 0));
     CHECK(!pb_ready());
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 5);    /* it asks */
+    CHECK(!servo_run_node_take_again());
     bn_tap(PLANE_C_ACCEPT, 0);
-    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 0);    /* and anew */
-    bn_ms(1000u);
+    CHECK(servo_run_node_take_again());                 /* and anew, once */
+    CHECK(!servo_run_node_take_again());
     CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 5);
     np.accepted = true;
+    bn.halted = true;                   /* held, but on a node after a STOP */
+    bn_ms(200u);
+    CHECK(bn_shows(PLANE_C_ACCEPT, 0));
+    CHECK(!pb_ready());
+    bn.halted = false;
     bn_ms(200u);
     CHECK(!bn_shows(PLANE_C_ACCEPT, 0));
     CHECK(bn_go());
@@ -245,6 +262,162 @@ TEST_CASE(another_node_is_never_driven_silently)
     bn_down();
 }
 
+/** @brief Whether a red row of READY says what is owed. */
+static bool owed_row(void)
+{
+    const char *owed = servo_run_node_owed();
+    bool said = false;
+    for (unsigned i = 0u; owed != NULL && i < pb.rows; ++i) {
+        said = said || (pb.row[i].bad && strcmp(pb.row[i].why, owed) == 0);
+    }
+    return said;
+}
+
+/* A plane that has no batch yet goes to the bound node: its file alone is
+ * written, and no error is said. */
+TEST_CASE(use_this_node_without_a_batch_saves_the_plane)
+{
+    bn_up(2u, 60u, RCNODE_SSRC_BENCH);
+    settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
+    settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 OTHER");
+    bn_open();
+    ui_router_set_alert(NULL);
+    bn_tap(PLANE_C_USE_NODE, 0);
+    bn_ms(500u);
+    CHECK_EQ(pb.failed, PLANE_ST_OK);
+    CHECK(!plane_ctl_dirty());
+    CHECK(ui_router_alert() != NULL
+          && strcmp(ui_router_alert(), "Discus SAVED") == 0);
+    bool kept = false;
+    for (int i = 0; i < PCARD_FILES; ++i) {
+        kept = kept || (g_card.f[i].used && g_card.f[i].len > 0
+                        && strstr(g_card.f[i].path, "plane.csv") != NULL
+                        && strstr(g_card.f[i].data, "7F:3A:11") != NULL);
+    }
+    CHECK(kept);
+    bn_down();
+}
+
+/* USE THIS NODE while the batch's file is read: the answer would forget that
+ * the ports are to be looked at. */
+TEST_CASE(use_this_node_waits_for_the_batchs_file)
+{
+    bn_up(2u, 60u, RCNODE_SSRC_BENCH);
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
+    settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 OTHER");
+    bn_ms(500u);
+    pb_open_runs();
+    CHECK_EQ(pb.file, PB_FILE_READING);
+    pb_node_use();
+    CHECK_STR_EQ(ui_router_alert(), TR(PL_READING));
+    CHECK(pb_node_offers());            /* the plane is as it was */
+    bn_ms(500u);
+    CHECK_EQ(pb.file, PB_FILE_READY);
+    bn_tap(PLANE_C_USE_NODE, 0);
+    CHECK(!pb_node_offers());
+    bn_ms(500u);
+    bn_tap(PLANE_C_CONTINUE, 0);
+    bn_ms(300u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_WIRE);
+    CHECK_EQ(pb.b.due, 3u);
+    bn_down();
+}
+
+/* This node's own port waits to go back, its card not held: ASK AGAIN is a
+ * request of its own, the need stands; and one that cannot go back is left by
+ * a person. */
+TEST_CASE(a_port_of_this_node_asks_again_or_is_left)
+{
+    uint8_t note[SNP_NOTE_MAX];
+    snp_note_t o;
+    bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+    memset(&o, 0, sizeof(o));
+    o.k = 4u;
+    (void)snprintf(o.addr, sizeof(o.addr), "%s", BN_ADDR);
+    np.flash_n = snp_note_put(&o, note);
+    servo_run_node_store(np_keep, NULL, note, np.flash_n);
+    np.accepted = false;
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    bn_ms(1000u);
+    CHECK(servo_run_node_here());
+    CHECK(bn_shows(PLANE_C_ACCEPT, 0));
+    bn_tap(PLANE_C_ACCEPT, 0);
+    CHECK(servo_run_node_take_again());
+    CHECK(servo_run_node_need(SCREEN_PLANE) != 0u);
+    np.rail = true;                     /* a person's: nothing goes back */
+    np.accepted = true;
+    bn_ms(1000u);
+    CHECK(servo_run_node_owed() != NULL);
+    CHECK(!pb_ready());
+    CHECK(owed_row());
+    bn_tap(PLANE_C_LEAVE_PORT, 0);
+    CHECK(servo_run_node_owed() == NULL);
+    CHECK_EQ(np.flash_n, 0u);
+    np.rail = false;
+    CHECK(bn_go());
+    bn_down();
+}
+
+/* A note that does not read: said in a row of its own beside whatever else the
+ * node asks for, and no run before a person has seen it. */
+TEST_CASE(a_note_that_does_not_read_is_seen_first)
+{
+    bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+    static const uint8_t k_torn[5] = { 0x5Eu, 1u, 4u, 0u, 0u };
+    memcpy(np.flash, k_torn, sizeof(k_torn));
+    np_restart();
+    np.flash_n = sizeof(k_torn);
+    servo_run_node_store(np_keep, NULL, k_torn, sizeof(k_torn));
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    bn_ms(2000u);
+    CHECK(servo_run_node_card());       /* today's node asks for its card */
+    CHECK_STR_EQ(servo_run_node_owed(), TR(PB_NODE_NOTE));
+    CHECK(owed_row());
+    CHECK(!pb_ready());
+    bn_hold();
+    CHECK(!pb_driven());
+    CHECK_EQ(np.flash_n, sizeof(k_torn));
+    bn_tap(PLANE_C_LEAVE_PORT, 0);
+    CHECK(servo_run_node_owed() == NULL);
+    CHECK_EQ(np.flash_n, 0u);
+    CHECK(bn_go());
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    bn_down();
+}
+
+/* READY names what the hold switches on: TEST at the position's voltage, the
+ * other runs and CENTER at 5.00V. */
+TEST_CASE(ready_names_the_voltage_of_the_run)
+{
+    for (int test = 0; test < 2; ++test) {
+        bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+        bn_open();
+        plane_ctl_edit()->pos[PLANE_K_AILERON_L1].supply_dv = 84u;
+        bn_start(test != 0 ? PLANE_RUN_TEST : PLANE_RUN_LIMIT_RUN, false);
+        for (int step = 0; step < 2; ++step) {
+            bn_ms(500u);
+            bool named = false;
+            for (unsigned i = 0u; i < pb.rows; ++i) {
+                named = named || strstr(pb.row[i].value,
+                                        test != 0 && step != 0 ? "8.40V, "
+                                                               : "5.00V, ");
+            }
+            if (!named) {
+                T_FAIL("test %d step %d", test, step);
+            }
+            if (step == 0) {
+                CHECK(bn_go());
+                CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+            }
+        }
+        bn_down();
+    }
+}
+
 /* A port of another node waits to go back: no hold until a person links that
  * node or leaves the port as it is. */
 TEST_CASE(a_port_of_another_node_waits_or_is_left)
@@ -262,6 +435,7 @@ TEST_CASE(a_port_of_another_node_waits_or_is_left)
     bn_ms(2000u);
     CHECK(!pb_ready());
     CHECK(strstr(servo_run_node_owed(), "S4") != NULL);
+    CHECK(owed_row());
     CHECK(!servo_run_node_here());
     CHECK_EQ(servo_run_node_need(SCREEN_PLANE), 1u);    /* its own alone */
     CHECK_EQ(np.jobs + np.ons, 0u);
@@ -342,6 +516,11 @@ int main(void)
     RUN(accept_comes_first_as_its_own_step);
     RUN(the_hold_on_the_node_shows_while_it_asks);
     RUN(another_node_is_never_driven_silently);
+    RUN(use_this_node_without_a_batch_saves_the_plane);
+    RUN(use_this_node_waits_for_the_batchs_file);
+    RUN(a_port_of_this_node_asks_again_or_is_left);
+    RUN(a_note_that_does_not_read_is_seen_first);
+    RUN(ready_names_the_voltage_of_the_run);
     RUN(a_port_of_another_node_waits_or_is_left);
     RUN(an_older_firmware_is_refused_with_its_reason);
     RUN(a_throttle_on_the_port_is_named_and_stays);

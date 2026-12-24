@@ -32,7 +32,7 @@ static struct {
         servo_sim_t sv;        /**< where it stands       */
     } port[10];                /**< by port, 1 to 9       */
     uint8_t  src;              /**< SOURCE of each port before the batch */
-    unsigned accepts;          /**< ACCEPT cards asked for */
+    bool     halted;           /**< the node's panel state reads STOPPED */
 } bn;
 
 /** @brief The radio gone, or a new link.  The panel's session outlives a link;
@@ -63,7 +63,8 @@ static inline void bn_see(void)
 {
     np_see();
     v.bond = (uint8_t)SRVB_BONDED;
-    v.f.panel = run.cut ? RCNODE_SRV_LOST : RCNODE_SRV_LINKED;
+    v.f.panel = run.cut ? RCNODE_SRV_LOST
+                : bn.halted ? RCNODE_SRV_STOPPED : RCNODE_SRV_LINKED;
     uint16_t cmd[RCNODE_SRV_CH];
     if (srvn_screen_take_cmd(cmd)) {
         ble_cmd(cmd);
@@ -171,7 +172,7 @@ static inline void bn_all_off(const char *when)
         bn_ms(100u);
     }
     bn_ms(3000u);
-    bool as_was = np.mv == 7400u;
+    bool as_was = true;
     for (unsigned k = 1u; k <= 9u; ++k) {
         as_was = as_was && np_as_before(k, bn.src, 7400u);
     }

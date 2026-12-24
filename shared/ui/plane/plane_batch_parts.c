@@ -137,8 +137,7 @@ static void ready_parts(list_t *l)
     }
     if (again) {
         add(l, PLANE_C_SAVE_AGAIN, 0, way ? low(1, 0) : low(0, skip ? 2 : 0));
-    } else if (pb_on_node() && servo_run_node_owed() != NULL
-               && !servo_run_node_here()) {
+    } else if (pb_on_node() && servo_run_node_owed() != NULL) {
         add(l, PLANE_C_LEAVE_PORT, 0, low(center && pb.b.all ? 0 : 1, 0));
     } else if (center && pb.b.all) {
         add(l, PLANE_C_ONLY, 0, low(0, 0));
@@ -459,7 +458,7 @@ bool pb_act(const plane_part_t *p)
     case PLANE_C_REPEAT:     pb_repeat(); return true;
     case PLANE_C_SKIP:       pb_skip(); return true;
     case PLANE_C_ONLY:       pb_only(); return true;
-    case PLANE_C_ACCEPT:     pb_node_again(); return true;
+    case PLANE_C_ACCEPT:     servo_run_node_again(); return true;
     case PLANE_C_LEAVE_PORT: servo_run_node_leave(); return true;
     case PLANE_C_GO_ON:      pb_go_on(); return true;
     case PLANE_C_PLUG:       pb_plug_choose((unsigned)p->arg); return true;

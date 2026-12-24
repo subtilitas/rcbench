@@ -24,7 +24,8 @@
  *
  * - One ACCEPT for each time a screen comes to need it.  While the need
  *   stands no other goes, whether the card is held, refused or given up
- *   (PAIR_CARD_MS, 11000ms): leaving the screen and coming back asks again.
+ *   (PAIR_CARD_MS, 11000ms): leaving the screen and coming back asks again,
+ *   and so does a person's ASK AGAIN (srv_accept_again()).
  * - Not on a link that already holds a card, not while the pair holds or
  *   waits for anything (PAIR_IDLE only), not while the node reads other
  *   than SAFE, not while the local bench is ARMED or arming, not while the
@@ -112,6 +113,13 @@ bool srv_accept_due(const pair_node_t *node, const pair_local_t *local,
 
 /** @brief The ask at its start: nothing asked.  @param a NULL does nothing. */
 void srv_accept_init(srv_accept_t *a);
+
+/**
+ * @brief A person asks for the card once more while the need stands (PLANE's
+ *        ASK AGAIN): the next step that may asks again.
+ * @param a The ask; NULL does nothing.
+ */
+void srv_accept_again(srv_accept_t *a);
 
 /**
  * @brief One step of the ask, every control task pass.

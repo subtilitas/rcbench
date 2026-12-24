@@ -65,6 +65,10 @@ bool panel_pair_run_armed(void);
  */
 void panel_pair_set_tun_need(bool need);
 
+/** @brief Frame task: a person asks for that ACCEPT card once more
+ *         (srv_accept_again()). */
+void panel_pair_accept_again(void);
+
 /**
  * @brief Any task: whether the servo node counts as armed for the render
  *        loop's watchdog and the Dial's loss (srv_pair_node_live()), as of

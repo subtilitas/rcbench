@@ -368,6 +368,11 @@ bool nr_cmd_ok(uint16_t us)
 
 const char *nr_port_why(void)
 {
+    const char *busy = srn_busy_why();
+    if (busy != NULL) {
+        snprintf(nr.port, sizeof(nr.port), "%s", busy);
+        return nr.port;             /* the PORT row's */
+    }
     const unsigned k = servo_node_target();
     const snd_why_t why = servo_node_drive_run_check(k);
     if (why == SND_OK || why == SND_NO_STREAM || why == SND_RAIL_OFF

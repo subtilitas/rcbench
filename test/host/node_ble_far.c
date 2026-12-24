@@ -30,8 +30,14 @@ void ble_fresh(uint32_t t0, uint32_t card_ms)
     s_cmds = 0u;
     s_cards = 0u;
     s_flags = 0u;
+    ble_iomcu_lost(false);
     clear_writes(&g);
 }
+
+/** @brief The node's IOmcu answers nothing: SAFE, the grant over. */
+static bool s_lost;
+
+void ble_iomcu_lost(bool lost) { s_lost = lost; }
 
 /** @brief The node acts on what it took. */
 static void node(void)
@@ -75,6 +81,10 @@ static void node(void)
         }
     }
     clear_writes(&g);
+    if (s_lost) {
+        s_arm = RCNODE_SRV_SAFE;
+        s_run = false;
+    }
     if (s_arm == RCNODE_SRV_ARM_ASK && g.now - s_ask_at >= s_card_ms) {
         s_arm = RCNODE_SRV_ARMED;
     }

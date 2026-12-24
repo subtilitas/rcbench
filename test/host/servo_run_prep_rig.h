@@ -22,9 +22,13 @@ static struct {
     uint16_t   ports;          /**< on */
     bool       accepted;       /**< this link's card was held */
     uint32_t   trips;          /**< counted */
+    bool       deaf_on;        /**< takes no ON */
+    bool       iomcu_gone;     /**< the node has lost its IOmcu */
+    bool       restarted;      /**< it started anew: every source BENCH */
     unsigned   ons;            /**< ONs taken */
     uint8_t    flash[SNP_NOTE_MAX]; /**< the panel's note */
     size_t     flash_n;        /**< its bytes */
+    bool       owed;           /**< a port waited to go back in some frame */
     bool       job_due;        /**< a register job posted */
     rio_bind_job_t job;        /**< it */
     unsigned   jobs;           /**< run */
@@ -40,6 +44,9 @@ static inline void np_wrote(const rcnode_ctl_t *w)
 {
     switch (w->op) {
     case RCNODE_OP_SRV_POWER:
+        if (w->pw_on != 0u && (np.deaf_on || np.iomcu_gone)) {
+            break;
+        }
         if (w->pw_on != 0u) {
             np.no_note += np.flash_n == 0u ? 1u : 0u;
             ++np.ons;
@@ -57,7 +64,11 @@ static inline void np_wrote(const rcnode_ctl_t *w)
         break;
     case RCNODE_OP_SRV_SOURCE:
         for (unsigned c = 0u; c < 9u; ++c) {
-            np.src[c] = (w->src_mask & (1u << c)) != 0u ? w->src : np.src[c];
+            /* OFF and PASS-THROUGH take the pin: a bound one is BUSY. */
+            if ((w->src_mask & (1u << c)) != 0u
+                && (w->src == RCNODE_SSRC_BENCH || nio_owners(c + 1u) == 0u)) {
+                np.src[c] = w->src;
+            }
         }
         break;
     case RCNODE_OP_SRV_CMD:             /* TEST's, by its PWM slot */
@@ -89,7 +100,16 @@ static inline void np_see(void)
         np.ports = 0u;
         np.accepted = false;
     }
+    /* Its own rule without a panel or after a STOP: a free BENCH port goes to
+     * PASS-THROUGH. */
+    for (unsigned c = 0u; c < 9u && (run.cut || run.stopped); ++c) {
+        if (np.src[c] == RCNODE_SSRC_BENCH && nio_owners(c + 1u) == 0u) {
+            np.src[c] = RCNODE_SSRC_PASS;
+        }
+    }
+    np.owed = np.owed || servo_run_node_owed() != NULL;
     ble_power(np.rail, np.ports);
+    ble_iomcu_lost(np.iomcu_gone);
     srv_view_t c;
     ble_view(&c);
     v.off_open = c.off_open;
@@ -97,7 +117,9 @@ static inline void np_see(void)
     v.stopped = run.stopped;
     v.trips = np.trips;
     v.pw_fresh = !run.cut;
-    v.f.flags = (uint16_t)(RCNODE_SF_IOMCU | (np.rail ? RCNODE_SF_RAIL : 0u)
+    v.f.flags = (uint16_t)((np.iomcu_gone ? RCNODE_SF_IOMCU_LOST
+                                          : RCNODE_SF_IOMCU)
+                           | (np.rail ? RCNODE_SF_RAIL : 0u)
                            | (np.accepted ? RCNODE_SF_ACCEPTED : 0u)
                            | (v.f.flags & RCNODE_SF_RUN_FREE));
     v.f.port_on = np.ports;
@@ -108,6 +130,12 @@ static inline void np_see(void)
     v.w.win.src = 0u;
     for (unsigned s = 0u; s < 9u; ++s) {
         v.w.win.src |= (uint32_t)np.src[s] << (2u * s);
+    }
+    if (np.iomcu_gone) {                /* no PASS, every source reads 0 */
+        v.w.win.flags &= (uint8_t)~RCNODE_SWF_PASS;
+        v.w.win.src = 0u;
+    } else {
+        v.w.win.flags |= RCNODE_SWF_PASS;
     }
     outputs_node_set_snapshot(&nio_rio.snap, nio_now);
 }
@@ -153,7 +181,9 @@ static inline void np_remember(void)
     prog_port_read(&nio.prog, 0u, LINK_PG_REGS, np.prog);
 }
 
-/** @brief Whether it, S@p k's source and the set point stand so again. */
+/** @brief Whether it, S@p k's source and the set point stand so again: a port
+ *         given back later never raises the set point, and the node's own rule
+ *         holds for a source of BENCH. */
 static inline bool np_as_before(unsigned k, uint8_t src, uint16_t mv)
 {
     uint16_t is[LINK_PG_REGS];
@@ -166,8 +196,23 @@ static inline bool np_as_before(unsigned k, uint8_t src, uint16_t mv)
     }
     return memcmp(np.slots, nio.slots, sizeof(np.slots)) == 0
            && memcmp(np.cfg, nio.cfg, sizeof(np.cfg)) == 0
-           && memcmp(np.prog, is, sizeof(is)) == 0 && np.src[k - 1u] == src
-           && np.mv == mv;
+           && memcmp(np.prog, is, sizeof(is)) == 0
+           && (np.src[k - 1u] == src
+               || (np.restarted && np.src[k - 1u] == RCNODE_SSRC_BENCH)
+               || (src == RCNODE_SSRC_BENCH && nio_owners(k) == 0u
+                   && np.src[k - 1u] == RCNODE_SSRC_PASS))
+           && (np.mv == mv || (np.owed && np.mv < mv));
+}
+
+/** @brief The node's IOmcu starts anew: everything off, every source BENCH,
+ *         what it had bound still bound; np.iomcu_gone until it answers. */
+static inline void np_iomcu_restart(void)
+{
+    np.rail = false;
+    np.ports = 0u;
+    memset(np.src, RCNODE_SSRC_BENCH, sizeof(np.src));
+    nio_arm(false);
+    np.iomcu_gone = np.restarted = true;
 }
 
 /** @brief The rail and every port off, the pin quiet. */

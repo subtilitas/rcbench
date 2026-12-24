@@ -5516,8 +5516,8 @@ UI_TEXT(PB_LEAVE_OUT, 0,
     "Tippe ein Servo an, um es auszulassen.")
 /* A batch on the plane's servo node (plane_batch_node.c). */
 UI_TEXT(PB_NODE_OFF, 94,
-    "THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: SETUP > WIRELESS",
-    "SERVOMODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SETUP > FUNK")
+    "THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: LOOK AT WIRELESS",
+    "SERVOMODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH BEI FUNK NACH")
 UI_TEXT(PB_NODE_OTHER, 94,
     "THIS PLANE BELONGS TO %s, BOUND IS %s",
     "DIESES MODELL GEHÖRT ZU %s, GEBUNDEN IST %s")
@@ -5528,14 +5528,14 @@ UI_TEXT(PB_NODE_AWAY, 94,
     "THE SERVO NODE IS NOT LINKED: SWITCH IT ON",
     "SERVOMODUL NICHT VERBUNDEN: EINSCHALTEN")
 UI_TEXT(PB_NODE_BOND, 94,
-    "PAIR THE SERVO NODE FIRST: SETUP > WIRELESS",
-    "SERVOMODUL ZUERST KOPPELN: SETUP > FUNK")
+    "PAIR THE SERVO NODE FIRST: LOOK AT WIRELESS",
+    "SERVOMODUL ZUERST KOPPELN: SIEH BEI FUNK NACH")
 UI_TEXT(PB_NODE_CARD, 0,
     "HOLD ON THE NODE TOO: first here, then 2s there.",
     "AUCH AM MODUL HALTEN: erst hier, dann dort 2s.")
 UI_TEXT(PB_NODE_NOTE, 0,
-    "What a port of this node had before is not known. Look at OUTPUTS.",
-    "Der alte Stand eines Ports ist nicht bekannt. Sieh bei AUSGÄNGE nach.")
+    "What a port of a node had before a run is not known. Look at OUTPUTS.",
+    "Der alte Stand eines Ports am Modul ist nicht bekannt. Sieh bei AUSGÄNGE nach.")
 UI_TEXT(PB_NODE_UNSEEN, 0,
     "Link lost: the node switches off by itself, not read here.",
     "Verbindung weg: Hier ist das Abschalten nicht zu sehen. Das Modul schaltet selbst ab.")
@@ -14651,6 +14651,15 @@ UI_TEXT(SNP_W_OWED_N, 94,
 UI_TEXT(SNP_S_BACK, 94,
     "SERVO NODE: THE PORT IS BACK AS IT WAS BEFORE THE BATCH",
     "SERVOMODUL: DER PORT IST WIEDER WIE VOR DER SERIE")
+UI_TEXT(SNP_S_MV_LEFT, 94,
+    "S%u IS BACK AS IT WAS. THE SET POINT STAYS %u.%02uV, IT WAS %u.%02uV",
+    "S%u IST WIEDER WIE VORHER. SOLLWERT BLEIBT %u.%02uV, ER WAR %u.%02uV")
+UI_TEXT(SNP_S_MV_DOWN, 94,
+    "S%u IS BACK AS IT WAS, THE SET POINT LOWERED FROM %u.%02uV TO %u.%02uV",
+    "S%u IST WIEDER WIE VORHER, SOLLWERT VON %u.%02uV AUF %u.%02uV GESENKT")
+UI_TEXT(SNP_W_BUSY, 94,
+    "BUSY: S%u GOES BACK AS IT WAS BEFORE THE BATCH",
+    "BESCHÄFTIGT: S%u GEHT ZURÜCK AUF DEN STAND VOR DER SERIE")
 UI_TEXT(SNP_S_CHANGED, 94,
     "SERVO NODE: THE PORT WAS CHANGED SINCE, IT STAYS AS IT IS",
     "SERVOMODUL: DER PORT WURDE GEÄNDERT, ER BLEIBT SO")

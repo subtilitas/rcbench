@@ -182,12 +182,11 @@ bool pb_wants(bool *center)
     return *center || s == PLANE_STEP_READY || s == PLANE_STEP_RUNNING;
 }
 
-/** @brief The step's configuration in force; another one's goes first.
- *  @param dt_s The frame's time. */
-void pb_cfg_tick(float dt_s)
+/** @brief The step's configuration in force; another one's goes first. */
+void pb_cfg_tick(void)
 {
     bool center = false;
-    const bool want = pb_wants(&center) && pb.on && !pb_node_waits(dt_s)
+    const bool want = pb_wants(&center) && pb.on
                       && (pb_node_why() == NULL || pb_driven());
     if (pb.set && (!want || pb.set_key != pb.b.key || !servo_run_own()
                    || (pb.set_kind == (uint8_t)SERVO_RUN_CENTER) != center)) {

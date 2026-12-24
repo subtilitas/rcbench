@@ -14,6 +14,11 @@
 #include "branch_rig.h"
 #include "servo_run_prep_rig.h"
 
+#include "../../shared/ui/servo_run_int.h"
+
+/* servo_screen_core_int.h, whose layout macros the rig has too. */
+const char *nr_port_why(void);
+
 /** @brief The configuration of @p kind for S@p k, set up by the start. */
 static servo_run_cfg_t cfg_prep(servo_run_kind_t kind, unsigned k)
 {
@@ -135,9 +140,126 @@ TEST_CASE(one_hold_and_one_card_center_two_ports)
     given_back();
 }
 
+/* The configuration goes while the port is being set up: off and back, no
+ * run.  Until it is back nothing starts there, SERVO's own runs neither. */
+TEST_CASE(a_release_while_it_prepares_gives_the_port_back)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    np_lat(100u);
+    run_for(1000u);
+    set_up(SERVO_RUN_LIMIT, 3u);
+    CHECK_EQ(hold(), SERVO_RUN_GO);
+    CHECK(srn_preparing());
+    servo_run_release();
+    CHECK(!srn_preparing());
+    CHECK(srn_working());
+    run_for(40u);                       /* SERVO still on NODE S3 */
+    CHECK(srn_busy_why() != NULL);
+    CHECK(nr_port_why() != NULL && strstr(nr_port_why(), "BUSY: S3") != NULL);
+    bool busy = false;                              /* and its TEST */
+    for (int i = 0; i < test_checks(); ++i) {
+        const char *why = test_check(i);
+        busy = busy || (why != NULL && strstr(why, "BUSY: S3") != NULL);
+    }
+    CHECK(busy);
+    const unsigned ons = np.ons;
+    for (int i = 0; i < 600 && srn_working(); ++i) {
+        run_for(100u);
+    }
+    CHECK(srn_busy_why() == NULL);
+    CHECK_EQ(np.ons, ons);
+    CHECK(np_off());
+    CHECK(np_as_before(3u, RCNODE_SSRC_BENCH, 7400u));
+    given_back();
+}
+
+/* A hold while the port of the run before goes back: BUSY. */
+TEST_CASE(no_start_while_the_port_goes_back)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    np_lat(60u);
+    run_for(1000u);
+    set_up(SERVO_RUN_CENTER, 3u);
+    CHECK_EQ(hold(), SERVO_RUN_GO);
+    run_for(1000u);
+    CHECK(servo_run_stop());
+    CHECK(srn_working());
+    CHECK_EQ(hold(), SERVO_RUN_BUSY);
+    CHECK(to_done(60000u));
+    CHECK(np_off());
+    given_back();
+}
+
+/* A programmer's session holds the node's tunnel: the port waits for it. */
+TEST_CASE(a_port_waits_while_a_session_holds_the_tunnel)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    snp_note_t o;
+    memset(&o, 0, sizeof(o));
+    o.k = 4u;
+    (void)snprintf(o.addr, sizeof(o.addr), "%s",
+                   settings_text(SET_TEXT_SNODE_ADDR));
+    np.flash_n = snp_note_put(&o, np.flash);
+    CHECK_EQ(nio_prog_pin(0u, 3u), 0);
+    np.accepted = false;
+    np_restart();
+    settings_set(SET_SERVO_TARGET, 7.0f);           /* NODE S3 */
+    run_for(4000u);
+    kst_panel_run_begin();
+    CHECK_EQ(kst_panel_run_connect(false, 0u, 0u), KST_PROG_MSG_NONE);
+    CHECK(prog_reg_servo_holds());
+    np.accepted = true;
+    unsigned held = 0u;
+    for (int i = 0; i < 100 && prog_reg_servo_holds(); ++i, ++held) {
+        CHECK(!srn_working());
+        CHECK(np.flash_n != 0u);
+        run_for(20u);
+    }
+    CHECK(held > 2u);
+    for (int i = 0; i < 600 && prog_reg_servo_holds(); ++i) {
+        (void)kst_panel_run_leave();
+        run_for(100u);
+    }
+    CHECK(!prog_reg_servo_holds());
+    CHECK(np.flash_n != 0u);
+    run_stop(false);                    /* a session without a rail failed */
+    np.accepted = true;
+    for (int i = 0; i < 100 && np.flash_n != 0u; ++i) {
+        run_for(100u);
+    }
+    CHECK_EQ(np.flash_n, 0u);
+}
+
+/* A rail that does not come on is an error of the bench, with its line. */
+TEST_CASE(a_rail_that_does_not_come_on_is_an_error)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    run_for(1000u);
+    np.deaf_on = true;
+    set_up(SERVO_RUN_LIMIT, 3u);
+    const uint32_t errors = servo_node_runs_errors();
+    CHECK_EQ(hold(), SERVO_RUN_GO);
+    CHECK(to_done(60000u));
+    servo_run_result_t r;
+    CHECK(servo_run_result(&r));
+    CHECK_EQ(r.code, SERVO_RUN_C_NODE_RAIL);
+    CHECK_EQ(servo_node_runs_errors(), errors + 1u);
+    char line[128] = "";
+    CHECK(strstr(servo_node_runs_alert(line, sizeof(line)),
+                 TR(SNP_W_NO_RAIL)) != NULL);
+    CHECK(np_off());
+    run_stop(false);                    /* the error stopped the bench */
+    np.accepted = true;
+    for (int i = 0; i < 600 && np.flash_n != 0u; ++i) {
+        run_for(100u);
+    }
+    CHECK(np_as_before(3u, RCNODE_SSRC_BENCH, 7400u));
+    given_back();
+}
+
 /** @brief What goes wrong. */
 typedef enum { F_STOP, F_TAP, F_CANCEL, F_RELEASE, F_LINK, F_TRIP, F_ASLEEP,
-               F_ANGLE, F_COUNT } fault_t;
+               F_ANGLE, F_IOMCU, F_COUNT } fault_t;
 
 /* Any fault at any moment from the hold on: off at once and no second ON,
  * and once the node is there again the port as it was. */
@@ -145,7 +267,7 @@ TEST_CASE(any_fault_from_the_hold_on_ends_off_and_as_before)
 {
     uint32_t rnd = 5u;
 #define RND(n) (rnd = rnd * 1103515245u + 12345u, (rnd >> 16) % (n))
-    for (int walk = 0; walk < 64; ++walk) {
+    for (int walk = 0; walk < 72; ++walk) {
         const fault_t f = (fault_t)(walk % (int)F_COUNT);
         const servo_run_kind_t kind = RND(3u) == 0u ? SERVO_RUN_CENTER
                                       : RND(2u) == 0u ? SERVO_RUN_LIMIT
@@ -167,6 +289,7 @@ TEST_CASE(any_fault_from_the_hold_on_ends_off_and_as_before)
         case F_LINK:    run_link(false); np.job_due = false; break;
         case F_TRIP:    ++np.trips; np.rail = false; np.ports = 0u; break;
         case F_ASLEEP:  hl_asleep = true; break;
+        case F_IOMCU:   np_iomcu_restart(); break;
         default:        run.blind = true; break;
         }
         run_for(2200u);
@@ -181,6 +304,7 @@ TEST_CASE(any_fault_from_the_hold_on_ends_off_and_as_before)
             (void)to_done(900000u);
         }
         run.blind = false;
+        np.iomcu_gone = false;
         servo_run_release();
         run_for(1500u);
         CHECK(np_off());
@@ -212,6 +336,10 @@ TEST_CASE(any_fault_from_the_hold_on_ends_off_and_as_before)
 
 int main(void)
 {
+    RUN(a_release_while_it_prepares_gives_the_port_back);
+    RUN(no_start_while_the_port_goes_back);
+    RUN(a_port_waits_while_a_session_holds_the_tunnel);
+    RUN(a_rail_that_does_not_come_on_is_an_error);
     RUN(one_hold_and_one_card_center_two_ports);
     RUN(any_fault_from_the_hold_on_ends_off_and_as_before);
     RUN(one_hold_sets_up_runs_and_gives_back);

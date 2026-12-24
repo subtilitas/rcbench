@@ -1490,6 +1490,11 @@ target_sources(test_servo_node_prep PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
 target_include_directories(test_servo_node_prep PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+rcbench_suite(servo_node_prep_back)
+target_sources(test_servo_node_prep_back PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+target_include_directories(test_servo_node_prep_back PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(servo_node_runs)
 target_include_directories(test_servo_node_runs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")

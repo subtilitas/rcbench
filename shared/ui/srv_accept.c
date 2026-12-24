@@ -72,6 +72,13 @@ void srv_accept_init(srv_accept_t *a)
     }
 }
 
+void srv_accept_again(srv_accept_t *a)
+{
+    if (a != NULL) {
+        a->asked = false;
+    }
+}
+
 bool srv_accept_step(srv_accept_t *a, bool need, const pair_node_t *node,
                      const pair_local_t *local, bool pair_idle)
 {

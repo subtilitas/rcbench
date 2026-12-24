@@ -834,10 +834,11 @@ bench hardware is not measured.
 A plane on an RSN9 runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
 port or a PWM slot, the voltage, the rail and the port after the hold, switches off and reads
 off after every end, and gives back what stood before, from a note in the panel's flash also
-after a restart (`panel_node_note.c`). `test_servo_node_prep` holds the steps against 400
-random orders of faults, `test_servo_run_node_prep` the runs, `test_plane_batch_node` whole
-batches at 30ms and 140ms an exchange, and `test_plane_batch_node_fault` 96 faults at random
-moments, another bound node, a missing ACCEPT and a throttle on the port. On a node it is not
+after a restart (`panel_node_note.c`). A port given back later than at its run's end never
+raises the voltage's set point. `test_servo_node_prep` holds the steps against 400
+random orders of faults, `test_servo_node_prep_back` a way back that is late or refused, `test_servo_run_node_prep` the runs, `test_plane_batch_node` whole
+batches at 30ms and 140ms an exchange, and `test_plane_batch_node_fault` 120 faults at random
+moments, the node's IOmcu restarted and the card pulled among them, another bound node, a missing ACCEPT and a throttle on the port. On a node it is not
 measured.
 
 ### One interface over the servo runs
@@ -2684,7 +2685,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1074 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1075 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2706,7 +2707,8 @@ The host suite is 1074 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
-`test_servo_restore`, `test_servo_node_prep`, `test_servo_run_node_prep`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
+`test_servo_restore`, `test_servo_node_prep`, `test_servo_node_prep_back`,
+`test_servo_run_node_prep`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
 `test_servo_run_family`, `test_servo_ask`, `test_servo_rauto_ask`, `test_servo_limrun_ask`, `test_servo_center`,
 `test_servo_rauto_same`, `test_servo_limrun_same`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,

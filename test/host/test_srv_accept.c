@@ -396,6 +396,27 @@ TEST_CASE(a_fresh_link_asks_accept_for_each_page_before_a_port_is_known)
     }
 }
 
+/* PLANE's ASK AGAIN while the need never rests, as while a port waits to go
+ * back: one card more a tap, by the same gate. */
+TEST_CASE(a_person_asks_again_while_the_need_stands)
+{
+    up();
+    pass(true, &k_safe, 300u);
+    CHECK_EQ(s_accepts_sent, 1u);
+    srv_accept_again(&s_acc);           /* the card still waits */
+    pass(true, &k_safe, 300u);
+    CHECK_EQ(s_accepts_sent, 1u);
+    up();
+    pass(true, &k_safe, 14000u);        /* given up at 11000ms */
+    CHECK_EQ(s_accepts_sent, 1u);
+    for (unsigned n = 2u; n < 4u; ++n) {
+        srv_accept_again(&s_acc);
+        pass(true, &k_safe, 14000u);
+        CHECK_EQ(s_accepts_sent, n);
+    }
+    srv_accept_again(NULL);
+}
+
 int main(void)
 {
     RUN(the_screens_that_need_the_tunnel_and_the_rail_packets);
@@ -407,5 +428,6 @@ int main(void)
     RUN(a_reconnect_asks_accept_once_the_link_is_bonded);
     RUN(the_rail_packets_go_with_servo_node_closed);
     RUN(a_fresh_link_asks_accept_for_each_page_before_a_port_is_known);
+    RUN(a_person_asks_again_while_the_need_stands);
     return test_summary("srv_accept");
 }

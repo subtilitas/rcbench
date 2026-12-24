@@ -390,7 +390,7 @@ void pb_tick(float dt_s)
         pb.beat_s = 0.0f;
         pb.beat += pb_driven() ? 1u : 0u;
     }
-    pb_cfg_tick(dt_s);
+    pb_cfg_tick();
     servo_run_tick(dt_s);
     servo_run_status(&pb.st);
     if (pb_step() == PLANE_STEP_PLUG && pb.plug == 0u) {
