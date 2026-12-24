@@ -2,7 +2,8 @@
 // rules and drawn as one lane a quantity over one x axis: the run's time,
 // or the pulse or step of a LIMIT RUN and a RUDDER AUTO file, with a
 // cursor and zoom; the files' legend, GRAPH and TABLE, and the graph saved
-// as a PNG file.  Nothing leaves the browser.
+// as a PNG file.  A plane's files show its batch instead (page/plane.ts),
+// from where a run opens as a file does.  Nothing leaves the browser.
 
 import './style.css';
 import { FILE_COLORS, LOG_MAX_COLUMNS, type PresetId } from './gen/tables.ts';
@@ -14,6 +15,7 @@ import {
   type Layout, type Run, type ViewMode, canPulse, fieldOf, firstLanes, firstRow, pulseUnit, laneField, joinRefusal, laneScale, layoutOf,
   matchedRange, minSpanOf, nearestRow, readRun, rowsUsed, statsInView, stepRow, tableKind, xName, xRange,
 } from './runs.ts';
+import { type Picked, dropped, pickedOf, takesFolder } from './plane/picked.ts';
 import { renderLegend } from './page/legend.ts';
 
 export { VIEWER_MAX_ROWS } from './runs.ts';
@@ -29,6 +31,8 @@ let st: State | null = null;
 let lastFiles: { name: string; text: string }[] = [];
 /** Only the newest open may change the page. */
 const loads = new Latest();
+/** A plane is open: what a run opened from it goes back to. */
+let plane = false;
 /** A paint asked for and not yet drawn: pointer moves paint once a frame. */
 let frame = 0;
 
@@ -58,6 +62,9 @@ function texts(): void {
   set('drop-text', 'drop');
   set('local', 'local');
   set('add-hint', 'addHint');
+  set('open-folder', 'openFolder');
+  set('plane-hint', $('open-folder').hidden ? 'planeFiles' : 'planeFolder');
+  if (plane) void drawPlane();
   $('k-left').setAttribute('aria-label', t(lang, 'left'));
   $('k-right').setAttribute('aria-label', t(lang, 'right'));
   $('k-out').setAttribute('aria-label', t(lang, 'zoomOut'));
@@ -413,25 +420,69 @@ export function show(name: string, text: string): void {
   showFiles(lastFiles, false);
 }
 
-async function openFiles(list: readonly File[], add: boolean): Promise<void> {
+/** Shows the plane's part or the run's; with a run of the plane, the way back to it. */
+function showPart(part: 'plane' | 'run'): void {
+  $('plane').hidden = part !== 'plane';
+  $('to-plane').hidden = !plane;
+  if (part === 'plane') {
+    $('run').hidden = true;
+    $('add-box').hidden = true;
+    $('add-hint').hidden = true;
+  }
+}
+
+/** Draws the plane chosen; its code is loaded with the first one. */
+async function drawPlane(): Promise<void> {
+  const m = await import('./page/plane.ts');
+  m.drawPlane(lang, (name, text) => {
+    show(name, text);
+    // A run the reader refuses leaves the plane on the page, under the reason.
+    if (st === null) return;
+    showPart('run');
+    $('to-plane').focus();
+  });
+}
+
+/** Shows the planes of a folder, or of files picked together. */
+async function openPlane(files: Picked[], folder: boolean, token: number): Promise<void> {
+  const m = await import('./page/plane.ts');
+  await m.openPlanes(files, folder);
+  if (!loads.isCurrent(token)) return;
+  plane = true;
+  st = null;
+  lastFiles = [];
+  $('error').hidden = true;
+  $('status').hidden = true;
+  await drawPlane();
+  showPart('plane');
+}
+
+async function openFiles(list: readonly Picked[], add: boolean, folder = false): Promise<void> {
   if (list.length === 0) return;
   const token = loads.begin();
-  $('status').textContent = t(lang, 'reading', { name: list.map((f) => f.name).join(', ') });
+  $('status').textContent = t(lang, 'reading', { name: folder ? list[0]!.path.split('/')[0]! : list.map((f) => f.path).join(', ') });
   $('status').hidden = false;
   await new Promise((r) => setTimeout(r, 0));
   let files: { name: string; text: string }[];
   try {
+    if (folder) return await openPlane([...list], true, token);
     files = await Promise.all(list.map(async (f) => ({
-      name: byteString(new TextEncoder().encode(f.name)), text: byteString(new Uint8Array(await f.arrayBuffer())),
+      name: byteString(new TextEncoder().encode(f.path)), text: byteString(new Uint8Array(await (await f.get()).arrayBuffer())),
     })));
+    if (files.some((f) => /^(?:\u00ef\u00bb\u00bf)?rcbench (?:plane|batch), format /.test(f.text))) {
+      const { named } = await import('./page/plane.ts');
+      return await openPlane(list.map((f, k) => named(f, files[k]!.text)), false, token);
+    }
   } catch {
     if (loads.isCurrent(token)) fail(t(lang, 'err_READ'));
     return;
   }
   // Files opened after these have the page.
   if (!loads.isCurrent(token)) return;
+  if (!add) plane = false;
   lastFiles = add ? [...lastFiles, ...files] : files;
   showFiles(files, add);
+  showPart('run');
 }
 
 function toggleFile(k: number): void {
@@ -454,6 +505,7 @@ function removeFile(k: number): void {
     $('add-hint').hidden = true;
     // The last file is gone with the focus on its chip: OPEN FILE takes it.
     $('open').focus();
+    if (plane) showPart('plane');
     return;
   }
   const newRef = k === 0;
@@ -520,16 +572,23 @@ function wire(): void {
   // Real buttons open the hidden inputs, so the keyboard reaches them.
   $('open').addEventListener('click', () => $<HTMLInputElement>('file').click());
   $('add-box').addEventListener('click', () => $<HTMLInputElement>('add').click());
-  $<HTMLInputElement>('file').addEventListener('change', (e) => {
-    const input = e.target as HTMLInputElement;
-    void openFiles([...(input.files ?? [])], false);
-    input.value = '';
+  $('open-folder').addEventListener('click', () => $<HTMLInputElement>('folder').click());
+  $('to-plane').addEventListener('click', () => {
+    st = null;
+    lastFiles = [];
+    $('error').hidden = true;
+    showPart('plane');
+    $('plane').querySelector<HTMLElement>('.act, select')?.focus();
   });
-  $<HTMLInputElement>('add').addEventListener('change', (e) => {
-    const input = e.target as HTMLInputElement;
-    void openFiles([...(input.files ?? [])], true);
-    input.value = '';
-  });
+  $('plane').addEventListener('chosen', () => void drawPlane());
+  $('plane').addEventListener('unread', () => fail(t(lang, 'err_READ')));
+  for (const id of ['file', 'folder', 'add']) {
+    $<HTMLInputElement>(id).addEventListener('change', (e) => {
+      const input = e.target as HTMLInputElement;
+      void openFiles(pickedOf([...(input.files ?? [])]), id === 'add', id === 'folder');
+      input.value = '';
+    });
+  }
   const drop = $('drop');
   for (const target of [drop, document.body]) {
     target.addEventListener('dragover', (e) => {
@@ -542,7 +601,8 @@ function wire(): void {
       e.stopPropagation();
       drop.classList.remove('over');
       // A drop with a file open adds to the comparison; with none it opens.
-      void openFiles([...((e as DragEvent).dataTransfer?.files ?? [])], st !== null);
+      void dropped((e as DragEvent).dataTransfer).then((files) => openFiles(files, st !== null && !files.some((f) => f.path.includes('/')),
+        files.some((f) => f.path.includes('/'))));
     });
   }
   for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button')) {
@@ -627,4 +687,5 @@ function wire(): void {
 }
 
 wire();
+$('open-folder').hidden = !takesFolder($<HTMLInputElement>('folder'), window.matchMedia('(hover: none) and (pointer: coarse)').matches);
 texts();

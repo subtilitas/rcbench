@@ -1279,6 +1279,18 @@ add_test(NAME log_figures
 set_tests_properties(log_figures PROPERTIES REQUIRED_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/reader-figures.json;${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/cases")
 
+# Batches of a plane and what the panel reads out of them, as JSON: the
+# browser log viewer's SUMMARY (viewer/src/plane) is held to them by its unit
+# tests.  `plane_web --write` with the same argument rewrites the file.
+add_executable(plane_web plane_web.c)
+target_link_libraries(plane_web PRIVATE ${UNDER_TEST})
+target_compile_options(plane_web PRIVATE ${STRICT})
+add_test(NAME plane_web
+    COMMAND plane_web --check viewer/test/plane-sums.json
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+set_tests_properties(plane_web PROPERTIES REQUIRED_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../viewer/test/plane-sums.json")
+
 # The label printer's encoder as a program: test/tools/test_lzlit.py
 # compiles the same file and decodes its streams with liblzma.  Built here
 # so the suite's flags hold it too.

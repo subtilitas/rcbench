@@ -9,7 +9,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const INITIAL_BUDGET = 80_000;
-export const TOTAL_BUDGET = 100_000;
+export const TOTAL_BUDGET = 155_000;
 const BASE = '/rcbench/logs/';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));

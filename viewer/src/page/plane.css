@@ -1,0 +1,36 @@
+/* A plane's batch: the pairs, and a card for every servo. */
+.choice { display: inline-flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+.choice select { font: inherit; min-height: 44px; min-width: 88px; max-width: 60vw; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.headline { font-size: 18px; font-weight: 700; margin: 10px 0 0; }
+.ok { color: var(--ok); }
+.warn { color: var(--warn); }
+.bad, .out { color: var(--danger); }
+.note.warn, .note.bad { color: var(--ink); }
+.faint, .old { color: var(--muted); }
+.state { display: inline-block; font-size: 13px; font-weight: 700; }
+.state::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+.spaced { white-space: pre-wrap; }
+#to-plane { margin-bottom: 10px; }
+.sum { table-layout: fixed; width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.sum caption { text-align: left; font-weight: 600; padding: 4px 0; }
+.sum th, .sum td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; }
+.sum thead th { font-size: 13px; color: var(--muted); }
+.fig { white-space: nowrap; }
+.fn { display: inline-block; min-width: 72px; margin-right: 8px; color: var(--muted); font-size: 13px; }
+.note-out { margin-left: 8px; font-size: 13px; white-space: normal; }
+h3 { font-size: 16px; margin: 18px 0 8px; }
+h4 { font-size: 15px; margin: 0; }
+.servos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.servo { border: 1px solid var(--hair); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.servo dl { display: grid; grid-template-columns: minmax(90px, auto) 1fr; gap: 2px 12px; margin: 8px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.servo dt { color: var(--muted); }
+.servo dd { margin: 0; }
+@media (max-width: 600px) {
+  /* The surface over its two sides and the difference. */
+  .sum thead tr, .sum tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--hair); }
+  .sum th, .sum td { padding: 4px; border: 0; }
+  .sum thead th:first-child { display: none; }
+  .sum th[scope="row"], .sum td[colspan] { grid-column: 1 / -1; }
+  .fn { display: block; min-width: 0; }
+  .note-out { display: block; margin-left: 0; }
+}

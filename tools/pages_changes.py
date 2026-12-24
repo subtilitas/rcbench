@@ -88,6 +88,7 @@ PART_PATHS = (
     "hardware/mechanical/models/",
     "tools/check_privacy_page.py",
     "tools/gen_log_presets.py",
+    "tools/gen_plane_tables.py",
     "tools/release_kind.py",
     "tools/pages_changes.py",
     "test/tools/conftest.py",
