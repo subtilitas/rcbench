@@ -143,3 +143,12 @@ def test_a_fault_across_two_shards_is_found_by_the_join(tmp_path):
     assert "ctunullpointer" in done.stderr
     assert stamps == {name: (tmp_path / "join" / name).stat().st_mtime_ns
                       for name in stamps}
+
+
+def test_cppcheck_finds_the_private_headers_of_a_folder_above():
+    """shared/ui/plane includes shared/ui's; a flat module adds none."""
+    options = ci_shards.cppcheck_options()
+    assert "-Ishared/ui" in options
+    assert "-Ishared/gfx" not in options
+    assert not [o for o in options if o.startswith("-Iprotocols/")
+                and not o.endswith("/include")]

@@ -3,20 +3,76 @@
 render_ui.py draws the screenshots from these sources and frame_cost.py
 measures a frame of them.  Data only: each tool adds its own driver
 (test/host/render_screen.c, test/host/bench_frame.c) and what only its
-views need.  test/tools/test_ui_sources.py holds SOURCES to
-shared/ui/CMakeLists.txt: every file the panel builds there is here or in
-EXCLUDED, so a screen split into more files is not left out of the
-renderers.
+views need.  The files of shared/ui and of the modules the screens use whole
+come from the modules' CMakeLists.txt (module_sources.py): a new file there,
+in a subfolder as well, is compiled here without an entry.  Of the other
+modules SOURCES names the files the screens call; the linker names a function
+that lacks its file.
 
 Attributes:
+    EXCLUDED: The files of the whole modules that SOURCES leaves out, each
+        with the reason.
     SOURCES: The C sources both renderers compile, relative to the repo.
     INCLUDES: The include directories they compile with, relative to the
         repo.
-    EXCLUDED: The files of shared/ui/CMakeLists.txt that SOURCES leaves
-        out, each with the reason.
 
 SPDX-License-Identifier: MIT
 """
+
+import module_sources
+
+# What no screen calls, and why.
+EXCLUDED = {
+    "shared/ui/rio_prog.c":
+        "the node programmers' half, the rio task's; no screen draws it",
+    "shared/ui/rio_pulse.c":
+        "a run's pulse on the node, the rio task's; no screen draws it",
+    "shared/ui/label_bitmap.c":
+        "the printed label's canvas, the blec task's; no screen draws it",
+    "shared/ui/label_layout.c":
+        "the printed label's layout, the blec task's; no screen draws it",
+    "shared/ui/print_ctl.c":
+        "the label printer's central and job, the blec task's; no screen "
+        "draws it",
+    "shared/ui/prn_ble.c":
+        "a printer file's profile and scan match, the blec task's; no "
+        "screen draws it",
+    "shared/ui/print_spec.c":
+        "the label printer's geometry and built-in files, the blec "
+        "task's; no screen draws it",
+    "shared/ui/prn_index_build.c":
+        "the printer files' index filled from the card and the scan's "
+        "match, the logger and blec tasks'; the screens read the copy",
+    "shared/ui/ui_alert_slot.c":
+        "the control task posts to it; no screen calls it",
+    "shared/ui/port_mail.c":
+        "the control task fills it; the screens read port_view.c",
+    "shared/ui/pnode_ctl.c":
+        "the power node's central, the blec task's; WIRELESS reads its view",
+    "shared/ui/pnode_meter.c":
+        "the power node's readings, the blec and control tasks'; no screen",
+    "shared/ui/rio_esc.c":
+        "the ESC programmers' node half, the rio task's; the screens read "
+        "its judgment through esc_wire_node.c",
+    "shared/files/fm_logname.c":
+        "a run's new name on the card, the logger task's; no screen calls it",
+    "shared/servo/servo_sync.c":
+        "the synchronisation search, which no screen starts",
+}
+
+
+def _module(module: str) -> list[str]:
+    """List the files of a module the renderers compile.
+
+    Args:
+        module: The module's folder, `shared/ui` style.
+
+    Returns:
+        What its CMake files name, in their order, less EXCLUDED.
+    """
+    return [path for path in module_sources.sources(module)
+            if path not in EXCLUDED]
+
 
 SOURCES = [
     "shared/gfx/gfx.c",
@@ -33,123 +89,7 @@ SOURCES = [
     "shared/gfx/gfx_font6x12.c",
     "shared/gfx/gfx_font20x36.c",
     "shared/gfx/gfx_font_num32x44.c",
-    "shared/ui/ui_theme.c",
-    "shared/ui/ui_widgets.c",
-    "shared/ui/ui_icons.c",
-    "shared/ui/ui_band.c",
-    "shared/ui/ui_wrap.c",
-    "shared/ui/scan_flow.c",
-    "shared/ui/scanner_pane.c",
-    "shared/ui/scanner_code.c",
-    "shared/ui/iomcu_screen.c",
-    "shared/ui/about_screen.c",
-    "shared/ui/about_draw.c",
-    "shared/ui/about_gen.c",
-    "shared/ui/ui_plot.c",
-    "shared/ui/ui_slider.c",
-    "shared/ui/ui_tabs.c",
-    "shared/ui/ui_workbench.c",
-    "shared/ui/ui_target_row.c",
-    "shared/ui/port_ref.c",
-    "shared/ui/servo_node_target.c",
-    "shared/ui/servo_node_drive.c",
-    "shared/ui/servo_node_link.c",
-    "shared/ui/servo_node_ready.c",
-    "shared/ui/servo_node_run.c",
-    "shared/ui/servo_node_runs.c",
-    "shared/ui/prog_registry.c",
-    "shared/ui/ui_watermark.c",
-    "shared/ui/ui_router.c",
-    "shared/ui/ui_router_alert.c",
-    "shared/ui/ui_router_screens.c",
-    "shared/ui/ui_help.c",
-    "shared/ui/help_outputs.c",
-    "shared/ui/help_setup.c",
-    "shared/ui/help_logs.c",
-    "shared/ui/help_files.c",
-    "shared/ui/help_upd.c",
-    "shared/ui/help_wifi.c",
-    "shared/ui/ui_text.c",
-    "shared/ui/ui_value_ask.c",
-    "shared/ui/splash_screen.c",
-    "shared/ui/start_reason.c",
-    "shared/ui/overview_screen.c",
-    "shared/ui/motor_screen.c",
-    "shared/ui/motor_events.c",
-    "shared/ui/motor_draw.c",
-    "shared/ui/motor_workbench.c",
-    "shared/ui/motor_settings_page.c",
-    "shared/ui/motor_program_page.c",
-    "shared/ui/motor_logname.c",
-    "shared/ui/motor_guide.c",
-    "shared/ui/supply_screen.c",
-    "shared/ui/supply_events.c",
-    "shared/ui/supply_draw.c",
-    "shared/ui/supply_settings.c",
-    "shared/ui/supply_guide.c",
-    "shared/ui/ui_keypad.c",
-    "shared/ui/ui_setting_keypad.c",
-    "shared/ui/ui_textkey.c",
-    "shared/ui/ui_textkey_cursor.c",
-    "shared/ui/ui_shot.c",
-    "shared/ui/shot_gate.c",
-    "shared/ui/shot_hold.c",
-    "shared/ui/stop_hold.c",
-    "shared/ui/ui_pinlist.c",
-    "shared/ui/ui_board.c",
-    "shared/ui/servo_screen.c",
-    "shared/ui/servo_screen_sweep.c",
-    "shared/ui/servo_screen_link.c",
-    "shared/ui/servo_screen_touch.c",
-    "shared/ui/servo_screen_draw.c",
-    "shared/ui/servo_settings_panel.c",
-    "shared/ui/servo_settings_draw.c",
-    "shared/ui/servo_test_panel.c",
-    "shared/ui/servo_test_ready.c",
-    "shared/ui/servo_test_list.c",
-    "shared/ui/servo_limit_panel.c",
-    "shared/ui/servo_limit_ready.c",
-    "shared/ui/servo_limit_card.c",
-    "shared/ui/servo_graph_key.c",
-    "shared/ui/servo_limit_seam.c",
-    "shared/ui/servo_workbench.c",
-    "shared/ui/servo_rudder_panel.c",
-    "shared/ui/servo_rudder_auto_panel.c",
-    "shared/ui/servo_rudder_auto_run.c",
-    "shared/ui/servo_rudder_auto_ready.c",
-    "shared/ui/servo_run.c",
-    "shared/ui/servo_run_gate.c",
-    "shared/ui/servo_run_ask.c",
-    "shared/ui/servo_run_result.c",
-    "shared/ui/servo_ready.c",
-    "shared/ui/servo_power_view.c",
-    "shared/ui/servo_prog_ready.c",
-    "shared/ui/servo_drive_ready.c",
-    "shared/ui/servo_rudder_flap.c",
-    "shared/ui/servo_guide.c",
-    "shared/ui/servo_fn.c",
-    "shared/ui/servo_hub.c",
-    "shared/ui/servo_footer.c",
-    "shared/ui/servo_lists.c",
-    "shared/ui/run_info.c",
-    "shared/ui/servo_pick.c",
-    "shared/ui/servo_label_rows.c",
-    "shared/ui/servo_run_supply.c",
-    "shared/ui/servo_angle_pick.c",
-    "shared/ui/servo_angle_node.c",
-    # The servo programmers' common frame (sprog.h).
-    "shared/ui/sprog.c",
-    "shared/ui/sprog_draw.c",
-    "shared/ui/sprog_page.c",
-    # The programmer for KST and Chaservo servos SERVO opens, and the
-    # core its model takes fields and limits from.
-    "shared/ui/kst_panel.c",
-    "shared/ui/kst_panel_text.c",
-    "shared/ui/kst_panel_warn.c",
-    "shared/ui/kst_panel_edit.c",
-    "shared/ui/kst_panel_touch.c",
-    "shared/ui/kst_panel_run.c",
-    "shared/ui/kst_panel_draw.c",
+    *_module("shared/ui"),
     "shared/bench/kst_prog.c",
     "shared/bench/kst_prog_card.c",
     "shared/bench/kst_prog_file.c",
@@ -170,31 +110,9 @@ SOURCES = [
     "protocols/kst/kst_reg.c",
     "protocols/kst/kst_limits.c",
     "protocols/kst/kst_plan.c",
-    # The programmer for Hitec servos SERVO opens, its model, and the core
-    # its session and register model come from.
-    "shared/ui/hitec_panel.c",
-    "shared/ui/hitec_panel_text.c",
-    "shared/ui/hitec_panel_edit.c",
-    "shared/ui/hitec_panel_page.c",
-    "shared/ui/hitec_panel_touch.c",
-    "shared/ui/hitec_panel_draw.c",
-    "shared/ui/hitec_panel_file.c",
-    "shared/ui/hitec_panel_run.c",
-    "shared/ui/hitec_panel_move.c",
-    "shared/ui/esc_wire_panel.c",
     "shared/bench/esc_prog.c",
     "shared/bench/esc_prog_file.c",
     "shared/bench/esc_card.c",
-    "shared/ui/esc_wire_edit.c",
-    "shared/ui/esc_wire_touch.c",
-    "shared/ui/esc_wire_draw.c",
-    "shared/ui/esc_wire_text.c",
-    "shared/ui/esc_wire_help.c",
-    "shared/ui/yge_panel.c",
-    "shared/ui/yge_panel_edit.c",
-    "shared/ui/yge_panel_touch.c",
-    "shared/ui/yge_panel_draw.c",
-    "shared/ui/yge_panel_text.c",
     "shared/bench/yge_prog.c",
     "shared/bench/yge_prog_file.c",
     "shared/bench/yge_card.c",
@@ -223,190 +141,31 @@ SOURCES = [
     "protocols/hitec/hitec_session.c",
     "protocols/hitec/hitec_live.c",
     "protocols/hitec/hitec_wire.c",
-    "shared/ui/analyser_screen.c",
-    "shared/ui/analyser_lanes.c",
-    "shared/ui/analyser_raw.c",
-    "shared/ui/analyser_pass.c",
-    "shared/ui/analyser_map.c",
-    "shared/ui/prog_hold.c",
-    "shared/ui/analyser_supply.c",
-    "shared/ui/rx_pass_map.c",
-    "shared/ui/rx_pick.c",
     "shared/rxbus/rxbus_sbus.c",
     "shared/rxbus/rxbus_sumd.c",
     "shared/rxbus/rxbus_crsf.c",
     "shared/rxbus/rxbus_exbus.c",
     "shared/rxbus/rxbus_set.c",
-    "shared/ui/rx_auto.c",
-    "shared/ui/balance_screen.c",
-    "shared/ui/battery_screen.c",
-    "shared/ui/esc_stick_pages.c",
-    "shared/ui/esc_stick_panel.c",
-    "shared/ui/esc_stick_list.c",
-    "shared/ui/esc_stick_touch.c",
-    "shared/ui/esc_stick_settings.c",
-    "shared/ui/esc_stick_draw.c",
-    "shared/ui/esc_stick_draw_run.c",
-    "shared/ui/esc_stick_guide.c",
-    "shared/ui/outputs_screen.c",
-    "shared/ui/outputs_grid_draw.c",
-    "shared/ui/outputs_node.c",
-    "shared/ui/outputs_node_draw.c",
-    "shared/ui/outputs_view.c",
-    "shared/ui/outputs_port.c",
-    "shared/ui/outputs_port_entry.c",
-    "shared/ui/port_view.c",
-    "shared/ui/picker_screen.c",
-    "shared/ui/picker_geometry.c",
-    "shared/ui/picker_draw.c",
-    "shared/ui/picker_cat.c",
-    # The cats a screen with a free spot shows, and their drawings.
-    "shared/ui/ui_cats.c",
-    "shared/ui/ui_cats_art.c",
-    "shared/ui/picker_port.c",
-    "shared/ui/picker_tag.c",
-    "shared/ui/pin_take.c",
-    "shared/ui/copy_pick.c",
-    "shared/ui/busfault_screen.c",
-    "shared/ui/wifi_screen.c",
-    "shared/ui/wifi_kept.c",
-    "shared/ui/wifi_view.c",
-    "shared/ui/update_screen.c",
     # The release signature's verdict, which the question and PANEL UPDATE
     # show.
     "shared/fwupdate/fw_sig.c",
     # The version texts UPDATES, ABOUT and the IOmcu's update print, an rc
     # included.
     "shared/fwupdate/fw_version.c",
-    "shared/ui/coproc_update_screen.c",
-    "shared/ui/upd_screen.c",
-    "shared/ui/upd_remind.c",
-    "shared/ui/board_ask.c",
-    "shared/ui/upd_single.c",
-    "shared/ui/upd_settings.c",
-    "shared/ui/upd_c6.c",
-    "shared/ui/upd_dev.c",
-    "shared/ui/upd_prn.c",
-    "shared/ui/upd_fetch.c",
-    "shared/ui/upd_wizard.c",
-    "shared/ui/upd_run.c",
-    "shared/ui/upd_wiz_view.c",
-    "shared/ui/upd_wiz_card.c",
-    # IMU, its controller and the protocol cores they read.
-    "shared/ui/imu_ctl.c",
-    "shared/ui/imu_ble.c",
-    "shared/ui/imu_sensor.c",
-    "shared/ui/imu_view.c",
     "shared/bench/imu.c",
     "protocols/witmotion/witmotion.c",
     "protocols/bleuart/bleuart.c",
-    # The Dial: its controller, its stream, the frame's paths, WIRELESS.
-    "shared/ui/dial_ctl.c",
-    "shared/ui/dial_stream.c",
-    "shared/ui/dial_panel.c",
-    "shared/ui/screen_dim.c",
-    "shared/ui/ui_focus.c",
-    "shared/ui/ui_focus_list.c",
-    "shared/ui/ui_focus_screens.c",
-    "shared/ui/wireless_pane.c",
-    "shared/ui/settings_panes.c",
-    # The power node's entry on WIRELESS, the frame every rcnode entry
-    # shares, and the rcnode central the balance node's controller runs on.
-    "shared/ui/wireless_pnode.c",
-    "shared/ui/wireless_node.c",
-    "shared/ui/rnode_ctl.c",
     # The roles a node image runs, which NODE ROLE lists.
     "shared/devupd/devimg_roles.c",
-    "shared/ui/wireless_imu.c",
-    # SEARCH: the scan and bind screen of the Dial and the nodes.
-    "shared/ui/wl_search.c",
-    "shared/ui/wl_search_draw.c",
-    "shared/ui/sbk_ctl.c",
-    "shared/ui/sbk_screen.c",
-    "shared/ui/sbk_draw.c",
-    "shared/ui/sbk_rows.c",
     "protocols/dialknob/dialknob.c",
     "protocols/dialknob/dk_track.c",
     "protocols/bleuart/bleuart_adv.c",
-    # The balance node: its controller, its readings and runs, its WIRELESS
-    # entry, MOTOR & ESC's BALANCE pane, and the packets and the solver.
-    "shared/ui/bal_ctl.c",
-    "shared/ui/node_cfg_link.c",
-    "shared/ui/nb_core.c",
-    "shared/ui/node_balance.c",
-    "shared/ui/wireless_bal.c",
-    "shared/ui/ang_node.c",
-    "shared/ui/wireless_ang.c",
-    "shared/ui/srv_node.c",
-    "shared/ui/srv_node_chan.c",
-    "shared/ui/srv_win.c",
-    "shared/ui/srv_win_log.c",
-    "shared/ui/srv_tun.c",
-    "shared/ui/srv_thr.c",
-    "shared/ui/node_motor.c",
-    "shared/ui/rio.c",
-    "shared/ui/rio_bind.c",
-    "shared/ui/prog_node.c",
-    "shared/ui/esc_wire_node.c",
-    "shared/ui/srvn_req.c",
-    "shared/ui/srvn_model.c",
-    "shared/ui/srvn_screen.c",
-    "shared/ui/srvn_draw.c",
-    "shared/ui/srvn_tabs.c",
-    "shared/ui/srvn_graph.c",
-    "shared/ui/srvn_graph_tab.c",
-    "shared/ui/srvn_log_tab.c",
-    "shared/ui/srvn_test.c",
-    "shared/ui/srvn_test_report.c",
-    "shared/ui/srvn_test_tab.c",
-    "shared/ui/srvn_test_draw.c",
-    "shared/ui/srvn_bus.c",
-    "shared/ui/srvn_bus_tab.c",
-    "shared/ui/srvn_bus_draw.c",
-    # PLANE: its screens, its driver, and the model and the file it edits.
-    "shared/ui/plane/plane_art.c",
-    "shared/ui/plane/plane_batch_card.c",
-    "shared/ui/plane/plane_batch_draw.c",
-    "shared/ui/plane/plane_batch_ready.c",
-    "shared/ui/plane/plane_batch_why.c",
-    "shared/ui/plane/plane_batch_parts.c",
-    "shared/ui/plane/plane_batch_run.c",
-    "shared/ui/plane/plane_ctl.c",
-    "shared/ui/plane/plane_draw.c",
-    "shared/ui/plane/plane_edit.c",
-    "shared/ui/plane/plane_focus.c",
-    "shared/ui/plane/plane_guide.c",
-    "shared/ui/plane/plane_pages.c",
-    "shared/ui/plane/plane_parts.c",
-    "shared/ui/plane/plane_pop.c",
-    "shared/ui/plane/plane_screen.c",
-    "shared/ui/plane/plane_text.c",
-    "shared/ui/plane/plane_touch.c",
-    "shared/plane/plane.c",
-    "shared/plane/plane_batch.c",
-    "shared/plane/plane_batch_file.c",
-    "shared/plane/plane_file.c",
-    "shared/plane/plane_store.c",
-    "shared/ui/srv_log.c",
-    "shared/ui/wireless_srv.c",
-    "shared/ui/srv_pair.c",
-    "shared/ui/srv_bond.c",
-    "shared/ui/srv_accept.c",
+    *_module("shared/plane"),
     "shared/safety/bench_pair.c",
     # servo_node_link.c holds a node ARM to the touch-loss rule.
     "shared/safety/touch_loss.c",
     # servo_screen.c posts the RECEIVER screen's ARM and its cancellation.
     "shared/safety/rx_cancel.c",
-    "shared/ui/motor_balance.c",
-    "shared/ui/mbal_guide.c",
-    # The label printer: SETUP > WIRELESS > PRINTER, and the requests and
-    # the view the screens share with the blec task's controller.
-    "shared/ui/wireless_printer.c",
-    "shared/ui/wireless_printer_drv.c",
-    "shared/ui/print_req.c",
-    # The printer files' index as the Driver row reads it, and the match
-    # lines' score it orders the list by.
-    "shared/ui/prn_index.c",
     "protocols/prnengine/prn_match.c",
     "protocols/rcnode/rcnode.c",
     "protocols/rcnode/rcnode_adv.c",
@@ -418,31 +177,7 @@ SOURCES = [
     "shared/vibe/vibe_solve.c",
     "shared/vibe/vibe_three.c",
     "shared/scanner/scanner_codes.c",
-    # FILES, and the file manager's core it starts its jobs and keeps its
-    # panes with (shared/files), the logger's open-file rule with it.
-    "shared/ui/files_screen.c",
-    "shared/ui/layout_screen.c",
-    "shared/ui/layout_wall.c",
-    "shared/ui/ports_view.c",
-    "shared/ui/files_draw.c",
-    "shared/ui/files_events.c",
-    "shared/ui/files_text.c",
-    # The text viewer FILES hosts, and the text and the highlighter it
-    # shows a file with.
-    "shared/ui/text_view.c",
-    "shared/ui/text_view_draw.c",
-    "shared/ui/text_view_keys.c",
-    "shared/files/text_buf.c",
-    "shared/files/text_hl.c",
-    "shared/files/fm_name.c",
-    "shared/files/fm_select.c",
-    "shared/files/fm_rules.c",
-    "shared/files/fm_tree.c",
-    "shared/files/fm_ops.c",
-    "shared/files/fm_req.c",
-    "shared/files/fm_crc.c",
-    "shared/files/png_enc.c",
-    "shared/files/shot_file.c",
+    *_module("shared/files"),
     "shared/clock/wall_clock.c",
     "shared/logfile/log_take.c",
     # The labelled servos' numbering and marks (servo_take.c) and the
@@ -451,58 +186,11 @@ SOURCES = [
     # below.
     "shared/logfile/servo_take.c",
     "shared/logfile/servo_look.c",
-    # The ESC profiles and the stick programmer MOTOR & ESC > PROGRAM's
-    # ESC STICK session lists and runs.
-    "shared/esc/esc_profiles_gen.c",
-    "shared/esc/esc_json.c",
-    "shared/esc/esc_json_lex.c",
-    "shared/esc/esc_registry.c",
-    "shared/esc/esc_stick.c",
-    "shared/esc/esc_stick_rules.c",
-    "shared/esc/esc_det.c",
-    "shared/esc/esc_stick_read.c",
-    "shared/esc/esc_sim.c",
+    *_module("shared/esc"),
     # The board drawing the IOmcu serves: generated data, so the
     # screenshot is the drawing a bench shows.
     "firmware/iomcu/src/board_drawing_rp2350_can.c",
-    "shared/ui/board_drawing.c",
-    "shared/ui/log_viewer_screen.c",
-    "shared/ui/log_viewer_load.c",
-    "shared/ui/log_viewer_draw.c",
-    "shared/ui/log_viewer_events.c",
-    "shared/ui/log_graph.c",
-    "shared/ui/log_graph_xy.c",
-    "shared/ui/log_graph_time.c",
-    "shared/ui/log_graph_draw.c",
-    "shared/ui/log_compare.c",
-    "shared/ui/log_compare_events.c",
-    "shared/ui/log_compare_draw.c",
-    "shared/ui/log_graph_events.c",
-    "shared/ui/log_cursors.c",
-    "shared/ui/graph_key.c",
-    "shared/ui/logs_strip.c",
-    "shared/ui/log_select.c",
-    "shared/ui/log_table.c",
-    "shared/ui/settings_screen.c",
-    "shared/ui/settings_draw.c",
-    "shared/ui/settings_rows.c",
-    "shared/ui/ui_setlist.c",
-    "shared/ui/ui_setlist_draw.c",
-    "shared/ui/ui_setlist_hold.c",
-    "shared/ui/ui_setlist_save.c",
-    "shared/ui/ui_footer.c",
-    "shared/ui/prog5v_box.c",
-    "shared/ui/on_clear.c",
-    "shared/ui/supply_refusal.c",
-    "shared/ui/prog_choice.c",
-    "shared/ui/sensors_pane.c",
-    "shared/ui/sensors_rows.c",
-    "shared/settings/settings.c",
-    "shared/settings/settings_schema.c",
-    "shared/settings/settings_sensors.c",
-    "shared/settings/settings_text.c",
-    "shared/settings/settings_file.c",
-    "shared/settings/settings_backup.c",
+    *_module("shared/settings"),
     "shared/logfile/log_numbers.c",
     "shared/logfile/log_csv.c",
     "shared/logfile/log_reader.c",
@@ -530,32 +218,7 @@ SOURCES = [
     # LOGS' SERVO run, written by the logger itself.
     "shared/bench/log_writer.c",
     "shared/bench/log_node.c",
-    "shared/servo/servo_sim.c",
-    "shared/servo/servo_sweep.c",
-    "shared/servo/servo_move.c",
-    "shared/servo/servo_test.c",
-    "shared/servo/servo_brownout.c",
-    "shared/servo/servo_rudder.c",
-    "shared/servo/servo_str.c",
-    "shared/servo/servo_report.c",
-    "shared/servo/servo_limit.c",
-    "shared/servo/servo_limrun.c",
-    "shared/servo/servo_limrun_prog.c",
-    "shared/servo/servo_limrun_report.c",
-    "shared/servo/servo_gap.c",
-    "shared/servo/servo_angle.c",
-    "shared/servo/servo_rudder_auto.c",
-    "shared/servo/servo_rudder_auto_prog.c",
-    "shared/servo/servo_rudder_auto_report.c",
-    "shared/servo/servo_rudder_auto_verify.c",
-    "shared/servo/servo_rudder_auto_search.c",
-    "shared/servo/servo_ramp.c",
-    "shared/servo/servo_ask.c",
-    "shared/servo/servo_rudder_auto_range.c",
-    "shared/servo/servo_settle.c",
-    "shared/servo/servo_limrun_family.c",
-    "shared/servo/servo_limrun_rows.c",
-    "shared/servo/servo_start_seq.c",
+    *_module("shared/servo"),
     "protocols/sbus/sbus.c",
     "protocols/sumd/sumd.c",
     "protocols/crsf/crsf.c",
@@ -631,38 +294,3 @@ INCLUDES = [
     "protocols/supvan/include",
     "protocols/prnengine/include",
 ]
-
-# The files of shared/ui/CMakeLists.txt that SOURCES leaves out, and why.
-EXCLUDED = {
-    "shared/ui/rio_prog.c":
-        "the node programmers' half, the rio task's; no screen draws it",
-    "shared/ui/rio_pulse.c":
-        "a run's pulse on the node, the rio task's; no screen draws it",
-    "shared/ui/label_bitmap.c":
-        "the printed label's canvas, the blec task's; no screen draws it",
-    "shared/ui/label_layout.c":
-        "the printed label's layout, the blec task's; no screen draws it",
-    "shared/ui/print_ctl.c":
-        "the label printer's central and job, the blec task's; no screen "
-        "draws it",
-    "shared/ui/prn_ble.c":
-        "a printer file's profile and scan match, the blec task's; no "
-        "screen draws it",
-    "shared/ui/print_spec.c":
-        "the label printer's geometry and built-in files, the blec "
-        "task's; no screen draws it",
-    "shared/ui/prn_index_build.c":
-        "the printer files' index filled from the card and the scan's "
-        "match, the logger and blec tasks'; the screens read the copy",
-    "shared/ui/ui_alert_slot.c":
-        "the control task posts to it; no screen calls it",
-    "shared/ui/port_mail.c":
-        "the control task fills it; the screens read port_view.c",
-    "shared/ui/pnode_ctl.c":
-        "the power node's central, the blec task's; WIRELESS reads its view",
-    "shared/ui/pnode_meter.c":
-        "the power node's readings, the blec and control tasks'; no screen",
-    "shared/ui/rio_esc.c":
-        "the ESC programmers' node half, the rio task's; the screens read "
-        "its judgment through esc_wire_node.c",
-}
