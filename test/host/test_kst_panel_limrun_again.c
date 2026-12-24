@@ -37,8 +37,7 @@ static bool lr_under_verdict(const char *text)
  * run passes. */
 TEST_CASE(a_new_run_without_restore_cannot_creep_down)
 {
-    char none[SERVO_ID_SIZE];
-    uint16_t was[2];
+    static const uint16_t k_was[2] = { 150u, 150u };
     lr_fresh(false);
     CHECK(servo_active_set("KST_X10-0000A", SERVO_ACTIVE_SCAN, false));
     lr.sv.cfg.stop_hi_us = 1800u;
@@ -49,7 +48,7 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
         lr.load = servo(KST_F_RIGHT_ANGLE) < 150u;
     }
     lr_ms(2000u);
-    CHECK_EQ(servo_run_put_back(none, was), 0u);
+    CHECK(!servo_run_put_back("KST_X10-0000A", k_was));
     const uint16_t left = servo(KST_F_LEFT_ANGLE);
     const uint16_t right = servo(KST_F_RIGHT_ANGLE);
     CHECK(left < 150u && right < 150u);
@@ -108,7 +107,6 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
     CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
     CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
     /* Whoever keeps that the servo has to be restored learns it here. */
-    static const uint16_t k_was[2] = { 150u, 150u };
     CHECK(!servo_run_put_back("KST_X10-0000A", k_was));
     lr_ms(100u);
     CHECK(servo_run_put_back("KST_X10-0000A", k_was));
