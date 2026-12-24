@@ -487,7 +487,7 @@ Line coverage of the resolver, the groups and the motor simulator, measured by `
 | `resolve.ts` | 241 | 241 | 100.0% |
 | `cond.ts` | 51 | 51 | 100.0% |
 | `groups.ts` | 437 | 437 | 100.0% |
-| `sim.ts` | 120 | 120 | 100.0% |
+| `sim.ts` | 128 | 120 | 100.0% |
 <!-- coverage:end -->
 
 ## Unknown in the data
