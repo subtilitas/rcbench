@@ -434,10 +434,11 @@ TEST_CASE(a_count_that_moved_either_way_makes_a_drive_stale)
         for (unsigned n = 0u; n < 32u; ++n) {
             cmd_t c = cmd_good(k_kinds[k], 9u);
             /* Before the drain, and in it: that one an ARM's alone. */
-            cmd_counts_t *const at = n < 16u ? &c.f.now : &c.after.now;
-            uint32_t *const now[] = { &at->stops, &at->lets_go, &at->resets,
-                                      &at->errors };
+            cmd_counts_t at = n < 16u ? c.f.now : c.after.now;
+            uint32_t *const now[] = { &at.stops, &at.lets_go, &at.resets,
+                                      &at.errors };
             *now[n % 4u] += k_by[(n / 4u) % 4u];
+            *(n < 16u ? &c.f.now : &c.after.now) = at;
             const unsigned held = n < 16u ? DRIVES : ARMS;
             CHECK_EQ(judge(&c), (held & K(k_kinds[k])) != 0u ? CMD_STALE
                                                              : CMD_GO);
