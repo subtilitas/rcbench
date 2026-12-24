@@ -185,8 +185,7 @@ def cppcheck_options() -> list[str]:
 
     Returns:
         One or more options a line; every include/ folder of shared/ and
-        protocols/ is an include path, and so is a module's folder for the
-        C files in its subfolders, which include its private headers.
+        protocols/ is an include path.
     """
     paths = tracked()
     out = list(CPPCHECK_OPTIONS)
@@ -194,10 +193,6 @@ def cppcheck_options() -> list[str]:
         out += sorted({"-I" + path.split("/include/")[0] + "/include"
                        for path in paths
                        if path.startswith(root) and "/include/" in path})
-        out += sorted({"-I" + "/".join(path.split("/")[:2])
-                       for path in paths
-                       if path.startswith(root) and path.endswith(".c")
-                       and path.count("/") > 2 and "/rp2350/" not in path})
     return out + list(CPPCHECK_LAST)
 
 
