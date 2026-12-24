@@ -533,7 +533,9 @@ TEST_CASE(the_offer_ends_with_the_run_it_was_made_for)
         CHECK(supply_own_offer_stands(&o, true));
         switch (how) {
         case 0:
+            /* Collected before anyone asks for the offer. */
             supply_own_ask_off(&o);
+            CHECK(taken().off);
             break;
         case 1:
             (void)supply_own_stop(&o);
@@ -609,7 +611,10 @@ static void event(unsigned op, walk_t *w)
         break;
     case 11:         supply_own_left(&o, by);              break;
     case 12:         supply_own_left(&o, SUPPLY_BY_SERVO); break;
-    case 13:         supply_own_entered(&o, by);           break;
+    case 13:
+        supply_own_entered(&o, by);
+        CHECK(!(w->owed && o.for_good) || o.off_owed);
+        break;
     case 14:         supply_own_off_for_good(&o, by);      break;
     case 15:         supply_own_claim(&o, by);             break;
     case 16:         supply_own_give_up(&o);               break;
@@ -650,7 +655,6 @@ TEST_CASE(the_rules_hold_after_any_order_of_events)
         CHECK(!o.pending.on || w.asked);
         /* An OFF is owed under a hold only. */
         CHECK(!o.off_owed || supply_own_port_held(&o));
-        CHECK(!o.for_good || o.off_owed);
         if (!o.pending.on) {
             w.asked = false;
         }
