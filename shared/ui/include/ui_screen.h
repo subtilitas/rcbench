@@ -20,6 +20,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "band_supply.h"
 #include "gfx.h"
 #include "touch_types.h"
 #include "ui_layout.h"
@@ -539,6 +540,12 @@ typedef struct {
      *        cannot miss a node that drives.
      */
     uint8_t node;
+    /**
+     * @brief The supply outputs as their IOmcus report them, by
+     *        band_supply_id_t: the band's supply chip shows while one is on
+     *        or not known.
+     */
+    band_supply_t supply[BAND_SUPPLY_COUNT];
 } ui_bench_status_t;
 
 /**
@@ -568,6 +575,9 @@ typedef enum {
     /** @brief RX>PWM, while the receiver's channels drive PWM outputs: the
      *         pass-through is LIVE or HOLD (rx_pass_map.h). */
     UI_BAND_CHIP_RXPWM,
+    /** @brief A supply output that is on, with its voltage, or not known:
+     *         left of the arm chip (ui_bench_status_t.supply). */
+    UI_BAND_CHIP_SUPPLY,
     UI_BAND_CHIP_COUNT
 } ui_band_chip_t;
 

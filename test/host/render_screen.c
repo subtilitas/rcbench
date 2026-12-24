@@ -3428,6 +3428,20 @@ static void band_view(const char *view, ui_bench_status_t *st)
         p.state = (uint8_t)LINK_RXP_LIVE;
         rxp_ui_feed(&p);
         chip = UI_BAND_CHIP_RXPWM;
+    } else if (strncmp(view, "band-supply", 11) == 0) {
+        /* The supply's output on at 7.4V; -two with the programming ports'
+         * 5V, -lost with its reads stopped. */
+        st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON, .mv = 7400u, .has_mv = true };
+        if (strcmp(view, "band-supply-lost") == 0) {
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
+        } else if (strcmp(view, "band-supply-two") == 0) {
+            st->supply[BAND_SUPPLY_PROG5V] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
+                .mv = 5000u, .has_mv = true };
+        }
+        chip = UI_BAND_CHIP_SUPPLY;
     } else if (strncmp(view, "band-servo", 10) == 0) {
         /* The active servo's chip and box: a label scanned through the
          * host's way in (scan_flow_line()), set by NEW ID (-new), picked

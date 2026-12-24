@@ -130,6 +130,8 @@ SCREENS = {
     "band-link":  ("band-link.png",  "overview", "dark"),
     # The chip of the receiver's pass-through and its bubble.
     "band-rxpwm": ("band-rxpwm.png", "overview", "dark"),
+    # The supply's output on, on every screen, and its bubble.
+    "band-supply": ("band-supply.png", "overview", "dark"),
     "band-link-refused": ("band-link-refused.png", "overview", "dark"),
     "band-safe":  ("band-safe.png",  "overview", "dark"),
     # SAFE while a programmer holds PROG PORT 2: the amber chip and its box.
@@ -1694,6 +1696,8 @@ FIT_ONLY = {
     "band-safe-move":   (None, "overview", "dark"),
     # The arm chip with the servo node: ARMED MOTOR + NODE, ARMED NODE,
     # CONFIRM ON NODE and NODE LOST, each with its box.
+    "band-supply-two":   (None, "overview", "dark"),
+    "band-supply-lost":  (None, "overview", "dark"),
     "band-node":         (None, "overview", "dark"),
     "band-node-only":    (None, "overview", "dark"),
     "band-node-confirm": (None, "overview", "dark"),

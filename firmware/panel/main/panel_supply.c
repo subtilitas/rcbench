@@ -24,6 +24,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel_ang.h"
+#include "panel_band.h"
 #include "panel_ble_sec.h"
 #include "panel_pair.h"
 #include "panel_srv.h"
@@ -644,6 +645,9 @@ static __attribute__((noinline)) bool on_counts(const panel_cmd_t *pc)
 void apply_supply_cmd(const panel_cmd_t *pc)
 {
     const supply_cmd_t *c = &pc->supply;
+    if (c->off || c->module_reset) {
+        panel_band_supply_off();
+    }
     if (c->reset) {
         supply_reset_peaks(&s_supply);
     }
@@ -967,6 +971,7 @@ void supply_pump(void)
         log_follow_runs();
     }
     supply_step(step_s);
+    panel_band_supply_step();
 
     /* Not after a trip or a lost supply in this step: the switch-off wrote
      * the run's last row already, and the run ends at the next edge.  No

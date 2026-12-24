@@ -191,6 +191,9 @@ static const char *chip_label(const ui_bench_status_t *st,
         return (st->servo_id != NULL) ? st->servo_id : "";
     case UI_BAND_CHIP_RXPWM:
         return "RX>PWM";
+    case UI_BAND_CHIP_SUPPLY:
+        band_supply_label(st->supply, BAND_SUPPLY_FULL, TR(ON), buf, n);
+        return buf;
     default:
         return "";
     }
@@ -211,6 +214,7 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
     case UI_BAND_CHIP_SERVO: return st->servo_id != NULL
                                     && st->servo_id[0] != '\0';
     case UI_BAND_CHIP_RXPWM: return rxp_ui_active();
+    case UI_BAND_CHIP_SUPPLY: return band_supply_shown(st->supply);
     default:                 return false;
     }
 }
@@ -232,7 +236,8 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
  * edge, LINK's 16px.  The widest row, a clock of 10 hours or more, ARMED
  * MOTOR, FEHLER 7F, BENCH and LINK in German, is 530px and starts at x
  * 272, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
- * measures every screen's), which ends at x 268.
+ * measures every screen's), which ends at x 268.  The supply chip makes the
+ * row longer than that; chips_layout() has what gives way to it.
  */
 /** @brief A chip's top, from the band's: 8px. */
 #define CHIP_Y     8
@@ -262,7 +267,8 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
 #define CHIP_MIN_X 272
 /** @brief The chips from STOP leftwards; the servo chip last. */
 static const ui_band_chip_t k_order[] = {
-    UI_BAND_CHIP_CLOCK, UI_BAND_CHIP_ARMED, UI_BAND_CHIP_HWSTOP,
+    UI_BAND_CHIP_CLOCK, UI_BAND_CHIP_ARMED, UI_BAND_CHIP_SUPPLY,
+    UI_BAND_CHIP_HWSTOP,
     UI_BAND_CHIP_FAULT, UI_BAND_CHIP_MODE, UI_BAND_CHIP_LINK,
     UI_BAND_CHIP_RXPWM, UI_BAND_CHIP_SERVO,
 };
@@ -272,11 +278,17 @@ typedef struct {
     bool       on[UI_BAND_CHIP_COUNT];  /**< the chips the band shows   */
     gfx_rect_t r[UI_BAND_CHIP_COUNT];   /**< each one's place, panel px */
     bool       servo_short;             /**< the servo chip shows `-XXXXX` */
+    band_supply_form_t supply;          /**< the supply chip's text        */
 } chips_t;
+
+/** @brief What a pass of the layout leaves out, a bit each. @{ */
+#define SKIP_MODE  0x01u  /**< the mode chip */
+#define SKIP_CLOCK 0x02u  /**< the run clock */
+/** @} */
 
 /**
  * @brief The label @p chip shows where the layout @p l placed it: the
- *        servo chip's short form, else chip_label().
+ *        servo chip's short form, the supply chip's form, else chip_label().
  */
 static const char *placed_label(const ui_bench_status_t *st,
                                 const chips_t *l, ui_band_chip_t chip,
@@ -288,28 +300,35 @@ static const char *placed_label(const ui_bench_status_t *st,
         /* The dash and the 5 characters after it. */
         return (len > 6u) ? label + len - 6u : label;
     }
+    if (chip == UI_BAND_CHIP_SUPPLY) {
+        band_supply_label(st->supply, l->supply, TR(ON), buf, n);
+        return buf;
+    }
     return label;
 }
 
 /**
  * @brief One pass of the layout from STOP leftwards.
- * @param st        The bench status.
- * @param l         The layout, filled.
- * @param skip_mode Leave the mode chip out.
+ * @param st   The bench status.
+ * @param l    The layout, filled.
+ * @param skip The chips left out, SKIP_* bits.
+ * @param form The supply chip's text.
  */
 static void chips_pass(const ui_bench_status_t *st, chips_t *l,
-                       bool skip_mode)
+                       unsigned skip, band_supply_form_t form)
 {
     memset(l, 0, sizeof(*l));
+    l->supply = form;
     int right = ui_band_guide_rect().x - CHIP_GAP;
     for (size_t i = 0; i < sizeof(k_order) / sizeof(k_order[0]); ++i) {
         const ui_band_chip_t chip = k_order[i];
         if (!chip_shown(st, chip)
-            || (skip_mode && chip == UI_BAND_CHIP_MODE)) {
+            || ((skip & SKIP_MODE) != 0u && chip == UI_BAND_CHIP_MODE)
+            || ((skip & SKIP_CLOCK) != 0u && chip == UI_BAND_CHIP_CLOCK)) {
             continue;
         }
         char buf[24];
-        const char *label = chip_label(st, chip, buf, sizeof(buf));
+        const char *label = placed_label(st, l, chip, buf, sizeof(buf));
         /* LINK alone carries a dot. */
         int w = CHIP_INSET + gfx_text_width(UI_FONT_BAND, label, 1)
                 + CHIP_PAD_R + (chip == UI_BAND_CHIP_LINK ? CHIP_DOT_W : 0);
@@ -334,6 +353,55 @@ static void chips_pass(const ui_bench_status_t *st, chips_t *l,
 }
 
 /**
+ * @brief Whether a laid out row reaches into the home tag's place.
+ * @param l The layout.
+ * @return true when a chip starts more than CHIP_HIT left of CHIP_MIN_X.
+ */
+static bool chips_past(const chips_t *l)
+{
+    for (int c = UI_BAND_CHIP_NONE + 1; c < UI_BAND_CHIP_COUNT; ++c) {
+        if (l->on[c] && l->r[c].x < CHIP_MIN_X - CHIP_HIT) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * @brief Lay out a row with the supply chip in it.
+ *
+ * The run clock gives way first, as soon as the row does not hold every
+ * chip whole.  The servo chip's id is shortened next, then RX>PWM and the
+ * servo chip go, then the mode chip, and last the supply chip's own text:
+ * its word ON, then every voltage but the highest.  The arm chip, FAULT or
+ * HWSTOP, LINK and the supply's voltage always stand.
+ * @param st The bench status.
+ * @param l  The layout, filled.
+ */
+static void supply_layout(const ui_bench_status_t *st, chips_t *l)
+{
+    chips_pass(st, l, 0u, BAND_SUPPLY_FULL);
+    if (!chips_past(l) && !l->servo_short
+        && l->on[UI_BAND_CHIP_RXPWM] == chip_shown(st, UI_BAND_CHIP_RXPWM)) {
+        return;
+    }
+    chips_pass(st, l, SKIP_CLOCK, BAND_SUPPLY_FULL);
+    if (!chips_past(l)
+        && l->on[UI_BAND_CHIP_SERVO] == chip_shown(st, UI_BAND_CHIP_SERVO)) {
+        return;
+    }
+    chips_t without;
+    chips_pass(st, &without, SKIP_CLOCK | SKIP_MODE, BAND_SUPPLY_FULL);
+    if (chips_past(l) || without.on[UI_BAND_CHIP_SERVO]) {
+        *l = without;
+    }
+    for (int f = (int)BAND_SUPPLY_SHORT;
+         f < (int)BAND_SUPPLY_FORMS && chips_past(l); ++f) {
+        chips_pass(st, l, SKIP_CLOCK | SKIP_MODE, (band_supply_form_t)f);
+    }
+}
+
+/**
  * @brief Lay out the chips @p st shows, from STOP leftwards.
  *
  * Where the servo chip does not fit even in its short form, the mode chip
@@ -342,25 +410,25 @@ static void chips_pass(const ui_bench_status_t *st, chips_t *l,
  * 10 hours or more, ARMED SERVO, FEHLER and LINK in German, the servo chip
  * is left out.  A row whose arm chip names the servo node (`ARMED MOTOR +
  * NODE`) and would start left of the home tag's 2px drops the mode chip
- * too.
+ * too.  A row with the supply chip follows supply_layout().
  * @param st The bench status.
  * @param l The layout, filled.
  */
 static void chips_layout(const ui_bench_status_t *st, chips_t *l)
 {
-    chips_pass(st, l, false);
+    if (chip_shown(st, UI_BAND_CHIP_SUPPLY)) {
+        supply_layout(st, l);
+        return;
+    }
+    chips_pass(st, l, 0u, BAND_SUPPLY_FULL);
     /* A row the servo node's words widen past CHIP_MIN_X drops the mode
      * chip as well. */
-    bool past = false;
-    for (int c = UI_BAND_CHIP_NONE + 1;
-         st->node != UI_NODE_NONE && c < UI_BAND_CHIP_COUNT; ++c) {
-        past = past || (l->on[c] && l->r[c].x < CHIP_MIN_X - CHIP_HIT);
-    }
+    const bool past = st->node != UI_NODE_NONE && chips_past(l);
     if (((chip_shown(st, UI_BAND_CHIP_SERVO) && !l->on[UI_BAND_CHIP_SERVO])
          || past)
         && l->on[UI_BAND_CHIP_MODE]) {
         chips_t without;
-        chips_pass(st, &without, true);
+        chips_pass(st, &without, SKIP_MODE, BAND_SUPPLY_FULL);
         if (past || without.on[UI_BAND_CHIP_SERVO]) {
             *l = without;
         }
@@ -638,6 +706,12 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
         ids[n++] = TX_BH_RXPWM;
         ids[n++] = TX_BH_RXPWM_OFF;
         break;
+    case UI_BAND_CHIP_SUPPLY:
+        if (band_supply_unknown(st->supply)) {
+            ids[n++] = TX_BH_SUPPLY_LOST;
+        }
+        ids[n++] = TX_BH_SUPPLY;
+        break;
     case UI_BAND_CHIP_SERVO:
         ids[n++] = (st->servo_from == (uint8_t)SERVO_ACTIVE_NEW)
                        ? TX_BH_SERVO_NEW
@@ -768,7 +842,7 @@ void ui_band_help_render(gfx_canvas_t *c, const ui_bench_status_t *st,
         return;
     }
     gfx_color_t accent = ui_theme_color(UI_C_ACCENT);
-    if (chip == UI_BAND_CHIP_FAULT
+    if (chip == UI_BAND_CHIP_FAULT || chip == UI_BAND_CHIP_SUPPLY
         || (chip == UI_BAND_CHIP_ARMED && ui_band_safe_drives(st))) {
         accent = ui_theme_color(UI_C_WARN);
     } else if (chip == UI_BAND_CHIP_LINK) {
@@ -822,6 +896,9 @@ static void chip_look(const ui_bench_status_t *st, ui_band_chip_t chip,
         }
         break;
     case UI_BAND_CHIP_FAULT:
+    case UI_BAND_CHIP_SUPPLY:
+        /* An output with power on it, or one that may have: the amber of a
+         * SAFE bench that still drives something. */
         *fill = ui_theme_color(UI_C_WARN);
         *ink  = ui_theme_color(UI_C_TEXT_ON_LIGHT);
         break;
