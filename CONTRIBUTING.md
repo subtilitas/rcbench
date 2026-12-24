@@ -150,6 +150,8 @@ A change fails if:
   `tools/layers.txt` does not name: `tools/check_layers.py --check` names the
   file, the line and what to do
   ([Layers](docs/Building.md#layers));
+- a module's CMake file does not name a module it includes, or names one it
+  includes nothing of: `tools/check_cmake_edges.py --check`;
 - a screen's render changes and the committed images in `docs/img/` were not
   regenerated with `tools/render_ui.py`. Review the new images before
   committing them;
