@@ -752,8 +752,8 @@ legt eine eigene Backup-Datei an.
   DIE FLÄCHE FREI LÄUFT`, `STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN`: LEFT
   ANGLE oder RIGHT ANGLE auf der KST-Seite, LEFT END oder RIGHT END auf der
   HITEC-Seite. Für die Suche nach dem ersten Wert gelten dieselben 25% des Weges vor
-  dem Lauf. Dieser Wert bleibt dann im Servo: Karte und Bericht nennen zuerst, was das
-  Servo jetzt und was es vorher hielt, `LINKS 150>86  RECHTS 150>80`, und `VOR EINEM
+  dem Lauf. Dieser Wert bleibt dann im Servo: Karte und Bericht nennen zuerst die Werte vor
+  dem Lauf und die im Servo, `LINKS 150>86  RECHTS 150>80`, und `VOR EINEM
   NEUEN LAUF IN KST ZURÜCKSPIELEN`.
   RUDDER AUTO hat keine solche Grenze: seine Werte folgen dem am SOLL gemessenen
   Winkel, nicht dem Ende, und ein Ende vor dem SOLL bekommt keinen Wert.

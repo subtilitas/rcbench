@@ -324,8 +324,8 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     const uint32_t b2 = g_drv.dreg[0xB2], b0 = g_drv.dreg[0xB0];
     CHECK(b2 > 3351u && b0 < 13003u);
     char want[96];
-    snprintf(want, sizeof(want), "Servo holds:    LEFT END (0xB2) 4841>%u, "
-             "RIGHT END (0xB0) 4811>%u\n", (unsigned)(8192u - b2),
+    snprintf(want, sizeof(want), "Servo holds:    LEFT END (0xB2) 4841 -> %u, "
+             "RIGHT END (0xB0) 4811 -> %u\n", (unsigned)(8192u - b2),
              (unsigned)(b0 - 8192u));
     CHECK(strstr(hl.report, want) != NULL);
     hl.each_ms = NULL;

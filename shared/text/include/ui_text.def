@@ -16182,11 +16182,11 @@ UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_HELD,
     "%sat %u%% of the travel, under %u%%",
     "%sbei %u%% des Weges, unter %u%%")
 UI_SERVO_TEXT(SERVO_STR_L_R_HELD,
-    "Servo holds:    %s %u>%u, %s %u>%u",
-    "Im Servo:        %s %u>%u, %s %u>%u")
+    "Servo holds:    %s %u -> %u, %s %u -> %u",
+    "Im Servo:        %s %u -> %u, %s %u -> %u")
 UI_SERVO_TEXT(SERVO_STR_L_R_HELD_PULSES,
-    "Servo holds:    PULSE LOWER %u>%uus, PULSE UPPER %u>%uus",
-    "Im Servo:        PULSE LOWER %u>%uus, PULSE UPPER %u>%uus")
+    "Servo holds:    PULSE LOWER %u -> %uus, PULSE UPPER %u -> %uus",
+    "Im Servo:        PULSE LOWER %u -> %uus, PULSE UPPER %u -> %uus")
 UI_SERVO_TEXT(SERVO_STR_L_R_HELD_RESTORE,
     "                RESTORE before a new run",
     "                 vor einem neuen Lauf ZURÜCKSPIELEN")

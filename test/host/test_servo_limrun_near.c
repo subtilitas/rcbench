@@ -433,8 +433,8 @@ TEST_CASE(the_quarter_counts_on_the_travel_before_a_failed_run)
             if (near) {
                 CHECK_EQ(g.run.end_pct[side], 19u);     /* 36% x 80 / 150 */
                 CHECK_EQ(g.write_ops, 0u);
-                CHECK(strstr(g.report, "Servo holds:    LEFT ANGLE 150>150, "
-                                       "RIGHT ANGLE 150>80\n") != NULL);
+                CHECK(strstr(g.report, "Servo holds:    LEFT ANGLE 150 -> "
+                                       "150, RIGHT ANGLE 150 -> 80\n") != NULL);
                 CHECK(strstr(g.report, "ot written") == NULL);
             }
         }
