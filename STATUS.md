@@ -778,7 +778,7 @@ only).
 `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
 `test_plane_screen`, `test_plane_card`, `test_plane_batch`, `test_plane_batch_file`,
 `test_plane_batch_run`, `test_plane_batch_edges`, `test_plane_batch_pages`,
-`test_plane_batch_ways`, `test_plane_batch_guard`,
+`test_plane_batch_ways`, `test_plane_batch_axis`, `test_servo_node_line`, `test_plane_batch_guard`,
 `test_plane_batch_hitec`, `test_plane_batch_fault_rauto`, `test_plane_batch_fault_limit`,
 `test_plane_stop_fingers`); the panel's logger task serves their card
 requests (`panel_plane.c`). `plane.h` holds the 6 types (glider,
@@ -817,8 +817,7 @@ whose name has a German letter is read on the Wi-Fi page and not written there.
 
 `plane_batch.h` is the batch as steps, without a screen, a card or a run: center, look,
 plug in, lay on the side, ready, running, result, end. `shared/ui/plane/plane_batch_*.c`
-ties it to `servo_run.h` and the card, for the bench's PROG PORTs; a batch on a servo node
-is not built. `plane_batch_file.h` writes and reads `batch_NNN.csv`, format 1, at most 6144
+ties it to `servo_run.h` and the card, for the bench's PROG PORTs and a servo node's S1 to S9. `plane_batch_file.h` writes and reads `batch_NNN.csv`, format 1, at most 6144
 bytes. `test_plane_batch_run` works whole batches by the screen's own holds and taps on a
 simulated rbmod carrier with a servo behind each position.
 `test_plane_batch_fault_rauto` and `test_plane_batch_fault_limit` strike each phase of
@@ -829,7 +828,10 @@ the power away over a whole batch and at each card call of a save.
 fault and a meter lost for 100ms to 1000ms between two ports, another card, a result left
 unsaved and a servo plugged in elsewhere after a restart. `test_plane_stop_fingers` stops a
 run through the router while up to 3 other fingers rest and after a release that never came.
-`test_plane_batch_hitec` runs a classic Hitec servo with the WIDE pulses. A batch on the
+`test_plane_batch_axis` turns the angle node, the hinge and the plane any way round
+(`hinge_sim.h`): with the noise of the node a
+run reads the surface's true throw to 2% for a node up to 26° off a hinge of up to 55°, or
+ends before a write, and a run that failed after one names the values left. `test_plane_batch_hitec` runs a classic Hitec servo with the WIDE pulses. A batch on the
 bench hardware is not measured.
 
 A plane on an RSN9 runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
@@ -2689,7 +2691,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1088 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1090 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,

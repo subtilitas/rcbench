@@ -38,6 +38,8 @@ typedef struct {
     uint32_t taken_ms;   /**< when the panel had it; for one not valid,
                               when it was found so */
     bool     gap;        /**< readings before this one were lost */
+    servo_grav_t grav;   /**< the angle node's: gravity in its frame, also
+                              with no angle about the axis read */
 } servo_angle_in_t;
 
 /**

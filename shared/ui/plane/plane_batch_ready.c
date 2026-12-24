@@ -67,14 +67,16 @@ const char *pb_pulse_text(uint8_t pulses, char *buf, size_t n)
     return buf;
 }
 
-/** @brief The axis a position without a direction starts with: the one its
- *         last move showed, else the last one learned on this plane, else the
- *         setting's. */
-static uint8_t axis_guess(const plane_t *p, plane_key_t key)
+bool pb_steep(void)
 {
-    if (pb.axis_known[key]) {
-        return pb.axis[key];
-    }
+    return servo_run_node_tilt() > PLANE_TILT_DEG;
+}
+
+/** @brief The axis a position without a direction starts with: the last one
+ *         learned on this plane, else the setting's.  The first move shows the
+ *         hinge line, and the angle is about that from there on. */
+static uint8_t axis_guess(const plane_t *p)
+{
     uint8_t axis = (uint8_t)settings_get_int(SET_NOD_AXIS);
     for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
         axis = p->pos[k].learned.known ? p->pos[k].learned.axis : axis;
@@ -115,7 +117,7 @@ static bool cfg_rauto(servo_run_cfg_t *c, const plane_t *p, plane_key_t key)
     c->length_mm = (float)g.length_mm;
     c->angle = (servo_run_angle_t){
         .own = true, .src = (uint8_t)SERVO_ANGLE_NODE,
-        .axis = l->known ? l->axis : axis_guess(p, key),
+        .axis = l->known ? l->axis : axis_guess(p),
         .neg = l->known && l->neg,
     };
     c->ask_move = true;
@@ -215,6 +217,7 @@ void pb_cfg_tick(void)
         pb.ran = false;
         pb.set_key = pb.b.key;
         pb.set_kind = (uint8_t)c.kind;
+        pb.set_axis = c.angle.axis;
     }
 }
 
@@ -270,6 +273,13 @@ static void card_row(void)
                                         : TR(SET_SAVED));
 }
 
+/** @brief The words of a surface too steep.  @param r the row */
+static void steep_row(pb_check_t *r)
+{
+    (void)snprintf(r->why, sizeof(r->why), "%s", TR(PB_LAY_LEVEL));
+    (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_STEEP));
+}
+
 /** @brief What servo_run.h says keeps the start back, and its warnings. */
 static void run_rows(void)
 {
@@ -284,7 +294,12 @@ static void run_rows(void)
         pb_check_t *r = pb_check(w[i].part[0] != '\0' ? w[i].part : "RUN",
                               w[i].why, !w[i].warn);
         r->warn = w[i].warn;
-        (void)ready_tag(w[i].why, r->value, sizeof(r->value));
+        if (w[i].why == TR(RA_NODE_STEEP)) {
+            /* SERVO's longer tag cuts the labels of this card. */
+            steep_row(r);
+        } else {
+            (void)ready_tag(w[i].why, r->value, sizeof(r->value));
+        }
     }
 }
 
@@ -352,6 +367,21 @@ static void way_row(void)
     char buf[16];
     (void)snprintf(r->value, sizeof(r->value), "%uus: %s", (unsigned)f.min_us,
                    pb_label(PLANE_C_WAY, l->at_1000us, buf, sizeof(buf)));
+}
+
+/** @brief RUDDER AUTO: the node's face too far off level, unless the run's
+ *         own rows say so of the axis it reads. */
+static void level_row(void)
+{
+    if (!pb_steep()) {
+        return;
+    }
+    for (unsigned i = 0u; i < pb.rows; ++i) {
+        if (strcmp(pb.row[i].why, TR(PB_LAY_LEVEL)) == 0) {
+            return;
+        }
+    }
+    steep_row(pb_check(TR(RDY_ANGLE), NULL, true));
 }
 
 /** @brief TEST past 6.0V: the voltage and who takes it. */
@@ -437,7 +467,11 @@ void pb_rows_tick(void)
     }
     if (pb.set) {
         run_rows();
-        if (!center && pb.st.angle) {
+        const uint8_t rows = pb.rows;
+        if (!center && pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
+            level_row();
+        }
+        if (!center && pb.st.angle && pb.rows == rows) {
             pb_check_t *r = pb_check(TR(RDY_ANGLE), NULL, false);
             (void)snprintf(r->value, sizeof(r->value), "%.1f°",
                            (double)pb.st.angle_deg);

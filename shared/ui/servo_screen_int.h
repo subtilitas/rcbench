@@ -33,7 +33,9 @@
 #include "servo_angle.h"
 #include "servo_limrun.h"
 #include "servo_limrun_base.h"
+#include "servo_node_line.h"
 #include "servo_rudder_int.h"
+#include "servo_run.h"
 #include "servo_screen.h"
 #include "servo_rudder_auto_int.h"
 #include "servo_ready_int.h"
@@ -786,9 +788,8 @@ typedef struct {
     uint8_t   nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
     bool      nod_neg;       /**< its SIGN negative                     */
     uint32_t  nod_zero_gen;  /**< its zero generation (set_node_zero)   */
-    bool      nod_axes;      /**< nod_deg holds the node's axes */
-    float     nod_deg[2];    /**< its angle about X and Y before NODE SIGN, °
-                                  (servo_screen_set_node_axes()) */
+    servo_node_line_t nod_line; /**< its gravity, and the hinge line a run
+                                     measures about (servo_node_line.h)   */
     uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
     int       test_note;     /**< servo_str_t the engine refused a START
                                   with, 0 none; test_why() is live      */
@@ -1742,6 +1743,16 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
  *         run's 25% while its RESTORE is open (servo_limrun_base.h).
  *  @param e how it ended */
 void lim_seam_result(const servo_limrun_base_run_t *e);
+/** @brief The values the last run that read a servo left in it, without its
+ *         pulses.  @param out receives them, on false for none */
+void lim_seam_held(servo_run_held_t *out);
+/** @brief A KST servo's end pulses before and now into @p h.
+ *  @param h       receives them
+ *  @param changed the run changed them
+ *  @param was     NEUTRAL, PULSE LOWER, PULSE UPPER before, 0.1us
+ *  @param now     and now */
+void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],
+                     const uint16_t now[3]);
 /** @brief The run's backup file.
  *  @param fam the family
  *  @return its name, "" for none */
@@ -1933,6 +1944,14 @@ static inline bool enc_on_now(void)
     return enc_wireless()
                ? enc_shown()
                : (settings_get_bool(SET_ENC_EN) && s.enc_held);
+}
+
+/** @brief Gravity in the angle node's frame for a run's first move: the mean
+ *         of this rest's last readings.  @return none from another source */
+static inline servo_grav_t svs_grav_now(void)
+{
+    return enc_src() == SERVO_ANGLE_NODE && enc_wireless() && s.link_up
+               ? servo_line_mean(&s.nod_line) : (servo_grav_t){ 0 };
 }
 
 /**

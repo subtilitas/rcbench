@@ -41,11 +41,11 @@
  *
  * Level: 3, The bench's model, sensors, safety and card files; the small screens.
  *
- * Entry points: \ref shared/bench/include/bench_state.h "bench_state.h", \ref shared/bench/include/prog_link.h "prog_link.h", \ref shared/bench/include/endpoints_link.h "endpoints_link.h", \ref shared/bench/include/esc_card.h "esc_card.h", \ref shared/bench/include/esc_link.h "esc_link.h", \ref shared/bench/include/esc_prog.h "esc_prog.h", \ref shared/bench/include/hitec_link.h "hitec_link.h", \ref shared/bench/include/hitec_move.h "hitec_move.h" and 40 more headers.
+ * Entry points: \ref shared/bench/include/bench_state.h "bench_state.h", \ref shared/bench/include/hinge.h "hinge.h", \ref shared/bench/include/prog_link.h "prog_link.h", \ref shared/bench/include/endpoints_link.h "endpoints_link.h", \ref shared/bench/include/esc_card.h "esc_card.h", \ref shared/bench/include/esc_link.h "esc_link.h", \ref shared/bench/include/esc_prog.h "esc_prog.h", \ref shared/bench/include/hitec_link.h "hitec_link.h" and 40 more headers.
  *
  * Uses: \ref protocols/dshot, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/sbus, \ref protocols/witmotion, \ref shared/link, \ref shared/logfile, \ref shared/rxbus.
  *
- * Used by: \ref firmware/iomcu, \ref firmware/node, \ref firmware/panel, \ref shared/outputs, \ref shared/ui.
+ * Used by: \ref firmware/iomcu, \ref firmware/node, \ref firmware/panel, \ref shared/outputs, \ref shared/ui, \ref shared/ui/plane.
  */
 
 /**
@@ -492,7 +492,7 @@
  *
  * Level: 6, The panel's screens; the LA's files.
  *
- * Uses: \ref shared/gfx, \ref shared/logfile, \ref shared/mstime, \ref shared/plane, \ref shared/servo, \ref shared/settings, \ref shared/theme, \ref shared/ui.
+ * Uses: \ref shared/bench, \ref shared/gfx, \ref shared/logfile, \ref shared/mstime, \ref shared/plane, \ref shared/servo, \ref shared/settings, \ref shared/theme, \ref shared/ui.
  *
  * Used by: no other module of this reference.
  */
