@@ -829,11 +829,6 @@ TEST_CASE(planes_open_and_up_goes_back)
         CHECK_EQ(log_viewer_tab(), LOG_TAB_PLANES);
     }
     CHECK(!screen()->back());           /* from the planes out of LOGS */
-    open_row(2);                        /* a file beside the folders */
-    CHECK_STR_EQ(g_fc.opened_in, CARD_PLANES);
-    CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
-    tap(TAB_X(LOG_TAB_USER), TAB_Y);
-    tap(TAB_X(LOG_TAB_PLANES), TAB_Y);
     /* The longest name of a folder. */
     open_row(1);
     CHECK_EQ(strlen(g_fc.dir), 64u);
@@ -846,6 +841,10 @@ TEST_CASE(planes_open_and_up_goes_back)
     /* UP is nothing where no plane is listed. */
     tap(BR_UP.x + 20, BR_UP.y + 20);
     CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
+    /* A file beside the folders opens here. */
+    open_row(2);
+    CHECK_STR_EQ(g_fc.opened_in, CARD_PLANES);
+    CHECK_STR_EQ(log_viewer_open_name(), "notes.csv");
 }
 
 /* OPEN on a batch and on plane.csv goes to the PLANE screen, on a SAFE bench

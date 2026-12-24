@@ -12,6 +12,7 @@
 
 #include "../../shared/ui/plane/plane_sum_int.h"
 
+#include "log_select.h"
 #include "log_viewer_screen.h"
 
 static plane_batch_data_t g_d;
@@ -335,6 +336,74 @@ TEST_CASE(a_run_that_does_not_open)
     bp_down();
 }
 
+/* The card with the runs on it, as LOGS reads it. */
+static char g_in[64], g_from[64], g_opened[64], g_there[48];
+static log_mem_ctx_t g_mem;
+
+static void card_folder(const char *dir, void *ctx)
+{
+    (void)ctx;
+    (void)snprintf(g_in, sizeof(g_in), "%s", dir);
+}
+
+static int card_list(log_viewer_file_t *out, int max_entries,
+                     log_viewer_page_t *page, void *ctx)
+{
+    (void)ctx;
+    log_select_page_t sel;
+    log_select_page_begin(&sel, out, max_entries, page);
+    log_viewer_file_t f = { .size = 14u };
+    (void)snprintf(f.name, sizeof(f.name), "%s", g_there);
+    log_select_page_offer(&sel, &f);
+    (void)log_select_page_end(&sel, page);
+    return 1;
+}
+
+static bool card_open(const char *name, log_source_t *src, void *ctx)
+{
+    static const char k_text[] = "a,b\n1,2\n2,3\n";
+    (void)ctx;
+    (void)snprintf(g_opened, sizeof(g_opened), "%s", name);
+    memcpy(g_from, g_in, sizeof(g_from));
+    log_source_memory(src, &g_mem, k_text, sizeof(k_text) - 1u);
+    return true;
+}
+
+/* OPEN THE RUN: the run's own file in LOGS, and back to the same page. */
+TEST_CASE(a_run_opens_in_logs)
+{
+    static const log_viewer_io_t k_io = { .list = card_list,
+                                          .open = card_open,
+                                          .folder = card_folder };
+    static const log_viewer_io_t k_none = { 0 };
+    to_end(PLANE_RUN_LIMIT_RUN);
+    bp_ms(500u);
+    log_viewer_set_io(&k_io);
+    /* In the servo's own folder, or in the User log folder. */
+    static const char *const k_name[] = { "limit run_003.csv",
+                                          "LIMIT007.CSV" };
+    plane_row_t *r = &plane_ctl_batch()->row[PLANE_K_AILERON_R1];
+    bp_tap(PLANE_C_SUM_ROW, 0);
+    for (int i = 0; i < 2; ++i) {
+        (void)snprintf(r->run, sizeof(r->run), "%s", k_name[i]);
+        (void)snprintf(g_there, sizeof(g_there), "%s", k_name[i]);
+        bp_tap(PLANE_C_OPEN_RUN, PLANE_K_AILERON_R1);
+        CHECK_EQ(ui_router_current(), SCREEN_LOGS);
+        CHECK_STR_EQ(g_opened, k_name[i]);
+        CHECK_EQ(strncmp(g_from, CARD_SERVOS, sizeof(CARD_SERVOS) - 1u) == 0,
+                 i == 0);
+        ui_router_goto(SCREEN_PLANE);
+        bp_ms(300u);
+        CHECK_EQ(pl_v.page, PLANE_PAGE_SUMMARY);
+        CHECK_EQ(ps.file, PB_FILE_READY);
+        CHECK_EQ(ps.view, PS_VIEW_ONE);
+        CHECK_EQ(ps.row, 0u);
+        CHECK_STR_EQ(plane_ctl_look()->row[PLANE_K_AILERON_R1].run, k_name[1]);
+    }
+    log_viewer_set_io(&k_none);
+    bp_down();
+}
+
 int main(void)
 {
     RUN(the_end_opens_on_the_summary);
@@ -344,5 +413,6 @@ int main(void)
     RUN(a_batch_that_does_not_read);
     RUN(logs_open_a_plane_and_a_batch);
     RUN(a_run_that_does_not_open);
+    RUN(a_run_opens_in_logs);
     return test_summary("plane_batch_sum");
 }

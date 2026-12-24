@@ -538,9 +538,16 @@ TEST_CASE(a_hinge_that_turns_too_steep_is_named)
 /* A run that fails after a write: the card names what the servo holds against
  * before and RESTORE, as LIMIT RUN's does, and the next run that passes ends
  * it. */
-TEST_CASE(a_failed_run_names_the_values_it_left)
+/* servo_screen_int.h's: whether the run has read the servo yet.  The header's
+ * short names are this file's own ones. */
+bool lim_seam_found(uint16_t value[2]);
+
+static void failed_from(uint16_t from)
 {
     bp_servo_t *sv = to_ready(0u, 0.0f, 0.0f, 0.0f);
+    if (from != 0u) {
+        held_from(10u, from, from, false);
+    }
     const unsigned writes = g_rig.sim.n_writes;
     bp_go();
     for (int i = 0; i < 12000 && pb_driven(); ++i) {
@@ -576,17 +583,34 @@ TEST_CASE(a_failed_run_names_the_values_it_left)
     CHECK_EQ(r->restore[0], h->was[0]);
     CHECK_EQ(r->restore[1], h->was[1]);
     CHECK(r->restore[0] != 0u);
+    const uint16_t was[2] = { h->was[0], h->was[1] };
+    if (from != 0u) {
+        /* More travel than before the run: they are not back in the servo. */
+        CHECK(h->now[0] >= was[0] && h->now[1] >= was[1]);
+    }
     sv->tilt[0] = 0.0f;
     again();
     bp_go();
-    bp_ms(1500u);
+    uint16_t v[2];
+    bool anew = false;             /* the last run's read is gone */
+    for (int i = 0; i < 5000 && pb_driven()
+                    && !(anew && lim_seam_found(v)); ++i) {
+        anew = anew || !lim_seam_found(v);
+        bp_ms(20u);
+        if (pb.ask) {
+            bp_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
+        }
+    }
+    CHECK(anew && lim_seam_found(v));
     CHECK(pb_stop());
     CHECK(bp_run_out());
+    CHECK(pb.res.read);
     bp_ms(500u);
     CHECK(bp_batch(1u, &d));
     CHECK_EQ(r->state, PLANE_OPEN);
-    CHECK_EQ(r->restore[0], pb_row_now()->restore[0]);
-    CHECK(r->restore[0] != 0u);
+    CHECK_EQ(r->restore[0], was[0]);
+    CHECK_EQ(r->restore[1], was[1]);
+    CHECK(!pb_put_back());
     again();
     (void)run_it();
     CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
@@ -598,6 +622,17 @@ TEST_CASE(a_failed_run_names_the_values_it_left)
     CHECK(!servo_run_held_text(&pb.res.held, SERVO_RUN_HELD_RESTORE, is,
                                sizeof(is)));
     bp_down();
+}
+
+TEST_CASE(a_failed_run_names_the_values_it_left)
+{
+    failed_from(0u);
+}
+
+/* The same where the run gave the servo more travel than it had. */
+TEST_CASE(more_travel_than_before_is_no_restore)
+{
+    failed_from(60u);
 }
 
 /* A surface so far off level that the run's way would take it near upright: the
@@ -656,6 +691,7 @@ int main(void)
     RUN(a_hinge_too_steep_keeps_the_hold_back);
     RUN(a_hinge_that_turns_too_steep_is_named);
     RUN(a_failed_run_names_the_values_it_left);
+    RUN(more_travel_than_before_is_no_restore);
     RUN(a_surface_near_upright_ends_before_a_write);
     RUN(a_node_off_the_line_reads_the_true_throw);
     RUN(no_steep_end_after_a_write);
