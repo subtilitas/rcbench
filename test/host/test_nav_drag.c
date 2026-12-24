@@ -21,7 +21,7 @@
  * - leaving_or_a_touch_loss_ends_a_set_point_drag
  * - a_release_made_for_the_finger_activates_nothing_but_stop
  * - reset_peaks_needs_the_fingers_release_and_disarm_does_not
- * - servo_strip_tabs_carried_into_the_band_do_nothing
+ * - servo_port_button_carried_into_the_band_does_nothing
  *
  * SPDX-License-Identifier: MIT
  */

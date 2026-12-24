@@ -415,7 +415,7 @@ bool hpn_page_node(void);
 /**
  * @brief Fit the open page above its buttons: the lines of the changed
  *        values give way, the last of them counting the rest
- *        (KP_VALUES_MORE), until every other line ends HP_FOOT_GAP above
+ *        (KP_VALUES_MORE), until every other line ends 8px above
  *        the hold button.
  * @return true when the page fits
  */
