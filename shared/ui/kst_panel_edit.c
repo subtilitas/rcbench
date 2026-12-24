@@ -636,14 +636,14 @@ static void restore_ask(kst_prog_from_t from)
     kst_prog_t *p = &k.prog;
     kst_prog_restore_t plan;
 
-    if (kst_prog_restore_plan(p, from, &plan) != KST_PROG_MSG_NONE) {
-        servo_orig_keep_unpick();       /* said why not, and no page opens */
-        return;
-    }
+    bool ok = kst_prog_restore_plan(p, from, &plan) == KST_PROG_MSG_NONE;
     /* The page's hold opens the write gate (kpn_gated()). */
-    if (kst_prog_enable_check(p) != KST_PROG_MSG_NONE) {
-        (void)kst_prog_enable(p, true);     /* says why not */
-        servo_orig_keep_unpick();
+    if (ok && kst_prog_enable_check(p) != KST_PROG_MSG_NONE) {
+        (void)kst_prog_enable(p, true);
+        ok = false;
+    }
+    if (!ok) {
+        servo_orig_keep_unpick();       /* said why not, and no page opens */
     } else if (plan.soft != 0u) {
         kpn_warn_check(&plan);
     } else {

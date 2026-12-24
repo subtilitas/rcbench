@@ -830,6 +830,8 @@ TEST_CASE(a_pass_without_a_write_closes_the_servos_record)
 TEST_CASE(a_pick_ends_with_its_page)
 {
     uint16_t reg[2];
+    const kst_prog_t *const is = M;
+    kst_prog_t *pr = NULL;
     bench();
     label("");
     CHECK(to_a_write(true));
@@ -851,6 +853,15 @@ TEST_CASE(a_pick_ends_with_its_page)
     CHECK(servo_orig_keep_ends(reg));
     page_leave();
     CHECK(!servo_orig_keep_ends(reg));
+    /* A servo of a firmware not known is read only: no page. */
+    page_open();
+    list_open(1u);
+    memcpy(&pr, &is, sizeof(pr));
+    pr->fp_ok = false;                  /* white box */
+    tap(kst_panel_choice_rect(0));
+    CHECK_EQ(kst_panel_editor(), 0);
+    CHECK(!servo_orig_keep_ends(reg));
+    page_leave();
     /* The servo holds the record's values: nothing to write, no page. */
     static const kst_field_id_t k_f[4] = {
         KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER,
