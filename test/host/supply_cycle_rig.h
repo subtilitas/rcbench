@@ -290,6 +290,8 @@ static inline void sup_person_off(sup_off_tally_t *t, void (*run)(uint32_t ms))
     run(6000u);
     ++t->n;
     t->off += was ? 0u : 1u;
+    /* run() goes through sup_set(), which cppcheck does not follow. */
+    /* cppcheck-suppress knownConditionTrueFalse */
     t->again += sup.ons - sup.refused != taken ? 1u : 0u;
     t->on += sup_out_on() ? 1u : 0u;
 }
