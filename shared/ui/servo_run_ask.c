@@ -13,9 +13,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "hinge.h"
+#include "run_info.h"
 #include "servo_id.h"
 #include "servo_limrun.h"
 #include "ui_text.h"
@@ -166,36 +169,44 @@ bool servo_run_answer_move(const float goal_deg[2])
     return servo_run_answer(SERVO_ASK_MOVE, true);
 }
 
-uint8_t servo_run_node_steep(void)
+float servo_run_node_tilt(void)
 {
-    return s.nod_now.steep;
+    const servo_grav_t g = svs_grav_now();
+    if (g.state != (uint8_t)SERVO_GRAV_OK) {
+        return g.state == (uint8_t)SERVO_GRAV_NONE ? -1.0f : 90.0f;
+    }
+    const float up = fabsf(g.g[2]);
+    return acosf(up < 1.0f ? up : 1.0f) * 180.0f / 3.14159265f;
 }
 
-bool servo_run_turn_axis(uint8_t axis)
+bool servo_run_about_line(uint8_t axis, float off_deg)
 {
     const servo_run_cfg_t *c = svs_run_cfg();
+    servo_ask_t *a = &s.ra.run.ask;
+    const servo_grav_t *g = a->seen.grav;
+    float turn[2];
     if (waiting(SERVO_RUN_RAUTO) == NULL || c == NULL || !c->angle.own
         || c->angle.src != (uint8_t)SERVO_ANGLE_NODE || axis > 1u
-        || !settings_lent(SET_NOD_AXIS)
-        || s.ra.run.phase != SERVO_RAUTO_PH_ASK_MOVE) {
+        || s.ra.run.phase != SERVO_RAUTO_PH_ASK_MOVE || s.ra.lined
+        || g[0].state != (uint8_t)SERVO_GRAV_OK
+        || g[1].state != (uint8_t)SERVO_GRAV_OK
+        || !hinge_about(g[0].g, off_deg, &turn[0])
+        || !hinge_about(g[1].g, off_deg, &turn[1])
+        || !servo_line_set(&s.nod_line, off_deg, g[0].g, s.nod_neg)) {
         return false;
     }
-    if (axis == s.nod_axis) {
-        return true;
-    }
-    float zero = 0.0f;
-    if (s.ra.turned
-        || !servo_ask_turn(&s.ra.run.ask, axis, s.nod_neg, &zero)) {
-        return false;
-    }
-    (void)settings_lend_change(SET_NOD_AXIS, (float)axis);
-    s.ra.turned = true;
-    servo_screen_set_node_axis(axis, s.nod_neg);
-    /* The angle on show is the other axis' until its next reading, which
-     * comes with the axis it is of. */
+    s.ra.lined = true;
+    const float deg = hinge_wrap_deg(turn[1] - turn[0]);
+    (void)servo_ask_line(a, s.nod_neg ? -deg : deg);
+    /* The angle on show is the axis' until the next reading. */
     s.enc_valid = false;
     s.ra.still_ms = 0u;
-    rudder_zero_at(zero);
-    (void)enc_name(s.ra.run.cfg.source, sizeof(s.ra.run.cfg.source));
+    rudder_zero_at(0.0f);
+    servo_rauto_cfg_t *r = &s.ra.run.cfg;
+    (void)servo_angle_name(SERVO_ANGLE_NODE, axis, s.nod_neg, r->source,
+                           sizeof(r->source));
+    (void)snprintf(r->line, sizeof(r->line), "%.1f",
+                   (double)(off_deg - 90.0f * (float)axis));
+    run_info_line(r->info, sizeof(r->info), r->source, r->line);
     return true;
 }

@@ -89,17 +89,18 @@ typedef enum {
 /** @brief Why a position has no result, beside the reasons of a run
  *         (servo_run_code_t, under 900).  The numbers are stable. */
 typedef enum {
-    PLANE_WHY_MOVE_SMALL = 901,  /**< the angle node saw no first move   */
+    PLANE_WHY_MOVE_SMALL = 901,  /**< the first move was too small for the
+                                      angle node, or for its hinge line  */
     PLANE_WHY_MOVE_AXIS = 902,   /**< it moved about the other axis      */
     PLANE_WHY_MOVE_WAY = 903,    /**< it moved the other way             */
-    PLANE_WHY_MOVE_TURNED = 904, /**< the first run learned another axis
-                                      than the one it read               */
+    PLANE_WHY_NO_LINE = 904, /**< the run did not take the hinge line
+                                      its first move showed              */
     PLANE_WHY_NO_MOVE = 905,     /**< TEST: a move showed no movement in
                                       the current                        */
     PLANE_WHY_NO_PROG = 906,     /**< the bench cannot program the servo */
-    PLANE_WHY_HINGE_STEEP = 907, /**< the hinge is too steep for the angle
-                                      node: gravity under 0.50g on its
-                                      axis                               */
+    PLANE_WHY_HINGE_STEEP = 907, /**< the surface is too steep for the
+                                      angle node: its hinge over 60°, or
+                                      near upright on the run's way      */
     PLANE_WHY_NODE_ASKEW = 908,  /**< no axis of the node lies along the
                                       hinge                              */
 } plane_why_t;

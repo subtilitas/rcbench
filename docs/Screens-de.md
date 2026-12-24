@@ -5201,6 +5201,7 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc6
 | `meter` | das Messgerät des Stroms: ein INA3221-Kanal, `PDMINI` oder `MODEL` | `ATEST`, `LIMIT`, `RUDDR` |
 | `angle` | die Winkelquelle, `AS5600`, oder die IMU oder das Winkelmodul mit seiner Achse (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, mit einer Winkelquelle |
 | `id` | die ID des gelabelten Servos, bis 23 Zeichen ([Servo](Servo-de.md#gelabelte-servos-ablage)) | die Dateien im Ordner eines gelabelten Servos |
+| `line` | der Winkel gilt um die Scharnierlinie, so viele Grad neben der Achse in `angle`, `-12.3` ([Modelle](Planes-de.md#wie-das-modul-sitzt)) | `RUDDR` aus der Serie eines Modells |
 
 Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als

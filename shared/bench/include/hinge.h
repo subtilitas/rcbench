@@ -139,17 +139,29 @@ float hinge_q(const hinge_t *h, hinge_axis_t axis);
 
 /** @brief The least change of gravity in the board's plane that shows a hinge
  *         line, g: a turn of 0.6° with the surface level, 1.2° with a hinge at
- *         60°.  The noise of a change is 0.00084g rms (0.034° rms a reading at
- *         1g, arithmetic from the datasheet), so at the least change 5 times
- *         it turns the line by 22° (atan(5 x 0.00084 / 0.0105)). */
+ *         60°. */
 #define HINGE_LINE_MIN_G 0.0105f
+
+/** @brief The noise of gravity's direction in one reading, g rms: 0.034° at
+ *         1g (arithmetic from the datasheet, not measured). */
+#define HINGE_NOISE_G 0.00059f
+
+/** @brief Gravity across the hinge line from which there is an angle about it,
+ *         g: a hinge up to 63° over level.  A run starts with one of 60° at
+ *         most, so noise does not take its angle away. */
+#define HINGE_LINE_Q_MIN_G 0.45f
 
 /** @brief The hinge as a turn about it showed it. */
 typedef struct {
-    bool  known;    /**< the turn was large enough (HINGE_LINE_MIN_G)      */
-    float off_deg;  /**< the hinge line in the board's plane from its X axis,
-                         -90° to 90°; 0 along X, 90 along Y                */
-    float up_deg;   /**< the hinge line over level, 0° to 90°              */
+    bool  known;     /**< the turn was large enough (HINGE_LINE_MIN_G)     */
+    float off_deg;   /**< the hinge line in the board's plane from its X axis,
+                          -45° to 135°: 0 along X, 90 along Y              */
+    float err_deg;   /**< that angle's error at 95%, from the noise, °     */
+    float up_deg;    /**< the hinge line over level, 0° to 90°             */
+    float turn_deg;  /**< the turn about it, a right-hand turn positive, ° */
+    float chord_deg; /**< the board turned about it before the turn, from the
+                          nearer of level face up and level face down, 0° to
+                          90°                                              */
 } hinge_line_t;
 
 /**
@@ -167,11 +179,36 @@ bool hinge_gravity(float ang_x, float ang_y, float g[3]);
  * @brief The hinge a surface turned about, from gravity before and after, for
  *        any hinge and any stand of the surface: gravity's part along the
  *        hinge does not change.  The hinge lies in the board's plane.
- * @param from Gravity before, g.
- * @param to   Gravity after, g.
- * @param out  Receives it.
+ * @param from   Gravity before, g.
+ * @param from_n How many independent readings it is the mean of, at least 1.
+ * @param to     Gravity after, g.
+ * @param to_n   Of how many that is.
+ * @param out    Receives it.
  */
-void hinge_line(const float from[3], const float to[3], hinge_line_t *out);
+void hinge_line(const float from[3], unsigned from_n, const float to[3],
+                unsigned to_n, hinge_line_t *out);
+
+/**
+ * @brief The angle about a hinge line in the board's plane: exact for any
+ *        height of the hinge over level, and for a line along X or Y the
+ *        angle about that axis.
+ * @param g       Gravity in the board's frame, g.
+ * @param off_deg The line from the board's X axis, °.
+ * @param deg     Receives it, -180° to 180°.
+ * @return false, and nothing written, with less than HINGE_LINE_Q_MIN_G
+ *         across the line.
+ */
+bool hinge_about(const float g[3], float off_deg, float *deg);
+
+/**
+ * @brief How far a throw read about a line is off at most when the line is
+ *        off by its error: with the hinge raised the error grows with the
+ *        tangent of its height.
+ * @param h         The line.
+ * @param throw_deg The throw, either way from the stand before the turn, °.
+ * @return the error, °.
+ */
+float hinge_line_miss(const hinge_line_t *h, float throw_deg);
 
 /**
  * @brief The mean of a window's samples per axis.

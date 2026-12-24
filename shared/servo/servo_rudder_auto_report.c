@@ -268,6 +268,10 @@ static bool head_lines(const servo_rauto_t *r, cur_t *c)
         snprintf(c->buf, c->n, LS(RA_R_SOURCE), g->source);
         return true;
     }
+    if (g->line[0] != '\0' && here(c)) {
+        snprintf(c->buf, c->n, LS(RA_R_LINE), g->line, g->source);
+        return true;
+    }
     if (here(c)) {
         snprintf(c->buf, c->n, LS(RA_R_METER),
                  g->meter[0] != '\0' ? g->meter : "INA3221");

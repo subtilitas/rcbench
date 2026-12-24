@@ -59,6 +59,16 @@ void run_info_servo(char *out, size_t n, const char *servo, const char *meter,
     (void)log_info_format(&in, out, n);
 }
 
+void run_info_line(char *cell, size_t n, const char *angle, const char *line)
+{
+    log_info_t in;
+    if (log_info_parse(cell, &in)) {
+        put(in.angle, sizeof(in.angle), angle);
+        put(in.line, sizeof(in.line), line);
+        (void)log_info_format(&in, cell, n);
+    }
+}
+
 void run_info_bench(char *out, size_t n, const char *dut, const char *note,
                     const char *id)
 {

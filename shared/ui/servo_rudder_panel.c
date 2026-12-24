@@ -120,10 +120,11 @@ static float src_defl_now(void)
 static uint32_t src_key(void)
 {
     if (enc_src() == SERVO_ANGLE_NODE) {
-        /* A new node zero moves every node angle, as the IMU's does. */
+        /* A new node zero moves every node angle, as the IMU's does; the
+         * angle about a run's hinge line is another one than the axis'. */
         return 0x80000000u + 2u + 2u * (s.nod_axis & 1u)
                + (s.nod_neg ? 1u : 0u)
-               + 16u * (s.nod_zero_gen & 0x07FFFFFFu);
+               + 16u * ((s.nod_zero_gen + s.nod_line.gen) & 0x07FFFFFFu);
     }
     if (enc_src() != SERVO_ANGLE_IMU) {
         return 1u;

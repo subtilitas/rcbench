@@ -17,7 +17,7 @@
  */
 #pragma once
 
-#include "hinge.h"
+#include "hinge_sim.h"
 #include "kst_sim.h"
 #include "kst_fake_card.h"
 
@@ -307,22 +307,20 @@ static inline void run_angle(void)
         run.still = nio_now;
     }
     /* The node lies on its X axis, NODE SIGN not taken yet. */
-    const float axes[2] = { run.turned ? 0.25f * deg : -deg,
-                            run.turned ? -deg : 0.25f * deg };
-    servo_node_axes_t both = { .valid = true,
-                                    .deg = { axes[0], axes[1] },
-                                    .still_ms = { 60000u, 60000u } };
-    both.level = hinge_gravity(axes[0], axes[1], both.g);
-    servo_screen_set_node_axes(&both);
+    float axes[2];
+    (void)hinge_sim(0.0f, -deg, run.turned ? 90.0f : 0.0f, axes);
     const bool y = settings_get_int(SET_NOD_AXIS) == 1;
     const float read = settings_get_int(SET_NOD_SIGN) == 1 ? -axes[y]
                                                            : axes[y];
-    const servo_angle_in_t in = { .valid = true, .deg = run.turned ? read : deg,
+    servo_angle_in_t in = { .valid = true, .deg = run.turned ? read : deg,
                                   .still_ms = (uint16_t)(nio_now - run.still
                                                          > 60000u
                                                      ? 60000u
                                                      : nio_now - run.still),
                                   .taken_ms = nio_now };
+    in.grav.n = 1u;
+    in.grav.state = hinge_gravity(axes[0], axes[1], in.grav.g)
+                        ? SERVO_GRAV_OK : SERVO_GRAV_UPRIGHT;
     servo_test_enc_t e;
     (void)servo_angle_enc(&in, &e);
     servo_screen_encoder(&e);

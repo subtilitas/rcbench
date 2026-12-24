@@ -363,6 +363,9 @@ typedef struct {
     char     output[28];      /**< what it drives: "PROG PORT 1 GPIO 13" */
     char     meter[20];       /**< the INA3221 channel; "" names it INA3221 */
     char     source[12];      /**< servo_angle_name() */
+    char     line[8];         /**< the angle is about this line, "-12.3": °
+                                   from the axis source names; "" about the
+                                   axis itself */
     char     firmware[16];    /**< the bench's version */
     /** @brief The `info` cell of RUDDRnnn.CSV's first row (log_info.h), ""
      *         for an empty one. */
@@ -401,8 +404,8 @@ typedef struct {
                                    IMU, the still time of the axis read */
     uint32_t settle_ms;       /**< the angle source's filter may take this
                                    much longer to settle, ms; 0 none */
-    servo_node_axes_t node;   /**< the angle node's axes; not valid for
-                                   another source */
+    servo_grav_t grav;    /**< gravity in the angle node's frame; none for
+                               another source                          */
 } servo_rauto_in_t;
 
 /** @brief What the run wants done. */

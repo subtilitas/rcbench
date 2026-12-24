@@ -37,6 +37,7 @@ typedef struct {
 static const info_key_t k_keys[] = {
     INFO_KEY(dut), INFO_KEY(note), INFO_KEY(date), INFO_KEY(fw),
     INFO_KEY(servo), INFO_KEY(meter), INFO_KEY(angle), INFO_KEY(id),
+    INFO_KEY(line),
 };
 
 /** @brief The number of keys. */

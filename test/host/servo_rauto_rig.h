@@ -107,8 +107,7 @@ typedef struct {
     bool pulses_lost;
 
     /* the asks (servo_ask.h) */
-    bool     axes;               /* the node's axes: X the angle negated,
-                                    Y a tenth of it                       */
+    bool     axes;               /* the angle node, X along the hinge */
     servo_ident_t ident;         /* what the servo tells of itself        */
     bool     one_family;         /* it answers as answers_as alone        */
     uint8_t  answers_as;
@@ -478,9 +477,11 @@ static inline servo_rauto_in_t rig_in(void)
     in.angle_deg = g.angle;
     in.still_ms = still_ms();
     in.settle_ms = g.settle_ms;
-    in.node.valid = g.axes;
-    in.node.deg[0] = -g.angle;
-    in.node.deg[1] = 0.1f * g.angle;
+    if (g.axes) {
+        const float at = g.angle * 0.01745329f;
+        in.grav = (servo_grav_t){ SERVO_GRAV_OK, 1u,
+                                  { 0.0f, sinf(at), cosf(at) } };
+    }
     return in;
 }
 

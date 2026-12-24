@@ -122,12 +122,22 @@ extern "C" {
 /** @brief A move under this shows no direction, °: the angle source's noise
  *         and a servo's play stay below it. */
 #define PLANE_MOVE_MIN_DEG 1.0f
-/** @brief The hinge line off the node's nearer axis from which the node sits
- *         askew, °.  It reads tan(throw) x cos(27°), a throw of 20° as 18.0°. */
+/** @brief The hinge line off the node's nearer edge from which the node sits
+ *         askew, °: next to 45° it is not sure which edge is meant. */
 #define PLANE_ASKEW_DEG 27.0f
-/** @brief The hinge line over level from which the angle node has no angle, °:
- *         gravity on its axis is under 0.50g (hinge.h). */
+/** @brief The hinge line over level at most, °: gravity across it is 0.50g
+ *         there, and the noise of its angle twice that of a level one. */
 #define PLANE_STEEP_DEG 60.0f
+/** @brief The node off level at most for a run to start, °: the hinge line and
+ *         the surface together (READY). */
+#define PLANE_TILT_DEG 60.0f
+/** @brief Gravity across the node's face at least over the whole way of a run,
+ *         g, 86° off level: nearer to upright its two angles do not tell
+ *         gravity's direction (hinge_gravity()). */
+#define PLANE_FACE_MIN_G 0.07f
+/** @brief A throw is off by the hinge line's error at most by this share of
+ *         it, %, at 95%. */
+#define PLANE_LINE_PCT 1.0f
 
 /** @brief The type of a plane. */
 typedef enum {
@@ -397,7 +407,7 @@ typedef enum {
     PLANE_MOVE_AXIS,       /**< the angle moved about the other axis      */
     PLANE_MOVE_DIRECTION,  /**< the other way: the node is clipped on
                                 turned round, or the servo is reversed    */
-    PLANE_MOVE_STEEP,      /**< an axis is too steep to be measured       */
+    PLANE_MOVE_STEEP,      /**< the surface is too steep to be measured   */
     PLANE_MOVE_ASKEW_NODE, /**< no axis of the node lies along the hinge  */
 } plane_move_t;
 
@@ -721,34 +731,36 @@ bool plane_rauto_targets(const plane_t *p, plane_key_t key, float deg[2]);
 bool plane_learn(uint8_t axis, float raw_deg, bool to_1000us, unsigned went,
                  plane_learned_t *out);
 
-/** @brief plane_move_axis(): the position has no axis yet. */
-#define PLANE_AXIS_NONE 2u
-
-/** @brief A run's first move as the angle node saw it. */
+/** @brief A run's first move as the angle node's gravity shows it
+ *         (hinge_line()). */
 typedef struct {
-    float   raw_deg[2]; /**< the change about X and Y before NODE SIGN, °   */
-    uint8_t steep;      /**< bit 0: X is too steep to be measured, bit 1: Y */
-    bool    line;       /**< the hinge line below is known: the turn was
-                             large enough to show it (hinge_line())         */
-    float   off_deg;    /**< the hinge line off the node's X axis, -90° to
-                             90°                                            */
-    float   up_deg;     /**< the hinge line over level, °                   */
+    float tilt_deg;  /**< the node's face off level, the larger one of before
+                          and after, 0° to 90°                             */
+    bool  line;      /**< the hinge line below is known: the turn was large
+                          enough to show it                                */
+    float off_deg;   /**< the hinge line from the node's X axis, -45° to 135° */
+    float up_deg;    /**< the hinge line over level, °                     */
+    float turn_deg;  /**< the turn about it before NODE SIGN, °            */
+    float chord_deg; /**< the surface off level across the hinge before the
+                          move, °                                          */
+    float reach_deg; /**< the furthest the run may turn it from there, °   */
+    float miss_pct;  /**< a throw read about the line is off by this at most,
+                          % of it, at 95% (hinge_line_miss())              */
 } plane_turn_t;
 
 /**
- * @brief Which of the angle node's axes the surface turned about: the one
- *        nearer to the hinge line.
- * @param t      The move.
- * @param stored The position's own axis, or PLANE_AXIS_NONE.  The other one
- *               may be too steep then; without an own one neither may.
- * @param axis   Receives the axis, 0 X or 1 Y, with PLANE_MOVE_OK.
- * @return PLANE_MOVE_STEEP for an axis or a hinge line too steep;
- *         PLANE_MOVE_SMALL under PLANE_MOVE_MIN_DEG and for a turn too small
- *         to show the line; PLANE_MOVE_ASKEW_NODE from PLANE_ASKEW_DEG off
- *         both axes; else PLANE_MOVE_OK.
+ * @brief Whether a run can measure about the hinge line its first move showed,
+ *        and which of the node's axes lies next to it.  Before any write.
+ * @param t    The move.
+ * @param axis Receives the axis, 0 X or 1 Y, with PLANE_MOVE_OK.
+ * @return PLANE_MOVE_STEEP for a hinge over PLANE_STEEP_DEG and a surface that
+ *         comes nearer to upright than PLANE_FACE_MIN_G over the run's way;
+ *         PLANE_MOVE_SMALL under PLANE_MOVE_MIN_DEG, for a turn too small to
+ *         show the line and for a line not known to PLANE_LINE_PCT;
+ *         PLANE_MOVE_ASKEW_NODE from PLANE_ASKEW_DEG off both axes; else
+ *         PLANE_MOVE_OK.
  */
-plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t stored,
-                             uint8_t *axis);
+plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t *axis);
 
 /**
  * @brief Hold a run's first move against what is stored.  Anything but

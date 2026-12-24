@@ -101,6 +101,27 @@ void run_probe_mark(void)
     s.lim_pulses = true;
 }
 
+bool run_probe_line(float *off_deg)
+{
+    *off_deg = s.nod_line.off_deg;
+    return s.nod_line.on && s.ra.lined;
+}
+
+const char *run_probe_info(void)
+{
+    return s.ra.run.cfg.info;
+}
+
+uint16_t run_probe_still(void)
+{
+    return s.ra.still_ms;
+}
+
+void run_probe_line_taken(void)
+{
+    s.ra.lined = s.ra.run.phase == SERVO_RAUTO_PH_FIRST && s.ra.run.ask.out;
+}
+
 bool run_probe_limit_idle(void)
 {
     return s.lim.state == SERVO_LIMRUN_IDLE;

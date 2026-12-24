@@ -72,6 +72,22 @@ typedef struct {
     uint16_t raw;           /**< RAW ANGLE, 0 to 4095                    */
 } servo_test_enc_sample_t;
 
+/** @brief What a reading of the angle node says of gravity. */
+typedef enum {
+    SERVO_GRAV_NONE = 0, /**< no reading of the node                    */
+    SERVO_GRAV_UPRIGHT,  /**< the node stands within 3° of vertical: its two
+                              angles do not tell the direction          */
+    SERVO_GRAV_OK,       /**< the direction is known                    */
+} servo_grav_state_t;
+
+/** @brief Gravity's direction in the angle node's frame. */
+typedef struct {
+    uint8_t state;       /**< servo_grav_state_t                        */
+    uint8_t n;           /**< of how many independent readings g is the
+                              mean; 1 for one                           */
+    float   g[3];        /**< it, 1g long, the node's ZERO left out     */
+} servo_grav_t;
+
 /** @brief One reading of the output encoder, as the SENSE page has it. */
 typedef struct {
     bool     valid;         /**< the part answers, detects its magnet and
@@ -92,8 +108,9 @@ typedef struct {
     bool     exact;         /**< deg holds the source's own angle, finer
                                  than raw: the IMU's (servo_angle_enc()) */
     float    deg;           /**< that angle from count 0, ° -180 to 180 */
-    uint8_t  axis;          /**< the angle node's axis it is of: 1 X, 2 Y; 0
-                                 not told                               */
+    servo_grav_t grav;      /**< the angle node's: gravity in its frame, also
+                                 in a reading with no angle about the axis
+                                 read; none from another source         */
 } servo_test_enc_t;
 
 /**
@@ -142,7 +159,7 @@ typedef struct {
  *         panel's run description (LOG_INFO_MAX in log_info.h), carried on
  *         the first data row of ATESTnnn.CSV, LIMITnnn.CSV and
  *         RUDDRnnn.CSV. */
-#define SERVO_RUN_INFO_MAX 195u
+#define SERVO_RUN_INFO_MAX 208u
 
 /** @brief The longest line a log row or a report line takes, terminator
  *         included: the CSV's header with the angle source's columns is

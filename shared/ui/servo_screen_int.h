@@ -32,6 +32,7 @@
 #include "prog5v_box.h"
 #include "servo_angle.h"
 #include "servo_limrun.h"
+#include "servo_node_line.h"
 #include "servo_rudder_int.h"
 #include "servo_screen.h"
 #include "servo_rudder_auto_int.h"
@@ -785,8 +786,8 @@ typedef struct {
     uint8_t   nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
     bool      nod_neg;       /**< its SIGN negative                     */
     uint32_t  nod_zero_gen;  /**< its zero generation (set_node_zero)   */
-    servo_node_axes_t nod_now; /**< its two axes now
-                                    (servo_screen_set_node_axes())     */
+    servo_node_line_t nod_line; /**< its gravity, and the hinge line a run
+                                     measures about (servo_node_line.h)   */
     uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
     int       test_note;     /**< servo_str_t the engine refused a START
                                   with, 0 none; test_why() is live      */
@@ -1927,6 +1928,14 @@ static inline bool enc_on_now(void)
     return enc_wireless()
                ? enc_shown()
                : (settings_get_bool(SET_ENC_EN) && s.enc_held);
+}
+
+/** @brief Gravity in the angle node's frame for a run's first move: the mean
+ *         of this rest's last readings.  @return none from another source */
+static inline servo_grav_t svs_grav_now(void)
+{
+    return enc_src() == SERVO_ANGLE_NODE && enc_wireless() && s.link_up
+               ? servo_line_mean(&s.nod_line) : (servo_grav_t){ 0 };
 }
 
 /**

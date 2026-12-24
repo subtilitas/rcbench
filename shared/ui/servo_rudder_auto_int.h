@@ -85,11 +85,11 @@ typedef struct {
     uint32_t  changes;      /**< the meter's change count at the start  */
     uint16_t  still_ms;     /**< the angle's still time, last reading   */
     uint32_t  sig;          /**< rauto_sig() when last looked           */
+    bool      lined;        /**< the run took its hinge line
+                                 (servo_run_about_line())               */
     /* The supply as at the run's first reading (servo_limrun_supply()'s
      * rule). */
     bool      sup_watch;    /**< the first reading was taken            */
-    bool      turned;       /**< the run reads the angle node's other axis
-                                 since its first move                   */
     bool      sup_online;   /**< the supply answered then               */
     bool      sup_out;      /**< its output was on                      */
     float     sup_v,        /**< its voltage set point, V               */

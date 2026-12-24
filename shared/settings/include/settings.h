@@ -500,16 +500,6 @@ bool settings_lendable(setting_id_t id, float value);
 bool settings_lend(setting_id_t id, float value);
 
 /**
- * @brief Another value for a setting that is lent, by its borrower.  The
- *        observer hears the change.
- * @param id    The setting, lent.
- * @param value The value.
- * @return False with nothing changed for a setting that is not lent and a
- *         value that is not lendable.
- */
-bool settings_lend_change(setting_id_t id, float value);
-
-/**
  * @brief Whether @p id reads a lent value.
  * @param id The setting.
  * @return True while it does.

@@ -103,7 +103,7 @@ typedef struct {
     bool neg;                    /* the shunt fitted the other way round  */
 
     /* the asks (servo_ask.h) */
-    bool axes;                   /* the node's axes: X the angle, Y half   */
+    bool axes;                   /* the angle node, X along the hinge */
     bool restless;               /* the angle is never still              */
     servo_ident_t ident;         /* what the servo tells of itself        */
     bool one_family;             /* it answers as answers_as alone        */
@@ -514,9 +514,11 @@ static inline void tick(void)
         in.enc_valid = g.enc;
         in.enc_deg = (g.servo.position_us - (float)CENTER) * 0.09f;
         in.still_ms = g.restless ? 0u : 1000u;
-        in.node.valid = g.axes;
-        in.node.deg[0] = in.enc_deg;
-        in.node.deg[1] = 0.5f * in.enc_deg;
+        if (g.axes) {
+            const float at = in.enc_deg * 0.01745329f;
+            in.grav = (servo_grav_t){ SERVO_GRAV_OK, 1u,
+                                      { 0.0f, sinf(at), cosf(at) } };
+        }
         servo_limrun_step(&g.run, g.now, &in, &d);
         take(&d);
         if (servo_limrun_running(&g.run)) {

@@ -29,7 +29,7 @@ bool servo_angle_enc(const servo_angle_in_t *in, servo_test_enc_t *out)
     }
     out->taken_ms = in->taken_ms;
     out->gap      = in->gap;
-    out->axis     = in->axis;
+    out->grav     = in->grav;
     /* An angle that is not a number is no reading. */
     if (!in->valid || !isfinite(in->deg)) {
         return false;

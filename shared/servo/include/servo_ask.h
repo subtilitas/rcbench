@@ -11,10 +11,10 @@
  * SERVO_ASK_MOVE_PCT of the way to PULSE MAX by the ramp, at most
  * SERVO_ASK_MOVE_US, takes the angle again and waits there, the pulse on
  * and every guard of the run acting.  servo_move_seen_t holds the change of
- * the angle: as the run reads it, and with the angle node as the source the
- * change about both of its axes before NODE SIGN, which plane_learn() and
- * plane_move_check() take (plane.h).  An axis too steep to be measured
- * (hinge.h) at one of the two ends is named: its change is no angle.
+ * the angle, as the run reads it, and with the angle node as the source
+ * gravity before and after, the hinge line the surface turned about
+ * (hinge_line()).  A caller that takes the angle about that line from there on
+ * says so with servo_ask_line().
  *
  * The comparison (cfg.compare).  A run that is to write holds the servo it
  * read against cfg.want and against the maker the label's id names, before
@@ -121,12 +121,8 @@ typedef struct {
     uint16_t from_us;   /**< PULSE CENTER, us                             */
     uint16_t to_us;     /**< the pulse it went to, us, toward 2000us      */
     float    deg;       /**< the change of the run's angle, °             */
-    bool     axes;      /**< raw_deg holds the angle node's axes          */
-    float    raw_deg[2]; /**< the change about X and Y before NODE SIGN, ° */
-    uint8_t  steep;     /**< SERVO_NODE_STEEP_ bits: no angle about it     */
-    bool     level;     /**< g holds gravity before and after             */
-    float    g[2][3];   /**< gravity in the node's frame, for the hinge line
-                             it turned about (hinge_line()), g             */
+    servo_grav_t grav[2]; /**< gravity in the angle node's frame before and
+                               after, for the hinge line it turned about    */
 } servo_move_seen_t;
 
 /** @brief The asks' state in a run. */
@@ -135,7 +131,7 @@ typedef struct {
     uint32_t          from_ms;  /**< since when, ms                       */
     bool              out;      /**< the first move is on its way out     */
     float             deg0;     /**< the angle at PULSE CENTER, °         */
-    servo_node_axes_t at0;      /**< the angle node's axes there          */
+    servo_grav_t      grav0;    /**< gravity there                        */
     servo_move_seen_t seen;     /**< the move                             */
     uint8_t           diff;     /**< SERVO_DIFF_ bits                     */
     servo_ident_t     is;       /**< the servo as first read              */
@@ -156,10 +152,9 @@ uint16_t servo_ask_move_us(uint16_t center_us, uint16_t max_us);
  * @brief The angle at PULSE CENTER, before the move.
  * @param a    The state.
  * @param deg  The run's angle, °.
- * @param node The angle node's axes, not valid for another source.
+ * @param grav Gravity in the angle node's frame; none for another source.
  */
-void servo_ask_center(servo_ask_t *a, float deg,
-                      const servo_node_axes_t *node);
+void servo_ask_center(servo_ask_t *a, float deg, const servo_grav_t *grav);
 
 /**
  * @brief The angle after the move: the change, and the ask waits from here.
@@ -167,26 +162,20 @@ void servo_ask_center(servo_ask_t *a, float deg,
  * @param from_us PULSE CENTER, us.
  * @param to_us   The pulse it went to, us.
  * @param deg     The run's angle, °.
- * @param node    The angle node's axes, as before.
+ * @param grav    Gravity, as before.
  * @param now_ms  Time, ms.
  */
 void servo_ask_moved(servo_ask_t *a, uint16_t from_us, uint16_t to_us,
-                     float deg, const servo_node_axes_t *node,
-                     uint32_t now_ms);
+                     float deg, const servo_grav_t *grav, uint32_t now_ms);
 
 /**
- * @brief The run reads the angle node's other axis from here on: the ask's
- *        change and its angle at PULSE CENTER are those of @p axis, which is
- *        0° there.
- * @param a    The state, the first move's ask waiting.
- * @param axis 0 X, 1 Y.
- * @param neg  NODE SIGN negative.
- * @param zero Receives the node's angle about it at PULSE CENTER with the
- *             sign, °: the run's zero.
- * @return false, and nothing changed, without that ask or without the axes,
- *         and for an axis too steep.
+ * @brief The run reads the angle about the hinge line from here on: the
+ *        change is the turn about it, and PULSE CENTER is 0° there.
+ * @param a   The state, the first move's ask waiting.
+ * @param deg The turn, with NODE SIGN, °.
+ * @return false, and nothing changed, without that ask.
  */
-bool servo_ask_turn(servo_ask_t *a, uint8_t axis, bool neg, float *zero);
+bool servo_ask_line(servo_ask_t *a, float deg);
 
 /**
  * @brief The servo read, before the first write: whether the run waits.

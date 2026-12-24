@@ -332,8 +332,7 @@ static void lim_step(void)
                          && (enc_wireless() || s.enc_held),
             .enc_deg   = enc_deg_now(),
             .still_ms  = s.ra.still_ms,
-            .node      = enc_src() == SERVO_ANGLE_NODE
-                             ? s.nod_now : (servo_node_axes_t){ 0 },
+            .grav      = svs_grav_now(),
         };
         servo_limrun_do_t d;
         servo_limrun_step(&s.lim, test_now(), &in, &d);

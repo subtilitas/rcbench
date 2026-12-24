@@ -71,6 +71,7 @@ static struct {
     float       sag_deg;           /**< the surface under its own weight with
                                         no pulse, °; back in 4s of one   */
     uint32_t    held_ms;           /**< the pulse on for so long, ms     */
+    float       noise_g;           /**< the noise of a reading, g rms    */
 } bp;
 
 /** @brief The servo's horn a microsecond in the surface's degrees: DEG_PER_US
@@ -120,8 +121,10 @@ static inline void bp_node(void)
         const float sag = bp.held_ms < 4000u
                               ? bp.sag_deg * (1.0f - (float)bp.held_ms / 4e3f)
                               : 0.0f;
-        steep = hinge_sim(sv->tilt[0], sv->tilt[1] + bp_raw(bp.node) + sag,
-                          turned, at);
+        float g[3];
+        hinge_sim_g(sv->tilt[0], sv->tilt[1] + bp_raw(bp.node) + sag, turned,
+                    g);
+        steep = hinge_sim_read(g, bp.noise_g, at);
         raw[0] += at[0];
         raw[1] += at[1];
     }
@@ -130,7 +133,7 @@ static inline void bp_node(void)
     const float deg = neg ? -raw[axis == 1] : raw[axis == 1];
     uint16_t still[2];
     for (int k = 0; k < 2; ++k) {
-        if (fabsf(raw[k] - bp.last_deg[k]) > 0.05f) {
+        if (fabsf(raw[k] - bp.last_deg[k]) > 0.5f) {
             bp.last_deg[k] = raw[k];
             bp.still[k] = g_rig.ms;
         }
@@ -148,17 +151,15 @@ static inline void bp_node(void)
     av.bat_known = true;
     av.bat_mv = 4000u;
     wireless_pane_set_ang(&av);
-    servo_node_axes_t axes = {
-        .valid = bp.node_ok, .deg = { raw[0], raw[1] },
-        .still_ms = { still[0], still[1] }, .steep = steep,
-    };
-    axes.level = hinge_gravity(at[0], at[1], axes.g);
-    servo_screen_set_node_axes(&axes);
-    const servo_angle_in_t in = {
+    servo_angle_in_t in = {
         .valid = bp.node_ok && (steep & (1u << axis)) == 0u, .deg = deg,
         .still_ms = still[axis], .taken_ms = g_rig.ms,
-        .axis = (uint8_t)(axis + 1),
     };
+    if (bp.node_ok) {
+        in.grav.n = 1u;
+        in.grav.state = hinge_gravity(at[0], at[1], in.grav.g)
+                            ? SERVO_GRAV_OK : SERVO_GRAV_UPRIGHT;
+    }
     servo_test_enc_t e;
     (void)servo_angle_enc(&in, &e);
     if (settings_get_int(SET_ANGLE_SOURCE) == (int)SERVO_ANGLE_NODE) {

@@ -218,11 +218,11 @@ zurück; Tippen darauf sagt, warum.
 - Ein späterer Lauf vergleicht seine erste Bewegung damit. Hat sich das Ruder
   nicht bewegt, um die andere Achse des Moduls gedreht oder in die andere
   Richtung bewegt, endet der Lauf, bevor etwas geschrieben ist.
-- Der Lauf findet die Achse des Moduls, X oder Y, an der ersten Bewegung und liest
-  ab da diese. Sie wird mit der Antwort gespeichert. NODE AXIS und NODE SIGN in
+- Jeder Lauf findet die Scharnierlinie an der ersten Bewegung und liest ab da den
+  Winkel um sie. Die Achse des Moduls daneben, X oder Y, wird mit der Antwort gespeichert. NODE AXIS und NODE SIGN in
   SETUP bleiben, wie sie sind.
-- Passt die erste Bewegung zu keiner Achse, endet der Lauf, bevor etwas geschrieben
-  ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
+- Zeigt die erste Bewegung keine brauchbare Linie, endet der Lauf, bevor etwas
+  geschrieben ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
   den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
   jeder Ausgang aus.
@@ -264,17 +264,23 @@ den Winkel über die Schwerkraft:
 
 | Was die Karte sagt | Wann | Was zu tun ist |
 | --- | --- | --- |
-| `Das Scharnier ist zu steil` (907) | die Schwerkraft auf einer Achse des Moduls ist unter 0.50g, die Scharnierlinie mehr als 60° schräg. Die Zeile WINKEL zeigt ZU STEIL in Rot; ein Lauf endet | das Modell so legen, dass die Scharnierlinie waagerecht liegt |
+| `Das Ruder steht zu steil` (907) | die Fläche des Moduls steht mehr als 60° schräg: Die Zeile WINKEL zeigt ZU STEIL in Rot. Nach der ersten Bewegung: Die Scharnierlinie steht mehr als 60° schräg, oder der Weg des Laufs würde das Modul bis auf 4° an die Senkrechte drehen. Der Lauf endet, bevor etwas geschrieben ist | das Modell so legen, dass dieses Ruder waagerecht liegt |
 | `Das Winkelmodul sitzt schief` (908) | die Scharnierlinie liegt 27° oder mehr neben jeder Kante des Moduls, gemessen an der ersten Bewegung, egal wie das Modell steht | das Modul drehen, bis eine Kante entlang der Scharnierlinie liegt |
-| `Winkelmodul bewegte sich nicht` (901) | unter 1.0° um beide Achsen; mit der Scharnierlinie 60° schräg unter 1.2° | das Modul ist lose oder auf einem anderen Ruder, oder Servo oder Anlenkung bewegen sich nicht |
+| `Zu wenig Bewegung am Modul` (901) | das Ruder drehte sich unter 1.0° oder zu wenig, um die Scharnierlinie für einen Ausschlag auf 1% zu kennen | sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es |
 
-Ein Modul, das weniger als 27° neben der Scharnierlinie sitzt, läuft und liest den
-Ausschlag zu klein: 20° als 19.9° bei 5° daneben und als 18.3° bei 25° daneben,
-gerechnet für ein waagerechtes Scharnier. Am V-Leitwerk mit der Scharnierlinie auf 45°
-sind es 19.5° bis 20.1° bei 5° daneben und 15.0° bis 16.1° bei 25° daneben. Das Rauschen des Winkels
-dreht die Linie, die eine erste Bewegung zeigt, beim Fünffachen seines Effektivwerts um
-höchstens 22°, gerechnet für die kleinste Bewegung, die zählt. So gilt ein gerades
-Modul nicht als schief.
+Ein Lauf liest den wahren Winkel des Ruders um sein Scharnier. Die erste Bewegung zeigt
+die Scharnierlinie über die Schwerkraft davor und danach. Ab dann gelten die Suche, die
+Ziele, die Prüfungen nach dem Schreiben, der angezeigte Winkel und die Dateien für den
+Winkel um diese Linie. Jeder Lauf findet seine eigene Linie, auch wenn die Richtung
+gespeichert ist. Ein Modul bis 27° neben der Linie und ein Scharnier bis 60° Schräge
+bringen keinen eigenen Fehler. Bericht und CSV nennen die Linie in Grad ab der Achse des
+Moduls, die daneben liegt.
+
+| Was den Winkel begrenzt | Größe |
+| --- | --- |
+| das Rauschen der Linie, bei 95% | unter 1% des Ausschlags, sonst endet der Lauf (901): 20° Ausschlag an einem Scharnier mit 45° brauchen eine erste Bewegung von 0.9°, wenn das Ruder quer zum Scharnier waagerecht steht, und von 1.7°, wenn es dort 10° schräg steht (gerechnet) |
+| die zwei Winkel des Moduls in Schritten von 0.01° | höchstens 0.02°, bis 4° vor der Senkrechten (gerechnet) |
+| das Modul entlang der Scharnierlinie vom Ruder abgehoben | sieht der Lauf nicht: Am V-Leitwerk mit 45° ist ein Ausschlag bis 10% falsch, wenn das Modul 5° absteht, bis 23% bei 10°; an einem waagerechten Scharnier 0.4% und 1.4% (gerechnet). Das Modul muss flach auf dem Ruder liegen |
 
 ### Mehr Servos als Ports
 
@@ -391,13 +397,13 @@ Eine Zahl in der Spalte `reason` ist einer der
 
 | Code | Grund |
 | --- | --- |
-| 901 | das Winkelmodul sah keine erste Bewegung |
+| 901 | die erste Bewegung war zu klein für das Winkelmodul oder seine Scharnierlinie |
 | 902 | die erste Bewegung ging um die andere Achse des Moduls |
 | 903 | die erste Bewegung ging in die andere Richtung |
-| 904 | der erste Lauf konnte nicht auf die Achse wechseln, die die erste Bewegung zeigte |
+| 904 | der Lauf übernahm die Scharnierlinie nicht, die die erste Bewegung zeigte |
 | 905 | AUTOMATISCHER TEST: eine Fahrt zeigte im Strom keine Bewegung |
 | 906 | der Prüfstand kann das Servo nicht programmieren |
-| 907 | das Scharnier ist zu steil für das Winkelmodul |
+| 907 | das Ruder steht zu steil für das Winkelmodul |
 | 908 | das Winkelmodul sitzt schief auf dem Ruder |
 
 ## Speichern

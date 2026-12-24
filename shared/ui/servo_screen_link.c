@@ -319,17 +319,19 @@ void servo_screen_encoder(const servo_test_enc_t *e)
     if (e == NULL) {
         return;
     }
-    /* The panel's sensor task read the angle node's other axis before NODE
-     * AXIS changed: no angle of the one read now. */
-    if (enc_src() == SERVO_ANGLE_NODE && e->axis != 0u
-        && e->axis != s.nod_axis + 1u) {
-        return;
-    }
     /* A reading that was queued before the link went down is not the
      * angle now. */
     const servo_test_enc_t none = { .valid = false, .taken_ms = test_now() };
     if (!s.link_up) {
         e = &none;
+    }
+    servo_test_enc_t about;
+    if (enc_src() == SERVO_ANGLE_NODE) {
+        servo_line_reading(&s.nod_line, e);
+        if (s.nod_line.on) {
+            servo_line_enc(&s.nod_line, e, &about);
+            e = &about;
+        }
     }
     s.enc_valid     = e->valid;
     s.enc_no_magnet = !e->valid && e->no_magnet;
@@ -834,11 +836,6 @@ void servo_screen_set_node_axis(uint8_t axis, bool neg)
 {
     s.nod_axis = axis;
     s.nod_neg  = neg;
-}
-
-void servo_screen_set_node_axes(const servo_node_axes_t *a)
-{
-    s.nod_now = (a != NULL && a->valid) ? *a : (servo_node_axes_t){ 0 };
 }
 
 void servo_screen_set_node_zero(uint32_t gen)

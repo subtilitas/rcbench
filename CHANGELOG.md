@@ -36,9 +36,11 @@ history is in git.
 - SERVO > PLANE > BATCH runs RUDDER AUTO, LIMIT RUN or AUTOMATIC TEST over every servo of a
   saved plane on PROG PORT 1 to 4, one after the other: one 2s hold brings all servos to
   PULSE CENTER, one 2s hold starts each run. The first run of a surface asks which way it
-  moved and finds the angle node's axis, X or Y, by that move; NODE AXIS of SETUP stays as it
-  is. A run ends before a write when the node sits on another surface or turned round, when no
-  axis of it lies along the hinge (908), and when the hinge is steeper than 60° (907)
+  moved. Every run finds the hinge line by its first move and reads the true angle about it, with
+  the angle node up to 27° off the line and a hinge up to 60° from level; NODE AXIS of SETUP
+  stays as it is. A run ends before a write when the node sits on another surface or turned
+  round, when no edge of it lies along the hinge (908), when the surface is too steep (907),
+  and when it turned too little to know the line (901)
   ([Where the node sits](docs/Planes.md#where-the-node-sits)). Positions
   without a port are plugged in on the way, rudders come last with the plane on its side. Results and reasons are on the card after every servo
   (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss

@@ -1540,8 +1540,8 @@ START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb.
 | `MODUL UNKALIBRIERT`: das Flag des Moduls, ein Versatz bis 100mg | rot | gelb | gelb |
 | `MODULAKKU NIEDRIG`: die Zelle des Moduls niedrig | gelb | gelb | gelb |
 
-Das Steil-Flag der anderen Achse zählt nicht; eine Serie lehnt damit ab, solange zu
-einem Ruder keine Achse gespeichert ist ([Modelle](Planes-de.md#wie-das-modul-sitzt)). Ein laufender Lauf behält
+Das Steil-Flag der anderen Achse zählt nicht; eine Serie eines Modells
+liest den Winkel um die Scharnierlinie ([Modelle](Planes-de.md#wie-das-modul-sitzt)). Ein laufender Lauf behält
 seine Zeile, wie er gestartet ist; seine Lücken und Ausfälle beenden ihn,
 wie die Abbruchtabelle sie nennt.
 
@@ -3884,7 +3884,7 @@ nutzt es keine Seite des Panels.
 - RUDER AUTO und LIMIT RUN können nach einer ersten Bewegung fragen, bevor
   etwas geschrieben wird: Der Servo geht von PULS MITTE 20% des Wegs zu PULS
   MAX, höchstens 100us, bleibt dort, und die Änderung des Winkels wird
-  genannt, beim Winkelmodul um beide Achsen. Der Aufrufer antwortet weiter
+  genannt, beim Winkelmodul die Schwerkraft davor und danach, die die Scharnierlinie zeigt. Der Aufrufer antwortet weiter
   oder beenden. Die Frage kommt nur, wenn der Aufrufer sie einschaltet.
 - Ein Lauf, der schreibt, kann den Servo vor dem ersten Schreiben mit einem
   erwarteten vergleichen: Hersteller, Modell, Seriennummer, Endpoints und

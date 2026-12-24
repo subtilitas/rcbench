@@ -29,12 +29,11 @@ uint16_t servo_ask_move_us(uint16_t center_us, uint16_t max_us)
     return (uint16_t)(center_us + us);
 }
 
-void servo_ask_center(servo_ask_t *a, float deg,
-                      const servo_node_axes_t *node)
+void servo_ask_center(servo_ask_t *a, float deg, const servo_grav_t *grav)
 {
-    a->out  = true;
-    a->deg0 = deg;
-    a->at0  = *node;
+    a->out   = true;
+    a->deg0  = deg;
+    a->grav0 = *grav;
 }
 
 /**
@@ -55,37 +54,26 @@ static float turn(float from, float to)
 }
 
 void servo_ask_moved(servo_ask_t *a, uint16_t from_us, uint16_t to_us,
-                     float deg, const servo_node_axes_t *node,
-                     uint32_t now_ms)
+                     float deg, const servo_grav_t *grav, uint32_t now_ms)
 {
     servo_move_seen_t *m = &a->seen;
     m->taken   = true;
     m->from_us = from_us;
     m->to_us   = to_us;
     m->deg     = turn(a->deg0, deg);
-    m->axes    = node->valid && a->at0.valid;
-    if (m->axes) {
-        m->raw_deg[0] = turn(a->at0.deg[0], node->deg[0]);
-        m->raw_deg[1] = turn(a->at0.deg[1], node->deg[1]);
-        m->steep      = a->at0.steep | node->steep;
-        m->level      = a->at0.level && node->level;
-        memcpy(m->g[0], a->at0.g, sizeof(m->g[0]));
-        memcpy(m->g[1], node->g, sizeof(m->g[1]));
-    }
+    m->grav[0] = a->grav0;
+    m->grav[1] = *grav;
     a->kind    = (uint8_t)SERVO_ASK_MOVE;
     a->from_ms = now_ms;
 }
 
-bool servo_ask_turn(servo_ask_t *a, uint8_t axis, bool neg, float *zero)
+bool servo_ask_line(servo_ask_t *a, float deg)
 {
-    servo_move_seen_t *m = &a->seen;
-    if (a->kind != (uint8_t)SERVO_ASK_MOVE || !m->axes || axis > 1u
-        || (m->steep & (SERVO_NODE_STEEP_X << axis)) != 0u) {
+    if (a->kind != (uint8_t)SERVO_ASK_MOVE) {
         return false;
     }
-    *zero   = neg ? -a->at0.deg[axis] : a->at0.deg[axis];
-    a->deg0 = 0.0f;
-    m->deg  = neg ? -m->raw_deg[axis] : m->raw_deg[axis];
+    a->deg0     = 0.0f;
+    a->seen.deg = deg;
     return true;
 }
 

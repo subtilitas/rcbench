@@ -612,25 +612,26 @@ bool servo_run_answer(servo_ask_kind_t kind, bool go_on);
 bool servo_run_answer_move(const float goal_deg[2]);
 
 /**
- * @brief The angle node's axes that have no angle now: gravity on them is
- *        under 0.50g, the hinge along them is steeper than 60° (hinge.h).
- * @return SERVO_NODE_STEEP_ bits; 0 without a reading
+ * @brief How far the angle node's face is off level now: the hinge line and
+ *        the surface together.
+ * @return 0° to 90°, 90° also within 3° of upright; negative without a reading
  */
-uint8_t servo_run_node_steep(void);
+float servo_run_node_tilt(void);
 
 /**
- * @brief RUDDER AUTO reads the angle node's other axis from here on: the
- *        surface turned about it in the first move, whose ask waits.  The
- *        zero is that axis' angle at PULSE CENTER before the move.  Once a
- *        run; NODE AXIS and NODE SIGN of SETUP stay as they are
- *        (settings_lend_change()).
- * @param axis 0 X, 1 Y.
- * @return whether the run reads @p axis: also true for the one it reads
- *         already.  false, and nothing changed, without that ask, for an axis
- *         too steep, for a run with ANGLE SOURCE as set and for a second
- *         change.
+ * @brief RUDDER AUTO reads the angle about a hinge line from here on, its zero
+ *        where the surface stood at PULSE CENTER before the first move, whose
+ *        ask waits.  Search, targets, checks, the angle on show, the CSV and
+ *        the report are of that angle.  Once a run; NODE AXIS and NODE SIGN
+ *        stay as they are, and the axis is read again once the run is over.
+ * @param axis    The node's axis next to the line, 0 X, 1 Y: named in the
+ *                report.
+ * @param off_deg The line from the node's X axis (hinge_line()), °.
+ * @return false, and nothing changed, without that ask, for a run with ANGLE
+ *         SOURCE as set, for a second line, and with too little of gravity
+ *         across the line.
  */
-bool servo_run_turn_axis(uint8_t axis);
+bool servo_run_about_line(uint8_t axis, float off_deg);
 
 /** @brief Touch events were lost: the hold noted counts no more, no CENTER
  *         follows on it, and a run under way ends, its STOP may be the one

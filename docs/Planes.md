@@ -207,10 +207,10 @@ on it says why.
 - A later run compares its first move with that answer. When the surface did not
   move, moved about the other axis of the node, or went the other way, the run
   ends before anything is written.
-- The run finds the node's axis, X or Y, by the first move and reads that one from
-  there on. It is stored with the answer. NODE AXIS and NODE SIGN of
+- Every run finds the hinge line by its first move and reads the angle about it from
+  there on. The node's axis next to it, X or Y, is stored with the answer. NODE AXIS and NODE SIGN of
   SETUP > WIRELESS > ANGLE NODE stay as they are.
-- A run whose first move fits no axis ends before anything is written and says why:
+- A run whose first move shows no usable line ends before anything is written and says why:
   [where the node sits](#where-the-node-sits).
 - When the servo read is not the one of the last batch, or not of the maker its
   label names, the run asks before the first write, with every output off.
@@ -250,16 +250,22 @@ angle by gravity:
 
 | What the card says | When | What to do |
 | --- | --- | --- |
-| `The hinge is too steep` (907) | gravity on an axis of the node is under 0.50g, a hinge line more than 60° from level. The row ANGLE shows TOO STEEP in red; a run ends | lay the plane so that the hinge line is level |
+| `The surface is too steep` (907) | the node's face is more than 60° off level: the row ANGLE shows TOO STEEP in red. After the first move: the hinge line is more than 60° from level, or the run's way would turn the node to within 4° of upright. The run ends before a write | lay the plane so that this surface is level |
 | `The angle node sits askew` (908) | the hinge line is 27° or more off every edge of the node, measured by the first move for any stand of the plane | turn the node until one edge lies along the hinge line |
-| `The angle node did not move` (901) | under 1.0° about both axes; with the hinge line 60° from level under 1.2° | the node loose or on another surface, or a servo or a linkage that does not move |
+| `Too little movement at the node` (901) | the surface turned under 1.0°, or too little to know the hinge line well enough for a throw to 1% | is the node firm on this surface, and does the servo move it |
 
-A node less than 27° off the hinge line runs, and reads a throw short: 20° as
-19.9° at 5° off and as 18.3° at 25° off, calculated for a level hinge. On a V tail with
-its hinge line at 45° it is 19.5° to 20.1° at 5° off and 15.0° to 16.1° at 25° off. The noise
-of the angle turns the line that a first move shows by at most 22° at 5 times its rms
-value, calculated for the smallest move that counts, so a straight node is not taken
-for one askew.
+A run reads the true angle of the surface about its hinge. Its first move shows the
+hinge line by gravity before and after, and from there on the search, the targets, the
+checks after a write, the angle on show and the files are of the angle about that line.
+Every run finds its own line, also with the direction stored. A node up to 27° off the
+line and a hinge up to 60° from level add no error of their own. The report and the CSV
+name the line, in degrees from the node's axis next to it.
+
+| What limits the angle | Size |
+| --- | --- |
+| the noise of the line, at 95% | under 1% of the throw, else the run ends (901): a throw of 20° at a hinge of 45° needs a first move of 0.9° with the surface level across the hinge and of 1.7° with it 10° off (calculated) |
+| the node's two angles in 0.01° steps | 0.02° at most, up to 4° from upright (calculated) |
+| the node raised off the surface along the hinge line | not seen by the run: on a V tail at 45° a throw is up to 10% off with the node raised 5°, up to 23% with 10°; on a level hinge 0.4% and 1.4% (calculated). The node has to lie flat on the surface |
 
 ### More servos than ports
 
@@ -369,13 +375,13 @@ A number in the column `reason` is one of the
 
 | Code | Reason |
 | --- | --- |
-| 901 | the angle node saw no first move |
+| 901 | the first move was too small for the angle node or for its hinge line |
 | 902 | the first move went about the other axis of the node |
 | 903 | the first move went the other way |
-| 904 | the first run could not change to the axis the first move showed |
+| 904 | the run did not take the hinge line the first move showed |
 | 905 | AUTOMATIC TEST: a move showed no movement in the current |
 | 906 | the bench cannot program the servo |
-| 907 | the hinge is too steep for the angle node |
+| 907 | the surface is too steep for the angle node |
 | 908 | the angle node sits askew on the surface |
 
 ## Saving

@@ -440,42 +440,106 @@ TEST_CASE(gravity_comes_back_out_of_the_two_angles)
     }
 }
 
-/* The hinge a turn was about: its way off the X axis and over level, for a
- * wing, a V tail and a fin; a turn too small shows none. */
+/* The hinge a turn was about: its way off the X axis and over level, the turn
+ * itself and the stand before, for a wing, a V tail and near a fin; a turn too
+ * small shows none.  The angle about that line is the surface's own. */
 TEST_CASE(a_turn_shows_its_hinge)
 {
-    for (int up = 0; up <= 80; up += 10) {
+    for (int up = 0; up <= 60; up += 10) {
         for (int off = -85; off <= 90; off += 5) {
             for (int chord = -40; chord <= 40; chord += 20) {
-                float a[2], b[2], g[3], k[3];
+                float g[3], k[3], deg = 0.0f, deg2 = 0.0f;
                 hinge_line_t h;
-                (void)hinge_sim((float)up, (float)chord, (float)off, a);
-                (void)hinge_sim((float)up, (float)chord + 10.0f, (float)off,
-                                b);
-                if (!hinge_gravity(a[0], a[1], g)
-                    || !hinge_gravity(b[0], b[1], k)) {
-                    CHECK(up == 80);
-                    continue;
-                }
-                hinge_line(g, k, &h);
+                hinge_sim_g((float)up, (float)chord, (float)off, g);
+                hinge_sim_g((float)up, (float)chord + 10.0f, (float)off, k);
+                hinge_line(g, 1u, k, 1u, &h);
                 CHECK(h.known);
+                CHECK(h.off_deg >= -45.0f && h.off_deg < 135.0f);
                 /* The node's X axis is off by off, so the hinge by -off. */
-                float d = h.off_deg + (float)off;
-                d = d > 90.0f ? d - 180.0f : d < -90.0f ? d + 180.0f : d;
-                CHECK_NEAR(d, 0.0f, 0.1f);
+                const float d = hinge_wrap_deg(2.0f * (h.off_deg + (float)off))
+                                / 2.0f;
+                CHECK_NEAR(d, 0.0f, 0.05f);
                 CHECK_NEAR(h.up_deg, (float)up, 0.1f);
+                CHECK_NEAR(fabsf(h.turn_deg), 10.0f, 0.01f);
+                CHECK_NEAR(h.chord_deg, fabsf((float)chord), 0.05f);
+                CHECK(hinge_about(g, h.off_deg, &deg));
+                CHECK(hinge_about(k, h.off_deg, &deg2));
+                CHECK_NEAR(deg2 - deg, h.turn_deg, 0.01f);
             }
         }
     }
+    /* Along an axis it is that axis' angle, with its sign. */
+    float g[3], deg = 0.0f;
+    hinge_t axis;
+    hinge_sim_g(20.0f, 33.0f, 12.0f, g);
+    hinge_from_g(g, &axis);
+    CHECK(hinge_about(g, 0.0f, &deg));
+    CHECK_NEAR(deg, axis.ang_x, 0.001f);
+    CHECK(hinge_about(g, 90.0f, &deg));
+    CHECK_NEAR(deg, axis.ang_y, 0.001f);
+    /* No angle about a hinge over 63°. */
+    hinge_sim_g(62.9f, 0.0f, 0.0f, g);
+    CHECK(hinge_about(g, 0.0f, &deg));
+    hinge_sim_g(63.6f, 0.0f, 0.0f, g);
+    deg = 7.0f;
+    CHECK(!hinge_about(g, 0.0f, &deg));
+    CHECK_NEAR(deg, 7.0f, 0.0f);
     hinge_line_t h;
-    const float g[3] = { 0.0f, 0.0f, 1.0f };
+    const float flat[3] = { 0.0f, 0.0f, 1.0f };
     const float little[3] = { 0.0f, 0.0104f, 1.0f };
     const float enough[3] = { 0.0f, 0.0106f, 1.0f };
-    hinge_line(g, little, &h);
+    hinge_line(flat, 1u, little, 1u, &h);
     CHECK(!h.known);
-    hinge_line(g, enough, &h);
+    hinge_line(flat, 1u, enough, 1u, &h);
     CHECK(h.known);
     CHECK_NEAR(h.off_deg, 0.0f, 0.1f);
+}
+
+/* The error told for a line holds: 95% of 2000 noisy first moves show the line
+ * within it, and a throw read about a line that is off by it misses by what
+ * hinge_line_miss() says. */
+TEST_CASE(the_error_told_for_a_line_holds)
+{
+    srand(11);
+    for (int up = 0; up <= 60; up += 15) {
+        for (int chord = -20; chord <= 20; chord += 20) {
+            float g[3], k[3];
+            hinge_line_t h, n;
+            hinge_sim_g((float)up, (float)chord, 7.0f, g);
+            hinge_sim_g((float)up, (float)chord + 3.0f, 7.0f, k);
+            hinge_line(g, 1u, k, 1u, &h);
+            unsigned in = 0u;
+            for (int i = 0; i < 2000; ++i) {
+                float a[2], b[2], p[3], q[3];
+                (void)hinge_sim_read(g, HINGE_NOISE_G, a);
+                (void)hinge_sim_read(k, HINGE_NOISE_G, b);
+                CHECK(hinge_gravity(a[0], a[1], p));
+                CHECK(hinge_gravity(b[0], b[1], q));
+                hinge_line(p, 1u, q, 1u, &n);
+                in += fabsf(n.off_deg - h.off_deg) <= h.err_deg ? 1u : 0u;
+            }
+            if (in < 1860u) {
+                T_FAIL("hinge %d, chord %d: %u of 2000 within %.2f", up, chord,
+                       in, (double)h.err_deg);
+            }
+            hinge_line_t many;
+            hinge_line(g, 9u, k, 9u, &many);
+            CHECK_NEAR(many.err_deg, h.err_deg / 3.0f, 0.1f);
+            float most = 0.0f;
+            for (int way = -1; way <= 1; way += 2) {
+                for (int side = -1; side <= 1; side += 2) {
+                    float e[3], z0 = 0.0f, z1 = 0.0f;
+                    const float off = h.off_deg + (float)side * many.err_deg;
+                    hinge_sim_g((float)up, (float)(chord + way * 20), 7.0f, e);
+                    CHECK(hinge_about(g, off, &z0));
+                    CHECK(hinge_about(e, off, &z1));
+                    const float miss = fabsf(fabsf(z1 - z0) - 20.0f);
+                    most = miss > most ? miss : most;
+                }
+            }
+            CHECK_NEAR(hinge_line_miss(&many, 20.0f), most, 0.01f + 0.1f * most);
+        }
+    }
 }
 
 int main(void)
@@ -490,5 +554,6 @@ int main(void)
     RUN(fifo_bytes_through_calibration_give_the_deflection);
     RUN(gravity_comes_back_out_of_the_two_angles);
     RUN(a_turn_shows_its_hinge);
+    RUN(the_error_told_for_a_line_holds);
     return test_summary("hinge");
 }

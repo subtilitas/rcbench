@@ -64,5 +64,15 @@ void run_probe_mark(void);
  *         the last  @return how many */
 unsigned run_probe_more(const char *id, bool *pd, uint8_t more[2]);
 
+/** @brief The hinge line the run reads the angle about.
+ *  @param off_deg receives it from the node's X axis, °  @return it is set */
+bool run_probe_line(float *off_deg);
+/** @brief The info cell of RUDDER AUTO's CSV.  @return it */
+const char *run_probe_info(void);
+/** @brief The still time RUDDER AUTO has of its angle.  @return ms */
+uint16_t run_probe_still(void);
+/** @brief While the first move is on its way: as if the run had its line
+ *         already, so that it refuses the one the move shows. */
+void run_probe_line_taken(void);
 /** @brief LIMIT RUN's page shows no run that ended.  @return true then */
 bool run_probe_limit_idle(void);

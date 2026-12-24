@@ -861,57 +861,44 @@ TEST_CASE(a_result_names_a_run_of_the_batch)
     CHECK_STR_EQ(plane_pos(&p, k)->run, "");
 }
 
-/* A normal number, by the sum of 12. */
-static float noise(void)
-{
-    float n = -6.0f;
-    for (int i = 0; i < 12; ++i) {
-        n += (float)rand() / (float)RAND_MAX;
-    }
-    return n;
-}
-
-/* The first move of a surface as the driver hands it on; rms is a reading's
- * noise at 1g, °. */
+/* The first move of a surface as the driver hands it on, for throws of 20°
+ * and a reach of 25°; rms is a reading's noise, g, n the readings of a mean. */
 static plane_turn_t turned(float up, float chord, float node, float move,
-                           float rms)
+                           float rms, unsigned n)
 {
-    float a[2][2], g[2][3];
-    plane_turn_t t = { 0 };
+    float g[2][3], sum[2][3] = { { 0.0f } };
+    plane_turn_t t = { .reach_deg = 25.0f };
     for (int i = 0; i < 2; ++i) {
-        const float at = chord + (float)i * move;
-        t.steep |= hinge_sim(up, at, node, a[i]);
-        const float s = sinf(up * 0.0174533f);
-        const float c = cosf(up * 0.0174533f) * sinf(at * 0.0174533f);
-        const float n = node * 0.0174533f;
-        const float gx = s * cosf(n) + c * sinf(n);
-        const float gy = c * cosf(n) - s * sinf(n);
-        /* The noise of an angle grows as its gravity falls. */
-        a[i][0] += rms * noise() / sqrtf(1.0f - gx * gx);
-        a[i][1] += rms * noise() / sqrtf(1.0f - gy * gy);
-        for (int k = 0; k < 2; ++k) {
-            a[i][k] = roundf(a[i][k] * 100.0f) / 100.0f;
+        hinge_sim_g(up, chord + (float)i * move, node, g[i]);
+        for (unsigned k = 0u; k < n; ++k) {
+            float a[2], m[3];
+            (void)hinge_sim_read(g[i], rms, a);
+            if (!hinge_gravity(a[0], a[1], m)) {
+                t.tilt_deg = 90.0f;
+                return t;
+            }
+            for (int j = 0; j < 3; ++j) {
+                sum[i][j] += m[j] / (float)n;
+            }
         }
+        const float tilt = acosf(fabsf(g[i][2])) * 57.29578f;
+        t.tilt_deg = tilt > t.tilt_deg ? tilt : t.tilt_deg;
     }
-    for (int k = 0; k < 2; ++k) {
-        t.raw_deg[k] = hinge_wrap_deg(a[1][k] - a[0][k]);
-    }
-    hinge_line_t h = { 0 };
-    if (hinge_gravity(a[0][0], a[0][1], g[0])
-        && hinge_gravity(a[1][0], a[1][1], g[1])) {
-        hinge_line(g[0], g[1], &h);
-    }
+    hinge_line_t h;
+    hinge_line(sum[0], n, sum[1], n, &h);
     t.line = h.known;
     t.off_deg = h.off_deg;
     t.up_deg = h.up_deg;
+    t.turn_deg = h.turn_deg;
+    t.chord_deg = h.chord_deg;
+    t.miss_pct = 5.0f * hinge_line_miss(&h, 20.0f);
     return t;
 }
 
 /* Every hinge, chord and way round the node can stand in, on a first move of
  * 2° to 12°: a move that is taken is about the axis next to the hinge line and
- * less than 28° off it, with the hinge under 61° whichever way the node sits.
- * The 0.01° steps blur the line within 30° of vertical, by up to 9°.  A node
- * along the hinge of a wing or a V tail is taken. */
+ * less than 28° off it, with the hinge under 61° and the whole way under 87°.
+ * A node along the hinge of a wing or a V tail is taken. */
 TEST_CASE(the_axis_of_a_first_move_is_the_hinges)
 {
     unsigned taken = 0u;
@@ -921,30 +908,32 @@ TEST_CASE(the_axis_of_a_first_move_is_the_hinges)
                 for (int move = 2; move <= 12; move += 5) {
                     const plane_turn_t t = turned((float)up, (float)chord,
                                                   (float)node, (float)move,
-                                                  0.0f);
+                                                  0.0f, 9u);
                     uint8_t axis = 9u;
-                    const plane_move_t m =
-                        plane_move_axis(&t, PLANE_AXIS_NONE, &axis);
+                    const plane_move_t m = plane_move_axis(&t, &axis);
                     const int off = node > 45 ? 90 - node : node;
                     const bool ok = m == PLANE_MOVE_OK;
-                    if (ok && (axis != (node > 45 ? 1u : 0u)
-                               || off > (abs(chord) > 60 ? 36 : 27)
-                               || up > 60)) {
+                    if (ok && (axis != (node > 45 ? 1u : 0u) || off > 27
+                               || up > 60 || abs(chord) > 62)) {
                         T_FAIL("hinge %d, chord %d, node %d, move %d: axis %u",
                                up, chord, node, move, axis);
                     }
                     taken += ok ? 1u : 0u;
-                    if (off <= (up <= 50 ? 24 : 0) && up <= 58
-                        && abs(chord) <= (off == 0 ? 30 : 15) && move > 2
+                    if (off <= 24 && up <= 58 && abs(chord) <= 15 && move > 2
                         && !ok) {
                         T_FAIL("hinge %d, chord %d, node %d: %d", up, chord,
                                node, (int)m);
                     }
-                    if (off >= 30 && up <= 30 && abs(chord) <= 30) {
+                    if (off >= 30 && up <= 58 && abs(chord) <= 30) {
                         CHECK_EQ(m, PLANE_MOVE_ASKEW_NODE);
                     }
-                    if (up >= 62 && abs(chord) <= 30 && move > 2
-                        && m != PLANE_MOVE_STEEP && m != PLANE_MOVE_SMALL) {
+                    if (up >= 62 && m != PLANE_MOVE_STEEP) {
+                        T_FAIL("hinge %d, chord %d, node %d: %d", up, chord,
+                               node, (int)m);
+                    }
+                    /* A level hinge with the surface near upright: not "too
+                     * little movement". */
+                    if (abs(chord) >= 70 && m != PLANE_MOVE_STEEP) {
                         T_FAIL("hinge %d, chord %d, node %d: %d", up, chord,
                                node, (int)m);
                     }
@@ -963,13 +952,13 @@ TEST_CASE(noise_makes_no_askew_node)
 {
     srand(7);
     unsigned taken = 0u, small = 0u;
-    for (int n = 0; n < 200000; ++n) {
+    for (int n = 0; n < 60000; ++n) {
         const float up = (float)(n % 6) * 11.6f;
         const float chord = (float)(n % 7) * 5.0f - 15.0f;
         const float move = 0.8f + (float)(n % 13) * 0.1f;
-        plane_turn_t t = turned(up, chord, 0.0f, move, 0.034f);
+        plane_turn_t t = turned(up, chord, 0.0f, move, HINGE_NOISE_G, 1u);
         uint8_t axis = 9u;
-        plane_move_t m = plane_move_axis(&t, PLANE_AXIS_NONE, &axis);
+        plane_move_t m = plane_move_axis(&t, &axis);
         if (m != PLANE_MOVE_SMALL && !(m == PLANE_MOVE_OK && axis == 0u)) {
             T_FAIL("%d: hinge %.0f, chord %.0f, move %.1f: %d, line %.1f", n,
                    (double)up, (double)chord, (double)move, (int)m,
@@ -977,43 +966,101 @@ TEST_CASE(noise_makes_no_askew_node)
         }
         taken += m == PLANE_MOVE_OK ? 1u : 0u;
         small += m == PLANE_MOVE_SMALL ? 1u : 0u;
-        t = turned(up, chord, 45.0f, move, 0.034f);
-        m = plane_move_axis(&t, PLANE_AXIS_NONE, &axis);
-        if (up < 50.0f && m == PLANE_MOVE_OK && fabsf(chord) < 1.0f
-            && move > 1.5f) {
+        t = turned(up, chord, 45.0f, move, HINGE_NOISE_G, 1u);
+        m = plane_move_axis(&t, &axis);
+        if (m == PLANE_MOVE_OK && move > 1.5f) {
             T_FAIL("%d: askew, move %.1f taken, line %.1f", n, (double)move,
                    (double)t.off_deg);
         }
     }
-    CHECK(taken > 100000u && small > 10000u);
+    CHECK(taken > 15000u && small > 3000u);
 }
 
-TEST_CASE(an_axis_too_steep_is_not_looked_at)
+/* A move that is taken reads a throw of 20° within 2% of the surface's own,
+ * whatever the node's way round, its noise and its 0.01° steps say. */
+TEST_CASE(a_throw_about_the_line_is_the_surfaces)
+{
+    srand(3);
+    unsigned taken = 0u, off2 = 0u;
+    float worst = 0.0f;
+    for (int n = 0; n < 40000; ++n) {
+        const float up = (float)(n % 5) * 14.0f;
+        const float chord = (float)(n % 9) * 5.0f - 20.0f;
+        const float node = (float)(n % 27) * (n % 2 == 0 ? 1.0f : -1.0f);
+        const float move = 1.0f + (float)(n % 8);
+        const plane_turn_t t = turned(up, chord, node, move, HINGE_NOISE_G,
+                                      9u);
+        uint8_t axis = 9u;
+        if (plane_move_axis(&t, &axis) != PLANE_MOVE_OK) {
+            continue;
+        }
+        ++taken;
+        for (int way = -1; way <= 1; way += 2) {
+            float g[2][3], a[2], at[2];
+            hinge_sim_g(up, chord, node, g[0]);
+            hinge_sim_g(up, chord + 20.0f * (float)way, node, g[1]);
+            for (int i = 0; i < 2; ++i) {
+                float m[3];
+                (void)hinge_sim_read(g[i], 0.0f, a);
+                CHECK(hinge_gravity(a[0], a[1], m));
+                CHECK(hinge_about(m, t.off_deg, &at[i]));
+            }
+            const float miss = fabsf(fabsf(at[1] - at[0]) - 20.0f) * 5.0f;
+            worst = miss > worst ? miss : worst;
+            off2 += miss > 1.0f ? 1u : 0u;
+        }
+    }
+    printf("throws: %u taken, worst %.2f%%, %u over 1%%\n", taken,
+           (double)worst, off2);
+    CHECK(taken > 25000u);
+    CHECK(worst <= 2.0f);
+    CHECK(off2 * 20u < taken * 2u);     /* 1% at 95% */
+}
+
+TEST_CASE(what_ends_a_first_move_in_its_order)
 {
     uint8_t axis = 9u;
-    plane_turn_t t = { .raw_deg = { 0.5f, 5.0f }, .steep = 1u, .line = true,
-                       .off_deg = -85.0f, .up_deg = 10.0f };
-    CHECK_EQ(plane_move_axis(&t, PLANE_AXIS_NONE, &axis), PLANE_MOVE_STEEP);
-    CHECK_EQ(plane_move_axis(&t, 0u, &axis), PLANE_MOVE_STEEP);
-    CHECK_EQ(axis, 9u);
-    CHECK_EQ(plane_move_axis(&t, 1u, &axis), PLANE_MOVE_OK);
-    CHECK_EQ(axis, 1u);
-    t.steep = 2u;
-    CHECK_EQ(plane_move_axis(&t, PLANE_AXIS_NONE, &axis), PLANE_MOVE_STEEP);
-    t.steep = 0u;
+    const plane_turn_t ok = { .tilt_deg = 10.0f, .line = true,
+                              .off_deg = 85.0f, .up_deg = 10.0f,
+                              .turn_deg = -5.0f, .chord_deg = 3.0f,
+                              .reach_deg = 50.0f, .miss_pct = 0.9f };
+    plane_turn_t t = ok;
     t.up_deg = 60.5f;
-    CHECK_EQ(plane_move_axis(&t, 1u, &axis), PLANE_MOVE_STEEP);
-    t.up_deg = 10.0f;
-    t.off_deg = -62.9f;
-    CHECK_EQ(plane_move_axis(&t, 1u, &axis), PLANE_MOVE_ASKEW_NODE);
-    t.off_deg = 5.0f;                   /* no move about the nearer one */
-    CHECK_EQ(plane_move_axis(&t, PLANE_AXIS_NONE, &axis), PLANE_MOVE_SMALL);
-    t.off_deg = -85.0f;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_STEEP);
+    t = ok;
+    t.off_deg = 62.9f;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_ASKEW_NODE);
+    t.off_deg = -27.1f;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_ASKEW_NODE);
+    t = ok;
     t.line = false;
-    CHECK_EQ(plane_move_axis(&t, PLANE_AXIS_NONE, &axis), PLANE_MOVE_SMALL);
-    t.line = true;
-    t.raw_deg[1] = NAN;
-    CHECK_EQ(plane_move_axis(&t, PLANE_AXIS_NONE, &axis), PLANE_MOVE_SMALL);
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_SMALL);
+    t.tilt_deg = 60.5f;                 /* near upright no turn shows it */
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_STEEP);
+    t = ok;
+    t.turn_deg = -0.9f;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_SMALL);
+    t.turn_deg = NAN;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_SMALL);
+    t = ok;
+    t.miss_pct = 1.1f;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_SMALL);
+    t.miss_pct = NAN;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_SMALL);
+    /* Too near to upright somewhere on the run's way. */
+    t = ok;
+    t.reach_deg = 88.0f;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_STEEP);
+    t.up_deg = 59.0f;
+    t.reach_deg = 80.0f;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_STEEP);
+    CHECK_EQ(axis, 9u);
+    CHECK_EQ(plane_move_axis(&ok, &axis), PLANE_MOVE_OK);
+    CHECK_EQ(axis, 1u);
+    t = ok;
+    t.off_deg = -20.0f;
+    CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_OK);
+    CHECK_EQ(axis, 0u);
 }
 
 int main(void)
@@ -1042,6 +1089,7 @@ int main(void)
     RUN(a_result_names_a_run_of_the_batch);
     RUN(the_axis_of_a_first_move_is_the_hinges);
     RUN(noise_makes_no_askew_node);
-    RUN(an_axis_too_steep_is_not_looked_at);
+    RUN(a_throw_about_the_line_is_the_surfaces);
+    RUN(what_ends_a_first_move_in_its_order);
     return test_summary("plane");
 }

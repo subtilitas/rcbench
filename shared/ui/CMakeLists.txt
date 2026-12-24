@@ -37,6 +37,7 @@ set(SRCS
     servo_node_target.c
     servo_node_drive.c
     servo_node_link.c
+    servo_node_line.c
     servo_node_ready.c
     servo_node_run.c
     servo_node_prep.c

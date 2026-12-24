@@ -1410,8 +1410,8 @@ without an angle, so its row is amber at most.
 | `NODE NOT CALIBRATED`: the node's flag, an offset of up to 100mg | red | amber | amber |
 | `NODE BATTERY LOW`: the node's cell low | amber | amber | amber |
 
-The steep flag of the other axis does not count; a batch refuses with it while a
-surface has no stored axis ([Planes](Planes.md#where-the-node-sits)). A run under way keeps
+The steep flag of the other axis does not count; a batch of a plane reads the
+angle about the hinge line ([Planes](Planes.md#where-the-node-sits)). A run under way keeps
 its row as it started; its gaps and dropouts end it as the abort table
 names.
 
@@ -3644,7 +3644,7 @@ yet.
 - RUDDER AUTO and LIMIT RUN can ask after a first move, before anything is
   written: the servo goes from PULSE CENTER 20% of the way to PULSE MAX, 100us
   at most, stays there, and the change of the angle is given, with the
-  angle node about both of its axes. The caller answers go on or end. The
+  angle node gravity before and after, which shows the hinge line. The caller answers go on or end. The
   option is off unless the caller sets it.
 - A run that writes can compare the servo with an expected one before its
   first write: maker, model, serial number, end points and pulses. Where they

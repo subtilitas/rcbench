@@ -702,25 +702,34 @@ static bool moved(float deg)
     return deg >= PLANE_MOVE_MIN_DEG || deg <= -PLANE_MOVE_MIN_DEG;
 }
 
-plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t stored,
-                             uint8_t *axis)
+/** @brief Whether the node's face comes too near to upright on the run's way.
+ *  @param t the move, its line known  @return true then */
+static bool upright(const plane_turn_t *t)
 {
-    const uint8_t counts = (stored <= 1u) ? (uint8_t)(1u << stored) : 3u;
-    if ((t->steep & counts) != 0u) {
-        return PLANE_MOVE_STEEP;
+    const float r = 3.14159265f / 180.0f;
+    const float far = t->chord_deg + t->reach_deg;
+    return far >= 90.0f
+           || cosf(t->up_deg * r) * cosf(far * r) < PLANE_FACE_MIN_G;
+}
+
+plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t *axis)
+{
+    if (!t->line) {
+        /* A surface near upright hides the line, however far it turns. */
+        return t->tilt_deg > PLANE_TILT_DEG ? PLANE_MOVE_STEEP
+                                            : PLANE_MOVE_SMALL;
     }
-    if (!t->line || !(moved(t->raw_deg[0]) || moved(t->raw_deg[1]))) {
+    if (!moved(t->turn_deg)) {
         return PLANE_MOVE_SMALL;
     }
-    if (t->up_deg > PLANE_STEEP_DEG) {
+    if (t->up_deg > PLANE_STEEP_DEG || upright(t)) {
         return PLANE_MOVE_STEEP;
     }
-    const float off = fabsf(t->off_deg);
-    const uint8_t near = (off > 45.0f) ? 1u : 0u;
-    if ((near == 1u ? 90.0f - off : off) >= PLANE_ASKEW_DEG) {
+    const uint8_t near = (t->off_deg > 45.0f) ? 1u : 0u;
+    if (fabsf(t->off_deg - 90.0f * (float)near) >= PLANE_ASKEW_DEG) {
         return PLANE_MOVE_ASKEW_NODE;
     }
-    if (!moved(t->raw_deg[near])) {
+    if (!(t->miss_pct <= PLANE_LINE_PCT)) {
         return PLANE_MOVE_SMALL;
     }
     *axis = near;
