@@ -232,7 +232,7 @@ TEST_CASE(the_same_run_without_stated_lengths_uses_the_settings)
 TEST_CASE(a_stated_timing_that_breaks_the_rules_is_refused)
 {
     esc_stick_change_t c[2];
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
 
     /* A 1ms beep: BEEP MIN 0. */
     esc_profile_t *q = (esc_profile_t *)copy_of(FLYDRAGON);
@@ -243,7 +243,7 @@ TEST_CASE(a_stated_timing_that_breaks_the_rules_is_refused)
     esc_stick_bench_t b = bench();
     CHECK(!esc_stick_start(&r.e, r.p, c, n, &r.t, 7600u, 1000u,
                            ESC_STICK_SRC_TAP, &b, &why));
-    CHECK_STR_EQ(why, "BEEP MIN and GAP MIN above 0");
+    CHECK_EQ(why, ESC_STICK_WHY_BEEP_GAP);
     CHECK(!esc_stick_running(&r.e));
 
     /* A group gap of 100ms alone: GROUP GAP 50ms, under the 64ms GAP MIN
@@ -254,7 +254,7 @@ TEST_CASE(a_stated_timing_that_breaks_the_rules_is_refused)
     b = bench();
     CHECK(!esc_stick_start(&r.e, r.p, c, n, &r.t, 7600u, 1000u,
                            ESC_STICK_SRC_TAP, &b, &why));
-    CHECK_STR_EQ(why, "GROUP GAP above GAP MIN");
+    CHECK_EQ(why, ESC_STICK_WHY_GROUP_GAP);
 
     /* Gaps of 200ms and 6000ms: GROUP GAP 3100ms misses the profile's
      * 3000ms select window. */
@@ -265,14 +265,14 @@ TEST_CASE(a_stated_timing_that_breaks_the_rules_is_refused)
     b = bench();
     CHECK(!esc_stick_start(&r.e, r.p, c, n, &r.t, 7600u, 1000u,
                            ESC_STICK_SRC_TAP, &b, &why));
-    CHECK_STR_EQ(why, "GROUP GAP misses the select window");
+    CHECK_EQ(why, ESC_STICK_WHY_SELECT_WINDOW);
 
     /* esc_stick_check() on the derived timing says the same. */
     esc_stick_timing_t t = r.t;
     CHECK(esc_stick_check(r.p, c, n, &t, NULL));
     (void)esc_stick_profile_timing(r.p, &t);
     CHECK(!esc_stick_check(r.p, c, n, &t, &why));
-    CHECK_STR_EQ(why, "GROUP GAP misses the select window");
+    CHECK_EQ(why, ESC_STICK_WHY_SELECT_WINDOW);
 }
 
 int main(void)
