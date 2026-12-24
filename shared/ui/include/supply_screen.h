@@ -20,6 +20,10 @@
  * on both tasks and under the keypad and the question, so OUTPUT OFF is
  * always a tap away.
  *
+ * Who switched the output on, what is still to be sent and which
+ * programming port holds the supply is supply_own.h's; the calls here hand
+ * another screen's word on to it and follow it on the screen.
+ *
  * Owns no hardware and performs no I/O (input/output): it is handed a
  * supply_state_t and touch events, and commands are read back out.
  *
@@ -32,6 +36,7 @@
 
 #include "settings.h"
 #include "supply.h"
+#include "supply_own.h"
 #include "ui_keypad.h"
 #include "ui_screen.h"
 
@@ -39,41 +44,12 @@
 extern "C" {
 #endif
 
-/**
- * The screen whose ON the output is.  Leaving that screen switches the
- * output off (supply_screen_left()); no other screen names a live output,
- * so none is left on behind one that is not shown.
- */
-typedef enum {
-    SUPPLY_BY_NONE = 0,     /* off, or on and asked by nobody here */
-    SUPPLY_BY_SUPPLY,       /* OUTPUT ON on SUPPLY                  */
-    SUPPLY_BY_SERVO,        /* SERVO: OUTPUT ON, a test, the programmer */
-    SUPPLY_BY_STICK,        /* a stick run on ESC STICK             */
-    SUPPLY_BY_RECEIVER,     /* RECEIVER's servo supply box          */
-} supply_by_t;
-
 /** @brief LIVE's views of the readings: the plot or the table. */
 typedef enum {
     SUPPLY_PANE_PLOT = 0,
     SUPPLY_PANE_TABLE,
     SUPPLY_PANE_COUNT
 } supply_pane_t;
-
-/**
- * What the screen asks the application to do since the last poll.  Both an
- * OFF and a RESET PEAKS can be pending at once.  An OFF outranks an ON: one
- * that is pending drops any ON asked after it.
- *
- * The set points are not in it.  They are a level, read with
- * supply_screen_set_v() and supply_screen_set_i(), so an application that
- * loses a command does not lose the voltage the screen shows.
- */
-typedef struct {
-    bool on;           /**< switch the output on                  */
-    bool off;          /**< switch it off                         */
-    bool reset;        /**< start the extremes again              */
-    bool module_reset; /**< restart the PD mini                   */
-} supply_cmd_t;
 
 /**
  * @brief What shows.  A tile opens LIVE.

@@ -104,8 +104,7 @@ static void caps_line(char *out, size_t n)
 /** @brief A tap on RESET PD MINI: the module restarted, its output off. */
 static void modreset_tap(void)
 {
-    s.pending.module_reset = true;
-    s.pending.off          = true;
+    supply_own_ask_module_reset(&s.own);
 }
 
 /** @brief The rows: RESET PD MINI only on a PD mini, not on the model.
@@ -401,10 +400,10 @@ const ui_keypad_t *supply_settings_keypad(void) { return &p.sl.kp; }
 
 sup_pd_lock_t sup_pd_lock(void)
 {
-    if (s.port_held) {
+    if (supply_screen_port_held()) {
         return SUP_PD_LOCK_PORT;
     }
-    if (s.on || s.on_asked || s.pending.on) {
+    if (supply_screen_output_live() || s.own.pending.on) {
         return SUP_PD_LOCK_LIVE;
     }
     return settings_held(SET_PDMINI_EN) ? SUP_PD_LOCK_ARMED : SUP_PD_FREE;
