@@ -1,0 +1,38 @@
+# The version texts of the tree (tools/release.py), split by tabs:
+# kind, files, text, reason.
+#
+# place     The text names the version of the tree: `release.py bump` writes
+#           it, --check fails on another version.  The text is a regular
+#           expression; {V} stands for the version.
+# measured  A figure taken on the version it names.  bump leaves it and lists
+#           it: a person measures the new release and writes both.
+# limit     The text names the last or the first version of a behaviour.  bump
+#           leaves it and lists the ones that name the version left behind.
+# fact      The version stays: a date or an example.
+#
+# A measured row has {V} as well; a limit and a fact hold the literal text.  Files are paths with *, more
+# than one split by a space.  A row that matches no text fails --check.
+place	shared/link/include/rcbench_version.h	^/\*\* @brief "{V}", for anything that prints it	the header's own comment
+place	docs/BenchConsole.md docs/BenchConsole-de.md	`rcbench-iomcu: firmware {V}, protocol	the IOmcu's start line
+place	docs/*.md help/content/*.md	rcbench-dial-(?:merged-)?{V}\.bin	the Dial's image, by the name the release gives it
+place	docs/*.md help/content/*.md	\b0\.23\.18\. Release: {V}\.	the rows of UPDATES that show the panel's release
+place	docs/Screens.md help/content/en/updates.md	; this release has {V}\.	the failed check V05
+place	docs/Screens-de.md help/content/de/updates.md	, dieses Release {V}\.	the failed check V05
+place	docs/Screens*.md	: download of v{V}'s file	the console's download line
+place	docs/Screens*.md	\.bin: {V} \d+ bytes, SHA-256	the console's line of a checked file
+place	docs/Screens.md help/content/en/updates.md	\bPower node updated to {V}\.	the band after a node's update
+place	docs/Screens-de.md help/content/de/updates.md	\bLeistungsmodul auf {V}\b	the band after a node's update
+place	docs/*.md help/content/*.md	&fw={V}(?=[&`\n])	the info column of a CSV
+place	docs/Servo.md docs/Servo-de.md	^Firmware: +rcbench {V}$	the sample reports
+place	docs/Nodes-servo.md docs/Nodes-servo-de.md	`FW {V}`	the servo node's IOMCU page
+place	docs/Nodes-setup.md docs/Nodes-setup-de.md	`FIRMWARE {V}`	a node's boot screen
+measured	docs/Performance.md	the panel at {V} with both IOmcu images is	the panel image's size
+measured	docs/Performance-de.md	bei {V} mit beiden IOmcu-Images hat	the panel image's size
+fact	docs/Building*.md	`rcbench-dial-0.24.0-rc1.bin`	an example of a release candidate's file name
+fact	docs/C6.md	with panel firmware v0.24.1-rc6	the C6 update of 2026-12-18
+fact	docs/C6-de.md	mit der Panel-Firmware v0.24.1-rc6	the C6 update of 2026-12-18
+fact	docs/FirstRun.md docs/FirstRun-de.md help/content/*/updates.md	anel v0.24.1-rc6)	the C6 update of 2026-12-18
+limit	docs/Problems.md	a release newer than `v0.24.1-rc6`	the first release with RECEIVER comes after it
+limit	docs/Problems-de.md	ein Release neuer als `v0.24.1-rc6`	the first release with RECEIVER comes after it
+limit	docs/Problems.md	Releases up to `v0.24.1-rc6` have	releases without a receiver input
+limit	docs/Problems-de.md	Releases bis `v0.24.1-rc6` haben	releases without a receiver input

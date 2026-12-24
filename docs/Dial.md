@@ -275,7 +275,7 @@ it are done, its card holds the same hold
    and the version. It then shows `UPDATE`, `v0.23.18 TO v0.24.0`, `PRESS
    TO ACCEPT`, the seconds left and `HOLD TO REFUSE` for 30s. Nothing is
    erased before the answer. The versions are MAJOR.MINOR.PATCH: BLE OTA
-   carries no rc, so 0.24.1-rc6 reads `v0.24.1`.
+   carries no rc, so a release candidate reads as its final release.
    - A press of the screen button released within 1s accepts.
    - A hold of 1s refuses.
    - No press in 30s refuses.
