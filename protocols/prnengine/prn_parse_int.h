@@ -23,19 +23,67 @@ extern "C" {
 
 /** @brief Keys that appear once, as bits of pp_t.seen. */
 typedef enum {
-    K_ID = 0, K_NAME, K_VERSION, K_LICENCE, K_SERVICE, K_CCCD, K_MTU,
-    K_CONN, K_HEAD, K_DOTS, K_LINE, K_FEED, K_DOT0, K_ALIGN, K_MARGIN,
-    K_RSOURCE, K_RLIMITS, K_DENSITY, K_PSIZE, K_PLINES, K_PHEAD, K_PFLAGS,
-    K_COMPRESS, K_CSIZE, K_CPAD, K_CMAX, K_CFRAME, K_ROWS, K_WCMD, K_WDATA,
-    K_SPEED, K_RXJOIN, K_RXTAIL, K_RXCHECK, K_RXKEY, K_QUERY, K_PRINT,
-    K_ABORT, K_RELINKMS, K_ANSWERMS, K_VERDICT, K_CMD, K_WREFUSED,
+    K_ID = 0,   /**< `id` */
+    K_NAME,     /**< `name` */
+    K_VERSION,  /**< `version` */
+    K_LICENCE,  /**< `licence` */
+    K_SERVICE,  /**< `service` */
+    K_CCCD,     /**< `cccd` */
+    K_MTU,      /**< `mtu_min` */
+    K_CONN,     /**< `conn` */
+    K_HEAD,     /**< `head_dots` */
+    K_DOTS,     /**< `dots_mm` */
+    K_LINE,     /**< `line` */
+    K_FEED,     /**< `label feed` */
+    K_DOT0,     /**< `label dot0` */
+    K_ALIGN,    /**< `label align` */
+    K_MARGIN,   /**< `label margin` */
+    K_RSOURCE,  /**< `roll source` */
+    K_RLIMITS,  /**< `roll limits` */
+    K_DENSITY,  /**< `density` */
+    K_PSIZE,    /**< `page size` */
+    K_PLINES,   /**< `page lines` */
+    K_PHEAD,    /**< `page head` */
+    K_PFLAGS,   /**< `page flags` */
+    K_COMPRESS, /**< `compress` */
+    K_CSIZE,    /**< `chunk size` */
+    K_CPAD,     /**< `chunk pad` */
+    K_CMAX,     /**< `chunk max` */
+    K_CFRAME,   /**< `chunk frame` */
+    K_ROWS,     /**< `rows` */
+    K_WCMD,     /**< `write cmd` */
+    K_WDATA,    /**< `write data` */
+    K_SPEED,    /**< `table speed` */
+    K_RXJOIN,   /**< `rx join` */
+    K_RXTAIL,   /**< `rx tail` */
+    K_RXCHECK,  /**< `rx check` */
+    K_RXKEY,    /**< `rx key` */
+    K_QUERY,    /**< `job query` */
+    K_PRINT,    /**< `job print` */
+    K_ABORT,    /**< `abort` */
+    K_RELINKMS, /**< `relink_ms` */
+    K_ANSWERMS, /**< `answer_ms` */
+    K_VERDICT,  /**< `verdict` */
+    K_CMD,      /**< `chr cmd` */
+    K_WREFUSED, /**< `write refused` */
     K_COUNT /**< number of keys */
 } pp_key_t;
 
 /** @brief Step sub-keys that appear once, as bits of pp_t.sub. */
 typedef enum {
-    S_SEND = 0, S_DATA, S_WAIT, S_EXPECT, S_POLL, S_UNTIL, S_WITHIN,
-    S_TRIES, S_ELSE, S_FLAGS, S_RELINK, S_ROLL, S_DELAY
+    S_SEND = 0, /**< `send` */
+    S_DATA,     /**< `data` */
+    S_WAIT,     /**< `wait` */
+    S_EXPECT,   /**< `expect` */
+    S_POLL,     /**< `poll` */
+    S_UNTIL,    /**< `until` */
+    S_WITHIN,   /**< `within` */
+    S_TRIES,    /**< `tries` */
+    S_ELSE,     /**< `else` */
+    S_FLAGS,    /**< `flags` */
+    S_RELINK,   /**< `relink` */
+    S_ROLL,     /**< `roll` */
+    S_DELAY     /**< `delay` */
 } pp_sub_t;
 
 /** @brief The reader's state: about 300 bytes. */

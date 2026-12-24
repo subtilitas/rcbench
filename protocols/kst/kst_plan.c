@@ -25,14 +25,14 @@ static const uint8_t k_speed[] = { 0x04, 0x1B, 0x1C };   /**< the speed register
  * One call of advance() does one of these once.
  */
 enum {
-    PH_IDLE = 0,   /* no begin call prepared the job */
-    PH_GROUP,      /* take up the next group, or the registers after them */
-    PH_SEARCH,     /* one level of the search for an order */
-    PH_FIELD,      /* find the next field that can take a detour */
-    PH_OPEN,       /* check one value of the detour byte */
-    PH_CHOOSE,     /* take the best untried detour value */
-    PH_SETTLE,     /* the settled mark of one write */
-    PH_DONE,
+    PH_IDLE = 0,   /**< no begin call prepared the job */
+    PH_GROUP,      /**< take up the next group, or the registers after them */
+    PH_SEARCH,     /**< one level of the search for an order */
+    PH_FIELD,      /**< find the next field that can take a detour */
+    PH_OPEN,       /**< check one value of the detour byte */
+    PH_CHOOSE,     /**< take the best untried detour value */
+    PH_SETTLE,     /**< the settled mark of one write */
+    PH_DONE,       /**< the result stands */
 };
 
 /** @brief Units of the work that is no image check, by its cost against one. */
@@ -43,6 +43,7 @@ enum {
  * @brief Whether bit @p i of the set is 1.
  * @param set  The bit set, 8 bits a byte, bit 0 first.
  * @param i    The bit.
+ * @return true when it is
  */
 static bool bit_of(const uint8_t *set, unsigned i)
 {
@@ -51,7 +52,8 @@ static bool bit_of(const uint8_t *set, unsigned i)
 
 /**
  * @brief Set one bit of a bit set.
- *
+ * @param set the bit set, 8 bits a byte, bit 0 first
+ * @param i the bit
  */
 static void bit_set(uint8_t *set, unsigned i)
 {
@@ -60,7 +62,8 @@ static void bit_set(uint8_t *set, unsigned i)
 
 /**
  * @brief Clear one bit of a bit set.
- *
+ * @param set the bit set, 8 bits a byte, bit 0 first
+ * @param i the bit
  */
 static void bit_clear(uint8_t *set, unsigned i)
 {
@@ -80,7 +83,8 @@ static const uint8_t *regs_of(const kst_plan_job_t *j)
 
 /**
  * @brief Number of registers in the group the job is working on.
- *
+ * @param j the job
+ * @return 7 for the position group, 3 for the speed group
  */
 static unsigned count_of(const kst_plan_job_t *j)
 {
@@ -89,7 +93,9 @@ static unsigned count_of(const kst_plan_job_t *j)
 
 /**
  * @brief Append a write to the plan and apply it to the job's image.
- *
+ * @param j the job
+ * @param reg the register
+ * @param value its new value; the old one is kept in the step
  */
 static void emit(kst_plan_job_t *j, uint8_t reg, uint8_t value)
 {
@@ -107,6 +113,8 @@ static void emit(kst_plan_job_t *j, uint8_t reg, uint8_t value)
  *
  * Costs one unit.
  *
+ * @param j the job
+ * @return true when it breaks no rule but those the start or the target breaks
  */
 static bool valid(kst_plan_job_t *j)
 {
@@ -121,6 +129,10 @@ static bool valid(kst_plan_job_t *j)
  * The image is a function of @p todo and, while the detour byte is in @p todo,
  * of the detour value, so the verdict is kept per subset and an image is
  * checked once.
+ *
+ * @param j the job
+ * @param todo the registers still to write, bit i for the group's register i
+ * @return true when it is; costs a unit on the first question only
  */
 static bool sound(kst_plan_job_t *j, unsigned todo)
 {
@@ -141,6 +153,9 @@ static bool sound(kst_plan_job_t *j, unsigned todo)
  *
  * The subsets without it keep their verdicts, which hold for every detour
  * value.
+ *
+ * @param j the job
+ * @param lo the index in the group
  */
 static void forget(kst_plan_job_t *j, unsigned lo)
 {
@@ -160,6 +175,9 @@ static void forget(kst_plan_job_t *j, unsigned lo)
 /**
  * @brief A field's raw value, as kst_field_get() gives it, read from the table
  *        row in place: the search reads two fields for every image it scores.
+ * @param img the image
+ * @param id the field
+ * @return the raw value
  */
 static uint16_t raw_of(const kst_image_t *img, kst_field_id_t id)
 {
@@ -176,6 +194,9 @@ static uint16_t raw_of(const kst_image_t *img, kst_field_id_t id)
  * @brief Lower is better: less travel between the end points, or less speed.
  *
  * With spd_sel off the servo runs at its own speed, taken as the highest.
+ *
+ * @param j the job
+ * @return the pulse span in 0.8us steps, or SPD, 0 to 4096
  */
 static int32_t authority(const kst_plan_job_t *j)
 {
@@ -193,6 +214,9 @@ static int32_t authority(const kst_plan_job_t *j)
  *
  * The group's count when there is none.  A register whose write leaves an
  * invalid image, or a set of registers known to have no order, is marked tried.
+ *
+ * @param j the job; its image is as before on return
+ * @return the register's index in the group, or the group's count
  */
 static unsigned pick(kst_plan_job_t *j)
 {
@@ -229,6 +253,8 @@ static unsigned pick(kst_plan_job_t *j)
  * @brief Take back the write at the depth below.
  *
  * Its bit returns to the todo set.
+ *
+ * @param j the job, depth above 0
  */
 static void take_back(kst_plan_job_t *j)
 {
@@ -240,7 +266,7 @@ static void take_back(kst_plan_job_t *j)
 /**
  * @brief Start the depth-first search for an order of the group's changed
  *              registers.
- *
+ * @param j the job
  */
 static void search_begin(kst_plan_job_t *j)
 {
@@ -253,6 +279,7 @@ static void search_begin(kst_plan_job_t *j)
 /**
  * @brief The search found an order: its writes go into the plan, after the
  *        extra write when the search ran from a detour value.
+ * @param j the job; it goes on with the next group
  */
 static void search_found(kst_plan_job_t *j)
 {
@@ -283,6 +310,8 @@ static void search_found(kst_plan_job_t *j)
  * At most 7 levels deep; the levels are the entries of order, tried and held.
  * No image is copied and no function calls itself: a write is tried in j->img
  * and taken back.
+ *
+ * @param j the job
  */
 static void search_level(kst_plan_job_t *j)
 {
@@ -325,7 +354,9 @@ static void search_level(kst_plan_job_t *j)
 
 /**
  * @brief Absolute difference of two 16-bit values.
- *
+ * @param a a value
+ * @param b another
+ * @return the distance the field is off
  */
 static uint16_t excursion(uint16_t a, uint16_t b)
 {
@@ -335,6 +366,9 @@ static uint16_t excursion(uint16_t a, uint16_t b)
 /**
  * @brief The part of a field's value that its low register holds when the
  *        register holds @p x.
+ * @param f the field
+ * @param x the low register's value, 0 to 0xFF
+ * @return that part, in the field's lowest bits
  */
 static uint16_t low_part(const kst_field_t *f, unsigned x)
 {
@@ -346,6 +380,9 @@ static uint16_t low_part(const kst_field_t *f, unsigned x)
  *
  * The group's count when the register is not in it.
  *
+ * @param j the job
+ * @param reg the register
+ * @return its index, or the group's count
  */
 static unsigned index_of(const kst_plan_job_t *j, uint8_t reg)
 {
@@ -364,6 +401,8 @@ static unsigned index_of(const kst_plan_job_t *j, uint8_t reg)
  *
  * A result other than KST_PLAN_OK leaves no writes in the plan.
  *
+ * @param j the job
+ * @param result what kst_plan_step() gives from here on
  */
 static void finish(kst_plan_job_t *j, kst_plan_result_t result)
 {
@@ -378,7 +417,8 @@ static void finish(kst_plan_job_t *j, kst_plan_result_t result)
 /**
  * @brief Write a register to its target value when the job's image differs from
  *              it.
- *
+ * @param j the job
+ * @param reg the register
  */
 static void emit_if_changed(kst_plan_job_t *j, uint8_t reg)
 {
@@ -388,10 +428,10 @@ static void emit_if_changed(kst_plan_job_t *j, uint8_t reg)
 }
 
 /**
- * @brief Write Max.
+ * @brief Write registers 0x02 (Max. Duty) and 0x01 (its copy), each when it
+ *        differs from its target.
  *
- * Duty and its copy to their target values when they differ.
- *
+ * @param j the job
  */
 static void emit_duty(kst_plan_job_t *j)
 {
@@ -401,7 +441,7 @@ static void emit_duty(kst_plan_job_t *j)
 
 /**
  * @brief Start the settled-mark pass from the start image.
- *
+ * @param j the job, its plan complete
  */
 static void settle_begin(kst_plan_job_t *j)
 {
@@ -415,6 +455,8 @@ static void settle_begin(kst_plan_job_t *j)
  *
  * An edit ends here; a restore takes ascending address order and is marked
  * unchecked.
+ *
+ * @param j the job
  */
 static void group_failed(kst_plan_job_t *j)
 {
@@ -436,6 +478,7 @@ static void group_failed(kst_plan_job_t *j)
  * @brief The next field, from j->field on, that lies in two of the group's
  *        registers which both change: its low byte can take one extra write to
  *        a third value before the search runs again.
+ * @param j the job; the group has failed when no field is left
  */
 static void field_next(kst_plan_job_t *j)
 {
@@ -468,6 +511,7 @@ static void field_next(kst_plan_job_t *j)
 /**
  * @brief One value of the detour byte: it is a candidate when the image with it
  *        is valid and it is neither the old nor the new value.
+ * @param j the job
  */
 static void open_one(kst_plan_job_t *j)
 {
@@ -494,6 +538,8 @@ static void open_one(kst_plan_job_t *j)
  * The search then runs from it. The excursion is computed again for every pass,
  * from the field's layout: the open set is 32 bytes, a table of the 256
  * excursions is 512.
+ *
+ * @param j the job; with no value left it goes on with the next field
  */
 static void choose(kst_plan_job_t *j)
 {
@@ -546,8 +592,10 @@ static void choose(kst_plan_job_t *j)
 }
 
 /**
- * @brief Check whether a register is one of the two searched groups.
- *
+ * @brief Whether a register is in one of the two searched groups or is one of
+ *        the duty pair.
+ * @param reg the register
+ * @return true when group_begin() writes it before the others
  */
 static bool in_group(uint8_t reg)
 {
@@ -566,7 +614,9 @@ static bool in_group(uint8_t reg)
 
 /**
  * @brief Check whether registers 0x02 and 0x01 of two images agree.
- *
+ * @param img the image
+ * @param ref the one it is held against
+ * @return true when both registers are alike
  */
 static bool pair_is(const kst_image_t *img, const kst_image_t *ref)
 {
@@ -577,7 +627,9 @@ static bool pair_is(const kst_image_t *img, const kst_image_t *ref)
 /**
  * @brief Check that every two-register field of an image holds its start or its
  *              target value.
- *
+ * @param plan the plan, for its start and target
+ * @param img the image after a write
+ * @return true when no such field and not the duty pair is halfway
  */
 static bool is_settled(const kst_plan_t *plan, const kst_image_t *img)
 {
@@ -597,6 +649,7 @@ static bool is_settled(const kst_plan_t *plan, const kst_image_t *img)
 /**
  * @brief The settled mark of the next write, or the end of the job after the
  *        last.  j->img follows the plan from its start image.
+ * @param j the job
  */
 static void settle_one(kst_plan_job_t *j)
 {
@@ -618,6 +671,8 @@ static void settle_one(kst_plan_job_t *j)
  *
  * After the last group the duty pair and every other register follow, which
  * need no search.
+ *
+ * @param j the job
  */
 static void group_begin(kst_plan_job_t *j)
 {
@@ -649,7 +704,7 @@ static void group_begin(kst_plan_job_t *j)
 
 /**
  * @brief Run one step of the job, selected by its phase.
- *
+ * @param j the job, prepared and not done
  */
 static void advance(kst_plan_job_t *j)
 {
@@ -703,6 +758,11 @@ uint32_t kst_plan_units(const kst_plan_job_t *job)
  *        target do: both are read before the plan is cleared.
  *
  * The caller reads them from the plan afterwards.
+ *
+ * @param out the plan, cleared, with no write
+ * @param start the servo's image
+ * @param target the image asked for
+ * @param kind the kind of plan
  */
 static void begin(kst_plan_t *out, const kst_image_t *start,
                   const kst_image_t *target, kst_plan_kind_t kind)
@@ -720,6 +780,10 @@ static void begin(kst_plan_t *out, const kst_image_t *start,
  * @brief A final result at a begin call.
  *
  * The job, when there is one, holds it.
+ *
+ * @param job the job, may be NULL
+ * @param result the result
+ * @return @p result
  */
 static kst_plan_result_t ended(kst_plan_job_t *job, kst_plan_result_t result)
 {
@@ -733,7 +797,12 @@ static kst_plan_result_t ended(kst_plan_job_t *job, kst_plan_result_t result)
 
 /**
  * @brief Set up a planning job for a plan from its start and target images.
- *
+ * @param job the job
+ * @param out the plan it builds, from begin()
+ * @param may_be_unchecked true for a restore: without a checked order it writes
+ *          in ascending address order
+ * @param cap the most units it may spend
+ * @return KST_PLAN_BUSY
  */
 static kst_plan_result_t job_begin(kst_plan_job_t *job, kst_plan_t *out,
                                    bool may_be_unchecked, uint32_t cap)
@@ -812,7 +881,9 @@ kst_plan_result_t kst_plan_restore_begin(kst_plan_job_t *job,
 
 /**
  * @brief Run a job to its end in one call.
- *
+ * @param job the job, may be NULL when @p r is not KST_PLAN_BUSY
+ * @param r what the begin call gave
+ * @return the planner's result; this call blocks until it is there
  */
 static kst_plan_result_t run(kst_plan_job_t *job, kst_plan_result_t r)
 {

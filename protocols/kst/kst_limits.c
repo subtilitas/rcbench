@@ -34,7 +34,9 @@ typedef struct {
 
 /**
  * @brief Raw value of a field as a signed number.
- *
+ * @param img the image
+ * @param id the field
+ * @return the raw value, 0 or more
  */
 static int32_t raw_of(const kst_image_t *img, kst_field_id_t id)
 {
@@ -43,7 +45,8 @@ static int32_t raw_of(const kst_image_t *img, kst_field_id_t id)
 
 /**
  * @brief Read the fields one image check uses into a values_t.
- *
+ * @param img the image
+ * @param v takes the raw values, and the pulse positions in 0.1us
  */
 static void load(const kst_image_t *img, values_t *v)
 {
@@ -74,7 +77,9 @@ static void load(const kst_image_t *img, values_t *v)
 
 /**
  * @brief Give the rule bit when a condition holds.
- *
+ * @param broken the condition, true when the rule is broken
+ * @param rule the rule
+ * @return the rule's bit, or 0
  */
 static kst_rules_t when(bool broken, kst_rule_t rule)
 {
@@ -83,7 +88,9 @@ static kst_rules_t when(bool broken, kst_rule_t rule)
 
 /**
  * @brief Absolute difference of two numbers.
- *
+ * @param a a number
+ * @param b another
+ * @return the difference, 0 or more
  */
 static int32_t distance(int32_t a, int32_t b)
 {
@@ -92,7 +99,9 @@ static int32_t distance(int32_t a, int32_t b)
 
 /**
  * @brief Hard rules of one image.
- *
+ * @param img the image, for the two duty registers
+ * @param v its values, from load()
+ * @return a bit for each rule broken, 0 for none
  */
 static kst_rules_t hard(const kst_image_t *img, const values_t *v)
 {
@@ -148,7 +157,11 @@ kst_rules_t kst_limits_image(const kst_image_t *img)
 
 /**
  * @brief Access-class rules of an edit.
- *
+ * @param backup the servo's backup
+ * @param target the image an edit asks for
+ * @param unlocked the locked fields the operator has released
+ * @param refused takes the fields that may not change; may be NULL
+ * @return KST_H_NEVER and KST_H_LOCKED as bits, 0 for none
  */
 static kst_rules_t access(const kst_image_t *backup, const kst_image_t *target,
                           kst_field_set_t unlocked, kst_field_set_t *refused)
@@ -183,7 +196,9 @@ static kst_rules_t access(const kst_image_t *backup, const kst_image_t *target,
 
 /**
  * @brief Soft rules of an edit: changes that move a value the hazardous way.
- *
+ * @param b the backup's values
+ * @param t the target's values
+ * @return a bit for each warning, 0 for none
  */
 static kst_rules_t soft(const values_t *b, const values_t *t)
 {

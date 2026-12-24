@@ -50,7 +50,12 @@ static const char k_hex[] = "0123456789ABCDEF";
 /** @brief Initial value of the CRC-32 register. */
 #define CRC_START 0xFFFFFFFFu
 
-/** @brief CRC-32 of IEEE 802.3, 4 bits a step. */
+/**
+ * @brief CRC-32 of IEEE 802.3, 4 bits a step.
+ * @param crc the CRC so far, CRC_START before the first byte, not yet inverted
+ * @param byte the next byte, 0 to 255
+ * @return the CRC with the byte
+ */
 static uint32_t crc_add(uint32_t crc, unsigned byte)
 {
     static const uint32_t table[16] = {
@@ -85,6 +90,8 @@ typedef struct {
  *
  * Characters past the capacity are counted but not stored.
  *
+ * @param b the buffer
+ * @param c the character
  */
 static void put_char(buf_t *b, char c)
 {
@@ -96,7 +103,8 @@ static void put_char(buf_t *b, char c)
 
 /**
  * @brief Append a string to a buffer.
- *
+ * @param b the buffer
+ * @param s the text, terminated
  */
 static void put_str(buf_t *b, const char *s)
 {
@@ -108,7 +116,8 @@ static void put_str(buf_t *b, const char *s)
 
 /**
  * @brief Append an unsigned decimal number to a buffer.
- *
+ * @param b the buffer
+ * @param v the number, no leading zero written
  */
 static void put_uint(buf_t *b, uint32_t v)
 {
@@ -128,7 +137,9 @@ static void put_uint(buf_t *b, uint32_t v)
 
 /**
  * @brief Append the low digits of a value as upper-case hexadecimal digits.
- *
+ * @param b the buffer
+ * @param v the value
+ * @param digits digits to write, 1 to 8
  */
 static void put_hex(buf_t *b, uint32_t v, unsigned digits)
 {
@@ -138,7 +149,12 @@ static void put_hex(buf_t *b, uint32_t v, unsigned digits)
     }
 }
 
-/** @brief One line of the register block, without its line end. */
+/**
+ * @brief One line of the register block, without its line end.
+ * @param b the buffer
+ * @param regs the line's REGS_PER_LINE registers
+ * @param row the line's number, 0 to REG_LINES - 1
+ */
 static void put_row(buf_t *b, const uint8_t *regs, unsigned row)
 {
     put_hex(b, row * REGS_PER_LINE, 2);
@@ -151,7 +167,8 @@ static void put_row(buf_t *b, const uint8_t *regs, unsigned row)
 
 /**
  * @brief Check whether a field's unit has a tenths digit.
- *
+ * @param f the field
+ * @return true when its displayed value counts tenths
  */
 static bool has_tenths(const kst_field_t *f)
 {
@@ -164,6 +181,9 @@ static bool has_tenths(const kst_field_t *f)
  *        "s", "of 12" or nothing.
  *
  * @p out holds 8 characters.
+ *
+ * @param f the field
+ * @param out takes the text
  */
 static void unit_text(const kst_field_t *f, char *out)
 {
@@ -192,7 +212,10 @@ static void unit_text(const kst_field_t *f, char *out)
 
 /**
  * @brief Append the displayed value of a field, with its unit.
- *
+ * @param b the buffer
+ * @param id the field's number
+ * @param f its row in the table
+ * @param raw the raw value; one with no displayed value is written as raw
  */
 static void put_value(buf_t *b, kst_field_id_t id, const kst_field_t *f,
                       uint16_t raw)
@@ -285,6 +308,8 @@ size_t kst_file_format(const kst_image_t *img, kst_type_t type, char *out,
 
 /**
  * @brief Check whether a character is a space or a tab.
+ * @param c the character
+ * @return true for either
  */
 static bool is_blank(char c)
 {
@@ -296,6 +321,8 @@ static bool is_blank(char c)
  *
  * Other characters are returned unchanged.
  *
+ * @param c the character
+ * @return the lower-case letter
  */
 static char lower(char c)
 {
@@ -303,8 +330,12 @@ static char lower(char c)
 }
 
 /**
- * @brief Whether @p s is @p ref, compared without case and without the spaces
- *        and tabs in either.
+ * @brief Whether @p s is @p ref, compared without case, without the spaces and
+ *        tabs in @p s and without the spaces in @p ref.
+ * @param s the text read, not terminated
+ * @param n its length
+ * @param ref the word it is held against, terminated, with no tab in it
+ * @return true when they are alike
  */
 static bool loose_eq(const char *s, size_t n, const char *ref)
 {
@@ -329,8 +360,9 @@ static bool loose_eq(const char *s, size_t n, const char *ref)
 }
 
 /**
- * @brief Skip leading spaces and tabs of a string.
- *
+ * @brief Cut the spaces and tabs at both ends of a string.
+ * @param s the text's start, moved behind its leading blanks
+ * @param n its length, less the blanks at both ends
  */
 static void trim(const char **s, size_t *n)
 {
@@ -347,6 +379,12 @@ static void trim(const char **s, size_t *n)
  * @brief Decimal digits from @p s[*i] on.
  *
  * False without a digit.
+ *
+ * @param s the text
+ * @param n its length
+ * @param i where to read; left behind the last digit
+ * @param v takes the number, NUMBER_MAX for a larger one
+ * @return true with a digit or more
  */
 static bool number(const char *s, size_t n, size_t *i, uint32_t *v)
 {
@@ -364,7 +402,14 @@ static bool number(const char *s, size_t n, size_t *i, uint32_t *v)
     return *i > start;
 }
 
-/** @brief 2 hexadecimal digits of either case from @p s[*i] on. */
+/**
+ * @brief 2 hexadecimal digits of either case from @p s[*i] on.
+ * @param s the text
+ * @param n its length
+ * @param i where to read, at most @p n; moved by 2 on success only
+ * @param v takes the value, 0x00 to 0xFF, on success only
+ * @return false for fewer than 2 characters or another character
+ */
 static bool hex2(const char *s, size_t n, size_t *i, unsigned *v)
 {
     unsigned value = 0;
@@ -409,6 +454,10 @@ typedef struct {
  *        last line end.
  *
  * False at the end of the text.
+ *
+ * @param c the reading position, moved behind the line
+ * @param l takes the line; it points into the text
+ * @return true when there was one
  */
 static bool next_line(cur_t *c, line_t *l)
 {
@@ -432,7 +481,11 @@ static bool next_line(cur_t *c, line_t *l)
     return true;
 }
 
-/** @brief Whether a line holds spaces and tabs only, or nothing. */
+/**
+ * @brief Whether a line holds spaces and tabs only, or nothing.
+ * @param l the line
+ * @return true also for an empty line
+ */
 static bool blank_line(const line_t *l)
 {
     for (size_t i = 0; i < l->n; ++i) {
@@ -459,7 +512,9 @@ bool kst_file_checksum_line(const char *s, size_t n)
 
 /**
  * @brief Check whether a text has a line whose first word is "checksum".
- *
+ * @param text the file's text
+ * @param len its bytes
+ * @return true for the first such line, whatever follows the word
  */
 static bool has_checksum_line(const char *text, size_t len)
 {
@@ -506,7 +561,12 @@ static kst_file_err_t read_head(cur_t *c, uint32_t *version)
     return KST_FILE_OK;
 }
 
-/** @brief "V6" or "V8" in either case. */
+/**
+ * @brief "V6" or "V8" in either case.
+ * @param s the text behind "type"
+ * @param n its length
+ * @return KST_TYPE_V6, KST_TYPE_V8, or KST_TYPE_NONE for any other text
+ */
 static kst_type_t type_value(const char *s, size_t n)
 {
     if (loose_eq(s, n, "V6")) {
@@ -518,7 +578,13 @@ static kst_type_t type_value(const char *s, size_t n)
     return KST_TYPE_NONE;
 }
 
-/** @brief The number after "registers". */
+/**
+ * @brief The number after "registers".
+ * @param s the text behind "registers", with no blanks around it
+ * @param n its length
+ * @return KST_FILE_OK for KST_REG_COUNT, KST_FILE_ERR_MALFORMED for no plain
+ *         number, KST_FILE_ERR_REG_COUNT for another number
+ */
 static kst_file_err_t register_count(const char *s, size_t n)
 {
     size_t i = 0;
@@ -534,6 +600,13 @@ static kst_file_err_t register_count(const char *s, size_t n)
  * @brief One line of the register block into its 8 registers.
  *
  * @p strict takes the line as kst_file_format() writes it and no other.
+ *
+ * @param s the line
+ * @param n its length
+ * @param row the number the line has to have, 0 to REG_LINES - 1
+ * @param strict see above
+ * @param img takes the registers, on success only
+ * @return false for another address, form or length
  */
 static bool register_row(const char *s, size_t n, unsigned row, bool strict,
                          kst_image_t *img)
@@ -573,6 +646,9 @@ static bool register_row(const char *s, size_t n, unsigned row, bool strict,
 
 /**
  * @brief Check whether a line equals the checksum line for a CRC value.
+ * @param l the line
+ * @param crc the CRC-32, inverted at its end
+ * @return true for the same 17 characters
  */
 static bool checksum_fits(const line_t *l, uint32_t crc)
 {
@@ -589,6 +665,10 @@ static bool checksum_fits(const line_t *l, uint32_t crc)
  *
  * False for a line longer than the format has and for a character outside 0x20
  * to 0x7E.
+ *
+ * @param l the line
+ * @param crc the CRC so far; it may have changed when the line is refused
+ * @return true when the line was added
  */
 static bool crc_line(const line_t *l, uint32_t *crc)
 {
@@ -624,7 +704,14 @@ static bool crc_line(const line_t *l, uint32_t *crc)
  */
 static kst_file_err_t read_verified(cur_t *c, kst_file_t *f)
 {
-    enum { S_HEAD, S_TYPE, S_FIELDS, S_ROWS, S_CHECK, S_DONE } state = S_HEAD;
+    enum {
+        S_HEAD,   /**< line 1, the header */
+        S_TYPE,   /**< line 2, the type line or the first field */
+        S_FIELDS, /**< the fields, to the "registers" line */
+        S_ROWS,   /**< the register block */
+        S_CHECK,  /**< the checksum line */
+        S_DONE    /**< behind it: blank lines only */
+    } state = S_HEAD;
     line_t l;
     uint32_t crc = CRC_START;
     unsigned row = 0;
@@ -741,7 +828,12 @@ typedef struct {
     int32_t typed[KST_F_COUNT];
 } edit_t;
 
-/** @brief Whether a raw value of the field displays as @p display. */
+/**
+ * @brief Whether a raw value of the field displays as @p display.
+ * @param id the field
+ * @param display the displayed value, in the unit of kst_field_display()
+ * @return true when one does; every raw value is tried, at most 4096
+ */
 static bool shows(kst_field_id_t id, int32_t display)
 {
     const uint32_t max = kst_field_raw_max(id);
@@ -762,6 +854,14 @@ static bool shows(kst_field_id_t id, int32_t display)
  * the line shows its own end: a unit, a "[...]" or a remark behind the number.
  * A line that ends in the digits of its number does not: a text cut inside that
  * number reads the same.
+ *
+ * @param id the field
+ * @param s the text behind the name
+ * @param n its length
+ * @param f the file; its value and, for "raw", its as_raw bit are set
+ * @param typed see above
+ * @param closed see above; never cleared
+ * @return false for a text or a number the field cannot hold
  */
 static bool field_value(kst_field_id_t id, const char *s, size_t n,
                         kst_file_t *f, int32_t *typed, bool *closed)
@@ -851,6 +951,14 @@ static bool field_value(kst_field_id_t id, const char *s, size_t n,
  * @brief A line that is not empty, not a comment and not in the register block.
  *
  * @p closed: see field_value(); the other lines show their end by their form.
+ *
+ * @param e the edited file as read so far
+ * @param s the line, no blanks around it
+ * @param n its length
+ * @param line its number, from 1
+ * @param closed takes whether the line shows its own end
+ * @return KST_FILE_OK, or KST_FILE_ERR_ with MALFORMED, DUPLICATE, REG_COUNT,
+ *         VALUE or NAME
  */
 static kst_file_err_t edited_line(edit_t *e, const char *s, size_t n,
                                   unsigned line, bool *closed)
@@ -915,11 +1023,14 @@ static kst_file_err_t edited_line(edit_t *e, const char *s, size_t n,
 }
 
 /**
- * @brief An editable field whose line shows what the register block holds takes
- *        the block's raw value: several raw values of Max.
+ * @brief An editable field whose line shows what the register block holds
+ *        takes the block's raw value.
  *
- * Duty show as one percentage, and the line alone gives the one its number
- * converts to.
+ * Several raw values of Max. Duty show as one percentage, and the line alone
+ * gives the one its number converts to.
+ *
+ * @param e the numbers as typed
+ * @param f the file; value and as_raw of such a field change
  */
 static void take_block_values(const edit_t *e, kst_file_t *f)
 {
@@ -1068,14 +1179,26 @@ kst_file_err_t kst_file_parse(const char *text, size_t len, kst_file_t *out,
 
 /* --- a file against a servo ----------------------------------------------- */
 
-/** @brief Whether the file gives a value for the field. */
+/**
+ * @brief Whether the file gives a value for the field.
+ * @param file the file as read
+ * @param id the field
+ * @return true for every field of a verified file and for a named one of an
+ *         edited file
+ */
 static bool gives(const kst_file_t *file, kst_field_id_t id)
 {
     return file->kind == KST_FILE_VERIFIED ||
            (file->named & KST_FIELD_BIT(id)) != 0u;
 }
 
-/** @brief Whether the file's value of a field is the value @p img holds. */
+/**
+ * @brief Whether the file's value of a field is the value @p img holds.
+ * @param file the file as read
+ * @param id the field, one the file gives
+ * @param img the servo's image
+ * @return true when the servo holds it already
+ */
 static bool holds(const kst_file_t *file, kst_field_id_t id,
                   const kst_image_t *img)
 {
@@ -1106,7 +1229,13 @@ static bool holds(const kst_file_t *file, kst_field_id_t id,
            wanted == shown;
 }
 
-/** @brief The raw value a load sets an editable field to. */
+/**
+ * @brief The raw value a load sets an editable field to.
+ * @param file the file as read
+ * @param id the field, one the file gives
+ * @param raw takes the value, on success only
+ * @return false when an edited file's value is outside 0 to 0xFFFF
+ */
 static bool wanted_raw(const kst_file_t *file, kst_field_id_t id,
                        uint16_t *raw)
 {
@@ -1124,6 +1253,12 @@ static bool wanted_raw(const kst_file_t *file, kst_field_id_t id,
 /**
  * @brief The first field of the file, by line, whose value a broken hard rule
  *        needs: putting the servo's value back clears at least one of them.
+ * @param file the file as read
+ * @param servo the servo's image
+ * @param backup its backup
+ * @param load the load, with its target and the fields it edits
+ * @param hard the hard rules the target breaks
+ * @return the field, or KST_F_COUNT when no single one clears a rule
  */
 static kst_field_id_t blame(const kst_file_t *file, const kst_image_t *servo,
                             const kst_image_t *backup,

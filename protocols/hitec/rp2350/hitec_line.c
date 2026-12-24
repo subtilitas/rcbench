@@ -37,14 +37,19 @@
 
 /**
  * @brief Get the PIO block of a line.
- *
+ * @param l the line
+ * @return the block its state machine is in
  */
 static PIO line_pio(const hitec_line_t *l)
 {
     return (PIO)l->pio;
 }
 
-/** @brief The family's pull: classic down, the D series up. */
+/**
+ * @brief The family's pull: classic down, the D series up.
+ * @param pin the GPIO
+ * @param family a hitec_family_t
+ */
 static void set_pull(unsigned pin, uint8_t family)
 {
     gpio_set_pulls(pin, family == HITEC_D, family == HITEC_CLASSIC);
@@ -57,6 +62,9 @@ static void set_pull(unsigned pin, uint8_t family)
  * A stream is 3 words or more and the program reads all of them before the
  * receiver starts, so this is false from the start of a transfer to the end of
  * the transaction.
+ *
+ * @param l the line
+ * @return true between two transactions
  */
 static bool line_idle(const hitec_line_t *l)
 {
@@ -74,6 +82,10 @@ static bool line_idle(const hitec_line_t *l)
  *        the machine runs again.
  *
  * The transmit FIFO is empty, so autopull takes nothing.
+ *
+ * @param pio the PIO block
+ * @param sm the state machine, disabled
+ * @param offset the program's first address
  */
 static void line_ready(PIO pio, uint sm, uint offset)
 {
@@ -85,6 +97,7 @@ static void line_ready(PIO pio, uint sm, uint offset)
 /**
  * @brief Put the state machine at idle with the pad released, whatever it was
  *        doing.
+ * @param l the line; both of its DMA channels are aborted
  */
 static void line_restart(hitec_line_t *l)
 {
@@ -103,6 +116,9 @@ static void line_restart(hitec_line_t *l)
 /**
  * @brief Whether the answer is still to go out with @p n bytes received: a
  *        restart now cuts it.
+ * @param l the line
+ * @param n bytes received so far
+ * @return true while a restart would cut the answer
  */
 static bool answer_due(const hitec_line_t *l, unsigned n)
 {
@@ -110,7 +126,11 @@ static bool answer_due(const hitec_line_t *l, unsigned n)
                                 pio_sm_get_pc(line_pio(l), l->sm) - l->offset);
 }
 
-/** @brief Bytes the receive channel has written. */
+/**
+ * @brief Bytes the receive channel has written.
+ * @param l the line
+ * @return bytes, 0 to l->run.max_rx
+ */
 static unsigned rx_count(const hitec_line_t *l)
 {
     const uint32_t left = dma_channel_hw_addr((uint)l->dma_rx)->transfer_count
@@ -122,6 +142,8 @@ static unsigned rx_count(const hitec_line_t *l)
 /**
  * @brief The receive channel has every word the machine pushed, or all it
  *        takes.
+ * @param l the line
+ * @return true when nothing is left to wait for, also with no receive window
  */
 static bool rx_settled(const hitec_line_t *l)
 {
@@ -134,6 +156,8 @@ static bool rx_settled(const hitec_line_t *l)
  *        words still in the receive FIFO.
  *
  * The caller has made sure the machine pushes nothing more.
+ *
+ * @param l the line
  */
 static void rx_settle(const hitec_line_t *l)
 {
@@ -164,7 +188,12 @@ static unsigned rx_stop_count(hitec_line_t *l)
 
 /* --- PRECHARGE: the sampler ---------------------------------------------- */
 
-/** @brief The longest @p words sample words take, in us, rounded up. */
+/**
+ * @brief The longest @p words sample words take, in us, rounded up.
+ * @param l the line
+ * @param words sample words, 32 samples each
+ * @return us
+ */
 static uint32_t pre_words_us(const hitec_line_t *l, uint32_t words)
 {
     return hitec_pre_cycles_ns(&l->pre_timing,
@@ -177,6 +206,7 @@ static uint32_t pre_words_us(const hitec_line_t *l, uint32_t words)
  * @brief The pad to the sampler, and the sampler started: the pin's control and
  *        pad registers kept, the pin in the sampler's block with no input
  *        override, 2mA and slow slew, the samples to the line object.
+ * @param l the line; pre_ctrl, pre_pad, pre_held and pre_t_us are set
  */
 static void pre_take(hitec_line_t *l)
 {
@@ -223,6 +253,8 @@ static void pre_take(hitec_line_t *l)
 /**
  * @brief Sample words written so far: the channel's write address moves after
  *        each write.
+ * @param l the line
+ * @return words, at most l->pre.words
  */
 static uint32_t pre_words_in(const hitec_line_t *l)
 {
@@ -234,7 +266,11 @@ static uint32_t pre_words_in(const hitec_line_t *l)
     return n > l->pre.words ? l->pre.words : n;
 }
 
-/** @brief Whether the sampler's receive FIFO has run full since its start. */
+/**
+ * @brief Whether the sampler's receive FIFO has run full since its start.
+ * @param l the line
+ * @return true once a sample found no room
+ */
 static bool pre_rx_stalled(const hitec_line_t *l)
 {
     const PIO pio = (PIO)l->pre_pio;
@@ -250,6 +286,10 @@ static bool pre_rx_stalled(const hitec_line_t *l)
  * still had words to take.  Once the channel has every word, the state machine
  * runs on until this stops it and fills the FIFO in 8 words, 278us at 150MHz;
  * that stall loses nothing.
+ *
+ * @param l the line
+ * @return true when samples were lost; false also when the sampler did not
+ *         have the pad
  */
 static bool pre_give(hitec_line_t *l)
 {
@@ -284,6 +324,7 @@ static bool pre_give(hitec_line_t *l)
 
 /**
  * @brief The sampler from the start of a LISTEN, or once the request is out.
+ * @param l the line; pre_span_us is set for the time-out
  */
 static void pre_sample(hitec_line_t *l)
 {
@@ -291,7 +332,13 @@ static void pre_sample(hitec_line_t *l)
     pre_take(l);
 }
 
-/** @brief poll() of a transaction the sampler receives. */
+/**
+ * @brief poll() of a transaction the sampler receives.
+ * @param l the line
+ * @param out takes the capture once the transaction is over
+ * @return true when it is over: decoded, aborted, or lost to a time-out or a
+ *         stall
+ */
 static bool pre_poll(hitec_line_t *l, hitec_capture_t *out)
 {
     const uint32_t now = time_us_32();
@@ -364,7 +411,11 @@ hitec_line_err_t hitec_line_open(hitec_line_t *line, unsigned pin,
     return hitec_line_open_rx(line, pin, family, drive, HITEC_RX_PULL_UP);
 }
 
-/** @brief The sampler's program as the SDK takes it. */
+/**
+ * @brief The sampler's program as the SDK takes it.
+ * @param l the line, pre_prog and pre_len set
+ * @return the program, which the SDK may place anywhere
+ */
 static pio_program_t pre_program(const hitec_line_t *l)
 {
     pio_program_t p;
@@ -380,6 +431,11 @@ static pio_program_t pre_program(const hitec_line_t *l)
  * @brief Claim the sampler's state machine, program and DMA channel for @p pin.
  *
  * Touches no pin; on false nothing stays claimed.
+ *
+ * @param l the line; its pre_ fields are set on success
+ * @param pin the GPIO the program has to reach
+ * @return HITEC_LINE_OK, HITEC_LINE_ERR_CLOCK when the clock gives no sampler
+ *         timing, HITEC_LINE_ERR_PIO or HITEC_LINE_ERR_DMA
  */
 static hitec_line_err_t pre_claim(hitec_line_t *l, unsigned pin)
 {
@@ -416,7 +472,7 @@ static hitec_line_err_t pre_claim(hitec_line_t *l, unsigned pin)
 
 /**
  * @brief Give back the sampler state machine, its program and its DMA channel.
- *
+ * @param l the line; one with nothing claimed is left as it is
  */
 static void pre_unclaim(hitec_line_t *l)
 {
@@ -672,7 +728,12 @@ bool hitec_line_start(void *ctx, const hitec_xfer_t *xfer)
     }
 }
 
-/** @brief A transaction on the line's own state machine. */
+/**
+ * @brief A transaction on the line's own state machine.
+ * @param l the line
+ * @param xfer the transaction
+ * @return false when hitec_pio_tx() refuses it: nothing was started
+ */
 static bool line_start(hitec_line_t *l, const hitec_xfer_t *xfer)
 {
     const PIO pio = line_pio(l);

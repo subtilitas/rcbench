@@ -18,6 +18,9 @@
  * carries a frame counter on some of them -- so the check is on the bits that
  * are always clear rather than on the whole byte.  Rejecting those would refuse
  * frames from hardware that works.
+ *
+ * @param b the frame's last byte
+ * @return true for a low nibble of 0x0 or 0x4
  */
 static bool footer_ok(uint8_t b)
 {
@@ -41,6 +44,9 @@ void sbus_decoder_reset(sbus_decoder_t *d)
  * Written as arithmetic rather than as sixteen expanded expressions: a
  * transposed shift in an expanded form produces a channel that looks
  * plausible and moves the wrong surface.
+ *
+ * @param p the frame, SBUS_HEADER at p[0], 25 bytes
+ * @param out takes SBUS_CHANNELS raw values, 0 to 2047
  */
 static void unpack(const uint8_t *p, uint16_t *out)
 {
@@ -62,6 +68,9 @@ static void unpack(const uint8_t *p, uint16_t *out)
  * @p p must be cleared beforehand; the windows of neighbouring channels
  * share bytes.  Every value is at most SBUS_RAW_MAX, so the window is at
  * most eighteen bits wide and fits the three bytes.
+ *
+ * @param in SBUS_CHANNELS raw values
+ * @param p the frame; bytes 1 to 22 are filled
  */
 static void pack(const uint16_t *in, uint8_t *p)
 {

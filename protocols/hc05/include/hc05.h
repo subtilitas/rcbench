@@ -79,12 +79,19 @@ typedef struct {
 
 /** @brief The operations. */
 typedef enum {
-    HC05_OP_NONE = 0, HC05_OP_PROBE, HC05_OP_SCAN, HC05_OP_BIND, HC05_OP_ANY,
+    HC05_OP_NONE = 0, /**< none since hc05_init() */
+    HC05_OP_PROBE,    /**< hc05_probe() */
+    HC05_OP_SCAN,     /**< hc05_scan() */
+    HC05_OP_BIND,     /**< hc05_bind() */
+    HC05_OP_ANY,      /**< hc05_any() */
 } hc05_op_t;
 
 /** @brief Where an operation stands. */
 typedef enum {
-    HC05_ST_IDLE = 0, HC05_ST_RUNNING, HC05_ST_DONE, HC05_ST_FAILED,
+    HC05_ST_IDLE = 0, /**< none started */
+    HC05_ST_RUNNING,  /**< under way; no other one starts */
+    HC05_ST_DONE,     /**< ended as asked */
+    HC05_ST_FAILED,   /**< ended with an hc05_err_t, or by hc05_abort() */
 } hc05_state_t;
 
 /** @brief Why an operation failed. */
@@ -189,9 +196,15 @@ bool hc05_addr_cmd(const char *addr, char *out, size_t cap);
 bool hc05_addr_show(const char *addr, char *out, size_t cap);
 /** @brief The kinds of answer line hc05_parse_line() tells apart. */
 typedef enum {
-    HC05_LINE_OTHER = 0, HC05_LINE_OK, HC05_LINE_ERROR, HC05_LINE_FAIL,
-    HC05_LINE_INQ, HC05_LINE_RNAME, HC05_LINE_VERSION, HC05_LINE_STATE,
-    HC05_LINE_BIND,
+    HC05_LINE_OTHER = 0, /**< none of the others */
+    HC05_LINE_OK,        /**< `OK`: the command is done */
+    HC05_LINE_ERROR,     /**< `ERROR:(hh)` */
+    HC05_LINE_FAIL,      /**< `FAIL` */
+    HC05_LINE_INQ,       /**< `+INQ:`, a device found */
+    HC05_LINE_RNAME,     /**< `+RNAME:`, a device's name */
+    HC05_LINE_VERSION,   /**< `+VERSION:`, the firmware */
+    HC05_LINE_STATE,     /**< `+STATE:` */
+    HC05_LINE_BIND,      /**< `+BIND:`, the bound address */
 } hc05_line_t;
 /** @brief Parse one answer line (without CR LF) for the tests and the
  *         console: OK, ERROR:(hh), FAIL, +INQ:, +RNAME:, +VERSION:,

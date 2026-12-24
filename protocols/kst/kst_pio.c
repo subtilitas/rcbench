@@ -10,13 +10,23 @@
 #include <stddef.h>
 #include <string.h>
 
-/** @brief @p ns as cycles of @p hz, rounded to nearest. */
+/**
+ * @brief @p ns as cycles of @p hz, rounded to nearest.
+ * @param hz the clock, Hz
+ * @param ns the time, ns
+ * @return cycles
+ */
 static uint32_t cycles_of(uint32_t hz, uint32_t ns)
 {
     return (uint32_t)(((uint64_t)hz * ns + 500000000u) / 1000000000u);
 }
 
-/** @brief @p cycles of @p hz as ns, rounded to nearest. */
+/**
+ * @brief @p cycles of @p hz as ns, rounded to nearest.
+ * @param hz the clock, Hz, not 0
+ * @param cycles the count
+ * @return ns
+ */
 static uint32_t ns_of(uint32_t hz, uint64_t cycles)
 {
     return (uint32_t)((cycles * 1000000000u + hz / 2u) / hz);
@@ -66,6 +76,8 @@ uint32_t kst_pio_tick_ns(const kst_pio_clock_t *clock)
 /**
  * @brief Cycles from the last edge to the first sample of the pin, as the pin
  *        was when the sample was taken.
+ * @param clock the frame's cycle counts
+ * @return system clock cycles, the input synchroniser's delay taken off
  */
 static uint32_t first_sample_cycles(const kst_pio_clock_t *clock)
 {

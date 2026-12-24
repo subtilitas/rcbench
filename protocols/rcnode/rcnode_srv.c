@@ -317,7 +317,12 @@ bool rcnode_trip_ma_ok(uint16_t ma)
     return ma == 0u || (ma >= RCNODE_TRIP_MA_MIN && ma <= RCNODE_TRIP_MA_MAX);
 }
 
-/** @brief Whether RCNODE_T_SRV_LIM's fields are in range. */
+/**
+ * @brief Whether RCNODE_T_SRV_LIM's fields are in range.
+ * @param s the packet's fields
+ * @return false for an unknown flag or trip bit or a limit rcnode_trip_ma_ok()
+ *         refuses
+ */
 static bool srv_lim_ok(const rcnode_srv_lim_t *s)
 {
     if ((s->flags & (uint8_t)~RCNODE_SLM_ALL) != 0u) {

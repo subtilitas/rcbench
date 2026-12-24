@@ -239,7 +239,8 @@ void hitec_image_init(hitec_image_t *img, uint8_t series)
 
 /**
  * @brief Mark byte @p addr known.
- *
+ * @param img the image
+ * @param addr the byte's address, 0x00 to 0xFF
  */
 static void mark(hitec_image_t *img, unsigned addr)
 {
@@ -323,7 +324,10 @@ uint16_t hitec_image_reg(const hitec_image_t *img, uint8_t addr)
 
 /**
  * @brief True when @p count bytes from @p first are known.
- *
+ * @param img the image
+ * @param first the first address
+ * @param count how many; first + count is at most 0x100
+ * @return false when one of them has not been read or set
  */
 static bool known_run(const hitec_image_t *img, unsigned first,
                       unsigned count)
@@ -338,7 +342,9 @@ static bool known_run(const hitec_image_t *img, unsigned first,
 
 /**
  * @brief Store a classic value of 2 cells, high byte first.
- *
+ * @param img the image
+ * @param cell the high byte's cell; the low byte's is the next
+ * @param value the value, 0 to 65535
  */
 static void put_be16(hitec_image_t *img, uint8_t cell, unsigned value)
 {
@@ -348,7 +354,9 @@ static void put_be16(hitec_image_t *img, uint8_t cell, unsigned value)
 
 /**
  * @brief A classic value of 2 cells, high byte first.
- *
+ * @param img the image
+ * @param cell the high byte's cell; the low byte's is the next
+ * @return the value, 0 to 65535, also of cells not known
  */
 static unsigned be16(const hitec_image_t *img, uint8_t cell)
 {
@@ -357,7 +365,9 @@ static unsigned be16(const hitec_image_t *img, uint8_t cell)
 
 /**
  * @brief Store a D series register in a draft.
- *
+ * @param img the draft
+ * @param addr the register, low byte first
+ * @param value the value, 0 to 65535
  */
 static void put_reg(hitec_image_t *img, uint8_t addr, unsigned value)
 {
@@ -387,7 +397,9 @@ const hitec_range_t *hitec_c_read_ranges(size_t *n)
 
 /**
  * @brief Sum of @p count cells from 0x00 of @p mem, modulo 256.
- *
+ * @param mem the cells
+ * @param count how many
+ * @return the low 8 bits of the sum
  */
 static uint8_t sum_cells(const uint8_t *mem, unsigned count)
 {
@@ -440,7 +452,8 @@ uint8_t hitec_layout_series(uint8_t layout)
 
 /**
  * @brief Fill @p out from row @p model of k_models.
- *
+ * @param out takes the model, its layout and its source
+ * @param model a hitec_model_id_t below HITEC_MODEL_COUNT
  */
 static void take_model(hitec_model_t *out, uint8_t model)
 {
@@ -519,7 +532,10 @@ const hitec_param_info_t *hitec_param(uint8_t layout, uint8_t id)
 /**
  * @brief The row of @p id for an image of @p layout; NULL for a bad
  *        argument or an image of the other series.
- *
+ * @param img the image, may be NULL
+ * @param layout a hitec_layout_t
+ * @param id a hitec_param_t
+ * @return the row, or NULL; also NULL for a parameter the layout does not have
  */
 static const hitec_param_info_t *row_for(const hitec_image_t *img,
                                          uint8_t layout, uint8_t id)
@@ -533,7 +549,9 @@ static const hitec_param_info_t *row_for(const hitec_image_t *img,
 /**
  * @brief The pair table of encoding @p enc; an empty one for an encoding
  *        without.
- *
+ * @param enc an ENC_ value
+ * @return the table with its count; a NULL pointer and 0 when the encoding
+ *         computes its value
  */
 static pairs_t pairs_of(uint8_t enc)
 {
@@ -557,7 +575,9 @@ static pairs_t pairs_of(uint8_t enc)
 /**
  * @brief The cell a classic end point is in: @p addr on a CW servo, @p addr2
  *        on a CCW one.
- *
+ * @param img a classic image with 0x1B known
+ * @param p the end point's row
+ * @return the cell's address
  */
 static uint8_t end_cell(const hitec_image_t *img, const hitec_param_info_t *p)
 {
@@ -566,7 +586,8 @@ static uint8_t end_cell(const hitec_image_t *img, const hitec_param_info_t *p)
 
 /**
  * @brief The 0.25us a classic position adds to its stored value.
- *
+ * @param enc ENC_C_CENTER5, ENC_C_CENTER7 or ENC_C_FSPOS5
+ * @return the offset, in 0.25us
  */
 static unsigned quarter_offset(uint8_t enc)
 {
@@ -576,7 +597,9 @@ static unsigned quarter_offset(uint8_t enc)
 /**
  * @brief The stored value of row @p p: the register, the cells high byte
  *        first, or the value cell.
- *
+ * @param img the image
+ * @param p the row
+ * @return the value as stored; 0 for the serial, whose digits do not fit
  */
 static uint32_t raw_of(const hitec_image_t *img, const hitec_param_info_t *p)
 {
@@ -601,7 +624,9 @@ static uint32_t raw_of(const hitec_image_t *img, const hitec_param_info_t *p)
 /**
  * @brief True when the bytes a decode of @p p reads are known; the smart
  *        sensor's 0x8A and 0x8C are checked where they are compared.
- *
+ * @param img the image
+ * @param p the row
+ * @return false when a byte is missing: the value cannot be shown
  */
 static bool known_for_get(const hitec_image_t *img,
                           const hitec_param_info_t *p)
@@ -621,7 +646,10 @@ static bool known_for_get(const hitec_image_t *img,
 
 /**
  * @brief Look a raw value up in a pair table.
- *
+ * @param t the table
+ * @param raw the stored value
+ * @param out its value takes the shown value, or @p raw
+ * @return HITEC_GET_OK, or HITEC_GET_RAW for a value the table does not have
  */
 static hitec_get_t from_pairs(pairs_t t, uint32_t raw, hitec_value_t *out)
 {
@@ -637,7 +665,10 @@ static hitec_get_t from_pairs(pairs_t t, uint32_t raw, hitec_value_t *out)
 
 /**
  * @brief OK with @p value when @p fits, else RAW with the raw value.
- *
+ * @param fits whether the stored value has a meaning
+ * @param value the decoded value
+ * @param out the result, with its raw value set
+ * @return HITEC_GET_OK or HITEC_GET_RAW
  */
 static hitec_get_t fit(bool fits, int32_t value, hitec_value_t *out)
 {
@@ -647,7 +678,9 @@ static hitec_get_t fit(bool fits, int32_t value, hitec_value_t *out)
 
 /**
  * @brief Decode the date cells: day, month, year high byte first.
- *
+ * @param img a classic image, the 4 date cells known
+ * @param out its value takes year x 10000 + month x 100 + day
+ * @return HITEC_GET_RAW for a day outside 1 to 31 or a month outside 1 to 12
  */
 static hitec_get_t get_date(const hitec_image_t *img, hitec_value_t *out)
 {
@@ -661,7 +694,9 @@ static hitec_get_t get_date(const hitec_image_t *img, hitec_value_t *out)
 
 /**
  * @brief Decode the serial digits.
- *
+ * @param img a classic image, the 7 digits known
+ * @param out its value takes the number
+ * @return HITEC_GET_RAW when a cell is no ASCII digit
  */
 static hitec_get_t get_serial(const hitec_image_t *img, hitec_value_t *out)
 {
@@ -680,7 +715,10 @@ static hitec_get_t get_serial(const hitec_image_t *img, hitec_value_t *out)
 /**
  * @brief Decode the smart sensor: on is 0x6C = 0x44 = 0, off is 0x6C =
  *        0x8A and 0x44 = 0x8C.
- *
+ * @param img a D series image, 0x6C and 0x44 known
+ * @param out its value takes HITEC_ON or HITEC_OFF
+ * @return HITEC_GET_UNKNOWN when the off values are needed and not known,
+ *         HITEC_GET_RAW for any other pair
  */
 static hitec_get_t get_smart(const hitec_image_t *img, hitec_value_t *out)
 {
@@ -699,7 +737,11 @@ static hitec_get_t get_smart(const hitec_image_t *img, hitec_value_t *out)
 
 /**
  * @brief Decode row @p p of a checked image.
- *
+ * @param img the image, the row's bytes known
+ * @param p the row
+ * @param out takes the stored and the shown value
+ * @return HITEC_GET_OK, HITEC_GET_RAW or, from the smart sensor,
+ *         HITEC_GET_UNKNOWN
  */
 static hitec_get_t decode(const hitec_image_t *img,
                           const hitec_param_info_t *p, hitec_value_t *out)
@@ -755,7 +797,9 @@ hitec_get_t hitec_param_get(const hitec_image_t *img, uint8_t layout,
 
 /**
  * @brief True when @p v is a value an edit of row @p p takes.
- *
+ * @param p the row
+ * @param v the value, in the row's unit
+ * @return false for a read-only row, outside min to max or between two steps
  */
 static bool value_ok(const hitec_param_info_t *p, int32_t v)
 {
@@ -794,7 +838,9 @@ int32_t hitec_param_clamp(uint8_t layout, uint8_t id, int32_t value)
 /**
  * @brief The raw value of @p v in pair table @p t: the first pair that
  *        shows it.  value_ok() has checked that one does.
- *
+ * @param t the table, not empty
+ * @param v the shown value
+ * @return the stored value; the last pair's when none shows @p v
  */
 static uint16_t to_raw(pairs_t t, int32_t v)
 {
@@ -809,7 +855,9 @@ static uint16_t to_raw(pairs_t t, int32_t v)
 /**
  * @brief True when the bytes an edit of @p p reads or writes are known,
  *        beyond those of its decode.
- *
+ * @param img the image
+ * @param p the row
+ * @return false when a byte is missing: the edit is refused
  */
 static bool known_for_set(const hitec_image_t *img,
                           const hitec_param_info_t *p)
@@ -845,7 +893,11 @@ static bool known_for_set(const hitec_image_t *img,
 /**
  * @brief Edit a D series position and keep left end < neutral < right end;
  *        the other two positions must fit the encoding.
- *
+ * @param d the draft, unchanged on an error
+ * @param p the left end's, the neutral's or the right end's row
+ * @param v the position, 0 to HITEC_D_POS_MAX
+ * @return HITEC_SET_OK, HITEC_SET_ERR_RAW when a position is over
+ *         HITEC_D_POS_MAX, or HITEC_SET_ERR_ORDER
  */
 static hitec_set_t set_d_pos(hitec_image_t *d, const hitec_param_info_t *p,
                              int32_t v)
@@ -876,7 +928,9 @@ static hitec_set_t set_d_pos(hitec_image_t *d, const hitec_param_info_t *p,
  * @brief Edit the D series direction: 0x5E and the three positions
  *        mirrored, the ends swapped.  From a 0x5E that is neither 0 nor 1
  *        the servo's direction is not known: 0x5E alone.
- *
+ * @param d the draft, unchanged on an error
+ * @param v the new value of 0x5E
+ * @return HITEC_SET_OK, or HITEC_SET_ERR_MIRROR when a position has no mirror
  */
 static hitec_set_t set_d_dir(hitec_image_t *d, int32_t v)
 {
@@ -903,7 +957,8 @@ static hitec_set_t set_d_dir(hitec_image_t *d, int32_t v)
 /**
  * @brief Edit the classic direction: 0x1B bit 0, the end points swapped,
  *        the fail-safe position from the factory block.
- *
+ * @param d the draft; its checksum cell is the caller's
+ * @param v HITEC_CW or HITEC_CCW
  */
 static void set_c_dir(hitec_image_t *d, int32_t v)
 {
@@ -919,7 +974,11 @@ static void set_c_dir(hitec_image_t *d, int32_t v)
 /**
  * @brief Encode @p v into a draft with its side effects; the draft is
  *        checked and @p v is a value of the row.
- *
+ * @param d the draft; after an error it is thrown away
+ * @param p the row, read and write
+ * @param v the value, in the row's unit
+ * @return HITEC_SET_OK with the classic checksum balanced, or the reason of
+ *         the position, the direction or the smart sensor
  */
 static hitec_set_t encode(hitec_image_t *d, const hitec_param_info_t *p,
                           int32_t v)
@@ -1088,7 +1147,11 @@ bool hitec_writable(uint8_t series, uint8_t addr)
 
 /**
  * @brief Append a write to @p out.
- *
+ * @param out the plan; a write past HITEC_PLAN_MAX is dropped
+ * @param kind a hitec_step_kind_t
+ * @param addr the cell or register
+ * @param value what to write
+ * @param wait_ms the pause after it, ms
  */
 static void push(hitec_plan_t *out, uint8_t kind, uint8_t addr,
                  uint16_t value, uint16_t wait_ms)
@@ -1101,7 +1164,11 @@ static void push(hitec_plan_t *out, uint8_t kind, uint8_t addr,
 
 /**
  * @brief The classic plan; both images are classic.
- *
+ * @param from the servo's image
+ * @param to the draft
+ * @param out the plan, empty
+ * @return HITEC_PLAN_OK, or HITEC_PLAN_ERR_UNKNOWN when a cell of either block
+ *         0x00 to 0x23 is not known
  */
 static hitec_plan_result_t plan_c(const hitec_image_t *from,
                                   const hitec_image_t *to, hitec_plan_t *out)
@@ -1141,7 +1208,11 @@ static hitec_plan_result_t plan_c(const hitec_image_t *from,
 /**
  * @brief True when a trigger of D series setting @p op differs; false with
  *        @p *unknown set when one is known in the draft only.
- *
+ * @param from the servo's image
+ * @param to the draft
+ * @param op the index in k_d_ops
+ * @param unknown set to true, never cleared
+ * @return true when the plan writes the setting
  */
 static bool d_op_changed(const hitec_image_t *from, const hitec_image_t *to,
                          size_t op, bool *unknown)
@@ -1168,7 +1239,10 @@ static bool d_op_changed(const hitec_image_t *from, const hitec_image_t *to,
  * @brief True when a plan from @p from writes item @p it of setting @p op:
  *        from a direction that is neither 0 nor 1 the direction's setting
  *        writes 0x5E alone.
- *
+ * @param from the servo's image
+ * @param op the index in k_d_ops
+ * @param it an item of it
+ * @return false when the plan leaves the item out
  */
 static bool d_item_written(const hitec_image_t *from, size_t op,
                            const d_item_t *it)
@@ -1179,7 +1253,12 @@ static bool d_item_written(const hitec_image_t *from, size_t op,
 
 /**
  * @brief The D series plan; both images are D series.
- *
+ * @param from the servo's image
+ * @param to the draft
+ * @param out the plan, empty; a register is written once
+ * @return HITEC_PLAN_OK, with a save and a reboot behind any write, or
+ *         HITEC_PLAN_ERR_UNKNOWN when a value to write or to compare is not
+ *         known
  */
 static hitec_plan_result_t plan_d(const hitec_image_t *from,
                                   const hitec_image_t *to, hitec_plan_t *out)
