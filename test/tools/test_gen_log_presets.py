@@ -76,3 +76,24 @@ def test_a_missing_marker_text_is_refused(monkeypatch):
     monkeypatch.setattr(g, "GRAPH_TEXTS", (("X", "LOG_MARK_NOWHERE"),))
     with pytest.raises(g.TableError):
         g.texts()
+
+
+def test_the_words_of_the_page_lose_their_indent(monkeypatch):
+    """A figure's name as the page shows it; a format is refused."""
+    text = g.word_file("FIG_TEXT", "Words", (("speed", "LOG_FIG_SPEED"),))
+    assert "export const FIG_TEXT = {\n  speed: ['SPEED', " in text
+    with pytest.raises(g.TableError):
+        g.word_file("X", "Words", (("a", "LOG_SWEEP_PERIOD"),))
+    with pytest.raises(g.TableError):
+        g.word_file("X", "Words", (("a", "LOG_NO_SUCH"),))
+
+
+def test_check_fails_on_a_changed_word(tmp_path, monkeypatch, capsys):
+    """Each file is compared, not the tables alone."""
+    monkeypatch.setattr(g, "OUT", tmp_path / "tables.ts")
+    assert g.main([]) == 0 and g.main(["--check"]) == 0
+    path = tmp_path / "fig_words.ts"
+    path.write_text(path.read_text(encoding="utf-8").replace("GAIN", "X"),
+                    encoding="utf-8")
+    assert g.main(["--check"]) == 1
+    assert "fig_words.ts is out of date" in capsys.readouterr().err

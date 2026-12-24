@@ -125,8 +125,8 @@ def test_the_pairs_of_a_web_source():
     assert [(t.key, t.en, t.de) for t in got] == [
         ("title", 'It\'s "it"', "Es ist's"),
         ("b_a-b", "one two", "eins zwei"),
-        ("line-11", "Board", "Platine"), ("line-13", "Help", "Hilfe"),
-        ("line-14", "Yes", "Ja")]
+        ("parts", "Board", "Platine"), ("help", "Help", "Hilfe"),
+        ("x", "Yes", "Ja")]
     assert {t.kind for t in got} == {"viewer"}
 
 
@@ -210,3 +210,45 @@ def test_the_repository_is_read_whole():
         assert len(db.read_table(table)) == len(starts) > 0
     names = [t.name for t in texts if not t.macro.startswith("UI_SETTING")]
     assert len(names) == len(set(names))
+
+
+def test_a_text_of_an_object_has_the_name_of_its_place():
+    """The ids and properties around it, and the same name twice."""
+    src = """const parts = [{
+      id: 'panel', name: { en: 'Panel', de: 'Bedienteil' }, buy: [
+        row('Maker', { en: 'A board', de: 'Eine Platine' },
+          { en: 'With it', de: 'Damit' }, { id: 'p47', only: { id: 1 } }),
+      ],
+      x: { a: { en: 'Up', de: 'Auf' } },
+    }];
+    """
+    assert [(t.key, t.en) for t in db.ts_pairs("configurator/core/a.ts", src)
+            ] == [("panel.name", "Panel"), ("panel.buy.p47", "A board"),
+                  ("panel.buy.p47#2", "With it"), ("panel.x.a", "Up")]
+
+
+@pytest.mark.parametrize("code", [
+    'x = lang == RCNODE_LANG_EN ? "On" : "Ein";',
+    'x = (l != RCNODE_LANG_DE) ? "On" : "Ein";',
+    'f(k, !de ? "On" : "Ein");', 'x = de ? "Ein" : "On";',
+    'if (de) { return "Ein"; } return "On";',
+    'if (lang == X_LANG_EN) return "On"; else return "Ein";',
+    'typedef struct { int id; const char *en; const char *de; } pair_t;\n'
+    'static const pair_t k[] = { { 1, "On", "Ein" } };',
+    'static const pair_t k = { .id = 1, .de = "Ein", .en = "On" };',
+    'static const char *const w[2] = { "On", "Ein" }; x = w[lang];',
+])
+def test_each_form_of_a_pair_in_c_is_found(code):
+    """The forms c_pairs() names, once each."""
+    got = db.c_pairs("firmware/a.c", code + "\n")
+    assert [(t.en, t.de) for t in got] == [("On", "Ein")]
+
+
+@pytest.mark.parametrize("code", [
+    'x = s->en ? "on" : "off";', 'x = de && k ? "p" : "q";',
+    'static const char *const v[2] = { "V", "A" }; x = v[i];',
+    'if (de) { x = 1; } return "z";', 'x = lang == L_DE ? "de" : "en";',
+])
+def test_what_only_looks_like_a_pair_in_c(code):
+    """An enable bit, two conditions, two units, the language's code."""
+    assert db.c_pairs("firmware/a.c", code + "\n") == []

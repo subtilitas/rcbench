@@ -135,7 +135,7 @@ protocols/*:
 third_party/*:
 
 [web 4 | Build and size tools | Werkzeuge für Build und Größe]
-configurator/tools: configurator configurator/src tests
+configurator/tools: configurator configurator/core configurator/src tests
 flasher/tools:
 inlay/tools: inlay/src
 viewer/tools:

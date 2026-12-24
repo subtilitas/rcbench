@@ -339,7 +339,11 @@ Ein deutsches `NULL` zeigt auch dort das Englische, und `tools/texts.py`
 kennzeichnet den Text mit `EN only`. `test_node_text` hält die Tabelle an die
 Regeln unten, und die Suite jeder Seite prüft, dass ihre Texte passen.
 `tools/check_literals.py --check` schlägt bei einem Paar aus Englisch und
-Deutsch in einer C-Quelle außerhalb der beiden Tabellen fehl. Die Gründe, die
+Deutsch in einer C-Quelle außerhalb der beiden Tabellen fehl: ein Array
+`[n][2]`, ein Array `[2]` mit der Sprache als Index, beide Seiten eines `?`,
+das nach `de`, `..._LANG_DE` oder `..._LANG_EN` fragt, zwei `return` nach
+einem `if`, das nach einem davon fragt, und die Felder `en` und `de` einer
+Struktur, die dieselbe Datei deklariert. Die Gründe, die
 der IOmcu für eine abgelehnte oder abgeschaltete Schiene nennt, bleiben am
 Modul und am Panel englisch: Es sind die Namen der Konsole
 (`shared/link/link_pw_names.c`).
@@ -352,6 +356,42 @@ Tabelle, den das Panel zeichnet, in jeder Sprache an diese Menge und an
 gültiges UTF-8. Die WLAN-Seite zeichnet der Browser; für sie gilt das
 nicht. Ein deutscher Eintrag `NULL` zeigt auch dort sein Englisch
 (`test_wa_page_de`).
+
+### Die Webseiten
+
+Der Konfigurator, der Flasher, der Log-Viewer und der Inlay-Creator halten
+ihre eigenen Texte in ihren Quellen, ein Paar je Text: `key: ['English',
+'Deutsch']` in `i18n.ts` und `{ en, de }` beim Teil oder bei der Prüfung in
+`configurator/core/catalogue.ts`. Die Wi-Fi-Seite des Panels und ihr
+Dateimanager nehmen alle Texte aus `ui_text.def`.
+
+Eine Webseite geht mit jedem Merge online, das Panel bekommt ein neues Wort
+mit einem Release. Eine Seite, die eine Taste nennt, nimmt das Wort deshalb
+aus der Tabelle eines Releases:
+
+```ts
+t(`tap ${EN.PNODE_ROW_SCAN}`, `tippe ${DE.PNODE_ROW_SCAN}`)
+```
+
+| Seite | Ihre Wörter kommen aus | Release |
+| --- | --- | --- |
+| Konfigurator | `configurator/core/panel_words.ts` | das von `configurator/package.json` |
+| Flasher | `flasher/src/panel_words.ts` | das stabile Release, das die Seite zuerst anbietet |
+| Log-Viewer | `viewer/src/gen/` | keines: Die Wörter benennen die eigenen Kennzahlen und Tabs des Viewers und folgen `main` |
+| Inlay-Creator | - | nennt kein Bedienelement des Panels |
+
+- `python3 tools/gen_panel_words.py` schreibt die beiden Dateien, `--check`
+  vergleicht sie mit dem Tag. Es listet jedes genannte Wort, das `main` anders
+  schreibt als das Release oder nicht hat, und endet mit 0.
+- Ein Dial oder ein Modul zeigt Englisch, bis ein Panel ihm eine Sprache gibt:
+  Beide Texte nennen, was es zeigt, als `${FRESH.DIAL_NOT_BOUND}`.
+- Ein Wort des Panels in Großbuchstaben, das in beiden Sprachen gleich ist,
+  steht als Literal und hat eine Zeile in `tools/panel_words_literal.tsv`. Mit
+  einer ID in der Zeile schlägt die Prüfung fehl, wenn das Release ein anderes
+  Wort zeigt. Eine Beschriftung in Kleinbuchstaben, die als Literal steht,
+  wird nicht gefunden.
+- `python3 tools/check_web_texts.py --check` schlägt bei einem Text der vier
+  Seiten fehl, der nur in einer Sprache steht.
 
 ## Einen Text hinzufügen
 

@@ -7,12 +7,10 @@ README-de.md	bench.de	1
 README-de.md	link.de	4
 README-de.md	node.de	1
 STATUS.md	servo-node.en	2
-configurator/core/catalogue.ts	node.de	20
-configurator/core/catalogue.ts	power-source.de	7
+configurator/core/catalogue.ts	node.de	5
 configurator/core/catalogue.ts	supply.de	1
 configurator/core/catalogue.ts	supply.en	5
 configurator/core/help.ts	node.de	1
-configurator/core/help.ts	power-source.de	1
 configurator/src/export/text.ts	link.de	1
 configurator/src/i18n.ts	link.de	7
 docs/BenchConsole-de.md	link.de	18
@@ -111,8 +109,6 @@ docs/StickProgramming.md	stop-reset.en	1
 docs/Stop-de.md	link.de	4
 docs/YgeProgramming-de.md	link.de	2
 flasher/README.md	servo-node.en	1
-flasher/src/i18n.ts	node.de	7
-flasher/src/i18n.ts	power-source.de	6
 flasher/src/i18n.ts	round-node.de	1
 flasher/src/i18n.ts	servo-node.de	1
 flasher/src/i18n.ts	servo-node.en	1
