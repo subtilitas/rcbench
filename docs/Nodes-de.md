@@ -903,7 +903,7 @@ STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsmodul AUS ist
 oder in den letzten 100ms kein Messwert kam. Das Band zeigt `ARMED
 gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul
 verbinden.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
-(`drain_commands()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
+(`cmd_judge()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
 sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für das
 Modul nicht abgelehnt.
 
