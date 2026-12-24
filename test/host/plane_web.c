@@ -561,10 +561,10 @@ static bool put_long(FILE *f, bool batch)
     bool ok = true;
     for (size_t more = 0u; more < 2u; ++more) {
         /* A comment before `end` fills it: "\n#...\nend\n". */
-        const size_t fill = most + more - len;
+        const size_t pad = most + more - len;
         memset(to, '#', sizeof(to));
         to[0] = '\n';
-        memcpy(&to[fill], "\nend\n", 6u);
+        memcpy(&to[pad], "\nend\n", 6u);
         const edit_t e = { batch, "\nend\n", to };
         fputs(",\n", f);
         ok = put_edit(f, &e) && ok;
