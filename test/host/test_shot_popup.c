@@ -7,6 +7,10 @@
  */
 #include "shot_rig.h"
 
+#include "board_ask.h"
+#include "fw_carrier.h"
+#include "screen_dim.h"
+
 /* -------------------------------------------------------------- the gate */
 
 /**
@@ -35,6 +39,7 @@ TEST_CASE(the_gate_is_true_only_with_every_fact_idle)
         { offsetof(shot_facts_t, stop_served), SHOT_WAIT_STOP },
         { offsetof(shot_facts_t, supply_off), SHOT_WAIT_SUPPLY },
         { offsetof(shot_facts_t, prog5v_off), SHOT_WAIT_PROG5V },
+        { offsetof(shot_facts_t, node_off), SHOT_WAIT_NODE },
         { offsetof(shot_facts_t, port_free), SHOT_WAIT_PORT },
         { offsetof(shot_facts_t, no_session), SHOT_WAIT_SESSION },
         { offsetof(shot_facts_t, no_program_io), SHOT_WAIT_PROGRAM_IO },
@@ -100,6 +105,7 @@ TEST_CASE(each_reading_of_the_panel_reaches_its_fact)
         { offsetof(shot_bench_t, supply_coming), SHOT_WAIT_SUPPLY },
         { offsetof(shot_bench_t, prog5v_on), SHOT_WAIT_PROG5V },
         { offsetof(shot_bench_t, prog5v_coming), SHOT_WAIT_PROG5V },
+        { offsetof(shot_bench_t, node_busy), SHOT_WAIT_NODE },
         { offsetof(shot_bench_t, hitec_holds), SHOT_WAIT_PORT },
         { offsetof(shot_bench_t, card_job_out), SHOT_WAIT_PROGRAM_IO },
         { offsetof(shot_bench_t, testing), SHOT_WAIT_TEST },
@@ -117,6 +123,15 @@ TEST_CASE(each_reading_of_the_panel_reaches_its_fact)
     b.faults = 0x40u;
     shot_facts_read(&b, &f);
     CHECK_EQ(shot_gate(&f), SHOT_WAIT_FAULT);
+    /* The servo node ARMED, asked, lost, its rail or a port on, with this
+     * bench SAFE. */
+    for (uint8_t n = UI_NODE_CONFIRM; n <= UI_NODE_PORT; ++n) {
+        b = bench_with(sizeof(shot_bench_t));
+        b.node = n;
+        shot_facts_read(&b, &f);
+        CHECK_EQ(shot_gate(&f), SHOT_WAIT_NODE);
+        CHECK(!screen_dim_idle(&f));
+    }
     /* No link, and the simulated bench that stands in for it. */
     b = bench_with(sizeof(shot_bench_t));
     b.link_up = false;
@@ -376,6 +391,24 @@ TEST_CASE(screens_that_cannot_say_keep_it_shut)
             T_FAIL("no popup over screen %d", (int)k_menu[i]);
         }
     }
+}
+
+/* The question about the rbmod carrier (board_ask.h) waits for the popup,
+ * whose name is being typed. */
+TEST_CASE(the_carrier_question_waits_for_the_popup)
+{
+    start();
+    ui_router_goto(SCREEN_OVERVIEW);
+    open_popup();
+    REQUIRE(ui_shot_open());
+    board_ask_feed_t f = { .link_up = true, .carried = true, .idle = true,
+                           .board = FW_CARRIER_GENERIC_BOARD,
+                           .check = CU_CHECK_SAME };
+    board_ask_drive(&f);
+    f.now_ms = BOARD_ASK_SETTLE_MS;
+    board_ask_drive(&f);
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    CHECK(ui_shot_open());
 }
 
 TEST_CASE(stop_acts_over_the_popup_and_the_band_stays_the_tag_does_nothing)
@@ -881,6 +914,7 @@ int main(void)
     RUN(a_fault_screen_closes_it_and_it_waits_for_the_acknowledge);
     RUN(a_keypad_or_question_keeps_it_shut_until_closed);
     RUN(screens_that_cannot_say_keep_it_shut);
+    RUN(the_carrier_question_waits_for_the_popup);
     RUN(stop_acts_over_the_popup_and_the_band_stays_the_tag_does_nothing);
     RUN(the_menus_guide_chip_goes_with_the_popup_and_save_reads_save);
     RUN(the_preview_is_of_the_picture_that_replaced_the_last);

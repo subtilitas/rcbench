@@ -195,7 +195,11 @@ static uint32_t s_refused_ms; /**< the time core 1 last failed to stop, ms */
  *             core 1 executing from flash and flash_safe_execute() would
  *             take that same assert, or refuse.
  */
-typedef enum { STORE_ALONE = 0, STORE_PARKABLE, STORE_OFF } store_mode_t;
+typedef enum {
+    STORE_ALONE = 0, /**< core 1 not launched, see above */
+    STORE_PARKABLE,  /**< core 1 parks for a window */
+    STORE_OFF        /**< no window opens */
+} store_mode_t;
 /** @brief The mode the store is in. */
 static store_mode_t s_mode = STORE_ALONE;
 

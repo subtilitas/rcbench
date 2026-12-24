@@ -208,20 +208,22 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 ### Auf dem rbmod-Carrier lassen sich Pins ändern, oder PD mini TX und RX zeigen -1
 
 - **Was du siehst:** SETUP hat keine Kachel LAYOUT, und OUTPUTS zeigt eine
-  Platine statt der Felder PWM01 bis PWM04. Das Panel kann auch
+  Platine statt der Felder PWM01 bis PWM04. Das Panel fragt
+  `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. Es kann auch
   `Generisches IOmcu-Image auf dem rbmod-Carrier. Installiere rcbench-iomcu-rbmod auf UPDATES.`
   zeigen.
 - **Warum:** Auf dem IOmcu läuft `rcbench-iomcu`, das Image für ein von Hand
   verdrahtetes Modul. Mit dem Image des Carriers sind die Pins fest.
-- **Was du tust:** Lade `rcbench-iomcu-rbmod-install.uf2` über USB, oder ohne das
-  Gehäuse zu öffnen:
-  1. Stelle auf SUPPLY > OPTIONEN unter PD MINI PD mini auf EIN, PD mini TX auf
-     GPIO 7 und PD mini RX auf GPIO 6.
-  2. Stelle auf SETUP > SENSORS 0x40 bestückt auf EIN. Tippe auf SPEICHERN.
-  3. Antworten beide Teile, bietet das Panel auf UPDATES das Image des Carriers
-     an.
-- **Grenze:** Das Panel erkennt den Carrier nur, solange beide Teile eingerichtet
-  sind und antworten.
+- **Was du tust:** Antworte mit JA, ohne das Gehäuse zu öffnen:
+  1. Steht die Frage nicht auf dem Bildschirm, öffne SETUP > IOMCU und tippe
+     unter RBMOD-CARRIER auf ERNEUT FRAGEN. Das geht, solange der Prüfstand
+     SAFE ist und nichts läuft.
+  2. JA öffnet UPDATES. Halte die Taste von Schritt 2 IOMCU 2s. Ist Schritt 1
+     PANEL offen, führt SCHRITT ÜBERSPRINGEN zu Schritt 2.
+  3. Nach dem Neustart hat SETUP die Kachel LAYOUT.
+- **Grenze:** Ohne RBMOD-CARRIER auf SETUP > IOMCU kann das Panel nicht fragen:
+  Es antwortet kein IOmcu, oder er nimmt kein Update über CAN an. Lade
+  `rcbench-iomcu-rbmod-install.uf2` über USB.
 - **Mehr:** [Das generische Image auf dem
   Carrier](Carrier-de.md#das-generische-image-auf-dem-carrier)
 
@@ -345,18 +347,34 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
   3. Halte ARM erneut.
 - **Mehr:** [Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)
 
-### `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Halte ARM, dann tippe DISARM.`
+### `Netzteil bleibt aus: IOmcu-Failsafe ausgelöst. Drücke STOP, dann halte STOP 2s.`
 
 - **Was du siehst:** Das Band zeigt `FEHLER 01`, und das Netzteil schaltet nicht
-  ein.
+  ein. Bei den 5V der Programmierports beginnt die Zeile mit
+  `PROG-Ports 5V bleiben aus: IOmcu-Failsafe ausgelöst.`
 - **Warum:** Der Link war 200ms still, zum Beispiel bei einem Neustart des
-  Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird.
+  Panels. Der IOmcu hält seinen Failsafe, bis er gelöscht wird. Das 2s-Halten
+  von EIN löscht ihn, aber nur bei SAFE, mit FEHLER 01 als einzigem Fehler und
+  ohne gehaltenen Programmierport.
 - **Was du tust:**
-  1. Nimm den Propeller ab und halte Abstand zu den Servos: ARM steuert die
-     Ausgänge an.
-  2. Halte ARM 2s.
-  3. Tippe auf DISARM. Ein Neustart ist nicht nötig.
+  1. Drücke STOP. Der Prüfstand bleibt SAFE, und kein Ausgang schaltet ein.
+  2. Halte STOP 2s. Das Lösen löscht den Failsafe.
+  3. Halte EIN erneut 2s. Ein Neustart ist nicht nötig.
 - **Mehr:** [Verhalten bei Linkausfall](Link-de.md#verhalten-bei-linkausfall)
+
+### `Netzteil bleibt aus: kein Heartbeat (FEHLER 10). Prüfe STOP-Taster und Heartbeat-Leitung.`
+
+- **Was du siehst:** Das Band zeigt `FEHLER 10`, und das Netzteil schaltet nicht
+  ein. Bei den 5V der Programmierports lautet die Zeile
+  `PROG-Ports 5V nicht eingeschaltet: der IOmcu hat keinen Heartbeat.`
+- **Warum:** Der IOmcu sieht keine Flanken auf der Heartbeat-Leitung. Die Leitung
+  ist offen, oder ein STOP-Taster darin ist gedrückt. STOP am Panel hebt das
+  nicht auf.
+- **Was du tust:**
+  1. Löse den STOP-Taster.
+  2. Prüfe die Leitung von IO28 am Stecker P3 des Panels zu GPIO 3 des IOmcu.
+  3. Halte EIN erneut 2s.
+- **Mehr:** [Der Heartbeat-Draht](FirstRun-de.md#3-der-heartbeat-draht)
 
 ## Updates
 
@@ -588,6 +606,24 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Mehr:** [Das Leistungsmodul auf
   WIRELESS](Screens-de.md#wireless-das-leistungsmodul)
 
+### `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`
+
+- **Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der
+  Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird
+  abgelehnt mit `KEIN ARM: DAS SERVOMODUL HAT EIN AUS NICHT ANGENOMMEN.`
+- **Warum:** Das Panel hat ein AUS gesendet, und das Servomodul hat es 1000ms
+  lang nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands
+  ausgeschaltet und wiederholt das AUS.
+- **Was du tust:**
+  1. Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.
+  2. Danach kann das Band `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN`
+     zeigen. Das ist die verlorene Verbindung.
+  3. Löse den STOP: Halte ihn 2s.
+  4. Schließe die Versorgung des Moduls wieder an und warte, bis SETUP >
+     WIRELESS seine Verbindung zeigt.
+- **Mehr:** [Ein AUS, das das Modul nicht
+  annimmt](Nodes-servo-de.md#ein-aus-das-das-modul-nicht-annimmt)
+
 ### `KEINE FIRMWARE` beim Leistungsmodul auf UPDATES
 
 - **Was du siehst:** Ein Tippen zeigt `Dieses Release enthält keine Firmware für
@@ -643,7 +679,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du siehst:** Die rechte Spalte zeigt `USER/LOGS` ohne den Lauf, den du
   suchst.
 - **Warum:** `USER/LOGS` enthält die Berichte des automatischen Tests, von LIMIT
-  RUN und von RUDDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des
+  RUN und von RUDER AUTO. Die Aufzeichnungen der Läufe in ARMED und des
   Netzteils liegen in `BENCH/LOGS`.
 - **Was du tust:**
   1. Öffne in der linken Spalte `BENCH`, dann `LOGS`. Das erste Tippen wählt
@@ -673,5 +709,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:**
   1. Tippe auf DISARM.
   2. Schalte den Ausgang des Netzteils aus.
-  3. Starte das WLAN erneut.
+  3. Zeigt die Karte `WLAN bleibt aus: Das Update von IOmcu oder C6-Funk
+     läuft.`, warte das Ende des Updates ab.
+  4. Starte das WLAN erneut.
 - **Mehr:** [WLAN](Screens-de.md#wlan)

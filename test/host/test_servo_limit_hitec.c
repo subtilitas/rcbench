@@ -300,6 +300,59 @@ TEST_CASE(a_stop_with_the_first_hitec_write_on_its_way_offers_restore)
     CHECK(!hitec_prog_write_on(model()));
 }
 
+/* The high stop at 100us once the servo saved the run's first values. */
+static void stop_comes_near(void)
+{
+    if (g_drv.d_saves >= 2u) {
+        hl.sv.cfg.stop_hi_us = 1600u;
+    }
+}
+
+/* A D series run that ends under 25% after a write, and START again with the
+ * backup not loaded, an end at 150us of horn: over 25% of what the first run
+ * left, under 25% of the 723us before it.  Nothing written; the report and
+ * the card name the file. */
+TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
+{
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    hl.each_ms = stop_comes_near;
+    hl_hold_start();
+    CHECK(servo_screen_limit_running());
+    hl_run_out();
+    CHECK(strstr(hl.report, "FAIL - an end too near the center\n") != NULL);
+    const uint32_t b2 = g_drv.dreg[0xB2], b0 = g_drv.dreg[0xB0];
+    CHECK(b2 > 3351u && b0 < 13003u);
+    char want[96];
+    snprintf(want, sizeof(want), "Servo holds:    LEFT END (0xB2) 4841 -> %u, "
+             "RIGHT END (0xB0) 4811 -> %u\n", (unsigned)(8192u - b2),
+             (unsigned)(b0 - 8192u));
+    CHECK(strstr(hl.report, want) != NULL);
+    hl.each_ms = NULL;
+    hl.sv.cfg.stop_hi_us = 1650u;
+    memset(hl.report, 0, sizeof(hl.report));
+    hl.len = 0u;
+    const unsigned saves = g_drv.d_saves;
+    hl.armed = true;
+    servo_screen_set_armed(true);
+    hl_ms(200u);
+    hl_hold_start();
+    CHECK(servo_screen_limit_running());
+    hl_run_out();
+    CHECK(strstr(hl.report, "FAIL - an end too near the center\n") != NULL);
+    CHECK(strstr(hl.report, want) != NULL);
+    CHECK_EQ(g_drv.d_saves, saves);
+    CHECK_EQ(g_drv.dreg[0xB2], b2);
+    CHECK_EQ(g_drv.dreg[0xB0], b0);
+    bool named = false;
+    for (int i = 0; i < 8; ++i) {
+        char b[96];
+        named = named || strstr(servo_screen_limit_line(i, b, sizeof(b)),
+                                "HITEC001") != NULL;
+    }
+    CHECK(named);
+}
+
 /* SET_SERVO_PROG_V at 6.0V and at 4.8V, with and without a PD mini: the
  * run's sessions ask 5000mV.  A PD mini that feeds the servo is at 5.0V
  * after the run and stays there.  The run over, the HITEC page's
@@ -341,6 +394,7 @@ int main(void)
     RUN(a_classic_ccw_limit_run_lowers_cell_0x13_for_the_short_pulses);
     RUN(a_stop_during_a_hitec_run_ends_it_with_every_output_off);
     RUN(a_stop_with_the_first_hitec_write_on_its_way_offers_restore);
+    RUN(a_new_hitec_run_counts_on_the_values_of_the_backup);
     RUN(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds);
     return test_summary("servo_limit_hitec");
 }

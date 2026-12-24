@@ -42,13 +42,14 @@ cmake_minimum_required(VERSION 3.16)
 # glue, cell and latch, store, console, BLE; shared/ncore: its pure C
 # rules) with the touch decoders it reads (shared/touch), and the round
 # faces of the Dial
-# (shared/dial, with the words of shared/text and protocols/dialknob's
-# model) the 1.85 node draws its boot face with.
+# (shared/dial, with the palette of shared/theme, the words of shared/text
+# and protocols/dialknob's model) the 1.85 node draws its boot face with.
 set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../protocols/rcnode"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/link"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/safety"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/mstime"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/gfx"
+                         "${CMAKE_CURRENT_LIST_DIR}/../../shared/theme"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/vibe"
                          "${CMAKE_CURRENT_LIST_DIR}/../../shared/ledstrip"
                          "${CMAKE_CURRENT_LIST_DIR}/../../protocols/bleota"

@@ -17,15 +17,15 @@
  * An INA3221 item names its part.
  */
 typedef enum {
-    ROT_NONE = 0,
-    ROT_TEMP,
-    ROT_DIAG,
-    ROT_ENERGY,
-    ROT_CHARGE,
-    ROT_ADC,        /* the INA228's ADC_CONFIG read back          */
-    ROT_FLAGS0,     /* part a's Mask/Enable: ROT_FLAGS0 + a       */
+    ROT_NONE = 0,   /**< nothing */
+    ROT_TEMP,       /**< the INA228's die temperature */
+    ROT_DIAG,       /**< its DIAG_ALRT */
+    ROT_ENERGY,     /**< its ENERGY */
+    ROT_CHARGE,     /**< its CHARGE */
+    ROT_ADC,        /**< the INA228's ADC_CONFIG read back          */
+    ROT_FLAGS0,     /**< part a's Mask/Enable: ROT_FLAGS0 + a       */
     ROT_CONFIG0 = ROT_FLAGS0 + SENSE_I3221_PARTS,
-                    /* part a's Configuration read back: + a      */
+                    /**< part a's Configuration read back: + a     */
 } rot_t;
 
 /**

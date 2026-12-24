@@ -5,6 +5,7 @@
 // `--`.  Another meter or angle source than file 1's is marked in the
 // warning colour.
 
+import { FIG_TEXT } from '../gen/fig_words.ts';
 import { type Lang, t as tp } from '../i18n.ts';
 import { shown } from '../reader/bytes.ts';
 import type { Info, InfoKey } from '../reader/info.ts';
@@ -12,58 +13,15 @@ import { type FigRun, TEST, figRead } from '../figures/fig.ts';
 import { type FigLine, figFormat, figFormatDiff, figTable, fixed } from '../figures/table.ts';
 import type { Run } from '../runs.ts';
 
-/** The table's words, [English, German]: the panel's own (ui_text.def, LOG_FIG_*). */
+/** The table's words, [English, German]: the panel's own (FIG_TEXT, from ui_text.def) and the page's. */
 const S = {
-  figNone: ['NO FIGURE FOR THIS FILE', 'KEINE KENNZAHL FÜR DIESE DATEI'],
+  ...FIG_TEXT,
   figLabel: ['Figure', 'Kennzahl'],
   stepNo: ['STEP {n}', 'SCHRITT {n}'],
   stepTest: ['STEP TEST {v}V', 'STEP-TEST {v}V'],
   brownout: ['BROWN-OUT {v}V', 'BROWN-OUT {v}V'],
   otherTest: ['TEST {v}V', 'TEST {v}V'],
-  condDut: ['NAME', 'NAME'],
-  condNote: ['NOTE', 'NOTIZ'],
-  condDate: ['DATE', 'DATUM'],
-  condFw: ['FIRMWARE', 'FIRMWARE'],
-  condServo: ['SERVO', 'SERVO'],
-  condMeter: ['METER', 'MESSGERÄT'],
-  condAngle: ['ANGLE SOURCE', 'WINKELQUELLE'],
-  fig_free_low: ['FREE CURRENT LOW', 'FREIER STROM UNTEN'],
-  fig_free_high: ['FREE CURRENT HIGH', 'FREIER STROM OBEN'],
-  fig_mean_cur: ['MEAN CURRENT', 'MITTLERER STROM'],
-  fig_peak_cur: ['PEAK CURRENT', 'SPITZENSTROM'],
-  fig_mean_rise: ['MEAN CURRENT RISING', 'MITTL. STROM STEIGEND'],
-  fig_mean_fall: ['MEAN CURRENT FALLING', 'MITTL. STROM FALLEND'],
-  fig_peak_rise: ['PEAK CURRENT RISING', 'SPITZENSTROM STEIGEND'],
-  fig_peak_fall: ['PEAK CURRENT FALLING', 'SPITZENSTROM FALLEND'],
-  fig_noise: ['CURRENT NOISE', 'STROMRAUSCHEN'],
-  fig_reversal: ['REVERSAL PEAK', 'SPITZE NACH UMKEHR'],
-  fig_period: ['SWEEP PERIOD', 'SWEEP-PERIODE'],
-  fig_bound_low: ['BOUND PULSE LOW', 'ANSCHLAGPULS UNTEN'],
-  fig_bound_high: ['BOUND PULSE HIGH', 'ANSCHLAGPULS OBEN'],
-  fig_end_low: ['END POINT LOW', 'ENDPUNKT UNTEN'],
-  fig_end_high: ['END POINT HIGH', 'ENDPUNKT OBEN'],
-  fig_gain: ['GAIN', 'STEIGUNG'],
-  fig_gain_low: ['GAIN LOW', 'STEIGUNG UNTEN'],
-  fig_gain_high: ['GAIN HIGH', 'STEIGUNG OBEN'],
-  fig_center: ['CENTER OFFSET', 'MITTENVERSATZ'],
-  fig_dev_max: ['LARGEST DEVIATION', 'GRÖSSTE ABWEICHUNG'],
-  fig_dev_rms: ['RMS DEVIATION', 'RMS-ABWEICHUNG'],
-  fig_dev_max_pct: ['LARGEST DEV. OF SPAN', 'GRÖSSTE ABW. VOM HUB'],
-  fig_dev_rms_pct: ['RMS DEV. OF SPAN', 'RMS-ABW. VOM HUB'],
-  fig_hyst_mean: ['MEAN HYSTERESIS', 'MITTLERE HYSTERESE'],
-  fig_hyst_max: ['LARGEST HYSTERESIS', 'GRÖSSTE HYSTERESE'],
-  fig_volt: ['MEAN VOLTAGE', 'MITTLERE SPANNUNG'],
   fig_step: ['STEP', 'SCHRITT'],
-  fig_idle_cur: ['IDLE CURRENT', 'RUHESTROM'],
-  fig_idle_noise: ['IDLE NOISE', 'RUHERAUSCHEN'],
-  fig_move_cur: ['MOVE CURRENT', 'STROM IN BEWEGUNG'],
-  fig_move_peak: ['MOVE PEAK', 'SPITZE IN BEWEGUNG'],
-  fig_hold_cur: ['HOLD CURRENT', 'HALTESTROM'],
-  fig_travel_mean: ['MEAN TRAVEL TIME', 'MITTLERE STELLZEIT'],
-  fig_travel_max: ['LONGEST TRAVEL TIME', 'LÄNGSTE STELLZEIT'],
-  fig_travel_ang: ['TRAVEL TIME, ANGLE', 'STELLZEIT, WINKEL'],
-  fig_speed: ['SPEED', 'GESCHWINDIGKEIT'],
-  fig_untimed: ['MOVES WITHOUT TIME', 'BEWEGUNGEN OHNE ZEIT'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type Key = keyof typeof S;

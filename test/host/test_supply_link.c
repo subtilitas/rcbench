@@ -335,8 +335,9 @@ TEST_CASE(an_on_without_a_heartbeat_is_refused)
 }
 
 /* An ON refused while the far end reports its failsafe names the
- * failsafe, the one cause only an ARM clears; any other refusal says
- * refused.  The module's trip comes first, then an ON let go. */
+ * failsafe, which a CLEAR lifts; one refused with the heartbeat distrusted
+ * names the heartbeat, with both faults too, because no CLEAR lifts that;
+ * any other refusal says refused.  The module's trip comes first, then an ON let go. */
 TEST_CASE(an_on_refused_in_the_far_ends_failsafe_names_it)
 {
     fresh();
@@ -347,7 +348,10 @@ TEST_CASE(an_on_refused_in_the_far_ends_failsafe_names_it)
     const uint16_t ev = supply_link_events(&sl);
     CHECK_EQ(ev, SUPPLY_LINK_EV_ON_REFUSED);
     CHECK_EQ(supply_link_on_ended(ev, LINK_FAULT_HEARTBEAT),
-             SUPPLY_LINK_SAY_FAILSAFE);
+             SUPPLY_LINK_SAY_HEARTBEAT);
+    CHECK_EQ(supply_link_on_ended(ev, LINK_FAULT_HEARTBEAT
+                                          | LINK_FAULT_LINK_SILENT),
+             SUPPLY_LINK_SAY_HEARTBEAT);
     CHECK_EQ(supply_link_on_ended(ev, LINK_FAULT_LINK_SILENT),
              SUPPLY_LINK_SAY_FAILSAFE);
     CHECK_EQ(supply_link_on_ended(ev, LINK_FAULT_LINK_SILENT

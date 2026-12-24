@@ -13,10 +13,12 @@ Doxygen does not give: a C file or header in the Doxyfile's input with no
 `@file` block, and a `@file` block with no `@brief`.  Without a `@file`
 block Doxygen documents nothing of a file and warns about none of it.
 
-Two warnings Doxygen gives are dropped: "parameters of member X are not
-documented" and "return type of member X is not documented" for a
-`static` function in a `.c` file.  A private helper needs a `@brief`
-only.  Its missing `@brief` is still a warning.
+Two warnings Doxygen gives are counted and not listed: "parameters of member
+X are not documented" and "return type of member X is not documented" for a
+`static` function in a `.c` file.  tools/doc_gaps.py counts them by file with
+the blocks without `@brief` and the enumerators without a text, which Doxygen
+reports nowhere, and holds the counts to tools/doc_gaps_baseline.txt, which
+only falls.
 
     tools/doc_check.py --check                 fail on a warning that
                                                tools/doc_check_baseline.txt
@@ -27,7 +29,10 @@ only.  Its missing `@brief` is still a warning.
                                                new and changed code since
                                                the merge base with REF (below)
     tools/doc_check.py --update                rewrite the baseline with the
-                                               warnings of the tree
+                                               warnings of the tree, and
+                                               lower the counts of the gaps
+    tools/doc_check.py --update FILE...        the same, and let the counts of
+                                               these files rise
     --log FILE                                 read a Doxygen warning log
                                                instead of running Doxygen
     --doxygen PATH                             the Doxygen binary (default:
@@ -73,6 +78,8 @@ import shlex
 import subprocess
 import sys
 from typing import NamedTuple
+
+import doc_gaps
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DOXYFILE = REPO / "Doxyfile"
@@ -334,6 +341,56 @@ def is_helper_noise(warning: DocWarning, root: pathlib.Path) -> bool:
     return False
 
 
+def bare_blocks(text: str) -> list[tuple[int, int]]:
+    """Find the comment blocks without a brief.
+
+    Args:
+        text: A source.
+
+    Returns:
+        The first and last line of each `/**` or `/*!` block that holds no
+        `@brief` and is not a `/**<` block, a group block or the `@file`
+        block.
+    """
+    found = []
+    for block in _DOC_BLOCK_RE.finditer(text):
+        body = block.group(0)
+        if (body[3:4] == "<" or _BRIEF_CMD_RE.search(body)
+                or _GROUP_CMD_RE.search(body) or _FILE_CMD_RE.search(body)):
+            continue
+        first = text.count("\n", 0, block.start()) + 1
+        found.append((first, first + body.count("\n")))
+    return found
+
+
+def find_gaps(log_text: str, root: pathlib.Path
+              ) -> tuple[list[doc_gaps.Gap], list[doc_gaps.NameRule]]:
+    """Find what tools/doc_gaps.py counts.
+
+    Args:
+        log_text: Doxygen's warning log.
+        root: The repository root.
+
+    Returns:
+        The gaps, and the lines of the list of names that excuse nothing.
+    """
+    gaps = []
+    for w in parse_log(log_text, root):
+        if is_helper_noise(w, root):
+            match = _HELPER_NOISE_RE.match(w.message)
+            kind = "param" if match.group("p") else "return"
+            gaps.append(doc_gaps.Gap(
+                w.file, w.line, kind, match.group("p") or match.group("r")))
+    files = source_files(root, read_doxyfile(root / "Doxyfile"))
+    for rel in files:
+        text = (root / rel).read_text(encoding="utf-8", errors="replace")
+        gaps += [doc_gaps.Gap(rel, first, "brief")
+                 for first, _ in bare_blocks(text)]
+    more, idle = doc_gaps.enumerator_gaps(root, files,
+                                          doc_gaps.read_names(root))
+    return gaps + more, idle
+
+
 def doxygen_version(doxygen: str) -> str:
     """Return the release of a Doxygen binary.
 
@@ -370,7 +427,10 @@ def run_doxygen(doxygen: str, root: pathlib.Path,
     out.mkdir(parents=True, exist_ok=True)
     log = out / "warnings.log"
     config = (root / "Doxyfile").read_text(encoding="utf-8")
+    # The filter writes @brief into trailing comments for the published
+    # tables.  It changes no warning and starts a process for each file.
     config += f'\nOUTPUT_DIRECTORY = "{out}"\nWARN_LOGFILE = "{log}"\n'
+    config += "INPUT_FILTER =\n"
     subprocess.run([doxygen, "-"], cwd=root, input=config, text=True,
                    check=True)
     return log.read_text(encoding="utf-8", errors="replace")
@@ -650,14 +710,7 @@ def block_brief_warnings(root: pathlib.Path, diff: Changes,
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         ranges = diff.hunks.get(rel, [])
-        for block in _DOC_BLOCK_RE.finditer(text):
-            body = block.group(0)
-            if (body[3:4] == "<" or _BRIEF_CMD_RE.search(body)
-                    or _GROUP_CMD_RE.search(body)
-                    or _FILE_CMD_RE.search(body)):
-                continue
-            first = text.count("\n", 0, block.start()) + 1
-            last = first + body.count("\n")
+        for first, last in bare_blocks(text):
             if rel in diff.new or any(a <= last and first <= b
                                       for a, b in ranges):
                 found.append(DocWarning(rel, first, NO_BLOCK_BRIEF))
@@ -745,7 +798,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true")
-    mode.add_argument("--update", action="store_true")
+    mode.add_argument("--update", nargs="*", metavar="FILE",
+                      help="rewrite the baseline and lower the counts of "
+                      "the gaps; those of the files named may rise")
     parser.add_argument("--base",
                         help="also fail on warnings on changed lines or "
                              "anywhere in files added since the merge base "
@@ -781,7 +836,8 @@ def main(argv: list[str] | None = None) -> int:
         log_text = run_doxygen(args.doxygen, root, args.out)
 
     warnings = collect(log_text, root)
-    if args.update:
+    gaps, idle = find_gaps(log_text, root)
+    if args.update is not None:
         bound = machine_bound([w.key for w in warnings], root)
         if bound:
             print("doc_check: these warnings name an absolute path and "
@@ -792,6 +848,8 @@ def main(argv: list[str] | None = None) -> int:
         write_baseline(baseline_path, warnings)
         print(f"doc_check: {len(warnings)} warning(s) written to "
               f"{baseline_path.relative_to(root)}")
+        total = doc_gaps.write_baseline(root, gaps, args.update)
+        print(f"doc_check: {total} gap(s) in {doc_gaps.BASELINE_PATH}")
         return 0
 
     diff = changes(root, args.base) if args.base else Changes(set(), {})
@@ -806,12 +864,16 @@ def main(argv: list[str] | None = None) -> int:
               + "".join(f"  {line}\n" for line in bound))
         return 1
     result = compare(warnings, baseline, touched)
-    if result.failed:
-        print(report(result))
+    over, below = doc_gaps.report(root, gaps, idle)
+    if below:
+        print(f"doc_check: {below} gap(s) fewer than the baseline: "
+              "tools/doc_check.py --update takes them off")
+    if result.failed or over:
+        print("\n".join([report(result)] * result.failed + over))
         return 1
     print(f"doc_check: {len(warnings)} warning(s), all in the baseline; "
           f"{len(diff.new)} new and {len(diff.hunks)} changed file(s) "
-          "clean")
+          f"clean; {len(gaps)} known gap(s)")
     return 0
 
 

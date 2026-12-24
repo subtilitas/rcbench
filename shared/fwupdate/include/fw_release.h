@@ -106,10 +106,10 @@ extern "C" {
 #define FW_REL_DL_PREFIX   "https://github.com/" FW_REL_REPO "/releases/download/"
 /** @brief The checksum file's name in a release. */
 #define FW_REL_SUMS_NAME   "SHA256SUMS"
-/** The newest release, testing or stable: GitHub's REST API. */
+/** @brief The newest release, testing or stable: GitHub's REST API. */
 #define FW_REL_API_URL     "https://api.github.com/repos/" FW_REL_REPO \
                            "/releases?per_page=5"
-/** The headers the API request carries besides the User-Agent. */
+/** @brief The headers the API request carries besides the User-Agent. */
 #define FW_REL_API_ACCEPT  "application/vnd.github+json"
 #define FW_REL_API_VERSION "2022-11-28" /**< the X-GitHub-Api-Version value */
 
@@ -147,9 +147,9 @@ extern "C" {
 #define FW_REL_SIG_NAME_MAX 50u
 /** @brief A redirect's Location, in bytes; a longer one is refused. */
 #define FW_REL_URL_MAX     2048u
-/** Redirects followed in one fetch at most. */
+/** @brief Redirects followed in one fetch at most. */
 #define FW_REL_HOPS_MAX    3u
-/** SHA256SUMS at most, in bytes. */
+/** @brief SHA256SUMS at most, in bytes. */
 #define FW_REL_SUMS_MAX    4096u
 /** @brief Releases the API's answer holds, and the scan reads, at most: the
  *  per_page of FW_REL_API_URL. */
@@ -161,13 +161,15 @@ extern "C" {
  *  95618 bytes, the largest one, v0.23.18, 53413 with 26 assets and 8113
  *  bytes of notes.  5 releases of 152 assets and 8113 bytes of notes each fit. */
 #define FW_REL_API_MAX     1310720u
-/** Bytes of the API's answer scanned at most: the whole of the largest
- *  answer taken. */
+/**
+ * @brief Bytes of the API's answer scanned at most: the whole of the largest
+ *        answer taken.
+ */
 #define FW_REL_SCAN_MAX    FW_REL_API_MAX
-/** JSON nesting the scan follows at most, the array included. */
+/** @brief JSON nesting the scan follows at most, the array included. */
 #define FW_REL_SCAN_DEPTH  32u
 
-/** Why an answer is refused; FW_REL_OK is none of them. */
+/** @brief Why an answer is refused; FW_REL_OK is none of them. */
 typedef enum {
     FW_REL_OK = 0,
     FW_REL_MISSING,     /**< no Location, or an empty one                 */
@@ -233,7 +235,7 @@ bool fw_release_parse_version(const char *s, size_t n, fw_version_t *out);
 fw_rel_err_t fw_release_parse_tag(const char *loc, size_t n, bool cut,
                                   fw_version_t *out);
 
-/** What a step does with an HTTP status. */
+/** @brief What a step does with an HTTP status. */
 typedef enum {
     FW_REL_BODY = 0,    /**< 200: read the body                          */
     FW_REL_REDIRECT,    /**< 301, 302, 303, 307, 308: a Location follows  */
@@ -262,7 +264,7 @@ fw_rel_status_t fw_release_status(int status);
 fw_rel_err_t fw_release_redirect(const char *loc, size_t n, bool cut,
                                  unsigned hops);
 
-/** The hosts a download follows, NULL-terminated. */
+/** @brief The hosts a download follows, NULL-terminated. */
 extern const char *const FW_REL_HOSTS[];
 
 /**

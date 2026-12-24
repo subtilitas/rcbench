@@ -609,7 +609,7 @@ TEST_CASE(every_update_refuses_supply_on_prog5v_on_and_a_session)
 {
     static const fw_upd_t runs[] = { FW_UPD_C6, FW_UPD_IOMCU, FW_UPD_DIAL,
                                      FW_UPD_PNODE, FW_UPD_BAL };
-    static const fw_c6_ask_t ons[] = { FW_C6_ASK_SUPPLY_ON,
+    static const fw_c6_ask_t ons[] = { FW_C6_ASK_ARM, FW_C6_ASK_SUPPLY_ON,
                                        FW_C6_ASK_PROG5V_ON,
                                        FW_C6_ASK_SESSION };
     for (size_t r = 0; r < sizeof(runs) / sizeof(runs[0]); ++r) {

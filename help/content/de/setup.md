@@ -139,7 +139,7 @@ Ein Software-Neustart erhält die Uhrzeit. FAT speichert Zeitstempel als Ortszei
 Nach den eingestellten Minuten ohne Touch sinkt das Tastverhältnis der PWM (Pulsweitenmodulation) der Hintergrundbeleuchtung von 100% auf 20%. 0, die Vorgabe, dimmt nie. Wie viel Licht 20% Tastverhältnis geben, ist nicht gemessen.
 
 - Gedimmt wird nur, solange der Prüfstand ruht, nach denselben Regeln wie beim Popup des Screenshots: SAFE, nichts eingeschaltet, keine Sitzung, kein Lauf, kein Test, kein Update und kein FAULT. ARMED, ein Ausgang, der einschaltet, oder ein FAULT setzt sofort 100%. Eine Zeile ins Fehlerprotokoll der Karte, alle 60s bei verbundenem IOmcu, zählt nicht.
-- FAULT 01 allein hält das Bild nicht hell. Der IOmcu meldet es nach einem Neustart des Panels bis zum nächsten ARM. Jedes andere FAULT-Bit hält es hell, und der Chip FAULT zeigt jedes Bit.
+- FAULT 01 allein hält das Bild nicht hell. Der IOmcu meldet es nach einem Neustart des Panels bis zum nächsten ARM, zum 2s-Halten von EIN einer Versorgung oder zum Lösen von STOP. Jedes andere FAULT-Bit hält es hell, und der Chip FAULT zeigt jedes Bit.
 - Ein Touch setzt 100% und startet die Minuten neu.
 - Der erste Druck auf ein gedimmtes Bild weckt es nur: Er öffnet, stellt und schaltet nichts. Ein zweiter Druck wirkt. Solange der Prüfstand nicht ruht, wirkt jeder Druck.
 - Ein Druck auf STOP stoppt den Prüfstand immer, gedimmt oder nicht, und weckt das Bild.
@@ -222,6 +222,11 @@ IOMCU wechselt den IOmcu zwischen seinem normalen Image und seinem Logic-Analyse
 
 - **2s HALTEN: LOGIC ANALYSER INSTALLIEREN** installiert über das IOmcu-Update das Logic-Analyser-Image für das Board, das der IOmcu meldet. Nach dem Neustart folgt der Hinweis `IOmcu läuft mit dem Logic-Analyser-Image.` Abgelehnt mit einem Hinweis, solange kein IOmcu antwortet, der Prüfstand ARMED ist, der Funk an ist oder das Panel installiert, und wenn das Panel kein Logic-Analyser-Image für das Board enthält.
 - Solange das Logic-Analyser-Image läuft, zeigt der Modus-Chip im Band `LA`. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY und die Instrumente bleiben zu; ein Tippen darauf zeigt einen Hinweis. Ist eine dieser Seiten offen, wenn das Image startet, wechselt die Anzeige zu IOMCU.
+- Bei einem IOmcu mit dem generischen Image zeigt **RBMOD-CARRIER** die Antwort auf `SITZT DAS MODUL AUF DEM RBMOD-CARRIER?`. **ERNEUT FRAGEN** öffnet die Frage.
+
+![Die Frage nach dem rbmod-Carrier](view:board-ask)
+
+Die Frage öffnet von selbst im Menü bei der ersten Verbindung mit einem solchen IOmcu, solange der Prüfstand SAFE ist und nichts läuft. **JA** öffnet [Updates](updates.md), wo 2s Halten in Schritt 2 das Image des Carriers installiert. **JA** und **NEIN** werden gespeichert. **ERNEUT FRAGEN** nimmt ein JA sofort zurück; ein NEIN bleibt bis zu einer anderen Antwort. **X** schließt die Frage bis zum nächsten Start.
 
 ![IOMCU mit dem Logic-Analyser-Image, ein Capture gespeichert](view:iomcu-la)
 

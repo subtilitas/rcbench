@@ -29,8 +29,11 @@
 #include "link_msg.h"
 #include "prog_supply.h"
 
+/* A suite with servos on several ports defines its own two. */
+#ifndef RIG_PORT
 #define RIG_PORT  0u          /* the programming port the servo is on */
 #define RIG_PIN   13u
+#endif
 #define RIG_VIN_MV 20000u     /* the PD mini's input */
 
 typedef struct {
@@ -193,7 +196,7 @@ static inline void rig_fresh(void)
     memset(&g_rig, 0, sizeof(g_rig));
     fake_card_init(&g_rig.fc);
     sim_init(&g_rig.sim);
-    g_rig.target = 1u + RIG_PORT;
+    g_rig.target = (uint8_t)(1u + RIG_PORT);
     g_rig.safe = true;
     g_rig.card = true;
     rig_port_fresh();

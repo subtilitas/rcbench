@@ -271,8 +271,8 @@ size_t openyge_build_param_write(uint8_t *out, size_t cap, uint8_t device,
 
 /** @brief Which device the warning bits are talking about. */
 typedef enum {
-    OPENYGE_SUBJECT_ESC = 0,
-    OPENYGE_SUBJECT_BEC,
+    OPENYGE_SUBJECT_ESC = 0, /**< the ESC */
+    OPENYGE_SUBJECT_BEC,     /**< its BEC (battery eliminator circuit) */
 } openyge_subject_t;
 
 /**

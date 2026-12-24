@@ -53,6 +53,7 @@
 #include "srv_tun.h"
 #include "srv_win_log.h"
 #include "servo_node_runs.h"
+#include "servo_run.h"
 #include "srvn_screen.h"
 #include "touch_loss.h"
 #include "ui_text.h"
@@ -110,16 +111,27 @@ static atomic_bool   s_stopped;  /**< a STOP latched or touch dead */
 static atomic_uint   s_stop_seq; /**< stops and errors, counted */
 static atomic_uint   s_pass_ms;  /**< the control task's last pass */
 static atomic_bool   s_passed;   /**< a pass came since the start */
-static atomic_uint   s_errors;   /**< the controller's errors, published */
-static atomic_uint   s_cmd_gaps; /**< of them, no command taken while ARMED */
-static atomic_uint   s_offs_no;  /**< of them, a refused OFF with its output on */
+/** @brief The controller's errors and their causes, handed over as one. */
+typedef struct {
+    uint32_t errors;     /**< every error (srv_node_errors()) */
+    uint32_t cmd_gaps;   /**< of them, no command taken while ARMED */
+    uint32_t offs_no;    /**< of them, a refused OFF with its output on */
+    uint32_t offs_late;  /**< of them, an OFF not taken in 1000ms */
+    uint16_t off_err;    /**< the outputs the last of those names */
+} srv_err_pub_t;
+static srv_err_pub_t s_err_pub;  /**< written by `blec`, under s_mux */
+static srv_err_pub_t s_err_seen; /**< the control task's copy */
+static srv_errs_t    s_errs_seen; /**< the counts panel_srv_errors() gave
+                                       last, by cause; control task */
+static atomic_bool   s_off_late; /**< an OFF of the node is late now */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
 static atomic_bool   s_win_log;   /**< a run logs node columns: the 50ms stream, control task's */
 static atomic_bool   s_pw_need;  /**< another screen needs the rail packets */
 static atomic_uint   s_nt_errors; /**< SERVO NODE > TEST's errors, published */
-static atomic_uint   s_nt_refused; /**< TEST ARMs refused for a touch loss */
+static atomic_uint   s_nt_refused; /**< TEST ARMs refused, counted */
+static atomic_bool   s_nt_touch;   /**< the last of them for a touch loss */
 static unsigned      s_nt_refused_seen; /**< frame task: the last one handled */
 static uint32_t      s_nt_starts;  /**< frame task: the START count stamped */
 static uint32_t      s_nt_gen;     /**< the loss count stamped at START, s_mux */
@@ -322,6 +334,7 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
                      r == SRV_ARM_STOPPED ? "the panel stands stopped"
                      : r == SRV_ARM_DEAD ? "the control task does not pass"
                      : r == SRV_ARM_UNBONDED ? "the link is not bonded"
+                     : r == SRV_ARM_OFF_LATE ? "an OFF is not taken"
                                          : "no current frame of the node");
         }
     } else if (cmd->kind == SRV_CMD_SAFE) {
@@ -333,15 +346,27 @@ static void run_command(const srv_cmd_t *cmd, uint32_t now)
 }
 
 /**
- * @brief TEST's ARM that waits is refused, the screen told.
- * @param why For the console.
+ * @brief TEST's ARM is refused, the screen told: its reason, then the count
+ *        that shows it.
+ * @param touch For a touch loss.
  */
-static void run_arm_drop(const char *why)
+static void run_arm_tell(bool touch)
+{
+    atomic_store(&s_nt_touch, touch);
+    atomic_fetch_add(&s_nt_refused, 1u);
+}
+
+/**
+ * @brief TEST's ARM that waits is refused, the screen told.
+ * @param why   For the console.
+ * @param touch For a touch loss.
+ */
+static void run_arm_drop(const char *why, bool touch)
 {
     if (s_run_arm_on) {
         s_run_arm_on = false;
         ESP_LOGW(TAG, "TEST's ARM refused: %s", why);
-        atomic_fetch_add(&s_nt_refused, 1u);
+        run_arm_tell(touch);
     }
 }
 
@@ -363,16 +388,17 @@ static void run_arm_poll(uint32_t now)
         return;
     }
     if (j == ARM_PUMP_OUT) {
-        run_arm_drop("no drain of the touch queue");
+        run_arm_drop("no drain of the touch queue", true);
         return;
     }
     if (!test_touch_ok()) {
-        run_arm_drop("a touch loss");
+        run_arm_drop("a touch loss", true);
         return;
     }
     s_run_arm_on = false;
     if (!srvn_req_apply(&s_ctl, &s_run_arm.req, now)) {
         ESP_LOGW(TAG, "TEST's ARM not taken");
+        run_arm_tell(false);
     }
 }
 
@@ -386,7 +412,7 @@ static void safe_service(uint32_t now)
     if (asks != s_safes) {
         s_safes = asks;
         const srv_cmd_t safe = { .kind = SRV_CMD_SAFE };
-        run_arm_drop("a SAFE came after it");
+        run_arm_drop("a SAFE came after it", false);
         run_command(&safe, now);
     }
 }
@@ -412,7 +438,7 @@ static bool safe_voids(const srv_msg_t *m)
     }
     ESP_LOGW(TAG, "an ARM from before a SAFE: dropped");
     if (r->kind == (uint8_t)SRVN_REQ_ARM_RUN) {
-        atomic_fetch_add(&s_nt_refused, 1u);
+        run_arm_tell(false);
     }
     return true;
 }
@@ -449,7 +475,7 @@ void panel_srv_blec_poll(uint32_t now)
                 continue;
             }
             if (srvn_req_is_off(&m.req)) {
-                run_arm_drop("an OFF or a SAFE came after it");
+                run_arm_drop("an OFF or a SAFE came after it", false);
             }
             if (!srvn_req_apply(&s_ctl, &m.req, now)) {
                 ESP_LOGW(TAG, "SERVO NODE request %u not taken",
@@ -564,10 +590,19 @@ void panel_srv_blec_publish(uint32_t now)
     }
     log_counters(now);
     s_pub_next.bind_seq = s_ctl.bind_seq;
-    /* The cause before the count that shows it. */
-    atomic_store(&s_cmd_gaps, s_ctl.cmd_gaps);
-    atomic_store(&s_offs_no, s_ctl.offs_no);
-    atomic_store(&s_errors, srv_node_errors(&s_ctl));
+    /* The refusal before the error; the count and its causes at once, so
+     * no error is told by another one's cause. */
+    atomic_store(&s_off_late, srv_node_off_late(&s_ctl) != 0u);
+    const srv_err_pub_t errs = {
+        .errors = srv_node_errors(&s_ctl),
+        .cmd_gaps = s_ctl.cmd_gaps,
+        .offs_no = s_ctl.offs_no,
+        .offs_late = s_ctl.offs_late,
+        .off_err = s_ctl.off_err,
+    };
+    taskENTER_CRITICAL(&s_mux);
+    s_err_pub = errs;
+    taskEXIT_CRITICAL(&s_mux);
     if (srv_tun_take(&s_tun) != NULL) {
         atomic_store(&s_job_st, JOB_DONE);
         if (s_waiter != NULL) {
@@ -661,7 +696,7 @@ void panel_srv_frame(bool armed)
     const srv_need_in_t need = {
         .screen = ui_router_current(),
         .node_on = settings_get_bool(SET_SNODE_EN) && srvn_up(&s_seen.v),
-        .servo_k = servo_node_target(),
+        .servo_k = servo_run_node_need(ui_router_current()),
         .esc_k = esc_wire_node_k(false),
         .yge_k = esc_wire_node_k(true),
         .esc_open = esc_wire_pages.is_open(),
@@ -670,6 +705,9 @@ void panel_srv_frame(bool armed)
     };
     atomic_store(&s_pw_need, srv_pwrep_need(&need, false));
     panel_pair_set_tun_need(srv_accept_need(&need));
+    if (servo_run_node_take_again()) {
+        panel_pair_accept_again();
+    }
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart. */
     panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,
@@ -714,7 +752,7 @@ void panel_srv_frame(bool armed)
     const unsigned refused = atomic_load(&s_nt_refused);
     if (refused != s_nt_refused_seen) {
         s_nt_refused_seen = refused;
-        srvn_screen_test_arm_refused();
+        srvn_screen_test_arm_refused(atomic_load(&s_nt_touch));
     }
     /* TEST's errors, with the alert's line made here in the language
      * showing before the count moves. */
@@ -781,22 +819,36 @@ bool panel_srv_test_watched(void)
 
 uint32_t panel_srv_errors(void)
 {
-    return (uint32_t)atomic_load(&s_errors) + panel_rio_errors()
-           + (uint32_t)atomic_load(&s_nt_errors)
-           + panel_node_motor_errors();
+    /* The counts and the causes panel_srv_alert() tells are one reading. */
+    taskENTER_CRITICAL(&s_mux);
+    s_err_seen = s_err_pub;
+    taskEXIT_CRITICAL(&s_mux);
+    s_errs_seen = (srv_errs_t){
+        .tunnel = panel_rio_errors(),
+        .cmd_gaps = s_err_seen.cmd_gaps,
+        .motor = panel_node_motor_errors(),
+        .runs = (uint32_t)atomic_load(&s_nt_errors),
+        .offs = s_err_seen.offs_no,
+        .offs_late = s_err_seen.offs_late,
+    };
+    return s_err_seen.errors + s_errs_seen.tunnel + s_errs_seen.runs
+           + s_errs_seen.motor;
+}
+
+bool panel_srv_off_late(void)
+{
+    return atomic_load(&s_off_late);
 }
 
 const char *panel_srv_alert(void)
 {
     static srv_errs_t seen;      /* the control task's only */
-    const srv_errs_t is = {
-        .tunnel = panel_rio_errors(),
-        .cmd_gaps = (uint32_t)atomic_load(&s_cmd_gaps),
-        .motor = panel_node_motor_errors(),
-        .runs = (uint32_t)atomic_load(&s_nt_errors),
-        .offs = (uint32_t)atomic_load(&s_offs_no),
-    };
-    const srv_err_t which = srv_err_pick(&seen, &is);
+    const srv_err_t which = srv_err_pick(&seen, &s_errs_seen);
+    if (which == SRV_ERR_OFF_LATE) {
+        static char late[SRV_OFF_LATE_LINE];
+        srv_off_late_line(late, sizeof(late), s_err_seen.off_err);
+        return late;
+    }
     if (which == SRV_ERR_TUNNEL) {
         return TR(ALERT_SRV_TUN_CUT);
     }

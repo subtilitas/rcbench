@@ -72,7 +72,7 @@ extern "C" {
 
 /** @brief The exchanges the page is served with. */
 typedef enum {
-    SENSE_LIMIT_LINK_OP_NONE = 0,
+    SENSE_LIMIT_LINK_OP_NONE = 0, /**< none is due */
     SENSE_LIMIT_LINK_OP_READ,     /**< registers 0 to 15                */
     SENSE_LIMIT_LINK_OP_WRITE,    /**< registers 0 to 11                */
     SENSE_LIMIT_LINK_OP_OVER,     /**< registers 12 and 13              */
@@ -89,7 +89,7 @@ typedef struct {
 
 /** @brief What sense_limit_link_event() hands out. */
 typedef enum {
-    SENSE_LIMIT_LINK_EV_NONE = 0,
+    SENSE_LIMIT_LINK_EV_NONE = 0, /**< nothing to tell */
     SENSE_LIMIT_LINK_EV_OVER,     /**< channel *ch passed its limit     */
     SENSE_LIMIT_LINK_EV_LOST,     /**< a channel passed; which was lost */
     SENSE_LIMIT_LINK_EV_REFUSED,  /**< the limits were refused          */

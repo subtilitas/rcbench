@@ -29,7 +29,12 @@
 
 _Static_assert(HITEC_RX_MAX <= 16u, "framing is a 16-bit mask");
 
-/** @brief @p ns at @p sys_hz in cycles, rounded to nearest. */
+/**
+ * @brief @p ns at @p sys_hz in cycles, rounded to nearest.
+ * @param sys_hz the system clock, Hz
+ * @param ns the time, ns
+ * @return system clock cycles
+ */
 static uint32_t ns_cycles(uint32_t sys_hz, uint32_t ns)
 {
     return (uint32_t)(((uint64_t)ns * sys_hz + 500000000u) / 1000000000u);
@@ -161,7 +166,8 @@ static void hitec_pre_dec_init(hitec_pre_dec_t *d, const hitec_pre_timing_t *t,
 
 /**
  * @brief Mark the decoder done and record why it ended.
- *
+ * @param d the decoder
+ * @param why the reason, kept in d->end
  */
 static void dec_end(hitec_pre_dec_t *d, hitec_pre_end_t why)
 {
@@ -171,6 +177,9 @@ static void dec_end(hitec_pre_dec_t *d, hitec_pre_end_t why)
 
 /**
  * @brief The byte whose start bit is at d->start[d->n], all of its samples in.
+ * @param d the decoder, its next sample and phase set for what follows
+ * @param t the sampler's cycle counts
+ * @param words the samples, bit 31 of a word the first
  */
 static void dec_byte(hitec_pre_dec_t *d, const hitec_pre_timing_t *t,
                      const uint32_t *words)

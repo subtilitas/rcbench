@@ -119,7 +119,7 @@ typedef enum {
 
 /** @brief Why the hold is grey while the row is FW_C6_ROW_BLOCKED. */
 typedef enum {
-    FW_C6_WHY_NONE = 0,
+    FW_C6_WHY_NONE = 0,    /**< it is not */
     FW_C6_WHY_ARMED,       /**< ARMED, or an arm waiting                  */
     FW_C6_WHY_SUPPLY,      /**< the supply's output on or coming          */
     FW_C6_WHY_RUN,         /**< a log run is open                         */
@@ -288,20 +288,20 @@ typedef struct {
 
 /** @brief The first thing that holds the restart off, in this order. */
 typedef enum {
-    FW_C6_BUSY_NONE = 0,
-    FW_C6_BUSY_ARMED,
-    FW_C6_BUSY_SUPPLY,
-    FW_C6_BUSY_C6_UPDATE,
-    FW_C6_BUSY_IOMCU_UPDATE,
-    FW_C6_BUSY_INSTALL,
-    FW_C6_BUSY_DEVICE,
-    FW_C6_BUSY_IMAGE,
-    FW_C6_BUSY_PROGRAMMER,
-    FW_C6_BUSY_LOG_RUN,
-    FW_C6_BUSY_CARD,
-    FW_C6_BUSY_DRAWING,
-    FW_C6_BUSY_BACKUP,
-    FW_C6_BUSY_PRINTING,
+    FW_C6_BUSY_NONE = 0, /**< nothing: the restart may go */
+    FW_C6_BUSY_ARMED,    /**< ARMED, or an arm waiting */
+    FW_C6_BUSY_SUPPLY,   /**< the supply or PROG 5V on, or coming on */
+    FW_C6_BUSY_C6_UPDATE, /**< the C6's own update */
+    FW_C6_BUSY_IOMCU_UPDATE, /**< the IOmcu's update or its BUY */
+    FW_C6_BUSY_INSTALL,      /**< the panel's download or install */
+    FW_C6_BUSY_DEVICE,       /**< a wireless device's update */
+    FW_C6_BUSY_IMAGE,        /**< a device image on its way to the panel */
+    FW_C6_BUSY_PROGRAMMER,   /**< a programmer holds a port, or claims one */
+    FW_C6_BUSY_LOG_RUN,      /**< a run's log or files are open */
+    FW_C6_BUSY_CARD,         /**< a card job runs */
+    FW_C6_BUSY_DRAWING,      /**< the board drawing is fetched or kept */
+    FW_C6_BUSY_BACKUP,       /**< a settings backup or restore */
+    FW_C6_BUSY_PRINTING,     /**< a label print */
 } fw_c6_busy_t;
 
 /**
@@ -346,7 +346,7 @@ fw_c6_boot_t fw_c6_mark_take(fw_c6_mark_t *m, bool sw_reset);
 
 /** @brief A step the panel runs on the C6. */
 typedef enum {
-    FW_C6_ACT_NONE = 0,
+    FW_C6_ACT_NONE = 0,  /**< none */
     FW_C6_ACT_LINK,      /**< c6_link_up(), then c6_link_version()        */
     FW_C6_ACT_BEGIN,     /**< esp_hosted_slave_ota_begin()                */
     FW_C6_ACT_WRITE,     /**< esp_hosted_slave_ota_write() over offset, len,
@@ -368,19 +368,19 @@ typedef struct {
 
 /** @brief Where an update is. */
 typedef enum {
-    FW_C6_PH_IDLE = 0,
-    FW_C6_PH_LINK,
-    FW_C6_PH_BEGIN,
-    FW_C6_PH_WRITE,
-    FW_C6_PH_END,
-    FW_C6_PH_ACTIVATE,
-    FW_C6_PH_CLOSE,
-    FW_C6_PH_ENDED,
+    FW_C6_PH_IDLE = 0,    /**< none ran since the start */
+    FW_C6_PH_LINK,        /**< FW_C6_ACT_LINK in a call */
+    FW_C6_PH_BEGIN,       /**< FW_C6_ACT_BEGIN in a call */
+    FW_C6_PH_WRITE,       /**< the image, piece by piece */
+    FW_C6_PH_END,         /**< FW_C6_ACT_END in a call */
+    FW_C6_PH_ACTIVATE,    /**< FW_C6_ACT_ACTIVATE in a call */
+    FW_C6_PH_CLOSE,       /**< FW_C6_ACT_CLOSE after a failed write */
+    FW_C6_PH_ENDED,       /**< the result says how */
 } fw_c6_phase_t;
 
 /** @brief How an update ended. */
 typedef enum {
-    FW_C6_RES_NONE = 0,
+    FW_C6_RES_NONE = 0,  /**< under way, or none ran */
     FW_C6_RES_UPDATED,   /**< the C6 took the image; the panel restarts   */
     FW_C6_RES_NO_LINK,   /**< the C6 did not answer at link-up            */
     FW_C6_RES_REFUSED,   /**< the begin call failed: no OTA over SDIO      */
@@ -536,9 +536,7 @@ fw_upd_t fw_upd_running(bool c6, bool iomcu, fw_upd_t device);
  * the C6's ends in a restart of the panel, the IOmcu's in a restart of the
  * IOmcu, and a wireless device's holds the device's own link (the Dial's
  * stop, the nodes' readings) until its end.  What switches off or gives a
- * port back is never refused.  This answers for the supply's ON, PROG 5V's
- * ON and a programmer session's start; ARM under a device's or the IOmcu's
- * update is judged where ARM is.
+ * port back is never refused.
  *
  * @param running the update that runs (fw_upd_running())
  * @param ask     what is asked

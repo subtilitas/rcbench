@@ -640,7 +640,7 @@ holds.
 One thing clears it: a write of 0x5AFE to CLEAR on the control page. The
 same write leaves the link failsafe (FAULT 01). It does not touch the
 heartbeat's fault (FAULT 10), which clears only when the line edges again.
-The panel writes CLEAR in three places, each an operator's 2s hold:
+The panel writes CLEAR in four places, each an operator's 2s hold:
 
 | Writer | Condition |
 | --- | --- |
@@ -648,11 +648,30 @@ The panel writes CLEAR in three places, each an operator's 2s hold:
 | STOP's reset | the STOP latch released and the IOmcu reporting every output off ([STOP as an emergency stop](Stop.md)) |
 | FAILSAFE CLEAR, the first of ARM's steps on SERVO | ARM or ARM + START held 2s on a SAFE bench while STATUS shows FAULT 01 and not FAULT 10; not while a pressed STOP stands, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms (`SERVO_SEQ_CLEAR_MS`), or the steps end with every output off |
 
+| FAILSAFE CLEAR ahead of a supply's own ON: OUTPUT ON and PROG 5V ON on SUPPLY, the servo supply and PROG 5V ON on RECEIVER | the ON held 2s on a SAFE bench while STATUS shows FAULT 01 and no other fault; not while a STOP is latched, a programmer holds a port or the link is down. FAULT 01 has to read clear within 500ms, or the ON is not sent |
+
 FAILSAFE CLEAR exists because the IOmcu refuses every supply's ON in its
 failsafe, and ARM's steps switch PROG 5V or the PD mini on before they arm.
-It writes no ARM. Each output still needs its own ON or ARM. Host-tested in
-`test_servo_start_seq`, `test_servo_drive_ready` and
-`test_servo_rauto_seq`; the panel's write of CLEAR is not host-tested.
+It writes no ARM and switches nothing on. Each output still needs its own ON
+or ARM.
+
+Ahead of a supply's own ON the panel checks the conditions at the end of the
+hold, on every frame of the wait, and against a STATUS read directly before
+the write. The ON goes once FAULT 01 reads clear. A STOP, an OFF, leaving the
+screen, a touch loss or an error in the wait drops the ON, and a CLEAR still queued is not
+written. A condition that is
+missing or lost shows its reason in the alert band, and the ON is not sent.
+
+Every CLEAR goes through one function (`start_clear_write()`). It ends a
+PASS-THROUGH ON that still waits for the receiver's line: the IOmcu closes
+the line in its failsafe, and without this the outputs would follow the
+receiver by the CLEAR alone. RECEIVER then shows `NOT TAKEN: TAP AGAIN`. The
+receiver's line opens again by itself; it is an input. A pass-through that
+already runs stays on.
+
+Host-tested in `test_servo_start_seq`, `test_servo_drive_ready`,
+`test_servo_rauto_seq`, `test_start_clear`, `test_on_clear` and
+`test_supply_refused`; the control task that calls them is not host-tested.
 
 The ARM the panel writes at every 50ms poll while the
 bench is ARMED carries no CLEAR, so it never brings a latched IOmcu back.
@@ -907,7 +926,7 @@ that drive the node.
 | ACCEPT card | none | SRV_ACCEPT: a 2s hold on the node accepts the link and ends a STOP or PANEL LOST latch, and arms nothing. OUTPUTS, every SERVO function screen on a node port, SERVO NODE's TEST and BUS tabs, ESC wire and YGE ask it ([The panel's ACCEPT](Nodes-servo.md#the-panels-accept)) |
 | STOP | the panel's STOP, the hardware STOP button: the heartbeat drops in the same control-task pass | the panel's STOP reaches it as SRV_STOP, the first write to go, and as the STOP flag on every KEEPALIVE until the STOP's reset; the node drops every ARM and ON that came before the STOP ([The panel's link](Nodes-servo.md#the-panels-link)); on the node's own screen RAIL OFF and PORT OFF act on the press; the stall rule (SRV_STALL) of a run stops it on the node: SERVO NODE's TEST at its Stall threshold for 20 windows of 50ms, LIMIT RUN and RUDDER AUTO at 1.00A for 8 windows (400ms), and the panel stops the run 2 windows past the node's rule |
 | DISARM, SAFE | ARM 0 on the control page | SRV_SAFE in the same control-task pass as the local DISARM, under the rules above |
-| Errors that end a run | every row of [Errors](#errors) | the node lost with an output live (link end, frames 500ms old); its channel stream 300ms old while ARMED; no channel command taken by the node for 450ms while ARMED and commanded off the center, or for 4000ms at it, and the bond lost under commands (LIVE, SWEEP, RUDDER, SERVO NODE's TEST); a page tunnel job of a session without an answer for 1000ms; the node's STOP, PANEL LOST, IOmcu loss, trip or fault while it is involved; the node ARMED without the panel's ARM; in a TEST, LIMIT RUN or RUDDER AUTO on node ports also a second late window within 10000ms and the panel's own stall judgment, and in LIMIT RUN and RUDDER AUTO a clipped current sample (the window's clip bit) and a pulse past the node channel's CHAN_CFG range. Each latches the panel's STOP: both SAFE, every output off |
+| Errors that end a run | every row of [Errors](#errors) | the node lost with an output live (link end, frames 500ms old); an OFF of its rail, a port or a source not taken by the node for 1000ms, after which no ARM is taken until it is ([An OFF the node does not take](Nodes-servo.md#an-off-the-node-does-not-take)); its channel stream 300ms old while ARMED; no channel command taken by the node for 450ms while ARMED and commanded off the center, or for 4000ms at it, and the bond lost under commands (LIVE, SWEEP, RUDDER, SERVO NODE's TEST); a page tunnel job of a session without an answer for 1000ms; the node's STOP, PANEL LOST, IOmcu loss, trip or fault while it is involved; the node ARMED without the panel's ARM; in a TEST, LIMIT RUN or RUDDER AUTO on node ports also a second late window within 10000ms and the panel's own stall judgment, and in LIMIT RUN and RUDDER AUTO a clipped current sample (the window's clip bit) and a pulse past the node channel's CHAN_CFG range. Each latches the panel's STOP: both SAFE, every output off |
 | Render-loop watchdog, 1000ms | while ARMED, the supply output on, the carrier's programming-port 5V live | while a SERVO run on a node port asks or runs, a TEST run from its ARM until the node reads SAFE, and while the node reads ARMED, ARM ASK or switching or its ARM card waits, whatever started it, ARM NODE alone with the bench SAFE included (`srv_pair_node_live()`) |
 | M5Stack Dial lost (1000ms without an EVENT, or the disconnect) | an error while ARMED or an arm waits | an error while a SERVO run on a node port asks or runs, a TEST run is past PREP, or the node reads ARMED, ARM ASK or switching or its ARM card waits, whatever started it, ARM NODE alone included |
 | A command's age | ARM and THROTTLE written every 50ms | a channel command (SRV_CMD) 150ms old is neither sent by the panel nor written by the node; the node's IOmcu lets a channel go 500ms after its last write, and the panel ends the run as an error 450ms after it sent the last one the node took, 4000ms while every servo is commanded to its center |

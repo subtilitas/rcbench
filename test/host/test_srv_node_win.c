@@ -278,7 +278,8 @@ TEST_CASE(offs_go_before_the_keepalive_and_are_owed_again)
     up_streaming(&g, 50u, 1u);
     run(&g, 40u);
     clear_writes(&g);
-    /* The first OFF fails; it goes again before anything else. */
+    /* The rail's OFF fails: it goes again after one other OFF, before
+     * anything else. */
     g.fail_writes = 1u;
     g.fail_st = BLEU_STATUS_TIMEOUT;
     CHECK(srv_node_port(&g.c, 3u, true));
@@ -289,9 +290,9 @@ TEST_CASE(offs_go_before_the_keepalive_and_are_owed_again)
     CHECK(g.nw >= 3u);
     CHECK_EQ(g.w[0].op, RCNODE_OP_SRV_POWER);
     CHECK_EQ(g.w[0].pw_on, 0u);
-    CHECK_EQ(g.w[0].pw_what, RCNODE_SPT_RAIL);
+    CHECK_EQ(g.w[0].pw_what, 0x0100u);
     CHECK_EQ(g.w[1].op, RCNODE_OP_SRV_POWER);
-    CHECK_EQ(g.w[1].pw_what, 0x0100u);
+    CHECK_EQ(g.w[1].pw_what, RCNODE_SPT_RAIL);
     CHECK_EQ(g.w[2].op, RCNODE_OP_SRV_SOURCE);
     CHECK_EQ(g.w[2].src, RCNODE_SSRC_OFF);
     CHECK_EQ(g.w[2].src_mask, 0x0011u);
@@ -434,7 +435,7 @@ TEST_CASE(an_off_that_does_not_reach_the_node_goes_until_it_does)
         CHECK(srv_node_port(&g.c, 8u, false));
         CHECK(srv_node_source(&g.c, 0x0011u, RCNODE_SSRC_OFF));
         run(&g, 200u);
-        /* Each of the three once, in their order, and none after it. */
+        /* Each of the three once, and none after it. */
         const unsigned r = first_of(&g, RCNODE_OP_SRV_POWER, 0u);
         CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 2u);
         CHECK_EQ(g.w[r].pw_what, RCNODE_SPT_RAIL);

@@ -243,9 +243,9 @@ typedef enum {
 
 /** @brief What started or extended a trace. */
 typedef enum {
-    SENSE_TRACE_TRIG_CMD = 0,
-    SENSE_TRACE_TRIG_EDGE,
-    SENSE_TRACE_TRIG_KEY,
+    SENSE_TRACE_TRIG_CMD = 0, /**< a servo command changed */
+    SENSE_TRACE_TRIG_EDGE,    /**< the frame edge a capture was armed for */
+    SENSE_TRACE_TRIG_KEY,     /**< `t` on the console */
     SENSE_TRACE_MARK_DEST,    /**< no trigger: a slewed command's end      */
     SENSE_TRACE_MARK_STEP,    /**< no trigger and no line: the last change
                                    so far of a slewed command that waits   */
@@ -253,10 +253,10 @@ typedef enum {
 
 /** @brief Why a trace ended. */
 typedef enum {
-    SENSE_TRACE_END_NONE = 0,
-    SENSE_TRACE_END_TIME,
-    SENSE_TRACE_END_SETUP,
-    SENSE_TRACE_END_KEY,
+    SENSE_TRACE_END_NONE = 0, /**< it has not */
+    SENSE_TRACE_END_TIME,     /**< its length was reached */
+    SENSE_TRACE_END_SETUP,    /**< a set-up of the sensors taken */
+    SENSE_TRACE_END_KEY,      /**< `x` on the console */
 } sense_trace_end_t;
 
 /** @brief One record: 12 bytes. */
@@ -328,10 +328,10 @@ typedef struct {
 
 /** @brief Where the header stands. */
 typedef enum {
-    SENSE_TRACE_IDLE = 0,
+    SENSE_TRACE_IDLE = 0, /**< no trace */
     SENSE_TRACE_HEAD_T,   /**< the $T line is owed                         */
     SENSE_TRACE_HEAD_H,   /**< the $H line is owed                         */
-    SENSE_TRACE_BODY,
+    SENSE_TRACE_BODY,     /**< both out: records */
 } sense_trace_stage_t;
 
 /** @brief Core 0's own. */

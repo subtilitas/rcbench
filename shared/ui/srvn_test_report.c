@@ -49,6 +49,9 @@ const char *snt_end_text(snt_end_t end)
     case SNT_END_CARD:    return TR(SNT_END_CARD);
     case SNT_END_TOUCH:   return TR(SNT_END_TOUCH);
     case SNT_END_CMD:     return TR(SNT_END_CMD);
+    case SNT_END_ARM:     return TR(SNT_END_ARM);
+    case SNT_END_IOMCU:   return TR(SNT_END_IOMCU);
+    case SNT_END_FAULT:   return TR(SNT_END_FAULT);
     default:              return "";
     }
 }
@@ -68,6 +71,7 @@ const char *snt_why_text(snt_why_t why, unsigned k, char *buf, size_t n)
     case SNT_WHY_NO_STEPS:  snprintf(buf, n, "%s", TR(SNT_WHY_NO_STEPS)); break;
     case SNT_WHY_NO_SET:    snprintf(buf, n, "%s", TR(SNT_WHY_NO_SET)); break;
     case SNT_WHY_LOG:       snprintf(buf, n, "%s", TR(SNT_WHY_LOG)); break;
+    case SNT_WHY_OFF_LATE:  snprintf(buf, n, "%s", TR(SNODE_LOCK_OFF_LATE)); break;
     default:                snprintf(buf, n, "%s", ""); break;
     }
     return buf;

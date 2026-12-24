@@ -44,6 +44,7 @@ import re
 import sys
 
 import frame_cost
+import textdb
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 DOCS = REPO / "docs"
@@ -336,10 +337,6 @@ def check_suites(problems: list[str]) -> None:
 # English and German (docs/Language.md).
 TEXT_DEF = REPO / "shared" / "text" / "include" / "ui_text.def"
 
-OPTIONS_RE = re.compile(
-    r"^UI_OPTIONS\((\w+)\)\n(.*?)^UI_OPTIONS_END\(\1\)", re.S | re.M)
-OPTION_RE = re.compile(r'^UI_OPTION\("([^"]+)",', re.M)
-
 # Option lists that are no menu prose enumerates.  The current monitors'
 # I2C addresses (ina228_addr, 0x40 to 0x4F; old_addr, 0x40 to 0x43) are
 # numbers offered one by one: prose names the address it means.  The kept
@@ -378,11 +375,11 @@ def option_lists() -> dict[str, list[str]]:
         one option, by "ui_text.def:<name>", those in NOT_MENUS left out.
     """
     lists: dict[str, list[str]] = {}
-    for name, body in OPTIONS_RE.findall(read(TEXT_DEF)):
-        members = OPTION_RE.findall(body)
-        if len(members) > 1 and name not in NOT_MENUS:
-            lists[f"{TEXT_DEF.name}:{name}"] = members
-    return lists
+    for text in textdb.read_table(TEXT_DEF):
+        if text.group and text.group not in NOT_MENUS:
+            lists.setdefault(f"{TEXT_DEF.name}:{text.group}",
+                             []).append(text.en)
+    return {name: en for name, en in lists.items() if len(en) > 1}
 
 
 # The sentence on each Language page that counts what a new language
@@ -402,9 +399,9 @@ def check_text_counts(problems: list[str]) -> None:
         problems: Gets one line per finding.
     """
     entries = table_entries()
-    options = re.findall(rf"^UI_OPTION\(({C_STR}),", read(TEXT_DEF), re.M)
+    options = [t for t in textdb.read_table(TEXT_DEF) if t.group]
     empty = sum(1 for _, _, en, _ in entries if en == "")
-    empty += sum(1 for en in options if en == '""')
+    empty += sum(1 for t in options if t.en == "")
     want = (len(entries), len(options), empty)
     for page, pattern in TEXT_COUNTS:
         m = re.search(pattern, " ".join(read(DOCS / page).split()))
@@ -454,6 +451,25 @@ ENGLISH_QUOTES = {
     ("Nodes-servo-de.md", "RAIL OFF"),
     ("Nodes-servo-de.md", "PORT OFF"),
     ("Nodes-servo-de.md", "ENGLISH"),
+    # The STREAM frame's fields and the console's `srv` line, named as the
+    # wire names them.
+    ("Nodes-servo-de.md", "LINKED"),
+    ("Nodes-servo-de.md", "PANEL LOST"),
+    ("Nodes-servo-de.md", "ARM WAIT"),
+    ("Nodes-servo-de.md", "ARM WRITE"),
+    ("Nodes-de.md", "LINKED"),
+    ("Nodes-de.md", "PANEL LOST"),
+    ("Nodes-de.md", "ARM WAIT"),
+    ("Nodes-de.md", "ARM WRITE"),
+    # Registers of the link pages, which SERVO NODE shows in German.
+    ("Link-de.md", "SOURCE"),
+    ("Link-de.md", "MISSED"),
+    ("Link-de.md", "STATE"),
+    ("LinkEsc-de.md", "STATE"),
+    ("LinkHitec-de.md", "STATE"),
+    ("LinkKST-de.md", "STATE"),
+    ("LinkRx-de.md", "STATE"),
+    ("LinkYge-de.md", "STATE"),
     ("Link-de.md", "TARGET"),
     # The state of an ESC wire message, ESC_PROG_MSG_LEFT.
     ("EscWire-de.md", "LEFT"),
@@ -552,10 +568,6 @@ ENGLISH_QUOTES = {
     ("Bringup-de.md", "UNKNOWN"),
 }
 
-# A C string literal, and a run of adjacent ones the compiler joins.
-C_STR = r'"(?:[^"\\]|\\.)*"'
-C_STRS = rf"((?:{C_STR}\s*)+)"
-
 # One printf conversion, and what each kind prints: a number, a character,
 # or any text.
 CONVERSION = re.compile(
@@ -568,33 +580,14 @@ NUMBER = r"[-+]?[0-9A-Fa-f][0-9A-Fa-f.,]*"
 MIN_FORMAT_LETTERS = 4
 
 
-def c_strings(source: str) -> str:
-    """The text of adjacent C string literals, joined.
-
-    Escapes are resolved for the quote and the backslash.
-    """
-    parts = re.findall(C_STR, source)
-    return "".join(p[1:-1].replace('\\"', '"').replace("\\\\", "\\")
-                   for p in parts)
-
-
-# An entry of the text table: its macro, its ID, then the English and the
-# German column, each a run of literals; the German NULL where it shows the
-# English.  UI_TEXT's cells column comes before the English.
-TABLE_ENTRY = re.compile(
-    rf"^(UI_\w+)\((\w+),(?:\s*\d+,)?\s*{C_STRS},\s*(NULL|{C_STRS[1:-1]})\)",
-    re.M)
-
-
 def table_entries() -> list[tuple[str, str, str, str | None]]:
     """Reads every entry of the text table that has an ID.
 
     Returns:
         (macro, ID, English, German) per entry, German None for NULL.
     """
-    return [(macro, ident, c_strings(en), None if de == "NULL"
-             else c_strings(de))
-            for macro, ident, en, de in TABLE_ENTRY.findall(read(TEXT_DEF))]
+    return [(t.macro, t.key, t.en, t.de)
+            for t in textdb.read_table(TEXT_DEF) if not t.group]
 
 
 def screen_words(lang: str) -> dict[str, str]:
@@ -626,8 +619,8 @@ def string_pairs() -> list[tuple[str, str]]:
     """
     pairs = [(en, de) for macro, _, en, de in table_entries()
              if de is not None and macro != "UI_WEB_TEXT"]
-    pairs += [(c_strings(en), c_strings(de)) for en, de in re.findall(
-        rf"^UI_OPTION\(({C_STR}),\s*({C_STR})\)", read(TEXT_DEF), re.M)]
+    pairs += [(t.en, t.de) for t in textdb.read_table(TEXT_DEF)
+              if t.group and t.de is not None]
 
     # A quote's spaces are collapsed (quoted_spans), so both sides are too:
     # a column padded with two spaces is quoted with one.

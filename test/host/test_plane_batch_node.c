@@ -1,0 +1,97 @@
+/**
+ * @file test_plane_batch_node.c
+ * @brief A whole batch of a plane on an RSN9 (plane_batch_node_rig.h): the
+ *        node set up and given back by the holds alone.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "branch_rig.h"
+#include "plane_batch_node_rig.h"
+
+/* CENTER ALL over S1 to S9 with one hold and one card, then each servo's own
+ * GO, at 30 and at 140ms a way. */
+TEST_CASE(nine_servos_with_one_hold_each)
+{
+    static const uint32_t k_lat[] = { 30u, 140u };
+    for (int i = 0; i < 2; ++i) {
+        const uint8_t src = i == 0 ? RCNODE_SSRC_PASS : RCNODE_SSRC_BENCH;
+        bn_up(9u, k_lat[i], src);
+        bn_open();
+        bn_start(i == 0 ? PLANE_RUN_LIMIT_RUN : PLANE_RUN_RUDDER_AUTO, false);
+        CHECK(bn_ready());
+        CHECK_EQ(np.jobs + np.ons, 0u);     /* nothing before the hold */
+        /* RUDDER AUTO: the surfaces alone, no other servo. */
+        if (strcmp(pb.row[0].value, i == 0 ? "S1-S9" : "S1-S8") != 0) {
+            T_FAIL("ports %s", pb.row[0].value);
+        }
+        CHECK(bn_go());
+        CHECK_EQ(ble_cards(), 1u);
+        if (pb.b.step != PLANE_STEP_READY) {
+            T_FAIL("CENTER ALL: step %u, code %d", pb.b.step,
+                   (int)pb.res.code);
+            continue;
+        }
+        bn_all_off("after CENTER ALL");
+        const unsigned all = i == 0 ? 9u : 8u;
+        for (unsigned n = 0u; n < all; ++n) {
+            CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+            CHECK(bn_go());
+            if (pb.b.ended != PLANE_ENDED_PASS
+                && pb.b.ended != PLANE_ENDED_FREE
+                && pb.b.ended != PLANE_ENDED_BINDS) {
+                T_FAIL("servo %u: ended %u, code %d", n + 1u, pb.b.ended,
+                       (int)pb.res.code);
+                break;
+            }
+            CHECK_EQ(pb.res.off, SERVO_RUN_OFF_READ);
+            CHECK(!bn_shows(PLANE_C_ACCEPT, 0));
+            bn_all_off("after a run");
+            bn_on();
+        }
+        CHECK_EQ(pb.b.step, PLANE_STEP_END);
+        CHECK_EQ(ble_cards(), all + 1u);         /* one a hold */
+        bn_down();
+    }
+}
+
+/* AUTOMATIC TEST needs no programming port but a PWM slot on the pin: it is
+ * made for the run and gone after it, at the position's own voltage. */
+TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
+{
+    static const uint32_t k_lat[] = { 30u, 140u };
+    for (int i = 0; i < 2; ++i) {
+        bn_up(3u, k_lat[i], RCNODE_SSRC_BENCH);
+        for (unsigned k = 0u; k < 10u; ++k) {   /* free over its range */
+            bn.port[k].sv.cfg.limit_lo_us = 1150u;
+            bn.port[k].sv.cfg.limit_hi_us = 1850u;
+        }
+        run.sv = bn.port[1].sv;
+        bn_open();
+        bn_start(PLANE_RUN_TEST, false);
+        CHECK(bn_go());
+        for (unsigned n = 0u; n < 3u; ++n) {
+            CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+            if (!bn_go()) {
+                T_FAIL("servo %u: %s, state %d", n + 1u, pb.st.phase,
+                       (int)pb.st.state);
+                break;
+            }
+            if (pb.b.ended != PLANE_ENDED_PASS) {
+                T_FAIL("%ums, servo %u: ended %u, code %d %s",
+                       (unsigned)k_lat[i], n + 1u, pb.b.ended,
+                       (int)pb.res.code, pb.res.why);
+            }
+            CHECK_EQ(pb.res.off, SERVO_RUN_OFF_READ);
+            bn_all_off("after a test");
+            bn_on();
+        }
+        bn_down();
+    }
+}
+
+int main(void)
+{
+    RUN(a_test_makes_its_slot_and_takes_it_back);
+    RUN(nine_servos_with_one_hold_each);
+    return test_summary("plane_batch_node");
+}

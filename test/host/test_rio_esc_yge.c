@@ -112,6 +112,11 @@ static void entered(void)
     yge_link_outcome_t o = outcome();
     CHECK_EQ(o.kind, YGE_LINK_OUT_DONE);
     CHECK_EQ(o.state, LINK_YGE_OPEN);
+    /* An OFF of the node is late: ENTER, which powers the port, is not
+     * taken in the open session; once the node takes it, it is. */
+    tr_in.off_late = true;
+    CHECK_EQ(command(YGE_PROG_CMD_ENTER), YGE_LINK_START_BUSY);
+    tr_in.off_late = false;
     CHECK_EQ(command(YGE_PROG_CMD_ENTER), YGE_LINK_START_OK);
     o = outcome();
     CHECK_EQ(o.kind, YGE_LINK_OUT_DONE);

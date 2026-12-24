@@ -57,8 +57,12 @@ typedef struct {
     bool   full;  /**< a line did not fit */
 } writer_t;
 
-/** @brief Append @p s and a LF; a line that does not fit marks the text
- *         full. */
+/**
+ * @brief Append @p s and a LF; a line that does not fit marks the text
+ *         full.
+ * @param w the text being written
+ * @param s the line, terminated
+ */
 static void put_line(writer_t *w, const char *s)
 {
     const size_t n = strlen(s);
@@ -72,7 +76,12 @@ static void put_line(writer_t *w, const char *s)
     w->out[w->len] = '\0';
 }
 
-/** @brief Append to @p line, at most to SF_LINE_MAX characters. */
+/**
+ * @brief Append to @p line, at most to SF_LINE_MAX characters.
+ * @param line the line, room for SF_LINE_MAX + 1 bytes
+ * @param fmt a printf format
+ * @param ... its arguments
+ */
 static void cat(char *line, const char *fmt, ...)
 {
     const size_t used = strlen(line);
@@ -85,7 +94,10 @@ static void cat(char *line, const char *fmt, ...)
     va_end(ap);
 }
 
-/** @brief Pad @p line with spaces to COMMENT_COL, or one space past it. */
+/**
+ * @brief Pad @p line with spaces to COMMENT_COL, or one space past it.
+ * @param line the line, room for SF_LINE_MAX + 1 bytes
+ */
 static void pad(char *line)
 {
     size_t n = strlen(line);
@@ -98,7 +110,13 @@ static void pad(char *line)
     line[n] = '\0';
 }
 
-/** @brief A number of @p id as the file writes it. */
+/**
+ * @brief A number of @p id as the file writes it.
+ * @param id the setting
+ * @param v its value
+ * @param out where the text goes
+ * @param n its room, bytes
+ */
 static void number_text(setting_id_t id, float v, char *out, size_t n)
 {
     (void)snprintf(out, n, "%.*f", settings_decimals(id), (double)v);
@@ -107,6 +125,8 @@ static void number_text(setting_id_t id, float v, char *out, size_t n)
 /**
  * @brief The comment of a setting's line: its label, and the range and unit
  *        of a number or the options of a choice, as many as the line holds.
+ * @param id the setting
+ * @param line the line, appended to
  */
 static void comment_of(setting_id_t id, char *line)
 {
@@ -132,7 +152,11 @@ static void comment_of(setting_id_t id, char *line)
     }
 }
 
-/** @brief One setting's line, from the stored copy. */
+/**
+ * @brief One setting's line, from the stored copy.
+ * @param w the text being written
+ * @param id the setting
+ */
 static void setting_line(writer_t *w, setting_id_t id)
 {
     const setting_def_t *d = settings_def(id);
@@ -158,7 +182,11 @@ static void setting_line(writer_t *w, setting_id_t id)
     put_line(w, line);
 }
 
-/** @brief One string's line, from the stored copy, quoted. */
+/**
+ * @brief One string's line, from the stored copy, quoted.
+ * @param w the text being written
+ * @param id the string
+ */
 static void text_line(writer_t *w, setting_text_id_t id)
 {
     char line[SF_LINE_MAX + 1u] = "";
@@ -221,13 +249,21 @@ typedef struct {
     size_t      n;    /**< its bytes                   */
 } span_t;
 
-/** @brief Whether @p c is a space or a tab. */
+/**
+ * @brief Whether @p c is a space or a tab.
+ * @param c the character
+ * @return true for either
+ */
 static bool blank(char c)
 {
     return c == ' ' || c == '\t';
 }
 
-/** @brief @p s without the spaces and tabs at either end. */
+/**
+ * @brief @p s without the spaces and tabs at either end.
+ * @param s the span
+ * @return the span left, 0 bytes for a blank one
+ */
 static span_t trim(span_t s)
 {
     while (s.n > 0u && blank(s.p[0])) {
@@ -240,7 +276,11 @@ static span_t trim(span_t s)
     return s;
 }
 
-/** @brief @p s up to a `#` outside double quotes, trimmed. */
+/**
+ * @brief @p s up to a `#` outside double quotes, trimmed.
+ * @param s the line
+ * @return what stands before the comment
+ */
 static span_t uncomment(span_t s)
 {
     bool quoted = false;
@@ -258,7 +298,12 @@ static span_t uncomment(span_t s)
     return trim(s);
 }
 
-/** @brief Whether @p s is @p word, without case. */
+/**
+ * @brief Whether @p s is @p word, without case.
+ * @param s the span
+ * @param word the word, terminated
+ * @return true for the same letters and length
+ */
 static bool is_word(span_t s, const char *word)
 {
     const size_t n = strlen(word);
@@ -277,8 +322,14 @@ static bool is_word(span_t s, const char *word)
     return true;
 }
 
-/** @brief Whether @p s starts with @p word, without case; @p rest takes
- *         what follows, trimmed. */
+/**
+ * @brief Whether @p s starts with @p word, without case; @p rest takes
+ *         what follows, trimmed.
+ * @param s the span
+ * @param word the word, terminated
+ * @param rest receives what follows; left as it is on false
+ * @return true when it does
+ */
 static bool starts(span_t s, const char *word, span_t *rest)
 {
     const size_t n = strlen(word);
@@ -289,7 +340,12 @@ static bool starts(span_t s, const char *word, span_t *rest)
     return true;
 }
 
-/** @brief Copy @p s into @p out, cut to its room. */
+/**
+ * @brief Copy @p s into @p out, cut to its room.
+ * @param s the span
+ * @param out where it goes, terminated
+ * @param cap its room, bytes, 1 or more
+ */
 static void copy_span(span_t s, char *out, size_t cap)
 {
     const size_t n = (s.n < cap - 1u) ? s.n : cap - 1u;
@@ -297,8 +353,14 @@ static void copy_span(span_t s, char *out, size_t cap)
     out[n] = '\0';
 }
 
-/** @brief The text from @p pos to the next LF, its CR dropped; the position
- *         after the LF into @p next. */
+/**
+ * @brief The text from @p pos to the next LF, its CR dropped.
+ * @param text the text
+ * @param len its bytes
+ * @param pos where the line starts
+ * @param next receives the start of the line after
+ * @return the line without its end
+ */
 static span_t line_at(const char *text, size_t len, size_t pos, size_t *next)
 {
     size_t e = pos;
@@ -313,7 +375,12 @@ static span_t line_at(const char *text, size_t len, size_t pos, size_t *next)
     return s;
 }
 
-/** @brief Where the text starts: past a UTF-8 byte order mark. */
+/**
+ * @brief Where the text starts: past a UTF-8 byte order mark.
+ * @param text the text
+ * @param len its bytes
+ * @return 3 behind a mark, else 0
+ */
 static size_t text_start(const char *text, size_t len)
 {
     return (len >= 3u && (unsigned char)text[0] == 0xEFu
@@ -321,7 +388,13 @@ static size_t text_start(const char *text, size_t len)
             && (unsigned char)text[2] == 0xBFu) ? 3u : 0u;
 }
 
-/** @brief Read the header line into @p head. */
+/**
+ * @brief Read the header line into @p head.
+ * @param s the first line
+ * @param head receives the format's number
+ * @return SF_OK, SF_ERR_NOT_SETTINGS for another text, SF_ERR_VERSION for no
+ *         number of 1 to 3 digits, SF_ERR_NEWER for a format above SF_FORMAT
+ */
 static sf_err_t header(span_t s, sf_head_t *head)
 {
     /* The header without its last space: "format" and no number is a
@@ -347,7 +420,12 @@ static sf_err_t header(span_t s, sf_head_t *head)
     return (v > SF_FORMAT) ? SF_ERR_NEWER : SF_OK;
 }
 
-/** @brief A `Panel:` or `Written:` line into @p head; false for another. */
+/**
+ * @brief A `Panel:` or `Written:` line into @p head.
+ * @param c the line, its comment off
+ * @param head receives the text, "" for "not known"
+ * @return true when it was one of the two
+ */
 static bool head_line(span_t c, sf_head_t *head)
 {
     span_t rest;
@@ -393,7 +471,13 @@ sf_err_t sf_head(const char *text, size_t len, sf_head_t *out)
     return SF_OK;
 }
 
-/** @brief Record a refused line in @p l. */
+/**
+ * @brief Record a refused line in @p l.
+ * @param l the load; past SF_REFUSED_MAX lines only the count grows
+ * @param line the line's number, from 1; 0 for a setting without one
+ * @param code why
+ * @param key the key as written
+ */
 static void refuse(sf_load_t *l, unsigned line, sf_line_err_t code, span_t key)
 {
     if (l->refused_n < SF_REFUSED_MAX) {
@@ -407,8 +491,12 @@ static void refuse(sf_load_t *l, unsigned line, sf_line_err_t code, span_t key)
     }
 }
 
-/** @brief A decimal number: a sign, digits, a point and digits; nothing
- *         else.  False for anything else. */
+/**
+ * @brief A decimal number: a sign, digits, a point and digits; nothing else.
+ * @param s the text, at most 23 characters
+ * @param out receives the number, on success only
+ * @return false for anything else
+ */
 static bool number(span_t s, float *out)
 {
     char buf[24];
@@ -436,8 +524,13 @@ static bool number(span_t s, float *out)
     return true;
 }
 
-/** @brief A setting's value as the line spells it; false for one that reads
- *         as no value of its type. */
+/**
+ * @brief A setting's value as the line spells it.
+ * @param id the setting
+ * @param v the text behind the `=`
+ * @param out receives the value, on success only; its range is not judged here
+ * @return false for a text that is no value of the setting's type
+ */
 static bool value_of(setting_id_t id, span_t v, float *out)
 {
     const setting_def_t *d = settings_def(id);
@@ -460,9 +553,14 @@ static bool value_of(setting_id_t id, span_t v, float *out)
     return number(v, out);
 }
 
-/** @brief A quoted string of at most @p max characters into @p out;
- *         SF_LINE_OK, SF_LINE_VALUE for one not in quotes or with a control
- *         byte, SF_LINE_LONG for one over @p max (settings_text_max()). */
+/**
+ * @brief A quoted string of at most @p max characters into @p out.
+ * @param v the text behind the `=`
+ * @param max the most characters (settings_text_max())
+ * @param out receives the string; cut short on an error
+ * @return SF_LINE_OK, SF_LINE_VALUE for a text not in quotes or with a control
+ *         byte, SF_LINE_LONG for one over @p max
+ */
 static sf_line_err_t quoted(span_t v, size_t max, char out[SETTINGS_TEXT_MAX])
 {
     if (v.n < 2u || v.p[0] != '"' || v.p[v.n - 1u] != '"') {
@@ -488,7 +586,12 @@ static sf_line_err_t quoted(span_t v, size_t max, char out[SETTINGS_TEXT_MAX])
     return SF_LINE_OK;
 }
 
-/** @brief One `<key> = <value>` line into @p l. */
+/**
+ * @brief One `<key> = <value>` line into @p l.
+ * @param l the load: the value taken, or the line refused
+ * @param ln the line's number, from 1
+ * @param c the line, its comment off
+ */
 static void setting_in(sf_load_t *l, unsigned ln, span_t c)
 {
     size_t eq = 0u;
@@ -597,7 +700,13 @@ sf_err_t sf_parse(const char *text, size_t len, sf_load_t *out,
     return SF_OK;
 }
 
-/** @brief Whether value @p v of @p id is off @p ref by half a step or more. */
+/**
+ * @brief Whether value @p v of @p id is off @p ref by half a step or more.
+ * @param id the setting
+ * @param v a value
+ * @param ref the one it is held against
+ * @return true when they differ
+ */
 static bool apart(setting_id_t id, float v, float ref)
 {
     const float step = settings_def(id)->step;

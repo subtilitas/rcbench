@@ -24,7 +24,8 @@
  *
  * - One ACCEPT for each time a screen comes to need it.  While the need
  *   stands no other goes, whether the card is held, refused or given up
- *   (PAIR_CARD_MS, 11000ms): leaving the screen and coming back asks again.
+ *   (PAIR_CARD_MS, 11000ms): leaving the screen and coming back asks again,
+ *   and so does a person's ASK AGAIN (srv_accept_again()).
  * - Not on a link that already holds a card, not while the pair holds or
  *   waits for anything (PAIR_IDLE only), not while the node reads other
  *   than SAFE, not while the local bench is ARMED or arming, not while the
@@ -63,7 +64,9 @@ extern "C" {
 typedef struct {
     ui_screen_id_t screen;  /**< the screen shown */
     bool           node_on; /**< the servo node is enabled and linked */
-    unsigned       servo_k; /**< SERVO's target: 0 local, else NODE S1 to S9 */
+    unsigned       servo_k; /**< SERVO's target: 0 local, else NODE S1 to S9;
+                                 on PLANE also a port that waits to go back as
+                                 it was (servo_run_node_need()) */
     unsigned       esc_k;   /**< the ESC wire programmer's node port, 0 none */
     unsigned       yge_k;   /**< the YGE programmer's node port, 0 none */
     bool           esc_open; /**< MOTOR's ESC wire programmer is open */
@@ -80,7 +83,8 @@ typedef struct {
  * @brief Whether the screen shown needs the node's page tunnel.
  * @param in The frame's view; NULL gives false.
  * @return true for OUTPUTS with the node on, a SERVO function screen on a
- *         node port, SERVO NODE's TEST or BUS tab, MOTOR with the ESC wire
+ *         node port, PLANE with a batch on one or a port to go back,
+ *         SERVO NODE's TEST or BUS tab, MOTOR with the ESC wire
  *         or YGE programmer open or a node port of theirs picked.
  */
 bool srv_accept_need(const srv_need_in_t *in);
@@ -109,6 +113,13 @@ bool srv_accept_due(const pair_node_t *node, const pair_local_t *local,
 
 /** @brief The ask at its start: nothing asked.  @param a NULL does nothing. */
 void srv_accept_init(srv_accept_t *a);
+
+/**
+ * @brief A person asks for the card once more while the need stands (PLANE's
+ *        ASK AGAIN): the next step that may asks again.
+ * @param a The ask; NULL does nothing.
+ */
+void srv_accept_again(srv_accept_t *a);
 
 /**
  * @brief One step of the ask, every control task pass.

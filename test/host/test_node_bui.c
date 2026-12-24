@@ -20,6 +20,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <stdio.h>
+#include <string.h>
 
 #include "greatest.h"
 
@@ -116,6 +117,21 @@ static void check_page(const nui_page_t *p, const char *name, uint8_t lang)
             }
         }
     }
+}
+
+/** @brief Whether a text of the page, its band's word included, starts with
+ *  @p w. */
+static bool page_shows(const nui_page_t *p, const char *w)
+{
+    const size_t n = strlen(w);
+    for (unsigned i = 0u; i < p->n; ++i) {
+        if (strncmp(p->it[i].text, w, n) == 0
+            || strncmp(p->it[i].sub, w, n) == 0
+            || strncmp(p->it[i].val, w, n) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /** @brief Every scene in both languages: inside, large enough, apart,
@@ -422,6 +438,50 @@ static void check_apart(const nui_page_t *p, const char *name, unsigned lang)
  *  taken, begun again and warming, the result accepted and refused, fits
  *  the glass with no two boxes on top of each other and shows the step's
  *  name; BACK and NEXT, AGAIN and DONE are there. */
+/** @brief The nodes' own words (node_text.def) that a page chooses by the
+ *  language: the open page, built from the same state, follows a switch
+ *  there and back at the next build; a word without German stays. */
+TEST_CASE(the_nodes_own_words_follow_a_switch_on_the_open_page)
+{
+    static const struct {
+        const char *scene;   /**< a scene that shows it */
+        const char *en;      /**< its English */
+        const char *de;      /**< its German */
+    } k_word[] = {
+        { "setup-name-digits", "SPACE", "LEER" },
+        { "setup-role", "ANGLE", "WINKEL" },
+        { "angle-local", "LOCAL", "LOKAL" },
+        { "meter", "pk ", "max " },
+        { "meter", "min ", "min " },
+        { "meter", "PANEL", "PANEL" },
+        { "extremes", "MAX", "MAX" },
+        { "extremes", "MIN", "MIN" },
+    };
+    static const uint8_t k_lang[] = { RCNODE_LANG_EN, RCNODE_LANG_DE,
+                                      RCNODE_LANG_EN };
+    g_bs_geo = NUI_GEO_ROUND;
+    for (size_t w = 0u; w < sizeof k_word / sizeof k_word[0]; ++w) {
+        static bs_t b;
+        static nui_page_t p;
+        CHECK_EQ(bs_scene(k_word[w].scene, RCNODE_LANG_EN, &b), 0);
+        for (size_t i = 0u; i < sizeof k_lang; ++i) {
+            const bool de = k_lang[i] == RCNODE_LANG_DE;
+            const char *want = de ? k_word[w].de : k_word[w].en;
+            const char *other = de ? k_word[w].en : k_word[w].de;
+            b.l.lang = k_lang[i];
+            bs_page(&b, &p);
+            if (!page_shows(&p, want)) {
+                T_FAIL("%s: no \"%s\" in language %u", k_word[w].scene, want,
+                       k_lang[i]);
+            }
+            if (strcmp(want, other) != 0 && page_shows(&p, other)) {
+                T_FAIL("%s: \"%s\" in language %u", k_word[w].scene, other,
+                       k_lang[i]);
+            }
+        }
+    }
+}
+
 TEST_CASE(calibrate_fits_in_every_state)
 {
     static bs_t b;
@@ -548,6 +608,7 @@ int main(void)
     RUN(every_popup_place_and_keyboard_page_fits);
     RUN(the_keys_reach_every_character);
     RUN(the_language_switch_reaches_the_pages);
+    RUN(the_nodes_own_words_follow_a_switch_on_the_open_page);
     RUN(calibrate_fits_in_every_state);
     RUN(the_169_never_asks_to_charge_over_usb);
     return test_summary("node_bui");

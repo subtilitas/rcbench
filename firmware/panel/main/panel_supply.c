@@ -15,6 +15,7 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "cmd_judge.h"
 #include "error_sites.h"
 #include "esc_profile.h"
 #include "esc_sim.h"
@@ -36,6 +37,7 @@
 #include "servo_source.h"
 #include "supply.h"
 #include "supply_link.h"
+#include "supply_refusal.h"
 #include "supply_screen.h"
 #include "supply_page.h"
 #include "touch_loss.h"
@@ -247,9 +249,7 @@ static error_bench_t error_bench(void)
     return b;
 }
 
-/** @brief Errors acted on (error_act() with a step), counted; control
- *         task only.  The servo node takes each new one as a STOP. */
-static uint32_t s_errors_acted;
+atomic_uint s_errors_acted;
 
 /**
  * @brief What an error asks (error_sites.h), done from here as the steps
@@ -275,7 +275,8 @@ static void error_act(error_act_t a, log_site_t site)
     const uint8_t n = error_act_steps(&a, steps);
     if (n > 0u) {
         log_event_here(LOG_EVT_ERROR, site);
-        ++s_errors_acted;   /* the servo node takes it as a STOP */
+        /* The servo node takes it as a STOP. */
+        atomic_fetch_add(&s_errors_acted, 1u);
     }
     for (uint8_t i = 0u; i < n; ++i) {
         switch (steps[i]) {
@@ -443,7 +444,8 @@ static __attribute__((noinline)) void srv_faults_follow(void)
 {
     const error_bench_t b = error_bench();
     const uint32_t now = now_ms();
-    const uint32_t seq = arming_stop_count(&s_arm) + s_errors_acted;
+    const uint32_t seq = arming_stop_count(&s_arm)
+                         + (uint32_t)atomic_load(&s_errors_acted);
     atomic_store(&s_supply_port_on, b.port_holds && s_supply_link.page_on);
     panel_srv_panel(b.live,
                     arming_stopped(&s_arm) || arming_touch_dead(&s_arm, now),
@@ -530,13 +532,100 @@ void supply_follow_set(void)
     }
 }
 
+/**
+ * @brief An ON of the PD mini or of the ports' 5V, and the bench now, for
+ *        cmd_on_judge(): read one after the other in the judge's order, the
+ *        carrier's input first.  Control task, after a pump.
+ * @param pc   the ON as queued
+ * @param line ALERT_MAX characters; takes the alert that names the update
+ *             when one refuses the ON
+ * @return the ON and the bench
+ */
+static cmd_on_t on_facts(const panel_cmd_t *pc, char *line)
+{
+    const bool p5 = pc->kind == PANEL_CMD_PROG5V;
+    cmd_on_t c = { 0 };
+    c.low_mv = p5 ? prog5v_box_input_low_mv() : 0u;
+    c.held = arming_held(&s_arm);
+    c.updating = panel_upd_refusal(p5 ? FW_C6_ASK_PROG5V_ON
+                                      : FW_C6_ASK_SUPPLY_ON, line);
+    c.pairing = panel_ble_sec_writing();
+    c.port = p5 ? s_prog_taken
+                : supply_link_session_blocks(s_prog_taken, ports_own_supply());
+    c.asked.stops = pc->stops;
+    c.now.stops = arming_stop_count(&s_arm);
+    c.asked.resets = pc->resets;
+    c.now.resets = atomic_load(&s_stop_resets);
+    c.asked.offs = p5 ? pc->prog5v_offs : pc->supply_offs;
+    c.now.offs = atomic_load(p5 ? &s_prog5v_offs : &s_supply_offs);
+    if (!p5) {
+        c.asked.edits = pc->pdmini_edits;
+        c.now.edits = atomic_load(&s_pdmini_edits);
+    }
+    c.asked.errors = pc->errors;
+    c.now.errors = atomic_load(&s_errors_acted);
+    c.touch.asked_gen = pc->loss_gen;
+    c.touch.now_gen = atomic_load(&s_loss_gen);
+    c.touch.notice = s_tq_tx.lost_notice;
+    c.touch.consumed = pc->consumed_seq;
+    return c;
+}
+
+/**
+ * @brief Whether an ON of the PD mini or of the ports' 5V still counts
+ *        (cmd_on_judge()); a refusal that has an alert posts it.  An ON
+ *        completes a hold, so it goes the way an arm does: not past a stop,
+ *        a STOP latch's release, an OFF, a change to the PD mini's wiring,
+ *        an error or a touch loss that came after the screen posted it.  The
+ *        operator repeats the hold.  Out of line, so the alert's text stays
+ *        off the frame of the switch-on.  Control task, after a pump.
+ * @param pc the ON as queued
+ * @return true to switch on
+ */
+static __attribute__((noinline)) bool on_counts(const panel_cmd_t *pc)
+{
+    char line[ALERT_MAX];
+    const cmd_on_t c = on_facts(pc, line);
+    const cmd_on_verdict_t v = cmd_on_judge(&c);
+    switch (v) {
+    case CMD_ON_HELD:
+        /* Its reset releases a pressed STOP, and takes the alert back. */
+        s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+        break;
+    case CMD_ON_UPDATE:
+        /* The C6 radio's update ends in a restart of the panel, which
+         * would cut the output, the IOmcu's in a restart of the IOmcu,
+         * and a device's holds the device's link (the Dial's stop, the
+         * nodes' readings): no ON from an update's start to its end. */
+        control_alert(line);
+        break;
+    case CMD_ON_PAIRING:
+        /* The flash write of a pairing's keys stalls OUTPUT OFF and the
+         * trips (flash_gate.h). */
+        control_alert(TR(ALERT_ON_PAIRING));
+        break;
+    case CMD_ON_INPUT_LOW:
+        /* The carrier's input went low after the box or the steps asked:
+         * M7 makes no 5V from it. */
+        snprintf(line, sizeof(line), TR(P5_IN_WHY),
+                 (unsigned)(c.low_mv / 1000u),
+                 (unsigned)((c.low_mv % 1000u) / 100u));
+        control_alert(line);
+        break;
+    case CMD_ON_GO:
+    case CMD_ON_PORT:
+    case CMD_ON_STALE:
+    case CMD_ON_TOUCH:
+    default:
+        break;
+    }
+    return v == CMD_ON_GO;
+}
+
 /*
- * What the supply screen asked for.  An ON completes a hold, so it goes the
- * way an arm does: not past a stop, a STOP latch's release, an OFF, a
- * change to the PD mini's wiring or a touch loss that came after the screen
- * posted it, and watched after it is taken until the render side has seen
- * the output on (supply_watch_service()).  The operator repeats the
- * hold.
+ * What the supply screen asked for.  An ON goes as on_counts() judges it, and
+ * is watched after it is taken until the render side has seen the output on
+ * (supply_watch_service()).
  */
 void apply_supply_cmd(const panel_cmd_t *pc)
 {
@@ -560,26 +649,7 @@ void apply_supply_cmd(const panel_cmd_t *pc)
         /* The pump first, so a STOP or a loss still in the driver's queue
          * is counted before the ON is judged against them. */
         control_pump();
-        if (arming_held(&s_arm)) {
-            /* A pressed STOP stands: no ON until its reset. */
-            s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
-        } else if (panel_upd_refuses(FW_C6_ASK_SUPPLY_ON)) {
-            /* The C6 radio's update ends in a restart of the panel, which
-             * would cut the output, the IOmcu's in a restart of the IOmcu,
-             * and a device's holds the device's link (the Dial's stop, the
-             * nodes' readings): no ON from an update's start to its end.
-             * The alert names the update. */
-        } else if (panel_ble_sec_writing()) {
-            /* The flash write of a pairing's keys stalls OUTPUT OFF and
-             * the trips (flash_gate.h). */
-            control_alert(TR(ALERT_ON_PAIRING));
-        } else if (!supply_link_session_blocks(s_prog_taken, ports_own_supply())
-            && pc->stops == arming_stop_count(&s_arm)
-            && pc->resets == atomic_load(&s_stop_resets)
-            && pc->supply_offs == atomic_load(&s_supply_offs)
-            && pc->pdmini_edits == atomic_load(&s_pdmini_edits)
-            && arm_watch_take_ok(pc->loss_gen, atomic_load(&s_loss_gen),
-                                 s_tq_tx.lost_notice, pc->consumed_seq)) {
+        if (on_counts(pc)) {
             /* At the set points stored before this ON was queued. */
             supply_follow_set();
             supply_switch(true);
@@ -612,29 +682,7 @@ void apply_prog5v_cmd(const panel_cmd_t *pc)
      * counted before the ON is judged against them; then the PD mini's
      * OUTPUT ON rules. */
     control_pump();
-    const unsigned low = prog5v_box_input_low_mv();
-    if (arming_held(&s_arm)) {
-        /* A pressed STOP stands: no ON until its reset. */
-        s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
-    } else if (panel_upd_refuses(FW_C6_ASK_PROG5V_ON)) {
-        /* As the supply's ON: no 5V from an update's start to its end.
-         * The alert names the update. */
-    } else if (panel_ble_sec_writing()) {
-        /* As the supply's ON: no 5V while a pairing's keys are due. */
-        control_alert(TR(ALERT_ON_PAIRING));
-    } else if (low != 0u) {
-        /* The carrier's input went low after the box or the steps asked:
-         * M7 makes no 5V from it.  Nothing is written. */
-        char line[ALERT_MAX];
-        snprintf(line, sizeof(line), TR(P5_IN_WHY), low / 1000u,
-                 (low % 1000u) / 100u);
-        control_alert(line);
-    } else if (!s_prog_taken
-        && pc->stops == arming_stop_count(&s_arm)
-        && pc->resets == atomic_load(&s_stop_resets)
-        && pc->prog5v_offs == atomic_load(&s_prog5v_offs)
-        && arm_watch_take_ok(pc->loss_gen, atomic_load(&s_loss_gen),
-                             s_tq_tx.lost_notice, pc->consumed_seq)
+    if (on_counts(pc)
         && prog_supply_link_ask_on(&s_psup_link, c->cuts)) {
         const uint32_t gen = atomic_load(&s_psup_gen) + 1u;
         atomic_store(&s_psup_gen, gen);
@@ -973,6 +1021,14 @@ static __attribute__((noinline)) void supply_page_off(uint16_t ev)
 static uint32_t s_wire_alert_gen;
 static uint16_t s_wire_alert_ev;  /**< The event of that alert. */
 
+/** @brief STATUS read now, as supply_refusal_read_t.
+ *  @return its fault bitmap; the last one known without an answer. */
+static uint16_t faults_read_now(void)
+{
+    (void)far_end_status_now();
+    return far_end_faults();
+}
+
 /**
  * @brief What the SUPPLY page said that the operator is told, and an ON it
  *        refused or let go switched off here too (supply_page_off()).  An
@@ -991,19 +1047,13 @@ static void supply_link_alerts(void)
                | SUPPLY_LINK_EV_TRIPPED | SUPPLY_LINK_EV_SAGGED)) != 0u) {
         supply_page_off(ev);
     }
-    /* An ON refused in the IOmcu's failsafe names it and the way out: a
-     * CLEAR lifts it, the one an ARM writes before it arms, or FAILSAFE
-     * CLEAR at the start of ARM's steps on SERVO (supply_link_on_ended(),
-     * servo_start_seq.h). */
-    const supply_link_say_t say = supply_link_on_ended(ev, far_end_faults());
-    if (say != SUPPLY_LINK_SAY_NONE) {
-        control_alert((say == SUPPLY_LINK_SAY_TRIPPED)
-                          ? TR(ALERT_PDMINI_OFF)
-                      : (say == SUPPLY_LINK_SAY_LOST)
-                          ? TR(ALERT_SUPPLY_OFF_REMOTE)
-                      : (say == SUPPLY_LINK_SAY_FAILSAFE)
-                          ? TR(ALERT_SUPPLY_REFUSED_FAILSAFE)
-                          : TR(ALERT_SUPPLY_REFUSED_ON));
+    /* An ON refused in the IOmcu's failsafe names it and the way out that
+     * every screen has: STOP and its 2s hold, whose reset writes the CLEAR.
+     * One refused for the heartbeat names the stop button and the wire: no
+     * CLEAR lifts that (supply_link_on_ended()). */
+    const char *say = supply_refusal_pd_now(ev, faults_read_now);
+    if (say != NULL) {
+        control_alert(say);
     }
     if ((ev & SUPPLY_LINK_EV_SAGGED) != 0u) {
         /* Switched off at the IOmcu for an input under the set point
@@ -1176,19 +1226,10 @@ void prog_supply_service(void)
          * now, not after the next read. */
         prog_supply_publish();
         /* An ON of the PROG 5V box the IOmcu did not take is said. */
-        switch (prog_supply_link_take_on_result(&s_psup_link)) {
-        case PROG_SUPPLY_LINK_NONE:
-        case PROG_SUPPLY_LINK_ACK:
-            break;
-        case PROG_SUPPLY_LINK_NO_ANSWER:
-            control_alert(TR(ALERT_P5_NO_ANSWER));
-            break;
-        case (int)LINK_NACK_NOT_ARMED:
-            control_alert(TR(ALERT_P5_NO_BEAT));
-            break;
-        default:
-            control_alert(TR(ALERT_P5_HELD));
-            break;
+        const char *why = supply_refusal_p5_now(
+            prog_supply_link_take_on_result(&s_psup_link), faults_read_now);
+        if (why != NULL) {
+            control_alert(why);
         }
     }
     if (prog_supply_link_read_due(&s_psup_link, now_ms())) {

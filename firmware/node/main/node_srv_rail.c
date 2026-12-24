@@ -139,30 +139,26 @@ int nsr_note(const node_srv_view_t *v)
     }
 }
 
-/** @brief The notes' words, English then German. */
+/** @brief The notes' words, English then German; a German NULL shows the
+ *  English. */
 static const char *const k_note[NSR_N_COUNT][2] = {
-    [NSR_N_NO_PANEL]     = { "NO PANEL", "KEIN PANEL" },
-    [NSR_N_STOP]         = { "STOP LATCHED", "STOP AKTIV" },
-    [NSR_N_NO_IOMCU]     = { "NO IOMCU", "KEIN IOMCU" },
-    [NSR_N_OFF_OWED]     = { "OUTPUTS GOING OFF", "AUSGÄNGE GEHEN AUS" },
-    [NSR_N_NO_HEARTBEAT] = { "NO HEARTBEAT", "KEIN HEARTBEAT" },
-    [NSR_N_LIMITS]       = { "LIMITS NOT SET", "LIMITS NICHT GESETZT" },
-    [NSR_N_BUSY]         = { "IOMCU BUSY", "IOMCU BESCHÄFTIGT" },
-    [NSR_N_PORT]         = { "THROTTLE OR BEC ON", "GAS ODER BEC AN" },
-    [NSR_N_REASON]       = { "", "" },
-    [NSR_N_BOARD]        = { "NOT ON THIS BOARD", "NICHT AUF DIESEM BOARD" },
-    [NSR_N_NO_ANSWER]    = { "NO ANSWER", "KEINE ANTWORT" },
-    [NSR_N_RAIL_PORT]    = { "THROTTLE OR BEC ON A PORT", "GAS ODER BEC AN EINEM PORT" },
-    [NSR_N_NO_SUPPLY]    = { "NO PD MINI", "KEIN PD MINI" },
-    [NSR_N_SUP_UNSET]    = { "PD MINI NOT SET", "PD MINI NICHT GESETZT" },
-    [NSR_N_SUP_UNSAVED]  = { "PD MINI NOT SAVED", "PD MINI NICHT GESPEICHERT" },
-    [NSR_N_SUP_REFUSED]  = { "PD MINI REFUSED ON", "PD MINI LEHNT EIN AB" },
-    [NSR_N_SUP_TIMEOUT]  = { "PD MINI NOT AT", "PD MINI NICHT BEI" },
-    [NSR_N_SUP_OFF]      = { "PD MINI WENT OFF", "PD MINI GING AUS" },
-    [NSR_N_PORTS_OFF]    = { "OFF REFUSED: PORTS OFF", "AUS ABGELEHNT: PORTS AUS" },
-    [NSR_N_ALL_OFF]      = { "OFF REFUSED: ALL OFF", "AUS ABGELEHNT: ALLES AUS" },
-    [NSR_N_ON_BUSY]      = { "ON UNDER WAY", "EIN LÄUFT" },
+/// @cond X_MACRO
+#define UI_NODE_NOTE(id, en, de) [id] = { (en), (de) },
+#include "node_text.def"
+/// @endcond
 };
+
+/**
+ * @brief A note's words.
+ * @param lang RCNODE_LANG_*; another value is English.
+ * @param id   nsr_note_t.
+ * @return The text.
+ */
+static const char *note_word(uint8_t lang, int id)
+{
+    const char *de = lang == RCNODE_LANG_DE ? k_note[id][1] : NULL;
+    return de != NULL ? de : k_note[id][0];
+}
 
 size_t nsr_note_text(const node_srv_view_t *v, uint8_t lang, char *buf, size_t n)
 {
@@ -174,27 +170,27 @@ size_t nsr_note_text(const node_srv_view_t *v, uint8_t lang, char *buf, size_t n
     if (note < 0) {
         return 0u;
     }
-    const bool de = lang == RCNODE_LANG_DE;
-    const char *head = de ? "ABGELEHNT" : "REFUSED";
+    const char *head = note_word(lang, NSR_N_REFUSED);
+    const char *word = note_word(lang, note);
     int len;
     if (note == NSR_N_REASON) {
         len = snprintf(buf, n, "%s: %s", head,
                        link_pw_reason_name(v->power[LINK_PW_REASON]));
     } else if (note == NSR_N_SUP_TIMEOUT) {
         const unsigned mv = v->supply[LINK_SP_SET_MV];
-        len = snprintf(buf, n, "%s: %s %u.%02uV", head, k_note[note][de ? 1 : 0], mv / 1000u,
+        len = snprintf(buf, n, "%s: %s %u.%02uV", head, word, mv / 1000u,
                        (mv % 1000u) / 10u);
     } else if (note == NSR_N_PORTS_OFF) {
         /* The port first: its OFF was refused, every port went off. */
         const int k = lowest((uint16_t)(v->pw_what & LINK_PW_PORT_ALL));
-        len = snprintf(buf, n, "S%d %s", k + 1, k_note[note][de ? 1 : 0]);
+        len = snprintf(buf, n, "S%d %s", k + 1, word);
     } else if (note == NSR_N_ALL_OFF) {
-        len = snprintf(buf, n, "%s", k_note[note][de ? 1 : 0]);
+        len = snprintf(buf, n, "%s", word);
     } else if (note == NSR_N_PORT) {
         const int k = lowest((uint16_t)(v->pw_what & LINK_PW_PORT_ALL));
-        len = snprintf(buf, n, "%s: %s S%d", head, k_note[note][de ? 1 : 0], k + 1);
+        len = snprintf(buf, n, "%s: %s S%d", head, word, k + 1);
     } else {
-        len = snprintf(buf, n, "%s: %s", head, k_note[note][de ? 1 : 0]);
+        len = snprintf(buf, n, "%s: %s", head, word);
     }
     return len > 0 && (size_t)len < n ? (size_t)len : 0u;
 }

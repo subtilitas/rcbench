@@ -94,6 +94,32 @@ TEST_CASE(the_reserved_set_holds_every_pin_the_header_does_not_offer)
     }
 }
 
+/* The kind stands beside the name on every board: a held pin has one, a free
+ * pin has none, and the kind is the one its name says. */
+TEST_CASE(every_held_pin_of_every_board_has_its_kind_of_holder)
+{
+    static const uint16_t boards[] = {
+        OUTBIND_BOARD_PICO_HEADER, OUTBIND_BOARD_RBMOD, OUTBIND_BOARD_RSN,
+        OUTBIND_BOARD_RSN9,
+    };
+    for (size_t b = 0; b < sizeof(boards) / sizeof(boards[0]); ++b) {
+        const outbind_board_t *bd = outbind_board(boards[b]);
+        CHECK(bd != NULL);
+        for (uint8_t i = 0; bd != NULL && i < bd->count; ++i) {
+            const outbind_pin_t *p = &bd->pins[i];
+            const outbind_holder_t want =
+                !p->reserved                             ? OUTBIND_HOLD_NONE
+                : strcmp(p->held_by, "heartbeat") == 0   ? OUTBIND_HOLD_HEARTBEAT
+                : strncmp(p->held_by, "CAN ", 4u) == 0   ? OUTBIND_HOLD_CAN
+                                                         : OUTBIND_HOLD_NAMED;
+            if (p->holder != (uint8_t)want) {
+                T_FAIL("board %u GPIO %u: kind %u, not %u", boards[b],
+                       p->gpio, p->holder, (unsigned)want);
+            }
+        }
+    }
+}
+
 TEST_CASE(an_output_is_refused_on_each_pin_the_module_keeps_or_lacks)
 {
     outputs_t o;
@@ -1482,6 +1508,11 @@ TEST_CASE(every_hold_the_page_can_carry_says_what_has_the_pin)
         LINK_PIN_HEARTBEAT, LINK_PIN_CAN, LINK_PIN_FLASH,
         LINK_PIN_DEBUG, LINK_PIN_SENSOR, LINK_PIN_OTHER, 9u,
     };
+    static const outbind_holder_t kinds[] = {
+        OUTBIND_HOLD_HEARTBEAT, OUTBIND_HOLD_CAN, OUTBIND_HOLD_FLASH,
+        OUTBIND_HOLD_DEBUG, OUTBIND_HOLD_SENSOR, OUTBIND_HOLD_IN_USE,
+        OUTBIND_HOLD_IN_USE,
+    };
     uint16_t regs[LINK_CAT_COUNT];
     for (unsigned i = 0; i < LINK_CAT_COUNT; ++i) { regs[i] = 0u; }
     for (unsigned i = 0; i < sizeof(holds) / sizeof(holds[0]); ++i) {
@@ -1501,8 +1532,19 @@ TEST_CASE(every_hold_the_page_can_carry_says_what_has_the_pin)
             T_FAIL("hold %u says nothing holds GP%u", holds[i], i);
         }
         CHECK(!outbind_pin_selectable(bd, (uint8_t)i));
+        CHECK_EQ(bd->pins[i].holder, kinds[i]);
     }
+    /* The kind goes back to the code it came from; a code without a kind
+     * goes as LINK_PIN_OTHER. */
+    uint16_t back[LINK_CAT_COUNT];
+    outbind_board_to_regs(bd, back);
+    for (unsigned i = 0; i + 1u < sizeof(holds) / sizeof(holds[0]); ++i) {
+        CHECK_EQ(back[i], regs[i]);
+    }
+    CHECK_EQ(LINK_CAT_HOLD(back[6]), LINK_PIN_OTHER);
     /* The free one is still free. */
+    CHECK_EQ(bd->pins[sizeof(holds) / sizeof(holds[0])].holder,
+             OUTBIND_HOLD_NONE);
     CHECK(bd->pins[sizeof(holds) / sizeof(holds[0])].held_by == NULL);
     CHECK(outbind_pin_selectable(bd,
         (uint8_t)(sizeof(holds) / sizeof(holds[0]))));
@@ -2290,6 +2332,7 @@ int main(void)
     RUN(the_pwm_clash_names_the_rule_and_the_pin);
     RUN(the_pwm_clash_checks_every_programming_port);
     RUN(the_reserved_set_holds_every_pin_the_header_does_not_offer);
+    RUN(every_held_pin_of_every_board_has_its_kind_of_holder);
     RUN(an_output_is_refused_on_each_pin_the_module_keeps_or_lacks);
     RUN(the_pad_numbers_match_the_ones_printed_on_the_board);
     RUN(a_reserved_pin_cannot_be_chosen);

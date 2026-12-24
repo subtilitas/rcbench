@@ -19,6 +19,7 @@
 #include "link_pages.h"
 #include "prog_choice.h"
 #include "prog_node.h"
+#include "supply_refusal.h"
 #include "ui_text.h"
 
 /* Last: its layout macros and hp, the state, which no header included
@@ -266,6 +267,23 @@ static void name_value(char *out, size_t n)
     }
 }
 
+ui_text_id_t hitec_panel_port_text(void)
+{
+    const hitec_prog_state_t st = hitec_prog_state(&hp.prog);
+
+    return st == HITEC_PROG_OTHER ? TX_HP_RELEASE
+           : st == HITEC_PROG_HELD ? TX_KP_LEAVE
+           : st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING
+                 || st == HITEC_PROG_READING
+                 || st == HITEC_PROG_RECORDING
+                 || st == HITEC_PROG_BACKUP
+                 || st == HITEC_PROG_WRITING ? TX_KP_ABORT
+           : st == HITEC_PROG_CLEARING || st == HITEC_PROG_LEAVING
+                 || st == HITEC_PROG_RELEASING
+                 || st == HITEC_PROG_MOVING ? TX_KP_WAIT
+                                            : TX_KP_CONNECT;
+}
+
 /**
  * @brief The text on an action row's button.
  * @param r   the row
@@ -279,18 +297,7 @@ static void act_value(const hpn_row_t *r, char *out, size_t n)
 
     switch (r->what) {
     case A_PORT:
-        snprintf(out, n, "%s",
-                 st == HITEC_PROG_OTHER ? TR(HP_RELEASE)
-                 : st == HITEC_PROG_HELD ? TR(KP_LEAVE)
-                 : st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING
-                       || st == HITEC_PROG_READING
-                       || st == HITEC_PROG_RECORDING
-                       || st == HITEC_PROG_BACKUP
-                       || st == HITEC_PROG_WRITING ? TR(KP_ABORT)
-                 : st == HITEC_PROG_CLEARING || st == HITEC_PROG_LEAVING
-                       || st == HITEC_PROG_RELEASING
-                       || st == HITEC_PROG_MOVING ? TR(KP_WAIT)
-                                                     : TR(KP_CONNECT));
+        snprintf(out, n, "%s", ui_tr(hitec_panel_port_text()));
         break;
     case A_SERIES:
         snprintf(out, n, "%s", series_name(hitec_prog_series(p)));
@@ -927,6 +934,18 @@ int hitec_panel_message_lines(const hitec_prog_msg_t *m,
     }
     if (k_lines[m->id][0] < 0) {
         return formatted(m, out);
+    }
+    if (m->id == HITEC_PROG_MSG_UNSAFE && prog_node_k() != 0u) {
+        /* The node's IOmcu: the band's faults are not its own, STOP's reset
+         * does not reach it, ARM's CLEAR does. */
+        snprintf(out[0], HITEC_PANEL_LINE, "%s", TR(HP_UNSAFE));
+        snprintf(out[1], HITEC_PANEL_LINE, "%s", TR(HP_UNSAFE_2_NODE));
+        return 2;
+    }
+    if (m->id == HITEC_PROG_MSG_UNSAFE && supply_refusal_no_beat()) {
+        /* No CLEAR lifts that: the button and the wire, not STOP. */
+        snprintf(out[0], HITEC_PANEL_LINE, "%s", TR(KP_R_NO_BEAT));
+        return 1;
     }
     for (int i = 0; i < 2; ++i) {
         if (k_lines[m->id][i] >= 0) {

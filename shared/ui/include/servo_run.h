@@ -15,11 +15,14 @@
  *  5. servo_run_press() on the DOWN of the caller's hold button and
  *     servo_run_start() with that hold once ui_hold_tick() completed it.
  *     Only such a hold starts a run: 2s (UI_HOLD_S) on this configuration,
- *     once.
+ *     once.  One exception: servo_run_center_next() takes CENTER from port
+ *     to port on the hold of the first.
  *  6. servo_run_status() until SERVO_RUN_ST_DONE; servo_run_stop() on the
  *     press of its STOP; servo_run_result() for the verdict, the reason and
  *     the files.  While it reads SERVO_RUN_ST_ASKING, servo_run_ask() says
  *     what the run asks and servo_run_answer() answers it.
+ *     servo_run_answer_move() answers the first move with the throws in their
+ *     order.
  *  7. servo_run_release(): the bench SAFE, what SERVO switched on off, and
  *     the person's own values back.
  *
@@ -74,10 +77,12 @@
 #include <stdint.h>
 
 #include "card_tree.h"
+#include "rio_bind.h"
 #include "servo_ask.h"
 #include "servo_angle.h"
 #include "servo_id.h"
 #include "servo_name.h"
+#include "ui_screen.h"
 #include "ui_widgets.h"
 
 #ifdef __cplusplus
@@ -87,6 +92,9 @@ extern "C" {
 /** @brief Frames without servo_run_tick() after which a configuration is
  *         released: about 0.2s at the panel's 60 frames a second. */
 #define SERVO_RUN_IDLE_FRAMES 12u
+/** @brief servo_run_center_next(): the next CENTER starts within this after
+ *         the end of the one before, ms. */
+#define SERVO_RUN_NEXT_MS 3000u
 /** @brief The most reasons servo_run_blocked() gives. */
 #define SERVO_RUN_WHY_MAX 22u
 /** @brief servo_run_cfg_t's family: read from the servo.  The run tries the
@@ -140,6 +148,12 @@ typedef struct {
 typedef struct {
     servo_run_kind_t kind;      /**< the run                             */
     bool     node;              /**< port is a servo node's S1 to S9     */
+    bool     node_prep;         /**< with node: the start sets the port up
+                                     and switches its rail and the port on,
+                                     and every end switches them off and
+                                     gives the port back
+                                     (servo_node_prep.h); false: a person
+                                     did it on OUTPUTS and SERVO NODE     */
     uint8_t  port;              /**< PROG PORT 1 to 4, 0 for OUTPUTS; with
                                      node 1 to 9                         */
     char     servo_id[SERVO_ID_SIZE]; /**< the servo's id, whose folder
@@ -207,8 +221,9 @@ typedef enum {
     SERVO_RUN_CFG_ASK = 18,    /**< ask_move or compare with a run that has
                                     no such ask                          */
     SERVO_RUN_CFG_WANT = 19,   /**< a want without compare, or no servo  */
-    SERVO_RUN_CFG_NODE_TEST = 20 /**< MOVE or SAG LIMIT with another run, or
-                                    one there is not                     */
+    SERVO_RUN_CFG_NODE_TEST = 20, /**< MOVE or SAG LIMIT with another run,
+                                    or one there is not                  */
+    SERVO_RUN_CFG_PREP = 21    /**< node_prep without a node             */
 } servo_run_cfg_err_t;
 
 /** @brief One reason that keeps a start back, or a warning before it. */
@@ -253,6 +268,8 @@ typedef struct {
     uint16_t step;              /**< which step of steps                 */
     uint16_t steps;             /**< of how many; 0 when not known       */
     uint16_t cmd_us;            /**< the pulse commanded last, us; 0 none */
+    bool     angle;             /**< RUDDER AUTO: angle_deg is read now   */
+    float    angle_deg;         /**< the surface from its zero, °         */
 } servo_run_status_t;
 
 /** @brief How a run ended. */
@@ -298,6 +315,7 @@ typedef enum {
     SERVO_RUN_C_LINK = 102,       /**< the link to the IOmcu lost         */
     SERVO_RUN_C_TOUCH = 103,      /**< touch events lost                  */
     SERVO_RUN_C_NO_SWITCH = 104,  /**< the bench did not go SAFE or ARMED */
+    SERVO_RUN_C_FAULT = 105,      /**< a fault of the IOmcu on the band   */
     SERVO_RUN_C_SUPPLY_LOST = 110, /**< the supply does not answer        */
     SERVO_RUN_C_SUPPLY_TRIP = 111, /**< it tripped                        */
     SERVO_RUN_C_SUPPLY_OFF = 112, /**< its output went off                */
@@ -335,6 +353,7 @@ typedef enum {
     SERVO_RUN_C_NODE_CMD = 150,   /**< it took no commands                */
     SERVO_RUN_C_NODE_SAFE = 151,  /**< SAFE asked of it while an ask waited */
     SERVO_RUN_C_NODE_ERROR = 152, /**< an error at it while an ask waited */
+    SERVO_RUN_C_NODE_ARM = 153,   /**< its ARM not taken                  */
     SERVO_RUN_C_PROG = 200,       /**< the programmer's session failed    */
     SERVO_RUN_C_NO_SERVO = 201,   /**< no servo of the programmer read    */
     SERVO_RUN_C_WRITE = 202,      /**< a write refused or lost            */
@@ -371,6 +390,10 @@ typedef enum {
                                        SERVO_CENTER_LOADED_MA, 150mA,
                                        chosen, not measured: blocked, or
                                        under a load                       */
+    SERVO_RUN_C_AT_CENTER = 321,  /**< an end within 30us of the center: the
+                                       current rises beside it            */
+    SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_END_MIN_PCT,
+                                       25%, of the travel                 */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */
@@ -392,8 +415,14 @@ typedef struct {
                                  us                                      */
     bool     bound[2];      /**< the servo binds past it; false free to the
                                  end of the range                        */
+    uint16_t bind_us[2];    /**< LIMIT RUN: the first pulse at which it binds,
+                                 past end_us, us; 0 free                 */
     uint16_t free_ma[2];    /**< the current of the free servo there, mA */
     uint16_t bind_ma[2];    /**< the current where it binds, mA; 0 free  */
+    bool     quiet;         /**< quiet_ma is measured                    */
+    uint16_t quiet_ma;      /**< the rail's current with the supply on and
+                                 no pulse, before the run, mA: every servo
+                                 plugged in at the meter's ports         */
     bool     draw;          /**< TEST: the highest of its steps          */
     bool     rest;          /**< CENTER: the servo came to rest, whatever
                                  the verdict; hold_ma and peak_ma        */
@@ -415,6 +444,16 @@ typedef struct {
     servo_ident_t is;       /**< the servo read                          */
 } servo_run_ask_t;
 
+/** @brief Whether the node's outputs were read off after the run. */
+typedef enum {
+    SERVO_RUN_OFF_NONE = 0, /**< a run without node_prep                 */
+    SERVO_RUN_OFF_WAIT,     /**< not read yet                            */
+    SERVO_RUN_OFF_READ,     /**< its frame read SAFE, the rail and every
+                                 port off, after every OFF was taken     */
+    SERVO_RUN_OFF_LOST      /**< its link went first: the node switches
+                                 them off by itself, and nobody read it  */
+} servo_run_off_t;
+
 /** @brief The end of the last run started. */
 typedef struct {
     servo_run_verdict_t verdict; /**< how it ended                       */
@@ -425,11 +464,15 @@ typedef struct {
                                       for a TEST that failed, whose report
                                       names the limits                   */
     servo_run_code_t code;       /**< the reason as a number that stays  */
+    bool     return_cut;         /**< cut on its way back to PULSE CENTER: the
+                                      verdict stands, and the servo is not
+                                      brought to its center              */
     servo_run_values_t values;   /**< what it measured                   */
     servo_ident_t ident;         /**< the servo as the run left it; its
                                       values not known after a write no
                                       read-back answered; not known where
                                       the run read none                  */
+    servo_run_off_t off;         /**< the node's outputs after it        */
     servo_run_files_t files;     /**< whether its files are written      */
     char     dir[CARD_RUN_DIR_MAX]; /**< their folder                    */
     char     csv[SERVO_NAME_SIZE];  /**< the CSV; "" for none            */
@@ -487,6 +530,15 @@ servo_run_kind_t servo_run_kind(void);
 size_t servo_run_blocked(servo_run_why_t *list, size_t max);
 
 /**
+ * @brief A profile of SERVO's TYPE list as it stands there, with the rate it
+ *        starts with, for servo_run_cfg_t.
+ * @param type Its place in the list, 0 STANDARD PWM.
+ * @param out  Receives it.
+ * @return false past the list and for one SERVO asks its warning for.
+ */
+bool servo_run_profile(uint8_t type, servo_run_profile_t *out);
+
+/**
  * @brief The DOWN on a hold button that is to start the run: begins the
  *        hold (ui_hold_begin()) and notes it.  The caller goes on with
  *        ui_hold_tick(), ui_hold_leave() and ui_hold_end().
@@ -505,6 +557,29 @@ void servo_run_press(ui_hold_t *h, int hint, bool hv);
  * @return SERVO_RUN_GO, or why no output was switched.
  */
 servo_run_start_t servo_run_start(ui_hold_t *h);
+
+/**
+ * @brief CENTER for the next port on the hold of the one before, so that one
+ *        hold centers every servo of a plane, one at a time.  It starts only
+ *        where the configuration in force is a CENTER, the last run was a
+ *        CENTER that a hold or this call started and that ended at rest
+ *        (SERVO_RUN_V_FOUND) not longer than SERVO_RUN_NEXT_MS ago, for a
+ *        port none of them had, and no STOP, no lost touch event, no change
+ *        of screen, no other configuration, no lost link, no fault and no
+ *        silent meter came between, however short.
+ * @return SERVO_RUN_GO; SERVO_RUN_NO_HOLD where it needs a hold of its own;
+ *         SERVO_RUN_BUSY also while the bench's supply still reads on after
+ *         the CENTER before; else as servo_run_start().
+ */
+servo_run_start_t servo_run_center_next(void);
+
+/**
+ * @brief What of the bench cut the row, for the reason beside a
+ *        SERVO_RUN_NO_HOLD of servo_run_center_next().
+ * @return SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT, SERVO_RUN_C_NODE_LOST or
+ *         SERVO_RUN_C_METER_STALE; SERVO_RUN_C_NONE for anything else.
+ */
+servo_run_code_t servo_run_row_cut(void);
 
 /**
  * @brief STOP, on the press: the run or the steps end now, every output
@@ -529,8 +604,21 @@ bool servo_run_ask(servo_run_ask_t *out);
  */
 bool servo_run_answer(servo_ask_kind_t kind, bool go_on);
 
-/** @brief Touch events were lost: the hold noted counts no more, and a run
- *         under way ends, its STOP may be the one lost. */
+/**
+ * @brief Answer the first move's ask with yes: the run goes on.  RUDDER AUTO
+ *        takes the throws in the order the move showed, and the surface's
+ *        zero where it stood at PULSE CENTER before the move, with the pulse
+ *        on: a surface that sank without power is at its center there.
+ * @param goal_deg RUDDER AUTO: the throw at 1000us and the one at 2000us, °;
+ *                 NULL for LIMIT RUN.
+ * @return false where no first move waits, and for throws
+ *         servo_run_configure() refuses; the ask waits on then.
+ */
+bool servo_run_answer_move(const float goal_deg[2]);
+
+/** @brief Touch events were lost: the hold noted counts no more, no CENTER
+ *         follows on it, and a run under way ends, its STOP may be the one
+ *         lost. */
 void servo_run_cancel(void);
 
 /** @brief The state and the progress.
@@ -541,6 +629,53 @@ void servo_run_status(servo_run_status_t *out);
  *  @param out Receives it.
  *  @return false while there is none: out->verdict is SERVO_RUN_V_NONE */
 bool servo_run_result(servo_run_result_t *out);
+
+/* ------------------------------------- a servo node's port, node_prep */
+
+/**
+ * @brief Where the note of a port's settings is kept (servo_node_prep.h),
+ *        once at the start of the panel.
+ * @param keep Writes a note, n 0 takes it out; it is stored when this
+ *             returns true.
+ * @param ctx  Passed to @p keep.
+ * @param note What is stored now; NULL for none.
+ * @param n    Its bytes.
+ */
+void servo_run_node_store(bool (*keep)(void *ctx, const uint8_t *note,
+                                       size_t n),
+                          void *ctx, const uint8_t *note, size_t n);
+/** @brief A register write of the preparation ended.
+ *  @param res How. */
+void servo_run_node_written(const rio_bind_res_t *res);
+/** @brief The line of a port that is not back as it was, or of a note of one
+ *         that does not read; NULL for none.  No run of a batch starts while
+ *         there is one; servo_run_node_leave() ends it.
+ *  @return Valid until the next call. */
+const char *servo_run_node_owed(void);
+/** @brief The line of the port the run that just ended gives back; NULL for
+ *         none.  @return Valid until the next call. */
+const char *servo_run_node_returns(void);
+/** @brief Whether that port is the bound node's.  @return true then. */
+bool servo_run_node_here(void);
+/** @brief The node port a screen needs the node's pages for: SERVO's target,
+ *         and on PLANE the port that waits to go back.
+ *  @param shown The screen shown.  @return 1 to 9; 0 none. */
+unsigned servo_run_node_need(ui_screen_id_t shown);
+/** @brief A person leaves that port as the run set it, or has seen that its
+ *         note does not read. */
+void servo_run_node_leave(void);
+/** @brief A person asks for the node's ACCEPT card once more. */
+void servo_run_node_again(void);
+/** @brief That request, once: the panel asks the card anew
+ *         (srv_accept_again()).  @return true for one. */
+bool servo_run_node_take_again(void);
+/** @brief What became of a port given back later, once.
+ *  @return The line; NULL for nothing. */
+const char *servo_run_node_say(void);
+/** @brief Whether the next run waits for a 2s hold on the node's own card,
+ *         beside the hold here.  @return false once the node says its RUN
+ *         takes none (RCNODE_SF_RUN_FREE). */
+bool servo_run_node_card(void);
 
 #ifdef __cplusplus
 }

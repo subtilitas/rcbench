@@ -77,6 +77,7 @@ stays on the part.
 | `e2e/export.spec.ts` | Playwright test of the PDF export against `vite preview`. |
 | `e2e/diagram.spec.ts` | Playwright test of the wiring picture. Writes screenshots of 3 setups to `test-results/diagram-shots/`. |
 | `tools/size.ts` | Size check of the build. |
+| `tools/panel-words.ts` | Build step: puts the words of `core/panel_words.ts` into the texts that quote them. |
 | `tools/shots.ts` | Screenshots of the build. |
 | `tools/pdf-samples.ts` | 2 sample files of the PDF export. |
 | `tools/font-subset.py` | Writes the 2 font files of the PDF export. |
@@ -99,8 +100,12 @@ git tag and the tag exists only after the release pull request is merged:
    data. The warning does not fail `--strict`.
 2. After the tag `vX.Y.Z` exists, set `version` in `configurator/package.json`
    (and the 2 `version` fields at the top of `package-lock.json`), run
-   `npm run drawings` to rewrite `drawings/anchors.json`, and replace the
+   `npm run drawings` to rewrite `drawings/anchors.json` and
+   `python3 tools/gen_panel_words.py` in the root of the repository to rewrite
+   the words of the panel the texts quote, and replace the
    release number in the prose of the 3 README files of the configurator.
+   `python3 tools/gen_panel_words.py --check` lists the words this changes
+   before the bump.
 
 `core/tools/release-sources.ts`, run by `npm run check` in `core/`, compares
 `package.json` with the header and with `package-lock.json`:

@@ -326,7 +326,8 @@ static void lim_step(void)
     for (int k = 0; k < 2; ++k) {
         const servo_limrun_in_t in = {
             .live      = value_live(),
-            .safe      = !bench_arming() && !s.gate.armed,
+            .safe      = !bench_arming() && !s.gate.armed
+                         && nr_safe(),
             .enc_valid = enc_shown()
                          && (enc_wireless() || s.enc_held),
             .enc_deg   = enc_deg_now(),
@@ -336,6 +337,8 @@ static void lim_step(void)
         };
         servo_limrun_do_t d;
         servo_limrun_step(&s.lim, test_now(), &in, &d);
+        d.connect = nr_connect(&s.lim_connect_due, d.connect,
+                               servo_limrun_running(&s.lim));
         test_tell();
         if (lim_apply(&d)) {
             break;
@@ -447,6 +450,19 @@ static void lim_ended(void)
      * servo as the run found it. */
     if (servo_limrun_restore(&s.lim)) {
         servo_limrun_backup(&s.lim, lim_seam_backup_kept(s.lim.cfg.family));
+    }
+    if (s.lim.cfg.read) {
+        const servo_limrun_t *r = &s.lim;
+        const servo_limrun_base_run_t e = {
+            .restore = servo_limrun_restore(r),
+            .passed  = r->verdict == SERVO_LIMRUN_PASS,
+            .left    = { r->cur[0], r->cur[1] },
+            .sent    = { r->want[0], r->want[1] },
+            .side    = { r->mapped ? r->reg_side[0] : (int8_t)-1,
+                         r->mapped ? r->reg_side[1] : (int8_t)-1 },
+            .backup  = r->servo.backup,
+        };
+        lim_seam_result(&e);
     }
     /* A LEAVE on its way is the run's to the end: the programmer's run, and
      * the supply values it keeps, end when the port is back. */

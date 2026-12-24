@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "node_store.h"
+#include "node_text.h"
 
 _Static_assert(NST_LIGHT_OFF == (unsigned)LS_MODE_OFF
                && NST_LIGHT_POWER == (unsigned)LS_MODE_POWER
@@ -114,11 +115,9 @@ void nl_chip(uint8_t light, uint8_t lang, const ls_input_t *in,
     ch->ink = nl_ink_dark(rgb)
               ? GFX_RGB(NL_INK_DARK_R, NL_INK_DARK_G, NL_INK_DARK_B)
               : GFX_RGB(NL_INK_LIGHT_R, NL_INK_LIGHT_G, NL_INK_LIGHT_B);
-    const bool de = lang == RCNODE_LANG_DE;
-    const char *t = mode == LS_MODE_POWER ? (de ? "LICHT:PWR" : "LIGHT:PWR")
-                    : mode == LS_MODE_TEMP ? (de ? "LICHT:TEMP" : "LIGHT:TEMP")
-                    : (de ? "LICHT:AUS" : "LIGHT:OFF");
-    (void)snprintf(ch->text, sizeof ch->text, "%s", t);
+    const int word = mode == LS_MODE_POWER  ? NS_TX_CHIP_POWER
+                     : mode == LS_MODE_TEMP ? NS_TX_CHIP_TEMP : NS_TX_CHIP_OFF;
+    (void)snprintf(ch->text, sizeof ch->text, "%s", ns_text(lang, word));
 }
 
 const char *nl_cap_name(ls_cap_t r)

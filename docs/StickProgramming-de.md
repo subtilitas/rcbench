@@ -246,7 +246,7 @@ Touch-Ereignis verloren geht oder währenddessen STOP ausgelöst wird;
 ABBRECHEN schließt die Warnung. Das ARM, das das Halten anfordert, verlässt den
 Bildschirm mit den Befehlen des nächsten Frames; ein STOP oder ein
 verlorenes Touch-Ereignis davor nimmt es zurück und beendet den Lauf, damit
-es keinen Stopp aufheben kann, der danach kam.
+es keinen Stopp lösen kann, der danach kam.
 
 ![Die Warnung](img/de/motor-stick-warning.png)
 
@@ -935,7 +935,7 @@ Prüfstands nicht hinter einem Druck verschwindet, der mit ihm kam.
 
 Jedes Ende setzt das Gas auf MIN, schaltet das Netzteil aus und den
 Prüfstand auf SAFE. Ein Abbruch führt alle drei Aktionen in einem Schritt
-aus. Ist STOP eingerastet, setze ihn vor dem nächsten Lauf zurück. Jeder
+aus. Ist STOP gesetzt, löse ihn vor dem nächsten Lauf. Jeder
 neue Lauf erfordert seine eigene Warnung und Bestätigung durch Halten,
 bevor er auf ARMED schaltet.
 

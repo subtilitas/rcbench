@@ -225,11 +225,12 @@ typedef struct {
  * @brief The texts of a step's message.
  * @param o     the step's output
  * @param touch the board reads its touch zones (the choice's focus shows)
+ * @param lang  DK_LANG_EN or DK_LANG_DE (dialknob.h)
  * @param t     receives the texts
  * @return false for NCORE_LM_NONE: the role's face stays
  */
 bool ncore_latch_text(const ncore_latch_out_t *o, bool touch,
-                      ncore_latch_text_t *t);
+                      uint8_t lang, ncore_latch_text_t *t);
 
 #ifdef __cplusplus
 }

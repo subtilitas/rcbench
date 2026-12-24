@@ -198,18 +198,21 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### On the rbmod carrier the pins can be edited, or PD mini TX and RX read -1
 
 - **What you see:** SETUP has no tile LAYOUT, and OUTPUTS shows a board in place
-  of the cells PWM01 to PWM04. The panel can also show `IOmcu has the generic
+  of the cells PWM01 to PWM04. The panel asks `IS THE MODULE ON THE RBMOD
+  CARRIER?`. It can also show `IOmcu has the generic
   image on the rbmod carrier. Install rcbench-iomcu-rbmod on UPDATES.`
 - **Why:** the IOmcu runs `rcbench-iomcu`, the image for a module wired by
   hand. With the carrier's image the pins are fixed.
-- **What to do:** load `rcbench-iomcu-rbmod-install.uf2` over USB, or without
-  opening the case:
-  1. On SUPPLY > OPTIONS, under PD MINI, set PD mini to ON, PD mini TX to
-     GPIO 7 and PD mini RX to GPIO 6.
-  2. On SETUP > SENSORS set 0x40 fitted to ON. Tap SAVE.
-  3. When both parts answer, the panel offers the carrier's image on UPDATES.
-- **Limit:** the panel recognizes the carrier only while both parts are set up
-  and answer.
+- **What to do:** answer YES, without opening the case:
+  1. If the question is not on the screen, open SETUP > IOMCU and tap ASK
+     AGAIN under RBMOD CARRIER. It takes a tap while the bench is SAFE and
+     idle.
+  2. YES opens UPDATES. Hold the control of step 2 IOMCU for 2s. If step 1
+     PANEL is open, SKIP THIS STEP leads to step 2.
+  3. After the restart SETUP has the tile LAYOUT.
+- **Limit:** without RBMOD CARRIER on SETUP > IOMCU the panel cannot ask: no
+  IOmcu answers, or it takes no update over CAN. Load
+  `rcbench-iomcu-rbmod-install.uf2` over USB.
 - **More:** [The generic image on the
   carrier](Carrier.md#the-generic-image-on-the-carrier)
 
@@ -324,18 +327,33 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
   3. Hold ARM again.
 - **More:** [The heartbeat wire](FirstRun.md#3-the-heartbeat-wire)
 
-### `Supply refused to switch on: IOmcu failsafe latched. Hold ARM, then DISARM.`
+### `Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold it 2s.`
 
 - **What you see:** the band shows `FAULT 01`, and the supply does not switch
-  on.
+  on. For the 5V of the programming ports the line begins
+  `PROG ports 5V not switched on: IOmcu failsafe latched.`
 - **Why:** the link was silent for 200ms, for example while the panel restarted.
-  The IOmcu holds its failsafe until it is cleared.
+  The IOmcu holds its failsafe until it is cleared. The 2s hold of the ON clears
+  it, but only with the bench SAFE, FAULT 01 as the only fault and no
+  programming port held.
 - **What to do:**
-  1. Take the propeller off and keep clear of the servos: ARM drives the
-     outputs.
-  2. Hold ARM for 2s.
-  3. Tap DISARM. A restart is not needed.
+  1. Press STOP. The bench stays SAFE, and no output switches on.
+  2. Hold STOP for 2s. The reset clears the failsafe.
+  3. Hold the ON again for 2s. A restart is not needed.
 - **More:** [Failure behaviour](Link.md#failure-behaviour)
+
+### `Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and heartbeat wire.`
+
+- **What you see:** the band shows `FAULT 10`, and the supply does not switch
+  on. For the 5V of the programming ports the line reads
+  `PROG ports 5V not switched on: the IOmcu has no heartbeat.`
+- **Why:** the IOmcu sees no edges on the heartbeat wire. The wire is open, or a
+  stop button in it is pressed. STOP on the panel does not clear this.
+- **What to do:**
+  1. Release the stop button.
+  2. Check the wire from IO28 on the panel's header P3 to GPIO 3 of the IOmcu.
+  3. Hold the ON again for 2s.
+- **More:** [The heartbeat wire](FirstRun.md#3-the-heartbeat-wire)
 
 ## Updates
 
@@ -562,6 +580,23 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **More:** [The power node on
   WIRELESS](Screens.md#wireless-the-power-node)
 
+### `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S SUPPLY.`
+
+- **What you see:** the line ends with `BENCH OUTPUTS OFF`. It can name
+  ports in place of the rail, for example `S3` or `S1-S3`. Every ARM is refused
+  with `NO ARM: THE SERVO NODE HAS NOT TAKEN AN OFF.`
+- **Why:** the panel sent an OFF, and the servo node did not take it within
+  1000ms. The panel switched every output of the bench off and repeats the OFF.
+- **What to do:**
+  1. Keep away from the servos at the node. Pull the node's supply.
+  2. The band can then read `SERVO NODE LOST WITH AN OUTPUT ON`. This is the
+     lost link.
+  3. Reset the STOP: hold it for 2s.
+  4. Connect the node's supply again and wait until SETUP > WIRELESS shows its
+     link.
+- **More:** [An OFF the node does not
+  take](Nodes-servo.md#an-off-the-node-does-not-take)
+
 ### `NO FIRMWARE` for the power node on UPDATES
 
 - **What you see:** a tap reads `This release has no firmware for this device.`
@@ -641,5 +676,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What to do:**
   1. Tap DISARM.
   2. Switch the supply's output off.
-  3. Start Wi-Fi again.
+  3. If the card reads `Wi-Fi stays off: the IOmcu or C6 radio update is
+     running.`, wait for the end of the update.
+  4. Start Wi-Fi again.
 - **More:** [Wi-Fi](Screens.md#wi-fi)

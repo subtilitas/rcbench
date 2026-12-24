@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "on_clear.h"
 #include "ui_text.h"
 #include "ui_theme.h"
 
@@ -466,6 +467,10 @@ void prog5v_box_tick(prog5v_box_t *b, float dt_s)
         ++b->rev;
         if (ui_hold_tick(&b->hold, dt_s)) {
             post(true, b->by, b->cuts);
+            /* SERVO shows no box: its steps have their own CLEAR. */
+            if (b->by != PROG5V_BY_SERVO && prog5v_box_on_waits()) {
+                on_clear_ask(ON_CLEAR_P5);
+            }
         }
     }
     if (b->hold.flash_ms > 0) {
@@ -633,7 +638,8 @@ void prog5v_box_ask_on(prog5v_by_t by)
 
 bool prog5v_box_poll_cmd(prog5v_cmd_t *out)
 {
-    if (!p5.cmd.on && !p5.cmd.off) {
+    /* An ON that waits for the failsafe's CLEAR stays here. */
+    if ((!p5.cmd.on || on_clear_waits(ON_CLEAR_P5)) && !p5.cmd.off) {
         return false;
     }
     if (out != NULL) {
@@ -641,6 +647,16 @@ bool prog5v_box_poll_cmd(prog5v_cmd_t *out)
     }
     memset(&p5.cmd, 0, sizeof(p5.cmd));
     return true;
+}
+
+bool prog5v_box_on_waits(void) { return p5.cmd.on; }
+
+void prog5v_box_on_drop(void)
+{
+    if (p5.cmd.on) {
+        p5.cmd.on = false;
+        p5.owner  = PROG5V_BY_NONE;
+    }
 }
 
 void prog5v_box_reset(void)

@@ -33,6 +33,8 @@
 #include "settings.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
+#include "start_clear.h"
+#include "supply_refusal.h"
 #include "supply_screen.h"
 #include "ui_footer.h"
 #include "ui_screen.h"
@@ -190,6 +192,7 @@ static const rdy_tag_t k_tags[] = {
     TAG_LINE(PNP_WHY_NODE_ARMED, RDY_TAG_NODE_ARMED),
     TAG_LINE(PNP_WHY_BEC, RDY_TAG_BEC),
     TAG_LINE(PNP_WHY_STOPPED, RDY_TAG_STOP),
+    TAG_LINE(PNP_WHY_OFF_LATE, RDY_TAG_OFF_LATE),
     TAG_LINE(PNP_WHY_OTHER, RDY_TAG_OTHER_PROG),
     TAG_LINE(PNP_WHY_CLASSIC, RDY_TAG_D_SERIES),
     TAG_LINE(PREF_NO_NODE, RDY_TAG_NODE_UNLINKED),
@@ -221,6 +224,7 @@ static const rdy_tag_t k_tags[] = {
     TAG_LINE(SNT_WHY_NO_STEPS, RDY_TAG_NO_STEPS),
     TAG_LINE(SNT_WHY_NO_SET, RDY_TAG_NO_SET),
     TAG_LINE(SNT_WHY_LOG, SVN_LOG_RUNNING),
+    TAG_LINE(SNODE_LOCK_OFF_LATE, RDY_TAG_OFF_LATE),
     /* The formatted ones: PULSE MIN and MAX short of a Hitec model's
      * travel, pulses up to 6553us (65535 tenths); the carrier's input
      * under PROG5V_INPUT_MIN_MV. */
@@ -659,12 +663,12 @@ gfx_rect_t ready_tag_rect(int i)
  *        shadow down-right in the page's ground.
  * @param c the canvas
  * @param x its left edge
+ * @param r its right edge
  * @param y its top
  * @param pressed lightens the fill, as a pressed button's
  */
-static void draw_tag(gfx_canvas_t *c, int x, int y, bool pressed)
+void ready_draw_tag(gfx_canvas_t *c, int x, int r, int y, bool pressed)
 {
-    const int r = RDY_X + RDY_W;
     const int h = READY_TAG_H;
     const int k = READY_TAG_SLANT;
     gfx_fill_trapezoid(c, y + 2, h, x + 2, r + 2, x + 2, r + 2 - k,
@@ -703,8 +707,8 @@ static void draw_row(gfx_canvas_t *c, int i, int left)
                     dot_color(r.st));
     gfx_text(c, RDY_X + 18, ty, r.label, SV_FONT_LABEL,
              ui_theme_color(UI_C_TEXT_DIM), 1);
-    draw_tag(c, left, a.y + (READY_ROW_H - READY_TAG_H) / 2,
-             s.rdy.pressed == i);
+    ready_draw_tag(c, left, RDY_X + RDY_W,
+                   a.y + (READY_ROW_H - READY_TAG_H) / 2, s.rdy.pressed == i);
     char v[64];
     cut_value(r.value, READY_VALUE_CELLS, v, sizeof(v));
     gfx_text(c, left + READY_TAG_PAD, ty, v, SV_FONT_LABEL,
@@ -977,6 +981,17 @@ static const char *part_name(servo_seq_part_t p)
 }
 
 /**
+ * @brief Whether the IOmcu does not trust the heartbeat: its STATUS bit
+ *        LINK_FAULT_HEARTBEAT, as the band's FAULT 10.  No CLEAR lifts it.
+ * @return true then
+ */
+static bool far_line_out(void)
+{
+    return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)
+           != 0u;
+}
+
+/**
  * @brief The failure's line and the band: `PROG 5V FAILED: NO READ-BACK
  *        IN 1000ms`, the caller's refusal, STOP, `FAILSAFE CLEAR FAILED:
  *        STILL LATCHED AFTER 500ms`, or for a supply in the IOmcu's
@@ -992,7 +1007,9 @@ static void name_failure(const char *refused)
         /* The words the control task gives the IOmcu's refusal of the
          * supply's ON (supply_link_on_ended()). */
         snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), "%s",
-                 TR(ALERT_SUPPLY_REFUSED_FAILSAFE));
+                 supply_refusal_pd(far_line_out()
+                                       ? SUPPLY_LINK_SAY_HEARTBEAT
+                                       : SUPPLY_LINK_SAY_FAILSAFE));
         s.rdy.fail = s.rdy.fail_buf;
         ui_router_set_alert(s.rdy.fail);
         s.rdy.fail_alert = ui_router_alert_number();
@@ -1017,9 +1034,17 @@ static void name_failure(const char *refused)
         snprintf(cause, sizeof(cause), "%s",
                  refused != NULL ? refused : TR(RA_REFUSED));
         break;
-    default:
-        snprintf(cause, sizeof(cause), "STOP");
+    default: {
+        /* What of the bench ended the steps, by name; else a STOP. */
+        const servo_test_abort_t why = (servo_test_abort_t)s.rdy.stop_why;
+        const bool named = why == SERVO_TEST_AB_LINK
+                           || why == SERVO_TEST_AB_FAULT
+                           || why == SERVO_TEST_AB_SNODE_LOST
+                           || why == SERVO_TEST_AB_WIN_STALE;
+        snprintf(cause, sizeof(cause), "%s",
+                 named ? ui_servo_str(servo_test_abort_str(why)) : "STOP");
         break;
+    }
     }
     snprintf(s.rdy.fail_buf, sizeof(s.rdy.fail_buf), TR(SQ_FAILED),
              part_name(p), cause);
@@ -1069,6 +1094,7 @@ static void apply(const servo_seq_do_t *d, const char *refused)
     }
     if (d->all_off) {
         s.rdy.clear_owed = false;
+        start_clear_withdraw();     /* one still queued is not written */
         svs_all_off();
         name_failure(refused);
     }
@@ -1083,17 +1109,6 @@ static void apply(const servo_seq_do_t *d, const char *refused)
 static bool far_latched(void)
 {
     return (ui_router_status()->faults & (uint16_t)LINK_FAULT_LINK_SILENT)
-           != 0u;
-}
-
-/**
- * @brief Whether the IOmcu does not trust the heartbeat: its STATUS bit
- *        LINK_FAULT_HEARTBEAT, as the band's FAULT 10.  No CLEAR lifts it.
- * @return true then
- */
-static bool far_line_out(void)
-{
-    return (ui_router_status()->faults & (uint16_t)LINK_FAULT_HEARTBEAT)
            != 0u;
 }
 
@@ -1219,6 +1234,7 @@ void svs_seq_end(servo_test_abort_t why)
     s.rdy.stop_why = (uint8_t)why;
     servo_seq_abort(&s.rdy.seq, SERVO_SEQ_WHY_STOP, &d);
     s.rdy.clear_owed = false;
+    start_clear_withdraw();
     if (why == SERVO_TEST_AB_LEFT) {
         /* The leave switches the outputs itself: SAFE, and the ports' 5V
          * kept for another SERVO screen. */

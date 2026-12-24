@@ -22,8 +22,11 @@ const char *sb_auto_name(int i)
     return (i >= 1 && i <= SB_AUTO_COPIES) ? k_auto[i - 1] : NULL;
 }
 
-/** @brief Whether @p io has every function and holds a mounted volume;
- *         SB_OK, SB_ARG or SB_NO_CARD. */
+/**
+ * @brief Whether @p io has every function and holds a mounted volume.
+ * @param io the card's functions, may be NULL
+ * @return SB_OK, SB_ARG for a function missing, SB_NO_CARD
+ */
 static sb_result_t ready(const sb_io_t *io)
 {
     if (io == NULL || io->mounted == NULL || io->size == NULL
@@ -34,7 +37,11 @@ static sb_result_t ready(const sb_io_t *io)
     return io->mounted(io->ctx) ? SB_OK : SB_NO_CARD;
 }
 
-/** @brief A write's answer as a request's result. */
+/**
+ * @brief A write's answer as a request's result.
+ * @param r the card's answer
+ * @return the result; SB_WRITE for an answer it does not name
+ */
 static sb_result_t from_io(sb_io_result_t r)
 {
     switch (r) {
@@ -47,14 +54,27 @@ static sb_result_t from_io(sb_io_result_t r)
     }
 }
 
-/** @brief Remove @p name; a missing file is no failure. */
+/**
+ * @brief Remove @p name; a missing file is no failure.
+ * @param io the card's functions
+ * @param name the file
+ * @return true when no file has the name any more
+ */
 static bool gone(const sb_io_t *io, const char *name)
 {
     const sb_io_result_t r = io->remove(io->ctx, name);
     return r == SB_IO_OK || r == SB_IO_MISSING;
 }
 
-/** @brief Write @p text under @p tmp; on a failure the .TMP goes. */
+/**
+ * @brief Write @p text under @p tmp; on a failure the .TMP goes.
+ * @param io the card's functions
+ * @param tmp the .TMP name
+ * @param text the text, NULL refused
+ * @param len its bytes, 1 to SF_FILE_MAX
+ * @return SB_OK, SB_ARG for no text or a length out of range, or the write's
+ *         failure
+ */
 static sb_result_t write_tmp(const sb_io_t *io, const char *tmp,
                              const char *text, size_t len)
 {
@@ -113,9 +133,15 @@ sb_result_t sb_write_auto(const sb_io_t *io, const char *text, size_t len)
 }
 
 /**
- * @brief List one file into @p e when it is there; whether it is.  The file
- *        is read whole into @p buf, SF_FILE_MAX + 1 bytes at most: its first
- *        lines from the first SB_HEAD_BYTES, its CRC-32 over all of it.
+ * @brief List one file into @p e when it is there. The file is read whole into
+ *        @p buf, SF_FILE_MAX + 1 bytes at most: its first lines from the first
+ *        SB_HEAD_BYTES, its CRC-32 over all of it.
+ * @param io the card's functions
+ * @param name the file
+ * @param buf room for SF_FILE_MAX + 1 bytes
+ * @param e receives the entry; left as it is without the file
+ * @return true when the file is there, also when it cannot be read: e->err
+ *         says so
  */
 static bool list_one(const sb_io_t *io, const char *name, char *buf,
                      sb_entry_t *e)
@@ -189,7 +215,11 @@ int sb_newest(const sb_entry_t *files, uint8_t count)
     return best;
 }
 
-/** @brief Whether @p name is a file of this folder a read may name. */
+/**
+ * @brief Whether @p name is a file of this folder a read may name.
+ * @param name the name, may be NULL
+ * @return true for SETTINGS.TXT and the automatic copies
+ */
 static bool ours(const char *name)
 {
     if (name == NULL) {

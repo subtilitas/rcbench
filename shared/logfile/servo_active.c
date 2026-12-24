@@ -105,6 +105,10 @@ static scan_last_t s_scan;
 /**
  * @brief Whether @p line is the last line taken again, within
  *        SERVO_SCAN_REPEAT_MS and with no change of the servo since.
+ * @param line the line, terminated
+ * @param too_long it was cut
+ * @param now_ms the time, ms
+ * @return true for a repeat
  */
 static bool scan_repeat(const char *line, bool too_long, uint32_t now_ms)
 {
@@ -115,7 +119,14 @@ static bool scan_repeat(const char *line, bool too_long, uint32_t now_ms)
            && strlen(line) <= SERVO_SCAN_LINE_MAX;
 }
 
-/** @brief What @p line does, before the repeat memory takes it. */
+/**
+ * @brief What @p line does, before the repeat memory takes it.
+ * @param line the line, terminated
+ * @param too_long it was cut: refused unread
+ * @param run_active a servo run is under way: the active servo stays
+ * @param from where the line came from
+ * @return what it did; SERVO_SCAN_SET and SERVO_SCAN_SAME have set the servo
+ */
 static servo_scan_t scan_judge(const char *line, bool too_long,
                                bool run_active, servo_active_from_t from)
 {

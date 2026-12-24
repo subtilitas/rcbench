@@ -73,6 +73,7 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_NO_ANSWER]     = SERVO_RUN_C_NO_ANSWER,
         [SERVO_TEST_AB_SNODE_SAFE]    = SERVO_RUN_C_NODE_SAFE,
         [SERVO_TEST_AB_SNODE_ERROR]   = SERVO_RUN_C_NODE_ERROR,
+        [SERVO_TEST_AB_FAULT]         = SERVO_RUN_C_FAULT,
     };
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -109,6 +110,8 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
         [SERVO_LIMRUN_WHY_NOT_AT_REST]    = SERVO_RUN_C_NOT_AT_REST,
         [SERVO_LIMRUN_WHY_NOT_SEEN]       = SERVO_RUN_C_NOT_SEEN,
         [SERVO_LIMRUN_WHY_LOADED]         = SERVO_RUN_C_LOADED,
+        [SERVO_LIMRUN_WHY_CENTER]         = SERVO_RUN_C_AT_CENTER,
+        [SERVO_LIMRUN_WHY_NEAR]           = SERVO_RUN_C_END_NEAR,
     };
     if (why == SERVO_LIMRUN_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -140,6 +143,8 @@ servo_run_code_t svs_code_rauto(servo_rauto_why_t why,
         [SERVO_RAUTO_WHY_STOP]      = SERVO_RUN_C_STOP_SHORT,
         [SERVO_RAUTO_WHY_NEUTRAL]   = SERVO_RUN_C_NEUTRAL,
         [SERVO_RAUTO_WHY_RESERVE]   = SERVO_RUN_C_RESERVE,
+        [SERVO_RAUTO_WHY_NO_VOLTAGE] = SERVO_RUN_C_RAIL_LOW,
+        [SERVO_RAUTO_WHY_CENTER]    = SERVO_RUN_C_AT_CENTER,
     };
     if (why == SERVO_RAUTO_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -165,6 +170,9 @@ servo_run_code_t svs_code_node(snt_end_t end, bool by_person)
         [SNT_END_CARD]    = SERVO_RUN_C_NODE_CARD,
         [SNT_END_TOUCH]   = SERVO_RUN_C_TOUCH,
         [SNT_END_CMD]     = SERVO_RUN_C_NODE_CMD,
+        [SNT_END_ARM]     = SERVO_RUN_C_NODE_ARM,
+        [SNT_END_IOMCU]   = SERVO_RUN_C_LINK,
+        [SNT_END_FAULT]   = SERVO_RUN_C_FAULT,
     };
     if (end == SNT_END_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -302,6 +310,7 @@ static void limit_values(servo_run_values_t *v)
     for (unsigned k = 0; v->ends && k < 2u; ++k) {
         v->end_us[k]  = f[k].limit_us;
         v->bound[k]   = f[k].bound;
+        v->bind_us[k] = f[k].bind_us;
         v->free_ma[k] = ma_of(f[k].baseline_a);
         v->bind_ma[k] = f[k].bound ? ma_of(f[k].knee_a) : 0u;
     }
@@ -455,8 +464,14 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         verdict_of(kind, by_person, o);
         files_of(kind, o);
         switch (kind) {
-        case SERVO_RUN_RAUTO: rauto_values(&o->values); break;
-        case SERVO_RUN_LIMIT: limit_values(&o->values); break;
+        case SERVO_RUN_RAUTO:
+            rauto_values(&o->values);
+            o->return_cut = s.ra.run.return_cut;
+            break;
+        case SERVO_RUN_LIMIT:
+            limit_values(&o->values);
+            o->return_cut = s.lim.return_cut;
+            break;
         case SERVO_RUN_TEST:  test_draw(&o->values); break;
         default:
             center_values(&o->values);

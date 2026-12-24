@@ -17,7 +17,7 @@
 idf_component_register(
     SRCS "wifi_access.c" "wifi_files.c" "wifi_write.c" "wifi_zip.c" "wifi_sock.c" "wifi_req.c" "wifi_ntp.c" "wifi_dns.c" "wifi_http.c" "wifi_sig.c"
     INCLUDE_DIRS include
-    REQUIRES board c6_link webaccess files fwupdate storage clock esp_wifi esp_netif esp_event
+    REQUIRES c6_link webaccess files fwupdate storage clock esp_wifi esp_netif esp_event
              esp_http_server esp_http_client esp-tls mbedtls esp_timer
              nvs_flash lwip freertos esp_hw_support heap esp_driver_gpio
     # The public half of the release signing key, as PEM text with a

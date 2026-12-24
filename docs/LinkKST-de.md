@@ -500,6 +500,9 @@ Prüfstand in SAFE auslesen und beschreiben. Solange dem Heartbeat nicht
 vertraut wird oder der Link still ist, beginnt kein Frame, und jede
 Operation außer ABORT und POWER_CYCLED wird mit UNSAFE abgewiesen.
 
+Ein Heartbeat oder Link, der in RAIL_OFF verloren geht, nimmt dem Zyklus sein
+ON, auch wenn beiden vor dem Ende der 1000ms wieder vertraut wird.
+
 Ein Link, der in RAIL_OFF verloren geht, lässt die Versorgung aus und den
 Port in PWM: ohne Panel am Link könnte niemand die Versorgung wieder
 ausschalten, und ein Servo, das 1000ms ohne Spannung war, hat den

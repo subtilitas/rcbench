@@ -94,7 +94,7 @@ core's deepest chain, one interrupt and a margin of 256 bytes exceed its
 stack, and when a handler is installed in a form the tool does not read.
 The handlers of a page are followed through the link's page table.  The
 pico-sdk's panic() and what it calls to print are part of a chain like any
-other function: a core that halts still writes below its stack pointer.  One
+other function: a core that halts still writes below its stack pointer.  A
 call the firmware's arguments never take is left out by name (NOT_TAKEN).
 Calls through a
 register, hand-written functions, functions that size a frame at run time
@@ -136,6 +136,7 @@ import struct
 import sys
 from pathlib import Path
 
+import module_sources
 from stack_elf import (ROOT, STT_FUNC, STT_OBJECT, Elf, Graph, call_args,
                        die, doc_rows)
 from stack_iomcu import IOMCU_DIR, check_iomcu_doc, iomcu_check, iomcu_elf
@@ -488,7 +489,9 @@ def screen_tables(elf: Elf) -> tuple:
     slots = screen_slots()
     found = {s: set() for s in slots}
     errors, from_elf, from_src = [], 0, []
-    for src in sorted(UI_DIR.glob("*.c")):
+    files = sorted(UI_DIR.rglob("*.c"))
+    errors += module_sources.unread("shared/ui", files, UI_DIR.parent.parent)
+    for src in files:
         text = src.read_text(encoding="utf-8")
         for m in re.finditer(r"\bconst ui_screen_t (\w+)\s*=\s*\{([^}]*)\}",
                              text):

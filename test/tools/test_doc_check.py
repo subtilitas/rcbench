@@ -599,6 +599,43 @@ def test_a_new_file_without_a_file_block_fails(tmp_path, capsys, no_hang):
     assert f"src/bare.h:1: {dc.NO_FILE_BLOCK}" in capsys.readouterr().out
 
 
+def test_a_trailing_comment_stands_in_the_member_table(tmp_path, no_hang):
+    """The Doxyfile's filters: member texts, and a *.def file's block alone.
+
+    Without INPUT_FILTER a trailing comment is detailed text and the table
+    of a struct shows names only.  The warnings are the same with it, and a
+    *.def entry is no function.
+    """
+    binary = doxygen_or_skip()
+    root = scratch_repo(tmp_path, {
+        "a.h": DOCUMENTED_H + "\n/** @brief A state. */\ntypedef struct {\n"
+               "    int volts; /**< the voltage, V */\n} state_t;\n",
+        "b.def": "/**\n * @file\n * @brief The words.\n */\n"
+                 "WORD(ONE, 1)\nWORD(TWO, 2) int leak;\n"})
+    own = (root / "Doxyfile").read_text(encoding="utf-8")
+    pages = {}
+    logs = {}
+    for name, last in (("bare", "INPUT_FILTER =\n"), ("ours", "")):
+        out = tmp_path / name
+        out.mkdir()
+        config = (f"{own}\n{last}OUTPUT_DIRECTORY = {out}\n"
+                  f"WARN_LOGFILE = {out}/w.log\nLAYOUT_FILE =\n"
+                  "HTML_EXTRA_STYLESHEET =\n")
+        subprocess.run([binary, "-"], cwd=root, input=config, text=True,
+                       check=True)
+        pages[name] = (out / "html" / "structstate__t.html").read_text(
+            encoding="utf-8")
+        logs[name] = (out / "w.log").read_text(encoding="utf-8")
+    text = '<td class="mdescRight">the voltage, V'
+    assert text not in pages["bare"]
+    assert text in pages["ours"]
+    assert logs["ours"] == logs["bare"] == ""
+    words = (tmp_path / "ours" / "html" / "b_8def.html").read_text(
+        encoding="utf-8")
+    assert "The words." in words
+    assert "leak" not in words
+
+
 @pytest.mark.parametrize("page", ["CONTRIBUTING.md", "docs/Building.md",
                                   "docs/Building-de.md", "STATUS.md",
                                   ".github/workflows/pages.yml"])

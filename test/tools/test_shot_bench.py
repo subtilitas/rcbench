@@ -14,13 +14,13 @@ def fields():
     text = (REPO / "shared/ui/include/shot_gate.h").read_text(encoding="utf-8")
     start = text.index("} shot_facts_t;")
     body = text[start:text.index("} shot_bench_t;")]
-    return re.findall(r"^\s*(?:bool|uint16_t)\s+(\w+);", body, re.M)
+    return re.findall(r"^\s*(?:bool|uint8_t|uint16_t)\s+(\w+);", body, re.M)
 
 
 def test_the_panel_fills_every_reading_of_the_gate():
     """A reading left out would read as idle."""
     names = fields()
-    assert len(names) == 19
+    assert len(names) == 21
     text = (REPO / "firmware/panel/main/panel_shot.c").read_text(
         encoding="utf-8")
     body = text[text.index("const shot_bench_t b = {"):]

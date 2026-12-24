@@ -4,7 +4,7 @@
  *
  * The first paragraph of a block is the module's summary on its page and
  * in the table of the main page (mainpage.dox).  The lines that start with
- * "Uses:", "Used by:" and "Documentation:" are written by
+ * "Entry points:", "Uses:", "Used by:" and "Documentation:" are written by
  * `tools/check_api_modules.py --update` from the `#include` lines and the
  * module's README.md; edit the text above them.  The groups at the end of
  * the file are written from the blocks too; they list each module under
@@ -17,6 +17,10 @@
  * @dir protocols/bleota
  * @brief A firmware image over Bluetooth LE (Low Energy), from a central to a peripheral: the GATT service, the codec and the device's side of a transfer.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/bleota/include/bleota.h "bleota.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/devota, \ref firmware/dial, \ref firmware/node, \ref shared/devupd.
@@ -27,6 +31,10 @@
 /**
  * @dir protocols/bleuart
  * @brief A Bluetooth LE central for a peer with a byte stream behind a GATT (generic attribute profile) service, by default the ISSC Transparent UART.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/bleuart/include/bleuart.h "bleuart.h", \ref protocols/bleuart/include/bleuart_hub.h "bleuart_hub.h".
  *
  * Uses: no other module of this reference.
  *
@@ -39,6 +47,10 @@
  * @dir protocols/crsf
  * @brief Decoder and encoder of CRSF frames: the RC channels frame and the link statistics frame.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/crsf/include/crsf.h "crsf.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref shared/rxbus.
@@ -50,9 +62,13 @@
  * @dir protocols/dialknob
  * @brief The protocol between the panel and an M5Stack Dial used as a wireless knob: packets, turn rules and link timing.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/dialknob/include/dialknob.h "dialknob.h".
+ *
  * Uses: no other module of this reference.
  *
- * Used by: \ref firmware/dial, \ref shared/dial, \ref shared/ui.
+ * Used by: \ref firmware/dial, \ref firmware/node, \ref shared/dial, \ref shared/ui.
  *
  * Documentation: [README](https://github.com/subtilitas/rcbench/blob/main/protocols/dialknob/README.md)
  */
@@ -60,6 +76,10 @@
 /**
  * @dir protocols/dshot
  * @brief DShot frames to an ESC (electronic speed controller) and the telemetry reply on the same wire.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/dshot/include/dshot.h "dshot.h", \ref protocols/dshot/rp2350/out_dshot.h "out_dshot.h".
  *
  * Uses: no other module of this reference.
  *
@@ -72,6 +92,10 @@
  * @dir protocols/escwire
  * @brief Reading and writing the settings of an ESC over its signal wire: BLHeli_S, Bluejay, AM32 and ESCape32.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/escwire/include/ew_session.h "ew_session.h", \ref protocols/escwire/include/ew_file.h "ew_file.h", \ref protocols/escwire/include/ew_id.h "ew_id.h", \ref protocols/escwire/include/ew_map.h "ew_map.h", \ref protocols/escwire/rp2350/ew_line.h "ew_line.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/iomcu, \ref shared/bench, \ref shared/outputs, \ref shared/ui.
@@ -82,6 +106,10 @@
 /**
  * @dir protocols/exbus
  * @brief Decoder of the packets a JETI receiver (the EX Bus master) sends: channel values and requests.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/exbus/include/exbus.h "exbus.h".
  *
  * Uses: no other module of this reference.
  *
@@ -94,6 +122,8 @@
  * @dir protocols/hc05
  * @brief Configuration of an HC-05 Bluetooth module as an SPP (serial port profile) master with AT commands.
  *
+ * Level: 0, One wire format or library each.
+ *
  * Uses: no other module of this reference.
  *
  * Used by: no other module of this reference.
@@ -104,6 +134,10 @@
 /**
  * @dir protocols/hitec
  * @brief Hitec servo programming over the signal wire: frames of both protocol families, transactions and reply decoders.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/hitec/include/hitec_wire.h "hitec_wire.h", \ref protocols/hitec/include/hitec_live.h "hitec_live.h", \ref protocols/hitec/include/hitec_reg.h "hitec_reg.h", \ref protocols/hitec/include/hitec_pre.h "hitec_pre.h", \ref protocols/hitec/include/hitec_session.h "hitec_session.h", \ref protocols/hitec/rp2350/hitec_line.h "hitec_line.h".
  *
  * Uses: no other module of this reference.
  *
@@ -116,6 +150,10 @@
  * @dir protocols/i2c_txq
  * @brief A transaction queue for one I2C (Inter-Integrated Circuit) bus master, with deadlines, timeouts and bus clearing.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/i2c_txq/include/i2c_txq.h "i2c_txq.h", \ref protocols/i2c_txq/rp2350/i2c_txq_block.h "i2c_txq_block.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/iomcu, \ref shared/sense.
@@ -126,6 +164,10 @@
 /**
  * @dir protocols/kst
  * @brief KST and Chaservo servo programming over the signal wire: frames, register model, write planning and configuration files.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/kst/include/kst_session.h "kst_session.h", \ref protocols/kst/include/kst_file.h "kst_file.h", \ref protocols/kst/include/kst_limits.h "kst_limits.h", \ref protocols/kst/include/kst_plan.h "kst_plan.h", \ref protocols/kst/include/kst_reg.h "kst_reg.h", \ref protocols/kst/rp2350/kst_line.h "kst_line.h".
  *
  * Uses: no other module of this reference.
  *
@@ -140,6 +182,10 @@
  *
  * The analyser samples up to 4 pins of an RP2350 and drives none of them.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/la/include/la_cfg.h "la_cfg.h", \ref protocols/la/include/la_run.h "la_run.h", \ref protocols/la/include/la_con.h "la_con.h", \ref protocols/la/rp2350/la_cap.h "la_cap.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/iomcu, \ref firmware/panel, \ref shared/outputs.
@@ -150,6 +196,10 @@
 /**
  * @dir protocols/mcp4728
  * @brief The Microchip MCP4728, a 4-channel 12-bit DAC (digital-to-analog converter) on I2C: codec and an RP2350 bus driver.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/mcp4728/include/mcp4728.h "mcp4728.h", \ref protocols/mcp4728/rp2350/mcp4728_i2c_rp2350.h "mcp4728_i2c_rp2350.h".
  *
  * Uses: no other module of this reference.
  *
@@ -162,6 +212,10 @@
  * @dir protocols/openyge
  * @brief The OpenYGE ESC protocol: framing, CRC (cyclic redundancy check), telemetry, parameter table, programming session and settings file.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/openyge/include/openyge_guard.h "openyge_guard.h", \ref protocols/openyge/include/openyge_map.h "openyge_map.h", \ref protocols/openyge/include/openyge_session.h "openyge_session.h", \ref protocols/openyge/include/openyge.h "openyge.h", \ref protocols/openyge/include/openyge_file.h "openyge_file.h", \ref protocols/openyge/rp2350/oy_line.h "oy_line.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/iomcu, \ref firmware/panel, \ref shared/bench, \ref shared/outputs, \ref shared/ui.
@@ -172,6 +226,10 @@
 /**
  * @dir protocols/passthru
  * @brief The remote servo node's pass-through: up to 9 receiver signals to 9 servo outputs, with a pulse measurement on both sides.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/passthru/include/pass_decode.h "pass_decode.h", \ref protocols/passthru/include/pass_ring.h "pass_ring.h", \ref protocols/passthru/rp2350/pass_cap.h "pass_cap.h".
  *
  * Uses: no other module of this reference.
  *
@@ -184,6 +242,10 @@
  * @dir protocols/pdmini
  * @brief The WeAct PD Power Mini V1 Buck, a USB-C PD (Power Delivery) trigger with a buck converter, controlled over its UART.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/pdmini/include/pdmini.h "pdmini.h", \ref protocols/pdmini/rp2350/pd_uart.h "pd_uart.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/iomcu, \ref firmware/panel, \ref shared/outputs, \ref shared/ui.
@@ -194,6 +256,10 @@
 /**
  * @dir protocols/phase_tap
  * @brief Edges of one ESC motor phase captured on an input pin, and the beeps and pitch found in them.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/phase_tap/include/tone_svc.h "tone_svc.h", \ref protocols/phase_tap/include/tone.h "tone.h", \ref protocols/phase_tap/rp2350/tone_cap.h "tone_cap.h".
  *
  * Uses: no other module of this reference.
  *
@@ -206,6 +272,10 @@
  * @dir protocols/ppm
  * @brief PPM (pulse-position modulation) output for up to 8 channels on one pin.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/ppm/include/ppm.h "ppm.h", \ref protocols/ppm/rp2350/out_ppm.h "out_ppm.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/iomcu.
@@ -216,6 +286,10 @@
 /**
  * @dir protocols/ppmin
  * @brief Decoder of a PPM sum signal of 4 to 16 channels, fed one edge at a time.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/ppmin/include/ppmin.h "ppmin.h".
  *
  * Uses: no other module of this reference.
  *
@@ -230,6 +304,10 @@
  *
  * The printer files are data in `protocols/printers`.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/prnengine/include/prn_builtin.h "prn_builtin.h", \ref protocols/prnengine/include/prn_spec.h "prn_spec.h", \ref protocols/prnengine/include/prn_job.h "prn_job.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/panel, \ref shared/prnfiles, \ref shared/ui.
@@ -240,6 +318,10 @@
 /**
  * @dir protocols/rcnode
  * @brief The Bluetooth LE protocol of the rcbench sensor nodes: power, balance, angle, display and servo node.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/rcnode/include/rcnode.h "rcnode.h", \ref protocols/rcnode/include/rcnode_tun.h "rcnode_tun.h", \ref protocols/rcnode/include/rcnode_sub.h "rcnode_sub.h".
  *
  * Uses: no other module of this reference.
  *
@@ -255,6 +337,10 @@
  * The module reads the line (baud, 8N1 or 8E2, inverted input, idle pull)
  * and does not know the frames on it.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/rxuart/include/rxu_block.h "rxu_block.h", \ref protocols/rxuart/include/rxu_burst.h "rxu_burst.h", \ref protocols/rxuart/include/rxu_cfg.h "rxu_cfg.h", \ref protocols/rxuart/include/rxu_edge.h "rxu_edge.h", \ref protocols/rxuart/include/rxu_ring.h "rxu_ring.h", \ref protocols/rxuart/rp2350/rxu_line.h "rxu_line.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/iomcu, \ref shared/outputs.
@@ -265,6 +351,10 @@
 /**
  * @dir protocols/sbus
  * @brief Decoder and encoder of Futaba S.BUS frames (16 channels in 25 bytes) and an output pin driver for the RP2350.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/sbus/include/sbus.h "sbus.h", \ref protocols/sbus/rp2350/out_sbus.h "out_sbus.h".
  *
  * Uses: no other module of this reference.
  *
@@ -277,6 +367,10 @@
  * @dir protocols/sumd
  * @brief Decoder and encoder of Graupner HoTT SUMD frames: 2 to 32 channels with a CRC-16.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/sumd/include/sumd.h "sumd.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref shared/rxbus.
@@ -287,6 +381,10 @@
 /**
  * @dir protocols/supvan
  * @brief The print protocol of Supvan T50-series thermal label printers: commands, status, image packing and a print job.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/supvan/include/lzlit.h "lzlit.h".
  *
  * Uses: no other module of this reference.
  *
@@ -299,6 +397,10 @@
  * @dir protocols/tps55285
  * @brief The register map of the TI TPS55285 buck-boost converter, a codec for its registers and a model of the part.
  *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/tps55285/include/tps55285.h "tps55285.h", \ref protocols/tps55285/include/tps55285_target.h "tps55285_target.h", \ref protocols/tps55285/rp2350/tps55285_i2c_rp2350.h "tps55285_i2c_rp2350.h".
+ *
  * Uses: no other module of this reference.
  *
  * Used by: \ref firmware/rpbb, \ref shared/rsn9.
@@ -309,6 +411,10 @@
 /**
  * @dir protocols/witmotion
  * @brief The serial protocol of the WitMotion BWT901CL inertial sensor family: 11-byte frames in, 5-byte commands out.
+ *
+ * Level: 0, One wire format or library each.
+ *
+ * Entry points: \ref protocols/witmotion/include/witmotion.h "witmotion.h".
  *
  * Uses: no other module of this reference.
  *

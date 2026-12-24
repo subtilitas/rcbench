@@ -163,7 +163,7 @@ typedef struct {
 
 /** @brief How an operation went. */
 typedef enum {
-    KST_LINK_OUT_NONE = 0,
+    KST_LINK_OUT_NONE = 0,   /**< no outcome yet */
     KST_LINK_OUT_DONE,       /**< it ran; result says how it ended        */
     KST_LINK_OUT_REFUSED,    /**< the page took the command and started
                                   nothing; refusal says why               */

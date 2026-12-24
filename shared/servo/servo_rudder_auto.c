@@ -65,6 +65,19 @@ static bool measuring(servo_rauto_phase_t ph)
         || ph == SERVO_RAUTO_PH_FIRST;
 }
 
+/**
+ * @brief The phases that drive the servo: a measure's, the first move's ask
+ *        and the return.
+ * @param ph The phase.
+ * @return true while the servo stands on the run's pulse outside SAFE and
+ *         the programmer's sessions.
+ */
+static bool driving(servo_rauto_phase_t ph)
+{
+    return measuring(ph) || ph == SERVO_RAUTO_PH_ASK_MOVE
+        || ph == SERVO_RAUTO_PH_RETURN;
+}
+
 bool servo_rauto_switching(const servo_rauto_t *r)
 {
     return servo_rauto_running(r)
@@ -841,6 +854,36 @@ bool servo_rauto_goals_ok(const float target_deg[2], uint16_t tol_ddeg)
     return true;
 }
 
+/**
+ * @brief Whether a run takes the targets.
+ * @param target_deg The two, °.
+ * @param tol_ddeg   The tolerance, 0.1°.
+ * @return false for one out of its range or not above twice the tolerance.
+ */
+static bool targets_ok(const float target_deg[2], uint16_t tol_ddeg)
+{
+    for (int s = 0; s < 2; ++s) {
+        /* 0.1° less half a float step, so 0.1 typed is taken. */
+        if (!(target_deg[s] >= 0.0999f && target_deg[s] <= 90.0f)) {
+            return false;
+        }
+    }
+    return servo_rauto_goals_ok(target_deg, tol_ddeg);
+}
+
+bool servo_rauto_retarget(servo_rauto_t *r, const float target_deg[2])
+{
+    if (!servo_rauto_running(r) || r->phase != SERVO_RAUTO_PH_ASK_MOVE
+        || target_deg == NULL || !targets_ok(target_deg, r->cfg.tol_ddeg)) {
+        return false;
+    }
+    for (int s = 0; s < 2; ++s) {
+        r->cfg.target_deg[s] = target_deg[s];
+        r->goal_deg[s] = target_deg[s];
+    }
+    return true;
+}
+
 bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
                        uint32_t now_ms)
 {
@@ -863,13 +906,7 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
             return false;
         }
     }
-    for (int s = 0; s < 2; ++s) {
-        /* 0.1° less half a float step, so 0.1 typed is taken. */
-        if (!(cfg->target_deg[s] >= 0.0999f && cfg->target_deg[s] <= 90.0f)) {
-            return false;
-        }
-    }
-    if (!servo_rauto_goals_ok(cfg->target_deg, cfg->tol_ddeg)) {
+    if (!targets_ok(cfg->target_deg, cfg->tol_ddeg)) {
         return false;
     }
     memset(r, 0, sizeof(*r));
@@ -887,6 +924,7 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
      * the pulse range (servo_rauto_kst_pulses()). */
     r->goal_deg[0] = cfg->target_deg[0];
     r->goal_deg[1] = cfg->target_deg[1];
+    servo_rail_settle(&r->rail, now_ms, SERVO_LIMRUN_RETURN_MS);
     if (cfg->ask.move) {
         rauto_command(r, SERVO_RAUTO_PH_FIRST, cfg->center_us, now_ms);
         return true;
@@ -965,6 +1003,15 @@ void servo_rauto_window(servo_rauto_t *r, const servo_test_win_t *w)
                               at, SERVO_TEST_WIN_MS)) {
         servo_rauto_abort(r, SERVO_TEST_AB_SUPPLY_OFF, at);
         return;
+    }
+    if (driving(r->phase)) {
+        const servo_rail_is_t is = servo_rail_window(&r->rail, w);
+        if (is != SERVO_RAIL_OK) {
+            rauto_abort_why(r, is == SERVO_RAIL_NO_READING
+                                   ? SERVO_RAUTO_WHY_NO_VOLTAGE
+                                   : SERVO_RAUTO_WHY_SUPPLY, at);
+            return;
+        }
     }
     if (r->phase == SERVO_RAUTO_PH_SEARCH) {
         rauto_search_window(r, (uint16_t)mag(w->mean_ma), at);
@@ -1085,6 +1132,8 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
         if (in->live) {
             /* An ARM puts the pulse at PULSE CENTER. */
             servo_ramp_at(&r->ramp, r->cfg.center_us, now_ms);
+            /* The session may have switched the supply off and on. */
+            servo_rail_settle(&r->rail, now_ms, SERVO_LIMRUN_RETURN_MS);
             /* After the read session the first side; after a write the
              * side written. */
             if (r->total == 0u && !r->map_open && !r->searched) {

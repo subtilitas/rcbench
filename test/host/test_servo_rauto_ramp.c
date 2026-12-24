@@ -142,6 +142,8 @@ TEST_CASE(a_surface_at_rest_as_the_ramp_starts_gives_no_angle)
     servo_test_win_t w;
     memset(&w, 0, sizeof(w));
     w.current = true;
+    w.voltage = true;
+    w.mean_mv = 5000u;
     while (servo_ramp_moving(&g.run.ramp)) {
         t += 10u;
         w.taken_ms = t;

@@ -331,11 +331,33 @@ jobs:
       - name: Numbers carry their unit without a space
         run: python3 tools/check_units.py --check
 
+      # shared/text/glossary.tsv names one word for each concept of the
+      # interface.  The table of docs/Language*.md is written from it, and
+      # no text and no page holds more of the words it forbids than
+      # tools/check_texts_baseline.txt counts.
+      - name: The glossary's table matches its source
+        run: python3 tools/gen_glossary.py --check
+      - name: The texts keep to the glossary's words
+        run: python3 tools/check_texts.py --check
+
       # Every ui_hold_begin() of the screens is drawn through
       # ui_hold_button() and stepped by ui_hold_flash_step(): each 2s
       # hold flashes as it fires.
       - name: Every 2s hold flashes
         run: python3 tools/check_holds.py --check
+
+      # The SERVO NODE screens, the YGE values and the round node's boot
+      # face draw every word from the text table, so German is German.
+      - name: No word is drawn past the text table
+        run: python3 tools/check_literals.py --check
+
+      # A web page has each text in English and in German, and names a button
+      # of the panel by the word its release shows.  This clone has no tag:
+      # pages.yml compares the words with the release (--strict).
+      - name: The web pages' texts stand in both languages
+        run: python3 tools/check_web_texts.py --check
+      - name: The web pages quote the panel's words by their ID
+        run: python3 tools/gen_panel_words.py --check
 
       # The 4 colours of LOGS' comparison stay at least 28 apart (CIE76)
       # under protanopia, deuteranopia and tritanopia in both themes.
@@ -363,6 +385,23 @@ jobs:
       # every C file of a core as strict C11.
       - name: The protocol modules stand alone
         run: python3 tools/check_protocols.py --check
+
+      # Every module of shared/, protocols/, firmware/ and the web pages
+      # includes modules of lower levels only, those its line in
+      # tools/layers.txt names; the tables of docs/Building*.md are written
+      # from that list.
+      - name: No include goes up or sideways between the modules
+        run: python3 tools/check_layers.py --check
+
+      # REQUIRES, target_link_libraries() and the include folders name the
+      # modules a module includes, and no other.
+      - name: The CMake files name what the modules include
+        run: python3 tools/check_cmake_edges.py --check
+
+      # A module's CMakeLists.txt is the one list of its C files: the
+      # builds, the coverage, the renderers and the source checks read it.
+      - name: Every C file is in its module's list
+        run: python3 tools/module_sources.py --check
 
       # The PIO programs each board loads, counted from the .pio files, in
       # a model of the RP2350's 3 blocks of 4 state machines and 32 words

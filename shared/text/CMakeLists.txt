@@ -1,6 +1,8 @@
 # The interface's words: one table, include/ui_text.def, with every text's
 # English and German in one entry.  Header only: ui, settings, servo and
 # webaccess each read the columns they need from it (docs/Language.md).
+# include/node_text.def beside it holds the words on the nodes' own screens,
+# read by firmware/node.
 #
 # RCBENCH_TOUCH_INJECTOR adds INJECT's mode name and bubble texts to the
 # table (the panel's default; idf.py -D RCBENCH_TOUCH_INJECTOR=OFF drops

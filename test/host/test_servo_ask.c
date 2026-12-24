@@ -148,6 +148,15 @@ TEST_CASE(the_labels_maker_is_tried_first)
           && o[2] == SERVO_LIMRUN_FAM_KST);
 }
 
+TEST_CASE(a_label_without_a_maker_is_known_as_such)
+{
+    CHECK(servo_ident_named("KST_X10-0000A"));
+    CHECK(servo_ident_named("CHASERVO_LV06-00001"));
+    CHECK(servo_ident_named("HITEC D485HW-00001"));
+    CHECK(!servo_ident_named("ACME-00001"));
+    CHECK(!servo_ident_named(""));
+}
+
 TEST_CASE(an_ask_is_late_after_30s_over_a_clock_wrap)
 {
     servo_ask_t a;
@@ -176,6 +185,7 @@ int main(void)
     RUN(what_a_servo_differs_in_is_named);
     RUN(the_labels_maker_is_held_against_the_servo);
     RUN(the_labels_maker_is_tried_first);
+    RUN(a_label_without_a_maker_is_known_as_such);
     RUN(an_ask_is_late_after_30s_over_a_clock_wrap);
     return test_summary("servo_ask");
 }

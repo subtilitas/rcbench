@@ -1,6 +1,8 @@
 // Strings of the page in English and German. The start language follows the
 // browser; the buttons EN and DE switch it.
 
+import { DE, EN, FRESH } from './panel_words.ts';
+
 export type Lang = 'en' | 'de';
 
 const S = {
@@ -50,8 +52,8 @@ const S = {
     'Verdrahte einen 3,3V-USB-UART-Adapter: sein RX an H4 TXD0, sein TX an H4 RXD0, sein GND an H4 GND. Verbinde H4 IO9 mit GND.',
   ],
   c6_3: [
-    'Switch the panel on. Open neither WI-FI nor the C6 RADIO hold: a Wi-Fi start resets the C6 and ends the write.',
-    'Schalte das Panel ein. Öffne weder WI-FI noch das Halten von C6 RADIO: Ein Wi-Fi-Start setzt den C6 zurück und beendet das Schreiben.',
+    `Switch the panel on. Open neither WI-FI nor the ${EN.UPD_WIZ_N_C6} hold: a Wi-Fi start resets the C6 and ends the write.`,
+    `Schalte das Panel ein. Öffne weder WI-FI noch das Halten von ${DE.UPD_WIZ_N_C6}: Ein Wi-Fi-Start setzt den C6 zurück und beendet das Schreiben.`,
   ],
   c6Pins: [
     'The drawing names the signals of H4; the order of its pins is on the board\'s silkscreen. The dashed line ties IO9 to GND.',
@@ -123,44 +125,44 @@ const S = {
     'Weiter: Stecke das Display des Servomoduls an (ES3C28P mit der Servomodul-Firmware). Seine Schienenleiste zeigt den Zustand der Schiene und VIN.',
   ],
   nx_dial: [
-    'Next: the Dial shows NOT BOUND and its name, DIAL- and 4 hex digits. Bind it on the panel: SETUP > WIRELESS > DIAL.',
-    'Weiter: Das Dial zeigt NOT BOUND und seinen Namen, DIAL- und 4 Hex-Ziffern. Binde es am Panel: SETUP > WIRELESS > DIAL.',
+    `Next: the Dial shows ${FRESH.DIAL_NOT_BOUND} and its name, DIAL- and 4 hex digits. Bind it on the panel: SETUP > WIRELESS > DIAL.`,
+    `Weiter: Das Dial zeigt ${FRESH.DIAL_NOT_BOUND} und seinen Namen, DIAL- und 4 Hex-Ziffern. Binde es am Panel: SETUP > WIRELESS > DIAL.`,
   ],
   nk_dial: [
-    'Next: the Dial keeps its settings and its binding to the panel. A Dial never bound shows NOT BOUND: bind it on the panel: SETUP > WIRELESS > DIAL.',
-    'Weiter: Das Dial behält seine Einstellungen und seine Bindung an das Panel. Ein nie gebundenes Dial zeigt NOT BOUND: Binde es am Panel: SETUP > WIRELESS > DIAL.',
+    `Next: the Dial keeps its settings and its binding to the panel. A Dial never bound shows ${FRESH.DIAL_NOT_BOUND}: bind it on the panel: SETUP > WIRELESS > DIAL.`,
+    `Weiter: Das Dial behält seine Einstellungen und seine Bindung an das Panel. Ein nie gebundenes Dial zeigt ${FRESH.DIAL_NOT_BOUND}: Binde es am Panel: SETUP > WIRELESS > DIAL.`,
   ],
   'nx_dial-k518': [
-    'Next: the K518 shows NOT BOUND and its name, DIAL- and 4 hex digits. Bind it on the panel: SETUP > WIRELESS > DIAL.',
-    'Weiter: Das K518 zeigt NOT BOUND und seinen Namen, DIAL- und 4 Hex-Ziffern. Binde es am Panel: SETUP > WIRELESS > DIAL.',
+    `Next: the K518 shows ${FRESH.DIAL_NOT_BOUND} and its name, DIAL- and 4 hex digits. Bind it on the panel: SETUP > WIRELESS > DIAL.`,
+    `Weiter: Das K518 zeigt ${FRESH.DIAL_NOT_BOUND} und seinen Namen, DIAL- und 4 Hex-Ziffern. Binde es am Panel: SETUP > WIRELESS > DIAL.`,
   ],
   'nk_dial-k518': [
-    'Next: the K518 keeps its settings and its binding to the panel. A K518 never bound shows NOT BOUND: bind it on the panel: SETUP > WIRELESS > DIAL.',
-    'Weiter: Das K518 behält seine Einstellungen und seine Bindung an das Panel. Ein nie gebundenes K518 zeigt NOT BOUND: Binde es am Panel: SETUP > WIRELESS > DIAL.',
+    `Next: the K518 keeps its settings and its binding to the panel. A K518 never bound shows ${FRESH.DIAL_NOT_BOUND}: bind it on the panel: SETUP > WIRELESS > DIAL.`,
+    `Weiter: Das K518 behält seine Einstellungen und seine Bindung an das Panel. Ein nie gebundenes K518 zeigt ${FRESH.DIAL_NOT_BOUND}: Binde es am Panel: SETUP > WIRELESS > DIAL.`,
   ],
   'nx_node-srv': [
     'Next: the servo node advertises as rcbench-srv-XXXX, 4 hex digits. It carries the servo role: UART0 to the Core2350B and no power-node screen.',
     'Weiter: Das Servomodul wirbt als rcbench-srv-XXXX, 4 Hex-Ziffern. Es trägt die Servo-Rolle: UART0 zum Core2350B und keinen Leistungsmodul-Bildschirm.',
   ],
   'nx_node-ws185': [
-    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ANGLE NODE (angle role) or POWER NODE (power role).',
-    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
+    `Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ${EN.ANODE_ENTRY} (angle role) or ${EN.PNODE_ENTRY} (power role).`,
+    `Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ${DE.ANODE_ENTRY} (Rolle ${FRESH.NS_TX_R_ANGLE}) oder ${DE.PNODE_ENTRY} (Rolle ${FRESH.NS_TX_POWER}).`,
   ],
   'nx_node-ws169': [
-    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ANGLE NODE (angle role) or POWER NODE (power role).',
-    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ANGLE NODE (Rolle ANGLE) oder POWER NODE (Rolle POWER).',
+    `Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ${EN.ANODE_ENTRY} (angle role) or ${EN.PNODE_ENTRY} (power role).`,
+    `Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ${DE.ANODE_ENTRY} (Rolle ${FRESH.NS_TX_R_ANGLE}) oder ${DE.PNODE_ENTRY} (Rolle ${FRESH.NS_TX_POWER}).`,
   ],
   'nx_node-display': [
-    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
-    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > POWER NODE.',
+    `Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ${EN.PNODE_ENTRY}.`,
+    `Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}.`,
   ],
   'nx_node-pwr': [
-    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > POWER NODE.',
-    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > POWER NODE.',
+    `Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ${EN.PNODE_ENTRY}.`,
+    `Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}.`,
   ],
   'nx_node-bal': [
-    'Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > BALANCE NODE.',
-    'Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > BALANCE NODE.',
+    `Next: a node bound before stays bound: the panel binds it by its address. A node never bound: bind it on the panel: SETUP > WIRELESS > ${EN.BNODE_ENTRY}.`,
+    `Weiter: Ein schon gebundenes Modul bleibt gebunden: Das Panel bindet es über seine Adresse. Ein nie gebundenes Modul: Binde es am Panel: SETUP > WIRELESS > ${DE.BNODE_ENTRY}.`,
   ],
   nx_c6: [
     'Next: switch the panel off, take IO9 off GND, switch the panel on and start Wi-Fi once. The console shows the C6\'s esp_hosted firmware version.',

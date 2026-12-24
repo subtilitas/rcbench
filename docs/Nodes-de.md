@@ -48,6 +48,7 @@ enthält den Hinweis des Projekts.
 | das Graph-Modell des Anzeigemoduls: Fenster, Spalten, Achsen, PEAK, Laufuhr, Wh und Ah, in der Host-Suite getestet | `firmware/node/main/node_graph.c` |
 | die 8 TMP1075-Temperatursensoren des Anzeigemoduls und ihr Codec, in der Host-Suite getestet | `firmware/node/main/node_temp.c`, `shared/sense/tmp1075.c` |
 | Startbildschirm und SETUP des Anzeigemoduls, der I2C-SCAN, in der Host-Suite getestet | `firmware/node/main/node_setup.c`, `firmware/node/main/node_setup_view.c`, `firmware/node/main/node_scan.c` |
+| die Wörter auf den eigenen Bildschirmen der Module, in der Host-Suite getestet | `shared/text/include/node_text.def`, `firmware/node/main/node_text.c` |
 | die eigenen Einstellungen des Moduls (NAME, INA228-ADRESSE, SHUNT) und RCNODE_T_CONFIG, die Regeln in der Host-Suite getestet | `firmware/node/main/node_store.c`, `firmware/node/main/node_set.c` |
 | die Seite des Panels für die eigenen Einstellungen des Moduls, in der Host-Suite getestet | `shared/ui/node_cfg_link.c` |
 | Display und Touch des Anzeigemoduls | `firmware/nodecore/lcd/nc_lcd.c` und `ili9341.c` (über `firmware/node/main/node_lcd.c`), `firmware/node/main/node_disp.c` |
@@ -671,7 +672,7 @@ nächsten Pumpe hinaus.
 | ein KEEPALIVE ohne STOP-Flag auf einer angenommenen Verbindung, der Core2350B antwortet als Board 3 | alle 20ms eine Flanke auf IO21 |
 | 300ms kein KEEPALIVE | PANEL LOST: die Flanken enden, die Aus-Schreibvorgänge; gehalten, bis ein ARM angenommen wird |
 | eine Bluetooth-LE-Trennung | dasselbe sofort |
-| STOP oder ein KEEPALIVE mit STOP-Flag | dasselbe sofort, gehalten als STOP |
+| STOP oder ein KEEPALIVE mit STOP-Flag | dasselbe sofort, gesetzt als STOP |
 | 150ms kein THROTTLE im Zustand ARMED | THROTTLE 0 wird geschrieben; ARMED bleibt bis zu den 300ms |
 | 1000ms keine Antwort des Core2350B | IOMCU LOST: SAFE, die Flanken enden, die Aus-Schreibvorgänge für seine Rückkehr fällig, IDENTITY wird neu gelesen |
 | 3000ms keine Antwort | IO14 für 10ms high, einmal je Stille: der Core2350B startet neu, mit gesetztem Arm-Latch |
@@ -902,7 +903,7 @@ STICK, deren Läufe BENCH lesen, abgelehnt, solange Leistungsmodul AUS ist
 oder in den letzten 100ms kein Messwert kam. Das Band zeigt `ARMED
 gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul
 verbinden.` Die Ablehnung steht bei den anderen Arm-Ablehnungen des Panels
-(`drain_commands()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
+(`cmd_judge()`), jeder Weg, der das Gas auf ARMED schaltet, trifft auf
 sie. Die ARMs von SERVO und OUTPUTS lesen keinen INA228 und werden für das
 Modul nicht abgelehnt.
 

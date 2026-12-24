@@ -49,6 +49,9 @@ typedef uint32_t gfx_u32_alias __attribute__((may_alias));
 /**
  * @brief Fills @p n pixels from @p p with one color, 32 bits at a time where
  *        the alignment allows.
+ * @param p the first pixel, 2-byte aligned
+ * @param n the pixels; 0 and below draws nothing
+ * @param color the color
  */
 static inline void fill_span(gfx_color_t *p, int n, gfx_color_t color)
 {
@@ -446,7 +449,13 @@ void gfx_fill_circle(gfx_canvas_t *c, int cx, int cy, int r, gfx_color_t color)
     }
 }
 
-/** @brief Limits a corner radius to 0 and half the shorter edge. */
+/**
+ * @brief Limits a corner radius to 0 and half the shorter edge.
+ * @param w the rectangle's width, px
+ * @param h its height, px
+ * @param r the radius asked, px
+ * @return the radius drawn, px
+ */
 static int clamp_radius(int w, int h, int r)
 {
     int limit = GFX_MIN(w, h) / 2;
@@ -555,6 +564,11 @@ void gfx_draw_round_rect(gfx_canvas_t *c, int x, int y, int w, int h,
  * lets tl + tr exceed w: the fill then drops whole rows and the outline hands
  * a negative length to gfx_hline, whose documented backwards run draws it
  * outside the rectangle.  Round rects already clamp this way.
+ *
+ * @param w the rectangle's width, px
+ * @param h its height, px
+ * @param cut the cut asked, px
+ * @return the cut drawn, px
  */
 static int clamp_cut(int w, int h, int cut)
 {
@@ -760,6 +774,17 @@ static void cov_blend(gfx_canvas_t *c, int x, int y, gfx_color_t col, float cov)
  *
  * Returns false if nothing of it survives, so the caller can skip the shape
  * entirely.
+ *
+ * @param c the canvas
+ * @param cx the shape's center, px
+ * @param cy its y, px
+ * @param reach how far the shape reaches from it, px
+ * @param x0 receives the first column
+ * @param y0 receives the first row
+ * @param x1 receives the column after the last
+ * @param y1 receives the row after the last
+ * @return false when nothing of it is inside the clip: the caller skips the
+ *         shape
  */
 static bool cov_box(const gfx_canvas_t *c, float cx, float cy, float reach,
                     int *x0, int *y0, int *x1, int *y1)
@@ -1174,8 +1199,15 @@ typedef struct {
     float span;   /**< how far on from it, 0 to 360 degrees */
 } arc_dirs_t;
 
-/** @brief The direction of (@p x, @p y) from (@p cx, @p cy), degrees, up
- *         the screen as +90, as arc_walk() places its pixels. */
+/**
+ * @brief The direction of (@p x, @p y) from (@p cx, @p cy), degrees, up
+ *         the screen as +90, as arc_walk() places its pixels.
+ * @param x the point, px
+ * @param y its y, px
+ * @param cx the center, px
+ * @param cy its y, px
+ * @return -180 to 180 degrees; 0 for the center itself
+ */
 static float dir_of(int x, int y, int cx, int cy)
 {
     return atan2f((float)(cy - y), (float)(x - cx)) * (180.0f / 3.14159265f);
@@ -1263,6 +1295,16 @@ static bool arc_dir_in(const arc_dirs_t *w, float a_deg)
 /**
  * @brief Draws an arc, or an arc faded into @p into at both ends over @p
  *        fade_deg; see gfx_arc_fade().
+ * @param c the canvas
+ * @param cx the center, px
+ * @param cy its y, px
+ * @param r the radius of the arc's middle line, px
+ * @param thickness the arc's width, px
+ * @param a0_deg where it starts, degrees, +90 up the screen
+ * @param a1_deg where it ends, degrees
+ * @param col its color
+ * @param into the color its ends fade into
+ * @param fade_deg the length of each fade, degrees; 0 none
  */
 static void arc_walk(gfx_canvas_t *c, int cx, int cy, int r, int thickness,
                      float a0_deg, float a1_deg, gfx_color_t col,

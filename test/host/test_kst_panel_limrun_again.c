@@ -1,0 +1,120 @@
+/*
+ * LIMIT RUN started again after a run that failed with values written
+ * (shared/servo/servo_limrun_base.h): the card and the report of the failed
+ * one, and the 25% of the new one on the values before it.  The bench is
+ * kst_limrun_rig.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "kst_limrun_rig.h"
+
+/* LIMIT RUN's card reads @p text above every other line that names a value or
+ * RESTORE: directly under the verdict. */
+static bool lr_under_verdict(const char *text)
+{
+    char want[96], b[96];
+    snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
+             ui_servo_str(SERVO_STR_FAIL));
+    for (int i = 0; i < 7; ++i) {
+        if (strcmp(servo_screen_limit_line(i, b, sizeof(b)), want) == 0) {
+            return strcmp(servo_screen_limit_line(i + 1, b, sizeof(b)), text)
+                   == 0;
+        }
+    }
+    return false;
+}
+
+/* A load that sets in at 110us of horn on the high side once both sides hold
+ * their first value: the run ends under 25% with both sides changed.  Card
+ * and report say what the servo holds against before and RESTORE before a
+ * new run, first, and nothing of nothing written.  START again without
+ * RESTORE is not blocked: its 25% count on the 150 before the first run, so
+ * it writes nothing; and once more the same.  RESTORE and the load gone, a
+ * run passes. */
+TEST_CASE(a_new_run_without_restore_cannot_creep_down)
+{
+    lr_fresh(false);
+    lr.sv.cfg.stop_hi_us = 1800u;
+    lr_start();
+    CHECK(servo_screen_limit_running());
+    for (int i = 0; i < 400000 && servo_screen_limit_running(); ++i) {
+        lr_ms(1u);
+        lr.load = servo(KST_F_RIGHT_ANGLE) < 150u;
+    }
+    lr_ms(2000u);
+    const uint16_t left = servo(KST_F_LEFT_ANGLE);
+    const uint16_t right = servo(KST_F_RIGHT_ANGLE);
+    CHECK(left < 150u && right < 150u);
+    char want[96];
+    for (int run = 0; run < 3; ++run) {
+        if (run > 0) {
+            lr.len = 0u;
+            lr_run_list();              /* MODE and SERVO PULSES stay */
+            CHECK(scr->back());
+            lr_hold_start();
+            CHECK(servo_screen_limit_running());
+            lr_run_out();
+            CHECK_EQ(servo(KST_F_LEFT_ANGLE), left);
+            CHECK_EQ(servo(KST_F_RIGHT_ANGLE), right);
+            CHECK(strstr(lr.report, "writes sent 0,") != NULL);
+        }
+        go(SERVO_FN_LIMRUN);
+        CHECK(strstr(lr.report, "FAIL - an end too near the center\n")
+              != NULL);
+        CHECK(strstr(lr.report, "ot written") == NULL);
+        snprintf(want, sizeof(want), "the center\nServo holds:    LEFT ANGLE "
+                 "150 -> %u, RIGHT ANGLE 150 -> %u\n", left, right);
+        CHECK(strstr(lr.report, want) != NULL);
+        CHECK(strstr(lr.report, "\n                RESTORE before a new run\n")
+              != NULL);
+        for (int l = 0; l < 2; ++l) {
+            ui_text_set_language(l == 0 ? UI_LANG_EN : UI_LANG_DE);
+            snprintf(want, sizeof(want), TR(SV_LIM_SET), 150u, left, 150u,
+                     right);
+            CHECK(lr_under_verdict(want));
+            snprintf(want, sizeof(want), TR(SV_LIM_HELD_RESTORE),
+                     TR(SVH_KST));
+            CHECK(lr_card_line(want));
+            snprintf(want, sizeof(want), TR(SV_LIM_RESTORE), TR(SVH_KST));
+            CHECK(!lr_card_line(want));
+            CHECK(!lr_card_line(TR(SV_LIM_NEAR_SET)));
+            CHECK(lr_card_line(TR(SV_LIM_NEAR_CHECK)));
+        }
+        ui_text_set_language(UI_LANG_EN);
+    }
+    /* RESTORE, as the KST page writes it, and the load gone. */
+    lr.load = false;
+    lr.armed = false;
+    lr_ms(40u);
+    program_open();
+    press_port();
+    settle();
+    CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    tap(val(PG_SERVO, 3, 0));
+    tap(kst_panel_choice_rect(choice(TR(KP_FROM_RUN))));
+    for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
+        hold(2.1f);
+    }
+    settle();
+    CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
+    CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
+    press_port();
+    for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
+        hold(2.1f);
+    }
+    settle();
+    lr_ms(2000u);
+    lr.len = 0u;
+    lr_run_list();
+    CHECK(scr->back());
+    lr_hold_start();
+    CHECK(servo_screen_limit_running());
+    lr_run_out();
+    CHECK(strstr(lr.report, "Result:         PASS\n") != NULL);
+}
+
+int main(void)
+{
+    RUN(a_new_run_without_restore_cannot_creep_down);
+    return test_summary("kst_panel_limrun_again");
+}

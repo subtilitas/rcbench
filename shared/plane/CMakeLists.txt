@@ -5,7 +5,8 @@
 # screen, no heap.  Ids and run names are shared/logfile's rules, folder
 # names and the CRC-32 shared/files', the ranges of the goals shared/servo's
 # and a node's address protocols/bleuart's.
-set(SRCS plane.c plane_file.c plane_store.c)
+set(SRCS plane.c plane_batch.c plane_batch_file.c plane_file.c
+         plane_store.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include

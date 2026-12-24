@@ -169,7 +169,11 @@ typedef enum {
 /** @brief One reading of the two output pages, and the binding it gives. */
 typedef struct {
     bind_read_t state;  /**< what the reading found */
-    /** BIND_READ_OK: the binding.  Otherwise nothing bound on @p board. */
+    /**
+     * @brief BIND_READ_OK: the binding.
+     *
+     * Otherwise nothing bound on @p board.
+     */
     outbind_t   bind;
     /** @brief Whether the two arrays below hold pages read: every state except
      *        BIND_READ_NONE.

@@ -55,14 +55,16 @@ extern "C" {
  * All 16 bit.
  */
 enum {
-    INA3221_CONFIG       = 0x00,
+    INA3221_CONFIG       = 0x00,   /**< reset, channels, averaging, times,
+                                        MODE */
     INA3221_SHUNT1       = 0x01,   /**< channel n: 0x01 + 2 (n - 1) */
     INA3221_BUS1         = 0x02,   /**< channel n: 0x02 + 2 (n - 1) */
     INA3221_CRIT1        = 0x07,   /**< channel n's critical alert limit:
                                         0x07 + 2 (n - 1), Table 8-1 */
-    INA3221_MASK_ENABLE  = 0x0F,
-    INA3221_MANUFACTURER = 0xFE,
-    INA3221_DIE_ID       = 0xFF,
+    INA3221_MASK_ENABLE  = 0x0F,   /**< alert enables and flags; a read
+                                        clears the latched ones */
+    INA3221_MANUFACTURER = 0xFE,   /**< the manufacturer's ID */
+    INA3221_DIE_ID       = 0xFF,   /**< the die's ID */
 };
 
 /**
@@ -93,9 +95,9 @@ enum {
  * Bit 0 shunt, bit 1 bus, bit 2 continuous; 000b and 100b power down.
  */
 enum {
-    INA3221_MODE_POWER_DOWN = 0,
-    INA3221_MODE_SHUNT_CONT = 5,
-    INA3221_MODE_BUS_CONT   = 6,
+    INA3221_MODE_POWER_DOWN = 0,     /**< no conversion */
+    INA3221_MODE_SHUNT_CONT = 5,     /**< shunt alone */
+    INA3221_MODE_BUS_CONT   = 6,     /**< bus alone */
     INA3221_MODE_CONT       = 7,     /**< shunt and bus */
 };
 

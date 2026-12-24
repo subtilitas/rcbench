@@ -71,10 +71,10 @@ extern "C" {
  *         rbmod carrier's INA3221, ui_board_apply_pins()), and no step
  *         reaches them. */
 enum {
-    SENS_W_NONE    = 0,
+    SENS_W_NONE    = 0,    /**< the channel watches nothing */
     SENS_W_OUT_1   = 1,    /**< OUT 1 to OUT 8: 1 to 8                   */
     SENS_W_PORT_1  = 9,    /**< PORT 1 to PORT 4: 9 to 12                */
-    SENS_W_SUPPLY  = 13,
+    SENS_W_SUPPLY  = 13,   /**< the supply's output */
     SENS_W_OFFERED = 14,   /**< the options a step goes through          */
     SENS_W_RAIL_A  = 14,   /**< servo rail A, LINK_SM_WATCH_RAIL_A        */
     SENS_W_RAIL_B  = 15,   /**< servo rail B, LINK_SM_WATCH_RAIL_B        */
@@ -157,16 +157,21 @@ int settings_sensors_migrate(float *values);
 
 /** @brief The map the SENSORS rows make, with the frame an older IOmcu takes. */
 typedef struct {
-    /** SENSE_MAP registers 0 to 25 as asked. */
+    /** @brief SENSE_MAP registers 0 to 25 as asked. */
     uint16_t regs[LINK_SM_KEPT];
     uint8_t  parts;      /**< bit a: 0x40 + a fitted                      */
-    /** Fitted parts with every shunt 0: the page refuses such a map, so
-     *  none is written while this is not 0. */
+    /**
+     * @brief Fitted parts with every shunt 0: the page refuses such a map, so
+     *        none is written while this is not 0.
+     */
     uint8_t  dark;
     uint8_t  fast;       /**< the channel read at 1kHz, LINK_SM_FAST_NONE */
-    /** The part SENSE's one-part frame names, 0 to 3: FAST's, else the
-     *  lowest fitted part; 0xFF while none is fitted.  On an IOmcu older
-     *  than 4.25 it is the one part read. */
+    /**
+     * @brief The part SENSE's one-part frame names, 0 to 3: FAST's, else the
+     *        lowest fitted part; 0xFF while none is fitted.
+     *
+     * On an IOmcu older than 4.25 it is the one part read.
+     */
     uint8_t  mirror;
     /** @brief SENSE registers 8 to 10 for an IOmcu older than 4.25: the mirror
      *        part, its CH1 shunt or its first one not 0, and its channels on

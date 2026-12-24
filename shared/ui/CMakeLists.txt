@@ -1,10 +1,9 @@
-# The widget layer, the router and the screens: theme, primitives-drawn
+# The widget layer, the router and the screens: primitives-drawn
 # icons, and the controls the screens are assembled from.
 #
 # Icons are drawn from primitives rather than stored as bitmaps: a few hundred
 # bytes of code each, scalable, and no second asset to keep in sync.
 set(SRCS
-    ui_theme.c
     ui_widgets.c
     ui_icons.c
     ui_band.c
@@ -13,6 +12,7 @@ set(SRCS
     scanner_pane.c
     scanner_code.c
     iomcu_screen.c
+    board_ask.c
     about_screen.c
     about_draw.c
     about_gen.c
@@ -39,10 +39,13 @@ set(SRCS
     servo_node_link.c
     servo_node_ready.c
     servo_node_run.c
+    servo_node_prep.c
+    servo_run_node.c
     servo_node_runs.c
     ui_board.c
     ui_router.c
     ui_router_alert.c
+    ui_router_self.c
     ui_router_screens.c
     ui_help.c
     help_outputs.c
@@ -94,6 +97,7 @@ set(SRCS
     servo_run_gate.c
     servo_run_ask.c
     servo_run_result.c
+    servo_run_watch.c
     servo_ready.c
     servo_power_view.c
     servo_prog_ready.c
@@ -186,6 +190,8 @@ set(SRCS
     ui_setlist_save.c
     ui_footer.c
     prog5v_box.c
+    on_clear.c
+    supply_refusal.c
     prog_choice.c
     sensors_pane.c
     wireless_pane.c
@@ -316,6 +322,13 @@ set(SRCS
     print_spec.c
     # PLANE, in a folder of its own.
     plane/plane_art.c
+    plane/plane_batch_card.c
+    plane/plane_batch_node.c
+    plane/plane_batch_draw.c
+    plane/plane_batch_ready.c
+    plane/plane_batch_why.c
+    plane/plane_batch_parts.c
+    plane/plane_batch_run.c
     plane/plane_ctl.c
     plane/plane_draw.c
     plane/plane_edit.c
@@ -330,17 +343,20 @@ set(SRCS
 )
 
 if(ESP_PLATFORM)
-    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
-                           REQUIRES gfx touch bench logfile settings rxbus sbus sumd crsf exbus link outputs servo can esc
+    idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include PRIV_INCLUDE_DIRS .
+                           REQUIRES gfx theme touch bench logfile settings rxbus sbus link outputs servo can esc
                                     text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
                                     safety plane
-                           PRIV_REQUIRES mstime qrcodegen)
+                           PRIV_REQUIRES mstime qrcodegen escwire hitec kst openyge pdmini)
     # RCBENCH_TOUCH_INJECTOR comes with component text (shared/text).
 else()
     add_library(rcbench_ui STATIC ${SRCS})
-    target_include_directories(rcbench_ui PUBLIC include "${CMAKE_CURRENT_LIST_DIR}/../link/include" "${CMAKE_CURRENT_LIST_DIR}/../can/include")
+    target_include_directories(rcbench_ui PUBLIC include)
+    # The PLANE screen's files (plane/) name this folder's private headers.
+    target_include_directories(rcbench_ui PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
-    target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_sumd rcbench_crsf rcbench_exbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
+    target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_theme rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
                           rcbench_safety rcbench_plane
-                          PRIVATE rcbench_mstime rcbench_qrcodegen)
+                          PRIVATE rcbench_mstime rcbench_qrcodegen rcbench_escwire
+                                  rcbench_hitec rcbench_kst rcbench_openyge rcbench_pdmini)
 endif()

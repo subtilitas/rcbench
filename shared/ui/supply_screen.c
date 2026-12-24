@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "settings.h"
+#include "on_clear.h"
 #include "ui_keypad.h"
 #include "ui_plot.h"
 #include "ui_screen.h"
@@ -522,6 +523,12 @@ void sup_post_on(supply_by_t by)
         s.on_asked   = true;
         s.owner      = by;
         s.off_owed   = false;
+        /* The screens whose hold is the supply's own ON.  SERVO's steps and
+         * a stick run have their own start; the model has no IOmcu. */
+        if (!s.model
+            && (by == SUPPLY_BY_SUPPLY || by == SUPPLY_BY_RECEIVER)) {
+            on_clear_ask(ON_CLEAR_PD);
+        }
     }
 }
 
@@ -544,16 +551,32 @@ void sup_post_off(void)
 
 bool supply_screen_poll_cmd(supply_cmd_t *out)
 {
-    const bool any = s.pending.on || s.pending.off || s.pending.reset
-                     || s.pending.module_reset;
-    if (!any) {
+    /* An ON that waits for the failsafe's CLEAR stays here. */
+    const bool wait = s.pending.on && on_clear_waits(ON_CLEAR_PD);
+    supply_cmd_t c = s.pending;
+    c.on = c.on && !wait;
+    if (!(c.on || c.off || c.reset || c.module_reset)) {
         return false;
     }
     if (out != NULL) {
-        *out = s.pending;
+        *out = c;
     }
     memset(&s.pending, 0, sizeof(s.pending));
+    s.pending.on = wait;
     return true;
+}
+
+bool supply_screen_on_waits(void) { return s.pending.on; }
+
+void supply_screen_on_drop(void)
+{
+    if (s.pending.on) {
+        s.pending.on = false;
+        s.on_asked   = false;
+        ++s.out_rev;
+        ++s.ctrl_rev;
+        sup_owner_settle();
+    }
 }
 
 /* -------------------------------------------------------------- from outside */

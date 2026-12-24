@@ -16,10 +16,11 @@ extern "C" {
 #endif
 
 /**
- * Every word the run puts in its files and on the SERVO screen, in one
- * table, so another language is another table.  The SERVO_STR_R_ entries
- * are the report's: some are printf formats, and a translation converts the
- * same arguments in the same order.
+ * @brief Every word the run puts in its files and on the SERVO screen, in one
+ *        table, so another language is another table.
+ *
+ * The SERVO_STR_R_ entries are the report's: some are printf formats, and a
+ * translation converts the same arguments in the same order.
  */
 typedef enum {
     SERVO_STR_PHASE_NONE = 0,
@@ -73,6 +74,7 @@ typedef enum {
     SERVO_STR_AB_NO_ANSWER,
     SERVO_STR_AB_SNODE_SAFE,
     SERVO_STR_AB_SNODE_ERROR,
+    SERVO_STR_AB_FAULT,
     SERVO_STR_START_OK,
     SERVO_STR_START_NO_STEPS,
     SERVO_STR_START_ABOVE_CAP,
@@ -379,6 +381,15 @@ typedef enum {
     SERVO_STR_START_CENTER_RUNS,
     SERVO_STR_L_WHY_NOT_SEEN,
     SERVO_STR_L_WHY_LOADED,
+    SERVO_STR_L_WHY_CENTER,
+    SERVO_STR_L_R_CENTER,
+    SERVO_STR_L_WHY_NEAR,
+    SERVO_STR_L_R_NEAR,
+    SERVO_STR_L_R_NEAR_CHECK,
+    SERVO_STR_L_R_NEAR_HELD,
+    SERVO_STR_L_R_HELD,
+    SERVO_STR_L_R_HELD_PULSES,
+    SERVO_STR_L_R_HELD_RESTORE,
     SERVO_STR_COUNT
 } servo_str_t;
 

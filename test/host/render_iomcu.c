@@ -10,7 +10,11 @@
  * fetches block 800 of 1,586; iomcu-la-run, recording with the trigger at
  * a sample while the fetch waits for the link; iomcu-la-idle, no capture
  * and no pin while the files are written; iomcu-la-failed, a save that
- * found no card.
+ * found no card.  iomcu-carrier: the generic image with NO stored to the
+ * question about the rbmod carrier, ASK AGAIN ready; iomcu-carrier-wait,
+ * not answered and the bench not idle, ASK AGAIN grey; iomcu-carrier-offered,
+ * the carrier's image on offer.  board-ask, the question itself, takes the
+ * band's status here and is driven until its buttons take a press.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -18,13 +22,16 @@
 
 #include <string.h>
 
+#include "board_ask.h"
+#include "fw_carrier.h"
 #include "iomcu_screen.h"
 #include "link_pages.h"
 #include "ui_band.h"
 
 bool render_iomcu_view(const char *view)
 {
-    return strcmp(view, "iomcu") == 0 || strncmp(view, "iomcu-", 6) == 0;
+    return strcmp(view, "iomcu") == 0 || strcmp(view, "board-ask") == 0
+           || strncmp(view, "iomcu-", 6) == 0;
 }
 
 void render_iomcu_status(const char *view, ui_bench_status_t *st)
@@ -49,6 +56,14 @@ void render_iomcu_pose(const char *view)
     if (!render_iomcu_view(view)) {
         return;
     }
+    if (strcmp(view, "board-ask") == 0) {
+        board_ask_feed_t f = { .link_up = true, .carried = true,
+                               .idle = true,
+                               .board = FW_CARRIER_GENERIC_BOARD,
+                               .check = CU_CHECK_SAME };
+        board_ask_drive(&f);
+        return;
+    }
     /* The rbmod carrier's LA pins: J1, J2, J3, J4 and J9. */
     static const uint8_t k_pins[] = { 0u, 1u, 2u, 3u, 4u, 5u, 6u, 7u,
                                       13u, 14u, 15u, 18u, 19u, 22u };
@@ -69,6 +84,14 @@ void render_iomcu_pose(const char *view)
         v.trig = 1811u;
         v.save = IOMCU_SAVE_DONE;
         v.number = 7u;
+    }
+    if (strcmp(view, "iomcu-carrier") == 0) {
+        v.carrier = (uint8_t)BOARD_ASK_ROW_NO;
+        v.carrier_ready = true;
+    } else if (strcmp(view, "iomcu-carrier-wait") == 0) {
+        v.carrier = (uint8_t)BOARD_ASK_ROW_OPEN;
+    } else if (strcmp(view, "iomcu-carrier-offered") == 0) {
+        v.carrier = (uint8_t)BOARD_ASK_ROW_OFFERED;
     }
     if (strcmp(view, "iomcu-la-wait") == 0) {
         v.state = LINK_LA_WAIT;

@@ -32,6 +32,7 @@
 #include "prog5v_box.h"
 #include "servo_angle.h"
 #include "servo_limrun.h"
+#include "servo_limrun_base.h"
 #include "servo_rudder_int.h"
 #include "servo_screen.h"
 #include "servo_rudder_auto_int.h"
@@ -842,6 +843,7 @@ typedef struct {
      *  not the programmer, stays on the left card, and the programmer's
      *  run ends once the LEAVE has (lim_end_due). */
     bool      lim_leaving;
+    bool      lim_connect_due; /**< a node port: the CONNECT waits (nr_connect()) */
     uint8_t   lim_fam;      /**< the family the programmer's run began as */
     bool      lim_end_due;  /**< the programmer's run ends once the LEAVE has ended */
     /** @brief It ended as FAIL: the supplies go off once the programmer's run
@@ -1116,9 +1118,9 @@ void ov_row_value(const ov_row_t *r, char *buf, size_t n);
 /**
  * @brief Whether the frame rate reached the pins, in two lines.
  * @param l1 takes the first @param l2 the second @param n each one's size
- * @return true in the warning colour
+ * @return which line is a warning; the note is in the warning colour then
  */
-bool svs_rate_note(char *l1, char *l2, size_t n);
+servo_note_t svs_rate_note(char *l1, char *l2, size_t n);
 /**
  * @brief The servo profile's row @p kind's editor opened over the left
  *        column, for the hub's list: the list, the keypad or the profile
@@ -1373,6 +1375,16 @@ typedef enum {
 } nr_row_t;
 /** @brief SERVO's target is a servo node port.  @return true then */
 bool nr_on(void);
+/** @brief The target's node reads SAFE in its own frame, and its pages were
+ *         read after the run's pulse let the tunnel go: both take the link's
+ *         time, and the node's programming port starts no session before.
+ *  @return true too for a local target */
+bool nr_safe(void);
+/** @brief A run's CONNECT, held back until nr_safe(): each frame after the
+ *         run's step.  @param due the run's own memory of one held back
+ *  @param asked the step asks for it now  @param running the run goes on
+ *  @return true when it is to be sent now */
+bool nr_connect(bool *due, bool asked, bool running);
 /** @brief No PD mini feeds the run: a node port, or the carrier's port.
  *  @return true then */
 bool lim_no_pd(void);
@@ -1726,6 +1738,10 @@ bool lim_seam_no_servo(uint8_t fam);
  *  @param sv receives it
  *  @return sv->ok: for a Hitec family, a servo of its series */
 bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
+/** @brief A run is over: the values from before it stay for the next limit
+ *         run's 25% while its RESTORE is open (servo_limrun_base.h).
+ *  @param e how it ended */
+void lim_seam_result(const servo_limrun_base_run_t *e);
 /** @brief The run's backup file.
  *  @param fam the family
  *  @return its name, "" for none */

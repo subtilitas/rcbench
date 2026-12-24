@@ -883,7 +883,7 @@ plane_err_t plane_set_result(plane_t *p, plane_key_t key, plane_state_t state,
     if (run != NULL && !run_name(run, name)) {
         return PLANE_ERR_RUN;
     }
-    const bool ended = state == PLANE_PASSED || state == PLANE_FAILED;
+    const bool ended = state != PLANE_OPEN && state != PLANE_SKIPPED;
     if (s->servo[0] == '\0' && (name[0] != '\0' || ended)) {
         return PLANE_ERR_NO_SERVO;
     }

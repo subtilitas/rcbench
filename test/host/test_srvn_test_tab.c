@@ -10,110 +10,9 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include "srvn_test_sim.h"
+#include "srvn_test_tab_rig.h"
 
 /* -------------------------------------------------------------- the tab */
-
-/** @brief The view as the frame task hands it to SERVO NODE. */
-static void tab_view(void)
-{
-    srvn_screen_set_view(&g.v, g.now);
-}
-
-/** @brief A snapshot with a SERVO PWM slot on each of S1 to S9. */
-static void slots(void)
-{
-    static rio_snap_t snap;
-    static const uint8_t k_gpio[RCNODE_SRV_CH] = { 20, 16, 18, 24, 22, 26, 28, 30, 32 };
-    memset(&snap, 0, sizeof(snap));
-    snap.complete = true;
-    snap.have_out = true;
-    snap.have_cfg = true;
-    snap.at_ms = g.now - 100u;
-    for (unsigned k = 0; k < RCNODE_SRV_CH; ++k) {
-        uint16_t *o = &snap.out[k * LINK_OS_STRIDE];
-        o[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
-        o[LINK_OS_PIN] = k_gpio[k];
-        o[LINK_OS_RANGE] = LINK_OS_RANGE_OF(k, 1u);
-        o[LINK_OS_RATE_HZ] = 50u;
-        uint16_t *cc = &snap.cfg[k * LINK_CC_STRIDE];
-        cc[LINK_CC_ROLE] = LINK_CC_ROLE_SURFACE;
-        cc[LINK_CC_MIN_US] = 1000u;
-        cc[LINK_CC_MAX_US] = 2000u;
-    }
-    servo_node_drive_set_snap(&snap, g.now);
-}
-
-/** @brief The center of a part, panel coordinates. */
-static void center(srvn_part_t p, int k, int *x, int *y)
-{
-    const gfx_rect_t r = srvn_part_rect(p, k);
-    *x = r.x + r.w / 2;
-    *y = UI_BAND_H + r.y + r.h / 2;
-}
-
-/** @brief A tap on a part. */
-static void tap_part(srvn_part_t p, int k)
-{
-    int x = 0, y = 0;
-    center(p, k, &x, &y);
-    tap(x, y);
-    ui_router_tick(DT);
-}
-
-/** @brief A 2s hold on a part with contact @p id. */
-static void hold_part(srvn_part_t p, int k, uint8_t id)
-{
-    int x = 0, y = 0;
-    center(p, k, &x, &y);
-    touch(x, y, TOUCH_EVENT_DOWN, id);
-    for (int i = 0; i < 130; ++i) {
-        ui_router_tick(DT);
-    }
-    touch(x, y, TOUCH_EVENT_UP, id);
-    ui_router_tick(DT);
-}
-
-/** @brief Whether the alert band holds @p t. */
-static bool alert_has(const char *t)
-{
-    return ui_router_alert() != NULL && strstr(ui_router_alert(), t) != NULL;
-}
-
-/** @brief A tap on the home tag. */
-static void home(void)
-{
-    const gfx_rect_t r = ui_home_tag_rect(ui_router_title(ui_router_current()));
-    tap(r.x + r.w / 2, r.y + r.h / 2);
-    ui_router_tick(DT);
-}
-
-/** @brief Every request the screen queued, dropped. */
-static void drain(void)
-{
-    while (srvn_screen_take(NULL)) {
-    }
-}
-
-/** @brief SERVO NODE's TEST tab on top with the model's node. */
-static void open_tab(void)
-{
-    settings_set_store(NULL);
-    settings_init();
-    fresh();
-    to_overview();
-    settings_set(SET_SNODE_EN, 1.0f);
-    settings_set(SET_LOG_USER, 0.0f);
-    sim_init();
-    slots();
-    tab_view();
-    ui_router_goto(SCREEN_SERVO_NODE);
-    ui_router_tick(DT);
-    ui_router_set_alert(NULL);
-    tap_part(SRVN_P_TAB, SRVN_TAB_TEST);
-    CHECK_EQ(srvn_screen_tab(), SRVN_TAB_TEST);
-    drain();
-}
 
 TEST_CASE(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press)
 {
@@ -409,13 +308,14 @@ TEST_CASE(the_tab_hands_the_watchdog_a_run_past_prep)
     CHECK(!srvn_screen_test_watched());
 }
 
-TEST_CASE(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm)
+/* @p touch: for a touch lost since START, else not taken. */
+static void refused_at_arm(bool touch)
 {
     open_tab();
     settings_set(SET_LOG_USER, 0.0f);
     const uint32_t starts = srvn_screen_test_starts();
     /* A refused START counts nothing. */
-    srvn_screen_test_arm_refused();             /* no run: nothing */
+    srvn_screen_test_arm_refused(touch);             /* no run: nothing */
     CHECK(!srvn_screen_test_busy());
     hold_part(SRVN_P_T_RUN, 0, 0u);
     CHECK(srvn_screen_test_busy());
@@ -427,7 +327,7 @@ TEST_CASE(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm)
     const snt_t *r = sn_test_state(&chans, &move, &sag, &hv, &list, &of);
     /* In PREP a refusal changes nothing. */
     CHECK_EQ(r->st, (uint8_t)SNT_PREP);
-    srvn_screen_test_arm_refused();
+    srvn_screen_test_arm_refused(touch);
     CHECK_EQ(r->st, (uint8_t)SNT_PREP);
     const snt_io_t io = { io_ask, io_cmd, &g };
     for (int i = 0; i < 100 && r->st != (uint8_t)SNT_ARM; ++i) {
@@ -443,9 +343,9 @@ TEST_CASE(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm)
     }
     CHECK_EQ(r->st, (uint8_t)SNT_ARM);
     /* The panel refused the ARM: the run ends there, SAFE asked. */
-    srvn_screen_test_arm_refused();
+    srvn_screen_test_arm_refused(touch);
     CHECK(!snt_running(r));
-    CHECK_EQ(r->end, (uint8_t)SNT_END_TOUCH);
+    CHECK_EQ(r->end, (uint8_t)(touch ? SNT_END_TOUCH : SNT_END_ARM));
     CHECK_EQ(r->errors, 0u);
     bool safe = false;
     srvn_req_t q;
@@ -453,7 +353,19 @@ TEST_CASE(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm)
         safe = safe || q.kind == (uint8_t)SRVN_REQ_SAFE;
     }
     CHECK(safe);
-    CHECK_STR_EQ(snt_end_text(SNT_END_TOUCH), "TOUCH LOST SINCE START: NO ARM");
+    CHECK_STR_EQ(snt_end_text((snt_end_t)r->end),
+                 touch ? "TOUCH LOST SINCE START: NO ARM"
+                       : "THE NODE'S ARM WAS NOT TAKEN");
+}
+
+TEST_CASE(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm)
+{
+    refused_at_arm(true);
+}
+
+TEST_CASE(an_arm_the_node_does_not_get_ends_the_run_with_its_own_reason)
+{
+    refused_at_arm(false);
 }
 
 int main(void)
@@ -466,5 +378,6 @@ int main(void)
     RUN(the_table_keeps_the_runs_channels_after_the_node_is_gone);
     RUN(the_tab_hands_the_watchdog_a_run_past_prep);
     RUN(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm);
+    RUN(an_arm_the_node_does_not_get_ends_the_run_with_its_own_reason);
     return test_summary("srvn_test_tab");
 }

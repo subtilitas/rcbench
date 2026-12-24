@@ -148,3 +148,20 @@ bool servo_run_answer(servo_ask_kind_t kind, bool go_on)
     return run == SERVO_RUN_RAUTO ? rauto_answer(kind, go_on)
                                   : lim_answer(kind, go_on);
 }
+
+bool servo_run_answer_move(const float goal_deg[2])
+{
+    const servo_run_kind_t run = servo_run_kind();
+    const servo_ask_t *a = waiting(run);
+    if (a == NULL || a->kind != (uint8_t)SERVO_ASK_MOVE) {
+        return false;
+    }
+    if (run == SERVO_RUN_RAUTO) {
+        const float center = a->deg0;
+        if (!servo_rauto_retarget(&s.ra.run, goal_deg)) {
+            return false;
+        }
+        rudder_zero_by(center);
+    }
+    return servo_run_answer(SERVO_ASK_MOVE, true);
+}

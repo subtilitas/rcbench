@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "plane_batch_int.h"
 #include "plane_int.h"
 
 #include <string.h>
@@ -91,6 +92,81 @@ static void page_art(ui_help_page_t *p)
     }
     (void)ui_help_add(p, TR(HG_PL_FOOT_NAME), TX_HG_PL_FOOT,
                       ui_footer_rect(UI_FOOTER_NAME));
+    item(p, TR(PB_BATCH), TX_HG_PB_BATCH, PLANE_C_BATCH, 0);
+}
+
+/** @brief RUNS' page: the dock over the drawing. */
+static void page_runs(ui_help_page_t *p)
+{
+    p->title = TX_HG_PB_T_RUNS;
+    p->side = UI_HELP_DOCK_RIGHT;
+    static char buf[48];        /* the page keeps the label's place */
+    item(p, pb_label(PLANE_C_RUN, pb.run, buf, sizeof(buf)), TX_HG_PB_RUN,
+         PLANE_C_RUN, pb.run);
+    item(p, TR(PB_L_PULSE), TX_HG_PB_PULSES, PLANE_C_PULSES,
+         (int)PLANE_PULSES_WIDE);   /* its label leaves the badge room */
+    if (!gfx_rect_empty(plane_screen_part(PLANE_C_CONTINUE, 0))) {
+        item(p, pb_label(PLANE_C_CONTINUE, 0, buf, sizeof(buf)),
+             TX_HG_PB_CONTINUE, PLANE_C_CONTINUE, 0);
+    }
+}
+
+/** @brief A page of BATCH, by its step: the hold, or what a person does by
+ *         hand; the dock over the drawing, whose dots are the second page. */
+static void page_step(ui_help_page_t *p)
+{
+    const plane_step_t s = (plane_step_t)pb.b.step;
+    p->title = TX_HG_PB_T_STEP;
+    p->side = UI_HELP_DOCK_LEFT;
+    switch (s) {
+    case PLANE_STEP_CENTER:
+        item(p, TR(PB_ACC_AGAIN), TX_HG_PB_ACCEPT, PLANE_C_ACCEPT, 0);
+        item(p, TR(PL_PORT), TX_HG_PB_ROW, PLANE_C_CHECK, 0);
+        item(p, TR(PB_ONLY), TX_HG_PB_ONLY, PLANE_C_ONLY, 0);
+        break;
+    case PLANE_STEP_READY:
+        item(p, TR(PB_ACC_AGAIN), TX_HG_PB_ACCEPT, PLANE_C_ACCEPT, 0);
+        item(p, TR(PL_PORT), TX_HG_PB_ROW, PLANE_C_CHECK, 0);
+        item(p, TR(PB_SKIP), TX_HG_PB_SKIP, PLANE_C_SKIP, 0);
+        item(p, TR(PB_ASK_WAY), TX_HG_PB_FORGET, PLANE_C_FORGET, 0);
+        break;
+    case PLANE_STEP_RESULT:
+        item(p, TR(PB_FORGET), TX_HG_PB_FORGET, PLANE_C_FORGET, 0);
+        break;
+    case PLANE_STEP_PLUG:
+        item(p, TR(PL_PORT), TX_HG_PB_PLUG, PLANE_C_PLUG, 1);
+        break;
+    case PLANE_STEP_END:
+        p->side = UI_HELP_DOCK_RIGHT;
+        for (int k = 0; k < (int)PLANE_KEYS && p->count == 0u; ++k) {
+            if (!gfx_rect_empty(plane_screen_part(PLANE_C_AGAIN, k))) {
+                char buf[8];
+                item(p, pb_label(PLANE_C_AGAIN, k, buf, sizeof(buf)),
+                     TX_HG_PB_END, PLANE_C_AGAIN, k);
+            }
+        }
+        return;
+    default:
+        break;
+    }
+    item(p, TR(HG_PB_ON_NAME), TX_HG_PB_ON, PLANE_C_GO_ON, 0);
+}
+
+/** @brief BATCH's second page: the hold and the dots. */
+static void page_batch_art(ui_help_page_t *p)
+{
+    p->title = TX_HG_PB_T_STEP;
+    p->side = UI_HELP_DOCK_RIGHT;
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    if (plane_list(plane_ctl_plane(), keys) > 0u) {
+        item(p, TR(HG_PL_DOT_NAME), TX_HG_PB_DOT, PLANE_C_DOT, (int)keys[0]);
+    }
+    if (pb.b.step == (uint8_t)PLANE_STEP_RESULT
+        || pb.b.step == (uint8_t)PLANE_STEP_LOOK) {
+        item(p, TR(PB_REPEAT), TX_HG_PB_REPEAT, PLANE_C_REPEAT, 0);
+    } else {
+        item(p, TR(HG_PB_HOLD_NAME), TX_HG_PB_HOLD, PLANE_C_HOLD, 0);
+    }
 }
 
 /** @brief ANGLES' page. */
@@ -116,6 +192,11 @@ int pl_help_count(void)
     if (pl_v.pop != (uint8_t)PLANE_POP_NONE || pl_v.scan) {
         return 0;
     }
+    if (pl_v.page == (uint8_t)PLANE_PAGE_BATCH) {
+        /* Nothing covers STOP RUN. */
+        return pb_driven() ? 0
+               : (pb.b.step == (uint8_t)PLANE_STEP_END) ? 1 : 2;
+    }
     const bool create = pl_v.page == (uint8_t)PLANE_PAGE_SETUP
                         && plane_ctl_fresh();
     return (create || pl_v.page == (uint8_t)PLANE_PAGE_PLANE) ? 2 : 1;
@@ -138,6 +219,15 @@ bool pl_help_page(int i, ui_help_page_t *out)
         }
         break;
     case PLANE_PAGE_ANGLES: page_angles(out); break;
+    case PLANE_PAGE_RUNS:   page_runs(out);   break;
+    case PLANE_PAGE_BATCH:
+        out->armed_ok = false;
+        if (i == 0) {
+            page_step(out);
+        } else {
+            page_batch_art(out);
+        }
+        break;
     case PLANE_PAGE_PLANE:
         if (i == 0) {
             page_servo(out);

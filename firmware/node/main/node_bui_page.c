@@ -15,6 +15,7 @@
 
 #include "ncore_policy.h"
 #include "node_setup.h"
+#include "node_text.h"
 #include "node_ui.h"
 #include "ui_theme.h"
 
@@ -253,8 +254,7 @@ static void page_power(const nb_t *s, const nb_live_t *l, nui_page_t *p)
                            > 0u) {
             /* The panel's card words: "min", and "pk" or German "max". */
             snprintf(it->sub, sizeof it->sub, "%s %s",
-                     q == NV_Q_V ? "min"
-                     : lang == RCNODE_LANG_DE ? "max" : "pk", v);
+                     ns_text(lang, q == NV_Q_V ? NS_TX_LO : NS_TX_HI), v);
         }
         it->v2 = rect ? 0 : 1;
         it->v = ok ? permille(l->f.val[q], full[q]) : 0;
@@ -313,7 +313,8 @@ static void page_peaks(const nb_live_t *l, nui_page_t *p)
         nui_item_t *it = nui_add(p, NUI_K_TEXT,
                                  gfx_rect_make(x0 + lw + k * cw, f->body_y,
                                                cw, 14), 0u);
-        nui_copy(it->text, sizeof it->text, k == 0 ? "MAX" : "MIN");
+        nui_copy(it->text, sizeof it->text,
+                 ns_text(lang, k == 0 ? NS_TX_MAX : NS_TX_MIN));
         it->ink = UI_C_TEXT_DIM;
         it->font = NUI_FONT_6;
         it->flags = NUI_F_RIGHT;

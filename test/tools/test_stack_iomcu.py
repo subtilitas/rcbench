@@ -1,7 +1,6 @@
-"""stack_iomcu.py: the Thumb decoder, frames, needles and core 0's row.
+"""stack_iomcu.py: the Thumb decoder, frames and core 0's row.
 
-The Thumb decoder, a function's frame, the strstr()
-needles, and core 0's row in the docs.
+The Thumb decoder, a function's frame, and core 0's row in the docs.
 
 SPDX-License-Identifier: MIT
 """
@@ -159,18 +158,6 @@ def test_an_installer_reached_by_a_tail_jump_installs_its_handler():
     assert f.unread == 1
 
 
-def test_a_comment_that_names_strstr_is_not_a_call(tmp_path, monkeypatch):
-    """A comment that names strstr is not a call."""
-    src = tmp_path / "a.c"
-    src.write_text('/* strstr() is slow */\n// strstr(a, b)\n'
-                   'char *p = strstr(s, "CAN");\n', encoding="utf-8")
-    monkeypatch.setattr(si, "NEEDLE_DIRS", (tmp_path,))
-    monkeypatch.setattr(si, "ROOT", tmp_path)
-    assert si.long_needles() == []
-    src.write_text("char *p = strstr(s, needle);\n", encoding="utf-8")
-    assert si.long_needles() == ["a.c:1"]
-
-
 def test_a_board_build_reads_its_image_and_not_the_la_image(tmp_path):
     """A board's build reads its image; a named LA image ELF is read."""
     (tmp_path / "rcbench-iomcu-rbmod.elf").write_bytes(b"")
@@ -178,11 +165,6 @@ def test_a_board_build_reads_its_image_and_not_the_la_image(tmp_path):
     assert si.iomcu_elf(tmp_path) == tmp_path / "rcbench-iomcu-rbmod.elf"
     named = tmp_path / "rcbench-iomcu-rbmod-la.elf"
     assert si.iomcu_elf(named) == named
-
-
-def test_no_strstr_needle_is_long():
-    """The reason NOT_TAKEN gives for strstr() holds in the tree."""
-    assert si.long_needles() == []
 
 
 def test_both_pages_carry_core_0s_row_of_the_coprocessor_table():

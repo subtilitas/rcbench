@@ -154,20 +154,23 @@ typedef struct {
     uint32_t motor;    /**< a motor run's on the node */
     uint32_t runs;     /**< SERVO NODE's TEST and the SERVO runs' */
     uint32_t offs;     /**< refused OFFs with the output still on */
+    uint32_t offs_late; /**< OFFs the node did not take in SRV_OFF_LATE_MS */
 } srv_errs_t;
 
 /** @brief Which one the band names. */
 typedef enum {
-    SRV_ERR_LOST = 0, /**< none of the five: the node lost */
+    SRV_ERR_LOST = 0, /**< none of the six: the node lost */
     SRV_ERR_TUNNEL,   /**< srv_errs_t tunnel */
     SRV_ERR_CMD,      /**< srv_errs_t cmd_gaps */
     SRV_ERR_MOTOR,    /**< srv_errs_t motor */
     SRV_ERR_RUN,      /**< srv_errs_t runs */
     SRV_ERR_OFF,      /**< srv_errs_t offs */
+    SRV_ERR_OFF_LATE, /**< srv_errs_t offs_late */
 } srv_err_t;
 
 /**
- * @brief The source of a new error, the first of srv_errs_t's order that
+ * @brief The source of a new error: a late OFF, the one the operator has to
+ *        act on, else the first of srv_errs_t's order that
  *        moved.  Every count is seen by it, so one that moved together
  *        with another is not named at a later error.
  * @param seen The counts as last seen, updated.
@@ -175,6 +178,19 @@ typedef enum {
  * @return It; SRV_ERR_LOST for none, or NULL.
  */
 srv_err_t srv_err_pick(srv_errs_t *seen, const srv_errs_t *is);
+
+/** @brief Room for srv_off_late_line(): the band's 94 cells, in UTF-8. */
+#define SRV_OFF_LATE_LINE 128u
+
+/**
+ * @brief The band's line for SRV_ERR_OFF_LATE in the language in force: the
+ *        output that can still be on, and the node's supply to pull.
+ * @param out  Receives the line; NULL does nothing.
+ * @param n    Its size, SRV_OFF_LATE_LINE for the whole line.
+ * @param what The outputs, srv_node_t's off_err: with RCNODE_SPT_RAIL the
+ *             rail alone is named, else the ports (`S1 S4-S6`).
+ */
+void srv_off_late_line(char *out, size_t n, uint16_t what);
 
 #ifdef __cplusplus
 }

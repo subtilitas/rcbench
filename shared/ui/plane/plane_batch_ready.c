@@ -1,0 +1,467 @@
+/**
+ * @file
+ * @brief What a step's run needs: its configuration for servo_run.h, and the
+ *        READY rows that say what is met and what keeps the hold back.  See
+ *        plane_batch_int.h.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include "plane_batch_int.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "servo_ready_int.h"
+#include "srvn_test.h"
+#include "prog_choice.h"
+#include "settings.h"
+
+const char *pb_run_why(plane_run_t run)
+{
+    return (run == PLANE_RUN_TEST && !pb_on_node() && prog_choice_carrier())
+               ? TR(PB_NO_TEST) : NULL;
+}
+
+bool pb_asks_maker(void)
+{
+    const plane_row_t *r = pb_row_now();
+    return plane_ctl_batch()->writes
+           && (r->maker == (uint8_t)PLANE_MAKER_NONE
+               || r->maker == (uint8_t)PLANE_MAKER_OTHER)
+           && !r->ident.known && !servo_ident_named(r->servo);
+}
+
+bool pb_shows_maker(void)
+{
+    return pb_asks_maker() && !pb_node_owes();
+}
+
+servo_run_profile_t pb_profile(uint8_t pulses)
+{
+    servo_run_profile_t f = { 0 };
+    if (!servo_run_profile(pulses, &f)) {
+        (void)servo_run_profile((uint8_t)PLANE_PULSES_STANDARD, &f);
+    }
+    return f;
+}
+
+const char *pb_pulse_why(uint8_t run, uint8_t pulses)
+{
+    const servo_run_profile_t f = pb_profile(pulses);
+    if (run == (uint8_t)PLANE_RUN_TEST && pb_on_node()
+        && pulses != (uint8_t)PLANE_PULSES_STANDARD
+        && pulses < (uint8_t)PLANE_PULSES_COUNT) {
+        return TR(PB_PULSE_TEST_N); /* its channel goes 1000 to 2000us */
+    }
+    return run == (uint8_t)PLANE_RUN_RUDDER_AUTO
+                   && (f.min_us > 1000u || f.max_us < 2000u)
+               ? TR(PB_PULSE_RAUTO) : NULL;
+}
+
+const char *pb_pulse_text(uint8_t pulses, char *buf, size_t n)
+{
+    const servo_run_profile_t f = pb_profile(pulses);
+    (void)snprintf(buf, n, "%u/%u/%uus", (unsigned)f.min_us,
+                   (unsigned)f.center_us, (unsigned)f.max_us);
+    return buf;
+}
+
+/** @brief The axis a position without a direction starts with: the one its
+ *         last move showed, else the last one learned on this plane, else the
+ *         setting's. */
+static uint8_t axis_guess(const plane_t *p, plane_key_t key)
+{
+    if (pb.axis_known[key]) {
+        return pb.axis[key];
+    }
+    uint8_t axis = (uint8_t)settings_get_int(SET_NOD_AXIS);
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        axis = p->pos[k].learned.known ? p->pos[k].learned.axis : axis;
+    }
+    return axis;
+}
+
+/** @brief The family a run asks for: the one a person chose, else read. */
+static uint8_t family_of(const plane_row_t *r)
+{
+    return (r->maker != (uint8_t)PLANE_MAKER_NONE && !r->ident.known)
+               ? (uint8_t)(r->maker - 1u) : SERVO_RUN_FAMILY_READ;
+}
+
+/** @brief RUDDER AUTO's part: the goals, the axis and the first move. */
+static bool cfg_rauto(servo_run_cfg_t *c, const plane_t *p, plane_key_t key)
+{
+    plane_goals_t g;
+    const plane_learned_t *l = &p->pos[key].learned;
+    if (!plane_goals(p, plane_group(key), &g)) {
+        return false;
+    }
+    if (!plane_rauto_targets(p, key, c->goal_deg)) {
+        /* Which end is up is known after the first move alone:
+         * servo_run_answer_move() puts them in their order. */
+        c->goal_deg[0] = (float)g.throw_ddeg[PLANE_THROW_UP] / 10.0f;
+        c->goal_deg[1] = (float)g.throw_ddeg[PLANE_THROW_DOWN] / 10.0f;
+    }
+    uint8_t order[3];
+    servo_ident_order(p->pos[key].servo, order);
+    const plane_row_t *r = &plane_ctl_batch()->row[key];
+    const uint8_t fam = r->ident.known ? r->ident.family
+                        : (r->maker != (uint8_t)PLANE_MAKER_NONE)
+                            ? (uint8_t)(r->maker - 1u) : order[0];
+    /* A Hitec servo has no pulse registers to hold a reserve. */
+    c->reserve_pct = (fam == 0u) ? g.reserve_pct : 0u;
+    c->tol_deg = (float)g.tol_ddeg / 10.0f;
+    c->length_mm = (float)g.length_mm;
+    c->angle = (servo_run_angle_t){
+        .own = true, .src = (uint8_t)SERVO_ANGLE_NODE,
+        .axis = l->known ? l->axis : axis_guess(p, key),
+        .neg = l->known && l->neg,
+    };
+    c->ask_move = true;
+    return true;
+}
+
+/** @brief The configuration of the step's run.  @return false for one it
+ *         cannot be made for: a READY row says why. */
+static bool make_cfg(servo_run_cfg_t *c, bool center)
+{
+    const plane_t *p = plane_ctl_plane();
+    const plane_key_t key = pb.b.key;
+    const plane_row_t *r = pb_row_now();
+    memset(c, 0, sizeof(*c));
+    c->port = (uint8_t)plane_batch_port(&pb.b);
+    c->node = c->node_prep = pb_on_node();
+    memcpy(c->servo_id, p->pos[key].servo, sizeof(c->servo_id));
+    /* The batch's own pulses, never the ones SERVO was left on. */
+    c->profile = pb_profile(plane_ctl_batch()->pulses);
+    if (center) {
+        c->kind = SERVO_RUN_CENTER;
+        return true;
+    }
+    if (pb_asks_maker()) {
+        return false;
+    }
+    if (p->run == (uint8_t)PLANE_RUN_TEST) {
+        c->kind = SERVO_RUN_TEST;
+        c->supply_mv = (uint16_t)(p->pos[key].supply_dv * 100u);
+        c->hv = c->supply_mv > 6000u;
+        if (c->node) {              /* its channel's range: STANDARD alone */
+            memset(&c->profile, 0, sizeof(c->profile));
+            c->node_test = (servo_run_node_test_t){
+                .own = true, .move = (uint8_t)SNT_MOVE_ONE, .sag_mv = 500u };
+        }
+        return true;
+    }
+    /* A search reads no servo: no programmer is asked for. */
+    c->family = plane_ctl_batch()->writes ? family_of(r) : 0u;
+    c->compare = plane_ctl_batch()->writes;
+    if (c->compare && r->ident.known) {
+        c->want = r->ident;
+    }
+    if (p->run == (uint8_t)PLANE_RUN_LIMIT_RUN) {
+        c->kind = SERVO_RUN_LIMIT;
+        c->program = plane_ctl_batch()->writes;
+        return true;
+    }
+    c->kind = SERVO_RUN_RAUTO;
+    return cfg_rauto(c, p, key);
+}
+
+/** @brief The configuration goes; what it stands in for comes back in the
+ *         next frames. */
+void pb_drop_cfg(void)
+{
+    if (pb.set) {
+        servo_run_release();
+        pb.set = false;
+    }
+    ui_hold_reset(&pb.hold);
+}
+
+/** @brief Whether the step has a run, and that run is a CENTER. */
+bool pb_wants(bool *center)
+{
+    const plane_step_t s = pb_step();
+    *center = s == PLANE_STEP_CENTER || s == PLANE_STEP_CENTERING;
+    return *center || s == PLANE_STEP_READY || s == PLANE_STEP_RUNNING;
+}
+
+/** @brief The step's configuration in force; another one's goes first. */
+void pb_cfg_tick(void)
+{
+    bool center = false;
+    const bool want = pb_wants(&center) && pb.on
+                      && (pb_node_why() == NULL || pb_driven());
+    if (pb.set && (!want || pb.set_key != pb.b.key || !servo_run_own()
+                   || (pb.set_kind == (uint8_t)SERVO_RUN_CENTER) != center)) {
+        pb_drop_cfg();
+    }
+    if (pb_driven() && !pb.set && !pb.chain) {
+        pb_run_lost();
+        return;
+    }
+    if (!want || pb.set || servo_run_own()) {
+        return;
+    }
+    servo_run_cfg_t c;
+    pb.set_err = (uint8_t)SERVO_RUN_CFG_OK;
+    if (!make_cfg(&c, center)) {
+        return;
+    }
+    pb.set_err = (uint8_t)servo_run_configure(&c);
+    if (pb.set_err == (uint8_t)SERVO_RUN_CFG_OK) {
+        pb.set = true;
+        pb.ran = false;
+        pb.set_key = pb.b.key;
+        pb.set_kind = (uint8_t)c.kind;
+    }
+}
+
+/* ---------------------------------------------------------- the READY rows */
+
+/** @brief A row more. */
+pb_check_t *pb_check(const char *label, const char *why, bool bad)
+{
+    static pb_check_t past;
+    pb_check_t *r = (pb.rows < PB_ROWS) ? &pb.row[pb.rows++] : &past;
+    memset(r, 0, sizeof(*r));
+    r->label = label;
+    (void)snprintf(r->why, sizeof(r->why), "%s", (why != NULL) ? why : "");
+    r->bad = bad;
+    return r;
+}
+
+/** @brief The goals of the position's group as "20.0° / 12.0°". */
+static void goals_row(void)
+{
+    const plane_t *p = plane_ctl_plane();
+    plane_goals_t g;
+    if (plane_goals(p, plane_group(pb.b.key), &g)) {
+        pb_check_t *r = pb_check(TR(PL_ANGLES_ONE), NULL, false);
+        (void)snprintf(r->value, sizeof(r->value), "%.1f° / %.1f°",
+                       (double)g.throw_ddeg[0] / 10.0,
+                       (double)g.throw_ddeg[1] / 10.0);
+    } else {
+        pb_check_t *r = pb_check(TR(PL_ANGLES_ONE), TR(PB_NO_GOALS), true);
+        (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_NOT_SET));
+    }
+}
+
+/** @brief The card's row: a result that is not on it keeps the next hold
+ *         back. */
+static void card_row(void)
+{
+    const bool busy = pb.owed || pb.saving != (uint8_t)PB_SAVE_NONE;
+    const bool failed = pb.failed != (uint8_t)PLANE_ST_OK;
+    const char *why = !plane_ctl_mounted()
+                          ? (busy || failed ? TR(PB_LOST) : TR(PL_NO_CARD))
+                      : failed && pb.failed != (uint8_t)PLANE_ST_NO_CARD
+                          ? pl_store_text((plane_st_t)pb.failed)
+                      : failed ? TR(PB_NOT_KEPT)
+                               : NULL;
+    pb_check_t *r = pb_check(TR(PB_L_CARD), why != NULL ? why
+                                         : busy ? TR(PB_WRITING) : NULL,
+                          why != NULL || busy);
+    (void)snprintf(r->value, sizeof(r->value), "%s",
+                   !plane_ctl_mounted() ? TR(PB_T_NO_CARD)
+                   : why != NULL        ? TR(PB_T_NOT_SAVED)
+                   : busy               ? TR(PB_T_WRITING)
+                                        : TR(SET_SAVED));
+}
+
+/** @brief What servo_run.h says keeps the start back, and its warnings. */
+static void run_rows(void)
+{
+    servo_run_why_t w[SERVO_RUN_WHY_MAX];
+    const size_t all = servo_run_blocked(w, SERVO_RUN_WHY_MAX);
+    const size_t n = (all < SERVO_RUN_WHY_MAX) ? all : SERVO_RUN_WHY_MAX;
+    for (size_t i = 0u; i < n; ++i) {
+        if (w[i].by_start
+            || (w[i].why == TR(RA_NO_ZERO) && servo_run_zero())) {
+            continue;           /* the run takes its own at PULSE CENTER */
+        }
+        pb_check_t *r = pb_check(w[i].part[0] != '\0' ? w[i].part : "RUN",
+                              w[i].why, !w[i].warn);
+        r->warn = w[i].warn;
+        (void)ready_tag(w[i].why, r->value, sizeof(r->value));
+    }
+}
+
+/** @brief The ports the hold drives: the position's, or every one of the
+ *         row before the first servo. */
+static void port_row(void)
+{
+    pb_check_t *r = pb_check(TR(PL_PORT), NULL, false);
+    size_t at = 0u;
+    unsigned from = 0u;             /* the first of a run of ports, 0 none */
+    for (unsigned port = 1u; port <= pb.b.ports + 1u; ++port) {
+        const plane_key_t key = (port <= pb.b.ports) ? pb.b.at[port - 1u]
+                                                     : PLANE_K_NONE;
+        const bool in = key < PLANE_KEYS
+                        && (pb.b.all ? pb.b.waits[key] : key == pb.b.key);
+        if (in && from == 0u) {
+            from = port;
+        }
+        /* The bench's 4 one by one, a node's 9 as S1-S4 S6. */
+        if (from == 0u || (in && pb_on_node())) {
+            continue;
+        }
+        const unsigned to = pb_on_node() ? port - 1u : port;
+        char a[8], b[8];
+        (void)pl_port_text(plane_ctl_plane(), from, a, sizeof(a));
+        (void)pl_port_text(plane_ctl_plane(), to, b, sizeof(b));
+        const int n = snprintf(r->value + at, sizeof(r->value) - at,
+                               to != from ? "%s%s-%s" : "%s%s",
+                               at > 0u ? " " : "", a, b);
+        at = (n > 0 && (size_t)n < sizeof(r->value) - at) ? at + (size_t)n
+                                                          : at;
+        from = 0u;
+    }
+}
+
+/** @brief The pulses every servo of the batch gets; amber when they are not
+ *         a standard servo's. */
+static void pulse_row(void)
+{
+    static const ui_text_id_t k_name[PLANE_PULSES_COUNT] = {
+        TX_PB_PU_STANDARD, TX_PB_PU_NARROW, TX_PB_PU_WIDE,
+    };
+    const uint8_t pulses = plane_ctl_batch()->pulses;
+    char why[128] = "";
+    if (pulses != (uint8_t)PLANE_PULSES_STANDARD) {
+        (void)snprintf(why, sizeof(why), TR(PB_PULSE_WHY),
+                       ui_tr(k_name[pulses]));
+    }
+    pb_check_t *r = pb_check(TR(PB_L_PULSE), why, false);
+    r->warn = why[0] != '\0';
+    (void)pb_pulse_text(pulses, r->value, sizeof(r->value));
+}
+
+/** @brief RUDDER AUTO: which way the surface goes at PULSE MIN, or that the
+ *         run asks. */
+static void way_row(void)
+{
+    const plane_learned_t *l = pb_way_now();
+    pb_check_t *r = pb_check(TR(PB_L_WAY), NULL, false);
+    if (!l->known) {
+        (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_WAY_ASKS));
+        return;
+    }
+    const servo_run_profile_t f = pb_profile(plane_ctl_batch()->pulses);
+    char buf[16];
+    (void)snprintf(r->value, sizeof(r->value), "%uus: %s", (unsigned)f.min_us,
+                   pb_label(PLANE_C_WAY, l->at_1000us, buf, sizeof(buf)));
+}
+
+/** @brief TEST past 6.0V: the voltage and who takes it. */
+static void voltage_row(void)
+{
+    const unsigned dv = plane_ctl_plane()->pos[pb.b.key].supply_dv;
+    if (pb.run != (uint8_t)PLANE_RUN_TEST || dv <= PB_STD_DV) {
+        return;
+    }
+    char why[128];
+    (void)snprintf(why, sizeof(why), TR(PB_HV_WHY), dv / 10u, dv % 10u);
+    pb_check_t *r = pb_check(TR(RDY_SUPPLY), why, false);
+    r->warn = true;
+    (void)snprintf(r->value, sizeof(r->value), "%u.%uV", dv / 10u, dv % 10u);
+}
+
+/** @brief READY's rows as many as its card has room for, over the maker's
+ *         buttons or over the reason of a row: those that hold nothing back
+ *         and warn of nothing go first, the card's before the last; then, with
+ *         the hold grey by another row, those that only warn. */
+static void rows_fit(void)
+{
+    if (pb.b.step != (uint8_t)PLANE_STEP_READY) {
+        return;
+    }
+    int lines = 0;
+    for (uint8_t i = 0u; i < pb.rows; ++i) {
+        if (pb.row[i].bad || pb.row[i].warn) {
+            const int w = gfx_text_width(UI_FONT_BAND, pb.row[i].why, 1);
+            const int n = (w + PL_RW - 81) / (PL_RW - 80);
+            lines = (n > lines) ? n : lines;
+        }
+    }
+    const int room = pb_check_room(lines);
+    while ((int)pb.rows > room) {
+        int out = -1;
+        for (int i = 0; i < (int)pb.rows; ++i) {
+            if (!pb.row[i].bad && !pb.row[i].warn && !pb.row[i].keep
+                && (out < 0 || pb.row[out].label != TR(PB_L_CARD))) {
+                out = i;
+            }
+        }
+        for (int i = 0; out < 0 && i < (int)pb.rows; ++i) {
+            out = (!pb.row[i].bad && !pb.row[i].keep) ? i : -1;
+        }
+        for (int i = 0; out < 0 && i < (int)pb.rows; ++i) {
+            out = pb.row[i].bad ? -1 : i;
+        }
+        if (out < 0) {
+            return;             /* each of them keeps the hold back */
+        }
+        --pb.rows;
+        memmove(&pb.row[out], &pb.row[out + 1],
+                (size_t)(pb.rows - out) * sizeof(pb.row[0]));
+    }
+}
+
+/** @brief READY's rows for the step now. */
+void pb_rows_tick(void)
+{
+    bool center = false;
+    pb.rows = 0u;
+    if (!pb_wants(&center) || pb_driven()) {
+        return;
+    }
+    port_row();
+    card_row();
+    pulse_row();
+    if (!center && pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
+        goals_row();
+        way_row();
+    }
+    if (!center) {
+        voltage_row();
+    }
+    if (!center && pb_shows_maker()) {
+        pb_check_t *r = pb_check(TR(PB_L_MAKER), TR(PB_MAKER_WHY), true);
+        (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_CHOOSE));
+    }
+    if (!pb_node_rows(center)) {
+        rows_fit();
+        return;
+    }
+    if (pb.set) {
+        run_rows();
+        if (!center && pb.st.angle) {
+            pb_check_t *r = pb_check(TR(RDY_ANGLE), NULL, false);
+            (void)snprintf(r->value, sizeof(r->value), "%.1f°",
+                           (double)pb.st.angle_deg);
+        }
+    } else if (pb.set_err != (uint8_t)SERVO_RUN_CFG_OK) {
+        pb_check_t *r = pb_check("RUN", (pb.set_err == (uint8_t)SERVO_RUN_CFG_ARMED
+                          || pb.set_err == (uint8_t)SERVO_RUN_CFG_BUSY)
+                             ? TR(PB_BUSY) : TR(PB_HELD), true);
+        (void)snprintf(r->value, sizeof(r->value), TR(PB_T_REFUSED),
+                       (unsigned)pb.set_err);
+    }
+    rows_fit();
+}
+
+bool pb_ready(void)
+{
+    if (!pb.set || pb.rows == 0u || pb_driven() || pb_node_accept()
+        || (pb.only && pb_step() == PLANE_STEP_CENTER)) {
+        return false;
+    }
+    for (uint8_t i = 0u; i < pb.rows; ++i) {
+        if (pb.row[i].bad) {
+            return false;
+        }
+    }
+    return true;
+}

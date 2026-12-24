@@ -133,6 +133,10 @@ typedef enum {
     SNT_END_CARD,      /**< the node's card closed or timed out */
     SNT_END_TOUCH,     /**< the ARM refused: a touch lost since START */
     SNT_END_CMD,       /**< the node took no commands: srv_node.h's error */
+    SNT_END_ARM,       /**< the node's ARM not taken: refused, or a SAFE or an
+                            OFF came after it */
+    SNT_END_IOMCU,     /**< the panel's own IOmcu lost during a start */
+    SNT_END_FAULT,     /**< a fault of it during a start */
     SNT_ENDS
 } snt_end_t;
 
@@ -150,6 +154,7 @@ typedef enum {
     SNT_WHY_NO_STEPS,   /**< no step: the steps are off, or 7.4V and 8.4V need HV SERVO */
     SNT_WHY_NO_SET,     /**< the set point is not read yet */
     SNT_WHY_LOG,        /**< LOG's manual log runs: STOP LOG first */
+    SNT_WHY_OFF_LATE,   /**< the node has not taken an OFF (srv_node_off_late()) */
 } snt_why_t;
 
 /** @brief A verdict. */

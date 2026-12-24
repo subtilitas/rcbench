@@ -501,38 +501,43 @@ static inline const char *servo_test_enc_source(const servo_test_cfg_t *c)
 /** @brief Whether a run is idle, running or done. */
 typedef enum {
     SERVO_TEST_IDLE = 0,    /**< never started                          */
-    SERVO_TEST_RUNNING,
+    SERVO_TEST_RUNNING,     /**< phase says at which step */
     SERVO_TEST_DONE,        /**< finished or aborted                    */
 } servo_test_state_t;
 
 /** @brief The phase of a running test. */
 typedef enum {
-    SERVO_TEST_PH_NONE = 0,
-    SERVO_TEST_PH_SET,
-    SERVO_TEST_PH_SETTLE,
-    SERVO_TEST_PH_IDLE,
-    SERVO_TEST_PH_MOVE,
-    SERVO_TEST_PH_HOLD,
+    SERVO_TEST_PH_NONE = 0, /**< no run */
+    SERVO_TEST_PH_SET,      /**< the set point asked, its read-back waited
+                                 for */
+    SERVO_TEST_PH_SETTLE,   /**< the servo at its center, nothing measured */
+    SERVO_TEST_PH_IDLE,     /**< the idle current and its noise */
+    SERVO_TEST_PH_MOVE,     /**< from a step command to its arrival */
+    SERVO_TEST_PH_HOLD,     /**< the holding current at an end */
 } servo_test_phase_t;
 
 /** @brief Why a run was aborted. */
 typedef enum {
-    SERVO_TEST_AB_NONE = 0,
-    SERVO_TEST_AB_STOP,
-    SERVO_TEST_AB_DISARMED,
-    SERVO_TEST_AB_LINK,
-    SERVO_TEST_AB_LEFT,
-    SERVO_TEST_AB_OPERATOR,
-    SERVO_TEST_AB_SETTINGS,
-    SERVO_TEST_AB_TOUCH,
-    SERVO_TEST_AB_SUPPLY_LOST,
-    SERVO_TEST_AB_TRIPPED,
-    SERVO_TEST_AB_SUPPLY_OFF,
-    SERVO_TEST_AB_STALE,
-    SERVO_TEST_AB_NOT_ON,
-    SERVO_TEST_AB_SET_NOT_TAKEN,
-    SERVO_TEST_AB_CAP,
-    SERVO_TEST_AB_STALL,
+    SERVO_TEST_AB_NONE = 0, /**< not aborted */
+    SERVO_TEST_AB_STOP,     /**< STOP */
+    SERVO_TEST_AB_DISARMED, /**< the bench went SAFE */
+    SERVO_TEST_AB_LINK,     /**< the link to the IOmcu lost */
+    SERVO_TEST_AB_LEFT,     /**< the SERVO screen left */
+    SERVO_TEST_AB_OPERATOR, /**< ended by its own control on the screen */
+    SERVO_TEST_AB_SETTINGS, /**< the pulse mapping changed under it */
+    SERVO_TEST_AB_TOUCH,    /**< touch events lost: one may have been STOP
+                                 TEST */
+    SERVO_TEST_AB_SUPPLY_LOST, /**< the supply stopped answering */
+    SERVO_TEST_AB_TRIPPED,     /**< the supply tripped */
+    SERVO_TEST_AB_SUPPLY_OFF,  /**< its output went off without a trip */
+    SERVO_TEST_AB_STALE,       /**< no new supply reading for
+                                    SERVO_TEST_STALE_MS */
+    SERVO_TEST_AB_NOT_ON,      /**< the output did not read on within
+                                    SERVO_TEST_SET_TIMEOUT_MS */
+    SERVO_TEST_AB_SET_NOT_TAKEN, /**< a set point not read back in that time */
+    SERVO_TEST_AB_CAP,           /**< a step above the voltage cap */
+    SERVO_TEST_AB_STALL,        /**< above Stall threshold for
+                                     SERVO_TEST_STALL_ABORT_MS */
     SERVO_TEST_AB_CC,           /**< the supply in constant current      */
     /* A run on the INA3221. */
     SERVO_TEST_AB_WIN_STALE,    /**< no window for SERVO_TEST_WIN_STALE_MS */
@@ -576,14 +581,16 @@ typedef enum {
     /* While the comparison's ask waits on a servo node port. */
     SERVO_TEST_AB_SNODE_SAFE,   /**< SAFE asked of the servo node        */
     SERVO_TEST_AB_SNODE_ERROR,  /**< an error at the servo node          */
+    SERVO_TEST_AB_FAULT,        /**< a fault of the IOmcu on the band    */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 
 /** @brief How a run ended. */
 typedef enum {
-    SERVO_TEST_PASS = 0,
-    SERVO_TEST_FAIL,
-    SERVO_TEST_ABORTED,
+    SERVO_TEST_PASS = 0,        /**< every limit checked was kept */
+    SERVO_TEST_FAIL,            /**< a limit passed */
+    SERVO_TEST_ABORTED,         /**< cut short; the abort reason says by
+                                     what */
     /** @brief Nothing failed, and a counted move showed no movement: the
      *         current cannot tell that servo moving from one standing still. */
     SERVO_TEST_NOT_MEASURABLE,
@@ -592,8 +599,11 @@ typedef enum {
 /** @brief Why a run would not start. */
 typedef enum {
     SERVO_TEST_START_OK = 0,
-    SERVO_TEST_START_NO_STEPS,   /**< no step and no brown-out chosen   */
-    SERVO_TEST_START_ABOVE_CAP,  /**< a step above the voltage cap      */
+    SERVO_TEST_START_NO_STEPS,   /**< no step and no brown-out chosen,
+                                      more than SERVO_TEST_STEPS_MAX, or
+                                      a NULL argument                   */
+    SERVO_TEST_START_ABOVE_CAP,  /**< a step above the voltage cap or
+                                      under the supply's lowest set point */
     SERVO_TEST_START_NO_SUPPLY,  /**< the supply does not answer        */
     SERVO_TEST_START_BAD_ENDS,   /**< the ends are not either side of the
                                       center                            */

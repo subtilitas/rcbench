@@ -197,7 +197,8 @@ static void ra_step(void)
         }
         const servo_rauto_in_t in = {
             .live        = value_live(),
-            .safe        = !bench_arming() && !s.gate.armed,
+            .safe        = !bench_arming() && !s.gate.armed
+                         && nr_safe(),
             .angle_valid = have,
             .angle_deg   = deg,
             .still_ms    = have ? s.ra.still_ms : 0u,
@@ -209,6 +210,8 @@ static void ra_step(void)
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);
+        d.connect = nr_connect(&s.ra.connect_due, d.connect,
+                               servo_rauto_running(&s.ra.run));
         test_tell();
         ra_drive_range();
         if (ra_apply(&d)) {
@@ -349,6 +352,18 @@ static void ra_ended(void)
     if (servo_rauto_restore(&s.ra.run)) {
         servo_rauto_backup(&s.ra.run,
                            lim_seam_backup_kept(s.ra.run.cfg.family));
+    }
+    {
+        const servo_rauto_t *r = &s.ra.run;
+        const servo_limrun_base_run_t e = {
+            .restore = servo_rauto_restore(r),
+            .passed  = r->verdict == SERVO_RAUTO_PASS,
+            .left    = { r->cur[0], r->cur[1] },
+            .sent    = { r->want[0], r->want[1] },
+            .side    = { r->reg_side[0], r->reg_side[1] },
+            .backup  = r->servo.backup,
+        };
+        lim_seam_result(&e);
     }
     if (s.ra.leaving) {
         s.ra.end_due = true;

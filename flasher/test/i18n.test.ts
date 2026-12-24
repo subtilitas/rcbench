@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_KEYS, browserLang, hasKey, nextKey, strings, t } from '../src/i18n.ts';
+import { DE } from '../src/panel_words.ts';
 import { ADV_KEYS, advStrings, tAdv } from '../src/i18n_adv.ts';
 import { BOARDS } from '../src/boards.ts';
 import { INST_KEYS, instStrings, tInst } from '../src/installed_read.ts';
@@ -58,7 +59,7 @@ test('the K518 hint names its BOOT key, the cable and the plug orientation; the 
 test('Done names both roles of the 1.85 node and of the 1.69 node', () => {
   for (const k of ['nx_node-ws185', 'nx_node-ws169'] as const) {
     assert.match(strings(k)[0], /stays bound.*never bound: bind it.*ANGLE NODE.*POWER NODE/s);
-    assert.match(strings(k)[1], /bleibt gebunden.*ANGLE NODE.*POWER NODE/s);
+    assert.match(strings(k)[1], new RegExp(`bleibt gebunden.*${DE.ANODE_ENTRY}.*${DE.PNODE_ENTRY}`, 's'));
   }
 });
 

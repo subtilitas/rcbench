@@ -1159,7 +1159,12 @@ static void servo_rate_show(servo_rate_state_t st, uint16_t hz)
 /** @brief What became of a rate written: the pins run at it, the binding will
  *        not
  * have it -- final until something changes -- or nothing answered. */
-typedef enum { RATE_LANDED, RATE_REFUSED, RATE_NO_ANSWER } rate_result_t;
+typedef enum {
+    RATE_LANDED,    /**< the pins run at it, or no rate was named */
+    RATE_REFUSED,   /**< the binding will not have it: final until something
+                         changes */
+    RATE_NO_ANSWER  /**< nothing answered: asked again */
+} rate_result_t;
 
 /**
  * @brief Write a frame rate to the SERVO page, and record what became of it.
