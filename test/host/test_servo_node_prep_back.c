@@ -170,10 +170,10 @@ TEST_CASE(an_owed_note_never_raises_the_set_point)
 }
 
 /* The run's own end knows its last step, for TEST too; a value a person set
- * after it stands. */
+ * after it stands, set while the outputs go off or later. */
 TEST_CASE(the_runs_own_end_puts_back_its_own_step)
 {
-    for (int person = 0; person < 2; ++person) {
+    for (int person = 0; person < 3; ++person) {
         up(0u, 4u, 40u);
         far.set_mv = 8400u;
         CHECK_EQ(begin(3u, SNP_FOR_SLOT, 5000u), SNP_OK);
@@ -181,10 +181,12 @@ TEST_CASE(the_runs_own_end_puts_back_its_own_step)
         far.set_mv = 6000u;             /* a step of TEST */
         run_for(200u);
         end(SNP_OK);
-        for (int i = 0; i < 200 && pr.st != SNP_B_READ; ++i) {
-            run_for(FRAME);
+        if (person != 1) {
+            for (int i = 0; i < 200 && pr.st != SNP_B_READ; ++i) {
+                run_for(FRAME);
+            }
+            CHECK_EQ(pr.st, SNP_B_READ);
         }
-        CHECK_EQ(pr.st, SNP_B_READ);
         far.set_mv = person != 0 ? 5000u : far.set_mv;
         CHECK(to_idle());
         CHECK_EQ(far.set_mv, person != 0 ? 5000u : 8400u);
@@ -325,38 +327,85 @@ TEST_CASE(a_source_not_read_is_waited_for)
     CHECK_EQ(far.flash_n, 0u);
 }
 
-/* A port that was OFF: the node put it on PASS-THROUGH by itself while the
- * link was gone, or does so late. */
+/* A port that was OFF ends OFF: the node put it on PASS-THROUGH by itself
+ * while the link was gone, or does so 1300ms after the OFF; or a person chose
+ * it after freeing the pin, which the notice names. */
 TEST_CASE(a_port_that_was_off_ends_off)
 {
-    for (int late = 0; late < 2; ++late) {
+    for (int how = 0; how < 3; ++how) {
         up(0u, 0u, 40u);
         far.src[2] = RCNODE_SSRC_OFF;
         CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
         CHECK(to_ready());
-        end(SNP_OK);
-        for (int i = 0; i < 2000 && pr.st != SNP_B_SOURCE; ++i) {
-            run_for(FRAME);
-        }
-        CHECK_EQ(pr.st, SNP_B_SOURCE);
-        if (late != 0) {
-            for (int i = 0; i < 100 && far.src[2] != RCNODE_SSRC_OFF; ++i) {
+        if (how == 2) {
+            far.up = far.rail = false;
+            far.ports = 0u;
+            far.n = 0u;
+            end(SNP_LINK);
+            run_for(200u);
+            CHECK_EQ(nio_prog_pin(0u, 0u), 0);
+            far.src[2] = RCNODE_SSRC_PASS;
+            far.up = true;
+            run_for(100u);
+        } else {
+            end(SNP_OK);
+            for (int i = 0; i < 2000 && pr.st != SNP_B_SOURCE; ++i) {
                 run_for(FRAME);
             }
-            run_for(400u);
-            far.src[2] = RCNODE_SSRC_PASS;
-        } else {
+            CHECK_EQ(pr.st, SNP_B_SOURCE);
+        }
+        if (how == 0) {
             far.up = false;
             far.n = 0u;
             run_for(300u);
             CHECK_EQ(far.src[2], RCNODE_SSRC_PASS);
             far.up = true;
             run_for(100u);
+        } else if (how == 1) {
+            for (int i = 0; i < 100 && far.src[2] != RCNODE_SSRC_OFF; ++i) {
+                run_for(FRAME);
+            }
+            const uint32_t from = nio_now;
+            while (nio_now - from < 1300u) {
+                run_for(FRAME);
+            }
+            CHECK_EQ(pr.st, SNP_B_SOURCE);          /* it still stands */
+            far.src[2] = RCNODE_SSRC_PASS;
         }
         CHECK(to_idle());
         CHECK_EQ(far.src[2], RCNODE_SSRC_OFF);
         CHECK_EQ(far.flash_n, 0u);
-        CHECK(as_before());
+        CHECK_EQ(snp_take_say(&pr), how == 1 ? SNP_SAY_BACK
+                                             : SNP_SAY_MV_LEFT);
+        CHECK(pr.say_off);
+        CHECK_EQ(pr.say_k, 3u);
+        CHECK(how == 2 || as_before());
+    }
+}
+
+/* A person leaves the port while the panel tries it once more: nothing of it
+ * comes back. */
+TEST_CASE(a_port_left_while_it_goes_back_stays_left)
+{
+    for (uint32_t at = 0u; at < 1200u; at += 100u) {
+        up(0u, 4u, 60u);
+        lost_at_ready(3u, SNP_FOR_PORT);
+        far.up = true;
+        run_for(20u);
+        CHECK(snp_working(&pr));
+        CHECK(snp_owed(&pr));               /* it is said all the while */
+        CHECK(!snp_returns(&pr));
+        run_for(at);
+        if (!snp_owed(&pr)) {
+            continue;                       /* it was back before */
+        }
+        snp_leave(&pr);
+        CHECK(!snp_owed(&pr));
+        CHECK(to_idle());
+        run_for(6000u);
+        CHECK(!snp_working(&pr));
+        CHECK_EQ(far.flash_n, 0u);
+        CHECK_EQ(far.mvs, 1u);              /* the run's own */
     }
 }
 
@@ -408,6 +457,7 @@ int main(void)
     RUN(a_write_that_never_arrived_is_no_refusal);
     RUN(a_source_not_read_is_waited_for);
     RUN(a_port_that_was_off_ends_off);
+    RUN(a_port_left_while_it_goes_back_stays_left);
     RUN(a_note_given_back_is_not_given_back_twice);
     return test_summary("servo_node_prep_back");
 }

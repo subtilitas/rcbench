@@ -361,6 +361,118 @@ TEST_CASE(a_port_of_this_node_asks_again_or_is_left)
     bn_down();
 }
 
+/* The panel tries a port of this node every 5s and the node refuses: the page
+ * reads the same in every frame, with nothing in LEAVE's place, until it is
+ * given up. */
+TEST_CASE(an_owed_port_reads_the_same_in_every_frame)
+{
+    uint8_t note[SNP_NOTE_MAX];
+    snp_note_t o;
+    bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+    memset(&o, 0, sizeof(o));
+    o.k = 4u;
+    o.src = RCNODE_SSRC_OFF;
+    (void)snprintf(o.addr, sizeof(o.addr), "%s", BN_ADDR);
+    np.flash_n = snp_note_put(&o, note);
+    np.deaf_src = true;
+    np.accepted = false;
+    servo_run_node_store(np_keep, NULL, note, np.flash_n);
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    np.accepted = true;
+    bn_ms(200u);
+    unsigned frames = 0u;
+    for (; frames < 3000u && servo_run_node_owed() != NULL; ++frames) {
+        if (!bn_shows(PLANE_C_LEAVE_PORT, 0) || bn_shows(PLANE_C_ONLY, 0)
+            || pb_ready() || !owed_row()) {
+            T_FAIL("frame %u: LEAVE %d, ONLY %d, ready %d, said %d", frames,
+                   bn_shows(PLANE_C_LEAVE_PORT, 0),
+                   bn_shows(PLANE_C_ONLY, 0), pb_ready(), owed_row());
+            break;
+        }
+        bn_ms(20u);
+    }
+    CHECK(frames > 500u);               /* 3 tries, 5s apart */
+    CHECK(servo_run_node_owed() == NULL);
+    bn_ms(100u);
+    CHECK(bn_shows(PLANE_C_ONLY, 0));
+    bn_down();
+}
+
+/* The screen is left in a run and opened again: the port still goes back, the
+ * hold is grey and says so, and nothing that starts a servo is offered. */
+TEST_CASE(the_hold_is_grey_while_the_port_goes_back)
+{
+    bn_up(2u, 140u, RCNODE_SSRC_BENCH);
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bn_ready());
+    CHECK(bn_shows(PLANE_C_ONLY, 0));
+    bn_hold();
+    bn_ms(3000u);
+    CHECK(pb_driven());
+    scr->leave();
+    scr->enter();
+    bn_tap(PLANE_C_BATCH, 0);
+    bn_ms(100u);
+    bn_tap(PLANE_C_START, 0);
+    unsigned said = 0u;
+    for (int i = 0; i < 2000 && servo_run_node_returns() != NULL; ++i) {
+        bn_ms(20u);
+        if (servo_run_node_returns() == NULL
+            || pl_v.page != (uint8_t)PLANE_PAGE_BATCH) {
+            continue;
+        }
+        bool row = false;
+        for (unsigned r = 0u; r < pb.rows; ++r) {
+            row = row || (pb.row[r].bad
+                          && strstr(pb.row[r].why, "BUSY: S1") != NULL);
+        }
+        said += row ? 1u : 0u;
+        CHECK(!pb_ready());
+        CHECK(!bn_shows(PLANE_C_ONLY, 0));
+        CHECK(!bn_shows(PLANE_C_LEAVE_PORT, 0));
+    }
+    CHECK(said > 5u);
+    CHECK(bn_ready());
+    bn_down();
+}
+
+/* A servo nobody knows the maker of, and a port that waits: LEAVE stands
+ * instead of the makers, whose tap would name one. */
+TEST_CASE(leave_that_port_stands_instead_of_the_makers)
+{
+    uint8_t note[SNP_NOTE_MAX];
+    snp_note_t o;
+    bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+    bn_open();
+    CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                             "ACME-00001", NULL), PLANE_OK);
+    bn_start(PLANE_RUN_LIMIT_RUN, true);
+    CHECK(bn_go());                             /* CENTER */
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    bn_ms(8000u);
+    CHECK(bn_shows(PLANE_C_MAKER, PLANE_MAKER_KST));
+    memset(&o, 0, sizeof(o));
+    o.k = 4u;
+    (void)snprintf(o.addr, sizeof(o.addr), "A0:B1:C2:7F:3A:22 P");
+    np.flash_n = snp_note_put(&o, note);
+    servo_run_node_store(np_keep, NULL, note, np.flash_n);
+    bn_ms(200u);
+    const uint8_t maker = pb_row_now()->maker;
+    for (int m = 1; m <= 4; ++m) {
+        CHECK(!bn_shows(PLANE_C_MAKER, m));
+    }
+    CHECK(owed_row());
+    bn_tap(PLANE_C_LEAVE_PORT, 0);
+    CHECK_EQ(pb_row_now()->maker, maker);
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK(servo_run_node_owed() == NULL);
+    CHECK(bn_shows(PLANE_C_MAKER, PLANE_MAKER_KST));
+    CHECK(!pb_ready());
+    bn_down();
+}
+
 /* A note that does not read: said in a row of its own beside whatever else the
  * node asks for, and no run before a person has seen it. */
 TEST_CASE(a_note_that_does_not_read_is_seen_first)
@@ -519,6 +631,9 @@ int main(void)
     RUN(use_this_node_without_a_batch_saves_the_plane);
     RUN(use_this_node_waits_for_the_batchs_file);
     RUN(a_port_of_this_node_asks_again_or_is_left);
+    RUN(an_owed_port_reads_the_same_in_every_frame);
+    RUN(the_hold_is_grey_while_the_port_goes_back);
+    RUN(leave_that_port_stands_instead_of_the_makers);
     RUN(a_note_that_does_not_read_is_seen_first);
     RUN(ready_names_the_voltage_of_the_run);
     RUN(a_port_of_another_node_waits_or_is_left);

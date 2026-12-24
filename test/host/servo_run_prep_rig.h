@@ -23,6 +23,7 @@ static struct {
     bool       accepted;       /**< this link's card was held */
     uint32_t   trips;          /**< counted */
     bool       deaf_on;        /**< takes no ON */
+    bool       deaf_src;       /**< takes no source */
     bool       iomcu_gone;     /**< the node has lost its IOmcu */
     bool       restarted;      /**< it started anew: every source BENCH */
     unsigned   ons;            /**< ONs taken */
@@ -63,7 +64,7 @@ static inline void np_wrote(const rcnode_ctl_t *w)
         np.mv = w->mv;
         break;
     case RCNODE_OP_SRV_SOURCE:
-        for (unsigned c = 0u; c < 9u; ++c) {
+        for (unsigned c = 0u; c < 9u && !np.deaf_src; ++c) {
             /* OFF and PASS-THROUGH take the pin: a bound one is BUSY. */
             if ((w->src_mask & (1u << c)) != 0u
                 && (w->src == RCNODE_SSRC_BENCH || nio_owners(c + 1u) == 0u)) {

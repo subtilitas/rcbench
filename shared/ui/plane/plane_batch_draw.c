@@ -387,7 +387,7 @@ static void draw_center(gfx_canvas_t *c)
 static void draw_ready(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
-    const bool maker = pb_asks_maker();
+    const bool maker = pb_shows_maker();
     draw_head(c, maker ? TR(PB_WHICH_MAKER)
                  : with_node() ? TR(PB_CLIP) : TR(PB_FREE), UI_ACCENT);
     pb_line(c, CX, PL_Y + 92, CW, p->pos[pb.b.key].servo, UI_FONT_BODY,

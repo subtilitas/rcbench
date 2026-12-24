@@ -371,7 +371,7 @@ snp_why_t snp_plan(const snp_in_t *in, unsigned k, snp_for_t what,
 static void go(snp_t *p, snp_st_t st, uint32_t now_ms)
 {
     p->st = (uint8_t)st;
-    p->st_ms = now_ms;
+    p->st_ms = p->other_ms = now_ms;
     p->asked = false;
 }
 
@@ -468,12 +468,16 @@ static void forget(snp_t *p, uint32_t now_ms)
     p->owed = false;
     p->bad = false;
     p->pause = false;
+    p->drop = false;
     p->tries = 0u;
 }
 
 /** @brief The way back is over. */
 static void back_done(snp_t *p, const snp_in_t *in, snp_say_t say)
 {
+    if (say == SNP_SAY_NONE && p->say_off) {
+        say = SNP_SAY_BACK;
+    }
     if (say != SNP_SAY_NONE) {
         p->say = (uint8_t)say;
         p->say_k = p->note.k;
@@ -609,6 +613,7 @@ static void step_power(snp_t *p, const snp_in_t *in)
         late = SNP_NO_VOLT;
         if (!ok && !p->asked) {
             p->io.ask(p->io.ctx, SRVN_REQ_SETMV, 0u, mv, 0u);
+            p->last_mv = mv;
         }
     } else if (p->st == (uint8_t)SNP_RAIL) {
         const uint16_t is = v->f.rail_mv;
@@ -774,8 +779,7 @@ static void step_source(snp_t *p, const snp_in_t *in)
     }
     if (o->src == SNP_SRC_NONE || (src == o->src && !was_off)
         || (src != RCNODE_SSRC_BENCH && !was_off)
-        || (src == o->src && past(p, in, SNP_RULE_MS)
-            && in->now_ms - p->other_ms >= SNP_RULE_MS)) {
+        || (src == o->src && in->now_ms - p->other_ms >= SNP_RULE_MS)) {
         go(p, SNP_B_VOLT, in->now_ms);
         return;
     }
@@ -785,6 +789,7 @@ static void step_source(snp_t *p, const snp_in_t *in)
     if (!p->asked) {
         p->asked = true;
         p->st_ms = in->now_ms;
+        p->say_off = p->say_off || src == RCNODE_SSRC_PASS;
         p->io.ask(p->io.ctx, SRVN_REQ_SOURCE, o->src,
                   (uint16_t)(1u << (o->k - 1u)), 0u);
     } else if (past(p, in, SNP_VIEW_MS)) {
@@ -861,6 +866,8 @@ snp_why_t snp_begin(snp_t *p, const snp_in_t *in, unsigned k,
     p->owed = false;
     p->proven = false;
     p->kept = false;
+    p->say_off = false;
+    p->last_mv = p->note.mv_was;
     p->trips = in->v->trips;
     go(p, SNP_OFF, in->now_ms);
     if (!reads_off(in->v)) {
@@ -881,8 +888,9 @@ void snp_end(snp_t *p, const snp_in_t *in, snp_why_t why)
 
 void snp_step(snp_t *p, const snp_in_t *in)
 {
-    if (p->st <= (uint8_t)SNP_END && in->v->pw_fresh) {
-        p->last_mv = in->v->pw.set_mv;
+    if (p->what == (uint8_t)SNP_FOR_SLOT && p->st < (uint8_t)SNP_END
+        && in->v->pw_fresh) {
+        p->last_mv = in->v->pw.set_mv;  /* TEST's step; frozen by the end */
     }
     if (p->st == (uint8_t)SNP_IDLE) {
         if (p->stale && in->now_ms - p->clean_ms >= SNP_AGAIN_MS) {
@@ -914,6 +922,11 @@ void snp_step(snp_t *p, const snp_in_t *in)
     }
     if (p->st == (uint8_t)SNP_END) {
         step_end(p, in);
+        return;
+    }
+    if (p->drop && !p->posted) {
+        forget(p, in->now_ms);
+        go(p, SNP_IDLE, in->now_ms);
         return;
     }
     if (!may_back(p, in)) {
@@ -980,12 +993,21 @@ bool snp_working(const snp_t *p)
 
 bool snp_owed(const snp_t *p)
 {
-    return p->st == (uint8_t)SNP_IDLE && p->note.k != 0u;
+    return p->note.k != 0u && !p->drop
+           && (p->st == (uint8_t)SNP_IDLE
+               || (p->owed && p->st > (uint8_t)SNP_END));
+}
+
+bool snp_returns(const snp_t *p)
+{
+    return p->st >= (uint8_t)SNP_END && !snp_owed(p);
 }
 
 void snp_leave(snp_t *p)
 {
-    if (snp_owed(p) || (p->bad && p->st == (uint8_t)SNP_IDLE)) {
+    if (snp_owed(p) && p->st != (uint8_t)SNP_IDLE) {
+        p->drop = true;             /* once the write on its way has ended */
+    } else if (snp_owed(p) || (p->bad && p->st == (uint8_t)SNP_IDLE)) {
         forget(p, p->st_ms);
     }
 }

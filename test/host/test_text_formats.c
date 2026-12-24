@@ -100,6 +100,7 @@ static const format_args_t k_args[] = {
     { TX_PB_T_GOES_ON,        { "8", "40", ", ", "S9" } },
     { TX_SNP_S_MV_LEFT,       { "9", "8", "40", "8", "40" } },
     { TX_SNP_S_MV_DOWN,       { "9", "8", "40", "8", "40" } },
+    { TX_SNP_S_OFF,           { "9" } },
     { TX_SNP_W_BUSY,          { "9" } },
     /* The balance step line (mbal_guide.c): step 1 to 5, a key's label
      * of 10 cells (STREIFEN B, TRIAL 240°), a trial mass up to 20.00g, a

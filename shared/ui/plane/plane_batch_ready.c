@@ -32,6 +32,11 @@ bool pb_asks_maker(void)
            && !r->ident.known && !servo_ident_named(r->servo);
 }
 
+bool pb_shows_maker(void)
+{
+    return pb_asks_maker() && !pb_node_owes();
+}
+
 servo_run_profile_t pb_profile(uint8_t pulses)
 {
     servo_run_profile_t f = { 0 };
@@ -365,7 +370,8 @@ static void voltage_row(void)
 
 /** @brief READY's rows as many as its card has room for, over the maker's
  *         buttons or over the reason of a row: those that hold nothing back
- *         and warn of nothing go first, the card's before the last. */
+ *         and warn of nothing go first, the card's before the last; then, with
+ *         the hold grey by another row, those that only warn. */
 static void rows_fit(void)
 {
     if (pb.b.step != (uint8_t)PLANE_STEP_READY) {
@@ -388,8 +394,14 @@ static void rows_fit(void)
                 out = i;
             }
         }
+        for (int i = 0; out < 0 && i < (int)pb.rows; ++i) {
+            out = (!pb.row[i].bad && !pb.row[i].keep) ? i : -1;
+        }
+        for (int i = 0; out < 0 && i < (int)pb.rows; ++i) {
+            out = pb.row[i].bad ? -1 : i;
+        }
         if (out < 0) {
-            return;             /* each of them has something to say */
+            return;             /* each of them keeps the hold back */
         }
         --pb.rows;
         memmove(&pb.row[out], &pb.row[out + 1],
@@ -415,7 +427,7 @@ void pb_rows_tick(void)
     if (!center) {
         voltage_row();
     }
-    if (!center && pb_asks_maker()) {
+    if (!center && pb_shows_maker()) {
         pb_check_t *r = pb_check(TR(PB_L_MAKER), TR(PB_MAKER_WHY), true);
         (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_CHOOSE));
     }

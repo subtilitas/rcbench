@@ -247,17 +247,29 @@ static const char *say_line(const char *fmt, unsigned k, uint16_t a,
 
 const char *servo_run_node_say(void)
 {
-    const snp_t *p = prep();
-    switch (snp_take_say(prep())) {
-    case SNP_SAY_BACK:    return TR(SNP_S_BACK);
+    snp_t *p = prep();
+    const snp_say_t what = snp_take_say(p);
+    const char *line = NULL;
+    switch (what) {
+    case SNP_SAY_BACK:    line = TR(SNP_S_BACK); break;
     case SNP_SAY_CHANGED: return TR(SNP_S_CHANGED);
     case SNP_SAY_STUCK:   return TR(SNP_S_STUCK);
-    case SNP_SAY_MV_LEFT: return say_line(TR(SNP_S_MV_LEFT), p->say_k,
-                                          p->say_is, p->say_was);
-    case SNP_SAY_MV_DOWN: return say_line(TR(SNP_S_MV_DOWN), p->say_k,
-                                          p->say_is, p->say_was);
+    case SNP_SAY_MV_LEFT: line = say_line(TR(SNP_S_MV_LEFT), p->say_k,
+                                          p->say_is, p->say_was); break;
+    case SNP_SAY_MV_DOWN: line = say_line(TR(SNP_S_MV_DOWN), p->say_k,
+                                          p->say_is, p->say_was); break;
     default:              return NULL;
     }
+    if (p->say_off) {               /* it stood at PASS-THROUGH */
+        if (what == SNP_SAY_BACK) {
+            snprintf(sn.say, sizeof(sn.say), "%s", line);
+        }
+        const size_t at = strlen(sn.say);
+        snprintf(&sn.say[at], sizeof(sn.say) - at, TR(SNP_S_OFF),
+                 (unsigned)p->say_k);
+        line = sn.say;
+    }
+    return line;
 }
 
 bool servo_run_node_card(void)
@@ -328,14 +340,23 @@ bool srn_working(void)
     return snp_working(prep());
 }
 
+/** @brief The line of a port on its way back. */
+static const char *busy_line(const snp_t *p)
+{
+    snprintf(sn.busy, sizeof(sn.busy), TR(SNP_W_BUSY), (unsigned)p->note.k);
+    return sn.busy;
+}
+
 const char *srn_busy_why(void)
 {
     const snp_t *p = prep();
-    if (svs_run_cfg() != NULL || !snp_working(p)) {
-        return NULL;
-    }
-    snprintf(sn.busy, sizeof(sn.busy), TR(SNP_W_BUSY), (unsigned)p->note.k);
-    return sn.busy;
+    return (svs_run_cfg() != NULL || !snp_working(p)) ? NULL : busy_line(p);
+}
+
+const char *servo_run_node_returns(void)
+{
+    const snp_t *p = prep();
+    return snp_returns(p) ? busy_line(p) : NULL;
 }
 
 bool srn_proven(void)

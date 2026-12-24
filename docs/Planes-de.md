@@ -297,12 +297,15 @@ Was vorher stand, liegt vor der ersten Änderung mit einer Prüfsumme im Flash d
 Panels. Das Panel gibt es nur zurück, solange das Modul SAFE ist, Schiene und alle
 Ports aus sind und kein anderer Lauf und kein Programmer das Modul benutzt.
 
-- Das Ende des Laufs selbst stellt den Sollwert der Spannung zurück. Ein Port, der
-  später zurückgeht, erhöht ihn nie: Der Sollwert bleibt oder sinkt, und ein
-  Hinweis nennt beide Werte.
+- Das Ende des Laufs selbst stellt den Sollwert der Spannung vom letzten Schritt des
+  Laufs aus zurück. Wird das nicht innerhalb von 3s übernommen oder geht der Port
+  erst später zurück, nach einem STOP, einem Fehler, einer verlorenen Verbindung
+  oder einem Neustart, dann steigt der Sollwert nicht mehr: Er bleibt oder sinkt,
+  und ein Hinweis nennt beide Werte.
 - Ein Port, den jemand inzwischen geändert oder woanders gebunden hat, bleibt so,
   und ein Hinweis sagt es.
-- Ein Port, dessen QUELLE AUS war, endet bei AUS. Einer, der mit freiem Pin auf
+- Ein Port, dessen QUELLE AUS war, endet bei AUS, auch wenn jemand seitdem
+  PASS-THROUGH gewählt hat; der Hinweis sagt dann QUELLE AUS. Einer, der mit freiem Pin auf
   BENCH stand, kann auf PASS-THROUGH enden: Das stellt das Modul nach einer
   verlorenen Verbindung oder einem STOP selbst ein.
 - Lehnt das Modul die Rückgabe 3-mal im Abstand von 5s ab, bleibt der Port, wie er
@@ -311,7 +314,8 @@ Ports aus sind und kein anderer Lauf und kein Programmer das Modul benutzt.
 - Ein Eintrag, der nicht lesbar ist, wird nie zurückgegeben. Die Seite sagt es,
   und vor PORT SO LASSEN startet kein Lauf. Sieh vorher bei AUSGÄNGE nach.
 
-Solange ein Port zurückgeht, lehnt SERVO eigene Läufe am Modul mit BESCHÄFTIGT ab.
+Solange ein Port zurückgeht, ist das Halten auf dieser Seite grau mit dem Grund
+BESCHÄFTIGT, und SERVO lehnt eigene Läufe am Modul mit demselben Wort ab.
 
 Nichts startet, mit dem Grund auf der Seite:
 
