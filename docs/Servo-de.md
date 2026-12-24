@@ -3317,6 +3317,12 @@ SAFE angefragt, kein Fehler. Ein ARM, das nicht zum Modul geht, weil nach START
 ein SAFE oder AUS kam oder eines aussteht, beendet den Lauf ebenso mit `ARM DES
 MODULS NICHT ANGENOMMEN`.
 
+Vom Halten, bis Schiene und Ports eingeschaltet sind, beendet eine verlorene
+Verbindung des Panels zu seinem eigenen IOmcu oder ein neuer Fehler im Band den Lauf,
+alle Ausgänge aus: `VERBINDUNG ZUM IOMCU DES PANELS VERLOREN` oder `FEHLER DES
+IOMCU AM PANEL`. Was vor dem Halten schon so war, beendet nichts: der Test startet auch an
+einem Panel ohne sein IOmcu.
+
 Das obere Ende ist die Mitte plus TEST RANGE des halben Wegs des Kanals
 (80%: Befehl 900 von 1000, 1900us auf einem Kanal von 1000us bis 2000us).
 Eine Bewegung wird aus den Fenstermitteln bewertet, wie der Einzeltest

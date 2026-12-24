@@ -879,6 +879,7 @@ static void quiet_follow(void)
 void svs_run_service(void)
 {
     svs_run_watch();            /* before the set-up asks an ON */
+    svs_watch_tab();
     prep_follow();
     if (!taken.own) {
         return;

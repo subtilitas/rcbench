@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Safety: START on SERVO NODE > TEST ends when the panel's link to its IOmcu is lost or a fault shows on
+  the band before the node's rail and ports are on. They came on after it. The reason names
+  the link or the fault.
 - PLANE: a batch of LIMIT RUN, SEARCH ONLY, marks a servo that binds within 30us of PULSE CENTER with
   reason 321 and what to check. The row showed the center as its end, with no word that the current
   rises beside it.

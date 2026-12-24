@@ -3120,6 +3120,11 @@ since the START hold refuses it, no card opens, and the run ends with
 not asked, since a SAFE or an OFF came after START or one is owed, ends the
 run the same way with `THE NODE'S ARM WAS NOT TAKEN`.
 
+From the hold until the rail and the ports are on, the panel's link to its own
+IOmcu lost or a new fault on the band ends the run with every output off:
+`LINK TO THE PANEL'S IOMCU LOST` or `FAULT OF THE PANEL'S IOMCU`. What stood
+before the hold ends nothing: the test starts on a panel without its IOmcu.
+
 The high end is the center plus TEST RANGE of the channel's half travel
 (80%: command 900 of 1000, 1900us on a channel of 1000us to 2000us). A
 move is judged from the window means as the single test judges a
