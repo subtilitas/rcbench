@@ -6018,7 +6018,7 @@ UI_TEXT(PBW_W_MOVE_AXIS, 32,
 UI_TEXT(PBW_W_MOVE_WAY, 32,
     "The surface went the other way",
     "Das Ruder ging andersherum")
-UI_TEXT(PBW_W_MOVE_TURNED, 32,
+UI_TEXT(PBW_W_NO_LINE, 32,
     "The hinge line was not taken",
     "Scharnierlinie nicht übernommen")
 UI_TEXT(PBW_W_NO_MOVE, 32,
@@ -6108,10 +6108,10 @@ UI_TEXT(PBC_WRONG, 84,
 UI_TEXT(PBC_NOPROG, 84,
     "SEARCH ONLY and TEST work with it.",
     "NUR SUCHEN und der Test gehen damit.")
-UI_TEXT(PBW_W_STEEP, 32,
+UI_TEXT(PBW_W_HINGE_STEEP, 32,
     "The surface is too steep",
     "Das Ruder steht zu steil")
-UI_TEXT(PBW_W_ASKEW, 32,
+UI_TEXT(PBW_W_NODE_ASKEW, 32,
     "The angle node sits askew",
     "Das Winkelmodul sitzt schief")
 UI_TEXT(PBC_STEEP, 84,

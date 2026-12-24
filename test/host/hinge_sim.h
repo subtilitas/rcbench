@@ -10,7 +10,6 @@
 
 #include <math.h>
 #include <stdint.h>
-#include <stdlib.h>
 
 #include "hinge.h"
 
@@ -36,12 +35,31 @@ static inline void hinge_sim_g(float up_deg, float chord_deg, float turned_deg,
     g[2] = cosf(up_deg * r) * cosf(chord_deg * r);
 }
 
-/** @brief Noise of a normal distribution, 1 rms, from rand().  @return it */
+/** @brief The state of the noise's xorshift generator, never 0. */
+static uint32_t hinge_noise_state = 1u;
+
+/** @brief The noise from its start again.  @param seed its start, not 0 */
+static inline void hinge_noise_seed(uint32_t seed)
+{
+    hinge_noise_state = seed;
+}
+
+/** @brief The next number, evenly spread.  @return over 0, under 1 */
+static inline float hinge_noise_even(void)
+{
+    uint32_t x = hinge_noise_state;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    hinge_noise_state = x;
+    return ((float)(x >> 9) + 0.5f) / 8388608.0f;
+}
+
+/** @brief Noise of a normal distribution, 1 rms.  @return it */
 static inline float hinge_noise(void)
 {
-    const float u = ((float)rand() + 1.0f) / ((float)RAND_MAX + 2.0f);
-    const float v = (float)rand() / (float)RAND_MAX;
-    return sqrtf(-2.0f * logf(u)) * cosf(6.2831853f * v);
+    const float far = sqrtf(-2.0f * logf(hinge_noise_even()));
+    return far * cosf(6.2831853f * hinge_noise_even());
 }
 
 /**

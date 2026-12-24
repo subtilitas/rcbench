@@ -141,7 +141,7 @@ float run_probe_first_move(void)
 void run_probe_line_again(bool own)
 {
     s.ra.lined = false;
-    ((servo_run_cfg_t *)(uintptr_t)svs_run_cfg())->angle.own = own;
+    ((servo_run_cfg_t *)svs_run_cfg())->angle.own = own;
 }
 
 bool run_probe_limit_idle(void)

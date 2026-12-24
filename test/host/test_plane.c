@@ -950,7 +950,7 @@ TEST_CASE(the_axis_of_a_first_move_is_the_hinges)
  * One at 45° is never taken for a straight one. */
 TEST_CASE(noise_makes_no_askew_node)
 {
-    srand(7);
+    hinge_noise_seed(7u);
     unsigned taken = 0u, small = 0u;
     for (int n = 0; n < 60000; ++n) {
         const float up = (float)(n % 6) * 11.6f;
@@ -980,7 +980,7 @@ TEST_CASE(noise_makes_no_askew_node)
  * whatever the node's way round, its noise and its 0.01° steps say. */
 TEST_CASE(a_throw_about_the_line_is_the_surfaces)
 {
-    srand(3);
+    hinge_noise_seed(3u);
     unsigned taken = 0u, off2 = 0u;
     float worst = 0.0f;
     for (int n = 0; n < 40000; ++n) {

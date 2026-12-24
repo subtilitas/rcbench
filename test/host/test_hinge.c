@@ -502,7 +502,7 @@ TEST_CASE(a_turn_shows_its_hinge)
  * hinge_line_miss() says. */
 TEST_CASE(the_error_told_for_a_line_holds)
 {
-    srand(11);
+    hinge_noise_seed(11u);
     for (int up = 0; up <= 60; up += 15) {
         for (int chord = -20; chord <= 20; chord += 20) {
             float g[3], k[3];

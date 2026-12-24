@@ -202,12 +202,12 @@ TEST_CASE(the_line_is_taken_once_a_run)
  * surface goes up, or not.  The servo turns the angle up with the pulse. */
 static void known(bool neg)
 {
-    plane_learned_t *l = (plane_learned_t *)(uintptr_t)
-        &plane_ctl_plane()->pos[PLANE_K_AILERON_L1].learned;
-    l->known = true;
-    l->axis = 0u;
-    l->neg = neg;
-    l->at_1000us = neg ? PLANE_THROW_UP : PLANE_THROW_DOWN;
+    const plane_learned_t l = {
+        .known = true, .axis = 0u, .neg = neg,
+        .at_1000us = neg ? PLANE_THROW_UP : PLANE_THROW_DOWN,
+    };
+    CHECK_EQ(plane_set_learned(plane_ctl_edit(), PLANE_K_AILERON_L1, &l),
+             PLANE_OK);
     pb_drop_cfg();
     bp_ms(300u);
 }
@@ -372,7 +372,7 @@ TEST_CASE(a_node_off_the_line_reads_the_true_throw)
     static const float k_up[] = { 0.0f, 30.0f, 45.0f, 55.0f };
     static const float k_off[] = { 3.0f, 5.0f, 10.0f, 15.0f, 25.0f, 26.0f };
     unsigned passed = 0u;
-    srand(5);
+    hinge_noise_seed(5u);
     for (size_t u = 0u; u < sizeof(k_up) / sizeof(k_up[0]); ++u) {
         for (size_t o = 0u; o < sizeof(k_off) / sizeof(k_off[0]); ++o) {
             const float off = o % 2u == 0u ? k_off[o] : -k_off[o];

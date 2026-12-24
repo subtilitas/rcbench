@@ -667,7 +667,7 @@ static void ports_as_drawn(plane_key_t key, bool plugged)
             pb.b.at[port - 1u] = (plane_key_t)k;
         }
     }
-    if (plugged && p->pos[key].port == PLANE_PORT_NONE) {
+    if (plugged && key < PLANE_KEYS && p->pos[key].port == PLANE_PORT_NONE) {
         pb.b.at[0] = key;
     }
 }
