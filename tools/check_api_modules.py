@@ -9,13 +9,16 @@ and the tables of modules.  This tool keeps what can be read from the code
 out of the hand-written text:
 
 - the modules are the folders that hold the C sources Doxygen reads:
-  `shared/<name>`, `protocols/<name>`, `firmware/<name>`,
+  `shared/<name>`, a folder with sources of its own in one of those
+  (`shared/ui/plane`), `protocols/<name>`, `firmware/<name>`,
   `firmware/panel/components/<name>` and `testbench/touch-injector/core`.
   A module with no `@dir` block fails, and so does a block for a folder that
   is not a module or has no `@brief`;
-- the lines "Uses:", "Used by:" and "Documentation:" at the end of each
-  block come from the `#include "x.h"` lines of the module's files and from
-  its README.md; the tables of mainpage.dox and the groups at the end of
+- the lines "Entry points:", "Uses:", "Used by:" and "Documentation:" at the
+  end of each block come from the `#include "x.h"` lines of the module's
+  files and from its README.md.  The entry points are the file with `main()`
+  or `app_main()` and the headers other modules include, the one with the
+  most modules first; the tables of mainpage.dox and the groups at the end of
   each layer's file (the "Topics" of the reference, which its search
   lists) come from the blocks' briefs;
 - the three layers of the picture on the main page hold: a file in
@@ -68,8 +71,11 @@ MAY_INCLUDE = {"protocols": {"protocols"},
                "shared": {"shared", "protocols"}}
 
 _BLOCK_RE = re.compile(r"/\*\*\s*\n\s*\*\s*@dir\s+(\S+)\s*\n(.*?)\*/", re.S)
-_GENERATED_RE = re.compile(r"^ \* (Uses|Used by|Documentation): ")
+_GENERATED_RE = re.compile(r"^ \* (Entry points|Uses|Used by|Documentation): ")
 _INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
+_MAIN_RE = re.compile(r"^(?:void app_main|int main)\([^;{]*\)\s*\{", re.M)
+# Entry points a page names; the rest are in the module's list of files.
+ENTRY_MAX = 8
 _GROUPS_RE = re.compile(
     r"(/\* BEGIN GROUPS[^\n]*\*/\n).*?(/\* END GROUPS \*/)", re.S)
 _MARK_RE = re.compile(r"( \* <!-- BEGIN MODULES -->\n).*?"
@@ -88,6 +94,8 @@ def module_of(rel: str) -> str | None:
     parts = rel.split("/")
     if parts[:3] == ["firmware", "panel", "components"] and len(parts) > 4:
         return "/".join(parts[:4])
+    if parts[0] == "shared" and len(parts) > 3 and parts[2] != "include":
+        return "/".join(parts[:3])
     if parts[0] in ("shared", "protocols", "firmware") and len(parts) > 2:
         return "/".join(parts[:2])
     if parts[:3] == ["testbench", "touch-injector", "core"]:
@@ -110,7 +118,7 @@ def layer_of(module: str) -> str:
 
 
 def sources(root: pathlib.Path) -> dict[str, list[str]]:
-    """Group the files Doxygen reads by module.
+    """Group the files Doxygen reads by module, the *.def tables with them.
 
     Args:
         root: The repository root.
@@ -120,7 +128,8 @@ def sources(root: pathlib.Path) -> dict[str, list[str]]:
     """
     settings = doc_check.read_doxyfile(root / "Doxyfile")
     found: dict[str, list[str]] = collections.defaultdict(list)
-    for rel in doc_check.source_files(root, settings):
+    tables = doc_check.git_lines(root, "ls-files", "--", "shared/*.def")
+    for rel in doc_check.source_files(root, settings) + tables:
         module = module_of(rel)
         if module is not None:
             found[module].append(rel)
@@ -142,7 +151,7 @@ def dependencies(root: pathlib.Path, files: dict[str, list[str]]
     owners: dict[str, set[str]] = collections.defaultdict(set)
     for module, names in files.items():
         for rel in names:
-            if rel.endswith(".h"):
+            if rel.endswith((".h", ".def")):
                 owners[rel.rsplit("/", 1)[-1]].add(module)
     uses: dict[str, set[str]] = {m: set() for m in files}
     problems = []
@@ -159,6 +168,40 @@ def dependencies(root: pathlib.Path, files: dict[str, list[str]]
                     continue
                 uses[module].update(found)
     return uses, problems
+
+
+def entry_points(root: pathlib.Path, files: dict[str, list[str]]
+                 ) -> dict[str, list[str]]:
+    """Find the files a reader of a module starts at.
+
+    Args:
+        root: The repository root.
+        files: The module's files, from sources().
+
+    Returns:
+        For each module the files that define `main()` or `app_main()`, then
+        the headers other modules include, by the number of those modules
+        and then by path.  An include of a name that two modules own counts
+        for neither.
+    """
+    owners: dict[str, list[str]] = collections.defaultdict(list)
+    home = {rel: module for module, names in files.items() for rel in names}
+    for rel in home:
+        if rel.endswith((".h", ".def")):
+            owners[rel.rsplit("/", 1)[-1]].append(rel)
+    users: dict[str, set[str]] = collections.defaultdict(set)
+    starts: dict[str, list[str]] = {module: [] for module in files}
+    for rel in sorted(home):
+        text = (root / rel).read_text(encoding="utf-8", errors="replace")
+        if rel.endswith(".c") and _MAIN_RE.search(text):
+            starts[home[rel]].append(rel)
+        for inc in _INCLUDE_RE.findall(text):
+            found = owners.get(inc.rsplit("/", 1)[-1], [])
+            if len(found) == 1 and home[found[0]] != home[rel]:
+                users[found[0]].add(home[rel])
+    for header in sorted(users, key=lambda h: (-len(users[h]), h)):
+        starts[home[header]].append(header)
+    return starts
 
 
 def layer_problems(uses: dict[str, set[str]]) -> list[str]:
@@ -223,13 +266,14 @@ def brief_of(body: str) -> str:
 
 def generated_lines(module: str, uses: dict[str, set[str]],
                     used_by: dict[str, set[str]],
-                    root: pathlib.Path) -> list[str]:
+                    starts: list[str], root: pathlib.Path) -> list[str]:
     """Write the generated lines of a block.
 
     Args:
         module: The module's folder.
         uses: The modules each module uses.
         used_by: The modules that use each module.
+        starts: The module's entry points, from entry_points().
         root: The repository root.
 
     Returns:
@@ -240,8 +284,16 @@ def generated_lines(module: str, uses: dict[str, set[str]],
             return "no other module of this reference."
         return ", ".join(f"\\ref {n}" for n in sorted(names)) + "."
 
-    lines = [f" * Uses: {refs(uses.get(module, set()))}", " *",
-             f" * Used by: {refs(used_by.get(module, set()))}"]
+    lines = []
+    if starts:
+        names = [f'\\ref {rel} "{rel.rsplit("/", 1)[-1]}"'
+                 for rel in starts[:ENTRY_MAX]]
+        more = len(starts) - ENTRY_MAX
+        tail = f" and {more} more headers" if more > 1 else (
+            " and 1 more header" if more == 1 else "")
+        lines += [f" * Entry points: {', '.join(names)}{tail}.", " *"]
+    lines += [f" * Uses: {refs(uses.get(module, set()))}", " *",
+              f" * Used by: {refs(used_by.get(module, set()))}"]
     if (root / module / "README.md").is_file():
         lines += [" *", f" * Documentation: [README]({REPO_URL}/{module}/"
                   "README.md)"]
@@ -328,6 +380,7 @@ def render(root: pathlib.Path
     files = sources(root)
     uses, problems = dependencies(root, files)
     problems += layer_problems(uses)
+    starts = entry_points(root, files)
     used_by: dict[str, set[str]] = collections.defaultdict(set)
     for module, names in uses.items():
         for name in names:
@@ -354,7 +407,8 @@ def render(root: pathlib.Path
             module = match.group(1)
             if module not in files or layer_of(module) != layer:
                 return match.group(0)
-            extra = generated_lines(module, uses, used_by, root)
+            extra = generated_lines(module, uses, used_by,
+                                    starts[module], root)
             cut = match.start(2) - match.start(0)
             return (match.group(0)[:cut]
                     + rewrite_block(match.group(2), extra) + "*/")

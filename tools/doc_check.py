@@ -370,7 +370,10 @@ def run_doxygen(doxygen: str, root: pathlib.Path,
     out.mkdir(parents=True, exist_ok=True)
     log = out / "warnings.log"
     config = (root / "Doxyfile").read_text(encoding="utf-8")
+    # The filter writes @brief into trailing comments for the published
+    # tables.  It changes no warning and starts a process for each file.
     config += f'\nOUTPUT_DIRECTORY = "{out}"\nWARN_LOGFILE = "{log}"\n'
+    config += "INPUT_FILTER =\n"
     subprocess.run([doxygen, "-"], cwd=root, input=config, text=True,
                    check=True)
     return log.read_text(encoding="utf-8", errors="replace")

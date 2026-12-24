@@ -1,0 +1,34 @@
+/* The C reference on a narrow window (Doxyfile, HTML_EXTRA_STYLESHEET).  Up to
+ * 767px the tree beside the page is hidden: the menu, the search and the
+ * main page's tables lead to every module.  Doxygen's script writes the
+ * page's margin and width into the elements, hence !important.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+@media (max-width: 767px) {
+    #side-nav,
+    #page-nav {
+        display: none !important;
+    }
+
+    #container,
+    #doc-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    div.contents table.markdownTable,
+    div.contents table.markdownTable td {
+        overflow-wrap: anywhere;
+    }
+
+    div.contents table.markdownTable td:first-child {
+        min-width: 9em;
+    }
+
+    div.contents table.memberdecls,
+    div.contents div.fragment {
+        display: block;
+        overflow-x: auto;
+    }
+}
