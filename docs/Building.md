@@ -104,6 +104,56 @@ only. Everything else that touches hardware is under `firmware/`.
 `tools/check_protocols.py` holds each module to that
 ([CONTRIBUTING](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#where-code-goes)).
 
+### Layers
+
+Every module of `shared/`, `protocols/`, `firmware/` and the web pages stands
+on a level. It includes headers of lower levels only, never of its own or a
+higher one, and only of the modules its line in `tools/layers.txt` names. The
+levels `web` are the pages' TypeScript, which includes no C module.
+`tools/check_layers.py --check` reads every include and fails with the file, the
+line, the rule and what to do; it also fails on a cycle, on a private header
+(`*_int.h`) used outside its module, and on a name in the list that no include
+needs. What two modules of one level both need moves to a level below them, or
+the caller passes it in. The CMake files are not read: a source compiled or an
+include path passed on there is not checked.
+
+This table is written from the list with `tools/check_layers.py --update`:
+
+<!-- layers:start -->
+| Level | Holds | Modules |
+| --- | --- | --- |
+| code 12 | The images: one firmware each | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
+| code 11 | Parts of the firmware that build on other parts of it | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
+| code 10 | Drivers and glue on an SDK (software development kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
+| code 9 | Pins of the panel's board; the touch injector's rules | `firmware/panel/components/board` · `testbench/touch-injector/core` |
+| code 8 | The rules every node shares | `shared/ncore` |
+| code 7 | The small screens | `shared/dial` |
+| code 6 | The panel's screens; the LA's files | `shared/ui` · `shared/la_sr` |
+| code 5 | Services on the bench's model | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
+| code 4 | Outputs, updates and a plane's set-up | `shared/fwupdate` · `shared/outputs` · `shared/plane` |
+| code 3 | The bench's model, sensors, safety and card files | `shared/artwork` · `shared/bench` · `shared/can` · `shared/files` · `shared/safety` · `shared/sense` |
+| code 2 | The link, logs, receiver buses and servo procedures | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` |
+| code 1 | Modules that use no other | `shared/clock` · `shared/esc` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
+| code 0 | One wire format or library each | `protocols/*` · `third_party/*` |
+| web 4 | Build and size tools | `configurator/tools` · `flasher/tools` · `inlay/tools` · `viewer/tools` |
+| web 3 | The pages | `configurator/src` · `flasher/src` · `inlay/src` · `viewer/src` |
+| web 2 | Part drawings | `configurator/drawings` |
+| web 1 | Rules without a page | `configurator/core` · `viewer/src/reader` |
+| web 0 | Shared types and generated tables | `configurator` · `viewer/src/gen` |
+<!-- layers:end -->
+
+### A new C file
+
+A new C file of a module is one entry in the module's `CMakeLists.txt`, in a
+subfolder with the subfolder's name (`plane/plane_art.c`). The panel, the IOmcu,
+the nodes and the host suite build from that list.
+`tools/module_sources.py` reads it for the coverage, the renderers
+and the source checks. `tools/module_sources.py --check` fails on a C file no list
+names and on a name without a file. A file the renderers must not compile is an
+entry with its reason in `EXCLUDED` of `tools/ui_sources.py`; a table without a
+function is one in `DATA_ONLY` of `tools/coverage.py`. A test is an entry of its
+own in `test/host/CMakeLists.txt`.
+
 ### Two directories, three builds
 
 Each module under `shared/` and `protocols/` carries a `CMakeLists.txt`
@@ -646,7 +696,9 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/inlay_step_check.py` | reads a STEP file of the inlay creator with Open CASCADE (the `cadquery-ocp` package) and checks one valid closed solid, its face count and its volume; `--designs inlay/test/ocp-designs.txt` exports and checks each design of the file |
 | `tools/gen_web_blob.py` | generates `shared/webaccess/wa_web_blob.c` from the files under `shared/webaccess/web/`; `--check` fails if the committed file differs, `--sizes` prints the bytes of each file as served |
 | `tools/check_comment_only.py` | proves that a change between two commits touches comments and docstrings only, by comparing the C token streams and the Python syntax trees: `tools/check_comment_only.py BASE [HEAD]` |
-| `tools/ui_sources.py` | the list of C sources that `render_ui.py` and `frame_cost.py` compile; data only |
+| `tools/ui_sources.py` | the C sources that `render_ui.py` and `frame_cost.py` compile: `shared/ui` and the modules the screens use whole from their `CMakeLists.txt`, less `EXCLUDED`, and single files of the other modules; data only |
+| `tools/module_sources.py` | reads the C files of each module under `shared/` and `protocols/` from its CMake files, for `coverage.py`, `ui_sources.py`, `check_holds.py` and `stack_check.py`; `--check` fails on a C file at any depth that no CMake file of its module names, on a name without a file, on a file named twice in one list and on two C files of one name ([A new C file](#a-new-c-file)) |
+| `tools/check_layers.py`, `tools/layers.txt` | holds the includes between the modules of `shared/`, `protocols/`, `firmware/`, the touch injector and the web pages to the list of levels in `layers.txt`; `--check` fails on an upward or sideways include, a cycle, a use the list does not name or no include needs, a private header outside its module and a stale table; `--update` writes the tables of `docs/Building*.md` ([Layers](#layers)) |
 | `tools/install_arm_toolchain.sh` | installs the Ubuntu packages of the IOmcu build, keeping the `.deb` files in a directory a CI cache saves: `cache-keys` or `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | reads the stock of every part in `hardware/docs/Parts.md` from JLCPCB's and Digi-Key's interfaces; `--check N` exits 1 on a failing part for a build of N boards |
 | `tools/ci_gate.py` | waits for the CI run on a commit and fails unless one passed; run by `release.yml` and by a manual run of `docs.yml` before anything is published |

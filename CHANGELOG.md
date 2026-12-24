@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of
+  `tools/layers.txt` in CI, and `docs/Building.md` shows them. A new C file is one entry in its module's
+  `CMakeLists.txt`: the coverage, the renderers and the source checks read the list from there
+  (`tools/module_sources.py`). `tools/stack_check.py` and `tools/check_literals.py` read the
+  subfolders of `shared/ui`; the stack check left out PLANE's screen table.
 - German: the servo node's ARM card, its ACCEPT card, SETUP > WIRELESS and the docs write the
   states SAFE and ARMED and no longer scharf: `ALLE AUSGÄNGE ARMED`, `SCHALTET NICHTS AUF ARMED`,
   ARM Modul, SAFE Modul. A latched STOP is `STOP GESETZT` and is reset with `STOP LÖSEN` everywhere;

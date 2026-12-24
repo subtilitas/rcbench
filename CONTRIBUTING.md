@@ -138,14 +138,18 @@ A change fails if:
 
 - coverage drops below 94% overall, or any single file below 85%;
 - a C file under `shared/`, or under `protocols/` outside a module's
-  `rp2350/` folder, is in neither `TRACKED` nor `DATA_ONLY` in
-  `tools/coverage.py`, is not compiled into the host suite, or is linked by
-  no test, or the coverage figure in `README.md` or `README-de.md` is more
+  `rp2350/` folder, is in no `CMakeLists.txt` of its module
+  (`tools/module_sources.py --check`), is not compiled into the host suite, or
+  is linked by no test, or the coverage figure in `README.md` or `README-de.md` is more
   than 1 percentage point from the measurement;
 - a module under `protocols/` breaks a rule of
   [Where code goes](#where-code-goes): `tools/check_protocols.py` names the
   file and the include, the header that does not compile as C11 or C++17,
   or the part that is missing;
+- a module includes a header of its own or a higher level, or one its line in
+  `tools/layers.txt` does not name: `tools/check_layers.py --check` names the
+  file, the line and what to do
+  ([Layers](docs/Building.md#layers));
 - a screen's render changes and the committed images in `docs/img/` were not
   regenerated with `tools/render_ui.py`. Review the new images before
   committing them;
@@ -372,6 +376,9 @@ under `shared/safety` or `shared/outputs` is added or changed.
   the stores and the screens.
 - `firmware/` is hardware access and wiring. A rule in a firmware file belongs
   in `shared/` or in a protocol core, with a test.
+- A module includes modules of lower levels only
+  ([Layers](docs/Building.md#layers)). A new C file is one entry in its
+  module's `CMakeLists.txt` ([A new C file](docs/Building.md#a-new-c-file)).
 
 ## The active output
 
