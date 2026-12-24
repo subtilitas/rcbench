@@ -305,6 +305,27 @@ TEST_CASE(ports_on_their_own_supply_hold_by_the_page_only)
     CHECK_EQ(supply_own_ports_own(&o, true), SUPPLY_HOLD_LET_GO);
 }
 
+TEST_CASE(a_session_on_the_ports_own_supply_is_none_of_this_output)
+{
+    /* The programmer's session runs from the ports' own supply while an ESC
+     * session has the page: SERVO left takes no output over, and one that
+     * reads off is nobody's. */
+    fresh();
+    (void)supply_own_ports_own(&o, true);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_KST, true);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
+    (void)supply_own_reported(&o, true);
+    supply_own_left(&o, SUPPLY_BY_SERVO);
+    CHECK_EQ(o.owner, SUPPLY_BY_NONE);
+    CHECK(!o.off_owed);
+    on_by(SUPPLY_BY_STICK);
+    (void)supply_own_ports_own(&o, true);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_HITEC, true);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
+    (void)supply_own_reported(&o, false);
+    CHECK_EQ(o.owner, SUPPLY_BY_NONE);
+}
+
 TEST_CASE(an_off_owed_is_taken_back_by_its_screen_only)
 {
     on_by(SUPPLY_BY_SERVO);
@@ -817,6 +838,7 @@ int main(void)
     RUN(a_port_that_takes_the_supply_drops_an_on_not_collected);
     RUN(two_holders_at_once_hold_until_the_last_lets_go);
     RUN(ports_on_their_own_supply_hold_by_the_page_only);
+    RUN(a_session_on_the_ports_own_supply_is_none_of_this_output);
     RUN(an_off_owed_is_taken_back_by_its_screen_only);
     RUN(a_stops_off_owed_is_nobodys_to_take_back);
     RUN(an_off_owed_goes_in_the_gap_of_a_power_cycle_once);
