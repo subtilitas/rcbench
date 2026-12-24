@@ -779,14 +779,6 @@ void servo_screen_set_imu_settle(uint32_t ms);
 void servo_screen_set_node_axis(uint8_t axis, bool neg);
 
 /**
- * @brief The angle node's angle about both of its axes, before NODE SIGN: a
- *        run's first move shows the change about each (servo_ask.h).
- * @param valid The node's reading is one to use.
- * @param deg   About X and Y, °; read only when @p valid.
- */
-void servo_screen_set_node_axes(bool valid, const float deg[2]);
-
-/**
  * @brief Whether the stop servo_screen_cancel_arm() reports next is one a
  *        person pressed: a run's result then says STOPPED, else ABORTED.
  *        Told before each of those calls; without it no person did.

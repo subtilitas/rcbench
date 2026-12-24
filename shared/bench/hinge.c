@@ -108,3 +108,96 @@ bool hinge_frame(const float (*s)[3], size_t n, const acc_cal_t *cal,
     hinge_from_g(m, out);
     return true;
 }
+
+bool hinge_gravity(float ang_x, float ang_y, float g[3])
+{
+    const float r = 3.14159265f / 180.0f;
+    const float sx = sinf(ang_x * r), cx = cosf(ang_x * r);
+    const float sy = sinf(ang_y * r), cy = cosf(ang_y * r);
+    /* gy / gz = tan X and -gx / gz = tan Y, times cos X cos Y; gz has the
+     * sign both cosines have. */
+    const float v[3] = { -sy * cx, sx * cy, cx * cy };
+    const float n = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (!(n > 0.0f) || !(fabsf(v[2]) >= 0.05f * n)) {
+        return false;
+    }
+    const float k = (cy < 0.0f) ? -1.0f / n : 1.0f / n;
+    for (int i = 0; i < 3; ++i) {
+        g[i] = v[i] * k;
+    }
+    return true;
+}
+
+/** @brief Degrees a radian. */
+#define DEG (180.0f / 3.14159265f)
+
+/**
+ * @brief Gravity across a line in the board's plane, in that plane.
+ * @param g       Gravity, g.
+ * @param off_deg The line from X, °.
+ * @return it, g.
+ */
+static float across(const float g[3], float off_deg)
+{
+    return g[1] * cosf(off_deg / DEG) - g[0] * sinf(off_deg / DEG);
+}
+
+/**
+ * @brief The error of a mean's direction at 95%.
+ * @param n How many readings.
+ * @return it squared, g².
+ */
+static float noise2(unsigned n)
+{
+    const float e = 2.0f * HINGE_NOISE_G;
+    return e * e / (float)(n > 0u ? n : 1u);
+}
+
+void hinge_line(const float from[3], unsigned from_n, const float to[3],
+                unsigned to_n, hinge_line_t *out)
+{
+    const float dx = to[0] - from[0], dy = to[1] - from[1];
+    const float n = sqrtf(dx * dx + dy * dy);
+    *out = (hinge_line_t){ 0 };
+    if (!(n >= HINGE_LINE_MIN_G)) {
+        return;
+    }
+    float off = atan2f(dx, -dy) * DEG;      /* across the change */
+    if (off < -45.0f) {
+        off += 180.0f;
+    } else if (off >= 135.0f) {
+        off -= 180.0f;
+    }
+    const float ux = cosf(off / DEG), uy = sinf(off / DEG);
+    const float along = fabsf(ux * (from[0] + to[0]) + uy * (from[1] + to[1]))
+                        / 2.0f;
+    const float at = atan2f(across(from, off), from[2]) * DEG;
+    const float then = atan2f(across(to, off), to[2]) * DEG;
+    out->known = true;
+    out->off_deg = off;
+    out->err_deg = atanf(sqrtf(noise2(from_n) + noise2(to_n)) / n) * DEG;
+    out->up_deg = asinf(along < 1.0f ? along : 1.0f) * DEG;
+    out->turn_deg = hinge_wrap_deg(then - at);
+    out->chord_deg = at > 90.0f ? at - 180.0f : at < -90.0f ? at + 180.0f : at;
+}
+
+bool hinge_about(const float g[3], float off_deg, float *deg)
+{
+    const float a = across(g, off_deg);
+    if (!(a * a + g[2] * g[2] >= HINGE_LINE_Q_MIN_G * HINGE_LINE_Q_MIN_G)) {
+        return false;
+    }
+    *deg = atan2f(a, g[2]) * DEG;
+    return true;
+}
+
+float hinge_line_miss(const hinge_line_t *h, float throw_deg)
+{
+    const float t = fabsf(throw_deg), err = h->err_deg / DEG;
+    const float at = cosf(h->chord_deg / DEG);
+    const float out = fabsf(cosf((h->chord_deg + t) / DEG) - at);
+    const float back = fabsf(cosf((h->chord_deg - t) / DEG) - at);
+    const float up = h->up_deg < 80.0f ? h->up_deg : 80.0f;
+    return tanf(up / DEG) * (out > back ? out : back) * err * DEG
+           + t * (1.0f - cosf(err));
+}

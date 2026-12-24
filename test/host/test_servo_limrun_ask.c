@@ -45,11 +45,12 @@ TEST_CASE(the_first_move_waits_and_the_run_goes_on_as_without)
         if (k == 1) {
             CHECK(run_to(SERVO_LIMRUN_PH_ASK_MOVE, RUN_MS));
             const servo_move_seen_t *m = &g.run.ask.seen;
-            CHECK(m->taken && m->axes);
+            CHECK(m->taken && m->grav[1].state == SERVO_GRAV_OK);
             CHECK_EQ(m->to_us, 1600u);
             CHECK_EQ(g.cmd, 1600u);
             CHECK_NEAR(m->deg, 9.0f, 0.5f);
-            CHECK_NEAR(m->raw_deg[1], 0.5f * m->deg, 0.01f);
+            CHECK_NEAR(m->grav[0].g[1], 0.0f, 0.01f);
+            CHECK_NEAR(m->grav[1].g[1], sinf(m->deg * 0.01745329f), 0.01f);
             idle_for(SERVO_ASK_MS - 100u);
             CHECK_EQ(g.connects, 0u);
             CHECK(!servo_limrun_answer(&g.run, SERVO_ASK_SERVO, true, g.now));

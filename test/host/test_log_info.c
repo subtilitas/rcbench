@@ -165,7 +165,7 @@ TEST_CASE(the_longest_cell_fits_and_a_byte_less_takes_none)
     CHECK_EQ(strlen(out.dut), 23u);
     CHECK_EQ(strlen(out.note), 23u);
     CHECK_EQ(strlen(out.id), 23u);
-    CHECK_EQ(LOG_INFO_MAX, 195u);
+    CHECK_EQ(LOG_INFO_MAX, 208u);
 
     char small[LOG_INFO_MAX - 1u];
     CHECK_EQ(log_info_format(&in, small, sizeof(small)), 0u);
@@ -207,10 +207,10 @@ TEST_CASE(a_23_character_dut_name_and_run_note_reach_the_cell_whole)
     log_info_set_clock(NULL);
 }
 
-/* The labelled servo's id: the last key, 23 characters whole, from both
+/* The labelled servo's id: after the older keys, 23 characters whole, from both
  * run_info calls; a reader that knows the 7 keys of firmware 0.23.17 and
  * skips any other reads the rest of the cell as before. */
-TEST_CASE(the_servo_id_is_the_last_key_and_an_old_reader_skips_it)
+TEST_CASE(the_servo_id_is_a_late_key_and_an_old_reader_skips_it)
 {
     log_info_t in;
     memset(&in, 0, sizeof(in));
@@ -256,6 +256,29 @@ TEST_CASE(the_servo_id_is_the_last_key_and_an_old_reader_skips_it)
     CHECK_STR_EQ(cell, "dut=MG90S&fw=" RCBENCH_VERSION_STRING);
     run_info_servo(cell, sizeof(cell), NULL, NULL, NULL, "");
     CHECK(strstr(cell, "id=") == NULL);
+}
+
+/* The hinge line a run reads its angle about comes into its cell late: the date
+ * of the start and every other value stay, and an old reader skips the key. */
+TEST_CASE(the_hinge_line_comes_into_the_cell_of_a_run)
+{
+    settings_init();
+    utc();
+    g_now = NOV_24_1031;
+    log_info_set_clock(fixed_clock);
+    char cell[LOG_INFO_MAX];
+    run_info_servo(cell, sizeof(cell), "DIGITAL", "INA3221", "NODE X+",
+                   "KST-00001");
+    g_now = NOV_24_1031 + 600;
+    run_info_line(cell, sizeof(cell), "NODE Y+", "-12.3");
+    log_info_t out;
+    CHECK(log_info_parse(cell, &out));
+    CHECK_STR_EQ(out.date, "2026-11-24T10:31");
+    CHECK_STR_EQ(out.angle, "NODE Y+");
+    CHECK_STR_EQ(out.line, "-12.3");
+    CHECK_STR_EQ(out.id, "KST-00001");
+    CHECK(strstr(cell, "&id=KST-00001&line=-12.3") != NULL);
+    log_info_set_clock(NULL);
 }
 
 TEST_CASE(the_clock_unset_leaves_the_date_out)
@@ -522,7 +545,8 @@ int main(void)
     RUN(amp_equals_semicolon_and_quote_are_written_as_underscores);
     RUN(the_longest_cell_fits_and_a_byte_less_takes_none);
     RUN(a_23_character_dut_name_and_run_note_reach_the_cell_whole);
-    RUN(the_servo_id_is_the_last_key_and_an_old_reader_skips_it);
+    RUN(the_servo_id_is_a_late_key_and_an_old_reader_skips_it);
+    RUN(the_hinge_line_comes_into_the_cell_of_a_run);
     RUN(the_clock_unset_leaves_the_date_out);
     RUN(the_parser_skips_what_it_does_not_know);
     RUN(a_file_is_read_by_its_info_column_on_the_first_data_row);

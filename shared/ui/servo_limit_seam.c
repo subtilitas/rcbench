@@ -43,6 +43,8 @@ static servo_ident_t s_ident;
 static servo_limrun_base_t s_base;
 /** @brief The run's first read, with what s_base gave it; ok false before. */
 static servo_limrun_servo_t s_first;
+/** @brief What the last run left in the servo. */
+static servo_run_held_t s_held;
 
 uint8_t lim_family_now(void)
 {
@@ -83,6 +85,7 @@ void lim_seam_fresh(void)
 void lim_seam_begin(uint8_t fam)
 {
     memset(&s_first, 0, sizeof(s_first));
+    memset(&s_held, 0, sizeof(s_held));
     if (hitec(fam)) {
         hitec_panel_run_begin();
     } else {
@@ -273,9 +276,32 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
 
 void lim_seam_result(const servo_limrun_base_run_t *e)
 {
-    if (s_first.ok) {
-        servo_limrun_base_end(&s_base, &s_first, e);
+    if (!s_first.ok) {
+        return;
     }
+    servo_limrun_base_end(&s_base, &s_first, e);
+    s_held.on = s_base.on && (e->restore || s_first.base[0] != 0u);
+    s_held.family = s_base.family;
+    for (unsigned k = 0u; k < 2u; ++k) {
+        s_held.was[k] = s_base.value[k];
+        s_held.now[k] = e->left[k];
+    }
+    snprintf(s_held.backup, sizeof(s_held.backup), "%s", s_base.backup);
+}
+
+void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],
+                     const uint16_t now[3])
+{
+    h->pulses = changed;
+    h->pulse_was[0] = was[SERVO_LIMRUN_P_LOWER] / 10u;
+    h->pulse_was[1] = was[SERVO_LIMRUN_P_UPPER] / 10u;
+    h->pulse_now[0] = now[SERVO_LIMRUN_P_LOWER] / 10u;
+    h->pulse_now[1] = now[SERVO_LIMRUN_P_UPPER] / 10u;
+}
+
+void lim_seam_held(servo_run_held_t *out)
+{
+    *out = s_held;
 }
 
 const char *lim_seam_backup(uint8_t fam)

@@ -325,6 +325,14 @@ void servo_screen_encoder(const servo_test_enc_t *e)
     if (!s.link_up) {
         e = &none;
     }
+    servo_test_enc_t about;
+    if (enc_src() == SERVO_ANGLE_NODE) {
+        servo_line_reading(&s.nod_line, e);
+        if (s.nod_line.on) {
+            servo_line_enc(&s.nod_line, e, &about);
+            e = &about;
+        }
+    }
     s.enc_valid     = e->valid;
     s.enc_no_magnet = !e->valid && e->no_magnet;
     if (e->valid) {
@@ -828,15 +836,6 @@ void servo_screen_set_node_axis(uint8_t axis, bool neg)
 {
     s.nod_axis = axis;
     s.nod_neg  = neg;
-}
-
-void servo_screen_set_node_axes(bool valid, const float deg[2])
-{
-    s.nod_axes = valid && deg != NULL;
-    if (s.nod_axes) {
-        s.nod_deg[0] = deg[0];
-        s.nod_deg[1] = deg[1];
-    }
 }
 
 void servo_screen_set_node_zero(uint32_t gen)

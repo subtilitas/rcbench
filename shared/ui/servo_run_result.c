@@ -145,6 +145,7 @@ servo_run_code_t svs_code_rauto(servo_rauto_why_t why,
         [SERVO_RAUTO_WHY_RESERVE]   = SERVO_RUN_C_RESERVE,
         [SERVO_RAUTO_WHY_NO_VOLTAGE] = SERVO_RUN_C_RAIL_LOW,
         [SERVO_RAUTO_WHY_CENTER]    = SERVO_RUN_C_AT_CENTER,
+        [SERVO_RAUTO_WHY_ROOM]      = SERVO_RUN_C_ROOM,
     };
     if (why == SERVO_RAUTO_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -480,6 +481,16 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         }
         if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
             lim_seam_ident(&o->ident);
+            lim_seam_held(&o->held);
+            const servo_rauto_t *a = &s.ra.run;
+            const servo_limrun_t *l = &s.lim;
+            if (o->held.on && kind == SERVO_RUN_RAUTO) {
+                svs_held_pulses(&o->held, a->pulses_landed,
+                                a->servo.pulse_dus, a->pulse_now);
+            } else if (o->held.on) {
+                svs_held_pulses(&o->held, l->pulses_landed,
+                                l->servo.pulse_dus, l->pulse_now);
+            }
         }
     }
     if (o->verdict == SERVO_RUN_V_ABORTED

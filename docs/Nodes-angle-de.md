@@ -101,7 +101,7 @@ Platinen gleich:
 
 Die letzte Spalte gilt mit dem Bildschirm nach oben.
 
-Lege das Modul flach auf das Ruder, eine Achse entlang des Scharniers, und
+Lege das Modul flach auf das Ruder, eine Achse parallel zum Scharnier, und
 wähle diese Achse in den beiden Einstellungen unten.
 
 ### Die zwei Einstellungen der Achse

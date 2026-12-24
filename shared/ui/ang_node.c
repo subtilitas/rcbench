@@ -10,6 +10,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "hinge.h"
+
 _Static_assert(RCNODE_INFO_LEN <= BLEU_PARAM_MAX, "INFO is kept whole");
 _Static_assert(RCNODE_STATUS_LEN <= BLEU_EVT_DATA,
                "a STATUS comes in one event");
@@ -593,6 +595,17 @@ void ang_node_reading(const ang_node_t *c, ang_reading_t *out)
     out->gap_at_ms = c->gap_at_ms;
     out->zero_gen = c->zero_gen;
     out->flags = c->have_frame ? c->frame.flags : 0u;
+}
+
+void ang_node_gravity(const ang_reading_t *r, servo_grav_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (r == NULL || !r->r.valid) {
+        return;
+    }
+    out->n = 1u;
+    out->state = hinge_gravity(r->r.angle[0], r->r.angle[1], out->g)
+                     ? (uint8_t)SERVO_GRAV_OK : (uint8_t)SERVO_GRAV_UPRIGHT;
 }
 
 bool ang_handout_angle(const ang_reading_t *r, imu_axis_t axis, bool neg,

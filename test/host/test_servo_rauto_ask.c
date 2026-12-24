@@ -38,18 +38,18 @@ static bool to_servo_ask(void)
            && run_to(SERVO_RAUTO_PH_ASK_SERVO, RAUTO_MS);
 }
 
-TEST_CASE(the_first_move_shows_both_axes_and_writes_nothing)
+TEST_CASE(the_first_move_shows_gravity_and_writes_nothing)
 {
     ask_rig();
     CHECK(to_move_ask());
     const servo_move_seen_t *m = &g.run.ask.seen;
-    CHECK(m->taken && m->axes);
+    CHECK(m->taken && m->grav[1].state == SERVO_GRAV_OK);
     CHECK_EQ(m->from_us, RCENTER);
     CHECK_EQ(m->to_us, 1600u);
     CHECK_EQ(g.cmd, 1600u);
     CHECK_NEAR(m->deg, rig_target(1600u), 0.01f);
-    CHECK_NEAR(m->raw_deg[0], -m->deg, 0.01f);
-    CHECK_NEAR(m->raw_deg[1], 0.1f * m->deg, 0.01f);
+    CHECK_NEAR(m->grav[0].g[1], 0.0f, 0.001f);
+    CHECK_NEAR(m->grav[1].g[1], sinf(m->deg * 0.01745329f), 0.001f);
     CHECK_EQ(g.cmd_hi, 1600u);
     CHECK_EQ(g.cmd_lo, RCENTER);
     idle_for(SERVO_ASK_MS - 100u);
@@ -301,7 +301,7 @@ TEST_CASE(a_start_with_families_there_are_not_is_refused)
 
 int main(void)
 {
-    RUN(the_first_move_shows_both_axes_and_writes_nothing);
+    RUN(the_first_move_shows_gravity_and_writes_nothing);
     RUN(the_throws_are_put_in_order_while_the_first_ask_waits);
     RUN(the_ways_of_a_run_after_its_answer_are_the_same_as_without);
     RUN(every_end_of_an_ask_is_at_once_with_the_outputs_off_and_nothing_written);

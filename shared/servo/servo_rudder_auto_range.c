@@ -9,6 +9,7 @@
 
 #include "servo_rudder_auto_int.h"
 
+#include <math.h>
 #include <stddef.h>
 
 /** @brief The end pulse of each side, us. */
@@ -62,6 +63,54 @@ void servo_rauto_pulse_range(uint8_t margin_pct, uint16_t neutral_dus,
     /* Outward: the range holds the servo's, by less than 1us an end. */
     us[0] = (uint16_t)(dus[0] / 10u);
     us[1] = (uint16_t)((dus[1] + 9u) / 10u);
+}
+
+/**
+ * @brief The share of an end value that a pulse turns the servo by.
+ * @param us    The pulse, us.
+ * @param n     NEUTRAL, us.
+ * @param end   The pulse range's two ends, us.
+ * @param ratio The lower side's end value against the upper side's.
+ * @return -ratio at and under the lower end, 1 at and over the upper one
+ */
+static float share_of(float us, float n, const float end[2], float ratio)
+{
+    const float d = us - n;
+    const float span = d < 0.0f ? n - end[0] : end[1] - n;
+    float k = span > 0.0f ? d / span : (d < 0.0f ? -1.0f : 1.0f);
+    k = k > 1.0f ? 1.0f : k < -1.0f ? -1.0f : k;
+    return k < 0.0f ? k * ratio : k;
+}
+
+bool servo_rauto_reach(const servo_rauto_t *r, float reach[2])
+{
+    const servo_move_seen_t *m = &r->ask.seen;
+    float n = 1500.0f;
+    float range[2] = { (float)k_end_us[0], (float)k_end_us[1] };
+    if (r->cfg.family == SERVO_RAUTO_FAM_KST) {
+        n = (float)r->servo.pulse_dus[0] / 10.0f;
+        range[0] = (float)r->servo.pulse_dus[1] / 10.0f;
+        range[1] = (float)r->servo.pulse_dus[2] / 10.0f;
+    }
+    const float a = (float)r->servo.value[0], b = (float)r->servo.value[1];
+    const float ratio[2] = { (a > 0.0f && b > 0.0f) ? a / b : 1.0f,
+                             (a > 0.0f && b > 0.0f) ? b / a : 1.0f };
+    float most[2] = { 0.0f, 0.0f };
+    for (unsigned i = 0u; i < 2u; ++i) {
+        const float at = share_of((float)m->from_us, n, range, ratio[i]);
+        const float went = share_of((float)m->to_us, n, range, ratio[i]) - at;
+        if (!(went > 0.0f)) {
+            return false;
+        }
+        const float full = m->deg / went;   /* the upper end value, ° */
+        const float end[2] = { full * (-ratio[i] - at), full * (1.0f - at) };
+        for (unsigned k = 0u; k < 2u; ++k) {
+            most[k] = fabsf(end[k]) > fabsf(most[k]) ? end[k] : most[k];
+        }
+    }
+    reach[0] = most[0];
+    reach[1] = most[1];
+    return true;
 }
 
 bool servo_rauto_widen(const servo_rauto_t *r, uint16_t prof_us[2])
