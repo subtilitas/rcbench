@@ -444,9 +444,13 @@ static void send_poll(uint32_t now)
     s_in.sent_y = e.touch_y;
     s_in.sent_ms = now;
     s_in.force = false;
+    /* The face task stamps on the other core: its stamp first, then the
+     * clock.  Against the pass's clock a stamp 1ms later would read as LINK
+     * LOST and drop the gestures waiting here, the hold that disarms the
+     * bench among them. */
     const bool any = atomic_load(&s_link_any);
-    const bool lost = dk_link_lost(any, (uint32_t)atomic_load(&s_link_ms),
-                                   now);
+    const uint32_t heard_ms = (uint32_t)atomic_load(&s_link_ms);
+    const bool lost = dk_link_lost(any, heard_ms, now_ms());
     if (!dial_ble_ready() || lost || dk_evt_encode(&e, pkt) == 0u) {
         /* No link, or LINK LOST: no EVENT and no keepalive, so the panel's
          * clock runs out as the Dial's did.  The gesture and the turn go
