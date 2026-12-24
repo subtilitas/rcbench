@@ -12,10 +12,10 @@
  * A new family, from the entry to the last hook:
  * 1. Its line in WIRE_FAMILIES(): X(agf, AGF, WIRE_SERVO).  From here on the
  *    IOmcu's image does not build until steps 2 to 5 are done.
- * 2. Its port, shared/outputs/agf_port.h, with the state type agf_port_t,
- *    included in firmware/iomcu/src/iomcu.h.
- * 3. The state itself, `agf_port_t s_agf`, declared in iomcu.h and defined
- *    in main.c.
+ * 2. Its port, agf_port.h beside kst_port.h, with the state type
+ *    agf_port_t, included in firmware/iomcu/src/iomcu.h.
+ * 3. The state itself, an agf_port_t named as s_kst is, declared in iomcu.h
+ *    and defined in main.c.
  * 4. agf_port_facts(const agf_port_t *, uint32_t now_ms, wire_facts_t *),
  *    which answers through wire_facts(): the constructor takes one argument
  *    a fact, so none is left out.
@@ -115,7 +115,7 @@ static inline wire_facts_t wire_facts(uint8_t quiet, uint8_t pins,
                                       uint64_t target_pins, bool held,
                                       bool writing, bool frame_out)
 {
-    const wire_facts_t f = {
+    const wire_facts_t facts = {
         .slot_pins = slot_pins,
         .target_pins = target_pins,
         .quiet = quiet,
@@ -124,7 +124,7 @@ static inline wire_facts_t wire_facts(uint8_t quiet, uint8_t pins,
         .writing = writing,
         .frame_out = frame_out,
     };
-    return f;
+    return facts;
 }
 
 /** @brief What keeps a session out beside the other families. */

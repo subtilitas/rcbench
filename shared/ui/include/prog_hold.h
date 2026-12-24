@@ -44,10 +44,10 @@ typedef enum {
  *    PROG_LINK_WAIT_AGF).  From here on the panel does not build until
  *    steps 2 to 5 are done.
  * 2. Its link module (shared/bench): agf_link_init(), agf_link_came_up() and
- *    agf_link_lost() on s_agf_link.
- * 3. Its model (shared/bench): agf_prog_cmd_t, AGF_Q_LEN, s_agf_q,
- *    agf_prog_gate_init() on s_agf_gate, and its feed `agf` in the
- *    snapshot.
+ *    agf_link_lost() on a state named as s_kst_link is.
+ * 3. Its model (shared/bench): agf_prog_cmd_t, AGF_Q_LEN, its queue
+ *    and its gate named as s_kst_q and s_kst_gate are,
+ *    agf_prog_gate_init(), and its feed `agf` in the snapshot.
  * 4. Its session page (shared/ui): agf_panel_gate(),
  *    agf_panel_holds_port() and agf_panel_idle().
  * 5. Its glue (firmware/panel/main, declared in panel.h): agf_taken(),
@@ -72,7 +72,7 @@ typedef enum {
  *  @param wait  its prog_link_wait_t */
 #define PROG_HOLD_INDEX(name, NAME, panel, kind, wait) PROG_HOLD_##NAME,
 
-/** @brief The families' indices, PROG_HOLD_KST to PROG_HOLD_YGE, in the
+/** @brief The families' indices, one a line of the list, in the
  *         order the band names their ports. */
 typedef enum {
     PROG_FAMILIES(PROG_HOLD_INDEX)

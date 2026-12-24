@@ -4,8 +4,8 @@
  * the CLOSE that gives it back, and released by every way the port ends.
  *
  * The SUPPLY page is the real one (shared/outputs/supply_page.c), told of
- * the hold as the IOmcu tells it (firmware/iomcu/src/iomcu.h,
- * ports_hold_supply()): after each write of the HITEC page and after each
+ * the hold as the IOmcu tells it (firmware/iomcu/src/iomcu_ports.c,
+ * ports_tell_supply()): after each write of the HITEC page and after each
  * pass.  The panel's writes are its OUTPUT, SET_MV and SET_MA frame.
  *
  * Under test: the minor, 4.29; the hold through STOPPING, OPEN, SEND, LISTEN, LEVEL, POWER,
