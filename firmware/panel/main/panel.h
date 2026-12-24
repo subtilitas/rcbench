@@ -1497,6 +1497,12 @@ void kst_port_look(void);
  */
 void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT]);
 /**
+ * @brief Whether an ESC programmer holds a pin of the bench's own IOmcu:
+ *        the alert that refuses an ARM names it; control task.
+ * @return true while the ESC wire or the YGE programmer does.
+ */
+bool panel_esc_taken(void);
+/**
  * @brief Tell the operator what the SENSE and SERVO_SENSE pages said, one
  *        event at a time; control task.
  */
@@ -1602,6 +1608,20 @@ void prog_link_service(void);
  */
 void hitec_rx_service(void);
 void kst_publish(kst_prog_feed_t *f);
+/** @brief Whether the KST page holds a port or an operation of it runs;
+ *         control task.
+ *  @return true while it does */
+bool kst_taken(void);
+/** @brief The port the KST page holds, as last read; control task.
+ *  @return its number, of use while kst_taken() */
+int kst_taken_port(void);
+/** @brief The KST programmer's errors, counted since the panel's start.
+ *  @return the count, modulo 2^32 */
+uint32_t kst_faults(void);
+/** @brief KST's place in the control task's passes: nothing.  Its exchange
+ *         is one of the polls' (kst_link_service()).
+ *  @param link_up whether the IOmcu answers */
+void kst_pass(bool link_up);
 
 /* ------------------------------------------------------------ panel_hitec.c */
 
@@ -1621,6 +1641,9 @@ bool hitec_taken(void);
 /** @brief The port the HITEC page holds, as last read.
  *  @return 0 to 3; -1 while it holds none */
 int hitec_taken_port(void);
+/** @brief The Hitec programmer's errors, counted since the panel's start.
+ *  @return the count, modulo 2^32 */
+uint32_t hitec_faults(void);
 /** @brief What the Hitec programmer's model is fed; under the snapshot's
  *         lock.
  *  @param f receives the feed */
@@ -1643,6 +1666,9 @@ bool esc_taken(void);
 /** @brief The programming port the ESC_WIRE page holds, as last read.
  *  @return 0 to 3; -1 while it holds none, or an output slot's pin */
 int esc_taken_port(void);
+/** @brief The ESC wire programmer's errors, counted since the panel's start.
+ *  @return the count, modulo 2^32 */
+uint32_t esc_faults(void);
 /** @brief What the ESC programmer's model is fed; under the snapshot's lock.
  *  @param f receives the feed */
 void esc_publish(esc_prog_feed_t *f);
@@ -1669,6 +1695,9 @@ bool yge_taken(void);
 /** @brief The programming port the YGE_PROG page holds, as last read.
  *  @return 0 to 3; -1 while it holds none */
 int yge_taken_port(void);
+/** @brief The YGE programmer's errors, counted since the panel's start.
+ *  @return the count, modulo 2^32 */
+uint32_t yge_faults(void);
 
 /** @brief The receiver pages' module (4.51); control task only. */
 extern rx_link_t       s_rx_link;
@@ -2455,7 +2484,7 @@ void kst_ui_service(void);
 /** @brief The Hitec programmer's model, once a frame on app_main. */
 void hitec_ui_service(void);
 /** @brief The ESC programmer in the render loop: fed, and its commands queued. */
-void esc_wire_ui_service(void);
+void esc_ui_service(void);
 /** @brief The ESC programmer's card request, filled by the render loop. */
 extern esc_card_req_t  s_esc_card_req;
 /** @brief The mount it was taken under. */
