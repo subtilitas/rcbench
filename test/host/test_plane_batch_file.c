@@ -378,11 +378,19 @@ TEST_CASE(the_ports_of_a_replug)
     g_d.row[PLANE_K_AILERON_L1].port = 1u;
     CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 0u);
     g_d.row[PLANE_K_FLAP_L1].port = 2u;     /* no port of its own */
-    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 2u);
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 0u);
     g_d.row[PLANE_K_AILERON_L1].port = 4u;  /* its own is P1 */
-    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 11u);
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 0u);    /* `check` has it */
+    g_d.check = 1u;
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 1u);
+    g_d.check = 0u;
     g_d.row[PLANE_K_AILERON_L1].servo[0] = '\0';    /* another servo now */
-    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 10u);
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 8u);
+    plane_batch_as_drawn(&g_d, &g_p, 1u);           /* P4 was not looked at */
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 8u);
+    plane_batch_as_drawn(&g_d, &g_p, 8u);
+    CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 0u);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].port, 0u);
     CHECK_EQ(plane_batch_replugged(NULL, &g_d), 0u);
     CHECK_EQ(plane_batch_replugged(&g_p, NULL), 0u);
 }
@@ -413,11 +421,40 @@ TEST_CASE(the_ports_to_check_stay_until_all_is_as_drawn)
     plane_batch_plug_at(&g_d, &g_p, PLANE_K_AILERON_L1, 1u);
     CHECK_EQ(g_d.check, 4u);            /* back at its own */
     CHECK_EQ(plane_batch_replugged(&g_p, &g_d) & 4u, 4u);
-    plane_batch_as_drawn(&g_d, &g_p);
+    plane_batch_as_drawn(&g_d, &g_p, 0x1FFu);
     CHECK_EQ(g_d.check, 0u);
     CHECK_EQ(g_d.row[PLANE_K_FLAP_L1].port, 0u);
     CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].port, 1u);
     CHECK_EQ(plane_batch_replugged(&g_p, &g_d), 0u);
+}
+
+/* PLUG names a port: it is to be checked from there on, and so is the port
+ * the servo leaves empty. */
+TEST_CASE(a_port_named_for_a_plug_is_to_be_checked)
+{
+    full(false);
+    memset(&g_d.row, 0, sizeof(g_d.row));
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        (void)plane_set_port(&g_p, (plane_key_t)k, PLANE_PORT_NONE, NULL);
+    }
+    CHECK_EQ(plane_set_port(&g_p, PLANE_K_AILERON_L1, 1u, NULL), PLANE_OK);
+    g_d.check = 0u;
+    plane_batch_plug_at(&g_d, &g_p, PLANE_K_AILERON_L1, 3u);
+    CHECK_EQ(g_d.check, 5u);                /* P1 is empty */
+    g_d.check = 0u;
+    CHECK(plane_batch_plug_opens(&g_d, &g_p, PLANE_K_AILERON_L1, 3u));
+    CHECK_EQ(g_d.check, 5u);
+    CHECK(!plane_batch_plug_opens(&g_d, &g_p, PLANE_K_AILERON_L1, 3u));
+    g_d.check = 0u;
+    CHECK(plane_batch_plug_opens(&g_d, &g_p, PLANE_K_FLAP_L1, 9u));
+    CHECK_EQ(g_d.check, 256u);
+    CHECK(plane_batch_plug_opens(&g_d, &g_p, PLANE_K_FLAP_L1, 2u));
+    CHECK_EQ(g_d.check, 258u);              /* the one named before stays */
+    CHECK(!plane_batch_plug_opens(&g_d, &g_p, PLANE_K_FLAP_L1, 0u));
+    CHECK(!plane_batch_plug_opens(&g_d, &g_p, PLANE_K_FLAP_L1, 10u));
+    CHECK(!plane_batch_plug_opens(NULL, &g_p, PLANE_K_FLAP_L1, 1u));
+    CHECK(!plane_batch_plug_opens(&g_d, NULL, PLANE_K_FLAP_L1, 1u));
+    CHECK(!plane_batch_plug_opens(&g_d, &g_p, PLANE_KEYS, 1u));
 }
 
 TEST_CASE(a_cut_save_leaves_one_whole_batch)
@@ -470,6 +507,7 @@ int main(void)
     RUN(a_row_of_a_position_that_went_is_left_out);
     RUN(the_ports_of_a_replug);
     RUN(the_ports_to_check_stay_until_all_is_as_drawn);
+    RUN(a_port_named_for_a_plug_is_to_be_checked);
     RUN(a_cut_save_leaves_one_whole_batch);
     return test_summary("plane_batch_file");
 }

@@ -79,6 +79,7 @@ set(PROTOCOLS "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols")
 # Each module's CMakeLists answers to whichever build system is asking; out
 # here that is the add_library() branch.
 add_subdirectory("${SHARED}/gfx"      gfx)
+add_subdirectory("${SHARED}/theme"    theme)
 add_subdirectory("${SHARED}/touch"    touch)
 add_subdirectory("${SHARED}/text"     text)
 add_subdirectory("${SHARED}/ui"       ui)
@@ -156,6 +157,7 @@ target_compile_definitions(rcbench_gfx PUBLIC GFX_WORK_COUNT)
 
 set(UNDER_TEST
     rcbench_gfx
+    rcbench_theme
     rcbench_touch
     rcbench_ui
     rcbench_settings
@@ -289,6 +291,7 @@ endforeach()
 # The planes on the card, their drawing and PLANE's screens.
 rcbench_suite(plane_store)
 rcbench_suite(plane_art)
+rcbench_suite(plane_parts)
 rcbench_suite(plane_screen)
 rcbench_suite(plane_card)
 # The generic IOmcu image on the rbmod carrier and the offer of the
@@ -1484,6 +1487,17 @@ rcbench_suite(servo_node_drive)
 # rule, the stall rule and every end (servo_node_run.h).
 rcbench_suite(servo_node_steps)
 rcbench_suite(servo_node_limrun)
+# A node port set up for one run and given back.
+rcbench_suite(servo_node_prep)
+target_sources(test_servo_node_prep PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+target_include_directories(test_servo_node_prep PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+rcbench_suite(servo_node_prep_back)
+target_sources(test_servo_node_prep_back PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+target_include_directories(test_servo_node_prep_back PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(servo_node_runs)
 target_include_directories(test_servo_node_runs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
@@ -1560,7 +1574,11 @@ endforeach()
 rcbench_suite(servo_run_node)
 rcbench_suite(servo_run_node_end)
 rcbench_suite(servo_run_node_stop)
-foreach(suite servo_run_node servo_run_node_end servo_run_node_stop)
+rcbench_suite(servo_run_node_prep)
+rcbench_suite(plane_batch_node)
+rcbench_suite(plane_batch_node_fault)
+foreach(suite servo_run_node servo_run_node_end servo_run_node_stop
+        servo_run_node_prep plane_batch_node plane_batch_node_fault)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c

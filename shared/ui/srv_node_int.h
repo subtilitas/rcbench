@@ -21,6 +21,18 @@ static inline bool srv_node_up(const srv_node_t *c)
 }
 
 /**
+ * @brief The view's OFFs: one not taken yet, and one taken late.
+ * @param c   The controller.  @param out Receives them.
+ */
+static inline void srv_node_view_off(const srv_node_t *c, srv_view_t *out)
+{
+    out->off_open = c->off_seen != 0u || c->stop_due || c->safe_due
+                    || c->wr_op == RCNODE_OP_SRV_STOP
+                    || c->wr_op == RCNODE_OP_SRV_SAFE;
+    out->off_late = srv_node_off_late(c);
+}
+
+/**
  * @brief Whether a bonded node whose INFO stands is linked: the panel's
  *        own writes may be owed.
  * @param c The controller.  @return true when it is.

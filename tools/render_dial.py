@@ -47,7 +47,7 @@ SOURCES = [
     "shared/dial/dial_rings.c",
     "shared/dial/dk518_boot.c",
     "shared/dial/dk518_draw.c",
-    "shared/ui/ui_theme.c",
+    "shared/theme/ui_theme.c",
     "protocols/dialknob/dialknob.c",
     "protocols/dialknob/dk_face.c",
     "protocols/dialknob/dk_track.c",
@@ -58,7 +58,7 @@ SOURCES = [
 INCLUDES = [
     "shared/dial/include",
     "shared/gfx/include",
-    "shared/ui/include",
+    "shared/theme/include",
     "shared/text/include",
     "protocols/dialknob/include",
     "test/host",

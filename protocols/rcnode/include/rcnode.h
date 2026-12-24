@@ -852,6 +852,7 @@ typedef struct {
 #define RCNODE_SF_APP_MODE   0x0400u  /**< the node's APP MODE is on: an unbonded central may send RCNODE_BOND_APP ops */
 #define RCNODE_SF_HB_KNOWN   0x0800u  /**< the IOmcu's STATUS is read and the IOmcu answers: RCNODE_SF_HB_SEEN is valid */
 #define RCNODE_SF_HB_SEEN    0x1000u  /**< with RCNODE_SF_HB_KNOWN: STATUS FAULTS bit 4 (LINK_FAULT_HEARTBEAT) is clear, the IOmcu sees the heartbeat line alive; clear with it set; never set without RCNODE_SF_HB_KNOWN */
+#define RCNODE_SF_RUN_FREE   0x2000u  /**< the next RCNODE_OP_SRV_RUN begin on this link takes no card; clear: it opens the node's card */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries

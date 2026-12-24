@@ -27,6 +27,7 @@ bool srv_accept_need(const srv_need_in_t *in)
     case SCREEN_SERVO_RAUTO:
     case SCREEN_SERVO_KST:
     case SCREEN_SERVO_HITEC:
+    case SCREEN_PLANE:          /* a batch on a node lends its port */
         return in->servo_k != 0u;
     case SCREEN_SERVO_NODE:
         return in->srvn_tab == (uint8_t)SRVN_TAB_TEST
@@ -65,6 +66,13 @@ bool srv_accept_due(const pair_node_t *node, const pair_local_t *local,
 }
 
 void srv_accept_init(srv_accept_t *a)
+{
+    if (a != NULL) {
+        a->asked = false;
+    }
+}
+
+void srv_accept_again(srv_accept_t *a)
 {
     if (a != NULL) {
         a->asked = false;

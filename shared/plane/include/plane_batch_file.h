@@ -210,18 +210,33 @@ void plane_batch_plug_at(plane_batch_data_t *d, const plane_t *p,
                          plane_key_t key, unsigned port);
 
 /**
- * @brief A person plugged the servos in as the plane says: nothing is to be
- *        checked, and the rows have the plane's ports.
- * @param d The batch.
- * @param p Its plane.
+ * @brief A person is asked to plug a servo in at a port: from now on that
+ *        port, and the servo's own, may have another servo than the plane
+ *        says, whether the plug is moved or not.  To be saved before the
+ *        plug is touched.
+ * @param d    The batch.
+ * @param p    Its plane.
+ * @param key  The servo's position.
+ * @param port The port named to the person, from 1.
+ * @return Whether the batch changed and has to be saved.
  */
-void plane_batch_as_drawn(plane_batch_data_t *d, const plane_t *p);
+bool plane_batch_plug_opens(plane_batch_data_t *d, const plane_t *p,
+                            plane_key_t key, unsigned port);
+
+/**
+ * @brief A person plugged servos in as the plane says: their ports are no
+ *        longer to be checked, and the rows of those ports have the plane's.
+ * @param d     The batch.
+ * @param p     Its plane.
+ * @param ports The ports, bit 0 port 1.
+ */
+void plane_batch_as_drawn(plane_batch_data_t *d, const plane_t *p,
+                          uint16_t ports);
 
 /**
  * @brief The ports on which another servo may be plugged in than the plane
- *        says: those still to be checked, where the batch had another
- *        position's or another servo, and those whose servo it had
- *        elsewhere.
+ *        says: those still to be checked, and those where the batch had a
+ *        servo that is no longer the position's.
  * @param p The plane.
  * @param d A batch of it.
  * @return Them, bit 0 port 1.

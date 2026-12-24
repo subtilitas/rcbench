@@ -133,7 +133,7 @@ das Panel wendet sie an ([Das Panel](#das-panel)):
 - Die Bildschirmtaste im Zustand ARMED: Ein Tippen setzt das Gas auf MOTOR
   auf 0% und auf SERVO auf CENTER; ein Halten von 1s macht DISARM.
 - Ein Halten der Bildschirmtaste von 1s beendet einen Servotest, einen
-  LIMIT RUN und einen Lauf von RUDDER AUTO in jeder Phase, auch solange der
+  LIMIT RUN und einen Lauf von RUDER AUTO in jeder Phase, auch solange der
   Lauf den Prüfstand für seine Programmiersitzung auf SAFE hält, und nimmt ein
   ARM zurück, das unterwegs ist.
 - Kein BLE-Scan im Zustand ARMED: Die Funkzeit eines Scans würde dem Link
@@ -604,7 +604,7 @@ aus den Paketen des Panels (SCREEN, NAV, VALUE_META, VALUE, LIVE_MOTOR,
 LIVE_SERVO, STATE und SCALE) und aus dem eigenen Zustand des Dial: gebunden
 oder nicht, der Link, sein RSSI und seine Versorgung. Es zeichnet mit dem
 Rasterizer des Panels (`shared/gfx`), den Fonts des Panels und der dunklen
-Palette aus `shared/ui/ui_theme.c` in einen RGB565-Frame von 240 x 240
+Palette aus `shared/theme/ui_theme.c` in einen RGB565-Frame von 240 x 240
 Pixeln. Die Bilder auf dieser Seite sind das Rendering dieses Codes auf
 einem Rechner, aus den festen Modellen in `test/host/dial_models.h`;
 `tools/render_dial.py --check` hält sie in der CI beim aktuellen Rendering.

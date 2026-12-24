@@ -95,6 +95,13 @@ static const format_args_t k_args[] = {
     { TX_SND_ROW_OFF,         { "9" } },
     { TX_SND_ROW_OUT,         { "WWWWWWWW", "2500" } },
     { TX_SND_ROW_OUT_NONE,    { "WWWWWWWW" } },
+    /* A batch on a servo node (plane_batch_node.c, servo_run_node.c): up to
+     * 8.40V, S1 to S9. */
+    { TX_PB_T_GOES_ON,        { "8", "40", ", ", "S9" } },
+    { TX_SNP_S_MV_LEFT,       { "9", "8", "40", "8", "40" } },
+    { TX_SNP_S_MV_DOWN,       { "9", "8", "40", "8", "40" } },
+    { TX_SNP_S_OFF,           { "9" } },
+    { TX_SNP_W_BUSY,          { "9" } },
     /* The balance step line (mbal_guide.c): step 1 to 5, a key's label
      * of 10 cells (STREIFEN B, TRIAL 240°), a trial mass up to 20.00g, a
      * trial at 240°, a blade count of 12; the correction up to 99.99g,

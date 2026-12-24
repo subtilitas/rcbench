@@ -44,6 +44,13 @@ unsigned pl_bench_ports(void)
                                                        : PLANE_BENCH_PORTS;
 }
 
+unsigned pl_ports(void)
+{
+    const plane_t *p = plane_ctl_plane();
+    return (p->target == (uint8_t)PLANE_ON_NODE) ? plane_ports(p)
+                                                 : pl_bench_ports();
+}
+
 bool pl_node_bound(void)
 {
     return settings_get_bool(SET_SNODE_EN)

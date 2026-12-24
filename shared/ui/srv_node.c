@@ -1279,7 +1279,7 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
     out->node_errs = c->node_errs;
     out->safe_asks = c->safe_asks;
     out->cmd_gaps = c->cmd_gaps;
-    out->off_late = srv_node_off_late(c);
+    srv_node_view_off(c, out);
     out->src_late = srv_node_src_late(c);
     out->bond_held = srv_node_bond_held(c);
 }

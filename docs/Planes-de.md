@@ -129,17 +129,17 @@ beginnen mit den Einstellungen von RUDER AUTO.
 ![Die Wahl des Laufs](img/de/plane-batch-runs.png)
 
 SERIE in der Fußleiste der Zeichnung lässt jedes Servo eines gespeicherten
-Modells laufen, eins nach dem anderen. Das geht für ein Modell, das am Prüfstand
-steckt, PROG-PORT 1 bis 4. Für ein Modell am Servomodul lehnt das Panel ab: Die
-Serie läuft nur am Prüfstand.
+Modells laufen, eins nach dem anderen: an PROG-PORT 1 bis 4 für ein Modell, das
+am Prüfstand steckt, an S1 bis S9 für eines
+[am Servomodul](#ein-modell-am-servomodul).
 
 Eine Art Lauf gilt für die ganze Serie:
 
 | Lauf | Was er tut | Wer mitmacht |
 | --- | --- | --- |
-| RUDDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
+| RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
 | LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | jedes Servo |
-| AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben |
+| AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben; am Servomodul mit den Pulsen STANDARD |
 
 Eine Wahl der Pulse gilt für jedes Servo der Serie, egal was unter SERVO
 eingestellt ist:
@@ -152,7 +152,7 @@ eingestellt ist:
 
 Die Wahl wird mit der Serie gespeichert. PULS nennt sie vor jedem Halten, in
 Gelb, wenn es nicht STANDARD ist: Pulse für ein anderes Servo fahren dieses in
-seinen Anschlag. RUDDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760.
+seinen Anschlag. RUDER AUTO fährt 1000 bis 2000us und geht nicht mit NARROW 760.
 Hat ein Modell ein einzelnes schmales Heckservo, lass es mit einem Tippen auf
 seinen Punkt aus. Danach läuft es in einer eigenen Serie mit LIMIT RUN oder
 AUTOMATISCHER TEST und NARROW 760, in der die anderen ausgelassen sind. Die zwei Heli-Typen von SERVO
@@ -169,7 +169,9 @@ Kein Winkelmodul ist angeklemmt, und jedes Ruder bewegt sich frei. Einmal 2s
 Halten bringt die Servos über die langsame Rampe auf PULSE CENTER, einen Port
 nach dem anderen, immer nur einen Puls; danach ist jeder Ausgang aus. PORT nennt
 die Ports, für die das Halten gilt. Tippen auf einen Punkt lässt dieses Servo
-aus, bevor es einen Puls bekommt; nochmal tippen nimmt es wieder dazu.
+aus, bevor es einen Puls bekommt; nochmal tippen nimmt es wieder dazu. Das geht
+hier auch bei einem Servo ohne Port. NUR EIN SERVO und dann ein Tipp auf einen
+Punkt lässt dieses Servo allein laufen, die anderen entfallen.
 
 Der Ausschlag zählt von dort, wo das Ruder bei PULSE CENTER steht. Stelle dort
 zuerst die Anlenkung ein.
@@ -179,10 +181,13 @@ zieht, wird genannt: WIEDERHOLEN, ÜBERSPRINGEN oder nach dem Prüfen weiter. Di
 Servos danach warten auf ein neues Halten.
 
 Steckte in der letzten Serie ein Servo an einem anderen Port, als das Modell
-sagt, verlangt das Panel zuerst, die Servos wie gezeichnet einzustecken. Es nennt
-jeden solchen Port mit seiner Position und seinem Servo. Vor SIE STECKEN SO wird
-nichts angesteuert. Bis dahin kommt die Frage wieder, auch in einer neuen Serie
-und bevor ein Servo aus der Liste am Ende nochmal läuft. Fehlt die Datei der
+sagt, verlangt das Panel zuerst, es wie gezeichnet einzustecken. Es nennt die
+Ports, die als Nächstes angesteuert werden, mit Position und Servo; einen anderen
+nennt es, bevor er an der Reihe ist. Vor SIE STECKEN SO wird kein solcher Port
+angesteuert. Bis dahin kommt die Frage wieder, auch in einer neuen Serie und bevor
+ein Servo aus der Liste am Ende nochmal läuft. Ein Port zählt ab dem Moment, in dem
+ihn das Panel zum Umstecken nennt; ein Stromausfall vor dem Bestätigen ist damit
+abgedeckt. Fehlt die Datei der
 letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
 Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
 
@@ -253,8 +258,79 @@ zieh das Servo dort ab und stecke das neue ein. Es fährt mit eigenem Halten zur
 Mitte. Die Punkte zeigen den Port jedes Servos in der Serie; die Ports, die
 beim Modell gespeichert sind, bleiben.
 
-Bei RUDDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
+Bei RUDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
 Seite: Das Winkelmodul misst über die Schwerkraft.
+
+### Ein Modell am Servomodul
+
+![Das Modul fragt zuerst](img/de/plane-batch-node-accept.png)
+
+Die Serie läuft an dem RSN9, das beim Modell gespeichert ist. Nach jedem neuen
+Verbinden und nach einem STOP fragt das Modul einmal auf seinem eigenen
+Bildschirm: PANEL ANNEHMEN, dort 2s halten. Die Seite zeigt diese Frage so, wie
+das Modul sie zeichnet; NOCHMAL FRAGEN öffnet sie nach ihren 10s neu. Dabei
+wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht lesen.
+
+![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
+
+SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung,
+den Port und ARM. Die Schiene hat 5.00V, beim AUTOMATISCHEN TEST die
+Versorgungsspannung der Position. Die 2s am Panel sind das eine Halten für ein
+Servo. AUCH AM MODUL HALTEN: Danach fragt das Modul auf seinem Bildschirm ARM FÜR
+EINEN LAUF, und vor den 2s dort bewegt sich nichts. Bei CENTER gelten ein Halten
+und eine solche Frage für alle Ports der Reihe.
+
+Das Panel richtet den Port nach dem Halten selbst ein: QUELLE BENCH, einen
+Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
+Schiene, den Port. Nach dem Lauf, egal wie er endet, schaltet es Schiene und Port
+aus, liest beide als aus und gibt zurück, was der Port vorher hatte.
+
+| Ende, während der Port eingerichtet ist | Was das Panel tut |
+| --- | --- |
+| ein Ergebnis, LAUF STOPPEN, der Bildschirm verlassen | sofort aus, dann der Port wie vorher |
+| STOP, ein Fehler am Prüfstand | sofort aus; der Port geht zurück, sobald STOP gelöst und am Modul ANNEHMEN gehalten ist |
+| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald am Modul ANNEHMEN gehalten ist |
+| Winkelmodul verloren | ein Lauf, der den Winkel misst, endet, Schiene und Port aus; CENTER und ein LIMIT RUN ohne Winkelmodul laufen weiter |
+| Panel neu gestartet | der Port geht zurück, sobald das Modul verbunden, angenommen, SAFE und aus ist; ein Hinweis sagt es |
+
+Was vorher stand, liegt vor der ersten Änderung mit einer Prüfsumme im Flash des
+Panels. Das Panel gibt es nur zurück, solange das Modul SAFE ist, Schiene und alle
+Ports aus sind und kein anderer Lauf und kein Programmer das Modul benutzt.
+
+- Das Ende des Laufs selbst stellt den Sollwert der Spannung vom letzten Schritt des
+  Laufs aus zurück. Wird das nicht innerhalb von 3s übernommen oder geht der Port
+  erst später zurück, nach einem STOP, einem Fehler, einer verlorenen Verbindung
+  oder einem Neustart, dann erhöht das Panel den Sollwert nie: Er bleibt oder
+  sinkt, und ein Hinweis nennt beide Werte.
+- Ein Port, den jemand inzwischen geändert oder woanders gebunden hat, bleibt so,
+  und ein Hinweis sagt es.
+- Ein Port, dessen QUELLE AUS war, endet bei AUS, auch wenn jemand seitdem
+  PASS-THROUGH gewählt hat; der Hinweis sagt dann QUELLE AUS. Einer, der mit freiem Pin auf
+  BENCH stand, kann auf PASS-THROUGH enden: Das stellt das Modul nach einer
+  verlorenen Verbindung oder einem STOP selbst ein.
+- Lehnt das Modul die Rückgabe 3-mal im Abstand von 5s ab, bleibt der Port, wie er
+  ist, und ein Hinweis sagt es. Keine Antwort ist keine Ablehnung: Das Panel
+  versucht es dann alle 5s wieder.
+- Ein Eintrag, der nicht lesbar ist, wird nie zurückgegeben. Die Seite sagt es,
+  und vor PORT SO LASSEN startet kein Lauf. Sieh vorher bei AUSGÄNGE nach.
+
+Solange ein Port zurückgeht, ist das Halten auf dieser Seite grau mit dem Grund
+BESCHÄFTIGT, und SERVO lehnt eigene Läufe am Modul mit demselben Wort ab.
+
+Nichts startet, mit dem Grund auf der Seite:
+
+- wenn ein anderes Modul gebunden ist als das des Modells: Die Seite nennt beide.
+  DIESES MODUL NEHMEN stellt das Modell um, sobald die Datei der Serie ausgelesen
+  ist, danach ist jeder Port zu prüfen;
+- wenn die Firmware des Moduls keinen Kanal-Stream hat oder sein Board kein RSN9
+  ist;
+- wenn der Port bei AUSGÄNGE einen Regler, PPM oder S.BUS oder an einem
+  Programmierport DSHOT steuert oder ein BEC ihn speist: Das Panel nennt es und
+  stellt es nicht um;
+- wenn alle 4 Programmierports des Moduls mit etwas anderem als einem Servopuls
+  belegt sind oder für einen AUTOMATISCHEN TEST kein Platz bei AUSGÄNGE frei ist;
+- solange ein Port auf seine Rückgabe wartet. PORT SO LASSEN verwirft das
+  Gespeicherte, und der Port bleibt, wie der Lauf ihn eingestellt hat.
 
 ### Das Ende
 
