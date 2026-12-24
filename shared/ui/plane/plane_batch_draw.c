@@ -229,7 +229,7 @@ void pb_draw_runs(gfx_canvas_t *c)
             UI_FONT_BODY, UI_ACCENT);
     draw_last(c, card.x + 14, card.y + 38,
               card.w - (gfx_rect_empty(pl_rect(PLANE_C_SUMMARY, 0)) ? 28
-                                                                    : 188));
+                                                                    : 184));
     button(c, PLANE_C_SUMMARY, 0, true, false);
     plane_art_draw(c, plane_ctl_plane(),
                    gfx_rect_make(card.x + 8, card.y + 96, card.w - 16,

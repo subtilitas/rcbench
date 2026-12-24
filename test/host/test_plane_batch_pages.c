@@ -11,6 +11,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "plane_page_rig.h"
+#include "../../shared/ui/plane/plane_sum_int.h"
 
 #define AIL PLANE_K_AILERON_L1
 #define RUD PLANE_K_RUDDER_1
@@ -635,6 +636,13 @@ TEST_CASE(wire_lists_the_ports_to_look_at)
 
 /* ------------------------------------------------------------------ END */
 
+/** @brief The END step on LIST: it opens on SUMMARY.  @param run its run */
+static void pose_list(plane_run_t run)
+{
+    pg_pose(PLANE_STEP_END, run, PLANE_K_NONE);
+    ps.view = (uint8_t)PS_VIEW_LIST;
+}
+
 /* The list's word, colour and second line for each state of a position. */
 TEST_CASE(the_list_tells_the_states_apart)
 {
@@ -655,7 +663,7 @@ TEST_CASE(the_list_tells_the_states_apart)
     pg_place(false);
     EACH_LANGUAGE {
         for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
-            pg_pose(PLANE_STEP_END, PLANE_RUN_LIMIT_RUN, PLANE_K_NONE);
+            pose_list(PLANE_RUN_LIMIT_RUN);
             plane_ctl_edit()->pos[AIL].state = (uint8_t)k[i].st;
             plane_row_t *r = &plane_ctl_batch()->row[AIL];
             r->state = (uint8_t)k[i].st;
@@ -706,7 +714,7 @@ TEST_CASE(the_list_names_what_takes_no_part)
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(plane_ctl_plane(), keys);
     EACH_LANGUAGE {
-        pg_pose(PLANE_STEP_END, PLANE_RUN_RUDDER_AUTO, PLANE_K_NONE);
+        pose_list(PLANE_RUN_RUDDER_AUTO);
         plane_ctl_edit()->pos[AIL].state = (uint8_t)PLANE_PASSED;
         plane_row_t *r = &plane_ctl_batch()->row[AIL];
         r->throws = true;
@@ -753,7 +761,7 @@ TEST_CASE(the_lists_head_counts_and_names_what_is_open)
         EACH_LANGUAGE {
             for (int i = 0; i < 4; ++i) {
                 const bool open = (i & 1) != 0, writes = (i & 2) != 0;
-                pg_pose(PLANE_STEP_END, PLANE_RUN_LIMIT_RUN, PLANE_K_NONE);
+                pose_list(PLANE_RUN_LIMIT_RUN);
                 plane_ctl_batch()->writes = pb.writes = writes;
                 for (unsigned k = 0u; k < n; ++k) {
                     plane_ctl_edit()->pos[keys[k]].state =

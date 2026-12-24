@@ -378,7 +378,7 @@ TEST_CASE(one_wrong_cell_refuses_the_file)
     CHECK_EQ(g_e.row[AIL].state, PLANE_FAILED);
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         const plane_file_res_t r = with_cell(col(k[i].col), k[i].to);
-        if (r.err != PLANE_FILE_ERR_VALUE || r.line != 11u) {
+        if (r.err != PLANE_FILE_ERR_VALUE || r.line != 12u) {
             T_FAIL("%s \"%s\": %d at line %u", k[i].col, k[i].to, (int)r.err,
                    (unsigned)r.line);
         }
@@ -492,8 +492,9 @@ TEST_CASE(what_is_no_batch_gives_no_text)
     CHECK_STR_EQ(path, "");
     CHECK_EQ(plane_batch_path(path, sizeof(path), "Discus", 7u), FM_NAME_OK);
     CHECK_STR_EQ(path, "Planes/Discus/batch_007.csv");
-    CHECK_EQ(plane_batch_parse(g_text, n, NULL, &g_e).err,
-             PLANE_FILE_ERR_ARG);
+    /* No plane: the file is read alone, as LOGS does. */
+    CHECK_EQ(plane_batch_parse(g_text, n, NULL, &g_e).err, PLANE_FILE_OK);
+    CHECK_STR_EQ(g_e.row[AIL].ident.model, "X_Y_Z_");
     CHECK_EQ(plane_batch_parse(g_text, n, &g_p, NULL).err,
              PLANE_FILE_ERR_ARG);
 }
