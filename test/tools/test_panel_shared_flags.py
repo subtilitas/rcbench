@@ -10,8 +10,6 @@ Bluetooth key store's are held here as well.
 import re
 from pathlib import Path
 
-import pytest
-
 PANEL = Path(__file__).resolve().parents[2] / "firmware" / "panel"
 MAIN = PANEL / "main"
 
@@ -60,16 +58,52 @@ def _function(name: str, file: str) -> str:
     return m[1]
 
 
-@pytest.mark.parametrize(("name", "file", "alert"), [
-    ("drain_commands", "panel_arm.c", "ALERT_ARM_PAIRING"),
-    ("apply_supply_cmd", "panel_supply.c", "ALERT_ON_PAIRING"),
-    ("apply_prog5v_cmd", "panel_supply.c", "ALERT_ON_PAIRING"),
-    ("prog_start_refused_upd", "panel_services.c", "ALERT_PROG_PAIRING"),
-])
-def test_what_drives_asks_for_a_running_pairing(name, file, alert):
-    """An ARM, an ON and a session's start are refused, with the alert."""
-    assert re.search(rf"panel_ble_sec_writing\(\)[^;]*\{{\s*control_alert\("
-                     rf"TR\({alert}\)\)", _function(name, file)), name
+def test_a_session_asks_for_a_running_pairing():
+    """A session's start is refused, with the alert."""
+    assert re.search(r"panel_ble_sec_writing\(\)[^;]*\{\s*control_alert\("
+                     r"TR\(ALERT_PROG_PAIRING\)\)",
+                     _function("prog_start_refused_upd", "panel_services.c"))
+
+
+def test_every_command_is_judged_before_it_is_carried_out():
+    """cmd_judge() before and after the pump; a refused ARM is answered."""
+    facts = _function("cmd_facts", "panel_arm.c")
+    for line in ("f.held = arming_held(&s_arm);",
+                 "f.node_off_late = panel_srv_off_late();",
+                 "f.programming = prog_or_node();",
+                 "f.pairing = panel_ble_sec_writing();"):
+        assert line in facts, line
+    say = _function("arm_refused_say", "panel_arm.c")
+    for verdict, alert in (("CMD_PAIRING", "ALERT_ARM_PAIRING"),
+                           ("CMD_NODE_OFF_LATE", "SNODE_ARM_OFF_LATE"),
+                           ("CMD_NO_METER", "ALERT_ARM_PNODE")):
+        assert re.search(rf"case {verdict}:\s*control_alert\(TR\({alert}\)\);",
+                         say), verdict
+    judge = _function("cmd_counts", "panel_arm.c")
+    assert judge.index("cmd_first(pc, &f)") < judge.index("control_pump()") \
+        < judge.index("s_tq_tx.lost_notice") < judge.index("cmd_judge(&f)") \
+        < judge.index("arming_refuse_ask(&s_arm,")
+    assert "return v == CMD_GO;" in judge
+    drain = _function("drain_commands", "panel_arm.c")
+    gate = drain.index("if (!cmd_counts(&pc))")
+    for act in ("apply_clear_cmd(", "servo_link_apply(", "apply_motor_cmd("):
+        assert gate < drain.index(act), act
+
+
+def test_an_on_is_judged_after_the_pump():
+    """Both supplies' ONs meet cmd_on_judge(), the pairing among its facts."""
+    assert "c.pairing = panel_ble_sec_writing();" \
+        in _function("on_facts", "panel_supply.c")
+    judge = _function("on_counts", "panel_supply.c")
+    assert judge.index("on_facts(pc, line)") < judge.index("cmd_on_judge(&c)")
+    assert re.search(r"case CMD_ON_PAIRING:\s*"
+                     r"control_alert\(TR\(ALERT_ON_PAIRING\)\);", judge)
+    assert "return v == CMD_ON_GO;" in judge
+    for name, on in (("apply_supply_cmd", "supply_switch(true)"),
+                     ("apply_prog5v_cmd", "prog_supply_link_ask_on(")):
+        body = _function(name, "panel_supply.c")
+        assert body.index("control_pump()") < body.index("if (on_counts(pc)") \
+            < body.index(on), name
 
 
 def test_a_session_is_claimed_before_the_pairing_is_read():
@@ -128,12 +162,7 @@ def test_safe_node_does_not_wait_in_the_queue():
 
 
 def test_an_off_the_node_did_not_take_holds_every_arm():
-    """Before the clear and the arm; an error and its cause in one reading."""
-    take = _code(MAIN / "panel_arm.c")
-    gate = take.index("if (arms && panel_srv_off_late())")
-    assert "arming_refuse_ask(&s_arm, ask);" in take[gate:gate + 200]
-    assert take.index("if (arms && arming_held(&s_arm))") < gate \
-        < take.index("if (pc.kind == PANEL_CMD_CLEAR)")
+    """An error and its cause in one reading; cmd_judge() holds the ARM."""
     publish = _function("panel_srv_blec_publish", "panel_srv.c")
     assert publish.index("atomic_store(&s_off_late,") \
         < publish.index("s_err_pub = errs;")

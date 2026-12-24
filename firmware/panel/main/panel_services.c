@@ -121,13 +121,18 @@ atomic_uint s_prog_band = PROG5V_HELD_NONE;
  *         (fw_c6.h); control task only. */
 static fw_c6_prog_t s_c6_prog;
 
-bool panel_upd_refuses(fw_c6_ask_t ask)
+bool panel_upd_refusal(fw_c6_ask_t ask, char *line)
 {
     const fw_upd_t running = fw_upd_running(panel_c6_busy(), panel_cu_busy(),
                                             panel_devupd_running());
+    return fw_upd_refuses(running, ask)
+           && upd_refusal_line(line, ALERT_MAX, running, ask);
+}
+
+bool panel_upd_refuses(fw_c6_ask_t ask)
+{
     char line[ALERT_MAX];
-    if (!fw_upd_refuses(running, ask)
-        || !upd_refusal_line(line, sizeof(line), running, ask)) {
+    if (!panel_upd_refusal(ask, line)) {
         return false;
     }
     control_alert(line);

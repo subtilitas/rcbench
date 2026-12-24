@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
+  servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
+- Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the
+  PD mini or of PROG 5V still counts, one rule for both, under the host suite `test_cmd_judge`.
 - German: the servo node's boot splash names its role `SERVOMODUL`.
 - Developers: the words on the nodes' own screens are the entries of one table,
   `shared/text/include/node_text.def`. `tools/texts.py` finds, shows and checks them, and marks a

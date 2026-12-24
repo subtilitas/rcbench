@@ -2090,8 +2090,15 @@ bool prog_start_refused_upd(void);
 /**
  * @brief Whether an update refuses @p ask now: the C6 radio's (to the
  *        panel's restart), the IOmcu's, or a wireless device's
- *        (fw_upd_refuses()).  A refusal posts the band's alert that names
- *        the update (upd_refusal_line()).  Control task.
+ *        (fw_upd_refuses()).  Posts nothing.  Control task.
+ * @param ask  any fw_c6_ask_t; FW_C6_ASK_OFF is never refused
+ * @param line ALERT_MAX characters; takes the band's alert that names the
+ *             update (upd_refusal_line()) when @p ask is refused
+ * @return true when @p ask is refused
+ */
+bool panel_upd_refusal(fw_c6_ask_t ask, char *line);
+/**
+ * @brief panel_upd_refusal(), a refusal's alert posted.  Control task.
  * @param ask any fw_c6_ask_t; FW_C6_ASK_OFF is never refused
  * @return true when @p ask is refused
  */
