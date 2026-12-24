@@ -439,7 +439,7 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 
 | Task | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 5 744 | 1 408 |
+| `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 5 840 | 1 312 |
 | `control` | `control_task` | 6 144 | 4 224 | 880 |
 | `runlog` | `log_task` | 6 656 | 4 336 | 1 280 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
