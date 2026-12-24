@@ -450,6 +450,19 @@ static void lim_ended(void)
     if (servo_limrun_restore(&s.lim)) {
         servo_limrun_backup(&s.lim, lim_seam_backup_kept(s.lim.cfg.family));
     }
+    if (s.lim.cfg.read) {
+        const servo_limrun_t *r = &s.lim;
+        const servo_limrun_base_run_t e = {
+            .restore = servo_limrun_restore(r),
+            .passed  = r->verdict == SERVO_LIMRUN_PASS,
+            .left    = { r->cur[0], r->cur[1] },
+            .sent    = { r->want[0], r->want[1] },
+            .side    = { r->mapped ? r->reg_side[0] : (int8_t)-1,
+                         r->mapped ? r->reg_side[1] : (int8_t)-1 },
+            .backup  = r->servo.backup,
+        };
+        lim_seam_result(&e);
+    }
     /* A LEAVE on its way is the run's to the end: the programmer's run, and
      * the supply values it keeps, end when the port is back. */
     if (s.lim_leaving) {

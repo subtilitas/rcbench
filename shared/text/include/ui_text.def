@@ -5446,11 +5446,11 @@ UI_TEXT(PB_LAY_LEVEL, 0,
     "LAY THE PLANE SO THIS SURFACE IS LEVEL",
     "LEGE DAS MODELL MIT DIESEM RUDER WAAGERECHT")
 UI_TEXT(PB_CLIP_HOW, 0,
-    "One edge of the node along the hinge line.",
-    "Eine Kante des Moduls entlang der Scharnierlinie.")
+    "Node flat on it, one edge along the hinge line.",
+    "Modul flach auflegen, eine Kante an der Scharnierlinie.")
 UI_TEXT(PB_CLIP_VTAIL, 0,
-    "Plane upright, one node edge along the hinge.",
-    "Modell aufrecht, Kante an der Scharnierlinie.")
+    "Plane upright. Node flat, one edge along the hinge.",
+    "Modell aufrecht. Modul flach, Kante am Scharnier.")
 UI_TEXT(PB_FREE, 0,
     "KEEP THE SURFACE FREE",
     "LASS DAS RUDER FREI")
@@ -5982,6 +5982,12 @@ UI_TEXT(PBW_NOT_SEEN, 32,
 UI_TEXT(PBW_LOADED, 32,
     "The servo pushes at the center",
     "Servo drückt in der Mitte")
+UI_TEXT(PBW_AT_CENTER, 32,
+    "Current rises beside the center",
+    "Strom steigt neben der Mitte")
+UI_TEXT(PBW_END_NEAR, 32,
+    "An end too near the center",
+    "Ein Ende zu nahe der Mitte")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -6004,7 +6010,7 @@ UI_TEXT(PBW_START_FAILSAFE, 32,
     "The bench is in failsafe",
     "Der Prüfstand ist im Failsafe")
 UI_TEXT(PBW_W_MOVE_SMALL, 32,
-    "Too little movement at the node",
+    "The angle node barely moved",
     "Zu wenig Bewegung am Modul")
 UI_TEXT(PBW_W_MOVE_AXIS, 32,
     "The node turned the wrong way",
@@ -6262,8 +6268,8 @@ UI_TEXT(HG_PB_ROW, 0,
     "Red keeps the hold back. A tap on a row says why.",
     "Rot hält den Start zurück. Tippe auf die Zeile, sie sagt warum.")
 UI_TEXT(HG_PB_ROW_NODE, 0,
-    "Red keeps the hold back, a tap says why. The node: one edge along the hinge line. A V tail runs with the plane upright, a rudder on its side.",
-    "Rot hält den Start zurück, Tippen sagt warum. Das Modul: eine Kante entlang der Scharnierlinie. V-Leitwerk: Modell aufrecht. Seitenruder: auf der Seite.")
+    "Red keeps the hold back, a tap says why. The node: flat on the surface, one edge along the hinge line. A V tail runs with the plane upright, a rudder on its side.",
+    "Rot hält den Start zurück, Tippen sagt warum. Das Modul: flach auf dem Ruder, eine Kante an der Scharnierlinie. V-Leitwerk: Modell aufrecht. Seitenruder: auf der Seite.")
 UI_TEXT(HG_PB_SKIP, 0,
     "Leaves this servo out. A tap on its dot brings it back.",
     "Lässt dieses Servo aus. Ein Tipp auf seinen Punkt holt es zurück.")
@@ -8870,6 +8876,33 @@ UI_TEXT(SV_LIM_VERDICT, 0,
 UI_TEXT(SV_LIM_CUT, 31,
     "ENDED ON THE WAY BACK",
     "AUF DEM RÜCKWEG BEENDET")
+UI_TEXT(SV_LIM_CENTER, 58,
+    "%s: %u.%02uA AT %uus, FREE %u.%02uA",
+    "%s: %u.%02uA BEI %uus, FREI %u.%02uA")
+UI_TEXT(SV_LIM_CENTER_CHECK, 58,
+    "CHECK BY HAND THAT THE LINKAGE MOVES FREELY",
+    "VON HAND PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
+UI_TEXT(SV_LIM_NEAR, 58,
+    "%s: %u%% OF THE TRAVEL, UNDER %u%%: NOT WRITTEN",
+    "%s: %u%% DES WEGES, UNTER %u%%: NICHT GESCHRIEBEN")
+UI_TEXT(SV_LIM_NEAR_CHECK, 58,
+    "CHECK BY HAND THAT THE SURFACE MOVES FREELY",
+    "VON HAND PRÜFEN, OB DIE FLÄCHE FREI LÄUFT")
+UI_TEXT(SV_LIM_NEAR_SET, 58,
+    "IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO",
+    "STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN")
+UI_TEXT(SV_LIM_NEAR_HELD, 58,
+    "%s: %u%% OF THE TRAVEL, UNDER %u%%",
+    "%s: %u%% DES WEGES, UNTER %u%%")
+UI_TEXT(SV_LIM_HELD_PULSES, 58,
+    "PULSES %u-%u>%u-%uus",
+    "PULSE %u-%u>%u-%uus")
+UI_TEXT(SV_LIM_HELD_RESTORE, 58,
+    "RESTORE IN %s BEFORE A NEW RUN",
+    "VOR EINEM NEUEN LAUF IN %s ZURÜCKSPIELEN")
+UI_TEXT(SV_LIM_HELD_HITEC, 58,
+    "LOAD %s IN FILES BEFORE A NEW RUN",
+    "VOR EINEM NEUEN LAUF %s IN DATEIEN LADEN")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -16145,6 +16178,42 @@ UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_SEEN,
 UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
     "blocked or loaded at rest",
     "in Ruhe blockiert oder belastet")
+/* An end bound within 30us of the center: what was measured, and what to
+ * check.  It can be a stop, or a load on that side alone. */
+UI_SERVO_TEXT(SERVO_STR_L_WHY_CENTER,
+    "current rises beside the center",
+    "Strom steigt neben der Mitte")
+UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
+    "                current rises beside the center; "
+    "check by hand that the linkage moves freely",
+    "                 Strom steigt neben der Mitte; von "
+    "Hand prüfen, ob das Gestänge frei läuft")
+/* An end under SERVO_LIMRUN_END_MIN_PCT, 25%, of the travel: not written. */
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NEAR,
+    "an end too near the center",
+    "ein Ende zu nahe der Mitte")
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR,
+    "%sat %u%% of the travel, under %u%%: not written",
+    "%sbei %u%% des Weges, unter %u%%: nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_CHECK,
+    "                check by hand that the surface moves freely; "
+    "if the end is right, set its value by hand on SERVO",
+    "                 von Hand prüfen, ob die Fläche frei läuft; "
+    "stimmt das Ende, den Wert von Hand auf SERVO setzen")
+/* The same end with values changed in the servo: what it holds against
+ * before, and no word of nothing written. */
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_HELD,
+    "%sat %u%% of the travel, under %u%%",
+    "%sbei %u%% des Weges, unter %u%%")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD,
+    "Servo holds:    %s %u -> %u, %s %u -> %u",
+    "Im Servo:        %s %u -> %u, %s %u -> %u")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD_PULSES,
+    "Servo holds:    PULSE LOWER %u -> %uus, PULSE UPPER %u -> %uus",
+    "Im Servo:        PULSE LOWER %u -> %uus, PULSE UPPER %u -> %uus")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD_RESTORE,
+    "                RESTORE before a new run",
+    "                 vor einem neuen Lauf ZURÜCKSPIELEN")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the
@@ -16975,8 +17044,8 @@ UI_TEXT(HG_SV_LR_LINES_NAME, 0,
     "STATE LINES",
     "ZUSTANDSZEILEN")
 UI_TEXT(HG_SV_LR_ENDS, 0,
-    "The ends the last run found, in us. FREE: no stop before PULSE MIN or MAX.",
-    "Die Endlagen des letzten Laufs in us. FREI: kein Anschlag vor PULS MIN oder MAX.")
+    "The ends found, in us. PULSE CENTER: current rises beside it, check the linkage. FREE: no stop found.",
+    "Die Endlagen in us. PULS MITTE: Strom steigt daneben, Gestänge prüfen. FREI: kein Anschlag gefunden.")
 UI_TEXT(HG_SV_LR_LINES, 0,
     "The step under way, why the hold is refused, the last result and its report.",
     "Der laufende Schritt, warum das Halten gesperrt ist, das letzte Ergebnis und sein Bericht.")

@@ -370,6 +370,18 @@ static void ra_ended(void)
         servo_rauto_backup(&s.ra.run,
                            lim_seam_backup_kept(s.ra.run.cfg.family));
     }
+    {
+        const servo_rauto_t *r = &s.ra.run;
+        const servo_limrun_base_run_t e = {
+            .restore = servo_rauto_restore(r),
+            .passed  = r->verdict == SERVO_RAUTO_PASS,
+            .left    = { r->cur[0], r->cur[1] },
+            .sent    = { r->want[0], r->want[1] },
+            .side    = { r->reg_side[0], r->reg_side[1] },
+            .backup  = r->servo.backup,
+        };
+        lim_seam_result(&e);
+    }
     if (s.ra.leaving) {
         s.ra.end_due = true;
     } else {

@@ -83,6 +83,19 @@ bool servo_limrun_original(const servo_limrun_t *r, uint16_t *left,
     return true;
 }
 
+bool servo_limrun_held(const servo_limrun_t *r, uint16_t was[2])
+{
+    if (r == NULL || r->state != SERVO_LIMRUN_DONE
+        || (!limrun_restore(r) && r->servo.base[0] == 0u)) {
+        return false;
+    }
+    for (int g = 0; g < 2; ++g) {
+        was[g] = r->servo.base[g] != 0u ? r->servo.base[g]
+                                        : r->servo.angle[g];
+    }
+    return true;
+}
+
 int32_t servo_limrun_dist(const servo_limrun_servo_t *sv, uint8_t side,
                           uint16_t p_us)
 {
@@ -322,6 +335,14 @@ static void begin_search(servo_limrun_t *r, uint8_t side,
     c.max_travel_us = (side == SERVO_LIMRUN_HI)
                           ? (uint16_t)(r->end_us[SERVO_LIMRUN_HI] - r->ctr_us)
                           : (uint16_t)(r->ctr_us - r->end_us[SERVO_LIMRUN_LO]);
+    /* A check beside the center stays within the other side's range. */
+    const uint16_t other =
+        (side == SERVO_LIMRUN_HI)
+            ? (uint16_t)(r->ctr_us - r->end_us[SERVO_LIMRUN_LO])
+            : (uint16_t)(r->end_us[SERVO_LIMRUN_HI] - r->ctr_us);
+    if (c.mirror_us > other) {
+        c.mirror_us = other;
+    }
     servo_limit_init(&r->lf, &c);
     r->side      = side;
     r->phase     = ph;
@@ -585,6 +606,74 @@ static bool map_side(servo_limrun_t *r, uint32_t now_ms)
 }
 
 /**
+ * @brief The value a register's whole travel counts by: the one read, or the
+ *        one before a failed run whose RESTORE is open, where that is more.
+ *
+ * @param r   Run state.
+ * @param reg SERVO_LIMRUN_LEFT or SERVO_LIMRUN_RIGHT.
+ * @return the value.
+ */
+static uint16_t whole(const servo_limrun_t *r, unsigned reg)
+{
+    const uint16_t now = r->servo.angle[reg], was = r->servo.base[reg];
+    return was > now ? was : now;
+}
+
+/**
+ * @brief The register the first search's ends of a side count by: the one a
+ *        failed run found for it.  Not found, the one with the smaller share
+ *        left, which refuses rather than writes; without such a run both read
+ *        the same share, 1.
+ *
+ * @param r    Run state.
+ * @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ * @return SERVO_LIMRUN_LEFT or SERVO_LIMRUN_RIGHT.
+ */
+static unsigned reg_first(const servo_limrun_t *r, uint8_t side)
+{
+    const servo_limrun_servo_t *sv = &r->servo;
+    if (sv->base[0] != 0u) {
+        for (unsigned g = 0; g < 2u; ++g) {
+            if (sv->base_side[g] >= 0) {
+                return sv->base_side[g] == (int8_t)side ? g : 1u - g;
+            }
+        }
+    }
+    return (uint32_t)sv->angle[SERVO_LIMRUN_LEFT] * whole(r, SERVO_LIMRUN_RIGHT)
+                   <= (uint32_t)sv->angle[SERVO_LIMRUN_RIGHT]
+                          * whole(r, SERVO_LIMRUN_LEFT)
+               ? (unsigned)SERVO_LIMRUN_LEFT : (unsigned)SERVO_LIMRUN_RIGHT;
+}
+
+/**
+ * @brief Whether an end found lies too near the center to be programmed,
+ *        under SERVO_LIMRUN_END_MIN_PCT of its side's travel; r->near and
+ *        r->end_pct say so then.
+ *
+ * The travel is the one of register value v0: with the register at v in the
+ * search, the end's share counts v / v0 of it.
+ *
+ * @param r    Run state.
+ * @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ * @param res  The search that found the end.
+ * @param v    The register's value in that search.
+ * @param v0   Its value at the read, or before a failed run (whole()).
+ * @return true when it does.
+ */
+static bool end_near(servo_limrun_t *r, uint8_t side,
+                     const servo_limrun_side_t *res, uint16_t v, uint16_t v0)
+{
+    const int64_t end  = (int64_t)dist_now(r, side, res->limit_us) * v;
+    const int64_t full = (int64_t)span_now(r, side) * v0;
+    if (end * 100 >= full * (int64_t)SERVO_LIMRUN_END_MIN_PCT) {
+        return false;
+    }
+    r->near[side]    = true;
+    r->end_pct[side] = end > 0 ? (uint8_t)(end * 100 / full) : 0u;
+    return true;
+}
+
+/**
  * @brief Continue after the probe search of a side.
  *
  * @param r      Run state.
@@ -604,9 +693,18 @@ static void next_after_probe(servo_limrun_t *r, uint32_t now_ms)
             limrun_fail(r, SERVO_LIMRUN_WHY_NO_STOP, now_ms);
             return;
         }
+        if (res->limit_us == r->ctr_us) {
+            limrun_fail(r, SERVO_LIMRUN_WHY_CENTER, now_ms);
+            return;
+        }
         const int32_t d1 = dist_now(r, side, res->free_us);
         if (d1 <= 0) {
             limrun_fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
+            return;
+        }
+        if (end_near(r, side, res, r->v1[side],
+                     whole(r, reg_of(r, side)))) {
+            limrun_fail(r, SERVO_LIMRUN_WHY_NEAR, now_ms);
             return;
         }
         r->d1_dus[side] = d1;
@@ -637,6 +735,13 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
         return;
     }
     for (uint8_t s = 0; s < 2u; ++s) {
+        if (r->need[s] && r->first[s].limit_us == r->ctr_us) {
+            /* Bound within 30us of the center: no travel to program. */
+            limrun_fail(r, SERVO_LIMRUN_WHY_CENTER, now_ms);
+            return;
+        }
+    }
+    for (uint8_t s = 0; s < 2u; ++s) {
         if (!r->need[s]) {
             continue;
         }
@@ -646,6 +751,18 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
             limrun_fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
             return;
         }
+    }
+    /* Both sides judged before the first write: one end too near leaves the
+     * other side as it is too. */
+    bool near = false;
+    for (uint8_t s = 0; s < 2u; ++s) {
+        const unsigned g = reg_first(r, s);
+        near = (r->need[s] && end_near(r, s, &r->first[s], r->servo.angle[g],
+                                       whole(r, g))) || near;
+    }
+    if (near) {
+        limrun_fail(r, SERVO_LIMRUN_WHY_NEAR, now_ms);
+        return;
     }
     /* The first bound side's first write finds its register: LEFT ANGLE,
      * or RIGHT ANGLE where LEFT holds the smallest value already. */
@@ -906,27 +1023,16 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
         servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, at);
         return;
     }
-    /* While a search drives the servo every window holds the rail too: the
-     * rail band's reference is a window's, and a window without the rail
-     * ends the run before it moves the search. */
-    if (driving(r) && !w->voltage) {
-        limrun_abort_why(r, SERVO_LIMRUN_WHY_NO_VOLTAGE, at);
-        return;
-    }
-    /* Every search window holds the rail the start was let through on: a
-     * rail that went off after START, its first window included, reads
-     * free ends on a servo that never moved. */
-    if (driving(r) && w->mean_mv < SERVO_LIMRUN_RAIL_MIN_MV) {
-        limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
-        return;
-    }
+    /* While a search drives the servo every window holds the rail the start
+     * was let through on (servo_rail.h), the first one included, before it
+     * moves the search: a rail that went off after START reads free ends on
+     * a servo that never moved. */
     if (driving(r)) {
-        if (!r->have_rail) {
-            r->have_rail = true;
-            r->rail_mv   = w->mean_mv;
-        } else if (abs((int)w->mean_mv - (int)r->rail_mv)
-                   > SERVO_LIMRUN_RAIL_DV_MV) {
-            limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
+        const servo_rail_is_t is = servo_rail_window(&r->rail, w);
+        if (is != SERVO_RAIL_OK) {
+            limrun_abort_why(r, is == SERVO_RAIL_NO_READING
+                                    ? SERVO_LIMRUN_WHY_NO_VOLTAGE
+                                    : SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
             return;
         }
     }
@@ -943,13 +1049,12 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
     }
     const uint16_t before = r->lf.cmd_us;
     const uint16_t free_before = r->lf.last_free_us;
-    const bool measuring = r->lf.measuring;
     /* The magnitude, as the protections read it: a shunt fitted the other
      * way round reads a bound servo as a more negative current. */
     const uint16_t cmd = servo_limit_step(&r->lf,
                                           (float)mag(w->mean_ma) / 1000.0f,
                                           at);
-    if (measuring && !r->lf.measuring) {
+    if (r->lf.judged) {
         limrun_row_take(r, before, w->mean_mv);   /* a position judged */
     }
     if (r->enc_valid && r->lf.last_free_us != free_before) {
@@ -1105,7 +1210,11 @@ static void command_step(servo_limrun_t *r, uint32_t now_ms,
     if (!arrived) {
         return;
     }
-    if (searching(r)) {
+    if (searching(r) && r->lf.started) {
+        /* A check beside the center: its position starts as the servo gets
+         * there, the search's own time and its wait at the center stay. */
+        servo_limit_resume(&r->lf, now_ms);
+    } else if (searching(r)) {
         r->search_ms = now_ms;
     } else {
         r->phase_ms = now_ms;

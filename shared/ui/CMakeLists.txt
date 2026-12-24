@@ -97,6 +97,7 @@ set(SRCS
     servo_run.c
     servo_run_gate.c
     servo_run_ask.c
+    servo_run_held.c
     servo_run_result.c
     servo_ready.c
     servo_power_view.c

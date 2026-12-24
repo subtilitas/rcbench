@@ -306,13 +306,13 @@ static inline void run_angle(void)
         run.at = deg;
         run.still = nio_now;
     }
-    /* The node lies on its X axis, NODE SIGN not taken yet. */
+    /* The node lies along the hinge on its X axis, or turned on its Y axis. */
     float axes[2];
     (void)hinge_sim(0.0f, -deg, run.turned ? 90.0f : 0.0f, axes);
     const bool y = settings_get_int(SET_NOD_AXIS) == 1;
     const float read = settings_get_int(SET_NOD_SIGN) == 1 ? -axes[y]
                                                            : axes[y];
-    servo_angle_in_t in = { .valid = true, .deg = run.turned ? read : deg,
+    servo_angle_in_t in = { .valid = true, .deg = read,
                                   .still_ms = (uint16_t)(nio_now - run.still
                                                          > 60000u
                                                      ? 60000u

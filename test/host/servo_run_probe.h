@@ -67,6 +67,8 @@ unsigned run_probe_more(const char *id, bool *pd, uint8_t more[2]);
 /** @brief The hinge line the run reads the angle about.
  *  @param off_deg receives it from the node's X axis, °  @return it is set */
 bool run_probe_line(float *off_deg);
+/** @brief RUDDER AUTO changed an end value of the servo.  @return true then */
+bool run_probe_ends_moved(void);
 /** @brief The info cell of RUDDER AUTO's CSV.  @return it */
 const char *run_probe_info(void);
 /** @brief The still time RUDDER AUTO has of its angle.  @return ms */

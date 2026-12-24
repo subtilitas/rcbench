@@ -389,6 +389,10 @@ typedef enum {
                                        SERVO_CENTER_LOADED_MA, 150mA,
                                        chosen, not measured: blocked, or
                                        under a load                       */
+    SERVO_RUN_C_AT_CENTER = 321,  /**< an end within 30us of the center: the
+                                       current rises beside it            */
+    SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_END_MIN_PCT,
+                                       25%, of the travel                 */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */
@@ -449,6 +453,20 @@ typedef enum {
                                  them off by itself, and nobody read it  */
 } servo_run_off_t;
 
+/** @brief What a servo holds after a run that failed: other values than before
+ *         it, or than before an earlier one whose RESTORE is still open. */
+typedef struct {
+    bool     on;           /**< it does: RESTORE comes before a new run     */
+    uint8_t  family;       /**< servo_limrun_family_t                       */
+    uint16_t was[2];       /**< the two end values before                   */
+    uint16_t now[2];       /**< and as they are                             */
+    bool     pulses;       /**< KST: the end pulses changed too             */
+    uint16_t pulse_was[2]; /**< PULSE LOWER and UPPER before, us            */
+    uint16_t pulse_now[2]; /**< and as they are, us                         */
+    char     backup[16];   /**< Hitec: the file with the values before; ""
+                                for none                                    */
+} servo_run_held_t;
+
 /** @brief The end of the last run started. */
 typedef struct {
     servo_run_verdict_t verdict; /**< how it ended                       */
@@ -467,6 +485,7 @@ typedef struct {
                                       values not known after a write no
                                       read-back answered; not known where
                                       the run read none                  */
+    servo_run_held_t held;       /**< the values a failed run left       */
     servo_run_off_t off;         /**< the node's outputs after it        */
     servo_run_files_t files;     /**< whether its files are written      */
     char     dir[CARD_RUN_DIR_MAX]; /**< their folder                    */
@@ -646,6 +665,25 @@ void servo_run_status(servo_run_status_t *out);
  *  @param out Receives it.
  *  @return false while there is none: out->verdict is SERVO_RUN_V_NONE */
 bool servo_run_result(servo_run_result_t *out);
+
+/** @brief The lines of servo_run_held_text(). */
+typedef enum {
+    SERVO_RUN_HELD_VALUES = 0, /**< "LEFT 120>96  RIGHT 120>104"            */
+    SERVO_RUN_HELD_PULSES,     /**< "PULSES 900-2100>1000-2000us"           */
+    SERVO_RUN_HELD_RESTORE,    /**< "RESTORE IN KST BEFORE A NEW RUN"       */
+} servo_run_held_line_t;
+
+/**
+ * @brief A line on the values a failed run left, in the language showing, as
+ *        LIMIT RUN's card has it.
+ * @param h    They.
+ * @param line Which line.
+ * @param buf  Receives it, "" for false.
+ * @param n    The size of @p buf.
+ * @return false for a line there is nothing to say on
+ */
+bool servo_run_held_text(const servo_run_held_t *h, servo_run_held_line_t line,
+                         char *buf, size_t n);
 
 /* ------------------------------------- a servo node's port, node_prep */
 

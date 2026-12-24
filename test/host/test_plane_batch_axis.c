@@ -391,6 +391,48 @@ TEST_CASE(a_hinge_that_turns_too_steep_is_named)
     }
 }
 
+/* A run that fails after a write: the card names what the servo holds against
+ * before and RESTORE, as LIMIT RUN's does, and the next run that passes ends
+ * it. */
+TEST_CASE(a_failed_run_names_the_values_it_left)
+{
+    bp_servo_t *sv = to_ready(0u, 0.0f, 0.0f, 0.0f);
+    const unsigned writes = g_rig.sim.n_writes;
+    bp_go();
+    for (int i = 0; i < 12000 && pb_driven(); ++i) {
+        bp_ms(50u);
+        if (pb.ask) {
+            bp_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
+        }
+        if (g_rig.sim.n_writes > writes && ra.armed && run_probe_ends_moved()) {
+            sv->tilt[0] = 75.0f;        /* written, measured: no angle */
+        }
+    }
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_ERROR);
+    CHECK(g_rig.sim.n_writes > writes);
+    const servo_run_held_t *h = &pb.res.held;
+    CHECK(h->on);
+    CHECK(h->was[0] != h->now[0] || h->was[1] != h->now[1]);
+    char is[96], want[96];
+    CHECK(servo_run_held_text(h, SERVO_RUN_HELD_VALUES, is, sizeof(is)));
+    snprintf(want, sizeof(want), "LEFT %u>%u  RIGHT %u>%u",
+             (unsigned)h->was[0], (unsigned)h->now[0], (unsigned)h->was[1],
+             (unsigned)h->now[1]);
+    CHECK_STR_EQ(is, want);
+    CHECK(servo_run_held_text(h, SERVO_RUN_HELD_RESTORE, is, sizeof(is)));
+    CHECK_STR_EQ(is, "RESTORE IN KST BEFORE A NEW RUN");
+    bp_all_off("failed after a write");
+    scr->render(&cv, 0);
+    sv->tilt[0] = 0.0f;
+    again();
+    (void)run_it();
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+    CHECK(!pb.res.held.on);
+    CHECK(!servo_run_held_text(&pb.res.held, SERVO_RUN_HELD_RESTORE, is,
+                               sizeof(is)));
+    bp_down();
+}
+
 /* A surface so far off level that the run's way would take it near upright: the
  * hinge is level, and the first move ends the run before a write, as too steep
  * and not as a node that did not move.  More than 60° off, READY says so. */
@@ -443,6 +485,7 @@ int main(void)
     RUN(a_node_askew_ends_before_a_write);
     RUN(a_hinge_too_steep_keeps_the_hold_back);
     RUN(a_hinge_that_turns_too_steep_is_named);
+    RUN(a_failed_run_names_the_values_it_left);
     RUN(a_surface_near_upright_ends_before_a_write);
     RUN(a_node_off_the_line_reads_the_true_throw);
     RUN(no_steep_end_after_a_write);

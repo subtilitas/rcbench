@@ -219,7 +219,7 @@ TEST_CASE(a_node_port_asks_after_the_first_move_as_a_local_one)
             CHECK_EQ(a.kind, SERVO_ASK_MOVE);
             CHECK_EQ(a.move.grav[0].state, SERVO_GRAV_OK);
             CHECK_EQ(a.move.grav[1].state, SERVO_GRAV_OK);
-            CHECK(fabsf(a.move.grav[1].g[1] - a.move.grav[0].g[1]) > 0.02f);
+            CHECK(fabsf(a.move.grav[1].g[0] - a.move.grav[0].g[0]) > 0.02f);
             CHECK_EQ(nio_pulse_us(4u), 1600u);
             servo_run_code_t code = SERVO_RUN_C_NONE;
             if (e == 0) {

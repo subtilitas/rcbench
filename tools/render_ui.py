@@ -1476,6 +1476,7 @@ FIT_ONLY = {
     "plane-batch-limit-fifth-running": (None, "plane", "dark"),
     "plane-batch-limit-fifth-pass": (None, "plane", "dark"),
     "plane-batch-askew": (None, "plane", "dark"),
+    "plane-batch-held": (None, "plane", "dark"),
     "plane-batch-small": (None, "plane", "dark"),
     "plane-batch-steep": (None, "plane", "dark"),
     "plane-batch-ready-steep": (None, "plane", "dark"),

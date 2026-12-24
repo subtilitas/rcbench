@@ -83,6 +83,9 @@ typedef struct {
     bool windows;
     int  extra_ma;
     bool no_rail;                /* windows with the rail at 0V */
+    bool no_volt;                /* windows without the rail voltage */
+    uint16_t rail_mv;            /* the rail's voltage, mV */
+    int  bound_ma;               /* what a bound servo draws, mA */
     float sum; int16_t mx, mn; unsigned n;
     uint32_t win_end;
 
@@ -174,6 +177,8 @@ static inline void rig_init(uint32_t t0)
     g.bench_ms = 20u;
     g.prog_ms = 200u;
     g.windows = true;
+    g.rail_mv = 5000u;
+    g.bound_ma = 1500;
     g.angle_on = true;
     g.win_end = t0 + SERVO_TEST_WIN_MS;
     g.mx = INT16_MIN;
@@ -353,7 +358,7 @@ static inline int surface(void)
         g.still_ref  = g.angle;
         g.still_from = g.now;
     }
-    return bound ? 1500 : moving ? 600 : 150;
+    return bound ? g.bound_ma : moving ? 600 : 150;
 }
 
 static inline void meter(int ma)
@@ -377,11 +382,11 @@ static inline void meter(int ma)
         servo_test_win_t w;
         memset(&w, 0, sizeof(w));
         w.current  = true;
-        w.voltage  = true;
+        w.voltage  = !g.no_volt;
         w.mean_ma  = (int16_t)lroundf(g.sum / (float)g.n);
         w.max_ma   = g.mx;
         w.min_ma   = g.mn;
-        w.mean_mv  = g.no_rail ? 0u : 5000u;
+        w.mean_mv  = g.no_rail ? 0u : g.rail_mv;
         w.min_mv   = 5000u;
         w.taken_ms = g.now;
         servo_rauto_window(&g.run, &w);

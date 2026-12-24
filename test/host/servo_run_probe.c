@@ -107,6 +107,12 @@ bool run_probe_line(float *off_deg)
     return s.nod_line.on && s.ra.lined;
 }
 
+bool run_probe_ends_moved(void)
+{
+    const servo_rauto_t *r = &s.ra.run;
+    return r->cur[0] != r->servo.value[0] || r->cur[1] != r->servo.value[1];
+}
+
 const char *run_probe_info(void)
 {
     return s.ra.run.cfg.info;

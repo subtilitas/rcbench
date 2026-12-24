@@ -628,6 +628,29 @@ static int draw_node(gfx_canvas_t *c, int y)
     return pb_para(c, CX, y, CW, 2, buf, UI_WARN) + 6;
 }
 
+/** @brief A failed run that left other values in the servo: why it ended, the
+ *         values, RESTORE, where the angle node goes, and what to check while
+ *         there is room.  @param y from  @param code the reason */
+static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
+{
+    const int floor = PL_Y + PL_CH - 56;
+    char buf[96];
+    y = pb_para(c, CX, y, CW, 2, pb_why_what(code), UI_TEXT);
+    for (int i = SERVO_RUN_HELD_VALUES; i < SERVO_RUN_HELD_RESTORE; ++i) {
+        if (servo_run_held_text(&pb.res.held, (servo_run_held_line_t)i, buf,
+                                sizeof(buf))) {
+            y = pb_para(c, CX, y, CW, 2, buf, UI_TEXT);
+        }
+    }
+    (void)servo_run_held_text(&pb.res.held, SERVO_RUN_HELD_RESTORE, buf,
+                              sizeof(buf));
+    y = draw_node(c, pb_para(c, CX, y, CW, 3, buf, UI_WARN) + 6);
+    const char *check = pb_why_check(code);
+    if (y + 22 * para_lines(CW, check) <= floor) {
+        (void)pb_para(c, CX, y, CW, 3, check, UI_TEXT_DIM);
+    }
+}
+
 /** @brief RESULT. */
 static void draw_result(gfx_canvas_t *c)
 {
@@ -654,7 +677,9 @@ static void draw_result(gfx_canvas_t *c)
                 GFX_ALIGN_CENTER);
     int y = PL_Y + 132;
     const uint16_t code = pb_row_now()->code;
-    if (code != 0u) {
+    if (pb.have && pb.res.held.on) {
+        draw_held(c, y, code);
+    } else if (code != 0u) {
         y = pb_para(c, CX, y, CW, 2, pb_why_what(code), UI_TEXT);
         y = pb_para(c, CX, y, CW, 3, pb_why_check(code), UI_TEXT_DIM) + 6;
     } else if (e == PLANE_ENDED_FREE) {
@@ -663,8 +688,10 @@ static void draw_result(gfx_canvas_t *c)
     if (pb.res.off == SERVO_RUN_OFF_LOST && pb.have) {
         y = pb_para(c, CX, y, CW, 3, TR(PB_NODE_UNSEEN), UI_WARN) + 4;
     }
-    y = draw_node(c, y);
-    (void)draw_figures(c, y);
+    if (!pb.have || !pb.res.held.on) {
+        y = draw_node(c, y);
+        (void)draw_figures(c, y);
+    }
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
     button(c, PLANE_C_FORGET, 0, true, false);
     button(c, PLANE_C_SKIP, 0, true, false);

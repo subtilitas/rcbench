@@ -46,7 +46,12 @@
  * from input pulses only, so REVERSION does not enter it: REVERSION decides
  * which register limits that side, and the run finds that (below).  A bound
  * side whose last free pulse is not past NEUTRAL ends the run as FAIL
- * (SERVO_LIMRUN_WHY_BEFORE_NEUTRAL) before any write.
+ * (SERVO_LIMRUN_WHY_BEFORE_NEUTRAL) before any write, as does one whose
+ * endpoint is the center (SERVO_LIMRUN_WHY_CENTER): bound within 30us of
+ * it, on either side of NEUTRAL's rounding.  An endpoint under
+ * SERVO_LIMRUN_END_MIN_PCT of its side's travel, NEUTRAL to P_lim, ends it
+ * as FAIL too (SERVO_LIMRUN_WHY_NEAR), and neither side is written; the
+ * overset's search is held to the same travel after its write.
  *
  * Two writes a bound side, v0 the value its register holds at the read:
  *
@@ -208,6 +213,7 @@
 
 #include "servo_ask.h"
 #include "servo_limit.h"
+#include "servo_rail.h"
 #include "servo_ramp.h"
 #include "servo_test.h"
 
@@ -226,6 +232,17 @@ extern "C" {
  *         first bound pulse: the stop stays in reach, close to the pulse
  *         limit. */
 #define SERVO_LIMRUN_OVERSET_PCT  3u
+/** @brief The nearest end the run programs, in percent of its side's travel
+ *         as the servo's own pulses give it: NEUTRAL to PULSE LOWER or PULSE
+ *         UPPER, 25% of 600us is 150us.
+ *
+ * A load that sets in beside the center reads as a stop there.  Written, the
+ * horn no longer reaches it, and the last check finds the end free: the servo
+ * is left with 8 to 35 of 150 for a load at 35 to 145us, and the run reports
+ * PASS.  The travel is the one stored in the servo; while RESTORE of a failed
+ * run is open, the one RESTORE puts back (servo_limrun_base.h).  No current tells such a load from a stop, so an end that near is
+ * the person's to judge.  Chosen, not measured. */
+#define SERVO_LIMRUN_END_MIN_PCT  25u
 /** @brief The pulses SERVO PULSES at 1000-2000 writes, 0.1us. */
 #define SERVO_LIMRUN_STD_LOWER_DUS 10000u
 #define SERVO_LIMRUN_STD_UPPER_DUS 20000u  /**< SERVO PULSES at 1000-2000: the upper pulse, 0.1us */
@@ -413,6 +430,12 @@ typedef struct {
      *         panel's memory only. */
     char     backup[16];
     servo_ident_t ident;  /**< what it tells of itself                    */
+    /** @brief The angles before a failed run whose RESTORE is still open
+     *         (servo_limrun_base.h); 0 for none.  The 25% count on them. */
+    uint16_t base[2];
+    int8_t   base_side[2];  /**< with base: the side each limits, -1 not
+                                 known                                    */
+    char     base_backup[16]; /**< with base: the file that holds them    */
 } servo_limrun_servo_t;
 
 /** @brief What the caller knows each step. */
@@ -520,6 +543,11 @@ typedef enum {
     SERVO_LIMRUN_WHY_NOT_SEEN,      /**< the center run: no servo's current */
     SERVO_LIMRUN_WHY_LOADED,        /**< the center run: a current at rest of
                                          a servo blocked or loaded        */
+    SERVO_LIMRUN_WHY_CENTER,        /**< an end to program lies at the center:
+                                         bound within 30us of it          */
+    SERVO_LIMRUN_WHY_NEAR,          /**< an end to program lies under
+                                         SERVO_LIMRUN_END_MIN_PCT of the
+                                         travel: servo_limrun_t.near      */
     SERVO_LIMRUN_WHY_COUNT
 } servo_limrun_why_t;
 
@@ -554,8 +582,8 @@ typedef struct {
 /** @brief What a judged position was: the `state` column. */
 typedef enum {
     SERVO_LIMRUN_ROW_BASE = 0, /**< one of the search's first
-                                    SERVO_LIMIT_BASELINE_STEPS: it feeds the
-                                    free current, no threshold yet          */
+                                    SERVO_LIMIT_BASELINE_STEPS, not bound: it
+                                    feeds the free current                  */
     SERVO_LIMRUN_ROW_FREE,     /**< under the threshold                     */
     SERVO_LIMRUN_ROW_BOUND,    /**< above it: the search ends here          */
 } servo_limrun_row_state_t;
@@ -634,6 +662,9 @@ typedef struct {
     int32_t  d0_dus[2];     /**< the first search's free end from NEUTRAL */
     int32_t  db_dus[2];     /**< its first bound pulse from NEUTRAL       */
     int32_t  d1_dus[2];     /**< the overset search's; 0 not searched     */
+    bool     near[2];       /**< WHY_NEAR: this side's end is too near     */
+    uint8_t  end_pct[2];    /**< ... and lies at this share of its travel,
+                                 percent, rounded down                    */
     int8_t   probe_side;    /**< the side the next search looks at, -1 both */
     unsigned writes;        /**< register values written                  */
     unsigned write_ops;     /**< writes sent, one that failed included    */
@@ -649,8 +680,7 @@ typedef struct {
     bool     have_win;  /**< a meter window has arrived */
     uint32_t last_win_ms;  /**< when the last window arrived, ms */
     uint32_t windows;  /**< windows that arrived */
-    bool     have_rail;  /**< rail_mv holds the first window's rail voltage */
-    uint16_t rail_mv;  /**< the rail voltage of the first window, mV */
+    servo_rail_t rail;  /**< the rail while the run drives the servo */
     bool     elevated;  /**< the window mean is above SERVO_LIMRUN_STALL_MA */
     uint32_t elevated_ms;  /**< since when, ms */
 
@@ -715,6 +745,16 @@ void servo_limrun_init(servo_limrun_t *r);
  */
 bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
                         uint32_t now_ms);
+
+/**
+ * @brief Whether the servo of an ended run holds other values than before it,
+ *        or than before an earlier run whose RESTORE is still open.
+ *
+ * @param r   Run state, DONE.
+ * @param was Out: LEFT and RIGHT as they were; untouched on false.
+ * @return true when a new run is to wait for RESTORE.
+ */
+bool servo_limrun_held(const servo_limrun_t *r, uint16_t was[2]);
 
 /**
  * @brief One INA3221 window, as the automatic test takes it.

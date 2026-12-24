@@ -757,7 +757,7 @@ static bool pose_single(const char *what)
 
 /** @brief How the node sits: a run its first move ended, a hinge too steep
  *         before GO, a V tail.
- *  @param what askew, small, steep, ready-steep or ready-vtail
+ *  @param what askew, small, steep, held, ready-steep or ready-vtail
  *  @return false for another step */
 static bool pose_sits(const char *what)
 {
@@ -773,12 +773,21 @@ static bool pose_sits(const char *what)
         plane_ctl_batch()->row[pb.b.key].code = code;
         return true;
     }
+    if (strcmp(what, "held") == 0) {    /* an error after a write */
+        pose_step("stop");
+        pb.b.ended = (uint8_t)PLANE_ENDED_ERROR;
+        plane_ctl_batch()->row[pb.b.key].code = SERVO_RUN_C_ANGLE_LOST;
+        pb.have = true;
+        pb.res.held = (servo_run_held_t){ .on = true, .was = { 120u, 120u },
+                                          .now = { 96u, 104u } };
+        return true;
+    }
     if (strcmp(what, "ready-steep") == 0) {
         pose_step("ready");
         pb_check_t *r = &pb.row[pb.rows - 1u];
         r->bad = true;
         (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_STEEP));
-        (void)snprintf(r->why, sizeof(r->why), "%s", TR(RA_NODE_STEEP));
+        (void)snprintf(r->why, sizeof(r->why), "%s", TR(PB_LAY_LEVEL));
         return true;
     }
     if (strcmp(what, "ready-vtail") == 0) {
