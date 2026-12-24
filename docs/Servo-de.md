@@ -498,21 +498,36 @@ rbmod-Carriers, geht aus.
 | 2s HALTEN: WEITER | sind alle Enden beantwortet, das letzte durch das Tippen, und ist noch ein anderes zu schreiben: der Lauf geht weiter |
 
 Die Versorgung kommt durch die Sitzung nach einem Halten über 2s wieder und durch nichts
-anderes. Ist nichts zu schreiben, endet der Lauf sofort. Nach 300s ohne Antwort
+anderes. Ist nichts zu schreiben, endet der Lauf sofort. WEITER wartet 60s nach der letzten Antwort
+(`SERVO_ASK_GO_MS`). Nach 300s ohne Antwort
 (`SERVO_ASK_END_MS`), bei STOP, verlorener Verbindung, verlassener Seite und bei jedem Fehler
 endet er, und kein Ende wird geschrieben.
 
-Ein gelassenes Ende behält seinen Wert. Das andere wird geschrieben und geprüft, und der
-Lauf endet als NICHT BESTANDEN, `ein Ende gelassen, wie gewählt`: die erste Zeile der
+Ein gelassenes Ende behält seinen Wert: Sein Register wird nicht geschrieben, auch nicht zur Probe. Das
+andere wird nur geschrieben, wenn ein früherer fehlgeschlagener Lauf gefunden hat, welcher Wert welche Seite
+begrenzt. Dann wird nur sein eigener Wert geschrieben und geprüft. Ist das nicht bekannt, wird bei einem
+gelassenen Ende nichts geschrieben, und der Lauf endet mit der letzten Antwort. Die Seite sagt es vorher: `Das Panel weiß noch
+nicht, welcher Wert welche Seite begrenzt. Bleibt ein Ende stehen, wird nichts geschrieben.` Der
+Ausweg: Horn oder Gestänge richten und neu laufen lassen. Mit einem gelassenen Ende endet der
+Lauf als NICHT BESTANDEN, `ein Ende gelassen, wie gewählt`: die erste Zeile der
 Karte sagt `UNTERES ENDE NICHT GESCHRIEBEN, 11%: DEINE WAHL`.
 
 ![Die Karte, nachdem beide Enden gelassen wurden](img/de/servo-limrun-ask-left.png)
 
 Die Suche nach dem ersten Wert kann ein Ende unter 40% finden, das vorher darüber lag.
 Dieselbe Seite sagt dann `Ein Probewert steht im Servo.` NICHT SCHREIBEN beendet den Lauf
-dort, und ZURÜCKSPIELEN wird angeboten. Ein einmal erlaubtes Ende wird nicht noch einmal gefragt.
+dort. Der Probewert und die Werte, die für die andere Seite geschrieben sind, bleiben im Servo, und
+ZURÜCKSPIELEN wird angeboten. Ein einmal erlaubtes Ende wird nicht noch einmal gefragt.
 
 ![Nach dem ersten Wert](img/de/servo-limrun-ask-again.png)
+
+Tausche das Servo nicht, solange die Seite steht. Die Sitzung danach vergleicht die vorher gelesenen Werte,
+und die Seriennummer, wenn das Servo eine nennt, und beendet den Lauf bei einem Unterschied, bevor sie schreibt.
+
+Nach einem Lauf mit SUCHEN + PROGRAMMIEREN, der früh endete, NICHT BESTANDEN oder ABGEBROCHEN, sagen Karte und
+Bericht, was LEFT und RIGHT gegenüber vorher enthalten, `LINKS 150>81  RECHTS 150>150`: wie zuletzt gelesen, oder
+wie zuletzt gesendet, wenn der Lauf mit einem Schreiben unterwegs endete. Unverändert sagt die Karte
+`LINKS 150  RECHTS 150, WIE VOR DEM LAUF`.
 
 Die Versorgung bleibt während der Frage an: an einem Port des Servomoduls, dessen Schiene die
 Sitzungen des Panels nicht schalten, an einem Servo der Hitec-D-Serie, dessen Sitzung
@@ -787,7 +802,9 @@ von Hand gesetzt, oder klebt das Label auf einem anderen Servo, bietet ZURÜCKSP
 Eintrag an, der nächste fehlgeschlagene Lauf legt einen eigenen an, und ein Mensch wählt aus der Liste.
 Der ältere von zwei Einträgen bleibt dann nach einem BESTANDEN, bis zu seinem ZURÜCKSPIELEN oder
 VERWERFEN. Ein unterbrochenes ZURÜCKSPIELEN geht mit demselben Eintrag weiter: Schließe es vor dem
-nächsten Lauf ab.
+nächsten Lauf ab. Ein von Hand gewählter Eintrag eines anderen Servos zählt ab dem Halten als der dieses
+Servos und schließt sich, sobald seine Werte im Servo stehen: Für das andere Servo stehen sie dann nur noch
+in der Datei des Laufs.
 
 **Ohne Label, oder mit Werten, die nicht passen.** Das Panel kann zwei Servos eines Modells nicht unterscheiden. Es zeigt deshalb eine
 Liste, und ein Mensch wählt aus: ZURÜCKSPIELEN, `Werte vor einem Fehllauf (4).`. Vergleiche Werte und

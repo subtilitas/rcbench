@@ -621,7 +621,7 @@ TEST_CASE(ends_not_written_are_named_as_the_persons_choice)
         r->servo.pulse_dus[SERVO_LIMRUN_P_UPPER] = 21000u;
         r->pulse_now[SERVO_LIMRUN_P_LOWER] = 10000u;
         r->pulse_now[SERVO_LIMRUN_P_UPPER] = 20000u;
-        r->read_once  = wrote;
+        r->read_once  = r->cfg.program = wrote;
         if (late) {
             r->verdict  = SERVO_LIMRUN_ABORTED;
             r->why      = SERVO_LIMRUN_WHY_TEST;

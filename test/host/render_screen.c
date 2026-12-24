@@ -2267,6 +2267,10 @@ static void limrun_asks(const char *v)
     }
     limrun_ms(11000u);
     if (strcmp(v, "-go") == 0) {
+        /* A failed run before told the sides. */
+        servo_limrun_servo_t *sv = &limit_state()->servo;
+        sv->base[0] = sv->base[1] = 150u;
+        sv->base_side[SERVO_LIMRUN_RIGHT] = (int8_t)SERVO_LIMRUN_HI;
         limrun_answer(EA_WRITE, SERVO_LIMRUN_LO, 2100u);
         limrun_answer(EA_LEAVE, SERVO_LIMRUN_HI, 40u);
     } else if (strcmp(v, "-left") == 0) {

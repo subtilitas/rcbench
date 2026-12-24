@@ -951,6 +951,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
 endforeach()
 target_sources(test_servo_limit_panel PRIVATE servo_limit_state.c)
 target_sources(test_servo_end_ask PRIVATE servo_limit_state.c)
+target_sources(test_plane_batch_end PRIVATE servo_limit_state.c)
 # UPDATES' steps' suites reach the card's paragraphs and the controls'
 # rectangles through upd_wiz_view.h, the IOmcu's suites the steps and
 # SINGLE UPDATES' latch through it and upd_single.h; the wireless devices'

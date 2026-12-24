@@ -110,6 +110,7 @@ void limrun_ask_begin(servo_limrun_t *r, uint32_t now_ms)
     r->ask.from_ms = now_ms;
     r->trial       = r->mapped;
     r->go_due      = false;
+    r->no_side     = false;
     /* A D series session switches no supply on: its supply stays on. */
     const bool off = r->cfg.family != (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
     r->own_off     = off && r->sup_online && r->sup_out;
@@ -139,15 +140,21 @@ static void go_on(servo_limrun_t *r, uint32_t now_ms)
  *  @param now_ms Time, ms. */
 static void settled(servo_limrun_t *r, bool held, uint32_t now_ms)
 {
+    const bool any = limrun_writes(r, SERVO_LIMRUN_LO)
+                     || limrun_writes(r, SERVO_LIMRUN_HI);
+    const bool left = limrun_refused(r, SERVO_LIMRUN_LO)
+                      || limrun_refused(r, SERVO_LIMRUN_HI);
+    /* The first write could go to the register of the side refused. */
+    r->no_side = any && left && !side_known(r);
     const bool none = r->trial ? limrun_refused(r, r->side)
-                               : !limrun_writes(r, SERVO_LIMRUN_LO)
-                                     && !limrun_writes(r, SERVO_LIMRUN_HI);
+                               : !any || r->no_side;
     if (none) {
         limrun_fail(r, SERVO_LIMRUN_WHY_NEAR, now_ms);
     } else if (held) {
         go_on(r, now_ms);
     } else {
         r->go_due = true;
+        r->go_ms  = now_ms;
     }
 }
 
@@ -165,6 +172,23 @@ bool servo_limrun_answer_end(servo_limrun_t *r, uint8_t side, bool write_held,
         settled(r, write_held, now_ms);
     }
     return true;
+}
+
+uint32_t servo_limrun_ask_left(const servo_limrun_t *r, uint32_t now_ms)
+{
+    if (!servo_limrun_running(r) || r->phase != SERVO_LIMRUN_PH_ASK_END) {
+        return 0u;
+    }
+    const uint32_t gone = now_ms - (r->go_due ? r->go_ms : r->ask.from_ms);
+    const uint32_t all = r->go_due ? SERVO_ASK_GO_MS : SERVO_ASK_END_MS;
+    return gone < all ? all - gone : 0u;
+}
+
+bool servo_limrun_all_or_none(const servo_limrun_t *r)
+{
+    return servo_limrun_running(r) && r->phase == SERVO_LIMRUN_PH_ASK_END
+           && r->need[SERVO_LIMRUN_LO] && r->need[SERVO_LIMRUN_HI]
+           && !side_known(r);
 }
 
 bool servo_limrun_go(servo_limrun_t *r, uint32_t now_ms)
@@ -203,6 +227,9 @@ bool limrun_ask_supply(servo_limrun_t *r, const servo_test_reading_t *s,
 servo_str_t servo_limrun_end_str(const servo_limrun_t *r, uint8_t side)
 {
     const servo_limrun_end_t *e = &r->end[side];
+    if (r->no_side && limrun_writes(r, side)) {
+        return SERVO_STR_L_END_NO_SIDE;
+    }
     switch (e->asked) {
     case SERVO_LIMRUN_END_WAITS:   return SERVO_STR_L_END_NO_ANSWER;
     case SERVO_LIMRUN_END_REFUSED: return SERVO_STR_L_END_REFUSED;

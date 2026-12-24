@@ -244,7 +244,8 @@ zurück; Tippen darauf sagt, warum.
   Die nächsten Serien behalten die Antwort.
 - LIMIT RUN mit SEARCH+PROG fragt, bevor es ein Ende unter 40% des Weges seiner Seite schreibt
   ([Verfahren](Servo-de.md#verfahren)), über der Zeichnung des Modells. Ein gelassenes Ende macht die
-  Zeile NICHT BESTANDEN, `UNTERES ENDE NICHT GESCHRIEBEN, 21%`; das andere Ende wird geschrieben.
+  Zeile NICHT BESTANDEN, `UNTERES ENDE NICHT GESCHRIEBEN, 21%`; das andere Ende wird nur geschrieben, wenn ein früherer
+  fehlgeschlagener Lauf gefunden hat, welcher Wert welche Seite begrenzt.
   Ohne Antwort endet der Lauf nach 300s, und die Zeile bleibt offen.
 
 ![Ein Ende nahe der Mitte](img/de/plane-batch-near.png)

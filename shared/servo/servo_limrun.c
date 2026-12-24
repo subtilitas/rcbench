@@ -97,6 +97,25 @@ bool servo_limrun_held(const servo_limrun_t *r, uint16_t was[2])
     return true;
 }
 
+bool servo_limrun_last(const servo_limrun_t *r, uint16_t was[2],
+                       uint16_t now[2])
+{
+    if (r == NULL || r->state != SERVO_LIMRUN_DONE || !r->cfg.program
+        || !r->read_once
+        || (r->verdict != SERVO_LIMRUN_FAIL
+            && r->verdict != SERVO_LIMRUN_ABORTED)) {
+        return false;
+    }
+    for (int g = 0; g < 2; ++g) {
+        if (was != NULL) {
+            was[g] = r->servo.base[g] != 0u ? r->servo.base[g]
+                                            : r->servo.angle[g];
+        }
+        now[g] = r->sent_last ? r->want[g] : r->cur[g];
+    }
+    return true;
+}
+
 int32_t servo_limrun_dist(const servo_limrun_servo_t *sv, uint8_t side,
                           uint16_t p_us)
 {
@@ -247,6 +266,7 @@ static void finish(servo_limrun_t *r, servo_limrun_verdict_t v,
          * is offered for it. */
         r->programmed = true;
         r->in_flight  = false;
+        r->sent_last  = !r->pulse_op;
     }
     r->state   = SERVO_LIMRUN_DONE;
     r->go_due  = false;
@@ -660,6 +680,17 @@ bool limrun_map_first(servo_limrun_t *r, uint32_t now_ms)
     r->map_side  = limrun_writes(r, SERVO_LIMRUN_LO) ? SERVO_LIMRUN_LO
                                                      : SERVO_LIMRUN_HI;
     r->map_tries = 1u;
+    if (limrun_refused(r, (uint8_t)(1u - r->map_side))) {
+        /* The register of the side refused is not tried: this side's own,
+         * which a failed run before found, or none. */
+        r->map_reg   = (uint8_t)limrun_reg_first(r, r->map_side);
+        r->map_tries = 2u;
+        if (!prepare_side(r, r->map_side, r->map_reg)) {
+            limrun_fail(r, SERVO_LIMRUN_WHY_SMALLEST, now_ms);
+            return false;
+        }
+        return true;
+    }
     if (prepare_side(r, r->map_side, SERVO_LIMRUN_LEFT)) {
         r->map_reg = SERVO_LIMRUN_LEFT;
     } else if (prepare_side(r, r->map_side, SERVO_LIMRUN_RIGHT)) {
@@ -1298,7 +1329,7 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
             }
             break;
         case SERVO_LIMRUN_PH_ASK_END:
-            if (due(now_ms, r->ask.from_ms, SERVO_ASK_END_MS)) {
+            if (servo_limrun_ask_left(r, now_ms) == 0u) {
                 servo_limrun_abort(r, SERVO_TEST_AB_NO_ANSWER, now_ms);
             }
             break;

@@ -228,68 +228,174 @@ TEST_CASE(an_end_at_a_percent_is_asked_about_too)
     CHECK_EQ(g.write_ops, 0u);
 }
 
-/* The rule of the owner: no path switches the supply on without a 2s hold.
- * Both sides near, every pair of answers, in both orders, and one side near
- * with either answer: the supply is off from the question on, and each time
- * it comes on a hold was given at that question.  Nothing is written for a
- * side that was refused, and with both refused nothing at all. */
-TEST_CASE(no_answer_switches_the_supply_on_without_a_hold)
+/** @brief A bench with near ends.  @param sides bit 0 the low one, bit 1 the
+ *         high one; the other lies 350us out
+ *  @param say bit 0 the low side's answer, bit 1 the high one's
+ *  @param known whether an earlier run told the sides */
+static void rig_ends(unsigned sides, unsigned say, bool known)
 {
-    for (unsigned sides = 1u; sides < 4u; ++sides) {
-        for (unsigned say = 0u; say < 4u; ++say) {
-            for (int order = 0; order < 2; ++order) {
-                CHECK(rig_near_stop(SERVO_LIMRUN_HI,
-                                    (sides & 2u) != 0u ? 175u : 380u, 15000));
-                g.servo.cfg.stop_lo_us =
-                    (sides & 1u) != 0u ? CENTER - 175u : CENTER - 380u;
-                g.says[0] = (say & 1u) != 0u;
-                g.says[1] = (say & 2u) != 0u;
-                g.hi_first = order != 0;
+    CHECK(rig_near_stop(SERVO_LIMRUN_HI, (sides & 2u) != 0u ? 175u : 380u,
+                        15000));
+    g.servo.cfg.stop_lo_us = (sides & 1u) != 0u ? CENTER - 175u
+                                                : CENTER - 380u;
+    g.says[0] = (say & 1u) != 0u;
+    g.says[1] = (say & 2u) != 0u;
+    g.sides_known = known;
+}
+
+/** @brief One run of the owner's two rules, see below. */
+static void answers(unsigned sides, unsigned say, bool order, bool known)
+{
+    rig_ends(sides, say, known);
+    g.hi_first = order;
+    CHECK(start());
+    CHECK(run_to(SERVO_LIMRUN_PH_ASK_END, RUN_MS));
+    CHECK(!g.sup.output && !g.live);
+    CHECK_EQ(servo_limrun_all_or_none(&g.run), !known);
+    const unsigned connects = g.connects;
+    CHECK_EQ(g.write_ops, 0u);
+    bool yes[2], refused = false;
+    for (uint8_t k = 0u; k < 2u; ++k) {
+        yes[k] = (sides & (1u << k)) == 0u || g.says[k] != 0;
+        refused = refused || !yes[k];
+    }
+    while (servo_limrun_running(&g.run)) {
+        const unsigned holds = g.holds, ons = g.ons;
+        const bool asks = g.run.phase == SERVO_LIMRUN_PH_ASK_END;
+        tick();
+        CHECK(g.ons == ons || g.holds > 0u);
+        CHECK(!asks || g.holds > holds || g.ons == ons);
+        CHECK(g.ons <= g.holds && g.ons <= g.asks);
+        CHECK(!asks || !g.live);
+        for (uint8_t k = 0u; k < 2u; ++k) {     /* not for a trial either */
+            CHECK(yes[k] || limit_after(k) == 150u);
+        }
+    }
+    idle_for(300u);
+    bool any = false;
+    for (uint8_t k = 0u; k < 2u; ++k) {
+        const bool near = (sides & (1u << k)) != 0u;
+        const bool wrote = yes[k] && (known || !refused);
+        any = any || wrote;
+        CHECK_EQ(g.run.end[k].asked, !near    ? SERVO_LIMRUN_END_NOT_ASKED
+                                     : yes[k] ? SERVO_LIMRUN_END_WRITE
+                                              : SERVO_LIMRUN_END_REFUSED);
+        CHECK(line_of(k, yes[k] && !wrote
+                             ? "not written: which value limits it is not known"
+                         : !near  ? "not asked"
+                         : yes[k] ? "asked: written" : "asked: not written"));
+        CHECK_EQ(limit_after(k) < 150u, wrote);
+    }
+    CHECK_EQ(g.run.verdict, refused ? SERVO_LIMRUN_FAIL : SERVO_LIMRUN_PASS);
+    CHECK_EQ(g.run.why, refused ? SERVO_LIMRUN_WHY_NEAR
+                                : SERVO_LIMRUN_WHY_NONE);
+    CHECK_EQ(servo_limrun_restore(&g.run), refused && any);
+    if (!any) {
+        CHECK_EQ(g.ons, 0u);
+        CHECK_EQ(g.connects, connects);
+        CHECK_EQ(g.write_ops, 0u);
+        CHECK(!g.sup.output && !g.live);
+        CHECK(strstr(g.report, "Servo holds:    LEFT ANGLE 150 -> 150, "
+                               "RIGHT ANGLE 150 -> 150\n") != NULL);
+    }
+}
+
+/* The owner's rules.  No path switches the supply on without a 2s hold: from
+ * the question on it is off, and each time it comes on a hold was given at
+ * that question.  And an end that was refused is never written, not for a
+ * trial either: every pair of answers, in both orders, one and both sides
+ * near, the sides known and not.  Not known, one end refused leaves both. */
+TEST_CASE(no_answer_switches_the_supply_on_or_writes_a_refused_end)
+{
+    for (unsigned c = 0u; c < 48u; ++c) {
+        answers(1u + c % 3u, (c / 3u) % 4u, (c / 12u) % 2u != 0u, c >= 24u);
+    }
+}
+
+/* A STOP on every step after GO ON, and 7ms into it with a write out: the
+ * refused end's register holds its value at every ms, and card and report
+ * have what LEFT and RIGHT hold. */
+TEST_CASE(a_stop_after_go_on_leaves_the_refused_end_alone)
+{
+    unsigned stopped = 0u, written = 0u;
+    for (unsigned no = 0u; no < 2u; ++no) {
+        for (unsigned step = 1u, more = 1u; more != 0u; ++step) {
+            for (uint32_t late = 0u; late < 15u; late += 7u) {
+                rig_ends(3u, no == 0u ? 2u : 1u, true);
+                g.hi_first = no == 0u;          /* the refusal last */
                 CHECK(start());
                 CHECK(run_to(SERVO_LIMRUN_PH_ASK_END, RUN_MS));
-                CHECK(!g.sup.output && !g.live);
-                const unsigned connects = g.connects;
-                CHECK_EQ(g.write_ops, 0u);
-                while (servo_limrun_running(&g.run)) {
-                    const unsigned holds = g.holds, ons = g.ons;
-                    const bool asks = g.run.phase == SERVO_LIMRUN_PH_ASK_END;
+                unsigned at = 0u;
+                servo_limrun_phase_t was = g.run.phase;
+                while (servo_limrun_running(&g.run) && at < step) {
                     tick();
-                    CHECK(g.ons == ons || g.holds > 0u);
-                    CHECK(!asks || g.holds > holds || g.ons == ons);
-                    CHECK(g.ons <= g.holds);
-                    CHECK(g.ons <= g.asks);
-                    CHECK(!asks || !g.live);
+                    at += g.run.phase != was ? 1u : 0u;
+                    was = g.run.phase;
+                    CHECK_EQ(limit_after((uint8_t)no), 150u);
                 }
-                idle_for(300u);
-                const bool yes[2] = { g.says[0] != 0, g.says[1] != 0 };
-                bool refused = false, any = false;
-                for (uint8_t k = 0u; k < 2u; ++k) {
-                    const bool near = (sides & (1u << k)) != 0u;
-                    refused = refused || (near && !yes[k]);
-                    any = any || !near || yes[k];
-                    CHECK_EQ(g.run.end[k].asked,
-                             !near    ? SERVO_LIMRUN_END_NOT_ASKED
-                             : yes[k] ? SERVO_LIMRUN_END_WRITE
-                                      : SERVO_LIMRUN_END_REFUSED);
-                    CHECK(line_of(k, !near    ? "not asked"
-                                     : yes[k] ? "asked: written"
-                                              : "asked: not written"));
-                    CHECK_EQ(limit_after(k) < 150u, !near || yes[k]);
+                run_for(late);
+                more = servo_limrun_running(&g.run) ? 1u : 0u;
+                servo_limrun_abort(&g.run, SERVO_TEST_AB_STOP, g.now);
+                idle_for(3000u);                /* what was out lands */
+                CHECK_EQ(limit_after((uint8_t)no), 150u);
+                uint16_t w[2], n[2];
+                CHECK(servo_limrun_last(&g.run, w, n));
+                CHECK_EQ(n[no], 150u);
+                char line[96];
+                snprintf(line, sizeof(line), "LEFT ANGLE 150 -> %u, RIGHT "
+                         "ANGLE 150 -> %u\n", (unsigned)n[0], (unsigned)n[1]);
+                CHECK(strstr(g.report, line) != NULL);
+                if (limit_after((uint8_t)(1u - no)) != 150u) {
+                    CHECK_EQ(n[1u - no], limit_after((uint8_t)(1u - no)));
+                    ++written;
                 }
-                CHECK_EQ(g.run.verdict, refused ? SERVO_LIMRUN_FAIL
-                                                : SERVO_LIMRUN_PASS);
-                CHECK_EQ(g.run.why, refused ? SERVO_LIMRUN_WHY_NEAR
-                                            : SERVO_LIMRUN_WHY_NONE);
-                CHECK_EQ(servo_limrun_restore(&g.run), refused && any);
-                if (!any) {
-                    CHECK_EQ(g.holds, 0u);
-                    CHECK_EQ(g.ons, 0u);
-                    CHECK_EQ(g.connects, connects);
-                    CHECK_EQ(g.write_ops, 0u);
-                    CHECK(!g.sup.output && !g.live);
-                }
+                ++stopped;
             }
         }
+    }
+    CHECK(stopped > 60u && written > 30u);
+}
+
+/* The hold that goes on has 60s of its own after the last answer, also with
+ * the 5 minutes nearly over. */
+TEST_CASE(the_hold_that_goes_on_has_a_minute)
+{
+    rig_ends(3u, 0u, true);
+    g.says[0] = g.says[1] = -1;
+    CHECK(start());
+    CHECK(run_to(SERVO_LIMRUN_PH_ASK_END, RUN_MS));
+    CHECK_EQ(servo_limrun_ask_left(&g.run, g.run.ask.from_ms),
+             SERVO_ASK_END_MS);
+    idle_for(SERVO_ASK_END_MS - 2000u);
+    CHECK(servo_limrun_answer_end(&g.run, SERVO_LIMRUN_LO, true, g.now));
+    CHECK(servo_limrun_answer_end(&g.run, SERVO_LIMRUN_HI, false, g.now));
+    CHECK_EQ(servo_limrun_ask_left(&g.run, g.now), SERVO_ASK_GO_MS);
+    idle_for(SERVO_ASK_GO_MS - 500u);
+    CHECK(servo_limrun_running(&g.run) && g.run.go_due);
+    idle_for(1000u);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_ABORTED);
+    CHECK_EQ(g.run.test_why, SERVO_TEST_AB_NO_ANSWER);
+    CHECK_EQ(servo_limrun_ask_left(&g.run, g.now), 0u);
+    CHECK_EQ(g.write_ops + g.ons, 0u);
+}
+
+/* Another servo plugged in while the question stood, with the same values:
+ * its serial number ends the run at the session, before a write. */
+TEST_CASE(another_serial_number_after_the_hold_ends_the_run)
+{
+    for (int first = 0; first < 2; ++first) {
+        rig_ends(1u, 1u, false);
+        g.ident.known = true;
+        if (first != 0) {
+            snprintf(g.ident.unit, sizeof(g.ident.unit), "0000123");
+        }
+        g.change_at = 2u;
+        g.change_kind = 5;
+        CHECK(start());
+        run_for(RUN_MS);
+        CHECK_EQ(g.run.why, first != 0 ? SERVO_LIMRUN_WHY_OTHER_VALUES
+                                       : SERVO_LIMRUN_WHY_NONE);
+        CHECK_EQ(g.write_ops == 0u, first != 0);
     }
 }
 
@@ -386,6 +492,7 @@ TEST_CASE(a_d_series_supply_stays_on_and_is_watched)
 TEST_CASE(an_answer_goes_to_a_side_that_waits)
 {
     (void)rig_share(SERVO_LIMRUN_LO, 6040);
+    g.sides_known = true;
     g.says[0] = g.says[1] = -1;
     CHECK(start());
     CHECK(!servo_limrun_answer_end(&g.run, SERVO_LIMRUN_LO, true, g.now));
@@ -641,7 +748,10 @@ int main(void)
     RUN(an_end_at_the_center_is_never_programmed);
     RUN(an_end_under_40_percent_is_asked_about);
     RUN(an_end_at_a_percent_is_asked_about_too);
-    RUN(no_answer_switches_the_supply_on_without_a_hold);
+    RUN(no_answer_switches_the_supply_on_or_writes_a_refused_end);
+    RUN(a_stop_after_go_on_leaves_the_refused_end_alone);
+    RUN(the_hold_that_goes_on_has_a_minute);
+    RUN(another_serial_number_after_the_hold_ends_the_run);
     RUN(a_question_without_an_answer_writes_nothing);
     RUN(a_d_series_supply_stays_on_and_is_watched);
     RUN(an_answer_goes_to_a_side_that_waits);

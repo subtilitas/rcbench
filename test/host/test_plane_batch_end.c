@@ -9,6 +9,7 @@
 #include "plane_batch_run_rig.h"
 
 #include "servo_end_ask.h"
+#include "servo_limit_state.h"
 
 static plane_batch_data_t g_d;
 static plane_t g_p;
@@ -49,12 +50,22 @@ static void press(ea_part_t part, unsigned side, uint32_t ms)
     bp_ms(40u);
 }
 
+/** @brief A failed run before told the sides: LEFT ANGLE limits the low one. */
+static void know_sides(void)
+{
+    servo_limrun_servo_t *sv = &limit_state()->servo;
+    sv->base[0] = sv->base[1] = 150u;
+    sv->base_side[0] = (int8_t)SERVO_LIMRUN_LO;
+    sv->base_side[1] = (int8_t)SERVO_LIMRUN_HI;
+}
+
 /* One end left, the other written: nothing comes on before the 2s of GO ON,
  * the row is failed with reason 322, says the end and its share in both
  * languages, and the card's file has the share. */
 TEST_CASE(a_row_says_which_end_was_not_written)
 {
     to_question(100u, 300u);
+    know_sides();
     CHECK(!g_p5_page.drive && !ra.armed);
     CHECK_EQ(g_rig.sim.n_writes, 0u);
     CHECK(!bp_shows(PLANE_C_TAKE, 0) && !bp_shows(PLANE_C_END_RUN, 0));

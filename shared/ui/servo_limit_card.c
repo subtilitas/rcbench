@@ -262,16 +262,23 @@ static bool near_lines(lc_lines_t *L)
     bool any = false;
     for (unsigned k = 0; k < 2u; ++k) {
         const uint8_t as = r->end[k].asked;
+        const char *side = k == SERVO_LIMRUN_LO ? TR(LR_LOW_END)
+                                                : TR(LR_HIGH_END);
+        char b[96];
+        if (r->no_side && r->need[k]
+            && as != (uint8_t)SERVO_LIMRUN_END_REFUSED) {
+            snprintf(b, sizeof(b), TR(SV_LIM_NO_SIDE), side);
+            add(L, UI_C_ACCENT, b);
+            continue;
+        }
         if (as != (uint8_t)SERVO_LIMRUN_END_REFUSED
             && as != (uint8_t)SERVO_LIMRUN_END_WAITS) {
             continue;
         }
-        char b[96];
         snprintf(b, sizeof(b),
                  as == (uint8_t)SERVO_LIMRUN_END_REFUSED ? TR(SV_LIM_LEFT_AS)
                                                          : TR(SV_LIM_NO_WORD),
-                 k == SERVO_LIMRUN_LO ? TR(LR_LOW_END) : TR(LR_HIGH_END),
-                 (unsigned)r->end[k].pct);
+                 side, (unsigned)r->end[k].pct);
         add(L, UI_C_ACCENT, b);
         any = true;
     }
@@ -279,26 +286,33 @@ static bool near_lines(lc_lines_t *L)
 }
 
 /**
- * @brief An end refused for its place, the servo changed by this run or by a
- *        failed one before it: what it holds against before, and RESTORE
- *        before a new run.
+ * @brief After a run that programs and ended early: what LEFT and RIGHT hold
+ *        against before, the pulses changed, and RESTORE before a new run
+ *        where there is something to restore.
  * @param L the lines
- * @return whether it is so
+ * @return whether RESTORE is among them
  */
 static bool held_lines(lc_lines_t *L)
 {
     const servo_limrun_t *r = &s.lim;
-    uint16_t was[2];
-    if ((r->why != SERVO_LIMRUN_WHY_NEAR && r->why != SERVO_LIMRUN_WHY_CENTER)
-        || !servo_limrun_held(r, was)) {
+    uint16_t was[2], now[2];
+    char b[96];
+    if (!servo_limrun_last(r, was, now)) {
+        return false;
+    }
+    if (was[0] == now[0] && was[1] == now[1]) {
+        snprintf(b, sizeof(b), TR(SV_LIM_SAME), (unsigned)now[0],
+                 (unsigned)now[1]);
+        add(L, UI_C_TEXT, b);
+    }
+    if (!servo_limrun_held(r, was)) {
         return false;
     }
     servo_run_held_t h = { .on = true, .family = r->cfg.family,
                            .was = { was[0], was[1] },
-                           .now = { r->cur[0], r->cur[1] } };
+                           .now = { now[0], now[1] } };
     svs_held_pulses(&h, r->pulses_landed, r->servo.pulse_dus, r->pulse_now);
     snprintf(h.record, sizeof(h.record), "%s", r->servo.record);
-    char b[96];
     for (int i = SERVO_RUN_HELD_VALUES; i < SERVO_RUN_HELD_RESTORE; ++i) {
         if (servo_run_held_text(&h, (servo_run_held_line_t)i, b, sizeof(b))) {
             add(L, UI_C_TEXT, b);
@@ -346,7 +360,9 @@ static void result_lines(lc_lines_t *L, bool chosen)
     const bool near = r->why == SERVO_LIMRUN_WHY_NEAR;
     const bool held = held_lines(L);
     if (near || (chosen && r->test_why == SERVO_TEST_AB_NO_ANSWER)) {
-        add(L, UI_C_TEXT, TR(SV_LIM_NEAR_CHECK));   /* the reason is said */
+        if (L->n < LC_LINES - 1) {      /* the reason is said */
+            add(L, UI_C_TEXT, TR(SV_LIM_NEAR_CHECK));
+        }
     } else if (v == SERVO_LIMRUN_FAIL || v == SERVO_LIMRUN_ABORTED) {
         add(L, UI_C_TEXT, ui_servo_str(servo_limrun_why_str(r)));
     } else if (v == SERVO_LIMRUN_PASS && servo_limrun_original(r, &lo, &hi)) {

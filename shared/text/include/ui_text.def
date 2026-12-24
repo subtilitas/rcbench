@@ -9114,6 +9114,12 @@ UI_TEXT(SV_LIM_CENTER_CHECK, 58,
 UI_TEXT(SV_LIM_LEFT_AS, 58,
     "%s NOT WRITTEN, %u%%: YOUR CHOICE",
     "%s NICHT GESCHRIEBEN, %u%%: DEINE WAHL")
+UI_TEXT(SV_LIM_NO_SIDE, 58,
+    "%s NOT WRITTEN: ITS VALUE IS NOT KNOWN",
+    "%s NICHT GESCHRIEBEN: WERT UNBEKANNT")
+UI_TEXT(SV_LIM_SAME, 58,
+    "LEFT %u  RIGHT %u, AS BEFORE THE RUN",
+    "LINKS %u  RECHTS %u, WIE VOR DEM LAUF")
 UI_TEXT(SV_LIM_NO_WORD, 58,
     "%s NOT WRITTEN, %u%%: NO ANSWER",
     "%s NICHT GESCHRIEBEN, %u%%: KEINE ANTWORT")
@@ -9128,8 +9134,11 @@ UI_TEXT(EA_TITLE_TWO, 29,
     "WRITE THESE ENDS?",
     "DIESE ENDEN SCHREIBEN?")
 UI_TEXT(EA_CHECK, 0,
-    "A jam or a turned horn looks the same. Check horn and linkage.",
-    "Ein Klemmen oder ein verdrehtes Horn sieht genauso aus. Prüfe Horn und Gestänge.")
+    "A jam or a turned horn looks the same. Check horn and linkage. Do not change the servo.",
+    "Ein Klemmen oder ein verdrehtes Horn sieht genauso aus. Prüfe Horn und Gestänge. Tausche das Servo nicht.")
+UI_TEXT(EA_ALL_OR_NONE, 0,
+    "The panel does not know yet which value limits which side. With one end left, nothing is written.",
+    "Das Panel weiß noch nicht, welcher Wert welche Seite begrenzt. Bleibt ein Ende stehen, wird nichts geschrieben.")
 UI_TEXT(EA_SUP_OFF, 0,
     "The supply is off. Only a 2s hold switches it on again.",
     "Die Versorgung ist aus. Nur 2s Halten schaltet sie wieder ein.")
@@ -16507,6 +16516,9 @@ UI_SERVO_TEXT(SERVO_STR_L_END_REFUSED,
 UI_SERVO_TEXT(SERVO_STR_L_END_NO_ANSWER,
     "asked: no answer, not written",
     "gefragt: keine Antwort, nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_END_NO_SIDE,
+    "not written: which value limits it is not known",
+    "nicht geschrieben: unbekannt, welcher Wert sie begrenzt")
 UI_SERVO_TEXT(SERVO_STR_L_R_HELD,
     "Servo holds:    %s %u -> %u, %s %u -> %u",
     "Im Servo:        %s %u -> %u, %s %u -> %u")

@@ -71,6 +71,15 @@ static void run_out(void)
     run_ms(2000u);
 }
 
+/** @brief A failed run before told the sides: LEFT ANGLE limits the low one. */
+static void know_sides(void)
+{
+    servo_limrun_servo_t *sv = &limit_state()->servo;
+    sv->base[0] = sv->base[1] = 150u;
+    sv->base_side[0] = (int8_t)LO;
+    sv->base_side[1] = (int8_t)HI;
+}
+
 /** @brief A button's rectangle, on the screen's left column. */
 static gfx_rect_t at(ea_part_t part, unsigned side)
 {
@@ -148,12 +157,46 @@ TEST_CASE(a_tap_leaves_an_end_as_it_is)
     ui_text_set_language(UI_LANG_EN);
 }
 
+/* Both near and no run before told which value limits which side: the page
+ * says from the start that one end left leaves both, and has no GO ON.  With
+ * one held and one left the run ends, nothing written and no supply, and the
+ * card names both reasons and what LEFT and RIGHT hold. */
+TEST_CASE(one_end_left_leaves_both_while_the_sides_are_not_known)
+{
+    for (unsigned no = 0u; no < 2u; ++no) {
+        asked(100u, 110u);
+        CHECK(servo_limrun_all_or_none(limit_state()));
+        CHECK(at(EA_WRITE, LO).y >= 184 + 26 + 44);
+        press(EA_WRITE, 1u - no, 2100u, 1u);
+        CHECK(ea_shown());
+        press(EA_LEAVE, no, 60u, 1u);
+        CHECK(!ea_shown());
+        run_ms(3000u);
+        CHECK(!servo_screen_limit_running());
+        CHECK(untouched() && !g_rig.sup_on);
+        CHECK_EQ(g_pd.ons, 0u);
+        char want[2][96], b[96];
+        const char *side[2] = { TR(LR_LOW_END), TR(LR_HIGH_END) };
+        snprintf(want[no], sizeof(want[no]), TR(SV_LIM_LEFT_AS), side[no],
+                 (unsigned)limit_state()->end[no].pct);
+        snprintf(want[1u - no], sizeof(want[0]), TR(SV_LIM_NO_SIDE),
+                 side[1u - no]);
+        CHECK_STR_EQ(servo_screen_limit_line(0, b, sizeof(b)), want[0]);
+        CHECK_STR_EQ(servo_screen_limit_line(1, b, sizeof(b)), want[1]);
+        snprintf(want[0], sizeof(want[0]), TR(SV_LIM_SAME), 150u, 150u);
+        CHECK(lr_card_line(want[0]));
+        CHECK(strstr(lr.report, "Servo holds:    LEFT ANGLE 150 -> 150, "
+                                "RIGHT ANGLE 150 -> 150\n") != NULL);
+    }
+}
+
 /* Both near, in each order: after a last answer without a hold the run waits
  * for GO ON's 2s, and the supply with it. */
 TEST_CASE(a_last_tap_waits_for_go_on)
 {
     for (unsigned no = 0u; no < 2u; ++no) {
         asked(100u, 110u);
+        know_sides();
         CHECK(at(EA_LEAVE, LO).y < at(EA_LEAVE, HI).y);
         press(EA_WRITE, 1u - no, 2100u, 1u);
         CHECK(ea_shown());
@@ -175,6 +218,7 @@ TEST_CASE(a_last_tap_waits_for_go_on)
     }
     /* The tap first, the hold last: the hold goes on by itself. */
     asked(100u, 110u);
+    know_sides();
     press(EA_LEAVE, HI, 60u, 1u);
     CHECK(ea_shown() && at(EA_GO, 0u).w == 0);
     CHECK_EQ(g_pd.ons, 0u);
@@ -314,33 +358,38 @@ TEST_CASE(the_carriers_prog_5v_goes_off_for_the_question)
     }
 }
 
+/** @brief The lines a text takes on the page.  @param l the language
+ *  @param id the text  @return how many */
+static int lines_of(int l, ui_text_id_t id)
+{
+    const gfx_rect_t line = { 0, 0, 600, 22 };
+    char b[256];
+    (void)snprintf(b, sizeof(b), "%s", ui_tr_in((ui_lang_t)l, id));
+    char *u = strstr(b, "%u");
+    if (u != NULL) {
+        memcpy(u, "300", 2u);           /* two digits are as wide as %u */
+    }
+    return ui_text_wrap(NULL, line, 22, b, &gfx_font_10x20, 0);
+}
+
 /* The page's paragraphs end above the first side in both languages, the most
- * of them together: six lines of 22px from y 50 to 184. */
+ * of them together: seven lines of 22px from y 50, 184 or 228 below.  The
+ * trial value and the sides not known never stand together, nor do the two
+ * and a servo node's line with the first. */
 TEST_CASE(the_text_ends_above_the_first_side)
 {
     static const ui_text_id_t k_sup[] = {
         TX_EA_SUP_NODE, TX_EA_SUP_STAYS, TX_EA_SUP_GOING, TX_EA_SUP_OFF,
     };
-    const gfx_rect_t line = { 0, 0, 600, 22 };
     for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
-        const ui_lang_t lang = (ui_lang_t)l;
-        char left[96];
-        (void)snprintf(left, sizeof(left), ui_tr_in(lang, TX_PB_ENDS_IN), 300u);
-        const int rest = ui_text_wrap(NULL, line, 22,
-                                      ui_tr_in(lang, TX_EA_CHECK),
-                                      &gfx_font_10x20, 0)
-                         + ui_text_wrap(NULL, line, 22,
-                                        ui_tr_in(lang, TX_EA_TRIAL),
-                                        &gfx_font_10x20, 0)
-                         + ui_text_wrap(NULL, line, 22, left,
-                                        &gfx_font_10x20, 0);
         for (unsigned i = 0u; i < sizeof(k_sup) / sizeof(k_sup[0]); ++i) {
-            const int n = rest + ui_text_wrap(NULL, line, 22,
-                                              ui_tr_in(lang, k_sup[i]),
-                                              &gfx_font_10x20, 0);
-            if (n > 6) {
-                T_FAIL("%s in language %d: %d lines", ui_text_name(k_sup[i]),
-                       l, n);
+            const int n = lines_of(l, k_sup[i]) + lines_of(l, TX_EA_CHECK)
+                          + lines_of(l, TX_PB_ENDS_IN);
+            const int trial = n + lines_of(l, TX_EA_TRIAL);
+            const int all = n + lines_of(l, TX_EA_ALL_OR_NONE);
+            if (trial > 6 || all > 8) {
+                T_FAIL("%s in language %d: %d and %d lines",
+                       ui_text_name(k_sup[i]), l, trial, all);
             }
         }
     }
@@ -351,6 +400,7 @@ int main(void)
     RUN(the_text_ends_above_the_first_side);
     RUN(two_seconds_write_an_end_and_nothing_shorter);
     RUN(a_tap_leaves_an_end_as_it_is);
+    RUN(one_end_left_leaves_both_while_the_sides_are_not_known);
     RUN(a_last_tap_waits_for_go_on);
     RUN(a_hold_that_ends_early_answers_nothing);
     RUN(the_footer_stops_the_run_on_the_press);

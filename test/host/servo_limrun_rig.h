@@ -110,6 +110,8 @@ typedef struct {
     int8_t says[2];              /* to an end near the center, by side: 1
                                     WRITE IT, 0 DO NOT WRITE, -1 nothing  */
     bool hi_first;               /* the high side is answered first       */
+    bool sides_known;            /* a failed run before told that LEFT ANGLE
+                                    limits the low side, from 150 and 150 */
     bool paused;                 /* the supply's output is off for one    */
     unsigned asks;               /* pauses: such questions                */
     unsigned holds;              /* 2s holds given at them                */
@@ -301,6 +303,11 @@ static inline void programmer(void)
         sv.reversion = reg_get(KST_F_REVERSION) != 0u;
         sv.type = 0x0815u;
         snprintf(sv.backup, sizeof(sv.backup), "%s", "KST00001.KST");
+        if (g.sides_known) {
+            sv.base[0] = sv.base[1] = sv.wide[0] = sv.wide[1] = 150u;
+            sv.base_side[0] = (int8_t)SERVO_LIMRUN_LO;
+            sv.base_side[1] = (int8_t)SERVO_LIMRUN_HI;
+        }
         ++g.connects;
         if (g.connects == g.change_at) {
             switch (g.change_kind) {
@@ -308,6 +315,8 @@ static inline void programmer(void)
             case 1: sv.reversion = !sv.reversion; break;
             case 2: sv.lo_raw = (uint16_t)(g.lo_raw + 1u); break;
             case 3: sv.hi_raw = HI_RAW - 1u; break;
+            case 5: snprintf(sv.ident.unit, sizeof(sv.ident.unit), "0000124");
+                break;
             default: sv.pulse_dus[1] = (uint16_t)(sv.pulse_dus[1] + 8u); break;
             }
         }

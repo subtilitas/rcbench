@@ -28,6 +28,9 @@
 #define EA_TEXT_Y 50
 /** @brief The first side's line. */
 #define EA_SIDE_Y 184
+/** @brief And two lines lower, while the page says that one end left leaves
+ *         both: such a question has no GO ON. */
+#define EA_SIDE_LOW (EA_SIDE_Y + 2 * EA_LINE)
 /** @brief From one side to the next. */
 #define EA_SIDE_P 94
 /** @brief A button's height. */
@@ -37,6 +40,8 @@
 
 _Static_assert(EA_SIDE_Y + 2 * EA_SIDE_P + UI_BTN_H <= EA_H,
                "both sides and GO ON end inside the column");
+_Static_assert(EA_SIDE_LOW + EA_SIDE_P + 26 + EA_BTN_H + EA_IN <= EA_H,
+               "both sides end inside it under the longer text");
 _Static_assert(EA_BTN_H >= UI_TAP_MIN && UI_BTN_H >= UI_TAP_MIN,
                "a finger's size");
 
@@ -70,6 +75,12 @@ static int row_of(unsigned k)
     return k == SERVO_LIMRUN_HI && asked(SERVO_LIMRUN_LO) ? 1 : 0;
 }
 
+/** @brief The first side's line under the text of now.  @return its y */
+static int side_y(void)
+{
+    return servo_limrun_all_or_none(&s.lim) ? EA_SIDE_LOW : EA_SIDE_Y;
+}
+
 gfx_rect_t ea_rect(gfx_rect_t a, ea_part_t part, unsigned side)
 {
     const gfx_rect_t none = { 0, 0, 0, 0 };
@@ -90,7 +101,7 @@ gfx_rect_t ea_rect(gfx_rect_t a, ea_part_t part, unsigned side)
     }
     const int half = (w - EA_GAP) / 2;
     return gfx_rect_make(a.x + EA_IN + (part == EA_LEAVE ? half + EA_GAP : 0),
-                         a.y + EA_SIDE_Y + row_of(side) * EA_SIDE_P + 26, half,
+                         a.y + side_y() + row_of(side) * EA_SIDE_P + 26, half,
                          EA_BTN_H);
 }
 
@@ -116,9 +127,8 @@ static const char *supply_text(void)
 /** @brief The time left for an answer.  @return s, rounded up */
 static unsigned left_s(void)
 {
-    const uint32_t gone = test_now() - s.lim.ask.from_ms;
-    return gone < SERVO_ASK_END_MS
-               ? (unsigned)((SERVO_ASK_END_MS - gone + 999u) / 1000u) : 0u;
+    return (unsigned)((servo_limrun_ask_left(&s.lim, test_now()) + 999u)
+                      / 1000u);
 }
 
 /** @brief A side's name: its register where a run has found it, else the
@@ -157,7 +167,7 @@ static bool pressed(ea_part_t part, unsigned side)
 static void draw_side(gfx_canvas_t *c, gfx_rect_t a, unsigned k)
 {
     const servo_limrun_end_t *e = &s.lim.end[k];
-    const int y = a.y + EA_SIDE_Y + row_of(k) * EA_SIDE_P;
+    const int y = a.y + side_y() + row_of(k) * EA_SIDE_P;
     char b[96];
     (void)snprintf(b, sizeof(b), TR(EA_END), side_name(k), (unsigned)e->us,
                    (unsigned)e->value, (unsigned)e->of, (unsigned)e->pct);
@@ -195,6 +205,9 @@ void ea_render(gfx_canvas_t *c, gfx_rect_t a)
     y = para(c, a, y, TR(EA_CHECK), UI_C_WARN);
     if (s.lim.trial) {
         y = para(c, a, y, TR(EA_TRIAL), UI_C_TEXT);
+    }
+    if (servo_limrun_all_or_none(&s.lim)) {
+        y = para(c, a, y, TR(EA_ALL_OR_NONE), UI_C_TEXT);
     }
     (void)snprintf(b, sizeof(b), TR(PB_ENDS_IN), left_s());
     (void)para(c, a, y, b, UI_C_TEXT_DIM);

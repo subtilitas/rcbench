@@ -450,20 +450,34 @@ carrier's port, goes off.
 | HOLD 2s: GO ON | with every end answered, the last one by the tap, and another end still to be written: the run goes on |
 
 The supply comes on by the session after a 2s hold and by nothing else. With nothing to write
-the run ends at once. After 300s without an answer (`SERVO_ASK_END_MS`), at a STOP, a
+the run ends at once. GO ON waits 60s after the last answer
+(`SERVO_ASK_GO_MS`). After 300s without an answer (`SERVO_ASK_END_MS`), at a STOP, a
 lost link, a screen left and at every error it ends, and no end is written.
 
-An end that was left keeps its value. The other one is written and checked, and the
+An end that was left keeps its value: its register is not written, not for a trial either. The other
+one is written only where a run that failed before has found which value limits which side. Its own
+value alone is written then and checked. Not found, nothing is written with one end left, and the run ends at the last answer. The
+page says so before: `The panel does not know yet which value limits which side. With one end left,
+nothing is written.` The way out is to fix horn or linkage and to run again.
+With an end left the
 run ends as FAIL, `end left as it was, as chosen`: the first line of the card
 says `LOW END NOT WRITTEN, 11%: YOUR CHOICE`.
 
 ![The card after both ends were left](img/servo-limrun-ask-left.png)
 
 The search after the first value can find an end below 40% that was above it before. The
-same page then says `A trial value is in the servo.` DO NOT WRITE ends the run there, and
+same page then says `A trial value is in the servo.` DO NOT WRITE ends the run there. The trial
+value and the values written for the other side stay in the servo, and
 RESTORE is offered. An end allowed once is not asked about again.
 
 ![After the first value](img/servo-limrun-ask-again.png)
+
+Do not change the servo while the page stands. The session after it compares the values read before,
+and the serial number where the servo tells one, and ends the run at a difference before it writes.
+
+After a run with SEARCH+PROG that ended early, FAIL or ABORTED, card and report say what LEFT and
+RIGHT hold against before, `LEFT 150>81  RIGHT 150>150`: as last read, or as last sent where the
+run ended with a write on its way. Unchanged, the card says `LEFT 150  RIGHT 150, AS BEFORE THE RUN`.
 
 The supply stays on through the question on a servo node port, whose rail the panel's
 sessions do not switch, on a Hitec D series servo, whose session switches no supply
@@ -717,7 +731,9 @@ run, while the servo still holds what the last failed run left in it. A PASS wit
 RESTORE, closes that record. Values set by hand since, or the label on another servo: RESTORE offers
 no record by itself, the next failed run opens a record of its own, and a person picks from the list.
 The older of two records then stays after a PASS, until its RESTORE or DISMISS. A RESTORE that was cut
-goes on from the same record: finish it before the next run.
+goes on from the same record: finish it before the next run. A record of another servo, picked by hand,
+counts as this servo's from the hold on and is closed once its values are in: for the other servo they are
+then only in the run's file.
 
 **Without a label, or with values that do not fit.** The panel cannot tell two servos of one model
 apart, so it offers a list and a person picks: RESTORE, `Values before a failed run (4).`. Compare the values and the file with

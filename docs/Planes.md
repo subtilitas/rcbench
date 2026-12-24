@@ -228,7 +228,8 @@ on it says why.
   servo, since the bench cannot program it. The next batches keep the answer.
 - LIMIT RUN with SEARCH+PROG asks before it writes an end below 40% of its side's travel
   ([Method](Servo.md#method)), over the drawing of the plane. An end that is left makes the row
-  FAILED, `LOW END NOT WRITTEN, 21%`; the other end is written. Without an answer the
+  FAILED, `LOW END NOT WRITTEN, 21%`; the other end is written only where a failed run before has
+  found which value limits which side. Without an answer the
   run ends after 300s and the row stays open.
 
 ![An end near the center](img/plane-batch-near.png)

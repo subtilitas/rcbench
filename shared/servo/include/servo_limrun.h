@@ -104,13 +104,22 @@
  * waits for its answer in servo_limrun_t.end.  WRITE comes with a 2s hold,
  * and so does servo_limrun_go(), which goes on where the last answer was a
  * plain one: the CONNECT after it switches the supply on, and no other way
- * does.  A side refused keeps its value; the other one is written and
- * checked, and the run ends as FAIL (SERVO_LIMRUN_WHY_NEAR).  With nothing
- * to write it ends at once.  The overset's search is held to the same line:
+ * does.
+ *
+ * A side refused before the first write keeps its value: its register is
+ * not written, not for a trial either.  The other side is written only
+ * where a failed run before told which register limits which side
+ * (servo_limrun_servo_t.base_side): its own register alone, checked, and
+ * the run ends as FAIL (SERVO_LIMRUN_WHY_NEAR).  Not told, the first write
+ * could go to the refused side's register: nothing is written and the run
+ * ends at the last answer (servo_limrun_t.no_side).  With nothing to write
+ * it ends at once.  The overset's search is held to the same line:
  * a side at or above it before and under it now is asked about once more,
- * the trial value in the servo; refused, the run ends there, RESTORE
- * offered.  A side allowed once is not asked again.  No answer in
- * SERVO_ASK_END_MS, a STOP, and every error end the run, nothing written
+ * the trial value in the servo; refused, the run ends there with that value,
+ * and those of the other side, in the servo, RESTORE offered.  A side
+ * allowed once is not asked again.  No answer in SERVO_ASK_END_MS, the hold
+ * of servo_limrun_go() not given in SERVO_ASK_GO_MS after the last answer, a
+ * STOP, and every error end the run, nothing written
  * after it.  While it waits nothing is measured: only a supply that no
  * longer answers, trips or comes on by another hand ends it.  A Hitec D
  * series session switches no supply on, so its supply stays on through the
@@ -265,6 +274,9 @@ extern "C" {
 /** @brief An end's ask without an answer ends the run after this long, ms:
  *         time to look at the horn and the linkage. */
 #define SERVO_ASK_END_MS          300000u
+/** @brief Every end answered, the last one by a tap: the 2s hold that goes on
+ *         has this long of its own, ms. */
+#define SERVO_ASK_GO_MS           60000u
 /** @brief The pulses SERVO PULSES at 1000-2000 writes, 0.1us. */
 #define SERVO_LIMRUN_STD_LOWER_DUS 10000u
 #define SERVO_LIMRUN_STD_UPPER_DUS 20000u  /**< SERVO PULSES at 1000-2000: the upper pulse, 0.1us */
@@ -721,6 +733,9 @@ typedef struct {
                                  servo                                    */
     bool     go_due;        /**< every side is answered, the last one with
                                  no hold: servo_limrun_go() goes on       */
+    uint32_t go_ms;         /**< since when, ms                           */
+    bool     no_side;       /**< one end refused, the other not written: which
+                                 register limits which side is not known  */
     bool     own_off;       /**< the run asked the supply off for the ask,
                                  and the next CONNECT switches it on      */
     bool     off_seen;      /**< ... and it read off since                */
@@ -732,6 +747,8 @@ typedef struct {
     bool     in_flight;     /**< a write or the pulse write handed out, its
                                  *   answer not in: an end now may leave it
                                  *   landed                                */
+    bool     sent_last;     /**< the run ended with such a write of the two
+                                 values out: want is what was sent last   */
     bool     programmed;    /**< a value differs from the servo's own, or
                                  *   a write failed once sent              */
 
@@ -814,6 +831,19 @@ bool servo_limrun_start(servo_limrun_t *r, const servo_limrun_cfg_t *cfg,
  * @return true when a new run is to wait for RESTORE.
  */
 bool servo_limrun_held(const servo_limrun_t *r, uint16_t was[2]);
+
+/**
+ * @brief What LEFT and RIGHT hold after a run that programs and ended early,
+ *        FAIL or ABORTED: as last read, or as last sent where the run ended
+ *        with a write out.
+ *
+ * @param r   Run state.
+ * @param was Out: as they were, see servo_limrun_held(); NULL for not wanted.
+ * @param now Out: as they are.
+ * @return false for another end, or a servo that was not read.
+ */
+bool servo_limrun_last(const servo_limrun_t *r, uint16_t was[2],
+                       uint16_t now[2]);
 
 /**
  * @brief One INA3221 window, as the automatic test takes it.
@@ -930,6 +960,17 @@ bool servo_limrun_answer(servo_limrun_t *r, servo_ask_kind_t kind, bool go_on,
  */
 bool servo_limrun_answer_end(servo_limrun_t *r, uint8_t side, bool write_held,
                              uint32_t now_ms);
+
+/** @brief The time left for the person at an end's ask: for the answers, or
+ *         for the hold that goes on.
+ *  @param r Run state.  @param now_ms Time, ms.
+ *  @return ms; 0 when it is over or no such ask waits */
+uint32_t servo_limrun_ask_left(const servo_limrun_t *r, uint32_t now_ms);
+
+/** @brief Whether an end refused now leaves both unwritten: two sides to
+ *         write, and which register limits which is not known.
+ *  @param r Run state.  @return true then */
+bool servo_limrun_all_or_none(const servo_limrun_t *r);
 
 /**
  * @brief The completed 2s hold that goes on where the last answer was no hold
