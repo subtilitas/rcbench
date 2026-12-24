@@ -104,6 +104,16 @@ TEST_CASE(the_axis_and_the_hinge_line_are_not_compared)
     CHECK(!w[0].side[0].axis);
     CHECK(w[0].side[1].axis);
     CHECK_EQ(w[0].diff[0].why, PLANE_CMP_AXIS);
+    /* One out of format 1: about which is not known, whatever the other. */
+    R->line_unknown = true;
+    for (int i = 0; i < 2; ++i) {
+        L->line = i == 0;
+        w = sum(true);
+        CHECK(w[0].side[1].unsure && !w[0].side[1].axis);
+        CHECK_EQ(w[0].diff[0].why, PLANE_CMP_ABOUT);
+        CHECK_EQ(w[0].diff[1].why, PLANE_CMP_ABOUT);
+    }
+    R->line_unknown = false;
     L->line = false;                /* two alike */
     CHECK_EQ(sum(true)->diff[0].why, PLANE_CMP_OK);
     R->throws = false;
@@ -279,15 +289,22 @@ TEST_CASE(a_plane_changed_since)
     CHECK_EQ(w[0].side[1].mark, PLANE_MARK_OTHER_SERVO);
     CHECK_EQ(w[0].side[1].fig[0].v, 198);
     CHECK_EQ(w[0].diff[0].why, PLANE_CMP_ALONE);
-    CHECK_EQ(g_s.total, 3u);
+    CHECK_EQ(g_s.total, 4u);        /* it has no result: open, and next */
+    CHECK_EQ(g_s.count[PLANE_PASSED], 3u);
+    CHECK_EQ(g_s.count[PLANE_OPEN], 1u);
+    CHECK_EQ(g_s.next, PLANE_NEXT_OPEN);
+    CHECK_EQ(g_s.next_key, PLANE_K_AILERON_R1);
     R->state = PLANE_FAILED;                    /* of a servo that went */
     R->restore[0] = 120u;
     (void)sum(true);
-    CHECK_EQ(g_s.next, PLANE_NEXT_NOTHING);
+    CHECK_EQ(g_s.next, PLANE_NEXT_OPEN);
     CHECK_EQ(g_s.count[PLANE_FAILED], 0u);
     /* None there now. */
     CHECK_EQ(plane_set_servo(&g_p, PLANE_K_AILERON_R1, "", NULL), PLANE_OK);
     CHECK_EQ(sum(true)->side[1].mark, PLANE_MARK_OTHER_SERVO);
+    CHECK(g_s.changed);
+    CHECK_EQ(g_s.total, 3u);
+    CHECK_EQ(g_s.next, PLANE_NEXT_NOTHING);
     /* None there then: the pair has one side. */
     memset(R, 0, sizeof(*R));
     w = sum(true);
@@ -301,6 +318,9 @@ TEST_CASE(a_plane_changed_since)
     (void)sum(true);
     CHECK_EQ(g_s.rows, 2u);
     CHECK(g_s.changed);                         /* the plane has the left */
+    CHECK_EQ(g_s.next, PLANE_NEXT_OPEN);
+    CHECK_EQ(g_s.next_key, PLANE_K_AILERON_L1);
+    CHECK_EQ(g_s.total, 3u);
     /* The type and the surfaces of the file, not of now. */
     throws();
     g_d.shape.known = true;

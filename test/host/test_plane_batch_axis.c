@@ -542,18 +542,16 @@ TEST_CASE(a_hinge_that_turns_too_steep_is_named)
  * short names are this file's own ones. */
 bool lim_seam_found(uint16_t value[2]);
 
-static void failed_from(uint16_t from)
+/* GO, and the hinge upright once the run has written: it fails after it. */
+static void fail_after_a_write(bp_servo_t *sv)
 {
-    bp_servo_t *sv = to_ready(0u, 0.0f, 0.0f, 0.0f);
-    if (from != 0u) {
-        held_from(10u, from, from, false);
-    }
     const unsigned writes = g_rig.sim.n_writes;
     bp_go();
     for (int i = 0; i < 12000 && pb_driven(); ++i) {
         bp_ms(50u);
         if (pb.ask) {
-            bp_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
+            bp_tap(pb.asked.kind == SERVO_ASK_MOVE ? PLANE_C_WAY
+                                                 : PLANE_C_TAKE, 0);
         }
         if (g_rig.sim.n_writes > writes && ra.armed && run_probe_ends_moved()) {
             sv->tilt[0] = 75.0f;        /* written, measured: no angle */
@@ -561,6 +559,52 @@ static void failed_from(uint16_t from)
     }
     CHECK_EQ(pb.b.ended, PLANE_ENDED_ERROR);
     CHECK(g_rig.sim.n_writes > writes);
+    sv->tilt[0] = 0.0f;
+}
+
+/* GO, and STOP as soon as the run has read the servo: nothing written. */
+static void stop_after_the_read(void)
+{
+    const unsigned writes = g_rig.sim.n_writes;
+    uint16_t v[2];
+    bool anew = false;              /* the last run's read is gone */
+    bp_go();
+    for (int i = 0; i < 5000 && pb_driven()
+                    && !(anew && lim_seam_found(v)); ++i) {
+        anew = anew || !lim_seam_found(v);
+        bp_ms(20u);
+        if (pb.ask) {
+            bp_tap(pb.asked.kind == SERVO_ASK_MOVE ? PLANE_C_WAY
+                                                 : PLANE_C_TAKE, 0);
+        }
+    }
+    CHECK(anew && lim_seam_found(v));
+    CHECK(pb_stop());
+    CHECK(bp_run_out());
+    CHECK(pb.res.read);
+    CHECK_EQ(g_rig.sim.n_writes, writes);
+    bp_ms(500u);
+}
+
+/* The two end points of the servo that runs, set by hand. */
+static void set_ends(uint16_t left, uint16_t right)
+{
+    kst_image_t img;
+    uint8_t *reg = bp.at[bp_port] == PLANE_K_AILERON_L1
+                       ? g_rig.sim.reg : bp.servo[PLANE_K_AILERON_L1].reg;
+    memcpy(img.r, reg, sizeof(img.r));
+    CHECK(kst_field_set(&img, KST_F_LEFT_ANGLE, left));
+    CHECK(kst_field_set(&img, KST_F_RIGHT_ANGLE, right));
+    memcpy(reg, img.r, sizeof(img.r));
+}
+
+static void failed_from(uint16_t from)
+{
+    bp_servo_t *sv = to_ready(0u, 0.0f, 0.0f, 0.0f);
+    if (from != 0u) {
+        held_from(10u, from, from, false);
+    }
+    fail_after_a_write(sv);
     const servo_run_held_t *h = &pb.res.held;
     CHECK(h->on);
     CHECK(h->was[0] != h->now[0] || h->was[1] != h->now[1]);
@@ -588,28 +632,31 @@ static void failed_from(uint16_t from)
         /* More travel than before the run: they are not back in the servo. */
         CHECK(h->now[0] >= was[0] && h->now[1] >= was[1]);
     }
-    sv->tilt[0] = 0.0f;
     again();
-    bp_go();
-    uint16_t v[2];
-    bool anew = false;             /* the last run's read is gone */
-    for (int i = 0; i < 5000 && pb_driven()
-                    && !(anew && lim_seam_found(v)); ++i) {
-        anew = anew || !lim_seam_found(v);
-        bp_ms(20u);
-        if (pb.ask) {
-            bp_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
-        }
-    }
-    CHECK(anew && lim_seam_found(v));
-    CHECK(pb_stop());
-    CHECK(bp_run_out());
-    CHECK(pb.res.read);
-    bp_ms(500u);
+    stop_after_the_read();
     CHECK(bp_batch(1u, &d));
     CHECK_EQ(r->state, PLANE_OPEN);
     CHECK_EQ(r->restore[0], was[0]);
     CHECK_EQ(r->restore[1], was[1]);
+    /* One of the two is back, the other is not. */
+    for (int side = 0; side < 2; ++side) {
+        const uint16_t off = from == 0u ? 143u : 67u;
+        set_ends(side == 0 ? off : was[0], side == 1 ? off : was[1]);
+        again();
+        stop_after_the_read();
+        CHECK_EQ(pb_row_now()->restore[0], was[0]);
+        CHECK_EQ(pb_row_now()->restore[1], was[1]);
+    }
+    if (from != 0u) {
+        set_ends(67u, 65u);
+        /* A second failure keeps the values of before the first. */
+        again();
+        fail_after_a_write(sv);
+        CHECK(pb.res.held.on);
+        CHECK(pb.res.found[0] != was[0]);
+        CHECK_EQ(pb_row_now()->restore[0], was[0]);
+        CHECK_EQ(pb_row_now()->restore[1], was[1]);
+    }
     CHECK(!pb_put_back());
     again();
     (void)run_it();
@@ -633,6 +680,36 @@ TEST_CASE(a_failed_run_names_the_values_it_left)
 TEST_CASE(more_travel_than_before_is_no_restore)
 {
     failed_from(60u);
+}
+
+/* A servo that went to another position before the next save takes its values
+ * along. */
+TEST_CASE(the_values_to_restore_go_with_the_servo)
+{
+    bp_servo_t *sv = to_ready(0u, 0.0f, 0.0f, 0.0f);
+    fail_after_a_write(sv);
+    bp_ms(500u);
+    const plane_row_t was = *pb_row_now();
+    CHECK(was.restore[0] != 0u);
+    plane_t *p = plane_ctl_edit();
+    const plane_batch_data_t *d = plane_ctl_batch();
+    char other[SERVO_ID_SIZE];
+    memcpy(other, p->pos[PLANE_K_AILERON_R1].servo, sizeof(other));
+    CHECK_EQ(plane_set_servo(p, PLANE_K_AILERON_L1, "", NULL), PLANE_OK);
+    CHECK_EQ(plane_set_servo(p, PLANE_K_AILERON_R1, "", NULL), PLANE_OK);
+    CHECK_EQ(plane_set_servo(p, PLANE_K_AILERON_R1, was.servo, NULL),
+             PLANE_OK);
+    CHECK_EQ(plane_set_servo(p, PLANE_K_AILERON_L1, other, NULL), PLANE_OK);
+    pb_owe_save();
+    const plane_row_t *r = &d->row[PLANE_K_AILERON_R1];
+    CHECK_STR_EQ(r->servo, was.servo);
+    CHECK_EQ(r->restore[0], was.restore[0]);
+    CHECK_EQ(r->restore[1], was.restore[1]);
+    CHECK_EQ(r->maker, was.maker);
+    CHECK_EQ(r->code, 0u);                  /* no result with it */
+    CHECK_STR_EQ(d->row[PLANE_K_AILERON_L1].servo, other);
+    CHECK_EQ(d->row[PLANE_K_AILERON_L1].restore[0], 0u);
+    bp_down();
 }
 
 /* A surface so far off level that the run's way would take it near upright: the
@@ -692,6 +769,7 @@ int main(void)
     RUN(a_hinge_that_turns_too_steep_is_named);
     RUN(a_failed_run_names_the_values_it_left);
     RUN(more_travel_than_before_is_no_restore);
+    RUN(the_values_to_restore_go_with_the_servo);
     RUN(a_surface_near_upright_ends_before_a_write);
     RUN(a_node_off_the_line_reads_the_true_throw);
     RUN(no_steep_end_after_a_write);

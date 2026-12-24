@@ -364,7 +364,9 @@ Nothing starts, with the reason on the page:
 
 SUMMARY shows the batch at a glance: the pairs left against right, then the single
 servos, two a line. The headline names the run and counts what passed, failed, was
-skipped and is open; green means every servo of the batch has its result. It says
+skipped and is open; green means every servo of the
+batch has its result and the plane is still the one it ran on; after a change it is amber.
+A position with another servo since counts as open. It says
 what was checked and is no word on whether the plane flies. The line under the rows
 names the next step: values to restore, a failed servo, one that binds, an open or a
 skipped one.
@@ -385,6 +387,7 @@ plane has now. In place of a difference the row says why there is none:
 | Text | Meaning |
 | --- | --- |
 | AXIS / HINGE LINE | one throw is read about the [hinge line](#where-the-node-sits), the other about the axis of the node |
+| AXIS NOT KNOWN | one throw comes from a file of format 1, which does not say what its angle is about |
 | DIRECTION NOT KNOWN | LIMIT RUN: whether 1000us is up is known from a RUDDER AUTO, and one side had none |
 | TWO VOLTAGES | the two tests ran at different supply voltages |
 | REST HIGH, NO REST | one rest is over 200mA, or was not measured; the figure is that of all servos and is drawn faint |
@@ -405,10 +408,17 @@ to do. REPEAT runs that servo again, OPEN THE RUN opens the run's CSV in
 A run that failed after a write leaves its values in the servo. The row keeps the two
 values before them, `VALUES BEFORE`, until one of these happens:
 
-- a later run of this position passes;
+- a later RUDDER AUTO, or LIMIT RUN with SEARCH+PROG that sets an end, passes. AUTOMATIC
+  TEST and SEARCH ONLY set nothing in the servo and leave the values in the row, and so
+  does a SEARCH+PROG that finds both ends free;
 - RESTORE on the KST or HITEC page writes them back, after the last failed run and
   before the panel restarts;
-- a later run of the position reads these values in the servo.
+- a person sets values by hand on the KST or HITEC page that no failed run left, also with
+  more travel than before: they count as the servo's own;
+- a later run of the position reads exactly the old values in the servo.
+
+A servo that goes to another position of the plane takes its values along. A row that
+holds some says `RESTORE` in amber under its name, a pair with the side.
 
 The programmers read no id from a servo. After a restart, or when another run failed in
 between, the row learns of a RESTORE with the next run of the position.
@@ -444,7 +454,7 @@ the type, the wiring and the counts of the plane,
 
 | Column | Value |
 | --- | --- |
-| `line_deg` | the hinge line off the node's axis, °; empty for an angle about the axis |
+| `line_deg` | the hinge line off the node's axis, °; empty for an angle about the axis, `unknown` for a row that came from format 1 |
 | `travel_ms`, `hold_ma` | AUTOMATIC TEST: travel time and holding current |
 | `free_1000us_ma`, `free_2000us_ma` | the current beside each end, the surface free |
 | `way_1000us` | what 1000us gives, `up` or `down`; on a rudder `up` is left; empty when not known |

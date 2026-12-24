@@ -4903,7 +4903,8 @@ in import and plot views, regardless of later tab selection.
 PLANES lists one folder a plane, `Planes/<plane>`. OPEN enters it, with its
 batches on top, the latest first. OPEN on `batch_NNN.csv` shows that batch's
 [summary](Planes.md#the-end) on the PLANE screen, OPEN on `plane.csv` the plane;
-both need the bench SAFE. When PLANE holds another plane with unsaved changes, it
+both need the bench SAFE. They open with the supply on or a servo node ARMED as well: the
+summary drives nothing. When PLANE holds another plane with unsaved changes, it
 asks first. UP, the home tag or another tab leave the folder. DELETE removes a
 batch's file and is not offered for `plane.csv` or a folder.
 

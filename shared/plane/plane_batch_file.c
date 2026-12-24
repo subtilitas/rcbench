@@ -73,6 +73,8 @@ static const char *const k_bound[] = { "", "none", "1000us", "2000us",
 static const char *const k_pulses[] = { "standard", "narrow_760", "wide" };
 _Static_assert(sizeof(k_pulses) / sizeof(k_pulses[0])
                    == (size_t)PLANE_PULSES_COUNT, "a word for each");
+/** @brief line_deg of throws of which nobody knows what they are about. */
+#define LINE_UNKNOWN "unknown"
 /** @brief What 1000us gives, by plane_row_t's way. */
 static const char *const k_way[] = { "", "up", "down" };
 /** @brief Whose the currents are, by plane_row_t's own. */
@@ -216,7 +218,11 @@ static void put_shape(writer_t *w, const plane_t *p)
 static void put_more(writer_t *w, const plane_row_t *r)
 {
     put(w, ",");
-    put_deg(w, r->line, r->line_ddeg);
+    if (r->line_unknown) {
+        put(w, "%s,", LINE_UNKNOWN);
+    } else {
+        put_deg(w, r->line, r->line_ddeg);
+    }
     put_num(w, r->travel_ms != 0u, r->travel_ms);
     put_num(w, r->hold_ma != 0u, r->hold_ma);
     put_num(w, r->free_ma[0] != 0u, r->free_ma[0]);
@@ -624,7 +630,8 @@ static bool read_more(const span_t *c, plane_row_t *w)
     uint8_t of = 0u;
     int16_t v = 0;
     bool have = false;
-    w->line = c[C_LINE].n > 0u;
+    w->line_unknown = is(c[C_LINE], LINE_UNKNOWN);
+    w->line = c[C_LINE].n > 0u && !w->line_unknown;
     if ((w->line && !deg(c[C_LINE], &w->line_ddeg))
         || !num_or_none(c[C_TRAVEL], &w->travel_ms, &have)
         || !num_or_none(c[C_HOLD], &w->hold_ma, &have)
@@ -707,6 +714,7 @@ static bool read_row(reader_t *r, span_t line)
         return need(r, false, PLANE_FILE_ERR_VALUE);
     }
     memcpy(row->servo, id.text, sizeof(row->servo));
+    row->line_unknown = !more && c[C_THROW_1].n > 0u;
     return need(r, read_port(r, c[C_PORT], &row->port)
                        && word(c[C_STATE], k_state, WORDS(k_state), &row->state)
                        && num(c[C_REASON], &row->code) && read_goals(c, row)
@@ -862,21 +870,26 @@ plane_file_res_t plane_batch_parse(const char *text, size_t len,
 
 /* ================================================ from one to the other */
 
+void plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
+                           const char *id)
+{
+    (void)snprintf(to->servo, sizeof(to->servo), "%s", id);
+    for (unsigned f = 0u; f < PLANE_KEYS && id[0] != '\0'; ++f) {
+        const plane_row_t *r = &from->row[f];
+        if (strcmp(r->servo, id) == 0) {
+            to->maker = r->maker;
+            to->ident = r->ident;
+            memcpy(to->restore, r->restore, sizeof(to->restore));
+            return;
+        }
+    }
+}
+
 void plane_batch_carry(plane_batch_data_t *to, const plane_batch_data_t *from,
                        const plane_t *p)
 {
     for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
-        const char *id = p->pos[k].servo;
-        for (unsigned f = 0u; f < PLANE_KEYS && id[0] != '\0'; ++f) {
-            const plane_row_t *r = &from->row[f];
-            if (strcmp(r->servo, id) == 0) {
-                memcpy(to->row[k].servo, r->servo, sizeof(r->servo));
-                to->row[k].maker = r->maker;
-                to->row[k].ident = r->ident;
-                memcpy(to->row[k].restore, r->restore, sizeof(r->restore));
-                break;
-            }
-        }
+        plane_batch_carry_one(&to->row[k], from, p->pos[k].servo);
     }
 }
 

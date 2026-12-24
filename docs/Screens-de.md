@@ -5322,7 +5322,9 @@ unabhängig von späteren Registerwechseln.
 MODELLE listet je Modell einen Ordner, `Planes/<Modell>`. ÖFFNEN geht hinein; oben
 stehen seine Serien, die letzte zuerst. ÖFFNEN auf `batch_NNN.csv` zeigt die
 [Übersicht](Planes-de.md#das-ende) dieser Serie auf dem Bildschirm MODELL, ÖFFNEN auf
-`plane.csv` das Modell; beides braucht den Prüfstand auf SAFE. Hält MODELL ein anderes
+`plane.csv` das Modell; beides braucht den Prüfstand auf SAFE. Es geht auch bei
+eingeschalteter Versorgung oder einem Servomodul auf ARMED: Die Übersicht steuert nichts an.
+Hält MODELL ein anderes
 Modell mit ungespeicherten Änderungen, fragt es zuerst. HOCH, das Home-Feld oder eine
 andere Registerkarte verlassen den Ordner. LÖSCHEN entfernt die Datei einer Serie; für
 `plane.csv` und für einen Ordner gibt es das nicht.

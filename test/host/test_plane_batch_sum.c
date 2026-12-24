@@ -154,11 +154,17 @@ TEST_CASE(a_test_fills_its_figures)
     bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
     bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
     bp_center();
+    /* Values of a failed run before: a TEST sets nothing in the servo. */
+    plane_ctl_batch()->row[PLANE_K_AILERON_L1].restore[0] = 91u;
+    plane_ctl_batch()->row[PLANE_K_AILERON_L1].restore[1] = 92u;
     bp_go();
     CHECK(bp_run_out());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
     bp_ms(500u);
     CHECK(bp_batch(1u, &g_d));
     const plane_row_t *r = &g_d.row[PLANE_K_AILERON_L1];
+    CHECK_EQ(r->restore[0], 91u);
+    CHECK_EQ(r->restore[1], 92u);
     CHECK(r->travel_ms > 0u && r->travel_ms < 5000u);
     CHECK(r->hold_ma > 0u && r->peak_ma >= r->hold_ma);
     CHECK_EQ(r->supply_dv, 60u);
@@ -336,6 +342,36 @@ TEST_CASE(a_run_that_does_not_open)
     bp_down();
 }
 
+/* LIMIT RUN on a servo that binds: SEARCH ONLY leaves the values to restore,
+ * SEARCH+PROG sets the ends, and its pass takes them off. */
+TEST_CASE(only_a_run_that_sets_the_servo_ends_a_restore)
+{
+    for (int writes = 0; writes < 2; ++writes) {
+        bp_up();
+        bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_lo_us = 1120.0f;
+        bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_hi_us = 1890.0f;
+        bp_open();
+        bp_start(PLANE_RUN_LIMIT_RUN, writes != 0);
+        bp_center();
+        bp_go();
+        CHECK(bp_run_out());
+        bp_tap(PLANE_C_GO_ON, 0);
+        CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
+        pb_row_now()->restore[0] = 91u;
+        pb_row_now()->restore[1] = 92u;
+        bp_go();
+        CHECK(bp_run_out());
+        CHECK_EQ(pb.b.ended, writes != 0 ? PLANE_ENDED_PASS
+                                         : PLANE_ENDED_BINDS);
+        bp_ms(500u);
+        CHECK(bp_batch(1u, &g_d));
+        const plane_row_t *r = &g_d.row[PLANE_K_AILERON_R1];
+        CHECK_EQ(r->restore[0], writes != 0 ? 0u : 91u);
+        CHECK_EQ(r->restore[1], writes != 0 ? 0u : 92u);
+        bp_down();
+    }
+}
+
 /* The card with the runs on it, as LOGS reads it. */
 static char g_in[64], g_from[64], g_opened[64], g_there[48];
 static log_mem_ctx_t g_mem;
@@ -413,6 +449,7 @@ int main(void)
     RUN(a_batch_that_does_not_read);
     RUN(logs_open_a_plane_and_a_batch);
     RUN(a_run_that_does_not_open);
+    RUN(only_a_run_that_sets_the_servo_ends_a_restore);
     RUN(a_run_opens_in_logs);
     return test_summary("plane_batch_sum");
 }
