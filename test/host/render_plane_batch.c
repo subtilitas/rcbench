@@ -306,6 +306,8 @@ static void node_rows(void)
     (void)pb_node_rows(pb.b.all);
 }
 
+static void node_view(bool accepted);
+
 /** @brief LIMIT RUN at its question on the low end, 21% of the travel, the
  *         supply off.
  *  @param what near; near-going before its reading says so, near-stays on a
@@ -331,7 +333,10 @@ static void end_asked(const char *what)
     r->off_seen = strcmp(sup, "-going") != 0;
     r->own_off = strcmp(sup, "-stays") != 0;
     if (strcmp(sup, "-node") == 0) {
-        settings_set(SET_SERVO_TARGET, (float)PORT_REF_TARGET_NODE_FIRST);
+        node_view(true);
+        settings_lend_end();
+        (void)settings_lend(SET_SERVO_TARGET,
+                            (float)PORT_REF_TARGET_NODE_FIRST);
     }
     r->end[SERVO_LIMRUN_LO] = (servo_limrun_end_t){
         .asked = SERVO_LIMRUN_END_WAITS, .judged = true, .pct = 21u,
