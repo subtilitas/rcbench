@@ -151,6 +151,16 @@ static bool hitec_read(servo_orig_read_t *r)
     return true;
 }
 
+/** @brief Whether two reads say the same of a servo.
+ *  @param a the one  @param b the other  @return true then */
+static bool same_read(const servo_orig_read_t *a, const servo_orig_read_t *b)
+{
+    return a->family == b->family
+           && memcmp(a->unit, b->unit, sizeof(a->unit)) == 0
+           && memcmp(a->rest, b->rest, sizeof(a->rest)) == 0
+           && memcmp(a->now, b->now, sizeof(a->now)) == 0;
+}
+
 /** @brief The servo of a family's programmer.
  *  @param fam servo_limrun_family_t  @param r receives it
  *  @return false without one */
@@ -308,12 +318,12 @@ void servo_orig_keep_follow(void)
         return;
     }
     if (!(kst ? kst_read(&r) : hitec_read(&r))
-        || (keep.followed && memcmp(&r, &keep.last, sizeof(r)) == 0)) {
+        || (keep.followed && same_read(&r, &keep.last))) {
         return;
     }
     const bool first = !keep.followed;
     keep.followed = true;
-    memcpy(&keep.last, &r, sizeof(r));
+    keep.last = r;
     servo_orig_read(&keep.list, &r);
     to_memory();
     to_programmer();

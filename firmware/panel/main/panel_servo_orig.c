@@ -52,7 +52,7 @@ static bool store(const uint8_t *buf, size_t n)
 
 void panel_servo_orig_init(void)
 {
-    static uint8_t flash[SERVO_ORIG_BYTES];
+    static EXT_RAM_BSS_ATTR uint8_t flash[SERVO_ORIG_BYTES];
     size_t n = 0u;
     nvs_handle_t h;
     if (nvs_open(ORIG_SPACE, NVS_READONLY, &h) == ESP_OK) {

@@ -89,9 +89,12 @@ static unsigned first(uint8_t bits)
  *  @param l the records  @param i which */
 static void close_one(servo_orig_list_t *l, unsigned i)
 {
+    if (i >= l->n || l->n > SERVO_ORIG_MAX) {
+        return;
+    }
     const uint8_t below = (uint8_t)((1u << i) - 1u);
-    for (unsigned k = i; k + 1u < l->n; ++k) {
-        l->rec[k] = l->rec[k + 1u];
+    for (unsigned k = i + 1u; k < l->n && k < SERVO_ORIG_MAX; ++k) {
+        l->rec[k - 1u] = l->rec[k];
     }
     --l->n;
     memset(&l->rec[l->n], 0, sizeof(l->rec[0]));
@@ -121,13 +124,16 @@ static uint8_t fitting(const servo_orig_list_t *l, const servo_orig_read_t *r)
     }
     set = known != 0u ? known : set;
     const unsigned a = first(set);
-    for (unsigned i = a + 1u; i < l->n; ++i) {
+    if (a >= l->n) {
+        return 0u;
+    }
+    for (unsigned i = a + 1u; i < l->n && i < SERVO_ORIG_MAX; ++i) {
         if ((set & (1u << i)) != 0u
             && !whole(&l->rec[i], l->rec[a].value)) {
             return set;
         }
     }
-    return a < SERVO_ORIG_MAX ? (uint8_t)(1u << a) : 0u;
+    return (uint8_t)(1u << a);
 }
 
 /** @brief A record of its own for a servo that may be another one: it is not
@@ -153,7 +159,7 @@ static unsigned copy_of(servo_orig_list_t *l, unsigned i)
 static void take(servo_orig_list_t *l, unsigned i, const servo_orig_read_t *r)
 {
     servo_orig_t *o = &l->rec[i];
-    const servo_orig_t was = *o;
+    bool changed = false;
     if (memcmp(o->rest, r->rest, sizeof(o->rest)) != 0) {
         if (o->family != SERVO_LIMRUN_FAM_KST) {
             /* A Hitec end counts from NEUTRAL, and DIRECTION swaps the two:
@@ -164,9 +170,12 @@ static void take(servo_orig_list_t *l, unsigned i, const servo_orig_read_t *r)
         memcpy(o->rest, r->rest, sizeof(o->rest));
         o->side[0] = -1;            /* REVERSION may be among them */
         o->side[1] = -1;
+        changed = true;
     }
     for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
         if (!of_run(o, f, r->now[f])) {
+            changed = changed || o->value[f] != r->now[f]
+                      || o->left[f] != r->now[f] || o->sent[f] != r->now[f];
             o->value[f] = r->now[f];
             o->left[f]  = r->now[f];
             o->sent[f]  = r->now[f];
@@ -174,7 +183,7 @@ static void take(servo_orig_list_t *l, unsigned i, const servo_orig_read_t *r)
     }
     if (dirty(o, r->now, SERVO_ORIG_FIELDS) == 0u) {
         close_one(l, i);
-    } else if (memcmp(&was, o, sizeof(was)) != 0) {
+    } else if (changed) {
         ++l->seq;
     }
 }

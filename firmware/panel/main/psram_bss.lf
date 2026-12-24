@@ -69,6 +69,7 @@ entries:
     log_compare_draw (rcbench_extram_bss)
     servo_screen (rcbench_extram_bss)
     servo_screen_link (rcbench_extram_bss)
+    servo_orig_keep (rcbench_extram_bss)
     log_table (rcbench_extram_bss)
     ui_watermark (rcbench_extram_bss)
     supply_screen (rcbench_extram_bss)
