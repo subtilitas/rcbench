@@ -747,8 +747,10 @@ TEST_CASE(a_change_or_a_start_that_cannot_work_is_refused_by_name)
 
     /* A value with an entry time of its own: ENTRY is held to its limit
      * all the same. */
-    values[0] = r.p->items[0].values[0];
-    values[0].entry_hold_ms = 3000u;
+    static esc_value_t held[2];
+    memcpy(held, r.p->items[0].values, sizeof(held));
+    held[0].entry_hold_ms = 3000u;
+    item.values = held;
     CHECK(esc_stick_check(&p, c, 1, &r.t, &why));
     esc_stick_timing_t t = r.t;
     t.entry_ms = 500u;
