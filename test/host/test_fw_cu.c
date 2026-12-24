@@ -84,6 +84,8 @@ static link_uph_phase_t io_step(void *ctx, link_uph_t *u, bool own)
     if (b.steps_left > 1u) {
         --b.steps_left;
         u->phase = LINK_UPH_BUY;
+        u->block = (uint16_t)b.own_steps;
+        u->blocks = 64u;
         return u->phase;
     }
     u->phase = LINK_UPH_DONE;
@@ -278,7 +280,12 @@ TEST_CASE(a_start_takes_the_link_down_before_its_first_block)
     CHECK_EQ(b.steps_at_down, 0u);
     /* A slice of FW_CU_SLICE_MS, then the control task's own work. */
     CHECK_EQ(b.own_steps, FW_CU_SLICE_MS);
+    CHECK(b.v.active);
+    CHECK_EQ(b.v.phase, LINK_UPH_BUY);
+    CHECK_EQ(b.v.block, FW_CU_SLICE_MS);   /* the screen's progress */
+    CHECK_EQ(b.v.blocks, 64u);
     CHECK(pass());
+    CHECK_EQ(b.v.block, 2u * FW_CU_SLICE_MS);
     CHECK_EQ(b.downs, 1u);
     CHECK_EQ(b.own_steps, 2u * FW_CU_SLICE_MS);
     /* An identity answer under it changes nothing. */

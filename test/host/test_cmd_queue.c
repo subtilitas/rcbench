@@ -242,6 +242,8 @@ static const acts_row_t k_acts[] = {
       LG | CMDQ_OFFER_HOLD, CMDQ_DRIVE_NONE, 0u },
     { "supply on", { .supply_on = true }, 0u, CMDQ_DRIVE_NONE,
       CMDQ_DROP_SUPPLY },
+    { "supply off and on", { .supply_on = true, .supply_off = true },
+      CMDQ_OFFER_SUPPLY_OFF, CMDQ_DRIVE_NONE, CMDQ_DROP_SUPPLY },
     { "supply off", { .supply_off = true }, CMDQ_OFFER_SUPPLY_OFF,
       CMDQ_DRIVE_NONE, 0u },
     { "5V on", { .prog_on = true }, 0u, CMDQ_DRIVE_NONE, CMDQ_DROP_PROG },

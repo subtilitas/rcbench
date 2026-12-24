@@ -9,24 +9,84 @@
 #include <stddef.h>
 #include <string.h>
 
+/*
+ * The hands of fw_cu_io_t, each called from one function of its own and none
+ * of them inlined: tools/stack_check.py follows them by name (CU_CALLS).
+ */
+
+/** @brief The carried image for a board.  @return false for none. */
+static __attribute__((noinline)) bool fwcu_image(
+    const fw_cu_t *c, uint16_t board, bool la, fw_coproc_image_t *out)
+{
+    return c->io.image(c->io.ctx, board, la, out);
+}
+
+/** @brief The rbmod image's offer.  @return false for none. */
+static __attribute__((noinline)) bool fwcu_rbmod(const fw_cu_t *c, fw_coproc_image_t *out)
+{
+    return c->io.rbmod(c->io.ctx, c->board, c->la, out);
+}
+
+/** @brief Say whether it is busy. */
+static __attribute__((noinline)) void fwcu_busy(const fw_cu_t *c, bool on)
+{
+    c->io.busy(c->io.ctx, on);
+}
+
+/** @brief Whether an update may start. */
+static __attribute__((noinline)) bool fwcu_may_start(const fw_cu_t *c)
+{
+    return c->io.may_start(c->io.ctx);
+}
+
+/** @brief One step of the check, the update or the BUY. */
+static __attribute__((noinline)) link_uph_phase_t fwcu_step(fw_cu_t *c, bool own)
+{
+    return c->io.step(c->io.ctx, &c->uph, own);
+}
+
+/** @brief The clock, ms. */
+static __attribute__((noinline)) uint32_t fwcu_now(const fw_cu_t *c)
+{
+    return c->io.now(c->io.ctx);
+}
+
+/** @brief The poll's link-down edge. */
+static __attribute__((noinline)) void fwcu_take_down(const fw_cu_t *c)
+{
+    c->io.take_down(c->io.ctx);
+}
+
+/** @brief The link is the poll's again. */
+static __attribute__((noinline)) void fwcu_give_back(const fw_cu_t *c)
+{
+    c->io.give_back(c->io.ctx);
+}
+
+/** @brief Hand the view over. */
+static __attribute__((noinline)) void fwcu_publish(const fw_cu_t *c)
+{
+    c->io.publish(c->io.ctx, &c->view);
+}
+
+/** @brief Say it. */
+static __attribute__((noinline)) void fwcu_say(const fw_cu_t *c, fw_cu_say_t what)
+{
+    c->io.say(c->io.ctx, what);
+}
+
 /** @brief Every change of the state, and with it whether it is busy. */
 static void enter(fw_cu_t *c, fw_cu_state_t st)
 {
     c->state = st;
-    c->io.busy(c->io.ctx, st == FW_CU_UPDATING || st == FW_CU_CONFIRMING);
-}
-
-/** @brief Say it.  @param c The sequence.  @param what What. */
-static void say(fw_cu_t *c, fw_cu_say_t what)
-{
-    c->io.say(c->io.ctx, what);
+    fwcu_busy(c, st == FW_CU_UPDATING || st == FW_CU_CONFIRMING);
 }
 
 /** @brief Publish the build check.  @param c The sequence.  @param k It. */
 static void publish_check(fw_cu_t *c, cu_check_t k)
 {
     c->view.check = k;
-    c->io.publish(c->io.ctx, &c->view);
+    fwcu_publish(c);
 }
 
 /**
@@ -42,7 +102,7 @@ static void publish_offer(fw_cu_t *c, bool offered)
     if (offered) {
         ++c->view.offer_gen;
     }
-    c->io.publish(c->io.ctx, &c->view);
+    fwcu_publish(c);
 }
 
 /**
@@ -62,13 +122,13 @@ static void publish_progress(fw_cu_t *c, bool active)
     c->view.block = c->uph.block;
     c->view.blocks = c->uph.blocks;
     c->view.starts_taken = c->starts_taken;
-    c->io.publish(c->io.ctx, &c->view);
+    fwcu_publish(c);
 }
 
 /** @brief Start the build check against the image.  @param c The sequence. */
 static void check_begin(fw_cu_t *c)
 {
-    link_uph_check(&c->uph, c->img.image, c->img.len, c->io.now(c->io.ctx));
+    link_uph_check(&c->uph, c->img.image, c->img.len, fwcu_now(c));
     enter(c, FW_CU_CHECKING);
     publish_check(c, CU_CHECK_RUNNING);
 }
@@ -76,9 +136,9 @@ static void check_begin(fw_cu_t *c)
 /** @brief Start sending the image.  @param c The sequence. */
 static void update_begin(fw_cu_t *c)
 {
-    link_uph_update(&c->uph, c->img.image, c->img.len, c->io.now(c->io.ctx));
+    link_uph_update(&c->uph, c->img.image, c->img.len, fwcu_now(c));
     enter(c, FW_CU_UPDATING);
-    say(c, FW_CU_SAY_STARTED);
+    fwcu_say(c, FW_CU_SAY_STARTED);
     c->took_down = false;
     publish_progress(c, true);
     publish_check(c, CU_CHECK_UPDATING);
@@ -91,11 +151,11 @@ static void update_begin(fw_cu_t *c)
  */
 static bool claim(fw_cu_t *c)
 {
-    c->io.busy(c->io.ctx, true);
-    if (c->io.may_start(c->io.ctx)) {
+    fwcu_busy(c, true);
+    if (fwcu_may_start(c)) {
         return true;
     }
-    c->io.busy(c->io.ctx, false);
+    fwcu_busy(c, false);
     return false;
 }
 
@@ -133,8 +193,8 @@ void fw_cu_check(fw_cu_t *c, cu_version_t running)
     /* The logic analyser image is checked against the one carried for the
      * board: it is the image the operator chose, and it goes back to the
      * normal one only from SETUP > IOMCU. */
-    if (!c->io.image(c->io.ctx, c->board, c->la, &img)) {
-        say(c, c->la ? FW_CU_SAY_LA_UNCHECKED : FW_CU_SAY_NO_BOARD);
+    if (!fwcu_image(c, c->board, c->la, &img)) {
+        fwcu_say(c, c->la ? FW_CU_SAY_LA_UNCHECKED : FW_CU_SAY_NO_BOARD);
         enter(c, FW_CU_IDLE);
         publish_check(c, c->la ? CU_CHECK_NONE : CU_CHECK_NO_BOARD);
         return;
@@ -148,7 +208,7 @@ static void checked(fw_cu_t *c)
 {
     switch (c->uph.result) {
     case LINK_UPH_SAME:
-        say(c, FW_CU_SAY_SAME);
+        fwcu_say(c, FW_CU_SAY_SAME);
         enter(c, FW_CU_IDLE);
         publish_check(c, CU_CHECK_SAME);
         break;
@@ -156,29 +216,29 @@ static void checked(fw_cu_t *c)
         publish_check(c, CU_CHECK_DIFFERENT);
         if (c->declined
             && memcmp(&c->declined_for, &c->running, sizeof(c->running)) == 0) {
-            say(c, FW_CU_SAY_WAS_DECLINED);
+            fwcu_say(c, FW_CU_SAY_WAS_DECLINED);
             enter(c, FW_CU_DECLINED);
             break;
         }
-        say(c, FW_CU_SAY_OFFERED);
+        fwcu_say(c, FW_CU_SAY_OFFERED);
         enter(c, FW_CU_OFFERED);
         publish_offer(c, true);
         break;
     case LINK_UPH_TRIAL:
         /* A new image runs on trial, and answered: that is the condition
          * for keeping it (link_pages.h), whichever panel sent it. */
-        say(c, FW_CU_SAY_TRIAL);
-        link_uph_confirm(&c->uph, c->io.now(c->io.ctx));
+        fwcu_say(c, FW_CU_SAY_TRIAL);
+        link_uph_confirm(&c->uph, fwcu_now(c));
         enter(c, FW_CU_CONFIRMING);
         publish_check(c, CU_CHECK_UPDATING);
         break;
     case LINK_UPH_NEEDS_USB:
-        say(c, FW_CU_SAY_CHECK_USB);
+        fwcu_say(c, FW_CU_SAY_CHECK_USB);
         enter(c, FW_CU_IDLE);
         publish_check(c, CU_CHECK_USB);
         break;
     default:
-        say(c, FW_CU_SAY_CHECK_FAILED);
+        fwcu_say(c, FW_CU_SAY_CHECK_FAILED);
         enter(c, FW_CU_IDLE);
         publish_check(c, CU_CHECK_FAILED);
         break;
@@ -189,12 +249,12 @@ static void checked(fw_cu_t *c)
 static void confirmed(fw_cu_t *c)
 {
     if (c->uph.result == LINK_UPH_UPDATED) {
-        say(c, FW_CU_SAY_KEPT);
+        fwcu_say(c, FW_CU_SAY_KEPT);
         /* Bought, whichever panel sent it: whether it is the build this
          * panel carries is checked again, as at a link-up. */
         check_begin(c);
     } else {
-        say(c, FW_CU_SAY_NOT_KEPT);
+        fwcu_say(c, FW_CU_SAY_NOT_KEPT);
         enter(c, FW_CU_IDLE);
         publish_check(c, CU_CHECK_FAILED);
     }
@@ -209,18 +269,18 @@ static void confirmed(fw_cu_t *c)
 static void ended(fw_cu_t *c)
 {
     if (c->uph.result == LINK_UPH_UPDATED) {
-        say(c, c->switch_to == 0u   ? FW_CU_SAY_UPDATED
+        fwcu_say(c, c->switch_to == 0u   ? FW_CU_SAY_UPDATED
                : c->switch_to == 1u ? FW_CU_SAY_LA_ON
                                     : FW_CU_SAY_LA_OFF);
     } else if (c->uph.result == LINK_UPH_NEEDS_USB) {
-        say(c, FW_CU_SAY_NEEDS_USB);
+        fwcu_say(c, FW_CU_SAY_NEEDS_USB);
     } else {
-        say(c, FW_CU_SAY_FAILED);
+        fwcu_say(c, FW_CU_SAY_FAILED);
     }
     c->switch_to = 0u;
     enter(c, FW_CU_IDLE);
     publish_check(c, CU_CHECK_NONE);
-    c->io.give_back(c->io.ctx);
+    fwcu_give_back(c);
     publish_progress(c, false);
 }
 
@@ -235,13 +295,13 @@ static void switch_start(fw_cu_t *c, const fw_cu_in_t *in)
     fw_coproc_image_t img;
 
     if (!in->link_up) {
-        say(c, FW_CU_SAY_NO_LINK);
+        fwcu_say(c, FW_CU_SAY_NO_LINK);
     } else if (in->armed) {
-        say(c, FW_CU_SAY_ARMED);
-    } else if (!c->io.image(c->io.ctx, c->board, in->switch_la, &img)) {
-        say(c, FW_CU_SAY_NO_IMAGE);
+        fwcu_say(c, FW_CU_SAY_ARMED);
+    } else if (!fwcu_image(c, c->board, in->switch_la, &img)) {
+        fwcu_say(c, FW_CU_SAY_NO_IMAGE);
     } else if (!claim(c)) {
-        say(c, FW_CU_SAY_SWITCH_REFUSED);
+        fwcu_say(c, FW_CU_SAY_SWITCH_REFUSED);
     } else {
         c->img = img;
         c->switch_to = in->switch_la ? 1u : 2u;
@@ -261,8 +321,8 @@ static void rbmod_unsaid(fw_cu_t *c)
 
     if (c->view.check != CU_CHECK_RBMOD
         || (c->state != FW_CU_OFFERED && c->state != FW_CU_DECLINED)
-        || !c->io.image(c->io.ctx, c->board, false, &img)
-        || c->io.rbmod(c->io.ctx, c->board, c->la, &c->img)) {
+        || !fwcu_image(c, c->board, false, &img)
+        || fwcu_rbmod(c, &c->img)) {
         return;
     }
     c->img = img;
@@ -290,10 +350,10 @@ static void rbmod_pass(fw_cu_t *c, const fw_cu_in_t *in)
         rbmod_unsaid(c);
     }
     if ((c->view.check != CU_CHECK_SAME && c->view.check != CU_CHECK_DIFFERENT)
-        || !c->io.rbmod(c->io.ctx, c->board, c->la, &c->img)) {
+        || !fwcu_rbmod(c, &c->img)) {
         return;
     }
-    say(c, FW_CU_SAY_RBMOD);
+    fwcu_say(c, FW_CU_SAY_RBMOD);
     if (c->rbmod_declined) {
         /* Another image, declined or not: a START held before it is for the
          * image gone (fw_cu_start_fits()). */
@@ -315,7 +375,7 @@ static void offer_pass(fw_cu_t *c, const fw_cu_in_t *in)
      * a newer link-up's check is for an offer gone.  A declined update still
      * starts from SETUP > UPDATES. */
     if (c->state == FW_CU_OFFERED && in->declined_gen == c->view.offer_gen) {
-        say(c, FW_CU_SAY_DECLINED);
+        fwcu_say(c, FW_CU_SAY_DECLINED);
         enter(c, FW_CU_DECLINED);
         c->declined = true;
         c->declined_for = c->running;
@@ -331,10 +391,10 @@ static void offer_pass(fw_cu_t *c, const fw_cu_in_t *in)
      * own.  A declined one stays declined: UPDATES says why its hold is
      * grey. */
     if (!fw_cu_start_fits(in->start_gen, c->view.offer_gen)) {
-        say(c, FW_CU_SAY_START_OLD);
+        fwcu_say(c, FW_CU_SAY_START_OLD);
         publish_offer(c, c->state == FW_CU_OFFERED);
     } else if (!claim(c)) {
-        say(c, FW_CU_SAY_START_REFUSED);
+        fwcu_say(c, FW_CU_SAY_START_REFUSED);
         publish_offer(c, c->state == FW_CU_OFFERED);
     } else {
         update_begin(c);
@@ -349,16 +409,16 @@ static void offer_pass(fw_cu_t *c, const fw_cu_in_t *in)
 static bool update_pass(fw_cu_t *c)
 {
     if (!c->took_down) {
-        c->io.take_down(c->io.ctx);
+        fwcu_take_down(c);
         c->took_down = true;
     }
-    const uint32_t t0 = c->io.now(c->io.ctx);
+    const uint32_t t0 = fwcu_now(c);
     do {
-        if (c->io.step(c->io.ctx, &c->uph, true) == LINK_UPH_DONE) {
+        if (fwcu_step(c, true) == LINK_UPH_DONE) {
             ended(c);
             return false;
         }
-    } while ((uint32_t)(c->io.now(c->io.ctx) - t0) < FW_CU_SLICE_MS);
+    } while ((uint32_t)(fwcu_now(c) - t0) < FW_CU_SLICE_MS);
     publish_progress(c, true);
     return true;
 }
@@ -376,12 +436,12 @@ bool fw_cu_pass(fw_cu_t *c, const fw_cu_in_t *in)
     }
     switch (c->state) {
     case FW_CU_CHECKING:
-        if (c->io.step(c->io.ctx, &c->uph, false) == LINK_UPH_DONE) {
+        if (fwcu_step(c, false) == LINK_UPH_DONE) {
             checked(c);
         }
         return false;
     case FW_CU_CONFIRMING:
-        if (c->io.step(c->io.ctx, &c->uph, false) == LINK_UPH_DONE) {
+        if (fwcu_step(c, false) == LINK_UPH_DONE) {
             confirmed(c);
         }
         return false;
