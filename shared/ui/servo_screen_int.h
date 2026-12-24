@@ -1743,6 +1743,13 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
  *         run's 25% while its RESTORE is open (servo_limrun_base.h).
  *  @param e how it ended */
 void lim_seam_result(const servo_limrun_base_run_t *e);
+/** @brief A frame: RESTORE on the servo's own page closes the values kept
+ *         (servo_run_put_back()). */
+void lim_seam_follow(void);
+/** @brief The two values the last run found in the servo, before its first
+ *         write.  @param value receives them  @return false for a run that
+ *         read none */
+bool lim_seam_found(uint16_t value[2]);
 /** @brief The values the last run that read a servo left in it, without its
  *         pulses.  @param out receives them, on false for none */
 void lim_seam_held(servo_run_held_t *out);

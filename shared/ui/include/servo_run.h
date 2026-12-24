@@ -433,6 +433,8 @@ typedef struct {
                                  the 50ms windows at rest                */
     uint16_t peak_ma;       /**< the highest reading, mA; CENTER: the highest
                                  mean of a 50ms window, the ramp included */
+    uint16_t travel_ms;     /**< TEST on the bench: the longest travel, ms;
+                                 0 for none                              */
 } servo_run_values_t;
 
 /** @brief What a run asks (servo_ask.h). */
@@ -489,6 +491,9 @@ typedef struct {
                                       read-back answered; not known where
                                       the run read none                  */
     servo_run_held_t held;       /**< the values a failed run left       */
+    bool     read;               /**< @c found is known                  */
+    uint16_t found[2];           /**< the servo's two end values before the
+                                      run's first write                  */
     servo_run_off_t off;         /**< the node's outputs after it        */
     servo_run_files_t files;     /**< whether its files are written      */
     char     dir[CARD_RUN_DIR_MAX]; /**< their folder                    */
@@ -672,6 +677,18 @@ void servo_run_status(servo_run_status_t *out);
  *  @param out Receives it.
  *  @return false while there is none: out->verdict is SERVO_RUN_V_NONE */
 bool servo_run_result(servo_run_result_t *out);
+
+/**
+ * @brief The last servo that holds its own values again after a run that
+ *        failed after a write: RESTORE on the SERVO screen, a run that found
+ *        them back, or one that passed.  It covers the last such run since the
+ *        panel started; the programmer reads no servo id, so another servo's
+ *        RESTORE is not known here.
+ * @param id    Receives the id the failed run had, "" for none.
+ * @param value Receives the two values that were to be put back.
+ * @return Which one it is, counted from 1; 0 for none.
+ */
+uint32_t servo_run_put_back(char id[SERVO_ID_SIZE], uint16_t value[2]);
 
 /** @brief The lines of servo_run_held_text(). */
 typedef enum {

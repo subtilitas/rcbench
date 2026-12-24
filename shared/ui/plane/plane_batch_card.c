@@ -31,6 +31,11 @@ static void rows_follow(void)
         }
         r->state = pos->state;
     }
+    plane_shape_t *s = &plane_ctl_batch()->shape;
+    s->known = true;
+    s->type = p->type;
+    s->target = p->target;
+    memcpy(s->count, p->count, sizeof(s->count));
 }
 
 /** @brief A result, a skip or a choice is to be on the card. */
@@ -283,6 +288,10 @@ static void took_batch(plane_st_t st, const plane_file_res_t *file)
     if (same) {
         pb.writes = plane_ctl_batch()->writes;
         pb.pulses = pulses;
+        if (pb_put_back()) {        /* on the SERVO screen since */
+            (void)plane_batch_catch_up(plane_ctl_edit(), plane_ctl_batch());
+            pb_owe_save();
+        }
     } else {
         memset(plane_ctl_batch(), 0, sizeof(*plane_ctl_batch()));
     }

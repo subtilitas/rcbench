@@ -201,6 +201,18 @@ plane_batch_data_t *plane_ctl_batch(void);
  */
 void plane_ctl_ask_batch(unsigned number);
 
+/** @brief The rows of the batch plane_ctl_ask_look() read last. @return
+ *         Them. */
+const plane_batch_data_t *plane_ctl_look(void);
+
+/**
+ * @brief Read a batch's file of the plane held into plane_ctl_look(), whatever
+ *        became of the plane since.  The answer goes to
+ *        plane_screen_looked().
+ * @param number The batch.
+ */
+void plane_ctl_ask_look(unsigned number);
+
 /**
  * @brief Write plane_ctl_batch() to its file.  The answer goes to
  *        plane_screen_answer().

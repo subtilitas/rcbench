@@ -99,6 +99,7 @@ SOURCES = [
     # PLANE: its card in memory, every pose taps.
     "test/host/render_plane.c",
     "test/host/render_plane_batch.c",
+    "test/host/render_plane_sum.c",
     # UPDATES' steps: the views handed in, SKIP tapped.
     "test/host/render_upd_wiz.c",
     "shared/bench/hitec_link.c",
@@ -801,6 +802,8 @@ SCREENS = {
     "logs-delete":("logs-delete.png","logs",       "dark"),
     # LOGS' ROOT tab: the runs of firmware 0.21.0 and older.
     "logs-root":  ("logs-root.png",  "logs",       "dark"),
+    # LOGS' PLANES tab: one plane's batches.
+    "logs-batches": ("logs-batches.png", "logs",   "dark"),
     # LOGS' USER tab: a LIMIT RUN's report opened in the text viewer.
     "logs-report": ("logs-report.png", "logs",     "dark"),
     # FILES: the card in two panes, ARMED and logging, each box, the
@@ -957,6 +960,8 @@ SCREENS = {
     "plane-batch-pass": ("plane-batch-pass.png", "plane", "dark"),
     "plane-batch-plug": ("plane-batch-plug.png", "plane", "dark"),
     "plane-batch-end": ("plane-batch-end.png", "plane", "dark"),
+    "plane-sum-rauto-fail": ("plane-sum.png", "plane", "dark"),
+    "plane-sum-rauto-fail-one": ("plane-sum-one.png", "plane", "dark"),
     "plane-batch-node-accept":
         ("plane-batch-node-accept.png", "plane", "dark"),
     "plane-batch-node-center":
@@ -1390,6 +1395,34 @@ FIT_ONLY = {
     "help-plane-result": (None, "plane", "dark"),
     "help-plane-result-2": (None, "plane", "dark"),
     "help-plane-end": (None, "plane", "dark"),
+    "help-plane-sum": (None, "plane", "dark"),
+    "help-plane-sum-gone": (None, "plane", "dark"),
+    "help-plane-sum-one": (None, "plane", "dark"),
+    "logs-planes": (None, "logs", "dark"),
+    "plane-sum-rauto": (None, "plane", "dark"),
+    "plane-sum-rauto-fail-line": (None, "plane", "dark"),
+    "plane-sum-rauto-restore": (None, "plane", "dark"),
+    "plane-sum-rauto-list": (None, "plane", "dark"),
+    "plane-sum-limit": (None, "plane", "dark"),
+    "plane-sum-limit-fail": (None, "plane", "dark"),
+    "plane-sum-limit-fail-one": (None, "plane", "dark"),
+    "plane-sum-limit-fail-line": (None, "plane", "dark"),
+    "plane-sum-test": (None, "plane", "dark"),
+    "plane-sum-test-fail": (None, "plane", "dark"),
+    "plane-sum-test-fail-line": (None, "plane", "dark"),
+    "plane-sum-test-one": (None, "plane", "dark"),
+    "plane-sum-rauto-old": (None, "plane", "dark"),
+    "plane-sum-rauto-restore-one": (None, "plane", "dark"),
+    "plane-sum-rauto-since-one": (None, "plane", "dark"),
+    "plane-sum-limit-free": (None, "plane", "dark"),
+    "plane-sum-limit-binds": (None, "plane", "dark"),
+    "plane-sum-limit-skipped": (None, "plane", "dark"),
+    "plane-sum-test-rail": (None, "plane", "dark"),
+    "plane-sum-test-fail-volt": (None, "plane", "dark"),
+    "plane-sum-rauto-since": (None, "plane", "dark"),
+    "plane-sum-rauto-missing": (None, "plane", "dark"),
+    "plane-sum-node-test": (None, "plane", "dark"),
+    "plane-sum-node-test-one": (None, "plane", "dark"),
     "plane-batch-plane": (None, "plane", "dark"),
     "plane-batch-runs-limit": (None, "plane", "dark"),
     "plane-batch-runs-carrier": (None, "plane", "dark"),

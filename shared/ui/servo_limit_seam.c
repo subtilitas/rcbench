@@ -28,6 +28,7 @@
 #include "hitec_reg.h"
 #include "kst_panel.h"
 #include "prog5v_box.h"
+#include "servo_active.h"
 #include "servo_limrun.h"
 #include "servo_limrun_base.h"
 
@@ -41,6 +42,18 @@ static servo_ident_t s_ident;
 
 /** @brief The values before a failed run whose RESTORE is open. */
 static servo_limrun_base_t s_base;
+/** @brief The id of the servo they are of; "" where the run had none. */
+static char s_base_id[SERVO_ID_SIZE];
+/** @brief A run's values that are back in their servo. */
+typedef struct {
+    uint32_t count;             /**< which end it is, 0 none            */
+    char     id[SERVO_ID_SIZE]; /**< whose                              */
+    uint16_t value[2];          /**< what they were                     */
+} back_t;
+/** @brief The last ones closed: servo_run_put_back()'s. */
+static back_t s_back;
+/** @brief Ends so far. */
+static uint32_t s_back_n;
 /** @brief The run's first read, with what s_base gave it; ok false before. */
 static servo_limrun_servo_t s_first;
 /** @brief What the last run left in the servo. */
@@ -239,7 +252,21 @@ static bool hitec_servo(uint8_t fam, servo_limrun_servo_t *sv)
     return sv->ok;
 }
 
-bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
+/** @brief The values kept are closed: the servo holds them again, or a run on
+ *         it passed. */
+static void put_back(void)
+{
+    s_back.count = ++s_back_n;
+    memcpy(s_back.id, s_base_id, sizeof(s_back.id));
+    memcpy(s_back.value, s_base.value, sizeof(s_back.value));
+}
+
+/**
+ * @brief The servo the programmer holds now.
+ * @param fam its family  @param sv receives it
+ * @return whether it is there and reads
+ */
+static bool held_now(uint8_t fam, servo_limrun_servo_t *sv)
 {
     memset(sv, 0, sizeof(*sv));
     if (hitec(fam)) {
@@ -250,6 +277,15 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
                                      &sv->reversion, &type_no, sv->pulse_dus);
         sv->type = type_no;
     }
+    if (sv->ok) {
+        sv->ident.family = fam;
+    }
+    return sv->ok;
+}
+
+bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
+{
+    (void)held_now(fam, sv);
     if (sv->ok) {
         servo_ident_t *id = &sv->ident;
         id->known     = true;
@@ -266,12 +302,54 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
         if (!s_first.ok) {
             /* Before the run's first write: the programmer still holds the
              * servo of the last one. */
+            const bool on = s_base.on;
             servo_limrun_base_give(&s_base, sv,
                                    kst_prog_run_matches(kst_panel_model()));
+            if (on && !s_base.on) {
+                put_back();
+            }
             s_first = *sv;
         }
     }
     return sv->ok;
+}
+
+/** @brief Whether the programmer says that RESTORE is done.
+ *  @param fam the servo's family  @return true then */
+static bool said_restored(uint8_t fam)
+{
+    if (!hitec(fam)) {
+        return kst_prog_message(kst_panel_model())->id
+               == (uint8_t)KST_PROG_MSG_RESTORED;
+    }
+    const uint8_t id = hitec_prog_message(hitec_panel_model())->id;
+    return id == (uint8_t)HITEC_PROG_MSG_RESTORED
+           || id == (uint8_t)HITEC_PROG_MSG_BACKUP_RESTORED;
+}
+
+void lim_seam_follow(void)
+{
+    servo_limrun_servo_t sv;
+    if (s_base.on && said_restored(s_base.family)
+        && held_now(s_base.family, &sv)
+        && servo_limrun_base_back(&s_base, &sv,
+                                  kst_prog_run_matches(kst_panel_model()))) {
+        put_back();
+    }
+}
+
+uint32_t servo_run_put_back(char id[SERVO_ID_SIZE], uint16_t value[2])
+{
+    memcpy(id, s_back.id, sizeof(s_back.id));
+    memcpy(value, s_back.value, sizeof(s_back.value));
+    return s_back.count;
+}
+
+bool lim_seam_found(uint16_t value[2])
+{
+    value[0] = s_first.angle[0];
+    value[1] = s_first.angle[1];
+    return s_first.ok;
 }
 
 void lim_seam_result(const servo_limrun_base_run_t *e)
@@ -279,7 +357,15 @@ void lim_seam_result(const servo_limrun_base_run_t *e)
     if (!s_first.ok) {
         return;
     }
+    const bool on = s_base.on;
     servo_limrun_base_end(&s_base, &s_first, e);
+    if (on && !s_base.on) {
+        put_back();
+    } else if (e->restore && s_first.base[0] == 0u) {
+        /* The values kept are of this run from now on. */
+        snprintf(s_base_id, sizeof(s_base_id), "%s", servo_active_id());
+        s_back.count = 0u;
+    }
     s_held.on = s_base.on && (e->restore || s_first.base[0] != 0u);
     s_held.family = s_base.family;
     for (unsigned k = 0u; k < 2u; ++k) {

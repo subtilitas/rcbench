@@ -105,6 +105,9 @@ typedef struct {
     uint8_t       set_axis; /**< the node's axis the configuration reads,
                                  then the one next to the hinge line     */
     float         turn_deg; /**< the first move's turn about that line, ° */
+    bool          line;     /**< the run reads the angle about the hinge
+                                 line                                     */
+    float         off_deg;  /**< that line off the node's axis, °        */
     float         steep_s;  /**< the node answered too far off level for an
                                  angle within the last second of the run:
                                  counts down, s                          */
@@ -135,6 +138,9 @@ plane_step_t pb_step(void);
 /** @brief The row of the position the step is about.  @return It; the first
  *         one's for none. */
 plane_row_t *pb_row_now(void);
+/** @brief A servo whose values are back in it (servo_run_put_back()) is no
+ *         longer to be restored.  @return whether a row changed */
+bool pb_put_back(void);
 /** @brief The configuration went under the run: an error's end. */
 void pb_run_lost(void);
 /** @brief Off the page: what runs ends, the bench SAFE. */

@@ -3638,6 +3638,18 @@ UI_TEXT(LOG_TAB_BENCH, 0,
 UI_TEXT(LOG_TAB_ROOT, 0,
     "ROOT",
     "STAMM")
+UI_TEXT(LOG_TAB_PLANES, 0,
+    "PLANES",
+    "MODELLE")
+UI_TEXT(LOG_UP, 0,
+    "UP",
+    "HOCH")
+UI_TEXT(LOG_PLANES_HERE, 64,
+    "The planes of the PLANE screen and their batches are here.",
+    "Hier stehen die Modelle des Bildschirms MODELL und ihre Serien.")
+UI_TEXT(LOG_PLANE_ARMED, 60,
+    "SWITCH TO SAFE FIRST: OPEN SHOWS IT ON THE PLANE SCREEN",
+    "ERST AUF SAFE SCHALTEN: ÖFFNEN ZEIGT ES AUF MODELL")
 UI_TEXT(LOG_N_OF_FILES, 0,
     "FILES %d TO %d OF %d",
     "DATEIEN %d BIS %d VON %d")
@@ -4226,8 +4238,8 @@ UI_TEXT(HG_LOG_CHIP_NAME, 0,
     "SERIES",
     "REIHE")
 UI_TEXT(HG_LOG_TABS, 0,
-    "ROOT is the card's root, USER the User log folder, BENCH the Auto log folder.",
-    "STAMM ist die Wurzel der Karte, USER der Ordner Testaufzeichnungen, BENCH der Ordner Auto-Aufzeichnungen.")
+    "ROOT is the card's root, USER the User log folder, BENCH the Auto log folder. PLANES has a folder a plane: OPEN on a batch shows its summary.",
+    "STAMM ist die Wurzel der Karte, USER der Ordner Testaufzeichnungen, BENCH der Ordner Auto-Aufzeichnungen. MODELLE hat je Modell einen Ordner: ÖFFNEN auf einer Serie zeigt ihre Übersicht.")
 UI_TEXT(HG_LOG_ROW, 0,
     "A file: name, date and size. A tap selects it, a second tap opens it. Drag the list to scroll.",
     "Eine Datei: Name, Datum und Größe. Tippen wählt sie, ein zweites Tippen öffnet sie. Ziehen scrollt.")
@@ -5755,6 +5767,187 @@ UI_TEXT(PB_V_OPEN, 0,
 UI_TEXT(PB_V_NONE, 0,
     "NO SERVO",
     "KEIN SERVO")
+/* SUMMARY of a batch, left against right (plane_sum.h). */
+UI_TEXT(PS_SUMMARY, 0,
+    "SUMMARY",
+    "ÜBERSICHT")
+UI_TEXT(PS_LIST, 0,
+    "LIST",
+    "LISTE")
+UI_TEXT(PS_ALL_OK, 0,
+    "%s: ALL %u PASSED",
+    "%s: ALLE %u BESTANDEN")
+UI_TEXT(PS_ALL_FREE, 0,
+    "%s: ALL %u FREE",
+    "%s: ALLE %u FREI")
+UI_TEXT(PS_SOME_OK, 0,
+    "%s: %u OF %u PASSED",
+    "%s: %u VON %u BESTANDEN")
+UI_TEXT(PS_SOME_FREE, 0,
+    "%s: %u OF %u FREE",
+    "%s: %u VON %u FREI")
+UI_TEXT(PS_N_FAILED, 0,
+    "%u FAILED",
+    "%u NICHT BESTANDEN")
+UI_TEXT(PS_N_BIND, 0,
+    "%u BIND",
+    "%u BLOCKIERT")
+UI_TEXT(PS_N_OPEN, 0,
+    "%u OPEN",
+    "%u OFFEN")
+UI_TEXT(PS_N_SKIPPED, 0,
+    "%u SKIPPED",
+    "%u ENTFALLEN")
+UI_TEXT(PS_BATCH, 0,
+    "BATCH %03u",
+    "SERIE %03u")
+UI_TEXT(PS_ABOVE, 0,
+    "CURRENTS ABOVE REST",
+    "STRÖME ÜBER RUHE")
+UI_TEXT(PS_PORT_AMPS, 0,
+    "CURRENTS OF EACH PORT",
+    "STRÖME JE PORT")
+UI_TEXT(PS_APART, 0,
+    "%u WITHOUT A HINGE NOT IN IT",
+    "%u OHNE SCHARNIER NICHT DABEI")
+UI_TEXT(PS_CHANGED, 0,
+    "THE PLANE WAS CHANGED SINCE",
+    "MODELL SEITHER GEÄNDERT")
+UI_TEXT(PS_DIFF, 0,
+    "DIFFERENCE",
+    "UNTERSCHIED")
+UI_TEXT(PS_TIME, 0,
+    "TIME",
+    "ZEIT")
+UI_TEXT(PS_HOLD, 0,
+    "HOLD",
+    "HALTEN")
+UI_TEXT(PS_PEAK, 0,
+    "PEAK",
+    "SPITZE")
+UI_TEXT(PS_OTHER_SERVO, 0,
+    "OTHER SERVO",
+    "ANDERES SERVO")
+UI_TEXT(PS_OLD_ANGLES, 0,
+    "OLD ANGLES",
+    "ALTE WINKEL")
+UI_TEXT(PS_NO_AXIS, 0,
+    "AXIS / HINGE LINE",
+    "ACHSE / SCHARNIERLINIE")
+UI_TEXT(PS_NO_WAY, 0,
+    "DIRECTION NOT KNOWN",
+    "RICHTUNG UNBEKANNT")
+UI_TEXT(PS_NO_REST, 15,
+    "NO REST",
+    "OHNE RUHE")
+UI_TEXT(PS_HIGH_REST, 0,
+    "REST HIGH",
+    "RUHE HOCH")
+UI_TEXT(PS_NO_SUPPLY, 0,
+    "TWO VOLTAGES",
+    "ZWEI SPANNUNGEN")
+UI_TEXT(PS_NX_RESTORE, 0,
+    "NEXT: %s HOLDS THE VALUES OF A FAILED RUN: SERVO, %s, RESTORE.",
+    "NÄCHSTES: %s HAT WERTE EINES FEHLGESCHLAGENEN LAUFS: SERVO, %s, ZURÜCKSPIELEN.")
+UI_TEXT(PS_NX_FAILED, 0,
+    "NEXT: %s FAILED. TAP ITS ROW FOR THE REASON.",
+    "NÄCHSTES: %s HAT NICHT BESTANDEN. TIPPE DIE ZEILE FÜR DEN GRUND AN.")
+UI_TEXT(PS_NX_OPEN, 0,
+    "NEXT: %s IS OPEN. CONTINUE RUNS IT.",
+    "NÄCHSTES: %s IST OFFEN. FORTSETZEN LÄSST ES LAUFEN.")
+UI_TEXT(PS_NX_BINDS, 0,
+    "NEXT: %s BINDS. CHECK ITS LINKAGE, OR SEARCH+PROG SETS THE ENDS.",
+    "NÄCHSTES: %s BLOCKIERT. GESTÄNGE PRÜFEN, ODER SEARCH+PROG SETZT DIE ENDEN.")
+UI_TEXT(PS_NX_SKIPPED, 0,
+    "NEXT: %s WAS SKIPPED AND IS NOT CHECKED.",
+    "NÄCHSTES: %s IST ENTFALLEN UND NICHT GEPRÜFT.")
+UI_TEXT(PS_NX_NONE, 0,
+    "EVERY SERVO OF THIS BATCH HAS ITS RESULT.",
+    "JEDES SERVO DIESER SERIE HAT SEIN ERGEBNIS.")
+UI_TEXT(PS_NX_OLDER, 0,
+    "AN OLDER BATCH: THE PLANE'S LAST ONE IS %03u.",
+    "EINE ÄLTERE SERIE: DIE LETZTE DES MODELLS IST %03u.")
+UI_TEXT(PS_ASKED, 0,
+    "%s (ASKED %.1f°, TOL. %.1f°)",
+    "%s (SOLL %.1f°, TOL. %.1f°)")
+UI_TEXT(PS_D_ENDS, 0,
+    "ENDS",
+    "ENDEN")
+UI_TEXT(PS_D_BINDS, 0,
+    "BINDS AT",
+    "BLOCKIERT BEI")
+UI_TEXT(PS_D_FREE, 0,
+    "CURRENT, FREE",
+    "STROM, FREI")
+UI_TEXT(PS_D_REST, 0,
+    "REST",
+    "RUHE")
+UI_TEXT(PS_D_REST_ALL, 0,
+    "%umA, ALL SERVOS",
+    "%umA, ALLE SERVOS")
+UI_TEXT(PS_D_ABOUT, 0,
+    "ANGLE ABOUT",
+    "WINKEL UM")
+UI_TEXT(PS_D_LINE, 0,
+    "HINGE LINE, %.1f° OFF THE AXIS",
+    "SCHARNIERLINIE, %.1f° ZUR ACHSE")
+UI_TEXT(PS_D_AXIS, 0,
+    "NODE AXIS",
+    "MODULACHSE")
+UI_TEXT(PS_D_TIME, 0,
+    "TRAVEL TIME",
+    "STELLZEIT")
+UI_TEXT(PS_D_HOLD, 0,
+    "HOLDING",
+    "HALTEN")
+UI_TEXT(PS_D_PEAK, 0,
+    "HIGHEST",
+    "HÖCHSTER")
+UI_TEXT(PS_D_ABOVE, 0,
+    "%s ABOVE REST",
+    "%s ÜBER RUHE")
+UI_TEXT(PS_D_OF_PORT, 0,
+    "%s, THIS PORT",
+    "%s, DIESER PORT")
+UI_TEXT(PS_D_RAIL, 0,
+    "%s, ALL SERVOS",
+    "%s, ALLE SERVOS")
+UI_TEXT(PS_D_SUPPLY, 0,
+    "SUPPLY",
+    "VERSORGUNG")
+UI_TEXT(PS_D_RUN, 0,
+    "RUN",
+    "LAUF")
+UI_TEXT(PS_D_BEFORE, 0,
+    "VALUES BEFORE",
+    "WERTE VORHER")
+UI_TEXT(PS_OPEN_RUN, 0,
+    "OPEN THE RUN",
+    "LAUF ÖFFNEN")
+UI_TEXT(PS_GONE, 0,
+    "ITS FILE IS NOT ON THE CARD",
+    "IHRE DATEI IST NICHT AUF DER KARTE")
+UI_TEXT(PS_RUN_GONE, 60,
+    "The card does not have this run.",
+    "Dieser Lauf ist nicht auf der Karte.")
+UI_TEXT(PS_X_AXIS, 0,
+    "NOT COMPARED: ONE ANGLE IS ABOUT THE HINGE LINE, THE OTHER ABOUT THE NODE AXIS.",
+    "KEIN VERGLEICH: EIN WINKEL GEHT UM DIE SCHARNIERLINIE, DER ANDERE UM DIE MODULACHSE.")
+UI_TEXT(PS_X_WAY, 0,
+    "NOT COMPARED: WHICH WAY 1000us GOES IS NOT KNOWN ON BOTH SIDES. RUDDER AUTO ASKS IT.",
+    "KEIN VERGLEICH: WOHIN 1000us GEHT, IST NICHT AUF BEIDEN SEITEN BEKANNT. RUDER AUTO FRAGT ES.")
+UI_TEXT(PS_X_REST, 0,
+    "CURRENTS NOT COMPARED: REST OVER %umA OR NOT MEASURED.",
+    "STRÖME NICHT VERGLICHEN: RUHE ÜBER %umA ODER NICHT GEMESSEN.")
+UI_TEXT(PS_X_SUPPLY, 0,
+    "NOT COMPARED: THE TWO TESTS RAN AT DIFFERENT VOLTAGES.",
+    "KEIN VERGLEICH: DIE BEIDEN TESTS LIEFEN MIT VERSCHIEDENEN SPANNUNGEN.")
+UI_TEXT(PS_X_ALONE, 0,
+    "NOT COMPARED: BOTH SIDES NEED A FINISHED RUN OF THE SERVO AND THE ANGLES THERE NOW.",
+    "KEIN VERGLEICH: BEIDE SEITEN BRAUCHEN EINEN FERTIGEN LAUF MIT SERVO UND WINKELN VON JETZT.")
+UI_TEXT(PS_X_OK, 0,
+    "DIFFERENCE %s",
+    "UNTERSCHIED %s")
 /* Why a servo of a batch has no pass: what happened, 32 cells, and what to
  * check (plane_batch_why.c). */
 UI_TEXT(PBW_STOP, 32,
@@ -6297,6 +6490,18 @@ UI_TEXT(HG_PB_DOT, 0,
 UI_TEXT(HG_PB_REPEAT, 0,
     "The same servo again. After STOP or a fail it is centered first.",
     "Das Servo nochmal. Nach STOP oder Fehler fährt es erst zur Mitte.")
+UI_TEXT(HG_PS_T, 0,
+    "PLANE: THE SUMMARY OF A BATCH",
+    "MODELL: ÜBERSICHT EINER SERIE")
+UI_TEXT(HG_PS_ROW, 0,
+    "Left against right, by the last finished run. A red angle is out of its tolerance; a difference has no verdict. A tap shows every figure and the reason.",
+    "Links gegen rechts, nach dem letzten fertigen Lauf. Ein roter Winkel liegt außerhalb seiner Toleranz; ein Unterschied wird nicht bewertet. Ein Tipp zeigt alle Werte und den Grund.")
+UI_TEXT(HG_PS_DONE, 0,
+    "One step back. The batch stays on the card.",
+    "Einen Schritt zurück. Die Serie bleibt auf der Karte.")
+UI_TEXT(HG_PS_RUN, 0,
+    "The CSV of this run in LOGS.",
+    "Die CSV dieses Laufs in LOGS.")
 UI_TEXT(HG_PB_END, 0,
     "This servo once more, or for the first time. DONE closes the batch; the results stay on the card.",
     "Dieses Servo nochmal oder zum ersten Mal. FERTIG schließt die Serie; die Ergebnisse bleiben auf der Karte.")

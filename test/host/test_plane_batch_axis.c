@@ -99,6 +99,11 @@ TEST_CASE(the_first_run_finds_the_axis)
             CHECK_EQ(l->at_1000us, PLANE_THROW_DOWN);
             const plane_row_t *r = pb_row_now();
             CHECK(r->throws);
+            CHECK(r->line);
+            CHECK(r->line_ddeg > -300 && r->line_ddeg < 300);
+            CHECK_EQ(r->way, 1u + (unsigned)PLANE_THROW_DOWN);
+            CHECK(!r->own);
+            CHECK(r->free_ma[0] > 0u && r->free_ma[1] > 0u);
             CHECK_NEAR(r->throw_ddeg[0] / 10.0, -18.0, 0.6);
             CHECK_NEAR(r->throw_ddeg[1] / 10.0, 20.0, 0.6);
             CHECK_NEAR(g_end[0], -18.0, 0.7);
@@ -562,10 +567,33 @@ TEST_CASE(a_failed_run_names_the_values_it_left)
     CHECK_STR_EQ(is, "RESTORE IN KST BEFORE A NEW RUN");
     bp_all_off("failed after a write");
     scr->render(&cv, 0);
+    /* Kept on the card, and by a repeat that is stopped before it wrote. */
+    static plane_batch_data_t d;
+    CHECK(pb.res.read);
+    CHECK_EQ(pb.res.found[0], h->was[0]);
+    CHECK(bp_batch(1u, &d));
+    const plane_row_t *r = &d.row[PLANE_K_AILERON_L1];
+    CHECK_EQ(r->restore[0], h->was[0]);
+    CHECK_EQ(r->restore[1], h->was[1]);
+    CHECK(r->restore[0] != 0u);
     sv->tilt[0] = 0.0f;
+    again();
+    bp_go();
+    bp_ms(1500u);
+    CHECK(pb_stop());
+    CHECK(bp_run_out());
+    bp_ms(500u);
+    CHECK(bp_batch(1u, &d));
+    CHECK_EQ(r->state, PLANE_OPEN);
+    CHECK_EQ(r->restore[0], pb_row_now()->restore[0]);
+    CHECK(r->restore[0] != 0u);
     again();
     (void)run_it();
     CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+    bp_ms(500u);
+    CHECK(bp_batch(1u, &d));
+    CHECK_EQ(r->restore[0], 0u);
+    CHECK_EQ(r->restore[1], 0u);
     CHECK(!pb.res.held.on);
     CHECK(!servo_run_held_text(&pb.res.held, SERVO_RUN_HELD_RESTORE, is,
                                sizeof(is)));

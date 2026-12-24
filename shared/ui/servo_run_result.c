@@ -268,6 +268,10 @@ static void test_draw(servo_run_values_t *v)
         }
         v->peak_ma = more(v->peak_ma, ma_of(p->peak_a));
     }
+    uint32_t ms = 0u;
+    if (servo_test_max_travel(&s.test, &ms)) {
+        v->travel_ms = (uint16_t)(ms < UINT16_MAX ? ms : UINT16_MAX);
+    }
 }
 
 /**
@@ -479,6 +483,7 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
             lim_seam_ident(&o->ident);
             lim_seam_held(&o->held);
+            o->read = lim_seam_found(o->found);
             const servo_rauto_t *a = &s.ra.run;
             const servo_limrun_t *l = &s.lim;
             if (o->held.on && kind == SERVO_RUN_RAUTO) {
