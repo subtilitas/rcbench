@@ -225,13 +225,16 @@ static void rows_ok(bool ready)
     pb.set = true;
     row_ok(TR(PL_PORT), "");
     ports_row();
-    if (ready || pb_on_node()) {    /* the bench's CENTER leaves it out */
+    const uint8_t run = plane_ctl_plane()->run;
+    /* SUPPLY has the green row's place at the bench's CENTER and before
+     * RUDDER AUTO. */
+    if (pb_on_node() || (ready && run != (uint8_t)PLANE_RUN_RUDDER_AUTO)) {
         row_ok(TR(PB_L_CARD), TR(SET_SAVED));
     }
     row_ok(TR(PB_L_PULSE), "1000/1500/2000us");
-    const bool test = plane_ctl_plane()->run == (uint8_t)PLANE_RUN_TEST;
-    if (!pb_on_node() && (!ready || test)) {
-        row_ok(TR(PB_L_SUPPLY), ready ? "4.8/6.0/5.0-3.0V" : "5.0V");
+    if (!pb_on_node() || (ready && run == (uint8_t)PLANE_RUN_TEST)) {
+        row_ok(TR(PB_L_SUPPLY), ready && run == (uint8_t)PLANE_RUN_TEST
+                                    ? "4.8/6.0/5.0-3.0V" : "5.0V");
     }
     if (ready && plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
         const plane_learned_t *l = pb_way_now();
@@ -243,6 +246,16 @@ static void rows_ok(bool ready)
         row_ok(TR(PB_L_WAY), l->known ? way : TR(PB_WAY_ASKS));
         row_ok(TR(RDY_ANGLE), "0.3°");
     }
+}
+
+/** @brief The card's row back in, red. */
+static void card_bad(void)
+{
+    memmove(&pb.row[2], &pb.row[1],
+            (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
+    ++pb.rows;
+    pb.row[1].label = TR(PB_L_CARD);
+    pb.row[1].bad = true;
 }
 
 /** @brief Results of positions behind the one shown. */
@@ -375,11 +388,7 @@ static void pose_step(const char *what)
         b->waits[b->key] = true;
         rows_ok(false);
         if (b->all) {
-            memmove(&pb.row[2], &pb.row[1],
-                    (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
-            ++pb.rows;
-            pb.row[1].label = TR(PB_L_CARD);
-            pb.row[1].bad = true;
+            card_bad();
             (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                            TR(PB_T_WRITING));
             (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
@@ -425,10 +434,19 @@ static void pose_step(const char *what)
             pb_check_t *r = &pb.row[3];
             r->bad = strcmp(what, "ready-test-low") == 0;
             r->warn = !r->bad;
-            (void)snprintf(r->value, sizeof(r->value), "7.4V");
+            if (strcmp(what, "ready-test-on") == 0) {
+                (void)snprintf(r->value, sizeof(r->value), TR(PB_T_ON_AT),
+                               "5.0V", 7u, 4u);
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_ON_WHY), 7u, 4u,
+                               5u, 0u);
+                return;
+            }
+            if (strcmp(what, "ready-test-hv") == 0) {
+                (void)snprintf(r->value, sizeof(r->value), "7.4V");
+            }
             if (r->bad) {
-                (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_LOW), "P4",
-                               6u, 0u, 7u, 4u);
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_LOW_STEP),
+                               "P4", 4u, 8u, 6u, 0u);
             } else {
                 (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_WHY), 7u, 4u,
                                "P1 P2 P3 P4");
@@ -455,7 +473,8 @@ static void pose_step(const char *what)
     } else if (strcmp(what, "refused") == 0) {
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
-        pb.row[1].bad = true;
+        card_bad();
+        pb.rows = 6u;           /* the last one makes room for the reason */
         (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                        TR(PB_T_NO_CARD));
         (void)snprintf(pb.row[1].why, sizeof(pb.row[1].why), "%s",
@@ -469,12 +488,7 @@ static void pose_step(const char *what)
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "P3");
-        (void)snprintf(pb.row[3].value, sizeof(pb.row[3].value),
-                       "18.0° / 18.0°");
         /* As the screen leaves out what its buttons have no room for. */
-        pb.row[1] = pb.row[2];
-        pb.row[2] = pb.row[3];
-        pb.row[3] = pb.row[0];
         pb.rows = 4u;
         pb.row[3].bad = true;
         pb.row[3].label = TR(PB_L_MAKER);

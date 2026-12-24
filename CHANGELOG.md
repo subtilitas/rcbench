@@ -9,10 +9,11 @@ history is in git.
 - PLANE: a batch ends on SUMMARY, left against right with the differences: throws, ends, or travel time
   and currents. A row opens both servos in full, with REPEAT and the run's file
   ([The end](docs/Planes.md#the-end)). A throw off by more than the group's TOLERANCE is red.
-- PLANE: SUPPLY names the voltage before the hold at CENTER, and every voltage of an AUTOMATIC TEST on the
-  bench. Above 6.0V it names the ports of every servo plugged in. A servo plugged in whose own `supply_v` is
-  lower than a voltage of the test over 5.0V keeps GO back. On a servo node RAIL ON says 5.00V for a test without a `supply_v`
-  ([Servo by servo](docs/Planes.md#servo-by-servo)).
+- PLANE: SUPPLY names the voltages before each 2s hold, 5.0V or those of an AUTOMATIC TEST in their order,
+  on the bench and on a servo node. It is amber above 6.0V, with the ports of every servo plugged in, and
+  while the supply is on at another voltage. A servo plugged in whose own `supply_v` is lower than a voltage of
+  the test over 5.0V keeps GO back, and the hold ends when the voltages change. RAIL ON on a servo node named
+  0.00V for a test without a `supply_v` ([Servo by servo](docs/Planes.md#servo-by-servo)).
 - Log viewer: OPEN FOLDER, or `plane.csv` and `batch_NNN.csv` picked together, shows a plane's batch as
   SUMMARY does: left against right with the difference, a throw out of its TOLERANCE in red, what each
   angle is about, the reason of a run without a pass, the values to restore, and each servo's run by a

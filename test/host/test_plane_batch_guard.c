@@ -184,9 +184,9 @@ TEST_CASE(a_batch_drives_its_own_pulses)
         }
         bp_page();
         bp_start(PLANE_RUN_LIMIT_RUN, false);
-        CHECK_STR_EQ(pb.row[2].value, k_way[i].row);
-        CHECK_EQ(pb.row[2].warn, !std);
-        CHECK_EQ(pb.row[2].why[0] != '\0', !std);
+        CHECK_STR_EQ(pb.row[1].value, k_way[i].row);
+        CHECK_EQ(pb.row[1].warn, !std);
+        CHECK_EQ(pb.row[1].why[0] != '\0', !std);
         CHECK_EQ(center_us(), k_way[i].us);
         CHECK(bp_batch(1u, &g_d));
         CHECK_EQ(g_d.pulses, k_way[i].pulses);
@@ -199,7 +199,7 @@ TEST_CASE(a_batch_drives_its_own_pulses)
         CHECK_EQ(pb.pulses, PLANE_PULSES_STANDARD);
         bp_tap(PLANE_C_CONTINUE, 0);
         bp_ms(500u);
-        CHECK_STR_EQ(pb.row[2].value, k_way[i].row);
+        CHECK_STR_EQ(pb.row[1].value, k_way[i].row);
         bp_down();
     }
 }

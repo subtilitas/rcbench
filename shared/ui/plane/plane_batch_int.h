@@ -94,6 +94,8 @@ typedef struct {
     float         beat_s;   /**< to the next, s                          */
     bool          ran;      /**< the step's run was started              */
     ui_hold_t     hold;     /**< CENTER's and GO's hold                  */
+    char          feed[32]; /**< what SUPPLY says of the voltages now    */
+    char          held[32]; /**< and said as the hold began              */
     servo_run_status_t st;  /**< the run's state                         */
     bool          ask;      /**< @c asked waits for a person             */
     servo_run_ask_t asked;  /**< what it asks                            */

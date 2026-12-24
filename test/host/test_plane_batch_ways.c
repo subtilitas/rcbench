@@ -622,6 +622,9 @@ static void fed_text(char *b, size_t n)
     b[0] = '\0';
     for (int i = 0; i < 60000 && pb_driven(); ++i) {
         bp_ms(10u);
+        if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
+            bp_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
+        }
         const float v = supply_screen_set_v();
         if (g_rig.sup_on && fabsf(v - last) > 0.01f) {
             at += (size_t)snprintf(b + at, n - at, "%s%.1fV",
@@ -641,12 +644,18 @@ TEST_CASE(supply_names_what_the_hold_switches_on)
         bool        s60, bo;
         uint8_t     own;
         const char *want, *fed;
+        plane_run_t run;            /* PLANE_RUN_NONE a TEST */
+        bool        writes;
     } k_v[] = {
-        { true, false, 0u, "4.8/6.0V", "4.8V 6.0V" },
-        { false, false, 0u, "4.8V", "4.8V" },
-        { true, true, 60u, "6.0V", "6.0V" },
+        { true, true, 0u, "5.0V", "5.0V", PLANE_RUN_LIMIT_RUN, false },
+        { true, true, 74u, "5.0V", "5.0V", PLANE_RUN_LIMIT_RUN, true },
+        { true, true, 0u, "5.0V", "5.0V", PLANE_RUN_RUDDER_AUTO, true },
+        { true, false, 0u, "4.8/6.0V", "4.8V 6.0V", PLANE_RUN_NONE, false },
+        { false, false, 0u, "4.8V", "4.8V", PLANE_RUN_NONE, false },
+        { true, true, 60u, "6.0V", "6.0V", PLANE_RUN_NONE, false },
         { true, true, 0u, "4.8/6.0/5.0-3.3V",
-          "4.8V 6.0V 5.0V 4.8V 4.6V 4.4V 4.2V 4.0V 3.8V 3.6V 3.4V 3.3V" },
+          "4.8V 6.0V 5.0V 4.8V 4.6V 4.4V 4.2V 4.0V 3.8V 3.6V 3.4V 3.3V",
+          PLANE_RUN_NONE, false },
     };
     for (size_t i = 0u; i < sizeof(k_v) / sizeof(k_v[0]); ++i) {
         char row[32], fed[80];
@@ -656,7 +665,8 @@ TEST_CASE(supply_names_what_the_hold_switches_on)
         bp_open();
         CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_AILERON_L1,
                                   k_v[i].own), PLANE_OK);
-        bp_start(PLANE_RUN_TEST, false);
+        bp_start(k_v[i].run == PLANE_RUN_NONE ? PLANE_RUN_TEST : k_v[i].run,
+                 k_v[i].writes);
         bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
         bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
         CHECK(bp_ready());
@@ -665,6 +675,9 @@ TEST_CASE(supply_names_what_the_hold_switches_on)
         bp_hold();
         fed_text(fed, sizeof(fed));
         CHECK(strcmp(fed, "5.0V") == 0);
+        if (k_v[i].run == PLANE_RUN_RUDDER_AUTO) {
+            bp_clip(pb.b.key);
+        }
         CHECK(bp_ready());
         CHECK(supply_row() != NULL);
         (void)snprintf(row, sizeof(row), "%s", supply_row()->value);
@@ -691,8 +704,55 @@ TEST_CASE(supply_names_what_the_hold_switches_on)
     bp_start(PLANE_RUN_LIMIT_RUN, false);
     bp_ms(500u);
     CHECK(supply_row() != NULL && strcmp(supply_row()->value, "6.00V") == 0);
+    CHECK(!supply_row()->warn);
+    ra.rail_mv = 7400u;             /* and over 6.0V it warns as well */
+    bp_ms(500u);
+    CHECK(supply_row() != NULL && strcmp(supply_row()->value, "7.40V") == 0);
+    CHECK(supply_row()->warn && !supply_row()->bad);
+    CHECK(strstr(supply_row()->why, "P1 P2 P3") != NULL);
+    ra.rail_mv = 0u;
     ra.rail_fed = false;
     bp_down();
+}
+
+/* The supply is on at another voltage: the row says so before the hold
+ * changes it. */
+TEST_CASE(a_supply_that_is_on_is_named_with_what_comes)
+{
+    bp_up_on(true);
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bp_ready());
+    supply_screen_put(7.4f, supply_screen_set_i());
+    g_rig.sup_on = true;
+    bp_ms(500u);
+    CHECK(supply_row() != NULL && supply_row()->warn && !supply_row()->bad);
+    CHECK(strstr(supply_row()->value, "5.0V (7.4V") != NULL);
+    CHECK(strstr(supply_row()->why, "7.4V") != NULL);
+    bp_down();
+}
+
+/* A hold is for the voltages the row named as it began. */
+TEST_CASE(other_voltages_end_the_hold)
+{
+    for (int change = 0; change < 2; ++change) {
+        bp_up_on(true);
+        bp_open();
+        bp_start(PLANE_RUN_TEST, false);
+        bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+        bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+        bp_center();
+        CHECK(bp_ready());
+        bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+        bp_ms(1000u);
+        CHECK(pb.hold.down);
+        settings_set(SET_SERVO_STEP_60, change != 0 ? 0.0f : 1.0f);
+        bp_ms(1500u);
+        CHECK_EQ(pb.b.step, change != 0 ? PLANE_STEP_READY : PLANE_STEP_RUNNING);
+        CHECK_EQ(pb_driven(), change == 0);
+        settings_set(SET_SERVO_STEP_60, 1.0f);
+        bp_down();
+    }
 }
 
 /* Past 6.0V every servo plugged in gets the voltage: the row names their
@@ -763,6 +823,10 @@ TEST_CASE(a_servo_set_to_a_lower_voltage_keeps_the_test_back)
         }
         if (!k_v[i].ok) {
             CHECK(strstr(supply_row()->why, "P3") != NULL);
+            /* The steps are the settings' own only without a value. */
+            CHECK_EQ(strstr(supply_row()->why, "6.0V OFF") != NULL
+                         || strstr(supply_row()->why, "6.0V AUS") != NULL,
+                     k_v[i].test == 0u);
             bp_hold();
             CHECK(!pb_driven() && !g_rig.sup_on);
         }
@@ -966,6 +1030,8 @@ int main(void)
     RUN(a_power_loss_inside_a_save_leaves_one_whole_batch);
     RUN(a_test_names_a_voltage_past_a_standard_servos);
     RUN(supply_names_what_the_hold_switches_on);
+    RUN(a_supply_that_is_on_is_named_with_what_comes);
+    RUN(other_voltages_end_the_hold);
     RUN(a_high_voltage_names_every_servo_plugged_in);
     RUN(a_servo_set_to_a_lower_voltage_keeps_the_test_back);
     RUN(a_cleared_port_lets_the_test_go);

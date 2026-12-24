@@ -504,34 +504,111 @@ TEST_CASE(a_note_that_does_not_read_is_seen_first)
     bn_down();
 }
 
-/* READY names what the hold switches on: TEST at the position's voltage, or
- * at 5.00V without one, the other runs and CENTER at 5.00V. */
+/** @brief Drive the step to its end. @param b Receives each voltage of the
+ *         rail while a port was on, as SUPPLY writes a single one. */
+static void bn_fed(char *b, size_t n)
+{
+    unsigned last = 0u;
+    size_t at = 0u;
+    b[0] = '\0';
+    for (int i = 0; i < 90000 && pb_driven(); ++i) {
+        bn_ms(20u);
+        if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
+            bn_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
+        }
+        if (np.rail && np.ports != 0u && np.mv != last) {
+            last = np.mv;
+            at += (size_t)snprintf(b + at, n - at, "%s%.2fV", at > 0u ? " " : "",
+                                   (double)last / 1000.0);
+            CHECK(at < n);
+        }
+    }
+    CHECK(!pb_driven());
+}
+
+/** @brief READY's row by its label.  @return NULL without one. */
+static const pb_check_t *row_of(const char *label)
+{
+    for (unsigned i = 0u; i < pb.rows; ++i) {
+        if (strcmp(pb.row[i].label, label) == 0) {
+            return &pb.row[i];
+        }
+    }
+    return NULL;
+}
+
+/* Before each hold the page names the voltages the rail then has while a
+ * port is on: 5.00V in RAIL ON, a TEST's steps in SUPPLY. */
 TEST_CASE(ready_names_the_voltage_of_the_run)
 {
-    for (int test = 0; test < 3; ++test) {
+    static const struct {
+        plane_run_t run;
+        uint8_t     own;
+        const char *supply, *fed;
+    } k_v[] = {
+        { PLANE_RUN_LIMIT_RUN, 84u, NULL, "5.00V" },
+        { PLANE_RUN_RUDDER_AUTO, 0u, NULL, "5.00V" },
+        { PLANE_RUN_TEST, 84u, "8.4V", "8.40V" },
+        { PLANE_RUN_TEST, 48u, "4.8V", "4.80V" },
+        { PLANE_RUN_TEST, 0u, "4.8/6.0/5.0-3.0V",
+          "4.80V 6.00V 5.00V 4.80V 4.60V 4.40V 4.20V 4.00V 3.80V 3.60V "
+          "3.40V 3.20V 3.00V" },
+    };
+    for (size_t i = 0u; i < sizeof(k_v) / sizeof(k_v[0]); ++i) {
+        char fed[120];
         bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+        for (unsigned k = 0u; k < 10u; ++k) {   /* free over its range */
+            bn.port[k].sv.cfg.limit_lo_us = 1150u;
+            bn.port[k].sv.cfg.limit_hi_us = 1850u;
+        }
+        run.sv = bn.port[1].sv;
         bn_open();
-        plane_ctl_edit()->pos[PLANE_K_AILERON_L1].supply_dv =
-            test == 2 ? 0u : 84u;
-        bn_start(test != 0 ? PLANE_RUN_TEST : PLANE_RUN_LIMIT_RUN, false);
-        for (int step = 0; step < 2; ++step) {
-            bn_ms(500u);
-            bool named = false;
-            for (unsigned i = 0u; i < pb.rows; ++i) {
-                named = named || strstr(pb.row[i].value,
-                                        test == 1 && step != 0 ? "8.40V, "
-                                                               : "5.00V, ");
-            }
-            if (!named) {
-                T_FAIL("test %d step %d", test, step);
-            }
-            if (step == 0) {
-                CHECK(bn_go());
-                CHECK_EQ(pb.b.step, PLANE_STEP_READY);
-            }
+        plane_ctl_edit()->pos[PLANE_K_AILERON_L1].supply_dv = k_v[i].own;
+        bn_start(k_v[i].run, k_v[i].run == PLANE_RUN_RUDDER_AUTO);
+        CHECK(bn_ready());
+        CHECK(row_of(TR(PB_L_SUPPLY)) == NULL);
+        CHECK(strstr(row_of(TR(PB_L_GOES_ON))->value, "5.00V, ") != NULL);
+        bn_hold();
+        bn_fed(fed, sizeof(fed));
+        CHECK(strcmp(fed, "5.00V") == 0);
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        CHECK(bn_ready());
+        const pb_check_t *r = row_of(TR(PB_L_SUPPLY));
+        CHECK_EQ(r != NULL, k_v[i].supply != NULL);
+        char says[32] = "";
+        if (r != NULL) {
+            (void)snprintf(says, sizeof(says), "%s", r->value);
+        }
+        CHECK_EQ(strstr(row_of(TR(PB_L_GOES_ON))->value, "5.00V, ") != NULL,
+                 r == NULL);
+        bn_hold();
+        bn_fed(fed, sizeof(fed));
+        if (strcmp(says, r != NULL ? k_v[i].supply : "") != 0
+            || strcmp(fed, k_v[i].fed) != 0) {
+            T_FAIL("case %d: row %s, rail %s", (int)i, says, fed);
         }
         bn_down();
     }
+}
+
+/* On a node too a servo set to a lower voltage keeps a test back, a skipped
+ * one as well: its port shares the rail. */
+TEST_CASE(a_lower_voltage_on_a_node_keeps_the_test_back)
+{
+    bn_up(2u, 60u, RCNODE_SSRC_BENCH);
+    bn_open();
+    plane_ctl_edit()->pos[PLANE_K_AILERON_R1].supply_dv = 48u;
+    bn_start(PLANE_RUN_TEST, false);
+    bn_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    CHECK(bn_go());
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
+    bn_ms(8000u);
+    const pb_check_t *r = row_of(TR(PB_L_SUPPLY));
+    CHECK(r != NULL && r->bad && strstr(r->why, "S2") != NULL);
+    CHECK(!pb_ready());
+    plane_ctl_edit()->pos[PLANE_K_AILERON_R1].supply_dv = 60u;
+    CHECK(bn_ready());
+    bn_down();
 }
 
 /* A port of another node waits to go back: no hold until a person links that
@@ -640,6 +717,7 @@ int main(void)
     RUN(leave_that_port_stands_instead_of_the_makers);
     RUN(a_note_that_does_not_read_is_seen_first);
     RUN(ready_names_the_voltage_of_the_run);
+    RUN(a_lower_voltage_on_a_node_keeps_the_test_back);
     RUN(a_port_of_another_node_waits_or_is_left);
     RUN(an_older_firmware_is_refused_with_its_reason);
     RUN(a_throttle_on_the_port_is_named_and_stays);

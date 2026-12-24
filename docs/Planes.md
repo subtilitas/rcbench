@@ -89,10 +89,10 @@ RUDDER AUTO and SEARCH+PROG write the end points into the servo itself. The othe
 write nothing.
 
 You set no voltage for the center, RUDDER AUTO and LIMIT RUN: they feed every servo with
-5.0V, one for high voltage too, and so does AUTOMATIC TEST on a servo node. On the bench
-AUTOMATIC TEST runs at 4.8V and 6.0V and then from 5.0V down, and every servo plugged in
-gets that. If one of them must not have 6.0V, switch off `Step 6.0V` in SERVO > TEST >
-OPTIONS before you start, or leave that servo unplugged and without a PORT.
+5.0V, one for high voltage too. AUTOMATIC TEST runs at 4.8V and 6.0V and then from 5.0V
+down, on the bench and on a servo node, and every servo plugged in gets that. If one of
+them must not have 6.0V, switch off `Step 6.0V` in SERVO > TEST > OPTIONS before you
+start, or leave that servo unplugged and without a PORT.
 
 Leave the pulses at STANDARD but for two kinds of servo. A tail servo with its center at
 760us needs NARROW 760: STANDARD drives it into its stop. A Hitec servo needs WIDE for a
@@ -133,7 +133,9 @@ way it went. Answer as seen from behind.
 The result says PASS, or what happened and what to check. Then the card names the
 surface the node goes to next. STOP switches every output off at once, whenever it is
 pressed. A run that fails after it wrote leaves other values in the servo: the card says
-so, and RESTORE on SERVO > KST or HITEC gives the old ones back.
+so. For a KST or Chaservo servo, RESTORE on SERVO > KST gives the old ones back. For a
+Hitec servo, load the backup file that the card names on SERVO > HITEC, under FILES, and
+write it.
 
 ### 8. Plug in the next servos
 
@@ -333,13 +335,19 @@ watch the panel's link and faults.
 
 ### Servo by servo
 
-- SUPPLY names the voltages of an AUTOMATIC TEST on the bench in the order of the run:
+- SUPPLY names what the hold switches on, for every servo plugged in, since they share
+  the supply. An AUTOMATIC TEST has its voltages there in the order of the run:
   `4.8/6.0/5.0-3.0V` are the steps 4.8V and 6.0V and then the brown-out test, down from
   5.0V. A position with a `supply_v` of its own in `plane.csv` runs at that one voltage.
-- Every servo plugged in gets the voltage of the run, since they share the supply. When
-  one of them has a `supply_v` of its own that is lower than the highest voltage of the
-  run, and that is over 5.0V, SUPPLY is red with its port, and GO does not start: unplug
-  the servo and clear its PORT, then go on with CONTINUE BATCH, or change its `supply_v`.
+  When the voltages change under the finger, the hold ends.
+- A supply that is already on at another voltage is named in amber, `5.0V (7.4V ON)`:
+  the hold sets it to the first voltage of the run. Where the bench switches no supply,
+  SUPPLY shows the rail as it is measured.
+- When a servo plugged in has a `supply_v` of its own that is lower than the highest
+  voltage of an AUTOMATIC TEST, and that is over 5.0V, SUPPLY is red with its port, and
+  GO does not start. A skipped servo that is still plugged in counts too. There are
+  three ways out: unplug the servo, clear its PORT and go on with CONTINUE BATCH; change
+  its `supply_v`; or switch off `Step 6.0V`.
 - Above 6.0V SUPPLY is amber and names the ports of all servos plugged in: only servos
   for high voltage (HV) take that.
 - The first run of a position moves the servo by at most 100us and asks UP or
@@ -440,10 +448,10 @@ its 10s. It arms nothing. Until then the panel cannot read the node's ports.
 ![One hold for the ports of the node](img/plane-batch-node-center.png)
 
 RAIL ON names all that the hold switches on: the rail with its voltage, the port, and
-ARM. The rail is 5.00V, or in an AUTOMATIC TEST the position's own `supply_v`. The 2s
-hold at the panel is the one hold of a servo. HOLD ON THE NODE TOO: the node then asks
-ARM FOR ONE RUN on its own screen, and nothing moves before 2s there. In CENTER, one
-hold and one such question cover every port of the row.
+ARM. The rail is 5.00V; SUPPLY has the voltages of an AUTOMATIC TEST. The 2s hold
+at the panel is the one hold of a servo. HOLD ON THE NODE TOO: the node then asks ARM
+FOR ONE RUN on its own screen, and nothing moves before 2s there. In CENTER, one hold
+and one such question cover every port of the row.
 
 The panel sets the port up by itself after the hold: SOURCE BENCH, a programming
 port or a PWM slot on the port's pin, the voltage, the rail, the port. After the

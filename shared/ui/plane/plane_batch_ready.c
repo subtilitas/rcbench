@@ -304,7 +304,8 @@ static void run_rows(void)
 }
 
 /** @brief Ports as "P1 P2", or "S1-S4 S6" of a node.
- *  @param ports Them, bit 0 port 1. */
+ *  @param ports Them, bit 0 port 1.
+ *  @param b     Receives the text.  @param n Its size. */
 static void ports_text(uint16_t ports, char *b, size_t n)
 {
     size_t at = 0u;
@@ -396,63 +397,92 @@ static void level_row(void)
     steep_row(pb_check(TR(RDY_ANGLE), NULL, true));
 }
 
-/** @brief The voltages a TEST puts on every servo plugged in, as they share the
- *         supply: red with the port of one whose own voltage is lower than the
- *         highest, once that is over the 5.0V of every other run; else amber
- *         with their ports past 6.0V.
- *  @param v   The voltages.  @param top The highest, 0.1V. */
-static void voltage_row(const char *v, unsigned top)
+/** @brief The port of the servo plugged in whose own voltage is the lowest and
+ *         under the run's highest, once that is over the 5.0V of every run
+ *         but TEST; a skipped servo is plugged in too.
+ *  @param top   The highest, 0.1V.
+ *  @param least Receives that servo's own, 0.1V.
+ *  @return bit 0 port 1; 0 for none. */
+static uint16_t low_port(unsigned top, unsigned *least)
 {
-    const plane_t *p = plane_ctl_plane();
-    uint16_t in = 0u, low = 0u;
-    unsigned least = top;
-    for (unsigned i = 0u; i < pb.b.ports; ++i) {
+    uint16_t low = 0u;
+    *least = top;
+    for (unsigned i = 0u; top > PB_RUN_DV && i < pb.b.ports; ++i) {
         const plane_key_t key = pb.b.at[i];
-        if (key >= PLANE_KEYS) {
-            continue;
-        }
-        const unsigned own = p->pos[key].supply_dv;
-        in |= (uint16_t)(1u << i);
-        if (top > PB_RUN_DV && own != 0u && own < least) {
-            least = own;
+        const unsigned own =
+            key < PLANE_KEYS ? plane_ctl_plane()->pos[key].supply_dv : 0u;
+        if (own != 0u && own < *least) {
+            *least = own;
             low = (uint16_t)(1u << i);
         }
     }
-    if (pb_on_node() && low == 0u && top <= PB_STD_DV) {
-        return;                 /* RAIL ON has said it */
-    }
-    char ports[24], why[128] = "";
-    ports_text(low != 0u ? low : in, ports, sizeof(ports));
-    if (low != 0u) {
-        (void)snprintf(why, sizeof(why), TR(PB_HV_LOW), ports, least / 10u,
-                       least % 10u, top / 10u, top % 10u);
-    } else if (top > PB_STD_DV) {
-        (void)snprintf(why, sizeof(why), TR(PB_HV_WHY), top / 10u, top % 10u,
-                       ports);
-    }
-    pb_check_t *r = pb_check(TR(PB_L_SUPPLY), why, low != 0u);
-    r->warn = low == 0u && top > PB_STD_DV;
-    r->keep = true;
-    (void)snprintf(r->value, sizeof(r->value), "%s", v);
+    return low;
 }
 
-/** @brief CENTER and TEST: the voltages the hold puts on the servos.  A
- *         node's RAIL ON names its own, and this only one that is too much. */
-static void supply_row(bool center)
+/** @brief Every port with a servo.  @return bit 0 port 1 */
+static uint16_t ports_in(void)
 {
-    if (!center && pb.run != (uint8_t)PLANE_RUN_TEST) {
+    uint16_t in = 0u;
+    for (unsigned i = 0u; i < pb.b.ports; ++i) {
+        in |= (uint16_t)(pb.b.at[i] < PLANE_KEYS ? 1u << i : 0u);
+    }
+    return in;
+}
+
+/** @brief Why SUPPLY is red or amber.
+ *  @param f   What the hold switches on.
+ *  @param why Receives the reason, "" for none.  @param n Its size.
+ *  @return true for red. */
+static bool supply_why(const servo_run_feed_t *f, char *why, size_t n)
+{
+    /* A measured 6.04V is a supply set to 6.0V. */
+    const unsigned top = (f->top_mv + 50u) / 100u;
+    unsigned least = 0u;
+    const uint16_t low = f->switched ? low_port(top, &least) : 0u;
+    char ports[24];
+    ports_text(low != 0u ? low : ports_in(), ports, sizeof(ports));
+    why[0] = '\0';
+    if (low != 0u) {
+        const bool steps =
+            plane_ctl_plane()->pos[pb.b.key].supply_dv == 0u;
+        (void)snprintf(why, n, steps ? TR(PB_HV_LOW_STEP) : TR(PB_HV_LOW),
+                       ports, least / 10u, least % 10u, top / 10u, top % 10u);
+    } else if (top > PB_STD_DV) {
+        (void)snprintf(why, n, TR(PB_HV_WHY), top / 10u, top % 10u, ports);
+    } else if (f->on_mv != 0u) {
+        const unsigned on = (f->on_mv + 50u) / 100u;
+        const unsigned to = (f->first_mv + 50u) / 100u;
+        (void)snprintf(why, n, TR(PB_ON_WHY), on / 10u, on % 10u, to / 10u,
+                       to % 10u);
+    }
+    return low != 0u;
+}
+
+/** @brief The voltages the hold puts on every servo plugged in, as they share
+ *         the supply.  A node's RAIL ON names the 5.0V of the runs but
+ *         TEST. */
+static void supply_row(void)
+{
+    servo_run_feed_t f;
+    pb.feed[0] = '\0';
+    if (!pb.set || !servo_run_feeds(&f)
+        || (pb_on_node() && servo_run_kind() != SERVO_RUN_TEST)) {
         return;
     }
-    const unsigned dv =
-        center ? 0u : plane_ctl_plane()->pos[pb.b.key].supply_dv;
-    char v[sizeof(pb.row[0].value)];
-    uint16_t mv = 0u;
-    if (dv > PB_STD_DV || (dv != 0u && pb_on_node())) {
-        (void)snprintf(v, sizeof(v), "%u.%uV", dv / 10u, dv % 10u);
-        voltage_row(v, dv);
-    } else if (pb.set && servo_run_feeds(v, sizeof(v), &mv)) {
-        voltage_row(v, center ? 0u : mv / 100u);
+    char why[sizeof(pb.row[0].why)];
+    const bool bad = supply_why(&f, why, sizeof(why));
+    pb_check_t *r = pb_check(TR(PB_L_SUPPLY), why, bad);
+    r->warn = !bad && why[0] != '\0';
+    r->keep = true;
+    (void)snprintf(r->value, sizeof(r->value), "%s", f.text);
+    if (f.on_mv != 0u && servo_run_kind() != SERVO_RUN_TEST) {
+        const unsigned on = (f.on_mv + 50u) / 100u;
+        (void)snprintf(r->value, sizeof(r->value), TR(PB_T_ON_AT), f.text,
+                       on / 10u, on % 10u);
     }
+    /* A measured rail moves by itself: over 6.0V or not is what counts. */
+    (void)snprintf(pb.feed, sizeof(pb.feed), "%s",
+                   f.switched ? r->value : r->warn ? "HV" : "RAIL");
 }
 
 /** @brief READY's rows as many as its card has room for, over the maker's
@@ -506,7 +536,8 @@ void pb_rows_tick(void)
     }
     port_row();
     card_row();
-    if (center && !pb_on_node() && !pb.row[pb.rows - 1u].bad) {
+    if ((center || pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO) && !pb_on_node()
+        && !pb.row[pb.rows - 1u].bad) {
         --pb.rows;              /* its place is SUPPLY's below */
     }
     pulse_row();
@@ -514,7 +545,7 @@ void pb_rows_tick(void)
         goals_row();
         way_row();
     }
-    supply_row(center);
+    supply_row();
     if (!center && pb_shows_maker()) {
         pb_check_t *r = pb_check(TR(PB_L_MAKER), TR(PB_MAKER_WHY), true);
         (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_CHOOSE));

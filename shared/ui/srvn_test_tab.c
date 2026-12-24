@@ -233,6 +233,14 @@ static void files_servo(void)
     (void)snprintf(ts.servo, sizeof(ts.servo), "%s", id != NULL ? id : "");
 }
 
+uint8_t srvn_screen_test_steps(bool hv, uint16_t *mv, uint16_t bo[2])
+{
+    snt_cfg_t c;
+    cfg_now(&c);
+    c.hv = hv;
+    return snt_plan(&c, mv, bo);
+}
+
 const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
                                   size_t n)
 {

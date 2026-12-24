@@ -95,11 +95,10 @@ RUDER AUTO und SEARCH+PROG schreiben die Endpunkte in das Servo selbst. Die ande
 schreiben nichts.
 
 Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie versorgen
-jedes Servo mit 5.0V, auch eines für Hochvolt, ebenso der AUTOMATISCHE TEST am
-Servomodul. Am Prüfstand läuft der AUTOMATISCHE TEST mit 4.8V und 6.0V und danach von
-5.0V abwärts, und jedes Servo, das dort steckt, bekommt das. Verträgt eines davon keine
-6.0V, schalte vor dem Start unter SERVO > TEST > OPTIONEN `Stufe 6.0V` aus,
-oder lass das Servo abgezogen und ohne PORT.
+jedes Servo mit 5.0V, auch eines für Hochvolt. Der AUTOMATISCHE TEST läuft mit 4.8V und
+6.0V und danach von 5.0V abwärts, am Prüfstand und am Servomodul, und jedes Servo, das
+dort steckt, bekommt das. Verträgt eines davon keine 6.0V, schalte vor dem Start unter
+SERVO > TEST > OPTIONEN `Stufe 6.0V` aus, oder lass das Servo abgezogen und ohne PORT.
 
 Lass die Pulse auf STANDARD, außer bei zwei Arten von Servos. Ein Heckservo mit der
 Mitte bei 760us braucht NARROW 760: STANDARD fährt es in seinen Anschlag. Ein
@@ -140,8 +139,10 @@ gegangen ist. Antworte so, wie du es von hinten siehst.
 Das Ergebnis heißt BESTANDEN, oder es sagt, was war und was zu prüfen ist. Dann nennt
 die Karte das Ruder, auf das das Modul als Nächstes kommt. STOP schaltet jeden Ausgang
 sofort aus, egal wann du es drückst. Ein Lauf, der schreibt und dann nicht besteht,
-lässt andere Werte im Servo: Die Karte sagt es, und ZURÜCKSPIELEN unter SERVO > KST oder
-HITEC bringt die alten zurück.
+lässt andere Werte im Servo: Die Karte sagt es. Bei einem Servo von KST oder Chaservo
+bringt ZURÜCKSPIELEN unter SERVO > KST die alten zurück. Bei einem Hitec-Servo lädst du
+unter SERVO > HITEC bei DATEIEN die Backup-Datei, die die Karte nennt, und schreibst
+sie.
 
 ### 8. Die nächsten Servos einstecken
 
@@ -349,15 +350,20 @@ kommt und geht, wird nicht gesehen. START auf dem eigenen Tab SERVO NODE > TEST
 
 ### Servo für Servo
 
-- SPANNUNG nennt die Spannungen eines AUTOMATISCHEN TESTS am Prüfstand in der Folge des
-  Laufs: `4.8/6.0/5.0-3.0V` sind die Stufen 4.8V und 6.0V und dann der Brown-out-Test
-  von 5.0V abwärts. Eine Position mit eigener `supply_v` in `plane.csv` läuft mit dieser
-  einen Spannung.
-- Jedes eingesteckte Servo bekommt die Spannung des Laufs, denn sie teilen sich die
-  Versorgung. Hat eines davon eine eigene `supply_v`, die niedriger ist als die höchste
-  Spannung des Laufs, und liegt diese über 5.0V, ist SPANNUNG rot mit seinem Port, und GO
-  startet nicht: Zieh das Servo ab, lösche seinen PORT und mach mit SERIE FORTSETZEN
-  weiter, oder ändere seine `supply_v`.
+- SPANNUNG nennt, was das Halten einschaltet, und zwar für jedes eingesteckte Servo,
+  denn sie teilen sich die Versorgung. Beim AUTOMATISCHEN TEST stehen dort seine
+  Spannungen in der Folge des Laufs: `4.8/6.0/5.0-3.0V` sind die Stufen 4.8V und 6.0V
+  und dann der Brown-out-Test von 5.0V abwärts. Eine Position mit eigener `supply_v` in
+  `plane.csv` läuft mit dieser einen Spannung. Ändern sich die Spannungen unter dem
+  Finger, endet das Halten.
+- Ist die Versorgung schon mit einer anderen Spannung an, steht das in Gelb da, `5.0V
+  (7.4V AN)`: Das Halten stellt sie auf die erste Spannung des Laufs. Wo der Prüfstand
+  keine Versorgung schaltet, zeigt SPANNUNG die Schiene, wie sie gemessen ist.
+- Hat ein eingestecktes Servo eine eigene `supply_v`, die niedriger ist als die höchste
+  Spannung eines AUTOMATISCHEN TESTS, und liegt diese über 5.0V, ist SPANNUNG rot mit
+  seinem Port, und GO startet nicht. Ein ausgelassenes Servo, das noch steckt, zählt
+  mit. Es gibt drei Auswege: das Servo abziehen, seinen PORT löschen und mit SERIE
+  FORTSETZEN weitermachen; seine `supply_v` ändern; oder `Stufe 6.0V` ausschalten.
 - Über 6.0V ist SPANNUNG gelb und nennt die Ports aller eingesteckten Servos: Das
   vertragen nur Servos für Hochvolt (HV).
 - Der erste Lauf einer Position bewegt das Servo um höchstens 100us und fragt
@@ -465,8 +471,8 @@ wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht lesen.
 ![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
 
 SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung, den
-Port und ARM. Die Schiene hat 5.00V, beim AUTOMATISCHEN TEST die eigene `supply_v` der
-Position. Die 2s am Panel sind das eine Halten für ein Servo. AUCH AM MODUL HALTEN:
+Port und ARM. Die Schiene hat 5.00V; die Spannungen eines AUTOMATISCHEN TESTS stehen in
+SPANNUNG. Die 2s am Panel sind das eine Halten für ein Servo. AUCH AM MODUL HALTEN:
 Danach fragt das Modul auf seinem Bildschirm ARM FÜR EINEN LAUF, und vor den 2s dort
 bewegt sich nichts. Bei CENTER gelten ein Halten und eine solche Frage für alle Ports
 der Reihe.

@@ -1456,6 +1456,7 @@ FIT_ONLY = {
     "plane-batch-ready-test": (None, "plane", "dark"),
     "plane-batch-ready-test-hv": (None, "plane", "dark"),
     "plane-batch-ready-test-low": (None, "plane", "dark"),
+    "plane-batch-ready-test-on": (None, "plane", "dark"),
     "plane-batch-error": (None, "plane", "dark"),
     "plane-batch-upright": (None, "plane", "dark"),
     "plane-batch-end-open": (None, "plane", "dark"),

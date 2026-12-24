@@ -203,7 +203,8 @@ the files to pick. Of a folder only the names are taken; the page reads
   of the panel ahead of its release.
 - **Values to restore** are named with the servo's id. In the plane's last
   batch, with that servo still on the surface, the note says how the panel puts
-  them back (RESTORE on SERVO > KST or HITEC) and what to do without a RESTORE;
+  them back: RESTORE on SERVO > KST, or the values set by hand without one, and
+  for a Hitec servo the run's backup file under FILES;
   an older batch says what was. The page writes nothing.
 - **Two planes.** Of files picked together, two `plane.csv` or two batches of
   one number are refused. Several planes open from a folder.
