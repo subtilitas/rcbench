@@ -53,7 +53,8 @@ typedef enum {
  * 5. Its glue (firmware/panel/main, declared in panel.h): agf_taken(),
  *    agf_taken_port(), agf_faults(), agf_commands(), agf_pass(),
  *    agf_publish(), agf_card_serve(), agf_card_busy() and
- *    agf_ui_service().
+ *    agf_ui_service().  One with nothing to do says why in its body, as
+ *    kst_pass() does, and stands in test/tools/test_prog_families.py.
  * 6. Its row in the PROGRAM list (prog_registry.h), and its line in the
  *    IOmcu's WIRE_FAMILIES() (wire_set.h).
  */

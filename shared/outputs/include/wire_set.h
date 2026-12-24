@@ -26,7 +26,10 @@
  *    ports_exclusive() before the port's own, and after it
  *    ports_hold_follow(), ports_exclusive(), ports_tell_supply(),
  *    outputs_hw_ports_drive() and sense_page_ports(), as kst_write() does.
- * 7. Its rows in test/host/test_wire_set.c.  The panel's list is
+ * 7. For a WIRE_ESC_ANY family alone: its own esc_port_may_bind() in
+ *    hw_apply_only() (firmware/iomcu/src/iomcu_pages.c), so the slot it
+ *    holds stays unbound.  No list asks for this one.
+ * 8. Its rows in test/host/test_wire_set.c and test_iomcu_ports.c.  The panel's list is
  *    PROG_FAMILIES() (prog_hold.h).
  *
  * Pure logic, no pin and no clock of its own.

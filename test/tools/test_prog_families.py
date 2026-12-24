@@ -21,6 +21,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 HEADER = ROOT / "shared" / "ui" / "include" / "prog_hold.h"
+WIRE_SET = ROOT / "shared" / "outputs" / "include" / "wire_set.h"
 MAIN = ROOT / "firmware" / "panel" / "main"
 UI = ROOT / "shared" / "ui"
 CC = shutil.which("gcc") or shutil.which("clang")
@@ -171,6 +172,51 @@ def test_a_new_family_without_a_hook_does_not_compile(tmp_path, hook):
     name = named(hook, "agf_panel", "agf")
     out = compile_with(tmp_path, {**FAMILIES, "agf": "agf_panel"}, name)
     assert re.search(rf"\b{name}\b", out)
+
+
+def lines_of(path: Path, macro: str) -> dict[str, str]:
+    """The families of a list and whether each programs a servo or an ESC."""
+    text = path.read_text(encoding="utf-8")
+    body = re.search(rf"^#define {macro}\(X\)(?:.*\\\n)+.*\n", text,
+                     re.MULTILINE)[0]
+    rows = re.findall(r"X\((\w+),\s*(\w+),(.*)\)", body)
+    assert all(name.upper() == upper for name, upper, _ in rows)
+    return {name: "ESC" if "_ESC" in rest.split("_LINK_")[0] else "SERVO"
+            for name, _, rest in rows}
+
+
+def test_both_lists_name_the_same_families_in_one_order():
+    """A family of the panel is one of the IOmcu, and of the same kind."""
+    panel = lines_of(HEADER, "PROG_FAMILIES")
+    iomcu = lines_of(WIRE_SET, "WIRE_FAMILIES")
+    assert list(panel.items()) == list(iomcu.items())
+    assert panel == {"kst": "SERVO", "hitec": "SERVO", "esc": "ESC",
+                     "yge": "ESC"}
+
+
+# Hooks that do nothing, each with a comment in its body that says why.
+EMPTY = {"kst_pass"}
+
+
+def test_a_hook_that_does_nothing_says_why():
+    """A hook left empty to make the list compile is not silent."""
+    text = "\n".join(p.read_text(encoding="utf-8")
+                     for p in [*MAIN.glob("*.c"), *UI.glob("*.c")])
+    empty = set()
+    for name, page in FAMILIES.items():
+        for hook in HOOKS:
+            full = named(hook, page, name)
+            found = re.search(
+                rf"^[a-z_][^\n]*\b{full}\([^;{{}}]*\)\n{{\n(.*?)^}}", text,
+                re.MULTILINE | re.DOTALL)
+            if found is None:
+                continue        # a link module's or a model's (shared/bench)
+            code = re.sub(r"/\*.*?\*/", "", found[1], flags=re.DOTALL)
+            code = re.sub(r"\(void\)\w+;", "", code).strip()
+            if re.fullmatch(r"(?:return (?:0u?|false|true|-1);)?", code):
+                empty.add(full)
+                assert re.search(r"/\*.{40,}?\*/", found[1], re.DOTALL), full
+    assert empty == EMPTY
 
 
 FAMILY_WORDS = {

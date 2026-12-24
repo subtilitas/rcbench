@@ -382,7 +382,7 @@ ended.
 
 | Refusal | Value | The command started nothing because |
 | --- | ---: | --- |
-| BUSY | 1 | an operation runs or the port is between two states; ENTER and a REBOOT from PWM also while HITEC holds the port, or ESC_WIRE, YGE_PROG, RX_CTL or a firmware update of the IOmcu has the bench |
+| BUSY | 1 | an operation runs or the port is between two states; ENTER and a REBOOT from PWM also while HITEC holds the port, or ESC_WIRE, YGE_PROG, RX_CTL or a firmware update of the IOmcu has the bench; on boards 3 and 4 also while the rail refuses a session: a BEC (battery eliminator circuit) is found on an output, or another output is active and the port switches are not fitted |
 | PORT | 2 | the build has no such programming port, the command lacks bit 6, or the port is not the one in PROGRAMMING |
 | UNSAFE | 5 | the heartbeat is not trusted or the link is silent |
 | NOT_PROGRAMMING | 6 | the port is in PWM; also for a REBOOT with `CMD` bit 5 (since 4.30) |

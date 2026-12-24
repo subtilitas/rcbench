@@ -5,7 +5,7 @@
  *
  * Under test: every rule against the expression that names each family by
  * hand, over every combination of the four ports' states, pins, writes and
- * frames; the masks the IOmcu's ports_exclusive() hands out, with each of a
+ * frames; each fact of a port under its own name; the masks the IOmcu's ports_exclusive() hands out, with each of a
  * receiver session, a firmware update, a PD mini not attached, a rail that
  * refuses and a port the rail refuses; the hold of the SUPPLY page and of
  * PROG_SUPPLY with and without a supply of the ports' own; the session flag
@@ -211,6 +211,54 @@ static bool same_supply(const wire_facts_t f[WIRE_COUNT], const by_hand_t *h,
            && s.own_frame == (own && h->frame);
 }
 
+TEST_CASE(each_fact_is_the_one_its_name_says)
+{
+    /* A different value in each. */
+    const wire_facts_t a = wire_facts(1u, 2u, 4u, 8u, true, false, false);
+    const wire_facts_t b = wire_facts(1u, 2u, 4u, 8u, false, true, false);
+    const wire_facts_t c = wire_facts(1u, 2u, 4u, 8u, false, false, true);
+
+    CHECK_EQ(a.quiet, 1u);
+    CHECK_EQ(a.pins, 2u);
+    CHECK_EQ(a.slot_pins, 4u);
+    CHECK_EQ(a.target_pins, 8u);
+    CHECK(a.held && !a.writing && !a.frame_out);
+    CHECK(!b.held && b.writing && !b.frame_out);
+    CHECK(!c.held && !c.writing && c.frame_out);
+}
+
+TEST_CASE(every_familys_port_gives_each_fact_its_own_answer)
+{
+    /* States in which the two masks differ, a family: quiet without the
+     * pin, and the pin without quiet.  A fact swapped in a port's
+     * <name>_port_facts() reads wrong there. */
+    unsigned quiet_only[WIRE_COUNT] = { 0u };
+    unsigned pin_only[WIRE_COUNT] = { 0u };
+
+    for (unsigned i = 0u; i < 32u; ++i) {
+        wire_facts_t f[WIRE_COUNT];
+
+#define SET(name, NAME, kind) (void)set_##name(i);
+        WIRE_FAMILIES(SET)
+#undef SET
+        read_facts(f);
+#define SAME(name, NAME, kind)                                              \
+        CHECK_EQ(f[WIRE_##NAME].quiet, name##_port_quiet_mask(&g_##name));  \
+        CHECK_EQ(f[WIRE_##NAME].pins, name##_port_pin_mask(&g_##name));     \
+        CHECK_EQ(f[WIRE_##NAME].writing, name##_port_writing(&g_##name));
+        WIRE_FAMILIES(SAME)
+#undef SAME
+        for (unsigned w = 0u; w < (unsigned)WIRE_COUNT; ++w) {
+            quiet_only[w] += f[w].quiet != 0u && f[w].pins == 0u ? 1u : 0u;
+            pin_only[w] += f[w].quiet == 0u && f[w].pins != 0u ? 1u : 0u;
+        }
+    }
+    for (unsigned w = 0u; w < (unsigned)WIRE_COUNT; ++w) {
+        CHECK(quiet_only[w] != 0u);
+        CHECK(pin_only[w] != 0u);
+    }
+}
+
 TEST_CASE(every_rule_reads_as_the_families_named_by_hand)
 {
     static const uint8_t k_rail[] = { 0u, 0x01u, 0x0Fu };
@@ -363,6 +411,8 @@ TEST_CASE(a_firmware_update_keeps_every_family_out)
 
 int main(void)
 {
+    RUN(each_fact_is_the_one_its_name_says);
+    RUN(every_familys_port_gives_each_fact_its_own_answer);
     RUN(every_rule_reads_as_the_families_named_by_hand);
     RUN(the_list_names_four_families_and_their_kinds);
     RUN(each_familys_session_by_itself_counts);

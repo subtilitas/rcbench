@@ -77,9 +77,12 @@ void thru_boot(uint32_t now_ms)
  */
 static uint16_t busy(void)
 {
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
     return pass_page_busy(&s_thru, &s_outputs, &s_prog,
                           tone_taken() | tone_page_pins(&s_tone)
-                          | esc_port_pins(&s_esc));
+                          | wire_slot_pins(f));
 }
 
 /**
