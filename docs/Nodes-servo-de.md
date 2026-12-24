@@ -28,7 +28,7 @@ zeichnet.
 Nach jedem Einschalten und Neustart zeigt der Bildschirm 10s lang den
 Startbildschirm (`NUI_SPLASH_MS`, 10.000ms), wie das Anzeigemodul
 ([Der Startbildschirm](Nodes-setup-de.md#der-startbildschirm)): `rcbench`,
-die Rolle `SERVO-MODUL`, den beworbenen Namen des Moduls, `FIRMWARE
+die Rolle `SERVOMODUL`, den beworbenen Namen des Moduls, `FIRMWARE
 <Version>`, `JuWi made` und am Fuß einen 8px hohen Balken, der über die
 10s kürzer wird. Die Taste `MENÜ` ist 200x52px groß, bei x 60, y 164. Ein
 Tipp darauf öffnet [MENÜ](#menü); das ist der einzige Weg dorthin.

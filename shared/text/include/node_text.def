@@ -610,7 +610,7 @@ UI_NODE_SRV_TEXT(NSS_T_RUN_TITLE,
 /* The splash's role line */
 UI_NODE_SRV_TEXT(NSS_T_ROLE,
     "SERVO NODE",
-    "SERVO-MODUL")
+    "SERVOMODUL")
 /* The rail bar's supply voltage */
 UI_NODE_SRV_TEXT(NSS_T_VIN,
     "VIN %s",
