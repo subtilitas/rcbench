@@ -475,13 +475,11 @@ target_link_libraries(rcbench-iomcu
     rcbench_escwire_rp2350
     rcbench_openyge_rp2350
     rcbench_rxuart
-    rcbench_rxbus
     rcbench_sbus
     rcbench_i2c_txq
     rcbench_i2c_txq_rp2350
     rcbench_bench
     rcbench_safety
-    rcbench_servo
     rcbench_openyge
     rcbench_can
     rcbench_fwupdate

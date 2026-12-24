@@ -21,7 +21,7 @@ An include is found by its path as written, matched against the end of the
 headers' paths; a file the tree does not have is a library's or a build's.
 Tests (`test/`, `e2e/`) may include anything and are not read; `tests` stands
 for the web tests where a line of the list allows a module to import them.
-What a CMake file compiles or puts on the include path is not read.
+check_cmake_edges.py holds the CMake files to the same includes.
 
 The tables of the levels in docs/Building.md and docs/Building-de.md are
 written from the list; check_api_modules.py writes the levels of the C

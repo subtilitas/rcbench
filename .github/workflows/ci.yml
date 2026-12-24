@@ -385,6 +385,11 @@ jobs:
       - name: No include goes up or sideways between the modules
         run: python3 tools/check_layers.py --check
 
+      # REQUIRES, target_link_libraries() and the include folders name the
+      # modules a module includes, and no other.
+      - name: The CMake files name what the modules include
+        run: python3 tools/check_cmake_edges.py --check
+
       # A module's CMakeLists.txt is the one list of its C files: the
       # builds, the coverage, the renderers and the source checks read it.
       - name: Every C file is in its module's list
