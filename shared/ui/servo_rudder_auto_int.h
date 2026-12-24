@@ -88,6 +88,8 @@ typedef struct {
     /* The supply as at the run's first reading (servo_limrun_supply()'s
      * rule). */
     bool      sup_watch;    /**< the first reading was taken            */
+    bool      turned;       /**< the run reads the angle node's other axis
+                                 since its first move                   */
     bool      sup_online;   /**< the supply answered then               */
     bool      sup_out;      /**< its output was on                      */
     float     sup_v,        /**< its voltage set point, V               */

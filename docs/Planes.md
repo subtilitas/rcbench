@@ -191,7 +191,7 @@ ends the row. The rest waits for a new hold.
 ![Ready for GO](img/plane-batch-ready.png)
 
 The card names the surface, the servo and what the run needs. Clip the angle
-node onto that surface and hold GO for 2s. A red row keeps the hold back; a tap
+node onto that surface, one edge of the node along the hinge line, and hold GO for 2s. A red row keeps the hold back; a tap
 on it says why.
 
 ![Which way did it move](img/plane-batch-way.png)
@@ -207,8 +207,11 @@ on it says why.
 - A later run compares its first move with that answer. When the surface did not
   move, moved about the other axis of the node, or went the other way, the run
   ends before anything is written.
-- When a first run finds the node on another axis than expected, it ends before the
-  question and before anything is written. The next run reads that axis and asks.
+- The run finds the node's axis, X or Y, by the first move and reads that one from
+  there on. It is stored with the answer. NODE AXIS and NODE SIGN of
+  SETUP > WIRELESS > ANGLE NODE stay as they are.
+- A run whose first move fits no axis ends before anything is written and says why:
+  [where the node sits](#where-the-node-sits).
 - When the servo read is not the one of the last batch, or not of the maker its
   label names, the run asks before the first write, with every output off.
 - When the label names no maker, a run that writes asks for it once: KST /
@@ -233,6 +236,28 @@ the center again before its next GO. Nothing starts without a 2s hold.
 AT REST is the current of every servo plugged in with the supply on and no
 pulse, measured before each run. Above 200mA it is shown in amber. The 200mA are
 chosen, not measured.
+
+### Where the node sits
+
+A batch reads the angle node, whatever ANGLE SOURCE says. The node measures the
+angle by gravity:
+
+| Surface | Plane | Node |
+| --- | --- | --- |
+| aileron, flap, airbrake, elevon, elevator | upright | flat on the surface, one edge along the hinge line, either way round |
+| V tail | upright, up to 60° between the hinge line and level | the same |
+| rudder | on its side; the batch asks for it once and takes the rudders last | the same |
+
+| What the card says | When | What to do |
+| --- | --- | --- |
+| `The hinge is too steep` (907) | gravity on an axis of the node is under 0.50g, a hinge line more than 60° from level. The row ANGLE shows TOO STEEP in red; a run ends | lay the plane so that the hinge line is level |
+| `The angle node sits askew` (908) | the angle changed about both axes, the smaller change at least half of the larger one and at least 1.0° | turn the node until one edge lies along the hinge line |
+| `The angle node did not move` (901) | under 1.0° about both axes | the node loose or on another surface, or a servo or a linkage that does not move |
+
+A node less than 27° off the hinge line runs, and reads a throw short: 20° as
+19.9° at 5° off and as 18.3° at 25° off, calculated for a level hinge. With a first
+move under 2.0° only a node near 45° off is noticed. The angle's noise of 0.10° rms
+in a change, calculated, does not reach the 1.0°.
 
 ### More servos than ports
 
@@ -345,9 +370,11 @@ A number in the column `reason` is one of the
 | 901 | the angle node saw no first move |
 | 902 | the first move went about the other axis of the node |
 | 903 | the first move went the other way |
-| 904 | the first run found the node on another axis |
+| 904 | the first run could not change to the axis the first move showed |
 | 905 | AUTOMATIC TEST: a move showed no movement in the current |
 | 906 | the bench cannot program the servo |
+| 907 | the hinge is too steep for the angle node |
+| 908 | the angle node sits askew on the surface |
 
 ## Saving
 

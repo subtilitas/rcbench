@@ -64,6 +64,7 @@ static struct {
     uint32_t       refusals;    /**< refused ARMs told to the screen */
     bool           cut;         /**< the radio is gone */
     bool           blind;       /**< the angle source gives no reading */
+    bool           turned;      /**< the angle node lies on its Y axis */
     bool           plain;       /**< the servo answers no programmer */
     bool           power;       /**< the port's switch, which the IOmcu's
                                      page cycles for a session */
@@ -305,9 +306,16 @@ static inline void run_angle(void)
         run.still = nio_now;
     }
     /* The node lies on its X axis, NODE SIGN not taken yet. */
-    const float axes[2] = { -deg, 0.25f * deg };
-    servo_screen_set_node_axes(true, axes);
-    const servo_angle_in_t in = { .valid = true, .deg = deg,
+    const float axes[2] = { run.turned ? 0.25f * deg : -deg,
+                            run.turned ? -deg : 0.25f * deg };
+    const servo_node_axes_t both = { .valid = true,
+                                    .deg = { axes[0], axes[1] },
+                                    .still_ms = { 60000u, 60000u } };
+    servo_screen_set_node_axes(&both);
+    const bool y = settings_get_int(SET_NOD_AXIS) == 1;
+    const float read = settings_get_int(SET_NOD_SIGN) == 1 ? -axes[y]
+                                                           : axes[y];
+    const servo_angle_in_t in = { .valid = true, .deg = run.turned ? read : deg,
                                   .still_ms = (uint16_t)(nio_now - run.still
                                                          > 60000u
                                                      ? 60000u

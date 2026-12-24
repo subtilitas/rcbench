@@ -319,6 +319,12 @@ void servo_screen_encoder(const servo_test_enc_t *e)
     if (e == NULL) {
         return;
     }
+    /* The panel's sensor task read the angle node's other axis before NODE
+     * AXIS changed: no angle of the one read now. */
+    if (enc_src() == SERVO_ANGLE_NODE && e->axis != 0u
+        && e->axis != s.nod_axis + 1u) {
+        return;
+    }
     /* A reading that was queued before the link went down is not the
      * angle now. */
     const servo_test_enc_t none = { .valid = false, .taken_ms = test_now() };
@@ -830,13 +836,9 @@ void servo_screen_set_node_axis(uint8_t axis, bool neg)
     s.nod_neg  = neg;
 }
 
-void servo_screen_set_node_axes(bool valid, const float deg[2])
+void servo_screen_set_node_axes(const servo_node_axes_t *a)
 {
-    s.nod_axes = valid && deg != NULL;
-    if (s.nod_axes) {
-        s.nod_deg[0] = deg[0];
-        s.nod_deg[1] = deg[1];
-    }
+    s.nod_now = (a != NULL && a->valid) ? *a : (servo_node_axes_t){ 0 };
 }
 
 void servo_screen_set_node_zero(uint32_t gen)

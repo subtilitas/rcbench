@@ -1410,7 +1410,8 @@ without an angle, so its row is amber at most.
 | `NODE NOT CALIBRATED`: the node's flag, an offset of up to 100mg | red | amber | amber |
 | `NODE BATTERY LOW`: the node's cell low | amber | amber | amber |
 
-The steep flag of the other axis does not count. A run under way keeps
+The steep flag of the other axis does not count; a batch refuses with it while a
+surface has no stored axis ([Planes](Planes.md#where-the-node-sits)). A run under way keeps
 its row as it started; its gaps and dropouts end it as the abort table
 names.
 

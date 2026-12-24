@@ -611,6 +611,27 @@ bool servo_run_answer(servo_ask_kind_t kind, bool go_on);
  */
 bool servo_run_answer_move(const float goal_deg[2]);
 
+/**
+ * @brief The angle node's axes that have no angle now: gravity on them is
+ *        under 0.50g, the hinge along them is steeper than 60° (hinge.h).
+ * @return SERVO_NODE_STEEP_ bits; 0 without a reading
+ */
+uint8_t servo_run_node_steep(void);
+
+/**
+ * @brief RUDDER AUTO reads the angle node's other axis from here on: the
+ *        surface turned about it in the first move, whose ask waits.  The
+ *        zero is that axis' angle at PULSE CENTER before the move.  Once a
+ *        run; NODE AXIS and NODE SIGN of SETUP stay as they are
+ *        (settings_lend_change()).
+ * @param axis 0 X, 1 Y.
+ * @return whether the run reads @p axis: also true for the one it reads
+ *         already.  false, and nothing changed, without that ask, for an axis
+ *         too steep, for a run with ANGLE SOURCE as set and for a second
+ *         change.
+ */
+bool servo_run_turn_axis(uint8_t axis);
+
 /** @brief Touch events were lost: the hold noted counts no more, no CENTER
  *         follows on it, and a run under way ends, its STOP may be the one
  *         lost. */

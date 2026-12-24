@@ -92,6 +92,8 @@ typedef struct {
     bool     exact;         /**< deg holds the source's own angle, finer
                                  than raw: the IMU's (servo_angle_enc()) */
     float    deg;           /**< that angle from count 0, ° -180 to 180 */
+    uint8_t  axis;          /**< the angle node's axis it is of: 1 X, 2 Y; 0
+                                 not told                               */
 } servo_test_enc_t;
 
 /**

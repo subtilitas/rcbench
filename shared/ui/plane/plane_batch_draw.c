@@ -44,6 +44,18 @@ int pb_para(gfx_canvas_t *c, int x, int y, int w, int rows, const char *t,
     return y;
 }
 
+/** @brief The rows pb_para() writes for a text.
+ *  @param w its width  @param t the text  @return how many */
+static int para_lines(int w, const char *t)
+{
+    int n = 0;
+    for (; *t != '\0'; ++n) {
+        t += ui_wrap_len(t, w / 10);
+        t += (*t == ' ') ? 1 : 0;
+    }
+    return n;
+}
+
 /**
  * @brief A control as a button.
  * @param c   The canvas.
@@ -383,6 +395,23 @@ static void draw_center(gfx_canvas_t *c)
     draw_hold(c);
 }
 
+/** @brief READY of RUDDER AUTO: how the node goes on, where the rows leave it
+ *         room over the lowest button. */
+static void draw_clip_how(gfx_canvas_t *c)
+{
+    plane_pos_info_t i;
+    const bool v = plane_pos_info(plane_ctl_plane(), pb.b.key, &i)
+                   && i.kind == PLANE_KIND_VTAIL;
+    const char *how = v ? TR(PB_CLIP_VTAIL) : TR(PB_CLIP_HOW);
+    const int y = pb_check_rect(pb.rows).y + 8;
+    int floor = pl_rect(PLANE_C_SKIP, 0).y;
+    const gfx_rect_t way = pl_rect(PLANE_C_FORGET, 0);
+    floor = (!gfx_rect_empty(way) && way.y < floor) ? way.y : floor;
+    if (with_node() && y + 22 * para_lines(CW, how) <= floor) {
+        (void)pb_para(c, CX, y, CW, (floor - y) / 22, how, UI_TEXT_DIM);
+    }
+}
+
 /** @brief READY. */
 static void draw_ready(gfx_canvas_t *c)
 {
@@ -409,6 +438,8 @@ static void draw_ready(gfx_canvas_t *c)
                        !gfx_rect_empty(leave)                       ? leave.y
                        : (!gfx_rect_empty(again) && again.y < skip.y) ? again.y
                                                                       : skip.y);
+    } else {
+        draw_clip_how(c);
     }
     button(c, PLANE_C_LEAVE_PORT, 0, true, false);
     button(c, PLANE_C_FORGET, 0, true, false);

@@ -404,6 +404,7 @@ typedef struct {
     bool  axes;               /**< raw_deg holds the angle node's axes */
     float raw_deg[2];         /**< its angle about X and Y before NODE
                                    SIGN, ° */
+    uint8_t steep;            /**< SERVO_NODE_STEEP_ bits */
 } servo_rauto_in_t;
 
 /** @brief What the run wants done. */

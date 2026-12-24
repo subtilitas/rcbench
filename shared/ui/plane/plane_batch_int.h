@@ -55,8 +55,9 @@ typedef enum {
 } pb_save_t;
 
 /** @brief Why a position's run was kept back on its first move, beside
- *         plane_move_t: the node's axis is known since. */
-#define PB_MOVE_TURNED ((uint8_t)PLANE_MOVE_DIRECTION + 1u)
+ *         plane_move_t: the run could not change to the axis it showed.  It is
+ *         known since, the next run starts on it. */
+#define PB_MOVE_TURNED ((uint8_t)PLANE_MOVE_ASKEW_NODE + 1u)
 
 /** @brief A READY row. */
 typedef struct {
@@ -102,6 +103,9 @@ typedef struct {
     bool          way_new;  /**< @c way is what a person said in the run
                                  now; the plane gets it with a PASS      */
     plane_learned_t way;    /**< it                                      */
+    uint8_t       set_axis; /**< the node's axis the configuration reads */
+    float         steep_s;  /**< the axis read was too steep within the last
+                                 second of the run: counts down, s       */
     bool          axis_known[PLANE_KEYS]; /**< the node's axis was seen  */
     uint8_t       axis[PLANE_KEYS]; /**< it, for a position without a
                                  direction                               */
@@ -141,6 +145,9 @@ void pb_tick(float dt_s);
 /** @brief What the batch shows, as one number: a change repaints the page.
  *  @return it */
 uint32_t pb_signature(void);
+/** @brief Whether the angle node has no angle about an axis: it is too steep
+ *         (servo_run_node_steep()).  @param axis 0 X, 1 Y  @return true then */
+bool pb_steep(uint8_t axis);
 /** @brief Whether a pulse is driven or on its way.  @return true then */
 bool pb_driven(void);
 /** @brief STOP RUN.  @return whether there was something to stop */

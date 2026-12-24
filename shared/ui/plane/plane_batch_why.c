@@ -110,6 +110,8 @@ static const why_t k_why[] = {
     { PLANE_WHY_MOVE_TURNED, TX_PBW_W_MOVE_TURNED, TX_PBC_NOWGO },
     { PLANE_WHY_NO_MOVE, TX_PBW_W_NO_MOVE, TX_PBC_PLUGIN },
     { PLANE_WHY_NO_PROG, TX_PBW_W_NO_PROG, TX_PBC_NOPROG },
+    { PLANE_WHY_HINGE_STEEP, TX_PBW_W_STEEP, TX_PBC_STEEP },
+    { PLANE_WHY_NODE_ASKEW, TX_PBW_W_ASKEW, TX_PBC_ASKEW },
 };
 
 /** @brief A number's row; NULL for one without words. */

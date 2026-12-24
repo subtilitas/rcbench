@@ -30,7 +30,7 @@ uint16_t servo_ask_move_us(uint16_t center_us, uint16_t max_us)
 }
 
 void servo_ask_center(servo_ask_t *a, float deg, bool axes,
-                      const float raw[2])
+                      const float raw[2], uint8_t steep)
 {
     a->out     = true;
     a->deg0    = deg;
@@ -38,6 +38,7 @@ void servo_ask_center(servo_ask_t *a, float deg, bool axes,
     if (axes) {
         a->raw0[0] = raw[0];
         a->raw0[1] = raw[1];
+        a->steep0  = steep;
     }
 }
 
@@ -60,7 +61,7 @@ static float turn(float from, float to)
 
 void servo_ask_moved(servo_ask_t *a, uint16_t from_us, uint16_t to_us,
                      float deg, bool axes, const float raw[2],
-                     uint32_t now_ms)
+                     uint8_t steep, uint32_t now_ms)
 {
     servo_move_seen_t *m = &a->seen;
     m->taken   = true;
@@ -71,9 +72,23 @@ void servo_ask_moved(servo_ask_t *a, uint16_t from_us, uint16_t to_us,
     if (m->axes) {
         m->raw_deg[0] = turn(a->raw0[0], raw[0]);
         m->raw_deg[1] = turn(a->raw0[1], raw[1]);
+        m->steep      = a->steep0 | steep;
     }
     a->kind    = (uint8_t)SERVO_ASK_MOVE;
     a->from_ms = now_ms;
+}
+
+bool servo_ask_turn(servo_ask_t *a, uint8_t axis, bool neg, float *zero)
+{
+    servo_move_seen_t *m = &a->seen;
+    if (a->kind != (uint8_t)SERVO_ASK_MOVE || !m->axes || axis > 1u
+        || (m->steep & (SERVO_NODE_STEEP_X << axis)) != 0u) {
+        return false;
+    }
+    *zero   = neg ? -a->raw0[axis] : a->raw0[axis];
+    a->deg0 = 0.0f;
+    m->deg  = neg ? -m->raw_deg[axis] : m->raw_deg[axis];
+    return true;
 }
 
 /**

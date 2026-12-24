@@ -35,6 +35,7 @@ static inline float ra_video_amps(float a) { return a + bp_others_a; }
 
 #include "prog5v_page_rig.h"
 
+#include "hinge_sim.h"
 #include "plane_card_rig.h"
 #include "servo_run.h"
 
@@ -53,6 +54,9 @@ typedef struct {
     uint8_t     axis;               /**< the node's axis on its surface */
     bool        neg;                /**< raw falls toward 2000us        */
     bool        up_at_2000;         /**< where the surface goes         */
+    float       tilt[3];            /**< hinge_sim(): the hinge over level,
+                                         the chord off level and the node off
+                                         its axis, °                    */
 } bp_servo_t;
 
 /** @brief The plane as it stands on the bench. */
@@ -104,14 +108,22 @@ static inline void bp_node(void)
     bp.fed = g_rig.ms;
     float raw[2] = { 1.5f, -0.5f };     /* as it is clipped on */
     const bool on = bp.node_ok && bp.node < PLANE_KEYS;
+    uint8_t steep = 0u;
     if (on) {
-        raw[bp.servo[bp.node].axis] += bp_raw(bp.node);
+        const bp_servo_t *sv = &bp.servo[bp.node];
+        const float turned = sv->tilt[2] + (sv->axis == 1u ? 90.0f : 0.0f);
+        float at[2];
+        steep = hinge_sim(sv->tilt[0], sv->tilt[1] + bp_raw(bp.node), turned,
+                          at);
+        raw[0] += at[0];
+        raw[1] += at[1];
     }
     const int axis = settings_get_int(SET_NOD_AXIS);
     const bool neg = settings_get_int(SET_NOD_SIGN) != 0;
     const float deg = neg ? -raw[axis == 1] : raw[axis == 1];
-    if (fabsf(deg - bp.last_deg) > 0.05f) {
-        bp.last_deg = deg;
+    const float all = raw[0] + raw[1];
+    if (fabsf(all - bp.last_deg) > 0.05f) {
+        bp.last_deg = all;
         bp.still = g_rig.ms;
     }
     ang_view_t av;
@@ -119,16 +131,23 @@ static inline void bp_node(void)
     av.link = bp.node_ok ? ANG_LINK_UP : ANG_LINK_WAITING;
     av.fresh = bp.node_ok;
     av.qx = av.qy = 10000u;
-    av.flags = RCNODE_ANF_NO_YAW;
+    av.flags = (uint16_t)(RCNODE_ANF_NO_YAW
+                          | ((steep & 1u) != 0u ? RCNODE_ANF_STEEP_X : 0u)
+                          | ((steep & 2u) != 0u ? RCNODE_ANF_STEEP_Y : 0u));
     av.bat_known = true;
     av.bat_mv = 4000u;
     wireless_pane_set_ang(&av);
-    servo_screen_set_node_axes(bp.node_ok, raw);
-    const uint32_t still = g_rig.ms - bp.still;
+    const uint32_t since = g_rig.ms - bp.still;
+    const uint16_t still = (uint16_t)(since > 60000u ? 60000u : since);
+    const servo_node_axes_t axes = {
+        .valid = bp.node_ok, .deg = { raw[0], raw[1] },
+        .still_ms = { still, still }, .steep = steep,
+    };
+    servo_screen_set_node_axes(&axes);
     const servo_angle_in_t in = {
-        .valid = bp.node_ok, .deg = deg,
-        .still_ms = (uint16_t)(still > 60000u ? 60000u : still),
-        .taken_ms = g_rig.ms,
+        .valid = bp.node_ok && (steep & (1u << axis)) == 0u, .deg = deg,
+        .still_ms = still, .taken_ms = g_rig.ms,
+        .axis = (uint8_t)(axis + 1),
     };
     servo_test_enc_t e;
     (void)servo_angle_enc(&in, &e);

@@ -801,14 +801,15 @@ static void first_step(servo_rauto_t *r, uint32_t now_ms,
         return;
     }
     if (!r->ask.out) {
-        servo_ask_center(&r->ask, in->angle_deg, in->axes, in->raw_deg);
+        servo_ask_center(&r->ask, in->angle_deg, in->axes, in->raw_deg,
+                         in->steep);
         rauto_command(r, SERVO_RAUTO_PH_FIRST,
                       servo_ask_move_us(r->cfg.center_us, r->cfg.max_us),
                       now_ms);
         return;
     }
     servo_ask_moved(&r->ask, r->cfg.center_us, r->cmd_us, in->angle_deg,
-                    in->axes, in->raw_deg, now_ms);
+                    in->axes, in->raw_deg, in->steep, now_ms);
     r->phase    = SERVO_RAUTO_PH_ASK_MOVE;
     r->phase_ms = now_ms;
 }

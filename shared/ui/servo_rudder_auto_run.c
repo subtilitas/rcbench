@@ -183,6 +183,28 @@ static void ra_drive_range(void)
     }
 }
 
+/**
+ * @brief How long the angle is still.  Which of the angle node's axes the
+ *        surface turns about is not known in the first move: every axis with
+ *        an angle has to be still there.
+ * @return ms
+ */
+static uint16_t still_now(void)
+{
+    uint16_t ms = s.ra.still_ms;
+    if (s.ra.run.phase != SERVO_RAUTO_PH_FIRST
+        || enc_src() != SERVO_ANGLE_NODE || !s.nod_now.valid) {
+        return ms;
+    }
+    for (unsigned k = 0u; k < 2u; ++k) {
+        if ((s.nod_now.steep & (SERVO_NODE_STEEP_X << k)) == 0u
+            && s.nod_now.still_ms[k] < ms) {
+            ms = s.nod_now.still_ms[k];
+        }
+    }
+    return ms;
+}
+
 /** @brief The run's step against the clock, and what it asks done: twice
  *         where a refusal ended it in the first. */
 static void ra_step(void)
@@ -201,12 +223,13 @@ static void ra_step(void)
                          && nr_safe(),
             .angle_valid = have,
             .angle_deg   = deg,
-            .still_ms    = have ? s.ra.still_ms : 0u,
+            .still_ms    = have ? still_now() : 0u,
             .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)    ? s.imu_settle_ms
                            : (enc_src() == SERVO_ANGLE_NODE) ? s.nod_settle_ms
                                                              : 0u,
-            .axes        = enc_src() == SERVO_ANGLE_NODE && s.nod_axes,
-            .raw_deg     = { s.nod_deg[0], s.nod_deg[1] },
+            .axes        = enc_src() == SERVO_ANGLE_NODE && s.nod_now.valid,
+            .raw_deg     = { s.nod_now.deg[0], s.nod_now.deg[1] },
+            .steep       = s.nod_now.steep,
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);
@@ -516,6 +539,7 @@ static bool ra_start(void)
     svs_run_went();
     s.ra.changes   = s.changes;
     s.ra.sup_watch = false;
+    s.ra.turned    = false;
     if (!nr_begin()) {      /* a node port without its stream */
         servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SNODE_LOST, test_now());
     }

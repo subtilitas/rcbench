@@ -74,6 +74,29 @@ TEST_CASE(a_lent_value_is_read_and_the_own_one_is_saved)
     CHECK(g_told_v == 25.0f);       /* told with its own value in force */
 }
 
+/* Its borrower alone gives it another value; the own one stays below. */
+TEST_CASE(a_lent_value_changes_by_its_borrower)
+{
+    up();
+    settings_set(SET_NOD_AXIS, 0.0f);
+    CHECK(!settings_lend_change(SET_NOD_AXIS, 1.0f));   /* not lent */
+    CHECK_EQ(settings_get_int(SET_NOD_AXIS), 0);
+    CHECK(settings_lend(SET_NOD_AXIS, 0.0f));
+    g_told = 0u;
+    CHECK(settings_lend_change(SET_NOD_AXIS, 0.0f));
+    CHECK_EQ(g_told, 0u);
+    CHECK(!settings_lend_change(SET_NOD_AXIS, 9.0f));
+    CHECK(settings_lend_change(SET_NOD_AXIS, 1.0f));
+    CHECK_EQ(settings_get_int(SET_NOD_AXIS), 1);
+    CHECK_EQ(g_told, 1u);
+    CHECK_EQ(g_told_id, SET_NOD_AXIS);
+    CHECK(settings_save());
+    CHECK(g_kept[SET_NOD_AXIS] == 0.0f);
+    settings_lend_end();
+    CHECK_EQ(settings_get_int(SET_NOD_AXIS), 0);
+    CHECK_EQ(g_told, 2u);
+}
+
 TEST_CASE(a_lent_setting_takes_no_edit_and_no_reset)
 {
     up();
@@ -130,6 +153,7 @@ TEST_CASE(no_more_than_the_most_are_lent_and_a_start_up_ends_them)
 int main(void)
 {
     RUN(a_lent_value_is_read_and_the_own_one_is_saved);
+    RUN(a_lent_value_changes_by_its_borrower);
     RUN(a_lent_setting_takes_no_edit_and_no_reset);
     RUN(a_value_the_schema_has_not_is_not_lent);
     RUN(no_more_than_the_most_are_lent_and_a_start_up_ends_them);

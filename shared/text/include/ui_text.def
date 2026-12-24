@@ -5439,6 +5439,15 @@ UI_TEXT(PB_UP_AGAIN, 0,
 UI_TEXT(PB_CLIP, 0,
     "CLIP THE ANGLE NODE ON",
     "WINKELMODUL ANKLEMMEN")
+UI_TEXT(PB_T_STEEP, 0,
+    "TOO STEEP",
+    "ZU STEIL")
+UI_TEXT(PB_CLIP_HOW, 0,
+    "One edge of the node along the hinge line.",
+    "Eine Kante des Moduls entlang der Scharnierlinie.")
+UI_TEXT(PB_CLIP_VTAIL, 0,
+    "Plane upright, one node edge along the hinge.",
+    "Modell aufrecht, Kante an der Scharnierlinie.")
 UI_TEXT(PB_FREE, 0,
     "KEEP THE SURFACE FREE",
     "LASS DAS RUDER FREI")
@@ -6052,8 +6061,8 @@ UI_TEXT(PBC_HORN, 84,
     "Move the linkage at the servo horn, or ask for smaller angles.",
     "Hänge die Anlenkung am Servohebel um oder wähle kleinere Ausschläge.")
 UI_TEXT(PBC_NODEON, 84,
-    "Is the angle node firm on this surface? Check it, then repeat.",
-    "Sitzt das Winkelmodul fest auf diesem Ruder? Prüfe es, dann wiederhole.")
+    "Is the node firm on this surface, and does the servo move it? Then repeat.",
+    "Sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es? Dann wiederhole.")
 UI_TEXT(PBC_PULSE, 84,
     "Set PULSE MIN and MAX wider in SERVO, then repeat.",
     "Stelle in SERVO PULSE MIN und MAX weiter, dann wiederhole.")
@@ -6093,6 +6102,18 @@ UI_TEXT(PBC_NOWGO, 84,
 UI_TEXT(PBC_NOPROG, 84,
     "SEARCH ONLY and TEST work with it.",
     "NUR SUCHEN und der Test gehen damit.")
+UI_TEXT(PBW_W_STEEP, 32,
+    "The hinge is too steep",
+    "Das Scharnier ist zu steil")
+UI_TEXT(PBW_W_ASKEW, 32,
+    "The angle node sits askew",
+    "Das Winkelmodul sitzt schief")
+UI_TEXT(PBC_STEEP, 84,
+    "Lay the plane so that this hinge is level, up to 60° off. Then repeat.",
+    "Lege das Modell so, dass dieses Scharnier waagerecht liegt, höchstens 60° schräg.")
+UI_TEXT(PBC_ASKEW, 84,
+    "Turn the node until one edge lies along the hinge line. Then repeat.",
+    "Drehe das Modul, bis eine Kante an der Scharnierlinie liegt.")
 UI_TEXT(PL_E_NO_CARD, 94,
     "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
     "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")
@@ -6240,6 +6261,9 @@ UI_TEXT(HG_PB_T_STEP, 0,
 UI_TEXT(HG_PB_ROW, 0,
     "Red keeps the hold back. A tap on a row says why.",
     "Rot hält den Start zurück. Tippe auf die Zeile, sie sagt warum.")
+UI_TEXT(HG_PB_ROW_NODE, 0,
+    "Red keeps the hold back, a tap says why. The node: one edge along the hinge line. A V tail runs with the plane upright, a rudder on its side.",
+    "Rot hält den Start zurück, Tippen sagt warum. Das Modul: eine Kante entlang der Scharnierlinie. V-Leitwerk: Modell aufrecht. Seitenruder: auf der Seite.")
 UI_TEXT(HG_PB_SKIP, 0,
     "Leaves this servo out. A tap on its dot brings it back.",
     "Lässt dieses Servo aus. Ein Tipp auf seinen Punkt holt es zurück.")

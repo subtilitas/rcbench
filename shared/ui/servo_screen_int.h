@@ -785,9 +785,8 @@ typedef struct {
     uint8_t   nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
     bool      nod_neg;       /**< its SIGN negative                     */
     uint32_t  nod_zero_gen;  /**< its zero generation (set_node_zero)   */
-    bool      nod_axes;      /**< nod_deg holds the node's axes */
-    float     nod_deg[2];    /**< its angle about X and Y before NODE SIGN, °
-                                  (servo_screen_set_node_axes()) */
+    servo_node_axes_t nod_now; /**< its two axes now
+                                    (servo_screen_set_node_axes())     */
     uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
     int       test_note;     /**< servo_str_t the engine refused a START
                                   with, 0 none; test_why() is live      */

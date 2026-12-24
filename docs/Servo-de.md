@@ -1540,7 +1540,8 @@ START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb.
 | `MODUL UNKALIBRIERT`: das Flag des Moduls, ein Versatz bis 100mg | rot | gelb | gelb |
 | `MODULAKKU NIEDRIG`: die Zelle des Moduls niedrig | gelb | gelb | gelb |
 
-Das Steil-Flag der anderen Achse zählt nicht. Ein laufender Lauf behält
+Das Steil-Flag der anderen Achse zählt nicht; eine Serie lehnt damit ab, solange zu
+einem Ruder keine Achse gespeichert ist ([Modelle](Planes-de.md#wie-das-modul-sitzt)). Ein laufender Lauf behält
 seine Zeile, wie er gestartet ist; seine Lücken und Ausfälle beenden ihn,
 wie die Abbruchtabelle sie nennt.
 

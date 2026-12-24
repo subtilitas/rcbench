@@ -54,6 +54,36 @@ TEST_CASE(nine_servos_with_one_hold_each)
     }
 }
 
+/* The angle node on its Y axis, NODE AXIS on X: found by the first move over
+ * the node's link too, one question and no second hold; SETUP keeps X. */
+TEST_CASE(the_axis_is_found_on_a_node_port)
+{
+    bn_up(2u, 30u, RCNODE_SSRC_BENCH);
+    run.turned = true;
+    settings_set(SET_NOD_AXIS, 0.0f);
+    servo_screen_set_node_axis(0u, false);
+    bn_open();
+    bn_start(PLANE_RUN_RUDDER_AUTO, true);
+    CHECK(bn_go());
+    for (unsigned n = 0u; n < 2u; ++n) {
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        const plane_key_t key = pb.b.key;
+        CHECK(bn_ready());
+        CHECK_EQ(pb.set_axis, n);       /* the second starts on it */
+        CHECK(bn_go());
+        if (pb.b.ended != (uint8_t)PLANE_ENDED_PASS) {
+            T_FAIL("servo %u: ended %u, code %d", n + 1u, pb.b.ended,
+                   (int)pb_row_now()->code);
+        }
+        CHECK_EQ(plane_ctl_plane()->pos[key].learned.axis, 1u);
+        bn_all_off("after a run");
+        bn_on();
+    }
+    CHECK_EQ(settings_get_int(SET_NOD_AXIS), 0);
+    run.turned = false;
+    bn_down();
+}
+
 /* AUTOMATIC TEST needs no programming port but a PWM slot on the pin: it is
  * made for the run and gone after it, at the position's own voltage. */
 TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
@@ -91,6 +121,7 @@ TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
 
 int main(void)
 {
+    RUN(the_axis_is_found_on_a_node_port);
     RUN(a_test_makes_its_slot_and_takes_it_back);
     RUN(nine_servos_with_one_hold_each);
     return test_summary("plane_batch_node");

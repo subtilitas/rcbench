@@ -97,6 +97,11 @@ typedef enum {
     PLANE_WHY_NO_MOVE = 905,     /**< TEST: a move showed no movement in
                                       the current                        */
     PLANE_WHY_NO_PROG = 906,     /**< the bench cannot program the servo */
+    PLANE_WHY_HINGE_STEEP = 907, /**< the hinge is too steep for the angle
+                                      node: gravity under 0.50g on its
+                                      axis                               */
+    PLANE_WHY_NODE_ASKEW = 908,  /**< no axis of the node lies along the
+                                      hinge                              */
 } plane_why_t;
 
 /** @brief What a batch holds of a position beside the plane's own part. */

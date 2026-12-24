@@ -223,6 +223,17 @@ TEST_CASE(a_steep_hinge_on_the_axis_read_is_no_reading)
     CHECK(ang_handout_angle(&x, IMU_AXIS_Y, true, &in));
     CHECK(near(in.deg, 5.67f));
     CHECK(!ang_handout_angle(NULL, IMU_AXIS_X, false, &in));
+    /* Both axes for a run's first move, the steep ones named. */
+    servo_node_axes_t a;
+    ang_node_axes(&r, &a);
+    CHECK(a.valid);
+    CHECK(near(a.deg[0], 12.34f) && near(a.deg[1], -5.67f));
+    CHECK_EQ(a.steep, SERVO_NODE_STEEP_Y);
+    CHECK_EQ(a.still_ms[1], imu_still_ms(&r.r, IMU_AXIS_Y));
+    ang_node_axes(&x, &a);
+    CHECK_EQ(a.steep, SERVO_NODE_STEEP_X);
+    ang_node_axes(NULL, &a);
+    CHECK(!a.valid && a.steep == 0u);
 }
 
 /* With NODE FILTER 50, 2s of frames at 90° flagged steep on X and then a

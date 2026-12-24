@@ -57,7 +57,15 @@ static uint16_t why_of(const servo_run_result_t *r)
     case PLANE_MOVE_AXIS:      return PLANE_WHY_MOVE_AXIS;
     case PLANE_MOVE_DIRECTION: return PLANE_WHY_MOVE_WAY;
     case PB_MOVE_TURNED:       return PLANE_WHY_MOVE_TURNED;
+    case PLANE_MOVE_STEEP:     return PLANE_WHY_HINGE_STEEP;
+    case PLANE_MOVE_ASKEW_NODE: return PLANE_WHY_NODE_ASKEW;
     default:                   return PLANE_WHY_MOVE_SMALL;
+    }
+    if (pb.steep_s > 0.0f
+        && (r->code == SERVO_RUN_C_ANGLE_SILENT
+            || r->code == SERVO_RUN_C_ANGLE_GAPS
+            || r->code == SERVO_RUN_C_ANGLE_LOST)) {
+        return PLANE_WHY_HINGE_STEEP;   /* the node answers, without one */
     }
     return (r->verdict == SERVO_RUN_V_UNSEEN) ? (uint16_t)PLANE_WHY_NO_MOVE
                                               : (uint16_t)r->code;
@@ -176,12 +184,6 @@ static void take_result(void)
 
 /* ---------------------------------------------------------------- the asks */
 
-/** @brief The axis a first move went about: the one that moved more. */
-static uint8_t moved_axis(const servo_move_seen_t *m)
-{
-    return (fabsf(m->raw_deg[1]) > fabsf(m->raw_deg[0])) ? 1u : 0u;
-}
-
 /** @brief The run ends on its first move, nothing written.  @param why A
  *         plane_move_t or PB_MOVE_TURNED. */
 static void move_ends(uint8_t why)
@@ -211,26 +213,31 @@ static void move_goes_on(void)
 }
 
 /** @brief The first move is measured: held against the pair, or a person is
- *         asked. */
+ *         asked.  A run without a pair goes on about the axis it showed. */
 static void move_seen(void)
 {
     const servo_move_seen_t *m = &pb.asked.move;
-    const uint8_t axis = moved_axis(m);
-    if (!m->axes || !(fabsf(m->raw_deg[axis]) >= PLANE_MOVE_MIN_DEG)) {
-        move_ends((uint8_t)PLANE_MOVE_SMALL);
-        return;
+    static const float none[2];
+    const plane_learned_t *l = pb_way_now();
+    uint8_t axis = 0u;
+    plane_move_t c = plane_move_axis(m->axes ? m->raw_deg : none,
+                                     m->axes ? m->steep : 0u,
+                                     l->known ? l->axis : PLANE_AXIS_NONE,
+                                     &axis);
+    if (c == PLANE_MOVE_OK) {
+        c = plane_move_check(plane_ctl_plane(), pb.b.key, axis,
+                             m->raw_deg[axis], false);
     }
-    const plane_move_t c = plane_move_check(plane_ctl_plane(), pb.b.key, axis,
-                                            m->raw_deg[axis], false);
     if (c == PLANE_MOVE_OK) {
         move_goes_on();
     } else if (c == PLANE_MOVE_UNKNOWN) {
         pb.axis_known[pb.b.key] = true;
         pb.axis[pb.b.key] = axis;
-        if (axis != (uint8_t)settings_get_int(SET_NOD_AXIS)) {
-            move_ends(PB_MOVE_TURNED);  /* the run reads the other axis */
+        if (!servo_run_turn_axis(axis)) {
+            move_ends(PB_MOVE_TURNED);
             return;
         }
+        pb.set_axis = axis;
         pb.ask = true;
     } else {
         move_ends((uint8_t)c);
@@ -242,7 +249,7 @@ void pb_way(unsigned went)
     if (!pb.ask || pb.asked.kind != SERVO_ASK_MOVE) {
         return;
     }
-    const uint8_t axis = moved_axis(&pb.asked.move);
+    const uint8_t axis = pb.set_axis;   /* the one the move showed */
     pb.way_new = plane_learn(axis, pb.asked.move.raw_deg[axis], false, went,
                              &pb.way);
     if (!pb.way_new) {
@@ -328,6 +335,7 @@ static void fire(void)
     pb.move = (uint8_t)PLANE_MOVE_OK;
     pb.way_new = false;
     pb.have = false;
+    pb.steep_s = 0.0f;
     pb.ran = true;
     if (pb_step() == PLANE_STEP_CENTER) {
         pb.row_n = (uint8_t)plane_batch_waiting(&pb.b);
@@ -400,6 +408,7 @@ void pb_tick(float dt_s)
     chain_tick(dt_s);
     pb_rows_tick();
     if (pb.ran && pb_driven()) {
+        pb.steep_s = pb_steep(pb.set_axis) ? 1.0f : pb.steep_s - dt_s;
         if (pb.st.state == SERVO_RUN_ST_ASKING) {
             ask_tick();
         } else {

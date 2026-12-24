@@ -595,6 +595,26 @@ void ang_node_reading(const ang_node_t *c, ang_reading_t *out)
     out->flags = c->have_frame ? c->frame.flags : 0u;
 }
 
+void ang_node_axes(const ang_reading_t *r, servo_node_axes_t *out)
+{
+    if (out == NULL) {
+        return;
+    }
+    memset(out, 0, sizeof(*out));
+    if (r == NULL || !r->r.valid) {
+        return;
+    }
+    out->valid = true;
+    for (unsigned k = 0u; k < 2u; ++k) {
+        out->deg[k] = r->r.angle[k];
+        out->still_ms[k] = imu_still_ms(&r->r, (imu_axis_t)k);
+    }
+    out->steep = (uint8_t)(((r->flags & RCNODE_ANF_STEEP_X) != 0u
+                                ? SERVO_NODE_STEEP_X : 0u)
+                           | ((r->flags & RCNODE_ANF_STEEP_Y) != 0u
+                                  ? SERVO_NODE_STEEP_Y : 0u));
+}
+
 bool ang_handout_angle(const ang_reading_t *r, imu_axis_t axis, bool neg,
                        servo_angle_in_t *out)
 {

@@ -54,10 +54,10 @@ TEST_CASE(the_change_goes_the_short_way_round_on_every_axis)
     servo_ask_t a;
     memset(&a, 0, sizeof(a));
     const float at[2] = { 179.0f, -178.0f }, to[2] = { -177.0f, 176.0f };
-    servo_ask_center(&a, 178.0f, true, at);
+    servo_ask_center(&a, 178.0f, true, at, 0u);
     CHECK(!a.seen.taken);
     CHECK_EQ(a.kind, SERVO_ASK_NONE);
-    servo_ask_moved(&a, 1500u, 1600u, -179.0f, true, to, 77u);
+    servo_ask_moved(&a, 1500u, 1600u, -179.0f, true, to, 0u, 77u);
     CHECK(a.seen.taken && a.seen.axes);
     CHECK_NEAR(a.seen.deg, 3.0f, 0.001f);
     CHECK_NEAR(a.seen.raw_deg[0], 4.0f, 0.001f);
@@ -68,10 +68,45 @@ TEST_CASE(the_change_goes_the_short_way_round_on_every_axis)
     CHECK_EQ(a.from_ms, 77u);
     /* The axes at one end of the move alone give no change. */
     memset(&a, 0, sizeof(a));
-    servo_ask_center(&a, 0.0f, false, NULL);
-    servo_ask_moved(&a, 1500u, 1600u, 5.0f, true, to, 0u);
+    servo_ask_center(&a, 0.0f, false, NULL, 0u);
+    servo_ask_moved(&a, 1500u, 1600u, 5.0f, true, to, 0u, 0u);
     CHECK(a.seen.taken && !a.seen.axes);
     CHECK_NEAR(a.seen.raw_deg[0], 0.0f, 0.001f);
+}
+
+/* The run changes to the node's other axis while the first move waits: the
+ * change and the zero are that axis' own, with the sign. */
+TEST_CASE(the_first_move_turns_to_the_other_axis)
+{
+    const float at[2] = { 3.0f, -7.0f }, to[2] = { 3.1f, 2.0f };
+    for (int neg = 0; neg < 2; ++neg) {
+        servo_ask_t a;
+        memset(&a, 0, sizeof(a));
+        float zero = 99.0f;
+        servo_ask_center(&a, 5.0f, true, at, 0u);
+        CHECK(!servo_ask_turn(&a, 1u, false, &zero));   /* none waits yet */
+        servo_ask_moved(&a, 1500u, 1600u, 5.1f, true, to, 0u, 1u);
+        CHECK(!servo_ask_turn(&a, 2u, false, &zero));
+        CHECK_NEAR(a.deg0, 5.0f, 0.001f);
+        CHECK(servo_ask_turn(&a, 1u, neg == 1, &zero));
+        CHECK_NEAR(zero, neg == 1 ? 7.0f : -7.0f, 0.001f);
+        CHECK_NEAR(a.deg0, 0.0f, 0.001f);
+        CHECK_NEAR(a.seen.deg, neg == 1 ? -9.0f : 9.0f, 0.001f);
+    }
+    /* Too steep at either end, or without the axes: not that one. */
+    for (int end = 0; end < 3; ++end) {
+        servo_ask_t a;
+        memset(&a, 0, sizeof(a));
+        float zero = 99.0f;
+        servo_ask_center(&a, 5.0f, end != 2, at,
+                         end == 0 ? SERVO_NODE_STEEP_Y : 0u);
+        servo_ask_moved(&a, 1500u, 1600u, 5.1f, end != 2, to,
+                        end == 1 ? SERVO_NODE_STEEP_Y : 0u, 1u);
+        CHECK_EQ(a.seen.steep, end == 2 ? 0u : SERVO_NODE_STEEP_Y);
+        CHECK(!servo_ask_turn(&a, 1u, false, &zero));
+        CHECK_NEAR(zero, 99.0f, 0.001f);
+        CHECK_EQ(servo_ask_turn(&a, 0u, false, &zero), end != 2);
+    }
 }
 
 TEST_CASE(what_a_servo_differs_in_is_named)
@@ -182,6 +217,7 @@ int main(void)
 {
     RUN(the_first_move_is_a_fifth_of_the_way_and_100us_at_most);
     RUN(the_change_goes_the_short_way_round_on_every_axis);
+    RUN(the_first_move_turns_to_the_other_axis);
     RUN(what_a_servo_differs_in_is_named);
     RUN(the_labels_maker_is_held_against_the_servo);
     RUN(the_labels_maker_is_tried_first);

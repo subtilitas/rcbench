@@ -5,11 +5,14 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdlib.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "greatest.h"
 
+#include "hinge_sim.h"
 #include "plane.h"
 #include "plane_rig.h"
 #include "port_ref.h"
@@ -858,6 +861,125 @@ TEST_CASE(a_result_names_a_run_of_the_batch)
     CHECK_STR_EQ(plane_pos(&p, k)->run, "");
 }
 
+/* Every hinge, chord and way round the node can stand in, on a first move of
+ * 2° to 12°: a move that is taken is about the axis next to the hinge line,
+ * never about the other one; a node along the hinge of a wing or a V tail
+ * whose chord is up to 30° off level is always taken; one turned 27° and more
+ * never, where the hinge is level. */
+TEST_CASE(the_axis_of_a_first_move_is_the_hinges)
+{
+    unsigned taken = 0u;
+    for (int up = 0; up <= 88; up += 2) {
+        for (int chord = -85; chord <= 85; chord += 5) {
+            for (int turned = 0; turned <= 90; turned += 3) {
+                for (int move = 2; move <= 12; move += 5) {
+                    float a[2], b[2];
+                    const uint8_t steep =
+                        hinge_sim((float)up, (float)chord, (float)turned, a)
+                        | hinge_sim((float)up, (float)(chord + move),
+                                    (float)turned, b);
+                    const float d[2] = { hinge_wrap_deg(b[0] - a[0]),
+                                         hinge_wrap_deg(b[1] - a[1]) };
+                    uint8_t axis = 9u;
+                    const plane_move_t m =
+                        plane_move_axis(d, steep, PLANE_AXIS_NONE, &axis);
+                    const uint8_t near = turned > 45 ? 1u : 0u;
+                    if (m == PLANE_MOVE_OK && axis != near && turned != 45) {
+                        T_FAIL("hinge %d, chord %d, node %d, move %d: axis %u",
+                               up, chord, turned, move, axis);
+                    }
+                    taken += m == PLANE_MOVE_OK ? 1u : 0u;
+                    const bool along = turned == 0 || turned == 90;
+                    if (along && up <= 58 && abs(chord) <= 30 && move == 2
+                        && m != PLANE_MOVE_OK) {
+                        T_FAIL("hinge %d, chord %d, node %d: %d", up, chord,
+                               turned, (int)m);
+                    }
+                    if (up == 0 && abs(chord) <= 30 && turned >= 27
+                        && turned <= 63 && move == 12) {
+                        CHECK_EQ(m, PLANE_MOVE_ASKEW_NODE);
+                    }
+                    if (up >= 62 && chord == 0) {
+                        CHECK_EQ(m, PLANE_MOVE_STEEP);
+                    }
+                }
+            }
+        }
+    }
+    CHECK(taken > 10000u);
+}
+
+/* A normal number, by the sum of 12. */
+static float noise(void)
+{
+    float n = -6.0f;
+    for (int i = 0; i < 12; ++i) {
+        n += (float)rand() / (float)RAND_MAX;
+    }
+    return n;
+}
+
+/* The smallest move that counts, a surface of little throw: a straight node
+ * with a reading's noise, 0.034° rms over the root of its quality g, and its
+ * 0.01° steps is never taken for an askew one, nor for one on the other axis.
+ * The ratio counts only once the smaller change is a move itself. */
+TEST_CASE(noise_makes_no_askew_node)
+{
+    srand(7);
+    unsigned taken = 0u;
+    for (int n = 0; n < 200000; ++n) {
+        const float up = (float)(n % 6) * 11.6f, chord = (float)(n % 7) * 5.0f;
+        const float move = 0.9f + (float)(n % 12) * 0.1f;
+        float a[2], b[2];
+        (void)hinge_sim(up, chord, 0.0f, a);
+        (void)hinge_sim(up, chord + move, 0.0f, b);
+        float d[2];
+        for (int k = 0; k < 2; ++k) {
+            const float at = roundf((a[k] + 0.069f * noise()) * 100.0f);
+            const float to = roundf((b[k] + 0.069f * noise()) * 100.0f);
+            d[k] = (to - at) / 100.0f;
+        }
+        uint8_t axis = 9u;
+        const plane_move_t m = plane_move_axis(d, 0u, PLANE_AXIS_NONE, &axis);
+        if (m == PLANE_MOVE_ASKEW_NODE || (m == PLANE_MOVE_OK && axis != 0u)) {
+            T_FAIL("%d: hinge %.0f, chord %.0f, move %.1f: %.2f %.2f", n,
+                   (double)up, (double)chord, (double)move, (double)d[0],
+                   (double)d[1]);
+        }
+        taken += m == PLANE_MOVE_OK ? 1u : 0u;
+    }
+    CHECK(taken > 150000u);
+    /* The ratio itself: the smaller change under a move is none. */
+    uint8_t axis = 9u;
+    CHECK_EQ(plane_move_axis((const float[2]){ 1.0f, 0.99f }, 0u,
+                             PLANE_AXIS_NONE, &axis), PLANE_MOVE_OK);
+    CHECK_EQ(axis, 0u);
+    CHECK_EQ(plane_move_axis((const float[2]){ -1.0f, 2.0f }, 0u,
+                             PLANE_AXIS_NONE, &axis), PLANE_MOVE_ASKEW_NODE);
+    CHECK_EQ(plane_move_axis((const float[2]){ -1.0f, 2.1f }, 0u,
+                             PLANE_AXIS_NONE, &axis), PLANE_MOVE_OK);
+    CHECK_EQ(axis, 1u);
+}
+
+/* No angle is no move; an axis too steep ends it, but for a position whose
+ * own axis is the other one. */
+TEST_CASE(an_axis_too_steep_is_not_looked_at)
+{
+    uint8_t axis = 9u;
+    const float d[2] = { 5.0f, 4.0f };
+    CHECK_EQ(plane_move_axis(d, 1u, PLANE_AXIS_NONE, &axis), PLANE_MOVE_STEEP);
+    CHECK_EQ(plane_move_axis(d, 2u, PLANE_AXIS_NONE, &axis), PLANE_MOVE_STEEP);
+    CHECK_EQ(plane_move_axis(d, 1u, 0u, &axis), PLANE_MOVE_STEEP);
+    CHECK_EQ(axis, 9u);
+    CHECK_EQ(plane_move_axis(d, 1u, 1u, &axis), PLANE_MOVE_OK);
+    CHECK_EQ(axis, 1u);
+    CHECK_EQ(plane_move_axis(d, 0u, 1u, &axis), PLANE_MOVE_ASKEW_NODE);
+    CHECK_EQ(plane_move_axis((const float[2]){ 0.9f, -0.99f }, 0u,
+                             PLANE_AXIS_NONE, &axis), PLANE_MOVE_SMALL);
+    CHECK_EQ(plane_move_axis((const float[2]){ NAN, NAN }, 0u,
+                             PLANE_AXIS_NONE, &axis), PLANE_MOVE_SMALL);
+}
+
 int main(void)
 {
     RUN(every_type_with_every_count_has_its_positions);
@@ -882,5 +1004,8 @@ int main(void)
     RUN(goals_the_plane_takes_start_a_rudder_auto);
     RUN(what_a_run_showed_needs_a_servo_and_a_hinge);
     RUN(a_result_names_a_run_of_the_batch);
+    RUN(the_axis_of_a_first_move_is_the_hinges);
+    RUN(noise_makes_no_askew_node);
+    RUN(an_axis_too_steep_is_not_looked_at);
     return test_summary("plane");
 }

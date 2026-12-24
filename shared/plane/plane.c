@@ -8,6 +8,7 @@
 
 #include "plane.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "bleuart.h"
@@ -699,6 +700,29 @@ bool plane_rauto_targets(const plane_t *p, plane_key_t key, float deg[2])
 static bool moved(float deg)
 {
     return deg >= PLANE_MOVE_MIN_DEG || deg <= -PLANE_MOVE_MIN_DEG;
+}
+
+plane_move_t plane_move_axis(const float raw_deg[2], uint8_t steep,
+                             uint8_t stored, uint8_t *axis)
+{
+    const uint8_t counts = (stored <= 1u) ? (uint8_t)(1u << stored) : 3u;
+    if ((steep & counts) != 0u) {
+        return PLANE_MOVE_STEEP;
+    }
+    float deg[2];
+    for (unsigned k = 0u; k < 2u; ++k) {
+        const bool have = (steep & (1u << k)) == 0u && moved(raw_deg[k]);
+        deg[k] = have ? fabsf(raw_deg[k]) : 0.0f;
+    }
+    const uint8_t most = (deg[1] > deg[0]) ? 1u : 0u;
+    if (!(deg[most] > 0.0f)) {
+        return PLANE_MOVE_SMALL;
+    }
+    if (deg[1u - most] >= PLANE_MOVE_ASKEW * deg[most]) {
+        return PLANE_MOVE_ASKEW_NODE;
+    }
+    *axis = most;
+    return PLANE_MOVE_OK;
 }
 
 bool plane_learn(uint8_t axis, float raw_deg, bool to_1000us, unsigned went,

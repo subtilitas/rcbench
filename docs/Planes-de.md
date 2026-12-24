@@ -200,7 +200,7 @@ Halten.
 ![Bereit für GO](img/de/plane-batch-ready.png)
 
 Die Karte nennt das Ruder, das Servo und was der Lauf braucht. Klemme das
-Winkelmodul an dieses Ruder und halte GO 2s. Eine rote Zeile hält den Start
+Winkelmodul an dieses Ruder, eine Kante entlang der Scharnierlinie, und halte GO 2s. Eine rote Zeile hält den Start
 zurück; Tippen darauf sagt, warum.
 
 ![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
@@ -218,9 +218,11 @@ zurück; Tippen darauf sagt, warum.
 - Ein späterer Lauf vergleicht seine erste Bewegung damit. Hat sich das Ruder
   nicht bewegt, um die andere Achse des Moduls gedreht oder in die andere
   Richtung bewegt, endet der Lauf, bevor etwas geschrieben ist.
-- Findet ein erster Lauf das Modul auf einer anderen Achse als erwartet, endet er
-  vor der Frage und bevor etwas geschrieben ist. Der nächste Lauf liest diese
-  Achse und fragt.
+- Der Lauf findet die Achse des Moduls, X oder Y, an der ersten Bewegung und liest
+  ab da diese. Sie wird mit der Antwort gespeichert. NODE AXIS und NODE SIGN in
+  SETUP bleiben, wie sie sind.
+- Passt die erste Bewegung zu keiner Achse, endet der Lauf, bevor etwas geschrieben
+  ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
   den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
   jeder Ausgang aus.
@@ -248,6 +250,29 @@ Mitte. Ohne 2s Halten startet nichts.
 IN RUHE ist der Strom aller gesteckten Servos bei eingeschalteter Versorgung
 ohne Puls, gemessen vor jedem Lauf. Über 200mA steht er in Gelb. Die 200mA sind
 gewählt, nicht gemessen.
+
+### Wie das Modul sitzt
+
+Eine Serie liest immer das Winkelmodul, egal was WINKELQUELLE sagt. Das Modul misst
+den Winkel über die Schwerkraft:
+
+| Ruder | Modell | Modul |
+| --- | --- | --- |
+| Querruder, Klappe, Störklappe, Elevon, Höhenruder | aufrecht | flach auf dem Ruder, eine Kante entlang der Scharnierlinie, egal wie herum |
+| V-Leitwerk | aufrecht, bis 60° zwischen Scharnierlinie und Waagerechter | ebenso |
+| Seitenruder | auf der Seite; die Serie fragt einmal danach und nimmt die Seitenruder zuletzt | ebenso |
+
+| Was die Karte sagt | Wann | Was zu tun ist |
+| --- | --- | --- |
+| `Das Scharnier ist zu steil` (907) | die Schwerkraft auf einer Achse des Moduls ist unter 0.50g, die Scharnierlinie mehr als 60° schräg. Die Zeile WINKEL zeigt ZU STEIL in Rot; ein Lauf endet | das Modell so legen, dass die Scharnierlinie waagerecht liegt |
+| `Das Winkelmodul sitzt schief` (908) | der Winkel änderte sich um beide Achsen, die kleinere Änderung mindestens halb so groß wie die größere und mindestens 1.0° | das Modul drehen, bis eine Kante entlang der Scharnierlinie liegt |
+| `Winkelmodul bewegte sich nicht` (901) | unter 1.0° um beide Achsen | das Modul ist lose oder auf einem anderen Ruder, oder Servo oder Anlenkung bewegen sich nicht |
+
+Ein Modul, das weniger als 27° neben der Scharnierlinie sitzt, läuft und liest den
+Ausschlag zu klein: 20° als 19.9° bei 5° daneben und als 18.3° bei 25° daneben,
+gerechnet für ein waagerechtes Scharnier. Bei einer ersten Bewegung unter 2.0° fällt
+nur ein Modul nahe 45° auf. Das Rauschen einer Änderung von 0.10° rms, gerechnet,
+erreicht die 1.0° nicht.
 
 ### Mehr Servos als Ports
 
@@ -367,9 +392,11 @@ Eine Zahl in der Spalte `reason` ist einer der
 | 901 | das Winkelmodul sah keine erste Bewegung |
 | 902 | die erste Bewegung ging um die andere Achse des Moduls |
 | 903 | die erste Bewegung ging in die andere Richtung |
-| 904 | der erste Lauf fand das Modul auf einer anderen Achse |
+| 904 | der erste Lauf konnte nicht auf die Achse wechseln, die die erste Bewegung zeigte |
 | 905 | AUTOMATISCHER TEST: eine Fahrt zeigte im Strom keine Bewegung |
 | 906 | der Prüfstand kann das Servo nicht programmieren |
+| 907 | das Scharnier ist zu steil für das Winkelmodul |
+| 908 | das Winkelmodul sitzt schief auf dem Ruder |
 
 ## Speichern
 

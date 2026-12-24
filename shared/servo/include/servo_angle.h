@@ -29,6 +29,20 @@ typedef enum {
     SERVO_ANGLE_NODE   = 2, /**< the angle node */
 } servo_angle_src_t;
 
+/** @brief The angle node's axes that are too steep to be measured: bits. @{ */
+#define SERVO_NODE_STEEP_X 0x01u  /**< X */
+#define SERVO_NODE_STEEP_Y 0x02u  /**< Y */
+/** @} */
+
+/** @brief The angle node's two axes at one reading. */
+typedef struct {
+    bool     valid;       /**< the reading is one to use                  */
+    float    deg[2];      /**< the angle about X and Y before NODE SIGN, ° */
+    uint16_t still_ms[2]; /**< each still this long (imu_still_ms()), ms  */
+    uint8_t  steep;       /**< SERVO_NODE_STEEP_ bits: gravity on that axis
+                               is under 0.50g, its angle is none           */
+} servo_node_axes_t;
+
 /** @brief What the IMU path, or the angle node's, hands in. */
 typedef struct {
     bool     valid;      /**< a reading within IMU_STALE_MS */
@@ -38,6 +52,8 @@ typedef struct {
     uint32_t taken_ms;   /**< when the panel had it; for one not valid,
                               when it was found so */
     bool     gap;        /**< readings before this one were lost */
+    uint8_t  axis;       /**< the angle node's axis deg is of: 1 X, 2 Y; 0
+                              not told */
 } servo_angle_in_t;
 
 /**

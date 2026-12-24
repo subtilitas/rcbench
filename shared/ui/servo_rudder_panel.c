@@ -187,6 +187,12 @@ void rudder_zero_by(float deg)
                                       + (s.reverse ? -deg : deg));
 }
 
+void rudder_zero_at(float deg)
+{
+    geo_follow_source();        /* the zero of the source before is none */
+    servo_rudder_zero(&s.rud.geo, deg);
+}
+
 void rudder_angle(void)
 {
     geo_follow_source();

@@ -165,3 +165,37 @@ bool servo_run_answer_move(const float goal_deg[2])
     }
     return servo_run_answer(SERVO_ASK_MOVE, true);
 }
+
+uint8_t servo_run_node_steep(void)
+{
+    return s.nod_now.steep;
+}
+
+bool servo_run_turn_axis(uint8_t axis)
+{
+    const servo_run_cfg_t *c = svs_run_cfg();
+    if (waiting(SERVO_RUN_RAUTO) == NULL || c == NULL || !c->angle.own
+        || c->angle.src != (uint8_t)SERVO_ANGLE_NODE || axis > 1u
+        || !settings_lent(SET_NOD_AXIS)
+        || s.ra.run.phase != SERVO_RAUTO_PH_ASK_MOVE) {
+        return false;
+    }
+    if (axis == s.nod_axis) {
+        return true;
+    }
+    float zero = 0.0f;
+    if (s.ra.turned
+        || !servo_ask_turn(&s.ra.run.ask, axis, s.nod_neg, &zero)) {
+        return false;
+    }
+    (void)settings_lend_change(SET_NOD_AXIS, (float)axis);
+    s.ra.turned = true;
+    servo_screen_set_node_axis(axis, s.nod_neg);
+    /* The angle on show is the other axis' until its next reading, which
+     * comes with the axis it is of. */
+    s.enc_valid = false;
+    s.ra.still_ms = 0u;
+    rudder_zero_at(zero);
+    (void)enc_name(s.ra.run.cfg.source, sizeof(s.ra.run.cfg.source));
+    return true;
+}

@@ -667,6 +667,48 @@ static void pose_last(const char *what)
     }
 }
 
+/** @brief How the node sits: a run its first move ended, a hinge too steep
+ *         before GO, a V tail.
+ *  @param what askew, small, steep, ready-steep or ready-vtail
+ *  @return false for another step */
+static bool pose_sits(const char *what)
+{
+    const uint16_t code = strcmp(what, "askew") == 0
+                              ? (uint16_t)PLANE_WHY_NODE_ASKEW
+                          : strcmp(what, "small") == 0
+                              ? (uint16_t)PLANE_WHY_MOVE_SMALL
+                          : strcmp(what, "steep") == 0
+                              ? (uint16_t)PLANE_WHY_HINGE_STEEP : 0u;
+    if (code != 0u) {
+        pose_step("stop");
+        pb.b.ended = (uint8_t)PLANE_ENDED_MOVE;
+        plane_ctl_batch()->row[pb.b.key].code = code;
+        return true;
+    }
+    if (strcmp(what, "ready-steep") == 0) {
+        pose_step("ready");
+        pb_check_t *r = &pb.row[pb.rows - 1u];
+        r->bad = true;
+        (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_STEEP));
+        (void)snprintf(r->why, sizeof(r->why), "%s", TR(RA_NODE_STEEP));
+        return true;
+    }
+    if (strcmp(what, "ready-vtail") == 0) {
+        plane_t *p = plane_ctl_edit();
+        (void)plane_set_count(p, PLANE_ASK_TAIL, PLANE_TAIL_V);
+        rplane_fit(p, PLANE_K_VTAIL_L, "KST_X08-00010", 3u);
+        rplane_goal(p, PLANE_G_VTAIL, 180u, 180u, 50u);
+        pose_step("ready");
+        pb.b.key = PLANE_K_VTAIL_L;
+        pb.b.at[2] = PLANE_K_VTAIL_L;
+        plane_ctl_batch()->row[PLANE_K_VTAIL_L].maker =
+            (uint8_t)PLANE_MAKER_KST;
+        rows_ok(true);
+        return true;
+    }
+    return false;
+}
+
 /** @brief The glider of a batch on a servo node: 9 servos on S1 to S9, one
  *         without a port. */
 const char *rplane_node_plane(void)
@@ -838,6 +880,9 @@ void rplane_pose_batch(const char *what, const char *name)
         }
         rplane_tap(PLANE_C_BATCH, 0);
         rplane_frames(4);
+        return;
+    }
+    if (pose_sits(what)) {
         return;
     }
     if (strncmp(what, "limit-", 6) == 0) {

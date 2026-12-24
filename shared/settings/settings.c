@@ -677,6 +677,20 @@ bool settings_lend(setting_id_t id, float value)
     return true;
 }
 
+bool settings_lend_change(setting_id_t id, float value)
+{
+    const int lent = lent_at(id);
+    if (lent < 0 || !settings_lendable(id, value)) {
+        return false;
+    }
+    const bool other = s.lent[lent].value != value;
+    s.lent[lent].value = value;
+    if (other && s.observer != NULL) {
+        s.observer(id);
+    }
+    return true;
+}
+
 bool settings_lent(setting_id_t id)
 {
     return lent_at(id) >= 0;

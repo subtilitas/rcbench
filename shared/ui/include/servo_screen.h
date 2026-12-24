@@ -25,6 +25,7 @@
 #include <stdint.h>
 
 #include "sense_link.h"
+#include "servo_angle.h"
 #include "servo_cmd.h"
 #include "servo_source.h"
 #include "servo_take.h"
@@ -772,10 +773,9 @@ void servo_screen_set_node_axis(uint8_t axis, bool neg);
 /**
  * @brief The angle node's angle about both of its axes, before NODE SIGN: a
  *        run's first move shows the change about each (servo_ask.h).
- * @param valid The node's reading is one to use.
- * @param deg   About X and Y, °; read only when @p valid.
+ * @param a They; NULL for no reading to use.
  */
-void servo_screen_set_node_axes(bool valid, const float deg[2]);
+void servo_screen_set_node_axes(const servo_node_axes_t *a);
 
 /**
  * @brief Whether the stop servo_screen_cancel_arm() reports next is one a
