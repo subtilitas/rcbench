@@ -662,23 +662,28 @@ void knob_apply(const knob_turn_t *turn, bool frame_lost,
  */
 uint32_t s_render_resets;
 
-/** @brief The counts an ON of a supply is held against, as the frame before
- *         it was asked left them. */
+/** @brief The counts an ON, an ARM and a drive are held against, as the
+ *         flush before they were asked left them: a hold that completes
+ *         after a flush is handed over by the next one. */
 typedef struct {
     unsigned edits;   /**< s_pdmini_edits */
-    unsigned errors;  /**< s_errors_acted */
+    unsigned errors;  /**< s_errors_found */
+    uint32_t seq;     /**< panel_srv_stop_seq(), for a servo node's ARM */
 } on_counts_t;
 
 void flush_screen_commands(uint32_t stops_now)
 {
+    static on_counts_t before;   /* app_main only */
     const uint32_t loss_gen = atomic_load(&s_loss_gen);
     const uint32_t consumed = s_tq_rx.next - 1u;
-    panel_srv_test_stamp(loss_gen, consumed);   /* TEST's START, for its ARM */
+    /* TEST's START, for its ARM. */
+    panel_srv_test_stamp(loss_gen, consumed, before.seq);
     motor_cmd_t mc;
     while (motor_screen_poll_cmd(&mc)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_MOTOR, .motor = mc,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -690,6 +695,7 @@ void flush_screen_commands(uint32_t stops_now)
         panel_cmd_t pc = { .kind = PANEL_CMD_MOTOR, .motor = mc,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -703,10 +709,12 @@ void flush_screen_commands(uint32_t stops_now)
      * packets a second while one goes, SERVO NODE > TEST's too. */
     panel_srv_win_fast(servo_node_runs_scope() || srvn_screen_test_watched());
     /* A node port's command goes to the node (a DISARM to both). */
-    if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed)) {
+    if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed,
+                                                      before.seq)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -718,6 +726,7 @@ void flush_screen_commands(uint32_t stops_now)
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -730,6 +739,7 @@ void flush_screen_commands(uint32_t stops_now)
                            .clear_withdrawn = start_clear_withdrawn(),
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -760,12 +770,12 @@ void flush_screen_commands(uint32_t stops_now)
                            .clear_withdrawn = start_clear_withdrawn(),
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
         send_cmd(&pc);
     }
-    static on_counts_t before;   /* app_main only */
     supply_cmd_t sc;
     if (supply_screen_poll_cmd(&sc)) {
         if (sc.on) {
@@ -801,11 +811,18 @@ void flush_screen_commands(uint32_t stops_now)
                            .consumed_seq = consumed };
         send_cmd(&pc);
     }
-    /* What an ON of a later frame is held against: not moved while one
-     * waits for its CLEAR. */
-    if (!supply_screen_on_waits() && !prog5v_box_on_waits()) {
-        before.edits  = atomic_load(&s_pdmini_edits);
-        before.errors = atomic_load(&s_errors_acted);
+    /* What the commands of the next flush are held against: not moved while
+     * an ON waits for its CLEAR, and the errors not from a servo run's
+     * start hold to its end either, whose ONs and ARMs all go back to that
+     * hold. */
+    const bool waits = supply_screen_on_waits() || prog5v_box_on_waits();
+    if (!waits) {
+        before.edits = atomic_load(&s_pdmini_edits);
+    }
+    if (!waits && !servo_screen_start_under_way()
+        && !srvn_screen_test_watched()) {
+        before.errors = atomic_load(&s_errors_found);
+        before.seq    = panel_srv_stop_seq();
     }
 }
 

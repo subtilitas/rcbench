@@ -47,7 +47,7 @@ typedef struct {
     uint32_t offs;   /**< OFFs asked of the same output                      */
     uint32_t edits;  /**< edits of the PD (USB Power Delivery) mini's
                           wiring; equal in both for the ports' 5V            */
-    uint32_t errors; /**< errors acted on                                    */
+    uint32_t errors; /**< errors found                                       */
 } cmd_on_counts_t;
 
 /** @brief An ON of the PD mini or of the programming ports' 5V, and the
@@ -106,15 +106,14 @@ typedef struct {
     uint32_t stops;   /**< stops applied                                     */
     uint32_t lets_go; /**< disarms and releases asked                        */
     uint32_t resets;  /**< STOP latches their reset released                 */
+    uint32_t errors;  /**< errors found                                      */
 } cmd_counts_t;
 
 /**
  * @brief A command taken off the queue and the bench as the control task
  *        finds it.
  *
- * The fields from @c held to @c no_meter count for an ARM alone.  The ones
- * after @c pumped are read after a drain of the touch driver's queue, which
- * cmd_judge() asks for with CMD_PUMP.
+ * The fields from @c held on count for an ARM alone.
  */
 typedef struct {
     cmd_kind_t   kind;        /**< what it asks for                          */
@@ -133,18 +132,27 @@ typedef struct {
     bool         pairing;     /**< a pairing's keys go to the panel's flash  */
     bool         no_meter;    /**< the power node a motor run reads does not
                                    stream                                    */
-    bool         pumped;      /**< the drain is done, the rest is read       */
-    cmd_touch_t  touch;       /**< the touch stream                          */
-    bool         cancelled;   /**< the receiver ended this ARM while it
-                                   waited (rx_cancelled())                   */
 } cmd_facts_t;
+
+/**
+ * @brief The bench after the drain of the touch driver's queue that
+ *        cmd_judge() asks for with CMD_PUMP, all of it read then: the drain
+ *        applies a STOP and finds errors.
+ */
+typedef struct {
+    cmd_counts_t now;       /**< the counts after the drain                  */
+    cmd_touch_t  touch;     /**< the touch stream                            */
+    bool         cancelled; /**< the receiver ended this ARM while it waited
+                                 (rx_cancelled())                            */
+} cmd_after_t;
 
 /** @brief What becomes of a command; an ARM's refusals in their order. */
 typedef enum {
     CMD_GO = 0,        /**< carry it out                                     */
-    CMD_PUMP,          /**< drain the touch driver's queue, read the facts
-                            after cmd_facts_t.pumped and ask again           */
-    CMD_STALE,         /**< a stop, a let-go or a reset came after it        */
+    CMD_PUMP,          /**< drain the touch driver's queue, read cmd_after_t
+                            and ask again with it                            */
+    CMD_STALE,         /**< a stop, a let-go, a reset or an error came after
+                            it, before the drain or in it                    */
     CMD_HELD,          /**< a pressed STOP stands                            */
     CMD_NODE_OFF_LATE, /**< the servo node's OFF is not taken                */
     CMD_PROGRAMMING,   /**< a programmer holds a port                        */
@@ -169,18 +177,23 @@ bool cmd_kind_arms(cmd_kind_t kind);
 /**
  * @brief Whether a command still counts.
  *
- * What drives is out of date once a stop, a let-go or a STOP's reset came
- * after it was asked: an ARM would clear that stop's latch, a position or a
- * throttle would put back what the stop let go of.  What drives nothing is
- * never out of date.  An ARM is held to the bench as well, and last to the
- * touch stream, drained once everything else has passed.
+ * What drives is out of date once a stop, a let-go, a STOP's reset or an
+ * error came after it was asked: an ARM would clear that stop's latch, a
+ * position or a throttle would put back what was let go of, and an error
+ * leaves every output off until a command given after it.  What drives
+ * nothing is never out of date.  An ARM is held to the bench as well, and,
+ * once everything has passed, to the bench after a drain of the touch
+ * driver's queue: no ARM goes without cmd_after_t, whose counts are
+ * compared again.
  *
- * @param f The command and the bench.
- * @return CMD_GO, CMD_PUMP for an ARM that has passed so far with
- *         cmd_facts_t.pumped false, or the first refusal that applies;
- *         CMD_STALE for NULL.
+ * @param f     The command and the bench.
+ * @param after The bench after the drain; NULL before it.  Counts for an
+ *              ARM alone.
+ * @return CMD_GO, CMD_PUMP for an ARM that has passed so far with @p after
+ *         NULL, or the first refusal that applies; CMD_STALE for a NULL
+ *         @p f.
  */
-cmd_verdict_t cmd_judge(const cmd_facts_t *f);
+cmd_verdict_t cmd_judge(const cmd_facts_t *f, const cmd_after_t *after);
 
 #ifdef __cplusplus
 }

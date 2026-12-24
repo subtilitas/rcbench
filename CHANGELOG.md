@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Safety: an ARM held shortly before an error could switch the bench to ARMED right after the error
+  had switched the outputs off. An ARM, a throttle or a servo command asked before an error or a stop
+  is refused now, also when the error or the stop comes in the moment the ARM is taken; hold ARM
+  again.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
 - Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the

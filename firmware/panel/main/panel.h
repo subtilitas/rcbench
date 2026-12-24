@@ -1912,10 +1912,11 @@ typedef struct {
      *  an ON queued before an edit on SETUP is not applied after it, even
      *  one undone since. */
     uint32_t         pdmini_edits;
-    /** @brief And how many errors had been acted on (s_errors_acted), for an
-     *  ON of the supply or the ports' 5V.  This count and pdmini_edits are
-     *  those of the frame before the ON was asked: one that waited for the
-     *  failsafe's CLEAR (on_clear.h) is refused for what came in the wait. */
+    /** @brief And how many errors had been found (s_errors_found), for an ON
+     *  of a supply, an ARM and what drives.  This count and pdmini_edits are
+     *  those before the hold completed: an ON or an ARM that waited for the
+     *  failsafe's CLEAR or a start's steps is refused for what came in the
+     *  wait. */
     uint32_t         errors;
     /** @brief PANEL_CMD_CLEAR: of a supply's own ON, written with FAULT 01
      *  alone (start_clear.h). */
@@ -2119,10 +2120,10 @@ extern atomic_uint s_supply_ons_sent;
  * @brief ONs of the supply the control task has taken, applied or dropped.
  */
 extern atomic_uint s_supply_ons_taken;
-/** @brief Errors acted on (error_act() with a step), counted by the control
- *         task.  The servo node takes each new one as a STOP, and an ON of
- *         a supply asked before one is not applied. */
-extern atomic_uint s_errors_acted;
+/** @brief Errors found (error_act()), counted by the control task, also with
+ *         every output off.  The servo node takes each new one as a STOP,
+ *         and an ON, an ARM or a drive asked before one is not applied. */
+extern atomic_uint s_errors_found;
 /** @brief Edits of the PD mini's wiring, counted. */
 extern atomic_uint s_pdmini_edits;
 /** @brief How many times SAVE, or a write of the settings, asked the IOmcu for

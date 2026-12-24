@@ -229,6 +229,15 @@ programming port's session for no output it drives. The rule is
 The control task applies it where it finds an error through
 `shared/safety/error_sites.c`, under `test_error_sites`.
 
+Nothing comes on after an error by a command given before it. Every ON of a
+supply, every ARM, throttle and servo command and every FAILSAFE CLEAR
+carries the count of errors from before its hold ended; those of an
+automatic test, a LIMIT RUN and a RUDDER AUTO carry the count from the
+START hold. The control task refuses a command whose count has moved
+(`cmd_on_judge()`, `cmd_judge()` in `shared/safety/cmd_judge.c`, under
+`test_cmd_judge`) and compares an ARM's counts again after the last drain
+of the touch queue. The error's own alert stands, and the screen reads SAFE.
+
 The rows above are an IOmcu of link 4.31 or later. With an older IOmcu a
 programming port that holds the supply keeps it through an error the panel
 finds: the panel asks DISARM and sends no OFF, since that IOmcu would cut a

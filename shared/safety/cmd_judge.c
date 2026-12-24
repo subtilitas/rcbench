@@ -92,7 +92,19 @@ static cmd_verdict_t arm_against_bench(const cmd_facts_t *f)
     return CMD_GO;
 }
 
-cmd_verdict_t cmd_judge(const cmd_facts_t *f)
+/**
+ * @brief Whether a count moved since a command was asked.
+ * @param asked The counts it was asked under.
+ * @param now   The counts now.
+ * @return true when one differs.
+ */
+static bool counts_moved(const cmd_counts_t *asked, const cmd_counts_t *now)
+{
+    return asked->stops != now->stops || asked->lets_go != now->lets_go
+           || asked->resets != now->resets || asked->errors != now->errors;
+}
+
+cmd_verdict_t cmd_judge(const cmd_facts_t *f, const cmd_after_t *after)
 {
     if (f == NULL) {
         return CMD_STALE;
@@ -106,8 +118,7 @@ cmd_verdict_t cmd_judge(const cmd_facts_t *f)
     if (f->kind == CMD_KIND_OTHER) {
         return CMD_GO;
     }
-    if (f->asked.stops != f->now.stops || f->asked.lets_go != f->now.lets_go
-        || f->asked.resets != f->now.resets) {
+    if (counts_moved(&f->asked, &f->now)) {
         return CMD_STALE;
     }
     if (!cmd_kind_arms(f->kind)) {
@@ -117,12 +128,15 @@ cmd_verdict_t cmd_judge(const cmd_facts_t *f)
     if (v != CMD_GO) {
         return v;
     }
-    if (!f->pumped) {
+    if (after == NULL) {
         return CMD_PUMP;
     }
-    if (!touch_whole(&f->touch)) {
+    if (counts_moved(&f->asked, &after->now)) {
+        return CMD_STALE;
+    }
+    if (!touch_whole(&after->touch)) {
         return CMD_TOUCH;
     }
-    return f->kind == CMD_KIND_ARM_BANK && f->cancelled ? CMD_CANCELLED
-                                                        : CMD_GO;
+    return f->kind == CMD_KIND_ARM_BANK && after->cancelled ? CMD_CANCELLED
+                                                            : CMD_GO;
 }

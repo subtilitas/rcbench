@@ -81,7 +81,9 @@ def test_every_command_is_judged_before_it_is_carried_out():
                          say), verdict
     judge = _function("cmd_counts", "panel_arm.c")
     assert judge.index("cmd_first(pc, &f)") < judge.index("control_pump()") \
-        < judge.index("s_tq_tx.lost_notice") < judge.index("cmd_judge(&f)") \
+        < judge.index("after.now = cmd_counts_now();") \
+        < judge.index("s_tq_tx.lost_notice") \
+        < judge.index("cmd_judge(&f, &after)") \
         < judge.index("arming_refuse_ask(&s_arm,")
     assert "return v == CMD_GO;" in judge
     drain = _function("drain_commands", "panel_arm.c")
@@ -104,6 +106,42 @@ def test_an_on_is_judged_after_the_pump():
         body = _function(name, "panel_supply.c")
         assert body.index("control_pump()") < body.index("if (on_counts(pc)") \
             < body.index(on), name
+
+
+def test_what_drives_carries_the_errors_of_its_hold():
+    """Every stamped command names the count, and it stands over a start."""
+    flush = _function("flush_screen_commands", "panel_render.c")
+    asks = re.findall(r"panel_cmd_t pc = \{(.*?)\};", flush, flags=re.S)
+    assert len(asks) == 8
+    assert all(".errors = before.errors" in ask for ask in asks)
+    assert flush.index("send_cmd(&pc);") \
+        < flush.index("before.errors = atomic_load(&s_errors_found);")
+    assert "!servo_screen_start_under_way()" in flush
+    assert "panel_snode_route(&sv, loss_gen, consumed," in flush
+    counts = _function("cmd_counts_now", "panel_arm.c")
+    assert "c.errors = atomic_load(&s_errors_found);" in counts
+    assert "servo_link_apply(pc.servo, link_up, pc.stops + pc.errors);" \
+        in _function("drain_commands", "panel_arm.c")
+    assert "+ (uint32_t)atomic_load(&s_errors_found);" \
+        in _function("servo_ctx_stop_count", "main.c")
+
+
+def test_every_error_found_is_counted():
+    """Also one that finds every output off, before anything else."""
+    act = _function("error_act", "panel_supply.c")
+    assert act.index("if (found || n > 0u)") < act.index("s_errors_found") \
+        < act.index("supply_switch(false)")
+    assert "error_act(error_sites_stop(&b), site, true);" \
+        in _function("bench_error_stop", "panel_supply.c")
+
+
+def test_a_nodes_arm_is_held_to_the_stops_and_errors():
+    """SERVO's on a node port, TEST's and SERVO NODE's."""
+    assert "it.seq != panel_srv_stop_seq()" \
+        in _function("panel_snode_blec", "panel_snode.c")
+    for name in ("run_arm_poll", "safe_voids"):
+        assert "seq != (uint32_t)atomic_load(&s_stop_seq)" \
+            in _function(name, "panel_srv.c"), name
 
 
 def test_a_session_is_claimed_before_the_pairing_is_read():

@@ -773,11 +773,12 @@ static void servo_ctx_disarm(void *ctx, bool link_up)
     (void)disarm_here(link_up);
 }
 
-/** @brief The arming policy's stop count. */
+/** @brief The arming policy's stops and the errors found, in one count: an
+ *         ARM waits for neither (drain_commands() passes the same sum). */
 static uint32_t servo_ctx_stop_count(void *ctx)
 {
     (void)ctx;
-    return arming_stop_count(&s_arm);
+    return arming_stop_count(&s_arm) + (uint32_t)atomic_load(&s_errors_found);
 }
 
 /**
