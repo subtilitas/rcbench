@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Configurator and web flasher in German: a step that names a control of the panel uses the word
+  the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
+  come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
+- Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
+  `tools/check_web_texts.py` fails on a web text in one language only.
 - German: the servo node's boot splash names its role `SERVOMODUL`.
 - Developers: the words on the nodes' own screens are the entries of one table,
   `shared/text/include/node_text.def`. `tools/texts.py` finds, shows and checks them, and marks a

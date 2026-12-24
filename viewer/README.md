@@ -49,7 +49,9 @@ names, the units after a space, the time units, the column groups, the
 reader's ceilings (32 columns, 1,024 bytes a row, 28 bytes a name, 12 a
 unit), the gap rule, the kind texts, marker words and RUDDER AUTO's tab
 names of `ui_text.def`, and the 4 file colours of a comparison from the
-panel's themes (`ui_theme.c`). `--check` fails when the file differs; CI
+panel's themes (`ui_theme.c`). `src/gen/page_words.ts` and
+`src/gen/fig_words.ts` hold the words of the page and of TABLE that LOGS
+shows as well. `--check` fails when a file differs; CI
 runs it in `ci.yml` and `pages.yml`.
 
 The reader is held to the C reader figure for figure. The host test

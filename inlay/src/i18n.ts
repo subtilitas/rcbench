@@ -35,6 +35,7 @@ const S = {
   more: ['One more {name}', 'Ein {name} mehr'],
   count: ['Count of {name}', 'Anzahl {name}'],
   sizeLine: ['{w} x {l} x {h}mm', '{w} x {l} x {h}mm'],
+  source: ['Includes and source', 'Enthält und Quelle'],
   freeLine: ['size is set when arranging', 'Maß wird beim Anordnen gesetzt'],
   rect: ['Rectangle (charger, servo, cable)', 'Rechteck (Lader, Servo, Kabel)'],
   circle: ['Circle (round part)', 'Kreis (rundes Teil)'],
