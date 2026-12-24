@@ -489,7 +489,8 @@ bool esc_stick_panel_down(const touch_event_t *evt)
         }
         const int by = hit(pg.down[i], px, py)  ? -1
                      : hit(pg.up[i], px, py)    ?  1 : 0;
-        if (by != 0 && esc_stick_not_offered(&t->p->items[idx]) == NULL) {
+        if (by != 0 && esc_stick_not_offered(&t->p->items[idx])
+                              == ESC_STICK_WHY_NONE) {
             /* KEEP, then each value in the profile's order; clamped, not
              * wrapped, as every stepper here is.  Reset and exit are
              * actions, not settings, and are not offered. */

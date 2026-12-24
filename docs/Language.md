@@ -31,10 +31,6 @@ Current limitations:
   replaces or clears it.
 - An open keypad or choice list keeps its title in the original language
   until you close it.
-- The stick engine reports refusals in English. The screen uses the
-  English text to look up the translation and falls back to English if
-  there is no matching entry. `test_text` checks that every refusal from
-  the compiled-in profiles has a German entry.
 
 ## Numbers
 
@@ -436,7 +432,7 @@ pages, supply commands and board markings that share a word with a label.
 
 ## Adding a language
 
-A language is one more column in every entry of the table: 6,277 entries
+A language is one more column in every entry of the table: 6,278 entries
 with an ID and 141 options, 10 of them with an empty English.
 
 1. Add the column to every entry of `shared/text/include/ui_text.def`, and

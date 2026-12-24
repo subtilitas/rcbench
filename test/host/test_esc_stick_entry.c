@@ -581,10 +581,10 @@ TEST_CASE(a_car_mode_selects_at_full_and_stores_at_the_brake)
     two_items[0].values = two_values;
     two.items = two_items;
     two.item_count = 1;
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     esc_stick_change_t d[1] = { { 0u, 1u } };
     CHECK(!esc_stick_check(&two, d, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "moves after the value, two stages");
+    CHECK_EQ(why, ESC_STICK_WHY_AFTER_TWO);
 
     /* A move to where the stick already is -- the select position, or
      * the move before -- is no move, and refused. */
@@ -601,12 +601,12 @@ TEST_CASE(a_car_mode_selects_at_full_and_stores_at_the_brake)
     CHECK(esc_stick_check(&pix, p2, 1, &r.t, &why));
     pix_values[1].after[0] = ESC_THR_MAX;        /* the select position */
     CHECK(!esc_stick_check(&pix, p2, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "a move after the value makes no move");
+    CHECK_EQ(why, ESC_STICK_WHY_AFTER_NONE);
     pix_values[1].after[0] = ESC_THR_MIN;
     pix_values[1].after[1] = ESC_THR_MIN;        /* the same twice */
     pix_values[1].after_count = 2u;
     CHECK(!esc_stick_check(&pix, p2, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "a move after the value makes no move");
+    CHECK_EQ(why, ESC_STICK_WHY_AFTER_NONE);
     pix_values[1].after[1] = ESC_THR_MID;
     CHECK(esc_stick_check(&pix, p2, 1, &r.t, &why));
     /* Every value of record moves. */

@@ -8284,7 +8284,7 @@ UI_TEXT(SP_POWER_UP_AT, 0,
     "POWER-UP AT %s",
     "EINSCHALTEN BEI %s")
 
-/* ----------------------- the stick engine's refusals, by their English */
+/* ------------- the stick engine's refusals, one for each esc_stick_why_t */
 UI_TEXT(ESC_WHY_NO_PROFILE, 51,
     "no profile",
     "kein Profil")
@@ -8420,6 +8420,9 @@ UI_TEXT(ESC_WHY_AFTER_NONE, 146,
 UI_TEXT(ESC_WHY_AFTER_TWO, 146,
     "post-value movements with a two-stage menu",
     "Bewegungen nach dem Wert bei zweistufigem Menü")
+UI_TEXT(ESC_WHY_NO_SOURCE, 146,
+    "no beep source",
+    "keine Pieptonquelle")
 
 /* --------------------------------------------------------------- SERVO */
 UI_TEXT(SV_PG_OUTPUT, 0,
