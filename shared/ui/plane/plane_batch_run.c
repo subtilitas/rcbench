@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hinge.h"
 #include "settings.h"
 
 
@@ -217,12 +218,19 @@ static void move_goes_on(void)
 static void move_seen(void)
 {
     const servo_move_seen_t *m = &pb.asked.move;
-    static const float none[2];
     const plane_learned_t *l = pb_way_now();
+    plane_turn_t t = { 0 };
+    if (m->axes) {
+        hinge_line_t h = { 0 };
+        if (m->level) {
+            hinge_line(m->g[0], m->g[1], &h);
+        }
+        t = (plane_turn_t){ .raw_deg = { m->raw_deg[0], m->raw_deg[1] },
+                            .steep = m->steep, .line = h.known,
+                            .off_deg = h.off_deg, .up_deg = h.up_deg };
+    }
     uint8_t axis = 0u;
-    plane_move_t c = plane_move_axis(m->axes ? m->raw_deg : none,
-                                     m->axes ? m->steep : 0u,
-                                     l->known ? l->axis : PLANE_AXIS_NONE,
+    plane_move_t c = plane_move_axis(&t, l->known ? l->axis : PLANE_AXIS_NONE,
                                      &axis);
     if (c == PLANE_MOVE_OK) {
         c = plane_move_check(plane_ctl_plane(), pb.b.key, axis,

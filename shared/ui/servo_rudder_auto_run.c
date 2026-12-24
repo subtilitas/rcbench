@@ -227,9 +227,8 @@ static void ra_step(void)
             .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)    ? s.imu_settle_ms
                            : (enc_src() == SERVO_ANGLE_NODE) ? s.nod_settle_ms
                                                              : 0u,
-            .axes        = enc_src() == SERVO_ANGLE_NODE && s.nod_now.valid,
-            .raw_deg     = { s.nod_now.deg[0], s.nod_now.deg[1] },
-            .steep       = s.nod_now.steep,
+            .node        = enc_src() == SERVO_ANGLE_NODE
+                               ? s.nod_now : (servo_node_axes_t){ 0 },
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);

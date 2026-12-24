@@ -514,9 +514,9 @@ static inline void tick(void)
         in.enc_valid = g.enc;
         in.enc_deg = (g.servo.position_us - (float)CENTER) * 0.09f;
         in.still_ms = g.restless ? 0u : 1000u;
-        in.axes = g.axes;
-        in.raw_deg[0] = in.enc_deg;
-        in.raw_deg[1] = 0.5f * in.enc_deg;
+        in.node.valid = g.axes;
+        in.node.deg[0] = in.enc_deg;
+        in.node.deg[1] = 0.5f * in.enc_deg;
         servo_limrun_step(&g.run, g.now, &in, &d);
         take(&d);
         if (servo_limrun_running(&g.run)) {

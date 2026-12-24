@@ -702,26 +702,28 @@ static bool moved(float deg)
     return deg >= PLANE_MOVE_MIN_DEG || deg <= -PLANE_MOVE_MIN_DEG;
 }
 
-plane_move_t plane_move_axis(const float raw_deg[2], uint8_t steep,
-                             uint8_t stored, uint8_t *axis)
+plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t stored,
+                             uint8_t *axis)
 {
     const uint8_t counts = (stored <= 1u) ? (uint8_t)(1u << stored) : 3u;
-    if ((steep & counts) != 0u) {
+    if ((t->steep & counts) != 0u) {
         return PLANE_MOVE_STEEP;
     }
-    float deg[2];
-    for (unsigned k = 0u; k < 2u; ++k) {
-        const bool have = (steep & (1u << k)) == 0u && moved(raw_deg[k]);
-        deg[k] = have ? fabsf(raw_deg[k]) : 0.0f;
-    }
-    const uint8_t most = (deg[1] > deg[0]) ? 1u : 0u;
-    if (!(deg[most] > 0.0f)) {
+    if (!t->line || !(moved(t->raw_deg[0]) || moved(t->raw_deg[1]))) {
         return PLANE_MOVE_SMALL;
     }
-    if (deg[1u - most] >= PLANE_MOVE_ASKEW * deg[most]) {
+    if (t->up_deg > PLANE_STEEP_DEG) {
+        return PLANE_MOVE_STEEP;
+    }
+    const float off = fabsf(t->off_deg);
+    const uint8_t near = (off > 45.0f) ? 1u : 0u;
+    if ((near == 1u ? 90.0f - off : off) >= PLANE_ASKEW_DEG) {
         return PLANE_MOVE_ASKEW_NODE;
     }
-    *axis = most;
+    if (!moved(t->raw_deg[near])) {
+        return PLANE_MOVE_SMALL;
+    }
+    *axis = near;
     return PLANE_MOVE_OK;
 }
 

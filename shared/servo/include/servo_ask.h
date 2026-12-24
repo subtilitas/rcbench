@@ -124,6 +124,9 @@ typedef struct {
     bool     axes;      /**< raw_deg holds the angle node's axes          */
     float    raw_deg[2]; /**< the change about X and Y before NODE SIGN, ° */
     uint8_t  steep;     /**< SERVO_NODE_STEEP_ bits: no angle about it     */
+    bool     level;     /**< g holds gravity before and after             */
+    float    g[2][3];   /**< gravity in the node's frame, for the hinge line
+                             it turned about (hinge_line()), g             */
 } servo_move_seen_t;
 
 /** @brief The asks' state in a run. */
@@ -132,9 +135,7 @@ typedef struct {
     uint32_t          from_ms;  /**< since when, ms                       */
     bool              out;      /**< the first move is on its way out     */
     float             deg0;     /**< the angle at PULSE CENTER, °         */
-    bool              raw0_ok;  /**< raw0 holds the axes there            */
-    float             raw0[2];  /**< the axes there, °                    */
-    uint8_t           steep0;   /**< SERVO_NODE_STEEP_ bits there          */
+    servo_node_axes_t at0;      /**< the angle node's axes there          */
     servo_move_seen_t seen;     /**< the move                             */
     uint8_t           diff;     /**< SERVO_DIFF_ bits                     */
     servo_ident_t     is;       /**< the servo as first read              */
@@ -155,12 +156,10 @@ uint16_t servo_ask_move_us(uint16_t center_us, uint16_t max_us);
  * @brief The angle at PULSE CENTER, before the move.
  * @param a    The state.
  * @param deg  The run's angle, °.
- * @param axes @p raw holds the angle node's axes.
- * @param raw  The angle about X and Y, °; read only with @p axes.
- * @param steep SERVO_NODE_STEEP_ bits.
+ * @param node The angle node's axes, not valid for another source.
  */
-void servo_ask_center(servo_ask_t *a, float deg, bool axes,
-                      const float raw[2], uint8_t steep);
+void servo_ask_center(servo_ask_t *a, float deg,
+                      const servo_node_axes_t *node);
 
 /**
  * @brief The angle after the move: the change, and the ask waits from here.
@@ -168,14 +167,12 @@ void servo_ask_center(servo_ask_t *a, float deg, bool axes,
  * @param from_us PULSE CENTER, us.
  * @param to_us   The pulse it went to, us.
  * @param deg     The run's angle, °.
- * @param axes    @p raw holds the angle node's axes.
- * @param raw     The angle about X and Y, °; read only with @p axes.
- * @param steep   SERVO_NODE_STEEP_ bits.
+ * @param node    The angle node's axes, as before.
  * @param now_ms  Time, ms.
  */
 void servo_ask_moved(servo_ask_t *a, uint16_t from_us, uint16_t to_us,
-                     float deg, bool axes, const float raw[2],
-                     uint8_t steep, uint32_t now_ms);
+                     float deg, const servo_node_axes_t *node,
+                     uint32_t now_ms);
 
 /**
  * @brief The run reads the angle node's other axis from here on: the ask's

@@ -10,6 +10,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "hinge.h"
+
 _Static_assert(RCNODE_INFO_LEN <= BLEU_PARAM_MAX, "INFO is kept whole");
 _Static_assert(RCNODE_STATUS_LEN <= BLEU_EVT_DATA,
                "a STATUS comes in one event");
@@ -606,9 +608,10 @@ void ang_node_axes(const ang_reading_t *r, servo_node_axes_t *out)
     }
     out->valid = true;
     for (unsigned k = 0u; k < 2u; ++k) {
-        out->deg[k] = r->r.angle[k];
+        out->deg[k] = imu_deg(&r->r, (imu_axis_t)k, false);
         out->still_ms[k] = imu_still_ms(&r->r, (imu_axis_t)k);
     }
+    out->level = hinge_gravity(r->r.angle[0], r->r.angle[1], out->g);
     out->steep = (uint8_t)(((r->flags & RCNODE_ANF_STEEP_X) != 0u
                                 ? SERVO_NODE_STEEP_X : 0u)
                            | ((r->flags & RCNODE_ANF_STEEP_Y) != 0u

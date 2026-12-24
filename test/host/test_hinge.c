@@ -20,6 +20,7 @@
 
 #include "acc_cal.h"
 #include "hinge.h"
+#include "hinge_sim.h"
 #include "qmi8658.h"
 
 #define PI 3.14159265358979323846
@@ -414,6 +415,69 @@ TEST_CASE(fifo_bytes_through_calibration_give_the_deflection)
     CHECK(!h.steep_y);
 }
 
+/* Gravity's direction out of the two angles, every stand but near vertical,
+ * upside down too. */
+TEST_CASE(gravity_comes_back_out_of_the_two_angles)
+{
+    for (int a = -170; a <= 180; a += 7) {
+        for (int b = -80; b <= 80; b += 5) {
+            const float r = 0.01745329252f;
+            const float g[3] = { sinf((float)b * r),
+                                 cosf((float)b * r) * sinf((float)a * r),
+                                 cosf((float)b * r) * cosf((float)a * r) };
+            hinge_t h;
+            hinge_from_g(g, &h);
+            float o[3] = { 9.0f, 9.0f, 9.0f };
+            if (hinge_gravity(h.ang_x, h.ang_y, o)) {
+                for (int i = 0; i < 3; ++i) {
+                    CHECK_NEAR(o[i], g[i], 0.0005f);
+                }
+            } else {
+                CHECK(fabsf(g[2]) < 0.0501f);
+                CHECK_NEAR(o[0], 9.0f, 0.0f);
+            }
+        }
+    }
+}
+
+/* The hinge a turn was about: its way off the X axis and over level, for a
+ * wing, a V tail and a fin; a turn too small shows none. */
+TEST_CASE(a_turn_shows_its_hinge)
+{
+    for (int up = 0; up <= 80; up += 10) {
+        for (int off = -85; off <= 90; off += 5) {
+            for (int chord = -40; chord <= 40; chord += 20) {
+                float a[2], b[2], g[3], k[3];
+                hinge_line_t h;
+                (void)hinge_sim((float)up, (float)chord, (float)off, a);
+                (void)hinge_sim((float)up, (float)chord + 10.0f, (float)off,
+                                b);
+                if (!hinge_gravity(a[0], a[1], g)
+                    || !hinge_gravity(b[0], b[1], k)) {
+                    CHECK(up == 80);
+                    continue;
+                }
+                hinge_line(g, k, &h);
+                CHECK(h.known);
+                /* The node's X axis is off by off, so the hinge by -off. */
+                float d = h.off_deg + (float)off;
+                d = d > 90.0f ? d - 180.0f : d < -90.0f ? d + 180.0f : d;
+                CHECK_NEAR(d, 0.0f, 0.1f);
+                CHECK_NEAR(h.up_deg, (float)up, 0.1f);
+            }
+        }
+    }
+    hinge_line_t h;
+    const float g[3] = { 0.0f, 0.0f, 1.0f };
+    const float little[3] = { 0.0f, 0.0104f, 1.0f };
+    const float enough[3] = { 0.0f, 0.0106f, 1.0f };
+    hinge_line(g, little, &h);
+    CHECK(!h.known);
+    hinge_line(g, enough, &h);
+    CHECK(h.known);
+    CHECK_NEAR(h.off_deg, 0.0f, 0.1f);
+}
+
 int main(void)
 {
     RUN(the_board_model_climbs_and_turns_the_way_it_says);
@@ -424,5 +488,7 @@ int main(void)
     RUN(angles_wrap_at_plus_minus_180_and_quantise_to_0_01_degrees);
     RUN(a_frame_is_the_mean_of_its_window_then_the_angles);
     RUN(fifo_bytes_through_calibration_give_the_deflection);
+    RUN(gravity_comes_back_out_of_the_two_angles);
+    RUN(a_turn_shows_its_hinge);
     return test_summary("hinge");
 }

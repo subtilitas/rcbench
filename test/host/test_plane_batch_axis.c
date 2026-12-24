@@ -32,17 +32,27 @@ static bp_servo_t *to_ready(uint8_t axis, float up, float chord, float turned)
     return s;
 }
 
+/* Where the surface itself stood last at rest on either side, °: the ends of
+ * the check at a run's end. */
+static float g_end[2];
+
 /* The hold and the run to its end; true when a person was asked. */
 static bool run_it(void)
 {
     bp_go();
     bool asked = false;
+    float was = 0.0f;
     for (int i = 0; i < 12000 && pb_driven(); ++i) {
         bp_ms(50u);
         if (pb.ask && pb.asked.kind == SERVO_ASK_MOVE) {
             asked = true;
             bp_tap(PLANE_C_WAY, (int)PLANE_THROW_UP);
         }
+        const float at = (ra.sv.position_us - 1500.0f) * DEG_PER_US;
+        if (fabsf(at - was) < 0.001f && fabsf(at) > 10.0f) {
+            g_end[at > 0.0f ? 1 : 0] = at;
+        }
+        was = at;
     }
     CHECK(!pb_driven());
     bp_ms(300u);
@@ -89,6 +99,8 @@ TEST_CASE(the_first_run_finds_the_axis)
             CHECK(r->throws);
             CHECK_NEAR(r->throw_ddeg[0] / 10.0, -18.0, 0.6);
             CHECK_NEAR(r->throw_ddeg[1] / 10.0, 20.0, 0.6);
+            CHECK_NEAR(g_end[0], -18.0, 0.7);
+            CHECK_NEAR(g_end[1], 20.0, 0.7);
             /* What SETUP holds is as it was. */
             pb_drop_cfg();
             bp_ms(300u);
@@ -100,6 +112,19 @@ TEST_CASE(the_first_run_finds_the_axis)
             servo_screen_set_node_axis(0u, false);
         }
     }
+}
+
+/* A heavy surface that comes up to its center in 4s, the node on the axis the
+ * run does not read yet: the zero is where it came to rest. */
+TEST_CASE(the_zero_waits_for_the_axis_that_moves)
+{
+    (void)to_ready(1u, 0.0f, 0.0f, 0.0f);
+    bp.sag_deg = -8.0f;
+    CHECK(run_it());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+    CHECK_NEAR(g_end[0], -18.0, 0.7);
+    CHECK_NEAR(g_end[1], 20.0, 0.7);
+    bp_down();
 }
 
 /* The other axis once a run, and never without the first move's question; a
@@ -247,6 +272,20 @@ TEST_CASE(a_hinge_that_turns_too_steep_is_named)
     }
 }
 
+/* The other axis turns too steep within the first move: which one the hinge lies
+ * along is not sure any more, and nothing is written. */
+TEST_CASE(an_axis_that_turns_too_steep_ends_the_first_move)
+{
+    (void)to_ready(0u, 0.0f, 58.0f, 0.0f);
+    const unsigned writes = g_rig.sim.n_writes;
+    CHECK(!run_it());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_MOVE);
+    CHECK_EQ(pb_row_now()->code, PLANE_WHY_HINGE_STEEP);
+    CHECK_EQ(g_rig.sim.n_writes, writes);
+    bp_all_off("steep in the first move");
+    bp_down();
+}
+
 /* A node that is silent stays one, and so does a node that is off. */
 TEST_CASE(a_silent_node_is_not_a_steep_hinge)
 {
@@ -265,11 +304,13 @@ TEST_CASE(a_silent_node_is_not_a_steep_hinge)
 int main(void)
 {
     RUN(the_first_run_finds_the_axis);
+    RUN(the_zero_waits_for_the_axis_that_moves);
     RUN(the_axis_changes_once_a_run);
     RUN(a_node_clipped_on_anew_is_found_anew);
     RUN(a_node_askew_ends_before_a_write);
     RUN(a_hinge_too_steep_keeps_the_hold_back);
     RUN(a_hinge_that_turns_too_steep_is_named);
+    RUN(an_axis_that_turns_too_steep_ends_the_first_move);
     RUN(a_silent_node_is_not_a_steep_hinge);
     return test_summary("plane_batch_axis");
 }

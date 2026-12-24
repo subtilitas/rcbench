@@ -265,14 +265,16 @@ den Winkel über die Schwerkraft:
 | Was die Karte sagt | Wann | Was zu tun ist |
 | --- | --- | --- |
 | `Das Scharnier ist zu steil` (907) | die Schwerkraft auf einer Achse des Moduls ist unter 0.50g, die Scharnierlinie mehr als 60° schräg. Die Zeile WINKEL zeigt ZU STEIL in Rot; ein Lauf endet | das Modell so legen, dass die Scharnierlinie waagerecht liegt |
-| `Das Winkelmodul sitzt schief` (908) | der Winkel änderte sich um beide Achsen, die kleinere Änderung mindestens halb so groß wie die größere und mindestens 1.0° | das Modul drehen, bis eine Kante entlang der Scharnierlinie liegt |
-| `Winkelmodul bewegte sich nicht` (901) | unter 1.0° um beide Achsen | das Modul ist lose oder auf einem anderen Ruder, oder Servo oder Anlenkung bewegen sich nicht |
+| `Das Winkelmodul sitzt schief` (908) | die Scharnierlinie liegt 27° oder mehr neben jeder Kante des Moduls, gemessen an der ersten Bewegung, egal wie das Modell steht | das Modul drehen, bis eine Kante entlang der Scharnierlinie liegt |
+| `Winkelmodul bewegte sich nicht` (901) | unter 1.0° um beide Achsen; mit der Scharnierlinie 60° schräg unter 1.2° | das Modul ist lose oder auf einem anderen Ruder, oder Servo oder Anlenkung bewegen sich nicht |
 
 Ein Modul, das weniger als 27° neben der Scharnierlinie sitzt, läuft und liest den
 Ausschlag zu klein: 20° als 19.9° bei 5° daneben und als 18.3° bei 25° daneben,
-gerechnet für ein waagerechtes Scharnier. Bei einer ersten Bewegung unter 2.0° fällt
-nur ein Modul nahe 45° auf. Das Rauschen einer Änderung von 0.10° rms, gerechnet,
-erreicht die 1.0° nicht.
+gerechnet für ein waagerechtes Scharnier. Am V-Leitwerk mit der Scharnierlinie auf 45°
+sind es 19.5° bis 20.1° bei 5° daneben und 15.0° bis 16.1° bei 25° daneben. Das Rauschen des Winkels
+dreht die Linie, die eine erste Bewegung zeigt, beim Fünffachen seines Effektivwerts um
+höchstens 22°, gerechnet für die kleinste Bewegung, die zählt. So gilt ein gerades
+Modul nicht als schief.
 
 ### Mehr Servos als Ports
 

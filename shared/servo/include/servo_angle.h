@@ -37,7 +37,11 @@ typedef enum {
 /** @brief The angle node's two axes at one reading. */
 typedef struct {
     bool     valid;       /**< the reading is one to use                  */
-    float    deg[2];      /**< the angle about X and Y before NODE SIGN, ° */
+    float    deg[2];      /**< the angle about X and Y from the node's zero,
+                               before NODE SIGN, ° */
+    bool     level;       /**< g holds gravity; false near vertical       */
+    float    g[3];        /**< gravity's direction in the node's frame, its
+                               ZERO left out (hinge_gravity()), g          */
     uint16_t still_ms[2]; /**< each still this long (imu_still_ms()), ms  */
     uint8_t  steep;       /**< SERVO_NODE_STEEP_ bits: gravity on that axis
                                is under 0.50g, its angle is none           */

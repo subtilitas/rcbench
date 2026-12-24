@@ -154,6 +154,8 @@ SOURCES = [
     # included.
     "shared/fwupdate/fw_version.c",
     "shared/bench/imu.c",
+    "shared/bench/hinge.c",
+    "shared/bench/acc_cal.c",
     "protocols/witmotion/witmotion.c",
     "protocols/bleuart/bleuart.c",
     # The roles a node image runs, which NODE ROLE lists.

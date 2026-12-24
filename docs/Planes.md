@@ -251,13 +251,15 @@ angle by gravity:
 | What the card says | When | What to do |
 | --- | --- | --- |
 | `The hinge is too steep` (907) | gravity on an axis of the node is under 0.50g, a hinge line more than 60° from level. The row ANGLE shows TOO STEEP in red; a run ends | lay the plane so that the hinge line is level |
-| `The angle node sits askew` (908) | the angle changed about both axes, the smaller change at least half of the larger one and at least 1.0° | turn the node until one edge lies along the hinge line |
-| `The angle node did not move` (901) | under 1.0° about both axes | the node loose or on another surface, or a servo or a linkage that does not move |
+| `The angle node sits askew` (908) | the hinge line is 27° or more off every edge of the node, measured by the first move for any stand of the plane | turn the node until one edge lies along the hinge line |
+| `The angle node did not move` (901) | under 1.0° about both axes; with the hinge line 60° from level under 1.2° | the node loose or on another surface, or a servo or a linkage that does not move |
 
 A node less than 27° off the hinge line runs, and reads a throw short: 20° as
-19.9° at 5° off and as 18.3° at 25° off, calculated for a level hinge. With a first
-move under 2.0° only a node near 45° off is noticed. The angle's noise of 0.10° rms
-in a change, calculated, does not reach the 1.0°.
+19.9° at 5° off and as 18.3° at 25° off, calculated for a level hinge. On a V tail with
+its hinge line at 45° it is 19.5° to 20.1° at 5° off and 15.0° to 16.1° at 25° off. The noise
+of the angle turns the line that a first move shows by at most 22° at 5 times its rms
+value, calculated for the smallest move that counts, so a straight node is not taken
+for one askew.
 
 ### More servos than ports
 

@@ -401,10 +401,8 @@ typedef struct {
                                    IMU, the still time of the axis read */
     uint32_t settle_ms;       /**< the angle source's filter may take this
                                    much longer to settle, ms; 0 none */
-    bool  axes;               /**< raw_deg holds the angle node's axes */
-    float raw_deg[2];         /**< its angle about X and Y before NODE
-                                   SIGN, ° */
-    uint8_t steep;            /**< SERVO_NODE_STEEP_ bits */
+    servo_node_axes_t node;   /**< the angle node's axes; not valid for
+                                   another source */
 } servo_rauto_in_t;
 
 /** @brief What the run wants done. */

@@ -17,6 +17,7 @@
  */
 #pragma once
 
+#include "hinge.h"
 #include "kst_sim.h"
 #include "kst_fake_card.h"
 
@@ -308,9 +309,10 @@ static inline void run_angle(void)
     /* The node lies on its X axis, NODE SIGN not taken yet. */
     const float axes[2] = { run.turned ? 0.25f * deg : -deg,
                             run.turned ? -deg : 0.25f * deg };
-    const servo_node_axes_t both = { .valid = true,
+    servo_node_axes_t both = { .valid = true,
                                     .deg = { axes[0], axes[1] },
                                     .still_ms = { 60000u, 60000u } };
+    both.level = hinge_gravity(axes[0], axes[1], both.g);
     servo_screen_set_node_axes(&both);
     const bool y = settings_get_int(SET_NOD_AXIS) == 1;
     const float read = settings_get_int(SET_NOD_SIGN) == 1 ? -axes[y]

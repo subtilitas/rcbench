@@ -478,9 +478,9 @@ static inline servo_rauto_in_t rig_in(void)
     in.angle_deg = g.angle;
     in.still_ms = still_ms();
     in.settle_ms = g.settle_ms;
-    in.axes = g.axes;
-    in.raw_deg[0] = -g.angle;
-    in.raw_deg[1] = 0.1f * g.angle;
+    in.node.valid = g.axes;
+    in.node.deg[0] = -g.angle;
+    in.node.deg[1] = 0.1f * g.angle;
     return in;
 }
 

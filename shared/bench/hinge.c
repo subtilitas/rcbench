@@ -108,3 +108,43 @@ bool hinge_frame(const float (*s)[3], size_t n, const acc_cal_t *cal,
     hinge_from_g(m, out);
     return true;
 }
+
+bool hinge_gravity(float ang_x, float ang_y, float g[3])
+{
+    const float r = 3.14159265f / 180.0f;
+    const float sx = sinf(ang_x * r), cx = cosf(ang_x * r);
+    const float sy = sinf(ang_y * r), cy = cosf(ang_y * r);
+    /* gy / gz = tan X and -gx / gz = tan Y, times cos X cos Y; gz has the
+     * sign both cosines have. */
+    float v[3] = { -sy * cx, sx * cy, cx * cy };
+    const float n = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (!(n > 0.0f) || !(fabsf(v[2]) >= 0.05f * n)) {
+        return false;
+    }
+    const float k = (cy < 0.0f) ? -1.0f / n : 1.0f / n;
+    for (int i = 0; i < 3; ++i) {
+        g[i] = v[i] * k;
+    }
+    return true;
+}
+
+void hinge_line(const float from[3], const float to[3], hinge_line_t *out)
+{
+    const float dx = to[0] - from[0], dy = to[1] - from[1];
+    const float n = sqrtf(dx * dx + dy * dy);
+    *out = (hinge_line_t){ 0 };
+    if (!(n >= HINGE_LINE_MIN_G)) {
+        return;
+    }
+    float ux = -dy / n, uy = dx / n;
+    if (ux < 0.0f) {
+        ux = -ux;
+        uy = -uy;
+    }
+    const float along = fabsf(ux * (from[0] + to[0]) + uy * (from[1] + to[1]))
+                        / 2.0f;
+    const float r = 180.0f / 3.14159265f;
+    out->known = true;
+    out->off_deg = atan2f(uy, ux) * r;
+    out->up_deg = asinf(along < 1.0f ? along : 1.0f) * r;
+}

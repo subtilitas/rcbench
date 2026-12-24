@@ -423,9 +423,8 @@ typedef struct {
     float enc_deg;        /**< that angle from ENC CENTER                 */
     uint16_t still_ms;    /**< the angle still this long, ms: for the first
                                move alone                                 */
-    bool  axes;           /**< raw_deg holds the angle node's axes        */
-    float raw_deg[2];     /**< its angle about X and Y before NODE SIGN, ° */
-    uint8_t steep;        /**< SERVO_NODE_STEEP_ bits                      */
+    servo_node_axes_t node; /**< the angle node's axes; not valid for another
+                                 source                                  */
 } servo_limrun_in_t;
 
 /** @brief What the run wants done. */

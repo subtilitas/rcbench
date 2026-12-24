@@ -16,6 +16,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "hinge.h"
 #include "greatest.h"
 
 #include "ang_rig.h"
@@ -141,6 +142,20 @@ TEST_CASE(zero_is_the_frames_angles_and_its_generation_counts)
     agr_frame(&g, 1000, -2000, 0u);
     const uint32_t gen0 = reading().zero_gen;
     CHECK(ang_node_zero(&g.c, g.now));
+    /* A run's first move counts from the zero, as its angle does; gravity is
+     * the one measured. */
+    const ang_reading_t z = reading();
+    servo_node_axes_t za;
+    ang_node_axes(&z, &za);
+    CHECK(za.valid && za.level);
+    for (int k = 0; k < 2; ++k) {
+        servo_angle_in_t zi;
+        CHECK(ang_handout_angle(&z, (imu_axis_t)k, false, &zi));
+        CHECK(near(za.deg[k], 0.0f) && near(zi.deg, 0.0f));
+    }
+    float zg[3];
+    CHECK(hinge_gravity(z.r.angle[0], z.r.angle[1], zg));
+    CHECK(near(za.g[1], zg[1]) && fabsf(zg[1]) > 0.02f);
     CHECK_EQ(reading().zero_gen, gen0 + 1u);
     for (int i = 0; i < 20; ++i) {
         agr_run(&g, 20u);
@@ -228,6 +243,7 @@ TEST_CASE(a_steep_hinge_on_the_axis_read_is_no_reading)
     ang_node_axes(&r, &a);
     CHECK(a.valid);
     CHECK(near(a.deg[0], 12.34f) && near(a.deg[1], -5.67f));
+    CHECK(a.level && a.g[2] > 0.9f);
     CHECK_EQ(a.steep, SERVO_NODE_STEEP_Y);
     CHECK_EQ(a.still_ms[1], imu_still_ms(&r.r, IMU_AXIS_Y));
     ang_node_axes(&x, &a);
