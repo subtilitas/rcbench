@@ -49,9 +49,10 @@ __attribute__((noinline)) void panel_band_supply_step(void)
                                   + (uint32_t)atomic_load(&s_errors_found),
                               now, &in);
     } else {
-        /* The model answers at every step. */
+        /* The model answers at every step.  With an IOmcu on the link and
+         * no PD mini set up its output is no output of the bench. */
         memset(&in, 0, sizeof(in));
-        in.fitted = true;
+        in.fitted = !s_link_is_up;
         in.fresh  = true;
         in.on     = s_supply.output;
         in.has_mv = true;

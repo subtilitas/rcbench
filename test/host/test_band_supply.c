@@ -469,6 +469,57 @@ TEST_CASE(the_chip_wears_the_warning_and_the_band_key_moves_with_it)
     CHECK(lost.h > known.h);
 }
 
+/** @brief The lines of the supply chip's box; 0 with no box. */
+static int box_lines(const ui_bench_status_t *st)
+{
+    gfx_rect_t r;
+
+    if (!ui_band_help_rect(st, UI_BAND_CHIP_SUPPLY, &r)) {
+        return 0;
+    }
+    /* 30px over the first line, 10 under the last; a line 21, 4 between
+     * two, so each output's text that wraps shows as 21 alone. */
+    return (r.h - 40 + 4) % 25 == 0 ? (r.h - 40 + 4) / 25 : -1;
+}
+
+TEST_CASE(the_box_has_one_line_an_output)
+{
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_bench_status_t st;
+        memset(&st, 0, sizeof(st));
+        st.link_up = true;
+        ui_text_set_language(lang ? UI_LANG_DE : UI_LANG_EN);
+        CHECK_EQ(box_lines(&st), 0);
+        for (int held = 0; held < 2; ++held) {
+            st.prog_port = held ? 2u : 0u;
+            st.supply[0] = on_at(20000u, false);
+            st.supply[1].state = st.supply[2].state = BAND_SUPPLY_OFF;
+            CHECK_EQ(box_lines(&st), 1);
+            st.supply[1] = on_at(5000u, true);
+            CHECK_EQ(box_lines(&st), 2);
+            st.supply[2] = on_at(20000u, false);
+            CHECK_EQ(box_lines(&st), 3);
+            /* Not known: one line more, 4 at most. */
+            st.supply[0] = (band_supply_t){ .state = BAND_SUPPLY_UNKNOWN };
+            CHECK_EQ(box_lines(&st), 4);
+        }
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
+TEST_CASE(the_last_letter_stands_off_the_round_end)
+{
+    ui_bench_status_t st;
+    gfx_rect_t r;
+
+    memset(&st, 0, sizeof(st));
+    st.link_up = true;
+    st.supply[0] = on_at(7400u, false);
+    CHECK(ui_band_chip_rect(&st, UI_BAND_CHIP_SUPPLY, &r));
+    /* 22px, 7 cells of 10, 8px. */
+    CHECK_EQ(r.w, 22 + 70 + 8);
+}
+
 int main(void)
 {
     settings_init();
@@ -486,5 +537,7 @@ int main(void)
     RUN(every_row_keeps_the_state_the_link_and_the_supply);
     RUN(the_run_clock_gives_way_first);
     RUN(the_chip_wears_the_warning_and_the_band_key_moves_with_it);
+    RUN(the_box_has_one_line_an_output);
+    RUN(the_last_letter_stands_off_the_round_end);
     return test_summary("band_supply");
 }

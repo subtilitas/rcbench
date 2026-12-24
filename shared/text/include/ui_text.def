@@ -255,12 +255,24 @@ UI_TEXT(BH_RXPWM, 200,
 UI_TEXT(BH_RXPWM_OFF, 150,
     "RECEIVER switches it off. STOP, a lost link and a receiver line that stops switch it off too.",
     "RECEIVER schaltet es aus. STOP, ein verlorener Link und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
-UI_TEXT(BH_SUPPLY, 0,
-    "A supply output is on, with its measured voltage: SUPPLY's output, the programming ports' 5V, or the servo node's rail. Two that are on are joined with +. The 5V is the converter's fixed voltage, not a reading. During a programmer's power cycle the chip stays.",
-    "Ein Versorgungsausgang ist ein, mit seiner gemessenen Spannung: der Ausgang von SUPPLY, die 5V der Programmierports oder die Schiene des Servomoduls. Zwei eingeschaltete sind mit + verbunden. Die 5V sind die feste Spannung des Wandlers, kein Messwert. Beim Aus- und Einschalten durch eine Programmierung bleibt die Anzeige stehen.")
-UI_TEXT(BH_SUPPLY_LOST, 0,
-    "The question mark: an output does not answer. It may be on. Disconnect the load before you touch it.",
-    "Das Fragezeichen: ein Ausgang antwortet nicht. Er kann ein sein. Trenne die Last, bevor du sie berührst.")
+/* One line of the box each, 60 cells: an output that is on, its voltage, the
+ * button that switches it off, by the button's own text, and its screen's
+ * title. */
+UI_TEXT(BH_SUPPLY_MAIN, 60,
+    "SUPPLY output: %s. Off: %s on %s.",
+    "Ausgang SUPPLY: %s. Aus: %s auf %s.")
+UI_TEXT(BH_SUPPLY_PROG5V, 60,
+    "PROG ports: %s, not measured. Off: %s on %s.",
+    "PROG-Ports: %s, ungemessen. Aus: %s auf %s.")
+UI_TEXT(BH_SUPPLY_PROG5V_HELD, 60,
+    "PROG ports: %s, not measured. Off: %s in its session.",
+    "PROG-Ports: %s, ungemessen. Aus: %s in der Sitzung.")
+UI_TEXT(BH_SUPPLY_NODE, 60,
+    "Servo node rail: %s. Off: %s on %s.",
+    "Schiene Modul: %s. Aus: %s auf %s.")
+UI_TEXT(BH_SUPPLY_LOST, 60,
+    "?: an output does not answer. It may be on.",
+    "?: Ein Ausgang antwortet nicht. Er kann ein sein.")
 UI_TEXT(BH_CLOCK, 0,
     "Shows the run time since switching to ARMED. At SAFE, the clock stops and keeps the last run time until the next ARM. It shows minutes and seconds, adding hours from 60min.",
     "Zeigt die Laufzeit seit dem Wechsel zu ARMED. Bei SAFE stoppt die Uhr und zeigt die letzte Laufzeit bis zum nächsten ARM. Anzeige in Minuten und Sekunden, ab 60min auch in Stunden.")

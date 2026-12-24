@@ -115,7 +115,7 @@ typedef enum {
     BAND_SUPPLY_FULL = 0, /**< every voltage and the word: `7.4V+5V ON` */
     BAND_SUPPLY_SHORT,    /**< without the word: `7.4V+5V` */
     BAND_SUPPLY_LEAST,    /**< the highest voltage, `+` for more: `7.4V+` */
-    BAND_SUPPLY_FORMS
+    BAND_SUPPLY_FORMS     /**< how many forms there are */
 } band_supply_form_t;
 
 /**
@@ -131,6 +131,15 @@ bool band_supply_shown(const band_supply_t *s);
  * @return true while one is not known
  */
 bool band_supply_unknown(const band_supply_t *s);
+
+/**
+ * @brief One output's voltage: `7.4V`, `5V` for a nominal one, `--V` with
+ *        none.
+ * @param s   the output
+ * @param buf receives the text
+ * @param n   its size, bytes: 12 holds every voltage
+ */
+void band_supply_volts(const band_supply_t *s, char *buf, size_t n);
 
 /**
  * @brief The chip's text: the voltages, `--V` for one with none, joined with

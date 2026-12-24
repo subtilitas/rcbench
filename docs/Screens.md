@@ -188,6 +188,41 @@ that RECEIVER, STOP, a lost link and a receiver line that stops switch the
 pass-through off. The chip is dropped where it would not fit right of x 272.
 WAIT, FAILSAFE, SILENT and OFF show no chip.
 
+### Supply chip
+
+![The supply chip and its box](img/band-supply.png)
+
+While a supply output is on, every screen's band shows it in amber, left of
+the arm chip: `7.4V ON`. It follows what the IOmcu reports, not what the
+panel asked.
+
+| Chip | Meaning |
+| --- | --- |
+| `7.4V ON` | an output is on; the voltage is measured, in steps of 0.1V |
+| `7.4V+5V ON` | two are on. The `5V` of the programming ports is the converter's fixed voltage, not a reading |
+| `--V ON` | on, without a voltage reading: the readings stopped, or the servo node's board does not measure its rail |
+| `--V ?` | an output does not answer; it may be on |
+
+- The outputs are the PD mini's, the programming ports' 5V of the rbmod
+  carrier and the servo node's rail. The output of SUPPLY's model shows in
+  SIM alone.
+- A read older than its limit reads `?`, never off: 1500ms for the PD mini
+  and the ports' 5V, and a servo node without a frame. After a lost link the
+  `?` stays until a read shows the output off.
+- During a programmer's power cycle the chip stays, for 13s at most. After a
+  STOP, an error or an OFF it goes with the first read that shows the output
+  off.
+- The voltage changes once the reading is 70mV or more from the one shown.
+- Its box has a line for each output: what is on, its voltage and the button
+  that switches it off, OUTPUT OFF or PROG 5V OFF on SUPPLY and RAIL OFF on
+  SERVO NODE. While a programming session holds the ports' 5V, its LEAVE
+  does.
+- Where the row has no room right of x 272, the run clock gives way first.
+  The servo chip is shortened next, then RX>PWM, the servo chip and BENCH or
+  SIM go. Last the chip drops its word ON and then every voltage but the
+  highest: `20.0V+`. STOP, the arm chip, FAULT or HWSTOP, LINK and the
+  highest voltage always stand.
+
 ### Servo chip
 
 ![A scanned servo's chip and its box](img/band-servo.png)

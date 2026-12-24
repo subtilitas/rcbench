@@ -233,9 +233,9 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
  * and each takes the CHIP_HIT (2) px beside it for a tap, so the strips
  * meet without overlapping.  A label starts CHIP_INSET (22) px into its
  * chip, right of LINK's dot, and ends CHIP_PAD_R (4) px short of its right
- * edge, LINK's 16px.  The widest row, a clock of 10 hours or more, ARMED
- * MOTOR, FEHLER 7F, BENCH and LINK in German, is 530px and starts at x
- * 272, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
+ * edge, LINK's 16px and the supply's 8px.  The widest row, a clock of 10
+ * hours or more, ARMED MOTOR, FEHLER 7F, BENCH and LINK in German, is 530px
+ * and starts at x 272, right of MOTOR & ESC's home tag, the widest (test_nav_bubble
  * measures every screen's), which ends at x 268.  The supply chip makes the
  * row longer than that; chips_layout() has what gives way to it.
  */
@@ -255,6 +255,11 @@ static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
 #define GUIDE_GAP  8
 /** @brief A label's end from its chip's right edge: 4px. */
 #define CHIP_PAD_R 4
+/** @brief The supply chip's 4px more: its last letter then stands 6px from
+ *         the round end's edge, as its dot does from the left one.  The
+ *         other chips have no room for it: 4px on each of the four would
+ *         start the widest row at x 256, under the home tag. */
+#define CHIP_PAD_SUPPLY 4
 /** @brief LINK's dot: 12px more right of its label. */
 #define CHIP_DOT_W 12      /* more right of LINK's label */
 /**
@@ -331,7 +336,8 @@ static void chips_pass(const ui_bench_status_t *st, chips_t *l,
         const char *label = placed_label(st, l, chip, buf, sizeof(buf));
         /* LINK alone carries a dot. */
         int w = CHIP_INSET + gfx_text_width(UI_FONT_BAND, label, 1)
-                + CHIP_PAD_R + (chip == UI_BAND_CHIP_LINK ? CHIP_DOT_W : 0);
+                + CHIP_PAD_R + (chip == UI_BAND_CHIP_LINK ? CHIP_DOT_W : 0)
+                + (chip == UI_BAND_CHIP_SUPPLY ? CHIP_PAD_SUPPLY : 0);
         if (chip == UI_BAND_CHIP_RXPWM && right - w < CHIP_MIN_X) {
             /* No room left of the home tag: the widest rows drop it. */
             continue;
@@ -602,6 +608,56 @@ static bool fault_para(uint16_t faults, int i)
 }
 
 /**
+ * @brief Line @p i of the supply chip's bubble into s_bubble.para: one for
+ *        each output that is on or not known, with its voltage and the
+ *        button that switches it off, then one while an output is not known.
+ *
+ * PROG 5V OFF takes no press while a programming port is held: the line
+ * names the session's LEAVE then.
+ * @param st The bench status.
+ * @param i  The line.
+ * @return false past the last.
+ */
+static bool supply_para(const ui_bench_status_t *st, int i)
+{
+    const band_supply_t *s = st->supply;
+    static const struct {
+        ui_text_id_t line;  /**< the output's line */
+        ui_text_id_t off;   /**< the button that switches it off */
+        ui_screen_id_t on;  /**< the screen the button is on */
+    } k_out[BAND_SUPPLY_COUNT] = {
+        [BAND_SUPPLY_MAIN]   = { TX_BH_SUPPLY_MAIN, TX_SUP_OUTPUT_OFF,
+                                 SCREEN_SUPPLY },
+        [BAND_SUPPLY_PROG5V] = { TX_BH_SUPPLY_PROG5V, TX_P5_OFF,
+                                 SCREEN_SUPPLY },
+        [BAND_SUPPLY_NODE]   = { TX_BH_SUPPLY_NODE, TX_SVN_RAIL_OFF,
+                                 SCREEN_SERVO_NODE },
+    };
+    int n = 0;
+    for (int o = 0; o < (int)BAND_SUPPLY_COUNT; ++o) {
+        if (s[o].state != (uint8_t)BAND_SUPPLY_OFF && n++ == i) {
+            char v[12];
+            band_supply_volts(&s[o], v, sizeof(v));
+            if (o == (int)BAND_SUPPLY_PROG5V && st->prog_port != 0u) {
+                snprintf(s_bubble.para, sizeof(s_bubble.para),
+                         TR(BH_SUPPLY_PROG5V_HELD), v, TR(KP_LEAVE));
+            } else {
+                snprintf(s_bubble.para, sizeof(s_bubble.para),
+                         ui_tr(k_out[o].line), v, ui_tr(k_out[o].off),
+                         ui_router_title(k_out[o].on));
+            }
+            return true;
+        }
+    }
+    if (band_supply_unknown(s) && n == i) {
+        snprintf(s_bubble.para, sizeof(s_bubble.para), "%s",
+                 TR(BH_SUPPLY_LOST));
+        return true;
+    }
+    return false;
+}
+
+/**
  * @brief Paragraph @p i of @p chip's bubble into s_bubble.para, or false past
  *   the last.
  */
@@ -707,11 +763,7 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
         ids[n++] = TX_BH_RXPWM_OFF;
         break;
     case UI_BAND_CHIP_SUPPLY:
-        if (band_supply_unknown(st->supply)) {
-            ids[n++] = TX_BH_SUPPLY_LOST;
-        }
-        ids[n++] = TX_BH_SUPPLY;
-        break;
+        return supply_para(st, i);
     case UI_BAND_CHIP_SERVO:
         ids[n++] = (st->servo_from == (uint8_t)SERVO_ACTIVE_NEW)
                        ? TX_BH_SERVO_NEW

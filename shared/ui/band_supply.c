@@ -74,11 +74,11 @@ void band_supply_step(band_supply_track_t *t, const band_supply_in_t *in,
     memset(&t->out, 0, sizeof(t->out));
 }
 
-/** @brief The packed word's flag bits above the voltage's 16 and the state's
- *         2. @{ */
+/** @brief The packed word's bit for a nominal voltage, above the voltage's 16
+ *         bits and the state's 2. */
 #define PACK_NOMINAL (1u << 18)
+/** @brief The packed word's bit for a voltage that is known. */
 #define PACK_HAS_MV  (1u << 19)
-/** @} */
 
 uint32_t band_supply_pack(const band_supply_t *s)
 {
@@ -134,9 +134,20 @@ static void append(char *buf, size_t n, const char *more)
     }
 }
 
+void band_supply_volts(const band_supply_t *s, char *buf, size_t n)
+{
+    if (s == NULL || !s->has_mv) {
+        snprintf(buf, n, "--V");
+    } else if (s->nominal) {
+        snprintf(buf, n, "%uV", (unsigned)(s->mv / 1000u));
+    } else {
+        snprintf(buf, n, "%u.%uV", (unsigned)(s->mv / 1000u),
+                 (unsigned)(s->mv % 1000u / 100u));
+    }
+}
+
 /**
- * @brief Append one output's voltage: `7.4V`, `5V` for a nominal one, `--V`
- *        with none.
+ * @brief Append one output's voltage (band_supply_volts()).
  * @param s   the output
  * @param buf the text so far
  * @param n   its size, bytes
@@ -144,14 +155,7 @@ static void append(char *buf, size_t n, const char *more)
 static void append_volts(const band_supply_t *s, char *buf, size_t n)
 {
     char v[12];
-    if (!s->has_mv) {
-        snprintf(v, sizeof(v), "--V");
-    } else if (s->nominal) {
-        snprintf(v, sizeof(v), "%uV", (unsigned)(s->mv / 1000u));
-    } else {
-        snprintf(v, sizeof(v), "%u.%uV", (unsigned)(s->mv / 1000u),
-                 (unsigned)(s->mv % 1000u / 100u));
-    }
+    band_supply_volts(s, v, sizeof(v));
     append(buf, n, v);
 }
 
