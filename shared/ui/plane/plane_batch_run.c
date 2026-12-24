@@ -81,8 +81,9 @@ static uint16_t why_of(const servo_run_result_t *r)
  *  @param row The row, its @c restore from before.  @param r The run. */
 static void left_behind(plane_row_t *row, const servo_run_result_t *r)
 {
-    const bool back = r->read && r->found[0] >= row->restore[0]
-                      && r->found[1] >= row->restore[1];
+    /* Exactly: RUDDER AUTO may have given the servo more travel. */
+    const bool back = r->read && r->found[0] == row->restore[0]
+                      && r->found[1] == row->restore[1];
     if (r->verdict == SERVO_RUN_V_PASS || back) {
         memset(row->restore, 0, sizeof(row->restore));
     }

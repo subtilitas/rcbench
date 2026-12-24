@@ -14,6 +14,7 @@
 #include "card_tree.h"
 #include "log_viewer_screen.h"
 #include "servo_id.h"
+#include "servo_name.h"
 
 ps_t ps;
 
@@ -159,8 +160,21 @@ int ps_parts(plane_part_t *out, int n, int max)
     return l.n;
 }
 
-/** @brief A position's run in LOGS, read from its servo's folder.
- *  @param key The position. */
+/** @brief The folder of a run's file: its servo's for a name like
+ *         `limit run_007.csv`, the User log folder for `LIMIT007.CSV`.
+ *  @param r The row.  @param buf Room.  @param n Its bytes.
+ *  @return It; "" for none. */
+static const char *run_folder(const plane_row_t *r, char *buf, size_t n)
+{
+    servo_kind_t kind;
+    bool report;
+    if (servo_run_parse(r->run, &kind, &report) < 0) {
+        return r->run[0] != '\0' ? log_viewer_tab_dir(LOG_TAB_USER) : "";
+    }
+    return servo_id_folder(buf, n, r->servo) ? buf : "";
+}
+
+/** @brief A position's run in LOGS.  @param key The position. */
 static void open_run(plane_key_t key)
 {
     const plane_row_t *r = &ps_data()->row[key];
@@ -169,13 +183,21 @@ static void open_run(plane_key_t key)
         ui_action_refused(TR(PB_SAVE_FIRST));
         return;
     }
-    if (!servo_id_folder(dir, sizeof(dir), r->servo)
-        || log_viewer_show_in(LOG_TAB_USER, dir, r->run,
-                              log_viewer_mount_now()) != LOG_SHOW_OPEN) {
+    if (log_viewer_show_in(LOG_TAB_USER, run_folder(r, dir, sizeof(dir)),
+                           r->run, log_viewer_mount_now()) != LOG_SHOW_OPEN) {
         ui_action_refused(TR(PS_RUN_GONE));
         return;
     }
+    if (ps_live()) {
+        /* Leaving PLANE ends a batch's END: this page is there again after
+         * LOGS, read off the card. */
+        const uint8_t row = ps.row;
+        ps_open(plane_ctl_plane()->batch);
+        ps.view = (uint8_t)PS_VIEW_ONE;
+        ps.row = row;
+    }
     ui_router_goto(SCREEN_LOGS);
+    log_viewer_back_leaves();
 }
 
 bool ps_act(const plane_part_t *p)

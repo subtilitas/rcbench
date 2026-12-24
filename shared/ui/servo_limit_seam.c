@@ -252,10 +252,16 @@ static bool hitec_servo(uint8_t fam, servo_limrun_servo_t *sv)
     return sv->ok;
 }
 
-/** @brief The values kept are closed: the servo holds them again, or a run on
- *         it passed. */
-static void put_back(void)
+/** @brief The values kept are closed: a run on the servo passed, or it holds
+ *         them again.  One that holds more travel than them is not told:
+ *         RUDDER AUTO may have given it that.
+ *  @param sv The servo as read; NULL after a pass. */
+static void put_back(const servo_limrun_servo_t *sv)
 {
+    if (sv != NULL && (sv->angle[0] != s_base.value[0]
+                       || sv->angle[1] != s_base.value[1])) {
+        return;
+    }
     s_back.count = ++s_back_n;
     memcpy(s_back.id, s_base_id, sizeof(s_back.id));
     memcpy(s_back.value, s_base.value, sizeof(s_back.value));
@@ -306,7 +312,7 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
             servo_limrun_base_give(&s_base, sv,
                                    kst_prog_run_matches(kst_panel_model()));
             if (on && !s_base.on) {
-                put_back();
+                put_back(sv);
             }
             s_first = *sv;
         }
@@ -334,7 +340,7 @@ void lim_seam_follow(void)
         && held_now(s_base.family, &sv)
         && servo_limrun_base_back(&s_base, &sv,
                                   kst_prog_run_matches(kst_panel_model()))) {
-        put_back();
+        put_back(&sv);
     }
 }
 
@@ -360,7 +366,7 @@ void lim_seam_result(const servo_limrun_base_run_t *e)
     const bool on = s_base.on;
     servo_limrun_base_end(&s_base, &s_first, e);
     if (on && !s_base.on) {
-        put_back();
+        put_back(NULL);
     } else if (e->restore && s_first.base[0] == 0u) {
         /* The values kept are of this run from now on. */
         snprintf(s_base_id, sizeof(s_base_id), "%s", servo_active_id());
