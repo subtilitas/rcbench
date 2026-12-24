@@ -71,6 +71,9 @@ FULL_PATHS = (
     "privacy/",
     "shared/outputs/out_bind.c",
     "firmware/panel/components/board/include/board_pins.h",
+    "tools/gen_panel_words.py",
+    "tools/panel_words_literal.tsv",
+    "tools/textdb.py",
 )
 
 # What a check or a test outside the configurator reads or is: a change runs

@@ -84,13 +84,23 @@ export const ohmsText = (lang: Lang, ohms: number): string =>
 /** "0.25W", "2W". */
 export const wattsText = (lang: Lang, watts: number): string => `${comma(lang, String(watts))}W`;
 
-const both = (f: (lang: Lang) => string): Text => ({ en: f('en'), de: f('de') });
+/** The texts of the simulator, {ohms} and {watts} for the values. */
+const W = {
+  nameDelta: { en: 'Motor simulator, self-built: 3 resistors in delta, {ohms}, {watts}', de: 'Motorsimulator, selbst gebaut: 3 Widerstände im Dreieck, {ohms}, {watts}' },
+  nameStar: { en: 'Motor simulator, self-built: 3 resistors in star, {ohms}, {watts}', de: 'Motorsimulator, selbst gebaut: 3 Widerstände im Stern, {ohms}, {watts}' },
+  order: { en: 'Resistor {ohms}, {watts}', de: 'Widerstand {ohms}, {watts}' },
+  check: { en: 'Rated {watts} each, not less.', de: 'Je {watts} belastbar, nicht weniger.' },
+} as const satisfies Record<string, Text>;
+
+/** A text of W with the values of the simulator in it. */
+function words(text: Text, sim: SimSettings): Text {
+  const fill = (lang: Lang): string => text[lang].replace('{ohms}', ohmsText(lang, sim.ohms)).replace('{watts}', wattsText(lang, sim.watts));
+  return { en: fill('en'), de: fill('de') };
+}
 
 /** The name of the part for the values. */
 export function simName(sim: SimSettings): Text {
-  return both((lang) => (lang === 'de'
-    ? `Motorsimulator, selbst gebaut: 3 Widerstände im ${sim.wiring === 'delta' ? 'Dreieck' : 'Stern'}, ${ohmsText(lang, sim.ohms)}, ${wattsText(lang, sim.watts)}`
-    : `Motor simulator, self-built: 3 resistors in ${sim.wiring}, ${ohmsText(lang, sim.ohms)}, ${wattsText(lang, sim.watts)}`));
+  return words(sim.wiring === 'delta' ? W.nameDelta : W.nameStar, sim);
 }
 
 /** The part with its name and its rows of the parts list for the values. Another part is returned as it is. */
@@ -101,10 +111,8 @@ export function simPart(part: Part, sim: SimSettings): Part {
     name: simName(sim),
     buy: part.buy.map((row) => ({
       ...row,
-      order: both((lang) => `${lang === 'de' ? 'Widerstand' : 'Resistor'} ${ohmsText(lang, sim.ohms)}, ${wattsText(lang, sim.watts)}`),
-      check: both((lang) => (lang === 'de'
-        ? `Je ${wattsText(lang, sim.watts)} belastbar, nicht weniger.`
-        : `Rated ${wattsText(lang, sim.watts)} each, not less.`)),
+      order: words(W.order, sim),
+      check: words(W.check, sim),
     })),
   };
 }

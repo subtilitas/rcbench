@@ -1,6 +1,7 @@
 // Chrome strings of the page in English and German. Data strings (part names,
 // roles, notes, checks, safety, stages) come from the catalogue.
 
+import { DE, EN } from '../core/panel_words.ts';
 import { VERSION } from '../release.ts';
 import type { Lang, SignalClass, Text } from '../contract.ts';
 
@@ -145,8 +146,8 @@ const S = {
   vStick: ['ESC STICK beeps counted from', 'Pieptöne der ESC-STICK-Programmierung gezählt von'],
   vStTap: ['A: the phase tap on GPIO 22', 'A: dem Phasenabgriff an GPIO 22'],
   vStIna: [
-    'B: an INA3221 channel in the ESC supply line, set to SUPPLY',
-    'B: einem INA3221-Kanal in der ESC-Versorgungsleitung, auf NETZTEIL gestellt',
+    `B: an INA3221 channel in the ESC supply line, set to ${EN['watch[13]']}`,
+    `B: einem INA3221-Kanal in der ESC-Versorgungsleitung, auf ${DE['watch[13]']} gestellt`,
   ],
   vPort: ['Servo signal on', 'Servosignal an'],
   vPortOut: ['the standard outputs, GPIO 2', 'den Standardausgängen, GPIO 2'],
