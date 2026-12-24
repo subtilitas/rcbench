@@ -26,6 +26,7 @@
 
 #include "shot_facts_rig.h"
 #include "esc_stick_panel_rig.h"
+#include "run_span.h"
 #include "ui_widgets.h"
 
 /* The list puts what can run first; a row that cannot run says why and goes
@@ -425,6 +426,7 @@ TEST_CASE(leaving_abort_and_stop_end_a_run_and_let_go)
          * its commands are held against are those of the hold. */
         for (int i = 0; i < 12000; ++i) {
             CHECK(esc_stick_panel_run_on());
+            CHECK(run_span_on());            /* the list has it */
             rig_step(&r);                    /* powered, in the menu */
         }
         CHECK(r.on && r.armed);
@@ -453,6 +455,7 @@ TEST_CASE(leaving_abort_and_stop_end_a_run_and_let_go)
         CHECK_EQ(run->phase, ESC_STICK_ABORTED);
         CHECK_EQ(run->reason, want);
         CHECK(!esc_stick_panel_run_on());
+        CHECK(!run_span_on());
         /* An end the operator chose lights no red; the bench's own does. */
         bool red = true, green = true;
         esc_stick_panel_lights(&red, &green);

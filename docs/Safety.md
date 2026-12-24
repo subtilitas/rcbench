@@ -244,9 +244,12 @@ A KST or Hitec CONNECT that asks whether a servo is there takes a silent
 servo as the answer, not as a fault: the CONNECT of a run that reads the
 maker from the servo while it has another maker to try, under
 `test_servo_run_search`, and each CONNECT of SERVO NODE's READ ALL 9. With no
-servo at the last maker's CONNECT the run ends as an error. A wrong or cut
-answer, a supply that does not switch and a lost link are errors at every
-CONNECT.
+servo at the last maker's CONNECT the run ends as an error. A supply that
+does not switch and a lost link are errors at every CONNECT, and so is a
+wrong or cut answer to Hitec's. KST's entry cannot tell an answer it cannot
+read from silence: a cut answer, a wrong one and a line held high end it with
+the same result, no servo answered (`enter_advance()` in
+`protocols/kst/kst_session.c`), and a CONNECT that asks takes them as silence.
 
 The rows above are an IOmcu of link 4.31 or later. With an older IOmcu a
 programming port that holds the supply keeps it through an error the panel

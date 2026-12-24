@@ -267,9 +267,14 @@ stummes Servo als Antwort und nicht als Fehler: das VERBINDEN eines Laufs,
 der den Hersteller vom Servo liest, solange er noch einen weiteren zu
 versuchen hat, getestet in `test_servo_run_search`, und jedes VERBINDEN von
 ALLE 9 LESEN auf SERVO NODE. Antwortet auch beim letzten Hersteller kein
-Servo, endet der Lauf als Fehler. Eine falsche oder abgeschnittene Antwort,
-eine Versorgung, die nicht schaltet, und eine verlorene Verbindung sind bei
-jedem VERBINDEN Fehler.
+Servo, endet der Lauf als Fehler. Eine Versorgung, die nicht schaltet, und
+eine verlorene Verbindung sind bei jedem VERBINDEN Fehler, eine falsche oder
+abgeschnittene Antwort beim VERBINDEN von Hitec. Der Einstieg von KST kann
+eine unlesbare Antwort nicht von Stille unterscheiden: Eine abgeschnittene
+Antwort, eine falsche und eine dauerhaft auf High liegende Leitung enden mit
+demselben Ergebnis, kein Servo antwortet (`enter_advance()` in
+`protocols/kst/kst_session.c`), und ein VERBINDEN, das fragt, nimmt sie als
+Stille.
 
 Die Zeilen oben gelten für einen IOmcu ab Link 4.31. Mit einem älteren
 IOmcu behält ein Programmierport, der das Netzteil hält, es bei einem
