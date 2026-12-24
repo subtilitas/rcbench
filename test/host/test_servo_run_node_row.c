@@ -1,12 +1,14 @@
 /**
  * @file test_servo_run_node_row.c
- * @brief servo_run_center_next() on a servo node: what cuts the start of the
- *        second port, S4, that the hold on S3 covers
+ * @brief The bench under a start on a servo node port, from the 2s hold to
+ *        the end of CENTER's row: the panel's link to its IOmcu, a fault on
+ *        the band, the node and its IOmcu, each lost for 100ms or for good
  *        (servo_run_prep_rig.h).
  *
- * The failures this is about: a start that goes on after its link, its node
- * or the bench has failed, on no hold of its own; a third port that still
- * starts after it; an end under another reason's code.
+ * The failures this is about: a rail or a port that comes on after its link,
+ * its node or the bench has failed, on no hold of its own; one that stays on;
+ * a next port that still starts after it; an end under another reason; a run
+ * refused for what stood before its hold.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -15,16 +17,34 @@
 
 #include "../../shared/ui/servo_run_int.h"
 
-/** @brief CENTER of S@p k, set up by its start, in force. */
-static void in_force(unsigned k)
+/** @brief @p kind on S@p k, set up by its start, in force. */
+static void in_force(servo_run_kind_t kind, unsigned k)
 {
-    servo_run_cfg_t c = cfg_of(SERVO_RUN_LIMIT, k);
-    c.kind = SERVO_RUN_CENTER;
+    servo_run_cfg_t c = cfg_of(kind == SERVO_RUN_RAUTO ? kind
+                                                       : SERVO_RUN_LIMIT, k);
+    c.kind = kind;
     c.node_prep = true;
-    memset(&c.angle, 0, sizeof(c.angle));
+    if (kind == SERVO_RUN_CENTER) {
+        memset(&c.angle, 0, sizeof(c.angle));
+    }
     node_k = k;                         /* the rig's servo is there */
     CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
     run_for(400u);
+    if (kind == SERVO_RUN_RAUTO) {
+        CHECK(servo_run_zero());
+    }
+}
+
+/** @brief The caller's 2s, the finger off: the start goes. */
+static void held(void)
+{
+    CHECK_EQ(hl_refusals(true), 0);
+    hl_press(false);
+    for (int i = 0; i < 60 && hl_got < 0; ++i) {
+        run_for(50u);
+    }
+    hl_lift();
+    CHECK_EQ(hl_got, SERVO_RUN_GO);
 }
 
 /** @brief S3 centered on the hold, S4 in force and its start under way. */
@@ -32,11 +52,8 @@ static void second_starts(void)
 {
     np_up(3u, RCNODE_SSRC_BENCH);
     run_for(1000u);
-    in_force(3u);
-    hl_press(false);
-    run_for(2300u);
-    hl_lift();
-    CHECK_EQ(hl_got, SERVO_RUN_GO);
+    in_force(SERVO_RUN_CENTER, 3u);
+    held();
     for (int i = 0; i < 2000 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
         run_for(100u);
     }
@@ -47,7 +64,7 @@ static void second_starts(void)
     for (int i = 0; i < 100 && servo_run_own(); ++i) {
         run_for(50u);
     }
-    in_force(4u);
+    in_force(SERVO_RUN_CENTER, 4u);
     servo_run_start_t s = SERVO_RUN_BUSY;
     for (int i = 0; i < 200 && s == SERVO_RUN_BUSY; ++i) {
         run_for(100u);
@@ -59,9 +76,19 @@ static void second_starts(void)
 }
 
 /** @brief What fails. */
-typedef enum { C_LINK, C_NODE, C_IOMCU, C_FAULT, C_COUNT } cut_t;
+typedef enum { C_LINK, C_FAULT, C_NODE, C_IOMCU, C_COUNT } cut_t;
+static const char *const k_cut[C_COUNT] = { "the panel's link", "a fault",
+                                            "the node's link",
+                                            "the node's IOmcu" };
+static const servo_run_code_t k_code[C_COUNT] = {
+    SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT, SERVO_RUN_C_NODE_LOST,
+    SERVO_RUN_C_NODE_LOST };
+/** @brief And its words on the card. */
+static const char *const k_word[C_COUNT] = { "link lost", "FAULT of the IOmcu",
+                                             "Servo node lost",
+                                             "Servo node lost" };
 
-/** @brief The bench's faults on the band. */
+/** @brief The faults on the band. */
 static void faults(uint16_t f)
 {
     ui_bench_status_t st = *ui_router_status();
@@ -69,27 +96,32 @@ static void faults(uint16_t f)
     ui_router_set_status(&st);
 }
 
-/** @brief The failure, in one frame. */
+/** @brief The failure begins. */
 static void strike(cut_t c)
 {
     switch (c) {
     case C_LINK:  servo_screen_set_link(false); break;
+    case C_FAULT: faults(1u); break;
     case C_NODE:  run_link(false); np.job_due = false; break;
-    case C_IOMCU: np_iomcu_restart(); break;
-    default:      faults(1u); break;
+    default:      np_iomcu_restart(); break;
     }
 }
 
-/** @brief Everything healed, S4 given back, and a third port asked for: no
- *         start without a hold, and nothing on since @p ons. */
-static void healed(cut_t c, unsigned ons)
+/** @brief It is over. */
+static void heal(cut_t c)
 {
     servo_screen_set_link(true);
     faults(0u);
     np.iomcu_gone = false;
     if (c == C_NODE) {
         run_link(true);
+        np.accepted = true;
     }
+}
+
+/** @brief The configuration away and the port back, 60s at most. */
+static void let_go(void)
+{
     if (run.stopped) {
         run_stop(false);
     }
@@ -99,95 +131,224 @@ static void healed(cut_t c, unsigned ons)
         run_for(100u);
     }
     CHECK_EQ(np.flash_n, 0u);
-    CHECK(np_as_before(4u, RCNODE_SSRC_BENCH, 7400u));
-    in_force(5u);
+    CHECK(np_off());
+}
+
+/** @brief S5 asked for on the hold of before: no start, nothing on. */
+static void no_next(void)
+{
+    const unsigned ons = np.ons;
+    in_force(SERVO_RUN_CENTER, 5u);
     CHECK_EQ(servo_run_center_next(), SERVO_RUN_NO_HOLD);
     run_for(1000u);
     CHECK_EQ(np.ons, ons);
     CHECK(np_off());
 }
 
-/** @brief The start ended by @p c: its result, off, and nothing after it. */
-static void ended(cut_t c, int at, bool own_code)
+/** @brief @p c at a moment of a start on S@p k, for 100ms or for good:
+ *         nothing comes on after it, all is off within 2200ms, the reason is
+ *         its own, S@p k is as it was and no other port starts without a
+ *         hold. */
+static void cut(cut_t c, bool brief, unsigned k, const char *when)
 {
-    static const servo_run_code_t k_code[C_COUNT] = {
-        SERVO_RUN_C_LINK, SERVO_RUN_C_NODE_LOST, SERVO_RUN_C_NODE_LOST,
-        SERVO_RUN_C_BENCH_STOP };
+    const unsigned ons = np.ons;
+    const char *len = brief ? "100ms" : "long";
+    strike(c);
+    run_for(100u);
+    if (brief) {
+        heal(c);
+    }
+    run_for(100u);
+    const unsigned sent = np.ons;       /* one was on its way */
+    run_for(2000u);
+    if (np.ons != sent || sent - ons > 1u || !np_off()) {
+        T_FAIL("%s, %s, %s: %u ONs after it, rail %d, ports %x", k_cut[c],
+               len, when, np.ons - ons, np.rail, np.ports);
+    }
     servo_run_result_t r;
-    if (!servo_run_result(&r) || (own_code && r.code != k_code[c])
-        || r.verdict == SERVO_RUN_V_FOUND) {
-        T_FAIL("%d at %d: verdict %d, code %d, %s", c, at, (int)r.verdict,
-               (int)r.code, r.why);
+    const bool got = servo_run_result(&r);
+    /* The steps can find the node's own pages gone first, and name it. */
+    const bool named = (r.code == k_code[c]
+                        && strstr(r.why, k_word[c]) != NULL)
+                       || (c == C_NODE
+                           && strstr(r.why, "THE NODE'S OUTPUTS") != NULL);
+    if (!got || !named || r.verdict != SERVO_RUN_V_NOT_STARTED) {
+        T_FAIL("%s, %s, %s: verdict %d, code %d, \"%s\"", k_cut[c], len, when,
+               (int)r.verdict, (int)r.code, r.why);
     }
-    CHECK(r.why[0] != '\0');
-    CHECK(np_off());
     CHECK(!svs_row_on_node());
+    heal(c);
+    let_go();
+    CHECK(np_as_before(k, RCNODE_SSRC_BENCH, 7400u));
+    no_next();
 }
 
-/* The node's link or its IOmcu goes while S4 is set up: it ends there, and
- * S4 has no ON after it. */
-TEST_CASE(a_node_lost_while_the_next_port_is_set_up_ends_the_row)
+/** @brief Each failure, short and long, at the moments of the start under way
+ *         up to its pulse: every 200ms of the set-up, every frame of the
+ *         steps. */
+static void cuts(unsigned k)
 {
-    second_starts();
-    for (int at = 0; at < 100 && srn_preparing(); ++at) {
-        for (int c = (int)C_NODE; c <= (int)C_IOMCU; ++c) {
-            if (at % 4 == 0 && branch()) {
-                const unsigned ons = np.ons;
-                strike((cut_t)c);
-                run_for(2200u);
-                CHECK(np_off());
-                for (int i = 0; i < 200 && srn_preparing(); ++i) {
-                    run_for(100u);
-                }
-                run_for(100u);
-                ended((cut_t)c, at, c == (int)C_NODE);
-                CHECK_EQ(np.ons, ons);
-                healed((cut_t)c, ons);
-                branch_end();
-            }
-        }
-        run_for(50u);
-    }
-}
-
-/* In the steps from the set-up to the pulse: off within 2200ms, S4 never
- * driven, and no third port without a hold. */
-TEST_CASE(what_fails_in_the_next_ports_steps_ends_them_and_the_row)
-{
-    second_starts();
-    while (srn_preparing()) {
-        run_for(50u);
-    }
-    CHECK(svs_seq_busy());
-    unsigned steps = 0u;
-    for (; steps < 100u && svs_seq_busy(); ++steps) {
-        for (int c = 0; c < (int)C_COUNT; ++c) {
+    unsigned set = 0u, steps = 0u;
+    for (int at = 0; at < 400 && (srn_preparing() || svs_seq_busy()); ++at) {
+        const bool seq = svs_seq_busy();
+        char when[48];
+        (void)snprintf(when, sizeof(when), "%dms in, %s", at * 50,
+                       seq ? "in the steps" : "in the set-up");
+        set += seq ? 0u : 1u;
+        steps += seq ? 1u : 0u;
+        for (int i = 0; i < 2 * (int)C_COUNT && (seq || at % 4 == 0); ++i) {
             if (branch()) {
-                strike((cut_t)c);
-                run_for(50u);
-                if (c == (int)C_FAULT && svs_run_going(SERVO_RUN_CENTER)) {
-                    CHECK(steps > 0u);      /* its pulse in the same frame */
-                    branch_end();
-                }
-                for (uint32_t t = 0u; t < 2200u; t += 10u) {
-                    run_for(10u);
-                    CHECK(!svs_run_going(SERVO_RUN_CENTER));
-                }
-                /* A step names what it finds of the node itself. */
-                ended((cut_t)c, (int)steps, c == (int)C_LINK
-                                                || c == (int)C_FAULT);
-                healed((cut_t)c, np.ons);
+                cut((cut_t)(i / 2), i % 2 == 0, k, when);
                 branch_end();
             }
         }
         run_for(50u);
     }
+    CHECK(set > 0u);
     CHECK(steps > 0u);
+}
+
+TEST_CASE(what_fails_while_the_next_port_starts_ends_it_and_the_row)
+{
+    second_starts();
+    cuts(4u);
+    let_go();
+}
+
+TEST_CASE(what_fails_after_the_hold_ends_the_first_start)
+{
+    static const servo_run_kind_t k_kind[] = {
+        SERVO_RUN_CENTER, SERVO_RUN_LIMIT, SERVO_RUN_RAUTO };
+    for (int i = 0; i < 3; ++i) {
+        np_up(3u, RCNODE_SSRC_BENCH);
+        run_for(1000u);
+        in_force(k_kind[i], 3u);
+        held();
+        cuts(3u);
+        let_go();
+    }
+}
+
+/* A fault for 100ms while CENTER itself runs: the servo is let go, and no
+ * next port starts. */
+TEST_CASE(a_fault_in_center_ends_the_row)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    run_for(1000u);
+    in_force(SERVO_RUN_CENTER, 3u);
+    held();
+    for (int i = 0; i < 600 && hl_state() != SERVO_RUN_ST_RUNNING; ++i) {
+        run_for(20u);
+    }
+    CHECK_EQ(hl_state(), SERVO_RUN_ST_RUNNING);
+    faults(1u);
+    run_for(100u);
+    faults(0u);
+    run_for(2100u);
+    CHECK(np_off());
+    servo_run_result_t r;
+    CHECK(servo_run_result(&r));
+    CHECK_EQ(r.code, SERVO_RUN_C_FAULT);
+    CHECK_EQ(servo_run_row_cut(), SERVO_RUN_C_FAULT);
+    let_go();
+    no_next();
+}
+
+/* A panel without its IOmcu, or with a fault that stands: a node's run goes
+ * as before.  Another fault, or the same one again, ends its start. */
+TEST_CASE(what_stood_before_the_hold_is_no_failure_of_the_start)
+{
+    for (int i = 0; i < 4; ++i) {
+        np_up(3u, RCNODE_SSRC_BENCH);
+        run_for(1000u);
+        if (i == 0) {
+            servo_screen_set_link(false);
+        } else {
+            faults(1u);
+        }
+        in_force(SERVO_RUN_LIMIT, 3u);
+        held();
+        run_for(200u);
+        CHECK(srn_preparing());
+        if (i == 2) {
+            faults(3u);
+        } else if (i == 3) {
+            faults(0u);
+            run_for(100u);
+            faults(1u);
+        }
+        for (int t = 0; t < 300 && hl_state() == SERVO_RUN_ST_STEPS; ++t) {
+            run_for(50u);
+        }
+        CHECK_EQ(hl_state() == SERVO_RUN_ST_RUNNING, i < 2);
+        run_for(2200u);
+        if (i >= 2) {
+            servo_run_result_t r;
+            CHECK(servo_run_result(&r));
+            CHECK_EQ(r.code, SERVO_RUN_C_FAULT);
+            CHECK(np_off());
+        }
+        servo_screen_set_link(true);
+        faults(0u);
+        let_go();
+    }
+}
+
+/* LIMIT RUN and RUDDER AUTO of SERVO itself on S3, whose rail a person
+ * switched on: the hold's steps end, the rail and S3 go off with them. */
+TEST_CASE(what_fails_in_servos_own_start_switches_the_node_off)
+{
+    static const servo_fn_t k_fn[] = { SERVO_FN_LIMRUN, SERVO_FN_RAUTO };
+    for (int f = 0; f < 2; ++f) {
+        run_see = NULL;
+        run_req = NULL;
+        run_job = NULL;
+        run_fresh(3u);
+        CHECK_EQ(run_bind_port(3u), OUTPUTS_OK);
+        run_up(k_fn[f]);
+        hl_fresh();
+        hl_press(false);
+        for (int i = 0; i < 60 && hl_got < 0; ++i) {
+            run_for(50u);
+            if (ui_hold_tick(&hl_hold, 0.05f)) {
+                hl_got = (int)servo_run_start(&hl_hold);
+            }
+        }
+        hl_lift();
+        CHECK_EQ(hl_got, SERVO_RUN_GO);
+        CHECK(svs_seq_busy());
+        for (int at = 0; at < 100 && svs_seq_busy(); ++at) {
+            for (int c = (int)C_LINK; c <= (int)C_FAULT; ++c) {
+                if (!branch()) {
+                    continue;
+                }
+                strike((cut_t)c);
+                run_for(100u);
+                servo_screen_set_link(true);
+                faults(0u);
+                run_for(2100u);
+                if (svs_seq_busy() || servo_screen_limit_running()
+                    || servo_screen_rauto_running()
+                    || (v.f.flags & RCNODE_SF_RAIL) != 0u || v.f.port_on != 0u
+                    || outputs_driving(&nio.bank)) {
+                    T_FAIL("%s, %d frames in: rail %d, ports %x", k_cut[c], at,
+                           (v.f.flags & RCNODE_SF_RAIL) != 0u, v.f.port_on);
+                }
+                const char *why = svs_seq_failure();
+                CHECK(why != NULL && strstr(why, k_word[c]) != NULL);
+                branch_end();
+            }
+            run_for(50u);
+        }
+    }
 }
 
 int main(void)
 {
-    RUN(a_node_lost_while_the_next_port_is_set_up_ends_the_row);
-    RUN(what_fails_in_the_next_ports_steps_ends_them_and_the_row);
+    RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);
+    RUN(what_fails_after_the_hold_ends_the_first_start);
+    RUN(a_fault_in_center_ends_the_row);
+    RUN(what_stood_before_the_hold_is_no_failure_of_the_start);
+    RUN(what_fails_in_servos_own_start_switches_the_node_off);
     return test_summary("servo_run_node_row");
 }

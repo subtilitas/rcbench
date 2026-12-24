@@ -3752,6 +3752,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 102 | `SERVO_RUN_C_LINK` | the link to the IOmcu lost |
 | 103 | `SERVO_RUN_C_TOUCH` | touch events lost |
 | 104 | `SERVO_RUN_C_NO_SWITCH` | the bench did not go SAFE or ARMED when asked |
+| 105 | `SERVO_RUN_C_FAULT` | a fault of the IOmcu on the band during a start or CENTER's row |
 | 110 | `SERVO_RUN_C_SUPPLY_LOST` | the supply does not answer |
 | 111 | `SERVO_RUN_C_SUPPLY_TRIP` | the supply tripped |
 | 112 | `SERVO_RUN_C_SUPPLY_OFF` | the supply's output went off |

@@ -840,7 +840,7 @@ raises the voltage's set point. `test_servo_node_prep` holds the steps against 4
 orders of faults, `test_servo_node_prep_back` a way back that is late or refused,
 `test_servo_node_prep_cut` each step whose answer never comes, `test_servo_run_node_prep` the
 runs, `test_servo_run_node_words` the reason of each refusal and end, `test_servo_run_node_row`
-a node lost while CENTER's next port starts, `test_plane_batch_node` whole batches at 30ms and 140ms
+a link, a fault or the node lost for 100ms or for good from the hold to the pulse, `test_plane_batch_node` whole batches at 30ms and 140ms
 an exchange, and `test_plane_batch_node_fault` 120 faults at random moments, the node's IOmcu
 restarted and the card pulled among them, another bound node, a missing ACCEPT and a throttle
 on the port. On a node it is not measured.

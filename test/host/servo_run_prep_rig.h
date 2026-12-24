@@ -114,6 +114,7 @@ static inline void np_see(void)
             np.src[c] = RCNODE_SSRC_PASS;
         }
     }
+    v.link = (uint8_t)(run.cut ? SRV_LINK_CONNECTING : SRV_LINK_UP);
     np.owed = np.owed || servo_run_node_owed() != NULL;
     ble_power(np.rail, np.ports);
     ble_iomcu_lost(np.iomcu_gone);

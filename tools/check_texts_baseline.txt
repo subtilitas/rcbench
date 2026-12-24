@@ -79,7 +79,6 @@ docs/OpenYGE-de.md	link.de	1
 docs/Performance-de.md	iomcu.de	2
 docs/Performance-de.md	link.de	6
 docs/Performance.md	iomcu.en	2
-docs/Planes-de.md	link.de	1
 docs/Printers-de.md	bench.de	2
 docs/Problems-de.md	link.de	2
 docs/Receivers-de.md	bench.de	6

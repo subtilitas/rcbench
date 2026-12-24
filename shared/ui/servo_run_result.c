@@ -73,6 +73,7 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_NO_ANSWER]     = SERVO_RUN_C_NO_ANSWER,
         [SERVO_TEST_AB_SNODE_SAFE]    = SERVO_RUN_C_NODE_SAFE,
         [SERVO_TEST_AB_SNODE_ERROR]   = SERVO_RUN_C_NODE_ERROR,
+        [SERVO_TEST_AB_FAULT]         = SERVO_RUN_C_FAULT,
     };
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -170,6 +171,8 @@ servo_run_code_t svs_code_node(snt_end_t end, bool by_person)
         [SNT_END_TOUCH]   = SERVO_RUN_C_TOUCH,
         [SNT_END_CMD]     = SERVO_RUN_C_NODE_CMD,
         [SNT_END_ARM]     = SERVO_RUN_C_NODE_ARM,
+        [SNT_END_IOMCU]   = SERVO_RUN_C_LINK,
+        [SNT_END_FAULT]   = SERVO_RUN_C_FAULT,
     };
     if (end == SNT_END_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;

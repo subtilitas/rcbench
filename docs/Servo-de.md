@@ -3999,6 +3999,7 @@ Namen sind die von `servo_run_code_t`.
 | 102 | `SERVO_RUN_C_LINK` | die Verbindung zur IOmcu verloren |
 | 103 | `SERVO_RUN_C_TOUCH` | Touch-Ereignisse verloren |
 | 104 | `SERVO_RUN_C_NO_SWITCH` | der Prüfstand ging nicht auf SAFE oder ARMED, als der Lauf es verlangte |
+| 105 | `SERVO_RUN_C_FAULT` | ein Fehler des IOmcu im Band während eines Starts oder der Reihe von CENTER |
 | 110 | `SERVO_RUN_C_SUPPLY_LOST` | das Netzteil antwortet nicht |
 | 111 | `SERVO_RUN_C_SUPPLY_TRIP` | das Netzteil hat abgeschaltet |
 | 112 | `SERVO_RUN_C_SUPPLY_OFF` | der Ausgang des Netzteils ging aus |

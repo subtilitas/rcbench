@@ -191,9 +191,13 @@ abgedeckt. Fehlt die Datei der
 letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
 Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
 
-Ein verlorener Link, ein Fehler oder ein Messgerät, das zwischen zwei Ports
-länger als 120ms schweigt, beendet die Reihe. Der Rest wartet auf ein neues
-Halten.
+Vom Halten bis zum letzten Port beendet eine verlorene Verbindung zwischen
+Panel und IOmcu oder ein Fehler im Band die Reihe, egal wie kurz. Ein Messgerät, das
+zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle Ausgänge
+gehen aus, und der Grund nennt die Verbindung, den Fehler oder das
+Messgerät. Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
+zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem
+Halten da war, beendet den ersten Start nicht.
 
 ### Servo für Servo
 
