@@ -602,6 +602,135 @@ TEST_CASE(a_test_names_a_voltage_past_a_standard_servos)
     bp_down();
 }
 
+/** @brief READY's row SUPPLY. @return NULL without one. */
+static const pb_check_t *supply_row(void)
+{
+    for (unsigned i = 0u; i < pb.rows; ++i) {
+        if (strcmp(pb.row[i].label, TR(PB_L_SUPPLY)) == 0) {
+            return &pb.row[i];
+        }
+    }
+    return NULL;
+}
+
+/** @brief Drive the step to its end. @param b Receives each set point the
+ *         supply was on at, as the row writes them. */
+static void fed_text(char *b, size_t n)
+{
+    float last = 0.0f;
+    size_t at = 0u;
+    b[0] = '\0';
+    for (int i = 0; i < 60000 && pb_driven(); ++i) {
+        bp_ms(10u);
+        const float v = supply_screen_set_v();
+        if (g_rig.sup_on && fabsf(v - last) > 0.01f) {
+            at += (size_t)snprintf(b + at, n - at, "%s%.1fV",
+                                   at > 0u ? " " : "", (double)v);
+            CHECK(at < n);
+            last = v;
+        }
+    }
+    CHECK(!pb_driven());
+}
+
+/* SUPPLY names what the hold puts on the servos, and the supply gets that and
+ * nothing else: 5.0V at CENTER, a TEST's steps as they are set. */
+TEST_CASE(supply_names_what_the_hold_switches_on)
+{
+    static const struct {
+        bool        s60, bo;
+        uint8_t     own;
+        const char *want, *fed;
+    } k_v[] = {
+        { true, false, 0u, "4.8/6.0V", "4.8V 6.0V" },
+        { false, false, 0u, "4.8V", "4.8V" },
+        { true, true, 60u, "6.0V", "6.0V" },
+        { true, true, 0u, "4.8/6.0/5.0-3.3V",
+          "4.8V 6.0V 5.0V 4.8V 4.6V 4.4V 4.2V 4.0V 3.8V 3.6V 3.4V 3.3V" },
+    };
+    for (size_t i = 0u; i < sizeof(k_v) / sizeof(k_v[0]); ++i) {
+        char row[32], fed[80];
+        bp_up_on(true);
+        settings_set(SET_SERVO_STEP_60, k_v[i].s60 ? 1.0f : 0.0f);
+        settings_set(SET_SERVO_BROWNOUT, k_v[i].bo ? 1.0f : 0.0f);
+        bp_open();
+        CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                                  k_v[i].own), PLANE_OK);
+        bp_start(PLANE_RUN_TEST, false);
+        bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+        bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+        CHECK(bp_ready());
+        CHECK(supply_row() != NULL && !supply_row()->bad);
+        CHECK(strcmp(supply_row()->value, "5.0V") == 0);
+        bp_hold();
+        fed_text(fed, sizeof(fed));
+        CHECK(strcmp(fed, "5.0V") == 0);
+        CHECK(bp_ready());
+        CHECK(supply_row() != NULL);
+        (void)snprintf(row, sizeof(row), "%s", supply_row()->value);
+        bp_hold();
+        fed_text(fed, sizeof(fed));
+        if (strcmp(row, k_v[i].want) != 0 || strcmp(fed, k_v[i].fed) != 0) {
+            T_FAIL("case %d: row %s, fed %s", (int)i, row, fed);
+        }
+        settings_set(SET_SERVO_STEP_60, 1.0f);
+        bp_down();
+    }
+    /* The carrier's ports have one voltage; a rail fed from elsewhere is
+     * named as it is measured. */
+    bp_up();
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bp_ready());
+    CHECK(supply_row() != NULL && strcmp(supply_row()->value, "5.0V") == 0);
+    bp_down();
+    bp_up_on(true);
+    ra.rail_fed = true;
+    ra_ms(500u);
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    bp_ms(500u);
+    CHECK(supply_row() != NULL && strcmp(supply_row()->value, "6.00V") == 0);
+    ra.rail_fed = false;
+    bp_down();
+}
+
+/* Past 6.0V every servo plugged in gets the voltage: the row names their
+ * ports, and one with a lower voltage of its own keeps GO back. */
+TEST_CASE(a_high_voltage_names_every_servo_plugged_in)
+{
+    bp_up_on(true);
+    bp_open();
+    CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_AILERON_L1, 74u),
+             PLANE_OK);
+    bp_start(PLANE_RUN_TEST, false);
+    bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+    bp_center();
+    CHECK(bp_ready());
+    CHECK(supply_row() != NULL && supply_row()->warn && !supply_row()->bad);
+    CHECK(strstr(supply_row()->why, "P1 P2 P3") != NULL);
+    CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_RUDDER_1, 60u),
+             PLANE_OK);
+    bp_ms(100u);
+    CHECK(supply_row() != NULL && supply_row()->bad);
+    CHECK(strstr(supply_row()->why, "P3") != NULL
+          && strstr(supply_row()->why, "P1") == NULL
+          && strstr(supply_row()->why, "6.0V") != NULL);
+    CHECK(!pb_ready());
+    bp_hold();
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    CHECK(!pb_driven() && !g_rig.sup_on);
+    /* One that is not plugged in gets nothing. */
+    pb.b.at[2] = PLANE_K_NONE;
+    CHECK(bp_ready());
+    pb.b.at[2] = PLANE_K_RUDDER_1;
+    CHECK_EQ(plane_set_supply(plane_ctl_edit(), PLANE_K_RUDDER_1, 84u),
+             PLANE_OK);
+    CHECK(bp_ready());
+    bp_down();
+}
+
 /* Each run asks for what it needs and for nothing else: no throws are set
  * and no angle node answers. */
 static void without_angles(plane_run_t run, bool writes, bool pd)
@@ -765,6 +894,8 @@ int main(void)
     RUN(a_power_loss_costs_at_most_the_run_under_way);
     RUN(a_power_loss_inside_a_save_leaves_one_whole_batch);
     RUN(a_test_names_a_voltage_past_a_standard_servos);
+    RUN(supply_names_what_the_hold_switches_on);
+    RUN(a_high_voltage_names_every_servo_plugged_in);
     RUN(limit_run_and_test_ask_for_no_throws_and_no_node);
     RUN(rudder_auto_needs_the_throws_and_the_node);
     RUN(an_end_with_open_positions_goes_on_with_them);

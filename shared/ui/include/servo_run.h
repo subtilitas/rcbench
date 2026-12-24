@@ -531,6 +531,17 @@ bool servo_run_own(void);
 void servo_run_tick(float dt_s);
 
 /**
+ * @brief The voltages the configured run's hold puts on the servos of the
+ *        bench: the 5.0V of every run but TEST, each step of a TEST and
+ *        then its brown-out walk, or the rail as it is measured where the
+ *        bench switches no supply.
+ * @param b Receives them, as "4.8/6.0/5.0-3.0V"; "--" for a rail that is not read.
+ * @param n The size of @p b.
+ * @return false without a configuration and for a servo node's port.
+ */
+bool servo_run_feeds(char *b, size_t n);
+
+/**
  * @brief RUDDER AUTO's ZERO: the angle on show is the surface's neutral.
  * @return false without a reading of the angle source, under a run and
  *         without a configuration.

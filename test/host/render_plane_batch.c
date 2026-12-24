@@ -225,8 +225,14 @@ static void rows_ok(bool ready)
     pb.set = true;
     row_ok(TR(PL_PORT), "");
     ports_row();
-    row_ok(TR(PB_L_CARD), TR(SET_SAVED));
+    if (ready || pb_on_node()) {    /* the bench's CENTER leaves it out */
+        row_ok(TR(PB_L_CARD), TR(SET_SAVED));
+    }
     row_ok(TR(PB_L_PULSE), "1000/1500/2000us");
+    const bool test = plane_ctl_plane()->run == (uint8_t)PLANE_RUN_TEST;
+    if (!pb_on_node() && (!ready || test)) {
+        row_ok(TR(PB_L_SUPPLY), ready ? "4.8/6.0/5.0-3.0V" : "5.0V");
+    }
     if (ready && plane_ctl_plane()->run == (uint8_t)PLANE_RUN_RUDDER_AUTO) {
         const plane_learned_t *l = pb_way_now();
         char way[32], buf[16], goals[32];
@@ -280,11 +286,15 @@ static void way_known(plane_key_t key, uint8_t at_1000us)
 /** @brief The batch has NARROW 760: its row, amber. */
 static void narrow_row(void)
 {
+    pb_check_t *r = &pb.row[0];
+    while (r->label != TR(PB_L_PULSE)) {
+        ++r;
+    }
     plane_ctl_batch()->pulses = (uint8_t)PLANE_PULSES_NARROW;
-    pb.row[2].warn = true;
-    (void)pb_pulse_text((uint8_t)PLANE_PULSES_NARROW, pb.row[2].value,
-                        sizeof(pb.row[2].value));
-    (void)snprintf(pb.row[2].why, sizeof(pb.row[2].why), TR(PB_PULSE_WHY),
+    r->warn = true;
+    (void)pb_pulse_text((uint8_t)PLANE_PULSES_NARROW, r->value,
+                        sizeof(r->value));
+    (void)snprintf(r->why, sizeof(r->why), TR(PB_PULSE_WHY),
                    TR(PB_PU_NARROW));
 }
 
@@ -365,6 +375,10 @@ static void pose_step(const char *what)
         b->waits[b->key] = true;
         rows_ok(false);
         if (b->all) {
+            memmove(&pb.row[2], &pb.row[1],
+                    (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
+            ++pb.rows;
+            pb.row[1].label = TR(PB_L_CARD);
             pb.row[1].bad = true;
             (void)snprintf(pb.row[1].value, sizeof(pb.row[1].value), "%s",
                            TR(PB_T_WRITING));
@@ -401,6 +415,24 @@ static void pose_step(const char *what)
         rows_ok(true);
         if (strcmp(what, "ready-narrow") == 0) {
             narrow_row();
+        }
+    } else if (strncmp(what, "ready-test", 10u) == 0) {
+        /* A TEST: its steps, 7.4V for every servo, and one set to 6.0V. */
+        plane_ctl_edit()->run = (uint8_t)PLANE_RUN_TEST;
+        b->step = (uint8_t)PLANE_STEP_READY;
+        rows_ok(true);
+        if (what[10] != '\0') {
+            pb_check_t *r = &pb.row[3];
+            r->bad = strcmp(what, "ready-test-low") == 0;
+            r->warn = !r->bad;
+            (void)snprintf(r->value, sizeof(r->value), "7.4V");
+            if (r->bad) {
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_LOW), "P4",
+                               6u, 0u, 7u, 4u);
+            } else {
+                (void)snprintf(r->why, sizeof(r->why), TR(PB_HV_WHY), 7u, 4u,
+                               "P1 P2 P3 P4");
+            }
         }
     } else if (strcmp(what, "ready-free") == 0) {
         plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;

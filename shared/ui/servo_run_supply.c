@@ -52,6 +52,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
 
 /** @brief The run's voltage, V. */
 #define RUN_V ((float)SERVO_LIMRUN_SUPPLY_MV / 1000.0f)
@@ -117,6 +118,43 @@ void rsup_text(char *b, size_t n)
 {
     snprintf(b, n, "%u.%uV", SERVO_LIMRUN_SUPPLY_MV / 1000u,
              SERVO_LIMRUN_SUPPLY_MV % 1000u / 100u);
+}
+
+bool servo_run_feeds(char *b, size_t n)
+{
+    const servo_run_kind_t kind = servo_run_kind();
+    if (kind == SERVO_RUN_KINDS || nr_on()) {
+        return false;
+    }
+    if (kind != SERVO_RUN_TEST) {
+        if (lim_fixed_supply() || rsup_pd_used()) {
+            rsup_text(b, n);
+        } else {
+            svs_row_rail_text(b, n, "--");
+        }
+        return true;
+    }
+    float v[SERVO_TEST_STEPS_MAX];
+    const uint8_t steps = test_steps(v);
+    int at = 0;
+    b[0] = '\0';
+    for (uint8_t i = 0u; i < steps && at >= 0 && (size_t)at < n; ++i) {
+        at += snprintf(b + at, n - (size_t)at, "%s%.1f", i > 0u ? "/" : "",
+                       (double)v[i]);
+    }
+    if (settings_get_bool(SET_SERVO_BROWNOUT) && at >= 0 && (size_t)at < n) {
+        const supply_caps_t caps = supply_screen_caps();
+        float from = 0.0f, to = 0.0f, step = 0.0f;
+        servo_test_brownout_walk(settings_get(SET_SERVO_BO_FLOOR),
+                                 settings_get(SET_SERVO_BO_STEP), caps.v_min,
+                                 caps.v_max, &from, &to, &step);
+        at += snprintf(b + at, n - (size_t)at, "%s%.1f-%.1f",
+                       at > 0 ? "/" : "", (double)from, (double)to);
+    }
+    if (at > 0 && (size_t)at < n) {
+        snprintf(b + at, n - (size_t)at, "V");
+    }
+    return true;
 }
 
 

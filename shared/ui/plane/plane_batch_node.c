@@ -124,8 +124,9 @@ bool pb_node_rows(bool center)
         return false;
     }
     /* What the hold switches on, all of it, before the finger is down. */
-    const unsigned dv = (!center && pb.run == (uint8_t)PLANE_RUN_TEST)
-                            ? plane_ctl_plane()->pos[pb.b.key].supply_dv : 50u;
+    const unsigned own = (!center && pb.run == (uint8_t)PLANE_RUN_TEST)
+                             ? plane_ctl_plane()->pos[pb.b.key].supply_dv : 0u;
+    const unsigned dv = own != 0u ? own : 50u;  /* 0: as every run, 5.0V */
     const bool card = servo_run_node_card();
     const char *say = card ? TR(PB_NODE_CARD) : NULL;
     pb_check_t *r = pb_check(TR(PB_L_GOES_ON), say, false);

@@ -504,21 +504,22 @@ TEST_CASE(a_note_that_does_not_read_is_seen_first)
     bn_down();
 }
 
-/* READY names what the hold switches on: TEST at the position's voltage, the
- * other runs and CENTER at 5.00V. */
+/* READY names what the hold switches on: TEST at the position's voltage, or
+ * at 5.00V without one, the other runs and CENTER at 5.00V. */
 TEST_CASE(ready_names_the_voltage_of_the_run)
 {
-    for (int test = 0; test < 2; ++test) {
+    for (int test = 0; test < 3; ++test) {
         bn_up(1u, 60u, RCNODE_SSRC_BENCH);
         bn_open();
-        plane_ctl_edit()->pos[PLANE_K_AILERON_L1].supply_dv = 84u;
+        plane_ctl_edit()->pos[PLANE_K_AILERON_L1].supply_dv =
+            test == 2 ? 0u : 84u;
         bn_start(test != 0 ? PLANE_RUN_TEST : PLANE_RUN_LIMIT_RUN, false);
         for (int step = 0; step < 2; ++step) {
             bn_ms(500u);
             bool named = false;
             for (unsigned i = 0u; i < pb.rows; ++i) {
                 named = named || strstr(pb.row[i].value,
-                                        test != 0 && step != 0 ? "8.40V, "
+                                        test == 1 && step != 0 ? "8.40V, "
                                                                : "5.00V, ");
             }
             if (!named) {
