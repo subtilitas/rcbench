@@ -87,7 +87,8 @@ void ui_footer_settings(gfx_canvas_t *c, bool pressed, bool enabled)
     ui_button_font(c, r, NULL, UI_PANEL_HI, pressed, enabled, F_LABEL);
     /* The label's colour as ui_button_font() gives an enabled button's:
      * from the fill's luma. */
-    const gfx_color_t ink = !enabled ? UI_TEXT_FAINT
+    const bool off = !enabled || ui_buttons_resting();
+    const gfx_color_t ink = off ? UI_TEXT_FAINT
                             : ui_is_light(UI_PANEL_HI) ? UI_TEXT_ON_LIGHT
                                                        : UI_TEXT;
     const char *label = TR(FOOT_SETTINGS);

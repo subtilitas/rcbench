@@ -54,9 +54,11 @@ const ui_screen_t *sbk_screen(void);
 /**
  * @brief Open the screen: the restore offer with the newest file chosen, or
  *        LOAD SETTINGS with the list read anew.
- * @param offer true for the restore offer.
+ * @param offer true for the restore offer, which opens by itself: it waits
+ *              as ui_router_goto_self() has an offer wait.
+ * @return true when the screen shows; false while the offer waits.
  */
-void sbk_screen_open(bool offer);
+bool sbk_screen_open(bool offer);
 
 /**
  * @brief The driver read the list again: a chosen file whose row no longer

@@ -552,13 +552,14 @@ At the first link to an IOmcu on the generic image the panel asks
   and until nothing has touched the panel for 1s. For the first 700ms its
   buttons are grey and take no press. If one of these comes while the
   question is open, it takes no answer, closes once no finger is on the
-  panel, and returns afterwards. FAULT 01 (LINK SILENT) alone does not hold
-  it back: the IOmcu reports it after a restart of the panel until the next
-  ARM.
+  panel, and returns afterwards on the menu. With NO stored, a question
+  opened by ASK AGAIN does not return: tap ASK AGAIN once more. FAULT 01
+  (LINK SILENT) alone does not hold it back: the IOmcu reports it after a
+  restart of the panel until the next ARM.
 - The band and STOP work while the question is open. The question sends
   nothing to the IOmcu, drives no pin and switches no output.
 - The offer of the generic image waits until the question is answered or
-  closed.
+  closed, also while the question that was open is away and returns.
 - An answer counts for every IOmcu that reports board 1 on this panel, also
   for a module fitted later: IDENTITY carries no serial number. After NO and
   a move to the carrier, tap ASK AGAIN. The two signals below give the offer

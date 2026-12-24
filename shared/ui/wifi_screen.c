@@ -818,6 +818,7 @@ static const char *why_text(void)
     case WIFI_WHY_STOP:    return TR(WF_OFF_STOP);
     case WIFI_WHY_IDLE:    return TR(WF_OFF_IDLE);
     case WIFI_WHY_GUESSES: return TR(WF_OFF_GUESSES);
+    case WIFI_WHY_UPDATE:  return TR(WF_OFF_UPDATE);
     case WIFI_WHY_FAILED:
         return upd_c6_no_ram() ? TR(WF_OFF_NO_RAM) : TR(WF_OFF_FAILED);
     case WIFI_WHY_JOIN:
@@ -899,6 +900,8 @@ static void draw_main(gfx_canvas_t *c)
     if (!here) {
         y = para(c, y, TR(WF_UNAVAIL_1), UI_WARN);
         y = para(c, y, TR(WF_UNAVAIL_2), UI_WARN) + 12;
+    } else if (s.v.block == WIFI_WHY_UPDATE) {
+        y = para(c, y, TR(WF_NEEDS_UPDATE), UI_WARN) + 12;
     } else if (!free_) {
         y = para(c, y, TR(WF_NEEDS_1), UI_WARN);
         y = para(c, y, TR(WF_NEEDS_2), UI_WARN) + 12;

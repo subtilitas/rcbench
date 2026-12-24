@@ -154,6 +154,7 @@ TEST_CASE(the_view_enums_mirror_the_session_and_the_installer)
     CHECK_EQ((int)WIFI_WHY_INSTALL, (int)WA_OFF_INSTALL);
     CHECK_EQ((int)WIFI_WHY_FAILED, (int)WA_OFF_FAILED);
     CHECK_EQ((int)WIFI_WHY_JOIN, (int)WA_OFF_JOIN);
+    CHECK_EQ((int)WIFI_WHY_UPDATE, (int)WA_OFF_UPDATE);
     CHECK_EQ((int)WIFI_JOIN_OK, (int)WA_JOIN_OK);
     CHECK_EQ((int)WIFI_JOIN_PASSWORD, (int)WA_JOIN_PASSWORD);
     CHECK_EQ((int)WIFI_JOIN_NOT_FOUND, (int)WA_JOIN_NOT_FOUND);
@@ -495,7 +496,7 @@ TEST_CASE(a_failed_scan_says_so_and_not_that_none_was_found)
     /* Each reason the radio went off draws in the list's place, the
      * longest German one included. */
     ui_text_set_language(UI_LANG_DE);
-    for (int why = WIFI_WHY_ARMED; why <= WIFI_WHY_JOIN; ++why) {
+    for (int why = WIFI_WHY_ARMED; why <= WIFI_WHY_UPDATE; ++why) {
         fresh();
         ui_text_set_language(UI_LANG_DE);
         tap(BTN_CX(2), BTN_CY(2));
@@ -503,6 +504,28 @@ TEST_CASE(a_failed_scan_says_so_and_not_that_none_was_found)
         v.off = (wifi_why_t)why;
         show();
         CHECK(render_lit() > 1000);
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
+/* An update that keeps the radio off says so, as the reason the keys are
+ * grey and as the reason the radio went off, in both languages. */
+TEST_CASE(an_update_is_named_as_what_keeps_the_radio_off)
+{
+    static const wifi_why_t k[4][2] = {
+        { WIFI_WHY_RUN, WIFI_WHY_ASKED }, { WIFI_WHY_UPDATE, WIFI_WHY_ASKED },
+        { WIFI_WHY_NONE, WIFI_WHY_ASKED }, { WIFI_WHY_NONE, WIFI_WHY_UPDATE } };
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        uint32_t h[4];
+        for (int i = 0; i < 4; ++i) {
+            fresh();
+            ui_text_set_language((ui_lang_t)lang);
+            v.block = k[i][0];
+            v.off = k[i][1];
+            show();
+            h[i] = render_hash();
+        }
+        CHECK(h[0] != h[1] && h[2] != h[3]);
     }
     ui_text_set_language(UI_LANG_EN);
 }
@@ -1136,6 +1159,7 @@ int main(void)
     RUN(a_network_picked_from_the_scan_is_kept_with_its_password);
     RUN(scan_again_three_times_asks_three_scans_and_shows_each_list);
     RUN(a_failed_scan_says_so_and_not_that_none_was_found);
+    RUN(an_update_is_named_as_what_keeps_the_radio_off);
     RUN(a_hidden_network_is_typed_and_cancel_keeps_nothing);
     RUN(the_keyboard_keys_are_large_and_end_above_the_alert_band);
     RUN(a_tap_on_a_key_of_the_screens_area_types_that_key);

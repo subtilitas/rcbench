@@ -249,8 +249,10 @@ Leistungsmoduls oder des Auswuchtmoduls vom Halten bis zu seinem Ende. Der
 Alarm nennt das laufende Update, zum Beispiel `Netzteilausgang nicht
 eingeschaltet: Das Dial-Update läuft.`, `PROG-Ports 5V nicht eingeschaltet:
 Das IOmcu-Update läuft.` oder `Programmierung nicht gestartet: Das
-Leistungsmodul-Update läuft.`. ARM während des Updates eines Geräts lautet
-`ARMED gesperrt: Ein Update eines Funkgeräts läuft.`.
+Leistungsmodul-Update läuft.`. ARM meldet
+`ARMED gesperrt: Das IOmcu-Update läuft.` oder, für jedes der drei Geräte,
+`ARMED gesperrt: Ein Update eines Funkgeräts läuft.`. Auch während des Updates
+des IOmcu startet das WLAN nicht.
 
 Konsolenzeilen, Tag `rcbench`:
 

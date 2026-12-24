@@ -57,13 +57,10 @@ void render_iomcu_pose(const char *view)
         return;
     }
     if (strcmp(view, "board-ask") == 0) {
-        /* Past the time its buttons are grey after the opening. */
         board_ask_feed_t f = { .link_up = true, .carried = true,
                                .idle = true,
                                .board = FW_CARRIER_GENERIC_BOARD,
                                .check = CU_CHECK_SAME };
-        board_ask_drive(&f);
-        f.now_ms = BOARD_ASK_GUARD_MS;
         board_ask_drive(&f);
         return;
     }

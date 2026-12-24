@@ -709,5 +709,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Was du tust:**
   1. Tippe auf DISARM.
   2. Schalte den Ausgang des Netzteils aus.
-  3. Starte das WLAN erneut.
+  3. Zeigt die Karte `WLAN bleibt aus: Das Update von IOmcu oder C6-Funk
+     läuft.`, warte das Ende des Updates ab.
+  4. Starte das WLAN erneut.
 - **Mehr:** [WLAN](Screens-de.md#wlan)
