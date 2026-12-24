@@ -122,11 +122,11 @@ TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
 /** @brief The set points a grant has to name for @p kind. */
 static bool names(const rcnode_ctl_t *g, uint16_t mv)
 {
-    bool has = false;
+    bool named = false;
     for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
-        has = has || g->run_mv[i] == mv;
+        named = named || g->run_mv[i] == mv;
     }
-    return has;
+    return named;
 }
 
 /* A node that takes the panel's hold: every kind of a batch, CENTER's row
@@ -180,6 +180,10 @@ TEST_CASE(the_hold_here_alone_runs_every_kind)
         }
         CHECK_EQ(ble_cards(), 0u);
         CHECK_EQ(ble_past(), 0u);
+        /* The word goes on from every step of a run: the node ends a grant
+         * after 30000ms without one. */
+        CHECK(ble_words() > 0u);
+        CHECK(ble_quiet_ms() < 7000u);
         CHECK_EQ(run.errors, 0u);
         v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
         bn_down();

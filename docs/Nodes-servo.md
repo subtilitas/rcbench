@@ -1539,15 +1539,16 @@ link, so nothing in it names the panel. A second central that connects is turned
 away with the disconnect reason 0x14 and nothing it writes is taken
 (`firmware/nodecore/ble/nc_link.h`). A panel then shows `TAKEN BY ANOTHER
 DEVICE` in SETUP > WIRELESS, and a plane's batch names it before the start. It
-tries again after 1000ms and links once the node is free. The node
+tries again after 1000ms and links once the node is free. A panel that restarts
+reads the same until its own old link has timed out on the node. The node
 latches PANEL LOST when a link ends, so the next central starts on a SAFE
-node with every output off, and only an ARM or an ACCEPT held on the
-node's card ends the latch. Every central is judged by the same rules: its KEEPALIVE, its
+node with every output off. An ARM or an ACCEPT ends the latch: held on the
+node's card, or without it from a bond while APP MODE is on. Every central is judged by the same rules: its KEEPALIVE, its
 STOP, its ARM through the card, its ONs after the card.
 
 Current limitation: a second central cannot watch or stop the node while
 the first is linked. Its STOP reaches the node only on its own link. The
-node's screen keeps `RAIL OFF` and `PORT OFF`, which act on the press
+node's screen keeps `RAIL OFF` and `PORT OFF`, or the RUN page's `STOP`, which act on the press
 whatever central is linked.
 
 ## The pages it reads

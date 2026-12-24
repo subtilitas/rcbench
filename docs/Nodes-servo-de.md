@@ -1652,18 +1652,20 @@ ohne Verbindung; nichts darin nennt das Panel. Einen zweiten Central, der
 verbindet, weist es mit dem Trennungsgrund 0x14 ab und nimmt keinen seiner Writes
 an (`firmware/nodecore/ble/nc_link.h`). Ein Panel zeigt dann `VON ANDEREM GERÄT
 BELEGT` in SETUP > WIRELESS, und die Serie eines Flugzeugs nennt es vor dem Start.
-Es versucht es nach 1000ms erneut und verbindet, sobald das Modul frei ist.
+Es versucht es nach 1000ms erneut und verbindet, sobald das Modul frei ist. Ein
+Panel, das neu startet, zeigt dasselbe, bis seine eigene alte Verbindung am Modul
+abgelaufen ist.
 Das Modul hält PANEL LOST,
 wenn eine Verbindung endet, also beginnt der nächste Central an einem
-SAFE-Modul mit allen Ausgängen aus, und erst ein auf der Karte des
-Moduls gehaltenes ARM oder ACCEPT beendet das Halten. Für jeden Central gelten
+SAFE-Modul mit allen Ausgängen aus. Ein ARM oder ACCEPT beendet das Halten: auf der
+Karte des Moduls gehalten, oder ohne sie von einem Bond, solange APP MODE ein ist. Für jeden Central gelten
 dieselben Regeln: sein KEEPALIVE, sein STOP, sein ARM über die Karte,
 seine EIN nach der Karte.
 
 Aktuelle Einschränkung: ein zweiter Central kann das Modul nicht
 beobachten oder stoppen, solange der erste verbunden ist. Sein STOP
 erreicht das Modul nur über seine eigene Verbindung. Der Bildschirm des
-Moduls behält `RAIL OFF` und `PORT OFF`, die beim Druck wirken, welcher
+Moduls behält `RAIL OFF` und `PORT OFF` oder das `STOP` der RUN-Seite, die beim Druck wirken, welcher
 Central auch verbunden ist.
 
 ## Die gelesenen Seiten

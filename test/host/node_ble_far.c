@@ -18,6 +18,9 @@ static bool     s_cut;       /**< it is gone */
 static bool     s_run;       /**< a run's grant stands (node_srv_grant.h) */
 static rcnode_ctl_t s_go;    /**< the panel's grant that stands, op 0 none */
 static unsigned s_goes;      /**< grants taken */
+static uint32_t s_word_ms;   /**< the grant's last word */
+static uint32_t s_quiet;     /**< the longest time without one, ms */
+static unsigned s_words;     /**< its words after the first */
 static unsigned s_past;      /**< writes a real node would refuse for it */
 static unsigned s_cmds, s_cards;
 static uint16_t s_flags;     /**< RCNODE_SF_RAIL while the rail is on */
@@ -36,6 +39,8 @@ void ble_fresh(uint32_t t0, uint32_t card_ms)
     s_cmds = 0u;
     s_cards = 0u;
     s_goes = 0u;
+    s_quiet = 0u;
+    s_words = 0u;
     s_past = 0u;
     memset(&s_go, 0, sizeof(s_go));
     s_flags = 0u;
@@ -86,6 +91,8 @@ static void node(void)
             memset(&s_go, 0, sizeof(s_go));
             break;
         case RCNODE_OP_SRV_GRANT:
+            s_word_ms = g.now;
+            s_words += memcmp(&s_go, &g.w[i], sizeof(s_go)) == 0 ? 1u : 0u;
             if (memcmp(&s_go, &g.w[i], sizeof(s_go)) != 0) {
                 s_past += s_arm != RCNODE_SRV_SAFE ? 1u : 0u;
                 s_go = g.w[i];
@@ -148,6 +155,9 @@ void ble_ms(uint32_t seq, uint8_t st, rio_pulse_ask_t *ask)
         }
         run(&g, 1u);
         node();
+        if (s_go.op != 0u && g.now - s_word_ms > s_quiet) {
+            s_quiet = g.now - s_word_ms;
+        }
     }
     snl_pulse_state(&l, seq, st);
     snl_step(&l, &g.c, g.now);
@@ -175,6 +185,10 @@ void ble_scope(bool on)
 }
 
 unsigned ble_goes(void) { return s_goes; }
+
+uint32_t ble_quiet_ms(void) { return s_quiet; }
+
+unsigned ble_words(void) { return s_words; }
 
 unsigned ble_past(void) { return s_past; }
 

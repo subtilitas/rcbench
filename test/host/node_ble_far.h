@@ -38,6 +38,10 @@ unsigned ble_goes(void);
 /** @brief Writes a real node refuses for the grant that stands: another
  *         port's ON, a higher set point, an ARM without its number. */
 unsigned ble_past(void);
+/** @brief The longest time a grant stood without its word, ms. */
+uint32_t ble_quiet_ms(void);
+/** @brief The words that kept a grant, over all since ble_fresh(). */
+unsigned ble_words(void);
 /** @brief The grant that stands; op 0 for none. */
 const rcnode_ctl_t *ble_go(void);
 
