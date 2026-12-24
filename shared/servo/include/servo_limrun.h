@@ -458,7 +458,7 @@ typedef struct {
     int8_t   base_side[2];  /**< with base: the side each limits, -1 not
                                  known                                    */
     /** @brief The widest angles before the failed runs that may have been on
-     *         this servo; 0 for none.  The 25% count on them. */
+     *         this servo; 0 for none.  The 40% count on them. */
     uint16_t wide[2];
     char     record[28];  /**< the record of the values before by its name,
                                its file or the values; "" for none      */

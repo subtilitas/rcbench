@@ -242,6 +242,12 @@ zurück; Tippen darauf sagt, warum.
   danach: KST / CHASERVO, HITEC D-SERIE, ANDERES HITEC oder KEINS DAVON. Das
   letzte überspringt das Servo, weil der Prüfstand es nicht programmieren kann.
   Die nächsten Serien behalten die Antwort.
+- LIMIT RUN mit SEARCH+PROG fragt, bevor es ein Ende unter 40% des Weges seiner Seite schreibt
+  ([Verfahren](Servo-de.md#verfahren)), über der Zeichnung des Modells. Ein gelassenes Ende macht die
+  Zeile NICHT BESTANDEN, `UNTERES ENDE NICHT GESCHRIEBEN, 21%`; das andere Ende wird geschrieben.
+  Ohne Antwort endet der Lauf nach 300s, und die Zeile bleibt offen.
+
+![Ein Ende nahe der Mitte](img/de/plane-batch-near.png)
 
 LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
 ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
@@ -491,6 +497,7 @@ Nach `run` hat eine Zeile von Format 2:
 | `current_of` | `rail` für alle Servos, `port` für den Port eines Servomoduls |
 | `supply_v` | die Versorgungsspannung des Laufs |
 | `restore_1`, `restore_2` | die beiden Werte vor einem Lauf, der schrieb und nicht bestand; leer, wenn nichts zurückzuspielen ist |
+| `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: der Anteil am Weg, %, eines Endes, das ein Mensch nicht schreiben ließ; leer für keines |
 
 Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
 `narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,

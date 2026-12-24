@@ -99,6 +99,7 @@ SOURCES = [
     # PLANE: its card in memory, every pose taps.
     "test/host/render_plane.c",
     "test/host/render_plane_batch.c",
+    "test/host/servo_limit_state.c",
     "test/host/render_plane_sum.c",
     # UPDATES' steps: the views handed in, SKIP tapped.
     "test/host/render_upd_wiz.c",
@@ -289,6 +290,13 @@ SCREENS = {
     "servo-limrun-found":   ("servo-limrun-found.png",   "servo", "dark"),
     "servo-limrun-stopped": ("servo-limrun-stopped.png", "servo", "dark"),
     "servo-limrun-restore": ("servo-limrun-restore.png", "servo", "dark"),
+    # The question on an end near the center: one end, both, after the
+    # first value written, GO ON, and the card once both were left.
+    "servo-limrun-ask":     ("servo-limrun-ask.png",     "servo", "dark"),
+    "servo-limrun-ask-two": ("servo-limrun-ask-two.png", "servo", "dark"),
+    "servo-limrun-ask-again": ("servo-limrun-ask-again.png", "servo",
+                               "dark"),
+    "servo-limrun-ask-left": ("servo-limrun-ask-left.png", "servo", "dark"),
     # RESTORE's list of the records of failed runs, and the page of one.
     "servo-limrun-records": ("servo-limrun-records.png", "servo", "dark"),
     "servo-limrun-record":  ("servo-limrun-record.png",  "servo", "dark"),
@@ -962,6 +970,7 @@ SCREENS = {
     "plane-batch-center": ("plane-batch-center.png", "plane", "dark"),
     "plane-batch-ready": ("plane-batch-ready.png", "plane", "dark"),
     "plane-batch-way": ("plane-batch-way.png", "plane", "dark"),
+    "plane-batch-near": ("plane-batch-near.png", "plane", "dark"),
     "plane-batch-pass": ("plane-batch-pass.png", "plane", "dark"),
     "plane-batch-plug": ("plane-batch-plug.png", "plane", "dark"),
     "plane-batch-end": ("plane-batch-end.png", "plane", "dark"),
@@ -1441,6 +1450,8 @@ FIT_ONLY = {
     "plane-batch-running": (None, "plane", "dark"),
     "plane-batch-way-rudder": (None, "plane", "dark"),
     "plane-batch-other": (None, "plane", "dark"),
+    "servo-limrun-ask-go": (None, "servo", "dark"),
+    "plane-batch-left": (None, "plane", "dark"),
     "plane-batch-fail": (None, "plane", "dark"),
     "plane-batch-stop": (None, "plane", "dark"),
     "plane-batch-kept": (None, "plane", "dark"),

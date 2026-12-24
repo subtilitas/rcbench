@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
+  both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
+  there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE
+  leaves it. The report, the CSV and the row of a PLANE batch say what was measured and answered
+  ([Method](docs/Servo.md#method)).
 - LIMIT RUN and RUDDER AUTO: after failed runs in a row RESTORE gives the values from before the first.
   It wrote back what the first one had left. The panel keeps the records of the last 8 failed runs over
   a restart. A servo with a label or a serial number gets its own while it holds what that run left;

@@ -37,6 +37,8 @@
 #include "outputs.h"
 #include "prog_choice.h"
 #include "servo_rudder_auto.h"
+#include "servo_limit_state.h"
+#include "servo_limrun.h"
 #include "servo_node_prep.h"
 #include "servo_run.h"
 #include "servo_screen.h"
@@ -303,6 +305,32 @@ static void node_rows(void)
     (void)pb_node_rows(pb.b.all);
 }
 
+/** @brief LIMIT RUN at its question on the low end, 21% of the travel, the
+ *         supply off. */
+static void end_asked(void)
+{
+    servo_limrun_t *r = limit_state();
+    plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+    plane_ctl_batch()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+    for (uint32_t i = 200u; i < 260u; ++i) {
+        const sense_link_win_t w = {
+            .number = (uint16_t)(i + 1u), .current = true, .voltage = true,
+            .taken_ms = 1000u + i * 50u, .stamped = true,
+        };
+        servo_screen_clock(w.taken_ms);
+        servo_screen_window(&w, SERVO_SOURCE_INA3221, 2u);
+    }
+    memset(r, 0, sizeof(*r));
+    r->state = SERVO_LIMRUN_RUNNING;
+    r->phase = SERVO_LIMRUN_PH_ASK_END;
+    r->ask.kind = (uint8_t)SERVO_ASK_END;
+    r->own_off = r->off_seen = true;
+    r->end[SERVO_LIMRUN_LO] = (servo_limrun_end_t){
+        .asked = SERVO_LIMRUN_END_WAITS, .judged = true, .pct = 21u,
+        .us = 1402u, .value = 32u, .of = 150u,
+    };
+}
+
 /** @brief The steps of a batch: the state set, the driver standing still, so
  *         no run is needed behind a picture. */
 static void pose_step(const char *what)
@@ -452,7 +480,8 @@ static void pose_step(const char *what)
                        TR(PB_MAKER_WHY));
     } else if (strcmp(what, "running") == 0 || strcmp(what, "way") == 0
                || strcmp(what, "way-rudder") == 0
-               || strcmp(what, "other") == 0) {
+               || strcmp(what, "other") == 0
+               || strcmp(what, "near") == 0) {
         b->step = (uint8_t)PLANE_STEP_RUNNING;
         (void)snprintf(pb.st.phase, sizeof(pb.st.phase), "%s",
                        ui_servo_str(servo_rauto_phase_str(
@@ -461,8 +490,12 @@ static void pose_step(const char *what)
         pb.st.steps = 11u;
         pb.st.angle = true;
         pb.st.angle_deg = 7.4f;
-        pb.ask = what[0] == 'w' || what[0] == 'o';
-        pb.asked.kind = what[0] == 'w' ? SERVO_ASK_MOVE : SERVO_ASK_SERVO;
+        pb.ask = what[0] != 'r';
+        if (what[0] == 'n') {
+            end_asked();
+        }
+        pb.asked.kind = what[0] == 'w'   ? SERVO_ASK_MOVE
+                        : what[0] == 'n' ? SERVO_ASK_END : SERVO_ASK_SERVO;
         pb.asked.left_ms = 24000u;
         pb.asked.diff = SERVO_DIFF_MODEL | SERVO_DIFF_RANGE
                         | SERVO_DIFF_ID;
@@ -499,6 +532,16 @@ static void pose_step(const char *what)
             plane_ctl_batch()->row[b->key].throws = false;
             plane_ctl_batch()->row[b->key].ends = false;
         }
+    } else if (strcmp(what, "left") == 0) {
+        b->step = (uint8_t)PLANE_STEP_RESULT;
+        b->ended = (uint8_t)PLANE_ENDED_FAIL;
+        b->node_off = true;
+        plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        plane_ctl_batch()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
+        result_at(b->key, PLANE_FAILED, 0, 0,
+                  (uint16_t)SERVO_RUN_C_END_NEAR);
+        plane_ctl_batch()->row[b->key].throws = false;
+        plane_ctl_batch()->row[b->key].left_pct[0] = 22u;
     } else if (strcmp(what, "pass-plugged") == 0
                || strcmp(what, "pass-last") == 0) {
         /* A servo plugged in for the batch: its dot has the port. */
@@ -585,7 +628,8 @@ static void pose_step(const char *what)
     }
     /* The comparison waits in the programmer's session, the bench SAFE. */
     ui_bench_status_t st = *ui_router_status();
-    st.armed = pb_driven() && strcmp(what, "other") != 0;
+    st.armed = pb_driven() && strcmp(what, "other") != 0
+               && strcmp(what, "near") != 0;
     if (pb_on_node()) {
         st.node = st.armed ? UI_NODE_ARMED : UI_NODE_NONE;
         st.armed = false;       /* the node drives, the bench stays SAFE */
