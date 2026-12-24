@@ -521,6 +521,21 @@ bool supply_page_boot_owed(const supply_page_t *p, const pdmini_t *drv,
            && elapsed_ms < SUPPLY_PAGE_BOOT_OFF_MS;
 }
 
+/**
+ * @brief Whether the module is at fault: it does not answer, switched off by
+ *        itself or for its input, or does not do what it is asked.
+ *
+ * @param drv The PD mini driver.
+ * @return true when it is.
+ */
+static bool module_fault(const pdmini_t *drv)
+{
+    const pdmini_status_t *st = pdmini_status(drv);
+
+    return !st->online || st->tripped || st->sagged || st->stuck
+           || st->set_stuck;
+}
+
 void supply_page_step(supply_page_t *p, bool beat_alive, pdmini_t *drv)
 {
     if (p == NULL) {
@@ -559,6 +574,9 @@ void supply_page_step(supply_page_t *p, bool beat_alive, pdmini_t *drv)
     }
     p->answered = drv != NULL && drv->answered;
     wire_step(p, drv);
+    if (p->held && (!beat_alive || drv == NULL || module_fault(drv))) {
+        p->fault = true;
+    }
     if (drv == NULL || !supply_page_enabled(p)) {
         p->regs[LINK_SP_FLAGS] = wire_flags(p);
         return;
@@ -621,7 +639,9 @@ void supply_page_port_view(const supply_page_t *p, supply_port_view_t *out)
                && p->regs[LINK_SP_SET_MV_RB] != 0u
                && p->regs[LINK_SP_SET_MV_RB] <= p->regs[LINK_SP_SET_MV];
     out->off = !reads_on && (f & LINK_SP_LIVE) == 0u;
-    out->latched = p->sticky;
+    out->latched   = p->sticky;
+    out->fault     = p->fault;
+    out->off_asked = p->sticky && !p->fault;
 }
 
 bool supply_page_port_set(supply_page_t *p, bool on, uint16_t mv,
@@ -680,7 +700,8 @@ bool supply_page_off_held(const supply_page_t *p)
 void supply_page_hold(supply_page_t *p, bool held)
 {
     if (p != NULL && p->held != held) {
-        p->held = held;
+        p->held  = held;
+        p->fault = false;
         if (!held) {
             /* Let go: the panel commands again, and its OFF has reached the
              * module at the step before or reaches it at the next. */

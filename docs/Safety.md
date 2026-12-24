@@ -372,7 +372,8 @@ output goes off, or stays off, once the session has ended.
 
 From the panel's OFF until the port lets go of the supply, the IOmcu
 refuses the port's own ON: a KST power cycle in its off time ends in PWM
-with result 32 (`SUPPLY`) and the supply off; a Hitec POWER switches it
+with result 19 and the supply off, or with 32 (`SUPPLY`), an error, when
+anything else was at fault under the hold; a Hitec POWER switches it
 off and its ON is refused (`RESULT` 3), and the port stays held without
 supply until CLOSE. A KST port that finds the output off after a write
 keeps it off 1000ms and returns to PWM.

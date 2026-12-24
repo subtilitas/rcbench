@@ -105,6 +105,8 @@ typedef struct {
     bool     writing;     /**< the port writes to the servo's memory   */
     bool     off_held;    /**< the panel's OFF waits for the write     */
     bool     sticky;      /**< the panel's OFF stands: no port ON      */
+    bool     fault;       /**< something was at fault under this hold:
+                               supply_port_view_t.fault                */
     bool     wire_frozen; /**< supply_page_wire_freeze()               */
     uint32_t held_t0;     /**< when the held OFF was written           */
     uint16_t max_mv;      /**< the board's ceiling for SET_MV, mV; 0 for
@@ -125,6 +127,14 @@ typedef struct {
     uint16_t set_ma;                    /**< the current limit asked for, mA */
     uint16_t vin_mv;    /**< the PD mini's input, 0 while not read */
     bool     latched;   /**< the panel's OFF stands until the hold ends */
+    bool     fault;     /**< something has been at fault since the hold
+                             began: the heartbeat lost, the module gone,
+                             tripped, sagged or stuck, and on a servo rail
+                             what prog_rail_t.fault names */
+    bool     off_asked; /**< the panel's OFF stands and nothing has been at
+                             fault: the OFF alone refuses the port's ON.
+                             An OFF beside a fault, in either order, and a
+                             refusal of any other cause read false */
     uint16_t max_mv;    /**< the highest SET_MV the page takes, mV; 0 for
                              PDMINI_V_MAX_MV */
 } supply_port_view_t;

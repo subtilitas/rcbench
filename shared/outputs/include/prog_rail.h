@@ -145,6 +145,13 @@ typedef struct {
     bool     writing;  /**< it writes to the servo's memory             */
     bool     sticky;   /**< the panel's OFF stands: no ON from the
                             session until it lets go                    */
+    bool     panel_off; /**< the panel's own OFF of port k was taken
+                            under this hold                             */
+    bool     fault;    /**< something else refused an ON since this hold
+                            began: a trip, a lost heartbeat, the link
+                            failsafe, an ON that timed out, limits not
+                            held, a throttle or a BEC on the port, the
+                            converter                                   */
     bool     alone;    /**< the session's voltage differs from the
                             rail's: the other ports stay off            */
     uint16_t dropped;  /**< the ports the session switched off          */
@@ -231,6 +238,20 @@ uint16_t prog_rail_claim(const prog_rail_t *r);
  */
 bool prog_rail_open_ok(const power_page_t *pg, int k, uint8_t held,
                        const prog_rail_ctx_t *ctx);
+
+/**
+ * @brief The rules of prog_rail_judge() without the OFFs that stand: what
+ *        else refuses a session's ON.
+ *
+ * @param r   The state.
+ * @param pg  The POWER page.
+ * @param ctx What the ON is judged against.
+ * @return    PROG_RAIL_OK, or the first rule that refuses; PROG_RAIL_PORT
+ *            for a NULL argument.
+ */
+prog_rail_refusal_t prog_rail_judge_port(const prog_rail_t *r,
+                                         const power_page_t *pg,
+                                         const prog_rail_ctx_t *ctx);
 
 /**
  * @brief Every rule of a session's ON, in the order of the enum.

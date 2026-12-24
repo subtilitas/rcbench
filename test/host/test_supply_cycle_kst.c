@@ -8,7 +8,8 @@
  * Under test, with the panel's read of the SUPPLY page every 100ms and its
  * sample every 50ms at every phase against the cycle: after a LEAVE with
  * SERVO shown the output on is SERVO's and goes off as SERVO is left; SERVO
- * left at any time of the LEAVE or of the CONNECT ends with the output off.
+ * left at any time of the LEAVE or of the CONNECT ends with the output off
+ * and with no fault counted, on the PD mini and on the ports' own 5V.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -169,6 +170,9 @@ static sup_tally_t left_during(bool leave, bool on)
 
             servo_left();
             sup_after_left(&t, was, cyc_ms);
+            /* The panel's own OFF is no fault of the supply's. */
+            CHECK_EQ(kst_link_faults(&g_rig.link), 0u);
+            CHECK(msg() != KST_PROG_MSG_SES + LINK_KST_RESULT_SUPPLY);
             CHECK_EQ(kst_port_state(&g_rig.port), LINK_KST_PWM);
         }
     }
@@ -195,10 +199,55 @@ TEST_CASE(servo_left_during_a_connect_ends_with_the_output_off)
     }
 }
 
+/* The rbmod carrier's own 5V (prog_supply.h), its OFF every 97ms of a
+ * LEAVE's cycle, as SERVO left writes it: off at the end, and no fault. */
+TEST_CASE(the_ports_own_5v_cut_in_a_leave_is_no_fault)
+{
+    static prog_supply_t ps;
+    static const uint16_t k_word[2] = { 0u, 1u };
+    unsigned cut = 0u;
+
+    for (uint32_t at = 20u; at < 2200u; at += 97u) {
+        fresh();
+        supply_screen()->reset();
+        supply_screen_settings_loaded();
+        prog_supply_init(&ps, 21u, 5000u);
+        CHECK_EQ(prog_supply_write(&ps, LINK_PS_PANEL, 1u, &k_word[1], true),
+                 0u);
+        g_rig.psup = &ps;
+        g_rig.rail = true;
+        g_rig.on_rail = true;
+        g_rig.fixed = true;
+        g_rig.sup_mv = 5000u;
+        g_rig.sup_ma = KST_MA;
+        CHECK_EQ(prog_supply_write(&ps, LINK_PS_OUTPUT, 1u, &k_word[1], true),
+                 0u);
+        connected();
+        edits();
+        hold_write();
+        settle();
+        CHECK_EQ(msg(), KST_PROG_MSG_WRITTEN);
+        CHECK_EQ(kst_prog_leave(M), KST_PROG_MSG_NONE);
+        rig_frames(at);
+        const bool out = kst_port_state(&g_rig.port) != LINK_KST_PWM;
+
+        CHECK_EQ(prog_supply_write(&ps, LINK_PS_OUTPUT, 1u, &k_word[0], true),
+                 0u);
+        rig_frames(4000u);
+        CHECK(!ps.drive);
+        CHECK_EQ(kst_port_state(&g_rig.port), LINK_KST_PWM);
+        CHECK_EQ(kst_link_faults(&g_rig.link), 0u);
+        CHECK(msg() != KST_PROG_MSG_SES + LINK_KST_RESULT_SUPPLY);
+        cut += out ? 1u : 0u;
+    }
+    CHECK(cut >= 10u);
+}
+
 int main(void)
 {
     RUN(after_a_leave_the_output_on_is_servos);
     RUN(servo_left_during_a_leave_ends_with_the_output_off);
     RUN(servo_left_during_a_connect_ends_with_the_output_off);
+    RUN(the_ports_own_5v_cut_in_a_leave_is_no_fault);
     return test_summary("supply_cycle_kst");
 }

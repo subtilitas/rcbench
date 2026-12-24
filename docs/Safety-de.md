@@ -411,7 +411,8 @@ Ende der Sitzung aus oder bleibt aus.
 
 Vom OFF des Panels, bis der Port die Versorgung loslässt, weist der IOmcu
 das eigene ON des Ports ab: ein KST-Versorgungszyklus in seiner Aus-Zeit
-endet in PWM mit Ergebnis 32 (SUPPLY) und ausgeschalteter Versorgung;
+endet in PWM mit Ergebnis 19 und ausgeschalteter Versorgung, oder mit 32
+(SUPPLY), einem Fehler, wenn während des Haltens sonst etwas gestört war;
 ein Hitec-POWER schaltet sie aus, sein ON wird abgewiesen (RESULT 3), und
 der Port bleibt ohne Versorgung gehalten bis CLOSE. Ein KST-Port, der den
 Ausgang nach einem Schreiben aus findet, hält ihn 1000ms aus und kehrt nach

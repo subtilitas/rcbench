@@ -1218,9 +1218,14 @@ static void step_rail_off(kst_port_t *p, uint32_t now_ms)
         op_end(p, KST_SES_ERR_ABORTED);
     } else if (!p->hw.supply_set(p->hw.ctx, true, p->back_mv, p->back_ma)) {
         go_pwm(p);
-        p->result = (uint8_t)LINK_KST_RESULT_SUPPLY;
-        p->busy = 0;
-        p->running = 0;
+        if (v.off_asked) {
+            /* Refused by the panel's own OFF alone: cut, and no fault. */
+            op_end(p, KST_SES_ERR_ABORTED);
+        } else {
+            p->result = (uint8_t)LINK_KST_RESULT_SUPPLY;
+            p->busy = 0;
+            p->running = 0;
+        }
     } else {
         p->state = (uint8_t)LINK_KST_RAIL_WAIT;
         p->sup = SUP_ON;

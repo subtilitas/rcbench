@@ -2449,7 +2449,8 @@ voltage for every port.
   KST or Hitec session holds a port, with a BEC found, and without the
   switches while another channel is active.
 - The session's OFF is always taken and leaves the PD mini as it is. Its
-  ON is refused (KST result 32 `SUPPLY`, Hitec `RESULT` 3) while
+  ON is refused (KST result 32 `SUPPLY`, or 19 in a cycle's off time for
+  the panel's OFF with nothing at fault beside it, Hitec `RESULT` 3) while
   `TRIPPED` stands (until the panel's `RAIL` 1 clears it), without a live
   heartbeat, on a refused chip, before the critical limits are held, on a
   throttle output (below for an ESC wire or YGE target), with a BEC found, without the switches while another

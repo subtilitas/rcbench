@@ -2673,7 +2673,8 @@ die Spannung der Schiene für jeden Port.
   hält, mit einem gefundenen BEC und ohne die Schalter, solange ein anderer
   Kanal aktiv ist.
 - Das OFF der Sitzung wird immer genommen und lässt den PD mini, wie er
-  ist. Ihr ON wird abgelehnt (KST-Ergebnis 32, Hitec-Ergebnis 3), solange
+  ist. Ihr ON wird abgelehnt (KST-Ergebnis 32, oder 19 in der Aus-Zeit eines
+  Zyklus beim OFF des Panels ohne einen Fehler daneben, Hitec-Ergebnis 3), solange
   TRIPPED steht (bis RAIL 1 des Panels es löscht), ohne lebenden
   Heartbeat, auf einem abgelehnten Chip, bevor die Critical-Grenzen
   gehalten werden, an einem Throttle-Ausgang (unten für ein Ziel von ESC
