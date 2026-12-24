@@ -63,7 +63,7 @@ void sn_draw_src(gfx_canvas_t *c, gfx_rect_t r, unsigned k, bool tappable)
     const uint8_t s = srvn_src(&sn.view, k);
     const char *t = s == RCNODE_SSRC_PASS    ? "PASS-THROUGH"
                     : s == RCNODE_SSRC_BENCH ? "BENCH"
-                    : s == RCNODE_SSRC_OFF   ? "OFF" : "--";
+                    : s == RCNODE_SSRC_OFF   ? TR(OFF) : "--";
     const gfx_color_t ink = s == RCNODE_SSRC_PASS    ? UI_ACCENT
                             : s == RCNODE_SSRC_BENCH ? UI_WARN : UI_TEXT_DIM;
     gfx_fill_chamfer_rect(c, r.x, r.y, r.w, r.h, UI_CHAMFER_SM,
@@ -245,13 +245,13 @@ void sn_draw_list(gfx_canvas_t *c)
     snprintf(t, sizeof(t), TR(SVN_LIST_TITLE), k + 1u);
     sn_text(c, gfx_rect_make(box.x + 16, box.y + 4, box.w - 32, SN_LIST_HEAD - 8), t,
             &gfx_font_12x24, UI_ACCENT, GFX_ALIGN_LEFT);
-    static const char *const k_rows[SRVN_LIST_ROWS - 1] = {
-        "OFF", "PASS-THROUGH", "BENCH",
+    const char *const rows[SRVN_LIST_ROWS - 1] = {
+        TR(OFF), "PASS-THROUGH", "BENCH",
     };
     const uint8_t now = srvn_src(&sn.view, k);
     for (int i = 0; i < SRVN_LIST_ROWS; ++i) {
         ui_choice_row(c, srvn_part_rect(SRVN_P_LIST, i),
-                      i < SRVN_LIST_ROWS - 1 ? k_rows[i] : TR(SVN_LIST_ALL),
+                      i < SRVN_LIST_ROWS - 1 ? rows[i] : TR(SVN_LIST_ALL),
                       i < SRVN_LIST_ROWS - 1 && now == (uint8_t)i,
                       sn_pressed(SRVN_P_LIST, i));
     }

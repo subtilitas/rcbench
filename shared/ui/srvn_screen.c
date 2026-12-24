@@ -976,7 +976,7 @@ static void news(const srv_view_t *v)
     if (v->trips != sn.trips) {
         char why[48];
         if (srvn_fault_text(v, why, sizeof(why)) == 0u) {
-            snprintf(why, sizeof(why), "TRIPPED");
+            snprintf(why, sizeof(why), "%s", TR(SVN_TRIP_NO_REASON));
         }
         snprintf(text, sizeof(text), TR(SVN_TRIP), why);
         ui_router_set_alert(text);

@@ -135,9 +135,9 @@ Der IOmcu liest die Tabelle vor dem Schreiben erneut und lehnt es ohne gesendete
 
 ## Stopps und andere Schreiber
 
-`ABBRECHEN` wirkt beim Drücken, auch mit einem anderen Finger auf dem Display. STOP, eine Stoppflanke, ein Fehler, ein verlorener Heartbeat oder ein 200ms stiller Link parken die Leitung und schalten den PD mini und PROG_SUPPLY sofort ab, auch während eines Schreibvorgangs; jeder Ausgang geht aus. Ein von der Seite gehaltener Stopp bietet `STOP LÖSCHEN` und `PIN ZURÜCK`; der eigene Stopp des Panels bietet nur `PIN ZURÜCK`. Nach `STOP LÖSCHEN` bleibt der Pin ohne Sitzung gehalten: `PIN ZURÜCK` gibt ihn zurück. Ein verlorener Link schließt jede Liste, jedes Tastenfeld und jede Seite.
+`ABBRECHEN` wirkt beim Drücken, auch mit einem anderen Finger auf dem Display. STOP, eine Stoppflanke, ein Fehler, ein verlorener Heartbeat oder ein 200ms stiller Link parken die Leitung und schalten den PD mini und PROG_SUPPLY sofort ab, auch während eines Schreibvorgangs; jeder Ausgang geht aus. Ein von der Seite gesetzter Stopp bietet `STOP LÖSEN` und `PIN ZURÜCK`; der eigene Stopp des Panels bietet nur `PIN ZURÜCK`. Nach `STOP LÖSEN` bleibt der Pin ohne Sitzung gehalten: `PIN ZURÜCK` gibt ihn zurück. Ein verlorener Link schließt jede Liste, jedes Tastenfeld und jede Seite.
 
-Ein Pin, den ein anderer Schreiber hält, etwa `yge` der Prüfstandskonsole, zeigt seinen Port; `PIN FREIGEBEN` öffnet eine Seite, und `2s HALTEN ZUM FREIGEBEN` schließt diese Sitzung. Ein Port, der seinen Pin nicht zurückgenommen hat, zeigt `PIN NICHT ZURÜCK`: Die Bank schaltet nicht scharf, bis ein CLOSE ihn zurückgibt. `PIN NOCHMALS` sendet dieses CLOSE.
+Ein Pin, den ein anderer Schreiber hält, etwa `yge` der Prüfstandskonsole, zeigt seinen Port; `PIN FREIGEBEN` öffnet eine Seite, und `2s HALTEN ZUM FREIGEBEN` schließt diese Sitzung. Ein Port, der seinen Pin nicht zurückgenommen hat, zeigt `PIN NICHT ZURÜCK`: Die Bank schaltet nicht auf ARMED, bis ein CLOSE ihn zurückgibt. `PIN NOCHMALS` sendet dieses CLOSE.
 
 ![Gestoppt](img/de/motor-yge-stopped.png)
 

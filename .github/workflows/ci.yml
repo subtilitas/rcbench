@@ -346,6 +346,11 @@ jobs:
       - name: Every 2s hold flashes
         run: python3 tools/check_holds.py --check
 
+      # The SERVO NODE screens, the YGE values and the round node's boot
+      # face draw every word from the text table, so German is German.
+      - name: No word is drawn past the text table
+        run: python3 tools/check_literals.py --check
+
       # The 4 colours of LOGS' comparison stay at least 28 apart (CIE76)
       # under protanopia, deuteranopia and tritanopia in both themes.
       - name: Comparison colours stay apart

@@ -259,7 +259,7 @@ ESCape32 has no LEAVE wire command: a power cycle ends its session. SWITCHED par
 
 STOP in the band stops the session, but an ongoing write reaches its read-back first. ABORT on the page acts immediately on press, including during a write. A stop, loss of supply or loss of the link closes any open editor or hold page. The screen reports what happened.
 
-After a stop or a fault the page offers CLEAR STOP and PIN BACK. CLEAR STOP ends the stop and keeps the pin held. With the panel's own STOP standing, only PIN BACK shows, with `The bench STOP is latched: hold STOP 2s to reset it.`: CLEAR STOP needs the heartbeat, which the latched STOP withholds. Once STOP is reset, CLEAR STOP shows again.
+After a stop or a fault the page offers CLEAR STOP and PIN BACK. CLEAR STOP ends the stop and keeps the pin held. With the panel's own STOP standing, only PIN BACK shows, with `STOP is latched: hold STOP 2s to reset it.`: CLEAR STOP needs the heartbeat, which the latched STOP withholds. Once STOP is reset, CLEAR STOP shows again.
 
 After a stop or a fault, the panel keeps SUPPLY OFF latched on the SUPPLY page until the pin is released. The supply therefore cannot come on again while the session holds the pin. The PIN HELD page then offers only PIN BACK, with `A stop or a fault ended this session: PIN BACK, then CONNECT.` ENTER in this state is refused with `SUPPLY_OFF` before anything moves. A SUPPLY OFF refusal under PIN HELD with no stop or fault shows only the refusal message.
 

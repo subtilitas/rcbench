@@ -581,7 +581,7 @@ nötig.
   Lade dort `rcbench-iomcu-rbmod-install.uf2` über USB.
 - Die Frage öffnet im Menü (OVERVIEW), 3s nach dieser Prüfung. Sie wartet,
   solange der Prüfstand oder das Servomodul ARMED ist, ein Ausgang, ein Lauf
-  oder eine Sitzung an ist, ein Update läuft, ein STOP verriegelt ist oder
+  oder eine Sitzung an ist, ein Update läuft, ein STOP gesetzt ist oder
   ein FAULT oder ein Alarm ansteht, und bis 1s lang niemand das Panel berührt
   hat. In den ersten 700ms sind ihre Tasten grau und nehmen nichts an. Kommt
   eines davon, während die Frage offen ist, nimmt sie keine Antwort an,

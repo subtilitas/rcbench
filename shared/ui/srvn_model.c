@@ -37,8 +37,8 @@ const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink)
         *ink = UI_DANGER;
         static char crit[32];
         const int32_t tenths = (srvn_crit_ma(v, k) + 50) / 100;
-        snprintf(crit, sizeof(crit), "CRIT %ld.%ldA", (long)(tenths / 10),
-                 (long)(tenths % 10));
+        snprintf(crit, sizeof(crit), "%s %ld.%ldA", TR(SVN_PORT_CRIT),
+                 (long)(tenths / 10), (long)(tenths % 10));
         return crit;
     }
     if ((v->f.port_on & bit) != 0u) {
