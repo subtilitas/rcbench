@@ -1189,8 +1189,26 @@ refused, with nothing written, for these reasons, in this order:
 | `NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE` | the rail packet reads a BEC on one of the run's outputs |
 | `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading of its INA228 (`SENSED` set) 99ms old or younger, or no clip bit of its INA228 (SENSE FLAGS) 99ms old or younger; the ESC's telemetry does not count |
 
-While both are ARMED the panel sends the throttle to the node every 50ms
+From the ARM taken to its end the run keeps the outputs it was taken for:
+TARGET shows them, and a snapshot of the node that goes stale does not
+change them. From the node's ARMED on the panel sends it a throttle every
+50ms, 0 until the bench is ARMED too
 ([Nodes-servo, The panel's motor run](Nodes-servo.md#the-panels-motor-run)).
+A run starts at 0: the throttle counts once the node took a 0 and the
+slider stood at 0% after it. A slider raised before that, or while no
+throttle reached the node for 150ms, starts no motor; the band reads
+`THE MOTOR STAYS AT 0: NO THROTTLE HAD REACHED THE SERVO NODE. SET THROTTLE
+TO 0 FIRST`. ESC STICK's stick position at the run's start counts without
+the slider: it follows the node's 0.
+
+These end the run as an error, STOP latched and every output off, before
+ARMED as well:
+
+| Band line | Condition |
+| --- | --- |
+| `THE SERVO NODE'S MOTOR OUTPUTS WENT DURING ARM: SWITCHED TO SAFE, ALL OUTPUTS OFF` | before the first BENCH page of the run: the node's outputs read as others than the run's; or they are not read (the snapshot 2500ms old, or a page of it missing), at once while the node is ARMED, after 1500ms while its card waits |
+| `THE SERVO NODE REFUSED THE THROTTLE: SWITCHED TO SAFE, ALL OUTPUTS OFF` | the node names a refused SRV_THR of the run |
+
 STOP sends SRV_STOP and then THROTTLE 0 at once. Without a THROTTLE the
 node writes 0 at 150ms and latches it; the panel takes the latch as an
 error. Without a KEEPALIVE the node switches to SAFE at 300ms. Every
@@ -1198,7 +1216,7 @@ error ends the run with every output off, the node's included.
 
 The throttle and the BENCH page go on a bonded link only; the node
 refuses SRV_THR, SRV_SUB and SRV_STALL from a link without the bond. A
-bond that ends while the run is ARMED is an error: from that pass on no
+bond that ends in the run, from the ARM taken on, is an error: from that pass on no
 THROTTLE goes, the panel's STOP latches, SRV_STOP goes and every output
 is switched off, and the band reads `THE SERVO NODE'S BOND ENDED IN THE
 MOTOR RUN: SWITCHED TO SAFE, ALL OUTPUTS OFF`. The node's own rule writes
@@ -1213,7 +1231,7 @@ NODE set. A page 200ms old shows speed, voltage and current as `--`; 2000ms
 old, the temperatures too. With SOURCE SERVO NODE, CLIPPED is the node
 INA228's, from its SENSE FLAGS every 50ms; without that bit 199ms old or
 younger, voltage, current and power read `--`. While the run drives, the first page comes
-within 1000ms of ARMED; a gap of 200ms rides once in 10s; a second gap
+within 1000ms of the node's ARMED; a gap of 200ms rides once in 10s; a second gap
 within 10s, or a gap of 300ms, ends the run as an error with the band's
 `THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS
 OFF`.

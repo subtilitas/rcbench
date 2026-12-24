@@ -326,6 +326,7 @@ static void throttle_at_149_and_150(uint32_t t0)
 {
     node_srv_pol_t p;
     const uint32_t t = armed_at(&p, t0, LINK_ARM_THROTTLE);
+    node_srv_pol_throttle(&p, t, 0u);       /* the run's first */
     node_srv_pol_throttle(&p, t, 4200u);
     node_srv_pol_keepalive(&p, t + 100u, false);
     node_srv_pol_answer(&p, t + 149u);
@@ -367,6 +368,7 @@ static void throttle_ahead_of_the_step(uint32_t t0)
 {
     node_srv_pol_t p;
     const uint32_t a = armed_at(&p, t0, LINK_ARM_ALL);
+    node_srv_pol_throttle(&p, a, 0u);       /* the run's first */
     node_srv_pol_thr_age(&p, a + 1u);
     node_srv_pol_throttle(&p, a + 1u, 5000u);
     node_srv_pol_answer(&p, a);
@@ -852,6 +854,7 @@ static void throttle_expiry_during_read(uint32_t t0, unsigned row)
 {
     node_srv_pol_t p;
     const uint32_t t = armed_at(&p, t0, LINK_ARM_THROTTLE);
+    node_srv_pol_throttle(&p, t, 0u);       /* the run's first */
     node_srv_pol_throttle(&p, t, 4200u);
     (void)step(&p, t);
     /* The poll's CONTROL write takes 4200; then a read waits, its answer
@@ -892,6 +895,7 @@ TEST_CASE(a_throttle_sent_and_unanswered_counts_as_in_force)
 {
     node_srv_pol_t p;
     const uint32_t t = armed_at(&p, 0u, LINK_ARM_THROTTLE);
+    node_srv_pol_throttle(&p, t, 0u);       /* the run's first */
     node_srv_pol_throttle(&p, t, 3000u);
     node_srv_pol_ctl_sent(&p, LINK_ARM_THROTTLE, 3000u);   /* no answer */
     node_srv_pol_safe(&p);

@@ -41,9 +41,12 @@ void panel_node_motor_frame(const srv_view_t *v);
  *        the BENCH page and the bond to the control task.
  * @param t      The writer the controller uses.
  * @param bonded The link to the node is bonded (srv_node_bonded()).
+ * @param win    The stream's last packet, for a THROTTLE the node refused;
+ *               NULL for none.
  * @param now    The clock.
  */
-void panel_node_motor_blec(srv_thr_t *t, bool bonded, uint32_t now);
+void panel_node_motor_blec(srv_thr_t *t, bool bonded,
+                           const rcnode_srv_win_t *win, uint32_t now);
 
 /**
  * @brief Whether the node's rail packet is wanted for the run's BEC check.
@@ -64,7 +67,7 @@ bool panel_node_motor_arm(const motor_cmd_t *mc);
 
 /**
  * @brief Control task, once a pass after panel_pair_service(): what the
- *        run drives on the node, and its BENCH page's gaps.
+ *        run held drives on the node, and its watches (nmot_run_step()).
  */
 void panel_node_motor_service(void);
 
@@ -83,14 +86,14 @@ void panel_node_motor_bench(bench_state_t *b);
 uint16_t panel_node_motor_log_ports(void);
 
 /**
- * @brief Any task: runs on the node failed on their BENCH page's gaps or
- *        on the bond's end, counted.
+ * @brief Any task: runs on the node failed (nmot_err_t), counted.
  * @return The count.
  */
 uint32_t panel_node_motor_errors(void);
 
 /**
  * @brief Any task: the band's line of the last such failure.
- * @return NMOT_ERR_BOND's or NMOT_ERR_STALE's text.
+ * @return NMOT_ERR_BOND's, NMOT_ERR_GONE's, NMOT_ERR_REFUSED's or
+ *         NMOT_ERR_STALE's text.
  */
 const char *panel_node_motor_alert(void);

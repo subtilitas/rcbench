@@ -54,6 +54,41 @@ static uint8_t st_want(uint8_t st, bool want)
 /** @brief The central's status for a write that timed out. */
 #define STATUS_TIMEOUT 0xFFFFu
 
+/**
+ * @brief The way for a value closes: the node takes a 0 first.
+ * @param t The writer.
+ */
+static void shut(srv_thr_t *t)
+{
+    t->open = false;
+    t->zero_ok = false;
+    t->ok_any = false;
+}
+
+/**
+ * @brief The way opens once the node took a 0 and the run asks 0, or its
+ *        entry value at the run's start.
+ * @param t The writer.
+ */
+static void try_open(srv_thr_t *t)
+{
+    if (t->run && t->zero_ok
+        && (t->thr == 0u || (t->entry && !t->opened))) {
+        t->open = true;
+        t->opened = true;
+    }
+}
+
+/**
+ * @brief Whether no THROTTLE reached the node for so long that it holds 0.
+ * @param t The writer.  @param now_ms The clock.  @return true then.
+ */
+static bool gone(const srv_thr_t *t, uint32_t now_ms)
+{
+    return t->ok_any
+           && (uint32_t)(now_ms - t->ok_ms) >= RCNODE_THR_AGE_MS;
+}
+
 void srv_thr_init(srv_thr_t *t)
 {
     if (t != NULL) {
@@ -76,6 +111,8 @@ void srv_thr_link(srv_thr_t *t, bool up)
     t->sub = t->want ? (uint8_t)SRV_SUB_OWED : (uint8_t)SRV_SUB_OFF;
     t->sense = t->sub;
     t->have_sense = false;
+    t->op_known = false;
+    shut(t);
 }
 
 void srv_thr_set(srv_thr_t *t, bool run, uint16_t mask, uint16_t thr)
@@ -88,9 +125,40 @@ void srv_thr_set(srv_thr_t *t, bool run, uint16_t mask, uint16_t thr)
     if (t->run && !run && t->any) {
         t->zero_due = true;   /* the run's end: 0 at once */
     }
+    if (run && (!t->run || mask != t->mask)) {
+        shut(t);
+        t->opened = false;
+    }
     t->run = run;
     t->mask = run ? mask : t->mask;
     t->thr = (!run) ? 0u : (thr > RCNODE_THR_MAX ? (uint16_t)RCNODE_THR_MAX : thr);
+    try_open(t);
+}
+
+void srv_thr_entry(srv_thr_t *t, bool entry)
+{
+    if (t != NULL) {
+        t->entry = entry;
+    }
+}
+
+bool srv_thr_waits(const srv_thr_t *t)
+{
+    return t != NULL && t->run && !t->open && t->thr != 0u
+           && !(t->entry && !t->opened);
+}
+
+void srv_thr_op(srv_thr_t *t, uint8_t seq, uint8_t op, uint8_t res)
+{
+    if (t == NULL) {
+        return;
+    }
+    if (t->op_known && t->run && seq != t->op_seq
+        && op == RCNODE_OP_SRV_THR && res == RCNODE_SOR_REFUSED) {
+        ++t->refusals;
+    }
+    t->op_known = true;
+    t->op_seq = seq;
 }
 
 void srv_thr_panel(srv_thr_t *t, bool stopped)
@@ -182,7 +250,8 @@ bool srv_thr_build(const srv_thr_t *t, uint32_t now_ms, rcnode_ctl_t *w)
         w->op = RCNODE_OP_SRV_THR;
         w->thr_seq = (uint8_t)(t->any ? t->seq + 1u : 0u);
         /* The zero goes to the outputs the last value went to. */
-        const bool zero = t->zero_due || t->stopped || !t->run;
+        const bool zero = t->zero_due || t->stopped || !t->run || !t->open
+                          || gone(t, now_ms);
         w->thr = zero ? 0u : t->thr;
         w->thr_mask = t->run ? t->mask : t->last_mask;
         return w->thr_mask != 0u;
@@ -213,6 +282,9 @@ void srv_thr_sent(srv_thr_t *t, const rcnode_ctl_t *w, uint32_t now_ms)
     t->wr_op = w->op;
     t->thr_last = w->op == RCNODE_OP_SRV_THR;
     if (w->op == RCNODE_OP_SRV_THR) {
+        if (gone(t, now_ms)) {
+            shut(t);
+        }
         t->any = true;
         t->seq = w->thr_seq;
         t->sent_ms = now_ms;
@@ -238,6 +310,12 @@ void srv_thr_written(srv_thr_t *t, bool ok, uint16_t status, uint32_t now_ms)
     t->wr_op = 0u;
     const bool timeout = !ok && status == STATUS_TIMEOUT;
     if (op == RCNODE_OP_SRV_THR) {
+        if (ok && t->run) {
+            t->ok_any = true;
+            t->ok_ms = now_ms;
+            t->zero_ok = t->zero_ok || t->wr_thr == 0u;
+            try_open(t);
+        }
         /* A zero that did not reach the node is owed again; a value is
          * not: the next goes in 50ms. */
         if (timeout && t->wr_thr == 0u && (t->stopped || !t->run)) {

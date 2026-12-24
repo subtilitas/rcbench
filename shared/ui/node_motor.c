@@ -486,3 +486,85 @@ bool nmot_gap_step(nmot_gap_t *g, bool drives, bool have, uint32_t age_ms,
     }
     return err;
 }
+
+void nmot_run_init(nmot_run_t *r)
+{
+    if (r != NULL) {
+        memset(r, 0, sizeof(*r));
+    }
+}
+
+void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry)
+{
+    if (r == NULL || r->held) {
+        return;
+    }
+    nmot_run_init(r);
+    r->held = true;
+    r->mask = mask;
+    r->entry = entry;
+}
+
+/**
+ * @brief Whether the node's outputs are gone before its first page shows
+ *        that it follows.
+ * @param r      The run.  @param in What the pass reads.
+ * @param live   The node is ARMED.
+ * @param now_ms The clock.
+ * @return true when the run must end.
+ */
+static bool away(nmot_run_t *r, const nmot_run_in_t *in, bool live,
+                 uint32_t now_ms)
+{
+    if (r->gap.first
+        || (in->target == NMOT_NODE && in->mask == r->mask)) {
+        r->missing = false;
+        return false;
+    }
+    if (!r->missing) {
+        r->missing = true;
+        r->miss_ms = now_ms;
+    }
+    return live || in->target != NMOT_NONE
+           || (uint32_t)(now_ms - r->miss_ms) >= NMOT_MISS_MS;
+}
+
+void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
+                   nmot_run_out_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    if (r == NULL || !r->held) {
+        return;
+    }
+    if (in->st == PAIR_IDLE) {
+        nmot_run_init(r);   /* the pair ended it: the target is free again */
+        return;
+    }
+    const bool live = in->st == PAIR_LOCAL || in->st == PAIR_POWER
+                      || in->st == PAIR_ARMED;
+    out->drives = live && in->bonded && in->may;
+    out->thr = (out->drives && in->st == PAIR_ARMED && in->armed) ? in->thr
+                                                                  : 0u;
+    if (!r->ref_any) {
+        r->ref_any = true;
+        r->refusals = in->refusals;
+    }
+    nmot_err_t err = NMOT_ERR_NONE;
+    if (nmot_bond_step(&r->bond, true, in->bonded)) {
+        err = NMOT_ERR_BONDED;
+    } else if (nmot_gap_step(&r->gap, out->drives, in->have, in->age_ms,
+                             now_ms)) {
+        err = NMOT_ERR_GAP;
+    } else if (away(r, in, live, now_ms)) {
+        err = NMOT_ERR_AWAY;
+    } else if (in->refusals != r->refusals) {
+        err = NMOT_ERR_THR;
+    }
+    if (err != NMOT_ERR_NONE && !r->failed) {
+        r->failed = true;
+        out->err = err;
+    }
+    const bool waits = in->waits && out->thr != 0u;
+    out->to_zero = waits && !r->waits;
+    r->waits = waits;
+}

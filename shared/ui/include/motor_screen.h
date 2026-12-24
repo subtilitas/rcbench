@@ -58,6 +58,9 @@ typedef struct {
      *        (nmot_route()). */
     uint8_t          target;
     uint16_t         node_mask;  /**< and the servo node's outputs then */
+    /** @brief MOTOR_CMD_ARM: the run's first throttle is a wanted one, ESC
+     *        STICK's entry position (srv_thr_entry()). */
+    bool             entry;
 } motor_cmd_t;
 
 /**

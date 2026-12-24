@@ -666,12 +666,19 @@ task takes it:
 | this central's link took no hold on the node's card (ARM or ACCEPT): an ARM that the console's `srv ka on` kept across a disconnect is not the next central's | refused, NO PANEL 1 |
 | the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG), or not read again after a tunnel WRITE to OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, PROG or a BIND page, or the outputs named are not exactly the throttle outputs | refused, NOT THROTTLE 12 |
 | a value other than 0 while the age-out's zero is latched | not written, THR AGED 13 |
+| a value other than 0 before the first 0 since the ARM | not written, THR FIRST 15 |
 | otherwise | taken; written with CONTROL's next write, every 50ms |
 
 A verdict that differs from the last SRV_THR's is named once in
 `RCNODE_T_SRV_WIN`'s op fields (op 0x20): at 20 writes a second the
 stream would name nothing else. A taken SRV_THR after refusals is named
 as TAKEN.
+
+The first SRV_THR after an ARM counts only when it is 0; THROTTLE is 0
+until then. A central that starts its run at 0, as every panel does with
+its slider at 0%, sees no difference. One that does not, among them an
+older panel whose slider moved before its first SRV_THR arrived, gets no
+motor until it sends a 0; an older panel shows no line for it.
 
 The age: CONTROL carries a THROTTLE younger than 150ms, counted from its arrival; an arrival up to 100ms after the clock it is compared with counts as age 0. At 150ms the node
 writes 0 and latches the zero, also when the next SRV_THR arrives in that
@@ -1429,12 +1436,12 @@ writes through the panel's client (`srv_thr.c`):
 
 | Write | When |
 | --- | --- |
-| SRV_THR, the run's THROTTLE and its outputs | at once when the run starts to drive, then every 50ms; seq counts up by 1 and wraps 255 to 0, and starts at 0 on each link |
+| SRV_THR, the run's THROTTLE and its outputs | at once when the node is ARMED for the run, then every 50ms: 0 until the bench is ARMED, the node took a 0 and the run asked 0 after it, or ESC STICK its first stick position; 0 again after 150ms in which none reached the node, until the run asks 0; seq counts up by 1 and wraps 255 to 0, and starts at 0 on each link |
 | SRV_THR of 0 | at once after the SRV_STOP of a stop, and at the run's end; again when it timed out; no value but 0 while the panel stands stopped |
 | SRV_SUB slot 0, BENCH registers 0 to 12, period 1 (50ms) | while the run's motors are on the node; again 250ms after a refusal (no card held on the link yet), at once after a timeout, and on each new link |
 | SRV_SUB slot 1, SENSE register FLAGS (12), period 1 (50ms) | with slot 0, after it, by the same rules: the INA228's clip bit beside its readings |
 | SRV_SUB slot 0, period 0 | once, when the motors leave the node |
-| no SRV_THR, no SRV_SUB | on a link without the bond; each change of the bond starts both anew (seq 0, SUB owed); the bond's end in an ARMED run is an error: STOP latched, SRV_STOP at once, the node's THROTTLE 0 at 150ms |
+| no SRV_THR, no SRV_SUB | on a link without the bond; each change of the bond starts both anew (seq 0, SUB owed); the bond's end in a run is an error: STOP latched, SRV_STOP at once, the node's THROTTLE 0 at 150ms |
 
 SRV_THR and SRV_SUB go after STOP, SAFE and the OFFs, and before a
 KEEPALIVE that is due while the last one is younger than 150ms. While

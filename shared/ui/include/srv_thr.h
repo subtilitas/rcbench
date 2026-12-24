@@ -13,6 +13,15 @@
  *   hundredths of a percent, and the outputs it drives (the node's
  *   throttle outputs, bit k S<k+1>).  seq counts up by one a write and
  *   wraps 255 to 0.  The first write of a run goes at once.
+ * - Zero first: a run's THROTTLE is 0 until the node took a write of 0 in
+ *   this run and the run then asks 0.  Until both, the value asked is not
+ *   sent (srv_thr_waits()), so a slider moved while nothing reached the
+ *   node starts no motor.  ESC STICK's throttle is a wanted first value
+ *   (srv_thr_entry()): it counts once the node took the 0, without the run
+ *   asking 0 again, and at a run's start only.  A THROTTLE that no write
+ *   carried for RCNODE_THR_AGE_MS (150ms) closes the way again: the node
+ *   holds 0 by then.
+ * - The node's refusals of a THROTTLE in a run are counted (srv_thr_op()).
  * - A stop (the panel stands stopped, or a STOP is owed) and the run's
  *   end make the value 0 at once: one THROTTLE of 0 is owed and goes as
  *   the next write after the controller's STOP, SAFE and OFFs, with no
@@ -83,6 +92,15 @@ typedef struct {
     bool     run;       /**< the run drives the node's throttle */
     uint16_t mask;      /**< the outputs it drives, bit k S<k+1> */
     uint16_t thr;       /**< the THROTTLE it commands, 0 to RCNODE_THR_MAX */
+    bool     entry;     /**< it is a wanted first value (srv_thr_entry()) */
+    bool     zero_ok;   /**< the node took a 0 in this run */
+    bool     open;      /**< the value commanded goes; else 0 */
+    bool     opened;    /**< open once in this run: entry counts no more */
+    bool     ok_any;    /**< a THROTTLE of this run reached the node */
+    uint32_t ok_ms;     /**< when the last one did */
+    bool     op_known;  /**< op_seq holds a value */
+    uint8_t  op_seq;    /**< the stream's op_seq as last seen */
+    uint32_t refusals;  /**< THROTTLEs of a run the node refused, counted */
     bool     stopped;   /**< the panel stands stopped or a STOP is owed */
     bool     any;       /**< a THROTTLE went on this link */
     uint8_t  seq;       /**< the last THROTTLE's seq */
@@ -133,6 +151,33 @@ void srv_thr_link(srv_thr_t *t, bool up);
  * @param thr  Its THROTTLE; over RCNODE_THR_MAX reads RCNODE_THR_MAX.
  */
 void srv_thr_set(srv_thr_t *t, bool run, uint16_t mask, uint16_t thr);
+
+/**
+ * @brief Whether the run's THROTTLE is a wanted first value, ESC STICK's
+ *        entry position, and not a slider's.  Before srv_thr_set().
+ * @param t     The writer; NULL does nothing.
+ * @param entry It is.
+ */
+void srv_thr_entry(srv_thr_t *t, bool entry);
+
+/**
+ * @brief Whether the run asks a THROTTLE that is not sent yet: 0 goes until
+ *        the run asked 0 once (the zero-first rule).  A wanted first value
+ *        on its way (srv_thr_entry()) is none.
+ * @param t The writer.
+ * @return true then.
+ */
+bool srv_thr_waits(const srv_thr_t *t);
+
+/**
+ * @brief The stream's last operation, once a pass: a refused SRV_THR that
+ *        came in the run counts (refusals).
+ * @param t       The writer; NULL does nothing.
+ * @param seq     RCNODE_T_SRV_WIN's op_seq.
+ * @param op      Its op.
+ * @param res     Its op_res.
+ */
+void srv_thr_op(srv_thr_t *t, uint8_t seq, uint8_t op, uint8_t res);
 
 /**
  * @brief The panel stands stopped, or a STOP is owed: the value is 0 at
