@@ -213,6 +213,7 @@ TEST_CASE(a_step_too_coarse_to_meet_the_knee_is_caught_by_the_ceiling)
     servo_sim_cfg_t sc;
     servo_sim_defaults(&sc);
     sc.bind_us = 5;
+    sc.slew_us_per_ms = 2.0f;   /* 200us arrive within the settle time */
     servo_sim_t sim;
     servo_sim_init(&sim, &sc);
 
@@ -418,10 +419,10 @@ TEST_CASE(progress_runs_from_nothing_to_all_of_it)
     CHECK_NEAR(servo_limit_progress(&lf), 1.0f, 0.001f);
 }
 
-/* A stop 20us from center binds at the first position judged, 30us out:
- * the last free position is 20us out and backing off by 25us would put
+/* A stop 20us from center binds 30us out: the last free position is 20us
+ * out and backing off by 25us would put
  * the endpoint on the other side of center. */
-TEST_CASE(a_bind_at_the_first_judged_position_stays_on_the_searched_side)
+TEST_CASE(a_bind_near_the_center_stays_on_the_searched_side)
 {
     servo_sim_cfg_t sc;
     servo_sim_defaults(&sc);
@@ -446,6 +447,433 @@ TEST_CASE(a_bind_at_the_first_judged_position_stays_on_the_searched_side)
     search(&lf, &sim, 60000);
     CHECK_EQ(lf.state, SERVO_LIMIT_FOUND);
     CHECK_EQ(lf.limit_us, 1500);
+}
+
+/* A stop at any distance from the center is found at the first position
+ * past it, on both sides and for a small and a large servo: 0.2A free and
+ * 0.9A against the stop stay under the stall threshold of 1.0A, so nothing
+ * but the knee ends such a search. */
+TEST_CASE(a_stop_near_the_center_is_found_at_the_first_position_past_it)
+{
+    static const float k_free[] = { 0.03f, 0.05f, 0.1f, 0.2f, 0.4f, 0.8f };
+    for (unsigned f = 0; f < sizeof k_free / sizeof k_free[0]; ++f) {
+        for (int d = 0; d <= 60; d += 10) {
+            for (int up = 0; up < 2; ++up) {
+                servo_sim_cfg_t sc;
+                servo_sim_defaults(&sc);
+                sc.free_a     = k_free[f];
+                sc.stall_a    = 1.8f * k_free[f] + 0.54f;
+                sc.bind_us    = 5;
+                sc.stop_hi_us = up ? (uint16_t)(1500 + d) : 2500u;
+                sc.stop_lo_us = up ? 500u : (uint16_t)(1500 - d);
+                servo_sim_t sim;
+                servo_sim_init(&sim, &sc);
+                sim.position_us = 1500.0f;
+                servo_limit_cfg_t lc;
+                servo_limit_defaults(&lc, 1500, up != 0);
+                /* The travel ends at the first position past the stop: a
+                 * search that does not judge it reads the side as free. */
+                lc.max_travel_us = (uint16_t)(d + 10);
+                servo_limit_t lf;
+                servo_limit_init(&lf, &lc);
+                search(&lf, &sim, 60000);
+                if (lf.state != SERVO_LIMIT_FOUND) {
+                    T_FAIL("%.2fA free, stop %dus %s: state %d", (double)k_free[f],
+                           d, up ? "up" : "down", (int)lf.state);
+                }
+                const int in = d > 25 ? d - 25 : 0;
+                CHECK_EQ(lf.last_free_us, up ? 1500 + d : 1500 - d);
+                CHECK_EQ(lf.limit_us, up ? 1500 + in : 1500 - in);
+                CHECK(lf.knee_a > 1.8f * k_free[f]);
+                CHECK_NEAR(lf.baseline_a, k_free[f], 0.01f);
+            }
+        }
+    }
+}
+
+/* A servo by its holding current: at rest with rest_a, holding with hold_a
+ * from the from-th pulse commanded on (0: from the first); above both by
+ * load_a on the long side of the center, by stop_a past stop_us on it, and
+ * by both_a away from the center on either side; by back_a from back_us on
+ * the short side.  chance: each pulse holds
+ * or rests at random. */
+typedef struct {
+    float    rest_a, hold_a, load_a, stop_a, both_a, noise_a, back_a;
+    int      from;
+    uint16_t stop_us, back_us;
+    bool     chance;
+    uint32_t seed;
+    int      visits;
+    uint16_t at;
+    bool     holds;
+    uint16_t lo, hi;             /* the pulses commanded */
+} holder_t;
+
+/* A number from 0 to 1. */
+static float holder_rnd(holder_t *h)
+{
+    h->seed = h->seed * 1664525u + 1013904223u;
+    return (float)((h->seed >> 8) & 0xFFFFu) / 65535.0f;
+}
+
+static float holder_amps(holder_t *h, uint16_t cmd)
+{
+    if (cmd != h->at) {
+        h->at = cmd;
+        h->holds = h->chance ? holder_rnd(h) < 0.5f : h->visits >= h->from;
+        ++h->visits;
+        h->lo = cmd < h->lo ? cmd : h->lo;
+        h->hi = cmd > h->hi ? cmd : h->hi;
+    }
+    float a = h->holds ? h->hold_a : h->rest_a;
+    a += cmd > 1500u ? h->load_a : 0.0f;
+    a += cmd != 1500u ? h->both_a : 0.0f;
+    if (h->stop_us != 0u && cmd > h->stop_us) {
+        a += h->stop_a;
+    }
+    a += cmd <= h->back_us ? h->back_a : 0.0f;
+    return a + (holder_rnd(h) * 2.0f - 1.0f) * h->noise_a;
+}
+
+/* The search of the long side on that servo, 100us of travel, as LIMIT RUN
+ * feeds it: a mean every 50ms.  The time it took, ms. */
+static uint32_t hold_search(servo_limit_t *lf, holder_t *h, uint16_t mirror)
+{
+    servo_limit_cfg_t lc;
+    servo_limit_defaults(&lc, 1500, true);
+    lc.max_travel_us = 100;
+    lc.mirror_us = mirror;
+    servo_limit_init(lf, &lc);
+    h->at = 0u;
+    h->visits = 0;
+    h->lo = 0xFFFFu;
+    h->hi = 0u;
+    uint32_t t = 0;
+    while (lf->state == SERVO_LIMIT_RUNNING && t < 60000u) {
+        (void)servo_limit_step(lf, holder_amps(h, lf->cmd_us), t);
+        t += 50u;
+    }
+    return t;
+}
+
+/* A servo that rests at the center with 0.03A and holds with more once it
+ * moved, from the second or the third position on, or everywhere but at the
+ * center, has no stop there: the other side reads the same. */
+TEST_CASE(a_servos_own_holding_current_is_no_stop)
+{
+    static const float k_hold[] = { 0.15f, 0.20f, 0.25f, 0.30f, 0.35f,
+                                    0.45f, 0.80f };
+    for (unsigned i = 0; i < sizeof k_hold / sizeof k_hold[0]; ++i) {
+        for (int kind = 0; kind < 3; ++kind) {
+            holder_t h = { .rest_a = 0.03f, .hold_a = k_hold[i],
+                           .from = kind == 0 ? 1 : 2, .noise_a = 0.02f,
+                           .seed = 7u + i };
+            if (kind == 2) {
+                h.hold_a = h.rest_a;
+                h.both_a = k_hold[i] - 0.03f;
+            }
+            servo_limit_t lf;
+            (void)hold_search(&lf, &h, 20u);
+            if (lf.fault != SERVO_LIMIT_FAULT_NO_LIMIT) {
+                T_FAIL("holds %.2fA, kind %d: found at %u", (double)k_hold[i],
+                       kind, (unsigned)lf.limit_us);
+            }
+            CHECK(h.lo >= 1480u);
+        }
+    }
+}
+
+/* The same servos with a stop, 0.4A or more over what they hold with: found
+ * at the first position past it.  The check goes 20us to the other side at
+ * most, and nowhere past what the caller allows. */
+TEST_CASE(a_stop_is_told_from_the_holding_current)
+{
+    static const uint16_t k_mirror[] = { 20u, 10u, 5u, 0u };
+    for (int kind = 0; kind < 3; ++kind) {
+        for (uint16_t d = 0u; d <= 20u; d = (uint16_t)(d + 5u)) {
+            for (unsigned m = 0; m < 4u; ++m) {
+                if (kind == 2 && m == 3u) {
+                    continue;    /* the center alone does not tell these */
+                }
+                holder_t h = { .rest_a = kind == 0 ? 0.03f : 0.10f,
+                               .hold_a = kind == 0 ? 0.03f : 0.30f,
+                               .from = 1, .noise_a = 0.02f, .seed = 3u + d,
+                               .stop_us = (uint16_t)(1500u + d),
+                               .stop_a = 0.45f };
+                if (kind == 2) {
+                    h.hold_a = 0.10f;
+                    h.both_a = 0.20f;
+                }
+                servo_limit_t lf;
+                (void)hold_search(&lf, &h, k_mirror[m]);
+                const uint16_t at = (uint16_t)(1500u + d / 10u * 10u + 10u);
+                if (lf.state != SERVO_LIMIT_FOUND
+                    || lf.last_free_us != at - 10u) {
+                    T_FAIL("kind %d, stop %uus, mirror %u: state %d free %u",
+                           kind, d, k_mirror[m], (int)lf.state,
+                           (unsigned)lf.last_free_us);
+                }
+                CHECK_EQ(h.hi, at);
+                CHECK(h.lo >= 1500u - k_mirror[m]);
+                if (d < 20u) {
+                    CHECK(h.lo == (at - 1500u < k_mirror[m]
+                                       ? 3000u - at : 1500u - k_mirror[m]));
+                    CHECK_NEAR(lf.baseline_a, kind == 0 ? 0.03f : 0.30f,
+                               0.02f);
+                }
+            }
+        }
+    }
+}
+
+/* The check visit by visit: the pulses it commands, how long it stays at
+ * each (120ms a step moved and 80ms), and what it makes of the readings. */
+TEST_CASE(a_check_goes_visit_by_visit)
+{
+    enum { V = 12 };
+    static const struct {
+        bool     up;
+        uint16_t mirror;
+        struct {
+            uint16_t us;
+            float    a;
+            uint16_t ms;
+        } v[V];
+        bool     found;
+        float    base_a;     /* baseline_a after the last visit */
+    } k[] = {
+        /* A stop at 10us: twice to the other side, high each time. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .55f, 200u },
+                       { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
+                       { 1500u, .05f, 200u }, { 1510u, .55f, 200u },
+                       { 1500u, .05f, 200u }, { 1490u, .06f, 200u },
+                       { 1500u, .05f, 200u }, { 1510u, .55f, 200u } },
+          true, .06f },
+        /* Low the second time: over at once, though 0.43A over the other
+         * side in the mean.  What it held with counts from 10us on. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .90f, 200u },
+                       { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
+                       { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .90f, 200u } },
+          false, (.05f + .90f + .90f) / 3.0f },
+        /* Low the third time. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .90f, 200u },
+                       { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
+                       { 1500u, .05f, 200u }, { 1510u, .90f, 200u },
+                       { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
+                       { 1500u, .05f, 200u }, { 1510u, .05f, 200u } },
+          false, (.05f + .90f) / 2.0f },
+        /* High on the other side too, from the third position on: 10us
+         * counts as held as well. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .40f, 200u }, { 1500u, .40f, 320u },
+                       { 1480u, .40f, 320u }, { 1510u, .40f, 440u },
+                       { 1520u, .40f, 200u } },
+          false, (.05f + .40f + .40f) / 3.0f },
+        /* A stop on the other side: this side's own current counts. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .40f, 200u }, { 1500u, .40f, 320u },
+                       { 1480u, .90f, 320u }, { 1510u, .40f, 440u },
+                       { 1520u, .40f, 200u } },
+          false, (.05f + .40f + .40f) / 3.0f },
+        /* Less on the other side, and no rest: its current counts, and at
+         * 20us what was read there. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .50f, 200u }, { 1500u, .40f, 320u },
+                       { 1480u, .40f, 320u }, { 1510u, .40f, 440u },
+                       { 1520u, .50f, 200u } },
+          false, (.05f + .40f + .50f) / 3.0f },
+        /* A small load on this side alone: into the mean as it is, and
+         * 10us keeps what was read there. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .30f, 200u }, { 1500u, .05f, 320u },
+                       { 1480u, .05f, 320u }, { 1510u, .05f, 440u },
+                       { 1520u, .30f, 200u }, { 1500u, .05f, 320u },
+                       { 1480u, .05f, 320u }, { 1510u, .05f, 440u },
+                       { 1520u, .30f, 200u } },
+          false, (.05f + .05f + .30f) / 3.0f },
+        /* The short side, 10us allowed on the other one. */
+        { false, 10u, { { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
+                        { 1480u, .60f, 200u }, { 1500u, .05f, 320u },
+                        { 1510u, .05f, 200u }, { 1490u, .05f, 320u },
+                        { 1480u, .60f, 200u }, { 1500u, .05f, 320u },
+                        { 1510u, .05f, 200u }, { 1490u, .05f, 320u },
+                        { 1480u, .60f, 200u } },
+          true, .05f },
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        servo_limit_cfg_t lc;
+        servo_limit_defaults(&lc, 1500, k[i].up);
+        lc.mirror_us = k[i].mirror;
+        servo_limit_t lf;
+        servo_limit_init(&lf, &lc);
+        uint32_t t = 0u;
+        for (unsigned n = 0; n < V && k[i].v[n].us != 0u; ++n) {
+            CHECK_EQ(lf.state, SERVO_LIMIT_RUNNING);
+            CHECK_EQ(lf.cmd_us, k[i].v[n].us);
+            const uint32_t from = t;
+            while (lf.state == SERVO_LIMIT_RUNNING
+                   && lf.cmd_us == k[i].v[n].us && t - from < 2000u) {
+                ++t;
+                (void)servo_limit_step(&lf, k[i].v[n].a, t);
+            }
+            const uint32_t ms = t - from;
+            if (ms < k[i].v[n].ms || ms > k[i].v[n].ms + 2u) {
+                T_FAIL("case %u visit %u: %ums, not %u", (unsigned)i, n,
+                       (unsigned)ms, k[i].v[n].ms);
+            }
+        }
+        CHECK_EQ(lf.state == SERVO_LIMIT_FOUND, k[i].found);
+        CHECK_EQ(lf.check, SERVO_LIMIT_CHECK_NONE);
+        CHECK_NEAR(lf.baseline_a, k[i].base_a, 0.001f);
+    }
+}
+
+/* A load on one side alone: up to 0.35A over the other side it is no stop,
+ * and it goes into the baseline; more is not told from one. */
+TEST_CASE(a_load_on_one_side_up_to_the_near_margin_is_no_stop)
+{
+    static const struct {
+        float load_a;
+        bool  found;
+    } k[] = { { 0.10f, false }, { 0.20f, false }, { 0.34f, false },
+              { 0.36f, true } };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+        holder_t h = { .rest_a = 0.05f, .hold_a = 0.05f,
+                       .load_a = k[i].load_a, .seed = 1u };
+        servo_limit_t lf;
+        (void)hold_search(&lf, &h, 20u);
+        CHECK_EQ(lf.state == SERVO_LIMIT_FOUND, k[i].found);
+        if (!k[i].found) {
+            CHECK_NEAR(lf.baseline_a, 0.05f + k[i].load_a * 2.0f / 3.0f,
+                       0.001f);
+        }
+    }
+}
+
+/* Every reading of a check has its say: a servo that rests or holds at
+ * random reads as a stop in at most 1 of 4 searches within 30us, the rate of
+ * the plain mean of three. */
+TEST_CASE(a_servo_that_holds_by_chance_is_no_more_often_a_stop)
+{
+    unsigned near = 0u;
+    for (uint32_t i = 0; i < 2000u; ++i) {
+        holder_t h = { .rest_a = 0.03f, .hold_a = 0.30f, .chance = true,
+                       .seed = 1u + i * 2654435761u };
+        servo_limit_t lf;
+        (void)hold_search(&lf, &h, 20u);
+        near += lf.state == SERVO_LIMIT_FOUND && lf.last_free_us <= 1520u;
+    }
+    CHECK(near <= 500u);
+    CHECK(near > 0u);
+}
+
+/* What a check costs: under 3s a suspicion, the servo against the stop for
+ * less than the stall rule's 400ms in one piece. */
+TEST_CASE(a_check_is_short_and_never_stalls)
+{
+    holder_t plain = { .rest_a = 0.05f, .hold_a = 0.05f, .seed = 1u };
+    servo_limit_t lf;
+    const uint32_t free_ms = hold_search(&lf, &plain, 20u);
+    for (uint16_t d = 0u; d <= 10u; d = (uint16_t)(d + 10u)) {
+        holder_t h = { .rest_a = 0.05f, .hold_a = 0.05f, .seed = 1u,
+                       .stop_us = (uint16_t)(1500u + d), .stop_a = 1.35f };
+        const uint32_t ms = hold_search(&lf, &h, 20u);
+        CHECK_EQ(lf.state, SERVO_LIMIT_FOUND);
+        CHECK_EQ(lf.limit_us, 1500);
+        CHECK(ms <= 4000u);
+    }
+    holder_t h = { .rest_a = 0.03f, .hold_a = 0.45f, .from = 1, .seed = 1u };
+    const uint32_t ms = hold_search(&lf, &h, 20u);
+    CHECK_EQ(lf.fault, SERVO_LIMIT_FAULT_NO_LIMIT);
+    CHECK(ms > free_ms && ms <= free_ms + 3000u);
+}
+
+/* A stop 10us out on the other side, the servo at rest up to 10us and
+ * holding with 0.2A from 20us on: the check meets that stop, and its current
+ * raises nothing.  This side's stop is found at the first position past it,
+ * and 1.35A at the other one are no stall. */
+TEST_CASE(a_stop_on_the_other_side_hides_none_on_this_one)
+{
+    static const float k_back[] = { 0.40f, 0.70f, 1.15f };
+    for (unsigned i = 0; i < 3u; ++i) {
+        for (uint16_t d = 20u; d <= 70u; d = (uint16_t)(d + 10u)) {
+            holder_t h = { .rest_a = 0.03f, .hold_a = 0.20f, .from = 2,
+                           .noise_a = 0.01f, .seed = 5u + i,
+                           .back_us = 1490u, .back_a = k_back[i],
+                           .stop_us = (uint16_t)(1500u + d),
+                           .stop_a = 0.55f };
+            servo_limit_t lf;
+            (void)hold_search(&lf, &h, 20u);
+            CHECK_EQ(lf.state, SERVO_LIMIT_FOUND);
+            CHECK_EQ(lf.last_free_us, 1500u + d);
+        }
+    }
+}
+
+/* From the fourth position on the search holds a position to the mean of the
+ * first three, and nothing is checked. */
+TEST_CASE(later_positions_are_held_to_the_mean_of_three)
+{
+    static const float k_a[][5] = {
+        { 0.30f, 0.10f, 0.20f, 0.34f, 0.0f },     /* mean 0.20A: free  */
+        { 0.30f, 0.10f, 0.20f, 0.37f, 1.0f },     /* over 1.8 x: bound */
+        { 0.03f, 0.03f, 0.06f, 0.18f, 0.0f },     /* mean 0.04A: free  */
+        { 0.03f, 0.03f, 0.06f, 0.20f, 1.0f },     /* over +0.15A       */
+    };
+    for (size_t i = 0; i < 4u; ++i) {
+        servo_limit_cfg_t lc;
+        servo_limit_defaults(&lc, 1500, true);
+        servo_limit_t lf;
+        servo_limit_init(&lf, &lc);
+        uint32_t t = 0;
+        for (int p = 0; p < 4; ++p) {
+            const uint16_t at = lf.cmd_us;
+            CHECK_EQ(at, 1500 + 10 * p);
+            do {
+                (void)servo_limit_step(&lf, k_a[i][p], t);
+                t += SAMPLE_MS;
+                CHECK_EQ(lf.judged, lf.state != SERVO_LIMIT_RUNNING
+                                        || lf.cmd_us != at);
+            } while (lf.state == SERVO_LIMIT_RUNNING && lf.cmd_us == at);
+        }
+        CHECK_EQ(lf.state == SERVO_LIMIT_FOUND, k_a[i][4] > 0.5f);
+        CHECK_EQ(lf.check, SERVO_LIMIT_CHECK_NONE);
+    }
+}
+
+/* Noise of 0.30A peak to peak, a drift and a surface that loads up by
+ * 0.05A per 100us on the way out read as no stop near the center. */
+TEST_CASE(noise_and_a_rising_preload_near_the_center_are_no_stop)
+{
+    static const float k_free[] = { 0.03f, 0.2f, 0.8f };
+    static const float k_drift[] = { -0.1f, 0.0f, 0.1f };   /* A a minute */
+    for (unsigned i = 0; i < 9u * 40u; ++i) {
+        servo_sim_cfg_t sc;
+        servo_sim_defaults(&sc);
+        sc.stop_lo_us = 500;
+        sc.stop_hi_us = 2500;
+        sc.free_a     = k_free[i % 3u];
+        sc.noise_a    = 0.30f;
+        servo_sim_t sim;
+        servo_sim_init(&sim, &sc);
+        sim.seed += i * 2654435761u;
+        servo_limit_cfg_t lc;
+        servo_limit_defaults(&lc, 1500, true);
+        lc.max_travel_us = 60;
+        servo_limit_t lf;
+        servo_limit_init(&lf, &lc);
+        uint16_t cmd = lf.cmd_us;
+        for (uint32_t t = 0; lf.state == SERVO_LIMIT_RUNNING && t < 60000u;
+             t += SAMPLE_MS) {
+            const float a = servo_sim_step(&sim, cmd, t)
+                            + 0.0005f * (float)(cmd - 1500)
+                            + k_drift[(i / 3u) % 3u] * (float)t / 60000.0f;
+            cmd = servo_limit_step(&lf, a, t);
+        }
+        CHECK_EQ(lf.state, SERVO_LIMIT_FAULT);
+        CHECK_EQ(lf.fault, SERVO_LIMIT_FAULT_NO_LIMIT);
+    }
 }
 
 /* A step of 0 never reaches anything: refused at the start. */
@@ -649,7 +1077,17 @@ int main(void)
     RUN(a_slow_servo_is_measured_after_it_arrives_not_while_it_travels);
     RUN(the_search_takes_a_workable_amount_of_time);
     RUN(progress_runs_from_nothing_to_all_of_it);
-    RUN(a_bind_at_the_first_judged_position_stays_on_the_searched_side);
+    RUN(a_bind_near_the_center_stays_on_the_searched_side);
+    RUN(a_stop_near_the_center_is_found_at_the_first_position_past_it);
+    RUN(a_servos_own_holding_current_is_no_stop);
+    RUN(a_stop_is_told_from_the_holding_current);
+    RUN(a_check_goes_visit_by_visit);
+    RUN(a_load_on_one_side_up_to_the_near_margin_is_no_stop);
+    RUN(a_servo_that_holds_by_chance_is_no_more_often_a_stop);
+    RUN(a_check_is_short_and_never_stalls);
+    RUN(a_stop_on_the_other_side_hides_none_on_this_one);
+    RUN(later_positions_are_held_to_the_mean_of_three);
+    RUN(noise_and_a_rising_preload_near_the_center_are_no_stop);
     RUN(a_step_of_zero_is_refused);
     RUN(no_command_leaves_the_pulse_range);
     RUN(a_current_that_is_not_a_number_stops_the_search);

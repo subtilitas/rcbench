@@ -107,6 +107,11 @@ void rauto_search_begin(servo_rauto_t *r, uint8_t side, uint32_t now_ms)
     servo_limit_cfg_t lc;
     servo_limit_defaults(&lc, c, side == 1u);
     lc.max_travel_us = travel;
+    const uint16_t other = side == 0u ? (uint16_t)(us[1] - c)
+                                      : (uint16_t)(c - us[0]);
+    if (lc.mirror_us > other) {
+        lc.mirror_us = other;
+    }
     servo_limit_init(&r->lf, &lc);
     if (side == 0u) {
         r->s_plan = (uint16_t)(steps_of(travel, (uint16_t)(c - k_end[0]))
@@ -285,6 +290,11 @@ static void side_done(servo_rauto_t *r, uint16_t bind, uint32_t now_ms)
     e->bind_us = e->bound ? bind : 0u;
     e->free_a  = r->lf.baseline_a;
     e->bound_a = e->bound ? r->lf.knee_a : 0.0f;
+    if (e->bound && e->end_us == r->cfg.center_us) {
+        /* Bound within 30us of the center: no travel to measure. */
+        rauto_end(r, SERVO_RAUTO_FAIL, SERVO_RAUTO_WHY_CENTER, now_ms);
+        return;
+    }
     const bool inside = s == 0u ? e->end_us > k_end[0]
                                 : e->end_us < k_end[1];
     if (inside) {
@@ -338,6 +348,11 @@ void rauto_search_window(servo_rauto_t *r, uint16_t ma, uint32_t at_ms)
     const uint16_t cmd = servo_limit_step(&r->lf, (float)ma / 1000.0f, at_ms);
     const bool ended = r->lf.state != SERVO_LIMIT_RUNNING;
     if (cmd == before && !ended) {
+        return;
+    }
+    if (!ended && !r->lf.judged) {
+        /* A check beside the center: no position of the plan, no row. */
+        rauto_command(r, SERVO_RAUTO_PH_SEARCH, cmd, at_ms);
         return;
     }
     /* A position judged: free, bound, or the end of the travel. */

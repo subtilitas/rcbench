@@ -127,11 +127,72 @@ TEST_CASE(no_more_than_the_most_are_lent_and_a_start_up_ends_them)
     }
 }
 
+/* A value that is no number sets nothing. */
+TEST_CASE(a_value_that_is_no_number_is_not_set)
+{
+    up();
+    static const float k_bad[] = { NAN, INFINITY, -INFINITY };
+    for (unsigned b = 0; b < 3u; ++b) {
+        for (int i = 0; i < (int)SETTING_COUNT; ++i) {
+            const float was = settings_get((setting_id_t)i);
+            settings_set((setting_id_t)i, k_bad[b]);
+            CHECK(settings_get((setting_id_t)i) == was);
+        }
+    }
+    CHECK_EQ(g_told, 0u);
+}
+
+/** @brief What the broken store holds in every key. */
+static float s_bad;
+
+/**
+ * @brief A store whose every value is s_bad.
+ * @param v     Receives them.
+ * @param count How many.
+ * @return true
+ */
+static bool bad_load(float *v, int count)
+{
+    for (int i = 0; i < count; ++i) {
+        v[i] = s_bad;
+    }
+    return true;
+}
+
+/* A stored value that is no number loads as none: the values are those of a
+ * start without a store, SENSORS' seeds included. */
+TEST_CASE(a_stored_value_that_is_no_number_loads_as_the_default)
+{
+    static const settings_store_t k_bad_store = { .load = bad_load };
+    static float want[SETTING_COUNT];
+    settings_set_store(NULL);
+    settings_init();
+    for (int i = 0; i < (int)SETTING_COUNT; ++i) {
+        want[i] = settings_get((setting_id_t)i);
+        CHECK(isfinite(want[i]));
+    }
+    static const float k_bad[] = { NAN, INFINITY, -INFINITY };
+    for (unsigned b = 0; b < 3u; ++b) {
+        s_bad = k_bad[b];
+        settings_set_store(&k_bad_store);
+        settings_init();
+        for (int i = 0; i < (int)SETTING_COUNT; ++i) {
+            if (!(settings_get((setting_id_t)i) == want[i])) {
+                T_FAIL("%s from %f: %f", settings_def((setting_id_t)i)->key,
+                       (double)s_bad, (double)settings_get((setting_id_t)i));
+            }
+        }
+    }
+    settings_set_store(NULL);
+}
+
 int main(void)
 {
     RUN(a_lent_value_is_read_and_the_own_one_is_saved);
     RUN(a_lent_setting_takes_no_edit_and_no_reset);
     RUN(a_value_the_schema_has_not_is_not_lent);
     RUN(no_more_than_the_most_are_lent_and_a_start_up_ends_them);
+    RUN(a_value_that_is_no_number_is_not_set);
+    RUN(a_stored_value_that_is_no_number_loads_as_the_default);
     return test_summary("settings_lend");
 }

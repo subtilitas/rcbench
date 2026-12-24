@@ -6,9 +6,9 @@
  * at 1000-2000 and its write before anything moves, and the share from the
  * pulses written; the two writes a side, the overset from the first bound
  * pulse and the final value, with REVERSION off and on, on LEFT ANGLE and
- * on RIGHT ANGLE; the low stop from 920 to 1440us in 3us steps, every
- * run PASS; the overset left out near the pulse limit; a servo free
- * after the overset; a square-law servo that still binds (FAIL, RESTORE);
+ * on RIGHT ANGLE; the low stop from 920 to 1440us in 3us steps; the
+ * overset left out near the pulse limit; a servo free after the overset; a
+ * square-law servo that still binds (FAIL, RESTORE);
  * the smallest value; a servo that never binds; the write cap; a write
  * refused, and one lost on the line; the programmer's other failures.
  *
@@ -204,13 +204,14 @@ TEST_CASE(the_overset_is_left_out_near_the_pulse_limit)
 
 /* The low stop from 920 to 1440us in 3us steps -- 580us to 60us from
  * NEUTRAL -- with the servo's pulses at 900 and 2100us and with SET
- * 1000-2000 (stops from 1010us): every run passes, the low end's full
- * travel inside the stop.  The overset from the first bound pulse keeps
+ * 1000-2000 (stops from 1010us): every run whose end lies a quarter of the
+ * travel out or more passes, the low end's full travel inside the stop; one
+ * nearer writes no angle.  The overset from the first bound pulse keeps
  * the stop inside the pulse limit by 3% of the share. */
 TEST_CASE(every_stop_position_passes)
 {
     for (int set = 0; set < 2; ++set) {
-        unsigned runs = 0u;
+        unsigned runs = 0u, near = 0u;
 
         for (uint16_t stop = set ? 1010u : 920u; stop <= 1440u; stop += 3u) {
             rig_init(0u, false);
@@ -223,6 +224,15 @@ TEST_CASE(every_stop_position_passes)
             CHECK(start());
             run_for(RUN_MS);
             ++runs;
+            /* NEUTRAL 1500.2us to 900 or 1000us, a quarter of it. */
+            if (15002 - 10 * (int)g.run.first[SERVO_LIMRUN_LO].limit_us
+                < (set ? 1251 : 1501)) {
+                ++near;
+                CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
+                CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NEAR);
+                CHECK_EQ(g.write_ops - g.pulse_ops, 0u);
+                continue;
+            }
             if (g.run.verdict != SERVO_LIMRUN_PASS) {
                 T_FAIL("stop %uus, SET %d: verdict %d why %d", stop, set,
                        (int)g.run.verdict, (int)g.run.why);
@@ -236,6 +246,7 @@ TEST_CASE(every_stop_position_passes)
             CHECK(g.run.writes <= SERVO_LIMRUN_WRITES_MAX);
         }
         CHECK_EQ(runs, set ? 144u : 174u);
+        CHECK(near > 30u && near < 50u);
     }
 }
 
@@ -384,9 +395,10 @@ TEST_CASE(a_servo_that_never_binds_is_not_programmed)
 }
 
 /* A free end not past NEUTRAL: the share is 0 or less, FAIL before any
- * write.  The search starts at NEUTRAL rounded to the microsecond and
- * takes three free positions for its baseline, so a real search does not
- * end there; the test moves NEUTRAL past the high end found (white box). */
+ * write.  The search starts at NEUTRAL rounded to the microsecond, and an
+ * end beside it fails as that one (test_servo_limrun_near.c), so a real
+ * search does not end there; the test moves NEUTRAL past the high end found
+ * (white box). */
 TEST_CASE(a_free_end_not_past_neutral_fails_before_a_write)
 {
     rig_init(0u, false);

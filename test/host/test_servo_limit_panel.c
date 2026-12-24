@@ -15,6 +15,7 @@
 #include "greatest.h"
 
 #include "servo_active.h"
+#include "servo_limit_state.h"
 #include "servo_limrun.h"
 #include "servo_screen.h"
 #include "servo_sim.h"
@@ -79,8 +80,8 @@ static bool lim_card_reads(const char *text, ui_color_id_t col)
 
 /* LIMIT RUN's end cell @p k (0 LOW END, 1 HIGH END), 295 x 96px from x
  * UI_MARGIN + 10 and y 70, 305px apart: whether it reads @p us in the 32 x
- * 44 digits 12px in and 40px down. */
-static bool lim_end_reads(int k, unsigned us)
+ * 44 digits 12px in and 40px down, in @p col. */
+static bool lim_end_is(int k, unsigned us, ui_color_id_t col)
 {
     open_limrun();
     scr->render(&cv, 0);
@@ -92,8 +93,14 @@ static bool lim_end_reads(int k, unsigned us)
     const gfx_color_t bg = fb[(size_t)(y - 4) * W + x];
     gfx_fill_rect(&want_cv, (int16_t)x, (int16_t)y, (int16_t)w, 44, bg);
     gfx_text(&want_cv, x, y, num, &gfx_font_num_32x44,
-             ui_theme_color(UI_C_TEXT), 1);
+             ui_theme_color(col), 1);
     return same_in(fb, want_fb, x, y, w, 44);
+}
+
+/* The end found. */
+static bool lim_end_reads(int k, unsigned us)
+{
+    return lim_end_is(k, us, UI_C_TEXT);
 }
 
 /* bench_on_ina() with the supply's output on, as the operator leaves it
@@ -524,6 +531,120 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     CHECK(lim_card_reads("LIMIT012.TXT", UI_C_TEXT_DIM));
 }
 
+/* A stop 10us above PULSE CENTER, search only: HIGH END reads PULSE CENTER,
+ * and the card names the current there, the free one and what to check, in
+ * the output line's place, in both languages. */
+TEST_CASE(an_end_at_the_center_names_the_current_and_the_check)
+{
+    lim_bench();
+    bench.sv.cfg.stop_hi_us = 1510u;
+    bench.sv.cfg.bind_us    = 5u;
+    bench.sv.cfg.stall_a    = 0.92f;
+    lim_hold(2.3f);
+    lim_run_out();
+    CHECK(lim_end_reads(1, 1500u));
+    const servo_limrun_side_t *e = &limit_state()->first[1];
+    CHECK_NEAR(e->baseline_a, 0.12f, 0.02f);
+    CHECK_NEAR(e->knee_a, 0.92f, 0.02f);
+    const char *h = strstr(bench.report, "High end:       bound at 1520us, "
+                                         "endpoint 1500us; free ");
+    CHECK(h != NULL);
+    CHECK(strstr(bench.report, "check by hand that the linkage moves "
+                               "freely") != NULL);
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        char want[96];
+        snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
+                 ui_servo_str(SERVO_STR_L_FOUND));
+        CHECK(lim_card_reads(want, UI_C_ACCENT));
+        snprintf(want, sizeof(want), TR(SV_LIM_CENTER), TR(LR_HIGH_END), 0u,
+                 (unsigned)(e->knee_a * 100.0f + 0.5f), 1520u, 0u,
+                 (unsigned)(e->baseline_a * 100.0f + 0.5f));
+        CHECK(lim_card_reads(want, UI_C_TEXT));
+        CHECK(lim_card_reads(TR(SV_LIM_CENTER_CHECK), UI_C_WARN));
+        CHECK(!lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
+        CHECK(lim_card_reads(TR(SV_WRITING), UI_C_TEXT_DIM));
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
+/* A check beside the center drives to the other side: HIGH END, searched,
+ * keeps the position under suspicion, and the state line names the pulse
+ * driven. */
+TEST_CASE(a_check_leaves_the_end_cell_at_the_position_searched)
+{
+    const servo_limrun_t *const r = limit_state();
+    lim_bench();
+    bench.sv.cfg.stop_hi_us = 1510u;
+    bench.sv.cfg.bind_us    = 5u;
+    bench.sv.cfg.stall_a    = 0.92f;
+    lim_hold(2.3f);
+    unsigned seen = 0u;
+    for (int i = 0; i < 60000 && servo_screen_limit_running(); ++i) {
+        bench_frames(20u);
+        if (r->side == SERVO_LIMRUN_HI && r->cmd_us == 1480u) {
+            ++seen;
+            CHECK(lim_end_is(1, 1520u, UI_C_TEXT_DIM));
+            char want[96];
+            snprintf(want, sizeof(want), TR(SV_LIM_AT),
+                     ui_servo_str(servo_limrun_phase_str(r->phase)),
+                     TR(SV_LIM_HIGH), 1480u);
+            CHECK(lim_card_reads(want, UI_C_TEXT));
+        }
+    }
+    CHECK(seen > 0u);
+}
+
+/* Ends under a quarter of the travel, a run that programs: the card names
+ * each at its share, what to check and what to do, before the report, in
+ * both languages.  With the pulses written before that: what the servo
+ * holds, RESTORE before a new run, and nothing of nothing written. */
+TEST_CASE(ends_too_near_to_be_written_are_named_with_what_to_do)
+{
+    servo_limrun_t *const r = limit_state();
+    lim_bench();
+    lim_hold(2.3f);
+    lim_run_out();
+    r->verdict     = SERVO_LIMRUN_FAIL;      /* white box: no PROG PORT */
+    r->why         = SERVO_LIMRUN_WHY_NEAR;
+    r->near[0]     = true;
+    r->near[1]     = true;
+    r->end_pct[0]  = 5u;
+    r->end_pct[1]  = 19u;
+    for (int k = 0; k < 4; ++k) {
+        ui_text_set_language(k % 2 == 0 ? UI_LANG_EN : UI_LANG_DE);
+        r->programmed = k >= 2;
+        r->pulses_landed = k >= 2;      /* SERVO PULSES at 1000-2000 */
+        r->servo.pulse_dus[SERVO_LIMRUN_P_LOWER] = 9000u;
+        r->servo.pulse_dus[SERVO_LIMRUN_P_UPPER] = 21000u;
+        r->pulse_now[SERVO_LIMRUN_P_LOWER] = 10000u;
+        r->pulse_now[SERVO_LIMRUN_P_UPPER] = 20000u;
+        r->read_once  = k >= 2;
+        char want[96];
+        snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
+                 ui_servo_str(SERVO_STR_FAIL));
+        CHECK(lim_card_reads(want, UI_C_DANGER));
+        const char *end = k >= 2 ? TR(SV_LIM_NEAR_HELD) : TR(SV_LIM_NEAR);
+        snprintf(want, sizeof(want), end, TR(LR_LOW_END), 5u,
+                 SERVO_LIMRUN_END_MIN_PCT);
+        CHECK(lim_card_reads(want, UI_C_TEXT));
+        snprintf(want, sizeof(want), end, TR(LR_HIGH_END), 19u,
+                 SERVO_LIMRUN_END_MIN_PCT);
+        CHECK(lim_card_reads(want, UI_C_TEXT));
+        CHECK(lim_card_reads(TR(SV_LIM_NEAR_CHECK), UI_C_WARN));
+        CHECK_EQ(lim_card_reads(TR(SV_LIM_NEAR_SET), UI_C_WARN), k < 2);
+        CHECK(!lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
+        snprintf(want, sizeof(want), TR(SV_LIM_HELD_PULSES), 900u, 2100u,
+                 1000u, 2000u);
+        CHECK_EQ(lim_card_reads(want, UI_C_TEXT), k >= 2);
+        snprintf(want, sizeof(want), TR(SV_LIM_HELD_RESTORE), TR(SVH_KST));
+        CHECK_EQ(lim_card_reads(want, UI_C_WARN), k >= 2);
+        CHECK(lim_card_reads(TR(SV_WRITING), UI_C_TEXT_DIM));
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
+
 bool svs_command(float deg);        /* servo_screen_core_int.h */
 
 /* START on a bench ARMED with the servo held off the center, with and
@@ -937,6 +1058,9 @@ int main(void)
     RUN(the_receivers_arm_is_refused_while_the_limit_run_is_under_way);
     RUN(the_limit_runs_stops_are_tap_targets_above_the_alert_band);
     RUN(a_search_only_limit_run_finds_both_ends_and_reports_them);
+    RUN(an_end_at_the_center_names_the_current_and_the_check);
+    RUN(a_check_leaves_the_end_cell_at_the_position_searched);
+    RUN(ends_too_near_to_be_written_are_named_with_what_to_do);
     RUN(a_limit_run_from_a_held_pulse_ramps_from_it);
     RUN(a_ramps_pulse_repaints_no_card);
     RUN(a_stop_run_on_the_way_back_keeps_found_on_the_card);

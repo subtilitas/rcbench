@@ -216,6 +216,121 @@ static void running_lines(lc_lines_t *L)
 }
 
 /**
+ * @brief The ends at the center: the current there, the free one, and what
+ *        to check.  A stop is one cause, a load on that side another.
+ * @param L the lines
+ * @return whether there is one
+ */
+static bool center_lines(lc_lines_t *L)
+{
+    const servo_limrun_t *r = &s.lim;
+    bool any = false;
+    for (unsigned k = 0; k < 2u; ++k) {
+        const servo_limrun_side_t *e = &r->first[k];
+        if (!e->done || !e->bound || e->limit_us != r->ctr_us) {
+            continue;
+        }
+        const unsigned at = (unsigned)(e->knee_a * 100.0f + 0.5f);
+        const unsigned fr = (unsigned)(e->baseline_a * 100.0f + 0.5f);
+        char b[96];
+        snprintf(b, sizeof(b), TR(SV_LIM_CENTER),
+                 k == SERVO_LIMRUN_LO ? TR(LR_LOW_END) : TR(LR_HIGH_END),
+                 at / 100u, at % 100u, (unsigned)e->bind_us, fr / 100u,
+                 fr % 100u);
+        add(L, UI_C_TEXT, b);
+        any = true;
+    }
+    if (any) {
+        add(L, UI_C_WARN, TR(SV_LIM_CENTER_CHECK));
+    }
+    return any;
+}
+
+/**
+ * @brief The ends too near the center to be written: each at its share of
+ *        the travel, what to check, and what to do when the end is right.
+ * @param L the lines
+ * @param held the servo holds other values than before: no word of nothing
+ *        written, and RESTORE comes before a value by hand
+ */
+static void near_lines(lc_lines_t *L, bool held)
+{
+    const servo_limrun_t *r = &s.lim;
+    for (unsigned k = 0; k < 2u; ++k) {
+        if (r->near[k]) {
+            char b[96];
+            snprintf(b, sizeof(b),
+                     held ? TR(SV_LIM_NEAR_HELD) : TR(SV_LIM_NEAR),
+                     k == SERVO_LIMRUN_LO ? TR(LR_LOW_END) : TR(LR_HIGH_END),
+                     (unsigned)r->end_pct[k],
+                     (unsigned)SERVO_LIMRUN_END_MIN_PCT);
+            add(L, UI_C_TEXT, b);
+        }
+    }
+    add(L, UI_C_WARN, TR(SV_LIM_NEAR_CHECK));
+    if (!held) {
+        add(L, UI_C_WARN, TR(SV_LIM_NEAR_SET));
+    }
+}
+
+/**
+ * @brief An end refused for its place, the servo changed by this run or by a
+ *        failed one before it: what it holds against before, and RESTORE
+ *        before a new run.
+ * @param L the lines
+ * @return whether it is so
+ */
+static bool held_lines(lc_lines_t *L)
+{
+    const servo_limrun_t *r = &s.lim;
+    uint16_t was[2];
+    if ((r->why != SERVO_LIMRUN_WHY_NEAR && r->why != SERVO_LIMRUN_WHY_CENTER)
+        || !servo_limrun_held(r, was)) {
+        return false;
+    }
+    char b[96];
+    if (was[0] != r->cur[0] || was[1] != r->cur[1]) {
+        snprintf(b, sizeof(b), TR(SV_LIM_SET), (unsigned)was[0],
+                 (unsigned)r->cur[SERVO_LIMRUN_LEFT], (unsigned)was[1],
+                 (unsigned)r->cur[SERVO_LIMRUN_RIGHT]);
+        add(L, UI_C_TEXT, b);
+    }
+    if (r->pulses_landed) {
+        const uint16_t *p0 = r->servo.pulse_dus, *p = r->pulse_now;
+        snprintf(b, sizeof(b), TR(SV_LIM_HELD_PULSES),
+                 (unsigned)(p0[SERVO_LIMRUN_P_LOWER] / 10u),
+                 (unsigned)(p0[SERVO_LIMRUN_P_UPPER] / 10u),
+                 (unsigned)(p[SERVO_LIMRUN_P_LOWER] / 10u),
+                 (unsigned)(p[SERVO_LIMRUN_P_UPPER] / 10u));
+        add(L, UI_C_TEXT, b);
+    }
+    const char *file = servo_limrun_restore(r) ? r->servo.backup
+                                               : r->servo.base_backup;
+    if (r->cfg.family == SERVO_LIMRUN_FAM_KST) {
+        snprintf(b, sizeof(b), TR(SV_LIM_HELD_RESTORE), TR(SVH_KST));
+    } else if (file[0] != '\0') {
+        snprintf(b, sizeof(b), TR(SV_LIM_HELD_HITEC), file);
+    } else {
+        snprintf(b, sizeof(b), "%s", TR(SV_LIM_NO_BACKUP));
+    }
+    add(L, UI_C_WARN, b);
+    return true;
+}
+
+/**
+ * @brief The pulse the end cell under way shows: the position searched.  A
+ *        check beside the center drives to the other side meanwhile, which
+ *        the state line under the cells names.
+ * @param r the run, its search under way
+ * @return the pulse, us
+ */
+static unsigned searched_us(const servo_limrun_t *r)
+{
+    return r->lf.check != SERVO_LIMIT_CHECK_NONE ? r->lf.suspect_us
+                                                 : r->cmd_us;
+}
+
+/**
  * @brief The last run's result: its verdict, its values or its reason,
  *        RESTORE, its pulses against the bench's or its output, and its
  *        report.
@@ -234,7 +349,11 @@ static void result_lines(lc_lines_t *L)
                                                               : UI_C_ACCENT,
         b);
     uint16_t lo = 0u, hi = 0u;
-    if (v == SERVO_LIMRUN_FAIL || v == SERVO_LIMRUN_ABORTED) {
+    const bool near = r->why == SERVO_LIMRUN_WHY_NEAR;
+    const bool held = held_lines(L);
+    if (near) {
+        near_lines(L, held);      /* they say the reason */
+    } else if (v == SERVO_LIMRUN_FAIL || v == SERVO_LIMRUN_ABORTED) {
         add(L, UI_C_TEXT, ui_servo_str(servo_limrun_why_str(r)));
     } else if (v == SERVO_LIMRUN_PASS && servo_limrun_original(r, &lo, &hi)) {
         snprintf(b, sizeof(b), TR(SV_LIM_SET), (unsigned)lo,
@@ -245,7 +364,10 @@ static void result_lines(lc_lines_t *L)
     if (r->return_cut) {
         add(L, UI_C_WARN, TR(SV_LIM_CUT));
     }
-    if (servo_limrun_restore(r)) {
+    const bool center = center_lines(L);
+    if (held) {
+        /* Said first, above. */
+    } else if (servo_limrun_restore(r)) {
         /* The values last written stay in the servo; the programmer puts
          * back the ones before the run: KST's RESTORE, the Hitec
          * programmer's backup file. */
@@ -264,7 +386,7 @@ static void result_lines(lc_lines_t *L)
                  (unsigned)((r->pulse_now[SERVO_LIMRUN_P_UPPER] + 9u) / 10u),
                  (unsigned)r->cfg.min_us, (unsigned)r->cfg.max_us);
         add(L, UI_C_TEXT_DIM, b);
-    } else {
+    } else if (!center && !near) {
         /* The output the ends were found on, as the run read it at its
          * start: not the target now, which may have changed since.  Worded
          * now, so that it follows a change of language as the other lines
@@ -375,7 +497,7 @@ static void draw_end(gfx_canvas_t *c, int k)
     if (shown && (under_way || (e->done && e->bound))) {
         char num[8];
         snprintf(num, sizeof(num), "%u",
-                 (unsigned)(under_way ? r->cmd_us : e->limit_us));
+                 under_way ? searched_us(r) : (unsigned)e->limit_us);
         const gfx_color_t col = ui_theme_color(under_way ? UI_C_TEXT_DIM
                                                          : UI_C_TEXT);
         gfx_text(c, a.x + 12, vy, num, &gfx_font_num_32x44, col, 1);
