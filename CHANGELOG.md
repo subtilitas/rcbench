@@ -82,9 +82,15 @@ history is in git.
 - SERVO > PLANE > BATCH runs RUDDER AUTO, LIMIT RUN or AUTOMATIC TEST over every servo of a
   saved plane on PROG PORT 1 to 4, one after the other: one 2s hold brings all servos to
   PULSE CENTER, one 2s hold starts each run. The first run of a surface asks which way it
-  moved; a later one ends before a write when the angle node sits on another surface or turned
-  round. Positions without a port are plugged in on the way, rudders come last with the plane
-  on its side. Results and reasons are on the card after every servo
+  moved. Every run finds the hinge line by its first move and reads the true angle about it, with
+  the angle node up to 27° off the line and a hinge up to 60° from level; NODE AXIS of SETUP
+  stays as it is. A run ends before a write when the node sits on another surface or turned
+  round, when no edge of it is parallel to the hinge (908), when the surface is too steep (907),
+  and when it turned too little to know the line (901)
+  ([Where the node sits](docs/Planes.md#where-the-node-sits)). Positions
+  without a port are plugged in on the way, rudders come last with the plane on its side.
+  Results and reasons are on the card after every servo, and after a failed write the changed
+  values and how they come back
   (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
   ([Planes](docs/Planes.md#a-batch)). The batch has its own pulses, STANDARD, NARROW 760 or
   WIDE, whatever SERVO is set to. A plane on an RSN9 runs its batch there on S1 to S9:

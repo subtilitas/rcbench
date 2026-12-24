@@ -206,8 +206,7 @@ static void ra_step(void)
             .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)    ? s.imu_settle_ms
                            : (enc_src() == SERVO_ANGLE_NODE) ? s.nod_settle_ms
                                                              : 0u,
-            .axes        = enc_src() == SERVO_ANGLE_NODE && s.nod_axes,
-            .raw_deg     = { s.nod_deg[0], s.nod_deg[1] },
+            .grav        = svs_grav_now(),
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);
@@ -342,6 +341,7 @@ static void ra_ended(void)
         return;
     }
     s.ra.seen = false;
+    servo_line_clear(&s.nod_line);  /* the angle is the axis' again */
     ra_widen();
     s.ra.off_due = s.ra.run.verdict == SERVO_RAUTO_FAIL;
     nr_done(s.ra.run.verdict != SERVO_RAUTO_PASS || s.ra.run.return_cut,
@@ -507,6 +507,26 @@ void rauto_begin(void)
 }
 
 /**
+ * @brief The angle of a run whose first move is to show the hinge line: until
+ *        then the one about the node's axis, taken from gravity as the later
+ *        one is, so that the noise of one reading does not hold the first
+ *        move back.
+ */
+static void ra_line_begin(void)
+{
+    const servo_run_cfg_t *c = svs_run_cfg();
+    const servo_grav_t g = svs_grav_now();
+    s.ra.lined = false;
+    if (c == NULL || !c->angle.own || !c->ask_move
+        || g.state != (uint8_t)SERVO_GRAV_OK
+        || !servo_line_set(&s.nod_line, 90.0f * (float)s.nod_axis, g.g,
+                           s.nod_neg)) {
+        return;
+    }
+    rudder_zero_at(0.0f);
+}
+
+/**
  * @brief The sequence's last step: the run starts on the bench it left,
  *        ARMED, every part switched on.
  * @return false when the gate or the run refused it
@@ -529,6 +549,7 @@ static bool ra_start(void)
     svs_run_went();
     s.ra.changes   = s.changes;
     s.ra.sup_watch = false;
+    ra_line_begin();
     if (!nr_begin()) {      /* a node port without its stream */
         servo_rauto_abort(&s.ra.run, SERVO_TEST_AB_SNODE_LOST, test_now());
     }

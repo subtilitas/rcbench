@@ -94,6 +94,7 @@ static inline void info_longest(log_info_t *in)
     snprintf(in->meter, sizeof(in->meter), "%s", "INA3221 0x41 CH2 XY");
     snprintf(in->angle, sizeof(in->angle), "%s", "IMU X+ YAWS");
     snprintf(in->id, sizeof(in->id), "%s", "KST X10 LEFT WING-ZZZZZ");
+    snprintf(in->line, sizeof(in->line), "%s", "-123.45");
 }
 
 /**
@@ -119,6 +120,8 @@ static inline void info_same(const log_info_t *got, const log_info_t *want)
     CHECK_STR_EQ(got->meter, w);
     log_info_clean(w, sizeof(w), want->angle);
     CHECK_STR_EQ(got->angle, w);
+    log_info_clean(w, sizeof(w), want->line);
+    CHECK_STR_EQ(got->line, w);
     log_info_clean(w, sizeof(w), want->id);
     CHECK_STR_EQ(got->id, w);
 }

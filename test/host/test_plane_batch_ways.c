@@ -169,8 +169,8 @@ TEST_CASE(a_later_run_on_the_wrong_surface_writes_nothing)
     bp_down();
 }
 
-/* A node on its other axis at the very first run: the run ends before a
- * write and before a question, and the next GO asks which way it moved. */
+/* A node on its other axis: found by the first run, and the next surface
+ * starts from it. */
 TEST_CASE(a_first_run_on_the_other_axis_learns_it)
 {
     bp_up();
@@ -180,26 +180,12 @@ TEST_CASE(a_first_run_on_the_other_axis_learns_it)
     bp_open();
     bp_start(PLANE_RUN_RUDDER_AUTO, true);
     bp_center();
-    const unsigned writes = g_rig.sim.n_writes;
-    bp_go();
-    bool asked = false;
-    for (int i = 0; i < 12000 && pb_driven(); ++i) {
-        bp_ms(50u);
-        asked = asked || pb.ask;
-    }
-    CHECK(!asked);
-    CHECK_EQ(pb.b.ended, PLANE_ENDED_MOVE);
-    CHECK_EQ(pb_row_now()->code, PLANE_WHY_MOVE_TURNED);
-    CHECK_EQ(g_rig.sim.n_writes, writes);
-    bp_tap(PLANE_C_REPEAT, 0);
-    bp_clip(PLANE_K_NONE);
-    bp_center();
-    bp_go();
-    CHECK(bp_run_out());
-    CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+    pass();
     CHECK_EQ(plane_ctl_plane()->pos[PLANE_K_AILERON_L1].learned.axis, 1u);
     /* The next surface starts from the axis learned. */
     bp_tap(PLANE_C_GO_ON, 0);
+    CHECK(bp_ready());
+    CHECK_EQ(pb.set_axis, 1u);
     pass();
     bp_down();
 }

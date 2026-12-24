@@ -1469,7 +1469,9 @@ without an angle, so its row is amber at most.
 | `NODE NOT CALIBRATED`: the node's flag, an offset of up to 100mg | red | amber | amber |
 | `NODE BATTERY LOW`: the node's cell low | amber | amber | amber |
 
-The steep flag of the other axis does not count. A run under way keeps
+The steep flag of the other axis does not count. RUDDER AUTO on the SERVO screen
+reads the axis that NODE AXIS names; only a batch of a plane reads the angle
+about the hinge line ([Planes](Planes.md#where-the-node-sits)). A run under way keeps
 its row as it started; its gaps and dropouts end it as the abort table
 names.
 
@@ -1903,6 +1905,8 @@ the screen is `shared/ui/servo_rudder_panel.c`.
   BLE (Bluetooth Low Energy) link is not authenticated
   ([IMU](IMU.md#the-link), `SECURITY.md`): a device in the sensor's place
   at ZERO must not leave a zero that outlives the session.
+- A zero and MAX taken with the angle node are gone after a RUDDER AUTO run of a
+  plane's batch: take ZERO again.
 - ZERO takes the current angle as the surface's neutral. The deflection is the
   angle from it, wrapped to -180 up to 180°. Before ZERO the deflection is
   the angle itself.
@@ -3708,7 +3712,7 @@ yet.
 - RUDDER AUTO and LIMIT RUN can ask after a first move, before anything is
   written: the servo goes from PULSE CENTER 20% of the way to PULSE MAX, 100us
   at most, stays there, and the change of the angle is given, with the
-  angle node about both of its axes. The caller answers go on or end. The
+  angle node gravity before and after, which shows the hinge line. The caller answers go on or end. The
   option is off unless the caller sets it.
 - A run that writes can compare the servo with an expected one before its
   first write: maker, model, serial number, end points and pulses. Where they
@@ -3823,6 +3827,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
 | 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
 | 322 | `SERVO_RUN_C_END_NEAR` | an end under 25% of its side's travel |
+| 323 | `SERVO_RUN_C_ROOM` | RUDDER AUTO in a plane's batch: the servo as read turns the surface too near upright for the angle node; nothing written |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

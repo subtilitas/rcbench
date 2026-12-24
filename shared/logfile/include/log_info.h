@@ -18,8 +18,10 @@
  * - meter: the meter that measured the current, "INA3221 0x41 CH2".
  * - angle: the angle source, "AS5600", "IMU X+" or "NODE X+".
  * - id: the labelled servo's id, "KST_X10-0000A" (servo_id.h), 23
- *   characters at most; last, so a reader of firmware 0.23.17, which skips
- *   a key it does not know, reads the rest.
+ *   characters at most; after the older keys, so a reader of firmware
+ *   0.23.17, which skips a key it does not know, reads the rest.
+ * - line: the angle is the one about the hinge line this many degrees from
+ *   the axis `angle` names, "-12.3"; last.
  *
  * A key whose value is empty is left out.  Inside a value each `&`, `=`,
  * `;` and `"`, and each control character (0x00 to 0x1F and 0x7F), is
@@ -52,11 +54,12 @@ extern "C" {
 #define LOG_INFO_TEXT_MAX 24u
 
 /**
- * @brief Bytes of the longest cell, the terminator included: the eight keys
- *        with their `=` (38), seven `&`, and the values at their longest
- *        (23 + 23 + 16 + 15 + 19 + 19 + 11 + 23 = 149) make 194 characters.
+ * @brief Bytes of the longest cell, the terminator included: the nine keys
+ *        with their `=` (43), eight `&`, and the values at their longest
+ *        (23 + 23 + 16 + 15 + 19 + 19 + 11 + 23 + 7 = 156) make 207
+ *        characters.
  */
-#define LOG_INFO_MAX 195u
+#define LOG_INFO_MAX 208u
 
 /** @brief A run's description: each field "" where the run has none. */
 typedef struct {
@@ -68,6 +71,7 @@ typedef struct {
     char meter[20];                /**< the current's meter                 */
     char angle[12];                /**< the angle source                    */
     char id[LOG_INFO_TEXT_MAX];    /**< the labelled servo's id             */
+    char line[8];                  /**< the hinge line off that axis, °     */
 } log_info_t;
 
 /**

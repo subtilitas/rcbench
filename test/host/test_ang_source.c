@@ -16,6 +16,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "hinge.h"
 #include "greatest.h"
 
 #include "ang_rig.h"
@@ -141,6 +142,16 @@ TEST_CASE(zero_is_the_frames_angles_and_its_generation_counts)
     agr_frame(&g, 1000, -2000, 0u);
     const uint32_t gen0 = reading().zero_gen;
     CHECK(ang_node_zero(&g.c, g.now));
+    /* Gravity for a run's hinge line is the one measured, the zero left out;
+     * it is told with an axis too steep too, and near upright it is not. */
+    const ang_reading_t z = reading();
+    servo_grav_t zg;
+    float at[3];
+    ang_node_gravity(&z, &zg);
+    CHECK_EQ(zg.state, SERVO_GRAV_OK);
+    CHECK_EQ(zg.n, 1u);
+    CHECK(hinge_gravity(z.r.angle[0], z.r.angle[1], at));
+    CHECK(near(zg.g[1], at[1]) && fabsf(at[1]) > 0.02f);
     CHECK_EQ(reading().zero_gen, gen0 + 1u);
     for (int i = 0; i < 20; ++i) {
         agr_run(&g, 20u);
@@ -223,6 +234,18 @@ TEST_CASE(a_steep_hinge_on_the_axis_read_is_no_reading)
     CHECK(ang_handout_angle(&x, IMU_AXIS_Y, true, &in));
     CHECK(near(in.deg, 5.67f));
     CHECK(!ang_handout_angle(NULL, IMU_AXIS_X, false, &in));
+    servo_grav_t a;
+    ang_node_gravity(&r, &a);
+    CHECK_EQ(a.state, SERVO_GRAV_OK);
+    ang_reading_t u = r;
+    u.r.angle[0] = 89.0f;
+    ang_node_gravity(&u, &a);
+    CHECK_EQ(a.state, SERVO_GRAV_UPRIGHT);
+    u.r.valid = false;
+    ang_node_gravity(&u, &a);
+    CHECK_EQ(a.state, SERVO_GRAV_NONE);
+    ang_node_gravity(NULL, &a);
+    CHECK_EQ(a.state, SERVO_GRAV_NONE);
 }
 
 /* With NODE FILTER 50, 2s of frames at 90° flagged steep on X and then a
