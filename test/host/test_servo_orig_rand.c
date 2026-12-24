@@ -372,6 +372,7 @@ static void run(unsigned s)
         m->run = false;
         m->met = false;
         m->rec = 0u;
+        note(s);                        /* passed: they are its own */
     }
     servo_orig_end(&l, pass, !pass, k_none);
 }
