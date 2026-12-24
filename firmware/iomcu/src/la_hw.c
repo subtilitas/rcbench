@@ -97,35 +97,63 @@ static void ops_hold(void *ctx, uint64_t mask)
     s_la_pins = mask;
 }
 
-/** @brief la_cap_pad_save() as an op. */
+/**
+ * @brief la_cap_pad_save() as an op.
+ * @param ctx unused
+ * @param g the GPIO
+ * @param pad the pad's state, out
+ */
 static void ops_pad_save(void *ctx, uint8_t g, la_pad_t *pad)
 {
     (void)ctx;
     la_cap_pad_save(g, pad);
 }
 
-/** @brief la_cap_pad_take() as an op. */
+/**
+ * @brief la_cap_pad_take() as an op.
+ * @param ctx unused
+ * @param g the GPIO
+ * @param pull the pull the input gets
+ */
 static void ops_pad_take(void *ctx, uint8_t g, la_pull_t pull)
 {
     (void)ctx;
     la_cap_pad_take(g, pull);
 }
 
-/** @brief la_cap_pad_driven() as an op. */
+/**
+ * @brief la_cap_pad_driven() as an op.
+ * @param ctx unused
+ * @param g the GPIO
+ * @return true when the pad can drive its pin
+ */
 static bool ops_pad_driven(void *ctx, uint8_t g)
 {
     (void)ctx;
     return la_cap_pad_driven(g);
 }
 
-/** @brief la_cap_pad_restore() as an op. */
+/**
+ * @brief la_cap_pad_restore() as an op.
+ * @param ctx unused
+ * @param g the GPIO
+ * @param pad the state ops_pad_save() kept
+ */
 static void ops_pad_restore(void *ctx, uint8_t g, const la_pad_t *pad)
 {
     (void)ctx;
     la_cap_pad_restore(g, pad);
 }
 
-/** @brief la_cap_start() as an op. */
+/**
+ * @brief la_cap_start() as an op.
+ * @param ctx unused
+ * @param p the checked plan
+ * @param r the mode and the trigger
+ * @param buf raw mode: the capture buffer, 4-byte aligned
+ * @param ring edge mode: the staging ring, out
+ * @return LA_START_OK, LA_START_NO_PIO or LA_START_NO_DMA
+ */
 static la_start_t ops_start(void *ctx, const la_plan_t *p, const la_req_t *r,
                             void *buf, la_ring_t *ring)
 {
@@ -133,35 +161,55 @@ static la_start_t ops_start(void *ctx, const la_plan_t *p, const la_req_t *r,
     return la_cap_start(p, r, buf, ring);
 }
 
-/** @brief la_cap_head() as an op. */
+/**
+ * @brief la_cap_head() as an op.
+ * @param ctx unused
+ * @return edge mode: the staging slot written next; raw mode: the samples
+ *         written; 0 with no capture
+ */
 static uint32_t ops_head(void *ctx)
 {
     (void)ctx;
     return la_cap_head();
 }
 
-/** @brief la_cap_stalled() as an op. */
+/**
+ * @brief la_cap_stalled() as an op.
+ * @param ctx unused
+ * @return true when a state was lost since the last call, which clears the
+ *         record
+ */
 static bool ops_stalled(void *ctx)
 {
     (void)ctx;
     return la_cap_stalled();
 }
 
-/** @brief la_cap_halt() as an op. */
+/**
+ * @brief la_cap_halt() as an op.
+ * @param ctx unused
+ */
 static void ops_halt(void *ctx)
 {
     (void)ctx;
     la_cap_halt();
 }
 
-/** @brief la_cap_release() as an op. */
+/**
+ * @brief la_cap_release() as an op.
+ * @param ctx unused
+ */
 static void ops_release(void *ctx)
 {
     (void)ctx;
     la_cap_release();
 }
 
-/** @brief la_cap_now_us() as an op. */
+/**
+ * @brief la_cap_now_us() as an op.
+ * @param ctx unused
+ * @return the low 32 bits of TIMER0's count, us
+ */
 static uint32_t ops_now(void *ctx)
 {
     (void)ctx;

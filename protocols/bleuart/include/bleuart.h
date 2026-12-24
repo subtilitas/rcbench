@@ -337,7 +337,7 @@ typedef bool (*bleu_match_fn)(void *ctx, const bleu_addr_t *addr,
 
 /** @brief Events the caller hands in, one per host stack callback. */
 typedef enum {
-    BLEU_EV_NONE = 0,
+    BLEU_EV_NONE = 0,    /**< no event */
     BLEU_EV_ADV,         /**< a report: addr, rssi, data = AD bytes */
     BLEU_EV_SCAN_END,    /**< the scan stopped or did not start: status */
     BLEU_EV_CONNECT,     /**< a connect ended: status, conn; h1 h2 h3 =
@@ -383,7 +383,7 @@ typedef struct {
 /** @brief What the caller does next.  An action with a token is answered
  *         by an event with that token. */
 typedef enum {
-    BLEU_ACT_NONE = 0,
+    BLEU_ACT_NONE = 0,   /**< nothing to do */
     BLEU_ACT_SCAN,       /**< active scan, duplicates filtered, ms long */
     BLEU_ACT_SCAN_STOP,  /**< stop the scan */
     BLEU_ACT_CONNECT,    /**< connect to addr with cp, ms */

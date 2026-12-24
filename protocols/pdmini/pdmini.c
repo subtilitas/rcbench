@@ -346,6 +346,8 @@ void pdmini_sag_hold(pdmini_t *d)
  * Only an output read on with ON asked and a set point read back; a reading at
  * or over the line, or an output not live, starts the count again.  A failed
  * read is no reading and leaves the count as it is.
+ *
+ * @param d the driver, its reading taken
  */
 static void sag_check(pdmini_t *d)
 {

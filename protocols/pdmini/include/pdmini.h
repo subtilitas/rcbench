@@ -191,7 +191,12 @@ enum {
 };
 
 /** @brief PDMINI_READ_STATE's bits 2..1. */
-enum { PDMINI_MODE_NORMAL = 0, PDMINI_MODE_CC = 1, PDMINI_MODE_OC = 2 };
+enum {
+    PDMINI_MODE_NORMAL = 0, /**< the output holds its voltage */
+    PDMINI_MODE_CC = 1,     /**< constant current: the output holds its
+                                 current */
+    PDMINI_MODE_OC = 2      /**< the module's overcurrent protection */
+};
 
 /** @brief Timing, from the vendor's working driver; none of it measured. */
 #define PDMINI_ATTACH_MS     5u    /**< pins handed over before a request  */
@@ -362,7 +367,12 @@ typedef struct {
     uint8_t  check;          /**< pdmini_check_t, PDMINI_CHECK_SENT between */
 
     /* The transaction under way. */
-    enum { PD_IDLE, PD_ATTACH, PD_WAIT, PD_GAP } phase;   /**< where the transaction stands */
+    enum {
+        PD_IDLE,   /**< none */
+        PD_ATTACH, /**< the pins handed over, PDMINI_ATTACH_MS to pass */
+        PD_WAIT,   /**< the request out, its reply or its end awaited */
+        PD_GAP     /**< over; the pause before the next */
+    } phase;                 /**< where the transaction stands            */
     uint8_t  req[PDMINI_REQ_MAX]; /**< the request */
     size_t   req_n;          /**< its length, bytes */
     uint8_t  cmd;            /**< its command byte */

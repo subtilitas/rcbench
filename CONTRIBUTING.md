@@ -414,7 +414,10 @@ tables (`gfx_font*`, `*_gen.c`, `board_drawing_*`) do not.
   result.
 - Each file-scope variable, `static` ones too, has a block with a
   `@brief`; a struct member has one or a trailing `/**< */`.
-- A `static` helper in a `.c` file has at least a `@brief`.
+- A `static` helper in a `.c` file has the same block: units and ranges of the
+  parameters, and what it returns on an error.
+- An enumerator has a trailing `/**< */` or a block above it. One whose name
+  says it all goes into `tools/doc_gaps_names.txt` with the reason.
 - Every `/**` or `/*!` block has a `@brief`, except a member's trailing
   `/**< */`, a group block (`@{`, `@}`, `@name`) and the `@file` block.
 - A brief is an explicit `@brief`. The first sentence of a block is not
@@ -478,6 +481,13 @@ request and a new one does.
   A renamed or moved file counts as new, so splitting a file documents
   every function that moves. An old gap on a line the pull request does
   not touch stays listed.
+
+  The same run counts what Doxygen does not report
+  (`tools/doc_gaps.py`): static helpers without `@param` or `@return`, blocks
+  without `@brief`, enumerators without a text.
+  `tools/doc_gaps_baseline.txt` holds the count of each file and kind, and a
+  file with more fails. `tools/doc_check.py --update` lowers the counts and
+  raises none; `--update FILE` lets those of a file rise, for one that moved.
 - ruff's D rules (pydocstyle, Google convention) in `ruff.toml`. Every
   Python file passes every D rule: a missing or malformed docstring is an
   error, and no file is excused.
