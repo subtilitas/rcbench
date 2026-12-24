@@ -32,6 +32,9 @@ history is in git.
   `tools/check_web_texts.py` fails on a web text in one language only.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
+- Developers: `cmdq_offer_acts()` and `cmdq_drop_acts()` in `shared/safety/cmd_queue.c` decide which
+  flags a command raises before it is queued and what one a full queue dropped still owes, under
+  `test_cmd_queue`.
 - Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the
   PD mini or of PROG 5V still counts, one rule for both, under the host suite `test_cmd_judge`.
 - German: the servo node's boot splash names its role `SERVOMODUL`.

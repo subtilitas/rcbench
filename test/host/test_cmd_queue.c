@@ -202,8 +202,102 @@ TEST_CASE(a_dropped_move_or_off_disarms_nothing)
     CHECK(!cmdq_drop_disarms(&d, CMDQ_DRIVE_SERVO_OFF, off));
 }
 
+/** @brief A command and what it brings along. */
+typedef struct {
+    const char  *name;
+    cmdq_cmd_t   c;
+    uint32_t     offer; /**< CMDQ_OFFER_ bits */
+    cmdq_drive_t drive;
+    uint32_t     drop;  /**< CMDQ_DROP_ bits, the newest of its kind */
+} acts_row_t;
+
+#define LG  CMDQ_OFFER_LETS_GO
+#define SRV .servo = true
+
+static const acts_row_t k_acts[] = {
+    { "motor other", { 0 }, 0u, CMDQ_DRIVE_NONE, 0u },
+    { "motor arm", { .ask = CMDQ_ASK_ARM }, CMDQ_OFFER_ARM, CMDQ_DRIVE_NONE,
+      CMDQ_DROP_ARM },
+    { "motor disarm", { .ask = CMDQ_ASK_DISARM }, LG | CMDQ_OFFER_DISARM,
+      CMDQ_DRIVE_NONE, 0u },
+    { "throttle", { .ask = CMDQ_ASK_THROTTLE }, 0u, CMDQ_DRIVE_THROTTLE,
+      CMDQ_DROP_DISARM },
+    { "servo other", { SRV }, 0u, CMDQ_DRIVE_NONE, 0u },
+    { "servo arm", { SRV, .ask = CMDQ_ASK_ARM }, CMDQ_OFFER_ARM,
+      CMDQ_DRIVE_NONE, CMDQ_DROP_ARM },
+    { "servo disarm", { SRV, .ask = CMDQ_ASK_DISARM },
+      LG | CMDQ_OFFER_DISARM | CMDQ_OFFER_RELEASE, CMDQ_DRIVE_SERVO_OFF, 0u },
+    { "move", { SRV, .ask = CMDQ_ASK_MOVE }, 0u, CMDQ_DRIVE_SERVO, 0u },
+    { "center ends a sweep", { SRV, .ask = CMDQ_ASK_MOVE, .ends_sweep = true },
+      LG | CMDQ_OFFER_HOLD, CMDQ_DRIVE_SERVO_STOP, CMDQ_DROP_DISARM },
+    { "hold", { SRV, .ask = CMDQ_ASK_HOLD }, LG | CMDQ_OFFER_HOLD,
+      CMDQ_DRIVE_SERVO_STOP, CMDQ_DROP_DISARM },
+    { "release", { SRV, .ask = CMDQ_ASK_RELEASE }, LG | CMDQ_OFFER_RELEASE,
+      CMDQ_DRIVE_SERVO_OFF, 0u },
+    { "receiver arm", { SRV, .bank = true, .ask = CMDQ_ASK_ARM },
+      CMDQ_OFFER_ARM, CMDQ_DRIVE_NONE, CMDQ_DROP_ARM },
+    { "receiver disarm", { SRV, .bank = true, .ask = CMDQ_ASK_DISARM }, 0u,
+      CMDQ_DRIVE_NONE, 0u },
+    { "receiver hold", { SRV, .bank = true, .ask = CMDQ_ASK_HOLD },
+      LG | CMDQ_OFFER_HOLD, CMDQ_DRIVE_NONE, 0u },
+    { "supply on", { .supply_on = true }, 0u, CMDQ_DRIVE_NONE,
+      CMDQ_DROP_SUPPLY },
+    { "supply off", { .supply_off = true }, CMDQ_OFFER_SUPPLY_OFF,
+      CMDQ_DRIVE_NONE, 0u },
+    { "5V on", { .prog_on = true }, 0u, CMDQ_DRIVE_NONE, CMDQ_DROP_PROG },
+    { "5V off", { .prog_off = true }, CMDQ_OFFER_PROG_OFF, CMDQ_DRIVE_NONE,
+      0u },
+    { "binding", { .binding = true }, 0u, CMDQ_DRIVE_NONE,
+      CMDQ_DROP_BINDING },
+};
+
+TEST_CASE(every_command_brings_its_flags_and_its_answer)
+{
+    for (size_t i = 0; i < sizeof(k_acts) / sizeof(k_acts[0]); ++i) {
+        const acts_row_t *r = &k_acts[i];
+        cmdq_drives_t d = { 0u, 0u };
+        const uint32_t offer = cmdq_offer_acts(&r->c);
+        const cmdq_drive_t drive = cmdq_drive_of(&r->c);
+        const uint32_t no = cmdq_drive_offer(&d, drive);
+        const uint32_t drop = cmdq_drop_acts(&d, &r->c, no);
+        if (offer != r->offer || drive != r->drive || drop != r->drop) {
+            T_FAIL("%s: offer 0x%02x drive %d drop 0x%02x", r->name,
+                   (unsigned)offer, (int)drive, (unsigned)drop);
+        }
+        /* A newer drive of both kinds: only an answer is still owed. */
+        (void)cmdq_drive_offer(&d, CMDQ_DRIVE_THROTTLE);
+        (void)cmdq_drive_offer(&d, CMDQ_DRIVE_SERVO);
+        CHECK_EQ(cmdq_drop_acts(&d, &r->c, no),
+                 r->drop == CMDQ_DROP_DISARM ? 0u : r->drop);
+    }
+}
+
+/* What stops something never depends on the queue alone: it has a flag, or
+ * a loss of it disarms.  RECEIVER's DISARM has its watermark (rx_cancel.h). */
+TEST_CASE(no_stop_is_lost_with_the_queue_entry)
+{
+    for (int ask = CMDQ_ASK_OTHER; ask <= CMDQ_ASK_RELEASE; ++ask) {
+        for (unsigned b = 0u; b < 8u; ++b) {
+            const cmdq_cmd_t c = { .ask = (cmdq_ask_t)ask,
+                                   .servo = (b & 1u) != 0u,
+                                   .bank = b == 3u || b == 7u,
+                                   .ends_sweep = b == 5u || b == 7u };
+            const uint32_t acts = cmdq_offer_acts(&c);
+            const bool stops = ask == CMDQ_ASK_DISARM
+                               || (c.servo && (ask == CMDQ_ASK_HOLD
+                                               || ask == CMDQ_ASK_RELEASE
+                                               || c.ends_sweep));
+            const bool watermark = ask == CMDQ_ASK_DISARM && c.bank;
+            CHECK_EQ((acts & CMDQ_OFFER_LETS_GO) != 0u, stops && !watermark);
+            CHECK_EQ((acts & CMDQ_OFFER_ARM) != 0u, ask == CMDQ_ASK_ARM);
+        }
+    }
+}
+
 int main(void)
 {
+    RUN(every_command_brings_its_flags_and_its_answer);
+    RUN(no_stop_is_lost_with_the_queue_entry);
     RUN(a_full_queue_tells_the_sender_of_the_oldest);
     RUN(every_command_is_taken_or_told_and_never_both);
     RUN(the_steps_of_an_offer);
