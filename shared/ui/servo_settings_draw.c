@@ -131,11 +131,12 @@ static void draw_note(gfx_canvas_t *c, int x, int y, const char *const *lines,
     }
 }
 
-bool servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
-                         uint8_t target, uint8_t gpio, bool pwm, int setting)
+servo_note_t servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
+                                 uint8_t target, uint8_t gpio, bool pwm,
+                                 int setting)
 {
     if (l1 == NULL || l2 == NULL || size == 0u) {
-        return false;
+        return SERVO_NOTE_NEWS;
     }
     /* No link: the IOmcu may have restarted since the rate landed,
      * and a restart puts every pin back at its own rate, so no rate is
@@ -143,46 +144,47 @@ bool servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
     if (target == SERVO_SCREEN_TARGET_NO_LINK) {
         snprintf(l1, size, "%s", TR(SV_IN_FORCE_NO_LINK));
         snprintf(l2, size, "%s", TR(SV_IN_FORCE_2));
-        return true;
+        return SERVO_NOTE_WARN_1;
     }
     /* The page not known: the rate was acknowledged, where it runs is not
      * known. */
     if (target == SERVO_SCREEN_TARGET_UNKNOWN) {
         snprintf(l1, size, TR(SV_IN_FORCE_UNKNOWN), (unsigned)hz);
         snprintf(l2, size, "%s", TR(SV_IN_FORCE_2));
-        return true;
+        return SERVO_NOTE_WARN_1;
     }
     /* The target the IOmcu holds, not the setting: the setting waits
      * for a bench at rest, and PROG PORT with no pin bound to the port
      * leaves the standard outputs the target. */
     const bool other = setting < 0 || (unsigned)setting != target;
-    bool warn = other;
+    servo_note_t warn = SERVO_NOTE_NEWS;
     if (target == 0u) {
         snprintf(l1, size, TR(SV_IN_FORCE_OUT), (unsigned)hz);
     } else if (gpio == SERVO_SCREEN_NO_PIN) {
         snprintf(l1, size, TR(SV_IN_FORCE_PORT), (unsigned)hz,
                  (unsigned)target);
-        warn = true;
+        warn = SERVO_NOTE_WARN_1;
     } else {
         snprintf(l1, size, TR(SV_IN_FORCE_PORT_PIN), (unsigned)target,
                  (unsigned)gpio, (unsigned)hz);
     }
     if (other) {
         snprintf(l2, size, "%s", TR(SV_IN_FORCE_NOT_SET));
+        warn = SERVO_NOTE_WARN_2;
     } else if (target != 0u && !pwm) {
         /* On the carrier PORT PWM ON waits for the ports' 5V. */
         snprintf(l2, size, "%s",
                  settings_get_bool(SET_SERVO_PORT_PWM) && prog_choice_needs_5v()
                      ? TR(PC_NEED_5V)
                      : TR(SV_IN_FORCE_PWM_OFF));
-        warn = true;
+        warn = SERVO_NOTE_WARN_2;
     } else {
         snprintf(l2, size, "%s", TR(SV_IN_FORCE_2));
     }
     return warn;
 }
 
-bool svs_rate_note(char *l1, char *l2, size_t n)
+servo_note_t svs_rate_note(char *l1, char *l2, size_t n)
 {
     port_ref_t node;
     if (port_ref_node(servo_node_target(), &node)) {
@@ -197,13 +199,13 @@ bool svs_rate_note(char *l1, char *l2, size_t n)
             snprintf(l1, n, TR(SV_IN_FORCE_NODE_UNREAD), name);
         }
         snprintf(l2, n, "%s", TR(SV_IN_FORCE_NODE_2));
-        return false;
+        return SERVO_NOTE_NEWS;
     }
     const servo_rate_state_t st = (s.rate_hz == s.frame_hz
                                    || s.rate_st == SERVO_RATE_UNSUPPORTED)
                                       ? s.rate_st
                                       : SERVO_RATE_UNSENT;
-    bool warn = true;
+    servo_note_t warn = SERVO_NOTE_WARN_1;
     switch (st) {
     case SERVO_RATE_IN_FORCE:
         warn = servo_in_force_note(l1, l2, n, s.frame_hz, s.drive_target,
@@ -221,7 +223,7 @@ bool svs_rate_note(char *l1, char *l2, size_t n)
         }
         snprintf(l1, n, TR(SV_IN_FORCE_SURFACES_1), (unsigned)s.frame_hz);
         snprintf(l2, n, "%s", TR(SV_IN_FORCE_2));
-        warn = false;
+        warn = SERVO_NOTE_NEWS;
         break;
     case SERVO_RATE_REFUSED:
         snprintf(l1, n, "%s", TR(SV_REFUSED_1));
@@ -235,7 +237,7 @@ bool svs_rate_note(char *l1, char *l2, size_t n)
     default:
         snprintf(l1, n, "%s", TR(SV_UNSENT_1));
         snprintf(l2, n, "%s", TR(SV_UNSENT_2));
-        warn = false;
+        warn = SERVO_NOTE_NEWS;
         break;
     }
     return warn;

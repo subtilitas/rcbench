@@ -274,8 +274,8 @@ picker_pin_t picker_screen_pin(uint8_t index, char *holder, size_t cap)
     const outbind_board_t *bd = outbind_board(s.bind.board);
 
     if (pin->reserved) {
-        if (holder != NULL && cap != 0u && pin->held_by != NULL) {
-            snprintf(holder, cap, "%s", ui_pin_holder(pin->held_by));
+        if (holder != NULL && cap != 0u) {
+            snprintf(holder, cap, "%s", outputs_holder_name(pin));
         }
         return PICKER_PIN_RESERVED;
     }

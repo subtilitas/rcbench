@@ -482,22 +482,23 @@ static void prg_add_row(ui_help_page_t *p, int pg, const char *label,
  *        HITEC; ABORT while an operation runs; on HITEC WAIT while the port
  *        changes hands or the horn moves, and RELEASE PORT while another
  *        session holds the port.
- * @param label The button's label as it is drawn.
- * @param kst   The session is KST's.
+ * @param kst The session is KST's.
  * @return The text.
  */
-static ui_text_id_t prg_port_text(const char *label, bool kst)
+static ui_text_id_t prg_port_text(bool kst)
 {
-    if (strcmp(label, TR(KP_LEAVE)) == 0) {
+    const ui_text_id_t reads = kst ? kst_panel_port_text()
+                                   : hitec_panel_port_text();
+    if (reads == TX_KP_LEAVE) {
         return kst ? TX_HG_KST_LEAVE : TX_HG_HT_LEAVE;
     }
-    if (strcmp(label, TR(KP_ABORT)) == 0) {
+    if (reads == TX_KP_ABORT) {
         return kst ? TX_HG_KST_ABORT : TX_HG_HT_ABORT;
     }
-    if (strcmp(label, TR(KP_WAIT)) == 0) {
+    if (reads == TX_KP_WAIT) {
         return TX_HG_HT_WAIT;
     }
-    if (strcmp(label, TR(HP_RELEASE)) == 0) {
+    if (reads == TX_HP_RELEASE) {
         return TX_HG_HT_RELEASE;
     }
     return TX_HG_PRG_CONNECT;
@@ -515,7 +516,7 @@ static void page_prg_connect(ui_help_page_t *p)
     prg_page_init(p, kst ? TX_HG_KST_TITLE_CONNECT : TX_HG_HT_TITLE_CONNECT);
     prg_add_tabs(p, PRG_PG_CONNECT);
     const char *port = prg_button(PRG_TAB_SERVO, 0, 0);
-    prg_add_row(p, PRG_PG_CONNECT, port, prg_port_text(port, kst), 0, 0);
+    prg_add_row(p, PRG_PG_CONNECT, port, prg_port_text(kst), 0, 0);
     prg_add_row(p, PRG_PG_CONNECT, prg_button(PRG_TAB_SERVO, 1, 0),
                 TX_HG_PRG_READ, 1, 0);
     /* The brand's slot: the text follows the row shown. */
