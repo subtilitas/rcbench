@@ -149,7 +149,7 @@ static void update_begin(fw_cu_t *c)
  * @param c The sequence.
  * @return true when an update may start; it is busy then.
  */
-static bool claim(fw_cu_t *c)
+static bool claim(const fw_cu_t *c)
 {
     fwcu_busy(c, true);
     if (fwcu_may_start(c)) {

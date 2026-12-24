@@ -258,13 +258,13 @@ TEST_CASE(every_command_brings_its_flags_and_its_answer)
     for (size_t i = 0; i < sizeof(k_acts) / sizeof(k_acts[0]); ++i) {
         const acts_row_t *r = &k_acts[i];
         cmdq_drives_t d = { 0u, 0u };
-        const uint32_t offer = cmdq_offer_acts(&r->c);
+        const uint32_t acts = cmdq_offer_acts(&r->c);
         const cmdq_drive_t drive = cmdq_drive_of(&r->c);
         const uint32_t no = cmdq_drive_offer(&d, drive);
         const uint32_t drop = cmdq_drop_acts(&d, &r->c, no);
-        if (offer != r->offer || drive != r->drive || drop != r->drop) {
+        if (acts != r->offer || drive != r->drive || drop != r->drop) {
             T_FAIL("%s: offer 0x%02x drive %d drop 0x%02x", r->name,
-                   (unsigned)offer, (int)drive, (unsigned)drop);
+                   (unsigned)acts, (int)drive, (unsigned)drop);
         }
         /* A newer drive of both kinds: only an answer is still owed. */
         (void)cmdq_drive_offer(&d, CMDQ_DRIVE_THROTTLE);

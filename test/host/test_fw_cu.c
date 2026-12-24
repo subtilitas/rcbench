@@ -35,7 +35,7 @@ static struct {
     unsigned  said[FW_CU_SAY_FAILED + 1];
     fw_cu_say_t last;
     fw_cu_view_t v;
-} b;
+} bn;
 static fw_cu_t    c;
 static fw_cu_in_t in;
 
@@ -43,7 +43,7 @@ static bool io_image(void *ctx, uint16_t board, bool la,
                      fw_coproc_image_t *out)
 {
     (void)ctx;
-    if (board != 1u || !(la ? b.have_la : b.have)) {
+    if (board != 1u || !(la ? bn.have_la : bn.have)) {
         return false;
     }
     *out = (fw_coproc_image_t){ board, k_bytes, la ? 48u : 64u };
@@ -54,7 +54,7 @@ static bool io_rbmod(void *ctx, uint16_t board, bool la,
                      fw_coproc_image_t *out)
 {
     (void)ctx;
-    if (!b.on_rbmod || la || board != 1u) {
+    if (!bn.on_rbmod || la || board != 1u) {
         return false;
     }
     *out = (fw_coproc_image_t){ 2u, k_bytes, 32u };
@@ -64,66 +64,66 @@ static bool io_rbmod(void *ctx, uint16_t board, bool la,
 static void io_busy(void *ctx, bool on)
 {
     (void)ctx;
-    b.busy = on;
+    bn.busy = on;
 }
 
 static bool io_may(void *ctx)
 {
     (void)ctx;
-    ++b.mays;
-    b.busy_at_may = b.busy;
-    return b.may;
+    ++bn.mays;
+    bn.busy_at_may = bn.busy;
+    return bn.may;
 }
 
 static link_uph_phase_t io_step(void *ctx, link_uph_t *u, bool own)
 {
     (void)ctx;
-    ++b.steps;
-    b.own_steps += own ? 1u : 0u;
-    b.now += b.step_ms;
-    if (b.steps_left > 1u) {
-        --b.steps_left;
+    ++bn.steps;
+    bn.own_steps += own ? 1u : 0u;
+    bn.now += bn.step_ms;
+    if (bn.steps_left > 1u) {
+        --bn.steps_left;
         u->phase = LINK_UPH_BUY;
-        u->block = (uint16_t)b.own_steps;
+        u->block = (uint16_t)bn.own_steps;
         u->blocks = 64u;
         return u->phase;
     }
     u->phase = LINK_UPH_DONE;
-    u->result = b.result;
+    u->result = bn.result;
     return LINK_UPH_DONE;
 }
 
 static uint32_t io_now(void *ctx)
 {
     (void)ctx;
-    return b.now;
+    return bn.now;
 }
 
 static void io_down(void *ctx)
 {
     (void)ctx;
-    ++b.downs;
-    b.steps_at_down = b.own_steps;
+    ++bn.downs;
+    bn.steps_at_down = bn.own_steps;
 }
 
 static void io_back(void *ctx)
 {
     (void)ctx;
-    ++b.backs;
+    ++bn.backs;
 }
 
 static void io_publish(void *ctx, const fw_cu_view_t *v)
 {
     (void)ctx;
-    ++b.publishes;
-    b.v = *v;
+    ++bn.publishes;
+    bn.v = *v;
 }
 
 static void io_say(void *ctx, fw_cu_say_t what)
 {
     (void)ctx;
-    ++b.said[what];
-    b.last = what;
+    ++bn.said[what];
+    bn.last = what;
 }
 
 static const cu_version_t k_v1 = { 0u, 24u, 0u, 0u };
@@ -135,11 +135,11 @@ static void fresh(void)
         io_image, io_rbmod, io_busy, io_may, io_step, io_now, io_down,
         io_back, io_publish, io_say, NULL,
     };
-    memset(&b, 0, sizeof(b));
+    memset(&bn, 0, sizeof(bn));
     memset(&in, 0, sizeof(in));
-    b.now = 0xFFFFFFF0u;           /* the clock wraps in every case */
-    b.step_ms = 1u;
-    b.may = b.have = b.have_la = true;
+    bn.now = 0xFFFFFFF0u;           /* the clock wraps in every case */
+    bn.step_ms = 1u;
+    bn.may = bn.have = bn.have_la = true;
     in.link_up = true;
     fw_cu_init(&c, &k_io);
 }
@@ -149,7 +149,7 @@ static bool pass(void)
 {
     const bool holds = fw_cu_pass(&c, &in);
     in.said = in.unsaid = false;
-    CHECK_EQ(b.busy, c.state == FW_CU_UPDATING
+    CHECK_EQ(bn.busy, c.state == FW_CU_UPDATING
                      || c.state == FW_CU_CONFIRMING);
     CHECK_EQ(holds, c.state == FW_CU_UPDATING);
     return holds;
@@ -158,8 +158,8 @@ static bool pass(void)
 /** @brief The next run ends after @p n steps with @p result. */
 static void ends(unsigned n, uint8_t result)
 {
-    b.steps_left = n;
-    b.result = result;
+    bn.steps_left = n;
+    bn.result = result;
 }
 
 /** @brief A link-up of board 1, its check ended with @p result. */
@@ -168,8 +168,8 @@ static void link_up(cu_version_t v, uint8_t result)
     CHECK(fw_cu_answered(&c, 1u, false));
     fw_cu_check(&c, v);
     CHECK_EQ(c.state, FW_CU_CHECKING);
-    CHECK_EQ(b.v.check, CU_CHECK_RUNNING);
-    CHECK(!b.v.offered);
+    CHECK_EQ(bn.v.check, CU_CHECK_RUNNING);
+    CHECK(!bn.v.offered);
     ends(2u, result);
     (void)pass();
     CHECK_EQ(c.state, FW_CU_CHECKING);
@@ -182,13 +182,13 @@ static void offered(void)
     fresh();
     link_up(k_v1, LINK_UPH_DIFFERENT);
     CHECK_EQ(c.state, FW_CU_OFFERED);
-    CHECK(b.v.offered);
+    CHECK(bn.v.offered);
 }
 
 /** @brief A START held for the offer the render side sees. */
 static void start(void)
 {
-    in.start_gen = b.v.offer_gen;
+    in.start_gen = bn.v.offer_gen;
     ++in.starts;
 }
 
@@ -213,12 +213,12 @@ TEST_CASE(a_check_ends_in_what_it_found)
         fresh();
         link_up(k_v1, k[i].result);
         CHECK_EQ(c.state, k[i].st);
-        CHECK_EQ(b.v.check, k[i].check);
-        CHECK_EQ(b.said[k[i].said], 1u);
-        CHECK_EQ(b.v.offered, k[i].st == FW_CU_OFFERED);
-        CHECK_EQ(memcmp(&b.v.running, &k_v1, sizeof(k_v1)), 0);
-        CHECK_EQ(b.downs, 0u);     /* the check shares the poll's link */
-        CHECK_EQ(b.own_steps, 0u);
+        CHECK_EQ(bn.v.check, k[i].check);
+        CHECK_EQ(bn.said[k[i].said], 1u);
+        CHECK_EQ(bn.v.offered, k[i].st == FW_CU_OFFERED);
+        CHECK_EQ(memcmp(&bn.v.running, &k_v1, sizeof(k_v1)), 0);
+        CHECK_EQ(bn.downs, 0u);     /* the check shares the poll's link */
+        CHECK_EQ(bn.own_steps, 0u);
     }
     /* No image for the board: no check, and no other board's image. */
     fresh();
@@ -227,14 +227,14 @@ TEST_CASE(a_check_ends_in_what_it_found)
     CHECK(fw_cu_answered(&c, 7u, false));
     fw_cu_check(&c, k_v1);
     CHECK_EQ(c.state, FW_CU_IDLE);
-    CHECK_EQ(b.v.check, CU_CHECK_NO_BOARD);
+    CHECK_EQ(bn.v.check, CU_CHECK_NO_BOARD);
     CHECK_EQ(c.img.len, 0u);
     /* The logic analyser image with none carried says nothing of the board. */
-    b.have_la = false;
+    bn.have_la = false;
     CHECK(fw_cu_answered(&c, 1u, true));
     fw_cu_check(&c, k_v1);
-    CHECK_EQ(b.v.check, CU_CHECK_NONE);
-    CHECK_EQ(b.last, FW_CU_SAY_LA_UNCHECKED);
+    CHECK_EQ(bn.v.check, CU_CHECK_NONE);
+    CHECK_EQ(bn.last, FW_CU_SAY_LA_UNCHECKED);
 }
 
 TEST_CASE(an_image_on_trial_is_bought_and_checked_again)
@@ -243,51 +243,51 @@ TEST_CASE(an_image_on_trial_is_bought_and_checked_again)
     link_up(k_v1, LINK_UPH_TRIAL);
     ends(1u, LINK_UPH_UPDATED);
     CHECK(!pass());
-    CHECK_EQ(b.last, FW_CU_SAY_KEPT);
+    CHECK_EQ(bn.last, FW_CU_SAY_KEPT);
     CHECK_EQ(c.state, FW_CU_CHECKING);
-    CHECK_EQ(b.v.check, CU_CHECK_RUNNING);
+    CHECK_EQ(bn.v.check, CU_CHECK_RUNNING);
 
     fresh();
     link_up(k_v1, LINK_UPH_TRIAL);
     ends(1u, LINK_UPH_NO_ANSWER);
     CHECK(!pass());
-    CHECK_EQ(b.last, FW_CU_SAY_NOT_KEPT);
+    CHECK_EQ(bn.last, FW_CU_SAY_NOT_KEPT);
     CHECK_EQ(c.state, FW_CU_IDLE);
-    CHECK_EQ(b.v.check, CU_CHECK_FAILED);
+    CHECK_EQ(bn.v.check, CU_CHECK_FAILED);
 }
 
 TEST_CASE(a_start_takes_the_link_down_before_its_first_block)
 {
     offered();
-    const uint32_t gen = b.v.offer_gen;
+    const uint32_t gen = bn.v.offer_gen;
     CHECK(!pass());                        /* nothing asked */
     start();
     ends(1000u, LINK_UPH_UPDATED);
-    const unsigned pubs = b.publishes;
+    const unsigned pubs = bn.publishes;
     CHECK(pass());
-    CHECK(b.busy_at_may);                  /* busy before the question */
-    CHECK_EQ(b.said[FW_CU_SAY_STARTED], 1u);
-    CHECK_EQ(b.v.check, CU_CHECK_UPDATING);
+    CHECK(bn.busy_at_may);                  /* busy before the question */
+    CHECK_EQ(bn.said[FW_CU_SAY_STARTED], 1u);
+    CHECK_EQ(bn.v.check, CU_CHECK_UPDATING);
     /* The START taken and the update in one view. */
-    CHECK_EQ(b.publishes, pubs + 2u);
-    CHECK(b.v.active && !b.v.offered);
-    CHECK_EQ(b.v.starts_taken, 1u);
-    CHECK_EQ(b.v.offer_gen, gen);
-    CHECK_EQ(b.own_steps, 0u);
-    CHECK_EQ(b.downs, 0u);
+    CHECK_EQ(bn.publishes, pubs + 2u);
+    CHECK(bn.v.active && !bn.v.offered);
+    CHECK_EQ(bn.v.starts_taken, 1u);
+    CHECK_EQ(bn.v.offer_gen, gen);
+    CHECK_EQ(bn.own_steps, 0u);
+    CHECK_EQ(bn.downs, 0u);
     CHECK(pass());
-    CHECK_EQ(b.downs, 1u);
-    CHECK_EQ(b.steps_at_down, 0u);
+    CHECK_EQ(bn.downs, 1u);
+    CHECK_EQ(bn.steps_at_down, 0u);
     /* A slice of FW_CU_SLICE_MS, then the control task's own work. */
-    CHECK_EQ(b.own_steps, FW_CU_SLICE_MS);
-    CHECK(b.v.active);
-    CHECK_EQ(b.v.phase, LINK_UPH_BUY);
-    CHECK_EQ(b.v.block, FW_CU_SLICE_MS);   /* the screen's progress */
-    CHECK_EQ(b.v.blocks, 64u);
+    CHECK_EQ(bn.own_steps, FW_CU_SLICE_MS);
+    CHECK(bn.v.active);
+    CHECK_EQ(bn.v.phase, LINK_UPH_BUY);
+    CHECK_EQ(bn.v.block, FW_CU_SLICE_MS);   /* the screen's progress */
+    CHECK_EQ(bn.v.blocks, 64u);
     CHECK(pass());
-    CHECK_EQ(b.v.block, 2u * FW_CU_SLICE_MS);
-    CHECK_EQ(b.downs, 1u);
-    CHECK_EQ(b.own_steps, 2u * FW_CU_SLICE_MS);
+    CHECK_EQ(bn.v.block, 2u * FW_CU_SLICE_MS);
+    CHECK_EQ(bn.downs, 1u);
+    CHECK_EQ(bn.own_steps, 2u * FW_CU_SLICE_MS);
     /* An identity answer under it changes nothing. */
     CHECK(!fw_cu_answered(&c, 7u, true));
     fw_cu_check(&c, k_v2);
@@ -306,59 +306,59 @@ TEST_CASE(every_end_gives_the_link_back)
         CHECK(pass());
         CHECK(!pass());
         CHECK_EQ(c.state, FW_CU_IDLE);
-        CHECK_EQ(b.backs, 1u);
-        CHECK(!b.v.active);
-        CHECK(!b.v.offered);
-        CHECK_EQ(b.v.check, CU_CHECK_NONE);
-        CHECK_EQ(b.last, r == LINK_UPH_UPDATED     ? FW_CU_SAY_UPDATED
+        CHECK_EQ(bn.backs, 1u);
+        CHECK(!bn.v.active);
+        CHECK(!bn.v.offered);
+        CHECK_EQ(bn.v.check, CU_CHECK_NONE);
+        CHECK_EQ(bn.last, r == LINK_UPH_UPDATED     ? FW_CU_SAY_UPDATED
                          : r == LINK_UPH_NEEDS_USB ? FW_CU_SAY_NEEDS_USB
                                                    : FW_CU_SAY_FAILED);
-        const unsigned steps = b.steps;
+        const unsigned steps = bn.steps;
         CHECK(!pass());
-        CHECK_EQ(b.steps, steps);
+        CHECK_EQ(bn.steps, steps);
         link_up(k_v1, LINK_UPH_DIFFERENT);
-        CHECK(b.v.offered);
+        CHECK(bn.v.offered);
         /* The next update takes the link down once more. */
         start();
         ends(1u, LINK_UPH_UPDATED);
         CHECK(pass());
         CHECK(!pass());
-        CHECK_EQ(b.downs, 2u);
+        CHECK_EQ(bn.downs, 2u);
     }
 }
 
 TEST_CASE(a_start_refused_is_spent_and_offered_again)
 {
     offered();
-    const uint32_t gen = b.v.offer_gen;
-    b.may = false;                 /* the radio on, or the panel installs */
+    const uint32_t gen = bn.v.offer_gen;
+    bn.may = false;                 /* the radio on, or the panel installs */
     start();
     CHECK(!pass());
-    CHECK(b.busy_at_may);
-    CHECK_EQ(b.last, FW_CU_SAY_START_REFUSED);
+    CHECK(bn.busy_at_may);
+    CHECK_EQ(bn.last, FW_CU_SAY_START_REFUSED);
     CHECK_EQ(c.state, FW_CU_OFFERED);
-    CHECK_EQ(b.v.starts_taken, 1u);
-    CHECK(b.v.offered);
-    CHECK_EQ(b.v.offer_gen, gen + 1u);
-    b.may = true;
+    CHECK_EQ(bn.v.starts_taken, 1u);
+    CHECK(bn.v.offered);
+    CHECK_EQ(bn.v.offer_gen, gen + 1u);
+    bn.may = true;
     CHECK(!pass());                /* spent: it does not start later */
-    CHECK_EQ(b.mays, 1u);
-    CHECK_EQ(b.downs, 0u);
+    CHECK_EQ(bn.mays, 1u);
+    CHECK_EQ(bn.downs, 0u);
 
     /* Held for the offer before: spent without the question. */
     in.start_gen = gen;
     ++in.starts;
     CHECK(!pass());
-    CHECK_EQ(b.last, FW_CU_SAY_START_OLD);
-    CHECK_EQ(b.mays, 1u);
-    CHECK(b.v.offered);
+    CHECK_EQ(bn.last, FW_CU_SAY_START_OLD);
+    CHECK_EQ(bn.mays, 1u);
+    CHECK(bn.v.offered);
 
     /* Given while nothing is offered: spent. */
     fresh();
     in.starts = 3u;
     CHECK(!pass());
-    CHECK_EQ(b.v.starts_taken, 3u);
-    CHECK(!b.v.offered);
+    CHECK_EQ(bn.v.starts_taken, 3u);
+    CHECK(!bn.v.offered);
     link_up(k_v1, LINK_UPH_DIFFERENT);
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_OFFERED);
@@ -367,29 +367,29 @@ TEST_CASE(a_start_refused_is_spent_and_offered_again)
 TEST_CASE(a_decline_holds_for_its_version_and_still_starts)
 {
     offered();
-    in.declined_gen = b.v.offer_gen;
+    in.declined_gen = bn.v.offer_gen;
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_DECLINED);
-    CHECK(!b.v.offered);
+    CHECK(!bn.v.offered);
     link_up(k_v1, LINK_UPH_DIFFERENT);
     CHECK_EQ(c.state, FW_CU_DECLINED);
-    CHECK_EQ(b.last, FW_CU_SAY_WAS_DECLINED);
-    CHECK(!b.v.offered);
+    CHECK_EQ(bn.last, FW_CU_SAY_WAS_DECLINED);
+    CHECK(!bn.v.offered);
     /* A refused START leaves it declined. */
-    b.may = false;
+    bn.may = false;
     start();
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_DECLINED);
-    CHECK(!b.v.offered);
+    CHECK(!bn.v.offered);
     /* Another version is another offer; the old decline is not for it. */
     link_up(k_v2, LINK_UPH_DIFFERENT);
     CHECK_EQ(c.state, FW_CU_OFFERED);
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_OFFERED);
     /* A declined one starts from UPDATES. */
-    in.declined_gen = b.v.offer_gen;
+    in.declined_gen = bn.v.offer_gen;
     CHECK(!pass());
-    b.may = true;
+    bn.may = true;
     start();
     ends(1u, LINK_UPH_UPDATED);
     CHECK(pass());
@@ -402,7 +402,7 @@ TEST_CASE(a_switch_is_refused_with_its_reason_or_sends_the_image)
     in.switch_la = true;
     in.link_up = false;
     in.armed = true;
-    b.have_la = b.may = false;
+    bn.have_la = bn.may = false;
     static const fw_cu_say_t k_why[] = {
         FW_CU_SAY_NO_LINK, FW_CU_SAY_ARMED, FW_CU_SAY_NO_IMAGE,
         FW_CU_SAY_SWITCH_REFUSED,
@@ -410,28 +410,28 @@ TEST_CASE(a_switch_is_refused_with_its_reason_or_sends_the_image)
     for (unsigned i = 0u; i < 4u; ++i) {
         ++in.switches;
         CHECK(!pass());
-        CHECK_EQ(b.last, k_why[i]);
+        CHECK_EQ(bn.last, k_why[i]);
         CHECK_EQ(c.state, FW_CU_IDLE);
-        const unsigned said = b.said[k_why[i]];
+        const unsigned said = bn.said[k_why[i]];
         CHECK(!pass());                    /* once a hold */
-        CHECK_EQ(b.said[k_why[i]], said);
+        CHECK_EQ(bn.said[k_why[i]], said);
         in.link_up = true;
         in.armed = in.armed && i < 1u;
-        b.have_la = b.have_la || i >= 2u;
+        bn.have_la = bn.have_la || i >= 2u;
     }
-    b.may = true;
+    bn.may = true;
     ++in.switches;
     ends(1u, LINK_UPH_UPDATED);
     /* Started and run in one pass: the switch is taken before the state. */
     CHECK(!pass());
-    CHECK_EQ(b.downs, 1u);
-    CHECK_EQ(b.last, FW_CU_SAY_LA_ON);
+    CHECK_EQ(bn.downs, 1u);
+    CHECK_EQ(bn.last, FW_CU_SAY_LA_ON);
     CHECK_EQ(c.img.len, 48u);
     in.switch_la = false;
     ++in.switches;
     ends(1u, LINK_UPH_UPDATED);
     CHECK(!pass());
-    CHECK_EQ(b.last, FW_CU_SAY_LA_OFF);
+    CHECK_EQ(bn.last, FW_CU_SAY_LA_OFF);
     CHECK_EQ(c.img.len, 64u);
     /* An update after a switch is an update. */
     link_up(k_v1, LINK_UPH_DIFFERENT);
@@ -439,7 +439,7 @@ TEST_CASE(a_switch_is_refused_with_its_reason_or_sends_the_image)
     ends(1u, LINK_UPH_UPDATED);
     CHECK(pass());
     CHECK(!pass());
-    CHECK_EQ(b.last, FW_CU_SAY_UPDATED);
+    CHECK_EQ(bn.last, FW_CU_SAY_UPDATED);
 }
 
 TEST_CASE(a_switch_waits_for_the_check)
@@ -452,7 +452,7 @@ TEST_CASE(a_switch_waits_for_the_check)
     ++in.switches;
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_CHECKING);
-    CHECK_EQ(b.mays, 0u);
+    CHECK_EQ(bn.mays, 0u);
     CHECK(!pass());
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_IDLE);
@@ -464,48 +464,48 @@ TEST_CASE(a_switch_waits_for_the_check)
 TEST_CASE(the_carriers_image_replaces_the_generic_offer)
 {
     offered();
-    const uint32_t gen = b.v.offer_gen;
+    const uint32_t gen = bn.v.offer_gen;
     in.start_gen = gen;                    /* held for the generic image */
     ++in.starts;
-    b.on_rbmod = true;
+    bn.on_rbmod = true;
     CHECK(!pass());
-    CHECK_EQ(b.said[FW_CU_SAY_RBMOD], 1u);
-    CHECK_EQ(b.last, FW_CU_SAY_START_OLD);
-    CHECK_EQ(b.v.check, CU_CHECK_RBMOD);
+    CHECK_EQ(bn.said[FW_CU_SAY_RBMOD], 1u);
+    CHECK_EQ(bn.last, FW_CU_SAY_START_OLD);
+    CHECK_EQ(bn.v.check, CU_CHECK_RBMOD);
     CHECK_EQ(c.img.board, 2u);
-    CHECK_EQ(b.downs, 0u);
+    CHECK_EQ(bn.downs, 0u);
     /* Declined, and the next link-up keeps it so, with another number. */
-    in.declined_gen = b.v.offer_gen;
+    in.declined_gen = bn.v.offer_gen;
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_DECLINED);
-    const uint32_t held = b.v.offer_gen;
+    const uint32_t held = bn.v.offer_gen;
     link_up(k_v1, LINK_UPH_SAME);
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_DECLINED);
-    CHECK_EQ(b.v.check, CU_CHECK_RBMOD);
-    CHECK(!b.v.offered);
-    CHECK(b.v.offer_gen != held);
+    CHECK_EQ(bn.v.check, CU_CHECK_RBMOD);
+    CHECK(!bn.v.offered);
+    CHECK(bn.v.offer_gen != held);
     /* YES to the question about the carrier offers it again. */
     link_up(k_v1, LINK_UPH_SAME);
     in.said = true;
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_OFFERED);
-    CHECK(b.v.offered);
+    CHECK(bn.v.offered);
     /* The YES taken back while something else shows the carrier: it stays. */
     in.unsaid = true;
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_OFFERED);
     /* With nothing else: the generic image's check, and a START held for
      * the carrier's is for an offer gone. */
-    const uint32_t old = b.v.offer_gen;
-    b.on_rbmod = false;
+    const uint32_t old = bn.v.offer_gen;
+    bn.on_rbmod = false;
     in.unsaid = true;
     ends(2u, LINK_UPH_DIFFERENT);
     CHECK(!pass());
     CHECK_EQ(c.state, FW_CU_CHECKING);
     CHECK_EQ(c.img.board, 1u);
-    CHECK(!b.v.offered);
-    CHECK(b.v.offer_gen != old);
+    CHECK(!bn.v.offered);
+    CHECK(bn.v.offer_gen != old);
 }
 
 int main(void)
