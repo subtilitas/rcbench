@@ -238,7 +238,7 @@ static void files_servo(void)
 static struct {
     bool      on;    /**< there are some */
     snt_cfg_t cfg;   /**< they           */
-} s_kept;
+} s_kept; /**< the one instance */
 
 void srvn_screen_test_keep(void)
 {
