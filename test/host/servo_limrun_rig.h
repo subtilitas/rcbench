@@ -107,6 +107,12 @@ typedef struct {
     bool axes;                   /* the angle node, X along the hinge */
     bool restless;               /* the angle is never still              */
     servo_ident_t ident;         /* what the servo tells of itself        */
+    int8_t says[2];              /* to an end near the center, by side: 1
+                                    WRITE IT, 0 DO NOT WRITE, -1 nothing  */
+    bool hi_first;               /* the high side is answered first       */
+    unsigned asks;               /* pauses: such questions                */
+    unsigned holds;              /* 2s holds given at them                */
+    unsigned ons;                /* the supply switched on by a CONNECT   */
     bool one_family;             /* it answers as answers_as alone        */
     uint8_t answers_as;
 
@@ -191,6 +197,7 @@ static inline void rig_init(uint32_t t0, bool reversion)
     g.sup.set_i = 3.0f;
     g.sup.v = 6.0f;
     g.sup_feed = true;
+    g.says[0] = g.says[1] = 1;
 
     memset(&g.cfg, 0, sizeof(g.cfg));
     g.cfg.center_us = CENTER;
@@ -472,7 +479,17 @@ static inline void take(const servo_limrun_do_t *d)
         g.bench_to = 1;
         g.bench_at = g.now;
     }
+    if (d->pause) {
+        ++g.asks;
+        g.sup.output = false;
+        g.off = true;
+    }
     if (d->connect) {
+        if (!g.sup.output && g.sup.online) {
+            ++g.ons;                /* as the panel's CONNECT does */
+            g.sup.output = true;
+            g.off = false;
+        }
         g.op = OP_CONNECT;
         g.op_at = g.now;
     }
@@ -495,6 +512,32 @@ static inline void take(const servo_limrun_do_t *d)
     }
 }
 
+/* A person at the question on an end near the center: a side every 500ms,
+ * and the hold that goes on after a last answer without one. */
+static inline void person(void)
+{
+    if (!servo_limrun_running(&g.run)
+        || g.run.phase != SERVO_LIMRUN_PH_ASK_END
+        || (g.now - g.run.ask.from_ms) % 500u != 499u) {
+        return;
+    }
+    if (g.run.go_due && (g.says[0] >= 0 || g.says[1] >= 0)) {
+        ++g.holds;
+        (void)servo_limrun_go(&g.run, g.now);
+        return;
+    }
+    for (unsigned k = 0u; k < 2u; ++k) {
+        const uint8_t side = (uint8_t)(g.hi_first ? 1u - k : k);
+        if (g.says[side] < 0
+            || g.run.end[side].asked != (uint8_t)SERVO_LIMRUN_END_WAITS) {
+            continue;
+        }
+        g.holds += g.says[side] != 0 ? 1u : 0u;
+        (void)servo_limrun_answer_end(&g.run, side, g.says[side] != 0, g.now);
+        return;
+    }
+}
+
 /* One millisecond of the rig; the run is stepped every 10ms, as a panel
  * frame would. */
 static inline void tick(void)
@@ -503,6 +546,7 @@ static inline void tick(void)
     meter();
     bench();
     programmer();
+    person();
     if (g.sup_feed && (g.now - g.t0) % 100u == 0u) {
         g.sup.taken_ms = g.now;
         servo_limrun_supply(&g.run, &g.sup, g.now);

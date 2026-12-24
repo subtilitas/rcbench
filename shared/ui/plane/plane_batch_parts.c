@@ -173,7 +173,7 @@ static void running_parts(list_t *l)
             add(l, PLANE_C_WAY, i,
                 gfx_rect_make(CX + i * (w + 8), PL_Y + 250, w, 96));
         }
-    } else if (pb.ask) {
+    } else if (pb.ask && pb.asked.kind == SERVO_ASK_SERVO) {
         add(l, PLANE_C_END_RUN, 0, low(0, 0));
         add(l, PLANE_C_TAKE, 0, low(1, 0));
     }

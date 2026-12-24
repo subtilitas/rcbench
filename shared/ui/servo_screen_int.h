@@ -1360,7 +1360,7 @@ void lim_end_now(servo_test_abort_t why);
 /** @brief Begins a limit run once ARM + START's hold completed. */
 void lim_begin(void);
 /** @brief Runs the limit run for one frame. */
-void lim_tick(void);
+void lim_tick(float dt_s);
 /** @brief Follows the LEAVE of an ended run, whichever screen is up. */
 void lim_leave_follow(void);
 

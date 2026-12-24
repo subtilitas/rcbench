@@ -47,6 +47,7 @@
  * | current_of              | whose hold_ma, peak_ma and free currents are: rail, every servo plugged in, or port, this servo alone, on a servo node |
  * | supply_v                | the servo's own supply in TEST; empty for the setting's steps |
  * | restore_1, restore_2    | the servo's two values before a run that failed after a write, while they are not back; empty for none |
+ * | left_1000us_pct, left_2000us_pct | LIMIT RUN: the share of the travel, %, of an end a person chose not to write; empty for none |
  *
  * Format 1 has neither the line `plane` nor the cells after run; it is read,
  * and what they say is not known then: neither what its throws were read
@@ -164,6 +165,9 @@ typedef struct {
                                   setting's                               */
     uint16_t restore[2];     /**< its two values before a run that failed
                                   after a write, still to be put back; 0
+                                  none                                    */
+    uint8_t  left_pct[2];    /**< LIMIT RUN: 1 + the share of the travel, %,
+                                  of an end a person left as it is; 0
                                   none                                    */
 } plane_row_t;
 

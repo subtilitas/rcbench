@@ -136,7 +136,7 @@ bool servo_limrun_answer(servo_limrun_t *r, servo_ask_kind_t kind, bool go_on,
                          uint32_t now_ms)
 {
     if (!servo_limrun_running(r) || kind == SERVO_ASK_NONE
-        || r->ask.kind != (uint8_t)kind) {
+        || kind == SERVO_ASK_END || r->ask.kind != (uint8_t)kind) {
         return false;
     }
     r->ask.kind = (uint8_t)SERVO_ASK_NONE;
@@ -158,6 +158,7 @@ void servo_limrun_connected(servo_limrun_t *r, const servo_limrun_servo_t *sv,
         return;
     }
     ++r->sessions;
+    r->own_off = false;             /* the session's supply from here */
     if (!r->read_once) {
         first_read(r, sv, now_ms);
         return;

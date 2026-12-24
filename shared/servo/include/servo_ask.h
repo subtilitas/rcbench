@@ -102,6 +102,8 @@ typedef enum {
     SERVO_ASK_NONE = 0,  /**< none                                        */
     SERVO_ASK_MOVE,      /**< the first move: which way did it go         */
     SERVO_ASK_SERVO,     /**< the servo read differs                      */
+    SERVO_ASK_END,       /**< LIMIT RUN: an end near the center, to write or
+                              not (servo_limrun_answer_end())             */
 } servo_ask_kind_t;
 
 /** @brief What a run is to ask; zeroed, nothing. */

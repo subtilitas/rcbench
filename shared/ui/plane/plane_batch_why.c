@@ -11,6 +11,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <stdio.h>
+
 #include "plane_batch_int.h"
 
 /** @brief A reason's words. */
@@ -99,7 +101,7 @@ static const why_t k_why[] = {
     { SERVO_RUN_C_NOT_SEEN, TX_PBW_NOT_SEEN, TX_PBC_PLUGIN },
     { SERVO_RUN_C_LOADED, TX_PBW_LOADED, TX_PBC_BLOCK },
     { SERVO_RUN_C_AT_CENTER, TX_PBW_AT_CENTER, TX_PBC_LINKAGE },
-    { SERVO_RUN_C_END_NEAR, TX_PBW_END_NEAR, TX_PBC_LINKAGE },
+    { SERVO_RUN_C_END_NEAR, TX_PBW_END_NEAR, TX_PBC_CHOICE },
     { SERVO_RUN_C_ROOM, TX_PBW_W_HINGE_STEEP, TX_PBC_STEEP },
     { SERVO_RUN_C_REFUSED, TX_PBW_REFUSED, TX_PBC_READY },
     { SERVO_RUN_C_START_PWM, TX_PBW_START_PWM, TX_PBC_PORT },
@@ -133,6 +135,22 @@ const char *pb_why_what(uint16_t code)
 {
     const why_t *w = find(code);
     return (w != NULL) ? ui_tr((ui_text_id_t)w->what) : "";
+}
+
+const char *pb_why_row(const plane_row_t *r, char *buf, size_t n)
+{
+    const unsigned a = r->left_pct[0], b = r->left_pct[1];
+    if (r->code != (uint16_t)SERVO_RUN_C_END_NEAR || (a == 0u && b == 0u)) {
+        return pb_why_what(r->code);
+    }
+    if (a != 0u && b != 0u) {
+        (void)snprintf(buf, n, TR(PBW_BOTH_LEFT), a - 1u, b - 1u);
+    } else {
+        (void)snprintf(buf, n, TR(PBW_ONE_LEFT),
+                       a != 0u ? TR(LR_LOW_END) : TR(LR_HIGH_END),
+                       (a != 0u ? a : b) - 1u);
+    }
+    return buf;
 }
 
 const char *pb_why_check(uint16_t code)

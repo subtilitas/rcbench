@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "servo_end_ask.h"
 #include "plane_batch_int.h"
 #include "plane_sum_int.h"
 
@@ -155,6 +156,7 @@ static void fill_row(void)
         row->end_us[k] = row->ends ? r->values.end_us[k] : 0u;
         row->bind_us[k] = row->ends ? r->values.bind_us[k] : 0u;
         row->free_ma[k] = row->ends ? r->values.free_ma[k] : 0u;
+        row->left_pct[k] = r->values.left_pct[k];
     }
     if (p->run == (uint8_t)PLANE_RUN_TEST) {
         row->travel_ms = r->values.travel_ms;
@@ -391,8 +393,9 @@ static void ask_tick(void)
         pb.ask = false;
         return;
     }
-    if (pb.asked.kind == SERVO_ASK_SERVO) {
-        pb.ask = true;
+    if (pb.asked.kind == SERVO_ASK_SERVO
+        || pb.asked.kind == SERVO_ASK_END) {
+        pb.ask = true;              /* the end's: servo_end_ask.h */
     } else if (had != SERVO_ASK_MOVE) {
         move_seen();
     }
@@ -490,7 +493,7 @@ uint32_t pb_signature(void)
         pb.ask ? pb.asked.left_ms / 1000u : 0u, pb.plug, pb.failed,
         pb.saving, pb.have ? 1u : 0u, pb.b.node_off ? 1u : 0u, pb.move,
         pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b), pb.pulses,
-        pb.only ? 1u : 0u, ps.view, ps.row,
+        pb.only ? 1u : 0u, ps.view, ps.row, ea_signature(),
     };
     uint32_t h = mix_text(2166136261u, pb.st.phase);
     for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
@@ -595,6 +598,7 @@ bool pb_stop(void)
 void pb_cancel(void)
 {
     (void)ui_hold_left(&pb.hold);
+    ea_cancel();
     if (pb.on) {
         servo_run_cancel();
     }

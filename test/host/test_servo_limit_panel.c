@@ -595,11 +595,12 @@ TEST_CASE(a_check_leaves_the_end_cell_at_the_position_searched)
     CHECK(seen > 0u);
 }
 
-/* Ends under a quarter of the travel, a run that programs: the card names
- * each at its share, what to check and what to do, before the report, in
- * both languages.  With the pulses written before that: what the servo
- * holds, RESTORE before a new run, and nothing of nothing written. */
-TEST_CASE(ends_too_near_to_be_written_are_named_with_what_to_do)
+/* Ends asked about and not written: the card's first lines say each at its
+ * share and that it was the person's choice, or that no answer came; then the
+ * verdict in amber, for the servo is not at fault, and what to check, in both
+ * languages.  With the pulses written before that: what the servo holds and
+ * RESTORE before a new run. */
+TEST_CASE(ends_not_written_are_named_as_the_persons_choice)
 {
     servo_limrun_t *const r = limit_state();
     lim_bench();
@@ -607,39 +608,46 @@ TEST_CASE(ends_too_near_to_be_written_are_named_with_what_to_do)
     lim_run_out();
     r->verdict     = SERVO_LIMRUN_FAIL;      /* white box: no PROG PORT */
     r->why         = SERVO_LIMRUN_WHY_NEAR;
-    r->near[0]     = true;
-    r->near[1]     = true;
-    r->end_pct[0]  = 5u;
-    r->end_pct[1]  = 19u;
-    for (int k = 0; k < 4; ++k) {
+    r->end[0]      = (servo_limrun_end_t){ .judged = true, .pct = 5u,
+                                           .asked = SERVO_LIMRUN_END_REFUSED };
+    r->end[1]      = r->end[0];
+    r->end[1].pct  = 39u;
+    for (int k = 0; k < 6; ++k) {
         ui_text_set_language(k % 2 == 0 ? UI_LANG_EN : UI_LANG_DE);
-        r->programmed = k >= 2;
-        r->pulses_landed = k >= 2;      /* SERVO PULSES at 1000-2000 */
+        const bool wrote = k / 2 == 1, late = k / 2 == 2;
+        r->programmed = wrote;
+        r->pulses_landed = wrote;       /* SERVO PULSES at 1000-2000 */
         r->servo.pulse_dus[SERVO_LIMRUN_P_LOWER] = 9000u;
         r->servo.pulse_dus[SERVO_LIMRUN_P_UPPER] = 21000u;
         r->pulse_now[SERVO_LIMRUN_P_LOWER] = 10000u;
         r->pulse_now[SERVO_LIMRUN_P_UPPER] = 20000u;
-        r->read_once  = k >= 2;
-        char want[96];
+        r->read_once  = wrote;
+        if (late) {
+            r->verdict  = SERVO_LIMRUN_ABORTED;
+            r->why      = SERVO_LIMRUN_WHY_TEST;
+            r->test_why = SERVO_TEST_AB_NO_ANSWER;
+            r->end[0].asked = r->end[1].asked = SERVO_LIMRUN_END_WAITS;
+        }
+        const char *said = late ? TR(SV_LIM_NO_WORD) : TR(SV_LIM_LEFT_AS);
+        char want[96], line[96];
+        for (int s = 0; s < 2; ++s) {
+            snprintf(want, sizeof(want), said,
+                     s == 0 ? TR(LR_LOW_END) : TR(LR_HIGH_END),
+                     s == 0 ? 5u : 39u);
+            CHECK_STR_EQ(servo_screen_limit_line(s, line, sizeof(line)),
+                         want);
+            CHECK(lim_card_reads(want, UI_C_ACCENT));
+        }
         snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
-                 ui_servo_str(SERVO_STR_FAIL));
-        CHECK(lim_card_reads(want, UI_C_DANGER));
-        const char *end = k >= 2 ? TR(SV_LIM_NEAR_HELD) : TR(SV_LIM_NEAR);
-        snprintf(want, sizeof(want), end, TR(LR_LOW_END), 5u,
-                 SERVO_LIMRUN_END_MIN_PCT);
-        CHECK(lim_card_reads(want, UI_C_TEXT));
-        snprintf(want, sizeof(want), end, TR(LR_HIGH_END), 19u,
-                 SERVO_LIMRUN_END_MIN_PCT);
-        CHECK(lim_card_reads(want, UI_C_TEXT));
-        CHECK(lim_card_reads(TR(SV_LIM_NEAR_CHECK), UI_C_WARN));
-        CHECK_EQ(lim_card_reads(TR(SV_LIM_NEAR_SET), UI_C_WARN), k < 2);
-        CHECK(!lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
+                 ui_servo_str(late ? SERVO_STR_ABORTED : SERVO_STR_FAIL));
+        CHECK(lim_card_reads(want, UI_C_WARN));
+        CHECK(lim_card_reads(TR(SV_LIM_NEAR_CHECK), UI_C_TEXT));
+        CHECK(late || !lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
         snprintf(want, sizeof(want), TR(SV_LIM_HELD_PULSES), 900u, 2100u,
                  1000u, 2000u);
-        CHECK_EQ(lim_card_reads(want, UI_C_TEXT), k >= 2);
+        CHECK_EQ(lim_card_reads(want, UI_C_TEXT), wrote);
         snprintf(want, sizeof(want), TR(SV_LIM_HELD_RESTORE), TR(SVH_KST));
-        CHECK_EQ(lim_card_reads(want, UI_C_WARN), k >= 2);
-        CHECK(lim_card_reads(TR(SV_WRITING), UI_C_TEXT_DIM));
+        CHECK_EQ(lim_card_reads(want, UI_C_WARN), wrote);
     }
     ui_text_set_language(UI_LANG_EN);
 }
@@ -1060,7 +1068,7 @@ int main(void)
     RUN(a_search_only_limit_run_finds_both_ends_and_reports_them);
     RUN(an_end_at_the_center_names_the_current_and_the_check);
     RUN(a_check_leaves_the_end_cell_at_the_position_searched);
-    RUN(ends_too_near_to_be_written_are_named_with_what_to_do);
+    RUN(ends_not_written_are_named_as_the_persons_choice);
     RUN(a_limit_run_from_a_held_pulse_ramps_from_it);
     RUN(a_ramps_pulse_repaints_no_card);
     RUN(a_stop_run_on_the_way_back_keeps_found_on_the_card);

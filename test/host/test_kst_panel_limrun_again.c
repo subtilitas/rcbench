@@ -1,13 +1,14 @@
 /*
  * LIMIT RUN started again after a run that failed with values written
  * (shared/servo/servo_orig.h): the card and the report of the failed
- * one, and the 25% of the new one on the values before it.  The bench is
+ * one, and the 40% of the new one on the values before it.  The bench is
  * kst_limrun_rig.h.
  *
  * SPDX-License-Identifier: MIT
  */
 #include "kst_limrun_rig.h"
 #include "servo_active.h"
+#include "servo_end_ask.h"
 #include "servo_run.h"
 
 #include "../../shared/ui/plane/plane_batch_int.h"
@@ -28,12 +29,24 @@ static bool lr_under_verdict(const char *text)
     return false;
 }
 
+/** @brief DO NOT WRITE for each end the run asks about. */
+static void leave_ends(void)
+{
+    for (unsigned k = 0u; k < 2u; ++k) {
+        const gfx_rect_t r = ea_rect(AREA, EA_LEAVE, k);
+        if (r.w > 0) {
+            ev(cx(r), cy(r), TOUCH_EVENT_DOWN, 1u);
+            ev(cx(r), cy(r), TOUCH_EVENT_UP, 1u);
+        }
+    }
+}
+
 /* A load that sets in at 110us of horn on the high side once both sides hold
- * their first value: the run ends under 25% with both sides changed.  Card
- * and report say what the servo holds against before and RESTORE before a
- * new run, first, and nothing of nothing written.  START again without
- * RESTORE is not blocked: its 25% count on the 150 before the first run, so
- * it writes nothing; and once more the same.  RESTORE and the load gone, a
+ * their first value: the run asks, and with that end left it ends with both
+ * sides changed.  Card and report say what the servo holds against before
+ * and RESTORE before a new run, first.  START again without RESTORE is not
+ * blocked: its 40% count on the 150 before the first run, so it asks again
+ * and writes nothing; and once more the same.  RESTORE and the load gone, a
  * run passes. */
 TEST_CASE(a_new_run_without_restore_cannot_creep_down)
 {
@@ -46,6 +59,7 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
     for (int i = 0; i < 400000 && servo_screen_limit_running(); ++i) {
         lr_ms(1u);
         lr.load = servo(KST_F_RIGHT_ANGLE) < 150u;
+        leave_ends();
     }
     lr_ms(2000u);
     CHECK(!servo_run_put_back("KST_X10-0000A", k_was));
@@ -60,16 +74,20 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
             CHECK(scr->back());
             lr_hold_start();
             CHECK(servo_screen_limit_running());
-            lr_run_out();
+            for (int i = 0; i < 6000 && servo_screen_limit_running(); ++i) {
+                lr_ms(100u);
+                leave_ends();
+            }
+            lr_ms(2000u);
             CHECK_EQ(servo(KST_F_LEFT_ANGLE), left);
             CHECK_EQ(servo(KST_F_RIGHT_ANGLE), right);
             CHECK(strstr(lr.report, "writes sent 0,") != NULL);
         }
         go(SERVO_FN_LIMRUN);
-        CHECK(strstr(lr.report, "FAIL - an end too near the center\n")
+        CHECK(strstr(lr.report, "FAIL - an end left as it was, as chosen\n")
               != NULL);
-        CHECK(strstr(lr.report, "ot written") == NULL);
-        snprintf(want, sizeof(want), "the center\nServo holds:    LEFT ANGLE "
+        CHECK(strstr(lr.report, "asked: not written") != NULL);
+        snprintf(want, sizeof(want), "as chosen\nServo holds:    LEFT ANGLE "
                  "150 -> %u, RIGHT ANGLE 150 -> %u\n", left, right);
         CHECK(strstr(lr.report, want) != NULL);
         CHECK(strstr(lr.report, "\n                RESTORE before a new run\n")
@@ -84,7 +102,6 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
             CHECK(lr_card_line(want));
             snprintf(want, sizeof(want), TR(SV_LIM_RESTORE), TR(SVH_KST));
             CHECK(!lr_card_line(want));
-            CHECK(!lr_card_line(TR(SV_LIM_NEAR_SET)));
             CHECK(lr_card_line(TR(SV_LIM_NEAR_CHECK)));
         }
         ui_text_set_language(UI_LANG_EN);

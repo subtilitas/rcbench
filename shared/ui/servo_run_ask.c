@@ -133,7 +133,9 @@ bool servo_run_ask(servo_run_ask_t *out)
         if (a != NULL) {
             const uint32_t gone = test_now() - a->from_ms;
             out->kind    = (servo_ask_kind_t)a->kind;
-            out->left_ms = gone < SERVO_ASK_MS ? SERVO_ASK_MS - gone : 0u;
+            const uint32_t all = out->kind == SERVO_ASK_END ? SERVO_ASK_END_MS
+                                                            : SERVO_ASK_MS;
+            out->left_ms = gone < all ? all - gone : 0u;
             out->move    = a->seen;
             out->diff    = a->diff;
             out->is      = a->is;

@@ -33,6 +33,7 @@
 #include "rcbench_version.h"
 #include "run_info.h"
 #include "sensors_rows.h"
+#include "servo_end_ask.h"
 #include "servo_limrun.h"
 #include "servo_node_target.h"
 #include "settings.h"
@@ -274,6 +275,12 @@ static bool lim_apply(const servo_limrun_do_t *d)
          * 5V, on a node port its rail and the port, else the PD mini. */
         svs_run_off();
     }
+    if (d->pause && !nr_on() && (lim_fixed_supply() || s.lim.own_off)) {
+        /* An end's question: the supply off, where a session switches it
+         * on again.  A node port's rail is the node's to keep: its run has
+         * no way to switch it, so the port is SAFE alone. */
+        svs_run_off();
+    }
     if (d->release) {
         release();
     }
@@ -291,7 +298,7 @@ static bool lim_apply(const servo_limrun_do_t *d)
     const uint8_t fam = s.lim.cfg.family;
     bool taken = true;
     if (d->connect && lim_pd_feeds()
-        && (!s.sup.output || !s.lim.sup_online)) {
+        && ((!s.sup.output && !s.lim.own_off) || !s.lim.sup_online)) {
         /* A PD mini the run did not start with, or one whose output is
          * off: the session would switch it on beside the rail's feed.
          * The run ends as a reading outside a session ends it. */
@@ -514,6 +521,26 @@ bool lim_answer(servo_ask_kind_t kind, bool go_on)
     return true;
 }
 
+bool lim_answer_end(uint8_t side, bool write_held)
+{
+    if (!servo_limrun_answer_end(&s.lim, side, write_held, test_now())) {
+        return false;
+    }
+    lim_step();
+    lim_ended();
+    return true;
+}
+
+bool lim_go_on(void)
+{
+    if (!servo_limrun_go(&s.lim, test_now())) {
+        return false;
+    }
+    lim_step();
+    lim_ended();
+    return true;
+}
+
 bool lim_center_only(void)
 {
     const servo_run_cfg_t *c = svs_run_cfg();
@@ -695,7 +722,7 @@ uint32_t lim_signature(void)
         (uint32_t)servo_seq_step_now(&s.rdy.seq),
         (s.lim_prog ? 1u : 0u) | (s.lim_pulses ? 2u : 0u)
             | ((uint32_t)lim_family() << 2),
-        svs_gk_sig(GRAPH_KEY_LIMIT),
+        svs_gk_sig(GRAPH_KEY_LIMIT), ea_signature(),
     };
     uint32_t h = 2166136261u;
     for (size_t k = 0; k < sizeof(f) / sizeof(f[0]); ++k) {
@@ -721,12 +748,13 @@ static void lim_safe_follow(void)
     }
 }
 
-void lim_tick(void)
+void lim_tick(float dt_s)
 {
     /* A node port's windows and its guard: LIMIT RUN's and RUDDER
      * AUTO's, whichever runs. */
     nr_frame();
     lim_hold_frame();
+    ea_tick(dt_s);
     lim_poll();
     lim_step();
     lim_ended();

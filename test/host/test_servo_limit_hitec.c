@@ -10,9 +10,14 @@
  */
 #include "hitec_limit_panel_rig.h"
 #include "servo_active.h"
+#include "servo_end_ask.h"
 
 #include "servo_ready_int.h"
 #include "ui_text.h"
+
+/** @brief The screen's left column, where LIMIT RUN asks. */
+static const gfx_rect_t k_left = { UI_MARGIN, UI_MARGIN, 620,
+                                   436 - UI_MARGIN };
 
 /* Row @p i of the open list. */
 static ui_setlist_row_t list_row(int i)
@@ -309,10 +314,27 @@ static void stop_comes_near(void)
     }
 }
 
-/* A D series run that ends under 25% after a write, and START again with the
- * backup not loaded, an end at 150us of horn: over 25% of what the first run
- * left, under 25% of the 723us before it.  Nothing written; the report and
- * the card name the file. */
+/** @brief The run to its question on the high end alone, and DO NOT WRITE. */
+static void leave_the_high_end(void)
+{
+    for (int i = 0; i < 6000 && servo_screen_limit_running() && !ea_shown();
+         ++i) {
+        hl_ms(100u);
+    }
+    CHECK(ea_shown());
+    CHECK(ea_rect(k_left, EA_LEAVE, SERVO_LIMRUN_LO).w == 0);
+    const gfx_rect_t r = ea_rect(k_left, EA_LEAVE, SERVO_LIMRUN_HI);
+    ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+    hl_ms(40u);
+    ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+    hl_ms(2000u);
+    CHECK(!servo_screen_limit_running());
+}
+
+/* A D series run whose end is under 40% after a write and is left, and START
+ * again with the backup not loaded, an end at 270us of horn: over 40% of what
+ * the first run left, under 40% of the 723us before it.  Asked again, nothing
+ * written; the report and the card name the file. */
 TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
 {
     hl_fresh(false);
@@ -321,8 +343,8 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     hl.each_ms = stop_comes_near;
     hl_hold_start();
     CHECK(servo_screen_limit_running());
-    hl_run_out();
-    CHECK(strstr(hl.report, "FAIL - an end too near the center\n") != NULL);
+    leave_the_high_end();
+    CHECK(strstr(hl.report, "FAIL - an end left as it was, as chosen\n") != NULL);
     const uint32_t b2 = g_drv.dreg[0xB2], b0 = g_drv.dreg[0xB0];
     CHECK(b2 > 3351u && b0 < 13003u);
     char want[96];
@@ -331,7 +353,7 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
              (unsigned)(b0 - 8192u));
     CHECK(strstr(hl.report, want) != NULL);
     hl.each_ms = NULL;
-    hl.sv.cfg.stop_hi_us = 1650u;
+    hl.sv.cfg.stop_hi_us = 1770u;
     memset(hl.report, 0, sizeof(hl.report));
     hl.len = 0u;
     const unsigned saves = g_drv.d_saves;
@@ -340,8 +362,8 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     hl_ms(200u);
     hl_hold_start();
     CHECK(servo_screen_limit_running());
-    hl_run_out();
-    CHECK(strstr(hl.report, "FAIL - an end too near the center\n") != NULL);
+    leave_the_high_end();
+    CHECK(strstr(hl.report, "FAIL - an end left as it was, as chosen\n") != NULL);
     CHECK(strstr(hl.report, want) != NULL);
     CHECK_EQ(g_drv.d_saves, saves);
     CHECK_EQ(g_drv.dreg[0xB2], b2);
@@ -368,6 +390,15 @@ static void stopped_at_a_save(void)
     CHECK(servo_screen_limit_running());
     for (int i = 0; i < 400000 && servo_screen_limit_running()
                     && g_drv.d_saves == saves; ++i) {
+        gfx_rect_t r = ea_rect(k_left, EA_WRITE, SERVO_LIMRUN_LO);
+        if (r.w == 0) {
+            r = ea_rect(k_left, EA_WRITE, SERVO_LIMRUN_HI);
+        }
+        if (r.w > 0) {                      /* an end near: written */
+            ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+            hl_ms(2100u);
+            ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+        }
         hl_ms(1u);
     }
     CHECK(servo_screen_limit_running());
@@ -574,6 +605,41 @@ TEST_CASE(the_hitec_page_dismisses_a_record)
     hitec_panel_close();
 }
 
+/* An end near the center on a D series servo, whose session switches no
+ * supply on: a PD mini stays on through the question, as a supply from
+ * elsewhere does, and the bench is SAFE without a pulse.  2s write. */
+TEST_CASE(a_hitec_end_near_the_center_is_asked_about)
+{
+    for (int pd = 0; pd < 2; ++pd) {
+        hl_fresh(pd != 0);
+        hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+        hl.sv.cfg.stop_lo_us = 1380u;
+        hl_hold_start();
+        for (int i = 0; i < 4000 && servo_screen_limit_running()
+                        && !ea_shown(); ++i) {
+            hl_ms(100u);
+        }
+        CHECK(ea_shown());
+        hl_ms(4000u);
+        CHECK(!hl.armed);
+        CHECK_EQ(hl.offs, 0u);
+        CHECK_EQ(hl.pd_out, pd != 0);
+        CHECK_EQ(g_drv.d_saves, 0u);
+        const gfx_rect_t r = ea_rect(k_left, EA_WRITE, SERVO_LIMRUN_LO);
+        CHECK(r.w > 0);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_DOWN, 1);
+        hl_ms(1800u);
+        CHECK(ea_shown());
+        hl_ms(300u);
+        ev(r.x + r.w / 2, r.y + r.h / 2, TOUCH_EVENT_UP, 1);
+        CHECK(!ea_shown());
+        hl_run_out();
+        CHECK(strstr(hl.report, "asked: written") != NULL);
+        CHECK(strstr(hl.report, "Result:         PASS\n") != NULL);
+        CHECK(g_drv.d_saves > 0u);
+    }
+}
+
 /* SET_SERVO_PROG_V at 6.0V and at 4.8V, with and without a PD mini: the
  * run's sessions ask 5000mV.  A PD mini that feeds the servo is at 5.0V
  * after the run and stays there.  The run over, the HITEC page's
@@ -619,6 +685,7 @@ int main(void)
     RUN(a_second_failed_hitec_run_names_the_first_file);
     RUN(the_hitec_page_restores_a_failed_run);
     RUN(the_hitec_page_dismisses_a_record);
+    RUN(a_hitec_end_near_the_center_is_asked_about);
     RUN(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds);
     return test_summary("servo_limit_hitec");
 }

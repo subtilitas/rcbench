@@ -27,7 +27,7 @@
 /** @brief And since format 2. */
 #define COLUMNS COLUMNS_1 \
     ",line_deg,travel_ms,hold_ma,free_1000us_ma,free_2000us_ma,way_1000us," \
-    "current_of,supply_v,restore_1,restore_2"
+    "current_of,supply_v,restore_1,restore_2,left_1000us_pct,left_2000us_pct"
 /** @brief The checksum's line without its digits. */
 #define SUM "checksum,"
 /** @brief The UTF-8 byte order mark. */
@@ -51,6 +51,8 @@ enum {
     C_SUPPLY,           /**< supply_v                                  */
     C_RESTORE_1,        /**< restore_1                                 */
     C_RESTORE_2,        /**< restore_2                                 */
+    C_LEFT_1,           /**< left_1000us_pct                           */
+    C_LEFT_2,           /**< left_2000us_pct                           */
     CELLS               /**< the cells of format 2                     */
 };
 
@@ -230,8 +232,10 @@ static void put_more(writer_t *w, const plane_row_t *r)
     put(w, "%s,%s,", k_way[r->way], k_of[r->own ? 1 : 0]);
     put_deg(w, r->supply_dv != 0u, r->supply_dv);
     put_num(w, r->restore[0] != 0u, r->restore[0]);
-    if (r->restore[1] != 0u) {
-        put(w, "%u", (unsigned)r->restore[1]);
+    put_num(w, r->restore[1] != 0u, r->restore[1]);
+    put_num(w, r->left_pct[0] != 0u, r->left_pct[0] - 1u);
+    if (r->left_pct[1] != 0u) {
+        put(w, "%u", (unsigned)r->left_pct[1] - 1u);
     }
     put(w, "\n");
 }
@@ -623,6 +627,19 @@ static bool read_shape(span_t c, plane_shape_t *s)
     return s->known;
 }
 
+/** @brief An end's share, 0 to 99, as put_more() writes it.  @param c The
+ *         cell.  @param pct Receives 1 + it; 0 for an empty one.
+ *  @return false for anything else. */
+static bool read_left(span_t c, uint8_t *pct)
+{
+    uint16_t v = 0u;
+    if (c.n > 0u && (!num(c, &v) || v > 99u)) {
+        return false;
+    }
+    *pct = (uint8_t)(c.n > 0u ? v + 1u : 0u);
+    return true;
+}
+
 /** @brief The cells since format 2.  @param c The row's cells.
  *  @param w Receives them.  @return false for one out of its range. */
 static bool read_more(const span_t *c, plane_row_t *w)
@@ -641,7 +658,9 @@ static bool read_more(const span_t *c, plane_row_t *w)
         || !word(c[C_OF], k_of, WORDS(k_of), &of)
         || (c[C_SUPPLY].n > 0u && !deg(c[C_SUPPLY], &v)) || v < 0
         || v > UINT8_MAX || !num_or_none(c[C_RESTORE_1], &w->restore[0], &have)
-        || !num_or_none(c[C_RESTORE_2], &w->restore[1], &have)) {
+        || !num_or_none(c[C_RESTORE_2], &w->restore[1], &have)
+        || !read_left(c[C_LEFT_1], &w->left_pct[0])
+        || !read_left(c[C_LEFT_2], &w->left_pct[1])) {
         return false;
     }
     w->own = of != 0u;

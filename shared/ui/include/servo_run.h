@@ -392,8 +392,9 @@ typedef enum {
                                        under a load                       */
     SERVO_RUN_C_AT_CENTER = 321,  /**< an end within 30us of the center: the
                                        current rises beside it            */
-    SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_END_MIN_PCT,
-                                       25%, of the travel                 */
+    SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_ASK_PCT, 40%,
+                                       of the travel, which the person
+                                       left as it is                      */
     SERVO_RUN_C_ROOM = 323,       /**< RUDDER AUTO in a batch: the servo as read
                                        turns the surface too near upright for
                                        the angle node; nothing written    */
@@ -439,6 +440,9 @@ typedef struct {
                                  mean of a 50ms window, the ramp included */
     uint16_t travel_ms;     /**< TEST on the bench: the longest travel, ms;
                                  0 for none                              */
+    uint8_t  left_pct[2];   /**< LIMIT RUN: 1 + the share of the travel, %,
+                                 of an end the person left as it is; 0
+                                 none                                    */
 } servo_run_values_t;
 
 /** @brief What a run asks (servo_ask.h). */
