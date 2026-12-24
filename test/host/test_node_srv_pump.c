@@ -21,6 +21,7 @@
 #include "node.h"
 #include "node_srv.h"
 #include "node_srv_ask.h"
+#include "node_srv_card_ev.h"
 #include "node_srv_evq.h"
 #include "node_srv_grant.h"
 #include "node_srv_policy.h"
@@ -680,6 +681,63 @@ TEST_CASE(a_grant_and_its_run_go_through_the_queue_whole)
     CHECK(ev.bonded);
 }
 
+/** @brief A board 4 on protocol 4.46 with its pages read: 5.00V set, all off.
+ *  @param v Receives it. */
+static void board4(node_srv_view_t *v)
+{
+    memset(v, 0, sizeof *v);
+    v->board = NODE_SRV_IOMCU_BOARD_RSN9;
+    v->linked = true;
+    v->identity[LINK_ID_PROTOCOL_MAJOR] = LINK_PROTOCOL_MAJOR;
+    v->identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_PASS;
+    v->read_rows = ~0u;
+    v->power[LINK_PW_RAIL_MV] = 5000u;
+}
+
+/* ACCEPT, GRANT and RUN as the pump runs them: free only with the bond at the
+ * write, the bond now and APP MODE; short of one, the card. */
+TEST_CASE(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode)
+{
+    static node_srv_view_t v;
+    board4(&v);
+    static const uint8_t k_ops[] = { RCNODE_OP_SRV_ACCEPT, RCNODE_OP_SRV_GRANT,
+                                     RCNODE_OP_SRV_RUN };
+    for (unsigned k = 0u; k < 8u; ++k) {
+        linked();
+        const bool wrote = (k & 1u) != 0u;      /* the write's link */
+        const nce_in_t in = { .now = s_ms, .bonded = (k & 2u) != 0u,
+                              .app_mode = (k & 4u) != 0u, .gate = NODE_SRV_PW_OK };
+        const nce_t c = { &s_grant, &s_ask, &s_pol, &v };
+        const bool all = k == 7u;
+        s_pol.card = false;                     /* a new link */
+        for (unsigned i = 0u; i < 3u; ++i) {
+            srv_ev_t ev;
+            memset(&ev, 0, sizeof ev);
+            ev.kind = k_ops[i] == RCNODE_OP_SRV_ACCEPT ? (uint8_t)EV_ACCEPT
+                      : k_ops[i] == RCNODE_OP_SRV_GRANT ? (uint8_t)EV_GRANT
+                                                        : (uint8_t)EV_RUN_GO;
+            memcpy(ev.addr, k_addr, sizeof ev.addr);
+            ev.bonded = wrote;
+            ev.value = 7u;
+            ev.go.run = 7u;
+            ev.go.port = 3u;
+            ev.go.roles = LINK_ARM_SURFACE;
+            ev.go.mv[0] = 5000u;
+            const uint8_t out = nce_event(&c, &ev, &in);
+            if (i == 0u) {
+                CHECK_EQ(s_pol.card, all);
+                CHECK_EQ(s_ask.open, !all);
+                s_pol.card = true;              /* held on the node */
+            } else if (i == 1u) {
+                CHECK_EQ(s_grant.on, all);
+            } else {
+                CHECK_EQ(out, all ? 0u : RCNODE_SEV_ARM_FAILED);
+                CHECK_EQ(s_pol.arm != NODE_SRV_SAFE, all);
+            }
+        }
+    }
+}
+
 /* The panel's name stands until the link ends. */
 TEST_CASE(the_panels_name_goes_with_the_link)
 {
@@ -823,6 +881,7 @@ int main(void)
     RUN(what_arms_nothing_is_taken_past_a_stop);
     RUN(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not);
     RUN(a_grant_and_its_run_go_through_the_queue_whole);
+    RUN(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode);
     RUN(the_panels_name_goes_with_the_link);
     RUN(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands);
     RUN(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe);

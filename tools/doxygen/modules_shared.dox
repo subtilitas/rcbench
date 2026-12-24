@@ -518,7 +518,7 @@
  *
  * Level: 5, Services on the bench's model.
  *
- * Entry points: \ref shared/webaccess/include/wa_app.h "wa_app.h", \ref shared/webaccess/include/wa_fetch.h "wa_fetch.h", \ref shared/webaccess/include/wa_zip.h "wa_zip.h", \ref shared/webaccess/include/wa_api.h "wa_api.h", \ref shared/webaccess/include/wa_guard.h "wa_guard.h", \ref shared/webaccess/include/wa_mdns.h "wa_mdns.h", \ref shared/webaccess/include/wa_page.h "wa_page.h", \ref shared/webaccess/include/wa_send.h "wa_send.h" and 3 more headers.
+ * Entry points: \ref shared/webaccess/include/wa_app.h "wa_app.h", \ref shared/webaccess/include/wa_fetch.h "wa_fetch.h", \ref shared/webaccess/include/wa_session.h "wa_session.h", \ref shared/webaccess/include/wa_zip.h "wa_zip.h", \ref shared/webaccess/include/wa_api.h "wa_api.h", \ref shared/webaccess/include/wa_guard.h "wa_guard.h", \ref shared/webaccess/include/wa_mdns.h "wa_mdns.h", \ref shared/webaccess/include/wa_page.h "wa_page.h" and 3 more headers.
  *
  * Uses: \ref shared/clock, \ref shared/files, \ref shared/fwupdate, \ref shared/logfile, \ref shared/text.
  *

@@ -807,10 +807,10 @@ static void draw_run(gfx_canvas_t *c, const nss_model_t *m)
     (void)snprintf(t, sizeof t, nss_text(NSS_T_RUNS, L), (unsigned)m->run_port);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 10, r.w, 20), t, &gfx_font_8x16, C_TEXT, 1,
                 GFX_ALIGN_CENTER);
-    const uint8_t *a = m->run_addr;
     if (m->who[0] != '\0') {
         (void)snprintf(t, sizeof t, "%s", m->who);
     } else {
+        const uint8_t *a = m->run_addr;
         (void)snprintf(t, sizeof t, "%02X:%02X:%02X:%02X:%02X:%02X", a[5], a[4], a[3], a[2],
                        a[1], a[0]);
     }

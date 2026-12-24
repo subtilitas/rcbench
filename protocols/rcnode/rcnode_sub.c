@@ -131,7 +131,7 @@ void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
         out[3] = c->run_port;
         put16(out + 4, c->arm);
         for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
-            put16(out + 6u + 2u * i, c->run_mv[i]);
+            put16(out + 6u + (size_t)2u * i, c->run_mv[i]);
         }
     } else if (c->op == RCNODE_OP_SRV_WHO) {
         memcpy(out + 1, c->name, RCNODE_UNAME_MAX);
@@ -162,7 +162,7 @@ void rcnode_sub_ctl_get(const uint8_t *b, rcnode_ctl_t *c)
         c->run_port = b[3];
         c->arm = get16(b + 4);
         for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
-            c->run_mv[i] = get16(b + 6u + 2u * i);
+            c->run_mv[i] = get16(b + 6u + (size_t)2u * i);
         }
     } else if (c->op == RCNODE_OP_SRV_WHO) {
         memcpy(c->name, b + 1, RCNODE_UNAME_MAX);

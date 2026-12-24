@@ -600,7 +600,7 @@ TEST_CASE(stop_on_the_run_page_acts_on_the_press_and_nothing_else_does)
         m.ui.page = pg;
         m.run_port = 3u;
         const gfx_rect_t r = nss_ask_hold_rect();
-        nss_act_t a[4];
+        nss_act_t a[4] = { NSS_ACT_NONE };
         CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 0u, a, 4u), 1u);
         CHECK_EQ(a[0], NSS_ACT_STOP);
         CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 5000u, a, 4u), 1u);

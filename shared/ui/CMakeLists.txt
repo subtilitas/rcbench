@@ -269,6 +269,7 @@ set(SRCS
     ang_node.c
     srv_node.c
     srv_node_chan.c
+    srv_node_view.c
     srv_win.c
     srv_win_log.c
     srv_tun.c

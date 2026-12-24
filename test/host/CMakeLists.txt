@@ -693,12 +693,17 @@ rcbench_suite(node_srv_pump)
 target_sources(test_node_srv_pump PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pump.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_evq.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_card_ev.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pw.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_pump PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 # The servo node's channel stream and the central's channel operations
@@ -776,10 +781,11 @@ target_include_directories(test_node_srv_stall PRIVATE
 # its splash (node_srv_spl.c, node_ui.c) and its touch (node_srv_touch.c).
 rcbench_suite(node_srv_view)
 rcbench_suite(node_srv_view_menu)
+rcbench_suite(node_srv_view_run)
 rcbench_suite(node_srv_touch)
 rcbench_suite(node_srv_bscr)
 rcbench_suite(node_srv_menu)
-foreach(suite node_srv_view node_srv_view_menu node_srv_touch node_srv_bscr node_srv_menu)
+foreach(suite node_srv_view node_srv_view_menu node_srv_view_run node_srv_touch node_srv_bscr node_srv_menu)
     target_sources(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"

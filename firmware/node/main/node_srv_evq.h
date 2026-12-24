@@ -46,9 +46,20 @@ typedef struct {
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_PW_ON, EV_ASK_HOLD,
-       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN, EV_RUN_END, EV_RESTART,
-       EV_RUN_GO, EV_GRANT };
+enum {
+    EV_KA = 1,      /**< a KEEPALIVE */
+    EV_ARM,         /**< SRV_ARM */
+    EV_PW_ON,       /**< the screen's ON */
+    EV_ASK_HOLD,    /**< the card held for 2s */
+    EV_ASK_RELEASE, /**< the card let go before */
+    EV_PW_ON_BLE,   /**< a central's ON */
+    EV_ACCEPT,      /**< SRV_ACCEPT */
+    EV_RUN,         /**< SRV_RUN begin, by the card */
+    EV_RUN_END,     /**< SRV_RUN end */
+    EV_RESTART,     /**< the screen's RESTART */
+    EV_RUN_GO,      /**< SRV_RUN under a panel's grant */
+    EV_GRANT,       /**< SRV_GRANT */
+};
 
 /**
  * @brief Create the queue; until then every post is dropped.
