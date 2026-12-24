@@ -5,6 +5,7 @@
     python3 tools/release.py bump X.Y.Z[-rcN]   # move the tree to a version
     python3 tools/release.py pages X.Y.Z[-rcN]  # move the web pages to a
                                                 # published release
+    python3 tools/release.py size [BUILD]       # write the panel image's size
     python3 tools/release.py --check            # fail if a text disagrees
 
 The one source of the version is shared/link/include/rcbench_version.h.  No
@@ -17,6 +18,11 @@ them out).  Then it lists what a person does: the section of CHANGELOG.md,
 the measured figures, and the statements that name the version left behind.
 It refuses a tree that fails --check and a version that is not newer;
 --back takes an older one, which undoes a bump byte for byte.
+
+`size` reads the built release image of the panel, firmware/panel/build-release
+or BUILD, and writes its bytes, the room under its slot and the version into
+the measured texts of docs/Performance.md and its German page.  It refuses an
+image of another version than the tree's and one without the IOmcu images.
 
 `pages` follows the published release, so it comes after the tag.  The pages
 go online with every merge, and a reader has the released panel, not the
@@ -62,7 +68,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import c6_image
 import gen_panel_words
+import image_slot
 import release_kind
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -71,6 +79,14 @@ TABLE = "tools/release_texts.tsv"
 KINDS = ("place", "measured", "limit", "fact")
 # The kinds whose text holds {V}, a version of any number.
 MOVING = ("place", "measured")
+
+# What makes the panel's release image, and what follows the measured text in
+# the docs: the image's bytes, the bytes left and their share, and the slot's.
+RELEASE_BUILD = "firmware/panel/build-release"
+BUILD_IT = "./rc build iomcu iomcu-rbmod panel-release"
+NUMBER = r"\d{1,3}(?:[ ,]\d{3})+"
+FIGURES = re.compile(rf"(\s+)({NUMBER})(\D+)({NUMBER})(\s+\()(\d+[.,]\d)"
+                     rf"(%\)\D+)({NUMBER})")
 
 # The screens that print the version, in both languages.
 SCREENS = ("splash", "setup-about")
@@ -329,8 +345,8 @@ def left(root: Path, was: str, version: str) -> list[str]:
         for a, _, row in sorted(t.kept, key=lambda k: k[0]):
             at = f"{t.path}:{line_of(t.text, a)}"
             if row.kind == "measured":
-                out.append(f"{at}: {row.reason}: measure {version}, write the "
-                           f"figure and the version")
+                out.append(f"{at}: {row.reason}: {BUILD_IT}, then "
+                           f"python3 tools/release.py size")
             elif row.kind == "limit" and names.search(row.text):
                 out.append(f"{at}: \"{row.text}\": still true of {version}? "
                            f"({row.reason})")
@@ -386,6 +402,60 @@ def bump(root: Path, version: str, back: bool, draw: bool) -> None:
     if not back:
         print("left for a person:")
         print("\n".join(f"- {line}" for line in left(root, was, version)))
+
+
+def image_facts(build: Path, version: str) -> tuple[int, int]:
+    """Gives the bytes of the panel image in @p build and of its slot.
+
+    ReleaseError when the image is not the whole release image of @p version.
+    """
+    try:
+        data = (build / image_slot.IMAGE).read_bytes()
+        slots = image_slot.ota_slots((build / image_slot.TABLE).read_bytes())
+        cache = (build / "CMakeCache.txt").read_text(encoding="utf-8")
+        got = c6_image.image_info(data)[1]
+    except (OSError, c6_image.C6Error) as e:
+        raise ReleaseError(f"{build}: {e}: {BUILD_IT} makes it") from None
+    if got != version:
+        raise ReleaseError(f"{build} holds {got}, the tree is at {version}: "
+                           f"{BUILD_IT}")
+    for name in ("RCBENCH_IOMCU_BIN", "RCBENCH_IOMCU_RBMOD_BIN"):
+        if not re.search(rf"^{name}:\w+=.*\S", cache, re.M):
+            raise ReleaseError(f"the image in {build} carries no {name}: "
+                               f"{BUILD_IT}")
+    wrong = image_slot.problems(len(data), slots)
+    if wrong:
+        raise ReleaseError("\n".join(wrong))
+    return len(data), min(slots.values())
+
+
+def size(root: Path, build: Path) -> None:
+    """Writes the panel image's size into the measured texts of the docs."""
+    version = tree_version(read(root, HEADER))
+    image, slot = image_facts(build, version)
+    share = f"{100 * (slot - image) / slot:.1f}"
+    texts, _ = scan(root, table(root))
+    for t in texts:
+        rows = {row for _, _, row in t.kept if row.kind == "measured"}
+        text = t.text
+        for row in rows:
+            m = row.pattern().search(text)
+            f = FIGURES.match(text, m.end())
+            if f is None:
+                raise ReleaseError(f"{t.path}:{line_of(text, m.start())}: no "
+                                   f"size, room, share and slot follow")
+            a, b = m.span(1)
+            parts = list(f.groups())
+            for at, bytes_ in ((1, image), (3, slot - image), (7, slot)):
+                mark = "," if "," in parts[at] else " "
+                parts[at] = f"{bytes_:,}".replace(",", mark)
+            parts[5] = share.replace(".", "," if "," in parts[5] else ".")
+            text = (text[:a] + version + text[b:m.end()] + "".join(parts)
+                    + text[f.end():])
+        if rows:
+            wrote = write(root, t.path, text)
+            print(f"{'wrote' if wrote else 'holds'} {t.path}: {image:,} "
+                  f"bytes, {slot - image:,} ({share}%) free")
 
 
 def squash(text: str) -> str:
@@ -520,9 +590,12 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
     p = sub.add_parser("pages",
                        help="move the web pages to a published release")
     p.add_argument("version", metavar="X.Y.Z[-rcN]")
+    s = sub.add_parser("size", help="write the panel image's size")
+    s.add_argument("build", metavar="BUILD", nargs="?", type=Path,
+                   default=root / RELEASE_BUILD)
     args = ap.parse_args(argv)
     if args.check == (args.command is not None):
-        ap.error("one of version, bump, pages and --check")
+        ap.error("one of version, bump, pages, size and --check")
     try:
         if args.command == "version":
             print(tree_version(read(root, HEADER)))
@@ -530,6 +603,8 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             bump(root, args.version, args.back, not args.no_render)
         elif args.command == "pages":
             pages(root, args.version)
+        elif args.command == "size":
+            size(root, args.build)
         else:
             bad, notes = problems(root)
             print("\n".join([*(f"note: {n}" for n in notes), *bad]
