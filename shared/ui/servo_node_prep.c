@@ -298,7 +298,7 @@ static snp_why_t plan_slot(const rio_snap_t *s, uint8_t gpio, snp_note_t *o)
     }
     const uint16_t cfg[LINK_CC_STRIDE] = { LINK_CC_ROLE_SURFACE, 0u,
                                            SLOT_MIN_US, SLOT_MAX_US };
-    if (memcmp(cfg, &s->cfg[ch * LINK_CC_STRIDE], sizeof(cfg)) != 0) {
+    if (memcmp(cfg, &s->cfg[(size_t)ch * LINK_CC_STRIDE], sizeof(cfg)) != 0) {
         add(o, s, (uint8_t)LINK_PAGE_CHAN_CFG, (uint8_t)LINK_PAGE_CHAN_CFG_HI,
             ch * LINK_CC_STRIDE, LINK_CC_STRIDE, cfg, false);
     }
@@ -592,8 +592,7 @@ static void step_power(snp_t *p, const snp_in_t *in)
     p->asked = true;
     if (ok) {
         go(p, (snp_st_t)(p->st + 1u), in->now_ms);
-    } else if (past(p, in, p->st == (uint8_t)SNP_VOLT ? SNP_VIEW_MS
-                                                      : SNP_POWER_MS)) {
+    } else if (past(p, in, SNP_VIEW_MS)) {
         snp_end(p, in, late);
     }
 }

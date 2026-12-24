@@ -245,6 +245,34 @@ TEST_CASE(another_node_is_never_driven_silently)
     bn_down();
 }
 
+/* A port of another node waits to go back: no hold until a person links that
+ * node or leaves the port as it is. */
+TEST_CASE(a_port_of_another_node_waits_or_is_left)
+{
+    uint8_t note[SNP_NOTE_MAX];
+    snp_note_t o;
+    bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+    memset(&o, 0, sizeof(o));
+    o.k = 4u;
+    (void)snprintf(o.addr, sizeof(o.addr), "A0:B1:C2:7F:3A:22 P");
+    np.flash_n = snp_note_put(&o, note);
+    servo_run_node_store(np_keep, NULL, note, np.flash_n);
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    bn_ms(2000u);
+    CHECK(!pb_ready());
+    CHECK(strstr(servo_run_node_owed(), "S4") != NULL);
+    CHECK(!servo_run_node_here());
+    CHECK_EQ(servo_run_node_need(SCREEN_PLANE), 1u);    /* its own alone */
+    CHECK_EQ(np.jobs + np.ons, 0u);
+    bn_tap(PLANE_C_LEAVE_PORT, 0);
+    CHECK(servo_run_node_owed() == NULL);
+    CHECK_EQ(np.flash_n, 0u);
+    CHECK(bn_go());
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    bn_down();
+}
+
 /* A node without the channel stream: nothing starts. */
 TEST_CASE(an_older_firmware_is_refused_with_its_reason)
 {
@@ -314,6 +342,7 @@ int main(void)
     RUN(accept_comes_first_as_its_own_step);
     RUN(the_hold_on_the_node_shows_while_it_asks);
     RUN(another_node_is_never_driven_silently);
+    RUN(a_port_of_another_node_waits_or_is_left);
     RUN(an_older_firmware_is_refused_with_its_reason);
     RUN(a_throttle_on_the_port_is_named_and_stays);
     RUN(more_servos_than_ports_go_on_by_a_plug);

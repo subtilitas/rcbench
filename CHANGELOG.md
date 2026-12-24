@@ -24,6 +24,11 @@ history is in git.
   WIDE, whatever SERVO is set to. A plane on an RSN9 runs its batch there on S1 to S9:
   the hold at the panel sets the port, the voltage, the rail and ARM, and every end gives
   back what the port had before, after a panel restart too.
+- LIMIT RUN with SEARCH+PROG and RUDDER AUTO on NODE S1 to S9 finish over a slow Bluetooth
+  link. They ended with `programming port session failed`, reason 200, every output off and no
+  end point written, when an exchange with the node took about 100ms or longer. The programmer's
+  session began before the node read SAFE, or was refused because the node's settings were read
+  more than 2500ms before. 0.24.1-rc1 to 0.24.1-rc6 are affected.
 - SUPPLY's OUTPUT ON and PROG 5V ON and RECEIVER's servo supply and PROG 5V ON switch on after a
   restart of the panel with their own 2s hold. In the IOmcu's failsafe (FAULT 01) the hold ends
   with a CLEAR, and the ON follows once STATUS reads clear within 500ms. This needs the bench

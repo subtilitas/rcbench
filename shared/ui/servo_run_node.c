@@ -190,8 +190,10 @@ const char *servo_run_node_owed(void)
     }
     const bool here = strcmp(p->note.addr,
                              settings_text(SET_TEXT_SNODE_ADDR)) == 0;
+    char who[18];                   /* without the kind of address */
+    snprintf(who, sizeof(who), "%.17s", p->note.addr);
     snprintf(sn.owed, sizeof(sn.owed), here ? TR(SNP_W_OWED) : TR(SNP_W_OWED_N),
-             (unsigned)p->note.k, p->note.addr);
+             (unsigned)p->note.k, who);
     return sn.owed;
 }
 

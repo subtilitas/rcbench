@@ -64,9 +64,8 @@ extern "C" {
 #endif
 
 /** @brief Times and limits. @{ */
-#define SNP_VIEW_MS    3000u /**< a source, a set point or an OFF is read back */
+#define SNP_VIEW_MS    3000u /**< a source, a voltage, ON or OFF is read back */
 #define SNP_READ_MS   10000u /**< a snapshot after a write */
-#define SNP_POWER_MS   3000u /**< the rail, then the port, on */
 #define SNP_AGAIN_MS   5000u /**< a way back that failed goes again */
 #define SNP_SETTLE_MS  250u /**< off reads so this long, every OFF taken */
 #define SNP_TRIES         3u /**< ways back the IOmcu refused, then no more */
