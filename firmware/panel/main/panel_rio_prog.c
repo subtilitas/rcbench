@@ -142,6 +142,7 @@ static void esc_now(const rio_prog_in_t *in, rio_esc_in_t *out)
     out->off_late = in->off_late;
     out->stops = in->stops;
     out->errors = in->errors;
+    out->offs = in->offs;
     out->now = in->now;
 }
 
