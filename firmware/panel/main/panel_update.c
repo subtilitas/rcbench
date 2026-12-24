@@ -176,7 +176,12 @@ typedef struct {
     uint32_t      *last_status; /**< the status gate's clock       */
 } cu_poll_t;
 
-/** @brief fw_cu_io_t.image: the board's image among those carried. */
+/** @brief fw_cu_io_t.image: the board's image among those carried.
+ *  @param ctx Unused.
+ *  @param board The board.
+ *  @param la The logic analyser image.
+ *  @param out Receives it.
+ *  @return false for none. */
 static bool cu_image(void *ctx, uint16_t board, bool la,
                      fw_coproc_image_t *out)
 {
@@ -191,7 +196,12 @@ static bool cu_image(void *ctx, uint16_t board, bool la,
     return true;
 }
 
-/** @brief fw_cu_io_t.rbmod: the generic image runs on the rbmod carrier. */
+/** @brief fw_cu_io_t.rbmod: the generic image runs on the rbmod carrier.
+ *  @param ctx Unused.
+ *  @param board The board.
+ *  @param la It runs the logic analyser image.
+ *  @param out Receives the rbmod image.
+ *  @return false for no such offer. */
 static bool cu_rbmod(void *ctx, uint16_t board, bool la,
                      fw_coproc_image_t *out)
 {
@@ -199,7 +209,9 @@ static bool cu_rbmod(void *ctx, uint16_t board, bool la,
     return panel_cu_rbmod_offer(board, la, out);
 }
 
-/** @brief fw_cu_io_t.busy: see s_fw_installing. */
+/** @brief fw_cu_io_t.busy: see s_fw_installing.
+ *  @param ctx Unused.
+ *  @param on It is. */
 static void cu_busy(void *ctx, bool on)
 {
     (void)ctx;
@@ -208,7 +220,9 @@ static void cu_busy(void *ctx, bool on)
 
 /** @brief fw_cu_io_t.may_start: a radio held for the clock's NTP (Network
  *         Time Protocol) answer goes off now, so an offer made again opens
- *         as soon as it is down. */
+ *         as soon as it is down.
+ *  @param ctx Unused.
+ *  @return cu_may_start()'s answer. */
 static bool cu_claim(void *ctx)
 {
     (void)ctx;
@@ -218,14 +232,18 @@ static bool cu_claim(void *ctx)
     return cu_may_start();
 }
 
-/** @brief fw_cu_io_t.step: on the poll's wire, or on the update's own. */
+/** @brief fw_cu_io_t.step: on the poll's wire, or on the update's own.
+ *  @param ctx Unused.
+ *  @param u The run.
+ *  @param own The update's own wire.
+ *  @return The phase after it. */
 static link_uph_phase_t cu_step(void *ctx, link_uph_t *u, bool own)
 {
     (void)ctx;
     return link_uph_step(u, &s_host, own ? &k_cu_port : &k_port);
 }
 
-/** @brief fw_cu_io_t.now. */
+/** @brief fw_cu_io_t.now.  @param ctx Unused.  @return The time, ms. */
 static uint32_t cu_now(void *ctx)
 {
     (void)ctx;
@@ -246,7 +264,8 @@ static void cu_take_down(void *ctx)
 }
 
 /** @brief fw_cu_io_t.give_back.  An IOmcu of another protocol major gives no
- *         link-up, and its next answer to the probe checks it. */
+ *         link-up, and its next answer to the probe checks it.
+ *  @param ctx Unused. */
 static void cu_give_back(void *ctx)
 {
     (void)ctx;
@@ -259,7 +278,9 @@ static void cu_give_back(void *ctx)
     }
 }
 
-/** @brief fw_cu_io_t.publish: into the snapshot, in one lock. */
+/** @brief fw_cu_io_t.publish: into the snapshot, in one lock.
+ *  @param ctx Unused.
+ *  @param v The view. */
 static void cu_publish(void *ctx, const fw_cu_view_t *v)
 {
     (void)ctx;
@@ -367,7 +388,9 @@ static void cu_say_check(fw_cu_say_t what)
     }
 }
 
-/** @brief fw_cu_io_t.say: the alert and the log line. */
+/** @brief fw_cu_io_t.say: the alert and the log line.
+ *  @param ctx Unused.
+ *  @param what What. */
 static void cu_say(void *ctx, fw_cu_say_t what)
 {
     (void)ctx;

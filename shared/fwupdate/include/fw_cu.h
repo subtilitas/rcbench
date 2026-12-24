@@ -61,7 +61,7 @@ typedef struct {
                                        CU_RC_UNKNOWN when not reported */
 } cu_version_t;
 
-/** The control task's last look at the IOmcu's build. */
+/** @brief The control task's last look at the IOmcu's build. */
 typedef enum {
     CU_CHECK_NONE = 0,    /**< no IOmcu checked since the start      */
     CU_CHECK_RUNNING,     /**< the build check runs                        */
@@ -83,7 +83,7 @@ typedef enum {
 
 /** @brief What the sequence is doing. */
 typedef enum {
-    FW_CU_IDLE = 0,
+    FW_CU_IDLE = 0,    /**< nothing                                          */
     FW_CU_CHECKING,    /**< does it run the carried build                   */
     FW_CU_OFFERED,     /**< it does not; UPDATES' IOmcu step waits          */
     FW_CU_DECLINED,    /**< skipped or left, until the panel restarts       */

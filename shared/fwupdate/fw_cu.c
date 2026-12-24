@@ -14,68 +14,75 @@
  * of them inlined: tools/stack_check.py follows them by name (CU_CALLS).
  */
 
-/** @brief The carried image for a board.  @return false for none. */
+/**
+ * @brief The carried image for a board.
+ * @param c     The sequence.
+ * @param board The board.
+ * @param la    The logic analyser image.
+ * @param out   Receives it.
+ * @return false for none.
+ */
 static __attribute__((noinline)) bool fwcu_image(
     const fw_cu_t *c, uint16_t board, bool la, fw_coproc_image_t *out)
 {
     return c->io.image(c->io.ctx, board, la, out);
 }
 
-/** @brief The rbmod image's offer.  @return false for none. */
+/** @brief The rbmod image's offer.  @param c The sequence.  @param out Receives the image.  @return false for none. */
 static __attribute__((noinline)) bool fwcu_rbmod(const fw_cu_t *c, fw_coproc_image_t *out)
 {
     return c->io.rbmod(c->io.ctx, c->board, c->la, out);
 }
 
-/** @brief Say whether it is busy. */
+/** @brief Say whether it is busy.  @param c The sequence.  @param on It is. */
 static __attribute__((noinline)) void fwcu_busy(const fw_cu_t *c, bool on)
 {
     c->io.busy(c->io.ctx, on);
 }
 
-/** @brief Whether an update may start. */
+/** @brief Whether an update may start.  @param c The sequence.  @return true when it may. */
 static __attribute__((noinline)) bool fwcu_may_start(const fw_cu_t *c)
 {
     return c->io.may_start(c->io.ctx);
 }
 
-/** @brief One step of the check, the update or the BUY. */
+/** @brief One step of the check, the update or the BUY.  @param c The sequence.  @param own The update holds the link.  @return The phase after it. */
 static __attribute__((noinline)) link_uph_phase_t fwcu_step(fw_cu_t *c, bool own)
 {
     return c->io.step(c->io.ctx, &c->uph, own);
 }
 
-/** @brief The clock, ms. */
+/** @brief The clock.  @param c The sequence.  @return The time, ms. */
 static __attribute__((noinline)) uint32_t fwcu_now(const fw_cu_t *c)
 {
     return c->io.now(c->io.ctx);
 }
 
-/** @brief The poll's link-down edge. */
+/** @brief The poll's link-down edge.  @param c The sequence. */
 static __attribute__((noinline)) void fwcu_take_down(const fw_cu_t *c)
 {
     c->io.take_down(c->io.ctx);
 }
 
-/** @brief The link is the poll's again. */
+/** @brief The link is the poll's again.  @param c The sequence. */
 static __attribute__((noinline)) void fwcu_give_back(const fw_cu_t *c)
 {
     c->io.give_back(c->io.ctx);
 }
 
-/** @brief Hand the view over. */
+/** @brief Hand the view over.  @param c The sequence. */
 static __attribute__((noinline)) void fwcu_publish(const fw_cu_t *c)
 {
     c->io.publish(c->io.ctx, &c->view);
 }
 
-/** @brief Say it. */
+/** @brief Say it.  @param c The sequence.  @param what What. */
 static __attribute__((noinline)) void fwcu_say(const fw_cu_t *c, fw_cu_say_t what)
 {
     c->io.say(c->io.ctx, what);
 }
 
-/** @brief Every change of the state, and with it whether it is busy. */
+/** @brief Every change of the state, and with it whether it is busy.  @param c The sequence.  @param st The state. */
 static void enter(fw_cu_t *c, fw_cu_state_t st)
 {
     c->state = st;
