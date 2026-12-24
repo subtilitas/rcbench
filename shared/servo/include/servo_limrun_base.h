@@ -68,6 +68,18 @@ void servo_limrun_base_give(servo_limrun_base_t *b, servo_limrun_servo_t *sv,
                             bool same);
 
 /**
+ * @brief The servo as the programmer holds it now, outside a run: with the
+ *        values kept back in it, or more, they are closed.  RESTORE on the
+ *        servo's own page ends so.
+ * @param b    The values kept.
+ * @param sv   The servo.
+ * @param same As servo_limrun_base_give().
+ * @return Whether they are closed by it.
+ */
+bool servo_limrun_base_back(servo_limrun_base_t *b,
+                            const servo_limrun_servo_t *sv, bool same);
+
+/**
  * @brief A run is over.
  * @param b  The values kept.
  * @param sv The servo as its first session read it, through

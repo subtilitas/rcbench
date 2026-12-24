@@ -274,6 +274,8 @@ rcbench_suite(plane_file)
 # A plane's batch: its steps, its file and the file's place on the card.
 rcbench_suite(plane_batch)
 rcbench_suite(plane_batch_file)
+# What a batch says of the plane, left against right.
+rcbench_suite(plane_sum)
 # Whole batches on a simulated plane, by the PLANE screen's controls.
 rcbench_suite(plane_batch_run)
 rcbench_suite(plane_batch_ways)
@@ -596,7 +598,7 @@ target_include_directories(render_sbk_views PRIVATE
 target_compile_options(render_sbk_views PRIVATE ${STRICT})
 # PLANE's views (render_plane.c), compiled here for the same reason.
 add_library(render_plane_views OBJECT render_plane.c
-            render_plane_batch.c)
+            render_plane_batch.c render_plane_sum.c)
 target_link_libraries(render_plane_views PRIVATE ${UNDER_TEST} rcbench_mstime)
 target_include_directories(render_plane_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}")

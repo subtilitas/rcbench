@@ -39,17 +39,25 @@ static bool is_same(const servo_limrun_base_t *b,
     return true;
 }
 
+bool servo_limrun_base_back(servo_limrun_base_t *b,
+                            const servo_limrun_servo_t *sv, bool same)
+{
+    if (!is_same(b, sv, same) || sv->angle[0] < b->value[0]
+        || sv->angle[1] < b->value[1]) {
+        return false;
+    }
+    b->on = false;
+    return true;
+}
+
 void servo_limrun_base_give(servo_limrun_base_t *b, servo_limrun_servo_t *sv,
                             bool same)
 {
     sv->base[0] = 0u;
     sv->base[1] = 0u;
     sv->base_backup[0] = '\0';
-    if (!is_same(b, sv, same)) {
-        return;
-    }
-    if (sv->angle[0] >= b->value[0] && sv->angle[1] >= b->value[1]) {
-        b->on = false;          /* RESTORE did its work */
+    /* Closed: RESTORE did its work. */
+    if (!is_same(b, sv, same) || servo_limrun_base_back(b, sv, same)) {
         return;
     }
     for (int g = 0; g < 2; ++g) {
