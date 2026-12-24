@@ -32,6 +32,7 @@
 #include "prog5v_box.h"
 #include "servo_angle.h"
 #include "servo_limrun.h"
+#include "servo_limrun_base.h"
 #include "servo_rudder_int.h"
 #include "servo_screen.h"
 #include "servo_rudder_auto_int.h"
@@ -1737,6 +1738,10 @@ bool lim_seam_no_servo(uint8_t fam);
  *  @param sv receives it
  *  @return sv->ok: for a Hitec family, a servo of its series */
 bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
+/** @brief A run is over: the values from before it stay for the next limit
+ *         run's 25% while its RESTORE is open (servo_limrun_base.h).
+ *  @param e how it ended */
+void lim_seam_result(const servo_limrun_base_run_t *e);
 /** @brief The run's backup file.
  *  @param fam the family
  *  @return its name, "" for none */

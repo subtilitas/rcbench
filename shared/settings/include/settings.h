@@ -658,7 +658,8 @@ bool  settings_get_bool(setting_id_t id);
  *
  * A number is clamped to its range and snapped to its step, and an enum or a
  * pin out of its range takes the default.  Fires the observer when the value
- * changes.  A derived setting and a held one are left as they are.
+ * changes.  A derived setting and a held one are left as they are, and a value
+ * that is no number (NAN, an infinity) sets nothing.
  *
  * @param id     The setting.
  * @param value  The value.

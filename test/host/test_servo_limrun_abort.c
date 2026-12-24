@@ -622,7 +622,7 @@ TEST_CASE(a_rail_under_3_v_in_any_search_window_ends_the_run)
         } else {
             CHECK(servo_limrun_running(&g.run));
             CHECK(g.driven);
-            CHECK_EQ(g.run.rail_mv, (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV);
+            CHECK_EQ(g.run.rail.mv, (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV);
         }
     }
     /* A search already under way: the band of 1.0V and the floor. */
@@ -740,7 +740,7 @@ TEST_CASE(a_window_without_the_rail_voltage_ends_a_search)
     CHECK_EQ(g.run.verdict, SERVO_LIMRUN_ABORTED);
     CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NO_VOLTAGE);
     CHECK_EQ(g.run.end_ms, g.t0 + SERVO_TEST_WIN_MS);
-    CHECK(!g.run.have_rail);
+    CHECK(!g.run.rail.have);
     CHECK_EQ(g.offs, 1u);
     CHECK(!servo_limrun_wrote(&g.run));
     CHECK_EQ(servo_limrun_why_str(&g.run), SERVO_STR_L_WHY_NO_VOLTAGE);
@@ -807,8 +807,8 @@ TEST_CASE(a_window_without_the_rail_voltage_ends_a_search)
     CHECK(run_to(SERVO_LIMRUN_PH_PROBE, RUN_MS));
     run_for(2000u);
     CHECK(servo_limrun_running(&g.run));
-    CHECK(g.run.have_rail);
-    CHECK_EQ(g.run.rail_mv, 6000u);
+    CHECK(g.run.rail.have);
+    CHECK_EQ(g.run.rail.mv, 6000u);
     run_for(RUN_MS);
     CHECK_EQ(g.run.verdict, SERVO_LIMRUN_PASS);
 }
