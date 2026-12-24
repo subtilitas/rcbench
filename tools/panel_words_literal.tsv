@@ -1,0 +1,50 @@
+# Words of the panel's table that stand as they are in the texts of the web
+# pages (tools/gen_panel_words.py).  A row: the page or *, the word, an ID of
+# the table or -, the reason, with a tab between.  With an ID the release the
+# page describes has to show the word in English and in German.
+*	SAFE	BAND_SAFE	the bench's state, the same in both languages
+*	ARMED	-	the bench's state, the same in both languages; the band builds it
+*	ARM	SERVO_STR_L_PH_ARM	the command, the same in both languages
+*	STOP	SP_R_STOP	the command, the same in both languages
+*	SETUP	NS_TX_SETUP	the screen, the same in both languages
+*	OUTPUTS	servo_target[0]	the screen, the same in both languages
+*	WIRELESS	SET_CAT_WIRELESS	the tile, the same in both languages
+configurator	SENSORS	SET_CAT_SENSORS	the tile, the same in both languages
+configurator	SD CARD	SET_CAT_CARD	the tile, the same in both languages
+configurator	SUPPLY	SET_CAT_SUPPLY	the tile, the same in both languages
+configurator	PD MINI	SUP_TAB_PDMINI	the tab, the same in both languages
+configurator	ESC STICK	SET_CAT_STICK	the tab, the same in both languages
+configurator	MOTOR	EW_TAB_MOTOR	in MOTOR & ESC and MOTOR PWM, the same in both languages
+configurator	SERVO	SVH_SERVO	the screen, the same in both languages
+configurator	SERVO PWM	OUT_PORT_FN_PWM	the function, the same in both languages
+configurator	PORT 1	servo_target[1]	the option, the same in both languages
+configurator	LIMIT RUN	SVH_LIMRUN	the tab, the same in both languages
+configurator	LIVE	SVH_LIVE	the tab, the same in both languages
+configurator	NODE	i228_src[1]	the option, the same in both languages
+configurator	AUTO	NS_TX_AUTO	the address's value, the same in both languages
+flasher	DIAL	DIAL_ENTRY	the entry, the same in both languages
+flasher	WI-FI	LOG_WIFI	the tile, the same in both languages
+flasher	LINK	-	in LINK OK CAN 1Mbit/s, which the splash builds in English
+flasher	OK	-	in LINK OK CAN 1Mbit/s, which the splash builds in English
+flasher	NOT BOUND	-	a Dial that no panel gave a language shows English (docs/Dial.md)
+flasher	RUN	-	printed at the button SW201 of the rsn9 carrier
+flasher	RESET	-	printed at the board's button
+configurator	RESET	-	printed at the board's button
+configurator	ON	-	printed at the switch of a board
+configurator	OFF	-	printed at the switch of a board, and a command of the link
+configurator	NO	-	a contact: normally open
+configurator	CH1	-	printed at the channel of the INA3221 board
+configurator	BENCH	-	the folder BENCH/LOGS of the card
+configurator	USER	-	the folder USER/LOGS of the card
+configurator	S.BUS	-	a protocol
+configurator	PPM	-	a protocol
+configurator	KST	-	a maker
+configurator	STEP	-	a file format
+configurator	CSV	-	a file format
+*	ESC	-	abbreviation: electronic speed controller
+*	USB	-	abbreviation: Universal Serial Bus
+configurator	PD	-	abbreviation: Power Delivery, also in PD mini
+configurator	IMU	-	abbreviation: inertial measurement unit
+configurator	INA228	-	a chip
+configurator	INA3221	-	a chip
+configurator	AS5600	-	a chip

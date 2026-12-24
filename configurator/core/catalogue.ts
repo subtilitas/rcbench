@@ -14,6 +14,7 @@
 //   page   a proposal or wording of this page; never a hardware fact
 
 import { TAG, VERSION } from '../release.ts';
+import { DE, EN } from './panel_words.ts';
 import type {
   Buy, Catalogue, Check, Cond, Fn, Pad, Part, Pin, PinDefault, PowerSource, Rule, SignalClass, Src, Stage, Text, Wire,
 } from '../contract.ts';
@@ -538,8 +539,8 @@ const parts: Part[] = [
         'Klemmen das Gehäuse an ein Ruder: lcd185_clip von 5 bis 9mm Dicke, lcd185_clip_2_5 von 2 bis 5mm, unter der Nase. Je 55,4 × 24,0 × 17,2mm, PETG, 100% Füllung, werden auf der Seite liegend gedruckt. Jeder braucht ein Filzpad 14,0 × 8,0 × 1,0mm, eine M3-x-6-Senkkopfschraube und einen Einsatz RX-M3Sx4.0.',
       ), { id: 'clip185', only: { anodeBoard: 'ws185a' } }),
       buy(null, t('Calibration plate lcd185_cal_plate, 3D print', 'Kalibrierplatte lcd185_cal_plate, 3D-Druck'), t(
-        'Holds the node with either clip in the 6 positions of CALIBRATE. 158.4 × 168.9 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
-        'Hält das Modul mit beiden Clips in den 6 Lagen von KALIBRIEREN. 158,4 × 168,9 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.',
+        `Holds the node with either clip in the 6 positions of ${EN.DIAL_N_CALIBRATE}. 158.4 × 168.9 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.`,
+        `Hält das Modul mit beiden Clips in den 6 Lagen von ${DE.DIAL_N_CALIBRATE}. 158,4 × 168,9 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.`,
       ), { id: 'plate185', only: { anodeBoard: 'ws185a' } }),
       buy('Waveshare', same('ESP32-S3-Touch-LCD-1.69'), t(
         'Board V2.x: ESP32-S3R8 with 16MB flash, QMI8658 accelerometer, 280 × 240 display with rounded corners, a one-cell LiPo charger set to 2A. Image: rcbench-node-ws169.',
@@ -558,8 +559,8 @@ const parts: Part[] = [
         'Klemmen das Gehäuse an ein Ruder: lcd169_clip von 5 bis 9mm Dicke, lcd169_clip_2_5 von 2 bis 5mm. Je 47,1 × 25,6 × 16,5mm, PETG, 100% Füllung, werden auf der Seite liegend gedruckt.',
       ), { id: 'clip169', only: { anodeBoard: 'ws169a' } }),
       buy(null, t('Calibration plate lcd169_cal_plate, 3D print', 'Kalibrierplatte lcd169_cal_plate, 3D-Druck'), t(
-        'Holds the node with either clip in the 6 positions of CALIBRATE. 142.7 × 153.4 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
-        'Hält das Modul mit beiden Clips in den 6 Lagen von KALIBRIEREN. 142,7 × 153,4 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.',
+        `Holds the node with either clip in the 6 positions of ${EN.DIAL_N_CALIBRATE}. 142.7 × 153.4 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.`,
+        `Hält das Modul mit beiden Clips in den 6 Lagen von ${DE.DIAL_N_CALIBRATE}. 142,7 × 153,4 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.`,
       ), { id: 'plate169', only: { anodeBoard: 'ws169a' } }),
     ],
     src: repo('docs/Nodes-angle.md', 8, 'clamped flat to a control surface'),
@@ -1557,7 +1558,7 @@ const wires: Wire[] = [
   {
     n: 64, kind: 'wire', a: 'pad.17', b: 'servo.SIG', net: 'servo_sig', cls: 'out',
     signal: t(`servo signal: PWM and programming, ${V33_EN}`, `Servosignal: PWM und Programmierung, ${V33_DE}`),
-    note: t('Replaces wire 7. Port 1 uses this pin when the IOmcu has no stored pin assignment. In the PROG PORT 1 entry under SETUP → OUTPUTS, set SERVO TESTER to PORT 1.', 'Ersetzt Draht 7. Port 1 verwendet diesen Pin, wenn im IOmcu keine Pin-Zuordnung gespeichert ist. Stelle unter SETUP → OUTPUTS im Eintrag PROG-PORT 1 den SERVO-TESTER auf PORT 1.'),
+    note: t(`Replaces wire 7. Port 1 uses this pin when the IOmcu has no stored pin assignment. In the ${EN.OUT_PROG_PORT} 1 entry under SETUP → OUTPUTS, set ${EN.OUT_PORT_TESTER} to PORT 1.`, `Ersetzt Draht 7. Port 1 verwendet diesen Pin, wenn im IOmcu keine Pin-Zuordnung gespeichert ist. Stelle unter SETUP → OUTPUTS im Eintrag ${DE.OUT_PROG_PORT} 1 den ${DE.OUT_PORT_TESTER} auf PORT 1.`),
     when: SERVO_PROG, stage: 1, route: { kind: 'L', lane: 5 }, pin: 'default',
     src: repo(PROG_PORT, 86, '#define PROG_PORT_DEFAULT_PIN 13u'),
   },
@@ -1794,7 +1795,7 @@ const rules: Rule[] = [
     id: 'ina-node',
     when: { all: [{ has: 'ina228' }, { opt: 'inaSource', is: 'node' }] },
     adds: 'pnode',
-    because: t('INA228 source NODE', 'INA228-Quelle NODE'),
+    because: t(`${EN.SET_I228_SRC} NODE`, `${DE.SET_I228_SRC} NODE`),
     src: repo('docs/Screens.md', 7496, 'INA228 source'),
   },
   {
@@ -1994,12 +1995,12 @@ const checks: Check[] = [
   },
   {
     id: 'prog-target', kind: 'note',
-    text: t('Servo programmer: the servo is on the programming port, GPIO 13 (pad 17), unless another pin is stored for port 1. On the PROG PORT 1 entry of SETUP → OUTPUTS, set SERVO TESTER to PORT 1: with OUTPUTS as target the programmer is locked. The sweep, CENTER, RELEASE, the hold and the automatic test then drive the same pin when PORT PWM on that entry is ON; with PORT PWM OFF the port sends no pulse. A slot of OUTPUTS on GPIO 13 leaves the port without a pin.', 'Servoprogrammierung: Das Servo hängt am Programmierport, GPIO 13 (Pad 17), sofern für Port 1 kein anderer Pin gespeichert ist. Auf dem Eintrag PROG-PORT 1 von SETUP → OUTPUTS SERVO-TESTER auf PORT 1 stellen: Mit OUTPUTS als Ziel ist der Programmierer gesperrt. Sweep, ZENTRIEREN, FREIGEBEN, das Halten und der automatische Test treiben dann denselben Pin, wenn PORT-PWM auf diesem Eintrag auf EIN steht; mit PORT-PWM AUS sendet der Port keinen Puls. Ein Slot von OUTPUTS auf GPIO 13 lässt den Port ohne Pin.'),
+    text: t(`Servo programmer: the servo is on the programming port, GPIO 13 (pad 17), unless another pin is stored for port 1. On the ${EN.OUT_PROG_PORT} 1 entry of SETUP → OUTPUTS, set ${EN.OUT_PORT_TESTER} to PORT 1: with OUTPUTS as target the programmer is locked. The sweep, ${EN.SV_CENTER_BTN}, ${EN.SV_RELEASE}, the hold and the automatic test then drive the same pin when ${EN.OUT_PORT_PWM} on that entry is ${EN.ON}; with ${EN.RDY_TAG_PWM_OFF} the port sends no pulse. A slot of OUTPUTS on GPIO 13 leaves the port without a pin.`, `Servoprogrammierung: Das Servo hängt am Programmierport, GPIO 13 (Pad 17), sofern für Port 1 kein anderer Pin gespeichert ist. Auf dem Eintrag ${DE.OUT_PROG_PORT} 1 von SETUP → OUTPUTS ${DE.OUT_PORT_TESTER} auf PORT 1 stellen: Mit OUTPUTS als Ziel ist der Programmierer gesperrt. Sweep, ${DE.SV_CENTER_BTN}, ${DE.SV_RELEASE}, das Halten und der automatische Test treiben dann denselben Pin, wenn ${DE.OUT_PORT_PWM} auf diesem Eintrag auf ${DE.ON} steht; mit ${DE.RDY_TAG_PWM_OFF} sendet der Port keinen Puls. Ein Slot von OUTPUTS auf GPIO 13 lässt den Port ohne Pin.`),
     when: SERVO_PROG, src: repo(PROGRAMMER, 104, "| SERVO TESTER | **OUTPUTS**, **PORT n** (the entry's port) |"),
   },
   {
     id: 'prog-supply-pd', kind: 'note',
-    text: t('Servo programmer with the PD mini: CONNECT switches an output that is off on at the programming voltage, 4.8 to 6.0V in steps of 0.1V, up to 8.4V with HV SERVO on, and at the current limit, 50 to 3000mA. The defaults are 5.0V and 1000mA. An output that is already on runs at the lower of its voltage and the programming voltage and at the lower of the two current limits; CONNECT raises neither. An output that is on under 4.8V is not programmed until it is raised. STOP switches the supply off.', 'Servoprogrammierung mit dem PD mini: VERBINDEN schaltet einen ausgeschalteten Ausgang mit der Programmierspannung ein, 4,8 bis 6,0V in Schritten von 0,1V, bis 8,4V mit HV-SERVO auf EIN, und mit der Strombegrenzung, 50 bis 3000mA. Voreingestellt sind 5,0V und 1000mA. Ein Ausgang, der schon an ist, läuft mit der kleineren der beiden Spannungen und der kleineren der beiden Strombegrenzungn; VERBINDEN erhöht keinen der beiden Werte. Ein Ausgang, der unter 4,8V an ist, wird erst programmiert, wenn er erhöht ist. STOP schaltet die Versorgung ab.'),
+    text: t(`Servo programmer with the PD mini: ${EN.KP_CONNECT} switches an output that is off on at the programming voltage, 4.8 to 6.0V in steps of 0.1V, up to 8.4V with ${EN.SV_ROW_HV} on, and at the current limit, 50 to 3000mA. The defaults are 5.0V and 1000mA. An output that is already on runs at the lower of its voltage and the programming voltage and at the lower of the two current limits; ${EN.KP_CONNECT} raises neither. An output that is on under 4.8V is not programmed until it is raised. STOP switches the supply off.`, `Servoprogrammierung mit dem PD mini: ${DE.KP_CONNECT} schaltet einen ausgeschalteten Ausgang mit der Programmierspannung ein, 4,8 bis 6,0V in Schritten von 0,1V, bis 8,4V mit ${DE.SV_ROW_HV} auf ${DE.ON}, und mit der Strombegrenzung, 50 bis 3000mA. Voreingestellt sind 5,0V und 1000mA. Ein Ausgang, der schon an ist, läuft mit der kleineren der beiden Spannungen und der kleineren der beiden Strombegrenzungn; ${DE.KP_CONNECT} erhöht keinen der beiden Werte. Ein Ausgang, der unter 4,8V an ist, wird erst programmiert, wenn er erhöht ist. STOP schaltet die Versorgung ab.`),
     when: { all: [SERVO_PROG, { has: 'pdmini' }] },
     src: repo(PROGRAMMER, 357, '4.8 to 6.0V in 0.1V; up to 8.4V with HV SERVO on'),
   },
@@ -2112,8 +2113,8 @@ const checks: Check[] = [
   {
     id: 'stick-ina3221', kind: 'note',
     text: t(
-      'ESC STICK programming with an INA3221 as the beep source: put the shunt of one channel in the plus line from the PD mini output to the ESC and set the row of that channel to SUPPLY under SETUP → SENSORS. The wiring drawing shows no wire for this. A run without the phase tap or such a channel is refused.',
-      'ESC-STICK-Programmierung mit einem INA3221 als Pieptonquelle: Setze den Shunt eines Kanals in die Plusleitung vom Ausgang des PD mini zum ESC und stelle die Zeile dieses Kanals unter SETUP → SENSORS auf NETZTEIL. Die Verdrahtungszeichnung zeigt dafür keinen Draht. Ein Lauf ohne den Phasenabgriff oder einen solchen Kanal wird abgewiesen.',
+      `ESC STICK programming with an INA3221 as the beep source: put the shunt of one channel in the plus line from the PD mini output to the ESC and set the row of that channel to ${EN['watch[13]']} under SETUP → SENSORS. The wiring drawing shows no wire for this. A run without the phase tap or such a channel is refused.`,
+      `ESC-STICK-Programmierung mit einem INA3221 als Pieptonquelle: Setze den Shunt eines Kanals in die Plusleitung vom Ausgang des PD mini zum ESC und stelle die Zeile dieses Kanals unter SETUP → SENSORS auf ${DE['watch[13]']}. Die Verdrahtungszeichnung zeigt dafür keinen Draht. Ein Lauf ohne den Phasenabgriff oder einen solchen Kanal wird abgewiesen.`,
     ),
     when: { all: [{ has: 'esc' }, { has: 'pdmini' }, { has: 'ina3221' }, { opt: 'escPower', is: 'pd' }, { opt: 'stickBeep', is: 'ina3221' }] },
     src: repo('docs/StickProgramming.md', 38, 'put the shunt of an INA3221'),
@@ -2121,8 +2122,8 @@ const checks: Check[] = [
   {
     id: 'node-measure', kind: 'note',
     text: t(
-      'The power node is a measurement, not a protection: no limit or trip of the bench reads it, as none reads the wired INA228. With INA228 source NODE, a run of MOTOR & ESC or ESC STICK ends on the node\'s dropouts: a gap of up to 300ms without a reading rides, once in 10s; a longer one, or a second one that starts within 10s of the first, switches the bench to SAFE with every output off. The panel refuses ARMED on these screens while no reading came in the last 100ms.',
-      'Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung des Prüfstands liest es, so wie keine den verkabelten INA228 liest. Mit INA228-Quelle NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet den Prüfstand auf SAFE und alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ARMED, solange in den letzten 100ms kein Messwert kam.',
+      `The power node is a measurement, not a protection: no limit or trip of the bench reads it, as none reads the wired INA228. With ${EN.SET_I228_SRC} NODE, a run of MOTOR & ESC or ESC STICK ends on the node's dropouts: a gap of up to 300ms without a reading rides, once in 10s; a longer one, or a second one that starts within 10s of the first, switches the bench to SAFE with every output off. The panel refuses ARMED on these screens while no reading came in the last 100ms.`,
+      `Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung des Prüfstands liest es, so wie keine den verkabelten INA228 liest. Mit ${DE.SET_I228_SRC} NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet den Prüfstand auf SAFE und alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ARMED, solange in den letzten 100ms kein Messwert kam.`,
     ),
     when: PNODE, src: repo('docs/Nodes.md', 18, 'The power node is a measurement'),
   },
@@ -2273,8 +2274,8 @@ const checks: Check[] = [
   {
     id: 'node-role-ws169', kind: 'note',
     text: t(
-      '1.69 node: the image starts in the role ANGLE. Set ROLE to POWER in the node\'s SETUP (NODE tile), or role pwr on its console; the node restarts in the new role.',
-      '1.69-Modul: Das Image startet in der Rolle ANGLE. Stelle ROLLE im SETUP des Moduls (Kachel MODUL) auf LEISTUNG oder gib role pwr an seiner Konsole ein; das Modul startet in der neuen Rolle neu.',
+      `1.69 node: the image starts in the role ANGLE. Set ${EN.DIAL_N_ROLE} to ${EN.NS_TX_POWER} in the node's SETUP (NODE tile), or role pwr on its console; the node restarts in the new role.`,
+      `1.69-Modul: Das Image startet in der Rolle ANGLE. Stelle ${DE.DIAL_N_ROLE} im SETUP des Moduls (Kachel MODUL) auf ${DE.NS_TX_POWER} oder gib role pwr an seiner Konsole ein; das Modul startet in der neuen Rolle neu.`,
     ),
     when: all(PNODE, WS169), src: repo('docs/Nodes.md', 699, 'with the console\'s `role pwr` and'),
   },
@@ -2313,8 +2314,8 @@ const checks: Check[] = [
   {
     id: 'node-angle-bind', kind: 'note',
     text: t(
-      'On the panel: SETUP > WIRELESS > ANGLE NODE. Set Angle node to ON, tap SCAN FOR NODE (10s) and bind the node. In the servo functions set ANGLE SOURCE to NODE and NODE AXIS to X or Y. ZERO is the panel\'s and is never saved. A run ends as an error with NODE not answering after 300ms without a frame, and with NODE dropped out twice in 10s on a second gap within 10s.',
-      'Am Panel: SETUP > WIRELESS > ANGLE NODE. Stelle Angle node auf ON, tippe SCAN FOR NODE (10s) und binde das Modul. Stelle in den Servofunktionen ANGLE SOURCE auf NODE und NODE AXIS auf X oder Y. NULLPUNKT ist der des Panels und wird nie gespeichert. Ein Lauf endet als Fehler mit NODE not answering nach 300ms ohne Frame und mit NODE dropped out twice in 10s bei einer zweiten Lücke innerhalb von 10s.',
+      `On the panel: SETUP > WIRELESS > ANGLE NODE. Set Angle node to ON, tap SCAN FOR NODE (10s) and bind the node. In the servo functions set ANGLE SOURCE to NODE and NODE AXIS to X or Y. ${EN.RDY_ZERO} is the panel's and is never saved. A run ends as an error with NODE not answering after 300ms without a frame, and with NODE dropped out twice in 10s on a second gap within 10s.`,
+      `Am Panel: SETUP > WIRELESS > ANGLE NODE. Stelle Angle node auf ON, tippe SCAN FOR NODE (10s) und binde das Modul. Stelle in den Servofunktionen ANGLE SOURCE auf NODE und NODE AXIS auf X oder Y. ${DE.RDY_ZERO} ist der des Panels und wird nie gespeichert. Ein Lauf endet als Fehler mit NODE not answering nach 300ms ohne Frame und mit NODE dropped out twice in 10s bei einer zweiten Lücke innerhalb von 10s.`,
     ),
     when: ANODE, src: repo('docs/Nodes-angle.md', 44, 'NODE not answering'),
   },
@@ -2329,8 +2330,8 @@ const checks: Check[] = [
   {
     id: 'node-angle-calibrate', kind: 'note',
     text: t(
-      'CALIBRATE on the node\'s own screen takes 6 positions of 2s each: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP. The printed calibration plate holds the node, case and clip in each position. The node warms up after power-up: ZERO waits until the die temperature moves 0.2°C/min or less, at most 10min.',
-      'KALIBRIEREN auf dem eigenen Bildschirm des Moduls nimmt 6 Lagen von je 2s auf: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP. Die gedruckte Kalibrierplatte hält Modul, Gehäuse und Clip in jeder Lage. Das Modul wärmt sich nach dem Einschalten auf: NULLPUNKT wartet, bis sich die Chiptemperatur höchstens 0,2°C/min ändert, längstens 10min.',
+      `${EN.DIAL_N_CALIBRATE} on the node's own screen takes 6 positions of 2s each: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP. The printed calibration plate holds the node, case and clip in each position. The node warms up after power-up: ${EN.DIAL_N_ZERO} waits until the die temperature moves 0.2°C/min or less, at most 10min.`,
+      `${DE.DIAL_N_CALIBRATE} auf dem eigenen Bildschirm des Moduls nimmt 6 Lagen von je 2s auf: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP. Die gedruckte Kalibrierplatte hält Modul, Gehäuse und Clip in jeder Lage. Das Modul wärmt sich nach dem Einschalten auf: ${DE.DIAL_N_ZERO} wartet, bis sich die Chiptemperatur höchstens 0,2°C/min ändert, längstens 10min.`,
     ),
     when: ANODE, src: repo('docs/Nodes-round.md', 266, 'CALIBRATE'),
   },
