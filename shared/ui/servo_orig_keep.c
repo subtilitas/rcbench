@@ -183,6 +183,22 @@ static void to_programmer(void)
 
 /* ------------------------------------------------------- the two that fit */
 
+/** @brief An end as the servo's page shows it: a Hitec D series one as its
+ *         register, NEUTRAL and the travel (hitec_read()'s rest).
+ *  @param o the record  @param g the end  @return it */
+static unsigned shown(const servo_orig_t *o, uint8_t g)
+{
+    if (o->family == SERVO_LIMRUN_FAM_KST) {
+        return o->value[g];
+    }
+    const hitec_run_servo_t h = {
+        .series = o->family == SERVO_LIMRUN_FAM_HITEC_D
+                      ? (uint8_t)HITEC_D : (uint8_t)HITEC_CLASSIC,
+        .mid = (uint16_t)(o->rest[1] | ((unsigned)o->rest[2] << 8u)),
+    };
+    return (unsigned)hitec_run_to_reg(&h, g, o->value[g]);
+}
+
 /** @brief A record as a person finds it: its file, or its two ends.
  *  @param o the record  @param b where it goes  @param n its size */
 static void name_of(const servo_orig_t *o, char *b, size_t n)
@@ -190,8 +206,8 @@ static void name_of(const servo_orig_t *o, char *b, size_t n)
     if (o->file[0] != '\0') {
         (void)snprintf(b, n, "%s", o->file);
     } else {
-        (void)snprintf(b, n, "%u/%u", (unsigned)o->value[SERVO_ORIG_F_LEFT],
-                       (unsigned)o->value[SERVO_ORIG_F_RIGHT]);
+        (void)snprintf(b, n, "%u/%u", shown(o, SERVO_ORIG_F_LEFT),
+                       shown(o, SERVO_ORIG_F_RIGHT));
     }
 }
 

@@ -410,6 +410,29 @@ TEST_CASE(a_second_failed_hitec_run_names_the_first_file)
     CHECK_EQ(l.n, 1u);
     CHECK_EQ(l.rec[0].value[0], 4841u);
     CHECK_EQ(l.rec[0].value[1], 4811u);
+    /* A session of the page: the band names the file, and without one the
+     * two registers as the page shows them. */
+    for (int c = 0; c < 2; ++c) {
+        if (c == 1) {
+            l.rec[0].file[0] = '\0';
+            ++l.seq;
+            (void)servo_orig_put(&l, mem[0]);
+        }
+        servo_orig_keep_start(mem, NULL, 0u);
+        ui_router_set_alert(NULL);
+        CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u, 1000u),
+                 HITEC_PROG_MSG_NONE);
+        hl_ms(8000u);
+        CHECK(hitec_panel_holds_port());
+        char want[128];
+        snprintf(want, sizeof(want), TR(SOR_BEFORE),
+                 c == 0 ? "HITEC001" : "3351/13003");
+        CHECK(ui_router_alert() != NULL
+              && strcmp(ui_router_alert(), want) == 0);
+        CHECK_EQ(hitec_panel_run_leave(), HITEC_PROG_MSG_NONE);
+        hl_ms(8000u);
+        CHECK(!hitec_panel_holds_port());
+    }
 }
 
 /* SET_SERVO_PROG_V at 6.0V and at 4.8V, with and without a PD mini: the
