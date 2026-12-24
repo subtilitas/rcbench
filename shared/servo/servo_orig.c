@@ -537,9 +537,10 @@ bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
         servo_orig_done_t *d = &l->done[i];
         memcpy(d->id, p, sizeof(d->id));
         d->id[sizeof(d->id) - 1u] = '\0';
-        for (unsigned g = 0u; g < 2u; ++g) {
-            d->first[g] = (uint16_t)get(p + SERVO_ORIG_ID + 4u * g, 2u);
-            d->value[g] = (uint16_t)get(p + SERVO_ORIG_ID + 4u * g + 2u, 2u);
+        const uint8_t *q = p + SERVO_ORIG_ID;
+        for (unsigned g = 0u; g < 2u; ++g, q += 4u) {
+            d->first[g] = (uint16_t)get(q, 2u);
+            d->value[g] = (uint16_t)get(q + 2u, 2u);
         }
     }
     return true;
