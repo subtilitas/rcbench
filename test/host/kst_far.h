@@ -26,5 +26,21 @@ bool kst_far_busy(void);
  *  @return it, mV */
 uint16_t kst_far_page_mv(void);
 
+/** @brief The session faults its link module counted. */
+uint32_t kst_far_faults(void);
+
 /** @brief The operations it started since kst_far_fresh(). */
 unsigned kst_far_starts(void);
+
+/** @brief The servo's supply is the ports' own fixed 5V.  @param fixed it */
+void kst_far_fixed(bool fixed);
+
+/** @brief The supply as another programmer switched it.
+ *  @param on its output  @param mv its set point, mV */
+void kst_far_supply(bool on, uint16_t mv);
+
+/** @brief The supply's output as this one has it. */
+bool kst_far_supply_on(void);
+
+/** @brief The supply's set point as this one has it.  @return it, mV */
+uint16_t kst_far_supply_mv(void);

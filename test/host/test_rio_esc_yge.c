@@ -248,8 +248,26 @@ TEST_CASE(the_yge_feed_and_the_rest_of_its_commands)
     CHECK_EQ(rio_esc_yge_port_of(NULL, 4u, 3u), RIO_ESC_NO_PORT);
 }
 
+/* An OPEN and an ENTER asked before an error of the panel are answered ERROR,
+ * and an OPEN on its way to the node's page when it comes is dropped; a
+ * CLOSE goes. */
+TEST_CASE(a_yge_start_asked_before_an_error_is_refused)
+{
+    fresh_yge();
+    tr_link_up();
+    CHECK_EQ(command(YGE_PROG_CMD_OPEN), YGE_LINK_START_OK);
+    ++tr_in.errors;
+    CHECK_EQ(outcome().kind, YGE_LINK_OUT_DROPPED);
+    CHECK_EQ(command(YGE_PROG_CMD_OPEN), YGE_LINK_START_ERROR);
+    CHECK_EQ(command(YGE_PROG_CMD_ENTER), YGE_LINK_START_ERROR);
+    tr_passes(100u);
+    CHECK_EQ(yge_port_state(&g_p), LINK_YGE_FREE);
+    CHECK_EQ(command(YGE_PROG_CMD_CLOSE), YGE_LINK_START_OK);
+}
+
 int main(void)
 {
+    RUN(a_yge_start_asked_before_an_error_is_refused);
     RUN(a_yge_session_reads_through_the_tunnel);
     RUN(a_yge_open_needs_a_programming_port_on_the_pin);
     RUN(a_yge_tunnel_timeout_is_an_error_and_the_stop_cuts_it);

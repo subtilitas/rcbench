@@ -644,8 +644,26 @@ TEST_CASE(the_claim_is_published_before_the_first_exchange)
     rio_esc_on_claim(NULL, tr_on_claim, NULL);
 }
 
+/* An OPEN and an ENTER asked before an error of the panel are answered ERROR,
+ * and an OPEN on its way to the node's page when it comes is dropped; a
+ * CLOSE goes. */
+TEST_CASE(a_esc_start_asked_before_an_error_is_refused)
+{
+    fresh_esc();
+    tr_link_up();
+    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_OK);
+    ++tr_in.errors;
+    CHECK_EQ(outcome().kind, ESC_LINK_OUT_DROPPED);
+    CHECK_EQ(command(ESC_PROG_CMD_OPEN), ESC_LINK_START_ERROR);
+    CHECK_EQ(command(ESC_PROG_CMD_ENTER), ESC_LINK_START_ERROR);
+    tr_passes(100u);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
+    CHECK_EQ(command(ESC_PROG_CMD_CLOSE), ESC_LINK_START_OK);
+}
+
 int main(void)
 {
+    RUN(a_esc_start_asked_before_an_error_is_refused);
     RUN(the_target_is_the_throttle_slot_or_the_dshot_port);
     RUN(an_open_is_judged_reason_by_reason_and_sends_nothing);
     RUN(an_open_needs_a_snapshot_younger_than_2500ms);

@@ -110,6 +110,7 @@ static void finish(esc_link_t *l, esc_link_outcome_kind_t kind, uint8_t nack)
         o->id = l->id;
         o->nack = nack;
         o->taken = l->taken != 0u;
+        o->error = l->errored && kind == ESC_LINK_OUT_DROPPED;
         o->state = (uint8_t)s[LINK_EW_STATE];
         o->ses = (uint8_t)(s[LINK_EW_SES] & 0xFFu);
         o->guard = (uint8_t)(s[LINK_EW_SES] >> 8);
@@ -288,6 +289,7 @@ static esc_link_start_t begin(esc_link_t *l, link_esc_op_t op, uint32_t id)
     l->active = 1u;
     l->op = (uint8_t)op;
     l->id = id;
+    l->errored = false;
     l->send_at = 0u;
     l->tries = 0u;
     l->cmd_gone = 0u;
@@ -453,6 +455,16 @@ void esc_link_stop(esc_link_t *l)
 void esc_link_abort(esc_link_t *l)
 {
     ask_urgent(l, LINK_ESC_OP_ABORT);
+}
+
+void esc_link_error(esc_link_t *l)
+{
+    if (l != NULL && l->active && !l->taken && !l->verdict
+        && (l->op == (uint8_t)LINK_ESC_OP_OPEN
+            || l->op == (uint8_t)LINK_ESC_OP_ENTER)) {
+        l->errored = true;
+        esc_link_abort(l);
+    }
 }
 
 /* --- the exchanges ------------------------------------------------------- */

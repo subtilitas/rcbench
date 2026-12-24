@@ -67,6 +67,7 @@ typedef struct {
     uint16_t want[2];
     uint16_t want_p[2];
     unsigned connects, write_ops, leaves, leave_asks, values;
+    unsigned probes;            /* CONNECTs with another family to try */
     unsigned pulse_ops;          /* pulse writes, among write_ops         */
     uint32_t first_drive;        /* when a pulse first left the center    */
     bool driven;
@@ -263,6 +264,7 @@ static inline void programmer(void)
     }
     const int op = g.op;
     g.op = OP_NONE;
+    g.probes += op == OP_CONNECT && servo_limrun_probes(&g.run) ? 1u : 0u;
     if (op == OP_CONNECT && g.fail_at != 0u && g.connects + 1u == g.fail_at) {
         ++g.connects;
         if (g.fail_no_servo) {

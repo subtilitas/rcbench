@@ -342,6 +342,9 @@ typedef enum {
 bool kst_panel_run_ready(void);
 /** A run begins: no write of it yet. */
 void kst_panel_run_begin(void);
+/** @brief The next CONNECT is a probe (kst_prog_probe()).
+ *  @param probe a silent servo is an answer */
+void kst_panel_run_probe(bool probe);
 /** @brief CONNECT on the SERVO screen's port.  With @p supply the session
  *         asks for @p mv and @p ma in place of the page's own;
  *         kst_panel_run_end() puts the page's back.

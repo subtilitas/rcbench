@@ -100,6 +100,7 @@ typedef struct {
     bool prog_silent;
     uint16_t want[2], want_p[2];
     unsigned connects, write_ops, leaves, leave_asks, pulse_ops;
+    unsigned probes;            /* CONNECTs with another family to try */
     unsigned refuse_connect;     /* this CONNECT (1-based) is refused     */
     unsigned no_servo_at;        /* this one finds no servo               */
     unsigned refuse_write;
@@ -258,6 +259,7 @@ static inline void programmer(void)
     g.op = OP_NONE;
     if (op == OP_CONNECT) {
         ++g.connects;
+        g.probes += servo_rauto_probes(&g.run) ? 1u : 0u;
         if (g.connects == g.refuse_connect) {
             servo_rauto_refused(&g.run, g.now);
             return;

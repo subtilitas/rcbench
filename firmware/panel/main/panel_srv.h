@@ -158,8 +158,17 @@ bool panel_srv_test_watched(void);
  *        when a START hold was taken since the last call.
  * @param loss_gen The render loop's loss count.
  * @param consumed The last touch event it took.
+ * @param seq      panel_srv_stop_seq() before the START was asked.
  */
-void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed);
+void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed, uint32_t seq);
+
+/**
+ * @brief Any task: the stops and the errors of the panel, one count, as the
+ *        control task's last pump published it (panel_srv_panel()).  An ARM
+ *        for the node asked before it moved is refused.
+ * @return The count.
+ */
+uint32_t panel_srv_stop_seq(void);
 
 /**
  * @brief `blec` task: the bytes of the node's long write, a SRV_TUN of the

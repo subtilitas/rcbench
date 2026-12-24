@@ -464,6 +464,12 @@ static bool raw_taken(const kst_prog_t *p, kst_field_id_t id, uint16_t raw)
 
 /* ------------------------------------------------------------- the requests */
 
+bool kst_prog_cmd_late(const kst_prog_cmd_t *c, uint32_t errors)
+{
+    return c->kind == KST_PROG_CMD_START && c->req.session
+           && c->errors != errors;
+}
+
 void kst_prog_send(kst_prog_t *p, const kst_link_request_t *req)
 {
     if (++p->next_id == 0u) {
@@ -473,6 +479,7 @@ void kst_prog_send(kst_prog_t *p, const kst_link_request_t *req)
     p->cmd.id = p->next_id;
     p->cmd.req = *req;
     p->cmd.req.id = p->next_id;
+    p->cmd.errors = p->errors;
     p->cmd_ready = true;
     p->cmd_out = false;
     p->cmd_run = false;
@@ -502,7 +509,10 @@ static kst_link_request_t request(const kst_prog_t *p, link_kst_op_t op)
     if (op == LINK_KST_OP_ENTER) {
         r.supply_mv = p->supply_mv;
         r.supply_ma = p->supply_ma;
+        r.probe = p->probe;
     }
+    r.session = op == LINK_KST_OP_ENTER
+                || (op == LINK_KST_OP_REBOOT && p->cycle == CYCLE_CONNECT);
     /* A LEAVE's REBOOT waits after its cycle, on an IOmcu of link 4.30. */
     r.then_leave = op == LINK_KST_OP_REBOOT && p->cycle == CYCLE_LEAVE
                    && !p->cycle_old && p->pwm_wait_ms != 0u;
@@ -1361,7 +1371,11 @@ static void outcome(kst_prog_t *p, const kst_link_outcome_t *o)
         (void)kst_prog_say(p, KST_PROG_MSG_OUT + (unsigned)o->kind, o->nack);
         break;
     default:
-        if ((unsigned)o->kind < KST_PROG_MSG_REF - KST_PROG_MSG_OUT) {
+        if (o->error) {
+            /* An error dropped the CONNECT on its way (kst_link_error()). */
+            (void)kst_prog_say(p, KST_PROG_MSG_START + KST_LINK_START_ERROR,
+                               0);
+        } else if ((unsigned)o->kind < KST_PROG_MSG_REF - KST_PROG_MSG_OUT) {
             (void)kst_prog_say(p, KST_PROG_MSG_OUT + (unsigned)o->kind, 0);
         } else {
             (void)kst_prog_say(p, KST_PROG_MSG_UNKNOWN, (unsigned)o->kind);
@@ -2187,6 +2201,9 @@ kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port)
     kst_link_request_t r;
     kst_prog_msg_id_t m = idle(p);
 
+    p->errors = p->f.errors;
+    p->probe = p->probe_next;
+    p->probe_next = false;
     if (m == KST_PROG_MSG_NONE) {
         /* The port is in programming mode already. */
         m = (kst_prog_msg_id_t)(KST_PROG_MSG_START + KST_LINK_START_BUSY);
@@ -2264,6 +2281,11 @@ bool kst_prog_holds_port(const kst_prog_t *p)
 uint32_t kst_prog_leaves(const kst_prog_t *p)
 {
     return p->leaves;
+}
+
+void kst_prog_probe(kst_prog_t *p, bool probe)
+{
+    p->probe_next = probe;
 }
 
 void kst_prog_supply_set(kst_prog_t *p, uint16_t mv, uint16_t ma)

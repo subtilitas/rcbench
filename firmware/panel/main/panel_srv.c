@@ -89,6 +89,7 @@ typedef struct {
     uint32_t   pumps; /**< of a request: s_pumps at its post */
     uint32_t   at_ms; /**< of a request: when it was posted */
     uint32_t   safes; /**< s_safe_asks at the post */
+    uint32_t   seq;   /**< s_stop_seq before an ARM was asked */
     uint16_t   ncmd[RCNODE_SRV_CH]; /**< TEST's commands */
 } srv_msg_t;
 
@@ -134,6 +135,7 @@ static atomic_uint   s_nt_refused; /**< TEST ARMs refused, counted */
 static atomic_bool   s_nt_touch;   /**< the last of them for a touch loss */
 static unsigned      s_nt_refused_seen; /**< frame task: the last one handled */
 static uint32_t      s_nt_starts;  /**< frame task: the START count stamped */
+static uint32_t      s_nt_seq;     /**< frame task: s_stop_seq before START */
 static uint32_t      s_nt_gen;     /**< the loss count stamped at START, s_mux */
 static uint32_t      s_nt_consumed; /**< the last touch event taken then, s_mux */
 static atomic_bool   s_nt_watched; /**< a TEST run past PREP, published by
@@ -391,6 +393,10 @@ static void run_arm_poll(uint32_t now)
         run_arm_drop("no drain of the touch queue", true);
         return;
     }
+    if (s_run_arm.seq != (uint32_t)atomic_load(&s_stop_seq)) {
+        run_arm_drop("a stop or an error came after it", false);
+        return;
+    }
     if (!test_touch_ok()) {
         run_arm_drop("a touch loss", true);
         return;
@@ -419,7 +425,8 @@ static void safe_service(uint32_t now)
 
 /**
  * @brief Whether a message was posted before the last SAFE and would drive
- *        after it: an ARM (srvn_req_void()) or TEST's commands.
+ *        after it, an ARM (srvn_req_void()) or TEST's commands, or is an ARM
+ *        asked before a stop or an error.
  * @param m The message.
  * @return true when it is dropped; TEST is told of its ARM.
  */
@@ -433,10 +440,13 @@ static bool safe_voids(const srv_msg_t *m)
                           : m->kind == SRV_MSG_CMD
                                   && m->cmd.kind == SRV_CMD_ARM ? &k_arm
                                                                 : NULL;
-    if (!srvn_req_void(r, m->safes, s_safes)) {
+    const bool arm = r != NULL && (r->kind == (uint8_t)SRVN_REQ_ARM
+                                   || r->kind == (uint8_t)SRVN_REQ_ARM_RUN);
+    if (!srvn_req_void(r, m->safes, s_safes)
+        && !(arm && m->seq != (uint32_t)atomic_load(&s_stop_seq))) {
         return false;
     }
-    ESP_LOGW(TAG, "an ARM from before a SAFE: dropped");
+    ESP_LOGW(TAG, "an ARM from before a SAFE, a stop or an error: dropped");
     if (r->kind == (uint8_t)SRVN_REQ_ARM_RUN) {
         run_arm_tell(false);
     }
@@ -712,7 +722,10 @@ void panel_srv_frame(bool armed)
      * is the bound one after a restart. */
     panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,
                      SET_TEXT_SNODE_ADDR, SET_TEXT_SNODE_NAME);
-    srv_msg_t m = { .kind = SRV_MSG_CMD,
+    /* The stops and errors as the frame before left them: what the screens
+     * ask after this take is taken by the next one. */
+    static uint32_t seq;
+    srv_msg_t m = { .kind = SRV_MSG_CMD, .seq = seq,
                     .safes = (uint32_t)atomic_load(&s_safe_asks) };
     while (wireless_pane_take_srv(&m.cmd)) {
         if (m.cmd.kind == SRV_CMD_SAFE) {
@@ -742,12 +755,15 @@ void panel_srv_frame(bool armed)
     while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
         m.pumps = atomic_load(&s_pumps);
         m.at_ms = now_ms();
+        /* TEST's ARM goes back to its START (panel_srv_test_stamp()). */
+        m.seq = m.req.kind == (uint8_t)SRVN_REQ_ARM_RUN ? s_nt_seq : seq;
         (void)xQueueSend(s_q, &m, 0);
     }
     m.kind = SRV_MSG_NCMD;
     if (srvn_screen_take_cmd(m.ncmd) && xQueueSend(s_q, &m, 0) != pdTRUE) {
         ESP_LOGW(TAG, "queue full: TEST's command dropped");
     }
+    seq = panel_srv_stop_seq();
     atomic_store(&s_nt_watched, srvn_screen_test_watched());
     const unsigned refused = atomic_load(&s_nt_refused);
     if (refused != s_nt_refused_seen) {
@@ -784,13 +800,19 @@ void panel_srv_panel(bool live, bool stopped, uint32_t stop_seq)
     atomic_store(&s_passed, true);
 }
 
-void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed)
+uint32_t panel_srv_stop_seq(void)
+{
+    return (uint32_t)atomic_load(&s_stop_seq);
+}
+
+void panel_srv_test_stamp(uint32_t loss_gen, uint32_t consumed, uint32_t seq)
 {
     const uint32_t starts = srvn_screen_test_starts();
     if (starts == s_nt_starts) {
         return;
     }
     s_nt_starts = starts;
+    s_nt_seq = seq;
     taskENTER_CRITICAL(&s_mux);
     s_nt_gen = loss_gen;
     s_nt_consumed = consumed;

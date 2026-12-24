@@ -105,6 +105,11 @@ TEST_CASE(which_kst_outcomes_are_faults)
         o.result = (uint8_t)r;
         CHECK_EQ(kst_link_outcome_fault(&o), want);
         faults += want ? 1u : 0u;
+        /* A probe's silent servo is its answer, and only that. */
+        o.probe = true;
+        CHECK_EQ(kst_link_outcome_fault(&o),
+                 want && r != (unsigned)KST_SES_ERR_NO_SERVO);
+        o.probe = false;
         /* The same result in any other kind of outcome is none. */
         o.kind = KST_LINK_OUT_REFUSED;
         CHECK(!kst_link_outcome_fault(&o));

@@ -403,6 +403,32 @@ def test_servo_calls_name_every_callback_of_the_panel_servo_link():
         assert set(sc.SERVO_CALLS[caller]) == want, caller
 
 
+def test_a_function_gcc_cloned_is_found_by_its_name():
+    """name.isra.0 stands for name; the plain name goes first."""
+    names = {"f": [1], "f.isra.0": [2], "g.isra.0": [3], "g.constprop.1": [4],
+             "h.part.0": [5], "gg.isra.0": [6]}
+    assert sc.by_clone(names, "f") == [1]
+    assert sorted(sc.by_clone(names, "g")) == [3, 4]
+    assert sc.by_clone(names, "h") == []
+
+
+def test_cu_calls_name_every_callback_of_the_iomcu_update():
+    """CU_CALLS is fw_cu.c's calls through fw_cu_io_t, by the panel's k_io."""
+    panel = (sc.PANEL_DIR / "main" / "panel_update.c").read_text(
+        encoding="utf-8")
+    (table,) = re.findall(r"\bfw_cu_io_t\s+k_io\s*=\s*\{([^}]*)\}", panel)
+    k_io = dict(re.findall(r"\.(\w+)\s*=\s*(\w+)", table))
+    text = (sc.ROOT / "shared" / "fwupdate" / "fw_cu.c").read_text(
+        encoding="utf-8")
+    want = {}
+    for m in re.finditer(r"^\w[^;{}]*?\b(\w+)\([^()]*\)\s*\{(.*?)^\}", text,
+                         re.S | re.M):
+        for field in re.findall(r"\bio\.(\w+)\(", m.group(2)):
+            want[m.group(1)] = want.get(m.group(1), ()) + (k_io[field],)
+    assert len(want) == len(k_io) == 10
+    assert sc.CU_CALLS == want
+
+
 def test_the_screens_in_subfolders_are_read():
     """PLANE's table is in shared/ui/plane; its callbacks are entries too."""
     elf = types.SimpleNamespace(symbols=[])

@@ -152,6 +152,8 @@ static struct {
     bool     armed;
     bool     stopped;
     uint32_t stops;
+    uint32_t refused_ask;
+    servo_link_refuse_t refused_why;
     unsigned alerts;
     servo_link_alert_t alert;
     unsigned disarms;
@@ -198,6 +200,13 @@ static void fake_arm_surfaces(void *ctx, uint32_t ask)
     ++panel.arms;
 }
 
+static void fake_refuse_arm(void *ctx, uint32_t ask, servo_link_refuse_t why)
+{
+    (void)ctx;
+    panel.refused_ask = ask;
+    panel.refused_why = why;
+}
+
 static link_host_t host;
 static prog_link_t prog;
 static const link_port_t k_port = { port_exchange, port_now, NULL, NULL };
@@ -212,6 +221,7 @@ static const servo_link_ctx_t k_ctx = {
     .disarm       = fake_disarm,
     .stop_count   = fake_stop_count,
     .arm_surfaces = fake_arm_surfaces,
+    .refuse_arm   = fake_refuse_arm,
 };
 
 /* A fresh module and far end at @p now; no link-up yet. */
@@ -821,8 +831,13 @@ TEST_CASE(an_arm_after_a_stop_in_between_is_not_asked_for)
 {
     up(6u, 0x01u);
     panel.stops = 4u;
-    servo_link_apply(bare(SERVO_CMD_ARM), true, 3u);
+    servo_cmd_t arm = bare(SERVO_CMD_ARM);
+    arm.ask = 77u;
+    servo_link_apply(arm, true, 3u);
     CHECK_EQ(panel.arms, 0u);
+    /* An error's count does not cancel the screen's ask: the answer does. */
+    CHECK_EQ(panel.refused_ask, 77u);
+    CHECK_EQ((int)panel.refused_why, (int)SERVO_LINK_REFUSE_STOP);
     /* The surfaces are centered all the same. */
     CHECK_EQ(frames_to(LINK_PAGE_CHANNELS, 0u), 1u);
     CHECK(!servo_link_release_owed());

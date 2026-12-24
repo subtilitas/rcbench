@@ -955,8 +955,29 @@ TEST_CASE(the_time_wraps_at_2_pow_32_ms)
     CHECK_EQ(feed().reason, RXP_R_LINE);
 }
 
+/* An error ends an ON that waits, and not a pass-through read on. */
+TEST_CASE(an_error_ends_an_on_that_waits)
+{
+    fresh_link();
+    map_1_to_4_panel();
+    ask(1u);
+    rx_pass_link_error(&g_l);
+    CHECK(!feed().want_on);
+    run(200u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 0u);
+    ask(1u);
+    run(100u);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    rx_pass_link_error(&g_l);
+    run(200u);
+    CHECK(feed().want_on);
+    CHECK_EQ(reg(LINK_RP_ENABLE), 1u);
+    rx_pass_link_error(NULL);
+}
+
 int main(void)
 {
+    RUN(an_error_ends_an_on_that_waits);
     RUN(on_writes_the_map_in_four_frames_then_enable_and_the_iomcu_waits);
     RUN(a_frame_of_the_map_is_written_only_when_it_differs);
     RUN(the_map_goes_also_while_the_pass_through_is_off);
