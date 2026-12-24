@@ -454,6 +454,40 @@ TEST_CASE(only_a_tap_on_a_control_answers)
     CHECK(said_no());
 }
 
+/* Another contact's release answers nothing, a contact that only moves
+ * neither, and no event or feed at all leaves the question as it stands. */
+TEST_CASE(what_is_no_release_of_the_press_answers_nothing)
+{
+    first_start();
+    settle();
+    REQUIRE(asked());
+    guard_over();
+    const gfx_rect_t no = board_ask_part(BOARD_ASK_NO);
+    const int x = no.x + 20, y = UI_BAND_H + no.y + no.h / 2;
+    touch(x, y, TOUCH_EVENT_UP, 1);         /* a release without its press */
+    touch(x, y, TOUCH_EVENT_DOWN, 1);
+    touch(x, y, TOUCH_EVENT_MOVE, 1);
+    touch(x, y, TOUCH_EVENT_UP, 2);
+    board_ask_screen()->event(NULL);
+    board_ask_drive(NULL);
+    CHECK(asked());
+    CHECK_EQ(board_ask_said(), BOARD_ASK_SAID_NONE);
+    touch(x, y, TOUCH_EVENT_UP, 1);
+    CHECK(said_no());
+}
+
+/* What is no control has no place on the screen, so no point hits it. */
+TEST_CASE(what_is_no_control_has_no_place)
+{
+    static const int k_part[] = { (int)BOARD_ASK_PARTS,
+                                  (int)BOARD_ASK_PARTS + 1 };
+    for (int i = 0; i < 2; ++i) {
+        const gfx_rect_t r = board_ask_part((board_ask_part_t)k_part[i]);
+        CHECK_EQ(r.w, 0);
+        CHECK_EQ(r.h, 0);
+    }
+}
+
 /* STOP latched: neither opens nor answers, and the 2s hold that resets it
  * runs through whatever the bench does meanwhile. */
 TEST_CASE(a_latched_stop_and_its_hold_come_first)
@@ -936,6 +970,8 @@ int main(void)
     RUN(yes_opens_updates_and_stays_until_the_carriers_board_is_seen);
     RUN(x_and_the_home_tag_close_it_until_the_next_start);
     RUN(only_a_tap_on_a_control_answers);
+    RUN(what_is_no_release_of_the_press_answers_nothing);
+    RUN(what_is_no_control_has_no_place);
     RUN(a_latched_stop_and_its_hold_come_first);
     RUN(no_answer_counts_with_another_contact_down);
     RUN(a_tap_meant_for_the_menu_answers_nothing);
