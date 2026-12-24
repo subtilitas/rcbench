@@ -278,9 +278,7 @@ TEST_CASE(restore_is_offered_after_a_fail_with_the_values_before_the_run)
     CHECK_EQ(r, 2000u);
     /* Never below the travel the hard rules take. */
     CHECK(h.hs.value[0] >= h.hs.lo);
-    CHECK(h_says("Restore:        load the backup file on FILES of the Hitec "
-                 "programmer and write it with WRITE n VALUES"));
-    CHECK(!h_says("RESTORE on the programming page"));
+    CHECK(h_says("RESTORE on the programming page"));
 }
 
 TEST_CASE(a_bench_range_short_of_the_pulse_model_is_refused_before_a_drive)

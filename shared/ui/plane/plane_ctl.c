@@ -23,6 +23,9 @@ typedef struct {
     bool     owe_save;       /**< a save is owed                          */
     bool     owe_batch;      /**< a batch's read is owed                  */
     bool     owe_rows;       /**< a batch's save is owed                  */
+    bool     owe_look;       /**< a batch is to be looked at               */
+    bool     looking;        /**< the read under way is that               */
+    uint16_t look;           /**< its number                               */
     bool     fresh_rows;     /**< its number has to be free               */
     bool     force_rows;     /**< over the rows of another plane's file    */
     uint16_t batch;          /**< the batch a read is for                 */
@@ -75,12 +78,15 @@ static plane_t s_work;
 static char s_buf[PLANE_STORE_BUF];
 /** @brief The batch's rows. */
 static plane_batch_data_t s_rows;
+/** @brief The rows of a batch that is looked at. */
+static plane_batch_data_t s_look;
 
 void plane_ctl_init(void)
 {
     memset(&k, 0, sizeof(k));
     (void)plane_init(&s_plane, PLANE_GLIDER);
     memset(&s_rows, 0, sizeof(s_rows));
+    memset(&s_look, 0, sizeof(s_look));
 }
 
 char *plane_ctl_buffer(void) { return s_buf; }
@@ -131,6 +137,11 @@ static void without_card(void)
         k.owe_rows = false;
         answer(PLANE_REQ_BATCH_SAVE, PLANE_ST_NO_CARD, NULL);
     }
+    if (k.owe_look) {
+        k.owe_look = false;
+        ++k.rev;
+        plane_screen_looked(PLANE_ST_NO_CARD, NULL);
+    }
 }
 
 /** @brief A batch's request into @p req; whether there is one. */
@@ -165,6 +176,7 @@ static bool next(plane_req_t *req)
 {
     memset(req, 0, sizeof(*req));
     k.asked = k.held;
+    k.looking = false;
     /* The batch's rows before the plane: a cut between the two leaves the
      * rows ahead, and plane_batch_catch_up() brings the plane after. */
     if (next_batch(req)) {
@@ -183,6 +195,14 @@ static bool next(plane_req_t *req)
         req->crc = k.crc;
         (void)snprintf(req->name, sizeof(req->name), "%s", k.name);
         k.going = k.edits;
+        return true;
+    }
+    if (k.owe_look) {
+        k.owe_look = false;
+        k.looking = true;
+        req->op = (uint8_t)PLANE_REQ_BATCH_READ;
+        req->batch = k.look;
+        (void)snprintf(req->name, sizeof(req->name), "%s", k.name);
         return true;
     }
     if (k.owe_open) {
@@ -293,6 +313,22 @@ static void take_batch(const plane_done_t *d)
     answer(PLANE_REQ_BATCH_READ, PLANE_ST_OK, &r);
 }
 
+/** @brief The file of a batch that is looked at: its rows, whatever became of
+ *         the plane, or none and why.  @param d The store's answer. */
+static void take_look(const plane_done_t *d)
+{
+    plane_file_res_t r;
+    memset(&r, 0, sizeof(r));
+    ++k.rev;
+    if (d->result != (uint8_t)PLANE_ST_OK) {
+        memset(&s_look, 0, sizeof(s_look));
+        plane_screen_looked((plane_st_t)d->result, NULL);
+        return;
+    }
+    r = plane_batch_parse(s_buf, d->len, NULL, &s_look);
+    plane_screen_looked(PLANE_ST_OK, &r);
+}
+
 /** @brief Ask for a page of the list: from @p from on, that name too with
  *         @p incl, towards the top with @p back.  @p side says whether planes
  *         are on the side it starts from.  The rows of before are gone. */
@@ -395,7 +431,7 @@ void plane_ctl_done(const plane_done_t *d)
         break;
     case PLANE_REQ_BATCH_READ:
         if (k.asked == k.held) {
-            take_batch(d);
+            (k.looking ? take_look : take_batch)(d);
         }
         break;
     case PLANE_REQ_BATCH_SAVE:
@@ -501,6 +537,7 @@ static void other_plane(void)
     k.saving = false;
     k.owe_batch = false;
     k.owe_rows = false;
+    k.owe_look = false;
     ++k.rev;
 }
 
@@ -551,6 +588,14 @@ void plane_ctl_ask_batch(unsigned number)
 {
     k.batch = (uint16_t)number;
     k.owe_batch = true;
+}
+
+const plane_batch_data_t *plane_ctl_look(void) { return &s_look; }
+
+void plane_ctl_ask_look(unsigned number)
+{
+    k.look = (uint16_t)number;
+    k.owe_look = true;
 }
 
 void plane_ctl_save_batch(bool fresh, bool force)

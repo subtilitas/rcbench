@@ -156,18 +156,6 @@ void rsn9_glue_k_of(const prog_port_t *pp, uint8_t ports,
                     const outbind_roles_t *roles, int *k_of);
 
 /**
- * @brief The programming ports a session holds: KST's, Hitec's and YGE's
- *        quiet masks, and every port while ESC wire holds its line.
- *
- * @param kst   kst_port_quiet_mask().
- * @param hitec hitec_port_quiet_mask().
- * @param yge   yge_port_quiet_mask().
- * @param esc   esc_port_supply_hold().
- * @return      Bit q for programming port q.
- */
-uint8_t rsn9_glue_open(uint8_t kst, uint8_t hitec, uint8_t yge, bool esc);
-
-/**
  * @brief main.c's port_safe and port_stop for the session pages on board
  *        4: in F8 of the start the holding session's ON began
  *        (rsn9_glue_session_pause()) the heartbeat is taken as live and
@@ -184,21 +172,6 @@ uint8_t rsn9_glue_open(uint8_t kst, uint8_t hitec, uint8_t yge, bool esc);
  */
 void rsn9_glue_port_gate(const rsn9_glue_t *g, bool supply_ok, bool failsafe,
                          bool gate_off, bool disarm, bool *safe, bool *stop);
-
-/**
- * @brief A session's hold and write from every page: a KST or Hitec
- *        session's, an ESC wire session's, a YGE session's.
- *
- * @param in        Takes held and writing.
- * @param prog_hold KST or Hitec holds the supply.
- * @param esc_hold  ESC wire holds it.
- * @param yge_hold  YGE holds it.
- * @param prog_wr   KST or Hitec writes.
- * @param esc_wr    ESC wire writes.
- * @param yge_wr    YGE writes (yge_port_writing()).
- */
-void rsn9_glue_hold(rsn9_glue_in_t *in, bool prog_hold, bool esc_hold,
-                    bool yge_hold, bool prog_wr, bool esc_wr, bool yge_wr);
 
 /**
  * @brief The throttle outputs the rules judge: rsn9_prog_throttle().

@@ -66,6 +66,15 @@ static unsigned subs(const rig_t *g, uint8_t slot, unsigned from)
     return n;
 }
 
+/** @brief A run on @p mask whose 0 the node took and that asks @p thr. */
+static void past_zero(srv_thr_t *t, uint16_t mask, uint16_t thr)
+{
+    srv_thr_set(t, true, mask, 0u);
+    t->zero_ok = true;
+    srv_thr_set(t, true, mask, 0u);
+    srv_thr_set(t, true, mask, thr);
+}
+
 /** @brief One RCNODE_T_SRV_PAGE of slot 0 from the node. */
 static void page(rig_t *g, uint8_t status, uint8_t why, uint16_t age,
                  uint16_t rpm)
@@ -99,7 +108,7 @@ TEST_CASE(a_throttle_goes_at_once_then_every_50ms_and_never_without_a_run)
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_THR, 0u), 0u);
     clear_writes(&g);
     const uint32_t t0 = g.now;
-    srv_thr_set(&s_thr, true, S3, 5000u);
+    past_zero(&s_thr, S3, 5000u);
     run(&g, 1u);
     unsigned i = first_of(&g, RCNODE_OP_SRV_THR, 0u);
     CHECK(i < g.nw);
@@ -121,7 +130,7 @@ TEST_CASE(a_throttle_goes_at_once_then_every_50ms_and_never_without_a_run)
     CHECK_EQ(n, 20u);
     CHECK(writes_of(&g, RCNODE_OP_SRV_KAT, 0u) >= 19u);
     /* Over the limit reads the limit. */
-    srv_thr_set(&s_thr, true, S3, 10001u);
+    past_zero(&s_thr, S3, 10001u);
     CHECK_EQ(s_thr.thr, RCNODE_THR_MAX);
     /* No outputs, no run. */
     srv_thr_set(&s_thr, true, 0u, 5000u);
@@ -132,7 +141,7 @@ TEST_CASE(seq_counts_one_a_write_and_wraps_255_to_0)
 {
     static rig_t g;
     up(&g);
-    srv_thr_set(&s_thr, true, S3, 3000u);
+    past_zero(&s_thr, S3, 3000u);
     unsigned seen = 0u;
     bool wrapped = false;
     int prev = -1;
@@ -162,7 +171,7 @@ TEST_CASE(a_stop_sends_stop_then_a_throttle_of_0_at_once)
 {
     static rig_t g;
     up(&g);
-    srv_thr_set(&s_thr, true, S3, 8000u);
+    past_zero(&s_thr, S3, 8000u);
     run(&g, 220u);
     clear_writes(&g);
     const uint32_t t0 = g.now;
@@ -191,7 +200,7 @@ TEST_CASE(the_run_s_end_sends_one_0_at_once_and_a_timed_out_0_goes_again)
 {
     static rig_t g;
     up(&g);
-    srv_thr_set(&s_thr, true, S3, 4000u);
+    past_zero(&s_thr, S3, 4000u);
     run(&g, 210u);
     clear_writes(&g);
     const uint32_t t0 = g.now;
@@ -205,7 +214,7 @@ TEST_CASE(the_run_s_end_sends_one_0_at_once_and_a_timed_out_0_goes_again)
     run(&g, 500u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_THR, 0u), 1u);
     /* Again, with the zero's write timing out: it goes once more. */
-    srv_thr_set(&s_thr, true, S3, 4000u);
+    past_zero(&s_thr, S3, 4000u);
     run(&g, 210u);
     clear_writes(&g);
     g.wr_delay = 0u;
@@ -409,7 +418,7 @@ TEST_CASE(a_new_link_owes_the_subscription_again_and_forgets_its_page)
     static rig_t g;
     up(&g);
     srv_thr_want(&s_thr, true);
-    srv_thr_set(&s_thr, true, S3, 2000u);
+    past_zero(&s_thr, S3, 2000u);
     run(&g, 100u);
     page(&g, RCNODE_SUB_DATA, 0u, 0u, 900u);
     CHECK(srv_thr_bench(&s_thr, g.now, NULL, NULL));
@@ -437,7 +446,7 @@ TEST_CASE(a_due_subscription_gets_a_turn_while_the_throttle_streams)
 {
     static rig_t g;
     up(&g);
-    srv_thr_set(&s_thr, true, S3, 5000u);
+    past_zero(&s_thr, S3, 5000u);
     run(&g, 100u);
     clear_writes(&g);
     g.wr_delay = 50u;
@@ -465,7 +474,7 @@ TEST_CASE(a_due_subscription_gets_a_turn_while_the_throttle_streams)
      * the SUB the THROTTLE; a zero owed before either. */
     srv_thr_t t;
     srv_thr_init(&t);
-    srv_thr_set(&t, true, S3, 5000u);
+    past_zero(&t, S3, 5000u);
     rcnode_ctl_t w;
     CHECK(srv_thr_build(&t, 1000u, &w));
     CHECK_EQ(w.op, RCNODE_OP_SRV_THR);
@@ -543,7 +552,7 @@ TEST_CASE(one_write_at_most_between_two_throttles_at_every_write_time)
         for (uint32_t at = 0u; at < wr; ++at) {
             static rig_t g;
             up(&g);
-            srv_thr_set(&s_thr, true, S3, 5000u);
+            past_zero(&s_thr, S3, 5000u);
             g.wr_delay = wr;
             run(&g, 300u + at);
             const unsigned from = g.nw;
@@ -576,7 +585,7 @@ TEST_CASE(one_write_at_most_between_two_throttles_at_every_write_time)
     srv_thr_init(&t);
     CHECK(!srv_thr_first(NULL, 0u));
     srv_thr_other(NULL);
-    srv_thr_set(&t, true, S3, 5000u);
+    past_zero(&t, S3, 5000u);
     rcnode_ctl_t w;
     CHECK(srv_thr_build(&t, 1000u, &w));
     srv_thr_sent(&t, &w, 1000u);
@@ -653,7 +662,8 @@ TEST_CASE(a_radio_gap_stops_the_motor_at_150ms_and_the_node_at_300ms)
     clear_writes(&g);
     const uint32_t a = node_armed(&p, g.now);
     g.now = a;
-    srv_thr_set(&s_thr, true, S3, 6000u);
+    node_srv_pol_throttle(&p, a, 0u);   /* the run's 0 */
+    past_zero(&s_thr, S3, 6000u);
     run(&g, 500u);
     uint32_t last_thr = 0u;
     uint32_t last_ka = 0u;
@@ -712,7 +722,7 @@ TEST_CASE(an_unbonded_link_carries_no_throttle_and_the_bond_lets_it_go)
     srv_node_thr(&g.c, &s_thr);
     run(&g, 300u);
     srv_thr_want(&s_thr, true);
-    srv_thr_set(&s_thr, true, S3, 5000u);
+    past_zero(&s_thr, S3, 5000u);
     clear_writes(&g);
     run(&g, 500u);
     CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_THR, 0u), 0u);
@@ -728,7 +738,9 @@ TEST_CASE(an_unbonded_link_carries_no_throttle_and_the_bond_lets_it_go)
     CHECK(i < g.nw);
     CHECK(g.w_ms[i] - t0 <= 1u);
     CHECK_EQ(g.w[i].thr_seq, 0u);
-    CHECK_EQ(g.w[i].thr, 5000u);
+    /* Nothing was delivered before: 0 first, and 5000 waits for a 0. */
+    CHECK_EQ(g.w[i].thr, 0u);
+    CHECK(srv_thr_waits(&s_thr));
     run(&g, 100u);
     CHECK_EQ(subs(&g, SRV_THR_SLOT, 0u), 1u);
     CHECK_EQ(subs(&g, SRV_THR_SENSE_SLOT, 0u), 1u);
@@ -769,7 +781,8 @@ TEST_CASE(the_bond_s_end_mid_run_stops_the_motor_within_150ms)
     clear_writes(&g);
     const uint32_t a = node_armed(&p, g.now);
     g.now = a;
-    srv_thr_set(&s_thr, true, S3, 6000u);
+    node_srv_pol_throttle(&p, a, 0u);   /* the run's 0 */
+    past_zero(&s_thr, S3, 6000u);
     run(&g, 500u);
     const uint32_t lost = g.now;
     g.unbonded = true;
@@ -822,6 +835,205 @@ TEST_CASE(the_bond_s_end_mid_run_stops_the_motor_within_150ms)
     CHECK_EQ(o.arm, 0u);
 }
 
+/** @brief The THROTTLE values written from @p from on: the highest. */
+static uint16_t highest(const rig_t *g, unsigned from)
+{
+    uint16_t v = 0u;
+    for (unsigned k = from; k < g->nw; ++k) {
+        if (g->w[k].op == RCNODE_OP_SRV_THR && g->w[k].thr > v) {
+            v = g->w[k].thr;
+        }
+    }
+    return v;
+}
+
+/*
+ * The slider stands at 6000 before the first THROTTLE of the run reached
+ * the node: 0 goes, and 6000 counts only after the run asked 0 once.
+ */
+TEST_CASE(a_run_starts_at_0_and_the_slider_counts_after_it_was_at_0)
+{
+    static rig_t g;
+    up(&g);
+    clear_writes(&g);
+    srv_thr_set(&s_thr, true, S3, 6000u);
+    run(&g, 500u);
+    CHECK(writes_of(&g, RCNODE_OP_SRV_THR, 0u) >= 9u);
+    CHECK_EQ(highest(&g, 0u), 0u);
+    CHECK(srv_thr_waits(&s_thr));
+    srv_thr_set(&s_thr, true, S3, 0u);
+    CHECK(!srv_thr_waits(&s_thr));
+    run(&g, 60u);
+    srv_thr_set(&s_thr, true, S3, 6000u);
+    run(&g, 60u);
+    CHECK_EQ(highest(&g, 0u), 6000u);
+    /* The next run starts at 0 again. */
+    srv_thr_set(&s_thr, false, 0u, 0u);
+    run(&g, 60u);
+    clear_writes(&g);
+    srv_thr_set(&s_thr, true, S3, 6000u);
+    run(&g, 300u);
+    CHECK_EQ(highest(&g, 0u), 0u);
+}
+
+/* ESC STICK's entry position is a wanted first value: after the node took
+ * the 0, once a run. */
+TEST_CASE(esc_stick_s_entry_value_counts_after_the_node_took_the_0)
+{
+    static rig_t g;
+    up(&g);
+    clear_writes(&g);
+    srv_thr_entry(&s_thr, true);
+    srv_thr_set(&s_thr, true, S3, 10000u);
+    CHECK(!srv_thr_waits(&s_thr));
+    run(&g, 120u);
+    const unsigned i = first_of(&g, RCNODE_OP_SRV_THR, 0u);
+    CHECK(i < g.nw);
+    CHECK_EQ(g.w[i].thr, 0u);
+    CHECK_EQ(highest(&g, 0u), 10000u);
+    /* Not a second time in the run. */
+    srv_thr_link(&s_thr, true);
+    clear_writes(&g);
+    run(&g, 300u);
+    CHECK_EQ(highest(&g, 0u), 0u);
+    CHECK(srv_thr_waits(&s_thr));
+    srv_thr_entry(NULL, true);
+    CHECK(!srv_thr_waits(NULL));
+}
+
+/* No THROTTLE reached the node for 150ms: it holds 0, and so does the
+ * writer until the run asks 0; at 149ms the value goes on. */
+TEST_CASE(a_gap_of_150ms_without_a_throttle_starts_at_0_again)
+{
+    for (uint32_t gap = 149u; gap <= 150u; ++gap) {
+        srv_thr_t t;
+        rcnode_ctl_t w;
+        uint32_t now = 0xFFFFFFC0u;
+        srv_thr_init(&t);
+        srv_thr_set(&t, true, S3, 0u);
+        CHECK(srv_thr_build(&t, now, &w));
+        srv_thr_sent(&t, &w, now);
+        srv_thr_written(&t, true, 0u, now);
+        srv_thr_set(&t, true, S3, 5000u);
+        now += gap;
+        CHECK(srv_thr_build(&t, now, &w));
+        CHECK_EQ(w.thr, gap < 150u ? 5000u : 0u);
+        srv_thr_sent(&t, &w, now);
+        srv_thr_written(&t, true, 0u, now);
+        now += SRV_THR_MS;
+        CHECK(srv_thr_build(&t, now, &w));
+        CHECK_EQ(w.thr, gap < 150u ? 5000u : 0u);
+        CHECK_EQ(srv_thr_waits(&t), gap >= 150u);
+    }
+}
+
+TEST_CASE(a_refused_throttle_of_a_run_is_counted_once)
+{
+    srv_thr_t t;
+    srv_thr_init(&t);
+    srv_thr_op(&t, 4u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
+    CHECK_EQ(t.refusals, 0u);              /* from before the first look */
+    srv_thr_op(&t, 5u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
+    CHECK_EQ(t.refusals, 0u);              /* no run */
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_op(&t, 5u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
+    CHECK_EQ(t.refusals, 0u);              /* the same one */
+    srv_thr_op(&t, 6u, RCNODE_OP_SRV_THR, RCNODE_SOR_TAKEN, 0u);
+    srv_thr_op(&t, 7u, RCNODE_OP_SRV_SETMV, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
+    CHECK_EQ(t.refusals, 0u);
+    srv_thr_op(&t, 8u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
+    CHECK_EQ(t.refusals, 1u);
+    /* An age-out is the pair's error, not a refusal of its own. */
+    srv_thr_op(&t, 9u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_THR_AGED);
+    CHECK_EQ(t.refusals, 1u);
+    srv_thr_op(NULL, 0u, 0u, 0u, 0u);
+}
+
+/** @brief Hand over the THROTTLE due at @p now, ended @p ok; its value. */
+static uint16_t went(srv_thr_t *t, uint32_t now, bool ok)
+{
+    rcnode_ctl_t w;
+    CHECK(srv_thr_build(t, now, &w));
+    CHECK_EQ(w.op, RCNODE_OP_SRV_THR);
+    srv_thr_sent(t, &w, now);
+    srv_thr_written(t, ok, ok ? 0u : 0xFFFFu, now);
+    return w.thr;
+}
+
+/* A 0 whose write failed is none the node took: with a node that takes any
+ * first value the panel alone holds this. */
+TEST_CASE(a_0_that_did_not_arrive_opens_nothing)
+{
+    srv_thr_t t;
+    srv_thr_init(&t);
+    srv_thr_set(&t, true, S3, 0u);
+    CHECK_EQ(went(&t, 0u, false), 0u);
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_set(&t, true, S3, 7000u);
+    CHECK(srv_thr_waits(&t));
+    CHECK_EQ(went(&t, 50u, true), 0u);
+    CHECK_EQ(went(&t, 100u, true), 0u);     /* 0 not asked since */
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_set(&t, true, S3, 7000u);
+    CHECK_EQ(went(&t, 150u, true), 7000u);
+}
+
+/* After a gap the node takes a new 0 before a value counts, though the
+ * run took one before the gap. */
+TEST_CASE(after_a_gap_the_node_takes_a_new_0_first)
+{
+    srv_thr_t t;
+    rcnode_ctl_t w;
+    srv_thr_init(&t);
+    srv_thr_set(&t, true, S3, 0u);
+    CHECK_EQ(went(&t, 0u, true), 0u);
+    srv_thr_set(&t, true, S3, 7000u);
+    CHECK_EQ(went(&t, 50u, true), 7000u);
+    CHECK(srv_thr_build(&t, 200u, &w));
+    CHECK_EQ(w.thr, 0u);
+    srv_thr_sent(&t, &w, 200u);
+    /* On its way still: 0 asked and 7000 again. */
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_set(&t, true, S3, 7000u);
+    CHECK(srv_thr_waits(&t));
+    srv_thr_written(&t, false, 0xFFFFu, 210u);
+    CHECK_EQ(went(&t, 250u, true), 0u);
+}
+
+/* Other outputs are another run: its value starts at 0. */
+TEST_CASE(a_run_on_other_outputs_starts_at_0)
+{
+    srv_thr_t t;
+    srv_thr_init(&t);
+    past_zero(&t, S3, 7000u);
+    CHECK_EQ(went(&t, 0u, true), 7000u);
+    srv_thr_set(&t, true, S3 | 0x0010u, 7000u);
+    CHECK_EQ(went(&t, 50u, true), 0u);
+    CHECK(srv_thr_waits(&t));
+}
+
+/* A new link's first op_seq is no refusal of the run. */
+TEST_CASE(a_new_link_s_first_op_seq_counts_nothing)
+{
+    srv_thr_t t;
+    srv_thr_init(&t);
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_op(&t, 3u, 0u, 0u, 0u);
+    srv_thr_link(&t, true);
+    srv_thr_op(&t, 200u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_ARMED);
+    CHECK_EQ(t.refusals, 0u);
+    srv_thr_op(&t, 201u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_ARMED);
+    CHECK_EQ(t.refusals, 1u);
+}
+
 /*
  * The writer's figures pinned: a case written in the names alone moves
  * along with a changed figure.
@@ -842,7 +1054,7 @@ TEST_CASE(nothing_passes_a_safe_or_stop_that_waits_for_its_retry)
         for (uint32_t ms = 0; ms <= 40u; ms += 40u) {
             static rig_t g;
             up(&g);
-            srv_thr_set(&s_thr, true, S3, 5000u);
+            past_zero(&s_thr, S3, 5000u);
             srv_node_run_scope(&g.c, true);
             run(&g, 300u);
             g.safe_st = 0x10Eu;
@@ -857,7 +1069,7 @@ TEST_CASE(nothing_passes_a_safe_or_stop_that_waits_for_its_retry)
             }
             clear_writes(&g);
             for (unsigned i = 0; i < 400u; ++i) {
-                srv_thr_set(&s_thr, true, S3, 5000u);
+                past_zero(&s_thr, S3, 5000u);
                 run(&g, 1u);
             }
             CHECK(g.safe_tries + g.stop_tries >= 3u);
@@ -896,5 +1108,13 @@ int main(void)
     RUN(an_unbonded_link_carries_no_throttle_and_the_bond_lets_it_go);
     RUN(the_bond_s_end_mid_run_stops_the_motor_within_150ms);
     RUN(nothing_passes_a_safe_or_stop_that_waits_for_its_retry);
+    RUN(a_run_starts_at_0_and_the_slider_counts_after_it_was_at_0);
+    RUN(esc_stick_s_entry_value_counts_after_the_node_took_the_0);
+    RUN(a_gap_of_150ms_without_a_throttle_starts_at_0_again);
+    RUN(a_refused_throttle_of_a_run_is_counted_once);
+    RUN(a_0_that_did_not_arrive_opens_nothing);
+    RUN(after_a_gap_the_node_takes_a_new_0_first);
+    RUN(a_run_on_other_outputs_starts_at_0);
+    RUN(a_new_link_s_first_op_seq_counts_nothing);
     return test_summary("srv_thr");
 }

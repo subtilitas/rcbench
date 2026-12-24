@@ -13,6 +13,7 @@
 
 #include "plane_art.h"
 #include "plane_batch_int.h"
+#include "plane_sum_int.h"
 #include "ui_cats.h"
 #include "ui_theme.h"
 #include "ui_wrap.h"
@@ -386,6 +387,7 @@ void pl_draw_page(gfx_canvas_t *c)
     case PLANE_PAGE_ANGLES: draw_angles(c);   break;
     case PLANE_PAGE_RUNS:   pb_draw_runs(c);  break;
     case PLANE_PAGE_BATCH:  pb_draw_batch(c); break;
+    case PLANE_PAGE_SUMMARY: ps_draw(c);      break;
     case PLANE_PAGE_LIST:
     default:                draw_list(c);     break;
     }

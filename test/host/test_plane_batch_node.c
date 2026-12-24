@@ -112,6 +112,9 @@ TEST_CASE(a_test_makes_its_slot_and_takes_it_back)
                        (int)pb.res.code, pb.res.why);
             }
             CHECK_EQ(pb.res.off, SERVO_RUN_OFF_READ);
+            /* The port's own current: no rest of the bench beside it. */
+            CHECK(pb_row_now()->own && !pb_row_now()->idle);
+            CHECK(pb_row_now()->peak_ma > 0u);
             bn_all_off("after a test");
             bn_on();
         }

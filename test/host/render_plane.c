@@ -277,8 +277,18 @@ void render_plane_pose(const char *view)
     ui_router_goto(SCREEN_SERVO);
     ui_router_goto(SCREEN_PLANE);
     rplane_frames(8);
+    if (strncmp(what, "sum-", 4) == 0) {
+        rplane_pose_sum(what + 4);
+        plane_screen_invalidate();
+        return;
+    }
     if (strncmp(what, "batch-", 6) == 0) {
         rplane_pose_batch(what + 6, name);
+        const size_t n = strlen(what);
+        if (strcmp(what + n - 4u, "-end") == 0
+            || strcmp(what, "batch-end-open") == 0) {
+            rplane_tap(PLANE_C_VIEW, 1);        /* the END opens on SUMMARY */
+        }
         plane_screen_invalidate();
         return;
     }

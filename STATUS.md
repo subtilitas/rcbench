@@ -826,7 +826,9 @@ run through the router while up to 3 other fingers rest and after a release that
 `test_plane_batch_axis` turns the angle node, the hinge and the plane any way round
 (`hinge_sim.h`): with the noise of the node a
 run reads the surface's true throw to 2% for a node up to 26° off a hinge of up to 55°, or
-ends before a write, and a run that failed after one names the values left. `test_plane_batch_hitec` runs a classic Hitec servo with the WIDE pulses. A batch on the
+ends before a write, and a run that failed after one names the values left. `test_plane_batch_hitec` runs a classic Hitec servo with the WIDE pulses. `test_plane_sum` holds
+the summary's figures, differences and reasons against batches of every kind, and
+`test_plane_batch_sum` and `test_plane_sum_page` its pages after simulated runs, word for word. A batch on the
 bench hardware is not measured.
 
 A plane on an RSN9 runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
@@ -2202,7 +2204,7 @@ and drives. POWER's `PORT_SET` and `PORT_CLR` (4.45) are held to their
 rules on board 3 by `test_prog_rail_bits` (each rule of a new bit, all or
 nothing, the claimed bit, a clear during a session's write, `RAIL` 0) and
 on board 4 by `test_rsn9_portbits` (a port without a switch, a throttle,
-the heartbeat, a BEC, the claimed bit, the write hold, `RAIL` 0). `test_rsn9_prog` holds the rules on the controller
+the heartbeat, a BEC, the claimed bit, the write hold, `RAIL` 0). `test_rsn9_prog`, `test_rsn9_prog_off` holds the rules on the controller
 and the board model, `test_rsn9_prog_esc` and `test_rsn9_prog_yge` run an
 ESC wire and a YGE session on them. Not measured on hardware: the time
 from a session's ON to its output on (616ms for a first start on the
@@ -2786,7 +2788,7 @@ no test can fail on them: in `heartbeat_mon_window()`, `>` to `>=` and `HEARTBEA
 to `HEARTBEAT_MAX_GAP_MS - 1` on line 70 set a window of exactly 150ms to the 150ms it
 already is, and `>` to `>=` on line 73 stores the window already stored. A defined test case that is never called fails the build
 (`-Werror=unused-function`). `tools/check_docs.py` holds this list to
-`test/host/CMakeLists.txt`. Of the 34 `test_kst_*` binaries, 33 run against the servo and
+`test/host/CMakeLists.txt`. Of the 35 `test_kst_*` binaries, 33 run against the servo and
 line model in `test/host/kst_sim.h`; no servo is connected. 5 run the core of
 `protocols/kst/`; `test_kst_file` is the one for the configuration file and reads 40000
 random texts from 1 fixed seed. `test_servo_store` runs the card layer for those files,
@@ -3253,7 +3255,7 @@ known (none listed). `image_slot.py` holds the panel image to the smaller of its
 slots.
 
 `stack_check.py --iomcu` holds each IOmcu core's deepest chain, one interrupt and 256 bytes
-to the core's stack: core 0 reaches 1568 of 4096 with 528 for an interrupt. `stack_check.py`
+to the core's stack: core 0 reaches 1748 of 4096 with 528 for an interrupt. `stack_check.py`
 holds each panel task's deepest chain on the ESP32-P4, decoded from its RISC-V code, and
 1024 bytes to the task's stack; the main task reaches 5424 of 8192. `frame_cost.py --check` holds 40
 modes to ceilings of L2 fills under the P4's caches; the bench frame has no ceiling while
@@ -3515,8 +3517,8 @@ stop, a pulled cable, the input lowered under a live set point in 0.5V steps.
 
 ### IOmcu core 0's stack
 
-`stack_check.py --iomcu` measures 1568 bytes for the deepest chain and 528 for one interrupt
-on the 4096-byte stack, 1744 bytes above the 256-byte margin. The figures are those of the
+`stack_check.py --iomcu` measures 1748 bytes for the deepest chain and 528 for one interrupt
+on the 4096-byte stack, 1564 bytes above the 256-byte margin. The figures are those of the
 image CI builds with arm-none-eabi-gcc 14.2.1, and `stack_check.py --iomcu --check-doc`
 holds them. The depth is a lower bound: 338 calls through a register are not followed. The
 stack has no guard (`PICO_USE_STACK_GUARDS` is off). Not measured on hardware. An image

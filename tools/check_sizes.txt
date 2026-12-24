@@ -93,7 +93,6 @@ test/host/test_outputs.c | none | F14: every section calls the outputs_* interfa
 test/host/test_sense_page.c | none | F14: one source, sense_page.c
 test/host/test_bind_link.c | none | F14: the panel sections use 30 symbols of the IOmcu fixture
 test/host/test_outbind.c | none | row 18 moves the board suite out with out_board.c; 1,457 lines stay
-test/host/test_plane_batch_pages.c | none | the pages of one screen, PLANE's batch
 
 # Tests the plan's rows cut that stay over 1,000 code lines.
 test/host/test_servo_test_panel.c | none | row 9: the servo test panel's cases

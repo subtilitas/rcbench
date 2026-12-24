@@ -25,6 +25,9 @@
 
 #include "hitec_card.h"
 #include "hitec_move.h"
+#include "hitec_panel_run.h"
+#include "servo_limrun.h"
+#include "servo_orig_keep.h"
 #include "servo_screen.h"
 #include "settings.h"
 #include "supply_screen.h"
@@ -287,6 +290,40 @@ static void hwrite_press(int ticks, unsigned run, bool up)
         ui_router_event(&e);
         hflash_out();
     }
+}
+
+/** @brief Two records of a servo like the one read: its own run's, with a
+ *         file, and one of another day without. */
+static void hrecords(void)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    static const int8_t k_side[2] = { -1, -1 };
+    hitec_run_servo_t h;
+    servo_orig_list_t l;
+    memset(&l, 0, sizeof(l));
+    if (!hitec_panel_run_servo(&h)) {
+        fprintf(stderr, "render_hitec: no servo read\n");
+    }
+    for (unsigned k = 0u; k < 2u; ++k) {
+        servo_orig_read_t r;
+        memset(&r, 0, sizeof(r));
+        r.who.family = (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
+        r.who.cw = h.cw;
+        r.who.mid = h.mid;
+        snprintf(r.who.model, sizeof(r.who.model), "%s", "D485HW");
+        r.now[0] = (uint16_t)(h.value[0] + (k == 0u ? 300u : 700u));
+        r.now[1] = (uint16_t)(h.value[1] + (k == 0u ? 260u : 610u));
+        const uint16_t want[SERVO_ORIG_FIELDS] = {
+            (uint16_t)(h.value[0] + (k == 0u ? 90u : 0u)), h.value[1], 0u, 0u,
+        };
+        servo_orig_write(&l, &r, want, k == 0u ? 1796990000u : 1797120000u);
+        servo_orig_file(&l, k == 0u ? "" : "HITEC001");
+        servo_orig_landed(&l, want);
+        servo_orig_end(&l, false, true, k_side);
+    }
+    (void)servo_orig_put(&l, mem[0]);
+    servo_orig_keep_start(mem, NULL, 0u);
+    servo_screen_service();
 }
 
 /** @brief WRITE n VALUES held 2.1s, the bench running, and its flash. */
@@ -647,6 +684,19 @@ static bool files_view(const char *v)
         if (strcmp(v, "-restore-page") == 0
             || strcmp(v, "-restore-unit") == 0) {
             hpick(TR(KP_FROM_SESSION));
+        }
+        return true;
+    }
+    if (strcmp(v, "-records") == 0 || strcmp(v, "-record") == 0) {
+        /* A D485HW a run left narrower, without a label: RESTORE's list,
+         * and the page of the record picked. */
+        hrecords();
+        htap(hitec_panel_value_rect(HITEC_PANEL_SERVO, 3, 0));
+        char t[64];
+        snprintf(t, sizeof(t), TR(SOR_LIST), servo_orig_keep_count(false));
+        hpick(t);
+        if (strcmp(v, "-record") == 0) {
+            htap(hitec_panel_choice_rect(0));
         }
         return true;
     }

@@ -286,6 +286,7 @@ foreach(suite
     band_rxpwm
     battery
     bench
+    bench_loss
     bind_link
     bleota
     bleota_dev
@@ -530,6 +531,7 @@ foreach(suite
     iomcu_pins_rbmod
     iomcu_pins_rsn
     iomcu_pins_rsn9
+    iomcu_ports
     iomcu_screen
     keypad
     keypad_rows_kst
@@ -556,6 +558,7 @@ foreach(suite
     kst_panel_limrun_again
     kst_panel_nocard
     kst_panel_notes
+    kst_panel_orig
     kst_panel_ports
     kst_panel_screen
     kst_panel_texts
@@ -820,6 +823,7 @@ foreach(suite
     rsn9_power
     rsn9_prog
     rsn9_prog_esc
+    rsn9_prog_off
     rsn9_prog_yge
     rsn9_rail
     rsn9_rail_test
@@ -956,6 +960,8 @@ foreach(suite
     servo_meter
     servo_move
     servo_name
+    servo_orig
+    servo_orig_rand
     servo_page
     servo_port_button
     servo_power_view
@@ -1054,11 +1060,16 @@ foreach(suite
     sumd
     supply
     supply_boot
+    supply_cycle_esc
+    supply_cycle_hitec
+    supply_cycle_kst
+    supply_cycle_yge
     supply_hold
     supply_keep
     supply_layout
     supply_link
     supply_link_again
+    supply_own
     supply_page
     supply_pdmini
     supply_refused
@@ -1143,6 +1154,7 @@ foreach(suite
     wifi_kept
     wifi_layout
     wifi_screen
+    wire_set
     wireless_bal
     wireless_imu
     wireless_pane
@@ -1179,10 +1191,14 @@ rcbench_suite(plane_file)
 # A plane's batch: its steps, its file and the file's place on the card.
 rcbench_suite(plane_batch)
 rcbench_suite(plane_batch_file)
+# What a batch says of the plane, left against right.
+rcbench_suite(plane_sum)
 # Whole batches on a simulated plane, by the PLANE screen's controls.
 rcbench_suite(plane_batch_run)
 rcbench_suite(plane_batch_ways)
 rcbench_suite(plane_batch_axis)
+rcbench_suite(plane_batch_sum)
+rcbench_suite(plane_sum_page)
 target_sources(test_plane_batch_axis PRIVATE servo_run_probe.c)
 rcbench_suite(servo_run_row)
 rcbench_suite(servo_node_line)
@@ -1191,7 +1207,7 @@ rcbench_suite(plane_batch_guard)
 rcbench_suite(plane_stop_fingers)
 rcbench_suite(plane_batch_fault_rauto)
 rcbench_suite(plane_batch_fault_limit)
-foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_ways plane_batch_axis plane_batch_fault_rauto
+foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
           plane_batch_fault_limit)
     target_include_directories(test_${t} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
@@ -1201,6 +1217,7 @@ rcbench_suite(plane_store)
 rcbench_suite(plane_art)
 rcbench_suite(plane_parts)
 rcbench_suite(plane_batch_pages)
+rcbench_suite(plane_batch_runs)
 rcbench_suite(plane_batch_edges)
 rcbench_suite(plane_screen)
 rcbench_suite(plane_card)
@@ -1505,7 +1522,7 @@ target_include_directories(render_sbk_views PRIVATE
 target_compile_options(render_sbk_views PRIVATE ${STRICT})
 # PLANE's views (render_plane.c), compiled here for the same reason.
 add_library(render_plane_views OBJECT render_plane.c
-            render_plane_batch.c)
+            render_plane_batch.c render_plane_sum.c)
 target_link_libraries(render_plane_views PRIVATE ${UNDER_TEST} rcbench_mstime)
 target_include_directories(render_plane_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}")

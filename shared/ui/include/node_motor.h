@@ -26,6 +26,23 @@
  *   is 0 at 150ms after the last one and the node SAFE at 300ms.
  * - The motors of one run are on one board: throttle outputs on the bench's
  *   IOmcu and on the node at once refuse ARM (NMOT_TWO_BOARDS).
+ * - An ARM carries the place of the motors the screen showed when it was
+ *   pressed: the target and the node's outputs.  Taken with another place in
+ *   force, the node's snapshot gone stale among it, it is refused
+ *   (nmot_route()) and never goes to the other board.
+ * - From the ARM taken until the pair holds it no more the run keeps its
+ *   target and the node's outputs (nmot_run_t): neither a snapshot gone
+ *   stale nor another binding read turns it into a run without a node.
+ *   The bond is watched from the ARM on.  The node's outputs are watched
+ *   from the ARM until its first BENCH page of the run: read as others they
+ *   end the run at once, not read they end it once the node is ARMED, and
+ *   while its card waits after NMOT_MISS_MS (1500ms).  The THROTTLE and the
+ *   BENCH page's gaps run from the node's ARMED on, before the bench's
+ *   IOmcu arms: 0 goes until both are ARMED, and for a slider's run until
+ *   the first BENCH page of the run came and the slider asked 0 after it:
+ *   no motor turns without a reading.  ESC STICK's stick position waits for
+ *   no page: it goes out before the run switches its supply on.  A THROTTLE the node refuses
+ *   in the run ends it.  Each end is one error a run (nmot_err_t).
  * - A run on the node ARMs node first, then the bench (bench_pair.h): the
  *   node with LINK_ARM_THROTTLE, board 4 only, no rail and no port; the
  *   bench's IOmcu with the throttle role, as every MOTOR & ESC run.  ARM is
@@ -73,7 +90,7 @@
  *   speed, voltage and current as `--`; NMOT_TELEM_STALE_MS (2000ms) old
  *   the temperatures too.
  * - While the run drives, the newest page's age is judged: the first page
- *   comes within NMOT_FIRST_MS (1000ms) of ARMED; a gap of
+ *   comes within NMOT_FIRST_MS (1000ms) of the node's ARMED; a gap of
  *   NMOT_PAGE_STALE_MS rides once in NMOT_LATE_WINDOW_MS (10000ms); a
  *   second late gap within that window, or a gap of NMOT_GAP_MS (300ms), is
  *   one error: the run ends, every output off.
@@ -101,6 +118,7 @@ extern "C" {
 #define NMOT_PAGE_STALE_MS    200u /**< a BENCH page this old is late: 2 periods plus 100ms */
 #define NMOT_TELEM_STALE_MS  2000u /**< the temperatures this old read `--` */
 #define NMOT_FIRST_MS        1000u /**< the first page after ARMED within this */
+#define NMOT_MISS_MS         1500u /**< the node's outputs not read for this long while its card waits: an error */
 #define NMOT_GAP_MS           300u /**< a gap this long is an error */
 #define NMOT_LATE_WINDOW_MS 10000u /**< one late gap rides in this window */
 #define NMOT_POLES_RETRY_MS  1000u /**< a pole count not taken goes again */
@@ -130,6 +148,14 @@ typedef enum {
     NMOT_NO_READING,     /**< INA228 SOURCE SERVO NODE without a reading */
     NMOT_UNBONDED,       /**< the link to the node is not bonded */
 } nmot_why_t;
+
+/** @brief Where an ARM goes. */
+typedef enum {
+    NMOT_ROUTE_BENCH = 0, /**< to the bench's IOmcu */
+    NMOT_ROUTE_NODE,      /**< to the node's rules (nmot_ready()) */
+    NMOT_ROUTE_MOVED,     /**< nowhere: the motors are not where the screen
+                               showed them */
+} nmot_route_t;
 
 /** @brief What ARM judges for a run on the node. */
 typedef struct {
@@ -193,6 +219,57 @@ typedef struct {
     uint32_t errors;    /**< errors, counted */
 } nmot_gap_t;
 
+/** @brief How a run on the node failed. */
+typedef enum {
+    NMOT_ERR_NONE = 0, /**< it did not */
+    NMOT_ERR_BONDED,   /**< the link's bond ended */
+    NMOT_ERR_GAP,      /**< the node's BENCH page stopped */
+    NMOT_ERR_AWAY,     /**< the node's outputs not read, or others, before
+                            its first page */
+    NMOT_ERR_THR,      /**< the node refused the THROTTLE */
+} nmot_err_t;
+
+/** @brief A run on the node, from its ARM to its end.  Members private but
+ *         for tests. */
+typedef struct {
+    bool        held;     /**< an ARM is taken and the pair holds it */
+    uint16_t    mask;     /**< the outputs it was taken for */
+    bool        entry;    /**< its first throttle is a wanted one */
+    bool        missing;  /**< the node's outputs are not read now */
+    uint32_t    miss_ms;  /**< since when */
+    bool        ref_any;  /**< refusals holds the run's start */
+    uint32_t    refusals; /**< the THROTTLEs refused before it */
+    bool        zeroed;   /**< 0 asked since the run's first page */
+    bool        waits;    /**< the throttle waits for 0, as last seen */
+    bool        failed;   /**< its error counted */
+    nmot_gap_t  gap;      /**< the BENCH page's watch */
+    nmot_bond_t bond;     /**< the bond's watch */
+} nmot_run_t;
+
+/** @brief What one pass of a run reads. */
+typedef struct {
+    pair_state_t  st;       /**< the pair's state for it; PAIR_IDLE: none */
+    bool          bonded;   /**< the link to the node is bonded */
+    bool          may;      /**< no stop latched, no DISARM asked */
+    bool          armed;    /**< the bench's own bank is ARMED */
+    nmot_target_t target;   /**< the target as the outputs read now */
+    uint16_t      mask;     /**< the node's outputs as they read now */
+    uint16_t      thr;      /**< the throttle asked, 0 to RCNODE_THR_MAX */
+    bool          have;     /**< a BENCH page is held */
+    uint32_t      age_ms;   /**< its age */
+    uint32_t      refusals; /**< srv_thr_t's refusals */
+    bool          waits;    /**< srv_thr_waits() */
+} nmot_run_in_t;
+
+/** @brief What one pass of a run does. */
+typedef struct {
+    bool       drives;  /**< THROTTLEs go to the node */
+    uint16_t   thr;     /**< their value */
+    nmot_err_t err;     /**< the run's error, on the pass it comes */
+    bool       to_zero; /**< the person is told to bring the throttle to 0,
+                             on the pass it begins */
+} nmot_run_out_t;
+
 /**
  * @brief The node's throttle outputs from the remote IOmcu's snapshot.
  * @param sn    The snapshot; NULL reads none.
@@ -208,6 +285,18 @@ uint16_t nmot_node_mask(const rio_snap_t *sn, bool *known);
  * @return The target.
  */
 nmot_target_t nmot_target(bool local, uint16_t node);
+
+/**
+ * @brief Where an ARM goes: to the board the screen showed as it was
+ *        pressed, or nowhere when the motors are elsewhere now.
+ * @param shown      The target the screen showed.
+ * @param shown_mask The node's outputs it showed.
+ * @param now        The target in force.
+ * @param now_mask   The node's outputs in force.
+ * @return NMOT_ROUTE_MOVED unless both are as shown; else the board.
+ */
+nmot_route_t nmot_route(nmot_target_t shown, uint16_t shown_mask,
+                        nmot_target_t now, uint16_t now_mask);
 
 /**
  * @brief Whether a run may ARM: a run on the bench alone always may (its
@@ -409,6 +498,36 @@ bool nmot_bond_step(nmot_bond_t *b, bool armed, bool bonded);
  */
 bool nmot_gap_step(nmot_gap_t *g, bool drives, bool have, uint32_t age_ms,
                    uint32_t now_ms);
+
+/** @brief Clear: no run.  @param r NULL does nothing. */
+void nmot_run_init(nmot_run_t *r);
+
+/**
+ * @brief An ARM on the node was taken: its outputs are held from here on.
+ *        A run already held keeps its own.
+ * @param r     The run; NULL does nothing.
+ * @param mask  The node's outputs it was taken for.
+ * @param entry Its first throttle is a wanted one (srv_thr_entry()).
+ */
+void nmot_run_take(nmot_run_t *r, uint16_t mask, bool entry);
+
+/**
+ * @brief The band's line of a throttle that stays at 0 (to_zero).
+ * @param r The run; NULL reads as a slider's.
+ * @return A slider is asked back to 0; ESC STICK's run, which has none, to
+ *         be started again.
+ */
+ui_text_id_t nmot_zero_text(const nmot_run_t *r);
+
+/**
+ * @brief One control pass of the run, after the pair's.
+ * @param r      The run; NULL drives nothing.
+ * @param in     What it reads.
+ * @param now_ms The clock.
+ * @param out    Receives what it does.
+ */
+void nmot_run_step(nmot_run_t *r, const nmot_run_in_t *in, uint32_t now_ms,
+                   nmot_run_out_t *out);
 
 #ifdef __cplusplus
 }

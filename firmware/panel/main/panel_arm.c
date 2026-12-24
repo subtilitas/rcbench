@@ -142,10 +142,12 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
     sense_link_init(&s_sense_link);
     servo_source_init(&s_servo_source);
     tone_link_init(&s_tone_link);
-    kst_link_init(&s_kst_link);
-    hitec_link_init(&s_hitec_link);
-    esc_link_init(&s_esc_link);
-    yge_link_init(&s_yge_link);
+/// @cond X_MACRO
+#define PROG_INIT(name, NAME, panel, kind, wait) \
+    name##_link_init(&s_##name##_link);
+    PROG_FAMILIES(PROG_INIT)
+#undef PROG_INIT
+/// @endcond
     rx_init();
     prog_link_init(&s_prog_link);
     s_supply_ms      = now_ms();
@@ -424,7 +426,7 @@ void service_arming(bool link_up)
                                     .port_taken = prog_or_node() };
         if (arming_handshake_step(&s_arm, ARMING_HS_HANDED, &facts, now_ms())
             == ARMING_HS_PROG) {
-            control_alert(esc_taken() || yge_taken() ? TR(ALERT_ARM_ESC)
+            control_alert(panel_esc_taken() ? TR(ALERT_ARM_ESC)
                                                      : TR(ALERT_ARM_PROG));
             break;
         }
@@ -701,8 +703,9 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
          * motor stays without a pulse.  Armed for the surfaces, the bench
          * disarms first (arming_request_arm_roles()).  The screen's
          * stamp goes with it, for a refusal to name.  Motors on the
-         * servo node: the node first, through the bench's one state. */
-        if (panel_node_motor_arm(mc->ask)) {
+         * servo node: the node first, through the bench's one state.
+         * Motors no longer where the screen showed them: refused there. */
+        if (panel_node_motor_arm(mc)) {
             break;
         }
         arming_request_arm_owner(&s_arm, now_ms(),
@@ -930,7 +933,7 @@ static void arm_refused_say(cmd_verdict_t v, const char *line)
     case CMD_PROGRAMMING:
         /* Programming a servo and an armed bench are exclusive, whichever
          * screen asks. */
-        control_alert(esc_taken() || yge_taken() ? TR(ALERT_ARM_ESC)
+        control_alert(panel_esc_taken() ? TR(ALERT_ARM_ESC)
                                                  : TR(ALERT_ARM_PROG));
         break;
     case CMD_PASS_OFF:

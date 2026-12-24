@@ -198,9 +198,14 @@ zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle Ausgänge
 gehen aus, und der Grund nennt die Verbindung, den Fehler oder das
 Messgerät. Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
 zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem
-Halten da war, beendet den ersten Start nicht. Ein Verlust, der zwischen zwei
-Bildern des Panels kommt und geht, wird nicht gesehen. START auf dem eigenen Tab
-SERVO NODE > TEST überwacht Verbindung und Fehler des Panels nicht.
+Halten da war, beendet den ersten Start nicht. Die Steuerung des Panels zählt jeden
+Verlust der Verbindung und jeden neuen Fehler. So beendet auch einer den Start,
+der vor dem nächsten Bild des Panels vorbei ist. Die Verbindung wird alle 50ms
+abgefragt, die Fehler werden alle 500ms gelesen, alle 50ms, solange das Band HWSTOP zeigt:
+ein Fehler, der 500ms ansteht, wird gesehen, einer, der zwischen zwei
+Lesungen kommt und geht, nicht. START auf dem eigenen
+Tab SERVO NODE > TEST wird ebenso überwacht, bis Schiene und Ports
+eingeschaltet sind.
 
 ### Servo für Servo
 
@@ -245,8 +250,7 @@ Mitte. Ohne 2s Halten startet nichts.
 
 Endet ein Lauf, der schreibt, nach einem Schreiben mit NICHT BESTANDEN oder einem Fehler,
 hält das Servo andere Werte als davor. Die Karte nennt sie, `LINKS 120>96  RECHTS 120>104`,
-und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN` oder die Backup-Datei
-eines Hitec-Servos. Ein späterer Lauf mit BESTANDEN beendet das.
+und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN`. Ein späterer Lauf mit BESTANDEN beendet das.
 
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
@@ -255,7 +259,7 @@ eines Hitec-Servos. Ein späterer Lauf mit BESTANDEN beendet das.
 | BESTANDEN, grün | der Lauf hat bestanden |
 | NICHT BESTANDEN, rot | das Servo oder seine Anlenkung hat nicht bestanden; die Karte sagt, was war und was zu prüfen ist |
 | FREI, grün | NUR SUCHEN: kein Ende blockiert |
-| BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert |
+| BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert. Ein Servo, das höchstens 30us neben PULS MITTE blockiert, bekommt den Grund 321 und was zu prüfen ist: ein solches Ende ist kein Ende des Wegs |
 | DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
 | GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
 
@@ -382,9 +386,80 @@ Nichts startet, mit dem Grund auf der Seite:
 
 ### Das Ende
 
+![Die Übersicht einer Serie](img/de/plane-sum.png)
+
+ÜBERSICHT zeigt die Serie auf einen Blick: die Paare links gegen rechts, dann die
+einzelnen Servos, zwei je Zeile. Die Überschrift nennt den Lauf und zählt, was bestanden
+und nicht bestanden hat, entfallen und offen ist; Grün heißt, jedes Servo der Serie hat
+sein Ergebnis und das Modell ist noch das der Serie; nach einer Änderung ist sie gelb. Eine
+Position, die seither ein anderes Servo hat, zählt als offen. Sie sagt, was geprüft ist, und nicht, ob das Modell fliegt. Die Zeile unter
+der Tabelle nennt den nächsten Schritt: Werte zurückspielen, ein Servo, das nicht
+bestanden hat, eines, das blockiert, ein offenes oder ein entfallenes.
+
+| Lauf | Linke und rechte Seite | Unterschied |
+| --- | --- | --- |
+| RUDER AUTO | die Ausschläge nach oben und unten, Seitenruder links und rechts, in ° | der Ausschläge |
+| LIMIT RUN | die Enden, OBEN zuerst; `1084-1937us`, wo die Richtung nicht bekannt ist | der Abstände der Enden von der Impulsmitte, oben mit oben |
+| AUTOMATISCHER TEST | Stellzeit, Haltestrom und höchster Strom | jedes der drei Werte |
+
+Ein Wert wird bewertet: Ein Ausschlag ist rot, wenn er um mehr als die TOLERANZ seiner
+[Gruppe](#ausschläge-je-gruppe) vom Sollwinkel abweicht. Es gilt die Toleranz, mit der der
+Lauf lief. Für den Rest ist keine Grenze festgelegt, deshalb steht ein Unterschied ohne
+Farbe da.
+
+Ein Unterschied braucht auf beiden Seiten einen fertigen Lauf, mit dem Servo und den
+Winkeln, die beim Modell stehen. Statt eines Unterschieds sagt die Zeile, warum keiner
+da ist:
+
+| Text | Bedeutung |
+| --- | --- |
+| ACHSE / SCHARNIERLINIE | ein Ausschlag geht um die [Scharnierlinie](#wie-das-modul-sitzt), der andere um die Achse des Moduls |
+| ACHSE UNBEKANNT | ein Ausschlag kommt aus einer Datei mit Format 1, die nicht sagt, worum der Winkel geht |
+| RICHTUNG UNBEKANNT | LIMIT RUN: Ob 1000us oben ist, ist aus RUDER AUTO bekannt, und eine Seite hatte keinen |
+| ZWEI SPANNUNGEN | die beiden Tests liefen mit verschiedenen Versorgungsspannungen |
+| RUHE HOCH, OHNE RUHE | ein Ruhestrom liegt über 200mA oder ist nicht gemessen; der Wert gilt für alle Servos und steht blass da |
+| ANDERES SERVO, ALTE WINKEL | die Position hat seit dem Lauf ein anderes Servo, oder die Gruppe andere Winkel oder eine andere TOLERANZ |
+
+Am Prüfstand ist der Strom im AUTOMATISCHEN TEST der aller Servos an der Versorgung. Der
+Ruhestrom, vor dem Lauf bei stehenden Servos gemessen, ist abgezogen: ÜBER RUHE. An einem
+Servomodul ist der Wert der des Ports, und nichts wird abgezogen. Ein Modul liefert keine
+Stellzeit; die Spalte zeigt `-`.
+
+![Ein Paar der Übersicht](img/de/plane-sum-one.png)
+
+Eine Zeile mit ihrem `>` öffnet die Seite ihrer Servos: alle Werte, den Sollwinkel und
+die Toleranz, woran der Strom gemessen ist, den Grund eines Laufs, der nicht bestanden
+hat, und was zu tun ist. WIEDERHOLEN lässt dieses Servo nochmal laufen, LAUF ÖFFNEN öffnet
+die CSV des Laufs in [LOGS](Screens-de.md#logs). Eine Wiederholung ersetzt die Zeile; die
+Datei des früheren Laufs bleibt.
+
+Ein Lauf, der nach einem Schreiben nicht besteht, lässt seine Werte im Servo. Die Zeile
+behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
+
+- ein späterer Lauf mit RUDER AUTO besteht, oder einer mit LIMIT RUN und SEARCH+PROG, der
+  ein Ende setzt. AUTOMATISCHER TEST und NUR SUCHEN setzen nichts im Servo und lassen die
+  Werte in der Zeile, ebenso ein SEARCH+PROG, das beide Enden frei findet;
+- ZURÜCKSPIELEN auf der Seite KST oder HITEC bringt sie zurück;
+- ein späterer Lauf der Position liest genau die alten Werte im Servo.
+
+Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eine
+Zeile mit solchen Werten zeigt unter ihrem Namen in Gelb `ZURÜCKSPIELEN`, ein Paar mit der
+Seite.
+
+Das Panel führt einen [Eintrag für das Servo](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)
+mit der Kennung, die das Servo im fehlgeschlagenen Lauf hatte. Wird der Eintrag geschlossen, erfährt
+es die Zeile, auch nach einem Neustart und mit anderen fehlgeschlagenen Läufen dazwischen. Gibt es
+keinen Eintrag mehr, oder kamen die Werte von Hand oder aus einer Datei zurück, erfährt sie es mit
+dem nächsten Lauf der Position.
+
+ÜBERSICHT unter SERIE zeigt die letzte Serie wieder, und [LOGS](Screens-de.md#logs) unter
+MODELLE jede. Dort ist sie nur zum Lesen und sagt, wenn es eine spätere Serie gibt. Sie
+entsteht aus der Datei der Serie: Ein seither geändertes Modell zeigt seine Serie, wie sie
+war, mit `MODELL SEITHER GEÄNDERT`, und blass die Zeilen, die veraltet sind.
+
 ![Die Liste am Ende](img/de/plane-batch-end.png)
 
-Die Liste nennt jede Position mit ihrem Ergebnis und ihren Ausschlägen, ihren
+LISTE nennt jede Position mit ihrem Ergebnis und ihren Ausschlägen, ihren
 Enden oder ihrem Grund. WIEDERHOLEN lässt ein Servo nochmal laufen. Solange
 Positionen offen sind, zählt die Seite sie in Gelb: LAUF ist für eine davon,
 FORTSETZEN für die nächste.
@@ -401,6 +476,21 @@ SPEICHERN, TROTZDEM VERLASSEN oder ZURÜCK. Nach TROTZDEM VERLASSEN bleibt das
 Ergebnis mit dem Modell im Panel, und SPEICHERN in der Zeichnung schreibt beide
 Dateien. Ein Neustart verliert es. Liegt auf der Karte ein anderes Modell dieses
 Namens, wird vor 2s HALTEN: ÜBERSCHREIBEN nichts geschrieben.
+
+`batch_NNN.csv` hat Format 2; das Panel liest auch Format 1, dessen Zeilen keine
+Stellzeit, keinen Haltestrom und keinen Strom neben den Enden haben. Die Zeile `plane` hält
+Art, Verdrahtung und Anzahlen des Modells, `plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`.
+Nach `run` hat eine Zeile von Format 2:
+
+| Spalte | Wert |
+| --- | --- |
+| `line_deg` | die Scharnierlinie zur Achse des Moduls, °; leer bei einem Winkel um die Achse, `unknown` bei einer Zeile aus Format 1 |
+| `travel_ms`, `hold_ma` | AUTOMATISCHER TEST: Stellzeit und Haltestrom |
+| `free_1000us_ma`, `free_2000us_ma` | der Strom neben jedem Ende, das Ruder frei |
+| `way_1000us` | was 1000us ergibt, `up` oder `down`; am Seitenruder ist `up` links; leer, wenn nicht bekannt |
+| `current_of` | `rail` für alle Servos, `port` für den Port eines Servomoduls |
+| `supply_v` | die Versorgungsspannung des Laufs |
+| `restore_1`, `restore_2` | die beiden Werte vor einem Lauf, der schrieb und nicht bestand; leer, wenn nichts zurückzuspielen ist |
 
 Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
 `narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,

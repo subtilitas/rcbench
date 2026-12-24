@@ -464,10 +464,34 @@ static bool raw_taken(const kst_prog_t *p, kst_field_id_t id, uint16_t raw)
 
 /* ------------------------------------------------------------- the requests */
 
-bool kst_prog_cmd_late(const kst_prog_cmd_t *c, uint32_t errors)
+bool kst_prog_cmd_late(const kst_prog_cmd_t *c, uint32_t errors, uint32_t offs)
 {
     return c->kind == KST_PROG_CMD_START && c->req.session
-           && c->errors != errors;
+           && (c->errors != errors || c->offs != offs);
+}
+
+/**
+ * @brief Whether a supply was asked off since the CONNECT, and no error came:
+ *        what a start that failed is put down to.
+ *
+ * @param p The programmer state.
+ * @return true then.
+ */
+static bool off_asked(const kst_prog_t *p)
+{
+    return p->f.offs != p->offs && p->f.errors == p->errors;
+}
+
+/**
+ * @brief What a start that was dropped or not asked is put down to.
+ *
+ * @param p The programmer state.
+ * @return KST_PROG_MSG_OFF_ASKED, or the message of KST_LINK_START_ERROR.
+ */
+static unsigned start_cut(const kst_prog_t *p)
+{
+    return off_asked(p) ? (unsigned)KST_PROG_MSG_OFF_ASKED
+                        : KST_PROG_MSG_START + KST_LINK_START_ERROR;
 }
 
 void kst_prog_send(kst_prog_t *p, const kst_link_request_t *req)
@@ -480,6 +504,7 @@ void kst_prog_send(kst_prog_t *p, const kst_link_request_t *req)
     p->cmd.req = *req;
     p->cmd.req.id = p->next_id;
     p->cmd.errors = p->errors;
+    p->cmd.offs = p->offs;
     p->cmd_ready = true;
     p->cmd_out = false;
     p->cmd_run = false;
@@ -1179,8 +1204,8 @@ static kst_prog_msg_id_t from_pwm(const kst_prog_t *p, uint8_t port);
 
 /**
  * @brief The ENTER after a CONNECT's supply cycle, as kst_prog_connect()
- *        sends it: refused, and nothing sent, where a STOP, the operator's
- *        ABORT, an ARM or a target change came while the output was off.
+ *        sends it: refused, and nothing sent, where an OFF, a STOP, the
+ *        operator's ABORT, an ARM or a target change came since the CONNECT.
  *
  * @param p   The programmer state.
  * @param off The REBOOT ended with the output off: the ENTER switches it on
@@ -1188,8 +1213,9 @@ static kst_prog_msg_id_t from_pwm(const kst_prog_t *p, uint8_t port);
  */
 static void cycle_enter(kst_prog_t *p, bool off)
 {
-    kst_prog_msg_id_t m = p->cycle_cut ? KST_PROG_MSG_CYCLE_CUT
-                                       : from_pwm(p, p->port);
+    kst_prog_msg_id_t m = p->f.offs != p->offs ? (kst_prog_msg_id_t)start_cut(p)
+                          : p->cycle_cut       ? KST_PROG_MSG_CYCLE_CUT
+                                               : from_pwm(p, p->port);
     kst_link_request_t r;
 
     if (m != KST_PROG_MSG_NONE) {
@@ -1282,6 +1308,9 @@ static bool cycle_end(kst_prog_t *p, const kst_link_outcome_t *o)
 static void outcome(kst_prog_t *p, const kst_link_outcome_t *o)
 {
     const unsigned op = o->op;
+    /* What an OFF since the CONNECT cut of it: no fault of the servo's. */
+    const bool off = (op == LINK_KST_OP_ENTER || op == LINK_KST_OP_READ_ALL)
+                     && off_asked(p);
     bool said = false;
 
     p->wait = W_NONE;
@@ -1351,7 +1380,10 @@ static void outcome(kst_prog_t *p, const kst_link_outcome_t *o)
                     doubt(p);
                 }
             }
-            if ((unsigned)o->result < KST_PROG_MSG_END - KST_PROG_MSG_SES) {
+            if (off && o->result == KST_SES_ERR_ABORTED) {
+                (void)kst_prog_say(p, KST_PROG_MSG_OFF_ASKED, 0);
+            } else if ((unsigned)o->result
+                       < KST_PROG_MSG_END - KST_PROG_MSG_SES) {
                 (void)kst_prog_say_reg(p, KST_PROG_MSG_SES
                                           + (unsigned)o->result,
                                        o->steps_done, o->fail_reg);
@@ -1361,7 +1393,10 @@ static void outcome(kst_prog_t *p, const kst_link_outcome_t *o)
         }
         break;
     case KST_LINK_OUT_REFUSED:
-        if ((unsigned)o->refusal < KST_PROG_MSG_SES - KST_PROG_MSG_REF) {
+        if (off) {
+            (void)kst_prog_say(p, KST_PROG_MSG_OFF_ASKED, 0);
+        } else if ((unsigned)o->refusal
+                   < KST_PROG_MSG_SES - KST_PROG_MSG_REF) {
             (void)kst_prog_say(p, KST_PROG_MSG_REF + (unsigned)o->refusal, 0);
         } else {
             (void)kst_prog_say(p, KST_PROG_MSG_UNKNOWN, (unsigned)o->refusal);
@@ -1373,8 +1408,7 @@ static void outcome(kst_prog_t *p, const kst_link_outcome_t *o)
     default:
         if (o->error) {
             /* An error dropped the CONNECT on its way (kst_link_error()). */
-            (void)kst_prog_say(p, KST_PROG_MSG_START + KST_LINK_START_ERROR,
-                               0);
+            (void)kst_prog_say(p, start_cut(p), 0);
         } else if ((unsigned)o->kind < KST_PROG_MSG_REF - KST_PROG_MSG_OUT) {
             (void)kst_prog_say(p, KST_PROG_MSG_OUT + (unsigned)o->kind, 0);
         } else {
@@ -1636,7 +1670,10 @@ void kst_prog_feed(kst_prog_t *p, const kst_prog_feed_t *f)
                 p->wrote = p->wrote_before;
             }
             kst_prog_not_started(p,
-                                 KST_PROG_MSG_START + (unsigned)f->answer, 0);
+                                 f->answer == KST_LINK_START_ERROR
+                                     ? start_cut(p)
+                                     : KST_PROG_MSG_START
+                                           + (unsigned)f->answer, 0);
         }
     }
     if (f->outcomes != p->outcomes_seen) {
@@ -2202,6 +2239,7 @@ kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port)
     kst_prog_msg_id_t m = idle(p);
 
     p->errors = p->f.errors;
+    p->offs = p->f.offs;
     p->probe = p->probe_next;
     p->probe_next = false;
     if (m == KST_PROG_MSG_NONE) {

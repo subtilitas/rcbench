@@ -442,6 +442,11 @@ bool hitec_panel_is_open(void)
     return hp.open;
 }
 
+bool hitec_panel_idle(void)
+{
+    return !hitec_panel_is_open();
+}
+
 bool hitec_panel_holds_port(void)
 {
     return hitec_prog_holds_port(&hp.prog);

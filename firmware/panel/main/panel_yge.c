@@ -62,7 +62,8 @@ static void yge_command(const yge_prog_cmd_t *c)
     yge_link_start_t a = YGE_LINK_START_ARG;
 
     s_yge_answer_id = c->id;
-    if (yge_prog_cmd_late(c, atomic_load(&s_errors_found))) {
+    if (yge_prog_cmd_late(c, atomic_load(&s_errors_found),
+                          prog_offs_asked())) {
         s_yge_answer = (uint8_t)YGE_LINK_START_ERROR;
         return;
     }
@@ -229,11 +230,9 @@ static void yge_node_not_back_alert(void)
 __attribute__((noinline)) void yge_pass(bool link_up)
 {
     yge_link_stop_follow(&s_yge_link, arming_stop_count(&s_arm));
-    /* An error ends an OPEN or an ENTER the page has not taken. */
-    static uint32_t errors_seen;
-    const uint32_t errors = atomic_load(&s_errors_found);
-    if (errors != errors_seen) {
-        errors_seen = errors;
+    /* An error or an OFF ends an OPEN or an ENTER the page has not taken. */
+    static prog_cuts_t cuts;
+    if (prog_cuts_moved(&cuts)) {
         yge_link_error(&s_yge_link);
     }
     if (link_up) {
@@ -257,6 +256,11 @@ int yge_taken_port(void)
 
     yge_link_readout(&s_yge_link, &rd);
     return yge_prog_taken_port(&rd);
+}
+
+uint32_t yge_faults(void)
+{
+    return yge_link_faults(&s_yge_link);
 }
 
 /** @brief The node half's publication, as this task last took it.  Off the

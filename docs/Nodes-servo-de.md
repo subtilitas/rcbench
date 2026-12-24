@@ -711,12 +711,20 @@ sein Task `srv` es nimmt:
 | die Verbindung dieses Centrals hat kein Halten auf der Karte des Moduls (ARM oder ACCEPT): ein ARM, das `srv ka on` der Konsole über eine Trennung hielt, gehört nicht dem nächsten Central | abgelehnt, NO PANEL 1 |
 | die Belegung nicht gelesen (IDENTITY, dann OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI und PROG), oder nach einem Tunnel-WRITE auf OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI, PROG oder eine BIND-Seite nicht neu gelesen, oder die genannten Ausgänge sind nicht genau die Gasausgänge | abgelehnt, NOT THROTTLE 12 |
 | ein Wert ungleich 0, solange die Null des Ablaufs gehalten ist | nicht geschrieben, THR AGED 13 |
+| ein Wert ungleich 0 vor der ersten 0 seit dem ARM | nicht geschrieben, THR FIRST 15 |
 | sonst | genommen; geschrieben mit dem nächsten Write von CONTROL, alle 50ms |
 
 Ein Urteil, das sich vom letzten SRV_THR unterscheidet, nennen die
 op-Felder von `RCNODE_T_SRV_WIN` einmal (op 0x20): bei 20 Writes je
 Sekunde nennte der Strom sonst nichts anderes. Ein genommenes SRV_THR nach
 Ablehnungen heißt TAKEN.
+
+Das erste SRV_THR nach einem ARM zählt nur mit 0; bis dahin ist THROTTLE
+0. Ein Central, das seinen Lauf bei 0 beginnt, wie jedes Panel mit dem
+Regler auf 0%, sieht keinen Unterschied. Eines, das es nicht tut, darunter
+ein älteres Panel, dessen Regler vor dem ersten angekommenen SRV_THR
+bewegt wurde, bekommt keinen Motor, bis es eine 0 sendet; ein älteres Panel
+zeigt dazu keine Zeile.
 
 Das Alter: CONTROL trägt einen THROTTLE, der jünger als 150ms ist, gezählt ab seiner Ankunft; eine Ankunft bis 100ms nach der Uhr, mit der sie verglichen wird, zählt als Alter 0. Bei
 150ms schreibt das Modul 0 und hält die Null, auch wenn das nächste
@@ -1536,12 +1544,12 @@ schreibt über den Client des Panels (`srv_thr.c`):
 
 | Write | Wann |
 | --- | --- |
-| SRV_THR, das Gas des Laufs und seine Ausgänge | sofort, wenn der Lauf zu treiben beginnt, dann alle 50ms; seq zählt um 1 hoch, läuft von 255 auf 0 über und beginnt auf jeder Verbindung bei 0 |
+| SRV_THR, das Gas des Laufs und seine Ausgänge | sofort, wenn das Modul für den Lauf ARMED ist, dann alle 50ms: 0, bis der Prüfstand ARMED ist, das Modul eine 0 genommen und der Lauf danach 0 verlangt hat oder ESC STICK seine erste Knüppelstellung; wieder 0 nach 150ms, in denen keines das Modul erreichte, bis der Lauf 0 verlangt; seq zählt um 1 hoch, läuft von 255 auf 0 über und beginnt auf jeder Verbindung bei 0 |
 | SRV_THR mit 0 | sofort nach dem SRV_STOP eines Stopps und am Ende des Laufs; erneut nach einer Zeitüberschreitung; kein anderer Wert als 0, solange das Panel gestoppt steht |
 | SRV_SUB Slot 0, BENCH-Register 0 bis 12, Periode 1 (50ms) | solange die Motoren des Laufs am Modul liegen; erneut 250ms nach einer Ablehnung (noch keine Karte auf der Verbindung gehalten), sofort nach einer Zeitüberschreitung und auf jeder neuen Verbindung |
 | SRV_SUB Slot 1, SENSE-Register FLAGS (12), Periode 1 (50ms) | mit Slot 0, nach ihm, nach denselben Regeln: das Clip-Bit des INA228 neben seinen Messwerten |
 | SRV_SUB Slot 0, Periode 0 | einmal, wenn die Motoren das Modul verlassen |
-| kein SRV_THR, kein SRV_SUB | auf einem Link ohne Bond; jeder Wechsel des Bonds beginnt beide neu (seq 0, SUB geschuldet); das Ende des Bonds in einem ARMED-Lauf ist ein Fehler: STOP gesetzt, sofort SRV_STOP, THROTTLE des Moduls 0 bei 150ms |
+| kein SRV_THR, kein SRV_SUB | auf einem Link ohne Bond; jeder Wechsel des Bonds beginnt beide neu (seq 0, SUB geschuldet); das Ende des Bonds in einem Lauf ist ein Fehler: STOP gesetzt, sofort SRV_STOP, THROTTLE des Moduls 0 bei 150ms |
 
 SRV_THR und SRV_SUB gehen nach STOP, SAFE und den Aus-Writes und vor
 einem fälligen KEEPALIVE, solange der letzte jünger als 150ms ist. Im Lauf geht höchstens

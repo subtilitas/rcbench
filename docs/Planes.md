@@ -188,9 +188,12 @@ the band ends the row in the frame that shows it. A meter silent for more than 1
 two ports ends it too. All outputs go off, and the reason names the link, the
 fault or the meter. The rest waits for a new hold. GO's start on a node port ends
 the same way, up to the first pulse. A fault or a missing link that stood before
-the hold does not end the first start. A loss that comes and goes between two
-frames of the panel is not seen. START on SERVO NODE > TEST's own tab does not
-watch the panel's link and faults.
+the hold does not end the first start. The control task counts each loss of the
+link and each new fault, so one that is over before the next frame of the panel
+ends the start as well. The link is polled every 50ms and the faults are read
+every 500ms, every 50ms while the band shows HWSTOP: a fault that stands for
+500ms is seen, one that comes and goes between two reads is not. START on SERVO NODE > TEST's own tab is watched the same way until
+its rail and ports are on.
 
 ### Servo by servo
 
@@ -230,7 +233,7 @@ the center again before its next GO. Nothing starts without a 2s hold.
 
 When a run that writes ends with a FAIL or an error after a write, the servo holds other
 values than before. The card names them, `LEFT 120>96  RIGHT 120>104`, and how they come
-back: `RESTORE IN KST BEFORE A NEW RUN`, or the backup file of a Hitec servo. A run that
+back: `RESTORE IN KST BEFORE A NEW RUN`. A run that
 passes afterwards ends that.
 
 ![A pass, and where the node goes](img/plane-batch-pass.png)
@@ -240,7 +243,7 @@ passes afterwards ends that.
 | PASS, green | the run passed |
 | FAIL, red | the servo or its linkage failed; the card says what happened and what to check |
 | FREE, green | SEARCH ONLY: no end binds |
-| BINDS, amber | SEARCH ONLY: the pulses at which the servo binds |
+| BINDS, amber | SEARCH ONLY: the pulses at which the servo binds. A servo that binds within 30us of PULSE CENTER gets reason 321 and what to check: such an end is no end of the travel |
 | ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
 | STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
 
@@ -360,9 +363,76 @@ Nothing starts, with the reason on the page:
 
 ### The end
 
+![The summary of a batch](img/plane-sum.png)
+
+SUMMARY shows the batch at a glance: the pairs left against right, then the single
+servos, two a line. The headline names the run and counts what passed, failed, was
+skipped and is open; green means every servo of the
+batch has its result and the plane is still the one it ran on; after a change it is amber.
+A position with another servo since counts as open. It says
+what was checked and is no word on whether the plane flies. The line under the rows
+names the next step: values to restore, a failed servo, one that binds, an open or a
+skipped one.
+
+| Run | Left and right | Difference |
+| --- | --- | --- |
+| RUDDER AUTO | the throws up and down, rudder left and right, in ° | of the throws |
+| LIMIT RUN | the ends, UP first; `1084-1937us` where the direction is not known | of the distances of the ends from the PULSE CENTER, up with up |
+| AUTOMATIC TEST | travel time, holding current and highest current | of each of the three |
+
+One figure has a verdict: a throw is red when it is more than the TOLERANCE of its
+[group](#angles-per-group) off the angle asked. The tolerance is the one the run was
+made with. No limit is set for the rest, so a difference is shown without color.
+
+A difference needs a finished run on both sides, of the servo and with the angles the
+plane holds. In place of a difference the row says why there is none:
+
+| Text | Meaning |
+| --- | --- |
+| AXIS / HINGE LINE | one throw is read about the [hinge line](#where-the-node-sits), the other about the axis of the node |
+| AXIS NOT KNOWN | one throw comes from a file of format 1, which does not say what its angle is about |
+| DIRECTION NOT KNOWN | LIMIT RUN: whether 1000us is up is known from a RUDDER AUTO, and one side had none |
+| TWO VOLTAGES | the two tests ran at different supply voltages |
+| REST HIGH, NO REST | one rest is over 200mA, or was not measured; the figure is that of all servos and is drawn faint |
+| OTHER SERVO, OLD ANGLES | the position has another servo, or the group other angles or another TOLERANCE, since that run |
+
+On the bench the current of AUTOMATIC TEST is that of all servos on the supply. The
+current at rest, measured before the run with the servos still, is subtracted: ABOVE
+REST. On a servo node the figure is the port's own, and nothing is subtracted. A node
+gives no travel time; the column shows `-`.
+
+![One pair of the summary](img/plane-sum-one.png)
+
+A row with its `>` opens the page of its servos: every figure, the angle asked and the
+tolerance, what the current is measured on, the reason of a failed run and what
+to do. REPEAT runs that servo again, OPEN THE RUN opens the run's CSV in
+[LOGS](Screens.md#logs). A repeat replaces the row; the file of the earlier run stays.
+
+A run that failed after a write leaves its values in the servo. The row keeps the two
+values before them, `VALUES BEFORE`, until one of these happens:
+
+- a later RUDDER AUTO, or LIMIT RUN with SEARCH+PROG that sets an end, passes. AUTOMATIC
+  TEST and SEARCH ONLY set nothing in the servo and leave the values in the row, and so
+  does a SEARCH+PROG that finds both ends free;
+- RESTORE on the KST or HITEC page puts them back;
+- a later run of the position reads exactly the old values in the servo.
+
+A servo that goes to another position of the plane takes its values along. A row that
+holds some says `RESTORE` in amber under its name, a pair with the side.
+
+The panel keeps a [record of the servo](Servo.md#the-values-before-a-failed-run) with the id
+the servo had in the failed run. When the record closes, the row learns of it, also after a restart
+and with other failed runs in between. With no record left, or values put back by hand or from a
+file, the row learns of it with the next run of the position.
+
+SUMMARY in BATCH shows the last batch again, and [LOGS](Screens.md#logs) under PLANES
+any batch. There it reads only, and says when a later batch exists. It is drawn from the
+batch's file: a plane changed since shows its batch as it was, with `THE PLANE WAS
+CHANGED SINCE` and the rows that are out of date drawn faint.
+
 ![The list at the end](img/plane-batch-end.png)
 
-The list names each position with its result and its throws, its ends or its
+LIST names each position with its result and its throws, its ends or its
 reason. REPEAT runs one servo again. While a position is open, the page counts
 the open ones in amber: RUN is for one of them, CONTINUE for the next one.
 
@@ -378,6 +448,21 @@ WITHOUT IT or BACK. After LEAVE WITHOUT IT the result stays with the plane in th
 panel, and SAVE on the drawing writes both files. A restart loses it. When the
 card holds another plane of this name, nothing is written before HOLD 2s:
 OVERWRITE.
+
+`batch_NNN.csv` is format 2; the panel reads format 1 as well, whose rows have no
+travel time, no holding current and no current beside the ends. The line `plane` holds
+the type, the wiring and the counts of the plane,
+`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 2 has:
+
+| Column | Value |
+| --- | --- |
+| `line_deg` | the hinge line off the node's axis, °; empty for an angle about the axis, `unknown` for a row that came from format 1 |
+| `travel_ms`, `hold_ma` | AUTOMATIC TEST: travel time and holding current |
+| `free_1000us_ma`, `free_2000us_ma` | the current beside each end, the surface free |
+| `way_1000us` | what 1000us gives, `up` or `down`; on a rudder `up` is left; empty when not known |
+| `current_of` | `rail` for all servos, `port` for the port of a servo node |
+| `supply_v` | the supply voltage of the run |
+| `restore_1`, `restore_2` | the two values before a failed run that wrote; empty with nothing to restore |
 
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to

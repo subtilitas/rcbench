@@ -372,6 +372,7 @@ void sn_test_hold(srvn_part_t p, int k)
     ts.name[0] = '\0';
     files_servo();
     ts.steps_of = -1;
+    svs_watch_tab_hold();
     ++s_starts;   /* the panel stamps the touch stream on it */
 }
 
@@ -450,6 +451,7 @@ void sn_test_view(const srv_view_t *v, uint32_t now_ms)
     ts.view_ms = now_ms;
     ts.have_view = true;
     svs_run_watch();            /* before the run asks an ARM or an ON */
+    svs_watch_tab();
     snt_view(run(), v, now_ms);
 }
 

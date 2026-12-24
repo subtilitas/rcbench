@@ -7,6 +7,7 @@
  */
 
 #include "plane_batch_int.h"
+#include "plane_sum_int.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -64,6 +65,11 @@ static uint16_t why_of(const servo_run_result_t *r)
     case PB_MOVE_NO_LINE:      return PLANE_WHY_NO_LINE;
     default:                   return PLANE_WHY_MOVE_SMALL;
     }
+    if (r->verdict == SERVO_RUN_V_FOUND
+        && (r->values.at_center[0] || r->values.at_center[1])) {
+        /* A search alone ends with its finding: this one is no end. */
+        return (uint16_t)SERVO_RUN_C_AT_CENTER;
+    }
     if (r->code == SERVO_RUN_C_ROOM) {
         return PLANE_WHY_HINGE_STEEP;
     }
@@ -77,6 +83,39 @@ static uint16_t why_of(const servo_run_result_t *r)
                                               : (uint16_t)r->code;
 }
 
+/** @brief The values still to be put back into the servo: those before the
+ *         first failed run, until a run that sets the servo passes or a run
+ *         finds them in it.  AUTOMATIC TEST and SEARCH ONLY set nothing.
+ *  @param row The row, its @c restore from before.  @param r The run. */
+static void left_behind(plane_row_t *row, const servo_run_result_t *r)
+{
+    /* Exactly: RUDDER AUTO may have given the servo more travel. */
+    const bool back = r->read && r->found[0] == row->restore[0]
+                      && r->found[1] == row->restore[1];
+    /* LIMIT RUN passes with SEARCH+PROG alone, a search has a finding. */
+    const bool sets = plane_ctl_plane()->run != (uint8_t)PLANE_RUN_TEST;
+    if ((sets && r->verdict == SERVO_RUN_V_PASS) || back) {
+        memset(row->restore, 0, sizeof(row->restore));
+    }
+    if (r->held.on && row->restore[0] == 0u && row->restore[1] == 0u) {
+        memcpy(row->restore, r->held.was, sizeof(row->restore));
+    }
+}
+
+bool pb_put_back(void)
+{
+    bool any = false;
+    for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+        plane_row_t *r = &plane_ctl_batch()->row[k];
+        if ((r->restore[0] != 0u || r->restore[1] != 0u)
+            && servo_run_put_back(r->servo, r->restore)) {
+            memset(r->restore, 0, sizeof(r->restore));
+            any = true;
+        }
+    }
+    return any;
+}
+
 /** @brief The figures of the run into the position's row. */
 static void fill_row(void)
 {
@@ -85,7 +124,10 @@ static void fill_row(void)
     const plane_t *p = plane_ctl_plane();
     const uint8_t maker = row->maker;
     const servo_ident_t ident = r->ident.known ? r->ident : row->ident;
+    const uint16_t restore[2] = { row->restore[0], row->restore[1] };
     memset(row, 0, sizeof(*row));
+    memcpy(row->restore, restore, sizeof(row->restore));
+    left_behind(row, r);
     memcpy(row->servo, p->pos[pb.b.key].servo, sizeof(row->servo));
     row->maker = maker;
     row->ident = ident;
@@ -94,7 +136,10 @@ static void fill_row(void)
     row->goals_known = p->run == (uint8_t)PLANE_RUN_RUDDER_AUTO
                      && plane_goals(p, plane_group(pb.b.key), &row->goals);
     row->throws = r->values.throws;
+    row->line = row->throws && pb.line;
+    row->line_ddeg = (int16_t)(row->line ? lroundf(pb.off_deg * 10.0f) : 0);
     const unsigned low = pb_way_now()->at_1000us;
+    row->way = (uint8_t)(pb_way_now()->known ? 1u + low : 0u);
     row->ends = r->values.ends;
     row->bound = (uint8_t)(row->ends ? 1u + (r->values.bound[0] ? 1u : 0u)
                                        + (r->values.bound[1] ? 2u : 0u)
@@ -109,7 +154,15 @@ static void fill_row(void)
         row->throw_ddeg[k] = (int16_t)(row->throws ? lroundf(deg * 10.0f) : 0);
         row->end_us[k] = row->ends ? r->values.end_us[k] : 0u;
         row->bind_us[k] = row->ends ? r->values.bind_us[k] : 0u;
+        row->free_ma[k] = row->ends ? r->values.free_ma[k] : 0u;
     }
+    if (p->run == (uint8_t)PLANE_RUN_TEST) {
+        row->travel_ms = r->values.travel_ms;
+        row->hold_ma = r->values.hold_ma;
+        const plane_pos_t *pos = plane_pos(p, pb.b.key);
+        row->supply_dv = pos != NULL ? pos->supply_dv : 0u;
+    }
+    row->own = pb_on_node();
     row->idle = r->values.quiet;
     row->idle_ma = r->values.quiet_ma;
     row->peak_ma = r->values.peak_ma;
@@ -299,6 +352,8 @@ static void move_seen(void)
         return;
     }
     pb.set_axis = axis;
+    pb.line = true;
+    pb.off_deg = t.off_deg - 90.0f * (float)axis;
     pb.turn_deg = t.turn_deg;
     if (c == PLANE_MOVE_OK) {
         move_goes_on();
@@ -397,6 +452,7 @@ static void fire(void)
     pb.way_new = false;
     pb.have = false;
     pb.steep_s = 0.0f;
+    pb.line = false;
     pb.ran = true;
     if (pb_step() == PLANE_STEP_CENTER) {
         pb.row_n = (uint8_t)plane_batch_waiting(&pb.b);
@@ -434,7 +490,7 @@ uint32_t pb_signature(void)
         pb.ask ? pb.asked.left_ms / 1000u : 0u, pb.plug, pb.failed,
         pb.saving, pb.have ? 1u : 0u, pb.b.node_off ? 1u : 0u, pb.move,
         pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b), pb.pulses,
-        pb.only ? 1u : 0u,
+        pb.only ? 1u : 0u, ps.view, ps.row,
     };
     uint32_t h = mix_text(2166136261u, pb.st.phase);
     for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
@@ -454,10 +510,16 @@ void pb_tick(float dt_s)
     if (!pb.on) {
         return;
     }
+    if (pb_step() != PLANE_STEP_END) {
+        ps_reset();                 /* the next END opens on SUMMARY */
+    }
     pb.beat_s += dt_s;
     if (pb.beat_s >= 0.2f) {
         pb.beat_s = 0.0f;
         pb.beat += pb_driven() ? 1u : 0u;
+    }
+    if (pb_put_back()) {
+        pb_owe_save();
     }
     pb_cfg_tick();
     servo_run_tick(dt_s);

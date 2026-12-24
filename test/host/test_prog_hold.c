@@ -109,11 +109,30 @@ TEST_CASE(the_prog_5v_box_names_the_esc_wires_port_and_no_node_port)
     CHECK_EQ(prog_hold_supply(h, false), PROG5V_HELD_SOME);
 }
 
+TEST_CASE(the_alert_names_an_esc_programmer_and_no_other)
+{
+    prog_hold_t h[PROG_HOLD_COUNT];
+
+    none(h);
+    CHECK(!prog_hold_esc(h));
+    for (unsigned i = 0u; i < (unsigned)PROG_HOLD_COUNT; ++i) {
+        none(h);
+        h[i].held = true;
+        CHECK_EQ(prog_hold_esc(h), i == (unsigned)PROG_HOLD_ESC
+                                       || i == (unsigned)PROG_HOLD_YGE);
+    }
+    none(h);
+    h[PROG_HOLD_KST].held = true;       /* both kinds at once */
+    h[PROG_HOLD_YGE].held = true;
+    CHECK(prog_hold_esc(h));
+}
+
 int main(void)
 {
     RUN(every_programmer_that_holds_a_pin_shows_on_the_band);
     RUN(a_port_with_a_number_is_named_before_a_pin_without_one);
     RUN(an_esc_wire_session_names_its_port_and_no_number_for_an_output);
     RUN(the_prog_5v_box_names_the_esc_wires_port_and_no_node_port);
+    RUN(the_alert_names_an_esc_programmer_and_no_other);
     return test_summary("prog_hold");
 }

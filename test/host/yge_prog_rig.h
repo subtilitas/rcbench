@@ -21,6 +21,7 @@ static uint32_t g_outcomes;
 static yge_link_outcome_t g_out;
 static bool g_stopped;
 static uint32_t g_errors;     /* the panel's errors, counted */
+static uint32_t g_offs;       /* supplies asked off, counted */
 static bool g_armed;
 static RIG_MAY_GO_UNUSED char g_text[OY_FILE_MAX];
 static RIG_MAY_GO_UNUSED char g_tag[8];
@@ -39,7 +40,7 @@ static RIG_MAY_GO_UNUSED void carry_out(const yge_prog_cmd_t *c)
         g_answer_id = c->id;
         return;
     }
-    if (yge_prog_cmd_late(c, g_errors)) {
+    if (yge_prog_cmd_late(c, g_errors, g_offs)) {
         g_answer = (uint8_t)YGE_LINK_START_ERROR;
         g_answer_id = c->id;
         return;
@@ -95,6 +96,7 @@ static RIG_MAY_GO_UNUSED void feed_now(void)
     g_f.outcome = g_out;
     g_f.stopped = g_stopped;
     g_f.errors = g_errors;
+    g_f.offs = g_offs;
     g_f.armed = g_armed;
     yge_prog_feed(&g_m, &g_f);
 }
@@ -125,6 +127,7 @@ static RIG_MAY_GO_UNUSED void model_up(void)
     g_outcomes = 0u;
     g_stopped = false;
     g_errors = 0u;
+    g_offs = 0u;
     g_armed = false;
     model_run(10u);
 }

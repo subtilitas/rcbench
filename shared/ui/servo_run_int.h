@@ -305,6 +305,12 @@ void svs_watch_hold(void);
  *         and its IOmcu count too
  *  @return SERVO_RUN_C_LINK, _NODE_LOST or _FAULT; SERVO_RUN_C_NONE */
 servo_run_code_t svs_watch_code(bool node);
+/** @brief The hold on SERVO NODE > TEST's own START is complete and its run
+ *         began: svs_watch_hold() for svs_watch_tab(). */
+void svs_watch_tab_hold(void);
+/** @brief Each frame, and before each of that run's steps: a link lost or a
+ *         fault since its hold ends it until its rail and ports are on. */
+void svs_watch_tab(void);
 /** @brief Whether the INA3221 is the meter and its last window is older than
  *         120ms.  @return true then */
 bool svs_watch_silent(void);

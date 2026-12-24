@@ -285,37 +285,9 @@ typedef struct {
      */
     float cv,                               /**< voltage set point given to the supply, V */
           ci;                               /**< current limit given to the supply, A */
-    /* An ON this screen has asked for and not yet seen applied: the output
-     * is treated as live from the moment it is asked; see
-     * sup_confirm_needed(). */
-    /** @brief Whether an ON this screen asked for is not yet seen applied */
-    bool            on_asked;
-    /* A servo programming port is out of PWM: the IOmcu takes an OFF
-     * and nothing else, so this screen offers nothing else; see
-     * supply_screen_set_port_held(). */
-    /**
-     * @brief Whether a servo programming port is out of PWM and holds the
-     *        supply
-     */
-    bool            port_held;
-    /** @brief The KST programmer's word on the hold */
-    bool            held_kst;
-    /** @brief The Hitec programmer's word on the hold */
-    bool            held_hitec;
-    /** @brief The KST programmer's LEAVE ended since its word on the hold
-     *         last changed: the end of its hold is a LEAVE's */
-    bool            left_kst;
-    /** @brief The same for the Hitec programmer */
-    bool            left_hitec;
-    /** @brief The SUPPLY page's own word that a programming port holds it
-     *         (LINK_SP_PORT), any programmer's port */
-    bool            held_page;
-    /** @brief The last programmer's word to let go was a LEAVE's: the
-     *         release of the hold arms the restore offer */
-    bool            leave_end;
-    /** @brief The programming ports run from their own supply, not the
-     *         PD mini: neither programmer's word holds this screen */
-    bool            ports_own;
+    /** @brief Who switched the output on, what is asked of the supply and
+     *         which programming port holds it */
+    supply_own_t    own;
     /* The operator's set points while a programming port's stand in their
      * place, and the port's as this screen took them; see
      * supply_screen_port_done(). */
@@ -325,49 +297,9 @@ typedef struct {
           own_i,                            /**< the operator's current limit, A */
           lent_v,                           /**< the port's voltage as taken, V */
           lent_i;                           /**< the port's current limit as taken, A */
-    /* The operator's set points offered back onto the live output a port
-     * left on: armed as a LEAVE ends the hold, standing while that run
-     * lasts; see supply_screen_restore_offer(). */
-    /** @brief Whether the offer to restore the operator's set points stands */
-    bool            offer;
-    uint32_t        offer_stops;        /**< stop count the offer was made under */
-    uint32_t        offer_offs;         /**< off count the offer was made under */
-    /* The screen whose ON the output is, while it is on or an ON is on
-     * its way; and an OFF owed for leaving it while a programming port
-     * held the supply, sent when the port lets go.  See
-     * supply_screen_left(). */
-    supply_by_t     owner;              /**< screen whose ON the output is */
-    /**
-     * @brief Whether an OFF is owed for leaving the screen while a port held
-     *        the supply
-     */
-    bool            off_owed;
-    /**
-     * @brief Whether the OFF owed went out in the gap of a power cycle
-     *        under this hold
-     */
-    bool            off_cut;
-    /**
-     * @brief Whether the session's CONNECT was given up: the OFF owed waits
-     *        for no gap (supply_screen_give_up())
-     */
-    bool            gave_up;
-    /**
-     * @brief Whether the OFF owed is a stop's
-     *        (supply_screen_off_for_good()): no screen entered takes it back
-     */
-    bool            for_good;
-    /**
-     * @brief Whether a port let go of an owned output that read off: a
-     *        session's ON may not have been read yet
-     */
-    bool            unsure;
     bool            confirm_open;       /**< whether the question about a change is open */
-    uint32_t        off_count;          /**< reported ON-to-OFF edges */
-    uint32_t        off_asks;           /**< OFFs posted (sup_post_off()) */
-    /* Stops seen (supply_screen_cancel_on()), and the count the question
-     * was asked under: see sup_confirm_stands(). */
-    uint32_t        stops;              /**< stops seen */
+    /* supply_own_t::stops as the question was asked: see
+     * sup_confirm_stands(). */
     uint32_t        confirm_stops;      /**< stop count the question was asked under */
     /* Whether OUTPUT's press began on a live output: an OFF tap rather
      * than an ON hold, whatever the output does before it lifts. */
@@ -387,12 +319,8 @@ typedef struct {
     uint32_t        baud;               /**< PD mini UART rate, baud; 0 when not shown */
     int tx1,                                /**< PD mini UART transmit pin, GPIO + 1; 0 for none */
         rx1;                                /**< PD mini UART receive pin, GPIO + 1; 0 for none */
-    /* The output as this screen believes it: what the supply reported, and
-     * an OFF this screen has asked for and not yet seen answered. */
-    bool            on;                 /**< the output as this screen believes it */
     /* The output as the supply reports it, which bounds a run. */
     bool            out_reported;       /**< the output as the supply reports it */
-    supply_cmd_t    pending;            /**< the commands waiting to go to the supply */
     /** @brief Bit per frame buffer: its title and strip were drawn */
     unsigned        drawn_mask;
     uint32_t        drawn_push[2];      /**< plot pushes each frame buffer last drew */
@@ -497,12 +425,6 @@ gfx_rect_t sup_overlay_area(void);
  *                SETTINGS list's SAVE or DISCARD.
  */
 void sup_refresh_limits(bool persist);
-/**
- * @brief Clears the owner and any owed OFF once the output is off with no ON
- *        asked and no servo programmer's session holds it; under such a
- *        session an OFF owed is posted once while the output is off.
- */
-void sup_owner_settle(void);
 /**
  * @brief Asks for the output ON, unless an OFF is pending or a programming
  *        port holds the supply.

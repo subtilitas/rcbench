@@ -1972,7 +1972,9 @@ typedef enum {
     LINK_KST_REF_NONE = 0,       /**< it was not refused */
     LINK_KST_REF_BUSY = 1,       /**< an operation runs or the port moves;
                                       the bank is armed; or (4.23) the HITEC
-                                      page holds the port */
+                                      page holds the port, or another wire
+                                      page or a firmware update the bench,
+                                      or the rail refuses it */
     LINK_KST_REF_PORT = 2,       /**< no such programming port, a command
                                       without LINK_KS_W_CMD_PORT, or not
                                       the port that is held.  3 and 4 are
@@ -2398,7 +2400,10 @@ typedef enum {
                                        being taken */
     LINK_HITEC_REF_PORT = 2,      /**< no such programming port, or not
                                        the one held */
-    LINK_HITEC_REF_HELD = 3,      /**< the KST page holds the port */
+    LINK_HITEC_REF_HELD = 3,      /**< the KST page holds the port, or
+                                       another wire page or a firmware
+                                       update the bench, or the rail
+                                       refuses it */
     LINK_HITEC_REF_ARMED = 4,     /**< the bank is armed */
     LINK_HITEC_REF_UNSAFE = 5,    /**< heartbeat not trusted or link
                                        silent */

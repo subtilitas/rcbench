@@ -125,6 +125,8 @@ static srv_err_pub_t s_err_seen; /**< the control task's copy */
 static srv_errs_t    s_errs_seen; /**< the counts panel_srv_errors() gave
                                        last, by cause; control task */
 static atomic_bool   s_off_late; /**< an OFF of the node is late now */
+static atomic_uint   s_offs;     /**< OFFs of a port or the rail asked at the
+                                      panel, counted */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
@@ -510,7 +512,8 @@ void panel_srv_blec_poll(uint32_t now)
     srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
     srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need)
                                  || panel_node_motor_pw_want());
-    panel_node_motor_blec(&s_thr, s_ctl.bonded, now);
+    panel_node_motor_blec(&s_thr, s_ctl.bonded,
+                          s_ctl.wm.have_win ? &s_ctl.wm.win : NULL, now);
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
     const uint32_t pass = (uint32_t)atomic_load(&s_pass_ms);
@@ -753,6 +756,10 @@ void panel_srv_frame(bool armed)
      * blec task applies them (panel_srv_blec_poll()). */
     m.kind = SRV_MSG_REQ;
     while (uxQueueSpacesAvailable(s_q) > 0u && srvn_screen_take(&m.req)) {
+        if (m.req.on == 0u && (m.req.kind == (uint8_t)SRVN_REQ_PORT
+                               || m.req.kind == (uint8_t)SRVN_REQ_RAIL)) {
+            atomic_fetch_add(&s_offs, 1u);  /* before the OFF goes */
+        }
         m.pumps = atomic_load(&s_pumps);
         m.at_ms = now_ms();
         /* TEST's ARM goes back to its START (panel_srv_test_stamp()). */
@@ -855,6 +862,11 @@ uint32_t panel_srv_errors(void)
     };
     return s_err_seen.errors + s_errs_seen.tunnel + s_errs_seen.runs
            + s_errs_seen.motor;
+}
+
+uint32_t panel_srv_offs(void)
+{
+    return (uint32_t)atomic_load(&s_offs);
 }
 
 bool panel_srv_off_late(void)

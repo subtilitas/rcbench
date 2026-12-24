@@ -419,14 +419,16 @@ uint32_t touch_age_ms(void)
     if (!s_touch.initialised) {
         return UINT32_MAX;
     }
+    /* The touch task stamps: its stamp first, then the clock, so a good read
+     * in between cannot put it ahead of now and wrap the age. */
+    const uint32_t ok_ms = (uint32_t)atomic_load(&s_touch.last_ok_ms);
 #ifdef RCBENCH_TOUCH_INJECTOR
     /* An injector that stops answering is touch that stops answering,
      * until it is detached 1000ms after its last answer. */
     const uint32_t now = now_ms();
-    return touch_merge_age(now - (uint32_t)atomic_load(&s_touch.last_ok_ms),
-                           touch_inject_age_ms(now));
+    return touch_merge_age(now - ok_ms, touch_inject_age_ms(now));
 #else
-    return now_ms() - (uint32_t)atomic_load(&s_touch.last_ok_ms);
+    return now_ms() - ok_ms;
 #endif
 }
 

@@ -340,6 +340,17 @@ TEST_CASE(a_servo_is_left_out_before_the_first_hold)
 }
 
 /* One servo alone, on a port and without one, after others were left out. */
+TEST_CASE(a_position_without_a_servo_is_not_left_out)
+{
+    start(PLANE_RUN_RUDDER_AUTO);
+    CHECK_EQ(plane_set_servo(&g_p, PLANE_K_ELEVATOR_1, "", NULL), PLANE_OK);
+    CHECK_EQ(plane_batch_start(&g_b, &g_p, PLANE_RUN_RUDDER_AUTO, 1u, 4u),
+             PLANE_OK);
+    CHECK_EQ(g_b.step, PLANE_STEP_CENTER);
+    CHECK(!plane_batch_leave_out(&g_b, PLANE_K_ELEVATOR_1));
+    CHECK_EQ(plane_batch_waiting(&g_b), 3u);
+}
+
 TEST_CASE(one_servo_runs_alone)
 {
     static const plane_key_t k_one[] = { PLANE_K_AILERON_R1,
@@ -536,6 +547,7 @@ int main(void)
     RUN(a_replug_waits_at_the_end_too);
     RUN(a_replug_asks_for_the_port_that_is_driven);
     RUN(a_servo_is_left_out_before_the_first_hold);
+    RUN(a_position_without_a_servo_is_not_left_out);
     RUN(one_servo_runs_alone);
     RUN(the_next_surface_is_known_before_it_comes);
     RUN(free_and_binds_are_results);

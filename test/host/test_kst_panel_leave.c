@@ -178,9 +178,9 @@ TEST_CASE(a_leave_gives_the_port_back_and_switches_no_supply)
         CHECK(kst_panel_holds_port());
         /* The programmer's own word, with SUPPLY's left out. */
         const bool held = supply_screen_port_held();
-        supply_screen_set_port_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_KST, false);
         CHECK(!shot_facts_now().port_free);
-        supply_screen_set_port_held(held);
+        supply_screen_set_held(SUPPLY_HOLD_KST, held);
         CHECK_STR_EQ(status(0), TR(KP_STATE_LEAVING));
         /* No other row starts anything under it. */
         tap(val(PG_SERVO, 1, 0));
@@ -501,7 +501,7 @@ static void session_on_the_pd_mini(void)
     supply_screen_put(5.5f, 1.5f);
     g_rig.rail = true;
     connected();
-    supply_screen_set_page_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
     CHECK(supply_screen_port_held());
     supply_screen_adopt(5.0f, 1.0f);
     supply_screen_set_output(true);
@@ -515,7 +515,7 @@ static bool page_lets_go(void)
 {
     CHECK(supply_screen_port_held());
     CHECK(!supply_screen_restore_offer(NULL, NULL));
-    supply_screen_set_page_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
     CHECK(!supply_screen_port_held());
     return supply_screen_restore_offer(NULL, NULL);
 }

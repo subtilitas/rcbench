@@ -311,7 +311,7 @@ TEST_CASE(motor_arm_flashes_as_it_fires)
     const gfx_rect_t r = { (int16_t)(MO_ARM_X - 60),
                            (int16_t)(UI_BAND_H + MO_ARM_T + 4), 120, 8 };
     CHECK(router_walk(MO_ARM_X, UI_BAND_H + MO_ARM_Y, r, "MOTOR ARM"));
-    motor_cmd_t c = { MOTOR_CMD_NONE, 0.0f, 0u };
+    motor_cmd_t c = { .kind = MOTOR_CMD_NONE };
     CHECK(motor_screen_poll_cmd(&c));
     CHECK_EQ(c.kind, MOTOR_CMD_ARM);
 }

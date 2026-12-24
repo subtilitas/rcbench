@@ -397,6 +397,7 @@ typedef enum {
     SERVO_RUN_C_ROOM = 323,       /**< RUDDER AUTO in a batch: the servo as read
                                        turns the surface too near upright for
                                        the angle node; nothing written    */
+    /* 324 is not given. */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */
@@ -418,6 +419,8 @@ typedef struct {
                                  us                                      */
     bool     bound[2];      /**< the servo binds past it; false free to the
                                  end of the range                        */
+    bool     at_center[2];  /**< LIMIT RUN: it binds within 30us of PULSE
+                                 CENTER, end_us is the center            */
     uint16_t bind_us[2];    /**< LIMIT RUN: the first pulse at which it binds,
                                  past end_us, us; 0 free                 */
     uint16_t free_ma[2];    /**< the current of the free servo there, mA */
@@ -434,6 +437,8 @@ typedef struct {
                                  the 50ms windows at rest                */
     uint16_t peak_ma;       /**< the highest reading, mA; CENTER: the highest
                                  mean of a 50ms window, the ramp included */
+    uint16_t travel_ms;     /**< TEST on the bench: the longest travel, ms;
+                                 0 for none                              */
 } servo_run_values_t;
 
 /** @brief What a run asks (servo_ask.h). */
@@ -467,8 +472,8 @@ typedef struct {
     bool     pulses;       /**< KST: the end pulses changed too             */
     uint16_t pulse_was[2]; /**< PULSE LOWER and UPPER before, us            */
     uint16_t pulse_now[2]; /**< and as they are, us                         */
-    char     backup[16];   /**< Hitec: the file with the values before; ""
-                                for none                                    */
+    char     record[28];   /**< the record with the values before, by its
+                                name: its file, or the values               */
 } servo_run_held_t;
 
 /** @brief The end of the last run started. */
@@ -490,6 +495,9 @@ typedef struct {
                                       read-back answered; not known where
                                       the run read none                  */
     servo_run_held_t held;       /**< the values a failed run left       */
+    bool     read;               /**< @c found is known                  */
+    uint16_t found[2];           /**< the servo's two end values before the
+                                      run's first write                  */
     servo_run_off_t off;         /**< the node's outputs after it        */
     servo_run_files_t files;     /**< whether its files are written      */
     char     dir[CARD_RUN_DIR_MAX]; /**< their folder                    */
@@ -674,10 +682,24 @@ void servo_run_status(servo_run_status_t *out);
  *  @return false while there is none: out->verdict is SERVO_RUN_V_NONE */
 bool servo_run_result(servo_run_result_t *out);
 
+/**
+ * @brief Whether a servo has nothing of a failed run left: RESTORE, a file
+ *        or its values written on the KST or HITEC page, or a run that passed
+ *        (servo_orig_closed()).  It is known over a restart of the panel for
+ *        the last 8 servos.  Two servos of one model with the same values
+ *        before their runs are not told apart: neither is said to be.
+ * @param id    The id the servo had in the failed run.
+ * @param value Its two values before that run.
+ * @return true then; false for one that still has a record, and for one of
+ *         which nothing is known.
+ */
+bool servo_run_put_back(const char *id, const uint16_t value[2]);
+
 /** @brief The lines of servo_run_held_text(). */
 typedef enum {
     SERVO_RUN_HELD_VALUES = 0, /**< "LEFT 120>96  RIGHT 120>104"            */
     SERVO_RUN_HELD_PULSES,     /**< "PULSES 900-2100>1000-2000us"           */
+    SERVO_RUN_HELD_RECORD,     /**< "BEFORE: KST00001.KST"                  */
     SERVO_RUN_HELD_RESTORE,    /**< "RESTORE IN KST BEFORE A NEW RUN"       */
 } servo_run_held_line_t;
 
