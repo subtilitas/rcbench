@@ -39,8 +39,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ROOTS = ("shared", "protocols", "firmware", "testbench")
 
 # A comment, or a string or character literal, which may hold "/*".
-SKIP = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'',
-                  re.S)
+SKIP = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"'
+                  r"|'(?:\\.|[^'\\\n])*'", re.S)
 CLOCK = r"(?:\bnow(?:_\w+)?|\b\w+_now(?:_\w+)?|\b\w*[mu]s\s*\(\s*\))"
 CAST = r"(?:\(\s*\w+\s*\)\s*)*"
 AGE = re.compile(CLOCK + r"\s*\)?\s*-\s*\(?\s*" + CAST
