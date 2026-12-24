@@ -512,115 +512,13 @@ size_t nss_fmt_a(int32_t ma, char *buf, size_t n);
  */
 size_t nss_fmt_v(uint32_t mv, char *buf, size_t n);
 
-/** @brief The screen's words. */
+/** @brief The screen's words, NSS_T_<ID> for each UI_NODE_SRV_TEXT() entry
+ *  of node_text.def (shared/text). */
 typedef enum {
-    NSS_T_TITLE = 0,    /**< REMOTE SERVO */
-    NSS_T_LINKED,       /**< LINKED */
-    NSS_T_STANDALONE,   /**< STANDALONE */
-    NSS_T_PANEL_LOST,   /**< PANEL LOST */
-    NSS_T_STOP,         /**< STOP */
-    NSS_T_IOMCU_LOST,   /**< IOMCU LOST */
-    NSS_T_SAFE,         /**< SAFE */
-    NSS_T_ARMED,        /**< ARMED */
-    NSS_T_FAILSAFE,     /**< FAILSAFE */
-    NSS_T_NO_OUTPUT,    /**< NO ACTIVE OUTPUT */
-    NSS_T_WAIT,         /**< WAITING FOR IOMCU */
-    NSS_T_LOST_AREA,    /**< IOMCU LOST: NO READINGS */
-    NSS_T_PWR_OFF,      /**< PWR OFF */
-    NSS_T_PWR_OFF_SHORT, /**< OFF: PWR OFF where the label leaves no room */
-    NSS_T_PROG,         /**< PROGRAMMING PORT */
-    NSS_T_SKIPPED,      /**< SKIPPED: windows the poll did not read */
-    NSS_T_RX_LOST,      /**< RX LOST */
-    NSS_T_RESET_PEAKS,  /**< RESET PEAKS */
-    NSS_T_PASS,         /**< PASS-THROUGH */
-    NSS_T_BENCH,        /**< BENCH */
-    NSS_T_PULSE_IN,     /**< PULSE IN */
-    NSS_T_PULSE_OUT,    /**< PULSE OUT */
-    NSS_T_FRAME_RATE,   /**< FRAME RATE */
-    NSS_T_MISSED,       /**< MISSED */
-    NSS_T_CURRENT,      /**< CURRENT */
-    NSS_T_PEAK,         /**< PEAK */
-    NSS_T_VOLTAGE,      /**< VOLTAGE */
-    NSS_T_PORT,         /**< PORT POWER */
-    NSS_T_ON,           /**< ON */
-    NSS_T_OFF,          /**< OFF */
-    NSS_T_THROTTLE,     /**< THROTTLE */
-    NSS_T_SPEED,        /**< SPEED */
-    NSS_T_RAIL_ON,      /**< HOLD 2s: RAIL ON */
-    NSS_T_RAIL_OFF,     /**< RAIL OFF */
-    NSS_T_PORT_ON,      /**< HOLD 2s: PORT ON */
-    NSS_T_PORT_OFF,     /**< PORT OFF */
-    NSS_T_NO_SWITCH,    /**< NO PORT SWITCH */
-    NSS_T_R_OFF,        /**< RAIL OFF, the state */
-    NSS_T_R_STARTING,   /**< RAIL STARTING */
-    NSS_T_R_ON,         /**< RAIL ON */
-    NSS_T_R_FAULT,      /**< RAIL FAULT */
-    NSS_T_PD_OFF,       /**< PD MINI OFF */
-    NSS_T_RAIL,         /**< RAIL: the button with no action */
-    NSS_T_ASK_TITLE,    /**< ARM REQUEST */
-    NSS_T_ASK_FROM,     /**< FROM */
-    NSS_T_ASK_ALL,      /**< ARMS EVERY OUTPUT */
-    NSS_T_ASK_THR,      /**< ARMS THE MOTOR OUTPUTS */
-    NSS_T_ASK_SURF,     /**< ARMS THE SERVO OUTPUTS AND PORTS */
-    NSS_T_ASK_BOTH,     /**< ARMS MOTOR AND SERVO OUTPUTS */
-    NSS_T_ASK_HOLD,     /**< HOLD 2s: ARM */
-    NSS_T_ASK_CANCEL,   /**< LET GO: CANCEL */
-    NSS_T_ACC_TITLE,    /**< ACCEPT THIS PANEL: the ACCEPT card's title */
-    NSS_T_ACC_WHAT,     /**< ARMS NOTHING */
-    NSS_T_ACC_HOLD,     /**< HOLD 2s: ACCEPT */
-    NSS_T_BONDED,       /**< BONDED: the band's word for a bonded link */
-    NSS_T_APP_LINK,     /**< APP LINK: for an unbonded one */
-    NSS_T_ASK_BONDED,   /**< BONDED PANEL: the ARM card's central */
-    NSS_T_ASK_OPEN,     /**< UNBONDED CENTRAL */
-    NSS_T_B_TITLE,      /**< BOND */
-    NSS_T_B_BONDS,      /**< PANEL BONDS */
-    NSS_T_B_LINK,       /**< THIS LINK */
-    NSS_T_B_NONE,       /**< NONE */
-    NSS_T_B_OPEN,       /**< UNBONDED */
-    NSS_T_B_APP,        /**< APP MODE */
-    NSS_T_B_APP_ON,     /**< ON: APP ARMS WITH THE CARD */
-    NSS_T_B_APP_OFF,    /**< OFF: APP READS AND STOPS */
-    NSS_T_B_PAIR,       /**< PAIR */
-    NSS_T_B_FORGET,     /**< FORGET ALL */
-    NSS_T_B_SW_OFF,     /**< APP MODE OFF: the switch */
-    NSS_T_B_SW_ON,      /**< APP MODE ON: the switch */
-    NSS_T_B_HOLD,       /**< HOLD 2s: under a button */
-    NSS_T_B_WINDOW,     /**< PAIRING OPEN: START PAIR NODE ON THE PANEL */
-    NSS_T_B_SAME_Q,     /**< SAME NUMBER ON THE PANEL? */
-    NSS_T_B_SAME,       /**< SAME NUMBER: the button */
-    NSS_T_B_NO,         /**< NO */
-    NSS_T_B_WAIT,       /**< CONFIRMED: WAITING FOR THE PANEL */
-    NSS_T_B_PAIRED,     /**< PAIRED */
-    NSS_T_B_FAILED,     /**< PAIRING FAILED */
-    NSS_T_B_FULL,       /**< BONDS FULL: FORGET ALL FIRST */
-    NSS_T_MENU,         /**< MENU: the splash's button and the MENU's title */
-    NSS_T_BACK,         /**< BACK: the foot button of every page but the overview */
-    NSS_T_M_INFO,       /**< NODE INFO */
-    NSS_T_M_LANG,       /**< LANGUAGE */
-    NSS_T_M_BRIGHT,     /**< BRIGHTNESS */
-    NSS_T_M_RESTART,    /**< RESTART */
-    NSS_T_M_NO_RESTART, /**< SAFE, ALL OFF FIRST: RESTART's reason while it waits */
-    NSS_T_L_PANEL,      /**< FROM THE PANEL */
-    NSS_T_L_EN,         /**< ENGLISH */
-    NSS_T_L_DE,         /**< DEUTSCH */
-    NSS_T_L_NOW_DE,     /**< THE PANEL'S LANGUAGE: DEUTSCH */
-    NSS_T_L_NOW_EN,     /**< THE PANEL'S LANGUAGE: ENGLISH */
-    NSS_T_L_NO_PANEL,   /**< NO PANEL LINKED: ENGLISH */
-    NSS_T_I_NAME,       /**< NAME */
-    NSS_T_I_FW,         /**< FIRMWARE */
-    NSS_T_I_BOARD,      /**< BOARD */
-    NSS_T_I_ADDR,       /**< ADDRESS */
-    NSS_T_I_IOMCU,      /**< IOMCU */
-    NSS_T_I_LINK,       /**< LINK */
-    NSS_T_I_PROTO,      /**< PROTOCOL */
-    NSS_T_I_NONE,       /**< NOT KNOWN */
-    NSS_T_I_HB,         /**< IOMCU HEARTBEAT: NODE INFO's label */
-    NSS_T_I_HB_SEEN,    /**< SEEN: the IOmcu sees the heartbeat */
-    NSS_T_I_HB_NOT,     /**< NOT SEEN: its STATUS carries the heartbeat fault */
-    NSS_T_I_HB_NONE,    /**< ---: not read, or the IOmcu lost */
-    NSS_T_B_ALL_OFF,    /**< ALL OFF: the BOND screen's rail and ports off */
-    NSS_T_RUN_TITLE,    /**< ARM FOR ONE RUN: the RUN card's title */
-    NSS_T_ROLE,         /**< SERVO NODE: the splash's role line */
+/// @cond X_MACRO
+#define UI_NODE_SRV_TEXT(id, en, de) id,
+#include "node_text.def"
+/// @endcond
     NSS_T_COUNT,        /**< the count */
 } nss_text_t;
 

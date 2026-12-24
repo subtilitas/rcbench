@@ -44,6 +44,9 @@ FILES = {
     + "stop-latched\tSTOP latched\tSTOP GESETZT\tuntil it is reset\t\t\t"
       "STOP gehalten\n"
     + "beep\tbeep\tPiepton\n",
+    db.NODE_TABLE_PATH: 'UI_NODE_SRV_TEXT(NSS_T_PK, "PK %s", NULL)\n'
+                        'UI_NODE_TEXT(NS_TX_OFF, "OFF", "AUS")\n',
+    "firmware/node/main/b.c": "draw(NS_TX_OFF);\n",
     "firmware/node/main/a.c":
         'static const char *const k[N][2] = {\n'
         '    [N_STOP] = { "STOP LATCHED", "STOP AKTIV" } };\n',
@@ -116,6 +119,7 @@ def test_show_names_all_there_is(tree, capsys):
     ("ON", ["shared/ui/a.c:2"]), ("run_long", ["shared/ui/a.c:7"]),
     ("SERVO_STR_STEP", ["shared/ui/a.c:4"]),
     ("theme[0]", ["shared/ui/a.c:5"]), ("SET_BEEP", ["shared/ui/a.c:6"]),
+    ("NS_TX_OFF", ["firmware/node/main/b.c:1"]),
     ("a.ts:ttl", ["viewer/src/a.ts:2", "viewer/e2e/a.ts:1"]), ("P_TITLE", []),
 ])
 def test_show_finds_the_users_of_each_kind(tree, ident, uses):
@@ -123,6 +127,19 @@ def test_show_finds_the_users_of_each_kind(tree, ident, uses):
     text = texts.resolve(ident, db.read_all(tree))[0]
     got = [u.split(": ")[0] for u in texts.users(text, tree)]
     assert got == uses
+
+
+def test_a_text_without_german_is_en_only_and_no_error(tree, capsys):
+    """Commands show and find say it, both with status 0."""
+    status, out = run(tree, capsys, "show", "NSS_T_PK")
+    assert status == 0
+    assert "NSS_T_PK  UI_NODE_SRV_TEXT  " + db.NODE_TABLE_PATH in out
+    assert "DE   5 cells  PK %s  (EN only)" in out
+    assert "EN only: NULL in the German column" in out
+    status, out = run(tree, capsys, "find", "PK", "%s")
+    assert status == 0 and "NSS_T_PK  " + db.NODE_TABLE_PATH + ":1" in out
+    assert "DE PK %s  (EN only)" in out
+    assert "EN only" not in run(tree, capsys, "show", "ON")[1]
 
 
 def test_an_unknown_id_names_near_ones(tree):
@@ -193,9 +210,10 @@ def test_a_text_leads_to_the_tools_that_build_it_in():
     """The Dial's faces are drawn by two tools, a node's source by one."""
     assert tp.tools_of(entry("UI_DIAL_TEXT", "D", "x")) == [
         render_dial, render_rnode]
-    node = db.Text("node", "firmware/node/main/node_srv_view.c", 1, "K",
-                   "x", "y")
-    assert tp.tools_of(node) == [render_node]
+    assert tp.tools_of(entry("UI_NODE_TEXT", "N", "x")) == [
+        render_node, render_rnode]
+    for macro in ("UI_NODE_SRV_TEXT", "UI_NODE_NOTE"):
+        assert tp.tools_of(entry(macro, "N", "x")) == [render_node]
     assert len(tp.views_of(render_rnode)) == sum(
         len(b[2]) for b in render_rnode.BOARDS.values())
 
@@ -256,14 +274,14 @@ def toy(tmp_path, monkeypatch):
         [str(exe), name, lang], check=True, capture_output=True).stdout)
     monkeypatch.setattr(tp, "ROOT", tmp_path)
     monkeypatch.setattr(tp, "TOOLS", (tool,))
-    monkeypatch.setattr(tp, "DIAL_TEXT_C", "toy.c")
+    monkeypatch.setattr(tp, "READERS", {"UI_DIAL_TEXT": "toy.c"})
     return tool
 
 
 @pytest.mark.parametrize("text, view, want", [
     (db.Text("table", "inc/toy.def", 1, "DIAL_A", "OPEN", "AUF",
              "UI_DIAL_TEXT", en_src=('"OPEN"',)), "one", ["OPEN", "AUF"]),
-    (db.Text("node", "toy.c", 6, "k[0]", "LINK", "VERBINDUNG",
+    (db.Text("code", "toy.c", 6, "k[0]", "LINK", "VERBINDUNG",
              en_src=('"LINK"',)), "two", ["LINK", "VERBINDUNG"]),
 ])
 def test_preview_finds_the_view_that_changes_with_the_text(

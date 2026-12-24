@@ -1,0 +1,711 @@
+/**
+ * @file
+ * @brief The words on the nodes' own screens, in the format of
+ *        ui_text.def: one entry per text, each language in a column of its
+ *        own.
+ *
+ *   UI_NODE_TEXT(NS_TX_..., en, de)        the display node, the 1.85 and
+ *                                          the 1.69 (node_text.h)
+ *   UI_NODE_SRV_TEXT(NSS_T_..., en, de)    the servo node (node_srv_view.h)
+ *   UI_NODE_NOTE(NSR_N_..., en, de)        the servo node's refused ON
+ *                                          (node_srv_rail.h)
+ *
+ * The English column comes first, then the German, each on a line of its
+ * own.  NULL in a language's column shows the English.
+ *
+ * A file that reads the table defines the macros it needs and includes it;
+ * this file defines the others as empty and undefines all of them at its
+ * end.  Each macro has one reader in firmware/node/main, so an image links
+ * the texts of its own screens.  The round faces' words are UI_DIAL_TEXT
+ * entries of ui_text.def.
+ *
+ * What stays English in every language and is no word is written where it
+ * is drawn: the names of the makers, boards and chips, the units, the key
+ * legends DEL, CLR and OK, and the protocols' marks
+ * (tools/check_literals.py lists them).
+ *
+ * The rules of ui_text.def for the words, the conversions and the letters
+ * hold here too; test_node_text checks them, and the suites of each screen
+ * that its texts fit.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#ifndef UI_NODE_TEXT
+#define UI_NODE_TEXT(id, en, de)
+#endif
+#ifndef UI_NODE_SRV_TEXT
+#define UI_NODE_SRV_TEXT(id, en, de)
+#endif
+#ifndef UI_NODE_NOTE
+#define UI_NODE_NOTE(id, en, de)
+#endif
+
+/* -------------------- the display node and the touch nodes, 1.85 and 1.69 */
+
+UI_NODE_TEXT(NS_TX_ROLE,
+    "POWER NODE",
+    "LEISTUNGSMODUL")
+UI_NODE_TEXT(NS_TX_FW,
+    "FIRMWARE %u.%u.%u",
+    "FIRMWARE %u.%u.%u")
+UI_NODE_TEXT(NS_TX_CREDIT,
+    "JuWi made",
+    "JuWi made")
+UI_NODE_TEXT(NS_TX_SETUP,
+    "SETUP",
+    "SETUP")
+UI_NODE_TEXT(NS_TX_TITLE,
+    "NODE SETUP",
+    "MODUL-SETUP")
+UI_NODE_TEXT(NS_TX_NAME,
+    "NAME",
+    "NAME")
+UI_NODE_TEXT(NS_TX_SCAN,
+    "I2C SCAN",
+    "I2C-SCAN")
+UI_NODE_TEXT(NS_TX_ADDR,
+    "INA228 ADDRESS",
+    "INA228-ADRESSE")
+UI_NODE_TEXT(NS_TX_SHUNT,
+    "SHUNT",
+    "SHUNT")
+UI_NODE_TEXT(NS_TX_BACK,
+    "BACK",
+    "ZURÜCK")
+UI_NODE_TEXT(NS_TX_SAVE,
+    "SAVE",
+    "SPEICHERN")
+UI_NODE_TEXT(NS_TX_AGAIN,
+    "AGAIN",
+    "ERNEUT")
+/* No name */
+UI_NODE_TEXT(NS_TX_NONE,
+    "NONE",
+    "KEINER")
+UI_NODE_TEXT(NS_TX_TAP_SCAN,
+    "TAP TO SCAN",
+    "ZUM SCANNEN TIPPEN")
+UI_NODE_TEXT(NS_TX_FOUND,
+    "%u FOUND",
+    "%u GEFUNDEN")
+UI_NODE_TEXT(NS_TX_AUTO,
+    "AUTO",
+    "AUTO")
+UI_NODE_TEXT(NS_TX_NO_ANSWER,
+    "NO ADDRESS ANSWERS",
+    "KEINE ADRESSE ANTWORTET")
+UI_NODE_TEXT(NS_TX_NO_INA,
+    "NO INA228 FOUND",
+    "KEIN INA228 GEFUNDEN")
+/* Beside its colour */
+UI_NODE_TEXT(NS_TX_LEGEND,
+    "INA228",
+    "INA228")
+UI_NODE_TEXT(NS_TX_RANGE,
+    "50-10000uΩ",
+    "50-10000uΩ")
+UI_NODE_TEXT(NS_TX_MORE,
+    "+%u",
+    "+%u")
+UI_NODE_TEXT(NS_TX_PAGE1,
+    "PAGE 1",
+    "SEITE 1")
+UI_NODE_TEXT(NS_TX_PAGE2,
+    "PAGE 2",
+    "SEITE 2")
+UI_NODE_TEXT(NS_TX_PAGE3,
+    "PAGE 3",
+    "SEITE 3")
+UI_NODE_TEXT(NS_TX_SCREEN,
+    "SCREEN",
+    "ANZEIGE")
+UI_NODE_TEXT(NS_TX_LIGHT,
+    "LIGHT",
+    "LICHT")
+/* SCREEN's values screen */
+UI_NODE_TEXT(NS_TX_VALUES,
+    "VALUES",
+    "WERTE")
+/* SCREEN's graph screen */
+UI_NODE_TEXT(NS_TX_GRAPH,
+    "GRAPH",
+    "GRAFIK")
+/* LIGHT off */
+UI_NODE_TEXT(NS_TX_OFF,
+    "OFF",
+    "AUS")
+/* LIGHT follows the power */
+UI_NODE_TEXT(NS_TX_POWER,
+    "POWER",
+    "LEISTUNG")
+/* LIGHT follows the temperature */
+UI_NODE_TEXT(NS_TX_TEMP,
+    "TEMPERATURE",
+    "TEMPERATUR")
+/* Beside its colour */
+UI_NODE_TEXT(NS_TX_LEGEND_TMP,
+    "TMP1075",
+    "TMP1075")
+UI_NODE_TEXT(NS_TX_INA_RANGE,
+    "INA228 RANGE",
+    "INA228-MESSBEREICH")
+/* ADCRANGE 1 */
+UI_NODE_TEXT(NS_TX_FINE,
+    "FINE",
+    "FINE")
+/* ADCRANGE 0 from 82uΩ */
+UI_NODE_TEXT(NS_TX_COARSE,
+    "COARSE",
+    "COARSE")
+/* The round node's ANGLE role */
+UI_NODE_TEXT(NS_TX_ROLE_ANGLE,
+    "ANGLE NODE",
+    "WINKELMODUL")
+/* The round node's PAGE button */
+UI_NODE_TEXT(NS_TX_PAGE_N,
+    "PAGE %u",
+    "SEITE %u")
+/* The band without a panel link */
+UI_NODE_TEXT(NS_TX_STANDALONE,
+    "STANDALONE",
+    NULL)
+/* The band with one */
+UI_NODE_TEXT(NS_TX_LINKED,
+    "CONNECTED",
+    "VERBUNDEN")
+/* The button that starts the lowest and highest anew */
+UI_NODE_TEXT(NS_TX_RUN_RESET,
+    "RESET",
+    "LÖSCHEN")
+/* The band without the INA228 */
+UI_NODE_TEXT(NS_TX_NO_SENSOR,
+    "NO SENSOR",
+    "KEIN SENSOR")
+/* The graph screen's LIGHT chip, 3 modes */
+UI_NODE_TEXT(NS_TX_CHIP_POWER,
+    "LIGHT:PWR",
+    "LICHT:PWR")
+UI_NODE_TEXT(NS_TX_CHIP_TEMP,
+    "LIGHT:TEMP",
+    "LICHT:TEMP")
+UI_NODE_TEXT(NS_TX_CHIP_OFF,
+    "LIGHT:OFF",
+    "LICHT:AUS")
+/* The graph's highest current */
+UI_NODE_TEXT(NS_TX_PEAK,
+    "PEAK %dA",
+    NULL)
+/* The highest temperature of the tiles */
+UI_NODE_TEXT(NS_TX_MAX_TEMP,
+    "MAX %s",
+    NULL)
+/* The 8 TMP1075s, by their place on the ESC under test */
+UI_NODE_TEXT(NS_TX_T_IN_P,
+    "IN+",
+    NULL)
+UI_NODE_TEXT(NS_TX_T_IN_N,
+    "IN-",
+    NULL)
+UI_NODE_TEXT(NS_TX_T_OUT_P,
+    "OUT+",
+    NULL)
+UI_NODE_TEXT(NS_TX_T_OUT_N,
+    "OUT-",
+    NULL)
+UI_NODE_TEXT(NS_TX_T_SHUNT,
+    "SHUNT",
+    NULL)
+UI_NODE_TEXT(NS_TX_T_FET,
+    "FET",
+    NULL)
+UI_NODE_TEXT(NS_TX_T_BAND,
+    "BAND",
+    NULL)
+UI_NODE_TEXT(NS_TX_T_BUCK,
+    "BUCK",
+    NULL)
+/* The keyboards' space key */
+UI_NODE_TEXT(NS_TX_SPACE,
+    "SPACE",
+    "LEER")
+/* ROLE's values beside POWER */
+UI_NODE_TEXT(NS_TX_R_BALANCE,
+    "BALANCE",
+    NULL)
+UI_NODE_TEXT(NS_TX_R_SERVO,
+    "SERVO",
+    NULL)
+UI_NODE_TEXT(NS_TX_R_ANGLE,
+    "ANGLE",
+    "WINKEL")
+/* The band's state: a panel is linked, or none */
+UI_NODE_TEXT(NS_TX_PANEL,
+    "PANEL",
+    NULL)
+UI_NODE_TEXT(NS_TX_LOCAL,
+    "LOCAL",
+    "LOKAL")
+/* The column heads of MAX/MIN */
+UI_NODE_TEXT(NS_TX_MAX,
+    "MAX",
+    NULL)
+UI_NODE_TEXT(NS_TX_MIN,
+    "MIN",
+    NULL)
+/* The home's lowest voltage and highest current and power, in the
+ * panel's card words */
+UI_NODE_TEXT(NS_TX_LO,
+    "min",
+    NULL)
+UI_NODE_TEXT(NS_TX_HI,
+    "pk",
+    "max")
+/* The round node's boot face: LEISTUNG is longer than its large line */
+UI_NODE_TEXT(NS_TX_BOOT_POWER,
+    "POWER",
+    NULL)
+
+/* ------------------------------------------------------- the servo node */
+
+UI_NODE_SRV_TEXT(NSS_T_TITLE,
+    "REMOTE SERVO",
+    "REMOTE SERVO")
+UI_NODE_SRV_TEXT(NSS_T_LINKED,
+    "LINKED",
+    "VERBUNDEN")
+UI_NODE_SRV_TEXT(NSS_T_STANDALONE,
+    "STANDALONE",
+    "STANDALONE")
+UI_NODE_SRV_TEXT(NSS_T_PANEL_LOST,
+    "PANEL LOST",
+    "PANEL WEG")
+UI_NODE_SRV_TEXT(NSS_T_STOP,
+    "STOP",
+    "STOP")
+UI_NODE_SRV_TEXT(NSS_T_IOMCU_LOST,
+    "IOMCU LOST",
+    "IOMCU WEG")
+UI_NODE_SRV_TEXT(NSS_T_SAFE,
+    "SAFE",
+    "SAFE")
+UI_NODE_SRV_TEXT(NSS_T_ARMED,
+    "ARMED",
+    "ARMED")
+UI_NODE_SRV_TEXT(NSS_T_FAILSAFE,
+    "FAILSAFE",
+    "FAILSAFE")
+UI_NODE_SRV_TEXT(NSS_T_NO_OUTPUT,
+    "NO ACTIVE OUTPUT",
+    "KEIN AKTIVER AUSGANG")
+UI_NODE_SRV_TEXT(NSS_T_WAIT,
+    "WAITING FOR THE IOMCU",
+    "WARTE AUF DEN IOMCU")
+UI_NODE_SRV_TEXT(NSS_T_LOST_AREA,
+    "IOMCU LOST: NO READINGS",
+    "IOMCU VERLOREN: KEINE WERTE")
+UI_NODE_SRV_TEXT(NSS_T_PWR_OFF,
+    "PWR OFF",
+    "PORT AUS")
+/* PWR OFF where the label leaves no room */
+UI_NODE_SRV_TEXT(NSS_T_PWR_OFF_SHORT,
+    "OFF",
+    "AUS")
+UI_NODE_SRV_TEXT(NSS_T_PROG,
+    "PROGRAMMING PORT",
+    "PROGRAMMIERPORT")
+/* Windows the poll did not read */
+UI_NODE_SRV_TEXT(NSS_T_SKIPPED,
+    "SKIPPED",
+    "FEHLEN")
+UI_NODE_SRV_TEXT(NSS_T_RX_LOST,
+    "RX LOST",
+    "RX WEG")
+UI_NODE_SRV_TEXT(NSS_T_RESET_PEAKS,
+    "RESET PEAKS",
+    "SPITZENWERTE ZURÜCKSETZEN")
+UI_NODE_SRV_TEXT(NSS_T_PASS,
+    "PASS-THROUGH",
+    "PASS-THROUGH")
+UI_NODE_SRV_TEXT(NSS_T_BENCH,
+    "BENCH",
+    "BENCH")
+UI_NODE_SRV_TEXT(NSS_T_PULSE_IN,
+    "PULSE IN",
+    "PULS EIN")
+UI_NODE_SRV_TEXT(NSS_T_PULSE_OUT,
+    "PULSE OUT",
+    "PULS AUS")
+UI_NODE_SRV_TEXT(NSS_T_FRAME_RATE,
+    "FRAME RATE",
+    "PULSRATE")
+UI_NODE_SRV_TEXT(NSS_T_MISSED,
+    "MISSED",
+    "VERPASST")
+UI_NODE_SRV_TEXT(NSS_T_CURRENT,
+    "CURRENT",
+    "STROM")
+UI_NODE_SRV_TEXT(NSS_T_PEAK,
+    "PEAK",
+    "SPITZE")
+UI_NODE_SRV_TEXT(NSS_T_VOLTAGE,
+    "VOLTAGE",
+    "SPANNUNG")
+UI_NODE_SRV_TEXT(NSS_T_PORT,
+    "PORT POWER",
+    "PORT-VERSORGUNG")
+UI_NODE_SRV_TEXT(NSS_T_ON,
+    "ON",
+    "EIN")
+UI_NODE_SRV_TEXT(NSS_T_OFF,
+    "OFF",
+    "AUS")
+UI_NODE_SRV_TEXT(NSS_T_THROTTLE,
+    "THROTTLE",
+    "GAS")
+UI_NODE_SRV_TEXT(NSS_T_SPEED,
+    "SPEED",
+    "DREHZAHL")
+UI_NODE_SRV_TEXT(NSS_T_RAIL_ON,
+    "HOLD 2s: RAIL ON",
+    "2s: SCHIENE EIN")
+UI_NODE_SRV_TEXT(NSS_T_RAIL_OFF,
+    "RAIL OFF",
+    "SCHIENE AUS")
+UI_NODE_SRV_TEXT(NSS_T_PORT_ON,
+    "HOLD 2s: PORT ON",
+    "2s: PORT EIN")
+UI_NODE_SRV_TEXT(NSS_T_PORT_OFF,
+    "PORT OFF",
+    "PORT AUS")
+UI_NODE_SRV_TEXT(NSS_T_NO_SWITCH,
+    "NO PORT SWITCH",
+    "KEIN PORTSCHALTER")
+/* The state */
+UI_NODE_SRV_TEXT(NSS_T_R_OFF,
+    "RAIL OFF",
+    "SCHIENE AUS")
+UI_NODE_SRV_TEXT(NSS_T_R_STARTING,
+    "RAIL STARTING",
+    "SCHIENE STARTET")
+UI_NODE_SRV_TEXT(NSS_T_R_ON,
+    "RAIL ON",
+    "SCHIENE EIN")
+UI_NODE_SRV_TEXT(NSS_T_R_FAULT,
+    "RAIL FAULT",
+    "SCHIENE FEHLER")
+UI_NODE_SRV_TEXT(NSS_T_PD_OFF,
+    "PD MINI OFF",
+    "PD MINI AUS")
+/* The button with no action */
+UI_NODE_SRV_TEXT(NSS_T_RAIL,
+    "RAIL",
+    "SCHIENE")
+UI_NODE_SRV_TEXT(NSS_T_ASK_TITLE,
+    "ARM REQUEST",
+    "ARM-ANFRAGE")
+UI_NODE_SRV_TEXT(NSS_T_ASK_FROM,
+    "FROM",
+    "VON")
+UI_NODE_SRV_TEXT(NSS_T_ASK_ALL,
+    "ARMS EVERY OUTPUT",
+    "ALLE AUSGÄNGE ARMED")
+UI_NODE_SRV_TEXT(NSS_T_ASK_THR,
+    "ARMS THE MOTOR OUTPUTS",
+    "MOTORAUSGÄNGE ARMED")
+UI_NODE_SRV_TEXT(NSS_T_ASK_SURF,
+    "ARMS THE SERVO OUTPUTS",
+    "SERVOAUSGÄNGE ARMED")
+UI_NODE_SRV_TEXT(NSS_T_ASK_BOTH,
+    "ARMS MOTOR AND SERVO OUTPUTS",
+    "MOTOR- UND SERVOAUSGÄNGE ARMED")
+UI_NODE_SRV_TEXT(NSS_T_ASK_HOLD,
+    "HOLD 2s: ARM",
+    "2s HALTEN: ARM")
+UI_NODE_SRV_TEXT(NSS_T_ASK_CANCEL,
+    "LET GO: CANCEL",
+    "LOSLASSEN: ABBRUCH")
+/* The ACCEPT card's title */
+UI_NODE_SRV_TEXT(NSS_T_ACC_TITLE,
+    "ACCEPT THIS PANEL",
+    "PANEL ANNEHMEN")
+UI_NODE_SRV_TEXT(NSS_T_ACC_WHAT,
+    "ARMS NOTHING",
+    "SCHALTET NICHTS AUF ARMED")
+UI_NODE_SRV_TEXT(NSS_T_ACC_HOLD,
+    "HOLD 2s: ACCEPT",
+    "2s HALTEN: ANNEHMEN")
+/* The band's word for a bonded link */
+UI_NODE_SRV_TEXT(NSS_T_BONDED,
+    "BONDED",
+    "BONDED")
+/* For an unbonded one */
+UI_NODE_SRV_TEXT(NSS_T_APP_LINK,
+    "APP LINK",
+    "APP LINK")
+/* The ARM card's central */
+UI_NODE_SRV_TEXT(NSS_T_ASK_BONDED,
+    "BONDED PANEL",
+    "PANEL MIT BOND")
+UI_NODE_SRV_TEXT(NSS_T_ASK_OPEN,
+    "UNBONDED CENTRAL",
+    "GERÄT OHNE BOND")
+UI_NODE_SRV_TEXT(NSS_T_B_TITLE,
+    "BOND",
+    "BOND")
+UI_NODE_SRV_TEXT(NSS_T_B_BONDS,
+    "PANEL BONDS",
+    "BONDS")
+UI_NODE_SRV_TEXT(NSS_T_B_LINK,
+    "THIS LINK",
+    "DIESER LINK")
+UI_NODE_SRV_TEXT(NSS_T_B_NONE,
+    "NONE",
+    "KEINER")
+UI_NODE_SRV_TEXT(NSS_T_B_OPEN,
+    "UNBONDED",
+    "OHNE BOND")
+UI_NODE_SRV_TEXT(NSS_T_B_APP,
+    "APP MODE",
+    "APP MODE")
+UI_NODE_SRV_TEXT(NSS_T_B_APP_ON,
+    "ON: APP ARMS WITH THE CARD",
+    "EIN: APP AUF ARMED MIT KARTE")
+UI_NODE_SRV_TEXT(NSS_T_B_APP_OFF,
+    "OFF: APP READS AND STOPS",
+    "AUS: APP LIEST UND STOPPT")
+UI_NODE_SRV_TEXT(NSS_T_B_PAIR,
+    "PAIR",
+    "KOPPELN")
+UI_NODE_SRV_TEXT(NSS_T_B_FORGET,
+    "FORGET ALL",
+    "ALLE LÖSCHEN")
+/* The switch */
+UI_NODE_SRV_TEXT(NSS_T_B_SW_OFF,
+    "SWITCH APP MODE OFF",
+    "APP MODE AUSSCHALTEN")
+/* The switch */
+UI_NODE_SRV_TEXT(NSS_T_B_SW_ON,
+    "SWITCH APP MODE ON",
+    "APP MODE EINSCHALTEN")
+/* Under a button */
+UI_NODE_SRV_TEXT(NSS_T_B_HOLD,
+    "HOLD 2s",
+    "2s HALTEN")
+UI_NODE_SRV_TEXT(NSS_T_B_WINDOW,
+    "PAIRING OPEN: PAIR NODE ON THE PANEL",
+    "KOPPELN OFFEN: AM PANEL MODUL KOPPELN")
+UI_NODE_SRV_TEXT(NSS_T_B_SAME_Q,
+    "SAME NUMBER ON THE PANEL?",
+    "GLEICHE ZAHL AM PANEL?")
+/* The button */
+UI_NODE_SRV_TEXT(NSS_T_B_SAME,
+    "SAME NUMBER",
+    "GLEICHE ZAHL")
+UI_NODE_SRV_TEXT(NSS_T_B_NO,
+    "NO",
+    "NEIN")
+UI_NODE_SRV_TEXT(NSS_T_B_WAIT,
+    "CONFIRMED: WAITING FOR THE PANEL",
+    "BESTÄTIGT: WARTE AUF DAS PANEL")
+UI_NODE_SRV_TEXT(NSS_T_B_PAIRED,
+    "PAIRED",
+    "GEKOPPELT")
+UI_NODE_SRV_TEXT(NSS_T_B_FAILED,
+    "PAIRING FAILED",
+    "KOPPELN FEHLGESCHLAGEN")
+UI_NODE_SRV_TEXT(NSS_T_B_FULL,
+    "BONDS FULL: FORGET ALL FIRST",
+    "BONDS VOLL: ERST ALLE LÖSCHEN")
+/* The splash's button and the MENU's title */
+UI_NODE_SRV_TEXT(NSS_T_MENU,
+    "MENU",
+    "MENÜ")
+/* The foot button of every page but the overview */
+UI_NODE_SRV_TEXT(NSS_T_BACK,
+    "BACK",
+    "ZURÜCK")
+UI_NODE_SRV_TEXT(NSS_T_M_INFO,
+    "NODE INFO",
+    "MODUL-INFO")
+UI_NODE_SRV_TEXT(NSS_T_M_LANG,
+    "LANGUAGE",
+    "SPRACHE")
+UI_NODE_SRV_TEXT(NSS_T_M_BRIGHT,
+    "BRIGHTNESS",
+    "HELLIGKEIT")
+UI_NODE_SRV_TEXT(NSS_T_M_RESTART,
+    "RESTART",
+    "NEUSTART")
+/* RESTART's reason while it waits */
+UI_NODE_SRV_TEXT(NSS_T_M_NO_RESTART,
+    "SAFE, ALL OFF FIRST",
+    "ERST SAFE, ALLES AUS")
+UI_NODE_SRV_TEXT(NSS_T_L_PANEL,
+    "FROM THE PANEL",
+    "VOM PANEL")
+UI_NODE_SRV_TEXT(NSS_T_L_EN,
+    "ENGLISH",
+    "ENGLISH")
+UI_NODE_SRV_TEXT(NSS_T_L_DE,
+    "DEUTSCH",
+    "DEUTSCH")
+UI_NODE_SRV_TEXT(NSS_T_L_NOW_DE,
+    "THE PANEL'S LANGUAGE: DEUTSCH",
+    "SPRACHE DES PANELS: DEUTSCH")
+UI_NODE_SRV_TEXT(NSS_T_L_NOW_EN,
+    "THE PANEL'S LANGUAGE: ENGLISH",
+    "SPRACHE DES PANELS: ENGLISH")
+UI_NODE_SRV_TEXT(NSS_T_L_NO_PANEL,
+    "NO PANEL LINKED: ENGLISH",
+    "KEIN PANEL VERBUNDEN: ENGLISH")
+UI_NODE_SRV_TEXT(NSS_T_I_NAME,
+    "NAME",
+    "NAME")
+UI_NODE_SRV_TEXT(NSS_T_I_FW,
+    "FIRMWARE",
+    "FIRMWARE")
+UI_NODE_SRV_TEXT(NSS_T_I_BOARD,
+    "BOARD",
+    "BOARD")
+UI_NODE_SRV_TEXT(NSS_T_I_ADDR,
+    "ADDRESS",
+    "ADRESSE")
+UI_NODE_SRV_TEXT(NSS_T_I_IOMCU,
+    "IOMCU",
+    "IOMCU")
+UI_NODE_SRV_TEXT(NSS_T_I_LINK,
+    "LINK",
+    "VERBINDUNG")
+UI_NODE_SRV_TEXT(NSS_T_I_PROTO,
+    "PROTOCOL",
+    "PROTOKOLL")
+UI_NODE_SRV_TEXT(NSS_T_I_NONE,
+    "NOT KNOWN",
+    "UNBEKANNT")
+/* NODE INFO's label */
+UI_NODE_SRV_TEXT(NSS_T_I_HB,
+    "IOMCU HEARTBEAT",
+    "IOMCU-HEARTBEAT")
+/* The IOmcu sees the heartbeat */
+UI_NODE_SRV_TEXT(NSS_T_I_HB_SEEN,
+    "SEEN",
+    "ERKANNT")
+/* Its STATUS carries the heartbeat fault */
+UI_NODE_SRV_TEXT(NSS_T_I_HB_NOT,
+    "NOT SEEN",
+    "NICHT ERKANNT")
+/* Not read, or the IOmcu lost */
+UI_NODE_SRV_TEXT(NSS_T_I_HB_NONE,
+    "---",
+    "---")
+/* The BOND screen's rail and ports off */
+UI_NODE_SRV_TEXT(NSS_T_B_ALL_OFF,
+    "ALL OFF",
+    "ALLES AUS")
+/* The RUN card's title */
+UI_NODE_SRV_TEXT(NSS_T_RUN_TITLE,
+    "ARM FOR ONE RUN",
+    "ARM FÜR EINEN LAUF")
+/* The splash's role line */
+UI_NODE_SRV_TEXT(NSS_T_ROLE,
+    "SERVO NODE",
+    "SERVO-MODUL")
+/* The rail bar's supply voltage */
+UI_NODE_SRV_TEXT(NSS_T_VIN,
+    "VIN %s",
+    NULL)
+/* A tile's highest current */
+UI_NODE_SRV_TEXT(NSS_T_PK,
+    "PK %s",
+    NULL)
+
+/* ------------------------------------------- the servo node's refused ON */
+
+UI_NODE_NOTE(NSR_N_NO_PANEL,
+    "NO PANEL",
+    "KEIN PANEL")
+UI_NODE_NOTE(NSR_N_STOP,
+    "STOP LATCHED",
+    "STOP GESETZT")
+UI_NODE_NOTE(NSR_N_NO_IOMCU,
+    "NO IOMCU",
+    "KEIN IOMCU")
+UI_NODE_NOTE(NSR_N_OFF_OWED,
+    "OUTPUTS GOING OFF",
+    "AUSGÄNGE GEHEN AUS")
+/* NOT_ARMED */
+UI_NODE_NOTE(NSR_N_NO_HEARTBEAT,
+    "NO HEARTBEAT",
+    "KEIN HEARTBEAT")
+/* Board 3's RAIL BUSY */
+UI_NODE_NOTE(NSR_N_LIMITS,
+    "LIMITS NOT SET",
+    "LIMITS NICHT GESETZT")
+/* Another BUSY */
+UI_NODE_NOTE(NSR_N_BUSY,
+    "IOMCU BUSY",
+    "IOMCU BESCHÄFTIGT")
+/* THROTTLE OR BEC ON S<k>: a port's BAD_VALUE */
+UI_NODE_NOTE(NSR_N_PORT,
+    "THROTTLE OR BEC ON",
+    "GAS ODER BEC AN")
+/* Board 4's RAIL BAD_VALUE: REASON's name stands in its place */
+UI_NODE_NOTE(NSR_N_REASON,
+    "",
+    NULL)
+/* Another refusal */
+UI_NODE_NOTE(NSR_N_BOARD,
+    "NOT ON THIS BOARD",
+    "NICHT AUF DIESEM BOARD")
+UI_NODE_NOTE(NSR_N_NO_ANSWER,
+    "NO ANSWER",
+    "KEINE ANTWORT")
+/* RAIL's BAD_VALUE without a REASON */
+UI_NODE_NOTE(NSR_N_RAIL_PORT,
+    "THROTTLE OR BEC ON A PORT",
+    "GAS ODER BEC AN EINEM PORT")
+/* Board 3, SUPPLY off or silent */
+UI_NODE_NOTE(NSR_N_NO_SUPPLY,
+    "NO PD MINI",
+    "KEIN PD MINI")
+/* SET_MV or SET_MA 0 */
+UI_NODE_NOTE(NSR_N_SUP_UNSET,
+    "PD MINI NOT SET",
+    "PD MINI NICHT GESETZT")
+/* SUPPLY's NOT_ARMED with the heartbeat running */
+UI_NODE_NOTE(NSR_N_SUP_UNSAVED,
+    "PD MINI NOT SAVED",
+    "PD MINI NICHT GESPEICHERT")
+/* SUPPLY's BAD_VALUE */
+UI_NODE_NOTE(NSR_N_SUP_REFUSED,
+    "PD MINI REFUSED ON",
+    "PD MINI LEHNT EIN AB")
+/* The set voltage follows: the wait ran out */
+UI_NODE_NOTE(NSR_N_SUP_TIMEOUT,
+    "PD MINI NOT AT",
+    "PD MINI NICHT BEI")
+/* During the wait */
+UI_NODE_NOTE(NSR_N_SUP_OFF,
+    "PD MINI WENT OFF",
+    "PD MINI GING AUS")
+/* After the port, S<k>: PORT_WANT 0 in its place */
+UI_NODE_NOTE(NSR_N_PORTS_OFF,
+    "OFF REFUSED: PORTS OFF",
+    "AUS ABGELEHNT: PORTS AUS")
+/* The all-off writes in its place */
+UI_NODE_NOTE(NSR_N_ALL_OFF,
+    "OFF REFUSED: ALL OFF",
+    "AUS ABGELEHNT: ALLES AUS")
+/* Another ON on its way */
+UI_NODE_NOTE(NSR_N_ON_BUSY,
+    "ON UNDER WAY",
+    "EIN LÄUFT")
+/* Before a note: REFUSED: NO PANEL */
+UI_NODE_NOTE(NSR_N_REFUSED,
+    "REFUSED",
+    "ABGELEHNT")
+
+#undef UI_NODE_TEXT
+#undef UI_NODE_SRV_TEXT
+#undef UI_NODE_NOTE

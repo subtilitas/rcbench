@@ -6,6 +6,7 @@
  */
 #include "node_view.h"
 
+#include "node_text.h"
 #include "node_ui.h"
 
 #include <stdio.h>
@@ -87,15 +88,12 @@ void nv_touch_map(int tx, int ty, int *sx, int *sy)
 
 const char *nv_text_link(uint8_t lang, bool linked)
 {
-    if (!linked) {
-        return "STANDALONE";
-    }
-    return lang == RCNODE_LANG_DE ? "VERBUNDEN" : "CONNECTED";
+    return ns_text(lang, linked ? NS_TX_LINKED : NS_TX_STANDALONE);
 }
 
 const char *nv_text_reset(uint8_t lang, bool linked)
 {
-    return linked && lang == RCNODE_LANG_DE ? "LÖSCHEN" : "RESET";
+    return ns_text(linked ? lang : RCNODE_LANG_EN, NS_TX_RUN_RESET);
 }
 
 const char *nv_text_right(const nv_model_t *m)
@@ -103,11 +101,8 @@ const char *nv_text_right(const nv_model_t *m)
     if (m == NULL) {
         return "";
     }
-    const bool de = m->linked && m->lang == RCNODE_LANG_DE;
-    if (!m->f.ok) {
-        return de ? "KEIN SENSOR" : "NO SENSOR";
-    }
-    return "";
+    const uint8_t lang = m->linked ? m->lang : RCNODE_LANG_EN;
+    return m->f.ok ? "" : ns_text(lang, NS_TX_NO_SENSOR);
 }
 
 void nv_view_init(nv_view_t *v)

@@ -207,7 +207,7 @@ static void strip_texts(const nss_model_t *m, strip_t *s)
     } else if (m->vin_ok) {
         char vin[12];
         (void)nss_fmt_v(m->vin_mv, vin, sizeof vin);
-        (void)snprintf(s->why, sizeof s->why, "VIN %s", vin);
+        (void)snprintf(s->why, sizeof s->why, nss_text(NSS_T_VIN, m->lang), vin);
     }
     (void)nss_fmt_a(m->top_ma, s->amps, sizeof s->amps);
 }
@@ -471,7 +471,7 @@ static void tile_texts(const nss_chan_t *ch, uint8_t lang, tile_t *t)
     }
     char pk[12];
     (void)nss_fmt_a(ch->peak_ma, pk, sizeof pk);
-    (void)snprintf(t->peak, sizeof t->peak, "PK %s", pk);
+    (void)snprintf(t->peak, sizeof t->peak, nss_text(NSS_T_PK, lang), pk);
 }
 
 /**
