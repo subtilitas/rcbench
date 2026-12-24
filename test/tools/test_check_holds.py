@@ -57,6 +57,22 @@ def test_a_file_named_as_its_module_shares_it(tmp_path):
     assert len(ch.check(ui)) == 2
 
 
+def test_a_hold_in_a_subfolder_is_read(tmp_path, monkeypatch):
+    """A hold without its step fails in shared/ui/plane too.
+
+    A reading that leaves the folder out names the file it skipped.
+    """
+    ui = tmp_path / "shared" / "ui"
+    (ui / "plane").mkdir(parents=True)
+    tree(ui, {"CMakeLists.txt": "set(SRCS plane/plane_a.c)\n",
+              "plane/plane_a.c": BEGIN + DRAW})
+    assert ch.check(ui) == ["plane_a.c: &s.arm is not stepped by "
+                            "ui_hold_flash_step"]
+    monkeypatch.setattr(type(ui), "rglob", type(ui).glob)
+    assert ch.check(ui) == ["shared/ui/plane/plane_a.c is built and was not "
+                            "read by this check"]
+
+
 def test_a_hold_never_stepped_fails(tmp_path):
     """A flash nobody steps stays white: named."""
     ui = tree(tmp_path, {"servo_a.c": BEGIN + DRAW})

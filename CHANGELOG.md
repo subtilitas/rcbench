@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of
+  `tools/layers.txt` in CI, and `docs/Building.md` shows them. A new C file is one entry in its module's
+  `CMakeLists.txt`: the coverage, the renderers and the source checks read the list from there
+  (`tools/module_sources.py`). `tools/stack_check.py` and `tools/check_literals.py` read the
+  subfolders of `shared/ui`; the stack check left out PLANE's screen table.
 - A screen the panel opens by itself waits until no finger is on the panel. The IOmcu's offer,
   the release reminder, an update run, the restore offer and IOMCU under the logic analyser
   image changed the screen under a finger: the 2s hold on STOP that resets it was lost, and so

@@ -103,6 +103,57 @@ kopieren lässt: sein Kern bindet nur C-Standard-Header ein, sein Ordner
 liegt unter `firmware/`. `tools/check_protocols.py` prüft diese Trennung für jedes Modul
 ([CONTRIBUTING](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md#where-code-goes)).
 
+### Ebenen
+
+Jedes Modul von `shared/`, `protocols/`, `firmware/` und den Web-Seiten steht auf
+einer Ebene. Es bindet nur Header tieferer Ebenen ein, nie der eigenen oder einer
+höheren, und nur von den Modulen, die seine Zeile in `tools/layers.txt` nennt.
+Die Ebenen `web` sind das TypeScript der Seiten, das kein C-Modul einbindet.
+`tools/check_layers.py --check` liest jedes Include und schlägt fehl mit Datei,
+Zeile, Regel und dem, was zu tun ist; ebenso bei einem Zyklus, bei einem privaten
+Header (`*_int.h`) außerhalb seines Moduls und bei einem Namen in der Liste, den
+kein Include braucht. Was zwei Module einer Ebene beide brauchen, wandert auf eine
+Ebene darunter, oder der Aufrufer übergibt es. Die CMake-Dateien liest das
+Werkzeug nicht: eine dort übersetzte Quelle oder ein weitergereichter Include-Pfad
+ist nicht geprüft.
+
+Diese Tabelle schreibt `tools/check_layers.py --update` aus der Liste:
+
+<!-- layers:start -->
+| Ebene | Inhalt | Module |
+| --- | --- | --- |
+| code 12 | Die Images: je eine Firmware | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
+| code 11 | Teile der Firmware, die auf anderen Teilen aufbauen | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
+| code 10 | Treiber und Verbindungscode auf einem SDK (Software Development Kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
+| code 9 | Pins des Panel-Boards; die Regeln des Touch-Injectors | `firmware/panel/components/board` · `testbench/touch-injector/core` |
+| code 8 | Die Regeln, die alle Funkmodule teilen | `shared/ncore` |
+| code 7 | Die kleinen Bildschirme | `shared/dial` |
+| code 6 | Die Bildschirme des Panels; die Dateien des LA | `shared/ui` · `shared/la_sr` |
+| code 5 | Dienste auf dem Modell des Prüfstands | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
+| code 4 | Ausgänge, Updates und die Einrichtung eines Flugzeugs | `shared/fwupdate` · `shared/outputs` · `shared/plane` |
+| code 3 | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien | `shared/artwork` · `shared/bench` · `shared/can` · `shared/files` · `shared/safety` · `shared/sense` |
+| code 2 | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` |
+| code 1 | Module, die kein anderes benutzen | `shared/clock` · `shared/esc` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
+| code 0 | Je ein Leitungsformat oder eine Bibliothek | `protocols/*` · `third_party/*` |
+| web 4 | Werkzeuge für Build und Größe | `configurator/tools` · `flasher/tools` · `inlay/tools` · `viewer/tools` |
+| web 3 | Die Seiten | `configurator/src` · `flasher/src` · `inlay/src` · `viewer/src` |
+| web 2 | Zeichnungen der Teile | `configurator/drawings` |
+| web 1 | Regeln ohne Seite | `configurator/core` · `viewer/src/reader` |
+| web 0 | Gemeinsame Typen und erzeugte Tabellen | `configurator` · `viewer/src/gen` |
+<!-- layers:end -->
+
+### Eine neue C-Datei
+
+Eine neue C-Datei eines Moduls ist ein Eintrag in der `CMakeLists.txt` des Moduls,
+in einem Unterordner mit dessen Namen (`plane/plane_art.c`). Panel, IOmcu, Funkmodule
+und Host-Suite bauen aus dieser Liste. `tools/module_sources.py` liest sie für die
+Coverage, die Renderer und die Quellprüfungen.
+`tools/module_sources.py --check` schlägt fehl bei einer C-Datei, die keine Liste
+nennt, und bei einem Namen ohne Datei. Eine Datei, die die Renderer nicht
+übersetzen sollen, ist ein Eintrag mit Grund in `EXCLUDED` von
+`tools/ui_sources.py`; eine Tabelle ohne Funktion ist einer in `DATA_ONLY` von
+`tools/coverage.py`. Ein Test ist ein eigener Eintrag in `test/host/CMakeLists.txt`.
+
 ### Zwei Verzeichnisse, drei Builds
 
 Jedes Modul unter `shared/` und `protocols/` bringt eine `CMakeLists.txt`
@@ -669,7 +720,9 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/inlay_step_check.py` | liest eine STEP-Datei des Inlay-Creators mit Open CASCADE (das Paket `cadquery-ocp`) und prüft einen gültigen geschlossenen Körper, seine Flächenzahl und sein Volumen; `--designs inlay/test/ocp-designs.txt` exportiert und prüft jeden Entwurf der Datei |
 | `tools/gen_web_blob.py` | erzeugt `shared/webaccess/wa_web_blob.c` aus den Dateien unter `shared/webaccess/web/`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht, `--sizes` gibt die Bytes jeder Datei so aus, wie sie ausgeliefert wird |
 | `tools/check_comment_only.py` | belegt, dass eine Änderung zwischen zwei Commits nur Kommentare und Docstrings berührt, indem es die C-Tokenströme und die Python-Syntaxbäume vergleicht: `tools/check_comment_only.py BASE [HEAD]` |
-| `tools/ui_sources.py` | die Liste der C-Quellen, die `render_ui.py` und `frame_cost.py` übersetzen; nur Daten |
+| `tools/ui_sources.py` | die C-Quellen, die `render_ui.py` und `frame_cost.py` übersetzen: `shared/ui` und die Module, die die Bildschirme ganz benutzen, aus deren `CMakeLists.txt`, ohne `EXCLUDED`, und einzelne Dateien der übrigen Module; nur Daten |
+| `tools/module_sources.py` | liest die C-Dateien jedes Moduls unter `shared/` und `protocols/` aus dessen CMake-Dateien, für `coverage.py`, `ui_sources.py`, `check_holds.py` und `stack_check.py`; `--check` schlägt fehl bei einer C-Datei in beliebiger Tiefe, die keine CMake-Datei ihres Moduls nennt, bei einem Namen ohne Datei, bei einer Datei, die in einer Liste zweimal steht, und bei zwei C-Dateien mit einem Namen ([Eine neue C-Datei](#eine-neue-c-datei)) |
+| `tools/check_layers.py`, `tools/layers.txt` | hält die Includes zwischen den Modulen von `shared/`, `protocols/`, `firmware/`, dem Touch-Injector und den Web-Seiten an der Liste der Ebenen in `layers.txt`; `--check` schlägt fehl bei einem Include nach oben oder zur Seite, bei einem Zyklus, bei einer Benutzung, die die Liste nicht nennt oder die kein Include braucht, bei einem privaten Header außerhalb seines Moduls und bei einer veralteten Tabelle; `--update` schreibt die Tabellen von `docs/Building*.md` ([Ebenen](#ebenen)) |
 | `tools/install_arm_toolchain.sh` | installiert die Ubuntu-Pakete des IOmcu-Builds und legt die `.deb`-Dateien in einem Verzeichnis ab, das ein CI-Cache sichert: `cache-keys` oder `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | liest den Bestand jedes Teils aus `hardware/docs/Parts.md` über die Schnittstellen von JLCPCB und Digi-Key; `--check N` endet mit 1 bei einem durchfallenden Teil für N Platinen |
 | `tools/ci_gate.py` | wartet auf den CI-Lauf eines Commits und schlägt fehl, wenn keiner bestanden hat; `release.yml` und ein manueller Lauf von `docs.yml` führen es aus, bevor sie etwas veröffentlichen |
@@ -678,7 +731,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/release_kind.py` | liest einen Release-Tag und gibt seine Art aus, `testing` für einen Release Candidate (`-rcN`) oder eine ungerade Minor-Nummer und `stable` für eine gerade, mit den Flags `prerelease` und `latest`, nach denen `release.yml` veröffentlicht; mit den Tags der vollen Releases auf GitHub dahinter ist `latest` `false` für einen stabilen Tag, der älter als einer davon ist; Exit-Code 1 bei einem Tag außerhalb der Form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | lässt Doxygen 1.18.0 mit dem `Doxyfile` über den C-Code von `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` und `testbench/touch-injector/core/` laufen, ohne die erzeugten Tabellen, und vergleicht seine Warnungen, als Datei, Meldung und Text der genannten Zeile ohne Zeilennummer, mit `tools/doc_check_baseline.txt`; ergänzt eine Warnung für eine C-Datei ohne `@file`-Block oder ohne dessen `@brief`; `--check` schlägt fehl bei einer Warnung, die nicht in der Baseline steht, und bei einer Zeile der Baseline, die der Baum nicht erzeugt, mit `--base REF` außerdem bei jeder Warnung in einer C-Datei, die seit der Merge-Base mit `REF` hinzugekommen ist, auf einer geänderten Zeile oder deren Kommentarblock bei einem fehlenden `@file`-Block in einer geänderten Datei und bei einem Kommentarblock ohne `@brief`, den die Änderung hinzufügt oder bearbeitet; eine umbenannte Datei gilt als neu; `--update` schreibt die Baseline neu. Es zählt außerdem mit `tools/doc_gaps.py` statische Hilfsfunktionen ohne `@param` oder `@return`, Kommentarblöcke ohne `@brief` und Enumeratoren ohne Text und schlägt fehl bei einer Datei mit mehr davon, als `tools/doc_gaps_baseline.txt` hält; `--update` senkt diese Zahlen nur, `--update DATEI` schreibt die einer Datei. `tools/doc_gaps_names.txt` nennt die Enumeratoren, deren Name alles sagt, mit dem Grund. Das HTML in `build/doxygen/html/` ist die [C-API-Referenz](https://subtilitas.github.io/rcbench/api/) (API: Application Programming Interface) |
 | `tools/check_comment_refs.py` | `--check` schlägt fehl bei einem Kommentar der versionierten Quellen (C, Header, PIO, Python, Shell, YAML, CMake, TypeScript, JavaScript), der einen Test (`test_<name>`), einen Aufruf (`name()`), einen Typ (`name_t`), ein Makro, eine Variable oder Funktion ohne Klammern (`PDMINI_READ_STATE`, `press_pane`) oder eine Datei nennt, die der Baum nicht hat: ein Test ist ein Dateiname ohne Endung oder ein Bezeichner im Code; ein Aufruf, Typ oder Name wird in C unter `shared/`, `protocols/`, `firmware/`, `testbench/` und `test/host/` beurteilt, wenn sein Präfix mindestens 3 Definitionen des Baums beginnt; eine Datei mit Pfad, wenn ihr erster Ordner ein Ordner des Baums ist (der `include/`-Ordner eines Moduls darf fehlen), eine Datei ohne Pfad, wenn sie mit einem solchen Präfix beginnt; ein Absatz eines Kommentars, der ein SDK nennt, darf dessen Symbole und Dateien nennen; Platzhalter (`x.h`, `BRAND_panel.c`) und Dateinamen in `test/tools/` bleiben unbeachtet; ein Name darf um ganze Segmente eines Bezeichners kürzer sein; `tools/check_comment_refs_allow.txt` hält die Namen von Chips, Schaltplänen und SDKs mit ihrem Grund, und eine Zeile, die kein Kommentar braucht, schlägt fehl |
-| `tools/check_api_modules.py`, `tools/doxygen/` | `modules_shared.dox`, `modules_protocols.dox` und `modules_firmware.dox` halten je Modulordner der Doxygen-Eingabe eine `@dir`-Seite, `mainpage.dox` die Schichten und die Modultabellen; `--check` schlägt fehl bei einem Modul ohne Seite, einer Seite ohne Modul, einer Seite ohne `@brief`, einer Zeile `Entry points`, `Uses`, `Used by` oder `Documentation` oder einer Tabelle, die von den `#include`-Zeilen, den READMEs und den Kurzbeschreibungen abweicht, und bei einem Header in `protocols/`, der einen aus `shared/` oder `firmware/` einbindet, oder einem Header in `shared/`, der einen aus `firmware/` einbindet; `--update` schreibt die erzeugten Zeilen; `layout.xml` stellt den Text eines Moduls über seine Dateien, `reference.css` passt die Seiten an ein Telefon an |
+| `tools/check_api_modules.py`, `tools/doxygen/` | `modules_shared.dox`, `modules_protocols.dox` und `modules_firmware.dox` halten je Modulordner der Doxygen-Eingabe eine `@dir`-Seite, `mainpage.dox` die Ebenen und die Modultabellen; `--check` schlägt fehl bei einem Modul ohne Seite, einer Seite ohne Modul, einer Seite ohne `@brief`, einer Zeile `Level`, `Entry points`, `Uses`, `Used by` oder `Documentation` oder einer Tabelle, die von den `#include`-Zeilen, `tools/layers.txt`, den READMEs und den Kurzbeschreibungen abweicht; `--update` schreibt die erzeugten Zeilen; `layout.xml` stellt den Text eines Moduls über seine Dateien, `reference.css` passt die Seiten an ein Telefon an |
 | `tools/flash_manifest.py` | wählt die Releases, die der Web-Flasher anbietet (die 6 neuesten und das neueste Stable-Release), und schreibt seinen Ordner `fw/` aus ihren heruntergeladenen Assets: je Release ein `manifest.json` mit Board, Chip, Datei, Größe, SHA-256 und Offset jedes Images, die Images und einen Index; prüft jedes Asset gegen `SHA256SUMS` und jedes ESP-IDF-Image gegen seinen Chip ([flasher/README.md](../flasher/README.md)) |
 | `tools/pages_changes.py` | entscheidet, ob der Lauf eines Pull Requests in `pages.yml` überhaupt Web-Arbeit hat und ob ein Lauf ein vollständiger ist, mit den Tests und Browser-Tests des Configurators, oder nur die Seite des Configurators, die Hilfe und die API-Referenz baut: vollständig, wenn ein geänderter Pfad unter `configurator/`, `flasher/`, `viewer/`, `help/` oder `docs/img/` liegt oder `pages.yml`, `rcbench_version.h`, `ui_screen.h`, `tools/help_site.py`, `tools/render_ui.py`, `tools/flash_manifest.py` oder dessen Test oder eine Datei ist, die die Tests des Configurators lesen (`FULL_PATHS` im Werkzeug), und solange das Release in `configurator/package.json` keinen Tag hat; alle Jobs außer den Tests des Configurators, wenn er eine Datei ändert, die ein anderer Web-Teil liest, etwa eine Partitionstabelle oder `test/host/fixtures/` (`PART_PATHS`), das `Doxyfile` oder `tools/install_doxygen.sh`; sonst ohne Web-Arbeit. `test/tools/test_pages_reads.py` sammelt, was die Web-Tests und -Prüfungen außerhalb ihres Ordners lesen, und schlägt bei einer Datei fehl, die in keiner Liste steht; ein Push zählt seine Änderungen ab dem neuesten erfolgreichen Push-Lauf von `pages.yml` auf `main` und ist vollständig, wenn es keinen gibt |
 | `test/tools/` | pytest-Fälle für die Werkzeuge oben und für den Mock-Server des Dateimanagers: `python3 -m pytest test/tools` |
