@@ -646,8 +646,8 @@ history is in git.
   (2s hold) and DISARM (on the press) of the surface role while the
   pass-through is enabled; no SERVO ARM of any target is accepted while an
   output is fed (one gate for LIVE, SWEEP, TEST, LIMIT RUN, RUDDER, RUDDER
-  AUTO), and RECEIVER's ARM is refused while a SERVO run holds the role. The board view and the Dial have no list. S.BUS and SUMD
-  only; nothing ran on a panel, an IOmcu, a receiver or a servo
+  AUTO), and RECEIVER's ARM is refused while a SERVO run holds the role. The
+  board view and the Dial have no list
   ([Receivers](docs/Receivers.md#receiver-to-pwm-outputs)).
 - IOmcu SRAM: the DMA rings of the `rsn` and `rsn9` images (the phase tap's
   16KiB ring and the pass-through's two of 32KiB) sit at the top of the 512KiB,
@@ -664,7 +664,8 @@ history is in git.
   frame gives no pulse at once, three good frames bring the outputs back, and
   STOP, ABORT, an error, heartbeat loss and a silent link switch the outputs
   off and clear ENABLE. A throttle channel is refused. An IOmcu before 4.55 and
-  boards 3 and 4 refuse the page with `BAD_PAGE`. The panel half follows.
+  boards 3 and 4 refuse the page with `BAD_PAGE`. The panel switches it with
+  PASS-THROUGH on RECEIVER.
 - PWM copy of an S.BUS channel, IOmcu half: an OUTPUTS slot with the driver PWM,
   one channel and a first channel inside the S.BUS slot's range renders that
   channel's pulse on its pin, the value the frame carries through the same
