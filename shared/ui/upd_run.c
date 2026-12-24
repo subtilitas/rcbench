@@ -79,8 +79,7 @@ upd_run_end_t upd_run_drive(upd_run_t *r, const upd_run_feed_t *f)
     const upd_run_wait_t w = upd_run_wait(f);
     if (w == UPD_RUN_WAIT_NONE) {
         if (ui_router_current() == SCREEN_OVERVIEW) {
-            r->opened = true;
-            ui_router_goto(SCREEN_UPDATES);
+            r->opened = ui_router_goto_self(SCREEN_UPDATES, UI_SELF_OFFER);
         }
     } else if ((uint8_t)w != r->said && ui_router_stop_live()) {
         /* Once, and again when the reason changes: a band shows it. */

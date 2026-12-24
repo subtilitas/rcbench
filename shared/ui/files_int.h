@@ -232,7 +232,7 @@ typedef enum {
     FS_HIT_PREV = FOOT_N + 2,  /**< a pane's PREV: + the pane          */
     FS_HIT_NEXT = FOOT_N + 4,  /**< a pane's NEXT: + the pane          */
     FS_HIT_ROW = FOOT_N + 6,   /**< a row: press_pane, press_row       */
-    FS_HIT_BAR,                /**< a scroll bar: bar_pane             */
+    FS_HIT_BAR,                /**< a scroll bar: press_pane           */
     FS_HIT_Q_CANCEL,           /**< the DELETE question's CANCEL       */
     FS_HIT_Q_DELETE,           /**< and DELETE                         */
     FS_HIT_INFO_CLOSE,         /**< INFO's CLOSE                       */

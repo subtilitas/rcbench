@@ -180,6 +180,7 @@ void ui_router_init(void)
     ui_shot_reset();
     shot_hold_reset();
     stop_hold_reset();
+    ui_router_self_reset();
     ui_focus_reset();
     ui_router_invalidate();
 }
@@ -211,12 +212,15 @@ static __attribute__((noinline)) bool la_shut(ui_screen_id_t id)
     return false;
 }
 
-void ui_router_goto(ui_screen_id_t id)
+/* One piece: the compiler splits off the part behind the early return, and
+ * tools/stack_check.py finds the calls of a screen by this name. */
+__attribute__((noinline, noclone)) void ui_router_goto(ui_screen_id_t id)
 {
     if (id < 0 || id >= SCREEN_COUNT || id == s.current || la_shut(id)) {
         return;
     }
     const ui_screen_t *old = ui_router_screen(s.current);
+    const bool keeps_stop = ui_router_stop_down() && has_band(id);
     s.leaving_to = id;
     if (old != NULL && old->leave != NULL) {
         old->leave();
@@ -233,8 +237,14 @@ void ui_router_goto(ui_screen_id_t id)
     }
     /* A press that began on the old screen must not land on the new one:
      * the contacts it owned are nobody's until they lift.  The help bubble
-     * is the old screen's too. */
-    s.band_press = false;
+     * is the old screen's too.  A press on STOP is the band's, not the
+     * screen's: between two screens with the band it goes on, and with it
+     * the hold that resets the stop. */
+    s.band_press = keeps_stop;
+    if (keeps_stop) {
+        stop_hold_keep();
+    }
+    ui_router_guard_end();
     s.help = UI_BAND_CHIP_NONE;
     guide_close();                  /* and forgets the old screen's badges */
     ui_router_wait_drop();          /* the waiting notice was the old screen's */
@@ -245,6 +255,8 @@ void ui_router_goto(ui_screen_id_t id)
     ui_router_invalidate();
     shot_service();
 }
+
+bool ui_router_stop_down(void) { return s.band_press && s.on_stop; }
 
 ui_screen_id_t ui_router_current(void) { return s.current; }
 
@@ -454,8 +466,10 @@ void ui_router_tick(float dt_s)
     }
     ui_router_wait_tick(dt_s);  /* after the alert: one that ends shows it */
     shot_hold_tick(dt_s);
+    ui_router_self_tick(dt_s);
     /* The hold counts only while the router owns the press on STOP: a
-     * screen change or a press that took the band dropped it. */
+     * change to a screen without the band or a press that took the band
+     * dropped it. */
     (void)stop_hold_tick(dt_s, s.status.stop_latched,
                          s.band_press && s.on_stop);
     shot_over_settle();
@@ -493,9 +507,9 @@ void ui_router_set_status(const ui_bench_status_t *status)
         ui_router_invalidate();
     }
     /* The logic analyser image came up under a screen it serves nothing
-     * for: IOMCU takes its place. */
+     * for: IOMCU takes its place, once nothing is on the glass. */
     if (la_image_up() && iomcu_screen_shuts(s.current)) {
-        ui_router_goto(SCREEN_IOMCU);
+        (void)ui_router_goto_self(SCREEN_IOMCU, UI_SELF_FOLLOW);
     }
     guide_check();
     /* A bubble whose chip has gone -- the faults cleared, the run clock
@@ -1110,6 +1124,9 @@ void ui_router_event(const touch_event_t *evt)
             }
             return;   /* the band covers the screen here, so the screen gets none */
         }
+        if (ui_router_guarded() && !safe) {
+            return;   /* ui_router_guard(): nobody's until it lifts */
+        }
         slot = 0;
         while (slot < TOUCH_MAX_POINTS && s.owned[slot].live) {
             ++slot;
@@ -1438,7 +1455,9 @@ void ui_router_render(gfx_canvas_t *c, int buffer_index)
         if (ui_shot_open()) {
             ui_shot_render(&sub, buffer_index);
         } else {
+            ui_buttons_rest(ui_router_guarded());
             scr->render(&sub, buffer_index);
+            ui_buttons_rest(false);
         }
         ui_focus_render_end(&sub, buffer_index);
     }

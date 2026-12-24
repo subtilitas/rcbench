@@ -18,7 +18,7 @@
  * - an_early_release_shows_the_hint_and_asks_nothing
  * - a_press_that_slides_off_stop_asks_nothing
  * - a_touch_loss_during_the_hold_asks_nothing
- * - a_screen_change_during_the_hold_asks_nothing
+ * - a_change_to_a_screen_without_the_band_asks_nothing
  * - a_touch_controller_failure_during_the_hold_asks_nothing
  * - a_reset_done_under_the_finger_flashes_it
  * - the_latched_stop_is_red_in_a_yellow_frame
@@ -354,15 +354,16 @@ TEST_CASE(a_touch_loss_during_the_hold_asks_nothing)
     CHECK(stop_hold_held_s() == 0.0f);
 }
 
-TEST_CASE(a_screen_change_during_the_hold_asks_nothing)
+TEST_CASE(a_change_to_a_screen_without_the_band_asks_nothing)
 {
-    /* Navigation drops the router's press on STOP: the finger that stays
-     * on the glass holds nothing, and the new screen's band starts no
-     * hold of its own. */
+    /* Such a change drops the router's press on STOP: the finger that
+     * stays on the glass holds nothing, and the next screen's band starts
+     * no hold of its own.  Between two screens with the band the hold goes
+     * on (test_self_goto). */
     router_on(true);
     press_latched();
     ui_router_tick(1.0f);
-    ui_router_goto(SCREEN_SETUP);
+    ui_router_goto(SCREEN_BUSFAULT);
     for (int i = 0; i < 8; ++i) {
         ui_router_tick(Q);
     }
@@ -500,7 +501,7 @@ int main(void)
     RUN(an_early_release_shows_the_hint_and_asks_nothing);
     RUN(a_press_that_slides_off_stop_asks_nothing);
     RUN(a_touch_loss_during_the_hold_asks_nothing);
-    RUN(a_screen_change_during_the_hold_asks_nothing);
+    RUN(a_change_to_a_screen_without_the_band_asks_nothing);
     RUN(a_touch_controller_failure_during_the_hold_asks_nothing);
     RUN(a_reset_done_under_the_finger_flashes_it);
     RUN(the_latched_stop_is_red_in_a_yellow_frame);

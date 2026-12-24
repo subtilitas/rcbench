@@ -11,6 +11,21 @@ history is in git.
   `CMakeLists.txt`: the coverage, the renderers and the source checks read the list from there
   (`tools/module_sources.py`). `tools/stack_check.py` and `tools/check_literals.py` read the
   subfolders of `shared/ui`; the stack check left out PLANE's screen table.
+- A screen the panel opens by itself waits until no finger is on the panel. The IOmcu's offer,
+  the release reminder, an update run, the restore offer and IOMCU under the logic analyser
+  image changed the screen under a finger: the 2s hold on STOP that resets it was lost, and so
+  was a tap. Questions and offers wait for the reset of a latched STOP as well, and take no
+  press for their first 700ms. A contact older than 10s holds nothing back. The bus-fault
+  screen, the end of a KST or HITEC session and the way back from the IOmcu's update do not
+  wait ([Screens the panel opens by itself](docs/Screens.md#screens-the-panel-opens-by-itself)).
+- The 2s hold on STOP that resets it goes on over a change between two screens with the band. It
+  ended with the change.
+- Safety: ARM is refused while the IOmcu's update runs (`Cannot switch to ARMED: the IOmcu update
+  is running.`), as under the C6 radio's and a wireless device's. Wi-Fi does not start under the
+  IOmcu's update, and WI-FI names the reason.
+- The offer of the generic image does not take the place of the open question about the rbmod
+  carrier when the bench gets busy for a moment.
+- `IOmcu runs the logic analyser image.` and `IOmcu runs its normal image again.` show in green.
 - German: the servo node's ARM card, its ACCEPT card, SETUP > WIRELESS and the docs write the
   states SAFE and ARMED and no longer scharf: `ALLE AUSGÄNGE ARMED`, `SCHALTET NICHTS AUF ARMED`,
   ARM Modul, SAFE Modul. A latched STOP is `STOP GESETZT` and is reset with `STOP LÖSEN` everywhere;
@@ -200,15 +215,18 @@ history is in git.
   state the mounting steps with the felt pad and the M3 x 6 screw, the clamping forces
   (calculated) and the limits of the clips; the configurator lists both clips and the new plate
   size; the inlay element "Angle node, 1.85in" is 36.9mm high instead of 34.5mm.
-- The C API reference has a main page (the three layers, rules, a table of the
-  75 modules), a page for each module folder (its purpose, its files, the
-  modules it uses and the modules that use it) and a topic for each module,
-  which the search finds first.
+- The C API reference has a main page (where to start, the three layers, rules,
+  a table of the 77 modules), a page for each module folder (its purpose, its
+  entry points, the modules it uses and the modules that use it, then its
+  files) and a topic for each module, which the search finds first. The tables
+  of struct fields show each field's text, and the pages fit a phone's width.
   `tools/check_api_modules.py --check` keeps the pages and the layers true to
   the `#include` lines.
 - `tools/check_comment_refs.py --check` fails CI on a comment that names a
-  test, a call, a type or a file the tree does not have. The comments that
-  named a gone name are corrected.
+  test, a call, a type, a macro, a variable or a file the tree does not have.
+  The comments that named a gone name are corrected.
+  `tools/check_comment_refs_allow.txt` lists the names of chips, schematics
+  and SDKs, each with its reason.
 - `firmware/iomcu/src/iomcu.h` and `shared/outputs/include/outputs.h` state
   which core and task touch each shared variable and who owns it.
 - LIMIT RUN and RUDDER AUTO move the servo by a ramp, the larger half of PULSE

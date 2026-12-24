@@ -1059,6 +1059,9 @@ offer, SKIP THIS STEP and the home tag as the only declines, and SINGLE UPDATES'
 whose 2s hold starts the same update, also after a declined offer.
 `test_board_ask` runs the question `IS THE MODULE ON THE RBMOD CARRIER?` (`board_ask.h`): each
 condition that keeps it shut, its answers, the next start and ASK AGAIN on SETUP > IOMCU.
+`test_self_goto` runs the screens the panel opens by itself (`ui_router_goto_self()`) against STOP's
+2s hold, a latched STOP and a contact on the glass, through the drivers that ask for them. The
+changes `panel_frame.c` makes, the bus-fault screen among them, are not in the host suite.
 `panel_cu_ask()` in `firmware/panel/main/panel_cu_images.c`, which gathers its facts, is not in
 the host suite.
 `test_cu_carrier` runs the rule for the generic image on the rbmod carrier (`fw_carrier.h`) at each
@@ -2672,7 +2675,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1069 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1070 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2737,7 +2740,7 @@ The host suite is 1069 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_copy`, `test_picker_screen_table`,
 `test_picker_tags`, `test_pin_take`, `test_pin_take_grid`, `test_picker_layout`, `test_picker_cat`, `test_board_drawing`, `test_busfault_screen`, `test_busfault_reconnect`,
-`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_board_ask`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`, `test_plane_screen`, `test_plane_card`, `test_upd_layout`, `test_text`, `test_text_formats`,
+`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_board_ask`, `test_self_goto`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`, `test_plane_screen`, `test_plane_card`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
 `test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_crsf`, `test_rx_pass_crsf_link`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rx_auto_pass`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_map`, `test_prog_hold`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,

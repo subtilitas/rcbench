@@ -312,9 +312,12 @@ void upd_remind_drive(upd_driver_t *d, const upd_feed_t *f)
             ui_router_goto(SCREEN_OVERVIEW);
         } else if (!may) {
             /* ARMED, the supply, the IOmcu's offer: they come first.
-             * The reminder comes back once they have gone. */
+             * The reminder comes back once they have gone.  While a
+             * contact keeps it on top, that contact answers nothing. */
             rem.yield = true;
-            ui_router_goto(SCREEN_OVERVIEW);
+            if (!ui_router_goto_self(SCREEN_OVERVIEW, UI_SELF_FOLLOW)) {
+                r_cancel();
+            }
             rem.yield = false;
         }
         return;
@@ -324,6 +327,6 @@ void upd_remind_drive(upd_driver_t *d, const upd_feed_t *f)
         rem.answered = false;
     }
     if (!d->dismissed && may && ui_router_current() == SCREEN_OVERVIEW) {
-        ui_router_goto(SCREEN_UPD_REMIND);
+        (void)ui_router_goto_self(SCREEN_UPD_REMIND, UI_SELF_OFFER);
     }
 }

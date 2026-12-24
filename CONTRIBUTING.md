@@ -488,19 +488,25 @@ Two more checks keep the comments true to the tree. Both run in CI beside
 - `tools/check_comment_refs.py --check` fails on a comment that names a
   test (`test_nui`), a call (`sbus_counts()`), a type (`fw_up_state_t`) or
   a file (`node_srv_subq.c`, `shared/outputs/prog_port.h`) that is not in
-  the tree. The tool's docstring lists what it judges: a call or type
-  only when its prefix is one the tree defines in at least 3 places, a
+  the tree, or a macro, variable or function without brackets
+  (`RCNODE_SEV_STOP`, `press_pane`) that no code has. A name may be short by
+  whole segments (`PORT_WANT` for `LINK_PW_PORT_WANT`). The tool's docstring
+  lists what it judges: a name, call or type only when its prefix is one the tree defines in at least 3 places, a
   path only when its first folder is a folder of the tree. A paragraph
   of a comment that names an SDK (ESP-IDF, NimBLE, FatFs, the pico-sdk) may
   name the SDK's symbols and files. Name a thing that lives outside the tree with the
-  system it belongs to ("ESP-IDF's `app_startup.c`").
+  system it belongs to ("ESP-IDF's `app_startup.c`"). A chip's register, a
+  schematic's net or a printer's command goes into
+  `tools/check_comment_refs_allow.txt` with its reason; a line there that no
+  comment needs fails too.
 - `tools/check_api_modules.py --check` holds the module pages of the
   reference. `tools/doxygen/modules_shared.dox`, `modules_protocols.dox` and
   `modules_firmware.dox` have one `@dir` block for each
-  module folder (`shared/<name>`, `protocols/<name>`, `firmware/<name>`,
+  module folder (`shared/<name>`, a folder of sources in it such as
+  `shared/ui/plane`, `protocols/<name>`, `firmware/<name>`,
   each component of `firmware/panel/components/`): a summary of at most
   25 words and, where the module needs it, a short paragraph. The
-  `Uses`, `Used by` and `Documentation` lines at the end of a block and
+  `Entry points`, `Uses`, `Used by` and `Documentation` lines at the end of a block and
   the module tables of `tools/doxygen/mainpage.dox` are written by
   `tools/check_api_modules.py --update`. The check also fails on a header
   in `protocols/` that includes one of `shared/` or `firmware/`, and on a

@@ -433,6 +433,7 @@ typedef enum {
     WA_OFF_INSTALL,    /**< an install is about to write the flash        */
     WA_OFF_FAILED,     /**< the radio did not come up                     */
     WA_OFF_JOIN,       /**< a join failed: see wa_t.join_err              */
+    WA_OFF_UPDATE,     /**< the IOmcu's or the C6 radio's update runs     */
 } wa_off_t;
 
 /** @brief Why a join failed. */
@@ -485,9 +486,11 @@ void wa_init(wa_t *w);
  * @param armed  As flash_gate_open() takes it.
  * @param supply Likewise.
  * @param run    A log run is open.
+ * @param update The IOmcu's update runs, which needs the radio off, or the
+ *               C6 radio's, which has the radio.
  * @return The reason, or WA_OFF_NONE.
  */
-wa_off_t wa_gate(bool armed, bool supply, bool run);
+wa_off_t wa_gate(bool armed, bool supply, bool run, bool update);
 
 /**
  * @brief Start in @p mode when @p gate is WA_OFF_NONE, with a fresh
