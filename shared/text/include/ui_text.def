@@ -5980,6 +5980,9 @@ UI_TEXT(PBW_TOUCH, 32,
 UI_TEXT(PBW_NO_SWITCH, 32,
     "The bench did not switch",
     "Der Prüfstand schaltete nicht")
+UI_TEXT(PBW_FAULT, 32,
+    "The IOmcu reported a FAULT",
+    "Der IOmcu meldete einen FEHLER")
 UI_TEXT(PBW_SUPPLY_LOST, 32,
     "The supply does not answer",
     "Die Versorgung antwortet nicht")
@@ -15448,6 +15451,9 @@ UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SAFE,
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_ERROR,
     "Error at the servo node",
     "Fehler am Servomodul")
+UI_SERVO_TEXT(SERVO_STR_AB_FAULT,
+    "FAULT of the IOmcu",
+    "FEHLER des IOmcu")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -19600,6 +19606,12 @@ UI_TEXT(SNT_END_LATE, 58,
 UI_TEXT(SNT_END_ARM, 58,
     "THE NODE'S ARM WAS NOT TAKEN",
     "ARM DES MODULS NICHT ANGENOMMEN")
+UI_TEXT(SNT_END_IOMCU, 58,
+    "LINK TO THE PANEL'S IOMCU LOST",
+    "VERBINDUNG ZUM IOMCU DES PANELS VERLOREN")
+UI_TEXT(SNT_END_FAULT, 58,
+    "FAULT OF THE PANEL'S IOMCU",
+    "FEHLER DES IOMCU AM PANEL")
 UI_TEXT(SNT_END_CMD, 58,
     "THE NODE TOOK NO COMMANDS",
     "DAS MODUL NAHM KEINE BEFEHLE AN")

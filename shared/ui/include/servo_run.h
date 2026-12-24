@@ -315,6 +315,7 @@ typedef enum {
     SERVO_RUN_C_LINK = 102,       /**< the link to the IOmcu lost         */
     SERVO_RUN_C_TOUCH = 103,      /**< touch events lost                  */
     SERVO_RUN_C_NO_SWITCH = 104,  /**< the bench did not go SAFE or ARMED */
+    SERVO_RUN_C_FAULT = 105,      /**< a fault of the IOmcu on the band   */
     SERVO_RUN_C_SUPPLY_LOST = 110, /**< the supply does not answer        */
     SERVO_RUN_C_SUPPLY_TRIP = 111, /**< it tripped                        */
     SERVO_RUN_C_SUPPLY_OFF = 112, /**< its output went off                */
@@ -596,9 +597,9 @@ servo_run_start_t servo_run_start(ui_hold_t *h);
 servo_run_start_t servo_run_center_next(void);
 
 /**
- * @brief What of the bench cut the row between two ports, for the reason
- *        beside a SERVO_RUN_NO_HOLD of servo_run_center_next().
- * @return SERVO_RUN_C_LINK, SERVO_RUN_C_BENCH_STOP for a fault or
+ * @brief What of the bench cut the row, for the reason beside a
+ *        SERVO_RUN_NO_HOLD of servo_run_center_next().
+ * @return SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT, SERVO_RUN_C_NODE_LOST or
  *         SERVO_RUN_C_METER_STALE; SERVO_RUN_C_NONE for anything else.
  */
 servo_run_code_t servo_run_row_cut(void);

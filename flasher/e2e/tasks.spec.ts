@@ -60,10 +60,12 @@ test('panel: Connect, Check with the kept NVS, WRITE, verify, Done; the NVS byte
 
 const DIAL_KEPT = ['keeps its settings and its binding to the panel', 'behält seine Einstellungen und seine Bindung an das Panel'] as const;
 const NODE_NEXT = ['a node bound before stays bound', 'Ein schon gebundenes Modul bleibt gebunden'] as const;
+const DIAL_PATH = ['SETUP > WIRELESS > DIAL', 'SETUP > WIRELESS > DIAL'] as const;
+const PNODE_PATH = ['SETUP > WIRELESS > POWER NODE', 'SETUP > WIRELESS > LEISTUNGSKNOTEN'] as const;
 const WIRELESS = [
-  ['dial', 9, 'SETUP > WIRELESS > DIAL', DIAL_KEPT],
-  ['node-pwr', 13, 'SETUP > WIRELESS > POWER NODE', NODE_NEXT],
-  ['node-display', 9, 'SETUP > WIRELESS > POWER NODE', NODE_NEXT],
+  ['dial', 9, DIAL_PATH, DIAL_KEPT],
+  ['node-pwr', 13, PNODE_PATH, NODE_NEXT],
+  ['node-display', 9, PNODE_PATH, NODE_NEXT],
 ] as const;
 
 for (const [board, chipId, next, line] of WIRELESS) {
@@ -80,7 +82,7 @@ for (const [board, chipId, next, line] of WIRELESS) {
     await expect(page.locator('#result')).toContainText('nvs 0x9000+0x6000');
     await expect(page.locator('#next')).toHaveAttribute('data-kept', 'nvs');
     await expect(page.locator('#next')).toContainText(label(page, line[0], line[1]));
-    await expect(page.locator('#next')).toContainText(next);
+    await expect(page.locator('#next')).toContainText(label(page, next[0], next[1]));
     expect(await flashHash(page, 'esp', 0, IMAGES[board].length)).toBe(sha(IMAGES[board]));
   });
 }

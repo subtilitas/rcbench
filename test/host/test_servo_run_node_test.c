@@ -285,6 +285,49 @@ TEST_CASE(test_on_a_node_port_ends_safe_from_every_state)
     }
 }
 
+/* The panel's link to its IOmcu or a fault on the band for 100ms, from the
+ * hold to the rail's ON: the node's ARM, rail and port are taken back, none is
+ * asked after it, and the end names it. */
+TEST_CASE(the_panels_iomcu_lost_in_the_start_ends_it)
+{
+    for (int st = (int)SNT_PREP; st <= (int)SNT_POWER; ++st) {
+        for (int f = 0; f < 2; ++f) {
+            caller_up();
+            start_at(6000u, false);
+            CHECK_EQ(hl_got, SERVO_RUN_GO);
+            for (int i = 0; i < 3000
+                            && (int)srvn_screen_test_run()->st < st; ++i) {
+                frames(50u);
+            }
+            CHECK_EQ(srvn_screen_test_run()->st, st);
+            ui_bench_status_t b = *ui_router_status();
+            const int from = g.nreq;
+            b.faults = f != 0 ? 1u : 0u;
+            ui_router_set_status(&b);
+            servo_screen_set_link(f != 0);
+            frames(100u);
+            b.faults = 0u;
+            ui_router_set_status(&b);
+            servo_screen_set_link(true);
+            frames(4000u);
+            CHECK(!snt_running(srvn_screen_test_run()));
+            for (int i = from; i < g.nreq; ++i) {
+                const uint8_t kind = g.req[i].kind;
+                CHECK(kind != SRVN_REQ_ARM_RUN);
+                CHECK((kind != SRVN_REQ_RAIL && kind != SRVN_REQ_PORT)
+                      || g.req[i].on == 0u);
+            }
+            servo_run_result_t r;
+            CHECK(servo_run_result(&r));
+            CHECK_EQ(r.verdict, SERVO_RUN_V_ABORTED);
+            CHECK_EQ(r.code, f != 0 ? SERVO_RUN_C_FAULT : SERVO_RUN_C_LINK);
+            CHECK_STR_EQ(r.why, f != 0 ? "FAULT OF THE PANEL'S IOMCU"
+                                       : "LINK TO THE PANEL'S IOMCU LOST");
+            given_back();
+        }
+    }
+}
+
 /* The servo's id, MOVE and SAG LIMIT are the caller's; the tab's stay the
  * person's, and its own START files under no servo. */
 TEST_CASE(a_callers_test_names_its_servo_its_move_and_its_sag)
@@ -338,6 +381,7 @@ int main(void)
     RUN(a_caller_without_a_screen_runs_test_on_a_node_port);
     RUN(the_node_is_asked_for_nothing_without_the_hold);
     RUN(test_on_a_node_port_ends_safe_from_every_state);
+    RUN(the_panels_iomcu_lost_in_the_start_ends_it);
     RUN(a_callers_test_names_its_servo_its_move_and_its_sag);
     return test_summary("servo_run_node_test");
 }

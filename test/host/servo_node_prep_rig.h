@@ -2,7 +2,8 @@
  * @file servo_node_prep_rig.h
  * @brief servo_node_prep.h against the node's IOmcu (node_iomcu_rig.h) and a
  *        node that takes each request @c far.lat ms after it was asked, for
- *        the suites test_servo_node_prep and test_servo_node_prep_back.
+ *        the suites test_servo_node_prep, test_servo_node_prep_back and
+ *        test_servo_node_prep_cut.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -29,6 +30,13 @@ static struct {
     bool       deaf_on;     /**< takes no ON */
     bool       deaf_mv;     /**< takes no set point */
     bool       deaf_src;    /**< takes no source */
+    bool       deaf_port;   /**< takes a rail's ON and no port's */
+    uint16_t   bare;        /**< ports without a switch of their own */
+    bool       no_pass;     /**< an IOmcu without PASS: no source is read */
+    bool       no_pw;       /**< the rail's page is not current */
+    bool       no_win;      /**< the stream has stopped, the frames go on */
+    bool       no_read;     /**< its pages are read no more */
+    bool       no_write;    /**< the panel's writer takes no job */
     const char *addr;       /**< the bound node */
     srvn_req_t q[32];       /**< asked, on the way */
     uint32_t   at[32];      /**< when each arrives */
@@ -80,7 +88,7 @@ static inline void far_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t
 static inline bool far_write(void *ctx, rio_bind_job_t *job)
 {
     (void)ctx;
-    if (far.job_due) {
+    if (far.job_due || far.no_write) {
         return false;
     }
     far.job = *job;
@@ -124,7 +132,7 @@ static inline void far_take(void)
         case SRVN_REQ_PORT:
             if (q->on == 0u) {
                 far.ports &= (uint16_t)~q->a;
-            } else if (far.rail && !far.deaf_on) {
+            } else if (far.rail && !far.deaf_on && !far.deaf_port) {
                 far.ports |= q->a;
                 ++far.ons;
             }
@@ -171,7 +179,9 @@ static inline bool src_back(unsigned k, uint8_t was)
 static inline void see(void)
 {
     memset(&v, 0, sizeof(v));
-    v.fresh = v.win_fresh = v.pw_fresh = far.up;
+    v.fresh = far.up;
+    v.win_fresh = far.up && !far.no_win;
+    v.pw_fresh = far.up && !far.no_pw;
     v.trips = far.trips;
     if (!far.up) {
         return;
@@ -180,13 +190,13 @@ static inline void see(void)
                            | (far.accepted ? RCNODE_SF_ACCEPTED : 0u)
                            | (far.iomcu_gone ? 0u : RCNODE_SF_IOMCU));
     v.f.port_on = far.ports;
-    v.f.fitted = 0x1FFu;
+    v.f.fitted = (uint16_t)(0x1FFu & ~far.bare);
     v.f.rail_mv = !far.rail            ? 0u
                   : far.rail_is != 0u ? far.rail_is : far.set_mv;
     v.pw.set_mv = far.set_mv;
     v.f.arm = far.armed ? RCNODE_SRV_ARMED : RCNODE_SRV_SAFE;
     v.off_open = far.on_way_off;
-    if (far.iomcu_gone) {
+    if (far.iomcu_gone || far.no_pass) {
         return;                         /* no PASS, every source reads 0 */
     }
     v.w.win.flags = RCNODE_SWF_PASS;
@@ -231,7 +241,7 @@ static inline void run_for(uint32_t ms)
             }
             snp_written(&pr, &res);
             far_take();
-        } else if (far.up) {
+        } else if (far.up && !far.no_read) {
             (void)rio_step(&nio_rio, nio_now);
         }
         const snp_in_t in = in_now();
