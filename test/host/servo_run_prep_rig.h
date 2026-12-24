@@ -24,6 +24,9 @@ static struct {
     uint32_t   trips;          /**< counted */
     bool       deaf_on;        /**< takes no ON */
     bool       deaf_src;       /**< takes no source */
+    bool       deaf_mv;        /**< takes no set point */
+    bool       deaf_port;      /**< takes the rail's ON and no port's */
+    bool       deaf_off;       /**< its rail stays on */
     bool       iomcu_gone;     /**< the node has lost its IOmcu */
     bool       restarted;      /**< it started anew: every source BENCH */
     unsigned   ons;            /**< ONs taken */
@@ -45,7 +48,10 @@ static inline void np_wrote(const rcnode_ctl_t *w)
 {
     switch (w->op) {
     case RCNODE_OP_SRV_POWER:
-        if (w->pw_on != 0u && (np.deaf_on || np.iomcu_gone)) {
+        if (w->pw_on != 0u
+                ? np.deaf_on || np.iomcu_gone
+                      || (np.deaf_port && w->pw_what != RCNODE_SPT_RAIL)
+                : np.deaf_off && w->pw_what == RCNODE_SPT_RAIL) {
             break;
         }
         if (w->pw_on != 0u) {
@@ -61,7 +67,7 @@ static inline void np_wrote(const rcnode_ctl_t *w)
         }
         break;
     case RCNODE_OP_SRV_SETMV:
-        np.mv = w->mv;
+        np.mv = np.deaf_mv ? np.mv : w->mv;
         break;
     case RCNODE_OP_SRV_SOURCE:
         for (unsigned c = 0u; c < 9u && !np.deaf_src; ++c) {
@@ -85,7 +91,7 @@ static inline void np_wrote(const rcnode_ctl_t *w)
         }
         break;
     case RCNODE_OP_SRV_STOP:            /* the node's own rule */
-        np.rail = false;
+        np.rail = np.rail && np.deaf_off;
         np.ports = 0u;
         break;
     default:
