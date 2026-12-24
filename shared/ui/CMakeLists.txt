@@ -1,10 +1,9 @@
-# The widget layer, the router and the screens: theme, primitives-drawn
+# The widget layer, the router and the screens: primitives-drawn
 # icons, and the controls the screens are assembled from.
 #
 # Icons are drawn from primitives rather than stored as bitmaps: a few hundred
 # bytes of code each, scalable, and no second asset to keep in sync.
 set(SRCS
-    ui_theme.c
     ui_widgets.c
     ui_icons.c
     ui_band.c
@@ -344,7 +343,7 @@ set(SRCS
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include PRIV_INCLUDE_DIRS .
-                           REQUIRES gfx touch bench logfile settings rxbus sbus sumd crsf exbus link outputs servo can esc
+                           REQUIRES gfx theme touch bench logfile settings rxbus sbus sumd crsf exbus link outputs servo can esc
                                     text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
                                     safety plane
                            PRIV_REQUIRES mstime qrcodegen)
@@ -355,7 +354,7 @@ else()
     # The PLANE screen's files (plane/) name this folder's private headers.
     target_include_directories(rcbench_ui PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
-    target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_sumd rcbench_crsf rcbench_exbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
+    target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_theme rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_sumd rcbench_crsf rcbench_exbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
                           rcbench_safety rcbench_plane
                           PRIVATE rcbench_mstime rcbench_qrcodegen)
 endif()

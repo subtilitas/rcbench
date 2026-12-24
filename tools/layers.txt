@@ -14,7 +14,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-[code 12 | The images: one firmware each | Die Images: je eine Firmware]
+[code 10 | The images: one firmware each | Die Images: je eine Firmware]
 firmware/panel: firmware/panel/components/art_flash
     firmware/panel/components/board firmware/panel/components/c6_link
     firmware/panel/components/can_twai firmware/panel/components/display
@@ -25,7 +25,8 @@ firmware/panel: firmware/panel/components/art_flash
     shared/clock shared/devupd shared/esc shared/files shared/fwupdate
     shared/gfx shared/la_sr shared/link shared/logfile shared/outputs
     shared/plane shared/prnfiles shared/rxbus shared/safety shared/scanner
-    shared/servo shared/settings shared/touch shared/ui shared/webaccess
+    shared/servo shared/settings shared/theme shared/touch shared/ui
+    shared/webaccess
 firmware/iomcu: protocols/dshot protocols/escwire protocols/hitec
     protocols/i2c_txq protocols/kst protocols/la protocols/openyge
     protocols/passthru protocols/pdmini protocols/phase_tap protocols/ppm
@@ -34,20 +35,20 @@ firmware/iomcu: protocols/dshot protocols/escwire protocols/hitec
 firmware/node: firmware/devota firmware/nodecore protocols/bleota
     protocols/dialknob protocols/rcnode shared/bench shared/dial shared/gfx
     shared/ledstrip shared/link shared/mstime shared/ncore shared/outputs
-    shared/safety shared/sense shared/touch shared/ui shared/vibe
+    shared/safety shared/sense shared/theme shared/touch shared/vibe
 firmware/dial: firmware/devota firmware/nodecore protocols/bleota
     protocols/dialknob shared/dial shared/gfx
 firmware/rpbb: firmware/rpbb/core protocols/mcp4728 protocols/tps55285
     shared/link
 testbench/touch-injector/rp2350: testbench/touch-injector/core
 
-[code 11 | Parts of the firmware that build on other parts of it | Teile der Firmware, die auf anderen Teilen aufbauen]
+[code 9 | Parts of the firmware that build on other parts of it | Teile der Firmware, die auf anderen Teilen aufbauen]
 firmware/nodecore: firmware/devota shared/ncore shared/touch
 firmware/panel/components/wifi_access: firmware/panel/components/c6_link
     firmware/panel/components/storage shared/clock shared/files shared/fwupdate
     shared/webaccess
 
-[code 10 | Drivers and glue on an SDK (software development kit) | Treiber und Verbindungscode auf einem SDK (Software Development Kit)]
+[code 8 | Drivers and glue on an SDK (software development kit) | Treiber und Verbindungscode auf einem SDK (Software Development Kit)]
 firmware/devota: protocols/bleota
 firmware/panel/components/art_flash: shared/artwork
 firmware/panel/components/c6_link: firmware/panel/components/board
@@ -63,15 +64,9 @@ firmware/panel/components/storage: firmware/panel/components/board
     shared/logfile
 firmware/rpbb/core: protocols/tps55285
 
-[code 9 | Pins of the panel's board; the touch injector's rules | Pins des Panel-Boards; die Regeln des Touch-Injectors]
+[code 7 | Pins of the panel's board; the touch injector's rules | Pins des Panel-Boards; die Regeln des Touch-Injectors]
 firmware/panel/components/board:
 testbench/touch-injector/core:
-
-[code 8 | The rules every node shares | Die Regeln, die alle Funkmodule teilen]
-shared/ncore: shared/dial
-
-[code 7 | The small screens | Die kleinen Bildschirme]
-shared/dial: protocols/dialknob shared/gfx shared/text shared/ui
 
 [code 6 | The panel's screens; the LA's files | Die Bildschirme des Panels; die Dateien des LA]
 shared/ui: protocols/bleuart protocols/dialknob protocols/escwire
@@ -81,7 +76,8 @@ shared/ui: protocols/bleuart protocols/dialknob protocols/escwire
     shared/esc shared/files shared/fwupdate shared/gfx shared/link
     shared/logfile shared/mstime shared/outputs shared/plane shared/rxbus
     shared/safety shared/scanner shared/sense shared/servo shared/settings
-    shared/text shared/touch shared/vibe third_party/qrcodegen
+    shared/text shared/theme shared/touch shared/vibe
+    third_party/qrcodegen
 shared/la_sr: shared/files shared/logfile shared/outputs shared/webaccess
 
 [code 5 | Services on the bench's model | Dienste auf dem Modell des Prüfstands]
@@ -94,30 +90,33 @@ shared/settings: shared/files shared/link shared/outputs shared/servo
 shared/webaccess: shared/clock shared/files shared/fwupdate shared/logfile
     shared/text
 
-[code 4 | Outputs, updates and a plane's set-up | Ausgänge, Updates und die Einrichtung eines Flugzeugs]
+[code 4 | Outputs, updates, a plane's set-up; the rules every node shares | Ausgänge, Updates, die Einrichtung eines Flugzeugs; die Regeln, die alle Funkmodule teilen]
 shared/fwupdate: shared/link shared/safety
+shared/ncore: shared/dial
 shared/outputs: protocols/dshot protocols/escwire protocols/hitec protocols/kst
     protocols/la protocols/openyge protocols/passthru protocols/pdmini
     protocols/phase_tap protocols/rxuart protocols/sbus shared/bench
     shared/link shared/rxbus shared/sense shared/servo
 shared/plane: protocols/bleuart shared/files shared/logfile shared/servo
 
-[code 3 | The bench's model, sensors, safety and card files | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien]
+[code 3 | The bench's model, sensors, safety and card files; the small screens | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien; die kleinen Bildschirme]
 shared/artwork: shared/link
 shared/bench: protocols/dshot protocols/escwire protocols/hitec protocols/kst
     protocols/openyge protocols/sbus protocols/witmotion shared/link
     shared/logfile shared/rxbus
 shared/can: shared/link
+shared/dial: protocols/dialknob shared/gfx shared/text shared/theme
 shared/files: shared/logfile
 shared/safety: shared/link shared/mstime
 shared/sense: protocols/i2c_txq shared/servo
 
-[code 2 | The link, logs, receiver buses and servo procedures | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe]
+[code 2 | The link, logs, receiver buses and servo procedures; the look | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe; das Aussehen]
 shared/link: shared/mstime
 shared/logfile: shared/clock
 shared/rxbus: protocols/crsf protocols/exbus protocols/ppmin protocols/sbus
     protocols/sumd
 shared/servo: shared/mstime shared/text
+shared/theme: shared/gfx
 
 [code 1 | Modules that use no other | Module, die kein anderes benutzen]
 shared/clock:

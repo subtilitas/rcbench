@@ -69,7 +69,7 @@ typedef enum {
     UI_THEME_COUNT
 } ui_theme_id_t;
 
-/** The live palette.  Indexed by ui_color_id_t; recomputed by the setters. */
+/** @brief The live palette, indexed by ui_color_id_t; the setters recompute it. */
 extern gfx_color_t g_ui_palette[UI_C_COUNT];
 
 /**

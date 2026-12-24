@@ -844,7 +844,7 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 | Löschen | LÖSCHEN auf FILES und LOGS | neutral, die Beschriftung rot | - | - | grau |
 
 Beide Themen nutzen dieselben Rollen; das helle Thema hat sein eigenes
-Grün, Rot und Bernstein (`shared/ui/ui_theme.c`). Die Überblendung beim
+Grün, Rot und Bernstein (`shared/theme/ui_theme.c`). Die Überblendung beim
 Halten läuft vom verfügbaren Grün zur Farbe, die die Taste danach hält.
 
 Ein Tipp auf ein graues 2s HALTEN: ARM + START zeigt die erste rote Zeile

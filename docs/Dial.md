@@ -564,7 +564,7 @@ The display shows what the knob acts on. `shared/dial` draws each face from
 the panel's packets (SCREEN, NAV, VALUE_META, VALUE, LIVE_MOTOR, LIVE_SERVO,
 STATE and SCALE) and from the Dial's own state: bound or not, the link, its
 RSSI and its supply. It draws with the panel's rasteriser (`shared/gfx`),
-the panel's fonts and the dark palette of `shared/ui/ui_theme.c`, into one
+the panel's fonts and the dark palette of `shared/theme/ui_theme.c`, into one
 RGB565 frame of 240 x 240 pixels. The images on this page are that code's
 render on a computer, from the fixed models in `test/host/dial_models.h`;
 `tools/render_dial.py --check` holds them to the current render in CI.

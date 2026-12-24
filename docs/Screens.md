@@ -782,7 +782,7 @@ The fill of a button says what a press does to an output.
 | Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
 
 Both themes use the same roles; the light theme's tokens are its own
-green, red and amber (`shared/ui/ui_theme.c`). A hold's fade runs from
+green, red and amber (`shared/theme/ui_theme.c`). A hold's fade runs from
 the available green to the colour the button holds next.
 
 A tap on a grey HOLD 2s: ARM + START puts the first red row of the READY
