@@ -17,7 +17,8 @@ rcbench/
   shared/                 reines C: kein ESP-IDF, kein pico-sdk, keine FreeRTOS-Typen
     gfx/                  Rasterizer, acht Fonts und kantengeglättete Ring-Tabellen
     touch/                Koordinaten- und Event-Mapping; die Register-Decoder der Touch-Controller der Module (FT5x06, CST816)
-    ui/                   Theme · Widgets · Icons · Router · Bildschirme; die von MODELL in ui/plane/
+    theme/                das Aussehen, das alle Anzeigen teilen: dunkle und helle Palette, Helligkeit und Kontrast · Geometrie und gemeinsame Maße des Panels
+    ui/                   Widgets · Icons · Router · Bildschirme; die von MODELL in ui/plane/
     settings/             typisiertes Schema und Werte
     logfile/              Zahlen- und CSV-Parsing
     files/                Kern von Dateimanager und Editor: Textpuffer · Hervorhebung · Namen und Pfade · Kartentabelle · Fenster · Regeln · Aufträge
@@ -122,17 +123,15 @@ Diese Tabelle schreibt `tools/check_layers.py --update` aus der Liste:
 <!-- layers:start -->
 | Ebene | Inhalt | Module |
 | --- | --- | --- |
-| code 12 | Die Images: je eine Firmware | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
-| code 11 | Teile der Firmware, die auf anderen Teilen aufbauen | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
-| code 10 | Treiber und Verbindungscode auf einem SDK (Software Development Kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
-| code 9 | Pins des Panel-Boards; die Regeln des Touch-Injectors | `firmware/panel/components/board` · `testbench/touch-injector/core` |
-| code 8 | Die Regeln, die alle Funkmodule teilen | `shared/ncore` |
-| code 7 | Die kleinen Bildschirme | `shared/dial` |
+| code 10 | Die Images: je eine Firmware | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
+| code 9 | Teile der Firmware, die auf anderen Teilen aufbauen | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
+| code 8 | Treiber und Verbindungscode auf einem SDK (Software Development Kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
+| code 7 | Pins des Panel-Boards; die Regeln des Touch-Injectors | `firmware/panel/components/board` · `testbench/touch-injector/core` |
 | code 6 | Die Bildschirme des Panels; die Dateien des LA | `shared/ui` · `shared/la_sr` |
 | code 5 | Dienste auf dem Modell des Prüfstands | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
-| code 4 | Ausgänge, Updates und die Einrichtung eines Flugzeugs | `shared/fwupdate` · `shared/outputs` · `shared/plane` |
-| code 3 | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien | `shared/artwork` · `shared/bench` · `shared/can` · `shared/files` · `shared/safety` · `shared/sense` |
-| code 2 | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` |
+| code 4 | Ausgänge, Updates, die Einrichtung eines Flugzeugs; die Regeln, die alle Funkmodule teilen | `shared/fwupdate` · `shared/ncore` · `shared/outputs` · `shared/plane` |
+| code 3 | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien; die kleinen Bildschirme | `shared/artwork` · `shared/bench` · `shared/can` · `shared/dial` · `shared/files` · `shared/safety` · `shared/sense` |
+| code 2 | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe; das Aussehen | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
 | code 1 | Module, die kein anderes benutzen | `shared/clock` · `shared/esc` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
 | code 0 | Je ein Leitungsformat oder eine Bibliothek | `protocols/*` · `third_party/*` |
 | web 4 | Werkzeuge für Build und Größe | `configurator/tools` · `flasher/tools` · `inlay/tools` · `viewer/tools` |
@@ -178,7 +177,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 
 | Modul | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
-| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` | ja | | ja |
+| `gfx` · `theme` · `touch` · `ui` · `settings` · `logfile` · `files` | ja | | ja |
 | `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | ja | ja | ja |
 | `artwork` · `esc` · `webaccess` · `clock` | ja | | ja |
 | `ppm` · `i2c_txq` | | ja | ja |
@@ -714,7 +713,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/check_wifi_secrets.py` | schlägt fehl, wenn die Namen von HOTSPOT-PASSWORT oder WEB-CODE in einer Quelle von `firmware/panel/` oder `shared/` vorkommen, die nicht auf der Liste des Werkzeugs steht, und bei einem Log- oder Konsolenaufruf, dessen Argumente einen davon nennen |
 | `tools/gen_cats.py` | erzeugt die Katzenzeichnungen der Panel-Seiten als lauflängenkodierte Tabellen; `--check` schlägt fehl, wenn die eingecheckten Dateien abweichen, `--preview DIR` schreibt jede Pose als PNG; braucht Pillow 12.3.0, die Version, die CI festlegt |
 | `tools/gen_scanner_codes.py` | schreibt `shared/scanner/scanner_codes.c`, den Einstellcode "Serial Output" des QR-Scanners als Matrix von 21 x 21 Modulen, und prüft ihn als QR-Code: Finder- und Timing-Muster, das dunkle Modul, die Formatbits, die Reed-Solomon-Prüfung; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht oder eine Prüfung fehlschlägt, `--from-png IMAGE` gibt die Matrix eines Bildes aus (braucht Pillow) |
-| `tools/gen_log_presets.py` | erzeugt `viewer/src/gen/tables.ts`, die Presets, Wortlisten, Grenzen, Art-Texte, Markerwörter und Vergleichsfarben des Log-Viewers im Browser, aus den C-Tabellen von `shared/logfile`, `ui_text.def` und `shared/ui/ui_theme.c`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht. Der Host-Test `log_figures` hält `viewer/test/reader-figures.json`, die Zahlen des C-Lesers zu `test/host/fixtures` und `viewer/test/cases`, an den C-Leser; die Unit-Tests des Viewers halten dessen Leser an diese Datei ([viewer/README.md](../viewer/README.md)) |
+| `tools/gen_log_presets.py` | erzeugt `viewer/src/gen/tables.ts`, die Presets, Wortlisten, Grenzen, Art-Texte, Markerwörter und Vergleichsfarben des Log-Viewers im Browser, aus den C-Tabellen von `shared/logfile`, `ui_text.def` und `shared/theme/ui_theme.c`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht. Der Host-Test `log_figures` hält `viewer/test/reader-figures.json`, die Zahlen des C-Lesers zu `test/host/fixtures` und `viewer/test/cases`, an den C-Leser; die Unit-Tests des Viewers halten dessen Leser an diese Datei ([viewer/README.md](../viewer/README.md)) |
 | `tools/inlay_catalogue.py` | erzeugt `inlay/src/catalogue.json`, die Elemente des Inlay-Creators (Namen, Quelldateien, Höhe und den Umriss von oben mit 0,5mm Spiel), aus den STL- und STEP-Modellen von `hardware/mechanical/models`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht ([inlay/README.md](../inlay/README.md)) |
 | `tools/inlay_assembly_stl.py` | schreibt `hardware/mechanical/models/casing/rcbench_case_assembly.stl` mit Open CASCADE: die Baugruppe `rcbench_case.step` mit dem M16-Not-Aus von `estop_m16_assembly.step` in ihrer Bohrung, vernetzt mit 0,1mm linearer Abweichung; `--check` vergleicht die eingecheckte Datei mit den STEP-Dateien (Box innerhalb 0,1mm, Silhouettenfläche innerhalb 0,5%) |
 | `tools/inlay_step_check.py` | liest eine STEP-Datei des Inlay-Creators mit Open CASCADE (das Paket `cadquery-ocp`) und prüft einen gültigen geschlossenen Körper, seine Flächenzahl und sein Volumen; `--designs inlay/test/ocp-designs.txt` exportiert und prüft jeden Entwurf der Datei |

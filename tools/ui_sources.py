@@ -89,6 +89,7 @@ SOURCES = [
     "shared/gfx/gfx_font6x12.c",
     "shared/gfx/gfx_font20x36.c",
     "shared/gfx/gfx_font_num32x44.c",
+    *_module("shared/theme"),
     *_module("shared/ui"),
     "shared/bench/kst_prog.c",
     "shared/bench/kst_prog_card.c",
@@ -254,6 +255,7 @@ SOURCES = [
 INCLUDES = [
     "shared/gfx/include",
     "shared/touch/include",
+    "shared/theme/include",
     "shared/ui/include",
     "shared/ui",
     "shared/plane/include",
