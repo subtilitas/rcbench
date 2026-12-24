@@ -30,7 +30,7 @@ static uint16_t clamp_travel(const servo_limit_cfg_t *cfg, int32_t us)
         us = center - span;
     }
     /* A pulse width the servo takes: this also guards a configuration
-     * with center below max_travel. */
+     * with center below max_travel_us. */
     if (us < (int32_t)SERVO_LIMIT_MIN_US) {
         us = (int32_t)SERVO_LIMIT_MIN_US;
     }

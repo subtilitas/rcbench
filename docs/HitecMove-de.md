@@ -114,7 +114,7 @@ und mit ihr sein RAM eingeschlossen ([Sicherheit, Fehler](Safety-de.md#fehler)).
 | Ereignis | Zeile |
 | --- | --- |
 | STOP, gedrückt oder vom Prüfstand selbst | `Gestoppt. Der Pin ist frei. Halte STOP 2s, um den STOP zu lösen.` |
-| Ein Schalten auf SAFE am Prüfstand | `Gestoppt. Der Pin ist frei. Tippe auf AUFHEBEN zum Fortsetzen oder auf VERLASSEN.` |
+| Ein Schalten auf SAFE am Prüfstand | `Gestoppt. Der Pin ist frei. Tippe auf LÖSEN zum Fortsetzen oder auf VERLASSEN.` |
 | Die Verbindung verstummt | wie bei einer verlorenen Verbindung ([STOP, SAFE und eine verlorene Verbindung](HitecProgrammer-de.md#stop-safe-und-eine-verlorene-verbindung)) |
 | Der Ausgang des PD mini liest aus oder liefert keinen Messwert | `Die Servoversorgung ist aus. SERVO BEWEGEN ist beendet.` |
 | Ein AS5600-Messwert vom Start fehlt | `Der AS5600 liefert keinen Messwert mehr. SERVO BEWEGEN ist beendet.` |

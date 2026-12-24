@@ -46,6 +46,7 @@ set(SRCS
     ui_board.c
     ui_router.c
     ui_router_alert.c
+    ui_router_self.c
     ui_router_screens.c
     ui_help.c
     help_outputs.c

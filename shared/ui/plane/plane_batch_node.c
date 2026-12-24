@@ -16,10 +16,6 @@
 #include "srv_bond.h"
 #include "srvn_screen.h"
 
-/** @brief CENTER's and READY's step without a configuration after ASK AGAIN,
- *         s: the node's card is asked for once each time a step needs it. */
-#define AGAIN_S 0.4f
-
 bool pb_on_node(void)
 {
     return plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE;
@@ -54,17 +50,32 @@ bool pb_node_offers(void)
 
 void pb_node_use(void)
 {
-    plane_t *p = plane_ctl_edit();
-    if (pb.starting || !pb_node_offers()
-        || plane_set_node(p, settings_text(SET_TEXT_SNODE_ADDR),
-                          settings_text(SET_TEXT_SNODE_NAME)) != PLANE_OK) {
-        ui_action_refused(TR(PB_WRITING));
+    if (!pb_node_offers()) {
+        return;
+    }
+    /* The batch's file knows which servo was plugged in where: its answer
+     * would take the place of the question below. */
+    const bool reading = pb.file == (uint8_t)PB_FILE_READING;
+    if (reading || pb_node_saving()) {
+        ui_action_refused(reading ? TR(PL_READING) : TR(PB_WRITING));
+        return;
+    }
+    const plane_err_t e = plane_set_node(plane_ctl_edit(),
+                                         settings_text(SET_TEXT_SNODE_ADDR),
+                                         settings_text(SET_TEXT_SNODE_NAME));
+    if (e != PLANE_OK) {
+        ui_action_refused(pl_rule_text(e));
         return;
     }
     /* Nobody has said that these servos are plugged in there. */
     plane_ctl_batch()->check = (uint16_t)((1u << pl_ports()) - 1u);
-    plane_ctl_edited();
     pb_owe_save();
+}
+
+bool pb_node_saving(void)
+{
+    return pb.starting || pb.owed || pb.saving != (uint8_t)PB_SAVE_NONE
+           || plane_ctl_saving();
 }
 
 bool pb_node_accept(void)
@@ -77,17 +88,6 @@ bool pb_node_accept(void)
            && ((v->f.flags & RCNODE_SF_ACCEPTED) == 0u
                || v->f.panel == RCNODE_SRV_STOPPED
                || v->f.panel == RCNODE_SRV_LOST);
-}
-
-void pb_node_again(void)
-{
-    pb.again_s = AGAIN_S;
-}
-
-bool pb_node_waits(float dt_s)
-{
-    pb.again_s = (pb.again_s > dt_s) ? pb.again_s - dt_s : 0.0f;
-    return pb.again_s > 0.0f;
 }
 
 bool pb_node_rows(bool center)
@@ -113,9 +113,7 @@ bool pb_node_rows(bool center)
     const unsigned dv = (!center && pb.run == (uint8_t)PLANE_RUN_TEST)
                             ? plane_ctl_plane()->pos[pb.b.key].supply_dv : 50u;
     const bool card = servo_run_node_card();
-    const char *say = card                        ? TR(PB_NODE_CARD)
-                      : servo_run_node_note_bad() ? TR(PB_NODE_NOTE)
-                                                  : NULL;
+    const char *say = card ? TR(PB_NODE_CARD) : NULL;
     pb_check_t *r = pb_check(TR(PB_L_GOES_ON), say, false);
     r->warn = say != NULL;
     r->keep = true;

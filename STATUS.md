@@ -834,11 +834,13 @@ bench hardware is not measured.
 A plane on an RSN9 runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
 port or a PWM slot, the voltage, the rail and the port after the hold, switches off and reads
 off after every end, and gives back what stood before, from a note in the panel's flash also
-after a restart (`panel_node_note.c`). `test_servo_node_prep` holds the steps against 400
-random orders of faults, `test_servo_run_node_prep` the runs, `test_plane_batch_node` whole
-batches at 30ms and 140ms an exchange, and `test_plane_batch_node_fault` 96 faults at random
-moments, another bound node, a missing ACCEPT and a throttle on the port. On a node it is not
-measured.
+after a restart (`panel_node_note.c`). A port given back later than at its run's end never
+raises the voltage's set point. `test_servo_node_prep` holds the steps against 400 random
+orders of faults, `test_servo_node_prep_back` a way back that is late or refused,
+`test_servo_run_node_prep` the runs, `test_plane_batch_node` whole batches at 30ms and 140ms
+an exchange, and `test_plane_batch_node_fault` 120 faults at random moments, the node's IOmcu
+restarted and the card pulled among them, another bound node, a missing ACCEPT and a throttle
+on the port. On a node it is not measured.
 
 ### One interface over the servo runs
 
@@ -1068,6 +1070,9 @@ offer, SKIP THIS STEP and the home tag as the only declines, and SINGLE UPDATES'
 whose 2s hold starts the same update, also after a declined offer.
 `test_board_ask` runs the question `IS THE MODULE ON THE RBMOD CARRIER?` (`board_ask.h`): each
 condition that keeps it shut, its answers, the next start and ASK AGAIN on SETUP > IOMCU.
+`test_self_goto` runs the screens the panel opens by itself (`ui_router_goto_self()`) against STOP's
+2s hold, a latched STOP and a contact on the glass, through the drivers that ask for them. The
+changes `panel_frame.c` makes, the bus-fault screen among them, are not in the host suite.
 `panel_cu_ask()` in `firmware/panel/main/panel_cu_images.c`, which gathers its facts, is not in
 the host suite.
 `test_cu_carrier` runs the rule for the generic image on the rbmod carrier (`fw_carrier.h`) at each
@@ -2681,7 +2686,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1073 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1075 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2703,7 +2708,8 @@ The host suite is 1073 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
-`test_servo_restore`, `test_servo_node_prep`, `test_servo_run_node_prep`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
+`test_servo_restore`, `test_servo_node_prep`, `test_servo_node_prep_back`,
+`test_servo_run_node_prep`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
 `test_servo_run_family`, `test_servo_ask`, `test_servo_rauto_ask`, `test_servo_limrun_ask`, `test_servo_center`,
 `test_servo_rauto_same`, `test_servo_limrun_same`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
@@ -2746,7 +2752,7 @@ The host suite is 1073 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_copy`, `test_picker_screen_table`,
 `test_picker_tags`, `test_pin_take`, `test_pin_take_grid`, `test_picker_layout`, `test_picker_cat`, `test_board_drawing`, `test_busfault_screen`, `test_busfault_reconnect`,
-`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_board_ask`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`, `test_plane_screen`, `test_plane_card`, `test_upd_layout`, `test_text`, `test_text_formats`,
+`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_board_ask`, `test_self_goto`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`, `test_plane_screen`, `test_plane_card`, `test_upd_layout`, `test_text`, `test_text_formats`,
 `test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
 `test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
 `test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_crsf`, `test_rx_pass_crsf_link`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rx_auto_pass`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_map`, `test_prog_hold`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,

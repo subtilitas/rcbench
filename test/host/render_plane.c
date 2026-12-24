@@ -771,17 +771,10 @@ static void pose_node(const char *what, const char *name)
                              what[0] == 'n' ? 1u : snp_note_put(&o, note));
         rows_ok(false);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "S1-S9");
-        if (what[0] == 'n') {
-            srv_view_t v = *srvn_screen_view();
-            v.f.flags |= RCNODE_SF_RUN_FREE;
-            srvn_screen_set_view(&v, 1000u);
-            (void)pb_node_rows(true);
-        } else {
-            row_ok("RUN", TR(PB_T_REFUSED_N));
-            pb.row[3].bad = true;
-            (void)snprintf(pb.row[3].why, sizeof(pb.row[3].why), "%s",
-                           servo_run_node_owed());
-        }
+        row_ok("RUN", TR(PB_T_REFUSED_N));
+        pb.row[3].bad = true;
+        (void)snprintf(pb.row[3].why, sizeof(pb.row[3].why), "%s",
+                       servo_run_node_owed());
     } else if (strcmp(what, "ready") == 0) {
         b->all = false;
         b->key = PLANE_K_AILERON_R1;

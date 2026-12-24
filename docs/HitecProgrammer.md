@@ -64,7 +64,7 @@ from 1 HS-5645MG, 1 HS-7955TG and 1 HS-5955TG (2026-10-18 to 2026-10-20)
 - The bench is SAFE. CONNECT is refused on an ARMED bench, on one asked to
   arm and with a finger on ARM: `Tap DISARM first. The port cannot be taken
   over while ARMED.` A latched STOP refuses it too:
-  `A STOP is latched. Hold STOP 2s to reset it.`
+  `STOP is latched: hold STOP 2s to reset it.`
 - A classic servo enters programming mode only at power-up, so the bench
   must be able to switch its supply off and on. CONNECT for CLASSIC needs
   either a responding PD mini or the rbmod carrier's switchable fixed 5V

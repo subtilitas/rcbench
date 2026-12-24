@@ -536,9 +536,7 @@ fw_upd_t fw_upd_running(bool c6, bool iomcu, fw_upd_t device);
  * the C6's ends in a restart of the panel, the IOmcu's in a restart of the
  * IOmcu, and a wireless device's holds the device's own link (the Dial's
  * stop, the nodes' readings) until its end.  What switches off or gives a
- * port back is never refused.  This answers for the supply's ON, PROG 5V's
- * ON and a programmer session's start; ARM under a device's or the IOmcu's
- * update is judged where ARM is.
+ * port back is never refused.
  *
  * @param running the update that runs (fw_upd_running())
  * @param ask     what is asked

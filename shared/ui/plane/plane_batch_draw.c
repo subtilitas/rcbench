@@ -222,7 +222,9 @@ void pb_draw_runs(gfx_canvas_t *c)
     if (node != NULL) {
         (void)pb_para(c, card.x + 14, card.y + card.h - 108, card.w - 28, 2,
                       node, UI_DANGER);
-        button(c, PLANE_C_USE_NODE, 0, !pb.starting, false);
+        button(c, PLANE_C_USE_NODE, 0,
+               pb.file != (uint8_t)PB_FILE_READING && !pb_node_saving(),
+               false);
     }
     pl_footer_name(c);
     button(c, PLANE_C_CONTINUE, 0, !pb.starting && known && node == NULL,
@@ -329,6 +331,16 @@ static int draw_why(gfx_canvas_t *c, const pb_check_t *r, int floor)
                 r->bad ? UI_DANGER : UI_WARN);
 }
 
+/** @brief How to leave a servo out, where its 2 lines end above the button.
+ *  @param c The canvas.  @param y Their top. */
+static void draw_leave_out(gfx_canvas_t *c, int y)
+{
+    const gfx_rect_t one = pl_rect(PLANE_C_ONLY, 0);
+    if (!pb.only && (gfx_rect_empty(one) || y + 44 <= one.y)) {
+        (void)pb_para(c, CX, y, CW, 2, TR(PB_LEAVE_OUT), UI_TEXT);
+    }
+}
+
 /** @brief CENTER. */
 static void draw_center(gfx_canvas_t *c)
 {
@@ -357,16 +369,15 @@ static void draw_center(gfx_canvas_t *c)
                    UI_TEXT);
     } else if (why != NULL) {
         y = draw_why(c, why, PL_Y + PL_CH - 56) + 6;
-        if (all && !why->bad && !pb.only) {
-            (void)pb_para(c, CX, y, CW, 2, TR(PB_LEAVE_OUT), UI_TEXT);
+        if (all && !why->bad) {
+            draw_leave_out(c, y);
         }
     } else if (all) {
         y = pb_para(c, CX, y, CW, 3, TR(PB_LINKAGE), UI_TEXT_DIM) + 6;
-        if (!pb.only) {
-            (void)pb_para(c, CX, y, CW, 2, TR(PB_LEAVE_OUT), UI_TEXT);
-        }
+        draw_leave_out(c, y);
     }
     button(c, PLANE_C_ONLY, 0, true, false);
+    button(c, PLANE_C_LEAVE_PORT, 0, true, false);
     button(c, PLANE_C_SKIP, 0, true, false);
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
     draw_hold(c);
@@ -392,11 +403,14 @@ static void draw_ready(gfx_canvas_t *c)
         }
     } else if (first_row() != NULL) {
         const gfx_rect_t again = pl_rect(PLANE_C_SAVE_AGAIN, 0);
+        const gfx_rect_t leave = pl_rect(PLANE_C_LEAVE_PORT, 0);
         const gfx_rect_t skip = pl_rect(PLANE_C_SKIP, 0);
         (void)draw_why(c, first_row(),
-                       (!gfx_rect_empty(again) && again.y < skip.y) ? again.y
-                                                                    : skip.y);
+                       !gfx_rect_empty(leave)                       ? leave.y
+                       : (!gfx_rect_empty(again) && again.y < skip.y) ? again.y
+                                                                      : skip.y);
     }
+    button(c, PLANE_C_LEAVE_PORT, 0, true, false);
     button(c, PLANE_C_FORGET, 0, true, false);
     button(c, PLANE_C_SKIP, 0, true, false);
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);

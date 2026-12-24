@@ -58,8 +58,14 @@ void pb_save_tick(void)
     if (pb.owed && pb.saving == (uint8_t)PB_SAVE_NONE
         && pb.failed == (uint8_t)PLANE_ST_OK) {
         pb.owed = false;
-        pb.saving = (uint8_t)PB_SAVE_ROWS;
-        plane_ctl_save_batch(pb.starting, pb.force);
+        if (plane_ctl_batch()->number == 0u) {
+            /* No batch yet, or none that reads: the plane alone. */
+            pb.saving = (uint8_t)PB_SAVE_PLANE;
+            plane_ctl_ask_save(pb.force);
+        } else {
+            pb.saving = (uint8_t)PB_SAVE_ROWS;
+            plane_ctl_save_batch(pb.starting, pb.force);
+        }
     }
 }
 

@@ -705,6 +705,9 @@ void panel_srv_frame(bool armed)
     };
     atomic_store(&s_pw_need, srv_pwrep_need(&need, false));
     panel_pair_set_tun_need(srv_accept_need(&need));
+    if (servo_run_node_take_again()) {
+        panel_pair_accept_again();
+    }
     /* A bind that ended is kept in SETUP, with a save asked, so the node
      * is the bound one after a restart. */
     panel_rnode_keep(&s_seen.v.rv, s_seen.bind_seq, &s_kept_seq, armed,

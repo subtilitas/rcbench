@@ -296,6 +296,7 @@ rcbench_suite(plane_card)
 rcbench_suite(cu_carrier)
 # The question whether the module sits on that carrier.
 rcbench_suite(board_ask)
+rcbench_suite(self_goto)
 # The receiver line's edge bus (PPM): the edge reader and the edge program.
 rcbench_suite(rxu_edge)
 rcbench_suite(rxu_ppm_pio)
@@ -1488,6 +1489,11 @@ rcbench_suite(servo_node_prep)
 target_sources(test_servo_node_prep PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
 target_include_directories(test_servo_node_prep PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+rcbench_suite(servo_node_prep_back)
+target_sources(test_servo_node_prep_back PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_tun.c")
+target_include_directories(test_servo_node_prep_back PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(servo_node_runs)
 target_include_directories(test_servo_node_runs PRIVATE

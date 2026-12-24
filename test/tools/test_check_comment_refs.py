@@ -250,3 +250,63 @@ def test_main_exits_one_on_a_dead_name_with_check(tmp_path, capsys):
     assert ccr.main(["--root", str(root), "--check"]) == 1
     out = capsys.readouterr().out
     assert "shared/sbus/use.c:1: function sbus_gone is not in the tree" in out
+
+
+# Three macros and a function with a long name.
+NAMES = ("#define SBUS_PORT_WANT 1\n#define SBUS_PORT_ON 2\n"
+         "#define SBUS_CH_MAX 3\nvoid sbus_marks_pop_end(void);\n")
+
+
+def test_a_macro_that_is_gone_is_dead(tmp_path):
+    """A name in capitals with the tree's own prefix."""
+    files = {"shared/sbus/sbus.h": NAMES,
+             "shared/sbus/use.c": "/* Ends SBUS_FOOT_GAP above. */\n"}
+    assert dead(tmp_path, files) == [
+        ("shared/sbus/use.c", "SBUS_FOOT_GAP", "name")]
+
+
+def test_a_plain_name_that_is_gone_is_dead(tmp_path):
+    """A variable or function named without brackets."""
+    files = {"shared/sbus/sbus.h": SBUS + NAMES,
+             "shared/sbus/use.c": "/* A bar: sbus_pane. */\n"}
+    assert dead(tmp_path, files) == [
+        ("shared/sbus/use.c", "sbus_pane", "name")]
+
+
+@pytest.mark.parametrize("text", [
+    "SBUS_PORT_WANT", "PORT_WANT", "SBUS_PORT", "pop_end", "marks_pop_end",
+    "SBUS_NEW_*", "SBUS_NEW_<n>", "sbus_new/a", "OTHER_NAME_HERE",
+    "@cond SBUS_PRIVATE"])
+def test_a_short_form_or_a_pattern_resolves(tmp_path, text):
+    """Whole segments of a name, a pattern, a foreign prefix, a @cond."""
+    files = {"shared/sbus/sbus.h": SBUS + NAMES,
+             "shared/sbus/use.c": f"/* {text} */\nint pop_a, pop_b, pop_c;\n"}
+    assert dead(tmp_path, files) == []
+
+
+def test_a_lower_case_start_is_no_short_form(tmp_path):
+    """`sbus_marks` starts a name; a reader who looks for it finds none."""
+    files = {"shared/sbus/sbus.h": SBUS + NAMES,
+             "shared/sbus/use.c": "/* sbus_marks */\n"}
+    assert dead(tmp_path, files) == [
+        ("shared/sbus/use.c", "sbus_marks", "name")]
+
+
+def test_an_allowed_name_passes_and_an_idle_one_fails(tmp_path):
+    """The list excuses a chip's register and holds no line too many."""
+    files = {"shared/sbus/sbus.h": NAMES,
+             "shared/sbus/use.c": "/* SBUS_STATUS7 of the chip */\n",
+             ccr.ALLOW.as_posix(): "# names\nSBUS_STATUS7\ta register\n"
+                                   "SBUS_GONE\ta register\n"}
+    assert dead(tmp_path, files) == [
+        (ccr.ALLOW.as_posix(), "SBUS_GONE", "allowed name")]
+
+
+@pytest.mark.parametrize("line, message", [
+    ("SBUS_A_B\n", "has no reason"),
+    ("SBUS_A_B\tx\nSBUS_A_B\ty\n", "stands twice")])
+def test_a_wrong_list_is_refused(tmp_path, line, message):
+    """Each line gives a reason, each name one line."""
+    root = make_tree(tmp_path, {ccr.ALLOW.as_posix(): line})
+    with pytest.raises(ValueError, match=message):
+        ccr.check(root)

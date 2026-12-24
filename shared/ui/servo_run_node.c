@@ -41,6 +41,9 @@ static struct {
     char        line[128];        /**< srn_refusal()'s and srn_failure()'s */
     char        alert[128];       /**< the last error's, not told yet */
     char        owed[128];        /**< the owed note's */
+    char        say[128];         /**< servo_run_node_say()'s */
+    char        busy[128];        /**< srn_busy_why()'s */
+    bool        again;            /**< a person asked for ACCEPT again */
 } sn; /**< the one instance */
 
 /* ------------------------------------------------------------- the outlets */
@@ -103,7 +106,7 @@ static snp_in_t in_now(void)
         .snap = servo_node_drive_snap(),
         .addr = settings_text(SET_TEXT_SNODE_ADDR),
         .stopped = v->stopped || ui_router_status()->stop_latched,
-        .busy = prog_holds() || svs_run_going(SERVO_RUN_RAUTO)
+        .busy = prog_holds() || svs_seq_busy() || svs_run_going(SERVO_RUN_RAUTO)
                 || svs_run_going(SERVO_RUN_LIMIT) || srvn_screen_test_busy(),
         .now_ms = test_now(),
     };
@@ -185,13 +188,18 @@ static const char *line_of(snp_why_t why, unsigned k, uint16_t mv)
 const char *servo_run_node_owed(void)
 {
     const snp_t *p = prep();
+    if (p->bad) {
+        return TR(PB_NODE_NOTE);
+    }
     if (!snp_owed(p)) {
         return NULL;
     }
     const bool here = strcmp(p->note.addr,
                              settings_text(SET_TEXT_SNODE_ADDR)) == 0;
+    char who[18];                   /* without the kind of address */
+    snprintf(who, sizeof(who), "%.17s", p->note.addr);
     snprintf(sn.owed, sizeof(sn.owed), here ? TR(SNP_W_OWED) : TR(SNP_W_OWED_N),
-             (unsigned)p->note.k, p->note.addr);
+             (unsigned)p->note.k, who);
     return sn.owed;
 }
 
@@ -215,17 +223,39 @@ void servo_run_node_leave(void)
     snp_leave(prep());
 }
 
-bool servo_run_node_note_bad(void)
+void servo_run_node_again(void)
 {
-    return prep()->bad;
+    sn.again = true;
+}
+
+bool servo_run_node_take_again(void)
+{
+    const bool a = sn.again;
+    sn.again = false;
+    return a;
+}
+
+/** @brief A line of the port and its set points into sn.say. */
+static const char *say_line(const char *fmt, unsigned k, uint16_t a,
+                            uint16_t b)
+{
+    snprintf(sn.say, sizeof(sn.say), fmt, k, (unsigned)(a / 1000u),
+             (unsigned)(a % 1000u / 10u), (unsigned)(b / 1000u),
+             (unsigned)(b % 1000u / 10u));
+    return sn.say;
 }
 
 const char *servo_run_node_say(void)
 {
+    const snp_t *p = prep();
     switch (snp_take_say(prep())) {
     case SNP_SAY_BACK:    return TR(SNP_S_BACK);
     case SNP_SAY_CHANGED: return TR(SNP_S_CHANGED);
     case SNP_SAY_STUCK:   return TR(SNP_S_STUCK);
+    case SNP_SAY_MV_LEFT: return say_line(TR(SNP_S_MV_LEFT), p->say_k,
+                                          p->say_is, p->say_was);
+    case SNP_SAY_MV_DOWN: return say_line(TR(SNP_S_MV_DOWN), p->say_k,
+                                          p->say_is, p->say_was);
     default:              return NULL;
     }
 }
@@ -247,7 +277,7 @@ const char *srn_refusal(const servo_run_cfg_t *c)
     const snp_in_t in = in_now();
     uint16_t mv = 0u;
     const snp_for_t what = need_of(c, &mv);
-    if (snp_owed(prep())) {
+    if (servo_run_node_owed() != NULL) {
         return servo_run_node_owed();
     }
     return line_of(snp_plan(&in, c->port, what, mv, NULL), c->port, mv);
@@ -296,6 +326,16 @@ bool srn_ready(void)
 bool srn_working(void)
 {
     return snp_working(prep());
+}
+
+const char *srn_busy_why(void)
+{
+    const snp_t *p = prep();
+    if (svs_run_cfg() != NULL || !snp_working(p)) {
+        return NULL;
+    }
+    snprintf(sn.busy, sizeof(sn.busy), TR(SNP_W_BUSY), (unsigned)p->note.k);
+    return sn.busy;
 }
 
 bool srn_proven(void)

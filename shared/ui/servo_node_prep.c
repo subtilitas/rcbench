@@ -18,6 +18,9 @@
 /** @brief The note's first byte, and its layout's number. */
 #define NOTE_MAGIC 0x5Eu
 #define NOTE_FORM  1u    /**< see NOTE_MAGIC */
+/** @brief The second byte, and the last, of a note that is of no more use and
+ *         that the flash did not erase. */
+#define NOTE_DONE  0xDDu
 /** @brief The pulse range of a slot made for TEST, us, and its rate, Hz. */
 #define SLOT_MIN_US 1000u
 #define SLOT_MAX_US 2000u /**< see SLOT_MIN_US */
@@ -298,7 +301,7 @@ static snp_why_t plan_slot(const rio_snap_t *s, uint8_t gpio, snp_note_t *o)
     }
     const uint16_t cfg[LINK_CC_STRIDE] = { LINK_CC_ROLE_SURFACE, 0u,
                                            SLOT_MIN_US, SLOT_MAX_US };
-    if (memcmp(cfg, &s->cfg[ch * LINK_CC_STRIDE], sizeof(cfg)) != 0) {
+    if (memcmp(cfg, &s->cfg[(size_t)ch * LINK_CC_STRIDE], sizeof(cfg)) != 0) {
         add(o, s, (uint8_t)LINK_PAGE_CHAN_CFG, (uint8_t)LINK_PAGE_CHAN_CFG_HI,
             ch * LINK_CC_STRIDE, LINK_CC_STRIDE, cfg, false);
     }
@@ -313,12 +316,13 @@ static snp_why_t plan_slot(const rio_snap_t *s, uint8_t gpio, snp_note_t *o)
 static bool pages_ok(const snp_in_t *in)
 {
     const rio_snap_t *s = in->snap;
-    return s != NULL && s->complete && s->have_id && s->have_out && s->have_cfg
+    return s != NULL && (in->v->f.flags & RCNODE_SF_IOMCU) != 0u && s->complete && s->have_id && s->have_out && s->have_cfg
            && s->have_prog && rio_snap_fresh(s, in->now_ms)
            && in->v->fresh && in->v->win_fresh && in->v->pw_fresh;
 }
 
-/** @brief The port's source as the stream has it. */
+/** @brief The port's source as the stream has it; SNP_SRC_NONE from an IOmcu
+ *         without PASS, and while the node has lost its IOmcu. */
 static uint8_t source_of(const srv_view_t *v, unsigned k)
 {
     return (v->w.win.flags & RCNODE_SWF_PASS) != 0u
@@ -442,13 +446,28 @@ static bool post(snp_t *p, const snp_in_t *in, bool back, bool *none)
     return p->posted;
 }
 
-/** @brief The note is of no more use: out of the flash. */
-static void forget(snp_t *p)
+/** @brief The flash emptied; where it does not erase, its note marked, so that
+ *         it is not given back a second time after a restart.
+ *  @param p The state.  @param now_ms The clock. */
+static void clean(snp_t *p, uint32_t now_ms)
 {
-    (void)p->io.keep(p->io.ctx, NULL, 0u);
+    static const uint8_t k_done[2] = { NOTE_MAGIC, NOTE_DONE };
+    p->clean_ms = now_ms;
+    p->stale = !p->io.keep(p->io.ctx, NULL, 0u);
+    if (p->stale && !p->marked) {
+        p->marked = p->io.keep(p->io.ctx, k_done, sizeof(k_done));
+    }
+}
+
+/** @brief The note is of no more use: out of the flash. */
+static void forget(snp_t *p, uint32_t now_ms)
+{
+    clean(p, now_ms);
     memset(&p->note, 0, sizeof(p->note));
     p->kept = false;
     p->owed = false;
+    p->bad = false;
+    p->pause = false;
     p->tries = 0u;
 }
 
@@ -457,8 +476,10 @@ static void back_done(snp_t *p, const snp_in_t *in, snp_say_t say)
 {
     if (say != SNP_SAY_NONE) {
         p->say = (uint8_t)say;
+        p->say_k = p->note.k;
+        p->say_was = p->note.mv_was;
     }
-    forget(p);
+    forget(p, in->now_ms);
     go(p, SNP_IDLE, in->now_ms);
 }
 
@@ -470,6 +491,19 @@ static void back_later(snp_t *p, const snp_in_t *in)
         memset(&p->note, 0, sizeof(p->note));
     }
     go(p, SNP_IDLE, in->now_ms);
+}
+
+/** @brief A try of the way back was refused: after SNP_TRIES it is left, and
+ *         said. */
+static void back_refused(snp_t *p, const snp_in_t *in)
+{
+    p->tries = (uint8_t)(p->tries + 1u);
+    if (p->tries >= SNP_TRIES) {
+        back_done(p, in, SNP_SAY_STUCK);
+    } else {
+        back_later(p, in);
+        p->pause = true;
+    }
 }
 
 /** @brief Whether the way back may go: the note's own node, linked,
@@ -490,7 +524,8 @@ static bool keep(snp_t *p)
     uint8_t b[SNP_NOTE_MAX];
     const size_t n = snp_note_put(&p->note, b);
     p->kept = p->io.keep(p->io.ctx, b, n);
-    p->bad = p->bad && !p->kept;
+    p->stale = p->stale && !p->kept;
+    p->marked = p->stale && p->marked;
     return p->kept;
 }
 
@@ -520,9 +555,9 @@ static void step_bind(snp_t *p, const snp_in_t *in)
         return;
     case SNP_SOURCE: {
         const uint8_t src = source_of(v, o->k);
-        if (src == SNP_SRC_NONE || src == RCNODE_SSRC_BENCH) {
+        if (o->src == SNP_SRC_NONE || src == RCNODE_SSRC_BENCH) {
             go(p, SNP_WRITE, in->now_ms);
-        } else if (!p->asked) {
+        } else if (!p->asked && src != SNP_SRC_NONE) {
             p->asked = true;
             p->io.ask(p->io.ctx, SRVN_REQ_SOURCE, RCNODE_SSRC_BENCH,
                       (uint16_t)(1u << (o->k - 1u)), 0u);
@@ -592,8 +627,7 @@ static void step_power(snp_t *p, const snp_in_t *in)
     p->asked = true;
     if (ok) {
         go(p, (snp_st_t)(p->st + 1u), in->now_ms);
-    } else if (past(p, in, p->st == (uint8_t)SNP_VOLT ? SNP_VIEW_MS
-                                                      : SNP_POWER_MS)) {
+    } else if (past(p, in, SNP_VIEW_MS)) {
         snp_end(p, in, late);
     }
 }
@@ -626,6 +660,46 @@ static void step_end(snp_t *p, const snp_in_t *in)
     go(p, SNP_B_READ, in->now_ms);
 }
 
+/** @brief What holds a pin: 0 nothing, 1 on an OUTPUTS slot, from HOLD_PORT on
+ *         a programming port. */
+#define HOLD_PORT 0x100u
+
+/** @brief What holds the note's pin now.  @param s The pages.
+ *  @param gpio The pin.  @return see HOLD_PORT. */
+static unsigned holder_now(const rio_snap_t *s, uint8_t gpio)
+{
+    const unsigned slot = slot_of(s, gpio);
+    const uint8_t p = rio_snap_pport(s, gpio);
+    return slot < LINK_OUT_SLOTS_ALL ? 1u + slot
+           : p != RIO_NO_PPORT       ? HOLD_PORT + p : 0u;
+}
+
+/** @brief Whether the note knows a holder of its pin: before the run, or as
+ *         the run needed it.  @param o The note.  @param gpio The pin.
+ *  @param is The holder.  @return true then, and for none. */
+static bool holder_known(const snp_note_t *o, uint8_t gpio, unsigned is)
+{
+    bool ok = is == 0u;
+    for (unsigned i = 0u; i < o->n; ++i) {
+        const rio_bind_blk_t *b = &o->blk[i];
+        if (b->page == (uint8_t)LINK_PAGE_OUTPUTS
+            || b->page == (uint8_t)LINK_PAGE_OUTPUTS_HI) {
+            const unsigned at = b->off
+                + (b->page == (uint8_t)LINK_PAGE_OUTPUTS_HI ? LINK_OS_COUNT
+                                                            : 0u);
+            ok = ok || (is == 1u + at / LINK_OS_STRIDE
+                        && (b->v[LINK_OS_PIN] == gpio
+                            || o->was[i][LINK_OS_PIN] == gpio));
+        } else if (b->page == (uint8_t)LINK_PAGE_PROG && is >= HOLD_PORT) {
+            const unsigned p = is - HOLD_PORT;
+            ok = ok || b->off == LINK_PG_REG(p, LINK_PG_SLEW)
+                 || (b->off == LINK_PG_REG(p, LINK_PG_PIN)
+                     && (b->v[0] == gpio || o->was[i][0] == gpio));
+        }
+    }
+    return ok || o->n == 0u;
+}
+
 /** @brief B_READ: what stands against what was written. */
 static void step_compare(snp_t *p, const snp_in_t *in)
 {
@@ -636,13 +710,17 @@ static void step_compare(snp_t *p, const snp_in_t *in)
         return;
     }
     const snp_note_t *o = &p->note;
-    for (unsigned i = 0u; i < o->n; ++i) {
-        if ((o->loose & (1u << i)) == 0u
-            && !stands(in->snap, &o->blk[i], o->blk[i].v)
-            && !stands(in->snap, &o->blk[i], o->was[i])) {
-            back_done(p, in, SNP_SAY_CHANGED);
-            return;
-        }
+    const uint8_t gpio = port_ref_node_gpio((uint8_t)OUTBIND_BOARD_RSN9, o->k);
+    /* Every register can stand as it was and the pin be on another slot. */
+    bool ours = holder_known(o, gpio, holder_now(in->snap, gpio));
+    for (unsigned i = 0u; ours && i < o->n; ++i) {
+        ours = (o->loose & (1u << i)) != 0u
+               || stands(in->snap, &o->blk[i], o->blk[i].v)
+               || stands(in->snap, &o->blk[i], o->was[i]);
+    }
+    if (!ours) {
+        back_done(p, in, SNP_SAY_CHANGED);
+        return;
     }
     go(p, SNP_B_WRITE, in->now_ms);
 }
@@ -675,43 +753,75 @@ static void step_restore(snp_t *p, const snp_in_t *in)
     }
 }
 
-/** @brief B_SOURCE and B_VOLT: put back only where the run's value stands. */
-static void step_values(snp_t *p, const snp_in_t *in)
+/** @brief B_SOURCE: put back where the run's BENCH stands.  A port that was
+ *         OFF goes OFF from anything: the node puts a free port on
+ *         PASS-THROUGH by itself, and an OFF switches nothing on. */
+static void step_source(snp_t *p, const snp_in_t *in)
 {
     const snp_note_t *o = &p->note;
-    bool mine, need;
-    if (p->st == (uint8_t)SNP_B_SOURCE) {
-        const uint8_t src = source_of(in->v, o->k);
-        need = o->src != SNP_SRC_NONE && o->src != src;
-        mine = src == RCNODE_SSRC_BENCH;
+    const uint8_t src = source_of(in->v, o->k);
+    const bool was_off = o->src == RCNODE_SSRC_OFF;
+    if (src != o->src) {
+        p->other_ms = in->now_ms;
     } else {
-        if (!in->v->pw_fresh) {     /* nothing to compare with */
-            if (past(p, in, SNP_VIEW_MS)) {
-                back_later(p, in);
-            }
-            return;
-        }
-        need = o->mv_was != 0u && o->mv_was != in->v->pw.set_mv;
-        mine = o->mv == 0u || in->v->pw.set_mv == o->mv;
+        p->asked = false;           /* it can change once more */
     }
-    if (!need || !mine) {
-        if (p->st == (uint8_t)SNP_B_SOURCE) {
-            go(p, SNP_B_VOLT, in->now_ms);
-        } else {
-            back_done(p, in, p->owed ? SNP_SAY_BACK : SNP_SAY_NONE);
+    if (src == SNP_SRC_NONE && o->src != SNP_SRC_NONE) {
+        if (past(p, in, SNP_VIEW_MS)) {     /* the IOmcu is lost */
+            back_later(p, in);
         }
+        return;
+    }
+    if (o->src == SNP_SRC_NONE || (src == o->src && !was_off)
+        || (src != RCNODE_SSRC_BENCH && !was_off)
+        || (src == o->src && past(p, in, SNP_RULE_MS)
+            && in->now_ms - p->other_ms >= SNP_RULE_MS)) {
+        go(p, SNP_B_VOLT, in->now_ms);
+        return;
+    }
+    if (src == o->src) {
+        return;                     /* OFF: it has to stand */
+    }
+    if (!p->asked) {
+        p->asked = true;
+        p->st_ms = in->now_ms;
+        p->io.ask(p->io.ctx, SRVN_REQ_SOURCE, o->src,
+                  (uint16_t)(1u << (o->k - 1u)), 0u);
+    } else if (past(p, in, SNP_VIEW_MS)) {
+        back_refused(p, in);
+    }
+}
+
+/** @brief B_VOLT: the end of the run itself puts the set point back where its
+ *         own last step stands.  Later nobody knows whose value stands: a
+ *         note that was owed lowers it or leaves it, never raises it. */
+static void step_volt(snp_t *p, const snp_in_t *in)
+{
+    const snp_note_t *o = &p->note;
+    const uint16_t is = in->v->pw.set_mv;
+    if (!in->v->pw_fresh) {                 /* nothing to compare with */
+        if (past(p, in, SNP_VIEW_MS)) {
+            back_later(p, in);
+        }
+        return;
+    }
+    if (o->mv_was == 0u || o->mv_was == is) {
+        back_done(p, in, !p->owed    ? SNP_SAY_NONE
+                         : p->asked ? SNP_SAY_MV_DOWN : SNP_SAY_BACK);
+        return;
+    }
+    const bool runs = o->mv == 0u || is == o->mv;
+    if (!runs || (p->owed ? is < o->mv_was : is != p->last_mv)) {
+        p->say_is = is;
+        back_done(p, in, SNP_SAY_MV_LEFT);
         return;
     }
     if (!p->asked) {
         p->asked = true;
-        if (p->st == (uint8_t)SNP_B_SOURCE) {
-            p->io.ask(p->io.ctx, SRVN_REQ_SOURCE, o->src,
-                      (uint16_t)(1u << (o->k - 1u)), 0u);
-        } else {
-            p->io.ask(p->io.ctx, SRVN_REQ_SETMV, 0u, o->mv_was, 0u);
-        }
+        p->say_is = is;
+        p->io.ask(p->io.ctx, SRVN_REQ_SETMV, 0u, o->mv_was, 0u);
     } else if (past(p, in, SNP_VIEW_MS)) {
-        back_later(p, in);
+        back_refused(p, in);
     }
 }
 
@@ -721,7 +831,10 @@ void snp_init(snp_t *p, const snp_io_t *io, const uint8_t *note, size_t n)
 {
     memset(p, 0, sizeof(*p));
     p->io = *io;
-    if (note != NULL && n != 0u) {
+    if (note != NULL && n == 2u && note[0] == NOTE_MAGIC
+        && note[1] == NOTE_DONE) {
+        p->stale = p->marked = true;
+    } else if (note != NULL && n != 0u) {
         p->kept = snp_note_get(note, n, &p->note);
         p->bad = !p->kept;
         p->owed = p->kept;
@@ -734,7 +847,7 @@ void snp_init(snp_t *p, const snp_io_t *io, const uint8_t *note, size_t n)
 snp_why_t snp_begin(snp_t *p, const snp_in_t *in, unsigned k,
                     snp_for_t what, uint16_t mv)
 {
-    if (p->st != (uint8_t)SNP_IDLE || p->note.k != 0u) {
+    if (p->st != (uint8_t)SNP_IDLE || p->note.k != 0u || p->bad) {
         return SNP_OWED;
     }
     const snp_why_t w = in->stopped ? SNP_STOPPED
@@ -768,9 +881,16 @@ void snp_end(snp_t *p, const snp_in_t *in, snp_why_t why)
 
 void snp_step(snp_t *p, const snp_in_t *in)
 {
+    if (p->st <= (uint8_t)SNP_END && in->v->pw_fresh) {
+        p->last_mv = in->v->pw.set_mv;
+    }
     if (p->st == (uint8_t)SNP_IDLE) {
-        if (p->owed && past(p, in, p->tries != 0u ? SNP_AGAIN_MS : 0u)
+        if (p->stale && in->now_ms - p->clean_ms >= SNP_AGAIN_MS) {
+            clean(p, in->now_ms);
+        }
+        if (p->owed && past(p, in, p->pause ? SNP_AGAIN_MS : 0u)
             && may_back(p, in)) {
+            p->pause = false;
             p->after_ms = in->now_ms;
             go(p, SNP_B_READ, in->now_ms);
         }
@@ -806,8 +926,10 @@ void snp_step(snp_t *p, const snp_in_t *in)
         step_compare(p, in);
     } else if (p->st <= (uint8_t)SNP_B_CHECK) {
         step_restore(p, in);
+    } else if (p->st == (uint8_t)SNP_B_SOURCE) {
+        step_source(p, in);
     } else {
-        step_values(p, in);
+        step_volt(p, in);
     }
 }
 
@@ -828,17 +950,20 @@ void snp_written(snp_t *p, const rio_bind_res_t *res)
         if (ok) {
             p->st = (uint8_t)SNP_B_CHECK;
             p->st_ms = res->end_ms;
-            p->tries = 0u;
             return;
         }
-        ++p->tries;
-        p->owed = true;
+        p->owed = p->pause = true;
         p->st = (uint8_t)SNP_IDLE;
         p->st_ms = res->end_ms;
-        if (p->tries >= SNP_TRIES
-            && res->result == (uint8_t)OUTPUTS_REFUSED) {
+        /* Only an answer of the IOmcu is a refusal: a session at its tunnel
+         * or no answer says nothing of the registers. */
+        const bool no = res->result == (uint8_t)OUTPUTS_REFUSED
+                        && res->gate == (uint8_t)RIO_BIND_SENT;
+        p->tries = (uint8_t)(p->tries + (no ? 1u : 0u));
+        if (p->tries >= SNP_TRIES) {
             p->say = (uint8_t)SNP_SAY_STUCK;
-            forget(p);
+            p->say_k = p->note.k;
+            forget(p, res->end_ms);
         }
     }
 }
@@ -860,8 +985,8 @@ bool snp_owed(const snp_t *p)
 
 void snp_leave(snp_t *p)
 {
-    if (snp_owed(p)) {
-        forget(p);
+    if (snp_owed(p) || (p->bad && p->st == (uint8_t)SNP_IDLE)) {
+        forget(p, p->st_ms);
     }
 }
 

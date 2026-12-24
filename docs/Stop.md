@@ -18,7 +18,7 @@ host-tested in `test_stop_latch` and `test_stop_hold`.
   `STOPPED` over `HOLD 2s TO RESET` (DE `GESTOPPT`, `2s HALTEN ZUM
   LÖSEN`). The band's arm chip reads STOP in place of SAFE or ARMED. ARM,
   OUTPUT ON, PROG 5V ON, a test or a limit run start are refused with the
-  alert `STOP pressed: hold STOP 2s to reset.`, which leaves the band in
+  alert `STOP is latched: hold STOP 2s to reset it.`, which leaves the band in
   the frame after the reset completes; the KST, Hitec and ESC
   wire programmers refuse CONNECT with their stop line. An arm does not
   clear this stop.
@@ -31,13 +31,19 @@ host-tested in `test_stop_latch` and `test_stop_hold`.
   STOP for 2s, with the touch controller answering throughout. Each of
   the following cancels the hold without requesting a reset: a release before 2s, which shows
   `Hold 2s to reset the STOP.`; a slide off STOP; a second contact on the
-  band; lost touch events; a screen change; a touch controller unanswered
+  band; lost touch events; a change to a
+  screen without the band, such as the bus-fault screen; a touch controller unanswered
   for 100ms (`STOP_LATCH_FRESH_MS`), which the control task counts as a
   contact break. A STOP or a break less than 1900ms (`STOP_LATCH_HOLD_SEEN_MS`)
   before the hold's end, or after it, refuses the request, and the alert
   says `STOP not reset: a second touch or a touch dropout broke the hold.
   Hold STOP 2s again.` A STOP or a break older than 60000ms
   (`STOP_LATCH_EVENT_AGE_MS`) refuses no hold.
+  Between two screens with the band the hold goes on over the change. While
+  a finger is on STOP or STOP is latched, a question or an offer of the panel opens no
+  screen, however long a finger rests; otherwise a contact older than 10s
+  holds such a screen back no more
+  ([Screens the panel opens by itself](Screens.md#screens-the-panel-opens-by-itself)).
 - **Reset.** A state machine in the control task performs the reset,
   advancing one step per pass:
 

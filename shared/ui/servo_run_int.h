@@ -243,6 +243,9 @@ bool srn_preparing(void);
 bool srn_ready(void);
 /** @brief Whether anything of it is under way.  @return true then */
 bool srn_working(void);
+/** @brief Why SERVO's own TEST, LIMIT RUN and RUDDER AUTO wait: a batch's port
+ *         is on its way back.  @return the line; NULL when none is */
+const char *srn_busy_why(void);
 /** @brief Whether the last end was read off.  @return true then */
 bool srn_proven(void);
 /** @brief Why the last preparation ended.  @return the line; NULL for a run

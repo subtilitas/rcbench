@@ -692,14 +692,15 @@ TEST_CASE(reboot_in_a_long_session_takes_the_paused_snapshot)
  * a STOP or an ARM. */
 TEST_CASE(connects_enter_takes_the_snapshot_of_its_reboot)
 {
-    static const struct { uint32_t ms; bool stop, armed, other; bool ok; }
+    static const struct { uint32_t ms; bool stop, armed, other; bool ok; bool link; }
         k[] = {
-            { RIO_SNAP_STALE_MS + 500u, false, false, false, true },
-            { RIO_PROG_CYCLE_MS - 1u, false, false, false, true },
-            { RIO_PROG_CYCLE_MS, false, false, false, false },
-            { RIO_SNAP_STALE_MS + 500u, true, false, false, false },
-            { RIO_SNAP_STALE_MS + 500u, false, true, false, false },
-            { RIO_SNAP_STALE_MS + 500u, false, false, true, false },
+            { RIO_SNAP_STALE_MS + 500u, false, false, false, true, false },
+            { RIO_SNAP_STALE_MS + 500u, false, false, false, false, true },
+            { RIO_PROG_CYCLE_MS - 1u, false, false, false, true, false },
+            { RIO_PROG_CYCLE_MS, false, false, false, false, false },
+            { RIO_SNAP_STALE_MS + 500u, true, false, false, false, false },
+            { RIO_SNAP_STALE_MS + 500u, false, true, false, false, false },
+            { RIO_SNAP_STALE_MS + 500u, false, false, true, false, false },
         };
     for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         fresh();
@@ -717,6 +718,7 @@ TEST_CASE(connects_enter_takes_the_snapshot_of_its_reboot)
         if (k[i].other) {
             g_rp.cycle_port ^= 1u;
         }
+        g_r.gen += k[i].link ? 1u : 0u;     /* the REBOOT was on another link */
         if ((start(LINK_KST_OP_ENTER, 0u, 2u) == KST_LINK_START_OK)
             != k[i].ok) {
             T_FAIL("case %u", (unsigned)i);

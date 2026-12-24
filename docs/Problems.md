@@ -676,5 +676,7 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 - **What to do:**
   1. Tap DISARM.
   2. Switch the supply's output off.
-  3. Start Wi-Fi again.
+  3. If the card reads `Wi-Fi stays off: the IOmcu or C6 radio update is
+     running.`, wait for the end of the update.
+  4. Start Wi-Fi again.
 - **More:** [Wi-Fi](Screens.md#wi-fi)

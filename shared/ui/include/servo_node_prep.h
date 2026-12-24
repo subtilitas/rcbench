@@ -33,11 +33,22 @@
  * - Nothing is given back before a frame that reads SAFE, the rail off and
  *   every port off, and none of it to a node of another address.
  * - A register that holds neither what was written nor what was there before
- *   was changed by a person: nothing is given back then, and it is said.
+ *   was changed by a person, and so was a pin that something holds which the
+ *   note does not name: nothing is given back then, and it is said.
  *   PROG's SLEW, MIN_US and MAX_US are the run's own and are not compared.
- * - A link lost or a restart of the panel leaves the note: it goes back once
- *   the same node is linked, accepted and off.
- * - A note that does not read is never given back.
+ * - A link lost, a STOP or a restart of the panel leaves the note owed: it goes
+ *   back once the same node is linked, accepted and off.
+ * - The set point goes back up only at the end of the run itself, and only
+ *   from the run's own last step.  An owed note lowers it or leaves it, and
+ *   says both values.
+ * - A port whose SOURCE was OFF ends at OFF: the node puts a free BENCH port on
+ *   PASS-THROUGH by itself without a panel or after a STOP.
+ * - A refusal of the IOmcu, a source or a set point not taken in SNP_VIEW_MS
+ *   is one of SNP_TRIES; a write that never arrived is none.
+ * - A note that does not read is never given back, and no run starts before a
+ *   person has seen it (snp_leave()).
+ * - A note given back that the flash does not erase is marked, and erased
+ *   later.
  *
  * Refused before the hold (snp_plan()): a pin a throttle or another driver
  * has, a port fed by an ESC (electronic speed controller), no free
@@ -64,12 +75,14 @@ extern "C" {
 #endif
 
 /** @brief Times and limits. @{ */
-#define SNP_VIEW_MS    3000u /**< a source, a set point or an OFF is read back */
+#define SNP_VIEW_MS    3000u /**< a source, a voltage, ON or OFF is read back */
 #define SNP_READ_MS   10000u /**< a snapshot after a write */
-#define SNP_POWER_MS   3000u /**< the rail, then the port, on */
 #define SNP_AGAIN_MS   5000u /**< a way back that failed goes again */
 #define SNP_SETTLE_MS  250u /**< off reads so this long, every OFF taken */
-#define SNP_TRIES         3u /**< ways back the IOmcu refused, then no more */
+#define SNP_TRIES         3u /**< ways back refused, then no more */
+#define SNP_RULE_MS    1500u /**< a source given back as OFF stands so long:
+                                  the node puts a free port on PASS-THROUGH
+                                  by itself after a link's end or a STOP */
 #define SNP_TOL_MV      100u /**< the rail within this of the set point */
 #define SNP_NOTE_MAX    128u /**< bytes of a note in the flash */
 /** @} */
@@ -116,8 +129,12 @@ typedef enum {
 typedef enum {
     SNP_SAY_NONE = 0,
     SNP_SAY_BACK,    /**< an owed note was given back */
+    SNP_SAY_MV_LEFT, /**< given back, the set point left as it stands:
+                          say_is, before the run say_was */
+    SNP_SAY_MV_DOWN, /**< given back, the set point lowered: from say_is to
+                          say_was */
     SNP_SAY_CHANGED, /**< a person changed the port: left as it stands */
-    SNP_SAY_STUCK,   /**< the IOmcu refused it SNP_TRIES times: left */
+    SNP_SAY_STUCK,   /**< refused SNP_TRIES times: left */
 } snp_say_t;
 
 /** @brief What stood before, and what was written. */
@@ -167,9 +184,16 @@ typedef struct {
     uint8_t    what;     /**< snp_for_t */
     uint8_t    why;      /**< snp_why_t of the last end */
     uint8_t    say;      /**< snp_say_t, not taken yet */
+    uint8_t    say_k;    /**< its port */
+    uint16_t   say_is;   /**< its set points, mV: see snp_say_t */
+    uint16_t   say_was;  /**< see say_is */
     snp_note_t note;     /**< what stood; k 0 none */
     bool       kept;     /**< the note is in the flash */
-    bool       bad;      /**< the flash held one that does not read */
+    bool       bad;      /**< the flash holds one that does not read, until
+                              snp_leave() */
+    bool       stale;    /**< the flash holds one that is of no more use */
+    bool       marked;   /**< and it is marked so */
+    bool       pause;    /**< the next way back waits SNP_AGAIN_MS */
     bool       owed;     /**< the way back is not the run's own any more */
     bool       proven;   /**< END read SAFE, the rail and the ports off */
     bool       asked;    /**< the step's request is out */
@@ -178,6 +202,9 @@ typedef struct {
     uint32_t   st_ms;    /**< when the step began */
     uint32_t   after_ms; /**< a snapshot counts when its pass began later */
     uint32_t   trips;    /**< the view's trips at the start */
+    uint32_t   clean_ms; /**< the last try to empty the flash */
+    uint32_t   other_ms; /**< B_SOURCE: the source last read otherwise */
+    uint16_t   last_mv;  /**< the set point up to END, the run's last step */
 } snp_t;
 
 /**
@@ -208,7 +235,8 @@ snp_why_t snp_plan(const snp_in_t *in, unsigned k, snp_for_t what,
  * @param in   What is seen now.
  * @param k    The port.  @param what What the run needs.
  * @param mv   Its voltage.
- * @return SNP_OK when it goes, else why not; SNP_OWED while a note stands.
+ * @return SNP_OK when it goes, else why not; SNP_OWED while a note stands,
+ *         one that does not read too.
  */
 snp_why_t snp_begin(snp_t *p, const snp_in_t *in, unsigned k,
                     snp_for_t what, uint16_t mv);
@@ -237,8 +265,8 @@ bool snp_working(const snp_t *p);
 /** @brief Whether a note waits for its node.
  *  @param p The state.  @return true then. */
 bool snp_owed(const snp_t *p);
-/** @brief A person leaves the port as the run set it: the note goes.
- *  @param p The state. */
+/** @brief A person leaves the port as the run set it, or has seen that a
+ *         note does not read: the note goes.  @param p The state. */
 void snp_leave(snp_t *p);
 /** @brief What is to be told, once.  @param p The state.
  *  @return snp_say_t; SNP_SAY_NONE for nothing. */

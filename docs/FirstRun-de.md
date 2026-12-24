@@ -40,7 +40,7 @@ brauchen ein Oszilloskop.
    `MOTOR PWM` oder einem DShot-Protokoll zu. Öffne MOTOR & ESC und halte ARM
    2s: Das Band zeigt ARMED MOTOR. Tippe DISARM. Lehnt der IOmcu hier ab,
    deutet das auf die Heartbeat-Leitung.
-   [§5](#5-armen-ohne-angeschlossene-last) prüft die Verriegelung vollständig.
+   [§5](#5-arm-ohne-angeschlossene-last) prüft die Verriegelung vollständig.
 
 Liefert ein Schritt dieses Ergebnis nicht: [Probleme und Lösungen](Problems-de.md).
 
@@ -525,7 +525,7 @@ shape` ins Log und zeichnet die Platine aus ihrem Umriss.
 
 ---
 
-## 5. Armen ohne angeschlossene Last
+## 5. ARM ohne angeschlossene Last
 
 Noch ist keine Last an einem Ausgang angeschlossen. Dieser Schritt prüft die
 Verriegelung, nicht einen Pin.
@@ -536,9 +536,9 @@ Verriegelung, nicht einen Pin.
 2. **Heartbeat-Draht gesteckt, Panel ARMED** → der IOmcu nimmt es an.
 3. **Heartbeat-Draht in ARMED ziehen** → muss binnen **150ms**
    auf SAFE fallen.
-4. **Drücke STOP** → STOP rastet ein. Halte STOP 2s und schließe das
-   Zurücksetzen ab, bevor du ARM erneut hältst. Eine wiederhergestellte
-   Verbindung darf STOP nicht aufheben.
+4. **Drücke STOP** → STOP ist gesetzt. Halte STOP 2s und schließe das
+   Lösen ab, bevor du ARM erneut hältst. Eine wiederhergestellte
+   Verbindung darf STOP nicht lösen.
 5. **CAN-Draht in ARMED ziehen** → der IOmcu gibt nach
    **200ms** auf; das Panel eskaliert nach **1s**.
 6. **Simuliere einen Ausfall des Touch-Controllers** → nach **500ms** ohne

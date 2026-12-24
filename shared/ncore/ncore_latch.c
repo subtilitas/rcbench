@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include "dial_face.h"
+#include "dial_text.h"
 
 /** @brief The stages. @{ */
 #define ST_RUN   0u  /**< running */
@@ -251,35 +252,40 @@ void ncore_latch_step(ncore_latch_t *l, const ncore_latch_cfg_t *cfg,
 }
 
 bool ncore_latch_text(const ncore_latch_out_t *o, bool touch,
-                      ncore_latch_text_t *t)
+                      uint8_t lang, ncore_latch_text_t *t)
 {
     memset(t, 0, sizeof *t);
     switch (o->msg) {
     case NCORE_LM_WARN:
-        t->title = "OFF?";
-        t->line1 = "RELEASE NOW";
-        (void)snprintf(t->line2, sizeof t->line2, "TO SWITCH OFF");
+        t->title = dial_text(lang, DIAL_B_ASK);
+        t->line1 = dial_text(lang, DIAL_B_RELEASE);
+        (void)snprintf(t->line2, sizeof t->line2, "%s",
+                       dial_text(lang, DIAL_B_TO_OFF));
         return true;
     case NCORE_LM_ASK:
-        t->title = "OFF?";
-        t->line1 = !touch ? "PRESS PWR: OFF"
-                   : o->focus_off ? "[OFF] KEEP ON" : "OFF [KEEP ON]";
-        (void)snprintf(t->line2, sizeof t->line2, "KEEP ON IN %us",
+        t->title = dial_text(lang, DIAL_B_ASK);
+        t->line1 = dial_text(lang, !touch         ? DIAL_B_PRESS
+                                   : o->focus_off ? DIAL_B_PICK_OFF
+                                                  : DIAL_B_PICK_ON);
+        (void)snprintf(t->line2, sizeof t->line2, "%s %us",
+                       dial_text(lang, DIAL_B_STAYS),
                        (unsigned)(o->secs % 100u));
         return true;
     case NCORE_LM_EMPTY:
-        t->title = "EMPTY";
-        t->line1 = "BATTERY EMPTY";
-        (void)snprintf(t->line2, sizeof t->line2, "SWITCHING OFF");
+        t->title = dial_text(lang, DIAL_EMPTY);
+        t->line1 = dial_text(lang, DIAL_N_BATT_EMPTY);
+        (void)snprintf(t->line2, sizeof t->line2, "%s",
+                       dial_text(lang, DIAL_N_SWITCHING_OFF));
         return true;
     case NCORE_LM_OFF:
-        t->title = "OFF";
-        t->line1 = "SWITCHING OFF";
+        t->title = dial_text(lang, DIAL_SWOFF_OFF);
+        t->line1 = dial_text(lang, DIAL_N_SWITCHING_OFF);
         return true;
     case NCORE_LM_ON_USB:
-        t->title = "USB";
-        t->line1 = "ON USB: UNPLUG";
-        (void)snprintf(t->line2, sizeof t->line2, "TO SWITCH OFF");
+        t->title = dial_text(lang, DIAL_B_USB);
+        t->line1 = dial_text(lang, DIAL_B_UNPLUG);
+        (void)snprintf(t->line2, sizeof t->line2, "%s",
+                       dial_text(lang, DIAL_B_TO_OFF));
         return true;
     default:
         return false;

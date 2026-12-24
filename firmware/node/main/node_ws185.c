@@ -47,6 +47,8 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
+#include "dial_text.h"
+#include "dialknob.h"
 #include "dk518_face.h"
 #include "gfx.h"
 #include "nc_lcd.h"
@@ -206,7 +208,8 @@ static void put(char *d, size_t n, const char *t)
 }
 
 /**
- * @brief The face as now: the role's lines, a power message over them.
+ * @brief The face as now: the role's lines, a power message over them, in
+ *        the language of the panel the node was linked to last.
  * @param f   receives it
  * @param now the time, ms
  */
@@ -216,19 +219,22 @@ static void compose(face_t *f, uint32_t now)
     ncore_latch_out_t p;
     node_ws185_pwr_view(&p);
     ncore_latch_text_t t;
-    const char *title = node_role->role == RCNODE_ROLE_ANGLE ? "ANGLE"
-                                                             : "POWER";
+    const uint8_t lang = node_set_lang() == RCNODE_LANG_DE ? DK_LANG_DE
+                                                           : DK_LANG_EN;
+    /* POWER in both languages: LEISTUNG is longer than the large line. */
+    const char *title = node_role->role == RCNODE_ROLE_ANGLE
+                            ? dial_text(lang, DIAL_B_ANGLE) : "POWER";
     const char *line1 = node_ble_name();
     char ver[DK518_BOOT_TEXT_MAX + 1u];
     ver[0] = 'v';
     put(ver + 1, sizeof ver - 1u, esp_app_get_description()->version);
     const char *line2 = ver;
-    if (ncore_latch_text(&p, true, &t)) {
+    if (ncore_latch_text(&p, true, lang, &t)) {
         title = t.title;
         line1 = t.line1;
         line2 = t.line2;
     } else if (p.low && (now / LOW_BLINK_MS) % 2u == 1u) {
-        line2 = "BATTERY LOW";
+        line2 = dial_text(lang, DIAL_B_LOW);
     }
     put(f->title, sizeof f->title, title);
     put(f->line1, sizeof f->line1, line1);

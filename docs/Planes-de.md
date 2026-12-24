@@ -280,34 +280,53 @@ Servo. AUCH AM MODUL HALTEN: Danach fragt das Modul auf seinem Bildschirm ARM F�
 EINEN LAUF, und vor den 2s dort bewegt sich nichts. Bei CENTER gelten ein Halten
 und eine solche Frage für alle Ports der Reihe.
 
-Das Panel richtet den Port nach dem Halten selbst ein: QUELLE PRÜFSTAND, einen
+Das Panel richtet den Port nach dem Halten selbst ein: QUELLE BENCH, einen
 Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
 Schiene, den Port. Nach dem Lauf, egal wie er endet, schaltet es Schiene und Port
 aus, liest beide als aus und gibt zurück, was der Port vorher hatte.
 
 | Ende, während der Port eingerichtet ist | Was das Panel tut |
 | --- | --- |
-| ein Ergebnis, STOP, LAUF STOPPEN, ein Fehler, der Bildschirm verlassen | sofort aus, dann der Port wie vorher |
-| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück |
+| ein Ergebnis, LAUF STOPPEN, der Bildschirm verlassen | sofort aus, dann der Port wie vorher |
+| STOP, ein Fehler am Prüfstand | sofort aus; der Port geht zurück, sobald STOP gelöst und am Modul ANNEHMEN gehalten ist |
+| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald am Modul ANNEHMEN gehalten ist |
 | Winkelmodul verloren | ein Lauf, der den Winkel misst, endet, Schiene und Port aus; CENTER und ein LIMIT RUN ohne Winkelmodul laufen weiter |
 | Panel neu gestartet | der Port geht zurück, sobald das Modul verbunden, angenommen, SAFE und aus ist; ein Hinweis sagt es |
 
 Was vorher stand, liegt vor der ersten Änderung mit einer Prüfsumme im Flash des
-Panels. Ein Port, den jemand inzwischen geändert hat, bleibt so, und ein Hinweis
-sagt es. Ein Eintrag, der nicht lesbar ist, wird nie zurückgegeben: Die Seite
-verlangt dann einen Blick auf AUSGÄNGE.
+Panels. Das Panel gibt es nur zurück, solange das Modul SAFE ist, Schiene und alle
+Ports aus sind und kein anderer Lauf und kein Programmer das Modul benutzt.
+
+- Das Ende des Laufs selbst stellt den Sollwert der Spannung zurück. Ein Port, der
+  später zurückgeht, erhöht ihn nie: Der Sollwert bleibt oder sinkt, und ein
+  Hinweis nennt beide Werte.
+- Ein Port, den jemand inzwischen geändert oder woanders gebunden hat, bleibt so,
+  und ein Hinweis sagt es.
+- Ein Port, dessen QUELLE AUS war, endet bei AUS. Einer, der mit freiem Pin auf
+  BENCH stand, kann auf PASS-THROUGH enden: Das stellt das Modul nach einer
+  verlorenen Verbindung oder einem STOP selbst ein.
+- Lehnt das Modul die Rückgabe 3-mal im Abstand von 5s ab, bleibt der Port, wie er
+  ist, und ein Hinweis sagt es. Keine Antwort ist keine Ablehnung: Das Panel
+  versucht es dann alle 5s wieder.
+- Ein Eintrag, der nicht lesbar ist, wird nie zurückgegeben. Die Seite sagt es,
+  und vor PORT SO LASSEN startet kein Lauf. Sieh vorher bei AUSGÄNGE nach.
+
+Solange ein Port zurückgeht, lehnt SERVO eigene Läufe am Modul mit BESCHÄFTIGT ab.
 
 Nichts startet, mit dem Grund auf der Seite:
 
 - wenn ein anderes Modul gebunden ist als das des Modells: Die Seite nennt beide.
-  DIESES MODUL NEHMEN stellt das Modell um, danach ist jeder Port zu prüfen;
+  DIESES MODUL NEHMEN stellt das Modell um, sobald die Datei der Serie ausgelesen
+  ist, danach ist jeder Port zu prüfen;
 - wenn die Firmware des Moduls keinen Kanal-Stream hat oder sein Board kein RSN9
   ist;
-- wenn der Port bei AUSGÄNGE einen Regler, PPM oder S.BUS steuert oder ein BEC ihn
-  speist: Das Panel nennt es und stellt es nicht um;
-- wenn alle 4 Programmierports des Moduls belegt sind;
-- solange ein Port eines anderen Moduls auf seine Rückgabe wartet. PORT SO LASSEN
-  verwirft sie.
+- wenn der Port bei AUSGÄNGE einen Regler, PPM oder S.BUS oder an einem
+  Programmierport DSHOT steuert oder ein BEC ihn speist: Das Panel nennt es und
+  stellt es nicht um;
+- wenn alle 4 Programmierports des Moduls mit etwas anderem als einem Servopuls
+  belegt sind oder für einen AUTOMATISCHEN TEST kein Platz bei AUSGÄNGE frei ist;
+- solange ein Port auf seine Rückgabe wartet. PORT SO LASSEN verwirft das
+  Gespeicherte, und der Port bleibt, wie der Lauf ihn eingestellt hat.
 
 ### Das Ende
 

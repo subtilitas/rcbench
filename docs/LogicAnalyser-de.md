@@ -96,7 +96,7 @@ Die Prüfung lehnt ab:
   Stecker;
 - SPI (Serial Peripheral Interface) und INT des CAN-Controllers (Controller
   Area Network) an GPIO 8 bis 12, den Sensorbus und einen Bus, den die
-  Firmware beim Scharfschalten als belegt nennt: ihre Flanken würden den
+  Firmware beim ARM als belegt nennt: ihre Flanken würden den
   Puffer fluten;
 - einen Pin, dessen Eingang aus ist, etwa ein einfacher DShot- oder
   PPM-Pad, der 0 liest;

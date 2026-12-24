@@ -11,259 +11,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
-#include "node_iomcu_rig.h"
-#include "servo_node_prep.h"
-
-#define ADDR  "A0:B1:C2:7F:3A:10 P"
-#define ADDR2 "A0:B1:C2:7F:3A:11 P"
-#define FRAME 20u
-
-/** @brief The node and what the panel keeps. */
-static struct {
-    uint8_t    src[9];      /**< each channel's source */
-    uint16_t   set_mv;      /**< the set point */
-    bool       rail;        /**< on */
-    uint16_t   ports;       /**< on */
-    bool       up;          /**< the link */
-    bool       accepted;    /**< its card was held on this link */
-    bool       stopped;     /**< the panel's STOP */
-    uint32_t   trips;       /**< counted */
-    uint32_t   lat;         /**< ms from an ask to the node */
-    bool       deaf_on;     /**< takes no ON */
-    bool       deaf_mv;     /**< takes no set point */
-    bool       deaf_src;    /**< takes no source */
-    const char *addr;       /**< the bound node */
-    srvn_req_t q[32];       /**< asked, on the way */
-    uint32_t   at[32];      /**< when each arrives */
-    unsigned   n;           /**< how many */
-    uint8_t    flash[SNP_NOTE_MAX]; /**< the note */
-    size_t     flash_n;     /**< its bytes */
-    bool       full;        /**< the flash takes none */
-    bool       job_due;     /**< a write posted */
-    rio_bind_job_t job;     /**< it */
-    unsigned   jobs;        /**< writes run */
-    unsigned   ons;         /**< ONs taken */
-    unsigned   bad;         /**< a rule broken */
-} far;
-static snp_t      pr;
-static srv_view_t v;
-
-static void far_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
-                    uint16_t b)
-{
-    (void)ctx;
-    CHECK(far.n < 32u);
-    if ((kind == SRVN_REQ_RAIL || kind == SRVN_REQ_PORT) && on != 0u
-        && far.flash_n == 0u) {
-        ++far.bad;                      /* an ON without its note */
-    }
-    if (far.up && far.n < 32u) {
-        far.q[far.n] = (srvn_req_t){ .kind = (uint8_t)kind, .on = on,
-                                      .a = a, .b = b };
-        far.at[far.n++] = nio_now + far.lat;
-    }
-}
-
-/* cppcheck-suppress constParameterCallback */
-static bool far_write(void *ctx, rio_bind_job_t *job)
-{
-    (void)ctx;
-    if (far.job_due) {
-        return false;
-    }
-    far.job = *job;
-    far.job_due = true;
-    far.bad += far.flash_n == 0u ? 1u : 0u;     /* no note yet */
-    return true;
-}
-
-static bool far_keep(void *ctx, const uint8_t *note, size_t n)
-{
-    (void)ctx;
-    if (far.full && n != 0u) {
-        return false;
-    }
-    memcpy(far.flash, note != NULL ? note : far.flash, n);
-    far.flash_n = n;
-    return true;
-}
-
-static const snp_io_t k_io = { far_ask, far_write, far_keep, NULL };
-
-/** @brief The node takes what has arrived. */
-static void far_take(void)
-{
-    unsigned left = 0u;
-    for (unsigned i = 0u; i < far.n; ++i) {
-        const srvn_req_t *q = &far.q[i];
-        if ((int32_t)(nio_now - far.at[i]) < 0) {
-            far.q[left] = *q;
-            far.at[left++] = far.at[i];
-            continue;
-        }
-        switch ((srvn_req_kind_t)q->kind) {
-        case SRVN_REQ_RAIL:
-            if (q->on == 0u || (!far.deaf_on && far.accepted)) {
-                far.rail = q->on != 0u;
-                far.ons += q->on;
-            }
-            break;
-        case SRVN_REQ_PORT:
-            if (q->on == 0u) {
-                far.ports &= (uint16_t)~q->a;
-            } else if (far.rail && !far.deaf_on) {
-                far.ports |= q->a;
-                ++far.ons;
-            }
-            break;
-        case SRVN_REQ_SETMV:
-            far.set_mv = far.deaf_mv ? far.set_mv : q->a;
-            break;
-        case SRVN_REQ_SOURCE:
-            for (unsigned c = 0u; c < 9u && !far.deaf_src; ++c) {
-                far.src[c] = (q->a & (1u << c)) != 0u ? q->on : far.src[c];
-            }
-            break;
-        default:
-            break;
-        }
-    }
-    far.n = left;
-}
-
-static void see(void)
-{
-    memset(&v, 0, sizeof(v));
-    v.fresh = v.win_fresh = v.pw_fresh = far.up;
-    v.trips = far.trips;
-    if (!far.up) {
-        return;
-    }
-    v.f.flags = (uint16_t)((far.rail ? RCNODE_SF_RAIL : 0u)
-                           | (far.accepted ? RCNODE_SF_ACCEPTED : 0u));
-    v.f.port_on = far.ports;
-    v.f.fitted = 0x1FFu;
-    v.f.rail_mv = far.rail ? far.set_mv : 0u;
-    v.pw.set_mv = far.set_mv;
-    v.w.win.flags = RCNODE_SWF_PASS;
-    for (unsigned c = 0u; c < 9u; ++c) {
-        v.w.win.src |= (uint32_t)far.src[c] << (2u * c);
-    }
-    for (unsigned i = 0u; i < far.n; ++i) {
-        v.off_open = v.off_open || srvn_req_is_off(&far.q[i]);
-    }
-}
-
-static snp_in_t in_now(void)
-{
-    see();
-    const snp_in_t in = { &v, far.up ? &nio_rio.snap : NULL, far.addr,
-                          far.stopped, false, nio_now };
-    return in;
-}
-
-/** @brief @p ms of it all. */
-static void run_for(uint32_t ms)
-{
-    for (uint32_t t = 0u; t < ms; t += FRAME) {
-        nio_run(FRAME);
-        far_take();
-        if (far.job_due) {
-            rio_bind_res_t res;
-            far.job_due = false;
-            ++far.jobs;
-            if (far.rail || far.ports != 0u) {
-                ++far.bad;              /* the binding changed with power on */
-            }
-            nio_cost = 2u * far.lat;
-            rio_bind_run(&nio_rio, &far.job, 1000u, 2000u, nio_now, &res);
-            snp_written(&pr, &res);
-            far_take();
-        } else if (far.up) {
-            (void)rio_step(&nio_rio, nio_now);
-        }
-        const snp_in_t in = in_now();
-        snp_step(&pr, &in);
-    }
-}
-
-/** @brief A node as somebody left it: @p port_k on a programming port,
- *         @p slot_k on OUTPUTS, S3's receiver passed through. */
-static uint16_t s_slots[LINK_OS_ALL], s_cfg[LINK_CC_ALL];
-static uint16_t s_prog[LINK_PG_REGS];
-
-static void remember(void)
-{
-    memcpy(s_slots, nio.slots, sizeof(s_slots));
-    memcpy(s_cfg, nio.cfg, sizeof(s_cfg));
-    prog_port_read(&nio.prog, 0u, LINK_PG_REGS, s_prog);
-}
-
-static void up(unsigned port_k, uint16_t slot_ks, uint32_t lat)
-{
-    memset(&far, 0, sizeof(far));
-    far.lat = lat;
-    far.up = far.accepted = true;
-    far.addr = ADDR;
-    far.set_mv = 7400u;
-    memset(far.src, RCNODE_SSRC_BENCH, sizeof(far.src));
-    nio_fresh((uint16_t)OUTBIND_BOARD_RSN9, 0xFFFFF000u);  /* over the wrap */
-    if (slot_ks != 0u) {
-        CHECK_EQ(nio_bind_servo(slot_ks), OUTPUTS_OK);
-    }
-    if (port_k != 0u) {
-        CHECK_EQ(nio_prog_pin(0u, port_k), 0);
-    }
-    nio_read_all();
-    remember();
-    snp_init(&pr, &k_io, NULL, 0u);
-}
-
-/** @brief Whether the binding stands as remember() found it. */
-static bool as_before(void)
-{
-    uint16_t now[LINK_PG_REGS];
-    prog_port_read(&nio.prog, 0u, LINK_PG_REGS, now);
-    now[LINK_PG_FLAGS] = s_prog[LINK_PG_FLAGS];
-    return memcmp(s_slots, nio.slots, sizeof(s_slots)) == 0
-           && memcmp(s_cfg, nio.cfg, sizeof(s_cfg)) == 0
-           && memcmp(s_prog, now, sizeof(now)) == 0;
-}
-
-static snp_why_t begin(unsigned k, snp_for_t what, uint16_t mv)
-{
-    const snp_in_t in = in_now();
-    return snp_begin(&pr, &in, k, what, mv);
-}
-
-static void end(snp_why_t why)
-{
-    const snp_in_t in = in_now();
-    snp_end(&pr, &in, why);
-}
-
-static bool off(void)
-{
-    return !far.rail && far.ports == 0u;
-}
-
-/** @brief To READY, 30s at most. */
-static bool to_ready(void)
-{
-    for (int i = 0; i < 300 && snp_preparing(&pr); ++i) {
-        run_for(100u);
-    }
-    return pr.st == SNP_READY;
-}
-
-/** @brief The way back to its end, 40s at most. */
-static bool to_idle(void)
-{
-    for (int i = 0; i < 400 && snp_working(&pr); ++i) {
-        run_for(100u);
-    }
-    return !snp_working(&pr);
-}
+#include "servo_node_prep_rig.h"
 
 /* Each way a port can stand before: set up, then as it was. */
 TEST_CASE(a_port_is_set_up_and_given_back)
@@ -447,116 +195,6 @@ TEST_CASE(what_was_on_goes_off_first)
     CHECK(off());                       /* and stays off */
 }
 
-/* The link gone at READY: the note stays, and goes back once the same node
- * is linked, accepted, SAFE and off; the panel restarted meanwhile or not. */
-TEST_CASE(a_lost_link_owes_the_way_back)
-{
-    for (int restart = 0; restart < 2; ++restart) {
-        up(0u, 4u, 60u);
-        CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
-        CHECK(to_ready());
-        far.up = false;
-        far.n = 0u;
-        far.rail = false;               /* the node without its panel */
-        far.ports = 0u;
-        end(SNP_LINK);
-        run_for(200u);
-        CHECK(!snp_working(&pr));
-        CHECK(!pr.proven);
-        CHECK(snp_owed(&pr));
-        CHECK(!as_before());
-        if (restart != 0) {
-            uint8_t b[SNP_NOTE_MAX];
-            memcpy(b, far.flash, sizeof(b));
-            snp_init(&pr, &k_io, b, far.flash_n);
-            CHECK(snp_owed(&pr));
-        }
-        CHECK_EQ(begin(4u, SNP_FOR_PORT, 5000u), SNP_OWED);
-        const unsigned jobs = far.jobs;
-        far.up = true;
-        far.accepted = false;
-        far.addr = ADDR2;
-        run_for(5000u);
-        far.accepted = true;            /* another node */
-        run_for(5000u);
-        far.addr = ADDR;
-        far.accepted = false;           /* the same, its card not held */
-        run_for(5000u);
-        far.accepted = true;
-        far.rail = true;                /* a person's rail is on */
-        run_for(5000u);
-        far.rail = false;
-        far.stopped = true;
-        run_for(5000u);
-        CHECK_EQ(far.jobs, jobs);
-        CHECK(snp_owed(&pr));
-        far.stopped = false;
-        run_for(100u);
-        CHECK(to_idle());
-        CHECK(!snp_owed(&pr));
-        CHECK(as_before());
-        CHECK_EQ(far.set_mv, 7400u);
-        CHECK_EQ(far.flash_n, 0u);
-        CHECK_EQ(snp_take_say(&pr), SNP_SAY_BACK);
-        CHECK_EQ(snp_take_say(&pr), SNP_SAY_NONE);
-    }
-}
-
-/* A person changed the port meanwhile: nothing is given back. */
-TEST_CASE(what_a_person_changed_is_left)
-{
-    up(0u, 4u, 40u);
-    CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
-    CHECK(to_ready());
-    far.up = far.rail = false;
-    far.ports = 0u;
-    end(SNP_LINK);
-    run_for(200u);
-    CHECK_EQ(nio_prog_pin(0u, 7u), 0);  /* PROG PORT 1 to S7 */
-    far.up = true;
-    const unsigned jobs = far.jobs;
-    run_for(200u);
-    CHECK(to_idle());
-    CHECK_EQ(far.jobs, jobs);
-    CHECK_EQ(nio_owners(7u), 1u);
-    CHECK_EQ(snp_take_say(&pr), SNP_SAY_CHANGED);
-    CHECK_EQ(far.flash_n, 0u);
-    CHECK(!snp_owed(&pr));
-}
-
-/* The IOmcu refuses the way back: three times, then it is said. */
-TEST_CASE(a_way_back_that_is_refused_is_said)
-{
-    up(0u, 4u, 40u);
-    CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
-    CHECK(to_ready());
-    nio_refuse = LINK_NACK_BAD_VALUE;
-    end(SNP_OK);
-    run_for(40000u);
-    CHECK_EQ(far.jobs, 1u + SNP_TRIES);
-    CHECK_EQ(snp_take_say(&pr), SNP_SAY_STUCK);
-    CHECK_EQ(far.flash_n, 0u);
-    CHECK(off());
-    nio_refuse = 0u;
-}
-
-/* A person leaves the port as it is. */
-TEST_CASE(a_person_leaves_it_as_it_is)
-{
-    up(0u, 0u, 40u);
-    CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
-    snp_leave(&pr);                      /* not while it works */
-    CHECK(to_ready());
-    far.up = far.rail = false;
-    far.ports = 0u;
-    end(SNP_LINK);
-    run_for(200u);
-    CHECK(snp_owed(&pr));
-    snp_leave(&pr);
-    CHECK(!snp_owed(&pr));
-    CHECK_EQ(far.flash_n, 0u);
-}
-
 /* The note through its bytes; every byte changed and every length cut is
  * refused, and one that does not read is never given back. */
 TEST_CASE(a_note_reads_whole_or_not_at_all)
@@ -588,10 +226,48 @@ TEST_CASE(a_note_reads_whole_or_not_at_all)
     run_for(3000u);
     CHECK_EQ(far.jobs, 0u);
     CHECK(as_before());
-    /* The next one takes its place. */
+    /* It stands until a person has seen it. */
+    CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OWED);
+    CHECK_EQ(far.keeps, 0u);
+    CHECK(pr.bad);
+    far.flash_n = n;
+    snp_leave(&pr);
+    CHECK_EQ(far.flash_n, 0u);
     CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
     CHECK(to_ready());
     CHECK(!pr.bad);
+}
+
+/* The rail has to read what the run asked for. */
+TEST_CASE(a_rail_at_another_voltage_is_no_rail)
+{
+    up(0u, 4u, 40u);
+    far.rail_is = 8400u;
+    CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
+    CHECK(!to_ready());
+    CHECK_EQ(pr.why, SNP_NO_RAIL);
+    CHECK_EQ(far.ports, 0u);
+    CHECK(to_idle());
+    CHECK(off());
+}
+
+/* Off is proven with every OFF taken, and 250ms of it. */
+TEST_CASE(off_is_proven_with_every_off_taken_and_250ms_of_it)
+{
+    up(0u, 4u, 20u);
+    CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
+    CHECK(to_ready());
+    far.on_way_off = true;
+    end(SNP_OK);
+    run_for(3000u);
+    CHECK(off());
+    CHECK_EQ(pr.st, SNP_END);
+    CHECK(!pr.proven);
+    far.on_way_off = false;
+    run_for(200u);
+    CHECK(!pr.proven);
+    run_for(200u);
+    CHECK(pr.proven);
 }
 
 /* An ON on its way as the end comes: off is proven after it, not before. */
@@ -641,7 +317,7 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
         const snp_why_t w = begin(k, what, 5000u);
         CHECK_EQ(w, SNP_OK);
         run_for(RND(9000u));
-        const unsigned fault = RND(6u);
+        const unsigned fault = RND(8u);
         switch (fault) {
         case 0u:                        /* the link */
             far.up = false;
@@ -653,13 +329,28 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
         case 2u: ++far.trips; far.rail = false; far.ports = 0u; break;
         case 3u: nio_refuse = LINK_NACK_BAD_VALUE; break;
         case 4u: far.deaf_on = far.deaf_mv = true; break;
+        case 6u:                        /* the IOmcu starts anew */
+            far.iomcu_gone = true;
+            far.rail = false;
+            far.ports = 0u;
+            memset(far.src, RCNODE_SSRC_BENCH, sizeof(far.src));
+            break;
+        case 7u: far.answer = OUTPUTS_NO_LINK; break;
         default: break;
         }
+        for (unsigned n = RND(3u); n > 0u; --n) {       /* repeated frames */
+            const snp_in_t in = in_now();
+            snp_step(&pr, &in);
+        }
         run_for(RND(3000u));
+        if (fault == 6u) {
+            far.iomcu_gone = false;
+        }
         end(fault == 0u ? SNP_LINK : SNP_STOPPED);
         run_for(RND(2000u));
         nio_refuse = 0u;
         far.deaf_on = far.deaf_mv = false;
+        far.answer = 0u;
         run_for(1500u);
         if (!off()) {
             T_FAIL("walk %d fault %u: on after its end", walk, fault);
@@ -670,6 +361,8 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
             memcpy(b, far.flash, sizeof(b));
             snp_init(&pr, &k_io, b, far.flash_n);
         }
+        const uint16_t stood = far.set_mv;
+        const bool own = !pr.owed && far.flash_n != 0u;
         far.up = far.accepted = true;
         far.stopped = false;
         run_for(200u);
@@ -679,7 +372,9 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
         if (fault == 3u && (stuck || snp_take_say(&pr) == SNP_SAY_STUCK)) {
             continue;                   /* refused three times: left, said */
         }
-        if (!as_before() || far.src[k - 1u] != src || far.set_mv != 7400u
+        const bool mv_ok = far.set_mv == 7400u
+                           || (!own && far.set_mv == stood);
+        if (!as_before() || !src_back(k, src) || !mv_ok
             || far.flash_n != 0u || far.bad != 0u || !off()) {
             T_FAIL("walk %d fault %u S%u: before %d src %u mv %u note %u "
                    "bad %u st %u say %u", walk, fault, k, as_before(),
@@ -698,11 +393,9 @@ int main(void)
     RUN(a_pin_that_is_no_servos_is_refused);
     RUN(a_step_not_taken_ends_it);
     RUN(what_was_on_goes_off_first);
-    RUN(a_lost_link_owes_the_way_back);
-    RUN(what_a_person_changed_is_left);
-    RUN(a_way_back_that_is_refused_is_said);
-    RUN(a_person_leaves_it_as_it_is);
     RUN(a_note_reads_whole_or_not_at_all);
+    RUN(a_rail_at_another_voltage_is_no_rail);
+    RUN(off_is_proven_with_every_off_taken_and_250ms_of_it);
     RUN(off_is_proven_after_an_on_on_its_way);
     RUN(any_fault_at_any_moment_ends_off_and_as_before);
     return test_summary("servo_node_prep");

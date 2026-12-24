@@ -56,6 +56,10 @@ void ble_write_ms(uint32_t ms);
 /** @brief The bond of the link, which stays up without it. */
 void ble_bond(bool on);
 
+/** @brief The node's IOmcu answers nothing: the node goes SAFE.
+ *  @param lost It does not. */
+void ble_iomcu_lost(bool lost);
+
 /** @brief The controller's errors. */
 uint32_t ble_errors(void);
 

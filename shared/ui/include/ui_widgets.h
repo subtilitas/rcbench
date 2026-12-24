@@ -87,6 +87,21 @@ void ui_button_ink(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 gfx_color_t ui_button_off_fill(void);
 
 /**
+ * @brief Draw every button as one that takes no press, until switched off.
+ *        The router's, round the drawing of a screen under
+ *        ui_router_guard().
+ * @param on True while the screen's buttons take no press.
+ */
+void ui_buttons_rest(bool on);
+
+/**
+ * @brief Whether ui_buttons_rest() is on: a button that draws its label
+ *        itself draws it as one that takes no press.
+ * @return true meanwhile
+ */
+bool ui_buttons_resting(void);
+
+/**
  * @brief ui_button() with its label in face @p f.
  * @param c       Canvas.
  * @param r       The button.
@@ -569,6 +584,14 @@ void ui_hold_reset(ui_hold_t *h);
 void ui_hold_begin(ui_hold_t *h, int hint);
 
 /**
+ * @brief Take the change of screen that has come for one the hold goes on
+ *        over; any other ends it.  Only the band's STOP, which is on both
+ *        screens.
+ * @param h the hold
+ */
+void ui_hold_keep(ui_hold_t *h);
+
+/**
  * @brief The press left the control, so the gesture is over: contact with the
  * control is the gesture, not contact with the panel. Sliding back on does
  * not resume it. Returns whether a hold was actually abandoned, which is
@@ -648,7 +671,8 @@ int ui_key_repeat(float *held_s, float dt_s);
  *
  * A running hold whose press was made before the last ui_router_goto()
  * ends here and counts no time: a change of screen ends every hold in
- * progress, whatever the old screen's leave() does.
+ * progress, whatever the old screen's leave() does, but for one
+ * ui_hold_keep() was called for.
  * @param h     The hold.
  * @param dt_s  The frame's time, in seconds, credited by ui_hold_credit().
  * @return True on the one frame the hold completes, and never again until

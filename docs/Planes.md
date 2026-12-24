@@ -270,25 +270,43 @@ back what the port had before.
 
 | Ends while the port is set up | What the panel does |
 | --- | --- |
-| a result, STOP, STOP RUN, an error, the screen left | off at once, then the port as it was |
-| the node's link lost | the node switches off by itself 300ms after the last KEEPALIVE; the port goes back with the next link |
+| a result, STOP RUN, the screen left | off at once, then the port as it was |
+| STOP, an error of the bench | off at once; the port goes back once STOP is reset and ACCEPT is held on the node |
+| the node's link lost | the node switches off by itself 300ms after the last KEEPALIVE; the port goes back with the next link, once ACCEPT is held on the node |
 | the angle node lost | a run that measures the angle ends, rail and port off; CENTER and LIMIT RUN without it go on |
 | the panel restarted | the port goes back once the node is linked, accepted, SAFE and off; a notice says so |
 
 What stood before is in the panel's flash, with a checksum, before the first
-change. A port that somebody changed in between stays as it is, and a notice says
-so. A stored line that does not read is never given back: the page then asks to
-look at OUTPUTS.
+change. The panel gives it back only while the node is SAFE, the rail and every
+port are off, and no other run or programmer uses the node.
+
+- The end of the run itself gives the voltage's set point back. A port that goes
+  back later never raises it: the set point stays or goes down, and a notice names
+  both values.
+- A port that somebody changed or bound elsewhere in between stays as it is, and a
+  notice says so.
+- A port whose SOURCE was OFF ends at OFF. One that was at BENCH with a free pin
+  can end at PASS-THROUGH: the node sets that itself after a lost link or a STOP.
+- When the node refuses the way back 3 times, 5s apart, the port stays as it is,
+  and a notice says so. No answer is no refusal: the panel then tries again
+  every 5s.
+- A stored line that does not read is never given back. The page says so, and no run
+  starts before LEAVE THAT PORT SO. Look at OUTPUTS first.
+
+While a port goes back, SERVO's own runs on the node are refused with BUSY.
 
 Nothing starts, with the reason on the page:
 
 - when another node is bound than the plane's: the page names both. USE THIS NODE
-  moves the plane over, and every port is to be looked at first;
+  moves the plane over once the batch's file is read, and every port is to be
+  looked at first;
 - when the node's firmware has no channel stream, or its board is not an RSN9;
-- when the port drives a throttle, PPM or S.BUS on OUTPUTS, or a BEC feeds it:
-  the panel names it and does not move it;
-- when all 4 programming ports of the node are taken;
-- while a port of another node waits to go back. LEAVE THAT PORT SO drops it.
+- when the port drives a throttle, PPM or S.BUS on OUTPUTS, or DSHOT on a
+  programming port, or a BEC feeds it: the panel names it and does not move it;
+- when all 4 programming ports of the node are taken by something other than a
+  servo's pulse, or no OUTPUTS slot is free for an AUTOMATIC TEST;
+- while a port waits to go back. LEAVE THAT PORT SO drops what is stored, and the
+  port stays as the run set it.
 
 ### The end
 

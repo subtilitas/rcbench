@@ -23,13 +23,13 @@
 # SPDX-License-Identifier: MIT
 key	en	de	note_en	note_de	not_en	not_de
 # The states and the controls of safety.
-safe	SAFE	SAFE	the bench state in which no output can move or drive	der Zustand des Prüfstands, in dem kein Ausgang bewegen oder antreiben kann	disarmed	entschärf*
-armed	ARMED	ARMED	the bench state in which the outputs follow their set points	der Zustand des Prüfstands, in dem die Ausgänge ihren Sollwerten folgen		scharf*
-arm	ARM, DISARM	ARM, DISARM	the two buttons and the commands on the wire	die beiden Tasten und die Befehle auf der Leitung
+safe	SAFE	SAFE	the bench state in which no output can move or drive	der Zustand des Prüfstands, in dem kein Ausgang bewegen oder antreiben kann	disarmed	entschärf*; Modul sicher
+armed	ARMED	ARMED	the bench state in which the outputs follow their set points; to arm is "schaltet auf ARMED"	der Zustand des Prüfstands, in dem die Ausgänge ihren Sollwerten folgen; die Handlung ist "schaltet auf ARMED"		scharf*; schärf*; geschärft*; ungeschärft*; armt; armen
+arm	ARM, DISARM	ARM, DISARM	the two buttons and the commands on the wire; the servo node's are ARM MODUL and SAFE MODUL	die beiden Tasten und die Befehle auf der Leitung; die des Servomoduls sind ARM MODUL und SAFE MODUL
 stop	STOP	STOP	the control and its command	die Taste und ihr Befehl		=STOPP
 stop-event	stop	Stopp	the event: a run or the outputs were stopped	das Ereignis: ein Lauf oder die Ausgänge wurden gestoppt
-stop-latched	STOP latched	STOP GESETZT	STOP acted and holds until it is reset	STOP hat gewirkt und bleibt, bis er gelöst wird	STOP held; STOP is held; STOP active; STOP is active	STOP gehalten; STOP ist gehalten; STOPP gehalten; STOPP am Panel gehalten; STOP am Panel gehalten; STOP gesperrt; STOP am Panel gesperrt; STOP aktiv; STOP ist aktiv; STOP eingerastet; STOP ist eingerastet; eingerastete* STOP; gehaltene* STOP
-stop-reset	reset a STOP	STOP LÖSEN	a 2s hold: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button	2s halten: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste	clear* STOP; clear* the STOP; clear* a STOP; clear* the latched STOP; clear* a latched STOP	STOP löschen; STOP gelöscht; löscht den STOP; löscht einen STOP; löscht STOP; STOP aufheben; STOP aufgehoben; hebt den STOP auf
+stop-latched	STOP latched	STOP GESETZT	STOP acted and holds until it is reset; a refusal reads `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`	STOP hat gewirkt und bleibt, bis er gelöst wird; eine Ablehnung lautet `STOP ist gesetzt: Halte STOP 2s, um ihn zu lösen.`	STOP held; STOP is held; STOP active; STOP is active	STOP gehalten; STOP ist gehalten; STOPP gehalten; STOPP am Panel gehalten; STOP am Panel gehalten; STOP gesperrt; STOP am Panel gesperrt; STOP aktiv; STOP ist aktiv; STOP eingerastet; STOP ist eingerastet; eingerastete* STOP; gehaltene* STOP; Stopp eingerastet; STOP rastet; Stopp rastet; verriegelte* STOP; STOP verriegelt; gehaltene* Stopp; eingerastete* Stopp
+stop-reset	reset a STOP	STOP LÖSEN	a 2s hold: `2s HALTEN ZUM LÖSEN` fills the 19 cells of the STOP button	2s halten: `2s HALTEN ZUM LÖSEN` füllt die 19 Zellen der STOP-Taste	clear* STOP; clear* the STOP; clear* a STOP; clear* the latched STOP; clear* a latched STOP	STOP löschen; STOP gelöscht; löscht den STOP; löscht einen STOP; löscht STOP; STOP aufheben; STOP aufgehoben; hebt den STOP auf; Zurücksetzen von STOP; STOP zurückgesetzt; Stopp aufheben; Stopp aufgehoben
 emergency-stop	emergency stop	Not-Aus	the hardware button in the heartbeat wire	der Hardware-Taster in der Heartbeat-Leitung	E-STOP; ESTOP; kill switch	E-STOP; ESTOP; Notstopp; Not-Stopp; Notaus
 hold	hold, hold to …	halten, … halten	the 2s press; never a state	der Druck über 2s; nie ein Zustand		gedrückt halten; gedrückt gehalten
 hold-label	HOLD 2s TO …	2s HALTEN ZUM …	a hold button's label, with one verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` stands before a phrase of more than one word (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`)	die Beschriftung einer Halte-Taste, mit einem Verb (`2s HALTEN ZUM SCHREIBEN`); `2s HALTEN:` steht vor einer Wendung aus mehreren Wörtern (`2s HALTEN: OHNE SCHREIBEN VERLASSEN`)
@@ -71,9 +71,13 @@ setting	setting	Einstellung	a SETUP entry	ein Eintrag in SETUP
 options	OPTIONS	OPTIONEN	a screen's own settings	die eigenen Einstellungen einer Seite
 defaults	defaults	Vorgaben
 graph	GRAPH, plot, table	GRAFIK, Grafik, Tabelle	tabs and columns	Reiter und Spalten		=GRAPH
-power-source	POWER, SOURCE	LEISTUNG, QUELLE	tabs and columns	Reiter und Spalten		=POWER; =SOURCE
+power-source	POWER, SOURCE	VERSORGUNG, QUELLE	SERVO NODE's tab for the ports' feed, and a channel's source; POWER in watts is LEISTUNG	der Reiter von SERVO NODE für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG		=POWER; =SOURCE
 columns	separator, row, column	Trennzeichen, Zeile, Spalte
 on-off	ON, OFF	EIN, AUS
+direction	NORMAL, REVERSED	NORMAL, UMGEKEHRT	of a motor	eines Motors		=REVERSED
+missed	MISSED	VERPASST	pulses	Pulse		=MISSED
+volt	VOLT	SPANN.	a column head	ein Spaltenkopf		=VOLT
+linked	LINKED	VERBUNDEN	the servo node's view of the panel	die Sicht des Servomoduls auf das Panel		=LINKED
 fault	FAULT	FEHLER	a state	ein Zustand
 refused	refused	abgelehnt
 silent	SILENT	KEIN SIGNAL	the RECEIVER's verdict	das Urteil des RECEIVER

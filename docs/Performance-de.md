@@ -67,7 +67,7 @@ chrome                      48,248    6031 KiB
 overview                         0       0 KiB
 overview-guide                 361      45 KiB
 overview-focus               1,062     133 KiB
-servo                        2,410     301 KiB
+servo                        2,817     352 KiB
 servo-grip                     589      74 KiB
 servo-current                1,980     248 KiB
 servo-rudder                 4,615     577 KiB

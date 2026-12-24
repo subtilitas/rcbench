@@ -381,7 +381,7 @@ void wa_init(wa_t *w)
     memset(w, 0, sizeof(*w));
 }
 
-wa_off_t wa_gate(bool armed, bool supply, bool run)
+wa_off_t wa_gate(bool armed, bool supply, bool run, bool update)
 {
     if (armed) {
         return WA_OFF_ARMED;
@@ -389,7 +389,10 @@ wa_off_t wa_gate(bool armed, bool supply, bool run)
     if (supply) {
         return WA_OFF_SUPPLY;
     }
-    return run ? WA_OFF_RUN : WA_OFF_NONE;
+    if (run) {
+        return WA_OFF_RUN;
+    }
+    return update ? WA_OFF_UPDATE : WA_OFF_NONE;
 }
 
 /**

@@ -45,7 +45,7 @@ static bool page_has(const char *s)
 /* Whether every line of the open page lies above its button. */
 static bool page_fits(void)
 {
-    int y = AREA.y + 64;   /* HP_PAGE_TOP */
+    int y = AREA.y + 64;   /* PAGE_TOP of sprog_page.c */
 
     for (int i = 1; hitec_panel_page_line(i) != NULL; ++i) {
         y += hitec_panel_text_rows(hitec_panel_page_line(i)) * 20 + 8;

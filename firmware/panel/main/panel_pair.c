@@ -48,6 +48,7 @@ static pair_act_t    s_todo;      /**< the pair's writes, for `blec` */
 static atomic_uint   s_ask_arm;    /**< ARMs other callers asked, counted */
 static atomic_uint   s_ask_safe;   /**< SAFEs other callers asked, counted */
 static atomic_uint   s_ask_accept; /**< ACCEPTs other callers asked, counted */
+static atomic_bool   s_acc_again;  /**< a person asks for the need's card anew */
 static atomic_bool   s_node_live;  /**< srv_pair_node_live(), control task */
 static atomic_bool   s_tun_need;   /**< a screen needs the tunnel, frame task */
 static srv_accept_t  s_acc;        /**< the panel's own ACCEPT ask, control task */
@@ -231,6 +232,9 @@ void panel_pair_service(void)
     }
     /* A screen that needs the tunnel: the node's ACCEPT card, once a need,
      * never while anything is ARMED or a card waits (srv_accept.h). */
+    if (atomic_exchange(&s_acc_again, false)) {
+        srv_accept_again(&s_acc);
+    }
     if (srv_accept_step(&s_acc, atomic_load(&s_tun_need), &n, &l,
                         s_pair.st == PAIR_IDLE)) {
         ESP_LOGI(TAG, "ACCEPT asked for the page tunnel");
@@ -281,6 +285,11 @@ bool panel_pair_node_live(void)
 void panel_pair_set_tun_need(bool need)
 {
     atomic_store(&s_tun_need, need);
+}
+
+void panel_pair_accept_again(void)
+{
+    atomic_store(&s_acc_again, true);
 }
 
 void panel_pair_local_disarm(void)

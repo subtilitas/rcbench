@@ -106,7 +106,6 @@ typedef struct {
     uint8_t       axis[PLANE_KEYS]; /**< it, for a position without a
                                  direction                               */
     uint8_t       plug;     /**< PLUG's port; 0 none proposed yet        */
-    float         again_s;  /**< ASK AGAIN: the step's need rests this long */
     bool          only;     /**< CENTER: the next dot tapped runs alone  */
     uint8_t       row_n;    /**< servos in CENTER's row as its hold ended */
     pb_check_t    row[PB_ROWS]; /**< READY's rows                        */
@@ -226,9 +225,8 @@ bool pb_wants(bool *center);
 /** @brief The configuration goes; what it stands in for comes back in the
  *         next frames. */
 void pb_drop_cfg(void);
-/** @brief The step's configuration in force; another one's goes first.
- *  @param dt_s The frame's time. */
-void pb_cfg_tick(float dt_s);
+/** @brief The step's configuration in force; another one's goes first. */
+void pb_cfg_tick(void);
 /** @brief The pulses of a batch.  @param pulses A plane_pulses_t.
  *  @return The profile; STANDARD PWM for one there is not. */
 servo_run_profile_t pb_profile(uint8_t pulses);
@@ -317,11 +315,9 @@ void pb_node_use(void);
 /** @brief Whether the step waits for ACCEPT on the node's own screen: a new
  *         link, or after a STOP.  @return true then */
 bool pb_node_accept(void);
-/** @brief ASK AGAIN: the node's card opens once more. */
-void pb_node_again(void);
-/** @brief The rest between two asks.  @param dt_s the frame's time
- *  @return true while the step asks for nothing */
-bool pb_node_waits(float dt_s);
+/** @brief Whether the batch or the plane is on its way to the card.
+ *  @return true then */
+bool pb_node_saving(void);
 /** @brief READY's rows of the node: why it cannot be, or what the hold
  *         switches on.  @param center the step is CENTER
  *  @return false when it cannot: the run's own reasons say the same */

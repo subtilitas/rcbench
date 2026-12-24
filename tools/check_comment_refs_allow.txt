@@ -1,0 +1,28 @@
+# Names a comment may use though no code of the tree defines them
+# (tools/check_comment_refs.py): name, tab, whose name it is.  A line that no
+# comment needs fails the check.
+BLE_HS_ETIMEOUT	status 13 of the NimBLE host (ble_hs.h)
+CHIP_PU	reset pin of the ESP32 chips, in Espressif's data sheets
+CTRL_CMD_CONFIGURE_PEDOMETER	CTRL9 command of the QMI8658A, in its data sheet
+CTRL_CMD_RST_FIFO	CTRL9 command of the QMI8658, in its data sheet
+ESP_CHIP_ID_ESP32C6	ESP-IDF, esp_app_format.h
+ESP_CHIP_ID_ESP32S3	ESP-IDF, esp_app_format.h
+ESP_IMAGE_MAX_SEGMENTS	ESP-IDF, esp_app_format.h
+ESP_PANEL_BOARD_LCD_VENDOR_INIT_CMD	macro of the board maker's Arduino demo
+I2C_CLR_BUS_TIMEOUT_MS	ESP-IDF, the I2C master driver
+I2C_NUM_1	ESP-IDF, the second I2C controller
+IN_COUNT	field of the RP2350's PIO register SM_SHIFTCTRL
+LCD_SDA0	net of the display board's schematic
+LED_STATUS	net of the RSN9 schematic
+NVS_KEY_NAME_MAX_SIZE	ESP-IDF, nvs.h
+PD_RESPONSE	field of the HUSB238's register PD_STATUS1
+PD_SRC_CURRENT	field of the HUSB238's register PD_STATUS0
+PD_SRC_VOLTAGE	field of the HUSB238's register PD_STATUS0
+PD_STATUS0	register 00h of the HUSB238
+PD_STATUS1	register 01h of the HUSB238
+PICO_FLASH_ASSERT_ON_UNSAFE	pico-sdk, pico/flash.h
+PORT_EN1	net of the RSN9 schematic
+START_PRINT	command 0x13 of the Supvan printers (protocols/supvan/README.md)
+STOP_PRINT	command of the Supvan printers (protocols/supvan/README.md)
+STRIP_DIN	net of the display node's strip connector
+f_sync	FatFs, the call behind fsync()

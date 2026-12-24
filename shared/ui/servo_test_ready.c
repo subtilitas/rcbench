@@ -108,7 +108,8 @@ static const char *node_why(void)
     if (servo_node_target_refusal(k, s_node_why, sizeof(s_node_why))) {
         return s_node_why;
     }
-    const char *slew = nr_slew_why();
+    const char *slew = srn_busy_why();
+    slew = slew != NULL ? slew : nr_slew_why();
     if (slew != NULL) {
         snprintf(s_node_why, sizeof(s_node_why), "%s", slew);
         return s_node_why;

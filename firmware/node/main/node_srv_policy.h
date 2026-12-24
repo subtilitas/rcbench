@@ -137,7 +137,7 @@ typedef enum {
     NODE_SRV_PW_ON_BUSY,     /**< another ON is on its way (nsp_post_on()) */
 } node_srv_pw_why_t;
 
-/** @brief Events for the panel (SRV_EVENT), collected until taken. @{ */
+/** @brief Events for the panel (RCNODE_SEV_* of RCNODE_T_SRV), collected until taken. @{ */
 #define NODE_SRV_EV_STOP        0x01u /**< a STOP taken */
 #define NODE_SRV_EV_KA_LOST     0x02u /**< KEEPALIVE older than NODE_SRV_KA_MS */
 #define NODE_SRV_EV_BLE_LOST    0x04u /**< the BLE link ended */

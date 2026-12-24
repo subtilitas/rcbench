@@ -91,10 +91,18 @@ void ui_button(gfx_canvas_t *c, gfx_rect_t r, const char *label,
     ui_button_font(c, r, label, fill, pressed, enabled, UI_FONT_LABEL);
 }
 
+/** @brief Every button is drawn as one that takes no press. */
+static bool s_rest;
+
+void ui_buttons_rest(bool on) { s_rest = on; }
+
+bool ui_buttons_resting(void) { return s_rest; }
+
 void ui_button_font(gfx_canvas_t *c, gfx_rect_t r, const char *label,
                     gfx_color_t fill, bool pressed, bool enabled,
                     const gfx_font_t *f)
 {
+    enabled = enabled && !s_rest;
     /* The label colour of an enabled button follows the luma of the fill:
      * near-black on an accent-coloured button, light on a panel-coloured
      * one.  A button that takes no press is ui_button_off_fill(). */
@@ -128,7 +136,8 @@ void ui_button_ink(gfx_canvas_t *c, gfx_rect_t r, const char *label,
 {
     ui_button_font(c, r, NULL, fill, pressed, enabled, f);
     if (label) {
-        gfx_text_in(c, r, label, f, enabled ? ink : UI_TEXT_FAINT, 1,
+        gfx_text_in(c, r, label, f,
+                    (enabled && !s_rest) ? ink : UI_TEXT_FAINT, 1,
                     GFX_ALIGN_CENTER);
     }
 }
@@ -595,6 +604,13 @@ void ui_hold_begin(ui_hold_t *h, int hint)
     h->nav = ui_router_navigations();
     /* A fresh press is a fresh gesture: its firing flashes. */
     h->flashed = false;
+}
+
+void ui_hold_keep(ui_hold_t *h)
+{
+    if (h != NULL && h->down) {
+        h->nav = ui_router_navigations();
+    }
 }
 
 bool ui_hold_leave(ui_hold_t *h)

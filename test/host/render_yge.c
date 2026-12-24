@@ -24,6 +24,7 @@
 #include "ui_keypad.h"
 #include "ui_layout.h"
 #include "ui_screen.h"
+#include "ui_text.h"
 #include "yge_panel.h"
 
 /** @brief What is fed. */
@@ -183,7 +184,7 @@ static void edits(void)
     kp_type("22");
     tap(yge_panel_tab_rect(1));
     tap(yge_panel_value_rect(3));
-    choose("REVERSED");
+    choose(TR(YG_DIR_REVERSED));
     tap(yge_panel_value_rect(1));
     kp_type("8");
 }
