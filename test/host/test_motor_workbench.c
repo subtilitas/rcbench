@@ -285,6 +285,7 @@ TEST_CASE(arm_carries_the_target_shown_at_the_press)
     CHECK_EQ(c.kind, MOTOR_CMD_ARM);
     CHECK_EQ(c.target, (int)NMOT_NODE);
     CHECK_EQ(c.node_mask, 0x0004u);
+    CHECK(!c.entry);            /* a slider's run starts at 0 */
     /* The next press names the place as it is then. */
     motor_screen_arm_refused(c.ask);
     finger(FEED_LONE, ARM_X, ARM_Y);

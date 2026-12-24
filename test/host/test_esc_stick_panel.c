@@ -645,6 +645,7 @@ TEST_CASE(a_run_s_arm_carries_the_target_shown_at_the_press)
     CHECK_EQ(r.arms, 1);
     CHECK_EQ(r.target, (int)NMOT_BOTH);
     CHECK_EQ(r.node_mask, 0x0010u);
+    CHECK(r.entry);                 /* no slider: its first stick counts */
     CHECK(motor_screen_dial_hold());
     motor_screen_set_node(0u, (uint8_t)NMOT_NONE);
 }

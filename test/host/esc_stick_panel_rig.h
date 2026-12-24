@@ -241,6 +241,7 @@ typedef struct {
     uint32_t  ask;            /* the last ARM's stamp */
     uint8_t   target;         /* and where it says the motor is */
     uint16_t  node_mask;      /* and the node's outputs */
+    bool      entry;          /* its first throttle is a wanted one */
     /* What can go wrong with the bench. */
     bool      no_arm, no_power, silent, offline, link_lost, report_off;
     bool      module_on;      /* what the supply itself reads         */
@@ -269,6 +270,7 @@ static inline void rig_step(rig_t *r)
             r->ask = mc.ask;
             r->target = mc.target;
             r->node_mask = mc.node_mask;
+            r->entry = mc.entry;
         } else if (mc.kind == MOTOR_CMD_DISARM) {
             r->armed = false;
             r->pct = 0.0f;

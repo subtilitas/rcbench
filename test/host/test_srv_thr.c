@@ -955,6 +955,85 @@ TEST_CASE(a_refused_throttle_of_a_run_is_counted_once)
     srv_thr_op(NULL, 0u, 0u, 0u, 0u);
 }
 
+/** @brief Hand over the THROTTLE due at @p now, ended @p ok; its value. */
+static uint16_t went(srv_thr_t *t, uint32_t now, bool ok)
+{
+    rcnode_ctl_t w;
+    CHECK(srv_thr_build(t, now, &w));
+    CHECK_EQ(w.op, RCNODE_OP_SRV_THR);
+    srv_thr_sent(t, &w, now);
+    srv_thr_written(t, ok, ok ? 0u : 0xFFFFu, now);
+    return w.thr;
+}
+
+/* A 0 whose write failed is none the node took: with a node that takes any
+ * first value the panel alone holds this. */
+TEST_CASE(a_0_that_did_not_arrive_opens_nothing)
+{
+    srv_thr_t t;
+    srv_thr_init(&t);
+    srv_thr_set(&t, true, S3, 0u);
+    CHECK_EQ(went(&t, 0u, false), 0u);
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_set(&t, true, S3, 7000u);
+    CHECK(srv_thr_waits(&t));
+    CHECK_EQ(went(&t, 50u, true), 0u);
+    CHECK_EQ(went(&t, 100u, true), 0u);     /* 0 not asked since */
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_set(&t, true, S3, 7000u);
+    CHECK_EQ(went(&t, 150u, true), 7000u);
+}
+
+/* After a gap the node takes a new 0 before a value counts, though the
+ * run took one before the gap. */
+TEST_CASE(after_a_gap_the_node_takes_a_new_0_first)
+{
+    srv_thr_t t;
+    rcnode_ctl_t w;
+    srv_thr_init(&t);
+    srv_thr_set(&t, true, S3, 0u);
+    CHECK_EQ(went(&t, 0u, true), 0u);
+    srv_thr_set(&t, true, S3, 7000u);
+    CHECK_EQ(went(&t, 50u, true), 7000u);
+    CHECK(srv_thr_build(&t, 200u, &w));
+    CHECK_EQ(w.thr, 0u);
+    srv_thr_sent(&t, &w, 200u);
+    /* On its way still: 0 asked and 7000 again. */
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_set(&t, true, S3, 7000u);
+    CHECK(srv_thr_waits(&t));
+    srv_thr_written(&t, false, 0xFFFFu, 210u);
+    CHECK_EQ(went(&t, 250u, true), 0u);
+}
+
+/* Other outputs are another run: its value starts at 0. */
+TEST_CASE(a_run_on_other_outputs_starts_at_0)
+{
+    srv_thr_t t;
+    srv_thr_init(&t);
+    past_zero(&t, S3, 7000u);
+    CHECK_EQ(went(&t, 0u, true), 7000u);
+    srv_thr_set(&t, true, S3 | 0x0010u, 7000u);
+    CHECK_EQ(went(&t, 50u, true), 0u);
+    CHECK(srv_thr_waits(&t));
+}
+
+/* A new link's first op_seq is no refusal of the run. */
+TEST_CASE(a_new_link_s_first_op_seq_counts_nothing)
+{
+    srv_thr_t t;
+    srv_thr_init(&t);
+    srv_thr_set(&t, true, S3, 0u);
+    srv_thr_op(&t, 3u, 0u, 0u, 0u);
+    srv_thr_link(&t, true);
+    srv_thr_op(&t, 200u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_ARMED);
+    CHECK_EQ(t.refusals, 0u);
+    srv_thr_op(&t, 201u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_ARMED);
+    CHECK_EQ(t.refusals, 1u);
+}
+
 /*
  * The writer's figures pinned: a case written in the names alone moves
  * along with a changed figure.
@@ -1033,5 +1112,9 @@ int main(void)
     RUN(esc_stick_s_entry_value_counts_after_the_node_took_the_0);
     RUN(a_gap_of_150ms_without_a_throttle_starts_at_0_again);
     RUN(a_refused_throttle_of_a_run_is_counted_once);
+    RUN(a_0_that_did_not_arrive_opens_nothing);
+    RUN(after_a_gap_the_node_takes_a_new_0_first);
+    RUN(a_run_on_other_outputs_starts_at_0);
+    RUN(a_new_link_s_first_op_seq_counts_nothing);
     return test_summary("srv_thr");
 }
