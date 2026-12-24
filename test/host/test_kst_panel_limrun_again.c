@@ -97,6 +97,7 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
     program_open();
     press_port();
     settle();
+    lr_ms(100u);                /* frames of the panel, which follow the page */
     CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
     tap(val(PG_SERVO, 3, 0));
     tap(kst_panel_choice_rect(choice(TR(KP_FROM_RUN))));
@@ -107,13 +108,10 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
     CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
     CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
     /* Whoever keeps that the servo has to be restored learns it here. */
-    char id[SERVO_ID_SIZE];
-    uint16_t v[2];
+    static const uint16_t k_was[2] = { 150u, 150u };
+    CHECK(!servo_run_put_back("KST_X10-0000A", k_was));
     lr_ms(100u);
-    CHECK_EQ(servo_run_put_back(id, v), 1u);
-    CHECK_STR_EQ(id, "KST_X10-0000A");
-    CHECK_EQ(v[0], 150u);
-    CHECK_EQ(v[1], 150u);
+    CHECK(servo_run_put_back("KST_X10-0000A", k_was));
     /* A batch's row of this servo, of another one, and of more travel. */
     static const struct { const char *id; uint16_t left; bool goes; } k_row[] = {
         { "KST_X10-0000A", 150u, true }, { "KST_X10-0000B", 150u, false },

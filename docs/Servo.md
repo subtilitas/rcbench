@@ -687,7 +687,9 @@ Up to 8 servos have a record. The panel tells a servo by its maker, its serial n
 and the settings a run does not write. Only a classic Hitec servo has a serial number.
 Another servo of the same model and settings is told apart by its values: it needs one
 that a failed run left. Its record closes only in a session that read such a value
-first, so a second servo with factory values closes nothing. If NEUTRAL or DIRECTION of a
+first, so a second servo with factory values closes nothing. A servo that a session reads first with
+one value of a failed run and one the record does not know gets a record of its own, and
+the first one stays as it is. If NEUTRAL or DIRECTION of a
 Hitec servo changes, its record fits it no longer.
 
 Two servos of one model can stand at the same values after their failed runs, with
@@ -695,7 +697,8 @@ different ones before. The panel cannot tell which one is connected. RESTORE
 offers no values then. A run that would write ends at its first read as FAIL, `two
 failed runs fit this servo`, reason 324, and names both files:
 `WRITE ITS OWN VALUES BACK: KST001 OR KST002`. Load the servo's own file
-under FILES on the KST or HITEC page and write it. The files differ by their number, and by
+under FILES on the KST or HITEC page and write it, so that all its values are back, on a KST
+servo the pulses too. The files differ by their number, and by
 their date on the FILES screen. The record of that servo closes, the other one stays, and the run starts
 again. Without a file the line gives the two ends, `150/150`.
 

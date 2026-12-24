@@ -756,14 +756,17 @@ hat nur ein klassisches Hitec-Servo. Ein anderes Servo mit demselben Modell und 
 Einstellungen wird an seinen Werten unterschieden: es braucht einen, den ein
 fehlgeschlagener Lauf hinterließ. Ein solcher Eintrag wird nur in einer Sitzung
 geschlossen, die zuerst einen solchen Wert las. Ein zweites Servo mit Werkswerten schließt
-deshalb nichts. Ändert sich NEUTRAL oder DIRECTION eines Hitec-Servos, passt sein Eintrag nicht mehr.
+deshalb nichts. Ein Servo, das eine Sitzung zuerst mit einem Wert eines fehlgeschlagenen Laufs und
+einem dem Eintrag unbekannten Wert liest, bekommt einen eigenen Eintrag, und der erste bleibt, wie er ist.
+Ändert sich NEUTRAL oder DIRECTION eines Hitec-Servos, passt sein Eintrag nicht mehr.
 
 Zwei Servos eines Modells können nach ihren fehlgeschlagenen Läufen auf denselben Werten
 stehen und davor verschiedene gehabt haben. Das Panel kann dann nicht erkennen,
 welches angeschlossen ist. ZURÜCKSPIELEN bietet keine Werte an. Ein Lauf, der schreiben würde,
 endet beim ersten Lesen als NICHT BESTANDEN, `zwei fehlgeschlagene Läufe passen`, Grund 324,
 und nennt beide Dateien: `EIGENE WERTE SCHREIBEN: KST001 ODER KST002`. Lade
-die eigene Datei des Servos unter DATEIEN auf der Seite KST oder HITEC und schreibe sie. Die
+die eigene Datei des Servos unter DATEIEN auf der Seite KST oder HITEC und schreibe sie, damit alle Werte zurück
+sind, bei einem KST-Servo auch die Pulse. Die
 Dateien unterscheiden sich in ihrer Nummer und auf dem Bildschirm DATEIEN in ihrem Datum. Der Eintrag dieses Servos wird geschlossen,
 der andere bleibt, und der Lauf startet wieder. Ohne Datei nennt die Zeile die beiden
 Enden, `150/150`.
