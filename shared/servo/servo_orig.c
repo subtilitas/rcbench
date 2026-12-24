@@ -113,8 +113,8 @@ static bool dirty(const servo_orig_t *o, const uint16_t *now)
 static bool whole(const servo_orig_t *o, const uint16_t *now)
 {
     for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
-        if (f < SERVO_ORIG_F_LOWER ? now[f] != o->value[f]
-                                   : !near(now[f], o->value[f])) {
+        const uint16_t own = o->value[f];
+        if (f < SERVO_ORIG_F_LOWER ? now[f] != own : !near(now[f], own)) {
             return false;
         }
     }
@@ -235,16 +235,17 @@ static bool by_values(servo_orig_list_t *l, unsigned i,
 static bool part_of(const servo_orig_t *o, unsigned f, uint16_t now,
                     uint16_t run)
 {
-    if (now == o->value[f] || now == run) {
-        return now != o->value[f];
+    const uint16_t was = o->value[f];
+    if (now == was || now == run) {
+        return now != was;
     }
     if (o->family != SERVO_LIMRUN_FAM_KST) {
-        return !near(now, o->value[f]) && near(now, run);
+        return !near(now, was) && near(now, run);
     }
     if (f < SERVO_ORIG_F_LOWER) {
         return false;
     }
-    const unsigned own = now ^ o->value[f], left = now ^ run;
+    const unsigned own = now ^ was, left = now ^ run;
     return ((own & 0xFFu) != 0u && (left & 0xFFu) == 0u)
            || ((own & 0xFF00u) != 0u && (left & 0xFF00u) == 0u);
 }

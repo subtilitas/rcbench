@@ -276,8 +276,11 @@ static void name_of(const servo_orig_t *o, char *b, size_t n)
                              &lo)
         && kst_field_display(KST_F_PULSE_UPPER, o->value[SERVO_ORIG_F_UPPER],
                              &hi)) {
-        (void)snprintf(b, n, "%u/%u %u-%uus", left, right,
-                       ((unsigned)lo + 5u) / 10u, ((unsigned)hi + 5u) / 10u);
+        /* An end has three digits and a pulse four: the registers hold no
+         * more, and the remainder tells the compiler. */
+        (void)snprintf(b, n, "%u/%u %u-%uus", left % 1000u, right % 1000u,
+                       (((unsigned)lo + 5u) / 10u) % 10000u,
+                       (((unsigned)hi + 5u) / 10u) % 10000u);
     } else {
         (void)snprintf(b, n, "%u/%u", left, right);
     }
