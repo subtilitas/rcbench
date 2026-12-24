@@ -34,14 +34,14 @@ void esc_det_drop_group(esc_det_t *d);
 void esc_det_floor_only(esc_det_t *d);
 
 /**
- * @brief Set *@p why to @p text when @p why is not NULL, and return false.
+ * @brief Set *@p why to @p r when @p why is not NULL, and return false.
  *
  * In esc_stick_rules.c.
  *
- * @param why   Receives the reason, or NULL to set nothing.
- * @param text  The reason.
+ * @param why  Receives the refusal, or NULL to set nothing.
+ * @param r    The refusal.
  * @return false, always.
  */
-bool esc_stick_no(const char **why, const char *text);
+bool esc_stick_no(esc_stick_why_t *why, esc_stick_why_t r);
 
 #endif
