@@ -15,27 +15,115 @@
 
 #include "board_fix.h"
 #include "link_pages.h"
-#include "out_board_pico.h"
 #include "out_board_rbmod.h"
 #include "out_board_rsn.h"
 #include "out_board_rsn9.h"
 #include "out_pwm_map.h"
 #include "outputs_pages.h"
 
+/** @brief The module's header pins: 26. */
+#define PICO_PIN_COUNT 26u
+
+/**
+ * @brief The header, in GPIO order.
+ *
+ * GP23 to GP25 and GP29 are missing because the Pico form factor does not bring
+ * them out: on the module GP23 is the MODE pin of the MP28164 power converter,
+ * GP24 senses VBUS, GP25 drives LED1 and GP29 senses VSYS.
+ * outbind_reserved_mask() reserves every pin the catalogue leaves out, so those
+ * four and every number from GP30 up are refused.  The pad numbers are the ones
+ * printed on the board so an operator counting pads and an operator reading
+ * GPIOs arrive at the same pin.
+ *
+ * The reserved six are the IOmcu's: GP3 carries the safety heartbeat
+ * in from the panel, and GP8 to GP12 are the CAN (Controller Area Network)
+ * controller's interrupt and its SPI (Serial Peripheral Interface) bus.
+ * firmware/iomcu/include/iomcu_pins.h assigns the same pins for the drivers
+ * that use them; the IOmcu reserves the union of both, so the two
+ * disagreeing costs a pin rather than the safety line.
+ */
+static const outbind_pin_t k_pico_pins[PICO_PIN_COUNT] = {
+    {  0,  1, false, OUTBIND_HOLD_NONE, NULL },
+    {  1,  2, false, OUTBIND_HOLD_NONE, NULL },
+    {  2,  4, false, OUTBIND_HOLD_NONE, NULL },
+    {  3,  5, true,  OUTBIND_HOLD_HEARTBEAT, "heartbeat" },
+    {  4,  6, false, OUTBIND_HOLD_NONE, NULL },
+    {  5,  7, false, OUTBIND_HOLD_NONE, NULL },
+    {  6,  9, false, OUTBIND_HOLD_NONE, NULL },
+    {  7, 10, false, OUTBIND_HOLD_NONE, NULL },
+    {  8, 11, true,  OUTBIND_HOLD_CAN, "CAN INT" },
+    {  9, 12, true,  OUTBIND_HOLD_CAN, "CAN CS" },
+    { 10, 14, true,  OUTBIND_HOLD_CAN, "CAN SCK" },
+    { 11, 15, true,  OUTBIND_HOLD_CAN, "CAN MOSI" },
+    { 12, 16, true,  OUTBIND_HOLD_CAN, "CAN MISO" },
+    { 13, 17, false, OUTBIND_HOLD_NONE, NULL },
+    { 14, 19, false, OUTBIND_HOLD_NONE, NULL },
+    { 15, 20, false, OUTBIND_HOLD_NONE, NULL },
+    { 16, 21, false, OUTBIND_HOLD_NONE, NULL },
+    { 17, 22, false, OUTBIND_HOLD_NONE, NULL },
+    { 18, 24, false, OUTBIND_HOLD_NONE, NULL },
+    { 19, 25, false, OUTBIND_HOLD_NONE, NULL },
+    { 20, 26, false, OUTBIND_HOLD_NONE, NULL },
+    { 21, 27, false, OUTBIND_HOLD_NONE, NULL },
+    { 22, 29, false, OUTBIND_HOLD_NONE, NULL },
+    { 26, 31, false, OUTBIND_HOLD_NONE, NULL },
+    { 27, 32, false, OUTBIND_HOLD_NONE, NULL },
+    { 28, 34, false, OUTBIND_HOLD_NONE, NULL },
+};
+
+/**
+ * @brief The Pico form factor: 51.00 x 21.00mm, forty pads on 2.54mm, twenty
+ *        a side, pad 1 at the bottom left with the numbers running away from
+ *        it.
+ *
+ * The outline's own numbers.  The board drawing the IOmcu serves
+ * places its pads on the same grid, and the picker refuses a drawing that
+ * does not (board_drawing_agrees()).
+ */
+static const outbind_shape_t k_pico_shape = {
+    5100u, 2100u, 254u, 161u, 20u, (uint8_t)LINK_SH_BOTTOM_LEFT,
+};
+
+/**
+ * @brief The pads that are not pins, in pad order.
+ *
+ * VSYS carries no voltage here because it does not have one: it is the input
+ * rail and follows whatever feeds it, which on the bring-up module is USB
+ * and on a bench could be anything. A number that is only sometimes true is
+ * worse on this screen than no number.
+ */
+static const outbind_pad_t k_pico_pads[] = {
+    {  3, LINK_PAD_GROUND, 0  },
+    {  8, LINK_PAD_GROUND, 0  },
+    { 13, LINK_PAD_GROUND, 0  },
+    { 18, LINK_PAD_GROUND, 0  },
+    { 23, LINK_PAD_GROUND, 0  },
+    { 28, LINK_PAD_GROUND, 0  },
+    { 30, LINK_PAD_OTHER,  0  },   /* RUN */
+    { 33, LINK_PAD_GROUND, 0  },
+    { 35, LINK_PAD_POWER,  33 },   /* VREF, the ADC reference */
+    { 36, LINK_PAD_POWER,  33 },   /* 3V3 */
+    { 37, LINK_PAD_OTHER,  0  },   /* 3V3_EN */
+    { 38, LINK_PAD_GROUND, 0  },
+    { 39, LINK_PAD_POWER,  0  },   /* VSYS: an input, not a fixed rail */
+    { 40, LINK_PAD_POWER,  50 },   /* VBUS */
+};
+
 /**
  * @brief Every board this build knows.
  *
- * A new one appends a row here and a catalogue in a file of its own
- * (out_board_rbmod.c); nothing else in this file is per-board.  The
+ * A new one appends a row here and a catalogue above it or in a file of its
+ * own (out_board_rbmod.c); nothing else in this file is per-board.  The
  * carrier holds the same module, so it has the module's outline and pads.
  */
 static const outbind_board_t k_boards[] = {
-    { OUTBIND_BOARD_PICO_HEADER, "RP2350-CAN", outbind_pico_pins,
-      OUTBIND_PICO_PIN_COUNT, false, &outbind_pico_shape, outbind_pico_pads,
-      (uint8_t)OUTBIND_PICO_PAD_COUNT, NULL },
+    { OUTBIND_BOARD_PICO_HEADER, "RP2350-CAN", k_pico_pins, PICO_PIN_COUNT,
+      false, &k_pico_shape, k_pico_pads,
+      (uint8_t)(sizeof(k_pico_pads) / sizeof(k_pico_pads[0])), NULL },
     { OUTBIND_BOARD_RBMOD, "RBMOD", outbind_rbmod_pins,
-      OUTBIND_RBMOD_PIN_COUNT, true, &outbind_pico_shape, outbind_pico_pads,
-      (uint8_t)OUTBIND_PICO_PAD_COUNT, &outbind_rbmod_roles },
+      OUTBIND_RBMOD_PIN_COUNT, true, &k_pico_shape, k_pico_pads,
+      (uint8_t)(sizeof(k_pico_pads) / sizeof(k_pico_pads[0])),
+      &outbind_rbmod_roles },
     /* Pads on 4 edges: no two-row shape and no pad list (out_board_rsn.c). */
     { OUTBIND_BOARD_RSN, "RSN", outbind_rsn_pins, OUTBIND_RSN_PIN_COUNT, true,
       NULL, NULL, 0u, &outbind_rsn_roles },
@@ -133,29 +221,6 @@ static outbind_holder_t hold_kind(uint8_t hold)
 }
 
 /**
- * @brief The catalogue page's code for a held pin's kind of holder.  The
- *        page has no name for a signal: a named one reads LINK_PIN_OTHER.
- *
- * @param holder  The kind.
- * @return        The code, never LINK_PIN_FREE.
- */
-static uint8_t hold_code(outbind_holder_t holder)
-{
-    switch (holder) {
-    case OUTBIND_HOLD_HEARTBEAT: return (uint8_t)LINK_PIN_HEARTBEAT;
-    case OUTBIND_HOLD_CAN:       return (uint8_t)LINK_PIN_CAN;
-    case OUTBIND_HOLD_FLASH:     return (uint8_t)LINK_PIN_FLASH;
-    case OUTBIND_HOLD_DEBUG:     return (uint8_t)LINK_PIN_DEBUG;
-    case OUTBIND_HOLD_SENSOR:    return (uint8_t)LINK_PIN_SENSOR;
-    case OUTBIND_HOLD_NONE:
-    case OUTBIND_HOLD_NAMED:
-    case OUTBIND_HOLD_IN_USE:
-        break;
-    }
-    return (uint8_t)LINK_PIN_OTHER;
-}
-
-/**
  * @brief The words for what the wire can only number, for held_by.  The
  *        screens show outputs_holder_name(), in the language showing.
  *
@@ -171,33 +236,6 @@ static const char *hold_name(uint8_t hold)
     case LINK_PIN_DEBUG:     return "debug";
     case LINK_PIN_SENSOR:    return "sensor";
     default:                 return "in use";
-    }
-}
-
-void outbind_board_to_regs(const outbind_board_t *board, uint16_t *regs)
-{
-    if (regs == NULL) {
-        return;
-    }
-    /* Cleared first, so a slot past the board's pins carries pad 0 and says
-     * there is no pin there. */
-    for (unsigned i = 0; i < LINK_CAT_COUNT; ++i) {
-        regs[i] = 0u;
-    }
-    if (board == NULL) {
-        return;
-    }
-    for (uint8_t i = 0; i < board->count && i < LINK_CAT_PINS; ++i) {
-        /*
-         * The group, not the signal.  "CAN CS" and "CAN MOSI" are both the
-         * link to the panel as far as an operator choosing an output pin is
-         * concerned, and the wire has four bits.
-         */
-        uint8_t hold = LINK_PIN_FREE;
-        if (board->pins[i].reserved) {
-            hold = hold_code((outbind_holder_t)board->pins[i].holder);
-        }
-        regs[i] = LINK_CAT_OF(board->pins[i].gpio, board->pins[i].pad, hold);
     }
 }
 
@@ -309,23 +347,6 @@ uint8_t outbind_pad_count(uint16_t board)
     return (b != NULL) ? b->pad_count : 0u;
 }
 
-void outbind_pads_to_regs(const outbind_board_t *board, uint16_t *regs)
-{
-    if (regs == NULL) {
-        return;
-    }
-    for (unsigned i = 0; i < LINK_PAD_COUNT; ++i) {
-        regs[i] = 0u;
-    }
-    if (board == NULL || board->pads == NULL) {
-        return;
-    }
-    for (uint8_t i = 0; i < board->pad_count && i < LINK_PAD_SLOTS; ++i) {
-        regs[i] = LINK_PAD_OF(board->pads[i].pad, board->pads[i].kind,
-                              board->pads[i].decivolts);
-    }
-}
-
 bool outbind_learn_pads(uint16_t id, const uint16_t *regs)
 {
     if (regs == NULL || !s_learn.have || s_learn.board.id != id) {
@@ -373,25 +394,6 @@ bool outbind_learn_pads(uint16_t id, const uint16_t *regs)
     s_learn.board.pads      = s_learn.pads;
     s_learn.board.pad_count = n;
     return true;
-}
-
-void outbind_shape_to_regs(const outbind_board_t *board, uint16_t *regs)
-{
-    if (regs == NULL) {
-        return;
-    }
-    for (unsigned i = 0; i < LINK_SH_COUNT; ++i) {
-        regs[i] = 0u;
-    }
-    if (board == NULL || board->shape == NULL) {
-        return;             /* a board with no shape says so with zeroes */
-    }
-    const outbind_shape_t *sh = board->shape;
-    regs[LINK_SH_WIDTH_CMM]  = sh->width_cmm;
-    regs[LINK_SH_HEIGHT_CMM] = sh->height_cmm;
-    regs[LINK_SH_LAYOUT]     = LINK_SH_LAYOUT_OF(sh->corner, sh->per_side);
-    regs[LINK_SH_PITCH_CMM]  = sh->pitch_cmm;
-    regs[LINK_SH_INSET_CMM]  = sh->inset_cmm;
 }
 
 bool outbind_learn_shape(uint16_t id, const uint16_t *regs)
