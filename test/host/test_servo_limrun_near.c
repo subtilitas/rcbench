@@ -5,14 +5,13 @@
  * SERVO_LIMRUN_END_MIN_PCT of the travel are written on neither side, after
  * the first search and after the overset's; the check beside the center, its
  * time, its range, and a stop on the other side that is no stall; the
- * values before a failed run, which the quarter counts on
- * (servo_limrun_base.h).
+ * values before a failed run, which the quarter counts on; and a servo that
+ * two records fit (servo_orig.h).
  *
  * The rig is servo_limrun_rig.h.
  *
  * SPDX-License-Identifier: MIT
  */
-#include "servo_limrun_base.h"
 #include "servo_limrun_rig.h"
 
 /**
@@ -308,99 +307,6 @@ TEST_CASE(an_overset_search_that_ends_at_the_center_fails)
     CHECK(servo_limrun_restore(&g.run));
 }
 
-/* The values kept from before a failed run: for the servo they belong to, over
- * a second failed run, until one passes or the servo holds them again. */
-TEST_CASE(the_values_before_a_failed_run_stay_for_that_servo)
-{
-    servo_limrun_servo_t sv, got;
-    memset(&sv, 0, sizeof(sv));
-    sv.ok = true;
-    sv.angle[0] = 150u;
-    sv.angle[1] = 140u;
-    const servo_limrun_base_run_t failed = {
-        .restore = true, .left = { 86u, 80u }, .sent = { 86u, 70u },
-        .side = { 1, 0 }, .backup = "HITEC001.TXT",
-    };
-    const servo_limrun_base_run_t again = {
-        .restore = true, .left = { 60u, 50u }, .sent = { 60u, 50u },
-        .side = { -1, -1 }, .backup = "HITEC002.TXT",
-    };
-    const servo_limrun_base_run_t passed = { .passed = true };
-    const servo_limrun_base_run_t nothing = { .left = { 1u, 1u } };
-    static const struct { uint8_t fam; const char *unit; } k[] = {
-        { SERVO_LIMRUN_FAM_KST, "" }, { SERVO_LIMRUN_FAM_HITEC_D, "" },
-        { SERVO_LIMRUN_FAM_HITEC_C, "0012345" },
-    };
-    for (unsigned i = 0; i < 3u; ++i) {
-        const bool kst = k[i].fam == SERVO_LIMRUN_FAM_KST;
-        servo_limrun_base_t b;
-        memset(&b, 0, sizeof(b));
-        sv.ident.family = k[i].fam;
-        snprintf(sv.ident.unit, sizeof(sv.ident.unit), "%s", k[i].unit);
-        got = sv;
-        servo_limrun_base_give(&b, &got, true);
-        CHECK_EQ(got.base[0], 0u);
-        servo_limrun_base_end(&b, &got, &nothing);
-        CHECK(!b.on);
-        servo_limrun_base_end(&b, &got, &failed);
-        CHECK(b.on);
-        /* The servo as the run left it, or with the write that may have
-         * landed. */
-        for (int landed = 0; landed < 2; ++landed) {
-            got = sv;
-            got.angle[0] = 86u;
-            got.angle[1] = landed ? 70u : 80u;
-            servo_limrun_base_give(&b, &got, true);
-            CHECK_EQ(got.base[0], 150u);
-            CHECK_EQ(got.base[1], 140u);
-            CHECK_EQ(got.base_side[0], 1);
-            CHECK_EQ(got.base_side[1], 0);
-            CHECK_STR_EQ(got.base_backup, "HITEC001.TXT");
-        }
-        /* Another servo: KST's the programmer tells, a Hitec one by its
-         * number, without one by its values. */
-        servo_limrun_servo_t other = got;
-        if (kst) {
-            servo_limrun_base_give(&b, &other, false);
-        } else if (k[i].unit[0] != '\0') {
-            other.ident.unit[6] = '9';
-            servo_limrun_base_give(&b, &other, true);
-        } else {
-            other.angle[0] = 90u;
-            servo_limrun_base_give(&b, &other, true);
-        }
-        CHECK_EQ(other.base[0], 0u);
-        CHECK(b.on);
-        other = got;
-        other.reversion = true;
-        servo_limrun_base_give(&b, &other, true);
-        CHECK_EQ(other.base[0], 0u);
-        /* A second failed run leaves the first one's, sides included. */
-        servo_limrun_base_end(&b, &got, &again);
-        got = sv;
-        got.angle[0] = 60u;
-        got.angle[1] = 50u;
-        servo_limrun_base_give(&b, &got, true);
-        CHECK_EQ(got.base[0], 150u);
-        CHECK_EQ(got.base_side[0], 1);
-        CHECK_STR_EQ(got.base_backup, "HITEC001.TXT");
-        servo_limrun_base_end(&b, &got, &nothing);
-        CHECK(b.on);
-        /* RESTORE, then a pass. */
-        servo_limrun_base_t c = b;
-        got = sv;
-        if (!kst && k[i].unit[0] == '\0') {
-            CHECK(c.on);        /* its values are not the ones left */
-        } else {
-            servo_limrun_base_give(&c, &got, true);
-            CHECK(!c.on);
-        }
-        CHECK_EQ(got.base[0], 0u);
-        servo_limrun_base_end(&b, &got, &passed);
-        CHECK(!b.on);
-    }
-}
-
 /* The 25% on the values before a failed run, by the register of the side:
  * LEFT ANGLE, the low side's, holds 150 of 150, RIGHT ANGLE 80 of 150.  An
  * end at 40% of the high side is 21% of what it was, one at 40% of the low
@@ -441,9 +347,29 @@ TEST_CASE(the_quarter_counts_on_the_travel_before_a_failed_run)
     }
 }
 
+/* Two records fit the servo: a run that would write ends at its first read,
+ * nothing sent; one that only searches goes on. */
+TEST_CASE(a_servo_two_records_fit_is_not_written)
+{
+    for (int c = 0; c < 3; ++c) {
+        CHECK(rig_near_stop(SERVO_LIMRUN_HI, 300u, 15000));
+        g.cfg.program = c == 0;
+        g.cfg.set_pulses = c == 1;
+        g.two_fit = true;
+        CHECK(start());
+        run_for(RUN_MS);
+        CHECK_EQ(g.write_ops, 0u);
+        CHECK_EQ(g.run.why == SERVO_LIMRUN_WHY_TWO_FIT, c < 2);
+        CHECK_EQ(g.run.verdict == SERVO_LIMRUN_FAIL, c < 2);
+        CHECK(!servo_limrun_restore(&g.run));
+        if (c < 2) {
+            CHECK_EQ(servo_limrun_why_str(&g.run), SERVO_STR_L_WHY_TWO_FIT);
+        }
+    }
+}
+
 int main(void)
 {
-    RUN(the_values_before_a_failed_run_stay_for_that_servo);
     RUN(the_quarter_counts_on_the_travel_before_a_failed_run);
     RUN(an_end_at_the_center_is_never_programmed);
     RUN(an_end_under_a_quarter_of_the_travel_is_not_written);
@@ -453,5 +379,6 @@ int main(void)
     RUN(an_overset_search_that_ends_too_near_fails);
     RUN(a_check_keeps_to_the_range_of_the_run);
     RUN(an_overset_search_that_ends_at_the_center_fails);
+    RUN(a_servo_two_records_fit_is_not_written);
     return test_summary("servo_limrun_near");
 }

@@ -438,8 +438,8 @@ free. The 25% are chosen, not measured (`SERVO_LIMRUN_END_MIN_PCT`).
 
 The 25% are relative to the travel stored in the servo, LEFT ANGLE and RIGHT ANGLE
 as they are read, not to the travel of the servo type. After a run that failed with
-a value written they are relative to the values before that run, until a run passes,
-the values are back or the panel restarts. A new run without RESTORE is not blocked
+a value written they are relative to the values before that run, until a run passes
+or the values are back ([The values before a failed run](#the-values-before-a-failed-run)). A new run without RESTORE is not blocked
 and cannot lower the ends step by step.
 
 #### Two writes a bound side
@@ -659,12 +659,56 @@ none. RESTORE on the programmer, after
 CONNECT and READ ALL, offers `Settings before the limit run.`: the servo as the
 run's first session read it, written back as an ordinary write of LEFT
 ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER. It is offered while the
-servo read differs from it in those four fields and in no other. These retained values are in the panel's memory and are lost when the
-panel restarts. The backup file on the card remains. A session after
+servo read differs from it in those four fields and in no other. After failed runs in a
+row it is the servo before the first of them
+([The values before a failed run](#the-values-before-a-failed-run)). A session after
 the run is the operator's: its first write saves its own backup file.
 
 ![A run stopped after a write](img/servo-limrun-stopped.png)
 ![RESTORE after a limit run](img/servo-limrun-restore.png)
+
+### The values before a failed run
+
+LIMIT RUN with SEARCH+PROG and RUDDER AUTO keep a record of a servo from their first
+write on: its two end registers, on a KST or Chaservo servo also PULSE LOWER and PULSE
+UPPER, as they were before that write, and the backup file that holds them. RESTORE, the
+file named for a Hitec servo and the 25% of LIMIT RUN use the record.
+
+| What happens | The record |
+| --- | --- |
+| a further run on the servo ends as FAIL or ABORTED | keeps the first values and the first file |
+| a run passes | closes |
+| the servo is read holding the values again, after RESTORE, a file loaded and written, or values set by hand | closes |
+| a person sets one of the values to something else | that value counts as the servo's own; the others stay until no value of a run is left |
+| the panel restarts | stays |
+| a ninth servo | takes the place of the oldest record, whose file stays on the card |
+
+Up to 8 servos have a record. The panel tells a servo by its maker, its serial number
+and the settings a run does not write. Only a classic Hitec servo has a serial number.
+Another servo of the same model and settings is told apart by its values: it needs one
+that a failed run left. Its record closes only in a session that read such a value
+first, so a second servo with factory values closes nothing. If NEUTRAL or DIRECTION of a
+Hitec servo changes, its record fits it no longer.
+
+Two servos of one model can stand at the same values after their failed runs, with
+different ones before. The panel cannot tell which one is connected. RESTORE
+offers no values then. A run that would write ends at its first read as FAIL, `two
+failed runs fit this servo`, reason 323, and names both files:
+`WRITE ITS OWN VALUES BACK: KST001 OR KST002`. Load the servo's own file
+under FILES on the KST or HITEC page and write it. The files differ by their number, and by
+their date on the FILES screen. The record of that servo closes, the other one stays, and the run starts
+again. Without a file the line gives the two ends, `150/150`.
+
+The HITEC page has no RESTORE. After CONNECT on a servo with a record, the band names the
+file to load: `A FAILED RUN CHANGED THIS SERVO. VALUES BEFORE IT: HITEC001`.
+
+The record goes into the panel's memory before each write to the servo. That memory
+survives a restart, not a power loss. The panel's flash gets it after the run, when the
+bench is SAFE and the supplies are off, because a flash write stops STOP and the supply's
+trips for tens of milliseconds. A panel that loses its power between the first write
+and that moment has no record: the backup file on the card is what remains, and without a
+card the values are lost. A flash that does not take the record is reported in the
+band, `THE SERVO'S VALUES BEFORE THE RUN ARE NOT IN THE FLASH YET`, and tried again after 10s.
 
 ### Results
 
@@ -2465,7 +2509,8 @@ off; a read in the first session that finds no servo asks LEAVE first, so
 the port comes back, and switches the supply off once the LEAVE is over.
 While the run runs, the ARM row reads ARMED, or SAFE while a session of
 the programmer holds the bench SAFE. The last written values remain in the servo. For KST/Chaservo, RESTORE
-on the programming page offers the values from before the run. For Hitec,
+on the programming page offers the values from before the run, after several failed runs
+those before the first ([The values before a failed run](#the-values-before-a-failed-run)). For Hitec,
 load the backup under FILES in the Hitec programmer and write it with
 WRITE n VALUES.
 
@@ -3828,6 +3873,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
 | 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
 | 322 | `SERVO_RUN_C_END_NEAR` | an end under 25% of its side's travel |
+| 323 | `SERVO_RUN_C_TWO_FIT` | the records of two servos fit it, with different values before their failed runs: nothing written ([The values before a failed run](#the-values-before-a-failed-run)) |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN and RUDDER AUTO: RESTORE gives the values from before the first failed run. After a second failed
+  run it wrote back what the first one had left, and a Hitec servo's card named the file of those
+  values. The panel keeps the values of up to 8 servos over a restart
+  ([The values before a failed run](docs/Servo.md#the-values-before-a-failed-run)).
+- LIMIT RUN and RUDDER AUTO: a servo that the records of two servos fit is not written. The run ends at its
+  first read, `SERVO_RUN_C_TWO_FIT`, and names both files.
 - Safety: a start on a servo node port and CENTER's row also end at a lost link or a fault that is over
   before the panel's next frame. The panel compared the state of two frames and went on.
 - Safety: START on SERVO NODE > TEST ends when the panel's link to its IOmcu is lost or a fault shows on

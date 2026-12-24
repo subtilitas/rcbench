@@ -394,6 +394,9 @@ typedef enum {
                                        current rises beside it            */
     SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_END_MIN_PCT,
                                        25%, of the travel                 */
+    SERVO_RUN_C_TWO_FIT = 323,    /**< the records of two servos fit it, with
+                                       different values before their failed
+                                       runs: nothing written              */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */

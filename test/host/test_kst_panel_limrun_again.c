@@ -1,6 +1,6 @@
 /*
  * LIMIT RUN started again after a run that failed with values written
- * (shared/servo/servo_limrun_base.h): the card and the report of the failed
+ * (shared/servo/servo_orig.h): the card and the report of the failed
  * one, and the 25% of the new one on the values before it.  The bench is
  * kst_limrun_rig.h.
  *

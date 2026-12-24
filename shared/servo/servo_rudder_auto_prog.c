@@ -114,6 +114,10 @@ static void first_read(servo_rauto_t *r, const servo_rauto_servo_t *sv,
     r->cur[0]    = sv->value[0];
     r->cur[1]    = sv->value[1];
     memcpy(r->pulse_now, sv->pulse_dus, sizeof(r->pulse_now));
+    if (sv->two_fit) {
+        rauto_fail(r, SERVO_RAUTO_WHY_TWO_FIT, now_ms);
+        return;
+    }
     if (servo_ask_servo(&r->ask, &r->cfg.ask, r->cfg.servo_id, &sv->ident,
                         now_ms)) {
         r->phase    = SERVO_RAUTO_PH_ASK_SERVO;

@@ -693,7 +693,7 @@ void lim_seam_begin(uint8_t fam);            /* servo_screen_int.h */
 bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
 
 /* AUTO stopped after a value write: LIMIT RUN's next read of the servo gets
- * the values before AUTO, which its 25% count on (servo_limrun_base.h). */
+ * the values before AUTO, which its 25% count on (servo_orig.h). */
 TEST_CASE(a_failed_auto_run_keeps_its_values_for_limit_run)
 {
     ra_setup(true, true);

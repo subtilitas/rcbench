@@ -353,6 +353,65 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     CHECK(named);
 }
 
+/** @brief A run ended by a person at its next save in the servo. */
+static void stopped_at_a_save(void)
+{
+    const unsigned saves = g_drv.d_saves;
+    hl.armed = true;
+    servo_screen_set_armed(true);
+    hl_ms(200u);
+    memset(hl.report, 0, sizeof(hl.report));
+    hl.len = 0u;
+    hl_hold_start();
+    CHECK(servo_screen_limit_running());
+    for (int i = 0; i < 400000 && servo_screen_limit_running()
+                    && g_drv.d_saves == saves; ++i) {
+        hl_ms(1u);
+    }
+    CHECK(servo_screen_limit_running());
+    servo_screen_cancel_arm();
+    hl.armed = false;
+    servo_screen_set_armed(false);
+    hl_ms(10000u);
+    CHECK(!servo_screen_limit_running());
+}
+
+/* Two D series runs in a row that end with a value written: the second one
+ * saves a file of the first one's leftovers, and the card and the report
+ * still name the first file, which holds the servo's own values. */
+TEST_CASE(a_second_failed_hitec_run_names_the_first_file)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    for (int run = 0; run < 2; ++run) {
+        if (run == 1) {
+            hl.sv.cfg.stop_lo_us = 1250u;   /* another value is written */
+            hl.sv.cfg.stop_hi_us = 2000u;
+        }
+        stopped_at_a_save();
+        CHECK_EQ(g_files_saves, (unsigned)run + 1u);
+        CHECK(strstr(hl.report, "Backup:         HITEC001") != NULL);
+        bool named = false;
+        for (int i = 0; i < 8; ++i) {
+            char b[96];
+            const char *line = servo_screen_limit_line(i, b, sizeof(b));
+            named = named || strstr(line, "HITEC001") != NULL;
+            CHECK(strstr(line, "HITEC002") == NULL);
+        }
+        CHECK(named);
+    }
+    servo_orig_list_t l;
+    memset(&l, 0, sizeof(l));
+    (void)servo_orig_get(&l, mem[0], SERVO_ORIG_BYTES);
+    (void)servo_orig_get(&l, mem[1], SERVO_ORIG_BYTES);
+    CHECK_EQ(l.n, 1u);
+    CHECK_EQ(l.rec[0].value[0], 4841u);
+    CHECK_EQ(l.rec[0].value[1], 4811u);
+}
+
 /* SET_SERVO_PROG_V at 6.0V and at 4.8V, with and without a PD mini: the
  * run's sessions ask 5000mV.  A PD mini that feeds the servo is at 5.0V
  * after the run and stays there.  The run over, the HITEC page's
@@ -395,6 +454,7 @@ int main(void)
     RUN(a_stop_during_a_hitec_run_ends_it_with_every_output_off);
     RUN(a_stop_with_the_first_hitec_write_on_its_way_offers_restore);
     RUN(a_new_hitec_run_counts_on_the_values_of_the_backup);
+    RUN(a_second_failed_hitec_run_names_the_first_file);
     RUN(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds);
     return test_summary("servo_limit_hitec");
 }

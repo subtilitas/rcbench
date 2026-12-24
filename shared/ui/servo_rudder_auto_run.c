@@ -239,6 +239,7 @@ static void ra_servo(uint8_t fam, servo_rauto_servo_t *sv)
     sv->reversion = l.reversion;
     sv->mid = l.mid;
     sv->ident = l.ident;
+    sv->two_fit = l.two_fit;
     if (fam == SERVO_RAUTO_FAM_KST) {
         memcpy(sv->pulse_dus, l.pulse_dus, sizeof(sv->pulse_dus));
     }
@@ -356,15 +357,8 @@ static void ra_ended(void)
     }
     {
         const servo_rauto_t *r = &s.ra.run;
-        const servo_limrun_base_run_t e = {
-            .restore = servo_rauto_restore(r),
-            .passed  = r->verdict == SERVO_RAUTO_PASS,
-            .left    = { r->cur[0], r->cur[1] },
-            .sent    = { r->want[0], r->want[1] },
-            .side    = { r->reg_side[0], r->reg_side[1] },
-            .backup  = r->servo.backup,
-        };
-        lim_seam_result(&e);
+        lim_seam_result(r->verdict == SERVO_RAUTO_PASS,
+                        servo_rauto_restore(r), r->reg_side);
     }
     if (s.ra.leaving) {
         s.ra.end_due = true;

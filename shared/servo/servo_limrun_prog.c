@@ -118,6 +118,10 @@ static void first_read(servo_limrun_t *r, const servo_limrun_servo_t *sv,
     r->cur[0]    = sv->angle[0];
     r->cur[1]    = sv->angle[1];
     memcpy(r->pulse_now, sv->pulse_dus, sizeof(r->pulse_now));
+    if (sv->two_fit && (r->cfg.program || r->cfg.set_pulses)) {
+        limrun_fail(r, SERVO_LIMRUN_WHY_TWO_FIT, now_ms);
+        return;
+    }
     if (!pulses_ordered(r->pulse_now)) {
         limrun_fail(r, SERVO_LIMRUN_WHY_NEUTRAL, now_ms);
         return;

@@ -784,6 +784,7 @@ servo_str_t servo_rauto_why_str(const servo_rauto_t *r)
     case SERVO_RAUTO_WHY_NEUTRAL:   return SERVO_STR_RA_WHY_NEUTRAL;
     case SERVO_RAUTO_WHY_RESERVE:   return SERVO_STR_RA_WHY_RESERVE;
     case SERVO_RAUTO_WHY_NO_VOLTAGE: return SERVO_STR_L_WHY_NO_VOLTAGE;
+    case SERVO_RAUTO_WHY_TWO_FIT:   return SERVO_STR_L_WHY_TWO_FIT;
     case SERVO_RAUTO_WHY_CENTER:    return SERVO_STR_L_WHY_CENTER;
     case SERVO_RAUTO_WHY_NO_EFFECT: return r->side == 0u
                                                ? SERVO_STR_RA_WHY_NO_EFFECT_LO

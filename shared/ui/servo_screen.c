@@ -717,6 +717,7 @@ void servo_screen_service(void)
     rauto_leave_follow();
     test_ended();
     test_restore_service();
+    servo_orig_keep_follow();
     svs_run_service();
 }
 

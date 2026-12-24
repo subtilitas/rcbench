@@ -32,7 +32,6 @@
 #include "prog5v_box.h"
 #include "servo_angle.h"
 #include "servo_limrun.h"
-#include "servo_limrun_base.h"
 #include "servo_rudder_int.h"
 #include "servo_screen.h"
 #include "servo_rudder_auto_int.h"
@@ -1740,10 +1739,56 @@ bool lim_seam_no_servo(uint8_t fam);
  *  @param sv receives it
  *  @return sv->ok: for a Hitec family, a servo of its series */
 bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
-/** @brief A run is over: the values from before it stay for the next limit
- *         run's 25% while its RESTORE is open (servo_limrun_base.h).
- *  @param e how it ended */
-void lim_seam_result(const servo_limrun_base_run_t *e);
+/** @brief A run is over: the record of the values before it stays or closes
+ *         (servo_orig_end()).
+ *  @param passed it passed
+ *  @param open its RESTORE is offered
+ *  @param side the side each end register limits, -1 not known */
+void lim_seam_result(bool passed, bool open, const int8_t side[2]);
+/** @brief The model and the serial number the Hitec servo read tells: the
+ *         model's name, a D series one not known by name its number; the serial
+ *         number of a classic one.
+ *  @param id receives both; as it was without a servo */
+void lim_seam_hitec_ident(servo_ident_t *id);
+
+/* servo_orig_keep.c, for the runs. */
+/** @brief A run begins: what it reads first is a servo not read before. */
+void servo_orig_keep_begin(void);
+/** @brief The run's first read of its servo: sv->base, base_side and
+ *         base_backup from its record, two_fit where two fit.
+ *  @param fam the run's family
+ *  @param sv receives them
+ *  @return false where the programmer holds no servo */
+bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
+/** @brief The run is about to write: the servo's record in the memory that a
+ *         restart leaves, then the write.
+ *  @param fam the run's family
+ *  @param v the two values: the ends, or PULSE LOWER and UPPER in 0.1us
+ *  @param pulses which of the two
+ *  @return false: nothing is to be written */
+bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses);
+/** @brief The write is on its way: KST's RESTORE gives the originals. */
+void servo_orig_keep_sent(void);
+/** @brief The write ended: what the servo holds now, where it was read.
+ *  @param fam the run's family */
+void servo_orig_keep_landed(uint8_t fam);
+/** @brief The file that holds the originals: the one saved before this run's
+ *         first write, or a failed run's before it.
+ *  @param name the programmer's of this run; NULL or "" for none
+ *  @return it */
+const char *servo_orig_keep_file(const char *name);
+/** @brief The run is over: servo_orig_end().
+ *  @param passed it passed
+ *  @param open its RESTORE is offered
+ *  @param side the side each end register limits, -1 not known */
+void servo_orig_keep_end(bool passed, bool open, const int8_t side[2]);
+/** @brief The two records that fitted the servo read last, by their files or
+ *         ends, and what to do.  @param buf receives the line  @param n its size
+ *  @return false where no two did */
+bool servo_orig_keep_two(char *buf, size_t n);
+/** @brief Every frame: a person's session on the KST or the HITEC page tells
+ *         its servo's record. */
+void servo_orig_keep_follow(void);
 /** @brief The run's backup file.
  *  @param fam the family
  *  @return its name, "" for none */

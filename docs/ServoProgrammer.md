@@ -1145,7 +1145,7 @@ its page names each value the tabs hide that the restore changes.
 | --- | --- | --- |
 | `Backup of the first settings read in this session.` | every register that differs, by the IOmcu from the image it holds itself; without the limit checks, and the page says so. A register that differs and that no write of the session changed ends the restore before its first write | nothing |
 | `Settings before the interrupted write.` | the editable fields, as a write with every limit check | the locked fields, register 00 and the pairing value |
-| `Settings before the limit run.` | LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as the [limit run](#the-limit-run)'s first session read them, as a write with every limit check. Offered while the servo read differs from them in those four fields and in no other | every other field: it is the same as the run found it |
+| `Settings before the limit run.` | LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as the [limit run](#the-limit-run)'s first session read them, after failed runs in a row the first run's, as a write with every limit check. Offered while the servo read differs from them in those four fields and in no other | every other field: it is the same as the run found it |
 
 A restore from the panel's image is an ordinary write: the IOmcu
 accepts an unchecked restore only of the backup it holds itself, and that
@@ -1226,9 +1226,10 @@ later session of the run whose servo differs from the run's first read in
 LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER at most saves no file: the first file holds the
 servo as the run found it. A session after the run has ended is the
 operator's: its first write saves its own backup file, as every session's
-first write does. The panel keeps the run's initial read in memory
-until the next run's first write or a panel restart, and RESTORE offers it as
-`Settings before the limit run.`. While the run holds the port, the screen's
+first write does. RESTORE offers the servo as the run found it, after failed runs in a row
+as the first of them found it, as `Settings before the limit run.`; after a run that
+failed the panel keeps these values over a restart
+([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)). While the run holds the port, the screen's
 PORT button and the run's box name it: `PROG PORT 1 GPIO 13`.
 
 Every session of the run asks 5000mV, with or without a PD mini, whatever

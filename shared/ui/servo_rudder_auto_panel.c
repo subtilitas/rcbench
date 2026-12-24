@@ -481,7 +481,8 @@ const char *rauto_line(int i, char *buf, size_t n)
             char t[64];
             if (servo_rauto_restore(r)) {
                 restore_text(t, sizeof(t), r);
-            } else {
+            } else if (r->why != SERVO_RAUTO_WHY_TWO_FIT
+                       || !servo_orig_keep_two(t, sizeof(t))) {
                 file_name(t, sizeof(t));
             }
             if (r->return_cut) {

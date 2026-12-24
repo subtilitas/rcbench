@@ -564,6 +564,26 @@ bool kst_prog_run_hold(kst_prog_t *p)
     return true;
 }
 
+void kst_prog_run_original(kst_prog_t *p, const uint16_t value[4])
+{
+    static const kst_field_id_t k_field[4] = {
+        KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER,
+        KST_F_PULSE_UPPER,
+    };
+    if (value == NULL) {
+        p->run_hold = false;
+        return;
+    }
+    if (!p->have_servo) {
+        return;
+    }
+    p->run_hold = true;
+    p->run_img = p->servo;
+    for (unsigned i = 0; i < 4u; ++i) {
+        (void)kst_field_set(&p->run_img, k_field[i], value[i]);
+    }
+}
+
 void kst_prog_run_written(kst_prog_t *p)
 {
     if (p->run_hold && !p->run_written) {

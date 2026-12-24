@@ -32,6 +32,7 @@
 #include "hitec_panel_run.h"
 #include "sense_link.h"
 #include "servo_limrun.h"
+#include "servo_orig_keep.h"
 #include "servo_sim.h"
 #include "servo_source.h"
 #include "settings_sensors.h"
@@ -265,6 +266,7 @@ static inline void hl_fresh(bool pd)
     servo_sim_cfg_t sc;
 
     fresh();
+    servo_orig_keep_start(NULL, NULL, 0u);  /* no servo of another case */
     scr->enter();
     memset(&hl, 0, sizeof(hl));
     rig_at(pd ? SUPPLY_ON : SUPPLY_NONE, true);

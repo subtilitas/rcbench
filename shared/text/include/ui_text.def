@@ -5979,6 +5979,9 @@ UI_TEXT(PBW_AT_CENTER, 32,
 UI_TEXT(PBW_END_NEAR, 32,
     "An end too near the center",
     "Ein Ende zu nahe der Mitte")
+UI_TEXT(PBW_TWO_FIT, 32,
+    "Two failed runs fit this servo",
+    "Zwei Fehlläufe passen zum Servo")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -6084,6 +6087,9 @@ UI_TEXT(PBC_STAY, 84,
 UI_TEXT(PBC_FAILSAFE, 84,
     "Reset STOP on the panel, then repeat.",
     "Löse STOP am Panel, dann wiederhole.")
+UI_TEXT(PBC_OWN_FILE, 84,
+    "Write its own backup file on the KST or HITEC page. Then repeat.",
+    "Schreibe seine Backup-Datei auf der Seite KST oder HITEC. Dann wiederhole.")
 UI_TEXT(PBC_REPORT, 84,
     "Its report in FILES names the limit.",
     "Der Bericht in DATEIEN nennt ihn.")
@@ -16165,6 +16171,11 @@ UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
     "in Ruhe blockiert oder belastet")
 /* An end bound within 30us of the center: what was measured, and what to
  * check.  It can be a stop, or a load on that side alone. */
+/* Two servos of one model and without a serial number, each left by a failed
+ * run with other values before it: which one this is cannot be read. */
+UI_SERVO_TEXT(SERVO_STR_L_WHY_TWO_FIT,
+    "two failed runs fit this servo",
+    "zwei fehlgeschlagene Läufe passen")
 UI_SERVO_TEXT(SERVO_STR_L_WHY_CENTER,
     "current rises beside the center",
     "Strom steigt neben der Mitte")
@@ -20105,6 +20116,20 @@ UI_TEXT(SV_SUM_LIM_HITEC, 58,
 UI_TEXT(SV_LIM_RESTORE_HITEC, 31,
     "LOAD %s IN FILES",
     "%s IN DATEIEN LADEN")
+/* The records of what servos held before a failed run (servo_orig_keep.c):
+ * two that fit a servo, named by their files or by their two ends. */
+UI_TEXT(SOR_TWO, 58,
+    "WRITE ITS OWN VALUES BACK: %s OR %s",
+    "EIGENE WERTE SCHREIBEN: %s ODER %s")
+UI_TEXT(SOR_TWO_HOW, 58,
+    "ON THE %s PAGE: FILES, LOAD, WRITE. THEN START",
+    "SEITE %s: DATEIEN, LADEN, SCHREIBEN. DANN START")
+UI_TEXT(SOR_BEFORE, 80,
+    "A FAILED RUN CHANGED THIS SERVO. VALUES BEFORE IT: %s",
+    "EIN FEHLLAUF HAT DIESES SERVO GEÄNDERT. WERTE DAVOR: %s")
+UI_TEXT(SOR_NO_FLASH, 80,
+    "THE SERVO'S VALUES BEFORE THE RUN ARE NOT IN THE FLASH YET",
+    "DIE SERVOWERTE VOR DEM LAUF SIND NOCH NICHT IM FLASH")
 UI_TEXT(SV_LIM_NO_BACKUP, 31,
     "NO BACKUP FILE",
     "KEINE BACKUP-DATEI")

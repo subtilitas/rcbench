@@ -1260,7 +1260,7 @@ die Reiter verbergen und den das Zurückspielen ändert.
 | --- | --- | --- |
 | `Backup der zuerst in dieser Sitzung ausgelesenen Werte.` | jedes abweichende Register, vom IOmcu aus dem Abbild, das er selbst hält; ohne die Limit-Prüfungen, und die Seite sagt es. Ein abweichendes Register, das kein Schreiben der Sitzung geändert hat, beendet das Zurückspielen vor seinem ersten Schreiben | nichts |
 | `Werte vor dem unterbrochenen Schreibvorgang.` | die änderbaren Felder, als Schreiben mit jeder Limit-Prüfung | die gesperrten Felder, Register 00 und der Pairing-Wert |
-| `Werte vor dem Endlagenlauf.` | LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE UPPER, wie die erste Sitzung des [Endlagenlaufs](#der-endlagenlauf) sie las, als Schreiben mit jeder Limit-Prüfung. Angeboten, solange das gelesene Servo sich in diesen vier Feldern und in keinem anderen davon unterscheidet | jedes andere Feld: es ist so, wie der Lauf es vorfand |
+| `Werte vor dem Endlagenlauf.` | LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE UPPER, wie die erste Sitzung des [Endlagenlaufs](#der-endlagenlauf) sie las, nach mehreren fehlgeschlagenen Läufen die des ersten, als Schreiben mit jeder Limit-Prüfung. Angeboten, solange das gelesene Servo sich in diesen vier Feldern und in keinem anderen davon unterscheidet | jedes andere Feld: es ist so, wie der Lauf es vorfand |
 
 Ein Zurückspielen aus dem Abbild des Panels ist ein gewöhnliches
 Schreiben: der IOmcu nimmt ein ungeprüftes Zurückspielen nur für das
@@ -1356,8 +1356,10 @@ des Laufs höchstens in LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE
 UPPER unterscheidet, sichert
 keine Datei: die erste Datei hält das Servo, wie der Lauf es vorfand. Eine
 Sitzung nach dem Ende des Laufs gehört dem Bediener: ihr erstes Schreiben
-sichert eine eigene Backup-Datei, wie das erste Schreiben jeder Sitzung. Das Panel behält die zu Beginn des Laufs ausgelesenen Werte bis zum
-ersten Schreiben des nächsten Laufs oder bis zu einem Neustart im Speicher, und ZURÜCKSPIELEN bietet es als `Werte vor dem Endlagenlauf.` an. Solange der Lauf den Port hält, nennen die Taste PORT
+sichert eine eigene Backup-Datei, wie das erste Schreiben jeder Sitzung. ZURÜCKSPIELEN bietet das
+Servo, wie der Lauf es vorfand, nach mehreren fehlgeschlagenen Läufen, wie der erste es vorfand, als
+`Werte vor dem Endlagenlauf.` an; nach einem fehlgeschlagenen Lauf behält das Panel diese Werte
+über einen Neustart hinweg ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)). Solange der Lauf den Port hält, nennen die Taste PORT
 und das Feld des Laufs ihn: `PROG-PORT 1 GPIO 13`.
 
 Jede Sitzung des Laufs fordert 5000mV, mit und ohne PD mini, was

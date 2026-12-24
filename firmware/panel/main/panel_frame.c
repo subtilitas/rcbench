@@ -40,6 +40,7 @@
 #include "panel_ang.h"
 #include "panel_pair.h"
 #include "panel_node_note.h"
+#include "panel_servo_orig.h"
 #include "panel_rio_bind.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
@@ -1061,6 +1062,10 @@ void panel_frame_loop(void)
             flash_gate_open(arm_live_or_coming(), supplies_live_or_coming());
         const bool committed = settings_save_tick(quiet && !atomic_load(&s_artbusy)
                                                   && !atomic_load(&s_keeping));
+        /* What servos held before a failed run, when the settings did not
+         * write in this frame. */
+        panel_servo_orig_frame(quiet && !committed && !atomic_load(&s_artbusy)
+                               && !atomic_load(&s_keeping));
         /* And the settings backup: a save to NVS just made is copied to
          * the card, by the logger task (panel_sbk.h).  ARMED as the flash
          * save's gate reads it, now: an ARM the router queued this frame,

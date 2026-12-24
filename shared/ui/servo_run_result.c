@@ -110,6 +110,7 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
         [SERVO_LIMRUN_WHY_NOT_AT_REST]    = SERVO_RUN_C_NOT_AT_REST,
         [SERVO_LIMRUN_WHY_NOT_SEEN]       = SERVO_RUN_C_NOT_SEEN,
         [SERVO_LIMRUN_WHY_LOADED]         = SERVO_RUN_C_LOADED,
+        [SERVO_LIMRUN_WHY_TWO_FIT]        = SERVO_RUN_C_TWO_FIT,
         [SERVO_LIMRUN_WHY_CENTER]         = SERVO_RUN_C_AT_CENTER,
         [SERVO_LIMRUN_WHY_NEAR]           = SERVO_RUN_C_END_NEAR,
     };
@@ -144,6 +145,7 @@ servo_run_code_t svs_code_rauto(servo_rauto_why_t why,
         [SERVO_RAUTO_WHY_NEUTRAL]   = SERVO_RUN_C_NEUTRAL,
         [SERVO_RAUTO_WHY_RESERVE]   = SERVO_RUN_C_RESERVE,
         [SERVO_RAUTO_WHY_NO_VOLTAGE] = SERVO_RUN_C_RAIL_LOW,
+        [SERVO_RAUTO_WHY_TWO_FIT]   = SERVO_RUN_C_TWO_FIT,
         [SERVO_RAUTO_WHY_CENTER]    = SERVO_RUN_C_AT_CENTER,
     };
     if (why == SERVO_RAUTO_WHY_TEST) {
