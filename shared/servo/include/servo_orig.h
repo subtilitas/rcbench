@@ -196,8 +196,8 @@ const servo_orig_t *servo_orig_of(const servo_orig_list_t *l);
 /** @brief The servo's record is not handed out: one of its originals may be a
  *         failed run's.
  *  @param l The records.
- *  @return true then */
-bool servo_orig_doubted(const servo_orig_list_t *l);
+ *  @return that record; NULL without one */
+const servo_orig_t *servo_orig_doubted(const servo_orig_list_t *l);
 
 /**
  * @brief Two records with different originals fit the servo read.

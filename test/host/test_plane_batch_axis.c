@@ -649,10 +649,16 @@ static void failed_from(uint16_t from)
     }
     if (from != 0u) {
         set_ends(67u, 65u);
-        /* A second failure keeps the values of before the first. */
+        /* A second failure keeps the values of before the first.  The servo
+         * was changed on another programmer and its pulses are the failed
+         * run's: no RESTORE, the card names the servo's first file. */
         again();
         fail_after_a_write(sv);
         CHECK(pb.res.held.on);
+        CHECK(pb.res.held.doubt);
+        CHECK(servo_run_held_text(&pb.res.held, SERVO_RUN_HELD_RESTORE, is,
+                                  sizeof(is)));
+        CHECK_STR_EQ(is, "LOAD THE SERVO'S FIRST FILE");
         CHECK(pb.res.found[0] != was[0]);
         CHECK_EQ(pb_row_now()->restore[0], was[0]);
         CHECK_EQ(pb_row_now()->restore[1], was[1]);

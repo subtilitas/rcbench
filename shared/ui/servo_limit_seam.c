@@ -335,6 +335,7 @@ void lim_seam_result(bool passed, bool open, const int8_t side[2],
         snprintf(s_held.backup, sizeof(s_held.backup), "%s", o.file);
     }
     servo_orig_keep_end(passed, open, side);
+    s_held.doubt = s_held.on && servo_orig_keep_doubt();
 }
 
 void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],

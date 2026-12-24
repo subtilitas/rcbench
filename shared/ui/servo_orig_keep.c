@@ -407,6 +407,9 @@ bool servo_orig_keep_held(servo_orig_t *out)
 {
     const servo_orig_t *o = servo_orig_of(&keep.list);
     if (o == NULL) {
+        o = servo_orig_doubted(&keep.list);
+    }
+    if (o == NULL) {
         return false;
     }
     *out = *o;
@@ -426,7 +429,7 @@ bool servo_run_put_back(const char *id, const uint16_t value[2])
 void servo_orig_keep_end(bool passed, bool open, const int8_t side[2])
 {
     servo_orig_label(&keep.list, keep.id);
-    keep.doubt = servo_orig_doubted(&keep.list);
+    keep.doubt = servo_orig_doubted(&keep.list) != NULL;
     servo_orig_end(&keep.list, passed, open, side);
     to_memory();
 }

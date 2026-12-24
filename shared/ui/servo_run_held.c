@@ -42,7 +42,9 @@ bool servo_run_held_text(const servo_run_held_t *h, servo_run_held_line_t line,
     default:
         break;
     }
-    if (h->family == (uint8_t)SERVO_LIMRUN_FAM_KST) {
+    if (h->doubt) {
+        snprintf(buf, n, "%s", TR(SOR_DOUBT));
+    } else if (h->family == (uint8_t)SERVO_LIMRUN_FAM_KST) {
         snprintf(buf, n, TR(SV_LIM_HELD_RESTORE), TR(SVH_KST));
     } else if (h->backup[0] != '\0') {
         snprintf(buf, n, TR(SV_LIM_HELD_HITEC), h->backup);

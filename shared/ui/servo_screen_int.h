@@ -1781,7 +1781,8 @@ void servo_orig_keep_landed(uint8_t fam);
  *  @param name the programmer's of this run; NULL or "" for none
  *  @return it */
 const char *servo_orig_keep_file(const char *name);
-/** @brief The record of the run's servo.  @param out receives it
+/** @brief The record of the run's servo, one with an original in doubt too:
+ *         servo_orig_keep_doubt() tells after the end.  @param out receives it
  *  @return false for none */
 bool servo_orig_keep_held(servo_orig_t *out);
 /** @brief The run is over: servo_orig_end().
@@ -1794,7 +1795,8 @@ void servo_orig_keep_end(bool passed, bool open, const int8_t side[2]);
  *  @return false where no two did */
 bool servo_orig_keep_two(char *buf, size_t n);
 /** @brief The last run's record names an original in doubt: RESTORE has none,
- *         and the run's own file holds that value.
+ *         and the run's own file holds that value.  Known from
+ *         servo_orig_keep_end() to the next run.
  *  @return true then */
 bool servo_orig_keep_doubt(void);
 /** @brief The way out of it, on the servo's page: the file of each loaded, or

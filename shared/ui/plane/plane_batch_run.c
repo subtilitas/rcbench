@@ -97,7 +97,7 @@ static void left_behind(plane_row_t *row, const servo_run_result_t *r)
     if ((sets && r->verdict == SERVO_RUN_V_PASS) || back) {
         memset(row->restore, 0, sizeof(row->restore));
     }
-    if (r->held.on && row->restore[0] == 0u && row->restore[1] == 0u) {
+    if (r->held.on && !r->held.doubt && row->restore[0] == 0u && row->restore[1] == 0u) {
         memcpy(row->restore, r->held.was, sizeof(row->restore));
     }
 }

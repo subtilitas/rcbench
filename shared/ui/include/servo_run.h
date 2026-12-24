@@ -468,6 +468,8 @@ typedef enum {
  *         it, or than before an earlier one whose RESTORE is still open. */
 typedef struct {
     bool     on;           /**< it does: RESTORE comes before a new run     */
+    bool     doubt;        /**< one of was[] may be an earlier failed run's:
+                                they are no values to put back              */
     uint8_t  family;       /**< servo_limrun_family_t                       */
     uint16_t was[2];       /**< the two end values before                   */
     uint16_t now[2];       /**< and as they are                             */

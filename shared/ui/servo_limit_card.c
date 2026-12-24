@@ -288,7 +288,9 @@ static bool held_lines(lc_lines_t *L)
         || !servo_limrun_held(r, was)) {
         return false;
     }
-    servo_run_held_t h = { .on = true, .family = r->cfg.family,
+    servo_run_held_t h = { .on = true,
+                           .doubt = servo_orig_keep_doubt(),
+                           .family = r->cfg.family,
                            .was = { was[0], was[1] },
                            .now = { r->cur[0], r->cur[1] } };
     svs_held_pulses(&h, r->pulses_landed, r->servo.pulse_dus, r->pulse_now);
@@ -300,11 +302,7 @@ static bool held_lines(lc_lines_t *L)
             add(L, UI_C_TEXT, b);
         }
     }
-    if (servo_orig_keep_doubt()) {
-        snprintf(b, sizeof(b), "%s", TR(SOR_DOUBT));
-    } else {
-        (void)servo_run_held_text(&h, SERVO_RUN_HELD_RESTORE, b, sizeof(b));
-    }
+    (void)servo_run_held_text(&h, SERVO_RUN_HELD_RESTORE, b, sizeof(b));
     add(L, UI_C_WARN, b);
     return true;
 }

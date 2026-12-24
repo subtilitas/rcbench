@@ -428,10 +428,11 @@ const servo_orig_t *servo_orig_of(const servo_orig_list_t *l)
                ? &l->rec[i] : NULL;
 }
 
-bool servo_orig_doubted(const servo_orig_list_t *l)
+const servo_orig_t *servo_orig_doubted(const servo_orig_list_t *l)
 {
     const unsigned i = first(l->fits);
-    return i < l->n && l->rec[i].doubt != 0u;
+    return i < l->n && l->rec[i].doubt != 0u
+               && !servo_orig_conflict(l, NULL, NULL) ? &l->rec[i] : NULL;
 }
 
 bool servo_orig_conflict(const servo_orig_list_t *l, const servo_orig_t **a,
