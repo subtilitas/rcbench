@@ -777,7 +777,8 @@ only).
 `shared/plane` and the PLANE screens `shared/ui/plane`, host-tested (`test_plane`,
 `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
 `test_plane_screen`, `test_plane_card`, `test_plane_batch`, `test_plane_batch_file`,
-`test_plane_batch_run`, `test_plane_batch_ways`, `test_plane_batch_guard`,
+`test_plane_batch_run`, `test_plane_batch_edges`, `test_plane_batch_pages`,
+`test_plane_batch_ways`, `test_plane_batch_guard`,
 `test_plane_batch_hitec`, `test_plane_batch_fault_rauto`, `test_plane_batch_fault_limit`,
 `test_plane_stop_fingers`); the panel's logger task serves their card
 requests (`panel_plane.c`). `plane.h` holds the 6 types (glider,
@@ -2686,7 +2687,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1080 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1082 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
