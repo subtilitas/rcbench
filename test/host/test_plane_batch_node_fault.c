@@ -409,31 +409,34 @@ TEST_CASE(the_hold_is_grey_while_the_port_goes_back)
     CHECK(bn_ready());
     CHECK(bn_shows(PLANE_C_ONLY, 0));
     bn_hold();
-    bn_ms(3000u);
-    CHECK(pb_driven());
+    CHECK(servo_run_node_returns() != NULL);
     scr->leave();
     scr->enter();
-    bn_tap(PLANE_C_BATCH, 0);
-    bn_ms(100u);
-    bn_tap(PLANE_C_START, 0);
+    for (int k = 0; k < 12; ++k) {      /* fingers faster than the link */
+        if (k == 0) {
+            pb_open_runs();
+        } else if (k == 4) {
+            pb_start();
+        }
+        pcard_frame();
+        scr->tick(0.001f);
+    }
+    CHECK_EQ(pl_v.page, PLANE_PAGE_BATCH);
     unsigned said = 0u;
     for (int i = 0; i < 2000 && servo_run_node_returns() != NULL; ++i) {
-        bn_ms(20u);
-        if (servo_run_node_returns() == NULL
-            || pl_v.page != (uint8_t)PLANE_PAGE_BATCH) {
-            continue;
-        }
         bool row = false;
         for (unsigned r = 0u; r < pb.rows; ++r) {
             row = row || (pb.row[r].bad
-                          && strstr(pb.row[r].why, "BUSY: S1") != NULL);
+                          && strcmp(pb.row[r].why, servo_run_node_returns()) == 0);
         }
-        said += row ? 1u : 0u;
         CHECK(!pb_ready());
         CHECK(!bn_shows(PLANE_C_ONLY, 0));
         CHECK(!bn_shows(PLANE_C_LEAVE_PORT, 0));
+        CHECK(row);
+        bn_ms(20u);
+        ++said;
     }
-    CHECK(said > 5u);
+    CHECK(said > 0u);
     CHECK(bn_ready());
     bn_down();
 }

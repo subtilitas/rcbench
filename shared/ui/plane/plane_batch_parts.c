@@ -89,7 +89,10 @@ gfx_rect_t pb_check_rect(int i)
     return gfx_rect_make(CX, y + i * READY_ROW_H, CW, READY_ROW_H);
 }
 
-/** @brief Whether READY offers to forget the learned direction. */
+/**
+ * @brief Whether READY offers to forget the learned direction.
+ * @return true then.
+ */
 static bool shows_way(void)
 {
     return pb.b.step == (uint8_t)PLANE_STEP_READY && !pb_shows_maker()

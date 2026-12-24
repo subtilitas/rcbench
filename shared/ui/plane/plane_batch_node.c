@@ -143,8 +143,13 @@ bool pb_node_rows(bool center)
 
 /* ------------------------------------------------------ the node's card */
 
-/** @brief The node's screen as it asks, in outline: its title, what it does
- *         and its button.  @return the y below it */
+/**
+ * @brief The node's screen as it asks, in outline: its title, what it does and
+ *        its button.
+ * @param c The canvas.
+ * @param y Its top.
+ * @return the y below it
+ */
 static int draw_picture(gfx_canvas_t *c, int y)
 {
     const int x = PL_RX + 10, w = PL_RW - 20, h = 150;

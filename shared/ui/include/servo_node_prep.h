@@ -97,9 +97,21 @@ typedef enum {
 
 /** @brief Where it stands. */
 typedef enum {
-    SNP_IDLE = 0, SNP_OFF, SNP_SOURCE, SNP_WRITE, SNP_READ, SNP_VOLT,
-    SNP_RAIL, SNP_PORT, SNP_READY,
-    SNP_END, SNP_B_READ, SNP_B_WRITE, SNP_B_CHECK, SNP_B_SOURCE, SNP_B_VOLT,
+    SNP_IDLE = 0, /**< nothing; a note may be owed */
+    SNP_OFF,      /**< whatever was on goes off */
+    SNP_SOURCE,   /**< SOURCE BENCH */
+    SNP_WRITE,    /**< the registers written */
+    SNP_READ,     /**< and read back */
+    SNP_VOLT,     /**< the set point */
+    SNP_RAIL,     /**< the rail ON */
+    SNP_PORT,     /**< the port ON */
+    SNP_READY,    /**< the run may start */
+    SNP_END,      /**< SAFE and the OFFs, until the frame reads so */
+    SNP_B_READ,   /**< what stands is compared */
+    SNP_B_WRITE,  /**< the registers written back */
+    SNP_B_CHECK,  /**< and read back */
+    SNP_B_SOURCE, /**< the source put back */
+    SNP_B_VOLT,   /**< the set point put back, or left */
 } snp_st_t;
 
 /** @brief Why it does not go, or ended. */
@@ -122,12 +134,12 @@ typedef enum {
     SNP_LINK,        /**< the node's link or stream lost */
     SNP_STOPPED,     /**< the panel's STOP, or the caller's */
     SNP_TRIPPED,     /**< the rail tripped */
-    SNP_WHYS
+    SNP_WHYS         /**< how many */
 } snp_why_t;
 
 /** @brief What a person is to be told about the way back, once each. */
 typedef enum {
-    SNP_SAY_NONE = 0,
+    SNP_SAY_NONE = 0, /**< nothing */
     SNP_SAY_BACK,    /**< an owed note was given back */
     SNP_SAY_MV_LEFT, /**< given back, the set point left as it stands:
                           say_is, before the run say_was */

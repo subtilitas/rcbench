@@ -180,7 +180,14 @@ static uint8_t why_node(const rio_t *r, const rio_prog_in_t *in,
     return RIO_PROG_OK;
 }
 
-/** @brief rio_prog_why(), the start @p in_session as why_node() takes it. */
+/**
+ * @brief rio_prog_why(), the start @p in_session as why_node() takes it.
+ * @param p The state.
+ * @param r The context.
+ * @param in What it sees.
+ * @param in_session The snapshot of a step before counts.
+ * @return RIO_PROG_*.
+ */
 static uint8_t why_start(const rio_prog_t *p, const rio_t *r,
                          const rio_prog_in_t *in, bool in_session)
 {

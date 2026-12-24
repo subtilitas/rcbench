@@ -38,7 +38,12 @@ _Static_assert(LINK_OS_STRIDE == RIO_BIND_BLK_REGS
 
 /* --------------------------------------------------------------- the note */
 
-/** @brief A word into the bytes. */
+/**
+ * @brief A word into the bytes.
+ * @param b Where.
+ * @param v The word.
+ * @return The byte after it.
+ */
 static uint8_t *put16(uint8_t *b, uint16_t v)
 {
     b[0] = (uint8_t)(v & 0xFFu);
@@ -46,13 +51,21 @@ static uint8_t *put16(uint8_t *b, uint16_t v)
     return b + 2;
 }
 
-/** @brief A word out of them. */
+/**
+ * @brief A word out of them.
+ * @param b Where.
+ * @return The word.
+ */
 static uint16_t get16(const uint8_t *b)
 {
     return (uint16_t)(b[0] | ((uint16_t)b[1] << 8));
 }
 
-/** @brief The bytes of a note of @p n blocks, its check sum with it. */
+/**
+ * @brief The bytes of a note of @p n blocks, its check sum with it.
+ * @param n The blocks.
+ * @return The bytes.
+ */
 static size_t note_size(unsigned n)
 {
     return 4u + 4u + RNODE_ADDR_MAX + 2u
@@ -126,7 +139,12 @@ bool snp_note_get(const uint8_t *buf, size_t n, snp_note_t *out)
 
 /* --------------------------------------------------------------- the plan */
 
-/** @brief The registers a block names, in the snapshot; NULL for none. */
+/**
+ * @brief The registers a block names, in the snapshot; NULL for none.
+ * @param s The pages.
+ * @param b The block.
+ * @return Its first register; NULL for none.
+ */
 static const uint16_t *regs_of(const rio_snap_t *s, const rio_bind_blk_t *b)
 {
     switch (b->page) {
@@ -139,8 +157,18 @@ static const uint16_t *regs_of(const rio_snap_t *s, const rio_bind_blk_t *b)
     }
 }
 
-/** @brief A block more: @p v into @p n registers from @p at of a page pair's
- *         or page's registers. */
+/**
+ * @brief A block more: @p v into @p n registers from @p at of a page pair's or
+ *        page's registers.
+ * @param o The note.
+ * @param s The pages as they stand.
+ * @param lo The page, or the lower of a pair.
+ * @param hi The upper; @p lo for a page alone.
+ * @param at The first register.
+ * @param n How many.
+ * @param v The values.
+ * @param loose The block is not compared, and not written on the way there.
+ */
 static void add(snp_note_t *o, const rio_snap_t *s, uint8_t lo, uint8_t hi,
                 unsigned at, unsigned n, const uint16_t *v, bool loose)
 {
@@ -161,7 +189,13 @@ static void add(snp_note_t *o, const rio_snap_t *s, uint8_t lo, uint8_t hi,
     ++o->n;
 }
 
-/** @brief A register of PROG more. */
+/**
+ * @brief A register of PROG more.
+ * @param o The note.
+ * @param s The pages as they stand.
+ * @param reg The register.
+ * @param v Its value.
+ */
 static void add_prog(snp_note_t *o, const rio_snap_t *s, unsigned reg,
                      uint16_t v)
 {
@@ -169,7 +203,12 @@ static void add_prog(snp_note_t *o, const rio_snap_t *s, unsigned reg,
         false);
 }
 
-/** @brief The slot that has a pin; LINK_OUT_SLOTS_ALL for none. */
+/**
+ * @brief The slot that has a pin; LINK_OUT_SLOTS_ALL for none.
+ * @param s The pages.
+ * @param gpio The pin.
+ * @return The slot; LINK_OUT_SLOTS_ALL for none.
+ */
 static unsigned slot_of(const rio_snap_t *s, uint8_t gpio)
 {
     unsigned i = 0u;
@@ -182,7 +221,12 @@ static unsigned slot_of(const rio_snap_t *s, uint8_t gpio)
     return i;
 }
 
-/** @brief Whether a slot is one servo's; else what it is. */
+/**
+ * @brief Whether a slot is one servo's; else what it is.
+ * @param s The pages.
+ * @param i The slot.
+ * @return SNP_OK, SNP_THROTTLE or SNP_OTHER_DRV.
+ */
 static snp_why_t slot_why(const rio_snap_t *s, unsigned i)
 {
     const uint16_t *r = &s->out[(size_t)i * LINK_OS_STRIDE];
@@ -226,7 +270,13 @@ static uint8_t free_port(const rio_snap_t *s)
     return RIO_NO_PPORT;
 }
 
-/** @brief The registers that put the pin on a programming port. */
+/**
+ * @brief The registers that put the pin on a programming port.
+ * @param s The pages.
+ * @param gpio The pin.
+ * @param o Receives the blocks.
+ * @return SNP_OK, or why not.
+ */
 static snp_why_t plan_port(const rio_snap_t *s, uint8_t gpio, snp_note_t *o)
 {
     const unsigned slot = slot_of(s, gpio);
@@ -261,7 +311,13 @@ static snp_why_t plan_port(const rio_snap_t *s, uint8_t gpio, snp_note_t *o)
     return SNP_OK;
 }
 
-/** @brief The registers that put the pin on an OUTPUTS slot of its own. */
+/**
+ * @brief The registers that put the pin on an OUTPUTS slot of its own.
+ * @param s The pages.
+ * @param gpio The pin.
+ * @param o Receives the blocks.
+ * @return SNP_OK, or why not.
+ */
 static snp_why_t plan_slot(const rio_snap_t *s, uint8_t gpio, snp_note_t *o)
 {
     const unsigned has = slot_of(s, gpio);
@@ -312,7 +368,11 @@ static snp_why_t plan_slot(const rio_snap_t *s, uint8_t gpio, snp_note_t *o)
     return SNP_OK;
 }
 
-/** @brief Whether the pages a plan needs are read and current. */
+/**
+ * @brief Whether the pages a plan needs are read and current.
+ * @param in What it sees.
+ * @return true then.
+ */
 static bool pages_ok(const snp_in_t *in)
 {
     const rio_snap_t *s = in->snap;
@@ -321,8 +381,13 @@ static bool pages_ok(const snp_in_t *in)
            && in->v->fresh && in->v->win_fresh && in->v->pw_fresh;
 }
 
-/** @brief The port's source as the stream has it; SNP_SRC_NONE from an IOmcu
- *         without PASS, and while the node has lost its IOmcu. */
+/**
+ * @brief The port's source as the stream has it; SNP_SRC_NONE from an IOmcu
+ *        without PASS, and while the node has lost its IOmcu.
+ * @param v The node.
+ * @param k The port.
+ * @return RCNODE_SSRC_*, or SNP_SRC_NONE.
+ */
 static uint8_t source_of(const srv_view_t *v, unsigned k)
 {
     return (v->w.win.flags & RCNODE_SWF_PASS) != 0u
@@ -367,7 +432,12 @@ snp_why_t snp_plan(const snp_in_t *in, unsigned k, snp_for_t what,
 
 /* -------------------------------------------------------------- the steps */
 
-/** @brief To a step. */
+/**
+ * @brief To a step.
+ * @param p The state.
+ * @param st The step.
+ * @param now_ms The clock.
+ */
 static void go(snp_t *p, snp_st_t st, uint32_t now_ms)
 {
     p->st = (uint8_t)st;
@@ -375,13 +445,23 @@ static void go(snp_t *p, snp_st_t st, uint32_t now_ms)
     p->asked = false;
 }
 
-/** @brief Whether the step has stood @p ms. */
+/**
+ * @brief Whether the step has stood @p ms.
+ * @param p The state.
+ * @param in What it sees.
+ * @param ms How long.
+ * @return true then.
+ */
 static bool past(const snp_t *p, const snp_in_t *in, uint32_t ms)
 {
     return in->now_ms - p->st_ms >= ms;
 }
 
-/** @brief Whether the node's frame is current and reads SAFE and off. */
+/**
+ * @brief Whether the node's frame is current and reads SAFE and off.
+ * @param v The node.
+ * @return true then.
+ */
 static bool reads_off(const srv_view_t *v)
 {
     return v->fresh && v->f.arm == RCNODE_SRV_SAFE
@@ -389,7 +469,11 @@ static bool reads_off(const srv_view_t *v)
            && v->f.port_on == 0u;
 }
 
-/** @brief SAFE and every OFF, each once. */
+/**
+ * @brief SAFE and every OFF, each once.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void all_off(snp_t *p, const snp_in_t *in)
 {
     const uint16_t on = in->v->fresh ? in->v->f.port_on : 0u;
@@ -400,15 +484,26 @@ static void all_off(snp_t *p, const snp_in_t *in)
     p->io.ask(p->io.ctx, SRVN_REQ_RAIL, 0u, 0u, 0u);
 }
 
-/** @brief Whether a snapshot began after the last write, or the last proof
- *         of OFF. */
+/**
+ * @brief Whether a snapshot began after the last write, or the last proof of
+ *        OFF.
+ * @param p The state.
+ * @param in What it sees.
+ * @return true then.
+ */
 static bool read_after(const snp_t *p, const snp_in_t *in)
 {
     return pages_ok(in) && !p->posted
            && (int32_t)(in->snap->from_ms - p->after_ms) >= 0;
 }
 
-/** @brief Whether a block stands as @p v. */
+/**
+ * @brief Whether a block stands as @p v.
+ * @param s The pages.
+ * @param b The block.
+ * @param v The values.
+ * @return true then.
+ */
 static bool stands(const rio_snap_t *s, const rio_bind_blk_t *b,
                    const uint16_t *v)
 {
@@ -459,7 +554,11 @@ static void clean(snp_t *p, uint32_t now_ms)
     }
 }
 
-/** @brief The note is of no more use: out of the flash. */
+/**
+ * @brief The note is of no more use: out of the flash.
+ * @param p The state.
+ * @param now_ms The clock.
+ */
 static void forget(snp_t *p, uint32_t now_ms)
 {
     clean(p, now_ms);
@@ -472,7 +571,12 @@ static void forget(snp_t *p, uint32_t now_ms)
     p->tries = 0u;
 }
 
-/** @brief The way back is over. */
+/**
+ * @brief The way back is over.
+ * @param p The state.
+ * @param in What it sees.
+ * @param say What a person is told.
+ */
 static void back_done(snp_t *p, const snp_in_t *in, snp_say_t say)
 {
     if (say == SNP_SAY_NONE && p->say_off) {
@@ -487,7 +591,11 @@ static void back_done(snp_t *p, const snp_in_t *in, snp_say_t say)
     go(p, SNP_IDLE, in->now_ms);
 }
 
-/** @brief The way back stops here; the note waits for the next try. */
+/**
+ * @brief The way back stops here; the note waits for the next try.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void back_later(snp_t *p, const snp_in_t *in)
 {
     p->owed = p->kept;
@@ -497,8 +605,12 @@ static void back_later(snp_t *p, const snp_in_t *in)
     go(p, SNP_IDLE, in->now_ms);
 }
 
-/** @brief A try of the way back was refused: after SNP_TRIES it is left, and
- *         said. */
+/**
+ * @brief A try of the way back was refused: after SNP_TRIES it is left, and
+ *        said.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void back_refused(snp_t *p, const snp_in_t *in)
 {
     p->tries = (uint8_t)(p->tries + 1u);
@@ -510,8 +622,13 @@ static void back_refused(snp_t *p, const snp_in_t *in)
     }
 }
 
-/** @brief Whether the way back may go: the note's own node, linked,
- *         accepted, off, and nobody else at its tunnel. */
+/**
+ * @brief Whether the way back may go: the note's own node, linked, accepted,
+ *        off, and nobody else at its tunnel.
+ * @param p The state.
+ * @param in What it sees.
+ * @return true then.
+ */
 static bool may_back(const snp_t *p, const snp_in_t *in)
 {
     return in->addr != NULL && strcmp(in->addr, p->note.addr) == 0
@@ -522,7 +639,11 @@ static bool may_back(const snp_t *p, const snp_in_t *in)
 
 /* ---------------------------------------------------------- the way there */
 
-/** @brief The note into the flash.  @return whether it is there. */
+/**
+ * @brief The note into the flash.
+ * @param p The state.
+ * @return whether it is there.
+ */
 static bool keep(snp_t *p)
 {
     uint8_t b[SNP_NOTE_MAX];
@@ -533,14 +654,22 @@ static bool keep(snp_t *p)
     return p->kept;
 }
 
-/** @brief The binding stands: the voltage, or for TEST the end. */
+/**
+ * @brief The binding stands: the voltage, or for TEST the end.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void bound(snp_t *p, const snp_in_t *in)
 {
     go(p, p->what == (uint8_t)SNP_FOR_SLOT ? SNP_READY : SNP_VOLT,
        in->now_ms);
 }
 
-/** @brief OFF, SOURCE, WRITE and READ. */
+/**
+ * @brief OFF, SOURCE, WRITE and READ.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void step_bind(snp_t *p, const snp_in_t *in)
 {
     const srv_view_t *v = in->v;
@@ -600,7 +729,11 @@ static void step_bind(snp_t *p, const snp_in_t *in)
     }
 }
 
-/** @brief VOLT, RAIL and PORT. */
+/**
+ * @brief VOLT, RAIL and PORT.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void step_power(snp_t *p, const snp_in_t *in)
 {
     const srv_view_t *v = in->v;
@@ -639,7 +772,11 @@ static void step_power(snp_t *p, const snp_in_t *in)
 
 /* ----------------------------------------------------------- the way back */
 
-/** @brief END: off is read, never assumed. */
+/**
+ * @brief END: off is read, never assumed.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void step_end(snp_t *p, const snp_in_t *in)
 {
     if (!in->v->fresh) {
@@ -705,7 +842,11 @@ static bool holder_known(const snp_note_t *o, uint8_t gpio, unsigned is)
     return ok || o->n == 0u;
 }
 
-/** @brief B_READ: what stands against what was written. */
+/**
+ * @brief B_READ: what stands against what was written.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void step_compare(snp_t *p, const snp_in_t *in)
 {
     if (!read_after(p, in)) {
@@ -730,7 +871,11 @@ static void step_compare(snp_t *p, const snp_in_t *in)
     go(p, SNP_B_WRITE, in->now_ms);
 }
 
-/** @brief B_WRITE and B_CHECK. */
+/**
+ * @brief B_WRITE and B_CHECK.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void step_restore(snp_t *p, const snp_in_t *in)
 {
     if (p->st == (uint8_t)SNP_B_WRITE) {
@@ -758,9 +903,13 @@ static void step_restore(snp_t *p, const snp_in_t *in)
     }
 }
 
-/** @brief B_SOURCE: put back where the run's BENCH stands.  A port that was
- *         OFF goes OFF from anything: the node puts a free port on
- *         PASS-THROUGH by itself, and an OFF switches nothing on. */
+/**
+ * @brief B_SOURCE: put back where the run's BENCH stands. A port that was OFF
+ *        goes OFF from anything: the node puts a free port on PASS-THROUGH by
+ *        itself, and an OFF switches nothing on.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void step_source(snp_t *p, const snp_in_t *in)
 {
     const snp_note_t *o = &p->note;
@@ -797,9 +946,13 @@ static void step_source(snp_t *p, const snp_in_t *in)
     }
 }
 
-/** @brief B_VOLT: the end of the run itself puts the set point back where its
- *         own last step stands.  Later nobody knows whose value stands: a
- *         note that was owed lowers it or leaves it, never raises it. */
+/**
+ * @brief B_VOLT: the end of the run itself puts the set point back where its
+ *        own last step stands. Later nobody knows whose value stands: a note
+ *        that was owed lowers it or leaves it, never raises it.
+ * @param p The state.
+ * @param in What it sees.
+ */
 static void step_volt(snp_t *p, const snp_in_t *in)
 {
     const snp_note_t *o = &p->note;

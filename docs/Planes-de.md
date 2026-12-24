@@ -300,8 +300,8 @@ Ports aus sind und kein anderer Lauf und kein Programmer das Modul benutzt.
 - Das Ende des Laufs selbst stellt den Sollwert der Spannung vom letzten Schritt des
   Laufs aus zurück. Wird das nicht innerhalb von 3s übernommen oder geht der Port
   erst später zurück, nach einem STOP, einem Fehler, einer verlorenen Verbindung
-  oder einem Neustart, dann steigt der Sollwert nicht mehr: Er bleibt oder sinkt,
-  und ein Hinweis nennt beide Werte.
+  oder einem Neustart, dann erhöht das Panel den Sollwert nie: Er bleibt oder
+  sinkt, und ein Hinweis nennt beide Werte.
 - Ein Port, den jemand inzwischen geändert oder woanders gebunden hat, bleibt so,
   und ein Hinweis sagt es.
 - Ein Port, dessen QUELLE AUS war, endet bei AUS, auch wenn jemand seitdem
