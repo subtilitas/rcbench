@@ -365,6 +365,16 @@ const char *pl_file_text(plane_file_err_t e, unsigned line, char *buf,
     return buf;
 }
 
+const char *pl_fault_line(plane_file_err_t e, unsigned line, char *buf,
+                          size_t n)
+{
+    if (line == 0u) {
+        return fault_text(e);
+    }
+    (void)snprintf(buf, n, TR(PB_F_LINE), line, fault_text(e));
+    return buf;
+}
+
 const char *pl_rule_text(plane_err_t e)
 {
     switch (e) {

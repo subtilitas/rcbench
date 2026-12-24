@@ -27,7 +27,7 @@ Tables read, each with its source and use:
 - `LOG_MARK_*`, `LOG_TAB_SEARCH`, `LOG_TAB_STEPS`, `LOG_SWEEP_PERIOD`
   (ui_text.def): the XY graph's marker words, RUDDER AUTO's tabs and a
   SERVO run's sweep period;
-- `k_base` (shared/ui/ui_theme.c): the 4 colours a comparison gives its
+- `k_base` (shared/theme/ui_theme.c): the 4 colours a comparison gives its
   files, UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR, in both themes;
 
 and the ceilings of log_csv.h, log_numbers.h and log_name.h, and the gap
@@ -47,6 +47,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import textdb  # noqa: E402
 from c_tables import TableError, table_body  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -421,12 +422,9 @@ def kinds() -> list[str]:
     Raises:
         TableError: A preset has no LOG_KIND_ text.
     """
-    src = (ROOT / "shared" / "text" / "include" / "ui_text.def").read_text(
-        encoding="utf-8")
-    found = dict((m.group(1), (unescape(m.group(2)), unescape(m.group(3))))
-                 for m in re.finditer(r'UI_TEXT\(LOG_KIND_(\w+),\s*\d+,\s*'
-                                      r'"((?:[^"\\]|\\.)*)",\s*'
-                                      r'"((?:[^"\\]|\\.)*)"\)', src))
+    found = {ident.removeprefix("LOG_KIND_"): pair
+             for ident, pair in ui_texts().items()
+             if ident.startswith("LOG_KIND_")}
     out = ["/** A run's kind in words, [English, German] (ui_text.def). */",
            "export const KIND_TEXT: Readonly<Record<string, readonly "
            "[string, string]>> = {"]
@@ -441,17 +439,14 @@ def kinds() -> list[str]:
 
 
 def ui_texts() -> dict[str, tuple[str, str]]:
-    """Reads every text of ui_text.def.
+    """Reads every screen text of ui_text.def.
 
     Returns:
         Each text's id and its English and German string.
     """
-    src = (ROOT / "shared" / "text" / "include" / "ui_text.def").read_text(
-        encoding="utf-8")
-    return dict((m.group(1), (unescape(m.group(2)), unescape(m.group(3))))
-                for m in re.finditer(r'UI_TEXT\((\w+),\s*\d+,\s*'
-                                     r'"((?:[^"\\]|\\.)*)",\s*'
-                                     r'"((?:[^"\\]|\\.)*)"\)', src))
+    return {t.key: (t.en, t.german)
+            for t in textdb.read_table(ROOT / textdb.TABLE_PATH)
+            if t.macro == "UI_TEXT"}
 
 
 # The graph's texts the viewer shows: its key, the ui_text.def id.
@@ -504,7 +499,8 @@ def file_colors() -> list[str]:
     Raises:
         TableError: A theme or a colour is missing from ui_theme.c.
     """
-    src = (ROOT / "shared" / "ui" / "ui_theme.c").read_text(encoding="utf-8")
+    source = ROOT / "shared" / "theme" / "ui_theme.c"
+    src = source.read_text(encoding="utf-8")
     out = ["", "/** A comparison's file colours, files 1 to 4, per theme "
            "(ui_theme.c). */",
            "export const FILE_COLORS: Readonly<Record<'dark' | 'light', "

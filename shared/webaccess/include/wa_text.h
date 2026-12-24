@@ -24,11 +24,15 @@
 extern "C" {
 #endif
 
-/** Bytes of a path relative to the card, terminator not counted. */
+/** @brief Bytes of a path relative to the card, terminator not counted. */
 #define WA_PATH_MAX       384u
-/** UTF-16 units of one name: the FAT (file allocation table) long name. */
+/**
+ * @brief UTF-16 units of one name: the FAT (file allocation table) long name.
+ */
 #define WA_NAME_UNITS     255u
-/** Bytes of one name in UTF-8: 255 units of 3 bytes, and a terminator. */
+/**
+ * @brief Bytes of one name in UTF-8: 255 units of 3 bytes, and a terminator.
+ */
 #define WA_NAME_BYTES     (WA_NAME_UNITS * 3u + 1u)
 
 /** @brief Why wa_path_decode() refused a path. */
@@ -75,13 +79,15 @@ long wa_utf8_units(const char *s, size_t n);
 
 /* ----------------------------------------------------------- output */
 
-/** Where output goes: false when it could not be sent. */
+/** @brief Where output goes: false when it could not be sent. */
 typedef bool (*wa_sink_fn)(void *ctx, const void *data, size_t n);
 
 /** @brief Bytes gathered before they go to the sink. */
 #define WA_OUT_BUF 1024u
 
-/** Output gathered into pieces of WA_OUT_BUF before it goes to the sink. */
+/**
+ * @brief Output gathered into pieces of WA_OUT_BUF before it goes to the sink.
+ */
 typedef struct {
     wa_sink_fn sink;     /**< where a gathered piece goes */
     void      *ctx;      /**< passed to the sink */

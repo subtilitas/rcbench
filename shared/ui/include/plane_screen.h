@@ -15,7 +15,12 @@
  * | PLANE | the drawing with a dot and a label per servo; right, the chosen one: its id by SCAN, SELECT or TYPE, its port, its group's angles |
  * | ANGLES | a row per group: up, down, tolerance, reserve, length |
  *
- * Nothing on this screen drives an output, and nothing on it starts a run.
+ * | RUNS | a batch: RUDDER AUTO, LIMIT RUN or TEST, what cannot run and why, a new batch or the plane's |
+ * | BATCH | the batch step by step (plane_batch.h): the drawing with the results; right, what to do now |
+ *
+ * BATCH alone drives outputs, through servo_run.h: CENTER and GO are 2s
+ * holds, STOP and STOP RUN act on the press, and every way off the page ends
+ * what runs, the bench SAFE.
  *
  * A change is in the panel's memory until SAVE writes the plane
  * (plane_ctl.h); a new plane is written by CREATE.  The home tag on PLANE
@@ -51,6 +56,8 @@ typedef enum {
     PLANE_PAGE_SETUP,    /**< name, counts, target         */
     PLANE_PAGE_PLANE,    /**< the drawing and its servos   */
     PLANE_PAGE_ANGLES,   /**< the angles per group         */
+    PLANE_PAGE_RUNS,     /**< a batch: which run           */
+    PLANE_PAGE_BATCH,    /**< a batch, servo by servo      */
 } plane_page_t;
 
 /** @brief What covers the page. */
@@ -63,6 +70,7 @@ typedef enum {
     PLANE_POP_CHANGED,   /**< the question on a file changed on the card */
     PLANE_POP_LOSE,      /**< the question on what a save leaves out     */
     PLANE_POP_UNPLUG,    /**< the question on the ports of another target */
+    PLANE_POP_UNSAVED,   /**< BATCH is left with a result not on the card */
     PLANE_POP_KEYS,      /**< the keyboard                               */
     PLANE_POP_PAD,       /**< the keypad                                 */
 } plane_pop_t;
@@ -101,6 +109,29 @@ typedef enum {
     PLANE_C_DISCARD,    /**< a question: DISCARD, or READ AGAIN           */
     PLANE_C_KEEP,       /**< a question: SAVE, OVERWRITE behind a hold, SAVE
                              WITHOUT THEM, or CLEAR THE PORTS             */
+    PLANE_C_BATCH,      /**< PLANE: BATCH                                 */
+    PLANE_C_RUN,        /**< RUNS: a kind of run, by plane_run_t          */
+    PLANE_C_WRITES,     /**< RUNS: LIMIT RUN's mode, 0 SEARCH, 1 SEARCH+PROG */
+    PLANE_C_START,      /**< RUNS: a new batch                            */
+    PLANE_C_CONTINUE,   /**< RUNS: the plane's batch goes on              */
+    PLANE_C_HOLD,       /**< BATCH: the 2s hold, STOP RUN while it runs   */
+    PLANE_C_AGAIN,      /**< the END: a position's REPEAT, by its key    */
+    PLANE_C_REPEAT,     /**< BATCH: this servo again                      */
+    PLANE_C_SKIP,       /**< BATCH: skip this position                    */
+    PLANE_C_GO_ON,      /**< BATCH: the next step: NEXT, GO ON, PLUGGED IN */
+    PLANE_C_PLUG,       /**< BATCH: a port to plug into, from 1           */
+    PLANE_C_WAY,        /**< BATCH: which way it moved, 0 up, 1 down      */
+    PLANE_C_MAKER,      /**< BATCH: the servo's maker, by plane_maker_t   */
+    PLANE_C_TAKE,       /**< BATCH: another servo: go on with it          */
+    PLANE_C_END_RUN,    /**< BATCH: another servo: end the run            */
+    PLANE_C_PULSES,     /**< RUNS: the batch's pulses, a plane_pulses_t   */
+    PLANE_C_FORGET,     /**< BATCH: ask again which way it moves          */
+    PLANE_C_SAVE_AGAIN, /**< BATCH: the result to the card once more      */
+    PLANE_C_CHECK,      /**< BATCH: a READY row, from 0                   */
+    PLANE_C_ONLY,       /**< BATCH: run one servo alone, or all again     */
+    PLANE_C_ACCEPT,     /**< BATCH: the node's own card once more         */
+    PLANE_C_USE_NODE,   /**< RUNS: the plane goes to the bound node       */
+    PLANE_C_LEAVE_PORT, /**< BATCH: a node's port stays as a run set it   */
 } plane_ctl_id_t;
 
 /** @brief The cells of a group's row. */

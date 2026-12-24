@@ -139,7 +139,7 @@ A software restart preserves the clock. FAT stores timestamps in local time at t
 After the set minutes without a touch, the backlight's PWM (pulse-width modulation) duty drops from 100% to 20%. 0, the default, never dims. How much light 20% duty gives is not measured.
 
 - The screen dims only while the bench is idle, by the same rules as the screenshot's popup: SAFE, nothing on, no session, run, test, update or FAULT. ARMED, an output that comes on or a FAULT sets 100% at once. A line written to the card's fault log, every 60s while the IOmcu is linked, does not count.
-- FAULT 01 alone does not keep the screen lit. The IOmcu reports it after a restart of the panel until the next ARM. Any other FAULT bit does, and the FAULT chip shows every bit.
+- FAULT 01 alone does not keep the screen lit. The IOmcu reports it after a restart of the panel until the next ARM, a supply's ON held 2s or STOP's reset. Any other FAULT bit does, and the FAULT chip shows every bit.
 - A touch sets 100% and starts the minutes again.
 - The first press on a dim screen only wakes it: it opens, steps or switches nothing. Press again to act. While the bench is not idle, every press acts.
 - A press on STOP always stops the bench, dim or not, and wakes the screen.
@@ -222,6 +222,11 @@ IOMCU switches the IOmcu between its normal image and its logic analyser image, 
 
 - **HOLD 2s: INSTALL LOGIC ANALYSER** installs the logic analyser image for the board the IOmcu reports, through the IOmcu update. The alert `IOmcu runs the logic analyser image.` follows the restart. It is refused with an alert while no IOmcu answers, while the bench is ARMED, while the radio is on or the panel installs, and when the panel carries no logic analyser image for the board.
 - While the logic analyser image runs, the band's mode chip reads `LA`. MOTOR & ESC, SERVO, OUTPUTS, SUPPLY and the instruments stay shut; a tap on one shows a notice. A screen of them that is open when the image comes up goes to IOMCU.
+- For an IOmcu on the generic image, **RBMOD CARRIER** shows the answer to `IS THE MODULE ON THE RBMOD CARRIER?`. **ASK AGAIN** opens the question.
+
+![The question about the rbmod carrier](view:board-ask)
+
+The question opens by itself on the menu at the first link to such an IOmcu, while the bench is SAFE and idle. **YES** opens [Updates](updates.md), where the 2s hold of step 2 installs the carrier's image. **YES** and **NO** are stored. **ASK AGAIN** takes a YES back at once; a NO stays until another answer. **X** closes the question until the next start.
 
 ![IOMCU on the logic analyser image, a capture saved](view:iomcu-la)
 

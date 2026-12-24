@@ -258,10 +258,10 @@ const ui_setlist_custom_t wireless_srv_not_same_row = {
 static const char *panel_word(uint8_t panel)
 {
     switch (panel) {
-    case RCNODE_SRV_LINKED:  return "LINKED";
-    case RCNODE_SRV_LOST:    return "PANEL LOST";
+    case RCNODE_SRV_LINKED:  return TR(SNODE_P_LINKED);
+    case RCNODE_SRV_LOST:    return TR(SNODE_P_LOST);
     case RCNODE_SRV_STOPPED: return "STOP";
-    default:                 return "STANDALONE";
+    default:                 return TR(SNODE_P_ALONE);
     }
 }
 
@@ -273,8 +273,8 @@ static const char *panel_word(uint8_t panel)
 static const char *arm_word(uint8_t arm)
 {
     switch (arm) {
-    case RCNODE_SRV_ARM_WAIT:  return "ARM WAIT";
-    case RCNODE_SRV_ARM_WRITE: return "ARM WRITE";
+    case RCNODE_SRV_ARM_WAIT:  return TR(SNODE_A_WAIT);
+    case RCNODE_SRV_ARM_WRITE: return TR(SNODE_A_WRITE);
     case RCNODE_SRV_ARMED:     return "ARMED";
     default:                   return "SAFE";
     }
@@ -456,12 +456,16 @@ const ui_setlist_custom_t wireless_srv_faults_row = {
 
 /* ------------------------------------------------------ ARM and SAFE */
 
-/** @brief ARM NODE takes no hold without a current frame or while the
- *         panel stands stopped.  @return Why, NULL while it takes one. */
+/** @brief ARM NODE takes no hold without a current frame, while an OFF of
+ *         the node is late or while the panel stands stopped.
+ *  @return Why, NULL while it takes one. */
 static const char *arm_locked(void)
 {
     if (!s_srv.fresh) {
         return TR(SNODE_LOCK_NO_STATE);
+    }
+    if (s_srv.off_late != 0u) {
+        return TR(SNODE_LOCK_OFF_LATE);
     }
     if (s_srv.stopped) {
         return TR(SNODE_LOCK_STOPPED);
@@ -655,7 +659,8 @@ static bool same(const srv_view_t *a, const srv_view_t *b)
     return rnode_view_same(&a->rv, &b->rv, false)
         && a->info_role == b->info_role && a->info_proto == b->info_proto
         && a->info_board == b->info_board && a->fresh == b->fresh
-        && a->stopped == b->stopped && a->arm_refused == b->arm_refused
+        && a->off_late == b->off_late && a->stopped == b->stopped
+        && a->arm_refused == b->arm_refused
         && a->f.panel == b->f.panel && a->f.arm == b->f.arm
         && a->f.flags == b->f.flags && a->f.board == b->f.board
         && a->f.minor == b->f.minor && a->f.faults == b->f.faults
@@ -716,6 +721,7 @@ void wireless_pane_set_srv(const srv_view_t *v)
     if (arm_no) {
         ui_router_set_alert(next.arm_why == SRV_ARM_STOPPED ? TR(SNODE_ARM_STOPPED)
                             : next.arm_why == SRV_ARM_UNBONDED ? TR(SNODE_ARM_UNBONDED)
+                            : next.arm_why == SRV_ARM_OFF_LATE ? TR(SNODE_ARM_OFF_LATE)
                                                                 : TR(SNODE_ARM_NO_NODE));
     } else if (v != NULL && next.bond != bond_was) {
         bond_alert(bond_was, next.bond);

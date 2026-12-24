@@ -511,10 +511,10 @@ def sources(iomcu=IOMCU):
         iomcu: The IOmcu project's directory.
 
     Returns:
-        Its src/*.c and every *.c under the shared/ and protocols/
+        Every *.c under its src/ and under the shared/ and protocols/
         directories its CMakeLists.txt adds, sorted.
     """
-    files = set((iomcu / "src").glob("*.c"))
+    files = set((iomcu / "src").rglob("*.c"))
     cmake = (iomcu / "CMakeLists.txt").read_text()
     for rel in re.findall(r'add_subdirectory\("\$\{CMAKE_CURRENT_LIST_DIR\}'
                           r'/\.\./\.\./((?:shared|protocols)/\w+)"', cmake):

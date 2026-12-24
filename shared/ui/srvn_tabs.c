@@ -149,7 +149,7 @@ static void heads(gfx_canvas_t *c, bool pass)
     cell(c, C_IBAR_X, C_IBAR_W + C_I_W, y, SN_HEAD_H, TR(SVN_H_CURRENT), f, d,
          GFX_ALIGN_RIGHT);
     cell(c, C_PEAK_X, C_PEAK_W, y, SN_HEAD_H, TR(SVN_H_PEAK), f, d, GFX_ALIGN_RIGHT);
-    cell(c, C_V_X, C_V_W, y, SN_HEAD_H, "VOLT", f, d, GFX_ALIGN_RIGHT);
+    cell(c, C_V_X, C_V_W, y, SN_HEAD_H, TR(SVN_H_VOLT), f, d, GFX_ALIGN_RIGHT);
 }
 
 /**
@@ -473,7 +473,7 @@ static void port_tile(gfx_canvas_t *c, unsigned k)
     const uint8_t s = srvn_src(v, k);
     cell(c, r.x + 60, r.w - 68, r.y + 4, 26,
          s == RCNODE_SSRC_PASS ? "PASS" : s == RCNODE_SSRC_BENCH ? "BENCH"
-         : s == RCNODE_SSRC_OFF ? "OFF" : k_none,
+         : s == RCNODE_SSRC_OFF ? TR(OFF) : k_none,
          UI_FONT_LABEL, s == RCNODE_SSRC_PASS ? UI_ACCENT : s == RCNODE_SSRC_BENCH
                                                 ? UI_WARN : UI_TEXT_DIM,
          GFX_ALIGN_RIGHT);

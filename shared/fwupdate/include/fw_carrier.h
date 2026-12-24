@@ -21,6 +21,10 @@
  * is the default wiring of a bench built by hand, and a PD mini on GPIO 7/6
  * is a pin choice open to any bench.
  *
+ * The operator's YES to IS THE MODULE ON THE RBMOD CARRIER? (board_ask.h)
+ * stands for both signals: a bench on the default settings names neither
+ * part, so neither answers.
+ *
  * Pure C, no ESP-IDF: the panel gathers the facts (panel_cu_images.c), the
  * host suite runs the rule at each boundary (test_cu_carrier).
  *
@@ -39,6 +43,8 @@ extern "C" {
 
 /** @brief The board the generic image reports: OUTBIND_BOARD_PICO_HEADER. */
 #define FW_CARRIER_GENERIC_BOARD 1u
+/** @brief The board the carrier's image reports: OUTBIND_BOARD_RBMOD. */
+#define FW_CARRIER_RBMOD_BOARD   2u
 /** @brief The carrier's sensor bus SDA, GPIO. */
 #define FW_CARRIER_SDA      16
 /** @brief The carrier's sensor bus SCL, GPIO. */
@@ -63,6 +69,7 @@ extern "C" {
 typedef struct {
     uint16_t board;        /**< IDENTITY register 5 (LINK_ID_HARDWARE)     */
     bool     la_image;     /**< it runs the logic analyser image           */
+    bool     said;         /**< YES is stored                             */
     bool     sense_known;  /**< a SENSE read holds the pins below          */
     int      sda;          /**< the SENSE page's SDA pin, -1 none          */
     int      scl;          /**< the SENSE page's SCL pin, -1 none          */
@@ -86,7 +93,8 @@ unsigned fw_carrier_signals(const fw_carrier_facts_t *f);
 
 /**
  * @brief Whether the rbmod image is to be offered: a board-1 IOmcu on its
- *        normal image (not the logic analyser image) with both signals.
+ *        normal image (not the logic analyser image) with both signals or
+ *        the operator's YES.
  *
  * @param f The facts; NULL is no.
  * @return true for the generic image on the rbmod carrier.

@@ -141,14 +141,14 @@ Berichte lassen sich auch über [WLAN](wifi.md) herunterladen.
 | Art | Name | Gezeichnete Spalten |
 |---|---|---|
 | LIMIT RUN | `LIMITnnn.CSV` | `pulse`, `current`, `angle` |
-| RUDDER AUTO | `RUDDRnnn.CSV` | `pulse`, `current`, `measured` |
+| RUDER AUTO | `RUDDRnnn.CSV` | `pulse`, `current`, `measured` |
 | AUTOMATIC TEST | `ATESTnnn.CSV` | `command`, `current`, `voltage`, `angle` |
 | SUPPLY-Lauf | `SUPPLnnn.CSV` | `set`, `voltage`, `limit`, `current` |
 | MOTOR-Lauf | `MOTORnnn.CSV`, `ESCnnn.CSV` | `throttle`, `rpm`, `current`, `voltage` |
 | SERVO-Lauf | `SERVOnnn.CSV`, `BENCHnnn.CSV` | `pulse`, `angle`, `current`, `voltage` |
 | Log von SERVO NODE | `RSRVnnn.CSV` | `s1 current`, `s2 current`, `s3 current`, `s4 current` |
 
-Fehlt einem AUTOMATIC TEST, einem SUPPLY-, MOTOR- oder SERVO-Lauf eine Spalte, nimmt er die erste Zahlenspalte, deren Name auf diesen Namen endet: ein Lauf mit leeren Zellen in `current` und `voltage` zeichnet `ch1 current` und `ch1 voltage` von INA3221-Kanal 1. Jede andere Spalte, die der Datei fehlt, entfällt. Eine LIMIT-RUN- oder RUDDER-AUTO-Datei öffnet in [der Grafik](#die-grafik-eines-limit-run-oder-rudder-auto) über ihrem Puls, die anderen Arten in [der Grafik über ihrer Zeit](#ein-lauf-über-seiner-zeit). Jede andere CSV und ein Laufname über Spalten keiner Art öffnen die Importansicht.
+Fehlt einem AUTOMATIC TEST, einem SUPPLY-, MOTOR- oder SERVO-Lauf eine Spalte, nimmt er die erste Zahlenspalte, deren Name auf diesen Namen endet: ein Lauf mit leeren Zellen in `current` und `voltage` zeichnet `ch1 current` und `ch1 voltage` von INA3221-Kanal 1. Jede andere Spalte, die der Datei fehlt, entfällt. Eine LIMIT-RUN- oder RUDDER-AUTO-Datei öffnet in [der Grafik](#die-grafik-eines-limit-run-oder-ruder-auto) über ihrem Puls, die anderen Arten in [der Grafik über ihrer Zeit](#ein-lauf-über-seiner-zeit). Jede andere CSV und ein Laufname über Spalten keiner Art öffnen die Importansicht.
 
 ## Die Importansicht
 
@@ -230,11 +230,11 @@ MEHR > X-ACHSE: PULS zeichnet `current`, `angle` und `voltage` eines SERVO-Laufs
 
 ![MEHR auf einem SERVO-Lauf](view:logs-servo-more)
 
-## Die Grafik eines LIMIT RUN oder RUDDER AUTO
+## Die Grafik eines LIMIT RUN oder RUDER AUTO
 
 ![Ein LIMIT RUN: current und angle über dem Puls](view:logs-limit-graph)
 
-Die Datei eines LIMIT RUN und eines RUDDER AUTO öffnet in der Grafik: jede Zeile über ihrem Puls, eine Linie je Suche und Seite. Die Kopfzeile nennt Datei, Zeilen und Art, `LIMIT006.CSV   116 ZEILEN   LIMIT RUN`. Die Grafik zeigt die ganze Datei mit bis zu 2.048 Zeilen; eine längere öffnet in der Kurvenansicht nach Zeilennummer.
+Die Datei eines LIMIT RUN und eines RUDER AUTO öffnet in der Grafik: jede Zeile über ihrem Puls, eine Linie je Suche und Seite. Die Kopfzeile nennt Datei, Zeilen und Art, `LIMIT006.CSV   116 ZEILEN   LIMIT RUN`. Die Grafik zeigt die ganze Datei mit bis zu 2.048 Zeilen; eine längere öffnet in der Kurvenansicht nach Zeilennummer.
 
 | Buchstabe | Markierung | Wo |
 |---|---|---|
@@ -253,11 +253,11 @@ Die Datei eines LIMIT RUN und eines RUDDER AUTO öffnet in der Grafik: jede Zeil
 
 ![Zwei Cursor auf einem LIMIT RUN](view:logs-limit-cursors)
 
-![Die Suche eines RUDDER AUTO](view:logs-ruddr-search)
+![Die Suche eines RUDER AUTO](view:logs-ruddr-search)
 
-Die Datei eines RUDDER AUTO hat zwei Bilder auf den Reitern SUCHE und SCHRITTE. SUCHE zeichnet Strom und Winkel über den Pulsen der Suche, eine Linie je Seite, mit M, E am Endpunkt jeder Seite und L an der äußersten Position jeder Seite.
+Die Datei eines RUDER AUTO hat zwei Bilder auf den Reitern SUCHE und SCHRITTE. SUCHE zeichnet Strom und Winkel über den Pulsen der Suche, eine Linie je Seite, mit M, E am Endpunkt jeder Seite und L an der äußersten Position jeder Seite.
 
-![Die Schritte eines RUDDER AUTO](view:logs-ruddr-steps)
+![Die Schritte eines RUDER AUTO](view:logs-ruddr-steps)
 
 SCHRITTE zeichnet jede Messung und ihr Ziel über dem Schritt, eine Linie je Seite, und die 3 Prüfmessungen als Punkte. Eine Messung außerhalb der Toleranz erscheint in der Warnfarbe; ein Strich am Fuß der Grafik markiert jede Messung nach einem Schreiben.
 
@@ -286,7 +286,7 @@ MEHR > VERGLEICH auf der Grafik eines Laufs legt bis zu 3 weitere Läufe derselb
 - Jeder Chip ist eine Datei: Nummer, Linie, Servo und Notiz, und ihr Wert am Cursor. Ein `!` kennzeichnet eine Datei mit abweichenden Bedingungen. Tippe auf einen Chip, um seine Datei auszuschalten, erneut, um sie einzuschalten.
 - Der Balken unter der Grafik markiert den Bereich, den jede Datei abdeckt. Zeitläufe stehen an ihrer ersten Zeile übereinander.
 - Ein Finger und `<`, `>` bewegen den Cursor über die Zeilen von Datei 1; jede andere Datei zeigt ihren Wert an ihrem nächsten x. Zwei Finger zoomen keinen Vergleich.
-- Ein RUDDER AUTO vergleicht bis zu 3 Dateien: seine Register SUCHE und SCHRITTE halten den Platz des vierten Chips.
+- Ein RUDER AUTO vergleicht bis zu 3 Dateien: seine Register SUCHE und SCHRITTE halten den Platz des vierten Chips.
 - Eine andere Datei zu öffnen beendet den Vergleich.
 
 ## Die Tabelle der Kennzahlen

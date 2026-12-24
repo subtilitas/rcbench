@@ -780,7 +780,7 @@ TEST_CASE(the_dial_has_every_control_with_a_label)
     static const plane_pop_t k_pop[] = {
         PLANE_POP_NONE, PLANE_POP_PORTS, PLANE_POP_SERVOS, PLANE_POP_TARGET,
         PLANE_POP_LEAVE, PLANE_POP_CHANGED, PLANE_POP_LOSE,
-        PLANE_POP_UNPLUG,
+        PLANE_POP_UNPLUG, PLANE_POP_UNSAVED,
     };
     with_glider();
     tap(PLANE_C_ROW, 0);

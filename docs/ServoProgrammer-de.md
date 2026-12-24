@@ -294,7 +294,9 @@ wieder KST.
 | `Das Netzteil unterstützt diese Spannung oder Strombegrenzung nicht.` | die Spannung liegt über 8,4V, die Stromgrenze außerhalb 50 bis 3000mA, oder die Spannung, mit der die Session läuft, liegt weniger als 0,7V unter der Eingangsspannung des PD mini; die Versorgung wird nicht geändert |
 | `Versorgung unter 4.8V. Programmieren benötigt mindestens 4.8V.` | die Programmierspannung oder die Spannung eines Ausgangs, der ein ist, liegt unter 4,8V; die Versorgung wird nicht geändert. Bei einem Ausgang, der ein ist und unter 4,8V gesetzt ist, sendet das Panel nichts an den IOmcu |
 | `Die Versorgung hat nicht innerhalb von 3000ms geschaltet. Prüfe die Versorgung.` | der PD mini las nicht wie angefragt; der Port ist wieder in PWM, und ein Ausgang, den dieses **VERBINDEN** eingeschaltet hat, ist wieder aus |
-| `Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Halte ARM, dann tippe auf DISARM, um ihn aufzuheben.` | der IOmcu vertraut dem Heartbeat nicht (das Band zeigt FEHLER 10), oder der Link war 200ms still und der Failsafe hat ausgelöst (FEHLER 01). Ein Schreiben von CLEAR hebt FEHLER 01 auf, und das Panel schreibt es an drei Stellen: beim Schalten auf ARMED, beim Zurücksetzen von STOP und bei FAILSAFE LÖSEN auf SERVO ([Arm-Latch](Safety-de.md#arm-latch)). FEHLER 10 endet, sobald die Heartbeat-Leitung wieder Flanken zeigt. Ein Neustart des IOmcu kann FEHLER 01 ausgelöst lassen |
+| `Vom IOmcu abgelehnt: Sein Failsafe ist ausgelöst. Drücke STOP, dann halte STOP 2s, um ihn aufzuheben.` | der Link war 200ms still, und der Failsafe hat ausgelöst (FEHLER 01). Ein Schreiben von CLEAR hebt ihn auf, und das Panel schreibt es an vier Stellen ([Arm-Latch](Safety-de.md#arm-latch)); auf diesem Bildschirm ist es das Lösen von STOP. Ein Neustart des IOmcu kann FEHLER 01 ausgelöst lassen |
+| `Vom IOmcu des Servomoduls abgelehnt: Failsafe ausgelöst. Halte ARM auf LIVE, dann tippe auf DISARM.` | der Port gehört zum Servomodul, und der Failsafe des IOmcu im Modul ist ausgelöst, oder er vertraut seinem Heartbeat nicht. Das Modul schreibt CLEAR nur bei einem ARM; das Lösen von STOP löscht den Failsafe des eigenen IOmcu des Prüfstands. Der Chip FEHLER im Band zeigt den IOmcu des Prüfstands, nicht den des Moduls |
+| `Vom IOmcu abgelehnt: kein Heartbeat (FEHLER 10). Prüfe den STOP-Taster und die Heartbeat-Leitung.` | der IOmcu vertraut dem Heartbeat nicht (das Band zeigt FEHLER 10). Der Fehler endet, sobald die Heartbeat-Leitung wieder Flanken zeigt, nicht durch STOP |
 
 ![Ein Port ohne Pin](img/de/servo-kst-nopin.png)
 
@@ -895,7 +897,7 @@ auf seinem Reiter markiert, und [VERLASSEN](#verlassen) listet sie.
 Die Schreibvoraussetzungen werden nach dem Speichern der Servodatei und
 noch einmal nach dem Speichern des Vermerks geprüft, bevor ein Frame zum
 Servo gesendet wird: Der richtige Port muss im Programmiermodus sein, ohne
-laufenden Vorgang; STOP darf nicht aktiv sein, der Prüfstand nicht ARMED,
+laufenden Vorgang; STOP darf nicht gesetzt sein, der Prüfstand nicht ARMED,
 und die Schreibfreigabe muss offen sein. Ein Aufruf des SERVO-Bildschirms,
 während die Karte schreibt, schließt die Freigabe. Eine Ablehnung beendet das Schreiben, ohne
 etwas zu senden, löscht seinen Vermerk, auch auf der Karte, und lässt die
@@ -1501,9 +1503,9 @@ Einstieg und ein begonnenes Lesen zu Ende, und der Port geht danach zurück in
 Servo-PWM: Nach einem abgebrochenen Lesen nimmt der IOmcu kein VERLASSEN an.
 Ein **VERBINDEN** vor seinem Einstieg wird abgebrochen, und sein Zyklus
 schaltet nichts mehr ein. Ein Servo, das kein Lesen beantwortet, verliert
-seine Versorgung, und sie bleibt aus. Bei verriegeltem STOP behält der Port
+seine Versorgung, und sie bleibt aus. Bei gesetztem STOP behält der Port
 seine Sitzung; er wird freigegeben, wenn STOP innerhalb von 10s nach dem
-Verlassen zurückgesetzt wird. Wird SERVO vor dem Ende des Lesens wieder
+Verlassen gelöst wird. Wird SERVO vor dem Ende des Lesens wieder
 angezeigt, bleibt die Sitzung.
 
 Wird SERVO mit einer offenen Sitzung verlassen, wird kein VERLASSEN
@@ -1645,8 +1647,8 @@ Bei 0ms ist es die Meldung eines IOmcu mit 4.30.
 
 | Ereignis | Wirkung |
 | --- | --- |
-| **STOP**, ein eingerasteter Stopp des Prüfstands | der laufende Vorgang endet nach dem Frame auf der Leitung, höchstens 12ms; die Schreibfreigabe schließt; `STOP: Der Vorgang wurde abgebrochen.`; der Port verlangt **ALLES AUSLESEN** vor allem anderen. Die schaltbare Servoversorgung (PD mini oder Carrier-5V) wird ausgeschaltet; 1000ms nach der Meldung, dass sie aus ist, kehrt der Port zu PWM zurück |
-| **ABBRECHEN** | dasselbe, ohne den eingerasteten Stopp |
+| **STOP**, ein gesetzter Stopp des Prüfstands | der laufende Vorgang endet nach dem Frame auf der Leitung, höchstens 12ms; die Schreibfreigabe schließt; `STOP: Der Vorgang wurde abgebrochen.`; der Port verlangt **ALLES AUSLESEN** vor allem anderen. Die schaltbare Servoversorgung (PD mini oder Carrier-5V) wird ausgeschaltet; 1000ms nach der Meldung, dass sie aus ist, kehrt der Port zu PWM zurück |
+| **ABBRECHEN** | dasselbe, ohne den gesetzten Stopp |
 | Der Link fällt weg | die Schreibfreigabe schließt, offene Seiten schließen; ein laufendes Schreiben ist [unterbrochen](#ein-unterbrochenes-schreiben) |
 | Ein Fehler des Prüfstands ([Sicherheit, Fehler](Safety-de.md#fehler)) oder ein Vorgang, der in einer Störung des Servos oder der Leitung endet: kein Servo, ein fehlgeschlagenes Auslesen, geänderte Servowerte, ein Schreibvorgang, der fehlgeschlagen, zurückgesetzt oder unvollständig geblieben ist, eine Prüfung mit Abweichung, ein Fehler des Treibers | ein laufender Schreibvorgang endet zuerst einschließlich seiner Kontrolllesungen: der IOmcu hält die Versorgung bis dahin und 150ms danach an, höchstens 10.000ms; das anschließende vollständige Auslesen wird abgebrochen. Danach wird die schaltbare Servoversorgung ausgeschaltet; der Port erkennt dies und hält sie 1000ms ausgeschaltet und ist wieder in PWM: `Der Port hat die Sitzung beendet: Versorgung aus oder Neustart.` Ein IOmcu älter als Link 4.31 lässt die Versorgung an ([Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)) |
 | Der IOmcu startet neu | seine Sitzung und sein Backup sind weg; `IOmcu neu gestartet. VERBINDEN, dann ALLES AUSLESEN.` und `Schalte zuerst die Servoversorgung aus und wieder ein.`: der Port ist in PWM, und das Servo wurde nicht aus dem Programmiermodus geführt |

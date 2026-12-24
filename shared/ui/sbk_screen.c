@@ -276,12 +276,17 @@ static const ui_screen_t k_screen = {
 
 const ui_screen_t *sbk_screen(void) { return &k_screen; }
 
-void sbk_screen_open(bool offer)
+bool sbk_screen_open(bool offer)
 {
     v.offer = offer;
     if (ui_router_current() == SCREEN_SET_LOAD) {
         enter();                    /* the router enters no screen twice */
-    } else {
-        ui_router_goto(SCREEN_SET_LOAD);
+        return true;
     }
+    if (!offer) {
+        ui_router_goto(SCREEN_SET_LOAD);
+        return true;
+    }
+    v.offer = ui_router_goto_self(SCREEN_SET_LOAD, UI_SELF_OFFER);
+    return v.offer;
 }

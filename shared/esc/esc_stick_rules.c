@@ -127,41 +127,41 @@ static const esc_manual_t *menu_start(const esc_profile_t *p)
 }
 
 /**
- * @brief Set the refusal reason and return no menu kind.
+ * @brief Set the refusal and return no menu kind.
  *
- * @param why   Receives @p text when not NULL.
- * @param text  The static reason string.
+ * @param why  Receives @p r when not NULL.
+ * @param r    The refusal.
  * @return ESC_STICK_KIND_NONE.
  */
-static esc_stick_kind_t refuse(const char **why, const char *text)
+static esc_stick_kind_t refuse(esc_stick_why_t *why, esc_stick_why_t r)
 {
     if (why != NULL) {
-        *why = text;
+        *why = r;
     }
     return ESC_STICK_KIND_NONE;
 }
 
-esc_stick_kind_t esc_stick_kind(const esc_profile_t *p, const char **why)
+esc_stick_kind_t esc_stick_kind(const esc_profile_t *p, esc_stick_why_t *why)
 {
     if (why != NULL) {
-        *why = "";
+        *why = ESC_STICK_WHY_NONE;
     }
     if (p == NULL) {
-        return refuse(why, "no profile");
+        return refuse(why, ESC_STICK_WHY_NO_PROFILE);
     }
     if (p->automatable == ESC_AUTO_ASSISTED
         && (p->manual_count == 0u || p->manual == NULL)) {
-        return refuse(why, "needs a person at the ESC");
+        return refuse(why, ESC_STICK_WHY_PERSON);
     }
     if (p->automatable != ESC_AUTO_FULL
         && p->automatable != ESC_AUTO_ASSISTED) {
-        return refuse(why, "no usable procedure");
+        return refuse(why, ESC_STICK_WHY_NO_PROCEDURE);
     }
     if (p->entry_after_power) {
-        return refuse(why, "entered after power-on");
+        return refuse(why, ESC_STICK_WHY_AFTER_POWER);
     }
     if (!hand_fits(p)) {
-        return refuse(why, "manual step");
+        return refuse(why, ESC_STICK_WHY_HAND);
     }
     /* The run listens from the moment it asks for the action that starts
      * the menu, with the stick where the power-up left it: a menu that
@@ -170,29 +170,29 @@ esc_stick_kind_t esc_stick_kind(const esc_profile_t *p, const char **why)
      * file; this holds a profile built otherwise. */
     if (menu_start(p) != NULL && p->listen_throttle != ESC_THR_NONE
         && p->listen_throttle != p->entry_throttle) {
-        return refuse(why, "menu start, rest elsewhere");
+        return refuse(why, ESC_STICK_WHY_MENU_REST);
     }
     switch (p->scheme) {
     case ESC_SCHEME_COUNT:
     case ESC_SCHEME_SHORT_LONG:
         break;
     case ESC_SCHEME_MELODY_GROUPS:
-        return refuse(why, "melody menu");
+        return refuse(why, ESC_STICK_WHY_MELODY);
     case ESC_SCHEME_YES_NO:
-        return refuse(why, "yes/no menu");
+        return refuse(why, ESC_STICK_WHY_YES_NO);
     case ESC_SCHEME_STICK_POSITION:
-        return refuse(why, "stick-position menu");
+        return refuse(why, ESC_STICK_WHY_POSITION);
     default:
-        return refuse(why, "menu of its own kind");
+        return refuse(why, ESC_STICK_WHY_OWN_KIND);
     }
     if (p->encoding != ESC_ENC_COUNT && p->encoding != ESC_ENC_SHORT_LONG) {
-        return refuse(why, "tones told apart by pitch");
+        return refuse(why, ESC_STICK_WHY_PITCH);
     }
     if (p->item_count == 0u || p->items == NULL) {
-        return refuse(why, "no items");
+        return refuse(why, ESC_STICK_WHY_NO_ITEMS);
     }
     if (p->select_throttle == ESC_THR_NONE) {
-        return refuse(why, "no select move");
+        return refuse(why, ESC_STICK_WHY_NO_SELECT);
     }
     const esc_throttle_t rest = esc_stick_listen(p);
     /*
@@ -203,40 +203,40 @@ esc_stick_kind_t esc_stick_kind(const esc_profile_t *p, const char **why)
     if (rest != p->entry_throttle && p->entry_hold_ms == 0u
         && esc_stick_change_entry_ms(p, NULL, NULL) == 0u
         && !value_holds(p)) {
-        return refuse(why, "rest move, no entry time");
+        return refuse(why, ESC_STICK_WHY_REST_ENTRY);
     }
     if (p->value_select_throttle != ESC_THR_NONE) {
         if (p->store_throttle != ESC_THR_NONE) {
-            return refuse(why, "store move, two stages");
+            return refuse(why, ESC_STICK_WHY_STORE_TWO);
         }
         if (p->announce != ESC_ANNOUNCE_ITEM_THEN_VALUE) {
-            return refuse(why, "two moves, no value tones");
+            return refuse(why, ESC_STICK_WHY_TWO_MOVES);
         }
         if (p->select_throttle == rest) {
-            return refuse(why, "select move is the rest");
+            return refuse(why, ESC_STICK_WHY_SELECT_REST);
         }
         if (p->value_select_throttle == p->select_throttle) {
-            return refuse(why, "value move = select move");
+            return refuse(why, ESC_STICK_WHY_VALUE_SELECT);
         }
         return ESC_STICK_KIND_TWO_STAGE;
     }
     if (p->announce == ESC_ANNOUNCE_ITEM_THEN_VALUE) {
-        return refuse(why, "item and value, one move");
+        return refuse(why, ESC_STICK_WHY_ONE_MOVE);
     }
     if (!p->one_change_per_entry) {
-        return refuse(why, "many changes, one stage");
+        return refuse(why, ESC_STICK_WHY_MANY_ONE);
     }
     if (p->announce == ESC_ANNOUNCE_ITEM && p->item_count > 1u) {
-        return refuse(why, "items counted, one stage");
+        return refuse(why, ESC_STICK_WHY_COUNTED_ONE);
     }
     if (values_repeat(p)) {
-        return refuse(why, "values repeat across items");
+        return refuse(why, ESC_STICK_WHY_REPEAT);
     }
     if (p->select_throttle == rest) {
-        return refuse(why, "select move is the rest");
+        return refuse(why, ESC_STICK_WHY_SELECT_REST);
     }
     if (p->store_throttle == p->select_throttle) {
-        return refuse(why, "store move = select move");
+        return refuse(why, ESC_STICK_WHY_STORE_SELECT);
     }
     return ESC_STICK_KIND_ONE_STAGE;
 }
@@ -366,18 +366,18 @@ bool esc_stick_is_action(const esc_item_t *it)
            && (strcmp(it->key, "reset") == 0 || strcmp(it->key, "exit") == 0);
 }
 
-const char *esc_stick_not_offered(const esc_item_t *it)
+esc_stick_why_t esc_stick_not_offered(const esc_item_t *it)
 {
     if (it == NULL) {
-        return "no such item";
+        return ESC_STICK_WHY_NO_ITEM;
     }
     if (esc_stick_is_action(it)) {
-        return "reset and exit are actions, not settings";
+        return ESC_STICK_WHY_ACTIONS;
     }
     if (it->value_count < 2u) {
-        return "one value: nothing to choose";
+        return ESC_STICK_WHY_ONE_VALUE;
     }
-    return NULL;
+    return ESC_STICK_WHY_NONE;
 }
 
 esc_throttle_t esc_stick_change_entry(const esc_profile_t *p,
@@ -405,7 +405,7 @@ static bool hand_powered(const esc_profile_t *p)
 
 /**
  * @brief Why change @p i cannot be powered up from its own entry position, or
- *        NULL.
+ *        ESC_STICK_WHY_NONE.
  *
  * The run powers each change up from the position its value is programmed from
  * (esc_stick_change_entry()): a Kontronik car mode from the middle, the neutral
@@ -433,27 +433,28 @@ static bool hand_powered(const esc_profile_t *p)
  * @param ch The changes of the run.
  * @param i  Index of the change checked.
  * @param t  The timing.
- * @return A static reason string, or NULL when the change can be powered up.
+ * @return The refusal, or ESC_STICK_WHY_NONE when the change can be powered
+ *         up.
  */
-static const char *entry_refused(const esc_profile_t *p,
-                                 const esc_stick_change_t *ch, size_t i,
-                                 const esc_stick_timing_t *t)
+static esc_stick_why_t entry_refused(const esc_profile_t *p,
+                                     const esc_stick_change_t *ch, size_t i,
+                                     const esc_stick_timing_t *t)
 {
     const esc_throttle_t from = esc_stick_change_entry(p, &ch[i]);
     const uint32_t wait = esc_stick_change_entry_ms(p, &ch[i], t);
     const bool shared = p->value_select_throttle != ESC_THR_NONE
                         || !p->one_change_per_entry;
     if (shared && from != esc_stick_change_entry(p, &ch[0])) {
-        return "changes need different power-up positions";
+        return ESC_STICK_WHY_ENTRY_POS;
     }
     if (shared && wait != esc_stick_change_entry_ms(p, &ch[0], t)) {
-        return "changes need different entry times";
+        return ESC_STICK_WHY_ENTRY_TIME;
     }
     /* After the value move a two-stage menu goes back to its items, and
      * which change comes last is the ESC's order: no moves after it. */
     const esc_value_t *val = &p->items[ch[i].item].values[ch[i].value];
     if (p->value_select_throttle != ESC_THR_NONE && val->after_count > 0u) {
-        return "moves after the value, two stages";
+        return ESC_STICK_WHY_AFTER_TWO;
     }
     /* Each of the value's moves a move, from where the store or the select
      * move left the stick: one that stays put would count as made.  The
@@ -462,12 +463,12 @@ static const char *entry_refused(const esc_profile_t *p,
                             ? p->store_throttle : p->select_throttle;
     for (unsigned k = 0; k < val->after_count && k < ESC_AFTER_MAX; ++k) {
         if (val->after[k] == at) {
-            return "a move after the value makes no move";
+            return ESC_STICK_WHY_AFTER_NONE;
         }
         at = val->after[k];
     }
     if (wait <= ESC_STICK_SETTLE_MS) {
-        return "ENTRY above 500 ms";
+        return ESC_STICK_WHY_ENTRY;
     }
     const esc_throttle_t rest = (p->listen_throttle != ESC_THR_NONE)
                                     ? p->listen_throttle : from;
@@ -477,24 +478,127 @@ static const char *entry_refused(const esc_profile_t *p,
     const bool timed = p->entry_hold_ms != 0u
                        || esc_stick_change_entry_ms(p, &ch[i], NULL) != 0u;
     if (rest != from && !timed) {
-        return "rest move, no entry time";
+        return ESC_STICK_WHY_REST_ENTRY;
     }
     if (p->select_throttle == rest) {
-        return "select move is the rest";
+        return ESC_STICK_WHY_SELECT_REST;
     }
     if (from == ESC_THR_MAX && from != p->entry_throttle && hand_powered(p)) {
-        return "manual step";
+        return ESC_STICK_WHY_HAND;
     }
     if (menu_start(p) != NULL && rest != from) {
-        return "menu start, rest elsewhere";
+        return ESC_STICK_WHY_MENU_REST;
     }
-    return NULL;
+    return ESC_STICK_WHY_NONE;
 }
 
-bool esc_stick_no(const char **why, const char *text)
+/* Every refusal has its words, without a default: -Wswitch names one left
+ * out. */
+const char *esc_stick_why_text(esc_stick_why_t why)
+{
+    switch (why) {
+    case ESC_STICK_WHY_NONE:
+        return "";
+    case ESC_STICK_WHY_NO_PROFILE:
+        return "no profile";
+    case ESC_STICK_WHY_PERSON:
+        return "needs a person at the ESC";
+    case ESC_STICK_WHY_NO_PROCEDURE:
+        return "no usable procedure";
+    case ESC_STICK_WHY_AFTER_POWER:
+        return "entered after power-on";
+    case ESC_STICK_WHY_MELODY:
+        return "melody menu";
+    case ESC_STICK_WHY_YES_NO:
+        return "yes/no menu";
+    case ESC_STICK_WHY_POSITION:
+        return "stick-position menu";
+    case ESC_STICK_WHY_OWN_KIND:
+        return "menu of its own kind";
+    case ESC_STICK_WHY_PITCH:
+        return "tones told apart by pitch";
+    case ESC_STICK_WHY_NO_ITEMS:
+        return "no items";
+    case ESC_STICK_WHY_NO_SELECT:
+        return "no select move";
+    case ESC_STICK_WHY_REST_ENTRY:
+        return "rest move, no entry time";
+    case ESC_STICK_WHY_STORE_TWO:
+        return "store move, two stages";
+    case ESC_STICK_WHY_TWO_MOVES:
+        return "two moves, no value tones";
+    case ESC_STICK_WHY_SELECT_REST:
+        return "select move is the rest";
+    case ESC_STICK_WHY_VALUE_SELECT:
+        return "value move = select move";
+    case ESC_STICK_WHY_ONE_MOVE:
+        return "item and value, one move";
+    case ESC_STICK_WHY_MANY_ONE:
+        return "many changes, one stage";
+    case ESC_STICK_WHY_COUNTED_ONE:
+        return "items counted, one stage";
+    case ESC_STICK_WHY_REPEAT:
+        return "values repeat across items";
+    case ESC_STICK_WHY_STORE_SELECT:
+        return "store move = select move";
+    case ESC_STICK_WHY_NO_TIMING:
+        return "no timing";
+    case ESC_STICK_WHY_NOTHING:
+        return "nothing to change";
+    case ESC_STICK_WHY_TOO_MANY:
+        return "too many changes";
+    case ESC_STICK_WHY_NO_ITEM:
+        return "no such item";
+    case ESC_STICK_WHY_ACTIONS:
+        return "reset and exit are actions, not settings";
+    case ESC_STICK_WHY_NO_VALUE:
+        return "no such value";
+    case ESC_STICK_WHY_ZERO:
+        return "value 0 is not sounded";
+    case ESC_STICK_WHY_ONE_PER_ITEM:
+        return "one change per item";
+    case ESC_STICK_WHY_BEEP_GAP:
+        return "BEEP MIN and GAP MIN above 0";
+    case ESC_STICK_WHY_LONG:
+        return "LONG above BEEP MIN";
+    case ESC_STICK_WHY_LONG_MAX:
+        return "LONG MAX above LONG";
+    case ESC_STICK_WHY_GROUP_GAP:
+        return "GROUP GAP above GAP MIN";
+    case ESC_STICK_WHY_THRESHOLD:
+        return "THRESHOLD above HYSTERESIS";
+    case ESC_STICK_WHY_ENTRY:
+        return "ENTRY above 500 ms";
+    case ESC_STICK_WHY_SELECT_WINDOW:
+        return "GROUP GAP misses the select window";
+    case ESC_STICK_WHY_VALUE_WINDOW:
+        return "GROUP GAP misses the value window";
+    case ESC_STICK_WHY_NO_RUN:
+        return "no run";
+    case ESC_STICK_WHY_ONE_VALUE:
+        return "one value: nothing to choose";
+    case ESC_STICK_WHY_HAND:
+        return "manual step";
+    case ESC_STICK_WHY_ENTRY_POS:
+        return "changes need different power-up positions";
+    case ESC_STICK_WHY_ENTRY_TIME:
+        return "changes need different entry times";
+    case ESC_STICK_WHY_AFTER_TWO:
+        return "moves after the value, two stages";
+    case ESC_STICK_WHY_AFTER_NONE:
+        return "a move after the value makes no move";
+    case ESC_STICK_WHY_MENU_REST:
+        return "menu start, rest elsewhere";
+    case ESC_STICK_WHY_NO_SOURCE:
+        return "no beep source";
+    }
+    return "?";
+}
+
+bool esc_stick_no(esc_stick_why_t *why, esc_stick_why_t r)
 {
     if (why != NULL) {
-        *why = text;
+        *why = r;
     }
     return false;
 }
@@ -547,63 +651,64 @@ bool esc_stick_profile_timing(const esc_profile_t *p, esc_stick_timing_t *t)
 }
 
 bool esc_stick_check(const esc_profile_t *p, const esc_stick_change_t *ch,
-                     size_t n, const esc_stick_timing_t *t, const char **why)
+                     size_t n, const esc_stick_timing_t *t,
+                     esc_stick_why_t *why)
 {
     if (esc_stick_kind(p, why) == ESC_STICK_KIND_NONE) {
         return false;
     }
     if (t == NULL) {
-        return esc_stick_no(why, "no timing");
+        return esc_stick_no(why, ESC_STICK_WHY_NO_TIMING);
     }
     if (ch == NULL || n == 0u) {
-        return esc_stick_no(why, "nothing to change");
+        return esc_stick_no(why, ESC_STICK_WHY_NOTHING);
     }
     if (n > ESC_STICK_MAX_CHANGES) {
-        return esc_stick_no(why, "too many changes");
+        return esc_stick_no(why, ESC_STICK_WHY_TOO_MANY);
     }
     for (size_t i = 0; i < n; ++i) {
         if (ch[i].item >= p->item_count) {
-            return esc_stick_no(why, "no such item");
+            return esc_stick_no(why, ESC_STICK_WHY_NO_ITEM);
         }
         const esc_item_t *it = &p->items[ch[i].item];
-        const char *not_offered = esc_stick_not_offered(it);
-        if (not_offered != NULL) {
+        const esc_stick_why_t not_offered = esc_stick_not_offered(it);
+        if (not_offered != ESC_STICK_WHY_NONE) {
             return esc_stick_no(why, not_offered);
         }
         if (ch[i].value >= it->value_count) {
-            return esc_stick_no(why, "no such value");
+            return esc_stick_no(why, ESC_STICK_WHY_NO_VALUE);
         }
         /* N beeps say N: a value numbered 0 is never sounded. */
         if (it->values[ch[i].value].number == 0u) {
-            return esc_stick_no(why, "value 0 is not sounded");
+            return esc_stick_no(why, ESC_STICK_WHY_ZERO);
         }
-        const char *bad = entry_refused(p, ch, i, t);
-        if (bad != NULL) {
+        const esc_stick_why_t bad = entry_refused(p, ch, i, t);
+        if (bad != ESC_STICK_WHY_NONE) {
             return esc_stick_no(why, bad);
         }
         for (size_t k = 0; k < i; ++k) {
             if (p->items[ch[k].item].number == it->number) {
-                return esc_stick_no(why, "one change per item");
+                return esc_stick_no(why, ESC_STICK_WHY_ONE_PER_ITEM);
             }
         }
     }
     if (t->beep_min_ms == 0u || t->gap_min_ms == 0u) {
-        return esc_stick_no(why, "BEEP MIN and GAP MIN above 0");
+        return esc_stick_no(why, ESC_STICK_WHY_BEEP_GAP);
     }
     if (t->long_ms <= t->beep_min_ms) {
-        return esc_stick_no(why, "LONG above BEEP MIN");
+        return esc_stick_no(why, ESC_STICK_WHY_LONG);
     }
     if (t->long_max_ms <= t->long_ms) {
-        return esc_stick_no(why, "LONG MAX above LONG");
+        return esc_stick_no(why, ESC_STICK_WHY_LONG_MAX);
     }
     if (t->group_gap_ms <= t->gap_min_ms) {
-        return esc_stick_no(why, "GROUP GAP above GAP MIN");
+        return esc_stick_no(why, ESC_STICK_WHY_GROUP_GAP);
     }
     if (t->threshold_ma <= t->hysteresis_ma) {
-        return esc_stick_no(why, "THRESHOLD above HYSTERESIS");
+        return esc_stick_no(why, ESC_STICK_WHY_THRESHOLD);
     }
     if (t->entry_ms <= ESC_STICK_SETTLE_MS) {
-        return esc_stick_no(why, "ENTRY above 500 ms");
+        return esc_stick_no(why, ESC_STICK_WHY_ENTRY);
     }
     /*
      * The move is made GROUP GAP after the first quiet reading, which can
@@ -612,10 +717,10 @@ bool esc_stick_check(const esc_profile_t *p, const esc_stick_change_t *ch,
      */
     const uint32_t late = t->group_gap_ms + esc_stick_read_max_ms(t);
     if (p->select_within_ms != 0u && late >= p->select_within_ms) {
-        return esc_stick_no(why, "GROUP GAP misses the select window");
+        return esc_stick_no(why, ESC_STICK_WHY_SELECT_WINDOW);
     }
     if (p->value_select_within_ms != 0u && late >= p->value_select_within_ms) {
-        return esc_stick_no(why, "GROUP GAP misses the value window");
+        return esc_stick_no(why, ESC_STICK_WHY_VALUE_WINDOW);
     }
     return true;
 }

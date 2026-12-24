@@ -30,12 +30,12 @@ typedef struct {
 /** @brief The 7 error flags of the report and the error of each. */
 static const flag_t k_flags[7] = {
     { 16u, 0x08u, SV_ERR_COVER },    /* cover_open */
-    { 17u, 0x01u, SV_ERR_NO_LABEL }, /* label_not_installed */
+    { 17u, 0x01u, SV_ERR_NO_LABEL }, /* no_label */
     { 14u, 0x04u, SV_ERR_NO_LABEL }, /* label_end */
-    { 14u, 0x02u, SV_ERR_LABEL },    /* label_rw_error */
-    { 14u, 0x08u, SV_ERR_LABEL },    /* label_mode_error */
+    { 14u, 0x02u, SV_ERR_LABEL },    /* label_rw */
+    { 14u, 0x08u, SV_ERR_LABEL },    /* label_mode */
     { 14u, 0x40u, SV_ERR_BATTERY },  /* low_battery */
-    { 15u, 0x08u, SV_ERR_HOT },      /* head_temp_high */
+    { 15u, 0x08u, SV_ERR_HOT },      /* head_hot */
 };
 
 /** @brief Steps 4 to 11, where an end sends STOP_PRINT. */

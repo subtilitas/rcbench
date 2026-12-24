@@ -66,7 +66,7 @@ extern "C" {
 
 /**
  * @brief A capture armed before anything else is written: 100mA of movement
- * and a 50mA band, the servo test's SERVO_TEST_MOVE_A and SERVO_TEST_BAND_A.
+ * and a 50mA band, the servo test's SERVO_TEST_BAND_A.
  */
 #define SENSE_DEFAULT_MOVE_MA 100u
 #define SENSE_DEFAULT_BAND_MA  50u   /**< the band, mA */

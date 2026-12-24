@@ -57,7 +57,7 @@
  * | axis            | NODE AXIS, x or y; empty until a person said which way is up |
  * | sign            | NODE SIGN, + or -; empty with the axis |
  * | at_1000us       | the throw 1000us gives: up (up_left_deg) or down (down_right_deg); empty with the axis |
- * | state           | open, passed, failed or skipped, in the batch of the line `batch` |
+ * | state           | open, passed, failed, skipped, free or binds, in the batch of the line `batch` |
  * | run             | the last run's file; empty for none |
  *
  * The angle after axis and sign is positive for up_left_deg: up, on a rudder

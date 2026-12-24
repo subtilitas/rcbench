@@ -66,12 +66,12 @@ extern "C" {
 /**
  * @brief The command range, 0 to 47.
  *
- * Only the ones this bench sends are named.  The rest are passed through as
- * numbers: naming a command implies it was tried, and the programmer screen
- * sends codes the ESC's own documentation lists.
+ * The bench sends two of them, DSHOT_CMD_MOTOR_STOP and DSHOT_CMD_EDT_ENABLE.
+ * The other names are those of the ESC command table; a code without a name is
+ * left out.
  */
 typedef enum {
-    DSHOT_CMD_MOTOR_STOP        = 0,
+    DSHOT_CMD_MOTOR_STOP        = 0,  /**< zero throttle */
     DSHOT_CMD_BEEP1             = 1,
     DSHOT_CMD_BEEP2             = 2,
     DSHOT_CMD_BEEP3             = 3,
@@ -84,7 +84,8 @@ typedef enum {
     DSHOT_CMD_3D_MODE_ON        = 10,
     DSHOT_CMD_SETTINGS_REQUEST  = 11,
     DSHOT_CMD_SAVE_SETTINGS     = 12,
-    DSHOT_CMD_EDT_ENABLE        = 13,
+    DSHOT_CMD_EDT_ENABLE        = 13, /**< extended telemetry on, until the ESC
+                                           restarts */
     DSHOT_CMD_EDT_DISABLE       = 14,
     DSHOT_CMD_SPIN_NORMAL       = 20,
     DSHOT_CMD_SPIN_REVERSED     = 21,

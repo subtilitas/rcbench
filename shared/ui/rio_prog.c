@@ -165,6 +165,9 @@ static uint8_t why_node(const rio_t *r, const rio_prog_in_t *in,
     if (snap_dshot(&r->snap, port)) {
         return RIO_PROG_PORT_DSHOT;
     }
+    if (in->off_late) {
+        return RIO_PROG_OFF_LATE;
+    }
     if (in->stopped) {
         return RIO_PROG_STOPPED;
     }
@@ -177,17 +180,31 @@ static uint8_t why_node(const rio_t *r, const rio_prog_in_t *in,
     return RIO_PROG_OK;
 }
 
+/**
+ * @brief rio_prog_why(), the start @p in_session as why_node() takes it.
+ * @param p The state.
+ * @param r The context.
+ * @param in What it sees.
+ * @param in_session The snapshot of a step before counts.
+ * @return RIO_PROG_*.
+ */
+static uint8_t why_start(const rio_prog_t *p, const rio_t *r,
+                         const rio_prog_in_t *in, bool in_session)
+{
+    const uint8_t why = why_node(r, in, in_session);
+    if (why == RIO_PROG_OK && (kst_held(p) || hitec_held(p) || in->ext_held)) {
+        return RIO_PROG_OTHER_HELD;
+    }
+    return why;
+}
+
 uint8_t rio_prog_why(const rio_prog_t *p, const rio_t *r,
                      const rio_prog_in_t *in)
 {
     if (p == NULL || r == NULL || in == NULL) {
         return RIO_PROG_NO_TARGET;
     }
-    const uint8_t why = why_node(r, in, false);
-    if (why == RIO_PROG_OK && (kst_held(p) || hitec_held(p) || in->ext_held)) {
-        return RIO_PROG_OTHER_HELD;
-    }
-    return why;
+    return why_start(p, r, in, false);
 }
 
 /**
@@ -223,7 +240,11 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
      * session's hold not counted against it. */
     const bool own = c->req.op == LINK_KST_OP_REBOOT && kst_held(p)
                      && !hitec_held(p);
-    const uint8_t why = own ? why_node(r, in, true) : rio_prog_why(p, r, in);
+    const bool second = p->cycle && c->req.op == LINK_KST_OP_ENTER
+                        && c->req.port == p->cycle_port && r->gen == p->cycle_gen
+                        && in->now - p->cycle_ms < RIO_PROG_CYCLE_MS;
+    const uint8_t why = own ? why_node(r, in, true)
+                            : why_start(p, r, in, second);
     if (takes && why != RIO_PROG_OK) {
         a = KST_LINK_START_BUSY;
     } else if (c->req.port != target_port(r, in)) {
@@ -231,6 +252,11 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
     } else {
         a = kst_link_start(&p->kst, &c->req);
     }
+    p->cycle = c->req.op == LINK_KST_OP_REBOOT && !own
+               && a == KST_LINK_START_OK;
+    p->cycle_port = c->req.port;
+    p->cycle_ms = in->now;
+    p->cycle_gen = r->gen;
     p->kst_answer = (uint8_t)a;
     p->kst_answer_id = c->id;
 }
@@ -271,9 +297,13 @@ void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
                          && c->family == (uint8_t)HITEC_CLASSIC
                          && !rio_prog_classic_ok(p);
     /* An OPEN takes the receive mode the node holds: none while the
-     * setting's is not acknowledged yet (rx_owed()). */
-    if (c->kind == HITEC_PROG_CMD_OPEN
-        && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in))) {
+     * setting's is not acknowledged yet (rx_owed()).  A POWER step ends with
+     * the supply on: none while an OFF of the node is late. */
+    const bool open = c->kind == HITEC_PROG_CMD_OPEN
+                      && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in));
+    const bool power = c->kind == HITEC_PROG_CMD_STEP && in->off_late
+                       && c->step.kind == HITEC_SES_STEP_POWER;
+    if (open || power) {
         a = HITEC_LINK_START_BUSY;
     } else if (!other && !classic) {
         switch (c->kind) {

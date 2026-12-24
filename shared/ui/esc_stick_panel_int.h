@@ -423,11 +423,11 @@ const char *sp_action(const esc_manual_t *m);
  */
 const char *sp_when_text(const esc_manual_t *m);
 /**
- * @brief The engine's reason @p why in the language showing.
- * @param why the engine's reason
+ * @brief The engine's refusal @p why in the language showing.
+ * @param why the engine's refusal
  * @return the text, static
  */
-const char *sp_why_text(const char *why);
+const char *sp_why_text(esc_stick_why_t why);
 /** @brief What the supply's set points break of a model's ratings, into
  *         @p buf, or NULL: the short form for a row, @p longer for the
  *         page's note.

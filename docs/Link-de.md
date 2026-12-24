@@ -1378,7 +1378,7 @@ und zählt in `NOT_SENT`.
 | Ereignis | Frames | Danach |
 |---|---|---|
 | SAFE | keine | |
-| ARM für die Rolle Surface | der erste Frame im Durchlauf, der scharf schaltet, dann einer je Fälligkeit | |
+| ARM für die Rolle Surface | der erste Frame im Durchlauf, der auf ARMED schaltet, dann einer je Fälligkeit | |
 | ARM allein für die Rolle Throttle | keine | |
 | STOP, ABORT, ein Fehler, ein verlorener Heartbeat, eine Verbindung 200ms still | keine nach dem Frame in Arbeit, der höchstens in 3000us endet | der Pad bleibt low |
 | ein Kanal 500ms ohne Kommando | die Frames gehen weiter, der Kanal in seiner Ruhe, 1024 | |
@@ -1752,7 +1752,7 @@ Gegenstelle sieht, die ohne sie gebaut wurde:
 
 | Panel | IOmcu | Verhalten |
 | --- | --- | --- |
-| älter | dieser Stand | der Link kommt hoch und der Prüfstand schaltet auf ARMED: dieses Panel schreibt vor jedem Schalten auf ARMED CLEAR. Sein erstes Schalten auf ARMED nach einem STOP kann einmal mit NOT_ARMED abgewiesen werden, weil es feste 100ms wartet; die Ablehnung lässt den Latch gesetzt, und das zweite Halten schaltet auf ARMED. Ein ARM = 1, das es nach einem Neustart des IOmcu schreibt, wird abgewiesen, und bei ihm rastet ein Stopp ein |
+| älter | dieser Stand | der Link kommt hoch und der Prüfstand schaltet auf ARMED: dieses Panel schreibt vor jedem Schalten auf ARMED CLEAR. Sein erstes Schalten auf ARMED nach einem STOP kann einmal mit NOT_ARMED abgewiesen werden, weil es feste 100ms wartet; die Ablehnung lässt den Latch gesetzt, und das zweite Halten schaltet auf ARMED. Ein ARM = 1, das es nach einem Neustart des IOmcu schreibt, wird abgewiesen, und bei ihm ist ein Stopp gesetzt |
 | dieser Stand | älter | der Link kommt hoch und der Prüfstand schaltet auf ARMED. Das Panel stoppt an der Flanke, an der der Link ausfällt; ein Neustart, den es bemerkt, schaltet also nichts auf ARMED. Ein Neustart, den es nicht bemerkt (die Anfrage wird wiederholt, bis der IOmcu wieder antwortet), wird vom nächsten Poll wieder auf ARMED geschaltet, wie zwischen zwei älteren Ständen. Ein Heartbeat, dem kürzer als ein Poll-Abstand nicht vertraut wurde, setzt dort keinen Latch |
 | ein anderer Host | dieser Stand | ein ARM ohne CLEAR seit dem Start des IOmcu wird mit NOT_ARMED abgewiesen; ein Schreiben auf CHAN_CFG oder OUTPUTS wie oben wird mit BAD_VALUE abgewiesen, solange ARM gesetzt ist |
 
@@ -2075,8 +2075,8 @@ Anfrage eines ARM bereit:
 
 Ein Befehl, dessen SEQ `SEQ` + 1 modulo 65536 ist, wird angenommen.
 Dieselbe SEQ mit derselben Operation ist eine Wiederholung: bestätigt und
-nicht noch einmal ausgeführt, also schärft eine verlorene Bestätigung nie
-zweimal. Jede andere SEQ, eine unbekannte Operation oder ein Register 3
+nicht noch einmal ausgeführt, also schaltet eine verlorene Bestätigung nie
+zweimal auf ARMED. Jede andere SEQ, eine unbekannte Operation oder ein Register 3
 ungleich 0 wird mit BAD_VALUE abgelehnt. Ein angenommener Befehl, der
 nichts startet, wird bestätigt, und `REF` sagt, warum.
 

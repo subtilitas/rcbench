@@ -145,6 +145,11 @@ static ask_t question(char *why, size_t n)
         return (ask_t){ TX_PL_CHANGED_TITLE, TX_SET_STAY, TX_ED_READ_AGAIN,
                         TX_PL_HOLD_OVERWRITE };
     }
+    if (pl_v.pop == (uint8_t)PLANE_POP_UNSAVED) {
+        (void)snprintf(why, n, "%s", TR(PB_UNSAVED_WHY));
+        return (ask_t){ TX_PB_UNSAVED_TITLE, TX_PL_BACK, TX_PB_LEAVE_IT,
+                        TX_PB_SAVE_AGAIN };
+    }
     if (pl_v.pop == (uint8_t)PLANE_POP_LOSE) {
         unsigned places = 0u, groups = 0u;
         (void)plane_hidden(p, &places, &groups);
@@ -196,7 +201,8 @@ static void draw_question(gfx_canvas_t *c)
                        true, UI_FONT_BAND);
     } else {
         pl_button(c, PLANE_C_KEEP, 0, ui_tr(q.keep), true,
-                  pl_v.pop == (uint8_t)PLANE_POP_LEAVE);
+                  pl_v.pop == (uint8_t)PLANE_POP_LEAVE
+                      || pl_v.pop == (uint8_t)PLANE_POP_UNSAVED);
     }
 }
 
@@ -212,6 +218,7 @@ void pl_draw_pop(gfx_canvas_t *c)
     case PLANE_POP_CHANGED:
     case PLANE_POP_LOSE:
     case PLANE_POP_UNPLUG:
+    case PLANE_POP_UNSAVED:
         draw_question(c);
         break;
     case PLANE_POP_KEYS:

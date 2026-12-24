@@ -36,21 +36,21 @@ extern "C" {
 
 /** @brief Frame types. */
 typedef enum {
-    WIT_T_TIME  = 0x50,
-    WIT_T_ACC   = 0x51,
-    WIT_T_GYRO  = 0x52,
-    WIT_T_ANGLE = 0x53,
-    WIT_T_MAG   = 0x54,
-    WIT_T_QUAT  = 0x59,
+    WIT_T_TIME  = 0x50, /**< the sensor's date and time, given as raw words */
+    WIT_T_ACC   = 0x51, /**< acceleration and temperature */
+    WIT_T_GYRO  = 0x52, /**< angular rate and battery voltage */
+    WIT_T_ANGLE = 0x53, /**< roll, pitch, yaw and the version word */
+    WIT_T_MAG   = 0x54, /**< magnetic field */
+    WIT_T_QUAT  = 0x59, /**< quaternion, given as raw words */
 } wit_type_t;
 
 /** @brief Registers the command encoder writes. */
 typedef enum {
-    WIT_REG_SAVE  = 0x00,
-    WIT_REG_CALSW = 0x01,
-    WIT_REG_RSW   = 0x02,
-    WIT_REG_RATE  = 0x03,
-    WIT_REG_AXIS6 = 0x24,
+    WIT_REG_SAVE  = 0x00, /**< keeps the settings over a power cycle */
+    WIT_REG_CALSW = 0x01, /**< the calibration, a wit_cal_t */
+    WIT_REG_RSW   = 0x02, /**< the frames sent, WIT_RSW_ bits */
+    WIT_REG_RATE  = 0x03, /**< the frame rate, a wit_rate_t */
+    WIT_REG_AXIS6 = 0x24, /**< 1: the 6-axis algorithm; 0: the 9-axis one */
 } wit_reg_t;
 
 /** @brief RATE codes (register 0x03). */
@@ -62,7 +62,11 @@ typedef enum {
 } wit_rate_t;
 
 /** @brief CALSW modes (register 0x01). */
-typedef enum { WIT_CAL_EXIT = 0, WIT_CAL_ACC = 1, WIT_CAL_MAG = 2 } wit_cal_t;
+typedef enum {
+    WIT_CAL_EXIT = 0, /**< no calibration, or the end of one */
+    WIT_CAL_ACC = 1,  /**< accelerometer, kept still and level about 3s */
+    WIT_CAL_MAG = 2   /**< magnetometer */
+} wit_cal_t;
 
 /** @brief RSW bits (register 0x02): which frames the sensor sends. */
 #define WIT_RSW_TIME  0x01u

@@ -36,10 +36,10 @@ extern "C" {
 
 /** @brief The shape of a sweep. */
 typedef enum {
-    SWEEP_OFF = 0,
-    SWEEP_SQUARE,
-    SWEEP_SINE,
-    SWEEP_TRIANGLE,
+    SWEEP_OFF = 0, /**< no curve: the center */
+    SWEEP_SQUARE,  /**< half a cycle at each end, a jump between them */
+    SWEEP_SINE,    /**< slowest at the ends */
+    SWEEP_TRIANGLE, /**< one speed from end to end */
     SWEEP_KIND_COUNT
 } sweep_kind_t;
 

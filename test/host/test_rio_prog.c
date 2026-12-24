@@ -265,7 +265,11 @@ TEST_CASE(a_start_is_judged_reason_by_reason)
     g_in.k = 3u;
     g_in.stopped = true;
     CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_STOPPED);
+    g_in.off_late = true;
+    CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_OFF_LATE);
     g_in.stopped = false;
+    CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_OFF_LATE);
+    g_in.off_late = false;
     g_in.local_armed = true;
     CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_LOCAL_ARMED);
     g_in.local_armed = false;
@@ -682,6 +686,48 @@ TEST_CASE(reboot_in_a_long_session_takes_the_paused_snapshot)
     CHECK_EQ(outcome().kind, KST_LINK_OUT_DONE);
 }
 
+/* CONNECT is a REBOOT and an ENTER: at a slow link the REBOOT, which pauses
+ * the snapshot, takes longer than the snapshot's 2500ms.  The ENTER goes on
+ * what the REBOOT was judged on: once, on its port, for 10000ms, never over
+ * a STOP or an ARM. */
+TEST_CASE(connects_enter_takes_the_snapshot_of_its_reboot)
+{
+    static const struct { uint32_t ms; bool stop, armed, other; bool ok; bool link; }
+        k[] = {
+            { RIO_SNAP_STALE_MS + 500u, false, false, false, true, false },
+            { RIO_SNAP_STALE_MS + 500u, false, false, false, false, true },
+            { RIO_PROG_CYCLE_MS - 1u, false, false, false, true, false },
+            { RIO_PROG_CYCLE_MS, false, false, false, false, false },
+            { RIO_SNAP_STALE_MS + 500u, true, false, false, false, false },
+            { RIO_SNAP_STALE_MS + 500u, false, true, false, false, false },
+            { RIO_SNAP_STALE_MS + 500u, false, false, true, false, false },
+        };
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        fresh();
+        rig_up();
+        rig_passes(5u);
+        const uint32_t at = g_in.now;
+        CHECK_EQ(start(LINK_KST_OP_REBOOT, 0u, 1u), KST_LINK_START_OK);
+        (void)outcome();
+        CHECK(!rio_prog_held(&g_rp));
+        g_r.snap.at_ms = at;                /* no pass in between */
+        g_in.now = at + k[i].ms;
+        CHECK_EQ(rio_prog_why(&g_rp, &g_r, &g_in), RIO_PROG_NO_SNAP);
+        g_in.stopped = k[i].stop;
+        g_in.node_armed = k[i].armed;
+        if (k[i].other) {
+            g_rp.cycle_port ^= 1u;
+        }
+        g_r.gen += k[i].link ? 1u : 0u;     /* the REBOOT was on another link */
+        if ((start(LINK_KST_OP_ENTER, 0u, 2u) == KST_LINK_START_OK)
+            != k[i].ok) {
+            T_FAIL("case %u", (unsigned)i);
+        }
+        CHECK(!g_rp.cycle);
+        g_in.stopped = g_in.node_armed = false;
+    }
+}
+
 /* The claim is out before the ENTER's first exchange blocks the pass:
  * an ARM judged on the control task during that exchange sees the hold.
  * Idle, the claim reads no hold. */
@@ -772,6 +818,7 @@ int main(void)
     RUN(a_start_refused_by_the_caller_is_busy);
     RUN(reboot_finishes_the_held_session);
     RUN(reboot_in_a_long_session_takes_the_paused_snapshot);
+    RUN(connects_enter_takes_the_snapshot_of_its_reboot);
     RUN(the_claim_is_published_before_the_first_exchange);
     RUN(null_arguments);
     RUN(the_esc_halfs_hold_stays_through_the_servo_halfs_reads);

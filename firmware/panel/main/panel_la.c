@@ -29,6 +29,7 @@
 #include "miniz.h"
 
 #include "arming.h"
+#include "board_ask.h"
 #include "fm_ops.h"
 #include "iomcu_screen.h"
 #include "la_cfg.h"
@@ -602,6 +603,8 @@ void panel_la_frame(bool link_up)
     v.la_carried = panel_cu_carries(board, true);
     v.normal_carried = panel_cu_carries(board, false);
     v.switching = panel_cu_busy();
+    v.carrier = (uint8_t)board_ask_row();
+    v.carrier_ready = board_ask_ready();
     if (v.la_image && p.ctl_ok) {
         v.state = (uint8_t)p.ctl.state;
         v.format = (uint8_t)p.ctl.format;
@@ -622,6 +625,10 @@ void panel_la_frame(bool link_up)
 
     iomcu_cmd_t c;
     if (!iomcu_screen_take(&c)) {
+        return;
+    }
+    if (c.op == IOMCU_CMD_CARRIER) {
+        board_ask_again();
         return;
     }
     if (c.op == IOMCU_CMD_INSTALL || c.op == IOMCU_CMD_NORMAL) {

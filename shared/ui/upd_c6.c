@@ -164,8 +164,14 @@ bool upd_refusal_line(char *out, size_t n, fw_upd_t running,
     case FW_C6_ASK_SESSION:
         (void)snprintf(out, n, TR(ALERT_PROG_UPD), name);
         return true;
-    case FW_C6_ASK_OFF:
     case FW_C6_ASK_ARM:
+        /* A device's names no device. */
+        (void)snprintf(out, n, "%s",
+                       running == FW_UPD_C6      ? TR(ALERT_ARM_C6)
+                       : running == FW_UPD_IOMCU ? TR(ALERT_ARM_CU)
+                                                 : TR(ALERT_ARM_DEVUPD));
+        return true;
+    case FW_C6_ASK_OFF:
     default:
         return false;
     }

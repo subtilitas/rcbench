@@ -57,7 +57,11 @@ servo_seq_why_t servo_seq_why(const servo_seq_t *q)
     return (q != NULL) ? (servo_seq_why_t)q->why : SERVO_SEQ_WHY_NONE;
 }
 
-/** @brief The supply part the run needs: PROG 5V before the PD mini. */
+/**
+ * @brief The supply part the run needs: PROG 5V before the PD mini.
+ * @param n what the run needs
+ * @return the part; SERVO_SEQ_PART_NONE when the run needs no supply
+ */
 static servo_seq_part_t supply_part(const servo_seq_need_t *n)
 {
     if (n->prog_5v) {
@@ -142,8 +146,12 @@ static void fail(servo_seq_t *q, servo_seq_part_t part, servo_seq_why_t why,
 }
 
 /**
- * @brief Whether @p elapsed ms reached @p limit: the time is up at the
- *        limit itself.
+ * @brief Whether the time since @p from_ms has reached @p limit: it is up at
+ *        the limit itself.
+ * @param now_ms the time, ms
+ * @param from_ms when the span began, ms
+ * @param limit its length, ms
+ * @return true from the limit on, across a counter wrap
  */
 static bool up(uint32_t now_ms, uint32_t from_ms, uint32_t limit)
 {
@@ -342,6 +350,11 @@ void servo_seq_step(servo_seq_t *q, uint32_t now_ms,
         }
         if (q->need.pd_mini && !in->pd_on) {
             d->pd_on = true;
+        }
+        if (q->need.on_only) {
+            q->step = (uint8_t)SERVO_SEQ_IDLE;
+            q->done = true;
+            return;
         }
         q->step     = (uint8_t)SERVO_SEQ_READBACK;
         q->step_ms  = now_ms;

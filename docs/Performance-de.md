@@ -67,7 +67,7 @@ chrome                      48,248    6031 KiB
 overview                         0       0 KiB
 overview-guide                 361      45 KiB
 overview-focus               1,062     133 KiB
-servo                        2,410     301 KiB
+servo                        2,817     352 KiB
 servo-grip                     589      74 KiB
 servo-current                1,980     248 KiB
 servo-rudder                 4,615     577 KiB
@@ -721,12 +721,6 @@ Jede Tiefe ist eine Untergrenze:
   Schreib-Handler einer Page, die das Werkzeug aus der Page-Tabelle des
   Links liest: 338 solche Aufrufe sind von `main` aus erreichbar, im Image,
   das CI baut (arm-none-eabi-gcc 14.2.1);
-- der Frame von 1 088 Bytes von `two_way_long_needle()` der newlib bleibt
-  außen vor. `strstr()` ruft sie für ein Suchmuster ab 255 Zeichen auf, und
-  die beiden Suchmuster der Firmware sind 3 und 5 Zeichen lang. Das Werkzeug
-  schlägt bei einem `strstr()`-Aufruf unter `shared/` oder
-  `firmware/iomcu/src` fehl, dessen Suchmuster kein Stringliteral unter 255
-  Zeichen ist;
 - 17 handgeschriebene Rechenroutinen des pico-sdk tragen in der ELF-Datei
   keine Größe, und ihre Frames werden nicht gelesen;
 - gezählt wird ein Interrupt, kein zweiter auf dem ersten;

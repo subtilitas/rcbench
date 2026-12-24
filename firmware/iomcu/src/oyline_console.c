@@ -24,7 +24,7 @@
 
 /** @brief What one step does. */
 typedef enum {
-    STEP_END = 0,
+    STEP_END = 0, /**< the test is over                                    */
     STEP_PARK,    /**< the line parked for @c ms                           */
     STEP_LISTEN,  /**< the line listening for @c ms, the bytes counted     */
     STEP_SEND,    /**< the request handed over, the step ends at its release */

@@ -7,7 +7,9 @@
  * LOGIC ANALYSER in the heading face at y 12; the image at y 52 in the body
  * face; what the LA does in the label face from y 92, 24px a line; under
  * the LA image the capture's 4 lines from y 228, 32px apart, and the save's
- * line at y 372.  Right, from x 600, 408px wide: under the normal image
+ * line at y 372; under the normal image, for an IOmcu asked about, RBMOD
+ * CARRIER in the heading face at y 228, its answer at y 264, ASK AGAIN
+ * 408 x 56px at y 296 and its reason at y 360.  Right, from x 600, 408px wide: under the normal image
  * HOLD 2s: INSTALL LOGIC ANALYSER, 64px tall, at y 12 and its reason at
  * y 84; under the LA image PIN at y 12 ("-" and "+" 64 x 56px, the pin
  * between them), MODE's two tabs 56px tall at y 80, ARM and STOP 200 x
@@ -22,6 +24,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "board_ask.h"
 #include "link_pages.h"
 #include "settings_screen.h"
 #include "touch_types.h"
@@ -51,6 +54,10 @@
 #define IM_ARM_Y   148  /**< ARM's and STOP's top, px */
 #define IM_ARM_W   200  /**< ARM's and STOP's width, px */
 #define IM_SAVEB_Y 224  /**< SAVE TO CARD's top, px */
+#define IM_RB_Y    IM_CAP_Y /**< RBMOD CARRIER's top, px */
+#define IM_RB_SAY  264  /**< its answer's top, px */
+#define IM_RB_ASK  296  /**< ASK AGAIN's top, px */
+#define IM_RB_WHY  360  /**< ASK AGAIN's reason, px */
 #define IM_BACK_Y  412  /**< HOLD 2s: BACK TO NORMAL IMAGE's top, px */
 /** @brief The body row 4px above the alert band. */
 #define IM_FLOOR   (UI_ALERT_Y - UI_BAND_H - 4)
@@ -71,6 +78,8 @@ typedef struct {
     int          hit;         /**< the part the press began on, or -1 */
     uint8_t      press_id;    /**< the press's contact                */
     bool         have_press;  /**< a press is on a part               */
+    bool         held;        /**< the contact of a done hold is down */
+    uint8_t      held_id;     /**< its id                             */
     ui_hold_t    hold;        /**< the hold of the image switch       */
     ui_tabs_t    mode;        /**< MODE                               */
     uint8_t      pin;         /**< the GPIO PIN shows                 */
@@ -129,6 +138,8 @@ gfx_rect_t iomcu_screen_part(iomcu_part_t part)
                              IM_HOLD_H);
     case IOMCU_PART_SAVE:
         return gfx_rect_make(IM_RX, IM_SAVEB_Y, IM_RW, IM_ROW_H);
+    case IOMCU_PART_CARRIER:
+        return gfx_rect_make(IM_LX, IM_RB_ASK, IM_RW, IM_ROW_H);
     case IOMCU_PART_NORMAL:
         return gfx_rect_make(IM_RX, IM_BACK_Y, IM_RW, IM_HOLD_H);
     default:
@@ -184,6 +195,9 @@ bool iomcu_screen_ready(iomcu_part_t part)
                && !v.view.switching && bench_safe();
     case IOMCU_PART_NORMAL:
         return la && v.view.normal_carried && bench_safe() && !saving();
+    case IOMCU_PART_CARRIER:
+        return v.view.carrier != (uint8_t)BOARD_ASK_ROW_NONE
+               && v.view.carrier_ready;
     case IOMCU_PART_PIN_DOWN:
         return la && !capturing() && pin_index() > 0;
     case IOMCU_PART_PIN_UP:
@@ -209,6 +223,10 @@ static bool shown(iomcu_part_t part)
 {
     if (part == IOMCU_PART_INSTALL) {
         return !v.view.la_image;
+    }
+    if (part == IOMCU_PART_CARRIER) {
+        return !v.view.la_image
+               && v.view.carrier != (uint8_t)BOARD_ASK_ROW_NONE;
     }
     return v.view.la_image;
 }
@@ -267,6 +285,8 @@ static bool is_hold(int hit)
     return hit == (int)IOMCU_PART_INSTALL || hit == (int)IOMCU_PART_NORMAL;
 }
 
+bool iomcu_screen_held(void) { return v.held; }
+
 /** @brief Takes a touch event. */
 static void event(const touch_event_t *evt)
 {
@@ -274,6 +294,9 @@ static void event(const touch_event_t *evt)
         return;
     }
     const int x = evt->point.x, y = evt->point.y;
+    if (evt->type != TOUCH_EVENT_MOVE && evt->point.id == v.held_id) {
+        v.held = false;             /* lifted, or come down anew */
+    }
     if (shown(IOMCU_PART_EDGE) && iomcu_screen_ready(IOMCU_PART_EDGE)
         && ui_tabs_event(&v.mode, evt)) {
         iomcu_screen_invalidate();
@@ -332,6 +355,7 @@ static void event(const touch_event_t *evt)
     case IOMCU_PART_PIN_UP:   pin_step(1);          break;
     case IOMCU_PART_ARM:      ask(IOMCU_CMD_ARM);   break;
     case IOMCU_PART_SAVE:     ask(IOMCU_CMD_SAVE);  break;
+    case IOMCU_PART_CARRIER:  ask(IOMCU_CMD_CARRIER); break;
     default:                                        break;
     }
 }
@@ -355,6 +379,9 @@ static void tick(float dt_s)
     if (ui_hold_tick(&v.hold, dt_s)) {
         ask(v.hit == (int)IOMCU_PART_INSTALL ? IOMCU_CMD_INSTALL
                                              : IOMCU_CMD_NORMAL);
+        /* The press itself goes as the switch greys the button. */
+        v.held = true;
+        v.held_id = v.press_id;
         ui_hold_reached(&v.hold);
         iomcu_screen_invalidate();
     }
@@ -368,6 +395,7 @@ static void cancel(void)
     }
     ui_tabs_cancel(&v.mode);
     drop_press();
+    v.held = false;
     iomcu_screen_invalidate();
 }
 
@@ -404,6 +432,7 @@ static void enter(void)
 static void leave(void)
 {
     drop_press();
+    v.held = false;
     ui_hold_reset(&v.hold);
     ui_tabs_cancel(&v.mode);
     if (ui_router_leaving_to() == SCREEN_SETUP) {
@@ -423,6 +452,8 @@ static bool view_same(const iomcu_view_t *a, const iomcu_view_t *b)
     return a->link_up == b->link_up && a->la_image == b->la_image
            && a->la_carried == b->la_carried
            && a->normal_carried == b->normal_carried
+           && a->carrier == b->carrier
+           && a->carrier_ready == b->carrier_ready
            && a->switching == b->switching && a->state == b->state
            && a->format == b->format && a->end == b->end && a->ref == b->ref
            && a->count == b->count && a->trig == b->trig
@@ -604,13 +635,35 @@ static void draw_install(gfx_canvas_t *c)
     }
 }
 
-/** @brief A plain button of the right column. */
+/** @brief A plain button. */
 static void button(gfx_canvas_t *c, iomcu_part_t p, const char *label,
                    gfx_color_t fill)
 {
     ui_button_font(c, iomcu_screen_part(p), label, fill,
                    v.have_press && v.hit == (int)p, iomcu_screen_ready(p),
                    UI_FONT_LABEL);
+}
+
+/** @brief RBMOD CARRIER in the left column: the answer to the question of
+ *         board_ask.h and ASK AGAIN; nothing for an IOmcu the question is
+ *         not put about. */
+static void draw_carrier(gfx_canvas_t *c)
+{
+    if (!shown(IOMCU_PART_CARRIER)) {
+        return;
+    }
+    const bool offered = v.view.carrier == (uint8_t)BOARD_ASK_ROW_OFFERED;
+    line(c, IM_RB_Y, TR(IOM_RB_HEAD), UI_FONT_HEAD, UI_ACCENT);
+    line(c, IM_RB_SAY,
+         offered ? TR(IOM_RB_OFFERED)
+         : v.view.carrier == (uint8_t)BOARD_ASK_ROW_YES ? TR(IOM_RB_YES)
+         : v.view.carrier == (uint8_t)BOARD_ASK_ROW_NO ? TR(IOM_RB_NO)
+                                                       : TR(IOM_RB_OPEN),
+         UI_FONT_LABEL, UI_TEXT);
+    button(c, IOMCU_PART_CARRIER, TR(IOM_RB_ASK), UI_PANEL_HI);
+    if (!offered && !iomcu_screen_ready(IOMCU_PART_CARRIER)) {
+        line(c, IM_RB_WHY, TR(IOM_RB_WAIT), UI_FONT_LABEL, UI_TEXT_DIM);
+    }
 }
 
 /** @brief The right column under the LA image. */
@@ -654,6 +707,7 @@ static void render(gfx_canvas_t *c, int buffer_index)
         draw_controls(c);
     } else {
         draw_install(c);
+        draw_carrier(c);
     }
     ui_hold_ghost(c, &v.hold);
     if (v.hold.flash_ms > 0 || v.hold.down) {

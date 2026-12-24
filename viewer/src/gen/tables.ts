@@ -135,7 +135,7 @@ export const FIELD_RULES: readonly (readonly [MatchKind, string, string, string]
 /** A run's kind in words, [English, German] (ui_text.def). */
 export const KIND_TEXT: Readonly<Record<string, readonly [string, string]>> = {
   LIMIT: ['LIMIT RUN', 'LIMIT RUN'],
-  RUDDR: ['RUDDER AUTO', 'RUDDER AUTO'],
+  RUDDR: ['RUDDER AUTO', 'RUDER AUTO'],
   ATEST: ['AUTOMATIC TEST', 'AUTOMATISCHER TEST'],
   SERVO: ['SERVO RUN', 'SERVO-LAUF'],
   MOTOR: ['MOTOR RUN', 'MOTOR-LAUF'],

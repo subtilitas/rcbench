@@ -114,9 +114,9 @@ def test_formats_that_match_their_calls_pass(tree, capsys):
 
 def test_the_english_column_is_read_with_adjacent_literals(tree):
     """An entry over two lines gives its literals side by side."""
-    assert cf.english("UI_TEXT", r"\s*\d+,") == [
+    assert cf.english("UI_TEXT") == [
         ("BF_LOST", '"lost %lu frames"'), ("TWO_PART", '"a %d " "b %d"')]
-    assert cf.english("UI_SERVO_TEXT", "") == [
+    assert cf.english("UI_SERVO_TEXT") == [
         ("SERVO_STR_STEP", '"step %d"')]
     assert '#define DFS_DIAL_PCT "%d%%"' in cf.literals_from_dial()
     assert '#define SVS_STEP "step %d"' in cf.literals_from_report()

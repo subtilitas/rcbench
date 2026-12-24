@@ -132,13 +132,22 @@ bool gfx_damage_empty(const gfx_damage_t *d)
     return true;
 }
 
-/** @brief A rectangle's area, pixels. */
+/**
+ * @brief A rectangle's area, pixels.
+ * @param r the rectangle
+ * @return pixels
+ */
 static long area(gfx_rect_t r)
 {
     return (long)r.w * (long)r.h;
 }
 
-/** @brief The smallest rectangle round @p a and @p b. */
+/**
+ * @brief The smallest rectangle round @p a and @p b.
+ * @param a a rectangle
+ * @param b another
+ * @return the rectangle round both
+ */
 static gfx_rect_t bound(gfx_rect_t a, gfx_rect_t b)
 {
     const int x0 = (a.x < b.x) ? a.x : b.x;

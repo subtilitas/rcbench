@@ -83,28 +83,30 @@
 extern "C" {
 #endif
 
-/** CHECK: join, address and the request, together. */
+/** @brief CHECK: join, address and the request, together. */
 #define WA_FETCH_CHECK_MS     30000u
-/** DOWNLOAD: join and address. */
+/** @brief DOWNLOAD: join and address. */
 #define WA_FETCH_JOIN_MS      30000u
-/** DOWNLOAD: from the start to a checked image. */
+/** @brief DOWNLOAD: from the start to a checked image. */
 #define WA_FETCH_DOWNLOAD_MS  180000u
 /** @brief A device file's signature name, "<name>.sig", with its NUL: the
  *         longest file name the caller passes (wa_run_t.name, 48 bytes
  *         with its NUL on the panel) and four more. */
 #define WA_DEV_SIG_NAME_MAX   64u
-/** One connection or one read waits this long at most, and never past the
- *  job's budget. */
+/**
+ * @brief One connection or one read waits this long at most, and never past
+ *        the job's budget.
+ */
 #define WA_FETCH_OP_MS        10000u
 
 /** @brief The two jobs. */
 typedef enum {
-    WA_JOB_CHECK = 0,
-    WA_JOB_DOWNLOAD,
+    WA_JOB_CHECK = 0,  /**< looks for a newer release */
+    WA_JOB_DOWNLOAD,   /**< fetches the panel's image, checked */
     WA_JOB_DEVICE,     /**< another file of the release: a device's image */
 } wa_job_t;
 
-/** Which releases a CHECK looks at: SETUP > UPDATES' RELEASES. */
+/** @brief Which releases a CHECK looks at: SETUP > UPDATES' RELEASES. */
 typedef enum {
     WA_CH_STABLE = 0,  /**< GitHub's latest release: never a pre-release */
     WA_CH_TESTING,     /**< the newest release, testing or stable        */
@@ -121,7 +123,7 @@ typedef enum {
     WA_PH_ENDED,       /**< see wa_fetch_t.got                           */
 } wa_phase_t;
 
-/** How a job ended. */
+/** @brief How a job ended. */
 typedef enum {
     WA_GOT_NONE = 0,   /**< under way, or none ran                      */
     WA_GOT_NEWER,      /**< CHECK: a newer release, wa_fetch_t.found    */
@@ -156,13 +158,13 @@ typedef enum {
                             (wa_fetch_install_failed())                 */
 } wa_got_t;
 
-/** Why a job did not start, or was ended from outside. */
+/** @brief Why a job did not start, or was ended from outside. */
 typedef enum {
-    WA_WHY_NONE = 0,
+    WA_WHY_NONE = 0,   /**< no reason to name */
     WA_WHY_ARMED,      /**< ARMED, or an arm waiting                    */
     WA_WHY_SUPPLY,     /**< the supply's output on or coming on         */
     WA_WHY_RUN,        /**< a log run open                              */
-    WA_WHY_STOP,
+    WA_WHY_STOP,       /**< STOP pressed */
     WA_WHY_FILES,      /**< WI-FI opened: it takes the radio   */
     WA_WHY_COPROC,     /**< the IOmcu's update runs               */
     WA_WHY_INSTALL,    /**< a panel install runs                        */
@@ -460,11 +462,12 @@ void wa_fetch_on_end(wa_fetch_t *f, uint32_t gen, const wa_fetch_res_t *r);
 /* ---------------------------------------------------------- the runner */
 
 /**
- * A response's head, as the client read it.  @c chunked is the header
- * Transfer-Encoding: chunked, not a guess from a missing length: GitHub's
- * API answers a request its cache does not hold in chunks, without a
- * Content-Length (its Cache-Control is max-age=60), and the same request
- * from its cache with one.
+ * @brief A response's head, as the client read it.
+ *
+ * @c chunked is the header Transfer-Encoding: chunked, not a guess from a
+ * missing length: GitHub's API answers a request its cache does not hold in
+ * chunks, without a Content-Length (its Cache-Control is max-age=60), and the
+ * same request from its cache with one.
  */
 typedef struct {
     int     status;     /**< HTTP status; 0 none                        */
@@ -477,18 +480,24 @@ typedef struct {
 /** @brief The HTTP client: one request at a time, the platform's. */
 typedef struct {
     /**
-     * GET @p url, waiting @p timeout_ms at most for each step; with @p api
-     * also the headers Accept: FW_REL_API_ACCEPT and X-GitHub-Api-Version:
-     * FW_REL_API_VERSION.  The head in @p head, the Location's bytes (not
-     * terminated) in @p loc of @p loc_cap.  No redirect is followed.
-     * False: no connection, or no head in time.
+     * @brief GET @p url, waiting @p timeout_ms at most for each step; with @p
+     *        api also the headers Accept: FW_REL_API_ACCEPT and
+     *        X-GitHub-Api-Version: FW_REL_API_VERSION.
+     *
+     * The head in @p head, the Location's bytes (not terminated) in @p loc of
+     * @p loc_cap.  No redirect is followed. False: no connection, or no head
+     * in time.
      */
     bool    (*open)(void *ctx, const char *url, uint32_t timeout_ms,
                     bool api, wa_http_head_t *head, char *loc,
                     size_t loc_cap);
-    /** Up to @p n body bytes: more than 0 read, 0 the end, below 0 broke
-     *  off or nothing in @p timeout_ms.  On a chunked body 0 is its last
-     *  chunk only: a body closed before it is below 0. */
+    /**
+     * @brief Up to @p n body bytes: more than 0 read, 0 the end, below 0 broke
+     *        off or nothing in @p timeout_ms.
+     *
+     * On a chunked body 0 is its last chunk only: a body closed before it is
+     * below 0.
+     */
     int32_t (*read)(void *ctx, uint8_t *dst, uint32_t n,
                     uint32_t timeout_ms);
     void    (*close)(void *ctx);  /**< ends the request */
@@ -499,13 +508,19 @@ typedef struct {
 typedef struct {
     const wa_http_t *http;   /**< the HTTP client */
     uint32_t (*now)(void *ctx);   /**< the clock, in ms */
-    /** Whether the job has been ended from outside; asked between steps. */
+    /**
+     * @brief Whether the job has been ended from outside; asked between steps.
+     */
     bool     (*stopped)(void *ctx);
-    /** A phase begun, and the image's bytes so far; may be NULL. */
+    /** @brief A phase begun, and the image's bytes so far; may be NULL. */
     void     (*report)(void *ctx, wa_phase_t ph, uint32_t done,
                        uint32_t total);
-    /** A buffer of @p bytes for the image, in PSRAM on the panel; NULL for
-     *  none.  The runner keeps it in @p up; the platform frees it. */
+    /**
+     * @brief A buffer of @p bytes for the image, in PSRAM on the panel; NULL
+     *        for none.
+     *
+     * The runner keeps it in @p up; the platform frees it.
+     */
     uint8_t *(*alloc)(void *ctx, uint32_t bytes);
     /**
      * @brief The release key's verdict on @p bytes at @p img and the @p sig_n

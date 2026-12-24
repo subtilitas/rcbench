@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "plane_batch_int.h"
 #include "plane_int.h"
 
 #include <stdio.h>
@@ -92,18 +93,25 @@ static const char *label_of(const plane_part_t *p, char *buf, size_t n)
     case PLANE_C_POP_ROW:
         return pop_label(p->arg, buf, n);
     case PLANE_C_DISCARD:
-        return changed ? TR(ED_READ_AGAIN) : TR(SET_DISCARD);
+        return changed ? TR(ED_READ_AGAIN)
+               : (pl_v.pop == (uint8_t)PLANE_POP_UNSAVED) ? TR(PB_LEAVE_IT)
+                                                          : TR(SET_DISCARD);
     case PLANE_C_KEEP:
         return changed ? TR(ED_OVERWRITE)
                : (pl_v.pop == (uint8_t)PLANE_POP_LOSE)   ? TR(PL_LOSE_KEEP)
                : (pl_v.pop == (uint8_t)PLANE_POP_UNPLUG) ? TR(PL_UNPLUG_KEEP)
+               : (pl_v.pop == (uint8_t)PLANE_POP_UNSAVED) ? TR(PB_SAVE_AGAIN)
                                                          : TR(SET_SAVE);
     case PLANE_C_STAY:
         return (pl_v.pop == (uint8_t)PLANE_POP_LOSE
-                || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG)
+                || pl_v.pop == (uint8_t)PLANE_POP_UNPLUG
+                || pl_v.pop == (uint8_t)PLANE_POP_UNSAVED)
                    ? TR(PL_BACK) : TR(SET_STAY);
-    default:
-        return plain_label((plane_ctl_id_t)p->id);
+    default: {
+        const char *t = plain_label((plane_ctl_id_t)p->id);
+        return (t[0] != '\0') ? t : pb_label((plane_ctl_id_t)p->id, p->arg,
+                                             buf, n);
+    }
     }
 }
 

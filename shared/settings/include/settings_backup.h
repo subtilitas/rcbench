@@ -120,7 +120,7 @@ typedef struct {
 
 /** @brief What a request asks. */
 typedef enum {
-    SB_REQ_NONE = 0,
+    SB_REQ_NONE = 0, /**< no request */
     SB_REQ_SAVE,   /**< the buffer's @c len bytes as SETTINGS.TXT          */
     SB_REQ_AUTO,   /**< the buffer's @c len bytes as the newest copy       */
     SB_REQ_LIST,   /**< the files there are                                */

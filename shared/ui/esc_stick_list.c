@@ -181,77 +181,120 @@ const char *sp_when_text(const esc_manual_t *m)
 }
 
 /**
- * @var k_why
- * @brief The stick engine's refusals, English, held where the engine writes
- *        them (esc_stick.c), each with the text the screen shows in the
- *        language showing.  A refusal the table does not know shows as the
- *        engine wrote it.
+ * @brief The text of the stick engine's refusal @p why.  Every refusal is
+ *        decided here, without a default, so one added to the engine's list
+ *        needs a text: -Wswitch names it.
+ * @param why the engine's refusal
+ * @return the text's id; "refused" for ESC_STICK_WHY_NONE and for a value
+ *         not in the list
  */
-static const struct {
-    const char *engine;                 /**< the engine's words */
-    ui_text_id_t text;                  /**< the text id shown for them */
-} k_why[] = {
-    { "no profile", TX_ESC_WHY_NO_PROFILE },
-    { "needs a person at the ESC", TX_ESC_WHY_PERSON },
-    { "no usable procedure", TX_ESC_WHY_NO_PROCEDURE },
-    { "entered after power-on", TX_ESC_WHY_AFTER_POWER },
-    { "melody menu", TX_ESC_WHY_MELODY },
-    { "yes/no menu", TX_ESC_WHY_YES_NO },
-    { "stick-position menu", TX_ESC_WHY_POSITION },
-    { "menu of its own kind", TX_ESC_WHY_OWN_KIND },
-    { "tones told apart by pitch", TX_ESC_WHY_PITCH },
-    { "no items", TX_ESC_WHY_NO_ITEMS },
-    { "no select move", TX_ESC_WHY_NO_SELECT },
-    { "rest move, no entry time", TX_ESC_WHY_REST_ENTRY },
-    { "store move, two stages", TX_ESC_WHY_STORE_TWO },
-    { "two moves, no value tones", TX_ESC_WHY_TWO_MOVES },
-    { "select move is the rest", TX_ESC_WHY_SELECT_REST },
-    { "value move = select move", TX_ESC_WHY_VALUE_SELECT },
-    { "item and value, one move", TX_ESC_WHY_ONE_MOVE },
-    { "many changes, one stage", TX_ESC_WHY_MANY_ONE },
-    { "items counted, one stage", TX_ESC_WHY_COUNTED_ONE },
-    { "values repeat across items", TX_ESC_WHY_REPEAT },
-    { "store move = select move", TX_ESC_WHY_STORE_SELECT },
-    { "no timing", TX_ESC_WHY_NO_TIMING },
-    { "nothing to change", TX_ESC_WHY_NOTHING },
-    { "too many changes", TX_ESC_WHY_TOO_MANY },
-    { "no such item", TX_ESC_WHY_NO_ITEM },
-    { "reset and exit are actions, not settings", TX_ESC_WHY_ACTIONS },
-    { "no such value", TX_ESC_WHY_NO_VALUE },
-    { "value 0 is not sounded", TX_ESC_WHY_ZERO },
-    { "one change per item", TX_ESC_WHY_ONE_PER_ITEM },
-    { "BEEP MIN and GAP MIN above 0", TX_ESC_WHY_BEEP_GAP },
-    { "LONG above BEEP MIN", TX_ESC_WHY_LONG },
-    { "LONG MAX above LONG", TX_ESC_WHY_LONG_MAX },
-    { "GROUP GAP above GAP MIN", TX_ESC_WHY_GROUP_GAP },
-    { "THRESHOLD above HYSTERESIS", TX_ESC_WHY_THRESHOLD },
-    { "ENTRY above 500 ms", TX_ESC_WHY_ENTRY },
-    { "GROUP GAP misses the select window", TX_ESC_WHY_SELECT_WINDOW },
-    { "GROUP GAP misses the value window", TX_ESC_WHY_VALUE_WINDOW },
-    { "no run", TX_ESC_WHY_NO_RUN },
-    { "one value: nothing to choose", TX_ESC_WHY_ONE_VALUE },
-    { "manual step", TX_ESC_WHY_HAND },
-    { "changes need different power-up positions", TX_ESC_WHY_ENTRY_POS },
-    { "changes need different entry times", TX_ESC_WHY_ENTRY_TIME },
-    { "moves after the value, two stages", TX_ESC_WHY_AFTER_TWO },
-    { "a move after the value makes no move", TX_ESC_WHY_AFTER_NONE },
-    { "menu start, rest elsewhere", TX_ESC_WHY_MENU_REST },
-};
-
-const char *esc_stick_panel_why_text(const char *why)
+static ui_text_id_t why_id(esc_stick_why_t why)
 {
-    if (why == NULL) {
-        return TR(SP_REFUSED);
+    switch (why) {
+    case ESC_STICK_WHY_NONE:
+        break;
+    case ESC_STICK_WHY_NO_PROFILE:
+        return TX_ESC_WHY_NO_PROFILE;
+    case ESC_STICK_WHY_PERSON:
+        return TX_ESC_WHY_PERSON;
+    case ESC_STICK_WHY_NO_PROCEDURE:
+        return TX_ESC_WHY_NO_PROCEDURE;
+    case ESC_STICK_WHY_AFTER_POWER:
+        return TX_ESC_WHY_AFTER_POWER;
+    case ESC_STICK_WHY_MELODY:
+        return TX_ESC_WHY_MELODY;
+    case ESC_STICK_WHY_YES_NO:
+        return TX_ESC_WHY_YES_NO;
+    case ESC_STICK_WHY_POSITION:
+        return TX_ESC_WHY_POSITION;
+    case ESC_STICK_WHY_OWN_KIND:
+        return TX_ESC_WHY_OWN_KIND;
+    case ESC_STICK_WHY_PITCH:
+        return TX_ESC_WHY_PITCH;
+    case ESC_STICK_WHY_NO_ITEMS:
+        return TX_ESC_WHY_NO_ITEMS;
+    case ESC_STICK_WHY_NO_SELECT:
+        return TX_ESC_WHY_NO_SELECT;
+    case ESC_STICK_WHY_REST_ENTRY:
+        return TX_ESC_WHY_REST_ENTRY;
+    case ESC_STICK_WHY_STORE_TWO:
+        return TX_ESC_WHY_STORE_TWO;
+    case ESC_STICK_WHY_TWO_MOVES:
+        return TX_ESC_WHY_TWO_MOVES;
+    case ESC_STICK_WHY_SELECT_REST:
+        return TX_ESC_WHY_SELECT_REST;
+    case ESC_STICK_WHY_VALUE_SELECT:
+        return TX_ESC_WHY_VALUE_SELECT;
+    case ESC_STICK_WHY_ONE_MOVE:
+        return TX_ESC_WHY_ONE_MOVE;
+    case ESC_STICK_WHY_MANY_ONE:
+        return TX_ESC_WHY_MANY_ONE;
+    case ESC_STICK_WHY_COUNTED_ONE:
+        return TX_ESC_WHY_COUNTED_ONE;
+    case ESC_STICK_WHY_REPEAT:
+        return TX_ESC_WHY_REPEAT;
+    case ESC_STICK_WHY_STORE_SELECT:
+        return TX_ESC_WHY_STORE_SELECT;
+    case ESC_STICK_WHY_NO_TIMING:
+        return TX_ESC_WHY_NO_TIMING;
+    case ESC_STICK_WHY_NOTHING:
+        return TX_ESC_WHY_NOTHING;
+    case ESC_STICK_WHY_TOO_MANY:
+        return TX_ESC_WHY_TOO_MANY;
+    case ESC_STICK_WHY_NO_ITEM:
+        return TX_ESC_WHY_NO_ITEM;
+    case ESC_STICK_WHY_ACTIONS:
+        return TX_ESC_WHY_ACTIONS;
+    case ESC_STICK_WHY_NO_VALUE:
+        return TX_ESC_WHY_NO_VALUE;
+    case ESC_STICK_WHY_ZERO:
+        return TX_ESC_WHY_ZERO;
+    case ESC_STICK_WHY_ONE_PER_ITEM:
+        return TX_ESC_WHY_ONE_PER_ITEM;
+    case ESC_STICK_WHY_BEEP_GAP:
+        return TX_ESC_WHY_BEEP_GAP;
+    case ESC_STICK_WHY_LONG:
+        return TX_ESC_WHY_LONG;
+    case ESC_STICK_WHY_LONG_MAX:
+        return TX_ESC_WHY_LONG_MAX;
+    case ESC_STICK_WHY_GROUP_GAP:
+        return TX_ESC_WHY_GROUP_GAP;
+    case ESC_STICK_WHY_THRESHOLD:
+        return TX_ESC_WHY_THRESHOLD;
+    case ESC_STICK_WHY_ENTRY:
+        return TX_ESC_WHY_ENTRY;
+    case ESC_STICK_WHY_SELECT_WINDOW:
+        return TX_ESC_WHY_SELECT_WINDOW;
+    case ESC_STICK_WHY_VALUE_WINDOW:
+        return TX_ESC_WHY_VALUE_WINDOW;
+    case ESC_STICK_WHY_NO_RUN:
+        return TX_ESC_WHY_NO_RUN;
+    case ESC_STICK_WHY_ONE_VALUE:
+        return TX_ESC_WHY_ONE_VALUE;
+    case ESC_STICK_WHY_HAND:
+        return TX_ESC_WHY_HAND;
+    case ESC_STICK_WHY_ENTRY_POS:
+        return TX_ESC_WHY_ENTRY_POS;
+    case ESC_STICK_WHY_ENTRY_TIME:
+        return TX_ESC_WHY_ENTRY_TIME;
+    case ESC_STICK_WHY_AFTER_TWO:
+        return TX_ESC_WHY_AFTER_TWO;
+    case ESC_STICK_WHY_AFTER_NONE:
+        return TX_ESC_WHY_AFTER_NONE;
+    case ESC_STICK_WHY_MENU_REST:
+        return TX_ESC_WHY_MENU_REST;
+    case ESC_STICK_WHY_NO_SOURCE:
+        return TX_ESC_WHY_NO_SOURCE;
     }
-    for (size_t i = 0; i < sizeof(k_why) / sizeof(k_why[0]); ++i) {
-        if (strcmp(why, k_why[i].engine) == 0) {
-            return ui_tr(k_why[i].text);
-        }
-    }
-    return why;
+    return TX_SP_REFUSED;
 }
 
-const char *sp_why_text(const char *why)
+const char *esc_stick_panel_why_text(esc_stick_why_t why)
+{
+    return ui_tr(why_id(why));
+}
+
+const char *sp_why_text(esc_stick_why_t why)
 {
     return esc_stick_panel_why_text(why);
 }
@@ -340,7 +383,7 @@ const char *sp_model_warn(const esc_profile_t *p, int model, char *buf,
 const char *sp_model_why(const esc_profile_t *p, int model, char *buf,
                                 size_t n)
 {
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     if (esc_stick_kind(p, &why) == ESC_STICK_KIND_NONE) {
         return sp_why_text(why);
     }

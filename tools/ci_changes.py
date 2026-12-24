@@ -100,6 +100,7 @@ IMAGE_TOOLS = (
     "tools/image_facts.py",
     "tools/image_slot.py",
     "tools/install_arm_toolchain.sh",
+    "tools/module_sources.py",
     "tools/pinmap_check.py",
     "tools/psram_bss.py",
     "tools/stack_check.py",

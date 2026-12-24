@@ -84,7 +84,7 @@ def test_the_list_is_read_from_its_array():
 def test_every_text_the_overlay_names_is_measured():
     """Every text the overlay names is measured by the host test."""
     named = set()
-    for path in sorted(UI.glob("kst_panel*.[ch]")):
+    for path in sorted(UI.rglob("kst_panel*.[ch]")):
         named |= named_texts(path.read_text(encoding="utf-8"))
     routed = routed_list(HOST_TEST.read_text(encoding="utf-8"))
     assert named, "no text named in shared/ui/kst_panel*"
@@ -95,7 +95,7 @@ def test_every_text_the_overlay_names_is_measured():
 def test_every_listed_text_is_still_named():
     """Every entry of k_routed[] is a text the overlay names."""
     named = set()
-    for path in sorted(UI.glob("kst_panel*.[ch]")):
+    for path in sorted(UI.rglob("kst_panel*.[ch]")):
         named |= named_texts(path.read_text(encoding="utf-8"))
     routed = routed_list(HOST_TEST.read_text(encoding="utf-8"))
     assert sorted(routed - named) == []

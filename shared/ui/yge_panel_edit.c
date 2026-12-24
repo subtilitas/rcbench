@@ -147,9 +147,9 @@ void ygp_value_text(const ygp_row_t *r, uint16_t v, char *out, size_t size)
         const bool on = (v & r->bit) != 0u;
 
         if (r->bit == YGP_BIT_DIRECTION) {
-            snprintf(out, size, "%s", on ? "REVERSED" : "NORMAL");
+            snprintf(out, size, "%s", on ? TR(YG_DIR_REVERSED) : TR(YG_DIR_NORMAL));
         } else {
-            snprintf(out, size, "%s", on ? "ON" : "OFF");
+            snprintf(out, size, "%s", on ? TR(ON) : TR(OFF));
         }
         return;
     }

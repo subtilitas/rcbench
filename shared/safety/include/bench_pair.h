@@ -165,6 +165,9 @@ typedef struct {
     bool     thr_aged;    /**< a THROTTLE aged out on the node and was
                                written as 0; latched there until a THROTTLE
                                of 0, the next ARM or the link's end */
+    bool     off_late;    /**< the node has not taken an OFF for 1000ms
+                               (srv_node_off_late()), also while not up: no
+                               ARM and no ACCEPT */
     bool     bonded;      /**< the link is bonded (srv_node_bonded()): the
                                panel's own writes, ACCEPT among them, go */
 } pair_node_t;
@@ -207,11 +210,13 @@ typedef enum {
     PAIR_CARD_LOST,     /**< the node went stale or its link ended */
     PAIR_CARD_STOP,     /**< a panel stop or DISARM ended the wait */
     PAIR_LOCAL_REFUSED, /**< the local arm was refused after the node's ARMED */
+    PAIR_OFF_LATE,      /**< the node has not taken an OFF: an output of it can
+                             be on */
 } pair_why_t;
 
 /** @brief The last error's kind. */
 typedef enum {
-    PAIR_ERR_NONE = 0,
+    PAIR_ERR_NONE = 0,   /**< no error yet */
     PAIR_ERR_NODE_STOP,  /**< a STOP taken on the node */
     PAIR_ERR_NODE_LOST,  /**< the node latched PANEL LOST */
     PAIR_ERR_IOMCU,      /**< the node's IOmcu went silent */

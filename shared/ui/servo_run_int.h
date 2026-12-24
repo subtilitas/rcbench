@@ -223,6 +223,56 @@ servo_run_code_t svs_code_start(const servo_seq_t *q, servo_test_abort_t stop,
 void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
                      servo_run_result_t *o);
 
+/* --- a node port set up and given back, servo_run_node.c ------------------- */
+
+/** @brief Why the port cannot be set up for @p c now.
+ *  @param c the configuration, with node_prep  @return the line; NULL when it
+ *         can */
+const char *srn_refusal(const servo_run_cfg_t *c);
+/** @brief The hold is complete: the preparation goes.
+ *  @param c the configuration  @return NULL when it goes, else why not */
+const char *srn_begin(const servo_run_cfg_t *c);
+/** @brief The run is over or none comes: SAFE, everything off, the way back.
+ *  @param stopped a STOP or the caller ended it before the run */
+void srn_end(bool stopped);
+/** @brief Every frame. */
+void srn_service(void);
+/** @brief Whether the way there goes.  @return true before READY */
+bool srn_preparing(void);
+/** @brief Whether the run may start.  @return true at READY */
+bool srn_ready(void);
+/** @brief Whether anything of it is under way.  @return true then */
+bool srn_working(void);
+/** @brief Why SERVO's own TEST, LIMIT RUN and RUDDER AUTO wait: a batch's port
+ *         is on its way back.  @return the line; NULL when none is */
+const char *srn_busy_why(void);
+/** @brief Whether the last end was read off.  @return true then */
+bool srn_proven(void);
+/** @brief Why the last preparation ended.  @return the line; NULL for a run
+ *         that had its turn */
+const char *srn_failure(void);
+/** @brief The code of that end.  @param by_person a person pressed STOP
+ *  @return it */
+servo_run_code_t srn_code(bool by_person);
+/** @brief Rails and ports that did not come on, counted: an error each.
+ *  @return the count */
+uint32_t srn_errors(void);
+/** @brief The step by name.  @param b where it goes  @param n its size */
+void srn_phase(char *b, size_t n);
+/** @brief Whether the preparation mends what @p why names.
+ *  @param why a gate text  @return true then */
+bool srn_mends(const char *why);
+/** @brief What of the node cuts a row between two of its ports.
+ *  @return SERVO_RUN_C_NODE_LOST without its link, on a new one or without
+ *          its IOmcu, else 0 */
+servo_run_code_t srn_row_cut(void);
+/** @brief The band's line of an error srn_errors() counted, once.
+ *  @param buf where it goes  @param n its size  @return false for none */
+bool srn_alert(char *buf, size_t n);
+/** @brief TEST's reason of a servo node port, as test_check() gave it last.
+ *  @return the line's place */
+const char *test_node_line(void);
+
 /* --- the interface, servo_run.c ------------------------------------------- */
 
 /** @brief The configuration in force.
@@ -239,6 +289,9 @@ void svs_run_entered(void);
 bool svs_run_giving(void);
 /** @brief The engine took the start: the result from here on is its. */
 void svs_run_went(void);
+/** @brief Whether CENTER goes from port to port of a servo node: one card on
+ *         the node covers it.  @return true then */
+bool svs_row_on_node(void);
 /** @brief The panel's STOP: the hold noted counts no more, and a
  *         configuration's TEST on a servo node port ends. */
 void svs_run_stopped(void);

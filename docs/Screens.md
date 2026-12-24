@@ -132,7 +132,7 @@ The FAULT box names each bit, its code and what it means:
 
 | Code | Bit | Set by this release |
 | --- | --- | --- |
-| 01 | LINK_SILENT | the IOmcu heard no request for 200ms; stays until the next arm, ARM's or ARM + START's FAILSAFE CLEAR on SERVO, STOP's reset or the IOmcu's next start |
+| 01 | LINK_SILENT | the IOmcu heard no request for 200ms; stays until the next arm, ARM's or ARM + START's FAILSAFE CLEAR on SERVO, the 2s hold of a supply's ON on SUPPLY or RECEIVER, STOP's reset or the IOmcu's next start |
 | 02 | OVERCURRENT | never |
 | 04 | OVERTEMP | never |
 | 08 | STALL | never |
@@ -414,7 +414,7 @@ on the left card decides the first pages:
 | Screen and task | Pages, items |
 | --- | --- |
 | SERVO hub | LIVE, LIMIT RUN, RUDDER and KST's tiles and the port line (5); PLANE, a tile and OPTIONS (3) |
-| PLANE | the list (1 or 2), the types (1), a plane's set-up (3) with CREATE (1), the chosen servo's card (5), the drawing (2), the angles (1) |
+| PLANE | the list (1 or 2), the types (1), a plane's set-up (3) with CREATE (1), the chosen servo's card (5), the drawing (2), the angles (1), a batch's choice of the run (1), its steps (2) and its end (1) |
 | SERVO LIVE and SWEEP | the horn's angle, the dial and the readings (3) |
 | SERVO TEST | the AUTOMATIC TEST card, the caps, the plot and GRAPH in the run's box (3 or 4); PORT, READY, the rail line, ARM + START and OPTIONS (5) |
 | SERVO LIMIT RUN | LOW END with HIGH END, the state lines and GRAPH after a run (2 or 3); PORT, READY, the rail line, ARM + START and OPTIONS (5) |
@@ -543,6 +543,7 @@ successful save discards the pending image.
 | no STOP request waits | `s_stop_request` |
 | the supply is off, no ON on its way | the snapshot's `supply.output`, the newest sample's output, `supply_live_or_coming()` |
 | PROG 5V is off, no ON on its way | `prog5v_box_on()`, `supplies_live_or_coming()` |
+| nothing of the servo node is live, asked or run | `panel_pair_chip()`, `srv_node_frame_live()`, `panel_srv_off_late()`, `panel_srv_test_watched()`, `panel_rio_prog_held()`, `servo_node_runs_scope()`, `servo_node_runs_running()` |
 | no port is held | `supply_screen_port_held()`, `kst_panel_holds_port()`, `hitec_panel_holds_port()`, the HITEC page's holds in `s_drive` |
 | no programming session is open | `kst_panel_is_open()`, `hitec_panel_is_open()`, `esc_stick_panel_stage()` |
 | no programmer's card job is out | the KST and Hitec file and card counters |
@@ -781,7 +782,7 @@ The fill of a button says what a press does to an output.
 | Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
 
 Both themes use the same roles; the light theme's tokens are its own
-green, red and amber (`shared/ui/ui_theme.c`). A hold's fade runs from
+green, red and amber (`shared/theme/ui_theme.c`). A hold's fade runs from
 the available green to the colour the button holds next.
 
 A tap on a grey HOLD 2s: ARM + START puts the first red row of the READY
@@ -2467,9 +2468,28 @@ SAFE, and reads STATUS again. FAULT 01 has to read clear within 500ms;
 otherwise the steps end all off with `FAILSAFE CLEAR FAILED: STILL
 LATCHED AFTER 500ms`. FAILSAFE CLEAR lifts only what ARM's own CLEAR
 lifts. FAULT 10, a pressed STOP and a programmer that holds a port stay.
-With FAULT 10, or a FAULT 01 read after the supply's ON, the steps end at
-once with `Supply refused to switch on: IOmcu failsafe latched. Hold ARM,
-then DISARM.` and wait for no read-back.
+With a FAULT 01 read after the supply's ON the steps end at once with
+`Supply refused to switch on: IOmcu failsafe latched. Press STOP, then hold
+it 2s.` and wait for no read-back. With FAULT 10 they end at once with
+`Supply refused to switch on: no heartbeat (FAULT 10). Check stop button and
+heartbeat wire.`
+
+OUTPUT ON and PROG 5V ON on SUPPLY, and the servo supply and PROG 5V ON on
+RECEIVER, begin with the same FAILSAFE CLEAR. At the end of the 2s hold, with
+the bench SAFE, FAULT 01 as the only fault, no STOP latched, no port held and
+the link up, the panel writes CLEAR. The ON goes once FAULT 01 reads clear;
+nothing is on before it. After 500ms the hold ends with `FAILSAFE CLEAR
+FAILED: STILL LATCHED AFTER 500ms` and no ON. A STOP in the wait drops the ON
+([Arm latch](Safety.md#arm-latch), `test_on_clear`).
+
+With the bench ARMED, a port held or another fault beside FAULT 01 the ON is
+not sent, and the alert band says so. An ON of SUPPLY's OUTPUT or of
+RECEIVER's servo supply that the panel or the IOmcu refuses reads the two
+alerts above. For PROG 5V ON they read `PROG ports 5V
+not switched on: IOmcu failsafe latched. Press STOP, then hold it 2s.` and
+`PROG ports 5V not switched on: the IOmcu has no heartbeat.` The STOP reset
+clears FAULT 01 on every screen; it does not clear FAULT 10
+(`test_supply_refused`).
 
 ARM leaves the PD mini off where its set point is past 6.0V: only OUTPUT
 ON's HV warning switches that on, and a tap on the red SUPPLY row opens
@@ -4023,7 +4043,7 @@ the ARM of the surface role, which this screen carries (below). ON acts when the
 the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD, CRSF or
 PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later; with AUTO the bus it has found); else the line under the state
 says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: NEEDS 4.55`, `IOMCU TOO
-OLD: PPM NEEDS 4.58`, `IOMCU TOO OLD: CRSF NEEDS 4.60`, `AUTO: NO BUS FOUND YET`, `NO LINK TO THE IOMCU`) and the tap answers with
+OLD: PPM NEEDS 4.58`, `IOMCU TOO OLD: CRSF NEEDS 4.60`, `AUTO: NO BUS FOUND YET`, `NO LINK TO THE IOMCU`; `NOT TAKEN: TAP AGAIN` after an ON that still waited as the IOmcu's failsafe was cleared) and the tap answers with
 `Pass-through: S.BUS, SUMD, CRSF and PPM only.`,
 `Pass-through: PPM needs an IOmcu of 4.58 or later.`,
 `Pass-through: CRSF needs an IOmcu of 4.60 or later.` or
@@ -6906,13 +6926,14 @@ bench is idle.
   dims. How much light 20% duty gives is not measured.
 - It dims only while the bench is idle, by the same facts as the
   screenshot's popup ([The popup](#the-popup)): SAFE with no arm waiting,
-  the supply and PROG 5V off, no port held, no programming session, card
+  the supply and PROG 5V off, nothing live on the servo node, no port held, no programming session, card
   job, sweep, test, limit run, ESC STICK run, update, FAULT bit or open
   log. A frame that finds any of them sets 100% at once and starts the
   minutes again. An ARMED bench or an output that is on is never behind a
   dim screen.
 - FAULT 01, LINK_SILENT, alone does not count. The IOmcu reports it after
-  a restart of the panel, and it stands until the next ARM. Every other
+  a restart of the panel, and it stands until the next ARM, a supply's ON held
+  2s or STOP's reset. Every other
   FAULT bit keeps the screen lit, with bit 01 up or not. The band's FAULT
   chip shows bit 01 as before, and the screenshot's popup still waits for
   it.
@@ -7886,7 +7907,11 @@ WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
 ARMED under a run that takes no commands for 450ms, or whose bond is lost,
 reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
 that refuses an OFF and still shows its output on reads `SERVO NODE REFUSED AN
-OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node that has not taken an OFF
+within 1000ms reads `SERVO NODE: ITS RAIL MAY STILL BE ON. PULL THE NODE'S
+SUPPLY. BENCH OUTPUTS OFF`, or names its ports, and Arm node shows `OFF NOT
+TAKEN: PULL THE NODE'S SUPPLY` until it takes the OFF ([An OFF the node does
+not take](Nodes-servo.md#an-off-the-node-does-not-take)); the run's log
 names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
 OFF; the bound node stays. A node whose INFO names another role or
 protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on
@@ -8431,6 +8456,43 @@ The warning intercepts only the home tag:
   link loss, closes the warning at once. The values stay in force and
   unsaved.
 
+## Screens the panel opens by itself
+
+A change of screen drops the presses under way. A screen the panel opens
+without a tap or a hold therefore waits until no finger is on the panel. A
+question or an offer over the menu waits for the reset of a latched STOP as
+well. The change comes in the first frame that allows it, and not at all when
+its reason has gone.
+
+- The wait has an end. A contact that has been on the panel for 10s, such as
+  water or a stuck touch point, holds nothing back any more. While STOP is
+  pressed or latched, every contact goes on holding the change back.
+- UPDATES, the reminder, BACKUP and the question about the rbmod carrier take
+  no press for the first 700ms after they opened by themselves: their buttons
+  are grey, and a tap meant for the menu presses nothing. STOP and the home
+  tag work at once.
+- A press on STOP belongs to the band. Between two screens with the band the
+  2s hold that resets STOP goes on over the change. On a screen without the
+  band it ends, and STOP stays latched.
+
+| Screen | Waits for the finger | Waits for the reset of STOP |
+| --- | --- | --- |
+| UPDATES, for an [IOmcu offer](#iomcu-update) or an [update run](#after-a-restart) | yes | yes |
+| The release [reminder](#the-reminder) | yes | yes |
+| BACKUP, for the [restore offer](#sd-card-the-settings-backup) | yes | yes |
+| The [question about the rbmod carrier](Carrier.md#the-question) | yes, for 1s without a touch | yes |
+| The menu, when the reminder or that question gives way | yes; the finger answers nothing meanwhile | no |
+| The IOmcu update's progress, for a switch of the image on [IOMCU](#iomcu) | for the finger of the hold that started it, 1s at most; for no other | no |
+| IOMCU, when the logic analyser image comes up under a screen it does not serve | yes | no |
+| UPDATES, at the end of the IOmcu's update | no: the progress has no STOP, UPDATES has | no |
+| The menu or the bus-fault screen, after the splash | no: the splash has no STOP | no |
+| The [bus-fault screen](#the-bus-fault-screen), after 4000ms without a link | no: the bench cannot be driven, and the outputs are asked off with it | no |
+| SERVO's hub, when a KST or HITEC session ends | no: the page has lost its session | no; the hold on STOP goes on |
+
+The bus-fault screen has no band: it ends a reset under way, and the finger
+that held STOP presses nothing there. Back on a screen with the band, hold
+STOP for 2s again.
+
 ## The bus-fault screen
 
 The panel runs the CAN (Controller Area Network) echo self-test at every
@@ -8590,8 +8652,9 @@ band's LINK), the screen offers RECONNECT:
   right column keeps the test's counts.
 - RECONNECT clears nothing. A STOP that stands stays, and so does the FAULT
   chip. FAULT 01 (`LINK_SILENT`: the IOmcu received no data for 200ms and
-  switched itself to SAFE) clears at the next ARM, or at FAILSAFE CLEAR,
-  the first of ARM's steps on SERVO. After RECONNECT the band
+  switched itself to SAFE) clears at the next ARM, at FAILSAFE CLEAR,
+  the first of ARM's steps on SERVO, at a supply's ON held 2s, or at STOP's
+  reset. After RECONNECT the band
   shows SAFE, LINK and BENCH, and STOP or FAULT 01 where either stands.
 - An acknowledgement while the link is silent ends the screen for that
   outage. The screen opens again only after the link has answered and then
@@ -8617,6 +8680,15 @@ update with the logic analyser image of the board the IOmcu reports. An
 IOmcu that runs the logic analyser image is checked against that image:
 no update offer to the normal image appears.
 
+For an IOmcu on the generic image the left column also holds RBMOD CARRIER:
+the answer to `IS THE MODULE ON THE RBMOD CARRIER?` and ASK AGAIN, 408 x
+56px, which opens the question over IOMCU
+([Carrier: The question](Carrier.md#the-question)). ASK AGAIN is grey while
+the bench is not SAFE and idle, a STOP is latched or an alert stands, with
+the reason under it, and while the panel sees the carrier's parts by itself.
+
+![IOMCU with NO stored](img/iomcu-carrier.png)
+
 ![IOMCU on the logic analyser image, a capture saved](img/iomcu-la.png)
 
 On the logic analyser image the right column holds, top to bottom: the
@@ -8630,7 +8702,7 @@ side, SAVE TO CARD, and `HOLD 2s: BACK TO NORMAL IMAGE` at the bottom.
   shut: a tap on their tile shows
   `IOmcu runs the logic analyser image. IOMCU on SETUP switches it back.`
   in the alert band. One of them that is open when the image comes up goes to
-  IOMCU. The band's mode chip reads `LA`.
+  IOMCU, once no finger is on the panel. The band's mode chip reads `LA`.
 - The home tag leads back to the tiles.
 
 ## IOmcu update
@@ -8667,6 +8739,12 @@ a band, and again when the opening waits for something else:
 | SAFE and the supply output off | `IOmcu runs a different build. UPDATES opens once SAFE with the supply off.` |
 | the panel's Wi-Fi off | `IOmcu runs a different build. UPDATES opens once the panel's Wi-Fi is off.` |
 | the panel's install to end | `IOmcu runs a different build. UPDATES opens after the panel firmware install.` |
+
+The question `IS THE MODULE ON THE RBMOD CARRIER?`
+([Carrier: The question](Carrier.md#the-question)) comes before the offer of
+the generic image: until it is answered or closed, that offer says nothing
+and does not open UPDATES. It is a box of 860 x 388px under the band, with YES
+and NO, 398 x 72px each, and X, 56 x 56px.
 
 The generic image on the rbmod carrier is offered the carrier's image,
 `rcbench-iomcu-rbmod`, in place of its own
@@ -8714,12 +8792,15 @@ may have changed. A hold the forced screen ended starts nothing. STOP
 declines nothing.
 
 Once the hold completes, the update occupies the panel: the link to
-the IOmcu goes down, the outputs are off, the IOmcu refuses ARM
+the IOmcu goes down, the outputs are off, the IOmcu and the panel refuse ARM
 until the update ends, and the progress fills the screen. It has no band and
 no STOP, as the bus-fault screen has none: the bench cannot switch to ARMED
-behind it. Until the update ends the panel refuses the supply's OUTPUT ON,
-PROG 5V ON and a programmer session's start, for example with `Supply
-output not switched on: the IOmcu update is running.`
+behind it. Until the update ends, whatever screen shows, the panel refuses
+ARM (`Cannot switch to ARMED: the IOmcu update is running.`), the supply's
+OUTPUT ON, PROG 5V ON and a programmer session's start, for example with
+`Supply output not switched on: the IOmcu update is running.` Wi-Fi does not
+start: WI-FI reads `Wi-Fi stays off: the IOmcu or C6 radio update is
+running.`
 
 ![The progress](img/coproc-update-progress.png)
 

@@ -17,7 +17,6 @@
 
 #include "srvn_int.h"
 
-#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -141,6 +140,29 @@ static const char *sag_text(uint16_t mv, char *buf, size_t n)
 }
 
 /**
+ * @brief The phase under way in the operator's language; the CSV keeps
+ *        snt_phase_name().
+ * @param t The run, past the node's card and its rail's ON.
+ * @return The word.
+ */
+static const char *phase_word(const snt_t *t)
+{
+    const bool all = t->group_all;
+    switch ((snt_state_t)t->st) {
+    case SNT_SET:     return TR(SNT_P_SET);
+    case SNT_SETTLE:  return TR(SNT_P_SETTLE);
+    case SNT_IDLE_PH: return TR(SNT_P_IDLE);
+    case SNT_OUT:     return t->bo ? TR(SNT_P_BO)
+                             : all ? TR(SNT_P_MOVE_ALL) : TR(SNT_P_MOVE_ONE);
+    case SNT_HOLD:    return all ? TR(SNT_P_HOLD_ALL) : TR(SNT_P_HOLD_ONE);
+    case SNT_BACK:    return t->bo ? TR(SNT_P_BO_BACK)
+                             : all ? TR(SNT_P_BACK_ALL) : TR(SNT_P_BACK_ONE);
+    case SNT_END:     return TR(SNT_P_END);
+    default:          return "";
+    }
+}
+
+/**
  * @brief The run's state in two lines: a word, then what it does.
  * @param t The run.  @param chans The channels.  @param word Receives the word.
  * @param line Receives the line.  @param n Their size.
@@ -158,11 +180,7 @@ static gfx_color_t state_text(const snt_t *t, uint16_t chans, char *word, char *
         case SNT_ARM:   snprintf(line, n, "%s", TR(SNT_ST_CARD)); break;
         case SNT_POWER: snprintf(line, n, "%s", TR(SNT_ST_POWER)); break;
         default: {
-            char ph[24];
-            snprintf(ph, sizeof(ph), "%s", snt_phase_name(t));
-            for (char *q = ph; *q != '\0'; ++q) {
-                *q = (char)toupper((unsigned char)*q);
-            }
+            const char *ph = phase_word(t);
             const bool one = !t->group_all && !t->bo && t->st >= (uint8_t)SNT_OUT;
             if (one) {
                 snprintf(line, n, "%s %s S%u", srvn_fmt_v(snt_step_mv(t), v, sizeof(v)), ph,

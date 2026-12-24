@@ -28,6 +28,7 @@ SPDX-License-Identifier: MIT
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import os
 import pathlib
 import re
@@ -905,6 +906,9 @@ SCREENS = {
     # analyser image with a capture held and saved.
     "iomcu": ("iomcu.png", "iomcu", "dark"),
     "iomcu-la": ("iomcu-la.png", "iomcu", "dark"),
+    # The question about the rbmod carrier, and IOMCU with NO stored.
+    "board-ask": ("board-ask.png", "board-ask", "dark"),
+    "iomcu-carrier": ("iomcu-carrier.png", "iomcu", "dark"),
     # SERVO NODE (render_srvn.c): CHANNELS ARMED, CHANNELS SAFE with S6's
     # source list, PASS, POWER, POWER with a raise waiting for its hold,
     # S2's channel view, the rail tripped on S4; the hub with the node
@@ -945,6 +949,17 @@ SCREENS = {
     "plane-edit-port": ("plane-edit-port.png", "plane", "dark"),
     "plane-edit-angles": ("plane-edit-angles.png", "plane", "dark"),
     "plane-edit-leave": ("plane-edit-leave.png", "plane", "dark"),
+    "plane-batch-runs": ("plane-batch-runs.png", "plane", "dark"),
+    "plane-batch-center": ("plane-batch-center.png", "plane", "dark"),
+    "plane-batch-ready": ("plane-batch-ready.png", "plane", "dark"),
+    "plane-batch-way": ("plane-batch-way.png", "plane", "dark"),
+    "plane-batch-pass": ("plane-batch-pass.png", "plane", "dark"),
+    "plane-batch-plug": ("plane-batch-plug.png", "plane", "dark"),
+    "plane-batch-end": ("plane-batch-end.png", "plane", "dark"),
+    "plane-batch-node-accept":
+        ("plane-batch-node-accept.png", "plane", "dark"),
+    "plane-batch-node-center":
+        ("plane-batch-node-center.png", "plane", "dark"),
     # A save that worked: the band's green.
     "plane-edit-saved": ("plane-edit-saved.png", "plane", "dark"),
     "servo-hub-node": ("servo-hub-node.png", "servo", "dark"),
@@ -1289,22 +1304,33 @@ INCLUDES = ui_sources.INCLUDES
 def build(tmp: pathlib.Path, trace: bool = False) -> pathlib.Path:
     """Build the screen renderer and return its path.
 
-    With @p trace the renderer records the text it draws.
+    With @p trace the renderer records the text it draws.  The sources are
+    compiled side by side, one compiler a processor.
     """
     exe = tmp / ("render_trace" if trace else "render_screen")
+    objects = tmp / f"{exe.name}-objects"
+    objects.mkdir(exist_ok=True)
     # With the touch injector's texts, as the host suite builds: the
     # band-inject view draws INJECT's bubble and --fit measures it.
     cmd = ["cc", "-O2", "-g", *STRICT, *FP_FLAGS,
            "-DRCBENCH_TOUCH_INJECTOR=1",
-           f'-DRENDER_FIXTURE_DIR="{REPO / "test" / "host" / "fixtures"}"',
-           "-o", str(exe)]
+           f'-DRENDER_FIXTURE_DIR="{REPO / "test" / "host" / "fixtures"}"']
     if trace:
         cmd += ["-DGFX_TEXT_TRACE"]
-    cmd += [str(REPO / s) for s in SOURCES]
     for inc in INCLUDES:
         cmd += ["-I", str(REPO / inc)]
-    cmd += ["-lm"]
-    subprocess.run(cmd, check=True)
+
+    def compile_one(numbered: tuple[int, str]) -> str:
+        """Compiles one source and gives the object's path."""
+        n, source = numbered
+        obj = str(objects / f"{n}-{pathlib.Path(source).stem}.o")
+        subprocess.run([*cmd, "-c", str(REPO / source), "-o", obj],
+                       check=True)
+        return obj
+
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        made = list(pool.map(compile_one, enumerate(SOURCES)))
+    subprocess.run(["cc", "-g", "-o", str(exe), *made, "-lm"], check=True)
     return exe
 
 
@@ -1353,6 +1379,65 @@ FIT_ONLY = {
     "help-plane-edit": (None, "plane", "dark"),
     "help-plane-edit-2": (None, "plane", "dark"),
     "help-plane-angles": (None, "plane", "dark"),
+    "help-plane-runs": (None, "plane", "dark"),
+    "help-plane-center": (None, "plane", "dark"),
+    "help-plane-center-2": (None, "plane", "dark"),
+    "help-plane-ready": (None, "plane", "dark"),
+    "help-plane-ready-2": (None, "plane", "dark"),
+    "help-plane-plug": (None, "plane", "dark"),
+    "help-plane-plug-2": (None, "plane", "dark"),
+    "help-plane-result": (None, "plane", "dark"),
+    "help-plane-result-2": (None, "plane", "dark"),
+    "help-plane-end": (None, "plane", "dark"),
+    "plane-batch-plane": (None, "plane", "dark"),
+    "plane-batch-runs-limit": (None, "plane", "dark"),
+    "plane-batch-runs-carrier": (None, "plane", "dark"),
+    "plane-batch-again": (None, "plane", "dark"),
+    "plane-batch-centering": (None, "plane", "dark"),
+    "plane-batch-look": (None, "plane", "dark"),
+    "plane-batch-refused": (None, "plane", "dark"),
+    "plane-batch-maker": (None, "plane", "dark"),
+    "plane-batch-running": (None, "plane", "dark"),
+    "plane-batch-way-rudder": (None, "plane", "dark"),
+    "plane-batch-other": (None, "plane", "dark"),
+    "plane-batch-fail": (None, "plane", "dark"),
+    "plane-batch-stop": (None, "plane", "dark"),
+    "plane-batch-kept": (None, "plane", "dark"),
+    "plane-batch-side": (None, "plane", "dark"),
+    "plane-batch-one": (None, "plane", "dark"),
+    "plane-batch-one-off": (None, "plane", "dark"),
+    "plane-batch-one-free": (None, "plane", "dark"),
+    "plane-batch-all-free": (None, "plane", "dark"),
+    "plane-batch-wire": (None, "plane", "dark"),
+    "plane-batch-center-narrow": (None, "plane", "dark"),
+    "plane-batch-ready-way": (None, "plane", "dark"),
+    "plane-batch-ready-narrow": (None, "plane", "dark"),
+    "plane-batch-runs-narrow": (None, "plane", "dark"),
+    "plane-batch-unsaved": (None, "plane", "dark"),
+    "plane-batch-runs-lost": (None, "plane", "dark"),
+    "plane-batch-no-goals": (None, "plane", "dark"),
+    "plane-batch-ready-free": (None, "plane", "dark"),
+    "plane-batch-error": (None, "plane", "dark"),
+    "plane-batch-upright": (None, "plane", "dark"),
+    "plane-batch-end-open": (None, "plane", "dark"),
+    "plane-batch-runs-writing": (None, "plane", "dark"),
+    "plane-batch-again-bad": (None, "plane", "dark"),
+    "plane-batch-left-out": (None, "plane", "dark"),
+    "plane-batch-only": (None, "plane", "dark"),
+    "plane-batch-node-runs": (None, "plane", "dark"),
+    "plane-batch-node-runs-other": (None, "plane", "dark"),
+    "plane-batch-node-ready": (None, "plane", "dark"),
+    "plane-batch-node-wire": (None, "plane", "dark"),
+    "plane-batch-node-note": (None, "plane", "dark"),
+    "plane-batch-node-owed": (None, "plane", "dark"),
+    "help-plane-accept": (None, "plane", "dark"),
+    "plane-batch-node-plug": (None, "plane", "dark"),
+    "plane-batch-node-unseen": (None, "plane", "dark"),
+    "plane-batch-pass-plugged": (None, "plane", "dark"),
+    "plane-batch-pass-last": (None, "plane", "dark"),
+    "plane-batch-search-free": (None, "plane", "dark"),
+    "plane-batch-search-binds": (None, "plane", "dark"),
+    "plane-batch-search-end": (None, "plane", "dark"),
     "plane-ask-aero": (None, "plane", "dark"),
     "plane-ask-delta": (None, "plane", "dark"),
     "plane-ask-heli": (None, "plane", "dark"),
@@ -1549,6 +1634,9 @@ FIT_ONLY = {
     "iomcu-la-run":     (None, "iomcu", "dark"),
     "iomcu-la-idle":    (None, "iomcu", "dark"),
     "iomcu-la-failed":  (None, "iomcu", "dark"),
+    "updates-rbmod-newer":   (None, "updates", "dark"),
+    "iomcu-carrier-wait":    (None, "iomcu", "dark"),
+    "iomcu-carrier-offered": (None, "iomcu", "dark"),
     "band-armed-servo": (None, "overview", "dark"),
     "band-armed-all":   (None, "overview", "dark"),
     "band-armed-sim":   (None, "overview", "sim"),

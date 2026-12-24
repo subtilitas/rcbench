@@ -96,12 +96,12 @@ void servo_node_runs_sessions(uint32_t n)
 
 uint32_t servo_node_runs_errors(void)
 {
-    return nr.run.errors;
+    return nr.run.errors + srn_errors();
 }
 
 const char *servo_node_runs_alert(char *buf, size_t n)
 {
-    if (buf != NULL && n != 0u) {
+    if (buf != NULL && n != 0u && !srn_alert(buf, n)) {
         const servo_test_abort_t why = snr_abort_of((snr_end_t)nr.run.err_end);
         snprintf(buf, n, TR(SNR_ALERT),
                  ui_servo_str(nr.run.err_end == (uint8_t)SNR_END_ENGINE
@@ -118,6 +118,9 @@ bool servo_node_runs_running(void)
 
 bool servo_node_runs_scope(void)
 {
+    if (svs_row_on_node()) {
+        return true;            /* one card for CENTER's ports */
+    }
     const servo_fn_t fn = servo_screen_fn();
     if (!nr_on() || (fn != SERVO_FN_LIMRUN && fn != SERVO_FN_RAUTO)) {
         return false;
@@ -129,6 +132,36 @@ bool servo_node_runs_scope(void)
 bool nr_on(void)
 {
     return servo_node_target() != 0u;
+}
+
+/** @brief The node's pages this young leave a CONNECT 1000ms to reach the
+ *         `rio` task before they count as stale, ms. */
+#define NR_SNAP_YOUNG_MS (RIO_SNAP_STALE_MS - 1000u)
+
+/** @brief Whether the node's pages were read that short ago.  @return true
+ *         then */
+static bool nr_snap_young(void)
+{
+    const rio_snap_t *snap = servo_node_drive_snap();
+    return snap != NULL && test_now() - snap->at_ms < NR_SNAP_YOUNG_MS;
+}
+
+bool nr_safe(void)
+{
+    const srv_view_t *v = srvn_screen_view();
+    return !nr_on()
+           || (v->fresh && v->f.arm == RCNODE_SRV_SAFE
+               && nr_snap_young());
+}
+
+bool nr_connect(bool *due, bool asked, bool running)
+{
+    *due = running && (*due || asked);
+    if (!*due || !nr_safe()) {
+        return false;
+    }
+    *due = false;
+    return true;
 }
 
 bool lim_no_pd(void)
@@ -335,6 +368,11 @@ bool nr_cmd_ok(uint16_t us)
 
 const char *nr_port_why(void)
 {
+    const char *busy = srn_busy_why();
+    if (busy != NULL) {
+        snprintf(nr.port, sizeof(nr.port), "%s", busy);
+        return nr.port;             /* the PORT row's */
+    }
     const unsigned k = servo_node_target();
     const snd_why_t why = servo_node_drive_run_check(k);
     if (why == SND_OK || why == SND_NO_STREAM || why == SND_RAIL_OFF

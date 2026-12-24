@@ -21,36 +21,70 @@
  * documentation is in the [wiki](https://github.com/subtilitas/rcbench/wiki)
  * and in the [README](https://github.com/subtilitas/rcbench#readme).
  *
+ * @section api_start Where to start
+ *
+ * | To read about | Start at |
+ * | --- | --- |
+ * | What the panel starts, and what its files share | \ref firmware/panel/main/main.c "main.c", \ref firmware/panel/main/panel.h "panel.h" |
+ * | The IOmcu's loop and its shared state | \ref firmware/iomcu/src/main.c "main.c", \ref firmware/iomcu/src/iomcu.h "iomcu.h" |
+ * | A sensor node's start-up and task | \ref firmware/node/main/node_main.c "node_main.c" |
+ * | When an output may be on, and what an error does | \ref shared/safety/include/safety_gate.h "safety_gate.h", \ref shared/safety/include/error_stop.h "error_stop.h", \ref shared/outputs/include/outputs.h "outputs.h" |
+ * | What the panel and the IOmcu say to each other | \ref shared/link/include/link_pages.h "link_pages.h" |
+ * | The readings a screen shows | \ref shared/bench/include/bench_state.h "bench_state.h" |
+ * | How a screen gets its frame and its touches | \ref shared/ui/include/ui_screen.h "ui_screen.h" |
+ * | A setting, or a word of the interface | \ref shared/settings/include/settings.h "settings.h", \ref shared/text |
+ * | A servo run: what it needs, how it starts and ends | \ref shared/ui/include/servo_run.h "servo_run.h", \ref shared/servo |
+ * | A plane and its batch | \ref shared/plane/include/plane.h "plane.h", \ref shared/plane/include/plane_batch.h "plane_batch.h", \ref shared/ui/plane |
+ * | A servo, ESC, receiver or chip on a wire | the table \ref api_protocols |
+ *
  * @section api_layers Layers
  *
- * The code is in three layers. An arrow reads "may include a header of".
+ * The code is in three folders, one above the other. An arrow reads "may include a header of".
  *
  * @htmlonly
- * <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" width="680" height="250"
+ * <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 230" style="width:100%;max-width:540px;height:auto"
  *      role="img" aria-label="firmware includes shared and protocols; shared includes protocols">
  *  <defs><marker id="api-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8"
  *        orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
  *  <g font-family="sans-serif" font-size="14" text-anchor="middle">
- *   <rect x="20" y="10" width="600" height="60" rx="6" fill="#e8f0fa" stroke="#4a6a99"/>
- *   <text x="320" y="36" font-weight="bold">firmware</text>
- *   <text x="320" y="56" font-size="12">images: panel, IOmcu, nodes, Dial, rpbb; the code that needs an SDK</text>
- *   <rect x="20" y="95" width="600" height="60" rx="6" fill="#eaf5ea" stroke="#4d8a4d"/>
- *   <text x="320" y="121" font-weight="bold">shared</text>
- *   <text x="320" y="141" font-size="12">logic of the panel and the IOmcu; the host suite runs it without hardware</text>
- *   <rect x="20" y="180" width="600" height="60" rx="6" fill="#faf0e0" stroke="#a07a30"/>
- *   <text x="320" y="206" font-weight="bold">protocols</text>
- *   <text x="320" y="226" font-size="12">wire formats and pin drivers; includes nothing from the layers above</text>
- *   <path d="M200,70 L200,95" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
- *   <path d="M200,155 L200,180" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
- *   <path d="M620,40 L650,40 L650,210 L622,210" fill="none" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
+ *   <rect x="5" y="5" width="315" height="54" rx="6" fill="#e8f0fa" stroke="#4a6a99"/>
+ *   <text x="162" y="28" font-weight="bold">firmware</text>
+ *   <text x="162" y="47" font-size="12">the images; the code that needs an SDK</text>
+ *   <rect x="5" y="88" width="315" height="54" rx="6" fill="#eaf5ea" stroke="#4d8a4d"/>
+ *   <text x="162" y="111" font-weight="bold">shared</text>
+ *   <text x="162" y="130" font-size="12">logic of the panel and the IOmcu; runs on a host</text>
+ *   <rect x="5" y="171" width="315" height="54" rx="6" fill="#faf0e0" stroke="#a07a30"/>
+ *   <text x="162" y="194" font-weight="bold">protocols</text>
+ *   <text x="162" y="213" font-size="12">wire formats and pin drivers</text>
+ *   <path d="M100,59 L100,87" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
+ *   <path d="M100,142 L100,170" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
+ *   <path d="M320,32 L345,32 L345,198 L322,198" fill="none" stroke="#555" stroke-width="2" marker-end="url(#api-arrow)"/>
  *  </g>
  * </svg>
  * @endhtmlonly
  *
- * `tools/check_api_modules.py` holds the three layers to this picture: it
- * fails on a header in `protocols/` that includes one of `shared/` or
- * `firmware/`, and on a header in `shared/` that includes one of `firmware/`.
- * Each module page lists the modules it uses and the modules that use it.
+ * Inside the folders each module stands on a level and includes modules of
+ * lower levels only. `tools/check_layers.py` holds every include to
+ * `tools/layers.txt`, from which this table is written:
+ *
+ * <!-- BEGIN LEVELS -->
+ * | Level | Holds | Modules |
+ * | ---: | --- | --- |
+ * | 10 | The images: one firmware each | \ref firmware/panel, \ref firmware/iomcu, \ref firmware/node, \ref firmware/dial, \ref firmware/rpbb, `testbench/touch-injector/rp2350` |
+ * | 9 | Parts of the firmware that build on other parts of it | \ref firmware/nodecore, \ref firmware/panel/components/wifi_access |
+ * | 8 | Drivers and glue on an SDK (software development kit) | \ref firmware/devota, \ref firmware/panel/components/art_flash, \ref firmware/panel/components/c6_link, \ref firmware/panel/components/can_twai, \ref firmware/panel/components/display, \ref firmware/panel/components/fw_ota, \ref firmware/panel/components/gt911, \ref firmware/panel/components/settings_nvs, \ref firmware/panel/components/storage, `firmware/rpbb/core` |
+ * | 7 | Pins of the panel's board; the touch injector's rules | \ref firmware/panel/components/board, \ref testbench/touch-injector/core |
+ * | 6 | The panel's screens; the LA's files | \ref shared/ui, \ref shared/la_sr |
+ * | 5 | Services on the bench's model | \ref shared/devupd, \ref shared/prnfiles, \ref shared/rsn9, \ref shared/settings, \ref shared/webaccess |
+ * | 4 | Outputs, updates, a plane's set-up; the rules every node shares | \ref shared/fwupdate, \ref shared/ncore, \ref shared/outputs, \ref shared/plane |
+ * | 3 | The bench's model, sensors, safety and card files; the small screens | \ref shared/artwork, \ref shared/bench, \ref shared/can, \ref shared/dial, \ref shared/files, \ref shared/safety, \ref shared/sense |
+ * | 2 | The link, logs, receiver buses and servo procedures; the look | \ref shared/link, \ref shared/logfile, \ref shared/rxbus, \ref shared/servo, \ref shared/theme |
+ * | 1 | Modules that use no other | \ref shared/clock, \ref shared/esc, \ref shared/gfx, \ref shared/ledstrip, \ref shared/mstime, \ref shared/scanner, \ref shared/text, \ref shared/touch, \ref shared/vibe |
+ * | 0 | One wire format or library each | every folder of `protocols`, every folder of `third_party` |
+ * <!-- END LEVELS -->
+ *
+ * Each module page names its level and lists the modules it uses and the
+ * modules that use it.
  *
  * @section api_rules Rules
  *
@@ -65,9 +99,12 @@
  *
  * @section api_use How to read it
  *
- * - The search box at the top right finds functions, types, macros and files.
- * - "Files" lists the folders. A module page lists its files, each with its
- *   summary line, and links to the modules it uses.
+ * - The search box at the top right finds functions, types, macros, files and
+ *   modules by the start of their name; a module by its folder: `safety`.
+ * - A module page opens with its purpose, the entry points (the file with
+ *   `main()` and the headers other modules include, the most used first) and
+ *   links to the modules it uses. The list of its files follows, each with its
+ *   summary line.
  * - A module with a README in the repository links to it from its page.
  *
  * @section api_modules Modules
@@ -103,8 +140,11 @@
  * | \ref shared/sense | The sensor bus: register codecs and drivers of the current monitors, accelerometers and temperature sensors, and the IOmcu's sampling schedule. |
  * | \ref shared/servo | The automatic servo test and the servo runs: limit search, move timing, ramp, sweep, sync and RUDDER AUTO. |
  * | \ref shared/settings | The panel's settings: a typed schema, persistence, the settings file and the backups on the card. |
+ * | \ref shared/text | The interface's words: one table, `ui_text.def`, with the English and the German of every text in one entry. |
+ * | \ref shared/theme | The look every display shares: the dark and the light palette, their brightness and contrast, and the panel's geometry. |
  * | \ref shared/touch | Touch input without hardware: coordinate mapping, press and release tracking, and the controllers' point formats. |
  * | \ref shared/ui | The panel's screens and widgets, drawn with `shared/gfx` and driven by touch events. |
+ * | \ref shared/ui/plane | The PLANE screen: a plane's list, set-up and drawing, and the batch that runs one test over its servos. |
  * | \ref shared/vibe | The balance measurement: the balance node's signal processing and the panel's corrections from measured runs. |
  * | \ref shared/webaccess | The Wi-Fi page: its file API, request guard, ZIP of the card, mDNS name and the panel's release fetch. |
  *

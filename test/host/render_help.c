@@ -109,6 +109,13 @@ static const struct {
     { "help-plane-new", "plane-new" },
     { "help-plane-edit", "plane-edit" },
     { "help-plane-angles", "plane-edit-angles" },
+    { "help-plane-runs", "plane-batch-again" },
+    { "help-plane-accept", "plane-batch-node-accept" },
+    { "help-plane-center", "plane-batch-center" },
+    { "help-plane-ready", "plane-batch-ready" },
+    { "help-plane-plug", "plane-batch-plug" },
+    { "help-plane-result", "plane-batch-pass" },
+    { "help-plane-end", "plane-batch-end" },
     { "help-supply", "supply-off" },
     /* After a run: GRAPH right of RESET PEAKS. */
     { "help-supply-graph", "supply-graph" },

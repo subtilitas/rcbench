@@ -28,6 +28,7 @@
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "panel.h"
+#include "plane_batch_file.h"
 #include "plane_ctl.h"
 #include "plane_store.h"
 #include "storage.h"
@@ -52,8 +53,11 @@ static bool        s_held;
 
 /* --------------------------------------------------- the card's functions */
 
-/** @brief Room for a path on the card: mount point, folder, name. */
-#define PLANE_FULL (sizeof(STORAGE_MOUNT_POINT) + PLANE_PATH_SIZE)
+/** @brief Room for a path on the card: mount point, folder, name.  A batch's
+ *         file has the longest name. */
+#define PLANE_FULL (sizeof(STORAGE_MOUNT_POINT) + PLANE_BATCH_PATH_SIZE)
+_Static_assert(PLANE_BATCH_PATH_SIZE >= PLANE_PATH_SIZE,
+               "a plane's own path fits too");
 
 /** @brief The full path of @p path. */
 static void full_of(const char *path, char out[PLANE_FULL])

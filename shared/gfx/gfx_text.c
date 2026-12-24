@@ -136,9 +136,14 @@ size_t gfx_text_prefix(const char *s, int cells)
     return (size_t)(p - s);
 }
 
-/** @brief The glyph index of code point @p cp, or -1 when the font has
+/**
+ * @brief The glyph index of code point @p cp, or -1 when the font has
  *         none.  The extra list is a handful long, so a scan costs less
- *         than a table would. */
+ *         than a table would.
+ * @param font the font
+ * @param cp the code point
+ * @return the index, or -1
+ */
 static int glyph_index(const gfx_font_t *font, uint32_t cp)
 {
     if (cp >= font->first && cp <= font->last) {
@@ -152,8 +157,13 @@ static int glyph_index(const gfx_font_t *font, uint32_t cp)
     return -1;
 }
 
-/** @brief The rows of @p cp's glyph, or of '?' when the font has none;
- *         NULL when it has neither. */
+/**
+ * @brief The rows of @p cp's glyph, or of '?' when the font has none;
+ *         NULL when it has neither.
+ * @param font the font
+ * @param cp the code point
+ * @return the glyph's first row, or NULL
+ */
 static const uint8_t *glyph_rows(const gfx_font_t *font, uint32_t cp)
 {
     int idx = glyph_index(font, cp);
@@ -173,6 +183,11 @@ static const uint8_t *glyph_rows(const gfx_font_t *font, uint32_t cp)
  * Both formats go through here so the blitters below do not each carry a
  * branch on the font's depth: a 1bpp face answers 0 or 255 and an 8bpp one
  * answers what it stored.
+ *
+ * @param font the font
+ * @param line the glyph's row
+ * @param col the column, 0 to the font's width - 1
+ * @return 0 to 255
  */
 static uint8_t glyph_cov(const gfx_font_t *font, const uint8_t *line, int col)
 {
@@ -204,7 +219,6 @@ int gfx_text_width(const gfx_font_t *font, const char *s, int scale)
     return gfx_text_cells(s) * font->width * scale;
 }
 
-/* One glyph by code point; gfx_char() and gfx_text() both come here. */
 /**
  * @brief Whether a glyph's cell at (@p x, @p y), @p w by @p h px, reaches
  *        the clip of @p c.  A cell wholly outside it draws nothing, so its
@@ -228,7 +242,15 @@ static bool cell_meets_clip(const gfx_canvas_t *c, int x, int y, int w, int h)
 
 /**
  * @brief The glyph of @p cp at (@p x, @p y) in @p fg, @p scale times its
- *        size; a cell wholly outside the clip is not walked.
+ *        size; a cell wholly outside the clip is not walked.  gfx_char()
+ *        and gfx_text() both come here.
+ * @param c the canvas
+ * @param x the cell's left edge, px
+ * @param y its top, px
+ * @param cp the code point
+ * @param font the font
+ * @param fg the color
+ * @param scale 1 or more
  * @return the advance, px
  */
 static int draw_glyph(gfx_canvas_t *c, int x, int y, uint32_t cp,
@@ -318,7 +340,17 @@ int gfx_char(gfx_canvas_t *c, int x, int y, char ch, const gfx_font_t *font,
                       scale);
 }
 
-/** @brief The string, decoded; the public calls below trace it first. */
+/**
+ * @brief The string, decoded; the public calls below trace it first.
+ * @param c the canvas
+ * @param x the first cell's left edge, px
+ * @param y its top, px
+ * @param s the text, UTF-8, terminated
+ * @param font the font
+ * @param fg the color
+ * @param scale 1 or more
+ * @return the advance of the whole string, px
+ */
 static int text_run(gfx_canvas_t *c, int x, int y, const char *s,
                     const gfx_font_t *font, gfx_color_t fg, int scale)
 {
@@ -415,13 +447,25 @@ static const uint8_t k_bayer8[64] = {
 };
 
 /**
- * @brief One scan of the rotated stencil.  With `out` NULL the covered pixels are
- * written; otherwise they are recorded as packed y:x and nothing is drawn,
- * and the return is the count, or -1 when more than `max_out` are covered.
+ * @brief One scan of the rotated stencil. With @p out NULL the covered pixels
+ *        are written; otherwise they are recorded and nothing is drawn.
  *
  * The mark covers under 1% of a canvas it spans corner to corner, so a caller
  * that draws it every frame records the points once and replays them rather
  * than rotating and dividing per pixel across the whole canvas again.
+ *
+ * @param c the canvas
+ * @param cx the text's center, px
+ * @param cy its y, px
+ * @param s the text; cut at 32 characters
+ * @param font the font
+ * @param fg the color
+ * @param scale 1 or more; below it 1
+ * @param alpha the share of the pixels covered, of 255; 0 draws nothing
+ * @param angle_deg the angle, degrees
+ * @param out NULL to draw, else receives the points, y in the upper half
+ * @param max_out room in @p out
+ * @return the pixels covered; -1 when more than @p max_out are
  */
 static int rotated_stencil(gfx_canvas_t *c, int cx, int cy, const char *s,
                            const gfx_font_t *font, gfx_color_t fg, int scale,

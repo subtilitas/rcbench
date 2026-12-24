@@ -66,7 +66,7 @@ Die Zähler rechts folgen der Verbindung, solange die Seite sichtbar ist. Hat de
 
 - 2s HALTEN ZUM NEUVERBINDEN ersetzt 2s HALTEN ZUM BESTÄTIGEN. Es öffnet das Menü am echten Prüfstand, SAFE.
 - Eine einzige unbeantwortete Anfrage nimmt NEUVERBINDEN sofort zurück. Die nächste 1s Antworten bietet es wieder an.
-- NEUVERBINDEN löscht nichts. Ein bestehender STOP bleibt, ebenso der FEHLER-Chip. FEHLER 01, der Failsafe des IOmcu, erlischt beim nächsten ARM.
+- NEUVERBINDEN löscht nichts. Ein gesetzter STOP bleibt, ebenso der FEHLER-Chip. FEHLER 01, der Failsafe des IOmcu, erlischt beim nächsten ARM, beim 2s-Halten von EIN einer Versorgung oder beim Lösen von STOP.
 
 ## Den Bildschirm verlassen
 

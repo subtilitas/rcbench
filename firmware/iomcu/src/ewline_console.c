@@ -23,7 +23,7 @@
 
 /** @brief What one step does. */
 typedef enum {
-    STEP_END = 0,
+    STEP_END = 0, /**< the test is over                                 */
     STEP_LEVEL,  /**< the pad at @c level for @c ms                      */
     STEP_SEND,   /**< the frame @c frame sent, with its capture waited for */
     STEP_CUT,    /**< the frame @c frame, aborted @c ms after its start   */
@@ -80,7 +80,15 @@ static const uint8_t k_answer[] = {
 };
 
 /** @brief The frames, by the index a step names. */
-enum { F_CONTACT, F_ANNOUNCE, F_INFO, F_MARK_A, F_MARK_TEXT, F_ASK_A, F_ASK_TEXT };
+enum {
+    F_CONTACT,   /**< k_contact, an answer waited for */
+    F_ANNOUNCE,  /**< k_announce, a pause before its data */
+    F_INFO,      /**< k_info at 38400baud, a text waited for */
+    F_MARK_A,    /**< k_edges at 52us a bit, nothing received */
+    F_MARK_TEXT, /**< k_edges at 38400baud, nothing received */
+    F_ASK_A,     /**< k_edges at 52us a bit, k_answer fed back */
+    F_ASK_TEXT   /**< k_edges at 38400baud, k_answer fed back */
+};
 /** @brief The frames, by those indexes. */
 static const frame_t k_frames[] = {
     [F_CONTACT] = { k_contact, sizeof(k_contact), 0u, sizeof(k_answer),

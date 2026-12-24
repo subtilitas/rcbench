@@ -10,7 +10,7 @@
  * completes only on one unbroken contact on STOP for 2s: its release, a
  * slide off STOP, a press that takes the band from it, lost touch events,
  * a touch controller that stops answering (stop_hold_cancel()) and a
- * screen change or anything else that drops the router's press on STOP
+ * change to a screen without the band or anything else that drops the router's press on STOP
  * (stop_hold_tick()'s @p contact) end it.  The DOWN is a STOP all the
  * same: the control task applies it at the press.  The hold
  * fills and flashes as every hold in the tree does (ui_hold_t); a release
@@ -53,6 +53,10 @@ void stop_hold_slide(int x, int y);
  * @return true when it was the press that fired
  */
 bool stop_hold_release(const touch_event_t *up);
+
+/** @brief The screen changed, and the press on STOP is still the router's:
+ *         the hold goes on where it was. */
+void stop_hold_keep(void);
 
 /** @brief The touch events were lost, or the touch controller stopped
  *         answering: the hold is over, and a reset asked and not yet taken

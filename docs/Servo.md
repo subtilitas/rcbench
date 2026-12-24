@@ -2097,9 +2097,10 @@ A part that reads ON already is not asked again: a bench set up by hand
 runs the same steps. A failed step names itself in the alert band and on
 the first line, `PROG 5V FAILED: NO READ-BACK IN 1000ms`, `ARM FAILED:
 NOT ARMED IN 500ms`, `FAILSAFE CLEAR FAILED: STILL LATCHED AFTER 500ms`,
-`Supply refused to switch on: IOmcu failsafe latched. Hold ARM, then
-DISARM.` at once where FAULT 10, or a FAULT 01 read after the supply's
-ON, refuses PROG 5V or the PD mini, `<step> FAILED: <reason>` for a row that turns red on
+`Supply refused to switch on: IOmcu failsafe latched. Press STOP, then
+hold it 2s.` at once where a FAULT 01 read after the supply's ON refuses
+PROG 5V or the PD mini, `Supply refused to switch on: no heartbeat (FAULT
+10). Check stop button and heartbeat wire.` at once where FAULT 10 does, `<step> FAILED: <reason>` for a row that turns red on
 the way, `<step> FAILED: STOP` for a tap on the hold, a STOP or a touch
 loss. The failure's band goes when the screen is left. A red row names
 the step of its own part: a supply row names PROG 5V or PD MINI, `PROG 5V FAILED: PROGRAMMING: SERVO RAIL BELOW 4.8V` for a
@@ -3051,7 +3052,9 @@ A run, in its order:
 
 The run's ARM passes the check a local ARM passes: a touch event lost
 since the START hold refuses it, no card opens, and the run ends with
-`TOUCH LOST SINCE START: NO ARM`, SAFE asked, no error.
+`TOUCH LOST SINCE START: NO ARM`, SAFE asked, no error. An ARM the node is
+not asked, since a SAFE or an OFF came after START or one is owed, ends the
+run the same way with `THE NODE'S ARM WAS NOT TAKEN`.
 
 The high end is the center plus TEST RANGE of the channel's half travel
 (80%: command 900 of 1000, 1900us on a channel of 1000us to 2000us). A
@@ -3715,12 +3718,13 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 144 | `SERVO_RUN_C_NODE_SESSION` | the programmer's session through the servo node cut |
 | 145 | `SERVO_RUN_C_NODE_RANGE` | a pulse past the range of the servo node's channel |
 | 146 | `SERVO_RUN_C_NODE_TRIP` | the servo node's rail tripped |
-| 147 | `SERVO_RUN_C_NODE_RAIL` | the servo node's rail did not come on in 3000ms |
-| 148 | `SERVO_RUN_C_NODE_PREP` | the servo node's sources or set point not read back |
+| 147 | `SERVO_RUN_C_NODE_RAIL` | the servo node's rail or the port did not come on in 3000ms |
+| 148 | `SERVO_RUN_C_NODE_PREP` | the servo node's port not set up: its sources, its set point or its settings not read back |
 | 149 | `SERVO_RUN_C_NODE_CARD` | the hold on the servo node's card not done |
 | 150 | `SERVO_RUN_C_NODE_CMD` | the servo node took no commands |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE asked of the servo node while the comparison waits |
 | 152 | `SERVO_RUN_C_NODE_ERROR` | an error at the servo node while the comparison waits |
+| 153 | `SERVO_RUN_C_NODE_ARM` | the servo node's ARM not taken: refused, or a SAFE or an OFF came after it |
 | 200 | `SERVO_RUN_C_PROG` | a session of the programmer failed |
 | 201 | `SERVO_RUN_C_NO_SERVO` | no servo of the programmer read |
 | 202 | `SERVO_RUN_C_WRITE` | a write refused or lost |

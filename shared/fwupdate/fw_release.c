@@ -47,6 +47,9 @@ const char *fw_rel_err_str(fw_rel_err_t e)
 
 /**
  * @brief Printable ASCII, space excluded: what a URL in a header may hold.
+ * @param s the text
+ * @param n its bytes
+ * @return true when every byte is 0x21 to 0x7E; true for 0 bytes
  */
 static bool url_bytes(const char *s, size_t n)
 {
@@ -192,7 +195,11 @@ fw_rel_err_t fw_release_length(int64_t length, bool chunked, uint32_t cap)
     return (length > (int64_t)cap) ? FW_REL_TOO_BIG : FW_REL_OK;
 }
 
-/** @brief The value of a lowercase hex digit, or -1 for another character. */
+/**
+ * @brief The value of a lowercase hex digit, or -1 for another character.
+ * @param ch the character
+ * @return 0 to 15, or -1
+ */
 static int hex(char ch)
 {
     if (ch >= '0' && ch <= '9') {
@@ -207,6 +214,8 @@ static int hex(char ch)
 /**
  * @brief Whether @p ch may be in a file name SHA256SUMS lists: a letter, a
  *        digit, '.', '-' or '_'.
+ * @param ch the character
+ * @return true when it may
  */
 static bool name_char(char ch)
 {
@@ -283,36 +292,48 @@ fw_rel_err_t fw_release_parse_sums(const char *text, size_t n,
  * strings and brackets followed.
  */
 enum {
-    SC_TOP = 0,     /* before the array                                 */
-    SC_FIRST,       /* after '[': a release or ']'                      */
-    SC_NEXT,        /* after a release: ',' or ']'                      */
-    SC_ELEM,        /* after ',': a release                             */
-    SC_KEY0,        /* after '{': a key or '}'                          */
-    SC_KEY,         /* after ',': a key                                 */
-    SC_KSTR,        /* in a key                                         */
-    SC_KESC,        /* after '\' in a key                               */
-    SC_COLON,       /* after a key                                      */
-    SC_VALUE,       /* after ':'                                        */
-    SC_TSTR,        /* in tag_name's value                              */
-    SC_VSTR,        /* in another key's string value                    */
-    SC_VESC,        /* after '\' in it                                  */
-    SC_SCALAR,      /* in a number, true, false or null                 */
-    SC_AFTER,       /* after a value: ',' or '}'                        */
-    SC_DEEP,        /* inside a value nested deeper                     */
-    SC_DSTR,        /* in a string there                                */
-    SC_DESC,        /* after '\' in it                                  */
+    SC_TOP = 0,     /**< before the array                                 */
+    SC_FIRST,       /**< after '[': a release or ']'                      */
+    SC_NEXT,        /**< after a release: ',' or ']'                      */
+    SC_ELEM,        /**< after ',': a release                             */
+    SC_KEY0,        /**< after '{': a key or '}'                          */
+    SC_KEY,         /**< after ',': a key                                 */
+    SC_KSTR,        /**< in a key                                         */
+    SC_KESC,        /**< after '\' in a key                               */
+    SC_COLON,       /**< after a key                                      */
+    SC_VALUE,       /**< after ':'                                        */
+    SC_TSTR,        /**< in tag_name's value                              */
+    SC_VSTR,        /**< in another key's string value                    */
+    SC_VESC,        /**< after '\' in it                                  */
+    SC_SCALAR,      /**< in a number, true, false or null                 */
+    SC_AFTER,       /**< after a value: ',' or '}'                        */
+    SC_DEEP,        /**< inside a value nested deeper                     */
+    SC_DSTR,        /**< in a string there                                */
+    SC_DESC,        /**< after '\' in it                                  */
 };
 
 /* Which key's value comes next. */
-enum { WANT_OTHER = 0, WANT_TAG, WANT_DRAFT };
+enum {
+    WANT_OTHER = 0, /**< a key passed over */
+    WANT_TAG,       /**< tag_name */
+    WANT_DRAFT      /**< draft */
+};
 
-/** @brief Whether @p ch is JSON white space. */
+/**
+ * @brief Whether @p ch is JSON white space.
+ * @param ch the byte
+ * @return true for a space, a tab, CR or LF
+ */
 static bool json_space(uint8_t ch)
 {
     return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r';
 }
 
-/** @brief Whether @p ch may be in a JSON number, true, false or null. */
+/**
+ * @brief Whether @p ch may be in a JSON number, true, false or null.
+ * @param ch the byte
+ * @return true for a letter, a digit, '-', '+' or '.'
+ */
 static bool json_scalar(uint8_t ch)
 {
     return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z')
@@ -326,14 +347,23 @@ void fw_release_scan_init(fw_rel_scan_t *s)
     s->st = SC_TOP;
 }
 
-/** @brief Ends the scan with the result @p e. */
+/**
+ * @brief Ends the scan with the result @p e.
+ * @param s the scan
+ * @param e the result
+ */
 static void scan_end(fw_rel_scan_t *s, fw_rel_err_t e)
 {
     s->ended = true;
     s->err = e;
 }
 
-/** @brief A level opens: false when it would pass FW_REL_SCAN_DEPTH. */
+/**
+ * @brief A level opens.
+ * @param s the scan
+ * @param array '[' opens it, else '{'
+ * @return false when it would pass FW_REL_SCAN_DEPTH, nothing opened
+ */
 static bool scan_open(fw_rel_scan_t *s, bool array)
 {
     if (s->depth >= FW_REL_SCAN_DEPTH) {
@@ -349,8 +379,11 @@ static bool scan_open(fw_rel_scan_t *s, bool array)
 }
 
 /**
- * @brief A level below the releases closes with @p array's bracket: false
- *        when it is the other's. Only SC_DEEP calls it, at level 3 or deeper.
+ * @brief A level below the releases closes. Only SC_DEEP calls it, at level 3
+ *        or deeper.
+ * @param s the scan
+ * @param array ']' closes it, else '}'
+ * @return false when the bracket is the other's, nothing closed
  */
 static bool scan_close(fw_rel_scan_t *s, bool array)
 {
@@ -365,6 +398,7 @@ static bool scan_close(fw_rel_scan_t *s, bool array)
 /**
  * @brief The array closed, or FW_REL_API_RELEASES releases were read: the
  *        highest version among them that is no draft.
+ * @param s the scan
  */
 static void scan_finish(fw_rel_scan_t *s)
 {
@@ -381,6 +415,7 @@ static void scan_finish(fw_rel_scan_t *s)
 /**
  * @brief A release's object opens: level 2, with no tag and no draft read
  *        yet.
+ * @param s the scan
  */
 static void scan_begin_release(fw_rel_scan_t *s)
 {
@@ -427,7 +462,10 @@ static void scan_end_release(fw_rel_scan_t *s)
     }
 }
 
-/** @brief A key whole: tag_name and draft, each once a release. */
+/**
+ * @brief A key whole: tag_name and draft, each once a release.
+ * @param s the scan
+ */
 static void scan_key(fw_rel_scan_t *s)
 {
     s->want = WANT_OTHER;
@@ -446,8 +484,11 @@ static void scan_key(fw_rel_scan_t *s)
     s->st = SC_COLON;
 }
 
-/** @brief Tag_name's value whole: "v" and a version, else a tag of a form
- *  this build does not read, whose release is passed over. */
+/**
+ * @brief Tag_name's value whole: "v" and a version, else a tag of a form
+ *  this build does not read, whose release is passed over.
+ * @param s the scan
+ */
 static void scan_tag(fw_rel_scan_t *s)
 {
     if (s->tag_bad || s->tn < 2u || s->tag[0] != 'v'
@@ -458,7 +499,10 @@ static void scan_tag(fw_rel_scan_t *s)
     s->st = SC_AFTER;
 }
 
-/** @brief Draft's value whole: true or false, nothing else. */
+/**
+ * @brief Draft's value whole: true or false, nothing else.
+ * @param s the scan
+ */
 static void scan_draft(fw_rel_scan_t *s)
 {
     if (s->dn == 4u && memcmp(s->dval, "true", 4u) == 0) {
@@ -470,7 +514,11 @@ static void scan_draft(fw_rel_scan_t *s)
     s->have_draft = true;
 }
 
-/** @brief A value starts after ':'. */
+/**
+ * @brief A value starts after ':'.
+ * @param s the scan
+ * @param ch its first byte, no white space
+ */
 static void scan_value(fw_rel_scan_t *s, uint8_t ch)
 {
     if (s->want == WANT_TAG) {
@@ -500,7 +548,11 @@ static void scan_value(fw_rel_scan_t *s, uint8_t ch)
     }
 }
 
-/** @brief One byte at level 2, a release's object. */
+/**
+ * @brief One byte at level 2, a release's object.
+ * @param s the scan
+ * @param ch the byte
+ */
 static void scan_object(fw_rel_scan_t *s, uint8_t ch)
 {
     switch (s->st) {
@@ -619,7 +671,11 @@ static void scan_object(fw_rel_scan_t *s, uint8_t ch)
     }
 }
 
-/** @brief One byte inside a value below level 2. */
+/**
+ * @brief One byte inside a value below level 2.
+ * @param s the scan
+ * @param ch the byte
+ */
 static void scan_deep(fw_rel_scan_t *s, uint8_t ch)
 {
     switch (s->st) {
@@ -658,7 +714,11 @@ static void scan_deep(fw_rel_scan_t *s, uint8_t ch)
     }
 }
 
-/** @brief One byte at level 1, the array of releases. */
+/**
+ * @brief One byte at level 1, the array of releases.
+ * @param s the scan
+ * @param ch the byte
+ */
 static void scan_array(fw_rel_scan_t *s, uint8_t ch)
 {
     if (json_space(ch)) {
@@ -685,6 +745,8 @@ static void scan_array(fw_rel_scan_t *s, uint8_t ch)
 /**
  * @brief Takes one byte of the answer into the scan, at the level its state
  *        belongs to.
+ * @param s the scan
+ * @param ch the byte
  */
 static void scan_byte(fw_rel_scan_t *s, uint8_t ch)
 {

@@ -21,6 +21,18 @@ static inline bool srv_node_up(const srv_node_t *c)
 }
 
 /**
+ * @brief The view's OFFs: one not taken yet, and one taken late.
+ * @param c   The controller.  @param out Receives them.
+ */
+static inline void srv_node_view_off(const srv_node_t *c, srv_view_t *out)
+{
+    out->off_open = c->off_seen != 0u || c->stop_due || c->safe_due
+                    || c->wr_op == RCNODE_OP_SRV_STOP
+                    || c->wr_op == RCNODE_OP_SRV_SAFE;
+    out->off_late = srv_node_off_late(c);
+}
+
+/**
  * @brief Whether a bonded node whose INFO stands is linked: the panel's
  *        own writes may be owed.
  * @param c The controller.  @return true when it is.
@@ -35,7 +47,8 @@ static inline bool srv_node_bonded_up(const srv_node_t *c)
  *        refused, an ATT (attribute protocol) error other than the three
  *        that name a passing shortage, goes no more: the next frame says
  *        whether its output is still on (srv_node_off_judge()).  Every other
- *        one is owed again, after SRV_OFF_RETRY_MS unless it timed out.
+ *        one is owed again, after SRV_OFF_RETRY_MS unless it timed out, and
+ *        so is a late one the node refuses (srv_node_off_watch()).
  * @param c The controller, wr_op and wr_what those of the write.
  * @param now_ms The clock.
  */
@@ -47,6 +60,55 @@ void srv_node_off_failed(srv_node_t *c, uint32_t now_ms);
  * @return true under SRV_OFF_RETRY_MS after it failed.
  */
 bool srv_node_off_waits(srv_node_t *c, uint32_t now_ms);
+
+/**
+ * @brief The channels whose SOURCE OFF is late.
+ * @param c The controller.  @return Bit k channel k.
+ */
+uint16_t srv_node_src_late(const srv_node_t *c);
+
+/**
+ * @brief The OFF to send next: the rail's, when the last was another's;
+ *        else one never sent before one that failed, the ports and the
+ *        sources (in one write) in turn.
+ * @param c The controller.
+ * @return Its off_seen bits; 0 for none owed.
+ */
+uint32_t srv_node_off_next(const srv_node_t *c);
+
+/**
+ * @brief How old the last KEEPALIVE is when the next goes before the OFF due.
+ * @param c The controller.
+ * @return SRV_KA_RAIL_MS before the rail's first OFF, SRV_KA_SLACK_MS before
+ *         another; UINT32_MAX with no OFF owed.
+ */
+uint32_t srv_node_off_ka_ms(const srv_node_t *c);
+
+/**
+ * @brief That OFF went to the central: owed no more, unless it fails.
+ * @param c    The controller.
+ * @param bits What srv_node_off_next() gave.
+ */
+void srv_node_off_sent(srv_node_t *c, uint32_t bits);
+
+/**
+ * @brief The node took the write in flight.  An OFF is no more late; one
+ *        asked for the same output meanwhile counts from now.  After an OFF,
+ *        a STOP or a SAFE the 1000ms of every OFF not sent yet begin anew;
+ *        STOP and SAFE count SRV_OFF_STOPS times while any OFF is open.
+ *        A STOP or a SAFE gives the KEEPALIVE its turn between OFFs again.
+ * @param c The controller, wr_op and wr_what those of the write.
+ * @param now_ms The clock.
+ */
+void srv_node_off_took(srv_node_t *c, uint32_t now_ms);
+
+/**
+ * @brief Every step, after the write's end is followed: an OFF the node has
+ *        not taken SRV_OFF_LATE_MS after it was asked is one error, with
+ *        SAFE owed; while one is late no other counts.
+ * @param c The controller.  @param now_ms The clock.
+ */
+void srv_node_off_watch(srv_node_t *c, uint32_t now_ms);
 
 /**
  * @brief The first frame after a refused OFF: with the rail or the port still

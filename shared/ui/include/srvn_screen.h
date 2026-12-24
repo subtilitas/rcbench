@@ -379,11 +379,12 @@ bool srvn_screen_test_watched(void);
 uint32_t srvn_screen_test_starts(void);
 
 /**
- * @brief Frame task: the panel refused the run's ARM: a touch was lost
- *        since START (arm_watch_take_ok()).  A run waiting at ARM ends with
- *        SNT_END_TOUCH, SAFE asked; nothing else changes.
+ * @brief Frame task: the panel refused the run's ARM.  A run waiting at ARM
+ *        ends, SAFE asked; nothing else changes.
+ * @param touch A touch was lost since START (arm_watch_take_ok()):
+ *              SNT_END_TOUCH; else SNT_END_ARM.
  */
-void srvn_screen_test_arm_refused(void);
+void srvn_screen_test_arm_refused(bool touch);
 
 /**
  * @brief TEST's ends that are errors, counted: the panel acts on each new

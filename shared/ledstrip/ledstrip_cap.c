@@ -9,7 +9,12 @@
 
 #include <string.h>
 
-/** @brief The sum of a frame's 3n bytes. */
+/**
+ * @brief The sum of a frame's 3n bytes.
+ * @param grb the frame, 3 bytes an LED
+ * @param n its LEDs
+ * @return the sum
+ */
 static uint64_t byte_sum(const uint8_t *grb, size_t n)
 {
     uint64_t s = 0;

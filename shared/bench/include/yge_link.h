@@ -144,7 +144,7 @@ typedef enum {
 
 /** @brief How a request went. */
 typedef enum {
-    YGE_LINK_OUT_NONE = 0,
+    YGE_LINK_OUT_NONE = 0,  /**< no outcome yet */
     YGE_LINK_OUT_DONE,      /**< it ran; result says how it ended             */
     YGE_LINK_OUT_REFUSED,   /**< the page took the command and started
                                  nothing; refusal says why                    */

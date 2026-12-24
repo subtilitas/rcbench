@@ -60,7 +60,7 @@ static const char *const k_signs[] = { "+", "-" };
 static const char *const k_throws[] = { "up", "down" };
 /** @brief The results' words, by plane_state_t. */
 static const char *const k_states[PLANE_STATE_COUNT] = {
-    "open", "passed", "failed", "skipped",
+    "open", "passed", "failed", "skipped", "free", "binds",
 };
 
 /** @brief The kinds of run, by plane_run_t. */

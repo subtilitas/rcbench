@@ -123,7 +123,7 @@ typedef struct {
  * @brief The kinds of exchange of the SENSE_MAP link.
  */
 typedef enum {
-    SENSE_MAP_LINK_OP_NONE = 0,
+    SENSE_MAP_LINK_OP_NONE = 0, /**< none is due */
     SENSE_MAP_LINK_OP_READ,     /**< SENSE_MAP 0 to 31                      */
     SENSE_MAP_LINK_OP_WRITE,    /**< SENSE_MAP 0 to 25                      */
     SENSE_MAP_LINK_OP_STATUS,   /**< SENSE_MAP 26 to 30: IDs and FLAGS      */

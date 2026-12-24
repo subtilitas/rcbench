@@ -841,6 +841,36 @@ bool servo_rauto_goals_ok(const float target_deg[2], uint16_t tol_ddeg)
     return true;
 }
 
+/**
+ * @brief Whether a run takes the targets.
+ * @param target_deg The two, °.
+ * @param tol_ddeg   The tolerance, 0.1°.
+ * @return false for one out of its range or not above twice the tolerance.
+ */
+static bool targets_ok(const float target_deg[2], uint16_t tol_ddeg)
+{
+    for (int s = 0; s < 2; ++s) {
+        /* 0.1° less half a float step, so 0.1 typed is taken. */
+        if (!(target_deg[s] >= 0.0999f && target_deg[s] <= 90.0f)) {
+            return false;
+        }
+    }
+    return servo_rauto_goals_ok(target_deg, tol_ddeg);
+}
+
+bool servo_rauto_retarget(servo_rauto_t *r, const float target_deg[2])
+{
+    if (!servo_rauto_running(r) || r->phase != SERVO_RAUTO_PH_ASK_MOVE
+        || target_deg == NULL || !targets_ok(target_deg, r->cfg.tol_ddeg)) {
+        return false;
+    }
+    for (int s = 0; s < 2; ++s) {
+        r->cfg.target_deg[s] = target_deg[s];
+        r->goal_deg[s] = target_deg[s];
+    }
+    return true;
+}
+
 bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
                        uint32_t now_ms)
 {
@@ -863,13 +893,7 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
             return false;
         }
     }
-    for (int s = 0; s < 2; ++s) {
-        /* 0.1° less half a float step, so 0.1 typed is taken. */
-        if (!(cfg->target_deg[s] >= 0.0999f && cfg->target_deg[s] <= 90.0f)) {
-            return false;
-        }
-    }
-    if (!servo_rauto_goals_ok(cfg->target_deg, cfg->tol_ddeg)) {
+    if (!targets_ok(cfg->target_deg, cfg->tol_ddeg)) {
         return false;
     }
     memset(r, 0, sizeof(*r));

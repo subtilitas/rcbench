@@ -94,7 +94,7 @@ TEST_CASE(every_node_and_receiver_line_has_a_tag_that_fits)
             }
             ++seen;
         }
-        CHECK_EQ(seen, 39);
+        CHECK_EQ(seen, 40);
         /* Another line, and one that only starts like it: themselves. */
         char tag[64];
         CHECK_STR_EQ(ready_tag("NODE S3: ANOTHER", tag, sizeof(tag)),
@@ -238,16 +238,16 @@ TEST_CASE(each_reason_shows_its_own_tag)
           "BEC SPEIST DEN PORT" },
         { UI_LANG_EN, "NODE S9: NODE RAIL OFF, SERVO NODE'S POWER TAB "
           "SWITCHES IT ON", "NODE RAIL OFF" },
-        { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUS, DER POWER-TAB VON "
+        { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUS, TAB VERSORGUNG VON "
           "SERVOMODUL SCHALTET SIE EIN", "MODULSCHIENE AUS" },
         { UI_LANG_EN, "NODE S9: PORT OFF, SERVO NODE'S POWER TAB SWITCHES "
           "IT ON", "NODE PORT OFF" },
-        { UI_LANG_DE, "MODUL S9: PORT AUS, DER POWER-TAB VON SERVOMODUL "
+        { UI_LANG_DE, "MODUL S9: PORT AUS, TAB VERSORGUNG VON SERVOMODUL "
           "SCHALTET IHN EIN", "MODULPORT AUS" },
         { UI_LANG_EN, "NODE S9: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S "
           "POWER TAB", "NEEDS 5.00V" },
-        { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUF 5.00V STELLEN, POWER-TAB "
-          "VON SERVOMODUL", "BRAUCHT 5.00V" },
+        { UI_LANG_DE, "MODUL S9: MODULSCHIENE AUF 5.00V STELLEN, TAB "
+          "VERSORGUNG VON SERVOMODUL", "BRAUCHT 5.00V" },
         { UI_LANG_EN, "NODE S2: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE "
           "IS BOARD 3", "NEEDS BOARD 4" },
         { UI_LANG_DE, "MODUL S2: NUR AM SERVOMODUL MIT PLATINE 4, DIESES HAT "

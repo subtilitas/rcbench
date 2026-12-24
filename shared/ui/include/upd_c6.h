@@ -125,8 +125,8 @@ bool upd_c6_holds(const upd_c6_view_t *v);
  * @param out     the line; empty when nothing is refused
  * @param n       bytes of @p out
  * @param running the update that runs (fw_upd_running())
- * @param ask     FW_C6_ASK_SUPPLY_ON, FW_C6_ASK_PROG5V_ON or
- *                FW_C6_ASK_SESSION; ARM has alerts of its own
+ * @param ask     what is asked; under a wireless device's update ARM's
+ *                line names no device
  * @return true when @p ask is refused and @p out holds its line
  */
 bool upd_refusal_line(char *out, size_t n, fw_upd_t running,

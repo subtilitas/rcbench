@@ -70,6 +70,10 @@ void can_timing_limits_twai(can_timing_limits_t *out)
 
 /**
  * @brief Distance from the target sample point, for choosing between splits.
+ * @param tseg1 propagation and phase 1, time quanta
+ * @param tq quanta a bit, not 0
+ * @param target the sample point wanted, permille of the bit
+ * @return the difference, permille
  */
 static uint32_t sp_error(uint8_t tseg1, uint8_t tq, uint16_t target)
 {

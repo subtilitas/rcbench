@@ -21,6 +21,11 @@ typedef struct {
     bool     owe_servos;     /**< the ids are owed                        */
     bool     owe_open;       /**< a read is owed                          */
     bool     owe_save;       /**< a save is owed                          */
+    bool     owe_batch;      /**< a batch's read is owed                  */
+    bool     owe_rows;       /**< a batch's save is owed                  */
+    bool     fresh_rows;     /**< its number has to be free               */
+    bool     force_rows;     /**< over the rows of another plane's file    */
+    uint16_t batch;          /**< the batch a read is for                 */
     bool     force;          /**< the save writes over a changed file     */
     bool     opening;        /**< a read is asked and not answered        */
     bool     saving;         /**< a save is asked and not answered        */
@@ -67,12 +72,15 @@ static plane_t s_plane;
 /** @brief plane_file_parse()'s room. */
 static plane_t s_work;
 /** @brief A save's text and a read's answer. */
-static char s_buf[PLANE_FILE_MAX + 1u];
+static char s_buf[PLANE_STORE_BUF];
+/** @brief The batch's rows. */
+static plane_batch_data_t s_rows;
 
 void plane_ctl_init(void)
 {
     memset(&k, 0, sizeof(k));
     (void)plane_init(&s_plane, PLANE_GLIDER);
+    memset(&s_rows, 0, sizeof(s_rows));
 }
 
 char *plane_ctl_buffer(void) { return s_buf; }
@@ -115,6 +123,41 @@ static void without_card(void)
         k.owe_save = false;
         answer(PLANE_REQ_SAVE, PLANE_ST_NO_CARD, NULL);
     }
+    if (k.owe_batch) {
+        k.owe_batch = false;
+        answer(PLANE_REQ_BATCH_READ, PLANE_ST_NO_CARD, NULL);
+    }
+    if (k.owe_rows) {
+        k.owe_rows = false;
+        answer(PLANE_REQ_BATCH_SAVE, PLANE_ST_NO_CARD, NULL);
+    }
+}
+
+/** @brief A batch's request into @p req; whether there is one. */
+static bool next_batch(plane_req_t *req)
+{
+    if (!k.owe_rows && !k.owe_batch) {
+        return false;
+    }
+    (void)snprintf(req->name, sizeof(req->name), "%s", k.name);
+    if (!k.owe_rows) {
+        k.owe_batch = false;
+        req->op = (uint8_t)PLANE_REQ_BATCH_READ;
+        req->batch = k.batch;
+        return true;
+    }
+    k.owe_rows = false;
+    req->len = plane_batch_format(&s_plane, &s_rows, s_buf, sizeof(s_buf));
+    if (req->len == 0u) {
+        answer(PLANE_REQ_BATCH_SAVE, PLANE_ST_ARG, NULL);
+        return false;
+    }
+    req->op = (uint8_t)PLANE_REQ_BATCH_SAVE;
+    req->batch = s_rows.number;
+    req->fresh = k.fresh_rows;
+    req->force = k.force_rows;
+    req->crc = k.crc;
+    return true;
 }
 
 /** @brief The next request into @p req; whether there is one. */
@@ -122,6 +165,11 @@ static bool next(plane_req_t *req)
 {
     memset(req, 0, sizeof(*req));
     k.asked = k.held;
+    /* The batch's rows before the plane: a cut between the two leaves the
+     * rows ahead, and plane_batch_catch_up() brings the plane after. */
+    if (next_batch(req)) {
+        return true;
+    }
     if (k.owe_save) {
         k.owe_save = false;
         req->len = plane_file_format(&s_plane, s_buf, sizeof(s_buf));
@@ -233,6 +281,18 @@ static void take_save(const plane_done_t *d)
     answer(PLANE_REQ_SAVE, (plane_st_t)d->result, NULL);
 }
 
+/** @brief A batch's file: its rows, or none and why. */
+static void take_batch(const plane_done_t *d)
+{
+    if (d->result != (uint8_t)PLANE_ST_OK) {
+        answer(PLANE_REQ_BATCH_READ, (plane_st_t)d->result, NULL);
+        return;
+    }
+    const plane_file_res_t r = plane_batch_parse(s_buf, d->len, &s_plane,
+                                                 &s_rows);
+    answer(PLANE_REQ_BATCH_READ, PLANE_ST_OK, &r);
+}
+
 /** @brief Ask for a page of the list: from @p from on, that name too with
  *         @p incl, towards the top with @p back.  @p side says whether planes
  *         are on the side it starts from.  The rows of before are gone. */
@@ -333,6 +393,16 @@ void plane_ctl_done(const plane_done_t *d)
             take_save(d);
         }
         break;
+    case PLANE_REQ_BATCH_READ:
+        if (k.asked == k.held) {
+            take_batch(d);
+        }
+        break;
+    case PLANE_REQ_BATCH_SAVE:
+        if (k.asked == k.held) {
+            answer(PLANE_REQ_BATCH_SAVE, (plane_st_t)d->result, NULL);
+        }
+        break;
     case PLANE_REQ_NONE:
     default:
         break;
@@ -429,6 +499,8 @@ static void other_plane(void)
     k.opening = false;
     k.owe_save = false;
     k.saving = false;
+    k.owe_batch = false;
+    k.owe_rows = false;
     ++k.rev;
 }
 
@@ -473,9 +545,33 @@ void plane_ctl_ask_save(bool force)
     ++k.rev;
 }
 
+plane_batch_data_t *plane_ctl_batch(void) { return &s_rows; }
+
+void plane_ctl_ask_batch(unsigned number)
+{
+    k.batch = (uint16_t)number;
+    k.owe_batch = true;
+}
+
+void plane_ctl_save_batch(bool fresh, bool force)
+{
+    k.fresh_rows = fresh;
+    k.force_rows = force;
+    k.owe_rows = true;
+}
+
 bool plane_ctl_saving(void) { return k.saving; }
 
 bool plane_ctl_opening(void) { return k.opening; }
+
+uint32_t plane_ctl_held(void) { return k.held; }
+
+void plane_ctl_restore(const plane_t *was)
+{
+    s_plane = *was;
+    k.saved = ++k.edits;
+    ++k.rev;
+}
 
 void plane_ctl_drop(void)
 {

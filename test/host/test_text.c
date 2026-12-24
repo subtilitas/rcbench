@@ -20,6 +20,8 @@
 #include "esc_profile.h"
 #include "esc_stick.h"
 #include "gfx.h"
+#include "out_bind.h"
+#include "outputs_screen.h"
 #include "esc_stick_panel.h"
 #include "servo_test.h"
 #include "settings.h"
@@ -716,46 +718,154 @@ TEST_CASE(the_report_labels_line_up)
     }
 }
 
-/* The stick engine's refusals are matched by their English: every one the
- * profiles produce has a translation. */
+/** @brief Each refusal of the stick engine, its words for the console and its
+ *         text on the screen. */
+static const struct {
+    esc_stick_why_t why;    /**< the refusal */
+    const char     *words;  /**< esc_stick_why_text() */
+    ui_text_id_t    text;   /**< what ESC STICK shows */
+} k_refusals[] = {
+    { ESC_STICK_WHY_NO_PROFILE, "no profile",
+      TX_ESC_WHY_NO_PROFILE },
+    { ESC_STICK_WHY_PERSON, "needs a person at the ESC",
+      TX_ESC_WHY_PERSON },
+    { ESC_STICK_WHY_NO_PROCEDURE, "no usable procedure",
+      TX_ESC_WHY_NO_PROCEDURE },
+    { ESC_STICK_WHY_AFTER_POWER, "entered after power-on",
+      TX_ESC_WHY_AFTER_POWER },
+    { ESC_STICK_WHY_MELODY, "melody menu",
+      TX_ESC_WHY_MELODY },
+    { ESC_STICK_WHY_YES_NO, "yes/no menu",
+      TX_ESC_WHY_YES_NO },
+    { ESC_STICK_WHY_POSITION, "stick-position menu",
+      TX_ESC_WHY_POSITION },
+    { ESC_STICK_WHY_OWN_KIND, "menu of its own kind",
+      TX_ESC_WHY_OWN_KIND },
+    { ESC_STICK_WHY_PITCH, "tones told apart by pitch",
+      TX_ESC_WHY_PITCH },
+    { ESC_STICK_WHY_NO_ITEMS, "no items",
+      TX_ESC_WHY_NO_ITEMS },
+    { ESC_STICK_WHY_NO_SELECT, "no select move",
+      TX_ESC_WHY_NO_SELECT },
+    { ESC_STICK_WHY_REST_ENTRY, "rest move, no entry time",
+      TX_ESC_WHY_REST_ENTRY },
+    { ESC_STICK_WHY_STORE_TWO, "store move, two stages",
+      TX_ESC_WHY_STORE_TWO },
+    { ESC_STICK_WHY_TWO_MOVES, "two moves, no value tones",
+      TX_ESC_WHY_TWO_MOVES },
+    { ESC_STICK_WHY_SELECT_REST, "select move is the rest",
+      TX_ESC_WHY_SELECT_REST },
+    { ESC_STICK_WHY_VALUE_SELECT, "value move = select move",
+      TX_ESC_WHY_VALUE_SELECT },
+    { ESC_STICK_WHY_ONE_MOVE, "item and value, one move",
+      TX_ESC_WHY_ONE_MOVE },
+    { ESC_STICK_WHY_MANY_ONE, "many changes, one stage",
+      TX_ESC_WHY_MANY_ONE },
+    { ESC_STICK_WHY_COUNTED_ONE, "items counted, one stage",
+      TX_ESC_WHY_COUNTED_ONE },
+    { ESC_STICK_WHY_REPEAT, "values repeat across items",
+      TX_ESC_WHY_REPEAT },
+    { ESC_STICK_WHY_STORE_SELECT, "store move = select move",
+      TX_ESC_WHY_STORE_SELECT },
+    { ESC_STICK_WHY_NO_TIMING, "no timing",
+      TX_ESC_WHY_NO_TIMING },
+    { ESC_STICK_WHY_NOTHING, "nothing to change",
+      TX_ESC_WHY_NOTHING },
+    { ESC_STICK_WHY_TOO_MANY, "too many changes",
+      TX_ESC_WHY_TOO_MANY },
+    { ESC_STICK_WHY_NO_ITEM, "no such item",
+      TX_ESC_WHY_NO_ITEM },
+    { ESC_STICK_WHY_ACTIONS, "reset and exit are actions, not settings",
+      TX_ESC_WHY_ACTIONS },
+    { ESC_STICK_WHY_NO_VALUE, "no such value",
+      TX_ESC_WHY_NO_VALUE },
+    { ESC_STICK_WHY_ZERO, "value 0 is not sounded",
+      TX_ESC_WHY_ZERO },
+    { ESC_STICK_WHY_ONE_PER_ITEM, "one change per item",
+      TX_ESC_WHY_ONE_PER_ITEM },
+    { ESC_STICK_WHY_BEEP_GAP, "BEEP MIN and GAP MIN above 0",
+      TX_ESC_WHY_BEEP_GAP },
+    { ESC_STICK_WHY_LONG, "LONG above BEEP MIN",
+      TX_ESC_WHY_LONG },
+    { ESC_STICK_WHY_LONG_MAX, "LONG MAX above LONG",
+      TX_ESC_WHY_LONG_MAX },
+    { ESC_STICK_WHY_GROUP_GAP, "GROUP GAP above GAP MIN",
+      TX_ESC_WHY_GROUP_GAP },
+    { ESC_STICK_WHY_THRESHOLD, "THRESHOLD above HYSTERESIS",
+      TX_ESC_WHY_THRESHOLD },
+    { ESC_STICK_WHY_ENTRY, "ENTRY above 500 ms",
+      TX_ESC_WHY_ENTRY },
+    { ESC_STICK_WHY_SELECT_WINDOW, "GROUP GAP misses the select window",
+      TX_ESC_WHY_SELECT_WINDOW },
+    { ESC_STICK_WHY_VALUE_WINDOW, "GROUP GAP misses the value window",
+      TX_ESC_WHY_VALUE_WINDOW },
+    { ESC_STICK_WHY_NO_RUN, "no run",
+      TX_ESC_WHY_NO_RUN },
+    { ESC_STICK_WHY_ONE_VALUE, "one value: nothing to choose",
+      TX_ESC_WHY_ONE_VALUE },
+    { ESC_STICK_WHY_HAND, "manual step",
+      TX_ESC_WHY_HAND },
+    { ESC_STICK_WHY_ENTRY_POS, "changes need different power-up positions",
+      TX_ESC_WHY_ENTRY_POS },
+    { ESC_STICK_WHY_ENTRY_TIME, "changes need different entry times",
+      TX_ESC_WHY_ENTRY_TIME },
+    { ESC_STICK_WHY_AFTER_TWO, "moves after the value, two stages",
+      TX_ESC_WHY_AFTER_TWO },
+    { ESC_STICK_WHY_AFTER_NONE, "a move after the value makes no move",
+      TX_ESC_WHY_AFTER_NONE },
+    { ESC_STICK_WHY_MENU_REST, "menu start, rest elsewhere",
+      TX_ESC_WHY_MENU_REST },
+    { ESC_STICK_WHY_NO_SOURCE, "no beep source",
+      TX_ESC_WHY_NO_SOURCE },
+};
+
+/* Each refusal of the stick engine has its words for the console, and on
+ * the screen a text of its own in English and in German. */
 TEST_CASE(every_stick_refusal_is_translated)
 {
-    esc_profiles_clear_overrides();
-    ui_text_set_language(UI_LANG_DE);
-    const size_t n = esc_profiles_count();
-    int refused = 0;
-    for (size_t i = 0; i < n; ++i) {
-        const char *why = NULL;
-        if (esc_stick_kind(esc_profiles_at(i), &why) == ESC_STICK_KIND_NONE) {
-            ++refused;
-            if (strcmp(esc_stick_panel_why_text(why), why) == 0) {
-                T_FAIL("\"%s\" has no German", why);
+    const char *shown[UI_LANG_COUNT][64];
+    int n = 0;
+    for (; n < 64; ++n) {
+        const esc_stick_why_t why = (esc_stick_why_t)n;
+        const char *words = esc_stick_why_text(why);
+        if (strcmp(words, "?") == 0) {
+            break;                              /* past the last refusal */
+        }
+        CHECK((words[0] == '\0') == (why == ESC_STICK_WHY_NONE));
+        for (int l = 0; l < UI_LANG_COUNT; ++l) {
+            ui_text_set_language((ui_lang_t)l);
+            shown[l][n] = esc_stick_panel_why_text(why);
+            for (int k = 0; k < n; ++k) {
+                if (strcmp(shown[l][k], shown[l][n]) == 0) {
+                    T_FAIL("\"%s\" stands for two refusals", shown[l][n]);
+                }
             }
         }
-    }
-    CHECK(refused > 0);
-    /* And the run's own refusals. */
-    const char *why = NULL;
-    CHECK(!esc_stick_check(NULL, NULL, 0, NULL, &why));
-    CHECK(strcmp(esc_stick_panel_why_text(why), why) != 0);
-    esc_stick_timing_t tm;
-    esc_stick_timing_defaults(&tm);
-    const esc_profile_t *p = NULL;
-    for (size_t i = 0; i < n && p == NULL; ++i) {
-        if (esc_stick_kind(esc_profiles_at(i), NULL) != ESC_STICK_KIND_NONE) {
-            p = esc_profiles_at(i);
+        if (strcmp(shown[UI_LANG_EN][n], shown[UI_LANG_DE][n]) == 0) {
+            T_FAIL("\"%s\" has no German", words);
         }
     }
-    CHECK(p != NULL);
-    CHECK(!esc_stick_check(p, NULL, 0, NULL, &why));
-    CHECK(strcmp(esc_stick_panel_why_text(why), why) != 0);
-    CHECK(!esc_stick_check(p, NULL, 0, &tm, &why));
-    CHECK(strcmp(esc_stick_panel_why_text(why), why) != 0);
-    CHECK_STR_EQ(esc_stick_panel_why_text(NULL), "abgelehnt");
-    CHECK_STR_EQ(esc_stick_panel_why_text("not a refusal"),
-                 "not a refusal");
+    /* Each its own words and its own text, not another's. */
+    const int listed = (int)(sizeof(k_refusals) / sizeof(k_refusals[0]));
+    CHECK_EQ(n, listed + 1);                    /* and ESC_STICK_WHY_NONE */
+    for (int i = 0; i < listed; ++i) {
+        const esc_stick_why_t why = k_refusals[i].why;
+        CHECK_EQ(why, i + 1);
+        CHECK_STR_EQ(esc_stick_why_text(why), k_refusals[i].words);
+        for (int l = 0; l < UI_LANG_COUNT; ++l) {
+            ui_text_set_language((ui_lang_t)l);
+            CHECK_STR_EQ(esc_stick_panel_why_text(why),
+                         ui_tr_in((ui_lang_t)l, k_refusals[i].text));
+        }
+    }
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NONE), "abgelehnt");
+    CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NO_SOURCE),
+                 "keine Pieptonquelle");
+    CHECK_STR_EQ(esc_stick_panel_why_text((esc_stick_why_t)n), "abgelehnt");
     ui_text_set_language(UI_LANG_EN);
-    CHECK_STR_EQ(esc_stick_panel_why_text("no profile"), "no profile");
+    CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NO_SOURCE),
+                 "no beep source");
 }
 
 /* The bus-fault verdicts, as the screen heads them. */
@@ -1021,29 +1131,35 @@ TEST_CASE(only_the_pin_word_leads_its_number)
     CHECK(!ui_unit_is_prefix(NULL));
 }
 
-/* A reserved pin's holder: the catalogue's words from the table, upper
- * case, in German where German differs; any other name as it is; NULL as
- * the empty text. */
+/* A reserved pin's holder: its kind's text, in German where German differs;
+ * a named signal and the CAN lines by their name as it is; no name as the
+ * empty text. */
 TEST_CASE(a_pin_holder_is_named_in_the_language_showing)
 {
-    static const struct { const char *in, *en, *de; } k[] = {
-        { "heartbeat", "HEARTBEAT", "HEARTBEAT" },
-        { "flash",     "FLASH",     "FLASH" },
-        { "debug",     "DEBUG",     "DEBUG" },
-        { "sensor",    "SENSOR",    "SENSOR" },
-        { "in use",    "IN USE",    "BELEGT" },
-        { "CAN INT",   "CAN INT",   "CAN INT" },
-        { "CAN",       "CAN",       "CAN" },
-        { "Heartbeat", "Heartbeat", "Heartbeat" },  /* no case folding */
-        { "",          "",          "" },
+    static const struct {
+        outbind_holder_t holder;
+        const char *held_by, *en, *de;
+    } k[] = {
+        { OUTBIND_HOLD_NONE,      NULL,        "",          "" },
+        { OUTBIND_HOLD_NAMED,     "RX IN3",    "RX IN3",    "RX IN3" },
+        { OUTBIND_HOLD_NAMED,     "in use",    "in use",    "in use" },
+        { OUTBIND_HOLD_NAMED,     NULL,        "",          "" },
+        { OUTBIND_HOLD_HEARTBEAT, "heartbeat", "HEARTBEAT", "HEARTBEAT" },
+        { OUTBIND_HOLD_CAN,       "CAN INT",   "CAN INT",   "CAN INT" },
+        { OUTBIND_HOLD_CAN,       "CAN",       "CAN",       "CAN" },
+        { OUTBIND_HOLD_FLASH,     "flash",     "FLASH",     "FLASH" },
+        { OUTBIND_HOLD_DEBUG,     "debug",     "DEBUG",     "DEBUG" },
+        { OUTBIND_HOLD_SENSOR,    "sensor",    "SENSOR",    "SENSOR" },
+        { OUTBIND_HOLD_IN_USE,    "in use",    "IN USE",    "BELEGT" },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        const outbind_pin_t pin = { 3u, 5u, k[i].holder != OUTBIND_HOLD_NONE,
+                                    (uint8_t)k[i].holder, k[i].held_by };
         ui_text_set_language(UI_LANG_EN);
-        CHECK_STR_EQ(ui_pin_holder(k[i].in), k[i].en);
+        CHECK_STR_EQ(outputs_holder_name(&pin), k[i].en);
         ui_text_set_language(UI_LANG_DE);
-        CHECK_STR_EQ(ui_pin_holder(k[i].in), k[i].de);
+        CHECK_STR_EQ(outputs_holder_name(&pin), k[i].de);
     }
-    CHECK_STR_EQ(ui_pin_holder(NULL), "");
     ui_text_set_language(UI_LANG_EN);
 }
 

@@ -15,7 +15,18 @@ FILE_PATTERNS = *.c *.h *.dox
 RECURSIVE = YES
 """
 
+LAYERS = """[code 2 | Images | Images]
+firmware/panel: protocols/sbus shared/rxbus
+firmware/panel/components/gt911:
+[code 1 | Buses | Busse]
+shared/rxbus: protocols/sbus
+[code 0 | Wires | Leitungen]
+protocols/*:
+"""
+
 MAINPAGE = """/** @mainpage x
+ * <!-- BEGIN LEVELS -->
+ * <!-- END LEVELS -->
  * <!-- BEGIN MODULES -->
  * <!-- END MODULES -->
  */
@@ -53,6 +64,7 @@ def make_repo(tmp_path, sources, modules, readmes=(), extra=""):
     root = tmp_path / "repo"
     files = dict(sources)
     files["Doxyfile"] = DOXYFILE
+    files["tools/layers.txt"] = LAYERS
     for layer, path in cam.MODULE_FILES.items():
         mine = "".join(block(m) for m in modules
                        if cam.layer_of(m) == layer)
@@ -122,6 +134,8 @@ def test_the_module_of_a_file():
         "testbench/touch-injector/core/injector.c"
     ) == "testbench/touch-injector/core"
     assert cam.module_of("tools/doxygen/modules_shared.dox") is None
+    assert cam.module_of("shared/ui/plane/plane_draw.c") == "shared/ui/plane"
+    assert cam.module_of("shared/ui/ui_screen.c") == "shared/ui"
 
 
 def test_update_writes_uses_and_used_by(tmp_path):
@@ -146,7 +160,7 @@ def test_update_writes_the_tables_of_the_main_page(tmp_path):
     main = (root / cam.MAINPAGE_DOX).read_text(encoding="utf-8")
     assert "| \\ref protocols/sbus | Does a thing. |" in main
     assert "@subsection api_shared shared" in main
-    assert main.count("| \\ref ") == 4
+    assert main.split("BEGIN MODULES")[1].count("| \\ref ") == 4
 
 
 def test_update_writes_a_group_for_each_layer_and_module(tmp_path):
@@ -218,18 +232,20 @@ def test_a_readme_is_linked(tmp_path):
     assert text.count("Documentation:") == 1
 
 
-def test_a_lower_layer_that_includes_a_higher_one_fails(tmp_path, capsys):
-    """protocols/ may not include shared/; shared/ not firmware/."""
-    sources = dict(SOURCES)
-    sources["protocols/sbus/sbus.c"] = '#include "rxbus.h"\n'
-    sources["shared/rxbus/rxbus_x.c"] = '#include "panel.h"\n'
-    sources["firmware/panel/main/panel.h"] = "int p;\n"
-    root = make_repo(tmp_path, sources, MODULES)
+def test_the_levels_come_from_the_list_of_the_layers(tmp_path, capsys):
+    """A page names its level, the main page the table; a change is stale."""
+    root = make_repo(tmp_path, SOURCES, MODULES)
     cam.main(["--root", str(root), "--update"])
+    text = module_text(root)
+    assert " * Level: 1, Buses.\n" in block_of(text, "shared/rxbus")
+    assert " * Level: 0, Wires.\n" in block_of(text, "protocols/sbus")
+    page = (root / cam.MAINPAGE_DOX).read_text(encoding="utf-8")
+    assert (" * | 1 | Buses | \\ref shared/rxbus |\n"
+            " * | 0 | Wires | every folder of `protocols` |\n") in page
+    path = root / "tools" / "layers.txt"
+    path.write_text(LAYERS.replace("Buses", "Lines"), encoding="utf-8")
     assert cam.main(["--root", str(root), "--check"]) == 1
-    out = capsys.readouterr().out
-    assert "protocols/sbus includes shared/rxbus: protocols may not " in out
-    assert "shared/rxbus includes firmware/panel: shared may not " in out
+    assert "mainpage.dox: generated lines differ" in capsys.readouterr().out
 
 
 def test_a_header_two_modules_own_fails_for_a_third(tmp_path, capsys):
@@ -243,6 +259,55 @@ def test_a_header_two_modules_own_fails_for_a_third(tmp_path, capsys):
         in capsys.readouterr().out
 
 
+def test_the_entry_points_are_main_and_the_headers_others_include(tmp_path):
+    """main() first, then the header with the most modules that use it."""
+    sources = dict(SOURCES)
+    sources["protocols/sbus/include/a_one.h"] = "int one;\n"
+    sources["protocols/sbus/include/own.h"] = "int own;\n"
+    sources["protocols/sbus/sbus.c"] = '#include "own.h"\n'
+    sources["shared/rxbus/rxbus.c"] = '#include "a_one.h"\n'
+    sources["firmware/panel/main/main.c"] = "void app_main(void)\n{\n}\n"
+    root = make_repo(tmp_path, sources, MODULES)
+    cam.main(["--root", str(root), "--update"])
+    text = module_text(root)
+    assert (' * Entry points: \\ref protocols/sbus/include/sbus.h "sbus.h", '
+            '\\ref protocols/sbus/include/a_one.h "a_one.h".\n'
+            in block_of(text, "protocols/sbus"))
+    assert (' * Entry points: \\ref firmware/panel/main/main.c "main.c".\n'
+            in block_of(text, "firmware/panel"))
+    assert "Entry points" not in block_of(
+        text, "firmware/panel/components/gt911")
+    assert cam.main(["--root", str(root), "--check"]) == 0
+
+
+def test_a_page_names_eight_entry_points_and_counts_the_rest(tmp_path):
+    """A module with many headers keeps a page a person can read."""
+    sources = dict(SOURCES)
+    names = [f"h{i}.h" for i in range(10)]
+    for name in names:
+        sources[f"shared/rxbus/include/{name}"] = "int h;\n"
+    sources["firmware/panel/main/x.c"] = "".join(
+        f'#include "{n}"\n' for n in names)
+    root = make_repo(tmp_path, sources, MODULES)
+    cam.main(["--root", str(root), "--update"])
+    page = block_of(module_text(root), "shared/rxbus")
+    assert '"h7.h" and 3 more headers.' in page
+    assert "h8.h" not in page
+
+
+def test_a_table_of_words_is_a_module(tmp_path):
+    """A *.def table and those that include it (shared/text)."""
+    sources = dict(SOURCES)
+    sources["shared/text/include/words.def"] = "W(A)\n"
+    sources["shared/rxbus/rxbus.c"] = '#include "words.def"\n'
+    root = make_repo(tmp_path, sources, MODULES + ("shared/text",))
+    cam.main(["--root", str(root), "--update"])
+    text = module_text(root)
+    assert "Used by: \\ref shared/rxbus." in block_of(text, "shared/text")
+    assert "\\ref shared/text" in block_of(text, "shared/rxbus")
+    assert cam.main(["--root", str(root), "--check"]) == 0
+
+
 def test_the_tree_holds_its_pages():
-    """The repository's pages are current and its layers hold."""
+    """The repository's pages are current."""
     assert cam.main(["--check"]) == 0

@@ -42,26 +42,26 @@
 #include "rsn9_pins.h"
 
 const outbind_pin_t outbind_rsn9_pins[OUTBIND_RSN9_PIN_COUNT] = {
-    {  1, 2, false, NULL },             /* SENSE SCL, I2C0, J826 pin 2 */
-    {  4, 3, false, NULL },             /* SENSE SDA, I2C0, J826 pin 3 */
-    { 16, 2, false, NULL },             /* S2, PWM slice 0 channel A */
-    { 17, 2, true,  "RX IN2" },
-    { 18, 3, false, NULL },             /* S3, slice 1 channel A */
-    { 19, 3, true,  "RX IN3" },
-    { 20, 1, false, NULL },             /* S1, slice 2 channel A */
-    { 21, 1, true,  "RX IN1" },
-    { 22, 5, false, NULL },             /* S5, slice 3 channel A */
-    { 23, 5, true,  "RX IN5" },
-    { 24, 4, false, NULL },             /* S4, slice 4 channel A */
-    { 25, 4, true,  "RX IN4" },
-    { 26, 6, false, NULL },             /* S6, slice 5 channel A */
-    { 27, 6, true,  "RX IN6" },
-    { 28, 7, false, NULL },             /* S7, slice 6 channel A */
-    { 29, 7, true,  "RX IN7" },
-    { 30, 8, false, NULL },             /* S8, slice 7 channel A */
-    { 31, 8, true,  "RX IN8" },
-    { 32, 9, false, NULL },             /* S9, slice 8 channel A */
-    { 33, 9, true,  "RX IN9" },
+    {  1, 2, false, OUTBIND_HOLD_NONE, NULL },  /* SENSE SCL, I2C0, J826 pin 2 */
+    {  4, 3, false, OUTBIND_HOLD_NONE, NULL },  /* SENSE SDA, I2C0, J826 pin 3 */
+    { 16, 2, false, OUTBIND_HOLD_NONE, NULL },  /* S2, PWM slice 0 channel A */
+    { 17, 2, true,  OUTBIND_HOLD_NAMED, "RX IN2" },
+    { 18, 3, false, OUTBIND_HOLD_NONE, NULL },  /* S3, slice 1 channel A */
+    { 19, 3, true,  OUTBIND_HOLD_NAMED, "RX IN3" },
+    { 20, 1, false, OUTBIND_HOLD_NONE, NULL },  /* S1, slice 2 channel A */
+    { 21, 1, true,  OUTBIND_HOLD_NAMED, "RX IN1" },
+    { 22, 5, false, OUTBIND_HOLD_NONE, NULL },  /* S5, slice 3 channel A */
+    { 23, 5, true,  OUTBIND_HOLD_NAMED, "RX IN5" },
+    { 24, 4, false, OUTBIND_HOLD_NONE, NULL },  /* S4, slice 4 channel A */
+    { 25, 4, true,  OUTBIND_HOLD_NAMED, "RX IN4" },
+    { 26, 6, false, OUTBIND_HOLD_NONE, NULL },  /* S6, slice 5 channel A */
+    { 27, 6, true,  OUTBIND_HOLD_NAMED, "RX IN6" },
+    { 28, 7, false, OUTBIND_HOLD_NONE, NULL },  /* S7, slice 6 channel A */
+    { 29, 7, true,  OUTBIND_HOLD_NAMED, "RX IN7" },
+    { 30, 8, false, OUTBIND_HOLD_NONE, NULL },  /* S8, slice 7 channel A */
+    { 31, 8, true,  OUTBIND_HOLD_NAMED, "RX IN8" },
+    { 32, 9, false, OUTBIND_HOLD_NONE, NULL },  /* S9, slice 8 channel A */
+    { 33, 9, true,  OUTBIND_HOLD_NAMED, "RX IN9" },
 };
 
 /** @brief S1 to S9 on J600: one position each, on the servo rail through

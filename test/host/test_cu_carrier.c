@@ -311,6 +311,82 @@ TEST_CASE(an_armed_bench_holds_the_rbmod_offer_back)
     CHECK_EQ(ui_router_current(), SCREEN_UPDATES);
 }
 
+/* Whatever the panel has of Wi-Fi, a home network, a release or a card, the
+ * carrier's image is in the panel: YES to the question (board_ask.h) opens
+ * UPDATES a moment before the offer, and step 2 then takes the hold.  A
+ * newer release or its check stands before it as step 1: its card names
+ * step 2 and SKIP THIS STEP, which leads there. */
+TEST_CASE(updates_opened_by_yes_leads_to_the_carriers_image_in_every_state)
+{
+    upd_wiz_t w;
+    for (int i = 0; i < 5; ++i) {
+        drive_fresh();
+        switch (i) {
+        case 0: g_v.unavailable = true; break;      /* no Wi-Fi          */
+        case 1: g_v.have_net = false; break;        /* no home network   */
+        case 2: break;                              /* no release checked */
+        case 3:                                     /* the check failed  */
+            g_v.job = UPD_JOB_CHECK;
+            g_v.phase = UPD_PH_ENDED;
+            g_v.got = UPD_GOT_BLOCKED;
+            break;
+        default:                                    /* a failed download */
+            g_v.job = UPD_JOB_DOWNLOAD;
+            g_v.phase = UPD_PH_ENDED;
+            g_v.got = UPD_GOT_INSTALL;
+            break;
+        }
+        push();
+        ui_router_goto(SCREEN_UPDATES);
+        (void)frame(false);
+        offer_rbmod();
+        (void)frame(false);
+        upd_wiz_now(&w);
+        CHECK_EQ(w.current, (unsigned)UPD_WIZ_IOMCU);
+        CHECK_EQ(w.act, UPD_WIZ_ACT_IOMCU);
+        CHECK(w.act_live);
+        CHECK(card_has(ui_tr(TX_UPD_CU_RBMOD)));
+    }
+
+    /* The radio on, or the bench not SAFE: grey, with its reason. */
+    drive_fresh();
+    ui_router_goto(SCREEN_UPDATES);
+    offer_rbmod();
+    g_feed.radio_up = true;
+    (void)frame(false);
+    CHECK(card_has(ui_tr(TX_UPD_CU_RADIO)));
+    g_feed.radio_up = false;
+    (void)frame(true);
+    CHECK(card_has(ui_tr(TX_UPD_CU_UNSAFE)));
+
+    for (int net = 0; net < 2; ++net) {
+        drive_fresh();
+        set_newer();
+        g_v.have_net = net != 0;
+        push();
+        ui_router_goto(SCREEN_UPDATES);
+        (void)frame(false);
+        CHECK(!card_has(ui_tr(TX_UPD_WIZ_THEN_RBMOD)));
+        offer_rbmod();
+        for (int l = 0; l < UI_LANG_COUNT; ++l) {
+            ui_text_set_language((ui_lang_t)l);
+            (void)frame(false);
+            upd_wiz_now(&w);
+            CHECK_EQ(w.current, (unsigned)UPD_WIZ_PANEL);
+            CHECK(card_has(ui_tr(TX_UPD_WIZ_THEN_RBMOD)));
+            CHECK(strstr(ui_tr(TX_UPD_WIZ_THEN_RBMOD),
+                         ui_tr(TX_UPD_WIZ_SKIP)) != NULL);
+        }
+        ui_text_set_language(UI_LANG_EN);
+        CHECK(w.can_skip);
+        tap(upd(), UP_ACT_X, UP_SKIP_Y);
+        (void)frame(false);
+        upd_wiz_now(&w);
+        CHECK_EQ(w.current, (unsigned)UPD_WIZ_IOMCU);
+        CHECK(w.act_live);
+    }
+}
+
 /* Without the carrier the offer is the generic one, as before: its own
  * band line, no reason, nothing on the card about the carrier. */
 TEST_CASE(a_generic_board_without_the_carrier_gets_no_warning)
@@ -592,6 +668,7 @@ int main(void)
     RUN(the_rbmod_check_is_ready_whatever_the_versions);
     RUN(the_rbmod_offer_names_the_image_and_its_hold_starts_it);
     RUN(an_armed_bench_holds_the_rbmod_offer_back);
+    RUN(updates_opened_by_yes_leads_to_the_carriers_image_in_every_state);
     RUN(a_generic_board_without_the_carrier_gets_no_warning);
     RUN(a_start_held_for_the_generic_offer_never_installs_the_rbmod_image);
     RUN(a_hold_drained_after_the_offer_changed_starts_nothing);

@@ -174,6 +174,11 @@ bool servo_ask_rail_off(const servo_ask_t *a, uint16_t mv, uint16_t min_mv,
            && (int32_t)(taken_ms - win_ms - a->from_ms) >= 0;
 }
 
+bool servo_ident_named(const char *id)
+{
+    return maker_of(id) != MAKER_NONE;
+}
+
 void servo_ident_order(const char *id, uint8_t order[3])
 {
     const bool hitec = maker_of(id) == MAKER_HITEC;

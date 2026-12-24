@@ -326,7 +326,8 @@ static void lim_step(void)
     for (int k = 0; k < 2; ++k) {
         const servo_limrun_in_t in = {
             .live      = value_live(),
-            .safe      = !bench_arming() && !s.gate.armed,
+            .safe      = !bench_arming() && !s.gate.armed
+                         && nr_safe(),
             .enc_valid = enc_shown()
                          && (enc_wireless() || s.enc_held),
             .enc_deg   = enc_deg_now(),
@@ -336,6 +337,8 @@ static void lim_step(void)
         };
         servo_limrun_do_t d;
         servo_limrun_step(&s.lim, test_now(), &in, &d);
+        d.connect = nr_connect(&s.lim_connect_due, d.connect,
+                               servo_limrun_running(&s.lim));
         test_tell();
         if (lim_apply(&d)) {
             break;

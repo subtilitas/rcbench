@@ -16,6 +16,7 @@
 #include "analyser_screen.h"
 #include "balance_screen.h"
 #include "battery_screen.h"
+#include "board_ask.h"
 #include "busfault_screen.h"
 #include "coproc_update_screen.h"
 #include "files_screen.h"
@@ -144,6 +145,7 @@ const ui_screen_t *ui_router_screen(ui_screen_id_t id)
     case SCREEN_IOMCU:        return iomcu_screen();
     case SCREEN_SERVO_NODE:   return srvn_screen();
     case SCREEN_PLANE:        return plane_screen();
+    case SCREEN_BOARD_ASK:    return board_ask_screen();
     default:              return overview_screen();
     }
 }
@@ -158,6 +160,7 @@ void ui_router_screens_invalidate(void)
     sbk_screen_invalidate();
     scanner_code_invalidate();
     iomcu_screen_invalidate();
+    board_ask_invalidate();
     srvn_screen_invalidate();
     plane_screen_invalidate();
     about_screen_invalidate();
