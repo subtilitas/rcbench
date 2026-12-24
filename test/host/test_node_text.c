@@ -33,19 +33,19 @@ typedef struct {
 
 /** @brief The display and touch nodes' entries. */
 static const row_t k_node[] = {
-#define UI_NODE_TEXT(id, en, de) { #id, (int)id, (en), (de) },
+#define UI_NODE_TEXT(id, en, de) { #id, (int)(id), (en), (de) },
 #include "node_text.def"
 };
 
 /** @brief The servo node's entries. */
 static const row_t k_srv[] = {
-#define UI_NODE_SRV_TEXT(id, en, de) { #id, (int)id, (en), (de) },
+#define UI_NODE_SRV_TEXT(id, en, de) { #id, (int)(id), (en), (de) },
 #include "node_text.def"
 };
 
 /** @brief The refused ON's entries. */
 static const row_t k_note[] = {
-#define UI_NODE_NOTE(id, en, de) { #id, (int)id, (en), (de) },
+#define UI_NODE_NOTE(id, en, de) { #id, (int)(id), (en), (de) },
 #include "node_text.def"
 };
 
