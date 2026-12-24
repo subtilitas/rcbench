@@ -39,33 +39,33 @@
 #include "rsn_pins.h"
 
 const outbind_pin_t outbind_rsn_pins[OUTBIND_RSN_PIN_COUNT] = {
-    {  0,  2, true,  "link UART TX" },   /* P1.2 */
-    {  1,  4, true,  "link UART RX" },   /* P1.4 */
-    {  2,  3, true,  "RAIL EN" },        /* P1.3 */
-    {  3,  6, true,  "heartbeat" },      /* P1.6 */
-    {  4,  5, false, NULL },             /* SENSE SDA, P1.5 */
-    {  5,  8, false, NULL },             /* SENSE SCL, P1.8 */
-    { 16, 36, false, NULL },             /* S1, P3.4 */
-    { 17, 35, true,  "RX IN1" },         /* P3.3 */
-    { 18, 38, false, NULL },             /* S2, P3.6 */
-    { 19, 37, true,  "RX IN2" },         /* P3.5 */
-    { 20, 40, false, NULL },             /* S3, P3.8 */
-    { 21, 39, true,  "RX IN3" },         /* P3.7 */
-    { 22, 42, false, NULL },             /* S4, P3.10 */
-    { 23, 41, true,  "RX IN4" },         /* P3.9 */
-    { 24, 44, false, NULL },             /* S5, P3.12 */
-    { 25, 43, true,  "RX IN5" },         /* P3.11 */
-    { 26, 46, false, NULL },             /* S6, P3.14 */
-    { 27, 45, true,  "RX IN6" },         /* P3.13 */
-    { 28, 48, false, NULL },             /* S7, P3.16 */
-    { 29, 47, true,  "RX IN7" },         /* P3.15 */
-    { 30, 50, false, NULL },             /* S8, P4.2 */
-    { 31, 52, true,  "RX IN8" },         /* P4.4 */
-    { 32, 51, false, NULL },             /* S9, P4.3 */
-    { 33, 54, true,  "RX IN9" },         /* P4.6 */
-    { 34, 53, false, NULL },             /* PD MINI TX, P4.5 */
-    { 35, 56, false, NULL },             /* PD MINI RX, P4.8 */
-    { 39, 60, true,  "LED" },            /* P4.12 */
+    {  0,  2, true,  OUTBIND_HOLD_NAMED, "link UART TX" },   /* P1.2 */
+    {  1,  4, true,  OUTBIND_HOLD_NAMED, "link UART RX" },   /* P1.4 */
+    {  2,  3, true,  OUTBIND_HOLD_NAMED, "RAIL EN" },        /* P1.3 */
+    {  3,  6, true,  OUTBIND_HOLD_HEARTBEAT, "heartbeat" },  /* P1.6 */
+    {  4,  5, false, OUTBIND_HOLD_NONE, NULL },              /* SENSE SDA, P1.5 */
+    {  5,  8, false, OUTBIND_HOLD_NONE, NULL },              /* SENSE SCL, P1.8 */
+    { 16, 36, false, OUTBIND_HOLD_NONE, NULL },              /* S1, P3.4 */
+    { 17, 35, true,  OUTBIND_HOLD_NAMED, "RX IN1" },         /* P3.3 */
+    { 18, 38, false, OUTBIND_HOLD_NONE, NULL },              /* S2, P3.6 */
+    { 19, 37, true,  OUTBIND_HOLD_NAMED, "RX IN2" },         /* P3.5 */
+    { 20, 40, false, OUTBIND_HOLD_NONE, NULL },              /* S3, P3.8 */
+    { 21, 39, true,  OUTBIND_HOLD_NAMED, "RX IN3" },         /* P3.7 */
+    { 22, 42, false, OUTBIND_HOLD_NONE, NULL },              /* S4, P3.10 */
+    { 23, 41, true,  OUTBIND_HOLD_NAMED, "RX IN4" },         /* P3.9 */
+    { 24, 44, false, OUTBIND_HOLD_NONE, NULL },              /* S5, P3.12 */
+    { 25, 43, true,  OUTBIND_HOLD_NAMED, "RX IN5" },         /* P3.11 */
+    { 26, 46, false, OUTBIND_HOLD_NONE, NULL },              /* S6, P3.14 */
+    { 27, 45, true,  OUTBIND_HOLD_NAMED, "RX IN6" },         /* P3.13 */
+    { 28, 48, false, OUTBIND_HOLD_NONE, NULL },              /* S7, P3.16 */
+    { 29, 47, true,  OUTBIND_HOLD_NAMED, "RX IN7" },         /* P3.15 */
+    { 30, 50, false, OUTBIND_HOLD_NONE, NULL },              /* S8, P4.2 */
+    { 31, 52, true,  OUTBIND_HOLD_NAMED, "RX IN8" },         /* P4.4 */
+    { 32, 51, false, OUTBIND_HOLD_NONE, NULL },              /* S9, P4.3 */
+    { 33, 54, true,  OUTBIND_HOLD_NAMED, "RX IN9" },         /* P4.6 */
+    { 34, 53, false, OUTBIND_HOLD_NONE, NULL },              /* PD MINI TX, P4.5 */
+    { 35, 56, false, OUTBIND_HOLD_NONE, NULL },              /* PD MINI RX, P4.8 */
+    { 39, 60, true,  OUTBIND_HOLD_NAMED, "LED" },            /* P4.12 */
 };
 
 /** @brief J1 to J9, SERVO OUT 1 to 9: one position each, on the common

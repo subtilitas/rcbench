@@ -230,6 +230,7 @@ SOURCES = [
     "shared/outputs/out_pwm_map.c",
     "shared/outputs/out_bind.c",
     "shared/outputs/out_bind_copy.c",
+    "shared/outputs/out_bind_regs.c",
     "shared/outputs/out_bind_take.c",
     "shared/outputs/out_board_rbmod.c",
     "shared/outputs/out_board_rsn.c",

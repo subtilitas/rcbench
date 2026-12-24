@@ -14,8 +14,8 @@ import struct
 import sys
 from pathlib import Path
 
-from stack_elf import (ROOT, STT_FUNC, STT_OBJECT, Elf, Graph, call_args,
-                       die, doc_rows, sext)
+from stack_elf import (ROOT, STT_FUNC, STT_OBJECT, Elf, Graph, die, doc_rows,
+                       sext)
 
 
 # ------------------------------------------------------ the IOmcu --
@@ -60,46 +60,9 @@ POINTER_TABLES = {
 # Calls in the image that the firmware's arguments never take:
 # (caller, callee) -> (the functions that may call the caller, why).  The
 # edge is left out of the graph and printed.  The entry fails the check when
-# the edge is not in the image, when a function outside the list calls the
-# caller, and when NEEDLE_LIMIT below is not met, so it cannot outlive its
-# reason.
-#
-# newlib's strstr() hands a needle of 255 characters or more to
-# two_way_long_needle(), whose frame holds a 1024-byte shift table.  Every
-# needle in shared/, protocols/ and firmware/iomcu is a string literal
-# under that.
-NOT_TAKEN = {
-    ("strstr", "two_way_long_needle"): (
-        ("outbind_board_to_regs",),
-        "every strstr() needle is a literal shorter than 255 characters"),
-}
-NEEDLE_LIMIT = 255
-NEEDLE_DIRS = (ROOT / "shared", ROOT / "protocols", IOMCU_DIR / "src")
-
-
-def long_needles() -> list:
-    """Every strstr() call with a needle that is no short literal.
-
-    Each is a "file:line" string.  The calls are under NEEDLE_DIRS; a short
-    literal is shorter than NEEDLE_LIMIT.
-    """
-    out = []
-    for base in NEEDLE_DIRS:
-        for src in sorted(base.rglob("*.c")):
-            raw = src.read_text(encoding="utf-8")
-            # Comments out, line breaks kept: a comment that names
-            # strstr() is not a call.
-            text = re.sub(r"/\*.*?\*/|//[^\n]*",
-                          lambda m: re.sub(r"[^\n]", " ", m.group(0)), raw,
-                          flags=re.S)
-            for m in re.finditer(r"\bstrstr\s*\(", text):
-                args = call_args(text, m.end() - 1)
-                lit = (re.fullmatch(r'"((?:[^"\\]|\\.)*)"', args[1])
-                       if args and len(args) == 2 else None)
-                if lit is None or len(lit.group(1)) >= NEEDLE_LIMIT:
-                    line = text.count("\n", 0, m.start()) + 1
-                    out.append(f"{src.relative_to(ROOT)}:{line}")
-    return out
+# the edge is not in the image and when a function outside the list calls the
+# caller, so it cannot outlive its reason.  None at present.
+NOT_TAKEN = {}
 
 
 # What a core's stack keeps free beyond its deepest chain and one interrupt:
@@ -478,9 +441,6 @@ def iomcu_check(build: Path, verbose: bool) -> tuple:
         funcs[a[0]].calls.discard(b[0])
         out.append(f"not taken: {caller} -> {callee} "
                    f"({funcs[b[0]].frame} bytes): {why}")
-    for where in long_needles():
-        fails.append(f"{where}: a strstr() needle that is not a string "
-                     f"literal under {NEEDLE_LIMIT} characters")
 
     g = Graph(funcs, names)
 
