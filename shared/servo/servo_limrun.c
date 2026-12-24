@@ -593,6 +593,35 @@ static bool map_side(servo_limrun_t *r, uint32_t now_ms)
 }
 
 /**
+ * @brief Whether an end found lies too near the center to be programmed,
+ *        under SERVO_LIMRUN_END_MIN_PCT of its side's travel; r->near and
+ *        r->end_pct say so then.
+ *
+ * The travel is the one the servo had at the read, register value v0: under
+ * the overset v1 the end's share counts v1 / v0 of it.
+ *
+ * @param r    Run state.
+ * @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ * @param res  The search that found the end.
+ * @param v    The register's value in that search, 1 with @p v0 1 for the
+ *             first one.
+ * @param v0   Its value at the read.
+ * @return true when it does.
+ */
+static bool end_near(servo_limrun_t *r, uint8_t side,
+                     const servo_limrun_side_t *res, uint16_t v, uint16_t v0)
+{
+    const int64_t end  = (int64_t)dist_now(r, side, res->limit_us) * v;
+    const int64_t full = (int64_t)span_now(r, side) * v0;
+    if (end * 100 >= full * (int64_t)SERVO_LIMRUN_END_MIN_PCT) {
+        return false;
+    }
+    r->near[side]    = true;
+    r->end_pct[side] = end > 0 ? (uint8_t)(end * 100 / full) : 0u;
+    return true;
+}
+
+/**
  * @brief Continue after the probe search of a side.
  *
  * @param r      Run state.
@@ -619,6 +648,10 @@ static void next_after_probe(servo_limrun_t *r, uint32_t now_ms)
         const int32_t d1 = dist_now(r, side, res->free_us);
         if (d1 <= 0) {
             limrun_fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
+            return;
+        }
+        if (end_near(r, side, res, r->v1[side], r->v0[side])) {
+            limrun_fail(r, SERVO_LIMRUN_WHY_NEAR, now_ms);
             return;
         }
         r->d1_dus[side] = d1;
@@ -665,6 +698,16 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
             limrun_fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
             return;
         }
+    }
+    /* Both sides judged before the first write: one end too near leaves the
+     * other side as it is too. */
+    bool near = false;
+    for (uint8_t s = 0; s < 2u; ++s) {
+        near = (r->need[s] && end_near(r, s, &r->first[s], 1u, 1u)) || near;
+    }
+    if (near) {
+        limrun_fail(r, SERVO_LIMRUN_WHY_NEAR, now_ms);
+        return;
     }
     /* The first bound side's first write finds its register: LEFT ANGLE,
      * or RIGHT ANGLE where LEFT holds the smallest value already. */
@@ -1112,7 +1155,11 @@ static void command_step(servo_limrun_t *r, uint32_t now_ms,
     if (!arrived) {
         return;
     }
-    if (searching(r)) {
+    if (searching(r) && r->lf.started) {
+        /* A check beside the center: its position starts as the servo gets
+         * there, the search's own time and its wait at the center stay. */
+        servo_limit_resume(&r->lf, now_ms);
+    } else if (searching(r)) {
         r->search_ms = now_ms;
     } else {
         r->phase_ms = now_ms;

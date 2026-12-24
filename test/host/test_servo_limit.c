@@ -494,12 +494,13 @@ TEST_CASE(a_stop_near_the_center_is_found_at_the_first_position_past_it)
 /* A servo by its holding current: at rest with rest_a, holding with hold_a
  * from the from-th pulse commanded on (0: from the first); above both by
  * load_a on the long side of the center, by stop_a past stop_us on it, and
- * by both_a away from the center on either side.  chance: each pulse holds
+ * by both_a away from the center on either side; by back_a from back_us on
+ * the short side.  chance: each pulse holds
  * or rests at random. */
 typedef struct {
-    float    rest_a, hold_a, load_a, stop_a, both_a, noise_a;
+    float    rest_a, hold_a, load_a, stop_a, both_a, noise_a, back_a;
     int      from;
-    uint16_t stop_us;
+    uint16_t stop_us, back_us;
     bool     chance;
     uint32_t seed;
     int      visits;
@@ -530,6 +531,7 @@ static float holder_amps(holder_t *h, uint16_t cmd)
     if (h->stop_us != 0u && cmd > h->stop_us) {
         a += h->stop_a;
     }
+    a += cmd <= h->back_us ? h->back_a : 0.0f;
     return a + (holder_rnd(h) * 2.0f - 1.0f) * h->noise_a;
 }
 
@@ -642,33 +644,60 @@ TEST_CASE(a_check_goes_visit_by_visit)
     } k[] = {
         /* A stop at 10us: twice to the other side, high each time. */
         { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .55f, 200u },
-                       { 1490u, .05f, 320u }, { 1500u, .05f, 200u },
-                       { 1510u, .55f, 200u }, { 1490u, .06f, 320u },
+                       { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
+                       { 1500u, .05f, 200u }, { 1510u, .55f, 200u },
+                       { 1500u, .05f, 200u }, { 1490u, .06f, 200u },
                        { 1500u, .05f, 200u }, { 1510u, .55f, 200u } },
           true, .06f },
         /* Low the second time: over at once, though 0.43A over the other
          * side in the mean.  What it held with counts from 10us on. */
         { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .90f, 200u },
-                       { 1490u, .05f, 320u }, { 1500u, .05f, 200u },
-                       { 1510u, .05f, 200u }, { 1520u, .90f, 200u } },
+                       { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
+                       { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .90f, 200u } },
           false, (.05f + .90f + .90f) / 3.0f },
         /* Low the third time. */
         { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .90f, 200u },
-                       { 1490u, .05f, 320u }, { 1500u, .05f, 200u },
-                       { 1510u, .90f, 200u }, { 1490u, .05f, 320u },
+                       { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
+                       { 1500u, .05f, 200u }, { 1510u, .90f, 200u },
+                       { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
                        { 1500u, .05f, 200u }, { 1510u, .05f, 200u } },
           false, (.05f + .90f) / 2.0f },
         /* High on the other side too, from the third position on: 10us
          * counts as held as well. */
         { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
-                       { 1520u, .40f, 200u }, { 1480u, .40f, 560u },
-                       { 1510u, .40f, 440u }, { 1520u, .40f, 200u } },
+                       { 1520u, .40f, 200u }, { 1500u, .40f, 320u },
+                       { 1480u, .40f, 320u }, { 1510u, .40f, 440u },
+                       { 1520u, .40f, 200u } },
           false, (.05f + .40f + .40f) / 3.0f },
+        /* A stop on the other side: this side's own current counts. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .40f, 200u }, { 1500u, .40f, 320u },
+                       { 1480u, .90f, 320u }, { 1510u, .40f, 440u },
+                       { 1520u, .40f, 200u } },
+          false, (.05f + .40f + .40f) / 3.0f },
+        /* Less on the other side, and no rest: its current counts, and at
+         * 20us what was read there. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .50f, 200u }, { 1500u, .40f, 320u },
+                       { 1480u, .40f, 320u }, { 1510u, .40f, 440u },
+                       { 1520u, .50f, 200u } },
+          false, (.05f + .40f + .50f) / 3.0f },
+        /* A small load on this side alone: into the mean as it is, and
+         * 10us keeps what was read there. */
+        { true, 20u, { { 1500u, .05f, 200u }, { 1510u, .05f, 200u },
+                       { 1520u, .30f, 200u }, { 1500u, .05f, 320u },
+                       { 1480u, .05f, 320u }, { 1510u, .05f, 440u },
+                       { 1520u, .30f, 200u }, { 1500u, .05f, 320u },
+                       { 1480u, .05f, 320u }, { 1510u, .05f, 440u },
+                       { 1520u, .30f, 200u } },
+          false, (.05f + .05f + .30f) / 3.0f },
         /* The short side, 10us allowed on the other one. */
         { false, 10u, { { 1500u, .05f, 200u }, { 1490u, .05f, 200u },
-                        { 1480u, .60f, 200u }, { 1510u, .05f, 440u },
-                        { 1490u, .05f, 320u }, { 1480u, .60f, 200u },
-                        { 1510u, .05f, 440u }, { 1490u, .05f, 320u },
+                        { 1480u, .60f, 200u }, { 1500u, .05f, 320u },
+                        { 1510u, .05f, 200u }, { 1490u, .05f, 320u },
+                        { 1480u, .60f, 200u }, { 1500u, .05f, 320u },
+                        { 1510u, .05f, 200u }, { 1490u, .05f, 320u },
                         { 1480u, .60f, 200u } },
           true, .05f },
     };
@@ -739,8 +768,8 @@ TEST_CASE(a_servo_that_holds_by_chance_is_no_more_often_a_stop)
     CHECK(near > 0u);
 }
 
-/* What a check costs: 1.5s or less a suspicion, the servo no longer than
- * 250ms in one piece against the stop, under the stall rule's 400ms. */
+/* What a check costs: under 3s a suspicion, the servo against the stop for
+ * less than the stall rule's 400ms in one piece. */
 TEST_CASE(a_check_is_short_and_never_stalls)
 {
     holder_t plain = { .rest_a = 0.05f, .hold_a = 0.05f, .seed = 1u };
@@ -757,7 +786,29 @@ TEST_CASE(a_check_is_short_and_never_stalls)
     holder_t h = { .rest_a = 0.03f, .hold_a = 0.45f, .from = 1, .seed = 1u };
     const uint32_t ms = hold_search(&lf, &h, 20u);
     CHECK_EQ(lf.fault, SERVO_LIMIT_FAULT_NO_LIMIT);
-    CHECK(ms > free_ms && ms <= free_ms + 2000u);
+    CHECK(ms > free_ms && ms <= free_ms + 3000u);
+}
+
+/* A stop 10us out on the other side, the servo at rest up to 10us and
+ * holding with 0.2A from 20us on: the check meets that stop, and its current
+ * raises nothing.  This side's stop is found at the first position past it,
+ * and 1.35A at the other one are no stall. */
+TEST_CASE(a_stop_on_the_other_side_hides_none_on_this_one)
+{
+    static const float k_back[] = { 0.40f, 0.70f, 1.15f };
+    for (unsigned i = 0; i < 3u; ++i) {
+        for (uint16_t d = 20u; d <= 70u; d = (uint16_t)(d + 10u)) {
+            holder_t h = { .rest_a = 0.03f, .hold_a = 0.20f, .from = 2,
+                           .noise_a = 0.01f, .seed = 5u + i,
+                           .back_us = 1490u, .back_a = k_back[i],
+                           .stop_us = (uint16_t)(1500u + d),
+                           .stop_a = 0.55f };
+            servo_limit_t lf;
+            (void)hold_search(&lf, &h, 20u);
+            CHECK_EQ(lf.state, SERVO_LIMIT_FOUND);
+            CHECK_EQ(lf.last_free_us, 1500u + d);
+        }
+    }
 }
 
 /* From the fourth position on the search holds a position to the mean of the
@@ -1034,6 +1085,7 @@ int main(void)
     RUN(a_load_on_one_side_up_to_the_near_margin_is_no_stop);
     RUN(a_servo_that_holds_by_chance_is_no_more_often_a_stop);
     RUN(a_check_is_short_and_never_stalls);
+    RUN(a_stop_on_the_other_side_hides_none_on_this_one);
     RUN(later_positions_are_held_to_the_mean_of_three);
     RUN(noise_and_a_rising_preload_near_the_center_are_no_stop);
     RUN(a_step_of_zero_is_refused);

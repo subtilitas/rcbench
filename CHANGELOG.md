@@ -842,10 +842,14 @@ history is in git.
   center first, so a servo that holds with more current once it moved reads as no stop. A rise of
   0.35A or less there, and a soft stop that gives over several positions, stay unseen
   ([Method](docs/Servo.md#method)).
-- Safety: an end at the center is never programmed. LIMIT RUN with SEARCH+PROG could set an end
-  point to 1 to 3 of 150 and report PASS; it now ends as FAIL, `current rises beside the center`,
-  before a write, and so does RUDDER AUTO. Without programming the card names the current and asks
-  to check the linkage by hand.
+- Safety: LIMIT RUN with SEARCH+PROG no longer writes small end points that come from a load near
+  the center. Such a load reads as a stop; the run set the servo to 1 to 35 of 150 and reported
+  PASS. An end under 25% of its side's travel now ends the run as FAIL before a write, for both
+  sides. The card names the share, asks to check by hand that the surface moves freely, and to set
+  the value by hand when the end is right.
+- Safety: an end at the center ends LIMIT RUN with SEARCH+PROG and RUDDER AUTO as FAIL, `current
+  rises beside the center`. Without programming the card names the current and asks to check the
+  linkage by hand.
 - Safety: RUDDER AUTO ends when the servo's rail goes off or moves by more than 1.0V while it
   drives the servo, with LIMIT RUN's words `supply or rail voltage changed` and `no rail voltage in
   a window`. A servo without voltage read as free.

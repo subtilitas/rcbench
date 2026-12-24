@@ -42,7 +42,7 @@ Bei 10µs und 20µs ist ein Strom über dem 1,8-Fachen des niedrigsten davor und
 darüber nur ein Verdacht. Ein Digitalservo kann in der Mitte mit 0,03A ruhen und nach
 der ersten Bewegung mit 0,2 bis 0,45A halten. Die Suche misst dann die gespiegelte
 Stellung auf der anderen Seite der Mitte, höchstens 20µs, und die verdächtige noch
-einmal, je zweimal; das dauert 1 bis 2s länger:
+einmal, je zweimal, über die Mitte und zurück; eine Prüfung dauert 1,0 bis 2,1s länger, und eine Seite kann zwei haben:
 
 | Messung | Bedeutung |
 | --- | --- |
@@ -476,6 +476,14 @@ Annahme, keine Messung. Eine blockierte Seite, deren letzter freier Puls
 nicht jenseits von NEUTRAL liegt, beendet den Lauf vor jedem Schreiben als
 NICHT BESTANDEN, `freies Ende vor NEUTRAL`.
 
+Ein Ende wird erst ab 25% des Weges seiner Seite geschrieben. Der Weg ist der, den
+die Pulse des Servos angeben, NEUTRAL bis P_lim: bei 600µs sind das 150µs. Ein Ende
+darunter beendet den Lauf vor dem ersten Schreiben als NICHT BESTANDEN, `ein Ende
+unter 25% des Weges`, und keine der beiden Seiten wird geschrieben. Eine Last, die
+neben der Mitte einsetzt, misst sich dort wie ein Anschlag. Ist sie geschrieben,
+erreicht der Hebel sie nicht mehr, und die letzte Suche findet das Ende frei. Die 25%
+sind gewählt, nicht gemessen (`SERVO_LIMRUN_END_MIN_PCT`).
+
 #### Zwei Schreibvorgänge je blockierter Seite
 
 v0 ist der Wert, den das Register der Seite beim Lesen hält.
@@ -728,11 +736,19 @@ legt eine eigene Backup-Datei an.
   Seite stieg der Strom bei 10, 20 oder 30µs. Ein Anschlag ist eine Ursache, ein
   schwergängiges Gestänge oder eine Last auf dieser Seite eine andere. Die Karte nennt
   Strom und Puls, `OBERES ENDE: 0.92A BEI 1520us, FREI 0.12A`, und `VON HAND PRÜFEN, OB
-  DAS GESTÄNGE FREI LÄUFT`. Ein solches Ende wird nie programmiert: LIMIT RUN mit
-  SEARCH+PROG und RUDDER AUTO enden als NICHT BESTANDEN, `Strom steigt neben der Mitte`,
-  bevor ein Endpunkt geschrieben ist. Das kleinste programmierte Ende liegt 5µs neben
-  der Mitte: frei bis 30µs und blockiert bei 40µs, der ersten Stellung, die an einem
-  vollen Grundstrom gemessen wird.
+  DAS GESTÄNGE FREI LÄUFT`. Ein solches Ende wird nie geschrieben: LIMIT RUN mit
+  SEARCH+PROG und RUDDER AUTO enden als NICHT BESTANDEN, `Strom steigt neben der
+  Mitte`. Nach der ersten Suche ist noch nichts geschrieben. Für die Suche nach dem
+  ersten Wert gilt dasselbe: dieser Wert bleibt im Servo, und RESTORE wird angeboten.
+- Auch ein Ende unter 25% des Weges seiner Seite wird nicht geschrieben. LIMIT RUN mit
+  SEARCH+PROG endet als NICHT BESTANDEN, und die Karte nennt den Anteil und was zu tun
+  ist: `OBERES ENDE: 19% DES WEGES, UNTER 25%: NICHT GESCHRIEBEN`, `VON HAND PRÜFEN, OB
+  DIE FLÄCHE FREI LÄUFT`, `STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN`: LEFT
+  ANGLE oder RIGHT ANGLE auf der KST-Seite, LEFT END oder RIGHT END auf der
+  HITEC-Seite. Für die Suche nach dem ersten Wert gelten dieselben 25% des Weges vor
+  dem Lauf; dieser Wert bleibt im Servo, und RESTORE wird angeboten.
+  RUDDER AUTO hat keine solche Grenze: seine Werte folgen dem am SOLL gemessenen
+  Winkel, nicht dem Ende, und ein Ende vor dem SOLL bekommt keinen Wert.
 - Drückt die Fläche schon in der Mitte gegen einen Anschlag, unterscheidet die
   Suche das nicht von einer schwergängigen: vor der Mitte gibt es keinen
   Messwert. Diese Seite kann `FREI` melden, mit einem Freistrom weit über dem der
@@ -4041,6 +4057,7 @@ Namen sind die von `servo_run_code_t`.
 | 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: über 150mA in Ruhe |
 | 321 | `SERVO_RUN_C_AT_CENTER` | ein Ende höchstens 30us neben der Mitte: der Strom steigt daneben |
+| 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 25% des Weges seiner Seite: nicht geschrieben |
 | 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
 | 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |

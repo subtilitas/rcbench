@@ -209,6 +209,22 @@ static uint16_t mirrored(const servo_limit_t *lf)
 }
 
 /**
+ * @brief One round of a check begins: to the mirrored position, over the
+ *        center.
+ *
+ * In one move the servo would stand at a stop on the other side while the
+ * settle time of the whole way runs, which with the measurement passes
+ * cfg.stall_ms.
+ *
+ * @param lf Search state to update, the servo at the suspected position.
+ */
+static void go_over(servo_limit_t *lf)
+{
+    lf->check = SERVO_LIMIT_CHECK_OVER;
+    visit(lf, lf->cfg.center_us);
+}
+
+/**
  * @brief The end found: the last free position backed off by backoff_us, and
  *        the servo to the center.
  *
@@ -282,12 +298,16 @@ static void check_done(servo_limit_t *lf, bool sided, float avg_a)
         found(lf, avg_a);
         return;
     }
-    /* What it holds with once it moved: the other side's reading where that
-     * is high, else its own highest.  It counts from the first position past
-     * the center on, as if it had held since then: the mean of the three is
-     * then the one of a servo that holds from its first move on. */
+    /* What it holds with once it moved: its own highest reading.  Where the
+     * other side reads less, and that is no rest either, the other side's:
+     * a stop on one of the two sides reads more than the servo holds with,
+     * and must not raise what the rest of the search is held to. */
     const bool moved = over_knee(&lf->cfg, lf->there_max, lf->low_a);
-    const float hold = moved || sided ? lf->there_max : lf->here_max;
+    const float hold = (moved || sided) && lf->there_max < lf->here_max
+                           ? lf->there_max : lf->here_max;
+    /* It counts from the first position past the center on, as if it had
+     * held since then: the mean of the three is then the one of a servo
+     * that holds from its first move on. */
     if (over_knee(&lf->cfg, hold, lf->low_a)) {
         lf->low_a = hold;
         lf->baseline_sum = (double)lf->center_a
@@ -297,8 +317,8 @@ static void check_done(servo_limit_t *lf, bool sided, float avg_a)
 }
 
 /**
- * @brief One reading of a check: the mirrored position, the last free one on
- *        the way back, the position under suspicion again;
+ * @brief One reading of a check: the center on the way over, the mirrored
+ *        position, the last free one on the way back, the position under suspicion again;
  *        SERVO_LIMIT_CHECK_ROUNDS times, fewer once a reading says that the
  *        rise has no side.
  *
@@ -309,6 +329,10 @@ static void check_step(servo_limit_t *lf, float avg_a)
 {
     bool sided = false;
     switch (lf->check) {
+    case SERVO_LIMIT_CHECK_OVER:
+        lf->check = SERVO_LIMIT_CHECK_MIRROR;
+        visit(lf, mirrored(lf));
+        break;
     case SERVO_LIMIT_CHECK_MIRROR:
         lf->there_sum += avg_a;
         ++lf->there_n;
@@ -346,8 +370,7 @@ static void check_step(servo_limit_t *lf, float avg_a)
             check_done(lf, sided, avg_a);
             break;
         }
-        lf->check = SERVO_LIMIT_CHECK_MIRROR;
-        visit(lf, mirrored(lf));
+        go_over(lf);
         break;
     }
 }
@@ -378,8 +401,7 @@ static void judge(servo_limit_t *lf, float avg_a)
         lf->here_n = 1u;
         lf->there_sum = lf->there_max = 0.0f;
         lf->there_n = 0u;
-        lf->check = SERVO_LIMIT_CHECK_MIRROR;
-        visit(lf, mirrored(lf));
+        go_over(lf);
         return;
     }
     lf->judged = true;
@@ -472,6 +494,7 @@ void servo_limit_resume(servo_limit_t *lf, uint32_t now_ms)
     lf->started        = true;
     lf->measuring      = false;
     lf->phase_start_ms = now_ms;
+    lf->settle_steps   = 1u;     /* the way there is behind it */
     /* The pause fed no reading: an elevated stretch before it is over, and
      * the caller's own guard watched the current meanwhile. */
     lf->elevated       = false;

@@ -753,6 +753,7 @@ bool servo_rauto_why_error(servo_rauto_why_t why, servo_test_abort_t test_why)
     case SERVO_RAUTO_WHY_STALL:
     case SERVO_RAUTO_WHY_BINDS:
     case SERVO_RAUTO_WHY_STOP:
+    case SERVO_RAUTO_WHY_CENTER:
     case SERVO_RAUTO_WHY_ANGLE:
     case SERVO_RAUTO_WHY_NO_VOLTAGE: return true;
     default:                    return false;

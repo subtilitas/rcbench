@@ -898,13 +898,13 @@ endforeach()
 # openers' suite taps AUTO's READY rows by their enum (servo_ready_int.h).
 # SERVO's lists suite reads the supply's hold through esc_wire_int.h.  The
 # GRAPH key's suite poses the three servo runs' results in the screen's
-# state (servo_screen_int.h).
+# state (servo_screen_int.h), LIMIT RUN's card suite ends too near.
 foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_layout keypad_rows_servo
         servo_rauto_kst servo_rauto_panel servo_rauto_hitec servo_rudder_flap
         rudder_flap_view servo_ready servo_rauto_seq servo_limrun_ready
         servo_limrun_seq servo_dial_runs menu_openers servo_test_ready servo_drive_ready
         servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
-        servo_limit_hitec_stop
+        servo_limit_hitec_stop servo_limit_panel
         servo_family_pick hitec_series_row
         kst_panel_frame hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
@@ -913,6 +913,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()
+target_sources(test_servo_limit_panel PRIVATE servo_limit_state.c)
 # UPDATES' steps' suites reach the card's paragraphs and the controls'
 # rectangles through upd_wiz_view.h, the IOmcu's suites the steps and
 # SINGLE UPDATES' latch through it and upd_single.h; the wireless devices'

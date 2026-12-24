@@ -1004,7 +1004,8 @@ bool servo_rauto_in_cap(uint16_t value0, float goal_deg, float first_deg,
  *        a current guard, the meter, or the angle source.
  * @param why      The run's reason.
  * @param test_why For SERVO_RAUTO_WHY_TEST, the caller's.
- * @return true for HARD, STALL, BINDS, STOP, ANGLE and a WHY_TEST that
+ * @return true for HARD, STALL, BINDS, STOP, CENTER, ANGLE, NO_VOLTAGE and a
+ *         WHY_TEST that
  *         servo_test_abort_error() calls an error.
  */
 bool servo_rauto_why_error(servo_rauto_why_t why, servo_test_abort_t test_why);

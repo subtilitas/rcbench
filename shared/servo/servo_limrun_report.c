@@ -194,6 +194,29 @@ static bool end_lines(const servo_limrun_t *r, cur_t *c,
 }
 
 /**
+ * @brief The ends too near the center to be written: a line each, then what
+ *        to check.
+ *
+ * @param r Run state.
+ * @param c Cursor.
+ * @return true when the line asked for is one of these.
+ */
+static bool near_lines(const servo_limrun_t *r, cur_t *c)
+{
+    for (uint8_t s = 0; s < 2u; ++s) {
+        if (r->near[s] && here(c)) {
+            snprintf(c->buf, c->n, LS(L_R_NEAR),
+                     s == SERVO_LIMRUN_LO ? LS(L_R_LOW) : LS(L_R_HIGH),
+                     (unsigned)r->end_pct[s],
+                     (unsigned)SERVO_LIMRUN_END_MIN_PCT);
+            return true;
+        }
+    }
+    return r->why == SERVO_LIMRUN_WHY_NEAR
+           && text_line(c, SERVO_STR_L_R_NEAR_CHECK);
+}
+
+/**
  * @brief The head of the report: title, result, device and settings, the
  *        search, the meter, the limits, the duration and the two ends.
  *
@@ -335,7 +358,8 @@ static bool head_lines(const servo_limrun_t *r, cur_t *c)
         return true;
     }
     return end_lines(r, c, &r->first[SERVO_LIMRUN_LO], SERVO_LIMRUN_LO)
-        || end_lines(r, c, &r->first[SERVO_LIMRUN_HI], SERVO_LIMRUN_HI);
+        || end_lines(r, c, &r->first[SERVO_LIMRUN_HI], SERVO_LIMRUN_HI)
+        || near_lines(r, c);
 }
 
 /**
@@ -673,6 +697,7 @@ servo_str_t servo_limrun_why_str(const servo_limrun_t *r)
     case SERVO_LIMRUN_WHY_NOT_SEEN:       return SERVO_STR_L_WHY_NOT_SEEN;
     case SERVO_LIMRUN_WHY_LOADED:         return SERVO_STR_L_WHY_LOADED;
     case SERVO_LIMRUN_WHY_CENTER:         return SERVO_STR_L_WHY_CENTER;
+    case SERVO_LIMRUN_WHY_NEAR:           return SERVO_STR_L_WHY_NEAR;
     default:                              return SERVO_STR_AB_NONE;
     }
 }

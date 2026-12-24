@@ -204,13 +204,14 @@ TEST_CASE(the_overset_is_left_out_near_the_pulse_limit)
 
 /* The low stop from 920 to 1440us in 3us steps -- 580us to 60us from
  * NEUTRAL -- with the servo's pulses at 900 and 2100us and with SET
- * 1000-2000 (stops from 1010us): every run passes, the low end's full
- * travel inside the stop.  The overset from the first bound pulse keeps
+ * 1000-2000 (stops from 1010us): every run whose end lies a quarter of the
+ * travel out or more passes, the low end's full travel inside the stop; one
+ * nearer writes no angle.  The overset from the first bound pulse keeps
  * the stop inside the pulse limit by 3% of the share. */
 TEST_CASE(every_stop_position_passes)
 {
     for (int set = 0; set < 2; ++set) {
-        unsigned runs = 0u;
+        unsigned runs = 0u, near = 0u;
 
         for (uint16_t stop = set ? 1010u : 920u; stop <= 1440u; stop += 3u) {
             rig_init(0u, false);
@@ -223,6 +224,15 @@ TEST_CASE(every_stop_position_passes)
             CHECK(start());
             run_for(RUN_MS);
             ++runs;
+            /* NEUTRAL 1500.2us to 900 or 1000us, a quarter of it. */
+            if (15002 - 10 * (int)g.run.first[SERVO_LIMRUN_LO].limit_us
+                < (set ? 1251 : 1501)) {
+                ++near;
+                CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
+                CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NEAR);
+                CHECK_EQ(g.write_ops - g.pulse_ops, 0u);
+                continue;
+            }
             if (g.run.verdict != SERVO_LIMRUN_PASS) {
                 T_FAIL("stop %uus, SET %d: verdict %d why %d", stop, set,
                        (int)g.run.verdict, (int)g.run.why);
@@ -236,6 +246,7 @@ TEST_CASE(every_stop_position_passes)
             CHECK(g.run.writes <= SERVO_LIMRUN_WRITES_MAX);
         }
         CHECK_EQ(runs, set ? 144u : 174u);
+        CHECK(near > 30u && near < 50u);
     }
 }
 
@@ -415,8 +426,8 @@ static bool rig_near_stop(uint8_t side, uint16_t off, int32_t neutral)
 /* An end at the center, bound at 10, 20 or 30us: with programming the run
  * fails before any write, on either side and with NEUTRAL a rounding to
  * either side of the center; without, it is reported with what was
- * measured.  A stop at 30us binds at 40us and is the nearest one
- * programmed. */
+ * measured.  A stop at 32us binds at 40us: an end past the center, too near
+ * to be programmed all the same (below). */
 TEST_CASE(an_end_at_the_center_is_never_programmed)
 {
     static const int32_t k_n[] = { 14998, 15000, 15002 };
@@ -437,7 +448,9 @@ TEST_CASE(an_end_at_the_center_is_never_programmed)
                                              ? CENTER + bind : CENTER - bind);
                     if (bind > 30u) {
                         CHECK(g.run.why != SERVO_LIMRUN_WHY_CENTER);
-                        CHECK_EQ(g.write_ops > 0u, prog != 0);
+                        CHECK_EQ(g.run.why, prog ? SERVO_LIMRUN_WHY_NEAR
+                                                 : SERVO_LIMRUN_WHY_NONE);
+                        CHECK_EQ(g.write_ops, 0u);
                         CHECK_EQ(e->limit_us, side == SERVO_LIMRUN_HI
                                                   ? CENTER + 5u : CENTER - 5u);
                         continue;
@@ -463,6 +476,178 @@ TEST_CASE(an_end_at_the_center_is_never_programmed)
             }
         }
     }
+}
+
+/* An end under 25% of its side's travel, PULSE LOWER or PULSE UPPER from
+ * NEUTRAL, is not written, and the other side neither: FAIL before a write,
+ * the share and what to do in the report.  At 25% and over it is.  The end
+ * lies 145us out. */
+TEST_CASE(an_end_under_a_quarter_of_the_travel_is_not_written)
+{
+    static const struct { int32_t span; unsigned pct; } k[] = {
+        { 6040, 24u }, { 5810, 24u }, { 5800, 25u }, { 5570, 26u },
+    };
+    for (uint8_t side = 0; side < 2u; ++side) {
+        for (unsigned i = 0; i < sizeof k / sizeof k[0]; ++i) {
+            /* Between 170 and 180us, as the horn goes 600us in the span. */
+            CHECK(rig_near_stop(side, (uint16_t)(175 * 6000 / k[i].span),
+                                15000));
+            if (side == SERVO_LIMRUN_HI) {
+                g.servo.cfg.stop_lo_us = 1150u;     /* bound too */
+            } else {
+                g.servo.cfg.stop_hi_us = 1880u;
+            }
+            rig_pulses(15000 - k[i].span, 15000 + k[i].span);
+            uint16_t p[3];
+            pulses_of(p);
+            const uint32_t span = side == SERVO_LIMRUN_HI
+                                      ? (uint32_t)p[2] - p[0]
+                                      : (uint32_t)p[0] - p[1];
+            CHECK_EQ(145000u / span, k[i].pct);
+            CHECK(start());
+            run_for(RUN_MS);
+            CHECK_EQ(g.run.first[side].limit_us,
+                     side == SERVO_LIMRUN_HI ? CENTER + 145u : CENTER - 145u);
+            CHECK(g.run.first[1 - side].bound);
+            char line[96];
+            snprintf(line, sizeof(line), "%sat %u%% of the travel, under "
+                     "25%%: not written",
+                     side == SERVO_LIMRUN_HI ? "High end:       "
+                                             : "Low end:        ", k[i].pct);
+            if (k[i].pct >= SERVO_LIMRUN_END_MIN_PCT) {
+                CHECK(g.run.why != SERVO_LIMRUN_WHY_NEAR);
+                CHECK(g.write_ops > 0u);
+                CHECK(!g.run.near[0] && !g.run.near[1]);
+                CHECK(strstr(g.report, "not written") == NULL);
+                continue;
+            }
+            CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
+            CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NEAR);
+            CHECK(g.run.near[side]);
+            CHECK(!g.run.near[1 - side]);
+            CHECK_EQ(g.run.end_pct[side], k[i].pct);
+            CHECK_EQ(g.write_ops, 0u);
+            CHECK(!servo_limrun_restore(&g.run));
+            CHECK(strstr(g.report, line) != NULL);
+            CHECK(strstr(g.report, "set its value by hand on SERVO") != NULL);
+            /* The reason's words carry the constant. */
+            snprintf(line, sizeof(line), "FAIL - an end under %u%% of the "
+                     "travel", SERVO_LIMRUN_END_MIN_PCT);
+            CHECK(strstr(g.report, line) != NULL);
+            idle_for(200u);             /* the bench switches */
+            CHECK(!g.live);
+        }
+    }
+}
+
+/**
+ * @brief The search of the high side with a current by position, the low
+ *        side free; every sample 50mA else.
+ * @param at     Where it rises first, us from 1500us.
+ * @param ma     The current from there on, mA.
+ * @param both   The servo holds with it everywhere once it was there.
+ * @param back_ma The current from 10us on the other side on, 0 for none.
+ * @return the time the check took, ms; 0 without one
+ */
+static uint32_t rig_check(int at, int ma, bool both, int back_ma)
+{
+    rig_init(0u, false);
+    g.cfg.program = false;
+    g.fixed = true;
+    CHECK(start());
+    uint32_t from = 0u, took = 0u;
+    bool in = false, was = false;
+    while (servo_limrun_running(&g.run)) {
+        const int d = (int)g.cmd - (int)CENTER;
+        const bool hi = g.run.phase == SERVO_LIMRUN_PH_SEARCH
+                        && g.run.side == SERVO_LIMRUN_HI;
+        was = was || (hi && d >= at);
+        g.extra_ma = hi && (d >= at || (both && was)) ? ma : 50;
+        if (hi && back_ma != 0 && was && d <= -10) {
+            g.extra_ma = back_ma;
+        }
+        const bool now = hi && g.run.lf.check != SERVO_LIMIT_CHECK_NONE;
+        if (now && !in) {
+            from = g.now;
+        }
+        if (in && !now) {
+            took += g.now - from;
+        }
+        in = now;
+        tick();
+    }
+    return took;
+}
+
+/* What a check adds to a side's search, 50ms windows and the ramp: one
+ * round, the servo's own holding current, and two, a stop. */
+TEST_CASE(a_check_takes_under_three_seconds)
+{
+    static const struct { int at; bool both; uint32_t lo, hi; } k[] = {
+        { 10, true, 800u, 1100u },  { 10, false, 1700u, 2100u },
+        { 20, true, 800u, 1300u },  { 20, false, 1700u, 2600u },
+    };
+    for (unsigned i = 0; i < 4u; ++i) {
+        const uint32_t ms = rig_check(k[i].at, k[i].both ? 300 : 600,
+                                      k[i].both, 0);
+        if (ms < k[i].lo || ms > k[i].hi) {
+            T_FAIL("case %u: %ums", i, (unsigned)ms);
+        }
+        CHECK_EQ(g.run.verdict, k[i].both ? SERVO_LIMRUN_FREE
+                                          : SERVO_LIMRUN_FOUND);
+    }
+}
+
+/* A stop on the other side with more than the stall rule's 1.0A: the check
+ * leaves it in under 400ms, and no run ends for stall. */
+TEST_CASE(a_check_is_no_stall_at_a_stop_on_the_other_side)
+{
+    for (int at = 10; at <= 20; at += 10) {
+        CHECK(rig_check(at, 250, true, 1400) > 0u);
+        CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FREE);
+        CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NONE);
+    }
+}
+
+/* Both ends too near: both named, nothing written. */
+TEST_CASE(two_ends_too_near_are_both_named)
+{
+    CHECK(rig_near_stop(SERVO_LIMRUN_HI, 102u, 15000));
+    g.servo.cfg.stop_lo_us = CENTER - 62u;
+    CHECK(start());
+    run_for(RUN_MS);
+    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NEAR);
+    CHECK(g.run.near[0] && g.run.near[1]);
+    CHECK_EQ(g.run.end_pct[0], 5u);     /* 35us of 600us */
+    CHECK_EQ(g.run.end_pct[1], 12u);    /* 75us */
+    CHECK_EQ(g.write_ops, 0u);
+}
+
+/* A load sets in at 100us after a write: the overset's search ends there,
+ * and that end is held to the same quarter of the travel at the read. */
+TEST_CASE(an_overset_search_that_ends_too_near_fails)
+{
+    rig_init(0u, false);
+    CHECK(start());
+    while (servo_limrun_running(&g.run)
+           && !(g.run.phase == SERVO_LIMRUN_PH_PROBE
+                && g.run.side == SERVO_LIMRUN_HI)) {
+        tick();
+    }
+    g.servo.cfg.stop_hi_us = CENTER + 100u;
+    const unsigned ops = g.write_ops;
+    run_for(RUN_MS);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
+    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_NEAR);
+    CHECK(g.run.near[SERVO_LIMRUN_HI]);
+    CHECK(g.run.v1[SERVO_LIMRUN_HI] < g.run.v0[SERVO_LIMRUN_HI]);
+    CHECK_EQ(g.run.end_pct[SERVO_LIMRUN_HI],
+             (10u * g.run.probe.limit_us - 15002u)
+                 * g.run.v1[SERVO_LIMRUN_HI] * 100u
+                 / ((g.run.pulse_now[SERVO_LIMRUN_P_UPPER] - 15002u)
+                    * g.run.v0[SERVO_LIMRUN_HI]));
+    CHECK_EQ(g.write_ops, ops);
+    CHECK(servo_limrun_restore(&g.run));
 }
 
 /* The check beside the center goes no further to the other side than the
@@ -1049,6 +1234,11 @@ int main(void)
     RUN(registers_at_the_smallest_value_already);
     RUN(a_servo_that_never_binds_is_not_programmed);
     RUN(an_end_at_the_center_is_never_programmed);
+    RUN(an_end_under_a_quarter_of_the_travel_is_not_written);
+    RUN(a_check_takes_under_three_seconds);
+    RUN(a_check_is_no_stall_at_a_stop_on_the_other_side);
+    RUN(two_ends_too_near_are_both_named);
+    RUN(an_overset_search_that_ends_too_near_fails);
     RUN(a_check_keeps_to_the_range_of_the_run);
     RUN(an_overset_search_that_ends_at_the_center_fails);
     RUN(a_free_end_not_past_neutral_fails_before_a_write);

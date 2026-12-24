@@ -38,7 +38,7 @@ At 10µs and 20µs a current above 1.8 times the lowest one before it, and 0.15A
 it, is a suspicion only. A digital servo can rest at the center with 0.03A and hold
 with 0.2 to 0.45A once it moved. The search then measures the mirrored position on
 the other side of the center, at most 20µs, and the suspected one again, twice
-each; this takes 1 to 2s more:
+each, over the center and back; a check takes 1.0 to 2.1s more, and a side can have two:
 
 | Reading | Meaning |
 | --- | --- |
@@ -429,6 +429,13 @@ ANGLE is not known, and the linear relation is an assumption, not a
 measurement. A bound side whose last free pulse is not past NEUTRAL ends
 the run as FAIL, `free end not past NEUTRAL`, before any write.
 
+An end is written only from 25% of its side's travel on. The travel is the one the
+servo's pulses give, NEUTRAL to P_lim: with 600µs that is 150µs. An end under it
+ends the run as FAIL, `an end under 25% of the travel`, before the first write, and
+neither side is written. A load that sets in beside the center reads as a stop
+there. Written, the horn no longer reaches it, and the last search finds the end
+free. The 25% are chosen, not measured (`SERVO_LIMRUN_END_MIN_PCT`).
+
 #### Two writes a bound side
 
 v0 is the value the side's register holds at the read.
@@ -663,10 +670,19 @@ the run is the operator's: its first write saves its own backup file.
   the current rose at 10, 20 or 30µs on that side. A stop is one cause, a tight
   linkage or a load on that side another. The card names the current and the pulse,
   `HIGH END: 0.92A AT 1520us, FREE 0.12A`, and `CHECK BY HAND THAT THE LINKAGE MOVES
-  FREELY`. Such an end is never programmed: LIMIT RUN with SEARCH+PROG and RUDDER
-  AUTO end as FAIL, `current rises beside the center`, before an end point is
-  written. The smallest end programmed is 5µs out: free to 30µs and bound at 40µs,
-  the first position held to a full baseline.
+  FREELY`. Such an end is never written: LIMIT RUN with SEARCH+PROG and RUDDER AUTO
+  end as FAIL, `current rises beside the center`. After the first search nothing is
+  written yet. The search after the first value is held to the same rule: that value
+  stays in the servo, and RESTORE is offered.
+- An end under 25% of its side's travel is not written either. LIMIT RUN with
+  SEARCH+PROG ends as FAIL, and the card names the share and what to do:
+  `HIGH END: 19% OF THE TRAVEL, UNDER 25%: NOT WRITTEN`, `CHECK BY HAND THAT THE
+  SURFACE MOVES FREELY`, `IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO`: LEFT
+  ANGLE or RIGHT ANGLE on the KST page, LEFT END or RIGHT END on the HITEC page. The
+  search after the first value is held to the same 25% of the travel before the run;
+  that value stays in the servo, and RESTORE is offered.
+  RUDDER AUTO has no such limit: its values follow the angle measured at TARGET, not
+  the end, and an end short of TARGET gets no write.
 - A surface against a stop at the center already is not told from a heavy one:
   the center has no reading before it. That side can read `FREE` with a free
   current far above the other side's.
@@ -3794,6 +3810,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
 | 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
+| 322 | `SERVO_RUN_C_END_NEAR` | an end under 25% of its side's travel: not written |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

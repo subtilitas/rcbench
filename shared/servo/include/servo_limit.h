@@ -103,6 +103,7 @@ typedef enum {
 /** @brief Where the check of a suspected position stands. */
 typedef enum {
     SERVO_LIMIT_CHECK_NONE = 0,  /**< none: the search steps out */
+    SERVO_LIMIT_CHECK_OVER,      /**< at the center, on the way over */
     SERVO_LIMIT_CHECK_MIRROR,    /**< at the mirrored position */
     SERVO_LIMIT_CHECK_BACK,      /**< at the last free one, on the way back */
     SERVO_LIMIT_CHECK_AGAIN,     /**< at the suspected one again */
@@ -236,7 +237,8 @@ uint16_t servo_limit_step(servo_limit_t *lf, float current_a, uint32_t now_ms);
  *        held the servo elsewhere or fed it no reading: the settle and the
  *        measure of the position start anew at @p now_ms, and the stall
  *        guard's elevated stretch from before the pause is dropped, as the
- *        pause fed it no reading.  LIMIT RUN never pauses.
+ *        pause fed it no reading.  LIMIT RUN and RUDDER AUTO call it as
+ *        their ramp arrives: one settle time then, however far the way was.
  *
  * @param lf     Search state; nothing when NULL or not RUNNING.
  * @param now_ms Time the servo is commanded there again, ms.

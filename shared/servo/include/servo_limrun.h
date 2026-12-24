@@ -48,9 +48,9 @@
  * side whose last free pulse is not past NEUTRAL ends the run as FAIL
  * (SERVO_LIMRUN_WHY_BEFORE_NEUTRAL) before any write, as does one whose
  * endpoint is the center (SERVO_LIMRUN_WHY_CENTER): bound within 30us of
- * it, on either side of NEUTRAL's rounding.  The smallest end programmed is
- * 5us out, free to 30us and bound at 40us: the first the search holds to a
- * full baseline, with a free position left behind the 25us it backs off.
+ * it, on either side of NEUTRAL's rounding.  An endpoint under
+ * SERVO_LIMRUN_END_MIN_PCT of its side's travel, NEUTRAL to P_lim, ends it
+ * as FAIL too (SERVO_LIMRUN_WHY_NEAR), and neither side is written.
  *
  * Two writes a bound side, v0 the value its register holds at the read:
  *
@@ -231,6 +231,16 @@ extern "C" {
  *         first bound pulse: the stop stays in reach, close to the pulse
  *         limit. */
 #define SERVO_LIMRUN_OVERSET_PCT  3u
+/** @brief The nearest end the run programs, in percent of its side's travel
+ *         as the servo's own pulses give it: NEUTRAL to PULSE LOWER or PULSE
+ *         UPPER, 25% of 600us is 150us.
+ *
+ * A load that sets in beside the center reads as a stop there.  Written, the
+ * horn no longer reaches it, and the last check finds the end free: the servo
+ * is left with 8 to 35 of 150 for a load at 35 to 145us, and the run reports
+ * PASS.  No current tells such a load from a stop, so an end that near is
+ * the person's to judge.  Chosen, not measured. */
+#define SERVO_LIMRUN_END_MIN_PCT  25u
 /** @brief The pulses SERVO PULSES at 1000-2000 writes, 0.1us. */
 #define SERVO_LIMRUN_STD_LOWER_DUS 10000u
 #define SERVO_LIMRUN_STD_UPPER_DUS 20000u  /**< SERVO PULSES at 1000-2000: the upper pulse, 0.1us */
@@ -527,6 +537,9 @@ typedef enum {
                                          a servo blocked or loaded        */
     SERVO_LIMRUN_WHY_CENTER,        /**< an end to program lies at the center:
                                          bound within 30us of it          */
+    SERVO_LIMRUN_WHY_NEAR,          /**< an end to program lies under
+                                         SERVO_LIMRUN_END_MIN_PCT of the
+                                         travel: servo_limrun_t.near      */
     SERVO_LIMRUN_WHY_COUNT
 } servo_limrun_why_t;
 
@@ -641,6 +654,9 @@ typedef struct {
     int32_t  d0_dus[2];     /**< the first search's free end from NEUTRAL */
     int32_t  db_dus[2];     /**< its first bound pulse from NEUTRAL       */
     int32_t  d1_dus[2];     /**< the overset search's; 0 not searched     */
+    bool     near[2];       /**< WHY_NEAR: this side's end is too near     */
+    uint8_t  end_pct[2];    /**< ... and lies at this share of its travel,
+                                 percent, rounded down                    */
     int8_t   probe_side;    /**< the side the next search looks at, -1 both */
     unsigned writes;        /**< register values written                  */
     unsigned write_ops;     /**< writes sent, one that failed included    */

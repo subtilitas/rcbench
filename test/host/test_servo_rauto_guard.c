@@ -838,6 +838,7 @@ TEST_CASE(an_end_at_the_center_fails_before_a_write)
                 run_for(RAUTO_MS);
                 CHECK_EQ(g.run.verdict, SERVO_RAUTO_FAIL);
                 CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_CENTER);
+                CHECK(servo_rauto_why_error(g.run.why, g.run.test_why));
                 const uint16_t b = (uint16_t)(k_off[o] / 10u * 10u + 10u);
                 CHECK_EQ(g.run.ends[side].bind_us,
                          side == 1u ? 1500u + b : 1500u - b);

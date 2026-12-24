@@ -110,6 +110,7 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
         [SERVO_LIMRUN_WHY_NOT_SEEN]       = SERVO_RUN_C_NOT_SEEN,
         [SERVO_LIMRUN_WHY_LOADED]         = SERVO_RUN_C_LOADED,
         [SERVO_LIMRUN_WHY_CENTER]         = SERVO_RUN_C_AT_CENTER,
+        [SERVO_LIMRUN_WHY_NEAR]           = SERVO_RUN_C_END_NEAR,
     };
     if (why == SERVO_LIMRUN_WHY_TEST) {
         return svs_code_abort(test, by_person);

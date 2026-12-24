@@ -5897,6 +5897,9 @@ UI_TEXT(PBW_LOADED, 32,
 UI_TEXT(PBW_AT_CENTER, 32,
     "Current rises beside the center",
     "Strom steigt neben der Mitte")
+UI_TEXT(PBW_END_NEAR, 32,
+    "An end under 25% of the travel",
+    "Ein Ende unter 25% des Weges")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -8776,6 +8779,15 @@ UI_TEXT(SV_LIM_CENTER, 58,
 UI_TEXT(SV_LIM_CENTER_CHECK, 58,
     "CHECK BY HAND THAT THE LINKAGE MOVES FREELY",
     "VON HAND PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
+UI_TEXT(SV_LIM_NEAR, 58,
+    "%s: %u%% OF THE TRAVEL, UNDER %u%%: NOT WRITTEN",
+    "%s: %u%% DES WEGES, UNTER %u%%: NICHT GESCHRIEBEN")
+UI_TEXT(SV_LIM_NEAR_CHECK, 58,
+    "CHECK BY HAND THAT THE SURFACE MOVES FREELY",
+    "VON HAND PRÜFEN, OB DIE FLÄCHE FREI LÄUFT")
+UI_TEXT(SV_LIM_NEAR_SET, 58,
+    "IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO",
+    "STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -15987,6 +15999,18 @@ UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
     "check by hand that the linkage moves freely",
     "                 Strom steigt neben der Mitte; von "
     "Hand prüfen, ob das Gestänge frei läuft")
+/* An end under SERVO_LIMRUN_END_MIN_PCT, 25%, of the travel: not written. */
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NEAR,
+    "an end under 25% of the travel",
+    "ein Ende unter 25% des Weges")
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR,
+    "%sat %u%% of the travel, under %u%%: not written",
+    "%sbei %u%% des Weges, unter %u%%: nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_CHECK,
+    "                check by hand that the surface moves freely; "
+    "if the end is right, set its value by hand on SERVO",
+    "                 von Hand prüfen, ob die Fläche frei läuft; "
+    "stimmt das Ende, den Wert von Hand auf SERVO setzen")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the
