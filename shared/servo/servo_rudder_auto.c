@@ -884,6 +884,17 @@ bool servo_rauto_retarget(servo_rauto_t *r, const float target_deg[2])
     return true;
 }
 
+bool servo_rauto_room(servo_rauto_t *r, const float room_deg[2])
+{
+    if (!servo_rauto_running(r) || r->phase != SERVO_RAUTO_PH_ASK_MOVE) {
+        return false;
+    }
+    r->room_set = true;
+    r->room[0]  = room_deg[0];
+    r->room[1]  = room_deg[1];
+    return true;
+}
+
 bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
                        uint32_t now_ms)
 {

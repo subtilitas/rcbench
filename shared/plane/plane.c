@@ -702,14 +702,34 @@ static bool moved(float deg)
     return deg >= PLANE_MOVE_MIN_DEG || deg <= -PLANE_MOVE_MIN_DEG;
 }
 
-/** @brief Whether the node's face comes too near to upright on the run's way.
- *  @param t the move, its line known  @return true then */
-static bool upright(const plane_turn_t *t)
+/**
+ * @brief How far the surface may turn before the node's face has less gravity
+ *        across it than a least value.
+ * @param t     The move, its line known.
+ * @param least The least gravity across the face, g.
+ * @param room  Receives the negative and the positive turn, °.
+ */
+static void room_to(const plane_turn_t *t, float least, float room[2])
 {
     const float r = 3.14159265f / 180.0f;
-    const float far = t->chord_deg + t->reach_deg;
-    return far >= 90.0f
-           || cosf(t->up_deg * r) * cosf(far * r) < PLANE_FACE_MIN_G;
+    const float c = least / cosf(t->up_deg * r);
+    const float most = (c > 0.0f && c < 1.0f) ? acosf(c) / r : 0.0f;
+    room[0] = -most - t->chord_deg;
+    room[1] = most - t->chord_deg;
+}
+
+void plane_turn_room(const plane_turn_t *t, float room[2])
+{
+    room_to(t, PLANE_FACE_ROOM_G, room);
+}
+
+/** @brief Whether the run takes the node's face too near to
+ *         upright.  @param t the move, its line known  @return true then */
+static bool upright(const plane_turn_t *t)
+{
+    float room[2];
+    room_to(t, PLANE_FACE_MIN_G, room);
+    return !(t->reach_deg <= room[1] && -t->reach_deg >= room[0]);
 }
 
 plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t *axis)

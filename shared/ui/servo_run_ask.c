@@ -179,7 +179,7 @@ float servo_run_node_tilt(void)
     return acosf(up < 1.0f ? up : 1.0f) * 180.0f / 3.14159265f;
 }
 
-bool servo_run_about_line(uint8_t axis, float off_deg)
+bool servo_run_about_line(uint8_t axis, float off_deg, const float room[2])
 {
     const servo_run_cfg_t *c = svs_run_cfg();
     servo_ask_t *a = &s.ra.run.ask;
@@ -198,6 +198,9 @@ bool servo_run_about_line(uint8_t axis, float off_deg)
     s.ra.lined = true;
     const float deg = hinge_wrap_deg(turn[1] - turn[0]);
     (void)servo_ask_line(a, s.nod_neg ? -deg : deg);
+    const float as_read[2] = { s.nod_neg ? -room[1] : room[0],
+                               s.nod_neg ? -room[0] : room[1] };
+    (void)servo_rauto_room(&s.ra.run, as_read);
     /* The angle on show is the axis' until the next reading. */
     s.enc_valid = false;
     rudder_zero_at(0.0f);

@@ -1047,7 +1047,21 @@ TEST_CASE(what_ends_a_first_move_in_its_order)
     CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_SMALL);
     t.miss_pct = NAN;
     CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_SMALL);
-    /* Too near to upright somewhere on the run's way. */
+    /* Too near to upright somewhere on the run's way, on either side. */
+    t = ok;
+    t.up_deg = 0.0f;
+    for (int k = 0; k < 2; ++k) {
+        float room[2];
+        t.chord_deg = k == 0 ? 50.0f : -50.0f;
+        t.reach_deg = 35.9f;
+        CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_OK);
+        axis = 9u;
+        t.reach_deg = 36.1f;
+        CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_STEEP);
+        plane_turn_room(&t, room);
+        CHECK_NEAR(room[k == 0 ? 1 : 0], k == 0 ? 36.56f : -36.56f, 0.01f);
+        CHECK_NEAR(room[k == 0 ? 0 : 1], k == 0 ? -136.56f : 136.56f, 0.01f);
+    }
     t = ok;
     t.reach_deg = 88.0f;
     CHECK_EQ(plane_move_axis(&t, &axis), PLANE_MOVE_STEEP);

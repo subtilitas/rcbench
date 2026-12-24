@@ -16183,6 +16183,9 @@ UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
 UI_SERVO_TEXT(SERVO_STR_L_WHY_CENTER,
     "current rises beside the center",
     "Strom steigt neben der Mitte")
+UI_SERVO_TEXT(SERVO_STR_RA_WHY_ROOM,
+    "surface would stand too steep",
+    "Ruder stünde zu steil")
 UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
     "                current rises beside the center; "
     "check by hand that the linkage moves freely",

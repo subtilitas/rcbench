@@ -145,17 +145,22 @@ static void to_question(void)
 TEST_CASE(the_line_is_taken_once_a_run)
 {
     (void)to_ready(1u, 0.0f, 0.0f, 0.0f);
-    CHECK(!servo_run_about_line(1u, 90.0f));
+    static const float room[2] = { -80.0f, 80.0f };
+    CHECK(!servo_run_about_line(1u, 90.0f, room));
     to_question();
     float line = 0.0f;
     CHECK(run_probe_line(&line));
     CHECK_NEAR(line, 90.0f, 0.5f);
     CHECK(strstr(run_probe_info(), "&angle=NODE Y+&") != NULL);
     CHECK(strstr(run_probe_info(), "&line=0.0") != NULL);
-    CHECK(!servo_run_about_line(0u, 0.0f));
+    CHECK(!servo_run_about_line(0u, 0.0f, room));
     CHECK(run_probe_line(&line));
     CHECK_NEAR(line, 90.0f, 0.5f);
     CHECK_EQ(settings_get_int(SET_NOD_AXIS), 0);
+    run_probe_line_again(false);        /* RUDDER AUTO outside a batch */
+    CHECK(!servo_run_about_line(1u, 90.0f, room));
+    run_probe_line_again(true);
+    CHECK(servo_run_about_line(1u, line, room));
     bp_ms(100u);
     servo_run_status(&pb.st);
     const float was = pb.st.angle_deg;
@@ -191,6 +196,135 @@ TEST_CASE(the_line_is_taken_once_a_run)
     bp_all_off("STOP at the question");
     CHECK(!run_probe_line(&line));            /* the axis' angle again */
     bp_down();
+}
+
+/* The first aileron's pair as if a run had learned it: the angle falls when the
+ * surface goes up, or not.  The servo turns the angle up with the pulse. */
+static void known(bool neg)
+{
+    plane_learned_t *l = (plane_learned_t *)(uintptr_t)
+        &plane_ctl_plane()->pos[PLANE_K_AILERON_L1].learned;
+    l->known = true;
+    l->axis = 0u;
+    l->neg = neg;
+    l->at_1000us = neg ? PLANE_THROW_UP : PLANE_THROW_DOWN;
+    pb_drop_cfg();
+    bp_ms(300u);
+}
+
+/* With the pair known the run takes the line and goes on in one step.  Its
+ * first move has the pair's sign, and no other angle is on show: the axis' own,
+ * 15° off and with another zero, is not, in the frame before the next
+ * reading. */
+TEST_CASE(the_first_move_has_the_sign_of_the_angle)
+{
+    for (int neg = 0; neg < 2; ++neg) {
+        float line = 0.0f;
+        (void)to_ready(0u, 0.0f, 15.0f, 0.0f);
+        known(neg == 1);
+        bp_go();
+        for (int i = 0; i < 300000 && pb_driven() && !run_probe_line(&line);
+             ++i) {
+            bp_ms(1u);
+        }
+        CHECK(run_probe_line(&line));
+        CHECK(!pb.ask);
+        servo_run_status(&pb.st);
+        CHECK(!pb.st.angle);
+        const float went = run_probe_first_move();
+        CHECK(fabsf(went) > 3.0f);
+        CHECK_EQ(went < 0.0f, neg == 1);
+        CHECK(pb_stop());
+        bp_down();
+    }
+}
+
+/* The first aileron's servo as a run with a RESERVE left it: its pulse range,
+ * its two end points and REVERSION. */
+static void held_from(uint8_t reserve_pct, uint16_t left, uint16_t right,
+                      bool rev)
+{
+    kst_image_t img;
+    uint16_t p[2], raw;
+    uint8_t *reg = bp.at[bp_port] == PLANE_K_AILERON_L1
+                       ? g_rig.sim.reg : bp.servo[PLANE_K_AILERON_L1].reg;
+    memcpy(img.r, reg, sizeof(img.r));
+    servo_rauto_kst_pulses(reserve_pct, 15000u, p);
+    CHECK(kst_field_raw_from_display(KST_F_PULSE_LOWER, p[0], &raw));
+    CHECK(kst_field_set(&img, KST_F_PULSE_LOWER, raw));
+    CHECK(kst_field_raw_from_display(KST_F_PULSE_UPPER, p[1], &raw));
+    CHECK(kst_field_set(&img, KST_F_PULSE_UPPER, raw));
+    CHECK(kst_field_set(&img, KST_F_LEFT_ANGLE, left));
+    CHECK(kst_field_set(&img, KST_F_RIGHT_ANGLE, right));
+    CHECK(kst_field_set(&img, KST_F_REVERSION, rev ? 1u : 0u));
+    memcpy(reg, img.r, sizeof(img.r));
+}
+
+/* The servo holds the wide pulse range of a run with RESERVE and end points of
+ * 150, this run writes the range of RESERVE 0: its first move is small, and the
+ * new range takes the surface further than the first move's rate tells.  Off
+ * level by so much that this is too near upright, the run ends once the servo
+ * is read, 907 and nothing written; at 50° it passes. */
+TEST_CASE(a_new_pulse_range_is_held_against_upright_before_a_write)
+{
+    static const float k_chord[] = { 50.0f, 52.0f, 54.0f, -50.0f, -52.0f,
+                                     -54.0f };
+    static const uint8_t k_reserve[] = { 20u, 50u };
+    for (size_t r = 0u; r < 2u; ++r) {
+        for (size_t c = 0u; c < sizeof(k_chord) / sizeof(k_chord[0]); ++c) {
+            for (int neg = 0; neg < 2; ++neg) {
+                (void)to_ready(0u, 0.0f, k_chord[c], 0.0f);
+                settings_set(SET_NOD_SIGN, (float)neg);
+                servo_screen_set_node_axis(0u, neg == 1);
+                held_from(k_reserve[r], 150u, 150u, false);
+                const unsigned writes = g_rig.sim.n_writes;
+                CHECK(run_it());
+                const bool ends = fabsf(k_chord[c]) > 51.0f;
+                const plane_row_t *w = pb_row_now();
+                if (pb.b.ended != (ends ? PLANE_ENDED_MOVE : PLANE_ENDED_PASS)
+                    || (ends && (g_rig.sim.n_writes != writes
+                                 || w->code != PLANE_WHY_HINGE_STEEP))) {
+                    T_FAIL("reserve %u, chord %.0f: ended %u, %u, %u writes",
+                           k_reserve[r], (double)k_chord[c], pb.b.ended,
+                           w->code, g_rig.sim.n_writes - writes);
+                }
+                if (ends) {
+                    CHECK(!pb.res.held.on);
+                    bp_all_off("too steep in the new range");
+                }
+                bp_down();
+                settings_set(SET_NOD_SIGN, 0.0f);
+                servo_screen_set_node_axis(0u, false);
+            }
+        }
+    }
+}
+
+/* The two end points differ: 14° up at 2000us and 36° down at 1000us, on a
+ * servo set to REVERSION with the two registers the other way round.  Only the
+ * side that comes too near upright ends the run, whichever sign the pair has. */
+TEST_CASE(each_side_is_held_against_upright_on_its_own)
+{
+    for (int i = 0; i < 8; ++i) {
+        const bool near_up = (i & 1) != 0, neg = (i & 2) != 0;
+        const bool rev = (i & 4) != 0;
+        if (rev && !near_up) {
+            continue;   /* either register can be the upper one's */
+        }
+        (void)to_ready(0u, 0.0f, near_up ? -52.0f : 52.0f, 0.0f);
+        known(neg);
+        held_from(20u, rev ? 60u : 150u, rev ? 150u : 60u, rev);
+        const unsigned writes = g_rig.sim.n_writes;
+        CHECK(!run_it());
+        if (near_up) {
+            CHECK_EQ(pb.b.ended, PLANE_ENDED_MOVE);
+            CHECK_EQ(pb_row_now()->code, PLANE_WHY_HINGE_STEEP);
+            CHECK_EQ(g_rig.sim.n_writes, writes);
+        } else {
+            CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+        }
+        bp_down();
+    }
 }
 
 /* The run does not take the line: nothing is written, 904. */
@@ -485,6 +619,9 @@ int main(void)
     RUN(the_first_run_finds_the_axis);
     RUN(the_zero_waits_for_the_axis_that_moves);
     RUN(the_line_is_taken_once_a_run);
+    RUN(the_first_move_has_the_sign_of_the_angle);
+    RUN(a_new_pulse_range_is_held_against_upright_before_a_write);
+    RUN(each_side_is_held_against_upright_on_its_own);
     RUN(a_line_refused_ends_before_a_write);
     RUN(a_node_clipped_on_anew_is_found_anew);
     RUN(a_node_askew_ends_before_a_write);

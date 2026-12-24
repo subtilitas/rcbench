@@ -133,6 +133,17 @@ void run_probe_line_taken(void)
     s.ra.lined = s.ra.run.phase == SERVO_RAUTO_PH_FIRST && s.ra.run.ask.out;
 }
 
+float run_probe_first_move(void)
+{
+    return s.ra.run.ask.seen.deg;
+}
+
+void run_probe_line_again(bool own)
+{
+    s.ra.lined = false;
+    ((servo_run_cfg_t *)(uintptr_t)svs_run_cfg())->angle.own = own;
+}
+
 bool run_probe_limit_idle(void)
 {
     return s.lim.state == SERVO_LIMRUN_IDLE;

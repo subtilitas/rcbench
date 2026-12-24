@@ -135,6 +135,15 @@ extern "C" {
  *         g, 86° off level: nearer to upright its two angles do not tell
  *         gravity's direction (hinge_gravity()). */
 #define PLANE_FACE_MIN_G 0.07f
+
+/**
+ * @brief The least gravity across the node's face, g, that plane_turn_room()
+ *        leaves.  The servo is read by then and its reach known to 1.3% of it
+ *        (calculated, the node's noise in the first move): at a level hinge
+ *        0.06g is 0.57° before the 0.05g under which the node gives no
+ *        gravity (hinge_gravity()).
+ */
+#define PLANE_FACE_ROOM_G 0.06f
 /** @brief A throw is off by the hinge line's error at most by this share of
  *         it, %, at 95%. */
 #define PLANE_LINE_PCT 1.0f
@@ -742,8 +751,9 @@ typedef struct {
     float up_deg;    /**< the hinge line over level, °                     */
     float turn_deg;  /**< the turn about it before NODE SIGN, °            */
     float chord_deg; /**< the surface off level across the hinge before the
-                          move, °                                          */
-    float reach_deg; /**< the furthest the run may turn it from there, °   */
+                          move, -90° to 90°: a positive turn adds to it    */
+    float reach_deg; /**< the furthest the run may turn it from there, either
+                          way, °                                           */
     float miss_pct;  /**< a throw read about the line is off by this at most,
                           % of it, at 95% (hinge_line_miss())              */
 } plane_turn_t;
@@ -754,13 +764,24 @@ typedef struct {
  * @param t    The move.
  * @param axis Receives the axis, 0 X or 1 Y, with PLANE_MOVE_OK.
  * @return PLANE_MOVE_STEEP for a hinge over PLANE_STEEP_DEG and a surface that
- *         comes nearer to upright than PLANE_FACE_MIN_G over the run's way;
+ *         comes nearer to upright than PLANE_FACE_MIN_G within reach_deg;
  *         PLANE_MOVE_SMALL under PLANE_MOVE_MIN_DEG, for a turn too small to
  *         show the line and for a line not known to PLANE_LINE_PCT;
  *         PLANE_MOVE_ASKEW_NODE from PLANE_ASKEW_DEG off both axes; else
  *         PLANE_MOVE_OK.
  */
 plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t *axis);
+
+/**
+ * @brief How far the surface may turn from where it stood before the first
+ *        move, before it comes nearer to upright than PLANE_FACE_ROOM_G.  The
+ *        run holds the servo's own reach against it once it has read the servo
+ *        (servo_rauto_room()).
+ * @param t    The move, its line known.
+ * @param room Receives the furthest turns before NODE SIGN: the negative one
+ *             and the positive one, °.
+ */
+void plane_turn_room(const plane_turn_t *t, float room[2]);
 
 /**
  * @brief Hold a run's first move against what is stored.  Anything but

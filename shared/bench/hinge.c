@@ -173,13 +173,12 @@ void hinge_line(const float from[3], unsigned from_n, const float to[3],
                         / 2.0f;
     const float at = atan2f(across(from, off), from[2]) * DEG;
     const float then = atan2f(across(to, off), to[2]) * DEG;
-    const float chord = fabsf(at);
     out->known = true;
     out->off_deg = off;
     out->err_deg = atanf(sqrtf(noise2(from_n) + noise2(to_n)) / n) * DEG;
     out->up_deg = asinf(along < 1.0f ? along : 1.0f) * DEG;
     out->turn_deg = hinge_wrap_deg(then - at);
-    out->chord_deg = chord > 90.0f ? 180.0f - chord : chord;
+    out->chord_deg = at > 90.0f ? at - 180.0f : at < -90.0f ? at + 180.0f : at;
 }
 
 bool hinge_about(const float g[3], float off_deg, float *deg)

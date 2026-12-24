@@ -255,7 +255,7 @@ angle by gravity:
 
 | What the card says | When | What to do |
 | --- | --- | --- |
-| `The surface is too steep` (907) | the node's face is more than 60° off level: the row ANGLE shows TOO STEEP in red. After the first move: the hinge line is more than 60° from level, or the run's way would turn the node to within 4° of upright. The run ends before a write | lay the plane so that this surface is level |
+| `The surface is too steep` (907) | the node's face is more than 60° off level: the row ANGLE shows TOO STEEP in red. After the first move: the hinge line is more than 60° from level, or the run's way would turn the node to within 4° of upright. Once the servo is read: the pulse range the run gives it would turn it to within 3.4°. The run ends before a write | lay the plane so that this surface is level |
 | `The angle node sits askew` (908) | the hinge line is 27° or more off every edge of the node, measured by the first move for any stand of the plane | turn the node until one edge lies along the hinge line |
 | `The angle node barely moved` (901) | the surface turned under 1.0°, or too little to know the hinge line well enough for a throw to 1% | is the node firm on this surface, and does the servo move it |
 

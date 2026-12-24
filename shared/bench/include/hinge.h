@@ -160,8 +160,8 @@ typedef struct {
     float up_deg;    /**< the hinge line over level, 0° to 90°             */
     float turn_deg;  /**< the turn about it, a right-hand turn positive, ° */
     float chord_deg; /**< the board turned about it before the turn, from the
-                          nearer of level face up and level face down, 0° to
-                          90°                                              */
+                          nearer of level face up and level face down, -90°
+                          to 90°: a positive turn adds to it               */
 } hinge_line_t;
 
 /**

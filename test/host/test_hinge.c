@@ -461,8 +461,10 @@ TEST_CASE(a_turn_shows_its_hinge)
                 CHECK_NEAR(d, 0.0f, 0.05f);
                 CHECK_NEAR(h.up_deg, (float)up, 0.1f);
                 CHECK_NEAR(fabsf(h.turn_deg), 10.0f, 0.01f);
-                CHECK_NEAR(h.chord_deg, fabsf((float)chord), 0.05f);
+                CHECK_NEAR(fabsf(h.chord_deg), fabsf((float)chord), 0.05f);
                 CHECK(hinge_about(g, h.off_deg, &deg));
+                CHECK_NEAR(hinge_wrap_deg(2.0f * (h.chord_deg - deg)), 0.0f,
+                           0.05f);
                 CHECK(hinge_about(k, h.off_deg, &deg2));
                 CHECK_NEAR(deg2 - deg, h.turn_deg, 0.01f);
             }

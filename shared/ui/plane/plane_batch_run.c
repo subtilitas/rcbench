@@ -62,6 +62,9 @@ static uint16_t why_of(const servo_run_result_t *r)
     case PB_MOVE_NO_LINE:      return PLANE_WHY_NO_LINE;
     default:                   return PLANE_WHY_MOVE_SMALL;
     }
+    if (r->code == SERVO_RUN_C_ROOM) {
+        return PLANE_WHY_HINGE_STEEP;
+    }
     if (pb.steep_s > 0.0f
         && (r->code == SERVO_RUN_C_ANGLE_SILENT
             || r->code == SERVO_RUN_C_ANGLE_GAPS
@@ -129,7 +132,9 @@ static plane_ended_t ended_as(const servo_run_result_t *r)
                                                 : PLANE_ENDED_BINDS;
     case SERVO_RUN_V_UNSEEN:
     case SERVO_RUN_V_FAIL:
-        return PLANE_ENDED_FAIL;
+        /* Kept back before a write, as by the first move itself. */
+        return r->code == SERVO_RUN_C_ROOM ? PLANE_ENDED_MOVE
+                                           : PLANE_ENDED_FAIL;
     case SERVO_RUN_V_STOPPED:
         return (pb.move != (uint8_t)PLANE_MOVE_OK) ? PLANE_ENDED_MOVE
                                                    : PLANE_ENDED_STOP;
@@ -223,7 +228,9 @@ static float tilt_of(const servo_grav_t *g)
 
 /** @brief The first move as gravity shows it, with the way the run has before
  *         it: the throws asked for with 5° to spare, or as far as the whole
- *         pulse range turns the surface at the first move's rate.
+ *         pulse range turns the surface at the first move's rate.  The run
+ *         writes a pulse range of its own, which gives another rate: held
+ *         against servo_run_about_line()'s room once the servo is read.
  *  @param m the move  @param out receives it  @return false without gravity */
 static bool move_turn(const servo_move_seen_t *m, plane_turn_t *out)
 {
@@ -283,7 +290,9 @@ static void move_seen(void)
         move_ends((uint8_t)c);
         return;
     }
-    if (!servo_run_about_line(axis, t.off_deg)) {
+    float room[2];
+    plane_turn_room(&t, room);
+    if (!servo_run_about_line(axis, t.off_deg, room)) {
         move_ends(PB_MOVE_NO_LINE);
         return;
     }

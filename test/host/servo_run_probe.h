@@ -78,5 +78,12 @@ uint16_t run_probe_still(void);
 /** @brief While the first move is on its way: as if the run had its line
  *         already, so that it refuses the one the move shows. */
 void run_probe_line_taken(void);
+
+/** @brief The hinge line of the run free to be set once more.
+ *  @param own whether the run's angle is its own, as in a batch */
+void run_probe_line_again(bool own);
+
+/** @brief The first move as the run holds it.  @return °, with its sign */
+float run_probe_first_move(void);
 /** @brief LIMIT RUN's page shows no run that ended.  @return true then */
 bool run_probe_limit_idle(void);

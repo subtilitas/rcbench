@@ -393,6 +393,9 @@ typedef enum {
                                        current rises beside it            */
     SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_END_MIN_PCT,
                                        25%, of the travel                 */
+    SERVO_RUN_C_ROOM = 323,       /**< RUDDER AUTO in a batch: the servo as read
+                                       turns the surface too near upright for
+                                       the angle node; nothing written    */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */
@@ -646,11 +649,15 @@ float servo_run_node_tilt(void);
  * @param axis    The node's axis next to the line, 0 X, 1 Y: named in the
  *                report.
  * @param off_deg The line from the node's X axis (hinge_line()), °.
+ * @param room    The furthest turns about it from there before NODE SIGN, the
+ *                negative and the positive one, °: a servo that goes further
+ *                ends the run once it is read, before a write
+ *                (SERVO_RUN_C_ROOM).
  * @return false, and nothing changed, without that ask, for a run with ANGLE
  *         SOURCE as set, for a second line, and with too little of gravity
  *         across the line.
  */
-bool servo_run_about_line(uint8_t axis, float off_deg);
+bool servo_run_about_line(uint8_t axis, float off_deg, const float room[2]);
 
 /** @brief Touch events were lost: the hold noted counts no more, no CENTER
  *         follows on it, and a run under way ends, its STOP may be the one
