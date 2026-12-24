@@ -411,8 +411,9 @@
  *
  * `plane_int.h` holds the screen's state and what its files share;
  * `plane_batch_int.h` ties the steps of a batch (`shared/plane`) to the
- * servo runs (`servo_run.h`). Both are private to the folder. The batch
- * starts nothing itself: each run starts on a completed 2s hold.
+ * servo runs (`servo_run.h`). Both are private to the folder; the panel
+ * includes `plane_screen.h` and `plane_ctl.h` of `shared/ui`. A run starts on
+ * a completed 2s hold; PULSE CENTER takes every port of the batch on one.
  *
  * Uses: \ref shared/gfx, \ref shared/logfile, \ref shared/mstime, \ref shared/plane, \ref shared/servo, \ref shared/settings, \ref shared/ui.
  *
