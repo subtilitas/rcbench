@@ -456,6 +456,15 @@ outputs_iface_t outputs_iface_at(uint8_t gpio);
 const char *outputs_iface_name(outputs_iface_t which);
 
 /**
+ * @brief What holds a reserved pin, in the language showing: the text of its
+ *        kind of holder (outbind_holder_t), or for a named signal and the CAN
+ *        lines the pin's held_by as it is ("RX IN3", "CAN INT").
+ * @param pin  the catalogue's pin
+ * @return the text to show; "" for a pin nothing holds or names
+ */
+const char *outputs_holder_name(const outbind_pin_t *pin);
+
+/**
  * @brief The name the lists, the face and LAYOUT give protocol @p proto of
  *        outbind_protos(): OFF, the overview's entry, in the language in
  *        force (AUS in German); every other its catalogue name, the same in

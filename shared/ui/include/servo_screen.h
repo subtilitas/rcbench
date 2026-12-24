@@ -655,6 +655,14 @@ float servo_screen_power_sample(int series, int back);
  */
 float servo_screen_power_span_s(int w);
 
+/** @brief Which line of the frame rate's note is a warning. */
+typedef enum {
+    SERVO_NOTE_NEWS = 0,    /**< none: the note is news                */
+    SERVO_NOTE_WARN_1,      /**< the first line                        */
+    SERVO_NOTE_WARN_2,      /**< the second line: the target is not the
+                                 one set, or its port gives no pulse   */
+} servo_note_t;
+
 /**
  * @brief The OUTPUT page's note while a rate is SERVO_RATE_IN_FORCE: two lines
  *        into
@@ -668,11 +676,11 @@ float servo_screen_power_span_s(int w);
  * rate: "No link: the rate in force is not known.".  The second line
  * says "The PORT chosen is not active." while the setting and the
  * drive differ, "PORT PWM is OFF" while the port renders no pulse, else
- * that a PPM output keeps its own frame.  Returns whether the note takes
- * the warning colour: the setting and the drive differ, no link, the
- * target not known, a port without a known pin, or a port with its pulse
- * off.  Neither line is written with a NULL buffer or a @p size of 0, and
- * false is returned.
+ * that a PPM output keeps its own frame.  Returns which line is the
+ * warning: the second for a setting and a drive that differ or a port with
+ * its pulse off, else the first for no link, the target not known or a port
+ * without a known pin.  Neither line is written with a NULL buffer or a
+ * @p size of 0, and SERVO_NOTE_NEWS is returned.
  *
  * @param l1 out: the first line
  * @param l2 out: the second line
@@ -682,10 +690,11 @@ float servo_screen_power_span_s(int w);
  * @param gpio the drive's pin, as servo_screen_set_drive()
  * @param pwm whether the port renders a pulse, as servo_screen_set_drive()
  * @param setting SET_SERVO_TARGET: 0 OUTPUTS, 1 PROG PORT
- * @return whether the note takes the warning colour
+ * @return which line warns; both take the warning colour then
  */
-bool servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
-                         uint8_t target, uint8_t gpio, bool pwm, int setting);
+servo_note_t servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
+                                 uint8_t target, uint8_t gpio, bool pwm,
+                                 int setting);
 
 /**
  * @brief What the panel last heard about the frame rate @p hz.  Called every frame;

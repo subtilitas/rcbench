@@ -264,16 +264,6 @@ const char *ui_unit_gap(const char *unit);
  */
 int ui_unit_is_prefix(const char *unit);
 
-/**
- * @brief What holds a reserved pin, in the language showing: the words
- *        out_bind.c gives a catalogue's LINK_PIN_* values ("heartbeat",
- *        "flash", "debug", "sensor", "in use") from the text table, and any
- *        other name ("CAN INT", "CAN") as it is.
- * @param held_by  an outbind_pin_t's held_by, or NULL
- * @return the text to show; "" for NULL
- */
-const char *ui_pin_holder(const char *held_by);
-
 #ifdef GFX_TEXT_TRACE
 /**
  * @brief Defined by the fit check's harness: @p id was looked up.
