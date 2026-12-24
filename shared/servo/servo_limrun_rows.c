@@ -47,7 +47,8 @@ void limrun_row_take(servo_limrun_t *r, uint16_t pulse_us, uint16_t mv)
 {
     const servo_limit_t *lf = &r->lf;
     const bool found = lf->state == SERVO_LIMIT_FOUND;
-    const bool base = !found && r->judged < SERVO_LIMIT_BASELINE_STEPS;
+    const bool near = r->judged < SERVO_LIMIT_BASELINE_STEPS;
+    const bool base = near && !found;
     if (r->judged < UINT8_MAX) {
         ++r->judged;
     }
@@ -58,9 +59,11 @@ void limrun_row_take(servo_limrun_t *r, uint16_t pulse_us, uint16_t mv)
     servo_limrun_row_t *w = &r->rows[r->rows_n++];
     const double free_a = (double)lf->baseline_a;
     /* The bound test of servo_limit.c's over_knee(): above both the ratio
-     * and the margin, so the larger of the two is the threshold. */
+     * and the margin, so the larger of the two is the threshold.  Within the
+     * baseline a stop is told by the wider margin of its check. */
     const double by_ratio = free_a * (double)lf->cfg.knee_ratio;
-    const double by_margin = free_a + (double)lf->cfg.knee_margin_a;
+    const double by_margin = free_a + (double)(near ? lf->cfg.near_margin_a
+                                                    : lf->cfg.knee_margin_a);
     w->pulse_us = pulse_us;
     w->ma       = ma_of(lf->samples > 0u ? lf->sum_a / (double)lf->samples
                                          : 0.0);

@@ -5894,6 +5894,9 @@ UI_TEXT(PBW_NOT_SEEN, 32,
 UI_TEXT(PBW_LOADED, 32,
     "The servo pushes at the center",
     "Servo drückt in der Mitte")
+UI_TEXT(PBW_AT_CENTER, 32,
+    "Something holds it at the center",
+    "Etwas hält es an der Mitte")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -8764,6 +8767,12 @@ UI_TEXT(SV_LIM_VERDICT, 0,
 UI_TEXT(SV_LIM_CUT, 31,
     "ENDED ON THE WAY BACK",
     "AUF DEM RÜCKWEG BEENDET")
+UI_TEXT(SV_LIM_CENTER, 0,
+    "%s: %u.%02uA AT %uus, FREE %u.%02uA",
+    "%s: %u.%02uA BEI %uus, FREI %u.%02uA")
+UI_TEXT(SV_LIM_CENTER_CHECK, 0,
+    "CHECK BY HAND THAT THE LINKAGE MOVES FREELY",
+    "VON HAND PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -15965,6 +15974,16 @@ UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_SEEN,
 UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
     "blocked or loaded at rest",
     "in Ruhe blockiert oder belastet")
+/* An end bound within 30us of the center: what was measured, and what to
+ * check.  It can be a stop, or a load on that side alone. */
+UI_SERVO_TEXT(SERVO_STR_L_WHY_CENTER,
+    "current rises beside the center",
+    "Strom steigt neben der Mitte")
+UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
+    "                current rises beside the center; "
+    "check by hand that the linkage moves freely",
+    "                 Strom steigt neben der Mitte; von "
+    "Hand prüfen, ob das Gestänge frei läuft")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the
@@ -16792,8 +16811,8 @@ UI_TEXT(HG_SV_LR_LINES_NAME, 0,
     "STATE LINES",
     "ZUSTANDSZEILEN")
 UI_TEXT(HG_SV_LR_ENDS, 0,
-    "The ends found, in us. PULSE CENTER: a stop within 30us of it. FREE: none before PULSE MIN or MAX.",
-    "Die Endlagen in us. PULS MITTE: Anschlag höchstens 30us davon. FREI: keiner vor PULS MIN oder MAX.")
+    "The ends found, in us. PULSE CENTER: current rises beside it, check the linkage. FREE: no stop found.",
+    "Die Endlagen in us. PULS MITTE: Strom steigt daneben, Gestänge prüfen. FREI: kein Anschlag gefunden.")
 UI_TEXT(HG_SV_LR_LINES, 0,
     "The step under way, why the hold is refused, the last result and its report.",
     "Der laufende Schritt, warum das Halten gesperrt ist, das letzte Ergebnis und sein Bericht.")

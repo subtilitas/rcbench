@@ -478,6 +478,10 @@ static bool end_line(const servo_rauto_t *r, cur_t *c, unsigned s)
  */
 static bool end_deg_line(const servo_rauto_t *r, cur_t *c, unsigned s)
 {
+    if (r->why == SERVO_RAUTO_WHY_CENTER && r->ends[s].done
+        && r->ends[s].bound && r->ends[s].end_us == r->cfg.center_us) {
+        return text_line(c, SERVO_STR_L_R_CENTER);
+    }
     const servo_rauto_end_t *e = &r->ends[s];
     if (!e->deg_taken || !here(c)) {
         return false;
@@ -779,6 +783,7 @@ servo_str_t servo_rauto_why_str(const servo_rauto_t *r)
     case SERVO_RAUTO_WHY_NEUTRAL:   return SERVO_STR_RA_WHY_NEUTRAL;
     case SERVO_RAUTO_WHY_RESERVE:   return SERVO_STR_RA_WHY_RESERVE;
     case SERVO_RAUTO_WHY_NO_VOLTAGE: return SERVO_STR_L_WHY_NO_VOLTAGE;
+    case SERVO_RAUTO_WHY_CENTER:    return SERVO_STR_L_WHY_CENTER;
     case SERVO_RAUTO_WHY_NO_EFFECT: return r->side == 0u
                                                ? SERVO_STR_RA_WHY_NO_EFFECT_LO
                                                : SERVO_STR_RA_WHY_NO_EFFECT_HI;

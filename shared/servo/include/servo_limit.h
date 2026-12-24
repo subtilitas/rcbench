@@ -75,13 +75,38 @@ typedef enum {
  * positions average that away and are over within three steps of travel.
  *
  * The second and the third are held to the lowest reading before them by
- * the same ratio and margin, so a stop within 20us of the center ends the
- * search and does not raise the baseline.  The center has no reading before
- * it: a center already against a stop is not told from a heavy surface.
+ * the same ratio and margin.  One above them is a suspicion only: a servo
+ * that rests at the center with 0.03A and holds with 0.2 to 0.45A once it
+ * moved reads the same there as one at a stop.  The search then measures the
+ * mirrored position on the other side of the center and the suspected one
+ * again, SERVO_LIMIT_CHECK_ROUNDS times.  High on this side alone every
+ * time, by more than near_margin_a in the mean: a stop.  High on both sides,
+ * or low once where it was high: the servo's own holding current.  It then
+ * counts for every position past the center, and the search goes on.
+ *
+ * What it does not find: a rise of near_margin_a or less within 20us of the
+ * center, which a surface loaded to one side gives too; a soft stop there,
+ * whose rise the baseline takes in; stops on both sides within 20us; a
+ * center already against a stop, which has no reading before it.  A surface
+ * loaded to one side alone by more than near_margin_a within 20us reads as a
+ * stop.
  */
 #define SERVO_LIMIT_BASELINE_STEPS 3u
 /** @brief The default of knee_margin_a, A. */
 #define SERVO_LIMIT_KNEE_MARGIN_A  0.15f
+/** @brief The default of near_margin_a, A. */
+#define SERVO_LIMIT_NEAR_MARGIN_A  0.35f
+/** @brief How often a check measures the other side, and the suspected
+ *         position after it. */
+#define SERVO_LIMIT_CHECK_ROUNDS   2u
+
+/** @brief Where the check of a suspected position stands. */
+typedef enum {
+    SERVO_LIMIT_CHECK_NONE = 0,  /**< none: the search steps out */
+    SERVO_LIMIT_CHECK_MIRROR,    /**< at the mirrored position */
+    SERVO_LIMIT_CHECK_BACK,      /**< at the last free one, on the way back */
+    SERVO_LIMIT_CHECK_AGAIN,     /**< at the suspected one again */
+} servo_limit_check_t;
 
 /** @brief The settings of a limit search. */
 typedef struct {
@@ -121,6 +146,11 @@ typedef struct {
     float    stall_above_a;
     uint16_t stall_ms;       /**< how long that may persist */
     uint16_t backoff_us;     /**< how far short of the bind to programme */
+    uint16_t mirror_us;      /**< how far a check may go past the center to the
+                                  other side; 0 to the center alone */
+    float    near_margin_a;  /**< by how much more the servo must draw on this
+                                  side than on the other one for a stop within
+                                  the baseline, A */
 } servo_limit_cfg_t;
 
 /**
@@ -145,15 +175,31 @@ typedef struct {
     uint16_t limit_us;       /**< the answer, once state is FOUND */
 
     float    baseline_a;     /**< free-running current, from the first steps;
-                                  the lowest of them where one was bound */
+                                  the other side's where one was bound */
     float    knee_a;         /**< the current measured at the bound position */
 
+    bool     judged;         /**< the last servo_limit_step() call judged a
+                                  position: the one commanded before it */
+
+    /* The check of a position within the baseline. */
+    servo_limit_check_t check;  /**< where it stands */
+    uint16_t suspect_us;        /**< the suspected position, us */
+    float    here_sum;       /**< its readings, A: their sum */
+    float    here_min;       /**< the lowest */
+    float    here_max;       /**< the highest */
+    unsigned here_n;         /**< how many */
+    float    there_sum;      /**< the other side's readings, A: their sum */
+    float    there_max;      /**< the highest */
+    unsigned there_n;        /**< how many */
+
     /* Internals: the settle/measure cycle at each position. */
+    uint16_t settle_steps;   /**< the settle times to wait, one a step moved */
     uint32_t phase_start_ms;  /**< when the current settle/measure phase began, ms */
     bool     measuring;  /**< the phase is measuring, not settling */
     double   sum_a;  /**< sum of the current samples of the phase, A */
     uint32_t samples;  /**< samples in sum_a */
     uint32_t baseline_steps; /**< how many positions have fed the baseline */
+    float    center_a;  /**< the center's average, the first in the baseline, A */
     float    low_a;  /**< the lowest average that fed the baseline, A */
     double   baseline_sum;  /**< sum of the averages that fed the baseline, A */
     uint32_t elevated_since_ms;  /**< when the current rose above stall_above_a, ms */

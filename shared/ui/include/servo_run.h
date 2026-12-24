@@ -380,6 +380,8 @@ typedef enum {
                                        SERVO_CENTER_LOADED_MA, 150mA,
                                        chosen, not measured: blocked, or
                                        under a load                       */
+    SERVO_RUN_C_AT_CENTER = 321,  /**< an end within 30us of the center: the
+                                       current rises beside it            */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */

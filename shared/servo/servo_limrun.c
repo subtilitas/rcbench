@@ -322,6 +322,12 @@ static void begin_search(servo_limrun_t *r, uint8_t side,
     c.max_travel_us = (side == SERVO_LIMRUN_HI)
                           ? (uint16_t)(r->end_us[SERVO_LIMRUN_HI] - r->ctr_us)
                           : (uint16_t)(r->ctr_us - r->end_us[SERVO_LIMRUN_LO]);
+    const uint16_t other = (side == SERVO_LIMRUN_HI)
+                               ? (uint16_t)(r->ctr_us - r->end_us[SERVO_LIMRUN_LO])
+                               : (uint16_t)(r->end_us[SERVO_LIMRUN_HI] - r->ctr_us);
+    if (c.mirror_us > other) {
+        c.mirror_us = other;
+    }
     servo_limit_init(&r->lf, &c);
     r->side      = side;
     r->phase     = ph;
@@ -604,6 +610,10 @@ static void next_after_probe(servo_limrun_t *r, uint32_t now_ms)
             limrun_fail(r, SERVO_LIMRUN_WHY_NO_STOP, now_ms);
             return;
         }
+        if (res->limit_us == r->ctr_us) {
+            limrun_fail(r, SERVO_LIMRUN_WHY_CENTER, now_ms);
+            return;
+        }
         const int32_t d1 = dist_now(r, side, res->free_us);
         if (d1 <= 0) {
             limrun_fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
@@ -635,6 +645,13 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
     if (!r->cfg.program) {
         finish_well(r, SERVO_LIMRUN_FOUND, now_ms);
         return;
+    }
+    for (uint8_t s = 0; s < 2u; ++s) {
+        if (r->need[s] && r->first[s].limit_us == r->ctr_us) {
+            /* Bound within 30us of the center: no travel to program. */
+            limrun_fail(r, SERVO_LIMRUN_WHY_CENTER, now_ms);
+            return;
+        }
     }
     for (uint8_t s = 0; s < 2u; ++s) {
         if (!r->need[s]) {
@@ -932,13 +949,12 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
     }
     const uint16_t before = r->lf.cmd_us;
     const uint16_t free_before = r->lf.last_free_us;
-    const bool measuring = r->lf.measuring;
     /* The magnitude, as the protections read it: a shunt fitted the other
      * way round reads a bound servo as a more negative current. */
     const uint16_t cmd = servo_limit_step(&r->lf,
                                           (float)mag(w->mean_ma) / 1000.0f,
                                           at);
-    if (measuring && !r->lf.measuring) {
+    if (r->lf.judged) {
         limrun_row_take(r, before, w->mean_mv);   /* a position judged */
     }
     if (r->enc_valid && r->lf.last_free_us != free_before) {

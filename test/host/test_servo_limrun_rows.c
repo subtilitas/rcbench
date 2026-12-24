@@ -345,7 +345,7 @@ TEST_CASE(the_first_row_carries_the_run_description)
 }
 
 /* A stop 10us from PULSE CENTER on the high side: the row after the
- * search's second is BOUND, with the lowest reading before it as the free
+ * search's second is BOUND, with the other side's reading as the free
  * current and the threshold it was held to; the end is PULSE CENTER, and the
  * report names the pulse that bound. */
 TEST_CASE(a_stop_within_the_baseline_is_a_bound_row_with_its_threshold)
@@ -370,7 +370,7 @@ TEST_CASE(a_stop_within_the_baseline_is_a_bound_row_with_its_threshold)
     CHECK_EQ(w->end_us, 1500u);
     CHECK_EQ(w->free_ma, ma_of(hi->baseline_a));
     CHECK(w->free_ma >= 110u && w->free_ma <= 130u);
-    CHECK_EQ(w->thr_ma, w->free_ma + 150u);
+    CHECK(w->thr_ma >= w->free_ma + 349u && w->thr_ma <= w->free_ma + 351u);
     rows_read_back(&g.run, g.csv);
     CHECK(strstr(g.report, "bound at 1520us, endpoint 1500us") != NULL);
 }

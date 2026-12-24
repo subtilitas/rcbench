@@ -216,6 +216,37 @@ static void running_lines(lc_lines_t *L)
 }
 
 /**
+ * @brief The ends at the center: the current there, the free one, and what
+ *        to check.  A stop is one cause, a load on that side another.
+ * @param L the lines
+ * @return whether there is one
+ */
+static bool center_lines(lc_lines_t *L)
+{
+    const servo_limrun_t *r = &s.lim;
+    bool any = false;
+    for (unsigned k = 0; k < 2u; ++k) {
+        const servo_limrun_side_t *e = &r->first[k];
+        if (!e->done || !e->bound || e->limit_us != r->ctr_us) {
+            continue;
+        }
+        const unsigned at = (unsigned)(e->knee_a * 100.0f + 0.5f);
+        const unsigned fr = (unsigned)(e->baseline_a * 100.0f + 0.5f);
+        char b[96];
+        snprintf(b, sizeof(b), TR(SV_LIM_CENTER),
+                 k == SERVO_LIMRUN_LO ? TR(LR_LOW_END) : TR(LR_HIGH_END),
+                 at / 100u, at % 100u, (unsigned)e->bind_us, fr / 100u,
+                 fr % 100u);
+        add(L, UI_C_TEXT, b);
+        any = true;
+    }
+    if (any) {
+        add(L, UI_C_WARN, TR(SV_LIM_CENTER_CHECK));
+    }
+    return any;
+}
+
+/**
  * @brief The last run's result: its verdict, its values or its reason,
  *        RESTORE, its pulses against the bench's or its output, and its
  *        report.
@@ -245,6 +276,7 @@ static void result_lines(lc_lines_t *L)
     if (r->return_cut) {
         add(L, UI_C_WARN, TR(SV_LIM_CUT));
     }
+    const bool center = center_lines(L);
     if (servo_limrun_restore(r)) {
         /* The values last written stay in the servo; the programmer puts
          * back the ones before the run: KST's RESTORE, the Hitec
@@ -264,7 +296,7 @@ static void result_lines(lc_lines_t *L)
                  (unsigned)((r->pulse_now[SERVO_LIMRUN_P_UPPER] + 9u) / 10u),
                  (unsigned)r->cfg.min_us, (unsigned)r->cfg.max_us);
         add(L, UI_C_TEXT_DIM, b);
-    } else {
+    } else if (!center) {
         /* The output the ends were found on, as the run read it at its
          * start: not the target now, which may have changed since.  Worded
          * now, so that it follows a change of language as the other lines

@@ -501,6 +501,8 @@ typedef enum {
     SERVO_RAUTO_WHY_RESERVE,   /**< a margin set for a Hitec servo */
     SERVO_RAUTO_WHY_NO_VOLTAGE, /**< a window without the rail voltage while
                                      the run drives the servo */
+    SERVO_RAUTO_WHY_CENTER,     /**< an end at the center: bound within 30us
+                                     of it, no travel to measure */
     SERVO_RAUTO_WHY_COUNT,
 } servo_rauto_why_t;
 

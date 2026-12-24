@@ -524,6 +524,39 @@ TEST_CASE(a_search_only_limit_run_finds_both_ends_and_reports_them)
     CHECK(lim_card_reads("LIMIT012.TXT", UI_C_TEXT_DIM));
 }
 
+/* A stop 10us above PULSE CENTER, search only: HIGH END reads PULSE CENTER,
+ * and the card names the current there, the free one and what to check, in
+ * the output line's place, in both languages. */
+TEST_CASE(an_end_at_the_center_names_the_current_and_the_check)
+{
+    lim_bench();
+    bench.sv.cfg.stop_hi_us = 1510u;
+    bench.sv.cfg.bind_us    = 5u;
+    bench.sv.cfg.stall_a    = 0.92f;
+    lim_hold(2.3f);
+    lim_run_out();
+    CHECK(lim_end_reads(1, 1500u));
+    const char *h = strstr(bench.report, "High end:       bound at 1520us, "
+                                         "endpoint 1500us; free ");
+    CHECK(h != NULL);
+    CHECK(strstr(bench.report, "check by hand that the linkage moves "
+                               "freely") != NULL);
+    for (int lang = 0; lang < 2; ++lang) {
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        char want[96];
+        snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
+                 ui_servo_str(SERVO_STR_L_FOUND));
+        CHECK(lim_card_reads(want, UI_C_ACCENT));
+        snprintf(want, sizeof(want), TR(SV_LIM_CENTER), TR(LR_HIGH_END), 0u,
+                 92u, 1520u, 0u, 12u);
+        CHECK(lim_card_reads(want, UI_C_TEXT));
+        CHECK(lim_card_reads(TR(SV_LIM_CENTER_CHECK), UI_C_WARN));
+        CHECK(!lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
+        CHECK(lim_card_reads(TR(SV_WRITING), UI_C_TEXT_DIM));
+    }
+    ui_text_set_language(UI_LANG_EN);
+}
+
 bool svs_command(float deg);        /* servo_screen_core_int.h */
 
 /* START on a bench ARMED with the servo held off the center, with and
@@ -937,6 +970,7 @@ int main(void)
     RUN(the_receivers_arm_is_refused_while_the_limit_run_is_under_way);
     RUN(the_limit_runs_stops_are_tap_targets_above_the_alert_band);
     RUN(a_search_only_limit_run_finds_both_ends_and_reports_them);
+    RUN(an_end_at_the_center_names_the_current_and_the_check);
     RUN(a_limit_run_from_a_held_pulse_ramps_from_it);
     RUN(a_ramps_pulse_repaints_no_card);
     RUN(a_stop_run_on_the_way_back_keeps_found_on_the_card);

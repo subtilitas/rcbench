@@ -46,7 +46,11 @@
  * from input pulses only, so REVERSION does not enter it: REVERSION decides
  * which register limits that side, and the run finds that (below).  A bound
  * side whose last free pulse is not past NEUTRAL ends the run as FAIL
- * (SERVO_LIMRUN_WHY_BEFORE_NEUTRAL) before any write.
+ * (SERVO_LIMRUN_WHY_BEFORE_NEUTRAL) before any write, as does one whose
+ * endpoint is the center (SERVO_LIMRUN_WHY_CENTER): bound within 30us of
+ * it, on either side of NEUTRAL's rounding.  The smallest end programmed is
+ * 5us out, free to 30us and bound at 40us: the first the search holds to a
+ * full baseline, with a free position left behind the 25us it backs off.
  *
  * Two writes a bound side, v0 the value its register holds at the read:
  *
@@ -521,6 +525,8 @@ typedef enum {
     SERVO_LIMRUN_WHY_NOT_SEEN,      /**< the center run: no servo's current */
     SERVO_LIMRUN_WHY_LOADED,        /**< the center run: a current at rest of
                                          a servo blocked or loaded        */
+    SERVO_LIMRUN_WHY_CENTER,        /**< an end to program lies at the center:
+                                         bound within 30us of it          */
     SERVO_LIMRUN_WHY_COUNT
 } servo_limrun_why_t;
 

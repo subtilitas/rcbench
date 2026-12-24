@@ -34,10 +34,28 @@ at least 0.15A. The search stops at the first such step. It reports the last fre
 width, backed off by another 25µs toward center, as the endpoint.
 
 The baseline is the mean of the first 3 positions: the center, 10µs and 20µs.
-The second and the third are held to the lowest reading before them by the same
-1.8 times and 0.15A, so a stop 10µs from the center is found at 20µs. The lowest,
-since a preloaded surface draws most at the center. An endpoint is never on the
-other side of the center: with the bind within 30µs it is the center itself.
+At 10µs and 20µs a current above 1.8 times the lowest one before it, and 0.15A over
+it, is a suspicion only. A digital servo can rest at the center with 0.03A and hold
+with 0.2 to 0.45A once it moved. The search then measures the mirrored position on
+the other side of the center, at most 20µs, and the suspected one again, twice
+each; this takes 1 to 2s more:
+
+| Reading | Meaning |
+| --- | --- |
+| higher on this side every time, by more than 0.35A in the mean | bound |
+| as high on the other side, or low once where it was high | the servo's own holding current; the search goes on |
+| higher on this side, by 0.35A or less | no stop: a surface loaded to one side reads so; the search goes on |
+
+Not found within 20µs of the center: a rise of 0.35A or less, and a soft stop whose
+current rises over several positions, as each raises the baseline; stops on both
+sides; a stop the surface is against at the center already. In a simulation a hard
+stop with 0.4A or more over the free current is found from 0µs on. A linkage that
+gives over 45µs reads as free in 25 to 28% of the searches with a stop at 0 or 5µs and
+0.4 to 1.1A at it. A load on one side alone of 0.35A or more within 10µs reads as
+bound. No current curves of real servos beside the center are recorded.
+
+An endpoint is never on the other side of the center: with the bind within 30µs it
+is the center itself.
 
 On the bench the limit run (`shared/servo/servo_limrun.c`) searches the low
 side first, then the high side. Where depends on the target:
@@ -641,10 +659,14 @@ the run is the operator's: its first write saves its own backup file.
 - "No limit found" (`FREE`) means the search measured the end of its
   travel without binding: PULSE MIN or PULSE MAX on a SERVO PWM pin, the
   servo's PULSE LOWER or PULSE UPPER on PROG PORT.
-- An endpoint equal to PULSE CENTER (on PROG PORT the servo's NEUTRAL) means a
-  stop within 30µs of it on that side. The report names the pulse that bound,
-  `bound at 1520us, endpoint 1500us`; RUDDER AUTO ends with `STOP AT 1500us
-  BEFORE TARGET`.
+- An endpoint equal to PULSE CENTER (on PROG PORT the servo's NEUTRAL) means that
+  the current rose at 10, 20 or 30µs on that side. A stop is one cause, a tight
+  linkage or a load on that side another. The card names the current and the pulse,
+  `HIGH END: 0.92A AT 1520us, FREE 0.12A`, and `CHECK BY HAND THAT THE LINKAGE MOVES
+  FREELY`. Such an end is never programmed: LIMIT RUN with SEARCH+PROG and RUDDER
+  AUTO end as FAIL, `current rises beside the center`, before an end point is
+  written. The smallest end programmed is 5µs out: free to 30µs and bound at 40µs,
+  the first position held to a full baseline.
 - A surface against a stop at the center already is not told from a heavy one:
   the center has no reading before it. That side can read `FREE` with a free
   current far above the other side's.
@@ -751,8 +773,8 @@ judged no position has no `Positions:` line.
 | `voltage (V)` | the rail voltage of the INA3221 window that judged the position, to 10mV |
 | `angle (deg)` | the angle source's angle from ENC CENTER, to 0.01°; empty without an angle |
 | `state` | `BASE` for each search's first 3 positions, which set the free current, unless one is `BOUND`; `FREE` under the threshold; `BOUND` above it, the search's last row |
-| `free (A)` | the search's free current after the position: the mean of its `BASE` rows; on a `BOUND` row among the first 3 the lowest reading before it |
-| `threshold (A)` | the larger of 1.8 x free and free + 0.15A; empty on a `BASE` row |
+| `free (A)` | the search's free current after the position: the mean of its `BASE` rows; on a `BOUND` row among the first 3 the current on the other side of the center |
+| `threshold (A)` | the larger of 1.8 x free and free + 0.15A, + 0.35A on a `BOUND` row among the first 3; empty on a `BASE` row |
 | `end point (us)` | on a `BOUND` row the endpoint the search reports, 25µs inside the last free position; else empty |
 | `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); else empty |
 
@@ -2194,8 +2216,9 @@ ARMED is asked).
   at 0% and on Hitec. At each step it
   waits 120ms and averages the INA3221's windows over 80ms. The mean of
   the first 3 steps is the free current. A position that draws more than
-  1.8 x the free current and more than 0.15A over it is bound, the second and
-  the third step over the lowest reading before them; the side's
+  1.8 x the free current and more than 0.15A over it is bound; the second and
+  the third step are checked against the other side of the center
+  ([Method](#method)), which adds no row to the report; the side's
   end is the last free position, 25us back toward the center. A side free
   to the margin's end has that end. The search programs nothing. Its
   guards are LIMIT RUN's, 3.0A at once and above 1.0A for 400ms, besides
@@ -2408,6 +2431,7 @@ The limit run's, in every phase:
 | while the run drives the servo, a window's mean rail voltage under 3.0V or more than 1.0V from the run's first, from 1000ms after ARMED on: a supply switched on may still rise | ABORTED, `supply or rail voltage changed`; on the way back after the last measurement the PASS stays |
 | the angle lost for more than 300ms, or a second gap within 10s | ABORTED, `angle source dropped out` |
 | a session refused, or a read-back that differs from the write | ABORTED |
+| an end the search finds at PULSE CENTER | FAIL, `current rises beside the center`, no end point written |
 | an end the search finds inside 1000us or 2000us with the surface there short of TARGET - TOLERANCE, or a pulse past LOW END or HIGH END after the search | FAIL, `STOP AT 1225us BEFORE TARGET` |
 | another ANGLE SOURCE, or the IMU's other AXIS or SIGN: the zero is dropped | ABORTED |
 | STOP, DISARM, leaving SERVO, the meter or the supply changed | ABORTED |
@@ -3769,6 +3793,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 318 | `SERVO_RUN_C_LIMITS` | TEST: a limit of its report exceeded |
 | 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
+| 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

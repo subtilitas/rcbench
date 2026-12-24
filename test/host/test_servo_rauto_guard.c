@@ -818,22 +818,99 @@ TEST_CASE(a_rail_that_settles_after_the_arm_ends_nothing)
     CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
 }
 
-/* A stop 10us from PULSE CENTER, the servo at 0.9A against it, under the
- * stall threshold: found at 1520us, and the run names the end. */
-TEST_CASE(a_stop_beside_the_center_ends_stop_before_target)
+/* A stop within 25us of PULSE CENTER, the servo at 0.9A against it, under
+ * the stall threshold: the end is the center, and the run fails before a
+ * value is written, on either side, NEUTRAL a rounding to either side.  The
+ * check beside the center leaves no row and counts no position. */
+TEST_CASE(an_end_at_the_center_fails_before_a_write)
+{
+    static const uint16_t k_n[] = { 14998u, 15000u, 15002u };
+    static const uint16_t k_off[] = { 2u, 5u, 10u, 15u, 20u, 25u };
+    for (uint8_t side = 0; side < 2u; ++side) {
+        for (unsigned n = 0; n < 3u; ++n) {
+            for (unsigned o = 0; o < 6u; ++o) {
+                rig_init(0u);
+                g.pulses[0] = k_n[n];
+                g.stop_us[side] = side == 1u ? (uint16_t)(1500u + k_off[o])
+                                             : (uint16_t)(1500u - k_off[o]);
+                g.bound_ma = 900;
+                CHECK(start());
+                run_for(RAUTO_MS);
+                CHECK_EQ(g.run.verdict, SERVO_RAUTO_FAIL);
+                CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_CENTER);
+                const uint16_t b = (uint16_t)(k_off[o] / 10u * 10u + 10u);
+                CHECK_EQ(g.run.ends[side].bind_us,
+                         side == 1u ? 1500u + b : 1500u - b);
+                CHECK_EQ(g.run.ends[side].end_us, 1500u);
+                CHECK_EQ(g.write_ops - g.pulse_ops, 0u);
+                CHECK(ended_safe());
+                CHECK(in_report("Result:         FAIL - current rises beside "
+                                "the center"));
+                CHECK(in_report("check by hand that the linkage moves "
+                                "freely"));
+                /* A row a position, outward, and as many counted, the
+                 * center apart. */
+                unsigned rows = 0u;
+                for (unsigned k = 0; k < g.run.srow_n; ++k) {
+                    if (g.run.srow[k].side == side) {
+                        CHECK_EQ(g.run.srow[k].us,
+                                 side == 1u ? 1500u + 10u * rows
+                                            : 1500u - 10u * rows);
+                        ++rows;
+                    }
+                }
+                CHECK_EQ(rows, b / 10u + 1u);
+                if (side == 0u) {
+                    CHECK_EQ(g.run.s_steps, b / 10u);
+                }
+            }
+        }
+    }
+}
+
+/* PULSE CENTER 10us inside 1000us: a check of the long side goes to 1000us
+ * and no further. */
+TEST_CASE(a_check_keeps_to_the_range_of_the_run)
 {
     rig_init(0u);
-    g.stop_us[1] = 1510u;
+    g.cfg.family = SERVO_RAUTO_FAM_HITEC_C;
+    g.cfg.center_us = 1010u;
+    g.cmd = 1010u;
+    g.zero_us = 1010u;
+    g.stop_us[1] = 1025u;
     g.bound_ma = 900;
     CHECK(start());
+    while (servo_rauto_running(&g.run) && !(g.run.lf.check != 0
+                                            && g.run.side == 1u)) {
+        tick();
+    }
+    CHECK(servo_rauto_running(&g.run));
     run_for(RAUTO_MS);
-    CHECK_EQ(g.run.verdict, SERVO_RAUTO_FAIL);
-    CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_STOP);
-    CHECK_EQ(g.run.ends[1].bind_us, 1520u);
-    CHECK_EQ(g.run.stop_us, 1500u);
-    CHECK_EQ(g.write_ops - g.pulse_ops, 0u);
-    CHECK(ended_safe());
-    CHECK(in_report("Result:         FAIL - STOP AT 1500us BEFORE TARGET"));
+    CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_CENTER);
+    CHECK_EQ(g.run.ends[1].bind_us, 1030u);
+    CHECK(g.cmd_lo >= 1000u);
+}
+
+/* The rail back 1.1V off after a write session: the reference is the run's
+ * first window's, and no ARM takes a new one. */
+TEST_CASE(a_rail_that_comes_back_moved_ends_the_run)
+{
+    static const uint16_t k_mv[] = { 6000u, 6100u, 4000u, 3900u };
+    for (unsigned k = 0; k < 4u; ++k) {
+        rig_init(0u);
+        CHECK(start());
+        to_searched();
+        CHECK(run_to(SERVO_RAUTO_PH_WRITE, RAUTO_MS));
+        g.rail_mv = k_mv[k];
+        run_for(RAUTO_MS);
+        CHECK_EQ(g.run.rail.mv, 5000u);
+        if (k % 2u == 0u) {
+            CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
+        } else {
+            CHECK_EQ(g.run.verdict, SERVO_RAUTO_ABORTED);
+            CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_SUPPLY);
+        }
+    }
 }
 
 TEST_CASE(the_words_name_every_reason_and_phase)
@@ -852,7 +929,7 @@ TEST_CASE(the_words_name_every_reason_and_phase)
         SERVO_STR_RA_WHY_NO_EFFECT_LO, SERVO_STR_RA_WHY_CAP,
         SERVO_STR_RA_WHY_VERIFY_LO, SERVO_STR_RA_WHY_STOP,
         SERVO_STR_RA_WHY_NEUTRAL, SERVO_STR_RA_WHY_RESERVE,
-        SERVO_STR_L_WHY_NO_VOLTAGE,
+        SERVO_STR_L_WHY_NO_VOLTAGE, SERVO_STR_L_WHY_CENTER,
     };
     r.test_why = SERVO_TEST_AB_STOP;
     for (int k = 0; k < (int)SERVO_RAUTO_WHY_COUNT; ++k) {
@@ -962,7 +1039,9 @@ int main(void)
     RUN(a_rail_that_moves_ends_the_run_in_every_driving_phase);
     RUN(a_rail_that_goes_off_in_the_search_gives_no_free_end);
     RUN(a_rail_that_settles_after_the_arm_ends_nothing);
-    RUN(a_stop_beside_the_center_ends_stop_before_target);
+    RUN(an_end_at_the_center_fails_before_a_write);
+    RUN(a_check_keeps_to_the_range_of_the_run);
+    RUN(a_rail_that_comes_back_moved_ends_the_run);
     RUN(the_words_name_every_reason_and_phase);
     return test_summary("servo_rauto_guard");
 }

@@ -177,6 +177,10 @@ static bool end_lines(const servo_limrun_t *r, cur_t *c,
         }
         return true;
     }
+    if (e->done && e->bound && e->limit_us == r->ctr_us
+        && text_line(c, SERVO_STR_L_R_CENTER)) {
+        return true;
+    }
     if (r->cfg.enc_on && e->done && here(c)) {
         if (e->enc) {
             snprintf(c->buf, c->n, LS(L_R_ANGLE), src_name(&r->cfg),
@@ -668,6 +672,7 @@ servo_str_t servo_limrun_why_str(const servo_limrun_t *r)
     case SERVO_LIMRUN_WHY_NOT_AT_REST:    return SERVO_STR_L_WHY_NOT_AT_REST;
     case SERVO_LIMRUN_WHY_NOT_SEEN:       return SERVO_STR_L_WHY_NOT_SEEN;
     case SERVO_LIMRUN_WHY_LOADED:         return SERVO_STR_L_WHY_LOADED;
+    case SERVO_LIMRUN_WHY_CENTER:         return SERVO_STR_L_WHY_CENTER;
     default:                              return SERVO_STR_AB_NONE;
     }
 }

@@ -64,6 +64,8 @@ void servo_limit_defaults(servo_limit_cfg_t *cfg, uint16_t center_us,
     cfg->stall_above_a = 1.0f;   /* between free current and the hard limit */
     cfg->stall_ms      = 400;
     cfg->backoff_us    = 25;     /* two and a half steps clear of the bind */
+    cfg->mirror_us     = 20;     /* the third position, mirrored */
+    cfg->near_margin_a = SERVO_LIMIT_NEAR_MARGIN_A;
 }
 
 void servo_limit_init(servo_limit_t *lf, const servo_limit_cfg_t *cfg)
@@ -82,6 +84,7 @@ void servo_limit_init(servo_limit_t *lf, const servo_limit_cfg_t *cfg)
         lf->cfg.center_us = SERVO_LIMIT_MAX_US;
     }
     lf->state        = SERVO_LIMIT_RUNNING;
+    lf->settle_steps = 1u;
     lf->cmd_us       = lf->cfg.center_us;
     lf->last_free_us = lf->cfg.center_us;
     lf->limit_us     = lf->cfg.center_us;
@@ -157,7 +160,7 @@ static bool advance(servo_limit_t *lf)
  * @param cfg    The search's settings.
  * @param avg_a  The position's average current, A.
  * @param free_a The free current it is held to, A.
- * @return true when the position is bound.
+ * @return true when it does.
  */
 static bool over_knee(const servo_limit_cfg_t *cfg, float avg_a, float free_a)
 {
@@ -166,77 +169,228 @@ static bool over_knee(const servo_limit_cfg_t *cfg, float avg_a, float free_a)
 }
 
 /**
- * @brief A position of the baseline: bound over the lowest reading before
- *        it, else free and part of the baseline.
+ * @brief Command a pulse and wait there for as many settle times as it is
+ *        steps away.
  *
- * The baseline is a mean, so a stop within its positions raises it, and
- * with it the threshold of every later one.  Each position is therefore
- * held to the lowest reading so far before it goes in.  The lowest, not the
- * center's: a preloaded surface draws most at the center.
+ * @param lf Search state to update.
+ * @param us The pulse, us.
+ */
+static void visit(servo_limit_t *lf, uint16_t us)
+{
+    const int32_t step = lf->cfg.step_us > 0 ? (int32_t)lf->cfg.step_us
+                                             : -(int32_t)lf->cfg.step_us;
+    int32_t way = (int32_t)us - (int32_t)lf->cmd_us;
+    if (way < 0) {
+        way = -way;
+    }
+    lf->settle_steps = way > step ? (uint16_t)((way + step - 1) / step) : 1u;
+    lf->cmd_us = us;
+}
+
+/**
+ * @brief The mirrored position of the one under suspicion: as far on the
+ *        other side of the center, at most cfg.mirror_us.
+ *
+ * @param lf Search state.
+ * @return the pulse, us; the center with mirror_us 0.
+ */
+static uint16_t mirrored(const servo_limit_t *lf)
+{
+    const int32_t c = (int32_t)lf->cfg.center_us;
+    const int32_t most = (int32_t)lf->cfg.mirror_us;
+    int32_t off = (int32_t)lf->suspect_us - c;
+    if (off > most) {
+        off = most;
+    }
+    if (off < -most) {
+        off = -most;
+    }
+    return clamp_travel(&lf->cfg, c - off);
+}
+
+/**
+ * @brief The end found: the last free position backed off by backoff_us, and
+ *        the servo to the center.
+ *
+ * The first rise judged ends the search.  Pushing further to confirm it
+ * would hold the servo against a stop already found.  Both steps: the bound
+ * position is already too far, and the last free one is only one step short
+ * of binding.
  *
  * @param lf    Search state to update.
- * @param avg_a Current averaged over the measure phase at this position, A.
- * @return true when the position is bound; baseline_a is then the reading
- *         it was held to.
+ * @param avg_a The current at the bound position, A.
  */
-static bool baseline_bound(servo_limit_t *lf, float avg_a)
+static void found(servo_limit_t *lf, float avg_a)
 {
-    if (lf->baseline_steps > 0u && over_knee(&lf->cfg, avg_a, lf->low_a)) {
-        lf->baseline_a = lf->low_a;
-        return true;
+    lf->knee_a = avg_a;
+    int32_t endpoint = (int32_t)lf->last_free_us;
+    endpoint -= (lf->cfg.step_us > 0) ? (int32_t)lf->cfg.backoff_us
+                                      : -(int32_t)lf->cfg.backoff_us;
+    /* A bind up to 30us out backs the endpoint past center: it stays on
+     * the side searched. */
+    const int32_t center = (int32_t)lf->cfg.center_us;
+    if ((lf->cfg.step_us > 0) ? (endpoint < center) : (endpoint > center)) {
+        endpoint = center;
     }
-    if (lf->baseline_steps == 0u || avg_a < lf->low_a) {
-        lf->low_a = avg_a;
+    lf->limit_us = clamp_travel(&lf->cfg, endpoint);
+    finish(lf, SERVO_LIMIT_FOUND, SERVO_LIMIT_FAULT_NONE);
+}
+
+/**
+ * @brief The position is free: into the baseline while that fills, and one
+ *        step on.
+ *
+ * @param lf    Search state to update.
+ * @param avg_a Its current, A.
+ */
+static void take_free(servo_limit_t *lf, float avg_a)
+{
+    if (lf->baseline_steps < SERVO_LIMIT_BASELINE_STEPS) {
+        if (lf->baseline_steps == 0u) {
+            lf->center_a = avg_a;
+        }
+        if (lf->baseline_steps == 0u || avg_a < lf->low_a) {
+            lf->low_a = avg_a;
+        }
+        lf->baseline_sum += (double)avg_a;
+        ++lf->baseline_steps;
+        lf->baseline_a =
+            (float)(lf->baseline_sum / (double)lf->baseline_steps);
     }
-    lf->baseline_sum += (double)avg_a;
-    ++lf->baseline_steps;
-    lf->baseline_a = (float)(lf->baseline_sum / (double)lf->baseline_steps);
-    return false;
+    lf->last_free_us = lf->cmd_us;
+    lf->settle_steps = 1u;
+    (void)advance(lf);
+}
+
+/**
+ * @brief A check is over, the servo back at the position under suspicion:
+ *        a stop, or the servo's own holding current.
+ *
+ * @param lf    Search state to update.
+ * @param sided Every reading there lay above the knee over every reading on
+ *              the other side.
+ * @param avg_a The last reading there, A.
+ */
+static void check_done(servo_limit_t *lf, bool sided, float avg_a)
+{
+    lf->check = SERVO_LIMIT_CHECK_NONE;
+    lf->judged = true;
+    const float here  = lf->here_sum / (float)lf->here_n;
+    const float there = lf->there_sum / (float)lf->there_n;
+    if (sided && here > there + lf->cfg.near_margin_a) {
+        lf->baseline_a = lf->there_max;
+        found(lf, avg_a);
+        return;
+    }
+    /* What it holds with once it moved: the other side's reading where that
+     * is high, else its own highest.  It counts from the first position past
+     * the center on, as if it had held since then: the mean of the three is
+     * then the one of a servo that holds from its first move on. */
+    const bool moved = over_knee(&lf->cfg, lf->there_max, lf->low_a);
+    const float hold = moved || sided ? lf->there_max : lf->here_max;
+    if (over_knee(&lf->cfg, hold, lf->low_a)) {
+        lf->low_a = hold;
+        lf->baseline_sum = (double)lf->center_a
+                           + (double)hold * (double)(lf->baseline_steps - 1u);
+    }
+    take_free(lf, sided || avg_a > hold ? avg_a : hold);
+}
+
+/**
+ * @brief One reading of a check: the mirrored position, the last free one on
+ *        the way back, the position under suspicion again;
+ *        SERVO_LIMIT_CHECK_ROUNDS times, fewer once a reading says that the
+ *        rise has no side.
+ *
+ * @param lf    Search state to update.
+ * @param avg_a The current at the pulse commanded, A.
+ */
+static void check_step(servo_limit_t *lf, float avg_a)
+{
+    switch (lf->check) {
+    case SERVO_LIMIT_CHECK_MIRROR:
+        lf->there_sum += avg_a;
+        ++lf->there_n;
+        if (avg_a > lf->there_max) {
+            lf->there_max = avg_a;
+        }
+        /* The way back leads over the last free position: one step reaches
+         * the suspected one, as on the way out, so the servo stands against
+         * a stop no longer than there. */
+        if (lf->cmd_us != lf->last_free_us) {
+            lf->check = SERVO_LIMIT_CHECK_BACK;
+            visit(lf, lf->last_free_us);
+            break;
+        }
+        lf->check = SERVO_LIMIT_CHECK_AGAIN;
+        visit(lf, lf->suspect_us);
+        break;
+    case SERVO_LIMIT_CHECK_BACK:
+        lf->check = SERVO_LIMIT_CHECK_AGAIN;
+        visit(lf, lf->suspect_us);
+        break;
+    default:
+        lf->here_sum += avg_a;
+        ++lf->here_n;
+        if (avg_a > lf->here_max) {
+            lf->here_max = avg_a;
+        }
+        if (avg_a < lf->here_min) {
+            lf->here_min = avg_a;
+        }
+        {
+            /* Every reading here over every one there: the lowest and the
+             * highest so far say it. */
+            const bool sided = over_knee(&lf->cfg, lf->here_min,
+                                         lf->there_max);
+            if (!sided || lf->there_n >= SERVO_LIMIT_CHECK_ROUNDS) {
+                check_done(lf, sided, avg_a);
+                break;
+            }
+        }
+        lf->check = SERVO_LIMIT_CHECK_MIRROR;
+        visit(lf, mirrored(lf));
+        break;
+    }
 }
 
 /**
  * @brief One position's averaged current has arrived; decide what it means.
+ *
+ * The second and the third position, 10us and 20us out at the defaults, have
+ * no baseline yet to be held to.  One above the knee over the lowest reading
+ * before it is a suspicion: a stop, or a servo that rests with little current
+ * at the center and holds with more once it moved.  The check tells them
+ * apart by the other side (servo_limit.h).
  *
  * @param lf    Search state to update.
  * @param avg_a Current averaged over the measure phase at this position, A.
  */
 static void judge(servo_limit_t *lf, float avg_a)
 {
-    /* The baseline covers SERVO_LIMIT_BASELINE_STEPS positions rather than
-     * that many readings of one.  A preloaded surface draws most at center,
-     * and a baseline of center readings alone sits high enough to hide a
-     * real knee. */
-    const bool bound = lf->baseline_steps < SERVO_LIMIT_BASELINE_STEPS
-                           ? baseline_bound(lf, avg_a)
-                           : over_knee(&lf->cfg, avg_a, lf->baseline_a);
-    if (bound) {
-        /*
-         * The first rise ends the search.  Confirming it by pushing further
-         * would cost another settle-and-measure cycle (200ms at the
-         * defaults) of a servo pushing against a stop already found.
-         *
-         * The endpoint is the last free position, backed off by backoff_us.
-         * Both steps: the bound position is already too far, and the last
-         * free one is only one step short of binding.
-         */
-        lf->knee_a = avg_a;
-        int32_t endpoint = (int32_t)lf->last_free_us;
-        endpoint -= (lf->cfg.step_us > 0) ? (int32_t)lf->cfg.backoff_us
-                                          : -(int32_t)lf->cfg.backoff_us;
-        /* A bind up to 30us out backs the endpoint past center: it stays
-         * on the side searched. */
-        const int32_t center = (int32_t)lf->cfg.center_us;
-        if ((lf->cfg.step_us > 0) ? (endpoint < center)
-                                  : (endpoint > center)) {
-            endpoint = center;
-        }
-        lf->limit_us = clamp_travel(&lf->cfg, endpoint);
-        finish(lf, SERVO_LIMIT_FOUND, SERVO_LIMIT_FAULT_NONE);
+    if (lf->check != SERVO_LIMIT_CHECK_NONE) {
+        check_step(lf, avg_a);
         return;
     }
-
-    lf->last_free_us = lf->cmd_us;
-    (void)advance(lf);
+    if (lf->baseline_steps > 0u
+        && lf->baseline_steps < SERVO_LIMIT_BASELINE_STEPS
+        && over_knee(&lf->cfg, avg_a, lf->low_a)) {
+        lf->suspect_us = lf->cmd_us;
+        lf->here_sum = lf->here_min = lf->here_max = avg_a;
+        lf->here_n = 1u;
+        lf->there_sum = lf->there_max = 0.0f;
+        lf->there_n = 0u;
+        lf->check = SERVO_LIMIT_CHECK_MIRROR;
+        visit(lf, mirrored(lf));
+        return;
+    }
+    lf->judged = true;
+    if (lf->baseline_steps >= SERVO_LIMIT_BASELINE_STEPS
+        && over_knee(&lf->cfg, avg_a, lf->baseline_a)) {
+        found(lf, avg_a);
+        return;
+    }
+    take_free(lf, avg_a);
 }
 
 uint16_t servo_limit_step(servo_limit_t *lf, float current_a, uint32_t now_ms)
@@ -244,6 +398,7 @@ uint16_t servo_limit_step(servo_limit_t *lf, float current_a, uint32_t now_ms)
     if (lf == NULL) {
         return 0;
     }
+    lf->judged = false;
     if (lf->state != SERVO_LIMIT_RUNNING) {
         return lf->cfg.center_us;
     }
@@ -288,7 +443,8 @@ uint16_t servo_limit_step(servo_limit_t *lf, float current_a, uint32_t now_ms)
     }
 
     if (!lf->measuring) {
-        if (mstime_elapsed(now_ms, lf->phase_start_ms, lf->cfg.settle_ms)) {
+        if (mstime_elapsed(now_ms, lf->phase_start_ms,
+                           (uint32_t)lf->cfg.settle_ms * lf->settle_steps)) {
             lf->measuring      = true;
             lf->phase_start_ms = now_ms;
             lf->sum_a          = 0.0;

@@ -383,10 +383,131 @@ TEST_CASE(a_servo_that_never_binds_is_not_programmed)
     CHECK(strstr(g.report, "RESTORE") == NULL);
 }
 
+/**
+ * @brief A programming servo of 0.12A free with a hard stop on one side,
+ *        0.9A against it, its NEUTRAL set.
+ * @param side    SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ * @param off     How far the stop lies from 1500us, us.
+ * @param neutral NEUTRAL, 0.1us.
+ * @return false when the register does not hold that NEUTRAL.
+ */
+static bool rig_near_stop(uint8_t side, uint16_t off, int32_t neutral)
+{
+    rig_init(0u, false);
+    uint16_t raw = 0u, p[3];
+    if (!kst_field_raw_from_display(KST_F_NEUTRAL, neutral, &raw)) {
+        return false;
+    }
+    reg_set(KST_F_NEUTRAL, raw);
+    pulses_of(p);
+    g.servo.cfg.bind_us = 2u;
+    g.servo.cfg.stall_a = 0.9f;
+    if (side == SERVO_LIMRUN_HI) {
+        g.servo.cfg.stop_hi_us = (uint16_t)(CENTER + off);
+        g.servo.cfg.stop_lo_us = 850u;
+    } else {
+        g.servo.cfg.stop_lo_us = (uint16_t)(CENTER - off);
+        g.servo.cfg.stop_hi_us = 2150u;
+    }
+    return p[0] == (uint16_t)neutral;
+}
+
+/* An end at the center, bound at 10, 20 or 30us: with programming the run
+ * fails before any write, on either side and with NEUTRAL a rounding to
+ * either side of the center; without, it is reported with what was
+ * measured.  A stop at 30us binds at 40us and is the nearest one
+ * programmed. */
+TEST_CASE(an_end_at_the_center_is_never_programmed)
+{
+    static const int32_t k_n[] = { 14998, 15000, 15002 };
+    static const uint16_t k_off[] = { 2u, 5u, 10u, 15u, 20u, 25u, 32u };
+    for (uint8_t side = 0; side < 2u; ++side) {
+        for (unsigned n = 0; n < 3u; ++n) {
+            for (unsigned o = 0; o < 7u; ++o) {
+                for (int prog = 0; prog < 2; ++prog) {
+                    CHECK(rig_near_stop(side, k_off[o], k_n[n]));
+                    g.cfg.program = prog != 0;
+                    CHECK(start());
+                    run_for(RUN_MS);
+                    const servo_limrun_side_t *e = &g.run.first[side];
+                    const uint16_t bind =
+                        (uint16_t)(k_off[o] / 10u * 10u + 10u);
+                    CHECK(e->bound);
+                    CHECK_EQ(e->bind_us, side == SERVO_LIMRUN_HI
+                                             ? CENTER + bind : CENTER - bind);
+                    if (bind > 30u) {
+                        CHECK(g.run.why != SERVO_LIMRUN_WHY_CENTER);
+                        CHECK_EQ(g.write_ops > 0u, prog != 0);
+                        CHECK_EQ(e->limit_us, side == SERVO_LIMRUN_HI
+                                                  ? CENTER + 5u : CENTER - 5u);
+                        continue;
+                    }
+                    CHECK_EQ(e->limit_us, CENTER);
+                    CHECK_EQ(g.write_ops, 0u);
+                    CHECK_EQ(reg_get(KST_F_LEFT_ANGLE), 150u);
+                    CHECK_EQ(reg_get(KST_F_RIGHT_ANGLE), 150u);
+                    CHECK(!servo_limrun_restore(&g.run));
+                    CHECK(strstr(g.report, "check by hand that the linkage "
+                                           "moves freely") != NULL);
+                    if (prog == 0) {
+                        CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FOUND);
+                        continue;
+                    }
+                    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
+                    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_CENTER);
+                    CHECK_EQ(servo_limrun_why_str(&g.run),
+                             SERVO_STR_L_WHY_CENTER);
+                    idle_for(200u);     /* the bench switches */
+                    CHECK(!g.live);
+                }
+            }
+        }
+    }
+}
+
+/* The check beside the center goes no further to the other side than the
+ * run may: PULSE MIN 5us under PULSE CENTER. */
+TEST_CASE(a_check_keeps_to_the_range_of_the_run)
+{
+    for (int side = 0; side < 2; ++side) {
+        CHECK(rig_near_stop((uint8_t)side, 5u, 15000));
+        rig_pin();
+        g.cfg.program = false;
+        g.cfg.min_us = side == SERVO_LIMRUN_HI ? CENTER - 5u : 1000u;
+        g.cfg.max_us = side == SERVO_LIMRUN_HI ? 2000u : CENTER + 5u;
+        CHECK(start());
+        run_for(RUN_MS);
+        CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FOUND);
+        CHECK(g.run.first[side].bound);
+        CHECK(g.cmd_lo >= g.cfg.min_us);
+        CHECK(g.cmd_hi <= g.cfg.max_us);
+    }
+}
+
+/* The linkage jams beside the center after a write: the overset's search
+ * ends there, no final value is worked out from it, RESTORE is offered. */
+TEST_CASE(an_overset_search_that_ends_at_the_center_fails)
+{
+    rig_init(0u, false);
+    CHECK(start());
+    while (servo_limrun_running(&g.run)
+           && !(g.run.phase == SERVO_LIMRUN_PH_PROBE
+                && g.run.side == SERVO_LIMRUN_HI)) {
+        tick();
+    }
+    g.servo.cfg.stop_hi_us = CENTER + 10u;
+    const unsigned ops = g.write_ops;
+    run_for(RUN_MS);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FAIL);
+    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_CENTER);
+    CHECK_EQ(g.write_ops, ops);
+    CHECK(servo_limrun_restore(&g.run));
+}
+
 /* A free end not past NEUTRAL: the share is 0 or less, FAIL before any
- * write.  The search starts at NEUTRAL rounded to the microsecond and
- * takes three free positions for its baseline, so a real search does not
- * end there; the test moves NEUTRAL past the high end found (white box). */
+ * write.  The search starts at NEUTRAL rounded to the microsecond, and an
+ * end beside it fails as that one (below), so a real search does not end
+ * there; the test moves NEUTRAL past the high end found (white box). */
 TEST_CASE(a_free_end_not_past_neutral_fails_before_a_write)
 {
     rig_init(0u, false);
@@ -927,6 +1048,9 @@ int main(void)
     RUN(a_servo_bound_at_the_smallest_value_fails_clearly);
     RUN(registers_at_the_smallest_value_already);
     RUN(a_servo_that_never_binds_is_not_programmed);
+    RUN(an_end_at_the_center_is_never_programmed);
+    RUN(a_check_keeps_to_the_range_of_the_run);
+    RUN(an_overset_search_that_ends_at_the_center_fails);
     RUN(a_free_end_not_past_neutral_fails_before_a_write);
     RUN(a_reversed_shunt_finds_the_bound_ends);
     RUN(search_only_reports_the_endpoints);
