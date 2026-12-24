@@ -24,6 +24,14 @@ static bool touch_whole(const cmd_touch_t *t)
                              t->consumed);
 }
 
+void cmd_asked_step(cmd_asked_t *a, uint32_t now, bool held)
+{
+    if (!held) {
+        a->asked = a->next;
+    }
+    a->next = now;
+}
+
 cmd_on_verdict_t cmd_on_judge(const cmd_on_t *c)
 {
     if (c == NULL) {

@@ -660,8 +660,37 @@ TEST_CASE(a_command_is_judged_as_the_reference_judges_it)
     }
 }
 
+/* A frame reads the count, takes the touch events, steps the screens.  The
+ * stamp a frame hands out is older than each: an error between a hold's end
+ * in one frame and its action in the next refuses the start. */
+TEST_CASE(a_start_is_stamped_with_the_count_of_the_frame_before)
+{
+    cmd_asked_t a = { 0u, 0u };
+
+    cmd_asked_step(&a, 7u, false);
+    CHECK_EQ(a.asked, 0u);
+    cmd_asked_step(&a, 7u, false);
+    CHECK_EQ(a.asked, 7u);
+    /* A touch, then an error, then the frame that takes the touch. */
+    cmd_asked_step(&a, 8u, false);
+    CHECK_EQ(a.asked, 7u);
+    /* A hold ends in that frame; its action comes a frame later. */
+    cmd_asked_step(&a, 9u, false);
+    CHECK_EQ(a.asked, 8u);
+    cmd_asked_step(&a, 9u, false);
+    CHECK_EQ(a.asked, 9u);
+    /* A run off that hold: it stands still to the run's end, and the first
+     * frame after it knows the errors of the run. */
+    cmd_asked_step(&a, 0xFFFFFFFFu, true);
+    cmd_asked_step(&a, 0u, true);
+    CHECK_EQ(a.asked, 9u);
+    cmd_asked_step(&a, 0u, false);
+    CHECK_EQ(a.asked, 0u);
+}
+
 int main(void)
 {
+    RUN(a_start_is_stamped_with_the_count_of_the_frame_before);
     RUN(each_reason_alone_refuses_an_on);
     RUN(of_two_reasons_an_on_names_the_first);
     RUN(a_count_that_moved_either_way_makes_an_on_stale);

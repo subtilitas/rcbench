@@ -241,13 +241,29 @@ def test_a_session_on_the_node_hears_of_a_late_off():
 def test_a_programmers_start_goes_back_to_its_tap():
     """A programmer's start carries the errors from before its tap.
 
-    The feed brings the count, held still under a run; the control task
-    answers a start with an older count ERROR and drops one on its way when
-    an error comes.
+    The feed brings the count of the frame before, held still under a run;
+    the control task answers a start with an older count ERROR and drops one
+    on its way when an error comes.
     """
-    ask = _function("prog_ask_errors", "panel_render.c")
-    assert re.search(r"if \(!run_span_on\(\)\) \{\s*"
-                     r"errors = atomic_load\(&s_errors_found\);", ask)
+    step = _function("prog_asked_frame", "panel_render.c")
+    assert re.search(r"cmd_asked_step\(&s_prog_asked, "
+                     r"atomic_load\(&s_errors_found\),\s*run_span_on\(\)\);",
+                     step)
+    # Once a frame: before the services, and they before the touch events,
+    # the flush and the screens' tick, where a hold ends.
+    frame = _function("panel_frame_loop", "panel_frame.c")
+    assert frame.count("prog_asked_frame();") == 1
+    order = [frame.index(x) for x in (
+        "prog_asked_frame();", "kst_ui_service();", "hitec_ui_service();",
+        "esc_wire_ui_service();", "yge_ui_service();",
+        "flush_screen_commands(stops_now);")]
+    assert order == sorted(order)
+    # KST's page is written last in a pass: asked again before each exchange.
+    kst = _function("kst_link_service", "panel_services.c")
+    assert kst.index("for (") < kst.index("kst_errors_follow();") \
+        < kst.index("kst_link_next(")
+    assert "kst_errors_follow();" in _function("kst_commands",
+                                               "panel_services.c")
     for m, ui, name, src, take in (
             ("kst", "kst_ui_service", "kst_commands", "panel_services.c", ""),
             ("hitec", "hitec_ui_service", "hitec_commands", "panel_hitec.c",
@@ -256,9 +272,10 @@ def test_a_programmers_start_goes_back_to_its_tap():
              "esc_command"),
             ("yge", "yge_ui_service", "yge_pass", "panel_yge.c",
              "yge_command")):
-        assert "feed.errors = prog_ask_errors();" \
+        assert "feed.errors = s_prog_asked.asked;" \
             in _function(ui, "panel_render.c"), m
-        assert f"{m}_link_error(&s_{m}_link);" in _function(name, src), m
+        follow = _function("kst_errors_follow" if m == "kst" else name, src)
+        assert f"{m}_link_error(&s_{m}_link);" in follow, m
         judge = _function(take or name, src)
         assert re.search(rf"{m}_prog_cmd_late\(&?c(md)?,\s*"
                          r"atomic_load\(&s_errors_found\)\)", judge), m

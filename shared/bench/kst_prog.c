@@ -1371,8 +1371,7 @@ static void outcome(kst_prog_t *p, const kst_link_outcome_t *o)
         (void)kst_prog_say(p, KST_PROG_MSG_OUT + (unsigned)o->kind, o->nack);
         break;
     default:
-        if (o->kind == KST_LINK_OUT_DROPPED && p->f.errors != p->errors
-            && (op == LINK_KST_OP_ENTER || op == LINK_KST_OP_REBOOT)) {
+        if (o->error) {
             /* An error dropped the CONNECT on its way (kst_link_error()). */
             (void)kst_prog_say(p, KST_PROG_MSG_START + KST_LINK_START_ERROR,
                                0);

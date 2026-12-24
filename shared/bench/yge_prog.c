@@ -254,10 +254,8 @@ static void take_outcome(yge_prog_t *p, const yge_link_outcome_t *o)
         (void)yge_prog_say(p, YGE_PROG_MSG_RESTARTED, 0u);
         break;
     case YGE_LINK_OUT_DROPPED:
-        (void)yge_prog_say(p, p->flow == YGE_PROG_FLOW_CONNECT
-                                    && p->f.errors != p->errors
-                                ? YGE_PROG_MSG_ERROR
-                                : YGE_PROG_MSG_DROPPED, 0u);
+        (void)yge_prog_say(p, o->error ? YGE_PROG_MSG_ERROR
+                                       : YGE_PROG_MSG_DROPPED, 0u);
         break;
     default:
         break;

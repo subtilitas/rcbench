@@ -166,6 +166,8 @@ typedef struct {
      *        every other outcome.
      */
     hitec_ses_result_t ses;
+    bool     error;             /**< HITEC_LINK_OUT_DROPPED: by
+                                     hitec_link_error() */
     bool     have_cap;          /**< a step's capture is below */
     uint16_t cap;               /**< LINK_HT_CAP as read */
     uint8_t  answer_id;         /**< LINK_HT_DEC's high byte: the D series
@@ -255,6 +257,7 @@ typedef struct {
 
     /* The request. */
     uint8_t  active;         /**< a request is on its way */
+    bool     errored;        /**< hitec_link_error() took it back */
     uint8_t  op;             /**< link_hitec_op_t */
     uint8_t  port;           /**< the port it names */
     uint32_t id;             /**< the caller's number of it */
