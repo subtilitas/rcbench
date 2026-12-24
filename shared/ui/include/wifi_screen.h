@@ -88,6 +88,7 @@ typedef enum {
     WIFI_WHY_INSTALL,
     WIFI_WHY_FAILED,
     WIFI_WHY_JOIN,
+    WIFI_WHY_UPDATE,
     /** The panel's own, with no wa_off_t twin: Wi-Fi could not be set up
      *  at start, and nothing on the screen can start it. */
     WIFI_WHY_UNAVAILABLE,

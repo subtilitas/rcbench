@@ -951,10 +951,10 @@ void drain_commands(bool link_up, bench_state_t *bench)
             arming_refuse_ask(&s_arm, ask);
             continue;
         }
-        if (arms && panel_devupd_busy()) {
-            /* A wireless device's update holds the Dial's link and runs
-             * only on a SAFE bench. */
-            control_alert(TR(ALERT_ARM_DEVUPD));
+        if (arms && panel_upd_refuses(FW_C6_ASK_ARM)) {
+            /* The C6 radio's update ends in a restart of the panel, the
+             * IOmcu's in one of the IOmcu; a wireless device's holds the
+             * Dial's link and runs only on a SAFE bench. */
             arming_refuse_ask(&s_arm, ask);
             continue;
         }
@@ -962,12 +962,6 @@ void drain_commands(bool link_up, bench_state_t *bench)
             /* A pairing's keys go to the panel's flash when the node
              * answers, and the write stalls STOP (flash_gate.h). */
             control_alert(TR(ALERT_ARM_PAIRING));
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms && fw_c6_refuses(panel_c6_busy(), FW_C6_ASK_ARM)) {
-            /* The C6 radio's update ends in a restart of the panel. */
-            control_alert(TR(ALERT_ARM_C6));
             arming_refuse_ask(&s_arm, ask);
             continue;
         }

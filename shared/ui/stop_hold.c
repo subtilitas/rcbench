@@ -76,6 +76,8 @@ bool stop_hold_release(const touch_event_t *up)
     return ui_hold_end(&sh.hold, up, ui_band_stop_rect());
 }
 
+void stop_hold_keep(void) { ui_hold_keep(&sh.hold); }
+
 void stop_hold_cancel(void)
 {
     (void)ui_hold_left(&sh.hold);
@@ -86,8 +88,8 @@ bool stop_hold_tick(float dt_s, bool latched, bool contact)
 {
     ui_hold_flash_step(&sh.hold, dt_s);
     if (!contact) {
-        /* The press the hold counts is no longer the router's: a screen
-         * change or a band press dropped it.  One that fired waits for
+        /* The press the hold counts is no longer the router's: a change to
+         * a screen without the band or a band press dropped it.  One that fired waits for
          * nothing more and keeps its flash. */
         (void)ui_hold_leave(&sh.hold);
     }

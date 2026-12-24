@@ -109,8 +109,9 @@ static void offer_follow(void)
         && (ui_router_current() == SCREEN_OVERVIEW
             || (ui_router_current() == SCREEN_SET_LOAD
                 && sbk_screen_offer()))) {
-        k.offer = SBK_OFFER_SHOWN;
-        sbk_screen_open(true);
+        if (sbk_screen_open(true)) {
+            k.offer = SBK_OFFER_SHOWN;
+        }
     }
 }
 

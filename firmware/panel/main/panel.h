@@ -363,6 +363,18 @@ control_alert(const char *text)
 }
 
 /**
+ * @brief Post the word that something asked for has worked: the band shows
+ *        it in green (ui_alert_slot_post_done()).  Control task only.
+ * @param text the word
+ */
+static inline void control_done(const char *text)
+{
+    snap_lock();
+    ui_alert_slot_post_done(&s_snap.alert, text);
+    snap_unlock();
+}
+
+/**
  * @brief control_alert(), and the number the slot gave it: the alert a
  *        caller takes back once its cause is over
  *        (ui_alert_slot_withdraw_over()).  Inlined for the same reason; the
@@ -2080,7 +2092,7 @@ bool prog_start_refused_upd(void);
  *        panel's restart), the IOmcu's, or a wireless device's
  *        (fw_upd_refuses()).  A refusal posts the band's alert that names
  *        the update (upd_refusal_line()).  Control task.
- * @param ask FW_C6_ASK_SUPPLY_ON, FW_C6_ASK_PROG5V_ON or FW_C6_ASK_SESSION
+ * @param ask any fw_c6_ask_t; FW_C6_ASK_OFF is never refused
  * @return true when @p ask is refused
  */
 bool panel_upd_refuses(fw_c6_ask_t ask);

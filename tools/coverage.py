@@ -122,6 +122,7 @@ TRACKED = [
     "shared/ui/ui_text.c",
     "shared/ui/ui_router.c",
     "shared/ui/ui_router_alert.c",
+    "shared/ui/ui_router_self.c",
     "shared/ui/ui_router_screens.c",
     "shared/ui/ui_alert_slot.c",
     "shared/ui/ui_value_ask.c",

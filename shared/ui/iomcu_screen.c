@@ -78,6 +78,8 @@ typedef struct {
     int          hit;         /**< the part the press began on, or -1 */
     uint8_t      press_id;    /**< the press's contact                */
     bool         have_press;  /**< a press is on a part               */
+    bool         held;        /**< the contact of a done hold is down */
+    uint8_t      held_id;     /**< its id                             */
     ui_hold_t    hold;        /**< the hold of the image switch       */
     ui_tabs_t    mode;        /**< MODE                               */
     uint8_t      pin;         /**< the GPIO PIN shows                 */
@@ -283,6 +285,8 @@ static bool is_hold(int hit)
     return hit == (int)IOMCU_PART_INSTALL || hit == (int)IOMCU_PART_NORMAL;
 }
 
+bool iomcu_screen_held(void) { return v.held; }
+
 /** @brief Takes a touch event. */
 static void event(const touch_event_t *evt)
 {
@@ -290,6 +294,9 @@ static void event(const touch_event_t *evt)
         return;
     }
     const int x = evt->point.x, y = evt->point.y;
+    if (evt->type != TOUCH_EVENT_MOVE && evt->point.id == v.held_id) {
+        v.held = false;             /* lifted, or come down anew */
+    }
     if (shown(IOMCU_PART_EDGE) && iomcu_screen_ready(IOMCU_PART_EDGE)
         && ui_tabs_event(&v.mode, evt)) {
         iomcu_screen_invalidate();
@@ -372,6 +379,9 @@ static void tick(float dt_s)
     if (ui_hold_tick(&v.hold, dt_s)) {
         ask(v.hit == (int)IOMCU_PART_INSTALL ? IOMCU_CMD_INSTALL
                                              : IOMCU_CMD_NORMAL);
+        /* The press itself goes as the switch greys the button. */
+        v.held = true;
+        v.held_id = v.press_id;
         ui_hold_reached(&v.hold);
         iomcu_screen_invalidate();
     }
@@ -385,6 +395,7 @@ static void cancel(void)
     }
     ui_tabs_cancel(&v.mode);
     drop_press();
+    v.held = false;
     iomcu_screen_invalidate();
 }
 
@@ -421,6 +432,7 @@ static void enter(void)
 static void leave(void)
 {
     drop_press();
+    v.held = false;
     ui_hold_reset(&v.hold);
     ui_tabs_cancel(&v.mode);
     if (ui_router_leaving_to() == SCREEN_SETUP) {

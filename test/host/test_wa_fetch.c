@@ -962,6 +962,7 @@ TEST_CASE(the_session_going_off_ends_the_job_with_its_reason)
         { WA_OFF_RUN, WA_GOT_ABORTED, WA_WHY_RUN },
         { WA_OFF_STOP, WA_GOT_ABORTED, WA_WHY_STOP },
         { WA_OFF_INSTALL, WA_GOT_ABORTED, WA_WHY_INSTALL },
+        { WA_OFF_UPDATE, WA_GOT_ABORTED, WA_WHY_COPROC },
         { WA_OFF_IDLE, WA_GOT_TIMEOUT, WA_WHY_NONE },
         { WA_OFF_ASKED, WA_GOT_ABORTED, WA_WHY_CANCEL },
     };

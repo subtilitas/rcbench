@@ -189,6 +189,7 @@ static void session_off(wa_fetch_t *f, const wa_t *w)
     case WA_OFF_RUN:     end(f, WA_GOT_ABORTED, WA_WHY_RUN);     break;
     case WA_OFF_STOP:    end(f, WA_GOT_ABORTED, WA_WHY_STOP);    break;
     case WA_OFF_INSTALL: end(f, WA_GOT_ABORTED, WA_WHY_INSTALL); break;
+    case WA_OFF_UPDATE:  end(f, WA_GOT_ABORTED, WA_WHY_COPROC);  break;
     case WA_OFF_IDLE:    end(f, WA_GOT_TIMEOUT, WA_WHY_NONE);    break;
     case WA_OFF_NONE:
     case WA_OFF_GUESSES:
