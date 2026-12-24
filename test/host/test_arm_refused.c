@@ -170,7 +170,7 @@ static uint32_t motor_hold(void)
     finger(FEED_LONE, MO_ARM_PX, MO_ARM_PY);
     frames(HOLD_FRAMES);
     lift(FEED_LONE);
-    motor_cmd_t c = { MOTOR_CMD_NONE, 0.0f, 0u };
+    motor_cmd_t c = { .kind = MOTOR_CMD_NONE };
     uint32_t ask = 0u;
     while (motor_screen_poll_cmd(&c)) {
         if (c.kind == MOTOR_CMD_ARM) {
@@ -574,7 +574,7 @@ TEST_CASE(a_refusal_under_a_finger_on_arm_ends_the_hold)
     fresh(SCREEN_MOTOR);
     finger(FEED_LONE, MO_ARM_PX, MO_ARM_PY);
     frames(HOLD_FRAMES);
-    motor_cmd_t c = { MOTOR_CMD_NONE, 0.0f, 0u };
+    motor_cmd_t c = { .kind = MOTOR_CMD_NONE };
     CHECK(motor_screen_poll_cmd(&c));
     CHECK_EQ(c.kind, MOTOR_CMD_ARM);
     frame_after(c.ask);
@@ -613,7 +613,7 @@ TEST_CASE(a_refusal_after_a_disarm_changes_nothing)
     motor_screen_set_armed(true);
     frames(1);
     feed_tap(FEED_LONE, MO_ARM_PX, MO_ARM_PY);        /* DISARM */
-    motor_cmd_t c = { MOTOR_CMD_NONE, 0.0f, 0u };
+    motor_cmd_t c = { .kind = MOTOR_CMD_NONE };
     CHECK(motor_screen_poll_cmd(&c));
     CHECK_EQ(c.kind, MOTOR_CMD_DISARM);
     frame_after(0u);

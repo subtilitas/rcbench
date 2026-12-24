@@ -497,6 +497,8 @@ static void sp_push(motor_cmd_kind_t kind, float value)
     t->q[t->qn].kind = kind;
     t->q[t->qn].value = value;
     t->q[t->qn].ask = kind == MOTOR_CMD_ARM ? t->arm_ask : 0u;
+    t->q[t->qn].target = t->arm_target;
+    t->q[t->qn].node_mask = t->arm_node_mask;
     t->qn++;
 }
 
@@ -558,6 +560,8 @@ static void sp_start(void)
         esc_stick_tap(&t->run, &st);
         s.tap_fed = st.newest;
     }
+    t->arm_target = motor_node_target();
+    t->arm_node_mask = motor_node_mask();
     t->runs++;
     t->shown = true;
     esc_stick_light_reset(&t->light, &t->run);

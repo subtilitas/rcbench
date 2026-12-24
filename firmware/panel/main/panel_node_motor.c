@@ -390,10 +390,33 @@ bool panel_node_motor_pw_want(void)
            || atomic_load(&s_nm_target) == (unsigned)NMOT_BOTH;
 }
 
-bool panel_node_motor_arm(uint32_t ask)
+/**
+ * @brief An ARM refused: its line in the band, its stamp to the screen.
+ * @param t   The line.
+ * @param ask The stamp.
+ */
+static void arm_refuse(ui_text_id_t t, uint32_t ask)
 {
+    control_alert(ui_tr(t));
+    arming_refuse_ask(&s_arm, ask);
+}
+
+bool panel_node_motor_arm(const motor_cmd_t *mc)
+{
+    const uint32_t ask = mc->ask;
     const nmot_target_t target = (nmot_target_t)atomic_load(&s_nm_target);
-    if (target != NMOT_NODE && target != NMOT_BOTH) {
+    const nmot_route_t route =
+        nmot_route((nmot_target_t)mc->target, mc->node_mask, target,
+                   (uint16_t)atomic_load(&s_nm_mask));
+    if (route == NMOT_ROUTE_MOVED) {
+        ESP_LOGW(TAG, "ARM refused: target %u outputs 0x%03X as pressed, "
+                      "%u 0x%03X now",
+                 (unsigned)mc->target, (unsigned)mc->node_mask,
+                 (unsigned)target, (unsigned)atomic_load(&s_nm_mask));
+        arm_refuse(TX_NMOT_MOVED, ask);
+        return true;
+    }
+    if (route != NMOT_ROUTE_NODE) {
         return false;
     }
     nmot_in_t in = {
@@ -415,8 +438,7 @@ bool panel_node_motor_arm(uint32_t ask)
     const nmot_why_t why = nmot_ready(&in);
     if (why != NMOT_OK) {
         ESP_LOGW(TAG, "ARM refused: reason %d", (int)why);
-        control_alert(ui_tr(nmot_why_text(why)));
-        arming_refuse_ask(&s_arm, ask);
+        arm_refuse(nmot_why_text(why), ask);
         return true;
     }
     pair_need_t need;

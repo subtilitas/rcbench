@@ -26,6 +26,7 @@
 
 #include "shot_facts_rig.h"
 #include "esc_stick_panel_rig.h"
+#include "node_motor.h"
 #include "run_span.h"
 #include "ui_widgets.h"
 
@@ -620,6 +621,30 @@ TEST_CASE(a_profile_at_the_supplys_cap_opens_from_the_list)
     CHECK(esc_stick_panel_page() == NULL);
 }
 
+/* The run's ARM names the place of the motors as the run started: the node's
+ * snapshot going stale before it goes out does not send it to the bench. */
+TEST_CASE(a_run_s_arm_carries_the_target_it_started_on)
+{
+    fresh();
+    descend_to_hobbywing();
+    pick_cutoff();
+    tap(WRITE_X, BTN_CY);
+    motor_screen_set_node(0x0010u, (uint8_t)NMOT_BOTH);
+    hold_for(2.25f);
+    CHECK(esc_stick_panel_run_on());
+    motor_screen_set_node(0u, (uint8_t)NMOT_LOCAL);
+    static rig_t r;
+    rig_start(&r);
+    for (int i = 0; i < 2000 && r.arms == 0; ++i) {
+        rig_step(&r);
+    }
+    CHECK_EQ(r.arms, 1);
+    CHECK_EQ(r.target, (int)NMOT_BOTH);
+    CHECK_EQ(r.node_mask, 0x0010u);
+    CHECK(motor_screen_dial_hold());
+    motor_screen_set_node(0u, (uint8_t)NMOT_NONE);
+}
+
 /* The M5Stack Dial's HOLD while a run waits for the bench to arm: the run
  * ends as ABORT ends it, and no ARM reaches the bench after the HOLD. */
 TEST_CASE(a_dial_hold_in_arming_ends_the_run_and_nothing_arms)
@@ -660,6 +685,7 @@ int main(void)
     RUN(a_bench_that_loses_its_throttle_closes_the_warning);
     RUN(a_run_needs_a_change_and_the_warning_held_two_seconds);
     RUN(a_hold_that_is_interrupted_starts_nothing);
+    RUN(a_run_s_arm_carries_the_target_it_started_on);
     RUN(a_dial_hold_in_arming_ends_the_run_and_nothing_arms);
     RUN(a_whole_run_on_the_modelled_bench_stores_and_lets_go);
     RUN(leaving_abort_and_stop_end_a_run_and_let_go);

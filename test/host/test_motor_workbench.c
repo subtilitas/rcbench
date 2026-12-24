@@ -24,6 +24,7 @@
 #include "kst_panel.h"
 #include "link_pages.h"
 #include "motor_screen.h"
+#include "node_motor.h"
 #include "port_view.h"
 #include "settings.h"
 #include "settings_screen.h"
@@ -112,7 +113,7 @@ static void observer(setting_id_t id)
 
 static motor_cmd_t took(void)
 {
-    motor_cmd_t c = { MOTOR_CMD_NONE, 0.0f, 0u };
+    motor_cmd_t c = { .kind = MOTOR_CMD_NONE };
     (void)motor_screen_poll_cmd(&c);
     return c;
 }
@@ -261,6 +262,41 @@ static bool arm(void)
     motor_screen_set_armed(true);
     drain();
     return true;
+}
+
+/*
+ * The ARM names the place of the motors the TARGET row showed at the press,
+ * not the one at the end of the hold: the node's snapshot goes stale under
+ * the finger here, and the panel refuses that ARM (nmot_route()).
+ */
+TEST_CASE(arm_carries_the_target_shown_at_the_press)
+{
+    fresh();
+    motor_screen_set_node(0x0004u, (uint8_t)NMOT_NODE);
+    CHECK_EQ(motor_node_target(), (int)NMOT_NODE);
+    finger(FEED_LONE, ARM_X, ARM_Y);
+    ui_router_tick(0.026f);
+    motor_screen_set_node(0u, (uint8_t)NMOT_LOCAL);
+    for (int i = 0; i < (int)(2.3f / 0.026f); ++i) {
+        ui_router_tick(0.026f);
+    }
+    motor_cmd_t c = took();
+    lift(FEED_LONE);
+    CHECK_EQ(c.kind, MOTOR_CMD_ARM);
+    CHECK_EQ(c.target, (int)NMOT_NODE);
+    CHECK_EQ(c.node_mask, 0x0004u);
+    /* The next press names the place as it is then. */
+    motor_screen_arm_refused(c.ask);
+    finger(FEED_LONE, ARM_X, ARM_Y);
+    for (int i = 0; i < (int)(2.3f / 0.026f); ++i) {
+        ui_router_tick(0.026f);
+    }
+    c = took();
+    lift(FEED_LONE);
+    CHECK_EQ(c.kind, MOTOR_CMD_ARM);
+    CHECK_EQ(c.target, (int)NMOT_LOCAL);
+    CHECK_EQ(c.node_mask, 0u);
+    motor_screen_set_node(0u, (uint8_t)NMOT_NONE);
 }
 
 /* ------------------------------------------------------------ the strip */
@@ -1106,6 +1142,7 @@ int main(void)
     RUN(the_save_button_follows_the_store);
     RUN(the_target_names_the_dshot_ports_the_throttle_drives);
     RUN(the_target_row_opens_the_entry_of_a_lone_dshot_port);
+    RUN(arm_carries_the_target_shown_at_the_press);
     free(fb);
     return test_summary("motor_workbench");
 }

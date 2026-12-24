@@ -117,6 +117,16 @@ nmot_target_t nmot_target(bool local, uint16_t node)
     return local ? NMOT_BOTH : NMOT_NODE;
 }
 
+nmot_route_t nmot_route(nmot_target_t shown, uint16_t shown_mask,
+                        nmot_target_t now, uint16_t now_mask)
+{
+    if (shown != now || shown_mask != now_mask) {
+        return NMOT_ROUTE_MOVED;
+    }
+    return (now == NMOT_NODE || now == NMOT_BOTH) ? NMOT_ROUTE_NODE
+                                                  : NMOT_ROUTE_BENCH;
+}
+
 nmot_why_t nmot_ready(const nmot_in_t *in)
 {
     if (in == NULL || in->target == NMOT_LOCAL || in->target == NMOT_NONE) {

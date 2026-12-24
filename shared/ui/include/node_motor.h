@@ -26,6 +26,10 @@
  *   is 0 at 150ms after the last one and the node SAFE at 300ms.
  * - The motors of one run are on one board: throttle outputs on the bench's
  *   IOmcu and on the node at once refuse ARM (NMOT_TWO_BOARDS).
+ * - An ARM carries the place of the motors the screen showed when it was
+ *   pressed: the target and the node's outputs.  Taken with another place in
+ *   force, the node's snapshot gone stale among it, it is refused
+ *   (nmot_route()) and never goes to the other board.
  * - A run on the node ARMs node first, then the bench (bench_pair.h): the
  *   node with LINK_ARM_THROTTLE, board 4 only, no rail and no port; the
  *   bench's IOmcu with the throttle role, as every MOTOR & ESC run.  ARM is
@@ -131,6 +135,14 @@ typedef enum {
     NMOT_UNBONDED,       /**< the link to the node is not bonded */
 } nmot_why_t;
 
+/** @brief Where an ARM goes. */
+typedef enum {
+    NMOT_ROUTE_BENCH = 0, /**< to the bench's IOmcu */
+    NMOT_ROUTE_NODE,      /**< to the node's rules (nmot_ready()) */
+    NMOT_ROUTE_MOVED,     /**< nowhere: the motors are not where the screen
+                               showed them */
+} nmot_route_t;
+
 /** @brief What ARM judges for a run on the node. */
 typedef struct {
     nmot_target_t target;   /**< nmot_target() */
@@ -208,6 +220,18 @@ uint16_t nmot_node_mask(const rio_snap_t *sn, bool *known);
  * @return The target.
  */
 nmot_target_t nmot_target(bool local, uint16_t node);
+
+/**
+ * @brief Where an ARM goes: to the board the screen showed as it was
+ *        pressed, or nowhere when the motors are elsewhere now.
+ * @param shown      The target the screen showed.
+ * @param shown_mask The node's outputs it showed.
+ * @param now        The target in force.
+ * @param now_mask   The node's outputs in force.
+ * @return NMOT_ROUTE_MOVED unless both are as shown; else the board.
+ */
+nmot_route_t nmot_route(nmot_target_t shown, uint16_t shown_mask,
+                        nmot_target_t now, uint16_t now_mask);
 
 /**
  * @brief Whether a run may ARM: a run on the bench alone always may (its

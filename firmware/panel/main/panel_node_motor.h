@@ -25,6 +25,7 @@
 #include <stdint.h>
 
 #include "bench_state.h"
+#include "motor_screen.h"
 #include "srv_node.h"
 #include "srv_thr.h"
 
@@ -51,14 +52,15 @@ void panel_node_motor_blec(srv_thr_t *t, bool bonded, uint32_t now);
 bool panel_node_motor_pw_want(void);
 
 /**
- * @brief Control task: a MOTOR & ESC ARM.  A run on the bench's IOmcu alone
- *        is left to the caller; a run with motors on the node is judged
+ * @brief Control task: a MOTOR & ESC ARM.  One whose motors are not where
+ *        the screen showed them as it was pressed is refused (nmot_route()).
+ *        A run on the bench's IOmcu alone is left to the caller; a run with motors on the node is judged
  *        (nmot_ready()) and handed to the bench's one state, or refused
  *        under @p ask with the band's line.
- * @param ask The screen's stamp.
+ * @param mc The ARM: its stamp, and the target shown.
  * @return true when the ARM was taken or refused here.
  */
-bool panel_node_motor_arm(uint32_t ask);
+bool panel_node_motor_arm(const motor_cmd_t *mc);
 
 /**
  * @brief Control task, once a pass after panel_pair_service(): what the

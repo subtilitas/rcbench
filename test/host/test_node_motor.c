@@ -202,6 +202,32 @@ static nmot_in_t ready_in(void)
     return in;
 }
 
+/*
+ * An ARM goes to the board the screen showed as it was pressed, or nowhere:
+ * over every pair of targets, with the node's outputs as shown and changed.
+ */
+TEST_CASE(an_arm_goes_where_the_screen_showed_the_motors_or_nowhere)
+{
+    static const nmot_target_t k_all[] = { NMOT_NONE, NMOT_LOCAL, NMOT_NODE, NMOT_BOTH };
+    for (unsigned i = 0u; i < 4u; ++i) {
+        for (unsigned j = 0u; j < 4u; ++j) {
+            const nmot_target_t a = k_all[i];
+            const nmot_target_t b = k_all[j];
+            const bool node = a == NMOT_NODE || a == NMOT_BOTH;
+            const nmot_route_t want = a != b ? NMOT_ROUTE_MOVED
+                                      : node ? NMOT_ROUTE_NODE : NMOT_ROUTE_BENCH;
+            CHECK_EQ(nmot_route(a, 4u, b, 4u), want);
+            CHECK_EQ(nmot_route(a, 4u, b, 8u), NMOT_ROUTE_MOVED);
+        }
+    }
+    /* The node's snapshot stale since the press: its motor is not the
+     * bench's, with a throttle bound on the bench and without. */
+    CHECK_EQ(nmot_route(nmot_target(true, 4u), 4u, nmot_target(true, 0u), 0u),
+             NMOT_ROUTE_MOVED);
+    CHECK_EQ(nmot_route(nmot_target(false, 4u), 4u, nmot_target(false, 0u), 0u),
+             NMOT_ROUTE_MOVED);
+}
+
 TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
 {
     nmot_in_t in = ready_in();
@@ -814,6 +840,7 @@ int main(void)
     RUN(the_node_mask_is_the_node_s_own_reading_of_the_pages);
     RUN(the_mask_is_not_known_without_every_page_or_a_node_board);
     RUN(the_motors_of_one_run_are_on_one_board);
+    RUN(an_arm_goes_where_the_screen_showed_the_motors_or_nowhere);
     RUN(arm_is_refused_in_order_and_taken_at_the_limits);
     RUN(the_bond_s_end_in_an_armed_run_is_one_error);
     RUN(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench);
