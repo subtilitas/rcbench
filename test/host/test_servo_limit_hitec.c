@@ -14,6 +14,10 @@
 #include "servo_ready_int.h"
 #include "ui_text.h"
 
+/* Of servo_screen_int.h, whose layout macros are the rig's too. */
+void servo_orig_keep_begin(void);
+bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv);
+
 /* Row @p i of the open list. */
 static ui_setlist_row_t list_row(int i)
 {
@@ -499,7 +503,7 @@ TEST_CASE(the_hitec_page_restores_a_failed_run)
                 snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
                 page_press(hitec_panel_choice_rect(entry(t)), 0u);
                 page_press(hitec_panel_choice_rect(
-                               entry("3351/13003 HITEC001")), 0u);
+                               entry("3351/13003 HITEC001  FITS")), 0u);
                 CHECK_EQ(hitec_panel_editor(), 3);
                 if (k == 0) {
                     page_press(hitec_panel_cancel_rect(), 0u);
@@ -508,7 +512,12 @@ TEST_CASE(the_hitec_page_restores_a_failed_run)
             }
         }
         bool says = false, asks = false;
-        snprintf(t, sizeof(t), TR(SOR_FROM), "HITEC001");
+        if (known != 0) {
+            snprintf(t, sizeof(t), TR(SOR_FROM_LABEL), "HITEC001",
+                     "HIT_D-00001");
+        } else {
+            snprintf(t, sizeof(t), TR(SOR_FROM), "HITEC001");
+        }
         for (int i = 0; hitec_panel_page_line(i) != NULL; ++i) {
             says = says || strcmp(hitec_panel_page_line(i), t) == 0;
             asks = asks
@@ -551,7 +560,7 @@ TEST_CASE(the_hitec_page_dismisses_a_record)
     snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
     restore_open();
     page_press(hitec_panel_choice_rect(entry(t)), 0u);
-    page_press(hitec_panel_choice_rect(entry("3351/13003 HITEC001")), 0u);
+    page_press(hitec_panel_choice_rect(entry("3351/13003 HITEC001  FITS")), 0u);
     CHECK_EQ(hitec_panel_editor(), 0);
     CHECK_EQ(hitec_prog_changes(model()), 0u);
     CHECK_EQ(servo_orig_keep_count(false), 1u);
@@ -572,6 +581,104 @@ TEST_CASE(the_hitec_page_dismisses_a_record)
     (void)hitec_prog_leave(hitec_panel_model());
     hl_ms(8000u);
     hitec_panel_close();
+}
+
+/* RESTORE opened and cancelled, by its button or by the home tag, or opened
+ * with nothing to write: the edits a person has not written yet stand as
+ * before.  Only the hold drops them. */
+TEST_CASE(a_restore_cancelled_keeps_the_edits)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    char t[64];
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
+    stopped_at_a_save();
+    hitec_panel_open();
+    CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u, 1000u),
+             HITEC_PROG_MSG_NONE);
+    hl_ms(8000u);
+    hitec_panel_run_end();
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_SOFT_START, 60),
+             HITEC_PROG_EDIT_OK);
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_LEFT_END, 5000),
+             HITEC_PROG_EDIT_CHECK);
+    CHECK_EQ(hitec_prog_confirm(hitec_panel_model()), HITEC_PROG_EDIT_OK);
+    CHECK_EQ(hitec_prog_changes(model()), 2u);
+    const hitec_image_t was = *hitec_prog_draft(model());
+    snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
+    for (int k = 0; k < 3; ++k) {
+        restore_open();
+        if (k == 2) {
+            page_press(hitec_panel_choice_rect(entry(t)), 0u);
+            page_press(hitec_panel_choice_rect(0), 0u);
+        } else {
+            page_press(hitec_panel_choice_rect(entry(TR(KP_FROM_RUN))), 0u);
+        }
+        CHECK_EQ(hitec_panel_editor(), 3);
+        CHECK(memcmp(&was, hitec_prog_draft(model()), sizeof(was)) != 0);
+        if (k == 1) {
+            hitec_panel_back();
+        } else {
+            page_press(hitec_panel_cancel_rect(), 0u);
+        }
+        CHECK_EQ(hitec_panel_editor(), 0);
+        CHECK(memcmp(&was, hitec_prog_draft(model()), sizeof(was)) == 0);
+    }
+    /* A value confirmed stays confirmed: nothing is asked again. */
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_LEFT_END, 5200),
+             HITEC_PROG_EDIT_OK);
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_LEFT_END, 5000),
+             HITEC_PROG_EDIT_OK);
+    restore_open();
+    page_press(hitec_panel_choice_rect(entry(TR(KP_FROM_RUN))), 0u);
+    page_press(hitec_panel_apply_rect(), 2300u);
+    hl_ms(12000u);
+    CHECK_EQ(hitec_prog_changes(model()), 0u);
+    CHECK_EQ(g_drv.dreg[0xB2], 3351u);
+    CHECK_EQ(servo_orig_keep_count(false), 0u);
+    (void)hitec_prog_leave(hitec_panel_model());
+    hl_ms(8000u);
+    hitec_panel_close();
+    (void)servo_active_clear(false);
+}
+
+/* NEUTRAL changed since the failed run: the ends count from another point,
+ * so a run takes no value of the record and names none. */
+TEST_CASE(another_neutral_takes_nothing_from_the_record)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    CHECK(servo_active_set("HIT_D-00001", SERVO_ACTIVE_SCAN, false));
+    stopped_at_a_save();
+    for (int k = 0; k < 2; ++k) {
+        servo_limrun_servo_t sv;
+        memset(&sv, 0, sizeof(sv));
+        if (k == 1) {               /* the ends' travels stay */
+            g_drv.dreg[0xC2] += 10u;
+            g_drv.dreg[0xB2] += 10u;
+            g_drv.dreg[0xB0] += 10u;
+        }
+        hitec_panel_open();
+        CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u,
+                                         1000u), HITEC_PROG_MSG_NONE);
+        hl_ms(8000u);
+        servo_orig_keep_begin();
+        CHECK(servo_orig_keep_first(SERVO_LIMRUN_FAM_HITEC_D, &sv));
+        CHECK_STR_EQ(sv.record, k == 0 ? "HITEC001" : "");
+        CHECK_EQ(sv.base[0], k == 0 ? 4841u : 0u);
+        CHECK_EQ(sv.wide[0] != 0u, k == 0);
+        hitec_panel_run_end();
+        (void)hitec_prog_leave(hitec_panel_model());
+        hl_ms(8000u);
+        hitec_panel_close();
+    }
+    (void)servo_active_clear(false);
 }
 
 /* SET_SERVO_PROG_V at 6.0V and at 4.8V, with and without a PD mini: the
@@ -619,6 +726,8 @@ int main(void)
     RUN(a_second_failed_hitec_run_names_the_first_file);
     RUN(the_hitec_page_restores_a_failed_run);
     RUN(the_hitec_page_dismisses_a_record);
+    RUN(a_restore_cancelled_keeps_the_edits);
+    RUN(another_neutral_takes_nothing_from_the_record);
     RUN(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds);
     return test_summary("servo_limit_hitec");
 }

@@ -673,32 +673,35 @@ values, `BEFORE: 150/150 900-2100us`.
 
 **With a label.** Give the servo a [label](#labelled-servos-filing) and scan or pick it before the run.
 RESTORE on the KST or HITEC page then offers the values this servo had before its first failed
-run. A PASS with the label, or RESTORE, closes the record.
+run, while the servo still holds what the last failed run left in it. A PASS with the label, or
+RESTORE, closes that record. Values set by hand since, or the label on another servo: RESTORE offers
+no record by itself, the next failed run opens a record of its own, and a person picks from the list.
 
-**Without a label.** The panel cannot tell two servos of one model apart, so it offers a list
-and a person picks: RESTORE, `Values before a failed run (4).`. Compare the values and the file with
+**Without a label, or with values that do not fit.** The panel cannot tell two servos of one model
+apart, so it offers a list and a person picks: RESTORE, `Values before a failed run (4).`. Compare the values and the file with
 the report of the run. The page of an entry gives the old and the new values and
-writes nothing before the 2s hold.
+writes nothing before the 2s hold. It names the run, and the label of the servo that run was on.
 
 ![RESTORE's list without a label](img/servo-limrun-records.png)
 ![One of them, before the hold](img/servo-limrun-record.png)
 
 | In the list | Meaning |
 | --- | --- |
-| order | the newest first; a record that alone fits the servo's values, as its run sent them or last saw them, stands on top |
+| order | the records of the servo's serial number or label, then a record that alone fits, then the others, then those of another label; in each group the newest first |
+| `FITS` | the servo holds the values that this run sent or last saw in it |
 | `NO FILE` | the run saved no backup file: no card |
 | `AFTER KST001` | the run started from what the failed run KST001 had left. The entry of KST001 stands above it and has the values from before both |
-| a label's id | the record of a servo with this label. It is never first for another servo |
+| a label's id | the label of the servo that the run was on |
 | DISMISS, 2s hold | removes the entry. The file stays on the card |
 
-A classic Hitec servo tells a serial number, which counts as a label does. A record closes by
-its RESTORE, by a PASS of a run with the same serial number or label, by DISMISS, or as the
+A classic Hitec servo tells a serial number, which names the servo as a label does. A PASS closes
+every record of the same serial number; with a label it closes the records of the label that
+fitted the servo when the run began. A record also closes by its RESTORE, by DISMISS, or as the
 oldest when a ninth run fails. Values set by hand, a file loaded under FILES, and a PASS
 without a label close nothing. The panel keeps up to 8 records.
 
 A new run is not refused while records are open. LIMIT RUN's 25% count from the values before the
-first failed run: of the servo's own record, or without a label from the widest values
-among the records that fit the servo.
+first failed run: the widest among the records that fit the servo and those of its serial number.
 
 The record goes into the panel's memory before each write to the servo. That memory
 survives a restart, a reset by the watchdog included, not a power loss. The panel's flash gets a changed record after the run, when the

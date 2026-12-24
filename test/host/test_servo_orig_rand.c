@@ -5,13 +5,14 @@
  *
  * The rules it holds, without an exception:
  *
- * - With a serial number or a label the record is the servo's own, and has
- *   what the servo held before its first failed run since the last RESTORE,
- *   PASS or DISMISS.  Never another servo's.
- * - Without one the panel offers none by itself, and the list has the
- *   servo's own originals while its record is one of the last 8.
- * - A record goes by its RESTORE, a PASS of a servo known to be its own,
- *   DISMISS, or as the oldest of 8, and by nothing else.
+ * - A record has what the servo held before a failed run, unless it still
+ *   held what the last failed run left: that run joins the record.
+ * - The panel offers a record by itself where the number or the label is its
+ *   own and the servo holds what the record's run sent or last saw, the newest
+ *   such, and no other.  Labels sit on the wrong servo at times.
+ * - The list has every record, with the values its servo held.
+ * - A record goes by its RESTORE, a PASS of its number or of its label with
+ *   the values, DISMISS, or as the oldest of 8, and by nothing else.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -43,6 +44,9 @@ typedef struct {
     uint16_t value[F];        /**< what the servo held                       */
     char     unit[8];         /**< told as it was opened                     */
     char     id[24];          /**< its label then, or a later run's          */
+    uint16_t old[F];          /**< what it held before the last write        */
+    uint16_t sent[F];         /**< and what that one sent; both the same once
+                                   it was read back                          */
 } truth_t;
 
 static servo_orig_list_t l;
@@ -51,7 +55,7 @@ static truth_t  g_t[SERVO_ORIG_MAX + 1u];
 static unsigned g_open;
 static uint32_t g_rng;
 static struct {
-    unsigned long runs, own, list, first, above, pushed, cut;
+    unsigned long runs, own, wrong, list, first, above, pushed, cut;
 } g_n;
 static const int8_t k_none[2] = { -1, -1 };
 
@@ -97,25 +101,69 @@ static void forget(unsigned i)
     --g_open;
 }
 
-/** @brief The model's record that servo @p s is known by.
+/** @brief The number names the model's record @p i as that of servo @p s. */
+static bool number(unsigned i, unsigned s)
+{
+    return g_s[s].who.unit[0] != '\0'
+           && strcmp(g_s[s].who.unit, g_t[i].unit) == 0;
+}
+
+/** @brief A register holds the old value or the new one. */
+static bool one_of(unsigned now, unsigned old, unsigned sent)
+{
+    return now == old || now == sent;
+}
+
+/** @brief Servo @p s holds what the model's record @p i left or sent: end by
+ *         end, a Hitec one also beside the value sent, and KST's pulses by
+ *         their three registers. */
+static bool left_in(unsigned i, unsigned s)
+{
+    const uint16_t *n = g_s[s].now, *a = g_t[i].old, *b = g_t[i].sent;
+    const bool kst = g_s[s].who.family == (uint8_t)SERVO_LIMRUN_FAM_KST;
+    for (unsigned g = 0u; g < 2u; ++g) {
+        const bool near = !kst && a[g] != b[g]
+                          && (n[g] == b[g] + 1u || n[g] + 1u == b[g]);
+        if (!one_of(n[g], a[g], b[g]) && !near) {
+            return false;
+        }
+    }
+    const unsigned top = (n[2] >> 8u) * 256u + (n[3] >> 8u);
+    return one_of(n[2] & 0xFFu, a[2] & 0xFFu, b[2] & 0xFFu)
+           && one_of(n[3] & 0xFFu, a[3] & 0xFFu, b[3] & 0xFFu)
+           && one_of(top, (a[2] >> 8u) * 256u + (a[3] >> 8u),
+                     (b[2] >> 8u) * 256u + (b[3] >> 8u));
+}
+
+/** @brief The model's record @p i is servo @p s's by its number, or by its
+ *         label, and the servo holds what it left. */
+static bool known_by(unsigned i, unsigned s)
+{
+    const servo_orig_who_t *w = &g_s[s].who;
+    if (w->unit[0] != '\0' && !number(i, s)) {
+        return false;               /* the label of another number's servo */
+    }
+    return (number(i, s) || (w->id[0] != '\0' && strcmp(w->id, g_t[i].id) == 0))
+           && left_in(i, s);
+}
+
+/** @brief The model's newest record that servo @p s is known by.
  *  @return its place; g_open for none */
 static unsigned known(unsigned s)
 {
-    const servo_orig_who_t *w = &g_s[s].who;
-    unsigned i = 0u;
-    while (i < g_open
-           && !((w->unit[0] != '\0' && strcmp(w->unit, g_t[i].unit) == 0)
-                || (w->id[0] != '\0' && strcmp(w->id, g_t[i].id) == 0))) {
-        ++i;
+    for (unsigned i = g_open; i > 0u; --i) {
+        if (known_by(i - 1u, s)) {
+            return i - 1u;
+        }
     }
-    return i;
+    return g_open;
 }
 
 /** @brief The two rules, for a read of servo @p s. */
 static void judge(unsigned s)
 {
     const servo_orig_read_t r = read_of(s);
-    const servo_orig_t *o = servo_orig_of(&l, &r.who);
+    const servo_orig_t *o = servo_orig_of(&l, &r);
     const unsigned k = known(s);
     if (l.n != g_open) {
         T_FAIL("%u records, not %u", l.n, g_open);
@@ -127,7 +175,8 @@ static void judge(unsigned s)
     }
     if (o != NULL) {
         ++g_n.own;
-        if (g_t[k].servo != s || o->no != g_t[k].no
+        g_n.wrong += g_t[k].servo != s ? 1u : 0u;
+        if (o->no != g_t[k].no
             || memcmp(o->value, g_t[k].value, sizeof(o->value)) != 0) {
             T_FAIL("servo %u is offered %u/%u of servo %u", s, o->value[0],
                    o->value[1], g_t[k].servo);
@@ -195,6 +244,17 @@ static void restart(void)
     (void)servo_orig_get(&l, buf, n);   /* a list never changed has count 0 */
 }
 
+/** @brief The write under way is read back: @p now.  Where nothing changed,
+ *         whether it reached the servo stays open. */
+static void read_back(unsigned at, const uint16_t now[F])
+{
+    servo_orig_landed(&l, now);
+    if (memcmp(g_t[at].old, now, sizeof(g_t[at].old)) != 0) {
+        memcpy(g_t[at].old, now, sizeof(g_t[at].old));
+        memcpy(g_t[at].sent, now, sizeof(g_t[at].sent));
+    }
+}
+
 /** @brief A run on @p s, one to four writes: ends as PASS, as FAIL, cut, by a
  *         restart, or with nothing sent. */
 static void run(unsigned s)
@@ -204,11 +264,18 @@ static void run(unsigned s)
     truth_t new = { .servo = s };
     unsigned at = known(s);
     bool sent = false, pushed = false;
+    uint32_t closes[SERVO_ORIG_MAX];
+    unsigned closing = 0u;
     truth_t oldest = { .servo = 0u };
     ++g_n.runs;
     memcpy(new.value, m->now, sizeof(new.value));
     memcpy(new.unit, m->who.unit, sizeof(new.unit));
     memcpy(new.id, m->who.id, sizeof(new.id));
+    for (unsigned i = 0u; i < g_open; ++i) {
+        if (number(i, s) || known_by(i, s)) {
+            closes[closing++] = g_t[i].no;
+        }
+    }
     for (unsigned w = 0u; w < writes; ++w) {
         const servo_orig_read_t r = read_of(s);
         uint16_t to[F], v[F];
@@ -220,7 +287,7 @@ static void run(unsigned s)
         const bool none = !sent && rnd(8u) == 0u;
         servo_orig_write(&l, &r, to, 0u);
         if (none) {
-            servo_orig_end(&l, &m->who, false, false, k_none);
+            servo_orig_end(&l, false, false, k_none);
             return;
         }
         if (!sent && at >= g_open) {
@@ -238,14 +305,16 @@ static void run(unsigned s)
             memcpy(g_t[at].id, m->who.id, sizeof(g_t[at].id));
         }
         sent = true;
+        memcpy(g_t[at].old, m->now, sizeof(g_t[at].old));
+        memcpy(g_t[at].sent, to, sizeof(g_t[at].sent));
         const unsigned how = rnd(8u);
         if (how == 0u) {                    /* cut, seen or not */
             cut(s, to);
             ++g_n.cut;
             if (rnd(2u) != 0u) {
-                servo_orig_landed(&l, m->now);
+                read_back(at, m->now);
             }
-            servo_orig_end(&l, &m->who, false, true, k_none);
+            servo_orig_end(&l, false, true, k_none);
             return;
         }
         memcpy(m->now, to, sizeof(to));
@@ -253,7 +322,7 @@ static void run(unsigned s)
             restart();                      /* in the middle of the run */
             return;
         }
-        servo_orig_landed(&l, m->now);
+        read_back(at, m->now);
     }
     const bool pass = rnd(3u) == 0u;
     if (pass) {
@@ -264,8 +333,16 @@ static void run(unsigned s)
             ++g_open;
             --g_n.pushed;
         }
+        for (unsigned c = 0u; c < closing; ++c) {
+            for (unsigned i = 0u; i < g_open; ++i) {
+                if (g_t[i].no == closes[c]) {
+                    forget(i);
+                    break;
+                }
+            }
+        }
     }
-    servo_orig_end(&l, &m->who, pass, !pass, k_none);
+    servo_orig_end(&l, pass, !pass, k_none);
 }
 
 /** @brief A person picks a record from the list, or takes one off it. */
@@ -330,9 +407,11 @@ static void bench(void)
         } else if (what == 10u) {
             restart();
         } else if (labels == 1u) {
-            /* A label set later, or not set for a while. */
+            /* A label set later, not set for a while, or left on the wrong
+             * servo. */
+            const unsigned who = rnd(2u) != 0u ? s : rnd(SERVOS);
             (void)snprintf(g_s[s].who.id, sizeof(g_s[s].who.id), "%s",
-                           g_s[s].who.id[0] != '\0' ? "" : k_id[s]);
+                           rnd(3u) == 0u ? "" : k_id[who]);
         }
         for (unsigned k = 0u; k < SERVOS; ++k) {
             judge(k);
@@ -353,12 +432,14 @@ TEST_CASE(a_known_servo_gets_its_own_and_the_list_has_every_record)
         }
     }
     printf("      %lu runs, %lu cut, %lu records gone as the oldest of 8\n"
-           "      %lu offers to a servo that is known, each its own\n"
+           "      %lu offers by number or label, each fits; %lu with the label "
+           "of another servo that holds the same\n"
            "      %lu looks for a servo's record in the list, each there, %lu "
            "on top; %lu after another\n",
-           g_n.runs, g_n.cut, g_n.pushed, g_n.own, g_n.list, g_n.first,
+           g_n.runs, g_n.cut, g_n.pushed, g_n.own, g_n.wrong, g_n.list, g_n.first,
            g_n.above);
     CHECK(g_n.own > 100000u && g_n.list > 100000u);
+    CHECK(g_n.wrong > 200u);
     CHECK(g_n.pushed > 1000u && g_n.above > 1000u && g_n.cut > 1000u);
 }
 

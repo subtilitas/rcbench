@@ -18,6 +18,7 @@
 #include <stdio.h>
 
 #include "hitec_move.h"
+#include "hitec_prog_run.h"
 #include "hitec_reg.h"
 #include "hitec_rx_link.h"
 #include "link_pages.h"
@@ -45,8 +46,8 @@ void hpn_page_dropped(int kind)
         /* CHECK THIS FILE closed without its hold: the file is dropped. */
         hitec_prog_load_cancel(&hp.prog);
     } else if (kind == W_RECORD) {
-        /* RESTORE closed without its hold: its values are dropped. */
-        hitec_prog_discard(&hp.prog);
+        /* RESTORE closed without its hold: the edits before it are back. */
+        hitec_prog_draft_back(&hp.prog);
         servo_orig_keep_unpick();
     }
 }

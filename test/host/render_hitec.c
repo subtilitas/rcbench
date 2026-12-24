@@ -319,7 +319,7 @@ static void hrecords(void)
         servo_orig_write(&l, &r, want, k == 0u ? 1796990000u : 1797120000u);
         servo_orig_file(&l, k == 0u ? "" : "HITEC001");
         servo_orig_landed(&l, want);
-        servo_orig_end(&l, &r.who, false, true, k_side);
+        servo_orig_end(&l, false, true, k_side);
     }
     (void)servo_orig_put(&l, mem[0]);
     servo_orig_keep_start(mem, NULL, 0u);

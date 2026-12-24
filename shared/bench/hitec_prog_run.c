@@ -204,7 +204,11 @@ bool hitec_prog_draft_ends(hitec_prog_t *p, const uint16_t reg[2],
                            uint16_t *rules)
 {
     *rules = 0u;
+    p->kept = p->draft;
+    p->kept_soft = p->soft_has;
+    memcpy(p->kept_val, p->soft_val, sizeof(p->kept_val));
     hitec_prog_discard(p);
+    p->kept_on = p->have_servo;
     for (unsigned s = 0; s < 2u; ++s) {
         hitec_prog_edit_t e = hitec_prog_edit(
             p, end_id(hitec_prog_series(p), s), (int32_t)reg[s]);
@@ -214,11 +218,23 @@ bool hitec_prog_draft_ends(hitec_prog_t *p, const uint16_t reg[2],
             e = hitec_prog_confirm(p);
         }
         if (e != HITEC_PROG_EDIT_OK) {
-            hitec_prog_discard(p);      /* the edit said why */
+            hitec_prog_draft_back(p);   /* the edit said why */
             return false;
         }
     }
     return true;
+}
+
+void hitec_prog_draft_back(hitec_prog_t *p)
+{
+    const bool on = p->kept_on;
+
+    hitec_prog_discard(p);
+    if (on) {
+        p->draft = p->kept;
+        p->soft_has = p->kept_soft;
+        memcpy(p->soft_val, p->kept_val, sizeof(p->soft_val));
+    }
 }
 
 hitec_prog_msg_id_t hitec_prog_run_write(hitec_prog_t *p, uint16_t left,

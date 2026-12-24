@@ -8,8 +8,8 @@ history is in git.
 
 - LIMIT RUN and RUDDER AUTO: after failed runs in a row RESTORE gives the values from before the first.
   It wrote back what the first one had left. The panel keeps the records of the last 8 failed runs over
-  a restart. A servo with a label or a serial number gets its own; without either, RESTORE on
-  the KST and the HITEC page lists the records and a person picks one
+  a restart. A servo with a label or a serial number gets its own while it holds what that run left;
+  in any other case RESTORE on the KST and the HITEC page lists the records and a person picks one
   ([The values before a failed run](docs/Servo.md#the-values-before-a-failed-run)).
 - HITEC page: RESTORE brings the values from before a failed run back. The card named a file to load.
 - Safety: a start on a servo node port and CENTER's row also end at a lost link or a fault that is over

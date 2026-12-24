@@ -20371,12 +20371,18 @@ UI_TEXT(SOR_DROP, 14,
 UI_TEXT(SOR_NO_FILE, 12,
     "NO FILE",
     "KEINE DATEI")
+UI_TEXT(SOR_FITS, 6,
+    "FITS",
+    "PASST")
 UI_TEXT(SOR_AFTER, 34,
     "AFTER %s",
     "NACH %s")
 UI_TEXT(SOR_FROM, 116,
     "Values from before the failed run %s.",
     "Werte von vor dem Fehllauf %s.")
+UI_TEXT(SOR_FROM_LABEL, 116,
+    "Values from before the failed run %s, label %s.",
+    "Werte von vor dem Fehllauf %s, Etikett %s.")
 UI_TEXT(SOR_NOT_SURE, 116,
     "They are from another run. The panel cannot tell if it was this servo.",
     "Sie sind aus einem anderen Lauf. Ob es dieses Servo war, weiß das Panel nicht.")

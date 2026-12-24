@@ -59,6 +59,10 @@ void kpn_close_editors(void)
     if (k.f.page.open && k.f.page.what == W_SOFT) {
         kst_prog_soft_cancel(&k.prog);
     }
+    if (k.f.page.open
+        && (k.f.page.what == W_CHECK || k.f.page.what == W_RESTORE)) {
+        servo_orig_keep_unpick();       /* the page closed without its hold */
+    }
     sprog_close_editors(&k.f);         /* a page's flash under way runs on */
     k.name_wait = false;
     k.files_wait = false;
@@ -633,11 +637,13 @@ static void restore_ask(kst_prog_from_t from)
     kst_prog_restore_t plan;
 
     if (kst_prog_restore_plan(p, from, &plan) != KST_PROG_MSG_NONE) {
-        return;                         /* said why not */
+        servo_orig_keep_unpick();       /* said why not, and no page opens */
+        return;
     }
     /* The page's hold opens the write gate (kpn_gated()). */
     if (kst_prog_enable_check(p) != KST_PROG_MSG_NONE) {
         (void)kst_prog_enable(p, true);     /* says why not */
+        servo_orig_keep_unpick();
     } else if (plan.soft != 0u) {
         kpn_warn_check(&plan);
     } else {

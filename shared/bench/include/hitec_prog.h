@@ -663,6 +663,11 @@ typedef struct {
 
     /* --- the write side, hitec_prog_write.c --------------------------- */
     hitec_image_t draft;      /**< the servo read with the edits          */
+    hitec_image_t kept;       /**< the draft before RESTORE's page put the two
+                                   ends of a record into it               */
+    uint64_t kept_soft;       /**< soft_has then                          */
+    int32_t  kept_val[HITEC_P_COUNT]; /**< soft_val then                  */
+    bool     kept_on;         /**< they are held                          */
     hitec_image_t wr_target;  /**< what the running write is to leave     */
     hitec_image_t rr_first;   /**< the read the write's plan is made from,
                                    kept while the second read runs        */
