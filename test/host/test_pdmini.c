@@ -41,7 +41,7 @@ typedef struct {
     uint16_t mv[5], ma[5];
     uint16_t v_mv, i_ma;
     bool     input_ok;        /* PD negotiated: the output can switch on */
-    uint16_t input_mv;        /* what READ_INPUT_STATE reports, 0: 24V   */
+    uint16_t input_mv;        /* what PDMINI_READ_INPUT reports, 0: 24V   */
     bool     bad_crc;         /* answer every read with a broken CRC     */
     bool     whoami_crc;      /* end WHO_AM_I with a CRC, not 0x0A       */
     uint8_t  junk;            /* a byte the handover leaves, 0 for none  */
@@ -64,8 +64,8 @@ typedef struct {
     bool     mute;            /* takes writes, answers nothing           */
     int      id_says;         /* READ_ID answers this, -1 the slot       */
     bool     other_slot;      /* READ_DATA answers for the next slot     */
-    bool     no_input;        /* firmware without READ_INPUT_STATE       */
-    bool     no_state;        /* READ_OUTPUT_STATE unanswered             */
+    bool     no_input;        /* firmware without PDMINI_READ_INPUT       */
+    bool     no_state;        /* PDMINI_READ_STATE unanswered             */
     bool     junk_state;      /* answered with a broken CRC instead      */
     const char *who;          /* WHO_AM_I's text, NULL the module's      */
     unsigned ignore_en;       /* OUTPUT_EN writes taken and not applied  */
@@ -1150,7 +1150,7 @@ TEST_CASE(stale_set_points_are_not_sent)
     CHECK_EQ(m.mv[0], 6000u);
 }
 
-/* Firmware that does not answer READ_INPUT_STATE is asked three times and
+/* Firmware that does not answer PDMINI_READ_INPUT is asked three times and
  * then only every 5s, so its 400ms windows do not hold up the rest; a
  * module that only lost those three answers is capped once it answers. */
 TEST_CASE(an_unanswered_input_read_is_given_up)
@@ -2024,7 +2024,7 @@ TEST_CASE(the_input_goes_first_only_with_something_to_write)
 }
 
 /*
- * Firmware without READ_INPUT_STATE: once the read has gone unanswered
+ * Firmware without PDMINI_READ_INPUT: once the read has gone unanswered
  * PDMINI_INPUT_MISSES times, a set point waits for it only every
  * PDMINI_INPUT_RETRY_MS, 5000ms, not 1ms sooner.
  */
