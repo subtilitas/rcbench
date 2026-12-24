@@ -231,144 +231,144 @@ void flush_screen_commands(uint32_t stops_now);
 static cmdq_drives_t s_drives;
 
 /**
- * @brief What a command does to what moves (cmd_queue.h).
+ * @brief A command as its offer and its loss look at it (cmd_queue.h).
  * @param pc The command.
- * @return Its drive.
+ * @return It.
  */
-static cmdq_drive_t cmd_drive(const panel_cmd_t *pc)
+static cmdq_cmd_t cmd_facts_of(const panel_cmd_t *pc)
 {
-    if (pc->kind == PANEL_CMD_MOTOR) {
-        return pc->motor.kind == MOTOR_CMD_THROTTLE ? CMDQ_DRIVE_THROTTLE
-                                                    : CMDQ_DRIVE_NONE;
-    }
-    if (pc->kind != PANEL_CMD_SERVO || pc->servo.bank) {
-        return CMDQ_DRIVE_NONE;
-    }
-    if (pc->servo.kind == SERVO_CMD_HOLD || pc->servo.ends_sweep) {
-        return CMDQ_DRIVE_SERVO_STOP;
-    }
-    switch (pc->servo.kind) {
-    case SERVO_CMD_POSITION:
-    case SERVO_CMD_CENTER:
-    case SERVO_CMD_SWEEP:
-        return CMDQ_DRIVE_SERVO;
-    case SERVO_CMD_RELEASE:
-    case SERVO_CMD_DISARM:
-        return CMDQ_DRIVE_SERVO_OFF;
+    static const uint8_t k_motor[] = {
+        [MOTOR_CMD_ARM]      = CMDQ_ASK_ARM,
+        [MOTOR_CMD_DISARM]   = CMDQ_ASK_DISARM,
+        [MOTOR_CMD_THROTTLE] = CMDQ_ASK_THROTTLE,
+    };
+    static const uint8_t k_servo[] = {
+        [SERVO_CMD_ARM]      = CMDQ_ASK_ARM,
+        [SERVO_CMD_DISARM]   = CMDQ_ASK_DISARM,
+        [SERVO_CMD_POSITION] = CMDQ_ASK_MOVE,
+        [SERVO_CMD_CENTER]   = CMDQ_ASK_MOVE,
+        [SERVO_CMD_SWEEP]    = CMDQ_ASK_MOVE,
+        [SERVO_CMD_HOLD]     = CMDQ_ASK_HOLD,
+        [SERVO_CMD_RELEASE]  = CMDQ_ASK_RELEASE,
+    };
+    cmdq_cmd_t c = { 0 };
+
+    switch (pc->kind) {
+    case PANEL_CMD_MOTOR:
+        if ((size_t)pc->motor.kind < sizeof(k_motor)) {
+            c.ask = (cmdq_ask_t)k_motor[pc->motor.kind];
+        }
+        break;
+    case PANEL_CMD_SERVO:
+        c.servo = true;
+        c.bank = pc->servo.bank;
+        c.ends_sweep = pc->servo.ends_sweep;
+        if ((size_t)pc->servo.kind < sizeof(k_servo)) {
+            c.ask = (cmdq_ask_t)k_servo[pc->servo.kind];
+        }
+        break;
+    case PANEL_CMD_SUPPLY:
+        c.supply_on = pc->supply.on;
+        c.supply_off = pc->supply.off;
+        break;
+    case PANEL_CMD_PROG5V:
+        c.prog_on = pc->prog5v.on;
+        c.prog_off = pc->prog5v.off;
+        break;
+    case PANEL_CMD_OUTPUTS:
+        c.binding = true;
+        break;
     default:
-        return CMDQ_DRIVE_NONE;
+        break;
     }
+    return c;
 }
 
 /**
- * @brief Answer for a command a full queue dropped (cmd_queue.h): the control
- *        task never sees it.  An ARM or an ON counts as dealt with, so no
- *        flash gate waits on it, and an ARM's stamp is refused, so the screen
- *        that asked reads SAFE.  A binding's number goes to the control task,
- *        which reads the outputs back (outputs_lost_service()).  An OFF, a
- *        DISARM and a RELEASE act through their flags already.  A throttle,
- *        a HOLD or an end of a sweep that nothing newer replaces disarms the
- *        bench (cmdq_drop_disarms()): a HOLD's flag gives a sweep's write
- *        way and stops no sweep that runs.  Render loop only.
+ * @brief Answer for a command a full queue dropped (cmdq_drop_acts()): the
+ *        control task never sees it.  An ARM or an ON counts as dealt with,
+ *        so no flash gate waits on it.  A binding's number goes to the
+ *        control task, which reads the outputs back (outputs_lost_service()).
+ *        Render loop only.
  * @param pc The command.
  */
 static void cmd_dropped(const panel_cmd_t *pc)
 {
     ESP_LOGW(TAG, "control queue full: command %d dropped", (int)pc->kind);
-    if (panel_cmd_arms(pc)) {
-        const uint32_t ask = pc->kind == PANEL_CMD_MOTOR ? pc->motor.ask
-                                                         : pc->servo.ask;
+    const cmdq_cmd_t c = cmd_facts_of(pc);
+    switch (cmdq_drop_acts(&s_drives, &c, pc->drive_no)) {
+    case CMDQ_DROP_ARM: {
+        const uint32_t ask = c.servo ? pc->servo.ask : pc->motor.ask;
         atomic_fetch_add(&s_arms_taken, 1u);
         motor_screen_arm_refused(ask);
         servo_screen_arm_refused(ask);
         analyser_pass_arm_refused(ask);
         esc_stick_panel_arm_refused(ask);
-    } else if (pc->kind == PANEL_CMD_SUPPLY && pc->supply.on) {
+        break;
+    }
+    case CMDQ_DROP_SUPPLY:
         atomic_fetch_add(&s_supply_ons_taken, 1u);
         atomic_fetch_add(&s_supply_ons_refused, 1u);
-    } else if (pc->kind == PANEL_CMD_PROG5V && pc->prog5v.on) {
+        break;
+    case CMDQ_DROP_PROG:
         atomic_fetch_add(&s_psup_ons_taken, 1u);
-    } else if (pc->kind == PANEL_CMD_OUTPUTS) {
+        break;
+    case CMDQ_DROP_BINDING:
         atomic_store(&s_outputs_lost, pc->outputs_seq);
-    } else if (cmdq_drop_disarms(&s_drives, cmd_drive(pc), pc->drive_no)) {
+        break;
+    case CMDQ_DROP_DISARM:
         atomic_fetch_add(&s_lets_go, 1u);
         atomic_store(&s_disarm_request, true);
+        break;
+    default:
+        break;
     }
 }
 
 /**
  * @brief Queue a command, and do not lose it.  Every command is already taken
  *        from its screen by the time it gets here, so a refused send is a
- *        discarded disarm or a throttle that never arrives.
+ *        discarded disarm or a throttle that never arrives.  What stops
+ *        something acts through its flag before the queue
+ *        (cmdq_offer_acts()): applying it twice costs nothing.
  */
 static void send_cmd(const panel_cmd_t *in)
 {
     panel_cmd_t cmd = *in;
     const panel_cmd_t *pc = &cmd;
-    /*
-     * A disarm does not depend on the queue.
-     *
-     * The queue drops its oldest entry when it is full, and a screen that is
-     * being left generates commands on the way out while the next screen
-     * generates more: a disarm posted by leave() can be evicted by them and
-     * the bench stays armed with nobody watching it.  So it is also a flag,
-     * the way a stop is, and applying it twice costs nothing.
-     */
-    if (pc->kind == PANEL_CMD_MOTOR && pc->motor.kind == MOTOR_CMD_DISARM) {
-        atomic_fetch_add(&s_lets_go, 1u);
-        atomic_store(&s_disarm_request, true);
-    } else if (pc->kind == PANEL_CMD_SERVO && pc->servo.bank
-               && pc->servo.kind == SERVO_CMD_DISARM) {
-        /* The RECEIVER screen's DISARM is the watermark of rx_cancel.h,
-         * raised when the screen posted it; no flag here, no letting go
-         * for the drives queued before it, which may be another screen's. */
-    } else if (pc->kind == PANEL_CMD_SERVO
-               && pc->servo.kind == SERVO_CMD_DISARM) {
-        atomic_fetch_add(&s_lets_go, 1u);
-        atomic_store(&s_disarm_request, true);
-        /* The RECEIVER screen's DISARM (bank) lets go of the standard
-         * outputs through the disarm alone: the target's release writes
-         * the selected port's center, range and rate. */
-        if (servo_cmd_asks_release(&pc->servo)) {
-            servo_link_ask_release();
+    const cmdq_cmd_t c = cmd_facts_of(pc);
+    const uint32_t acts = cmdq_offer_acts(&c);
+
+    if ((acts & CMDQ_OFFER_LETS_GO) != 0u) {
+        const uint32_t gen = atomic_fetch_add(&s_lets_go, 1u) + 1u;
+        if ((acts & CMDQ_OFFER_HOLD) != 0u) {
+            cmd.lets_go = gen;
         }
-    } else if (pc->kind == PANEL_CMD_SERVO
-               && pc->servo.kind == SERVO_CMD_RELEASE) {
-        /*
-         * RELEASE lets go of the pin without disarming the bench, and it is
-         * as much a safety command as the disarm: waiting behind a backlog
-         * of positions, three exchanges each, would hold the servo for
-         * seconds after the operator asked it to stop.
-         */
-        atomic_fetch_add(&s_lets_go, 1u);
+    }
+    if ((acts & CMDQ_OFFER_DISARM) != 0u) {
+        atomic_store(&s_disarm_request, true);
+    }
+    if ((acts & CMDQ_OFFER_RELEASE) != 0u) {
         servo_link_ask_release();
-    } else if (pc->kind == PANEL_CMD_SERVO
-               && (pc->servo.kind == SERVO_CMD_HOLD || pc->servo.ends_sweep)) {
-        /*
-         * HOLD, and a finger on the dial or CENTER that ends a sweep, stop
-         * a moving servo, so they do not wait either: a sweep being written
-         * gives way at once, and one queued before them is dropped as
-         * stale.  Each is a drive itself, so it carries the generation it
-         * opens.
-         */
-        cmd.lets_go = atomic_fetch_add(&s_lets_go, 1u) + 1u;
+    }
+    if ((acts & CMDQ_OFFER_HOLD) != 0u) {
         servo_link_ask_hold();
-    } else if (pc->kind == PANEL_CMD_SUPPLY && pc->supply.off) {
-        /* The supply's OFF, for the same reason as the disarm. */
+    }
+    if ((acts & CMDQ_OFFER_SUPPLY_OFF) != 0u) {
         atomic_fetch_add(&s_supply_offs, 1u);
         atomic_store(&s_supply_off_request, true);
-    } else if (pc->kind == PANEL_CMD_PROG5V && pc->prog5v.off) {
-        /* The ports' 5V's OFF likewise; counted by the caller. */
+    }
+    if ((acts & CMDQ_OFFER_PROG_OFF) != 0u) {
+        /* Counted by the caller. */
         atomic_store(&s_prog5v_off_request, true);
     }
-
-    if (panel_cmd_arms(pc)) {
+    if ((acts & CMDQ_OFFER_ARM) != 0u) {
         /* Counted before it is queued: the flash gates see it coming
          * (arm_live_or_coming()). */
         atomic_fetch_add(&s_arms_sent, 1u);
     }
 
-    cmd.drive_no = cmdq_drive_offer(&s_drives, cmd_drive(pc));
+    cmd.drive_no = cmdq_drive_offer(&s_drives, cmdq_drive_of(&c));
     panel_cmd_t stale;
     bool ok = false;
     for (cmdq_op_t op = CMDQ_SEND; op != CMDQ_DONE; op = cmdq_next(op, ok)) {

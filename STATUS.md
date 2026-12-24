@@ -1088,7 +1088,7 @@ boundary (no signal, the INA3221 alone, the PD mini alone, both; each fact one s
 analyser image; board 2 after the switch) and the rbmod offer on UPDATES: READY on the carried
 build, held by ARMED, the radio and an install, its band line and card reason, the 2s hold's START,
 and a START held for the generic offer spent unused once the rbmod offer replaced it
-(`coproc_update_start_fits()`); every IOmcu hold bound to the offer its press began on
+(`fw_cu_start_fits()`); every IOmcu hold bound to the offer its press began on
 (`upd_cu_view_t.offer_gen`, `upd_screen_coproc_gen()`): a hold under way when the offer changes ends
 unfired and a completed one not yet taken is dropped, on UPDATES and on SINGLE UPDATES.
 `panel_cu_rbmod_offer()` in `firmware/panel/main/panel_cu_images.c`, which gathers the facts from
@@ -2054,7 +2054,7 @@ cannot link it never waiting, SKIP and a failed attempt
 `bound` apart from connected and Bluetooth LE's state by `panel_devupd.c`;
 the refusal of the supply's ON, PROG 5V's ON and a programmer's start under
 each update and the alert that names it (`fw_upd_refuses()`,
-`upd_refusal_line()`, `test_fw_c6`, `test_upd_c6`); UPDATES' steps drawn: on a 16px grid over
+`upd_refusal_line()`, `test_fw_c6`, `test_fw_cu`, `test_upd_c6`); UPDATES' steps drawn: on a 16px grid over
 the body only the current step's control, SKIP, CHECK and OPTIONS take a
 press in each step, the rows none; each step's hold fires its own latch
 at 2.00s and not at 1.99s; a grey hold names its reason on the band for
@@ -2676,7 +2676,7 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; clang-tidy in 3 shards and cppcheck in 4 (`tools/ci_shards.py`); the firmware images a pull request can reach, and all of them on `main`, on a tag and on a manual run (`tools/ci_changes.py`); the panel builds on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4 in four variants (`panel.yml`), the release's among them, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of its stacks, of the embedded IOmcu image, of the touch injector and of exFAT; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | the end of a passed CI run of a push to `main`; manual, which waits for the CI run on the commit (`tools/ci_gate.py`, at most 5400s) | publishes `docs/` of that commit to the GitHub wiki, unless the wiki holds a later commit |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10781 mutants in 143 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1273 mutants of `shared/safety` run every week and about 1,295 of the 9508 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10826 mutants in 143 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1318 mutants of `shared/safety` run every week and about 1,250 of the 9508 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds the panel's, the IOmcu's, the C6 radio's, the nodes' and the Dial's images with the workflows CI runs (`panel.yml`, `iomcu.yml`, `c6.yml`, `node.yml`, `dial.yml`), signs them, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`), and starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image from esp_hosted on ESP-IDF v6.1 and its checks (`tools/c6_image.py`); artifact `c6` |
 | `node.yml` | called by `ci.yml` and `release.yml` | the 5 images of the sensor nodes on ESP-IDF v6.1: power node and balance node for the ESP32-C6, display node, servo node and round node for the ESP32-S3; artifact `node` |
@@ -2694,7 +2694,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1097 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1098 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2805,7 +2805,7 @@ The host suite is 1097 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_sprog`, `test_sprog_draw`, `test_sprog_page`,
 `test_hitec_panel_file`, `test_page_console`, `test_kst_card`, `test_prog_link`,
 `test_prog_link_ask`, `test_port_mail`, `test_port_screens`, `test_wifi_screen`,
-`test_wifi_kept`, `test_wifi_layout`, `test_update_sig`, `test_fw_image`, `test_fw_c6`, `test_fw_install`, `test_fw_run`, `test_fw_trial`,
+`test_wifi_kept`, `test_wifi_layout`, `test_update_sig`, `test_fw_image`, `test_fw_c6`, `test_fw_cu`, `test_fw_install`, `test_fw_run`, `test_fw_trial`,
 `test_fw_slots`, `test_fw_upload`, `test_fw_release`, `test_fw_release_scan`, `test_fw_version_rc`, `test_fw_sig`, `test_fw_sign`, `test_wa_session`,
 `test_wa_scan`, `test_wa_fetch`, `test_wa_fetch_sig`, `test_wa_fetch_dev`, `test_wa_fetch_channel`, `test_wa_fetch_size`, `test_wa_fetch_task`,
 `test_upd_screen`, `test_upd_settings`, `test_upd_single`, `test_upd_c6`, `test_wa_text`, `test_wa_walk`, `test_wa_send`, `test_wa_zip`, `test_la_sr`, `test_la_fmt_sr`, `test_la_fetch`, `test_iomcu_screen`,

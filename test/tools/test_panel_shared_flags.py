@@ -293,3 +293,28 @@ def test_a_stick_run_hears_of_a_refused_ask():
     assert "esc_stick_panel_arm_refused(arm_refused_now);" in frame
     assert "esc_stick_panel_on_refused(atomic_load(&s_supply_ons_refused));" \
         in frame
+
+
+def test_a_command_is_offered_and_dropped_by_cmd_queue():
+    """send_cmd() and cmd_dropped() do what cmd_queue.c says, bit for bit."""
+    send = _function("send_cmd", "panel_render.c")
+    for bit, act in (
+            ("LETS_GO", "atomic_fetch_add(&s_lets_go, 1u)"),
+            ("DISARM", "atomic_store(&s_disarm_request, true);"),
+            ("RELEASE", "servo_link_ask_release();"),
+            ("HOLD", "servo_link_ask_hold();"),
+            ("SUPPLY_OFF", "atomic_store(&s_supply_off_request, true);"),
+            ("PROG_OFF", "atomic_store(&s_prog5v_off_request, true);"),
+            ("ARM", "atomic_fetch_add(&s_arms_sent, 1u);")):
+        part = send.split(f"if ((acts & CMDQ_OFFER_{bit}) != 0u) {{")[-1]
+        assert act in part.split("}")[0], bit
+    assert send.index("CMDQ_OFFER_ARM") < send.index("xQueueSend(")
+    drop = _function("cmd_dropped", "panel_render.c")
+    for bit, act in (
+            ("ARM", "atomic_fetch_add(&s_arms_taken, 1u);"),
+            ("SUPPLY", "atomic_fetch_add(&s_supply_ons_taken, 1u);"),
+            ("PROG", "atomic_fetch_add(&s_psup_ons_taken, 1u);"),
+            ("BINDING", "atomic_store(&s_outputs_lost, pc->outputs_seq);"),
+            ("DISARM", "atomic_store(&s_disarm_request, true);")):
+        part = drop.split(f"case CMDQ_DROP_{bit}:")[1]
+        assert act in part.split("break;")[0], bit
