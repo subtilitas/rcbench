@@ -136,6 +136,7 @@ import struct
 import sys
 from pathlib import Path
 
+import module_sources
 from stack_elf import (ROOT, STT_FUNC, STT_OBJECT, Elf, Graph, call_args,
                        die, doc_rows)
 from stack_iomcu import IOMCU_DIR, check_iomcu_doc, iomcu_check, iomcu_elf
@@ -488,7 +489,9 @@ def screen_tables(elf: Elf) -> tuple:
     slots = screen_slots()
     found = {s: set() for s in slots}
     errors, from_elf, from_src = [], 0, []
-    for src in sorted(UI_DIR.glob("*.c")):
+    files = sorted(UI_DIR.rglob("*.c"))
+    errors += module_sources.unread("shared/ui", files, UI_DIR.parent.parent)
+    for src in files:
         text = src.read_text(encoding="utf-8")
         for m in re.finditer(r"\bconst ui_screen_t (\w+)\s*=\s*\{([^}]*)\}",
                              text):

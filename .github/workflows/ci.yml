@@ -378,6 +378,18 @@ jobs:
       - name: The protocol modules stand alone
         run: python3 tools/check_protocols.py --check
 
+      # Every module of shared/, protocols/, firmware/ and the web pages
+      # includes modules of lower levels only, those its line in
+      # tools/layers.txt names; the tables of docs/Building*.md are written
+      # from that list.
+      - name: No include goes up or sideways between the modules
+        run: python3 tools/check_layers.py --check
+
+      # A module's CMakeLists.txt is the one list of its C files: the
+      # builds, the coverage, the renderers and the source checks read it.
+      - name: Every C file is in its module's list
+        run: python3 tools/module_sources.py --check
+
       # The PIO programs each board loads, counted from the .pio files, in
       # a model of the RP2350's 3 blocks of 4 state machines and 32 words
       # and its 16 DMA channels: a mix a board's table allows that does

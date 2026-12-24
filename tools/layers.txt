@@ -1,0 +1,158 @@
+# The layers of the repository, read by tools/check_layers.py.
+#
+# A level is `[stack number | what it holds | the same in German]`, a module
+# is `folder: the modules it uses`, continued on indented lines.  A module
+# includes headers of the modules its line names, and a line names modules of
+# lower levels of its stack only.  `protocols/*` stands for every folder
+# there, each a module of its own.  `tests` allows a module the test code.
+#
+# A new module gets a line on the level above the highest module it uses.  A
+# new use of a lower module gets its name on the line.  There is no entry for
+# an upward or a sideways include: what both need moves down.  The tables in
+# docs/Building.md and docs/Building-de.md follow with
+# `python3 tools/check_layers.py --update`.
+#
+# SPDX-License-Identifier: MIT
+
+[code 12 | The images: one firmware each | Die Images: je eine Firmware]
+firmware/panel: firmware/panel/components/art_flash
+    firmware/panel/components/board firmware/panel/components/c6_link
+    firmware/panel/components/can_twai firmware/panel/components/display
+    firmware/panel/components/fw_ota firmware/panel/components/gt911
+    firmware/panel/components/storage firmware/panel/components/wifi_access
+    protocols/bleuart protocols/la protocols/openyge protocols/pdmini
+    protocols/prnengine protocols/rcnode shared/artwork shared/bench shared/can
+    shared/clock shared/devupd shared/esc shared/files shared/fwupdate
+    shared/gfx shared/la_sr shared/link shared/logfile shared/outputs
+    shared/plane shared/prnfiles shared/rxbus shared/safety shared/scanner
+    shared/servo shared/settings shared/touch shared/ui shared/webaccess
+firmware/iomcu: protocols/dshot protocols/escwire protocols/hitec
+    protocols/i2c_txq protocols/kst protocols/la protocols/openyge
+    protocols/passthru protocols/pdmini protocols/phase_tap protocols/ppm
+    protocols/rxuart protocols/sbus shared/bench shared/can shared/fwupdate
+    shared/link shared/outputs shared/rsn9 shared/safety shared/sense
+firmware/node: firmware/devota firmware/nodecore protocols/bleota
+    protocols/dialknob protocols/rcnode shared/bench shared/dial shared/gfx
+    shared/ledstrip shared/link shared/mstime shared/ncore shared/outputs
+    shared/safety shared/sense shared/touch shared/ui shared/vibe
+firmware/dial: firmware/devota firmware/nodecore protocols/bleota
+    protocols/dialknob shared/dial shared/gfx
+firmware/rpbb: firmware/rpbb/core protocols/mcp4728 protocols/tps55285
+    shared/link
+testbench/touch-injector/rp2350: testbench/touch-injector/core
+
+[code 11 | Parts of the firmware that build on other parts of it | Teile der Firmware, die auf anderen Teilen aufbauen]
+firmware/nodecore: firmware/devota shared/ncore shared/touch
+firmware/panel/components/wifi_access: firmware/panel/components/c6_link
+    firmware/panel/components/storage shared/clock shared/files shared/fwupdate
+    shared/webaccess
+
+[code 10 | Drivers and glue on an SDK (software development kit) | Treiber und Verbindungscode auf einem SDK (Software Development Kit)]
+firmware/devota: protocols/bleota
+firmware/panel/components/art_flash: shared/artwork
+firmware/panel/components/c6_link: firmware/panel/components/board
+    shared/fwupdate
+firmware/panel/components/can_twai: firmware/panel/components/board shared/can
+    shared/link
+firmware/panel/components/display: firmware/panel/components/board shared/gfx
+firmware/panel/components/fw_ota: shared/fwupdate
+firmware/panel/components/gt911: firmware/panel/components/board shared/gfx
+    shared/touch
+firmware/panel/components/settings_nvs: shared/settings
+firmware/panel/components/storage: firmware/panel/components/board
+    shared/logfile
+firmware/rpbb/core: protocols/tps55285
+
+[code 9 | Pins of the panel's board; the touch injector's rules | Pins des Panel-Boards; die Regeln des Touch-Injectors]
+firmware/panel/components/board:
+testbench/touch-injector/core:
+
+[code 8 | The rules every node shares | Die Regeln, die alle Funkmodule teilen]
+shared/ncore: shared/dial
+
+[code 7 | The small screens | Die kleinen Bildschirme]
+shared/dial: protocols/dialknob shared/gfx shared/text shared/ui
+
+[code 6 | The panel's screens; the LA's files | Die Bildschirme des Panels; die Dateien des LA]
+shared/ui: protocols/bleuart protocols/dialknob protocols/escwire
+    protocols/hitec protocols/kst protocols/openyge protocols/pdmini
+    protocols/prnengine protocols/rcnode protocols/sbus protocols/supvan
+    protocols/witmotion shared/bench shared/can shared/clock shared/devupd
+    shared/esc shared/files shared/fwupdate shared/gfx shared/link
+    shared/logfile shared/mstime shared/outputs shared/plane shared/rxbus
+    shared/safety shared/scanner shared/sense shared/servo shared/settings
+    shared/text shared/touch shared/vibe third_party/qrcodegen
+shared/la_sr: shared/files shared/logfile shared/outputs shared/webaccess
+
+[code 5 | Services on the bench's model | Dienste auf dem Modell des Prüfstands]
+shared/devupd: protocols/bleota protocols/bleuart protocols/rcnode
+    shared/fwupdate
+shared/prnfiles: protocols/prnengine shared/fwupdate
+shared/rsn9: protocols/tps55285 shared/link shared/mstime shared/outputs
+shared/settings: shared/files shared/link shared/outputs shared/servo
+    shared/text
+shared/webaccess: shared/clock shared/files shared/fwupdate shared/logfile
+    shared/text
+
+[code 4 | Outputs, updates and a plane's set-up | Ausgänge, Updates und die Einrichtung eines Flugzeugs]
+shared/fwupdate: shared/link shared/safety
+shared/outputs: protocols/dshot protocols/escwire protocols/hitec protocols/kst
+    protocols/la protocols/openyge protocols/passthru protocols/pdmini
+    protocols/phase_tap protocols/rxuart protocols/sbus shared/bench
+    shared/link shared/rxbus shared/sense shared/servo
+shared/plane: protocols/bleuart shared/files shared/logfile shared/servo
+
+[code 3 | The bench's model, sensors, safety and card files | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien]
+shared/artwork: shared/link
+shared/bench: protocols/dshot protocols/escwire protocols/hitec protocols/kst
+    protocols/openyge protocols/sbus protocols/witmotion shared/link
+    shared/logfile shared/rxbus
+shared/can: shared/link
+shared/files: shared/logfile
+shared/safety: shared/link shared/mstime
+shared/sense: protocols/i2c_txq shared/servo
+
+[code 2 | The link, logs, receiver buses and servo procedures | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe]
+shared/link: shared/mstime
+shared/logfile: shared/clock
+shared/rxbus: protocols/crsf protocols/exbus protocols/ppmin protocols/sbus
+    protocols/sumd
+shared/servo: shared/mstime shared/text
+
+[code 1 | Modules that use no other | Module, die kein anderes benutzen]
+shared/clock:
+shared/esc:
+shared/gfx:
+shared/ledstrip:
+shared/mstime:
+shared/scanner:
+shared/text:
+shared/touch:
+shared/vibe:
+
+[code 0 | One wire format or library each | Je ein Leitungsformat oder eine Bibliothek]
+protocols/*:
+third_party/*:
+
+[web 4 | Build and size tools | Werkzeuge für Build und Größe]
+configurator/tools: configurator configurator/src tests
+flasher/tools:
+inlay/tools: inlay/src
+viewer/tools:
+
+[web 3 | The pages | Die Seiten]
+configurator/src: configurator configurator/core configurator/drawings
+flasher/src:
+inlay/src:
+viewer/src: viewer/src/gen viewer/src/reader
+
+[web 2 | Part drawings | Zeichnungen der Teile]
+configurator/drawings: configurator configurator/core
+
+[web 1 | Rules without a page | Regeln ohne Seite]
+configurator/core: configurator
+viewer/src/reader: viewer/src/gen
+
+[web 0 | Shared types and generated tables | Gemeinsame Typen und erzeugte Tabellen]
+configurator:
+viewer/src/gen:

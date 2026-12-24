@@ -8,8 +8,9 @@ ui_hold_button(), ui_hold_button_fill() or ui_hold_ghost()
 its first phase, white, on the glass; one that is never drawn through
 those calls shows no flash at all.
 
-The check: every ui_hold_begin(&X, ...) in shared/ui/*.c names a hold X,
-and so does every servo_run_press(&X, ...), which begins the caller's hold.
+The check: every ui_hold_begin(&X, ...) in the C files of
+shared/ui and its subfolders names a hold X, and so does every
+servo_run_press(&X, ...), which begins the caller's hold.
 Its path after the root, `arm` of `s.arm`, `page.hold` of `hp.page.hold`,
 must appear as the last part of the hold argument of a ui_hold_flash_step()
 call and of a ui_hold_button(), ui_hold_button_fill() or ui_hold_ghost()
@@ -35,6 +36,8 @@ import argparse
 import pathlib
 import re
 import sys
+
+import module_sources
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 UI = ROOT / "shared" / "ui"
@@ -182,9 +185,13 @@ def check(ui: pathlib.Path = UI) -> list[str]:
     Returns:
         The problems, empty when every hold flashes.
     """
+    files = sorted(ui.rglob("*.c"))
     sources = {p.name: strip_comments(p.read_text(encoding="utf-8"))
-               for p in sorted(ui.rglob("*.c")) if p.name != "ui_widgets.c"}
-    problems = []
+               for p in files if p.name != "ui_widgets.c"}
+    # A reading that skips a folder would pass with its holds unchecked.
+    root = ui.parent.parent
+    problems = (module_sources.unread("shared/ui", files, root)
+                if (ui / "CMakeLists.txt").is_file() else [])
     for name, text in sources.items():
         for args in (a for b in BEGINS for a in calls(text, b)):
             hold = args.split(",", 1)[0]
