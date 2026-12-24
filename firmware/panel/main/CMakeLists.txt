@@ -24,7 +24,7 @@ idf_component_register(
              settings settings_nvs art_flash esp_psram files logfile rxbus
              fwupdate webaccess la_sr fw_ota wifi_access c6_link clock bleuart
              la openyge pdmini prnengine rcnode devupd prnfiles scanner plane bt espressif__esp_hosted
-             esp_driver_gpio esp_driver_i2c esp_driver_tsens esp_driver_uart esp_timer
+             esp_mm esp_driver_gpio esp_driver_i2c esp_driver_tsens esp_driver_uart esp_timer
     LDFRAGMENTS "psram_bss.lf"
 )
 # The Bluetooth key store's writes go through the flash gate
