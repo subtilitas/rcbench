@@ -689,6 +689,42 @@ TEST_CASE(a_stop_during_the_pulse_write_offers_restore_and_names_the_backup)
     CHECK(rig_settle());
 }
 
+void lim_seam_begin(uint8_t fam);            /* servo_screen_int.h */
+bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
+
+/* AUTO stopped after a value write: LIMIT RUN's next read of the servo gets
+ * the values before AUTO, which its 25% count on (servo_limrun_base.h). */
+TEST_CASE(a_failed_auto_run_keeps_its_values_for_limit_run)
+{
+    ra_setup(true, true);
+    const uint16_t was[2] = { servo(KST_F_LEFT_ANGLE),
+                              servo(KST_F_RIGHT_ANGLE) };
+    ra_hold_start();
+    for (int i = 0; i < 400000 && servo_screen_rauto_running()
+                    && servo(KST_F_LEFT_ANGLE) == was[0]
+                    && servo(KST_F_RIGHT_ANGLE) == was[1]; ++i) {
+        ra_ms(1u);
+    }
+    CHECK(servo_screen_rauto_running());
+    rig_stop(true);
+    servo_screen_cancel_arm();
+    CHECK(!servo_screen_rauto_running());
+    ra_ms(3000u);
+    rig_stop(false);
+    CHECK(rig_settle());
+    ra.armed = false;
+    ra_ms(40u);
+    program_open();
+    press_port();
+    settle();
+    CHECK_EQ(kst_prog_state(M), KST_PROG_PROGRAMMING);
+    servo_limrun_servo_t sv;
+    lim_seam_begin(SERVO_LIMRUN_FAM_KST);
+    CHECK(lim_seam_servo(SERVO_LIMRUN_FAM_KST, &sv));
+    CHECK_EQ(sv.base[0], was[0]);
+    CHECK_EQ(sv.base[1], was[1]);
+}
+
 /* On the rbmod carrier: the servo on PROGP01 reads CH3, PROG 5V, and AUTO
  * may start.  TARGET on the bench's outputs with no output bound as SERVO
  * PWM leaves no channel watching the target; the line names the
@@ -1082,6 +1118,7 @@ int main(void)
     RUN(a_stop_run_on_the_way_back_keeps_autos_pass);
     RUN(the_knob_moves_nothing_while_auto_runs);
     RUN(a_stop_during_the_pulse_write_offers_restore_and_names_the_backup);
+    RUN(a_failed_auto_run_keeps_its_values_for_limit_run);
     RUN(on_the_carrier_auto_off_the_port_names_the_port);
     RUN(on_the_carrier_the_lines_lead_to_a_start_from_safe);
     RUN(on_the_carrier_the_lines_lead_to_a_start_from_armed);

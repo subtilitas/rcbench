@@ -83,6 +83,19 @@ bool servo_limrun_original(const servo_limrun_t *r, uint16_t *left,
     return true;
 }
 
+bool servo_limrun_held(const servo_limrun_t *r, uint16_t was[2])
+{
+    if (r == NULL || r->state != SERVO_LIMRUN_DONE
+        || (!limrun_restore(r) && r->servo.base[0] == 0u)) {
+        return false;
+    }
+    for (int g = 0; g < 2; ++g) {
+        was[g] = r->servo.base[g] != 0u ? r->servo.base[g]
+                                        : r->servo.angle[g];
+    }
+    return true;
+}
+
 int32_t servo_limrun_dist(const servo_limrun_servo_t *sv, uint8_t side,
                           uint16_t p_us)
 {
@@ -593,19 +606,58 @@ static bool map_side(servo_limrun_t *r, uint32_t now_ms)
 }
 
 /**
+ * @brief The value a register's whole travel counts by: the one read, or the
+ *        one before a failed run whose RESTORE is open, where that is more.
+ *
+ * @param r   Run state.
+ * @param reg SERVO_LIMRUN_LEFT or SERVO_LIMRUN_RIGHT.
+ * @return the value.
+ */
+static uint16_t whole(const servo_limrun_t *r, unsigned reg)
+{
+    const uint16_t now = r->servo.angle[reg], was = r->servo.base[reg];
+    return was > now ? was : now;
+}
+
+/**
+ * @brief The register the first search's ends of a side count by: the one a
+ *        failed run found for it.  Not found, the one with the smaller share
+ *        left, which refuses rather than writes; without such a run both read
+ *        the same share, 1.
+ *
+ * @param r    Run state.
+ * @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
+ * @return SERVO_LIMRUN_LEFT or SERVO_LIMRUN_RIGHT.
+ */
+static unsigned reg_first(const servo_limrun_t *r, uint8_t side)
+{
+    const servo_limrun_servo_t *sv = &r->servo;
+    if (sv->base[0] != 0u) {
+        for (unsigned g = 0; g < 2u; ++g) {
+            if (sv->base_side[g] >= 0) {
+                return sv->base_side[g] == (int8_t)side ? g : 1u - g;
+            }
+        }
+    }
+    return (uint32_t)sv->angle[SERVO_LIMRUN_LEFT] * whole(r, SERVO_LIMRUN_RIGHT)
+                   <= (uint32_t)sv->angle[SERVO_LIMRUN_RIGHT]
+                          * whole(r, SERVO_LIMRUN_LEFT)
+               ? (unsigned)SERVO_LIMRUN_LEFT : (unsigned)SERVO_LIMRUN_RIGHT;
+}
+
+/**
  * @brief Whether an end found lies too near the center to be programmed,
  *        under SERVO_LIMRUN_END_MIN_PCT of its side's travel; r->near and
  *        r->end_pct say so then.
  *
- * The travel is the one the servo had at the read, register value v0: under
- * the overset v1 the end's share counts v1 / v0 of it.
+ * The travel is the one of register value v0: with the register at v in the
+ * search, the end's share counts v / v0 of it.
  *
  * @param r    Run state.
  * @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI.
  * @param res  The search that found the end.
- * @param v    The register's value in that search, 1 with @p v0 1 for the
- *             first one.
- * @param v0   Its value at the read.
+ * @param v    The register's value in that search.
+ * @param v0   Its value at the read, or before a failed run (whole()).
  * @return true when it does.
  */
 static bool end_near(servo_limrun_t *r, uint8_t side,
@@ -650,7 +702,8 @@ static void next_after_probe(servo_limrun_t *r, uint32_t now_ms)
             limrun_fail(r, SERVO_LIMRUN_WHY_BEFORE_NEUTRAL, now_ms);
             return;
         }
-        if (end_near(r, side, res, r->v1[side], r->v0[side])) {
+        if (end_near(r, side, res, r->v1[side],
+                     whole(r, reg_of(r, side)))) {
             limrun_fail(r, SERVO_LIMRUN_WHY_NEAR, now_ms);
             return;
         }
@@ -703,7 +756,9 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
      * other side as it is too. */
     bool near = false;
     for (uint8_t s = 0; s < 2u; ++s) {
-        near = (r->need[s] && end_near(r, s, &r->first[s], 1u, 1u)) || near;
+        const unsigned g = reg_first(r, s);
+        near = (r->need[s] && end_near(r, s, &r->first[s], r->servo.angle[g],
+                                       whole(r, g))) || near;
     }
     if (near) {
         limrun_fail(r, SERVO_LIMRUN_WHY_NEAR, now_ms);

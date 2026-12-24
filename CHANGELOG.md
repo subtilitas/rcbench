@@ -853,7 +853,9 @@ history is in git.
   the center. Such a load reads as a stop; the run set the servo to 1 to 35 of 150 and reported
   PASS. An end under 25% of its side's travel now ends the run as FAIL before a write, for both
   sides. The card names the share, asks to check by hand that the surface moves freely, and to set
-  the value by hand when the end is right.
+  the value by hand when the end is right. After a run that failed with a value written, the card
+  names what the servo holds against before and asks for RESTORE; a new run without it counts the
+  25% on the values before.
 - Safety: an end at the center ends LIMIT RUN with SEARCH+PROG and RUDDER AUTO as FAIL, `current
   rises beside the center`. Without programming the card names the current and asks to check the
   linkage by hand.

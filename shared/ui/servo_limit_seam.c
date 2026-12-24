@@ -29,6 +29,7 @@
 #include "kst_panel.h"
 #include "prog5v_box.h"
 #include "servo_limrun.h"
+#include "servo_limrun_base.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
@@ -37,6 +38,11 @@
 
 /** @brief The servo the last run started read, or read back, last. */
 static servo_ident_t s_ident;
+
+/** @brief The values before a failed run whose RESTORE is open. */
+static servo_limrun_base_t s_base;
+/** @brief The run's first read, with what s_base gave it; ok false before. */
+static servo_limrun_servo_t s_first;
 
 uint8_t lim_family_now(void)
 {
@@ -76,6 +82,7 @@ void lim_seam_fresh(void)
 
 void lim_seam_begin(uint8_t fam)
 {
+    memset(&s_first, 0, sizeof(s_first));
     if (hitec(fam)) {
         hitec_panel_run_begin();
     } else {
@@ -253,8 +260,22 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
             id->drive = sv->type != 0u ? 2u : 1u;
         }
         s_ident = *id;
+        if (!s_first.ok) {
+            /* Before the run's first write: the programmer still holds the
+             * servo of the last one. */
+            servo_limrun_base_read(&s_base, sv,
+                                   kst_prog_run_matches(kst_panel_model()));
+            s_first = *sv;
+        }
     }
     return sv->ok;
+}
+
+void lim_seam_result(const servo_limrun_base_run_t *e)
+{
+    if (s_first.ok) {
+        servo_limrun_base_end(&s_base, &s_first, e);
+    }
 }
 
 const char *lim_seam_backup(uint8_t fam)

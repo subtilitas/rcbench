@@ -392,7 +392,7 @@ typedef enum {
     SERVO_RUN_C_AT_CENTER = 321,  /**< an end within 30us of the center: the
                                        current rises beside it            */
     SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_END_MIN_PCT,
-                                       25%, of the travel: not written    */
+                                       25%, of the travel                 */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */

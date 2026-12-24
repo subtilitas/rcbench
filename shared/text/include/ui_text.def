@@ -8867,6 +8867,18 @@ UI_TEXT(SV_LIM_NEAR_CHECK, 58,
 UI_TEXT(SV_LIM_NEAR_SET, 58,
     "IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO",
     "STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN")
+UI_TEXT(SV_LIM_NEAR_HELD, 58,
+    "%s: %u%% OF THE TRAVEL, UNDER %u%%",
+    "%s: %u%% DES WEGES, UNTER %u%%")
+UI_TEXT(SV_LIM_HELD_PULSES, 58,
+    "PULSES %u-%u>%u-%uus",
+    "PULSE %u-%u>%u-%uus")
+UI_TEXT(SV_LIM_HELD_RESTORE, 58,
+    "RESTORE IN %s BEFORE A NEW RUN",
+    "VOR EINEM NEUEN LAUF IN %s ZURÜCKSPIELEN")
+UI_TEXT(SV_LIM_HELD_HITEC, 58,
+    "LOAD %s IN FILES BEFORE A NEW RUN",
+    "VOR EINEM NEUEN LAUF %s IN DATEIEN LADEN")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -16164,6 +16176,20 @@ UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_CHECK,
     "if the end is right, set its value by hand on SERVO",
     "                 von Hand prüfen, ob die Fläche frei läuft; "
     "stimmt das Ende, den Wert von Hand auf SERVO setzen")
+/* The same end with values changed in the servo: what it holds against
+ * before, and no word of nothing written. */
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_HELD,
+    "%sat %u%% of the travel, under %u%%",
+    "%sbei %u%% des Weges, unter %u%%")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD,
+    "Servo holds:    %s %u>%u, %s %u>%u",
+    "Im Servo:        %s %u>%u, %s %u>%u")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD_PULSES,
+    "Servo holds:    PULSE LOWER %u>%uus, PULSE UPPER %u>%uus",
+    "Im Servo:        PULSE LOWER %u>%uus, PULSE UPPER %u>%uus")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD_RESTORE,
+    "                RESTORE before a new run",
+    "                 vor einem neuen Lauf ZURÜCKSPIELEN")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the

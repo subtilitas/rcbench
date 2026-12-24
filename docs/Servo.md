@@ -436,6 +436,12 @@ neither side is written. A load that sets in beside the center reads as a stop
 there. Once written, the horn stays short of it, and the last search finds the end
 free. The 25% are chosen, not measured (`SERVO_LIMRUN_END_MIN_PCT`).
 
+The 25% are relative to the travel stored in the servo, LEFT ANGLE and RIGHT ANGLE
+as they are read, not to the travel of the servo type. After a run that failed with
+a value written they are relative to the values before that run, until a run passes,
+the values are back or the panel restarts. A new run without RESTORE is not blocked
+and cannot lower the ends step by step.
+
 #### Two writes a bound side
 
 v0 is the value the side's register holds at the read.
@@ -679,8 +685,10 @@ the run is the operator's: its first write saves its own backup file.
   `HIGH END: 19% OF THE TRAVEL, UNDER 25%: NOT WRITTEN`, `CHECK BY HAND THAT THE
   SURFACE MOVES FREELY`, `IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO`: LEFT
   ANGLE or RIGHT ANGLE on the KST page, LEFT END or RIGHT END on the HITEC page. The
-  search after the first value is held to the same 25% of the travel before the run;
-  that value stays in the servo, and RESTORE is offered.
+  search after the first value is held to the same 25% of the travel before the run.
+  That value stays in the servo then: the card and the report name first what the
+  servo holds against before, `LEFT 150>86  RIGHT 150>80`, and `RESTORE IN KST BEFORE A
+  NEW RUN`.
   RUDDER AUTO has no such limit: its values follow the angle measured at TARGET, not
   the end, and an end short of TARGET gets no write.
 - A surface against a stop at the center already is not told from a heavy one:
@@ -3810,7 +3818,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
 | 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
-| 322 | `SERVO_RUN_C_END_NEAR` | an end under 25% of its side's travel: not written |
+| 322 | `SERVO_RUN_C_END_NEAR` | an end under 25% of its side's travel |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

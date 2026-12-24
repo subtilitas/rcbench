@@ -484,6 +484,12 @@ neben der Mitte einsetzt, misst sich dort wie ein Anschlag. Ist sie geschrieben,
 bleibt der Hebel davor stehen, und die letzte Suche findet das Ende frei. Die 25%
 sind gewählt, nicht gemessen (`SERVO_LIMRUN_END_MIN_PCT`).
 
+Die 25% beziehen sich auf den Weg, der im Servo gespeichert ist, LEFT ANGLE und RIGHT
+ANGLE wie gelesen, nicht auf den Weg des Servotyps. Nach einem Lauf, der mit einem
+geschriebenen Wert gescheitert ist, beziehen sie sich auf die Werte vor diesem Lauf,
+bis ein Lauf besteht, die Werte zurück sind oder das Panel neu startet. Ein neuer Lauf
+ohne ZURÜCKSPIELEN ist nicht gesperrt und kann die Enden nicht Schritt für Schritt senken.
+
 #### Zwei Schreibvorgänge je blockierter Seite
 
 v0 ist der Wert, den das Register der Seite beim Lesen hält.
@@ -739,14 +745,16 @@ legt eine eigene Backup-Datei an.
   DAS GESTÄNGE FREI LÄUFT`. Ein solches Ende wird nie geschrieben: LIMIT RUN mit
   SEARCH+PROG und RUDDER AUTO enden als NICHT BESTANDEN, `Strom steigt neben der
   Mitte`. Nach der ersten Suche ist noch nichts geschrieben. Für die Suche nach dem
-  ersten Wert gilt dasselbe: dieser Wert bleibt im Servo, und RESTORE wird angeboten.
+  ersten Wert gilt dasselbe: dieser Wert bleibt im Servo, und ZURÜCKSPIELEN wird angeboten.
 - Auch ein Ende unter 25% des Weges seiner Seite wird nicht geschrieben. LIMIT RUN mit
   SEARCH+PROG endet als NICHT BESTANDEN, und die Karte nennt den Anteil und was zu tun
   ist: `OBERES ENDE: 19% DES WEGES, UNTER 25%: NICHT GESCHRIEBEN`, `VON HAND PRÜFEN, OB
   DIE FLÄCHE FREI LÄUFT`, `STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN`: LEFT
   ANGLE oder RIGHT ANGLE auf der KST-Seite, LEFT END oder RIGHT END auf der
   HITEC-Seite. Für die Suche nach dem ersten Wert gelten dieselben 25% des Weges vor
-  dem Lauf; dieser Wert bleibt im Servo, und RESTORE wird angeboten.
+  dem Lauf. Dieser Wert bleibt dann im Servo: Karte und Bericht nennen zuerst, was das
+  Servo jetzt und was es vorher hielt, `LINKS 150>86  RECHTS 150>80`, und `VOR EINEM
+  NEUEN LAUF IN KST ZURÜCKSPIELEN`.
   RUDDER AUTO hat keine solche Grenze: seine Werte folgen dem am SOLL gemessenen
   Winkel, nicht dem Ende, und ein Ende vor dem SOLL bekommt keinen Wert.
 - Drückt die Fläche schon in der Mitte gegen einen Anschlag, unterscheidet die
@@ -4057,7 +4065,7 @@ Namen sind die von `servo_run_code_t`.
 | 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: über 150mA in Ruhe |
 | 321 | `SERVO_RUN_C_AT_CENTER` | ein Ende höchstens 30us neben der Mitte: der Strom steigt daneben |
-| 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 25% des Weges seiner Seite: nicht geschrieben |
+| 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 25% des Weges seiner Seite |
 | 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
 | 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |

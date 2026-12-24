@@ -597,7 +597,8 @@ TEST_CASE(a_check_leaves_the_end_cell_at_the_position_searched)
 
 /* Ends under a quarter of the travel, a run that programs: the card names
  * each at its share, what to check and what to do, before the report, in
- * both languages; a value written before that adds RESTORE. */
+ * both languages.  With the pulses written before that: what the servo
+ * holds, RESTORE before a new run, and nothing of nothing written. */
 TEST_CASE(ends_too_near_to_be_written_are_named_with_what_to_do)
 {
     servo_limrun_t *const r = limit_state();
@@ -613,21 +614,30 @@ TEST_CASE(ends_too_near_to_be_written_are_named_with_what_to_do)
     for (int k = 0; k < 4; ++k) {
         ui_text_set_language(k % 2 == 0 ? UI_LANG_EN : UI_LANG_DE);
         r->programmed = k >= 2;
+        r->pulses_landed = k >= 2;      /* SERVO PULSES at 1000-2000 */
+        r->servo.pulse_dus[SERVO_LIMRUN_P_LOWER] = 9000u;
+        r->servo.pulse_dus[SERVO_LIMRUN_P_UPPER] = 21000u;
+        r->pulse_now[SERVO_LIMRUN_P_LOWER] = 10000u;
+        r->pulse_now[SERVO_LIMRUN_P_UPPER] = 20000u;
         r->read_once  = k >= 2;
         char want[96];
         snprintf(want, sizeof(want), TR(SV_LIM_VERDICT),
                  ui_servo_str(SERVO_STR_FAIL));
         CHECK(lim_card_reads(want, UI_C_DANGER));
-        snprintf(want, sizeof(want), TR(SV_LIM_NEAR), TR(LR_LOW_END), 5u,
+        const char *end = k >= 2 ? TR(SV_LIM_NEAR_HELD) : TR(SV_LIM_NEAR);
+        snprintf(want, sizeof(want), end, TR(LR_LOW_END), 5u,
                  SERVO_LIMRUN_END_MIN_PCT);
         CHECK(lim_card_reads(want, UI_C_TEXT));
-        snprintf(want, sizeof(want), TR(SV_LIM_NEAR), TR(LR_HIGH_END), 19u,
+        snprintf(want, sizeof(want), end, TR(LR_HIGH_END), 19u,
                  SERVO_LIMRUN_END_MIN_PCT);
         CHECK(lim_card_reads(want, UI_C_TEXT));
         CHECK(lim_card_reads(TR(SV_LIM_NEAR_CHECK), UI_C_WARN));
-        CHECK(lim_card_reads(TR(SV_LIM_NEAR_SET), UI_C_WARN));
+        CHECK_EQ(lim_card_reads(TR(SV_LIM_NEAR_SET), UI_C_WARN), k < 2);
         CHECK(!lim_card_reads("SERVO PWM GPIO 2", UI_C_TEXT_DIM));
-        snprintf(want, sizeof(want), TR(SV_LIM_RESTORE), TR(SVH_KST));
+        snprintf(want, sizeof(want), TR(SV_LIM_HELD_PULSES), 900u, 2100u,
+                 1000u, 2000u);
+        CHECK_EQ(lim_card_reads(want, UI_C_TEXT), k >= 2);
+        snprintf(want, sizeof(want), TR(SV_LIM_HELD_RESTORE), TR(SVH_KST));
         CHECK_EQ(lim_card_reads(want, UI_C_WARN), k >= 2);
         CHECK(lim_card_reads(TR(SV_WRITING), UI_C_TEXT_DIM));
     }
