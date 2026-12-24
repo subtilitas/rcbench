@@ -200,7 +200,6 @@ bool servo_run_about_line(uint8_t axis, float off_deg)
     (void)servo_ask_line(a, s.nod_neg ? -deg : deg);
     /* The angle on show is the axis' until the next reading. */
     s.enc_valid = false;
-    s.ra.still_ms = 0u;
     rudder_zero_at(0.0f);
     servo_rauto_cfg_t *r = &s.ra.run.cfg;
     (void)servo_angle_name(SERVO_ANGLE_NODE, axis, s.nod_neg, r->source,

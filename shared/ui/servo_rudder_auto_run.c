@@ -183,23 +183,6 @@ static void ra_drive_range(void)
     }
 }
 
-/**
- * @brief How long the angle is still.  Which way the surface turns the angle
- *        node is not known in the first move: gravity has to stand still
- *        there, not the axis read alone.
- * @return ms
- */
-static uint16_t still_now(void)
-{
-    const uint16_t ms = s.ra.still_ms;
-    if (s.ra.run.phase != SERVO_RAUTO_PH_FIRST
-        || svs_grav_now().state == (uint8_t)SERVO_GRAV_NONE) {
-        return ms;
-    }
-    const uint16_t all = servo_line_still_ms(&s.nod_line);
-    return all < ms ? all : ms;
-}
-
 /** @brief The run's step against the clock, and what it asks done: twice
  *         where a refusal ended it in the first. */
 static void ra_step(void)
@@ -218,7 +201,7 @@ static void ra_step(void)
                          && nr_safe(),
             .angle_valid = have,
             .angle_deg   = deg,
-            .still_ms    = have ? still_now() : 0u,
+            .still_ms    = have ? s.ra.still_ms : 0u,
             .settle_ms   = (enc_src() == SERVO_ANGLE_IMU)    ? s.imu_settle_ms
                            : (enc_src() == SERVO_ANGLE_NODE) ? s.nod_settle_ms
                                                              : 0u,

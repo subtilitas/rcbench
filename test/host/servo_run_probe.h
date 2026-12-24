@@ -71,6 +71,8 @@ bool run_probe_line(float *off_deg);
 bool run_probe_ends_moved(void);
 /** @brief The info cell of RUDDER AUTO's CSV.  @return it */
 const char *run_probe_info(void);
+/** @brief RUDDER has a zero for the source in force.  @return true then */
+bool run_probe_zeroed(void);
 /** @brief The still time RUDDER AUTO has of its angle.  @return ms */
 uint16_t run_probe_still(void);
 /** @brief While the first move is on its way: as if the run had its line

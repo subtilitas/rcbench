@@ -118,6 +118,11 @@ const char *run_probe_info(void)
     return s.ra.run.cfg.info;
 }
 
+bool run_probe_zeroed(void)
+{
+    return s.rud.geo.zeroed;
+}
+
 uint16_t run_probe_still(void)
 {
     return s.ra.still_ms;

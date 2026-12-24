@@ -182,7 +182,12 @@ TEST_CASE(the_line_is_taken_once_a_run)
     servo_screen_encoder(&e);
     servo_run_status(&pb.st);
     CHECK(!pb.st.angle);
+    CHECK(run_probe_zeroed());
     CHECK(pb_stop());
+    CHECK(!run_probe_line(&line));
+    e.grav.state = SERVO_GRAV_OK;       /* the line's zero is none of X */
+    servo_screen_encoder(&e);
+    CHECK(!run_probe_zeroed());
     bp_all_off("STOP at the question");
     CHECK(!run_probe_line(&line));            /* the axis' angle again */
     bp_down();
