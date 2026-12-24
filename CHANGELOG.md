@@ -6,6 +6,14 @@ history is in git.
 
 ## Unreleased
 
+- Safety: a CONNECT of the KST, HITEC, ESC WIRE or YGE programmer, on the bench or on a servo node's
+  port, could switch the servo's or the ESC's supply on right after an error had switched it off,
+  when the error came shortly after the tap or the hold. Such a CONNECT is refused now, and the page
+  asks to try again.
+- SERVO NODE: READ ALL 9 ends at an error with `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF`. It went
+  on over the remaining ports, each read as failed.
+- ESC STICK: a run whose ARM or supply ON is refused ends at once and no longer after 3000ms.
+- RECEIVER: a PASS-THROUGH ON that waits for the receiver's line ends at an error.
 - Safety: an ARM held shortly before an error could switch the bench to ARMED right after the error
   had switched the outputs off. An ARM, a throttle or a servo command asked before an error or a stop
   is refused now, also when the error or the stop comes in the moment the ARM is taken; hold ARM

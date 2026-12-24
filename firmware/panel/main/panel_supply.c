@@ -670,6 +670,9 @@ void apply_supply_cmd(const panel_cmd_t *pc)
             ++s_supply_gen;
             arm_watch_begin(&s_supply_watch, pc->loss_gen,
                             atomic_load(&s_drv_gaps), s_supply_gen);
+        } else {
+            /* A stick run that waits for it ends at once. */
+            atomic_fetch_add(&s_supply_ons_refused, 1u);
         }
     }
     if (c->on) {

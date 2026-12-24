@@ -21,6 +21,7 @@
 #include "prog_node.h"
 #include "rio_prog.h"
 #include "servo_node_target.h"
+#include "run_span.h"
 #include "srvn_bus.h"
 #include "wireless_srv.h"
 
@@ -335,14 +336,17 @@ TEST_CASE(the_question_comes_before_read_all_switches_ports_off)
 
 TEST_CASE(a_stop_the_links_end_and_leaving_end_read_all)
 {
-    for (int c = 0; c < 3; ++c) {
+    for (int c = 0; c < 4; ++c) {
         open_tab();
         hold_part(SRVN_P_B_READ, 0);
         tab_view();
         CHECK(reading());
+        CHECK(run_span_on());
         ui_router_set_alert(NULL);
         if (c == 0) {
             g.v.stopped = true;
+        } else if (c == 3) {
+            ++g.v.stops;                   /* an error of the bench */
         } else if (c == 1) {
             g.v.fresh = false;
         } else {
@@ -350,10 +354,11 @@ TEST_CASE(a_stop_the_links_end_and_leaving_end_read_all)
         }
         tab_view();
         CHECK_EQ(sn_bus_run()->st, SNB_ST_IDLE);
-        CHECK_EQ(sn_bus_run()->end, c == 0 ? SNB_END_STOP
+        CHECK(!run_span_on());
+        CHECK_EQ(sn_bus_run()->end, c == 0 || c == 3 ? SNB_END_STOP
                                     : c == 1 ? SNB_END_LINK : SNB_END_SCREEN);
         CHECK_EQ(offs(), c == 2 ? 0x0001u : 0x01FFu);
-        if (c == 0) {
+        if (c == 0 || c == 3) {
             CHECK(alert_has("CUT BY A STOP"));
         } else if (c == 1) {
             CHECK(alert_has("LINK ENDED"));

@@ -250,6 +250,30 @@ TEST_CASE(the_key_goes_with_enter_and_write_only)
              YGE_LINK_START_ARG);
 }
 
+/* An error drops an OPEN or an ENTER the page has not taken, and no other
+ * operation; an ENTER under way runs on. */
+TEST_CASE(an_error_drops_only_a_start_that_has_not_gone)
+{
+    yge_link_outcome_t o;
+
+    rig_up();
+    link_up();
+    CHECK_EQ(yge_link_open(&g_l, 0u, 7u), YGE_LINK_START_OK);
+    yge_link_error(&g_l);
+    CHECK(yge_link_outcome(&g_l, &o));
+    CHECK_EQ(o.kind, YGE_LINK_OUT_DROPPED);
+    link_run(20u);
+    CHECK_EQ(yge_port_state(&g_p), LINK_YGE_FREE);
+    link_ready(0u);
+    CHECK_EQ(yge_link_read(&g_l, 8u), YGE_LINK_START_OK);
+    yge_link_error(&g_l);
+    CHECK(!yge_link_outcome(&g_l, &o));
+    CHECK(link_wait(&o, 30000u));
+    CHECK_EQ(o.kind, YGE_LINK_OUT_DONE);
+    CHECK_EQ(yge_port_state(&g_p), LINK_YGE_READY);
+    yge_link_error(NULL);
+}
+
 /* A stop before the command went drops it; a stop in a write cuts it, the
  * line parked and the supply off. */
 TEST_CASE(a_stop_drops_what_has_not_gone_and_cuts_a_write)
@@ -438,6 +462,7 @@ int main(void)
     RUN(the_close_after_a_restart_waits_out_a_write);
     RUN(not_back_is_an_error_and_close_goes_again);
     RUN(the_key_goes_with_enter_and_write_only);
+    RUN(an_error_drops_only_a_start_that_has_not_gone);
     RUN(a_stop_drops_what_has_not_gone_and_cuts_a_write);
     RUN(ten_failed_reads_end_a_request);
     RUN(a_fault_is_followed_to_all_outputs_off);

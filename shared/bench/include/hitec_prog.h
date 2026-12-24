@@ -379,6 +379,8 @@ typedef enum {
     HITEC_PROG_MSG_FIND_HALT,     /**< FIND STOP ended by the operator     */
     HITEC_PROG_MSG_FIND_NEAR,     /**< FIND STOP bound, and the draft does
                                        not take the end: arg the stop      */
+    HITEC_PROG_MSG_ERROR,         /**< an error came before the OPEN: nothing
+                                       started                            */
     HITEC_PROG_MSG_COUNT
 } hitec_prog_msg_id_t;
 
@@ -418,7 +420,19 @@ typedef struct {
     uint32_t id;              /**< comes back in the feed's answer_id and
                                    in the outcome's id; 0 for an ABORT   */
     hitec_ses_step_t step;    /**< STEP: the session's step              */
+    uint32_t errors;   /**< the panel's errors, counted, before the tap or the
+                            hold that asked it (the feed's)                */
 } hitec_prog_cmd_t;
+
+/**
+ * @brief Whether a command would switch a supply on after an error that came
+ *        since the tap or the hold that asked it: an OPEN
+ *        with another count than now.
+ * @param c      The command.
+ * @param errors The panel's errors, counted.
+ * @return true: it is answered HITEC_LINK_START_ERROR and not carried out.
+ */
+bool hitec_prog_cmd_late(const hitec_prog_cmd_t *c, uint32_t errors);
 
 /**
  * @brief The pass a command needs to be carried out, as kst_prog.h's gate.
@@ -511,6 +525,9 @@ typedef struct {
     uint16_t angle;           /**< that angle, 0 to 4095 a turn           */
     uint8_t  card_state;      /**< card_state_t of the panel's slot: what
                                    the screen says without a card         */
+    uint32_t errors;     /**< the panel's errors, counted, that a tap or a
+                              hold now comes after; while a run works off a
+                              hold, those before that hold                 */
 } hitec_prog_feed_t;
 
 /** @brief The soft rules of an edit: bit n of a rule set is rule n. */
@@ -598,6 +615,7 @@ typedef struct {
 
 /** @brief The programmer's state. */
 typedef struct {
+    uint32_t errors;     /**< the feed's, at the last tap or hold       */
     hitec_prog_feed_t f;      /**< this frame's feed                      */
     bool     fed;             /**< a feed came                            */
     uint32_t outcomes_seen;   /**< the feed's outcome count taken         */

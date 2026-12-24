@@ -2120,6 +2120,8 @@ extern atomic_uint s_supply_ons_sent;
  * @brief ONs of the supply the control task has taken, applied or dropped.
  */
 extern atomic_uint s_supply_ons_taken;
+/** @brief SUPPLY ONs not carried out, counted (apply_supply_cmd()). */
+extern atomic_uint s_supply_ons_refused;
 /** @brief Errors found (error_act()), counted by the control task, also with
  *         every output off.  The servo node takes each new one as a STOP,
  *         and an ON, an ARM or a drive asked before one is not applied. */

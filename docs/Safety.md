@@ -240,6 +240,16 @@ control task refuses a command whose count has moved (`cmd_on_judge()`,
 compares an ARM's counts again after the last drain of the touch queue. The
 error's own alert stands, and the screen reads SAFE.
 
+The IOmcu switches a programming port's supply on by itself once a session
+starts there, so a start carries the count too: CONNECT of KST, Hitec, ESC
+wire and YGE, on a programming port of the bench and on a servo node's port,
+from its tap or hold to the ENTER that ends it. A start with an older count is
+refused (`kst_prog_cmd_late()` and its three siblings), one not yet taken by
+the IOmcu or the node is dropped at the error (`kst_link_error()` and its
+siblings), and the page reads `An error switched the outputs off before the
+start. Try again.` An operation of an open session goes on, a WRITE among
+them, and so does LEAVE.
+
 A KST or Hitec CONNECT that asks whether a servo is there takes a silent
 servo as the answer, not as a fault: the CONNECT of a run that reads the
 maker from the servo while it has another maker to try, under
@@ -683,6 +693,9 @@ the write. The ON goes once FAULT 01 reads clear. A STOP, an OFF, leaving the
 screen, a touch loss or an error in the wait drops the ON, and a CLEAR still queued is not
 written. A condition that is
 missing or lost shows its reason in the alert band, and the ON is not sent.
+
+A PASS-THROUGH ON that still waits for the receiver's line ends on an error
+as on a stop (`rx_pass_link_error()`); a pass-through that runs stays on.
 
 Every CLEAR goes through one function (`start_clear_write()`). It ends a
 PASS-THROUGH ON that still waits for the receiver's line: the IOmcu closes

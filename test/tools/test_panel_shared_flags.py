@@ -236,3 +236,43 @@ def test_a_session_on_the_node_hears_of_a_late_off():
         in _function("bench_now", "panel_rio_prog.c")
     assert "out->off_late = in->off_late;" \
         in _function("esc_now", "panel_rio_prog.c")
+
+
+def test_a_programmers_start_goes_back_to_its_tap():
+    """A programmer's start carries the errors from before its tap.
+
+    The feed brings the count, held still under a run; the control task
+    answers a start with an older count ERROR and drops one on its way when
+    an error comes.
+    """
+    ask = _function("prog_ask_errors", "panel_render.c")
+    assert re.search(r"if \(!run_span_on\(\)\) \{\s*"
+                     r"errors = atomic_load\(&s_errors_found\);", ask)
+    for m, ui, name, src, take in (
+            ("kst", "kst_ui_service", "kst_commands", "panel_services.c", ""),
+            ("hitec", "hitec_ui_service", "hitec_commands", "panel_hitec.c",
+             "hitec_command"),
+            ("esc", "esc_wire_ui_service", "esc_commands", "panel_esc.c",
+             "esc_command"),
+            ("yge", "yge_ui_service", "yge_pass", "panel_yge.c",
+             "yge_command")):
+        assert "feed.errors = prog_ask_errors();" \
+            in _function(ui, "panel_render.c"), m
+        assert f"{m}_link_error(&s_{m}_link);" in _function(name, src), m
+        judge = _function(take or name, src)
+        assert re.search(rf"{m}_prog_cmd_late\(&?c(md)?,\s*"
+                         r"atomic_load\(&s_errors_found\)\)", judge), m
+    now = _function("bench_now", "panel_rio_prog.c")
+    assert "out->errors = (uint32_t)atomic_load(&s_errors_found);" in now
+    assert "out->errors = in->errors;" in _function("esc_now",
+                                                    "panel_rio_prog.c")
+
+
+def test_a_stick_run_hears_of_a_refused_ask():
+    """The frame hands ESC STICK the refused ONs' count and the ARM's stamp."""
+    apply = _function("apply_supply_cmd", "panel_supply.c")
+    assert re.search(r"\} else \{[^}]*s_supply_ons_refused, 1u\);", apply)
+    frame = _code(MAIN / "panel_frame.c")
+    assert "esc_stick_panel_arm_refused(arm_refused_now);" in frame
+    assert "esc_stick_panel_on_refused(atomic_load(&s_supply_ons_refused));" \
+        in frame

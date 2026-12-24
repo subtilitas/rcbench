@@ -505,6 +505,14 @@ void hitec_link_abort(hitec_link_t *l)
     l->abort_wanted = 1;
 }
 
+void hitec_link_error(hitec_link_t *l)
+{
+    if (l != NULL && l->active != 0u && l->op == (uint8_t)LINK_HITEC_OP_OPEN
+        && l->phase == (uint8_t)HITEC_LINK_SENDING) {
+        hitec_link_abort(l);
+    }
+}
+
 /* --- the exchanges ------------------------------------------------------ */
 
 /**

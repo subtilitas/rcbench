@@ -267,6 +267,8 @@ void sn_bus_in(snb_in_t *in, const srv_view_t *v)
 
 const snb_t *sn_bus_run(void) { return run(); }
 
+bool srvn_screen_read_all_on(void) { return snb_running(run()); }
+
 int sn_bus_sel(void) { return bs.sel; }
 
 bool sn_bus_asking(void) { return bs.ask; }

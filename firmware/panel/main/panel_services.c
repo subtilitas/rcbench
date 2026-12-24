@@ -741,6 +741,10 @@ void tone_link_service(void)
  * command again that went without an answer, and sends ABORT for one the
  * IOmcu runs.  After the commands, so a start queued before the stop
  * is dropped by it.
+ *
+ * And an error.  A session's start asked before one is answered ERROR, and
+ * one on its way to the page is dropped (kst_prog_cmd_late(),
+ * kst_link_error()): it would switch the supply on after the error's OFF.
  */
 __attribute__((noinline)) void kst_commands(void)
 {
@@ -765,7 +769,10 @@ __attribute__((noinline)) void kst_commands(void)
             /* No port is taken on an armed bench: nothing is sent.  A
              * REBOOT is the CONNECT that switches the supply off first. */
             const bool c6 = takes && prog_start_refused_upd();
-            s_kst_answer    = ((takes && outputs_armed(&s_out)) || c6)
+            const bool late =
+                kst_prog_cmd_late(&cmd, atomic_load(&s_errors_found));
+            s_kst_answer    = late ? KST_LINK_START_ERROR
+                              : ((takes && outputs_armed(&s_out)) || c6)
                                   ? KST_LINK_START_BUSY
                                   : kst_link_start(&s_kst_link, &cmd.req);
             s_kst_answer_id = cmd.id;
@@ -779,6 +786,13 @@ __attribute__((noinline)) void kst_commands(void)
     if (stops != s_kst_stops) {
         s_kst_stops = stops;
         kst_link_abort(&s_kst_link);
+    }
+    /* An error ends a session's start the page has not taken. */
+    static uint32_t errors_seen;
+    const uint32_t errors = atomic_load(&s_errors_found);
+    if (errors != errors_seen) {
+        errors_seen = errors;
+        kst_link_error(&s_kst_link);
     }
     /* The node half aborts both of its modules on each new stop. */
     panel_rio_prog_rx((uint8_t)atomic_load(&s_hitec_rx_want));

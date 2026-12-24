@@ -92,6 +92,18 @@ bool esc_stick_panel_dial_hold(void);
  * @return true while it is.
  */
 bool esc_stick_panel_run_on(void);
+/**
+ * @brief The bench refused an ARM: the run that asked it ends at once with
+ *        ESC_STICK_R_NOT_ARMED.  Any other stamp changes nothing.
+ * @param ask The stamp of the ARM refused last.
+ */
+void esc_stick_panel_arm_refused(uint32_t ask);
+/**
+ * @brief The bench refused a supply ON: a run that waits for its own ends at
+ *        once with ESC_STICK_R_NO_POWER.
+ * @param count The supply ONs refused, counted; each new one once.
+ */
+void esc_stick_panel_on_refused(uint32_t count);
 
 /**
  * @brief The output binding, every frame: whether one is read

@@ -1052,6 +1052,42 @@ TEST_CASE(a_frame_refused_after_the_command_says_the_command_was_taken)
     CHECK(!out.taken);
 }
 
+/* An error drops the start of a session the page has not taken.  A WRITE on
+ * its way, a REBOOT that gives the port back and a request the page took go
+ * on. */
+TEST_CASE(an_error_drops_only_a_start_that_has_not_gone)
+{
+    kst_link_request_t r;
+    kst_link_outcome_t out;
+
+    fresh();
+    link_up();
+    r = request(LINK_KST_OP_ENTER);
+    r.session = true;
+    CHECK_EQ(kst_link_start(&g_k, &r), KST_LINK_START_OK);
+    kst_link_error(&g_k);
+    CHECK(kst_link_outcome(&g_k, &out));
+    CHECK_EQ(out.kind, KST_LINK_OUT_DROPPED);
+    CHECK_EQ(out.op, LINK_KST_OP_ENTER);
+
+    up();
+    r = request(LINK_KST_OP_WRITE);
+    r.write_enabled = true;
+    CHECK(kst_link_image(&g_k, &r.image));
+    CHECK(kst_field_edit(&r.image, KST_F_DEAD_BAND, 50));
+    CHECK_EQ(kst_link_start(&g_k, &r), KST_LINK_START_OK);
+    run_ms(3);
+    kst_link_error(&g_k);
+    CHECK(kst_link_phase(&g_k) != KST_LINK_READY);
+    until_phase(KST_LINK_READY);
+    CHECK(kst_link_outcome(&g_k, &out));
+    CHECK_EQ(out.kind, KST_LINK_OUT_DONE);
+    CHECK(g_sim.n_writes > 0);
+    kst_link_error(&g_k);                  /* idle: nothing */
+    CHECK_EQ(kst_link_phase(&g_k), KST_LINK_READY);
+    kst_link_error(NULL);
+}
+
 TEST_CASE(an_abort_before_the_command_drops_the_request)
 {
     kst_link_request_t r;
@@ -2614,6 +2650,7 @@ int main(void)
     RUN(a_command_with_a_stale_seq_is_refused_and_the_page_read_again);
     RUN(a_staged_window_the_page_refuses_ends_the_operation);
     RUN(a_frame_refused_after_the_command_says_the_command_was_taken);
+    RUN(an_error_drops_only_a_start_that_has_not_gone);
     RUN(an_abort_before_the_command_drops_the_request);
     RUN(an_abort_ends_the_operation_that_runs);
     RUN(an_abort_with_a_stale_seq_is_sent_again);

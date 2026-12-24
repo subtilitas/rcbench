@@ -14,5 +14,6 @@
 bool run_span_on(void)
 {
     return servo_screen_start_under_way() || srvn_screen_test_watched()
-           || plane_screen_batch_driven() || esc_stick_panel_run_on();
+           || plane_screen_batch_driven() || esc_stick_panel_run_on()
+           || srvn_screen_read_all_on();
 }

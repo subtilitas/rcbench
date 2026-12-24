@@ -132,6 +132,8 @@ typedef enum {
     KST_LINK_START_NO_OP,      /**< the IOmcu's minor does not have
                                     the operation: a LEAVE below 4.15,
                                     a REBOOT with then_leave below 4.30   */
+    KST_LINK_START_ERROR,      /**< an error since the tap or the hold that
+                                    asked the session: nothing starts     */
 } kst_link_start_t;
 
 /** @brief An operation as the screen asks for it. */
@@ -161,6 +163,8 @@ typedef struct {
                                     outcome of the operation carries it   */
     bool     probe;            /**< ENTER: a question whether a KST servo is
                                     there; a silent one is the answer      */
+    bool     session;          /**< ENTER, REBOOT: it starts a session, on a
+                                    port in PWM                            */
 } kst_link_request_t;
 
 /** @brief How an operation went. */
@@ -289,6 +293,7 @@ typedef struct {
                                     says whether the page took it        */
     uint16_t cmd[LINK_KS_W_CMD_FRAME];  /**< the registers of the command in flight */
     bool     probe;         /**< kst_link_request_t.probe of the operation */
+    bool     session;       /**< and its session */
     bool     abort_wanted;  /**< an abort is owed */
 
     /* What was fetched. */
@@ -409,6 +414,15 @@ kst_link_start_t kst_link_fetch(kst_link_t *k);
  * @param k The link state.
  */
 void kst_link_abort(kst_link_t *k);
+
+/**
+ * @brief An error of the panel: a session's start the page has not taken is
+ *        dropped as by kst_link_abort(), so it switches no supply on after
+ *        the error's OFF.  One the page took holds the supply there, and the
+ *        IOmcu refuses its ON after that OFF; every other request goes on.
+ * @param k The module; NULL does nothing.
+ */
+void kst_link_error(kst_link_t *k);
 
 /**
  * @brief The next exchange owed at @p now_ms, into @p x; false for none.

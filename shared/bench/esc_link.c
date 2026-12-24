@@ -455,6 +455,15 @@ void esc_link_abort(esc_link_t *l)
     ask_urgent(l, LINK_ESC_OP_ABORT);
 }
 
+void esc_link_error(esc_link_t *l)
+{
+    if (l != NULL && l->active && !l->taken && !l->verdict
+        && (l->op == (uint8_t)LINK_ESC_OP_OPEN
+            || l->op == (uint8_t)LINK_ESC_OP_ENTER)) {
+        esc_link_abort(l);
+    }
+}
+
 /* --- the exchanges ------------------------------------------------------- */
 
 /**

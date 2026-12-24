@@ -125,6 +125,8 @@ typedef enum {
     HITEC_LINK_START_BUSY,     /**< the phase is not HITEC_LINK_READY, or
                                     an exchange is still out */
     HITEC_LINK_START_ARG,      /**< no such port, family, drive or step */
+    HITEC_LINK_START_ERROR,    /**< an error since the tap or the hold that
+                                    asked the session: nothing starts */
 } hitec_link_start_t;
 
 /** @brief How a request went. */
@@ -408,6 +410,15 @@ hitec_link_start_t hitec_link_step(hitec_link_t *l, uint8_t port,
  * @param l The module.
  */
 void hitec_link_abort(hitec_link_t *l);
+
+/**
+ * @brief An error of the panel: a session's start the page has not taken is
+ *        dropped as by hitec_link_abort(), so it switches no supply on after
+ *        the error's OFF.  One the page took holds the supply there, and the
+ *        IOmcu refuses its ON after that OFF; every other request goes on.
+ * @param l The module; NULL does nothing.
+ */
+void hitec_link_error(hitec_link_t *l);
 
 /**
  * @brief The next exchange owed at @p now_ms, into @p x; false for none.

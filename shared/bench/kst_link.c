@@ -273,6 +273,7 @@ kst_link_start_t kst_link_start(kst_link_t *k, const kst_link_request_t *r)
     k->op = (uint8_t)r->op;
     k->id = r->id;
     k->probe = r->probe && r->op == LINK_KST_OP_ENTER;
+    k->session = r->session;
     k->stage_at = op_staged(r->op) ? 0u : (uint8_t)STAGE_WINDOWS;
     k->active = true;
     k->verdict = false;
@@ -328,6 +329,14 @@ void kst_link_abort(kst_link_t *k)
         /* On its way: kst_link_done() decides with its answer. */
     }
     k->abort_wanted = true;
+}
+
+void kst_link_error(kst_link_t *k)
+{
+    if (k != NULL && k->active && k->session
+        && k->phase == (uint8_t)KST_LINK_SENDING) {
+        kst_link_abort(k);
+    }
 }
 
 /* --- the exchanges ------------------------------------------------------------ */

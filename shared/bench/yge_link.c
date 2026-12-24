@@ -457,6 +457,15 @@ void yge_link_abort(yge_link_t *l)
     ask_urgent(l, LINK_YGE_OP_ABORT);
 }
 
+void yge_link_error(yge_link_t *l)
+{
+    if (l != NULL && l->active && !l->taken && !l->verdict
+        && (l->op == (uint8_t)LINK_YGE_OP_OPEN
+            || l->op == (uint8_t)LINK_YGE_OP_ENTER)) {
+        yge_link_abort(l);
+    }
+}
+
 /* --- the exchanges ------------------------------------------------------- */
 
 /**

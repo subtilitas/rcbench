@@ -140,6 +140,8 @@ typedef enum {
     YGE_LINK_START_BUSY,    /**< the phase is not YGE_LINK_READY, or an
                                  exchange is still out                        */
     YGE_LINK_START_ARG,     /**< a NULL, or a draft of no length that fits    */
+    YGE_LINK_START_ERROR,   /**< an error since the hold that asked it: nothing
+                                 starts                                       */
 } yge_link_start_t;
 
 /** @brief How a request went. */
@@ -435,6 +437,15 @@ void yge_link_stop_follow(yge_link_t *l, uint32_t stops);
  * @param l The module.
  */
 void yge_link_abort(yge_link_t *l);
+
+/**
+ * @brief An error of the panel: a session's start the page has not taken is
+ *        dropped as by yge_link_abort(), so it switches no supply on after
+ *        the error's OFF.  One the page took holds the supply there, and the
+ *        IOmcu refuses its ON after that OFF; every other request goes on.
+ * @param l The module; NULL does nothing.
+ */
+void yge_link_error(yge_link_t *l);
 
 /**
  * @brief The next exchange owed at @p now_ms, into @p x; false for none.

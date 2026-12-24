@@ -454,6 +454,7 @@ atomic_bool s_prog_open;
 atomic_bool s_supply_live;
 atomic_uint s_supply_ons_sent;
 atomic_uint s_supply_ons_taken;
+atomic_uint s_supply_ons_refused;
 /*
  * Where the PD mini is wired, from SUPPLY's PD MINI tab, in one word so a write
  * never pairs one edit's TX with another's RX: bit 24 enabled, bits 23..16

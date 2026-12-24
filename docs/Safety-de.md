@@ -262,6 +262,17 @@ lehnt einen Befehl ab, dessen Zähler sich bewegt hat (`cmd_on_judge()`,
 Leeren der Touch-Queue noch einmal. Die Meldung des Fehlers bleibt stehen,
 und der Bildschirm zeigt SAFE.
 
+Der IOmcu schaltet die Versorgung eines Programmierports selbst ein, sobald
+dort eine Sitzung beginnt. Deshalb trägt auch ein Start den Zähler: das
+VERBINDEN von KST, Hitec, ESC-Signalleitung und YGE, an einem Programmierport des
+Prüfstands und am Port eines Servomoduls, vom Tippen oder Halten bis zu dem
+ENTER, das es abschließt. Ein Start mit älterem Zähler wird abgelehnt
+(`kst_prog_cmd_late()` und die drei Gegenstücke), einer, den der IOmcu oder das
+Modul noch nicht übernommen hat, wird beim Fehler verworfen
+(`kst_link_error()` und die Gegenstücke), und die Seite zeigt `Ein Fehler hat
+vor dem Start alles ausgeschaltet. Noch einmal starten.` Ein Vorgang einer
+offenen Sitzung läuft weiter, auch ein WRITE, und ebenso LEAVE.
+
 Ein KST- oder Hitec-VERBINDEN, das fragt, ob ein Servo da ist, nimmt ein
 stummes Servo als Antwort und nicht als Fehler: das VERBINDEN eines Laufs,
 der den Hersteller vom Servo liest, solange er noch einen weiteren zu
@@ -746,6 +757,10 @@ STOP, ein AUS, das Verlassen des Bildschirms, ein Touch-Verlust oder ein Fehler
 in der Wartezeit verwirft das ON, und ein CLEAR, das noch in der Warteschlange
 steht, wird nicht geschrieben. Fehlt eine Bedingung oder fällt sie weg,
 zeigt das Alarmband den Grund, und das ON wird nicht gesendet.
+
+Ein EIN der DURCHLEITUNG, das noch auf die Leitung des Empfängers wartet,
+endet bei einem Fehler wie bei einem Stopp (`rx_pass_link_error()`); eine
+laufende Durchleitung bleibt an.
 
 Jedes CLEAR geht durch eine Funktion (`start_clear_write()`). Sie beendet ein
 EIN der DURCHLEITUNG, das noch auf die Leitung des Empfängers wartet: der

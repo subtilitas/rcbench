@@ -24,7 +24,8 @@ extern "C" {
  *        LIMIT RUN and RUDDER AUTO (servo_screen_start_under_way()), SERVO
  *        NODE > TEST past PREP (srvn_screen_test_watched()), a batch over
  *        its ports (plane_screen_batch_driven()), an ESC STICK run
- *        (esc_stick_panel_run_on()).
+ *        (esc_stick_panel_run_on()), SERVO NODE's READ ALL 9
+ *        (srvn_screen_read_all_on()).
  * @return true from the hold to the run's end.
  */
 bool run_span_on(void);

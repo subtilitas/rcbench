@@ -441,7 +441,19 @@ typedef struct {
     uint32_t id;               /**< a start's comes back in
                                     kst_prog_feed_t.answer_id */
     kst_link_request_t req;             /**< the request for kind */
+    uint32_t errors;   /**< the panel's errors, counted, before the tap or the
+                            hold that asked it (the feed's)                */
 } kst_prog_cmd_t;
+
+/**
+ * @brief Whether a command would switch a supply on after an error that came
+ *        since the tap or the hold that asked it: the ENTER of a CONNECT or its supply cycle
+ *        with another count than now.
+ * @param c      The command.
+ * @param errors The panel's errors, counted.
+ * @return true: it is answered KST_LINK_START_ERROR and not carried out.
+ */
+bool kst_prog_cmd_late(const kst_prog_cmd_t *c, uint32_t errors);
 
 /**
  * @brief The pass a START needs to be carried out.
@@ -551,12 +563,16 @@ typedef struct {
                                               drives, when bit n of
                                               port_pin_known is set */
     uint8_t port_pin_known;             /**< bit n set: port_pin[n] holds a GPIO */
+    uint32_t errors;     /**< the panel's errors, counted, that a tap or a
+                              hold now comes after; while a run works off a
+                              hold, those before that hold                 */
 } kst_prog_feed_t;
 
 /**
  * @brief The state of the servo programmer.
  */
 typedef struct {
+    uint32_t errors;     /**< the feed's, at the last tap or hold       */
     kst_prog_feed_t f;  /**< the programmer's input of the last frame */
     bool fed;  /**< f holds a frame */
     uint32_t outcomes_seen;  /**< outcomes of f already taken */

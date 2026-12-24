@@ -177,6 +177,8 @@ const char *ewp_message_text(void)
         return TR(EW_MSG_NO_PAGE);
     case ESC_PROG_MSG_BUSY:
         return TR(EW_MSG_BUSY);
+    case ESC_PROG_MSG_ERROR:
+        return TR(PROG_ST_ERROR);
     case ESC_PROG_MSG_HELD:
         return TR(EW_MSG_HELD);
     case ESC_PROG_MSG_RANGE:

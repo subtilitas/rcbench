@@ -126,6 +126,8 @@ typedef enum {
     ESC_LINK_START_BUSY,    /**< the phase is not ESC_LINK_READY, or an exchange
                                  is still out                                 */
     ESC_LINK_START_ARG,     /**< a NULL, or a page of no length that fits     */
+    ESC_LINK_START_ERROR,   /**< an error since the hold that asked it: nothing
+                                 starts                                       */
 } esc_link_start_t;
 
 /** @brief How a request went. */
@@ -436,6 +438,15 @@ void esc_link_stop_follow(esc_link_t *l, uint32_t stops);
  * @param l The module.
  */
 void esc_link_abort(esc_link_t *l);
+
+/**
+ * @brief An error of the panel: a session's start the page has not taken is
+ *        dropped as by esc_link_abort(), so it switches no supply on after
+ *        the error's OFF.  One the page took holds the supply there, and the
+ *        IOmcu refuses its ON after that OFF; every other request goes on.
+ * @param l The module; NULL does nothing.
+ */
+void esc_link_error(esc_link_t *l);
 
 /**
  * @brief The next exchange owed at @p now_ms, into @p x; false for none.

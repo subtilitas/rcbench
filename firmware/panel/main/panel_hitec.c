@@ -78,6 +78,10 @@ static void hitec_command(const hitec_prog_cmd_t *c)
 
     switch (c->kind) {
     case HITEC_PROG_CMD_OPEN:
+        if (hitec_prog_cmd_late(c, atomic_load(&s_errors_found))) {
+            a = HITEC_LINK_START_ERROR;
+            break;
+        }
         if (prog_start_refused_upd()) {
             a = HITEC_LINK_START_BUSY;
             break;
@@ -143,6 +147,13 @@ __attribute__((noinline)) void hitec_commands(void)
     if (stops != s_hitec_stops) {
         s_hitec_stops = stops;
         hitec_link_abort(&s_hitec_link);
+    }
+    /* An error ends an OPEN the page has not taken. */
+    static uint32_t errors_seen;
+    const uint32_t errors = atomic_load(&s_errors_found);
+    if (errors != errors_seen) {
+        errors_seen = errors;
+        hitec_link_error(&s_hitec_link);
     }
 }
 

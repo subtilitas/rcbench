@@ -52,6 +52,22 @@
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
 
+/**
+ * @brief The count of errors a programmer's tap or hold now comes after, for
+ *        its commands: an error found later refuses the start it asked
+ *        (kst_prog_cmd_late()).  While a run works off a hold it stands
+ *        still, as an ARM's does (flush_screen_commands()).  Render loop only.
+ * @return The count.
+ */
+static uint32_t prog_ask_errors(void)
+{
+    static uint32_t errors;
+    if (!run_span_on()) {
+        errors = atomic_load(&s_errors_found);
+    }
+    return errors;
+}
+
 /*
  * The programmer's model, once a frame: what the control task last
  * published, the commands it has decided on, and its file.
@@ -67,6 +83,7 @@ void kst_ui_service(void)
     snap_lock();
     feed = s_snap.kst;
     snap_unlock();
+    feed.errors = prog_ask_errors();
     kst_panel_feed(&feed);
 
     /* The card in the slot now, on the task RESCAN looks on: once for an
@@ -153,6 +170,7 @@ void hitec_ui_service(void)
     snap_lock();
     feed = s_snap.hitec;
     snap_unlock();
+    feed.errors = prog_ask_errors();
     hitec_panel_feed(&feed);
 
     while (uxQueueSpacesAvailable(s_hitec_q) > 0u && hitec_panel_take(&cmd)) {
@@ -269,8 +287,10 @@ static void cmd_dropped(const panel_cmd_t *pc)
         motor_screen_arm_refused(ask);
         servo_screen_arm_refused(ask);
         analyser_pass_arm_refused(ask);
+        esc_stick_panel_arm_refused(ask);
     } else if (pc->kind == PANEL_CMD_SUPPLY && pc->supply.on) {
         atomic_fetch_add(&s_supply_ons_taken, 1u);
+        atomic_fetch_add(&s_supply_ons_refused, 1u);
     } else if (pc->kind == PANEL_CMD_PROG5V && pc->prog5v.on) {
         atomic_fetch_add(&s_psup_ons_taken, 1u);
     } else if (pc->kind == PANEL_CMD_OUTPUTS) {
@@ -1015,6 +1035,7 @@ void esc_wire_ui_service(void)
     snap_lock();
     feed = s_snap.esc;
     snap_unlock();
+    feed.errors = prog_ask_errors();
     esc_wire_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_esc_q) > 0u
            && esc_wire_panel_next_cmd(&cmd)) {
@@ -1049,6 +1070,7 @@ void yge_ui_service(void)
     snap_lock();
     feed = s_snap.yge;
     snap_unlock();
+    feed.errors = prog_ask_errors();
     yge_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_yge_q) > 0u && yge_panel_next_cmd(&cmd)) {
         if (xQueueSend(s_yge_q, &cmd, 0) != pdTRUE) {

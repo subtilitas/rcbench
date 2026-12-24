@@ -356,8 +356,38 @@ TEST_CASE(only_a_leave_ended_in_pwm_is_counted)
     CHECK_EQ(hitec_prog_leaves(model()), 0u);
 }
 
+/* An error after CONNECT's tap, at each ms until the page took the OPEN:
+ * no port is taken and nothing is switched on.  A tap after it connects. */
+TEST_CASE(an_error_after_the_tap_opens_no_port)
+{
+    unsigned n = 0u;
+    for (unsigned at = 0u;; ++at) {
+        rig_at(SUPPLY_READY, false);
+        servo_d485();
+        CHECK_EQ(hitec_prog_connect(model()), HITEC_PROG_MSG_NONE);
+        prun(at);
+        if (hitec_port_state(&g_port) != LINK_HITEC_FREE) {
+            break;
+        }
+        ++g_errors;
+        hitec_link_error(&g_l);
+        prun(2000u);
+        if (g_hw.ons != 0u || hitec_port_state(&g_port) != LINK_HITEC_FREE
+            || msg() != HITEC_PROG_MSG_ERROR) {
+            T_FAIL("at %ums: %u ONs, port %d, message %u", at, g_hw.ons,
+                   (int)hitec_port_state(&g_port), (unsigned)msg());
+        }
+        CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_PWM);
+        ++n;
+        connected();
+        CHECK_EQ(msg(), HITEC_PROG_MSG_READ);
+    }
+    CHECK(n >= 2u);
+}
+
 int main(void)
 {
+    RUN(an_error_after_the_tap_opens_no_port);
     RUN(a_stop_during_read_all_cuts_holds_the_port_and_leave_frees_it);
     RUN(a_switch_to_safe_at_the_bench_stops_and_clear_goes_on_reading);
     RUN(on_the_carriers_fixed_supply_clear_goes_on_reading_too);

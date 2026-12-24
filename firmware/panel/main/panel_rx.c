@@ -137,6 +137,8 @@ static int rx_xchg(void *ctx, const rx_link_xfer_t *x, uint16_t *regs)
 static bool s_fresh_on;
 /** @brief The stop count the pending ON was accepted under. */
 static uint32_t s_fresh_gen;
+/** @brief The errors counted when an ON was last looked at for one. */
+static uint32_t s_on_errors;
 /** @brief The panel's stop edge, for rx_pass() to carry to the line after the
  *         pass's asks.  Control task only. */
 static bool s_stop_edge;
@@ -223,6 +225,12 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     /* A STOP the command drain took since an ON was accepted ends that ON
      * and its ask for the line here, wherever the stop edge was sampled. */
     (void)rx_pass_link_check_stop(&s_rxp_link);
+    /* An error ends an ON that waits for its line, as a stop does. */
+    if (s_on_errors != atomic_load(&s_errors_found)) {
+        s_on_errors = atomic_load(&s_errors_found);
+        s_fresh_on = false;
+        rx_pass_link_error(&s_rxp_link);
+    }
     if (s_fresh_on && s_fresh_gen != arming_stop_count(&s_arm)) {
         s_fresh_on = false;
     }

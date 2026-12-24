@@ -26,7 +26,7 @@ exclude *.step | CAD data: STEP models are geometry, not code, and no line count
 exclude third_party/notices/* | licence texts copied verbatim from the toolchains by tools/gen_licenses.py --refresh
 
 # What stays over 1,000 code lines after the plan.
-shared/bench/kst_prog.c | 2037 +-100 | row 7 moved the card and file parts out; the session engine stays one file
+shared/bench/kst_prog.c | 2143 +-100 | row 7 moved the card and file parts out; the session engine stays one file
 
 # Tables left whole.
 shared/text/include/ui_text.def | none | owner 2026-10-21: one file, all languages
