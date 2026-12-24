@@ -76,6 +76,8 @@ static ppm_out_t s_out[OUT_PPM_MAX_PINS];
  *
  * Returns NULL when the pin is not bound.
  *
+ * @param pin the GPIO
+ * @return its entry, or NULL
  */
 static ppm_out_t *find(uint8_t pin)
 {
@@ -93,6 +95,9 @@ static ppm_out_t *find(uint8_t pin)
  *
  * Both are therefore disabled first, and the enable bit is put back when the
  * frame is started again.
+ *
+ * @param s the output, both DMA channels claimed
+ * @param on the enable bit both channels get; neither is started
  */
 static void set_enabled(ppm_out_t *s, bool on)
 {
@@ -107,6 +112,7 @@ static void set_enabled(ppm_out_t *s, bool on)
  *
  * Does nothing when the output has no DMA channels.
  *
+ * @param s the output; the next write builds and starts the frame again
  */
 static void halt(ppm_out_t *s)
 {
@@ -140,6 +146,7 @@ static void halt(ppm_out_t *s)
  *
  * The pin is left as an input.
  *
+ * @param s the output; its entry is free afterwards
  */
 static void teardown(ppm_out_t *s)
 {
@@ -166,7 +173,8 @@ static void teardown(ppm_out_t *s)
 /**
  * @brief Build the frame timing for a frame period, with the default mark and
  *              sync gap.
- *
+ * @param frame_us the frame period, us
+ * @return the timing
  */
 static ppm_cfg_t cfg_of(uint16_t frame_us)
 {

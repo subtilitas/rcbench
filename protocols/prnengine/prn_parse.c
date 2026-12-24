@@ -222,13 +222,22 @@ static const char *rest(const pp_t *p, unsigned i, size_t *n)
     return PP_T(p, i);
 }
 
-/** @brief The head's width in whole mm. */
+/**
+ * @brief The head's width in whole mm.
+ * @param s the spec read so far
+ * @return mm, rounded down; 0 before `dots_mm` is read
+ */
 static uint32_t head_mm(const prn_spec_t *s)
 {
     return (s->dots_mm != 0u) ? s->head_dots / s->dots_mm : 0u;
 }
 
-/** @brief Whether two edges are at right angles. */
+/**
+ * @brief Whether two edges are at right angles.
+ * @param a a prn_edge_t
+ * @param b another
+ * @return true for one of top and bottom with one of left and right
+ */
 static bool square(uint8_t a, uint8_t b)
 {
     return (a < 2u) != (b < 2u);

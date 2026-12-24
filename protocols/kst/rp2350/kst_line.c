@@ -30,7 +30,8 @@
 
 /**
  * @brief Get the PIO block of a line.
- *
+ * @param l the line
+ * @return the block its state machine is in
  */
 static PIO line_pio(const kst_line_t *l)
 {
@@ -43,6 +44,9 @@ static PIO line_pio(const kst_line_t *l)
  *
  * A stream is 6 words or more and the FIFO and the shift register hold 5, so
  * this is false from the start of a transfer to the end of the capture.
+ *
+ * @param l the line
+ * @return true between two transactions
  */
 static bool line_idle(const kst_line_t *l)
 {
@@ -56,6 +60,7 @@ static bool line_idle(const kst_line_t *l)
 /**
  * @brief Put the state machine at the start of the program with the pad driven
  *        low, whatever it was doing.
+ * @param l the line; both of its DMA channels are aborted
  */
 static void line_restart(kst_line_t *l)
 {

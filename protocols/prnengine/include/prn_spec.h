@@ -95,30 +95,66 @@ typedef enum {
 
 /** @brief Field names an answer may carry (`field` lines). */
 typedef enum {
-    PRN_F_BUSY = 0, PRN_F_PRINTING, PRN_F_BUF_FULL, PRN_F_COVER,
-    PRN_F_NO_LABEL, PRN_F_LABEL_END, PRN_F_LABEL_ERR, PRN_F_LABEL_MODE,
-    PRN_F_PAPER_OUT, PRN_F_BATTERY_LOW, PRN_F_HEAD_HOT, PRN_F_ROLL_W,
-    PRN_F_ROLL_H, PRN_F_ROLL_GAP, PRN_F_ROLL_TYPE, PRN_F_LEFT, PRN_F_UID,
-    PRN_F_COUNT, PRN_F_PAGE_INDEX, PRN_F_RESULT, PRN_F_BATTERY, PRN_F_X0,
-    PRN_F_X1, PRN_F_X2, PRN_F_X3,
+    PRN_F_BUSY = 0,    /**< `busy` */
+    PRN_F_PRINTING,    /**< `printing` */
+    PRN_F_BUF_FULL,    /**< `buf_full`: no room for a frame */
+    PRN_F_COVER,       /**< `cover`: open */
+    PRN_F_NO_LABEL,    /**< `no_label`: none installed */
+    PRN_F_LABEL_END,   /**< `label_end`: the roll at its end */
+    PRN_F_LABEL_ERR,   /**< `label_err`: read or write error */
+    PRN_F_LABEL_MODE,  /**< `label_mode`: mode error */
+    PRN_F_PAPER_OUT,   /**< `paper_out` */
+    PRN_F_BATTERY_LOW, /**< `battery_low` */
+    PRN_F_HEAD_HOT,    /**< `head_hot` */
+    PRN_F_ROLL_W,      /**< `roll_w`: the roll's width, mm */
+    PRN_F_ROLL_H,      /**< `roll_h`: a label's height, mm */
+    PRN_F_ROLL_GAP,    /**< `roll_gap`: between two labels, mm */
+    PRN_F_ROLL_TYPE,   /**< `roll_type` */
+    PRN_F_LEFT,        /**< `left`: labels left */
+    PRN_F_UID,         /**< `uid`: the roll's number */
+    PRN_F_COUNT,       /**< `count`: the print count */
+    PRN_F_PAGE_INDEX,  /**< `page_index` */
+    PRN_F_RESULT,      /**< `result`: the printer's verdict */
+    PRN_F_BATTERY,     /**< `battery` */
+    PRN_F_X0,          /**< `x0`, free for the file's own use */
+    PRN_F_X1,          /**< `x1`, likewise */
+    PRN_F_X2,          /**< `x2`, likewise */
+    PRN_F_X3,          /**< `x3`, likewise */
     PRN_F_NAMES /**< number of names, not a name */
 } prn_field_name_t;
 
 /** @brief Variables: in templates, step arguments and conditions.  0 is
  *         "no variable". */
 typedef enum {
-    PRN_V_NONE = 0,
-    PRN_V_STREAM_LEN, PRN_V_PAGES, PRN_V_FRAMES, PRN_V_LINES,
-    PRN_V_LINE_BYTES, PRN_V_HEAD_DOTS, PRN_V_DENSITY, PRN_V_SPEED,
-    PRN_V_MLEAD, PRN_V_MTRAIL, PRN_V_ROLL_W, PRN_V_ROLL_H, PRN_V_ROLL_GAP,
+    PRN_V_NONE = 0,   /**< no variable */
+    PRN_V_STREAM_LEN, /**< bytes of the image stream */
+    PRN_V_PAGES,      /**< its pages */
+    PRN_V_FRAMES,     /**< data frames it goes out in */
+    PRN_V_LINES,      /**< head lines; in the page head the page's */
+    PRN_V_LINE_BYTES, /**< bytes a head line */
+    PRN_V_HEAD_DOTS,  /**< dots of the head */
+    PRN_V_DENSITY,    /**< the file's `density` */
+    PRN_V_SPEED,      /**< from `table speed` */
+    PRN_V_MLEAD,      /**< the leading margin of `label margin` */
+    PRN_V_MTRAIL,     /**< its trailing margin */
+    PRN_V_ROLL_W,     /**< the roll's width, mm */
+    PRN_V_ROLL_H,     /**< a label's height, mm */
+    PRN_V_ROLL_GAP,   /**< the gap between two, mm */
     PRN_V_PFLAGS,  /**< page head only */
     PRN_V_IDX,     /**< chunk frame only */
     PRN_V_TOTAL,   /**< chunk frame only */
     PRN_V_LINE_NO, /**< rows only */
     PRN_V_LAY_W,   /**< the roll width the stream was laid out for, 0 any */
     PRN_V_LAY_H,   /**< its height, 0 any */
-    PRN_V_C0, PRN_V_C1, PRN_V_UID0, PRN_V_W0, PRN_V_H0, /**< saved */
-    PRN_V_V0, PRN_V_V1, PRN_V_V2, PRN_V_V3,             /**< saved */
+    PRN_V_C0,   /**< saved: `c0`, the counter before the print */
+    PRN_V_C1,   /**< saved: `c1` */
+    PRN_V_UID0, /**< saved: `uid0`, the roll before the print */
+    PRN_V_W0,   /**< saved: `w0` */
+    PRN_V_H0,   /**< saved: `h0` */
+    PRN_V_V0,   /**< saved: `v0` */
+    PRN_V_V1,   /**< saved: `v1` */
+    PRN_V_V2,   /**< saved: `v2` */
+    PRN_V_V3,   /**< saved: `v3` */
     PRN_V_COUNT /**< number of values, not a variable */
 } prn_var_t;
 
@@ -133,9 +169,15 @@ typedef enum {
 
 /** @brief Checksum kinds. */
 typedef enum {
-    PRN_CK_SUM8 = 0, PRN_CK_SUM16LE, PRN_CK_SUM16BE, PRN_CK_XOR8,
-    PRN_CK_CRC8, PRN_CK_CRC16CCITT_LE, PRN_CK_CRC16CCITT_BE,
-    PRN_CK_CRC32LE,
+    PRN_CK_SUM8 = 0,      /**< the bytes' sum, 1 byte */
+    PRN_CK_SUM16LE,       /**< the bytes' sum, 2 bytes, low byte first */
+    PRN_CK_SUM16BE,       /**< the same, high byte first */
+    PRN_CK_XOR8,          /**< the bytes' exclusive or, 1 byte */
+    PRN_CK_CRC8,          /**< polynomial 0x07, start 0 */
+    PRN_CK_CRC16CCITT_LE, /**< polynomial 0x1021, start 0xFFFF, low byte
+                               first */
+    PRN_CK_CRC16CCITT_BE, /**< the same, high byte first */
+    PRN_CK_CRC32LE,       /**< CRC-32 of IEEE 802.3, low byte first */
     PRN_CK_SVPAGE, /**< page head only; see prn_page_fill() */
     PRN_CK_COUNT   /**< number of values */
 } prn_ck_t;
@@ -243,8 +285,13 @@ typedef struct {
 
 /** @brief Field kinds. */
 typedef enum {
-    PRN_FK_BIT = 0, PRN_FK_U8, PRN_FK_LE16, PRN_FK_BE16, PRN_FK_LE32,
-    PRN_FK_BE32, PRN_FK_BYTES
+    PRN_FK_BIT = 0, /**< one bit of a byte */
+    PRN_FK_U8,      /**< 1 byte */
+    PRN_FK_LE16,    /**< 2 bytes, low byte first */
+    PRN_FK_BE16,    /**< 2 bytes, high byte first */
+    PRN_FK_LE32,    /**< 4 bytes, low byte first */
+    PRN_FK_BE32,    /**< 4 bytes, high byte first */
+    PRN_FK_BYTES    /**< 1 to 8 bytes, low byte first */
 } prn_fkind_t;
 
 /** @brief Where a field sits in an answer. */
@@ -258,7 +305,10 @@ typedef struct {
 
 /** @brief Match kinds. */
 typedef enum {
-    PRN_M_OUI = 0, PRN_M_NAME, PRN_M_INAME, PRN_M_SVC
+    PRN_M_OUI = 0, /**< the first 3 bytes of the address */
+    PRN_M_NAME,    /**< the start of the advertised name */
+    PRN_M_INAME,   /**< the same in either case */
+    PRN_M_SVC      /**< an advertised service UUID */
 } prn_mkind_t;
 
 /** @brief A match line. */
@@ -277,7 +327,10 @@ typedef struct {
 
 /** @brief Characteristic roles. */
 typedef enum {
-    PRN_CHR_CMD = 0, PRN_CHR_DATA, PRN_CHR_RX, PRN_CHR_OTHER
+    PRN_CHR_CMD = 0, /**< takes the commands; required */
+    PRN_CHR_DATA,    /**< takes the image */
+    PRN_CHR_RX,      /**< notifies the answers */
+    PRN_CHR_OTHER    /**< found, with no role in a job */
 } prn_role_t;
 
 #define PRN_P_WRITE    0x01u /**< characteristic property: write */
@@ -305,12 +358,18 @@ typedef enum {
 
 /** @brief Verdict kinds. */
 typedef enum {
-    PRN_VD_COUNTER = 0, PRN_VD_RESULT, PRN_VD_DONE, PRN_VD_NONE
+    PRN_VD_COUNTER = 0, /**< PRN_OK when a count, read again, is one lower */
+    PRN_VD_RESULT,      /**< PRN_OK when the last answer's field has a
+                             listed value */
+    PRN_VD_DONE,        /**< PRN_OK at the end of the last step */
+    PRN_VD_NONE         /**< PRN_SENT: the printer gives no proof */
 } prn_verdict_kind_t;
 
 /** @brief Answer joiner kinds. */
 typedef enum {
-    PRN_J_MAGIC_LEN = 0, PRN_J_NOTIFY
+    PRN_J_MAGIC_LEN = 0, /**< a frame starts with a magic and holds its
+                              length */
+    PRN_J_NOTIFY         /**< one notification is one frame */
 } prn_join_kind_t;
 
 /** @brief A parsed printer file. */

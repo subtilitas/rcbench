@@ -26,7 +26,7 @@ typedef enum {
     EW_FW_BJ,       /**< Bluejay                      */
     EW_FW_AM,       /**< AM32                         */
     EW_FW_E32,      /**< ESCape32                     */
-    EW_FWS
+    EW_FWS          /**< the count                    */
 } ew_fw_t;
 
 /** @brief Bytes read and written of a BLHeli_S page. */
@@ -179,7 +179,7 @@ typedef enum {
     EW_KG_TELEMETRY, /**< telemetry              */
     EW_KG_PROTECT,   /**< protection             */
     EW_KG_SOUND,     /**< sound and lights       */
-    EW_KGS
+    EW_KGS           /**< the count              */
 } ew_key_group_t;
 
 /**
