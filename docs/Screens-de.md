@@ -9455,7 +9455,7 @@ Panel-Images im Gang. Das Band sagt im selben Frame
 
 Die Karte von Schritt 2 nennt die laufende IOmcu-Version und die im Panel
 enthaltene Version ([Die Schritte](#die-schritte)), Release Candidate
-eingeschlossen: `0.24.1-rc3` und `0.24.1-rc6` sind verschiedene Builds,
+eingeschlossen: `0.24.1-rc3` und `0.24.1-rc4` sind verschiedene Builds,
 weil der IOmcu ab Protokoll 4.50 seinen rc in IDENTITY-Register 9 meldet.
 Ein IOmcu vor 4.50 meldet keinen rc und zeigt `0.24.1-rc?`; ihm wird das
 Image des Panels angeboten.
