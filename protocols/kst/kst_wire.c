@@ -22,7 +22,8 @@
 
 /**
  * @brief Append one half-cell level to a frame.
- *
+ * @param f the frame, with room for one more
+ * @param high the level
  */
 static void put_level(kst_frame_t *f, bool high)
 {
@@ -37,6 +38,10 @@ static void put_level(kst_frame_t *f, bool high)
  *
  * The first half-cell is the low half of the start bit and is left out; a
  * trailing low is cut, so the sequence ends on the frame's last high.
+ *
+ * @param word the frame's bits, bit 26 first
+ * @param kind the frame's kind
+ * @param out the frame, cleared first
  */
 static void build(uint32_t word, kst_frame_kind_t kind, kst_frame_t *out)
 {
@@ -58,7 +63,10 @@ static void build(uint32_t word, kst_frame_kind_t kind, kst_frame_t *out)
 
 /**
  * @brief Build the 27-bit word of a frame from its prefix, register and data.
- *
+ * @param prefix bits 25 to 16
+ * @param reg the register, bits 15 to 8
+ * @param data the value, bits 7 to 0
+ * @return the word, with the start bit in bit 26
  */
 static uint32_t frame_word(uint32_t prefix, uint8_t reg, uint8_t data)
 {
@@ -123,6 +131,11 @@ uint32_t kst_reply_window_ns(kst_expect_t expect)
  * On timestamps that is a pair of edges closer than that, and both go.  An edge
  * that follows a removed pair is compared with the edge before the pair, so a
  * burst of chatter ends on its last edge.
+ *
+ * @param cap the capture, its edges in order
+ * @param e takes the edges left, room for KST_CAP_MAX_EDGES
+ * @param removed takes the pairs removed, at most 255
+ * @return edges left
  */
 static unsigned filter(const kst_capture_t *cap, uint32_t *e, uint8_t *removed)
 {
@@ -145,6 +158,11 @@ static unsigned filter(const kst_capture_t *cap, uint32_t *e, uint8_t *removed)
  * @brief Edges at or before @p t.
  *
  * The line starts low, so an odd count is high.
+ *
+ * @param e the edges, ns, in order
+ * @param n how many
+ * @param t the time, ns
+ * @return how many
  */
 static unsigned edges_upto(const uint32_t *e, unsigned n, uint32_t t)
 {
@@ -156,7 +174,13 @@ static unsigned edges_upto(const uint32_t *e, unsigned n, uint32_t t)
     return count;
 }
 
-/** @brief The two halves of the cell whose mid-cell edge is at @p t differ. */
+/**
+ * @brief The two halves of the cell whose mid-cell edge is at @p t differ.
+ * @param e the edges, ns, in order
+ * @param n how many
+ * @param t the edge's time, ns, above KST_RX_CONFIRM_NS
+ * @return true for a valid bit
+ */
 static bool halves_differ(const uint32_t *e, unsigned n, uint32_t t)
 {
     const unsigned before = edges_upto(e, n, t - KST_RX_CONFIRM_NS);
@@ -168,6 +192,11 @@ static bool halves_differ(const uint32_t *e, unsigned n, uint32_t t)
 /**
  * @brief Index of the edge after @p last nearest to @p pred and within
  *        KST_RX_SEARCH_NS of it; @p n when there is none.
+ * @param e the edges, ns, in order
+ * @param n how many
+ * @param last the index of the mid-cell edge before
+ * @param pred where the next is expected, ns
+ * @return its index, or @p n
  */
 static unsigned find_mid_edge(const uint32_t *e, unsigned n, unsigned last,
                               uint32_t pred)
@@ -188,7 +217,12 @@ static unsigned find_mid_edge(const uint32_t *e, unsigned n, unsigned last,
 
 /**
  * @brief Track the mid-cell edges of a reply and decode its bits.
- *
+ * @param e the edges after the glitch rule, ns
+ * @param n how many, 1 or more
+ * @param window_ns how long the capture ran, ns
+ * @param expect the reply asked for
+ * @param out takes the half-cell time, the flags and the value
+ * @return KST_RX_OK, or the first check that fails
  */
 static kst_rx_t track(const uint32_t *e, unsigned n, uint32_t window_ns,
                       kst_expect_t expect, kst_reply_t *out)
@@ -262,7 +296,10 @@ static kst_rx_t track(const uint32_t *e, unsigned n, uint32_t window_ns,
 
 /**
  * @brief Run the checks of kst_reply_decode() in their order.
- *
+ * @param cap the capture, may be NULL
+ * @param expect the reply asked for
+ * @param out takes the reply; what is not reached stays as it was
+ * @return KST_RX_OK, or the first check that fails
  */
 static kst_rx_t decode(const kst_capture_t *cap, kst_expect_t expect,
                        kst_reply_t *out)

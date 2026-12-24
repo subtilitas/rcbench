@@ -119,7 +119,10 @@ bool hitec_xfer_valid(const hitec_xfer_t *x)
 
 /**
  * @brief Set up a SEND transaction with the given bytes and no receive window.
- *
+ * @param family a hitec_family_t
+ * @param bytes the bytes
+ * @param n how many, at most the size of out->tx
+ * @param out the transaction, cleared first
  */
 static void send_xfer(uint8_t family, const uint8_t *bytes, uint8_t n,
                       hitec_xfer_t *out)
@@ -232,6 +235,11 @@ bool hitec_c_expect_of(uint8_t cmd, hitec_c_expect_t *out)
  * @brief The checks every decoder starts with.
  *
  * HITEC_RX_OK when the capture holds at least one byte to look at.
+ *
+ * @param cap the capture
+ * @param out takes the byte count; left as it is on an abort or an overflow
+ * @return HITEC_RX_ERR_ABORTED, HITEC_RX_ERR_OVERFLOW or HITEC_RX_ERR_SILENT
+ *         for no byte, in that order, else HITEC_RX_OK
  */
 static hitec_rx_t common_checks(const hitec_capture_t *cap,
                                 hitec_reply_t *out)
@@ -249,7 +257,13 @@ static hitec_rx_t common_checks(const hitec_capture_t *cap,
     return HITEC_RX_OK;
 }
 
-/** @brief @p half half bit times of @p family in ns, rounded to nearest. */
+/**
+ * @brief @p half half bit times of @p family in ns, rounded to nearest.
+ * @param family HITEC_CLASSIC or HITEC_D: another has no bit rate and divides
+ *               by 0
+ * @param half half bit times
+ * @return ns
+ */
 static uint32_t half_bits_ns(uint8_t family, uint32_t half)
 {
     const uint32_t rate = hitec_bit_rate(family);
@@ -260,6 +274,9 @@ static uint32_t half_bits_ns(uint8_t family, uint32_t half)
 /**
  * @brief Bytes 1 to @p n - 1 each start 9.5 to 15 bit times after the one
  *        before.
+ * @param cap the capture
+ * @param n bytes to look at
+ * @return false when one starts early, late or before the one before it
  */
 static bool gaps_ok(const hitec_capture_t *cap, unsigned n)
 {
@@ -279,7 +296,9 @@ static bool gaps_ok(const hitec_capture_t *cap, unsigned n)
 
 /**
  * @brief Check that the first n bytes of a capture have no bad stop bit.
- *
+ * @param cap the capture
+ * @param n bytes to look at
+ * @return false when a stop bit read at the start bit's level
  */
 static bool framing_ok(const hitec_capture_t *cap, unsigned n)
 {

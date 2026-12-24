@@ -21,30 +21,37 @@ enum {
 };
 
 /** @brief The operations. */
-enum { OP_NONE = 0, OP_ENTER, OP_READ, OP_WRITE, OP_LEAVE };
+enum {
+    OP_NONE = 0, /**< none; the last result stands */
+    OP_ENTER,    /**< the first contact and what identifies the ESC */
+    OP_READ,     /**< the whole page, or the text interface's keys */
+    OP_WRITE,    /**< a write with the reads before and after it */
+    OP_LEAVE     /**< the ESC back to its application */
+};
 
 /** @brief The actions.  Every list ends in one that ends the operation. */
 enum {
-    A_CONTACT = 0,
-    A_SET_BASE,
-    A_SET_NAME,
-    A_SET_RECORD,
-    A_READ_ID,
-    A_READ_NAME,
-    A_READ_RECORD,
-    A_READ_PAGE,
-    A_CHECK_BEFORE,
-    A_ERASE,
-    A_DATA,
-    A_PROGRAM,
-    A_CHECK_AFTER,
-    A_LEAVE,
-    A_FINISH_ID,
-    A_FINISH_READ,
-    A_TEXT_INFO,
-    A_TEXT_SHOW,
-    A_TEXT_SET,
-    A_TEXT_SAVE,
+    A_CONTACT = 0,  /**< the first contact, up to EW_A_CONTACT_TRIES times */
+    A_SET_BASE,     /**< the address of the settings page */
+    A_SET_NAME,     /**< EW_AM_ADDR_NAME, AM32's firmware name */
+    A_SET_RECORD,   /**< EW_AM_ADDR_RECORD, AM32's record */
+    A_READ_ID,      /**< the start of the page, which names the firmware */
+    A_READ_NAME,    /**< the region with the firmware name */
+    A_READ_RECORD,  /**< the record */
+    A_READ_PAGE,    /**< the whole page */
+    A_CHECK_BEFORE, /**< the page just read against the one the write starts
+                         from */
+    A_ERASE,        /**< the page erased */
+    A_DATA,         /**< the new page into the ESC's buffer */
+    A_PROGRAM,      /**< the buffer written to the flash */
+    A_CHECK_AFTER,  /**< the page read back against the new one */
+    A_LEAVE,        /**< the leave frame, which no answer follows */
+    A_FINISH_ID,    /**< the end of an enter: the ESC identified or refused */
+    A_FINISH_READ,  /**< the end of a read */
+    A_TEXT_INFO,    /**< `info` */
+    A_TEXT_SHOW,    /**< `show`: every key and its value */
+    A_TEXT_SET,     /**< one `set` for each key that changes */
+    A_TEXT_SAVE,    /**< `save` */
 };
 
 /**

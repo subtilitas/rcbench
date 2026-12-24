@@ -46,7 +46,7 @@ extern "C" {
 typedef enum {
     EW_RATE_A = 0,  /**< 52us a bit                 */
     EW_RATE_TEXT,   /**< 38400baud                  */
-    EW_RATES
+    EW_RATES        /**< the count                  */
 } ew_rate_t;
 
 /** @brief What the pad does while no transaction runs. */
