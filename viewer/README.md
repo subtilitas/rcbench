@@ -193,21 +193,28 @@ the files to pick. Of a folder only the names are taken; the page reads
   run without a pass, what the angle is about, and a button for the run.
   BACK TO THE BATCH leads back from the run.
 - **Rules.** `src/plane/` is `shared/plane/plane_sum.c` and the two readers
-  written again. The host program `test/host/plane_web.c` writes 42 batches
-  with the panel's summary and 38 files with one change each, with the reason
+  written again. The host program `test/host/plane_web.c` writes 51 batches
+  with the panel's summary and 54 files with one change each, with the reason
   and the line of the refusal, to `test/plane-sums.json`;
   `test/plane.test.ts` compares every figure.
 - **Words.** `tools/gen_plane_tables.py` takes the words of SUMMARY, the
   positions and the reasons from the C sources of the tree. A batch's file
   exists once a panel with PLANE has written it, so the page shows no word
   of the panel ahead of its release.
-- **Values to restore** are named with where the panel puts them back
-  (SERVO > KST or HITEC). The page writes nothing.
+- **Values to restore** are named with the servo's id. In the plane's last
+  batch, with that servo still on the surface, the note says how the panel puts
+  them back (RESTORE on SERVO > KST or HITEC) and what to do without a RESTORE;
+  an older batch says what was. The page writes nothing.
+- **Two planes.** Of files picked together, two `plane.csv` or two batches of
+  one number are refused. Several planes open from a folder.
+- **Size.** `plane.csv` over 4,096 bytes and `batch_NNN.csv` over 6,144 bytes are
+  refused by their size, before they are read.
 - **Formats.** `plane.csv` format 1, `batch_NNN.csv` formats 1 and 2. A
   newer one is named with its number and not shown. A batch of format 1
   does not say what the plane was: it needs `plane.csv` beside it.
 - **Not checked.** The node's address, the supply and the learned axis in
-  `plane.csv`, and whether a run's name belongs to the batch's kind of run.
+  `plane.csv`, a model or a serial number with other than ASCII characters in
+  `batch_NNN.csv`, and whether a run's name belongs to the batch's kind of run.
   The panel refuses a file for those; the page shows it.
 
 ```bash
@@ -277,15 +284,15 @@ python3 ../tools/gen_log_presets.py --check
 npm run typecheck   # tsc --noEmit
 npm test            # unit tests, the reader against the C reader's figures
 npm run build       # writes dist/
-npm run size        # initial load at most 80kB with the static imports, dist/ at most 155kB
+npm run size        # initial load at most 82kB with the static imports, dist/ at most 155kB
 npx playwright install chromium
 npm run e2e         # browser tests at 1280px in English, 360px in German
 npm run dev         # http://localhost:5173/rcbench/logs/
 ```
 
-The page has no runtime dependency. The build measures 80.0kB at the
+The page has no runtime dependency. The build measures 80.2kB at the
 first load, the static imports of index.html's script included, and
-150.5kB in all; TABLE and the figures (19.2kB) load when TABLE is first
+152.2kB in all; TABLE and the figures (19.2kB) load when TABLE is first
 shown or a LIMIT RUN or SERVO file is drawn over its pulse, SAVE PNG's
 code (1.2kB) on its first press.
 

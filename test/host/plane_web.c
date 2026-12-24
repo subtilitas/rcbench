@@ -7,7 +7,8 @@
  * The cases are made here from a fixed sequence of numbers: each kind of
  * run on each type of plane, on the bench and on a servo node, with sides
  * that are left open, read about NODE AXIS, driven at another voltage and so
- * on, some with a plane that changed since.  Each is written with the
+ * on, some with a plane that changed since.  Behind them a case for each
+ * limit of a rule (gap_case()).  Each is written with the
  * panel's writers, read again with its readers and summed up with
  * plane_sum_make().  Behind them files with one change each, with the
  * reason and the line they are refused with.
@@ -322,6 +323,84 @@ static bool put_case(FILE *f, bool last)
     return true;
 }
 
+/** @brief The first row with a servo.  @param from Where to look from.
+ *  @return its position. */
+static plane_key_t row_at(unsigned from)
+{
+    while (from + 1u < PLANE_KEYS
+           && g_case.batch.row[from].servo[0] == '\0') {
+        ++from;
+    }
+    return (plane_key_t)from;
+}
+
+/** @brief The cases at the limits of the rules, each a motor plane. */
+typedef enum {
+    GAP_BENCH_SINCE,   /**< format 1 of S1 to S6, the plane on the bench */
+    GAP_CHECK_ONLY,    /**< format 1, a port in the line `check` alone   */
+    GAP_TARGET,        /**< format 2 of a node, the plane on the bench   */
+    GAP_COUNTS,        /**< another count since                          */
+    GAP_NO_GOALS,      /**< the goals taken away since                   */
+    GAP_REST_200,      /**< AT REST exactly at its limit                 */
+    GAP_UNDER_REST,    /**< the peak is under the current at rest        */
+    GAP_RESTORE_2,     /**< a value to restore in the second cell only   */
+    GAP_TOLERANCE,     /**< one throw off by the tolerance, one by more  */
+    GAP_COUNT
+} gap_t;
+
+/** @brief The files of a case at a limit.  @param g Which. */
+static void gap_case(gap_t g)
+{
+    plane_batch_data_t *d = &g_case.batch;
+    const bool node = g == GAP_BENCH_SINCE || g == GAP_CHECK_ONLY
+                      || g == GAP_TARGET;
+    const plane_run_t run = (g == GAP_REST_200 || g == GAP_UNDER_REST
+                             || g == GAP_BENCH_SINCE) ? PLANE_RUN_TEST
+                            : g == GAP_RESTORE_2 ? PLANE_RUN_LIMIT_RUN
+                                                 : PLANE_RUN_RUDDER_AUTO;
+    g_seed = 300u + (unsigned)g;
+    make_plane(PLANE_MOTOR, node);
+    make_batch(run, run != PLANE_RUN_TEST, false);
+    plane_row_t *r = &d->row[row_at(0u)];
+    if (g == GAP_REST_200 || g == GAP_UNDER_REST) {
+        for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+            plane_row_t *w = &d->row[k];
+            w->idle = w->servo[0] != '\0';
+            w->idle_ma = w->idle ? 200u : 0u;
+            w->peak_ma = w->idle ? (g == GAP_UNDER_REST ? 150u : 900u) : 0u;
+        }
+    } else if (g == GAP_RESTORE_2) {
+        r->state = (uint8_t)PLANE_FAILED;
+        r->restore[1] = 104u;
+    } else if (g == GAP_TOLERANCE) {
+        const int tol = (int)r->goals.tol_ddeg;
+        r->throws = true;
+        r->throw_ddeg[0] = (int16_t)((int)r->goals.throw_ddeg[0] + tol);
+        r->throw_ddeg[1] = (int16_t)(-(int)r->goals.throw_ddeg[1] - tol - 1);
+    } else if (g == GAP_CHECK_ONLY) {
+        for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
+            d->row[k].port = 0u;
+        }
+        d->check = 1u << 2;
+    }
+    (void)plane_batch_format(&g_case.now, d, g_case.batch_text,
+                             sizeof(g_case.batch_text));
+    if (g == GAP_BENCH_SINCE || g == GAP_CHECK_ONLY) {
+        as_format_1();
+    }
+    if (node) {
+        (void)plane_set_bench(&g_case.now);
+    } else if (g == GAP_COUNTS) {
+        const unsigned was = g_case.now.count[PLANE_ASK_FLAPS];
+        (void)plane_set_count(&g_case.now, PLANE_ASK_FLAPS,
+                              was != 0u ? 0u : 1u);
+    } else if (g == GAP_NO_GOALS) {
+        (void)plane_set_goals(&g_case.now, plane_group(row_at(0u)), NULL);
+    }
+    (void)plane_file_format(&g_case.now, g_case.plane_text,
+                            sizeof(g_case.plane_text));
+}
+
 /** @brief Every case.  @param f Where to.  @return false for a refused one. */
 static bool put_cases(FILE *f)
 {
@@ -350,6 +429,11 @@ static bool put_cases(FILE *f)
                                 sizeof(g_case.plane_text));
         fputs(i > 0u ? ",\n" : "", f);
         ok = put_case(f, i % 6u != 5u);
+    }
+    for (unsigned g = 0u; g < (unsigned)GAP_COUNT && ok; ++g) {
+        gap_case((gap_t)g);
+        fputs(",\n", f);
+        ok = put_case(f, true);
     }
     return ok;
 }
@@ -381,6 +465,19 @@ static const edit_t k_edits[] = {
     { true, ",passed,", ",great," },
     { true, "KST_X10-0002S", "KST" },
     { true, "check,none", "# a note\n\ncheck,none,,," },
+    { true, "batch,656", "batch,999" },
+    { true, "batch,656", "batch,1000" },
+    { true, ",1004,2067,none,", ",,,none," },
+    { true, "down,rail,,,", "down,rail,25.5,,104" },
+    { true, "down,rail,,,", "down,rail,25.6,," },
+    { true, "run,limit_run\nwrites,yes\npulses,standard",
+      "run,rudder_auto\nwrites,yes\npulses,narrow_760" },
+    { true, "P1,passed,0,,,,", "P1,passed,0,2.0,12.0,50,1.0" },
+    { true, "P1,passed,0,,,,", "P1,passed,0,2.1,12.0,50,1.0" },
+    { true, "P1,passed,0,,,,", "P1,passed,0,2.1,12.0,51,1.0" },
+    { false, "\nailerons,,,,", "\nailerons,2.0,12.0,50,1.0" },
+    { false, "\nailerons,,,,", "\nailerons,2.1,12.0,50,1.0" },
+    { false, "\nailerons,,,,", "\nailerons,2.1,12.0,51,1.0" },
     { false, "format 1", "format 2" },
     { false, "format 1", "format x" },
     { false, "\nend\n", "\n" },
@@ -431,7 +528,7 @@ static void make_base(void)
  *  @param e The change.  @return false when the text to go is not there. */
 static bool put_edit(FILE *f, const edit_t *e)
 {
-    static char text[PLANE_BATCH_MAX + 64u];
+    static char text[PLANE_BATCH_MAX + 1024u];
     static plane_t out, work;
     static plane_batch_data_t d;
     const char *of = e->batch ? g_case.batch_text : g_case.plane_text;
@@ -453,6 +550,28 @@ static bool put_edit(FILE *f, const edit_t *e)
     return true;
 }
 
+/** @brief A file as long as one may be, and one byte longer.
+ *  @param f Where to.  @param batch Of the batch; false: of the plane.
+ *  @return false when the text to go is not there. */
+static bool put_long(FILE *f, bool batch)
+{
+    static char to[PLANE_BATCH_MAX + 1u];
+    const size_t most = batch ? PLANE_BATCH_MAX : PLANE_FILE_MAX;
+    const size_t len = strlen(batch ? g_case.batch_text : g_case.plane_text);
+    bool ok = true;
+    for (size_t more = 0u; more < 2u; ++more) {
+        /* A comment before `end` fills it: "\n#...\nend\n". */
+        const size_t fill = most + more - len;
+        memset(to, '#', sizeof(to));
+        to[0] = '\n';
+        memcpy(&to[fill], "\nend\n", 6u);
+        const edit_t e = { batch, "\nend\n", to };
+        fputs(",\n", f);
+        ok = put_edit(f, &e) && ok;
+    }
+    return ok;
+}
+
 /** @brief The whole file.  @param f Where to.  @return false when a case or
  *         a change does not fit. */
 static bool put_all(FILE *f)
@@ -469,6 +588,7 @@ static bool put_all(FILE *f)
         fputs(i > 0u ? ",\n" : "", f);
         ok = put_edit(f, &k_edits[i]) && ok;
     }
+    ok = put_long(f, true) && put_long(f, false) && ok;
     fputs("\n]}\n", f);
     return ok;
 }

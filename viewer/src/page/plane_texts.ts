@@ -38,9 +38,21 @@ const P = {
     'Rot: Der Ausschlag liegt weiter vom Soll weg als die TOLERANZ des Laufs. Für alles andere gibt es keinen Grenzwert, deshalb steht ein Unterschied ohne Urteil da.',
   ],
   outOf: ['out of tolerance', 'außerhalb der Toleranz'],
-  owed: [
-    '{name}: the servo still holds the values of a run that failed. Before that run they were {a} / {b}. RESTORE puts them back at the panel, on SERVO > {page}; this page only reads.',
-    '{name}: Im Servo stehen noch die Werte eines Laufs, der nicht bestanden hat. Vor diesem Lauf waren es {a} / {b}. ZURÜCKSPIELEN bringt sie am Panel zurück, unter SERVO > {page}; diese Seite liest nur.',
+  owedKst: [
+    '{name}, {id}: this servo can still hold the values of a run that failed. Before that run they were {a} / {b}. At the panel, RESTORE on SERVO > {page} shows them before it writes them. When the panel offers no RESTORE, set {a} / {b} on that page by hand.',
+    '{name}, {id}: In diesem Servo können noch die Werte eines Laufs stehen, der nicht bestanden hat. Vor diesem Lauf waren es {a} / {b}. Am Panel zeigt ZURÜCKSPIELEN unter SERVO > {page} sie an, bevor es sie schreibt. Bietet das Panel kein ZURÜCKSPIELEN an, stelle {a} / {b} dort von Hand ein.',
+  ],
+  owedHitec: [
+    '{name}, {id}: this servo can still hold the values of a run that failed. Before that run they were {a} / {b}. At the panel, RESTORE on SERVO > {page} shows them before it writes them. When the panel offers no RESTORE, load the backup file of this servo there, under FILES, and write it.',
+    '{name}, {id}: In diesem Servo können noch die Werte eines Laufs stehen, der nicht bestanden hat. Vor diesem Lauf waren es {a} / {b}. Am Panel zeigt ZURÜCKSPIELEN unter SERVO > {page} sie an, bevor es sie schreibt. Bietet das Panel kein ZURÜCKSPIELEN an, lade dort unter DATEIEN die Sicherung dieses Servos und schreibe sie.',
+  ],
+  owedThen: [
+    '{name}, {id}: a run of this batch failed and left its values in the servo. Before that run they were {a} / {b}.',
+    '{name}, {id}: Ein Lauf dieser Serie hat nicht bestanden und seine Werte im Servo gelassen. Vor diesem Lauf waren es {a} / {b}.',
+  ],
+  twice: [
+    'Two files are {name}: they belong to two planes, or one is a copy. Open the files of one plane, each once.',
+    'Zwei Dateien sind {name}: Sie gehören zu zwei Modellen, oder eine ist eine Kopie. Öffne die Dateien eines Modells, jede einmal.',
   ],
   first: ['First at the panel: {name}, {state}.', 'Zuerst am Panel: {name}, {state}.'],
   servosCap: ['Every servo', 'Jedes Servo'],

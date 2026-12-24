@@ -4,15 +4,15 @@
 // changes nothing.
 
 import css from './plane.css?inline';
-import { BATCH_FORMAT, CHECKS, PLANE_FORMAT, POSITIONS, REST_MA, WHY } from '../gen/plane_tables.ts';
+import { BATCH_FORMAT, BATCH_MAX, CHECKS, PLANE_FORMAT, PLANE_MAX, POSITIONS, REST_MA, WHY } from '../gen/plane_tables.ts';
 import type { Lang } from '../i18n.ts';
 import { byteString, shown } from '../reader/bytes.ts';
 import { readRun } from '../runs.ts';
-import { type Batch, type Row, isBatch, readBatch } from '../plane/batchfile.ts';
+import { type Batch, type Row, readBatch, thenOf } from '../plane/batchfile.ts';
 import { type Found, baseName, planesIn, runFiles } from '../plane/folder.ts';
 import type { Picked } from '../plane/picked.ts';
 import type { Result } from '../plane/lines.ts';
-import { type Plane, type Place, isPlane, readPlane } from '../plane/planefile.ts';
+import { type Plane, type Place, readPlane } from '../plane/planefile.ts';
 import { type Shape, list, nameOf, pairName, sideways } from '../plane/shape.ts';
 import { type Side, type Sum, type SumRow, type Why, counts, sumOf } from '../plane/sum.ts';
 import { type WordKey, p, pick, w } from './plane_texts.ts';
@@ -45,14 +45,9 @@ const unread = (): void => { $('plane').dispatchEvent(new Event('unread')); };
 
 const textOf = async (f: Picked): Promise<string> => byteString(new Uint8Array(await (await f.get()).arrayBuffer()));
 
-/** Whether files are a plane's: by what stands in line 1, whatever a computer renamed them to. */
-export const ofPlane = (text: string): boolean => isPlane(text) || isBatch(text);
-
-/** A picked file under the name the card has for it: `batch_007 (1).csv` is batch_007.csv. */
-export function named(f: Picked, text: string): Picked {
-  if (isPlane(text)) return { ...f, path: 'plane.csv' };
-  const m = isBatch(text) ? /\nbatch,(\d{1,3})\D/.exec(text) : null;
-  return m === null ? f : { ...f, path: `batch_${m[1]!.padStart(3, '0')}.csv` };
+/** Reads one of a plane's files; one longer than the panel writes is refused by its size, before its bytes. */
+async function readFile<T>(f: Picked, most: number, read: (text: string) => Result<T>): Promise<Result<T>> {
+  return (await f.get()).size > most ? { ok: false, err: 'OVERSIZED', line: 0, format: 0 } : read(await textOf(f));
 }
 
 /* ------------------------------------------------------------ the words */
@@ -292,7 +287,7 @@ function choices(lang: Lang, v: View): HTMLElement {
 
 /** The batch: its headline, the table, the cards. */
 function batchPart(lang: Lang, v: View, b: Batch, plane: Plane | null, open: (run: Picked) => void): HTMLElement[] {
-  const shape = b.shape ?? plane?.shape;
+  const shape = thenOf(b, plane);
   if (shape === undefined) return [note('warn', p(lang, 'needPlane', { name: `batch_${String(b.number).padStart(3, '0')}.csv` }))];
   const last = plane !== null && plane.run === b.run && plane.batch === b.number;
   const now = last ? plane : null;
@@ -306,7 +301,11 @@ function batchPart(lang: Lang, v: View, b: Batch, plane: Plane | null, open: (ru
   const nameAt = (k: number): string => placeName(lang, now?.shape ?? shape, k, b.rows.get(k)?.servo ?? '', plane);
   for (const [k, r] of b.rows) {
     if (r.restore[0] === 0 && r.restore[1] === 0) continue;
-    out.push(note('warn', p(lang, 'owed', { name: nameAt(k), a: r.restore[0], b: r.restore[1], page: w(lang, r.family === 'kst' ? 'kst' : 'hitec') })));
+    // Only the plane's last batch, with the same servo still on the surface, says what the servo holds now.
+    const holds = now !== null && now.places.get(k)?.servo === r.servo;
+    const kst = r.family === 'kst';
+    out.push(note(holds ? 'warn' : '', p(lang, !holds ? 'owedThen' : kst ? 'owedKst' : 'owedHitec',
+      { name: nameAt(k), id: r.servo, a: r.restore[0], b: r.restore[1], page: w(lang, kst ? 'kst' : 'hitec') })));
   }
   if (last && s.next !== '' && s.next !== 'RESTORE') {
     const words: Record<string, WordKey> = { FAILED: 'failed', OPEN: 'open', BINDS: 'binds', SKIPPED: 'skipped' };
@@ -330,6 +329,10 @@ export function drawPlane(lang: Lang, open: (name: string, text: string) => void
     return;
   }
   const found = v.planes[v.plane]!;
+  if (found.twice !== '') {
+    box.replaceChildren(note('bad', p(lang, 'twice', { name: found.twice })));
+    return;
+  }
   const file = found.batches[v.batch]?.file;
   const plane = v.now !== null && v.now.ok ? v.now.value : null;
   const title = [found.name, ...(plane !== null ? [w(lang, ['glider', 'aerobatics', 'motor', 'delta', 'helicopter', 'servos'][plane.shape.type] as WordKey),
@@ -363,10 +366,10 @@ async function choose(plane: number, batch: number): Promise<void> {
   if (view === null) return;
   const mine = ++turn;
   const v = view;
-  const found = v.planes[plane];
+  const found = v.planes[plane]?.twice === '' ? v.planes[plane] : undefined;
   const file = found?.batches[batch]?.file;
-  const now = found?.plane ? readPlane(await textOf(found.plane)) : null;
-  const read = file !== undefined ? readBatch(await textOf(file)) : null;
+  const now = found?.plane ? await readFile(found.plane, PLANE_MAX, readPlane) : null;
+  const read = file !== undefined ? await readFile(file, BATCH_MAX, readBatch) : null;
   const runs = new Map<number, Picked>();
   if (read !== null && read.ok) {
     for (const [k, r] of read.value.rows) {

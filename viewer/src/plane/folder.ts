@@ -12,8 +12,11 @@ const lower = (s: string): string => s.toLowerCase();
 export const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 const dirOf = (path: string): string => path.slice(0, Math.max(0, path.lastIndexOf('/')));
 
-/** A plane found: its folder and name, its file and its batches, the highest number first. */
-export interface Found { dir: string; name: string; plane: Picked | null; batches: { number: number; file: Picked }[] }
+/**
+ * A plane found: its folder and name, its file and its batches, the highest number first.  `twice` names a file that is there two
+ * times: of files picked by hand, two planes have the same names.
+ */
+export interface Found { dir: string; name: string; plane: Picked | null; batches: { number: number; file: Picked }[]; twice: string }
 
 const BATCH_NAME = /^batch_(\d{3})\.csv$/i;
 
@@ -27,9 +30,10 @@ export function planesIn(files: readonly Picked[]): Found[] {
     const name = baseName(f.path);
     if (!isPlaneName(name)) continue;
     const dir = dirOf(f.path);
-    const found = by.get(dir) ?? { dir, name: baseName(dir), plane: null, batches: [] };
+    const found = by.get(dir) ?? { dir, name: baseName(dir), plane: null, batches: [], twice: '' };
     by.set(dir, found);
     const m = BATCH_NAME.exec(name);
+    if (m === null ? found.plane !== null : found.batches.some((b) => b.number === Number(m[1]))) found.twice ||= name;
     if (m === null) found.plane = f;
     else found.batches.push({ number: Number(m[1]), file: f });
   }

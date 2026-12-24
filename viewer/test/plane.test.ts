@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { POSITIONS, STATES } from '../src/gen/plane_tables.ts';
-import { readBatch } from '../src/plane/batchfile.ts';
+import { readBatch, thenOf } from '../src/plane/batchfile.ts';
 import { readPlane } from '../src/plane/planefile.ts';
 import { planesIn, runFiles } from '../src/plane/folder.ts';
 import type { Picked } from '../src/plane/picked.ts';
@@ -40,12 +40,12 @@ const plain = (s: Sum): unknown => ({
 });
 
 test('every batch is summed up as on the panel', () => {
-  assert.equal(DATA.cases.length, 42);
+  assert.equal(DATA.cases.length, 51);
   DATA.cases.forEach((c, i) => {
     const plane = readPlane(c.plane);
     const batch = readBatch(c.batch);
     assert.ok(plane.ok && batch.ok, `case ${i}`);
-    const s = sumOf(batch.value, batch.value.shape ?? plane.value.shape, c.last ? plane.value : null);
+    const s = sumOf(batch.value, thenOf(batch.value, plane.value)!, c.last ? plane.value : null);
     assert.deepEqual(plain(s), c.sum, `case ${i}, ${batch.value.run}`);
   });
 });
@@ -82,6 +82,13 @@ test('a card gives its planes with their batches, the last one first', () => {
   const found = planesIn(pick('CARD/Planes/Discus/batch_002.csv', 'CARD/Planes/Discus/batch_010.csv', 'CARD/Planes/Discus/plane.csv',
     'CARD/Planes/Extra/plane.csv', 'CARD/USER/LOGS/LIMIT007.CSV', 'CARD/Planes/Discus/notes.csv'));
   assert.deepEqual(found.map((p) => [p.name, p.plane !== null, p.batches.map((b) => b.number)]), [['Discus', true, [10, 2]], ['Extra', true, []]]);
+});
+
+test('two planes picked together are told by the file that is there twice', () => {
+  const twice = (...paths: string[]): string[] => planesIn(pick(...paths)).map((p) => p.twice);
+  assert.deepEqual(twice('plane.csv', 'batch_007.csv', 'plane.csv'), ['plane.csv']);
+  assert.deepEqual(twice('plane.csv', 'batch_007.csv', 'batch_008.csv', 'batch_007.csv'), ['batch_007.csv']);
+  assert.deepEqual(twice('C/Planes/A/plane.csv', 'C/Planes/A/batch_007.csv', 'C/Planes/B/plane.csv', 'C/Planes/B/batch_007.csv'), ['', '']);
 });
 
 test('a run is found in its servo\'s folder, not by its bare name in another one', () => {

@@ -128,9 +128,6 @@ function readPlaces(lines: readonly Line[], shape: Shape, run: string, end: Line
   return places;
 }
 
-/** Whether a file is a plane's, by its line 1. */
-export const isPlane = (text: string): boolean => text.replace(/^ï»¿/, '').startsWith(PLANE_HEAD);
-
 /** Reads plane.csv (plane_file_parse()). */
 export const readPlane = (text: string): Result<Plane> => readWhole(() => {
   const { lines } = frame(text, PLANE_HEAD, PLANE_FORMAT, PLANE_MAX, 3);

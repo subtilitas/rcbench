@@ -458,21 +458,23 @@ async function openPlane(files: Picked[], folder: boolean, token: number): Promi
 }
 
 async function openFiles(list: readonly Picked[], add: boolean, folder = false): Promise<void> {
-  if (list.length === 0) return;
+  if (list.length === 0 && !folder) return;
   const token = loads.begin();
-  $('status').textContent = t(lang, 'reading', { name: folder ? list[0]!.path.split('/')[0]! : list.map((f) => f.path).join(', ') });
+  $('status').textContent = t(lang, 'reading', { name: folder ? list[0]?.path.split('/')[0] ?? '' : list.map((f) => f.path).join(', ') });
   $('status').hidden = false;
   await new Promise((r) => setTimeout(r, 0));
   let files: { name: string; text: string }[];
   try {
     if (folder) return await openPlane([...list], true, token);
+    // By the first lines, whatever a computer renamed a file to: `batch_007 (1).csv` is batch_007.csv.  No file is read whole for it.
+    const known = await Promise.all(list.map(async (f) => {
+      const m = /^\ufeff?rcbench (plane|batch), format [^]*?(?:\nbatch,(\d{1,3})\D|$)/.exec(await (await f.get()).slice(0, 512).text());
+      return m === null ? f : { ...f, path: m[1] === 'plane' ? 'plane.csv' : `batch_${(m[2] ?? '').padStart(3, '0')}.csv` };
+    }));
+    if (known.some((f, k) => f !== list[k])) return await openPlane(known, false, token);
     files = await Promise.all(list.map(async (f) => ({
       name: byteString(new TextEncoder().encode(f.path)), text: byteString(new Uint8Array(await (await f.get()).arrayBuffer())),
     })));
-    if (files.some((f) => /^(?:\u00ef\u00bb\u00bf)?rcbench (?:plane|batch), format /.test(f.text))) {
-      const { named } = await import('./page/plane.ts');
-      return await openPlane(list.map((f, k) => named(f, files[k]!.text)), false, token);
-    }
   } catch {
     if (loads.isCurrent(token)) fail(t(lang, 'err_READ'));
     return;
@@ -580,8 +582,12 @@ function wire(): void {
     showPart('plane');
     $('plane').querySelector<HTMLElement>('.act, select')?.focus();
   });
-  $('plane').addEventListener('chosen', () => void drawPlane());
-  $('plane').addEventListener('unread', () => fail(t(lang, 'err_READ')));
+  $('plane').addEventListener('chosen', () => {
+    $('error').hidden = true;
+    void drawPlane();
+  });
+  // The plane drawn again takes its list back to what is shown.
+  $('plane').addEventListener('unread', () => void drawPlane().then(() => fail(t(lang, 'err_READ'))));
   for (const id of ['file', 'folder', 'add']) {
     $<HTMLInputElement>(id).addEventListener('change', (e) => {
       const input = e.target as HTMLInputElement;
@@ -601,8 +607,8 @@ function wire(): void {
       e.stopPropagation();
       drop.classList.remove('over');
       // A drop with a file open adds to the comparison; with none it opens.
-      void dropped((e as DragEvent).dataTransfer).then((files) => openFiles(files, st !== null && !files.some((f) => f.path.includes('/')),
-        files.some((f) => f.path.includes('/'))));
+      dropped((e as DragEvent).dataTransfer).then(({ files, folder }) => openFiles(files, st !== null && !folder, folder))
+        .catch(() => fail(t(lang, 'err_READ')));
     });
   }
   for (const b of document.querySelectorAll<HTMLButtonElement>('#tabs button')) {

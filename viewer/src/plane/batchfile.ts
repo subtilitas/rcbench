@@ -7,6 +7,7 @@ import {
   TARGETS, TYPES,
 } from '../gen/plane_tables.ts';
 import { type Goals, Refused, type Result, bare, cellsOf, frame, goalsOk, place, readWhole, servoId, together, whole } from './lines.ts';
+import type { Plane } from './planefile.ts';
 import type { Shape } from './shape.ts';
 
 /** What a batch holds of a position (plane_row_t); null for what is not there. */
@@ -37,7 +38,7 @@ export interface Batch {
   format: number; number: number; run: string; writes: boolean; pulses: string;
   /** The plane as it was; null for format 1. */
   shape: Shape | null;
-  /** Its target, by a port's letter where the shape is not known. */
+  /** Its target; for format 1 by the letter of the last port in the file, `check` included. */
   target: number;
   /** By the position's place in POSITIONS. */
   rows: Map<number, Row>;
@@ -144,8 +145,11 @@ function readRow(names: readonly string[], text: string, no: number, format: num
   };
 }
 
-/** Whether a file is a batch's, by its line 1. */
-export const isBatch = (text: string): boolean => text.replace(/^ï»¿/, '').startsWith(BATCH_HEAD);
+/**
+ * The plane as it was (plane_batch_then()): the batch's own shape; for format 1 the counts of plane.csv with the target its ports
+ * say.  Undefined for format 1 without a plane.csv.
+ */
+export const thenOf = (b: Batch, now: Plane | null): Shape | undefined => b.shape ?? (now === null ? undefined : { ...now.shape, target: b.target });
 
 /** Reads batch_NNN.csv (plane_batch_parse() without a plane). */
 export const readBatch = (text: string): Result<Batch> => readWhole(() => {
@@ -167,7 +171,7 @@ export const readBatch = (text: string): Result<Batch> => readWhole(() => {
   if (b.number > 999) throw new Refused('VALUE', number!.no);
   if (b.run === 'none') throw new Refused('VALUE', run!.no);
   if (b.run === 'rudder_auto' && b.pulses === 'narrow_760') throw new Refused('VALUE', pulses!.no);
-  if (check!.v !== 'none') check!.v.split(' ').forEach((p) => { if (p === '') throw new Refused('VALUE', check!.no); readPort(p, check!.no); });
+  const ports = check!.v === 'none' ? [] : check!.v.split(' ').map((p) => { if (p === '') throw new Refused('VALUE', check!.no); return readPort(p, check!.no); });
   const head = lines[keys.length] ?? end;
   if (bare(head.text) !== columns) throw new Refused('MISSING', head.no);
   const names = columns.split(',');
@@ -178,6 +182,7 @@ export const readBatch = (text: string): Result<Batch> => readWhole(() => {
     if (b.rows.has(k)) throw new Refused('TWICE', no);
     b.rows.set(k, readRow(names, text, no, format));
   }
-  b.target = b.shape?.target ?? ([...b.rows.values()].some((r) => r.port.startsWith('S')) ? 1 : 0);
+  ports.push(...[...b.rows.values()].map((r) => r.port));
+  b.target = b.shape?.target ?? (ports.filter((x) => x !== '').at(-1)?.startsWith('S') ? 1 : 0);
   return b;
 });
