@@ -41,8 +41,8 @@ history is in git.
   the node and nothing was watched, when the node's outputs were not read for a moment between the
   ARM and ARMED; a slider raised meanwhile reached the motor in one step as soon as they were read
   again. The run keeps its outputs from the ARM on now, is watched from there, and ends with every
-  output off when the node does not follow. Its throttle starts at 0: a slider counts only after it
-  stood at 0%, and the node takes the first throttle after an ARM only when it is 0. Panel and servo
+  output off when the node does not follow. Its throttle starts at 0: a slider counts only after the
+  node's first reading came and it stood at 0% since, and the node takes the first throttle after an ARM only when it is 0. Panel and servo
   node each hold this alone; update both.
 - Safety: an ARM of MOTOR & ESC or ESC STICK goes to the board whose motor outputs TARGET showed as it
   was pressed, or nowhere. With motor outputs on the bench and on a servo node, and the node's
