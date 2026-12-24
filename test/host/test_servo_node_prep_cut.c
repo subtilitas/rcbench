@@ -69,6 +69,8 @@ TEST_CASE(no_run_is_planned_from_pages_that_are_not_read)
     for (size_t i = 0u; i < sizeof(k_have) / sizeof(k_have[0]); ++i) {
         *k_have[i] = false;
         CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_NOT_READ);
+        /* The set-up reads it through the snapshot, unseen by cppcheck. */
+        // cppcheck-suppress redundantAssignment
         *k_have[i] = true;
     }
     snp_in_t in = in_now();
@@ -76,6 +78,8 @@ TEST_CASE(no_run_is_planned_from_pages_that_are_not_read)
     for (size_t i = 0u; i < sizeof(k_fresh) / sizeof(k_fresh[0]); ++i) {
         *k_fresh[i] = false;
         CHECK_EQ(snp_begin(&pr, &in, 3u, SNP_FOR_PORT, 5000u), SNP_NOT_READ);
+        /* The set-up reads it through the snapshot, unseen by cppcheck. */
+        // cppcheck-suppress redundantAssignment
         *k_fresh[i] = true;
     }
     in.snap = NULL;
