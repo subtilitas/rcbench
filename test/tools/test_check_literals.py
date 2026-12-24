@@ -3,6 +3,8 @@
 SPDX-License-Identifier: MIT
 """
 
+import subprocess
+
 import pytest
 
 import check_literals as cl
@@ -41,3 +43,23 @@ def test_a_word_of_one_file_fails_in_another():
 def test_the_tree_draws_every_word_from_the_table():
     """No hit in the tree, and every word of ENGLISH is drawn."""
     assert cl.check() == []
+
+
+def test_a_pattern_without_a_file_fails(monkeypatch):
+    """A file moved away from its pattern is named, not passed over."""
+    monkeypatch.setattr(cl, "LITERAL_FILES",
+                        (*cl.LITERAL_FILES, "shared/ui/gone_*.c"))
+    assert cl.check() == ["tools/check_literals.py: shared/ui/gone_*.c "
+                          "matches no file, so its words are not read: "
+                          "correct the pattern"]
+
+
+def test_a_screen_in_a_subfolder_is_read(tmp_path):
+    """The patterns of shared/ui match at any depth."""
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    for name in ("srvn_a.c", "srvn/srvn_b.c", "node/srvn/srvn_c.c"):
+        path = tmp_path / "shared" / "ui" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    assert len(cl.tracked(cl.LITERAL_FILES, tmp_path)) == 3

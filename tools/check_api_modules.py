@@ -21,9 +21,9 @@ out of the hand-written text:
   most modules first; the tables of mainpage.dox and the groups at the end of
   each layer's file (the "Topics" of the reference, which its search
   lists) come from the blocks' briefs;
-- the three layers of the picture on the main page hold: a file in
-  `protocols/` includes no header of `shared/` or `firmware/`, and a file
-  in `shared/` includes no header of `firmware/`.
+- the line "Level:" of a block and the table of the levels on the main page
+  come from tools/layers.txt.  tools/check_layers.py holds the includes to
+  that list; this tool judges none.
 
 An include is resolved by the header's file name among the headers Doxygen
 reads.  A name that two modules own resolves to the module of the file that
@@ -43,6 +43,7 @@ import pathlib
 import re
 import sys
 
+import check_layers
 import doc_check
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -66,18 +67,18 @@ LAYER_BRIEFS = {
                  "`shared/` or `firmware/`.",
     "firmware": "The images, and the code that needs an SDK.",
 }
-# Layers a layer may include.
-MAY_INCLUDE = {"protocols": {"protocols"},
-               "shared": {"shared", "protocols"}}
 
 _BLOCK_RE = re.compile(r"/\*\*\s*\n\s*\*\s*@dir\s+(\S+)\s*\n(.*?)\*/", re.S)
-_GENERATED_RE = re.compile(r"^ \* (Entry points|Uses|Used by|Documentation): ")
+_GENERATED_RE = re.compile(
+    r"^ \* (Level|Entry points|Uses|Used by|Documentation): ")
 _INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 _MAIN_RE = re.compile(r"^(?:void app_main|int main)\([^;{]*\)\s*\{", re.M)
 # Entry points a page names; the rest are in the module's list of files.
 ENTRY_MAX = 8
 _GROUPS_RE = re.compile(
     r"(/\* BEGIN GROUPS[^\n]*\*/\n).*?(/\* END GROUPS \*/)", re.S)
+_LEVELS_RE = re.compile(r"( \* <!-- BEGIN LEVELS -->\n).*?"
+                        r"( \* <!-- END LEVELS -->)", re.S)
 _MARK_RE = re.compile(r"( \* <!-- BEGIN MODULES -->\n).*?"
                       r"( \* <!-- END MODULES -->)", re.S)
 
@@ -204,26 +205,26 @@ def entry_points(root: pathlib.Path, files: dict[str, list[str]]
     return starts
 
 
-def layer_problems(uses: dict[str, set[str]]) -> list[str]:
-    """Find the includes that break the layers of the main page.
+def level_table(layers: check_layers.Layers, modules: set[str]) -> list[str]:
+    """Write the table of the levels of the C code.
 
     Args:
-        uses: The modules each module uses.
+        layers: tools/layers.txt.
+        modules: The modules with a page.
 
     Returns:
-        One line for each module that uses a module of a layer it may not.
+        The table's lines, each starting ` * `, the top level first.
     """
-    found = []
-    for module in sorted(uses):
-        allowed = MAY_INCLUDE.get(layer_of(module))
-        if allowed is None:
+    rows = [" * | Level | Holds | Modules |", " * | ---: | --- | --- |"]
+    for stack, number, holds, _, members in layers.levels:
+        if stack != "code":
             continue
-        for used in sorted(uses[module]):
-            if layer_of(used) not in allowed:
-                found.append(f"{module} includes {used}: "
-                             f"{layer_of(module)} may not include "
-                             f"{layer_of(used)}")
-    return found
+        # Doxygen reads a slash with a star as a comment that opens.
+        names = [f"\\ref {m}" if m in modules
+                 else f"every folder of `{m[:-2]}`" if m.endswith("/*")
+                 else f"`{m}`" for m in members]
+        rows.append(f" * | {number} | {holds} | {', '.join(names)} |")
+    return rows
 
 
 def read_blocks(text: str) -> dict[str, str]:
@@ -266,7 +267,8 @@ def brief_of(body: str) -> str:
 
 def generated_lines(module: str, uses: dict[str, set[str]],
                     used_by: dict[str, set[str]],
-                    starts: list[str], root: pathlib.Path) -> list[str]:
+                    starts: list[str], layers: check_layers.Layers,
+                    root: pathlib.Path) -> list[str]:
     """Write the generated lines of a block.
 
     Args:
@@ -274,6 +276,7 @@ def generated_lines(module: str, uses: dict[str, set[str]],
         uses: The modules each module uses.
         used_by: The modules that use each module.
         starts: The module's entry points, from entry_points().
+        layers: tools/layers.txt.
         root: The repository root.
 
     Returns:
@@ -285,6 +288,11 @@ def generated_lines(module: str, uses: dict[str, set[str]],
         return ", ".join(f"\\ref {n}" for n in sorted(names)) + "."
 
     lines = []
+    line = check_layers.module_of(module, layers)
+    if line is not None:
+        number, holds = next((lv[1], lv[2]) for lv in layers.levels
+                             if line in lv[4])
+        lines += [f" * Level: {number}, {holds}.", " *"]
     if starts:
         names = [f'\\ref {rel} "{rel.rsplit("/", 1)[-1]}"'
                  for rel in starts[:ENTRY_MAX]]
@@ -379,7 +387,9 @@ def render(root: pathlib.Path
     """
     files = sources(root)
     uses, problems = dependencies(root, files)
-    problems += layer_problems(uses)
+    layers, wrong = check_layers.read_list(
+        (root / check_layers.LIST).read_text(encoding="utf-8"))
+    problems += wrong
     starts = entry_points(root, files)
     used_by: dict[str, set[str]] = collections.defaultdict(set)
     for module, names in uses.items():
@@ -408,7 +418,7 @@ def render(root: pathlib.Path
             if module not in files or layer_of(module) != layer:
                 return match.group(0)
             extra = generated_lines(module, uses, used_by,
-                                    starts[module], root)
+                                    starts[module], layers, root)
             cut = match.start(2) - match.start(0)
             return (match.group(0)[:cut]
                     + rewrite_block(match.group(2), extra) + "*/")
@@ -429,6 +439,9 @@ def render(root: pathlib.Path
         members = [m for m in found if layer_of(m) == layer]
         lines += [f" * @subsection api_{layer} {title}", " *"]
         lines += table(members, found) + [" *"]
+    main = _LEVELS_RE.sub(
+        lambda m: m.group(1) + "\n".join(level_table(layers, set(found)))
+        + "\n" + m.group(2), main)
     texts[MAINPAGE_DOX] = _MARK_RE.sub(
         lambda m: m.group(1) + "\n".join(lines) + "\n" + m.group(2), main)
     return texts, problems
