@@ -314,6 +314,13 @@ const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
  */
 uint8_t srvn_screen_test_steps(bool hv, uint16_t *mv, uint16_t bo[2]);
 
+/**
+ * @brief The hold of a configuration of servo_run.h went: its next start on a
+ *        node port runs with the settings as they are now, whatever changes
+ *        while the port is set up.
+ */
+void srvn_screen_test_keep(void);
+
 /** @brief TEST's run for servo_run.h: its state and its figures.
  *  @return it, never NULL */
 const snt_t *srvn_screen_test_run(void);

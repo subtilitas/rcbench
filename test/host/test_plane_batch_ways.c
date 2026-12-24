@@ -755,6 +755,30 @@ TEST_CASE(other_voltages_end_the_hold)
     }
 }
 
+/* The run gets the voltages its hold was given for: a step switched on while
+ * the start's steps are under way is not in it. */
+TEST_CASE(a_step_switched_on_after_the_hold_is_not_run)
+{
+    char fed[80];
+    bp_up_on(true);
+    settings_set(SET_SERVO_STEP_60, 0.0f);
+    settings_set(SET_SERVO_BROWNOUT, 0.0f);
+    bp_open();
+    bp_start(PLANE_RUN_TEST, false);
+    bp_tap(PLANE_C_DOT, PLANE_K_AILERON_R1);
+    bp_tap(PLANE_C_DOT, PLANE_K_RUDDER_1);
+    bp_center();
+    CHECK(bp_ready());
+    CHECK_STR_EQ(supply_row()->value, "4.8V");
+    bp_hold();
+    CHECK(pb_driven());
+    settings_set(SET_SERVO_STEP_60, 1.0f);
+    fed_text(fed, sizeof(fed));
+    CHECK_STR_EQ(fed, "4.8V");
+    settings_set(SET_SERVO_BROWNOUT, 1.0f);
+    bp_down();
+}
+
 /* Past 6.0V every servo plugged in gets the voltage: the row names their
  * ports, and one with a lower voltage of its own keeps GO back. */
 TEST_CASE(a_high_voltage_names_every_servo_plugged_in)
@@ -1032,6 +1056,7 @@ int main(void)
     RUN(supply_names_what_the_hold_switches_on);
     RUN(a_supply_that_is_on_is_named_with_what_comes);
     RUN(other_voltages_end_the_hold);
+    RUN(a_step_switched_on_after_the_hold_is_not_run);
     RUN(a_high_voltage_names_every_servo_plugged_in);
     RUN(a_servo_set_to_a_lower_voltage_keeps_the_test_back);
     RUN(a_cleared_port_lets_the_test_go);

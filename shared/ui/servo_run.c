@@ -1091,6 +1091,9 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     if (kind == SERVO_RUN_TEST && test_needs_hv() && !hv) {
         return SERVO_RUN_NO_HV;
     }
+    if (on_node_test(kind)) {
+        srvn_screen_test_keep();    /* the bench's test_hold_fired() does it */
+    }
     const servo_run_start_t r = begin(kind);
     row_went(true);
     row.open = row.open && r == SERVO_RUN_GO;

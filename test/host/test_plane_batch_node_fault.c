@@ -591,6 +591,37 @@ TEST_CASE(ready_names_the_voltage_of_the_run)
     }
 }
 
+/* The run gets the voltages its hold was given for: a step switched on while
+ * the node is set up is not in it. */
+TEST_CASE(a_step_switched_on_after_the_hold_is_not_run)
+{
+    char fed[120];
+    bn_up(1u, 60u, RCNODE_SSRC_BENCH);
+    for (unsigned k = 0u; k < 10u; ++k) {
+        bn.port[k].sv.cfg.limit_lo_us = 1150u;
+        bn.port[k].sv.cfg.limit_hi_us = 1850u;
+    }
+    run.sv = bn.port[1].sv;
+    settings_set(SET_SERVO_STEP_60, 0.0f);
+    bn_open();
+    bn_start(PLANE_RUN_TEST, false);
+    CHECK(bn_go());
+    CHECK(bn_ready());
+    CHECK_STR_EQ(row_of(TR(PB_L_SUPPLY))->value, "4.8/5.0-3.0V");
+    bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+    for (int ms = 0; ms < 3000 && !pb_driven(); ms += 20) {
+        bn_ms(20u);
+    }
+    /* The hold went, the test itself has not started. */
+    CHECK(pb_driven() && !snt_running(srvn_screen_test_run()));
+    settings_set(SET_SERVO_STEP_60, 1.0f);
+    bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
+    bn_fed(fed, sizeof(fed));
+    CHECK_STR_EQ(fed, "4.80V 5.00V 4.80V 4.60V 4.40V 4.20V 4.00V 3.80V 3.60V "
+                      "3.40V 3.20V 3.00V");
+    bn_down();
+}
+
 /* On a node too a servo set to a lower voltage keeps a test back, a skipped
  * one as well: its port shares the rail. */
 TEST_CASE(a_lower_voltage_on_a_node_keeps_the_test_back)
@@ -717,6 +748,7 @@ int main(void)
     RUN(leave_that_port_stands_instead_of_the_makers);
     RUN(a_note_that_does_not_read_is_seen_first);
     RUN(ready_names_the_voltage_of_the_run);
+    RUN(a_step_switched_on_after_the_hold_is_not_run);
     RUN(a_lower_voltage_on_a_node_keeps_the_test_back);
     RUN(a_port_of_another_node_waits_or_is_left);
     RUN(an_older_firmware_is_refused_with_its_reason);
