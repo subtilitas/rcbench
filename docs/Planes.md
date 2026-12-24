@@ -191,7 +191,7 @@ ends the row. The rest waits for a new hold.
 ![Ready for GO](img/plane-batch-ready.png)
 
 The card names the surface, the servo and what the run needs. Clip the angle
-node onto that surface, one edge of the node along the hinge line, and hold GO for 2s. A red row keeps the hold back; a tap
+node onto that surface, one edge of the node parallel to the hinge, and hold GO for 2s. A red row keeps the hold back; a tap
 on it says why.
 
 ![Which way did it move](img/plane-batch-way.png)
@@ -249,14 +249,14 @@ angle by gravity:
 
 | Surface | Plane | Node |
 | --- | --- | --- |
-| aileron, flap, airbrake, elevon, elevator | upright | flat on the surface, one edge along the hinge line, either way round |
+| aileron, flap, airbrake, elevon, elevator | upright | flat on the surface, one edge parallel to the hinge, either way round |
 | V tail | upright, up to 60° between the hinge line and level | the same |
 | rudder | on its side; the batch asks for it once and takes the rudders last | the same |
 
 | What the card says | When | What to do |
 | --- | --- | --- |
 | `The surface is too steep` (907) | the node's face is more than 60° off level: the row ANGLE shows TOO STEEP in red. After the first move: the hinge line is more than 60° from level, or the run's way would turn the node to within 4° of upright. Once the servo is read: the pulse range the run gives it would turn it to within 3.4°. The run ends before a write | lay the plane so that this surface is level |
-| `The angle node sits askew` (908) | the hinge line is 27° or more off every edge of the node, measured by the first move for any stand of the plane | turn the node until one edge lies along the hinge line |
+| `The angle node sits askew` (908) | the hinge line is 27° or more off every edge of the node, measured by the first move for any stand of the plane | turn the node until one edge is parallel to the hinge |
 | `The angle node barely moved` (901) | the surface turned under 1.0°, or too little to know the hinge line well enough for a throw to 1% | is the node firm on this surface, and does the servo move it |
 
 A run reads the true angle of the surface about its hinge. Its first move shows the
@@ -271,6 +271,9 @@ name the line, in degrees from the node's axis next to it.
 | the noise of the line, at 95% | under 1% of the throw, else the run ends (901): a throw of 20° at a hinge of 45° needs a first move of 0.9° with the surface level across the hinge and of 1.7° with it 10° off (calculated) |
 | the node's two angles in 0.01° steps | 0.02° at most, up to 4° from upright (calculated) |
 | the node raised off the surface along the hinge line | not seen by the run: on a V tail at 45° a throw is up to 10% off with the node raised 5°, up to 23% with 10°; on a level hinge 0.4% and 1.4% (calculated). The node has to lie flat on the surface |
+
+Where on the surface the node lies does not matter: every point of it turns by the
+same angle.
 
 ### More servos than ports
 

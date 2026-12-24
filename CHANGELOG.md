@@ -46,7 +46,7 @@ history is in git.
   moved. Every run finds the hinge line by its first move and reads the true angle about it, with
   the angle node up to 27° off the line and a hinge up to 60° from level; NODE AXIS of SETUP
   stays as it is. A run ends before a write when the node sits on another surface or turned
-  round, when no edge of it lies along the hinge (908), when the surface is too steep (907),
+  round, when no edge of it is parallel to the hinge (908), when the surface is too steep (907),
   and when it turned too little to know the line (901)
   ([Where the node sits](docs/Planes.md#where-the-node-sits)). Positions
   without a port are plugged in on the way, rudders come last with the plane on its side.

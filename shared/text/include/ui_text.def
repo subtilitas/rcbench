@@ -5446,11 +5446,11 @@ UI_TEXT(PB_LAY_LEVEL, 0,
     "LAY THE PLANE SO THIS SURFACE IS LEVEL",
     "LEGE DAS MODELL MIT DIESEM RUDER WAAGERECHT")
 UI_TEXT(PB_CLIP_HOW, 0,
-    "Node flat on it, one edge along the hinge line.",
-    "Modul flach auflegen, eine Kante an der Scharnierlinie.")
+    "Node flat on it, one edge parallel to the hinge.",
+    "Modul flach auflegen, eine Kante parallel zum Scharnier.")
 UI_TEXT(PB_CLIP_VTAIL, 0,
-    "Plane upright. Node flat, one edge along the hinge.",
-    "Modell aufrecht. Modul flach, Kante am Scharnier.")
+    "Plane upright. Node flat, one edge parallel to the hinge.",
+    "Modell aufrecht. Modul flach, Kante parallel zum Scharnier.")
 UI_TEXT(PB_FREE, 0,
     "KEEP THE SURFACE FREE",
     "LASS DAS RUDER FREI")
@@ -6118,8 +6118,8 @@ UI_TEXT(PBC_STEEP, 84,
     "Lay the plane so that this surface is level. Then repeat.",
     "Lege das Modell so, dass dieses Ruder waagerecht liegt. Dann wiederhole.")
 UI_TEXT(PBC_ASKEW, 84,
-    "Turn the node until one edge lies along the hinge line. Then repeat.",
-    "Drehe das Modul, bis eine Kante an der Scharnierlinie liegt. Dann wiederhole.")
+    "Turn the node until one edge is parallel to the hinge. Then repeat.",
+    "Drehe das Modul, bis eine Kante parallel zum Scharnier liegt. Dann wiederhole.")
 UI_TEXT(PL_E_NO_CARD, 94,
     "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
     "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")
@@ -6268,8 +6268,8 @@ UI_TEXT(HG_PB_ROW, 0,
     "Red keeps the hold back. A tap on a row says why.",
     "Rot hält den Start zurück. Tippe auf die Zeile, sie sagt warum.")
 UI_TEXT(HG_PB_ROW_NODE, 0,
-    "Red keeps the hold back, a tap says why. The node: flat on the surface, one edge along the hinge line. A V tail runs with the plane upright, a rudder on its side.",
-    "Rot hält den Start zurück, Tippen sagt warum. Das Modul: flach auf dem Ruder, eine Kante an der Scharnierlinie. V-Leitwerk: Modell aufrecht. Seitenruder: auf der Seite.")
+    "Red keeps the hold back, a tap says why. The node: flat on the surface, one edge parallel to the hinge. A V tail runs with the plane upright, a rudder on its side.",
+    "Rot hält den Start zurück, Tippen sagt warum. Das Modul: flach auf dem Ruder, eine Kante parallel zum Scharnier. V-Leitwerk: Modell aufrecht. Seitenruder: auf der Seite.")
 UI_TEXT(HG_PB_SKIP, 0,
     "Leaves this servo out. A tap on its dot brings it back.",
     "Lässt dieses Servo aus. Ein Tipp auf seinen Punkt holt es zurück.")

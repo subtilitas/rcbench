@@ -200,7 +200,7 @@ Halten.
 ![Bereit für GO](img/de/plane-batch-ready.png)
 
 Die Karte nennt das Ruder, das Servo und was der Lauf braucht. Klemme das
-Winkelmodul an dieses Ruder, eine Kante entlang der Scharnierlinie, und halte GO 2s. Eine rote Zeile hält den Start
+Winkelmodul an dieses Ruder, eine Kante parallel zum Scharnier, und halte GO 2s. Eine rote Zeile hält den Start
 zurück; Tippen darauf sagt, warum.
 
 ![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
@@ -263,14 +263,14 @@ den Winkel über die Schwerkraft:
 
 | Ruder | Modell | Modul |
 | --- | --- | --- |
-| Querruder, Klappe, Störklappe, Elevon, Höhenruder | aufrecht | flach auf dem Ruder, eine Kante entlang der Scharnierlinie, egal wie herum |
+| Querruder, Klappe, Störklappe, Elevon, Höhenruder | aufrecht | flach auf dem Ruder, eine Kante parallel zum Scharnier, egal wie herum |
 | V-Leitwerk | aufrecht, bis 60° zwischen Scharnierlinie und Waagerechter | ebenso |
 | Seitenruder | auf der Seite; die Serie fragt einmal danach und nimmt die Seitenruder zuletzt | ebenso |
 
 | Was die Karte sagt | Wann | Was zu tun ist |
 | --- | --- | --- |
 | `Das Ruder steht zu steil` (907) | die Fläche des Moduls steht mehr als 60° schräg: Die Zeile WINKEL zeigt ZU STEIL in Rot. Nach der ersten Bewegung: Die Scharnierlinie steht mehr als 60° schräg, oder der Weg des Laufs würde das Modul bis auf 4° an die Senkrechte drehen. Nach dem Auslesen des Servos: Der Pulsbereich, den der Lauf ihm gibt, würde es bis auf 3.4° heran drehen. Der Lauf endet, bevor etwas geschrieben ist | das Modell so legen, dass dieses Ruder waagerecht liegt |
-| `Das Winkelmodul sitzt schief` (908) | die Scharnierlinie liegt 27° oder mehr neben jeder Kante des Moduls, gemessen an der ersten Bewegung, egal wie das Modell steht | das Modul drehen, bis eine Kante entlang der Scharnierlinie liegt |
+| `Das Winkelmodul sitzt schief` (908) | die Scharnierlinie liegt 27° oder mehr neben jeder Kante des Moduls, gemessen an der ersten Bewegung, egal wie das Modell steht | das Modul drehen, bis eine Kante parallel zum Scharnier liegt |
 | `Zu wenig Bewegung am Modul` (901) | das Ruder drehte sich unter 1.0° oder zu wenig, um die Scharnierlinie für einen Ausschlag auf 1% zu kennen | sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es |
 
 Ein Lauf liest den wahren Winkel des Ruders um sein Scharnier. Die erste Bewegung zeigt
@@ -286,6 +286,9 @@ Moduls, die daneben liegt.
 | das Rauschen der Linie, bei 95% | unter 1% des Ausschlags, sonst endet der Lauf (901): 20° Ausschlag an einem Scharnier mit 45° brauchen eine erste Bewegung von 0.9°, wenn das Ruder quer zum Scharnier waagerecht steht, und von 1.7°, wenn es dort 10° schräg steht (gerechnet) |
 | die zwei Winkel des Moduls in Schritten von 0.01° | höchstens 0.02°, bis 4° vor der Senkrechten (gerechnet) |
 | das Modul entlang der Scharnierlinie vom Ruder abgehoben | sieht der Lauf nicht: Am V-Leitwerk mit 45° ist ein Ausschlag bis 10% falsch, wenn das Modul 5° absteht, bis 23% bei 10°; an einem waagerechten Scharnier 0.4% und 1.4% (gerechnet). Das Modul muss flach auf dem Ruder liegen |
+
+An welcher Stelle des Ruders das Modul liegt, ist egal: Jede Stelle dreht sich um
+denselben Winkel.
 
 ### Mehr Servos als Ports
 
