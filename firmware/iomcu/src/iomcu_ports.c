@@ -5,7 +5,7 @@
  * see iomcu.h for the other files.
  *
  * One copy each, called by the main loop and by the page handlers: the image
- * runs from SRAM, and an inlined copy a caller costs 2kB on every board.
+ * runs from SRAM, and a copy inlined at each caller takes 5.8kB more.
  *
  * SPDX-License-Identifier: MIT
  */
