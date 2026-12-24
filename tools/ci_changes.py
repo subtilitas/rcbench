@@ -117,7 +117,7 @@ NO_IMAGE = (
     ".clang-tidy", ".cppcheck-suppress", ".gitignore", "CHANGELOG-0.9.md",
     "CHANGELOG.md", "CONTRIBUTING.md", "Doxyfile", "LICENSE", "NOTICE",
     "README-de.md", "README.md", "SECURITY.md", "STATUS.md", "codecov.yml",
-    "ruff.toml",
+    "rc", "ruff.toml",
 )
 
 # Where the sources of the images are, and what one can be.

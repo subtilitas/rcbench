@@ -175,15 +175,13 @@ jobs:
       # (tools/stack_riscv.py) and holds every panel task's deepest call
       # chain, a margin of 1024 bytes on top, to its stack; and the task
       # tables in docs/Performance.md to the default and the console build.
+      - name: Every task's stack holds its deepest call chain, as documented
+        if: matrix.variant == 'default' || matrix.variant == 'console'
+        run: python3 tools/stack_check.py firmware/panel/build --check-doc
+
       - name: Every task's stack holds its deepest call chain
-        env:
-          VARIANT: ${{ matrix.variant }}
-        run: |
-          case "$VARIANT" in
-            default|console) doc=(--check-doc) ;;
-            *) doc=() ;;
-          esac
-          python3 tools/stack_check.py firmware/panel/build "${doc[@]}"
+        if: matrix.variant != 'default' && matrix.variant != 'console'
+        run: python3 tools/stack_check.py firmware/panel/build
 
       # The symbols target_add_binary_data() names the embedded images by.
       # Only the IOmcu images are embedded (the module's and the rbmod
