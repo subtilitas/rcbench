@@ -177,7 +177,11 @@ A change fails if:
   baseline lists one that the tree does not produce ([Comments](#comments));
 - a source file has no SPDX (Software Package Data Exchange) line, a wiki page
   has no German counterpart, or a link goes nowhere;
-- the suite list or the module tree in `STATUS.md` or `docs/Building.md`
+- a page counts "more than N" of what the tree has fewer of; `STATUS.md` names
+  a suite CMake does not build; the list of suites in `test/host/CMakeLists.txt`
+  is not one name a line, sorted. Counts that grow with every change are floors
+  in the pages; `python3 tools/check_docs.py --figures` prints them;
+- the module tree in `STATUS.md` or `docs/Building.md`
   disagrees with what CMake builds;
 - a test fails to build under `-Wall -Wextra -Werror -Wshadow -Wconversion
   -Wno-sign-conversion`, the flags of the libraries;
@@ -233,20 +237,20 @@ fail the job. Answer each survivor of a change with a test, or say in the
 pull request why the two lines behave the same.
 
 `mutation.yml` runs the mutants of every line of `shared/safety` and
-`shared/outputs` (10826 mutants in 143 files) each Sunday at 03:17 UTC and on
+`shared/outputs` (more than 10,000 mutants) each Sunday at 03:17 UTC and on
 demand. It has no mutant limit and runs in 6 shards. `shared/safety` leads the
 list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and
 `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i
 (`--first`, `--shard i/6`). A shard starts no mutant after 18000s, stops one
 build or suite run after 600s and ends within 21000s. At 42s a mutant on a
-hosted runner a shard runs about 428 mutants: the 1318 mutants of
-`shared/safety` run every week, and about 1,250 of the 9508 of
+hosted runner a shard runs about 428 mutants: every mutant of
+`shared/safety` runs every week, and a part of those of
 `shared/outputs`. A shard that leaves mutants unrun says so in a warning
 annotation and in its summary, with the count for each file. Neither a
 survivor nor a mutant left fails the job. The result is the job summaries and
-the artifacts `mutation-full-0` to `mutation-full-5`. `tools/check_mutants.py --check`
-holds these figures to the tree in CI; `--update` writes them after a file
-under `shared/safety` or `shared/outputs` is added or changed.
+the artifacts `mutation-full-0` to `mutation-full-5`. `tools/check_mutants.py`
+prints the counts; `--check` holds these sentences to them in CI, and `--update`
+writes the shards, the budget and the mutants of a shard.
 
 ## Where code goes
 
@@ -512,10 +516,11 @@ Two more checks keep the comments true to the tree. Both run in CI beside
   `shared/ui/plane`, `protocols/<name>`, `firmware/<name>`,
   each component of `firmware/panel/components/`): a summary of at most
   25 words and, where the module needs it, a short paragraph. The
-  `Level`, `Entry points`, `Uses`, `Used by` and `Documentation` lines at the end of a
-  block and the tables of levels and modules of `tools/doxygen/mainpage.dox` are
-  written by `tools/check_api_modules.py --update`, the levels from
-  `tools/layers.txt`. A new module folder gets its block in the pull request that adds it.
+  `Level`, `Entry points`, `Uses`, `Used by` and `Documentation` lines of a block, the
+  groups and the tables of `tools/doxygen/mainpage.dox` are not in the files:
+  Doxygen reads each through `tools/check_api_modules.py --filter`, which adds
+  them from the `#include` lines and `tools/layers.txt`. `--check` fails on a
+  generated line in a file and `--update` takes it out. A new module folder gets its block in the pull request that adds it.
 
 `doc_check.py` and `tools/install_doxygen.sh` run on Linux on x86-64, as
 in CI. On Windows (Git Bash), `doc_check.py` runs with a Doxygen 1.18.0

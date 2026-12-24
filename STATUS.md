@@ -1,7 +1,7 @@
 # Where rcbench stands
 
 This page records the implementation, remaining work and design decisions.
-`tools/check_docs.py` checks the suite list, the compile table and the links
+`tools/check_docs.py` checks the named suites, the compile table and the links
 against the source tree.
 
 The [subsystem status](#state) separates implementation and host tests from
@@ -774,13 +774,8 @@ only).
 
 ### Plane set-up
 
-`shared/plane` and the PLANE screens `shared/ui/plane`, host-tested (`test_plane`,
-`test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
-`test_plane_screen`, `test_plane_card`, `test_plane_batch`, `test_plane_batch_file`,
-`test_plane_batch_run`, `test_plane_batch_edges`, `test_plane_batch_pages`,
-`test_plane_batch_ways`, `test_plane_batch_axis`, `test_servo_node_line`, `test_plane_batch_guard`,
-`test_plane_batch_hitec`, `test_plane_batch_fault_rauto`, `test_plane_batch_fault_limit`,
-`test_plane_stop_fingers`); the panel's logger task serves their card
+`shared/plane` and the PLANE screens `shared/ui/plane`, host-tested (`test_plane*` and
+`test_servo_node_line`; `./rc test plane` runs them); the panel's logger task serves their card
 requests (`panel_plane.c`). `plane.h` holds the 6 types (glider,
 aerobatics, motor plane, delta, helicopter, servos in no plane), the counts each one
 asks for and the up to 16 positions that follow, in the order of a batch with the
@@ -2673,7 +2668,7 @@ CI (continuous integration) runs the workflows below on GitHub Actions.
 | --- | --- | --- |
 | `ci.yml` | push to `main`, the label `ci` added to a pull request, tag `v*`, manual | on Ubuntu 26.04: the host suite in five parallel jobs, joined by the job the branch ruleset requires; the same suite under ASan (AddressSanitizer) and UBSan (UndefinedBehaviorSanitizer); coverage `--check`; the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the font, screenshot, fit, translated-format, docs, mutation-run figure and wiki-link checks; `check_protocols.py --check`; `pio_budget.py --check`, the PIO and DMA budget of every board; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff with its docstring (D) rules; the pytest cases of the tools (`test/tools/`); `tools/doc_check.py --check`, the Doxygen comments of the C sources against `tools/doc_check_baseline.txt`, which on a pull request also fails on any warning in a C file the pull request adds or on a line it changes, on a C file it changes that has no `@file` block with a `@brief`, and on a comment block without `@brief` it adds or edits; on a pull request `tools/mutate.py` on the changed lines of `shared/` and of the cores under `protocols/`, which reports survivors and does not fail on one; clang-tidy in 3 shards and cppcheck in 4 (`tools/ci_shards.py`); the firmware images a pull request can reach, and all of them on `main`, on a tag and on a manual run (`tools/ci_changes.py`); the panel builds on ESP-IDF (Espressif Internet-of-Things Development Framework) v6.1 for the ESP32-P4 in four variants (`panel.yml`), the release's among them, with the check of the generated sdkconfig against `sdkconfig.defaults`, of the image against its update slot, of its stacks, of the embedded IOmcu image, of the touch injector and of exFAT; the pico-sdk build of the IOmcu with `pinmap_check.py` and the stack check of its two cores, a second build with `-DSENSE_TRACE=ON`, with the same stack check, that fails when the default image holds a trace symbol, and a third with `-DIOMCU_CONSOLE=ON`, with the same stack check, that fails when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); firmware artifacts including a merged panel image for offset 0 |
 | `docs.yml` | the end of a passed CI run of a push to `main`; manual, which waits for the CI run on the commit (`tools/ci_gate.py`, at most 5400s) | publishes `docs/` of that commit to the GitHub wiki, unless the wiki holds a later commit |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10826 mutants in 143 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1318 mutants of `shared/safety` run every week and about 1,250 of the 9508 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (more than 10,000 mutants) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so every mutant of `shared/safety` runs every week and a part of those of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
 | `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds the panel's, the IOmcu's, the C6 radio's, the nodes' and the Dial's images with the workflows CI runs (`panel.yml`, `iomcu.yml`, `c6.yml`, `node.yml`, `dial.yml`), signs them, packages them with checksums, creates a release, a pre-release for a release candidate or an odd minor number (`tools/release_kind.py`), and starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image from esp_hosted on ESP-IDF v6.1 and its checks (`tools/c6_image.py`); artifact `c6` |
 | `node.yml` | called by `ci.yml` and `release.yml` | the 5 images of the sensor nodes on ESP-IDF v6.1: power node and balance node for the ESP32-C6, display node, servo node and round node for the ESP32-S3; artifact `node` |
@@ -2691,154 +2686,10 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1091 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
-`test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
-`test_gfx_ring`,
-`test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
-`test_touch_merge_multi`, `test_inj_line_id`, `test_inj_emu`, `test_inj_multi`, `test_nav`,
-`test_nav_tiles`, `test_menu_openers`, `test_nav_alert`, `test_nav_success`, `test_start_reason`, `test_nav_mark`,
-`test_nav_contact`, `test_nav_drag`, `test_nav_stop`, `test_nav_bubble`, `test_band_hwstop`,
-`test_help_router`, `test_help_pages`, `test_help_guides`, `test_help_setup`,
-`test_help_outputs`, `test_help_logs`, `test_help_files`, `test_help_net`, `test_help_motor`,
-`test_help_stick`, `test_widgets`, `test_slider_fingers`, `test_footer`, `test_setlist`, `test_hold_hint`, `test_hold_flash`, `test_hold_button`, `test_action_fill`,
-`test_workbench`, `test_prog_registry`,
-`test_keypad`, `test_keypad_sign`, `test_keypad_rows_setup`, `test_keypad_rows_stick`,
-`test_keypad_rows_motor`, `test_keypad_rows_supply`, `test_keypad_rows_servo`,
-`test_keypad_rows_kst`, `test_pinlist`, `test_bench`, `test_supply`, `test_supply_screen`, `test_supply_stop_fingers`,
-`test_supply_screen_tasks`, `test_supply_pdmini`, `test_supply_screen_home`,
-`test_supply_screen_draw`, `test_supply_layout`, `test_prog5v_box`, `test_prog5v_lost`,
-`test_prog5v_wire`, `test_prog5v_servo`, `test_prog5v_supply`, `test_prog5v_input`, `test_prog5v_input_hitec`, `test_prog5v_leave`, `test_prog5v_leave_hitec`, `test_pdmini`, `test_motor`,
-`test_motor_draw`, `test_motor_throttle`, `test_motor_arm`, `test_motor_workbench`,
-`test_motor_program`, `test_motor_layout`, `test_motor_logname`, `test_value_state`, `test_servo`,
-`test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
-`test_frame_work`,
-`test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
-`test_servo_restore`, `test_servo_node_prep`, `test_servo_node_prep_back`, `test_servo_node_prep_cut`, `test_plane_parts`,
-`test_servo_run_node_prep`, `test_servo_run_node_words`, `test_servo_run_search`, `test_servo_run_node_row`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
-`test_servo_run_family`, `test_servo_ask`, `test_servo_rauto_ask`, `test_servo_limrun_ask`, `test_servo_center`,
-`test_servo_rauto_same`, `test_servo_limrun_same`, `test_servo_target`,
-`test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
-`test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
-`test_servo_node_runs`, `test_servo_node_tags`, `test_servo_node_start`, `test_servo_node_gap`,
-`test_rio_pulse`,
-`test_servo_rail`, `test_servo_meter`, `test_servo_settings`, `test_servo_trim_keypad`,
-`test_servo_test_panel`, `test_servo_error_safe`, `test_servo_limit_panel`,
-`test_servo_workbench`, `test_servo_arm`, `test_arm_refused`, `test_safe_press`,
-`test_analyser`,
-`test_esc_stick_panel`, `test_esc_stick_panel_phases`, `test_esc_stick_panel_list`,
-`test_esc_stick_panel_steps`, `test_esc_stick_panel_makers`, `test_esc_stick_panel_hold`,
-`test_esc_stick_panel_touch`, `test_esc_stick_panel_home`, `test_esc_stick_panel_keypad`, `test_esc_stick_panel_source`,
-`test_esc_stick_layout`, `test_balance`, `test_battery`, `test_instruments_layout`,
-`test_settings`, `test_settings_screen`, `test_settings_gesture`, `test_settings_pins_hub`,
-`test_settings_carrier`, `test_sensors_carrier`, `test_sensors_pane`, `test_settings_leave`, `test_settings_lend`,
-`test_settings_folders`, `test_settings_file`, `test_settings_backup`, `test_sbk_screen`, `test_settings_sensors`, `test_settings_keypad`,
-`test_settings_rows`, `test_settings_grid`, `test_setting_keypad_eq`, `test_log_numbers`, `test_log_reader`,
-`test_log_csv`, `test_link_crc`, `test_link_pages`, `test_link_watchdog`,
-`test_link_loopback`, `test_link_bringup`, `test_link_read_split`, `test_link_retry`, `test_link_can`, `test_link_uart`, `test_link_uart_loopback`, `test_link_uart_retry`,
-`test_link_sha256`, `test_link_update`, `test_link_artxfer`, `test_link_drawing`,
-`test_art_store`, `test_art_fetch`, `test_outputs`, `test_outputs_hw`,
-`test_outputs_hw_ports`, `test_out_render`, `test_outstore`, `test_outstore_range`, `test_out_store_verify`, `test_out_store_run`, `test_can_timing`, `test_can_selftest`,
-`test_mcp2515`, `test_can_txq`, `test_can_watch`, `test_link_reply_order`, `test_heartbeat`, `test_arming`, `test_stop_latch`, `test_stop_hold`,
-`test_safety_gate`, `test_flash_gate`, `test_cmd_queue`, `test_cmd_judge`, `test_reset_cause`, `test_boot_diag`, `test_touch_loss`,
-`test_frame_watch`, `test_loop_watch`, `test_error_stop`, `test_error_sites`, `test_error_remote`, `test_error_steps`, `test_servo_limit`,
-`test_servo_limrun`, `test_servo_limrun_gaps`, `test_servo_limrun_abort`,
-`test_servo_limrun_error`, `test_servo_limrun_report`, `test_servo_limrun_rows`, `test_servo_limrun_near`,
-`test_servo_sync`,
-`test_servo_sweep`, `test_servo_move`, `test_servo_test`, `test_servo_brownout`,
-`test_servo_brownout_page`, `test_servo_test_judge`, `test_servo_test_replay`,
-`test_servo_test_enc`, `test_servo_gap`, `test_servo_report_width`, `test_servo_test_win`,
-`test_servo_test_win_read`, `test_servo_test_win_chain`, `test_servo_page`,
-`test_supply_page`, `test_supply_hold`, `test_supply_boot`, `test_sense_page`,
-`test_sense_i228_setup`, `test_supply_link`, `test_supply_link_again`, `test_supply_refused`, `test_start_clear`, `test_on_clear`, `test_supply_keep`, `test_sense_link`,
-`test_sense_clip_alert`, `test_sense_link_view`, `test_sense_map_link`, `test_sense_win_link`,
-`test_sense_limit_link`, `test_log_cols`, `test_log_throttle`, `test_sense_windows`, `test_servo_source`,
-`test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_sbus_copy`, `test_out_copy`, `test_copy_pick`, `test_sbus_link`, `test_servo_sbus`, `test_servo_link_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`, `test_ppmin`,
-`test_outbind`, `test_outbind_regs`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_iomcu_pins_gen`, `test_iomcu_pins_rbmod`, `test_iomcu_pins_rsn`, `test_iomcu_pins_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_bits`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_outputs_screen`, `test_outputs_screen_draw`,
-`test_outputs_screen_off`, `test_outputs_screen_copy`, `test_outputs_screen_port`, `test_outputs_screen_carrier`,
-`test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
-`test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_copy`, `test_picker_screen_table`,
-`test_picker_tags`, `test_pin_take`, `test_pin_take_grid`, `test_picker_layout`, `test_picker_cat`, `test_board_drawing`, `test_busfault_screen`, `test_busfault_reconnect`,
-`test_coproc_update_screen`, `test_upd_coproc`, `test_cu_carrier`, `test_board_ask`, `test_self_goto`, `test_plane`, `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`, `test_plane_screen`, `test_plane_card`, `test_upd_layout`, `test_text`, `test_text_formats`,
-`test_openyge_frame`, `test_openyge_status`, `test_openyge_params`, `test_openyge_map`,
-`test_openyge_guard`, `test_openyge_session`, `test_openyge_session_write`, `test_openyge_file`,
-`test_analyser_supply`, `test_rxu_cfg`, `test_rxu_ring`, `test_rxu_edge`, `test_rxu_burst`, `test_rxu_block`, `test_rxu_pio`, `test_rxu_ppm_pio`, `test_rxu_line`, `test_rx_port`, `test_rx_port_prop`, `test_rx_port_yge`, `test_rx_port_ppm`, `test_rx_link`, `test_rx_link_buses`, `test_rx_link_ppm`, `test_rx_link_rate`, `test_rx_link_frames`, `test_rx_rate_shown`, `test_rx_pass_sumd`, `test_rx_pass_crsf`, `test_rx_pass_crsf_link`, `test_rx_pass_bound`, `test_rx_pass_shown`, `test_rx_frames`, `test_rx_frames_page`, `test_rx_link_split`, `test_rx_link_script`, `test_rx_link_auto`, `test_rx_auto_pass`, `test_rxbus`, `test_rxbus_ppm`, `test_rxbus_auto`, `test_ui_wrap`, `test_sumd`, `test_crsf`, `test_exbus`, `test_esc_profiles`, `test_esc_profile_family`, `test_rx_pass`, `test_rx_pass_page`, `test_rx_pass_line`, `test_rx_pass_pio`, `test_rx_pass_servo`, `test_rx_pass_scale`, `test_rx_pass_ppm`, `test_rx_pass_ppm_line`, `test_rx_pass_ppm_link`, `test_settings_sbus`, `test_outputs_fed`, `test_rx_pass_link`, `test_rx_pass_link_prop`, `test_rx_pass_link_edges`, `test_rx_pass_map`, `test_rx_pick`, `test_analyser_map`, `test_prog_hold`, `test_analyser_pass`, `test_analyser_pass_arm`, `test_analyser_pass_gaps`, `test_analyser_lanes`, `test_analyser_raw`, `test_band_rxpwm`, `test_outputs_screen_rx`, `test_servo_fed_gate`, `test_servo_link_bank`,
-`test_esc_det`, `test_esc_stick_rules`, `test_esc_stick`, `test_esc_stick_hand`,
-`test_esc_stick_entry`, `test_esc_stick_tap`, `test_esc_stick_profile_timing`, `test_esc_stick_marker`, `test_ina228`, `test_ina3221`, `test_as5600`, `test_sense_sched`,
-`test_sense_parts`, `test_sense_map`, `test_sense_limit`, `test_sense_svc`,
-`test_sense_trace_feed`, `test_sense_trace`, `test_sense_trace_next`,
-`test_sense_trace_setup`, `test_sense_trace_lines`, `test_tone`, `test_edge_ring`,
-`test_tone_svc`, `test_tone_page`, `test_tone_pio`, `test_pass_decode`, `test_pass_ring`, `test_pass_pio`, `test_pass_page`, `test_pass_page_rsn9`, `test_la_cfg`, `test_la_trig`, `test_la_pio`, `test_la_console`, `test_la_page`, `test_la_page_run`, `test_la_xfer`, `test_rsn9_parts`, `test_rsn9_rail`, `test_rsn9_crit`, `test_rsn9_rail_test`, `test_rsn9_power`, `test_rsn9_prog`, `test_rsn9_prog_esc`, `test_rsn9_prog_yge`, `test_rsn9_glue`, `test_rsn9_portbits`, `test_rsn9_kv`, `test_tone_link`, `test_endpoints_link`,
-`test_hitec_rx_link`, `test_knob`, `test_panel_i2c`, `test_bind_link`, `test_out16`, `test_servo_link`,
-`test_servo_link_restart`, `test_logview`, `test_logview_preset`, `test_logview_graph`, `test_logview_compare`, `test_logview_compare_more`, `test_logview_compare_refuse`, `test_logview_cuts`, `test_logview_table`, `test_logview_time`, `test_logview_pulse`, `test_logview_report`, `test_graph_key`, `test_logview_plot`,
-`test_logview_rank`, `test_logview_pages`, `test_logview_tabs`, `test_logview_delete`,
-`test_logview_touch`, `test_logview_layout`, `test_logview_row`, `test_logview_cursors`, `test_log_name`,
-`test_log_take`, `test_card_tree`, `test_fm_tree`, `test_fm_ops`, `test_fm_servo`, `test_fm_logname`, `test_fm_match`,
-`test_fm_recheck`, `test_fm_req`, `test_files_screen`, `test_files_ops`, `test_files_open`,
-`test_files_view`, `test_files_edit`, `test_files_save`, `test_files_changed`,
-`test_files_rescan`, `test_logs_strip`, `test_textkey_editor`, `test_textkey_see`,
-`test_textkey_cursor`, `test_files_layout`, `test_fault_log`, `test_logwriter`, `test_log_info`, `test_log_event`, `test_far_stop`, `test_servo_id`, `test_servo_name`, `test_servo_active`, `test_servo_take`, `test_servo_scan`, `test_scan_flow`, `test_scan_look`, `test_servo_label_rows`, `test_scan_input`, `test_log_preset`, `test_log_marks`, `test_log_span`, `test_log_fig`, `test_log_sweep`, `test_servo_runlog`,
-`test_servo_runlog_cols`, `test_servo_log_figures`, `test_log_cadence`, `test_perf_watch`, `test_pass_stats`, `test_report_lines`, `test_report_steps`,
-`test_fuzz_engines`, `test_kst_wire`, `test_kst_reg`, `test_kst_plan`, `test_kst_session`,
-`test_kst_pio`, `test_kst_port`, `test_kst_port_cut`, `test_kst_link`, `test_prog_port`,
-`test_prog_port_fn`, `test_kst_file`, `test_kst_prog`, `test_kst_prog_card`,
-`test_kst_prog_cycle`, `test_kst_prog_gone`, `test_kst_cycle_wait`, `test_kst_panel`,
-`test_kst_panel_leave`, `test_kst_panel_edit`, `test_kst_panel_write`, `test_kst_panel_gate`, `test_kst_panel_node`,
-`test_kst_panel_texts`, `test_kst_panel_writepage`, `test_kst_panel_screen`,
-`test_kst_panel_notes`, `test_kst_panel_files`, `test_kst_panel_nocard`,
-`test_kst_panel_limrun`, `test_kst_panel_limrun_again`, `test_kst_panel_ports`, `test_kst_panel_layout`,
-`test_kst_panel_type`, `test_kst_panel_expert`, `test_hitec_wire`, `test_hitec_pio`,
-`test_hitec_pio_answer`, `test_hitec_line`, `test_hitec_pre`,
-`test_hitec_reg`, `test_hitec_reg_plan`, `test_hitec_session`, `test_hitec_session_write`,
-`test_hitec_entry`, `test_hitec_port_entry`,
-`test_hitec_session_move`, `test_hitec_live`, `test_hitec_move`, `test_hitec_find`,
-`test_hitec_port`,
-`test_hitec_port_stop`,
-`test_hitec_port_hold`, `test_hitec_port_cut`, `test_hitec_port_rx`, `test_hitec_link`,
-`test_hitec_link_loss`, `test_hitec_link_run`, `test_hitec_prog`, `test_hitec_prog_safe`,
-`test_hitec_prog_codes`, `test_hitec_prog_write`, `test_hitec_prog_file`,
-`test_hitec_prog_backup`, `test_hitec_prog_chain`, `test_hitec_prog_unit`,
-`test_hitec_prog_reread`, `test_hitec_panel_unit`, `test_hitec_card`, `test_hitec_card_run`, `test_servo_store`,
-`test_hitec_panel`, `test_hitec_panel_states`, `test_hitec_panel_stop_fingers`, `test_hitec_panel_write`, `test_hitec_panel_gate`, `test_hitec_panel_node`,
-`test_sprog`, `test_sprog_draw`, `test_sprog_page`,
-`test_hitec_panel_file`, `test_page_console`, `test_kst_card`, `test_prog_link`,
-`test_prog_link_ask`, `test_port_mail`, `test_port_screens`, `test_wifi_screen`,
-`test_wifi_kept`, `test_wifi_layout`, `test_update_sig`, `test_fw_image`, `test_fw_c6`, `test_fw_cu`, `test_fw_install`, `test_fw_run`, `test_fw_trial`,
-`test_fw_slots`, `test_fw_upload`, `test_fw_release`, `test_fw_release_scan`, `test_fw_version_rc`, `test_fw_sig`, `test_fw_sign`, `test_wa_session`,
-`test_wa_scan`, `test_wa_fetch`, `test_wa_fetch_sig`, `test_wa_fetch_dev`, `test_wa_fetch_channel`, `test_wa_fetch_size`, `test_wa_fetch_task`,
-`test_upd_screen`, `test_upd_settings`, `test_upd_single`, `test_upd_c6`, `test_wa_text`, `test_wa_walk`, `test_wa_send`, `test_wa_zip`, `test_la_sr`, `test_la_fmt_sr`, `test_la_fetch`, `test_iomcu_screen`,
-`test_wa_page`, `test_wa_page_de`, `test_wa_hl`, `test_wa_edit`, `test_wa_mdns`,
-`test_wa_guard`, `test_wa_kept`, `test_wa_cookie`, `test_wa_api`, `test_wa_api_file`,
-`test_wa_api_write`, `test_sense_i2c`, `test_sense_i2c_share`, `test_i2c_pair`, `test_sense_ro`, `test_storage`, `test_storage_swap`, `test_text_buf`,
-`test_text_hl`, `test_text_hl_limrun`, `test_i2c_txq`, `test_i2c_txq_calls`,
-`test_i2c_txq_wire`, `test_sense_txq`, `test_sense_txq_svc`, `test_fm_name`, `test_png_enc`,
-`test_shot_file`, `test_shot`, `test_shot_popup`, `test_screen_dim`, `test_wall_clock`, `test_mstime`, `test_witmotion`, `test_scan_line`, `test_gm861`, `test_scan_port`, `test_scan_wire`, `test_scanner_codes`, `test_scanner_pane`, `test_about_screen`, `test_tps55285_codec`, `test_tps55285_target`, `test_tps55285_i2c`, `test_mcp4728`, `test_rpbb_mod`, `test_rpbb_loop`, `test_rpbb_setpoint`, `test_rpbb_plant`, `test_rpbb_fault`, `test_rpbb_ads`, `test_rpbb_hwseq`, `test_rpbb_scale`, `test_rpbb_outsw`, `test_rpbb_limits`, `test_rpbb_map`, `test_rpbb_ctl`, `test_rpbb_sup`, `test_rpbb_e2e`, `test_rpbb_dis`, `test_rpbb_pins`,
-`test_servo_angle`, `test_servo_source_angle`, `test_hitec_prog_run` and
-`test_hitec_panel_run`, `test_hitec_panel_move`, `test_hitec_panel_find`, `test_servo_rudder`,
-`test_servo_rudder_panel`, `test_servo_rudder_steps`, `test_servo_rudder_zero`, `test_rudder_layout`, `test_hc05`, `test_hc05_lines`, `test_hc05_bind`,
-`test_bleuart`, `test_bleuart_adv`, `test_bleuart_link`, `test_bleuart_profile`,
-`test_bleuart_hub`, `test_bleuart_backoff`, `test_bleuart_fair`, `test_bleuart_ext`, `test_dialknob`, `test_dialknob_track`, `test_dialknob_face`, `test_dialknob_golden`,
-`test_dial_ctl`, `test_dial_stream`, `test_dial_motor`, `test_dial_servo`, `test_dial_nav`,
-`test_dial_nav_hold`, `test_dial_bind`, `test_wireless_pane`,
-`test_pnode_meter`, `test_pnode_ctl`, `test_pnode_shunt`, `test_pnode_cfg`, `test_wireless_pnode`, `test_wireless_pnode_cfg`, `test_pnode_bind`,
-`test_settings_panes`, `test_bal_ctl`, `test_bal_cfg`, `test_node_balance`, `test_wireless_bal`, `test_bal_bind`, `test_rnode_ctl`, `test_wl_search`,
-`test_motor_balance`, `test_motor_balance_keys`, `test_mbal_guide`,
-`test_dial_face`, `test_dial_fit`, `test_dial_button`, `test_dk518_boot`, `test_dk518_face`,
-`test_dk518_scene`,
-`test_imu`, `test_imu_filter`, `test_imu_angles`,
-`test_imu_sensor`, `test_imu_ctl`, `test_imu_groups`, `test_wireless_imu`, `test_imu_pane`, `test_servo_rauto`,
-`test_servo_rauto_guard`, `test_servo_rauto_filter`, `test_servo_rauto_effect`,
-`test_servo_rauto_kst`, `test_servo_rauto_panel`, `test_servo_rauto_verify`, `test_servo_rauto_settle`, `test_servo_rauto_margin`, `test_servo_rauto_search`, `test_servo_settle`, `test_servo_rauto_seq`, `test_servo_ready`, `test_servo_ready_tags`, `test_servo_drive_ready`, `test_servo_live_zero`, `test_servo_drive_supply`, `test_servo_power_view`, `test_servo_settings_rows`, `test_servo_profile_live`, `test_servo_angle_pick`, `test_servo_start_seq`,
-`test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
-`test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_limit_hitec_stop`, `test_servo_rauto_hitec`,
-`test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_text`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_pump`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_nc_board_ws169`, `test_nc_glue`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_off`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_words`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_bench_pair_acts`, `test_rio_bind`, `test_outputs_node`,
-`test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
-`test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
-`test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,
-`test_prn_job_vs_sv`, `test_prn_image`, `test_prn_tmpl`, `test_prn_parse`, `test_prn_job`, `test_prn_s001`, `test_prn_fuzz`,
-`test_print_ctl`, `test_print_ctl_ends`, `test_print_ctl_scan`, `test_print_ctl_spec`, `test_prn_ble`,
-`test_prn_index`, `test_wireless_printer`, `test_wireless_printer_drv`, `test_servo_print_row` and
-`test_harness`.
+The host suite is more than 1,000 binaries, one line per case.
+`test/host/CMakeLists.txt` lists them, one name a line, and
+`ctest --test-dir test/host/build -N` prints them. A name in backticks on this page is a
+binary CMake builds.
 
 The harness is `test/host/greatest.h`, written for this project. `CHECK_EQ` compares
 integers and pointers as `long` and does not compile on a floating operand; `CHECK_FEQ`
@@ -3396,7 +3247,7 @@ measurement, and on a C file under `shared/` or a core file under `protocols/` t
 neither of its two lists, is not compiled, or has no counters. CI runs `--check` on every
 event. The table per file is in the summary of each CI run and in its `coverage` artifact.
 `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
-1694 committed screenshots to the current render, 847 in English and the same 847 in German, and `render_ui.py --fit` fails on a string that
+more than 1,500 committed screenshots to the current render, each view in English and in German, and `render_ui.py --fit` fails on a string that
 overflows where it is drawn, in either language, except an English overflow it lists as
 known (none listed). `image_slot.py` holds the panel image to the smaller of its two update
 slots.

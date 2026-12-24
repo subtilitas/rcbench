@@ -100,6 +100,11 @@ API_PATHS = (
     "Doxyfile",
     "tools/install_doxygen.sh",
     "tools/doxygen/",
+    # The filter of the *.dox files, with what it imports and reads.
+    "tools/check_api_modules.py",
+    "tools/check_layers.py",
+    "tools/doc_check.py",
+    "tools/layers.txt",
 )
 
 
