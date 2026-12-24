@@ -610,14 +610,15 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 ### A small cell on the 1.69 node gets hot on USB
 
 - **What you see:** the cell warms up or swells while USB-C is connected.
-- **Why:** the charger of the Waveshare ESP32-S3-Touch-LCD-1.69 is set to 2A
-  by its resistor R25. That is too much for a cell under 2000mAh. No firmware
-  changes it.
+- **Why:** the charger of the Waveshare ESP32-S3-Touch-LCD-1.69 may give more
+  current than the cell takes. About 350mA at most is estimated on one board,
+  the schematic sets 2A. No firmware changes it.
 - **What to do:**
   1. Unplug USB-C, then take the cell off the board. Do not use the cell again.
   2. Connect USB-C only without a cell, or with a cell of 2000mAh or more that
      is rated for 2A.
-  3. Charge a smaller cell on a separate charger.
+  3. Charge a smaller cell on a separate charger, until the board's charge
+     current is measured and the cell's maker allows it.
 - **More:** [The 1.69 node's charger](Nodes-ws169.md#the-charger)
 
 ### The 1.69 node goes dark when the PWR key is let go

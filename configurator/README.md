@@ -381,7 +381,7 @@ The node part has 4 boards. The variant "Power node board" picks one:
 | ESP32-C6-Zero | none | GPIO19 SDA, GPIO18 SCL, GND, 5V (MATEK) or 3V3 (XT90 module) | 1S LiPo cell, GERUI CD42 module to the 5V pin | `rcbench-node-pwr` |
 | Display node, LCDWIKI ES3C28P | `pndisplay` | socket pin 4 SDA (IO16), pin 3 SCL (IO15), pin 2 GND, 5V of the buck (MATEK) or socket pin 1 3V3 (XT90 module) | 5V buck converter on the pack, before the shunt | `rcbench-node-display` |
 | Round node, Waveshare ESP32-S3-Touch-LCD-1.85 | `pnround` | J7 pin 1 SCL (IO10), pin 2 SDA (IO11), pin 4 GND, pin 3 3V3 (XT90 module) | 1S LiPo cell | `rcbench-node-ws185` |
-| 1.69 node, Waveshare ESP32-S3-Touch-LCD-1.69 | `pnws169` | pads SCL (IO10), SDA (IO11), G, 3V3 (XT90 module) | 1S LiPo cell of 2000mAh or more: the charger is set to 2A | `rcbench-node-ws169` |
+| 1.69 node, Waveshare ESP32-S3-Touch-LCD-1.69 | `pnws169` | pads SCL (IO10), SDA (IO11), G, 3V3 (XT90 module) | 1S LiPo cell of 2000mAh or more, until the board's charge current is measured | `rcbench-node-ws169` |
 
 The 20 wires 67 to 86 carry the node end as `a` and the INA228 pin as `b`. The wire table names the board pin
 of each end. Pins of the I2C socket of the display node are marked as unconfirmed: the docs take their order
@@ -401,7 +401,7 @@ ESP32-S3-Touch-LCD-1.69 in the role ANGLE, clamped flat to a control surface in 
 and its wires are in the setup; the AS5600 function stays as it is. The parts list names the board, the cell (types
 102540 and 702030), the printed case, clips and calibration plate with their sizes. Check entries state
 the binding (SETUP > WIRELESS > ANGLE NODE, ANGLE SOURCE NODE), the 6 positions of CALIBRATE, the warm-up,
-the charger limit of the 1.69 node (2A: no cell under 2000mAh with USB connected) and the role: the round node
+the charge current of the 1.69 node (no cell under 2000mAh with USB connected until it is measured) and the role: the round node
 starts in POWER, the 1.69 node in ANGLE.
 
 The option tokens `pnc6147` and `anc6147` of older links are reserved. They named the Waveshare
@@ -423,7 +423,8 @@ are 2 boards.
   display node, the light-load threshold of the CD42 module, and the ground rule for the round node and the
   1.69 node.
 - A pull-up of the I2C bus on the round node.
-- The charge current of the 1.69 board: the schematic sets 2A, it is not measured.
+- The charge current of the 1.69 board: it is not measured. About 350mA at most is estimated on one board, the
+  schematic sets 2A.
 
 ## Result
 

@@ -16,8 +16,10 @@ und sendet ihn als [Winkelmodul](Nodes-angle-de.md) an das Panel. In der
 Rolle POWER liest es einen INA228 an den Pads SDA und SCL und bedient das
 Panel wie das Leistungsmodul ([Die Sensormodule](Nodes-de.md)).
 
-> **Laderegler: 2A.** Keine Zelle unter 2000mAh am Board, solange USB
-> angeschlossen ist, bis sein Widerstand R25 getauscht ist
+> **Laderegler: messen, bevor eine kleine Zelle an USB bleibt.** Keine Zelle
+> unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom
+> dieses Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. Für
+> ein Board sind höchstens etwa 350mA geschätzt; der Schaltplan stellt 2A ein
 > ([Der Laderegler](#der-laderegler)).
 
 Das Modul zeigt die Bildschirme des runden Moduls ([Die Bildschirme des
@@ -37,18 +39,44 @@ derselben Stromlogik. Diese Seite enthält, was abweicht.
 
 ## Der Laderegler
 
-Der Laderegler des Boards ist ein ETA6098. Sein Widerstand R25 hat 82kΩ und
-stellt einen Ladestrom von 2A ein (Schaltplan V2.1). Kein Pin
-ändert ihn, also auch keine Firmware.
+Der Laderegler des Boards ist ein ETA6098. Kein Pin stellt seinen Strom ein,
+also ändert ihn auch keine Firmware.
+
+| Quelle | Strom |
+| --- | --- |
+| an einem Board gemessen, am USB-Eingang | 84mA ohne Zelle, 320mA mit einer Zelle von 250mAh |
+| daraus geschätzt, in die Zelle | höchstens etwa 350mA. Die Spannung der Zelle bei der Messung ist nicht bekannt; nahe 4,2V senkt der Laderegler den Strom von selbst |
+| Schaltplan V2.1 | 2A, eingestellt durch den Widerstand R25 mit 82kΩ |
+
+Der Ladestrom selbst ist an keinem Board gemessen. Ein anderes Board kann
+mit bis zu 2A laden.
 
 | Zelle | Am Board, solange USB angeschlossen ist |
 | --- | --- |
 | 2000mAh oder mehr, für einen Ladestrom von 2A zugelassen | ja |
-| unter 2000mAh, darunter der Typ 702030 (380mAh) des gedruckten Gehäuses | nein, bis R25 getauscht ist und der gemessene Ladestrom in der Grenze der Zelle liegt |
+| unter 2000mAh, darunter der Typ 702030 (380mAh) des gedruckten Gehäuses | nein, bis der Ladestrom dieses Boards gemessen ist und der Hersteller der Zelle ihn erlaubt |
 
 Eine Zelle unter 2000mAh versorgt das Modul ohne USB; lade sie an einem
 eigenen Ladegerät. Das Board hat keinen Pin, der USB oder den Zustand des
-Ladereglers meldet. Der Ladestrom des Boards ist nicht gemessen.
+Ladereglers meldet.
+
+So misst du den Ladestrom:
+
+1. Nimm eine Zelle, die für 2A zugelassen ist, mit einer Spannung zwischen
+   3,3V und 3,9V. Dort gibt der Laderegler seinen vollen eingestellten Strom.
+2. Schalte ein Strommessgerät für 2A oder mehr in eine Leitung vom Board zur
+   Zelle.
+3. Schließe USB-C an ein Netzteil für 2A oder mehr bei 5V an: Ein schwächeres
+   senkt den Strom. Lies den Strom ab.
+
+Eine Zelle bleibt nur dann mit USB am Board, wenn ihr Hersteller diesen Strom
+erlaubt, und auch die beiden Ströme, die der ETA6098 fest vorgibt und die R25
+nicht ändert:
+
+| Phase | Strom | Für eine Zelle von 380mAh |
+| --- | --- | --- |
+| Vorladen, Zelle unter 2,9V | 200mA | 0,53C |
+| Ende der Ladung bei 4,2V | 130mA | 0,34C |
 
 SETUP > AKKU zeigt die Spannung der Zelle in mV, alle 200ms einen neuen
 Mittelwert, mit USB und ohne USB gleich. Ein Mittelwert fasst etwa 10
@@ -65,8 +93,7 @@ DIMMEN NACH und AUTO-AUS zählen weiter.
 Das meiste davon ist ein fester Versatz: Ein Vergleich mit einem Messgerät
 an der Zelle hebt ihn auf. Die Spannung allein ergibt keinen Ladestrom. Sie
 zeigt die Phase des Ladereglers: den eingestellten Strom bis etwa 4200mV,
-dann einen fallenden Strom. Den Strom liest ein USB-Messgerät in der
-Zuleitung, mit Zelle und ohne.
+dann einen fallenden Strom.
 
 Das Laden einer leeren Zelle zeigt die Seite nicht. Unter 3,30V bei drei
 Messungen in Folge, eine pro Sekunde, schaltet die Abschaltung bei leerer
@@ -271,8 +298,8 @@ mit seiner `.sig`-Datei.
 
 ## Aktuelle Einschränkungen
 
-- Der Laderegler ist auf 2A eingestellt: keine Zelle unter 2000mAh am
-  Board, solange USB angeschlossen ist, bis R25 getauscht ist.
+- Der Ladestrom ist nicht gemessen; der Schaltplan stellt 2A ein. Keine Zelle
+  unter 2000mAh am Board, solange USB angeschlossen ist, bis er gemessen ist.
 - SETUP > AKKU zeigt keine Zelle unter 3,30V: Die Abschaltung schaltet das
   Modul ab, auch mit angeschlossenem USB.
 - Die Richtung von Bild und Touch, der Radius der Ecken und die Achsen der

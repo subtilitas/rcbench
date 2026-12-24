@@ -211,7 +211,7 @@ The balance node measures the vibration and the index of a rotor for [Balance](b
 
 The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69 in its ANGLE role, clamped to a control surface. It sends the surface's angles about its X and Y axes from its accelerometer every 20ms. This entry shows them; with Angle source NODE the servo runs read them as they read the IMU's. It drives nothing, so its loss alone is no error; a run that reads it ends with `NODE not answering` after a gap over 300ms, and with `NODE dropped out twice in 10s` on a second gap within 10s.
 
-The 1.69 node's charger is set to 2A: no cell under 2000mAh on the board while USB is connected.
+1.69 node: no cell under 2000mAh on the board while USB is connected, until its charge current is measured: about 350mA at most is estimated on one board, the schematic sets 2A.
 
 | Setting | Range | Default | What it does |
 |---|---|---|---|

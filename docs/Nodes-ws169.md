@@ -16,8 +16,11 @@ the [angle node](Nodes-angle.md). In the POWER role it reads an INA228 on
 the pads SDA and SCL and serves the panel as the power node does
 ([The sensor nodes](Nodes.md)).
 
-> **Charger: 2A.** No cell under 2000mAh on the board while USB is
-> connected, until its resistor R25 is changed ([The charger](#the-charger)).
+> **Charger: measure before a small cell stays on USB.** No cell under
+> 2000mAh on the board while USB is connected, until the charge current of
+> that board is measured and the cell's maker allows it. One board is
+> estimated at about 350mA at most; the schematic sets 2A
+> ([The charger](#the-charger)).
 
 The node runs the round node's screens ([The round node's
 screens](Nodes-round.md)) on a rectangle, with the same settings, CALIBRATE
@@ -35,18 +38,42 @@ steps, power popups and power logic. This page holds what differs.
 
 ## The charger
 
-The board's charger is an ETA6098. Its resistor R25 is 82kΩ and sets a
-charge current of 2A (schematic V2.1). No pin changes it,
-so no firmware does.
+The board's charger is an ETA6098. No pin sets its current, so no firmware
+changes it.
+
+| Source | Current |
+| --- | --- |
+| measured on one board, at its USB input | 84mA without a cell, 320mA with a cell of 250mAh |
+| estimated from that, into the cell | about 350mA at most. The cell's voltage during the measurement is not known; near 4.2V the charger lowers the current by itself |
+| schematic V2.1 | 2A, set by the resistor R25, 82kΩ |
+
+The charge current itself is not measured on any board. Another board may
+charge with up to 2A.
 
 | Cell | On the board while USB is connected |
 | --- | --- |
 | 2000mAh or more, rated for a charge current of 2A | yes |
-| under 2000mAh, the type 702030 (380mAh) of the printed case among them | no, until R25 is changed and the charge current is measured inside the cell's limit |
+| under 2000mAh, the type 702030 (380mAh) of the printed case among them | no, until the charge current of this board is measured and the cell's maker allows it |
 
 A cell under 2000mAh runs the node with USB unplugged; charge it on a
 separate charger. The board has no pin that tells of USB or of the
-charger's status. The board's charge current is not measured.
+charger's status.
+
+To measure the charge current:
+
+1. Take a cell that is rated for 2A, with a voltage between 3.3V and 3.9V.
+   There the charger gives its full set current.
+2. Put an ammeter for 2A or more into one lead from the board to the cell.
+3. Connect USB-C to a supply for 2A or more at 5V: a weaker one lowers the
+   current. Read the current.
+
+A cell stays on the board with USB only when its maker allows that current,
+and the two currents the ETA6098 fixes, which R25 does not change:
+
+| Phase | Current | For a cell of 380mAh |
+| --- | --- | --- |
+| precharge, cell under 2.9V | 200mA | 0.53C |
+| end of the charge at 4.2V | 130mA | 0.34C |
 
 SETUP > BATTERY shows the cell's voltage in mV, a new mean
 every 200ms, with and without USB alike. A mean holds about 10 readings of
@@ -61,9 +88,7 @@ pages close after 60s without a touch. DIM AFTER and AUTO OFF count on.
 
 Most of it is a fixed offset: one comparison with a meter at the cell takes
 it out. The voltage alone gives no charge current. It tells the charger's
-phase: the set current up to about 4200mV, then a falling current. The
-current is read with a USB meter in the supply's lead, with a cell and
-without one.
+phase: the set current up to about 4200mV, then a falling current.
 
 The page does not show a flat cell charge. Under 3.30V in three readings in
 a row, one a second, the low-cell cutoff takes the node off, with USB
@@ -263,8 +288,8 @@ with its `.sig` file.
 
 ## Current limitations
 
-- The charger is set to 2A: no cell under 2000mAh on the board while USB is
-  connected, until R25 is changed.
+- The charge current is not measured; the schematic sets 2A. No cell under
+  2000mAh on the board while USB is connected, until it is measured.
 - SETUP > BATTERY does not show a cell under 3.30V: the cutoff switches the
   node off, with USB connected too.
 - The picture's and the touch's direction, the corner radius and the IMU's

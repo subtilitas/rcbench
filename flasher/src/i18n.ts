@@ -89,8 +89,8 @@ const S = {
     'Verwende die USB-C-Buchse J3. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
   ],
   'cn_node-ws169': [
-    'No cell under 2000mAh on the board while USB is connected: its charger is set to 2A. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
-    'Kein Akku unter 2000mAh am Board, solange USB angeschlossen ist: Sein Laderegler ist auf 2A eingestellt. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
+    'No cell under 2000mAh on the board while USB is connected, until its charge current is measured: about 350mA at most is estimated on one board, the schematic sets 2A. A board without rcbench firmware: hold BOOT (IO0) while you plug in the cable.',
+    'Kein Akku unter 2000mAh am Board, solange USB angeschlossen ist, bis sein Ladestrom gemessen ist: An einem Board sind höchstens etwa 350mA geschätzt, der Schaltplan stellt 2A ein. Ein Board ohne rcbench-Firmware: Halte BOOT (IO0), während du das Kabel einsteckst.',
   ],
   'cn_node-pwr': [
     'Disconnect the battery from the XT60 connector first. A board without rcbench firmware: hold BOOT (GPIO9) while you plug in the cable.',

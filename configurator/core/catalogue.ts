@@ -543,12 +543,12 @@ const parts: Part[] = [
         `Hält das Modul mit beiden Clips in den 6 Lagen von ${DE.DIAL_N_CALIBRATE}. 158,4 × 168,9 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.`,
       ), { id: 'plate185', only: { anodeBoard: 'ws185a' } }),
       buy('Waveshare', same('ESP32-S3-Touch-LCD-1.69'), t(
-        'Board V2.x: ESP32-S3R8 with 16MB flash, QMI8658 accelerometer, 280 × 240 display with rounded corners, a one-cell LiPo charger set to 2A. Image: rcbench-node-ws169.',
-        'Board V2.x: ESP32-S3R8 mit 16MB Flash, Beschleunigungssensor QMI8658, Display mit 280 × 240 Pixeln und runden Ecken, Laderegler für eine LiPo-Zelle, auf 2A eingestellt. Image: rcbench-node-ws169.',
+        'Board V2.x: ESP32-S3R8 with 16MB flash, QMI8658 accelerometer, 280 × 240 display with rounded corners, a one-cell LiPo charger. Image: rcbench-node-ws169.',
+        'Board V2.x: ESP32-S3R8 mit 16MB Flash, Beschleunigungssensor QMI8658, Display mit 280 × 240 Pixeln und runden Ecken, Laderegler für eine LiPo-Zelle. Image: rcbench-node-ws169.',
       ), { id: 'ws169', page: 'https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69', only: { anodeBoard: 'ws169a' } }),
       buy(null, t('LiPo cell, 1S, type 702030', 'LiPo-Zelle, 1S, Typ 702030'), t(
-        'The printed case takes this type (380mAh). Not on the board while USB is connected: the charger is set to 2A. Charge the cell on a separate charger.',
-        'Das gedruckte Gehäuse nimmt diesen Typ auf (380mAh). Nicht am Board, solange USB angeschlossen ist: Der Laderegler ist auf 2A eingestellt. Lade die Zelle an einem eigenen Ladegerät.',
+        'The printed case takes this type (380mAh). Not on the board while USB is connected, until the board\'s charge current is measured: about 350mA at most is estimated on one board, the schematic sets 2A. Charge the cell on a separate charger.',
+        'Das gedruckte Gehäuse nimmt diesen Typ auf (380mAh). Nicht am Board, solange USB angeschlossen ist, bis der Ladestrom des Boards gemessen ist: An einem Board sind höchstens etwa 350mA geschätzt, der Schaltplan stellt 2A ein. Lade die Zelle an einem eigenen Ladegerät.',
       ), { id: 'cell169', only: { anodeBoard: 'ws169a' } }),
       buy(null, t('Case lcd169_case_back and lcd169_case_front, 3D print', 'Gehäuse lcd169_case_back und lcd169_case_front, 3D-Druck'), t(
         'STEP and STL in hardware/mechanical/models/casing. 47.1 × 39.1mm, PETG. 4 thread-forming screws 2.0 × 10.',
@@ -736,12 +736,12 @@ const parts: Part[] = [
         `Das gedruckte Gehäuse des runden Moduls nimmt diesen Typ auf. Die Rolle ${FRESH.NS_TX_POWER} braucht kein Gehäuse.`,
       ), { id: 'cell185', only: { pnodeBoard: 'ws185' } }),
       buy('Waveshare', same('ESP32-S3-Touch-LCD-1.69'), t(
-        'Board V2.x: ESP32-S3R8 with 16MB flash, 280 × 240 display with rounded corners, a one-cell LiPo charger set to 2A. Image: rcbench-node-ws169.',
-        'Board V2.x: ESP32-S3R8 mit 16MB Flash, Display mit 280 × 240 Pixeln und runden Ecken, Laderegler für eine LiPo-Zelle, auf 2A eingestellt. Image: rcbench-node-ws169.',
+        'Board V2.x: ESP32-S3R8 with 16MB flash, 280 × 240 display with rounded corners, a one-cell LiPo charger. Image: rcbench-node-ws169.',
+        'Board V2.x: ESP32-S3R8 mit 16MB Flash, Display mit 280 × 240 Pixeln und runden Ecken, Laderegler für eine LiPo-Zelle. Image: rcbench-node-ws169.',
       ), { id: 'ws169', page: 'https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.69', only: { pnodeBoard: 'ws169' } }),
       buy(null, t('LiPo cell, 1S, 2000mAh or more', 'LiPo-Zelle, 1S, 2000mAh oder mehr'), t(
-        'On the socket BAT. The charger is set to 2A: no cell under 2000mAh on the board while USB is connected.',
-        'An der Buchse BAT. Der Laderegler ist auf 2A eingestellt: keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist.',
+        'On the socket BAT. No cell under 2000mAh on the board while USB is connected, until the board\'s charge current is measured: about 350mA at most is estimated on one board, the schematic sets 2A.',
+        'An der Buchse BAT. Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom des Boards gemessen ist: An einem Board sind höchstens etwa 350mA geschätzt, der Schaltplan stellt 2A ein.',
       ), { id: 'cell169', only: { pnodeBoard: 'ws169' } }),
     ],
     src: repo('docs/Nodes.md', 18, 'The power node is a measurement'),
@@ -2266,8 +2266,8 @@ const checks: Check[] = [
   {
     id: 'node-ws169-charger', kind: 'note',
     text: t(
-      '1.69 node: the board\'s charger is set to 2A, and no firmware changes it. No cell under 2000mAh on the board while USB is connected. Charge a smaller cell on a separate charger. SETUP > BATTERY on the node shows the cell in mV.',
-      '1.69-Modul: Der Laderegler des Boards ist auf 2A eingestellt, und keine Firmware ändert ihn. Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist. Lade eine kleinere Zelle an einem eigenen Ladegerät. SETUP > AKKU am Modul zeigt die Zelle in mV.',
+      '1.69 node: no cell under 2000mAh on the board while USB is connected, until the board\'s charge current is measured and the cell\'s maker allows it. About 350mA at most is estimated on one board, the schematic sets 2A; no firmware changes it. Charge a smaller cell on a separate charger. SETUP > BATTERY on the node shows the cell in mV.',
+      '1.69-Modul: Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom des Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. An einem Board sind höchstens etwa 350mA geschätzt, der Schaltplan stellt 2A ein; keine Firmware ändert ihn. Lade eine kleinere Zelle an einem eigenen Ladegerät. SETUP > AKKU am Modul zeigt die Zelle in mV.',
     ),
     when: all(PNODE, WS169), src: WS169_SCHEMATIC,
   },
@@ -2354,8 +2354,8 @@ const checks: Check[] = [
   {
     id: 'node-angle-charger', kind: 'note',
     text: t(
-      '1.69 node: the board\'s charger is set to 2A, and no firmware changes it. No cell under 2000mAh on the board while USB is connected. Charge a smaller cell on a separate charger. SETUP > BATTERY on the node shows the cell in mV.',
-      '1.69-Modul: Der Laderegler des Boards ist auf 2A eingestellt, und keine Firmware ändert ihn. Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist. Lade eine kleinere Zelle an einem eigenen Ladegerät. SETUP > AKKU am Modul zeigt die Zelle in mV.',
+      '1.69 node: no cell under 2000mAh on the board while USB is connected, until the board\'s charge current is measured and the cell\'s maker allows it. About 350mA at most is estimated on one board, the schematic sets 2A; no firmware changes it. Charge a smaller cell on a separate charger. SETUP > BATTERY on the node shows the cell in mV.',
+      '1.69-Modul: Keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom des Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. An einem Board sind höchstens etwa 350mA geschätzt, der Schaltplan stellt 2A ein; keine Firmware ändert ihn. Lade eine kleinere Zelle an einem eigenen Ladegerät. SETUP > AKKU am Modul zeigt die Zelle in mV.',
     ),
     when: all(ANODE, { opt: 'anodeBoard', is: 'ws169a' }), src: WS169_SCHEMATIC,
   },
