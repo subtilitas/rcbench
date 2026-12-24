@@ -32,10 +32,6 @@ Aktuelle Einschränkungen:
   Öffnungs- oder Löschvorgang ersetzt oder leert sie.
 - Der Titel eines schon offenen Tastenfelds oder einer Auswahlliste bleibt
   in seiner Sprache, bis es sich schließt.
-- Die Stick-Engine meldet Ablehnungen auf Englisch. Die Seite sucht anhand
-  dieses englischen Textes die Übersetzung. Fehlt ein passender Eintrag,
-  erscheint die Ablehnung auf Englisch. `test_text` prüft, dass jede
-  Ablehnung der einkompilierten Profile einen deutschen Eintrag hat.
 
 ## Zahlen
 
@@ -459,7 +455,7 @@ ein Wort mit einer Beschriftung der Oberfläche teilen.
 
 ## Eine Sprache hinzufügen
 
-Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.327
+Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.328
 Einträge mit ID und 141 Optionen, 10 davon mit leerem Englisch.
 
 1. Ergänze die Spalte in jedem Eintrag von `shared/text/include/ui_text.def`

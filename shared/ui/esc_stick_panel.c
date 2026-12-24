@@ -383,7 +383,7 @@ static bool sp_plan(esc_stick_change_t *ch, size_t *n,
                  prog_reg_esc_holds() ? TR(SP_ESC_HELD) : TR(SP_KST_HELD));
         return false;
     }
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     if (!esc_stick_check(st->p, ch, *n, t, &why)) {
         snprintf(st->note, sizeof(st->note), "%s", sp_why_text(why));
         return false;
@@ -542,7 +542,7 @@ static void sp_start(void)
     }
     const esc_stick_bench_t b = { t->now_ms, t->armed, t->stops,
                                   t->link_up, t->pressed, t->node_card };
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     const esc_stick_src_t src = sp_source();
     if (!esc_stick_start(&t->run, t->p, ch, n, &tm, mv, ma, src, &b, &why)) {
         snprintf(t->note, sizeof(t->note), "%s", sp_why_text(why));

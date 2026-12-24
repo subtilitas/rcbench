@@ -149,6 +149,75 @@ uint32_t esc_stick_read_max_ms(const esc_stick_timing_t *t);
 /* ------------------------------------------------------- what can run */
 
 /**
+ * @brief Why the engine refuses a profile, an item, a change, a timing or a
+ *        start.
+ *
+ * esc_stick_why_text() gives each its English words for a console or a log;
+ * the ESC STICK screen gives each its text in the language showing
+ * (esc_stick_panel_why_text()).  Both decide every value in a switch
+ * without a default, so -Wswitch names a value added here and left out
+ * there.
+ */
+typedef enum {
+    ESC_STICK_WHY_NONE = 0,       /**< not refused */
+    ESC_STICK_WHY_NO_PROFILE,     /**< no profile given */
+    ESC_STICK_WHY_PERSON,         /**< assisted, with no manual steps listed */
+    ESC_STICK_WHY_NO_PROCEDURE,   /**< not automatable */
+    ESC_STICK_WHY_AFTER_POWER,    /**< the menu is entered after power-on */
+    ESC_STICK_WHY_MELODY,         /**< a menu of melodies */
+    ESC_STICK_WHY_YES_NO,         /**< a menu of yes/no questions */
+    ESC_STICK_WHY_POSITION,       /**< a menu read by stick positions */
+    ESC_STICK_WHY_OWN_KIND,       /**< a scheme of its own */
+    ESC_STICK_WHY_PITCH,          /**< the beeps differ in pitch, not count */
+    ESC_STICK_WHY_NO_ITEMS,       /**< the profile lists no items */
+    ESC_STICK_WHY_NO_SELECT,      /**< no select move given */
+    ESC_STICK_WHY_REST_ENTRY,     /**< a move to the rest, no entry time */
+    ESC_STICK_WHY_STORE_TWO,      /**< a store move in a two-stage menu */
+    ESC_STICK_WHY_TWO_MOVES,      /**< two moves, no value tones announced */
+    ESC_STICK_WHY_SELECT_REST,    /**< the select move is the rest position */
+    ESC_STICK_WHY_VALUE_SELECT,   /**< the value move is the select move */
+    ESC_STICK_WHY_ONE_MOVE,       /**< item and value tones, one move */
+    ESC_STICK_WHY_MANY_ONE,       /**< many changes an entry, one stage */
+    ESC_STICK_WHY_COUNTED_ONE,    /**< several items counted, one stage */
+    ESC_STICK_WHY_REPEAT,         /**< a value number twice, one stage */
+    ESC_STICK_WHY_STORE_SELECT,   /**< the store move is the select move */
+    ESC_STICK_WHY_NO_TIMING,      /**< no timing given */
+    ESC_STICK_WHY_NOTHING,        /**< no change given */
+    ESC_STICK_WHY_TOO_MANY,       /**< over ESC_STICK_MAX_CHANGES */
+    ESC_STICK_WHY_NO_ITEM,        /**< an item not in the profile */
+    ESC_STICK_WHY_ACTIONS,        /**< the item is keyed reset or exit */
+    ESC_STICK_WHY_NO_VALUE,       /**< a value not in the item */
+    ESC_STICK_WHY_ZERO,           /**< a value numbered 0 */
+    ESC_STICK_WHY_ONE_PER_ITEM,   /**< two changes of one item */
+    ESC_STICK_WHY_BEEP_GAP,       /**< BEEP MIN or GAP MIN is 0 */
+    ESC_STICK_WHY_LONG,           /**< LONG at or under BEEP MIN */
+    ESC_STICK_WHY_LONG_MAX,       /**< LONG MAX at or under LONG */
+    ESC_STICK_WHY_GROUP_GAP,      /**< GROUP GAP at or under GAP MIN */
+    ESC_STICK_WHY_THRESHOLD,      /**< THRESHOLD at or under HYSTERESIS */
+    ESC_STICK_WHY_ENTRY,          /**< entry at or under ESC_STICK_SETTLE_MS */
+    ESC_STICK_WHY_SELECT_WINDOW,  /**< too late for the select window */
+    ESC_STICK_WHY_VALUE_WINDOW,   /**< too late for the value window */
+    ESC_STICK_WHY_NO_RUN,         /**< no run or no bench state given */
+    ESC_STICK_WHY_ONE_VALUE,      /**< the item has one value */
+    ESC_STICK_WHY_HAND,           /**< a manual step the run cannot ask for */
+    ESC_STICK_WHY_ENTRY_POS,      /**< one power-up, two positions asked */
+    ESC_STICK_WHY_ENTRY_TIME,     /**< one power-up, two entry times asked */
+    ESC_STICK_WHY_AFTER_TWO,      /**< moves after the value, two stages */
+    ESC_STICK_WHY_AFTER_NONE,     /**< a move after the value stays put */
+    ESC_STICK_WHY_MENU_REST,      /**< starts_menu, rest away from the entry */
+    ESC_STICK_WHY_NO_SOURCE,      /**< the source is ESC_STICK_SRC_NONE */
+} esc_stick_why_t;
+
+/**
+ * @brief A refusal's English words, for a console or a log.
+ *
+ * @param why  The refusal.
+ * @return The words, static; "" for ESC_STICK_WHY_NONE, "?" for a value not
+ *         in the list.
+ */
+const char *esc_stick_why_text(esc_stick_why_t why);
+
+/**
  * @brief Menu kind the engine runs for a profile.
  */
 typedef enum {
@@ -160,19 +229,20 @@ typedef enum {
 
 /**
  * @brief Which menu the engine runs for @p p, or ESC_STICK_KIND_NONE with the
- *        reason in @p why (a static string; may be NULL).
+ *        refusal in @p why (may be NULL), which is ESC_STICK_WHY_NONE when it
+ *        runs.
  *
  * An assisted profile runs only through its manual steps (esc_profile_t's
  * manual), and only when each can be waited for: no step during the menu,
  * whose moment the run cannot know, and a hand at a powered ESC -- an
  * at_power_up or before_menu step -- only with the stick at MIN for the
- * entry.  Otherwise the reason is "manual step".
+ * entry.  Otherwise the refusal is ESC_STICK_WHY_HAND.
  *
  * @param p    The profile.
  * @param why  Receives the reason when the engine cannot run it, or NULL.
  * @return The menu kind, or ESC_STICK_KIND_NONE.
  */
-esc_stick_kind_t esc_stick_kind(const esc_profile_t *p, const char **why);
+esc_stick_kind_t esc_stick_kind(const esc_profile_t *p, esc_stick_why_t *why);
 
 /**
  * @brief Where the stick rests while the menu sounds: the profile's listen
@@ -310,15 +380,16 @@ bool esc_stick_rating_unknown(const esc_profile_t *p, int model, uint32_t mv,
 bool esc_stick_is_action(const esc_item_t *it);
 
 /**
- * @brief Why @p it is not offered as a change, or NULL when it is: an action,
- *        or an item with a single value, which is either the only setting there
- *        is or a rule written as a value ("N beeps = N cells") -- nothing to
- *        choose either way, and nothing the menu would sound in order.
+ * @brief Why @p it is not offered as a change, or ESC_STICK_WHY_NONE when it
+ *        is: an action, or an item with a single value, which is either the
+ *        only setting there is or a rule written as a value ("N beeps = N
+ *        cells") -- nothing to choose either way, and nothing the menu would
+ *        sound in order.
  *
  * @param it  The menu item.
- * @return A static reason string, or NULL when the item is offered.
+ * @return The refusal, or ESC_STICK_WHY_NONE when the item is offered.
  */
-const char *esc_stick_not_offered(const esc_item_t *it);
+esc_stick_why_t esc_stick_not_offered(const esc_item_t *it);
 
 /**
  * @brief One selection: the profile's item and value, as indices.
@@ -357,7 +428,8 @@ esc_throttle_t esc_stick_change_entry(const esc_profile_t *p,
  * @return true when the run can start.
  */
 bool esc_stick_check(const esc_profile_t *p, const esc_stick_change_t *ch,
-                     size_t n, const esc_stick_timing_t *t, const char **why);
+                     size_t n, const esc_stick_timing_t *t,
+                     esc_stick_why_t *why);
 
 /**
  * @brief Whether @p p states the beep lengths a run takes BEEP MIN, LONG and
@@ -883,7 +955,7 @@ bool esc_stick_start(esc_stick_t *e, const esc_profile_t *p,
                      const esc_stick_change_t *ch, size_t n,
                      const esc_stick_timing_t *t, uint32_t mv, uint32_t ma,
                      esc_stick_src_t src, const esc_stick_bench_t *b,
-                     const char **why);
+                     esc_stick_why_t *why);
 
 /**
  * @brief One supply sample, as it arrives: whether the output is on, off or

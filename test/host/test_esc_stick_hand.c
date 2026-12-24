@@ -135,11 +135,11 @@ TEST_CASE(an_earlier_step_still_waits_for_done)
      * operator's hand at a powered ESC, and waiting for DONE would drop
      * the groups the pull starts.  Not run: the profile's listen move away
      * from the entry, or a value powered up away from the listen move. */
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     rig_hand("kontronik-jazz", &k[1], 1);
     g_hand.listen_throttle = ESC_THR_MID;
     CHECK_EQ(esc_stick_kind(&g_hand, &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "menu start, rest elsewhere");
+    CHECK_EQ(why, ESC_STICK_WHY_MENU_REST);
     CHECK(!start(c, 1));
     g_hand.listen_throttle = ESC_THR_MIN;     /* the entry's */
     CHECK(esc_stick_kind(&g_hand, &why) != ESC_STICK_KIND_NONE);
@@ -147,7 +147,7 @@ TEST_CASE(an_earlier_step_still_waits_for_done)
     esc_stick_abort(&r.e, ESC_STICK_R_USER);
     esc_stick_change_t car[1] = { change(1, 6) };   /* powered at MID */
     CHECK(!esc_stick_check(&g_hand, car, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "menu start, rest elsewhere");
+    CHECK_EQ(why, ESC_STICK_WHY_MENU_REST);
 
     /* A last step the profile does not mark as starting the menu waits for
      * DONE as any other: a card profile's own step, not the series. */

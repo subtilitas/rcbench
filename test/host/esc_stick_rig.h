@@ -168,7 +168,7 @@ static inline esc_stick_bench_t bench(void)
 static inline bool start(const esc_stick_change_t *ch, size_t n)
 {
     const esc_stick_bench_t b = bench();
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     const bool ok = esc_stick_start(&r.e, r.p, ch, n, &r.t, 7600u, 1000u,
                                     (r.src == ESC_STICK_SRC_NONE)
                                         ? ESC_STICK_SRC_METER : r.src,

@@ -466,14 +466,13 @@ void esc_stick_panel_lights(bool *red, bool *green);
 
 /**
  * @brief A refusal of the stick engine (esc_stick_kind(), esc_stick_check(),
- * esc_stick_start()) in the language showing, found by the engine's
- * words; one the screen does not know comes back as given, and NULL as
+ * esc_stick_start()) in the language showing; ESC_STICK_WHY_NONE reads
  * "refused".
  *
  * @param why the engine's refusal
  * @return the text in the language showing
  */
-const char *esc_stick_panel_why_text(const char *why);
+const char *esc_stick_panel_why_text(esc_stick_why_t why);
 
 /**
  * @brief The lines @p text takes broken as the screen breaks it, in lines of
