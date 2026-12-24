@@ -25,6 +25,11 @@ history is in git.
   label names no maker. The KST programmer without an answer counted as an error, which switched the
   supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
   and `SERVO_RUN_C_NO_SERVO`.
+- Safety: a start on a servo node port ends when the panel's link to its IOmcu is lost, a fault shows
+  on the band, or the node, its stream or its IOmcu goes, from the 2s hold to the first pulse, in
+  the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the
+  next servo. It holds for CENTER, GO, and LIMIT RUN, RUDDER AUTO and TEST on NODE S1 to S9. The
+  reason names the link or the fault ([Planes](docs/Planes.md)).
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).

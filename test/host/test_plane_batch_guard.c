@@ -270,7 +270,7 @@ TEST_CASE(nothing_goes_on_after_a_short_fault_between_two_ports)
 {
     static const uint32_t k_ms[] = { 100u, 300u, 1000u };
     static const servo_run_code_t k_code[S_COUNT] = {
-        SERVO_RUN_C_LINK, SERVO_RUN_C_BENCH_STOP, SERVO_RUN_C_METER_STALE };
+        SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT, SERVO_RUN_C_METER_STALE };
     for (int f = 0; f < (int)S_COUNT; ++f) {
         for (size_t t = 0u; t < 3u; ++t) {
             bp_up();

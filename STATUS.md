@@ -777,7 +777,8 @@ only).
 `shared/plane` and the PLANE screens `shared/ui/plane`, host-tested (`test_plane`,
 `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
 `test_plane_screen`, `test_plane_card`, `test_plane_batch`, `test_plane_batch_file`,
-`test_plane_batch_run`, `test_plane_batch_ways`, `test_plane_batch_guard`,
+`test_plane_batch_run`, `test_plane_batch_edges`, `test_plane_batch_pages`,
+`test_plane_batch_ways`, `test_plane_batch_guard`,
 `test_plane_batch_hitec`, `test_plane_batch_fault_rauto`, `test_plane_batch_fault_limit`,
 `test_plane_stop_fingers`); the panel's logger task serves their card
 requests (`panel_plane.c`). `plane.h` holds the 6 types (glider,
@@ -837,7 +838,9 @@ off after every end, and gives back what stood before, from a note in the panel'
 after a restart (`panel_node_note.c`). A port given back later than at its run's end never
 raises the voltage's set point. `test_servo_node_prep` holds the steps against 400 random
 orders of faults, `test_servo_node_prep_back` a way back that is late or refused,
-`test_servo_run_node_prep` the runs, `test_plane_batch_node` whole batches at 30ms and 140ms
+`test_servo_node_prep_cut` each step whose answer never comes, `test_servo_run_node_prep` the
+runs, `test_servo_run_node_words` the reason of each refusal and end, `test_servo_run_node_row`
+a link, a fault or the node lost for 100ms or for good from the hold to the pulse, `test_plane_batch_node` whole batches at 30ms and 140ms
 an exchange, and `test_plane_batch_node_fault` 120 faults at random moments, the node's IOmcu
 restarted and the card pulled among them, another bound node, a missing ACCEPT and a throttle
 on the port. On a node it is not measured.
@@ -2686,7 +2689,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1082 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1089 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2708,9 +2711,9 @@ The host suite is 1082 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_knob`, `test_servo_two_drags`, `test_servo_two_drags_sweep`, `test_servo_drag`, `test_servo_repaint`, `test_repaint_parts`,
 `test_frame_work`,
 `test_servo_dial_sweep`, `test_servo_letgo`, `test_servo_curve`, `test_servo_supply`,
-`test_servo_restore`, `test_servo_node_prep`, `test_servo_node_prep_back`, `test_plane_parts`,
-`test_servo_run_node_prep`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
-`test_servo_run_family`, `test_servo_run_search`, `test_servo_ask`, `test_servo_rauto_ask`, `test_servo_limrun_ask`, `test_servo_center`,
+`test_servo_restore`, `test_servo_node_prep`, `test_servo_node_prep_back`, `test_servo_node_prep_cut`, `test_plane_parts`,
+`test_servo_run_node_prep`, `test_servo_run_node_words`, `test_servo_run_search`, `test_servo_run_node_row`, `test_plane_batch_node`, `test_plane_batch_node_fault`, `test_servo_run`, `test_servo_run_gaps`, `test_servo_run_api`, `test_servo_run_faults`, `test_servo_run_pd_off`, `test_servo_run_stop`, `test_servo_run_carrier`, `test_servo_run_carrier_end`, `test_servo_run_carrier_stop`, `test_servo_run_node`, `test_servo_run_node_end`, `test_servo_run_node_stop`, `test_servo_run_test`, `test_servo_run_node_test`, `test_servo_run_ask`, `test_servo_run_center`, `test_servo_run_code`,
+`test_servo_run_family`, `test_servo_ask`, `test_servo_rauto_ask`, `test_servo_limrun_ask`, `test_servo_center`,
 `test_servo_rauto_same`, `test_servo_limrun_same`, `test_servo_target`,
 `test_port_ref`, `test_servo_node_target`, `test_servo_node_link`, `test_servo_node_run`,
 `test_servo_node_drive`, `test_servo_node_steps`, `test_servo_node_limrun`,
@@ -2748,7 +2751,7 @@ The host suite is 1082 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_sense_clip_alert`, `test_sense_link_view`, `test_sense_map_link`, `test_sense_win_link`,
 `test_sense_limit_link`, `test_log_cols`, `test_log_throttle`, `test_sense_windows`, `test_servo_source`,
 `test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_sbus_copy`, `test_out_copy`, `test_copy_pick`, `test_sbus_link`, `test_servo_sbus`, `test_servo_link_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`, `test_ppmin`,
-`test_outbind`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_iomcu_pins_gen`, `test_iomcu_pins_rbmod`, `test_iomcu_pins_rsn`, `test_iomcu_pins_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_bits`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_outputs_screen`, `test_outputs_screen_draw`,
+`test_outbind`, `test_outbind_regs`, `test_outbind_take`, `test_board_fix`, `test_board_fix_rsn`, `test_board_fix_rsn9`, `test_iomcu_pins_gen`, `test_iomcu_pins_rbmod`, `test_iomcu_pins_rsn`, `test_iomcu_pins_rsn9`, `test_chip_gate`, `test_power_page`, `test_rsn_pio`, `test_rsn_throttle`, `test_prog_rail`, `test_prog_rail_bits`, `test_prog_rail_kst`, `test_prog_rail_hitec`, `test_prog_rail_off`, `test_prog_rail_pass`, `test_prog_rail_esc`, `test_prog_rail_yge`, `test_rail_bind`, `test_outputs_screen`, `test_outputs_screen_draw`,
 `test_outputs_screen_off`, `test_outputs_screen_copy`, `test_outputs_screen_port`, `test_outputs_screen_carrier`,
 `test_prog_choice`, `test_layout_screen`, `test_ports_view`, `test_rbmod_order`, `test_outputs_layout`, `test_outputs_view`,
 `test_picker_screen`, `test_picker_screen_hold`, `test_picker_screen_copy`, `test_picker_screen_table`,
@@ -2826,7 +2829,7 @@ The host suite is 1082 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_limrun_ready`, `test_servo_limrun_seq`, `test_servo_dial_runs`,
 `test_servo_limrun_hitec`, `test_servo_limit_hitec`, `test_servo_limit_hitec_stop`, `test_servo_rauto_hitec`,
 `test_servo_family_pick`, `test_hitec_series_row`, `test_servo_rudder_flap`, `test_rudder_flap_view`,
-`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_text`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_pump`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_nc_board_ws169`, `test_nc_glue`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_off`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_bench_pair_acts`, `test_rio_bind`, `test_outputs_node`,
+`test_vibe`, `test_vibe_frame`, `test_vibe_solve`, `test_vibe_three`, `test_rcnode`, `test_rcnode_cfg`, `test_node_policy`, `test_node_pwr_sens`, `test_node_store`, `test_node_scan`, `test_node_setup`, `test_node_text`, `test_node_srv_policy`, `test_node_srv_poll`, `test_node_srv_view`, `test_node_srv_view_menu`, `test_node_srv_touch`, `test_node_srv_power`, `test_node_srv_pw`, `test_node_srv_frame`, `test_node_srv_ask`, `test_node_srv_grant`, `test_node_srv_pump`, `test_node_srv_bond`, `test_node_srv_bscr`, `test_node_srv_menu`, `test_node_srv_win`, `test_node_srv_tun`, `test_node_srv_thr`, `test_node_srv_sub`, `test_node_srv_stall`, `test_link_pw_names`, `test_node_view`, `test_nc_board_ws169`, `test_nc_glue`, `test_node_vmodel`, `test_node_graph`, `test_node_gview`, `test_node_temp`, `test_node_light`, `test_node_strip`, `test_tmp1075`, `test_ledstrip`, `test_ledstrip_cap`, `test_rcnode_golden`, `test_vibe_clock`, `test_vibe_peak`, `test_vibe_dig`, `test_adxl345`, `test_ft5x06`, `test_cst816`, `test_ncore_policy`, `test_ncore_store`, `test_ncore_role`, `test_rcnode_ang`, `test_rcnode_srv`, `test_rcnode_tun`, `test_rcnode_sub`, `test_tca9554`, `test_ncore_latch`, `test_ncore_led`, `test_node_ang_policy`, `test_node_ang_rcal`, `test_ang_node`, `test_srv_node`, `test_srv_node_win`, `test_srv_node_off`, `test_srv_node_pw`, `test_srv_win`, `test_log_node_cols`, `test_srv_tun`, `test_srv_node_tun`, `test_rio`, `test_rio_prog`, `test_rio_prog_hitec`, `test_prog_node`, `test_rio_esc`, `test_rio_esc_yge`, `test_esc_wire_node`, `test_yge_panel_node`, `test_link_port_batch`, `test_srvn_model`, `test_srvn_screen`, `test_srvn_graph`, `test_srv_log`, `test_srvn_glog`, `test_srvn_draw`, `test_srvn_test`, `test_srvn_test_tab`, `test_srvn_test_words`, `test_srvn_test_ends`, `test_srvn_test_link`, `test_srvn_bus`, `test_srvn_bus_tab`, `test_wireless_ang`, `test_wireless_srv`, `test_bench_pair`, `test_srv_pair`, `test_srv_accept`, `test_srv_bond`, `test_srv_node_bond`, `test_wireless_role`, `test_ang_source`, `test_servo_node_source`, `test_servo_source_node`, `test_servo_angle_pick_node`, `test_node_aface`, `test_nui`, `test_node_bui`, `test_node_bui_nav`, `test_node_bui_redraw`, `test_srv_win_page`, `test_srv_thr`, `test_node_motor`, `test_motor_node_target`, `test_bench_pair_halts`, `test_bench_pair_acts`, `test_rio_bind`, `test_outputs_node`,
 `test_bleota`, `test_bleota_dev`, `test_devupd`, `test_devupd_client`, `test_devimg`, `test_devimg_board`, `test_upd_dev`, `test_upd_fetch`,
 `test_upd_wizard`, `test_upd_wizard_map`, `test_upd_wiz_view`, `test_label_bitmap`, `test_label_layout`, `test_label_narrow`, `test_label_geom`,
 `test_lzlit`, `test_supvan_frame`, `test_supvan_page`, `test_supvan_job`, `test_supvan_job_ends`,

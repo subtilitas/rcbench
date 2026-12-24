@@ -900,6 +900,7 @@ void svs_cancel(void)
  * event latches them, so a turn applied after the frame sees them. */
 void svs_tick(float dt_s)
 {
+    svs_run_watch();
     svs_tick_body(dt_s);
     svs_knob_note_owner();
 }

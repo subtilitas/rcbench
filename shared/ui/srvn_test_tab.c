@@ -449,6 +449,7 @@ void sn_test_view(const srv_view_t *v, uint32_t now_ms)
 {
     ts.view_ms = now_ms;
     ts.have_view = true;
+    svs_run_watch();            /* before the run asks an ARM or an ON */
     snt_view(run(), v, now_ms);
 }
 

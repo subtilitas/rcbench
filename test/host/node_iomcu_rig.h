@@ -242,16 +242,32 @@ static inline uint8_t nio_out_hi_write(void *ctx, uint8_t off, uint8_t n,
     return nio_slots_put(true, off, n, in);
 }
 
-/** @brief A window of CHAN_CFG as chan_cfg_write() takes it. */
-static inline uint8_t nio_cfg_write(void *ctx, uint8_t off, uint8_t n,
-                                    const uint16_t *in)
+/** @brief A window of CHAN_CFG or its _HI half as chan_cfg_write() takes
+ *         it. */
+static inline uint8_t nio_cfg_put(bool hi, uint8_t off, uint8_t n,
+                                  const uint16_t *in)
 {
     uint16_t next[LINK_CC_ALL];
     memcpy(next, nio.cfg, sizeof next);
     nio.nack = nio_refuse != 0u ? nio_refuse
-               : outputs_chan_cfg_write(next, off, n, in);
-    nio.nack = nio.nack != 0u ? nio.nack : nio_take_cfg(ctx, next, nio.slots);
+               : outputs_chan_cfg_write(&next[hi ? LINK_CC_COUNT : 0], off, n,
+                                        in);
+    nio.nack = nio.nack != 0u ? nio.nack : nio_take_cfg(NULL, next, nio.slots);
     return nio.nack;
+}
+
+static inline uint8_t nio_cfg_write(void *ctx, uint8_t off, uint8_t n,
+                                    const uint16_t *in)
+{
+    (void)ctx;
+    return nio_cfg_put(false, off, n, in);
+}
+
+static inline uint8_t nio_cfg_hi_write(void *ctx, uint8_t off, uint8_t n,
+                                       const uint16_t *in)
+{
+    (void)ctx;
+    return nio_cfg_put(true, off, n, in);
 }
 
 static inline void nio_put_cfg(void *ctx, const uint16_t *prev)
@@ -312,7 +328,8 @@ static link_page_t nio_pages[] = {
     { LINK_PAGE_CHAN_CFG, LINK_CC_COUNT, nio_cfg_read, nio_cfg_write },
     { LINK_PAGE_OUTPUTS_HI, LINK_OS_COUNT, nio_out_hi_read,
       nio_out_hi_write },
-    { LINK_PAGE_CHAN_CFG_HI, LINK_CC_COUNT, nio_cfg_hi_read, NULL },
+    { LINK_PAGE_CHAN_CFG_HI, LINK_CC_COUNT, nio_cfg_hi_read,
+      nio_cfg_hi_write },
     { LINK_PAGE_PROG, LINK_PG_REGS, nio_prog_read, nio_prog_write },
     { LINK_PAGE_BIND_CFG, LINK_CC_COUNT, nio_bcfg_read, nio_bcfg_write },
     { LINK_PAGE_BIND_OUT, LINK_OS_COUNT, nio_bout_read, nio_bout_write },
