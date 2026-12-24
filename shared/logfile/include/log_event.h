@@ -53,7 +53,7 @@ typedef enum {
     LOG_EVT_OFF,       /**< a supply run ended by its output off         */
     LOG_EVT_END,       /**< the run ended otherwise                      */
     LOG_EVT_CARD,      /**< rows were refused before this one            */
-    LOG_EVT_KINDS
+    LOG_EVT_KINDS      /**< the number of kinds */
 } log_ev_kind_t;
 
 /** @brief Where an error was found: the word after `ERROR`. */

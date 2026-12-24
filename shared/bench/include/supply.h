@@ -145,9 +145,9 @@ supply_caps_t supply_caps_limited(const supply_caps_t *caps,
  * @brief The trips: none, current and voltage.
  */
 typedef enum {
-    SUPPLY_TRIP_NONE = 0,
-    SUPPLY_TRIP_CURRENT,
-    SUPPLY_TRIP_VOLTAGE,
+    SUPPLY_TRIP_NONE = 0, /**< not tripped */
+    SUPPLY_TRIP_CURRENT,  /**< above Current trip for Trip time */
+    SUPPLY_TRIP_VOLTAGE,  /**< above Voltage trip for Trip time */
 } supply_trip_kind_t;
 
 /**

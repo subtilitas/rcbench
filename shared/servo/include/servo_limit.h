@@ -23,8 +23,8 @@
  *   - a step small enough that one step cannot cross from free to bound
  *
  * The search is a state machine fed measurements, not a loop that sleeps,
- * so it runs on the host against a modelled servo.  The IOmcu image
- * does not call it yet; a real servo needs no change here.
+ * so it runs on the host against a modelled servo.  The panel runs it, in
+ * LIMIT RUN (servo_limrun.h) and in RUDDER AUTO (servo_rudder_auto.h).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -36,17 +36,17 @@
 
 /** @brief Where a limit search stands. */
 typedef enum {
-    SERVO_LIMIT_RUNNING = 0,
-    SERVO_LIMIT_FOUND,
-    SERVO_LIMIT_FAULT,
+    SERVO_LIMIT_RUNNING = 0, /**< steps left, or a step being measured */
+    SERVO_LIMIT_FOUND,       /**< limit_us holds the limit */
+    SERVO_LIMIT_FAULT,       /**< ended without one; fault says why */
 } servo_limit_state_t;
 
 /** @brief Why a limit search stopped without a limit. */
 typedef enum {
-    SERVO_LIMIT_FAULT_NONE = 0,
+    SERVO_LIMIT_FAULT_NONE = 0, /**< running, or found */
     /** @brief Current crossed the hard ceiling.
      *
-     * The search stops where it stands. */
+     * The search ends at once and commands the center. */
     SERVO_LIMIT_FAULT_OVERCURRENT,
     /** @brief Current stayed above the knee for longer than the stall
      *         timeout. */

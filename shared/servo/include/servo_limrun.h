@@ -301,14 +301,20 @@ extern "C" {
 /* ------------------------------------------------------ what it is told */
 
 /** @brief The two sides of PULSE CENTER: shorter and longer pulses. */
-enum { SERVO_LIMRUN_LO = 0, SERVO_LIMRUN_HI = 1 };
+enum {
+    SERVO_LIMRUN_LO = 0, /**< shorter pulses than PULSE CENTER */
+    SERVO_LIMRUN_HI = 1  /**< longer pulses */
+};
 /** @brief The two registers. */
-enum { SERVO_LIMRUN_LEFT = 0, SERVO_LIMRUN_RIGHT = 1 };
+enum {
+    SERVO_LIMRUN_LEFT = 0,  /**< KST's LEFT ANGLE, Hitec's LEFT END */
+    SERVO_LIMRUN_RIGHT = 1  /**< KST's RIGHT ANGLE, Hitec's RIGHT END */
+};
 /** @brief The servo's pulses, in pulse_dus. */
 enum {
-    SERVO_LIMRUN_P_NEUTRAL = 0,
-    SERVO_LIMRUN_P_LOWER = 1,
-    SERVO_LIMRUN_P_UPPER = 2,
+    SERVO_LIMRUN_P_NEUTRAL = 0, /**< NEUTRAL */
+    SERVO_LIMRUN_P_LOWER = 1,   /**< PULSE LOWER */
+    SERVO_LIMRUN_P_UPPER = 2,   /**< PULSE UPPER */
 };
 
 /** @brief The servo families a run programs. */
@@ -443,20 +449,21 @@ typedef struct {
 
 /** @brief Whether a limit run is idle, running or done. */
 typedef enum {
-    SERVO_LIMRUN_IDLE = 0,
-    SERVO_LIMRUN_RUNNING,
-    SERVO_LIMRUN_DONE,
+    SERVO_LIMRUN_IDLE = 0, /**< never started */
+    SERVO_LIMRUN_RUNNING,  /**< phase says at which step */
+    SERVO_LIMRUN_DONE,     /**< verdict and why say how it ended */
 } servo_limrun_state_t;
 
 /** @brief The step a limit run is at. */
 typedef enum {
-    SERVO_LIMRUN_PH_NONE = 0,
+    SERVO_LIMRUN_PH_NONE = 0,   /**< before a start */
     SERVO_LIMRUN_PH_SEARCH,     /**< the first search of a side          */
     SERVO_LIMRUN_PH_SAFE,       /**< the servo back at the center, then
                                      the bench on its way to SAFE        */
-    SERVO_LIMRUN_PH_CONNECT,
-    SERVO_LIMRUN_PH_WRITE,
-    SERVO_LIMRUN_PH_LEAVE,
+    SERVO_LIMRUN_PH_CONNECT,    /**< the programmer takes the port and reads
+                                     the servo */
+    SERVO_LIMRUN_PH_WRITE,      /**< a write and its read-back under way */
+    SERVO_LIMRUN_PH_LEAVE,      /**< the programmer gives the port back */
     SERVO_LIMRUN_PH_ARM,        /**< the bench on its way to ARMED       */
     SERVO_LIMRUN_PH_PROBE,      /**< a side searched after a write: the
                                      overset's search, or the first
@@ -475,13 +482,13 @@ typedef enum {
     SERVO_LIMRUN_FOUND = 0,     /**< search only: the ends as found      */
     SERVO_LIMRUN_FREE,          /**< neither end binds: nothing written  */
     SERVO_LIMRUN_PASS,          /**< programmed, both ends free after    */
-    SERVO_LIMRUN_FAIL,
-    SERVO_LIMRUN_ABORTED,
+    SERVO_LIMRUN_FAIL,          /**< ended by what it found; why says it */
+    SERVO_LIMRUN_ABORTED,       /**< cut short; why says by what */
 } servo_limrun_verdict_t;
 
 /** @brief Why a run failed or was aborted. */
 typedef enum {
-    SERVO_LIMRUN_WHY_NONE = 0,
+    SERVO_LIMRUN_WHY_NONE = 0,      /**< running, or ended as asked */
     SERVO_LIMRUN_WHY_TEST,          /**< a reason of servo_test_abort_t,
                                          in test_why                      */
     SERVO_LIMRUN_WHY_HARD,          /**< a sample at SERVO_LIMRUN_HARD_MA */
@@ -894,15 +901,15 @@ bool servo_limrun_running(const servo_limrun_t *r);
  *        is the operator's.
  *
  * @param r Run state. NULL gives false.
- * @return true while running in CONNECT, WRITE, LEAVE or ARM, or in SAFE after
- *        SAFE was asked.
+ * @return true while running in CONNECT, ASK_SERVO, WRITE, LEAVE or ARM, or
+ *        in SAFE after SAFE was asked.
  */
 bool servo_limrun_switching(const servo_limrun_t *r);
 /**
  * @brief The run holds the programmer: CONNECT to LEAVE.
  *
  * @param r Run state. NULL gives false.
- * @return true while running in CONNECT, WRITE or LEAVE.
+ * @return true while running in CONNECT, ASK_SERVO, WRITE or LEAVE.
  */
 bool servo_limrun_programming(const servo_limrun_t *r);
 /**

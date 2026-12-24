@@ -52,7 +52,7 @@ extern "C" {
 typedef enum {
     NUI_GEO_ROUND = 0, /**< the 1.85: 360 x 360, round */
     NUI_GEO_RECT,      /**< the 1.69: 280 x 240, rounded corners */
-    NUI_GEO_N
+    NUI_GEO_N          /**< the number of geometries */
 } nui_geo_t;
 
 /** @brief A board's frame: its size, its safe shape and where the band,
@@ -110,7 +110,7 @@ typedef enum {
                          not a control */
     NUI_K_STEPS,    /**< step dots: v the step, v2 the count */
     NUI_K_RIM,      /**< the safe outline stroked v px wide in ink */
-    NUI_K_N
+    NUI_K_N         /**< the number of kinds */
 } nui_kind_t;
 
 /** @brief Item flags. @{ */

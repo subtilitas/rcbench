@@ -25,14 +25,22 @@
 _Static_assert(OFF_DESC + DESC_BYTES == FW_HEAD_BYTES,
                "the head is the header, one segment header and the descriptor");
 
-/** @brief Reads 4 bytes at @p p as a little-endian number. */
+/**
+ * @brief Reads 4 bytes at @p p as a little-endian number.
+ * @param p 4 bytes
+ * @return the number
+ */
 static uint32_t le32(const uint8_t *p)
 {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16)
            | ((uint32_t)p[3] << 24);
 }
 
-/** @brief Reads 2 bytes at @p p as a little-endian number. */
+/**
+ * @brief Reads 2 bytes at @p p as a little-endian number.
+ * @param p 2 bytes
+ * @return the number
+ */
 static uint16_t le16(const uint8_t *p)
 {
     return (uint16_t)(p[0] | (p[1] << 8));
@@ -144,9 +152,12 @@ static fw_err_t fw_image_head_as(const uint8_t *head, uint32_t have,
 }
 
 /**
- * @brief The length the segment table gives: the header, each segment's header and
- *        data, the checksum byte padded to 16, and the hash.  0 when a segment runs
- *        past @p bytes, which is a file cut short.
+ * @brief The length the segment table gives: the header, each segment's header
+ *        and data, the checksum byte padded to 16, and the hash.
+ * @param img the image, HEADER_BYTES of it and more
+ * @param bytes its bytes
+ * @return the length, bytes; 0 when the image runs past @p bytes, which is a
+ *         file cut short
  */
 static uint32_t image_length(const uint8_t *img, uint32_t bytes)
 {

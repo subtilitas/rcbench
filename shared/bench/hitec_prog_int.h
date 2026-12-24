@@ -44,8 +44,15 @@ enum {
 };
 
 /** @brief The session operations. */
-enum { OP_NONE = 0, OP_ENTER, OP_READ, OP_LEAVE, OP_WRITE, OP_CHECK,
-       OP_MOVE };
+enum {
+    OP_NONE = 0, /**< none runs */
+    OP_ENTER,    /**< entry and identity */
+    OP_READ,     /**< READ ALL */
+    OP_LEAVE,    /**< back to PWM */
+    OP_WRITE,    /**< a write and its verify */
+    OP_CHECK,    /**< the read before a write's plan */
+    OP_MOVE      /**< MOVE SERVO and FIND STOP */
+};
 
 /* --- hitec_prog.c --------------------------------------------------------- */
 

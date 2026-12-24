@@ -53,11 +53,15 @@ extern "C" {
  * @name Limits and times
  * @{
  */
-/** Characters of the access point's password and of the access code. */
+/**
+ * @brief Characters of the access point's password and of the access code.
+ */
 #define WA_SECRET_LEN   8u
-/** What a secret is made of: no 0, 1, i, l or o, which read alike. */
+/**
+ * @brief What a secret is made of: no 0, 1, i, l or o, which read alike.
+ */
 #define WA_SECRET_CHARS "abcdefghjkmnpqrstuvwxyz23456789"
-/** "rcbench-1A2B" and its terminator. */
+/** @brief "rcbench-1A2B" and its terminator. */
 #define WA_NAME_MAX     13u
 
 /** @brief A home network's name, in bytes. */
@@ -67,9 +71,11 @@ extern "C" {
 /** @brief A WPA2/WPA3 passphrase's most characters. */
 #define WA_PASS_MAX     63u
 
-/** The radio goes off after this long without a request. */
+/** @brief The radio goes off after this long without a request. */
 #define WA_IDLE_MS      (10u * 60u * 1000u)
-/** A join that has not reached the network after this long failed. */
+/**
+ * @brief A join that has not reached the network after this long failed.
+ */
 #define WA_JOIN_MS      20000u
 /**
  * @brief Auth-class drops in a row that end a join as WA_JOIN_PASSWORD.
@@ -79,16 +85,18 @@ extern "C" {
  * router answers late; one drop says nothing about the password.
  */
 #define WA_AUTH_TRIES   3u
-/** A join that reached the network and has no address after this long. */
+/**
+ * @brief A join that reached the network and has no address after this long.
+ */
 #define WA_ADDRESS_MS   15000u
-/** A start of the access point, or a scan, that has not come up. */
+/** @brief A start of the access point, or a scan, that has not come up. */
 #define WA_START_MS     10000u
 /**
  * @brief Scans a scan session starts at most: the first, and one more after
  *        each scan the radio reports failed, all within WA_START_MS.
  */
 #define WA_SCAN_TRIES   3u
-/** Wrong access codes before the radio goes off. */
+/** @brief Wrong access codes before the radio goes off. */
 #define WA_GUESS_MAX    16u
 /** @brief Wrong cookie values a session remembers, each counted once: the
  *         oldest goes first.  A fifth value at a time counts again when it
@@ -206,11 +214,11 @@ wa_conf_err_t wa_conf_set_kept(wa_conf_t *c, wa_kept_t which,
 
 /** @brief The store a wa_conf_t is kept in. */
 typedef struct {
-    /** Fill @p out; false when nothing is kept. */
+    /** @brief Fill @p out; false when nothing is kept. */
     bool (*load)(void *ctx, wa_conf_t *out);
     /** @brief Write @p c; false when the write failed. */
     bool (*save)(void *ctx, const wa_conf_t *c);
-    /** Remove everything kept. */
+    /** @brief Remove everything kept. */
     bool (*erase)(void *ctx);
     void *ctx;   /**< passed to each */
 } wa_store_t;
@@ -404,8 +412,10 @@ typedef enum {
     WA_MODE_AP = 0,    /**< the access point and the page             */
     WA_MODE_JOIN,      /**< the home network and the page             */
     WA_MODE_SCAN,      /**< a scan for the home network list, no page */
-    /** The home network for the panel's own requests to GitHub
-     *  (wa_fetch.h): no page, no name, no access code asked. */
+    /**
+     * @brief The home network for the panel's own requests to GitHub
+     *        (wa_fetch.h): no page, no name, no access code asked.
+     */
     WA_MODE_FETCH,
 } wa_mode_t;
 

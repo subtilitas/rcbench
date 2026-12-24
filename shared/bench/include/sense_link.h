@@ -191,8 +191,8 @@ extern "C" {
 
 /** @brief The two parts, for the accessors. */
 typedef enum {
-    SENSE_LINK_INA228 = 0,
-    SENSE_LINK_INA3221 = 1,
+    SENSE_LINK_INA228 = 0, /**< the one in the ESC's path */
+    SENSE_LINK_INA3221 = 1, /**< the one on the servo rail */
 } sense_link_part_t;
 
 /** @brief The set-up as SETUP > SENSORS has it. */
@@ -244,12 +244,12 @@ enum {
     SENSE_LINK_EV_I3221_REFUSED = 0x0020,
     /** @brief The INA228 is enabled and does not answer at its address. */
     SENSE_LINK_EV_I228_SILENT   = 0x0040,
-    SENSE_LINK_EV_I3221_SILENT  = 0x0080,
+    SENSE_LINK_EV_I3221_SILENT  = 0x0080, /**< the same of the INA3221 */
     /**
      * @brief Something answers at the INA228's address with another identity.
      */
     SENSE_LINK_EV_I228_WRONG    = 0x0100,
-    SENSE_LINK_EV_I3221_WRONG   = 0x0200,
+    SENSE_LINK_EV_I3221_WRONG   = 0x0200, /**< the same of the INA3221's */
     /** @brief SDA held low; the IOmcu clocks it free. */
     SENSE_LINK_EV_STUCK         = 0x0400,
     /** @brief The INA228's current read at the end of its range. */
@@ -319,7 +319,7 @@ enum {
 
 /** @brief The exchange sense_link_next() asks for. */
 typedef enum {
-    SENSE_LINK_OP_NONE = 0,
+    SENSE_LINK_OP_NONE = 0,     /**< none is due */
     SENSE_LINK_OP_READ_SETUP,   /**< SENSE 0 to 11: what the page holds  */
     SENSE_LINK_OP_OFF,          /**< SENSE 0 to 3, both parts off        */
     SENSE_LINK_OP_I228,         /**< SENSE 4 to 7                        */
@@ -683,12 +683,12 @@ enum {
     SENSE_LINK_ROW_I3221       = 0x0002,  /**< INA3221 on or off        */
     SENSE_LINK_ROW_ENC         = 0x0004,  /**< AS5600 on or off         */
     SENSE_LINK_ROW_PINS        = 0x0008,  /**< Sensor SDA and SCL       */
-    SENSE_LINK_ROW_I228_ADDR   = 0x0010,
-    SENSE_LINK_ROW_I228_SHUNT  = 0x0020,
-    SENSE_LINK_ROW_I228_MAX    = 0x0040,
-    SENSE_LINK_ROW_I3221_ADDR  = 0x0080,
-    SENSE_LINK_ROW_I3221_SHUNT = 0x0100,
-    SENSE_LINK_ROW_I3221_CH    = 0x0200,
+    SENSE_LINK_ROW_I228_ADDR   = 0x0010,  /**< INA228 address */
+    SENSE_LINK_ROW_I228_SHUNT  = 0x0020,  /**< INA228 shunt */
+    SENSE_LINK_ROW_I228_MAX    = 0x0040,  /**< INA228 max current */
+    SENSE_LINK_ROW_I3221_ADDR  = 0x0080,  /**< INA3221 address */
+    SENSE_LINK_ROW_I3221_SHUNT = 0x0100,  /**< INA3221 shunt */
+    SENSE_LINK_ROW_I3221_CH    = 0x0200,  /**< INA3221 channels */
 };
 
 /**

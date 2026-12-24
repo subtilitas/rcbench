@@ -42,7 +42,7 @@ extern "C" {
 
 /** @brief What a request asks. */
 typedef enum {
-    ESC_CARD_NONE = 0,
+    ESC_CARD_NONE = 0, /**< no request */
     ESC_CARD_SAVE,   /**< @c text to a new file; the store proposes the name  */
     ESC_CARD_LIST,   /**< the names from @c first on                          */
     ESC_CARD_LOAD,   /**< the text of the file @c name                        */
@@ -53,7 +53,7 @@ typedef enum {
 /** @brief How a request ended. */
 typedef enum {
     ESC_CARD_DONE_OK = 0,
-    ESC_CARD_DONE_NO_CARD,
+    ESC_CARD_DONE_NO_CARD, /**< no card is in */
     ESC_CARD_DONE_FULL,    /**< no space, or 001 to 999 are taken             */
     ESC_CARD_DONE_DENIED,  /**< the card takes no file                        */
     ESC_CARD_DONE_WRITE,   /**< a write failed                                */

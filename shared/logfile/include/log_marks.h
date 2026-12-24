@@ -104,7 +104,7 @@ typedef enum {
     LOG_MARK_OVER,        /**< a time plot: a cell above its range    */
     LOG_MARK_CLIP,        /**< a time plot: a clipped meter window    */
     LOG_MARK_EVENT,       /**< a time plot: a row's `event` word      */
-    LOG_MARK_KINDS
+    LOG_MARK_KINDS        /**< the number of kinds */
 } log_mark_kind_t;
 
 /** @brief A trace's side of the center. */

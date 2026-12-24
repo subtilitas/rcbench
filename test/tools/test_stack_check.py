@@ -8,6 +8,7 @@ SPDX-License-Identifier: MIT
 """
 
 import re
+import types
 
 import pytest
 
@@ -402,10 +403,18 @@ def test_servo_calls_name_every_callback_of_the_panel_servo_link():
         assert set(sc.SERVO_CALLS[caller]) == want, caller
 
 
+def test_the_screens_in_subfolders_are_read():
+    """PLANE's table is in shared/ui/plane; its callbacks are entries too."""
+    elf = types.SimpleNamespace(symbols=[])
+    _, from_elf, from_src, errors = sc.screen_tables(elf)
+    assert from_elf == 0 and "plane_screen.c" in from_src
+    assert not any("was not read" in e for e in errors)
+
+
 def page_set_fields():
     """{hook: {function}} over every prog_page_set_t defined in shared/ui."""
     found = {}
-    for src in sorted(sc.UI_DIR.glob("*.c")):
+    for src in sorted(sc.UI_DIR.rglob("*.c")):
         text = src.read_text(encoding="utf-8")
         for m in re.finditer(r"\bprog_page_set_t\s+\w+\s*=\s*\{([^}]*)\}",
                              text):
@@ -421,7 +430,7 @@ def page_set_callers():
     The call is `ps->hook(` in a function's body.
     """
     out = {}
-    for src in sorted(sc.UI_DIR.glob("*.c")):
+    for src in sorted(sc.UI_DIR.rglob("*.c")):
         text = src.read_text(encoding="utf-8")
         for m in re.finditer(r"^\w[^\n]*?\b(\w+)\(\s*(?:\n[^)]*)?[^)]*\)"
                              r"\s*\{(.*?)^\}", text, re.S | re.M):
@@ -571,7 +580,7 @@ def test_rio_calls_name_every_service_of_the_rio_task():
     """Rio calls name every service handed to panel_rio_add_service()."""
     main = sc.ROOT / "firmware" / "panel" / "main"
     found = set()
-    for src in sorted(main.glob("*.c")):
+    for src in sorted(main.rglob("*.c")):
         for m in re.finditer(r"panel_rio_add_service\(\s*(\w+)\s*,",
                              src.read_text(encoding="utf-8")):
             found.add(f"{src.name}:{m.group(1)}")
@@ -630,7 +639,7 @@ def test_card_calls_name_every_folder_maker_handed_to_card_make_dirs():
     The callers are in shared/ and in the panel.
     """
     handed = set()
-    for path in [*LOGFILE.glob("*.c"), *PANEL_MAIN.glob("*.c")]:
+    for path in [*LOGFILE.rglob("*.c"), *PANEL_MAIN.rglob("*.c")]:
         text = path.read_text(encoding="utf-8")
         handed |= set(re.findall(
             r"\bcard_make_dirs\((?!const )[^,()]+,\s*(\w+)\s*,", text))
