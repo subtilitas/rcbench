@@ -510,7 +510,8 @@ void panel_srv_blec_poll(uint32_t now)
     srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
     srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need)
                                  || panel_node_motor_pw_want());
-    panel_node_motor_blec(&s_thr, s_ctl.bonded, now);
+    panel_node_motor_blec(&s_thr, s_ctl.bonded,
+                          s_ctl.wm.have_win ? &s_ctl.wm.win : NULL, now);
     /* Alive: a pass of the control task within SRV_ALIVE_MS.  The clock
      * is read after the pass's time, so the age is never below 0. */
     const uint32_t pass = (uint32_t)atomic_load(&s_pass_ms);

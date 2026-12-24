@@ -125,6 +125,11 @@ static bool poll_bench(bench_state_t *bench)
                            && servo_link_hz_sent() != SERVO_HZ_UNKNOWN
                            && !arming_stopped(&s_arm)
                            && !panel_disarm_pending();
+        /* Armed here with ARM 0 there: the slider's value must not come with
+         * the ARM that follows the hold, so the throttle starts at 0. */
+        if (!armed && outputs_armed(&s_out)) {
+            throttle_to_zero();
+        }
         const bool written = control_write(armed, &ack);
         /*
          * The throttle's endpoints, when an edit or a link-up leaves them

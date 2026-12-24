@@ -35,19 +35,26 @@ static const char *TAG = "nmot";
 #define I228_SRC_SERVO_NODE 2
 
 /* Frame task to the others. */
-static atomic_uint s_nm_target;   /**< nmot_target_t */
-static atomic_uint s_nm_mask;     /**< the node's throttle outputs */
+static atomic_uint s_nm_live;     /**< where the motors read now: nmot_target_t
+                                       << 16 | the node's throttle outputs */
 static atomic_uint s_nm_board;    /**< the node IOmcu's board, 0 not known */
 static atomic_bool s_nm_pw_fresh; /**< a current rail packet */
 static atomic_uint s_nm_bec;      /**< its BEC bits */
 
-/* Control task to `blec`. */
+/** @brief s_nm_run: an ARM on the node is held. */
+#define RUN_HELD 0x10000u
+
+/* Control task to `blec` and the frame task. */
+static atomic_uint s_nm_run;      /**< the run held: RUN_HELD | its outputs, 0 none */
+static atomic_bool s_nm_entry;    /**< its first throttle is a wanted one */
 static atomic_bool s_nm_drives;   /**< the run drives the node's throttle */
 static atomic_uint s_nm_thr;      /**< its THROTTLE */
 static atomic_bool s_nm_want;     /**< the BENCH subscription is wanted */
 
 /* `blec` to the others. */
 static atomic_bool s_nm_bonded;   /**< the link to the node is bonded */
+static atomic_uint s_nm_refused;  /**< THROTTLEs of a run the node refused, counted */
+static atomic_bool s_nm_waits;    /**< the throttle asked waits for 0 */
 
 /* `blec` to the control task, under s_mux. */
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED; /**< guards s_page */
@@ -85,10 +92,25 @@ static atomic_bool s_ep_end;        /**< the write ended */
 static atomic_bool s_nm_ep_ok;      /**< the snapshot holds Idle and Full */
 
 /* The control task's own. */
-static nmot_gap_t  s_nm_gap;      /**< the run's gaps */
-static nmot_bond_t s_nm_bond;     /**< the run's bond */
+static nmot_run_t  s_nm_hold;     /**< the run, from its ARM to its end */
 static atomic_uint s_nm_errors;   /**< failed runs, counted */
-static atomic_bool s_nm_err_bond; /**< the last failure was the bond's */
+static atomic_uint s_nm_err;      /**< the last failure, nmot_err_t */
+
+/**
+ * @brief Where the run's motors are: a run held keeps its place, else as
+ *        the outputs read now.  Any task.
+ * @param mask Receives the node's outputs; NULL for none.
+ * @return The target.
+ */
+static nmot_target_t place_now(uint16_t *mask)
+{
+    const unsigned run = atomic_load(&s_nm_run);
+    const unsigned v = run != 0u ? run : atomic_load(&s_nm_live);
+    if (mask != NULL) {
+        *mask = (uint16_t)(v & 0xFFFFu);
+    }
+    return run != 0u ? NMOT_NODE : (nmot_target_t)(v >> 16);
+}
 
 /**
  * @brief The node's BENCH page as `blec` last published it.
@@ -206,7 +228,7 @@ static void poles_sync(const rio_snap_t *snap, bool up, uint32_t now)
     /* A new link, IOmcu or restart is a new one for the count. */
     const uint32_t gen = nmot_poles_gen(snap->gen, snap->id_gen, &s_boot);
     if (nmot_poles_due(&s_nm_poles, poles, gen, up,
-                       atomic_load(&s_nm_drives), now)) {
+                       atomic_load(&s_nm_run) != 0u, now)) {
         rio_req_t req;
         memset(&req, 0, sizeof(req));
         req.n = 1u;
@@ -241,8 +263,8 @@ static void endpoints_end(void *ctx, const rio_req_t *req,
 /**
  * @brief Idle and Full pulse to every throttle channel of the node while
  *        the snapshot shows one that does not hold them, again
- *        NMOT_POLES_RETRY_MS after the last write; never while the run
- *        drives.
+ *        NMOT_POLES_RETRY_MS after the last write; never while a run is
+ *        held.
  * @param snap The snapshot.  @param up The node's IOmcu answers for a run.
  * @param now  The clock.
  */
@@ -262,7 +284,7 @@ static void endpoints_sync(const rio_snap_t *snap, bool up, uint32_t now)
                        && outputs_node_quiet_since(snap->from_ms);
     const bool hold = up && after && nmot_endpoints_hold(snap, lo, hi);
     atomic_store(&s_nm_ep_ok, hold);
-    if (hold || !up || !after || atomic_load(&s_nm_drives) || s_ep_busy
+    if (hold || !up || !after || atomic_load(&s_nm_run) != 0u || s_ep_busy
         || (s_ep_any && (uint32_t)(now - s_ep_ms) < NMOT_POLES_RETRY_MS)) {
         return;
     }
@@ -302,20 +324,17 @@ void panel_node_motor_frame(const srv_view_t *v)
                               ? nmot_node_mask(&snap, &known) : 0u;
     const bool local = atomic_load(&s_throttle_pins) != 0u
                        || motor_dshot_ports() != 0u;
-    nmot_target_t target = nmot_target(local, known ? mask : 0u);
-    if (atomic_load(&s_nm_drives)) {
-        /* A run that drives keeps its outputs: the binding cannot change
-         * while ARMED, and a snapshot gone stale is no reason to stop
-         * sending its THROTTLE. */
-        target = (nmot_target_t)atomic_load(&s_nm_target);
-    } else {
-        atomic_store(&s_nm_target, (unsigned)target);
-        atomic_store(&s_nm_mask, mask);
-        atomic_store(&s_nm_board, known ? snap.id[LINK_ID_HARDWARE] : 0u);
-    }
+    /* As it reads now, always: a run held keeps its own (place_now()), and
+     * the control task judges it against this one (nmot_run_step()). */
+    atomic_store(&s_nm_live,
+                 ((unsigned)nmot_target(local, known ? mask : 0u) << 16)
+                     | (known ? mask : 0u));
+    atomic_store(&s_nm_board, known ? snap.id[LINK_ID_HARDWARE] : 0u);
+    uint16_t shown = 0u;
+    const nmot_target_t target = place_now(&shown);
     atomic_store(&s_nm_pw_fresh, v != NULL && v->pw_fresh);
     atomic_store(&s_nm_bec, v != NULL ? v->pw.bec : 0u);
-    motor_screen_set_node((uint16_t)atomic_load(&s_nm_mask), (uint8_t)target);
+    motor_screen_set_node(shown, (uint8_t)target);
     boot_sync(&snap, known && target == NMOT_NODE, now);
     poles_sync(&snap, known && target == NMOT_NODE, now);
     endpoints_sync(&snap, known && target == NMOT_NODE, now);
@@ -341,13 +360,20 @@ void panel_node_motor_frame(const srv_view_t *v)
     }
 }
 
-void panel_node_motor_blec(srv_thr_t *t, bool bonded, uint32_t now)
+void panel_node_motor_blec(srv_thr_t *t, bool bonded,
+                           const rcnode_srv_win_t *win, uint32_t now)
 {
     atomic_store(&s_nm_bonded, bonded);
     srv_thr_want(t, atomic_load(&s_nm_want));
-    srv_thr_set(t, atomic_load(&s_nm_drives),
-                (uint16_t)atomic_load(&s_nm_mask),
-                (uint16_t)atomic_load(&s_nm_thr));
+    const unsigned run = atomic_load(&s_nm_run);
+    srv_thr_entry(t, atomic_load(&s_nm_entry));
+    srv_thr_set(t, run != 0u && atomic_load(&s_nm_drives),
+                (uint16_t)(run & 0xFFFFu), (uint16_t)atomic_load(&s_nm_thr));
+    if (win != NULL) {
+        srv_thr_op(t, win->op_seq, win->op, win->op_res, win->op_why);
+    }
+    atomic_store(&s_nm_refused, t->refusals);
+    atomic_store(&s_nm_waits, srv_thr_waits(t));
     uint16_t regs[LINK_BN_COUNT];
     uint32_t age = 0u;
     const bool have = srv_thr_bench(t, now, regs, &age);
@@ -386,14 +412,44 @@ static bool clip_now(bool *clipped, uint32_t *age)
 
 bool panel_node_motor_pw_want(void)
 {
-    return atomic_load(&s_nm_target) == (unsigned)NMOT_NODE
-           || atomic_load(&s_nm_target) == (unsigned)NMOT_BOTH;
+    const nmot_target_t t = place_now(NULL);
+    return t == NMOT_NODE || t == NMOT_BOTH;
 }
 
-bool panel_node_motor_arm(uint32_t ask)
+/**
+ * @brief An ARM refused: its line in the band, its stamp to the screen.
+ * @param t   The line.
+ * @param ask The stamp.
+ */
+static void arm_refuse(ui_text_id_t t, uint32_t ask)
 {
-    const nmot_target_t target = (nmot_target_t)atomic_load(&s_nm_target);
-    if (target != NMOT_NODE && target != NMOT_BOTH) {
+    control_alert(ui_tr(t));
+    arming_refuse_ask(&s_arm, ask);
+}
+
+/** @brief Control task: the run held, to the other tasks. */
+static void run_publish(void)
+{
+    atomic_store(&s_nm_entry, s_nm_hold.held && s_nm_hold.entry);
+    atomic_store(&s_nm_run, s_nm_hold.held ? RUN_HELD | s_nm_hold.mask : 0u);
+}
+
+bool panel_node_motor_arm(const motor_cmd_t *mc)
+{
+    const uint32_t ask = mc->ask;
+    uint16_t mask = 0u;
+    const nmot_target_t target = place_now(&mask);
+    const nmot_route_t route = nmot_route((nmot_target_t)mc->target,
+                                          mc->node_mask, target, mask);
+    if (route == NMOT_ROUTE_MOVED) {
+        ESP_LOGW(TAG, "ARM refused: target %u outputs 0x%03X as pressed, "
+                      "%u 0x%03X now",
+                 (unsigned)mc->target, (unsigned)mc->node_mask,
+                 (unsigned)target, (unsigned)mask);
+        arm_refuse(TX_NMOT_MOVED, ask);
+        return true;
+    }
+    if (route != NMOT_ROUTE_NODE) {
         return false;
     }
     nmot_in_t in = {
@@ -402,7 +458,7 @@ bool panel_node_motor_arm(uint32_t ask)
         .board = (uint16_t)atomic_load(&s_nm_board),
         .poles = atomic_load(&s_nm_poles_ok),
         .endpoints = atomic_load(&s_nm_ep_ok),
-        .mask = (uint16_t)atomic_load(&s_nm_mask),
+        .mask = mask,
         .pw_fresh = atomic_load(&s_nm_pw_fresh),
         .bec = (uint16_t)atomic_load(&s_nm_bec),
         .src_node = settings_get_int(SET_I228_SRC) == I228_SRC_SERVO_NODE,
@@ -415,48 +471,58 @@ bool panel_node_motor_arm(uint32_t ask)
     const nmot_why_t why = nmot_ready(&in);
     if (why != NMOT_OK) {
         ESP_LOGW(TAG, "ARM refused: reason %d", (int)why);
-        control_alert(ui_tr(nmot_why_text(why)));
-        arming_refuse_ask(&s_arm, ask);
+        arm_refuse(nmot_why_text(why), ask);
         return true;
     }
     pair_need_t need;
     nmot_need(&need);
-    (void)panel_pair_arm_run(&need, ask);
+    const pair_why_t took = panel_pair_arm_run(&need, ask);
+    if (took == PAIR_OK || took == PAIR_WAITING) {
+        /* In the pass that takes it: no pass sees a run without its place. */
+        nmot_run_take(&s_nm_hold, mask, mc->entry);
+        run_publish();
+    }
     return true;
 }
 
 void panel_node_motor_service(void)
 {
-    const bool node = atomic_load(&s_nm_target) == (unsigned)NMOT_NODE;
-    atomic_store(&s_nm_want, node);
-    const bool bonded = atomic_load(&s_nm_bonded);
-    const bool armed = node && panel_pair_run_armed();
-    /* The throttle goes on a bonded link only; its end there is an error
-     * (nmot_bond_step()). */
-    const bool drives = armed && bonded && outputs_armed(&s_out)
-                        && !arming_stopped(&s_arm)
-                        && !panel_disarm_pending();
-    atomic_store(&s_nm_thr, drives ? s_throttle_hundredths : 0u);
-    atomic_store(&s_nm_drives, drives);
+    const unsigned live = atomic_load(&s_nm_live);
     uint16_t regs[LINK_BN_COUNT];
-    uint32_t age = 0u;
     uint32_t now = 0u;
-    const bool have = page_now(&now, regs, &age, NULL);
-    if (nmot_bond_step(&s_nm_bond, armed, bonded)) {
-        ESP_LOGE(TAG, "the bond to the node ended: the run ends");
-        atomic_store(&s_nm_err_bond, true);
+    nmot_run_in_t in = {
+        .st = panel_pair_run_state(),
+        .bonded = atomic_load(&s_nm_bonded),
+        .may = !arming_stopped(&s_arm) && !panel_disarm_pending(),
+        .armed = outputs_armed(&s_out),
+        .target = (nmot_target_t)(live >> 16),
+        .mask = (uint16_t)(live & 0xFFFFu),
+        .thr = s_throttle_hundredths,
+        .refusals = atomic_load(&s_nm_refused),
+        .waits = atomic_load(&s_nm_waits),
+    };
+    in.have = page_now(&now, regs, &in.age_ms, NULL);
+    nmot_run_out_t out;
+    nmot_run_step(&s_nm_hold, &in, now, &out);
+    atomic_store(&s_nm_thr, out.thr);
+    atomic_store(&s_nm_drives, out.drives);
+    run_publish();
+    atomic_store(&s_nm_want, place_now(NULL) == NMOT_NODE);
+    if (out.err != NMOT_ERR_NONE) {
+        ESP_LOGE(TAG, "the run on the node ends: error %d, target %u 0x%03X "
+                      "now", (int)out.err, (unsigned)in.target,
+                 (unsigned)in.mask);
+        atomic_store(&s_nm_err, (unsigned)out.err);
         atomic_fetch_add(&s_nm_errors, 1u);
     }
-    if (nmot_gap_step(&s_nm_gap, drives, have, age, now)) {
-        ESP_LOGW(TAG, "the node's BENCH page stopped: the run ends");
-        atomic_store(&s_nm_err_bond, false);
-        atomic_fetch_add(&s_nm_errors, 1u);
+    if (out.to_zero) {
+        control_alert(ui_tr(nmot_zero_text(&s_nm_hold)));
     }
 }
 
 void panel_node_motor_bench(bench_state_t *b)
 {
-    if (b == NULL || atomic_load(&s_nm_target) != (unsigned)NMOT_NODE) {
+    if (b == NULL || place_now(NULL) != NMOT_NODE) {
         return;
     }
     uint16_t regs[LINK_BN_COUNT];
@@ -472,8 +538,8 @@ void panel_node_motor_bench(bench_state_t *b)
 
 uint16_t panel_node_motor_log_ports(void)
 {
-    return (atomic_load(&s_nm_target) == (unsigned)NMOT_NODE)
-               ? (uint16_t)atomic_load(&s_nm_mask) : 0u;
+    uint16_t mask = 0u;
+    return place_now(&mask) == NMOT_NODE ? mask : 0u;
 }
 
 uint32_t panel_node_motor_errors(void)
@@ -483,5 +549,12 @@ uint32_t panel_node_motor_errors(void)
 
 const char *panel_node_motor_alert(void)
 {
-    return atomic_load(&s_nm_err_bond) ? TR(NMOT_ERR_BOND) : TR(NMOT_ERR_STALE);
+    switch ((nmot_err_t)atomic_load(&s_nm_err)) {
+    case NMOT_ERR_BONDED: return TR(NMOT_ERR_BOND);
+    case NMOT_ERR_AWAY:   return TR(NMOT_ERR_GONE);
+    case NMOT_ERR_THR:    return TR(NMOT_ERR_REFUSED);
+    case NMOT_ERR_GAP:
+    case NMOT_ERR_NONE:
+    default:              return TR(NMOT_ERR_STALE);
+    }
 }

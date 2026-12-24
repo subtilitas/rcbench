@@ -159,7 +159,8 @@ void node_srv_pol_thr_age(node_srv_pol_t *p, uint32_t now_ms)
 
 void node_srv_pol_throttle(node_srv_pol_t *p, uint32_t now_ms, uint16_t value)
 {
-    if (p->arm != NODE_SRV_ARMED || (p->thr_aged && value != 0u)) {
+    if (p->arm != NODE_SRV_ARMED
+        || ((p->thr_aged || !p->thr_seen) && value != 0u)) {
         return;
     }
     p->thr_aged = false;

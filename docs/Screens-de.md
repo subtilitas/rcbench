@@ -1274,6 +1274,7 @@ abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |
 | --- | --- |
+| `KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT, SIEHE ZIEL: ARM NEU HALTEN` | die geltenden Gasausgänge des Prüfstands oder des Moduls sind nicht die, die ZIEL beim Druck auf ARM zeigte; die des Moduls gelten als weg, wenn sein Snapshot 2500ms alt ist. Das ARM geht an keine Platine |
 | `KEIN ARM: DER LINK ZUM SERVOMODUL HAT KEINEN BOND: ERST DAS SERVOMODUL KOPPELN` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
 | `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
 | `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
@@ -1283,8 +1284,29 @@ abgelehnt, in dieser Reihenfolge:
 | `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVOMODULS` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
 | `KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms` | INA228-QUELLE ist SERVOMODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
 
-Solange beide ARMED sind, sendet das Panel das Gas alle 50ms an das Modul
+Vom angenommenen ARM bis zu seinem Ende behält der Lauf die Ausgänge, für
+die es angenommen wurde: ZIEL zeigt sie, und ein veralteter Snapshot des
+Moduls ändert sie nicht. Ab dem ARMED des Moduls sendet das Panel ihm alle
+50ms ein Gas, 0 bis auch der Prüfstand ARMED ist
 ([Nodes-servo, Der Motorlauf des Panels](Nodes-servo-de.md#der-motorlauf-des-panels)).
+Ein Lauf beginnt bei 0: das Gas zählt, sobald das Modul eine 0 genommen
+hat, die erste BENCH-Page des Laufs kam und der Regler nach beidem auf 0%
+stand. Ein Regler, der vorher angehoben wurde oder während 150ms lang kein
+Gas das Modul erreichte, startet keinen Motor; das Band zeigt `DER MOTOR
+BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN`. Die
+Knüppelstellung von ESC STICK am Beginn des Laufs zählt ohne den Regler und
+ohne die Page: sie folgt der 0 des Moduls, und die Versorgung des Laufs ist
+noch aus. Nach einer Lücke von 150ms zeigt sein Band `ESC STICK: DER KNÜPPEL
+BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN`.
+
+Diese Fälle beenden den Lauf als Fehler, STOP gesetzt und alle Ausgänge
+aus, auch vor ARMED:
+
+| Bandzeile | Bedingung |
+| --- | --- |
+| `MOTORAUSGÄNGE DES SERVOMODULS BEI ARM WEG: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` | vor der ersten BENCH-Page des Laufs: die Ausgänge des Moduls lesen sich anders als die des Laufs; oder sie werden nicht gelesen (der Snapshot 2500ms alt, oder eine Page davon fehlt), sofort, solange das Modul ARMED ist, nach 1500ms, solange seine Karte wartet |
+| `DAS SERVOMODUL LEHNTE DAS GAS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` | das Modul nennt ein abgelehntes SRV_THR des Laufs |
+
 STOP sendet SRV_STOP und danach sofort THROTTLE 0. Ohne THROTTLE schreibt
 das Modul bei 150ms 0 und hält es; das Panel nimmt das Halten als Fehler.
 Ohne KEEPALIVE schaltet das Modul bei 300ms auf SAFE. Jeder Fehler beendet
@@ -1292,7 +1314,7 @@ den Lauf mit allen Ausgängen aus, auch denen des Moduls.
 
 Gas und BENCH-Page gehen nur über einen Link mit Bond; das Modul lehnt
 SRV_THR, SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der
-Bond, während der Lauf ARMED ist, ist das ein Fehler: ab diesem Durchlauf
+Bond im Lauf, ab dem angenommenen ARM, ist das ein Fehler: ab diesem Durchlauf
 geht kein THROTTLE mehr, der STOP des Panels wird gesetzt, SRV_STOP geht
 und alle Ausgänge werden ausgeschaltet; das Band zeigt `BOND ZUM
 SERVOMODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
@@ -1309,7 +1331,7 @@ und Strom als `--`; ab 2000ms auch die Temperaturen. Mit QUELLE
 SERVOMODUL ist CLIPPED das des INA228 des Moduls, aus seinen SENSE-FLAGS
 alle 50ms; ohne dieses Bit, 199ms alt oder jünger, zeigen Spannung, Strom
 und Leistung `--`. Während der Lauf
-treibt, kommt die erste Page binnen 1000ms nach ARMED; eine Lücke von
+treibt, kommt die erste Page binnen 1000ms nach dem ARMED des Moduls; eine Lücke von
 200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder
 eine Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
 `MOTORMESSWERTE DES SERVOMODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE
