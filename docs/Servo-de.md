@@ -757,7 +757,7 @@ Einstellungen wird an seinen Werten unterschieden: es muss alle vier Werte so ha
 fehlgeschlagene Lauf sie hinterließ, oder wie ein abgebrochenes Schreiben sie hinterlassen kann. Ein solcher Eintrag
 wird nur in einer Sitzung geschlossen, die zuerst einen solchen Wert las. Ein zweites Servo mit
 Werkswerten schließt deshalb nichts. Ändert sich NEUTRAL oder DIRECTION eines Hitec-Servos,
-passt sein Eintrag nicht mehr.
+passt sein Eintrag nicht.
 
 Ein Servo ohne Seriennummer kann beim VERBINDEN andere Werte haben: ein
 anderes Servo des Modells, oder dasselbe nach einer Änderung an einem anderen Programmierer. Das

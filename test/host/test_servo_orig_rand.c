@@ -60,7 +60,7 @@ static uint32_t g_rng;
 static bool     g_hitec, g_label;
 static struct {
     unsigned long reads, offers, to_other, same, earlier, open, after, wrong,
-                  lost;
+                  two, doubt, lost;
 } g_n;
 static const int8_t k_none[2] = { -1, -1 };
 
@@ -123,7 +123,13 @@ static void note(unsigned s)
     model_t *m = &g_s[s];
     m->run = false;
     for (unsigned f = 0u; f < F; ++f) {
-        if (m->of_run[f] == 0u || m->now[f] == m->own[f]) {
+        bool own = m->now[f] == m->own[f];
+        const truth_t *t = &g_t[m->rec];
+        for (unsigned i = 0u; m->rec != 0u && i < t->held_n[f]; ++i) {
+            /* A run can write what the servo came with. */
+            own = own || t->held[f][i] == m->now[f];
+        }
+        if (m->of_run[f] == 0u || own) {
             m->own[f] = m->now[f];
             m->of_run[f] = 0u;
         }
@@ -237,8 +243,15 @@ static const servo_orig_t *first_read(unsigned s)
     const servo_orig_t *o = servo_orig_of(&l);
     if (o == NULL) {
         const model_t *m = &g_s[s];
-        g_n.lost += m->run && !m->away && !m->met && !g_t[m->rec].mixed
-                        ? 1u : 0u;
+        if (m->run && !m->away && !m->met && !g_t[m->rec].mixed) {
+            if (servo_orig_conflict(&l, NULL, NULL)) {
+                ++g_n.two;
+            } else if (servo_orig_doubted(&l)) {
+                ++g_n.doubt;
+            } else {
+                ++g_n.lost;
+            }
+        }
         return NULL;
     }
     ++g_n.offers;
@@ -470,10 +483,10 @@ TEST_CASE(a_restore_gives_a_servo_its_own_values_or_none)
            "earlier ones, %lu at an open write's\n"
            "      %lu offers after such a meeting, %lu of them with another "
            "servo's values; without one: none\n"
-           "      %lu reads of a servo with a failed run's values and no offer, "
-           "not changed elsewhere, no meeting\n",
+           "      no offer for a failed run's values, not changed elsewhere, no "
+           "meeting: %lu two records fit, %lu one in doubt, %lu no record\n",
            g_n.reads, g_n.offers, g_n.to_other, g_n.same, g_n.earlier,
-           g_n.open, g_n.after, g_n.wrong, g_n.lost);
+           g_n.open, g_n.after, g_n.wrong, g_n.two, g_n.doubt, g_n.lost);
     CHECK(g_n.offers > 100000u);
     CHECK(g_n.same > 0u && g_n.earlier > 0u && g_n.open > 0u);
 }

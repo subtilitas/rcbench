@@ -409,7 +409,7 @@ Lauf lief. Für den Rest ist keine Grenze festgelegt, deshalb steht ein Untersch
 Farbe da.
 
 Ein Unterschied braucht auf beiden Seiten einen fertigen Lauf, mit dem Servo und den
-Winkeln, die das Modell jetzt hat. Statt eines Unterschieds sagt die Zeile, warum keiner
+Winkeln, die beim Modell stehen. Statt eines Unterschieds sagt die Zeile, warum keiner
 da ist:
 
 | Text | Bedeutung |
@@ -459,7 +459,7 @@ sie es mit dem nächsten Lauf der Position.
 ÜBERSICHT unter SERIE zeigt die letzte Serie wieder, und [LOGS](Screens-de.md#logs) unter
 MODELLE jede. Dort ist sie nur zum Lesen und sagt, wenn es eine spätere Serie gibt. Sie
 entsteht aus der Datei der Serie: Ein seither geändertes Modell zeigt seine Serie, wie sie
-war, mit `MODELL SEITHER GEÄNDERT`, und blass die Zeilen, die nicht mehr gelten.
+war, mit `MODELL SEITHER GEÄNDERT`, und blass die Zeilen, die veraltet sind.
 
 ![Die Liste am Ende](img/de/plane-batch-end.png)
 

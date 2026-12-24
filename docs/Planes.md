@@ -385,7 +385,7 @@ One figure has a verdict: a throw is red when it is more than the TOLERANCE of i
 made with. No limit is set for the rest, so a difference is shown without color.
 
 A difference needs a finished run on both sides, of the servo and with the angles the
-plane has now. In place of a difference the row says why there is none:
+plane holds. In place of a difference the row says why there is none:
 
 | Text | Meaning |
 | --- | --- |
@@ -430,7 +430,7 @@ that had the same values before their runs, the row learns of it with the next r
 SUMMARY in BATCH shows the last batch again, and [LOGS](Screens.md#logs) under PLANES
 any batch. There it reads only, and says when a later batch exists. It is drawn from the
 batch's file: a plane changed since shows its batch as it was, with `THE PLANE WAS
-CHANGED SINCE` and the rows that no longer hold drawn faint.
+CHANGED SINCE` and the rows that are out of date drawn faint.
 
 ![The list at the end](img/plane-batch-end.png)
 

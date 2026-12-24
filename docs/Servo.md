@@ -688,7 +688,7 @@ and the settings a run does not write. Only a classic Hitec servo has a serial n
 Another servo of the same model and settings is told apart by its values: it must hold
 all four values as the failed run left them, or as a write that was cut can have left them. Its record closes only in
 a session that read such a value first, so a second servo with factory values closes
-nothing. If NEUTRAL or DIRECTION of a Hitec servo changes, its record fits it no longer.
+nothing. If NEUTRAL or DIRECTION of a Hitec servo changes, its record does not fit it.
 
 A servo without a serial number can hold other values when it
 is connected: another servo of the model, or the same one after a change on another programmer.
