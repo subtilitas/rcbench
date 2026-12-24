@@ -56,11 +56,13 @@ typedef enum {
 
 /** @brief Reasons a NACK (negative acknowledge) carries. */
 typedef enum {
-    LINK_NACK_BAD_PAGE   = 1,
+    LINK_NACK_BAD_PAGE   = 1, /**< no such page in this IOmcu */
     LINK_NACK_BAD_RANGE  = 2, /**< offset + count runs off the end of a page */
-    LINK_NACK_READ_ONLY  = 3,
-    LINK_NACK_BAD_VALUE  = 4,
-    LINK_NACK_NOT_ARMED  = 5,
+    LINK_NACK_READ_ONLY  = 3, /**< a write to a register that takes none */
+    LINK_NACK_BAD_VALUE  = 4, /**< a value the page does not take; nothing
+                                   stored */
+    LINK_NACK_NOT_ARMED  = 5, /**< the write needs a bench that is ARMED, or
+                                   a live heartbeat */
     /**
      * @brief The value is good and something else holds what it names: a pin
      * another page or an output has, or a resource the wiring needs.

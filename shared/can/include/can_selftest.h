@@ -36,11 +36,13 @@
 extern "C" {
 #endif
 
-/** A page number the map does not use, so a probe cannot be mistaken for
- *  register traffic by anything at either end. */
+/**
+ * @brief A page number the map does not use, so a probe cannot be mistaken for
+ *        register traffic by anything at either end.
+ */
 #define CAN_SELFTEST_PAGE 0x7Eu
 
-/** How many probes before a verdict is worth stating. */
+/** @brief How many probes before a verdict is worth stating. */
 #define CAN_SELFTEST_MIN_PROBES 8u
 
 /**
@@ -60,15 +62,27 @@ extern "C" {
 typedef enum {
     CAN_SELFTEST_RUNNING = 0, /**< too early to say */
     CAN_SELFTEST_OK,
-    /** Nothing came back at all. Wiring, bit rate, or a silent far end. */
+    /**
+     * @brief Nothing came back at all.
+     *
+     * Wiring, bit rate, or a silent far end.
+     */
     CAN_SELFTEST_SILENT,
-    /** Frames come back with the wrong contents. Bit timing or termination. */
+    /**
+     * @brief Frames come back with the wrong contents.
+     *
+     * Bit timing or termination.
+     */
     CAN_SELFTEST_CORRUPT,
-    /** Frames cross, and not all of them, and the bus reported errors while
-     *  they went missing. Electrical: timing, termination, length. */
+    /**
+     * @brief Frames cross, and not all of them, and the bus reported errors
+     *        while they went missing.
+     *
+     * Electrical: timing, termination, length.
+     */
     CAN_SELFTEST_LOSSY,
     /**
-     * Frames went missing with no bus error.
+     * @brief Frames went missing with no bus error.
      *
      * A frame corrupted on the wire produces a bit, stuff, form or CRC
      * (cyclic redundancy check) error at some controller.  None did, so the
@@ -96,10 +110,11 @@ typedef struct {
     uint32_t rtt_max_us; /**< longest round trip of a correct echo, us */
 
     /**
-     * Bus errors counted by the local controller, filled in by the caller
-     * before asking for a verdict.  This is what separates a wire fault
-     * (LOSSY) from a software one (DROPPED).  Left at zero, loss is reported
-     * as DROPPED.
+     * @brief Bus errors counted by the local controller, filled in by the
+     *        caller before asking for a verdict.
+     *
+     * This is what separates a wire fault (LOSSY) from a software one
+     * (DROPPED).  Left at zero, loss is reported as DROPPED.
      */
     uint32_t bus_errors;
 } can_selftest_t;

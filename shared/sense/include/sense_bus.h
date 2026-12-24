@@ -219,7 +219,7 @@ typedef enum {
     SENSE_PART_WRONG_ID,   /**< answered with another identity; not used   */
     SENSE_PART_REFUSED,    /**< identity good; the set-up did not read back
                                 as written                                */
-    SENSE_PART_ONLINE,
+    SENSE_PART_ONLINE,     /**< answering, set up, in use */
     SENSE_PART_OFFLINE,    /**< was online; SENSE_FAILS transactions in a
                                 row failed                                */
 } sense_state_t;
@@ -368,7 +368,7 @@ int64_t sense_muldiv(int64_t a, uint32_t mul, uint64_t div);
 /** @brief A reading that may be at the end of its register's range. */
 typedef enum {
     SENSE_CLIP_LOW  = -1,  /**< at the bottom of the range                */
-    SENSE_CLIP_NONE =  0,
+    SENSE_CLIP_NONE =  0,  /**< inside the range: the value itself */
     SENSE_CLIP_HIGH =  1,  /**< at the top of the range                   */
 } sense_clip_t;
 

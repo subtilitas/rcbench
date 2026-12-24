@@ -14,7 +14,12 @@
 
 #include "link_pages.h"
 
-/** @brief Whether bit @p i of @p set is set; false past the set's 32 bits. */
+/**
+ * @brief Whether bit @p i of @p set is set; false past the set's 32 bits.
+ * @param set 32 bits
+ * @param i the bit
+ * @return true when it is set
+ */
 static bool has_bit(uint32_t set, uint8_t i)
 {
     return i < 32u && (set & ((uint32_t)1u << i)) != 0u;

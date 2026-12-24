@@ -216,7 +216,7 @@ typedef enum {
 
 /** @brief The last error's kind. */
 typedef enum {
-    PAIR_ERR_NONE = 0,
+    PAIR_ERR_NONE = 0,   /**< no error yet */
     PAIR_ERR_NODE_STOP,  /**< a STOP taken on the node */
     PAIR_ERR_NODE_LOST,  /**< the node latched PANEL LOST */
     PAIR_ERR_IOMCU,      /**< the node's IOmcu went silent */

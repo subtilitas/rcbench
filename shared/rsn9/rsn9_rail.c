@@ -69,7 +69,10 @@ static void port_opened(rsn9_rail_t *r, uint16_t bits)
     r->bec_seen_on |= bits;
 }
 
-/** @brief All ports off (port_en), regardless of what the controller believes. */
+/**
+ * @brief All ports off (port_en), regardless of what the controller believes.
+ * @param r the controller
+ */
 static void ports_off(rsn9_rail_t *r)
 {
     for (uint8_t k = 0u; k < RSN9_PORTS; ++k)
@@ -105,7 +108,10 @@ static void fail(rsn9_rail_t *r, rsn9_reason_t why, bool latch)
     }
 }
 
-/** @brief Fail with CRIT and the port whose flag was set; reading clears it. */
+/**
+ * @brief Fail with CRIT and the port whose flag was set; reading clears it.
+ * @param r the controller
+ */
 static void fail_crit(rsn9_rail_t *r)
 {
     r->crit_port = rsn9_ina_take_alert(r->hw);
@@ -147,7 +153,11 @@ static bool gate_inputs_ok(rsn9_rail_t *r)
     return gate_held(r);
 }
 
-/** @brief RAIL_EN high and poll 0x75 (F11). */
+/**
+ * @brief RAIL_EN high and poll 0x75 (F11).
+ * @param r the controller
+ * @param now time, ms
+ */
 static void allow(rsn9_rail_t *r, uint32_t now)
 {
     if (!gate_inputs_ok(r))
@@ -247,7 +257,12 @@ static int retarget(rsn9_rail_t *r)
     return rsn9_tps_write_ref(r->hw, ref);
 }
 
-/** @brief The first start after init runs every test; later starts run F7 step 1. */
+/**
+ * @brief A start from OFF: F7 step 1 alone once a start has passed every test,
+ *        every test until then.
+ * @param r the controller
+ * @param now time, ms
+ */
 static void start(rsn9_rail_t *r, uint32_t now)
 {
     const rsn9_hw_t *hw = r->hw;
@@ -341,7 +356,11 @@ static void note_fall(const rsn9_rail_t *r, uint32_t now, uint16_t *ms)
     }
 }
 
-/** @brief A test passed: its bit off, on to the next. */
+/**
+ * @brief A test passed: its bit off, on to the next.
+ * @param r the controller
+ * @param test the test, an RSN9_TEST_ bit
+ */
 static void passed(rsn9_rail_t *r, uint8_t test)
 {
     r->tests &= (uint8_t)~test;
@@ -369,7 +388,11 @@ static bool judge_block(rsn9_rail_t *r, rsn9_reason_t gate, rsn9_reason_t discha
     return true;
 }
 
-/** @brief Converter answers: write it for the tests or for the set point. */
+/**
+ * @brief Converter answers: write it for the tests or for the set point.
+ * @param r the controller
+ * @param now time, ms
+ */
 static void step_ack(rsn9_rail_t *r, uint32_t now)
 {
     if (!gate_held(r))
@@ -393,7 +416,11 @@ static void step_ack(rsn9_rail_t *r, uint32_t now)
     r->t0 = now;
 }
 
-/** @brief Whether RAIL is within 10% of the set point the converter holds. */
+/**
+ * @brief Whether RAIL is within 10% of the set point the converter holds.
+ * @param r the controller
+ * @return true within it
+ */
 static bool rail_settled(const rsn9_rail_t *r)
 {
     const uint32_t lo = (uint32_t)r->run_mv * 9u / 10u;
@@ -401,7 +428,11 @@ static bool rail_settled(const rsn9_rail_t *r)
     return r->rail_mv >= lo && r->rail_mv <= hi;
 }
 
-/** @brief Wait for the rail, then the next test, the set point, or RUN. */
+/**
+ * @brief Wait for the rail, then the next test, the set point, or RUN.
+ * @param r the controller
+ * @param now time, ms
+ */
 static void step_ramp(rsn9_rail_t *r, uint32_t now)
 {
     if (!gate_held(r))
@@ -441,7 +472,11 @@ static void step_ramp(rsn9_rail_t *r, uint32_t now)
     r->next_pd = now + RSN9_PD_POLL_MS;
 }
 
-/** @brief F7 step 1: 20ms after RAIL_EN low. */
+/**
+ * @brief F7 step 1: 20ms after RAIL_EN low.
+ * @param r the controller
+ * @param now time, ms
+ */
 static void step_f7(rsn9_rail_t *r, uint32_t now)
 {
     note_fall(r, now, &r->f7_fall_ms);
@@ -453,7 +488,12 @@ static void step_f7(rsn9_rail_t *r, uint32_t now)
     allow(r, now);
 }
 
-/** @brief F8: the rail falls with the heartbeat paused, then the heartbeat returns. */
+/**
+ * @brief F8: the rail falls with the heartbeat paused, then the heartbeat
+ *        returns.
+ * @param r the controller
+ * @param now time, ms
+ */
 static void step_f8(rsn9_rail_t *r, uint32_t now)
 {
     const rsn9_hw_t *hw = r->hw;
@@ -474,7 +514,11 @@ static void step_f8(rsn9_rail_t *r, uint32_t now)
     }
 }
 
-/** @brief F9a: RAIL holds 90% of 5.0V for 50ms with OE 0 and DISCHG 0. */
+/**
+ * @brief F9a: RAIL holds 90% of 5.0V for 50ms with OE 0 and DISCHG 0.
+ * @param r the controller
+ * @param now time, ms
+ */
 static void step_f9a(rsn9_rail_t *r, uint32_t now)
 {
     if (!mstime_elapsed(now, r->t0, RSN9_F9A_MS))
@@ -494,7 +538,11 @@ static void step_f9a(rsn9_rail_t *r, uint32_t now)
     r->t0 = now;
 }
 
-/** @brief F9b: the gate blocks through CRIT_N; then the limit returns. */
+/**
+ * @brief F9b: the gate blocks through CRIT_N; then the limit returns.
+ * @param r the controller
+ * @param now time, ms
+ */
 static void step_f9b(rsn9_rail_t *r, uint32_t now)
 {
     const rsn9_hw_t *hw = r->hw;
@@ -555,7 +603,11 @@ static bool port_read(rsn9_rail_t *r, uint8_t k, uint16_t *mv)
     return true;
 }
 
-/** @brief Fail the port check for port @p k: powered with its EN low. */
+/**
+ * @brief Fail the port check for port @p k: powered with its EN low.
+ * @param r the controller
+ * @param k the port, 0 to RSN9_PORTS - 1
+ */
 static void port_short(rsn9_rail_t *r, uint8_t k)
 {
     r->port_fault = k;
@@ -668,7 +720,10 @@ static void step_hold(rsn9_rail_t *r, uint32_t now)
     allow(r, now);
 }
 
-/** @brief Ports to the request: on only with RAIL at 2.7V or more. */
+/**
+ * @brief Ports to the request: on only with RAIL at 2.7V or more.
+ * @param r the controller
+ */
 static void drive_ports(rsn9_rail_t *r)
 {
     for (uint8_t k = 0u; k < RSN9_PORTS; ++k) {
@@ -732,7 +787,11 @@ static int keep_conv(rsn9_rail_t *r, uint32_t now)
     return rc;
 }
 
-/** @brief RUN: the gate inputs, converter faults, set point, F6, F13, ports. */
+/**
+ * @brief RUN: the gate inputs, converter faults, set point, F6, F13, ports.
+ * @param r the controller
+ * @param now time, ms
+ */
 static void step_run(rsn9_rail_t *r, uint32_t now)
 {
     const rsn9_hw_t *hw = r->hw;

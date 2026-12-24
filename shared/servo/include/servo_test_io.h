@@ -150,7 +150,7 @@ typedef struct {
 
 /** @brief What the run hands out for the caller to write. */
 typedef enum {
-    SERVO_TEST_OUT_NONE = 0,
+    SERVO_TEST_OUT_NONE = 0, /**< nothing waits */
     SERVO_TEST_OUT_OPEN,    /**< a run begins: its files are opened     */
     SERVO_TEST_OUT_CSV,     /**< one line of the CSV                    */
     SERVO_TEST_OUT_TXT,     /**< one line of the report                 */

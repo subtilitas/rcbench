@@ -115,10 +115,12 @@ extern "C" {
 /* RXB0CTRL / RXB1CTRL receive-mode field. */
 #define MCP2515_RXM_ANY      0x60u  /**< accept everything, filters off */
 #define MCP2515_RXM_EXT_ONLY 0x40u  /**< extended identifiers only */
-/** RXB0CTRL only: roll a frame over to buffer 1 when buffer 0 is full. */
+/**
+ * @brief RXB0CTRL only: roll a frame over to buffer 1 when buffer 0 is full.
+ */
 #define MCP2515_BUKT         0x04u
 
-/** Bit 3 of SIDL: this identifier is a 29-bit extended one. */
+/** @brief Bit 3 of SIDL: this identifier is a 29-bit extended one. */
 #define MCP2515_SIDL_EXIDE 0x08u
 
 /**
@@ -158,12 +160,14 @@ bool mcp2515_unpack_id(const uint8_t in[4], uint32_t *id);
 bool mcp2515_tx_load(const link_can_frame_t *f, uint8_t txp,
                      uint8_t out[MCP2515_TXB_LOAD_BYTES]);
 
-/** Receive buffers of the controller: RXB0 and RXB1. */
+/** @brief Receive buffers of the controller: RXB0 and RXB1. */
 #define MCP2515_RX_BUFFERS 2u
 
 /**
- * Take one receive buffer, consume it and copy its 13 registers (SIDH to D7)
- * to @p buf.  False when no buffer holds a frame.
+ * @brief Take one receive buffer, consume it and copy its 13 registers (SIDH
+ *        to D7) to @p buf.
+ *
+ * False when no buffer holds a frame.
  */
 typedef bool (*mcp2515_fetch_fn)(void *ctx, uint8_t buf[13]);
 

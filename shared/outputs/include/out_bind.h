@@ -260,7 +260,7 @@ typedef struct {
     const outbind_pin_t *pins;    /**< catalogue, in GPIO order             */
     uint8_t              count;   /**< entries in `pins`                    */
     /**
-     * The outputs are soldered, not chosen.
+     * @brief The outputs are soldered, not chosen.
      *
      * The IOmcu configures itself and the panel shows what it reads
      * back without offering to change it.  A screen that let an operator
@@ -663,7 +663,8 @@ typedef struct {
     uint16_t board;         /**< which catalogue every `pins` set indexes   */
     uint8_t  proto;         /**< the set being edited: outbind_protos()     */
     /**
-     * One pin set per protocol, a bit per catalogue index of that board.
+     * @brief One pin set per protocol, a bit per catalogue index of that
+     *        board.
      *
      * `pins[0]` is OFF and is always empty -- OFF is how a protocol says it
      * holds nothing, so a bit there would be a pin bound to no driver.
@@ -835,7 +836,7 @@ bool outbind_can_add(const outbind_t *b, uint8_t index);
  * @brief Why the PWM generator cannot take a pin, as outbind_pwm_clash() says.
  */
 typedef enum {
-    OUTBIND_CLASH_NONE = 0,
+    OUTBIND_CLASH_NONE = 0, /**< the pin is free to take */
     /** @brief The pin's slice is the programming port's pin's slice. */
     OUTBIND_CLASH_PROG_SLICE,
     /** @brief The pin's compare register drives a pin already bound as PWM. */
