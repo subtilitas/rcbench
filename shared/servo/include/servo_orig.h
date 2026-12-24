@@ -14,27 +14,37 @@
  *   and `sent`, never into `value`, and never its backup file.
  * - A run that passes closes its record, one of a servo without a serial
  *   number only when this run opened it or its label's id is the run's: it
- *   may be another servo's.  `was` keeps what the record's own servo held.
+ *   may be another servo's.  Else the record is as before that run.
  * - A field that holds the original is clean.  A record without a field at a
  *   failed run's value closes: RESTORE, a file loaded and written, or the
  *   values set by hand did it.
+ * - A servo without a number at values no record expects, one of them a failed
+ *   run's (changed on another programmer since), gets a record that names that
+ *   value in doubt.  It is not handed out, and stays until a person sets the
+ *   value or a run passes, so that no later record takes it for the servo's.
  * - A Hitec servo whose NEUTRAL or DIRECTION a person changed fits its record
  *   no more: its ends count from the one and swap with the other.
  * - A field that holds neither the original nor a failed run's value was set
  *   by a person: that value is its original from then on.
- * - A write can be cut: PULSE LOWER and UPPER take two registers each, so a
- *   value put together of two known ones is the run's.  A Hitec end after a
- *   write whose end nobody saw (`left` and `sent` differ) is the run's at one
- *   beside the two, on a servo with a serial number at any value.
+ * - A write can be cut: PULSE LOWER and UPPER take two registers each, so
+ *   after a write whose end nobody saw (`left` and `sent` differ) a value put
+ *   together of the two is the run's, a Hitec end also one beside them, and on
+ *   a servo with a serial number any value.  A write from the programmer's
+ *   page is noted the same way (servo_orig_sent()); a value it sent is a
+ *   person's.
  *
  * Which servo a record is for: the maker, the serial number and every
  * register but the four must match.  Only a classic Hitec servo tells a
  * serial number.  Two others of one model can be alike, so for a servo
  * without one:
  *
- * - at a session's first read it must hold a failed run's value in one field
- *   and no value the record does not know.  Else the record stays as it is
- *   and is not handed out: the values would be another servo's,
+ * - at a session's first read all four values must be what the record
+ *   expects: `left`, what an open write can have made of it, or `was`, the
+ *   state before a later run that may have been on another servo.  Else the
+ *   record stays as it is and is not handed out: the values would be another
+ *   servo's,
+ * - the first read changes nothing in the record, for a servo at the same
+ *   four values cannot be told apart; what the session changes after it does,
  * - a record closes only when the same session read the servo with a failed
  *   run's value first; another servo of the model at the original values
  *   closes nothing,
@@ -107,6 +117,11 @@ typedef struct {
     uint16_t was[SERVO_ORIG_FIELDS];  /**< what the servo held before a later
                                            run, which may have been on another
                                            one; the originals for none     */
+    bool     by_hand;                 /**< `sent` is a write from the page   */
+    bool     landed;                  /**< a write was seen to land          */
+    uint8_t  doubt;                   /**< the fields, bits, whose original a
+                                           failed run may have left; with one
+                                           the record is not handed out     */
     bool     idle;                    /**< no write was seen to land, and a
                                            servo like it holds the originals:
                                            the first to give way           */
@@ -143,6 +158,9 @@ typedef struct {
     bool     run;                     /**< the run under way wrote          */
     bool     opened;                  /**< and opened its record            */
     bool     mine;                    /**< the run's label is the record's  */
+    uint16_t at[SERVO_ORIG_FIELDS];   /**< what the servo read held last    */
+    servo_orig_t before;              /**< the record before the run's first
+                                           write                            */
 } servo_orig_list_t;
 
 /**
@@ -154,6 +172,18 @@ typedef struct {
  */
 void servo_orig_read(servo_orig_list_t *l, const servo_orig_read_t *r);
 
+/**
+ * @brief A write from the programmer's page is under way on the servo read:
+ *        RESTORE, a file or values set by hand.  Cut, the servo is still found
+ *        by what it can have left.
+ * @param l    The records.
+ * @param from What the four fields hold, as read last.
+ * @param to   What they are to hold after it.
+ */
+void servo_orig_sent(servo_orig_list_t *l,
+                     const uint16_t from[SERVO_ORIG_FIELDS],
+                     const uint16_t to[SERVO_ORIG_FIELDS]);
+
 /** @brief The session is over: the next read may be another servo.
  *  @param l The records. */
 void servo_orig_leave(servo_orig_list_t *l);
@@ -162,6 +192,12 @@ void servo_orig_leave(servo_orig_list_t *l);
  *  @param l The records.
  *  @return it; NULL for none and for a conflict */
 const servo_orig_t *servo_orig_of(const servo_orig_list_t *l);
+
+/** @brief The servo's record is not handed out: one of its originals may be a
+ *         failed run's.
+ *  @param l The records.
+ *  @return true then */
+bool servo_orig_doubted(const servo_orig_list_t *l);
 
 /**
  * @brief Two records with different originals fit the servo read.

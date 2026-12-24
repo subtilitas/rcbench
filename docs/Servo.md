@@ -679,31 +679,38 @@ file named for a Hitec servo and the 25% of LIMIT RUN use the record.
 | a further run on the servo ends as FAIL or ABORTED | keeps the first values and the first file |
 | a run passes | closes; without a serial number only if the run has the label id of the run that opened it, or opened it itself |
 | the servo is read holding the values again, after RESTORE, a file loaded and written, or values set by hand | closes |
-| a person sets one of the values to something else | that value counts as the servo's own; the others stay until no value of a run is left |
+| a person sets one of the values to something else on the KST or HITEC page | that value counts as the servo's own; the others stay until no value of a run is left |
 | the panel restarts | stays |
 | a ninth servo | takes the place of a record whose write was not seen to land and whose servo was read with its own values, else of the oldest; the file stays on the card |
 
 Up to 8 servos have a record. The panel tells a servo by its maker, its serial number
 and the settings a run does not write. Only a classic Hitec servo has a serial number.
-Another servo of the same model and settings is told apart by its values: it needs one
-that a failed run left, and no value the record does not know. Its record closes only in
+Another servo of the same model and settings is told apart by its values: it must hold
+all four values as the failed run left them, or as a write that was cut can have left them. Its record closes only in
 a session that read such a value first, so a second servo with factory values closes
 nothing. If NEUTRAL or DIRECTION of a Hitec servo changes, its record fits it no longer.
 
-A servo without a serial number can hold a value that the record does not know when it
+A servo without a serial number can hold other values when it
 is connected: another servo of the model, or the same one after a change on another programmer.
 The panel then offers nothing and leaves the record as it is. If the servo is the one with the
 failed run, load its own file under FILES on the KST or HITEC page and write it. The file is the
-one the card of the failed run named, `KST001` for example.
+one the card of the first failed run named, `KST001` for example.
 
-If a run without a label id passes on such a servo, or one with another id, the record stays:
-the panel cannot tell whether it is the servo of the failed run. RESTORE stays offered.
-It shows the values and the file before it writes.
+A further run on such a servo that fails would take a value of the first failed run for the servo's own. The
+panel recognizes such a value. It offers no RESTORE then, and the card says `LOAD THE SERVO'S FIRST FILE`.
+The run's report names RESTORE there all the same.
+
+If a run without a label id passes on a servo without a serial number, or one with another id, the record
+stays as it was before that run: the panel cannot tell whether it is the servo of the failed run. The
+servo that passed has no RESTORE. Another one at the failed run's values keeps its own.
+
+Two servos of one model that stand at the same four values cannot be told apart. The second one is offered
+the values of the first. RESTORE shows the values and the file before it writes.
 
 A write that is cut, by a servo unplugged or a restart, can leave a value that nobody set. PULSE LOWER
 and PULSE UPPER of a KST servo take two registers each: 900us and 2100us on their way to 1000us and
 2000us can read back as 900us and 1895us. The record counts every such mix as the run's, and
-RESTORE gives the originals. On a Hitec servo a value one count beside the one sent
+RESTORE gives the originals. A RESTORE that is cut is found again the same way. On a Hitec servo a value one count beside the one sent
 counts too. After a cut write to a servo with a serial number, any value at the next CONNECT
 counts as the run's, also one set on another programmer in between.
 

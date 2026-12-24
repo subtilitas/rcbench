@@ -2694,7 +2694,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1098 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1099 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2745,7 +2745,7 @@ The host suite is 1098 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_safety_gate`, `test_flash_gate`, `test_cmd_queue`, `test_cmd_judge`, `test_reset_cause`, `test_boot_diag`, `test_touch_loss`,
 `test_frame_watch`, `test_loop_watch`, `test_error_stop`, `test_error_sites`, `test_error_remote`, `test_error_steps`, `test_servo_limit`,
 `test_servo_limrun`, `test_servo_limrun_gaps`, `test_servo_limrun_abort`,
-`test_servo_limrun_error`, `test_servo_limrun_report`, `test_servo_limrun_rows`, `test_servo_limrun_near`, `test_servo_orig`,
+`test_servo_limrun_error`, `test_servo_limrun_report`, `test_servo_limrun_rows`, `test_servo_limrun_near`, `test_servo_orig`, `test_servo_orig_rand`,
 `test_servo_sync`,
 `test_servo_sweep`, `test_servo_move`, `test_servo_test`, `test_servo_brownout`,
 `test_servo_brownout_page`, `test_servo_test_judge`, `test_servo_test_replay`,

@@ -584,6 +584,11 @@ void kst_prog_run_original(kst_prog_t *p, const uint16_t value[4])
     }
 }
 
+const kst_image_t *kst_prog_write_target(const kst_prog_t *p)
+{
+    return kst_prog_writing(p) ? &p->held_target : NULL;
+}
+
 void kst_prog_run_written(kst_prog_t *p)
 {
     if (p->run_hold && !p->run_written) {

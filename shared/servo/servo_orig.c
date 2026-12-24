@@ -11,7 +11,7 @@
 #include "servo_limrun.h"
 
 /** @brief The layout's number, in the fifth byte. */
-#define LAYOUT 1u
+#define LAYOUT 2u
 /** @brief Bytes before the first record, and of a record. */
 #define HEAD_BYTES 12u
 #define REC_BYTES  120u /**< of a record */
@@ -29,46 +29,70 @@ static bool near(uint16_t a, uint16_t b)
     return a == b || (a > b ? a - b : b - a) == 1u;
 }
 
-/** @brief Whether a KST pulse is put together of two known ones: its low
- *         byte is one register, its upper four bits half of another one, so a
- *         write or a RESTORE cut between the two leaves such a value.
- *  @param o the record  @param f PULSE LOWER or UPPER  @param now what it holds
- *  @return true then */
-static bool cut_pulse(const servo_orig_t *o, unsigned f, uint16_t now)
-{
-    const uint16_t k[4] = { o->value[f], o->left[f], o->sent[f], o->was[f] };
-    bool lo = false, hi = false;
-    for (unsigned i = 0u; i < 4u; ++i) {
-        lo = lo || ((k[i] ^ now) & 0xFFu) == 0u;
-        hi = hi || ((k[i] ^ now) & 0xFF00u) == 0u;
-    }
-    return lo && hi;
-}
-
-/** @brief Whether a field holds what a failed run left or sent, or what a cut
- *         write can leave.
+/** @brief Whether a field holds what a write from @p a to @p b can leave.
  *
- * Where `left` and `sent` differ, nobody saw how a write ended.  A servo known
- * by its number then holds the run's value whatever it is.  One without a
- * number may be another servo: of a Hitec end only the values next to the two
- * count.
+ * A KST pulse takes two registers, its low byte the one, its upper four bits
+ * half of the other: a write cut between them leaves a value put together of
+ * both.  A Hitec end can read one beside.
  *
  * @param o the record  @param f the field  @param now what it holds
- * @return true then; false for the original */
+ * @param a its value before the write  @param b the value sent
+ * @return true then */
+static bool of_write(const servo_orig_t *o, unsigned f, uint16_t now,
+                     uint16_t a, uint16_t b)
+{
+    if (now == a || now == b) {
+        return true;
+    }
+    if (a == b) {
+        return false;
+    }
+    if (o->family != SERVO_LIMRUN_FAM_KST) {
+        return near(now, a) || near(now, b);
+    }
+    const bool lo = ((a ^ now) & 0xFFu) == 0u || ((b ^ now) & 0xFFu) == 0u;
+    const bool hi = ((a ^ now) & 0xFF00u) == 0u || ((b ^ now) & 0xFF00u) == 0u;
+    return f >= SERVO_ORIG_F_LOWER && lo && hi;
+}
+
+/** @brief Whether the four fields can be the record's servo, all of them: as
+ *         it was last seen, as a write under way since can have left it, or as
+ *         it was before a later run that may have been on another servo.
+ *  @param o the record  @param now what they hold  @return true then */
+static bool expected(const servo_orig_t *o, const uint16_t *now)
+{
+    bool all = true;
+    for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
+        /* One beside a value typed is another servo's as well. */
+        all = all && (o->by_hand && o->family != SERVO_LIMRUN_FAM_KST
+                          ? now[f] == o->left[f] || now[f] == o->sent[f]
+                          : of_write(o, f, now[f], o->left[f], o->sent[f]));
+    }
+    return all || memcmp(o->was, now, sizeof(o->was)) == 0;
+}
+
+/** @brief Whether a field holds a failed run's value, not the original and not
+ *         one a person set.
+ *  @param o the record  @param f the field  @param now what it holds
+ *  @return true then */
 static bool of_run(const servo_orig_t *o, unsigned f, uint16_t now)
 {
     if (now == o->value[f]) {
         return false;
     }
-    if (now == o->left[f] || now == o->sent[f] || now == o->was[f]) {
+    if (now == o->left[f] || now == o->was[f]) {
         return true;
     }
-    if (o->family == SERVO_LIMRUN_FAM_KST) {
-        return f >= SERVO_ORIG_F_LOWER && cut_pulse(o, f, now);
+    if (o->by_hand
+        && (now == o->sent[f]
+            || (o->family != SERVO_LIMRUN_FAM_KST && o->sent[f] != o->left[f]
+                && near(now, o->sent[f])))) {
+        return false;               /* a person's write, landed */
     }
-    return o->left[f] != o->sent[f]
-           && (o->unit[0] != '\0' || near(now, o->left[f])
-               || near(now, o->sent[f]));
+    /* Nobody saw how the write ended: on a servo with a number any value is
+     * the run's. */
+    return of_write(o, f, now, o->left[f], o->sent[f])
+           || (o->unit[0] != '\0' && o->left[f] != o->sent[f]);
 }
 
 /** @brief Whether a field holds a failed run's value.
@@ -77,18 +101,6 @@ static bool dirty(const servo_orig_t *o, const uint16_t *now)
 {
     for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
         if (of_run(o, f, now[f])) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/** @brief Whether a field holds a value the record does not know.
- *  @param o the record  @param now what the fields hold  @return true then */
-static bool foreign(const servo_orig_t *o, const uint16_t *now)
-{
-    for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
-        if (now[f] != o->value[f] && !of_run(o, f, now[f])) {
             return true;
         }
     }
@@ -181,11 +193,11 @@ static void close_one(servo_orig_list_t *l, unsigned i, bool whole_now)
     ++l->seq;
 }
 
-/** @brief Whether a servo may be a record's by its values, one without a
- *         number: every value is known, and one is a failed run's.
+/** @brief Whether a servo without a number may be a record's: its four values
+ *         are what the record expects, and one is a failed run's.
  *
  * One at the originals may be the record's servo that a cut write did not
- * reach.  The record stays, for it may be another servo; where no write was
+ * reach, or that a write from the page did.  The record stays, for it may be another servo; where no write was
  * seen to land it is the first to give way to a further servo.
  *
  * @param l the records  @param i which  @param r the servo
@@ -194,25 +206,78 @@ static bool by_values(servo_orig_list_t *l, unsigned i,
                       const servo_orig_read_t *r)
 {
     servo_orig_t *o = &l->rec[i];
-    const bool landed = memcmp(o->value, o->left, sizeof(o->value)) != 0
-                        || memcmp(o->value, o->was, sizeof(o->value)) != 0;
+    if (!expected(o, r->now)
+        && memcmp(o->value, r->now, sizeof(o->value)) != 0) {
+        return false;
+    }
     if (dirty(o, r->now)) {
-        if (foreign(o, r->now)) {
-            return false;
-        }
-        if (!landed) {
-            memcpy(o->was, r->now, sizeof(o->was));
-            o->idle = false;
+        if (!o->landed) {
+            o->idle   = false;
+            o->landed = true;
             ++l->seq;
         }
         return true;
     }
-    if (!o->idle && !landed
-        && memcmp(o->value, r->now, sizeof(o->value)) == 0) {
+    if (!o->idle
+        && (!o->landed
+            || (o->by_hand
+                && memcmp(o->sent, o->value, sizeof(o->sent)) == 0))) {
         o->idle = true;
         ++l->seq;
     }
     return false;
+}
+
+/** @brief Whether a part of a field is a run's and not the original's: the
+ *         whole of it, of a KST pulse one of its two registers.
+ *  @param o the record  @param f the field  @param now what it holds
+ *  @param run what a run left or sent  @return true then */
+static bool part_of(const servo_orig_t *o, unsigned f, uint16_t now,
+                    uint16_t run)
+{
+    if (now == o->value[f] || now == run) {
+        return now != o->value[f];
+    }
+    if (o->family != SERVO_LIMRUN_FAM_KST) {
+        return !near(now, o->value[f]) && near(now, run);
+    }
+    if (f < SERVO_ORIG_F_LOWER) {
+        return false;
+    }
+    const unsigned own = now ^ o->value[f], left = now ^ run;
+    return ((own & 0xFFu) != 0u && (left & 0xFFu) == 0u)
+           || ((own & 0xFF00u) != 0u && (left & 0xFF00u) == 0u);
+}
+
+/** @brief The fields of a servo without a number, at values no record expects,
+ *         that hold what a failed run left on a servo like it: changed on
+ *         another programmer since, it is that one, and the value not its own.
+ *  @param l the records  @param r the servo  @return them, bits */
+static uint8_t leftover(const servo_orig_list_t *l, const servo_orig_read_t *r)
+{
+    uint8_t set = 0u;
+    for (unsigned i = 0u; i < l->n && r->unit[0] == '\0'; ++i) {
+        const servo_orig_t *o = &l->rec[i];
+        for (unsigned f = 0u; f < SERVO_ORIG_FIELDS && alike(o, r); ++f) {
+            const unsigned off = r->now[f] ^ o->value[f];
+            const bool pulse = o->family == SERVO_LIMRUN_FAM_KST
+                               && f >= SERVO_ORIG_F_LOWER;
+            const bool end = o->family != SERVO_LIMRUN_FAM_KST
+                             && near(r->now[f], o->value[f]);
+            /* Of a pulse in doubt either register is; a Hitec end can read
+             * one beside. */
+            const bool known = (o->doubt & (1u << f)) != 0u
+                               && (off == 0u || end
+                                   || (pulse && ((off & 0xFFu) == 0u
+                                                 || (off & 0xFF00u) == 0u)));
+            if (known || part_of(o, f, r->now[f], o->left[f])
+                || part_of(o, f, r->now[f], o->sent[f])
+                || part_of(o, f, r->now[f], o->was[f])) {
+                set |= (uint8_t)(1u << f);
+            }
+        }
+    }
+    return set;
 }
 
 /** @brief The records a servo fits; of several with the same originals the
@@ -257,13 +322,33 @@ static void make_room(servo_orig_list_t *l)
     close_one(l, i < l->n ? i : 0u, false);
 }
 
+/** @brief A servo without a number that a record fits is about to change: it
+ *         may be another one at the same values, so the state the record's
+ *         other servo can be in stays known.
+ *  @param o the record  @param now what the servo held until now */
+static void keep_other(servo_orig_t *o, const uint16_t *now)
+{
+    if (o->unit[0] != '\0') {
+        return;
+    }
+    if (memcmp(o->was, now, sizeof(o->was)) == 0) {
+        memcpy(o->was, o->left, sizeof(o->was));
+    } else if (memcmp(o->was, o->value, sizeof(o->was)) == 0) {
+        memcpy(o->was, now, sizeof(o->was));
+    }
+}
+
 /** @brief The servo of a record is read: what a person set, and whether
  *         anything of a run is left.
- *  @param l the records  @param i which  @param r the servo */
-static void take(servo_orig_list_t *l, unsigned i, const servo_orig_read_t *r)
+ *  @param l the records  @param i which  @param r the servo
+ *  @param again the session read it before; false for its first read, which
+ *         changes nothing for a servo without a number: it may be another one
+ *         that holds the same */
+static void take(servo_orig_list_t *l, unsigned i, const servo_orig_read_t *r,
+                 bool again)
 {
     servo_orig_t *o = &l->rec[i];
-    bool changed = false;
+    bool changed = false, person = false;
     if (memcmp(o->rest, r->rest, sizeof(o->rest)) != 0) {
         if (o->family != SERVO_LIMRUN_FAM_KST) {
             /* A Hitec end counts from NEUTRAL, and DIRECTION swaps the two:
@@ -277,22 +362,27 @@ static void take(servo_orig_list_t *l, unsigned i, const servo_orig_read_t *r)
         changed = true;
     }
     for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
-        if (!of_run(o, f, r->now[f])) {
-            changed = changed || o->value[f] != r->now[f]
-                      || o->left[f] != r->now[f] || o->sent[f] != r->now[f];
+        if (r->now[f] != o->value[f] && !of_run(o, f, r->now[f])) {
             o->value[f] = r->now[f];
-            o->left[f]  = r->now[f];
-            o->sent[f]  = r->now[f];
-            o->was[f]   = r->now[f];
-        } else if (o->unit[0] != '\0' && o->left[f] != o->sent[f]) {
-            /* The cut write's end is seen: from here on another value is a
-             * person's. */
-            o->left[f] = r->now[f];
-            o->sent[f] = r->now[f];
-            changed = true;
+            o->doubt &= (uint8_t)~(1u << f);
+            person = true;
         }
     }
-    if (!dirty(o, r->now)) {
+    if (again || person || o->unit[0] != '\0') {
+        const bool moved = memcmp(o->left, r->now, sizeof(o->left)) != 0;
+        changed = changed || person || moved || o->by_hand
+                  || memcmp(o->sent, r->now, sizeof(o->sent)) != 0;
+        if (person) {
+            memcpy(o->was, o->value, sizeof(o->was));
+        } else if (moved && again && !o->by_hand) {
+            keep_other(o, l->at);
+        }
+        memcpy(o->left, r->now, sizeof(o->left));
+        memcpy(o->sent, r->now, sizeof(o->sent));
+        o->by_hand = false;
+        o->landed  = true;
+    }
+    if (!dirty(o, r->now) && o->doubt == 0u) {
         close_one(l, i, true);
     } else if (changed) {
         ++l->seq;
@@ -301,7 +391,8 @@ static void take(servo_orig_list_t *l, unsigned i, const servo_orig_read_t *r)
 
 void servo_orig_read(servo_orig_list_t *l, const servo_orig_read_t *r)
 {
-    if (!l->seen) {
+    const bool again = l->seen;
+    if (!again) {
         l->seen = true;
         l->fits = fitting(l, r);
     }
@@ -318,8 +409,9 @@ void servo_orig_read(servo_orig_list_t *l, const servo_orig_read_t *r)
     }
     const unsigned i = first(l->fits);
     if (i < l->n) {
-        take(l, i, r);
+        take(l, i, r, again);
     }
+    memcpy(l->at, r->now, sizeof(l->at));
 }
 
 void servo_orig_leave(servo_orig_list_t *l)
@@ -331,7 +423,14 @@ void servo_orig_leave(servo_orig_list_t *l)
 const servo_orig_t *servo_orig_of(const servo_orig_list_t *l)
 {
     const unsigned i = first(l->fits);
-    return i < l->n && !servo_orig_conflict(l, NULL, NULL) ? &l->rec[i] : NULL;
+    return i < l->n && l->rec[i].doubt == 0u && !servo_orig_conflict(l, NULL, NULL)
+               ? &l->rec[i] : NULL;
+}
+
+bool servo_orig_doubted(const servo_orig_list_t *l)
+{
+    const unsigned i = first(l->fits);
+    return i < l->n && l->rec[i].doubt != 0u;
 }
 
 bool servo_orig_conflict(const servo_orig_list_t *l, const servo_orig_t **a,
@@ -354,6 +453,26 @@ bool servo_orig_conflict(const servo_orig_list_t *l, const servo_orig_t **a,
     return true;
 }
 
+void servo_orig_sent(servo_orig_list_t *l,
+                     const uint16_t from[SERVO_ORIG_FIELDS],
+                     const uint16_t to[SERVO_ORIG_FIELDS])
+{
+    const unsigned i = first(l->fits);
+    if (i >= l->n || servo_orig_conflict(l, NULL, NULL)) {
+        return;
+    }
+    servo_orig_t *o = &l->rec[i];
+    if (o->by_hand && memcmp(o->sent, to, sizeof(o->sent)) == 0
+        && memcmp(o->left, from, sizeof(o->left)) == 0) {
+        return;                     /* the same write, a frame later */
+    }
+    keep_other(o, from);
+    memcpy(o->left, from, sizeof(o->left));
+    memcpy(o->sent, to, sizeof(o->sent));
+    o->by_hand = true;
+    ++l->seq;
+}
+
 /* ---------------------------------------------------------------- the run */
 
 /** @brief A text into a cleared field, cut at its end.
@@ -372,10 +491,12 @@ bool servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
         return false;
     }
     if (first(l->fits) >= l->n) {
+        const uint8_t doubt = leftover(l, r);
         make_room(l);
         servo_orig_t *o = &l->rec[l->n];
         memset(o, 0, sizeof(*o));
         o->family = r->family;
+        o->doubt  = doubt;
         memcpy(o->unit, r->unit, sizeof(o->unit));
         memcpy(o->rest, r->rest, sizeof(o->rest));
         memcpy(o->value, r->now, sizeof(o->value));
@@ -389,15 +510,14 @@ bool servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
         l->alone  = true;
     }
     servo_orig_t *o = &l->rec[first(l->fits)];
-    if (!l->run && !l->opened
-        && memcmp(o->was, o->value, sizeof(o->was)) == 0) {
-        /* A servo without a number may be another one at the same values: what
-         * the record's own one holds stays known. */
-        for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
-            o->was[f] = o->left[f] == o->sent[f] ? o->left[f] : r->now[f];
+    if (!l->run) {
+        l->before = *o;
+        if (!l->opened) {
+            keep_other(o, r->now);
         }
     }
-    o->idle = false;
+    o->idle    = false;
+    o->by_hand = false;
     memcpy(o->left, r->now, sizeof(o->left));
     memcpy(o->sent, want, sizeof(o->sent));
     l->seen = true;
@@ -442,11 +562,15 @@ void servo_orig_landed(servo_orig_list_t *l,
                        const uint16_t now[SERVO_ORIG_FIELDS])
 {
     const unsigned i = first(l->fits);
-    if (l->run && i < l->n
-        && memcmp(l->rec[i].left, now, sizeof(l->rec[i].left)) != 0) {
-        memcpy(l->rec[i].left, now, sizeof(l->rec[i].left));
-        ++l->seq;
+    if (!l->run || i >= l->n
+        || memcmp(l->rec[i].left, now, sizeof(l->rec[i].left)) == 0) {
+        /* As before the write: whether it reached the servo is open. */
+        return;
     }
+    memcpy(l->rec[i].left, now, sizeof(l->rec[i].left));
+    memcpy(l->rec[i].sent, now, sizeof(l->rec[i].sent));
+    l->rec[i].landed = true;
+    ++l->seq;
 }
 
 void servo_orig_file(servo_orig_list_t *l, const char *name)
@@ -469,15 +593,17 @@ void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
         const bool ours = l->opened || l->mine || l->rec[i].unit[0] != '\0';
         if ((passed && ours) || (!passed && l->opened && !open)) {
             close_one(l, i, true);
+        } else if (l->run && (passed || !open)) {
+            /* A pass on what may be another servo, or a write that was never
+             * sent: the record is as it was before the run. */
+            l->rec[i] = l->before;
+            ++l->seq;
         } else if (l->run) {
             servo_orig_t *o = &l->rec[i];
             for (unsigned g = 0u; g < 2u; ++g) {
                 if (side[g] >= 0) {
                     o->side[g] = side[g];
                 }
-            }
-            if (!open) {            /* a write that was never sent */
-                memcpy(o->sent, o->left, sizeof(o->sent));
             }
             ++l->seq;
         }
@@ -539,7 +665,8 @@ size_t servo_orig_put(const servo_orig_list_t *l,
     for (unsigned i = 0u; i < l->n; ++i) {
         const servo_orig_t *o = &l->rec[i];
         p = put(p, o->family, 1u);
-        p = put(p, o->idle ? 1u : 0u, 1u);
+        p = put(p, (o->idle ? 1u : 0u) | (o->by_hand ? 2u : 0u)
+                       | (o->landed ? 4u : 0u) | ((unsigned)o->doubt << 4u), 1u);
         memcpy(p, o->unit, sizeof(o->unit));
         p += sizeof(o->unit);
         memcpy(p, o->rest, sizeof(o->rest));
@@ -607,7 +734,10 @@ bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
         servo_orig_t *o = &l->rec[i];
         const uint8_t *q = p + 2u;
         o->family = p[0];
-        o->idle   = p[1] != 0u;
+        o->idle    = (p[1] & 1u) != 0u;
+        o->by_hand = (p[1] & 2u) != 0u;
+        o->landed  = (p[1] & 4u) != 0u;
+        o->doubt   = (uint8_t)(p[1] >> 4u);
         memcpy(o->unit, q, sizeof(o->unit));
         o->unit[sizeof(o->unit) - 1u] = '\0';
         q += sizeof(o->unit);

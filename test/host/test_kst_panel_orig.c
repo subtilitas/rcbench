@@ -477,6 +477,160 @@ TEST_CASE(a_write_cut_in_the_middle_is_restored)
     }
 }
 
+/** @brief A run that fails after its write is read back. */
+static void fails_read_back(bool first)
+{
+    CHECK(to_a_write(first));
+    uint16_t left = 0u;
+    for (int i = 0; i < 5000 && left != servo(KST_F_LEFT_ANGLE); ++i) {
+        lr_ms(1u);
+        const servo_orig_list_t l = kept();
+        left = l.n != 0u ? l.rec[l.n - 1u].left[0] : 0u;
+    }
+    CHECK_EQ(left, servo(KST_F_LEFT_ANGLE));
+    stop_run();
+}
+
+/** @brief The registers of the servo on the port taken off it, and another
+ *         servo of the model plugged in.  @param to what it holds
+ *  @param was receives what the one before held */
+static void swap(const uint8_t *to, uint8_t *was)
+{
+    memcpy(was, g_rig.sim.reg, sizeof(g_rig.sim.reg));
+    memcpy(g_rig.sim.reg, to, sizeof(g_rig.sim.reg));
+}
+
+/* A run fails on servo A.  Its twin B, one end at A's value by right, comes
+ * onto the KST page straight after, with A read there before or not: RESTORE
+ * offers B nothing, and A its own values after it. */
+TEST_CASE(restore_offers_a_twin_nothing)
+{
+    for (int first = 0; first < 2; ++first) {
+        bench();
+        fails_read_back(true);
+        CHECK_EQ(kept().n, 1u);
+        if (first != 0) {
+            page_open();
+            CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+            page_leave();
+        }
+        uint8_t a[sizeof(g_rig.sim.reg)], b[sizeof(g_rig.sim.reg)];
+        memcpy(a, g_rig.sim.reg, sizeof(a));
+        set_reg(KST_F_RIGHT_ANGLE, 120u);
+        set_reg(KST_F_LEFT_ANGLE, (uint16_t)(servo(KST_F_LEFT_ANGLE) + 1u));
+        page_open();
+        CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+        page_leave();
+        swap(a, b);
+        page_open();
+        restore();
+        CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
+        CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
+        CHECK_EQ(kept().n, 0u);
+        page_leave();
+    }
+}
+
+/* Servo A after a failed run that wrote the pulses and an end.  Its twin at
+ * the originals but for the same pulses is read and changes nothing: A fits
+ * its record still, also after its next failed run. */
+TEST_CASE(a_twin_that_is_read_leaves_the_record)
+{
+    bench();
+    fails_read_back(true);
+    CHECK(servo(KST_F_LEFT_ANGLE) != 150u);
+    const servo_orig_list_t was = kept();
+    CHECK_EQ(was.n, 1u);
+    uint8_t a[sizeof(g_rig.sim.reg)], b[sizeof(g_rig.sim.reg)];
+    memcpy(a, g_rig.sim.reg, sizeof(a));
+    set_reg(KST_F_LEFT_ANGLE, 150u);
+    set_reg(KST_F_RIGHT_ANGLE, 150u);
+    page_open();
+    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    page_leave();
+    CHECK_EQ(memcmp(kept().rec[0].left, was.rec[0].left,
+                    sizeof(was.rec[0].left)), 0);
+    swap(a, b);
+    CHECK(to_a_write(false));
+    stop_run();
+    CHECK_EQ(kept().n, 1u);
+    CHECK_EQ(kept().rec[0].value[0], 150u);
+    CHECK_EQ(kept().rec[0].value[1], 150u);
+    CHECK_EQ(kept().rec[0].value[SERVO_ORIG_F_LOWER], 1125u);
+    page_open();
+    restore();
+    CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
+    CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
+    CHECK_EQ(servo(KST_F_PULSE_LOWER), 1125u);
+    CHECK_EQ(kept().n, 0u);
+    page_leave();
+}
+
+/* One end changed on another programmer after a failed run, then a run that
+ * fails: the other end's leftover is no original.  No RESTORE, and the card
+ * names the file of the first run in its place. */
+TEST_CASE(a_leftover_is_not_offered)
+{
+    bench();
+    fails_read_back(true);
+    const uint16_t left = servo(KST_F_LEFT_ANGLE);
+    CHECK(left != 150u);
+    set_reg(KST_F_RIGHT_ANGLE, 140u);
+    fails_read_back(false);
+    const servo_orig_list_t l = kept();
+    CHECK_EQ(l.n, 2u);
+    CHECK_EQ(l.rec[1].value[0], left);
+    CHECK((l.rec[1].doubt & 1u) != 0u);
+    char no[64];
+    (void)snprintf(no, sizeof(no), TR(SV_LIM_RESTORE), TR(SVH_KST));
+    CHECK(lr_card_line(TR(SOR_DOUBT)));
+    CHECK(!lr_card_line(no));
+    page_open();
+    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    page_leave();
+}
+
+/* RESTORE is cut between two registers of the pulses and the panel restarts:
+ * its record tells the servo, and RESTORE goes on. */
+TEST_CASE(a_restore_cut_in_the_middle_goes_on)
+{
+    bench();
+    CHECK(to_a_write(true));
+    stop_run();
+    CHECK_EQ(servo(KST_F_PULSE_UPPER), 2500u);
+    page_open();
+    tap(val(PG_SERVO, 3, 0));
+    tap(kst_panel_choice_rect(choice(TR(KP_FROM_RUN))));
+    servo_orig_list_t l = kept();
+    for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
+        hold(2.1f);
+    }
+    for (int i = 0; i < 4000 && l.n == 1u && !l.rec[0].by_hand; ++i) {
+        lr_ms(1u);
+        l = kept();
+    }
+    CHECK(l.n == 1u && l.rec[0].by_hand);
+    CHECK_EQ(l.rec[0].sent[SERVO_ORIG_F_UPPER], 2625u);
+    uint8_t then[2][SERVO_ORIG_BYTES];
+    memcpy(then, g_mem, sizeof(then));
+    settle();
+    lr_ms(100u);
+    page_leave();
+    set_reg(KST_F_LEFT_ANGLE, l.rec[0].left[0]);
+    set_reg(KST_F_RIGHT_ANGLE, 150u);
+    set_reg(KST_F_PULSE_LOWER, 1125u);
+    set_reg(KST_F_PULSE_UPPER, 2369u);
+    memcpy(g_mem, then, sizeof(then));
+    servo_orig_keep_start(g_mem, NULL, 0u);
+    kst_prog_run_original(M, NULL);
+    page_open();
+    restore();
+    CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
+    CHECK_EQ(servo(KST_F_PULSE_UPPER), 2625u);
+    CHECK_EQ(kept().n, 0u);
+    page_leave();
+}
+
 /* Two alike without a card, the same ends before and other pulses: the line
  * names both, and what it names, typed on the page, is the way out. */
 TEST_CASE(two_alike_without_a_file_are_told_by_their_pulses)
@@ -541,6 +695,10 @@ int main(void)
     RUN(the_flash_is_written_after_the_run);
     RUN(the_two_copies_take_turns);
     RUN(a_write_cut_in_the_middle_is_restored);
+    RUN(restore_offers_a_twin_nothing);
+    RUN(a_twin_that_is_read_leaves_the_record);
+    RUN(a_leftover_is_not_offered);
+    RUN(a_restore_cut_in_the_middle_goes_on);
     RUN(two_alike_without_a_file_are_told_by_their_pulses);
     return test_summary("kst_panel_orig");
 }

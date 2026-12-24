@@ -300,7 +300,11 @@ static bool held_lines(lc_lines_t *L)
             add(L, UI_C_TEXT, b);
         }
     }
-    (void)servo_run_held_text(&h, SERVO_RUN_HELD_RESTORE, b, sizeof(b));
+    if (servo_orig_keep_doubt()) {
+        snprintf(b, sizeof(b), "%s", TR(SOR_DOUBT));
+    } else {
+        (void)servo_run_held_text(&h, SERVO_RUN_HELD_RESTORE, b, sizeof(b));
+    }
     add(L, UI_C_WARN, b);
     return true;
 }
@@ -366,7 +370,9 @@ static void result_lines(lc_lines_t *L)
         /* The values last written stay in the servo; the programmer puts
          * back the ones before the run: KST's RESTORE, the Hitec
          * programmer's backup file. */
-        if (r->cfg.family == SERVO_LIMRUN_FAM_KST) {
+        if (servo_orig_keep_doubt()) {
+            snprintf(b, sizeof(b), "%s", TR(SOR_DOUBT));
+        } else if (r->cfg.family == SERVO_LIMRUN_FAM_KST) {
             snprintf(b, sizeof(b), TR(SV_LIM_RESTORE), TR(SVH_KST));
         } else if (r->servo.backup[0] != '\0') {
             snprintf(b, sizeof(b), TR(SV_LIM_RESTORE_HITEC), r->servo.backup);

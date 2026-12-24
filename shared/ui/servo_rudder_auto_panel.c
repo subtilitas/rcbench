@@ -317,7 +317,9 @@ static void servo_name(char *b, size_t n, uint8_t fam)
  */
 static void restore_text(char *b, size_t n, const servo_rauto_t *r)
 {
-    if (r->cfg.family == SERVO_RAUTO_FAM_KST) {
+    if (servo_orig_keep_doubt()) {
+        snprintf(b, n, "%s", TR(SOR_DOUBT));
+    } else if (r->cfg.family == SERVO_RAUTO_FAM_KST) {
         snprintf(b, n, TR(SV_LIM_RESTORE), TR(SVH_KST));
     } else if (r->servo.backup[0] != '\0') {
         snprintf(b, n, TR(SV_LIM_RESTORE_HITEC), r->servo.backup);

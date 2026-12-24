@@ -434,6 +434,102 @@ static uint16_t cut(uint16_t lo, uint16_t hi)
     return (uint16_t)((lo & 0xFFu) | (hi & 0xF00u));
 }
 
+/** @brief Whether a servo that reads @p a, @p b and PULSE LOWER @p p at first
+ *         has the record of 150/140. */
+static bool known(uint16_t a, uint16_t b, uint16_t p)
+{
+    servo_orig_read_t r = servo(1u, a, b);
+    r.now[2] = p;
+    const servo_orig_t *o = session(&r);
+    CHECK(o == NULL || (o->value[0] == 150u && o->value[1] == 140u));
+    return o != NULL;
+}
+
+/* A write nobody saw end, of the ends and PULSE LOWER 1125 to 1250: of a
+ * pulse both registers are the one's or the other's, an end is one of the
+ * two.  A read of one of these states takes none of the others away. */
+TEST_CASE(an_open_write_leaves_what_it_can_and_no_more)
+{
+    static const uint16_t want[SERVO_ORIG_FIELDS] = { 90u, 80u, 1250u, 210u };
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = servo(1u, 150u, 140u);
+    r.now[2] = 1125u;
+    servo_orig_read(&l, &r);
+    CHECK(servo_orig_write(&l, &r, want));
+    restart();
+    for (int again = 0; again < 2; ++again) {
+        CHECK(known(90u, 140u, 1125u));
+        CHECK(known(150u, 80u, 1125u));
+        CHECK(known(150u, 140u, cut(1250u, 1125u)));
+        CHECK(!known(150u, 140u, cut(1125u, 994u)));    /* the low byte */
+        CHECK(!known(150u, 140u, cut(1000u, 1250u)));   /* the upper bits */
+        CHECK(!known(91u, 140u, 1125u));
+        CHECK(!known(90u, 120u, 1125u));
+    }
+    /* The ends are one register each: no mix, whatever the values. */
+    memset(&l, 0, sizeof(l));
+    r = servo(1u, 0x196u, 140u);
+    static const uint16_t far_end[SERVO_ORIG_FIELDS] = { 0x25Du, 140u, 90u,
+                                                         210u };
+    servo_orig_read(&l, &r);
+    CHECK(servo_orig_write(&l, &r, far_end));
+    r.now[0] = 0x15Du;
+    CHECK(session(&r) == NULL);
+}
+
+/* Two servos at the same values after A's failed run.  B's run fails too,
+ * then A's: the record knows either of them where it was left, each time. */
+TEST_CASE(two_that_cannot_be_told_apart_both_stay_known)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t a = servo(1u, 150u, 140u);
+    CHECK(run_fails(&a, 90u, 80u, "KST00001.TXT"));
+    servo_orig_read_t b = a;
+    CHECK(run_fails(&b, 70u, 60u, "KST00002.TXT"));
+    holds(session(&a), 150u, 140u, "KST00001.TXT");
+    holds(session(&b), 150u, 140u, "KST00001.TXT");
+    CHECK(run_fails(&a, 50u, 40u, "KST00003.TXT"));
+    holds(session(&b), 150u, 140u, "KST00001.TXT");
+    holds(session(&a), 150u, 140u, "KST00001.TXT");
+    CHECK_EQ(l.n, 1u);
+    /* The same after a write nobody saw end: what the servo was read with
+     * before B's run stays known, not the state before that write. */
+    memset(&l, 0, sizeof(l));
+    a = servo(1u, 150u, 140u);
+    static const uint16_t want[SERVO_ORIG_FIELDS] = { 90u, 80u, 90u, 210u };
+    servo_orig_read(&l, &a);
+    CHECK(servo_orig_write(&l, &a, want));
+    servo_orig_end(&l, false, true, k_none);
+    a.now[0] = 90u;
+    b = a;
+    CHECK(run_fails(&b, 70u, 60u, ""));
+    holds(session(&a), 150u, 140u, "");
+    holds(session(&b), 150u, 140u, "");
+}
+
+/* A servo changed on another programmer after its failed run: its record no
+ * longer fits.  The next failed run opens one whose original 90 is that run's:
+ * nothing is offered, nor by a later one, until a person sets that value. */
+TEST_CASE(a_leftover_is_never_taken_for_an_original)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = servo(1u, 150u, 140u);
+    CHECK(run_fails(&r, 90u, 80u, "KST00001.TXT"));
+    r.now[1] = 120u;
+    CHECK(run_fails(&r, 70u, 60u, "KST00002.TXT"));
+    CHECK(session(&r) == NULL);
+    r.now[1] = 125u;                    /* on the page, the end that is his */
+    servo_orig_read(&l, &r);
+    CHECK(servo_orig_of(&l) == NULL);
+    restart();
+    r.now[0] = 90u;
+    CHECK(run_fails(&r, 50u, 40u, "KST00003.TXT"));
+    CHECK(session(&r) == NULL);
+    r.now[0] = 145u;                    /* and the one in doubt */
+    servo_orig_read(&l, &r);
+    holds(servo_orig_of(&l), 145u, 125u, "KST00003.TXT");
+}
+
 /* PULSE LOWER and UPPER are the registers 07, 08 and 09, half of 09 each: the
  * run's write from 1125/2625 to 1250/2500 cut after any of them, and RESTORE
  * cut on its way back, the panel started again.  The originals stay. */
@@ -451,8 +547,15 @@ TEST_CASE(a_write_cut_between_two_registers_keeps_the_originals)
             CHECK(servo_orig_write(&l, &r, want));
             servo_orig_file(&l, "KST00001.TXT");
             if (way == 1u) {
+                /* The run ended, RESTORE is cut. */
+                uint16_t own[SERVO_ORIG_FIELDS];
+                memcpy(own, r.now, sizeof(own));
                 servo_orig_landed(&l, want);
                 servo_orig_end(&l, false, true, k_none);
+                memcpy(r.now, want, sizeof(want));
+                CHECK(session(&r) != NULL);
+                servo_orig_sent(&l, want, own);
+                servo_orig_leave(&l);
             }
             restart();
             r.now[2] = cut((in & 1u) != 0u ? 1250u : 1125u,
@@ -589,8 +692,12 @@ TEST_CASE(a_pass_closes_the_record_of_a_servo_it_knows)
             CHECK_EQ(l.n, k[i].closes ? 0u : 1u);
             CHECK_EQ(closed("KST_X10-0001A", 150u, 140u), k[i].closes);
             if (!k[i].closes) {
+                /* As it was before that run: the servo that passed has no
+                 * record, one at the failed run's values has it. */
+                if (writes != 0) {
+                    CHECK(session(&b) == NULL);
+                }
                 holds(session(&a), 150u, 140u, "KST00001.TXT");
-                holds(session(&b), 150u, 140u, "KST00001.TXT");
             }
         }
     }
@@ -753,6 +860,7 @@ TEST_CASE(only_whole_and_newer_bytes_are_taken)
     const servo_orig_list_t was = l;
     const size_t n = servo_orig_put(&l, buf);
     CHECK_EQ(n, 16u + 2u * 120u + 32u);
+    CHECK_EQ(buf[4], 2u);           /* the layout */
     servo_orig_list_t got;
     memset(&got, 0, sizeof(got));
     CHECK(servo_orig_get(&got, old, old_n));
@@ -804,6 +912,9 @@ int main(void)
     RUN(the_ninth_servo_takes_the_oldest_ones_place);
     RUN(a_write_cut_between_two_registers_keeps_the_originals);
     RUN(an_open_write_offers_nothing_to_another_servo);
+    RUN(an_open_write_leaves_what_it_can_and_no_more);
+    RUN(two_that_cannot_be_told_apart_both_stay_known);
+    RUN(a_leftover_is_never_taken_for_an_original);
     RUN(a_hitec_write_nobody_saw_end_keeps_the_originals);
     RUN(the_read_back_is_what_a_run_left);
     RUN(a_pass_closes_the_record_of_a_servo_it_knows);

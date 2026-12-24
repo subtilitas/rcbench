@@ -64,6 +64,11 @@ void hitec_prog_run_end(hitec_prog_t *p);
  *  @param out Receives the servo; zero but series and backup with none.
  *  @return out->ok. */
 bool hitec_prog_run_servo(const hitec_prog_t *p, hitec_run_servo_t *out);
+/** @brief What the write asked for or under way is to leave, the same way.
+ *  @param p   The programmer.
+ *  @param out Receives it; zero but series and backup with none.
+ *  @return out->ok, false without a write. */
+bool hitec_prog_run_target(const hitec_prog_t *p, hitec_run_servo_t *out);
 /** @brief Edit the draft's two end points from travel units and start the
  *         write (hitec_prog_write()).
  *  @param p     The programmer.

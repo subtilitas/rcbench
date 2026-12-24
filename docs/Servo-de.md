@@ -746,34 +746,41 @@ den Eintrag.
 | ein weiterer Lauf an dem Servo endet als NICHT BESTANDEN oder ABGEBROCHEN | behält die ersten Werte und die erste Datei |
 | ein Lauf besteht | wird geschlossen; ohne Seriennummer nur, wenn der Lauf die Label-ID des Laufs hat, der ihn anlegte, oder ihn selbst anlegte |
 | das Servo wird wieder mit den Werten gelesen, nach ZURÜCKSPIELEN, nach dem Laden und Schreiben einer Datei oder nach dem Setzen von Hand | wird geschlossen |
-| jemand setzt einen der Werte auf etwas anderes | dieser Wert gilt als der eigene des Servos; die anderen bleiben, bis kein Wert eines Laufs übrig ist |
+| jemand setzt einen der Werte auf der Seite KST oder HITEC auf etwas anderes | dieser Wert gilt als der eigene des Servos; die anderen bleiben, bis kein Wert eines Laufs übrig ist |
 | das Panel startet neu | bleibt |
 | ein neuntes Servo | ersetzt einen Eintrag, dessen Schreiben nicht als angekommen gelesen wurde und dessen Servo mit den eigenen Werten gelesen wurde, sonst den ältesten; die Datei bleibt auf der Karte |
 
 Bis zu 8 Servos haben einen Eintrag. Das Panel erkennt ein Servo an seinem Hersteller,
 seiner Seriennummer und den Einstellungen, die ein Lauf nicht schreibt. Eine Seriennummer
 hat nur ein klassisches Hitec-Servo. Ein anderes Servo mit demselben Modell und denselben
-Einstellungen wird an seinen Werten unterschieden: es braucht einen, den ein
-fehlgeschlagener Lauf hinterließ, und keinen, den der Eintrag nicht kennt. Ein solcher Eintrag
+Einstellungen wird an seinen Werten unterschieden: es muss alle vier Werte so haben, wie der
+fehlgeschlagene Lauf sie hinterließ, oder wie ein abgebrochenes Schreiben sie hinterlassen kann. Ein solcher Eintrag
 wird nur in einer Sitzung geschlossen, die zuerst einen solchen Wert las. Ein zweites Servo mit
 Werkswerten schließt deshalb nichts. Ändert sich NEUTRAL oder DIRECTION eines Hitec-Servos,
 passt sein Eintrag nicht mehr.
 
-Ein Servo ohne Seriennummer kann beim VERBINDEN einen Wert haben, den der Eintrag nicht kennt: ein
+Ein Servo ohne Seriennummer kann beim VERBINDEN andere Werte haben: ein
 anderes Servo des Modells, oder dasselbe nach einer Änderung an einem anderen Programmierer. Das
 Panel bietet dann nichts an und lässt den Eintrag, wie er ist. Ist es das Servo des
 fehlgeschlagenen Laufs, lade seine eigene Datei unter DATEIEN auf der Seite KST oder HITEC und
-schreibe sie. Es ist die Datei, die die Karte des fehlgeschlagenen Laufs nannte, zum Beispiel `KST001`.
+schreibe sie. Es ist die Datei, die die Karte des ersten fehlgeschlagenen Laufs nannte, zum Beispiel `KST001`.
 
-Besteht an einem solchen Servo ein Lauf ohne Label-ID oder mit einer anderen, bleibt der Eintrag:
-das Panel kann nicht erkennen, ob es das Servo des fehlgeschlagenen Laufs ist. ZURÜCKSPIELEN wird
-weiter angeboten. Es zeigt die Werte und die Datei, bevor es schreibt.
+Ein weiterer Lauf an einem solchen Servo, der fehlschlägt, würde einen Wert des ersten fehlgeschlagenen
+Laufs für den eigenen halten. Das Panel erkennt einen solchen Wert. Es bietet dann kein ZURÜCKSPIELEN an, und die Karte sagt
+`ERSTE DATEI DES SERVOS LADEN`. Der Bericht des Laufs nennt dort trotzdem ZURÜCKSPIELEN.
+
+Besteht an einem Servo ohne Seriennummer ein Lauf ohne Label-ID oder mit einer anderen, bleibt der Eintrag, wie er
+vor diesem Lauf war: das Panel kann nicht erkennen, ob es das Servo des fehlgeschlagenen Laufs ist. Das
+Servo, das bestanden hat, hat kein ZURÜCKSPIELEN. Ein anderes auf den Werten des fehlgeschlagenen Laufs behält seines.
+
+Zwei Servos eines Modells auf denselben vier Werten sind nicht zu unterscheiden. Dem zweiten werden
+die Werte des ersten angeboten. ZURÜCKSPIELEN zeigt die Werte und die Datei, bevor es schreibt.
 
 Ein abgebrochenes Schreiben, durch ein abgezogenes Servo oder einen Neustart, kann einen Wert
 hinterlassen, den niemand gesetzt hat. PULSE LOWER und PULSE UPPER eines KST-Servos belegen je zwei
 Register: 900us und 2100us auf dem Weg zu 1000us und 2000us können als 900us und 1895us gelesen
 werden. Der Eintrag zählt jede solche Mischung als Wert des Laufs, und ZURÜCKSPIELEN gibt die ursprünglichen
-Werte zurück. An einem Hitec-Servo zählt auch ein Wert, der einen Schritt neben dem gesendeten liegt. Nach
+Werte zurück. Auch ein abgebrochenes ZURÜCKSPIELEN wird so wiedergefunden. An einem Hitec-Servo zählt auch ein Wert, der einen Schritt neben dem gesendeten liegt. Nach
 einem abgebrochenen Schreiben an ein Servo mit Seriennummer zählt beim nächsten VERBINDEN jeder Wert
 als Wert des Laufs, auch einer, der dazwischen an einem anderen Programmierer gesetzt wurde.
 

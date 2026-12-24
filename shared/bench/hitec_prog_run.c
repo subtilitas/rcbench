@@ -54,18 +54,20 @@ static uint8_t end_id(uint8_t series, unsigned side)
 }
 
 /**
- * @brief A parameter of the servo read, decoded.
+ * @brief A parameter of an image of the servo, decoded.
  *
  * @param p     The programmer.
+ * @param img   The image.
  * @param id    hitec_param_t.
  * @param value Receives the value.
  * @return true when it decodes (HITEC_GET_OK).
  */
-static bool get(const hitec_prog_t *p, uint8_t id, int32_t *value)
+static bool get(const hitec_prog_t *p, const hitec_image_t *img, uint8_t id,
+                int32_t *value)
 {
     hitec_value_t v;
 
-    if (hitec_param_get(&p->servo, hitec_prog_layout(p), id, &v)
+    if (hitec_param_get(img, hitec_prog_layout(p), id, &v)
         != HITEC_GET_OK) {
         return false;
     }
@@ -78,12 +80,13 @@ static bool get(const hitec_prog_t *p, uint8_t id, int32_t *value)
  *        points and the travel the hard rules take.
  *
  * @param p   The programmer.
+ * @param img The image.
  * @param end The two end points, registers.
  * @param out The servo.
  * @return true when NEUTRAL decodes and lies between the end points.
  */
-static bool d_servo(const hitec_prog_t *p, const int32_t end[2],
-                    hitec_run_servo_t *out)
+static bool d_servo(const hitec_prog_t *p, const hitec_image_t *img,
+                    const int32_t end[2], hitec_run_servo_t *out)
 {
     const hitec_param_info_t *info =
         hitec_param(hitec_prog_layout(p), (uint8_t)HITEC_P_D_LEFT_END);
@@ -91,7 +94,7 @@ static bool d_servo(const hitec_prog_t *p, const int32_t end[2],
     int32_t a;
     int32_t b;
 
-    if (!get(p, (uint8_t)HITEC_P_D_NEUTRAL, &mid) || !(end[0] < mid)
+    if (!get(p, img, (uint8_t)HITEC_P_D_NEUTRAL, &mid) || !(end[0] < mid)
         || !(mid < end[1])) {
         return false;
     }
@@ -107,9 +110,17 @@ static bool d_servo(const hitec_prog_t *p, const int32_t end[2],
     return true;
 }
 
-bool hitec_prog_run_servo(const hitec_prog_t *p, hitec_run_servo_t *out)
+/**
+ * @brief The servo an image holds, in a run's units.
+ *
+ * @param p   The programmer.
+ * @param img The image; NULL for none.
+ * @param out Receives it, out->ok false for none.
+ * @return out->ok.
+ */
+static bool of_image(const hitec_prog_t *p, const hitec_image_t *img,
+                     hitec_run_servo_t *out)
 {
-    const hitec_image_t *img = hitec_prog_servo(p);
     int32_t end[2];
     int32_t dir = 0;
     uint8_t series;
@@ -124,18 +135,19 @@ bool hitec_prog_run_servo(const hitec_prog_t *p, hitec_run_servo_t *out)
                    hitec_prog_backup_name(p));
     for (unsigned s = 0; s < 2u; ++s) {
         if (!hitec_prog_editable(p, end_id(series, s))
-            || !get(p, end_id(series, s), &end[s])) {
+            || !get(p, img, end_id(series, s), &end[s])) {
             return false;
         }
     }
-    if (!get(p, series == (uint8_t)HITEC_D ? (uint8_t)HITEC_P_D_DIRECTION
-                                           : (uint8_t)HITEC_P_C_DIRECTION,
+    if (!get(p, img,
+             series == (uint8_t)HITEC_D ? (uint8_t)HITEC_P_D_DIRECTION
+                                        : (uint8_t)HITEC_P_C_DIRECTION,
              &dir)) {
         return false;
     }
     out->cw = dir == (int32_t)HITEC_CW;
     if (series == (uint8_t)HITEC_D) {
-        out->ok = d_servo(p, end, out);
+        out->ok = d_servo(p, img, end, out);
         return out->ok;
     }
     /* A classic end point is its raw cell, the range its row takes. */
@@ -145,6 +157,20 @@ bool hitec_prog_run_servo(const hitec_prog_t *p, hitec_run_servo_t *out)
     out->hi = (uint16_t)hitec_param(hitec_prog_layout(p), end_id(series, 0u))->max;
     out->ok = true;
     return true;
+}
+
+bool hitec_prog_run_servo(const hitec_prog_t *p, hitec_run_servo_t *out)
+{
+    return of_image(p, hitec_prog_servo(p), out);
+}
+
+bool hitec_prog_run_target(const hitec_prog_t *p, hitec_run_servo_t *out)
+{
+    const bool on = (p->st == ST_SES
+                     && (p->op == OP_CHECK || p->op == OP_WRITE))
+                    || p->st == ST_RECORD;
+
+    return of_image(p, on ? &p->wr_target : NULL, out);
 }
 
 uint16_t hitec_run_to_reg(const hitec_run_servo_t *sv, uint8_t side,

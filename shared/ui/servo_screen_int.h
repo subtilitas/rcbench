@@ -1793,6 +1793,10 @@ void servo_orig_keep_end(bool passed, bool open, const int8_t side[2]);
  *         ends, and what to do.  @param buf receives the line  @param n its size
  *  @return false where no two did */
 bool servo_orig_keep_two(char *buf, size_t n);
+/** @brief The last run's record names an original in doubt: RESTORE has none,
+ *         and the run's own file holds that value.
+ *  @return true then */
+bool servo_orig_keep_doubt(void);
 /** @brief The way out of it, on the servo's page: the file of each loaded, or
  *         the values set where one has none.
  *  @param buf receives the line  @param n its size
