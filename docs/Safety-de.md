@@ -401,6 +401,14 @@ ein Schreiben in den Speicher des Servos läuft (`supply_page.h`):
 - Ein verlorener Heartbeat oder ein stiller Link wird nicht zurückgehalten:
   sofort aus, nach einem Frame auf der Leitung, höchstens 12ms.
 
+Das OFF, das ein Bildschirm verlangt, geht denselben Weg an einen IOmcu ab
+Link 4.31 (`supply_link_ask_off()`): im Versorgungszyklus einer Sitzung liest
+das Panel den Ausgang noch bis zu 100ms lang aus, nachdem der Port ihn wieder
+eingeschaltet hat. Wird SERVO verlassen, während eine Sitzung den Port hält,
+bleibt sein OFF offen. Es geht einmal in der Aus-Zeit des Zyklus und noch
+einmal, wenn der Port loslässt (`supply_own.h`); der Ausgang geht so nach dem
+Ende der Sitzung aus oder bleibt aus.
+
 Vom OFF des Panels, bis der Port die Versorgung loslässt, weist der IOmcu
 das eigene ON des Ports ab: ein KST-Versorgungszyklus in seiner Aus-Zeit
 endet in PWM mit Ergebnis 32 (SUPPLY) und ausgeschalteter Versorgung;

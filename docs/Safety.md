@@ -363,6 +363,13 @@ decides whether a write to the servo's memory runs, from its own state
 - The heartbeat lost or the link silent is not held: off at once, after a
   frame on the wire, 12ms at most.
 
+The OFF a screen asks goes the same way to an IOmcu of link 4.31 or later
+(`supply_link_ask_off()`): in a session's power cycle the panel reads the
+output off up to 100ms after the port switched it on again. SERVO left while
+a session holds the port owes its OFF. It goes once in the off time of the
+session's cycle and once more as the port lets go (`supply_own.h`), so the
+output goes off, or stays off, once the session has ended.
+
 From the panel's OFF until the port lets go of the supply, the IOmcu
 refuses the port's own ON: a KST power cycle in its off time ends in PWM
 with result 32 (`SUPPLY`) and the supply off; a Hitec POWER switches it
