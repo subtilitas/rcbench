@@ -152,7 +152,7 @@
  *
  * Level: 4, Outputs, updates, a plane's set-up; the rules every node shares.
  *
- * Entry points: \ref shared/fwupdate/include/fw_image.h "fw_image.h", \ref shared/fwupdate/include/fw_c6.h "fw_c6.h", \ref shared/fwupdate/include/fw_sha256.h "fw_sha256.h", \ref shared/fwupdate/include/fw_sig.h "fw_sig.h", \ref shared/fwupdate/include/fw_release.h "fw_release.h", \ref shared/fwupdate/include/fw_carrier.h "fw_carrier.h", \ref shared/fwupdate/include/fw_install.h "fw_install.h", \ref shared/fwupdate/include/fw_upload.h "fw_upload.h" and 6 more headers.
+ * Entry points: \ref shared/fwupdate/include/fw_image.h "fw_image.h", \ref shared/fwupdate/include/fw_c6.h "fw_c6.h", \ref shared/fwupdate/include/fw_sha256.h "fw_sha256.h", \ref shared/fwupdate/include/fw_sig.h "fw_sig.h", \ref shared/fwupdate/include/fw_release.h "fw_release.h", \ref shared/fwupdate/include/fw_carrier.h "fw_carrier.h", \ref shared/fwupdate/include/fw_cu.h "fw_cu.h", \ref shared/fwupdate/include/fw_install.h "fw_install.h" and 7 more headers.
  *
  * Uses: \ref shared/link, \ref shared/safety.
  *

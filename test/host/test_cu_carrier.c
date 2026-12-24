@@ -201,7 +201,7 @@ static cu_hand_t frame(bool unsafe)
     return h;
 }
 
-/** @brief The rbmod image's offer, as cu_rbmod_pass() publishes it. */
+/** @brief The rbmod image's offer, as fw_cu_pass() publishes it. */
 static void offer_rbmod(void)
 {
     g_feed.check = CU_CHECK_RBMOD;
