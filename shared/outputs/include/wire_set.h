@@ -252,7 +252,8 @@ uint8_t wire_open_ports(const wire_facts_t f[WIRE_COUNT]);
  * @brief The ports a family refuses, as kst_port_other() takes them.
  *
  * Two servo families exclude each other port by port.  An ESC session and
- * any other share the PD mini, so they exclude each other on every port.
+ * any other share the PD mini, so they exclude each other on every port.  The
+ * receiver page and a firmware update keep every family out.
  * @param f     the families' facts
  * @param me    the family asked for
  * @param bench what else keeps a session out

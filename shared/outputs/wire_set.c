@@ -194,7 +194,10 @@ uint8_t wire_others(const wire_facts_t f[WIRE_COUNT], wire_family_t me,
                                bench->rail);
     case WIRE_SERVO:
     default:
-        return (uint8_t)(servo | (esc || bench->rx ? 0xFFu : 0u)
+        /* A session started in an update would shut its flash gate, and the
+         * restart at its end would cut the session. */
+        return (uint8_t)(servo
+                         | (esc || bench->rx || bench->update ? 0xFFu : 0u)
                          | bench->rail);
     }
 }

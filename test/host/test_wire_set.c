@@ -175,12 +175,13 @@ static bool same_others(const wire_facts_t f[WIRE_COUNT], const by_hand_t *h,
     const uint8_t esc = h->esc_held ? 0xFFu : 0u;
     const uint8_t yge = h->yge_held ? 0xFFu : 0u;
     const uint8_t rx = b->rx ? 0xFFu : 0u;
+    const uint8_t update = b->update ? 0xFFu : 0u;
     const uint8_t servo = (uint8_t)(h->kst | h->hitec);
 
     return wire_others(f, WIRE_KST, b)
-               == (uint8_t)(h->hitec | esc | yge | rx | b->rail)
+               == (uint8_t)(h->hitec | esc | yge | rx | update | b->rail)
            && wire_others(f, WIRE_HITEC, b)
-                  == (uint8_t)(h->kst | esc | yge | rx | b->rail)
+                  == (uint8_t)(h->kst | esc | yge | rx | update | b->rail)
            && wire_others(f, WIRE_ESC, b)
                   == (uint8_t)(servo | h->yge | (b->update ? 0x80u : 0u)
                                | (b->attach ? 0x40u : 0u)
@@ -344,6 +345,22 @@ TEST_CASE(a_port_that_is_not_there_holds_nothing)
     CHECK(!wire_supply(f, false).frame);
 }
 
+TEST_CASE(a_firmware_update_keeps_every_family_out)
+{
+    const wire_bench_t b = { .update = true };
+    wire_facts_t f[WIRE_COUNT];
+
+    all_free();
+    read_facts(f);
+    for (unsigned me = 0u; me < (unsigned)WIRE_COUNT; ++me) {
+        CHECK((wire_others(f, (wire_family_t)me, &b) & 0xF0u) != 0u);
+    }
+    for (unsigned port = 0u; port < LINK_PG_PORTS_MAX; ++port) {
+        CHECK((wire_others(f, WIRE_KST, &b) & (1u << port)) != 0u);
+        CHECK((wire_others(f, WIRE_HITEC, &b) & (1u << port)) != 0u);
+    }
+}
+
 int main(void)
 {
     RUN(every_rule_reads_as_the_families_named_by_hand);
@@ -351,5 +368,6 @@ int main(void)
     RUN(each_familys_session_by_itself_counts);
     RUN(a_line_that_still_has_its_pin_is_a_session);
     RUN(a_port_that_is_not_there_holds_nothing);
+    RUN(a_firmware_update_keeps_every_family_out);
     return test_summary("wire_set");
 }
