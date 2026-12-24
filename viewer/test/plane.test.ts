@@ -10,6 +10,7 @@ import { readBatch } from '../src/plane/batchfile.ts';
 import { readPlane } from '../src/plane/planefile.ts';
 import { planesIn, runFiles } from '../src/plane/folder.ts';
 import type { Picked } from '../src/plane/picked.ts';
+import { PLANE_TEXTS, p, w } from '../src/page/plane_texts.ts';
 import { NEXT, type Side, type Sum, sumOf } from '../src/plane/sum.ts';
 
 const DATA = JSON.parse(readFileSync(fileURLToPath(new URL('./plane-sums.json', import.meta.url)), 'utf8')) as {
@@ -91,4 +92,19 @@ test('a run is found in its servo\'s folder, not by its bare name in another one
   assert.deepEqual(runFiles(files, 'KST_X10-0000A', 'LIMIT007.CSV').map((r) => r.file.path), ['CARD/USER/LOGS/LIMIT007.CSV']);
   assert.deepEqual(runFiles(files.slice(0, 1), 'KST_X10-0000A', 'limit run_007.csv'), []);
   assert.deepEqual(runFiles(files, 'KST_X10-0000A', ''), []);
+});
+
+test('the sentences around a batch stand in both languages with the same placeholders', () => {
+  const vars = (s: string): string[] => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sort();
+  for (const [key, [en, de]] of Object.entries(PLANE_TEXTS)) {
+    assert.ok(en.length > 0 && de.length > 0, key);
+    assert.deepEqual(vars(en), vars(de), key);
+  }
+  assert.equal(p('de', 'noRun', { run: 'limit run_007.csv' }), 'limit run_007.csv ist nicht unter den geöffneten Dateien.');
+});
+
+test('a word of the panel takes its arguments in order, padded as there', () => {
+  assert.equal(w('en', 'batch', 7), 'BATCH 007');
+  assert.equal(w('de', 'someOk', 'RUDER AUTO', 4, 6), 'RUDER AUTO: 4 VON 6 BESTANDEN');
+  assert.equal(w('en', 'asked', '20.3°', 20, 0.5), '20.3° (ASKED 20.0°, TOL. 0.5°)');
 });

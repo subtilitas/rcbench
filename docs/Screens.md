@@ -5232,6 +5232,8 @@ figures of LIMIT RUN, AUTOMATIC TEST and SERVO files, computed by the
 panel's definitions and held to the host suite's figures by the viewer's
 tests: each file's value and its difference to file 1. SAVE PNG writes the
 graph as a PNG file 1280px wide ([viewer/README.md](../viewer/README.md)).
+OPEN FOLDER shows a plane's [batch](Planes.md#9-read-the-summary) from the
+card, and its runs from there.
 
 ## Files
 

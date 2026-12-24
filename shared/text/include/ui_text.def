@@ -6436,6 +6436,9 @@ UI_TEXT(HG_PL_ROW, 0,
 UI_TEXT(HG_PL_NEW, 0,
     "Asks for the type, a name, the number of surfaces and where the servos plug in.",
     "Fragt nach Typ, Name, Zahl der Ruder und wo die Servos stecken.")
+UI_TEXT(HG_PL_WAY, 0,
+    "The way: type and surfaces, a servo and its port for each, the angles, then BATCH runs every servo.",
+    "Der Weg: Typ und Ruder, für jedes ein Servo mit Port, die Ausschläge, dann SERIE für jedes Servo.")
 UI_TEXT(HG_PL_T_SETUP, 0,
     "PLANE: NAME AND SURFACES",
     "MODELL: NAME UND RUDER")

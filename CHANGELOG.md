@@ -9,6 +9,12 @@ history is in git.
 - PLANE: a batch ends on SUMMARY, left against right with the differences: throws, ends, or travel time
   and currents. A row opens both servos in full, with REPEAT and the run's file
   ([The end](docs/Planes.md#the-end)). A throw off by more than the group's TOLERANCE is red.
+- Log viewer: OPEN FOLDER, or `plane.csv` and `batch_NNN.csv` picked together, shows a plane's batch as
+  SUMMARY does: left against right with the difference, a throw out of its TOLERANCE in red, what each
+  angle is about, the reason of a run without a pass, the values to restore, and each servo's run by a
+  click. The browser reads the files and uploads nothing ([viewer/README.md](viewer/README.md#a-planes-batch)).
+- [Planes](docs/Planes.md) opens with ten steps from the plane to servos that are set, in English and
+  German; the panel help has the same steps, and `?` on PLANE's list names them.
 - LOGS: the tab PLANES lists the planes and their batches. OPEN shows a batch's summary.
 - `batch_NNN.csv` is format 2, with the plane it ran on, the travel time, the currents and the values to
   restore after a failed run. The panel reads format 1 as well.
@@ -22,6 +28,8 @@ history is in git.
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
+- Developers: `tools/gen_plane_tables.py` writes what the log viewer knows of a plane from the C sources,
+  and the host program `plane_web` holds its reading of 42 batches to the panel's.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
 - Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the
