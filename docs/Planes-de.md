@@ -391,7 +391,7 @@ sein Ergebnis. Sie sagt, was geprüft ist, und nicht, ob das Modell fliegt. Die 
 der Tabelle nennt den nächsten Schritt: Werte zurückspielen, ein Servo, das nicht
 bestanden hat, eines, das blockiert, ein offenes oder ein entfallenes.
 
-| Lauf | Links und rechts | Unterschied |
+| Lauf | Linke und rechte Seite | Unterschied |
 | --- | --- | --- |
 | RUDER AUTO | die Ausschläge nach oben und unten, Seitenruder links und rechts, in ° | der Ausschläge |
 | LIMIT RUN | die Enden, OBEN zuerst; `1084-1937us`, wo die Richtung nicht bekannt ist | der Abstände der Enden von der Impulsmitte, oben mit oben |

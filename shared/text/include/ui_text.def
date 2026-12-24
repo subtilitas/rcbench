@@ -6498,7 +6498,7 @@ UI_TEXT(HG_PS_T, 0,
     "MODELL: ÜBERSICHT EINER SERIE")
 UI_TEXT(HG_PS_ROW, 0,
     "Left against right, by the last finished run. A red angle is out of its tolerance; a difference has no verdict. A tap shows every figure and the reason.",
-    "Links gegen rechts, nach dem letzten fertigen Lauf. Ein roter Winkel liegt außerhalb seiner Toleranz; ein Unterschied wird nicht bewertet. Ein Tipp zeigt alle Werte und den Grund.")
+    "Linke gegen rechte Seite, nach dem letzten fertigen Lauf. Ein roter Winkel liegt außerhalb seiner Toleranz; ein Unterschied wird nicht bewertet. Ein Tipp zeigt alle Werte und den Grund.")
 UI_TEXT(HG_PS_DONE, 0,
     "One step back. The batch stays on the card.",
     "Einen Schritt zurück. Die Serie bleibt auf der Karte.")
