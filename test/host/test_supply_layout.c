@@ -258,9 +258,9 @@ TEST_CASE(no_text_lies_under_the_alert_band)
         CHECK_EQ(ink_under_the_alert_band(), 0);
         CHECK(scr->back());
 
-        supply_screen_set_port_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_KST, true);
         CHECK_EQ(ink_under_the_alert_band(), 0);
-        supply_screen_set_port_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_KST, false);
 
         st.output = false;
         st.trip = SUPPLY_TRIP_VOLTAGE;

@@ -3694,7 +3694,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             kp_type(supply_settings_keypad(), "9");
             ktap(ui_keypad_key_rect(supply_settings_keypad(), UI_KEY_OK));
         } else if (strcmp(view, "supply-pdmini-locked") == 0) {
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
         }
     }
 
@@ -3850,7 +3850,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         } else if (strcmp(view, "supply-port") == 0) {
             /* The fit check's: a servo programming port holds the
              * supply, the set points faint and MODE's line saying why. */
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
         }
     }
 }
@@ -5563,12 +5563,12 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             supply_screen_put(7.4f, 1.5f);
             ui_router_goto(id);
             ui_router_tick(0.02f);
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
             supply_screen_adopt(5.0f, 1.0f);
             supply_screen_set_output(true);
             ui_router_tick(0.02f);
-            supply_screen_kst_leave_done();
-            supply_screen_set_port_held(false);
+            supply_screen_leave_done(SUPPLY_HOLD_KST);
+            supply_screen_set_held(SUPPLY_HOLD_KST, false);
             ui_router_tick(0.02f);
             tap(UI_MARGIN + 20 + 120, UI_BAND_H + 436 - 8 - 56 + 28);
         } else if (strcmp(view, "servo-sweep") == 0

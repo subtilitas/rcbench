@@ -94,11 +94,11 @@ void kpn_supply_sync(void)
     if (leaves != k.leaves_seen) {
         k.leaves_seen = leaves;
         if (!node) {
-            supply_screen_kst_leave_done();
+            supply_screen_leave_done(SUPPLY_HOLD_KST);
         }
     }
     const bool held = !node && kst_prog_holds_port(&k.prog);
-    supply_screen_set_port_held(held);
+    supply_screen_set_held(SUPPLY_HOLD_KST, held);
     prog5v_box_set_session(PROG5V_SES_KST, held);
 }
 

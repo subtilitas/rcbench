@@ -1218,7 +1218,7 @@ bool kst_prog_holds_port(const kst_prog_t *p);
  * of the IOmcu and a port back in PWM that no command of this model put
  * there (KST_PROG_MSG_SESSION_ENDED) count none.  The SERVO
  * screen's restore question follows a LEAVE only
- * (supply_screen_kst_leave_done()).
+ * (supply_screen_leave_done()).
  *
  * @param p The programmer state.
  * @return The count since kst_prog_init(); it wraps at 2^32.

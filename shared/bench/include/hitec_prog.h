@@ -970,7 +970,7 @@ bool hitec_prog_holds_port(const hitec_prog_t *p);
  *
  * RELEASE PORT, a lost link, a restart of the IOmcu and a port the IOmcu
  * gives back without a LEAVE count none.  The SERVO screen's restore
- * question follows a LEAVE only (supply_screen_hitec_leave_done()).
+ * question follows a LEAVE only (supply_screen_leave_done()).
  *
  * @param p The programmer.
  * @return The count since hitec_prog_init(); it wraps at 2^32.

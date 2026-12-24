@@ -270,36 +270,26 @@ bool supply_screen_typed_asks(void);
  */
 void supply_screen_put(float v, float i);
 
-/** The output as the supply last reported it. */
 /**
- * @brief Whether a servo programming port is out of PWM.  The IOmcu then
- * takes an OFF from the panel and no other command (supply_page.h), and
- * this screen offers the same: OUTPUT OFF and RESET PEAKS work, OUTPUT ON,
- * the sliders, the steps and the set points' keypads take no press and are
- * drawn dimmed, supply_screen_put() and supply_screen_ask_on() do nothing,
- * and the MODE card says who holds the supply.  What was under way when
- * the port left PWM -- a hold on OUTPUT ON, a drag, a keypad of a set
- * point, a question -- ends unanswered.
+ * @brief One word on the hold: whether @p who says that a programming port
+ *        holds the supply.  It is held while any does.
  *
+ * Under a hold the IOmcu takes an OFF from the panel and no other command
+ * (supply_page.h), and this screen offers the same: OUTPUT OFF and RESET
+ * PEAKS work, OUTPUT ON, the sliders, the steps and the set points' keypads
+ * take no press and are drawn dimmed, supply_screen_put() and
+ * supply_screen_ask_on() do nothing, and the MODE card says who holds the
+ * supply.  What was under way when the hold began -- a hold on OUTPUT ON, a
+ * drag, a keypad of a set point, a question -- ends unanswered.
+ *
+ * The page's word may let go after the programmer's; the release then arms
+ * the restore offer as the programmer's end did.
+ *
+ * @param who  the programmer whose servo port is out of PWM, or
+ *             SUPPLY_HOLD_PAGE for the SUPPLY page (LINK_SP_PORT)
  * @param held true when a port holds the supply
  */
-void supply_screen_set_port_held(bool held);
-/**
- * @brief The Hitec programmer's word on the same hold: the supply is held
- *        while either programmer says so.  supply_screen_set_port_held() is
- *        the KST programmer's.
- * @param held whether the Hitec programmer says a programming port holds
- *        the supply
- */
-void supply_screen_set_hitec_held(bool held);
-/**
- * @brief The SUPPLY page's own word on the same hold (LINK_SP_PORT): held
- *        while a port of either programmer holds the SUPPLY page.  It may
- *        let go after the programmer's word; the release then arms the
- *        restore offer as the programmer's end did.
- * @param held whether the SUPPLY page says a programming port holds it
- */
-void supply_screen_set_page_held(bool held);
+void supply_screen_set_held(supply_hold_t who, bool held);
 /**
  * @brief Whether the programming ports run from their own supply (the
  *        PROG_SUPPLY page, the rbmod carrier's 5V) and not from the PD
@@ -318,20 +308,18 @@ void supply_screen_set_ports_own(bool own);
  */
 bool supply_screen_ports_own(void);
 /**
- * @brief The KST programmer's LEAVE has ended with the port back in PWM
- *        (kst_prog_leaves() counted up).  The release of the hold on this
- *        screen arms the restore offer (supply_screen_restore_offer()) when
- *        the last programmer's word to let go before it was let go after
- *        that programmer's LEAVE; any other release arms nothing.
+ * @brief Programmer @p who's LEAVE has ended with the port back in PWM
+ *        (kst_prog_leaves(), hitec_prog_leaves() counted up).  The release
+ *        of the hold on this screen arms the restore offer
+ *        (supply_screen_restore_offer()) when the last programmer's word to
+ *        let go before it was let go after that programmer's LEAVE; any
+ *        other release arms nothing.
+ * @param who SUPPLY_HOLD_KST or SUPPLY_HOLD_HITEC
  */
-void supply_screen_kst_leave_done(void);
-/**
- * @brief The same for the Hitec programmer's LEAVE (hitec_prog_leaves()).
- */
-void supply_screen_hitec_leave_done(void);
+void supply_screen_leave_done(supply_hold_t who);
 /**
  * @brief Whether a programming port holds the supply
- *        (supply_screen_set_port_held()).
+ *        (supply_screen_set_held()).
  * @return True while it holds it.
  */
 bool supply_screen_port_held(void);
@@ -368,7 +356,7 @@ void supply_screen_port_done(bool free_off);
 /**
  * @brief The operator's set points offered back onto a live output: a KST
  *        or Hitec LEAVE ended the hold of a programming port on the supply
- *        (supply_screen_kst_leave_done(), supply_screen_hitec_leave_done())
+ *        (supply_screen_leave_done())
  *        with the output reported on at the port's set points, no OFF on
  *        its way or owed, and the operator's
  *        from before the port (supply_screen_adopt()) differ from them
@@ -459,7 +447,7 @@ void supply_screen_claim(supply_by_t by);
 /**
  * @brief Screen @p by is left.  An output it owns -- on, or an ON on its way --
  * is switched off.  While a servo programming port holds the supply
- * (supply_screen_set_port_held()) an OFF would end the port's session and
+ * (supply_screen_set_held()) an OFF would end the port's session and
  * cut a write on the wire: the OFF is owed instead, and sent when the port
  * lets go, or as soon as the output reads off in the power cycle of a servo
  * programmer's session, so that the cycle's ON is refused, unless

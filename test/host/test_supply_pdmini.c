@@ -179,12 +179,12 @@ TEST_CASE(limits_reset_leaves_the_wiring)
 
     /* RESET SUPPLY: under a port's hold the wiring stays. */
     settings_set(SET_SUPPLY_V_MAX, 9.0f);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     tap(SU_LIST_RESET_X, SU_LIST_STRIP_Y);
     CHECK_NEAR(settings_get(SET_SUPPLY_V_MAX),
                settings_def(SET_SUPPLY_V_MAX)->def, 1e-6f);
     CHECK_EQ(settings_get_int(SET_PDMINI_TX), 8);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     tap(SU_LIST_RESET_X, SU_LIST_STRIP_Y);
     CHECK_EQ(settings_get_int(SET_PDMINI_TX),
              (int)settings_def(SET_PDMINI_TX)->def);
@@ -371,11 +371,11 @@ TEST_CASE(no_row_changes_while_an_on_is_on_its_way)
 TEST_CASE(no_row_changes_while_a_port_holds_the_supply)
 {
     lock_case();
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     press_everything();
     WIRING_KEPT();
     CHECK_EQ(wiring_edits(), 0);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     PD_PLUS(0);
     CHECK_EQ(settings_get_int(SET_PDMINI_EN), 0);
     off_tab();
@@ -414,10 +414,10 @@ TEST_CASE(a_refused_press_says_why_on_the_band)
     PD_PLUS(1);
     CHECK_STR_EQ(ui_router_alert(), TR(SUP_PD_LOCK_ON));
     supply_screen_set_output(false);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     PD_PLUS(1);
     CHECK_STR_EQ(ui_router_alert(), TR(SUP_PD_LOCK_PORT));
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     s_armed = true;
     PD_PLUS(1);
     CHECK_STR_EQ(ui_router_alert(), TR(MO_SET_SAFE_ONLY));
@@ -458,7 +458,7 @@ TEST_CASE(a_lock_ends_the_keypad_and_the_press_under_way)
         if (how == 0) {
             supply_screen_set_output(true);
         } else if (how == 1) {
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
         } else {
             s_armed = true;
         }

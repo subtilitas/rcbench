@@ -814,19 +814,9 @@ static void port_held_follow(supply_hold_change_t change)
     supply_invalidate();
 }
 
-void supply_screen_set_port_held(bool held)
+void supply_screen_set_held(supply_hold_t who, bool held)
 {
-    port_held_follow(supply_own_hold(&s.own, SUPPLY_HOLD_KST, held));
-}
-
-void supply_screen_set_hitec_held(bool held)
-{
-    port_held_follow(supply_own_hold(&s.own, SUPPLY_HOLD_HITEC, held));
-}
-
-void supply_screen_set_page_held(bool held)
-{
-    port_held_follow(supply_own_hold(&s.own, SUPPLY_HOLD_PAGE, held));
+    port_held_follow(supply_own_hold(&s.own, who, held));
 }
 
 void supply_screen_set_ports_own(bool own)
@@ -836,14 +826,9 @@ void supply_screen_set_ports_own(bool own)
 
 bool supply_screen_ports_own(void) { return s.own.ports_own; }
 
-void supply_screen_kst_leave_done(void)
+void supply_screen_leave_done(supply_hold_t who)
 {
-    supply_own_leave_done(&s.own, SUPPLY_HOLD_KST);
-}
-
-void supply_screen_hitec_leave_done(void)
-{
-    supply_own_leave_done(&s.own, SUPPLY_HOLD_HITEC);
+    supply_own_leave_done(&s.own, who);
 }
 
 bool supply_screen_port_held(void) { return supply_own_port_held(&s.own); }

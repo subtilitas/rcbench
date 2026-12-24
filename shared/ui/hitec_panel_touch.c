@@ -236,16 +236,16 @@ void hpn_supply_sync(void)
     if (leaves != hp.leaves_seen) {
         hp.leaves_seen = leaves;
         if (!node) {
-            supply_screen_hitec_leave_done();
+            supply_screen_leave_done(SUPPLY_HOLD_HITEC);
         }
     }
     const bool held = !node && hitec_prog_holds_port(p);
-    supply_screen_set_hitec_held(held);
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, held);
     prog5v_box_set_session(PROG5V_SES_HITEC, held);
     /* The SUPPLY page's own word that a programming port holds it
      * (LINK_SP_PORT) counts too: it comes before the HITEC page is read,
      * and it says so of a KST port as well. */
-    supply_screen_set_page_held(p->fed && p->f.supply_held);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, p->fed && p->f.supply_held);
 }
 
 void hitec_panel_event(const touch_event_t *evt)
