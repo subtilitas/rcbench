@@ -24,7 +24,8 @@ for the web tests where a line of the list allows a module to import them.
 What a CMake file compiles or puts on the include path is not read.
 
 The tables of the levels in docs/Building.md and docs/Building-de.md are
-written from the list.
+written from the list; check_api_modules.py writes the levels of the C
+reference from it.
 
     python3 tools/check_layers.py --check     exit 1 on a broken rule
     python3 tools/check_layers.py --update    write the tables

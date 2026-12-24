@@ -516,12 +516,10 @@ Two more checks keep the comments true to the tree. Both run in CI beside
   `shared/ui/plane`, `protocols/<name>`, `firmware/<name>`,
   each component of `firmware/panel/components/`): a summary of at most
   25 words and, where the module needs it, a short paragraph. The
-  `Entry points`, `Uses`, `Used by` and `Documentation` lines at the end of a block and
-  the module tables of `tools/doxygen/mainpage.dox` are written by
-  `tools/check_api_modules.py --update`. The check also fails on a header
-  in `protocols/` that includes one of `shared/` or `firmware/`, and on a
-  header in `shared/` that includes one of `firmware/`. A new module
-  folder gets its block in the pull request that adds it.
+  `Level`, `Entry points`, `Uses`, `Used by` and `Documentation` lines at the end of a
+  block and the tables of levels and modules of `tools/doxygen/mainpage.dox` are
+  written by `tools/check_api_modules.py --update`, the levels from
+  `tools/layers.txt`. A new module folder gets its block in the pull request that adds it.
 
 `doc_check.py` and `tools/install_doxygen.sh` run on Linux on x86-64, as
 in CI. On Windows (Git Bash), `doc_check.py` runs with a Doxygen 1.18.0

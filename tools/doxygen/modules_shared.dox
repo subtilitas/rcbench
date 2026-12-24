@@ -20,6 +20,8 @@
  * The panel asks the IOmcu for the drawing once and keeps it, so the link is
  * not needed to show the board again.
  *
+ * Level: 3, The bench's model, sensors, safety and card files.
+ *
  * Entry points: \ref shared/artwork/include/art_store.h "art_store.h", \ref shared/artwork/include/art_fetch.h "art_fetch.h".
  *
  * Uses: \ref shared/link.
@@ -37,6 +39,8 @@
  * `hitec_prog.h`, `esc_prog.h` and `yge_prog.h` are the servo and ESC
  * programmers; `log_writer.h` writes a run as CSV (comma-separated values).
  *
+ * Level: 3, The bench's model, sensors, safety and card files.
+ *
  * Entry points: \ref shared/bench/include/bench_state.h "bench_state.h", \ref shared/bench/include/prog_link.h "prog_link.h", \ref shared/bench/include/endpoints_link.h "endpoints_link.h", \ref shared/bench/include/esc_card.h "esc_card.h", \ref shared/bench/include/esc_link.h "esc_link.h", \ref shared/bench/include/esc_prog.h "esc_prog.h", \ref shared/bench/include/hitec_link.h "hitec_link.h", \ref shared/bench/include/hitec_move.h "hitec_move.h" and 39 more headers.
  *
  * Uses: \ref protocols/dshot, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/sbus, \ref protocols/witmotion, \ref shared/link, \ref shared/logfile, \ref shared/rxbus.
@@ -51,6 +55,8 @@
  * Callers pass the clock and the controller's registers; the module owns no
  * hardware.
  *
+ * Level: 3, The bench's model, sensors, safety and card files.
+ *
  * Entry points: \ref shared/can/include/can_selftest.h "can_selftest.h", \ref shared/can/include/can_timing.h "can_timing.h", \ref shared/can/include/can_txq.h "can_txq.h", \ref shared/can/include/can_watch.h "can_watch.h", \ref shared/can/include/mcp2515.h "mcp2515.h".
  *
  * Uses: \ref shared/link.
@@ -61,6 +67,8 @@
 /**
  * @dir shared/clock
  * @brief The panel's wall clock: whether it holds a real date, the time zones SETUP offers and the NTP (Network Time Protocol) rules.
+ *
+ * Level: 1, Modules that use no other.
  *
  * Entry points: \ref shared/clock/include/wall_clock.h "wall_clock.h".
  *
@@ -75,6 +83,8 @@
  *
  * The transfer engine and its row on the UPDATES screen, the panel's
  * Bluetooth LE client of an update, and the images fetched on demand.
+ *
+ * Level: 5, Services on the bench's model.
  *
  * Entry points: \ref shared/devupd/include/devimg.h "devimg.h", \ref shared/devupd/include/devupd.h "devupd.h", \ref shared/devupd/include/devupd_client.h "devupd_client.h".
  *
@@ -91,6 +101,8 @@
  * and drawn into an RGB565 (16-bit red, green, blue) canvas. `nui.h` is the
  * menu style of the node screens.
  *
+ * Level: 7, The small screens.
+ *
  * Entry points: \ref shared/dial/include/dial_face.h "dial_face.h", \ref shared/dial/include/dial_button.h "dial_button.h", \ref shared/dial/include/dial_text.h "dial_text.h", \ref shared/dial/include/dk518_face.h "dk518_face.h", \ref shared/dial/include/nui.h "nui.h".
  *
  * Uses: \ref protocols/dialknob, \ref shared/gfx, \ref shared/text, \ref shared/ui.
@@ -104,6 +116,8 @@
  *
  * A profile says how to enter an ESC's menu and how it sounds a number. The
  * profiles are built in or read from JSON (JavaScript Object Notation) on the card.
+ *
+ * Level: 1, Modules that use no other.
  *
  * Entry points: \ref shared/esc/include/esc_profile.h "esc_profile.h", \ref shared/esc/include/esc_sim.h "esc_sim.h", \ref shared/esc/include/esc_stick.h "esc_stick.h".
  *
@@ -120,6 +134,8 @@
  * It holds the FILES screen's panes, the rename of a run log, CRC-32
  * (cyclic redundancy check) for the Wi-Fi page and the screenshot file.
  *
+ * Level: 3, The bench's model, sensors, safety and card files.
+ *
  * Entry points: \ref shared/files/include/fm_io.h "fm_io.h", \ref shared/files/include/fm_rules.h "fm_rules.h", \ref shared/files/include/fm_crc.h "fm_crc.h", \ref shared/files/include/fm_name.h "fm_name.h", \ref shared/files/include/fm_ops.h "fm_ops.h", \ref shared/files/include/fm_req.h "fm_req.h", \ref shared/files/include/fm_tree.h "fm_tree.h", \ref shared/files/include/shot_file.h "shot_file.h" and 4 more headers.
  *
  * Uses: \ref shared/logfile.
@@ -133,6 +149,8 @@
  *
  * It also holds the C6 radio's update and the IOmcu's two update slots on
  * the RP2350 boot ROM.
+ *
+ * Level: 4, Outputs, updates and a plane's set-up.
  *
  * Entry points: \ref shared/fwupdate/include/fw_image.h "fw_image.h", \ref shared/fwupdate/include/fw_c6.h "fw_c6.h", \ref shared/fwupdate/include/fw_sha256.h "fw_sha256.h", \ref shared/fwupdate/include/fw_sig.h "fw_sig.h", \ref shared/fwupdate/include/fw_release.h "fw_release.h", \ref shared/fwupdate/include/fw_carrier.h "fw_carrier.h", \ref shared/fwupdate/include/fw_install.h "fw_install.h", \ref shared/fwupdate/include/fw_upload.h "fw_upload.h" and 6 more headers.
  *
@@ -148,6 +166,8 @@
  * Nothing in the module touches ESP-IDF, FreeRTOS or hardware, so the host
  * suite renders every screen.
  *
+ * Level: 1, Modules that use no other.
+ *
  * Entry points: \ref shared/gfx/include/gfx.h "gfx.h", \ref shared/gfx/include/gfx_damage.h "gfx_damage.h", \ref shared/gfx/include/gfx_turn.h "gfx_turn.h", \ref shared/gfx/include/gfx_ring.h "gfx_ring.h", \ref shared/gfx/include/gfx_sprite.h "gfx_sprite.h", \ref shared/gfx/include/gfx_subpixel.h "gfx_subpixel.h".
  *
  * Uses: no other module of this reference.
@@ -159,6 +179,8 @@
  * @dir shared/la_sr
  * @brief A logic analyser (LA) capture fetched over the link and written as a sigrok session file on the card.
  *
+ * Level: 6, The panel's screens; the LA's files.
+ *
  * Entry points: \ref shared/la_sr/include/la_get.h "la_get.h", \ref shared/la_sr/include/la_save.h "la_save.h".
  *
  * Uses: \ref shared/files, \ref shared/logfile, \ref shared/outputs, \ref shared/webaccess.
@@ -169,6 +191,8 @@
 /**
  * @dir shared/ledstrip
  * @brief The display node's LED strip light: colour ramp, brightness, modes and the 0.80A current cap.
+ *
+ * Level: 1, Modules that use no other.
  *
  * Entry points: \ref shared/ledstrip/include/ledstrip.h "ledstrip.h".
  *
@@ -186,6 +210,8 @@
  * half and `link_dev.h` the IOmcu's. The module also holds the IOmcu's
  * update pages and the bring-up diagnosis.
  *
+ * Level: 2, The link, logs, receiver buses and servo procedures.
+ *
  * Entry points: \ref shared/link/include/link_pages.h "link_pages.h", \ref shared/link/include/link_msg.h "link_msg.h", \ref shared/link/include/rcbench_version.h "rcbench_version.h", \ref shared/link/include/link_can.h "link_can.h", \ref shared/link/include/link_dev.h "link_dev.h", \ref shared/link/include/link_host.h "link_host.h", \ref shared/link/include/link_port.h "link_port.h", \ref shared/link/include/link_control.h "link_control.h" and 14 more headers.
  *
  * Uses: \ref shared/mstime.
@@ -200,6 +226,8 @@
  * It names the card's folders, numbers the runs, parses and plots CSV
  * (comma-separated values) files and keeps the active servo.
  *
+ * Level: 2, The link, logs, receiver buses and servo procedures.
+ *
  * Entry points: \ref shared/logfile/include/card_tree.h "card_tree.h", \ref shared/logfile/include/servo_name.h "servo_name.h", \ref shared/logfile/include/log_info.h "log_info.h", \ref shared/logfile/include/log_name.h "log_name.h", \ref shared/logfile/include/servo_active.h "servo_active.h", \ref shared/logfile/include/servo_id.h "servo_id.h", \ref shared/logfile/include/card_state.h "card_state.h", \ref shared/logfile/include/log_event.h "log_event.h" and 13 more headers.
  *
  * Uses: \ref shared/clock.
@@ -212,6 +240,8 @@
  * @brief Wrap-safe comparisons of a 32-bit millisecond counter.
  *
  * The counter wraps after 49.7 days.
+ *
+ * Level: 1, Modules that use no other.
  *
  * Entry points: \ref shared/mstime/include/mstime.h "mstime.h".
  *
@@ -226,6 +256,8 @@
  *
  * The sensor nodes and the Dial run these rules; `firmware/nodecore` wires
  * them to the hardware.
+ *
+ * Level: 8, The rules every node shares.
  *
  * Entry points: \ref shared/ncore/include/ncore_policy.h "ncore_policy.h", \ref shared/ncore/include/ncore_store.h "ncore_store.h", \ref shared/ncore/include/ncore_latch.h "ncore_latch.h", \ref shared/ncore/include/ncore_led.h "ncore_led.h", \ref shared/ncore/include/ncore_role.h "ncore_role.h".
  *
@@ -243,6 +275,8 @@
  * it. The `*_page.h` headers are the IOmcu's half of the link pages. The
  * module runs on the IOmcu and in the host simulator.
  *
+ * Level: 4, Outputs, updates and a plane's set-up.
+ *
  * Entry points: \ref shared/outputs/include/out_bind.h "out_bind.h", \ref shared/outputs/include/outputs.h "outputs.h", \ref shared/outputs/include/outputs_pages.h "outputs_pages.h", \ref shared/outputs/include/prog_port.h "prog_port.h", \ref shared/outputs/include/rsn9_pins.h "rsn9_pins.h", \ref shared/outputs/include/supply_page.h "supply_page.h", \ref shared/outputs/include/bind_link.h "bind_link.h", \ref shared/outputs/include/board_fix.h "board_fix.h" and 41 more headers.
  *
  * Uses: \ref protocols/dshot, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/la, \ref protocols/openyge, \ref protocols/passthru, \ref protocols/pdmini, \ref protocols/phase_tap, \ref protocols/rxuart, \ref protocols/sbus, \ref shared/bench, \ref shared/link, \ref shared/rxbus, \ref shared/sense, \ref shared/servo.
@@ -254,6 +288,8 @@
  * @dir shared/plane
  * @brief A plane's set-up: its type and counts, its servo positions, RUDDER AUTO's goals and the plane's file.
  *
+ * Level: 4, Outputs, updates and a plane's set-up.
+ *
  * Entry points: \ref shared/plane/include/plane_batch_file.h "plane_batch_file.h", \ref shared/plane/include/plane.h "plane.h", \ref shared/plane/include/plane_store.h "plane_store.h", \ref shared/plane/include/plane_batch.h "plane_batch.h".
  *
  * Uses: \ref protocols/bleuart, \ref shared/files, \ref shared/logfile, \ref shared/servo.
@@ -264,6 +300,8 @@
 /**
  * @dir shared/prnfiles
  * @brief The printer files of a release: the signed bundle, read strictly, and the card files it writes.
+ *
+ * Level: 5, Services on the bench's model.
  *
  * Entry points: \ref shared/prnfiles/include/prn_bundle.h "prn_bundle.h".
  *
@@ -279,6 +317,8 @@
  * Board 4 of the remote servo node is an RP2354B on the carrier. The module
  * holds every decision of its IOmcu image that needs no hardware.
  *
+ * Level: 5, Services on the bench's model.
+ *
  * Entry points: \ref shared/rsn9/include/rsn9_glue.h "rsn9_glue.h", \ref shared/rsn9/include/rsn9_kv.h "rsn9_kv.h", \ref shared/rsn9/include/rsn9_power.h "rsn9_power.h", \ref shared/rsn9/include/rsn9_rail.h "rsn9_rail.h".
  *
  * Uses: \ref protocols/tps55285, \ref shared/link, \ref shared/mstime, \ref shared/outputs.
@@ -289,6 +329,8 @@
 /**
  * @dir shared/rxbus
  * @brief One receiver bus behind one interface: bytes in, frames out, with decoders for S.BUS, CRSF, EX Bus, SUMD and PPM.
+ *
+ * Level: 2, The link, logs, receiver buses and servo procedures.
  *
  * Entry points: \ref shared/rxbus/include/rxbus.h "rxbus.h", \ref shared/rxbus/include/rxbus_sbus.h "rxbus_sbus.h", \ref shared/rxbus/include/rxbus_set.h "rxbus_set.h", \ref shared/rxbus/include/rxbus_crsf.h "rxbus_crsf.h", \ref shared/rxbus/include/rxbus_ppm.h "rxbus_ppm.h", \ref shared/rxbus/include/rxbus_sumd.h "rxbus_sumd.h".
  *
@@ -304,6 +346,8 @@
  * Policy only. The module owns no touch driver, link or task; the control
  * task and the IOmcu call it.
  *
+ * Level: 3, The bench's model, sensors, safety and card files.
+ *
  * Entry points: \ref shared/safety/include/flash_gate.h "flash_gate.h", \ref shared/safety/include/heartbeat.h "heartbeat.h", \ref shared/safety/include/bench_pair.h "bench_pair.h", \ref shared/safety/include/rx_cancel.h "rx_cancel.h", \ref shared/safety/include/safety_gate.h "safety_gate.h", \ref shared/safety/include/touch_loss.h "touch_loss.h", \ref shared/safety/include/arming.h "arming.h", \ref shared/safety/include/boot_diag.h "boot_diag.h" and 7 more headers.
  *
  * Uses: \ref shared/link, \ref shared/mstime.
@@ -314,6 +358,8 @@
 /**
  * @dir shared/scanner
  * @brief The QR scanner's command protocol, its serial stream split into code lines and its setup codes.
+ *
+ * Level: 1, Modules that use no other.
  *
  * Entry points: \ref shared/scanner/include/gm861.h "gm861.h", \ref shared/scanner/include/scan_line.h "scan_line.h", \ref shared/scanner/include/scan_port.h "scan_port.h", \ref shared/scanner/include/scanner_codes.h "scanner_codes.h".
  *
@@ -329,6 +375,8 @@
  * Supported parts include the INA228, INA3221, AS5600, ADXL345, QMI8658, TCA9554 and
  * TMP1075. The drivers reach the bus through `sense_bus.h`.
  *
+ * Level: 3, The bench's model, sensors, safety and card files.
+ *
  * Entry points: \ref shared/sense/include/ina228.h "ina228.h", \ref shared/sense/include/sense_bus.h "sense_bus.h", \ref shared/sense/include/sense_svc.h "sense_svc.h", \ref shared/sense/include/adxl345.h "adxl345.h", \ref shared/sense/include/as5600.h "as5600.h", \ref shared/sense/include/ina3221.h "ina3221.h", \ref shared/sense/include/qmi8658.h "qmi8658.h", \ref shared/sense/include/sense_sched.h "sense_sched.h" and 4 more headers.
  *
  * Uses: \ref protocols/i2c_txq, \ref shared/servo.
@@ -340,6 +388,8 @@
  * @dir shared/servo
  * @brief The automatic servo test and the servo runs: limit search, move timing, ramp, sweep, sync and RUDDER AUTO.
  *
+ * Level: 2, The link, logs, receiver buses and servo procedures.
+ *
  * Entry points: \ref shared/servo/include/servo_rudder_auto.h "servo_rudder_auto.h", \ref shared/servo/include/servo_angle.h "servo_angle.h", \ref shared/servo/include/servo_ask.h "servo_ask.h", \ref shared/servo/include/servo_move.h "servo_move.h", \ref shared/servo/include/servo_range.h "servo_range.h", \ref shared/servo/include/servo_sweep.h "servo_sweep.h", \ref shared/servo/include/servo_test_io.h "servo_test_io.h", \ref shared/servo/include/servo_gap.h "servo_gap.h" and 5 more headers.
  *
  * Uses: \ref shared/mstime, \ref shared/text.
@@ -350,6 +400,8 @@
 /**
  * @dir shared/settings
  * @brief The panel's settings: a typed schema, persistence, the settings file and the backups on the card.
+ *
+ * Level: 5, Services on the bench's model.
  *
  * Entry points: \ref shared/settings/include/settings.h "settings.h", \ref shared/settings/include/settings_backup.h "settings_backup.h", \ref shared/settings/include/settings_sensors.h "settings_sensors.h", \ref shared/settings/include/settings_file.h "settings_file.h".
  *
@@ -368,6 +420,8 @@
  * [Language](https://github.com/subtilitas/rcbench/wiki/Language) says how to
  * add a text and a language.
  *
+ * Level: 1, Modules that use no other.
+ *
  * Entry points: \ref shared/text/include/ui_text.def "ui_text.def".
  *
  * Uses: no other module of this reference.
@@ -381,6 +435,8 @@
  *
  * The module covers the GT911 with a touch injector merged in, the
  * CST816 and the FT5x06.
+ *
+ * Level: 1, Modules that use no other.
  *
  * Entry points: \ref shared/touch/include/touch_map.h "touch_map.h", \ref shared/touch/include/touch_types.h "touch_types.h", \ref shared/touch/include/touch_merge.h "touch_merge.h", \ref shared/touch/include/cst816.h "cst816.h", \ref shared/touch/include/ft5x06.h "ft5x06.h", \ref shared/touch/include/touch_hold.h "touch_hold.h".
  *
@@ -397,6 +453,8 @@
  * gives each screen a sub-canvas. The module is pure C with no ESP-IDF, so
  * the host suite renders every screen. File names start with the screen's
  * name (`servo_`, `log_`, `esc_`, `upd_`, `srvn_`, `motor_`, `hitec_`).
+ *
+ * Level: 6, The panel's screens; the LA's files.
  *
  * Entry points: \ref shared/ui/include/ui_theme.h "ui_theme.h", \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/ui_cats.h "ui_cats.h", \ref shared/ui/include/ui_text.h "ui_text.h" and 112 more headers.
  *
@@ -415,6 +473,8 @@
  * includes `plane_screen.h` and `plane_ctl.h` of `shared/ui`. A run starts on
  * a completed 2s hold; PULSE CENTER takes every port of the batch on one.
  *
+ * Level: 6, The panel's screens; the LA's files.
+ *
  * Uses: \ref shared/gfx, \ref shared/logfile, \ref shared/mstime, \ref shared/plane, \ref shared/servo, \ref shared/settings, \ref shared/ui.
  *
  * Used by: no other module of this reference.
@@ -423,6 +483,8 @@
 /**
  * @dir shared/vibe
  * @brief The balance measurement: the balance node's signal processing and the panel's corrections from measured runs.
+ *
+ * Level: 1, Modules that use no other.
  *
  * Entry points: \ref shared/vibe/include/vibe_demod.h "vibe_demod.h", \ref shared/vibe/include/vibe_dig.h "vibe_dig.h", \ref shared/vibe/include/vibe_edge.h "vibe_edge.h", \ref shared/vibe/include/vibe_frame.h "vibe_frame.h", \ref shared/vibe/include/vibe_solve.h "vibe_solve.h", \ref shared/vibe/include/vibe_three.h "vibe_three.h".
  *
@@ -436,6 +498,8 @@
 /**
  * @dir shared/webaccess
  * @brief The Wi-Fi page: its file API, request guard, ZIP of the card, mDNS name and the panel's release fetch.
+ *
+ * Level: 5, Services on the bench's model.
  *
  * Entry points: \ref shared/webaccess/include/wa_app.h "wa_app.h", \ref shared/webaccess/include/wa_fetch.h "wa_fetch.h", \ref shared/webaccess/include/wa_zip.h "wa_zip.h", \ref shared/webaccess/include/wa_api.h "wa_api.h", \ref shared/webaccess/include/wa_guard.h "wa_guard.h", \ref shared/webaccess/include/wa_mdns.h "wa_mdns.h", \ref shared/webaccess/include/wa_page.h "wa_page.h", \ref shared/webaccess/include/wa_send.h "wa_send.h" and 3 more headers.
  *
