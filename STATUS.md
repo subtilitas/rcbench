@@ -2627,7 +2627,7 @@ each holds. `git ls-files <directory>` lists the files of one.
 
 | Module | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
-| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` | yes | | yes |
+| `gfx` · `theme` · `touch` · `ui` · `settings` · `logfile` · `files` | yes | | yes |
 | `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | yes | yes | yes |
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |

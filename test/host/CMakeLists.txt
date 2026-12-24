@@ -79,6 +79,7 @@ set(PROTOCOLS "${CMAKE_CURRENT_SOURCE_DIR}/../../protocols")
 # Each module's CMakeLists answers to whichever build system is asking; out
 # here that is the add_library() branch.
 add_subdirectory("${SHARED}/gfx"      gfx)
+add_subdirectory("${SHARED}/theme"    theme)
 add_subdirectory("${SHARED}/touch"    touch)
 add_subdirectory("${SHARED}/text"     text)
 add_subdirectory("${SHARED}/ui"       ui)
@@ -156,6 +157,7 @@ target_compile_definitions(rcbench_gfx PUBLIC GFX_WORK_COUNT)
 
 set(UNDER_TEST
     rcbench_gfx
+    rcbench_theme
     rcbench_touch
     rcbench_ui
     rcbench_settings

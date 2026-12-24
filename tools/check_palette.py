@@ -3,7 +3,7 @@
 
 LOGS' comparison of up to 4 files (shared/ui/log_compare_int.h) gives each
 file a colour: UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR.  This tool
-reads the base palettes of both themes from shared/ui/ui_theme.c and
+reads the base palettes of both themes from shared/theme/ui_theme.c and
 measures every pair of the 4 as the eye sees them:
 
 - with normal colour vision;
@@ -34,7 +34,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-THEME = ROOT / "shared" / "ui" / "ui_theme.c"
+THEME = ROOT / "shared" / "theme" / "ui_theme.c"
 
 #: The comparison's colours, file 1 to file 4.
 FILES = ("UI_C_TEXT", "UI_C_VOLT", "UI_C_POWER", "UI_C_CURR")
