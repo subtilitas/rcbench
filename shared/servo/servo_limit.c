@@ -307,6 +307,7 @@ static void check_done(servo_limit_t *lf, bool sided, float avg_a)
  */
 static void check_step(servo_limit_t *lf, float avg_a)
 {
+    bool sided = false;
     switch (lf->check) {
     case SERVO_LIMIT_CHECK_MIRROR:
         lf->there_sum += avg_a;
@@ -338,15 +339,12 @@ static void check_step(servo_limit_t *lf, float avg_a)
         if (avg_a < lf->here_min) {
             lf->here_min = avg_a;
         }
-        {
-            /* Every reading here over every one there: the lowest and the
-             * highest so far say it. */
-            const bool sided = over_knee(&lf->cfg, lf->here_min,
-                                         lf->there_max);
-            if (!sided || lf->there_n >= SERVO_LIMIT_CHECK_ROUNDS) {
-                check_done(lf, sided, avg_a);
-                break;
-            }
+        /* Every reading here over every one there: the lowest and the
+         * highest so far say it. */
+        sided = over_knee(&lf->cfg, lf->here_min, lf->there_max);
+        if (!sided || lf->there_n >= SERVO_LIMIT_CHECK_ROUNDS) {
+            check_done(lf, sided, avg_a);
+            break;
         }
         lf->check = SERVO_LIMIT_CHECK_MIRROR;
         visit(lf, mirrored(lf));

@@ -322,9 +322,11 @@ static void begin_search(servo_limrun_t *r, uint8_t side,
     c.max_travel_us = (side == SERVO_LIMRUN_HI)
                           ? (uint16_t)(r->end_us[SERVO_LIMRUN_HI] - r->ctr_us)
                           : (uint16_t)(r->ctr_us - r->end_us[SERVO_LIMRUN_LO]);
-    const uint16_t other = (side == SERVO_LIMRUN_HI)
-                               ? (uint16_t)(r->ctr_us - r->end_us[SERVO_LIMRUN_LO])
-                               : (uint16_t)(r->end_us[SERVO_LIMRUN_HI] - r->ctr_us);
+    /* A check beside the center stays within the other side's range. */
+    const uint16_t other =
+        (side == SERVO_LIMRUN_HI)
+            ? (uint16_t)(r->ctr_us - r->end_us[SERVO_LIMRUN_LO])
+            : (uint16_t)(r->end_us[SERVO_LIMRUN_HI] - r->ctr_us);
     if (c.mirror_us > other) {
         c.mirror_us = other;
     }
