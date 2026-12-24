@@ -248,7 +248,7 @@ Mitte. Ohne 2s Halten startet nichts.
 | BESTANDEN, grün | der Lauf hat bestanden |
 | NICHT BESTANDEN, rot | das Servo oder seine Anlenkung hat nicht bestanden; die Karte sagt, was war und was zu prüfen ist |
 | FREI, grün | NUR SUCHEN: kein Ende blockiert |
-| BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert |
+| BLOCKIERT, gelb | NUR SUCHEN: die Pulse, bei denen das Servo blockiert. Ein Servo, das höchstens 30us neben PULS MITTE blockiert, bekommt den Grund 321 und was zu prüfen ist: ein solches Ende ist kein Ende des Wegs |
 | DURCH FEHLER BEENDET, rot | der Prüfstand hat den Lauf beendet; die Position kommt am Ende nochmal |
 | GESTOPPT, NICHTS GESCHRIEBEN, gelb | kein Ergebnis; die Position kommt am Ende nochmal |
 

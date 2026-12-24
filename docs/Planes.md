@@ -232,7 +232,7 @@ the center again before its next GO. Nothing starts without a 2s hold.
 | PASS, green | the run passed |
 | FAIL, red | the servo or its linkage failed; the card says what happened and what to check |
 | FREE, green | SEARCH ONLY: no end binds |
-| BINDS, amber | SEARCH ONLY: the pulses at which the servo binds |
+| BINDS, amber | SEARCH ONLY: the pulses at which the servo binds. A servo that binds within 30us of PULSE CENTER gets reason 321 and what to check: such an end is no end of the travel |
 | ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
 | STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
 

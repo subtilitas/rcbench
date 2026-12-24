@@ -310,6 +310,7 @@ static void limit_values(servo_run_values_t *v)
     for (unsigned k = 0; v->ends && k < 2u; ++k) {
         v->end_us[k]  = f[k].limit_us;
         v->bound[k]   = f[k].bound;
+        v->at_center[k] = f[k].bound && f[k].limit_us == r->ctr_us;
         v->bind_us[k] = f[k].bind_us;
         v->free_ma[k] = ma_of(f[k].baseline_a);
         v->bind_ma[k] = f[k].bound ? ma_of(f[k].knee_a) : 0u;

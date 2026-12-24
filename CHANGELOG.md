@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- PLANE: a batch of LIMIT RUN, SEARCH ONLY, marks a servo that binds within 30us of PULSE CENTER with
+  reason 321 and what to check. The row showed the center as its end, with no word that the current
+  rises beside it.
 - Safety: a start on a servo node port ends when the panel's link to its IOmcu is lost, a fault shows
   on the band, or the node, its stream or its IOmcu goes, from the 2s hold to the first pulse, in
   the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the

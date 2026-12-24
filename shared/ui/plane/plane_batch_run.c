@@ -61,6 +61,11 @@ static uint16_t why_of(const servo_run_result_t *r)
     case PB_MOVE_TURNED:       return PLANE_WHY_MOVE_TURNED;
     default:                   return PLANE_WHY_MOVE_SMALL;
     }
+    if (r->verdict == SERVO_RUN_V_FOUND
+        && (r->values.at_center[0] || r->values.at_center[1])) {
+        /* A search alone ends with its finding: this one is no end. */
+        return (uint16_t)SERVO_RUN_C_AT_CENTER;
+    }
     return (r->verdict == SERVO_RUN_V_UNSEEN) ? (uint16_t)PLANE_WHY_NO_MOVE
                                               : (uint16_t)r->code;
 }

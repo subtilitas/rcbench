@@ -415,6 +415,8 @@ typedef struct {
                                  us                                      */
     bool     bound[2];      /**< the servo binds past it; false free to the
                                  end of the range                        */
+    bool     at_center[2];  /**< LIMIT RUN: it binds within 30us of PULSE
+                                 CENTER, end_us is the center            */
     uint16_t bind_us[2];    /**< LIMIT RUN: the first pulse at which it binds,
                                  past end_us, us; 0 free                 */
     uint16_t free_ma[2];    /**< the current of the free servo there, mA */
