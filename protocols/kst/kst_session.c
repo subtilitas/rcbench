@@ -10,32 +10,42 @@
 #include <string.h>
 
 /** @brief Operation the session runs. */
-enum { OP_NONE = 0, OP_ENTER, OP_READ_ALL, OP_VERIFY, OP_WRITE };
+enum {
+    OP_NONE = 0, /**< none; the last result stands */
+    OP_ENTER,    /**< kst_session_enter() */
+    OP_READ_ALL, /**< kst_session_read_all() */
+    OP_VERIFY,   /**< kst_session_verify() */
+    OP_WRITE     /**< a write or a restore, with or without its planning */
+};
 /**
  * @brief Timer state of a transaction: idle, gap before the next frame, or
  *        busy.
  */
-enum { T_IDLE = 0, T_GAP, T_BUSY };
+enum {
+    T_IDLE = 0, /**< no transaction, or its reply is in last_reply */
+    T_GAP,      /**< t_gap us from t_mark on run before the frame */
+    T_BUSY      /**< the driver has the frame */
+};
 
 /** @brief Steps of the enter sequence (E_*) and of a write (W_*). */
 enum {
     /* enter */
-    E_WAITED = 0,     /* the line was low for KST_ENTRY_LOW_US */
-    E_FIRST_READ,
-    E_SYNC,
-    E_LAST_READ,
+    E_WAITED = 0,     /**< the line was low for KST_ENTRY_LOW_US */
+    E_FIRST_READ,     /**< a read of 0x01, for a servo already in the mode */
+    E_SYNC,           /**< the sync burst */
+    E_LAST_READ,      /**< a read of 0x01, the last try */
     /* write */
-    W_PRE = 0,        /* read all before the first write */
-    W_WROTE,
-    W_READ1,
-    W_READ2,
-    W_CHECK,          /* read all after a read-back that did not match */
-    W_UNDO_WROTE,
-    W_UNDO_READ1,
-    W_UNDO_READ2,
-    W_UNDO_FINAL,     /* read all after a roll-back */
-    W_FINAL,          /* read all after the last write */
-    W_PLAN,           /* the planner runs; nothing is on the wire */
+    W_PRE = 0,        /**< read all before the first write */
+    W_WROTE,          /**< a step's write frame */
+    W_READ1,          /**< its first read-back */
+    W_READ2,          /**< its second; both have to match */
+    W_CHECK,          /**< read all after a read-back that did not match */
+    W_UNDO_WROTE,     /**< the write that takes a step back */
+    W_UNDO_READ1,     /**< its first read-back */
+    W_UNDO_READ2,     /**< its second; both have to match */
+    W_UNDO_FINAL,     /**< read all after a roll-back */
+    W_FINAL,          /**< read all after the last write */
+    W_PLAN,           /**< the planner runs; nothing is on the wire */
 };
 
 /** @brief Mask of all 32 registers, one bit each. */
@@ -43,7 +53,8 @@ enum {
 
 /**
  * @brief Read the driver's microsecond clock.
- *
+ * @param s the session
+ * @return us, wrapping after 71.6min
  */
 static uint32_t now(const kst_session_t *s)
 {
@@ -52,7 +63,9 @@ static uint32_t now(const kst_session_t *s)
 
 /**
  * @brief Bit set of the registers where two images differ.
- *
+ * @param a an image
+ * @param b another
+ * @return bit r for register r, 0 when they are alike
  */
 static uint32_t diff_mask(const kst_image_t *a, const kst_image_t *b)
 {
@@ -70,6 +83,10 @@ static uint32_t diff_mask(const kst_image_t *a, const kst_image_t *b)
 
 /**
  * @brief Set up the frame of one transaction: a read, a write or a sync.
+ * @param s the session
+ * @param expect the reply the frame asks for
+ * @param reg the register; ignored for a sync
+ * @param value the value; a write's only
  */
 static void txn_begin(kst_session_t *s, kst_expect_t expect, uint8_t reg,
                       uint8_t value)
@@ -92,7 +109,8 @@ static void txn_begin(kst_session_t *s, kst_expect_t expect, uint8_t reg,
 
 /**
  * @brief Start a wait of the given time before the next frame.
- *
+ * @param s the session
+ * @param us the wait, us
  */
 static void wait_begin(kst_session_t *s, uint32_t us)
 {
@@ -104,7 +122,7 @@ static void wait_begin(kst_session_t *s, uint32_t us)
 
 /**
  * @brief Record the last transaction in the session statistics.
- *
+ * @param s the session
  */
 static void note_reply(kst_session_t *s)
 {
@@ -133,7 +151,12 @@ static void note_reply(kst_session_t *s)
     }
 }
 
-/** @brief True when the transaction is over and its reply is in last_reply. */
+/**
+ * @brief True when the transaction is over and its reply is in last_reply.
+ * @param s the session; fault is set when the driver refuses a frame or never
+ *          ends one
+ * @return true also when a wait, an abort before the frame or a fault ended it
+ */
 static bool txn_step(kst_session_t *s)
 {
     const uint32_t t = now(s);
@@ -196,7 +219,8 @@ static bool txn_step(kst_session_t *s)
 
 /**
  * @brief Check whether the last transaction got a valid reply.
- *
+ * @param s the session
+ * @return true when it did
  */
 static bool replied(const kst_session_t *s)
 {
@@ -207,6 +231,7 @@ static bool replied(const kst_session_t *s)
 
 /**
  * @brief Start a read of all registers and reset its pass state.
+ * @param s the session
  */
 static void read_begin(kst_session_t *s)
 {
@@ -219,7 +244,13 @@ static void read_begin(kst_session_t *s)
     txn_begin(s, KST_EXPECT_READ, 0, 0);
 }
 
-/** @brief The value of a register that KST_READ_EQUAL passes agree on. */
+/**
+ * @brief The value of a register that KST_READ_EQUAL passes agree on.
+ * @param s the session
+ * @param reg the register
+ * @param value takes the value, on success only
+ * @return false when no value was read that often
+ */
 static bool agreed(const kst_session_t *s, unsigned reg, uint8_t *value)
 {
     const uint32_t bit = (uint32_t)1 << reg;
@@ -245,8 +276,10 @@ static bool agreed(const kst_session_t *s, unsigned reg, uint8_t *value)
 }
 
 /**
- * @brief Count the registers without the required equal reads, as a bit set.
- *
+ * @brief Take the value of each register from the passes, and give the
+ *        registers without the required equal reads.
+ * @param s the session; read takes every value agreed on
+ * @return bit r for register r, 0 when the read is complete
  */
 static uint32_t tally(kst_session_t *s)
 {
@@ -264,6 +297,9 @@ static uint32_t tally(kst_session_t *s)
  * @brief Takes the read that ended and starts the next.
  *
  * True when the passes are over; read_result and read hold the outcome.
+ *
+ * @param s the session
+ * @return true when the read is over
  */
 static bool read_advance(kst_session_t *s)
 {
@@ -303,6 +339,8 @@ static bool read_advance(kst_session_t *s)
  *
  * The backup and the record of the writes go; the next full read is the new
  * backup.
+ *
+ * @param s the session
  */
 static void forget_servo(kst_session_t *s)
 {
@@ -315,7 +353,8 @@ static void forget_servo(kst_session_t *s)
 
 /**
  * @brief End the running operation with a result.
- *
+ * @param s the session
+ * @param result the operation's result
  */
 static void finish(kst_session_t *s, kst_ses_t result)
 {
@@ -328,7 +367,13 @@ static void finish(kst_session_t *s, kst_ses_t result)
     }
 }
 
-/** @brief The servo may hold part of a plan. */
+/**
+ * @brief End the running operation; when it has sent a write, the servo may
+ *        hold part of a plan: the session locks until a restore or a verify
+ *        finds the backup, or the servo has been without power.
+ * @param s the session
+ * @param result the operation's result
+ */
 static void finish_in_doubt(kst_session_t *s, kst_ses_t result)
 {
     if (s->dirty != 0u) {
@@ -347,6 +392,7 @@ static void finish_in_doubt(kst_session_t *s, kst_ses_t result)
 /**
  * @brief The first full read after a write that ended with the servo not read:
  *        what differs from the image held is what the write may have changed.
+ * @param s the session, a full read in read
  */
 static void saw_servo(kst_session_t *s)
 {
@@ -358,7 +404,7 @@ static void saw_servo(kst_session_t *s)
 
 /**
  * @brief Take the read as the servo's image and check its fingerprint.
- *
+ * @param s the session, a full read in read
  */
 static void took_image(kst_session_t *s)
 {
@@ -369,7 +415,7 @@ static void took_image(kst_session_t *s)
 
 /**
  * @brief Advance the programming-mode entry sequence.
- *
+ * @param s the session, a transaction or the wait just over
  */
 static void enter_advance(kst_session_t *s)
 {
@@ -401,7 +447,7 @@ static void enter_advance(kst_session_t *s)
 
 /**
  * @brief Advance a read-all operation and take the image on success.
- *
+ * @param s the session, the read over; the first image is the backup
  */
 static void read_all_advance(kst_session_t *s)
 {
@@ -421,7 +467,8 @@ static void read_all_advance(kst_session_t *s)
 /**
  * @brief Advance a verify operation by comparing the read with the expected
  *                image.
- *
+ * @param s the session, the read over; an image equal to the backup lifts the
+ *          lock
  */
 static void verify_advance(kst_session_t *s)
 {
@@ -444,7 +491,7 @@ static void verify_advance(kst_session_t *s)
 
 /**
  * @brief Send the write frame of the current plan step.
- *
+ * @param s the session, step_index below the plan's count
  */
 static void write_start(kst_session_t *s)
 {
@@ -455,8 +502,8 @@ static void write_start(kst_session_t *s)
 }
 
 /**
- * @brief Count the current plan step as done.
- *
+ * @brief Count the current plan step as done and start the next.
+ * @param s the session; after the last step a full read follows
  */
 static void write_done(kst_session_t *s)
 {
@@ -475,7 +522,7 @@ static void write_done(kst_session_t *s)
 
 /**
  * @brief Undo the next step in reverse order, or finish the undo.
- *
+ * @param s the session, undo at the step to take back
  */
 static void undo_next(kst_session_t *s)
 {
@@ -495,6 +542,8 @@ static void undo_next(kst_session_t *s)
 
 /**
  * @brief The write of step_index failed for good; the register holds @p held.
+ * @param s the session; the undo goes back to the last settled step
+ * @param held the value read from the servo
  */
 static void undo_begin(kst_session_t *s, uint8_t held)
 {
@@ -514,7 +563,9 @@ static void undo_begin(kst_session_t *s, uint8_t held)
 
 /**
  * @brief Check whether the last read-back gave the value written.
- *
+ * @param s the session
+ * @param value the value written
+ * @return false also without a valid reply
  */
 static bool read_back_matches(const kst_session_t *s, uint8_t value)
 {
@@ -526,6 +577,8 @@ static bool read_back_matches(const kst_session_t *s, uint8_t value)
  *
  * The plan it ends with is the one the session runs: nothing outside the
  * planner writes s->plan in between.
+ *
+ * @param s the session
  */
 static void plan_advance(kst_session_t *s)
 {
@@ -552,7 +605,7 @@ static void plan_advance(kst_session_t *s)
 
 /**
  * @brief Advance a plan write through its phases.
- *
+ * @param s the session, a transaction or a full read just over
  */
 static void write_advance(kst_session_t *s)
 {
@@ -687,6 +740,8 @@ static void write_advance(kst_session_t *s)
 /**
  * @brief False when the call did a slice of planning: kst_session_step()
  *        returns after it.
+ * @param s the session, an operation running and no transaction under way
+ * @return true when the call may go on to the next frame
  */
 static bool advance(kst_session_t *s)
 {
@@ -760,7 +815,9 @@ bool kst_session_init(kst_session_t *s, const kst_driver_t *driver)
 
 /**
  * @brief Record and return a refusal of an operation.
- *
+ * @param s the session
+ * @param result the reason
+ * @return @p result; the operation did not start
  */
 static kst_ses_t refuse(kst_session_t *s, kst_ses_t result)
 {
@@ -768,7 +825,13 @@ static kst_ses_t refuse(kst_session_t *s, kst_ses_t result)
     return result;
 }
 
-/** @brief The checks every operation starts with; KST_SES_OK lets it start. */
+/**
+ * @brief The checks every operation starts with; KST_SES_OK lets it start.
+ * @param s the session, may be NULL
+ * @param needs_mode true for an operation of a servo in programming mode
+ * @return KST_SES_ERR_ARG, KST_SES_ERR_BUSY or KST_SES_ERR_NOT_IN_MODE, in
+ *         that order, else KST_SES_OK
+ */
 static kst_ses_t may_start(const kst_session_t *s, bool needs_mode)
 {
     if (s == NULL || s->drv.now_us == NULL) {
@@ -785,7 +848,9 @@ static kst_ses_t may_start(const kst_session_t *s, bool needs_mode)
 
 /**
  * @brief Start an operation: reset its state and record its code.
- *
+ * @param s the session
+ * @param op the operation, an OP_ value
+ * @return KST_SES_BUSY
  */
 static kst_ses_t started(kst_session_t *s, uint8_t op)
 {
@@ -860,6 +925,11 @@ kst_ses_t kst_session_verify(kst_session_t *s, const kst_image_t *expected)
  * The planner builds into @p built, which is the session's own plan: no
  * operation runs, so nothing reads it, and a second plan of 208 bytes is
  * not on the stack.  @p plan does not overlap it.
+ *
+ * @param plan the caller's plan
+ * @param built room for the planner's; its content is lost
+ * @return false for a plan the planner does not give; the planner runs to its
+ *         end in this call
  */
 static bool plan_is_sound(const kst_plan_t *plan, kst_plan_t *built)
 {
@@ -897,7 +967,12 @@ static bool plan_is_sound(const kst_plan_t *plan, kst_plan_t *built)
     return true;
 }
 
-/** @brief True when @p plan shares a byte with the session's own plan. */
+/**
+ * @brief True when @p plan shares a byte with the session's own plan.
+ * @param s the session
+ * @param plan the caller's plan
+ * @return true when it does
+ */
 static bool plan_is_own(const kst_session_t *s, const kst_plan_t *plan)
 {
     const uintptr_t own = (uintptr_t)&s->plan;
@@ -908,7 +983,13 @@ static bool plan_is_own(const kst_session_t *s, const kst_plan_t *plan)
 
 /**
  * @brief Check the preconditions of a plan write before it starts.
- *
+ * @param s the session; its own plan is overwritten
+ * @param plan the caller's plan
+ * @param confirm_unchecked true when the operator has confirmed a restore
+ *          whose order is unchecked
+ * @return KST_SES_OK, or the first of KST_SES_ERR_ with NO_BACKUP, ARG,
+ *         BAD_PLAN, and for a restore UNCONFIRMED, for an edit LOCKED,
+ *         FINGERPRINT
  */
 static kst_ses_t write_gate(kst_session_t *s, const kst_plan_t *plan,
                             bool confirm_unchecked)
@@ -968,6 +1049,12 @@ kst_ses_t kst_session_write(kst_session_t *s, const kst_plan_t *plan,
  *
  * @p restore: the way back, which a lock and a failed fingerprint do not
  * refuse.
+ *
+ * @param s the session
+ * @param restore see above
+ * @param no_target true when the caller gave no image to go to
+ * @return KST_SES_OK, or the reason, which the session keeps but for ARG of a
+ *         NULL session and BUSY
  */
 static kst_ses_t plan_gate(kst_session_t *s, bool restore, bool no_target)
 {
@@ -998,6 +1085,10 @@ static kst_ses_t plan_gate(kst_session_t *s, bool restore, bool no_target)
 /**
  * @brief The job is begun with @p r: the planning starts, or the request is
  *        refused with the planner's reason.
+ * @param s the session
+ * @param r what the planner's begin call gave
+ * @param confirm_unchecked true when an unchecked restore may be written
+ * @return KST_SES_BUSY, or KST_SES_ERR_NO_PLAN
  */
 static kst_ses_t plan_started(kst_session_t *s, kst_plan_result_t r,
                               bool confirm_unchecked)

@@ -217,6 +217,10 @@ history is in git.
   of struct fields show each field's text, and the pages fit a phone's width.
   `tools/check_api_modules.py --check` keeps the pages and the layers true to
   the `#include` lines.
+- `tools/doc_check.py --check` counts the static helpers without `@param` or
+  `@return`, the comment blocks without `@brief` and the enumerators without a
+  text, and fails on a file with more than `tools/doc_gaps_baseline.txt` holds.
+  `protocols/` and `firmware/iomcu/` have none left.
 - `tools/check_comment_refs.py --check` fails CI on a comment that names a
   test, a call, a type, a macro, a variable or a file the tree does not have.
   The comments that named a gone name are corrected.

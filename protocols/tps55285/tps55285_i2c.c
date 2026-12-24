@@ -9,7 +9,10 @@
 
 #include <stddef.h>
 
-/** @brief Count one byte the block ACKed that a TPS55285 NACKs. */
+/**
+ * @brief Count one byte the block ACKed that a TPS55285 NACKs.
+ * @param a the adapter; its count stops at UINT32_MAX
+ */
 static void count(tps55285_i2c_t *a)
 {
     if (a->acked != UINT32_MAX)

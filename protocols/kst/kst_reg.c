@@ -11,16 +11,16 @@
 
 /** @brief Conversions between a raw value and its displayed value. */
 enum {
-    CONV_RAW = 0,     /* displayed as stored */
-    CONV_DUTY,        /* round(raw x 100 / 255) % */
-    CONV_BOOST,       /* 50us + 12.5us x raw */
-    CONV_STRETCH,     /* 1 << index */
-    CONV_DEAD_BAND,   /* 0.2us x (65 - raw) */
-    CONV_PULSE,       /* 0.8us x raw */
-    CONV_NEUTRAL,     /* 810us + raw x 409 / 2048us */
-    CONV_PROT1_TIME,  /* 0.1s x raw, capped at 100.0s; decode only */
-    CONV_PROT1_PWM,   /* round(raw x 97 / 255) %; decode only */
-    CONV_THERMO,      /* count of 1 bits upward from bit 0 */
+    CONV_RAW = 0,     /**< displayed as stored */
+    CONV_DUTY,        /**< round(raw x 100 / 255) % */
+    CONV_BOOST,       /**< 50us + 12.5us x raw */
+    CONV_STRETCH,     /**< 1 << index */
+    CONV_DEAD_BAND,   /**< 0.2us x (65 - raw) */
+    CONV_PULSE,       /**< 0.8us x raw */
+    CONV_NEUTRAL,     /**< 810us + raw x 409 / 2048us */
+    CONV_PROT1_TIME,  /**< 0.1s x raw, capped at 100.0s; decode only */
+    CONV_PROT1_PWM,   /**< round(raw x 97 / 255) %; decode only */
+    CONV_THERMO,      /**< count of 1 bits upward from bit 0 */
 };
 
 /** @brief A field in one register: @p bits bits from bit @p shift. */
@@ -97,7 +97,9 @@ const kst_field_t *kst_field(kst_field_id_t id)
 
 /**
  * @brief Mask of a run of bits in one register.
- *
+ * @param shift the lowest bit
+ * @param bits how many, 0 to 8
+ * @return the mask, 0 for no bits
  */
 static unsigned part_mask(unsigned shift, unsigned bits)
 {
@@ -106,7 +108,8 @@ static unsigned part_mask(unsigned shift, unsigned bits)
 
 /**
  * @brief Total width of a field in bits.
- *
+ * @param f the field
+ * @return 1 to 13
  */
 static unsigned width(const kst_field_t *f)
 {
@@ -188,7 +191,11 @@ bool kst_field_edit(kst_image_t *img, kst_field_id_t id, uint16_t raw)
     return true;
 }
 
-/** @brief 1 bits upward from bit 0, up to the first 0. */
+/**
+ * @brief 1 bits upward from bit 0, up to the first 0.
+ * @param raw the raw value
+ * @return how many
+ */
 static int32_t thermo(unsigned raw)
 {
     int32_t n = 0;
@@ -330,6 +337,9 @@ const char *kst_type_name(kst_type_t type)
 
 /**
  * @brief Record a broken layout rule and the registers it concerns.
+ * @param fp the fingerprint
+ * @param rule the rule
+ * @param regs the registers, bit r for register r
  */
 static void fp_fail(kst_fingerprint_t *fp, kst_fp_rule_t rule, uint32_t regs)
 {

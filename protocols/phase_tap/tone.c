@@ -31,7 +31,12 @@ void tone_cfg_defaults(tone_cfg_t *c, uint32_t tick_hz)
     c->window_min_periods = 2u;
 }
 
-/** @brief @p a / @p b rounded up. */
+/**
+ * @brief @p a / @p b rounded up.
+ * @param a the dividend; a + b must fit 64 bits
+ * @param b the divisor, not 0
+ * @return the quotient
+ */
 static uint64_t div_up(uint64_t a, uint64_t b)
 {
     return (a + b - 1u) / b;
@@ -142,6 +147,11 @@ bool tone_init(tone_t *d, const tone_cfg_t *c)
  * @brief @p n periods over @p ticks, in Hz; 0 for none.
  *
  * Only at a window's or a beep's end, never per edge.
+ *
+ * @param d the detector
+ * @param n periods
+ * @param ticks their sum, ticks
+ * @return Hz
  */
 static float hz_of(const tone_t *d, uint32_t n, uint64_t ticks)
 {
@@ -181,6 +191,10 @@ static ratio_t ratio(uint64_t s, uint64_t n)
 /**
  * @brief x - y, scaled by both counts: x.s * y.n - y.s * x.n, as its size and
  *        whether x is the larger.
+ * @param x a mean period
+ * @param y another
+ * @param x_more takes whether @p x is the larger
+ * @return the size of the difference, in ticks times x.n * y.n
  */
 static uint64_t ratio_diff(ratio_t x, ratio_t y, bool *x_more)
 {
@@ -193,6 +207,11 @@ static uint64_t ratio_diff(ratio_t x, ratio_t y, bool *x_more)
 /**
  * @brief @p x lies more than pct / den percent from @p y, relative to @p y: |x
  *        - y| * 100 * den > pct * y, with both sides times x.n * y.n.
+ * @param x a mean period, ticks
+ * @param y the one it is held against
+ * @param pct percent
+ * @param den divides @p pct: 2 for half of it
+ * @return false when it is exactly that far or nearer
  */
 static bool off_by_more(ratio_t x, ratio_t y, uint32_t pct, uint32_t den)
 {
@@ -220,6 +239,9 @@ static ratio_t beep_mean(const tone_t *d)
  * carrier-rate high.  The rise interval is the better: a high that spans two
  * carrier periods, the low between them too short to reach the input, lengthens
  * the second and is a multiple of the first.
+ *
+ * @param d the detector
+ * @return ticks, or 0
  */
 static uint64_t carrier(const tone_t *d)
 {
@@ -229,7 +251,12 @@ static uint64_t carrier(const tone_t *d)
     return d->car_low != 0u ? d->car_low + d->car_high : 0u;
 }
 
-/** @brief A mean period inside the tone range: per_min <= s / n <= per_max. */
+/**
+ * @brief A mean period inside the tone range: per_min <= s / n <= per_max.
+ * @param d the detector
+ * @param m the mean period, ticks
+ * @return false also for a mean of no period
+ */
 static bool in_band(const tone_t *d, ratio_t m)
 {
     return m.n != 0u && m.s >= d->per_min * m.n && m.s <= d->per_max * m.n;
@@ -273,6 +300,9 @@ static void window_open(tone_t *d, uint64_t index)
  * @brief Close every window that ends at or before @p t.
  *
  * A stretch of empty windows reports the last of them only.
+ *
+ * @param d the detector
+ * @param t the time reached, ticks
  */
 static void windows_to(tone_t *d, uint64_t t)
 {
@@ -338,6 +368,10 @@ static void beep_open(tone_t *d, uint64_t start, uint8_t flags)
  * @brief The oldest @p n periods waiting join the beep under way: each is a
  *        burst, and an in-range one near the beep's mean (or, before the beep
  *        has one, near @p ref) is part of the mean.
+ * @param d the detector
+ * @param n periods to take, at most d->n_pend
+ * @param ref the mean to hold the first periods against while the beep has
+ *            none
  */
 static void commit(tone_t *d, uint32_t n, ratio_t ref)
 {
@@ -362,6 +396,9 @@ static void commit(tone_t *d, uint32_t n, ratio_t ref)
  * The median keeps one stray period -- a burst missed, a stuck line's rise --
  * out of the mean; the mean of neighbours keeps a burst start that moves, as
  * one gated from a carrier running free does, from moving the pitch.
+ *
+ * @param d the detector
+ * @return ticks over a count; 0 over 0 when no period waiting is in range
  */
 static ratio_t block_pitch(const tone_t *d)
 {
@@ -395,6 +432,11 @@ static ratio_t block_pitch(const tone_t *d)
 /**
  * @brief The block's periods that lie more than half of @p pct from @p m on the
  *        side of @p bm.
+ * @param d the detector
+ * @param bm the block's pitch, ticks
+ * @param m the beep's mean, ticks
+ * @param pct percent
+ * @return how many
  */
 static uint32_t on_side(const tone_t *d, ratio_t bm, ratio_t m, uint32_t pct)
 {
@@ -423,6 +465,12 @@ static uint32_t on_side(const tone_t *d, ratio_t bm, ratio_t m, uint32_t pct)
  * up to one carrier period; the block's pitch, a mean of neighbours, by up to a
  * quarter of that.  A block whose pitch rests on two periods far apart, their
  * median, has not moved.
+ *
+ * @param d the detector
+ * @param bm the block's pitch, ticks
+ * @param m the beep's mean, ticks
+ * @param pct percent
+ * @return true when the tone has changed
  */
 static bool moved(const tone_t *d, ratio_t bm, ratio_t m, uint32_t pct)
 {
@@ -430,7 +478,12 @@ static bool moved(const tone_t *d, ratio_t bm, ratio_t m, uint32_t pct)
            && on_side(d, bm, m, pct) + 1u >= TONE_BLOCK;
 }
 
-/** @brief |p - x|, scaled by x.n. */
+/**
+ * @brief |p - x|, scaled by x.n.
+ * @param p a period, ticks
+ * @param x a mean period
+ * @return the distance, in ticks times x.n
+ */
 static uint64_t dist(uint64_t p, ratio_t x)
 {
     bool more = false;
@@ -446,6 +499,8 @@ static uint64_t dist(uint64_t p, ratio_t x)
  * its start and starts its mean again, when the block moved by
  * TONE_OUTLIER_PCT: its first periods came before the carrier was known,
  * and every period after them would be an outlier to them.
+ *
+ * @param d the detector, TONE_BLOCK periods waiting
  */
 static void block_check(tone_t *d)
 {
@@ -515,7 +570,10 @@ static void period(tone_t *d, uint64_t p, uint64_t s_open, uint64_t e_before)
     }
 }
 
-/** @brief The run ends at its last edge. */
+/**
+ * @brief The run ends at its last edge.
+ * @param d the detector; the carrier it measured is forgotten
+ */
 static void run_end(tone_t *d)
 {
     if (!d->in_run) {
@@ -552,7 +610,13 @@ static void burst(tone_t *d, uint64_t t, uint64_t e_before)
 
 /* ---------------------------------------------------------------- edges */
 
-/** @brief Time reaches @p t: windows close, and a silence ends the run. */
+/**
+ * @brief Time reaches @p t: windows close, and a silence ends the run.
+ * @param d the detector
+ * @param t the time, ticks
+ * @return false for a time before the last one, which is counted and changes
+ *         nothing else
+ */
 static bool time_to(tone_t *d, uint64_t t)
 {
     if (d->seen && t < d->now) {

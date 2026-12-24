@@ -105,6 +105,10 @@ static uint32_t hitec_pio_cycles_ns(const hitec_pio_clock_t *clock, uint64_t cyc
  *
  * The seconds come apart from the rest, so no product leaves 64 bits for any
  * count a uint64_t holds times a divider.
+ *
+ * @param clock the system clock and the divider
+ * @param cycles state machine cycles
+ * @return us, rounded up, at most UINT32_MAX
  */
 static uint32_t cycles_us_up(const hitec_pio_clock_t *clock, uint64_t cycles)
 {
@@ -119,6 +123,10 @@ static uint32_t cycles_us_up(const hitec_pio_clock_t *clock, uint64_t cycles)
 /**
  * @brief @p us as state machine cycles of @p clock, rounded to nearest, or up
  *        with @p up.
+ * @param clock the system clock and the divider
+ * @param us the time, us
+ * @param up round up, not to nearest
+ * @return state machine cycles
  */
 static uint64_t us_cycles(const hitec_pio_clock_t *clock, uint32_t us,
                           bool up)
@@ -135,6 +143,11 @@ static uint64_t us_cycles(const hitec_pio_clock_t *clock, uint32_t us,
  *
  * Classic: the wire carries the bit.  D series: the wire carries it inverted.
  * Open drain drives a low wire and releases a high one.
+ *
+ * @param family a hitec_family_t
+ * @param drive a hitec_drive_t
+ * @param bit the logical bit, 0 or 1
+ * @return the level in bit 1 and the pad's direction in bit 0, 1 driving
  */
 static uint8_t pair_of(uint8_t family, uint8_t drive, unsigned bit)
 {
@@ -146,7 +159,16 @@ static uint8_t pair_of(uint8_t family, uint8_t drive, unsigned bit)
     return wire != 0u ? RELEASED : PAIR(1u, 0u);
 }
 
-/** @brief Start bit, 8 data bits least significant first, the stop bit. */
+/**
+ * @brief Start bit, 8 data bits least significant first, the stop bit.
+ * @param family a hitec_family_t
+ * @param drive a hitec_drive_t
+ * @param value the byte
+ * @param stop false leaves the stop bit out
+ * @param pairs the bit times of the transaction, room for 10 from @p at on
+ * @param at the index of the start bit
+ * @return the index behind the last bit written
+ */
 static unsigned put_byte(uint8_t family, uint8_t drive, uint8_t value,
                          bool stop, uint8_t *pairs, unsigned at)
 {
@@ -160,7 +182,11 @@ static unsigned put_byte(uint8_t family, uint8_t drive, uint8_t value,
     return at;
 }
 
-/** @brief 16 bit times from @p pairs as one word. */
+/**
+ * @brief 16 bit times from @p pairs as one word.
+ * @param pairs 16 bit times, 2 bits used of each
+ * @return the word, the first bit time in bits 1..0
+ */
 static uint32_t pair_word(const uint8_t *pairs)
 {
     uint32_t w = 0;
@@ -173,7 +199,10 @@ static uint32_t pair_word(const uint8_t *pairs)
 
 /**
  * @brief Build the word of a lead: level, direction and count.
- *
+ * @param pair the level in bit 1, the direction in bit 0
+ * @param count the program's loop count, below 2^30
+ * @return the word: bit 0 the level, bit 1 the direction, the count from bit 2
+ *         on
  */
 static uint32_t lead_word(uint8_t pair, uint64_t count)
 {

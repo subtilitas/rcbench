@@ -8,7 +8,10 @@
 
 #include <string.h>
 
-/** @brief Forget the frame in progress and wait for a sync slot. */
+/**
+ * @brief Forget the frame in progress and wait for a sync slot.
+ * @param d the decoder; its channel-count lock stays
+ */
 static void drop(ppmin_t *d)
 {
     d->sync_pending = false;
@@ -19,7 +22,11 @@ static void drop(ppmin_t *d)
     d->run = 0u;
 }
 
-/** @brief Take this edge as the reference of the next slot. */
+/**
+ * @brief Take this edge as the reference of the next slot.
+ * @param d the decoder
+ * @param level the level after the edge, true high
+ */
 static void reference(ppmin_t *d, bool level)
 {
     d->have_edge = true;
@@ -30,6 +37,8 @@ static void reference(ppmin_t *d, bool level)
 
 /**
  * @brief Count a complete frame against the channel-count lock.
+ * @param d the decoder
+ * @param n the frame's channels, PPMIN_CH_MIN to PPMIN_CH_MAX
  * @return true when the frame is to be shown.
  */
 static bool lock_accepts(ppmin_t *d, uint8_t n)
@@ -65,6 +74,11 @@ static bool lock_accepts(ppmin_t *d, uint8_t n)
 /**
  * @brief The sync slot ended and its closing pulse is confirmed: close the
  *        frame in progress and start the next.
+ * @param d the decoder
+ * @param hi the sync slot's high part, us
+ * @param lo its low part, us
+ * @param out takes the frame when it is shown
+ * @return true when @p out holds a frame
  */
 static bool sync_slot(ppmin_t *d, uint16_t hi, uint16_t lo, ppmin_frame_t *out)
 {
@@ -107,6 +121,10 @@ static bool sync_slot(ppmin_t *d, uint16_t hi, uint16_t lo, ppmin_frame_t *out)
  * A sync slot only sets sync_pending: the rising edge may start a spurious
  * pulse, which the next edge shows.  Nothing reaches the caller or the lock
  * from it until ppmin_edge() has confirmed that edge.
+ *
+ * @param d the decoder
+ * @param hi the slot's high part, us
+ * @param lo its low part, us
  */
 static void slot_done(ppmin_t *d, uint16_t hi, uint16_t lo)
 {
