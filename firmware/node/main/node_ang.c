@@ -712,8 +712,9 @@ bool node_ang_view(naf_live_t *v)
     if (node_role != &node_role_ang) {
         return false;
     }
-    const uint32_t now = (uint32_t)(node_us() / 1000u);
     taskENTER_CRITICAL(&s_mux);
+    /* Under the lock: the face's start is stamped under it too. */
+    const uint32_t now = (uint32_t)(node_us() / 1000u);
     v->have = fresh() != NULL;
     const hinge_t h = s_last;
     const hinge_axis_t axis = (hinge_axis_t)s_axis;
