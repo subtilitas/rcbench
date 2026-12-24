@@ -57,8 +57,8 @@ void rplane_open(const char *name);
 plane_key_t rplane_at(plane_key_t key);
 
 /** @brief The plane of the file RCBENCH_PLANE_FILE names, a plane.csv; its
- *         folder is its name.  Its servos in the order of their ports, then
- *         those without one, stand for the poses' positions.
+ *         folder is its name.  Its servos in the batch's order stand for the
+ *         poses' positions.
  *  @param p gets the plane, without results
  *  @return the name; NULL without a file, or for one that does not read */
 const char *rplane_file(plane_t *p);

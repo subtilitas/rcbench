@@ -13,8 +13,9 @@
  *         python3 tools/render_ui.py -o out.png plane-batch-ready
  *
  * With it the views plane-new, plane-new-name and plane-edit... show that
- * plane too, each PASSED its own angles, and "Last" is the servo of the last
- * position without a port, on port 1.
+ * plane too, each PASSED its own angles.  The views first-, last- and fifth-
+ * show the first servo of the batch, the last one run alone, and the last one
+ * after the others; a servo without a port is on port 1.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -68,8 +69,8 @@ plane_key_t rplane_at(plane_key_t key)
 }
 
 /** @brief The plane of the file RCBENCH_PLANE_FILE names, a plane.csv; its
- *         folder is its name.  Its servos in the order of their ports, then
- *         those without one, stand for the poses' positions.
+ *         folder is its name.  Its servos in the batch's order stand for the
+ *         poses' positions.
  *  @return the name; NULL without a file, or for one that does not read */
 const char *rplane_file(plane_t *p)
 {
@@ -109,17 +110,14 @@ const char *rplane_file(plane_t *p)
     for (size_t i = 0u; i < 6u; ++i) {
         s_map.to[i] = PLANE_K_NONE;
     }
-    for (unsigned port = 1u; port <= PLANE_NODE_PORTS + 1u; ++port) {
-        const unsigned want = port <= PLANE_NODE_PORTS ? port
-                                                       : PLANE_PORT_NONE;
-        for (size_t i = 0u; i < have && to < 6u; ++i) {
-            const plane_pos_t *pos = plane_pos(p, keys[i]);
-            if (pos->servo[0] != '\0' && pos->port == want) {
-                char dir[48];
-                (void)snprintf(dir, sizeof(dir), "Servos/%s", pos->servo);
-                rplane_card_dir(dir);
-                s_map.to[to++] = keys[i];
-            }
+    const size_t run = plane_batch_order(p, PLANE_RUN_LIMIT_RUN,
+                                         PLANE_NODE_PORTS, keys);
+    for (size_t i = 0u; i < run; ++i) {
+        char dir[48];
+        (void)snprintf(dir, sizeof(dir), "Servos/%s", p->pos[keys[i]].servo);
+        rplane_card_dir(dir);
+        if (to < 6u) {
+            s_map.to[to++] = keys[i];
         }
     }
     if (to == 0u) {
@@ -288,6 +286,21 @@ static void narrow_row(void)
                         sizeof(pb.row[2].value));
     (void)snprintf(pb.row[2].why, sizeof(pb.row[2].why), TR(PB_PULSE_WHY),
                    TR(PB_PU_NARROW));
+}
+
+/** @brief On a servo node: what the hold switches on there, and the card's row
+ *         out for its reason, as READY leaves it out. */
+static void node_rows(void)
+{
+    if (!pb_on_node()) {
+        return;
+    }
+    if (pb.rows > 5u) {
+        --pb.rows;
+        memmove(&pb.row[1], &pb.row[2],
+                (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
+    }
+    (void)pb_node_rows(pb.b.all);
 }
 
 /** @brief The steps of a batch: the state set, the driver standing still, so
@@ -578,7 +591,7 @@ static void pose_step(const char *what)
         st.armed = false;       /* the node drives, the bench stays SAFE */
         if (b->step == (uint8_t)PLANE_STEP_CENTER
             || b->step == (uint8_t)PLANE_STEP_READY) {
-            (void)pb_node_rows(b->all);
+            node_rows();
         }
     }
     st.armed_roles = st.armed ? UI_ARMED_SERVO : 0u;
@@ -604,67 +617,142 @@ static void pose_all(plane_state_t st)
     }
 }
 
-/** @brief LIMIT RUN, SEARCH ONLY: a step of it.
- *  @param what The step; "end" for every servo FREE. */
-static void pose_limit(const char *what)
+/** @brief The batch is LIMIT RUN, SEARCH ONLY. */
+static void set_limit(void)
 {
     plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
     plane_ctl_batch()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
     plane_ctl_batch()->writes = false;
+}
+
+/** @brief LIMIT RUN's own line of a run, and no angle. */
+static void limit_phase(void)
+{
+    pb.st.angle = false;
+    pb.ask = false;
+    (void)snprintf(pb.st.phase, sizeof(pb.st.phase), "%s",
+                   ui_servo_str(servo_limrun_phase_str(
+                       SERVO_LIMRUN_PH_SEARCH)));
+}
+
+/** @brief LIMIT RUN, SEARCH ONLY: a step of it.
+ *  @param what The step; "end" for every servo FREE. */
+static void pose_limit(const char *what)
+{
+    set_limit();
     if (strcmp(what, "end") == 0) {
         pose_all(PLANE_FREE);
         return;
     }
     pose_step(what);
-    result_at(rplane_at(PLANE_K_AILERON_L1), pb.b.all ? PLANE_OPEN : PLANE_FREE, 0,
-              0, 0u);
+    result_at(rplane_at(PLANE_K_AILERON_L1),
+              pb.b.all ? PLANE_OPEN : PLANE_FREE, 0, 0, 0u);
     plane_ctl_batch()->row[rplane_at(PLANE_K_AILERON_L1)].throws = false;
     if (strcmp(what, "running") == 0) {
-        pb.st.angle = false;
-        pb.ask = false;
-        (void)snprintf(pb.st.phase, sizeof(pb.st.phase), "%s",
-                       ui_servo_str(servo_limrun_phase_str(
-                           SERVO_LIMRUN_PH_SEARCH)));
+        limit_phase();
     }
 }
 
-/** @brief ONLY ONE SERVO, the one without a port: a fin's page SIDE stands
- *         before its plug, at port 1.  Every other servo is left out.
- *  @param what plug, center, side, ready, running, way, pass or end */
-static void pose_last(const char *what)
+/** @brief Each port has the servo the plane gives it; one without a port is
+ *         plugged in at port 1. */
+static void ports_as_drawn(plane_key_t key, bool plugged)
 {
-    const plane_key_t key = rplane_at(PLANE_K_ELEVATOR_2);
+    const plane_t *p = plane_ctl_plane();
+    for (unsigned i = 0u; i < pb.b.ports; ++i) {
+        pb.b.at[i] = PLANE_K_NONE;
+    }
+    for (int k = 0; k < (int)PLANE_KEYS; ++k) {
+        const unsigned port = p->pos[k].servo[0] != '\0' ? p->pos[k].port : 0u;
+        if (port != PLANE_PORT_NONE && port <= pb.b.ports) {
+            pb.b.at[port - 1u] = (plane_key_t)k;
+        }
+    }
+    if (plugged && p->pos[key].port == PLANE_PORT_NONE) {
+        pb.b.at[0] = key;
+    }
+}
+
+/** @brief One servo of the batch with the others all in one state: the first
+ *         one, before any other, or one without a port, which a fin's page
+ *         SIDE and its plug, at port 1, stand before.
+ *  @param what plug, side, center, ready, running, way, pass (FREE in LIMIT
+ *         RUN), or end
+ *  @param key the servo  @param others the state of every other one */
+static void pose_one(const char *what, plane_key_t key, plane_state_t others)
+{
+    const plane_t *p = plane_ctl_plane();
+    const bool limit = p->run == (uint8_t)PLANE_RUN_LIMIT_RUN;
     const bool plug = strcmp(what, "plug") == 0;
-    const bool side_page = strcmp(what, "side") == 0;
-    pose_step(plug || side_page               ? "plug"
-              : strcmp(what, "center") == 0  ? "one"
-              : strcmp(what, "end") == 0     ? "pass"
-                                              : what);
-    static const plane_key_t k_open[] = {
-        PLANE_K_AILERON_L1, PLANE_K_AILERON_R1, PLANE_K_ELEVATOR_1,
-        PLANE_K_RUDDER_1,
-    };
-    for (size_t i = 0u; i < sizeof(k_open) / sizeof(k_open[0]); ++i) {
-        result_at(rplane_at(k_open[i]), PLANE_SKIPPED, 0, 0, 0u);
+    const bool side = strcmp(what, "side") == 0;
+    const bool center = strcmp(what, "center") == 0;
+    const bool pass = strcmp(what, "pass") == 0, end = strcmp(what, "end") == 0;
+    const bool fin = plane_group(key) == PLANE_G_RUDDERS;
+    pose_step(plug || side   ? "plug"
+              : center       ? "one"
+              : pass || end  ? "pass"
+              : fin && strcmp(what, "way") == 0 ? "way-rudder" : what);
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(p, keys);
+    for (size_t i = 0u; i < n; ++i) {
+        if (p->pos[keys[i]].servo[0] != '\0') {
+            result_at(keys[i], keys[i] == key ? PLANE_OPEN : others, 201, -121,
+                      0u);
+            if (others != PLANE_FREE) {
+                plane_ctl_batch()->row[keys[i]].ends = others == PLANE_PASSED;
+            }
+        }
     }
     pb.b.key = key;
-    pb.b.side = plane_group(key) == PLANE_G_RUDDERS && !side_page;
-    pb.b.at[0] = (plug || side_page) ? rplane_at(PLANE_K_AILERON_L1) : key;
-    pb.b.at[2] = rplane_at(PLANE_K_ELEVATOR_1);
-    if (side_page) {
+    pb.b.side = fin && !limit && !side;
+    ports_as_drawn(key, !plug && !side);
+    if (side) {
         pb.b.step = (uint8_t)PLANE_STEP_SIDE;
-    } else if (strcmp(what, "center") == 0 || strcmp(what, "ready") == 0) {
+    } else if (center || strcmp(what, "ready") == 0) {
         memset(pb.b.waits, 0, sizeof(pb.b.waits));
         pb.b.waits[key] = true;
-        rows_ok(strcmp(what, "ready") == 0);
-    } else if (strcmp(what, "pass") == 0 || strcmp(what, "end") == 0) {
-        way_known(key, PLANE_THROW_UP);
-        result_at(key, PLANE_PASSED, 251, -248, 0u);
-        if (what[0] == 'e') {
+        rows_ok(!center);
+        node_rows();
+    } else if (limit && strcmp(what, "running") == 0) {
+        limit_phase();
+    } else if (pass || end) {
+        if (limit) {
+            pb.b.ended = (uint8_t)PLANE_ENDED_FREE;
+            result_at(key, PLANE_FREE, 0, 0, 0u);
+        } else {
+            way_known(key, PLANE_THROW_UP);
+            result_at(key, PLANE_PASSED, 251, -248, 0u);
+        }
+        if (end) {
             pb.b.step = (uint8_t)PLANE_STEP_END;
             pb.b.key = PLANE_K_NONE;
         }
     }
+}
+
+/** @brief A view of one servo: "first-" the first, "last-" the last one, run
+ *         alone, "fifth-" the last one after the others passed.
+ *  @param what The view behind "batch-" or "limit-"
+ *  @return false for another view */
+static bool pose_single(const char *what)
+{
+    const bool limit = plane_ctl_plane()->run == (uint8_t)PLANE_RUN_LIMIT_RUN;
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_batch_order(plane_ctl_plane(),
+                                       (plane_run_t)plane_ctl_plane()->run,
+                                       pb.b.ports, keys);
+    if (n == 0u) {
+        return false;
+    }
+    if (strncmp(what, "first-", 6) == 0) {
+        pose_one(what + 6, keys[0], PLANE_OPEN);
+    } else if (strncmp(what, "last-", 5) == 0) {
+        pose_one(what + 5, keys[n - 1u], PLANE_SKIPPED);
+    } else if (strncmp(what, "fifth-", 6) == 0) {
+        pose_one(what + 6, keys[n - 1u], limit ? PLANE_FREE : PLANE_PASSED);
+    } else {
+        return false;
+    }
+    return true;
 }
 
 /** @brief How the node sits: a run its first move ended, a hinge too steep
@@ -803,11 +891,7 @@ static void pose_node(const char *what, const char *name)
         b->key = rplane_at(PLANE_K_AILERON_R1);
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
-        /* As the screen leaves a row out for the amber one's reason. */
-        --pb.rows;
-        memmove(&pb.row[1], &pb.row[2],
-                (size_t)(pb.rows - 1u) * sizeof(pb.row[0]));
-        (void)pb_node_rows(false);
+        node_rows();
     } else if (strcmp(what, "wire") == 0) {
         plane_batch_rewire(b, 0x01FFu);
     } else if (strcmp(what, "plug") == 0) {
@@ -885,10 +969,20 @@ void rplane_pose_batch(const char *what, const char *name)
     if (pose_sits(what)) {
         return;
     }
+    if (strcmp(what, "wire-one") == 0) {
+        pose_step("wire");
+        result_at(rplane_at(PLANE_K_AILERON_L1), PLANE_OPEN, 0, 0, 0u);
+        ports_as_drawn(PLANE_K_NONE, false);
+        plane_batch_rewire(&pb.b, 1u);
+        return;
+    }
     if (strncmp(what, "limit-", 6) == 0) {
-        pose_limit(what + 6);
-    } else if (strncmp(what, "last-", 5) == 0) {
-        pose_last(what + 5);
+        set_limit();
+        if (!pose_single(what + 6)) {
+            pose_limit(what + 6);
+        }
+    } else if (pose_single(what)) {
+        return;
     } else if (strcmp(what, "end-pass") == 0) {
         pose_all(PLANE_PASSED);
     } else {
