@@ -278,7 +278,7 @@ static void draw_widths(gfx_canvas_t *c, const analyser_raw_layout_t *l,
     gfx_text(c, l->grid.x, l->grid.y + pitch, text, AN_FONT_FINE,
              ui_theme_color(UI_C_ACCENT), 1);
     for (unsigned i = 0; i < n; ++i) {
-        const unsigned us = base_le16(v->raw + 2u * i);
+        const unsigned us = base_le16(&v->raw[2u * (size_t)i]);
         const int col = (int)(i / RAW_PPM_COL_ROWS);
         const int row = RAW_PPM_HEAD_ROWS + (int)(i % RAW_PPM_COL_ROWS);
 
