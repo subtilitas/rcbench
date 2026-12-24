@@ -431,9 +431,9 @@ the run as FAIL, `free end not past NEUTRAL`, before any write.
 
 An end is written only from 25% of its side's travel on. The travel is the one the
 servo's pulses give, NEUTRAL to P_lim: with 600µs that is 150µs. An end under it
-ends the run as FAIL, `an end under 25% of the travel`, before the first write, and
+ends the run as FAIL, `an end too near the center`, before the first write, and
 neither side is written. A load that sets in beside the center reads as a stop
-there. Written, the horn no longer reaches it, and the last search finds the end
+there. Once written, the horn stays short of it, and the last search finds the end
 free. The 25% are chosen, not measured (`SERVO_LIMRUN_END_MIN_PCT`).
 
 #### Two writes a bound side

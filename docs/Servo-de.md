@@ -479,9 +479,9 @@ NICHT BESTANDEN, `freies Ende vor NEUTRAL`.
 Ein Ende wird erst ab 25% des Weges seiner Seite geschrieben. Der Weg ist der, den
 die Pulse des Servos angeben, NEUTRAL bis P_lim: bei 600µs sind das 150µs. Ein Ende
 darunter beendet den Lauf vor dem ersten Schreiben als NICHT BESTANDEN, `ein Ende
-unter 25% des Weges`, und keine der beiden Seiten wird geschrieben. Eine Last, die
+zu nahe der Mitte`, und keine der beiden Seiten wird geschrieben. Eine Last, die
 neben der Mitte einsetzt, misst sich dort wie ein Anschlag. Ist sie geschrieben,
-erreicht der Hebel sie nicht mehr, und die letzte Suche findet das Ende frei. Die 25%
+bleibt der Hebel davor stehen, und die letzte Suche findet das Ende frei. Die 25%
 sind gewählt, nicht gemessen (`SERVO_LIMRUN_END_MIN_PCT`).
 
 #### Zwei Schreibvorgänge je blockierter Seite

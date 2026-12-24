@@ -5898,8 +5898,8 @@ UI_TEXT(PBW_AT_CENTER, 32,
     "Current rises beside the center",
     "Strom steigt neben der Mitte")
 UI_TEXT(PBW_END_NEAR, 32,
-    "An end under 25% of the travel",
-    "Ein Ende unter 25% des Weges")
+    "An end too near the center",
+    "Ein Ende zu nahe der Mitte")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -16001,8 +16001,8 @@ UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
     "Hand prüfen, ob das Gestänge frei läuft")
 /* An end under SERVO_LIMRUN_END_MIN_PCT, 25%, of the travel: not written. */
 UI_SERVO_TEXT(SERVO_STR_L_WHY_NEAR,
-    "an end under 25% of the travel",
-    "ein Ende unter 25% des Weges")
+    "an end too near the center",
+    "ein Ende zu nahe der Mitte")
 UI_SERVO_TEXT(SERVO_STR_L_R_NEAR,
     "%sat %u%% of the travel, under %u%%: not written",
     "%sbei %u%% des Weges, unter %u%%: nicht geschrieben")
