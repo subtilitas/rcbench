@@ -1045,13 +1045,12 @@ int main(void)
         /* The node's pass-through on the arm just set: a PASS-THROUGH pad
          * is MIRROR's only while ARMED, low from this pass on otherwise. */
         thru_service(now);
-        kst_port_bench_armed(&s_kst, arm_now);
-        hitec_port_bench_armed(&s_hitec, arm_now);
-        esc_port_bench_armed(&s_esc, arm_now);
-        yge_port_bench_armed(&s_yge, arm_now);
+        ports_armed(arm_now);
         /*
-         * The KST port: a failsafe edge and a disarm stop its session, and
-         * no frame starts while the heartbeat or the link is not trusted.
+         * The programmers' ports: a failsafe edge and a disarm stop a
+         * session, and no frame starts while the heartbeat or the link is
+         * not trusted.  A stopped HITEC, ESC or YGE port keeps the port with
+         * the pin released.
          * Then the programming ports that render a pulse, from this pass
          * on: none that is out of PWM.
          */
@@ -1068,16 +1067,7 @@ int main(void)
         const bool port_safe = safety_gate_supply_ok(&s_beat, &s_dev);
         const bool port_stop = gate.off || (s_kst_armed && !arm_now);
 #endif
-        kst_port_step(&s_kst, port_safe, port_stop, now);
-        /* The HITEC port the same way: a stop cuts its transaction and
-         * keeps the port with the pin released. */
-        hitec_port_step(&s_hitec, port_safe, port_stop, now);
-        /* The ESC the same way, and an update that started stops it. */
-        esc_port_step(&s_esc, port_safe, port_stop || update_hw_holds_arm(),
-                      now);
-        /* The YGE ESC the same way; a stop cuts a write as well. */
-        yge_port_step(&s_yge, port_safe, port_stop || update_hw_holds_arm(),
-                      now);
+        ports_step(port_safe, port_stop, update_hw_holds_arm(), now);
         /* The receiver line: parked by a stop edge, a lost heartbeat or a
          * silent link, and by nothing else: a disarm does not touch it. */
         rx_port_step(&s_rx_port, port_safe, gate.off || update_hw_holds_arm(), now);
@@ -1127,17 +1117,10 @@ int main(void)
         /* On a board that switches the ports' own supply the ports' frame
          * and write are that supply's business, and the PD mini feeds the
          * servo rails only. */
-        const bool own_supply = prog_supply_fitted(&s_psup);
-        const bool frame_out = kst_port_frame_out(&s_kst)
-                               || hitec_port_frame_out(&s_hitec, now);
+        const wire_supply_t held = ports_supply();
         const bool supply_ok = safety_gate_supply_ok(&s_beat, &s_dev);
-        supply_pass(now, !own_supply && frame_out,
-                    supply_page_session_writes(!own_supply && ports_writing(),
-                                               esc_port_writing(&s_esc),
-                                               yge_port_writing(&s_yge)),
-                    supply_ok);
-        psup_pass(now, own_supply && frame_out,
-                  own_supply && ports_writing(), supply_ok);
+        supply_pass(now, held.frame, held.writing, supply_ok);
+        psup_pass(now, held.own_frame, held.own_writing, supply_ok);
         outputs_step(&s_outputs, now);
         /* Straight after the step, so what reaches a pin is what the bank
          * has just decided rather than what it decided a pass ago. */

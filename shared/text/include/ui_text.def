@@ -11615,8 +11615,8 @@ UI_TEXT(KP_O_DROPPED, 116,
     "Connection lost during the operation. Tap READ ALL.",
     "Verbindung während des Vorgangs verloren. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_R_BUSY, 116,
-    "Port busy. Try again.",
-    "Port belegt. Versuche es erneut.")
+    "Port busy, or a BEC, another active output or an IOmcu update blocks it. Try again later.",
+    "Port belegt oder gesperrt: ein BEC, ein anderer aktiver Ausgang oder ein IOmcu-Update. Versuche es später erneut.")
 UI_TEXT(KP_R_PORT, 116,
     "This programming port does not exist on the IOmcu.",
     "Diesen Programmierport gibt es auf dem IOmcu nicht.")
@@ -12052,8 +12052,8 @@ UI_TEXT(HP_RX_PENDING, 116,
     "Receive mode not set on the IOmcu yet. Try again.",
     "Empfangsart im IOmcu noch nicht gesetzt. Versuche es erneut.")
 UI_TEXT(HP_HELD_KST, 116,
-    "The KST programmer holds this port.",
-    "Die KST-Programmierung belegt diesen Port.")
+    "Port blocked: KST, an ESC, the receiver, a firmware update, a BEC or another active output.",
+    "Port gesperrt: KST, ein ESC, der Empfänger, ein Firmware-Update, ein BEC oder ein anderer aktiver Ausgang.")
 UI_TEXT(HP_HELD_OTHER, 116,
     "Port held by another Hitec session.",
     "Port von einer anderen Hitec-Sitzung belegt.")

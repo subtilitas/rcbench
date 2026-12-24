@@ -976,3 +976,12 @@ uint8_t yge_port_others(uint8_t servo_ports, bool esc, bool attach, bool update,
     m |= update ? YGE_PORT_OTHER_UPDATE : 0u;
     return m;
 }
+
+void yge_port_facts(const yge_port_t *p, uint32_t now_ms, wire_facts_t *out)
+{
+    (void)now_ms;
+    /* No frame holds an OFF back: a stop switches the ESC's supply off at
+     * once, and the panel's OFF waits for the whole write. */
+    *out = wire_facts(yge_port_quiet_mask(p), yge_port_pin_mask(p), 0u, 0u,
+                      yge_port_supply_hold(p), yge_port_writing(p), false);
+}

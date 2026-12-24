@@ -295,3 +295,10 @@ void hitec_card_serve(void)
     }
     atomic_store(&s_hitec_card_answered, sent);
 }
+
+bool hitec_card_busy(void)
+{
+    return atomic_load(&s_hitec_file_sent) != atomic_load(&s_hitec_file_done)
+           || atomic_load(&s_hitec_card_sent)
+                  != atomic_load(&s_hitec_card_answered);
+}

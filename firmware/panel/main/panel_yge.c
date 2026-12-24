@@ -259,6 +259,11 @@ int yge_taken_port(void)
     return yge_prog_taken_port(&rd);
 }
 
+uint32_t yge_faults(void)
+{
+    return yge_link_faults(&s_yge_link);
+}
+
 /** @brief The node half's publication, as this task last took it.  Off the
  *         stack. */
 static rio_esc_pub_t s_node_pub;

@@ -300,10 +300,11 @@ void panel_frame_loop(void)
         snap_unlock();
         /* And the servo programmer on SERVO. */
         prog_asked_frame();
-        kst_ui_service();
-        hitec_ui_service();
-        esc_wire_ui_service();
-        yge_ui_service();
+/// @cond X_MACRO
+#define PROG_UI(name, NAME, panel, kind, wait) name##_ui_service();
+        PROG_FAMILIES(PROG_UI)
+#undef PROG_UI
+/// @endcond
         rx_ui_service();
         motor_log_ui_service();
 

@@ -1022,7 +1022,7 @@ void outputs_apply(const outbind_t *b)
     send_cmd(&pc);
 }
 
-void esc_wire_ui_service(void)
+void esc_ui_service(void)
 {
     static esc_prog_feed_t feed;
     static esc_prog_cmd_t cmd;

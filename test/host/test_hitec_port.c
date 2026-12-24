@@ -88,10 +88,10 @@ TEST_CASE(open_is_refused_for_each_reason)
     CHECK_EQ(cmd(LINK_HITEC_OP_OPEN, OTHER, 0), 0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_NO_PIN);
     /* The KST page holds it. */
-    hitec_port_other_mask(&g_port, 1u << CH);
+    hitec_port_other(&g_port, 1u << CH);
     CHECK_EQ(cmd(LINK_HITEC_OP_OPEN, CH, 0), 0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_HELD);
-    hitec_port_other_mask(&g_port, 1u << OTHER);
+    hitec_port_other(&g_port, 1u << OTHER);
     /* The bank is armed. */
     hitec_port_bench_armed(&g_port, true);
     CHECK_EQ(cmd(LINK_HITEC_OP_OPEN, CH, 0), 0);
@@ -686,7 +686,7 @@ TEST_CASE(the_read_registers_say_nothing_before_a_capture)
     CHECK_EQ(hitec_port_write(NULL, 0, 4, g_st, 0u), LINK_NACK_BAD_RANGE);
     hitec_port_step(NULL, true, false, 0u);
     hitec_port_bench_armed(NULL, true);
-    hitec_port_other_mask(NULL, 1u);
+    hitec_port_other(NULL, 1u);
 }
 
 int main(void)

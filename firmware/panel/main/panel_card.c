@@ -847,3 +847,10 @@ void kst_card_serve(void)
     }
     atomic_store(&s_kst_card_answered, sent);
 }
+
+bool kst_card_busy(void)
+{
+    return atomic_load(&s_kst_file_sent) != atomic_load(&s_kst_file_done)
+           || atomic_load(&s_kst_card_sent)
+                  != atomic_load(&s_kst_card_answered);
+}

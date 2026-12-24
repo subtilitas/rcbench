@@ -291,9 +291,9 @@ TEST_CASE(every_refusal_of_the_page_reaches_the_outcome)
     CHECK_EQ(open_as(CH, HITEC_CLASSIC, HITEC_DRIVE_PUSH_PULL).refusal,
              LINK_HITEC_REF_RANGE);
     /* HELD: the KST page holds the port. */
-    hitec_port_other_mask(&g_port, 1u << CH);
+    hitec_port_other(&g_port, 1u << CH);
     CHECK_EQ(open_as(CH, HITEC_CLASSIC, 0u).refusal, LINK_HITEC_REF_HELD);
-    hitec_port_other_mask(&g_port, 0u);
+    hitec_port_other(&g_port, 0u);
     /* ARMED. */
     hitec_port_bench_armed(&g_port, true);
     CHECK_EQ(open_as(CH, HITEC_CLASSIC, 0u).refusal, LINK_HITEC_REF_ARMED);

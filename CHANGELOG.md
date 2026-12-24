@@ -59,6 +59,15 @@ history is in git.
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
+- IOmcu: a CONNECT of the KST or the HITEC programmer is refused while the IOmcu's firmware is
+  updated, as one of ESC WIRE and YGE is. The panel refuses it before; the console's page commands
+  reached the IOmcu, and the update then could not finish.
+- Screenshot: one asked while the ESC WIRE or the YGE programmer reads or writes its file waits for
+  the file, as it does for the KST and the HITEC programmer.
+- Developers: the programmer families stand in one list a side, `WIRE_FAMILIES()` for the IOmcu
+  (`shared/outputs/wire_set.h`) and `PROG_FAMILIES()` for the panel (`shared/ui/prog_hold.h`). Every
+  question what a programmer holds runs over it, and a family without one of its hooks does not build;
+  `test_wire_set` holds the rules to the families named by hand over 294,912 states of the four ports.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
 - Developers: `shared/fwupdate/fw_cu.c` holds the sequence of the IOmcu's update from the panel: the
