@@ -71,7 +71,8 @@ if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} kst_card.c hitec_card_run.c esc_card.c yge_card.c imu.c
                                 far_stop.c
                            INCLUDE_DIRS include
-                           REQUIRES link kst hitec escwire openyge dshot rxbus logfile witmotion)
+                           REQUIRES link kst hitec escwire openyge dshot rxbus logfile witmotion
+                           PRIV_REQUIRES sbus)
 else()
     # hinge.c and acc_cal.c are the ANGLE node's angle maths and
     # 6-position calibration; the host suite builds them, and the 1.85
@@ -80,7 +81,8 @@ else()
     target_include_directories(rcbench_bench PUBLIC include)
     target_link_libraries(rcbench_bench PUBLIC rcbench_link rcbench_kst
                           rcbench_hitec rcbench_escwire rcbench_openyge
-                          rcbench_dshot rcbench_rxbus m)
+                          rcbench_dshot rcbench_rxbus m
+                          PRIVATE rcbench_sbus)
     if(TARGET rcbench_logfile)
         target_sources(rcbench_bench PRIVATE kst_card.c hitec_card_run.c esc_card.c yge_card.c
                        imu.c far_stop.c)
