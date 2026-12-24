@@ -64,6 +64,8 @@ bool nsg_run_end(nsg_t *g, bool next, uint32_t now_ms)
  *  @param g The grant.  @param p The policy.  @param now_ms The clock. */
 static void follow(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms)
 {
+    /* A latch between two runs, a stall's or PANEL LOST: as nsg_stop(). */
+    g->shut = g->shut || (g->worked && p->panel != NODE_SRV_LINKED);
     if (!p->ble) {
         g->worked = false;
         g->shut = false;

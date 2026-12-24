@@ -997,8 +997,8 @@ switches every output off, and so does one whose word is missing in SAFE.
 
 After a grant that ended before its run's end, or a SRV_GRANT refused, the node
 takes no ON, no higher set point and no THROTTLE from the panel on this link:
-why 8 for an ON, why 15 for the other two. A STOP does the same on a link that
-has had a grant. The next grant, a SRV_ARM taken or a hold on one of the node's
+why 8 for an ON, why 15 for the other two. A STOP, a stall stop or PANEL LOST does
+the same on a link that has had a grant. The next grant, a SRV_ARM taken or a hold on one of the node's
 cards ends it; SRV_ACCEPT does not. So `RAIL ON` on SERVO NODE after such a STOP
 needs ARM NODE first. An OFF and a lower set point are always taken.
 

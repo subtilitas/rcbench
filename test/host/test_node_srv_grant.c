@@ -1002,6 +1002,17 @@ TEST_CASE(a_grant_cut_short_leaves_nothing_open)
         CHECK_EQ(gone(&o, 2100u), NSG_GO_TAKEN);
         CHECK(takes());
     }
+    for (unsigned i = 0u; i < 2u; ++i) {        /* a latch between two runs */
+        panel_granted();
+        CHECK(nsg_run_end(&g, true, 2050u));
+        if (i == 0u) {
+            node_srv_pol_stall(&p);
+        } else {
+            p.panel = NODE_SRV_PANEL_LOST;
+        }
+        (void)nsg_step(&g, &p, 2050u);
+        CHECK(!takes());
+    }
     for (unsigned i = 0u; i < 2u; ++i) {        /* an ARM; a card */
         panel_granted();
         CHECK(nsg_stop(&g));

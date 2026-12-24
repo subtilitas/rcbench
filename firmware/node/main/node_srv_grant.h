@@ -32,7 +32,7 @@
  *
  * | Event | Result |
  * | --- | --- |
- * | GRANT on a bonded link in APP MODE, the link accepted, no latch, SAFE, its number not the last one's, every set point within the node's own limits | the grant stands for that number, port, roles, central and set points; a grant before it ends |
+ * | GRANT on a bonded link in APP MODE, the link accepted, no latch, SAFE, its number ahead of the link's last one, every set point within the node's own limits | the grant stands for that number, port, roles, central and set points; a grant before it ends |
  * | GRANT with any of these missing | refused as a whole |
  * | GRANT again with the same bytes while it stands | the run's word: NSG_WORD_MS starts again |
  * | GRANT with the same number and other bytes, or with another number while ARMED | refused, and the standing grant ends |
@@ -40,6 +40,7 @@
  * | RUN begin with a number that has no grant: ended, used, never taken | refused with NODE_SRV_ARM_NO_GRANT, no card |
  * | an ON of another port, a rail ON over a higher set point, a raise to a set point it does not name (nsg_on_ok(), nsg_mv_ok()) | refused; an OFF and a lower set point are always taken |
  * | no GRANT again for NSG_WORD_MS (30000ms), ARMED or SAFE | the grant ends |
+ * | an ON, a raise or a THROTTLE of a central after a grant that ended before its run did or was refused, or after a latch on a link that worked by grants | refused until the next grant, an ARM taken or a card's hold; an ACCEPT does not end it |
  * | APP MODE off, or the link no longer a bond | the grant ends |
  * | RUN end, an ARM, an ACCEPT, STOP, PANEL LOST, the link's end, the IOmcu lost | the grant ends as above |
  *
@@ -59,6 +60,7 @@
  * | The writing link | APP MODE | Result |
  * | --- | --- | --- |
  * | a bond at the write and at the pump, on a node that takes GRANT | on | accepted at once with the checks of the card's hold; short of the IOmcu or of the all-off writes it waits NSG_ACCEPT_MS (2000ms) for them |
+ * | the same after a STOP pressed on the node or its stall stop, before the panel's own STOP came | on | the ACCEPT card opens: a person has to answer it |
  * | any other | on or off | the ACCEPT card opens |
  *
  * A link accepted without a hold on the node, by an ACCEPT or by an ARM, is
@@ -151,8 +153,8 @@ typedef struct {
     uint32_t acc_ms;   /**< when it came */
     bool     acc_free; /**< the link is accepted without a hold on the node */
     bool     worked;   /**< a panel's grant was taken on this link */
-    bool     shut;     /**< one ended by anything but its run's end, or a STOP came
-                            since: a central's ON and raise wait for the next
+    bool     shut;     /**< one ended by anything but its run's end, or a latch came
+                            since: a central's ON, raise and THROTTLE wait for the next
                             grant, ARM or card */
     bool     row;      /**< its run ended and a port of the same row follows */
     uint8_t  row_port; /**< the port that ended */

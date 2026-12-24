@@ -1068,7 +1068,8 @@ aus, ebenso eine, deren Wort in SAFE fehlt.
 Nach einer Freigabe, die vor dem Ende ihres Laufs endete, oder einem abgelehnten
 SRV_GRANT nimmt das Modul auf dieser Verbindung vom Panel kein EIN, keinen höheren
 Sollwert und kein THROTTLE an: Grund 8 bei einem EIN, Grund 15 bei den beiden anderen.
-Ein STOP bewirkt dasselbe auf einer Verbindung, die eine Freigabe hatte. Die nächste
+Ein STOP, ein Blockierstopp oder PANEL LOST bewirkt dasselbe auf einer Verbindung, die
+eine Freigabe hatte. Die nächste
 Freigabe, ein angenommenes SRV_ARM oder ein Halten auf einer Karte des Moduls beendet
 das, SRV_ACCEPT nicht. `SCHIENE EIN` auf SERVOMODUL braucht nach einem solchen STOP also
 zuerst ARM MODUL. Ein AUS und ein niedrigerer Sollwert werden immer angenommen.
