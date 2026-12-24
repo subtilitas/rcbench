@@ -499,7 +499,8 @@ def file_colors() -> list[str]:
     Raises:
         TableError: A theme or a colour is missing from ui_theme.c.
     """
-    src = (ROOT / "shared" / "theme" / "ui_theme.c").read_text(encoding="utf-8")
+    source = ROOT / "shared" / "theme" / "ui_theme.c"
+    src = source.read_text(encoding="utf-8")
     out = ["", "/** A comparison's file colours, files 1 to 4, per theme "
            "(ui_theme.c). */",
            "export const FILE_COLORS: Readonly<Record<'dark' | 'light', "

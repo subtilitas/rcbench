@@ -254,7 +254,6 @@ shared/settings/settings_file.c	param	23
 shared/settings/settings_file.c	return	13
 shared/settings/settings_sensors.c	param	2
 shared/settings/settings_sensors.c	return	2
-shared/theme/include/ui_theme.h	brief	1
 shared/theme/include/ui_theme.h	enumerator	23
 shared/touch/touch_merge.c	param	3
 shared/touch/touch_merge.c	return	3
