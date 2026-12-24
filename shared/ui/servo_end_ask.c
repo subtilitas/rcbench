@@ -40,7 +40,6 @@ _Static_assert(EA_SIDE_Y + 2 * EA_SIDE_P + UI_BTN_H <= EA_H,
 _Static_assert(EA_BTN_H >= UI_TAP_MIN && UI_BTN_H >= UI_TAP_MIN,
                "a finger's size");
 
-/** @brief The question's press and its holds: WRITE IT by side, and GO ON. */
 static struct {
     ui_hold_t hold[3];  /**< by side, then GO ON                          */
     bool      have;     /**< a contact is on a button                     */
@@ -48,7 +47,7 @@ static struct {
     uint8_t   part;     /**< an ea_part_t                                 */
     uint8_t   side;     /**< its side                                     */
     uint32_t  run_ms;   /**< the ask the press belongs to                 */
-} ea;
+} ea; /**< the question's press and its holds: WRITE IT by side, GO ON */
 
 bool ea_shown(void)
 {

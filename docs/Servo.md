@@ -454,7 +454,7 @@ the run ends at once. After 300s without an answer (`SERVO_ASK_END_MS`), at a ST
 lost link, a screen left and at every error it ends, and no end is written.
 
 An end that was left keeps its value. The other one is written and checked, and the
-run ends as FAIL, `an end left as it was, as chosen`: the first line of the card
+run ends as FAIL, `end left as it was, as chosen`: the first line of the card
 says `LOW END NOT WRITTEN, 11%: YOUR CHOICE`.
 
 ![The card after both ends were left](img/servo-limrun-ask-left.png)
@@ -468,6 +468,11 @@ RESTORE is offered. An end allowed once is not asked about again.
 The supply stays on through the question on a servo node port, whose rail the panel's
 sessions do not switch, on a Hitec D series servo, whose session switches no supply
 on, and where the servo is fed from elsewhere. The page says so.
+
+A servo node takes the run's first pulse after its own card is held. That hold counts until the
+node has been SAFE for 30s. When the question lasts longer, the node opens its card once more
+before the next pulse, after the value is written: `CONFIRM ON THE NODE: HOLD 2s ON ITS SCREEN`.
+Not held within 10s, the run ends with every output off, the value written, and RESTORE is offered.
 
 The 40% are relative to the travel stored in the servo, LEFT ANGLE and RIGHT ANGLE
 as they are read, not to the travel of the servo type. After a run that failed with

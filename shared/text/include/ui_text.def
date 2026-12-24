@@ -9140,8 +9140,8 @@ UI_TEXT(EA_SUP_STAYS, 0,
     "The pulse is off. The supply stays on.",
     "Der Puls ist aus. Die Versorgung bleibt an.")
 UI_TEXT(EA_SUP_NODE, 0,
-    "The pulse is off, the servo node is SAFE. Its rail stays on.",
-    "Der Puls ist aus, das Servomodul ist SAFE. Seine Schiene bleibt an.")
+    "The node is SAFE, its rail stays on. Later it may ask again: hold 2s on its screen within 10s.",
+    "Das Modul ist SAFE, die Schiene bleibt an. Später fragt es eventuell: dort binnen 10s 2s halten.")
 UI_TEXT(EA_TRIAL, 0,
     "A trial value is in the servo.",
     "Ein Probewert steht im Servo.")
@@ -16482,7 +16482,7 @@ UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
     "Hand prüfen, ob das Gestänge frei läuft")
 /* An end under SERVO_LIMRUN_ASK_PCT, 40%, of the travel, asked about. */
 UI_SERVO_TEXT(SERVO_STR_L_WHY_NEAR,
-    "an end left as it was, as chosen",
+    "end left as it was, as chosen",
     "ein Ende gelassen, wie gewählt")
 UI_SERVO_TEXT(SERVO_STR_L_R_NEAR,
     "%sat %uus, %u%% of the travel, %u of %u; %s",

@@ -110,6 +110,7 @@ typedef struct {
     int8_t says[2];              /* to an end near the center, by side: 1
                                     WRITE IT, 0 DO NOT WRITE, -1 nothing  */
     bool hi_first;               /* the high side is answered first       */
+    bool paused;                 /* the supply's output is off for one    */
     unsigned asks;               /* pauses: such questions                */
     unsigned holds;              /* 2s holds given at them                */
     unsigned ons;                /* the supply switched on by a CONNECT   */
@@ -481,11 +482,13 @@ static inline void take(const servo_limrun_do_t *d)
     }
     if (d->pause) {
         ++g.asks;
+        g.paused = g.sup.output;
         g.sup.output = false;
         g.off = true;
     }
     if (d->connect) {
-        if (!g.sup.output && g.sup.online) {
+        if (g.paused) {
+            g.paused = false;
             ++g.ons;                /* as the panel's CONNECT does */
             g.sup.output = true;
             g.off = false;

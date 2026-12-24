@@ -84,7 +84,7 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
             CHECK(strstr(lr.report, "writes sent 0,") != NULL);
         }
         go(SERVO_FN_LIMRUN);
-        CHECK(strstr(lr.report, "FAIL - an end left as it was, as chosen\n")
+        CHECK(strstr(lr.report, "FAIL - end left as it was, as chosen\n")
               != NULL);
         CHECK(strstr(lr.report, "asked: not written") != NULL);
         snprintf(want, sizeof(want), "as chosen\nServo holds:    LEFT ANGLE "

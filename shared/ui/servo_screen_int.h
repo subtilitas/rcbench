@@ -1359,7 +1359,12 @@ void lim_end_now(servo_test_abort_t why);
  * LEAVE, whichever screen is up; the meter changed under the run. */
 /** @brief Begins a limit run once ARM + START's hold completed. */
 void lim_begin(void);
-/** @brief Runs the limit run for one frame. */
+/** @brief Whether the servo node waits for a 2s hold on its own screen before
+ *         the run's pulse: its grant ends after 30000ms in SAFE, which the
+ *         question on an end near the center can outlast.  @return true then */
+bool lim_node_asks(void);
+/** @brief Runs the limit run for one frame.
+ *  @param dt_s The time since the last one, s. */
 void lim_tick(float dt_s);
 /** @brief Follows the LEAVE of an ended run, whichever screen is up. */
 void lim_leave_follow(void);

@@ -499,7 +499,7 @@ rbmod-Carriers, geht aus.
 
 Die Versorgung kommt durch die Sitzung nach einem Halten über 2s wieder und durch nichts
 anderes. Ist nichts zu schreiben, endet der Lauf sofort. Nach 300s ohne Antwort
-(`SERVO_ASK_END_MS`), bei STOP, verlorenem Link, verlassener Seite und bei jedem Fehler
+(`SERVO_ASK_END_MS`), bei STOP, verlorener Verbindung, verlassener Seite und bei jedem Fehler
 endet er, und kein Ende wird geschrieben.
 
 Ein gelassenes Ende behält seinen Wert. Das andere wird geschrieben und geprüft, und der
@@ -517,6 +517,12 @@ dort, und ZURÜCKSPIELEN wird angeboten. Ein einmal erlaubtes Ende wird nicht no
 Die Versorgung bleibt während der Frage an: an einem Port des Servomoduls, dessen Schiene die
 Sitzungen des Panels nicht schalten, an einem Servo der Hitec-D-Serie, dessen Sitzung
 keine Versorgung einschaltet, und wo das Servo anderswoher gespeist wird. Die Seite sagt es.
+
+Ein Servomodul nimmt den ersten Puls des Laufs nach dem Halten auf seiner eigenen Karte an. Das
+gilt, bis das Modul 30s SAFE war. Dauert die Frage länger, öffnet das Modul seine Karte vor dem
+nächsten Puls noch einmal, nachdem der Wert geschrieben ist: `AM MODUL BESTÄTIGEN: 2s AUF SEINER
+ANZEIGE HALTEN`. Wird sie nicht binnen 10s gehalten, endet der Lauf mit allen Ausgängen aus, der
+Wert steht im Servo, und ZURÜCKSPIELEN wird angeboten.
 
 Die 40% beziehen sich auf den Weg, der im Servo gespeichert ist, LEFT ANGLE und RIGHT
 ANGLE wie gelesen, nicht auf den Weg des Servotyps. Nach einem Lauf, der mit einem

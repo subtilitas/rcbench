@@ -206,6 +206,8 @@ static void running_lines(lc_lines_t *L)
                  r->side == SERVO_LIMRUN_LO ? TR(SV_LIM_LOW)
                                             : TR(SV_LIM_HIGH),
                  (unsigned)r->cmd_us);
+    } else if (lim_node_asks()) {
+        snprintf(b, sizeof(b), "%s", TR(SNT_ST_CARD));
     } else if (r->read_once) {
         snprintf(b, sizeof(b), TR(SV_LIM_VALUES), ph,
                  (unsigned)r->cur[SERVO_LIMRUN_LEFT],

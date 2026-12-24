@@ -348,7 +348,7 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     hl_hold_start();
     CHECK(servo_screen_limit_running());
     leave_the_high_end();
-    CHECK(strstr(hl.report, "FAIL - an end left as it was, as chosen\n") != NULL);
+    CHECK(strstr(hl.report, "FAIL - end left as it was, as chosen\n") != NULL);
     const uint32_t b2 = g_drv.dreg[0xB2], b0 = g_drv.dreg[0xB0];
     CHECK(b2 > 3351u && b0 < 13003u);
     char want[96];
@@ -367,7 +367,7 @@ TEST_CASE(a_new_hitec_run_counts_on_the_values_of_the_backup)
     hl_hold_start();
     CHECK(servo_screen_limit_running());
     leave_the_high_end();
-    CHECK(strstr(hl.report, "FAIL - an end left as it was, as chosen\n") != NULL);
+    CHECK(strstr(hl.report, "FAIL - end left as it was, as chosen\n") != NULL);
     CHECK(strstr(hl.report, want) != NULL);
     CHECK_EQ(g_drv.d_saves, saves);
     CHECK_EQ(g_drv.dreg[0xB2], b2);

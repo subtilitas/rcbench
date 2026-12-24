@@ -24,6 +24,9 @@
  *         after it opened, UINT32_MAX never. */
 void ble_fresh(uint32_t t0, uint32_t card_ms);
 
+/** @brief A card is taken @p card_ms after it opened from now on. */
+void ble_card(uint32_t card_ms);
+
 /** @brief One ms: @p seq and @p st where the programming port stands.
  *  @param ask Receives what the session asks of it. */
 void ble_ms(uint32_t seq, uint8_t st, rio_pulse_ask_t *ask);

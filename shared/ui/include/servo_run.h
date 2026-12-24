@@ -47,6 +47,8 @@
  * DOWN (plane_learn()) and for the wrong surface (plane_move_check());
  * compare stops before the first write when the servo read is not `want`.  No
  * answer in 30s, or one to end it, ends the run with every output off.
+ * LIMIT RUN asks about an end near the center (servo_end_ask.h) in every
+ * configuration that writes, and waits 300s.
  *
  * What a configuration does not name is the person's, and the run takes it
  * as it stands: SET A; USER LOGS and TEST's REPORT; TEST's limits, stall
@@ -308,7 +310,8 @@ typedef enum {
     SERVO_RUN_C_LEFT = 2,         /**< the screen left, or released       */
     SERVO_RUN_C_SETTINGS = 3,     /**< a setting of the run changed       */
     SERVO_RUN_C_DECLINED = 4,     /**< the answer was to end it           */
-    SERVO_RUN_C_NO_ANSWER = 5,    /**< no answer in 30s                   */
+    SERVO_RUN_C_NO_ANSWER = 5,    /**< no answer in time, 30s; 300s to LIMIT
+                                       RUN's question on an end      */
     SERVO_RUN_C_FAULTS = 100,     /**< the first number that is no person's */
     SERVO_RUN_C_BENCH_STOP = 100, /**< a stop no person pressed           */
     SERVO_RUN_C_DISARMED = 101,   /**< the bench went SAFE                */

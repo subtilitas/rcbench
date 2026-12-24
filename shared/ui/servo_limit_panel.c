@@ -38,6 +38,8 @@
 #include "servo_node_target.h"
 #include "settings.h"
 #include "settings_sensors.h"
+#include "srvn_model.h"
+#include "srvn_screen.h"
 #include "supply_screen.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -705,6 +707,13 @@ static void lim_hold_frame(void)
     }
 }
 
+bool lim_node_asks(void)
+{
+    return servo_limrun_running(&s.lim)
+           && s.lim.phase == SERVO_LIMRUN_PH_ARM && nr_on()
+           && srvn_asking(srvn_screen_view());
+}
+
 /* What the left card shows of the run and the gate, as one number. */
 uint32_t lim_signature(void)
 {
@@ -723,6 +732,7 @@ uint32_t lim_signature(void)
         (s.lim_prog ? 1u : 0u) | (s.lim_pulses ? 2u : 0u)
             | ((uint32_t)lim_family() << 2),
         svs_gk_sig(GRAPH_KEY_LIMIT), ea_signature(),
+        lim_node_asks() ? 1u : 0u,
     };
     uint32_t h = 2166136261u;
     for (size_t k = 0; k < sizeof(f) / sizeof(f[0]); ++k) {
