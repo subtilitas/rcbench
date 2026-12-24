@@ -776,6 +776,7 @@ servo_str_t servo_rauto_why_str(const servo_rauto_t *r)
     case SERVO_RAUTO_WHY_SUPPLY:    return SERVO_STR_L_WHY_SUPPLY;
     case SERVO_RAUTO_WHY_CAP:       return SERVO_STR_RA_WHY_CAP;
     case SERVO_RAUTO_WHY_NEUTRAL:   return SERVO_STR_RA_WHY_NEUTRAL;
+    case SERVO_RAUTO_WHY_RESERVE:   return SERVO_STR_RA_WHY_RESERVE;
     case SERVO_RAUTO_WHY_NO_EFFECT: return r->side == 0u
                                                ? SERVO_STR_RA_WHY_NO_EFFECT_LO
                                                : SERVO_STR_RA_WHY_NO_EFFECT_HI;
@@ -805,6 +806,9 @@ servo_str_t servo_rauto_phase_str(servo_rauto_phase_t ph)
     case SERVO_RAUTO_PH_APPROACH: return SERVO_STR_RA_PH_APPROACH;
     case SERVO_RAUTO_PH_SEARCH:  return SERVO_STR_L_PH_SEARCH;
     case SERVO_RAUTO_PH_RETURN:  return SERVO_STR_L_PH_RETURN;
+    case SERVO_RAUTO_PH_FIRST:   return SERVO_STR_PH_FIRST;
+    case SERVO_RAUTO_PH_ASK_MOVE:
+    case SERVO_RAUTO_PH_ASK_SERVO: return SERVO_STR_PH_ASK;
     default:                     return SERVO_STR_PHASE_NONE;
     }
 }

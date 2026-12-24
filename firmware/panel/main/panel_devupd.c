@@ -89,6 +89,7 @@ static carried_t s_img[DEVIMG_COUNT] = {
     [DEVIMG_PNODE_S3] = { .word = "display node" },
     [DEVIMG_DIAL_K518] = { .word = "Dial K518" },
     [DEVIMG_NODE_WS185] = { .word = "1.85 node" },
+    [DEVIMG_NODE_WS169] = { .word = "1.69 node" },
 };
 
 /**
@@ -844,7 +845,11 @@ void devupd_service(bool armed)
             snprintf(line, sizeof(line), TR(ALERT_DEV_FAILED), name,
                      fail_text(e, why, sizeof(why)));
         }
-        control_alert(line);
+        if (e->ok) {
+            ui_router_set_success_long(line);
+        } else {
+            control_alert(line);
+        }
         /* UPDATES' step of that device shows a failure on its card, the
          * hold the retry; a success clears it. */
         upd_screen_set_result(UPD_WIZ_DIAL + d, e->ok ? NULL : line);

@@ -1,0 +1,342 @@
+/**
+ * @file
+ * @brief The gate in front of a servo run's start, once for RUDDER AUTO,
+ *        LIMIT RUN and TEST: the walks over each run's checks, and the
+ *        READY rows LIMIT RUN and RUDDER AUTO share (servo_run_int.h).
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <stdio.h>
+#include <string.h>
+
+#include "servo_limrun.h"
+#include "servo_node_target.h"
+#include "ui_text.h"
+
+/* Last: its layout macros have short names (W, H, PAD), which no header
+ * included after it may meet. */
+#include "servo_screen_core_int.h"
+#include "servo_run_int.h"
+
+_Static_assert((int)RAR_PORT == 0 && (int)LRR_PORT == 0 && (int)TRR_PORT == 0,
+               "PORT is the first row of every run's card");
+
+/* -------------------------------------------------- each run's own part */
+
+/**
+ * @brief How many checks @p kind has.
+ * @param kind the run
+ * @return the count; 0 for none
+ */
+static int checks_of(servo_run_kind_t kind)
+{
+    switch (kind) {
+    case SERVO_RUN_RAUTO: return rauto_checks();
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return lim_checks();
+    case SERVO_RUN_TEST:  return test_checks();
+    default:              return 0;
+    }
+}
+
+/**
+ * @brief Check @p k of @p kind.
+ * @param kind the run
+ * @param k the check
+ * @return its text; NULL when it is met
+ */
+static const char *check_of(servo_run_kind_t kind, int k)
+{
+    switch (kind) {
+    case SERVO_RUN_RAUTO: return rauto_check(k);
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return lim_check(k);
+    case SERVO_RUN_TEST:  return test_check(k);
+    default:              return NULL;
+    }
+}
+
+/**
+ * @brief Whether @p kind's hold fixes @p why itself.
+ * @param kind the run
+ * @param why a gate text
+ * @return true then
+ */
+static bool fixes(servo_run_kind_t kind, const char *why)
+{
+    switch (kind) {
+    case SERVO_RUN_RAUTO: return rauto_seq_fixes(why);
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return lim_seq_fixes(why);
+    case SERVO_RUN_TEST:  return test_seq_fixes(why);
+    default:              return false;
+    }
+}
+
+/**
+ * @brief The row of @p kind's card @p why belongs to.
+ * @param kind the run
+ * @param why a gate text
+ * @return the row; past the last for a text of none
+ */
+static int row_of(servo_run_kind_t kind, const char *why)
+{
+    switch (kind) {
+    case SERVO_RUN_RAUTO: return (int)rauto_row_of(why);
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return (int)lim_row_of(why);
+    default:              return (int)test_row_of(why);
+    }
+}
+
+bool svs_run_going(servo_run_kind_t kind)
+{
+    switch (kind) {
+    case SERVO_RUN_RAUTO: return servo_rauto_running(&s.ra.run);
+    case SERVO_RUN_LIMIT:
+    case SERVO_RUN_CENTER: return servo_limrun_running(&s.lim);
+    case SERVO_RUN_TEST:  return servo_test_running(&s.test);
+    default:              return false;
+    }
+}
+
+/* -------------------------------------------------------------- the walks */
+
+bool svs_bench_safe(void)
+{
+    return !s.gate.armed && !s.gate.arm_asked && !bench_arming();
+}
+
+bool svs_pd_output_on(void)
+{
+    return s.have_sup && s.sup.online && s.sup.output;
+}
+
+const char *svs_gate_first(servo_run_kind_t kind)
+{
+    const int n = checks_of(kind);
+    for (int k = 0; k < n; ++k) {
+        const char *why = check_of(kind, k);
+        if (why != NULL) {
+            return why;
+        }
+    }
+    return NULL;
+}
+
+/**
+ * @brief What refuses every start of @p kind before its checks: a node
+ *        target, never a local output instead, or an output the receiver
+ *        feeds.
+ * @param kind the run
+ * @return the text; NULL for none
+ */
+static const char *arm_refusal(servo_run_kind_t kind)
+{
+    return (kind == SERVO_RUN_TEST && nr_on()) ? NULL : servo_arm_refusal();
+}
+
+const char *svs_gate_hold(servo_run_kind_t kind, int *row)
+{
+    const char *node = arm_refusal(kind);
+    if (node != NULL) {
+        if (row != NULL) {
+            *row = 0;               /* PORT */
+        }
+        return node;
+    }
+    const int n = checks_of(kind);
+    for (int k = 0; k < n; ++k) {
+        const char *why = check_of(kind, k);
+        if (why != NULL && !fixes(kind, why)) {
+            if (row != NULL) {
+                *row = row_of(kind, why);
+            }
+            return why;
+        }
+    }
+    return NULL;
+}
+
+void svs_gate_row(servo_run_kind_t kind, int row, svs_gate_row_t *out)
+{
+    const char *bad = NULL, *seq = NULL;
+    memset(out, 0, sizeof(*out));
+    const int n = checks_of(kind);
+    for (int k = 0; k < n; ++k) {
+        const char *why = check_of(kind, k);
+        if (why == NULL) {
+            continue;
+        }
+        const int at = row_of(kind, why);
+        out->port_bad = out->port_bad || at == 0;
+        if (at != row) {
+            continue;
+        }
+        if (!fixes(kind, why) && !svs_seq_rail_waits(why)) {
+            bad = (bad != NULL) ? bad : why;
+        } else {
+            seq = (seq != NULL) ? seq : why;
+        }
+    }
+    /* A run under way: its rows as it started, the ARM row its own. */
+    if (!svs_run_going(kind)) {
+        out->why   = (bad != NULL) ? bad : seq;
+        out->amber = bad == NULL && seq != NULL;
+    }
+}
+
+/**
+ * @brief The label of @p kind's row @p row.
+ * @param kind the run
+ * @param row the row
+ * @return it; "" for a text of no row
+ */
+static const char *label_of(servo_run_kind_t kind, int row)
+{
+    rdy_row_t r;
+    const bool ok = kind == SERVO_RUN_RAUTO  ? rauto_ready_row(row, &r)
+                    : kind == SERVO_RUN_TEST ? test_ready_row(row, &r)
+                                             : lim_ready_row(row, &r);
+    return ok ? r.label : "";
+}
+
+/**
+ * @brief One reason more, kept where the list has room.
+ * @param list the list, or NULL to count
+ * @param max how many it holds
+ * @param n how many there are
+ * @param w the reason
+ * @return how many there are now
+ */
+static size_t add_why(servo_run_why_t *list, size_t max, size_t n,
+                      const servo_run_why_t *w)
+{
+    if (list != NULL && n < max) {
+        list[n] = *w;
+    }
+    return n + 1u;
+}
+
+size_t servo_run_blocked(servo_run_why_t *list, size_t max)
+{
+    static const servo_str_t k_going[SERVO_RUN_KINDS] = {
+        SERVO_STR_START_AUTO_RUNS, SERVO_STR_START_LIMIT_RUNS,
+        SERVO_STR_START_TEST_RUNS, SERVO_STR_START_CENTER_RUNS,
+    };
+    const servo_run_kind_t kind = servo_run_kind();
+    if (kind >= SERVO_RUN_KINDS) {
+        return 0u;
+    }
+    if (svs_run_going(kind) || svs_seq_busy()) {
+        const servo_run_why_t w = { ui_servo_str(k_going[kind]), "ARM",
+                                    false, false };
+        return add_why(list, max, 0u, &w);
+    }
+    size_t n = 0u;
+    const char *seen[SERVO_RUN_WHY_MAX];
+    const char *node = arm_refusal(kind);
+    if (node != NULL) {
+        const servo_run_why_t w = { node, label_of(kind, 0), false,
+                                    false };
+        seen[n] = node;
+        n = add_why(list, max, n, &w);
+    }
+    const int checks = checks_of(kind);
+    for (int k = 0; k < checks; ++k) {
+        const char *why = check_of(kind, k);
+        bool twice = why == NULL;
+        for (size_t i = 0; i < n && !twice; ++i) {
+            twice = seen[i] == why;
+        }
+        if (twice || n >= SERVO_RUN_WHY_MAX) {
+            continue;
+        }
+        const servo_run_why_t w = { why, label_of(kind, row_of(kind, why)),
+                                    fixes(kind, why), false };
+        seen[n] = why;
+        n = add_why(list, max, n, &w);
+    }
+    if (kind == SERVO_RUN_TEST && enc_src() == SERVO_ANGLE_NODE) {
+        /* TEST steps the pulse from end to end: the servo's full speed, and
+         * no slow ramp. */
+        const servo_run_why_t w = { TR(SV_RUN_WARN_NODE), TR(RDY_ANGLE),
+                                    false, true };
+        n = add_why(list, max, n, &w);
+    }
+    const char *range = svs_run_warn_family();
+    if (range != NULL) {
+        const servo_run_why_t w = {
+            range, label_of(kind, row_of(kind, TR(SV_LIM_REFUSED))), false, true
+        };
+        n = add_why(list, max, n, &w);
+    }
+    return n;
+}
+
+/* ------------------------------------------------------- the shared rows */
+
+const char *svs_row_supply_label(void)
+{
+    if (nr_on()) {
+        return TR(SND_RAIL);        /* the node's rail feeds the port */
+    }
+    if (lim_fixed_supply()) {
+        return "PROG 5V";
+    }
+    return lim_pd_feeds() ? "PD MINI" : TR(RDY_SUPPLY);
+}
+
+void svs_row_rail_text(char *b, size_t n, const char *none)
+{
+    if (s.win.voltage) {
+        snprintf(b, n, "%u.%02uV", (unsigned)(s.win.mean_mv / 1000u),
+                 (unsigned)((s.win.mean_mv % 1000u) / 10u));
+    } else {
+        snprintf(b, n, "%s", none);
+    }
+}
+
+void svs_row_supply_value(char *b, size_t n, uint8_t *st, const char *none)
+{
+    char head[16];
+    if (lim_fixed_supply() || rsup_pd_used()) {
+        rsup_text(head, sizeof(head));
+        if (lim_fixed_supply() || svs_pd_output_on()) {
+            *st = (uint8_t)RDY_LIVE;
+        }
+    } else {
+        svs_row_rail_text(head, sizeof(head), none);
+    }
+    rcur_join(b, n, head, rcur_set_a());
+}
+
+void svs_row_arm_value(char *b, size_t n, uint8_t *st)
+{
+    if (value_live()) {
+        snprintf(b, n, "ARMED");
+        *st = (uint8_t)RDY_LIVE;
+    } else {
+        snprintf(b, n, "%s", TR(BAND_SAFE));
+    }
+}
+
+void svs_row_amber_value(char *b, size_t n, bool arm, bool supply)
+{
+    if (supply) {
+        rcur_seq(b, n, rcur_set_a());
+        return;
+    }
+    snprintf(b, n, "%s",
+             !arm ? TR(RDY_SEQ_ON)
+                  : s.gate.arm_asked ? TR(RDY_ARMING) : TR(RDY_SEQ_ARM));
+}
+
+bool svs_row_supply_fix(uint8_t st, const char *why)
+{
+    if (st == (uint8_t)RDY_BAD) {
+        return why == TR(SV_RUN_PD_5V);
+    }
+    return st != (uint8_t)RDY_IDLE && rcur_set_a();
+}

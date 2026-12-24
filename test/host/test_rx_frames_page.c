@@ -662,8 +662,9 @@ TEST_CASE(the_pages_take_no_write_and_no_window_past_their_end)
 }
 
 /* RX_PASS on a line whose frames are decoded here: ENABLE neither restarts the
- * decoder nor clears the page's counters, the pass-through still waits for 3
- * whole frames, and CRSF is refused as on any line. */
+ * decoder nor clears the page's counters, and the pass-through still waits for
+ * 3 whole frames.  A REFORMAT to CRSF under it ends it, and nothing of the new
+ * bus feeds an output before a new ENABLE and 3 frames. */
 TEST_CASE(the_pass_through_runs_beside_the_page)
 {
     static const uint16_t on = 1u;
@@ -704,14 +705,30 @@ TEST_CASE(the_pass_through_runs_beside_the_page)
     CHECK_EQ(rf[LINK_RF_FRAMES_LO], 9u);
     CHECK_EQ(rf[LINK_RF_RESYNC], 0u);
 
-    CHECK_EQ(dev_cmd(LINK_RX_OP_REFORMAT, FR(RXBUS_CRSF)), 0u);
     a = dev_ask(LINK_OP_WRITE, LINK_PAGE_RX_PASS, LINK_RP_ENABLE, 1u, &on, 0u);
-    CHECK_EQ(a.op, LINK_OP_NACK);
-    CHECK_EQ(a.regs[0], LINK_NACK_BAD_VALUE);
-    dev_say(c, crsf_rc(900u, c), 0u);
-    dev_run(1u, false);
+    CHECK_EQ(a.op, LINK_OP_ACK);
+    CHECK_EQ(dev_cmd(LINK_RX_OP_REFORMAT, FR(RXBUS_CRSF)), 0u);
+    CHECK_EQ(rx_pass_state(&g_pass), LINK_RXP_OFF);
+    CHECK((g_pass.flags & LINK_RP_F_BUS) != 0u);
+    for (unsigned i = 0u; i < 5u; ++i) {
+        dev_say(c, crsf_rc(900u, c), 0u);
+        dev_run(10u, false);
+    }
     both_pages();
-    CHECK_EQ(rf[LINK_RF_FRAMES_LO], 1u);
+    CHECK_EQ(rf[LINK_RF_FRAMES_LO], 5u);
+    CHECK_EQ(rx_pass_state(&g_pass), LINK_RXP_OFF);
+    a = dev_ask(LINK_OP_WRITE, LINK_PAGE_RX_PASS, LINK_RP_ENABLE, 1u, &on, 0u);
+    CHECK_EQ(a.op, LINK_OP_ACK);
+    for (unsigned i = 0u; i < 3u; ++i) {
+        CHECK_EQ(rx_pass_state(&g_pass), LINK_RXP_WAIT);
+        dev_say(c, crsf_rc(900u, c), 0u);
+        dev_run(10u, false);
+    }
+    CHECK_EQ(rx_pass_state(&g_pass), LINK_RXP_LIVE);
+    both_pages();
+    CHECK_EQ(rf[LINK_RF_FRAMES_LO], 8u);        /* the page's went on */
+    CHECK_EQ(g_pass.frames, 3u);
+    CHECK_EQ(dev_cmd(LINK_RX_OP_REFORMAT, FR(RXBUS_SUMD)), 0u);
     CHECK_EQ(rx_pass_state(&g_pass), LINK_RXP_OFF);
 }
 

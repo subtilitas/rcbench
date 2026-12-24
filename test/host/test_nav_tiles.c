@@ -214,10 +214,11 @@ TEST_CASE(the_home_tag_climbs_one_level_from_every_screen)
         ui_router_goto(settings_screen_opens((ui_screen_id_t)id)
                            ? SCREEN_SETUP : SCREEN_OVERVIEW);
         ui_router_goto((ui_screen_id_t)id);
-        /* A SERVO function's screen, and SERVO NODE, climb to the hub. */
+        /* A SERVO function's screen, SERVO NODE and PLANE climb to the
+         * hub. */
         const bool fn = (id != SCREEN_SERVO
                          && servo_screen_owns((ui_screen_id_t)id))
-                        || id == SCREEN_SERVO_NODE;
+                        || id == SCREEN_SERVO_NODE || id == SCREEN_PLANE;
         const ui_screen_id_t want =
             fn ? SCREEN_SERVO
             : settings_screen_opens((ui_screen_id_t)id) ? SCREEN_SETUP

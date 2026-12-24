@@ -75,22 +75,47 @@ static void queue_exit(imu_sensor_t *s)
 }
 
 /**
- * @brief The end of a calibration: CALSW 0 and SAVE after the unlock.
+ * @brief The end of a calibration's time: CALSW 0 and SAVE after the
+ *        unlock, once all of it fits.  A good one runs on until its SAVE
+ *        was written (imu_sensor_next()).
  * @param s  The sensor.
  * @param ok Whether the reading stayed valid through it.
  */
 static void cal_end(imu_sensor_t *s, bool ok)
 {
-    queue_exit(s);
-    s->cal = ok ? IMU_CAL_DONE : IMU_CAL_FAILED;
+    if (IMU_OUTBOX - s->out_n >= 3u) {
+        queue_exit(s);
+    } else {
+        s->exit_due = true;
+    }
+    s->cal = ok ? IMU_CAL_RUNNING : IMU_CAL_FAILED;
+    s->cal_saving = ok;
+    s->cal_save_sent = false;
     s->cal_left_ms = 0u;
+}
+
+/**
+ * @brief The exit of a good calibration was cut before its SAVE was
+ *        written: not saved.  The exit is due again, which ends the
+ *        sensor's calibration mode; what it saves then is not this
+ *        calibration, as the sensor may have moved meanwhile.
+ * @param s The sensor.
+ */
+static void cal_cut(imu_sensor_t *s)
+{
+    if (s->cal_saving) {
+        s->cal = IMU_CAL_UNSAVED;
+        s->cal_saving = false;
+        s->exit_due = true;
+    }
 }
 
 /**
  * @brief The stream stopped: drop the commands held and make their groups
  *        due again, so that none goes at the next connection without its
  *        unlock.  A group cut between two of its commands counts as held.
- *        A calibration whose start is cut fails; its exit is due.
+ *        A calibration whose start is cut fails; its exit is due.  One
+ *        whose SAVE was not yet written ends UNSAVED.
  * @param s The sensor.
  */
 static void drop_groups(imu_sensor_t *s)
@@ -103,6 +128,7 @@ static void drop_groups(imu_sensor_t *s)
     s->out_n = 0u;
     s->out_head = 0u;
     s->mid_group = false;
+    cal_cut(s);
     if ((why & IMU_OUT_CAL) != 0u) {
         if (s->cal == IMU_CAL_RUNNING) {
             s->cal = IMU_CAL_FAILED;
@@ -131,7 +157,7 @@ void imu_sensor_values(imu_sensor_t *s, uint8_t rate_code, bool six,
 
 void imu_sensor_off(imu_sensor_t *s)
 {
-    if (s->cal == IMU_CAL_RUNNING) {
+    if (s->cal == IMU_CAL_RUNNING && !s->cal_saving) {
         cal_end(s, false);
     }
     drop_groups(s);     /* the link ends: every group goes whole later */
@@ -201,7 +227,7 @@ void imu_sensor_tick(imu_sensor_t *s, uint32_t now_ms, bool link_up)
     if (s->m.r.valid) {
         s->had_frames = true;
     }
-    if (s->cal == IMU_CAL_RUNNING) {
+    if (s->cal == IMU_CAL_RUNNING && !s->cal_saving) {
         if (!s->m.r.valid) {
             s->cal_lost = true;
         }
@@ -254,6 +280,10 @@ void imu_sensor_tick(imu_sensor_t *s, uint32_t now_ms, bool link_up)
 bool imu_sensor_next(imu_sensor_t *s, uint32_t now_ms,
                      uint8_t out[WIT_CMD_LEN])
 {
+    if (s->cal_saving && s->cal_save_sent) {
+        s->cal = IMU_CAL_DONE;          /* the link takes the next one */
+        s->cal_saving = false;
+    }
     if (s->out_n == 0u
         || (s->out_sent && now_ms - s->out_ms < IMU_CMD_GAP_MS)) {
         return false;
@@ -263,6 +293,9 @@ bool imu_sensor_next(imu_sensor_t *s, uint32_t now_ms,
     s->mid_group = (s->out_for[s->out_head] & IMU_OUT_LAST) == 0u;
     s->out_head = (uint8_t)((s->out_head + 1u) % IMU_OUTBOX);
     --s->out_n;
+    /* Nothing but the exit is queued while it runs: its SAVE is the last. */
+    s->cal_save_sent = s->cal_saving && s->out_n == 0u && !s->exit_due
+                       && !s->mid_group;
     s->out_ms = now_ms;
     s->out_sent = true;
     return true;
@@ -278,6 +311,7 @@ bool imu_sensor_calibrate(imu_sensor_t *s, bool link_up, uint32_t now_ms)
     s->cal = IMU_CAL_RUNNING;
     s->cal_from_ms = now_ms;
     s->cal_lost = false;
+    s->cal_saving = false;
     s->cal_left_ms = IMU_CAL_MS;
     return true;
 }
@@ -317,6 +351,9 @@ void imu_sensor_flush(imu_sensor_t *s)
      * fails now, and its exit goes as after any end. */
     if ((why & IMU_OUT_CAL) != 0u && s->cal == IMU_CAL_RUNNING) {
         cal_end(s, false);
+    }
+    if ((why & IMU_OUT_EXIT) != 0u) {
+        cal_cut(s);
     }
     why &= (uint8_t)~IMU_OUT_CAL;
     if (why == 0u) {

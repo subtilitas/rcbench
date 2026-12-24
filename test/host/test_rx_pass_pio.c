@@ -1,5 +1,5 @@
 /*
- * Real S.BUS and SUMD frames from the wire to the pulse: the PIO program of
+ * Real S.BUS, SUMD and CRSF frames from the wire to the pulse: the PIO program of
  * the receiver line (protocols/rxuart/rp2350/rxu_line.pio) run in the host
  * model with a sender 3% fast, exact and 3% slow, the words it pushes read
  * back as bytes with their stamps by the ring reader, and the bytes given to
@@ -17,6 +17,7 @@
 
 #include "greatest.h"
 
+#include "crsf.h"
 #include "outputs.h"
 #include "rx_pass.h"
 #include "rx_pass_tap.h"
@@ -131,6 +132,15 @@ static unsigned run(unsigned bus, double scale, unsigned n, double period_ns,
             }
             CHECK(sbus_encode(&sf, b));
             len = SBUS_FRAME_BYTES;
+        } else if (bus == (unsigned)RXU_BUS_CRSF) {
+            uint16_t ticks[CRSF_CHANNELS];
+            uint8_t p[CRSF_RC_PAYLOAD];
+
+            for (unsigned c = 0; c < CRSF_CHANNELS; ++c) {
+                ticks[c] = crsf_from_us((uint16_t)(1000u + 50u * c + f));
+            }
+            crsf_pack_channels(ticks, p);
+            len = crsf_encode(CRSF_TYPE_RC, p, sizeof(p), b, sizeof(b));
         } else {
             sumd_frame_t df;
 
@@ -227,6 +237,25 @@ TEST_CASE(sumd_frames_from_a_sender_3_percent_off_reach_the_pulse_to_1us)
     }
 }
 
+/* The line is set to 416666 baud; ExpressLRS sends 420000. */
+TEST_CASE(crsf_frames_at_420000_baud_and_3_percent_off_reach_the_pulse_to_1us)
+{
+    static const double k_crsf[] = { 0.97, 416666.0 / 420000.0, 1.0, 1.03 };
+
+    for (unsigned s = 0; s < 4u; ++s) {
+        uint16_t last = 0u;
+
+        fresh(RXU_BUS_CRSF);
+        CHECK_EQ(run(RXU_BUS_CRSF, k_crsf[s], 4u, 2e6, 99u, &last), 4u);
+        CHECK_EQ(ps.bad, 0u);
+        CHECK_EQ(rx_pass_state(&ps), LINK_RXP_LIVE);
+        CHECK_EQ(last, 1753u);
+        outputs_step(&bk, ps.last_good_ms);
+        CHECK_EQ(outputs_pulse_us(&bk, 0u), 1003u);
+        CHECK_EQ(outputs_pulse_us(&bk, 3u), 1153u);
+    }
+}
+
 TEST_CASE(a_wrong_parity_bit_in_an_sbus_frame_drops_that_frame_only)
 {
     for (unsigned s = 0; s < 3u; ++s) {
@@ -284,6 +313,7 @@ int main(void)
 {
     RUN(s_bus_frames_from_a_sender_3_percent_off_reach_the_pulse_to_1us);
     RUN(sumd_frames_from_a_sender_3_percent_off_reach_the_pulse_to_1us);
+    RUN(crsf_frames_at_420000_baud_and_3_percent_off_reach_the_pulse_to_1us);
     RUN(a_wrong_parity_bit_in_an_sbus_frame_drops_that_frame_only);
     RUN(a_wrong_crc_byte_in_a_sumd_frame_drops_that_frame_only);
     return test_summary("rx_pass_pio");

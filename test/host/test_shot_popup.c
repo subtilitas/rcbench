@@ -251,6 +251,7 @@ TEST_CASE(armed_the_picture_waits_and_stop_and_stays_live)
     CHECK(ui_shot_held());
     CHECK(!ui_shot_open());
     CHECK_STR_EQ(ui_router_alert(), TR(SHOT_WAITS));
+    CHECK(ui_router_alert_is_notice());
     /* STOP while it waits. */
     const gfx_rect_t stop = ui_band_stop_rect();
     touch(stop.x + 5, 20, TOUCH_EVENT_DOWN, 2);
@@ -500,6 +501,7 @@ TEST_CASE(save_shows_progress_and_a_good_write_ends_the_picture)
     CHECK_EQ(g_releases, 1);
     REQUIRE(ui_router_alert() != NULL);
     CHECK(strstr(ui_router_alert(), "screenshots/SHOT0001.PNG") != NULL);
+    CHECK(ui_router_alert_is_success());
 }
 
 TEST_CASE(a_card_error_stays_on_the_popup_with_the_picture)

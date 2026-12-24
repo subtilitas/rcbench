@@ -17,16 +17,21 @@ idf_component_register(
          "panel_services.c" "panel_hitec.c" "panel_esc.c" "panel_esc_card.c" "panel_yge.c" "panel_rx.c" "panel_sbus.c" "panel_log_rename.c" "panel_ports.c" "panel_sense.c" "panel_limit.c" "panel_supply.c" "panel_arm.c" "panel_stop.c"
          "panel_render.c" "panel_art.c" "panel_update.c" "selftest.c"
          "knob_task.c" "kst_files.c" "hitec_record.c" "hitec_files.c" "panel_boot.c" "panel_settings.c"
-         "panel_control.c" "panel_frame.c" "panel_files.c" "panel_shot.c" "panel_trial.c"
-         "panel_imu.c" "panel_dial.c" "panel_bal.c" "panel_ang.c" "panel_srv.c" "panel_srvlog.c" "panel_rio.c" "panel_rio_bind.c" "panel_rio_prog.c" "panel_pair.c" "panel_node_motor.c" "panel_snode.c" "panel_pnode.c" "panel_rnode.c" "panel_ble.c" "panel_ble_sec.c" "panel_blec.c" "panel_c6.c" "panel_devupd.c" "panel_devimg.c" "panel_prnfetch.c" "panel_updrun.c" "panel_sbk.c" "panel_scan.c" "panel_servo.c" "panel_print.c" "panel_prnfiles.c" "panel_la.c" "panel_cu_images.c"
+         "panel_control.c" "panel_frame.c" "panel_files.c" "panel_shot.c" "panel_trial.c" "panel_start.c"
+         "panel_imu.c" "panel_dial.c" "panel_bal.c" "panel_ang.c" "panel_srv.c" "panel_srvlog.c" "panel_rio.c" "panel_rio_bind.c" "panel_rio_prog.c" "panel_pair.c" "panel_node_motor.c" "panel_snode.c" "panel_pnode.c" "panel_rnode.c" "panel_ble.c" "panel_ble_sec.c" "panel_blec.c" "panel_c6.c" "panel_devupd.c" "panel_devimg.c" "panel_prnfetch.c" "panel_updrun.c" "panel_sbk.c" "panel_plane.c" "panel_scan.c" "panel_servo.c" "panel_print.c" "panel_prnfiles.c" "panel_la.c" "panel_cu_images.c"
          ${rcbench_perf_src} ${rcbench_console_src}
     REQUIRES board display gt911 storage link can can_twai bench outputs safety servo ui gfx touch artwork esc
              settings settings_nvs art_flash esp_psram files
              fwupdate webaccess la_sr fw_ota wifi_access c6_link clock witmotion bleuart dialknob
-             bleota devupd prnfiles scanner bt espressif__esp_hosted
+             bleota devupd prnfiles scanner plane bt espressif__esp_hosted
              esp_driver_gpio esp_driver_i2c esp_driver_tsens esp_driver_uart esp_timer
     LDFRAGMENTS "psram_bss.lf"
 )
+# The Bluetooth key store's writes go through the flash gate
+# (main/panel_ble_sec.c): every ble_store_config_init(), the panel's and the
+# host's own at each sync, reaches __wrap_ble_store_config_init().
+target_link_options(${COMPONENT_LIB} INTERFACE
+                    "-Wl,--wrap=ble_store_config_init")
 if(RCBENCH_PERF_LOG)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE RCBENCH_PERF_LOG=1)
 else()

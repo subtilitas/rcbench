@@ -697,7 +697,7 @@ TEST_CASE(no_window_for_200_ms_ends_the_run)
                 const uint32_t t = k_t0[z] + 50u;
                 servo_test_win_t w = win_at(t, 120, 150);
                 servo_limrun_window(&g.run, &w);
-                servo_limrun_in_t in = { true, false, false, 0.0f };
+                servo_limrun_in_t in = { .live = true };
                 servo_limrun_do_t d;
                 servo_limrun_step(&g.run, t + k_after[a], &in, &d);
                 if (k_after[a] < 200u) {
@@ -715,7 +715,7 @@ TEST_CASE(no_window_for_200_ms_ends_the_run)
     /* No window at all: 200ms from the start. */
     rig_init(0u - 150u, false);
     CHECK(start());
-    servo_limrun_in_t in = { true, false, false, 0.0f };
+    servo_limrun_in_t in = { .live = true };
     servo_limrun_do_t d;
     servo_limrun_step(&g.run, g.now + 199u, &in, &d);
     CHECK(servo_limrun_running(&g.run));
@@ -831,7 +831,7 @@ TEST_CASE(a_window_without_the_rail_voltage_at_the_edges)
             w = win_at(t + k_after[a], 120, 150);
             w.voltage = false;
             servo_limrun_window(&g.run, &w);
-            servo_limrun_in_t in = { true, false, false, 0.0f };
+            servo_limrun_in_t in = { .live = true };
             servo_limrun_do_t d;
             servo_limrun_step(&g.run, t + k_after[a], &in, &d);
             CHECK_EQ(g.run.verdict, SERVO_LIMRUN_ABORTED);
@@ -884,7 +884,7 @@ TEST_CASE(a_window_without_a_current_is_not_counted)
     const uint32_t t = g.now + 50u;
     servo_test_win_t w = win_at(t, 120, 150);
     servo_limrun_window(&g.run, &w);
-    servo_limrun_in_t in = { true, false, false, 0.0f };
+    servo_limrun_in_t in = { .live = true };
     servo_limrun_do_t d;
     servo_limrun_step(&g.run, t + 199u, &in, &d);
     CHECK(servo_limrun_running(&g.run));

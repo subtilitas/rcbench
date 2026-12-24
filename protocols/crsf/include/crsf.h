@@ -112,6 +112,21 @@ void crsf_decoder_reset(crsf_decoder_t *d);
 bool crsf_decode_byte(crsf_decoder_t *d, uint8_t byte, crsf_frame_t *out);
 
 /**
+ * @brief Looks through the held bytes on a line that has gone idle: no byte
+ *        will complete what is not whole, so a held start is given up and the
+ *        bytes behind it are searched.
+ *
+ * Call it until it returns false; no byte is held then.  Every byte given up
+ * is counted in `resyncs`, a whole frame with a wrong CRC in `bad_crc`.
+ *
+ * @param d   Decoder state.  NULL returns false.
+ * @param out Receives the frame; may be NULL.
+ * @return true when a whole frame with a right CRC was among them; the bytes
+ *         behind it are held still.
+ */
+bool crsf_decode_idle(crsf_decoder_t *d, crsf_frame_t *out);
+
+/**
  * @brief The CRC-8 of the specification: polynomial 0xD5, start 0.
  * @param crc   The register.
  * @param value The byte.

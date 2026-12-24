@@ -25,9 +25,9 @@ The original requirement list, in German:
 
 | Requirement | Implementation |
 | --- | --- |
-| External current sensors over I²C (Inter-Integrated Circuit) | On the I²C buses of the IO board's measurement IOmcu, the second of its two RP2354B (hardware/docs/IOBoard.md). The panel's touch bus (GPIO7, GPIO8) carries the touch controller, and the rotary knob has an I²C bus of its own. |
-| ESC programmer (ESCs with AM32 and BLHeli_S firmware required) | One-wire half-duplex bootloader protocol at 19,200 baud on a PIO (programmable input/output) state machine |
-| Balancing with accelerometer and index sensor | Both sensors on the IOmcu, sampled on one timebase |
+| External current sensors over I²C (Inter-Integrated Circuit) | On the IOmcu's sensor bus, GPIO 16 and GPIO 17 by default: an INA228 in the ESC's power path and up to four INA3221 with 3 channels each ([The INA3221 map and windows](LinkSensors.md)). A wireless power node reads an INA228 as well ([The sensor nodes](Nodes.md)) |
+| ESC programmer (ESCs with AM32 and BLHeli_S firmware required) | AM32, Bluejay, BLHeli_S and ESCape32 over the signal wire on a PIO (programmable input/output) state machine ([ESC signal wire](EscWire.md)); YGE ESCs over the telemetry wire ([YGE ESC programming](YgeProgramming.md)); other ESCs through their throttle-stick menu ([Stick programming](StickProgramming.md)) |
+| Balancing with accelerometer and index sensor | Both sensors on the balance node, a separate ESP32-C6 board that sends a report over Bluetooth LE every 250ms ([The balance node](Nodes.md#the-balance-node), [Balancing](Balance.md)) |
 | Servo tester with S.BUS and other protocols | Hardware PWM (pulse-width modulation) outputs; one PIO program per serial protocol |
 | Servo programming | KST and Chaservo servos: a programmer on the SERVO screen with backup, limit checks and a 2s hold on every write, over the IOmcu's programming port ([Servo programmer](ServoProgrammer.md)). Hitec servos, classic HS-5xxx and HS-7xxx and the D series: a programmer on the SERVO screen that reads, backs up and writes settings ([Servo programmer for Hitec servos](HitecProgrammer.md), [The programming port for Hitec servos](LinkHitec.md)) |
 | Log viewer for several formats | `shared/logfile`: a CSV (comma-separated values) reader that accepts decimal comma or point, a units row and ragged rows |

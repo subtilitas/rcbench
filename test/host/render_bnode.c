@@ -7,7 +7,7 @@
  *        nui_draw() (shared/dial).  Driven by tools/render_rnode.py, whose
  *        committed images CI compares with the current render.
  *
- *     render_bnode <out.ppm> <scene> <en|de>
+ *     render_bnode <out.ppm> <scene> <en|de> [round|rect]
  *
  * SPDX-License-Identifier: MIT
  */
@@ -44,16 +44,20 @@ static int write_ppm(const char *path, int w, int h)
 
 /**
  * @brief Render a scene.
- * @param argc 4
- * @param argv the program, the PPM, the scene, the language
+ * @param argc 4 or 5
+ * @param argv the program, the PPM, the scene, the language, the frame
  * @return 0, or 1 on a bad argument or a write that failed
  */
 int main(int argc, char **argv)
 {
-    if (argc != 4
+    if ((argc != 4 && argc != 5)
         || (strcmp(argv[3], "en") != 0 && strcmp(argv[3], "de") != 0)) {
-        fprintf(stderr, "usage: render_bnode <out.ppm> <scene> <en|de>\n");
+        fprintf(stderr, "usage: render_bnode <out.ppm> <scene> <en|de>"
+                        " [round|rect]\n");
         return 1;
+    }
+    if (argc == 5 && strcmp(argv[4], "rect") == 0) {
+        g_bs_geo = NUI_GEO_RECT;
     }
     static bs_t b;
     static nui_page_t p;

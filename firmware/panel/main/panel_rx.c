@@ -21,6 +21,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include <stdatomic.h>
 #include <string.h>
 
 #include "analyser_pass.h"
@@ -52,9 +53,9 @@ static uint32_t     s_rx_stops;
 static bool         s_rx_up;
 /** @brief The IOmcu answered its identity read: the minor, 0 for none.
  *         Written by the polling task, taken by the control task. */
-static volatile uint16_t s_rx_minor;
+static atomic_uint s_rx_minor;
 /** @brief Its capability bitmap, with the minor. */
-static volatile uint16_t s_rx_caps;
+static atomic_uint s_rx_caps;
 
 /** @brief The panel's count of STOPs, for the pass-through's module. */
 static uint32_t stops_now(void)
@@ -96,8 +97,8 @@ void rx_init(void)
 
 void rx_came_up(uint16_t minor, uint16_t caps)
 {
-    s_rx_caps = caps;
-    s_rx_minor = minor;
+    atomic_store(&s_rx_caps, caps);
+    atomic_store(&s_rx_minor, minor);
 }
 
 /**
@@ -141,13 +142,13 @@ static bool s_stop_edge;
 
 __attribute__((noinline)) void rx_urgent(bool link_up)
 {
-    const uint16_t minor = s_rx_minor;
+    const uint16_t minor = (uint16_t)atomic_exchange(&s_rx_minor, 0u);
     const uint32_t stops = arming_stop_count(&s_arm);
 
     if (minor != 0u) {
-        s_rx_minor = 0u;
-        rx_link_came_up(&s_rx_link, minor, s_rx_caps);
-        rx_pass_link_came_up(&s_rxp_link, minor, s_rx_caps);
+        const uint16_t caps = (uint16_t)atomic_load(&s_rx_caps);
+        rx_link_came_up(&s_rx_link, minor, caps);
+        rx_pass_link_came_up(&s_rxp_link, minor, caps);
     }
     if (s_rx_up && !link_up) {
         rx_link_lost(&s_rx_link);
@@ -206,20 +207,15 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     /* The user's asks first, then the search, then a stop: a stop that
      * arrives with a choice or a tap in the same pass leaves the line parked. */
     rx_want_poll(&open, &port, &bus, &restart);
-    if (rx_pass_link_wants_line(&s_rxp_link)) {
-        /* The pass-through's ask comes before the screen's: it holds the
-         * line it runs on, on a bus it names. */
-        open = true;
-        port = s_rxp_link.port;
-        bus = s_rxp_link.bus;
-    }
-    if (rx_want_choice_poll() || s_fresh_on) {
-        /* An ON is an ask of the user, like a pick: one token to the line,
-         * and a park ends.  The line is never closed and opened by this
-         * module. */
-        s_fresh_on = false;
+    if (rx_want_choice_poll()) {
         rx_auto_choice(&s_rx_auto, &s_rx_link);
+    } else if (s_fresh_on) {
+        /* An ON is an ask of the user, like a pick: one token to the line,
+         * and a park ends; the bus AUTO has found stays found.  The line is
+         * never closed and opened by this module. */
+        rx_link_resume(&s_rx_link);
     }
+    s_fresh_on = false;
     if (restart) {
         rx_link_restart(&s_rx_link);
     }
@@ -228,7 +224,15 @@ __attribute__((noinline)) void rx_pass(bool link_up)
     rxbus_set_sbus_scale(&s_rx_set, (unsigned)settings_get_int(SET_SBUS_IN_SCALE));
     /* A chosen bus is opened as it is, and one the panel has no decoder for
      * opens S.BUS; AUTO runs the search over the link module. */
-    rx_auto_pass(&s_rx_auto, &s_rx_link, &s_rx_set, open, port, bus, now_ms());
+    if (rx_pass_link_wants_line(&s_rxp_link)) {
+        /* The pass-through's ask comes before the screen's: it holds the
+         * line it runs on, on a bus it names. */
+        rx_auto_pass_on(&s_rx_auto, &s_rx_link, &s_rx_set, bus,
+                        s_rxp_link.port, s_rxp_link.bus);
+    } else {
+        rx_auto_pass(&s_rx_auto, &s_rx_link, &s_rx_set, open, port, bus,
+                     now_ms());
+    }
     if (s_stop_edge) {
         s_stop_edge = false;
         rx_link_stop(&s_rx_link);

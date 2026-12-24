@@ -41,6 +41,28 @@ ist vom Failsafe unabhängig: STATUS meldet ihn nicht, und ON der Versorgung
 prüft ihn nicht. Die Regeln stehen in
 [Sicherheit](Safety-de.md#arm-latch).
 
+### Der CAN-Controller des IOmcu
+
+Der XL2515 verliert seine Einstellungen, wenn er von selbst neu startet, zum
+Beispiel bei einem Einbruch seiner Versorgung: Er steht dann im
+Configuration Mode und beantwortet nichts. Der IOmcu bringt ihn aus seiner
+Hauptschleife wieder hoch (`shared/can/can_watch.h`):
+
+| | |
+| --- | --- |
+| Geprüft | nach 200ms ohne Frame, ohne angesteuerten Ausgang, einmal je 1000ms: der Modus in CANSTAT und das Bit-Timing in CNF1 bis CNF3 |
+| Neu gestartet | wenn eines davon bei zwei Lesungen hintereinander von dem abweicht, was der IOmcu gesetzt hat; eine einzelne falsche SPI-Übertragung (Serial Peripheral Interface) startet nichts neu: Reset, 10ms, Konfiguration, 1ms, Normal Mode. Die Wartezeiten vergehen zwischen Durchläufen der Hauptschleife |
+| Keine Antwort | auch, wenn der Controller beim Start nicht antwortet: ein neuer Versuch alle 1000ms |
+| Bus-off | kein Neustart: Der Controller behält seine Einstellungen und kehrt von selbst auf den Bus zurück |
+| Ausgänge | unverändert. Die 200ms Stille haben sie abgeschaltet, und Failsafe und Arm-Latch bleiben bis zu einem CLEAR gesetzt |
+
+Verlorene Einstellungen sind nach diesen Grenzen rechnerisch in etwa 1,3s
+gefunden und ersetzt; wie lange es dauert, bis das Band des Panels die
+Verbindung wieder zeigt, ist nicht gemessen. `restarts` im
+[Konsolenbericht](Bringup-de.md#iomcu) zählt, wie oft die Hauptschleife den
+Controller hochgebracht hat. Der UART-Transport hat keine solchen
+Einstellungen zu verlieren.
+
 ### Eine verlorene Antwort
 
 Ab Protokoll 4.37 nummeriert das Panel seine Anfragen und sendet eine
@@ -152,7 +174,7 @@ gestartet — das ist eine andere Diagnose als ein Bus ohne Fehler.
 
 Das Protokoll verwendet Pages mit bis zu 32 Registern zu je sechzehn Bit.
 Gelesen und geschrieben wird in Registerfenstern. Der IOmcu sendet nur als Antwort auf eine Anfrage.
-Protokollversion 4.59. Die Major-Version ist Register 0 der Page 0. Die Major
+Protokollversion 4.60. Die Major-Version ist Register 0 der Page 0. Die Major
 ändert sich, wenn ein Register seine Bedeutung wechselt oder eine Page
 umnummeriert wird; die Minor, wenn eine Page oder ein Register am Ende
 hinzukommt, was ein älteres Panel ignorieren kann.
@@ -345,7 +367,7 @@ der IOmcu der Boards 1 und 2 meldet `LINK_CAP_SBUS_OUT` (Bit 11), und ein
 Treiber mit BAD_VALUE ab ([S.BUS-Ausgang](#sbus-ausgang)).
 Ab 4.54 nimmt RX_CTL die Operation REFORMAT: die Leitung des gehaltenen Ports
 wechselt den Bus, und der Pin bleibt bei der Page ([Empfängerbus an einem Programmierport](LinkRx-de.md)); ein älterer IOmcu lehnt sie mit BAD_VALUE ab.
-Ab 4.55 decodiert RX_PASS (0x4B) S.BUS oder SUMD (ab 4.58 auch PPM) auf dem IOmcu und treibt PWM-Ausgänge
+Ab 4.55 decodiert RX_PASS (0x4B) S.BUS oder SUMD (ab 4.58 auch PPM, ab 4.60 auch CRSF) auf dem IOmcu und treibt PWM-Ausgänge
 aus den Kanälen des Empfängers; ein IOmcu vor 4.55 und die Boards 3 und 4 lehnen
 sie mit BAD_PAGE ab ([Bus-Empfänger auf den PWM-Ausgängen](LinkRx-de.md#bus-empfänger-auf-den-pwm-ausgängen-rx_pass)).
 Ab 4.56 erreicht die Skala von Zählwert zu Puls bei S.BUS ([Empfänger: Skala](Receivers-de.md#skala))
@@ -366,6 +388,10 @@ und die Zähler des Decoders. Der IOmcu der Boards 1 und 2 meldet
 `LINK_CAP_RX_FRAMES` (Bit 13). Ein IOmcu vor 4.59 lehnt das Bit mit der
 Ablehnung `BUS` und die Pages mit BAD_PAGE ab
 ([Decodierte Frames](LinkRx-de.md#decodierte-frames-rx_frame-und-rx_fraw-ab-459)).
+Ab 4.60 decodiert RX_PASS CRSF, Bus 3, und treibt die zugeordneten PWM-Ausgänge aus
+seinen Kanälen ([CRSF auf den PWM-Ausgängen](LinkRx-de.md#crsf-auf-den-pwm-ausgängen-ab-460)).
+Ein IOmcu vor 4.60 lehnt `ENABLE` 1 darauf mit BAD_VALUE ab, und das Panel fragt ihn
+nicht.
 Der IOmcu liest die Minor des Panels nicht. Ein älteres Panel schreibt
 keine Page, die es nicht kennt.
 
@@ -730,6 +756,51 @@ leerem Speicher.
 17, die Bindung über beide Hälften, ein Panel mit 4.40 gegen einen IOmcu
 mit 4.41 und umgekehrt; `test_outstore` liest einen Satz der Version 8
 zurück und speichert ihn als Version 9.
+
+### Ein Speichern, das scheitert
+
+Der IOmcu liest jeden Sektor, den er für ein Speichern löscht, und jeden
+Satz, den er programmiert, zurück und vergleicht die Bytes
+(`shared/outputs/include/out_store_verify.h`). Ein Speichern hat 3 Versuche,
+jeden in einem eigenen Durchlauf, während nichts angesteuert wird. Ein
+Sektor, der nach dem Löschen nicht ganz 0xFF ist, und ein Satz, der vom
+Geschriebenen abweicht, verbrauchen je einen; ein falscher Satz wird
+übersprungen, der nächste Versuch nimmt den nächsten Slot. Nach dem dritten:
+
+- setzt der IOmcu Fault-Bit 6 (`STORE_OFF`), und das Alarmband des Panels
+  zeigt `IOmcu-Speicher nicht verfügbar. Einstellungen gehen beim Neustart
+  verloren.`
+- bleibt die laufende Bindung aus dem RAM in Kraft und der zuvor
+  gespeicherte Satz der gültige im Flash: Ein Neustart bringt diesen zurück;
+- bleibt eine Verdrahtung des PD mini, die nicht im Flash steht, unverbunden
+  und ihr ON wird mit NOT_ARMED abgelehnt, weil ein neu gestarteter IOmcu
+  das Modul zum Ausschalten nicht fände. Das gilt nach einem gescheiterten
+  Speichern und ebenso, wenn der Speicher für diesen Start abgeschaltet ist.
+  Eine Verdrahtung, die im Flash steht, bleibt nutzbar.
+
+Das nächste Speichern beginnt mit 3 neuen Versuchen im Abstand von
+mindestens 500ms. Solange es läuft, ist das Bit gelöscht; scheitert es,
+frühestens nach 1400ms, ist das Bit wieder gesetzt. So erscheint der Alarm
+nach jedem gescheiterten Speichern. Die Rückkehr zu der Konfiguration, die
+im Flash steht, löscht das Bit ohne Schreiben.
+
+SPEICHERN auf SETUP wird angeboten, solange das Bit gesetzt ist. Ein Druck,
+und jedes Schreiben der Einstellungen des Panels, schreibt die Verdrahtung
+von SUPPLY noch einmal so in den IOmcu, wie die Page sie hält, sobald ihr
+Ausgang aus ist. Solange ein Speichern gescheitert ist, fordert ein
+Schreiben auf die Verdrahtung von SUPPLY, auf SENSE, SENSE_MAP, SENSE_LIMIT
+oder PROG auch mit gleichem Inhalt ein Speichern an. Ein Speichern enthält
+die ganze Konfiguration des IOmcu. Ist der Speicher für diesen Start
+abgeschaltet, hilft nur ein Neustart des IOmcu.
+
+Ein Sektor ohne benötigten Inhalt wird vor dem Speichern gelöscht, das ihn
+braucht. Liest er sich danach nicht als gelöscht, wird er erst nach einem
+guten Speichern erneut gelöscht.
+
+`test_out_store_run` prüft den Ablauf aus Laden, Speichern und Löschen,
+`test_out_store_verify` das Zurücklesen, beide auf einem nachgebildeten
+Flash. Wie oft ein Speichern auf dem Flash des Moduls scheitert,
+ist nicht gemessen.
 
 ### Lesen von höchstens 16 Registern
 
@@ -1481,7 +1552,7 @@ den eine Page als anderweitig gehalten ablehnt, eines je Angebot alle 5s.
 
 | Page | Name | Zugriff | Register |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 das entfernte Servomodul; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Seit 4.50 hat sie 10: Register 9 `FIRMWARE_RC`, N von `MAJOR.MINOR.PATCH-rcN`, 1 bis 255, 0 bei einem endgültigen Release; ein Lesen davon vor 4.50 wird mit BAD_RANGE abgelehnt. Das Panel liest Register 0 bis 6 von jedem IOmcu, Register 9 von einem IOmcu seiner Major ab 4.50 |
+| 0x00 | IDENTITY | lesen | Protokoll major, Protokoll minor, Firmware major, minor, patch, Board (1 das von Hand verdrahtete RP2350-CAN, 2 der rbmod-Carrier, 3 das entfernte Servomodul, 4 der rsn9-Carrier; [Boards mit verlöteten Pins](#boards-mit-verlöteten-pins)), Capabilities-Bitmap (Bit 10, `LINK_CAP_LA_IMAGE`, allein: das Logic-Analyser-Image, [Das LA-Image](LogicAnalyser-de.md#das-la-image)). Seit 4.41 hat die Page 9 Register: Register 7 die Revision des Chips (SYSINFO CHIP_ID Bits 31 bis 28: 2 bei einem RP2350 A2, 3 bei A3 und A4) und Register 8 die Version seines Boot-ROMs (2 bei A2, 3 bei A3, 4 bei A4), beide 0 auf Board 1 und 2. Seit 4.50 hat sie 10: Register 9 `FIRMWARE_RC`, N von `MAJOR.MINOR.PATCH-rcN`, 1 bis 255, 0 bei einem endgültigen Release; ein Lesen davon vor 4.50 wird mit BAD_RANGE abgelehnt. Das Panel liest Register 0 bis 6 von jedem IOmcu, Register 9 von einem IOmcu seiner Major ab 4.50 |
 | 0x01 | STATUS | lesen | 10 Register (seit 4.21; davor 8): Zustand (0 idle, 1 armed, 2 failsafe), Fault-Bitmap, Uptime in ms (zwei Register), angenommene Anfragen (zwei Register), Empfangsfehlerzähler des XL2515, Sendefehlerzähler des XL2515, seit dem Einschalten abgelehnte CAN-Frames (zwei Register, niederwertige Hälfte zuerst; [Abgelehnte Frames](#abgelehnte-frames)) |
 | 0x10 | CONTROL | lesen, schreiben | ARM (0 schaltet auf SAFE; 1 schaltet jeden Ausgang auf ARMED; ab 4.18 schaltet 0x0002 die Throttle-Kanäle, 0x0004 die Surfaces und die SERVO-PWM-Programmierports, 0x0006 beide auf ARMED; ein DShot-Programmierport ist ein Throttle (seit 4.28); jeder andere Wert wird mit BAD_VALUE abgewiesen, [Ein Arm für eine Rolle](#ein-arm-für-eine-rolle)), THROTTLE (0..10000, Hundertstel Prozent, und kommandiert jeden Kanal, den CHAN_CFG als Throttle führt, und seit 4.28 jeden DShot-Programmierport), MOTOR_POLES, CLEAR (0x5AFE schreiben, um das Failsafe zu verlassen). Register 0 bis 2 sind der Frame, der auf ARMED schaltet |
 | 0x11 | LIMITS | | deklariert, nicht bedient |
@@ -1542,7 +1613,9 @@ Stall, Bit 4 Heartbeat ausgeblieben, Bit 5 Protokollversion abweichend,
 Bit 6 der Flash-Speicher des IOmcu ist für diesen Start aus (seit
 4.7): sein zweiter Core hat sich nicht für die Flash-Sperre angemeldet,
 also wird nichts gespeichert, und über den Link geschriebene
-Konfigurationen laufen bis zu einem Neustart aus dem RAM, Bit 7 der
+Konfigurationen laufen bis zu einem Neustart aus dem RAM, oder das letzte
+Speichern ist gescheitert
+([Ein Speichern, das scheitert](#ein-speichern-das-scheitert)), Bit 7 der
 eigene Watchdog des IOmcu hat ihn neu gestartet (seit 4.39): Core 0 hat
 seine Hauptschleife 500ms nicht durchlaufen, der Neustart hat jeden Ausgang
 freigegeben, und das Bit ist vom Start danach bis zu einem CLEAR gesetzt
@@ -1554,7 +1627,8 @@ Start bis zu einem Neustart gesetzt. Auf Board 3 steht Bit 1 für die Bits
 0 bis 9 und 11 von TRIPPED der Page POWER und Bit 2 für ihr Bit 10,
 solange sie gesetzt sind.
 Faults bleiben gesetzt, bis sie gelesen und gelöscht werden; Bit 6 bleibt
-bis zu einem Neustart gesetzt. Bit 0 setzt
+bis zu einem Neustart gesetzt, nach einem gescheiterten Speichern, bis das
+nächste beginnt; scheitert auch dieses, ist es wieder gesetzt. Bit 0 setzt
 voraus, dass über den Link mindestens eine Anfrage gelaufen ist: der
 IOmcu ist wach, bevor das Panel pollt, und das Warten auf die erste
 Anfrage ist keine Stille.

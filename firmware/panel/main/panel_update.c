@@ -417,7 +417,9 @@ static __attribute__((noinline)) void cu_ended(void)
         char line[ALERT_MAX];
         snprintf(line, sizeof(line), TR(ALERT_CU_DONE),
                  RCBENCH_VERSION_STRING);
-        control_alert(line);
+        snap_lock();
+        ui_alert_slot_post_done(&s_snap.alert, line);
+        snap_unlock();
     } else if (s_cu.result == LINK_UPH_NEEDS_USB) {
         control_alert(TR(ALERT_CU_USB));
     } else {
@@ -698,7 +700,7 @@ static fw_gate_t fw_gate_now(bool armed)
     /* A wireless device's update ends with the restart an install makes:
      * no install or download under it (panel_devupd.c, the other way). */
     return fw_gate(armed, supplies_live_or_coming(), run_open_now(),
-                   s_artbusy || atomic_load(&s_keeping),
+                   atomic_load(&s_artbusy) || atomic_load(&s_keeping),
                    atomic_load(&s_cu_busy) || panel_c6_busy()
                        || panel_devupd_busy());
 }

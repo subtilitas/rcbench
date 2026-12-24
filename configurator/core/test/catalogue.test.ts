@@ -138,7 +138,7 @@ test('counts: parts, pads, wires, functions, stages, safety notes', () => {
   assert.deepEqual(CATALOGUE.parts.filter((p) => p.testObject === true).map((p) => p.id), ['servo', 'esc']);
   assert.equal(CATALOGUE.pads.length, 40);
   assert.equal(CATALOGUE.pads.filter((p) => p.gpio !== null).length, 26);
-  assert.deepEqual(CATALOGUE.wires.map((w) => w.n), Array.from({ length: 82 }, (_, i) => i + 1));
+  assert.deepEqual(CATALOGUE.wires.map((w) => w.n), Array.from({ length: 86 }, (_, i) => i + 1));
   assert.equal(CATALOGUE.functions.length, 25);
   // 15 functions need no part beyond the base setup: 12 run on every setup, 3 drive a test object.
   assert.equal(CATALOGUE.functions.filter((f) => f.needs.length === 0).length, 15);
@@ -152,7 +152,7 @@ test('counts: parts, pads, wires, functions, stages, safety notes', () => {
     ],
   );
   assert.equal(CATALOGUE.rules.length, 8);
-  assert.equal(CATALOGUE.checks.length, 68);
+  assert.equal(CATALOGUE.checks.length, 74);
   assert.deepEqual(
     CATALOGUE.powerSources.map((s) => [s.id, s.feeds]),
     [
@@ -298,6 +298,7 @@ test('every unknown of the data is a check entry of kind unknown', () => {
       ...['ZV5', 'ZV3', 'ZG', 'ZSDA', 'ZSCL'].map((id) => [`pnode.${id}`, { pnodeBoard: 'c6zero' }]),
       ...['DV5', 'DVIN', 'DV3', 'DG', 'DSDA', 'DSCL'].map((id) => [`pnode.${id}`, { pnodeBoard: 'es3c28p' }]),
       ...['RSCL', 'RSDA', 'RV3', 'RG'].map((id) => [`pnode.${id}`, { pnodeBoard: 'ws185' }]),
+      ...['WSCL', 'WSDA', 'WV3', 'WG'].map((id) => [`pnode.${id}`, { pnodeBoard: 'ws169' }]),
     ],
   );
 });

@@ -47,6 +47,7 @@
 #include "render_about.h"
 #include "render_rxbus.h"
 #include "render_scanner.h"
+#include "render_plane.h"
 #include "render_sbk.h"
 #include "render_outputs.h"
 #include "render_rudder.h"
@@ -151,7 +152,7 @@ extern const uint32_t board_drawing_rp2350_can_bytes;
 
 /* MOTOR & ESC's PROGRAM tab, the second of the strip's (150px a tab, 4px
  * apart from x 9, 40px high from y 8), and the STICK MENU row of its list,
- * the first under its heading (prog_view.c). */
+ * the first under its heading (prog_registry.c). */
 #define MO_TAB_PROGRAM_X 234
 #define MO_TAB_Y         28
 #define MO_STICK_ROW_X   279
@@ -1528,7 +1529,7 @@ static void kst_view_steps(const char *view)
     /* The PD mini's readings before CONNECT: 10s of them, 50ms apart. */
     kreadings(200);
     /* The tester's drive as the control task reports it: PORT 1 on GP13
-     * when SERVO's target is the programmer's port, as program_view() sets
+     * when SERVO's target is the programmer's port, as kst_view_steps() sets
      * it; no pin when the generator has none for the port.  With the target
      * elsewhere (-target) the screen keeps SERVO PWM on its own pin. */
     if (g_rig.target != 0u) {
@@ -2271,8 +2272,8 @@ static void limrun_view(const char *view)
         return;
     }
     if (strcmp(v, "-restore") == 0) {
-        /* STOP in the session after the first write; STOP let go, READ
-         * ALL and RESTORE's list. */
+        /* STOP in the session after the first write, which gives the port
+         * back; STOP let go, KST's CONNECT, READ ALL and RESTORE's list. */
         unsigned sessions = 0u;
         bool held = false;
         for (int i = 0; i < 400000 && sessions < 3u; ++i) {
@@ -2288,6 +2289,10 @@ static void limrun_view(const char *view)
         limrun_ms(2000u);
         rig_stop(false);
         limrun_ms(100u);
+        ui_router_goto(SCREEN_SERVO_KST);
+        limrun_ms(100u);
+        kconnect();
+        limrun_ms(4000u);
         ktap(kst_panel_value_rect(0, 1, 0));        /* READ ALL */
         ksettle();
         ktap(kst_panel_value_rect(0, 3, 0));        /* RESTORE */
@@ -2618,6 +2623,7 @@ static ui_screen_id_t id_of(const char *name)
         { "about",      SCREEN_ABOUT },
         { "iomcu",      SCREEN_IOMCU },
         { "servo-node", SCREEN_SERVO_NODE },
+        { "plane",      SCREEN_PLANE },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         if (strcmp(name, k[i].name) == 0) {
@@ -3217,6 +3223,10 @@ static void pose_upd(const char *view)
             /* The Waveshare 1.85 node bound as the power node. */
             pn->row = DEVUPD_ROW_READY;
             pn->board = UPD_DEV_BOARD_WS185;
+        } else if (strcmp(view, "updates-node-ws169") == 0) {
+            /* The Waveshare 1.69 node bound as the power node. */
+            pn->row = DEVUPD_ROW_READY;
+            pn->board = UPD_DEV_BOARD_WS169;
         } else if (strcmp(view, "updates-node-progress") == 0) {
             pn->phase = DEVUPD_SEND;
             pn->percent = 42u;
@@ -3889,7 +3899,7 @@ static void pose_motor_tools(ui_screen_id_t id, const char *view)
         /*
          * ESC STICK, opened from PROGRAM's STICK MENU row and walked by
          * pressing.  Geometry from motor_workbench.c (the PROGRAM tab),
-         * prog_view.c (the row), esc_stick_pages.c and esc_stick_panel.c:
+         * prog_registry.c (the row), esc_stick_pages.c and esc_stick_panel.c:
          * the makers and their models (hobbywing-flyfun-8item, by id), and
          * the item rows' + steppers, all under the output strip.
          */
@@ -6408,6 +6418,7 @@ int main(int argc, char **argv)
     render_srvn_pose(view);
     render_printer_pose(view);
     render_sbk_pose(view);
+    render_plane_pose(view);
     /* Last: the guide opens over the screen as the poses left it. */
     if (render_help_view(shot_view)) {
         render_help_pose(shot_view);

@@ -78,6 +78,8 @@ static struct {
     /* The classic entry: a boot byte answered, the servo's next `+` comes
      * HITEC_SIM_NEXT_US after it; 0x67 gets the version and `+`. */
     bool     c_entry;
+    /* The servo is no D series one: no register answers. */
+    bool     d_silent;
     uint32_t next_us;       /* the next `+` after the first, us; 0
                                HITEC_SIM_NEXT_US */
     bool     next_pending;
@@ -240,7 +242,7 @@ static inline void servo_answers(const hitec_xfer_t *x)
         /* 520us from the start of the master's last byte. */
         reply_bytes(r, 2u, 520000u - hitec_bits_ns(HITEC_CLASSIC, 9u));
     } else if (x->family == HITEC_D && x->n_tx == HITEC_D_READ_LEN
-               && x->tx[0] == HITEC_D_HEADER_REQUEST) {
+               && x->tx[0] == HITEC_D_HEADER_REQUEST && !g_drv.d_silent) {
         const uint16_t v = g_drv.dreg[x->tx[2]];
         uint8_t a[HITEC_D_ANSWER_LEN + 1u] = {
             HITEC_D_HEADER_ANSWER, x->tx[1], x->tx[2], HITEC_D_DATA_LEN,

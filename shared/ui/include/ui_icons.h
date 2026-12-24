@@ -164,6 +164,15 @@ void ui_icon_folder(gfx_canvas_t *c, int x, int y, int size, gfx_color_t color);
  * @param color  the colour
  */
 void ui_icon_file(gfx_canvas_t *c, int x, int y, int size, gfx_color_t color);
+/**
+ * @brief A plane from above, nose up.
+ * @param c      the canvas
+ * @param x      the icon's center, x
+ * @param y      the icon's center, y
+ * @param size   the box's side, px
+ * @param color  the colour
+ */
+void ui_icon_plane(gfx_canvas_t *c, int x, int y, int size, gfx_color_t color);
 
 #ifdef __cplusplus
 }

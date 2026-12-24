@@ -57,6 +57,7 @@
 /* Last: the layout macros of the headers it includes have short names
  * (W, H, PAD), which no header included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 
 /*
  * The profiles the bench drives.  STANDARD PWM is the safe one and the one
@@ -597,6 +598,7 @@ void servo_invalidate(void)
  */
 void svs_reset(void)
 {
+    svs_run_reset();
     if (s.lim_end_due) {
         kst_panel_run_end();
     }
@@ -715,6 +717,7 @@ void servo_screen_service(void)
     rauto_leave_follow();
     test_ended();
     test_restore_service();
+    svs_run_service();
 }
 
 void servo_screen_clock(uint32_t now_ms)

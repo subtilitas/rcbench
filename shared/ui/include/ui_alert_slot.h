@@ -42,6 +42,10 @@ typedef struct {
     uint32_t posted;     /**< number of the last alert posted, 0 none     */
     uint32_t taken;      /**< number of the last alert taken, 0 none      */
     uint32_t withdrawn;  /**< number of a taken alert taken back, 0 none  */
+    char     done[UI_ALERT_MAX]; /**< the success posted, apart from the
+                                      alert: neither replaces the other   */
+    bool     done_pending;       /**< posted and not yet taken            */
+    uint32_t done_after;         /**< `posted` when it was posted         */
 } ui_alert_slot_t;
 
 /**
@@ -83,6 +87,23 @@ bool ui_alert_slot_withdraw_over(ui_alert_slot_t *s, uint32_t *number,
  * @return false when there is none
  */
 bool ui_alert_slot_take(ui_alert_slot_t *s, char *out, size_t size);
+
+/**
+ * @brief Post a success beside the alert: the end of an update.  It leaves
+ *        the slot's alert as it is.
+ * @param s    the slot
+ * @param text the success, cut to UI_ALERT_MAX - 1 bytes
+ */
+void ui_alert_slot_post_done(ui_alert_slot_t *s, const char *text);
+
+/**
+ * @brief Take the success posted.  One an alert was posted after is dropped.
+ * @param s    the slot
+ * @param out  takes the success; untouched when there is none
+ * @param size bytes at @p out
+ * @return false when there is none to show
+ */
+bool ui_alert_slot_take_done(ui_alert_slot_t *s, char *out, size_t size);
 
 /** @brief What the render loop keeps of the slot's alert it put in the
  *         band. */

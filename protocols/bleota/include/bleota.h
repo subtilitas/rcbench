@@ -86,7 +86,10 @@ extern const uint8_t bleota_uuid_data[16];
                                        power role).  Nodes in use take this
                                        kind only; no image of another
                                        board takes the number */
-#define BLEOTA_KIND_MAX        7u /**< the highest kind, reserved ones
+#define BLEOTA_KIND_NODE_WS169 8u /**< the node on the Waveshare
+                                       ESP32-S3-Touch-LCD-1.69 (angle or
+                                       power role) */
+#define BLEOTA_KIND_MAX        8u /**< the highest kind, reserved ones
                                        included */
 /** @} */
 
@@ -420,7 +423,9 @@ bool bleota_dev_init(bleota_dev_t *d, const bleota_dev_cfg_t *cfg,
                      uint8_t *ring, uint32_t ring_size);
 
 /**
- * @brief Take a control write.
+ * @brief Take a control write.  In BLEOTA_DEV_VERIFY, BLEOTA_DEV_INSTALL
+ *        and BLEOTA_DEV_DONE a BEGIN, HASH or END is ignored: the compare and
+ *        the install decide the transfer's result.
  * @param d   the device
  * @param b   the bytes
  * @param n   their count

@@ -151,7 +151,7 @@ Das Hilfefeld von FEHLER nennt jedes Bit, seinen Code und seine Bedeutung:
 | 08 | STALL | nie |
 | 10 | HEARTBEAT | die Sicherheitsleitung vom Panel steht, obwohl das Panel sie treibt: bei gedrücktem Not-Aus oder offener Heartbeat-Leitung; ein eingerastetes STOP zeigt stattdessen STOP |
 | 20 | VERSION | nie |
-| 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben |
+| 40 | STORE_OFF | der IOmcu kann bis zu seinem nächsten Start nicht in seinen Flash schreiben, oder sein letztes Speichern las sich 3-mal falsch zurück; Einstellungen laufen aus dem RAM |
 | 80 | WATCHDOG | der Watchdog des IOmcu hat ihn neu gestartet, nachdem seine Hauptschleife 500ms stand; seine Ausgänge sind aus; das Alarmband zeigt `IOMCU NEU GESTARTET (WATCHDOG)`; bleibt bis zum nächsten ARM, bis FAILSAFE LÖSEN von ARM + START oder bis zum Zurücksetzen von STOP |
 
 Bei einem Bit, das dieses Release nicht setzt oder das dem Panel unbekannt
@@ -393,7 +393,7 @@ alle ihre Hilfeseiten auch in ARMED sichtbar.
 
 | Seite, Zustand | Hilfeseiten | Markiert |
 | --- | --- | --- |
-| SETUP, Kacheln | 2 | PANEL, SENSORS, SD CARD, WI-FI, IMU; OUTPUTS, UPDATES, WIRELESS, LAYOUT auf dem Träger, SPEICHERN |
+| SETUP, Kacheln | 2 | PANEL, SENSORS, SD CARD, WI-FI, UPDATES; OUTPUTS, WIRELESS, IOMCU, LAYOUT auf dem Träger, SPEICHERN |
 | SETUP, eine Liste | 2 | die erste ganze Zeile, der Name der Liste, ZURÜCKSETZEN; von den ganz sichtbaren Zeilen die erste, deren Wert das Ziffernfeld öffnet, sonst die erste mit Tasten: ihr `-` oder `<`, der Wert, `+` oder `>`; SPEICHERN |
 | SETUP, SENSORS und WIRELESS | 2 | wie eine Liste, zuerst der gewählte Eintrag |
 | OUTPUTS, Platinenansicht | 2 | die Fläche der Protokollliste, LETZTER SCHREIBVORGANG, PINS, die linke Taste; BELEGT, die Haltetaste zum Löschen aller Pin-Zuordnungen, wenn angeboten, die rechte Taste |
@@ -442,7 +442,8 @@ Die Aufgabe auf der linken Karte bestimmt die ersten Hilfeseiten:
 
 | Seite und Aufgabe | Hilfeseiten, Einträge |
 | --- | --- |
-| SERVO Hub | die Kacheln LIVE, LIMIT RUN, RUDER und KST und die Portzeile (5); eine Kachel und OPTIONEN (2) |
+| SERVO Hub | die Kacheln LIVE, LIMIT RUN, RUDER und KST und die Portzeile (5); MODELL, eine Kachel und OPTIONEN (3) |
+| MODELL | die Liste (1 oder 2), die Typen (1), die Einrichtung eines Modells (3) mit ANLEGEN (1), die Karte des gewählten Servos (5), die Zeichnung (2), die Ausschläge (1) |
 | SERVO LIVE und SWEEP | der Winkel des Ruderhorns, die Skala und die Messwerte (3) |
 | SERVO TEST | das Feld AUTOMATISCHER TEST, die Grenzen, der Verlauf und GRAFIK im Feld des Laufs (3 oder 4); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
 | SERVO LIMIT RUN | UNTERES ENDE mit OBERES ENDE, die Zustandszeilen und GRAFIK nach einem Lauf (2 oder 3); PORT, BEREIT, die Schienenzeile, ARM + START und OPTIONEN (5) |
@@ -541,7 +542,7 @@ erklären ihre Lage.
 | Was es beendet | ein Gleiten aus der Lücke, ein Chip, der unter dem Kontakt erscheint, jedes Ereignis eines anderen Kontakts, ein verlorenes Touch-Ereignis, ein Seitenwechsel. Das Loslassen tut nichts |
 | Über dem Hilfefeld eines Chips oder der Hilfe | sie bleiben für das Bild stehen und schließen, wenn das Halten endet, mit Bild oder ohne. Ein Loslassen vor 1000ms schließt sie und nimmt nichts auf. Ein zweiter Kontakt beendet das Halten und trifft sie nach ihren eigenen Regeln: sein Druck schließt sie |
 | Was es nicht ist | ein Druck auf einen Chip, das Home-Feld, "?" oder STOP. Keine Seite erhält den Kontakt |
-| Antwort bei 1000ms | die Mitteilung im Band, keine Füllung während des Haltens: `Screenshot aufgenommen.` oder `Screenshot aufgenommen. Die Vorschau öffnet sich, sobald der Prüfstand ruht.` |
+| Antwort bei 1000ms | das Band, keine Füllung während des Haltens: `Screenshot aufgenommen.` in Grün oder die Mitteilung `Screenshot aufgenommen. Die Vorschau öffnet sich, sobald der Prüfstand ruht.` in Bernstein |
 | Speicher | 1.305.600B PSRAM (pseudo-statisches RAM), 1.228.800B fürs Bild und 76.800B für die Vorschau, von der Aufnahme bis ABBRECHEN oder zum erfolgreichen Speichern. Ein Neustart verwirft das Bild |
 | Kein Speicher | das Band sagt `Kein Screenshot: 1.305.600B PSRAM sind nicht frei.`, sonst ändert sich nichts |
 | Halten bei wartendem Bild | ersetzt es im selben Speicherbereich: `Neuer Screenshot aufgenommen. Er ersetzt den wartenden.` |
@@ -678,6 +679,22 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
   Alarm startet diese Zeit erneut, auch bei gleichem Text. Der [Hinweis
   einer Halte-Taste](#halte-tasten) erscheint dagegen 4s lang in
   Bernsteinfarbe und weicht einem Alarm.
+- Dass etwas Verlangtes geklappt hat, steht 4s lang in Grün
+  (`UI_C_OK_BAND`) mit dunkler Schrift: ein [gespeichertes
+  Modell](Planes-de.md#speichern), ein SCANNEN auf MODELL, das jeder Position
+  ihr Servo gegeben hat, ein umbenanntes Log, ein aufgenommener oder
+  gespeicherter Screenshot, der kalibrierte Beschleunigungssensor des IMU, die
+  Druckerdateien eines Release, wenn keine gescheitert oder abgelehnt ist, ein
+  Servomodul mit Bond. Ein Alarm und eine Mitteilung gehen vor: Solange eines
+  davon steht, wartet die grüne Meldung, höchstens 30s. Ein neuerer Alarm und
+  eine neuere Mitteilung verwerfen sie, ob sie wartet oder steht; Grün folgt
+  also nie auf eine neuere Ablehnung. Was eine [Mitteilung](#halte-tasten)
+  löscht, löscht auch sie, STOP schon beim Druck.
+- Das Ende eines gelungenen Updates, vom IOmcu, vom C6-Funk oder von einem
+  Funkgerät, steht 30s lang in Grün oder bis zu einem Tipp auf das Band. STOP,
+  ein Fehlerbit und ein Seitenwechsel lassen es stehen. Eine Mitteilung
+  verdeckt es für ihre 4s, danach steht es für den Rest seiner Zeit. Ein
+  neuerer Alarm verwirft es.
 - Tippe auf das Band, um den Alarm früher zu löschen: Drücke auf das Band
   und lasse dort los. Am rechten Rand steht ein `x`. Die darunterliegende
   Seite erhält weder diesen Tipp noch die Berührung eines zweiten Fingers
@@ -697,6 +714,16 @@ Bedienelemente zum Anhalten des Prüfstands enden darüber.
 - Die Startmeldung "Touchscreen antwortet nicht. ARMED ist gesperrt."
   bleibt bis zum Neustart und hat kein `x`, da keine Touch-Bedienung möglich
   ist. Spätere Alarme überlagern sie; nach deren Ende erscheint sie wieder.
+- "Panel nach einem Firmware-Fehler neu gestartet (PANIC)." erscheint nach
+  dem Startbildschirm, wenn der letzte Reset des Panels ein Fehler seiner
+  Firmware war: PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG oder CPU_LOCKUP.
+  "Panel neu gestartet: Versorgungsspannung eingebrochen (BROWNOUT). Prüfe
+  Kabel und Netzteil." erscheint bei BROWNOUT und POWER_GLITCH. Ein Alarm,
+  der während des Startbildschirms kam, steht zuerst da; diese Meldung folgt,
+  sobald er geschlossen ist. Nach einem
+  Update, das zurückging, zeigt das Band an ihrer Stelle die Zeile des
+  Updates. Der Prüfstand startet wie bei jedem Start in SAFE. Der Grund jedes
+  Starts steht im [Fehlerprotokoll](#ein-start-im-fehlerprotokoll).
 
 ## Halte-Tasten
 
@@ -811,7 +838,7 @@ Die Füllung einer Taste sagt, was ein Druck mit einem Ausgang macht.
 | Ausgangsaktion: schaltet einen Ausgang ein, schaltet auf ARMED, startet einen Lauf, schreibt ein Servo | ARM, AUSGANG EIN, PROG 5V EIN, 2s HALTEN: ARM + START auf TEST, RUDER AUTO und LIMIT RUN, ZENTRIEREN auf LIVE, SWEEP auf SWEEP, 1000us, ZENTRIEREN, 2000us, -10us, +10us und NULLPUNKT auf RUDER, VERBINDEN, n WERTE SCHREIBEN und SERVO BEWEGEN der Programmierungen | grün (`UI_C_OK`) | rot (`UI_C_DANGER`): ein Ausgang ist ein, ARMED, ein Schreiben läuft, das Servo wird angesteuert; die Beschriftung sagt, was ein Druck anhält (DISARM, AUSGANG AUS, LAUF BEENDEN, PAUSE, VERLASSEN, ABBRECHEN, EIN) | bernstein (`UI_C_WARN`): PAUSIERT, WARTEN, der Schritt von ARM + START und von ARM auf LIVE, SWEEP und RUDER und von n WERTE SCHREIBEN der Programmierungen | grau (`ui_button_off_fill()`), blasse Beschriftung |
 | Notfall | STOP | rot | rot, blitzt beim Druck | - | nie |
 | Bearbeiten | `-` `+`, Wertfelder, MAX LÖSCHEN, KATEGORIE ZURÜCKSETZEN auf SETUP, VERWERFEN, NEU LESEN | neutral (`UI_C_PANEL_HI`) | - | - | grau |
-| SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | grün, solange etwas ungespeichert ist (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
+| SPEICHERN auf SETUP | SPEICHERN, GESPEICHERT, BEI STILLSTAND, NICHT GESPEICHERT | grün, solange etwas ungespeichert ist oder FEHLER 40 ansteht (SPEICHERN) | - | bernstein (BEI STILLSTAND) | neutral mit roter Beschriftung (NICHT GESPEICHERT); GESPEICHERT ist neutral |
 | Navigation | Kacheln, Reiter, ÖFFNEN, GRAFIK, SCHLIESSEN, Öffner | neutral; ein gewählter Reiter cyan (`UI_C_ACCENT`) | - | - | grau |
 | Löschen | LÖSCHEN auf FILES und LOGS | neutral, die Beschriftung rot | - | - | grau |
 
@@ -865,7 +892,7 @@ als Vibrationssensor. Die Seite öffnet sich trotzdem und verwendet ihr
 Modell.
 
 Die Markierung beschreibt die Seite insgesamt, nicht jeden einzelnen
-Messwert. RECEIVER und BATTERY tragen sie und zeigen keine Werte. SERVO
+Messwert. BATTERY trägt sie und zeigt keine Werte. SERVO
 kann ohne Markierung erscheinen und dennoch die berechneten Werte des
 Versorgungsmodells anzeigen, wenn weder ein PD mini noch ein INA3221
 aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
@@ -876,10 +903,11 @@ aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
 | SERVO | der IOmcu Servo-PWM-Ausgänge ansteuert |
 | SUPPLY | der PD mini im Abschnitt PD MINI der SUPPLY-Optionen eingeschaltet ist, unabhängig davon, was der IOmcu meldet; sonst rechnet das Panel mit seinem eigenen Netzteilmodell |
 | BALANCE | der IOmcu Vibrationsmessung meldet, oder Auswuchtmodul EIN ist und ein Modul gebunden ([Balance](Balance-de.md)), ob seine Verbindung steht oder abgerissen ist: die Kachel trägt die Marke genau dann, wenn die Seite BALANCE SIMULIERT zeigt |
-| RECEIVER, BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeiten |
+| RECEIVER | der IOmcu die Empfänger-Pages bedient: Boards 1 und 2 ab Link-Protokoll 4.51 |
+| BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeit |
 
 Der IOmcu meldet seine Capability-Bits beim Start. Antwortet kein IOmcu,
-tragen MOTOR & ESC und SERVO ebenfalls die Markierung.
+tragen MOTOR & ESC, SERVO und RECEIVER ebenfalls die Markierung.
 
 Beide Quellen der Akkumessung zählen, wie sie eingestellt sind, ob sie
 antworten oder nicht. Ein eingeschalteter INA228, der nicht
@@ -1050,7 +1078,7 @@ SETUP; die Liste selbst schreibt nichts.
 | SPEICHERN zeigt | Farbe | Stand |
 | --- | --- | --- |
 | `GESPEICHERT` | neutral, ohne Wirkung | nichts ist ungeschrieben |
-| `SPEICHERN` | grün | eine Änderung ist ungeschrieben; ein Tippen fordert das Schreiben an |
+| `SPEICHERN` | grün | eine Änderung ist ungeschrieben, oder FEHLER 40 (`STORE_OFF`) steht an; ein Tippen fordert das Schreiben an |
 | `BEI STILLSTAND` | gelb | Schreiben ist angefordert und wartet auf einen Prüfstand in SAFE |
 | `NICHT GESPEICHERT` | rote Schrift auf neutral | das letzte Schreiben wurde abgelehnt |
 
@@ -1970,7 +1998,7 @@ ohne offene Log-Datei, die Namensregeln, und kein vorhandener Name wird
 überschrieben. FatFs läuft auf diesem Panel ohne Dateisperre
 (`CONFIG_FATFS_FS_LOCK` 0), und eine offen umbenannte Datei verlöre ihre
 späteren Zeilen; die Sperre hält das Log geschlossen. Die Antwort erscheint
-im Alarmband: ein Umbenennen als Mitteilung, 4s in Bernstein, jedes andere
+im Alarmband: ein Umbenennen als Erfolg, 4s in Grün, jedes andere
 Ergebnis als rote Meldung für 30s.
 
 | Ergebnis | Meldung |
@@ -2297,12 +2325,14 @@ ESC-Werten und öffnen kein Tastenfeld.
 ![Der SERVO-Hub](img/de/servo-hub.png)
 ![LIVE](img/de/servo.png)
 
-SERVO öffnet auf seinem Hub: acht Kacheln von 328 x 130px im Raster von
-SETUP, bei x 10, 348 und 686 und y 10, 150 und 290 des Bildschirms, in
-der Reihenfolge der Nutzung.
+SERVO öffnet auf seinem Hub: oben über die ganze Breite die Kachel MODELL,
+1004 x 96px bei x 10 und y 10 des Bildschirms, darunter neun Kacheln von
+328 x 96px bei x 10, 348 und 686 und y 116, 222 und 328, in der
+Reihenfolge der Nutzung.
 
 | Kachel | Bildschirm | Zeigt |
 | --- | --- | --- |
+| MODELL | MODELL | die Modelle auf der Karte, jedes mit Servos, Ports und Ausschlägen ([Modelle](Planes-de.md)) |
 | LIVE | LIVE | das Zifferblatt, den Drehknopf, die Anzeigen SOLL-PULSBREITE, GEMESSEN und STROM; OPTIONEN öffnet das Servoprofil |
 | SWEEP | SWEEP | das Zifferblatt mit dem Sweep; OPTIONEN öffnet KURVE, TEMPO, BEREICH und HALTEZEIT |
 | TEST | TEST | das Feld AUTOMATISCHER TEST, die Grenzen von SUPPLY, der Verlauf und das Feld des Laufs, die Karte BEREIT an der Stelle des Ausgangsfelds, 2s HALTEN: ARM + START in der Fußleiste; OPTIONEN öffnet die Liste des automatischen Tests |
@@ -2319,7 +2349,8 @@ SERVO aus, `4.8-8.4V, BROWN-OUT` mit HV SERVO an, `KEINE STUFE GEWÄHLT`
 ohne Stufe und ohne BROWN-OUT. Die Kacheln KST und HITEC sind grau, solange der IOmcu die
 Fähigkeit ihres Ports nicht meldet oder eine andere Sitzung den Port hält;
 ein Tippen auf eine graue Kachel nennt den Grund im Alarmband und öffnet
-nichts. Der neunte Platz bleibt frei.
+nichts. Die letzte Kachel ist SERVO NODE
+([Servo](Servo-de.md#servo-node-die-kanäle-des-servomoduls)).
 
 Mit den Ruder-Pins als S.BUS belegt enden die Listen von LIVE und SWEEP im
 S.BUS-Block, und ein Kommando trägt das S.BUS-Servo, für das es gilt
@@ -4318,12 +4349,14 @@ mit `DURCHLEITUNG: AUS` oder `DURCHLEITUNG: EIN` in 12 x 24. Er ist ein Tipp,
 kein Halten: er schaltet keine Spannung und keine Versorgung (das tut das Feld der Servoversorgung), und ein Ausgang
 pulst erst nach dem ARM der Oberflächen-Rolle, das dieser Bildschirm trägt
 (unten). EIN wirkt beim Loslassen auf dem
-Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD oder
-PPM (PPM mit einem IOmcu ab Link 4.58); sonst nennt die Zeile unter dem Zustand
+Schalter, bei SAFE, mit einem IOmcu ab Link 4.55 und dem Bus S.BUS, SUMD, CRSF oder
+PPM (PPM mit einem IOmcu ab Link 4.58, CRSF mit einem ab 4.60; bei AUTO der gefundene Bus); sonst nennt die Zeile unter dem Zustand
 den Grund (`PRÜFSTAND ARMED: ERST SAFE`, `IOMCU ZU ALT: BRAUCHT 4.55`, `IOMCU ZU
-ALT: PPM BRAUCHT 4.58`, `KEIN LINK ZUM IOMCU`), und der Tipp antwortet mit
-`Durchleitung: der IOmcu decodiert nur S.BUS, SUMD und PPM.` oder
-`Durchleitung: PPM braucht einen IOmcu ab 4.58.` AUS wirkt beim Drücken und wird nie
+ALT: PPM BRAUCHT 4.58`, `IOMCU ZU ALT: CRSF BRAUCHT 4.60`, `AUTO: NOCH KEIN BUS GEFUNDEN`, `KEIN LINK ZUM IOMCU`), und der Tipp antwortet mit
+`Durchleitung: nur S.BUS, SUMD, CRSF und PPM.`,
+`Durchleitung: PPM braucht einen IOmcu ab 4.58.`,
+`Durchleitung: CRSF braucht einen IOmcu ab 4.60.` oder
+`Durchleitung: AUTO hat noch keinen Bus gefunden.` AUS wirkt beim Drücken und wird nie
 abgelehnt. Bei ausgeschalteter Durchleitung nennt der rechte Platz den
 Zustand (AUS, WARTEN, LIVE, HALTEN, FAILSAFE, SILENT) und darunter den Grund
 in 12 x 24.
@@ -8264,7 +8297,7 @@ LETZTER FEHLER:
 | C6-Version | `2.13.0`, `---` | die Firmware des ESP32-C6 |
 | Nullpunkt | | Tippen übernimmt die aktuellen Winkel als Nullpunkt; ohne Messwert gesperrt, `NOCH KEIN WINKEL VOM SENSOR` |
 | Nullpunkt löschen | | Tippen vergisst den Nullpunkt; gesperrt, solange keiner gesetzt ist, `KEIN NULLPUNKT GESETZT` |
-| Kalibrieren | `2s HALTEN: KALIBRIEREN`, ein Knopf von 278 x 48px rechts in der Zeile | 2s Halten startet die Kalibrierung des Beschleunigungssensors von 3s; vor 2000ms losgelassen zeigt das Band `Halte 2s, um den Beschleunigungssensor zu kalibrieren.`. Gesperrt, solange der Sensor keine Frames sendet, `DER SENSOR SENDET KEINE FRAMES`, und während sie läuft, `HALTE DEN SENSOR 3s STILL UND WAAGERECHT` mit dem Countdown. Das Band zeigt an ihrem Ende `BESCHLEUNIGUNGSSENSOR KALIBRIERT UND GESPEICHERT` oder den Alarm `KALIBRIERUNG OHNE FRAMES BEENDET. VERSUCHE ES ERNEUT` |
+| Kalibrieren | `2s HALTEN: KALIBRIEREN`, ein Knopf von 278 x 48px rechts in der Zeile | 2s Halten startet die Kalibrierung des Beschleunigungssensors von 3s; vor 2000ms losgelassen zeigt das Band `Halte 2s, um den Beschleunigungssensor zu kalibrieren.`. Gesperrt, solange der Sensor keine Frames sendet, `DER SENSOR SENDET KEINE FRAMES`, und während sie läuft, `HALTE DEN SENSOR 3s STILL UND WAAGERECHT` mit dem Countdown. Das Band zeigt an ihrem Ende `BESCHLEUNIGUNGSSENSOR KALIBRIERT UND GESPEICHERT` oder den Alarm `KALIBRIERUNG OHNE FRAMES BEENDET. VERSUCHE ES ERNEUT` oder `KALIBRIERUNG NICHT IM SENSOR GESPEICHERT: KALIBRIERE ERNEUT` |
 
 Es folgen die Einstellungen: IMU-Achse (X, Y, Z), IMU-Vorzeichen (+, -),
 IMU-Rate (10, 20, 50, 100 oder 200Hz, ab Werk 50Hz), IMU-Algorithmus
@@ -8411,7 +8444,7 @@ und seine Berichte werden nicht übernommen.
 ![WIRELESS auf dem WINKELMODUL-Eintrag](img/de/setup-wireless-ang.png)
 
 Der WINKELMODUL-Eintrag verbindet das Winkelmodul, ein Waveshare
-ESP32-S3-Touch-LCD-1.85 in seiner Rolle ANGLE, das die Winkel eines Ruders um seine X- und Y-Achse aus
+ESP32-S3-Touch-LCD-1.85 oder ESP32-S3-Touch-LCD-1.69 in seiner Rolle ANGLE, das die Winkel eines Ruders um seine X- und Y-Achse aus
 seinem Beschleunigungssensor alle 20ms sendet
 ([Sensormodul](Nodes-angle-de.md)). Der Eintrag zeigt die
 Winkel; die Servoläufe lesen sie mit WINKELQUELLE NODE
@@ -8443,7 +8476,8 @@ Einstellungen unter den Live-Zeilen auf ihre Vorgaben zurück; das gebundene
 Modul bleibt. Binden, Lösen und Winkelmodul AUS vergessen den Nullpunkt.
 Ein Modul, dessen INFO eine andere Rolle oder ein anderes Protokoll nennt,
 zeigt `ROLLE r, PROTOKOLL p`, einer, der die Rolle Winkel auf einer anderen
-Platine als der 1.85 (Platine 3) oder dem eingestellten C6-1.47 (Platine 4) nennt,
+Platine als der 1.85 (Platine 3), der 1.69 (Platine 5) oder dem eingestellten
+C6-1.47 (Platine 4) nennt,
 `PLATINE b: KEIN WINKEL`, und die Frames beider werden nicht übernommen.
 
 Das Panel sendet die LÄNGE der RUDER-Aufgabe (10 bis 500mm) an das
@@ -8516,7 +8550,9 @@ Fehler des Panels: SAFE, alle Ausgänge aus, und das Band liest
 `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN: AUF SAFE, ALLE AUSGÄNGE
 AUS`; ein Modul, ARMED unter einem Lauf, das 450ms keine Befehle
 annimmt oder dessen Bond verloren geht, liest `SERVOMODUL NAHM KEINE BEFEHLE
-AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
+AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`; ein Modul, das ein AUS ablehnt
+und den Ausgang weiter ein zeigt, liest `SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE
+GESCHALTET, ALLE AUSGÄNGE AUS`; das Log des Laufs nennt es an der Stelle `NODE`. RESET SERVOMODUL
 setzt Servomodul auf AUS zurück; das gebundene Modul bleibt. Ein Modul,
 dessen INFO eine andere Rolle oder ein anderes Protokoll nennt, liest
 `ROLLE r, PROTOKOLL p`, eines, das die Servorolle auf einer anderen
@@ -9007,7 +9043,7 @@ Kacheln und alle Listen denselben Speicherzustand.
 | Beschriftung | Bedeutung |
 | --- | --- |
 | `GESPEICHERT` | Nichts ist ungeschrieben. Die Taste ist inaktiv. |
-| `SPEICHERN` | Etwas ist ungeschrieben. Ein Druck fordert das Schreiben an. |
+| `SPEICHERN` | Etwas ist ungeschrieben. Ein Druck fordert das Schreiben an. Auch solange FEHLER 40 (`STORE_OFF`) ansteht: Ein Druck fordert vom IOmcu sein gescheitertes Speichern erneut an ([Ein Speichern, das scheitert](Link-de.md#ein-speichern-das-scheitert)). |
 | `BEI STILLSTAND` | Das Schreiben ist angefordert und wartet auf einen Moment dafür. |
 | `NICHT GESPEICHERT` | Das Speichern wurde abgelehnt. Der Bildschirm kann nicht bestimmen, welche Werte das Medium erreicht haben. Scheitert ein Schlüssel, bleiben vorherige Schlüssel gespeichert; der nächste Start kann deshalb neue und alte Werte laden. Ein Druck versucht das Speichern erneut. |
 
@@ -9231,6 +9267,25 @@ beiden Pins führt etwas anderes.
 [Den Link in Betrieb nehmen](Link-de.md) erklärt die Testergebnisse und
 ihre Bedeutung.
 
+#### Ein Start im Fehlerprotokoll
+
+Jeder Start des Panels schreibt eine Zeile mit seinem Reset-Grund, sobald die
+erste Karte eingebunden ist:
+
+    t=3s panel start: reset=PANIC firmware=0.25.0
+
+`t` ist die Zeit vom Start bis zur Zeile, `firmware` die laufende
+Version. Die Gründe sind POWER_ON, RESET_PIN, SOFTWARE (ein Neustart, den die
+Firmware selbst auslöst, etwa nach einem Update), PANIC, INT_WATCHDOG,
+TASK_WATCHDOG, WATCHDOG, CPU_LOCKUP, BROWNOUT, POWER_GLITCH, DEEP_SLEEP, USB,
+JTAG, EFUSE und UNKNOWN. Auf UNKNOWN folgt der Grund des Boot-ROM,
+`reset=UNKNOWN rom=0x1F`. Fällt der ESP32-C6 aus und startet das Panel
+seinetwegen neu, bevor die Zeile auf einer Karte steht, behält sie den Grund
+des Starts davor: `reset=PANIC then=RADIO_RESTART`. Die Zeile enthält nur den Grund, keinen Stack und
+keinen Speicherauszug. Ohne Karte steht der Grund nur auf der Konsole; eine
+später im selben Betrieb eingesetzte Karte bekommt die Zeile dann. Lehnt eine
+Karte die Zeile ab, wird sie 3-mal versucht.
+
 ### Eine Verbindung, die wieder antwortet
 
 Der Bildschirm folgt der Verbindung, solange er sichtbar ist. Seine rechte
@@ -9425,7 +9480,7 @@ Zeile eines Fehlschlags bis zum nächsten Versuch oder zum nächsten Start:
 
 | Alarm | Bedeutung |
 | --- | --- |
-| `IOmcu auf 0.22.0 aktualisiert.` | das neue Image läuft und bleibt |
+| `IOmcu auf 0.22.0 aktualisiert.` | grün: das neue Image läuft und bleibt |
 | `IOmcu-Update abgebrochen: keine Antwort. Vorherige Firmware läuft.` | 4s lang hat nichts geantwortet |
 | `IOmcu-Update abgebrochen: abgelehnt, Fehler 6. Vorherige Firmware läuft.` | der IOmcu hat einen Schritt abgelehnt; die Fehlernummern stehen in [Link](Link-de.md#die-pages) |
 | `IOmcu-Update abgebrochen: Firmware-Prüfung fehlgeschlagen. Vorherige Firmware läuft.` | der SHA-256 des Slots ist nicht der des Images |
@@ -10039,6 +10094,7 @@ anbieten:
 | AUSWUCHTMODUL | `rcbench-node-bal-<Version>.bin` | 1.572.864 |
 | ANZEIGEMODUL, der Schritt LEISTUNGSMODUL, solange das gebundene Leistungsmodul das Anzeigemodul ES3C28P ist | `rcbench-node-display-<Version>.bin` | 1.572.864 |
 | 1.85-MODUL, der Schritt LEISTUNGSMODUL, solange das gebundene Leistungsmodul das Waveshare ESP32-S3-Touch-LCD-1.85 ist (Board 3) | `rcbench-node-ws185-<Version>.bin` | 1.572.864 |
+| 1.69-MODUL, der Schritt LEISTUNGSMODUL, solange das gebundene Leistungsmodul das Waveshare ESP32-S3-Touch-LCD-1.69 ist (Board 5) | `rcbench-node-ws169-<Version>.bin` | 1.572.864 |
 
 Das Halten eines Schritts nimmt das Image von einer von drei Stellen, und
 die Karte nennt die Datei und die Stelle:
@@ -10191,7 +10247,7 @@ Alarmband sagt, wie ein Update endete:
 
 | Alarm | Bedeutung |
 | --- | --- |
-| `C6-Funk auf 2.13.0 aktualisiert. Das Panel startet neu.` | Der C6 hat das Image angenommen und geprüft; das Panel startet 3s später neu, und der Update-Lauf geht danach weiter ([Nach einem Neustart](#nach-einem-neustart)). |
+| `C6-Funk auf 2.13.0 aktualisiert. Das Panel startet neu.` | Grün. Der C6 hat das Image angenommen und geprüft; das Panel startet 3s später neu, und der Update-Lauf geht danach weiter ([Nach einem Neustart](#nach-einem-neustart)). |
 | `C6-Funk auf 2.13.0 aktualisiert. Neustart, sobald SAFE und alle Ausgänge aus sind.` | Der Neustart wartet: Der Prüfstand ist ARMED, ein Ausgang ist an oder eine Programmierung belegt einen Port ([Der ESP32-C6-Funk](C6-de.md)). |
 | `Der C6-Funk nimmt kein Update über SDIO an. Flashe ihn über Header H4.` | Der Beginn-Aufruf ist fehlgeschlagen oder abgelaufen: die Firmware des C6 hat kein Update über SDIO ([Der Funk über den ESP32-C6: Wiederherstellung über Header H4](C6-de.md#wiederherstellung-über-header-h4)). |
 | `Der C6-Funk hat nicht geantwortet. WLAN ist bis zum Neustart des Panels aus.` | Die Verbindung zum C6 ist ausgefallen. |
@@ -10218,7 +10274,7 @@ Beschriftung dieser Zeile.
 
 Die Seite bedeckt EINZELNE UPDATES. Sie hat eine Zeile je Gerät, bei
 y 24, 104 und 184 im Körper: DIAL-FIRMWARE, LEISTUNGSMODUL-FIRMWARE
-(ANZEIGEMODUL-FIRMWARE oder 1.85-MODUL-FIRMWARE, solange das gebundene Leistungsmodul dieses
+(ANZEIGEMODUL-FIRMWARE, 1.85-MODUL-FIRMWARE oder 1.69-MODUL-FIRMWARE, solange das gebundene Leistungsmodul dieses
 Board ist) und AUSWUCHTMODUL-FIRMWARE, darunter bei y 264 die
 Zeile DRUCKERDATEIEN ([Druckerdateien](Printers-de.md#druckerdateien-eines-release)). Überschrift und
 Zeile nehmen 496px ab x 16 ein, das Halten 480 x 56px ab x 528. Ein Hinweis unter den Zeilen sagt, wie
@@ -10278,7 +10334,7 @@ Das Alarmband sagt, wie ein Update endete:
 
 | Alarm | Bedeutung |
 | --- | --- |
-| `Dial auf 0.22.0 aktualisiert. Verbindet sich von selbst neu.` | Das Dial hat das Image angenommen, geprüft und installiert und startet neu; sein Knopf-Link verbindet sich wieder aus den Werten von SETUP. |
+| `Dial auf 0.22.0 aktualisiert. Verbindet sich von selbst neu.` | Grün. Das Dial hat das Image angenommen, geprüft und installiert und startet neu; sein Knopf-Link verbindet sich wieder aus den Werten von SETUP. |
 | `Dial-Update abgebrochen: <Grund>. Vorherige Firmware läuft.` | Das Update endete ohne Installation. |
 | `Dial hat sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` | Der Link brach nach END ab, oder DONE kam nicht in 15s, und kein Dial hat innerhalb von 60s seine Version gemeldet. |
 
@@ -10344,14 +10400,17 @@ LE](Nodes-de.md#update-über-bluetooth-le).
 Die Zeile des Leistungsmoduls sendet das Image des Boards, das INFO des
 Moduls nennt (Feld `board`): `rcbench-node-pwr-<Version>.bin` für den
 ESP32-C6-Zero (Board 1), `rcbench-node-display-<Version>.bin` für das
-Anzeigemodul ES3C28P (Board 2) und `rcbench-node-ws185-<Version>.bin` für
-das Waveshare ESP32-S3-Touch-LCD-1.85 (Board 3). Die Zeile nennt das Board des Image, das sie sendet:
+Anzeigemodul ES3C28P (Board 2), `rcbench-node-ws185-<Version>.bin` für
+das Waveshare ESP32-S3-Touch-LCD-1.85 (Board 3) und
+`rcbench-node-ws169-<Version>.bin` für das Waveshare
+ESP32-S3-Touch-LCD-1.69 (Board 5). Die Zeile nennt das Board des Image, das sie sendet:
 
 | Image | Überschrift | Zeile | Schritt | Band |
 | --- | --- | --- | --- | --- |
 | `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSMODUL-FIRMWARE` | `Modul: 0.23.18. Release: 0.24.1-rc6.` | `LEISTUNGSMODUL` | `Leistungsmodul` |
 | `rcbench-node-display-<Version>.bin` | `ANZEIGEMODUL-FIRMWARE` | `Anzeigemodul: 0.23.18. Release: 0.24.1-rc6.` | `ANZEIGEMODUL` | `Anzeigemodul` |
 | `rcbench-node-ws185-<Version>.bin` | `1.85-MODUL-FIRMWARE` | `1.85-Modul: 0.23.18. Release: 0.24.1-rc6.` | `1.85-MODUL` | `1.85-Modul` |
+| `rcbench-node-ws169-<Version>.bin` | `1.69-MODUL-FIRMWARE` | `1.69-Modul: 0.23.18. Release: 0.24.1-rc6.` | `1.69-MODUL` | `1.69-Modul` |
 
 Die Konsole des Panels nennt dieselben Boards auf Englisch. Das
 Halten, seine Beschriftungen und die BOOT-Frage (IO0 am Anzeigemodul)

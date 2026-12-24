@@ -113,6 +113,8 @@ static inline void p5_goto(ui_screen_id_t id)
         scr = servo_fn_screen(SERVO_FN_RAUTO);
     } else if (id == SCREEN_SERVO_KST) {
         scr = servo_fn_screen(SERVO_FN_KST);
+    } else if (id == SCREEN_SERVO_LIVE) {
+        scr = servo_fn_screen(SERVO_FN_LIVE);
     } else if (id == SCREEN_SERVO) {
         scr = servo_fn_screen(SERVO_FN_HUB);
     } else {

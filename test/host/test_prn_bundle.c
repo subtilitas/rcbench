@@ -604,13 +604,18 @@ TEST_CASE(the_card_version_decides_each_file)
             CHECK_EQ(g_sum.card_ver[0], (unsigned)k_rows[r].card_ver);
         }
         CHECK_EQ(g_sum.written + g_sum.kept + g_sum.failed, 2u);
+        CHECK_EQ(prnb_sum_good(&g_sum), k_rows[r].act != PRNB_ACT_REFUSED);
     }
     card_fresh();
     g_card.card_error = true;
     CHECK(take(FW_SIG_OK));
     CHECK_EQ(g_sum.act[0], PRNB_ACT_FAILED);
     CHECK_EQ(g_sum.failed, 2u);
+    CHECK(!prnb_sum_good(&g_sum));
     CHECK(strstr(g_card.log, "W ") == NULL);
+    memset(&g_sum, 0, sizeof(g_sum));
+    g_sum.act[1] = (uint8_t)PRNB_ACT_BACKUP;
+    CHECK(!prnb_sum_good(&g_sum));
 }
 
 TEST_CASE(files_of_other_ids_stay)

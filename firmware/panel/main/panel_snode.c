@@ -27,6 +27,7 @@
 #include "servo_node_runs.h"
 #include "servo_node_target.h"
 #include "servo_screen.h"
+#include "touch_loss.h"
 #include "ui_screen.h"
 
 /** @brief The console lines' tag. */
@@ -42,6 +43,8 @@ typedef struct {
     snl_range_t range;  /**< the port's channel range, from the snapshot */
     uint32_t    loss_gen; /**< the render loop's gestures dropped, at the post */
     uint32_t    consumed; /**< the last touch event it had taken, then */
+    uint32_t    pumps;    /**< the control task's drains then (s_pumps) */
+    uint32_t    at_ms;    /**< when */
 } snode_item_t;
 
 /** @brief The session as the frame task reads it. */
@@ -100,6 +103,8 @@ bool panel_snode_route(const servo_cmd_t *sv, uint32_t loss_gen,
     it.port = (uint8_t)k;
     it.loss_gen = loss_gen;
     it.consumed = consumed;
+    it.pumps = atomic_load(&s_pumps);
+    it.at_ms = now_ms();
     /* The slot's range; a run's programming port and its pulses. */
     snd_chan_t ch;
     if (servo_node_runs_chan(k, &ch) == SND_OK) {
@@ -190,28 +195,62 @@ static void log_state(void)
     s_was = s_l.st;
 }
 
+/**
+ * @brief The ring's next command, taken off it.  An ARM stays in it, and
+ *        what follows it, until the control task has drained the touch
+ *        driver's queue once since its post (arm_pump_judge()): 5ms to 10ms.
+ *        `blec` task, the ring's one reader.
+ * @param out   Receives the command.
+ * @param judge Receives ARM_PUMP_GO, ARM_PUMP_OUT for an ARM to refuse, or
+ *              ARM_PUMP_WAIT with an ARM left in the ring.
+ * @return true with a command taken.
+ */
+static bool ring_take(snode_item_t *out, arm_pump_t *judge)
+{
+    *judge = ARM_PUMP_GO;
+    bool off = false;
+    taskENTER_CRITICAL(&s_mux);
+    const bool have = s_n > 0u;
+    if (have) {
+        *out = s_q[s_head];
+        off = s_disarm_owed;
+        for (unsigned i = 1u; i < s_n; ++i) {
+            off = off || s_q[(s_head + i) % SNODE_Q].cmd.kind == SERVO_CMD_DISARM;
+        }
+    }
+    taskEXIT_CRITICAL(&s_mux);
+    if (!have) {
+        return false;
+    }
+    if (out->cmd.kind == SERVO_CMD_ARM) {
+        *judge = arm_pump_judge(out->pumps, atomic_load(&s_pumps),
+                                now_ms() - out->at_ms, off);
+        if (*judge == ARM_PUMP_WAIT) {
+            return false;
+        }
+    }
+    taskENTER_CRITICAL(&s_mux);
+    s_head = (s_head + 1u) % SNODE_Q;
+    --s_n;
+    taskEXIT_CRITICAL(&s_mux);
+    return true;
+}
+
 void panel_snode_blec(srv_node_t *c, uint32_t now)
 {
-    for (;;) {
-        snode_item_t it;
-        bool have = false;
-        taskENTER_CRITICAL(&s_mux);
-        if (s_n > 0u) {
-            it = s_q[s_head];
-            s_head = (s_head + 1u) % SNODE_Q;
-            --s_n;
-            have = true;
-        }
-        taskEXIT_CRITICAL(&s_mux);
-        if (!have) {
-            break;
-        }
+    arm_pump_t judge;
+    snode_item_t it;
+    while (ring_take(&it, &judge)) {
         /* An ARM posted before gestures were dropped, or before a loss
          * notice the render loop had not taken, is refused here as the
          * control task refuses a local one: no card, the screen told. */
-        if (!snl_touch_ok(&it.cmd, it.loss_gen, atomic_load(&s_loss_gen),
-                          s_tq_tx.lost_notice, it.consumed)) {
-            ESP_LOGW(TAG, "ARM after a touch loss: refused");
+        if (judge == ARM_PUMP_OUT
+            || !snl_touch_ok(&it.cmd, it.loss_gen, atomic_load(&s_loss_gen),
+                             atomic_load(&s_pump_notice), it.consumed)) {
+            ESP_LOGW(TAG, "ARM refused: %s",
+                     judge == ARM_PUMP_OUT ? "a DISARM behind it, or no drain "
+                                             "of the touch queue"
+                                           : "a touch loss");
             snl_refuse(&s_l, it.cmd.ask);
             continue;
         }
@@ -222,9 +261,12 @@ void panel_snode_blec(srv_node_t *c, uint32_t now)
     uint8_t port = 0u;
     uint16_t src = 0u;
     taskENTER_CRITICAL(&s_mux);
-    disarm = s_disarm_owed;
-    port = s_disarm_port;
-    s_disarm_owed = false;
+    /* Behind an ARM that waits: the next poll refuses that first. */
+    if (judge != ARM_PUMP_WAIT) {
+        disarm = s_disarm_owed;
+        port = s_disarm_port;
+        s_disarm_owed = false;
+    }
     src = s_source;
     s_source = 0u;
     taskEXIT_CRITICAL(&s_mux);

@@ -129,7 +129,7 @@ est. ms and est. fps: not measured
 | `servo-current` | wie `servo-grip`, mit dem INA3221 als Messgerät der Servo-Schiene und einem Fenster in jedem Frame, dessen Strom sich in den gezeigten Ziffern unterscheidet: der Griff, der Wert der Zeile STROM, die Zeile über dem Plot und der Plot neu gezeichnet, jedes auf sich selbst beschnitten |
 | `servo-rudder` | SERVO > RUDER mit einem AS5600-Messwert in jedem Frame, 0,26° vom vorigen entfernt: die Anzeige, die Zustandszeilen und das Ruder der Seitenansicht neu gezeichnet, jedes auf sich selbst beschnitten |
 | `servo-test` | SERVO > TEST mit bewegtem Arm und einem AS5600-Messwert in jedem Frame, wie ein automatischer Test oder ein Limit Run sie liefert: die Seite zeigt keines von beiden, also wird nichts neu gezeichnet |
-| `servo-kst` | die KST-Sitzung von SERVO > PROGRAMMIEREN an einem Port in PWM, der Messwert des PD mini in jedem Frame 3mV und 1mA vom vorigen entfernt: dort zeigt die Zustandszeile den Sollwert, also wird nichts neu gezeichnet |
+| `servo-kst` | die Sitzung von SERVO > KST an einem Port in PWM, der Messwert des PD mini in jedem Frame 3mV und 1mA vom vorigen entfernt: dort zeigt die Zustandszeile den Sollwert, also wird nichts neu gezeichnet |
 | `servo-hitec` | dasselbe in der Hitec-Sitzung |
 | `supply` | der Netzteilbildschirm mit eingeschaltetem Ausgang, ein Sample in jedem Frame: Plot, Anzeigen und Summen neu gezeichnet; die Tabs PLOT und TABELLE und die Kopfzeile nur, wenn das Netzteil zu antworten beginnt oder aufhört |
 | `motor-wire-hold` | die Sitzung der ESC-Signalleitung auf der Seite VERLASSEN, ein Finger auf ihrem Hold von 2s |
@@ -440,15 +440,15 @@ einer Task ihren Stack abzüglich 1024 Bytes überschreitet.
 | Task | Einstieg | Stack (Bytes) | Tiefste Kette (Bytes) | Reserve unter der Marge (Bytes) |
 | --- | --- | ---: | ---: | ---: |
 | `main` | `main_task`, ruft `app_main` und betreibt die UI | 8 192 | 5 632 | 1 520 |
-| `control` | `control_task` | 6 144 | 3 984 | 1 120 |
+| `control` | `control_task` | 6 144 | 4 032 | 1 072 |
 | `runlog` | `log_task` | 6 656 | 4 336 | 1 280 |
 | `knob` | `knob_task`, der Leser des Drehknopfs | 3 072 | 1 168 | 864 |
 | `scan` | `scan_task`, UART1 des QR-Scanners und sein GM861-Ablauf (`panel_scan.c`) | 3 072 | 1 296 | 736 |
-| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servomoduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 2 016 | 1 040 |
-| `rio` | `rio_task`, der IOmcu des Servomoduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 264 | 816 |
-| `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 696 | 1 360 |
-| `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5 120 | 2 016 | 2 064 |
-| `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4 096 | 1 392 | 1 664 |
+| `blec` | `blec_task`, die Verbindung jedes Bluetooth-LE-Clients über den Hub: die Werte der IMU, des Dial und beider Sensormodule aus SETUP, die Events des Hosts und die Aktionen an NimBLE (`panel_blec.c`, die Seite der IMU in `panel_imu.c`, die des Dial in `panel_dial.c`, die des Leistungsmoduls in `panel_pnode.c`, die des Auswuchtmoduls in `panel_bal.c`, die des Winkelmoduls in `panel_ang.c`, die des Servomoduls in `panel_srv.c`, das Update der Funkgeräte in `panel_devupd.c`, Verbindung, Job der Drucker-Engine (`prn_job`), Layout und Kodierung des Etikettendruckers in `panel_print.c`, 1 664 Byte tief, und sein langer Schreibzugriff über `panel_ble_write_long()`) | 4 096 | 2 032 | 1 024 |
+| `rio` | `rio_task`, der IOmcu des Servomoduls durch den Seitentunnel: sein Abbild, die Anfragen der anderen Tasks und die KST- und HITEC-Sitzungen an Modulports (`panel_rio.c`, `shared/ui/rio.c`, `panel_rio_prog.c`, `shared/ui/rio_prog.c`, sein Dienst per Name verfolgt); die Tiefe zählt die Aufrufe des Link-Codes über den Port als den Austausch des Control-Tasks, den der Batch-Port von `rio` nicht erreicht | 5 120 | 3 280 | 800 |
+| `blestart` | `ble_start_task`, die Verbindung zum C6, seine Controller-Anfragen, der Start des Hosts und das Warten auf seinen Sync, dann weg (`panel_ble.c`) | 4 096 | 1 712 | 1 344 |
+| `nimble_host` | `ble_host_task`, der Host von NimBLE: HCI (Host Controller Interface) zum C6 und zurück, die Berichte des Scans, die Antworten der Verbindung und von GATT (`panel_ble.c`) | 5 120 | 2 032 | 2 048 |
+| `touch` | `touch_task`, der GT911-Leser (`components/gt911`) | 4 096 | 1 408 | 1 648 |
 | `wifi_ctl` | `worker`, startet und stoppt den Funk und den Server der Seite (`components/wifi_access`) | 6 912 | 2 912 | 2 960 |
 | `mdns` | `mdns_task`, der mDNS-Responder (Multicast Domain Name System), solange das Panel mit einem Heimnetz verbunden ist | 4 096 | 1 440 | 1 616 |
 | `wifi_get` | `fetch_task`, eine Release-Suche oder ein Download von GitHub, das Image des Panels oder eines Geräts (`components/wifi_access`) | 8 192 | 1 904 | 5 248 |
@@ -542,7 +542,7 @@ oben ist deshalb eine Untergrenze:
   den Callbacks des Link-Ports, den Flash-Callbacks des Zeichnungsspeichers,
   denen der Startprüfung nach einem Update, den Callbacks des Links des
   SERVO-Bildschirms in das Panel, den Hooks der Sitzungen, die
-  SERVO > PROGRAMMIEREN und MOTOR & ESC > PROGRAMMIEREN öffnen, den
+  SERVO > KST, SERVO > HITEC und MOTOR & ESC > PROGRAMMIEREN öffnen, den
   Kartenfunktionen, über die die Laufaufzeichnungen, das Fehlerprotokoll und die
   Servodateien geschrieben werden, der Textbeobachtung der
   Bildschirmhilfe, dem übersetzten Bandtitel eines Bildschirms und dem
@@ -551,7 +551,7 @@ oben ist deshalb eine Untergrenze:
   (`PORT_CALLS`, `FLASH_CALLS`, `BOOT_CALLS`, `SERVO_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  489
+  491
   solche Aufrufe sind von `main_task` aus erreichbar, die meisten in den
   Speicher- und Display-Treibern von ESP-IDF;
 - Sprünge über ein Register: eine Sprungtabelle, die in ihrer Funktion
@@ -719,7 +719,7 @@ Jede Tiefe ist eine Untergrenze:
 
 - Aufrufe über ein Register werden nicht verfolgt, außer dem Lese- und dem
   Schreib-Handler einer Page, die das Werkzeug aus der Page-Tabelle des
-  Links liest: 352 solche Aufrufe sind von `main` aus erreichbar, im Image,
+  Links liest: 338 solche Aufrufe sind von `main` aus erreichbar, im Image,
   das CI baut (arm-none-eabi-gcc 14.2.1);
 - der Frame von 1 088 Bytes von `two_way_long_needle()` der newlib bleibt
   außen vor. `strstr()` ruft sie für ein Suchmuster ab 255 Zeichen auf, und

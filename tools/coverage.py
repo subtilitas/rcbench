@@ -18,6 +18,9 @@ READMEs state the total in whole percent.  The figure fails when it is more
 than README_TOLERANCE from the measurement or when the text around it is not
 the one this script writes; a smaller difference passes.  The floors and the
 completeness rules have no tolerance: they compare the measured numbers.
+A slow fall over many changes therefore shows: each percentage point below
+the stated figure fails the check until a commit lowers the figure in both
+READMEs, and the floors end it.
 
 The table per file is not in the tree.  ``--table`` writes it as Markdown and
 ``--json`` writes the raw numbers; CI puts both into the ``coverage``
@@ -75,6 +78,7 @@ TRACKED = [
     "shared/gfx/gfx_trapezoid.c",
     "shared/touch/cst816.c",
     "shared/touch/ft5x06.c",
+    "shared/touch/touch_hold.c",
     "shared/touch/touch_map.c",
     "shared/touch/touch_merge.c",
     "shared/ui/ui_theme.c",
@@ -122,6 +126,7 @@ TRACKED = [
     "shared/ui/ui_alert_slot.c",
     "shared/ui/ui_value_ask.c",
     "shared/ui/splash_screen.c",
+    "shared/ui/start_reason.c",
     "shared/ui/overview_screen.c",
     "shared/ui/motor_screen.c",
     "shared/ui/motor_events.c",
@@ -167,7 +172,12 @@ TRACKED = [
     "shared/ui/servo_workbench.c",
     "shared/ui/servo_rudder_panel.c",
     "shared/ui/servo_rudder_auto_panel.c",
+    "shared/ui/servo_rudder_auto_run.c",
     "shared/ui/servo_rudder_auto_ready.c",
+    "shared/ui/servo_run.c",
+    "shared/ui/servo_run_gate.c",
+    "shared/ui/servo_run_ask.c",
+    "shared/ui/servo_run_result.c",
     "shared/ui/servo_ready.c",
     "shared/ui/servo_power_view.c",
     "shared/ui/servo_prog_ready.c",
@@ -259,6 +269,7 @@ TRACKED = [
     "shared/ui/ui_setlist.c",
     "shared/ui/ui_setlist_draw.c",
     "shared/ui/ui_setlist_hold.c",
+    "shared/ui/ui_setlist_save.c",
     "shared/ui/ui_footer.c",
     "shared/ui/sensors_pane.c",
     "shared/ui/sensors_rows.c",
@@ -368,6 +379,18 @@ TRACKED = [
     "shared/ui/sbk_screen.c",
     "shared/ui/sbk_draw.c",
     "shared/ui/sbk_rows.c",
+    "shared/ui/plane/plane_art.c",
+    "shared/ui/plane/plane_ctl.c",
+    "shared/ui/plane/plane_screen.c",
+    "shared/ui/plane/plane_edit.c",
+    "shared/ui/plane/plane_touch.c",
+    "shared/ui/plane/plane_parts.c",
+    "shared/ui/plane/plane_pages.c",
+    "shared/ui/plane/plane_draw.c",
+    "shared/ui/plane/plane_pop.c",
+    "shared/ui/plane/plane_text.c",
+    "shared/ui/plane/plane_focus.c",
+    "shared/ui/plane/plane_guide.c",
     "shared/settings/settings.c",
     "shared/settings/settings_sensors.c",
     "shared/settings/settings_text.c",
@@ -413,6 +436,7 @@ TRACKED = [
     "shared/safety/rx_cancel.c",
     "shared/safety/safety_gate.c",
     "shared/safety/flash_gate.c",
+    "shared/safety/cmd_queue.c",
     "shared/safety/reset_cause.c",
     "shared/safety/boot_diag.c",
     "shared/safety/touch_loss.c",
@@ -433,14 +457,17 @@ TRACKED = [
     "shared/servo/servo_str.c",
     "shared/servo/servo_report.c",
     "shared/servo/servo_limrun.c",
+    "shared/servo/servo_limrun_prog.c",
     "shared/servo/servo_limrun_report.c",
     "shared/servo/servo_gap.c",
     "shared/servo/servo_angle.c",
     "shared/servo/servo_rudder_auto.c",
+    "shared/servo/servo_rudder_auto_prog.c",
     "shared/servo/servo_rudder_auto_report.c",
     "shared/servo/servo_rudder_auto_verify.c",
     "shared/servo/servo_rudder_auto_search.c",
     "shared/servo/servo_ramp.c",
+    "shared/servo/servo_ask.c",
     "shared/servo/servo_rudder_auto_range.c",
     "shared/servo/servo_settle.c",
     "shared/servo/servo_limrun_family.c",
@@ -611,6 +638,7 @@ TRACKED = [
     "shared/can/can_selftest.c",
     "shared/can/mcp2515.c",
     "shared/can/can_txq.c",
+    "shared/can/can_watch.c",
     "shared/link/link_bringup.c",
     "shared/link/link_can.c",
     "shared/link/link_uart.c",
@@ -652,6 +680,8 @@ TRACKED = [
     "shared/outputs/out_store_map.c",
     "shared/outputs/out_store_range.c",
     "shared/outputs/out_store_rec.c",
+    "shared/outputs/out_store_verify.c",
+    "shared/outputs/out_store_run.c",
     "shared/outputs/out_stage.c",
     "shared/outputs/out_render.c",
     "shared/outputs/bind_link.c",
@@ -767,6 +797,7 @@ TRACKED = [
     "shared/prnfiles/prn_bundle_apply.c",
     "shared/plane/plane.c",
     "shared/plane/plane_file.c",
+    "shared/plane/plane_store.c",
     "shared/webaccess/wa_session.c",
     "shared/webaccess/wa_fetch.c",
     "shared/webaccess/wa_text.c",
@@ -855,13 +886,26 @@ README_TOLERANCE = 1.0
 # .gcda files; libgcov locks each file while it merges its counts.
 JOBS = "4"
 
+# The lines shown of a failed command's output: ctest names the failed tests
+# in its last ones.
+FAIL_LINES = 60
+
 LINES_RE = re.compile(r"Lines executed:([0-9.]+)% of (\d+)")
 
 
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
-    """Run @p cmd, capture its output and raise when it fails."""
-    return subprocess.run(cmd, check=True, cwd=kw.pop("cwd", REPO),
+    """Run @p cmd, capture its output and raise when it fails.
+
+    The end of a failed command's output goes to stderr first: without it
+    the log of the CI job names no failed test.
+    """
+    done = subprocess.run(cmd, check=False, cwd=kw.pop("cwd", REPO),
                           capture_output=True, text=True, **kw)
+    if done.returncode != 0:
+        text = (done.stdout or "") + (done.stderr or "")
+        print("\n".join(text.splitlines()[-FAIL_LINES:]), file=sys.stderr)
+        done.check_returncode()
+    return done
 
 
 def require(tool: str) -> str:

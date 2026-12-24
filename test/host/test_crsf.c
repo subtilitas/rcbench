@@ -487,6 +487,37 @@ TEST_CASE(a_stream_of_rc_frames_with_link_statistics_between_is_all_taken)
     crsf_decoder_reset(NULL);
 }
 
+/* On an idle line the held bytes are looked through: k_rc and k_link behind a
+ * length byte that says 62 come out in their order, half a frame goes, and
+ * nothing is held after it. */
+TEST_CASE(an_idle_line_gives_the_whole_frames_held_and_drops_the_rest)
+{
+    static const uint8_t lie[] = { 0xC8, 0x3E };
+    crsf_decoder_t d;
+    crsf_frame_t f;
+
+    crsf_decoder_reset(&d);
+    CHECK_EQ(feed(&d, lie, sizeof(lie), &f), 0);
+    CHECK_EQ(feed(&d, k_rc, sizeof(k_rc), &f), 0);
+    CHECK_EQ(feed(&d, k_link, sizeof(k_link), &f), 0);
+    CHECK_EQ(feed(&d, k_rc, 7u, &f), 0);
+    CHECK(crsf_decode_idle(&d, &f));
+    CHECK_EQ(f.type, CRSF_TYPE_RC);
+    CHECK_EQ(d.len, sizeof(k_link) + 7u);
+    CHECK(crsf_decode_idle(&d, NULL));
+    CHECK_EQ(d.last[2], CRSF_TYPE_LINK_STATS);
+    CHECK(!crsf_decode_idle(&d, &f));
+    CHECK_EQ(d.len, 0u);
+    CHECK_EQ(d.resyncs, sizeof(lie) + 7u);
+    CHECK_EQ(d.bad_crc, 0u);
+    CHECK(!crsf_decode_idle(&d, &f));
+    CHECK(!crsf_decode_idle(NULL, &f));
+    /* A lone sync byte, too. */
+    CHECK_EQ(feed(&d, lie, 1u, &f), 0);
+    CHECK(!crsf_decode_idle(&d, &f));
+    CHECK_EQ(d.len, 0u);
+}
+
 int main(void)
 {
     RUN(the_crc_is_the_polynomial_0xd5_with_start_0);
@@ -503,5 +534,6 @@ int main(void)
     RUN(a_flipped_bit_in_a_frame_never_gives_a_frame);
     RUN(garbage_and_a_cut_frame_are_skipped_and_the_next_frame_is_found);
     RUN(a_stream_of_rc_frames_with_link_statistics_between_is_all_taken);
+    RUN(an_idle_line_gives_the_whole_frames_held_and_drops_the_rest);
     return test_summary("crsf");
 }

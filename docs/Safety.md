@@ -148,7 +148,7 @@ on a screen that drives an output:
 | A command to the control task into a full queue | 5ms per command |
 | The console line every 300 frames | about 11ms at 115200 baud, not measured |
 | Settings save | never on an ARMED bench, with an arm waiting, or with the supply on or an ON queued (`flash_gate_open()`) |
-| The servo programmer's look at the card (SERVO > PROGRAM) | one card status command or a mount, then the read of its record (`KST.TXT`); each card command is bounded by the driver's 1000ms, not measured |
+| The servo programmer's look at the card (SERVO > KST) | one card status command or a mount, then the read of its record (`KST.TXT`); each card command is bounded by the driver's 1000ms, not measured |
 | LOGS: the list, a log's open and its plot | counted as progress per directory entry and per read (`panel_card.c`); one read is bounded by the card driver, not measured |
 
 The bounded part, 50ms + 200ms + the copy + the paint, is about 300ms.
@@ -839,7 +839,7 @@ arm is `arming.c`'s; with no node linked it runs alone.
 | Node ARMED, then a local run | the local arm as always; the node stays ARMED |
 | Local ARMED, then a run that needs the node | refused, nothing written: `DISARM FIRST: THE SERVO NODE ARMS BEFORE THE BENCH` |
 | A run that needs other node roles | the node to SAFE, then its card again with the union of the roles |
-| DISARM, a run's end, a leave that switches to SAFE | SRV_SAFE and the local DISARM in the same control-task pass, and an OFF of the rail and ports the ARM switched on. A SAFE asked of the node (SAFE NODE, the SERVO NODE screen) switches the local bench to SAFE too |
+| DISARM, a run's end, a leave that switches to SAFE | SRV_SAFE and the local DISARM in the same control-task pass, and an OFF of the rail and ports the ARM switched on. A local arm refused after the node read ARMED sends the same SRV_SAFE and OFF. A SAFE asked of the node (SAFE NODE, the SERVO NODE screen) switches the local bench to SAFE too |
 | STOP, any error on either side | the panel's STOP latches: SRV_STOP first, the STOP flag on every KEEPALIVE, every local output off |
 | The run's rail and ports | switched on after both IOmcus read ARMED, by the ARM's own 2s hold: only the run's ports, never a set point over 6000mV. The rail must read RUN with the ports on under 3000ms after the node acknowledged the POWER ON write; 3000ms or more, or an ON not acknowledged within 1000ms, is an error |
 
@@ -917,7 +917,7 @@ Current limitations: no screen asks one ARM of both IOmcus, and none
 asks the ARM to switch the node's rail or ports. The order
 node-then-local within one ARM, the run's power by the ARM and the RUN
 deadline are host-tested only (`test_bench_pair`,
-`test_bench_pair_halts`, `test_srv_pair`). Not measured on hardware.
+`test_bench_pair_halts`, `test_bench_pair_acts`, `test_srv_pair`). Not measured on hardware.
 
 ## The rsn9 console image
 
@@ -1008,7 +1008,9 @@ Current limitations:
 - Switching to ARMED is a two-second hold on ARM, and the command goes when the hold
   completes rather than when the finger lifts. Switching to SAFE (DISARM) is a press.
 - The panel writes its own flash only while the bench is SAFE, with no
-  switch to ARMED waiting, and with the supply output off and no ON queued. Flash
+  switch to ARMED waiting, and with the supply output off and no ON queued. An
+  output that a programming port keeps on after its OFF was asked counts as on;
+  a settings save waits and is made up for when the port lets go. Flash
   auto-suspend is off, so each erase or write stalls both of the panel's
   cores, the control task with its heartbeat, STOP, OUTPUT OFF and the
   supply trips included. The rule is `flash_gate_open()` in
@@ -1016,7 +1018,16 @@ Current limitations:
   a screen and not yet taken by the control task counts as a switch to
   ARMED waiting (`flash_gate_arm()`). It holds back the
   settings save and the board drawing's keep. Switching to ARMED and the supply are
-  never refused for a write: the write waits. The keep (2 erases of 4kB and
+  never refused for a write: the write waits. The Bluetooth keys of the servo
+  node's bond are the exception, because the host stores them when the node
+  answers. `Pair node`, `Forget bond` and UNBIND are refused while the bench or
+  the node is ARMED, an ARM waits, or a supply is on, an output that a
+  programming port holds with its OFF owed included, or a programmer holds a
+  port. While a pairing runs, 90s at most, switching to ARMED, OUTPUT ON, PROG 5V
+  ON and the start of a programmer session are refused with an alert; STOP, DISARM and OUTPUT OFF act as always. `Not the same number`
+  ends the pairing on the press. The host reaches the store only through this
+  gate (`flash_gate_keys()`, `srvb_holds_keys()`, under `test_flash_gate` and
+  `test_srv_bond`). The keep (2 erases of 4kB and
   2 writes for the RP2350-CAN's 1,560-byte drawing) runs one sector per 5ms
   control pass and stops between two sectors when the bench is ARMED or the
   supply comes on. It resumes from the same sector on the first safe pass.
@@ -1170,7 +1181,10 @@ Current limitations:
   drops the ARM when the render task has dropped gestures since, or has a
   loss notice it had not yet taken. An ARM for a servo node port carries the
   same two numbers to the Bluetooth task, which refuses it by the same
-  rule before the node is asked (`snl_touch_ok()`). Once the ARM is applied, any loss (the
+  rule before the node is asked (`snl_touch_ok()`). It judges that ARM after the
+  control task has drained the driver's queue once since the ARM was posted, 5ms
+  to 10ms later, and refuses it after 100ms without a drain or with a DISARM
+  behind it (`arm_pump_judge()`). Once the ARM is applied, any loss (the
   render task dropping gestures, or a gap in the driver's stream) undoes it
   until the render task acknowledges the ARMED bench, which a frame does
   only when it began ARMED and found the stream whole. The control task

@@ -264,6 +264,52 @@ TEST_CASE(a_write_the_servo_does_not_take_fails_and_switches_write_off)
     hitec_panel_run_end();
 }
 
+/** @brief A stopped run's session, the classic series its own, handed to
+ *         the overlay to let go. */
+static void stopped_session(void)
+{
+    open_en();
+    servo_hs5645();
+    CHECK_EQ(settings_get_int(SET_HITEC_SERIES), (int)HITEC_D);
+    connect_ok(HITEC_CLASSIC);
+    hitec_panel_run_end();
+    CHECK_EQ(hitec_prog_series(model()), HITEC_CLASSIC);    /* held */
+    hitec_panel_run_stopped();
+}
+
+/* The port of a stopped run's session is given back once no STOP is
+ * latched, not before, and the page's own series with it. */
+TEST_CASE(a_stopped_runs_session_leaves_once_the_stop_is_lifted)
+{
+    stopped_session();
+    g_stopped = true;
+    const unsigned cmds = g_cmds;
+    const uint32_t seq = hitec_prog_message(model())->seq;
+    prun(3000u);
+    CHECK_EQ(pstate(), HITEC_PROG_HELD);
+    CHECK_EQ(g_cmds, cmds);
+    CHECK_EQ(hitec_prog_message(model())->seq, seq);
+    CHECK_EQ(hitec_prog_series(model()), HITEC_CLASSIC);
+    g_stopped = false;
+    until(HITEC_PROG_PWM);
+    prun(100u);
+    CHECK(hitec_panel_run_ready());
+    CHECK_EQ(hitec_prog_series(model()), HITEC_D);
+}
+
+/* A LEAVE the IOmcu refuses is asked three times and no more. */
+TEST_CASE(a_stopped_runs_session_asks_three_leaves_at_most)
+{
+    stopped_session();
+    g_nack_cmd = (uint8_t)LINK_NACK_BUSY;
+    g_nack_cmd_n = ~0u;
+    const uint32_t seq = hitec_prog_message(model())->seq;
+    prun(30000u);
+    CHECK_EQ(hitec_prog_message(model())->seq - seq, 3u);  /* one a refusal */
+    CHECK_EQ(pstate(), HITEC_PROG_HELD);
+    g_nack_cmd_n = 0u;
+}
+
 int main(void)
 {
     RUN(connect_write_leave_poll_in_order_for_the_d_series);
@@ -273,6 +319,8 @@ int main(void)
     RUN(ready_is_false_while_the_overlay_holds_the_port);
     RUN(the_run_end_gives_the_operator_his_supply_back);
     RUN(a_write_the_servo_does_not_take_fails_and_switches_write_off);
+    RUN(a_stopped_runs_session_leaves_once_the_stop_is_lifted);
+    RUN(a_stopped_runs_session_asks_three_leaves_at_most);
     free(fb);
     return test_summary("hitec_panel_run");
 }

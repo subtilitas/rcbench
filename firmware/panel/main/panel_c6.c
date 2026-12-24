@@ -60,6 +60,7 @@
 #include "panel_devupd.h"
 #include "panel_print.h"
 #include "panel_rio_prog.h"
+#include "panel_plane.h"
 #include "panel_sbk.h"
 #include "panel_shot.h"
 #include "settings_screen.h"
@@ -237,7 +238,7 @@ static void report_end(uint32_t now_ms)
                       "in %ums", s_info.version_text, (unsigned long)o->total,
                  (unsigned)FW_C6_RESTART_MS);
         snprintf(line, sizeof(line), TR(ALERT_C6_DONE), s_info.version_text);
-        control_alert(line);
+        ui_router_set_success_long(line);
         upd_screen_set_result(UPD_WIZ_C6, NULL);
         fw_c6_restart_due(&s_restart, now_ms);
         break;
@@ -296,7 +297,7 @@ static fw_c6_feed_t feed_now(bool armed)
     f.armed = armed;
     f.supply = supplies_live_or_coming();
     f.run = panel_run_open();
-    f.drawing = s_artbusy || atomic_load(&s_keeping);
+    f.drawing = atomic_load(&s_artbusy) || atomic_load(&s_keeping);
     f.iomcu = panel_cu_busy();
     f.installing = panel_fw_busy();
     f.radio_up = s_wifi_ok && !wifi_access_down();
@@ -367,7 +368,7 @@ static void restart_service(bool armed, uint32_t now)
     /* The flash gate, one flash writer at a time, and no programmer on a
      * port: the restart stops the heartbeat and ends its session. */
     const bool quiet = flash_gate_open(armed, supplies_live_or_coming())
-                       && !s_artbusy && !atomic_load(&s_keeping)
+                       && !atomic_load(&s_artbusy) && !atomic_load(&s_keeping)
                        && !atomic_load(&s_prog_open);
     switch (fw_c6_restart_step(&s_restart, quiet, now)) {
     case FW_C6_RST_NOTE: {
@@ -425,8 +426,8 @@ static void retry_service(bool armed, uint32_t now)
         .programmer = atomic_load(&s_prog_open) || panel_rio_prog_held(),
         .log_run = panel_run_open(),
         .card = panel_files_busy() || panel_shot_busy(),
-        .drawing = s_artbusy || atomic_load(&s_keeping),
-        .backup = panel_sbk_busy(),
+        .drawing = atomic_load(&s_artbusy) || atomic_load(&s_keeping),
+        .backup = panel_sbk_busy() || panel_plane_busy(),
         .printing = panel_print_busy(),
     };
     const fw_c6_busy_t busy = fw_c6_bench_busy(&b);

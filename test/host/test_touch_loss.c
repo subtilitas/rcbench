@@ -510,6 +510,59 @@ TEST_CASE(the_half_range_is_2_to_the_31_on_every_comparison)
     CHECK(!stop_mark_keeps(0x80000007u, 7u, false));
 }
 
+/* The control task drains the driver's queue in steps; a loss and an ARM fall
+ * between any two of them.  The ARM is judged when arm_pump_judge() says so,
+ * and no loss from before its post passes. */
+TEST_CASE(an_arm_judged_elsewhere_waits_for_a_whole_drain)
+{
+    for (unsigned lost_at = 0u; lost_at < 6u; ++lost_at) {
+        for (unsigned post_at = lost_at; post_at < 6u; ++post_at) {
+            touch_seq_tx_t tx;
+            touch_seq_tx_init(&tx);
+            uint32_t pumps = 0xFFFFFFFEu, notice = 0u, stamp = 0u;
+            bool in_driver = false, posted = false, judged = false;
+            for (unsigned t = 0u; t < 20u && !judged; ++t) {
+                if (t == lost_at) {
+                    in_driver = true;
+                }
+                if (t == post_at) {
+                    stamp = pumps;
+                    posted = true;
+                }
+                if (t % 2u == 0u) {             /* a drain's look */
+                    if (in_driver) {
+                        touch_put_t put;
+                        (void)touch_put_begin(&tx, &put, true);
+                        in_driver = false;
+                    }
+                } else {                        /* its end */
+                    notice = tx.lost_notice;
+                    ++pumps;
+                }
+                if (posted
+                    && arm_pump_judge(stamp, pumps, 5u, false)
+                           == ARM_PUMP_GO) {
+                    CHECK(!arm_watch_take_ok(0u, 0u, notice, 0u));
+                    judged = true;
+                }
+            }
+            CHECK(judged);
+        }
+    }
+}
+
+TEST_CASE(an_arm_without_a_drain_or_with_an_off_behind_it_is_refused)
+{
+    CHECK_EQ(arm_pump_judge(7u, 7u, 0u, false), ARM_PUMP_WAIT);
+    CHECK_EQ(arm_pump_judge(7u, 8u, 99u, false), ARM_PUMP_WAIT);
+    CHECK_EQ(arm_pump_judge(7u, 8u, 100u, false), ARM_PUMP_OUT);
+    CHECK_EQ(arm_pump_judge(7u, 9u, 0u, false), ARM_PUMP_GO);
+    CHECK_EQ(arm_pump_judge(7u, 9u, 500u, false), ARM_PUMP_GO);
+    CHECK_EQ(arm_pump_judge(0xFFFFFFFFu, 1u, 0u, false), ARM_PUMP_GO);
+    CHECK_EQ(arm_pump_judge(7u, 7u, 0u, true), ARM_PUMP_OUT);
+    CHECK_EQ(arm_pump_judge(7u, 9u, 0u, true), ARM_PUMP_OUT);
+}
+
 int main(void)
 {
     RUN(an_unbroken_stream_reports_nothing);
@@ -536,5 +589,7 @@ int main(void)
     RUN(the_stop_mark_goes_for_a_press_taken_or_lost);
     RUN(the_stop_mark_follows_the_wrap);
     RUN(the_half_range_is_2_to_the_31_on_every_comparison);
+    RUN(an_arm_judged_elsewhere_waits_for_a_whole_drain);
+    RUN(an_arm_without_a_drain_or_with_an_off_behind_it_is_refused);
     return test_summary("touch_loss");
 }

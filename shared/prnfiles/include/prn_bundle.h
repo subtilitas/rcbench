@@ -192,6 +192,14 @@ typedef struct {
 } prnb_sum_t;
 
 /**
+ * @brief Whether every file is on the card in the bundle's version or a
+ *        higher one.  A file the reader refuses counts as kept and is not.
+ * @param sum what prnb_apply() did
+ * @return false with a file refused, failed or behind its backup
+ */
+bool prnb_sum_good(const prnb_sum_t *sum);
+
+/**
  * @brief The printer folder's claim.  A job takes it whole: the fetch's
  *        card job, or the folder read (its recovery, its walk and its
  *        reads).  Short calls share it: the driver's read and each call of

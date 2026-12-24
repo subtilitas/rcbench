@@ -3,7 +3,7 @@
  * @brief The bench's menu style for the touch nodes' small screens: the
  *        panel's band, hub tiles, list rows, popup lists, keypad,
  *        keyboard, buttons, reading cards and popups (shared/ui), as one
- *        set of components for the round 1.85 node.
+ *        set of components for the round 1.85 node and the 1.69 node.
  *        Pure C, under the host suite (test_nui); drawn with shared/gfx
  *        in the panel's dark palette (ui_theme.c).
  *
@@ -12,12 +12,15 @@
  * page is drawn (nui_draw()) and hit-tested (nui_hit()), so what is drawn
  * is what is touched.  Builders (nui_band(), nui_strip(), nui_list() and
  * the rest) place items on the board's frame (nui_frame()): its safe shape
- * (a circle on the 1.85), its smallest target in pixels (7.2mm or more on
- * the glass, the panel's UI_TAP_MIN), its band, body and strip.
+ * (a circle on the 1.85, a rounded rectangle on the 1.69), its smallest
+ * target in pixels (7.2mm or more on the glass, the panel's UI_TAP_MIN),
+ * its band, body and strip.
  *
  * Input is taps only: a tap acts on release on the target it went down on;
- * a move of more than the frame's threshold is no tap.  Nothing scrolls by
- * a drag: a list longer than its room has a button for its next page.
+ * a key with NUI_F_REPEAT acts on the press, then after NUI_REPEAT_MS every
+ * NUI_REPEAT_EVERY_MS; a move of more than the frame's threshold is no tap.
+ * Nothing scrolls by a drag: a list longer than its room has a button for
+ * its next page.
  *
  * The colours are the display node's (node_ui.h): nui_color() maps the
  * panel's palette ids to them.
@@ -40,10 +43,15 @@ extern "C" {
 #define NUI_TXT 32
 /** @brief The items a page holds. */
 #define NUI_ITEMS 44
+/** @brief The hold-repeat's delay and period, ms (the panel's). @{ */
+#define NUI_REPEAT_MS       500u
+#define NUI_REPEAT_EVERY_MS 150u /**< the period */
+/** @} */
 
 /** @brief The boards' geometries. */
 typedef enum {
     NUI_GEO_ROUND = 0, /**< the 1.85: 360 x 360, round */
+    NUI_GEO_RECT,      /**< the 1.69: 280 x 240, rounded corners */
     NUI_GEO_N
 } nui_geo_t;
 
@@ -57,9 +65,17 @@ typedef struct {
     int16_t px_per_mm10; /**< pixels per 10mm on the glass */
     int16_t tap;      /**< the smallest target, px */
     int16_t drag;     /**< a move this far is no tap, px */
-    int16_t radius;   /**< the safe circle's radius about the middle */
+    int16_t radius;   /**< round: the safe circle's radius about the
+                           middle; rectangle: the safe corners' radius */
+    int16_t inset;    /**< rectangle: the safe outline's inset from the
+                           edge; 0 round */
+    int16_t corner;   /**< rectangle: the glass's corner radius; 0 round */
     int16_t tag_y;    /**< the tag's top */
-    int16_t tag_w;    /**< the tag's widest */
+    int16_t tag_w;    /**< the tag's widest; 0: the band's title takes
+                           the span at its rows */
+    int16_t tag_h;    /**< the tag's height: tap where it is BACK's
+                           target, the title's line where BACK is in the
+                           strip */
     bool    back_strip; /**< BACK is the strip's first button, the bottom
                              left, not a chevron in the tag */
     int16_t state_y;  /**< the state line's top (16px) */
@@ -101,7 +117,9 @@ typedef enum {
 #define NUI_F_BACK   0x01u /**< the tag goes back: a chevron */
 #define NUI_F_OFF    0x02u /**< takes no tap: drawn dim; nui_hit() names it */
 #define NUI_F_ON     0x04u /**< chosen, focused or lit */
-#define NUI_F_LEFT   0x10u /**< text aligned left */
+#define NUI_F_REPEAT 0x08u /**< acts on the press and repeats while held */
+#define NUI_F_LEFT   0x10u /**< text aligned left; a card: its label and
+                                its line on one row over the number */
 #define NUI_F_RIGHT  0x20u /**< text aligned right */
 #define NUI_F_MID    0x40u /**< a bar from the middle, v -1000 to 1000 */
 #define NUI_F_NOWRAP 0x80u /**< a button's label on one line only */
@@ -425,6 +443,14 @@ unsigned nui_list(nui_page_t *p, int y0, int y1, const nui_row_t *rows,
                   unsigned n, unsigned top, uint16_t act0, uint8_t kind);
 
 /**
+ * @brief The targets the strip holds side by side, each the frame's
+ *        smallest target wide or more.
+ * @param f the frame; NULL gives 0
+ * @return their count: 2 on the round 1.85, 3 on the 1.69
+ */
+unsigned nui_strip_max(const nui_frame_t *f);
+
+/**
  * @brief How many whole rows of the frame's pitch rows y0 to y1 - 1 hold.
  * @param f  the frame
  * @param y0 the first row
@@ -461,15 +487,17 @@ typedef struct {
     bool     drag;     /**< the finger moved past the threshold: no tap */
     bool     off;      /**< the target takes no tap */
     uint16_t act;      /**< the target it went down on */
+    uint8_t  flags;    /**< the target's flags */
     int16_t  x0;       /**< where it went down */
     int16_t  y0;       /**< where it went down */
     int16_t  x;        /**< the last point */
     int16_t  y;        /**< the last point */
+    uint32_t t_rep;    /**< the next repeat, ms */
 } nui_touch_t;
 
 /** @brief What a step gives. */
 typedef struct {
-    uint16_t tap;      /**< a target's action */
+    uint16_t tap;      /**< a target's action: a tap or a repeat */
     bool     tap_off;  /**< the tap was on a target that takes none */
 } nui_ev_t;
 
@@ -486,10 +514,11 @@ void nui_touch_init(nui_touch_t *t);
  * @param down a finger is on the glass
  * @param x    its column
  * @param y    its row
+ * @param now  the clock, ms
  * @param ev   receives what it gave
  */
 void nui_touch_step(nui_touch_t *t, const nui_page_t *p, bool down, int x,
-                    int y, nui_ev_t *ev);
+                    int y, uint32_t now, nui_ev_t *ev);
 
 /**
  * @brief The action under the finger, drawn pressed: none during a drag or

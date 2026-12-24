@@ -331,7 +331,8 @@ PROG_CALLS = {
 # title_now and card check in shared/ and the panel.
 UI_HOOK_CALLS = {
     "watch_text": ("note_text",),
-    "ui_router_title": ("rudder_title", "rauto_title"),
+    "ui_router_title": ("rudder_title", "rauto_title",
+                        "plane_screen_name"),
     "kpn_card_now": ("card_mounted_now",),
     "hpn_card_now": ("card_mounted_now",),
 }
@@ -405,6 +406,17 @@ PRNB_CALLS = {
                      "panel_prnfetch.c:io_remove"),
     "write_one": ("panel_prnfetch.c:io_write", "panel_prnfetch.c:io_rename",
                   "panel_prnfetch.c:io_remove"),
+}
+
+# plane_io_t (shared/plane/plane_store.c), the planes on the card
+# (panel_plane.c), on the runlog task: plane_store_run() has the lists
+# and the save inlined, with the look at the name and at the file on the card.
+PLANE_CALLS = {
+    "plane_store_run": ("panel_plane.c:io_mounted", "panel_plane.c:io_walk",
+                        "panel_plane.c:io_read", "panel_plane.c:io_write",
+                        "panel_plane.c:io_rename", "panel_plane.c:io_remove",
+                        "panel_plane.c:io_make_dir"),
+    "read_file": ("panel_plane.c:io_read",),
 }
 
 # The services of the `rio` task (firmware/panel/main/panel_rio.h):
@@ -674,7 +686,7 @@ def tls_bytes(elf: Elf) -> int:
 
     Returns:
         The data and bss between the linker's _thread_local_* bounds,
-        rounded up to 16 bytes as port.c rounds them.
+        rounded up to 16 bytes as FreeRTOS's port.c rounds them.
 
     Raises:
         SystemExit: A bound is not in the ELF.
@@ -954,6 +966,7 @@ def main() -> int:
                                 SERVO_STORE_CALLS),
                                ("PRNB_CALLS", "shared/prnfiles",
                                 PRNB_CALLS),
+                               ("PLANE_CALLS", "shared/plane", PLANE_CALLS),
                                ("RIO_CALLS", "firmware/panel", RIO_CALLS),
                                ("NIMBLE_CALLS", "NimBLE",
                                 NIMBLE_CALLS if by_name.get("ble_host_task")

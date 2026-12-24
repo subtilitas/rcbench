@@ -22,6 +22,8 @@ OUTPUT_DIRECTORY       = build/doxygen
 # core.  Generated tables (fonts, the ESC profile tables, the
 # board drawings) are the generators' and are left out, as are build trees,
 # the ESP component registry's managed_components and the host suite.
+# tools/doxygen/ holds the main page and one page for each module (*.dox);
+# tools/check_api_modules.py keeps their generated lines current.
 INPUT                  = shared \
                          protocols \
                          firmware/panel \
@@ -31,8 +33,9 @@ INPUT                  = shared \
                          firmware/devota \
                          firmware/nodecore \
                          firmware/rpbb \
-                         testbench/touch-injector/core
-FILE_PATTERNS          = *.c *.h
+                         testbench/touch-injector/core \
+                         tools/doxygen
+FILE_PATTERNS          = *.c *.h *.dox
 RECURSIVE              = YES
 EXCLUDE_PATTERNS       = */gfx_font* \
                          *_gen.c \

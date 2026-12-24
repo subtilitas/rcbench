@@ -16,6 +16,7 @@
  * - test_help_files.c
  * - test_help_guides.c
  * - test_help_net.c
+ * - test_plane_screen.c
  *
  * SPDX-License-Identifier: MIT
  */

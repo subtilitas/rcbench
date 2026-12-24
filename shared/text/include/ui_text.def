@@ -250,8 +250,8 @@ UI_TEXT(BH_ARMED_SIM, 0,
     "No IOmcu is responding. ARM runs the panel's simulation, not real outputs.",
     "Kein IOmcu antwortet. ARM startet nur die Simulation des Panels. Keine echten Ausgänge werden angesteuert.")
 UI_TEXT(BH_RXPWM, 200,
-    "The receiver's channels drive PWM outputs: the IOmcu decodes the bus (S.BUS, SUMD or PPM) and sets the mapped outputs. The pulses come with the ARM of the servo role.",
-    "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS, SUMD oder PPM) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
+    "The receiver's channels drive PWM outputs: the IOmcu decodes the bus (S.BUS, SUMD, CRSF or PPM) and sets the mapped outputs. The pulses come with the ARM of the servo role.",
+    "Die Kanäle des Empfängers steuern PWM-Ausgänge: der IOmcu decodiert den Bus (S.BUS, SUMD, CRSF oder PPM) und setzt die zugeordneten Ausgänge. Die Pulse kommen mit dem ARM der Servo-Rolle.")
 UI_TEXT(BH_RXPWM_OFF, 150,
     "RECEIVER switches it off. STOP, a lost link and a receiver line that stops switch it off too.",
     "RECEIVER schaltet es aus. STOP, ein verlorener Link und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
@@ -305,8 +305,8 @@ UI_TEXT(BH_F_VERSION, 0,
     "The versions on the two devices do not match.",
     "Die Versionen der beiden Geräte passen nicht zusammen.")
 UI_TEXT(BH_F_STORE_OFF, 0,
-    "The IOmcu cannot write to flash during this boot. Sent settings take effect in RAM but are lost at restart. Restart it to try again. Whether that clears the fault bit has not been tested.",
-    "Der IOmcu kann seit diesem Start nicht in den Flash schreiben. Übertragene Einstellungen gelten nur im RAM und gehen beim Neustart verloren. Starte ihn neu und versuche es erneut. Ob das Fehlerbit dadurch verschwindet, wurde nicht geprüft.")
+    "The IOmcu cannot write its flash during this boot, or its last save failed. Sent settings run from RAM, and a restart brings back the ones saved before. Press SAVE on SETUP. If STORE_OFF stays, restart the IOmcu.",
+    "Der IOmcu kann seit diesem Start nicht in den Flash schreiben, oder sein letztes Speichern ist gescheitert. Gesendete Einstellungen laufen aus dem RAM, ein Neustart bringt die zuvor gespeicherten zurück. Drücke SPEICHERN auf SETUP. Bleibt STORE_OFF, starte den IOmcu neu.")
 /* One line of the box, after its name: with every bit set the German box
  * has room for one line more above the alert strip, and no second
  * (test_nav_bubble). */
@@ -1645,6 +1645,12 @@ UI_TEXT(RXP_WHY_BUS, 31,
 UI_TEXT(RXP_WHY_PPM_OLD, 31,
     "IOMCU TOO OLD: PPM NEEDS 4.58",
     "IOMCU ZU ALT: PPM BRAUCHT 4.58")
+UI_TEXT(RXP_WHY_NO_BUS, 31,
+    "AUTO: NO BUS FOUND YET",
+    "AUTO: NOCH KEIN BUS GEFUNDEN")
+UI_TEXT(RXP_WHY_CRSF_OLD, 31,
+    "IOMCU TOO OLD: CRSF NEEDS 4.60",
+    "IOMCU ZU ALT: CRSF BRAUCHT 4.60")
 UI_TEXT(RXP_WHY_SCALE_OLD, 31,
     "OLD IOMCU DECODES FUTABA ONLY",
     "ALTER IOMCU LIEST NUR FUTABA")
@@ -1685,11 +1691,17 @@ UI_TEXT(RXP_ARM_CENTER, 80,
     "The IOmcu did not center the outputs: ARM refused.",
     "Der IOmcu zentrierte die Ausgänge nicht: ARM abgelehnt.")
 UI_TEXT(RXP_REFUSE_BUS, 60,
-    "Pass-through: the IOmcu decodes S.BUS, SUMD and PPM only.",
-    "Durchleitung: der IOmcu decodiert nur S.BUS, SUMD und PPM.")
+    "Pass-through: S.BUS, SUMD, CRSF and PPM only.",
+    "Durchleitung: nur S.BUS, SUMD, CRSF und PPM.")
 UI_TEXT(RXP_REFUSE_PPM_OLD, 60,
     "Pass-through: PPM needs an IOmcu of 4.58 or later.",
     "Durchleitung: PPM braucht einen IOmcu ab 4.58.")
+UI_TEXT(RXP_REFUSE_NO_BUS, 60,
+    "Pass-through: AUTO has found no bus yet.",
+    "Durchleitung: AUTO hat noch keinen Bus gefunden.")
+UI_TEXT(RXP_REFUSE_CRSF_OLD, 60,
+    "Pass-through: CRSF needs an IOmcu of 4.60 or later.",
+    "Durchleitung: CRSF braucht einen IOmcu ab 4.60.")
 UI_TEXT(RXP_REFUSE_LINK, 60,
     "Pass-through: no link to an IOmcu of 4.55 or later.",
     "Durchleitung: kein Link zu einem IOmcu ab 4.55.")
@@ -4771,6 +4783,580 @@ UI_TEXT(ED_OVERWRITE, 0,
     "OVERWRITE",
     "ÜBERSCHREIBEN")
 
+/* ------------------------------------------------------------------ PLANE */
+/* The PLANE screen (shared/ui/plane): its words and messages. */
+UI_TEXT(PLANE_NAME, 0,
+    "PLANE",
+    "MODELL")
+UI_TEXT(SVH_PLANE_LINE, 0,
+    "SERVOS, PORTS AND ANGLES OF A WHOLE PLANE",
+    "SERVOS, PORTS UND AUSSCHLÄGE EINES GANZEN MODELLS")
+UI_TEXT(PL_ON_CARD, 0,
+    "PLANES ON THE CARD",
+    "MODELLE AUF DER KARTE")
+UI_TEXT(PL_NEW, 0,
+    "NEW PLANE",
+    "NEUES MODELL")
+UI_TEXT(PL_NEW_WHY, 0,
+    "Choose a type, then give every servo in the drawing its id and its port.",
+    "Wähle einen Typ, dann bekommt jedes Servo in der Zeichnung seine ID und seinen Port.")
+UI_TEXT(PL_READING, 42,
+    "READING THE CARD",
+    "KARTE WIRD GELESEN")
+UI_TEXT(PL_NONE, 0,
+    "No plane on this card.",
+    "Kein Modell auf dieser Karte.")
+UI_TEXT(PL_NO_CARD, 0,
+    "No SD card.",
+    "Keine SD-Karte.")
+UI_TEXT(PL_NO_CARD_WHY, 0,
+    "Insert a card: a plane is a folder on it.",
+    "Setze eine Karte ein: ein Modell ist ein Ordner darauf.")
+UI_TEXT(PL_SERVOS_SET, 0,
+    "%u OF %u SERVOS SET",
+    "%u VON %u SERVOS GESETZT")
+UI_TEXT(PL_ODD, 128,
+    "%u more folders have a name no plane can have. Rename them in FILES.",
+    "%u weitere Ordner haben einen Namen, den kein Modell haben kann. In FILES umbenennen.")
+UI_TEXT(PL_NEWEST, 26,
+    "THE HIGHEST %u OF %u",
+    "DIE HÖCHSTEN %u VON %u")
+UI_TEXT(PL_BENCH, 0,
+    "ON THE BENCH",
+    "AM PRÜFSTAND")
+UI_TEXT(PL_NODE, 0,
+    "SERVO NODE",
+    "SERVOMODUL")
+UI_TEXT(PL_BENCH_ROW, 0,
+    "BENCH, PROG PORT 1 TO 4",
+    "PRÜFSTAND, PROG-PORT 1 BIS 4")
+UI_TEXT(PL_T_GLIDER, 0,
+    "GLIDER",
+    "SEGLER")
+UI_TEXT(PL_T_AERO, 0,
+    "AEROBATICS",
+    "KUNSTFLUG")
+UI_TEXT(PL_T_MOTOR, 0,
+    "MOTOR PLANE",
+    "MOTORMODELL")
+UI_TEXT(PL_T_DELTA, 0,
+    "DELTA",
+    "DELTA")
+UI_TEXT(PL_T_HELI, 0,
+    "HELICOPTER",
+    "HELIKOPTER")
+UI_TEXT(PL_T_SERVOS, 0,
+    "SERVOS, NO PLANE",
+    "SERVOS OHNE MODELL")
+UI_TEXT(PL_TL_GLIDER, 0,
+    "AILERONS, FLAPS, AIRBRAKES",
+    "QUERRUDER, STÖRKLAPPEN, KLAPPEN")
+UI_TEXT(PL_TL_AERO, 0,
+    "AILERONS, ELEVATOR, RUDDER",
+    "QUER-, HÖHEN-, SEITENRUDER")
+UI_TEXT(PL_TL_MOTOR, 0,
+    "AILERONS, FLAPS, TAIL",
+    "QUERRUDER, KLAPPEN, LEITWERK")
+UI_TEXT(PL_TL_DELTA, 0,
+    "ELEVONS, RUDDERS",
+    "ELEVONS, SEITENRUDER")
+UI_TEXT(PL_TL_HELI, 0,
+    "SWASH PLATE AND TAIL",
+    "TAUMELSCHEIBE UND HECK")
+UI_TEXT(PL_TL_SERVOS, 0,
+    "1 TO 4 ON THE TABLE",
+    "1 BIS 4 AUF DEM TISCH")
+UI_TEXT(PL_CHOOSE_TYPE, 0,
+    "CHOOSE THE TYPE",
+    "WÄHLE DEN TYP")
+UI_TEXT(PL_NAME, 0,
+    "NAME",
+    "NAME")
+UI_TEXT(PL_NAME_TAP, 24,
+    "TAP TO NAME IT",
+    "TIPPEN: BENENNEN")
+UI_TEXT(PL_NAME_TITLE, 0,
+    "PLANE NAME, 23 CHARACTERS, Ä Ö Ü COUNT 2",
+    "MODELLNAME, 23 ZEICHEN, Ä Ö Ü ZÄHLEN 2")
+UI_TEXT(PL_TARGET, 0,
+    "SERVOS PLUG INTO",
+    "SERVOS STECKEN AN")
+UI_TEXT(PL_A_AILERONS, 0,
+    "AILERONS PER WING",
+    "QUERRUDER JE FLÄCHE")
+UI_TEXT(PL_A_FLAPS, 0,
+    "FLAPS PER WING",
+    "KLAPPEN JE FLÄCHE")
+UI_TEXT(PL_A_AIRBRAKES, 0,
+    "AIRBRAKES PER WING",
+    "STÖRKLAPPEN JE FLÄCHE")
+UI_TEXT(PL_A_TAIL, 0,
+    "TAIL",
+    "LEITWERK")
+UI_TEXT(PL_A_ELEVATORS, 0,
+    "ELEVATOR SERVOS",
+    "HÖHENRUDERSERVOS")
+UI_TEXT(PL_A_RUDDERS, 0,
+    "RUDDER SERVOS",
+    "SEITENRUDERSERVOS")
+UI_TEXT(PL_A_ELEVONS, 0,
+    "ELEVONS PER SIDE",
+    "ELEVONS JE SEITE")
+UI_TEXT(PL_A_SWASH, 0,
+    "SWASH PLATE SERVOS",
+    "TAUMELSCHEIBENSERVOS")
+UI_TEXT(PL_A_SERVOS, 0,
+    "SERVOS",
+    "SERVOS")
+UI_TEXT(PL_A_OTHERS, 0,
+    "OTHER SERVOS",
+    "EXTRA-SERVOS")
+UI_TEXT(PL_TAIL_CROSS, 0,
+    "CROSS",
+    "KREUZ")
+UI_TEXT(PL_CREATE, 0,
+    "CREATE",
+    "ANLEGEN")
+UI_TEXT(PL_CREATING, 26,
+    "SAVING",
+    "SPEICHERT")
+UI_TEXT(PL_DONE, 0,
+    "DONE",
+    "FERTIG")
+UI_TEXT(PL_SURFACES, 0,
+    "EDIT PLANE",
+    "BEARBEITEN")
+UI_TEXT(PL_COUNT_LINE, 0,
+    "%u SERVOS",
+    "%u SERVOS")
+UI_TEXT(PL_NAME_FIRST, 94,
+    "NAME THE PLANE FIRST",
+    "GIB DEM MODELL ZUERST EINEN NAMEN")
+UI_TEXT(PL_LEFT, 0,
+    "LEFT",
+    "LINKS")
+UI_TEXT(PL_RIGHT, 0,
+    "RIGHT",
+    "RECHTS")
+UI_TEXT(PL_OUTER, 0,
+    "OUTER",
+    "AUSSEN")
+UI_TEXT(PL_INNER, 0,
+    "INNER",
+    "INNEN")
+UI_TEXT(PL_K_AILERON, 0,
+    "AILERON",
+    "QUERRUDER")
+UI_TEXT(PL_K_FLAP, 0,
+    "FLAP",
+    "KLAPPE")
+UI_TEXT(PL_K_AIRBRAKE, 0,
+    "AIRBRAKE",
+    "STÖRKLAPPE")
+UI_TEXT(PL_K_ELEVON, 0,
+    "ELEVON",
+    "ELEVON")
+UI_TEXT(PL_K_VTAIL, 0,
+    "V TAIL",
+    "V-LEITWERK")
+UI_TEXT(PL_K_ELEVATOR, 0,
+    "ELEVATOR",
+    "HÖHENRUDER")
+UI_TEXT(PL_K_RUDDER, 0,
+    "RUDDER",
+    "SEITENRUDER")
+UI_TEXT(PL_K_SWASH, 0,
+    "SWASH PLATE",
+    "TAUMELSCHEIBE")
+UI_TEXT(PL_K_TAIL_ROTOR, 25,
+    "TAIL ROTOR",
+    "HECKROTOR")
+UI_TEXT(PL_K_OTHER, 0,
+    "OTHER SERVO",
+    "EXTRA-SERVO")
+UI_TEXT(PL_K_SERVO, 0,
+    "SERVO",
+    "SERVO")
+UI_TEXT(PL_D_AIL_OUT, 0,
+    "OUT AILERON",
+    "QUER AUSSEN")
+UI_TEXT(PL_D_AIL_IN, 0,
+    "IN AILERON",
+    "QUER INNEN")
+UI_TEXT(PL_D_FLAP_OUT, 0,
+    "OUT FLAP",
+    "KLAPPE AUSSEN")
+UI_TEXT(PL_D_FLAP_IN, 0,
+    "IN FLAP",
+    "KLAPPE INNEN")
+UI_TEXT(PL_D_ELEVON_OUT, 0,
+    "OUT ELEVON",
+    "ELEVON AUSSEN")
+UI_TEXT(PL_D_ELEVON_IN, 0,
+    "IN ELEVON",
+    "ELEVON INNEN")
+UI_TEXT(PL_D_SWASH, 0,
+    "SWASH",
+    "TAUMEL")
+UI_TEXT(PL_D_TAIL, 0,
+    "TAIL",
+    "HECK")
+UI_TEXT(PL_D_OTHER, 0,
+    "OTHER",
+    "EXTRA")
+UI_TEXT(PL_G_AILERONS, 0,
+    "AILERONS",
+    "QUERRUDER")
+UI_TEXT(PL_G_FLAPS, 0,
+    "FLAPS",
+    "KLAPPEN")
+UI_TEXT(PL_G_AIRBRAKES, 12,
+    "AIRBRAKES",
+    "STÖRKLAPPEN")
+UI_TEXT(PL_G_ELEVONS, 0,
+    "ELEVONS",
+    "ELEVONS")
+UI_TEXT(PL_G_ELEVATORS, 0,
+    "ELEVATORS",
+    "HÖHENRUDER")
+UI_TEXT(PL_G_RUDDERS, 0,
+    "RUDDERS",
+    "SEITENRUDER")
+UI_TEXT(PL_NO_SERVO, 0,
+    "NO SERVO",
+    "KEIN SERVO")
+UI_TEXT(PL_NO_PORT, 0,
+    "NO PORT",
+    "KEIN PORT")
+UI_TEXT(PL_SCAN, 0,
+    "SCAN",
+    "SCANNEN")
+UI_TEXT(PL_SELECT, 0,
+    "SELECT",
+    "AUSWÄHLEN")
+UI_TEXT(PL_TYPE_ID, 0,
+    "TYPE",
+    "EINGEBEN")
+UI_TEXT(PL_PORT, 0,
+    "PORT",
+    "PORT")
+UI_TEXT(PL_ANGLES_OF, 0,
+    "ANGLES: ALL %s",
+    "AUSSCHLAG: ALLE %s")
+UI_TEXT(PL_ANGLES_ONE, 0,
+    "ANGLES",
+    "AUSSCHLAG")
+UI_TEXT(PL_NO_ANGLES, 0,
+    "SET THE ANGLES",
+    "AUSSCHLAG SETZEN")
+UI_TEXT(PL_NO_HINGE, 0,
+    "No surface, so no angle: LIMIT RUN and TEST only.",
+    "Kein Ruder, kein Winkel: nur LIMIT RUN und TEST.")
+UI_TEXT(PL_ON_SIDE, 0,
+    "For the angle the plane lies on its side.",
+    "Für den Winkel liegt das Modell auf der Seite.")
+UI_TEXT(PL_OWN_NAME, 0,
+    "NAME",
+    "NAME")
+UI_TEXT(PL_OWN_NONE, 0,
+    "TAP TO NAME IT",
+    "TIPPEN: BENENNEN")
+UI_TEXT(PL_NEXT_OPEN, 0,
+    "NEXT: %s",
+    "WEITER: %s")
+UI_TEXT(PL_NEXT_WORD, 14,
+    "NEXT",
+    "WEITER")
+UI_TEXT(PL_ALL_SET, 29,
+    "EVERY SERVO HAS A PORT",
+    "JEDES SERVO HAT EINEN PORT")
+UI_TEXT(PL_SCAN_NOW, 0,
+    "SCAN THE LABEL OF",
+    "SCANNE DAS ETIKETT VON")
+UI_TEXT(PL_SCAN_HOW, 0,
+    "Each label goes to the servo shown, then the next one without a servo is up.",
+    "Jedes Etikett gilt für das gezeigte Servo, dann kommt das nächste ohne Servo dran.")
+UI_TEXT(PL_SCAN_LAST, 60,
+    "LAST: %s",
+    "ZULETZT: %s")
+UI_TEXT(PL_SCANNER, 0,
+    "SCANNER: %s",
+    "SCANNER: %s")
+UI_TEXT(PL_SCAN_END, 0,
+    "END SCAN",
+    "SCAN BEENDEN")
+UI_TEXT(PL_SCAN_ALL, 94,
+    "Every position has a servo.",
+    "Jede Position hat ein Servo.")
+UI_TEXT(PL_ANGLES_TITLE, 0,
+    "ANGLES PER GROUP: LEFT AND RIGHT ARE THE SAME",
+    "AUSSCHLAG JE GRUPPE: LINKS UND RECHTS GLEICH")
+UI_TEXT(PL_UP, 0,
+    "UP",
+    "OBEN")
+UI_TEXT(PL_DOWN, 0,
+    "DOWN",
+    "UNTEN")
+UI_TEXT(PL_H_TOL, 0,
+    "TOLERANCE",
+    "TOLERANZ")
+UI_TEXT(PL_H_RESERVE, 0,
+    "RESERVE",
+    "RESERVE")
+UI_TEXT(PL_H_LENGTH, 0,
+    "LENGTH",
+    "LÄNGE")
+UI_TEXT(PL_H_THROW, 0,
+    "THROW",
+    "AUSSCHLAG")
+UI_TEXT(PL_ANGLES_NOTE, 0,
+    "LENGTH from the hinge to the trailing edge is for the mm in the report.",
+    "LÄNGE vom Scharnier bis zur Hinterkante ist für die mm im Bericht.")
+UI_TEXT(PL_PORTS_TITLE, 0,
+    "PORT OF %s",
+    "PORT VON %s")
+UI_TEXT(PL_SERVOS_TITLE, 0,
+    "SERVO OF %s",
+    "SERVO VON %s")
+UI_TEXT(PL_ID_TITLE, 0,
+    "SERVO ID",
+    "SERVO-ID")
+UI_TEXT(PL_NO_IDS, 84,
+    "No servo folder on this card: SCAN or TYPE the id.",
+    "Kein Servo-Ordner auf dieser Karte: ID SCANNEN oder EINGEBEN.")
+UI_TEXT(PL_LEAVE_WHY, 0,
+    "%s has changes the card does not have yet.",
+    "%s hat Änderungen, die noch nicht auf der Karte sind.")
+UI_TEXT(PL_CHANGED_TITLE, 0,
+    "CHANGED ON THE CARD",
+    "AUF DER KARTE GEÄNDERT")
+UI_TEXT(PL_CHANGED_WHY, 0,
+    "plane.csv of %s was changed since it was read. READ AGAIN drops the changes made here.",
+    "plane.csv von %s wurde seit dem Lesen geändert. NEU LESEN verwirft die Änderungen von hier.")
+UI_TEXT(PL_HOLD_OVERWRITE, 0,
+    "HOLD 2s: OVERWRITE",
+    "2s HALTEN: ÜBERSCHREIBEN")
+UI_TEXT(PL_HINT_OVERWRITE, 94,
+    "HOLD OVERWRITE FOR 2s",
+    "ÜBERSCHREIBEN 2s HALTEN")
+UI_TEXT(PL_ID_TAKEN, 94,
+    "%s IS AT %s ALREADY",
+    "%s IST SCHON BEI %s")
+UI_TEXT(PL_PORT_TAKEN, 94,
+    "%s IS TAKEN BY %s",
+    "%s IST BELEGT: %s")
+UI_TEXT(PL_BAD_LABEL, 94,
+    "NO SERVO ID: %s",
+    "KEINE SERVO-ID: %s")
+UI_TEXT(PL_LONG_LABEL, 94,
+    "THE LABEL IS TOO LONG FOR A SERVO ID",
+    "DAS ETIKETT IST ZU LANG FÜR EINE SERVO-ID")
+UI_TEXT(PL_BIND_ROW, 40,
+    "BIND A SERVO NODE",
+    "SERVOMODUL BINDEN")
+UI_TEXT(PL_BIND_ARMED, 94,
+    "SWITCH TO SAFE FIRST: BINDING OPENS SETUP ONLY ON A SAFE BENCH",
+    "ERST AUF SAFE SCHALTEN: BINDEN ÖFFNET SETUP NUR BEI SAFE")
+UI_TEXT(SVH_PLANE_OPEN, 0,
+    "NOT SAVED: A PLANE HAS CHANGES",
+    "NICHT GESPEICHERT: EIN MODELL HAT ÄNDERUNGEN")
+UI_TEXT(PL_NOT_BOUND, 28,
+    "THIS NODE IS NOT BOUND",
+    "MODUL NICHT GEBUNDEN")
+UI_TEXT(PL_PORT_GONE, 29,
+    "PORT %u: THE BENCH HAS %u",
+    "PORT %u: PRÜFSTAND HAT %u")
+UI_TEXT(PL_SCAN_OFF, 94,
+    "THE SCANNER IS OFF: SENSORS IN SETUP SWITCHES IT ON",
+    "DER SCANNER IST AUS: UNTER SENSORS IM SETUP EINSCHALTEN")
+UI_TEXT(PL_OWN_TITLE, 0,
+    "NAME, 23 CHARACTERS, Ä Ö Ü COUNT 2",
+    "NAME, 23 ZEICHEN, Ä Ö Ü ZÄHLEN 2")
+UI_TEXT(PL_BACK, 0,
+    "BACK",
+    "ZURÜCK")
+UI_TEXT(PL_LOSE_TITLE, 0,
+    "SURFACES TAKEN AWAY",
+    "RUDER ENTFERNT")
+UI_TEXT(PL_LOSE_WHY, 0,
+    "The file has no place for what the surfaces taken away hold, so this save drops it. Positions with a servo, port or name: %u. Groups with angles: %u.",
+    "Die Datei hat keinen Platz für das, was die entfernten Ruder enthalten. Beim Speichern geht es verloren. Positionen mit Servo, Port oder Namen: %u. Gruppen mit Ausschlägen: %u.")
+UI_TEXT(PL_LOSE_KEEP, 0,
+    "SAVE WITHOUT THEM",
+    "OHNE SIE SPEICHERN")
+UI_TEXT(PL_UNPLUG_TITLE, 0,
+    "THE PORTS GO",
+    "DIE PORTS GEHEN VERLOREN")
+UI_TEXT(PL_UNPLUG_WHY, 0,
+    "New target: %s. Its ports are others, so every port of this plane is cleared. The servos stay.",
+    "Neues Ziel: %s. Dort gelten andere Ports, deshalb werden alle Ports dieses Modells geleert. Die Servos bleiben.")
+UI_TEXT(PL_UNPLUG_KEEP, 0,
+    "CLEAR THE PORTS",
+    "PORTS LEEREN")
+UI_TEXT(PL_SAVED, 94,
+    "%s SAVED",
+    "%s GESPEICHERT")
+UI_TEXT(PL_E_NO_CARD, 94,
+    "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
+    "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")
+UI_TEXT(PL_E_MISSING, 94,
+    "THE PLANE IS NOT ON THIS CARD",
+    "DAS MODELL IST NICHT AUF DIESER KARTE")
+UI_TEXT(PL_E_READ, 94,
+    "THE CARD DOES NOT READ",
+    "DIE KARTE LÄSST SICH NICHT LESEN")
+UI_TEXT(PL_E_FULL, 94,
+    "THE CARD IS FULL: NOT SAVED",
+    "DIE KARTE IST VOLL: NICHT GESPEICHERT")
+UI_TEXT(PL_E_DENIED, 94,
+    "THE CARD IS WRITE-PROTECTED: NOT SAVED",
+    "DIE KARTE IST SCHREIBGESCHÜTZT: NICHT GESPEICHERT")
+UI_TEXT(PL_E_WRITE, 94,
+    "THE CARD DOES NOT WRITE: NOT SAVED",
+    "DIE KARTE SCHREIBT NICHT: NICHT GESPEICHERT")
+UI_TEXT(PL_E_EXISTS, 94,
+    "A PLANE OF THIS NAME IS ON THE CARD",
+    "EIN MODELL MIT DIESEM NAMEN IST AUF DER KARTE")
+UI_TEXT(PL_F_LINE, 62,
+    "plane.csv, line %u: %s",
+    "plane.csv, Zeile %u: %s")
+UI_TEXT(PL_F_FILE, 62,
+    "plane.csv: %s",
+    "plane.csv: %s")
+UI_TEXT(PL_F_READ, 40,
+    "does not read",
+    "lässt sich nicht lesen")
+UI_TEXT(PL_F_LARGE, 40,
+    "too large",
+    "zu groß")
+UI_TEXT(PL_F_NOT, 40,
+    "not a plane's file",
+    "keine Modelldatei")
+UI_TEXT(PL_F_NEWER, 40,
+    "from a newer firmware",
+    "von neuerer Firmware")
+UI_TEXT(PL_F_CUT, 40,
+    "cut short",
+    "unvollständig")
+UI_TEXT(PL_F_SUM, 40,
+    "the checksum does not fit",
+    "Prüfsumme passt nicht")
+UI_TEXT(PL_F_CELLS, 40,
+    "wrong number of cells",
+    "falsche Zahl von Zellen")
+UI_TEXT(PL_F_KEY, 40,
+    "unknown word",
+    "unbekanntes Wort")
+UI_TEXT(PL_F_TWICE, 40,
+    "given twice",
+    "doppelt vorhanden")
+UI_TEXT(PL_F_VALUE, 40,
+    "no valid value",
+    "kein gültiger Wert")
+UI_TEXT(PL_F_MISSING, 40,
+    "a line is missing before it",
+    "davor fehlt eine Zeile")
+UI_TEXT(PL_F_UPDATE, 94,
+    "THIS PLANE IS FROM A NEWER FIRMWARE: UPDATE THE PANEL TO OPEN IT",
+    "DIESES MODELL IST VON NEUERER FIRMWARE: PANEL AKTUALISIEREN, DANN ÖFFNEN")
+UI_TEXT(PL_F_AGAIN, 94,
+    "THE CARD DOES NOT READ plane.csv: TAKE IT OUT AND PUT IT IN AGAIN",
+    "plane.csv LÄSST SICH NICHT LESEN: KARTE HERAUSNEHMEN UND NEU EINSTECKEN")
+UI_TEXT(PL_F_REFUSED, 94,
+    "DAMAGED: REPAIR OR DELETE plane.csv IN FILES",
+    "BESCHÄDIGT: plane.csv IN FILES REPARIEREN ODER LÖSCHEN")
+UI_TEXT(PL_THROW_FIRST, 94,
+    "SET UP AND DOWN FIRST",
+    "SETZE ZUERST OBEN UND UNTEN")
+UI_TEXT(PL_R_THROW, 46,
+    "0.5° to 90.0°",
+    "0.5° bis 90.0°")
+UI_TEXT(PL_R_SMALL, 46,
+    "More than twice the tolerance",
+    "Mehr als die doppelte Toleranz")
+UI_TEXT(PL_R_LENGTH, 46,
+    "0 for none, or 10mm to 500mm",
+    "0 für keine, oder 10mm bis 500mm")
+UI_TEXT(PL_R_NAME, 46,
+    "No comma, 23 characters at most",
+    "Kein Komma, höchstens 23 Zeichen")
+UI_TEXT(PL_R_ELSE, 46,
+    "This value is refused",
+    "Dieser Wert geht nicht")
+UI_TEXT(PL_N_CHAR, 94,
+    "THIS CHARACTER IS NOT ALLOWED IN A PLANE'S NAME",
+    "DIESES ZEICHEN GEHT NICHT IN EINEM MODELLNAMEN")
+UI_TEXT(PL_N_ELSE, 94,
+    "NO NAME FOR A FOLDER ON THE CARD",
+    "KEIN NAME FÜR EINEN ORDNER AUF DER KARTE")
+UI_TEXT(HG_SVH_PLANE, 0,
+    "A plane's surfaces, the servo at each and the port it plugs into.",
+    "Die Ruder eines Modells, das Servo an jedem und der Port, an dem es steckt.")
+UI_TEXT(HG_PL_T_LIST, 0,
+    "PLANE: THE PLANES ON THE CARD",
+    "MODELL: DIE MODELLE AUF DER KARTE")
+UI_TEXT(HG_PL_ROW, 0,
+    "A tap opens the plane. A red line names what is wrong with its file.",
+    "Tippen öffnet das Modell. Eine rote Zeile nennt den Fehler in seiner Datei.")
+UI_TEXT(HG_PL_NEW, 0,
+    "Asks for the type, a name, the number of surfaces and where the servos plug in.",
+    "Fragt nach Typ, Name, Zahl der Ruder und wo die Servos stecken.")
+UI_TEXT(HG_PL_T_SETUP, 0,
+    "PLANE: NAME AND SURFACES",
+    "MODELL: NAME UND RUDER")
+UI_TEXT(HG_PL_NAME, 0,
+    "The name is the plane's folder on the card. FILES renames it.",
+    "Der Name ist der Ordner auf der Karte. FILES benennt ihn um.")
+UI_TEXT(HG_PL_COUNT, 0,
+    "A surface taken away keeps its servo until SAVE, which asks before it goes.",
+    "Ein entferntes Ruder behält sein Servo bis zum Speichern. Vorher wird gefragt.")
+UI_TEXT(HG_PL_TARGET, 0,
+    "The bench's PROG PORTs or a servo node. A change between the two clears the ports.",
+    "Die PROG-PORTs des Prüfstands oder ein Servomodul. Ein Wechsel dazwischen leert die Ports.")
+UI_TEXT(HG_PL_CREATE, 0,
+    "Writes plane.csv into the plane's folder and opens the drawing.",
+    "Schreibt plane.csv in den Ordner des Modells und öffnet die Zeichnung.")
+UI_TEXT(HG_PL_T_ART, 0,
+    "PLANE: THE DRAWING",
+    "MODELL: DIE ZEICHNUNG")
+UI_TEXT(HG_PL_DOT, 0,
+    "A tap chooses the servo. + has none, -- has no port, a filled dot shows its port.",
+    "Tippen wählt das Servo. + hat keins, -- hat keinen Port, ein voller Punkt zeigt den Port.")
+UI_TEXT(HG_PL_DOT_NAME, 0,
+    "DOT",
+    "PUNKT")
+UI_TEXT(HG_PL_FOOT_NAME, 0,
+    "PLANE",
+    "MODELL")
+UI_TEXT(HG_PL_FOOT, 0,
+    "The plane and how many of its positions have a servo.",
+    "Das Modell und wie viele Positionen ein Servo haben.")
+UI_TEXT(HG_PL_T_SERVO, 0,
+    "PLANE: THE CHOSEN SERVO",
+    "MODELL: DAS GEWÄHLTE SERVO")
+UI_TEXT(HG_PL_ID, 0,
+    "SCAN reads labels one after another, SELECT lists the card's servos, TYPE opens the keyboard.",
+    "SCANNEN liest Etiketten nacheinander, AUSWÄHLEN listet die Servos der Karte, EINGEBEN öffnet die Tastatur.")
+UI_TEXT(HG_PL_PORT, 0,
+    "Where the servo is plugged in. A port stands at one position at a time.",
+    "Wo das Servo steckt. Ein Port gehört immer nur zu einer Position.")
+UI_TEXT(HG_PL_ANGLES, 0,
+    "The throws RUDDER AUTO aims for, one set per group.",
+    "Die Ausschläge für RUDER AUTO, einmal je Gruppe.")
+UI_TEXT(HG_PL_NEXT, 0,
+    "Goes to the next position without a servo or a port.",
+    "Springt zur nächsten Position ohne Servo oder Port.")
+UI_TEXT(HG_PL_SAVE, 0,
+    "Writes the changes to the card. Until then they are in the panel only.",
+    "Schreibt die Änderungen auf die Karte. Bis dahin sind sie nur im Panel.")
+UI_TEXT(HG_PL_T_ANGLES, 0,
+    "PLANE: ANGLES PER GROUP",
+    "MODELL: AUSSCHLAG JE GRUPPE")
+UI_TEXT(HG_PL_UP, 0,
+    "The throws from the center, each way. The first one typed is taken for both.",
+    "Die Ausschläge aus der Mitte, je Richtung. Der erste Wert gilt zuerst für beide.")
+/* --------------------------------------------------------------- PLANE, end */
+
 /* ------------------------------------------------- the ESC signal wire */
 UI_TEXT(ALERT_ARM_ESC, 94,
     "Cannot switch to ARMED: a pin is in use by the ESC programmer.",
@@ -7254,6 +7840,14 @@ UI_TEXT(SV_RUN_PD_5V, 58,
 UI_TEXT(SV_RUN_PD_SET, 58,
     "PD MINI DID NOT TAKE 5.0V",
     "PD MINI HAT 5.0V NICHT ÜBERNOMMEN")
+/* servo_run_blocked()'s warning of a TEST with ANGLE SOURCE NODE: a caller
+ * wraps it over 3 lines of 48 cells or more. */
+UI_TEXT(SV_RUN_WARN_NODE, 144,
+    "TEST moves the servo at full speed, end to end. The angle node on the surface can come off: secure it or take it off first.",
+    "TEST bewegt den Servo mit voller Geschwindigkeit von Ende zu Ende. Das Winkelmodul am Ruder kann sich lösen: vorher sichern oder abnehmen.")
+UI_TEXT(SV_RUN_WARN_FAMILY, 144,
+    "Maker not read yet: the run refuses a Hitec servo after its read. For one, PULSE MIN and MAX have to cover %uus to %uus.",
+    "Hersteller noch nicht gelesen: Einen Hitec-Servo weist der Lauf nach dem Lesen ab. Für ihn müssen PULS MIN und MAX %uus bis %uus abdecken.")
 UI_TEXT(SV_LIM_PROG_PD_OFF, 58,
     "PROGRAMMING: PD MINI OUTPUT OFF",
     "PROGRAMMIEREN: PD-MINI-AUSGANG AUS")
@@ -7871,6 +8465,14 @@ UI_TEXT(ALERT_FW_ROLLED_BACK, 94,
 UI_TEXT(ALERT_FW_UNCONFIRMED, 188,
     "Panel firmware %s was not kept. The next restart restores the previous version.",
     "Panel-Firmware %s wurde nicht übernommen. Beim nächsten Start läuft wieder die vorherige Version.")
+/* The panel's own reset reason at its start (start_reason.h); %s is its
+ * word, PANIC or BROWNOUT for example. */
+UI_TEXT(ALERT_START_FAULT, 94,
+    "The panel restarted after a firmware fault (%s).",
+    "Panel nach einem Firmware-Fehler neu gestartet (%s).")
+UI_TEXT(ALERT_START_SUPPLY, 188,
+    "The panel restarted: its supply voltage dropped (%s). Check cable and supply.",
+    "Panel neu gestartet: Versorgungsspannung eingebrochen (%s). Prüfe Kabel und Netzteil.")
 UI_TEXT(ALERT_POLES, 94,
     "The IOmcu rejected the pole count.",
     "Der IOmcu hat die Polzahl abgelehnt.")
@@ -8130,6 +8732,15 @@ UI_TEXT(UPD_RUNS_BAL, 30,
 UI_TEXT(ALERT_ARM_DEVUPD, 94,
     "Cannot switch to ARMED: a wireless device update is running.",
     "ARMED gesperrt: Ein Update eines Funkgeräts läuft.")
+UI_TEXT(ALERT_ARM_PAIRING, 94,
+    "Cannot switch to ARMED: a Bluetooth pairing is running.",
+    "ARMED gesperrt: Ein Bluetooth-Koppeln läuft.")
+UI_TEXT(ALERT_PROG_PAIRING, 94,
+    "Programmer not started: a Bluetooth pairing is running.",
+    "Programmierung nicht gestartet: Ein Bluetooth-Koppeln läuft.")
+UI_TEXT(ALERT_ON_PAIRING, 94,
+    "No supply ON: a Bluetooth pairing is running.",
+    "Kein ON des Netzteils: Ein Bluetooth-Koppeln läuft.")
 UI_TEXT(ALERT_ARM_PNODE, 94,
     "Cannot switch to ARMED: no power node readings. Set INA228 source WIRED or connect the node.",
     "ARMED gesperrt: Leistungsmodul sendet nicht. INA228-Quelle WIRED oder Modul verbinden.")
@@ -8408,6 +9019,9 @@ UI_TEXT(DEV_NAME_DNODE, 36,
 UI_TEXT(DEV_NAME_WS185, 36,
     "1.85 node",
     "1.85-Modul")
+UI_TEXT(DEV_NAME_WS169, 36,
+    "1.69 node",
+    "1.69-Modul")
 UI_TEXT(DEV_NAME_BAL, 36,
     "Balance node",
     "Auswuchtmodul")
@@ -11189,6 +11803,9 @@ UI_TEXT(UPD_DNODE_LINE, 0,
 UI_TEXT(UPD_WS185_LINE, 0,
     "1.85 node: %s. Release: %s.",
     "1.85-Modul: %s. Release: %s.")
+UI_TEXT(UPD_WS169_LINE, 0,
+    "1.69 node: %s. Release: %s.",
+    "1.69-Modul: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
     "BOOT AM MODUL 1s HALTEN: %us")
@@ -11201,6 +11818,9 @@ UI_TEXT(UPD_DNODE_HEAD, 0,
 UI_TEXT(UPD_WS185_HEAD, 0,
     "1.85 NODE FIRMWARE",
     "1.85-MODUL-FIRMWARE")
+UI_TEXT(UPD_WS169_HEAD, 0,
+    "1.69 NODE FIRMWARE",
+    "1.69-MODUL-FIRMWARE")
 UI_TEXT(UPD_PNODE_HOLD, 0,
     "HOLD 2s TO UPDATE THE POWER NODE",
     "2s HALTEN ZUM LEISTUNGSMODUL-UPDATE")
@@ -11400,6 +12020,9 @@ UI_TEXT(UPD_WIZ_N_DNODE, 0,
 UI_TEXT(UPD_WIZ_N_WS185, 0,
     "1.85 NODE",
     "1.85-MODUL")
+UI_TEXT(UPD_WIZ_N_WS169, 0,
+    "1.69 NODE",
+    "1.69-MODUL")
 UI_TEXT(UPD_WIZ_N_BAL, 0,
     "BALANCE NODE",
     "AUSWUCHTMODUL")
@@ -13483,6 +14106,18 @@ UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SESSION,
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_RANGE,
     "Pulse past node channel range",
     "Puls über Modulkanalbereich")
+UI_SERVO_TEXT(SERVO_STR_AB_DECLINED,
+    "ended by the answer",
+    "durch die Antwort beendet")
+UI_SERVO_TEXT(SERVO_STR_AB_NO_ANSWER,
+    "no answer within 30s",
+    "keine Antwort in 30s")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SAFE,
+    "SAFE at the servo node",
+    "SAFE am Servomodul")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_ERROR,
+    "Error at the servo node",
+    "Fehler am Servomodul")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -14392,6 +15027,32 @@ UI_SERVO_TEXT(SERVO_STR_L_R_ROWS_PAST,
     "past its cap %lu",
     "Stellungen:      bewertet %lu, in der CSV "
     "%u, über ihrer Grenze %lu")
+/* What a run asks before it writes (servo_ask.h) and the center run: their
+ * phases and reasons. */
+UI_SERVO_TEXT(SERVO_STR_PH_FIRST,
+    "FIRST MOVE",
+    "ERSTE BEWEGUNG")
+UI_SERVO_TEXT(SERVO_STR_PH_ASK,
+    "WAITS FOR ANSWER",
+    "WARTET AUF ANTWORT")
+UI_SERVO_TEXT(SERVO_STR_PH_CENTER,
+    "TO CENTER",
+    "ZUR MITTE")
+UI_SERVO_TEXT(SERVO_STR_RA_WHY_RESERVE,
+    "no MARGIN with a Hitec servo",
+    "keine RESERVE beim Hitec-Servo")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_AT_REST,
+    "no rest at PULSE CENTER in 5s",
+    "in 5s nicht ruhig an PULS MITTE")
+UI_SERVO_TEXT(SERVO_STR_START_CENTER_RUNS,
+    "CENTER IS RUNNING",
+    "ZENTRIEREN LÄUFT")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_SEEN,
+    "no servo's current seen",
+    "kein Strom eines Servos")
+UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
+    "blocked or loaded at rest",
+    "in Ruhe blockiert oder belastet")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the
@@ -15701,6 +16362,10 @@ UI_TEXT(IMU_CAL_DONE, 92,
 UI_TEXT(IMU_CAL_FAILED, 92,
     "CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN",
     "KALIBRIERUNG OHNE FRAMES BEENDET. VERSUCHE ES ERNEUT")
+/* The link was lost, or the sensor refused a write, before its SAVE. */
+UI_TEXT(IMU_CAL_UNSAVED, 92,
+    "CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN",
+    "KALIBRIERUNG NICHT IM SENSOR GESPEICHERT: KALIBRIERE ERNEUT")
 UI_TEXT(IMU_NO_NAME, 0,
     "NO NAME",
     "OHNE NAMEN")
@@ -16212,6 +16877,9 @@ UI_TEXT(ALERT_SRV_LOST, 94,
 UI_TEXT(ALERT_SRV_CMD_GAP, 94,
     "SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "SERVOMODUL NAHM KEINE BEFEHLE AN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(ALERT_SRV_OFF_NO, 94,
+    "SERVO NODE REFUSED AN OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "SERVOMODUL LEHNTE EIN AUS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
 UI_TEXT(ALERT_PNODE_LOST, 94,
     "POWER NODE READINGS LOST WHILE ARMED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MESSWERTE DES LEISTUNGSMODULS BEI ARMED VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
@@ -16915,9 +17583,15 @@ UI_TEXT(SNODE_LOCK_PAIRING, 43,
 UI_TEXT(SNODE_LOCK_BOND, 43,
     "NODE ARMED: SAFE NODE FIRST",
     "MODUL ARMED: ERST MODUL SAFE")
+UI_TEXT(SNODE_LOCK_RAIL, 43,
+    "NODE'S RAIL OR A PORT ON: ALL OFF FIRST",
+    "SCHIENE/PORT AM MODUL AN: ERST ALLES AUS")
 UI_TEXT(SNODE_LOCK_NO_LINK, 43,
     "NO LINK TO THE NODE",
     "KEIN LINK ZUM MODUL")
+UI_TEXT(SNODE_KEYS_LIVE, 94,
+    "NO PAIR, FORGET OR UNBIND WHILE ARMED, A SUPPLY IS ON OR A PROGRAMMER HOLDS A PORT",
+    "KEIN KOPPELN, LÖSCHEN, LÖSEN BEI ARMED, NETZTEIL AN ODER PROGRAMMER AM PORT")
 UI_TEXT(SNODE_BOND_ALERT_CMP, 94,
     "COMPARE THE NUMBER WITH THE SERVO NODE'S, THEN HOLD SAME NUMBER ON BOTH",
     "ZAHL MIT DER DES SERVOMODULS VERGLEICHEN, DANN AUF BEIDEN GLEICHE ZAHL HALTEN")
@@ -18459,8 +19133,8 @@ UI_DIAL_TEXT(DIAL_L_PULSE,
     "PULS")
 
 /* The touch nodes' screens (firmware/node/main/node_bui*.c, node_aface.c)
- * on the Waveshare ESP32-S3-Touch-LCD-1.85: the ANGLE home, its ZERO, the
- * 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
+ * on the Waveshare ESP32-S3-Touch-LCD-1.85 and -1.69: the ANGLE home, its
+ * ZERO, the 6-step CALIBRATE, the SETUP rows, and the cell and switch-off popups of
  * either role.  test_node_bui holds every string inside the glass where it is
  * drawn, in both languages. */
 UI_DIAL_TEXT(DIAL_N_DEFLECTION,
@@ -18634,6 +19308,9 @@ UI_DIAL_TEXT(DIAL_N_SWITCHING_OFF,
 UI_DIAL_TEXT(DIAL_N_CHARGE_USB,
     "CHARGE OVER USB-C",
     "ÜBER USB-C LADEN")
+UI_DIAL_TEXT(DIAL_N_CELL_NOT_USB,
+    "CELL UNDER 2000mAh: NOT ON USB",
+    "ZELLE UNTER 2000mAh: KEIN USB")
 UI_DIAL_TEXT(DIAL_N_ON_USB,
     "ON USB",
     "AN USB")
@@ -18679,7 +19356,7 @@ UI_DIAL_TEXT(DIAL_N_AGAIN,
     "ERNEUT")
 UI_DIAL_TEXT(DIAL_N_TILE_NODE,
     "NODE",
-    "NODE")
+    "MODUL")
 UI_DIAL_TEXT(DIAL_N_TILE_NODE_SUB,
     "ROLE, NAME",
     "ROLLE, NAME")
@@ -18707,6 +19384,21 @@ UI_DIAL_TEXT(DIAL_N_TILE_SCREEN,
 UI_DIAL_TEXT(DIAL_N_TILE_SCREEN_SUB,
     "DIM, AUTO OFF",
     "DIMMEN, AUTO-AUS")
+UI_DIAL_TEXT(DIAL_N_TILE_BATT,
+    "BATTERY",
+    "AKKU")
+UI_DIAL_TEXT(DIAL_N_CELL,
+    "CELL",
+    "ZELLE")
+UI_DIAL_TEXT(DIAL_N_CHARGE_1,
+    "USB CHARGES WITH UP TO 2A",
+    "USB LÄDT MIT BIS ZU 2A")
+UI_DIAL_TEXT(DIAL_N_CHARGE_2,
+    "NO CELL UNDER 2000mAh",
+    "KEINE ZELLE UNTER 2000mAh")
+UI_DIAL_TEXT(DIAL_N_CHARGE_3,
+    "WHILE USB IS CONNECTED",
+    "SOLANGE USB ANGESTECKT IST")
 UI_DIAL_TEXT(DIAL_N_BOARD,
     "BOARD",
     "BOARD")

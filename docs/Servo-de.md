@@ -1479,7 +1479,7 @@ Ein Lauf mit dem Winkelmodul nennt das Modul: `NODE antwortet nicht` und
 #### Das Winkelmodul als Winkelquelle
 
 WINKELQUELLE `NODE` liest das Winkelmodul, ein Waveshare
-ESP32-S3-Touch-LCD-1.85 in der Rolle ANGLE, gebunden unter SETUP > WIRELESS > WINKELMODUL
+ESP32-S3-Touch-LCD-1.85 oder ESP32-S3-Touch-LCD-1.69 in der Rolle ANGLE, gebunden unter SETUP > WIRELESS > WINKELMODUL
 ([Sensormodul](Nodes-angle-de.md)). Das Modul sendet die
 Winkel um seine X- und Y-Achse alle 20ms; Gieren sendet es nicht. Das
 Panel gibt jeden Frame in ein eigenes IMU-Modell des Moduls
@@ -2009,7 +2009,8 @@ Augenmaß eingestellten Weg am Sender. An einem KST- oder Chaservo-Servo
 liegt RESERVE in der Pulslänge: Der Pulsbereich des Servos reicht über
 1000us und 2000us hinaus, so dass ein Sender bei vollem Knüppel plus
 Trimmung, über 2000us, die Fläche noch bewegt. Der Lauf steht in
-`shared/servo/servo_rudder_auto.c`, der Bildschirm in
+`shared/servo/servo_rudder_auto.c`, sein Schritt am Prüfstand in
+`shared/ui/servo_rudder_auto_run.c`, der Bildschirm in
 `shared/ui/servo_rudder_auto_panel.c`, seine Karte BEREIT in
 `shared/ui/servo_rudder_auto_ready.c` und `shared/ui/servo_ready.c`. AUTO vertraut der Winkelquelle: Mit
 WINKELQUELLE IMU oder NODE nimmt es die Winkel, die die
@@ -2931,7 +2932,7 @@ die Anlegezeit in einem Ordner mit 999 Läufen einer Art.
 
 SERVO NODE zeigt die 9 Kanäle, die Schiene und die 9 Portschalter des
 Servomoduls ([Servomodul](Nodes-servo-de.md)) über Bluetooth LE (Low
-Energy). Der Bildschirm öffnet von der neunten Kachel des SERVO-Hubs. Die
+Energy). Der Bildschirm öffnet von der letzten Kachel des SERVO-Hubs. Die
 Zeile der Kachel nennt das gebundene Modul und seine Verbindung
 (`rcbench-srv-5B20 RAIL ON`, das Wort aus SETUP > WIRELESS). Die Kachel ist grau mit
 `KEIN SERVOMODUL GEBUNDEN`, solange Servomodul in SETUP > WIRELESS AUS ist
@@ -3409,7 +3410,7 @@ ist zur Zeit ein:
    `VERBINDEN ABGELEHNT`.
 3. VERBINDEN von KST mit seinem Lesen. Antwortet kein Servo: VERBINDEN von
    HITEC D mit seinem Lesen. Klassische Hitec-Servos werden nicht
-   versucht; SERVO > PROGRAMM programmiert sie an einem Modulport eines
+   versucht; SERVO > HITEC programmiert sie an einem Modulport eines
    IOmcu ab Link-Protokoll 4.47. Die Zeile liest
    `KST V8 GELESEN`, `HITEC D485HW GELESEN` oder
    `KEIN SERVO ANTWORTETE AUF KST ODER HITEC D`.
@@ -3851,6 +3852,153 @@ Grenzen an einem Modulport:
 - Nicht an Hardware gelaufen: die Laufreigabe zwischen den Sitzungen, die
   Ankunftsschwankung der Fenster bei belegtem Funk und der Brown-out-Gang
   am Sollwert der Schiene.
+
+## Servoläufe ohne SERVO-Seite
+
+`shared/ui/include/servo_run.h` startet RUDDER AUTO, LIMIT RUN, TEST und
+CENTER für eine andere Seite des Panels: eine Konfiguration, eine Liste
+dessen, was den Start zurückhält, 2s Halten, der Zustand, STOP und ein
+Ergebnis. Die Läufe, ihr Schutz und ihre Dateien sind die der SERVO-Seiten;
+die Einstellungen der SERVO-Seiten stehen nach einem Lauf unverändert. Noch
+nutzt es keine Seite des Panels.
+
+- CENTER bringt den Servo eines Ports über die langsame Rampe,
+  höchstens 500us in 1s, auf PULS MITTE und hält ihn dort, bis der Strom 500ms lang innerhalb von
+  100mA bleibt, frühestens 1000ms nach der Rampe. Dann gehen alle Ausgänge
+  aus und der Prüfstand auf SAFE. Ein Servo, der in 5s nicht zur Ruhe kommt,
+  beendet den Lauf mit allen Ausgängen aus. Das Ergebnis hält zwei Ströme,
+  jeder der Mittelwert von Fenstern zu 50ms: den höchsten, die Rampe eingeschlossen,
+  und den in Ruhe. Ein höchster Strom unter 20mA beendet CENTER als FAIL,
+  kein Servo zu sehen: Das ist der kleinste Strom, an dem eine Bewegung
+  erkannt wird. Ein Servo, der schon auf PULS MITTE stand und mit weniger
+  hält, endet ebenso. Ein Strom in Ruhe über 150mA beendet es als FAIL,
+  blockiert oder belastet. Um so viel liegt er über dem freien Strom, wenn
+  LIMIT RUN ein Klemmen sieht, hier von 0 aus gezählt. Die Grenzen 100mA und
+  150mA sind gewählt, nicht gemessen. CENTER läuft mit 5.0V, liest
+  keinen Servo und schreibt keine Datei.
+- RUDDER AUTO und LIMIT RUN können nach einer ersten Bewegung fragen, bevor
+  etwas geschrieben wird: Der Servo geht von PULS MITTE 20% des Wegs zu PULS
+  MAX, höchstens 100us, bleibt dort, und die Änderung des Winkels wird
+  genannt, beim Winkelmodul um beide Achsen. Der Aufrufer antwortet weiter
+  oder beenden. Die Frage kommt nur, wenn der Aufrufer sie einschaltet.
+- Ein Lauf, der schreibt, kann den Servo vor dem ersten Schreiben mit einem
+  erwarteten vergleichen: Hersteller, Modell, Seriennummer, Endpoints und
+  Pulse. Weichen sie ab, fragt er. Ein Servo von KST oder Chaservo nennt seine
+  Register und weder Modell noch Seriennummer; ein anderes 20k_sel zählt als
+  anderes Modell, das gleiche 20k_sel sagt über das Modell nichts. Ein
+  Hitec-Servo der D-Serie nennt sein Modell, ein klassischer Hitec-Servo
+  Namen und Seriennummer.
+- STOP beendet den Lauf sofort, auch während einer Frage. Ohne Antwort in 30s
+  endet der Lauf mit allen Ausgängen aus. Während der Vergleich wartet, beendet
+  ein Fehler den Lauf sofort: Versorgung weg, ausgelöst oder aus, die Schiene
+  unter 3.0V, der Programmierer ohne den Port, und an einem Port des
+  Servomoduls ein SAFE oder ein Fehler des Moduls.
+- Die Familie des Programmierers lässt sich vom Servo lesen: Der Lauf
+  verbindet sich als der Hersteller, den das Etikett des Servos nennt, ohne
+  einen als KST, und als der nächste, solange kein Servo antwortet. LIMIT RUN
+  und RUDDER AUTO programmieren mit 5.0V. LIMIT RUN weist einen Hitec-Servo
+  ab, dessen Pulse, 850us bis 2150us bei der D-Serie und 900us bis 2100us bei
+  einem klassischen, nicht innerhalb von PULS MIN und MAX liegen. Betrifft das
+  eine Familie, die der Lauf nach der ersten versucht, enthält die Liste vor
+  dem Start eine Warnung.
+- TEST nimmt 4.8V, 6.0V, 7.4V oder 8.4V. Bei WINKELQUELLE NODE enthält die
+  Liste vor dem Start eine Warnung: TEST bewegt den Servo mit voller
+  Geschwindigkeit, und das Winkelmodul am Ruder kann sich lösen. An einem
+  Modulport setzt der Aufrufer BEWEGUNG und EINBRUCH-GRENZE,
+  und die Dateien gehen als `automatic test_nnn.csv` und `.txt` in den Ordner
+  des Servos.
+
+### Kennzahlen der Gründe
+
+Ein Ergebnis nennt seinen Grund mit einer Zahl, die über die
+Firmwareversionen gleich bleibt. 1 bis 99 ist das Ende durch einen Menschen:
+das Ergebnis heißt STOPPED. Ab 100 heißt es ABORTED, FAIL oder NOT STARTED. Die
+Namen sind die von `servo_run_code_t`.
+
+| Kennzahl | Name | Grund |
+|----------|------|-------|
+| 0 | `SERVO_RUN_C_NONE` | kein Grund: der Lauf hat bestanden, oder keiner ist beendet |
+| 1 | `SERVO_RUN_C_STOP` | STOP gedrückt: der des Panels oder der des Laufs |
+| 2 | `SERVO_RUN_C_LEFT` | die Seite verlassen, oder der Lauf von seinem Aufrufer beendet |
+| 3 | `SERVO_RUN_C_SETTINGS` | eine Einstellung des Laufs geändert |
+| 4 | `SERVO_RUN_C_DECLINED` | eine Frage des Laufs mit seinem Ende beantwortet |
+| 5 | `SERVO_RUN_C_NO_ANSWER` | keine Antwort darauf in 30s |
+| 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler |
+| 101 | `SERVO_RUN_C_DISARMED` | der Prüfstand ging im Lauf auf SAFE, durch DISARM oder durch einen Fehler |
+| 102 | `SERVO_RUN_C_LINK` | die Verbindung zur IOmcu verloren |
+| 103 | `SERVO_RUN_C_TOUCH` | Touch-Ereignisse verloren |
+| 104 | `SERVO_RUN_C_NO_SWITCH` | der Prüfstand ging nicht auf SAFE oder ARMED, als der Lauf es verlangte |
+| 110 | `SERVO_RUN_C_SUPPLY_LOST` | das Netzteil antwortet nicht |
+| 111 | `SERVO_RUN_C_SUPPLY_TRIP` | das Netzteil hat abgeschaltet |
+| 112 | `SERVO_RUN_C_SUPPLY_OFF` | der Ausgang des Netzteils ging aus |
+| 113 | `SERVO_RUN_C_SUPPLY_STALE` | seit 1.5s kein neuer Messwert des Netzteils |
+| 114 | `SERVO_RUN_C_SUPPLY_NOT_ON` | der Ausgang des Netzteils kam nicht |
+| 115 | `SERVO_RUN_C_SUPPLY_SET` | ein Sollwert nicht übernommen |
+| 116 | `SERVO_RUN_C_SUPPLY_CAP` | eine Stufe über den Grenzen des Netzteils |
+| 117 | `SERVO_RUN_C_SUPPLY_CC` | das Netzteil in der Strombegrenzung |
+| 118 | `SERVO_RUN_C_SUPPLY_CHANGED` | Sollwerte oder die Spannung der Schiene geändert |
+| 119 | `SERVO_RUN_C_RAIL_LOW` | ein Messfenster ohne die Spannung der Schiene |
+| 120 | `SERVO_RUN_C_METER_STALE` | kein Messfenster des INA3221 |
+| 121 | `SERVO_RUN_C_METER_RESET` | der INA3221 hat sich zurückgesetzt |
+| 122 | `SERVO_RUN_C_METER_SILENT` | der INA3221 antwortet nicht |
+| 123 | `SERVO_RUN_C_METER_EMPTY` | Messfenster ohne Strom |
+| 124 | `SERVO_RUN_C_METER_SETUP` | die Einrichtung des INA3221 ist weg |
+| 125 | `SERVO_RUN_C_METER_OTHER` | ein anderer Messer hat übernommen |
+| 130 | `SERVO_RUN_C_AS5600_SILENT` | kein Winkel vom AS5600 |
+| 131 | `SERVO_RUN_C_AS5600_GAPS` | dasselbe zweimal in 10s |
+| 132 | `SERVO_RUN_C_IMU_SILENT` | kein Winkel von der IMU |
+| 133 | `SERVO_RUN_C_IMU_GAPS` | dasselbe zweimal in 10s |
+| 134 | `SERVO_RUN_C_ANGLE_SILENT` | kein Winkel vom Winkelmodul |
+| 135 | `SERVO_RUN_C_ANGLE_GAPS` | dasselbe zweimal in 10s |
+| 136 | `SERVO_RUN_C_ANGLE_LOST` | RUDDER AUTO: die Winkelquelle gibt keinen |
+| 140 | `SERVO_RUN_C_NODE_LOST` | die Verbindung zum Servomodul verloren |
+| 141 | `SERVO_RUN_C_NODE_LATE` | Messfenster des Servomoduls zu spät |
+| 142 | `SERVO_RUN_C_NODE_LEFT` | das Servomodul hat ARMED verlassen |
+| 143 | `SERVO_RUN_C_NODE_STALL` | der Blockierstopp des Servomoduls |
+| 144 | `SERVO_RUN_C_NODE_SESSION` | die Sitzung des Programmierers über das Servomodul abgerissen |
+| 145 | `SERVO_RUN_C_NODE_RANGE` | ein Puls über dem Bereich des Modulkanals |
+| 146 | `SERVO_RUN_C_NODE_TRIP` | die Schiene des Servomoduls hat ausgelöst |
+| 147 | `SERVO_RUN_C_NODE_RAIL` | die Schiene des Servomoduls kam in 3000ms nicht |
+| 148 | `SERVO_RUN_C_NODE_PREP` | Quellen oder Sollwert des Servomoduls nicht zurückgelesen |
+| 149 | `SERVO_RUN_C_NODE_CARD` | das Halten auf der Karte des Servomoduls blieb aus |
+| 150 | `SERVO_RUN_C_NODE_CMD` | das Servomodul nahm keine Befehle an |
+| 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE am Servomodul, während der Vergleich wartet |
+| 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet |
+| 200 | `SERVO_RUN_C_PROG` | eine Sitzung des Programmierers ist gescheitert |
+| 201 | `SERVO_RUN_C_NO_SERVO` | kein Servo des Programmierers gelesen |
+| 202 | `SERVO_RUN_C_WRITE` | ein Schreiben abgelehnt oder verloren |
+| 203 | `SERVO_RUN_C_WRITE_CAP` | die meisten Schreibvorgänge eines Laufs erreicht |
+| 204 | `SERVO_RUN_C_OTHER_VALUES` | der Servo hält andere Werte, als der Lauf schrieb |
+| 205 | `SERVO_RUN_C_MAPPING` | das Ende, das ein Register bewegt, nicht gefunden |
+| 206 | `SERVO_RUN_C_RESERVE` | eine RESERVE über 0% bei einem Hitec-Servo |
+| 300 | `SERVO_RUN_C_CURRENT` | ein Messwert von 3.0A oder mehr |
+| 301 | `SERVO_RUN_C_CLIPPED` | ein Messwert über dem Bereich des Messers |
+| 302 | `SERVO_RUN_C_STALL` | der Servo blockiert |
+| 303 | `SERVO_RUN_C_BINDS` | das Ruder klemmt vor seinem Ausschlag |
+| 304 | `SERVO_RUN_C_NOT_STILL` | der Winkel kam nicht rechtzeitig zur Ruhe |
+| 305 | `SERVO_RUN_C_NOT_AT_REST` | CENTER: der Servo nicht ruhig in 5s |
+| 306 | `SERVO_RUN_C_SEARCH_LONG` | eine Suche über ihrer Zeit |
+| 307 | `SERVO_RUN_C_SMALLEST` | der Servo klemmt beim kleinsten Wert |
+| 308 | `SERVO_RUN_C_STILL_BINDS` | ein Ende klemmt nach dem Programmieren |
+| 309 | `SERVO_RUN_C_NO_STOP` | kein Anschlag nach dem Schreiben gefunden |
+| 310 | `SERVO_RUN_C_BEFORE_NEUTRAL` | ein freies Ende nicht hinter NEUTRAL |
+| 311 | `SERVO_RUN_C_NEUTRAL` | NEUTRAL außerhalb der Pulse des Servos |
+| 312 | `SERVO_RUN_C_RANGE` | die Pulse des Servos über PULS MIN oder PULS MAX hinaus |
+| 313 | `SERVO_RUN_C_REGISTER` | der Ausschlag braucht einen Wert außerhalb des Registers |
+| 314 | `SERVO_RUN_C_NO_EFFECT` | Schreiben bewegt das Ruder nicht |
+| 315 | `SERVO_RUN_C_VALUE_FAR` | ein Wert zu weit von seiner Schätzung, nicht geschrieben |
+| 316 | `SERVO_RUN_C_VERIFY` | eine letzte Messung neben dem Ziel |
+| 317 | `SERVO_RUN_C_STOP_SHORT` | ein mechanischer Anschlag vor dem Ausschlag |
+| 318 | `SERVO_RUN_C_LIMITS` | TEST: eine Grenze seines Berichts überschritten |
+| 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe |
+| 320 | `SERVO_RUN_C_LOADED` | CENTER: über 150mA in Ruhe |
+| 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
+| 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
+| 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |
+| 403 | `SERVO_RUN_C_START_PD` | der Start: der PD mini kam nicht |
+| 404 | `SERVO_RUN_C_START_ARM` | der Start: kein ARMED |
+| 405 | `SERVO_RUN_C_START_RUN` | der Lauf lehnte seinen Start ab |
+| 406 | `SERVO_RUN_C_START_FAILSAFE` | der Start: das Failsafe der IOmcu steht |
 
 ## Voraussetzungen
 

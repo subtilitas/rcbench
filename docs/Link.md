@@ -38,6 +38,26 @@ request is refused. While it is set a write of ARM is refused with NOT_ARMED. Th
 CLEAR releases it. It is not the failsafe: STATUS does not report it, and the
 supply's ON does not read it. [Safety](Safety.md#arm-latch) has the rules.
 
+### The IOmcu's CAN controller
+
+The XL2515 loses its set-up when it resets by itself, for example on a dip
+of its supply: it then sits in configuration mode and answers nothing. The
+IOmcu brings it up again from its main loop (`shared/can/can_watch.h`):
+
+| | |
+| --- | --- |
+| Looked at | with no frame for 200ms, no output driven, once per 1000ms: the mode in CANSTAT and the bit timing in CNF1 to CNF3 |
+| Restarted | when either differs from what the IOmcu set on two reads in a row, so one wrong SPI (Serial Peripheral Interface) transfer restarts nothing: reset, 10ms, configuration, 1ms, normal mode. The waits pass between passes of the main loop |
+| No answer | also when the controller does not answer at boot: a new try every 1000ms |
+| Bus-off | no restart: the controller keeps its set-up and rejoins by itself |
+| Outputs | unchanged. The 200ms of silence switched them off, and the failsafe and the arm latch stay set until a CLEAR |
+
+A lost set-up is found and repaired within about 1.3s by calculation from
+these limits; the time until the panel's band shows the link again is not
+measured. `restarts` in the [console report](Bringup.md#iomcu) counts the
+times the main loop brought the controller up. The UART transport has no
+such set-up to lose.
+
 ### A lost answer
 
 From protocol 4.37 the panel numbers its requests and sends a request once
@@ -137,7 +157,7 @@ started, which is a different diagnosis from a bus with no errors.
 ## Protocol
 
 The protocol uses pages of up to 32 sixteen-bit registers, read and written in windows. The
-IOmcu transmits only in answer to a request. Protocol version 4.59. The
+IOmcu transmits only in answer to a request. Protocol version 4.60. The
 major version is register 0 of page 0. The major version changes when a register
 changes meaning or a page is renumbered. The minor version changes when a page or
 register is added at the end, where an older panel can ignore it.
@@ -317,7 +337,7 @@ BAD_VALUE ([S.BUS output](#sbus-output)).
 From 4.54 RX_CTL takes the operation REFORMAT: the held port's line changes
 bus and the pin stays with the page ([Receiver bus on a programming port](LinkRx.md)); an older IOmcu
 refuses it with BAD_VALUE.
-From 4.55 RX_PASS (0x4B) decodes S.BUS or SUMD (and, from 4.58, PPM) on the IOmcu and drives PWM
+From 4.55 RX_PASS (0x4B) decodes S.BUS or SUMD (from 4.58 also PPM, from 4.60 also CRSF) on the IOmcu and drives PWM
 outputs from the receiver's channels; an IOmcu before 4.55 and boards 3 and 4
 refuse it with BAD_PAGE ([Bus receiver on the PWM outputs](LinkRx.md#bus-receiver-on-the-pwm-outputs-rx_pass)).
 From 4.56 the S.BUS count-to-pulse scale ([Receivers: Scale](Receivers.md#scale))
@@ -338,6 +358,10 @@ and the decoder's counters. The IOmcu of boards 1 and 2 reports
 `LINK_CAP_RX_FRAMES` (bit 13). An IOmcu before 4.59 refuses the bit with the
 refusal `BUS` and the pages with BAD_PAGE
 ([Decoded frames](LinkRx.md#decoded-frames-rx_frame-and-rx_fraw-from-459)).
+From 4.60 RX_PASS decodes CRSF, bus 3, and drives the mapped PWM outputs from its
+channels ([CRSF on the PWM outputs](LinkRx.md#crsf-on-the-pwm-outputs-from-460)).
+An IOmcu before 4.60 refuses `ENABLE` 1 on it with BAD_VALUE, and the panel does
+not ask it.
 The IOmcu never reads the panel's minor; a page
 an older panel does not know is a page it never writes.
 
@@ -672,6 +696,44 @@ still holds one, and with an empty store otherwise.
 the binding over both halves, a 4.40 panel against a 4.41 IOmcu and the
 reverse; `test_outstore` reads a version 8 record back and saves it as
 version 9.
+
+### A save that fails
+
+The IOmcu reads back every sector it erases for a save and every record it
+programs, and compares the bytes (`shared/outputs/include/out_store_verify.h`).
+A save has 3 attempts, each on a pass of its own while nothing drives; a
+sector that is not all 0xFF after its erase and a record that differs from
+what was written each use one, and a wrong record is skipped for the next
+slot. After the third:
+
+- the IOmcu sets fault bit 6 (`STORE_OFF`), and the panel's alert band says
+  `IOmcu storage unavailable. Settings will be lost at restart.`
+- the binding in use stays in force from RAM, and the record saved before
+  stays the live one in flash: a restart brings that one back;
+- PD mini wiring that is not in flash stays unattached and its ON is
+  refused with NOT_ARMED, because a restarted IOmcu would not find the
+  module to switch it off. This holds after a failed save and with the
+  store off for this boot. Wiring that is in flash stays usable.
+
+The next save starts with 3 new attempts, 500ms or more apart. The bit is
+clear while it runs and sets again when it fails, 1400ms at the earliest, so
+the alert shows for every failed save. A return to the set-up the flash holds
+clears the bit without a write.
+
+SAVE on SETUP is offered while the bit is set. A press, and every write of
+the panel's settings, writes SUPPLY's wiring to the IOmcu once more as the
+page holds it, once its output is off. While a failed save stands, a write to
+SUPPLY's wiring, SENSE, SENSE_MAP, SENSE_LIMIT or PROG asks for a save even
+with the same content. One save holds the whole set-up of the IOmcu. With the
+store off for this boot, only a restart of the IOmcu helps.
+
+A sector that holds nothing still wanted is erased ahead of the save that
+needs it. One that does not read as erased afterwards is not erased again
+until a save has been good.
+
+`test_out_store_run` runs the sequence of load, save and erase, and
+`test_out_store_verify` the read-back, both on a modelled flash. How
+often a save fails on the module's flash is not measured.
 
 ### Reads of at most 16 registers
 
@@ -1358,7 +1420,7 @@ per 5s offer.
 
 | Page | Name | Access | Registers |
 | ---: | --- | --- | --- |
-| 0x00 | IDENTITY | read | protocol major, protocol minor, firmware major, minor, patch, board (1 the RP2350-CAN wired by hand, 2 the rbmod carrier, 3 the remote servo node; [Boards with soldered pins](#boards-with-soldered-pins)), capabilities bitmap (bit 10, `LINK_CAP_LA_IMAGE`, alone: the logic analyser image, [The LA image](LogicAnalyser.md#the-la-image)). Since 4.41 the page has 9 registers: register 7 the chip's revision (SYSINFO CHIP_ID bits 31 to 28: 2 on an RP2350 A2, 3 on A3 and A4) and register 8 its boot ROM's version (2 on A2, 3 on A3, 4 on A4), both 0 on boards 1 and 2. Since 4.50 it has 10: register 9 `FIRMWARE_RC`, N of `MAJOR.MINOR.PATCH-rcN`, 1 to 255, 0 for a final release; a read of it before 4.50 is refused with BAD_RANGE. The panel reads registers 0 to 6 from every IOmcu, register 9 from an IOmcu of its major at 4.50 or later |
+| 0x00 | IDENTITY | read | protocol major, protocol minor, firmware major, minor, patch, board (1 the RP2350-CAN wired by hand, 2 the rbmod carrier, 3 the remote servo node, 4 the rsn9 carrier; [Boards with soldered pins](#boards-with-soldered-pins)), capabilities bitmap (bit 10, `LINK_CAP_LA_IMAGE`, alone: the logic analyser image, [The LA image](LogicAnalyser.md#the-la-image)). Since 4.41 the page has 9 registers: register 7 the chip's revision (SYSINFO CHIP_ID bits 31 to 28: 2 on an RP2350 A2, 3 on A3 and A4) and register 8 its boot ROM's version (2 on A2, 3 on A3, 4 on A4), both 0 on boards 1 and 2. Since 4.50 it has 10: register 9 `FIRMWARE_RC`, N of `MAJOR.MINOR.PATCH-rcN`, 1 to 255, 0 for a final release; a read of it before 4.50 is refused with BAD_RANGE. The panel reads registers 0 to 6 from every IOmcu, register 9 from an IOmcu of its major at 4.50 or later |
 | 0x01 | STATUS | read | 10 registers (since 4.21; 8 before it): state (0 idle, 1 armed, 2 failsafe), faults bitmap, uptime in ms (two registers), requests accepted (two registers), XL2515 receive error counter, XL2515 transmit error counter, CAN frames refused since power-up (two registers, low half first; [Refused frames](#refused-frames)) |
 | 0x10 | CONTROL | read, write | ARM (0 switches to SAFE; 1 switches every output to ARMED; from 4.18 0x0002 switches the throttle channels to ARMED, 0x0004 the surfaces and the SERVO PWM programming ports, 0x0006 both; a DShot programming port is a throttle (since 4.28); any other value is refused with BAD_VALUE, [An arm for one role](#an-arm-for-one-role)), THROTTLE (0..10000, hundredths of a percent, and it commands every channel CHAN_CFG marks a throttle and every DShot programming port, since 4.28), MOTOR_POLES, CLEAR (write 0x5AFE to leave failsafe). Registers 0 to 2 are the frame that switches to ARMED |
 | 0x11 | LIMITS | | declared, not served |
@@ -1418,7 +1480,8 @@ Faults bitmap: bit 0 link silent, bit 1 overcurrent, bit 2 over-temperature,
 bit 3 stall, bit 4 heartbeat stopped, bit 5 protocol version mismatch, bit 6
 the IOmcu's flash store is off for this boot (since 4.7): its second
 core did not register for the flash lock-out, so nothing is saved and
-set-ups written over the link run from RAM until a restart, bit 7 the
+set-ups written over the link run from RAM until a restart, or the last
+save failed ([A save that fails](#a-save-that-fails)), bit 7 the
 IOmcu's own watchdog restarted it (since 4.39): core 0 did not pass its
 main loop for 500ms, the restart released every output, and the bit is set
 from the start after it until a CLEAR
@@ -1428,7 +1491,8 @@ is older than the RP2350 A4 stepping and the IOmcu drives nothing
 ([The chip's stepping](#the-chips-stepping)); set from the start until a
 restart. On board 3 bit 1 stands for POWER's `TRIPPED` bits 0 to 9 and 11
 and bit 2 for its bit 10, while they are set. Faults
-are sticky until read and cleared; bit 6 stays set until a restart. Bit 0 needs the link to have carried at
+are sticky until read and cleared; bit 6 stays set until a restart, or after
+a failed save until the next save starts, and returns if that one fails. Bit 0 needs the link to have carried at
 least one request before it can be set: the IOmcu is awake before the
 panel polls, and the wait for the first one is not silence.
 

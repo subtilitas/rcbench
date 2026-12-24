@@ -508,8 +508,9 @@ def io_table_holds(table, header, struct, source, panel, home=None):
     """
     home = LOGFILE if home is None else home
     text = (home / "include" / header).read_text(encoding="utf-8")
-    body = re.search(r"typedef struct \{(.*?)\} " + struct + ";", text,
-                     re.S)
+    # The struct itself: no other typedef between its brace and its name.
+    body = re.search(r"typedef struct \{((?:(?!typedef).)*?)\} " + struct
+                     + ";", text, re.S)
     assert body
     fields = set(re.findall(r"\(\*(\w+)\)\(", body.group(1)))
     src = (home / source).read_text(encoding="utf-8")
@@ -555,6 +556,14 @@ def test_prnb_calls_name_every_card_function_of_the_printer_files_fetch():
     rest = io_table_holds(sc.PRNB_CALLS, "prn_bundle.h", "prnb_io_t",
                           "prn_bundle_apply.c", "panel_prnfetch.c",
                           home=sc.ROOT / "shared" / "prnfiles")
+    assert rest == set()
+
+
+def test_plane_calls_name_every_card_function_of_the_planes():
+    """Plane calls name every card function of the planes."""
+    rest = io_table_holds(sc.PLANE_CALLS, "plane_store.h", "plane_io_t",
+                          "plane_store.c", "panel_plane.c",
+                          home=sc.ROOT / "shared" / "plane")
     assert rest == set()
 
 

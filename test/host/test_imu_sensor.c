@@ -126,14 +126,99 @@ TEST_CASE(the_calibration_ends_at_3000ms_and_not_at_2999ms)
         CHECK_EQ(s.out_n, 0u);
         imu_sensor_tick(&s, t0 + IMU_CAL_MS, true);
         imu_sensor_view(&s, &v);
-        CHECK_EQ(v.cal, IMU_CAL_DONE);
+        CHECK_EQ(v.cal, IMU_CAL_RUNNING);             /* not saved yet */
         CHECK_EQ(v.cal_left_ms, 0u);
         CHECK_EQ(s.out_n, 3u);
         CHECK(is_unlock(s.out[(s.out_head + 0u) % IMU_OUTBOX]));
         CHECK(is_cmd(s.out[(s.out_head + 1u) % IMU_OUTBOX], WIT_REG_CALSW,
                      WIT_CAL_EXIT));
         CHECK(is_cmd(s.out[(s.out_head + 2u) % IMU_OUTBOX], WIT_REG_SAVE, 0u));
+        /* The SAVE goes; DONE once the link takes the next one. */
+        uint8_t c[WIT_CMD_LEN];
+        const uint32_t t1 = t0 + IMU_CAL_MS;
+        for (uint32_t i = 0u; i < 3u; ++i) {
+            CHECK(imu_sensor_next(&s, t1 + i * IMU_CMD_GAP_MS, c));
+            CHECK_EQ(s.cal, IMU_CAL_RUNNING);
+        }
+        CHECK(is_cmd(c, WIT_REG_SAVE, 0u));
+        CHECK(!imu_sensor_next(&s, t1 + 101u, c));
+        CHECK_EQ(s.cal, IMU_CAL_DONE);
+        CHECK(!s.exit_due);
     }
+}
+
+/* The link goes, the sensor refuses a write, or IMU goes OFF after the
+ * calibration's time and before its SAVE was written, with 0 to 3 of the
+ * exit's commands sent: not saved, and the exit is due again.  Its SAVE at
+ * the next connection does not make it DONE. */
+TEST_CASE(a_calibration_cut_before_its_save_was_written_ends_unsaved)
+{
+    for (unsigned how = 0u; how < 3u; ++how) {
+        for (unsigned sent = (how == 1u) ? 1u : 0u; sent <= 3u; ++sent) {
+            imu_sensor_t s;
+            imu_sensor_init(&s);
+            frame_at(&s, 100u, true);
+            CHECK(imu_sensor_calibrate(&s, true, 100u));
+            s.out_n = 0u;                             /* taken by the link */
+            for (uint32_t t = 120u; t <= 3100u; t += 20u) {
+                frame_at(&s, t, true);
+            }
+            CHECK_EQ(s.cal, IMU_CAL_RUNNING);
+            CHECK(s.cal_saving);
+            uint8_t c[WIT_CMD_LEN];
+            for (unsigned i = 0u; i < sent; ++i) {
+                CHECK(imu_sensor_next(&s, 3100u + i * IMU_CMD_GAP_MS, c));
+            }
+            CHECK(!imu_sensor_calibrate(&s, true, 3200u));
+            if (how == 0u) {
+                imu_sensor_tick(&s, 3250u, false);
+            } else if (how == 1u) {
+                imu_sensor_flush(&s);
+            } else {
+                imu_sensor_off(&s);
+            }
+            CHECK_EQ(s.cal, IMU_CAL_UNSAVED);
+            CHECK(s.exit_due);
+            CHECK_EQ(s.out_n, 0u);
+            imu_sensor_tick(&s, 4000u, false);
+            frame_at(&s, 5000u, true);
+            CHECK_EQ(s.out_n, 3u);
+            for (unsigned i = 0u; i < 3u; ++i) {
+                CHECK(imu_sensor_next(&s, 5000u + i * IMU_CMD_GAP_MS, c));
+            }
+            CHECK(!imu_sensor_next(&s, 5200u, c));
+            CHECK_EQ(s.cal, IMU_CAL_UNSAVED);
+        }
+    }
+}
+
+/* With 2 slots free at the calibration's end the exit waits for the third
+ * and goes whole; DONE follows its SAVE. */
+TEST_CASE(a_calibrations_exit_waits_for_room)
+{
+    imu_sensor_t s;
+    imu_sensor_init(&s);
+    frame_at(&s, 100u, true);
+    CHECK(imu_sensor_calibrate(&s, true, 100u));
+    s.out_n = 0u;
+    for (uint32_t t = 120u; t < 3100u; t += 20u) {
+        frame_at(&s, t, true);
+    }
+    s.out_n = IMU_OUTBOX - 2u;
+    frame_at(&s, 3100u, true);
+    CHECK_EQ(s.out_n, IMU_OUTBOX - 2u);
+    CHECK(s.exit_due);
+    CHECK_EQ(s.cal, IMU_CAL_RUNNING);
+    s.out_n = 0u;
+    frame_at(&s, 3120u, true);
+    CHECK_EQ(s.out_n, 3u);
+    uint8_t c[WIT_CMD_LEN];
+    for (unsigned i = 0u; i < 3u; ++i) {
+        CHECK(imu_sensor_next(&s, 3200u + i * IMU_CMD_GAP_MS, c));
+        CHECK_EQ(s.cal, IMU_CAL_RUNNING);
+    }
+    (void)imu_sensor_next(&s, 3400u, c);
+    CHECK_EQ(s.cal, IMU_CAL_DONE);
 }
 
 /* CALIBRATE is refused without the stream or without a valid reading. A
@@ -623,6 +708,8 @@ int main(void)
 {
     RUN(a_command_goes_50ms_after_the_one_before_and_not_at_49ms);
     RUN(the_calibration_ends_at_3000ms_and_not_at_2999ms);
+    RUN(a_calibration_cut_before_its_save_was_written_ends_unsaved);
+    RUN(a_calibrations_exit_waits_for_room);
     RUN(a_calibration_needs_the_stream_and_fails_on_a_stale_reading);
     RUN(a_rate_change_goes_once_and_only_while_connected);
     RUN(the_write_group_waits_for_room_and_for_the_calibration);

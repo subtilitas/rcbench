@@ -77,6 +77,7 @@
 
 #include "servo_id.h"
 #include "servo_name.h"
+#include "servo_range.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -100,17 +101,19 @@ extern "C" {
 /** @brief Bytes of a node's name of up to 23 characters and its
  *         terminator. */
 #define PLANE_NODE_NAME_SIZE 24u
-/** @brief The smallest throw, 0.1°. */
-#define PLANE_THROW_MIN_DDEG 1u
+/** @brief The smallest throw, 0.1°: 0.5°, RUDDER AUTO's. */
+#define PLANE_THROW_MIN_DDEG SERVO_RANGE_THROW_MIN_DDEG
 /** @brief The largest throw, 0.1°: 90.0°. */
-#define PLANE_THROW_MAX_DDEG 900u
+#define PLANE_THROW_MAX_DDEG SERVO_RANGE_THROW_MAX_DDEG
 
-/** @brief A servo's supply, 0.1V: 4.8V to 8.4V, the range of the setting for
- *         a programming port's voltage (SET_SERVO_PROG_V). */
+/** @brief A servo's supply, 0.1V: 4.8V to 8.4V, of which TEST's steps are
+ *         taken: 4.8V, 6.0V, 7.4V and 8.4V (servo_range_step_ok()). */
 #define PLANE_SUPPLY_MIN_DV 48u
 #define PLANE_SUPPLY_MAX_DV 84u   /**< 8.4V */
-/** @brief The longest surface, mm, as SET_RUDDER_LEN_MM's. */
-#define PLANE_LENGTH_MAX_MM 500u
+/** @brief The shortest surface with a length, mm, as RUDDER AUTO's. */
+#define PLANE_LENGTH_MIN_MM SERVO_RANGE_LENGTH_MIN_MM
+/** @brief The longest surface, mm. */
+#define PLANE_LENGTH_MAX_MM SERVO_RANGE_LENGTH_MAX_MM
 /** @brief Bytes of a position's free name of up to 23 bytes and its
  *         terminator. */
 #define PLANE_POS_NAME_SIZE 24u
@@ -352,7 +355,7 @@ typedef struct {
     uint8_t  tol_ddeg;      /**< TOLERANCE, 0.1°, SERVO_RAUTO_TOL_MIN_DDEG
                                  (0.1°) to _MAX_DDEG (5.0°)              */
     uint16_t length_mm;     /**< the surface's length from the hinge to the
-                                 trailing edge, mm, 1 to
+                                 trailing edge, mm, PLANE_LENGTH_MIN_MM to
                                  PLANE_LENGTH_MAX_MM; 0 for no mm in the
                                  report                                  */
 } plane_goals_t;
@@ -439,7 +442,7 @@ typedef enum {
                                   too long                               */
     PLANE_ERR_NO_HINGE = 11, /**< an axis where the angle node has no
                                   hinge                                  */
-    PLANE_ERR_THROW = 12,    /**< a throw outside 0.1° to 90.0°          */
+    PLANE_ERR_THROW = 12,    /**< a throw outside 0.5° to 90.0°          */
     PLANE_ERR_RESERVE = 13,  /**< a reserve over 50%                     */
     PLANE_ERR_TOLERANCE = 14, /**< a tolerance outside 0.1° to 5.0°      */
     PLANE_ERR_THROW_SMALL = 15, /**< a throw not above twice the tolerance
@@ -451,8 +454,8 @@ typedef enum {
                                   run than the batch's                   */
     PLANE_ERR_NO_BATCH = 18, /**< passed or failed without a batch       */
     PLANE_ERR_BATCH = 19,    /**< a batch's number over PLANE_BATCH_LAST */
-    PLANE_ERR_SUPPLY = 20,   /**< a supply outside 4.8V to 8.4V          */
-    PLANE_ERR_LENGTH = 21,   /**< a length over 500mm                    */
+    PLANE_ERR_SUPPLY = 20,   /**< a supply that is no step of TEST      */
+    PLANE_ERR_LENGTH = 21,   /**< a length not 0 and not 10mm to 500mm */
     PLANE_ERR_NAME = 22,     /**< a position's name of characters it does
                                   not take, or too long                  */
     PLANE_ERR_GROUP = 23,    /**< the plane has no such group            */
@@ -628,6 +631,23 @@ plane_group_t plane_group(plane_key_t key);
 size_t plane_groups(const plane_t *p, plane_group_t list[PLANE_GROUPS_MAX]);
 
 /**
+ * @brief What the plane keeps for positions its counts hide: a file has no
+ *        place for it, so a save loses it.
+ * @param p      The plane.
+ * @param places Receives the hidden positions with an id, a port or a name;
+ *               may be NULL.
+ * @param groups Receives the hidden groups with goals; may be NULL.
+ * @return true when there is any.
+ */
+bool plane_hidden(const plane_t *p, unsigned *places, unsigned *groups);
+
+/**
+ * @brief Take what plane_hidden() counts out of the plane.
+ * @param p The plane; NULL does nothing.
+ */
+void plane_drop_hidden(plane_t *p);
+
+/**
  * @brief A group's text in the file, such as "ailerons".  Stable across
  *        versions.
  * @param group The group.
@@ -709,8 +729,8 @@ plane_move_t plane_move_check(const plane_t *p, plane_key_t key, uint8_t axis,
  * @brief Give a position's servo a supply of its own.  Its result stays.
  * @param p   The plane.
  * @param key The position.
- * @param dv  0.1V, PLANE_SUPPLY_MIN_DV to _MAX_DV; 0 for the bench's
- *            setting.
+ * @param dv  0.1V, one of TEST's steps: 48, 60, 74 or 84; 0 for the
+ *            bench's setting.
  * @return PLANE_OK, PLANE_ERR_ARG, PLANE_ERR_POSITION, PLANE_ERR_SUPPLY or
  *         PLANE_ERR_NO_SERVO.
  */

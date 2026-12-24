@@ -201,13 +201,19 @@ Limits of the clips, both nodes:
 
 ### The Waveshare ESP32-S3-Touch-LCD-1.69
 
-The board has no firmware image in this repository and no node role. The
-configurator, the web flasher and the inlay creator do not list it. Its
-case (`lcd169_case_back`, `lcd169_case_front`, `lcd169_plug`) and its
-calibration plate are not printed in this shape. The board fits a printed
-case with the same holders, and its clips are printed and fit (owner's
-statement). Nothing is measured. The cell space takes a cell 702030. A node
-laid face down lies on its glass, which stands 1.1mm proud of the rim.
+The board is the 1.69 node ([The 1.69 node](../../docs/Nodes-ws169.md)). The
+inlay creator does not list it. Its case is `lcd169_case_front` with
+`lcd169_case_back`, whose slot takes a sensor lead or `lcd169_plug`, or with
+`lcd169_case_back_closed`, which has no slot. The front, the back with the slot
+and the clips are printed and fit (owner's statement); at the rim a very small
+gap to the glass stays. `lcd169_case_back_closed` and the calibration plate are
+not printed in this shape. Nothing is measured. The cell space takes a cell
+702030. A node laid face down lies on its glass, which stands 1.1mm proud of the
+rim.
+
+Print the front with an outer and inner brim of 5mm: it starts on the bed as 4
+strips 1.2mm wide, which join 3mm higher. Without a brim 2 of 3 prints of the
+front failed.
 
 Safety: the board's schematic V2.1 sets the charger ETA6098 with
 R25 = 82kΩ to a charge current of 2A. The board's charge current is not

@@ -56,6 +56,7 @@ bilden sie auf die Namen des Projekts ab.
 | Waveshare ESP32-C6-Zero | `nc_board_c6zero.h` | Board 1 | ESP32-C6 | keins | keiner | GPIO3, ADC1 (Analog-Digital-Wandler, Einheit 1) Kanal 3, Teiler 2 (200kΩ über 200kΩ) | keiner: das Modul schläft im Leerlauf | `rcbench-node-pwr` (2), `rcbench-node-bal` (3) |
 | LCDWIKI ES3C28P | `nc_board_es3c28p.h` | Board 2 | ESP32-S3 | ILI9341V, 320 × 240, SPI (Serial Peripheral Interface) | FT6336G an 0x38 | IO9, Teiler 2 | keiner: immer an | `rcbench-node-display` (4); das Servomodul (0, nur USB) |
 | Waveshare ESP32-S3-Touch-LCD-1.85 | `nc_board_ws185.h` | Board 3 | ESP32-S3, 16MB Flash | ST77916, 360 × 360, QSPI (Quad SPI) | CST816 an 0x15 | IO8, ADC1 Kanal 7, Teiler 3 | IO7 | `rcbench-node-ws185` (6) |
+| Waveshare ESP32-S3-Touch-LCD-1.69 | `nc_board_ws169.h` | Board 5 | ESP32-S3, 16MB Flash | ST7789V2, 280 × 240, SPI | CST816 an 0x15 | IO1, ADC1 Kanal 0, Teiler 3, 6dB | IO41 | `rcbench-node-ws169` (8) |
 | M5Stack Dial v1.1 | `nc_board_m5dial.h` | Hardware 1 | ESP32-S3 | GC9A01, 240 × 240, SPI | FT3267 an 0x38 | keine | GPIO46 | `rcbench-dial` (1) |
 | Guition JC3636K518C | `nc_board_k518.h` | Hardware 2 | ESP32-S3, 16MB Flash | ST77916, 360 × 360, QSPI | CST816S an 0x15 | GPIO1, Teiler 2 (10kΩ über 10kΩ); die Dial-Firmware liest sie nicht | keiner | `rcbench-dial-k518` (5) |
 
@@ -74,8 +75,8 @@ reserviert.
 
 | Untersystem | Hardware-Hälfte (`firmware/nodecore`) | Hälfte in reinem C | Host-Test |
 | --- | --- | --- | --- |
-| Display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c` | keine; die Gesichter zeichnen `shared/gfx` und `shared/dial` | die Suiten der Gesichter |
-| Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c` | `test_ft5x06`, `test_cst816` |
+| Display | `lcd/nc_lcd.c`, `ili9341.c`, `gc9a01.c`, `st77916.c`, `st7789.c` | keine; die Gesichter zeichnen `shared/gfx` und `shared/dial` | die Suiten der Gesichter |
+| Touch | `touch/nc_touch.c` | `shared/touch/ft5x06.c`, `cst816.c`, `touch_hold.c` | `test_ft5x06`, `test_cst816`, `test_touch_hold` |
 | Strom | `power/nc_power.c` | `shared/ncore/ncore_policy.c`, `ncore_latch.c` | `test_ncore_policy`, `test_ncore_latch`, `test_node_policy` |
 | Speicher und Konsole | `store/nc_nvs.c`, `store/nc_console.c` | `shared/ncore/ncore_store.c` | `test_ncore_store`, `test_node_store` |
 | Bluetooth LE | `ble/nc_ble.c` | keine | `test_rcnode_golden`, `test_dialknob_golden` halten die Bytes fest, die er als Advertising sendet |
@@ -84,7 +85,7 @@ reserviert.
 
 ### Display
 
-`nc_lcd.h` ist eine Schnittstelle für die drei Controller; das
+`nc_lcd.h` ist eine Schnittstelle für die vier Controller; das
 `NC_BOARD_LCD` des Boards übersetzt einen Treiber. Der Aufrufer zeichnet ein
 ganzes Bild aus `NC_LCD_W` × `NC_LCD_H` RGB565-Pixeln und sendet Rechtecke
 daraus. Der Kern kopiert jeden Streifen von bis zu 20 Zeilen
@@ -93,8 +94,8 @@ Access) im internen RAM und sendet ihn, auf jedem Board an `SPI2_HOST`. Beim
 GC9A01 und beim ST77916 wartet jeder Streifen auf das Ende seiner
 Übertragung, höchstens 50ms (`NC_LCD_STRIP_TIMEOUT_MS`); auf einen Streifen,
 der die Zeit überschritt, wird höchstens 200ms (`NC_LCD_LATE_MS`) gewartet,
-bevor der Puffer wieder beschrieben wird. Beim ILI9341V
-warten die Fensterbefehle vor einem Streifen, bis der Streifen davor
+bevor der Puffer wieder beschrieben wird. Beim ILI9341V und
+beim ST7789V2 warten die Fensterbefehle vor einem Streifen, bis der Streifen davor
 abgegangen ist. Die Einrichtungstabelle des ST77916 ist ein Parameter
 (`nc_lcd_cfg_t`); das 1.85-Modul und der K518 übergeben ihre eigene. Die
 Treiber für GC9A01 (`esp_lcd_gc9a01` 2.0.4) und ST77916 (`esp_lcd_st77916`
@@ -110,6 +111,13 @@ liest den ersten Punkt. Der Aufrufer setzt den Baustein zurück und bildet
 seine Koordinaten auf den Bildschirm ab. Die Registerdecoder sind reines C:
 `ft5x06.c` liest den FT6336G und den FT3267 (dieselben Register),
 `cst816.c` den CST816S und den CST816T.
+
+`nc_touch_poll()` unterscheidet eine fehlgeschlagene Lesung von keinem
+Finger. Der 1.85 und der 1.69 nutzen es mit `touch_hold.c`: Eine
+fehlgeschlagene Lesung behält den letzten Zustand des Fingers für bis zu 3
+Lesungen (60ms), die nächste beendet den Finger ohne Antippen. Für
+`nc_touch_read()`, das der ES3C28P und die Dials nutzen, ist eine
+fehlgeschlagene Lesung kein Finger.
 
 ### Strom
 
@@ -134,7 +142,7 @@ nimmt:
 Mit Latch und anliegendem USB kann das Board sich nicht selbst abschalten:
 Das Lösen des Latch lässt es aus USB weiterlaufen (`ncore_off_effect()`).
 `ncore_latch.c` ist der Strom eines Boards mit Taste oder Latch: Der 1.85
-ruft es alle 20ms auf. Es hält die Gesten der Taste
+und der 1.69 rufen es alle 20ms auf. Es hält die Gesten der Taste
 (unter 1.000ms losgelassen: die Hintergrundbeleuchtung wechselt; 5.000ms
 gehalten: die Warnung; ab 5.000ms losgelassen: die Wahl OFF oder KEEP ON;
 10.000ms gehalten: Lösen der Bindung), das Dimmen auf 30%
@@ -194,6 +202,7 @@ sind `firmware/node/main/node_role.c`.
 | `rcbench-node-display` | ES3C28P (2) | 4 | POWER | POWER |
 | Servomodul | ES3C28P (2) | 0 | SERVO | SERVO |
 | `rcbench-node-ws185` | 1.85 (3) | 6 | POWER | POWER, ANGLE |
+| `rcbench-node-ws169` | 1.69 (5) | 8 | ANGLE | ANGLE, POWER |
 
 Die Rollennummern sind die von rcnode: POWER 1, BALANCE 2, SERVO 3, ANGLE 4
 (`RCNODE_ROLE_*`); der Kern nimmt 1 bis 7. Das Servomodul ist ein eigenes
@@ -237,7 +246,7 @@ die nur die Servo-Verdrahtung des ES3C28P ausgelegt ist.
 | die Hälfte in reinem C | `test_ncore_policy`, `test_ncore_latch`, `test_ncore_led`, `test_ncore_store`, `test_ncore_role` (es baut auch `node_roles.c`) |
 | die Wire-Bytes jedes rcnode-Pakets, INFO und Advertising je Rolle und Board | `test_rcnode_golden` |
 | die Wire-Bytes jedes Dial-Pakets, seiner INFO und Advertising | `test_dialknob_golden` |
-| die Fakten jedes Images: Projekt, Chip, Update-Art, Partitionen, Konsolenbefehle, NVS-Schlüssel, UUIDs, Namensmuster | `tools/image_facts.py` gegen `tools/image_facts.json`; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `node-ws185`, `dial`, `dial-hooks` und `dial-k518` |
+| die Fakten jedes Images: Projekt, Chip, Update-Art, Partitionen, Konsolenbefehle, NVS-Schlüssel, UUIDs, Namensmuster | `tools/image_facts.py` gegen `tools/image_facts.json`; die Baseline hält `node-pwr`, `node-bal`, `node-display`, `node-srv`, `node-ws185`, `node-ws169`, `dial`, `dial-hooks` und `dial-k518` |
 | die sdkconfig jedes Modul-Builds | `tools/check_sdkconfig.py`, in `node.yml` |
 
 Die Golden-Tests schlagen bei der Änderung jedes Bytes fehl, das ein Modul

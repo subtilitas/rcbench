@@ -7,7 +7,7 @@
  * exchanges refuse a window past 32 registers, as link_host.c does.
  *
  * Under test: the pulse in the list is the pulse of the bank for S.BUS in
- * each scale, SUMD and PPM, reversed and not, for values inside and outside
+ * each scale, SUMD, CRSF and PPM, reversed and not, for values inside and outside
  * 1000us to 2000us and for outputs with other endpoints; and what the list
  * shows in each state the IOmcu reports, in both languages.
  *
@@ -15,6 +15,7 @@
  */
 #include "rx_link_rig.h"
 
+#include "crsf.h"
 #include "rx_pass.h"
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"
@@ -27,7 +28,7 @@ static rx_pass_link_t pl;
 static uint16_t g_map[LINK_RP_CHANNELS];
 static unsigned g_cfg_reads;      /* reads of CHAN_CFG and CHAN_CFG_HI */
 static uint16_t g_cfg[LINK_RP_CHANNELS][LINK_CC_STRIDE]; /* CHAN_CFG(_HI) as written */
-static bool g_frames_cap;         /* the IOmcu decodes SUMD for the panel, too */
+static bool g_frames_cap;         /* the IOmcu decodes for the panel, too */
 static bool g_lost_link;          /* the panel's end is told nothing answers */
 
 static uint32_t no_stops(void)
@@ -357,6 +358,42 @@ TEST_CASE(the_list_shows_the_banks_pulse_on_sumd_decoded_on_the_iomcu)
     CHECK_EQ(g_p.blocks.sealed, 0u);
 }
 
+/* CRSF beside RX_FRAME as the panel opens it, frames at 100Hz: the counts at
+ * the ends and around 1000us and 2000us, then the receiver gone. */
+TEST_CASE(the_list_shows_the_banks_pulse_on_crsf_until_the_silence)
+{
+    const unsigned n = sizeof(k_raw) / sizeof(k_raw[0]);
+
+    g_frames_cap = true;
+    fresh(RXBUS_CRSF, 0u);
+    g_frames_cap = false;
+    on(RXBUS_CRSF);
+    CHECK(g_p.frames);
+    arm();
+    for (unsigned r = 0u; r < n; r += 5u) {
+        uint16_t t[CRSF_CHANNELS];
+        uint8_t p[CRSF_RC_PAYLOAD];
+        uint8_t b[CRSF_FRAME_MAX] = { 0u };
+
+        for (unsigned i = 0u; i < CRSF_CHANNELS; ++i) {
+            t[i] = k_raw[(i + r) % n];
+        }
+        crsf_pack_channels(t, p);
+        for (unsigned i = 0u; i < 15u; ++i) {
+            say(b, crsf_encode(CRSF_TYPE_RC, p, sizeof(p), b, sizeof(b)), 24u);
+            both(10u);
+        }
+        all_equal_the_bank();
+    }
+    CHECK_EQ(g_p.blocks.sealed, 0u);
+    both(200u);
+    all_equal_the_bank();
+    both(200u);
+    CHECK_EQ(rx_pass_state(&ps), LINK_RXP_SILENT);
+    CHECK(!outputs_channel_driving(&bk, 0u));
+    all_show("SILENT");
+}
+
 TEST_CASE(the_list_shows_the_banks_pulse_on_ppm)
 {
     static const uint16_t us[16] = {
@@ -500,6 +537,7 @@ int main(void)
     RUN(the_list_shows_the_banks_pulse_on_sbus_in_each_scale);
     RUN(the_list_shows_the_banks_pulse_on_sumd);
     RUN(the_list_shows_the_banks_pulse_on_sumd_decoded_on_the_iomcu);
+    RUN(the_list_shows_the_banks_pulse_on_crsf_until_the_silence);
     RUN(the_list_shows_the_banks_pulse_on_ppm);
     RUN(a_channel_the_frame_lacks_shows_no_pulse);
     RUN(each_state_of_the_iomcu_shows_its_word_and_no_pulse);

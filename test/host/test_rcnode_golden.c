@@ -710,6 +710,23 @@ TEST_CASE(the_c6147_angle_info_keeps_its_bytes)
     CHECK(decodes_back(want, sizeof want));
 }
 
+TEST_CASE(the_ws169_angle_info_keeps_its_bytes)
+{
+    static const uint8_t want[20] = {
+        0x31, 0x06, 0x0F, 0x00, 0x00, 0x00, 0x01, 0x04, 0x05, 0x00,
+        0x10, 0x3A, 0x5C, 0x7E, 0x90, 0xC4, 0x00, 0x00, 0x00, 0x00,
+    };
+    const rcnode_info_t v = {
+        {RCNODE_T_INFO, 6u, 15u}, RCNODE_PROTO, RCNODE_ROLE_ANGLE,
+        RCNODE_BOARD_WS169, 0u, {0x10, 0x3A, 0x5C, 0x7E, 0x90, 0xC4}, 0u,
+        0u, 0u,
+    };
+    uint8_t got[RCNODE_PKT_MAX + 8u];
+    CHECK_EQ(rcnode_enc_info(&v, got, sizeof got), sizeof want);
+    CHECK(same_bytes(got, want, sizeof want));
+    CHECK(decodes_back(want, sizeof want));
+}
+
 TEST_CASE(the_zero_write_keeps_its_bytes)
 {
     static const uint8_t want[1] = {
@@ -813,6 +830,7 @@ int main(void)
     RUN(an_angle_settings_packet_keeps_its_bytes);
     RUN(the_ws185_angle_info_keeps_its_bytes);
     RUN(the_c6147_angle_info_keeps_its_bytes);
+    RUN(the_ws169_angle_info_keeps_its_bytes);
     RUN(the_zero_write_keeps_its_bytes);
     RUN(the_angle_role_write_keeps_its_bytes);
     RUN(the_angle_advertising_keeps_its_bytes);

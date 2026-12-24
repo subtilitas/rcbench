@@ -22,32 +22,25 @@ static const rxbus_crsf_t *self_c(const rxbus_t *b)
 }
 
 /**
- * @brief Takes one byte; see rxbus_ops_t.
- * @param b      The bus.
- * @param byte   The byte.
- * @param now_us The time it arrived, us.
- * @param out    Receives an RC channels frame.
- * @return true when @p out holds an RC channels frame.
+ * @brief Takes a frame of the decoder: a link report is kept, an RC channels
+ *        frame handed on.
+ * @param s   The bus.
+ * @param f   The frame.
+ * @param out Receives an RC channels frame; may be NULL.
+ * @return true for an RC channels frame.
  */
-static bool crsf_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
-                      rxbus_frame_t *out)
+static bool take(rxbus_crsf_t *s, const crsf_frame_t *f, rxbus_frame_t *out)
 {
-    rxbus_crsf_t *s = self(b);
-    crsf_frame_t f;
     uint16_t ticks[CRSF_CHANNELS];
 
-    (void)now_us;
-    if (!crsf_decode_byte(&s->dec, byte, &f)) {
-        return false;
-    }
-    if (f.type == CRSF_TYPE_LINK_STATS) {
-        if (crsf_unpack_link(f.payload, f.len, &s->link)) {
+    if (f->type == CRSF_TYPE_LINK_STATS) {
+        if (crsf_unpack_link(f->payload, f->len, &s->link)) {
             ++s->link_seq;
         }
         return false;
     }
-    if (f.type != CRSF_TYPE_RC
-        || !crsf_unpack_channels(f.payload, f.len, ticks)) {
+    if (f->type != CRSF_TYPE_RC
+        || !crsf_unpack_channels(f->payload, f->len, ticks)) {
         return false;
     }
     s->raw_len = s->dec.last_len;
@@ -62,6 +55,36 @@ static bool crsf_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
         }
     }
     return true;
+}
+
+/**
+ * @brief Takes one byte; see rxbus_ops_t.
+ * @param b      The bus.
+ * @param byte   The byte.
+ * @param now_us The time it arrived, us.
+ * @param out    Receives an RC channels frame.
+ * @return true when @p out holds an RC channels frame.
+ */
+static bool crsf_byte(rxbus_t *b, uint8_t byte, uint32_t now_us,
+                      rxbus_frame_t *out)
+{
+    rxbus_crsf_t *s = self(b);
+    crsf_frame_t f;
+
+    (void)now_us;
+    return crsf_decode_byte(&s->dec, byte, &f) && take(s, &f, out);
+}
+
+bool rxbus_crsf_idle(rxbus_crsf_t *s, rxbus_frame_t *out)
+{
+    crsf_frame_t f;
+
+    while (crsf_decode_idle(&s->dec, &f)) {
+        if (take(s, &f, out)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**

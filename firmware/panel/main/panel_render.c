@@ -18,6 +18,8 @@
 #include "board.h"
 #include "esc_wire_panel.h"
 #include "yge_panel.h"
+#include "analyser_pass.h"
+#include "cmd_queue.h"
 #include "flash_gate.h"
 #include "hitec_panel.h"
 #include "knob.h"
@@ -209,6 +211,73 @@ void hitec_ui_service(void)
  */
 void flush_screen_commands(uint32_t stops_now);
 
+/** @brief The drives offered to s_cmd_q (cmd_queue.h); render loop only. */
+static cmdq_drives_t s_drives;
+
+/**
+ * @brief What a command does to what moves (cmd_queue.h).
+ * @param pc The command.
+ * @return Its drive.
+ */
+static cmdq_drive_t cmd_drive(const panel_cmd_t *pc)
+{
+    if (pc->kind == PANEL_CMD_MOTOR) {
+        return pc->motor.kind == MOTOR_CMD_THROTTLE ? CMDQ_DRIVE_THROTTLE
+                                                    : CMDQ_DRIVE_NONE;
+    }
+    if (pc->kind != PANEL_CMD_SERVO || pc->servo.bank) {
+        return CMDQ_DRIVE_NONE;
+    }
+    if (pc->servo.kind == SERVO_CMD_HOLD || pc->servo.ends_sweep) {
+        return CMDQ_DRIVE_SERVO_STOP;
+    }
+    switch (pc->servo.kind) {
+    case SERVO_CMD_POSITION:
+    case SERVO_CMD_CENTER:
+    case SERVO_CMD_SWEEP:
+        return CMDQ_DRIVE_SERVO;
+    case SERVO_CMD_RELEASE:
+    case SERVO_CMD_DISARM:
+        return CMDQ_DRIVE_SERVO_OFF;
+    default:
+        return CMDQ_DRIVE_NONE;
+    }
+}
+
+/**
+ * @brief Answer for a command a full queue dropped (cmd_queue.h): the control
+ *        task never sees it.  An ARM or an ON counts as dealt with, so no
+ *        flash gate waits on it, and an ARM's stamp is refused, so the screen
+ *        that asked reads SAFE.  A binding's number goes to the control task,
+ *        which reads the outputs back (outputs_lost_service()).  An OFF, a
+ *        DISARM and a RELEASE act through their flags already.  A throttle,
+ *        a HOLD or an end of a sweep that nothing newer replaces disarms the
+ *        bench (cmdq_drop_disarms()): a HOLD's flag gives a sweep's write
+ *        way and stops no sweep that runs.  Render loop only.
+ * @param pc The command.
+ */
+static void cmd_dropped(const panel_cmd_t *pc)
+{
+    ESP_LOGW(TAG, "control queue full: command %d dropped", (int)pc->kind);
+    if (panel_cmd_arms(pc)) {
+        const uint32_t ask = pc->kind == PANEL_CMD_MOTOR ? pc->motor.ask
+                                                         : pc->servo.ask;
+        atomic_fetch_add(&s_arms_taken, 1u);
+        motor_screen_arm_refused(ask);
+        servo_screen_arm_refused(ask);
+        analyser_pass_arm_refused(ask);
+    } else if (pc->kind == PANEL_CMD_SUPPLY && pc->supply.on) {
+        atomic_fetch_add(&s_supply_ons_taken, 1u);
+    } else if (pc->kind == PANEL_CMD_PROG5V && pc->prog5v.on) {
+        atomic_fetch_add(&s_psup_ons_taken, 1u);
+    } else if (pc->kind == PANEL_CMD_OUTPUTS) {
+        atomic_store(&s_outputs_lost, pc->outputs_seq);
+    } else if (cmdq_drop_disarms(&s_drives, cmd_drive(pc), pc->drive_no)) {
+        atomic_fetch_add(&s_lets_go, 1u);
+        atomic_store(&s_disarm_request, true);
+    }
+}
+
 /**
  * @brief Queue a command, and do not lose it.  Every command is already taken
  *        from its screen by the time it gets here, so a refused send is a
@@ -281,32 +350,29 @@ static void send_cmd(const panel_cmd_t *in)
         atomic_fetch_add(&s_arms_sent, 1u);
     }
 
-    if (xQueueSend(s_cmd_q, pc, pdMS_TO_TICKS(5)) == pdTRUE) {
-        return;
-    }
+    cmd.drive_no = cmdq_drive_offer(&s_drives, cmd_drive(pc));
     panel_cmd_t stale;
-    if (xQueueReceive(s_cmd_q, &stale, 0) != pdTRUE) {
-        /* nothing taken out */
-    } else if (panel_cmd_arms(&stale)) {
-        /* An ARM the control task never sees is dealt with here. */
-        atomic_fetch_add(&s_arms_taken, 1u);
-    } else if (stale.kind == PANEL_CMD_SUPPLY && stale.supply.on) {
-        /* An ON the control task will never see is one it will never take
-         * either; counted here, so nothing waits on it for ever. */
-        atomic_fetch_add(&s_supply_ons_taken, 1u);
-    } else if (stale.kind == PANEL_CMD_PROG5V && stale.prog5v.on) {
-        atomic_fetch_add(&s_psup_ons_taken, 1u);
-    }
-    if (xQueueSend(s_cmd_q, pc, 0) != pdTRUE) {
-        ESP_LOGW(TAG, "control queue full; a command was lost");
-        /* A lost ARM or ON is one the control task never takes: counted
-         * here, so no flash gate waits on it until a restart. */
-        if (panel_cmd_arms(pc)) {
-            atomic_fetch_add(&s_arms_taken, 1u);
-        } else if (pc->kind == PANEL_CMD_SUPPLY && pc->supply.on) {
-            atomic_fetch_add(&s_supply_ons_taken, 1u);
-        } else if (pc->kind == PANEL_CMD_PROG5V && pc->prog5v.on) {
-            atomic_fetch_add(&s_psup_ons_taken, 1u);
+    bool ok = false;
+    for (cmdq_op_t op = CMDQ_SEND; op != CMDQ_DONE; op = cmdq_next(op, ok)) {
+        switch (op) {
+        case CMDQ_SEND:
+            ok = xQueueSend(s_cmd_q, pc, pdMS_TO_TICKS(5)) == pdTRUE;
+            break;
+        case CMDQ_EVICT:
+            ok = xQueueReceive(s_cmd_q, &stale, 0) == pdTRUE;
+            break;
+        case CMDQ_TELL_OLD:
+            cmd_dropped(&stale);
+            break;
+        case CMDQ_AGAIN:
+            ok = xQueueSend(s_cmd_q, pc, 0) == pdTRUE;
+            break;
+        case CMDQ_TELL_NEW:
+            cmd_dropped(pc);
+            break;
+        case CMDQ_DONE:
+        default:
+            break;
         }
     }
 }
@@ -338,7 +404,8 @@ bool arm_live_or_coming(void)
     /* The count taken before the snapshot.  The control task publishes the
      * snapshot before it counts an ARM taken, so read in this order there
      * is no moment at which both say no arm is under way while one is.
-     * s_arms_sent is this task's own. */
+     * s_arms_sent last, so an ARM queued meanwhile shuts the gate for a
+     * reader on another task. */
     const unsigned taken = atomic_load(&s_arms_taken);
     snap_lock();
     const bool armed = s_snap.armed;
@@ -358,7 +425,8 @@ bool prog5v_live_or_coming(void)
 
 bool supplies_live_or_coming(void)
 {
-    return supply_live_or_coming() || prog5v_live_or_coming();
+    return supply_live_or_coming() || prog5v_live_or_coming()
+           || atomic_load(&s_supply_port_on);
 }
 
 /*
@@ -429,8 +497,9 @@ void test_lines_service(void)
                           || k == SERVO_TEST_OUT_OPEN_TXT;
         /* An OPEN carries the servo the run took at its START: none can
          * be set while the run holds it (servo_screen_run_active()).
-         * TEST's files go to the User log folder: no servo. */
-        const char *id = nt ? "" : servo_active_id();
+         * SERVO NODE > TEST names the servo itself: one its caller
+         * configured (servo_run.h), else none. */
+        const char *id = nt ? srvn_screen_test_servo() : servo_active_id();
         snprintf(l.text, sizeof(l.text), "%s",
                  open ? ((id != NULL) ? id : "") : text);
         if (xQueueSend(s_test_q, &l, 0) != pdTRUE) {
@@ -884,7 +953,9 @@ void outputs_apply(const outbind_t *b)
     if (b == NULL) {
         return;
     }
-    panel_cmd_t pc = { .kind = PANEL_CMD_OUTPUTS, .bind = *b };
+    static uint32_t seq;            /* the bindings offered, numbered */
+    panel_cmd_t pc = { .kind = PANEL_CMD_OUTPUTS, .bind = *b,
+                       .outputs_seq = ++seq };
     send_cmd(&pc);
 }
 

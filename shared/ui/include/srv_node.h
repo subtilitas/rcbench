@@ -76,8 +76,12 @@
  * - The channel writes for the SERVO NODE screens: rail and port
  *   (RCNODE_OP_SRV_POWER), set point, sources, peaks, the stall rule
  *   (RCNODE_OP_SRV_STALL) and the BENCH commands.  Every OFF (rail, port, SOURCE OFF) goes before the
- *   KEEPALIVE, as SAFE does, and is owed again when its write times out
- *   (not when the node refuses it); an ON is sent once, after the screen's
+ *   KEEPALIVE, as SAFE does, and is owed again when its write fails, after
+ *   SRV_OFF_RETRY_MS (20ms) unless it timed out, until the node takes it or
+ *   the link ends; no ARM, ACCEPT or channel write passes it meanwhile.  One
+ *   the node refuses (an ATT error, but for 0x109, 0x10E and 0x111) goes no
+ *   more: when the next frame shows its rail or port still on, or the node
+ *   ARMED after a SOURCE OFF, that is one error (offs_no).  An ON is sent once, after the screen's
  *   own 2s hold where the voltage rule asks for one.  A stop (stopped, or
  *   a STOP owed) drops every ON, SETMV, SOURCE other than OFF and CMD
  *   owed.  The node judges each one (node_srv_win.h) and names a
@@ -145,6 +149,7 @@ extern "C" {
 #define SRV_LIM_STALE_MS 1500u
 #define SRV_STALE_MS 500u  /**< a frame older than this is stale: 5 of
                                 RCNODE_SRV_MS */
+#define SRV_OFF_RETRY_MS 20u /**< an OFF that failed goes again after this */
 #define SRV_KA_SLACK_MS 150u /**< an ARM or LANG owed goes before a
                                 KEEPALIVE that is due while the last one
                                 is younger than this: half the node's
@@ -293,10 +298,13 @@ typedef struct {
     bool     lim_fresh;    /**< an RCNODE_T_SRV_LIM within SRV_LIM_STALE_MS */
     rcnode_srv_lim_t lim;  /**< the last one, while fresh; zeros else */
     uint32_t trips;        /**< rail trips seen on the frames, counted */
+    uint32_t node_errs;    /**< frames with a STOP, a lost KEEPALIVE, a lost
+                                IOmcu or a stall stop, counted */
+    uint32_t safe_asks;    /**< SAFE asked of the node, counted */
     uint32_t cmd_gaps;     /**< commands an ARMED node did not take, counted */
     uint8_t  bond;         /**< srvb_st_t of the panel's bond */
     bool     bond_held;    /**< srv_node_bond_held(): the last frame, however
-                                old, reads other than SAFE */
+                                old, reads other than SAFE and off */
     uint32_t bond_num;     /**< the number to compare in SRVB_COMPARE */
     uint8_t  bond_secs;    /**< the comparison's seconds left */
 } srv_view_t;
@@ -340,7 +348,8 @@ typedef struct {
     uint32_t     arm_refused; /**< ARMs refused here, counted */
     srv_arm_t    arm_why;    /**< the last refusal */
     bool         live;       /**< the last fresh frame showed an output live */
-    uint32_t     errors;     /**< a live node lost, counted */
+    uint32_t     errors;     /**< a live node lost, a gap in the commands, a
+                                  refused OFF with its output on: counted */
     bool         unbind_due; /**< the node asked to be forgotten */
     srv_asm_t    as;         /**< the long packets' joiner */
     srv_win_t    wm;         /**< the channel stream's model */
@@ -355,6 +364,12 @@ typedef struct {
     bool         mv_due;     /**< SETMV owed */
     uint16_t     mv;         /**< its set point, mV */
     bool         mv_hold;    /**< its RCNODE_SMV_HOLD */
+    bool         off_wait;   /**< an OFF owed again waits since off_ms */
+    uint32_t     off_ms;     /**< when it failed */
+    uint16_t     off_no;     /**< SRV_POWER OFFs the node refused since the
+                                  last frame: RCNODE_SPT_* */
+    bool         src_off_no; /**< a SOURCE OFF it refused since then */
+    uint32_t     offs_no;    /**< refused OFFs with the output still on, counted */
     uint16_t     src_due[3]; /**< SOURCE owed: the channels for each RCNODE_SSRC_* */
     uint8_t      peaks_due;  /**< PEAKS owed: RCNODE_SPK_* */
     bool         cmd_due;    /**< a CMD owed */
@@ -405,6 +420,7 @@ typedef struct {
     rcnode_srv_lim_t lim;    /**< the last RCNODE_T_SRV_LIM */
     uint32_t     lim_ms;     /**< its arrival */
     uint32_t     trips;      /**< rail trips seen on the frames, counted */
+    uint32_t     node_errs;  /**< srv_view_t's */
     bool         stall_due;  /**< RCNODE_OP_SRV_STALL owed */
     uint16_t     stall_mask; /**< its channels; 0 ends the rule */
     uint16_t     stall_ma;   /**< its threshold, mA */
@@ -717,10 +733,13 @@ void srv_node_cmd_drop(srv_node_t *c);
 
 /**
  * @brief Whether the bond may not go now: the last frame of this link,
- *        however old, reads other than SAFE.  FORGET BOND and PAIR NODE take it away, and with it every
- *        write of the panel but SAFE, STOP and the OFFs.
+ *        however old, reads other than SAFE, or its rail or a port on
+ *        (srv_node_frame_live()).  FORGET BOND, PAIR NODE and UNBIND take
+ *        it away, and with it every write of the panel but SAFE, STOP and
+ *        the OFFs.  A node that has started reads SAFE with the rail and
+ *        every port off.
  * @param c The controller; NULL is not.
- * @return true while SAFE has to come first.
+ * @return true while SAFE and the OFFs have to come first.
  */
 bool srv_node_bond_held(const srv_node_t *c);
 

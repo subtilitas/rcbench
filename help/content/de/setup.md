@@ -66,7 +66,7 @@ SPEICHERN schreibt geänderte Werte in den Flash. Werden alle Werte auf ihren ge
 | Beschriftung | Bedeutung |
 |---|---|
 | `GESPEICHERT` | Alle Werte sind gespeichert; die Taste hat keine Wirkung. |
-| `SPEICHERN` | Ungespeicherte Werte vorhanden; ein Druck fordert das Schreiben an. |
+| `SPEICHERN` | Ungespeicherte Werte vorhanden, oder der IOmcu konnte seine Einstellungen nicht speichern (FEHLER 40); ein Druck fordert das Schreiben an. |
 | `BEI STILLSTAND` | Schreibvorgang wartet auf einen ruhenden Prüfstand. |
 | `NICHT GESPEICHERT` | Schreiben fehlgeschlagen; ein Druck versucht es erneut. |
 

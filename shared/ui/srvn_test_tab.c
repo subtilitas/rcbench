@@ -26,6 +26,8 @@
 /* ui_text.h before ui_theme.h: ui_text.def ends by undefining UI_TEXT. */
 #include "ui_text.h"
 #include "ui_theme.h"
+#include "servo_active.h"
+#include "servo_run_int.h"
 
 /** @brief SAG LIMIT's values, mV; 0 is OFF. */
 static const uint16_t k_sag[] = { 0u, 200u, 300u, 500u, 750u, 1000u };
@@ -55,7 +57,9 @@ typedef struct {
     bool     cmd_due;    /**< they are */
     bool     busy;       /**< the logger holds a test's OPEN or END */
     char     dir[CARD_RUN_DIR_MAX]; /**< the last run's folder */
-    char     name[LOG_RUN_NAME_MAX]; /**< its CSV, "" none */
+    char     name[SERVO_NAME_SIZE]; /**< its CSV, "" none */
+    char     servo[SERVO_ID_SIZE]; /**< the servo whose folder takes its files,
+                                        "" for the User log folder */
     unsigned mount;      /**< its mount */
     bool     have_view;  /**< view_ms holds a view's clock */
     uint32_t view_ms;    /**< the last view's clock */
@@ -136,6 +140,11 @@ static void cfg_now(snt_cfg_t *c)
     c->chans = chans_now();
     c->move = ts.move;
     c->sag_mv = k_sag[ts.sag < SAGS ? ts.sag : 3];
+    const servo_run_cfg_t *own = svs_run_cfg();
+    if (own != NULL && own->node_test.own) {
+        c->move = own->node_test.move;      /* servo_run.h's caller's */
+        c->sag_mv = own->node_test.sag_mv;
+    }
     c->hv = ts.hv;
     static const struct { setting_id_t id; uint16_t mv; } k_steps[SNT_STEPS_MAX] = {
         { SET_SERVO_STEP_48, 4800u }, { SET_SERVO_STEP_60, 6000u },
@@ -216,6 +225,14 @@ static snt_why_t start_why(unsigned *bad)
     return why == SNT_WHY_OK && sn.log.on ? SNT_WHY_LOG : why;
 }
 
+/** @brief Whose files the run that starts writes: the servo of a
+ *         configuration of servo_run.h; the tab's own START has none. */
+static void files_servo(void)
+{
+    const char *id = svs_run_cfg() != NULL ? servo_active_id() : NULL;
+    (void)snprintf(ts.servo, sizeof(ts.servo), "%s", id != NULL ? id : "");
+}
+
 const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
                                   size_t n)
 {
@@ -241,17 +258,37 @@ const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
     if (start) {
         /* The run shows on TEST with its one channel picked; its START
          * was SERVO > TEST's hold, stamped as this tab's. */
-        ts.chans = c.chans;
-        ts.picked = true;
-        ts.hv = hv;
+        if (!servo_run_own()) {
+            /* A configuration of servo_run.h is not the person's choice:
+             * HV SERVO above all does not stay on for the tab's next. */
+            ts.chans = c.chans;
+            ts.picked = true;
+            ts.hv = hv;
+            sn.tab = SRVN_TAB_TEST;
+            sn.chan = -1;
+        }
         ts.list = (uint8_t)TL_NONE;
         ts.name[0] = '\0';
+        files_servo();
         ts.steps_of = -1;
-        sn.tab = SRVN_TAB_TEST;
-        sn.chan = -1;
         ++s_starts;
     }
     return NULL;
+}
+
+bool srvn_screen_test_sag_ok(uint16_t mv)
+{
+    for (int i = 0; i < SAGS; ++i) {
+        if (k_sag[i] == mv) {
+            return true;
+        }
+    }
+    return false;
+}
+
+const char *srvn_screen_test_servo(void)
+{
+    return ts.servo;
 }
 
 void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b)
@@ -333,6 +370,7 @@ void sn_test_hold(srvn_part_t p, int k)
         return;
     }
     ts.name[0] = '\0';
+    files_servo();
     ts.steps_of = -1;
     ++s_starts;   /* the panel stamps the touch stream on it */
 }
@@ -343,11 +381,12 @@ void sn_test_hold(srvn_part_t p, int k)
  */
 static void open_file(bool report)
 {
-    char name[LOG_RUN_NAME_MAX];
+    char name[SERVO_NAME_SIZE];
     (void)snprintf(name, sizeof(name), "%s", ts.name);
     const size_t len = strlen(name);
     if (report && len > 4u) {
-        (void)snprintf(name + len - 3u, sizeof(name) - (len - 3u), "TXT");
+        (void)snprintf(name + len - 3u, sizeof(name) - (len - 3u), "%s",
+                       name[len - 1u] == 'v' ? "txt" : "TXT");
     }
     log_viewer_tab_t tab = LOG_TAB_USER;
     (void)log_viewer_tab_of(ts.dir, &tab);
@@ -473,6 +512,26 @@ void srvn_screen_test_files(const char *dir, const char *name, unsigned mount)
     (void)snprintf(ts.name, sizeof(ts.name), "%s", name != NULL ? name : "");
     ts.mount = mount;
     snt_set_file(run(), ts.name);
+}
+
+const snt_t *srvn_screen_test_run(void)
+{
+    return run();
+}
+
+void srvn_screen_test_end(snt_end_t why)
+{
+    snt_abort(run(), why, ts.view_ms);
+}
+
+bool srvn_screen_test_file(char *dir, size_t dn, char *name, size_t nn)
+{
+    if (ts.name[0] == '\0') {
+        return false;
+    }
+    (void)snprintf(dir, dn, "%s", ts.dir);
+    (void)snprintf(name, nn, "%s", ts.name);
+    return true;
 }
 
 void srvn_screen_test_logger_busy(bool busy)

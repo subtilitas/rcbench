@@ -68,8 +68,8 @@ TEST_CASE(a_drop_between_two_commands_of_a_group_sends_the_group_again)
     CHECK_EQ(r.nsent, at + 4u);              /* once */
 }
 
-/* The calibration ends DONE and its exit's unlock goes; the link drops
- * before CALSW 0.  At the next connection unlock, CALSW 0 and SAVE go. */
+/* The calibration's time is over and its exit's unlock goes; the link drops
+ * before CALSW 0: UNSAVED.  At the next connection unlock, CALSW 0 and SAVE go. */
 TEST_CASE(a_drop_in_the_calibrations_exit_sends_the_exit_again)
 {
     rig_t r;
@@ -82,7 +82,7 @@ TEST_CASE(a_drop_in_the_calibrations_exit_sends_the_exit_again)
     CHECK(rig_sent_unlock(&r, at + 2u));
     imu_view_t v;
     imu_ctl_view(&r.c, &v);
-    CHECK_EQ(v.cal, IMU_CAL_DONE);
+    CHECK_EQ(v.cal, IMU_CAL_RUNNING);
     bsim_drop(&r.sim, r.t, 0x208u);
     (void)rig_settle(&r, BLEU_RETRY_MS + 2000u);
     rig_stream(&r, 1000u, 20u, 0.0f, 0.0f, 0.0f);
@@ -90,6 +90,8 @@ TEST_CASE(a_drop_in_the_calibrations_exit_sends_the_exit_again)
     CHECK(rig_sent_unlock(&r, at + 3u));
     CHECK(rig_sent_is(&r, at + 4u, WIT_REG_CALSW, 0u, 0u));
     CHECK(rig_sent_is(&r, at + 5u, WIT_REG_SAVE, 0u, 0u));
+    imu_ctl_view(&r.c, &v);
+    CHECK_EQ(v.cal, IMU_CAL_UNSAVED);
 }
 
 /* ALGORITHM changes to 9-AXIS; IMU goes OFF after the unlock was answered.
@@ -188,9 +190,11 @@ static void fz_take(fz_t *f)
 /* @p ms ms of a sensor streaming at 50Hz while connected. */
 static void fz_stream(fz_t *f, uint32_t ms)
 {
-    uint8_t b[2u * WIT_FRAME_LEN];
-    rig_frame(b, WIT_T_GYRO, 0, 0, 0, 400);
-    rig_angle(&b[WIT_FRAME_LEN], 0.0f, 0.0f, 0.0f);
+    static uint8_t b[2u * WIT_FRAME_LEN];
+    if (b[0] == 0u) {           /* the same sample each time */
+        rig_frame(b, WIT_T_GYRO, 0, 0, 0, 400);
+        rig_angle(&b[WIT_FRAME_LEN], 0.0f, 0.0f, 0.0f);
+    }
     for (uint32_t k = 0; k < ms; ++k) {
         if (f->r.t % 20u == 0u) {
             rig_notify(&f->r, b, sizeof b, 20u);

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief SERVO NODE (SCREEN_SERVO_NODE), from the ninth tile of the SERVO
+ * @brief SERVO NODE (SCREEN_SERVO_NODE), from the last tile of the SERVO
  *        hub: the servo node's 9 channels, its rail and its ports, over
  *        Bluetooth LE.  Its home tag returns to the hub.
  *
@@ -66,6 +66,7 @@
 #include "srv_node.h"
 #include "srvn_graph.h"
 #include "srvn_req.h"
+#include "srvn_test.h"
 #include "ui_screen.h"
 
 #ifdef __cplusplus
@@ -301,6 +302,35 @@ void srvn_screen_ask(srvn_req_kind_t kind, uint8_t on, uint16_t a, uint16_t b);
  */
 const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
                                   size_t n);
+
+/** @brief TEST's run for servo_run.h: its state and its figures.
+ *  @return it, never NULL */
+const snt_t *srvn_screen_test_run(void);
+
+/**
+ * @brief TEST's run ended from outside, on the press; nothing without one.
+ * @param why The end.
+ */
+void srvn_screen_test_end(snt_end_t why);
+
+/**
+ * @brief The last run's files as the logger named them.
+ * @param dir  Receives their folder.  @param dn Its size.
+ * @param name Receives the CSV's name.  @param nn Its size.
+ * @return false with nothing received while there are none.
+ */
+bool srvn_screen_test_file(char *dir, size_t dn, char *name, size_t nn);
+
+/**
+ * @brief The servo whose folder takes the files of TEST's run: the one of a
+ *        configuration of servo_run.h.
+ * @return Its id; "" for the User log folder.
+ */
+const char *srvn_screen_test_servo(void);
+
+/** @brief Whether SAG LIMIT has a choice of @p mv.
+ *  @param mv mV, 0 OFF  @return true then */
+bool srvn_screen_test_sag_ok(uint16_t mv);
 
 /**
  * @brief TEST's next line for the card (srvn_test.h's snt_peek()).

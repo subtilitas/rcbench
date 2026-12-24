@@ -138,7 +138,7 @@ The FAULT box names each bit, its code and what it means:
 | 08 | STALL | never |
 | 10 | HEARTBEAT | the safety line from the panel stopped while the panel sends it: a pressed emergency stop or an open heartbeat wire; a latched STOP shows STOP instead |
 | 20 | VERSION | never |
-| 40 | STORE_OFF | the IOmcu cannot write its flash this boot |
+| 40 | STORE_OFF | the IOmcu cannot write its flash this boot, or its last save read back wrong 3 times; set-ups run from RAM |
 | 80 | WATCHDOG | the IOmcu's watchdog restarted it after its main loop stood still for 500ms; its outputs are off; the alert band shows `IOMCU RESTARTED (WATCHDOG)`; stays until the next arm, ARM + START's FAILSAFE CLEAR or STOP's reset |
 
 For a bit this release never sets, or one the panel has no name for, the box
@@ -364,7 +364,7 @@ ARMED.
 
 | Screen, state | Pages | Marked |
 | --- | --- | --- |
-| SETUP, tiles | 2 | PANEL, SENSORS, SD CARD, WI-FI, IMU; OUTPUTS, UPDATES, WIRELESS, LAYOUT on the carrier, SAVE |
+| SETUP, tiles | 2 | PANEL, SENSORS, SD CARD, WI-FI, UPDATES; OUTPUTS, WIRELESS, IOMCU, LAYOUT on the carrier, SAVE |
 | SETUP, a list | 2 | the first whole row, the list's name, RESET; of the rows whole in view the first whose value opens the keypad, else the first with keys: its `-` or `<`, the value, `+` or `>`; SAVE |
 | SETUP, SENSORS and WIRELESS | 2 | as a list, with the selected entry first |
 | OUTPUTS, board view | 2 | the protocol list's face, LAST WRITE, PINS, the leftmost key; IN USE, UNBIND ALL PINS when offered, the rightmost key |
@@ -413,7 +413,8 @@ on the left card decides the first pages:
 
 | Screen and task | Pages, items |
 | --- | --- |
-| SERVO hub | LIVE, LIMIT RUN, RUDDER and KST's tiles and the port line (5); a tile and OPTIONS (2) |
+| SERVO hub | LIVE, LIMIT RUN, RUDDER and KST's tiles and the port line (5); PLANE, a tile and OPTIONS (3) |
+| PLANE | the list (1 or 2), the types (1), a plane's set-up (3) with CREATE (1), the chosen servo's card (5), the drawing (2), the angles (1) |
 | SERVO LIVE and SWEEP | the horn's angle, the dial and the readings (3) |
 | SERVO TEST | the AUTOMATIC TEST card, the caps, the plot and GRAPH in the run's box (3 or 4); PORT, READY, the rail line, ARM + START and OPTIONS (5) |
 | SERVO LIMIT RUN | LOW END with HIGH END, the state lines and GRAPH after a run (2 or 3); PORT, READY, the rail line, ARM + START and OPTIONS (5) |
@@ -502,7 +503,7 @@ explain where to hold.
 | What ends it | a slide out of the gap, a chip that appears under the contact, any event of another contact, a lost touch event, a change of screen. Its release does nothing |
 | Over a chip's box or the guide | they stay up for the picture and close when the hold ends, with a picture or without one. A release before 1000ms closes them and takes nothing. A second contact ends the hold and meets them by their own rules: its press closes them |
 | What it is not | a press on a chip, the home tag, "?" or STOP. No screen sees the contact |
-| Response at 1000ms | the band's notice, no fill while held: `Screenshot taken.`, or `Screenshot taken. The preview opens when the bench is idle.` |
+| Response at 1000ms | the band, no fill while held: `Screenshot taken.` in green, or the notice `Screenshot taken. The preview opens when the bench is idle.` in amber |
 | Memory | 1,305,600B of PSRAM (pseudo-static RAM), the picture's 1,228,800B and the preview's 76,800B, from the capture to CANCEL or a save that worked. A restart loses it |
 | No memory | the band says `Screenshot not taken: 1,305,600B of PSRAM are not free.`, and nothing else changes |
 | A hold while one waits | replaces it in the same memory: `New screenshot taken. It replaces the waiting one.` |
@@ -632,6 +633,19 @@ end above it.
 - It clears 30s after the frame it arrived in. A new alert, even with the
   same text, starts the 30s again. A notice, the [hint of a hold
   button](#hold-buttons), shows in amber for 4s and gives way to an alert.
+- The word that something asked for has worked shows in green
+  (`UI_C_OK_BAND`) with dark text for 4s: a [plane saved](Planes.md#saving), a
+  SCAN on PLANE that has given every position its servo, a log renamed, a
+  screenshot taken or saved, the IMU's accelerometer calibrated, a release's
+  printer files written with none failed or refused, the servo node bonded. An
+  alert and a notice go before it: while one shows, the green one waits, up to
+  30s. A newer alert or notice drops it, waiting or shown, so green never
+  follows a newer refusal. What clears a [notice](#hold-buttons) clears it, STOP
+  on the press among them.
+- The end of an update that worked, of the IOmcu, the C6 radio or a wireless
+  device, is green for 30s or until a tap on the band. STOP, a fault bit and a
+  change of screen leave it. A notice covers it for its 4s, and it goes on for
+  the rest of its time. A newer alert drops it.
 - A tap on the band clears it earlier: press and lift on the band, marked
   with an `x` at its right end. The screen beneath receives neither that tap
   nor a second finger's on the band; only the first finger's lift clears.
@@ -649,6 +663,15 @@ end above it.
 - "Touchscreen not responding. ARMED is blocked.", shown at start, stays
   until restart and has no `x`: no touch is there to tap with. A later alert
   shows over it; once that one clears, it shows again.
+- "The panel restarted after a firmware fault (PANIC)." shows after the start
+  screen when the panel's last reset was a fault of its firmware: PANIC,
+  INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG or CPU_LOCKUP. "The panel restarted:
+  its supply voltage dropped (BROWNOUT). Check cable and supply." shows for
+  BROWNOUT and POWER_GLITCH. An alert raised during the start screen shows
+  first, and this one once that is closed. After an update that went back, the band shows
+  the update's line in their place. The bench starts SAFE as at every start.
+  The reason of every start is in the
+  [fault log](#a-start-in-the-fault-log).
 
 ## Hold buttons
 
@@ -753,7 +776,7 @@ The fill of a button says what a press does to an output.
 | Output action: switches an output on, arms, starts a run, writes a servo | ARM, OUTPUT ON, PROG 5V ON, HOLD 2s: ARM + START on TEST, RUDDER AUTO and LIMIT RUN, CENTER on LIVE, SWEEP on SWEEP, 1000us, CENTER, 2000us, -10us, +10us and ZERO on RUDDER, the programmers' CONNECT, WRITE n VALUES and MOVE SERVO | green (`UI_C_OK`) | red (`UI_C_DANGER`): an output is on, ARMED, a write runs, the servo is driven; the label says what a press stops (DISARM, OUTPUT OFF, STOP RUN, PAUSE, LEAVE, ABORT, ON) | amber (`UI_C_WARN`): PAUSED, WAIT, the step of ARM + START and of ARM on LIVE, SWEEP and RUDDER, and of the programmers' WRITE n VALUES | grey (`ui_button_off_fill()`), faint label |
 | Emergency | STOP | red | red, flashes on the press | - | never |
 | Edit | `-` `+`, value boxes, RESET MAX, RESET CATEGORY on SETUP, DISCARD, READ AGAIN | neutral (`UI_C_PANEL_HI`) | - | - | grey |
-| SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | green while something is unsaved (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
+| SAVE on SETUP | SAVE, SAVED, WHEN IDLE, NOT SAVED | green while something is unsaved or FAULT 40 shows (SAVE) | - | amber (WHEN IDLE) | neutral with the label in red (NOT SAVED); SAVED is neutral |
 | Navigation | tiles, tabs, OPEN, PLOT, CLOSE, openers | neutral; a selected tab cyan (`UI_C_ACCENT`) | - | - | grey |
 | Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
 
@@ -803,7 +826,7 @@ BALANCE the balance node counts as the vibration sensor. The screen still
 opens and uses its model.
 
 The mark describes the screen as a whole, not each displayed value.
-RECEIVER and BATTERY carry the mark and show no values. SERVO can appear
+BATTERY carries the mark and shows no values. SERVO can appear
 without the mark while using the panel's supply model as its rail meter,
 if neither a PD mini nor an INA3221 is enabled. Each screen identifies the
 source of its readings.
@@ -814,10 +837,11 @@ source of its readings.
 | SERVO | the IOmcu drives servo PWM outputs |
 | SUPPLY | the PD mini is enabled in SUPPLY's PD mini settings whatever the IOmcu reports; otherwise the panel runs its own model of a supply |
 | BALANCE | the IOmcu reports vibration sensing, or Balance node is ON and a node is bound (SETUP > WIRELESS, [Balance](Balance.md)), whether its link is up or dropped: the tile carries the mark exactly when the BALANCE screen shows SIMULATED |
-| RECEIVER, BATTERY | never in this release: no IOmcu reports these capabilities |
+| RECEIVER | the IOmcu serves the receiver pages: boards 1 and 2 from link protocol 4.51 |
+| BATTERY | never in this release: no IOmcu reports this capability |
 
 The capability bits come from the IOmcu at bring-up. With no IOmcu
-answering, MOTOR & ESC and SERVO carry the mark too.
+answering, MOTOR & ESC, SERVO and RECEIVER carry the mark too.
 
 Both sources of pack sensing count as configured, whether they answer or
 not. An enabled INA228 that does not answer, or a bound node that is not
@@ -973,7 +997,7 @@ SETUP; the list itself writes nothing.
 | SAVE reads | Colour | State |
 | --- | --- | --- |
 | `SAVED` | neutral, no press | nothing is unwritten |
-| `SAVE` | green | a change is unwritten; a tap asks for the write |
+| `SAVE` | green | a change is unwritten, or FAULT 40 (`STORE_OFF`) shows; a tap asks for the write |
 | `WHEN IDLE` | amber | a write is asked and waits for a SAFE bench |
 | `NOT SAVED` | red label on neutral | the last write was refused |
 
@@ -1822,7 +1846,7 @@ rename is a FILES rename: SAFE with no log file open, the name rules, and
 no existing name overwritten. FatFs on this panel runs without its file
 lock (`CONFIG_FATFS_FS_LOCK` 0), and a renamed open file would lose its
 later rows; the gate keeps the log closed. The answer shows in the alert
-band: a rename as a notice, amber for 4s, every other result as a red
+band: a rename as a success, green for 4s, every other result as a red
 alert for 30s.
 
 | Result | Band |
@@ -2129,11 +2153,13 @@ ESC's own values and do not open a keypad.
 ![The SERVO hub](img/servo-hub.png)
 ![LIVE](img/servo.png)
 
-SERVO opens on its hub: eight tiles of 328 x 130px in SETUP's grid, at x
-10, 348 and 686 and y 10, 150 and 290 of the body, in the order of use.
+SERVO opens on its hub: the PLANE tile across the top, 1004 x 96px at x 10
+and y 10 of the body, and under it nine tiles of 328 x 96px, at x 10, 348
+and 686 and y 116, 222 and 328, in the order of use.
 
 | Tile | Screen | Shows |
 | --- | --- | --- |
+| PLANE | PLANE | the planes on the card, each with its servos, ports and angles ([Planes](Planes.md)) |
 | LIVE | LIVE | the dial, the knob, the readings COMMANDED, MEASURED and CURRENT; OPTIONS opens the servo profile |
 | SWEEP | SWEEP | the dial with the sweep; OPTIONS opens CURVE, SPEED, RANGE and DWELL TIME |
 | TEST | TEST | the AUTOMATIC TEST card, SUPPLY's caps, the plot and the run's box, the READY card in place of the output card, HOLD 2s: ARM + START in the footer; OPTIONS opens the automatic test's list |
@@ -2153,8 +2179,8 @@ does: `4.8-6.0V, BROWN-OUT` with HV SERVO off, `4.8-8.4V, BROWN-OUT` with
 it on, `NO STEP CHOSEN` with no step and no BROWN-OUT. KST's
 and HITEC's tiles are grey while the IOmcu does not report the capability
 their port needs or another session holds the port; a tap on a grey tile
-names the reason in the alert band and opens nothing. The ninth slot
-stays free.
+names the reason in the alert band and opens nothing. The last tile is
+[SERVO NODE](Servo.md#servo-node-the-servo-nodes-channels).
 
 The hub drives nothing. Its footer holds SERVO with the port line under
 it, an empty middle slot and OPTIONS, which opens the servo profile's
@@ -3994,12 +4020,14 @@ The footer's middle slot is the PASS-THROUGH switch, 328 x 48px, reading
 `PASS-THROUGH: OFF` or `PASS-THROUGH: ON` in 12 x 24. It is a tap, not a
 hold: it switches no voltage and no supply (the servo supply box does), and an output pulses only after
 the ARM of the surface role, which this screen carries (below). ON acts when the finger lifts on the switch, with
-the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD or
-PPM (PPM with an IOmcu of link 4.58 or later); else the line under the state
+the bench in SAFE, an IOmcu of link 4.55 or later and the bus S.BUS, SUMD, CRSF or
+PPM (PPM with an IOmcu of link 4.58 or later, CRSF with one of 4.60 or later; with AUTO the bus it has found); else the line under the state
 says why (`BENCH ARMED: SAFE FIRST`, `IOMCU TOO OLD: NEEDS 4.55`, `IOMCU TOO
-OLD: PPM NEEDS 4.58`, `NO LINK TO THE IOMCU`) and the tap answers with
-`Pass-through: the IOmcu decodes S.BUS, SUMD and PPM only.` or
-`Pass-through: PPM needs an IOmcu of 4.58 or later.`
+OLD: PPM NEEDS 4.58`, `IOMCU TOO OLD: CRSF NEEDS 4.60`, `AUTO: NO BUS FOUND YET`, `NO LINK TO THE IOMCU`) and the tap answers with
+`Pass-through: S.BUS, SUMD, CRSF and PPM only.`,
+`Pass-through: PPM needs an IOmcu of 4.58 or later.`,
+`Pass-through: CRSF needs an IOmcu of 4.60 or later.` or
+`Pass-through: AUTO has found no bus yet.`
 OFF acts on the press and is never refused. While the pass-through is off
 the right slot names the state (OFF, WAIT, LIVE, HOLD, FAILSAFE, SILENT) with
 the reason in 12 x 24 under it.
@@ -7619,7 +7647,7 @@ IMU and ANGLE SOURCE; on, 18 rows more, 19 while LAST ERROR shows:
 | C6 version | `2.13.0`, `---` | the ESP32-C6's firmware |
 | Zero | | a tap takes the current angles as the zero; locked without a reading, `NO ANGLE FROM THE SENSOR YET` |
 | Clear zero | | a tap forgets the zero; locked while none is set, `NO ZERO SET` |
-| Calibrate | `HOLD 2s: CALIBRATE`, a button of 278 x 48px at the row's right | a 2s hold starts the accelerometer's calibration of 3s; released before 2000ms the band reads `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR SENDS NO FRAMES`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. The band reads `ACCELEROMETER CALIBRATED AND SAVED` at its end, or the alert `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN` |
+| Calibrate | `HOLD 2s: CALIBRATE`, a button of 278 x 48px at the row's right | a 2s hold starts the accelerometer's calibration of 3s; released before 2000ms the band reads `Hold 2s to calibrate the accelerometer.`. Locked while the sensor sends no frames, `THE SENSOR SENDS NO FRAMES`, and while it runs, `KEEP IT STILL AND LEVEL FOR 3s` counting down. The band reads `ACCELEROMETER CALIBRATED AND SAVED` at its end, or the alert `CALIBRATION ENDED WITHOUT FRAMES: TRY AGAIN` or `CALIBRATION NOT SAVED IN THE SENSOR: CALIBRATE AGAIN` |
 
 The settings follow: IMU axis (X, Y, Z), IMU sign (+, -), IMU rate (10,
 20, 50, 100 or 200Hz, 50Hz by default), IMU algorithm (6-AXIS or
@@ -7757,7 +7785,7 @@ reads `ROLE r, PROTOCOL p` and its reports are not taken.
 ![WIRELESS on the ANGLE NODE entry](img/setup-wireless-ang.png)
 
 The ANGLE NODE entry connects the angle node, a Waveshare
-ESP32-S3-Touch-LCD-1.85 in its ANGLE role that sends a control surface's angles about its X and Y axes
+ESP32-S3-Touch-LCD-1.85 or ESP32-S3-Touch-LCD-1.69 in its ANGLE role that sends a control surface's angles about its X and Y axes
 from its accelerometer every 20ms
 ([Sensor nodes](Nodes-angle.md)). The entry shows the angles;
 the servo runs read them with ANGLE SOURCE NODE
@@ -7788,7 +7816,8 @@ RESET ANGLE NODE sets Angle node back to OFF and the five settings under
 the live rows to their defaults; the bound node stays. A bind, an unbind
 and Angle node OFF forget the zero. A node whose INFO names another role
 or protocol reads `ROLE r, PROTOCOL p`, one that names the angle role on
-another board than the 1.85 (board 3) or the discontinued C6-1.47 (board 4) reads
+another board than the 1.85 (board 3), the 1.69 (board 5) or the discontinued C6-1.47
+(board 4) reads
 `BOARD b: NO ANGLE NODE`, and the frames of both are not taken.
 
 The panel sends the RUDDER task's LENGTH (10 to 500mm) to the linked node
@@ -7855,7 +7884,9 @@ CURRENT STATE FROM THE NODE`. A node lost while it showed an output live
 of the panel: SAFE, every output off, and the band reads `SERVO NODE LOST
 WITH AN OUTPUT ON: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
 ARMED under a run that takes no commands for 450ms, or whose bond is lost,
-reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
+reads `SERVO NODE TOOK NO COMMANDS: SWITCHED TO SAFE, ALL OUTPUTS OFF`; a node
+that refuses an OFF and still shows its output on reads `SERVO NODE REFUSED AN
+OFF: SWITCHED TO SAFE, ALL OUTPUTS OFF`; the run's log
 names it at the site `NODE`. RESET SERVO NODE sets Servo node back to
 OFF; the bound node stays. A node whose INFO names another role or
 protocol reads `ROLE r, PROTOCOL p`, one that names the servo role on
@@ -8309,7 +8340,7 @@ state is the same on the tiles and on every list.
 | Label | Meaning |
 | --- | --- |
 | `SAVED` | Nothing is unwritten. The button is inert. |
-| `SAVE` | Something is unwritten. Pressing it asks for a write. |
+| `SAVE` | Something is unwritten. Pressing it asks for a write. Also while FAULT 40 (`STORE_OFF`) shows: pressing it asks the IOmcu for its failed save again ([A save that fails](Link.md#a-save-that-fails)). |
 | `WHEN IDLE` | A write has been asked for and is waiting for a moment to happen in. |
 | `NOT SAVED` | The store refused the write. What reached the medium is not known from the screen: a refusal on one key leaves the keys written before it committed, so the next boot can load a mix of the new values and the old. Pressing it tries again. |
 
@@ -8501,6 +8532,7 @@ timestamp is the one where the controller would not answer.
 
 Recording on the card preserves evidence of a bench fault even when no
 console is attached.
+
 The console is UART0 (universal asynchronous receiver-transmitter 0) with
 USB-Serial-JTAG (the ESP32-P4's built-in USB serial and debug bridge) as
 secondary, and which of the board's two USB-C sockets reaches which is not
@@ -8509,6 +8541,25 @@ on GPIO21 (receive) and GPIO22 (transmit), to a TJA1051T/3 transceiver; neither
 pin carries anything else.
 
 [Bringing up the link](Link.md) has the verdicts and what each one means.
+
+#### A start in the fault log
+
+Every start of the panel writes one line with its reset reason, at the first
+mounted card:
+
+    t=3s panel start: reset=PANIC firmware=0.25.0
+
+`t` is the time from the start to the line. `firmware` is the running
+version. The reasons are POWER_ON, RESET_PIN, SOFTWARE (a restart the firmware
+asked for, as after an update), PANIC, INT_WATCHDOG, TASK_WATCHDOG, WATCHDOG,
+CPU_LOCKUP, BROWNOUT, POWER_GLITCH, DEEP_SLEEP, USB, JTAG, EFUSE and UNKNOWN.
+UNKNOWN is followed by the boot ROM's own reason, `reset=UNKNOWN rom=0x1F`.
+When the ESP32-C6 fails and the panel restarts for it before the line is on a
+card, the line keeps the reason of the start before:
+`reset=PANIC then=RADIO_RESTART`.
+The line holds the reason alone, without a stack or a memory dump. Without a
+card the reason is on the console only; a card inserted later in the same
+run gets the line then. A card that refuses the line is tried 3 times.
 
 ### A link that answers again
 
@@ -8690,7 +8741,7 @@ next attempt or the next start:
 
 | Alert | Meaning |
 | --- | --- |
-| `IOmcu updated to 0.22.0.` | the new image runs and is kept |
+| `IOmcu updated to 0.22.0.` | green: the new image runs and is kept |
 | `IOmcu update stopped: no response. Previous firmware is running.` | nothing answered for 4s |
 | `IOmcu update stopped: refused, error 6. Previous firmware is running.` | the IOmcu refused a step; the error numbers are in [Link](Link.md#the-pages) |
 | `IOmcu update stopped: firmware check failed. Previous firmware is running.` | the SHA-256 of the slot is not the image's |
@@ -9272,6 +9323,7 @@ the release the panel runs, tag `vMAJOR.MINOR.PATCH` or
 | BALANCE NODE | `rcbench-node-bal-<version>.bin` | 1,572,864 |
 | DISPLAY NODE, the POWER NODE step while the bound power node is the ES3C28P display node | `rcbench-node-display-<version>.bin` | 1,572,864 |
 | 1.85 NODE, the POWER NODE step while the bound power node is the Waveshare ESP32-S3-Touch-LCD-1.85 (board 3) | `rcbench-node-ws185-<version>.bin` | 1,572,864 |
+| 1.69 NODE, the POWER NODE step while the bound power node is the Waveshare ESP32-S3-Touch-LCD-1.69 (board 5) | `rcbench-node-ws169-<version>.bin` | 1,572,864 |
 
 A step's hold takes the image from one of three places, and the card names
 the file and the place:
@@ -9415,7 +9467,7 @@ The alert band says how an update ended:
 
 | Alert | Meaning |
 | --- | --- |
-| `C6 radio updated to 2.13.0. The panel restarts.` | The C6 took and checked the image; the panel restarts 3s later, and the update run goes on after it ([After a restart](#after-a-restart)). |
+| `C6 radio updated to 2.13.0. The panel restarts.` | Green. The C6 took and checked the image; the panel restarts 3s later, and the update run goes on after it ([After a restart](#after-a-restart)). |
 | `C6 radio updated to 2.13.0. The panel restarts once SAFE with all outputs off.` | The restart waits: the bench is ARMED, an output is on or a programmer holds a port ([The ESP32-C6 radio](C6.md)). |
 | `The C6 radio takes no update over SDIO. Flash it over header H4.` | The begin call failed or ran out: the C6's firmware has no update over SDIO ([The ESP32-C6 radio: Recovery over header H4](C6.md#recovery-over-header-h4)). |
 | `The C6 radio did not answer. Wi-Fi is off until the panel restarts.` | The link to the C6 failed. |
@@ -9441,7 +9493,7 @@ runs the button reads that row's label.
 
 The page covers SINGLE UPDATES. It holds one row per device, at body
 y 24, 104 and 184: DIAL FIRMWARE, POWER NODE FIRMWARE (DISPLAY NODE
-FIRMWARE or 1.85 NODE FIRMWARE while the bound power node is that board) and BALANCE NODE FIRMWARE, and under them at y 264 the PRINTER FILES row
+FIRMWARE, 1.85 NODE FIRMWARE or 1.69 NODE FIRMWARE while the bound power node is that board) and BALANCE NODE FIRMWARE, and under them at y 264 the PRINTER FILES row
 ([Printer files](Printers.md#printer-files-of-a-release)). Each row's heading and line take 496px
 from x 16, its hold 480 x 56px from x 528. A note under the rows says how
 a device accepts an update. `BACK` in the footer's right slot and the home tag close the page
@@ -9498,7 +9550,7 @@ The alert band says how an update ended:
 
 | Alert | Meaning |
 | --- | --- |
-| `Dial updated to 0.22.0. It connects again by itself.` | The Dial took, checked and installed the image and restarts; its knob link connects again from SETUP's values. |
+| `Dial updated to 0.22.0. It connects again by itself.` | Green. The Dial took, checked and installed the image and restarts; its knob link connects again from SETUP's values. |
 | `Dial update stopped: <reason>. Previous firmware is running.` | The update ended without an install. |
 | `Dial did not report after its update. Check its version on UPDATES.` | The link dropped after END, or DONE did not come in 15s, and no Dial reported its version within 60s. |
 
@@ -9558,8 +9610,9 @@ another address clears it.
 The power node's row sends the image of the board the node's INFO names
 (field `board`): `rcbench-node-pwr-<version>.bin` for the ESP32-C6-Zero
 (board 1), `rcbench-node-display-<version>.bin` for the ES3C28P display
-node (board 2) and `rcbench-node-ws185-<version>.bin` for the Waveshare
-ESP32-S3-Touch-LCD-1.85 (board 3). The row names the
+node (board 2), `rcbench-node-ws185-<version>.bin` for the Waveshare
+ESP32-S3-Touch-LCD-1.85 (board 3) and `rcbench-node-ws169-<version>.bin`
+for the Waveshare ESP32-S3-Touch-LCD-1.69 (board 5). The row names the
 board of the image it sends:
 
 | Image | Heading | Line | Step | Band |
@@ -9567,6 +9620,7 @@ board of the image it sends:
 | `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.1-rc6.` | `POWER NODE` | `Power node` |
 | `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.1-rc6.` | `DISPLAY NODE` | `Display node` |
 | `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.1-rc6.` | `1.85 NODE` | `1.85 node` |
+| `rcbench-node-ws169-<version>.bin` | `1.69 NODE FIRMWARE` | `1.69 node: 0.23.18. Release: 0.24.1-rc6.` | `1.69 NODE` | `1.69 node` |
 
 The panel's console names the same boards. The hold, its labels and the
 BOOT ask (IO0 on the display node) are the power node's. Before the first byte the panel holds the image to

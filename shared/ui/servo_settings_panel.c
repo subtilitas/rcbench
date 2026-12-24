@@ -40,6 +40,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_int.h"
+#include "servo_run_int.h"
 
 /**
  * @brief The settings rows, page by page.  The profile's (PG_OUTPUT) have
@@ -344,7 +345,7 @@ void ask_apply(void)
      * input -- and the value it had then is not one anybody asked for
      * now. */
     if (s.ask.purpose == ASK_TEST) {
-        test_hold_fired();      /* ARM + START, as TEST's hold */
+        (void)servo_run_start(&s.ask.hold); /* ARM + START, as TEST's */
     } else if (s.ask.purpose == ASK_ON) {
         supply_screen_ask_on(SUPPLY_BY_SERVO);
     } else if (s.ask.purpose == ASK_RESTORE) {
@@ -781,7 +782,9 @@ void ov_down(const touch_event_t *evt)
             ov_take(evt, OP_ASK_APPLY, -1);
             if (s.ask.hv) {
                 s.ask.down = true;
-                ui_hold_begin(&s.ask.hold, TX_HOLD_HINT_APPLY);
+                /* A TEST past 6.0V starts on this hold. */
+                servo_run_press(&s.ask.hold, TX_HOLD_HINT_APPLY,
+                                s.ask.purpose == ASK_TEST);
                 ++s.ask.rev;
             }
         } else if (gfx_rect_contains(warn_cancel_rect(), x, y)) {

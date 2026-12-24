@@ -36,7 +36,7 @@ def panel_ui_sources(text):
         line = line.split("#", 1)[0].strip()
         if not line:
             continue
-        assert re.fullmatch(r"[\w.-]+\.c", line), (
+        assert re.fullmatch(r"(?:[\w-]+/)?[\w.-]+\.c", line), (
             f"set(SRCS ...) holds a line this test does not read: {line!r}")
         out.append(f"{UI}/{line}")
     return out
@@ -58,8 +58,8 @@ def missing(built, sources, excluded):
 
 def test_the_parser_reads_the_srcs_block():
     """The parser reads the srcs block."""
-    text = "set(SRCS\n    a.c\n    b_c.c\n)\nset(OTHER x.c)\n"
-    assert panel_ui_sources(text) == [f"{UI}/a.c", f"{UI}/b_c.c"]
+    text = "set(SRCS\n    a.c\n    sub/b_c.c\n)\nset(OTHER x.c)\n"
+    assert panel_ui_sources(text) == [f"{UI}/a.c", f"{UI}/sub/b_c.c"]
 
 
 def test_a_comment_and_a_dash_are_read():

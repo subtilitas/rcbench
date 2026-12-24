@@ -17,7 +17,7 @@ rcbench/
   shared/                 pure C: no ESP-IDF, no pico-sdk, no FreeRTOS types
     gfx/                  rasteriser, eight fonts and antialiased ring tables
     touch/                coordinate and event mapping; the register decoders of the nodes' touch controllers (FT5x06, CST816)
-    ui/                   theme · widgets · icons · router · screens
+    ui/                   theme · widgets · icons · router · screens; PLANE's in ui/plane/
     settings/             typed schema and values
     logfile/              number and CSV parsing
     files/                file manager and editor core: text buffer · highlighting · names and paths · card table · panes · rules · jobs
@@ -35,7 +35,7 @@ rcbench/
     fwupdate/             panel firmware image check · upload staging · installer · IOmcu update slots and BUY
     devupd/               the wireless devices' update on the panel: the transfer engine and its Bluetooth LE client
     prnfiles/             the release's label printer files bundle: its strict reader and the card files it writes
-    plane/                a plane's set-up: types and counts, the servo positions with id, port, goals and result · the file plane.csv; host suite only
+    plane/                a plane's set-up: types and counts, the servo positions with id, port, goals and result · the file plane.csv and its reads and saves on the card
     webaccess/            Wi-Fi session · card listing and ZIP stream · the page · mDNS
     la_sr/                logic analyser (LA) capture as a sigrok .sr file (srzip version 2), through webaccess's ZIP pieces
     clock/                wall clock rules: real date or not · file stamps · time zones · the NTP request
@@ -79,12 +79,21 @@ rcbench/
     panel/                ESP-IDF project (ESP32-P4)
     iomcu/                pico-sdk project (RP2350)
     dial/                 ESP-IDF project (ESP32-S3): the M5Stack Dial, and the Guition JC3636K518C with sdkconfig.k518 ([The M5Stack Dial](Dial.md))
-    node/                 ESP-IDF project (ESP32-C6): the sensor nodes ([The sensor nodes](Nodes.md))
+    c6/                   configuration and lock file of the C6 radio's image, built from esp_hosted ([The ESP32-C6 radio](C6.md))
+    node/                 ESP-IDF project (ESP32-C6 and ESP32-S3): the sensor nodes, 5 images ([The sensor nodes](Nodes.md))
     devota/               ESP-IDF component: the update's device side on the Dial and the nodes
     nodecore/             ESP-IDF component: the node core the sensor nodes and the Dial share ([The node core](Nodes-core.md)); include/nc_board_*.h holds each board's pins and facts; one list file per subsystem: lcd, touch, power, store, ble, role (no source)
     rpbb/                 pico-sdk project (RP2354B): the rpbb converter firmware, two converters answering as two TPS55285; core/ is its control core and the integration (register map, core 0 supervision, core 1 tick), host-tested; src/ the hardware layer (PWM, ADC, ADS131M08, limit DAC, core 1 tick, watchdog); include/rpbb_pins.h its GPIO map
   test/host/              the host suite, one binary per module or screen
-  hardware/               board design record; no board exists
+  testbench/              the measuring station: wiring, host scripts, decoders, touch injector
+  configurator/           web page: parts list and wiring of a bench
+  flasher/                web page: writes firmware over Web Serial and WebUSB
+  viewer/                 web page: plots log files
+  inlay/                  web page: designs the inlay of a transport box
+  help/                   the web help: content/ in English and German, site/ its page frame
+  privacy/                a privacy policy page
+  hardware/               the IO board's design record, KiCad library, mechanical models
+  third_party/            licence texts and the QR code generator
 ```
 
 Modules under `shared/` contain the logic and have no hardware dependency.
@@ -127,8 +136,8 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 | `witmotion` · `la_sr` | yes | | yes |
 | `hc05` · `dial` · `ledstrip` · `mcp4728` | | | yes |
 | `tps55285` · `rsn9` | | yes | yes |
-| `ncore` · `plane` | | | yes |
-| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` | yes | | yes |
+| `ncore` | | | yes |
+| `bleuart` · `dialknob` · `vibe` · `rcnode` · `bleota` · `devupd` · `scanner` · `supvan` · `prnengine` · `prnfiles` · `plane` | yes | | yes |
 
 ## Toolchains
 
@@ -393,6 +402,29 @@ The next software restart sets the clock back by the time the RTC timer lost.
 
 ## Commands
 
+`tools/rc` is the one command for the daily work:
+
+```bash
+tools/rc build iomcu iomcu-rbmod panel   # images, as CI builds them; the panel carries the IOmcu images in the tree
+tools/rc test arming                     # the tests of the host suite and of the tools whose name matches; all without a pattern
+tools/rc check --fast                    # CI's checks that need no build of the tree
+tools/rc check                           # the same and the host suite; for C code also sanitizers, analysers and the images iomcu and panel
+tools/rc render overview --de            # draw a screen into docs/img/de/; English into docs/img/ without --de
+tools/rc list                            # images, checks, and the tools this machine lacks with the way to get them
+```
+
+It needs Python 3.10 or newer and runs on Linux and in Git Bash on Windows. On
+Windows it starts `idf.py` in `cmd.exe`, because ESP-IDF does not support the
+shell of Git Bash. The builds of the images and of the host suite are measured on
+Linux; on Windows they are not measured. `rc` reads the images, their options
+and the checks from the files in `.github/workflows/`, so it holds no list of its
+own. It takes ESP-IDF from `IDF_PATH` or from `~/esp/`, and the pico-sdk from
+`PICO_SDK_PATH`. The image `panel` goes to `firmware/panel/build/` and every other
+one to a folder of its own (`rc list images`), each with its own `sdkconfig`,
+which `rc` makes again when `sdkconfig.defaults` is newer.
+
+The commands below are the single steps:
+
 ```bash
 # host suite
 cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
@@ -421,7 +453,7 @@ idf.py -C firmware/panel -D RCBENCH_IOMCU_BIN=$PWD/firmware/iomcu/build/rcbench-
     -D RCBENCH_IOMCU_RBMOD_BIN=$PWD/firmware/iomcu/build-rbmod/rcbench-iomcu-rbmod.bin build
 
 # the wireless devices' images a panel sends over Bluetooth LE, the
-# Dial's and four node builds' (power, balance, display, 1.85 round),
+# Dial's and five node builds' (power, balance, display, 1.85 round, 1.69),
 # checked, and named as the release names them, for the SD card's BENCH/UPDATES
 # (Screens: Device images)
 python3 tools/c6_image.py device dial firmware/dial/build/rcbench-dial.bin
@@ -429,12 +461,14 @@ python3 tools/c6_image.py device node-pwr firmware/node/build-pwr/rcbench-node.b
 python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.bin
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
 python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
+python3 tools/c6_image.py device node-ws169 firmware/node/build-ws169/rcbench-node.bin
 v=0.24.1-rc6   # the tree's version, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
 cp firmware/node/build-display/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-display-$v.bin
 cp firmware/node/build-ws185/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws185-$v.bin
+cp firmware/node/build-ws169/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-ws169-$v.bin
 
 # the node images, one build directory each (The sensor nodes, Building and
 # flashing); the board and the image come from the sdkconfig files named in
@@ -452,6 +486,9 @@ idf.py -B build-srv -D SDKCONFIG=build-srv/sdkconfig \
 idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig \
   -D IDF_TARGET=esp32s3 \
   -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
+idf.py -B build-ws169 -D SDKCONFIG=build-ws169/sdkconfig \
+  -D IDF_TARGET=esp32s3 \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws169" build
 cd ../..
 
 # panel without the touch injector: every panel build, a release's too,
@@ -549,7 +586,8 @@ pin budget is 27 to 32 GPIO (general-purpose input/output).
 `tools/c6_image.py device ROLE IMAGE` checks a wireless device's image
 before a release publishes it: an ESP-IDF application of the role's chip
 (the Dial's ESP32-S3 for `dial`, ESP32-C6 for `node-pwr` and
-`node-bal`, ESP32-S3 for `node-display`, `node-srv` and `node-ws185`) and project
+`node-bal`, ESP32-S3 for `node-display`, `node-srv`, `node-ws185` and
+`node-ws169`) and project
 (`rcbench-dial`, `rcbench-node`), no larger than its slot (3,145,728 or
 1,572,864 bytes), with its appended SHA-256 right and the version of the
 tree and the role's update kind, read from the role record at byte 288 (`node-srv`: kind 0, and a missing record fails). It tells the node roles apart by the
@@ -562,13 +600,14 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 
 | Tool | Purpose |
 | --- | --- |
+| `tools/rc`, `tools/rc.py`, `tools/rc_ci.py` | one command to build, test, check and render ([Commands](#commands)); `rc` finds a Python, `rc.py` holds the commands, `rc_ci.py` reads the checks, the images and the tool releases from the workflows; `rc check` exits with 0 when everything ran and passed, 1 when a check failed, 2 when a tool is missing |
 | `tools/coverage.py` | measures host-suite line coverage, enforces the floors (94% total, 85% per file) and writes the whole percent in `README.md` and `README-de.md`; `--check` fails below a floor, when that figure is more than 1 percentage point from the measurement, and on a C file under `shared/` or a core file under `protocols/` that is not in the measurement or has no counters; `--table` writes the table per file, `--json` the raw numbers and `--from-json` reads them |
 | `tools/mutate.py` | changes one line of `shared/` or of a core under `protocols/` at a time in a copy of the tree (a comparison flipped, a bound plus or minus 1, a stored assignment dropped), builds and runs the host suite and reports the changes the suite passes with; by default the lines changed since `origin/main`, at most 60 mutants and 2700s; CI runs it on a pull request and on a run started by hand on a branch other than `main`, and does not fail on a survivor |
 | `tools/check_mutants.py` | counts the mutants `tools/mutate.py` makes of every `.c` and `.h` file under `shared/safety` and `shared/outputs`, as the weekly run in `mutation.yml` names them, reads the shards and the budget from that run's call, and derives the share one week reaches (the budget divided by 42s a mutant per shard; the mutants of `shared/safety` lead every shard); `--check` fails when a figure in `mutation.yml`, `STATUS.md`, `CONTRIBUTING.md`, `docs/Building.md` or `docs/Building-de.md` differs, or when a sentence that states one is not found exactly once; `--update` writes the counted figures and keeps each one's thousands separator |
 | `tools/check_sanitizers.py` | configures the sanitizer build and fails unless every compile command under `shared/`, `protocols/` and `test/host/` carries `-fsanitize=address,undefined`, `-fno-sanitize-recover=all` and `-fno-omit-frame-pointer`, and no other flag of that family |
 | `tools/check_loop_waits.py` | reads the C files of `firmware/iomcu/src` and of every `shared/` and `protocols/` directory `firmware/iomcu/CMakeLists.txt` adds, `rp2350/` folders included, and fails on `tight_loop_contents()` inside a `while`, `do` or `for` loop, on a `while` or `for` loop with an empty body, on a loop that reads the microsecond clock (`time_us_32()`, `time_us_64()`, `get_absolute_time()`, `to_ms_since_boot()`, `to_us_since_boot()`), on a call of `busy_wait_*()` or `sleep_*()`, on a call of a function with `_blocking` in its name (`pio_sm_put_blocking()`, `spi_write_blocking()`, `spin_lock_blocking()`), and on a call of `printf()`, `vprintf()`, `puts()`, `fputs()` or `putchar()` or of a macro defined as one of them, in a place its allow list does not name by file, function, kind and, for a print, the start of its first literal, for a loop, its keyword and condition, for a blocking call, the start of the called function's name; the list names the main loop, core 1's code, the CAN controller's SPI transfers (15 bytes at 10MHz at most, 12us), the spin lock of the hand-overs between the two cores, the boot's waits (core 1's start, 100ms; the PD mini's switch-off, 3500ms; the CAN controller's reset, 11ms), the update restart's `can_drain()` (35,000us at most, arming held), a TONE rewire (5000us), the capture's stamped PWM write (5us), the receive settle of the Hitec and ESC wire drivers (64 FIFO reads), the bench console build's driver test, the trace build's stamps, the boot lines and the store's lines; an entry that matches nothing fails; the reading is textual, so a wait behind another macro and code in a header are not read; `--check` exits 1 on a finding |
 | `tools/check_ram.py` | reads the ELF of each IOmcu image (a build directory's `rcbench-iomcu*.elf`, the logic analyser images included) and prints its SRAM figures: code and data, `.bss`, the DMA rings at the top of the SRAM, the margin from the end of `.bss` to the heap limit, and the step that 1 byte of code can move `.bss` by; fails when a margin is under 4,096 bytes, and when an `rsn` or `rsn9` image's margin less its step is ([Performance: IOmcu SRAM](Performance.md#iomcu-sram)); `--check` exits 1 on a failure, `--min-margin` sets the floor |
-| `tools/check_protocols.py` | holds every module under `protocols/` to the rule that lets it be built in another pico-sdk project: a core file includes C standard headers and the core's own headers only, a file under `rp2350/` also the module's driver headers, its generated `.pio.h` and pico-sdk headers, a driver's header includes no pico-sdk header, every public header carries `extern "C"` and compiles by itself as C11 and as C++17 with `-Wall -Wextra -Werror`, no include of a module names a path with `..` or an absolute path or a macro, or has a token after its operand, no `#include_next` names a header other than a C standard header or, in a C file under `rp2350/`, a pico-sdk header, the name `__has_include` stands outside a literal only as the operand of `#ifdef`, `#ifndef`, `#elifdef` or `#elifndef`, or of a `defined` term on an `#if` or `#elif` line that holds nothing but such terms, white space, `(`, `)`, `!`, `&` and `|`, no line holds only `#`, read under the literal rules of ISO C, GNU C, C23 and C++ and, in a `.pio` file, in the C that pioasm writes into the generated header, no C file, header or C of a `.pio` file holds a trigraph (`??` followed by one of `= / ' ( ) ! < > -`), no file holds a NUL byte, the module has a `README.md` with an "Interface" heading, a heading with "Trademark" in it where it names a brand (matched anywhere in the file, in any case, also inside an identifier, file name, address or number, not next to a letter, so not in `KSTART` or `KstSession`), and the words "no pin driver" where it has no `rp2350/` folder and "no PIO program" where its `rp2350/` folder has no `.pio` file, its CMake files name no other module, every `_Static_assert` outside `protocols/` on a module's constants is listed by file and condition in the tool and still present, and the data folder `protocols/printers/` is no module and holds no C file, header, `.pio` file or `CMakeLists.txt` (CMake include directories and link targets are not checked, and a `__has_include` pasted together with `##` passes, and `""R"(` and `''R"(` are read as C reads them, a literal and a raw string, so an include that such a sequence hides in C and that C++11 or later reads, with `R` as a literal suffix, is not found); `--check` prints the broken rules only |
+| `tools/check_protocols.py` | holds every module under `protocols/` to the rule that lets it be built in another pico-sdk project: a core file includes C standard headers and the core's own headers only, a file under `rp2350/` also the module's driver headers, its generated `.pio.h` and pico-sdk headers, a driver's header includes no pico-sdk header, every public header carries `extern "C"` and compiles by itself as C11 and as C++17 with `-Wall -Wextra -Werror`, every C file of a core compiles by itself as strict C11 with `-std=c11 -pedantic -Wall -Wextra -Werror` and calls no function but the module's own and the ones of C11 the tool lists, no core file defines a feature test macro such as `_GNU_SOURCE`, has a pragma other than `#pragma once` or a conditional on a macro other than `__cplusplus`, `__GNUC__` and the module's own, no module holds code in a `.C` or `.inc` file or a second `rp2350/` folder, no include of a module names a path with `..` or an absolute path or a macro, or has a token after its operand, no `#include_next` names a header other than a C standard header or, in a C file under `rp2350/`, a pico-sdk header, the name `__has_include` stands outside a literal only as the operand of `#ifdef`, `#ifndef`, `#elifdef` or `#elifndef`, or of a `defined` term on an `#if` or `#elif` line that holds nothing but such terms, white space, `(`, `)`, `!`, `&` and `|`, no line holds only `#`, read under the literal rules of ISO C, GNU C, C23 and C++ and, in a `.pio` file, in the C that pioasm writes into the generated header, no C file, header or C of a `.pio` file holds a trigraph (`??` followed by one of `= / ' ( ) ! < > -`), no file holds a NUL byte, the module has a `README.md` with an "Interface" heading, a heading with "Trademark" in it where it names a brand (matched anywhere in the file, in any case, also inside an identifier, file name, address or number, not next to a letter, so not in `KSTART` or `KstSession`), and the words "no pin driver" where it has no `rp2350/` folder and "no PIO program" where its `rp2350/` folder has no `.pio` file, its CMake files name no other module, every `_Static_assert` outside `protocols/` on a module's constants is listed by file and condition in the tool and still present, and the data folder `protocols/printers/` is no module and holds no C file, header, `.pio` file or `CMakeLists.txt` (CMake include directories and link targets are not checked, and a `__has_include` pasted together with `##` passes, and `""R"(` and `''R"(` are read as C reads them, a literal and a raw string, so an include that such a sequence hides in C and that C++11 or later reads, with `R` as a literal suffix, is not found); `--check` prints the broken rules only |
 | `tools/pio_budget.py` | reads the length of every PIO (programmable input/output) program from the `.pio` files under `protocols/` as pioasm 2.3.0 counts it, loads each board's programs into a model of the RP2350's 3 PIO blocks of 4 state machines and 32 instruction words and its 16 DMA (direct memory access) channels, placed as pico-sdk 2.3.0 places them, and prints per block the words used and free and the state machines used, and the DMA channels used, for every mix in a board's table: boards 1 and 2 in the firmware's boot order, and each logic analyser (LA) mode alone in their LA image, board 3, the remote servo node, with MIRROR and CAPTURE from `protocols/passthru` pinned to PIO0; for board 3 it also runs every order of up to 9 plain DShot, bidirectional DShot and PPM (pulse-position modulation) slots with each programming session and holds the capture ring's event rate against the 42ms flash window; it exits 1 when a mix a table allows does not fit or a mix it refuses fits; `--check` prints the failures only |
 | `tools/security_parsers.py` | lists the modules under `shared/` and `protocols/` whose public headers declare a `parse`, `decode`, `unpack`, `_rx`, `_feed`, `_write`, `_read`, `_done` or `_utf8_next` function, plus the forced modules in the tool, which take outside input under other names, each with a reason (`shared/settings`, `shared/touch`); `--check` fails when the parser table in `SECURITY.md` and that list differ, or when a forced entry names a module that does not exist or that the name rule finds, a module being excused only by an entry with a reason in the tool |
 | `tools/check_docs.py` | holds the pages to the tree: links and anchors resolve, every image is used, the sidebar is complete, every page has a German counterpart, the suite list in `STATUS.md` matches CMake, the screenshot counts in `STATUS.md` match `docs/img`, the stick programming pages' red light table matches `esc_stick_reason_is_fault()`, the tree above lists every module under `shared/` and `protocols/`, the C sources of `shared/`, `protocols/`, `firmware/` and `test/` and the scripts of `tools/` and `test/tools/` carry an SPDX (Software Package Data Exchange) line, the protocol version, the heartbeat and link timings, the heartbeat and CAN pins, the coverage floors and the stack margin a page states are the constants in the headers and tools (`FACTS` in the tool lists each sentence), a table row that names a C constant gives its value, [Performance](Performance.md) has the ceilings of `CEILINGS` in `tools/frame_cost.py`, which a step of `ci.yml` runs with `--check`, the pin counts in `hardware/docs/Pins.md` match `pinmap.json`, a German page of `docs/`, `README-de.md` or the web help quotes in backticks the German the screen shows: interface strings and formats, setting labels, help, options and categories, and the servo test's words |
@@ -584,7 +623,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/stack_check.py` | reads every panel task's deepest call chain out of the built ELF (Executable and Linkable Format) file and fails when one exceeds its stack less 1024 bytes; decodes the ESP32-P4's RISC-V code with `tools/stack_riscv.py` and stops on an ELF of another machine; CI runs it after both panel builds; takes the build directory, default `firmware/panel/build`; `-v` prints each deepest chain and every call it cannot follow; `--check-doc` holds the task table in [Performance](Performance.md#stacks) to the build; `--iomcu` reads the IOmcu image instead and fails when a core's deepest chain, one interrupt and 256 bytes exceed its stack; with `--check-doc` it holds core 0's row of the IOmcu table, the count of calls through a register reachable from `main` in both Performance pages and core 0's sentence in `STATUS.md`; the ELF reader and the call graph are in `tools/stack_elf.py`, the IOmcu's half in `tools/stack_iomcu.py` |
 | `tools/check_panel_console.py` | reads a panel ELF file for the console relay's symbols and its link line: `off ELF` fails when the image holds any of them, `on ELF` fails when it lacks one. CI and the release workflow hold every released build to `off` |
 | `tools/check_perf_log.py` | reads a panel ELF file for the start-up probe's text, the stack scan's text and the `scan_stacks` symbol: `off ELF` fails when the image holds any of them, `on ELF` fails when it lacks any; `ci.yml` runs both on its two panel builds and `release.yml` runs `off` on the release image, so a release build that omits `-D RCBENCH_PERF_LOG=OFF` fails |
-| `tools/image_facts.py` | reads from each node and Dial build the facts a device in the field depends on: project, chip, update kind, partition table, USB console commands, and which NVS (non-volatile storage) namespaces and keys, UUIDs (universally unique identifiers) and name patterns the image holds; `--check NAME=BUILD ...` fails on a fact that differs from `tools/image_facts.json`, `--update NAME=BUILD ...` writes the baseline after a deliberate change; node.yml and dial.yml run the check on every build; the baseline holds `node-pwr`, `node-bal`, `node-display`, `node-srv`, `node-ws185`, `dial`, `dial-hooks` and `dial-k518` ([The node core](Nodes-core.md#tests-and-baselines)) |
+| `tools/image_facts.py` | reads from each node and Dial build the facts a device in the field depends on: project, chip, update kind, partition table, USB console commands, and which NVS (non-volatile storage) namespaces and keys, UUIDs (universally unique identifiers) and name patterns the image holds; `--check NAME=BUILD ...` fails on a fact that differs from `tools/image_facts.json`, `--update NAME=BUILD ...` writes the baseline after a deliberate change; node.yml and dial.yml run the check on every build; the baseline holds `node-pwr`, `node-bal`, `node-display`, `node-srv`, `node-ws185`, `node-ws169`, `dial`, `dial-hooks` and `dial-k518` ([The node core](Nodes-core.md#tests-and-baselines)) |
 | `tools/image_slot.py` | reads the partition table of a panel build and fails when the image is larger than the smaller of the two OTA (over-the-air) application slots, when the table has fewer than two such slots, or when they differ in size; prints the room left; takes the build directory, default `firmware/panel/build` |
 | `tools/psram_bss.py` | reads the linker map of a panel build and fails when a line in the entries of a mapping in `firmware/panel/main/psram_bss.lf` is not `<object> (rcbench_extram_bss)`, when an object that the fragment maps to PSRAM (pseudo-static random-access memory) holds no .bss in `.ext_ram.bss` or keeps any .bss in internal RAM; prints the bytes moved; `--list N` also lists every object with more than N bytes of .bss in internal RAM; takes the build directory, default `firmware/panel/build` |
 | `tools/check_sizes.py` | counts the code lines of every file git tracks (a code line is not blank and not comment-only: comments and Doxygen blocks in C, C++, headers, TypeScript and JavaScript, and `#` comments and docstrings in Python, are left out; other file kinds count their non-blank lines) and holds the files over 1,000 code lines to `tools/check_sizes.txt`, which gives each one's reason to stay whole and, for some, a code-line count with a tolerance; `--check` fails on a file over 1,000 code lines that the list does not name, a listed file at or under 1,000 code lines, a count outside its tolerance and an exclusion that covers nothing; a file whose head names the `tools/gen_*.py` that generates it, when CI runs that generator with `--check`, is not listed |
@@ -592,7 +631,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/pinmap_check.py` | checks the IO board's draft pin map, `hardware/docs/ioboard-pinmap-draft.json`, against the pin functions in the pico-sdk's `io_bank0.h`; needs a pico-sdk checkout |
 | `tools/gen_board_drawing.py`, `tools/gen_esc_profiles.py` | generate the checked-in board drawings and ESC profile tables from their JSON sources (the board drawing from the configurator's `configurator/drawings/panel.json`); `--check` fails if the committed tables differ |
 | `tools/check_prose.py` | holds the Markdown pages to the writing rules, each a rule name in the output (`dash`, `marketing`, `narrator-en`, `history-en`, `exclamation`, `emoji`, `stale-esp32s3`, `stale-simulation`, `stale-coprocessor`, `stale-usable` and the German `narrator-de`, `history-de`); reads the READMEs, `STATUS.md`, `SECURITY.md`, `CONTRIBUTING.md` and the pages under `docs/`, `help/content/`, `testbench/` and `hardware/`; each exception is an entry of `tools/check_prose_allow.txt` with its reason; `--check` fails on a hit and on an entry that matches nothing; `--long` also lists sentences of more than 40 words |
-| `tools/check_sdkconfig.py` | compares an ESP-IDF `sdkconfig` with the `sdkconfig.defaults` it is built from, by default `firmware/panel/sdkconfig`, or with the list a build names in `SDKCONFIG_DEFAULTS` (`--defaults`, once for each file; `node.yml` checks the three node builds this way), and fails on a setting of the defaults that it holds at another value or not at all; a local `sdkconfig` takes precedence over the defaults in a build, so a local build that keeps an old one is not CI's build |
+| `tools/check_sdkconfig.py` | compares an ESP-IDF `sdkconfig` with the `sdkconfig.defaults` it is built from, by default `firmware/panel/sdkconfig`, or with the list a build names in `SDKCONFIG_DEFAULTS` (`--defaults`, once for each file; `node.yml` checks the five node builds this way), and fails on a setting of the defaults that it holds at another value or not at all; a local `sdkconfig` takes precedence over the defaults in a build, so a local build that keeps an old one is not CI's build |
 | `tools/check_wifi_secrets.py` | fails on a use of the HOTSPOT PASSWORD or WEB CODE names in a source of `firmware/panel/` or `shared/` that is not on the tool's list, and on a log or console call whose arguments name one |
 | `tools/gen_cats.py` | generates the cat drawings of the panel's screens as run-length encoded tables; `--check` fails if the committed files differ, `--preview DIR` writes each pose as a PNG; needs Pillow 12.3.0, the version CI pins |
 | `tools/gen_scanner_codes.py` | writes `shared/scanner/scanner_codes.c`, the QR scanner's "Serial Output" setup code as a 21 x 21 module matrix, and checks it as a QR code: finder and timing patterns, the dark module, the format bits, the Reed-Solomon check; `--check` fails if the committed file differs or a check fails, `--from-png IMAGE` prints an image's matrix (needs Pillow) |
@@ -605,9 +644,13 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/ui_sources.py` | the list of C sources that `render_ui.py` and `frame_cost.py` compile; data only |
 | `tools/install_arm_toolchain.sh` | installs the Ubuntu packages of the IOmcu build, keeping the `.deb` files in a directory a CI cache saves: `cache-keys` or `install ARCHIVE_DIR` |
 | `tools/jlc_stock.py` | reads the stock of every part in `hardware/docs/Parts.md` from JLCPCB's and Digi-Key's interfaces; `--check N` exits 1 on a failing part for a build of N boards |
-| `tools/ci_gate.py` | waits for the CI run on a commit and fails unless one passed; the first step of `docs.yml` and `release.yml` |
+| `tools/ci_gate.py` | waits for the CI run on a commit and fails unless one passed; run by `release.yml` and by a manual run of `docs.yml` before anything is published |
+| `tools/ci_changes.py` | decides which firmware images the CI run of a pull request builds; `--join` is the step of the required checks that accepts a skipped image job only on that decision; `--covers AREA BUILD_DIR` holds a build's compile commands to the folders the decision uses; `--check`, which CI runs, fails on a source of an image with an `#include` that has `../` |
+| `tools/ci_shards.py` | the C files clang-tidy and cppcheck read in CI and their shards: `files ANALYSER --shard I/N`, `options` (cppcheck's options), `pack` (the records of a cppcheck shard); `--check`, which CI runs, fails unless every C file is in exactly one shard of each |
 | `tools/release_kind.py` | reads a release tag and prints its kind, `testing` for a release candidate (`-rcN`) or an odd minor number and `stable` for an even one, with the `prerelease` and `latest` flags `release.yml` publishes by; with the tags of the full releases on GitHub after it, `latest` is `false` for a stable tag older than one of them; exits 1 on a tag out of form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | runs Doxygen 1.18.0 with the `Doxyfile` over the C of `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` and `testbench/touch-injector/core/`, without the generated tables, and compares its warnings, as file, message and the text of the line they name, without the line number, with `tools/doc_check_baseline.txt`; adds a warning for a C file without a `@file` block or without its `@brief`; `--check` fails on a warning not in the baseline and on a baseline line the tree does not produce, and with `--base REF` on any warning in a C file added since the merge base with `REF`, on a changed line or its comment block, for a missing `@file` block in a changed file, and on a comment block without `@brief` that the change adds or edits; a renamed file counts as new; `--update` rewrites the baseline. The HTML in `build/doxygen/html/` is the [C API (application programming interface) reference](https://subtilitas.github.io/rcbench/api/) |
+| `tools/check_comment_refs.py` | `--check` fails on a comment of the tracked sources (C, headers, PIO, Python, shell, YAML, CMake, TypeScript, JavaScript) that names a test (`test_<name>`), a call (`name()`), a type (`name_t`) or a file that the tree does not have: a test is a file stem or an identifier of the code; a call or type is judged in C under `shared/`, `protocols/`, `firmware/`, `testbench/` and `test/host/` when its prefix starts at least 3 definitions of the tree; a file with a path when its first folder is one of the tree (a module's `include/` folder may be left out), a file without one when it starts with such a prefix; a paragraph of a comment that names an SDK may name its symbols and files; placeholders (`x.h`, `BRAND_panel.c`) and the file names in `test/tools/` are left alone; no allowlist |
+| `tools/check_api_modules.py`, `tools/doxygen/` | `modules_shared.dox`, `modules_protocols.dox` and `modules_firmware.dox` hold one `@dir` page for each module folder of the Doxygen input, `mainpage.dox` the layers and the module tables; `--check` fails on a module with no page, a page for no module, a page with no `@brief`, a `Uses`, `Used by` or `Documentation` line or a table that differs from the `#include` lines, the READMEs and the briefs, and on a header of `protocols/` that includes one of `shared/` or `firmware/` or a header of `shared/` that includes one of `firmware/`; `--update` writes the generated lines |
 | `tools/flash_manifest.py` | picks the releases the web flasher offers (the 6 newest and the newest stable one) and writes its `fw/` folder from their downloaded assets: per release a `manifest.json` with board, chip, file, size, SHA-256 and offset of each image, the images, and an index; holds every asset to `SHA256SUMS` and every ESP-IDF image to its chip, and every RP2350 install image and its board's partition table to the board's flash (4MB, 2MB on the rsn9 carrier) ([flasher/README.md](../flasher/README.md)) |
 | `tools/pages_changes.py` | decides whether a pull request's run of `pages.yml` has any web work, and whether a run is a full one, with the configurator's tests and browser tests, or builds the configurator page, the help and the API reference only: full when a changed path is under `configurator/`, `flasher/`, `viewer/`, `help/` or `docs/img/`, or is `pages.yml`, `rcbench_version.h`, `ui_screen.h`, `tools/help_site.py`, `tools/render_ui.py`, `tools/flash_manifest.py` or its test, or a file the configurator's tests read (`FULL_PATHS` in the tool), and while the release of `configurator/package.json` has no tag; every job but the configurator's tests when it changes a file another web part reads, such as a partition table or `test/host/fixtures/` (`PART_PATHS`), the `Doxyfile` or `tools/install_doxygen.sh`; without web work otherwise. `test/tools/test_pages_reads.py` collects what the web tests and checks read outside their own folder and fails on a file in no list; a push counts its changes from the newest successful push run of `pages.yml` on `main`, and is full when there is none |
 | `test/tools/` | pytest cases for the tools above and for the file manager's mock server: `python3 -m pytest test/tools` |
@@ -677,11 +720,14 @@ update and recovery, failures and the Bluetooth LE service.
 
 | Workflow | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | push to `main`, tag `v*`, the label `ci` added to a pull request, once its reviews are clean (a push to a pull request starts no run; any other label starts a run that builds nothing and fails the required checks within 2min, and the head then needs `ci` taken off and added again), manual (`gh workflow run ci.yml --ref <branch>`, whose checks a pull request does not take) | host suite; the same suite under AddressSanitizer and UBSan (UndefinedBehaviorSanitizer); coverage floors and the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the checks that hold generated files to their sources (fonts, board drawings, cat tables, KiCad library, mechanical models, ESC profile tables, file manager strings); the file-size, docs, mutation-run figure, Wi-Fi secret, units, writing-rule, web help, `SECURITY.md` parser, wiki-link, screenshot and string-fit checks; the translated-format check; the check of the code the IOmcu builds for busy waits, sleeps, blocking calls and blocking prints (`tools/check_loop_waits.py`); the frame-cost job; the protocol module check; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff; the tools' pytest cases; the Doxygen comment check of `tools/doc_check.py`, which in a pull request also fails on any warning in a C file the pull request adds or on a line it changes; on a pull request the mutation check of the changed lines, which reports and does not fail on a survivor; the C6 radio's image from esp_hosted's `slave/` folder on ESP-IDF v6.1 for the ESP32-C6 (`c6.yml`, [The C6 image](C6.md#the-c6-image)); panel build on ESP-IDF v6.1 for the ESP32-P4 with the check of the generated sdkconfig against `sdkconfig.defaults` (`tools/check_sdkconfig.py`), the check of the image against its update slot, the check of the Dial's and every node image (`tools/c6_image.py device`, from the `dial` and `node` jobs), an image that carries the IOmcu images and holds the touch injector's symbols, the console's frame lines (`tools/check_perf_log.py`) and exFAT, and a second build with `RCBENCH_TOUCH_INJECTOR=OFF` and `RCBENCH_PERF_LOG=OFF` that fails when it holds an injector symbol or a frame line; IOmcu build on pico-sdk 2.3.0 with the pin map check and the stack check of its two cores, once more with `-DSENSE_TRACE=ON`, with the same stack check, failing when the default image holds a trace symbol, and once more with `-DIOMCU_CONSOLE=ON`, with the same stack check, failing when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); the touch injector build on pico-sdk 2.3.0 for `waveshare_rp2350_zero`, not uploaded; the file manager's browser test (`Web file manager browser test`: the `wa_page_dump` target, then `test/web` on Node.js 24 and Chromium, traces and screenshots kept for 14 days on a failure only); firmware artifacts including a merged panel image for offset 0 |
-| `docs.yml` | push to `main` touching `docs/`, manual | waits for the CI run on the same commit and, when it passed, mirrors `docs/` to the GitHub wiki |
-| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10553 mutants in 134 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1213 mutants of `shared/safety` run every week and about 1,355 of the 9340 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `ci.yml` | push to `main`, tag `v*`, the label `ci` added to a pull request, once its reviews are clean (a push to a pull request starts no run; any other label starts a run that builds nothing and fails the required checks within 2min, and the head then needs `ci` taken off and added again), manual (`gh workflow run ci.yml --ref <branch>`, whose checks a pull request does not take) | host suite; the same suite under AddressSanitizer and UBSan (UndefinedBehaviorSanitizer); coverage floors and the Codecov upload in a job of its own that no required check needs, which fails when the upload fails; the checks that hold generated files to their sources (fonts, board drawings, cat tables, ESC profile tables, file manager strings); the file-size, docs, mutation-run figure, Wi-Fi secret, units, writing-rule, web help, `SECURITY.md` parser, wiki-link, screenshot and string-fit checks; the translated-format check; the check of the code the IOmcu builds for busy waits, sleeps, blocking calls and blocking prints (`tools/check_loop_waits.py`); the frame-cost job; the protocol module check; clang-tidy 22.1.8 and cppcheck 2.17.1 over `shared/`, the cores under `protocols/` and `test/host/`, cppcheck's warning, performance and portability classes over `firmware/` and the pin drivers under `protocols/`, and ruff; the tools' pytest cases; the Doxygen comment check of `tools/doc_check.py`, which in a pull request also fails on any warning in a C file the pull request adds or on a line it changes; on a pull request the mutation check of the changed lines, which reports and does not fail on a survivor; the C6 radio's image from esp_hosted's `slave/` folder on ESP-IDF v6.1 for the ESP32-C6 (`c6.yml`, [The C6 image](C6.md#the-c6-image)); panel builds on ESP-IDF v6.1 for the ESP32-P4 in four variants (`panel.yml`), the one a release publishes among them, each with the check of the generated sdkconfig against `sdkconfig.defaults` (`tools/check_sdkconfig.py`), the check of the image against its update slot, its stack check, and the check that it holds what its variant names and nothing else: the IOmcu images, the touch injector, the console's frame lines (`tools/check_perf_log.py`), the console relay and exFAT; the nodes' and the Dial's images with their checks (`node.yml`, `dial.yml`); IOmcu build on pico-sdk 2.3.0 with the pin map check and the stack check of its two cores, once more with `-DSENSE_TRACE=ON`, with the same stack check, failing when the default image holds a trace symbol, and once more with `-DIOMCU_CONSOLE=ON`, with the same stack check, failing when the default image holds a console symbol, and the SRAM margin check of every IOmcu image (`tools/check_ram.py`); the touch injector build on pico-sdk 2.3.0 for `waveshare_rp2350_zero`, not uploaded; the file manager's browser test (`Web file manager browser test`: the `wa_page_dump` target, then `test/web` on Node.js 24 and Chromium, traces and screenshots kept for 14 days on a failure only); firmware artifacts including a merged panel image for offset 0 |
+| `docs.yml` | the end of a passed CI run of a push to `main`; manual, which waits for the CI run on the commit (`tools/ci_gate.py`) | mirrors `docs/` of that commit to the GitHub wiki, unless the wiki holds a later commit |
+| `mutation.yml` | Sunday 03:17 UTC, manual | the mutants of the lines of `shared/safety` and `shared/outputs` (10726 mutants in 140 files) in 6 parallel shards, no mutant limit; `shared/safety` leads the list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i; no mutant is started after 18000s in a shard, about 428 mutants at 42s each, so the 1221 mutants of `shared/safety` run every week and about 1,347 of the 9505 of `shared/outputs`; a shard that leaves mutants unrun says so in a warning annotation and in its summary, with the count for each file; does not fail on a survivor or on mutants left; the result is the artifacts `mutation-full-0` to `mutation-full-5` and the job summaries |
+| `iomcu.yml` | called by `ci.yml` and `release.yml` | the IOmcu's images on pico-sdk 2.3.0 in three parallel jobs (module, carriers, rsn9) with their stack and SRAM checks; a release leaves out the trace, console and `rsn` builds |
+| `panel.yml` | called by `ci.yml` and `release.yml` | the panel's image, one job a variant: `release` (`-D RCBENCH_PERF_LOG=OFF`), `default`, `noinject` and `console`; a release builds `release` alone, with the steps and checks CI runs; artifacts `panel-release` and `panel` (the default build) |
+| `node.yml`, `dial.yml` | called by `ci.yml` and `release.yml` | the five node images, one job each, and the Dial's images; artifacts `node`, `dial` and `dial-k518` |
 | `c6.yml` | called by `ci.yml` and `release.yml` | the C6 radio's image and its checks (`tools/c6_image.py`); artifact `c6` |
-| `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds both images and the C6 radio's (`c6.yml`), the panel's carrying the IOmcu images, with `-D RCBENCH_PERF_LOG=OFF` and a check that it holds no frame line, packages them with checksums and creates a release, a pre-release for a release candidate or an odd minor number ([Releases](#releases)), then starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
+| `release.yml` | tag `v*`, manual for a tag | waits for the CI run on the tagged commit and, when it passed, builds the images with `iomcu.yml`, `panel.yml`, `c6.yml`, `node.yml` and `dial.yml`, the panel's carrying the IOmcu images, packages them with checksums and creates a release, a pre-release for a release candidate or an odd minor number ([Releases](#releases)), then starts `pages.yml` on `main` so the web flasher offers the release; beside that, without holding the release back, runs the configurator data check (`configurator/core/tools/check-annotate.sh --warn-only`) and shows each warning, such as a release tag newer than the configurator data, as an annotation and in the run summary |
 | `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `flasher/`, `viewer/`, `inlay/`, `help/`, `docs/img/`, the help generator, `tools/flash_manifest.py`, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well; a manual run on `main`, which `release.yml` starts after a release | type check, tests, data check, size budget and browser tests of the configurator; type check, tests, licence file check, size budget and browser tests of the web flasher; the table check, type check, tests, size budget and browser tests of the log viewer; the catalogue check, type check, tests, size budget, single-file build and browser tests of the inlay creator, and in a job of its own the STEP files it writes read by Open CASCADE (`tools/inlay_step_check.py`); the firmware images of the 6 newest releases and the newest stable one for the flasher (`tools/flash_manifest.py`); the web help build of `tools/help_site.py`; the C API reference built by Doxygen 1.18.0; on a push to `main` or a manual run on `main` it publishes the built page to GitHub Pages, with the web help under `help/`, the API reference under `api/`, the flasher under `flash/`, the log viewer under `logs/` and the inlay creator under `inlay/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no browser test. A pull request that touches none of these paths runs no job but `Web apps`. That check reports on every run: it passes when each needed job succeeded or none is needed, and fails when a needed job failed, was cancelled or was skipped |
 
 Every job runs on Ubuntu 26.04 (`runs-on: ubuntu-26.04`), not on
@@ -695,10 +741,28 @@ package lists, makes a download that receives no data for 30s retry up to 3
 times, and runs `apt-get update`. `host-deps` keeps the downloaded `.deb`
 files in an `actions/cache` entry keyed on its own file, so a slow mirror
 costs only the packages that changed since the entry was saved. The job `Host suite, coverage and the checks that
-hold prose to the tree` needs the five, runs also when one of them fails, and
-fails unless all five succeed; it is the name the branch ruleset requires.
+hold prose to the tree` needs the five, `Tool tests` and `Web file manager
+browser test`, runs also when one of them fails, and fails unless all succeed;
+it is the name the branch ruleset requires.
 The compilers of that image are gcc 15.2 for the host build and
 arm-none-eabi-gcc 14.2.1 for the IOmcu.
+
+The image jobs run when a change can reach them. On a pull request the job
+`Which images the change reaches` runs `tools/ci_changes.py`: it reads from the
+CMake files of each firmware project which folders the project is built from,
+and compares the changed files with them. A changed tool or workflow of the
+image jobs, and a file the tool does not know, start every image. A push to
+`main`, a tag and a manual run build every image. The host suite, the analysers
+and the checks run whatever changed. The required checks `IOmcu (pico-sdk
+2.3.0)` and `Panel (ESP-IDF v6.1, ESP32-P4)` join the image jobs. They take a
+skipped job only when the decision succeeded and names that job as not reached;
+a job that failed, was cancelled or was skipped for any other reason fails
+them. A pull request whose base is not `main` reports the two and `Doxygen
+comments` with the suffix ` (base is not main)`: the decision and the changed
+lines hold for one base, so after a change of the base to `main` the required
+names are missing until a new run. Each image
+job but the C6's also compares the compile commands of its
+build with the folders the tool found, and fails on one outside them.
 
 Four results depend on the runner image that produces them.
 `tools/render_ui.py` and `tools/frame_cost.py` compile with
@@ -728,16 +792,17 @@ are built with the library flags `-Wall -Wextra -Werror -Wshadow -Wconversion
 -Wno-sign-conversion`; `test/host/.clang-tidy` lists the checks that are off
 for them, each with its reason.
 
-cppcheck runs in the job `cppcheck`, beside `Lint and static analysis`,
-which runs clang-tidy over every file on every run. cppcheck keeps its
-build directory (`--cppcheck-build-dir`) between CI runs: it re-reads a
-file when the file or an included file differs from its record, and
-replays the findings of the files it skips. The build directory's cache is
-keyed on the cppcheck version, its options, include paths and
-`.cppcheck-suppress`. A run restores the newest cache its branch can read:
-its own, its pull request's base branch's, then `main`'s; a branch gets a
-cache only from a CI run on it, and `ci.yml` runs on push only for `main`
-and tags.
+clang-tidy and cppcheck run in shards, jobs over a part of the files each: 3
+for clang-tidy, 4 for cppcheck over `shared/`, `protocols/` and `test/host/`.
+`tools/ci_shards.py` splits the files, and its `--check` holds every C file to
+exactly one shard. clang-tidy reads every file on every run; `Lint and static
+analysis` joins its shards and the lint job. cppcheck keeps its build directory
+(`--cppcheck-build-dir`) between CI runs: it re-reads a file when the file or
+an included file differs from its record, and replays the findings of the
+files it skips. The job `cppcheck` puts the records of the shards together and
+runs cppcheck over every file; that run reads no file again and does the checks
+across files. The cache of the directory is keyed on the cppcheck version. Only
+a run on `main` saves it, and every branch restores `main`'s newest.
 
 CI installs pillow 12.3.0, gcovr 8.6, ruff 0.16.5 and pytest 9.1.1 at these
 exact versions, Doxygen 1.18.0 from the official Linux release archive
@@ -747,12 +812,12 @@ the tag (`tools/install_cppcheck.sh` checks its SHA-256 against the value in
 `ci.yml` and fails on a mismatch; the build is cached on version and hash). The
 distribution's cppcheck is older (2.13 on Ubuntu 24.04) and reports differently;
 install 2.17.1 locally with `tools/install_cppcheck.sh 2.17.1 <SHA-256 from
-ci.yml> ~/cppcheck-2.17.1` or from a distribution package of 2.17.1. Every job has a `timeout-minutes` limit: 100min for the jobs that wait for CI with `tools/ci_gate.py` (up to 5400s, 90min), 360min for the weekly mutation run of `mutation.yml`, 5 to 60min for the others. ctest stops a
-test after 120s, and after 240s in the sanitizer job of CI. With the environment variable `CI` set, a missing C++
+ci.yml> ~/cppcheck-2.17.1` or from a distribution package of 2.17.1. Every job has a `timeout-minutes` limit: 100min for the jobs that wait for CI with `tools/ci_gate.py` (up to 5400s, 90min), 360min for the weekly mutation run of `mutation.yml`, 5 to 75min for the others. ctest stops a
+test after 300s. With the environment variable `CI` set, a missing C++
 compiler fails the CMake configure step of the host suite, and a missing `git`, `cmake` or `cc`
 fails the end-to-end cases of `tools/mutate.py`. `tools/check_docs.py` holds
-the pico-sdk and ESP-IDF tags of this page to those in `ci.yml` and
-`release.yml`, and fails when a build page has no ESP-IDF tag statement.
+the pico-sdk and ESP-IDF tags of this page to those in `ci.yml`, `iomcu.yml`
+and `panel.yml`, and fails when a build page has no ESP-IDF tag statement.
 
 Every check runs locally;
 [CONTRIBUTING.md](https://github.com/subtilitas/rcbench/blob/main/CONTRIBUTING.md)

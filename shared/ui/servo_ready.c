@@ -43,6 +43,7 @@
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
 #include "servo_screen_core_int.h"
+#include "servo_run_int.h"
 
 /** @brief The card's inner column. */
 #define RDY_X (RCARD_X + 12)
@@ -1048,8 +1049,7 @@ static void apply(const servo_seq_do_t *d, const char *refused)
         s.rdy.clear_owed = true;
     }
     if (d->set_pwm && !target_locked_by_bench(SET_SERVO_PORT_PWM)) {
-        settings_set(SET_SERVO_PORT_PWM, 1.0f);
-        settings_request_save();
+        svs_run_port_pwm();
     }
     if (d->p5_on) {
         prog5v_box_ask_on(PROG5V_BY_SERVO);
@@ -1216,6 +1216,7 @@ void svs_seq_end(servo_test_abort_t why)
         return;
     }
     servo_seq_do_t d;
+    s.rdy.stop_why = (uint8_t)why;
     servo_seq_abort(&s.rdy.seq, SERVO_SEQ_WHY_STOP, &d);
     s.rdy.clear_owed = false;
     if (why == SERVO_TEST_AB_LEFT) {
@@ -1286,4 +1287,9 @@ const char *svs_seq_label(char *buf, size_t n)
 const char *svs_seq_failure(void)
 {
     return s.rdy.fail;
+}
+
+servo_test_abort_t svs_seq_stop_why(void)
+{
+    return (servo_test_abort_t)s.rdy.stop_why;
 }

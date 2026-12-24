@@ -26,6 +26,7 @@
 #include "outputs_screen.h"
 #include "overview_screen.h"
 #include "picker_screen.h"
+#include "plane_screen.h"
 #include "sbk_screen.h"
 #include "scanner_code.h"
 #include "servo_screen.h"
@@ -84,6 +85,7 @@ static const struct {
     { SCREEN_WIFI,    SCREEN_LOGS },
     { SCREEN_SETUP,   SCREEN_LOGS },
     { SCREEN_SETUP,   SCREEN_FILES },
+    { SCREEN_SETUP,   SCREEN_PLANE },
     { SCREEN_WL_SEARCH, SCREEN_SETUP },
     { SCREEN_SET_LOAD, SCREEN_SETUP },
     { SCREEN_SCAN_CODE, SCREEN_SETUP },
@@ -141,6 +143,7 @@ const ui_screen_t *ui_router_screen(ui_screen_id_t id)
     case SCREEN_ABOUT:        return about_screen();
     case SCREEN_IOMCU:        return iomcu_screen();
     case SCREEN_SERVO_NODE:   return srvn_screen();
+    case SCREEN_PLANE:        return plane_screen();
     default:              return overview_screen();
     }
 }
@@ -156,6 +159,7 @@ void ui_router_screens_invalidate(void)
     scanner_code_invalidate();
     iomcu_screen_invalidate();
     srvn_screen_invalidate();
+    plane_screen_invalidate();
     about_screen_invalidate();
     analyser_invalidate();
     balance_invalidate();

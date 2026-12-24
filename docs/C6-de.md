@@ -209,7 +209,7 @@ liegt über der eigenen Antwortzeitgrenze von esp_hosted für den Aufruf (15s
 für Beginn, 5s für die anderen). Der C6 behält den Slot, aus dem er startet,
 bis zum Aktivieren (C6-Firmware ab 2.6.0) oder bis zum Ende-Aufruf (ältere
 Firmware und ein C6, der keine Version meldet: er bekommt keinen
-Aktivieren-Aufruf). Nach einem Erfolg lautet der Alarm `C6-Funk auf 2.13.0
+Aktivieren-Aufruf). Nach einem Erfolg meldet das Band in Grün `C6-Funk auf 2.13.0
 aktualisiert. Das Panel startet neu.`, und das Panel startet 3s später neu,
 damit Host und C6 ihre Verbindung neu aufbauen. Der Neustart beendet den
 Heartbeat, und die Notiz des Update-Laufs ist ein Schreibvorgang im Flash

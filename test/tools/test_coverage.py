@@ -232,6 +232,17 @@ def test_a_figure_just_written_holds_a_move_of_0_3_points(total, move):
     assert cov.readme_problem(text, "en", total + move, "x") is None
 
 
+def test_a_slow_fall_cannot_pass_without_a_lower_figure():
+    """0.3 points a change: every point lost takes a commit to the READMEs."""
+    total, stated, lowered = 98.0, 98, []
+    while total >= cov.MIN_TOTAL_COVERAGE:
+        if cov.readme_problem(readme(stated), "en", total, "x"):
+            stated = round(total)
+            lowered.append(stated)
+        total -= 0.3
+    assert lowered == [97, 96, 95]
+
+
 @pytest.mark.parametrize("change", [
     ("**98%**", "**98.0%**"), ("**98%**", "98%"), ("below 94%", "below 90%"),
     ("below 85%", "below 80%"), ("artifact.", "artifact, mostly.")])
@@ -361,3 +372,14 @@ def test_the_table_is_written_when_the_check_fails(tmp_path, monkeypatch):
     assert run_main(monkeypatch, "--check", "--from-json", numbers,
                     "--table", table) == 1
     assert "| `shared/a/a.c` | 10000 | 5000 | 50.0% |" in table.read_text()
+
+
+def test_a_failed_command_shows_the_end_of_its_output(capfd):
+    """A failed command shows the end of its output, and still raises."""
+    code = ("import sys\nfor i in range(200): print('line', i)\n"
+            "sys.stderr.write('7 - servo_run (Timeout)')\nsys.exit(8)")
+    with pytest.raises(cov.subprocess.CalledProcessError):
+        cov.run([sys.executable, "-c", code])
+    err = capfd.readouterr().err
+    assert "7 - servo_run (Timeout)" in err
+    assert "line 199" in err and "line 10\n" not in err

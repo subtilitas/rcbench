@@ -3,11 +3,11 @@
  * @brief The servo bench: the outputs the binding marks as surfaces, commanded
  * together by dragging one horn.
  *
- * SCREEN_SERVO is the SERVO hub: SETUP's grid of 328 x 130px tiles, one
+ * SCREEN_SERVO is the SERVO hub: the PLANE tile over a 3 x 3 grid, one
  * tile for each function screen (LIVE, SWEEP, TEST, LIMIT RUN, RUDDER,
- * RUDDER AUTO, KST, HITEC), and the footer with the servo profile's
- * SETTINGS list, which every function shares.  Each function screen
- * (SCREEN_SERVO_LIVE to SCREEN_SERVO_HITEC) shows one function on the left
+ * RUDDER AUTO, KST, HITEC) and SERVO NODE's last, and the footer with the
+ * servo profile's SETTINGS list, which every function shares.  Each function
+ * screen (SCREEN_SERVO_LIVE to SCREEN_SERVO_HITEC) shows one function on the left
  * card, the PORT button and the output card on the right, and the footer:
  * the function's name and port line, ARM / DISARM, SETTINGS.  The function
  * screens share one state: the screens differ in what they show, not in
@@ -109,9 +109,12 @@ void servo_screen_show_fn(servo_fn_t fn);
  *         AUTO, KST, HITEC, each a function after SERVO_FN_HUB. */
 #define SERVO_HUB_TILES 8
 
-/** @brief The ninth tile: SERVO NODE (srvn_screen.h), after the functions'
- *         tiles; servo_hub_tile_rect() of it is the ninth slot. */
+/** @brief SERVO NODE's tile (srvn_screen.h), the grid's last, after the
+ *         functions' tiles. */
 #define SERVO_HUB_NODE_TILE SERVO_HUB_TILES
+
+/** @brief The wide tile over the others: PLANE (plane_screen.h). */
+#define SERVO_HUB_PLANE_TILE (SERVO_HUB_NODE_TILE + 1)
 
 /**
  * @brief SERVO NODE's tile line: the bound node's name and its word
@@ -126,8 +129,8 @@ const char *servo_hub_node_line(char *buf, size_t n, bool *grey,
                                 gfx_color_t *ink);
 
 /**
- * @brief Hub tile @p i's rectangle in the body, SETUP's geometry: 328 x
- *        130px at x 10, 348 and 686, y 10, 150 and 290.
+ * @brief Hub tile @p i's rectangle in the body: 328 x 96px at x 10, 348 and
+ *        686, y 116, 222 and 328; PLANE's 1004 x 96px at x 10, y 10.
  * @param i The tile, 0 for LIVE.
  * @return Its rectangle; an empty one past the last.
  */
@@ -156,7 +159,7 @@ bool servo_hub_tile_refused(int i, char *why, size_t n);
 const char *servo_hub_tile_line(int i, char *buf, size_t n);
 
 /**
- * @brief The Dial's items on the SERVO hub (ui_focus.h): the eight tiles
+ * @brief The Dial's items on the SERVO hub (ui_focus.h): the ten tiles
  *        and SETTINGS, or the open SETTINGS list (ui_focus_add_setlist()).
  *        A grey tile takes the SELECT as it takes a tap: the reason goes
  *        to the alert band.
@@ -765,6 +768,22 @@ void servo_screen_set_imu_settle(uint32_t ms);
  * @param neg  The SIGN negative.
  */
 void servo_screen_set_node_axis(uint8_t axis, bool neg);
+
+/**
+ * @brief The angle node's angle about both of its axes, before NODE SIGN: a
+ *        run's first move shows the change about each (servo_ask.h).
+ * @param valid The node's reading is one to use.
+ * @param deg   About X and Y, °; read only when @p valid.
+ */
+void servo_screen_set_node_axes(bool valid, const float deg[2]);
+
+/**
+ * @brief Whether the stop servo_screen_cancel_arm() reports next is one a
+ *        person pressed: a run's result then says STOPPED, else ABORTED.
+ *        Told before each of those calls; without it no person did.
+ * @param pressed A STOP pressed, and no other stop beside it.
+ */
+void servo_screen_stop_pressed(bool pressed);
 
 /**
  * @brief The angle node's zero generation (ang_node_t's zero_gen), as

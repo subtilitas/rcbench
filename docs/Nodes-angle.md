@@ -3,13 +3,13 @@
 <sub>**English** · [Deutsch](Nodes-angle-de.md)</sub>
 
 The angle node is a Waveshare ESP32-S3-Touch-LCD-1.85
-([The round node's screens](Nodes-round.md)) in the ANGLE role (role 4),
-clamped flat to a control surface. Its QMI8658 accelerometer measures gravity in the surface's frame; the node sends the
+([The round node's screens](Nodes-round.md)) or ESP32-S3-Touch-LCD-1.69
+([The 1.69 node](Nodes-ws169.md)) in the ANGLE role (role 4), clamped flat to a control surface. Its QMI8658 accelerometer measures gravity in the surface's frame; the node sends the
 angles about its X and Y axes in 0.01° steps every 20ms in
 `RCNODE_T_ANG` (`protocols/rcnode`), with q, the gravity in the plane each
 angle is read in, and its flags. It sends no yaw: a rotation about the
 gravity vector does not change it. The angles arrive signed for the
-node's mount: the board's sign (`NC_ANG_SIGN`, +1) is applied on the node.
+node's mount: the board's sign (`NC_ANG_SIGN`, +1 on both) is applied on the node.
 The panel applies only NODE SIGN.
 
 | Item | Value |
@@ -45,6 +45,8 @@ link is not authenticated (`SECURITY.md`).
 
 ## Parts and mounting
 
+The parts of the node on the 1.85:
+
 | Part | Value |
 | --- | --- |
 | board | Waveshare ESP32-S3-Touch-LCD-1.85 with the QMI8658, glass 47.0mm across |
@@ -64,7 +66,25 @@ its console. The node restarts in the new role. Then bind it on the panel in
 SETUP > WIRELESS > ANGLE NODE and run CALIBRATE
 ([CALIBRATE](Nodes-round.md#calibrate)).
 
-The node's axes are engraved on the bottom of the case:
+The parts of the node on the 1.69:
+
+| Part | Value |
+| --- | --- |
+| board | Waveshare ESP32-S3-Touch-LCD-1.69 V2.x with the QMI8658 |
+| cell | one lithium polymer cell, type 702030 (380mAh). Not on the board while USB is connected: the charger is set to 2A ([The charger](Nodes-ws169.md#the-charger)) |
+| case | `lcd169_case_back` and `lcd169_case_front`, 47.1 x 39.1mm, 4 thread-forming screws 2.0 x 10 ([STEP, back](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, back](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, front](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, front](../hardware/mechanical/models/casing/lcd169_case_front.stl)). `lcd169_case_back_closed` is the back without the slot for a sensor lead: it needs no plug ([STEP](../hardware/mechanical/models/casing/lcd169_case_back_closed.step), [STL](../hardware/mechanical/models/casing/lcd169_case_back_closed.stl)) |
+| clip, 5 to 9mm | `lcd169_clip`, "5-9" engraved ([STEP](../hardware/mechanical/models/casing/lcd169_clip.step), [STL](../hardware/mechanical/models/casing/lcd169_clip.stl)) |
+| clip, 2 to 5mm | `lcd169_clip_2_5`, "2-5" engraved ([STEP](../hardware/mechanical/models/casing/lcd169_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd169_clip_2_5.stl)) |
+| calibration plate | `lcd169_cal_plate` ([The calibration plate](#the-calibration-plate)) |
+| firmware | `rcbench-node-ws169-merged-<version>.bin` at 0x0 over USB ([Building and flashing](Nodes-ws169.md#building-and-flashing)); it starts in the ANGLE role |
+
+The front, the back with the slot and the clips of the 1.69 are printed and
+fit. The back without the slot and the plate are not printed in this shape.
+Nothing is measured. Print the front with an outer and inner brim of 5mm: it
+starts on the bed as 4 strips 1.2mm wide.
+
+The node's axes are engraved on the bottom of the case, the same on both
+boards:
 
 | Node axis | Direction on the board | Reads positive when |
 | --- | --- | --- |
@@ -229,6 +249,7 @@ calibration plate of 172.8 x 180.2 x 20.0mm does not take the clips
 | Plate | Node | Size (mm) | Files |
 |---|---|---|---|
 | `lcd185_cal_plate` | the 1.85 in `lcd185_case` with either clip | 158.4 x 168.9 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
+| `lcd169_cal_plate` | the 1.69 in `lcd169_case_back` and `lcd169_case_front` with either clip | 142.7 x 152.0 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd169_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd169_cal_plate.stl) |
 
 | | |
 |---|---|

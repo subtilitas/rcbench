@@ -15,7 +15,9 @@
 #include "instruments_spots.h"
 #include "rx_pass_link.h"
 #include "rx_pass_map.h"
+#include "rxbus_auto.h"
 #include "servo_screen.h"
+#include "splash_screen.h"
 #include "settings.h"
 #include "out_bind.h"
 #include "outputs_screen.h"
@@ -193,7 +195,7 @@ TEST_CASE(an_on_that_cannot_work_is_refused_and_says_why)
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     f.armed = false;
     rxp_ui_feed(&f);
-    CHECK(tap_switch(0u, (uint8_t)RXBUS_CRSF));          /* not decoded here */
+    CHECK(tap_switch(0u, (uint8_t)RXBUS_EXBUS));         /* not on outputs */
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     CHECK(tap_switch(0u, 0u));
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
@@ -218,13 +220,108 @@ TEST_CASE(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it)
     CHECK(tap_switch(0u, (uint8_t)RXBUS_SUMD));
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     /* A bus the IOmcu does not decode at all is refused as before. */
-    CHECK(tap_switch(0u, (uint8_t)RXBUS_CRSF));
+    CHECK(tap_switch(0u, (uint8_t)RXBUS_EXBUS));
     CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
     CHECK(strstr(TR(RXP_REFUSE_PPM_OLD), "4.58") != NULL);
     CHECK(strstr(TR(RXP_REFUSE_BUS), "PPM") != NULL);
     ui_text_set_language(UI_LANG_DE);
     CHECK(strstr(TR(RXP_REFUSE_PPM_OLD), "4.58") != NULL);
     CHECK(strstr(TR(RXP_REFUSE_BUS), "PPM") != NULL);
+}
+
+/* A tap for CRSF: an ON to an IOmcu of 4.60; with an older one a notice that
+ * names CRSF and 4.60, and the ON the link module refuses. */
+TEST_CASE(crsf_is_offered_to_an_iomcu_of_4_60_and_refused_before_it)
+{
+    /* The router on RECEIVER, a screen with the band. */
+    ui_router_init();
+    for (int i = 0; i < SPLASH_STEP_COUNT; ++i) {
+        splash_screen_set((splash_step_t)i, SPLASH_OK, "");
+    }
+    ui_router_tick(2.0f);
+    ui_router_goto(SCREEN_OVERVIEW);
+    ui_router_goto(SCREEN_ANALYSER);
+    for (int lang = 0; lang < 2; ++lang) {
+        rx_pass_feed_t f = base();
+        uint8_t bus = 0u;
+
+        fresh();
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        rxp_ui_feed(&f);
+        ui_router_set_alert(NULL);
+        CHECK(tap_switch(0u, (uint8_t)RXBUS_CRSF));
+        CHECK_EQ(rx_pass_cmd_poll(NULL, &bus), 1u);
+        CHECK_EQ(bus, (uint8_t)RXBUS_CRSF);
+        CHECK(ui_router_alert() == NULL);
+        f.crsf_old = true;
+        rxp_ui_feed(&f);
+        CHECK(tap_switch(0u, (uint8_t)RXBUS_CRSF));
+        CHECK_EQ(rx_pass_cmd_poll(NULL, NULL), 1u);
+        CHECK(ui_router_alert() != NULL
+              && strcmp(ui_router_alert(), TR(RXP_REFUSE_CRSF_OLD)) == 0);
+        CHECK(strstr(TR(RXP_REFUSE_CRSF_OLD), "CRSF") != NULL);
+        CHECK(strstr(TR(RXP_REFUSE_CRSF_OLD), "4.60") != NULL);
+        CHECK(strstr(TR(RXP_REFUSE_BUS), "CRSF") != NULL);
+    }
+    ui_router_set_alert(NULL);
+    ui_text_set_language(UI_LANG_EN);
+}
+
+/* AUTO chosen: the screen asks for the bus the search has found, and for none
+ * while it searches, with a notice that says so. */
+TEST_CASE(with_auto_an_on_asks_for_the_bus_found_and_is_refused_before)
+{
+    static const uint8_t k_bus[] = {
+        (uint8_t)RXBUS_SBUS, (uint8_t)RXBUS_SUMD, (uint8_t)RXBUS_CRSF,
+        (uint8_t)RXBUS_PPM
+    };
+    const gfx_rect_t r = analyser_pass_switch_rect();
+    const touch_event_t d = at(TOUCH_EVENT_DOWN, r, 1u);
+    const touch_event_t u = at(TOUCH_EVENT_UP, r, 1u);
+
+    for (int lang = 0; lang < 2; ++lang) {
+        for (unsigned k = 0u; k < 4u; ++k) {
+            rx_pass_feed_t f = base();
+            rx_link_feed_t l;
+            uint8_t bus = 0u;
+
+            fresh();
+            ui_router_goto(SCREEN_ANALYSER);
+            ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+            settings_set(SET_RX_BUS, (float)RXBUS_CHOICE_AUTO);
+            rxp_ui_feed(&f);
+            memset(&l, 0, sizeof(l));
+            l.status = (uint8_t)RX_LINK_S_RUN;
+            l.bus = l.open_bus = k_bus[k];
+            l.auto_state = (uint8_t)RXBUS_AUTO_TRYING;
+            analyser_screen_feed(&l);
+            ui_router_set_alert(NULL);
+            scr->event(&d);
+            scr->event(&u);
+            CHECK_EQ(rx_pass_cmd_poll(NULL, &bus), 1u);
+            CHECK_EQ(bus, RXBUS_AUTO_ASK);
+            CHECK(ui_router_alert() != NULL
+                  && strcmp(ui_router_alert(), TR(RXP_REFUSE_NO_BUS)) == 0);
+            ui_router_set_alert(NULL);
+            l.auto_state = (uint8_t)RXBUS_AUTO_FOUND;
+            l.silent = true;            /* found, and quiet since */
+            analyser_screen_feed(&l);
+            scr->event(&d);
+            scr->event(&u);
+            CHECK_EQ(rx_pass_cmd_poll(NULL, &bus), 1u);
+            CHECK_EQ(bus, k_bus[k]);
+            CHECK(ui_router_alert() == NULL);
+            /* A bus chosen is asked for whatever the line reports. */
+            settings_set(SET_RX_BUS, (float)(RXBUS_SUMD + 1));
+            scr->event(&d);
+            scr->event(&u);
+            CHECK_EQ(rx_pass_cmd_poll(NULL, &bus), 1u);
+            CHECK_EQ(bus, RXBUS_SUMD);
+        }
+    }
+    settings_set(SET_RX_BUS, (float)RXBUS_CHOICE_AUTO);
+    ui_text_set_language(UI_LANG_EN);
+    ui_router_set_alert(NULL);
 }
 
 /* The panel's side of a tap: the link module takes the posted command, the
@@ -340,7 +437,7 @@ TEST_CASE(a_tap_on_a_bus_the_iomcu_does_not_decode_names_the_reason_and_writes_n
     rx_pass_link_t l;
     char buf[48];
 
-    (void)tap_through_link(58u, false, (uint8_t)RXBUS_CRSF, &l, buf,
+    (void)tap_through_link(60u, false, (uint8_t)RXBUS_EXBUS, &l, buf,
                            sizeof(buf));
     CHECK_EQ(strcmp(buf, TR(RXP_WHY_REFUSED)), 0);
     CHECK_EQ(rxp_ui_state()->reason, (uint8_t)RXP_R_REFUSED);
@@ -784,6 +881,8 @@ int main(void)
     RUN(off_acts_on_the_press_and_is_never_refused);
     RUN(an_on_that_cannot_work_is_refused_and_says_why);
     RUN(ppm_is_offered_to_an_iomcu_of_4_58_and_refused_before_it);
+    RUN(crsf_is_offered_to_an_iomcu_of_4_60_and_refused_before_it);
+    RUN(with_auto_an_on_asks_for_the_bus_found_and_is_refused_before);
     RUN(a_tap_on_ppm_with_an_iomcu_before_4_58_names_the_reason_in_the_footer_and_writes_nothing);
     RUN(a_tap_with_the_bench_armed_names_the_reason_in_the_footer_and_writes_nothing);
     RUN(a_tap_on_a_bus_the_iomcu_does_not_decode_names_the_reason_and_writes_nothing);

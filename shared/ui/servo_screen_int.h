@@ -421,10 +421,12 @@ typedef struct {
     bool     knob_had_driving;  /**< the output was being driven before the knob's command */
     uint32_t knob_post;  /**< the post count at which the knob's command was posted */
     float    knob_prev_deg;  /**< the commanded angle before the knob's command, degrees */
-    /** @brief A finger owned the dial at some point since knob_frame(). */
+    /** @brief A finger owned the dial at some point since
+     * servo_screen_knob_frame(). */
     bool     knob_finger;
     /** @brief The settings, a sweep or a test owned the horn at some point since
-     * knob_frame(), even if it let go again before the turn is applied. */
+     * servo_screen_knob_frame(), even if it let go again before the turn is
+     * applied. */
     bool     knob_owned;
 
     /*
@@ -468,7 +470,7 @@ typedef struct {
                drawn_kst_hold[2];  /**< kst_panel_hold_revision() as each buffer drew it */
     ui_slider_t speed;  /**< SPEED's slider */
 
-    /* The servo rail's live power, from its meter (rail_now()): the line
+    /* The servo rail's live power, from its meter (svs_rail_now()): the line
      * of readings and the plot under it. */
     ui_plot_t      power;  /**< the servo rail's power plot */
     /** @brief The rbmod carrier's PROG 5V, from the channel that watches
@@ -783,6 +785,9 @@ typedef struct {
     uint8_t   nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
     bool      nod_neg;       /**< its SIGN negative                     */
     uint32_t  nod_zero_gen;  /**< its zero generation (set_node_zero)   */
+    bool      nod_axes;      /**< nod_deg holds the node's axes */
+    float     nod_deg[2];    /**< its angle about X and Y before NODE SIGN, °
+                                  (servo_screen_set_node_axes()) */
     uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
     int       test_note;     /**< servo_str_t the engine refused a START
                                   with, 0 none; test_why() is live      */
@@ -837,6 +842,7 @@ typedef struct {
      *  not the programmer, stays on the left card, and the programmer's
      *  run ends once the LEAVE has (lim_end_due). */
     bool      lim_leaving;
+    uint8_t   lim_fam;      /**< the family the programmer's run began as */
     bool      lim_end_due;  /**< the programmer's run ends once the LEAVE has ended */
     /** @brief It ended as FAIL: the supplies go off once the programmer's run
      *  has ended (lim_seam_ended()), after a LEAVE on its way. */
@@ -2028,6 +2034,10 @@ static inline bool test_needs_hv(void)
     return test_top_v() > STD_SERVO_V_MAX + 0.001f;
 }
 
+/** @brief The configuration in force (servo_run.h) is a center run: the limit
+ *         run brings the servo to PULSE CENTER alone.  @return true then */
+bool lim_center_only(void);
+
 /**
  * @brief The run drives the programming port: a KST or Chaservo servo is read
  * first and searched within its own pulses.
@@ -2036,6 +2046,10 @@ static inline bool test_needs_hv(void)
  */
 static inline bool lim_reads(void)
 {
+    /* The center run drives a port and reads nothing on it. */
+    if (lim_center_only()) {
+        return false;
+    }
     /* A node port is a programming port of the node's IOmcu. */
     return nr_on()
         || (s.drive_target != 0u

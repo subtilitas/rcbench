@@ -63,6 +63,7 @@ static struct {
     uint32_t       still;       /**< since when it stands */
     uint32_t       refusals;    /**< refused ARMs told to the screen */
     bool           cut;         /**< the radio is gone */
+    bool           blind;       /**< the angle source gives no reading */
     bool           plain;       /**< the servo answers no programmer */
     bool           power;       /**< the port's switch, which the IOmcu's
                                      page cycles for a session */
@@ -280,11 +281,19 @@ static inline void run_kst(void)
 /** @brief The surface's angle, as the angle source hands it on. */
 static inline void run_angle(void)
 {
+    if (run.blind) {
+        const servo_test_enc_t none = { .valid = false, .taken_ms = nio_now };
+        servo_screen_encoder(&none);
+        return;
+    }
     const float deg = (run.sv.position_us - 1500.0f) * RUN_DEG_PER_US;
     if (fabsf(deg - run.at) > 0.15f) {
         run.at = deg;
         run.still = nio_now;
     }
+    /* The node lies on its X axis, NODE SIGN not taken yet. */
+    const float axes[2] = { -deg, 0.25f * deg };
+    servo_screen_set_node_axes(true, axes);
     const servo_angle_in_t in = { .valid = true, .deg = deg,
                                   .still_ms = (uint16_t)(nio_now - run.still
                                                          > 60000u
@@ -306,6 +315,9 @@ static inline void run_frame(void)
     run.top = 0.0f;
     run.n = 0u;
     v.f.arm = ble_arm();
+    srv_view_t ctl;                 /* the node's controller counts */
+    ble_view(&ctl);
+    v.safe_asks = ctl.safe_asks;
     run_kst();
     run_angle();
     if (run.cut) {                  /* no packet: the stream ages */
@@ -347,9 +359,7 @@ static inline void run_ms(void)
     sim_power(&run.kst, !run.plain && run.power && (v.f.port_on & K_BIT) != 0u
                             && (v.f.flags & RCNODE_SF_RAIL) != 0u);
     const uint16_t us = nio_pulse_us(node_k);
-    for (unsigned k = 1u; k <= PORT_REF_NODE_PORTS; ++k) {
-        run.other += k != node_k && nio_pulse_us(k) != 0u ? 1u : 0u;
-    }
+    run.other += nio_pulses_beside(node_k);
     if (us != 0u) {
         const uint16_t d = us > run.pulse ? (uint16_t)(us - run.pulse)
                                           : (uint16_t)(run.pulse - us);

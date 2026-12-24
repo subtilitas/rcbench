@@ -10,7 +10,9 @@ quick start takes for granted, and sections 6 to 8 need an oscilloscope.
 
 1. **Parts.** Choose the functions in the
    [bench configurator](https://subtilitas.github.io/rcbench/). Its parts
-   list, wiring diagram and pin-to-pin table are for that set-up.
+   list, wiring diagram and pin-to-pin table are for that set-up. The rbmod
+   carrier is not in its data: [Build the carrier](BuildCarrier.md) has its
+   parts, wires and meter readings.
 2. **The link.** Three wires from the panel's CAN header H11 to the IOmcu's
    CAN module: CAN H, CAN L and GND, with the 120Ω termination on at both
    ends ([Link: Wiring](Link.md#wiring)). Then the heartbeat wire: IO28 of
@@ -37,6 +39,8 @@ quick start takes for granted, and sections 6 to 8 need an oscilloscope.
    2s: the band reads ARMED MOTOR. Tap DISARM. A refusal by the IOmcu here
    points at the heartbeat wire. [§5](#5-arm-with-nothing-connected) tests
    the interlock in full.
+
+If a step does not give this result: [Problems and solutions](Problems.md).
 
 ---
 
@@ -185,7 +189,7 @@ simulation ([Bringing up the link](Bringup.md#the-bus-fault-screen)).
 
 An IOmcu on 0.19.0 or later carries the partition table from its USB load
 and takes the image the panel carries over CAN. The panel's link protocol
-is 4.59, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
+is 4.60, and an IOmcu of 0.19.0 or later speaks 4.22 or later: the major,
 4, is the same, so the two boards link before and after the update.
 
 1. Power both boards with the link wired. At link-up the panel compares
@@ -260,6 +264,24 @@ The panel keeps its files on the SD (Secure Digital) card in folders under
 A record `KST.TXT` or `KST.NEW` left in `/KST` is not seen at start-up:
 the restore it offers for an interrupted servo write needs the file moved
 first.
+
+### The 1.69 node over USB
+
+The Waveshare ESP32-S3-Touch-LCD-1.69 V2.x takes
+`rcbench-node-ws169-merged-<version>.bin` at 0x0 from the
+[web flasher](../flasher/README.md). Its charger is set to 2A: take a cell
+under 2000mAh off the board before the cable goes in
+([The charger](Nodes-ws169.md#the-charger)).
+
+1. Hold BOOT while the USB-C cable goes in, write the image, press RST.
+2. Hold the board with USB-C at the bottom: `rcbench` stands upright, SETUP is
+   at the bottom.
+3. Tap SETUP within 10s, then NODE at the top left. Another tile that opens
+   means the touch runs another way than the picture.
+4. Screen up, lower the right edge: with NODE AXIS X the angle goes positive.
+   With NODE AXIS Y it goes positive when the USB-C edge goes down.
+5. On a cell, without USB: hold PWR until the screen lights and let go. The
+   board stays on. Hold PWR for 5s, let go, tap OFF: it goes dark.
 
 ### From a source tree
 
@@ -761,7 +783,7 @@ dropped. Each trace also holds the samples of up to 64ms before its
 trigger.
 
 **What it costs.** Core 1 reads CH1 every 1ms as in the released image
-and copies the sample into a ring of 4096 records (49,152 bytes; 3.9s of
+and copies the sample into a ring of 2048 records (24,576 bytes; 1.95s of
 1000 samples and 50 bus voltages a second). No bus transaction is added
 to the tick. A change of the part's set-up or state is a record in the
 same ring, so it keeps its place among the samples. Core 0 writes whole lines into the room the console's 64-byte

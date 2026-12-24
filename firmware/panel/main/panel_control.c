@@ -355,6 +355,9 @@ void control_pump(void)
     if (tail > 0u) {
         drv_lost(tail);
     }
+    /* For the ARM the Bluetooth task judges: the notice, then the count. */
+    atomic_store(&s_pump_notice, s_tq_tx.lost_notice);
+    atomic_fetch_add(&s_pumps, 1u);
     /*
      * An arm the render side has not seen yet, against what this pass found
      * -- here, inside every exchange's wait, and not only once a pass.  The

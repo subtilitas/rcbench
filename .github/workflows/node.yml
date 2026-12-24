@@ -1,17 +1,21 @@
 name: Node image
 
 # The sensor nodes' firmware (firmware/node) for the ESP32-C6 on a
-# Waveshare ESP32-C6-Zero, built with ESP-IDF v6.1 from a clean build
-# directory each: the C6-Zero's two images, which carry the power and the
+# Waveshare ESP32-C6-Zero, built with ESP-IDF v6.1 in a clean checkout
+# each: the C6-Zero's two images, which carry the power and the
 # balance role and differ in their update kind and default role;
 # the display node, the power role on the ES3C28P 2.8" ESP32-S3 display
-# board; the servo node, the servo role on the same board; and the 1.85
-# node, the power or angle role on the Waveshare ESP32-S3-Touch-LCD-1.85.
+# board; the servo node, the servo role on the same board; the 1.85
+# node, the power or angle role on the Waveshare ESP32-S3-Touch-LCD-1.85;
+# and the 1.69 node, the angle or power role on the Waveshare
+# ESP32-S3-Touch-LCD-1.69.
 # The build fails on a warning from the node's own code
 # (main/CMakeLists.txt sets -Werror).
 #
-# Called by ci.yml and by release.yml, which publishes the images.
-# Artifact "node", for each build (pwr, bal, display, srv, ws185):
+# Each build is a job of its own, and the job named "Node images" joins
+# their files.  Called by ci.yml and by release.yml, which publishes the
+# images.  Artifact "node", for each build (pwr, bal, display, srv, ws185,
+# ws169):
 # rcbench-node-<build>-<version>.bin, the application, and
 # rcbench-node-<build>-merged-<version>.bin, bootloader, partition table and
 # application for 0x0 over USB (docs/Nodes.md, "Building and flashing").
@@ -33,111 +37,116 @@ permissions:
   contents: read
 
 jobs:
-  node:
-    name: Node image (ESP-IDF v6.1, ESP32-C6 and ESP32-S3)
+  build:
+    name: Node image ${{ matrix.role }} (ESP-IDF v6.1, ${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # defaults: the files of firmware/node in SDKCONFIG_DEFAULTS.
+        include:
+          - role: pwr
+            target: esp32c6
+            defaults: sdkconfig.defaults
+          - role: bal
+            target: esp32c6
+            defaults: sdkconfig.defaults;sdkconfig.balance
+          - role: display
+            target: esp32s3
+            defaults: sdkconfig.defaults;sdkconfig.s3_es3c28p
+          - role: srv
+            target: esp32s3
+            defaults: sdkconfig.defaults;sdkconfig.s3_es3c28p;sdkconfig.servo
+          - role: ws185
+            target: esp32s3
+            defaults: sdkconfig.defaults;sdkconfig.ws185
+          - role: ws169
+            target: esp32s3
+            defaults: sdkconfig.defaults;sdkconfig.ws169
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    env:
+      ROLE: ${{ matrix.role }}
+      DEFAULTS: ${{ matrix.defaults }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.ref || github.sha }}
 
-      - name: Build the power node
+      - name: Build
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v6.1
-          target: esp32c6
+          target: ${{ matrix.target }}
           path: 'firmware/node'
           command: >-
-            idf.py -B build-pwr -D SDKCONFIG=build-pwr/sdkconfig build
-            && idf.py -B build-pwr merge-bin -o rcbench-node-pwr-merged.bin
+            idf.py -B build-${{ matrix.role }}
+            -D SDKCONFIG=build-${{ matrix.role }}/sdkconfig
+            -D IDF_TARGET=${{ matrix.target }}
+            -D SDKCONFIG_DEFAULTS="${{ matrix.defaults }}" build
+            && idf.py -B build-${{ matrix.role }} merge-bin
+            -o rcbench-node-${{ matrix.role }}-merged.bin
 
-      - name: Build the balance node
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v6.1
-          target: esp32c6
-          path: 'firmware/node'
-          command: >-
-            idf.py -B build-bal -D SDKCONFIG=build-bal/sdkconfig
-            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.balance" build
-            && idf.py -B build-bal merge-bin -o rcbench-node-bal-merged.bin
-
-      - name: Build the display node
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v6.1
-          target: esp32s3
-          path: 'firmware/node'
-          command: >-
-            idf.py -B build-display -D SDKCONFIG=build-display/sdkconfig
-            -D IDF_TARGET=esp32s3
-            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.s3_es3c28p" build
-            && idf.py -B build-display merge-bin
-            -o rcbench-node-display-merged.bin
-
-      - name: Build the servo node
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v6.1
-          target: esp32s3
-          path: 'firmware/node'
-          command: >-
-            idf.py -B build-srv -D SDKCONFIG=build-srv/sdkconfig
-            -D IDF_TARGET=esp32s3
-            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.s3_es3c28p;sdkconfig.servo" build
-            && idf.py -B build-srv merge-bin
-            -o rcbench-node-srv-merged.bin
-
-      - name: Build the 1.85 node
-        uses: espressif/esp-idf-ci-action@v1
-        with:
-          esp_idf_version: v6.1
-          target: esp32s3
-          path: 'firmware/node'
-          command: >-
-            idf.py -B build-ws185 -D SDKCONFIG=build-ws185/sdkconfig
-            -D IDF_TARGET=esp32s3
-            -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.ws185" build
-            && idf.py -B build-ws185 merge-bin
-            -o rcbench-node-ws185-merged.bin
-
-      # Each generated sdkconfig holds every setting of the defaults files
-      # its build names: a misspelled option, or one whose dependencies are
+      # The generated sdkconfig holds every setting of the defaults files
+      # the build names: a misspelled option, or one whose dependencies are
       # off, fails here.
-      - name: Each generated sdkconfig holds its defaults files
+      - name: The generated sdkconfig holds its defaults files
         run: |
+          IFS=';' read -ra names <<< "$DEFAULTS"
           python3 tools/check_sdkconfig.py --check --project firmware/node \
-            --sdkconfig firmware/node/build-pwr/sdkconfig
-          python3 tools/check_sdkconfig.py --check --project firmware/node \
-            --defaults sdkconfig.defaults --defaults sdkconfig.balance \
-            --sdkconfig firmware/node/build-bal/sdkconfig
-          python3 tools/check_sdkconfig.py --check --project firmware/node \
-            --defaults sdkconfig.defaults --defaults sdkconfig.s3_es3c28p \
-            --sdkconfig firmware/node/build-display/sdkconfig
-          python3 tools/check_sdkconfig.py --check --project firmware/node \
-            --defaults sdkconfig.defaults --defaults sdkconfig.s3_es3c28p \
-            --defaults sdkconfig.servo \
-            --sdkconfig firmware/node/build-srv/sdkconfig
-          python3 tools/check_sdkconfig.py --check --project firmware/node \
-            --defaults sdkconfig.defaults --defaults sdkconfig.ws185 \
-            --sdkconfig firmware/node/build-ws185/sdkconfig
+            "${names[@]/#/--defaults=}" \
+            --sdkconfig "firmware/node/build-$ROLE/sdkconfig"
 
-      # The facts a node in the field depends on, read from each build:
+      # The facts a node in the field depends on, read from the build:
       # project, chip, the role record and its update kind (every image
       # carries the record, the servo node's with kind 0), partition
       # table, console commands, NVS namespaces and keys, UUIDs and the
       # name pattern
       # (tools/image_facts.py, baseline tools/image_facts.json).
-      - name: Each image keeps its facts
+      - name: The image keeps its facts
         run: >-
           python3 tools/image_facts.py --check
-          node-pwr=firmware/node/build-pwr
-          node-bal=firmware/node/build-bal
-          node-display=firmware/node/build-display
-          node-srv=firmware/node/build-srv
-          node-ws185=firmware/node/build-ws185
+          "node-$ROLE=firmware/node/build-$ROLE"
 
+      # Each role's start-up text is in the images that carry the role and
+      # in no other.  Both C6 images carry the power and the balance role
+      # (the role is chosen at the start, main/node_role.c); the servo
+      # role's link is in the servo image and the angle role in the 1.85
+      # and the 1.69 image only.
+      - name: The image carries its roles and no other
+        run: |
+          has() {
+            grep -aq "$1" "firmware/node/build-$ROLE/rcbench-node.bin"
+          }
+          want() {
+            local text=$1 what=$2
+            shift 2
+            case " $* " in
+              *" $ROLE "*)
+                has "$text" || {
+                  echo "::error::the $ROLE image lacks the $what role"
+                  exit 1
+                } ;;
+              *)
+                if has "$text"; then
+                  echo "::error::the $ROLE image carries the $what role"
+                  exit 1
+                fi ;;
+            esac
+          }
+          want 'bal: ADC ' balance pwr bal
+          want 'srv: UART0 ' servo srv
+          want 'angle role: ' angle ws185 ws169
+
+      # What the build compiled is in the folders a change of which starts
+      # this workflow.  Not for a release: its tag can be older than the tool.
+      - name: The path table of CI covers this build
+        if: inputs.ref == ''
+        run: python3 tools/ci_changes.py --covers node "firmware/node/build-$ROLE"
+
+      # The image names its chip, project, version and its own update kind
+      # in the role record after the application descriptor, the servo
+      # node's kind 0 included: no node takes another's image, and a reader
+      # tells the images apart by it.
       - name: Name the images for their version
         run: |
           # MAJOR.MINOR.PATCH, or MAJOR.MINOR.PATCH-rcN for a release
@@ -150,58 +159,32 @@ jobs:
                    shared/link/include/rcbench_version.h | paste -sd.)
           test -n "$ver"
           mkdir -p node-dist
-          for role in pwr bal display srv ws185; do
-            cp "firmware/node/build-$role/rcbench-node.bin" \
-               "node-dist/rcbench-node-$role-$ver.bin"
-            cp "firmware/node/build-$role/rcbench-node-$role-merged.bin" \
-               "node-dist/rcbench-node-$role-merged-$ver.bin"
-          done
-          # Both C6 images carry the power and the balance role (the role
-          # is chosen at the start, main/node_role.c): the balance role's
-          # start-up text is in both; the display node's image has none.
-          for b in pwr bal; do
-            if ! grep -aq 'bal: ADC ' "firmware/node/build-$b/rcbench-node.bin"; then
-              echo "::error::the $b image lacks the balance role"
-              exit 1
-            fi
-          done
-          if grep -aq 'bal: ADC ' firmware/node/build-display/rcbench-node.bin; then
-            echo "::error::the display image carries the balance role"
-            exit 1
-          fi
-          # The servo role's link is in the servo image only.
-          if ! grep -aq 'srv: UART0 ' firmware/node/build-srv/rcbench-node.bin; then
-            echo "::error::the servo image lacks the servo role"
-            exit 1
-          fi
-          if grep -aq 'srv: UART0 ' firmware/node/build-display/rcbench-node.bin; then
-            echo "::error::the display image carries the servo role"
-            exit 1
-          fi
-          # The angle role is in the 1.85 image only.
-          if ! grep -aq 'angle role: ' firmware/node/build-ws185/rcbench-node.bin; then
-            echo "::error::the ws185 image lacks the angle role"
-            exit 1
-          fi
-          for b in pwr bal display srv; do
-            if grep -aq 'angle role: ' "firmware/node/build-$b/rcbench-node.bin"; then
-              echo "::error::the $b image carries the angle role"
-              exit 1
-            fi
-          done
-          # Every node image names its chip, project, version and its own
-          # update kind in the role record after the application
-          # descriptor, the servo node's kind 0 included: no node takes
-          # another's image, and a reader tells the images apart by it.
-          for role in pwr bal display srv ws185; do
-            python3 tools/c6_image.py device "node-$role" \
-              "node-dist/rcbench-node-$role-$ver.bin"
-          done
+          cp "firmware/node/build-$ROLE/rcbench-node.bin" \
+             "node-dist/rcbench-node-$ROLE-$ver.bin"
+          cp "firmware/node/build-$ROLE/rcbench-node-$ROLE-merged.bin" \
+             "node-dist/rcbench-node-$ROLE-merged-$ver.bin"
+          python3 tools/c6_image.py device "node-$ROLE" \
+            "node-dist/rcbench-node-$ROLE-$ver.bin"
           ls -l node-dist
           sha256sum node-dist/*.bin
 
       - uses: actions/upload-artifact@v7
         with:
-          name: node
+          name: node-part-${{ matrix.role }}
           path: node-dist/*.bin
           if-no-files-found: error
+          retention-days: 1
+
+  node:
+    name: Node images
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      # The parts are deleted: release.yml downloads and signs every
+      # artifact of its run.
+      - uses: actions/upload-artifact/merge@v7
+        with:
+          name: node
+          pattern: node-part-*
+          delete-merged: true
