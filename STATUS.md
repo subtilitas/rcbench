@@ -835,11 +835,12 @@ A plane on an RSN9 runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, 
 port or a PWM slot, the voltage, the rail and the port after the hold, switches off and reads
 off after every end, and gives back what stood before, from a note in the panel's flash also
 after a restart (`panel_node_note.c`). A port given back later than at its run's end never
-raises the voltage's set point. `test_servo_node_prep` holds the steps against 400
-random orders of faults, `test_servo_node_prep_back` a way back that is late or refused, `test_servo_run_node_prep` the runs, `test_plane_batch_node` whole
-batches at 30ms and 140ms an exchange, and `test_plane_batch_node_fault` 120 faults at random
-moments, the node's IOmcu restarted and the card pulled among them, another bound node, a missing ACCEPT and a throttle on the port. On a node it is not
-measured.
+raises the voltage's set point. `test_servo_node_prep` holds the steps against 400 random
+orders of faults, `test_servo_node_prep_back` a way back that is late or refused,
+`test_servo_run_node_prep` the runs, `test_plane_batch_node` whole batches at 30ms and 140ms
+an exchange, and `test_plane_batch_node_fault` 120 faults at random moments, the node's IOmcu
+restarted and the card pulled among them, another bound node, a missing ACCEPT and a throttle
+on the port. On a node it is not measured.
 
 ### One interface over the servo runs
 

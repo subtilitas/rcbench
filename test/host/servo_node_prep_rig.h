@@ -239,8 +239,7 @@ static inline void run_for(uint32_t ms)
     }
 }
 
-/** @brief A node as somebody left it: @p port_k on a programming port,
- *         @p slot_k on OUTPUTS, S3's receiver passed through. */
+/** @brief The binding as remember() found it. */
 static uint16_t s_slots[LINK_OS_ALL], s_cfg[LINK_CC_ALL];
 static uint16_t s_prog[LINK_PG_REGS];
 
@@ -251,6 +250,8 @@ static inline void remember(void)
     prog_port_read(&nio.prog, 0u, LINK_PG_REGS, s_prog);
 }
 
+/** @brief A node as somebody left it: @p port_k on a programming port,
+ *         @p slot_ks on OUTPUTS; its writes @p lat ms on the way. */
 static inline void up(unsigned port_k, uint16_t slot_ks, uint32_t lat)
 {
     memset(&far, 0, sizeof(far));
