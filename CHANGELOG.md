@@ -70,6 +70,11 @@ history is in git.
   `shared/text/include/node_text.def`. `tools/texts.py` finds, shows and checks them, and marks a
   text without German `EN only`; `tools/check_literals.py` fails on a pair of English and German
   outside the text tables ([The tables](docs/Language.md#the-tables)).
+- Developers: `tools/release.py bump X.Y.Z[-rcN]` moves the version of the tree with its docs and
+  screenshots, and `tools/release.py pages X.Y.Z[-rcN]` moves the web pages to a published release;
+  each lists what is left for a person. `--check` holds the version texts in CI
+  ([Cutting a release](docs/Building.md#cutting-a-release)). The configurator's data check warns
+  about a release tag newer than its data and no longer fails on it.
 - Developers: a module's `CMakeLists.txt` names the modules it includes and no other;
   `tools/check_cmake_edges.py --check` holds it in CI.
 - Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of

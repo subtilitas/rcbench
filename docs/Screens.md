@@ -8732,7 +8732,7 @@ install of a panel image is under way. The band says
 
 Step 2's card names the version the IOmcu runs and the version this
 panel carries ([The steps](#the-steps)), release candidate included:
-`0.24.1-rc3` and `0.24.1-rc6` are different builds, because the IOmcu
+`0.24.1-rc3` and `0.24.1-rc4` are different builds, because the IOmcu
 reports its rc in IDENTITY register 9 from protocol 4.50. An IOmcu before
 4.50 reports no rc and reads `0.24.1-rc?`; it is offered the panel's image.
 `HOLD 2s TO UPDATE THE IOMCU`
