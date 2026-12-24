@@ -25,18 +25,21 @@
 
 #include <string.h>
 
+#include "node_text.h"
 #include "tmp1075.h"
 
 /** @brief A tile's name and address. */
 typedef struct {
-    const char *name;  /**< the tile's text */
+    ns_text_t   name;  /**< the tile's text */
     uint8_t     addr;  /**< the sensor's address */
 } tile_t;
 
 /** @brief Each tile's name and address, the table above. */
 static const tile_t k_tile[NT_N] = {
-    { "IN+",   0x48u }, { "IN-",  0x49u }, { "OUT+", 0x4Au }, { "OUT-", 0x4Bu },
-    { "SHUNT", 0x4Cu }, { "FET",  0x4Du }, { "BAND", 0x4Eu }, { "BUCK", 0x4Fu },
+    { NS_TX_T_IN_P,  0x48u }, { NS_TX_T_IN_N,  0x49u },
+    { NS_TX_T_OUT_P, 0x4Au }, { NS_TX_T_OUT_N, 0x4Bu },
+    { NS_TX_T_SHUNT, 0x4Cu }, { NS_TX_T_FET,   0x4Du },
+    { NS_TX_T_BAND,  0x4Eu }, { NS_TX_T_BUCK,  0x4Fu },
 };
 
 uint8_t nt_addr(int tile)
@@ -44,9 +47,9 @@ uint8_t nt_addr(int tile)
     return tile >= 0 && tile < NT_N ? k_tile[tile].addr : 0u;
 }
 
-const char *nt_name(int tile)
+const char *nt_name(uint8_t lang, int tile)
 {
-    return tile >= 0 && tile < NT_N ? k_tile[tile].name : "";
+    return tile >= 0 && tile < NT_N ? ns_text(lang, (int)k_tile[tile].name) : "";
 }
 
 void nt_init(nt_t *t, sense_bus_t *bus)

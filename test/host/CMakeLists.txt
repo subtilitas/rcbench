@@ -502,6 +502,7 @@ set(NODE_BUI_SRCS
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_rface.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_aface.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
 rcbench_suite(node_bui)
@@ -815,6 +816,7 @@ target_sources(test_node_scan PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c")
 target_sources(test_node_setup PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_setup_view.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_scan.c")
@@ -822,6 +824,18 @@ foreach(suite node_store node_scan node_setup)
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 endforeach()
+# The words of the nodes' own screens (node_text.def): every entry's German
+# against its English, and what each reader gives where there is none.
+rcbench_suite(node_text)
+target_sources(test_node_text PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_view.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_rail.c")
+target_include_directories(test_node_text PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include")
 # The LED strip's cap runs 2^24 uniform colours and 10^6 random frames
 # through ls_limit(): the suite's own loops are compiled -O2, so the time
 # goes to the library, which keeps the build's flags (-O0 in Debug and in
@@ -831,6 +845,7 @@ target_compile_options(test_ledstrip_cap PRIVATE -O2)
 # values' model (node_vmodel.c): the values, the touch, the formats and the
 # drawing, from the node's own folder.
 target_sources(test_node_view PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_view.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_ui.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c")
@@ -846,6 +861,7 @@ target_include_directories(test_node_graph PRIVATE
 # The display node's graph screen (firmware/node/main/node_gview.c) over the
 # graph model and the F5B replay.
 target_sources(test_node_gview PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_gview.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_view.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_vmodel.c"
@@ -858,6 +874,7 @@ target_include_directories(test_node_gview PRIVATE
 # The display node's TMP1075s (firmware/node/main/node_temp.c) over the
 # modelled bus of fake_ina.h.
 target_sources(test_node_temp PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_temp.c")
 target_include_directories(test_node_temp PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
@@ -865,9 +882,11 @@ target_include_directories(test_node_temp PRIVATE
 # strip's frames and cap before every send (node_strip.c) over a recording
 # fake of its hardware (fake_strip_hw.c).
 target_sources(test_node_light PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_light.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c")
 target_sources(test_node_strip PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_text.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_strip.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_light.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_graph.c"

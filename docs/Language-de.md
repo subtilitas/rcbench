@@ -102,8 +102,8 @@ Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
 Die Tabelle schreibt `tools/gen_glossary.py` aus
 `shared/text/glossary.tsv`. "Nicht" nennt die Wörter, die für den Begriff
 nicht verwendet werden; "…" steht für weitere Buchstaben.
-`tools/check_texts.py --check` findet sie in der Texttabelle, in den Texten
-der Module, der ESC-Profile und der Webseiten und im Fließtext der
+`tools/check_texts.py --check` findet sie in beiden Texttabellen, in den
+ESC-Profilen und den Webseiten und im Fließtext der
 Markdown-Seiten. Ein Wort in Großbuchstaben auf einer Seite nennt eine
 Beschriftung oder ein Register und zählt nicht. Die Verwendungen, die im
 Baum stehen, zählt `tools/check_texts_baseline.txt` je Datei: Eine
@@ -322,6 +322,28 @@ unter einer Bedingung fehl.
 | `shared/servo/servo_str.c` | das Englisch des Servotests, das auch die CSV nutzt |
 | `shared/webaccess/wa_page.c` | Englisch und Deutsch der WLAN-Seite |
 
+Die Wörter auf den eigenen Bildschirmen der Module stehen daneben in einer
+Tabelle derselben Form, `shared/text/include/node_text.def`. Jedes ihrer
+Makros hat einen Leser, sodass das Image eines Moduls die Texte seiner
+eigenen Seiten linkt; die Wörter der runden Anzeigen sind die Einträge
+`UI_DIAL_TEXT` von `ui_text.def`. Ein Image des ESP32-C6 hat keine Anzeige
+und linkt keine.
+
+| Eintrag | Gelesen von | Seiten |
+| --- | --- | --- |
+| `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/node_text.c`, `ns_text(lang, ID)` | das Anzeigemodul, das 1.85- und das 1.69-Modul |
+| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/node_srv_view.c`, `nss_text(ID, lang)` | das Servomodul |
+| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/node_srv_rail.c` | das abgelehnte Einschalten am Servomodul |
+
+Ein deutsches `NULL` zeigt auch dort das Englische, und `tools/texts.py`
+kennzeichnet den Text mit `EN only`. `test_node_text` hält die Tabelle an die
+Regeln unten, und die Suite jeder Seite prüft, dass ihre Texte passen.
+`tools/check_literals.py --check` schlägt bei einem Paar aus Englisch und
+Deutsch in einer C-Quelle außerhalb der beiden Tabellen fehl. Die Gründe, die
+der IOmcu für eine abgelehnte oder abgeschaltete Schiene nennt, bleiben am
+Modul und am Panel englisch: Es sind die Namen der Konsole
+(`shared/link/link_pw_names.c`).
+
 Die sechs Text-Fonts enthalten druckbares ASCII (0x20 bis 0x7E), das
 Gradzeichen °, die 7 deutschen Buchstaben Ä Ö Ü ä ö ü ß und das Ohmzeichen Ω. Jeder andere Codepoint erscheint als
 `?`, ebenso ein Byte, das keine gültige UTF-8-Folge beginnt.
@@ -341,8 +363,8 @@ python3 tools/texts.py check                  # die Prüfungen für die Texte, d
 ```
 
 `find` nennt die ähnlichsten Texte zuerst: Nimm einen vorhandenen Eintrag
-statt eines zweiten. Es liest die Texttabelle, die eigenen Texte der Module,
-die ESC-Profile und die Webseiten; ein Text außerhalb der Tabelle heißt
+statt eines zweiten. Es liest beide Texttabellen, die ESC-Profile und die
+Webseiten; ein Text außerhalb der Tabellen heißt
 `path:key`. `preview` braucht einen C-Compiler und Pillow und rendert das
 Panel, das Dial und die Module; für eine Webseite nennt es den Befehl, der
 sie zeigt. `check` nimmt mit `--base` einen anderen Branch und gibt mit

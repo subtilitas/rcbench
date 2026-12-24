@@ -15,6 +15,7 @@
 
 #include "ncore_role.h"
 #include "node_setup.h"
+#include "node_text.h"
 #include "ui_theme.h"
 
 /** @brief The cell of an empty and a full LiPo, mV: the battery's 0% and
@@ -53,10 +54,9 @@ const char *nb_role_word(uint8_t lang, uint8_t role)
 {
     switch (role) {
     case RCNODE_ROLE_POWER:   return ns_text(lang, NS_TX_POWER);
-    case RCNODE_ROLE_BALANCE: return "BALANCE";
-    case RCNODE_ROLE_SERVO:   return "SERVO";
-    case RCNODE_ROLE_ANGLE:   return lang == RCNODE_LANG_DE ? "WINKEL"
-                                                            : "ANGLE";
+    case RCNODE_ROLE_BALANCE: return ns_text(lang, NS_TX_R_BALANCE);
+    case RCNODE_ROLE_SERVO:   return ns_text(lang, NS_TX_R_SERVO);
+    case RCNODE_ROLE_ANGLE:   return ns_text(lang, NS_TX_R_ANGLE);
     default:                  return "?";
     }
 }
@@ -509,8 +509,7 @@ const char *nb_kpage(unsigned page)
 void nb_state_of(const nb_live_t *l, const char **word, nui_state_t *st)
 {
     memset(st, 0, sizeof *st);
-    *word = l->linked ? "PANEL" : (l->lang == RCNODE_LANG_DE ? "LOKAL"
-                                                             : "LOCAL");
+    *word = ns_text(l->lang, l->linked ? NS_TX_PANEL : NS_TX_LOCAL);
     st->word = *word;
     st->linked = l->linked;
     st->bars = -1;

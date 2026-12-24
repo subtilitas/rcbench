@@ -6,7 +6,7 @@ set(SRCS node_main.c node_ble.c node_console.c node_policy.c node_set.c
 # The requirements are the same for every role and board: ESP-IDF expands
 # them before it reads the sdkconfig, so a CONFIG_ test cannot choose them.
 # The image links only what its files call.
-set(REQS rcnode vibe ina228 adxl345 devota gfx bt nvs_flash esp_adc esp_timer console
+set(REQS rcnode vibe ina228 adxl345 devota gfx text bt nvs_flash esp_adc esp_timer console
          esp_driver_i2c esp_driver_gpio esp_driver_spi esp_lcd esp_driver_uart
          esp_driver_rmt link safety mstime ledstrip nodecore ncore bleota dial theme dialknob
          esp_app_format espressif__esp_lcd_st77916 angmath touch)
@@ -60,20 +60,21 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_WS169)
         node_ang_policy.c node_ang_rcal.c)
     # The screens in the bench's menu style (node_bui.h) with the rows,
     # readings and angle settings they share (node_rface.c, node_aface.c),
-    # the values' model and the run's totals, the TMP1075s and the LED
+    # their words (node_text.c), the values' model and the run's totals, the TMP1075s and the LED
     # strip, as the display node's.
     list(APPEND SRCS node_bui.c node_bui_set.c node_bui_page.c
                      node_bui_ang.c node_bui_keys.c node_rface.c
-                     node_aface.c node_rdisp.c node_setup.c node_vmodel.c
+                     node_aface.c node_rdisp.c node_setup.c node_text.c
+                     node_vmodel.c
                      node_graph.c node_temp.c node_light.c node_strip.c
                      node_strip_rmt.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
-    # The display node: the screens' models (values and graph) and their
-    # drawing, the TMP1075s, the display, the touch, the LED strip.
+    # The display node: the screens' models (values and graph), their words
+    # (node_text.c) and their drawing, the TMP1075s, the display, the touch, the LED strip.
     list(APPEND SRCS node_vmodel.c node_view.c node_graph.c node_gview.c
                      node_temp.c node_lcd.c node_disp.c node_setup.c
-                     node_setup_view.c node_ui.c node_light.c node_strip.c
+                     node_text.c node_setup_view.c node_ui.c node_light.c node_strip.c
                      node_strip_rmt.c)
 endif()
 

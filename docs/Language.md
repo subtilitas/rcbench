@@ -99,8 +99,7 @@ One German word per English concept, on every screen and in the report.
 The table is written from `shared/text/glossary.tsv` by
 `tools/gen_glossary.py`. "Not" holds the words that are not to be used for
 the concept; "…" stands for more letters. `tools/check_texts.py --check`
-finds them in the text table, in the texts of the nodes, the ESC profiles
-and the web pages, and in the prose of the Markdown pages. A word in
+finds them in both text tables, in the ESC profiles and the web pages, and in the prose of the Markdown pages. A word in
 capitals on a page names a label or a register and is not counted. The uses
 that stand in the tree are counted per file in
 `tools/check_texts_baseline.txt`: one more use than the count fails.
@@ -312,6 +311,25 @@ fails on any other entry under a condition.
 | `shared/servo/servo_str.c` | the servo test's English, which the CSV also uses |
 | `shared/webaccess/wa_page.c` | the Wi-Fi page's English and German |
 
+The words on the nodes' own screens have a table of the same form beside
+it, `shared/text/include/node_text.def`. Each of its macros has one reader,
+so a node's image links the texts of its own screens; the round faces' words
+are the `UI_DIAL_TEXT` entries of `ui_text.def`. An image of the ESP32-C6
+has no screen and links none.
+
+| Entry | Read by | Screens |
+| --- | --- | --- |
+| `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/node_text.c`, `ns_text(lang, ID)` | the display node, the 1.85 and the 1.69 node |
+| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/node_srv_view.c`, `nss_text(ID, lang)` | the servo node |
+| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/node_srv_rail.c` | the servo node's refused ON |
+
+A `NULL` German shows the English there too, and `tools/texts.py` marks the
+text `EN only`. `test_node_text` holds the table to the rules below, and the
+suite of each screen that its texts fit. `tools/check_literals.py --check`
+fails on a pair of English and German in a C source outside the two tables.
+The reasons the IOmcu gives for a refused or tripped rail stay English on the
+node and the panel: they are the console's names (`shared/link/link_pw_names.c`).
+
 The six text faces hold printable ASCII (0x20 to 0x7E), the degree sign °,
 the 7 German letters Ä Ö Ü ä ö ü ß and the ohm sign Ω. Any other code point draws as `?`, and so does a
 byte that starts no valid UTF-8 sequence.
@@ -330,8 +348,8 @@ python3 tools/texts.py check                  # the checks that apply to the tex
 ```
 
 `find` lists the nearest texts first: use an entry that is there instead of a
-second one. It reads the text table, the nodes' own texts, the ESC profiles
-and the web pages; a text outside the table has the name `path:key`.
+second one. It reads both text tables, the ESC profiles and the web pages; a text
+outside the tables has the name `path:key`.
 `preview` needs a C compiler and Pillow and renders the panel, the Dial and
 the nodes; for a web page it names the command that shows it. `check`
 takes another branch with `--base` and prints its commands with `--list`.

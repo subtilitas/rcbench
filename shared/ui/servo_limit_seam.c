@@ -266,7 +266,7 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
         if (!s_first.ok) {
             /* Before the run's first write: the programmer still holds the
              * servo of the last one. */
-            servo_limrun_base_read(&s_base, sv,
+            servo_limrun_base_give(&s_base, sv,
                                    kst_prog_run_matches(kst_panel_model()));
             s_first = *sv;
         }

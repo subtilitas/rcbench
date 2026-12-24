@@ -338,7 +338,7 @@ TEST_CASE(the_values_before_a_failed_run_stay_for_that_servo)
         sv.ident.family = k[i].fam;
         snprintf(sv.ident.unit, sizeof(sv.ident.unit), "%s", k[i].unit);
         got = sv;
-        servo_limrun_base_read(&b, &got, true);
+        servo_limrun_base_give(&b, &got, true);
         CHECK_EQ(got.base[0], 0u);
         servo_limrun_base_end(&b, &got, &nothing);
         CHECK(!b.on);
@@ -350,7 +350,7 @@ TEST_CASE(the_values_before_a_failed_run_stay_for_that_servo)
             got = sv;
             got.angle[0] = 86u;
             got.angle[1] = landed ? 70u : 80u;
-            servo_limrun_base_read(&b, &got, true);
+            servo_limrun_base_give(&b, &got, true);
             CHECK_EQ(got.base[0], 150u);
             CHECK_EQ(got.base[1], 140u);
             CHECK_EQ(got.base_side[0], 1);
@@ -361,26 +361,26 @@ TEST_CASE(the_values_before_a_failed_run_stay_for_that_servo)
          * number, without one by its values. */
         servo_limrun_servo_t other = got;
         if (kst) {
-            servo_limrun_base_read(&b, &other, false);
+            servo_limrun_base_give(&b, &other, false);
         } else if (k[i].unit[0] != '\0') {
             other.ident.unit[6] = '9';
-            servo_limrun_base_read(&b, &other, true);
+            servo_limrun_base_give(&b, &other, true);
         } else {
             other.angle[0] = 90u;
-            servo_limrun_base_read(&b, &other, true);
+            servo_limrun_base_give(&b, &other, true);
         }
         CHECK_EQ(other.base[0], 0u);
         CHECK(b.on);
         other = got;
         other.reversion = true;
-        servo_limrun_base_read(&b, &other, true);
+        servo_limrun_base_give(&b, &other, true);
         CHECK_EQ(other.base[0], 0u);
         /* A second failed run leaves the first one's, sides included. */
         servo_limrun_base_end(&b, &got, &again);
         got = sv;
         got.angle[0] = 60u;
         got.angle[1] = 50u;
-        servo_limrun_base_read(&b, &got, true);
+        servo_limrun_base_give(&b, &got, true);
         CHECK_EQ(got.base[0], 150u);
         CHECK_EQ(got.base_side[0], 1);
         CHECK_STR_EQ(got.base_backup, "HITEC001.TXT");
@@ -392,7 +392,7 @@ TEST_CASE(the_values_before_a_failed_run_stay_for_that_servo)
         if (!kst && k[i].unit[0] == '\0') {
             CHECK(c.on);        /* its values are not the ones left */
         } else {
-            servo_limrun_base_read(&c, &got, true);
+            servo_limrun_base_give(&c, &got, true);
             CHECK(!c.on);
         }
         CHECK_EQ(got.base[0], 0u);

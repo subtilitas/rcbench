@@ -39,7 +39,7 @@ static bool is_same(const servo_limrun_base_t *b,
     return true;
 }
 
-void servo_limrun_base_read(servo_limrun_base_t *b, servo_limrun_servo_t *sv,
+void servo_limrun_base_give(servo_limrun_base_t *b, servo_limrun_servo_t *sv,
                             bool same)
 {
     sv->base[0] = 0u;

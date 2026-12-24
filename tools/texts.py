@@ -12,11 +12,11 @@
     tools/texts.py check [--list]    run the checks that apply after a
                                      changed text
 
-The texts are those of tools/textdb.py: the text table, the nodes' own, the
-ESC profiles and the web pages.  An ID is the table's (`PL_GRP_PROG_PORT`,
-with or without `TX_`), an option as `theme[1]`, or `path:key` for a text
-outside the table, as `find` prints it; the end of the path is enough
-(`i18n.ts:title`).
+The texts are those of tools/textdb.py: ui_text.def, the nodes'
+node_text.def, the ESC profiles and the web pages.  An ID is a table's
+(`PL_GRP_PROG_PORT`, with or without `TX_`, or `NSS_T_ROLE`), an option as
+`theme[1]`, or `path:key` for a text outside the tables, as `find` prints it;
+the end of the path is enough (`i18n.ts:title`).
 
 preview needs a C compiler and Pillow.  It renders the panel, the Dial and
 the nodes (tools/text_preview.py).  The web pages, the Wi-Fi page and the
@@ -49,6 +49,8 @@ import check_texts
 import textdb
 
 ROOT = Path(__file__).resolve().parent.parent
+# The kinds of the web pages.
+WEB = ("configurator", "flasher", "viewer", "inlay")
 NEAR = 0.6      # the similarity from which a text is listed
 
 
@@ -118,6 +120,11 @@ def search(words: str, texts: list[textdb.Text],
                                       r[1].path, r[1].line))
 
 
+def shown_german(text: textdb.Text) -> str:
+    """The German of a text, "EN only" where the English is shown."""
+    return f"{text.en}  (EN only)" if text.de is None else text.de
+
+
 def page_lines(words: str, root: Path) -> list[str]:
     """Finds the lines of the Markdown pages that hold some words.
 
@@ -155,9 +162,9 @@ def find(words: str, limit: int, root: Path) -> int:
     """
     found = search(words, textdb.read_all(root))
     for _, text in found[:limit]:
-        where = f"  {text.path}:{text.line}" if text.kind == "table" \
+        where = f"  {text.path}:{text.line}" if text.macro \
             else f"  line {text.line}"
-        print(f"{text.name}{where}\n  EN {text.en}\n  DE {text.german}")
+        print(f"{text.name}{where}\n  EN {text.en}\n  DE {shown_german(text)}")
     if len(found) > limit:
         print(f"... {len(found) - limit} more texts: --limit N")
     lines = page_lines(words, root)
@@ -189,7 +196,7 @@ def resolve(ident: str, texts: list[textdb.Text]) -> list[textdb.Text]:
     """
     bare = ident.removeprefix("TX_")
     found = [t for t in texts if t.name in (ident, bare)] \
-        or [t for t in texts if t.kind == "table"
+        or [t for t in texts if t.macro
             and t.key.casefold() == bare.casefold()] \
         or [t for t in texts if t.name.endswith(("/" + ident, ":" + ident))]
     if not found:
@@ -216,7 +223,7 @@ def use_pattern(text: textdb.Text) -> str:
     if text.macro == "UI_SERVO_TEXT":
         short = re.escape(text.key.removeprefix("SERVO_STR_"))
         return rf"\b{key}\b|\bL?S\({short}\)"
-    if text.kind in ("table", "node"):
+    if text.macro or text.kind == "code":
         return rf"\b{key}\b"
     # A web text: t('key'), or S.key.
     return rf"['\"`]{key}['\"`]|\.{key}\b"
@@ -230,7 +237,7 @@ def users(text: textdb.Text, root: Path) -> list[str]:
         root: The tree's root.
 
     Returns:
-        "path:line: source line" per use, tests last.  A text of the table
+        "path:line: source line" per use, tests last.  A text of ui_text.def
         is looked for in the C sources and the tests, any other in the
         folder of its app or in its own directory.
     """
@@ -239,12 +246,11 @@ def users(text: textdb.Text, root: Path) -> list[str]:
     rule = re.compile(use_pattern(text))
     if text.kind == "table":
         within = ("firmware/", "shared/", "test/", "tools/")
-    elif text.kind == "node":
+    elif text.kind in ("node", "code"):
         within = ("firmware/node/", "test/host/")
     else:
         within = (textdb.web_kind(text.path) + "/",)
-    ends = (".c", ".h", ".py", ".ts") if text.kind in ("table", "node") \
-        else (".ts",)
+    ends = (".ts",) if text.kind in WEB else (".c", ".h", ".py", ".ts")
     out = []
     for path in textdb.tree_files(root):
         if not path.startswith(within) or not path.endswith(ends) \
@@ -306,8 +312,10 @@ def show(ident: str, limit: int, root: Path) -> int:
         print(f"{text.name}  {text.macro or text.kind}  "
               f"{text.path}:{text.line}")
         print(f"  EN {cells(text.en):>3} cells  {text.en}")
-        print(f"  DE {cells(text.german):>3} cells  {text.german}"
-              + ("  (shows the English)" if text.de is None else ""))
+        print(f"  DE {cells(text.german):>3} cells  {shown_german(text)}")
+        if text.de is None:
+            print("  EN only: NULL in the German column, the German "
+                  "interface shows the English")
         if text.cells is not None:
             print(f"  field: {text.cells} cells" if text.cells else
                   "  field: 0, measured by tools/render_ui.py --fit")
@@ -336,7 +344,7 @@ def no_picture(text: textdb.Text) -> str:
                 "(docs/Building.md)")
     if text.kind == "profile":
         return "an ESC profile: ESC STICK shows it for the ESC chosen"
-    if text.kind in ("configurator", "flasher", "viewer", "inlay"):
+    if text.kind in WEB:
         return f"a web page: npm ci and npm run dev in {text.kind}/"
     return ""
 
@@ -409,12 +417,15 @@ STEPS = (
          rf"{TABLE}.*|{NODE}|shared/esc/profiles/.*|{WEB}|{PAGE}"),
     Step(("tools/check_units.py", "--check"),
          rf"{TABLE}.*|{NODE}|shared/esc/profiles/.*|{WEB}|{PAGE}"),
+    Step(("tools/check_literals.py", "--check"),
+         rf"{TABLE}.*\.def|{NODE}|shared/(?:ui|ncore)/.*\.c"),
     Step(("tools/check_docs.py",), rf"{TABLE}.*|{PAGE}"),
     Step(("tools/gen_log_presets.py", "--check"), rf"{TABLE}.*\.def"),
     Step(("tools/gen_esc_profiles.py", "--check"), r"shared/esc/profiles/.*"),
-    Step(("tools/check_formats.py",), rf"{TABLE}.*\.def", "cc"),
+    Step(("tools/check_formats.py",), rf"{TABLE}.*\.def|{NODE}", "cc"),
     Step(("tools/render_dial.py", "--check"), rf"{TABLE}.*\.def", "cc"),
-    Step(("tools/render_node.py", "--check"), NODE, "cc"),
+    Step(("tools/render_node.py", "--check"), rf"{TABLE}.*\.def|{NODE}",
+         "cc"),
     Step(("tools/render_rnode.py", "--check"), rf"{TABLE}.*\.def|{NODE}",
          "cc"),
     Step(("tools/rc.py", "test",

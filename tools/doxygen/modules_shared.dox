@@ -412,21 +412,22 @@
 
 /**
  * @dir shared/text
- * @brief The interface's words: one table, `ui_text.def`, with the English and the German of every text in one entry.
+ * @brief The interface's words: the table `ui_text.def` and the nodes' `node_text.def`, with the English and the German of every text in one entry.
  *
  * A file that reads the table defines the macros of the columns it needs and
  * includes it, so `shared/ui`, `shared/settings`, `shared/servo`,
- * `shared/webaccess` and `shared/dial` take their words from one place.
+ * `shared/webaccess`, `shared/dial` and `firmware/node` take their words
+ * from one place.
  * [Language](https://github.com/subtilitas/rcbench/wiki/Language) says how to
  * add a text and a language.
  *
  * Level: 1, Modules that use no other.
  *
- * Entry points: \ref shared/text/include/ui_text.def "ui_text.def".
+ * Entry points: \ref shared/text/include/ui_text.def "ui_text.def", \ref shared/text/include/node_text.def "node_text.def".
  *
  * Uses: no other module of this reference.
  *
- * Used by: \ref shared/dial, \ref shared/servo, \ref shared/settings, \ref shared/ui, \ref shared/webaccess.
+ * Used by: \ref firmware/node, \ref shared/dial, \ref shared/servo, \ref shared/settings, \ref shared/ui, \ref shared/webaccess.
  */
 
 /**
@@ -741,7 +742,7 @@
 /**
  * @defgroup grp_shared_text shared/text
  * @ingroup grp_shared
- * @brief The interface's words: one table, `ui_text.def`, with the English and the German of every text in one entry.
+ * @brief The interface's words: the table `ui_text.def` and the nodes' `node_text.def`, with the English and the German of every text in one entry.
  *
  * The module's folder: \ref shared/text.
  */
