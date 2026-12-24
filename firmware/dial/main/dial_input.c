@@ -444,9 +444,9 @@ static void send_poll(uint32_t now)
     s_in.sent_y = e.touch_y;
     s_in.sent_ms = now;
     s_in.force = false;
-    /* The face task stamps on the other core: its stamp first, then the
-     * clock.  Against the pass's clock a stamp 1ms later would read as LINK
-     * LOST and drop the gestures waiting here, the hold that disarms the
+    /* The face task stamps, perhaps on the other core: its stamp first, then
+     * the clock.  Against the pass's clock a stamp 1ms later would read as
+     * LINK LOST and drop the gestures waiting here, the hold that disarms the
      * bench among them. */
     const bool any = atomic_load(&s_link_any);
     const uint32_t heard_ms = (uint32_t)atomic_load(&s_link_ms);
