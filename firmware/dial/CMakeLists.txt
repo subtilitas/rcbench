@@ -4,7 +4,7 @@
 # dialknob BLE service (protocols/dialknob) as a NimBLE peripheral.
 cmake_minimum_required(VERSION 3.16)
 
-# The bench's rasteriser, the Dial's faces, the interface's words, the
+# The bench's rasteriser and palette, the Dial's faces, the interface's words, the
 # knob protocol, and the firmware update over Bluetooth LE (protocols/bleota
 # and its device end, firmware/devota) are components from here; each one's CMakeLists registers
 # an IDF component under ESP_PLATFORM.  The node core the sensor nodes share
@@ -12,6 +12,7 @@ cmake_minimum_required(VERSION 3.16)
 # and the touch glue for the decoders of shared/touch.
 set(EXTRA_COMPONENT_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/../../shared/gfx"
+    "${CMAKE_CURRENT_LIST_DIR}/../../shared/theme"
     "${CMAKE_CURRENT_LIST_DIR}/../../shared/dial"
     "${CMAKE_CURRENT_LIST_DIR}/../../shared/text"
     "${CMAKE_CURRENT_LIST_DIR}/../../protocols/dialknob"

@@ -125,8 +125,8 @@ from RUDDER AUTO's settings.
 ![The choice of the run](img/plane-batch-runs.png)
 
 BATCH in the footer of the drawing runs every servo of a saved plane, one after
-the other. It is for a plane that plugs into the bench, PROG PORT 1 to 4. For a
-plane on a servo node the panel refuses it: the batch runs on the bench only.
+the other: PROG PORT 1 to 4 for a plane that plugs into the bench, S1 to S9 for
+one [on a servo node](#a-plane-on-a-servo-node).
 
 One kind of run is chosen for the whole batch:
 
@@ -134,7 +134,7 @@ One kind of run is chosen for the whole batch:
 | --- | --- | --- |
 | RUDDER AUTO | sets the end points so that each surface reaches its angles ([AUTO end points](Servo.md#auto-end-points)); measures with the [angle node](Nodes-angle.md) | the surfaces; a servo without one is skipped by name |
 | LIMIT RUN | finds where each servo binds ([LIMIT RUN](Servo.md#installed-mechanical-limit)); SEARCH ONLY writes nothing, SEARCH+PROG writes the end points | every servo |
-| AUTOMATIC TEST | speed, current and voltage steps | every servo; not on a carrier whose ports have 5V fixed |
+| AUTOMATIC TEST | speed, current and voltage steps | every servo; not on a carrier whose ports have 5V fixed; on a servo node with STANDARD pulses |
 
 One choice of pulses holds for every servo of the batch, whatever SERVO is set
 to:
@@ -163,7 +163,8 @@ No angle node is clipped on and every surface moves freely. One 2s hold brings
 the servos to PULSE CENTER, one port after the other, one pulse at a time, by
 the slow ramp; then every output is off. PORT names the ports of the hold. A tap
 on a dot leaves that servo out before it gets a pulse, a second tap takes it in
-again.
+again; a servo without a port can be left out here as well. ONLY ONE SERVO and
+then a tap on a dot runs that servo alone and leaves the others out.
 
 The angles count from where the surface stands at PULSE CENTER. Set the linkage
 there first.
@@ -173,10 +174,12 @@ named: REPEAT, SKIP, or go on after a look at it. The servos behind it wait for
 a new hold.
 
 When the last batch had a servo plugged in at another port than the plane says,
-the panel first asks to plug the servos in as drawn. It names each such port with
-its position and its servo. Nothing is driven before PLUGGED IN AS DRAWN, and the
-question comes again until then, also in a new batch and before a servo is run
-again from the list at the end. When the file of the last batch is gone or not
+the panel first asks to plug it in as drawn. It names the ports it drives next, each
+with its position and its servo, and another one before its own turn. No such port is
+driven before PLUGGED IN AS DRAWN, and the question comes again until then, also in a
+new batch and before a servo is run again from the list at the end. A port counts from
+the moment the panel names it for a plug, so a power loss before PLUGGED IN is covered.
+When the file of the last batch is gone or not
 readable, it names every port, and the pulses have to be chosen on the page of
 the runs first.
 
@@ -242,6 +245,71 @@ with the plane stay.
 
 With RUDDER AUTO the rudders come last, with the plane on its side: the angle
 node measures by gravity.
+
+### A plane on a servo node
+
+![The node asks first](img/plane-batch-node-accept.png)
+
+The batch runs on the RSN9 the plane is stored with. After each new link, and
+after a STOP, the node asks once on its own screen: ACCEPT THIS PANEL, 2s there.
+The page shows that question as the node draws it; ASK AGAIN opens it again after
+its 10s. It arms nothing. Until then the panel cannot read the node's ports.
+
+![One hold for the ports of the node](img/plane-batch-node-center.png)
+
+RAIL ON names all that the hold switches on: the rail with its voltage, the port,
+and ARM. The rail is 5.00V, or the position's supply voltage in an AUTOMATIC TEST.
+The 2s hold at the panel is the one hold of a servo. HOLD ON THE NODE TOO: the
+node then asks ARM FOR ONE RUN on its own screen, and nothing moves before 2s
+there. In CENTER, one hold and one such question cover every port of the row.
+
+The panel sets the port up by itself after the hold: SOURCE BENCH, a programming
+port or a PWM slot on the port's pin, the voltage, the rail, the port. After the
+run, whatever its end, it switches rail and port off, reads both off, and gives
+back what the port had before.
+
+| Ends while the port is set up | What the panel does |
+| --- | --- |
+| a result, STOP RUN, the screen left | off at once, then the port as it was |
+| STOP, an error of the bench | off at once; the port goes back once STOP is reset and ACCEPT is held on the node |
+| the node's link lost | the node switches off by itself 300ms after the last KEEPALIVE; the port goes back with the next link, once ACCEPT is held on the node |
+| the angle node lost | a run that measures the angle ends, rail and port off; CENTER and LIMIT RUN without it go on |
+| the panel restarted | the port goes back once the node is linked, accepted, SAFE and off; a notice says so |
+
+What stood before is in the panel's flash, with a checksum, before the first
+change. The panel gives it back only while the node is SAFE, the rail and every
+port are off, and no other run or programmer uses the node.
+
+- The end of the run itself gives the voltage's set point back, from the run's own
+  last step. When that write is not taken within 3s, or the port goes back later
+  after a STOP, an error, a lost link or a restart, the set point is not raised any
+  more: it stays or goes down, and a notice names both values.
+- A port that somebody changed or bound elsewhere in between stays as it is, and a
+  notice says so.
+- A port whose SOURCE was OFF ends at OFF, also when somebody set PASS-THROUGH since;
+  the notice then says SOURCE OFF. One that was at BENCH with a free pin
+  can end at PASS-THROUGH: the node sets that itself after a lost link or a STOP.
+- When the node refuses the way back 3 times, 5s apart, the port stays as it is,
+  and a notice says so. No answer is no refusal: the panel then tries again
+  every 5s.
+- A stored line that does not read is never given back. The page says so, and no run
+  starts before LEAVE THAT PORT SO. Look at OUTPUTS first.
+
+While a port goes back, the hold on this page is grey with the reason BUSY, and
+SERVO's own runs on the node are refused with BUSY.
+
+Nothing starts, with the reason on the page:
+
+- when another node is bound than the plane's: the page names both. USE THIS NODE
+  moves the plane over once the batch's file is read, and every port is to be
+  looked at first;
+- when the node's firmware has no channel stream, or its board is not an RSN9;
+- when the port drives a throttle, PPM or S.BUS on OUTPUTS, or DSHOT on a
+  programming port, or a BEC feeds it: the panel names it and does not move it;
+- when all 4 programming ports of the node are taken by something other than a
+  servo's pulse, or no OUTPUTS slot is free for an AUTOMATIC TEST;
+- while a port waits to go back. LEAVE THAT PORT SO drops what is stored, and the
+  port stays as the run set it.
 
 ### The end
 

@@ -110,6 +110,7 @@ static const struct {
     { "help-plane-edit", "plane-edit" },
     { "help-plane-angles", "plane-edit-angles" },
     { "help-plane-runs", "plane-batch-again" },
+    { "help-plane-accept", "plane-batch-node-accept" },
     { "help-plane-center", "plane-batch-center" },
     { "help-plane-ready", "plane-batch-ready" },
     { "help-plane-plug", "plane-batch-plug" },

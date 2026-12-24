@@ -3997,7 +3997,7 @@ UI_TEXT(LOG_KIND_LIMIT, 0,
     "LIMIT RUN")
 UI_TEXT(LOG_KIND_RUDDR, 0,
     "RUDDER AUTO",
-    "RUDDER AUTO")
+    "RUDER AUTO")
 UI_TEXT(LOG_KIND_ATEST, 0,
     "AUTOMATIC TEST",
     "AUTOMATISCHER TEST")
@@ -5256,9 +5256,6 @@ UI_TEXT(PL_SAVED, 94,
 UI_TEXT(PB_BATCH, 0,
     "BATCH",
     "SERIE")
-UI_TEXT(PB_NODE_LATER, 94,
-    "A BATCH ON A SERVO NODE FOLLOWS: IT RUNS ON THE BENCH",
-    "EINE SERIE AM SERVOMODUL FOLGT: SIE LÄUFT AM PRÜFSTAND")
 UI_TEXT(PB_SAVE_FIRST, 94,
     "SAVE THE PLANE FIRST",
     "SPEICHERE ZUERST DAS MODELL")
@@ -5410,8 +5407,8 @@ UI_TEXT(PB_CENTER_ONE, 0,
     "Angle node off, surface free. The servo goes to the center, then all is off.",
     "Winkelmodul ab, Ruder frei. Das Servo fährt zur Mitte, dann ist alles aus.")
 UI_TEXT(PB_CENTER_ONE_OFF, 0,
-    "TAKE THE NODE OFF. Surface free: the servo goes to the center again.",
-    "NIMM DAS MODUL AB. Ruder frei: Das Servo fährt nochmal zur Mitte.")
+    "TAKE THE ANGLE NODE OFF. Surface free: the servo goes to the center again.",
+    "WINKELMODUL AB. Ruder frei: Das Servo fährt nochmal zur Mitte.")
 UI_TEXT(PB_LINKAGE, 0,
     "Set the linkage at the center first: the angles count from there.",
     "Stelle erst die Anlenkung in der Mitte ein: Von dort zählt der Ausschlag.")
@@ -5491,8 +5488,8 @@ UI_TEXT(PB_KEPT, 0,
     "NOTHING WRITTEN",
     "NICHTS GESCHRIEBEN")
 UI_TEXT(PB_OFF, 0,
-    "TAKE THE NODE OFF",
-    "NIMM DAS MODUL AB")
+    "TAKE THE ANGLE NODE OFF",
+    "WINKELMODUL ABNEHMEN")
 UI_TEXT(PB_FOOT, 0,
     "BATCH %03u: %s",
     "SERIE %03u: %s")
@@ -5517,6 +5514,85 @@ UI_TEXT(PB_NOT_KEPT, 94,
 UI_TEXT(PB_LEAVE_OUT, 0,
     "Tap a servo to leave it out.",
     "Tippe ein Servo an, um es auszulassen.")
+/* A batch on the plane's servo node (plane_batch_node.c). */
+UI_TEXT(PB_NODE_OFF, 94,
+    "THE PLANE'S SERVO NODE IS OFF OR NOT BOUND: LOOK AT WIRELESS",
+    "SERVOMODUL DES MODELLS AUS ODER NICHT GEBUNDEN: SIEH BEI FUNK NACH")
+UI_TEXT(PB_NODE_OTHER, 94,
+    "THIS PLANE BELONGS TO %s, BOUND IS %s",
+    "DIESES MODELL GEHÖRT ZU %s, GEBUNDEN IST %s")
+UI_TEXT(PB_NODE_OLD, 94,
+    "THE SERVO NODE'S FIRMWARE IS TOO OLD: UPDATE IT",
+    "DIE FIRMWARE DES SERVOMODULS IST ZU ALT: UPDATE NÖTIG")
+UI_TEXT(PB_NODE_AWAY, 94,
+    "THE SERVO NODE IS NOT LINKED: SWITCH IT ON",
+    "SERVOMODUL NICHT VERBUNDEN: EINSCHALTEN")
+UI_TEXT(PB_NODE_BOND, 94,
+    "PAIR THE SERVO NODE FIRST: LOOK AT WIRELESS",
+    "SERVOMODUL ZUERST KOPPELN: SIEH BEI FUNK NACH")
+UI_TEXT(PB_NODE_CARD, 0,
+    "HOLD ON THE NODE TOO: first here, then 2s there.",
+    "AUCH AM MODUL HALTEN: erst hier, dann dort 2s.")
+UI_TEXT(PB_NODE_NOTE, 0,
+    "What a port of a node had before a run is not known. Look at OUTPUTS.",
+    "Der alte Stand eines Ports am Modul ist nicht bekannt. Sieh bei AUSGÄNGE nach.")
+UI_TEXT(PB_NODE_UNSEEN, 0,
+    "Link lost: the node switches off by itself, not read here.",
+    "Verbindung weg: Hier ist das Abschalten nicht zu sehen. Das Modul schaltet selbst ab.")
+UI_TEXT(PB_NODE_USE, 0,
+    "USE THIS NODE",
+    "DIESES MODUL NEHMEN")
+UI_TEXT(PB_NODE_LEAVE, 0,
+    "LEAVE THAT PORT SO",
+    "PORT SO LASSEN")
+UI_TEXT(PB_T_REFUSED_N, 20,
+    "NOT READY",
+    "NICHT BEREIT")
+UI_TEXT(PB_T_AWAY, 20,
+    "NOT LINKED",
+    "NICHT VERBUNDEN")
+UI_TEXT(PB_L_GOES_ON, 0,
+    "RAIL ON",
+    "SCHIENE")
+UI_TEXT(PB_T_GOES_ON, 20,
+    "%u.%02uV%s%s, ARM",
+    "%u.%02uV%s%s, ARM")
+UI_TEXT(PB_PULSE_TEST_N, 94,
+    "THE TEST ON A SERVO NODE RUNS 1000 TO 2000us",
+    "DER TEST AM SERVOMODUL LÄUFT MIT 1000-2000us")
+UI_TEXT(PB_ACC_HEAD, 0,
+    "ON THE NODE FIRST",
+    "ZUERST AM MODUL")
+UI_TEXT(PB_ACC_HOW, 0,
+    "The node's screen asks this. Hold its button for 2s, once after each new link or STOP.",
+    "Das fragt der Bildschirm des Moduls. Halte dort 2s, einmal nach jedem Verbinden oder STOP.")
+UI_TEXT(PB_ACC_WHY, 0,
+    "It arms nothing. The panel then reads the node's ports.",
+    "Dabei wird nichts ARMED. Danach liest das Panel die Ports.")
+UI_TEXT(PB_ACC_TITLE, 0,
+    "ACCEPT THIS PANEL",
+    "PANEL ANNEHMEN")
+UI_TEXT(PB_ACC_WHAT, 0,
+    "ARMS NOTHING",
+    "SCHALTET NICHTS AUF ARMED")
+UI_TEXT(PB_ACC_HOLD, 0,
+    "HOLD 2s: ACCEPT",
+    "2s HALTEN: ANNEHMEN")
+UI_TEXT(PB_ACC_AGAIN, 0,
+    "ASK AGAIN",
+    "NOCHMAL FRAGEN")
+UI_TEXT(HG_PB_ACCEPT, 0,
+    "The question closes after 10s. This opens it on the node again.",
+    "Die Frage schließt nach 10s. Das öffnet sie am Modul nochmal.")
+UI_TEXT(PB_ONLY, 0,
+    "ONLY ONE SERVO",
+    "NUR EIN SERVO")
+UI_TEXT(PB_ONLY_BACK, 0,
+    "ALL SERVOS",
+    "ALLE SERVOS")
+UI_TEXT(PB_ONLY_WHICH, 0,
+    "Tap the servo to run. The others are left out.",
+    "Tippe das Servo an, das laufen soll. Die anderen entfallen.")
 UI_TEXT(PB_CENTER_ALL_FREE, 0,
     "Surfaces free. The servos go to the center, one by one, then all is off.",
     "Ruder frei. Die Servos fahren einzeln zur Mitte, dann ist alles aus.")
@@ -5588,7 +5664,7 @@ UI_TEXT(PB_PU_WIDE, 0,
     "WIDE")
 UI_TEXT(PB_PULSE_RAUTO, 94,
     "NARROW 760 not with RUDDER AUTO: 1000 to 2000us",
-    "NARROW 760 nicht bei RUDDER AUTO: 1000-2000us")
+    "NARROW 760 nicht bei RUDER AUTO: 1000-2000us")
 UI_TEXT(PB_PULSE_LOST, 94,
     "CHOOSE THE PULSES: THE LAST ONES ARE NOT KNOWN",
     "WÄHLE DIE PULSE: DIE LETZTEN SIND NICHT BEKANNT")
@@ -6173,6 +6249,9 @@ UI_TEXT(HG_PB_ROW, 0,
 UI_TEXT(HG_PB_SKIP, 0,
     "Leaves this servo out. A tap on its dot brings it back.",
     "Lässt dieses Servo aus. Ein Tipp auf seinen Punkt holt es zurück.")
+UI_TEXT(HG_PB_ONLY, 0,
+    "Then tap one servo: it runs alone, the others are left out.",
+    "Dann ein Servo antippen: Nur dieses läuft, die anderen entfallen.")
 UI_TEXT(HG_PB_PLUG, 0,
     "The port this servo goes to. Its old servo is unplugged.",
     "Der Port für dieses Servo. Das bisherige wird abgezogen.")
@@ -14546,6 +14625,80 @@ UI_TEXT(SNR_CHAN_SLEW, 94,
 UI_TEXT(SNR_RAIL_5V, 94,
     "%s: SET THE NODE RAIL TO 5.00V ON SERVO NODE'S POWER TAB",
     "%s: MODULSCHIENE AUF 5.00V STELLEN, TAB VERSORGUNG VON SERVOMODUL")
+/* A servo node's port set up for one run and given back (servo_node_prep.h):
+ * why it cannot be, what was told once, and the start's steps. */
+UI_TEXT(SNP_W_NOT_READ, 94,
+    "THE NODE'S OUTPUTS ARE NOT READ YET",
+    "AUSGÄNGE DES MODULS NOCH NICHT AUSGELESEN")
+UI_TEXT(SNP_W_BOARD, 94,
+    "THE BATCH NEEDS AN RSN9: THIS NODE HAS ANOTHER BOARD",
+    "DIE SERIE BRAUCHT EIN RSN9: DIESES MODUL HAT EIN ANDERES BOARD")
+UI_TEXT(SNP_W_THROTTLE, 94,
+    "S%u DRIVES A THROTTLE (%s): FREE IT ON OUTPUTS OR TAKE ANOTHER PORT",
+    "S%u STEUERT EINEN REGLER (%s): BEI AUSGÄNGE FREIGEBEN ODER ANDEREN PORT")
+UI_TEXT(SNP_W_OTHER, 94,
+    "S%u CARRIES %s, NO SERVO: FREE IT ON OUTPUTS OR TAKE ANOTHER PORT",
+    "S%u TRÄGT %s, KEIN SERVO: BEI AUSGÄNGE FREIGEBEN ODER ANDEREN PORT")
+UI_TEXT(SNP_W_FED, 94,
+    "S%u: A BEC FEEDS THIS PORT",
+    "S%u: EIN BEC SPEIST DIESEN PORT")
+UI_TEXT(SNP_W_FULL, 94,
+    "NO PLACE FREE ON THE NODE: FREE A PIN ON OUTPUTS",
+    "KEIN PLATZ FREI AM MODUL: EINEN PIN BEI AUSGÄNGE FREIGEBEN")
+UI_TEXT(SNP_W_NOT_OFF, 94,
+    "THE NODE'S OUTPUTS DID NOT GO OFF",
+    "DIE AUSGÄNGE DES MODULS GINGEN NICHT AUS")
+UI_TEXT(SNP_W_NO_NOTE, 94,
+    "THE PANEL COULD NOT STORE WHAT S%u HAD: NOTHING CHANGED",
+    "DAS PANEL KONNTE DEN STAND VON S%u NICHT SICHERN: NICHTS GEÄNDERT")
+UI_TEXT(SNP_W_NO_SOURCE, 94,
+    "S%u DID NOT GO TO SOURCE BENCH",
+    "S%u GING NICHT AUF QUELLE BENCH")
+UI_TEXT(SNP_W_REFUSED, 94,
+    "THE NODE DID NOT TAKE THE SETTINGS OF S%u",
+    "DAS MODUL NAHM DIE EINSTELLUNG VON S%u NICHT AN")
+UI_TEXT(SNP_W_NO_VOLT, 94,
+    "THE NODE DID NOT TAKE %u.%02uV",
+    "DAS MODUL NAHM %u.%02uV NICHT AN")
+UI_TEXT(SNP_W_NO_RAIL, 94,
+    "THE NODE'S RAIL DID NOT COME ON",
+    "DIE SCHIENE DES MODULS GING NICHT AN")
+UI_TEXT(SNP_W_NO_PORT, 94,
+    "S%u DID NOT COME ON",
+    "S%u GING NICHT AN")
+UI_TEXT(SNP_W_OWED, 94,
+    "S%u IS NOT BACK AS IT WAS YET: LINK THE NODE, SAFE, RAIL OFF",
+    "S%u IST NOCH NICHT WIE VORHER: MODUL VERBINDEN, SAFE, SCHIENE AUS")
+UI_TEXT(SNP_W_OWED_N, 94,
+    "S%u OF NODE %s IS NOT BACK AS IT WAS",
+    "S%u VON MODUL %s IST NICHT WIE VORHER")
+UI_TEXT(SNP_S_BACK, 94,
+    "SERVO NODE: THE PORT IS BACK AS IT WAS BEFORE THE BATCH",
+    "SERVOMODUL: DER PORT IST WIEDER WIE VOR DER SERIE")
+UI_TEXT(SNP_S_MV_LEFT, 94,
+    "S%u IS BACK AS IT WAS. THE SET POINT STAYS %u.%02uV, IT WAS %u.%02uV",
+    "S%u IST WIEDER WIE VORHER. SOLLWERT BLEIBT %u.%02uV, ER WAR %u.%02uV")
+UI_TEXT(SNP_S_MV_DOWN, 94,
+    "S%u IS BACK AS IT WAS, THE SET POINT LOWERED FROM %u.%02uV TO %u.%02uV",
+    "S%u IST WIEDER WIE VORHER, SOLLWERT VON %u.%02uV AUF %u.%02uV GESENKT")
+UI_TEXT(SNP_S_OFF, 16,
+    ". S%u SOURCE OFF",
+    ". S%u QUELLE AUS")
+UI_TEXT(SNP_W_BUSY, 94,
+    "BUSY: S%u GOES BACK AS IT WAS BEFORE THE BATCH",
+    "BESCHÄFTIGT: S%u GEHT ZURÜCK AUF DEN STAND VOR DER SERIE")
+UI_TEXT(SNP_S_CHANGED, 94,
+    "SERVO NODE: THE PORT WAS CHANGED SINCE, IT STAYS AS IT IS",
+    "SERVOMODUL: DER PORT WURDE GEÄNDERT, ER BLEIBT SO")
+UI_TEXT(SNP_S_STUCK, 94,
+    "SERVO NODE DID NOT TAKE THE PORT BACK: LOOK AT OUTPUTS",
+    "SERVOMODUL NAHM DEN PORT NICHT ZURÜCK: SIEH BEI AUSGÄNGE NACH")
+UI_TEXT(SNP_P_SET, 47,
+    "SETTING S%u UP",
+    "S%u WIRD EINGERICHTET")
+UI_TEXT(SNP_P_POWER, 47,
+    "RAIL AND S%u GO ON",
+    "SCHIENE UND S%u GEHEN AN")
 UI_TEXT(SNR_ALERT, 94,
     "SERVO NODE RUN ENDED: %s. SAFE, ALL OUTPUTS OFF",
     "SERVOMODUL-LAUF BEENDET: %s. SAFE, ALLE AUSGÄNGE AUS")

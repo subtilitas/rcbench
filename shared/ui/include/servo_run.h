@@ -77,10 +77,12 @@
 #include <stdint.h>
 
 #include "card_tree.h"
+#include "rio_bind.h"
 #include "servo_ask.h"
 #include "servo_angle.h"
 #include "servo_id.h"
 #include "servo_name.h"
+#include "ui_screen.h"
 #include "ui_widgets.h"
 
 #ifdef __cplusplus
@@ -146,6 +148,12 @@ typedef struct {
 typedef struct {
     servo_run_kind_t kind;      /**< the run                             */
     bool     node;              /**< port is a servo node's S1 to S9     */
+    bool     node_prep;         /**< with node: the start sets the port up
+                                     and switches its rail and the port on,
+                                     and every end switches them off and
+                                     gives the port back
+                                     (servo_node_prep.h); false: a person
+                                     did it on OUTPUTS and SERVO NODE     */
     uint8_t  port;              /**< PROG PORT 1 to 4, 0 for OUTPUTS; with
                                      node 1 to 9                         */
     char     servo_id[SERVO_ID_SIZE]; /**< the servo's id, whose folder
@@ -213,8 +221,9 @@ typedef enum {
     SERVO_RUN_CFG_ASK = 18,    /**< ask_move or compare with a run that has
                                     no such ask                          */
     SERVO_RUN_CFG_WANT = 19,   /**< a want without compare, or no servo  */
-    SERVO_RUN_CFG_NODE_TEST = 20 /**< MOVE or SAG LIMIT with another run, or
-                                    one there is not                     */
+    SERVO_RUN_CFG_NODE_TEST = 20, /**< MOVE or SAG LIMIT with another run,
+                                    or one there is not                  */
+    SERVO_RUN_CFG_PREP = 21    /**< node_prep without a node             */
 } servo_run_cfg_err_t;
 
 /** @brief One reason that keeps a start back, or a warning before it. */
@@ -434,6 +443,16 @@ typedef struct {
     servo_ident_t is;       /**< the servo read                          */
 } servo_run_ask_t;
 
+/** @brief Whether the node's outputs were read off after the run. */
+typedef enum {
+    SERVO_RUN_OFF_NONE = 0, /**< a run without node_prep                 */
+    SERVO_RUN_OFF_WAIT,     /**< not read yet                            */
+    SERVO_RUN_OFF_READ,     /**< its frame read SAFE, the rail and every
+                                 port off, after every OFF was taken     */
+    SERVO_RUN_OFF_LOST      /**< its link went first: the node switches
+                                 them off by itself, and nobody read it  */
+} servo_run_off_t;
+
 /** @brief The end of the last run started. */
 typedef struct {
     servo_run_verdict_t verdict; /**< how it ended                       */
@@ -452,6 +471,7 @@ typedef struct {
                                       values not known after a write no
                                       read-back answered; not known where
                                       the run read none                  */
+    servo_run_off_t off;         /**< the node's outputs after it        */
     servo_run_files_t files;     /**< whether its files are written      */
     char     dir[CARD_RUN_DIR_MAX]; /**< their folder                    */
     char     csv[SERVO_NAME_SIZE];  /**< the CSV; "" for none            */
@@ -608,6 +628,53 @@ void servo_run_status(servo_run_status_t *out);
  *  @param out Receives it.
  *  @return false while there is none: out->verdict is SERVO_RUN_V_NONE */
 bool servo_run_result(servo_run_result_t *out);
+
+/* ------------------------------------- a servo node's port, node_prep */
+
+/**
+ * @brief Where the note of a port's settings is kept (servo_node_prep.h),
+ *        once at the start of the panel.
+ * @param keep Writes a note, n 0 takes it out; it is stored when this
+ *             returns true.
+ * @param ctx  Passed to @p keep.
+ * @param note What is stored now; NULL for none.
+ * @param n    Its bytes.
+ */
+void servo_run_node_store(bool (*keep)(void *ctx, const uint8_t *note,
+                                       size_t n),
+                          void *ctx, const uint8_t *note, size_t n);
+/** @brief A register write of the preparation ended.
+ *  @param res How. */
+void servo_run_node_written(const rio_bind_res_t *res);
+/** @brief The line of a port that is not back as it was, or of a note of one
+ *         that does not read; NULL for none.  No run of a batch starts while
+ *         there is one; servo_run_node_leave() ends it.
+ *  @return Valid until the next call. */
+const char *servo_run_node_owed(void);
+/** @brief The line of the port the run that just ended gives back; NULL for
+ *         none.  @return Valid until the next call. */
+const char *servo_run_node_returns(void);
+/** @brief Whether that port is the bound node's.  @return true then. */
+bool servo_run_node_here(void);
+/** @brief The node port a screen needs the node's pages for: SERVO's target,
+ *         and on PLANE the port that waits to go back.
+ *  @param shown The screen shown.  @return 1 to 9; 0 none. */
+unsigned servo_run_node_need(ui_screen_id_t shown);
+/** @brief A person leaves that port as the run set it, or has seen that its
+ *         note does not read. */
+void servo_run_node_leave(void);
+/** @brief A person asks for the node's ACCEPT card once more. */
+void servo_run_node_again(void);
+/** @brief That request, once: the panel asks the card anew
+ *         (srv_accept_again()).  @return true for one. */
+bool servo_run_node_take_again(void);
+/** @brief What became of a port given back later, once.
+ *  @return The line; NULL for nothing. */
+const char *servo_run_node_say(void);
+/** @brief Whether the next run waits for a 2s hold on the node's own card,
+ *         beside the hold here.  @return false once the node says its RUN
+ *         takes none (RCNODE_SF_RUN_FREE). */
+bool servo_run_node_card(void);
 
 #ifdef __cplusplus
 }

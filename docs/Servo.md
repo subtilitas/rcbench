@@ -3774,8 +3774,8 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 144 | `SERVO_RUN_C_NODE_SESSION` | the programmer's session through the servo node cut |
 | 145 | `SERVO_RUN_C_NODE_RANGE` | a pulse past the range of the servo node's channel |
 | 146 | `SERVO_RUN_C_NODE_TRIP` | the servo node's rail tripped |
-| 147 | `SERVO_RUN_C_NODE_RAIL` | the servo node's rail did not come on in 3000ms |
-| 148 | `SERVO_RUN_C_NODE_PREP` | the servo node's sources or set point not read back |
+| 147 | `SERVO_RUN_C_NODE_RAIL` | the servo node's rail or the port did not come on in 3000ms |
+| 148 | `SERVO_RUN_C_NODE_PREP` | the servo node's port not set up: its sources, its set point or its settings not read back |
 | 149 | `SERVO_RUN_C_NODE_CARD` | the hold on the servo node's card not done |
 | 150 | `SERVO_RUN_C_NODE_CMD` | the servo node took no commands |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE asked of the servo node while the comparison waits |

@@ -14,6 +14,7 @@ static uint32_t s_cut_at;    /**< when the radio went */
 static bool     s_cut;       /**< it is gone */
 static bool     s_run;       /**< a run's grant stands (node_srv_grant.h) */
 static unsigned s_cmds, s_cards;
+static uint16_t s_flags;     /**< RCNODE_SF_RAIL while the rail is on */
 static void   (*s_on_write)(const rcnode_ctl_t *w); /**< the suite's node */
 
 void ble_fresh(uint32_t t0, uint32_t card_ms)
@@ -28,8 +29,15 @@ void ble_fresh(uint32_t t0, uint32_t card_ms)
     s_run = false;
     s_cmds = 0u;
     s_cards = 0u;
+    s_flags = 0u;
+    ble_iomcu_lost(false);
     clear_writes(&g);
 }
+
+/** @brief The node's IOmcu answers nothing: SAFE, the grant over. */
+static bool s_lost;
+
+void ble_iomcu_lost(bool lost) { s_lost = lost; }
 
 /** @brief The node acts on what it took. */
 static void node(void)
@@ -73,6 +81,10 @@ static void node(void)
         }
     }
     clear_writes(&g);
+    if (s_lost) {
+        s_arm = RCNODE_SRV_SAFE;
+        s_run = false;
+    }
     if (s_arm == RCNODE_SRV_ARM_ASK && g.now - s_ask_at >= s_card_ms) {
         s_arm = RCNODE_SRV_ARMED;
     }
@@ -87,7 +99,7 @@ void ble_ms(uint32_t seq, uint8_t st, rio_pulse_ask_t *ask)
         }
     } else {
         if (g.now % 100u == 0u) {
-            frame(&g, s_arm, 0u, s_ports);
+            frame(&g, s_arm, s_flags, s_ports);
         }
         run(&g, 1u);
         node();
@@ -101,6 +113,12 @@ void ble_post(const servo_cmd_t *c, unsigned k, const snl_range_t *range)
 {
     snl_set_range(&l, range);
     snl_post(&l, c, k, &g.c, g.now);
+}
+
+void ble_power(bool rail, uint16_t ports)
+{
+    s_flags = rail ? RCNODE_SF_RAIL : 0u;
+    s_ports = ports;
 }
 
 void ble_scope(bool on) { srv_node_run_scope(&g.c, on); }

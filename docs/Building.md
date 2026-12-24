@@ -17,7 +17,8 @@ rcbench/
   shared/                 pure C: no ESP-IDF, no pico-sdk, no FreeRTOS types
     gfx/                  rasteriser, eight fonts and antialiased ring tables
     touch/                coordinate and event mapping; the register decoders of the nodes' touch controllers (FT5x06, CST816)
-    ui/                   theme · widgets · icons · router · screens; PLANE's in ui/plane/
+    theme/                the look all displays share: dark and light palette, brightness and contrast · the panel's geometry and common sizes
+    ui/                   widgets · icons · router · screens; PLANE's in ui/plane/
     settings/             typed schema and values
     logfile/              number and CSV parsing
     files/                file manager and editor core: text buffer · highlighting · names and paths · card table · panes · rules · jobs
@@ -122,17 +123,15 @@ This table is written from the list with `tools/check_layers.py --update`:
 <!-- layers:start -->
 | Level | Holds | Modules |
 | --- | --- | --- |
-| code 12 | The images: one firmware each | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
-| code 11 | Parts of the firmware that build on other parts of it | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
-| code 10 | Drivers and glue on an SDK (software development kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
-| code 9 | Pins of the panel's board; the touch injector's rules | `firmware/panel/components/board` · `testbench/touch-injector/core` |
-| code 8 | The rules every node shares | `shared/ncore` |
-| code 7 | The small screens | `shared/dial` |
+| code 10 | The images: one firmware each | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
+| code 9 | Parts of the firmware that build on other parts of it | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
+| code 8 | Drivers and glue on an SDK (software development kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
+| code 7 | Pins of the panel's board; the touch injector's rules | `firmware/panel/components/board` · `testbench/touch-injector/core` |
 | code 6 | The panel's screens; the LA's files | `shared/ui` · `shared/la_sr` |
 | code 5 | Services on the bench's model | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
-| code 4 | Outputs, updates and a plane's set-up | `shared/fwupdate` · `shared/outputs` · `shared/plane` |
-| code 3 | The bench's model, sensors, safety and card files | `shared/artwork` · `shared/bench` · `shared/can` · `shared/files` · `shared/safety` · `shared/sense` |
-| code 2 | The link, logs, receiver buses and servo procedures | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` |
+| code 4 | Outputs, updates, a plane's set-up; the rules every node shares | `shared/fwupdate` · `shared/ncore` · `shared/outputs` · `shared/plane` |
+| code 3 | The bench's model, sensors, safety and card files; the small screens | `shared/artwork` · `shared/bench` · `shared/can` · `shared/dial` · `shared/files` · `shared/safety` · `shared/sense` |
+| code 2 | The link, logs, receiver buses and servo procedures; the look | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
 | code 1 | Modules that use no other | `shared/clock` · `shared/esc` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
 | code 0 | One wire format or library each | `protocols/*` · `third_party/*` |
 | web 4 | Build and size tools | `configurator/tools` · `flasher/tools` · `inlay/tools` · `viewer/tools` |
@@ -177,7 +176,7 @@ in a pico-sdk build only. Includes are flat: `#include "gfx.h"`.
 
 | Module | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
-| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` | yes | | yes |
+| `gfx` · `theme` · `touch` · `ui` · `settings` · `logfile` · `files` | yes | | yes |
 | `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | yes | yes | yes |
 | `artwork` · `esc` · `webaccess` · `clock` | yes | | yes |
 | `ppm` · `i2c_txq` | | yes | yes |
@@ -690,7 +689,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/check_wifi_secrets.py` | fails on a use of the HOTSPOT PASSWORD or WEB CODE names in a source of `firmware/panel/` or `shared/` that is not on the tool's list, and on a log or console call whose arguments name one |
 | `tools/gen_cats.py` | generates the cat drawings of the panel's screens as run-length encoded tables; `--check` fails if the committed files differ, `--preview DIR` writes each pose as a PNG; needs Pillow 12.3.0, the version CI pins |
 | `tools/gen_scanner_codes.py` | writes `shared/scanner/scanner_codes.c`, the QR scanner's "Serial Output" setup code as a 21 x 21 module matrix, and checks it as a QR code: finder and timing patterns, the dark module, the format bits, the Reed-Solomon check; `--check` fails if the committed file differs or a check fails, `--from-png IMAGE` prints an image's matrix (needs Pillow) |
-| `tools/gen_log_presets.py` | generates `viewer/src/gen/tables.ts`, the browser log viewer's presets, word lists, ceilings, kind texts, marker words and comparison colours, from the C tables of `shared/logfile`, `ui_text.def` and `shared/ui/ui_theme.c`; `--check` fails if the committed file differs. The host test `log_figures` holds `viewer/test/reader-figures.json`, the C reader's figures of `test/host/fixtures` and `viewer/test/cases`, to the C reader; the viewer's unit tests hold its reader to that file ([viewer/README.md](../viewer/README.md)) |
+| `tools/gen_log_presets.py` | generates `viewer/src/gen/tables.ts`, the browser log viewer's presets, word lists, ceilings, kind texts, marker words and comparison colours, from the C tables of `shared/logfile`, `ui_text.def` and `shared/theme/ui_theme.c`; `--check` fails if the committed file differs. The host test `log_figures` holds `viewer/test/reader-figures.json`, the C reader's figures of `test/host/fixtures` and `viewer/test/cases`, to the C reader; the viewer's unit tests hold its reader to that file ([viewer/README.md](../viewer/README.md)) |
 | `tools/inlay_catalogue.py` | generates `inlay/src/catalogue.json`, the inlay creator's elements (names, source files, height and the top-down outline with 0.5mm clearance), from the STL and STEP models of `hardware/mechanical/models`; `--check` fails if the committed file differs ([inlay/README.md](../inlay/README.md)) |
 | `tools/inlay_assembly_stl.py` | writes `hardware/mechanical/models/casing/rcbench_case_assembly.stl` with Open CASCADE: the assembly `rcbench_case.step` with the M16 emergency stop of `estop_m16_assembly.step` in its bore, meshed with 0.1mm linear deflection; `--check` compares the committed file with the STEP files (box within 0.1mm, silhouette area within 0.5%) |
 | `tools/inlay_step_check.py` | reads a STEP file of the inlay creator with Open CASCADE (the `cadquery-ocp` package) and checks one valid closed solid, its face count and its volume; `--designs inlay/test/ocp-designs.txt` exports and checks each design of the file |

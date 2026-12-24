@@ -27,7 +27,7 @@ Tables read, each with its source and use:
 - `LOG_MARK_*`, `LOG_TAB_SEARCH`, `LOG_TAB_STEPS`, `LOG_SWEEP_PERIOD`
   (ui_text.def): the XY graph's marker words, RUDDER AUTO's tabs and a
   SERVO run's sweep period;
-- `k_base` (shared/ui/ui_theme.c): the 4 colours a comparison gives its
+- `k_base` (shared/theme/ui_theme.c): the 4 colours a comparison gives its
   files, UI_C_TEXT, UI_C_VOLT, UI_C_POWER and UI_C_CURR, in both themes;
 
 and the ceilings of log_csv.h, log_numbers.h and log_name.h, and the gap
@@ -499,7 +499,8 @@ def file_colors() -> list[str]:
     Raises:
         TableError: A theme or a colour is missing from ui_theme.c.
     """
-    src = (ROOT / "shared" / "ui" / "ui_theme.c").read_text(encoding="utf-8")
+    source = ROOT / "shared" / "theme" / "ui_theme.c"
+    src = source.read_text(encoding="utf-8")
     out = ["", "/** A comparison's file colours, files 1 to 4, per theme "
            "(ui_theme.c). */",
            "export const FILE_COLORS: Readonly<Record<'dark' | 'light', "

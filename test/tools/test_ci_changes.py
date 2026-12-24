@@ -41,7 +41,8 @@ IMAGE_WORKFLOWS = ("iomcu.yml", "panel.yml", "c6.yml", "node.yml",
     ("firmware/c6/sdkconfig.rcbench", {"c6"}),
     ("firmware/rpbb/core/x.c", {"rpbb"}),
     ("testbench/touch-injector/core/injector.c", {"touch-injector"}),
-    ("shared/ui/rx_screen.c",
+    ("shared/ui/rx_screen.c", {"iomcu-images", "panel-images"}),
+    ("shared/theme/ui_theme.c",
      {"iomcu-images", "panel-images", "node", "dial"}),
     ("shared/link/include/rcbench_version.h", ALL - {"touch-injector"}),
     ("protocols/mcp4728/mcp4728.c",
@@ -73,7 +74,7 @@ def test_main_tags_and_manual_runs_build_all(event):
 
 
 def test_a_module_named_by_a_module_is_followed(tmp_path):
-    """The Dial compiles a file of shared/ui through shared/dial."""
+    """A file a module compiles from another module's folder counts."""
     for folder, text in (
             ("firmware/dial", 'add("${CMAKE_CURRENT_LIST_DIR}/../../shared/'
                               'dial")\n# ../../shared/old\n'),
