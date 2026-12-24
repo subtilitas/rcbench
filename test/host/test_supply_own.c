@@ -5,8 +5,9 @@
  *
  * Under test: which ON is taken and which OFF goes out, whose the output
  * is, the OFF owed for a leave under a hold and the ways it is sent or
- * taken back, two holders at once, the offer after a LEAVE, and the rules
- * that hold after any order of events.
+ * taken back, two holders at once, the offer after a LEAVE, an output on
+ * after a session (its owner's, and off behind the screen left) in any order
+ * of words and readings, and the rules that hold after any order of events.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -563,6 +564,140 @@ TEST_CASE(the_offer_ends_with_the_run_it_was_made_for)
     }
 }
 
+TEST_CASE(a_session_counts_until_the_last_word_lets_go)
+{
+    static const supply_hold_t k[2] = { SUPPLY_HOLD_HITEC, SUPPLY_HOLD_KST };
+
+    /* The programmer lets go while the output reads off from its cycle, the
+     * page after it; SERVO is left at each of the three points, or at the
+     * end of them. */
+    for (int who = 0; who < 2; ++who) {
+        for (int left = 0; left < 4; ++left) {
+            on_by(SUPPLY_BY_SERVO);
+            (void)supply_own_hold(&o, k[who], true);
+            (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
+            (void)supply_own_reported(&o, false);
+            if (left == 0) {
+                supply_own_left(&o, SUPPLY_BY_SERVO);
+                supply_own_settle(&o);
+                CHECK(taken().off);
+            }
+            CHECK_EQ(supply_own_hold(&o, k[who], false), SUPPLY_HOLD_SAME);
+            (void)supply_own_reported(&o, false);
+            CHECK_EQ(o.owner, SUPPLY_BY_SERVO);
+            if (left == 1) {
+                supply_own_left(&o, SUPPLY_BY_SERVO);
+                CHECK(o.off_owed);
+                supply_own_settle(&o);
+                CHECK(taken().off);
+            }
+            CHECK_EQ(supply_own_hold(&o, SUPPLY_HOLD_PAGE, false),
+                     SUPPLY_HOLD_LET_GO);
+            (void)supply_own_reported(&o, false);
+            if (left == 2) {
+                CHECK_EQ(o.owner, SUPPLY_BY_SERVO);
+                supply_own_left(&o, SUPPLY_BY_SERVO);
+            }
+            if (left < 3) {
+                /* Once more as the last word went, or now. */
+                CHECK(taken().off);
+                continue;
+            }
+            (void)supply_own_reported(&o, true);
+            CHECK_EQ(o.owner, SUPPLY_BY_SERVO);
+            supply_own_left(&o, SUPPLY_BY_SERVO);
+            CHECK(taken().off);
+        }
+    }
+    /* The next hold is no servo session. */
+    on_by(SUPPLY_BY_SERVO);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_HITEC, true);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_HITEC, false);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
+    (void)supply_own_reported(&o, false);
+    CHECK_EQ(o.owner, SUPPLY_BY_NONE);
+}
+
+/**
+ * @brief A random power cycle that ends a session both words told of, on a
+ *        supply as it is: words, readings, the OFFs and SERVO's leave come
+ *        in any order they can.
+ *
+ * The page's word and a reading of the output come in one read, the word on
+ * the screen first (hitec_publish(), then the 50ms sample).  An OFF
+ * switches the output off, and refuses the session's ON until its end.
+ *
+ * @param by_left SERVO is left at a random step, else after the last
+ * @return whether the output was on at the last step
+ */
+static bool session_walk(bool by_left)
+{
+    enum { STEPS = 60 };
+    const unsigned leave_at = by_left ? digest_rnd((unsigned)STEPS) : STEPS;
+    const unsigned off_at = 5u + digest_rnd(15u);
+    const unsigned on_at = off_at + 1u + digest_rnd(15u);
+    const unsigned end_at = on_at + 1u + digest_rnd(5u);
+    bool real = true, refuse = false, page = true;
+    bool read = true, told = true;
+
+    on_by(SUPPLY_BY_SERVO);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_HITEC, true);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
+    for (unsigned i = 0u; i < STEPS; ++i) {
+        const bool last = i + 1u == STEPS;
+        const bool held = i < end_at;
+
+        if (i == off_at) {
+            real = false;
+        }
+        if (i == on_at) {
+            real = !refuse;
+        }
+        if (last || digest_rnd(4u) == 0u) {
+            page = held;                    /* the page read */
+            read = real;
+        }
+        if (last || digest_rnd(2u) == 0u) {
+            (void)supply_own_hold(&o, SUPPLY_HOLD_HITEC, held);
+        }
+        if (last || digest_rnd(2u) == 0u) {
+            (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, page);
+            told = read;
+        }
+        if (last || digest_rnd(2u) == 0u) {
+            (void)supply_own_reported(&o, told);
+        }
+        if (i == leave_at) {
+            supply_own_left(&o, SUPPLY_BY_SERVO);
+        } else if (i < leave_at && supply_own_port_held(&o)) {
+            supply_own_claim(&o, SUPPLY_BY_SERVO);
+        }
+        if (taken().off) {
+            real = false;
+            refuse = held;
+        }
+    }
+    CHECK(!supply_own_port_held(&o));
+    return real;
+}
+
+TEST_CASE(no_output_stays_on_nobodys_or_behind_servo_after_a_session)
+{
+    unsigned nobodys = 0u, left_on = 0u, on = 0u;
+
+    digest_seed = 13281328u;
+    for (unsigned i = 0u; i < 50000u; ++i) {
+        if (session_walk(false)) {
+            ++on;
+            nobodys += o.owner != SUPPLY_BY_SERVO ? 1u : 0u;
+        }
+        left_on += session_walk(true) ? 1u : 0u;
+    }
+    CHECK_EQ(on, 50000u);
+    CHECK_EQ(nobodys, 0u);
+    CHECK_EQ(left_on, 0u);
+}
+
 /** @brief The words of a random walk as the walk knows them. */
 typedef struct {
     bool asked;     /**< an ON taken since the last stop, OFF or poll */
@@ -689,6 +824,8 @@ int main(void)
     RUN(after_a_panel_restart_an_output_on_is_nobodys_and_in_no_doubt);
     RUN(a_leave_arms_the_offer_and_no_other_end_does);
     RUN(the_offer_ends_with_the_run_it_was_made_for);
+    RUN(a_session_counts_until_the_last_word_lets_go);
+    RUN(no_output_stays_on_nobodys_or_behind_servo_after_a_session);
     RUN(the_rules_hold_after_any_order_of_events);
     return test_summary("supply_own");
 }

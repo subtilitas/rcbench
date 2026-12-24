@@ -22,13 +22,14 @@ bool supply_own_live(const supply_own_t *o)
 
 /**
  * @brief Whether a session of a servo programmer holds the output, and not
- *        only the page's word, which an ESC session sets too.
+ *        only the page's word, which an ESC session sets too.  It counts
+ *        until the last word lets go (supply_own_settle()).
  * @param o the model
  * @return true while one does
  */
 static bool servo_session(const supply_own_t *o)
 {
-    return !o->ports_own && (o->held & SUPPLY_HOLD_SERVO) != 0u;
+    return !o->ports_own && o->session && supply_own_port_held(o);
 }
 
 /**
@@ -239,6 +240,7 @@ static supply_hold_change_t held_apply(supply_own_t *o, bool was)
 {
     const bool held = supply_own_port_held(o);
 
+    o->session = held && (o->session || (o->held & SUPPLY_HOLD_SERVO) != 0u);
     if (held == was) {
         return SUPPLY_HOLD_SAME;
     }

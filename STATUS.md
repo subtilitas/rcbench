@@ -2691,7 +2691,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1092 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1096 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,
@@ -2749,7 +2749,8 @@ The host suite is 1092 binaries, one line per case: `test_gfx`, `test_gfx_faces`
 `test_servo_test_enc`, `test_servo_gap`, `test_servo_report_width`, `test_servo_test_win`,
 `test_servo_test_win_read`, `test_servo_test_win_chain`, `test_servo_page`,
 `test_supply_page`, `test_supply_hold`, `test_supply_boot`, `test_sense_page`,
-`test_sense_i228_setup`, `test_supply_link`, `test_supply_own`, `test_supply_link_again`, `test_supply_refused`, `test_start_clear`, `test_on_clear`, `test_supply_keep`, `test_sense_link`,
+`test_sense_i228_setup`, `test_supply_link`, `test_supply_own`,
+`test_supply_cycle_hitec`, `test_supply_cycle_kst`, `test_supply_cycle_yge`, `test_supply_cycle_esc`, `test_supply_link_again`, `test_supply_refused`, `test_start_clear`, `test_on_clear`, `test_supply_keep`, `test_sense_link`,
 `test_sense_clip_alert`, `test_sense_link_view`, `test_sense_map_link`, `test_sense_win_link`,
 `test_sense_limit_link`, `test_log_cols`, `test_log_throttle`, `test_sense_windows`, `test_servo_source`,
 `test_sbus`, `test_sbus_pio`, `test_sbus_out`, `test_sbus_page`, `test_sbus_line`, `test_sbus_servo`, `test_sbus_copy`, `test_out_copy`, `test_copy_pick`, `test_sbus_link`, `test_servo_sbus`, `test_servo_link_sbus`, `test_dshot_frame`, `test_dshot_telem`, `test_dshot_edt`, `test_dshot_cadence`, `test_out_dshot`, `test_ppm`, `test_ppmin`,

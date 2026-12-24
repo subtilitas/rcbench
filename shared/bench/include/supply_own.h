@@ -16,7 +16,8 @@
  * - A stop drops an ON not collected (supply_own_stop()).
  * - The screen whose ON the output is switches it off when it is left.
  *   While a port holds the supply that OFF is owed, and goes when the port
- *   lets go or in the gap of a servo session's power cycle.
+ *   lets go and in the gap of a servo session's power cycle.
+ * - An output on after a servo session is still its owner's.
  *
  * The 2s hold that comes before supply_own_ask_on() and the press that
  * calls supply_own_ask_off() are the screens'.
@@ -107,6 +108,9 @@ typedef struct {
     uint32_t     stops;     /**< stops seen, modulo 2^32                    */
     unsigned     held;      /**< who says a port holds the supply:
                                  supply_hold_t bits                         */
+    bool         session;   /**< a servo programmer held the supply under
+                                 this hold: its session counts until the
+                                 last word lets go                          */
     unsigned     left;      /**< whose LEAVE ended since that word last
                                  changed: SUPPLY_HOLD_SERVO's bits          */
     bool         ports_own; /**< the programming ports run from their own
@@ -215,11 +219,19 @@ bool supply_own_stop(supply_own_t *o);
  *        owns it and no OFF is owed.
  *
  * Not while a servo programmer's session holds the supply, whose power
- * cycle follows its OFF with an ON.  An OFF owed goes out at once in that
- * gap, and the IOmcu refuses the cycle's ON until the port lets go
- * (supply_page.h); under a CONNECT given up it goes with the output on
- * too, where nothing but reads has run.  It goes once per hold and stays
- * owed.
+ * cycle follows its OFF with an ON.  The session counts until the last word
+ * lets go: the programmer's ends 5ms to 20ms after its CLOSE, the page's up
+ * to 100ms after it, and the output may read off that long though the
+ * cycle's ON has gone out.
+ *
+ * An OFF owed goes out as soon as the output reads off in that gap; under a
+ * CONNECT given up it goes with the output on too, where nothing but reads
+ * has run.  It goes once per hold and stays owed, and once more as the port
+ * lets go.  The reading is up to 150ms old, so the OFF reaches the IOmcu
+ * before the cycle's ON or after it.  Before it, a PD mini's page of link
+ * 4.31 and later refuses the ON until the port lets go (supply_page.h), as
+ * the ports' own 5V does; after it, the OFF switches the output off.  An
+ * older IOmcu gets the OFF as the port lets go (supply_link_ask_off()).
  * @param o the model
  */
 void supply_own_settle(supply_own_t *o);

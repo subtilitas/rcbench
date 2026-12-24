@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Safety: with the PD mini feeding the programming port, the output could stay on after a LEAVE of a
+  classic Hitec servo and after SERVO was left. LEAVE switches the output off and on again, and SERVO
+  forgot in that gap that the output was its own; no screen switched it off then. The output stays
+  SERVO's now and goes off as SERVO is left, also when SERVO is left while the LEAVE still runs. In
+  v0.24.1-rc6 and older: after LEAVE of a classic Hitec servo look at SUPPLY and press `OUTPUT OFF`.
 - Safety: an OFF a screen asks while a programmer has the output off for a moment, in the power cycle
   of its CONNECT or LEAVE, reaches the IOmcu, which then refuses to switch the output on again. It
   was dropped, as the panel read the output as off, and the output came on for up to 0.2s.
