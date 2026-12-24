@@ -561,11 +561,16 @@ void settings_init(void)
     if (s.store && s.store->load) {
         if (s.store->load(s.values, SETTING_COUNT)) {
             /* Whatever came back has to satisfy the schema: a stored value
-             * from an older build may be out of today's range. */
+             * from an older build may be out of today's range.  One that is
+             * no number is none: the default, in SENSORS the seed. */
             for (int i = 0; i < SETTING_COUNT; ++i) {
-                if (!isnan(s.values[i])) {
+                const bool sensor = i >= (int)SET_INA_FIT_0
+                                    && i <= (int)SET_INA_CH_LAST;
+                if (isfinite(s.values[i])) {
                     s.values[i] = coerce(settings_def((setting_id_t)i),
                                          s.values[i]);
+                } else {
+                    s.values[i] = sensor ? NAN : DEF(i).def;
                 }
             }
             /* A stored Sensor SCL is not read: whatever the medium held
@@ -701,7 +706,8 @@ bool settings_get_bool(setting_id_t id)
 void settings_set(setting_id_t id, float value)
 {
     const setting_def_t *d = settings_def(id);
-    if (!d || settings_derived(id) || settings_held(id)) {
+    if (!d || !isfinite(value) || settings_derived(id)
+        || settings_held(id)) {
         return;
     }
     float v = coerce(d, value);
