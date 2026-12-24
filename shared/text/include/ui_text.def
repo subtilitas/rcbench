@@ -5538,7 +5538,7 @@ UI_TEXT(PB_NODE_NOTE, 0,
     "Der alte Stand eines Ports ist nicht bekannt. Sieh bei AUSGÄNGE nach.")
 UI_TEXT(PB_NODE_UNSEEN, 0,
     "Link lost: the node switches off by itself, not read here.",
-    "Link weg: Das Modul schaltet selbst ab, hier nicht gelesen.")
+    "Verbindung weg: Hier ist das Abschalten nicht zu sehen. Das Modul schaltet selbst ab.")
 UI_TEXT(PB_NODE_USE, 0,
     "USE THIS NODE",
     "DIESES MODUL NEHMEN")
@@ -5568,7 +5568,7 @@ UI_TEXT(PB_ACC_HOW, 0,
     "Das fragt der Bildschirm des Moduls. Halte dort 2s, einmal nach jedem Verbinden oder STOP.")
 UI_TEXT(PB_ACC_WHY, 0,
     "It arms nothing. The panel then reads the node's ports.",
-    "Es schaltet nichts scharf. Danach liest das Panel die Ports.")
+    "Dabei wird nichts ARMED. Danach liest das Panel die Ports.")
 UI_TEXT(PB_ACC_TITLE, 0,
     "ACCEPT THIS PANEL",
     "PANEL ANNEHMEN")
@@ -14590,7 +14590,7 @@ UI_TEXT(SNR_RAIL_5V, 94,
  * why it cannot be, what was told once, and the start's steps. */
 UI_TEXT(SNP_W_NOT_READ, 94,
     "THE NODE'S OUTPUTS ARE NOT READ YET",
-    "AUSGÄNGE DES MODULS NOCH NICHT GELESEN")
+    "AUSGÄNGE DES MODULS NOCH NICHT AUSGELESEN")
 UI_TEXT(SNP_W_BOARD, 94,
     "THE BATCH NEEDS AN RSN9: THIS NODE HAS ANOTHER BOARD",
     "DIE SERIE BRAUCHT EIN RSN9: DIESES MODUL HAT EIN ANDERES BOARD")

@@ -45,7 +45,8 @@ const char *pb_pulse_why(uint8_t run, uint8_t pulses)
 {
     const servo_run_profile_t f = pb_profile(pulses);
     if (run == (uint8_t)PLANE_RUN_TEST && pb_on_node()
-        && pulses != (uint8_t)PLANE_PULSES_STANDARD) {
+        && pulses != (uint8_t)PLANE_PULSES_STANDARD
+        && pulses < (uint8_t)PLANE_PULSES_COUNT) {
         return TR(PB_PULSE_TEST_N); /* its channel goes 1000 to 2000us */
     }
     return run == (uint8_t)PLANE_RUN_RUDDER_AUTO
@@ -181,7 +182,8 @@ bool pb_wants(bool *center)
     return *center || s == PLANE_STEP_READY || s == PLANE_STEP_RUNNING;
 }
 
-/** @brief The step's configuration in force; another one's goes first. */
+/** @brief The step's configuration in force; another one's goes first.
+ *  @param dt_s The frame's time. */
 void pb_cfg_tick(float dt_s)
 {
     bool center = false;

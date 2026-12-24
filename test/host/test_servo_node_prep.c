@@ -45,7 +45,7 @@ static struct {
     unsigned   ons;         /**< ONs taken */
     unsigned   bad;         /**< a rule broken */
 } far;
-static snp_t      p;
+static snp_t      pr;
 static srv_view_t v;
 
 static void far_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
@@ -64,6 +64,7 @@ static void far_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
     }
 }
 
+/* cppcheck-suppress constParameterCallback */
 static bool far_write(void *ctx, rio_bind_job_t *job)
 {
     (void)ctx;
@@ -176,13 +177,13 @@ static void run_for(uint32_t ms)
             }
             nio_cost = 2u * far.lat;
             rio_bind_run(&nio_rio, &far.job, 1000u, 2000u, nio_now, &res);
-            snp_written(&p, &res);
+            snp_written(&pr, &res);
             far_take();
         } else if (far.up) {
             (void)rio_step(&nio_rio, nio_now);
         }
         const snp_in_t in = in_now();
-        snp_step(&p, &in);
+        snp_step(&pr, &in);
     }
 }
 
@@ -215,7 +216,7 @@ static void up(unsigned port_k, uint16_t slot_ks, uint32_t lat)
     }
     nio_read_all();
     remember();
-    snp_init(&p, &k_io, NULL, 0u);
+    snp_init(&pr, &k_io, NULL, 0u);
 }
 
 /** @brief Whether the binding stands as remember() found it. */
@@ -232,13 +233,13 @@ static bool as_before(void)
 static snp_why_t begin(unsigned k, snp_for_t what, uint16_t mv)
 {
     const snp_in_t in = in_now();
-    return snp_begin(&p, &in, k, what, mv);
+    return snp_begin(&pr, &in, k, what, mv);
 }
 
 static void end(snp_why_t why)
 {
     const snp_in_t in = in_now();
-    snp_end(&p, &in, why);
+    snp_end(&pr, &in, why);
 }
 
 static bool off(void)
@@ -249,19 +250,19 @@ static bool off(void)
 /** @brief To READY, 30s at most. */
 static bool to_ready(void)
 {
-    for (int i = 0; i < 300 && snp_preparing(&p); ++i) {
+    for (int i = 0; i < 300 && snp_preparing(&pr); ++i) {
         run_for(100u);
     }
-    return p.st == SNP_READY;
+    return pr.st == SNP_READY;
 }
 
 /** @brief The way back to its end, 40s at most. */
 static bool to_idle(void)
 {
-    for (int i = 0; i < 400 && snp_working(&p); ++i) {
+    for (int i = 0; i < 400 && snp_working(&pr); ++i) {
         run_for(100u);
     }
-    return !snp_working(&p);
+    return !snp_working(&pr);
 }
 
 /* Each way a port can stand before: set up, then as it was. */
@@ -286,7 +287,7 @@ TEST_CASE(a_port_is_set_up_and_given_back)
             up(k[i].port_k, k[i].slot_ks, lat);
             far.src[2] = k[i].src;
             CHECK_EQ(begin(3u, k[i].what, 5000u), SNP_OK);
-            CHECK(snp_preparing(&p));
+            CHECK(snp_preparing(&pr));
             CHECK(to_ready());
             const bool slot = k[i].what == SNP_FOR_SLOT;
             CHECK_EQ(far.src[2], RCNODE_SSRC_BENCH);
@@ -309,14 +310,14 @@ TEST_CASE(a_port_is_set_up_and_given_back)
             end(SNP_OK);
             CHECK(to_idle());
             CHECK(off());
-            CHECK(p.proven);
+            CHECK(pr.proven);
             CHECK(as_before());
             CHECK_EQ(far.src[2], k[i].src);
             CHECK_EQ(far.set_mv, 7400u);
             CHECK_EQ(far.flash_n, 0u);
             CHECK_EQ(far.bad, 0u);
-            CHECK_EQ(snp_take_say(&p), SNP_SAY_NONE);
-            CHECK(!snp_owed(&p));
+            CHECK_EQ(snp_take_say(&pr), SNP_SAY_NONE);
+            CHECK(!snp_owed(&pr));
         }
     }
 }
@@ -380,7 +381,7 @@ TEST_CASE(a_pin_that_is_no_servos_is_refused)
     r[LINK_OS_DRIVER] = LINK_DRIVER_PWM;
     snp_in_t in = in_now();
     v.pw.bec = 4u;
-    CHECK_EQ(snp_begin(&p, &in, 3u, SNP_FOR_PORT, 5000u), SNP_FED);
+    CHECK_EQ(snp_begin(&pr, &in, 3u, SNP_FOR_PORT, 5000u), SNP_FED);
     CHECK_EQ(snp_plan(&in, 4u, SNP_FOR_PORT, 5000u, NULL), SNP_OK);
     v.pw.bec = 0u;
     s->id[LINK_ID_HARDWARE] = 3u;
@@ -392,8 +393,8 @@ TEST_CASE(a_pin_that_is_no_servos_is_refused)
     CHECK_EQ(snp_plan(&in, 3u, SNP_FOR_PORT, 5000u, NULL), SNP_NOT_READ);
     in = in_now();
     in.stopped = true;
-    CHECK_EQ(snp_begin(&p, &in, 3u, SNP_FOR_PORT, 5000u), SNP_STOPPED);
-    CHECK(!snp_working(&p));
+    CHECK_EQ(snp_begin(&pr, &in, 3u, SNP_FOR_PORT, 5000u), SNP_STOPPED);
+    CHECK(!snp_working(&pr));
     CHECK_EQ(far.n, 0u);
     CHECK_EQ(far.flash_n, 0u);
     CHECK_EQ(far.jobs, 0u);
@@ -419,7 +420,7 @@ TEST_CASE(a_step_not_taken_ends_it)
             end(SNP_STOPPED);
         }
         CHECK(!to_ready());
-        CHECK_EQ(p.why, k_why[i]);
+        CHECK_EQ(pr.why, k_why[i]);
         nio_refuse = 0u;
         CHECK(to_idle());
         CHECK(off());
@@ -460,15 +461,15 @@ TEST_CASE(a_lost_link_owes_the_way_back)
         far.ports = 0u;
         end(SNP_LINK);
         run_for(200u);
-        CHECK(!snp_working(&p));
-        CHECK(!p.proven);
-        CHECK(snp_owed(&p));
+        CHECK(!snp_working(&pr));
+        CHECK(!pr.proven);
+        CHECK(snp_owed(&pr));
         CHECK(!as_before());
         if (restart != 0) {
             uint8_t b[SNP_NOTE_MAX];
             memcpy(b, far.flash, sizeof(b));
-            snp_init(&p, &k_io, b, far.flash_n);
-            CHECK(snp_owed(&p));
+            snp_init(&pr, &k_io, b, far.flash_n);
+            CHECK(snp_owed(&pr));
         }
         CHECK_EQ(begin(4u, SNP_FOR_PORT, 5000u), SNP_OWED);
         const unsigned jobs = far.jobs;
@@ -488,16 +489,16 @@ TEST_CASE(a_lost_link_owes_the_way_back)
         far.stopped = true;
         run_for(5000u);
         CHECK_EQ(far.jobs, jobs);
-        CHECK(snp_owed(&p));
+        CHECK(snp_owed(&pr));
         far.stopped = false;
         run_for(100u);
         CHECK(to_idle());
-        CHECK(!snp_owed(&p));
+        CHECK(!snp_owed(&pr));
         CHECK(as_before());
         CHECK_EQ(far.set_mv, 7400u);
         CHECK_EQ(far.flash_n, 0u);
-        CHECK_EQ(snp_take_say(&p), SNP_SAY_BACK);
-        CHECK_EQ(snp_take_say(&p), SNP_SAY_NONE);
+        CHECK_EQ(snp_take_say(&pr), SNP_SAY_BACK);
+        CHECK_EQ(snp_take_say(&pr), SNP_SAY_NONE);
     }
 }
 
@@ -518,9 +519,9 @@ TEST_CASE(what_a_person_changed_is_left)
     CHECK(to_idle());
     CHECK_EQ(far.jobs, jobs);
     CHECK_EQ(nio_owners(7u), 1u);
-    CHECK_EQ(snp_take_say(&p), SNP_SAY_CHANGED);
+    CHECK_EQ(snp_take_say(&pr), SNP_SAY_CHANGED);
     CHECK_EQ(far.flash_n, 0u);
-    CHECK(!snp_owed(&p));
+    CHECK(!snp_owed(&pr));
 }
 
 /* The IOmcu refuses the way back: three times, then it is said. */
@@ -533,7 +534,7 @@ TEST_CASE(a_way_back_that_is_refused_is_said)
     end(SNP_OK);
     run_for(40000u);
     CHECK_EQ(far.jobs, 1u + SNP_TRIES);
-    CHECK_EQ(snp_take_say(&p), SNP_SAY_STUCK);
+    CHECK_EQ(snp_take_say(&pr), SNP_SAY_STUCK);
     CHECK_EQ(far.flash_n, 0u);
     CHECK(off());
     nio_refuse = 0u;
@@ -544,15 +545,15 @@ TEST_CASE(a_person_leaves_it_as_it_is)
 {
     up(0u, 0u, 40u);
     CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
-    snp_leave(&p);                      /* not while it works */
+    snp_leave(&pr);                      /* not while it works */
     CHECK(to_ready());
     far.up = far.rail = false;
     far.ports = 0u;
     end(SNP_LINK);
     run_for(200u);
-    CHECK(snp_owed(&p));
-    snp_leave(&p);
-    CHECK(!snp_owed(&p));
+    CHECK(snp_owed(&pr));
+    snp_leave(&pr);
+    CHECK(!snp_owed(&pr));
     CHECK_EQ(far.flash_n, 0u);
 }
 
@@ -581,16 +582,16 @@ TEST_CASE(a_note_reads_whole_or_not_at_all)
         buf[i] ^= 0x21u;
     }
     buf[7] ^= 1u;
-    snp_init(&p, &k_io, buf, n);
-    CHECK(p.bad);
-    CHECK(!snp_owed(&p));
+    snp_init(&pr, &k_io, buf, n);
+    CHECK(pr.bad);
+    CHECK(!snp_owed(&pr));
     run_for(3000u);
     CHECK_EQ(far.jobs, 0u);
     CHECK(as_before());
     /* The next one takes its place. */
     CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
     CHECK(to_ready());
-    CHECK(!p.bad);
+    CHECK(!pr.bad);
 }
 
 /* An ON on its way as the end comes: off is proven after it, not before. */
@@ -599,16 +600,16 @@ TEST_CASE(off_is_proven_after_an_on_on_its_way)
     for (uint32_t after = 0u; after < 400u; after += FRAME) {
         up(3u, 0u, 140u);
         CHECK_EQ(begin(3u, SNP_FOR_PORT, 5000u), SNP_OK);
-        for (int i = 0; i < 2000 && p.st != SNP_RAIL; ++i) {
+        for (int i = 0; i < 2000 && pr.st != SNP_RAIL; ++i) {
             run_for(FRAME);
         }
-        CHECK_EQ(p.st, SNP_RAIL);
+        CHECK_EQ(pr.st, SNP_RAIL);
         run_for(after);
         end(SNP_STOPPED);
-        for (int i = 0; i < 400 && !p.proven; ++i) {
+        for (int i = 0; i < 400 && !pr.proven; ++i) {
             run_for(FRAME);
         }
-        CHECK(p.proven);
+        CHECK(pr.proven);
         const unsigned ons = far.ons;
         CHECK(off());
         run_for(1000u);
@@ -663,11 +664,11 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
         if (!off()) {
             T_FAIL("walk %d fault %u: on after its end", walk, fault);
         }
-        const bool stuck = snp_take_say(&p) == SNP_SAY_STUCK;
-        if (RND(3u) == 0u && !far.job_due && !p.posted) {
+        const bool stuck = snp_take_say(&pr) == SNP_SAY_STUCK;
+        if (RND(3u) == 0u && !far.job_due && !pr.posted) {
             uint8_t b[SNP_NOTE_MAX];
             memcpy(b, far.flash, sizeof(b));
-            snp_init(&p, &k_io, b, far.flash_n);
+            snp_init(&pr, &k_io, b, far.flash_n);
         }
         far.up = far.accepted = true;
         far.stopped = false;
@@ -675,7 +676,7 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
         for (int i = 0; i < 600 && far.flash_n != 0u; ++i) {
             run_for(100u);
         }
-        if (fault == 3u && (stuck || snp_take_say(&p) == SNP_SAY_STUCK)) {
+        if (fault == 3u && (stuck || snp_take_say(&pr) == SNP_SAY_STUCK)) {
             continue;                   /* refused three times: left, said */
         }
         if (!as_before() || far.src[k - 1u] != src || far.set_mv != 7400u
@@ -683,7 +684,7 @@ TEST_CASE(any_fault_at_any_moment_ends_off_and_as_before)
             T_FAIL("walk %d fault %u S%u: before %d src %u mv %u note %u "
                    "bad %u st %u say %u", walk, fault, k, as_before(),
                    far.src[k - 1u], far.set_mv, (unsigned)far.flash_n,
-                   far.bad, p.st, p.say);
+                   far.bad, pr.st, pr.say);
             return;
         }
     }

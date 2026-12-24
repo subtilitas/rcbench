@@ -61,6 +61,7 @@ size_t snp_note_put(const snp_note_t *note, uint8_t buf[SNP_NOTE_MAX])
     _Static_assert(4u + 4u + RNODE_ADDR_MAX
                        + RIO_BIND_BLKS * (3u + 4u * RIO_BIND_BLK_REGS) + 2u
                        + 2u <= SNP_NOTE_MAX, "a full note fits");
+    memset(buf, 0, SNP_NOTE_MAX);
     uint8_t *b = buf;
     *b++ = NOTE_MAGIC;
     *b++ = NOTE_FORM;
@@ -198,7 +199,7 @@ static snp_why_t slot_why(const rio_snap_t *s, unsigned i)
 
 /** @brief A programming port for the pin: one without a pin, a servo's
  *         before one without a function; else one whose pin another servo
- *         output has.  @return RIO_NO_PPORT for none. */
+ *         output has.  @param s The pages.  @return RIO_NO_PPORT for none. */
 static uint8_t free_port(const rio_snap_t *s)
 {
     static const struct {
@@ -411,7 +412,9 @@ static bool stands(const rio_snap_t *s, const rio_bind_blk_t *b,
     return r != NULL && memcmp(r, v, b->n * sizeof(*v)) == 0;
 }
 
-/** @brief The blocks posted as one write.  @param back As they stood, the
+/** @brief The blocks posted as one write.  @param p The state.
+ *  @param in What it sees.  @param none Set for a job without a block.
+ *  @param back As they stood, the
  *         last one first, those that differ; else as the run needs them.
  *  @return false when none is taken now; a job without a block is none. */
 static bool post(snp_t *p, const snp_in_t *in, bool back, bool *none)

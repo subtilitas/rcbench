@@ -151,7 +151,6 @@ bool nr_safe(void)
     const srv_view_t *v = srvn_screen_view();
     return !nr_on()
            || (v->fresh && v->f.arm == RCNODE_SRV_SAFE
-               && prog_node_code() != (uint8_t)RIO_PROG_NODE_ARMED
                && nr_snap_young());
 }
 

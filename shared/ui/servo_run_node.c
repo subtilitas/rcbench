@@ -41,10 +41,11 @@ static struct {
     char        line[128];        /**< srn_refusal()'s and srn_failure()'s */
     char        alert[128];       /**< the last error's, not told yet */
     char        owed[128];        /**< the owed note's */
-} sn;
+} sn; /**< the one instance */
 
 /* ------------------------------------------------------------- the outlets */
 
+/** @brief A request to the node (snp_io_t). */
 static void out_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
                     uint16_t b)
 {
@@ -52,12 +53,14 @@ static void out_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
     srvn_screen_ask(kind, on, a, b);
 }
 
+/** @brief A register write to its IOmcu (snp_io_t). */
 static bool out_write(void *ctx, rio_bind_job_t *job)
 {
     (void)ctx;
     return outputs_node_post(job);
 }
 
+/** @brief The note to the flash (snp_io_t). */
 static bool out_keep(void *ctx, const uint8_t *note, size_t n)
 {
     (void)ctx;
@@ -229,8 +232,12 @@ const char *servo_run_node_say(void)
 
 bool servo_run_node_card(void)
 {
+    /* TEST's ARM is one outside a run: a bond in APP MODE takes it. */
+    const uint16_t need = servo_run_kind() == SERVO_RUN_TEST
+                              ? RCNODE_SF_BONDED | RCNODE_SF_APP_MODE
+                              : RCNODE_SF_RUN_FREE;
     const srv_view_t *v = srvn_screen_view();
-    return !v->fresh || (v->f.flags & RCNODE_SF_RUN_FREE) == 0u;
+    return !v->fresh || (v->f.flags & need) != need;
 }
 
 /* ----------------------------------------------------- servo_run.c's calls */

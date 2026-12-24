@@ -36,6 +36,8 @@
 #include "outputs.h"
 #include "prog_choice.h"
 #include "servo_rudder_auto.h"
+#include "servo_node_prep.h"
+#include "servo_run.h"
 #include "servo_screen.h"
 #include "srv_bond.h"
 #include "srvn_screen.h"
@@ -236,6 +238,11 @@ static const char *file_plane(plane_t *p)
                    (end != NULL && end > from) ? from : "Plane");
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t have = plane_list(p, keys);
+    p->run = (uint8_t)PLANE_RUN_NONE;   /* the poses start their own batch */
+    p->batch = 0u;
+    for (size_t i = 0u; i < have; ++i) {
+        (void)plane_set_result(p, keys[i], PLANE_OPEN, "");
+    }
     size_t to = 0u;
     s_map.on = true;
     for (size_t i = 0u; i < 6u; ++i) {
@@ -476,6 +483,8 @@ static void pose_step(const char *what)
         pb.res.code = SERVO_RUN_C_NOT_SEEN;
     } else if (strcmp(what, "wire") == 0) {
         b->all = true;
+        b->waits[at(PLANE_K_AILERON_L1)] = true;
+        b->waits[at(PLANE_K_ELEVATOR_1)] = true;
         plane_batch_rewire(b, 5u);
     } else if (strcmp(what, "center-narrow") == 0) {
         plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
@@ -751,6 +760,28 @@ static void pose_node(const char *what, const char *name)
         rows_ok(false);
         (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "S1-S9");
         (void)pb_node_rows(true);
+    } else if (strcmp(what, "note") == 0 || strcmp(what, "owed") == 0) {
+        /* What a port had is not known, or waits at another node. */
+        uint8_t note[SNP_NOTE_MAX] = { 1u };
+        snp_note_t o;
+        memset(&o, 0, sizeof(o));
+        o.k = 4u;
+        (void)snprintf(o.addr, sizeof(o.addr), "A0:B1:C2:7F:3A:22 P");
+        servo_run_node_store(NULL, NULL, note,
+                             what[0] == 'n' ? 1u : snp_note_put(&o, note));
+        rows_ok(false);
+        (void)snprintf(pb.row[0].value, sizeof(pb.row[0].value), "S1-S9");
+        if (what[0] == 'n') {
+            srv_view_t v = *srvn_screen_view();
+            v.f.flags |= RCNODE_SF_RUN_FREE;
+            srvn_screen_set_view(&v, 1000u);
+            (void)pb_node_rows(true);
+        } else {
+            row_ok("RUN", TR(PB_T_REFUSED_N));
+            pb.row[3].bad = true;
+            (void)snprintf(pb.row[3].why, sizeof(pb.row[3].why), "%s",
+                           servo_run_node_owed());
+        }
     } else if (strcmp(what, "ready") == 0) {
         b->all = false;
         b->key = PLANE_K_AILERON_R1;
