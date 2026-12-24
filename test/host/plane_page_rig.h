@@ -219,3 +219,28 @@ static inline void pg_pose(plane_step_t step, plane_run_t run,
                    (int)ui_text_language(), (int)step, (int)run, (int)key);
     pb_rows_tick();
 }
+
+/** @brief Both languages for a page. */
+#define EACH_LANGUAGE                                                         \
+    for (int lang = 0; lang < (int)UI_LANG_COUNT                              \
+                       && (ui_text_set_language((ui_lang_t)lang), true);      \
+         ++lang)
+
+/** @brief The name of a position.  @param key it  @return its name */
+static inline const char *name_of(plane_key_t key)
+{
+    static char name[48];
+    return pl_pos_name(plane_ctl_plane(), key, name, sizeof(name));
+}
+
+/** @brief A text with its numbers in it.  @param fmt the text
+ *  @param a the first  @param b the second  @return it */
+static inline const char *with(const char *fmt, unsigned a, unsigned b)
+{
+    static char t[128];
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+    (void)snprintf(t, sizeof(t), fmt, a, b);
+#pragma GCC diagnostic pop
+    return t;
+}
