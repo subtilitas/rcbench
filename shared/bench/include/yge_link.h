@@ -172,6 +172,7 @@ typedef struct {
     uint8_t  ses;     /**< the session's last result, an oy_res_t             */
     uint8_t  guard;   /**< the guard's last refusal, an oy_ref_t              */
     bool     taken;   /**< the page took the command: it may have run         */
+    bool     error;   /**< YGE_LINK_OUT_DROPPED: by yge_link_error()          */
 } yge_link_outcome_t;
 
 /** @brief The caller's copy of the page: a plain value. */
@@ -273,6 +274,7 @@ typedef struct {
 
     /* The request. */
     uint8_t  active;     /**< a request is on its way                         */
+    bool     errored;    /**< yge_link_error() took it back                   */
     uint8_t  op;         /**< a link_yge_op_t                                 */
     uint32_t id;         /**< the caller's number of it                       */
     uint16_t send_at;    /**< frames of it gone                               */

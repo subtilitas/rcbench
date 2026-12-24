@@ -45,7 +45,7 @@ void nr_times(uint32_t *bench_ms, uint32_t *stale_ms);
 void svs_run_off(void);
 void nr_run_lines(char *out, size_t on, char *mbuf, size_t mn,
                   uint16_t *shunt);
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
+bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma, bool probe);
 bool nr_cmd_ok(uint16_t us);
 bool nr_begin(void);
 const char *nr_meter_why(void);

@@ -262,8 +262,30 @@ TEST_CASE(an_error_drops_only_a_start_that_has_not_gone)
     yge_link_error(&g_l);
     CHECK(yge_link_outcome(&g_l, &o));
     CHECK_EQ(o.kind, YGE_LINK_OUT_DROPPED);
+    CHECK(o.error);
     link_run(20u);
     CHECK_EQ(yge_port_state(&g_p), LINK_YGE_FREE);
+    /* One the page took runs on. */
+    CHECK_EQ(yge_link_open(&g_l, 0u, 8u), YGE_LINK_START_OK);
+    for (unsigned i = 0u; i < 20u && g_l.taken == 0u; ++i) {
+        yge_link_xfer_t x;
+        CHECK(yge_link_next(&g_l, now_ms(), &x));
+        uint16_t regs[LINK_MAX_REGS] = { 0 };
+        const int r = link_xchg(NULL, &x, x.write ? NULL : regs);
+        yge_link_done(&g_l, r, x.write ? NULL : regs);
+    }
+    CHECK(g_l.taken != 0u);
+    CHECK(g_l.active != 0u);
+    yge_link_error(&g_l);
+    CHECK(link_wait(&o, 500u));
+    CHECK_EQ(o.kind, YGE_LINK_OUT_DONE);
+    CHECK(!o.error);
+    CHECK(g_l.urgent == 0u);
+    link_run(20u);
+    CHECK_EQ(commands_of(LINK_YGE_OP_ABORT), 0);      /* none sent */
+    link_up();
+    CHECK_EQ(yge_link_close(&g_l, 9u), YGE_LINK_START_OK);
+    CHECK(link_wait(&o, 500u));
     link_ready(0u);
     CHECK_EQ(yge_link_read(&g_l, 8u), YGE_LINK_START_OK);
     yge_link_error(&g_l);

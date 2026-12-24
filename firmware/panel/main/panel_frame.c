@@ -298,6 +298,7 @@ void panel_frame_loop(void)
         esc_stick_panel_tone(&s_snap.tone);
         snap_unlock();
         /* And the servo programmer on SERVO. */
+        prog_asked_frame();
         kst_ui_service();
         hitec_ui_service();
         esc_wire_ui_service();

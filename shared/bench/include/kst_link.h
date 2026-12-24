@@ -192,6 +192,8 @@ typedef struct {
     uint32_t id;                  /**< kst_link_request_t.id of the
                                        operation that ended               */
     bool     probe;               /**< kst_link_request_t.probe of it       */
+    bool     error;               /**< KST_LINK_OUT_DROPPED: by
+                                       kst_link_error()                   */
     link_kst_refusal_t refusal;   /**< KST_LINK_OUT_REFUSED               */
     uint8_t  nack;                /**< KST_LINK_OUT_NACK: link_nack_t     */
     bool     taken;               /**< the page acknowledged the command:
@@ -294,6 +296,7 @@ typedef struct {
     uint16_t cmd[LINK_KS_W_CMD_FRAME];  /**< the registers of the command in flight */
     bool     probe;         /**< kst_link_request_t.probe of the operation */
     bool     session;       /**< and its session */
+    bool     errored;       /**< kst_link_error() took it back */
     bool     abort_wanted;  /**< an abort is owed */
 
     /* What was fetched. */

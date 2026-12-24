@@ -252,8 +252,7 @@ static void outcome_say(hitec_prog_t *p, const hitec_link_outcome_t *o)
         (void)say(p, HITEC_PROG_MSG_RESTARTED, 0u);
         break;
     case HITEC_LINK_OUT_DROPPED:
-        (void)say(p, p->st == ST_IDLE && p->f.errors != p->errors
-                         ? HITEC_PROG_MSG_ERROR : HITEC_PROG_MSG_ABORTED, 0u);
+        (void)say(p, o->error ? HITEC_PROG_MSG_ERROR : HITEC_PROG_MSG_ABORTED, 0u);
         break;
     default:
         (void)say(p, HITEC_PROG_MSG_NO_ANSWER, 0u);

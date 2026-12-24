@@ -249,10 +249,8 @@ static void take_outcome(esc_prog_t *p, const esc_link_outcome_t *o)
         (void)esc_prog_say(p, ESC_PROG_MSG_RESTARTED, 0u);
         break;
     case ESC_LINK_OUT_DROPPED:
-        (void)esc_prog_say(p, p->flow == ESC_PROG_FLOW_CONNECT
-                                    && p->f.errors != p->errors
-                                ? ESC_PROG_MSG_ERROR
-                                : ESC_PROG_MSG_DROPPED, 0u);
+        (void)esc_prog_say(p, o->error ? ESC_PROG_MSG_ERROR
+                                       : ESC_PROG_MSG_DROPPED, 0u);
         break;
     default:
         break;

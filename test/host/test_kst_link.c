@@ -1068,6 +1068,7 @@ TEST_CASE(an_error_drops_only_a_start_that_has_not_gone)
     kst_link_error(&g_k);
     CHECK(kst_link_outcome(&g_k, &out));
     CHECK_EQ(out.kind, KST_LINK_OUT_DROPPED);
+    CHECK(out.error);
     CHECK_EQ(out.op, LINK_KST_OP_ENTER);
 
     up();
@@ -1106,6 +1107,7 @@ TEST_CASE(an_abort_before_the_command_drops_the_request)
     kst_link_abort(&g_k);
     CHECK(kst_link_outcome(&g_k, &out));
     CHECK_EQ(out.kind, KST_LINK_OUT_DROPPED);
+    CHECK(!out.error);
     CHECK_EQ(out.op, LINK_KST_OP_WRITE);
     CHECK_EQ(kst_link_phase(&g_k), KST_LINK_READY);
     run_ms(200);

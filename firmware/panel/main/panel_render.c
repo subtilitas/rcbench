@@ -19,6 +19,7 @@
 #include "esc_wire_panel.h"
 #include "yge_panel.h"
 #include "analyser_pass.h"
+#include "cmd_judge.h"
 #include "cmd_queue.h"
 #include "flash_gate.h"
 #include "hitec_panel.h"
@@ -52,20 +53,14 @@
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
 
-/**
- * @brief The count of errors a programmer's tap or hold now comes after, for
- *        its commands: an error found later refuses the start it asked
- *        (kst_prog_cmd_late()).  While a run works off a hold it stands
- *        still, as an ARM's does (flush_screen_commands()).  Render loop only.
- * @return The count.
- */
-static uint32_t prog_ask_errors(void)
+/** @brief The stamp of the programmers' starts (cmd_judge.h); render loop
+ *         only. */
+static cmd_asked_t s_prog_asked;
+
+void prog_asked_frame(void)
 {
-    static uint32_t errors;
-    if (!run_span_on()) {
-        errors = atomic_load(&s_errors_found);
-    }
-    return errors;
+    cmd_asked_step(&s_prog_asked, atomic_load(&s_errors_found),
+                   run_span_on());
 }
 
 /*
@@ -83,7 +78,7 @@ void kst_ui_service(void)
     snap_lock();
     feed = s_snap.kst;
     snap_unlock();
-    feed.errors = prog_ask_errors();
+    feed.errors = s_prog_asked.asked;
     kst_panel_feed(&feed);
 
     /* The card in the slot now, on the task RESCAN looks on: once for an
@@ -170,7 +165,7 @@ void hitec_ui_service(void)
     snap_lock();
     feed = s_snap.hitec;
     snap_unlock();
-    feed.errors = prog_ask_errors();
+    feed.errors = s_prog_asked.asked;
     hitec_panel_feed(&feed);
 
     while (uxQueueSpacesAvailable(s_hitec_q) > 0u && hitec_panel_take(&cmd)) {
@@ -1035,7 +1030,7 @@ void esc_wire_ui_service(void)
     snap_lock();
     feed = s_snap.esc;
     snap_unlock();
-    feed.errors = prog_ask_errors();
+    feed.errors = s_prog_asked.asked;
     esc_wire_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_esc_q) > 0u
            && esc_wire_panel_next_cmd(&cmd)) {
@@ -1070,7 +1065,7 @@ void yge_ui_service(void)
     snap_lock();
     feed = s_snap.yge;
     snap_unlock();
-    feed.errors = prog_ask_errors();
+    feed.errors = s_prog_asked.asked;
     yge_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_yge_q) > 0u && yge_panel_next_cmd(&cmd)) {
         if (xQueueSend(s_yge_q, &cmd, 0) != pdTRUE) {

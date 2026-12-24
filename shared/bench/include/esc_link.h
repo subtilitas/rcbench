@@ -157,6 +157,7 @@ typedef struct {
     uint8_t  ses;     /**< the session's last result                          */
     uint8_t  guard;   /**< the guard's last refusal                           */
     bool     taken;   /**< the page took the command: it may have run         */
+    bool     error;   /**< ESC_LINK_OUT_DROPPED: by esc_link_error()          */
 } esc_link_outcome_t;
 
 /** @brief The caller's copy of the page: a plain value. */
@@ -262,6 +263,7 @@ typedef struct {
 
     /* The request. */
     uint8_t  active;     /**< a request is on its way                         */
+    bool     errored;    /**< esc_link_error() took it back                   */
     uint8_t  op;         /**< a link_esc_op_t                                 */
     uint32_t id;         /**< the caller's number of it                       */
     uint16_t send_at;    /**< frames of it gone                               */

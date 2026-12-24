@@ -38,6 +38,31 @@ typedef struct {
     uint32_t consumed;   /**< the last event it had taken as it posted       */
 } cmd_touch_t;
 
+/* ------------------------------------------------- the stamp of a start */
+
+/** @brief The count of errors a tap or a hold is stamped with, one frame
+ *         back; zeroed at the start. */
+typedef struct {
+    uint32_t asked; /**< the count for what is asked in this frame           */
+    uint32_t next;  /**< the count read as this frame began                  */
+} cmd_asked_t;
+
+/**
+ * @brief Step the stamp, once a frame and before the frame's touch events.
+ *
+ * A frame reads the count, takes the touch events and steps the screens.  An
+ * event in it, or a hold that ends in it, may be older than the count read:
+ * the events since the last frame wait in the queue, and a page of a servo
+ * programmer acts on a hold one frame after it ended.  The count read as the
+ * frame before began is older than both.
+ *
+ * @param a    The stamp.
+ * @param now  The count now.
+ * @param held A run works off a hold: what it asks goes back to that hold, so
+ *             the stamp stands still (run_span.h).
+ */
+void cmd_asked_step(cmd_asked_t *a, uint32_t now, bool held);
+
 /* --------------------------------------------------- an ON of a supply */
 
 /** @brief The counts an ON is stamped with. */
