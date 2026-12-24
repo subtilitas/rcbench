@@ -211,7 +211,7 @@ Das Auswuchtmodul misst Vibration und Index eines Rotors für [Balance](balance.
 
 Das Winkelmodul ist ein Waveshare ESP32-S3-Touch-LCD-1.85 oder ESP32-S3-Touch-LCD-1.69 in seiner Rolle ANGLE, an ein Ruder geklemmt. Es sendet die Winkel des Ruders um seine X- und Y-Achse aus seinem Beschleunigungssensor alle 20ms. Dieser Eintrag zeigt sie; mit Winkelquelle NODE lesen die Servoläufe sie wie die der IMU. Es steuert nichts, sein Verlust allein ist also kein Fehler; ein Lauf, der es liest, endet nach einer Lücke über 300ms mit `NODE antwortet nicht` und bei einer zweiten Lücke innerhalb von 10s mit `NODE 2x in 10s ausgefallen`.
 
-1.69-Modul: keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis sein Ladestrom gemessen ist: An einem Board sind höchstens etwa 350mA geschätzt, der Schaltplan stellt 2A ein.
+1.69-Modul: keine Zelle unter 2000mAh am Board, solange USB angeschlossen ist, bis sein Ladestrom gemessen ist: Geschätzt sind höchstens etwa 350mA, der Schaltplan stellt 2A ein.
 
 | Einstellung | Bereich | Vorgabe | Wirkung |
 |---|---|---|---|

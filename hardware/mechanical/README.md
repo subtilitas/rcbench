@@ -215,8 +215,8 @@ Print the front with an outer and inner brim of 5mm: it starts on the bed as 4
 strips 1.2mm wide, which join 3mm higher. Without a brim 2 of 3 prints of the
 front failed.
 
-Safety: the charge current of the board is not measured. About 350mA at most
-is estimated on one board; schematic V2.1 sets the charger ETA6098 with
+Safety: the charge current of the board is not measured. The estimate is about
+350mA at most; schematic V2.1 sets the charger ETA6098 with
 R25 = 82kΩ to 2A. A cell of 380mAh is not charged on the board: USB and the
 cell are not connected together until the charge current of the board is
 measured and the cell's maker allows it

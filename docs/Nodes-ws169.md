@@ -18,8 +18,8 @@ the pads SDA and SCL and serves the panel as the power node does
 
 > **Charger: measure before a small cell stays on USB.** No cell under
 > 2000mAh on the board while USB is connected, until the charge current of
-> that board is measured and the cell's maker allows it. One board is
-> estimated at about 350mA at most; the schematic sets 2A
+> that board is measured and the cell's maker allows it. The
+> estimate is about 350mA at most; the schematic sets 2A
 > ([The charger](#the-charger)).
 
 The node runs the round node's screens ([The round node's
@@ -44,7 +44,7 @@ changes it.
 | Source | Current |
 | --- | --- |
 | measured on one board, at its USB input | 84mA without a cell, 320mA with a cell of 250mAh |
-| estimated from that, into the cell | about 350mA at most. The cell's voltage during the measurement is not known; near 4.2V the charger lowers the current by itself |
+| estimated, into the cell | about 350mA at most. The cell's voltage during the measurement is not known; near 4.2V the charger lowers the current by itself |
 | schematic V2.1 | 2A, set by the resistor R25, 82kΩ |
 
 The charge current itself is not measured on any board. Another board may

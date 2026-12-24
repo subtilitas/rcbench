@@ -18,8 +18,8 @@ Panel wie das Leistungsmodul ([Die Sensormodule](Nodes-de.md)).
 
 > **Laderegler: messen, bevor eine kleine Zelle an USB bleibt.** Keine Zelle
 > unter 2000mAh am Board, solange USB angeschlossen ist, bis der Ladestrom
-> dieses Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. Für
-> ein Board sind höchstens etwa 350mA geschätzt; der Schaltplan stellt 2A ein
+> dieses Boards gemessen ist und der Hersteller der Zelle ihn erlaubt. Geschätzt
+> sind höchstens etwa 350mA; der Schaltplan stellt 2A ein
 > ([Der Laderegler](#der-laderegler)).
 
 Das Modul zeigt die Bildschirme des runden Moduls ([Die Bildschirme des
@@ -45,7 +45,7 @@ also ändert ihn auch keine Firmware.
 | Quelle | Strom |
 | --- | --- |
 | an einem Board gemessen, am USB-Eingang | 84mA ohne Zelle, 320mA mit einer Zelle von 250mAh |
-| daraus geschätzt, in die Zelle | höchstens etwa 350mA. Die Spannung der Zelle bei der Messung ist nicht bekannt; nahe 4,2V senkt der Laderegler den Strom von selbst |
+| geschätzt, in die Zelle | höchstens etwa 350mA. Die Spannung der Zelle bei der Messung ist nicht bekannt; nahe 4,2V senkt der Laderegler den Strom von selbst |
 | Schaltplan V2.1 | 2A, eingestellt durch den Widerstand R25 mit 82kΩ |
 
 Der Ladestrom selbst ist an keinem Board gemessen. Ein anderes Board kann
