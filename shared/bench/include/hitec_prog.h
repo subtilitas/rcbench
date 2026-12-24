@@ -235,7 +235,9 @@ typedef enum {
     HITEC_PROG_MSG_NEED_PD_C,     /**< classic, and no PD mini answers     */
     HITEC_PROG_MSG_SUPPLY_CAPS,   /**< the programming voltage or current
                                        is above the SUPPLY limits          */
-    HITEC_PROG_MSG_HELD_KST,      /**< the KST page holds the port         */
+    HITEC_PROG_MSG_HELD_KST,      /**< KST, an ESC, the receiver or a firmware
+                                       update has the port, or the rail
+                                       refuses it                         */
     HITEC_PROG_MSG_HELD_OTHER,    /**< the page holds a port this panel did
                                        not open; arg its port              */
     HITEC_PROG_MSG_NO_C,          /**< no classic servo answered           */

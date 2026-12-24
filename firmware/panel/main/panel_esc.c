@@ -275,6 +275,11 @@ int esc_taken_port(void)
     return esc_prog_taken_port(&rd);
 }
 
+uint32_t esc_faults(void)
+{
+    return esc_link_faults(&s_esc_link);
+}
+
 /** @brief The node half's publication, as this task last took it.  Off the
  *         stack. */
 static rio_esc_pub_t s_node_pub;

@@ -211,7 +211,7 @@ void panel_pair_service(void)
         if (s_prog_taken || panel_rio_prog_held()) {
             /* Programming a servo and an armed bench are exclusive, a node
              * port's session as a local one (panel_arm.c): no card. */
-            control_alert(s_prog_taken && (esc_taken() || yge_taken())
+            control_alert(s_prog_taken && panel_esc_taken()
                               ? TR(ALERT_ARM_ESC) : TR(ALERT_ARM_PROG));
         } else {
             (void)bench_pair_arm(&s_pair, &need, &l, &n, now, &act);

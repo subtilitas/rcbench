@@ -220,6 +220,11 @@ int hitec_taken_port(void)
                ? (int)rd.port_no : -1;
 }
 
+uint32_t hitec_faults(void)
+{
+    return hitec_prog_gate_faults(&s_hitec_gate);
+}
+
 /** @brief The node half's publication, as the control task last took it.
  *         Control task only: off its stack. */
 static rio_prog_pub_t s_node_pub;

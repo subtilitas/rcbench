@@ -477,7 +477,7 @@ in dieser Reihenfolge:
 | 11 | `RANGE` | die bereitgestellte Transaktion ist keine, die die Leitung fährt, der Dekoder passt nicht zur Familie oder zur Operation, oder ein reserviertes Bit ist gesetzt; auf einer PRECHARGE-Leitung auch ein LISTEN oder POWER, das antwortet, oder ein Empfangsfenster über 30.000us |
 | 13 | `NO_SUPPLY` | POWER ohne einen PD mini, der antwortet |
 | 12 | `SUPPLY_RANGE` | POWER: ein Sollwert oder die Auszeit außerhalb des Bereichs |
-| 3 | `HELD` | OPEN: die KST-Page hält den Port |
+| 3 | `HELD` | OPEN: die KST-Page hält den Port, oder ESC_WIRE, YGE_PROG, RX_CTL oder ein Firmware-Update des IOmcu belegt den Prüfstand; auf Board 3 und 4 auch, solange die Schiene eine Sitzung ablehnt: an einem Ausgang ist ein BEC (Battery Eliminator Circuit) gefunden, oder ein anderer Ausgang ist aktiv und die Portschalter sind nicht bestückt |
 | 4 | `ARMED` | OPEN: die Bank ist ARMED |
 | 10 | `NO_PIN` | OPEN: der Port hat keinen Pin, oder seine FUNC ist DShot (seit 4.28): an dieser Leitung hängt ein ESC |
 

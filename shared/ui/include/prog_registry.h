@@ -268,6 +268,22 @@ bool prog_reg_servo_holds(void);
 bool prog_reg_esc_holds(void);
 
 /**
+ * @brief Whether every programmer's page is idle (kst_panel_idle()).
+ * @return true with no servo programmer's overlay open and nothing of an
+ *         ESC programmer under way
+ */
+bool prog_reg_idle(void);
+
+/**
+ * @brief Whether no programmer keeps a port from a screenshot: no servo
+ *        programmer holds one, and nothing of an ESC programmer is under
+ *        way.  An ESC programmer whose link is down is idle, whatever its
+ *        last session was.
+ * @return true then
+ */
+bool prog_reg_ports_free(void);
+
+/**
  * @brief The alert a programmer's hold gives an ARM: it names the holder.
  * @return The ESC programmer's text while the ESC_WIRE or the YGE_PROG page
  *         holds a pin, else the servo programmer's.

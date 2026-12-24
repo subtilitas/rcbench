@@ -421,7 +421,7 @@ Operation plant; es ist nie das Ergebnis einer beendeten Operation.
 
 | Abweisung | Wert | Das Kommando hat nichts gestartet, weil |
 | --- | ---: | --- |
-| BUSY | 1 | eine Operation läuft oder der Port zwischen zwei Zuständen ist |
+| BUSY | 1 | eine Operation läuft oder der Port zwischen zwei Zuständen ist; ENTER und ein REBOOT aus PWM auch, solange HITEC den Port hält oder ESC_WIRE, YGE_PROG, RX_CTL oder ein Firmware-Update des IOmcu den Prüfstand belegt; auf Board 3 und 4 auch, solange die Schiene eine Sitzung ablehnt: an einem Ausgang ist ein BEC (Battery Eliminator Circuit) gefunden, oder ein anderer Ausgang ist aktiv und die Portschalter sind nicht bestückt |
 | PORT | 2 | der Build keinen solchen Programmierport hat, dem Kommando Bit 6 fehlt oder der Port nicht der in PROGRAMMING ist |
 | UNSAFE | 5 | dem Heartbeat nicht vertraut wird oder der Link still ist |
 | NOT_PROGRAMMING | 6 | der Port in PWM steht; auch für einen REBOOT mit `CMD`-Bit 5 (seit 4.30) |

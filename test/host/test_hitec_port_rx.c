@@ -511,7 +511,7 @@ TEST_CASE(a_precharge_line_opens_on_the_fourth_port)
     fresh();
     g_hw.pin[3] = 22u;
     g_hw.pin[2] = 14u;
-    hitec_port_other_mask(&g_port, 0x4u);
+    hitec_port_other(&g_port, 0x4u);
     CHECK_EQ(rx_mode_write(LINK_HITEC_RX_PRECHARGE), 0);
     line(HITEC_D, HITEC_DRIVE_OPEN_DRAIN);
     CHECK_EQ(cmd(LINK_HITEC_OP_OPEN, 2u, 0), 0);
