@@ -343,6 +343,60 @@ TEST_CASE(what_fails_in_servos_own_start_switches_the_node_off)
     }
 }
 
+/* The frame that shows the loss: SERVO's service alone, as the panel calls it
+ * before the screens, ends the start, and no ON is asked in it or after. */
+TEST_CASE(the_service_ends_the_start_before_it_asks_an_on)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    run_for(1000u);
+    in_force(SERVO_RUN_CENTER, 3u);
+    held();
+    unsigned cut_at = 0u;
+    for (int at = 0; at < 400 && srn_preparing(); ++at) {
+        if (branch()) {
+            const unsigned ons = np.ons;
+            strike(C_LINK);
+            svs_run_service();
+            servo_run_result_t r;
+            if (!servo_run_result(&r) || r.code != SERVO_RUN_C_LINK) {
+                T_FAIL("%dms in: code %d after the service", at * 10,
+                       (int)r.code);
+            }
+            heal(C_LINK);
+            run_for(2000u);
+            CHECK(np.ons - ons <= 1u);  /* one was on its way */
+            CHECK(np_off());
+            branch_end();
+        }
+        ++cut_at;
+        run_for(10u);
+    }
+    CHECK(cut_at > 0u);
+    let_go();
+}
+
+/* The cut closes the row in its own frame: what asks for the next port, or
+ * keeps the node's rail on for it, finds no row before the next service. */
+TEST_CASE(the_cut_closes_the_row_in_its_own_frame)
+{
+    second_starts();
+    CHECK(svs_row_on_node());
+    for (int i = 0; i < 2; ++i) {
+        if (branch()) {
+            strike(i == 0 ? C_LINK : C_FAULT);
+            svs_run_watch();
+            CHECK(!svs_row_on_node());
+            CHECK_EQ(servo_run_row_cut(), i == 0 ? SERVO_RUN_C_LINK
+                                                 : SERVO_RUN_C_FAULT);
+            CHECK_EQ(servo_run_center_next(), SERVO_RUN_NO_HOLD);
+            heal(C_LINK);
+            CHECK(!svs_row_on_node());
+            branch_end();
+        }
+    }
+    let_go();
+}
+
 int main(void)
 {
     RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);
@@ -350,5 +404,7 @@ int main(void)
     RUN(a_fault_in_center_ends_the_row);
     RUN(what_stood_before_the_hold_is_no_failure_of_the_start);
     RUN(what_fails_in_servos_own_start_switches_the_node_off);
+    RUN(the_service_ends_the_start_before_it_asks_an_on);
+    RUN(the_cut_closes_the_row_in_its_own_frame);
     return test_summary("servo_run_node_row");
 }
