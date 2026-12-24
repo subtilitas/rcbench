@@ -35,6 +35,8 @@ history is in git.
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
+- Screenshot: one asked while the ESC WIRE or the YGE programmer reads or writes its file waits for
+  the file, as it does for the KST and the HITEC programmer.
 - Developers: the programmer families stand in one list a side, `WIRE_FAMILIES()` for the IOmcu
   (`shared/outputs/wire_set.h`) and `PROG_FAMILIES()` for the panel (`shared/ui/prog_hold.h`). Every
   question what a programmer holds runs over it, and a family without one of its hooks does not build;

@@ -357,6 +357,11 @@ void esc_card_serve(void)
     atomic_store(&s_esc_card_answered, sent);
 }
 
+bool esc_card_busy(void)
+{
+    return atomic_load(&s_esc_card_sent) != atomic_load(&s_esc_card_answered);
+}
+
 /* ---------------------------------------------- programming for YGE ESCs */
 
 /** @brief The request (panel.h). */
@@ -403,4 +408,9 @@ void yge_card_serve(void)
         s_held = false;
     }
     atomic_store(&s_yge_card_answered, sent);
+}
+
+bool yge_card_busy(void)
+{
+    return atomic_load(&s_yge_card_sent) != atomic_load(&s_yge_card_answered);
 }

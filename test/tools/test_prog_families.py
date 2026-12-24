@@ -43,6 +43,7 @@ HOOKS = {
     "{n}_pass": "void {n}_pass(bool up);",
     "{n}_publish": "void {n}_publish({n}_feed_t *f);",
     "{n}_card_serve": "void {n}_card_serve(void);",
+    "{n}_card_busy": "bool {n}_card_busy(void);",
     "{n}_ui_service": "void {n}_ui_service(void);",
     "{p}_gate": "void {p}_gate({n}_gate_t *g);",
     "{p}_holds_port": "bool {p}_holds_port(void);",

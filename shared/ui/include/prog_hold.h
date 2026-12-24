@@ -52,7 +52,8 @@ typedef enum {
  *    agf_panel_holds_port() and agf_panel_idle().
  * 5. Its glue (firmware/panel/main, declared in panel.h): agf_taken(),
  *    agf_taken_port(), agf_faults(), agf_commands(), agf_pass(),
- *    agf_publish(), agf_card_serve() and agf_ui_service().
+ *    agf_publish(), agf_card_serve(), agf_card_busy() and
+ *    agf_ui_service().
  * 6. Its row in the PROGRAM list (prog_registry.h), and its line in the
  *    IOmcu's WIRE_FAMILIES() (wire_set.h).
  */

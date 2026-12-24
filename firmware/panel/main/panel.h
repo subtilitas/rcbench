@@ -813,6 +813,10 @@ extern atomic_uint       s_hitec_card_answered;
  *        none waits.
  */
 void hitec_card_serve(void);
+/** @brief Whether a file request of the Hitec programmer is out: handed to the
+ *         logger task and not answered.
+ *  @return true while one is */
+bool hitec_card_busy(void);
 
 /* A servo file request: taken from the model by the render loop, run on
  * the card by the logger. */
@@ -831,6 +835,10 @@ extern atomic_uint          s_kst_card_answered;
  *        when none waits.
  */
 void kst_card_serve(void);
+/** @brief Whether a file request of the KST programmer is out: handed to the
+ *         logger task and not answered.
+ *  @return true while one is */
+bool kst_card_busy(void);
 
 /* ------------------------------------------------------------- panel_log.c */
 
@@ -2497,6 +2505,10 @@ extern atomic_uint     s_esc_card_sent;
 extern atomic_uint     s_esc_card_answered;
 /** @brief Runs the request handed over, on the log task. */
 void esc_card_serve(void);
+/** @brief Whether a file request of the ESC wire programmer is out: handed to the
+ *         logger task and not answered.
+ *  @return true while one is */
+bool esc_card_busy(void);
 /** @brief Programming for YGE ESCs in the render loop: fed, its commands
  *         queued, and its card requests handed to the log task. */
 void yge_ui_service(void);
@@ -2513,6 +2525,10 @@ extern atomic_uint     s_yge_card_sent;
 extern atomic_uint     s_yge_card_answered;
 /** @brief Runs the request handed over, on the log task. */
 void yge_card_serve(void);
+/** @brief Whether a file request of the YGE programmer is out: handed to the
+ *         logger task and not answered.
+ *  @return true while one is */
+bool yge_card_busy(void);
 extern unsigned s_tq_lost;  /**< Touch events lost from s_touch_q, counted. */
 /**
  * @brief Whether the supply's output is on, or an ON for it waits in the
