@@ -232,7 +232,15 @@ void rplane_pose_sum(const char *what)
                             : run == PLANE_RUN_LIMIT_RUN ? 309u : 308u);
         r->restore[0] = 120u;
         r->restore[1] = 118u;
+        /* More that owe one: both of a pair, and a single servo. */
+        plane_ctl_batch()->row[PLANE_K_FLAP_L1].restore[0] = 120u;
+        plane_ctl_batch()->row[PLANE_K_FLAP_R1].restore[0] = 120u;
+        plane_ctl_batch()->row[PLANE_K_RUDDER_1].restore[0] = 120u;
         view += 8;
+    } else if (strncmp(view, "-format-1", 9) == 0) {
+        plane_ctl_batch()->row[PLANE_K_AILERON_R1].line = false;
+        plane_ctl_batch()->row[PLANE_K_AILERON_R1].line_unknown = true;
+        view += 9;
     } else if (strcmp(view, "-old") == 0 || strcmp(view, "-since") == 0) {
         off_the_card(strcmp(view, "-since") == 0, name);
         return;

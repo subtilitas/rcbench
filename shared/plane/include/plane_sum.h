@@ -21,7 +21,8 @@
  * A difference (plane_diff_t) is given only for figures that were taken the
  * same way:
  *
- *  - throws about the hinge line are not held against throws about NODE AXIS;
+ *  - throws about the hinge line are not held against throws about NODE AXIS,
+ *    nor either against those of a file of format 1, which does not say;
  *  - ends are held up against up, as their distance from PULSE CENTER, since
  *    the servos of two wings are often mounted mirrored: 1000us is up on one
  *    side and down on the other;
@@ -34,7 +35,8 @@
  *
  * What counts is the last finished run of a position.  Figures of goals set
  * anew since, and of a servo that is no longer there, are marked and count
- * for nothing.
+ * for nothing.  A position that has another servo now is open, and so is one
+ * that had none.
  *
  * Pure C, no heap; the caller holds everything.
  *
@@ -84,6 +86,7 @@ typedef enum {
     PLANE_CMP_NONE,         /**< a side has no such figure               */
     PLANE_CMP_AXIS,         /**< one side about the hinge line, the other
                                  about NODE AXIS                         */
+    PLANE_CMP_ABOUT,        /**< of one side it is not known which       */
     PLANE_CMP_WAY,          /**< the direction of a side is not known    */
     PLANE_CMP_REST,         /**< a side's rest is high or not measured, or
                                  one side's current is the rail's and the
@@ -111,6 +114,7 @@ typedef struct {
     uint8_t     mark;       /**< a plane_mark_t                          */
     uint8_t     amps;       /**< a plane_amps_t                          */
     bool        axis;       /**< its throws are about NODE AXIS          */
+    bool        unsure;     /**< it is not known what they are about     */
     bool        by_pulse;   /**< its ends are toward 1000us and 2000us: up
                                  and down are not known                  */
     plane_fig_t fig[PLANE_SUM_FIGS]; /**< see the file's head            */

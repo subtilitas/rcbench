@@ -22,7 +22,8 @@ static const uint16_t k_center[PLANE_PULSES_COUNT] = { 1500u, 760u, 1500u };
  */
 static void throws_of(plane_sum_side_t *s, const plane_row_t *r)
 {
-    s->axis = r->throws && !r->line;
+    s->unsure = r->throws && r->line_unknown;
+    s->axis = r->throws && !r->line && !r->line_unknown;
     const int a = r->throw_ddeg[0], b = r->throw_ddeg[1];
     const int v[2] = { a > b ? a : b, -(a > b ? b : a) };
     for (unsigned k = 0u; k < 2u; ++k) {
@@ -163,6 +164,9 @@ static plane_cmp_t compare(const plane_sum_row_t *w,
     if (!l->fig[f].known || !r->fig[f].known) {
         return PLANE_CMP_NONE;
     }
+    if (l->unsure != r->unsure) {
+        return PLANE_CMP_ABOUT;
+    }
     if (l->axis != r->axis) {
         return PLANE_CMP_AXIS;
     }
@@ -203,16 +207,12 @@ static void differ(plane_sum_row_t *w, const plane_batch_data_t *d)
 
 /**
  * @brief How urgent a position is: a plane_next_t, the lower the sooner.
- * @param s The side.
+ * @param s The side; its servo is still there.
  * @param r Its row.
  * @return It; PLANE_NEXT_NOTHING for one with its result.
  */
 static plane_next_t next_of(const plane_sum_side_t *s, const plane_row_t *r)
 {
-    if (s->mark == (uint8_t)PLANE_MARK_NO_SERVO
-        || s->mark == (uint8_t)PLANE_MARK_OTHER_SERVO) {
-        return PLANE_NEXT_NOTHING;
-    }
     if (r->restore[0] != 0u || r->restore[1] != 0u) {
         return PLANE_NEXT_RESTORE;
     }
@@ -226,7 +226,27 @@ static plane_next_t next_of(const plane_sum_side_t *s, const plane_row_t *r)
 }
 
 /**
- * @brief Count a side, and take it for what comes next.
+ * @brief Count a position, and take it for what comes next.
+ * @param s     The summary.
+ * @param key   The position.
+ * @param state Its plane_state_t.
+ * @param n     What is to be done on it.
+ */
+static void count_one(plane_sum_t *s, plane_key_t key, uint8_t state,
+                      plane_next_t n)
+{
+    ++s->total;
+    ++s->count[state < (uint8_t)PLANE_STATE_COUNT ? state
+                                                  : (uint8_t)PLANE_OPEN];
+    if (n != PLANE_NEXT_NOTHING
+        && (s->next == (uint8_t)PLANE_NEXT_NOTHING || (uint8_t)n < s->next)) {
+        s->next = (uint8_t)n;
+        s->next_key = key;
+    }
+}
+
+/**
+ * @brief Count a side whose servo is still there.
  * @param s The summary.
  * @param e The side.
  * @param r Its row.
@@ -234,41 +254,54 @@ static plane_next_t next_of(const plane_sum_side_t *s, const plane_row_t *r)
 static void count_in(plane_sum_t *s, const plane_sum_side_t *e,
                      const plane_row_t *r)
 {
-    if (e->mark == (uint8_t)PLANE_MARK_OTHER_SERVO) {
-        s->changed = true;
-    }
     if (e->mark == (uint8_t)PLANE_MARK_NONE
         || e->mark == (uint8_t)PLANE_MARK_OLD_GOALS) {
-        ++s->total;
-        ++s->count[e->state];
-    }
-    const plane_next_t n = next_of(e, r);
-    if (n != PLANE_NEXT_NOTHING
-        && (s->next == (uint8_t)PLANE_NEXT_NOTHING || (uint8_t)n < s->next)) {
-        s->next = (uint8_t)n;
-        s->next_key = e->key;
+        count_one(s, e->key, e->state, next_of(e, r));
     }
 }
 
 /**
- * @brief Whether the plane has a servo to run where the batch has no row, or
- *        other surfaces than the batch's plane.
+ * @brief Count the positions whose servo has no result of this batch: another
+ *        servo since, or one where there was none.  Each is open.
+ * @param s   The summary.
+ * @param d   The batch.
+ * @param now The plane now.
+ */
+static void count_new(plane_sum_t *s, const plane_batch_data_t *d,
+                      const plane_t *now)
+{
+    plane_key_t keys[PLANE_SHOWN_MAX];
+    const size_t n = plane_list(now, keys);
+    for (size_t i = 0u; i < n; ++i) {
+        const char *id = plane_pos(now, keys[i])->servo;
+        if (id[0] != '\0' && strcmp(id, d->row[keys[i]].servo) != 0
+            && plane_batch_takes(now, keys[i], (plane_run_t)d->run)) {
+            count_one(s, keys[i], (uint8_t)PLANE_OPEN, PLANE_NEXT_OPEN);
+        }
+    }
+}
+
+/**
+ * @brief Whether the plane has other servos or surfaces than the batch's.
  * @param d    The batch.
  * @param then The plane then.
  * @param now  The plane now.
  * @return Whether it is so.
  */
-static bool grown(const plane_batch_data_t *d, const plane_t *then,
+static bool other(const plane_batch_data_t *d, const plane_t *then,
                   const plane_t *now)
 {
-    bool other = then->type != now->type || then->target != now->target
-                 || memcmp(then->count, now->count, sizeof(now->count)) != 0;
+    if (then->type != now->type || then->target != now->target
+        || memcmp(then->count, now->count, sizeof(now->count)) != 0) {
+        return true;
+    }
     for (unsigned k = 0u; k < PLANE_KEYS; ++k) {
         const plane_pos_t *pos = plane_pos(now, (plane_key_t)k);
-        other = other || (pos != NULL && pos->servo[0] != '\0'
-                          && d->row[k].servo[0] == '\0');
+        if (strcmp(pos != NULL ? pos->servo : "", d->row[k].servo) != 0) {
+            return true;
+        }
     }
-    return other;
+    return false;
 }
 
 void plane_sum_make(plane_sum_t *s, const plane_batch_data_t *d,
@@ -284,7 +317,7 @@ void plane_sum_make(plane_sum_t *s, const plane_batch_data_t *d,
     }
     s->run = d->run;
     s->figs = (d->run == (uint8_t)PLANE_RUN_TEST) ? 3u : 2u;
-    s->changed = now != NULL && grown(d, then, now);
+    s->changed = now != NULL && other(d, then, now);
     plane_key_t keys[PLANE_SHOWN_MAX];
     const size_t n = plane_list(then, keys);
     for (size_t i = 0u; i < n; ++i) {
@@ -310,5 +343,8 @@ void plane_sum_make(plane_sum_t *s, const plane_batch_data_t *d,
             count_in(s, &w->side[1], &d->row[f.partner]);
         }
         differ(w, d);
+    }
+    if (now != NULL) {
+        count_new(s, d, now);
     }
 }

@@ -203,6 +203,15 @@ TEST_CASE(format_1_is_still_read)
         CHECK_EQ(w->way, 0u);
         CHECK_EQ(w->restore[0], 0u);
         CHECK(!g_e.shape.known);
+        /* What its throws were read about stays unknown in format 2. */
+        CHECK(w->line_unknown);
+        static char t[PLANE_BATCH_MAX + 1u];
+        static plane_batch_data_t two;
+        const size_t m = plane_batch_format(&g_p, &g_e, t, sizeof(t));
+        CHECK(strstr(t, ",unknown,") != NULL);
+        CHECK_EQ(plane_batch_parse(t, m, &g_p, &two).err, PLANE_FILE_OK);
+        CHECK(two.row[PLANE_K_AILERON_L1].line_unknown);
+        CHECK(!two.row[PLANE_K_AILERON_L1].line);
         /* Alone too: the letter of a port says the target. */
         CHECK_EQ(plane_batch_parse(g_text, n, NULL, &g_e).err, PLANE_FILE_OK);
         CHECK_EQ(g_e.shape.target, node != 0 ? PLANE_ON_NODE : PLANE_ON_BENCH);

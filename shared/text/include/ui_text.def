@@ -5834,6 +5834,9 @@ UI_TEXT(PS_OLD_ANGLES, 0,
 UI_TEXT(PS_NO_AXIS, 0,
     "AXIS / HINGE LINE",
     "ACHSE / SCHARNIERLINIE")
+UI_TEXT(PS_NO_ABOUT, 0,
+    "AXIS NOT KNOWN",
+    "ACHSE UNBEKANNT")
 UI_TEXT(PS_NO_WAY, 0,
     "DIRECTION NOT KNOWN",
     "RICHTUNG UNBEKANNT")
@@ -5847,8 +5850,11 @@ UI_TEXT(PS_NO_SUPPLY, 0,
     "TWO VOLTAGES",
     "ZWEI SPANNUNGEN")
 UI_TEXT(PS_NX_RESTORE, 0,
-    "NEXT: %s HOLDS THE VALUES OF A FAILED RUN: SERVO, %s, RESTORE.",
-    "NÄCHSTES: %s HAT WERTE EINES FEHLGESCHLAGENEN LAUFS: SERVO, %s, ZURÜCKSPIELEN.")
+    "NEXT: %s: RESTORE ITS OLD VALUES: SERVO, %s.",
+    "NÄCHSTES: %s: ALTE WERTE ZURÜCKSPIELEN: SERVO, %s.")
+UI_TEXT(PS_RESTORE, 0,
+    "RESTORE",
+    "ZURÜCKSPIELEN")
 UI_TEXT(PS_NX_FAILED, 0,
     "NEXT: %s FAILED. TAP ITS ROW FOR THE REASON.",
     "NÄCHSTES: %s HAT NICHT BESTANDEN. TIPPE DIE ZEILE FÜR DEN GRUND AN.")
@@ -5894,6 +5900,9 @@ UI_TEXT(PS_D_LINE, 0,
 UI_TEXT(PS_D_AXIS, 0,
     "NODE AXIS",
     "MODULACHSE")
+UI_TEXT(PS_D_UNKNOWN, 0,
+    "NOT KNOWN",
+    "NICHT BEKANNT")
 UI_TEXT(PS_D_TIME, 0,
     "TRAVEL TIME",
     "STELLZEIT")
@@ -5933,6 +5942,9 @@ UI_TEXT(PS_RUN_GONE, 60,
 UI_TEXT(PS_X_AXIS, 0,
     "NOT COMPARED: ONE ANGLE IS ABOUT THE HINGE LINE, THE OTHER ABOUT THE NODE AXIS.",
     "KEIN VERGLEICH: EIN WINKEL GEHT UM DIE SCHARNIERLINIE, DER ANDERE UM DIE MODULACHSE.")
+UI_TEXT(PS_X_ABOUT, 0,
+    "NOT COMPARED: ABOUT WHICH AXIS ONE OF THE TWO ANGLES WAS READ IS NOT KNOWN.",
+    "KEIN VERGLEICH: UM WELCHE ACHSE EINER DER WINKEL GEHT, IST NICHT BEKANNT.")
 UI_TEXT(PS_X_WAY, 0,
     "NOT COMPARED: WHICH WAY 1000us GOES IS NOT KNOWN ON BOTH SIDES. RUDDER AUTO ASKS IT.",
     "KEIN VERGLEICH: WOHIN 1000us GEHT, IST NICHT AUF BEIDEN SEITEN BEKANNT. RUDER AUTO FRAGT ES.")
@@ -6504,7 +6516,7 @@ UI_TEXT(HG_PS_T, 0,
     "MODELL: ÜBERSICHT EINER SERIE")
 UI_TEXT(HG_PS_ROW, 0,
     "Left against right, by the last finished run. A red angle is out of its tolerance; a difference has no verdict. A tap shows every figure and the reason.",
-    "Links gegen rechts, nach dem letzten fertigen Lauf. Ein roter Winkel liegt außerhalb seiner Toleranz; ein Unterschied wird nicht bewertet. Ein Tipp zeigt alle Werte und den Grund.")
+    "Linke gegen rechte Seite, nach dem letzten fertigen Lauf. Ein roter Winkel liegt außerhalb seiner Toleranz; ein Unterschied wird nicht bewertet. Ein Tipp zeigt alle Werte und den Grund.")
 UI_TEXT(HG_PS_DONE, 0,
     "One step back. The batch stays on the card.",
     "Einen Schritt zurück. Die Serie bleibt auf der Karte.")

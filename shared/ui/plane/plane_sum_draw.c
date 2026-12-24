@@ -108,7 +108,7 @@ static gfx_color_t head_text(const plane_sum_t *s, char *buf, size_t n)
     if (s->total > 0u && good == s->total) {
         (void)snprintf(buf, n, search ? TR(PS_ALL_FREE) : TR(PS_ALL_OK), name,
                        good);
-        return UI_OK;
+        return s->changed ? UI_WARN : UI_OK;
     }
     (void)snprintf(buf, n, search ? TR(PS_SOME_FREE) : TR(PS_SOME_OK), name,
                    good, (unsigned)s->total);
@@ -245,6 +245,7 @@ static const char *diff_word(const plane_sum_row_t *w, unsigned f)
 {
     switch ((plane_cmp_t)w->diff[f].why) {
     case PLANE_CMP_AXIS:   return TR(PS_NO_AXIS);
+    case PLANE_CMP_ABOUT:  return TR(PS_NO_ABOUT);
     case PLANE_CMP_WAY:    return TR(PS_NO_WAY);
     case PLANE_CMP_SUPPLY: return TR(PS_NO_SUPPLY);
     case PLANE_CMP_REST:
@@ -294,6 +295,30 @@ static void draw_diff(gfx_canvas_t *c, const plane_sum_t *s,
     }
 }
 
+/** @brief The mark of a row whose servo holds the values of a failed run:
+ *         RESTORE, with the side in a pair.
+ *  @param w The row.  @param buf Room.  @param n Its bytes.
+ *  @return It; "" for none. */
+static const char *owed_text(const plane_sum_row_t *w, char *buf, size_t n)
+{
+    bool owes[2] = { false, false };
+    for (int i = 0; i < 2; ++i) {
+        const plane_key_t key = w->side[i].key;
+        const plane_row_t *r = key < PLANE_KEYS ? &ps_data()->row[key] : NULL;
+        owes[i] = r != NULL && (r->restore[0] != 0u || r->restore[1] != 0u);
+    }
+    if (!owes[0] && !owes[1]) {
+        return "";
+    }
+    if (w->side[1].key == PLANE_K_NONE) {
+        return TR(PS_RESTORE);
+    }
+    (void)snprintf(buf, n, "%s%s%s: %s", owes[0] ? TR(PL_LEFT) : "",
+                   owes[0] && owes[1] ? "+" : "",
+                   owes[1] ? TR(PL_RIGHT) : "", TR(PS_RESTORE));
+    return buf;
+}
+
 /** @brief A row.  @param c The canvas.  @param s The summary.
  *  @param i Which. */
 static void draw_row(gfx_canvas_t *c, const plane_sum_t *s, int i)
@@ -302,11 +327,14 @@ static void draw_row(gfx_canvas_t *c, const plane_sum_t *s, int i)
     const gfx_rect_t r = ps_row_rect(s, i);
     const bool two = w->side[1].key != PLANE_K_NONE;
     const int x = (r.x == PL_X) ? PS_LEFT_X : PS_DIFF_X;
-    char name[48], cut[48];
+    char name[48], cut[48], mark[48];
+    const char *owed = owed_text(w, mark, sizeof(mark));
     ui_card(c, r, pl_pressed(PLANE_C_SUM_ROW, i) ? UI_PANEL_HI : UI_PANEL);
     ui_name_cut(ps_row_name(w, name, sizeof(name)), (x - r.x - 12) / 10, cut,
                 sizeof(cut));
-    pb_line(c, r.x + 8, r.y + 8, x - r.x - 10, cut, UI_FONT_BAND, UI_TEXT);
+    pb_line(c, r.x + 8, r.y + (owed[0] != '\0' ? 1 : 8), x - r.x - 10, cut,
+            UI_FONT_BAND, UI_TEXT);
+    pb_line(c, r.x + 8, r.y + 20, x - r.x - 10, owed, UI_FONT_LABEL, UI_WARN);
     draw_side(c, s, &w->side[0], x, r.y,
               (two ? x + PS_SIDE_W : r.x + r.w - PS_SIGN_W) - x);
     gfx_text(c, r.x + r.w - PS_SIGN_IN, r.y + 8, ">", UI_FONT_BAND, UI_ACCENT,
@@ -354,20 +382,21 @@ static void next_named(const plane_sum_t *s, const char *name, char *buf,
 static void draw_next(gfx_canvas_t *c, const plane_sum_t *s, int y)
 {
     const int w = UI_PANEL_W - 2 * PL_X - 8;
-    char name[48], cut[48], buf[192];
+    char name[48], buf[192];
     if (!ps_last()) {
         (void)snprintf(buf, sizeof(buf), TR(PS_NX_OLDER),
                        (unsigned)plane_ctl_plane()->batch);
         pb_line(c, PL_X + 4, y, w, buf, UI_FONT_BAND, UI_TEXT_DIM);
         return;
     }
-    (void)pl_pos_name(&ps.then, s->next_key, name, sizeof(name));
-    int cells = 32;
-    do {                        /* the name gives way, not the text */
-        ui_name_cut(name, cells, cut, sizeof(cut));
-        next_named(s, cut, buf, sizeof(buf));
-        cells -= 2;
-    } while (cells > 8 && gfx_text_width(UI_FONT_BAND, buf, 1) > w);
+    /* A servo that came since has its position in the plane of now. */
+    const plane_pos_t *pos = plane_pos(plane_ctl_plane(), s->next_key);
+    const bool since = pos != NULL && pos->servo[0] != '\0'
+                       && strcmp(pos->servo,
+                                 ps_data()->row[s->next_key].servo) != 0;
+    (void)pl_pos_name(since ? plane_ctl_plane() : &ps.then, s->next_key, name,
+                      sizeof(name));
+    next_named(s, name, buf, sizeof(buf));
     pb_line(c, PL_X + 4, y, w, buf, UI_FONT_BAND,
             s->next == (uint8_t)PLANE_NEXT_RESTORE ? UI_WARN : UI_TEXT);
 }
@@ -442,7 +471,9 @@ static void put_throws(card_t *k, const plane_sum_side_t *e,
         (void)snprintf(buf, sizeof(buf), TR(PS_D_LINE),
                        (double)(r->line_ddeg < 0 ? -r->line_ddeg
                                                  : r->line_ddeg) / 10.0);
-        put(k, TR(PS_D_ABOUT), r->line ? buf : TR(PS_D_AXIS), UI_TEXT);
+        put(k, TR(PS_D_ABOUT), r->line_unknown ? TR(PS_D_UNKNOWN)
+                               : r->line       ? buf : TR(PS_D_AXIS),
+            UI_TEXT);
     }
 }
 
@@ -590,6 +621,7 @@ static void compared(const plane_sum_t *s, char *buf, size_t n)
     }
     switch ((plane_cmp_t)why) {
     case PLANE_CMP_AXIS:   more(buf, n, "%s", TR(PS_X_AXIS)); break;
+    case PLANE_CMP_ABOUT:  more(buf, n, "%s", TR(PS_X_ABOUT)); break;
     case PLANE_CMP_WAY:    more(buf, n, "%s", TR(PS_X_WAY)); break;
     case PLANE_CMP_SUPPLY: more(buf, n, "%s", TR(PS_X_SUPPLY)); break;
     case PLANE_CMP_ALONE:  more(buf, n, "%s", TR(PS_X_ALONE)); break;

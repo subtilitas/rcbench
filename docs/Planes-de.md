@@ -392,11 +392,12 @@ Nichts startet, mit dem Grund auf der Seite:
 ÜBERSICHT zeigt die Serie auf einen Blick: die Paare links gegen rechts, dann die
 einzelnen Servos, zwei je Zeile. Die Überschrift nennt den Lauf und zählt, was bestanden
 und nicht bestanden hat, entfallen und offen ist; Grün heißt, jedes Servo der Serie hat
-sein Ergebnis. Sie sagt, was geprüft ist, und nicht, ob das Modell fliegt. Die Zeile unter
+sein Ergebnis und das Modell ist noch das der Serie; nach einer Änderung ist sie gelb. Eine
+Position, die seither ein anderes Servo hat, zählt als offen. Sie sagt, was geprüft ist, und nicht, ob das Modell fliegt. Die Zeile unter
 der Tabelle nennt den nächsten Schritt: Werte zurückspielen, ein Servo, das nicht
 bestanden hat, eines, das blockiert, ein offenes oder ein entfallenes.
 
-| Lauf | Links und rechts | Unterschied |
+| Lauf | Linke und rechte Seite | Unterschied |
 | --- | --- | --- |
 | RUDER AUTO | die Ausschläge nach oben und unten, Seitenruder links und rechts, in ° | der Ausschläge |
 | LIMIT RUN | die Enden, OBEN zuerst; `1084-1937us`, wo die Richtung nicht bekannt ist | der Abstände der Enden von der Impulsmitte, oben mit oben |
@@ -414,6 +415,7 @@ da ist:
 | Text | Bedeutung |
 | --- | --- |
 | ACHSE / SCHARNIERLINIE | ein Ausschlag geht um die [Scharnierlinie](#wie-das-modul-sitzt), der andere um die Achse des Moduls |
+| ACHSE UNBEKANNT | ein Ausschlag kommt aus einer Datei mit Format 1, die nicht sagt, worum der Winkel geht |
 | RICHTUNG UNBEKANNT | LIMIT RUN: Ob 1000us oben ist, ist aus RUDER AUTO bekannt, und eine Seite hatte keinen |
 | ZWEI SPANNUNGEN | die beiden Tests liefen mit verschiedenen Versorgungsspannungen |
 | RUHE HOCH, OHNE RUHE | ein Ruhestrom liegt über 200mA oder ist nicht gemessen; der Wert gilt für alle Servos und steht blass da |
@@ -435,11 +437,18 @@ Datei des früheren Laufs bleibt.
 Ein Lauf, der nach einem Schreiben nicht besteht, lässt seine Werte im Servo. Die Zeile
 behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
 
-- ein späterer Lauf dieser Position besteht;
+- ein späterer Lauf mit RUDER AUTO besteht, oder einer mit LIMIT RUN und SEARCH+PROG, der
+  ein Ende setzt. AUTOMATISCHER TEST und NUR SUCHEN setzen nichts im Servo und lassen die
+  Werte in der Zeile, ebenso ein SEARCH+PROG, das beide Enden frei findet;
 - ZURÜCKSPIELEN, oder die geladene und geschriebene Backup-Datei, auf der Seite KST oder HITEC
   bringt sie zurück;
-- jemand setzt beide Werte von Hand;
-- ein späterer Lauf der Position liest diese Werte im Servo.
+- jemand stellt auf der Seite KST oder HITEC von Hand Werte ein, die kein gescheiterter Lauf
+  hinterließ, auch mit mehr Weg als vorher: Sie gelten als die eigenen des Servos;
+- ein späterer Lauf der Position liest genau die alten Werte im Servo.
+
+Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eine
+Zeile mit solchen Werten zeigt unter ihrem Namen in Gelb `ZURÜCKSPIELEN`, ein Paar mit der
+Seite.
 
 Das Panel führt einen [Eintrag für das Servo](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)
 mit der Kennung, die das Servo im fehlgeschlagenen Lauf hatte. Wird der Eintrag geschlossen, erfährt
@@ -479,7 +488,7 @@ Nach `run` hat eine Zeile von Format 2:
 
 | Spalte | Wert |
 | --- | --- |
-| `line_deg` | die Scharnierlinie zur Achse des Moduls, °; leer bei einem Winkel um die Achse |
+| `line_deg` | die Scharnierlinie zur Achse des Moduls, °; leer bei einem Winkel um die Achse, `unknown` bei einer Zeile aus Format 1 |
 | `travel_ms`, `hold_ma` | AUTOMATISCHER TEST: Stellzeit und Haltestrom |
 | `free_1000us_ma`, `free_2000us_ma` | der Strom neben jedem Ende, das Ruder frei |
 | `way_1000us` | was 1000us ergibt, `up` oder `down`; am Seitenruder ist `up` links; leer, wenn nicht bekannt |

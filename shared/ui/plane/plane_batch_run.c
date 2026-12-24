@@ -84,14 +84,17 @@ static uint16_t why_of(const servo_run_result_t *r)
 }
 
 /** @brief The values still to be put back into the servo: those before the
- *         first failed run, until a run passes or finds them in it.
+ *         first failed run, until a run that sets the servo passes or a run
+ *         finds them in it.  AUTOMATIC TEST and SEARCH ONLY set nothing.
  *  @param row The row, its @c restore from before.  @param r The run. */
 static void left_behind(plane_row_t *row, const servo_run_result_t *r)
 {
     /* Exactly: RUDDER AUTO may have given the servo more travel. */
     const bool back = r->read && r->found[0] == row->restore[0]
                       && r->found[1] == row->restore[1];
-    if (r->verdict == SERVO_RUN_V_PASS || back) {
+    /* LIMIT RUN passes with SEARCH+PROG alone, a search has a finding. */
+    const bool sets = plane_ctl_plane()->run != (uint8_t)PLANE_RUN_TEST;
+    if ((sets && r->verdict == SERVO_RUN_V_PASS) || back) {
         memset(row->restore, 0, sizeof(row->restore));
     }
     if (r->held.on && row->restore[0] == 0u && row->restore[1] == 0u) {

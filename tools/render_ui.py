@@ -1413,6 +1413,8 @@ FIT_ONLY = {
     "plane-sum-test-one": (None, "plane", "dark"),
     "plane-sum-rauto-old": (None, "plane", "dark"),
     "plane-sum-rauto-restore-one": (None, "plane", "dark"),
+    "plane-sum-rauto-format-1": (None, "plane", "dark"),
+    "plane-sum-rauto-format-1-one": (None, "plane", "dark"),
     "plane-sum-rauto-since-one": (None, "plane", "dark"),
     "plane-sum-limit-free": (None, "plane", "dark"),
     "plane-sum-limit-binds": (None, "plane", "dark"),

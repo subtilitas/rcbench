@@ -39,7 +39,7 @@
  * | maker                   | kst, hitec_d, hitec_c or other: what a person chose for a label that names none; empty for none |
  * | family to drive         | the servo as the run left it (servo_ident_t); empty for none read |
  * | run                     | the run's CSV in Servos/ID; empty for none |
- * | line_deg                | RUDDER AUTO: the hinge line the throws were read about, off NODE AXIS; empty for throws read about NODE AXIS itself |
+ * | line_deg                | RUDDER AUTO: the hinge line the throws were read about, off NODE AXIS; empty for throws read about NODE AXIS itself, `unknown` for a row out of format 1 |
  * | travel_ms               | TEST on the bench: the longest travel; empty for none measured |
  * | hold_ma                 | TEST: the highest holding current; empty for none |
  * | free_1000us_ma, free_2000us_ma | LIMIT RUN, RUDDER AUTO: the free servo's current at each end; empty for none |
@@ -49,7 +49,8 @@
  * | restore_1, restore_2    | the servo's two values before a run that failed after a write, while they are not back; empty for none |
  *
  * Format 1 has neither the line `plane` nor the cells after run; it is read,
- * and what they say is not known then.
+ * and what they say is not known then: neither what its throws were read
+ * about, the hinge line or NODE AXIS.
  *
  * The file is written whole after every result.  It is read by
  * plane_file.h's rules: comments, line ends, the byte order mark, the
@@ -146,6 +147,8 @@ typedef struct {
     char     run[SERVO_NAME_SIZE]; /**< the run's CSV; "" none            */
     bool     line;           /**< @c throw_ddeg is about the hinge line;
                                   false: about NODE AXIS, or not known    */
+    bool     line_unknown;   /**< which of the two is not known: a row of
+                                  format 1                                */
     int16_t  line_ddeg;      /**< that line off NODE AXIS, 0.1°           */
     uint16_t travel_ms;      /**< TEST: the longest travel, ms; 0 none    */
     uint16_t hold_ma;        /**< TEST: the highest holding current, mA; 0
@@ -247,6 +250,16 @@ void plane_batch_then(const plane_batch_data_t *d, const plane_t *now,
  */
 bool plane_batch_goals_stand(const plane_t *p, plane_key_t key,
                              const plane_row_t *r);
+
+/**
+ * @brief Take from an earlier batch what belongs to one servo:
+ *        plane_batch_carry() for a single row.
+ * @param to   The row, cleared; it gets the servo's id in any case.
+ * @param from The earlier batch.
+ * @param id   The servo's id; "" for none.
+ */
+void plane_batch_carry_one(plane_row_t *to, const plane_batch_data_t *from,
+                           const char *id);
 
 /**
  * @brief Take from an earlier batch what belongs to the servo, not to the
