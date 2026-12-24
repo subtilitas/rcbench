@@ -19,11 +19,19 @@
  * - each_empty_folder_says_what_it_holds_and_what_is_off
  * - logs_opens_on_the_tab_of_the_file_written_last
  * - a_file_opened_in_one_tab_is_read_again_from_its_folder
+ * - planes_open_and_up_goes_back
+ * - a_batch_opens_on_the_plane_screen
+ * - delete_leaves_the_plane
  *
  * SPDX-License-Identifier: MIT
  */
 
 #include "logview_rig.h"
+
+#include "plane_screen.h"
+
+#include "../../shared/ui/log_viewer_int.h"
+#include "../../shared/ui/plane/plane_int.h"
 
 /* ------------------------------------------------- folders and tabs --- */
 
@@ -37,12 +45,12 @@
 #define FC_MAX 24
 
 static struct {
-    struct { char dir[CARD_DIR_MAX]; char name[LOG_RUN_NAME_MAX + 8];
-             bool gone; } e[FC_MAX];
+    struct { char dir[CARD_PLANE_DIR_MAX]; char name[LOG_VIEWER_NAME_MAX];
+             bool gone; bool is_dir; } e[FC_MAX];
     int n;
-    char dir[CARD_DIR_MAX];          /* where folder() pointed last  */
-    char opened_in[CARD_DIR_MAX];    /* where the last open() looked */
-    char removed_in[CARD_DIR_MAX];
+    char dir[CARD_PLANE_DIR_MAX];    /* where folder() pointed last  */
+    char opened_in[CARD_PLANE_DIR_MAX]; /* where the last open() looked */
+    char removed_in[CARD_PLANE_DIR_MAX];
     int folder_calls;
     log_marks_t marks;
     unsigned written;
@@ -88,7 +96,9 @@ static int fc_list(log_viewer_file_t *out, int max_entries,
         const char *name = g_fc.e[i].name;
         const size_t len = strlen(name);
         if (g_fc.e[i].gone || strcmp(g_fc.e[i].dir, g_fc.dir) != 0
-            || len < 4u || log_name_case_cmp(name + len - 4u, ".csv") != 0
+            || (!g_fc.e[i].is_dir
+                && (len < 4u
+                    || log_name_case_cmp(name + len - 4u, ".csv") != 0))
             || log_marks_busy(&g_fc.marks, g_fc.dir, name)) {
             continue;
         }
@@ -96,6 +106,7 @@ static int fc_list(log_viewer_file_t *out, int max_entries,
         memset(&f, 0, sizeof(f));
         snprintf(f.name, sizeof(f.name), "%s", name);
         f.size = 2048u;
+        f.is_dir = g_fc.e[i].is_dir;
         log_select_page_offer(&sel, &f);
         ++n;
     }
@@ -154,11 +165,11 @@ static const log_viewer_io_t k_fc_io = {
 };
 
 /* The tabs' middles, in the header row (BR_TABS in the screen).  The row
- * runs ROOT, USER, BENCH: the position of a tab id is one more than the id,
- * modulo 3 (USER 0, BENCH 1, ROOT 2). */
+ * runs ROOT, USER, BENCH, PLANES: the position of a tab id is one more than
+ * the id, modulo 3 (USER 0, BENCH 1, ROOT 2), and PLANES (3) is the last. */
 #define TAB_Y       LV_HEAD_CY
 
-#define TAB_POS(t)  (((t) + 1) % 3)
+#define TAB_POS(t)  ((t) == LOG_TAB_PLANES ? 3 : ((t) + 1) % 3)
 
 #define TAB_X(t)    LV_TAB_CX(TAB_POS(t))
 
@@ -748,6 +759,131 @@ TEST_CASE(the_header_names_the_card_or_says_sd_card)
     CHECK(memcmp(named, s_fb, (size_t)W * H * sizeof(gfx_color_t)) != 0);
 }
 
+/* ------------------------------------------------------------- planes --- */
+
+/* What the PLANE screen was asked for, on a screen that only listens. */
+static void fc_dir(const char *dir, const char *name)
+{
+    fc_put(dir, name);
+    g_fc.e[g_fc.n - 1].is_dir = true;
+}
+
+/* The row @p i tapped until it is opened: a chosen one takes one tap. */
+static void open_row(int i)
+{
+    if (s.sel != i) {
+        tap(400, BR_ROW_Y(i));
+    }
+    tap(400, BR_ROW_Y(i));
+}
+
+static void plane_card(void)
+{
+    folder_card();
+    fc_dir(CARD_PLANES, "Bixler");
+    fc_dir(CARD_PLANES, "Prestige 3PK mit einem recht langen Namen bis zum Ende 59");
+    fc_put(CARD_PLANES, "notes.csv");
+    fc_put("Planes/Bixler", "plane.csv");
+    fc_put("Planes/Bixler", "batch_002.csv");
+    fc_put("Planes/Bixler", "batch_010.csv");
+    fc_put("Planes/Bixler", "batch_009.csv");
+    fc_put("Planes/Bixler", "a note.csv");
+    plane_screen()->reset();
+    tap(TAB_X(LOG_TAB_PLANES), TAB_Y);
+}
+
+/* PLANES lists the planes; OPEN goes into one, whose batches stand newest
+ * first; UP, the home tag and another tab go back. */
+TEST_CASE(planes_open_and_up_goes_back)
+{
+    plane_card();
+    CHECK_EQ(log_viewer_tab(), LOG_TAB_PLANES);
+    CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
+    draw();
+    for (int way = 0; way < 3; ++way) {
+        open_row(0);
+        CHECK_STR_EQ(g_fc.dir, "Planes/Bixler");
+        CHECK_STR_EQ(log_viewer_tab_dir(LOG_TAB_PLANES), "Planes/Bixler");
+        draw();
+        CHECK(listed_now("batch_010.csv"));
+        log_viewer_file_t f[LOG_VIEWER_MAX_FILES];
+        log_viewer_page_t q;
+        memset(&q, 0, sizeof(q));
+        CHECK_EQ(fc_list(f, LOG_VIEWER_MAX_FILES, &q, NULL), 5);
+        static const char *const k_want[] = {
+            "batch_010.csv", "batch_009.csv", "batch_002.csv", "a note.csv",
+            "plane.csv",
+        };
+        for (int i = 0; i < 5; ++i) {
+            CHECK_STR_EQ(f[i].name, k_want[i]);
+        }
+        if (way == 0) {
+            tap(BR_UP.x + 20, BR_UP.y + 20);
+        } else if (way == 1) {
+            CHECK(screen()->back());
+        } else {
+            tap(TAB_X(LOG_TAB_ROOT), TAB_Y);
+            tap(TAB_X(LOG_TAB_PLANES), TAB_Y);
+        }
+        CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
+        CHECK_EQ(log_viewer_tab(), LOG_TAB_PLANES);
+    }
+    CHECK(!screen()->back());           /* from the planes out of LOGS */
+    /* The longest name of a folder. */
+    open_row(1);
+    CHECK_EQ(strlen(g_fc.dir), 64u);
+    draw();
+    /* Another tab and back: the planes again. */
+    tap(TAB_X(LOG_TAB_USER), TAB_Y);
+    CHECK_STR_EQ(g_fc.dir, CARD_USER_LOGS);
+    tap(TAB_X(LOG_TAB_PLANES), TAB_Y);
+    CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
+    /* UP is nothing where no plane is listed. */
+    tap(BR_UP.x + 20, BR_UP.y + 20);
+    CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
+}
+
+/* OPEN on a batch and on plane.csv goes to the PLANE screen, on a SAFE bench
+ * only; any other file opens here. */
+TEST_CASE(a_batch_opens_on_the_plane_screen)
+{
+    static const struct { int row; int batch; } k[] = {
+        { 0, 10 }, { 2, 2 }, { 4, -1 },
+    };
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        plane_card();
+        ui_router_goto(SCREEN_LOGS);
+        open_row(0);
+        const ui_bench_status_t armed = { .link_up = true, .armed = true };
+        const ui_bench_status_t safe = { .link_up = true };
+        ui_router_set_status(&armed);
+        open_row(k[i].row);
+        CHECK_EQ(ui_router_current(), SCREEN_LOGS);
+        ui_router_set_status(&safe);
+        open_row(k[i].row);
+        CHECK_EQ(ui_router_current(), SCREEN_PLANE);
+        CHECK_STR_EQ(pl_v.want, "Bixler");
+        CHECK_EQ(pl_v.want_batch, k[i].batch);
+        ui_router_goto(SCREEN_LOGS);
+    }
+    plane_card();
+    open_row(0);
+    open_row(3);
+    CHECK_STR_EQ(g_fc.opened_in, "Planes/Bixler");
+    CHECK_STR_EQ(log_viewer_open_name(), "a note.csv");
+}
+
+/* DELETE takes a batch and never the plane. */
+TEST_CASE(delete_leaves_the_plane)
+{
+    plane_card();
+    open_row(0);
+    tap(400, BR_ROW_Y(4));
+    CHECK(!lv_can_delete());
+    tap(400, BR_ROW_Y(1));
+    CHECK(lv_can_delete());
+}
+
 int main(void)
 {
     RUN(a_run_written_while_logs_is_closed_is_listed_on_the_next_open);
@@ -763,5 +899,8 @@ int main(void)
     RUN(each_empty_folder_says_what_it_holds_and_what_is_off);
     RUN(logs_opens_on_the_tab_of_the_file_written_last);
     RUN(a_file_opened_in_one_tab_is_read_again_from_its_folder);
+    RUN(planes_open_and_up_goes_back);
+    RUN(a_batch_opens_on_the_plane_screen);
+    RUN(delete_leaves_the_plane);
     return test_summary("logview_tabs");
 }

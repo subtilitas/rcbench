@@ -22,6 +22,8 @@
 #include "log_name.h"
 #include "log_preset.h"
 #include "log_viewer_screen.h"
+#include "plane_file.h"
+#include "plane_screen.h"
 #include "settings.h"
 #include "ui_screen.h"
 #include "ui_text.h"
@@ -440,9 +442,45 @@ static void open_preset(void)
  * file over LOG_VIEWER_OPEN_MAX are not opened; the footer says why.  What
  * the import and the plot held was another file's and is dropped.
  */
+/**
+ * @brief OPEN on the PLANES tab: a plane's folder is listed, a batch shows
+ *        its SUMMARY on the PLANE screen, plane.csv the plane there.
+ * @param f the entry
+ * @return false for an entry that opens as on every other tab
+ */
+static bool open_plane(const log_viewer_file_t *f)
+{
+    if (s.tab != LOG_TAB_PLANES || s.pin != NULL) {
+        return false;
+    }
+    if (s.plane[0] == '\0') {
+        char dir[PLANE_DIR_SIZE];
+        if (!f->is_dir || plane_dir(dir, sizeof(dir), f->name) != FM_NAME_OK) {
+            return false;
+        }
+        snprintf(s.plane, sizeof(s.plane), "%s", dir);
+        lv_quiet();
+        log_viewer_refresh();
+        return true;
+    }
+    const int batch = log_batch_number(f->name);
+    if (f->is_dir
+        || (batch < 0
+            && log_name_case_cmp(f->name, PLANE_FILE_NAME) != 0)) {
+        return false;
+    }
+    if (ui_router_status()->armed) {
+        lv_say(TX_LOG_PLANE_ARMED, NULL);
+        return true;
+    }
+    ui_router_goto(SCREEN_PLANE);
+    plane_screen_show(s.plane + sizeof(CARD_PLANES), batch);
+    return true;
+}
+
 void lv_open_selected(void)
 {
-    if (s.sel < 0 || s.sel >= s.n_files) {
+    if (s.sel < 0 || s.sel >= s.n_files || open_plane(&s.files[s.sel])) {
         return;
     }
     if (s.files[s.sel].is_dir) {

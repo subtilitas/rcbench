@@ -378,6 +378,13 @@ bool log_name_busy(const char *name, unsigned open_run, unsigned open_test,
 int log_name_case_cmp(const char *a, const char *b);
 
 /**
+ * @brief The number of a plane's batch, by its file's name, "batch_007.csv".
+ * @param name The name; NULL gives -1.
+ * @return 0 to 999, or -1 for another name.
+ */
+int log_batch_number(const char *name);
+
+/**
  * @brief Order two listed names by which one a full list keeps.
  *
  * Negative when @p a is kept ahead of @p b, positive when @p b is.  Runs
@@ -386,7 +393,8 @@ int log_name_case_cmp(const char *a, const char *b);
  * a run does (log_name_number()), so LIMIT044.TXT, a limit run's only file,
  * ranks ahead of MOTOR043.CSV.  An operator opening a log is almost always
  * after a recent one, and a run is the only entry whose age is known.
- * Everything else follows the runs by name, case folded.
+ * A plane's batches (log_batch_number()) follow the runs, the latest first,
+ * and everything else follows them by name, case folded.
  *
  * The order is strict: zero only for one name, compared with case folded
  * (log_name_case_cmp()).  Two names with one number, a run and its report

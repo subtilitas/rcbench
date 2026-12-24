@@ -661,7 +661,21 @@ static const log_fake_t k_card[] = {
     { "SWEEP_920KV.CSV", 4096, 1791746700 },  /* 2026-10-11 19:25 */
     { "NOTES.TXT", 512, 0 },                  /* no stamp */
 };
-
+/* The planes' folder, and one plane's: logs-planes and logs-batches. */
+static const log_fake_t k_planes[] = {
+    { "Bixler", 0, 1793007660 },
+    { "DISCUS 3m", 0, 1792951620 },
+    { "Extra 330 2m", 0, 1792950720 },
+    { "Freestyler 5", 0, FAKE_1980 },
+    { "Prestige 3PK", 0, 1793041200 },
+};
+static const log_fake_t k_batches[] = {
+    { "batch_007.csv", 3911, 1793131800 },    /* 2026-10-27 18:50 */
+    { "batch_006.csv", 3874, 1793043600 },
+    { "batch_005.csv", 2210, 1792951620 },
+    { "batch_004.csv", 3920, 1792858800 },
+    { "plane.csv", 1804, 1793131800 },
+};
 
 /*
  * Offer a folder's names to the page as the panel's lister does: the names
@@ -674,12 +688,13 @@ static int offer_folder(log_select_page_t *sel, const log_fake_t *set,
     memset(&f, 0, sizeof(f));
     int n = 0;
     for (size_t i = 0; i < count; ++i) {
-        if (!log_select_lists(set[i].name)) {
+        if (set != k_planes && !log_select_lists(set[i].name)) {
             continue;
         }
         snprintf(f.name, sizeof(f.name), "%s", set[i].name);
         f.size = set[i].size;
         f.mtime = set[i].mtime;
+        f.is_dir = set == k_planes;
         log_select_page_offer(sel, &f);
         ++n;
     }
@@ -687,7 +702,7 @@ static int offer_folder(log_select_page_t *sel, const log_fake_t *set,
 }
 
 /* The folder LOGS pointed the calls at last. */
-static char g_fake_dir[CARD_DIR_MAX] = CARD_AUTO_LOGS;
+static char g_fake_dir[CARD_PLANE_DIR_MAX] = CARD_AUTO_LOGS;
 
 static void fake_folder(const char *dir, void *ctx)
 {
@@ -749,6 +764,13 @@ static int fake_list(log_viewer_file_t *out, int max_entries,
         } else if (strcmp(g_fake_dir, CARD_USER_LOGS) == 0) {
             set = k_user;
             count = sizeof(k_user) / sizeof(k_user[0]);
+        } else if (strcmp(g_fake_dir, CARD_PLANES) == 0) {
+            set = k_planes;
+            count = sizeof(k_planes) / sizeof(k_planes[0]);
+        } else if (strncmp(g_fake_dir, CARD_PLANES "/",
+                           sizeof(CARD_PLANES)) == 0) {
+            set = k_batches;
+            count = sizeof(k_batches) / sizeof(k_batches[0]);
         }
         n = offer_folder(&sel, set, count);
     }
@@ -6089,6 +6111,14 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         } else if (strcmp(view, "logs-root") == 0) {
             /* ROOT, the first tab at the header row's left. */
             tap(LV_TAB_CX(0), UI_BAND_H + LV_HEAD_CY);
+        } else if (strcmp(view, "logs-planes") == 0
+                   || strcmp(view, "logs-batches") == 0) {
+            /* PLANES, the last tab; a plane chosen, then opened. */
+            tap(LV_TAB_CX(3), UI_BAND_H + LV_HEAD_CY);
+            tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(4));
+            if (strcmp(view, "logs-batches") == 0) {
+                tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(4));
+            }
         } else if (strcmp(view, "logs-report") == 0) {
             /* USER, the second tab: LIMIT006.TXT is the newest and chosen
              * as the list opens, so a tap on it opens it in the text

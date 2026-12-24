@@ -82,26 +82,29 @@
 
 /**
  * @brief The header row under the tile's strip (logs_strip.h), body y 52 to
- *        100: ROOT / USER / BENCH, the folder and the card's name, and PREV
+ *        100: ROOT / USER / BENCH / PLANES, the folder and the card's name, and PREV
  *        and NEXT while the card holds more than one page.
  *
- * PREV and NEXT are 140 x 48px over DELETE and OPEN.  The tabs are 110 x
+ * PREV and NEXT are 140 x 48px over DELETE and OPEN.  The tabs are 81 x
  * 40px, 4px apart, centered on the row; ui_tabs draws its trough 3px
  * round them.  The folder follows from BR_HEAD_X and the card's name ends
  * the row, right-aligned: at BR_HEAD_END with PREV and NEXT showing, at
  * BR_HEAD_FAR without them.  BR_HEAD_X to BR_HEAD_END is 352px, 35 cells
  * of the 10 x 20 face: an 11-character volume label and a 17-character
- * folder with the 16px between them.
+ * folder with the 16px between them.  In a plane's folder UP stands there,
+ * the folder after it.
  */
 #define BR_PG_Y     52
 #define BR_PG_H     UI_TAP_MIN                /**< PREV and NEXT, 48px. */
 #define BR_PG_W     140                       /**< Their width. */
-#define BR_TAB_W    110                       /**< A folder tab's width. */
+#define BR_TAB_W    81                        /**< A folder tab's width. */
 #define BR_TAB_H    40                        /**< Its height. */
-/** @brief ROOT, USER, BENCH. */
+/** @brief ROOT, USER, BENCH, PLANES. */
 #define BR_TABS     gfx_rect_make(LV_L + 3, BR_PG_Y + 4, \
-                                  3 * BR_TAB_W + 2 * 4, BR_TAB_H)
+                                  4 * BR_TAB_W + 3 * 4, BR_TAB_H)
 #define BR_HEAD_X   368                       /**< The folder's left. */
+/** @brief UP: from a plane's batches to the planes. */
+#define BR_UP       gfx_rect_make(BR_HEAD_X, BR_PG_Y, 72, BR_PG_H)
 #define BR_HEAD_TY  (BR_PG_Y + (BR_PG_H - 20) / 2)  /**< Its text's top. */
 #define BR_PREV     gfx_rect_make(LV_R - 2 * BR_PG_W - 8, BR_PG_Y, BR_PG_W, \
                                   BR_PG_H)  /**< PREV, over DELETE. */
@@ -196,6 +199,7 @@
 /** @brief The browse view's press on the footer's SETTINGS: after RESCAN,
  *         OPEN, DELETE, WI-FI, PREV and NEXT, 0 to 5. */
 #define LV_BTN_SETTINGS 6
+#define LV_BTN_UP 7                    /**< UP, in a plane's folder */
 
 /**
  * @brief The DELETE question, drawn in place of the list and the footer:
@@ -335,7 +339,7 @@ _Static_assert(30 + BR_ROWS * BR_ROW_H <= FOOT_Y - FOOT_GAP - BR_LIST_Y,
                "the file list's rows fit its panel");
 _Static_assert(BR_PG_Y + BR_PG_H + 8 <= BR_LIST_Y,
                "PREV and NEXT end 8px above the list");
-_Static_assert(LV_L + 3 + 3 * BR_TAB_W + 2 * 4 + 3 + 16 <= BR_HEAD_X,
+_Static_assert(LV_L + 3 + 4 * BR_TAB_W + 3 * 4 + 3 + 16 <= BR_HEAD_X,
                "the tabs end before the header's text");
 _Static_assert(BR_HEAD_X + (11 + 17) * 10 + 16 <= BR_HEAD_END,
                "the header's text ends at PREV");
@@ -404,16 +408,19 @@ typedef struct {
     view_t view;                        /**< the view on screen */
     log_viewer_io_t io;                 /**< the I/O the screen reads the card through */
 
-    /* The folder the browse view lists, and its three tabs. */
+    /* The folder the browse view lists, its tabs, and the plane whose
+     * folder PLANES lists. */
+    char plane[CARD_PLANE_DIR_MAX];     /**< its folder, "" for the planes */
     log_viewer_tab_t tab;               /**< folder tab the browse view lists */
-    ui_tabs_t tabs;                     /**< the three folder tabs */
+    ui_tabs_t tabs;                     /**< the folder tabs */
     /* The tab of the file s.name names: the plot and the import read it
      * again from there whatever the tabs show since. */
     log_viewer_tab_t open_tab;          /**< tab of the file named by name */
     /* The folder s.name was opened from, kept: a folder setting changed
      * since moves the tab, not the open file. */
-    char open_dir[CARD_RUN_DIR_MAX];    /**< folder of the file named by name:
-                                             a servo's `Servos/<id>` too */
+    char open_dir[CARD_PLANE_DIR_MAX];  /**< folder of the file named by name:
+                                             a servo's `Servos/<id>` and a
+                                             plane's too */
     /* A recorded folder log_viewer_show_in() lists s.tab from, for the
      * one call; NULL otherwise. */
     const char *pin;                    /**< folder the tab reads for one show */
@@ -591,6 +598,9 @@ extern const log_viewer_tab_t lv_tab_at[LOG_TAB_COUNT];
  * @param tab the folder tab
  */
 void lv_point(log_viewer_tab_t tab);
+/** @brief UP: from a plane's folder to the planes, that one chosen.
+ *  @return false where no plane's folder is listed */
+bool lv_plane_up(void);
 /**
  * @brief Points the I/O at the folder of the open file (s.open_dir).
  */
