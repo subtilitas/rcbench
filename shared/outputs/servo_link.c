@@ -265,7 +265,7 @@ static __attribute__((noinline)) void sl_disarm(bool link_up)
 }
 
 /**
- * @brief The arming policy's count of stops, through the stop_count callback.
+ * @brief The count of stops and errors, through the stop_count callback.
  *
  * @return  The callback's count.
  */
@@ -1455,6 +1455,7 @@ void servo_link_apply(const servo_cmd_t sv, bool link_up, uint32_t stops)
          * invalidated.
          */
         if (stops != sl_stop_count()) {
+            sl_refuse_arm(sv.ask, SERVO_LINK_REFUSE_STOP);
             return;
         }
         /* The surfaces and the programming ports, and no motor. */

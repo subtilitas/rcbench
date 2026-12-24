@@ -1,8 +1,8 @@
 /**
  * @file
  * @brief The end of a CONNECT nobody waits for, of the programmer for
- *        servos by Hitec: its ABORT and the port let go.  See
- *        hitec_prog.h.
+ *        servos by Hitec: its ABORT and the port let go; which start came
+ *        before an error, and what the port reads.  See hitec_prog.h.
  *
  * Hitec is a name or trademark of its owner; it is used here only to say
  * which servos this module works with.
@@ -10,6 +10,12 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_prog_int.h"
+
+bool hitec_prog_cmd_late(const hitec_prog_cmd_t *c, uint32_t errors)
+{
+    return c->kind == (uint8_t)HITEC_PROG_CMD_OPEN
+           && c->errors != errors;
+}
 
 bool hitec_prog_connecting(const hitec_prog_t *p)
 {
@@ -44,4 +50,19 @@ void hpe_let_go(hitec_prog_t *p)
     (void)hitec_session_leave(&p->ses);
     p->st = ST_SES;
     p->op = OP_LEAVE;
+}
+
+bool hitec_prog_stopped(const hitec_prog_t *p)
+{
+    return p->fed && p->f.rd.known && p->f.rd.held && p->f.rd.stopped;
+}
+
+bool hitec_prog_rail(const hitec_prog_t *p)
+{
+    return p->fed && (p->f.rd.flags & LINK_HT_F_RAIL) != 0u;
+}
+
+bool hitec_prog_joint_entry(const hitec_prog_t *p)
+{
+    return p->fed && p->f.rd.minor >= LINK_MINOR_HITEC_ENTRY;
 }

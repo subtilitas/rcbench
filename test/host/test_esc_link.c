@@ -235,6 +235,52 @@ TEST_CASE(a_stop_is_the_stop_operation)
     CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_ABORT);
 }
 
+/* An error drops an OPEN or an ENTER the page has not taken, and no other
+ * operation; an ENTER under way runs on. */
+TEST_CASE(an_error_drops_only_a_start_that_has_not_gone)
+{
+    esc_link_outcome_t o;
+
+    up_am_rig();
+    link_up();
+    CHECK_EQ(esc_link_open(&g_l, 2u, 7u), ESC_LINK_START_OK);
+    esc_link_error(&g_l);
+    CHECK(esc_link_outcome(&g_l, &o));
+    CHECK_EQ(o.kind, ESC_LINK_OUT_DROPPED);
+    CHECK(o.error);
+    link_run(20u);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_FREE);
+    /* One the page took runs on. */
+    CHECK_EQ(esc_link_open(&g_l, 2u, 8u), ESC_LINK_START_OK);
+    for (unsigned i = 0u; i < 20u && g_l.taken == 0u; ++i) {
+        esc_link_xfer_t x;
+        CHECK(esc_link_next(&g_l, esc.now / 1000u, &x));
+        uint16_t regs[LINK_MAX_REGS] = { 0 };
+        const int r = link_xchg(NULL, &x, x.write ? NULL : regs);
+        esc_link_done(&g_l, r, x.write ? NULL : regs);
+    }
+    CHECK(g_l.taken != 0u);
+    CHECK(g_l.active != 0u);
+    esc_link_error(&g_l);
+    CHECK(link_wait(&o, 500u));
+    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK(!o.error);
+    CHECK(g_l.urgent == 0u);
+    link_run(20u);
+    CHECK_EQ(reg(LINK_EW_OP), LINK_ESC_OP_OPEN);     /* no ABORT */
+    link_up();
+    CHECK_EQ(esc_link_close(&g_l, 9u), ESC_LINK_START_OK);
+    CHECK(link_wait(&o, 500u));
+    link_ready(2u);
+    CHECK_EQ(esc_link_read(&g_l, 8u), ESC_LINK_START_OK);
+    esc_link_error(&g_l);
+    CHECK(!esc_link_outcome(&g_l, &o));
+    CHECK(link_wait(&o, 30000u));
+    CHECK_EQ(o.kind, ESC_LINK_OUT_DONE);
+    CHECK_EQ(esc_port_state(&g_p), LINK_ESC_READY);
+    esc_link_error(NULL);
+}
+
 TEST_CASE(a_stop_drops_a_request_that_has_not_gone)
 {
     esc_link_outcome_t o;
@@ -893,6 +939,7 @@ int main(void)
     RUN(a_port_that_does_not_come_back_names_the_port);
     RUN(a_link_that_came_back_closes_nothing);
     RUN(a_stop_is_the_stop_operation);
+    RUN(an_error_drops_only_a_start_that_has_not_gone);
     RUN(a_stop_drops_a_request_that_has_not_gone);
     RUN(a_stop_after_another_writers_seq_goes_again);
     RUN(an_answer_lost_is_a_command_taken_once);

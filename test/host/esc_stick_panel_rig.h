@@ -238,6 +238,7 @@ typedef struct {
     float     pct;
     uint32_t  now, next, seq, stops, pressed;
     int       arms, disarms;
+    uint32_t  ask;            /* the last ARM's stamp */
     /* What can go wrong with the bench. */
     bool      no_arm, no_power, silent, offline, link_lost, report_off;
     bool      module_on;      /* what the supply itself reads         */
@@ -263,6 +264,7 @@ static inline void rig_step(rig_t *r)
         if (mc.kind == MOTOR_CMD_ARM) {
             r->armed = !r->no_arm;
             r->arms++;
+            r->ask = mc.ask;
         } else if (mc.kind == MOTOR_CMD_DISARM) {
             r->armed = false;
             r->pct = 0.0f;

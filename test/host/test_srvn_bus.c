@@ -616,9 +616,11 @@ TEST_CASE(leave_on_the_press_ends_the_sequence_and_the_port_goes_off)
 
 TEST_CASE(a_stop_or_the_links_end_aborts_with_all_off)
 {
-    for (int c = 0; c < 3; ++c) {
+    for (int c = 0; c < 4; ++c) {
         setup();
         m.auto_ok = false;
+        m.v.stops = 0xFFFFFFFFu;           /* errors before the start */
+        step();
         CHECK(snb_start(&run, 0, 0u, m.now));
         m.now += 10u;
         step();
@@ -626,7 +628,9 @@ TEST_CASE(a_stop_or_the_links_end_aborts_with_all_off)
         step();
         CHECK_EQ(run.st, SNB_ST_CONNECT);
         if (c == 0) {
-            m.v.stopped = true;            /* the panel's STOP or an error */
+            m.v.stopped = true;            /* the panel's STOP */
+        } else if (c == 3) {
+            ++m.v.stops;                   /* an error, no STOP latched */
         } else if (c == 1) {
             m.v.fresh = false;             /* the node's frame 500ms old */
         } else {
@@ -635,7 +639,7 @@ TEST_CASE(a_stop_or_the_links_end_aborts_with_all_off)
         m.now += 10u;
         step();
         CHECK(!snb_running(&run));
-        CHECK_EQ(run.end, c == 0 ? SNB_END_STOP : SNB_END_LINK);
+        CHECK_EQ(run.end, c == 0 || c == 3 ? SNB_END_STOP : SNB_END_LINK);
         CHECK_EQ(m.aborts, 1);
         CHECK_EQ(m.last_off, SNB_ALL);
         CHECK_EQ(run.res[0], SNB_RES_CUT);

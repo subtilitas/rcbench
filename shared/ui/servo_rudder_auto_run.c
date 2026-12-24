@@ -153,7 +153,8 @@ static bool ra_apply(const servo_rauto_do_t *d)
         /* 5.0V, whatever the programmers' own voltage reads; the PD
          * mini's current limit, or the programmers' without one. */
         lim_seam_turn(&s.ra.fam, fam);
-        taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma());
+        taken = lim_seam_connect(fam, SERVO_LIMRUN_SUPPLY_MV, rsup_ma(),
+                                 servo_rauto_probes(&s.ra.run));
     } else if (d->write) {
         taken = lim_seam_write(fam, d->value);
     } else if (d->pulses) {

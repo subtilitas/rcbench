@@ -51,6 +51,7 @@
 #include "supply_screen.h"
 #include "ui_text.h"
 #include "ui_textkey.h"
+#include "ui_value_gate.h"
 #include "ui_widgets.h"
 
 /* Last: the layout macros of the headers it includes have short names
@@ -495,6 +496,7 @@ static void sp_push(motor_cmd_kind_t kind, float value)
     }
     t->q[t->qn].kind = kind;
     t->q[t->qn].value = value;
+    t->q[t->qn].ask = kind == MOTOR_CMD_ARM ? t->arm_ask : 0u;
     t->qn++;
 }
 
@@ -507,6 +509,7 @@ void sp_follow(void)
     const esc_stick_out_t *o = esc_stick_out(&t->run);
     if (o->arm != t->sent_arm) {
         t->sent_arm = o->arm;
+        t->arm_ask = o->arm ? ui_value_new_ask() : 0u;
         sp_push(o->arm ? MOTOR_CMD_ARM : MOTOR_CMD_DISARM, 0.0f);
     }
     if (o->throttle_pct != t->sent_pct) {
@@ -791,6 +794,8 @@ static bool sp_drop_drive(void)
     return arm;
 }
 
+bool esc_stick_panel_run_on(void) { return esc_stick_running(&s.st.run); }
+
 /* The run ends now, and nothing it queued to drive survives the end. */
 void sp_end_run(esc_stick_reason_t why)
 {
@@ -802,6 +807,27 @@ void sp_end_run(esc_stick_reason_t why)
     esc_stick_abort(&t->run, why);
     sp_follow();
     ++pg.rev;
+}
+
+void esc_stick_panel_arm_refused(uint32_t ask)
+{
+    const stick_t *t = &s.st;
+    if (ask != 0u && ask == t->arm_ask
+        && t->run.phase == ESC_STICK_ARMING) {
+        sp_end_run(ESC_STICK_R_NOT_ARMED);
+    }
+}
+
+void esc_stick_panel_on_refused(uint32_t count)
+{
+    stick_t *t = &s.st;
+    if (count == t->ons_refused) {
+        return;
+    }
+    t->ons_refused = count;
+    if (t->run.phase == ESC_STICK_POWER) {
+        sp_end_run(ESC_STICK_R_NO_POWER);
+    }
 }
 
 /*

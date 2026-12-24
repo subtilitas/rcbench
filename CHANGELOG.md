@@ -11,6 +11,25 @@ history is in git.
   the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the
   next servo. It holds for CENTER, GO, and LIMIT RUN, RUDDER AUTO and TEST on NODE S1 to S9. The
   reason names the link or the fault ([Planes](docs/Planes.md)).
+- Safety: a CONNECT of the KST, HITEC, ESC WIRE or YGE programmer, on the bench or on a servo node's
+  port, could switch the servo's or the ESC's supply on right after an error had switched it off,
+  when the error came shortly after the tap or the hold. Such a CONNECT is refused now, and the page
+  asks to try again.
+- SERVO NODE: READ ALL 9 ends at an error with `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF`. It went
+  on over the remaining ports, each read as failed.
+- ESC STICK: a run whose ARM or supply ON is refused ends at once and no longer after 3000ms.
+- RECEIVER: a PASS-THROUGH ON that waits for the receiver's line ends at an error.
+- Safety: an ARM held shortly before an error could switch the bench to ARMED right after the error
+  had switched the outputs off. An ARM, a throttle or a servo command asked before an error or a stop
+  is refused now, also when the error or the stop comes in the moment the ARM is taken; hold ARM
+  again.
+- Safety: an ESC STICK run could switch the supply on for a moment right after an error had
+  switched it off. Every ON and ARM a run asks after its start is refused now once an error came
+  since the hold that started it.
+- SERVO: LIMIT RUN and RUDDER AUTO that read the maker from the servo find a HITEC D servo whose
+  label names no maker. The KST programmer without an answer counted as an error, which switched the
+  supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
+  and `SERVO_RUN_C_NO_SERVO`.
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).

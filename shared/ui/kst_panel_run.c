@@ -30,6 +30,11 @@ static void run_close_editors(void)
     ++k.rev;
 }
 
+void kst_panel_run_probe(bool probe)
+{
+    kst_prog_probe(&k.prog, probe);
+}
+
 kst_prog_msg_id_t kst_panel_run_connect(bool supply, uint16_t mv,
                                         uint16_t ma)
 {

@@ -19,6 +19,7 @@
 #include "esc_wire_panel.h"
 #include "yge_panel.h"
 #include "analyser_pass.h"
+#include "cmd_judge.h"
 #include "cmd_queue.h"
 #include "flash_gate.h"
 #include "hitec_panel.h"
@@ -29,6 +30,7 @@
 #include "panel_dial.h"
 #include "panel_snode.h"
 #include "panel_srv.h"
+#include "run_span.h"
 #include "servo_node_runs.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
@@ -51,6 +53,16 @@
 
 static const char *TAG = "rcbench";  /**< ESP-IDF log tag. */
 
+/** @brief The stamp of the programmers' starts (cmd_judge.h); render loop
+ *         only. */
+static cmd_asked_t s_prog_asked;
+
+void prog_asked_frame(void)
+{
+    cmd_asked_step(&s_prog_asked, atomic_load(&s_errors_found),
+                   run_span_on());
+}
+
 /*
  * The programmer's model, once a frame: what the control task last
  * published, the commands it has decided on, and its file.
@@ -66,6 +78,7 @@ void kst_ui_service(void)
     snap_lock();
     feed = s_snap.kst;
     snap_unlock();
+    feed.errors = s_prog_asked.asked;
     kst_panel_feed(&feed);
 
     /* The card in the slot now, on the task RESCAN looks on: once for an
@@ -152,6 +165,7 @@ void hitec_ui_service(void)
     snap_lock();
     feed = s_snap.hitec;
     snap_unlock();
+    feed.errors = s_prog_asked.asked;
     hitec_panel_feed(&feed);
 
     while (uxQueueSpacesAvailable(s_hitec_q) > 0u && hitec_panel_take(&cmd)) {
@@ -268,8 +282,10 @@ static void cmd_dropped(const panel_cmd_t *pc)
         motor_screen_arm_refused(ask);
         servo_screen_arm_refused(ask);
         analyser_pass_arm_refused(ask);
+        esc_stick_panel_arm_refused(ask);
     } else if (pc->kind == PANEL_CMD_SUPPLY && pc->supply.on) {
         atomic_fetch_add(&s_supply_ons_taken, 1u);
+        atomic_fetch_add(&s_supply_ons_refused, 1u);
     } else if (pc->kind == PANEL_CMD_PROG5V && pc->prog5v.on) {
         atomic_fetch_add(&s_psup_ons_taken, 1u);
     } else if (pc->kind == PANEL_CMD_OUTPUTS) {
@@ -662,23 +678,28 @@ void knob_apply(const knob_turn_t *turn, bool frame_lost,
  */
 uint32_t s_render_resets;
 
-/** @brief The counts an ON of a supply is held against, as the frame before
- *         it was asked left them. */
+/** @brief The counts an ON, an ARM and a drive are held against, as the
+ *         flush before they were asked left them: a hold that completes
+ *         after a flush is handed over by the next one. */
 typedef struct {
     unsigned edits;   /**< s_pdmini_edits */
-    unsigned errors;  /**< s_errors_acted */
+    unsigned errors;  /**< s_errors_found */
+    uint32_t seq;     /**< panel_srv_stop_seq(), for a servo node's ARM */
 } on_counts_t;
 
 void flush_screen_commands(uint32_t stops_now)
 {
+    static on_counts_t before;   /* app_main only */
     const uint32_t loss_gen = atomic_load(&s_loss_gen);
     const uint32_t consumed = s_tq_rx.next - 1u;
-    panel_srv_test_stamp(loss_gen, consumed);   /* TEST's START, for its ARM */
+    /* TEST's START, for its ARM. */
+    panel_srv_test_stamp(loss_gen, consumed, before.seq);
     motor_cmd_t mc;
     while (motor_screen_poll_cmd(&mc)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_MOTOR, .motor = mc,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -690,6 +711,7 @@ void flush_screen_commands(uint32_t stops_now)
         panel_cmd_t pc = { .kind = PANEL_CMD_MOTOR, .motor = mc,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -703,10 +725,12 @@ void flush_screen_commands(uint32_t stops_now)
      * packets a second while one goes, SERVO NODE > TEST's too. */
     panel_srv_win_fast(servo_node_runs_scope() || srvn_screen_test_watched());
     /* A node port's command goes to the node (a DISARM to both). */
-    if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed)) {
+    if (servo_screen_take(&sv) && !panel_snode_route(&sv, loss_gen, consumed,
+                                                      before.seq)) {
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -718,6 +742,7 @@ void flush_screen_commands(uint32_t stops_now)
         panel_cmd_t pc = { .kind = PANEL_CMD_SERVO, .servo = sv,
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -730,6 +755,7 @@ void flush_screen_commands(uint32_t stops_now)
                            .clear_withdrawn = start_clear_withdrawn(),
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
@@ -760,12 +786,12 @@ void flush_screen_commands(uint32_t stops_now)
                            .clear_withdrawn = start_clear_withdrawn(),
                            .stops = stops_now,
                            .lets_go = atomic_load(&s_lets_go),
+                           .errors = before.errors,
                            .resets = s_render_resets,
                            .loss_gen = loss_gen,
                            .consumed_seq = consumed };
         send_cmd(&pc);
     }
-    static on_counts_t before;   /* app_main only */
     supply_cmd_t sc;
     if (supply_screen_poll_cmd(&sc)) {
         if (sc.on) {
@@ -801,11 +827,17 @@ void flush_screen_commands(uint32_t stops_now)
                            .consumed_seq = consumed };
         send_cmd(&pc);
     }
-    /* What an ON of a later frame is held against: not moved while one
-     * waits for its CLEAR. */
-    if (!supply_screen_on_waits() && !prog5v_box_on_waits()) {
-        before.edits  = atomic_load(&s_pdmini_edits);
-        before.errors = atomic_load(&s_errors_acted);
+    /* What the commands of the next flush are held against: not moved while
+     * an ON waits for its CLEAR, and the errors not from the hold that starts a
+     * run to its end either (run_span.h): its ONs and ARMs all go back to
+     * that hold. */
+    const bool waits = supply_screen_on_waits() || prog5v_box_on_waits();
+    if (!waits) {
+        before.edits = atomic_load(&s_pdmini_edits);
+    }
+    if (!waits && !run_span_on()) {
+        before.errors = atomic_load(&s_errors_found);
+        before.seq    = panel_srv_stop_seq();
     }
 }
 
@@ -998,6 +1030,7 @@ void esc_wire_ui_service(void)
     snap_lock();
     feed = s_snap.esc;
     snap_unlock();
+    feed.errors = s_prog_asked.asked;
     esc_wire_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_esc_q) > 0u
            && esc_wire_panel_next_cmd(&cmd)) {
@@ -1032,6 +1065,7 @@ void yge_ui_service(void)
     snap_lock();
     feed = s_snap.yge;
     snap_unlock();
+    feed.errors = s_prog_asked.asked;
     yge_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_yge_q) > 0u && yge_panel_next_cmd(&cmd)) {
         if (xQueueSend(s_yge_q, &cmd, 0) != pdTRUE) {

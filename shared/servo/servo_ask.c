@@ -174,6 +174,11 @@ bool servo_ask_rail_off(const servo_ask_t *a, uint16_t mv, uint16_t min_mv,
            && (int32_t)(taken_ms - win_ms - a->from_ms) >= 0;
 }
 
+bool servo_ask_more(const servo_ask_cfg_t *c, const servo_ask_t *a)
+{
+    return a->more_at < c->more_n;
+}
+
 bool servo_ident_named(const char *id)
 {
     return maker_of(id) != MAKER_NONE;

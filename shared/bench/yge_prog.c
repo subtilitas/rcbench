@@ -52,6 +52,13 @@ uint32_t yge_prog_says(const yge_prog_t *p)
     return p != NULL ? p->says : 0u;
 }
 
+bool yge_prog_cmd_late(const yge_prog_cmd_t *c, uint32_t errors)
+{
+    return (c->kind == (uint8_t)YGE_PROG_CMD_OPEN
+            || c->kind == (uint8_t)YGE_PROG_CMD_ENTER)
+           && c->errors != errors;
+}
+
 yge_prog_cmd_t *yge_prog_issue(yge_prog_t *p, yge_prog_cmd_kind_t kind)
 {
     yge_prog_cmd_t *c = &p->out;
@@ -59,6 +66,7 @@ yge_prog_cmd_t *yge_prog_issue(yge_prog_t *p, yge_prog_cmd_kind_t kind)
     memset(c, 0, sizeof(*c));
     c->kind = (uint8_t)kind;
     c->id = p->next_id++;
+    c->errors = p->errors;
     if (p->next_id == 0u) {
         p->next_id = 1u;
     }
@@ -246,7 +254,8 @@ static void take_outcome(yge_prog_t *p, const yge_link_outcome_t *o)
         (void)yge_prog_say(p, YGE_PROG_MSG_RESTARTED, 0u);
         break;
     case YGE_LINK_OUT_DROPPED:
-        (void)yge_prog_say(p, YGE_PROG_MSG_DROPPED, 0u);
+        (void)yge_prog_say(p, o->error ? YGE_PROG_MSG_ERROR
+                                       : YGE_PROG_MSG_DROPPED, 0u);
         break;
     default:
         break;
@@ -323,6 +332,8 @@ static void follow_answer(yge_prog_t *p, const yge_prog_feed_t *f)
                                       ? YGE_PROG_MSG_NO_LINK
                                   : f->answer == (uint8_t)YGE_LINK_START_NO_PAGE
                                       ? YGE_PROG_MSG_NO_PAGE
+                                      : f->answer == (uint8_t)YGE_LINK_START_ERROR
+                                      ? YGE_PROG_MSG_ERROR
                                       : YGE_PROG_MSG_BUSY, 0u);
         }
     } else if ((uint32_t)(f->now_ms - p->wait_ms) >= YGE_PROG_CMD_WAIT_MS) {
@@ -417,6 +428,7 @@ yge_prog_msg_t yge_prog_connect(yge_prog_t *p, const yge_prog_connect_t *c)
     }
     p->conn = *c;
     p->flow = YGE_PROG_FLOW_CONNECT;
+    p->errors = p->f.errors;
     (void)yge_prog_say(p, YGE_PROG_MSG_NONE, 0u);
     yge_prog_issue(p, YGE_PROG_CMD_OPEN)->port = c->port;
     return YGE_PROG_MSG_NONE;
@@ -437,6 +449,7 @@ yge_prog_msg_t yge_prog_hand_done(yge_prog_t *p)
         return yge_prog_say(p, m, 0u);
     }
     p->flow = YGE_PROG_FLOW_CONNECT;
+    p->errors = p->f.errors;
     (void)yge_prog_say(p, YGE_PROG_MSG_NONE, 0u);
     (void)yge_prog_issue(p, YGE_PROG_CMD_HAND_DONE);
     return YGE_PROG_MSG_NONE;
@@ -460,6 +473,7 @@ yge_prog_msg_t yge_prog_enter_again(yge_prog_t *p, const yge_prog_connect_t *c)
     }
     p->conn = *c;
     p->flow = YGE_PROG_FLOW_CONNECT;
+    p->errors = p->f.errors;
     (void)yge_prog_say(p, YGE_PROG_MSG_NONE, 0u);
     yge_prog_issue(p, YGE_PROG_CMD_ENTER)->power = c->power;
     return YGE_PROG_MSG_NONE;

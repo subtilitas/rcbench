@@ -229,6 +229,40 @@ programming port's session for no output it drives. The rule is
 The control task applies it where it finds an error through
 `shared/safety/error_sites.c`, under `test_error_sites`.
 
+Nothing comes on after an error by a command given before it. Every ON of a
+supply, every ARM, throttle and servo command and every FAILSAFE CLEAR
+carries the count of errors from before its hold ended. A run asks some of
+its ONs and ARMs seconds later: those of an automatic test, a LIMIT RUN, a
+RUDDER AUTO, a batch's centering, SERVO NODE > TEST and an ESC STICK run
+carry the count from the hold that started the run (`run_span_on()`). The
+control task refuses a command whose count has moved (`cmd_on_judge()`,
+`cmd_judge()` in `shared/safety/cmd_judge.c`, under `test_cmd_judge`) and
+compares an ARM's counts again after the last drain of the touch queue. The
+error's own alert stands, and the screen reads SAFE.
+
+The IOmcu switches a programming port's supply on by itself once a session
+starts there, so a start carries the count too: CONNECT of KST, Hitec, ESC
+wire and YGE, on a programming port of the bench and on a servo node's port,
+from its tap or hold to the ENTER that ends it. The count is the one read as
+the frame before began (`cmd_asked_step()`), older than a touch still in the
+queue and than a hold a page acts on one frame later. A start with an older
+count is refused (`kst_prog_cmd_late()` and its three siblings), one not yet taken by
+the IOmcu or the node is dropped at the error (`kst_link_error()` and its
+siblings), and the page reads `An error switched the outputs off before the
+start. Try again.` An operation of an open session goes on, a WRITE among
+them, and so does LEAVE.
+
+A KST or Hitec CONNECT that asks whether a servo is there takes a silent
+servo as the answer, not as a fault: the CONNECT of a run that reads the
+maker from the servo while it has another maker to try, under
+`test_servo_run_search`, and each CONNECT of SERVO NODE's READ ALL 9. With no
+servo at the last maker's CONNECT the run ends as an error. A supply that
+does not switch and a lost link are errors at every CONNECT, and so is a
+wrong or cut answer to Hitec's. KST's entry cannot tell an answer it cannot
+read from silence: a cut answer, a wrong one and a line held high end it with
+the same result, no servo answered (`enter_advance()` in
+`protocols/kst/kst_session.c`), and a CONNECT that asks takes them as silence.
+
 The rows above are an IOmcu of link 4.31 or later. With an older IOmcu a
 programming port that holds the supply keeps it through an error the panel
 finds: the panel asks DISARM and sends no OFF, since that IOmcu would cut a
@@ -661,6 +695,9 @@ the write. The ON goes once FAULT 01 reads clear. A STOP, an OFF, leaving the
 screen, a touch loss or an error in the wait drops the ON, and a CLEAR still queued is not
 written. A condition that is
 missing or lost shows its reason in the alert band, and the ON is not sent.
+
+A PASS-THROUGH ON that still waits for the receiver's line ends on an error
+as on a stop (`rx_pass_link_error()`); a pass-through that runs stays on.
 
 Every CLEAR goes through one function (`start_clear_write()`). It ends a
 PASS-THROUGH ON that still waits for the receiver's line: the IOmcu closes

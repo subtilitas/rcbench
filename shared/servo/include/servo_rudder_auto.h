@@ -816,6 +816,14 @@ void servo_rauto_left(servo_rauto_t *r, bool ok, uint32_t now_ms);
  */
 void servo_rauto_refused(servo_rauto_t *r, uint32_t now_ms);
 /**
+ * @brief Whether the CONNECT the run asks now is a question with another
+ *        maker to try after it: a silent servo is its answer and no error.
+ * @param r Run state.
+ * @return true while no servo was read and a family of cfg.ask.more is left.
+ */
+bool servo_rauto_probes(const servo_rauto_t *r);
+
+/**
  * @brief CONNECT ended with no servo answering: the read session's ends the
  *        run as FAIL with NO_SERVO, a later one as servo_rauto_refused().
  * @param r      Run state; nothing outside READ and CONNECT.

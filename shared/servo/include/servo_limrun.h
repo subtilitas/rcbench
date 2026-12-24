@@ -891,6 +891,14 @@ void servo_limrun_backup(servo_limrun_t *r, const char *name);
 void servo_limrun_refused(servo_limrun_t *r, uint32_t now_ms);
 
 /**
+ * @brief Whether the CONNECT the run asks now is a question with another
+ *        maker to try after it: a silent servo is its answer and no error.
+ * @param r Run state.
+ * @return true while no servo was read and a family of cfg.ask.more is left.
+ */
+bool servo_limrun_probes(const servo_limrun_t *r);
+
+/**
  * @brief The programmer's CONNECT ended with no servo answering
  *        (KST_SES_ERR_NO_SERVO).
  *

@@ -252,7 +252,7 @@ static void outcome_say(hitec_prog_t *p, const hitec_link_outcome_t *o)
         (void)say(p, HITEC_PROG_MSG_RESTARTED, 0u);
         break;
     case HITEC_LINK_OUT_DROPPED:
-        (void)say(p, HITEC_PROG_MSG_ABORTED, 0u);
+        (void)say(p, o->error ? HITEC_PROG_MSG_ERROR : HITEC_PROG_MSG_ABORTED, 0u);
         break;
     default:
         (void)say(p, HITEC_PROG_MSG_NO_ANSWER, 0u);
@@ -348,6 +348,7 @@ static void send(hitec_prog_t *p, hitec_prog_cmd_t *cmd)
         p->next_id = 1u;
     }
     cmd->id = p->next_id;
+    cmd->errors = p->errors;
     p->cmd = *cmd;
     p->cmd_ready = true;
     p->wait = W_ANSWER;
@@ -506,14 +507,18 @@ void hpg_ses_say(hitec_prog_t *p, hitec_ses_t r)
 static void ses_done(hitec_prog_t *p, hitec_ses_t r)
 {
     const uint8_t op = p->op;
+    /* The answer a probe expects of another maker's servo. */
+    const bool answer = p->probe && op == OP_ENTER
+                        && r == HITEC_SES_ERR_NO_SERVO;
 
-    if (hitec_prog_ses_fault((unsigned)r) && p->gate != NULL) {
+    if (hitec_prog_ses_fault((unsigned)r) && !answer && p->gate != NULL) {
         atomic_fetch_add(&p->gate->faults, 1u);
     }
     p->st = ST_IDLE;
     p->op = OP_NONE;
     switch (op) {
     case OP_ENTER:
+        p->probe = false;       /* a later entry is the person's */
         if (r == HITEC_SES_OK) {
             read_all(p);
             return;
@@ -580,6 +585,9 @@ static void not_started(hitec_prog_t *p, unsigned answer)
         break;
     case HITEC_LINK_START_NO_PAGE:
         (void)say(p, HITEC_PROG_MSG_NO_PAGE, 0u);
+        break;
+    case HITEC_LINK_START_ERROR:
+        (void)say(p, HITEC_PROG_MSG_ERROR, 0u);
         break;
     case HITEC_LINK_START_BUSY:
         (void)say(p, HITEC_PROG_MSG_BUSY, 0u);
@@ -1017,11 +1025,19 @@ static hitec_prog_msg_id_t from_pwm(const hitec_prog_t *p)
     return HITEC_PROG_MSG_NONE;
 }
 
+void hitec_prog_probe(hitec_prog_t *p, bool probe)
+{
+    p->probe_next = probe;
+}
+
 hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p)
 {
     hitec_prog_cmd_t c;
     const hitec_prog_msg_id_t m = from_pwm(p);
 
+    p->errors = p->f.errors;
+    p->probe = p->probe_next;
+    p->probe_next = false;
     if (m != HITEC_PROG_MSG_NONE) {
         return say(p, m, m == HITEC_PROG_MSG_HELD_OTHER ? p->f.rd.port_no
                                                         : 0u);
@@ -1232,21 +1248,6 @@ uint32_t hitec_prog_leaves(const hitec_prog_t *p)
 bool hitec_prog_in_mode(const hitec_prog_t *p)
 {
     return p->owned && p->ses.in_mode != 0u;
-}
-
-bool hitec_prog_stopped(const hitec_prog_t *p)
-{
-    return p->fed && p->f.rd.known && p->f.rd.held && p->f.rd.stopped;
-}
-
-bool hitec_prog_rail(const hitec_prog_t *p)
-{
-    return p->fed && (p->f.rd.flags & LINK_HT_F_RAIL) != 0u;
-}
-
-bool hitec_prog_joint_entry(const hitec_prog_t *p)
-{
-    return p->fed && p->f.rd.minor >= LINK_MINOR_HITEC_ENTRY;
 }
 
 const hitec_image_t *hitec_prog_servo(const hitec_prog_t *p)

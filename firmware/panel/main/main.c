@@ -454,6 +454,7 @@ atomic_bool s_prog_open;
 atomic_bool s_supply_live;
 atomic_uint s_supply_ons_sent;
 atomic_uint s_supply_ons_taken;
+atomic_uint s_supply_ons_refused;
 /*
  * Where the PD mini is wired, from SUPPLY's PD MINI tab, in one word so a write
  * never pairs one edit's TX with another's RX: bit 24 enabled, bits 23..16
@@ -773,11 +774,12 @@ static void servo_ctx_disarm(void *ctx, bool link_up)
     (void)disarm_here(link_up);
 }
 
-/** @brief The arming policy's stop count. */
+/** @brief The arming policy's stops and the errors found, in one count: an
+ *         ARM waits for neither (drain_commands() passes the same sum). */
 static uint32_t servo_ctx_stop_count(void *ctx)
 {
     (void)ctx;
-    return arming_stop_count(&s_arm);
+    return arming_stop_count(&s_arm) + (uint32_t)atomic_load(&s_errors_found);
 }
 
 /**

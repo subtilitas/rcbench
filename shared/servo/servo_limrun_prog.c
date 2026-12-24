@@ -330,12 +330,17 @@ void servo_limrun_refused(servo_limrun_t *r, uint32_t now_ms)
     }
 }
 
+bool servo_limrun_probes(const servo_limrun_t *r)
+{
+    return !r->read_once && servo_ask_more(&r->cfg.ask, &r->ask);
+}
+
 void servo_limrun_no_servo(servo_limrun_t *r, uint32_t now_ms)
 {
     if (!servo_limrun_running(r) || r->phase != SERVO_LIMRUN_PH_CONNECT) {
         return;
     }
-    if (!r->read_once && r->ask.more_at < r->cfg.ask.more_n) {
+    if (servo_limrun_probes(r)) {
         r->ask.again = true;
         ask_leave(r, now_ms);
     } else if (!r->read_once) {
