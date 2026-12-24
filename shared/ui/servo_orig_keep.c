@@ -449,13 +449,14 @@ static void line_two(unsigned i, char *b, size_t n)
 {
     const servo_orig_t *o = &keep.list.rec[i];
     const int after = servo_orig_after(&keep.list, i);
-    char day[32] = "", name[SERVO_ORIG_NAME] = "", who[SERVO_ORIG_ID + 2u] = "";
+    char day[32] = "", who[SERVO_ORIG_ID + 2u] = "";
     char tail[SPROG_LIST_LABEL] = "";
     if (o->when != 0u) {
         (void)wall_utc_text(day, sizeof(day), wall_local_s((int64_t)o->when));
         day[10] = '\0';
     }
     if (after >= 0) {
+        char name[SERVO_ORIG_NAME];
         name_of(&keep.list.rec[after], name, sizeof(name));
         (void)snprintf(tail, sizeof(tail), TR(SOR_AFTER), name);
     }
@@ -525,12 +526,12 @@ void servo_orig_keep_drop(uint32_t no)
 bool servo_orig_keep_said(unsigned line, char *buf, size_t n)
 {
     const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.pick);
-    char name[SERVO_ORIG_NAME];
     if (o == NULL || line > 1u
         || (line == 1u && servo_orig_own(o, &keep.last.who))) {
         return false;
     }
     if (line == 0u) {
+        char name[SERVO_ORIG_NAME];
         name_of(o, name, sizeof(name));
         (void)snprintf(buf, n, TR(SOR_FROM), name);
     } else {
