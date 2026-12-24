@@ -743,6 +743,9 @@ ersten fehlgeschlagenen Lauf hatte, solange es noch das hält, was der letzte fe
 hinterließ. Ein BESTANDEN mit dem Label oder ZURÜCKSPIELEN schließt diesen Eintrag. Sind seitdem Werte
 von Hand gesetzt, oder klebt das Label auf einem anderen Servo, bietet ZURÜCKSPIELEN von sich aus keinen
 Eintrag an, der nächste fehlgeschlagene Lauf legt einen eigenen an, und ein Mensch wählt aus der Liste.
+Der ältere von zwei Einträgen bleibt dann nach einem BESTANDEN, bis zu seinem ZURÜCKSPIELEN oder
+VERWERFEN. Ein unterbrochenes ZURÜCKSPIELEN geht mit demselben Eintrag weiter: Schließe es vor dem
+nächsten Lauf ab.
 
 **Ohne Label, oder mit Werten, die nicht passen.** Das Panel kann zwei Servos eines Modells nicht unterscheiden. Es zeigt deshalb eine
 Liste, und ein Mensch wählt aus: ZURÜCKSPIELEN, `Werte vor einem Fehllauf (4).`. Vergleiche Werte und

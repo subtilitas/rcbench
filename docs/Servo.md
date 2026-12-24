@@ -676,6 +676,8 @@ RESTORE on the KST or HITEC page then offers the values this servo had before it
 run, while the servo still holds what the last failed run left in it. A PASS with the label, or
 RESTORE, closes that record. Values set by hand since, or the label on another servo: RESTORE offers
 no record by itself, the next failed run opens a record of its own, and a person picks from the list.
+The older of two records then stays after a PASS, until its RESTORE or DISMISS. A RESTORE that was cut
+goes on from the same record: finish it before the next run.
 
 **Without a label, or with values that do not fit.** The panel cannot tell two servos of one model
 apart, so it offers a list and a person picks: RESTORE, `Values before a failed run (4).`. Compare the values and the file with
