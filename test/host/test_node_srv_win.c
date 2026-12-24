@@ -106,13 +106,16 @@ TEST_CASE(a_grant_is_taken_with_every_set_point_or_not_at_all)
     CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
     /* No set point to bind, or no IOmcu: the node takes no grant. */
     v.identity[LINK_ID_PROTOCOL_MINOR] = 43u;
+    go.mv[0] = 4800u;
     CHECK(!nsw_can_go(&v));
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
     view(&v);
     v.board = NODE_SRV_IOMCU_BOARD;
     CHECK(!nsw_can_go(&v));
     view(&v);
     v.pol.iomcu_lost = true;
     CHECK(!nsw_can_go(&v));
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
 }
 
 TEST_CASE(a_set_point_needs_board_4_at_4_44_and_the_iomcu)

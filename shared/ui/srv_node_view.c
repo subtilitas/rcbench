@@ -1,6 +1,7 @@
-/*
- * The servo node's controller on the panel: where the link stands and what
- * the screens read.  See srv_node.h.
+/**
+ * @file
+ * @brief The servo node's controller on the panel: where the link stands and
+ *        what the screens read (srv_node.h).
  *
  * SPDX-License-Identifier: MIT
  */

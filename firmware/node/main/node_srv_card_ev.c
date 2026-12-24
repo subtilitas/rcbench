@@ -1,6 +1,7 @@
-/*
- * The panel's operations into the ARM card and the run's grant.  See
- * node_srv_card_ev.h.
+/**
+ * @file node_srv_card_ev.c
+ * @brief The panel's operations into the ARM card and the run's grant
+ *        (node_srv_card_ev.h).
  *
  * SPDX-License-Identifier: MIT
  */
