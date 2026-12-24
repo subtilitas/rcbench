@@ -78,7 +78,7 @@ static inline uint16_t stage(void)
 {
     CHECK_EQ(hitec_port_write(&g_port, LINK_HT_W_LINE, LINK_HT_W_STAGED,
                               g_st, g_ms), 0);
-    return link_kst_crc(g_st, LINK_HT_W_STAGED);
+    return link_regs_crc(g_st, LINK_HT_W_STAGED);
 }
 
 static inline uint8_t cmd_raw(uint16_t word, uint16_t key, uint16_t crc)

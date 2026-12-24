@@ -30,7 +30,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "fw_sha256.h"
+#include "base_sha256.h"
 #include "fw_sig.h"
 #include "fw_version.h"
 
@@ -87,7 +87,7 @@ typedef struct {
     /**
      * @brief The SHA-256 of the ELF file, from the application descriptor.
      */
-    uint8_t      elf_sha[FW_SHA256_BYTES];
+    uint8_t      elf_sha[BASE_SHA256_BYTES];
     /**
      * @brief What the release key says about the image (fw_sig.h).  The
      *        checks here leave FW_SIG_NONE; the receiver that has the

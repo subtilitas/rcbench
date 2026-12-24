@@ -16,16 +16,17 @@
 # fw_slots.c only, and by the host suite, which runs the same sequence
 # against memory.  The ESP-IDF calls are firmware/panel/components/fw_ota;
 # the boot ROM calls are firmware/iomcu/src/update_hw.c.
-set(SRCS fw_sha256.c fw_version.c fw_image.c fw_upload.c fw_install.c fw_boot.c fw_run.c
+set(SRCS fw_version.c fw_image.c fw_upload.c fw_install.c fw_boot.c fw_run.c
          fw_trial.c fw_release.c fw_c6.c fw_slots.c fw_sig.c fw_carrier.c fw_cu.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} fw_sign.c INCLUDE_DIRS include
-                           REQUIRES safety link mbedtls)
+                           REQUIRES base safety link mbedtls)
 else()
     add_library(rcbench_fwupdate STATIC ${SRCS})
     target_include_directories(rcbench_fwupdate PUBLIC include)
-    target_link_libraries(rcbench_fwupdate PUBLIC rcbench_safety rcbench_link)
+    target_link_libraries(rcbench_fwupdate PUBLIC rcbench_base rcbench_safety
+                          rcbench_link)
     # Only where the build has Mbed TLS (the host suite); the IOmcu links
     # fw_slots.c and has none.
     if(TARGET tfpsacrypto)

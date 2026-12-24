@@ -9,6 +9,7 @@
 
 #include <string.h>
 
+#include "base_bytes.h"
 #include "link_crc.h"
 #include "link_pages.h"
 #include "out_bind.h"
@@ -39,29 +40,6 @@ _Static_assert(LINK_OS_STRIDE == RIO_BIND_BLK_REGS
 /* --------------------------------------------------------------- the note */
 
 /**
- * @brief A word into the bytes.
- * @param b Where.
- * @param v The word.
- * @return The byte after it.
- */
-static uint8_t *put16(uint8_t *b, uint16_t v)
-{
-    b[0] = (uint8_t)(v & 0xFFu);
-    b[1] = (uint8_t)(v >> 8);
-    return b + 2;
-}
-
-/**
- * @brief A word out of them.
- * @param b Where.
- * @return The word.
- */
-static uint16_t get16(const uint8_t *b)
-{
-    return (uint16_t)(b[0] | ((uint16_t)b[1] << 8));
-}
-
-/**
  * @brief The bytes of a note of @p n blocks, its check sum with it.
  * @param n The blocks.
  * @return The bytes.
@@ -83,8 +61,8 @@ size_t snp_note_put(const snp_note_t *note, uint8_t buf[SNP_NOTE_MAX])
     *b++ = NOTE_FORM;
     *b++ = note->k;
     *b++ = note->src;
-    b = put16(b, note->mv_was);
-    b = put16(b, note->mv);
+    b = base_put_le16(b, note->mv_was);
+    b = base_put_le16(b, note->mv);
     memcpy(b, note->addr, RNODE_ADDR_MAX);
     b += RNODE_ADDR_MAX;
     *b++ = note->n;
@@ -94,11 +72,11 @@ size_t snp_note_put(const snp_note_t *note, uint8_t buf[SNP_NOTE_MAX])
         *b++ = note->blk[i].off;
         *b++ = note->blk[i].n;
         for (unsigned r = 0u; r < RIO_BIND_BLK_REGS; ++r) {
-            b = put16(b, note->blk[i].v[r]);
-            b = put16(b, note->was[i][r]);
+            b = base_put_le16(b, note->blk[i].v[r]);
+            b = base_put_le16(b, note->was[i][r]);
         }
     }
-    b = put16(b, link_crc(LINK_CRC_INIT, buf, (size_t)(b - buf)));
+    b = base_put_le16(b, link_crc(LINK_CRC_INIT, buf, (size_t)(b - buf)));
     return (size_t)(b - buf);
 }
 
@@ -108,14 +86,14 @@ bool snp_note_get(const uint8_t *buf, size_t n, snp_note_t *out)
     if (buf == NULL || out == NULL || n < head + 2u || buf[0] != NOTE_MAGIC
         || buf[1] != NOTE_FORM || buf[head - 2u] > RIO_BIND_BLKS
         || n != note_size(buf[head - 2u])
-        || get16(&buf[n - 2u]) != link_crc(LINK_CRC_INIT, buf, n - 2u)) {
+        || base_le16(&buf[n - 2u]) != link_crc(LINK_CRC_INIT, buf, n - 2u)) {
         return false;
     }
     memset(out, 0, sizeof(*out));
     out->k = buf[2];
     out->src = buf[3];
-    out->mv_was = get16(&buf[4]);
-    out->mv = get16(&buf[6]);
+    out->mv_was = base_le16(&buf[4]);
+    out->mv = base_le16(&buf[6]);
     memcpy(out->addr, &buf[8], RNODE_ADDR_MAX);
     out->n = buf[head - 2u];
     out->loose = buf[head - 1u];
@@ -128,8 +106,8 @@ bool snp_note_get(const uint8_t *buf, size_t n, snp_note_t *out)
             return false;
         }
         for (unsigned r = 0u; r < RIO_BIND_BLK_REGS; ++r) {
-            out->blk[i].v[r] = get16(b);
-            out->was[i][r] = get16(b + 2);
+            out->blk[i].v[r] = base_le16(b);
+            out->was[i][r] = base_le16(b + 2);
             b += 4;
         }
     }

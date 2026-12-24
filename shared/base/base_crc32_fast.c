@@ -1,12 +1,12 @@
 /**
  * @file
  * @brief CRC-32 (cyclic redundancy check) as ZIP and the Wi-Fi page's ETag
- *        take it.  See fm_crc.h.
+ *        take it.  See base_crc32.h.
  *
  * SPDX-License-Identifier: MIT
  */
 
-#include "fm_crc.h"
+#include "base_crc32.h"
 
 /** @brief The sum of each byte value: polynomial 0xEDB88320, reflected. */
 static const uint32_t k_table[256] = {
@@ -64,7 +64,7 @@ static const uint32_t k_table[256] = {
     0x2D02EF8Du,
 };
 
-uint32_t fm_crc32(uint32_t crc, const void *data, size_t n)
+uint32_t base_crc32_fast(uint32_t crc, const void *data, size_t n)
 {
     const uint8_t *p = data;
     crc = ~crc;

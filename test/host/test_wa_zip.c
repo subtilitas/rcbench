@@ -27,6 +27,7 @@
 
 #include "greatest.h"
 
+#include "base_crc32.h"
 #include "wa_fakefs.h"
 #include "wa_zip.h"
 
@@ -206,9 +207,10 @@ static void setup_dir(void)
 
 TEST_CASE(crc32_and_dos_times_are_as_zip_takes_them)
 {
-    CHECK_EQ(wa_crc32(0u, "123456789", 9u), 0xCBF43926u);
-    CHECK_EQ(wa_crc32(0u, "", 0u), 0u);
-    CHECK_EQ(wa_crc32(wa_crc32(0u, "1234", 4u), "56789", 5u), 0xCBF43926u);
+    CHECK_EQ(base_crc32_fast(0u, "123456789", 9u), 0xCBF43926u);
+    CHECK_EQ(base_crc32_fast(0u, "", 0u), 0u);
+    CHECK_EQ(base_crc32_fast(base_crc32_fast(0u, "1234", 4u), "56789", 5u),
+             0xCBF43926u);
     uint16_t t, d;
     wa_dos_time(0, &t, &d);                     /* before 1980 */
     CHECK_EQ(d, 0x0021u);
@@ -331,7 +333,7 @@ static void write_sparse(const char *name, const uint64_t *sizes, int n)
         if (i == n - 1) {
             CHECK_EQ(sizes[i], 5u);
             fwrite("hello", 1u, 5u, f);
-            crcs[i] = wa_crc32(0u, "hello", 5u);
+            crcs[i] = base_crc32_fast(0u, "hello", 5u);
         } else {
             CHECK(fseeko(f, (off_t)sizes[i], SEEK_CUR) == 0);
             crcs[i] = 0u;     /* a hole: its CRC is not read */
@@ -701,7 +703,7 @@ static uint64_t read_back(const char *name, const char *want, uint64_t *size,
         if (data + usize + 16u > cd_at) {
             break;
         }
-        CHECK_EQ(wa_crc32(0u, a + data, usize), cs);
+        CHECK_EQ(base_crc32_fast(0u, a + data, usize), cs);
         const uint8_t *dd = a + data + usize;
         CHECK_EQ(get32(dd), 0x08074b50u);
         CHECK_EQ(get32(dd + 4), cs);

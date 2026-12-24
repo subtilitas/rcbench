@@ -23,7 +23,7 @@ idf_component_register(
     REQUIRES board display gt911 storage link can can_twai bench outputs safety servo ui gfx theme touch artwork esc
              settings settings_nvs art_flash esp_psram files logfile rxbus
              fwupdate webaccess la_sr fw_ota wifi_access c6_link clock bleuart
-             la openyge pdmini prnengine rcnode devupd prnfiles scanner plane bt espressif__esp_hosted
+             la openyge pdmini prnengine rcnode devupd prnfiles scanner plane base bt espressif__esp_hosted
              esp_driver_gpio esp_driver_i2c esp_driver_tsens esp_driver_uart esp_timer
     LDFRAGMENTS "psram_bss.lf"
 )

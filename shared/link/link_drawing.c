@@ -8,20 +8,10 @@
  */
 
 #include "link_drawing.h"
+#include "base_bytes.h"
 
 #include <stddef.h>
 #include <string.h>
-
-/**
- * @brief Read a 16-bit little-endian value.
- *
- * @param p The two bytes, low byte first.
- * @return The value.
- */
-static uint16_t u16_at(const uint8_t *p)
-{
-    return (uint16_t)((unsigned)p[0] | ((unsigned)p[1] << 8));
-}
 
 /**
  * @brief Decode one pad record from its 8 bytes.
@@ -35,8 +25,8 @@ static void pad_of(const uint8_t *p, link_draw_pad_t *out)
     out->kind  = p[1];
     out->value = p[2];
     out->flags = p[3];
-    out->x     = u16_at(p + 4);
-    out->y     = u16_at(p + 6);
+    out->x     = base_le16(p + 4);
+    out->y     = base_le16(p + 6);
 }
 
 /**
@@ -49,11 +39,11 @@ static void shape_of(const uint8_t *p, link_draw_shape_t *out)
 {
     out->kind   = p[0];
     out->param  = p[1];
-    out->colour = u16_at(p + 2);
-    out->a      = u16_at(p + 4);
-    out->b      = u16_at(p + 6);
-    out->c      = u16_at(p + 8);
-    out->d      = u16_at(p + 10);
+    out->colour = base_le16(p + 2);
+    out->a      = base_le16(p + 4);
+    out->b      = base_le16(p + 6);
+    out->c      = base_le16(p + 8);
+    out->d      = base_le16(p + 10);
 }
 
 /**
@@ -185,11 +175,11 @@ bool link_drawing_parse(link_drawing_t *out, const uint8_t *data,
     d.data   = data;
     d.bytes  = bytes;
     d.pads   = data[1];
-    d.shapes = u16_at(data + 2);
-    d.width  = u16_at(data + 4);
-    d.height = u16_at(data + 6);
-    d.colour = u16_at(data + 8);
-    d.ring   = u16_at(data + 10);
+    d.shapes = base_le16(data + 2);
+    d.width  = base_le16(data + 4);
+    d.height = base_le16(data + 6);
+    d.colour = base_le16(data + 8);
+    d.ring   = base_le16(data + 10);
     d.corner = data[12];
     d.ring_r = data[13];
     d.hole_r = data[14];

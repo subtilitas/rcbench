@@ -25,7 +25,7 @@
 #include "link_host.h"
 #include "link_pages.h"
 #include "link_port.h"
-#include "link_sha256.h"
+#include "base_sha256.h"
 #include "link_update_dev.h"
 #include "link_update_host.h"
 #include "link_update_image.h"
@@ -675,7 +675,7 @@ static void check_runs_new(uint32_t len)
     CHECK_EQ(cp.running, 1u);
     CHECK_EQ(cp.bought, 1u);
     CHECK(!cp.trial);
-    uint8_t want[LINK_SHA256_BYTES], got[LINK_SHA256_BYTES];
+    uint8_t want[BASE_SHA256_BYTES], got[BASE_SHA256_BYTES];
     link_update_build_hash(g_new, len, want);
     link_update_build_hash(g_flash[1], len, got);
     CHECK(memcmp(want, got, sizeof(want)) == 0);
@@ -754,10 +754,10 @@ TEST_CASE(the_build_hash_ignores_the_flag_and_nothing_else)
     make_image(img, sizeof(img), 3u, 1u, 0u, 0u);
     const int32_t at = link_update_tbyb_byte(img, sizeof(img));
     CHECK(at >= 0);
-    uint8_t clear[LINK_SHA256_BYTES], set[LINK_SHA256_BYTES],
-            other[LINK_SHA256_BYTES], plain[LINK_SHA256_BYTES];
+    uint8_t clear[BASE_SHA256_BYTES], set[BASE_SHA256_BYTES],
+            other[BASE_SHA256_BYTES], plain[BASE_SHA256_BYTES];
     link_update_build_hash(img, sizeof(img), clear);
-    link_sha256(img, sizeof(img), plain);
+    base_sha256(img, sizeof(img), plain);
     CHECK(memcmp(clear, plain, sizeof(plain)) == 0);   /* flag clear */
     img[at] |= LINK_IMAGE_TBYB_BIT;
     link_update_build_hash(img, sizeof(img), set);
@@ -770,7 +770,7 @@ TEST_CASE(the_build_hash_ignores_the_flag_and_nothing_else)
     /* Fed in pieces that split around the flag's byte. */
     for (uint32_t step = 1u; step < 40u; step += 7u) {
         link_image_hash_t h;
-        uint8_t d[LINK_SHA256_BYTES];
+        uint8_t d[BASE_SHA256_BYTES];
         link_image_hash_begin(&h, sizeof(img), at, false);
         while (!link_image_hash_step(&h, &img[h.pos], step)) {
         }
@@ -925,8 +925,8 @@ TEST_CASE(a_shut_gate_refuses_every_flash_write_with_busy)
     cp.gate_shut = false;
     CHECK_EQ(commit(64u, len), 0u);
     uint16_t regs[16];
-    uint8_t d[LINK_SHA256_BYTES];
-    link_sha256(g_new, len, d);
+    uint8_t d[BASE_SHA256_BYTES];
+    base_sha256(g_new, len, d);
     for (unsigned i = 0; i < 16u; ++i) {
         regs[i] = (uint16_t)(d[2u * i] | (d[2u * i + 1u] << 8));
     }

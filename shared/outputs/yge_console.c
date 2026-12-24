@@ -65,7 +65,8 @@ static void command(const yge_console_io_t *io, uint8_t op, const uint16_t *stag
     f[LINK_YP_W_CMD] = op;
     f[LINK_YP_W_SEQ] = (uint16_t)(seq + 1u);
     f[LINK_YP_W_KEY] = op == (uint8_t)LINK_YGE_OP_ENTER ? LINK_YGE_KEY : 0u;
-    f[LINK_YP_W_CRC] = staged != NULL ? link_kst_crc(staged, LINK_YP_W_STAGED) : 0u;
+    f[LINK_YP_W_CRC] = staged != NULL
+                           ? link_regs_crc(staged, LINK_YP_W_STAGED) : 0u;
     const uint8_t nack = io->write(0u, LINK_YP_W_CMD_FRAME, f);
 
     if (nack != 0u) {

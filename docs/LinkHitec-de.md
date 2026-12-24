@@ -441,7 +441,7 @@ Ein Schreiben sieht andere Register:
 
 Die Prüfsumme ist die CRC-16 des Links (Cyclic Redundancy Check), mit
 0xFFFF begonnen, über das niederwertige und dann das höherwertige Byte jedes
-Registers (`link_kst_crc()`), wie auf der KST-Page.
+Registers (`link_regs_crc()`), wie auf der KST-Page.
 
 Register 0 bis 3 bilden das Kommando. Schreibe genau diese 4 Register
 in einem Frame; die Page übernimmt das Kommando vollständig oder gar

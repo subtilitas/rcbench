@@ -225,7 +225,7 @@ static bool name_char(char ch)
 
 fw_rel_err_t fw_release_parse_sums(const char *text, size_t n,
                                    const char *name,
-                                   uint8_t out[FW_SHA256_BYTES])
+                                   uint8_t out[BASE_SHA256_BYTES])
 {
     if (text == NULL || name == NULL) {
         return FW_REL_SUMS_BAD;
@@ -245,12 +245,12 @@ fw_rel_err_t fw_release_parse_sums(const char *text, size_t n,
         const size_t len = (size_t)(nl - line);
         at += len + 1u;
         /* 64 hex digits, a space, a space or '*', a name of 1 or more. */
-        if (len < 2u * FW_SHA256_BYTES + 3u || line[64] != ' '
+        if (len < 2u * BASE_SHA256_BYTES + 3u || line[64] != ' '
             || (line[65] != ' ' && line[65] != '*')) {
             return FW_REL_SUMS_BAD;
         }
-        uint8_t h[FW_SHA256_BYTES];
-        for (unsigned i = 0; i < FW_SHA256_BYTES; ++i) {
+        uint8_t h[BASE_SHA256_BYTES];
+        for (unsigned i = 0; i < BASE_SHA256_BYTES; ++i) {
             const int hi = hex(line[(size_t)2u * i]);
             const int lo = hex(line[(size_t)2u * i + 1u]);
             if (hi < 0 || lo < 0) {

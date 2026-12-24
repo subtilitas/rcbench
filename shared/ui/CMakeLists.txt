@@ -350,7 +350,7 @@ if(ESP_PLATFORM)
                            REQUIRES gfx theme touch bench logfile settings rxbus sbus link outputs servo can esc
                                     text files clock bleuart witmotion dialknob rcnode sense fwupdate vibe devupd supvan prnengine scanner
                                     safety plane
-                           PRIV_REQUIRES mstime qrcodegen escwire hitec kst openyge pdmini)
+                           PRIV_REQUIRES mstime base qrcodegen escwire hitec kst openyge pdmini)
     # RCBENCH_TOUCH_INJECTOR comes with component text (shared/text).
 else()
     add_library(rcbench_ui STATIC ${SRCS})
@@ -360,6 +360,6 @@ else()
     # RCBENCH_TOUCH_INJECTOR comes with rcbench_text (shared/text).
     target_link_libraries(rcbench_ui PUBLIC rcbench_gfx rcbench_theme rcbench_touch rcbench_bench rcbench_logfile rcbench_settings rcbench_rxbus rcbench_sbus rcbench_link rcbench_outputs rcbench_can rcbench_esc rcbench_servo rcbench_text rcbench_files rcbench_clock rcbench_bleuart rcbench_witmotion rcbench_dialknob rcbench_rcnode rcbench_sense rcbench_fwupdate rcbench_vibe rcbench_devupd rcbench_supvan rcbench_prnengine rcbench_scanner
                           rcbench_safety rcbench_plane
-                          PRIVATE rcbench_mstime rcbench_qrcodegen rcbench_escwire
+                          PRIVATE rcbench_mstime rcbench_base rcbench_qrcodegen rcbench_escwire
                                   rcbench_hitec rcbench_kst rcbench_openyge rcbench_pdmini)
 endif()

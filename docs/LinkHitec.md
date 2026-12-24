@@ -412,7 +412,7 @@ A write sees other registers:
 | 23 | `RX_MODE` | 0 PULL-UP, 1 PRECHARGE: how a D series line receives, from the next OPEN on (4.24). Not covered by the check; 0 after a restart |
 
 The check is the link's CRC-16 (cyclic redundancy check), seeded 0xFFFF,
-over each register's low byte and then its high byte (`link_kst_crc()`), as
+over each register's low byte and then its high byte (`link_regs_crc()`), as
 on the KST page.
 
 Registers 0 to 3 form the command. Write exactly those 4 registers in

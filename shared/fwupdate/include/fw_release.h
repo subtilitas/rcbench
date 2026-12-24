@@ -288,7 +288,7 @@ fw_rel_err_t fw_release_length(int64_t length, bool chunked, uint32_t cap);
  */
 fw_rel_err_t fw_release_parse_sums(const char *text, size_t n,
                                    const char *name,
-                                   uint8_t out[FW_SHA256_BYTES]);
+                                   uint8_t out[BASE_SHA256_BYTES]);
 
 /**
  * @brief The scan of the API's answer for the highest release.

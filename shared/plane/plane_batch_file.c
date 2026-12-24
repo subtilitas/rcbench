@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "fm_crc.h"
+#include "base_crc32.h"
 
 /** @brief The header without the format. */
 #define HEAD "rcbench batch, format "
@@ -236,7 +236,7 @@ size_t plane_batch_format(const plane_t *p, const plane_batch_data_t *d,
         }
     }
     put(&w, "end\n");
-    put(&w, SUM "%08lX\n", (unsigned long)fm_crc32(0u, out, w.len));
+    put(&w, SUM "%08lX\n", (unsigned long)base_crc32_fast(0u, out, w.len));
     if (w.full) {
         out[0] = '\0';
         return 0u;
@@ -649,8 +649,8 @@ static bool check_end(reader_t *r)
     (void)skip(&r->rest, BOM);
     while (next_line(r, &line)) {
         if (!end) {
-            sum = fm_crc32(sum, line.p, line.n);
-            sum = fm_crc32(sum, "\n", 1u);
+            sum = base_crc32_fast(sum, line.p, line.n);
+            sum = base_crc32_fast(sum, "\n", 1u);
             end = is(bare(line), "end");
         } else if (bare(line).n > 0u) {
             char want[sizeof(SUM) + 8u];

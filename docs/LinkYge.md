@@ -205,7 +205,7 @@ counted.
 | 0 | `CMD` | 1 OPEN, 2 CLOSE, 3 ABORT, 4 STOP, 5 CLEAR, 6 ENTER, 7 HAND_DONE, 8 READ, 9 WRITE, 10 LEAVE |
 | 1 | `SEQ` | `SEQ` + 1 modulo 65536 |
 | 2 | `KEY` | 0x59C7 for ENTER and WRITE, else 0 |
-| 3 | `CRC` | `link_kst_crc()` of registers 4 to 11, for OPEN, ENTER and WRITE |
+| 3 | `CRC` | `link_regs_crc()` of registers 4 to 11, for OPEN, ENTER and WRITE |
 | 4 | `PORT` | the programming port, 0 to 3 |
 | 5 | `POWER` | 0 `SWITCHED`, 1 `BY HAND` |
 | 6, 7 | `MV`, `MA` | the supply's set points |

@@ -25,7 +25,7 @@
 #include "bleota.h"
 #include "bleota_head.h"
 #include "devupd.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 
 /** @brief The tests' image, bytes: 34 credit windows and a part. */
 #define IMG 70001u
@@ -63,7 +63,7 @@ typedef struct {
     bleota_dev_t   d;          /**< the device */
     uint8_t        ring[BLEOTA_WINDOW]; /**< the device's buffer */
     uint32_t       flash_n;    /**< bytes written */
-    fw_sha256_t    sha;        /**< over them */
+    base_sha256_t    sha;        /**< over them */
     uint32_t       now;        /**< the clock */
     uint16_t       mtu;        /**< the link's MTU */
     bool           up;         /**< the link stands */
@@ -118,7 +118,7 @@ static void sim_init(sim_t *s)
     s->im.size = IMG;
     s->im.kind = BLEOTA_KIND_DIAL;
     s->im.version = (fw_version_t){ 0u, 25u, 0u, 0u };
-    fw_sha256(s_img, IMG, s->im.sha);
+    base_sha256(s_img, IMG, s->im.sha);
     const bleota_dev_cfg_t cfg = { .kind = BLEOTA_KIND_DIAL,
                                    .confirm = BLEOTA_CONFIRM_PRESS,
                                    .slot = SLOT, .ver = { 0u, 24u, 0u },
@@ -252,14 +252,14 @@ static void device_work(sim_t *s)
         switch (bleota_dev_poll(&s->d, s->now)) {
         case BLEOTA_DO_OPEN:
             s->flash_n = 0u;
-            fw_sha256_init(&s->sha);
+            base_sha256_init(&s->sha);
             bleota_dev_opened(&s->d, true, s->now);
             break;
         case BLEOTA_DO_WRITE: {
             const uint32_t n = bleota_dev_take(&s->d, buf, sizeof buf);
             memcpy(s_flash + s->flash_n, buf, n);
             s->flash_n += n;
-            fw_sha256_add(&s->sha, buf, n);
+            base_sha256_update(&s->sha, buf, n);
             bleota_dev_written(&s->d, true, s->now);
             if (s->slow) {
                 return;
@@ -267,7 +267,7 @@ static void device_work(sim_t *s)
             break;
         }
         case BLEOTA_DO_VERIFY:
-            fw_sha256_done(&s->sha, digest);
+            base_sha256_final(&s->sha, digest);
             (void)bleota_dev_verify(&s->d, digest, s->now);
             break;
         case BLEOTA_DO_INSTALL:

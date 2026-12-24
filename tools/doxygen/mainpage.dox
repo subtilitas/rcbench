@@ -78,8 +78,8 @@
  * | 5 | Services on the bench's model | \ref shared/devupd, \ref shared/prnfiles, \ref shared/rsn9, \ref shared/settings, \ref shared/webaccess |
  * | 4 | Outputs, updates, a plane's set-up; the rules every node shares | \ref shared/fwupdate, \ref shared/ncore, \ref shared/outputs, \ref shared/plane |
  * | 3 | The bench's model, sensors, safety and card files; the small screens | \ref shared/artwork, \ref shared/bench, \ref shared/can, \ref shared/dial, \ref shared/files, \ref shared/safety, \ref shared/sense |
- * | 2 | The link, logs, receiver buses and servo procedures; the look | \ref shared/link, \ref shared/logfile, \ref shared/rxbus, \ref shared/servo, \ref shared/theme |
- * | 1 | Modules that use no other | \ref shared/clock, \ref shared/esc, \ref shared/gfx, \ref shared/ledstrip, \ref shared/mstime, \ref shared/scanner, \ref shared/text, \ref shared/touch, \ref shared/vibe |
+ * | 2 | The link, logs, receiver buses and servo procedures; the look | \ref shared/esc, \ref shared/link, \ref shared/logfile, \ref shared/rxbus, \ref shared/servo, \ref shared/theme |
+ * | 1 | Modules that use no other | \ref shared/base, \ref shared/clock, \ref shared/gfx, \ref shared/ledstrip, \ref shared/mstime, \ref shared/scanner, \ref shared/text, \ref shared/touch, \ref shared/vibe |
  * | 0 | One wire format or library each | every folder of `protocols`, every folder of `third_party` |
  * <!-- END LEVELS -->
  *
@@ -115,6 +115,7 @@
  * | Module | Summary |
  * | --- | --- |
  * | \ref shared/artwork | Fetching a board's drawing from the IOmcu and keeping it in the panel's flash. |
+ * | \ref shared/base | Small helpers several modules need: SHA-256, the CRC-32 of ZIP, little- and big-endian bytes. |
  * | \ref shared/bench | The bench's model and the panel's half of every link page, with the programmers and the run log. |
  * | \ref shared/can | CAN (Controller Area Network) bit timing, the MCP2515 frame arithmetic, a transmit queue and the bus self-test. |
  * | \ref shared/clock | The panel's wall clock: whether it holds a real date, the time zones SETUP offers and the NTP (Network Time Protocol) rules. |

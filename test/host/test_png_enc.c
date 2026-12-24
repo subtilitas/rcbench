@@ -23,7 +23,7 @@
         }                                                                     \
     } while (0)
 
-#include "fm_crc.h"
+#include "base_crc32.h"
 #include "png_enc.h"
 
 /** @brief The file as the sink took it. */
@@ -125,7 +125,7 @@ TEST_CASE(chunks_come_in_order_with_right_sums)
         const char *type = (const char *)g_file + at + 4;
         REQUIRE(at + 12u + n <= g_len);
         CHECK_EQ(be32(g_file + at + 8u + n),
-                 fm_crc32(0u, g_file + at + 4u, 4u + n));
+                 base_crc32_fast(0u, g_file + at + 4u, 4u + n));
         if (seen == 0) {
             CHECK(memcmp(type, "IHDR", 4) == 0);
             CHECK_EQ(n, 13);

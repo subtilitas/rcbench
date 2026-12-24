@@ -291,7 +291,7 @@ static RIG_MAY_GO_UNUSED uint8_t cmd_full(link_yge_op_t op, uint16_t key, bool b
     f[LINK_YP_W_CMD] = (uint16_t)op;
     f[LINK_YP_W_SEQ] = (uint16_t)(reg(LINK_YP_SEQ) + 1u);
     f[LINK_YP_W_KEY] = key;
-    f[LINK_YP_W_CRC] = (uint16_t)(link_kst_crc(g_st, LINK_YP_W_STAGED)
+    f[LINK_YP_W_CRC] = (uint16_t)(link_regs_crc(g_st, LINK_YP_W_STAGED)
                                   ^ (bad_crc ? 1u : 0u));
     return yge_port_write(&g_p, 0u, LINK_YP_W_CMD_FRAME, f, now_ms());
 }

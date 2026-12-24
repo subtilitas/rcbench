@@ -18,7 +18,8 @@ set(SRCS outputs.c outputs_pages.c out_bind.c out_bind_copy.c out_bind_regs.c ou
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include
                            REQUIRES link servo bench sense pdmini phase_tap kst
-                                    hitec escwire openyge rxuart rxbus dshot passthru la sbus)
+                                    hitec escwire openyge rxuart rxbus dshot passthru la sbus
+                           PRIV_REQUIRES base)
 else()
     add_library(rcbench_outputs STATIC ${SRCS})
     target_include_directories(rcbench_outputs PUBLIC include)
@@ -29,5 +30,6 @@ else()
                                                  rcbench_openyge rcbench_rxuart
                                                  rcbench_rxbus
                                                  rcbench_dshot rcbench_passthru
-                                                 rcbench_la rcbench_sbus)
+                                                 rcbench_la rcbench_sbus
+                          PRIVATE rcbench_base)
 endif()

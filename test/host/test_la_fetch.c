@@ -19,6 +19,7 @@
 
 #include "greatest.h"
 
+#include "base_crc32.h"
 #include "link_window.h"
 #include "card_tree.h"
 #include "fm_fake.h"
@@ -131,7 +132,7 @@ static void hold_edge(uint16_t gen)
     g_src.st.count = EVENTS;
     g_src.st.trig = 17u;
     g_src.st.bytes = BYTES;
-    g_src.st.crc = link_crc32(0u, g_src.data, BYTES);
+    g_src.st.crc = base_crc32_small(0u, g_src.data, BYTES);
     g_src.st.gen = gen;
     g_src.st.flags = LINK_LC_F_SOURCE;
 }
@@ -154,7 +155,7 @@ static void hold_raw(void)
     g_src.st.count = n;
     g_src.st.trig = LINK_LA_NO_TRIG;
     g_src.st.bytes = (n + 1u) / 2u;
-    g_src.st.crc = link_crc32(0u, g_src.data, g_src.st.bytes);
+    g_src.st.crc = base_crc32_small(0u, g_src.data, g_src.st.bytes);
     g_src.st.gen = 3u;
 }
 

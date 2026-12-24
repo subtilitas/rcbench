@@ -147,7 +147,7 @@ TEST_CASE(open_takes_the_port_and_reads_its_line)
     CHECK_EQ(g_last_cmd[LINK_HT_W_SEQ], 1u);
     CHECK_EQ(g_last_cmd[LINK_HT_W_KEY], 0u);
     CHECK_EQ(g_last_cmd[LINK_HT_W_CRC],
-             link_kst_crc(g_port.staged, LINK_HT_W_STAGED));
+             link_regs_crc(g_port.staged, LINK_HT_W_STAGED));
     CHECK_EQ(g_hw.take_family, HITEC_D);
     CHECK_EQ(g_hw.take_drive, HITEC_DRIVE_PUSH_PULL);
     CHECK_EQ(g_port.view, LINK_HITEC_VIEW_RUN);

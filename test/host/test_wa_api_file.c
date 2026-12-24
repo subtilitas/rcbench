@@ -26,6 +26,7 @@
 
 #include "wa_api_rig.h"
 
+#include "base_crc32.h"
 #include "card_tree.h"
 #include "text_buf.h"
 #include "wa_zip.h"
@@ -107,7 +108,7 @@ TEST_CASE(a_file_is_sent_byte_for_byte_with_its_etag_and_head)
     CHECK_EQ(wa_api_file(&g_api, "path=BENCH/KST/CONF/MG90S.TXT&mount=1"),
              WA_API_OK);
     CHECK(sends((const uint8_t *)k_kst, sizeof(k_kst) - 1u));
-    const uint32_t crc = wa_crc32(0u, k_kst, sizeof(k_kst) - 1u);
+    const uint32_t crc = base_crc32_fast(0u, k_kst, sizeof(k_kst) - 1u);
     CHECK_EQ(g_api.etag, crc);
     char want[WA_API_HEAD_MAX];
     snprintf(want, sizeof(want),
@@ -183,7 +184,7 @@ TEST_CASE(line_ends_and_a_bom_are_named_and_kept)
     CHECK(has(head(), "Content-Length: 6\r\n"));
     CHECK(has(head(), "X-Rcbench-Bom: 1\r\n"));
     CHECK(has(head(), "X-Rcbench-Lines: 1\r\n"));
-    CHECK_EQ(g_api.etag, wa_crc32(0u, k_bom, sizeof(k_bom)));
+    CHECK_EQ(g_api.etag, base_crc32_fast(0u, k_bom, sizeof(k_bom)));
     /* A BOM read in pieces of 2 bytes comes back whole. */
     CHECK_EQ(read_back(2u), sizeof(k_bom));
     CHECK_EQ(memcmp(g_back, k_bom, sizeof(k_bom)), 0);
@@ -199,7 +200,7 @@ TEST_CASE(one_mib_is_sent_and_one_byte_more_is_refused)
     CHECK_EQ(wa_api_file(&g_api, "path=BIG.TXT"), WA_API_OK);
     CHECK(sends(g_bytes, TEXT_BUF_FILE_MAX));
     CHECK(has(head(), "Content-Length: 1048576\r\n"));
-    CHECK_EQ(g_api.etag, wa_crc32(0u, g_bytes, TEXT_BUF_FILE_MAX));
+    CHECK_EQ(g_api.etag, base_crc32_fast(0u, g_bytes, TEXT_BUF_FILE_MAX));
     fk_file(&g_card, "BIG2.TXT", g_bytes, TEXT_BUF_FILE_MAX + 1u);
     const long reads = g_card.calls[FK_READ];
     CHECK_EQ(wa_api_file(&g_api, "path=BIG2.TXT"), WA_API_TOO_BIG);
