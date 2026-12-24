@@ -47,11 +47,18 @@ void ble_cmd(const uint16_t *cmd);
 /** @brief Each write the node took goes to @p fn; NULL none. */
 void ble_on_write(void (*fn)(const rcnode_ctl_t *w));
 
+/** @brief The node's rail and ports in its frames. */
+void ble_power(bool rail, uint16_t ports);
+
 /** @brief A write is answered this many ms after it went, 0 at once. */
 void ble_write_ms(uint32_t ms);
 
 /** @brief The bond of the link, which stays up without it. */
 void ble_bond(bool on);
+
+/** @brief The node's IOmcu answers nothing: the node goes SAFE.
+ *  @param lost It does not. */
+void ble_iomcu_lost(bool lost);
 
 /** @brief The controller's errors. */
 uint32_t ble_errors(void);

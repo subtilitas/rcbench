@@ -91,15 +91,13 @@ static void save_tapped(void)
     pl_save(false);
 }
 
-/** @brief BATCH: the choice of the run, for a saved plane on the bench. */
+/** @brief BATCH: the choice of the run, for a saved plane. */
 static void batch_tapped(void)
 {
-    if (plane_ctl_plane()->target == (uint8_t)PLANE_ON_NODE) {
-        ui_action_refused(TR(PB_NODE_LATER));
-    } else if (plane_ctl_dirty() || plane_ctl_saving()) {
+    if (plane_ctl_dirty() || plane_ctl_saving()) {
         ui_action_refused(TR(PB_SAVE_FIRST));
     } else if (plane_batch_order(plane_ctl_plane(), PLANE_RUN_LIMIT_RUN,
-                                 pl_bench_ports(), NULL) == 0u) {
+                                 pl_ports(), NULL) == 0u) {
         ui_action_refused(TR(PB_NO_ONE));
     } else {
         pb_open_runs();

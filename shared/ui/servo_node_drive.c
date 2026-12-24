@@ -93,6 +93,11 @@ static bool held_chan(unsigned k, snd_chan_t *out)
     return held;
 }
 
+const rio_snap_t *servo_node_drive_snap(void)
+{
+    return s_snap_ok ? &s_snap : NULL;
+}
+
 snd_why_t servo_node_drive_chan(unsigned k, snd_chan_t *out)
 {
     if (held_chan(k, out)) {

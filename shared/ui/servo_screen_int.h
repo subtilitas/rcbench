@@ -842,6 +842,7 @@ typedef struct {
      *  not the programmer, stays on the left card, and the programmer's
      *  run ends once the LEAVE has (lim_end_due). */
     bool      lim_leaving;
+    bool      lim_connect_due; /**< a node port: the CONNECT waits (nr_connect()) */
     uint8_t   lim_fam;      /**< the family the programmer's run began as */
     bool      lim_end_due;  /**< the programmer's run ends once the LEAVE has ended */
     /** @brief It ended as FAIL: the supplies go off once the programmer's run
@@ -1373,6 +1374,16 @@ typedef enum {
 } nr_row_t;
 /** @brief SERVO's target is a servo node port.  @return true then */
 bool nr_on(void);
+/** @brief The target's node reads SAFE in its own frame, and its pages were
+ *         read after the run's pulse let the tunnel go: both take the link's
+ *         time, and the node's programming port starts no session before.
+ *  @return true too for a local target */
+bool nr_safe(void);
+/** @brief A run's CONNECT, held back until nr_safe(): each frame after the
+ *         run's step.  @param due the run's own memory of one held back
+ *  @param asked the step asks for it now  @param running the run goes on
+ *  @return true when it is to be sent now */
+bool nr_connect(bool *due, bool asked, bool running);
 /** @brief No PD mini feeds the run: a node port, or the carrier's port.
  *  @return true then */
 bool lim_no_pd(void);

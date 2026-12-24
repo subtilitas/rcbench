@@ -7,6 +7,7 @@
  * - test_plane_screen.c
  * - test_plane_card.c
  * - test_plane_art.c
+ * - test_plane_parts.c
  *
  * SPDX-License-Identifier: MIT
  */

@@ -65,6 +65,7 @@ typedef struct {
     char        why[128];  /**< the whole reason, "" for a row met      */
     bool        bad;       /**< it keeps the hold back                  */
     bool        warn;      /**< to be looked at                         */
+    bool        keep;      /**< it stays when the card is short of room */
 } pb_check_t;
 
 /** @brief The driver's state. */
@@ -105,6 +106,7 @@ typedef struct {
     uint8_t       axis[PLANE_KEYS]; /**< it, for a position without a
                                  direction                               */
     uint8_t       plug;     /**< PLUG's port; 0 none proposed yet        */
+    bool          only;     /**< CENTER: the next dot tapped runs alone  */
     uint8_t       row_n;    /**< servos in CENTER's row as its hold ended */
     pb_check_t    row[PB_ROWS]; /**< READY's rows                        */
     uint8_t       rows;     /**< how many                                */
@@ -156,6 +158,13 @@ void pb_repeat(void);
 void pb_skip(void);
 /** @brief The step's one way on: NEXT, GO ON, PLUGGED IN, IT LIES. */
 void pb_go_on(void);
+
+/** @brief PLUG names a port: it is kept in the batch's file as one to look
+ *         at, before anybody touches a plug.
+ *  @param port The port, from 1. */
+void pb_plug_choose(unsigned port);
+/** @brief ONLY ONE SERVO: the next dot tapped runs alone; again, all. */
+void pb_only(void);
 /** @brief A dot tapped.  @param key The position. */
 void pb_to(plane_key_t key);
 /** @brief UP or DOWN tapped.  @param went PLANE_THROW_UP or _DOWN. */
@@ -207,6 +216,9 @@ void pb_leave(void);
 /** @brief Whether the maker of the position's servo has to be asked.
  *  @return true while it is not known */
 bool pb_asks_maker(void);
+/** @brief Whether READY shows that question: not while LEAVE THAT PORT SO has
+ *         its place.  @return true then */
+bool pb_shows_maker(void);
 /** @brief Whether a kind of run cannot run on this bench.
  *  @param run The kind.  @return why; NULL when it can */
 const char *pb_run_why(plane_run_t run);
@@ -289,3 +301,49 @@ void pb_draw_batch(gfx_canvas_t *c);
  *         its dots and labels.
  *  @param c The canvas.  @param chosen The marked position. */
 void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen);
+/* ------------------------------------------ the node, plane_batch_node.c */
+
+/** @brief Whether the plane is on a servo node.  @return true then */
+bool pb_on_node(void);
+/** @brief What of the plane's node keeps every start back: none bound,
+ *         another one, or one whose firmware has no channel stream.
+ *  @return the line, valid until the next call; NULL for nothing */
+const char *pb_node_why(void);
+/** @brief Whether USE THIS NODE is offered: another node is bound than the
+ *         plane's.  @return true then */
+bool pb_node_offers(void);
+/** @brief The plane goes over to the bound node: every port is to be looked
+ *         at before it is driven. */
+void pb_node_use(void);
+/** @brief Whether a node's port waits to go back, or a note of one does not
+ *         read: LEAVE THAT PORT SO shows.  @return true then */
+bool pb_node_owes(void);
+/** @brief Whether the step waits for ACCEPT on the node's own screen: a new
+ *         link, or after a STOP.  @return true then */
+bool pb_node_accept(void);
+/** @brief Whether the batch or the plane is on its way to the card.
+ *  @return true then */
+bool pb_node_saving(void);
+/** @brief READY's rows of the node: why it cannot be, or what the hold
+ *         switches on.  @param center the step is CENTER
+ *  @return false when it cannot: the run's own reasons say the same */
+bool pb_node_rows(bool center);
+/** @brief The step ACCEPT, with a picture of what the node shows.
+ *  @param c the canvas */
+void pb_draw_accept(gfx_canvas_t *c);
+
+/** @brief A READY row more.  @param label its label  @param why its reason,
+ *         NULL none  @param bad it keeps the hold back  @return the row */
+pb_check_t *pb_check(const char *label, const char *why, bool bad);
+/** @brief One line of text in a box.  @param c the canvas  @param x left
+ *  @param y top  @param w width  @param t the text  @param f the face
+ *  @param ink its colour */
+void pb_line(gfx_canvas_t *c, int x, int y, int w, const char *t,
+             const gfx_font_t *f, gfx_color_t ink);
+/** @brief Text broken at spaces, 22px a row in the label face.
+ *  @param c the canvas  @param x left  @param y top  @param w width
+ *  @param rows at most  @param t the text  @param ink its colour
+ *  @return the y under it */
+int pb_para(gfx_canvas_t *c, int x, int y, int w, int rows, const char *t,
+            gfx_color_t ink);
+

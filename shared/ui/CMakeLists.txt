@@ -40,6 +40,8 @@ set(SRCS
     servo_node_link.c
     servo_node_ready.c
     servo_node_run.c
+    servo_node_prep.c
+    servo_run_node.c
     servo_node_runs.c
     ui_board.c
     ui_router.c
@@ -321,6 +323,7 @@ set(SRCS
     # PLANE, in a folder of its own.
     plane/plane_art.c
     plane/plane_batch_card.c
+    plane/plane_batch_node.c
     plane/plane_batch_draw.c
     plane/plane_batch_ready.c
     plane/plane_batch_why.c

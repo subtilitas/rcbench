@@ -284,7 +284,9 @@ static void chain_tick(float dt_s)
     if (!pb.chain) {
         return;
     }
-    pb.chain_s += dt_s;
+    /* A node's port goes back first; that ends by itself or by a STOP. */
+    pb.chain_s = (pb_on_node() && !pb.set && servo_run_own())
+                     ? 0.0f : pb.chain_s + dt_s;
     if (pb.set) {
         bool ready = true;
         servo_run_why_t w[SERVO_RUN_WHY_MAX];
@@ -363,6 +365,7 @@ uint32_t pb_signature(void)
         pb.ask ? pb.asked.left_ms / 1000u : 0u, pb.plug, pb.failed,
         pb.saving, pb.have ? 1u : 0u, pb.b.node_off ? 1u : 0u, pb.move,
         pb_ready() ? 1u : 0u, plane_batch_waiting(&pb.b), pb.pulses,
+        pb.only ? 1u : 0u,
     };
     uint32_t h = mix_text(2166136261u, pb.st.phase);
     for (size_t i = 0u; i < sizeof(part) / sizeof(part[0]); ++i) {
@@ -392,7 +395,7 @@ void pb_tick(float dt_s)
     servo_run_status(&pb.st);
     if (pb_step() == PLANE_STEP_PLUG && pb.plug == 0u) {
         const unsigned own = plane_ctl_plane()->pos[pb.b.key].port;
-        pb.plug = (uint8_t)((own != 0u && own <= pb.b.ports) ? own : 1u);
+        pb_plug_choose((own != 0u && own <= pb.b.ports) ? own : 1u);
     }
     chain_tick(dt_s);
     pb_rows_tick();
@@ -420,6 +423,10 @@ void pb_tick(float dt_s)
 
 bool pb_press(void)
 {
+    if (pb.only && pb_step() == PLANE_STEP_CENTER) {
+        ui_action_refused(TR(PB_ONLY_WHICH));
+        return false;
+    }
     if (!pb_ready()) {
         for (uint8_t i = 0u; i < pb.rows; ++i) {
             if (pb.row[i].bad) {
@@ -477,6 +484,15 @@ void pb_close(void)
     pb_save_tick();
 }
 
+void pb_plug_choose(unsigned port)
+{
+    pb.plug = (uint8_t)port;
+    if (plane_batch_plug_opens(plane_ctl_batch(), plane_ctl_plane(), pb.b.key,
+                               port)) {
+        pb_owe_save();
+    }
+}
+
 /** @brief A new step: what the last one showed goes. */
 static void moved_on(void)
 {
@@ -484,6 +500,7 @@ static void moved_on(void)
     pb.move = (uint8_t)PLANE_MOVE_OK;
     ui_hold_reset(&pb.hold);
     pb.plug = 0u;
+    pb.only = false;
 }
 
 void pb_repeat(void)
@@ -507,12 +524,14 @@ void pb_skip(void)
 void pb_go_on(void)
 {
     bool ok = false;
+    uint16_t wired;
     switch (pb_step()) {
     case PLANE_STEP_LOOK:   ok = plane_batch_look_on(&pb.b); break;
     case PLANE_STEP_WIRE:
+        wired = pb.b.due;
         ok = plane_batch_wired(&pb.b);
         if (ok) {                   /* and it is not asked again */
-            plane_batch_as_drawn(plane_ctl_batch(), plane_ctl_plane());
+            plane_batch_as_drawn(plane_ctl_batch(), plane_ctl_plane(), wired);
             pb_owe_save();
         }
         break;
@@ -534,10 +553,22 @@ void pb_go_on(void)
     }
 }
 
+void pb_only(void)
+{
+    pb.only = !pb.only;
+}
+
 void pb_to(plane_key_t key)
 {
     if (pb_driven()) {
         ui_action_refused(TR(PB_BUSY));
+    } else if (pb.only && pb_step() == PLANE_STEP_CENTER) {
+        if (plane_batch_only(&pb.b, key)) {
+            pb_owe_save();
+            moved_on();
+        } else {
+            ui_action_refused(TR(PB_NOT_IN));
+        }
     } else if (plane_batch_leave_out(&pb.b, key)) {
         pb_owe_save();
         moved_on();
