@@ -89,7 +89,7 @@ static inline void rows_read_back(const servo_limrun_t *r, const char *csv)
  * @brief Hold the rows to the searches they came from: a search's rows in
  *        one stretch, one side and one search number each, from the center
  *        outward in 10us steps (the last step shorter at the travel's end),
- *        the first SERVO_LIMIT_BASELINE_STEPS BASE, a BOUND row only last,
+ *        the first SERVO_LIMIT_BASELINE_STEPS BASE unless bound, a BOUND row only last,
  *        its threshold under its current and its endpoint 25us inside the
  *        last free row.
  * @param r      The run.
@@ -120,7 +120,8 @@ static inline unsigned rows_shape(const servo_limrun_t *r, uint16_t center)
         }
         CHECK(w->search >= 1u && w->search <= 3u);
         CHECK_EQ(w->state == SERVO_LIMRUN_ROW_BASE,
-                 at < SERVO_LIMIT_BASELINE_STEPS);
+                 at < SERVO_LIMIT_BASELINE_STEPS
+                     && w->state != SERVO_LIMRUN_ROW_BOUND);
         CHECK_EQ(w->thr_ma == 0u, w->state == SERVO_LIMRUN_ROW_BASE);
         if (w->state == SERVO_LIMRUN_ROW_FREE) {
             CHECK(w->ma <= w->thr_ma);

@@ -390,7 +390,7 @@
  *
  * Level: 2, The link, logs, receiver buses and servo procedures; the look.
  *
- * Entry points: \ref shared/servo/include/servo_rudder_auto.h "servo_rudder_auto.h", \ref shared/servo/include/servo_angle.h "servo_angle.h", \ref shared/servo/include/servo_ask.h "servo_ask.h", \ref shared/servo/include/servo_move.h "servo_move.h", \ref shared/servo/include/servo_range.h "servo_range.h", \ref shared/servo/include/servo_sweep.h "servo_sweep.h", \ref shared/servo/include/servo_test_io.h "servo_test_io.h", \ref shared/servo/include/servo_gap.h "servo_gap.h" and 5 more headers.
+ * Entry points: \ref shared/servo/include/servo_rudder_auto.h "servo_rudder_auto.h", \ref shared/servo/include/servo_angle.h "servo_angle.h", \ref shared/servo/include/servo_ask.h "servo_ask.h", \ref shared/servo/include/servo_move.h "servo_move.h", \ref shared/servo/include/servo_range.h "servo_range.h", \ref shared/servo/include/servo_sweep.h "servo_sweep.h", \ref shared/servo/include/servo_test_io.h "servo_test_io.h", \ref shared/servo/include/servo_gap.h "servo_gap.h" and 6 more headers.
  *
  * Uses: \ref shared/mstime, \ref shared/text.
  *

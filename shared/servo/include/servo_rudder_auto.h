@@ -230,7 +230,13 @@
  * SERVO_LIMRUN_STALL_MS end it, as SERVO_RAUTO_WHY_BINDS with the angle
  * while a measure drives the servo and the surface lies more than the
  * tolerance short of its goal, else as SERVO_RAUTO_WHY_STALL; no window
- * for SERVO_LIMRUN_WIN_STALE_MS ends it; the angle source not answering
+ * for SERVO_LIMRUN_WIN_STALE_MS ends it; while the run drives the servo
+ * (phases FIRST and ASK_MOVE, SEARCH, the measures and RETURN) LIMIT RUN's
+ * check of the rail (servo_rail.h) ends it on a window without the rail
+ * voltage (SERVO_RAUTO_WHY_NO_VOLTAGE), and on one under 3.0V or more than
+ * 1.0V from the run's first (SERVO_RAUTO_WHY_SUPPLY), the voltage judged
+ * from SERVO_LIMRUN_RETURN_MS after the run's start or its ARM on; the
+ * angle source not answering
  * for longer than SERVO_GAP_MAX_MS, or again sooner than
  * SERVO_GAP_EVERY_MS after the start of the last gap, ends it
  * (SERVO_RAUTO_WHY_ANGLE).  A measure takes no angle inside a gap.
@@ -259,6 +265,7 @@
 #include "servo_gap.h"
 #include "servo_limit.h"
 #include "servo_limrun.h"
+#include "servo_rail.h"
 #include "servo_ramp.h"
 #include "servo_settle.h"
 #include "servo_test.h"
@@ -482,7 +489,8 @@ typedef enum {
     SERVO_RAUTO_WHY_WRITE_CAP, /**< SERVO_RAUTO_WRITES_MAX writes of a side */
     SERVO_RAUTO_WHY_BENCH,     /**< the bench did not switch to SAFE or
                                     ARMED in time */
-    SERVO_RAUTO_WHY_SUPPLY,    /**< the supply's set points changed */
+    SERVO_RAUTO_WHY_SUPPLY,    /**< the supply's set points or the rail's
+                                    voltage changed */
     SERVO_RAUTO_WHY_NO_EFFECT, /**< writes that did not move their side */
     SERVO_RAUTO_WHY_CAP,       /**< a value over 50% from the first estimate */
     SERVO_RAUTO_WHY_VERIFY,    /**< a verify measure outside the tolerance */
@@ -491,6 +499,10 @@ typedef enum {
     SERVO_RAUTO_WHY_NEUTRAL,   /**< KST: NEUTRAL outside 1360.0us to
                                     1640.0us */
     SERVO_RAUTO_WHY_RESERVE,   /**< a margin set for a Hitec servo */
+    SERVO_RAUTO_WHY_NO_VOLTAGE, /**< a window without the rail voltage while
+                                     the run drives the servo */
+    SERVO_RAUTO_WHY_CENTER,     /**< an end at the center: bound within 30us
+                                     of it, no travel to measure */
     SERVO_RAUTO_WHY_COUNT,
 } servo_rauto_why_t;
 
@@ -579,6 +591,8 @@ typedef struct {
     uint8_t  step_n;                  /**< steps recorded */
     bool     have_win;                /**< a window arrived */
     uint32_t last_win_ms;             /**< the last window's time */
+    servo_rail_t rail;                /**< the rail while the run drives the
+                                           servo */
     bool     elevated;                /**< window means above STALL_MA */
     uint32_t elevated_ms;             /**< since then */
     unsigned out_line;                /**< the outbox's next line */
@@ -750,7 +764,7 @@ bool servo_rauto_widen(const servo_rauto_t *r, uint16_t prof_us[2]);
  */
 bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg, uint32_t now_ms);
 /**
- * @brief One INA3221 window: the current guard.
+ * @brief One INA3221 window: the guards of the current and of the rail.
  * @param r Run state; nothing unless RUNNING.
  * @param w The window; NULL, or one without a current reading, is ignored.
  */
@@ -990,7 +1004,8 @@ bool servo_rauto_in_cap(uint16_t value0, float goal_deg, float first_deg,
  *        a current guard, the meter, or the angle source.
  * @param why      The run's reason.
  * @param test_why For SERVO_RAUTO_WHY_TEST, the caller's.
- * @return true for HARD, STALL, BINDS, STOP, ANGLE and a WHY_TEST that
+ * @return true for HARD, STALL, BINDS, STOP, CENTER, ANGLE, NO_VOLTAGE and a
+ *         WHY_TEST that
  *         servo_test_abort_error() calls an error.
  */
 bool servo_rauto_why_error(servo_rauto_why_t why, servo_test_abort_t test_why);
