@@ -528,6 +528,52 @@ TEST_CASE(the_hitec_page_restores_a_failed_run)
     }
 }
 
+/* DISMISS on the HITEC page takes 2s and writes nothing.  A record whose
+ * values the servo holds already opens no page, and stays. */
+TEST_CASE(the_hitec_page_dismisses_a_record)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    char t[64];
+    hl_fresh(false);
+    hl_settings(SERVO_LIMRUN_FAM_HITEC_D, true);
+    memset(mem, 0, sizeof(mem));
+    servo_orig_keep_start(mem, NULL, 0u);
+    (void)servo_active_clear(false);
+    stopped_at_a_save();
+    g_drv.dreg[0xB2] = 3351u;
+    g_drv.dreg[0xB0] = 13003u;
+    hitec_panel_open();
+    CHECK_EQ(hitec_panel_run_connect((uint8_t)HITEC_D, true, 5000u, 1000u),
+             HITEC_PROG_MSG_NONE);
+    hl_ms(8000u);
+    hitec_panel_run_end();
+    CHECK_EQ(servo_orig_keep_count(false), 1u);
+    snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
+    restore_open();
+    page_press(hitec_panel_choice_rect(entry(t)), 0u);
+    page_press(hitec_panel_choice_rect(entry("3351/13003 HITEC001")), 0u);
+    CHECK_EQ(hitec_panel_editor(), 0);
+    CHECK_EQ(hitec_prog_changes(model()), 0u);
+    CHECK_EQ(servo_orig_keep_count(false), 1u);
+    const unsigned saves = g_drv.d_saves;
+    for (int k = 0; k < 2; ++k) {
+        restore_open();
+        page_press(hitec_panel_choice_rect(entry(t)), 0u);
+        const gfx_rect_t r = hitec_panel_choice_rect(0);
+        const gfx_rect_t drop = { (int16_t)(r.x + r.w + 8), r.y, 130, r.h };
+        page_press(drop, k == 0 ? 1000u : 2200u);
+        CHECK_EQ(servo_orig_keep_count(false), k == 0 ? 1u : 0u);
+        if (k == 0) {
+            page_press(hitec_panel_choice_cancel_rect(), 0u);
+        }
+    }
+    CHECK_EQ(hitec_panel_editor(), 0);
+    CHECK_EQ(g_drv.d_saves, saves);
+    (void)hitec_prog_leave(hitec_panel_model());
+    hl_ms(8000u);
+    hitec_panel_close();
+}
+
 /* SET_SERVO_PROG_V at 6.0V and at 4.8V, with and without a PD mini: the
  * run's sessions ask 5000mV.  A PD mini that feeds the servo is at 5.0V
  * after the run and stays there.  The run over, the HITEC page's
@@ -572,6 +618,7 @@ int main(void)
     RUN(a_new_hitec_run_counts_on_the_values_of_the_backup);
     RUN(a_second_failed_hitec_run_names_the_first_file);
     RUN(the_hitec_page_restores_a_failed_run);
+    RUN(the_hitec_page_dismisses_a_record);
     RUN(a_hitec_limit_run_programs_at_5v_whatever_prog_v_holds);
     return test_summary("servo_limit_hitec");
 }
