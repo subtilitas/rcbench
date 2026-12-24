@@ -368,11 +368,11 @@ TEST_CASE(an_open_that_fails_or_is_refused_holds_nothing_after_it)
     CHECK_EQ(hcmd(LINK_HITEC_OP_OPEN, OTHER, 0), 0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_NO_PIN);
     CHECK(!sp_held());
-    hitec_port_other_mask(&g_port, (uint8_t)(1u << CH));
+    hitec_port_other(&g_port, (uint8_t)(1u << CH));
     CHECK_EQ(hcmd(LINK_HITEC_OP_OPEN, CH, 0), 0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_HELD);
     CHECK(!sp_held());
-    hitec_port_other_mask(&g_port, 0u);
+    hitec_port_other(&g_port, 0u);
     hitec_port_bench_armed(&g_port, true);
     CHECK_EQ(hcmd(LINK_HITEC_OP_OPEN, CH, 0), 0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_ARMED);

@@ -70,6 +70,7 @@
 #include "hitec_port.h"
 #include "esc_port.h"
 #include "yge_port.h"
+#include "wire_set.h"
 #include "oy_line.h"
 #include "rx_frame_page.h"
 #include "rx_pass.h"
@@ -1940,18 +1941,50 @@ static inline bool heartbeat_edge(void)
 }
 
 /**
- * @brief What holds the bank down: the programming ports out of PWM, held by the
- * KST, HITEC, ESC_WIRE or YGE_PROG page, in any state but PWM and free;
- * ESC_PORT_QUIET_SLOT for an output slot the ESC_WIRE page holds.
+ * @brief What every programmer family holds now, by the list of wire_set.h:
+ *        kst_port_facts() of s_kst and so on.  The rules over it are
+ *        that header's; a port's step, a page write and a take or give move
+ *        it, so each question reads it again.
+ *
+ * @param f Takes the facts, one entry a family.
+ */
+static inline void ports_facts(wire_facts_t f[WIRE_COUNT])
+{
+/// @cond X_MACRO
+#define PORT_FACTS(name, NAME, kind) \
+    name##_port_facts(&s_##name, s_now_ms, &f[WIRE_##NAME]);
+    WIRE_FAMILIES(PORT_FACTS)
+#undef PORT_FACTS
+/// @endcond
+}
+
+/**
+ * @brief What holds the bank down: the programming ports out of PWM, held by
+ * a programmer's page in any state but PWM and free; ESC_PORT_QUIET_SLOT for
+ * an output slot the ESC_WIRE page holds.
  *
  * @return One bit per programming port, and ESC_PORT_QUIET_SLOT.
  */
 static inline uint8_t ports_quiet(void)
 {
-    return (uint8_t)(kst_port_quiet_mask(&s_kst)
-                     | hitec_port_quiet_mask(&s_hitec)
-                     | esc_port_quiet_mask(&s_esc)
-                     | yge_port_quiet_mask(&s_yge));
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
+    return wire_quiet(f);
+}
+
+/**
+ * @brief Whether a session holds a pin its output slot needs back: OUTPUTS and
+ * CHAN_CFG are not written then.
+ *
+ * @return True while the ESC_WIRE page is held.
+ */
+static inline bool ports_slot_held(void)
+{
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
+    return wire_slot_held(f);
 }
 
 /**
@@ -1972,117 +2005,127 @@ static inline void ports_hold_follow(void)
  */
 static inline uint8_t ports_wire(void)
 {
-    return (uint8_t)(kst_port_pin_mask(&s_kst)
-                     | hitec_port_pin_mask(&s_hitec)
-                     | esc_port_pin_mask(&s_esc)
-                     | yge_port_pin_mask(&s_yge)
-                     | rx_port_pin_mask(&s_rx_port));
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
+    return (uint8_t)(wire_pins(f) | rx_port_pin_mask(&s_rx_port));
 }
 
 /**
- * @brief Each wire page told which ports the others hold: neither KST nor HITEC
- * takes a port the other has.  An ESC session and a servo session share one PD
- * mini, so ESC_WIRE, YGE_PROG and the two exclude each other on every port
- * (yge_port_others()); a firmware update keeps ESC_WIRE and YGE_PROG out as
- * well.
+ * @brief Each wire page told which ports the others hold (wire_others()):
+ * two servo families exclude each other port by port, an ESC session and any
+ * other session on every port, and the receiver page every wire page.
  *
- * Called before and after a write of KST, HITEC, ESC_WIRE or YGE_PROG and once
- * a pass:
+ * Called before and after a write of a programmer's page and once a pass:
  * a command is judged against the masks as they stand at it, after a PROG
  * or OUTPUTS write earlier in the same batch of frames.
  */
 static inline void ports_exclusive(void)
 {
-    const uint8_t esc = esc_port_supply_hold(&s_esc) ? 0xFFu : 0u;
-    const uint8_t yge = yge_port_supply_hold(&s_yge) ? 0xFFu : 0u;
-    /* The receiver page holds a port: the 5V of the ports is common to all of
-     * them, so every other wire page refuses every port.  It holds neither
-     * the SUPPLY page nor ARM. */
-    const uint8_t rx = rx_port_hold(&s_rx_port) ? 0xFFu : 0u;
+    wire_facts_t f[WIRE_COUNT];
 
-    /* What the held output needs back: no write takes its PIO room. */
-    prog_port_freeze(&s_prog, esc != 0u);
-    tone_page_freeze(&s_tone, esc != 0u);
-    supply_page_wire_freeze(&s_supply, (esc | yge) != 0u);
+    ports_facts(f);
+    /* What the held output needs back: no write takes its PIO room.  A
+     * programming port that KST, HITEC or YGE gives back needs none: a DShot
+     * port is no session's (prog_port_wire_pin()), and its FUNC is not
+     * written while a session runs. */
+    prog_port_freeze(&s_prog, wire_slot_held(f));
+    tone_page_freeze(&s_tone, wire_slot_held(f));
+    supply_page_wire_freeze(&s_supply, wire_esc_held(f));
 
-    /* The node's rail: CONNECT refused for a BEC found, and without the
-     * port switches while another channel is active (iomcu_rsn.c). */
-    const uint8_t rail = rsn_prog_refused();
-    const uint8_t servo = (uint8_t)(kst_port_quiet_mask(&s_kst)
-                                    | hitec_port_quiet_mask(&s_hitec));
-
-    kst_port_other_mask(&s_kst, (uint8_t)(hitec_port_quiet_mask(&s_hitec) | esc
-                                          | yge | rx | rail));
-    hitec_port_other_mask(&s_hitec, (uint8_t)(kst_port_quiet_mask(&s_kst) | esc
-                                              | yge | rx | rail));
-    esc_port_other(&s_esc, (uint8_t)(kst_port_quiet_mask(&s_kst)
-                                     | hitec_port_quiet_mask(&s_hitec)
-                                     | yge_port_quiet_mask(&s_yge)
-                                     | (update_hw_holds_arm() ? 0x80u : 0u)
-                                     | (s_supply_attach && !s_pd_open ? 0x40u
-                                                                      : 0u)
-                                     | (rsn_esc_refused() ? 0x20u : 0u)
-                                     | (rx != 0u ? 0x10u : 0u)));
-    yge_port_other(&s_yge, yge_port_others((uint8_t)(servo | rx),
-                                           esc != 0u,
-                                           s_supply_attach && !s_pd_open,
-                                           update_hw_holds_arm(), rail));
-    rx_port_other(&s_rx_port, rx_port_others(servo, esc != 0u, yge != 0u,
-                                        update_hw_holds_arm(), rail));
+    const wire_bench_t bench = {
+        /* The node's rail: CONNECT refused for a BEC found, and without the
+         * port switches while another channel is active (iomcu_rsn.c). */
+        .rail = rsn_prog_refused(),
+        /* The receiver page holds a port: the 5V of the ports is common to
+         * all of them, so every other wire page refuses every port.  It
+         * holds neither the SUPPLY page nor ARM. */
+        .rx = rx_port_hold(&s_rx_port),
+        .update = update_hw_holds_arm(),
+        .attach = s_supply_attach && !s_pd_open,
+        .bec = rsn_esc_refused(),
+    };
+/// @cond X_MACRO
+#define PORT_OTHERS(name, NAME, kind) \
+    name##_port_other(&s_##name, wire_others(f, WIRE_##NAME, &bench));
+    WIRE_FAMILIES(PORT_OTHERS)
+#undef PORT_OTHERS
+/// @endcond
+    rx_port_other(&s_rx_port, wire_rx_others(f, &bench));
 }
 
 /**
- * @brief A wire page holds the SUPPLY page: the KST port out of PWM, or the
- * HITEC port held, from its OPEN to its CLOSE.
+ * @brief Every programmer's page told whether the bank is armed.
  *
- * @return True when the SUPPLY page is held.
+ * @param armed True while it is, or is asked to be.
  */
-static inline bool ports_hold_supply(void)
+static inline void ports_armed(bool armed)
 {
-    return kst_port_state(&s_kst) != LINK_KST_PWM
-           || hitec_port_supply_hold(&s_hitec);
+/// @cond X_MACRO
+#define PORT_ARMED(name, NAME, kind) name##_port_bench_armed(&s_##name, armed);
+    WIRE_FAMILIES(PORT_ARMED)
+#undef PORT_ARMED
+/// @endcond
 }
 
 /**
- * @brief A wire page writes to a servo's memory now: the KST port's
- * session sending a WRITE, RESTORE or RELEASE, or the HITEC port's step
- * running or its MORE bit standing (protocol 4.31).
+ * @brief One pass of every programmer's port, in the list's order.  A stop
+ * cuts a session's transaction, a write of an ESC's too; a firmware update
+ * that started stops an ESC session as well.
  *
- * Told to the SUPPLY page with ports_hold_supply() after a write of either
- * page and once a pass, so a SUPPLY OFF in the same batch of frames as the
- * command that starts a write is judged against that write.
- *
- * @return True while a write runs.
+ * @param safe   The heartbeat is trusted and the link not silent.
+ * @param stop   A stop edge or a disarm.
+ * @param update A firmware update holds the bench.
+ * @param now    The clock, ms.
  */
-static inline bool ports_writing(void)
+static inline void ports_step(bool safe, bool stop, bool update, uint32_t now)
 {
-    return kst_port_writing(&s_kst) || hitec_port_writing(&s_hitec);
+/// @cond X_MACRO
+#define PORT_STEP(name, NAME, kind) \
+    name##_port_step(&s_##name, safe, \
+                     stop || (update && (kind) != WIRE_SERVO), now);
+    WIRE_FAMILIES(PORT_STEP)
+#undef PORT_STEP
+/// @endcond
 }
 
 /**
- * @brief Tell the ports' supply that a port holds it and whether it writes:
+ * @brief What the sessions hold of the SUPPLY page and of PROG_SUPPLY, on a
+ * board that switches the ports' own supply and on any other (wire_supply()).
+ *
+ * @return What is held.
+ */
+static inline wire_supply_t ports_supply(void)
+{
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
+    return wire_supply(f, prog_supply_fitted(&s_psup));
+}
+
+/**
+ * @brief Tell the ports' supply that a port holds it and whether it writes
+ *        to a device's memory:
  *        the PROG_SUPPLY page on a board that switches the ports' own
  *        supply, the SUPPLY page on any other.  The other one is told no
  *        port holds it: on the rbmod carrier the PD mini feeds the servo
- *        rails and no programming port.  An ESC or YGE session holds the
+ *        rails and no programming port.  An ESC family's session holds the
  *        SUPPLY page on every board, and PROG_SUPPLY where it is fitted;
  *        its write holds the SUPPLY page's OFF back as a port's does.
+ *
+ * Called after a write of a programmer's page and once a pass, so a SUPPLY
+ * OFF in the same batch of frames as the command that starts a write is
+ * judged against that write.
  */
 static inline void ports_tell_supply(void)
 {
-    const bool own = prog_supply_fitted(&s_psup);
-    const bool hold = ports_hold_supply();
-    const bool writing = ports_writing();
-    const bool esc = esc_port_supply_hold(&s_esc) || yge_port_supply_hold(&s_yge);
-    supply_page_hold(&s_supply, (!own && hold) || esc);
-    /* An ESC wire or YGE write holds the panel's OFF as a port's does. */
-    supply_page_port_writes(&s_supply,
-                            supply_page_session_writes(!own && writing,
-                                                       esc_port_writing(&s_esc),
-                                                       yge_port_writing(&s_yge)));
+    const wire_supply_t s = ports_supply();
+
+    supply_page_hold(&s_supply, s.hold);
+    supply_page_port_writes(&s_supply, s.writing);
     /* Under an ESC session its ON is refused, on the rule of a port's hold. */
-    prog_supply_hold(&s_psup, (own && hold) || esc);
-    prog_supply_port_writes(&s_psup, own && writing);
+    prog_supply_hold(&s_psup, s.own_hold);
+    prog_supply_port_writes(&s_psup, s.own_writing);
     /* The node's rail: a panel's OFF of the session's output waits for the
      * write as the PD mini's does. */
     rsn_prog_tell();
@@ -2108,6 +2151,9 @@ static inline uint8_t ports_pulsing(void)
  */
 static inline void reserve_held(void)
 {
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
     outputs_reserve_pins(&s_outputs, s_base_reserved
 #if IOMCU_CONSOLE
                                      | s_console_pins
@@ -2116,7 +2162,7 @@ static inline void reserve_held(void)
                                      | sense_page_held(&s_sense)
                                      | tone_page_pins(&s_tone)
                                      | prog_port_pins(&s_prog)
-                                     | esc_port_pins(&s_esc)
+                                     | wire_slot_pins(f)
                                      | thru_pins());
 }
 

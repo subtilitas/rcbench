@@ -291,20 +291,6 @@ typedef void (*pass_pad_fn)(void *ctx, unsigned k, bool mirror);
 uint16_t pass_page_route(const pass_page_t *p, const outputs_t *o,
                          pass_pad_fn pad, void *ctx);
 
-/**
- * @brief Whether a programming session is open, for FLAGS bit 1
- *        (LINK_PA_F_SESSION): a KST or HITEC session out of PWM or holding
- *        its port's pin, or an ESC_WIRE session on a programming port or on
- *        an output slot, from OPEN until its line is given back.
- *
- * @param kst    The KST port; NULL for none.
- * @param hitec  The HITEC port; NULL for none.
- * @param esc    The ESC_WIRE port; NULL for none.
- * @return       true while one is open.
- */
-bool pass_page_session(const kst_port_t *kst, const hitec_port_t *hitec,
-                       const esc_port_t *esc);
-
 #ifdef __cplusplus
 }
 #endif
