@@ -42,9 +42,13 @@ static bool follow(node_srv_mark_t *seen, const nspm_ops_t *ops, uint8_t *sev)
     const node_srv_mark_t now = node_srv_evq_marks();
     const bool stop = now.stop != seen->stop;
     const bool safe = now.safe != seen->safe;
+    const bool here = now.here != seen->here;
     *seen = now;
     if (stop) {
         ops->stop(sev);
+    }
+    if (here) {     /* counted after its STOP: this look or the next one */
+        node_srv_pol_stop_here(ops->pol);
     }
     if (safe) {
         ops->safe(sev);
@@ -80,8 +84,8 @@ uint8_t nspm_drop(nsg_t *g, node_srv_pol_t *p, nsp_t *pw, const srv_ev_t *ev,
         return 0u;
     }
     if (ev->kind == EV_GRANT) {
-        g->used = ev->go.run;               /* the hold before the STOP */
-        (void)nsg_end(g, NSG_END_STOP);
+        (void)nsg_number(g, ev->go.run);    /* the hold before the STOP */
+        (void)nsg_stop(g);
         return 0u;
     }
     if (ev->kind == EV_ARM || ev->kind == EV_ACCEPT) {

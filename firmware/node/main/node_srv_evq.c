@@ -20,6 +20,7 @@
 
 static QueueHandle_t s_evq;        /**< srv_ev_t */
 static atomic_uint   s_stops;      /**< STOPs posted */
+static atomic_uint   s_here;       /**< of them, pressed on the node */
 static atomic_uint   s_safes;      /**< SAFEs posted */
 static atomic_uint   s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static atomic_bool   s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
@@ -45,7 +46,9 @@ bool node_srv_evq_take(srv_ev_t *ev)
 
 node_srv_mark_t node_srv_evq_marks(void)
 {
-    const node_srv_mark_t m = { atomic_load(&s_stops), atomic_load(&s_safes) };
+    /* First: a STOP of the node's counts as one before it counts as its own. */
+    const uint32_t here = atomic_load(&s_here);
+    const node_srv_mark_t m = { atomic_load(&s_stops), atomic_load(&s_safes), here };
     return m;
 }
 
@@ -144,6 +147,12 @@ void node_srv_post_stop(void)
     (void)atomic_fetch_add(&s_stops, 1u);
 }
 
+void node_srv_post_stop_here(void)
+{
+    (void)atomic_fetch_add(&s_stops, 1u);
+    (void)atomic_fetch_add(&s_here, 1u);
+}
+
 void node_srv_post_arm(uint16_t roles, const uint8_t addr[6])
 {
     post_addr(EV_ARM, roles, addr, false);
@@ -185,7 +194,7 @@ static void post_run(const rcnode_ctl_t *c, const uint8_t addr[6], bool bonded)
         ev.value = c->run;
     } else {
         ev.kind = c->run_on == RCNODE_RUN_BEGIN ? EV_RUN : EV_RUN_END;
-        ev.value = c->arm;
+        ev.value = c->run_on == RCNODE_RUN_NEXT ? 1u : c->arm;
     }
     post_ev(&ev);
 }

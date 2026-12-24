@@ -26,6 +26,47 @@ static unsigned s_cmds, s_cards;
 static uint16_t s_flags;     /**< RCNODE_SF_RAIL while the rail is on */
 static void   (*s_on_write)(const rcnode_ctl_t *w); /**< the suite's node */
 
+static const ble_core_t *s_core; /**< a node of its own, NULL the script */
+
+void ble_core(const ble_core_t *core)
+{
+    s_core = core;
+    g.panel = 0u;
+    g.events = 0u;
+}
+
+bool ble_need(void) { return servo_run_node_need(SCREEN_PLANE) != 0u; }
+
+uint32_t ble_now(void) { return g.now; }
+
+void ble_does(const rcnode_ctl_t *w)
+{
+    if (s_on_write != NULL) {
+        s_on_write(w);
+    }
+}
+
+/** @brief One ms with a node of its own: a frame every 100ms, as
+ *         node_srv_link.c sends them. */
+static void core_step(void)
+{
+    ble_core_frame_t f;
+    s_core->ms(&g.c, g.now, &f);
+    s_arm = f.arm;
+    if (g.now % 100u == 0u) {
+        g.panel = f.panel;
+        g.events = f.events;
+        frame(&g, f.arm, (uint16_t)(f.flags | s_flags), s_ports);
+        s_core->sent();
+    }
+    run(&g, 1u);
+    for (unsigned i = 0u; i < g.nw; ++i) {
+        s_core->write(&g.w[i]);
+        s_cmds += g.w[i].op == RCNODE_OP_SRV_CMD ? 1u : 0u;
+    }
+    clear_writes(&g);
+}
+
 void ble_fresh(uint32_t t0, uint32_t card_ms)
 {
     /* The suite's main() is the other file's: greatest.h's parts here. */
@@ -149,6 +190,8 @@ void ble_ms(uint32_t seq, uint8_t st, rio_pulse_ask_t *ask)
         if (g.now - s_cut_at >= 300u) {
             s_arm = RCNODE_SRV_SAFE;
         }
+    } else if (s_core != NULL) {
+        core_step();
     } else {
         if (g.now % 100u == 0u) {
             frame(&g, s_arm, s_flags, s_ports);

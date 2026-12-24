@@ -93,6 +93,15 @@ const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink);
 bool srvn_up(const srv_view_t *v);
 
 /**
+ * @brief Whether the node stands STOPPED by a STOP that is not this panel's:
+ *        pressed there, or its stall stop.
+ * @param v The view; NULL is not.
+ * @return true while a current frame reads STOPPED without the STOP flag of
+ *         the panel's KEEPALIVE.
+ */
+bool srvn_stopped_there(const srv_view_t *v);
+
+/**
  * @brief Whether the channels' figures are current: srvn_up() and a
  *        window packet within SRV_WIN_STALE_MS.
  * @param v The view; NULL is not.

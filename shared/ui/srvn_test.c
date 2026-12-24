@@ -142,21 +142,23 @@ static unsigned lowest(uint16_t m)
     return k;
 }
 
-/**
- * @brief The characterisation steps a configuration runs.
- * @param cfg The configuration.
- * @return How many of its steps run: those up to SNT_HV_MV, the rest with
- *         HV SERVO.
- */
-static uint8_t steps_run(const snt_cfg_t *cfg)
+uint8_t snt_steps_mv(const snt_cfg_t *cfg, uint16_t mv[SNT_STEPS_MAX])
 {
     uint8_t n = 0u;
     for (unsigned i = 0; i < cfg->n_steps && i < SNT_STEPS_MAX; ++i) {
         if (cfg->steps_mv[i] <= SNT_HV_MV || cfg->hv) {
-            ++n;
+            mv[n++] = cfg->steps_mv[i];
         }
     }
     return n;
+}
+
+/** @brief Whether a configuration runs a step at all.
+ *  @param cfg The configuration.  @return true then. */
+static bool any_step(const snt_cfg_t *cfg)
+{
+    uint16_t mv[SNT_STEPS_MAX];
+    return snt_steps_mv(cfg, mv) != 0u;
 }
 
 snt_why_t snt_why(const snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
@@ -185,7 +187,7 @@ snt_why_t snt_why(const snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
     } else if (v->pw_fresh && (cfg->chans & v->pw.bec) != 0u) {
         why = SNT_WHY_BEC;
         k = lowest((uint16_t)(cfg->chans & v->pw.bec));
-    } else if (steps_run(cfg) == 0u) {
+    } else if (!any_step(cfg)) {
         why = SNT_WHY_NO_STEPS;
     } else if (srvn_set_mv(v) == 0u) {
         why = SNT_WHY_NO_SET;
@@ -243,27 +245,26 @@ snt_why_t snt_start(snt_t *t, const snt_cfg_t *cfg, const srv_view_t *v,
     t->cfg = *cfg;
     clear_figures(t);
     /* The steps that run, rising. */
-    t->n_steps = 0u;
-    for (unsigned i = 0; i < cfg->n_steps && i < SNT_STEPS_MAX; ++i) {
-        if (cfg->steps_mv[i] <= SNT_HV_MV || cfg->hv) {
-            t->steps[t->n_steps++].mv = cfg->steps_mv[i];
-        }
+    uint16_t runs[SNT_STEPS_MAX];
+    t->n_steps = snt_steps_mv(cfg, runs);
+    for (unsigned i = 0; i < t->n_steps; ++i) {
+        t->steps[i].mv = runs[i];
     }
     t->n_bo = 0u;
     if (cfg->brownout && cfg->bo_step_mv > 0u) {
         const uint16_t floor = cfg->bo_floor_mv < RCNODE_SMV_MIN ? (uint16_t)RCNODE_SMV_MIN
                                                                  : cfg->bo_floor_mv;
         t->cfg.bo_floor_mv = floor;
-        uint32_t mv = SNT_BO_START_MV;
+        uint32_t bo = SNT_BO_START_MV;
         while (t->n_bo < SNT_BO_MAX) {
             ++t->n_bo;
-            if (mv <= floor || mv - floor <= cfg->bo_step_mv) {
-                if (mv > floor && t->n_bo < SNT_BO_MAX) {
+            if (bo <= floor || bo - floor <= cfg->bo_step_mv) {
+                if (bo > floor && t->n_bo < SNT_BO_MAX) {
                     ++t->n_bo;   /* the floor itself, a shorter step */
                 }
                 break;
             }
-            mv -= cfg->bo_step_mv;
+            bo -= cfg->bo_step_mv;
         }
     }
     const uint32_t half = RCNODE_CMD_MAX / 2u;
@@ -850,7 +851,7 @@ static void watch(snt_t *t, const srv_view_t *v, uint32_t now_ms)
         finish(t, SNT_END_LINK, 0u, false, now_ms);
     } else if (v->cmd_gaps != t->cmd_gaps0) {
         finish(t, SNT_END_CMD, 0u, false, now_ms);   /* the controller's error */
-    } else if (v->stopped) {
+    } else if (v->stopped && !(driving(t) && srvn_stopped_there(v))) {
         finish(t, SNT_END_STOP, 0u, false, now_ms);
     } else if (v->trips != t->trips0) {
         finish(t, SNT_END_TRIP, 0u, false, now_ms);
@@ -858,6 +859,8 @@ static void watch(snt_t *t, const srv_view_t *v, uint32_t now_ms)
         const uint8_t ch = stall_answer(t, v);
         if (ch != 0u) {
             finish(t, SNT_END_STALL, ch, false, now_ms);
+        } else if (srvn_stopped_there(v)) {
+            finish(t, SNT_END_NSTOP, 0u, false, now_ms);
         } else if (v->f.arm != RCNODE_SRV_ARMED) {
             finish(t, SNT_END_LEFT, 0u, false, now_ms);
         } else if (!srvn_win(v) || (t->have_win && (int32_t)(now_ms - t->last_ms) >= (int32_t)SNT_STALE_MS)) {

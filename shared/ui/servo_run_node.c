@@ -23,6 +23,7 @@
 #include "servo_node_target.h"
 #include "servo_run.h"
 #include "settings.h"
+#include "srvn_model.h"
 #include "srvn_screen.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
@@ -46,6 +47,9 @@ static struct {
     bool        again;            /**< a person asked for ACCEPT again */
     srv_go_t    go;               /**< the run by the hold here, run 0 none */
     uint16_t    go_last;          /**< the last number given */
+    uint32_t    errs0;            /**< the view's node_errs at the start */
+    bool        stopped0;         /**< the node stood STOPPED then, and since */
+    bool        lost0;            /**< PANEL LOST, the same */
 } sn; /**< the one instance */
 
 /* ------------------------------------------------------------- the outlets */
@@ -132,6 +136,7 @@ static snp_in_t in_now(void)
         .snap = servo_node_drive_snap(),
         .addr = settings_text(SET_TEXT_SNODE_ADDR),
         .stopped = v->stopped || ui_router_status()->stop_latched,
+        .halted = srn_halt() != SERVO_RUN_C_NONE,
         .busy = prog_holds() || svs_seq_busy() || svs_run_going(SERVO_RUN_RAUTO)
                 || svs_run_going(SERVO_RUN_LIMIT) || srvn_screen_test_busy(),
         .now_ms = test_now(),
@@ -323,6 +328,33 @@ static void go_mv(srv_go_t *g, uint16_t mv)
     if (i < RCNODE_GRANT_MVS && mv != 0u) {
         g->mv[i] = mv;
     }
+}
+
+void srn_halt_hold(void)
+{
+    const srv_view_t *v = srvn_screen_view();
+    sn.errs0 = v->node_errs;
+    sn.stopped0 = v->f.panel == RCNODE_SRV_STOPPED;
+    sn.lost0 = v->f.panel == RCNODE_SRV_LOST;
+}
+
+servo_run_code_t srn_halt(void)
+{
+    const srv_view_t *v = srvn_screen_view();
+    if (!v->fresh) {
+        return SERVO_RUN_C_NONE;        /* the link's own end */
+    }
+    const bool lost = v->f.panel == RCNODE_SRV_LOST;
+    sn.stopped0 = sn.stopped0 && v->f.panel == RCNODE_SRV_STOPPED;
+    sn.lost0 = sn.lost0 && lost;
+    if (srvn_stopped_there(v) && !sn.stopped0) {
+        return SERVO_RUN_C_NODE_STOP;
+    }
+    if (v->stopped) {
+        return SERVO_RUN_C_NONE;        /* the panel's */
+    }
+    return (lost && !sn.lost0) || v->node_errs != sn.errs0
+               ? SERVO_RUN_C_NODE_ERROR : SERVO_RUN_C_NONE;
 }
 
 void srn_go_begin(const servo_run_cfg_t *c)
@@ -538,6 +570,10 @@ servo_run_code_t srn_row_cut(void)
 {
     const srv_view_t *v = srvn_screen_view();
     const uint16_t need = RCNODE_SF_IOMCU | RCNODE_SF_ACCEPTED;
+    const servo_run_code_t halt = srn_halt();
+    if (halt != SERVO_RUN_C_NONE) {
+        return halt;
+    }
     return (!v->fresh || (v->f.flags & need) != need)
                ? SERVO_RUN_C_NODE_LOST : (servo_run_code_t)0;
 }

@@ -67,7 +67,9 @@ typedef struct {
     nsa_t    ask;                           /**< the ARM card (node_srv_ask.h) */
     uint8_t  ask_left_s;                    /**< its seconds left, 0 when closed */
     bool     run_free;                      /**< RCNODE_OP_SRV_GRANT is taken here (nsw_can_go()) */
-    uint8_t  run_port;                      /**< the port a panel's grant runs, 1 to 9; 0 none */
+    uint8_t  run_port;                      /**< the port a panel's grant runs, or the row's last
+                                                 one between two ports, 1 to 9; 0 none */
+    bool     run_next;                      /**< between two ports of a row */
     uint8_t  run_addr[6];                   /**< the panel that runs it */
     char     who[RCNODE_UNAME_MAX + 1u];    /**< the linked panel's name (RCNODE_OP_SRV_WHO); "" not told */
     bool     beat;                          /**< the heartbeat edges */
@@ -156,6 +158,9 @@ void node_srv_post_keepalive(bool stop);
 
 /** @brief STOP: taken by the next pump whatever else is queued. */
 void node_srv_post_stop(void);
+
+/** @brief STOP pressed on the node: its screen or its console. */
+void node_srv_post_stop_here(void);
 
 /**
  * @brief An ARM from a central: opens the ARM card on the screen; only its

@@ -22,6 +22,12 @@ bool srvn_up(const srv_view_t *v)
     return v != NULL && v->link == (uint8_t)SRV_LINK_UP && v->fresh;
 }
 
+bool srvn_stopped_there(const srv_view_t *v)
+{
+    return srvn_up(v) && v->f.panel == RCNODE_SRV_STOPPED
+           && (v->f.flags & RCNODE_SF_KA_STOP) == 0u;
+}
+
 const char *srvn_port_tag(const srv_view_t *v, unsigned k, gfx_color_t *ink)
 {
     gfx_color_t unused;

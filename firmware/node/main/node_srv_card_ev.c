@@ -11,6 +11,7 @@
 
 #include "link_pages.h"
 #include "node.h"
+#include "node_srv_frame.h"
 #include "node_srv_win.h"
 
 uint8_t nce_ask_closed(const nsa_t *a, bool closed, const char *why)
@@ -126,7 +127,8 @@ uint8_t nce_event(const nce_t *c, const srv_ev_t *ev, const nce_in_t *in)
         break;
     }
     case EV_RUN_END:
-        nce_grant_ended(c->grant, nsg_end(c->grant, NSG_END_RUN), "RUN end");
+        nce_grant_ended(c->grant, nsg_run_end(c->grant, ev->value != 0u, in->now),
+                        "RUN end");
         break;
     case EV_ASK_HOLD: {
         const node_srv_arm_why_t why =
@@ -149,4 +151,71 @@ uint8_t nce_event(const nce_t *c, const srv_ev_t *ev, const nce_in_t *in)
         break;
     }
     return out;
+}
+
+uint8_t nce_stop(const nce_t *c, uint32_t now)
+{
+    node_srv_pol_stop(c->pol, now);
+    nce_grant_ended(c->grant, nsg_stop(c->grant), "STOP");
+    return nce_ask_closed(c->ask, nsa_close(c->ask, NSA_END_STOP), "STOP");
+}
+
+uint8_t nce_safe(const nce_t *c)
+{
+    node_srv_pol_safe(c->pol);
+    return nce_ask_closed(c->ask, nsa_close(c->ask, NSA_END_SAFE), "SAFE");
+}
+
+void nce_power_on(const nce_t *c, const srv_ev_t *ev, uint32_t now)
+{
+    /* A central's ON (SRV_POWER, after the 2s hold on its own screen) is
+     * judged as the screen's. */
+    node_srv_pw_why_t why = node_srv_pol_power_on(c->pol, now);
+    if (ev->kind == EV_PW_ON_BLE) {
+        /* Only the card accepts a central: the console's source never
+         * does, while it stands or after. */
+        why = node_srv_ble_on_why(why, c->pol->card);
+        if (why == NODE_SRV_PW_OK
+            && !nsg_on_ok(c->grant, ev->value, c->view->power[LINK_PW_RAIL_MV])) {
+            why = NODE_SRV_PW_GRANT;
+        }
+    }
+    ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
+             ev->kind == EV_PW_ON ? "screen" : "central", (unsigned)ev->value,
+             why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
+    nsp_post_on(c->pw, ev->value, why);
+}
+
+uint8_t nce_link(const nce_t *c, const nce_in_t *in)
+{
+    if (nsg_bond(c->grant, c->pol, in->bonded, in->app_mode)) {
+        ESP_LOGW(NODE_TAG, "srv: APP MODE off or no bond: the link is no longer"
+                 " accepted, every output off");
+        nsp_post_off(c->pw, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    }
+    return nce_accept_went(c->ask, c->pol,
+                           nsg_accept_step(c->grant, c->ask, c->pol, in->now));
+}
+
+uint8_t nce_step(const nce_t *c, uint32_t now, node_srv_out_t *out)
+{
+    node_srv_pol_step(c->pol, now, out);
+    const nsa_end_t e = nsa_step(c->ask, c->pol, now);
+    const uint8_t sev = nce_ask_closed(c->ask, e != NSA_END_NONE,
+                                       e == NSA_END_TIMEOUT ? "10s" :
+                                       e == NSA_END_STOP ? "STOP flag" : "link");
+    const nsg_end_t ge = nsg_step(c->grant, c->pol, now);
+    nce_grant_ended(c->grant, ge != NSG_END_NONE,
+                    ge == NSG_END_STOP ? "STOP" : ge == NSG_END_IOMCU ? "IOmcu"
+                    : ge == NSG_END_SAFE ? "SAFE 30s"
+                    : ge == NSG_END_WORD ? "no word of the run for 30s" : "link");
+    if (nsg_take_off(c->grant, c->pol)) {
+        ESP_LOGW(NODE_TAG, "srv: the run lost its grant: SAFE, every output off");
+        node_srv_pol_off(c->pol);
+        nsp_post_off(c->pw, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
+    }
+    /* An ON waiting, or waiting for the PD mini, ends with the gate; the
+     * OFFs owed hold the reads back. */
+    nsp_pump(c->pw, c->pol, now);
+    return sev;
 }

@@ -187,6 +187,82 @@ TEST_CASE(the_run_page_says_who_runs_what_and_whether_it_is_on)
     CHECK_EQ(m.run_port, 0u);
 }
 
+/* Between two ports of a row the page stays, with the port that is done. */
+TEST_CASE(the_run_page_stays_between_two_ports_with_its_stop)
+{
+    static node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    for (int lang = 0; lang <= 1; ++lang) {
+        board3(&v, 6u);
+        v.pol.panel = NODE_SRV_LINKED;
+        v.run_port = 3u;
+        nss_model_t m = { .view = -1 };
+        m.bond.link = NODE_BOND_LINK_BONDED;
+        nss_build(&m, &v, &t, (uint8_t)lang);
+        gfx_canvas_t c;
+        nss_view_t d;
+        gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
+        nss_view_init(&d);
+        CHECK(nss_render(&d, &c, &m, &t) > 0);
+        v.run_next = true;
+        nss_build(&m, &v, &t, (uint8_t)lang);
+        CHECK(m.run_next);
+        CHECK_EQ(nss_render(&d, &c, &m, &t), 1);        /* it changes */
+        char want[48];
+        (void)snprintf(want, sizeof want, nss_text(NSS_T_NEXT, m.lang), 3u);
+        CHECK(draws(&m, &t, want));
+        CHECK(draws(&m, &t, nss_text(NSS_T_OUT_OFF, m.lang)));
+        CHECK(draws(&m, &t, "STOP"));
+    }
+}
+
+/* The overview says that a paired panel may start a run without a hold here:
+ * with a bond, APP MODE on and board 4, beside VIN and inside the strip. */
+TEST_CASE(the_overview_says_that_a_panel_may_start_by_itself)
+{
+    static node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    for (unsigned k = 0u; k < 16u; ++k) {
+        const int lang = (int)(k / 8u);
+        board3(&v, 9u);
+        v.board = (k & 1u) != 0u ? 4u : 3u;
+        v.identity[LINK_ID_HARDWARE] = v.board;
+        v.identity[LINK_ID_PROTOCOL_MAJOR] = LINK_PROTOCOL_MAJOR;
+        v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+        v.power[LINK_PW_VIN_MV] = 15020u;
+        v.pol.panel = NODE_SRV_LINKED;
+        nss_model_t m = { .view = -1 };
+        m.bond.app_mode = (k & 2u) != 0u;
+        m.bond.bonds = (k & 4u) != 0u ? 1u : 0u;
+        nss_build(&m, &v, &t, (uint8_t)lang);
+        const char *say = nss_text(NSS_T_FREE, m.lang);
+        const bool want = (k & 7u) == 7u;
+        const int w = gfx_text_width(&gfx_font_6x12, say, 1);
+        gfx_canvas_t c;
+        nss_view_t d;
+        gfx_canvas_init(&c, s_fb, NSS_W, NSS_H, 0);
+        nss_view_init(&d);
+        s_inks = 0;
+        gfx_text_watch(watch);
+        (void)nss_render(&d, &c, &m, &t);
+        gfx_text_watch(NULL);
+        const gfx_rect_t g = nss_graph_rect(m.n);
+        bool found = false;
+        for (int i = 0; i < s_inks; ++i) {
+            const bool there = s_ink[i].w == w && s_ink[i].y >= g.y + 14
+                               && s_ink[i].y < g.y + 26 && s_ink[i].x > NSS_STRIP_X;
+            found = found || there;
+            CHECK(!there || inside(s_ink[i], g));
+        }
+        if (found != want) {
+            T_FAIL("board %u, APP MODE %d, bonds %u: said %d, why %s", (unsigned)v.board,
+                   m.bond.app_mode, m.bond.bonds, found, m.rail_why);
+        }
+    }
+}
+
 /* A paired panel is named on every page with a band, under a STOP too; one
  * without a bond is not. */
 TEST_CASE(the_band_names_the_paired_panel_on_every_page)
@@ -218,6 +294,8 @@ TEST_CASE(the_band_names_the_paired_panel_on_every_page)
 
 int main(void)
 {
+    RUN(the_run_page_stays_between_two_ports_with_its_stop);
+    RUN(the_overview_says_that_a_panel_may_start_by_itself);
     RUN(the_run_page_says_who_runs_what_and_whether_it_is_on);
     RUN(the_band_names_the_paired_panel_on_every_page);
     return test_summary("node_srv_view_run");

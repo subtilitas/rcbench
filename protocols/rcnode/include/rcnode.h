@@ -450,7 +450,7 @@ typedef struct {
  *         whose link another central has: NimBLE's 0x200 and the HCI reason
  *         0x14.  It names nobody. */
 #define RCNODE_DISC_TAKEN 0x214u
-#define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, RCNODE_RUN_*, then 16 bits: the IOmcu's ARM value (not 0) to begin, the run's number of its SRV_GRANT (not 0) to begin under it, 0 to end; servo only: a run's ARM. Without a grant the node's card asks, and its 2s hold grants the run's later ARMs of the same central and roles (node_srv_grant.h) */
+#define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, RCNODE_RUN_*, then 16 bits: the IOmcu's ARM value (not 0) to begin, the run's number of its SRV_GRANT (not 0) to begin under it, 0 to end (RCNODE_RUN_END, _NEXT); servo only: a run's ARM. Without a grant the node's card asks, and its 2s hold grants the run's later ARMs of the same central and roles (node_srv_grant.h) */
 #define RCNODE_OP_SRV_GRANT 0x26u /**< 18 bytes: op, the run's number (16 bits, not 0), the port 1 to RCNODE_SRV_CH, the ARM value (16 bits, not 0), RCNODE_GRANT_MVS set points in mV (16 bits each, RCNODE_SMV_MIN to RCNODE_SMV_MAX, the unused ones 0 and last); servo only, on a link with RCNODE_SF_RUN_FREE: the 2s hold on the panel for one run of one port; again with the same bytes while the run stands (node_srv_grant.h) */
 #define RCNODE_OP_SRV_WHO   0x27u /**< 17 bytes: op, the panel's name, RCNODE_UNAME_MAX characters of 0x21 to 0x7E, 0 past the last, one or more; servo only, on a link with RCNODE_SF_RUN_FREE: the node shows it while the link stands */
 #define RCNODE_OP_SRV_TRIP  0x25u /**< 4 bytes: op, the port (0 to 8, or RCNODE_TRIP_REPORT), its critical limit in mA (16 bits, 0 the default or RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX; 0 with RCNODE_TRIP_REPORT); servo only: board 4's POWER CRIT_MA of that port, the INA3221 limit whose alert cuts the rail in hardware, and RCNODE_T_SRV_LIM on this link from now on */
@@ -461,6 +461,7 @@ typedef struct {
 #define RCNODE_RUN_END     0u /**< the run is over */
 #define RCNODE_RUN_BEGIN   1u /**< an ARM of the run, by the node's card */
 #define RCNODE_RUN_GRANTED 2u /**< an ARM of the run RCNODE_OP_SRV_GRANT names: never a card */
+#define RCNODE_RUN_NEXT    3u /**< the run is over and a port of the same row follows, under a grant of its own; only on a link with RCNODE_SF_RUN_FREE */
 /** @} */
 
 /** @brief RCNODE_OP_SRV_GRANT's set points: TEST's 4 steps, the brown-out
@@ -603,7 +604,7 @@ typedef struct {
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
     uint8_t  ka;      /**< RCNODE_OP_SRV_KA: RCNODE_KA_* */
-    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0; RCNODE_OP_SRV_RUN and _GRANT: not 0, but 0 with RCNODE_RUN_END and RCNODE_RUN_GRANTED */
+    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0; RCNODE_OP_SRV_RUN and _GRANT: not 0, but 0 with RCNODE_RUN_END, _NEXT and _GRANTED */
     uint8_t  run_on;  /**< RCNODE_OP_SRV_RUN: RCNODE_RUN_* */
     uint16_t run;     /**< RCNODE_OP_SRV_GRANT, and RCNODE_OP_SRV_RUN with RCNODE_RUN_GRANTED: the run's number, not 0 */
     uint8_t  run_port; /**< RCNODE_OP_SRV_GRANT: 1 to RCNODE_SRV_CH */
@@ -1072,7 +1073,7 @@ typedef struct {
 #define RCNODE_SOY_NOT_THROTTLE 12u /**< THR: its channels are not exactly the outputs the node's IOmcu drives as throttles, or the bindings are not read yet */
 #define RCNODE_SOY_THR_AGED  13u  /**< THR: not 0 after an age-out (RCNODE_SF_THR_AGED): not written */
 #define RCNODE_SOY_NO_CRIT   14u  /**< TRIP: no CRIT_MA to write: not board 4 at protocol 4.49 or later, or POWER not read yet */
-#define RCNODE_SOY_GRANT     15u  /**< SETMV: a raise to a set point the standing RCNODE_OP_SRV_GRANT does not name */
+#define RCNODE_SOY_GRANT     15u  /**< SETMV: a raise to a set point the standing RCNODE_OP_SRV_GRANT does not name; SETMV and THR: its grant ended before its run did, and no other, no ARM and no card came since */
 /** @} */
 
 /** @brief A CMD older than this when the node's turn comes is not written, ms. */

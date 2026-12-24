@@ -376,6 +376,7 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
     m->run_port = v->ask.open ? 0u : v->run_port;
+    m->run_next = v->run_next;
     memcpy(m->run_addr, v->run_addr, sizeof m->run_addr);
     memset(m->who, 0, sizeof m->who);
     if (m->ask_bonded) {
@@ -582,4 +583,10 @@ size_t nss_fmt_v(uint32_t mv, char *buf, size_t n)
     const int len = snprintf(buf, n, "%u.%02uV", (unsigned)(cv / 100u),
                              (unsigned)(cv % 100u));
     return len > 0 && (size_t)len < n ? (size_t)len : 0u;
+}
+
+bool nss_free_runs(const nss_model_t *m)
+{
+    return m->bond.app_mode && m->board == 4u && m->io_major == 4u
+           && m->io_minor >= LINK_MINOR_RSN9_RAIL;
 }

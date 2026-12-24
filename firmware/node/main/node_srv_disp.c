@@ -315,7 +315,7 @@ static bool act(nss_ev_t ev, uint32_t now)
         return true;
     case NSS_ACT_STOP:
         ESP_LOGW(TAG, "press: STOP on the RUN page");
-        node_srv_post_stop();
+        node_srv_post_stop_here();
         return true;
     case NSS_ACT_ASK_ARM:
         ESP_LOGI(TAG, "hold: ARM card %u", (unsigned)s_model.hold_seq);

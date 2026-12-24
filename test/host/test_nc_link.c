@@ -32,6 +32,15 @@ TEST_CASE(no_handle_is_ever_the_link)
     CHECK(!nc_link_is(NC_LINK_NONE, 0u));
 }
 
+TEST_CASE(the_hosts_own_read_for_a_notification_is_answered)
+{
+    CHECK(nc_link_reads(0u, NC_LINK_NONE));     /* NimBLE, STATUS notified */
+    CHECK(nc_link_reads(NC_LINK_NONE, NC_LINK_NONE));
+    CHECK(nc_link_reads(0u, 0u));
+    CHECK(!nc_link_reads(0u, 1u));              /* a second central's */
+    CHECK(!nc_link_reads(NC_LINK_NONE, 1u));
+}
+
 TEST_CASE(the_panel_reads_the_reason_the_node_gives)
 {
     CHECK_EQ(RCNODE_DISC_TAKEN, 0x200u + NC_LINK_TAKEN);
@@ -41,6 +50,7 @@ int main(void)
 {
     RUN(the_first_central_keeps_the_link_and_the_second_is_turned_away);
     RUN(no_handle_is_ever_the_link);
+    RUN(the_hosts_own_read_for_a_notification_is_answered);
     RUN(the_panel_reads_the_reason_the_node_gives);
     return test_summary("nc_link");
 }

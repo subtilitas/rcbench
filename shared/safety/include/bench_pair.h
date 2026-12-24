@@ -179,6 +179,7 @@ typedef struct {
     bool     arming;   /**< a local arm waits */
     bool     stopped;  /**< a STOP latched, or touch dead */
     uint32_t stops;    /**< stops and errors counted (the node's stop_seq) */
+    bool     latched;  /**< a STOP latched: it ends by a person's hold */
 } pair_local_t;
 
 /** @brief What a run asks of the two IOmcus. */
@@ -290,6 +291,8 @@ typedef struct {
     bool         seen_safe; /**< the card's wait saw the node SAFE or asking */
     bool         card_linked; /**< the card's wait saw the node LINKED */
     bool         was_stopped; /**< the local bench stood stopped last pass */
+    bool         stop_told; /**< the node's STOPPED was answered by a STOP
+                                 latched here (accept_free) */
     uint32_t     frames;    /**< the node's count last seen */
     uint8_t      last_panel; /**< the last frame's panel field */
     uint8_t      last_arm;  /**< its arm field */

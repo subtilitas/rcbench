@@ -32,6 +32,7 @@ extern "C" {
 typedef struct {
     uint32_t stop; /**< STOPs, the KEEPALIVEs with the STOP flag included */
     uint32_t safe; /**< SAFEs */
+    uint32_t here; /**< of the STOPs, those pressed on the node */
 } node_srv_mark_t;
 
 /** @brief An operation from the panel. */

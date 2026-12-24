@@ -213,7 +213,7 @@ static int cmd_srv(int argc, char **argv)
         && (strcmp(argv[2], "on") == 0 || strcmp(argv[2], "off") == 0)) {
         node_srv_link_console_ka(strcmp(argv[2], "on") == 0);
     } else if (argc == 2 && strcmp(argv[1], "stop") == 0) {
-        node_srv_post_stop();
+        node_srv_post_stop_here();
     } else if (argc != 1) {
         printf("srv | srv ka on | srv ka off | srv stop\n");
         return 1;

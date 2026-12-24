@@ -707,7 +707,7 @@ TEST_CASE(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode)
         const bool wrote = (k & 1u) != 0u;      /* the write's link */
         const nce_in_t in = { .now = s_ms, .bonded = (k & 2u) != 0u,
                               .app_mode = (k & 4u) != 0u, .gate = NODE_SRV_PW_OK };
-        const nce_t c = { &s_grant, &s_ask, &s_pol, &v };
+        const nce_t c = { &s_grant, &s_ask, &s_pol, &v, &s_pw };
         const bool all = k == 7u;
         s_pol.card = false;                     /* a new link */
         for (unsigned i = 0u; i < 3u; ++i) {
@@ -865,8 +865,43 @@ TEST_CASE(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe)
     CHECK(s_drops > 1000u);
 }
 
+/** @brief A STOP pressed on the node, between the pump's two looks. */
+static void press_here(void)
+{
+    node_srv_post_stop_here();
+}
+
+/* The node's own STOP is told apart from the panel's, whatever the pump was
+ * at: a person on the panel has to answer it.  The panel's after it lifts
+ * that, and a STOP of the panel alone sets nothing. */
+TEST_CASE(a_stop_pressed_here_is_the_nodes_own)
+{
+    for (unsigned i = 0u; i < 3u; ++i) {
+        linked();
+        s_sev = 0u;
+        if (i == 0u) {
+            press_here();
+        } else if (i == 1u) {
+            post_ka(false);
+            s_at_take = press_here;
+        } else {
+            node_srv_post_stop();
+        }
+        turn();
+        turn();
+        CHECK_EQ(s_pol.panel, NODE_SRV_STOPPED);
+        CHECK_EQ(s_pol.stop_here, i != 2u);
+        run(200u);                              /* KEEPALIVEs lift nothing */
+        CHECK_EQ(s_pol.stop_here, i != 2u);
+        node_srv_post_keepalive(true);          /* the panel's own */
+        turn();
+        CHECK(!s_pol.stop_here);
+    }
+}
+
 int main(void)
 {
+    RUN(a_stop_pressed_here_is_the_nodes_own);
     RUN(an_arm_before_a_stop_is_dropped_on_a_stopped_node);
     RUN(an_arm_before_a_keepalive_with_the_stop_flag_is_dropped);
     RUN(a_card_asked_before_a_stop_does_not_open);

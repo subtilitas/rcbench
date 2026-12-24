@@ -102,6 +102,11 @@ extern "C" {
 /** @brief A panel's grant without the run's word ends after this, ms. */
 #define NSG_WORD_MS 30000u
 
+/** @brief Between two ports of a row the node shows the row at most this long,
+ *         ms: the panel gives a port back in 30000ms and starts the next one
+ *         3000ms later at the latest. */
+#define NSG_ROW_MS 40000u
+
 /** @brief An ACCEPT waits this long for the IOmcu or the all-off writes, ms. */
 #define NSG_ACCEPT_MS 2000u
 
@@ -139,11 +144,19 @@ typedef struct {
     bool     by_panel; /**< RCNODE_OP_SRV_GRANT gave it: go holds its bounds */
     nsg_go_t go;       /**< them */
     uint32_t word_ms;  /**< the last GRANT that carried it */
-    uint16_t used;     /**< the number of the last GRANT that came, 0 none */
+    uint16_t used;     /**< the highest number that came, 0 none */
+    bool     numbered; /**< it came on this link: a number at or behind it is refused */
     bool     off;      /**< a panel's grant ended: nsg_take_off() judges it */
     bool     acc_wait; /**< an ACCEPT without the card waits */
     uint32_t acc_ms;   /**< when it came */
     bool     acc_free; /**< the link is accepted without a hold on the node */
+    bool     worked;   /**< a panel's grant was taken on this link */
+    bool     shut;     /**< one ended by anything but its run's end, or a STOP came
+                            since: a central's ON and raise wait for the next
+                            grant, ARM or card */
+    bool     row;      /**< its run ended and a port of the same row follows */
+    uint8_t  row_port; /**< the port that ended */
+    uint32_t row_ms;   /**< when */
 } nsg_t;
 
 /**
@@ -159,6 +172,33 @@ void nsg_init(nsg_t *g);
  * @return true when a grant ended.
  */
 bool nsg_end(nsg_t *g, nsg_end_t why);
+
+/**
+ * @brief A STOP: the grant ends, the row too, and on a link that worked by
+ *        grants a central's ON and raise wait for the next grant, ARM or card.
+ * @param g The grant.
+ * @return true when a grant ended.
+ */
+bool nsg_stop(nsg_t *g);
+
+/**
+ * @brief RUN end from the panel.
+ * @param g      The grant.
+ * @param next   A port of the same row follows (RCNODE_RUN_NEXT).
+ * @param now_ms The clock.
+ * @return true when a grant ended.
+ */
+bool nsg_run_end(nsg_t *g, bool next, uint32_t now_ms);
+
+/**
+ * @brief Take a GRANT's number.  On one link they only go up, 1 after 65535:
+ *        one at or behind the last is an old GRANT, however it comes here.
+ *        The first of a link is any but the last one's.
+ * @param g   The grant.
+ * @param run The number.
+ * @return true when it is new; false leaves the last one.
+ */
+bool nsg_number(nsg_t *g, uint16_t run);
 
 /**
  * @brief The policy after its step: every latch, the STOP flag, the link,
@@ -271,6 +311,23 @@ bool nsg_on_ok(const nsg_t *g, uint16_t what, uint16_t set_mv);
  * @return true when the grant names it, or while no panel's grant stands.
  */
 bool nsg_mv_ok(const nsg_t *g, uint16_t mv);
+
+/**
+ * @brief The port the RUN page shows.
+ * @param g    The grant.
+ * @param next Receives whether it shows between two ports of a row.
+ * @return A panel's grant's port, or the row's last one until the next; 0
+ *         none.
+ */
+uint8_t nsg_shown(const nsg_t *g, bool *next);
+
+/**
+ * @brief Whether a central's THROTTLE fits: refused after a grant that ended
+ *        before its run did, until the next grant, ARM or card.
+ * @param g The grant.
+ * @return true when it does.
+ */
+bool nsg_thr_ok(const nsg_t *g);
 
 /**
  * @brief Whether a panel's grant ended with every output owed off: while

@@ -614,6 +614,14 @@ UI_NODE_SRV_TEXT(NSS_T_RUN_TITLE,
 UI_NODE_SRV_TEXT(NSS_T_RUNS,
     "S%u RUNS FROM THE PANEL",
     "S%u LÄUFT VOM PANEL AUS")
+/* The same page between two ports of a row: every output off */
+UI_NODE_SRV_TEXT(NSS_T_NEXT,
+    "S%u DONE, ROW NOT OVER YET",
+    "S%u FERTIG, REIHE LÄUFT NOCH")
+/* The overview's strip: a paired panel may start a run without a hold here */
+UI_NODE_SRV_TEXT(NSS_T_FREE,
+    "PANEL: NO HOLD HERE",
+    "PANEL: OHNE HALTEN")
 UI_NODE_SRV_TEXT(NSS_T_OUT_ON,
     "OUTPUT ON",
     "AUSGANG EIN")

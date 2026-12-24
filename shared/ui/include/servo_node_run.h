@@ -121,6 +121,7 @@ typedef enum {
     SNR_END_SAFE,     /**< SAFE asked of the node while an ask waits */
     SNR_END_NODE,     /**< an error at the node while an ask waits */
     SNR_END_RAIL,     /**< the rail or the port off while an ask waits */
+    SNR_END_NSTOP,    /**< STOP pressed at the node */
     SNR_END_ENGINE,   /**< the run's own engine ended on an error of the
                            bench (servo_limrun_why_error(),
                            servo_rauto_why_error()) */

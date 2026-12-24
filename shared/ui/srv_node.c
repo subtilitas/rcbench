@@ -515,7 +515,13 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
         } else if (c->wr_op == RCNODE_OP_SRV_WHO) {
             c->who_sent = c->b.wr_status != BLEU_STATUS_TIMEOUT;
         } else if (c->wr_op == RCNODE_OP_SRV_GRANT) {
-            c->go_due = !c->go_dead;    /* the same bytes: a word if it came */
+            /* The same bytes: a word if it came.  A refusal stands. */
+            const bool lost = c->b.wr_status == BLEU_STATUS_TIMEOUT
+                              || c->b.wr_status == BLEU_STATUS_LOST;
+            c->go_dead = c->go_dead || !lost;
+            c->go_due = !c->go_dead;
+            c->go_wait = true;
+            c->go_ms = now_ms;
         } else if (pw_off || (c->wr_op == RCNODE_OP_SRV_SOURCE
                               && c->wr_src == 0xFFu)) {
             srv_node_off_failed(c, now_ms);
@@ -933,6 +939,8 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     const bool thr = c->alive && c->bonded && !owed && srv_thr_due(c->thr, now_ms);
     const bool go = c->go.run != 0u && !c->go_dead && c->alive && !c->stopped
                     && c->bonded && !owed
+                    && (!c->go_wait
+                        || (uint32_t)(now_ms - c->go_ms) >= SRV_GO_RETRY_MS)
                     && (c->go_due
                         || (c->go.word != c->go_word
                             && (uint32_t)(now_ms - c->go_ms) >= SRV_GO_EVERY_MS));
@@ -950,7 +958,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         /* A bonded link's own write: after STOP, SAFE, the OFFs and the
          * KEEPALIVE, never in their way. */
         w.op = RCNODE_OP_SRV_RUN;
-        w.run_on = 0u;
+        w.run_on = c->run_next ? RCNODE_RUN_NEXT : RCNODE_RUN_END;
         w.arm = 0u;
         if (send(c, &w, now_ms)) {
             c->run_end_due = false;
@@ -969,6 +977,7 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         memcpy(w.run_mv, c->go.mv, sizeof(w.run_mv));
         if (send(c, &w, now_ms)) {
             c->go_due = false;
+            c->go_wait = false;
             c->go_ms = now_ms;
             c->go_word = c->go.word;
             ++c->goes;
@@ -1160,6 +1169,7 @@ void srv_node_run_scope(srv_node_t *c, bool on)
     /* A run's end is a bonded link's write (RCNODE_BOND_PANEL). */
     if (!on && c->linked && c->bonded) {
         c->run_end_due = true;
+        c->run_next = false;
     }
 }
 
@@ -1174,9 +1184,12 @@ void srv_node_run_go(srv_node_t *c, const srv_go_t *go)
     }
     /* A run's end is a bonded link's write; it goes before the next one's
      * grant, also where the row's scope stands on. */
-    c->run_end_due = c->run_end_due
-                     || (c->go.run != 0u && c->linked && c->bonded);
+    if (c->go.run != 0u && c->linked && c->bonded) {
+        c->run_next = c->run_scope && !c->run_end_due;
+        c->run_end_due = true;
+    }
     c->go = *go;
+    c->go_wait = false;
     c->go_dead = !c->linked || !c->bonded || c->stopped || c->stop_due;
     c->go_due = go->run != 0u && !c->go_dead;
 }

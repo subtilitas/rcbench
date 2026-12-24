@@ -345,7 +345,7 @@ static pair_why_t pair_takes(rig_t *g, srv_pair_seen_t *seen, pair_need_t *need)
     srv_pair_ask_need(&asks, need);
     pair_node_t n;
     srv_pair_node(&g->c, g->now, &n);
-    const pair_local_t loc = { false, false, false, 0u };
+    const pair_local_t loc = { false, false, false, 0u, false };
     bench_pair_t p;
     bench_pair_init(&p);
     pair_act_t pa;

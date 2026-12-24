@@ -88,7 +88,7 @@ static bool who_ok(const rcnode_ctl_t *c)
 bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
 {
     if (c->op == RCNODE_OP_SRV_RUN) {
-        return c->run_on <= RCNODE_RUN_GRANTED
+        return c->run_on <= RCNODE_RUN_NEXT
                && (c->run_on == RCNODE_RUN_BEGIN) == (c->arm != 0u)
                && (c->run_on == RCNODE_RUN_GRANTED) == (c->run != 0u);
     }

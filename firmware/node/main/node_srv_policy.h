@@ -187,6 +187,9 @@ typedef struct {
                                    cleared by node_srv_pol_arm_asked() and kept
                                    until then (the frame's arm_why) */
     bool     pw_off;          /**< an OFF from the screen is owed */
+    bool     stop_here;       /**< STOPPED by the node itself (its STOP, the stall stop) and the
+                                   panel has not latched its own STOP since: an ACCEPT without
+                                   a hold on the node does not end it (nsg_accept()) */
 } node_srv_pol_t;
 
 /** @brief What the caller does after node_srv_pol_step(). */
@@ -241,6 +244,15 @@ void node_srv_pol_card_lost(node_srv_pol_t *p);
  * @param now_ms The clock.
  */
 void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms);
+
+/**
+ * @brief The STOP just taken was the node's own (node_srv_post_stop_here()):
+ *        a person on the panel has to answer it.  The panel latches its own
+ *        STOP, whose SRV_STOP or KEEPALIVE flag clears this, and only the end
+ *        of that latch, a person's, lets its ACCEPT without a hold through.
+ * @param p The state.
+ */
+void node_srv_pol_stop_here(node_srv_pol_t *p);
 
 /**
  * @brief A stall stop (node_srv_stall.h): STOP latched, SAFE, the all-off

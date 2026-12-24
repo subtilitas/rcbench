@@ -59,7 +59,9 @@ bool srv_accept_due(const pair_node_t *node, const pair_local_t *local,
     const bool held = node->accepted && node->panel == PAIR_NPANEL_LINKED;
     /* The link bonded: an ACCEPT before the stored key's encryption ends
      * would be refused and not asked again. */
-    return node->up && node->bonded && node->iomcu && !held
+    /* Not under the STOP flag of a KEEPALIVE sent before the reset: the node
+     * refuses an ACCEPT then. */
+    return node->up && node->bonded && node->iomcu && !held && !node->ka_stop
            && !node->off_late
            && node->arm == (uint8_t)PAIR_NARM_SAFE && pair_idle
            && !local->armed && !local->arming && !local->stopped;
@@ -68,7 +70,7 @@ bool srv_accept_due(const pair_node_t *node, const pair_local_t *local,
 void srv_accept_init(srv_accept_t *a)
 {
     if (a != NULL) {
-        a->asked = false;
+        *a = (srv_accept_t){ false, false, false };
     }
 }
 
@@ -79,21 +81,44 @@ void srv_accept_again(srv_accept_t *a)
     }
 }
 
+/**
+ * @brief The panel's STOP: its reset, a person's 2s hold, asks once more.
+ * @param a     The ask.
+ * @param node  The node.
+ * @param local The local bench; NULL changes nothing.
+ */
+static void follow_stop(srv_accept_t *a, const pair_node_t *node,
+                        const pair_local_t *local)
+{
+    if (local == NULL) {
+        return;
+    }
+    if (a->stopped && !local->latched) {
+        a->freed = true;
+        a->asked = a->asked && !node->accept_free;
+    }
+    a->freed = a->freed && !local->stopped && node->up
+               && node->panel == (uint8_t)PAIR_NPANEL_STOPPED;
+    a->stopped = local->latched;
+}
+
 bool srv_accept_step(srv_accept_t *a, bool need, const pair_node_t *node,
                      const pair_local_t *local, bool pair_idle)
 {
     if (a == NULL || node == NULL) {
         return false;
     }
+    follow_stop(a, node, local);
     /* No need, no link or no bond: the next need, or the next bonded
      * link, asks again; an ACCEPT a lost bond dropped is asked again. */
     if (!need || !node->up || !node->bonded) {
         a->asked = false;
         return false;
     }
-    /* A node that accepts without its card is asked again after each STOP
-     * and each loss: no person has to be there. */
-    a->asked = a->asked && !node->accept_free;
+    if (node->accept_free && node->panel == (uint8_t)PAIR_NPANEL_STOPPED
+        && !a->freed) {
+        return false;           /* no answer to a STOP: a person's reset is */
+    }
     if (a->asked || !srv_accept_due(node, local, pair_idle)) {
         return false;
     }

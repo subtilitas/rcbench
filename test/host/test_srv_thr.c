@@ -661,7 +661,7 @@ TEST_CASE(a_radio_gap_stops_the_motor_at_150ms_and_the_node_at_300ms)
         node_srv_pol_answer(&p, g.w_ms[k]);
         if (g.w[k].op == RCNODE_OP_SRV_THR) {
             node_srv_pol_thr_age(&p, g.w_ms[k]);
-            const nthr_verdict_t r = nthr_judge(&t, &p, &v, &g.w[k]);
+            const nthr_verdict_t r = nthr_judge(&t, &p, &v, &g.w[k], true);
             CHECK(r.take);
             node_srv_pol_throttle(&p, g.w_ms[k], g.w[k].thr);
             last_thr = g.w_ms[k];
@@ -785,7 +785,7 @@ TEST_CASE(the_bond_s_end_mid_run_stops_the_motor_within_150ms)
         if (g.w[k].op == RCNODE_OP_SRV_THR) {
             CHECK((int32_t)(g.w_ms[k] - lost) < 0);
             node_srv_pol_thr_age(&p, g.w_ms[k]);
-            const nthr_verdict_t r = nthr_judge(&t, &p, &v, &g.w[k]);
+            const nthr_verdict_t r = nthr_judge(&t, &p, &v, &g.w[k], true);
             CHECK(r.take);
             node_srv_pol_throttle(&p, g.w_ms[k], g.w[k].thr);
             last_thr = g.w_ms[k];

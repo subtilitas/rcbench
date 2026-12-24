@@ -112,6 +112,13 @@ TEST_CASE(run_begin_and_end_round_trip_and_mixed_values_are_refused)
     CHECK_EQ(rcnode_dec_ctl(none, 4u, &d), RCNODE_ERR_RANGE);
     const uint8_t three[4] = { RCNODE_OP_SRV_RUN, 3u, 0x02u, 0x00u };
     CHECK_EQ(rcnode_dec_ctl(three, 4u, &d), RCNODE_ERR_RANGE);
+    const uint8_t next[4] = { RCNODE_OP_SRV_RUN, RCNODE_RUN_NEXT, 0u, 0u };
+    CHECK_EQ(rcnode_dec_ctl(next, 4u, &d), RCNODE_OK);      /* the row goes on */
+    CHECK_EQ(d.run_on, 3u);
+    CHECK_EQ(rcnode_enc_ctl(&d, b, sizeof b), 4u);
+    CHECK_EQ(memcmp(b, next, 4u), 0);
+    const uint8_t four[4] = { RCNODE_OP_SRV_RUN, 4u, 0u, 0u };
+    CHECK_EQ(rcnode_dec_ctl(four, 4u, &d), RCNODE_ERR_RANGE);
     const uint8_t ok[5] = { RCNODE_OP_SRV_RUN, 1u, 0x02u, 0x00u, 0x00u };
     CHECK_EQ(rcnode_dec_ctl(ok, 3u, &d), RCNODE_ERR_LEN);
     CHECK_EQ(rcnode_dec_ctl(ok, 5u, &d), RCNODE_ERR_LEN);

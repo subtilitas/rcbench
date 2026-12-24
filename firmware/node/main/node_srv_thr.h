@@ -92,10 +92,12 @@ uint32_t nthr_wrote(uint8_t page);
  * @param p The policy as it stands.
  * @param v The view: the bindings.
  * @param c The write, RCNODE_OP_SRV_THR, decoded.
+ * @param granted nsg_thr_ok(): no grant ended before its run did.
  * @return The verdict.
  */
 nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
-                          const node_srv_view_t *v, const rcnode_ctl_t *c);
+                          const node_srv_view_t *v, const rcnode_ctl_t *c,
+                          bool granted);
 
 #ifdef __cplusplus
 }

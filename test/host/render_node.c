@@ -17,7 +17,7 @@
  * node_light.c, LIGHT OFF but in the graph-light scenes); srv-1, srv-3,
  * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-splash, srv-menu,
  * srv-menu-busy, srv-info, srv-lang, srv-bright, srv-rail-on, srv-rail-fault,
- * srv-refused, srv-port, srv-ask, srv-run, srv-bond, srv-bond-open, srv-bond-cmp (the
+ * srv-refused, srv-port, srv-ask, srv-run, srv-run-next, srv-free, srv-bond, srv-bond-open, srv-bond-cmp (the
  * servo node's screen, node_srv_draw.c and node_srv_bscr.c, over
  * board 3's or board 4's pages as fixed below).
  * English is the node without a link; German is the node linked to a
@@ -429,14 +429,16 @@ static int srv_scene(const char *scene, uint8_t lang)
         n = 3u;
     } else if (strcmp(scene, "srv-rail-on") == 0 || strcmp(scene, "srv-rail-fault") == 0
                || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-port") == 0
-               || strcmp(scene, "srv-ask") == 0 || strcmp(scene, "srv-run") == 0 || strcmp(scene, "srv-menu-busy") == 0) {
+               || strcmp(scene, "srv-ask") == 0 || strncmp(scene, "srv-run", 7u) == 0
+               || strcmp(scene, "srv-free") == 0 || strcmp(scene, "srv-menu-busy") == 0) {
         n = 4u;
     } else {
         return 1;
     }
     srv_view(&v, n);
     if (strncmp(scene, "srv-rail", 8) == 0 || strcmp(scene, "srv-port") == 0
-        || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-ask") == 0 || strcmp(scene, "srv-run") == 0
+        || strcmp(scene, "srv-refused") == 0 || strcmp(scene, "srv-ask") == 0 || strncmp(scene, "srv-run", 7u) == 0
+        || strcmp(scene, "srv-free") == 0
         || strcmp(scene, "srv-menu-busy") == 0 || strcmp(scene, "srv-bond") == 0) {
         srv_board4(&v, n);
     }
@@ -535,6 +537,24 @@ static int srv_scene(const char *scene, uint8_t lang)
         v.power[LINK_PW_PORT_ON] = 1u << 2;
         v.run_port = 3u;
         memcpy(v.who, "rcbench-1A2B", 13u);
+        m.bond.link = NODE_BOND_LINK_BONDED;
+    } else if (strcmp(scene, "srv-run-next") == 0) {
+        /* Between two ports of a row: nothing on, STOP at hand. */
+        v.power[LINK_PW_RAIL] = 0u;
+        v.power[LINK_PW_STATE] = LINK_PW_STATE_OFF;
+        v.power[LINK_PW_PORT_ON] = 0u;
+        v.run_port = 3u;
+        v.run_next = true;
+        memcpy(v.who, "rcbench-1A2B", 13u);
+        m.bond.link = NODE_BOND_LINK_BONDED;
+    } else if (strcmp(scene, "srv-free") == 0) {
+        /* The panel paired and APP MODE on: the strip says what it may. */
+        v.power[LINK_PW_RAIL] = 0u;
+        v.power[LINK_PW_STATE] = LINK_PW_STATE_OFF;
+        v.power[LINK_PW_PORT_ON] = 0u;
+        memcpy(v.who, "rcbench-1A2B", 13u);
+        m.bond.bonds = 1u;
+        m.bond.app_mode = true;
         m.bond.link = NODE_BOND_LINK_BONDED;
     } else if (strcmp(scene, "srv-bond") == 0) {
         /* The BOND screen: the panel bonded, APP MODE on, 1.2s into

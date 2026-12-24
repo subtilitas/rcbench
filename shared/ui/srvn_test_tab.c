@@ -171,9 +171,12 @@ size_t srvn_screen_test_mvs(uint16_t *mv, size_t n)
 {
     snt_cfg_t c;
     cfg_now(&c);
+    uint16_t runs[SNT_STEPS_MAX];
+    const uint8_t steps = snt_steps_mv(&c, runs);
     size_t k = 0u;
-    for (unsigned i = 0u; i < c.n_steps && k < n; ++i) {
-        mv[k++] = c.steps_mv[i];
+    while (k < steps && k < n) {
+        mv[k] = runs[k];
+        ++k;
     }
     if (c.brownout && k < n) {
         mv[k++] = SNT_BO_START_MV;

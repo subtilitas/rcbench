@@ -31,6 +31,7 @@ void svs_watch_hold(void)
 {
     at.up = s.link_up;
     at.faults = ui_router_status()->faults;
+    srn_halt_hold();
 }
 
 servo_run_code_t svs_watch_code(bool node)
@@ -40,7 +41,9 @@ servo_run_code_t svs_watch_code(bool node)
     const bool fault = (faults & (uint16_t)~at.faults) != 0u;
     at.up = s.link_up;
     at.faults &= faults;
+    const servo_run_code_t halt = node ? srn_halt() : SERVO_RUN_C_NONE;
     return link                      ? SERVO_RUN_C_LINK
+           : halt != SERVO_RUN_C_NONE ? halt
            : node && !srn_streams() ? SERVO_RUN_C_NODE_LOST
            : fault                   ? SERVO_RUN_C_FAULT : SERVO_RUN_C_NONE;
 }
@@ -64,11 +67,15 @@ servo_test_abort_t svs_watch_abort(servo_run_code_t code)
     return code == SERVO_RUN_C_LINK        ? SERVO_TEST_AB_LINK
            : code == SERVO_RUN_C_NODE_LOST ? SERVO_TEST_AB_SNODE_LOST
            : code == SERVO_RUN_C_FAULT     ? SERVO_TEST_AB_FAULT
+           : code == SERVO_RUN_C_NODE_STOP ? SERVO_TEST_AB_SNODE_STOP
+           : code == SERVO_RUN_C_NODE_ERROR ? SERVO_TEST_AB_SNODE_ERROR
                                            : SERVO_TEST_AB_WIN_STALE;
 }
 
 snt_end_t svs_watch_test_end(servo_run_code_t code)
 {
     return code == SERVO_RUN_C_LINK    ? SNT_END_IOMCU
-           : code == SERVO_RUN_C_FAULT ? SNT_END_FAULT : SNT_END_LINK;
+           : code == SERVO_RUN_C_FAULT ? SNT_END_FAULT
+           : code == SERVO_RUN_C_NODE_STOP ? SNT_END_NSTOP
+           : code == SERVO_RUN_C_NODE_ERROR ? SNT_END_NERR : SNT_END_LINK;
 }

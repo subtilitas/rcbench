@@ -359,6 +359,10 @@ typedef struct {
 /** @brief A grant goes again this long after the last one, ms. */
 #define SRV_GO_EVERY_MS 5000u
 
+/** @brief A GRANT whose write timed out goes again after this, ms: the ARM,
+ *         the ONs and THROTTLE have the link meanwhile. */
+#define SRV_GO_RETRY_MS 100u
+
 /** @brief A run by a 2s hold on this panel, for RCNODE_OP_SRV_GRANT. */
 typedef struct {
     uint16_t run;                  /**< its number; 0 none */
@@ -484,11 +488,14 @@ typedef struct {
     bool         run_scope;  /**< a run on a node port stands: every ARM goes
                                   as RCNODE_OP_SRV_RUN begin (srv_node_run_scope()) */
     bool         run_end_due; /**< RCNODE_OP_SRV_RUN end is owed */
+    bool         run_next;   /**< as RCNODE_RUN_NEXT: the row goes on */
     bool         who_sent;   /**< RCNODE_OP_SRV_WHO went on this link */
     srv_go_t     go;         /**< the 2s hold the run goes by (srv_node_run_go()) */
     bool         go_due;     /**< RCNODE_OP_SRV_GRANT is owed */
-    bool         go_dead;    /**< a stop, the link's or the bond's end: never again */
-    uint32_t     go_ms;      /**< when it was sent last */
+    bool         go_wait;    /**< its last write timed out: SRV_GO_RETRY_MS from go_ms */
+    bool         go_dead;    /**< a stop, the link's or the bond's end, or the node
+                                  refused the write: never again */
+    uint32_t     go_ms;      /**< when it was sent, or failed, last */
     uint32_t     go_word;    /**< go.word then */
     uint32_t     goes;       /**< RCNODE_OP_SRV_GRANT writes handed to the central */
     uint32_t     run_ends;   /**< SRV_RUN end writes handed to the central */
@@ -703,7 +710,12 @@ void srv_node_run_scope(srv_node_t *c, bool on);
  *        after the last one, once @p go's word has moved: a run that hangs
  *        sends none, and the node ends it after 30s.  A stop, the link's end
  *        and the bond's end end it here for good: no GRANT of that number
- *        goes again, also not on the next link.
+ *        goes again, also not on the next link.  So does a write the node
+ *        refused; one that timed out goes again after SRV_GO_RETRY_MS.
+ *
+ *        Its end goes as RCNODE_RUN_NEXT while the scope of
+ *        srv_node_run_scope() stands on, as between two ports of CENTER's
+ *        row: the node keeps its RUN page with STOP.
  * @param c  The controller.
  * @param go The run; run 0 for none.
  */

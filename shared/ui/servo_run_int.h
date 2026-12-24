@@ -275,8 +275,15 @@ bool srn_mends(const char *why);
 /** @brief Whether the node's link, its stream and its IOmcu are there.
  *  @return true then */
 bool srn_streams(void);
+/** @brief A hold starts on a node's port: what the node reads now is none of
+ *         srn_halt()'s. */
+void srn_halt_hold(void);
+/** @brief What stopped the node there since the hold, where the panel's own
+ *         stop did not: its STOP, PANEL LOST or an error, short as it may be.
+ *  @return SERVO_RUN_C_NODE_STOP, _NODE_ERROR or _NONE */
+servo_run_code_t srn_halt(void);
 /** @brief What of the node cuts a row between two of its ports.
- *  @return SERVO_RUN_C_NODE_LOST without its link, on a new one or without
+ *  @return srn_halt()'s, SERVO_RUN_C_NODE_LOST without its link, on a new one or without
  *          its IOmcu, else 0 */
 servo_run_code_t srn_row_cut(void);
 /** @brief The band's line of an error srn_errors() counted, once.

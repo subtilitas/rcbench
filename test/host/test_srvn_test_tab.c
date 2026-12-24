@@ -368,8 +368,45 @@ TEST_CASE(an_arm_the_node_does_not_get_ends_the_run_with_its_own_reason)
     refused_at_arm(false);
 }
 
+/* What a grant names is what the run sets: 7.40V and 8.40V only with HV
+ * SERVO's hold, whatever SETUP's steps say, and the brown-out's start. */
+TEST_CASE(the_set_points_named_are_the_ones_the_run_sets)
+{
+    static const setting_id_t k_step[] = { SET_SERVO_STEP_48, SET_SERVO_STEP_60,
+                                           SET_SERVO_STEP_74, SET_SERVO_STEP_84 };
+    static const uint16_t k_mv[] = { 4800u, 6000u, 7400u, 8400u };
+    open_tab();
+    for (unsigned m = 0u; m < 32u; ++m) {
+        const bool hv = (m & 16u) != 0u;
+        for (unsigned i = 0u; i < 4u; ++i) {
+            settings_set(k_step[i], (m & (1u << i)) != 0u ? 1.0f : 0.0f);
+        }
+        settings_set(SET_SERVO_BROWNOUT, 0.0f);
+        if (m == 16u) {
+            hold_part(SRVN_P_T_HV, 0, 0u);
+        }
+        uint16_t mv[RCNODE_GRANT_MVS] = { 0u };
+        const size_t n = srvn_screen_test_mvs(mv, RCNODE_GRANT_MVS);
+        size_t want = 0u;
+        for (unsigned i = 0u; i < 4u; ++i) {
+            if ((m & (1u << i)) != 0u && (i < 2u || hv)) {
+                CHECK_EQ(mv[want], k_mv[i]);
+                ++want;
+            }
+        }
+        if (n != want) {
+            T_FAIL("steps %x, HV %d: %u set points, want %u", m & 15u, hv,
+                   (unsigned)n, (unsigned)want);
+        }
+        CHECK_EQ(srvn_screen_test_mvs(mv, 1u), want != 0u ? 1u : 0u);
+        settings_set(SET_SERVO_BROWNOUT, 1.0f);
+        CHECK_EQ(srvn_screen_test_mvs(mv, RCNODE_GRANT_MVS), want + 1u);
+    }
+}
+
 int main(void)
 {
+    RUN(the_set_points_named_are_the_ones_the_run_sets);
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
     RUN(the_tab_refuses_start_with_its_reason_and_keeps_choices_while_running);
     RUN(the_tab_drives_the_run_and_hands_its_commands_files_and_errors);

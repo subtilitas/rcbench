@@ -226,21 +226,21 @@ static void frame_step(uint32_t now)
     node_srv_stream_send(&s_view, &s_frame_ev, s_ka_gap.shown);
 }
 
-/** @brief A STOP: the latch, the card and the grant.  @param ask_end
- *         Receives RCNODE_SEV_* for the next frame. */
+/** @brief What the pump's operations and steps act on. */
+static const nce_t s_core = { &s_grant, &s_ask, &s_pol, &s_view, &s_pw };
+
+/** @brief A STOP (nspm_ops_t).  @param ask_end Receives RCNODE_SEV_* for the
+ *         next frame. */
 static void pump_stop(uint8_t *ask_end)
 {
-    node_srv_pol_stop(&s_pol, now_ms());
-    *ask_end |= nce_ask_closed(&s_ask, nsa_close(&s_ask, NSA_END_STOP), "STOP");
-    nce_grant_ended(&s_grant, nsg_end(&s_grant, NSG_END_STOP), "STOP");
+    *ask_end |= nce_stop(&s_core, now_ms());
 }
 
-/** @brief A SAFE: disarmed, the card closed.  @param ask_end
- *         Receives RCNODE_SEV_* for the next frame. */
+/** @brief A SAFE (nspm_ops_t).  @param ask_end Receives RCNODE_SEV_* for the
+ *         next frame. */
 static void pump_safe(uint8_t *ask_end)
 {
-    node_srv_pol_safe(&s_pol);
-    *ask_end |= nce_ask_closed(&s_ask, nsa_close(&s_ask, NSA_END_SAFE), "SAFE");
+    *ask_end |= nce_safe(&s_core);
 }
 
 /** @brief Log an operation nspm_run() dropped.  @param ev It.
@@ -288,31 +288,14 @@ static void pump_event(uint8_t *ask_end, const srv_ev_t *ev)
         node_srv_ka_gap_take(&s_ka_gap, ev->ms);
         break;
     case EV_PW_ON:
-    case EV_PW_ON_BLE: {
-        /* A central's ON (SRV_POWER, after the 2s hold on its own
-         * screen) is judged as the screen's. */
-        node_srv_pw_why_t why = node_srv_pol_power_on(&s_pol, now);
-        if (ev->kind == EV_PW_ON_BLE) {
-            /* Only the card accepts a central: the console's source
-             * never does, while it stands or after. */
-            why = node_srv_ble_on_why(why, s_pol.card);
-            if (why == NODE_SRV_PW_OK
-                && !nsg_on_ok(&s_grant, ev->value, s_view.power[LINK_PW_RAIL_MV])) {
-                why = NODE_SRV_PW_GRANT;
-            }
-        }
-        ESP_LOGI(NODE_TAG, "srv: %s ON 0x%04X %s (%d)",
-                 ev->kind == EV_PW_ON ? "screen" : "central", (unsigned)ev->value,
-                 why == NODE_SRV_PW_OK ? "taken" : "refused", (int)why);
-        nsp_post_on(&s_pw, ev->value, why);
+    case EV_PW_ON_BLE:
+        nce_power_on(&s_core, ev, now);
         break;
-    }
     default: {
-        const nce_t c = { &s_grant, &s_ask, &s_pol, &s_view };
         nce_in_t in = { .now = now };
         node_srv_bsec_flags(&in.bonded, &in.app_mode);
         in.gate = node_srv_link_gate(now);
-        *ask_end |= nce_event(&c, ev, &in);
+        *ask_end |= nce_event(&s_core, ev, &in);
         break;
     }
     }
@@ -350,7 +333,8 @@ static void pump(void)
         node_srv_pol_card_lost(&s_pol);
     }
     node_srv_chan_pump(ble_up, stop, now);
-    node_srv_subq_pump(&s_pol, ble_up, s_pol.ble && s_pol.card, now);
+    node_srv_subq_pump(&s_pol, ble_up, s_pol.ble && s_pol.card,
+                       nsg_thr_ok(&s_grant), now);
     ask_end |= nce_ask_closed(&s_ask, node_srv_stallq_pump(&s_pol, &s_ask, ble_up,
                                                s_pol.ble && s_pol.card), "stall");
     node_srv_ka_gap_step(&s_ka_gap, now);
@@ -358,38 +342,11 @@ static void pump(void)
         /* Typed on the node's own USB port: a person at the node. */
         node_srv_pol_accept(&s_pol);
     }
-    {
-        bool bonded = false;
-        bool app_mode = false;
-        node_srv_bsec_flags(&bonded, &app_mode);
-        if (nsg_bond(&s_grant, &s_pol, bonded, app_mode)) {
-            ESP_LOGW(NODE_TAG, "srv: APP MODE off or no bond: the link is no longer"
-                     " accepted, every output off");
-            nsp_post_off(&s_pw, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
-        }
-        ask_end |= nce_accept_went(&s_ask, &s_pol, nsg_accept_step(&s_grant, &s_ask, &s_pol, now));
-    }
+    nce_in_t in = { .now = now };
+    node_srv_bsec_flags(&in.bonded, &in.app_mode);
+    ask_end |= nce_link(&s_core, &in);
     const bool was_lost = s_pol.iomcu_lost;
-    node_srv_pol_step(&s_pol, now, &s_out);
-    {
-        const nsa_end_t e = nsa_step(&s_ask, &s_pol, now);
-        ask_end |= nce_ask_closed(&s_ask, e != NSA_END_NONE,
-                              e == NSA_END_TIMEOUT ? "10s" :
-                              e == NSA_END_STOP ? "STOP flag" : "link");
-        const nsg_end_t ge = nsg_step(&s_grant, &s_pol, now);
-        nce_grant_ended(&s_grant, ge != NSG_END_NONE,
-                    ge == NSG_END_STOP ? "STOP" : ge == NSG_END_IOMCU ? "IOmcu"
-                    : ge == NSG_END_SAFE ? "SAFE 30s"
-                    : ge == NSG_END_WORD ? "no word of the run for 30s" : "link");
-        if (nsg_take_off(&s_grant, &s_pol)) {
-            ESP_LOGW(NODE_TAG, "srv: the run lost its grant: SAFE, every output off");
-            node_srv_pol_off(&s_pol);
-            nsp_post_off(&s_pw, (uint16_t)(NODE_SRV_PW_RAIL | LINK_PW_PORT_ALL));
-        }
-    }
-    /* An ON waiting, or waiting for the PD mini, ends with the gate; the
-     * OFFs owed hold the reads back. */
-    nsp_pump(&s_pw, &s_pol, now);
+    ask_end |= nce_step(&s_core, now, &s_out);
     pw_sync();
     node_srv_tunq_pump(ble_up, s_out.off || s_pol.off_owed, stop);
     if (s_pol.iomcu_lost && !was_lost) {
@@ -424,7 +381,7 @@ static void pump(void)
     s_view.ask = s_ask;
     s_view.ask_left_s = (uint8_t)nsa_left_s(&s_ask, now);
     s_view.run_free = nsw_can_go(&s_view);
-    s_view.run_port = s_grant.on && s_grant.by_panel ? s_grant.go.port : 0u;
+    s_view.run_port = nsg_shown(&s_grant, &s_view.run_next);
     memcpy(s_view.run_addr, s_grant.addr, sizeof s_view.run_addr);
     memcpy(s_view.who, who, sizeof s_view.who);
     s_view.beat = s_out.beat;

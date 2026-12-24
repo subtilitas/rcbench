@@ -191,6 +191,7 @@ typedef struct {
     char why[40];    /**< the reason or the trip words, else "VIN 15.02V" */
     char amps[16];   /**< the active outputs' current together */
     bool why_red;    /**< the why is a failure's */
+    bool free;       /**< a paired panel may start a run without a hold here */
 } strip_t;
 
 /**
@@ -217,6 +218,7 @@ static void strip_texts(const nss_model_t *m, strip_t *s)
         (void)nss_fmt_v(m->vin_mv, vin, sizeof vin);
         (void)snprintf(s->why, sizeof s->why, nss_text(NSS_T_VIN, m->lang), vin);
     }
+    s->free = m->rail_why[0] == '\0' && m->bond.bonds != 0u && nss_free_runs(m);
     (void)nss_fmt_a(m->top_ma, s->amps, sizeof s->amps);
 }
 
@@ -407,6 +409,12 @@ static void draw_graph(gfx_canvas_t *c, const nss_model_t *m, const nss_trace_t 
                 st.why, &gfx_font_6x12, st.why_red ? C_RED : m->rail_why[0] != '\0' ? C_AMBER
                                                                          : C_DIM,
                 1, GFX_ALIGN_LEFT);
+    if (st.free) {
+        const int fx = NSS_STRIP_X + (st.why[0] != '\0'
+                                          ? gfx_text_width(&gfx_font_6x12, st.why, 1) + 12 : 0);
+        gfx_text_in(c, gfx_rect_make(fx, g.y + 14, g.x + g.w - 4 - fx, 12),
+                    nss_text(NSS_T_FREE, m->lang), &gfx_font_6x12, C_AMBER, 1, GFX_ALIGN_LEFT);
+    }
     const int span = NSS_PLOT_R - 1 - NSS_PLOT_X;
     for (unsigned i = 0; i < m->n; ++i) {
         if (!traced(m, i)) {
@@ -784,6 +792,7 @@ static uint32_t run_sum(const nss_model_t *m)
     uint32_t h = 2166136261u;
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->run_port, 1u);
+    h = fnv(h, &m->run_next, sizeof m->run_next);
     h = fnv(h, m->run_addr, sizeof m->run_addr);
     h = fnv(h, &m->rail, 1u);
     h = fnv(h, &m->rail_mv_ok, sizeof m->rail_mv_ok);
@@ -804,7 +813,7 @@ static void draw_run(gfx_canvas_t *c, const nss_model_t *m)
     gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 6, C_CARD);
     gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 6, C_RED);
     char t[48];
-    (void)snprintf(t, sizeof t, nss_text(NSS_T_RUNS, L), (unsigned)m->run_port);
+    (void)snprintf(t, sizeof t, nss_text(m->run_next ? NSS_T_NEXT : NSS_T_RUNS, L), (unsigned)m->run_port);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 10, r.w, 20), t, &gfx_font_8x16, C_TEXT, 1,
                 GFX_ALIGN_CENTER);
     if (m->who[0] != '\0') {

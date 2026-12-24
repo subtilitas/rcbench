@@ -36,6 +36,7 @@
 #include "freertos/task.h"
 #include "host/ble_hs.h"
 #include "nc_ble.h"
+#include "nc_link.h"
 #if CONFIG_RCNODE_ROLE_SERVO
 #include "node_srv.h"
 #include "node_srv_bsec.h"
@@ -102,7 +103,8 @@ static uint8_t       s_status_seq;                /**< STATUS packets; node task
  * @brief The GATT (generic attribute profile) access callback of every
  *        characteristic: STATUS and INFO reads, CONTROL writes.
  *
- * @param conn The connection.
+ * @param conn The connection; none when the host reads the value itself, for
+ *             the STATUS notification.
  * @param attr The attribute handle.
  * @param ctxt What is asked.
  * @param arg The characteristic's RCNODE_ID_*.
@@ -112,8 +114,11 @@ static int chr_access(uint16_t conn, uint16_t attr,
                       struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
     (void)attr;
-    if (conn != nc_ble_conn()) {
-        return BLE_ATT_ERR_UNLIKELY;    /* not the link's central (nc_link.h) */
+    const bool ours = ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR
+                          ? nc_link_reads(nc_ble_conn(), conn)
+                          : nc_link_is(nc_ble_conn(), conn);
+    if (!ours) {
+        return BLE_ATT_ERR_UNLIKELY;    /* not the link's central */
     }
     const uintptr_t id = (uintptr_t)arg;
     if (id == RCNODE_ID_STATUS && ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {

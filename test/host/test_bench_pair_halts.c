@@ -144,8 +144,94 @@ TEST_CASE(a_throttle_age_out_after_the_stop_s_reset_is_a_new_error)
     CHECK_EQ(p.err, PAIR_ERR_THR_AGED);
 }
 
+/* A node that accepts this panel without its card: its STOP latches the
+ * panel's own also where nothing is live, once, and not again after the
+ * person's reset while the node still reads STOPPED; one found on a new link
+ * too.  PANEL LOST latches under the link alone.  With the node's card, an
+ * idle node's stop is its own. */
+TEST_CASE(a_stop_on_a_node_that_asks_nobody_latches_the_panels)
+{
+    for (unsigned k = 0u; k < 5u; ++k) {
+        setup(1000u);
+        N.accept_free = k != 4u;
+        frame(PAIR_NARM_SAFE, 50u);
+        CHECK_EQ(bench_pair_errors(&p), 0u);
+        const bool lost = k >= 2u && k != 4u;
+        if (k == 1u || k == 3u) {               /* a new link */
+            N.up = false;
+            step(100u);
+            N.up = true;
+        }
+        N.panel = lost ? PAIR_NPANEL_LOST : PAIR_NPANEL_STOPPED;
+        frame(PAIR_NARM_SAFE, 150u);
+        const uint32_t want = k < 3u ? 1u : 0u;
+        CHECK_EQ(bench_pair_errors(&p), want);
+        CHECK_EQ(A.error, want != 0u);
+        if (want == 0u) {
+            continue;
+        }
+        CHECK_EQ(p.err, lost ? PAIR_ERR_NODE_LOST : PAIR_ERR_NODE_STOP);
+        L.latched = L.stopped = true;           /* the panel's answer */
+        L.stops = 1u;
+        frame(PAIR_NARM_SAFE, 250u);
+        frame(PAIR_NARM_SAFE, 3000u);
+        L.latched = L.stopped = false;
+        for (uint32_t t = 3010u; t < 9000u; t += 100u) {
+            frame(PAIR_NARM_SAFE, t);
+        }
+        CHECK_EQ(bench_pair_errors(&p), 1u);
+        N.panel = PAIR_NPANEL_LINKED;           /* accepted, stopped again */
+        frame(PAIR_NARM_SAFE, 9000u);
+        N.panel = PAIR_NPANEL_STOPPED;
+        frame(PAIR_NARM_SAFE, 9100u);
+        CHECK_EQ(bench_pair_errors(&p), 2u);
+    }
+}
+
+/* STOP pressed there once more after the reset, before the ACCEPT. */
+TEST_CASE(a_second_stop_before_the_accept_latches_again)
+{
+    setup(1000u);
+    N.accept_free = true;
+    frame(PAIR_NARM_SAFE, 50u);
+    N.panel = PAIR_NPANEL_STOPPED;
+    frame(PAIR_NARM_SAFE, 150u);
+    L.latched = L.stopped = true;
+    L.stops = 1u;
+    frame(PAIR_NARM_SAFE, 250u);
+    L.latched = L.stopped = false;
+    frame(PAIR_NARM_SAFE, 3000u);
+    CHECK_EQ(bench_pair_errors(&p), 1u);
+    N.events = PAIR_EV_STOP;
+    frame(PAIR_NARM_SAFE, 3100u);
+    N.events = 0u;
+    CHECK_EQ(bench_pair_errors(&p), 2u);
+    CHECK_EQ(p.err, PAIR_ERR_NODE_STOP);
+}
+
+/* A dead touch stops the node and latches nothing here: with the touch back
+ * the node's STOPPED latches the panel's, for a person to reset. */
+TEST_CASE(a_stop_nobody_can_reset_latches_here)
+{
+    setup(1000u);
+    N.accept_free = true;
+    frame(PAIR_NARM_SAFE, 50u);
+    L.stopped = true;                           /* not latched */
+    N.panel = PAIR_NPANEL_STOPPED;
+    N.ka_stop = true;
+    frame(PAIR_NARM_SAFE, 150u);
+    CHECK_EQ(bench_pair_errors(&p), 0u);
+    L.stopped = false;
+    N.ka_stop = false;
+    frame(PAIR_NARM_SAFE, 3000u);
+    CHECK_EQ(bench_pair_errors(&p), 1u);
+}
+
 int main(void)
 {
+    RUN(a_second_stop_before_the_accept_latches_again);
+    RUN(a_stop_nobody_can_reset_latches_here);
+    RUN(a_stop_on_a_node_that_asks_nobody_latches_the_panels);
     RUN(a_stall_stop_on_the_node_is_one_stall_error);
     RUN(a_stall_is_never_the_panel_s_own_stop);
     RUN(a_throttle_age_out_on_the_node_is_one_error);

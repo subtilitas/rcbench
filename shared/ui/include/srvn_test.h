@@ -137,6 +137,8 @@ typedef enum {
                             OFF came after it */
     SNT_END_IOMCU,     /**< the panel's own IOmcu lost during a start */
     SNT_END_FAULT,     /**< a fault of it during a start */
+    SNT_END_NSTOP,     /**< STOP pressed at the node */
+    SNT_END_NERR,      /**< an error at the node during a start */
     SNT_ENDS
 } snt_end_t;
 
@@ -350,6 +352,15 @@ void snt_init(snt_t *t, const snt_io_t *io);
  * @return Bit k channel k.
  */
 uint16_t snt_default_chans(const srv_view_t *v, uint16_t drivable);
+
+/**
+ * @brief The characterisation steps a configuration runs, the one place that
+ *        knows: those up to SNT_HV_MV, the rest with HV SERVO.
+ * @param cfg The configuration.
+ * @param mv  Receives their set points, mV.
+ * @return How many.
+ */
+uint8_t snt_steps_mv(const snt_cfg_t *cfg, uint16_t mv[SNT_STEPS_MAX]);
 
 /**
  * @brief Why a START would be refused now.

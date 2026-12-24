@@ -33,6 +33,31 @@ static uint8_t s_addr[6];
 
 static int gap_event(struct ble_gap_event *ev, void *arg);
 
+/** @brief A second central on its way out, NC_BLE_CONN_NONE none; host task
+ *         only, as the callout. */
+static uint16_t s_second = NC_BLE_CONN_NONE;
+static struct ble_npl_callout s_second_again; /**< its end once more */
+
+/** @brief End the second central's connection, and look again in
+ *         NC_LINK_AGAIN_MS while it stands.  @param ev Unused. */
+static void second_end(struct ble_npl_event *ev)
+{
+    (void)ev;
+    if (s_second == NC_BLE_CONN_NONE) {
+        return;
+    }
+    const int rc = ble_gap_terminate(s_second, NC_LINK_TAKEN);
+    if (rc == BLE_HS_ENOTCONN) {
+        s_second = NC_BLE_CONN_NONE;
+        return;
+    }
+    if (rc != 0 && rc != BLE_HS_EALREADY) {
+        ESP_LOGW(TAG, "the second central's end was refused, rc %d: again", rc);
+    }
+    (void)ble_npl_callout_reset(&s_second_again,
+                                ble_npl_time_ms_to_ticks32(NC_LINK_AGAIN_MS));
+}
+
 void nc_ble_advertise(void)
 {
     nc_ble_adv_t a;
@@ -100,7 +125,8 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
             /* The first central keeps the link; this one is told why. */
             ESP_LOGW(TAG, "a second central, handle %u: turned away, the link is taken",
                      (unsigned)ev->connect.conn_handle);
-            (void)ble_gap_terminate(ev->connect.conn_handle, NC_LINK_TAKEN);
+            s_second = ev->connect.conn_handle;
+            second_end(NULL);
         } else if (ev->connect.status == 0) {
             atomic_store(&s_conn, ev->connect.conn_handle);
             ESP_LOGI(TAG, "connected, handle %u",
@@ -119,6 +145,9 @@ static int gap_event(struct ble_gap_event *ev, void *arg)
                  (unsigned)ev->disconnect.reason);
         if (!nc_link_is((uint16_t)atomic_load(&s_conn),
                         ev->disconnect.conn.conn_handle)) {
+            if (ev->disconnect.conn.conn_handle == s_second) {
+                s_second = NC_BLE_CONN_NONE;
+            }
             nc_ble_advertise();     /* the one turned away: the link stands */
             break;
         }
@@ -198,6 +227,7 @@ static void on_sync(void)
 static void on_reset(int reason)
 {
     ESP_LOGW(TAG, "host reset, reason %d", reason);
+    s_second = NC_BLE_CONN_NONE;
 }
 
 /**
@@ -219,6 +249,8 @@ bool nc_ble_start(const nc_ble_proto_t *p)
         ESP_LOGE(TAG, "NimBLE did not start, %s", esp_err_to_name(e));
         return false;
     }
+    ble_npl_callout_init(&s_second_again, nimble_port_get_dflt_eventq(),
+                         second_end, NULL);
     ble_hs_cfg.sync_cb = on_sync;
     ble_hs_cfg.reset_cb = on_reset;
     ble_svc_gap_init();

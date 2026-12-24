@@ -97,6 +97,13 @@ void node_srv_pol_stop(node_srv_pol_t *p, uint32_t now_ms)
 {
     (void)now_ms;
     latch(p, NODE_SRV_STOPPED, NODE_SRV_EV_STOP);
+    p->stop_here = false;
+}
+
+void node_srv_pol_stop_here(node_srv_pol_t *p)
+{
+    p->stop_here = true;
+    p->events |= NODE_SRV_EV_STOP;      /* also a second one while STOPPED */
 }
 
 void node_srv_pol_stall(node_srv_pol_t *p)
@@ -105,6 +112,7 @@ void node_srv_pol_stall(node_srv_pol_t *p)
     disarm(p);
     owe_off(p);
     p->panel = NODE_SRV_STOPPED;
+    p->stop_here = true;
     p->events |= NODE_SRV_EV_STALL;
 }
 
@@ -237,6 +245,7 @@ node_srv_arm_why_t node_srv_pol_arm(node_srv_pol_t *p, uint32_t now_ms,
         return NODE_SRV_ARM_OFF_OWED;
     }
     p->panel = NODE_SRV_LINKED;
+    p->stop_here = false;
     p->accepted = true;
     p->card = true;         /* the card's hold, or a bonded central in APP MODE */
     p->arm = NODE_SRV_ARM_WAIT;
@@ -265,6 +274,7 @@ node_srv_arm_why_t node_srv_pol_accept_card(node_srv_pol_t *p, uint32_t now_ms)
         return NODE_SRV_ARM_OFF_OWED;
     }
     p->panel = NODE_SRV_LINKED;
+    p->stop_here = false;
     p->accepted = true;
     p->card = true;         /* the card's hold, or a bond in APP MODE */
     return NODE_SRV_ARM_OK;

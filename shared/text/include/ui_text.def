@@ -5904,6 +5904,9 @@ UI_TEXT(PBW_NODE_SAFE, 32,
 UI_TEXT(PBW_NODE_ERROR, 32,
     "The servo node had an error",
     "Fehler am Servomodul")
+UI_TEXT(PBW_NODE_STOP, 32,
+    "STOP was pressed at the node",
+    "STOP am Servomodul gedrückt")
 UI_TEXT(PBW_NODE_ARM, 32,
     "The servo node did not arm",
     "Servomodul ging nicht auf ARMED")
@@ -15258,6 +15261,9 @@ UI_SERVO_TEXT(SERVO_STR_AB_SNODE_ERROR,
 UI_SERVO_TEXT(SERVO_STR_AB_FAULT,
     "FAULT of the IOmcu",
     "FEHLER des IOmcu")
+UI_SERVO_TEXT(SERVO_STR_AB_SNODE_STOP,
+    "STOP pressed at the servo node",
+    "STOP am Servomodul gedrückt")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -19404,6 +19410,12 @@ UI_TEXT(SNT_END_DONE, 58,
 UI_TEXT(SNT_END_STOP, 58,
     "STOP OR AN ERROR ON THE PANEL",
     "STOP ODER FEHLER AM PANEL")
+UI_TEXT(SNT_END_NSTOP, 58,
+    "STOP PRESSED AT THE NODE",
+    "STOP AM MODUL GEDRÜCKT")
+UI_TEXT(SNT_END_NERR, 58,
+    "AN ERROR AT THE NODE",
+    "FEHLER AM MODUL")
 UI_TEXT(SNT_END_LINK, 58,
     "SERVO NODE LOST",
     "SERVOMODUL VERLOREN")

@@ -76,17 +76,24 @@ static void second_starts(void)
 }
 
 /** @brief What fails. */
-typedef enum { C_LINK, C_FAULT, C_NODE, C_IOMCU, C_COUNT } cut_t;
+typedef enum { C_LINK, C_FAULT, C_NODE, C_IOMCU, C_NSTOP, C_NLOST, C_NERR,
+               C_COUNT } cut_t;
 static const char *const k_cut[C_COUNT] = { "the panel's link", "a fault",
                                             "the node's link",
-                                            "the node's IOmcu" };
+                                            "the node's IOmcu",
+                                            "STOP on the node", "PANEL LOST",
+                                            "a stall stop on the node" };
 static const servo_run_code_t k_code[C_COUNT] = {
     SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT, SERVO_RUN_C_NODE_LOST,
-    SERVO_RUN_C_NODE_LOST };
+    SERVO_RUN_C_NODE_LOST, SERVO_RUN_C_NODE_STOP, SERVO_RUN_C_NODE_ERROR,
+    SERVO_RUN_C_NODE_ERROR };
 /** @brief And its words on the card. */
 static const char *const k_word[C_COUNT] = { "link lost", "FAULT of the IOmcu",
                                              "Servo node lost",
-                                             "Servo node lost" };
+                                             "Servo node lost",
+                                             "STOP pressed at the servo node",
+                                             "Error at the servo node",
+                                             "Error at the servo node" };
 
 /** @brief The faults on the band. */
 static void faults(uint16_t f)
@@ -103,7 +110,15 @@ static void strike(cut_t c)
     case C_LINK:  servo_screen_set_link(false); break;
     case C_FAULT: faults(1u); break;
     case C_NODE:  run_link(false); np.job_due = false; break;
-    default:      np_iomcu_restart(); break;
+    case C_IOMCU: np_iomcu_restart(); break;
+    default:                    /* SAFE and every output off, by itself */
+        np.rail = false;
+        np.ports = 0u;
+        nio_arm(false);
+        ++v.node_errs;
+        v.f.panel = c == C_NSTOP ? RCNODE_SRV_STOPPED
+                    : c == C_NLOST ? RCNODE_SRV_LOST : RCNODE_SRV_LINKED;
+        break;
     }
 }
 
@@ -113,6 +128,7 @@ static void heal(cut_t c)
     servo_screen_set_link(true);
     faults(0u);
     np.iomcu_gone = false;
+    v.f.panel = RCNODE_SRV_LINKED;
     if (c == C_NODE) {
         run_link(true);
         np.accepted = true;
@@ -343,8 +359,45 @@ TEST_CASE(what_fails_in_servos_own_start_switches_the_node_off)
     }
 }
 
+/* STOPPED, PANEL LOST and errors that the node read before the hold are none
+ * of the start's; the same once more under it is. */
+TEST_CASE(what_the_node_read_before_the_hold_ends_no_start)
+{
+    for (int i = 0; i < 4; ++i) {
+        np_up(3u, RCNODE_SSRC_BENCH);
+        run_for(1000u);
+        const uint8_t was = i % 2 == 0 ? RCNODE_SRV_STOPPED : RCNODE_SRV_LOST;
+        v.f.panel = was;
+        v.node_errs = 5u;
+        in_force(SERVO_RUN_LIMIT, 3u);
+        held();
+        run_for(200u);
+        CHECK(srn_preparing());
+        if (i >= 2) {
+            v.f.panel = RCNODE_SRV_LINKED;
+            run_for(100u);
+            v.f.panel = was;
+        }
+        for (int t = 0; t < 300 && hl_state() == SERVO_RUN_ST_STEPS; ++t) {
+            run_for(50u);
+        }
+        CHECK_EQ(hl_state() == SERVO_RUN_ST_RUNNING, i < 2);
+        if (i >= 2) {
+            run_for(2200u);
+            servo_run_result_t r;
+            CHECK(servo_run_result(&r));
+            CHECK_EQ(r.code, i == 2 ? SERVO_RUN_C_NODE_STOP
+                                    : SERVO_RUN_C_NODE_ERROR);
+            CHECK(np_off());
+        }
+        v.f.panel = RCNODE_SRV_LINKED;
+        let_go();
+    }
+}
+
 int main(void)
 {
+    RUN(what_the_node_read_before_the_hold_ends_no_start);
     RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);
     RUN(what_fails_after_the_hold_ends_the_first_start);
     RUN(a_fault_in_center_ends_the_row);
