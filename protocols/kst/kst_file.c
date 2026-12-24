@@ -832,7 +832,7 @@ typedef struct {
  * @brief Whether a raw value of the field displays as @p display.
  * @param id the field
  * @param display the displayed value, in the unit of kst_field_display()
- * @return true when one does; every raw value is tried, at most 4096
+ * @return true when one does; every raw value is tried, at most 8192
  */
 static bool shows(kst_field_id_t id, int32_t display)
 {

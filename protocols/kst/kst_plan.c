@@ -196,7 +196,8 @@ static uint16_t raw_of(const kst_image_t *img, kst_field_id_t id)
  * With spd_sel off the servo runs at its own speed, taken as the highest.
  *
  * @param j the job
- * @return the pulse span in 0.8us steps, or SPD, 0 to 4096
+ * @return the pulse span, upper less lower, in 0.8us steps; for the speed group
+ *         SPD, or 4096 with spd_sel off
  */
 static int32_t authority(const kst_plan_job_t *j)
 {
