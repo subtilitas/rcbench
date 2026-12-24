@@ -17,9 +17,9 @@
 
 /** @brief How an exchange ended. */
 typedef enum {
-    X_NONE = 0,   /* unanswered                       */
-    X_OK,         /* DATA for a read, ACK for a write  */
-    X_NACK,       /* refused: nack holds the reason    */
+    X_NONE = 0,   /**< unanswered                       */
+    X_OK,         /**< DATA for a read, ACK for a write  */
+    X_NACK,       /**< refused: nack holds the reason    */
 } x_t;
 
 /**

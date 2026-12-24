@@ -388,15 +388,17 @@ typedef struct {
  * numbers are link_cap_state_t's.
  */
 typedef enum {
-    SENSE_CAP_IDLE = 0,
+    SENSE_CAP_IDLE = 0,   /**< no capture */
     SENSE_CAP_ARMED,      /**< levels given, waiting for the edge         */
     SENSE_CAP_WAITING,    /**< edge given, no movement yet                */
-    SENSE_CAP_MOVING,
-    SENSE_CAP_ARRIVED,
+    SENSE_CAP_MOVING,     /**< movement seen, no arrival yet */
+    SENSE_CAP_ARRIVED,    /**< back within the band of the holding level */
     SENSE_CAP_SETTLED,    /**< arrived at an end held harder than it moves */
     SENSE_CAP_LATE,       /**< movement, no arrival in the window         */
     SENSE_CAP_UNSEEN,     /**< no movement in the window                  */
-    SENSE_CAP_LOST,       /**< the INA3221 stopped answering              */
+    SENSE_CAP_LOST,       /**< the INA3221 stopped answering, no edge came
+                               within SENSE_CAP_EDGE_WAIT_MS, or no
+                               sample lay before it                       */
 } sense_cap_state_t;
 
 /** @brief A capture's levels, µA. */

@@ -112,32 +112,36 @@
  *     ENABLE to register 11 are kept in the IOmcu's flash beside the
  *     bindings and the supply's wiring, and the bus is opened at boot. */
 enum {
-    LINK_SN_ENABLE          = 0,
-    LINK_SN_SDA_PIN         = 1,
-    LINK_SN_SCL_PIN         = 2,
-    LINK_SN_KHZ             = 3,
-    LINK_SN_I228_ADDR       = 4,
-    LINK_SN_I228_SHUNT_UOHM = 5,
-    LINK_SN_I228_MAX_DA     = 6,
+    LINK_SN_ENABLE          = 0, /**< bit 0 INA228, bit 1 INA3221, bit 2
+                                      AS5600 */
+    LINK_SN_SDA_PIN         = 1, /**< the GPIO of SDA */
+    LINK_SN_SCL_PIN         = 2, /**< the GPIO of SCL */
+    LINK_SN_KHZ             = 3, /**< the clock: 400 alone */
+    LINK_SN_I228_ADDR       = 4, /**< 0x40 to 0x4F */
+    LINK_SN_I228_SHUNT_UOHM = 5, /**< microohm, 50 to 20000 */
+    LINK_SN_I228_MAX_DA     = 6,   /**< the range's current, 0.1A, 10 to
+                                        3000 */
     LINK_SN_RESERVED_7      = 7,   /**< reads 0; written 0                  */
-    LINK_SN_I3221_ADDR      = 8,
-    LINK_SN_I3221_SHUNT_DMOHM = 9,
-    LINK_SN_I3221_CHANNELS  = 10,
+    LINK_SN_I3221_ADDR      = 8,   /**< 0x40 to 0x43 */
+    LINK_SN_I3221_SHUNT_DMOHM = 9, /**< 0.1 milliohm, 50 to 10000 */
+    LINK_SN_I3221_CHANNELS  = 10,  /**< bits 0..2: CH1 to CH3 read */
     LINK_SN_RESERVED_11     = 11,  /**< reads 0; written 0                  */
     LINK_SN_FLAGS           = 12,  /**< read only from here                 */
-    LINK_SN_PRESENT         = 13,
-    LINK_SN_I228_ID         = 14,
-    LINK_SN_I3221_ID        = 15,
-    LINK_SN_ERRORS          = 16,
+    LINK_SN_PRESENT         = 13,  /**< bit n: 0x40 + n answered the last
+                                        scan */
+    LINK_SN_I228_ID         = 14,  /**< DEVICE_ID as read */
+    LINK_SN_I3221_ID        = 15,  /**< the die ID as read */
+    LINK_SN_ERRORS          = 16,  /**< transactions failed, modulo 65536 */
     LINK_SN_I228_TEMP_DC    = 17,  /**< 0.1C, signed -- read as int16_t     */
-    LINK_SN_I228_DIAG       = 18,
+    LINK_SN_I228_DIAG       = 18,  /**< DIAG_ALRT as read */
     LINK_SN_I228_CHARGE_LO  = 19,  /**< 0.01mAh, int32_t, low half first    */
-    LINK_SN_I228_CHARGE_HI  = 20,
+    LINK_SN_I228_CHARGE_HI  = 20,  /**< its high half */
     LINK_SN_I228_ENERGY_LO  = 21,  /**< 0.01Wh, uint32_t, low half first    */
-    LINK_SN_I228_ENERGY_HI  = 22,
+    LINK_SN_I228_ENERGY_HI  = 22,  /**< its high half */
     LINK_SN_ESC_VOLTAGE_CV  = 23,  /**< 10mV steps                          */
     LINK_SN_ESC_CURRENT_CA  = 24,  /**< 10mA steps                          */
-    LINK_SN_ESC_FLAGS       = 25,
+    LINK_SN_ESC_FLAGS       = 25,  /**< bit 0 the voltage valid, bit 1 the
+                                        current */
     LINK_SN_AS5600_FLAGS    = 26,  /**< protocol 4.9, from here             */
     LINK_SN_AS5600_ANGLE    = 27,  /**< RAW ANGLE, 0 to 4095                */
     LINK_SN_AS5600_MAGNITUDE = 28, /**< 12 bits; 0 until read               */
@@ -278,9 +282,10 @@ typedef enum {
      * then bounds, not values.
      */
     LINK_SN_I228_CLIPPED   = 1u << 3,
-    LINK_SN_I3221_ONLINE   = 1u << 4,
+    LINK_SN_I3221_ONLINE   = 1u << 4, /**< the INA3221, as the INA228's bit
+                                           0 */
     LINK_SN_I3221_ID_OK    = 1u << 5,
-    LINK_SN_I3221_ID_WRONG = 1u << 6,
+    LINK_SN_I3221_ID_WRONG = 1u << 6, /**< as the INA228's bit 2 */
     LINK_SN_BUS_OPEN       = 1u << 8, /**< the I2C block runs on its pins   */
     LINK_SN_BUS_STUCK      = 1u << 9, /**< SDA held low, being clocked free */
 } link_sense_flag_t;
@@ -364,10 +369,10 @@ typedef enum {
  *     Not kept: an IOmcu restart reads 0 throughout. */
 enum {
     LINK_SS_CH_MEAN_MA  = 0,   /**< channel n's at LINK_SS_CH_STRIDE * (n-1) */
-    LINK_SS_CH_MAX_MA   = 1,
-    LINK_SS_CH_MEAN_MV  = 2,
-    LINK_SS_CH_MIN_MV   = 3,
-    LINK_SS_CH_STRIDE   = 4,
+    LINK_SS_CH_MAX_MA   = 1,   /**< highest current, mA, signed */
+    LINK_SS_CH_MEAN_MV  = 2,   /**< mean bus voltage, mV */
+    LINK_SS_CH_MIN_MV   = 3,   /**< lowest bus voltage, mV */
+    LINK_SS_CH_STRIDE   = 4,   /**< registers a channel */
 };
 #define LINK_SS_CHANNELS 3u  /**< the INA3221 channels the page carries */
 /**
@@ -375,19 +380,20 @@ enum {
  * register 12.
  */
 enum {
-    LINK_SS_WINDOW       = 12,
-    LINK_SS_CH_FLAGS     = 13,
-    LINK_SS_CAP_ARM      = 14,
-    LINK_SS_CAP_HOLD_MA  = 15,
-    LINK_SS_CAP_MOVE_MA  = 16,
-    LINK_SS_CAP_BAND_MA  = 17,
+    LINK_SS_WINDOW       = 12,  /**< the window's number, modulo 65536 */
+    LINK_SS_CH_FLAGS     = 13,  /**< bits 0..2 readings, bits 4..6 and 7
+                                     clipped */
+    LINK_SS_CAP_ARM      = 14,  /**< bit 7 and the two channels; 0 disarms */
+    LINK_SS_CAP_HOLD_MA  = 15,  /**< the level it ends at, mA, signed */
+    LINK_SS_CAP_MOVE_MA  = 16,  /**< what counts as movement, 1 to 32767mA */
+    LINK_SS_CAP_BAND_MA  = 17,  /**< what counts as arrival, 1 to 32767mA */
     LINK_SS_CAP_STATE    = 18,  /**< read only from here */
-    LINK_SS_CAP_SEQ      = 19,
+    LINK_SS_CAP_SEQ      = 19,  /**< captures finished, modulo 65536 */
     LINK_SS_CAP_MOVE_T   = 20,  /**< 0.1ms               */
     LINK_SS_CAP_ARRIVE_T = 21,  /**< 0.1ms               */
-    LINK_SS_CAP_PEAK_MA  = 22,
-    LINK_SS_CAP_MEAN_MA  = 23,
-    LINK_SS_CAP_SAMPLES  = 24,
+    LINK_SS_CAP_PEAK_MA  = 22,  /**< highest filtered current, mA, signed */
+    LINK_SS_CAP_MEAN_MA  = 23,  /**< mean filtered current, mA, signed */
+    LINK_SS_CAP_SAMPLES  = 24,  /**< the samples of those two */
     LINK_SS_COUNT        = 25,
 };
 /** @brief The registers a capture is armed with, from LINK_SS_CAP_ARM. */
@@ -430,18 +436,19 @@ enum {
  * @brief The states of a capture, as the capture reports them.
  */
 typedef enum {
-    LINK_CAP_IDLE      = 0,
+    LINK_CAP_IDLE      = 0, /**< no capture */
     LINK_CAP_ARMED     = 1, /**< waiting for the command to change         */
     LINK_CAP_WAIT_MOVE = 2, /**< the new pulse is out; no movement yet     */
-    LINK_CAP_MOVING    = 3,
+    LINK_CAP_MOVING    = 3, /**< movement seen, no arrival yet */
     LINK_CAP_ARRIVED   = 4, /**< back within the band of the holding level */
     LINK_CAP_AT_STOP   = 5, /**< settled, pushing on an end stop           */
     LINK_CAP_LATE      = 6, /**< movement, and no arrival within 3000ms
                                  plus the meter's lag                      */
     LINK_CAP_UNSEEN    = 7, /**< no movement within 3000ms plus the
                                  meter's lag: neither timed nor late       */
-    LINK_CAP_LOST      = 8, /**< the INA3221 stopped answering, or no PWM
-                                 edge came within 3000ms of the arm        */
+    LINK_CAP_LOST      = 8, /**< the INA3221 stopped answering, no PWM
+                                 edge came within 3000ms of the arm, or no
+                                 sample lay before the edge                */
 } link_cap_state_t;
 
 /* --- the SERVO_WIN page (protocol 4.11): the INA3221's CH1, the servo
@@ -489,10 +496,10 @@ typedef enum {
  *
  *     Not kept, and cleared by a SENSE set-up taken. */
 enum {
-    LINK_SW_WINDOW    = 0,
-    LINK_SW_FLAGS     = 1,
+    LINK_SW_WINDOW    = 0,   /**< the newest window's number, modulo 65536 */
+    LINK_SW_FLAGS     = 1,   /**< LINK_SW_HAVE, LINK_SW_CAP_CLIPPED */
     LINK_SW_CAP_STATE = 2,   /**< link_cap_state_t                       */
-    LINK_SW_CAP_SEQ   = 3,
+    LINK_SW_CAP_SEQ   = 3,   /**< captures finished, modulo 65536 */
     LINK_SW_ENTRIES   = 4,   /**< entry k's registers start at 4 + 6 k   */
     LINK_SW_COUNT     = 28,
 };
@@ -503,10 +510,10 @@ enum {
     LINK_SW_E_MEAN_MA = 0,   /**< signed -- read as int16_t              */
     LINK_SW_E_MAX_MA  = 1,   /**< signed                                 */
     LINK_SW_E_MIN_MA  = 2,   /**< signed                                 */
-    LINK_SW_E_MEAN_MV = 3,
-    LINK_SW_E_MIN_MV  = 4,
-    LINK_SW_E_FLAGS   = 5,
-    LINK_SW_E_STRIDE  = 6,
+    LINK_SW_E_MEAN_MV = 3,   /**< mean bus voltage, mV */
+    LINK_SW_E_MIN_MV  = 4,   /**< lowest bus voltage, mV */
+    LINK_SW_E_FLAGS   = 5,   /**< LINK_SW_E_ bits; bits 0..7 clipped samples */
+    LINK_SW_E_STRIDE  = 6,   /**< registers an entry */
 };
 /** @brief Register @p r of the entry @p k windows before the newest. */
 #define LINK_SW_ENTRY(k, r) \
@@ -575,15 +582,15 @@ enum {
  *     registers 0 to 11 are the mirror part's three channels, and a
  *     capture's channel 1 (LINK_SS_CAP_CH) is FAST. */
 enum {
-    LINK_SM_ENABLE   = 0,
-    LINK_SM_FAST     = 1,
+    LINK_SM_ENABLE   = 0,    /**< bit a: the part at 0x40 + a is fitted */
+    LINK_SM_FAST     = 1,    /**< the 1kHz channel, or LINK_SM_FAST_NONE */
     LINK_SM_SHUNT_0  = 2,    /**< SHUNT[c] at 2 + c                      */
     LINK_SM_WATCH_0  = 14,   /**< WATCH[c] at 14 + c                     */
     LINK_SM_KEPT     = 26,   /**< registers 0 to 25 are kept; read only
                                   from here                              */
     LINK_SM_ID_0     = 26,   /**< ID[a] at 26 + a                        */
-    LINK_SM_FLAGS    = 30,
-    LINK_SM_RESERVED_31 = 31,
+    LINK_SM_FLAGS    = 30,   /**< online, other identity, map's origin */
+    LINK_SM_RESERVED_31 = 31, /**< reads 0 */
     LINK_SM_COUNT    = 32,
 };
 #define LINK_SM_PARTS        4u  /**< INA3221 parts, 0x40 to 0x43 */
@@ -669,9 +676,9 @@ static inline int link_sm_watch_out_of(unsigned w)
  *     shunt in turn, one a 1ms tick (1000 / n Hz for n of them, 90.9Hz
  *     with 11); each bus voltage every 24ms.  Not kept. */
 enum {
-    LINK_SX_WINDOW   = 0,
-    LINK_SX_FLAGS    = 1,
-    LINK_SX_ENTRIES  = 2,
+    LINK_SX_WINDOW   = 0, /**< the window's number, as SERVO_SENSE's */
+    LINK_SX_FLAGS    = 1, /**< bit a: part a online; LINK_SX_HAVE */
+    LINK_SX_ENTRIES  = 2, /**< entry k's registers start at 2 + 5 k */
     LINK_SX_COUNT    = 32,
 };
 #define LINK_SX_PER_PAGE 6u  /**< channels a page carries */
@@ -682,10 +689,10 @@ enum {
 enum {
     LINK_SX_E_MEAN_MA = 0,   /**< signed -- read as int16_t              */
     LINK_SX_E_MAX_MA  = 1,   /**< signed                                 */
-    LINK_SX_E_MEAN_MV = 2,
-    LINK_SX_E_MIN_MV  = 3,
-    LINK_SX_E_FLAGS   = 4,
-    LINK_SX_E_STRIDE  = 5,
+    LINK_SX_E_MEAN_MV = 2,   /**< mean bus voltage, mV */
+    LINK_SX_E_MIN_MV  = 3,   /**< lowest bus voltage, mV */
+    LINK_SX_E_FLAGS   = 4,   /**< LINK_SX_E_ bits */
+    LINK_SX_E_STRIDE  = 5,   /**< registers an entry */
 };
 /** @brief Register @p r of the page's entry @p k (channel 6 * page + k). */
 #define LINK_SX_E(k, r) \
@@ -727,7 +734,8 @@ enum {
 enum {
     LINK_SL_LIMIT_0    = 0,     /**< LIMIT_MA[c] at c                    */
     LINK_SL_KEPT       = 12,    /**< registers 0 to 11 are kept          */
-    LINK_SL_OVER       = 12,
+    LINK_SL_OVER       = 12,    /**< bit c: channel c over since the last
+                                     read */
     LINK_SL_OVER_COUNT = 13,
     LINK_SL_COUNT      = 16,
 };

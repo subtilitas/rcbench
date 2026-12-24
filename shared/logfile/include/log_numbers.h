@@ -65,8 +65,8 @@ typedef enum {
 typedef enum {
     LOG_EV_NONE = 0,  /**< no separator at all: "42"    */
     LOG_EV_AMBIGUOUS, /**< one separator, 3 trailing    */
-    LOG_EV_DE,
-    LOG_EV_EN
+    LOG_EV_DE,        /**< a decimal comma */
+    LOG_EV_EN         /**< a decimal point */
 } log_evidence_t;
 
 /**

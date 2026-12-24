@@ -51,10 +51,10 @@ extern "C" {
 #define FW_PROJECT        "rcbench-panel"
 /** @brief esp_app_desc_t.version and .project_name, terminator included. */
 #define FW_TEXT_MAX       32u
-/** ESP_IMAGE_MAX_SEGMENTS. */
+/** @brief ESP_IMAGE_MAX_SEGMENTS. */
 #define FW_MAX_SEGMENTS   16u
 
-/** Why an image is refused; FW_OK is none of them. */
+/** @brief Why an image is refused; FW_OK is none of them. */
 typedef enum {
     FW_OK = 0,
     FW_ERR_EMPTY,      /**< 0 bytes                                         */
@@ -79,7 +79,7 @@ typedef enum {
     FW_ERR_COUNT
 } fw_err_t;
 
-/** What an image says about itself. */
+/** @brief What an image says about itself. */
 typedef struct {
     uint32_t     bytes; /**< the image's length, bytes */
     fw_version_t version; /**< the version the application descriptor holds */

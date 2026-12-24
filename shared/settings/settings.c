@@ -131,6 +131,9 @@ static settings_state_t s;
  * miss the stored word by a rounding (20.999998 for 21.0), and both read the
  * same on the screen: that is the same value.  Half a step tells them apart
  * from a real step.
+ *
+ * @param i the setting, 0 to SETTING_COUNT - 1
+ * @return true when it differs
  */
 static bool value_differs(int i)
 {
@@ -143,6 +146,7 @@ static bool value_differs(int i)
 
 /**
  * @brief Whether any value or string in force differs from the stored copy.
+ * @return true when one does
  */
 static bool differs_from_stored(void)
 {
@@ -190,7 +194,13 @@ static void take_stored(void)
     s.stored_sure = true;
 }
 
-/** @brief Limits @p v to @p lo..@p hi. */
+/**
+ * @brief Limits @p v to @p lo..@p hi.
+ * @param v the value; a NaN comes back as it is
+ * @param lo the lowest
+ * @param hi the highest
+ * @return the value within them
+ */
 static float clampf(float v, float lo, float hi)
 {
     return (v < lo) ? lo : (v > hi) ? hi : v;
@@ -334,6 +344,9 @@ bool settings_pdmini_same_pin(void)
  * @brief Whether the pin row @p id takes @p pin as a step: Sensor SDA a pin
  *        the bus can have, PD mini TX and RX any pin but the one the other
  *        holds.
+ * @param id SET_PDMINI_TX, SET_PDMINI_RX, SET_TONE_PIN or SET_SENSE_SDA
+ * @param pin the GPIO, -1 for none
+ * @return false for a pin a step passes over
  */
 static bool pin_takes(setting_id_t id, int pin)
 {
@@ -400,8 +413,8 @@ static float coerce(const setting_def_t *d, float v)
 }
 
 /**
- * @brief Sensor SCL from Sensor SDA: the GPIO after it, and -1 with it. True
- *        when that moved it.
+ * @brief Sensor SCL from Sensor SDA: the GPIO after it, and -1 with it.
+ * @return true when SCL moved
  */
 static bool derive(void)
 {
@@ -419,6 +432,9 @@ static bool derive(void)
  * has to the hardware.  Without the notification RESET CATEGORY restores the
  * pulse range and ramp limit on screen while the ESC keeps receiving the old
  * ones: the screen and the output disagree with nothing to say so.
+ *
+ * @param id the setting
+ * @param before its value before
  */
 static void notify_changed(int id, float before)
 {
@@ -429,7 +445,10 @@ static void notify_changed(int id, float before)
 
 /**
  * @brief String @p i set to @p text, cut to settings_text_max() characters;
- *        the text observer hears it when it moved. Whether it moved.
+ *        the text observer hears it when it moved.
+ * @param i the string, a setting_text_id_t
+ * @param text the text, terminated
+ * @return true when it moved
  */
 static bool text_to(int i, const char *text)
 {
@@ -502,8 +521,9 @@ void settings_reset_rows(const setting_id_t *ids, int n)
 }
 
 /**
- * @brief Every value and string to its default; a held value only at
- *        start-up, @p held.
+ * @brief Every value and string to its default; a held value only with @p
+ *        held.
+ * @param held true sets the held ones too: at start-up
  */
 static void defaults(bool held)
 {

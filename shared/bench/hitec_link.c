@@ -14,11 +14,11 @@
 
 /* The exchange in flight. */
 enum {
-    X_NONE = 0,
-    X_STATUS,   /* read 0 to 15 */
-    X_STAGE,    /* write a window of 4 to 22 */
-    X_CMD,      /* write 0 to 3 */
-    X_RUN,      /* read 0 to 31: the capture again and VIEW 2 */
+    X_NONE = 0, /**< none */
+    X_STATUS,   /**< read 0 to 15 */
+    X_STAGE,    /**< write a window of 4 to 22 */
+    X_CMD,      /**< write 0 to 3 */
+    X_RUN,      /**< read 0 to 31: the capture again and VIEW 2 */
 };
 
 /** @brief The staged registers and VIEW go out in 5 windows: 4 whole ones

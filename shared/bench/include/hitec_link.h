@@ -129,7 +129,7 @@ typedef enum {
 
 /** @brief How a request went. */
 typedef enum {
-    HITEC_LINK_OUT_NONE = 0,
+    HITEC_LINK_OUT_NONE = 0,   /**< no outcome yet */
     HITEC_LINK_OUT_DONE,       /**< it ran; result says how it ended */
     HITEC_LINK_OUT_REFUSED,    /**< the page took the command and started
                                     nothing; refusal says why */

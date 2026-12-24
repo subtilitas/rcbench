@@ -80,11 +80,11 @@ typedef enum {
  * @brief Where a name stands (the file's comment).
  */
 typedef enum {
-    FM_PLACE_FREE = 0,
-    FM_PLACE_FIXED,
-    FM_PLACE_LOCKED,
-    FM_PLACE_FAULT,
-    FM_PLACE_SERVO,
+    FM_PLACE_FREE = 0, /**< everything else */
+    FM_PLACE_FIXED,    /**< the bench's own folders */
+    FM_PLACE_LOCKED,   /**< the programmers' records */
+    FM_PLACE_FAULT,    /**< the fault log */
+    FM_PLACE_SERVO,    /**< `Servos` and a servo's id folder in it */
     FM_PLACE_COUNT
 } fm_place_t;
 

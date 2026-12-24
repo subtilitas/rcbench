@@ -11,7 +11,7 @@
 
 /** @brief What the model's commands are part of. */
 enum {
-    YGE_PROG_FLOW_NONE = 0,
+    YGE_PROG_FLOW_NONE = 0, /**< none runs */
     YGE_PROG_FLOW_CONNECT, /**< OPEN, ENTER, READ                     */
     YGE_PROG_FLOW_LEAVE,   /**< LEAVE, CLOSE                          */
     YGE_PROG_FLOW_ONE,     /**< one command                           */

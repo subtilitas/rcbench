@@ -295,6 +295,10 @@ static kst_rules_t soft_new(const kst_prog_t *p, const kst_image_t *target)
  *
  * The servo as last read where the session's backup is not held or is another
  * servo's.
+ *
+ * @param p the programmer state
+ * @return the backup or the servo as last read; in @p p, valid until it
+ *         changes
  */
 static const kst_image_t *soft_base(const kst_prog_t *p)
 {

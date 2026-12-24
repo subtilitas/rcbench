@@ -30,13 +30,15 @@ typedef enum {
     SET_CAT_APP = 0,     /**< theme, brightness, rotation, language,
                               time zone, dimming, plot; units hold a
                               key and show no row                      */
-    SET_CAT_CARD,        /**< the SD card: which logs are written     */
+    SET_CAT_CARD,        /**< the SD card: which logs are written, and
+                              what a browser needs to write to it      */
     SET_CAT_SENSORS,     /**< what the IOmcu reads: the sensor bus, the
                               INA228, the INA3221 parts (settings_sensors.h),
                               the AS5600, the phase tap; vibration and the
                               optical tacho hold keys and show no row   */
     SET_CAT_WIRELESS,    /**< the panel's Bluetooth LE devices: the IMU
-                              with the angle source, and the Dial      */
+                              with the angle source, the Dial and the
+                              power, balance, angle and servo nodes    */
     SET_CAT_ESC,         /**< pack, motor, telemetry, throttle output */
     SET_CAT_SUPPLY,      /**< the SUPPLY screen's limits and start    */
     SET_CAT_PDMINI,      /**< the PD mini's wiring, on SUPPLY's PD MINI
@@ -60,10 +62,10 @@ typedef enum {
 
 /** @brief How a value is kept, stepped and shown. */
 typedef enum {
-    SET_TYPE_INT = 0,
-    SET_TYPE_FLOAT,
-    SET_TYPE_BOOL,
-    SET_TYPE_ENUM,
+    SET_TYPE_INT = 0, /**< a whole number */
+    SET_TYPE_FLOAT,   /**< a number with decimals (settings_decimals()) */
+    SET_TYPE_BOOL,    /**< OFF or ON */
+    SET_TYPE_ENUM,    /**< the place in the option list */
 } setting_type_t;
 
 /** @brief The INA3221 parts SETUP > SENSORS sets up: four, at 0x40 to
@@ -76,62 +78,69 @@ typedef enum {
 /** @brief Every setting's id, in schema order. */
 typedef enum {
     /* --- pack, motor, telemetry, output ------------------------------- */
-    SET_PACK_CELLS = 0,
-    SET_PACK_MAH,
-    SET_PACK_MOHM,
-    SET_MOTOR_POLES,
-    SET_MOTOR_KV,
-    SET_OUT_MIN_US,
-    SET_OUT_MAX_US,
-    SET_OUT_RAMP,
+    SET_PACK_CELLS = 0,       /**< cells in series, 1 to 14 */
+    SET_PACK_MAH,             /**< the pack's capacity, mAh */
+    SET_PACK_MOHM,            /**< the whole pack's resistance, milliohm */
+    SET_MOTOR_POLES,          /**< magnets: eRPM / (poles / 2) is RPM */
+    SET_MOTOR_KV,             /**< rated rpm/V; 0 not known */
+    SET_OUT_MIN_US,           /**< the pulse at 0% throttle, us */
+    SET_OUT_MAX_US,           /**< the pulse at 100% throttle, us */
+    SET_OUT_RAMP,             /**< slew of the modelled bench, %/s */
     /* --- application --------------------------------------------------- */
-    SET_THEME,
-    SET_BRIGHTNESS,
-    SET_CONTRAST,
-    SET_SCREEN_ROT,
-    SET_LANGUAGE,
-    SET_UNITS,
-    SET_TIME_ZONE,
-    SET_DIM_AFTER,
-    SET_PLOT_PAN,
-    SET_KNOB_EN,
-    SET_KNOB_SCALE,
-    SET_KB_SEE,
-    SET_DEMO_MODE,
-    SET_HW_STOP,
+    SET_THEME,                /**< the palette */
+    SET_BRIGHTNESS,           /**< scales the palette, 20 to 100% */
+    SET_CONTRAST,             /**< away from mid grey, 60 to 140% */
+    SET_SCREEN_ROT,           /**< picture and touch turned */
+    SET_LANGUAGE,             /**< English or German */
+    SET_UNITS,                /**< on no screen */
+    SET_TIME_ZONE,            /**< local time for the files' dates */
+    SET_DIM_AFTER,            /**< idle minutes until the backlight dims to
+                                   20%; 0 never */
+    SET_PLOT_PAN,             /**< one finger moves a zoomed log plot */
+    SET_KNOB_EN,              /**< the MT6701 knob turns the active slider */
+    SET_KNOB_SCALE,           /**< degrees for a slider's full travel */
+    SET_KB_SEE,               /**< how far the text shows through the keys */
+    SET_DEMO_MODE,            /**< no SIMULATION watermark; the band says
+                                   SIM */
+    SET_HW_STOP,              /**< a hardware stop is fitted: HWSTOP, not
+                                   FAULT 10 */
     /* --- interfaces ---------------------------------------------------- */
-    SET_INA228_EN,
-    SET_INA228_ADDR,
-    SET_INA228_UOHM,
-    SET_INA228_MAX_A,
+    SET_INA228_EN,            /**< the INA228 in the ESC's path is fitted */
+    SET_INA228_ADDR,          /**< its address, 0x40 to 0x4F, as a place in
+                                   the list */
+    SET_INA228_UOHM,          /**< its shunt, microohm */
+    SET_INA228_MAX_A,         /**< the highest current expected: sets its
+                                   range */
     /* The one INA3221 of 0.21: in no category and on no screen, loaded
      * and saved as stored, and read once to seed SENSORS
      * (settings_sensors.h). */
-    SET_INA3221_EN,
-    SET_INA3221_ADDR,
-    SET_INA3221_MOHM,
-    SET_INA3221_CH,
-    SET_SENSE_SDA,
-    SET_SENSE_SCL,
-    SET_SENSE_CLIP,
-    SET_ENC_EN,
-    SET_ENC_CENTER,
-    SET_TONE_EN,
-    SET_TONE_PIN,
-    SET_TONE_F_MIN,
-    SET_TONE_F_MAX,
-    SET_TONE_SPLIT,
-    SET_TONE_GAP,
-    SET_TONE_PERIODS,
-    SET_VIBE_EN,
-    SET_OPTICAL_EN,
-    SET_OPTICAL_PIN,
-    SET_PDMINI_EN,
-    SET_PDMINI_TX,
-    SET_PDMINI_RX,
-    SET_PDMINI_BAUD,
+    SET_INA3221_EN,           /**< it was fitted */
+    SET_INA3221_ADDR,         /**< its address, as a place in the list */
+    SET_INA3221_MOHM,         /**< its shunts, milliohm */
+    SET_INA3221_CH,           /**< the channels read */
+    SET_SENSE_SDA,            /**< the IOmcu's GPIO; -1 no sensor bus */
+    SET_SENSE_SCL,            /**< derived: the GPIO after SDA */
+    SET_SENSE_CLIP,           /**< warns of a reading at its range's end */
+    SET_ENC_EN,               /**< the AS5600 on the servo's shaft is fitted */
+    SET_ENC_CENTER,           /**< its count at the servo's neutral, 0 to
+                                   4095 */
+    SET_TONE_EN,              /**< the tap on one motor phase listens */
+    SET_TONE_PIN,             /**< the IOmcu's GPIO */
+    SET_TONE_F_MIN,           /**< the lowest tone that is a beep, Hz */
+    SET_TONE_F_MAX,           /**< the highest, Hz */
+    SET_TONE_SPLIT,           /**< the pitch change that splits a beep, %; 0
+                                   off */
+    SET_TONE_GAP,             /**< the silence that ends a beep, ms */
+    SET_TONE_PERIODS,         /**< the fewest tone periods of a beep */
+    SET_VIBE_EN,              /**< on no screen */
+    SET_OPTICAL_EN,           /**< on no screen */
+    SET_OPTICAL_PIN,          /**< on no screen; -1 not wired */
+    SET_PDMINI_EN,            /**< the PD mini is fitted */
+    SET_PDMINI_TX,            /**< the IOmcu's TX GPIO, to DM; -1 not wired */
+    SET_PDMINI_RX,            /**< its RX GPIO, from DP; -1 not wired */
+    SET_PDMINI_BAUD,          /**< the module's rate; AUTO looks for it */
     /* --- the programming port ------------------------------------------ */
-    SET_HITEC_RX,
+    SET_HITEC_RX,             /**< how the Hitec D line is received */
     /* --- the INA3221 parts, on SETUP > SENSORS (settings_sensors.h) ----- */
     /* Part a's FITTED, then channel by channel (part a's CHn) WATCHES,
      * SHUNT and LIMIT, SET_INA_W_<a><n> for part a's CHn:
@@ -149,128 +158,145 @@ typedef enum {
     SET_INA_W_31, SET_INA_SH_31, SET_INA_LIM_31,
     SET_INA_W_32, SET_INA_SH_32, SET_INA_LIM_32,
     SET_INA_W_33, SET_INA_SH_33, SET_INA_LIM_33,
-    SET_INA_FIT_LAST = SET_INA_FIT_3,
+    SET_INA_FIT_LAST = SET_INA_FIT_3, /**< the last FITTED row */
     SET_INA_CH_0     = SET_INA_W_01,       /**< channel 0's first row     */
-    SET_INA_CH_LAST  = SET_INA_LIM_33,
+    SET_INA_CH_LAST  = SET_INA_LIM_33, /**< the last channel's last row */
     /* --- the programmable supply --------------------------------------- */
-    SET_SUPPLY_V_MAX,
-    SET_SUPPLY_I_MAX,
-    SET_SUPPLY_V_START,
-    SET_SUPPLY_I_START,
-    SET_SUPPLY_TRIP_I,
-    SET_SUPPLY_TRIP_V,
-    SET_SUPPLY_TRIP_MS,
-    SET_SUPPLY_CONFIRM_SLIDE,
-    SET_SUPPLY_CONFIRM_KEYS,
+    SET_SUPPLY_V_MAX,         /**< the highest voltage set point, V */
+    SET_SUPPLY_I_MAX,         /**< the highest current limit, A */
+    SET_SUPPLY_V_START,       /**< the voltage set point after a start, V */
+    SET_SUPPLY_I_START,       /**< the current limit after a start, A */
+    SET_SUPPLY_TRIP_I,        /**< output off above it, A; 0 no trip */
+    SET_SUPPLY_TRIP_V,        /**< output off above it, V; 0 no trip */
+    SET_SUPPLY_TRIP_MS,       /**< how long above it before that, ms */
+    SET_SUPPLY_CONFIRM_SLIDE, /**< asks before a slider's change, output on */
+    SET_SUPPLY_CONFIRM_KEYS,  /**< asks before a keypad's change, output on */
     /* --- the servo test ------------------------------------------------- */
-    SET_SERVO_CURVE,
-    SET_SERVO_TEST_HZ,
-    SET_SERVO_TEST_RANGE,
-    SET_SERVO_LEN_BY,
-    SET_SERVO_LEN_S,
-    SET_SERVO_LEN_MOVES,
-    SET_SERVO_DWELL_MS,
-    SET_SERVO_SETTLE_MS,
-    SET_SERVO_STEP_48,
-    SET_SERVO_STEP_60,
-    SET_SERVO_STEP_74,
-    SET_SERVO_STEP_84,
-    SET_SERVO_BROWNOUT,
-    SET_SERVO_BO_FLOOR,
-    SET_SERVO_BO_STEP,
-    SET_SERVO_IDLE_MAX,
-    SET_SERVO_HOLD_MAX,
-    SET_SERVO_TRAVEL_MAX_MS,
-    SET_SERVO_STALL_A,
-    SET_SERVO_REPORT,
-    SET_SERVO_PROG_V,
-    SET_SERVO_PROG_I,
-    SET_SERVO_PROG_WAIT,
-    SET_SERVO_TARGET,
-    SET_SERVO_PORT_PWM,
-    SET_SBUS_ID,
-    SET_SBUS_CH17,
-    SET_SBUS_CH18,
-    SET_SBUS_OUT_SCALE,
-    SET_KST_EXPERT,
-    SET_HITEC_SERIES,
-    SET_LIMIT_FAMILY,
-    SET_RAUTO_FAMILY,
-    SET_ESCW_BY_HAND,
+    SET_SERVO_CURVE,          /**< the curve the test moves on */
+    SET_SERVO_TEST_HZ,        /**< its cycles a second */
+    SET_SERVO_TEST_RANGE,     /**< the share of the travel it covers, % */
+    SET_SERVO_LEN_BY,         /**< a step's length: by time or by movements */
+    SET_SERVO_LEN_S,          /**< that time, s */
+    SET_SERVO_LEN_MOVES,      /**< that number of movements */
+    SET_SERVO_DWELL_MS,       /**< the time held at each end, ms */
+    SET_SERVO_SETTLE_MS,      /**< the wait after a supply step, ms */
+    SET_SERVO_STEP_48,        /**< the test's 4.8V step */
+    SET_SERVO_STEP_60,        /**< its 6.0V step */
+    SET_SERVO_STEP_74,        /**< its 7.4V step */
+    SET_SERVO_STEP_84,        /**< its 8.4V step */
+    SET_SERVO_BROWNOUT,       /**< the brown-out walk follows the steps */
+    SET_SERVO_BO_FLOOR,       /**< its last voltage, V */
+    SET_SERVO_BO_STEP,        /**< the drop from one voltage to the next, V */
+    SET_SERVO_IDLE_MAX,       /**< FAIL above it at rest, A; 0 not checked */
+    SET_SERVO_HOLD_MAX,       /**< FAIL above it at an end, A; 0 not checked */
+    SET_SERVO_TRAVEL_MAX_MS,  /**< FAIL above it end to end, ms; 0 not
+                                   checked */
+    SET_SERVO_STALL_A,        /**< above it a servo counts as stalled, A */
+    SET_SERVO_REPORT,         /**< a text report beside each test's CSV */
+    SET_SERVO_PROG_V,         /**< the supply while a servo is programmed, V */
+    SET_SERVO_PROG_I,         /**< its current limit then, A */
+    SET_SERVO_PROG_WAIT,      /**< from the end of programming to the first
+                                   pulse, ms */
+    SET_SERVO_TARGET,         /**< 0 the servo outputs, 1 to 4 a programming
+                                   port */
+    SET_SERVO_PORT_PWM,       /**< the port that is the target gives its
+                                   pulse */
+    SET_SBUS_ID,              /**< the S.BUS channel the tester drives */
+    SET_SBUS_CH17,            /**< the digital channel 17; OFF at every
+                                   start */
+    SET_SBUS_CH18,            /**< the digital channel 18; OFF at every
+                                   start */
+    SET_SBUS_OUT_SCALE,       /**< the scale of pulses to S.BUS counts */
+    SET_KST_EXPERT,           /**< shows DEAD BAND, BOOST, STRETCH and more */
+    SET_HITEC_SERIES,         /**< the series the Hitec programmer connects
+                                   to */
+    SET_LIMIT_FAMILY,         /**< the programmer LIMIT RUN writes with */
+    SET_RAUTO_FAMILY,         /**< the programmer RUDDER AUTO writes with */
+    SET_ESCW_BY_HAND,         /**< the ESC wire: power switched by hand */
     /* --- stick programming ---------------------------------------------- */
-    SET_STICK_V,
-    SET_STICK_I,
-    SET_STICK_BEEP_MIN,
-    SET_STICK_GAP_MIN,
-    SET_STICK_LONG,
-    SET_STICK_LONG_MAX,
-    SET_STICK_GROUP_GAP,
-    SET_STICK_ENTRY,
-    SET_STICK_STORE,
-    SET_STICK_OFF,
-    SET_STICK_SILENCE,
-    SET_STICK_TIMEOUT,
-    SET_STICK_THRESHOLD,
-    SET_STICK_HYST,
+    SET_STICK_V,              /**< the run's voltage, V; 0 from the
+                                   profile's cells */
+    SET_STICK_I,              /**< its current limit, A */
+    SET_STICK_BEEP_MIN,       /**< the shortest beep, ms */
+    SET_STICK_GAP_MIN,        /**< the shortest silence between beeps, ms */
+    SET_STICK_LONG,           /**< a beep is long from here, ms */
+    SET_STICK_LONG_MAX,       /**< a longer pulse is no beep, ms */
+    SET_STICK_GROUP_GAP,      /**< the silence that ends a group, ms */
+    SET_STICK_ENTRY,          /**< from power-on to the menu, ms */
+    SET_STICK_STORE,          /**< the last choice held before power-off, ms */
+    SET_STICK_OFF,            /**< the supply off between two entries, ms */
+    SET_STICK_SILENCE,        /**< no beep for this long ends the run, ms */
+    SET_STICK_TIMEOUT,        /**< the time for the beeps expected, ms */
+    SET_STICK_THRESHOLD,      /**< the rise over idle that is a beep, mA */
+    SET_STICK_HYST,           /**< silence lies this far under it, mA */
     /* --- updates --------------------------------------------------------- */
-    SET_UPD_REMIND,
-    SET_UPD_CHANNEL,
+    SET_UPD_REMIND,           /**< asks for a newer release at the start */
+    SET_UPD_CHANNEL,          /**< STABLE releases alone, or TESTING too */
     /* --- the SD card ----------------------------------------------------- */
-    SET_LOG_AUTO,
-    SET_LOG_USER,
-    SET_WEB_WRITES,
+    SET_LOG_AUTO,             /**< a log of each ARMED and supply run */
+    SET_LOG_USER,             /**< the files of the tests an operator starts */
+    SET_WEB_WRITES,           /**< what a browser needs to write to the card */
     /* --- the angle source of the servo runs ---------------------------- */
-    SET_ANGLE_SOURCE,
+    SET_ANGLE_SOURCE,         /**< a servo_angle_src_t */
     /* --- the SERVO workbench's RUDDER task -------------------------------- */
-    SET_RUDDER_LEN_MM,
+    SET_RUDDER_LEN_MM,        /**< hinge line to trailing edge, mm; 0 not
+                                   set */
     /* --- the Bluetooth IMU (SETUP > WIRELESS > IMU, imu_ctl.h) ----------- */
-    SET_IMU_EN,
-    SET_IMU_AXIS,
-    SET_IMU_SIGN,
-    SET_IMU_RATE,
-    SET_IMU_ALGO,
-    SET_IMU_FILTER,
-    SET_IMU_SETTLE,
-    SET_IMU_PREC,
+    SET_IMU_EN,               /**< the panel connects to the bound sensor */
+    SET_IMU_AXIS,             /**< the axis whose angle the runs read */
+    SET_IMU_SIGN,             /**< - reverses that angle */
+    SET_IMU_RATE,             /**< the sensor's frames a second */
+    SET_IMU_ALGO,             /**< 6 axes, or 9 with the magnetometer */
+    SET_IMU_FILTER,           /**< low-pass, frames to 63%; 1 off */
+    SET_IMU_SETTLE,           /**< RUDDER AUTO measures once still this
+                                   long, s */
+    SET_IMU_PREC,             /**< the angle's span in that time, degrees */
     /* --- RUDDER's AUTO end points ---------------------------------------- */
-    SET_RUDDER_DEFL_LO,
-    SET_RUDDER_DEFL_HI,
-    SET_RUDDER_MARGIN,
-    SET_RUDDER_TOL,
+    SET_RUDDER_DEFL_LO,       /**< the deflection wanted at 1000us, degrees */
+    SET_RUDDER_DEFL_HI,       /**< the deflection wanted at 2000us, degrees */
+    SET_RUDDER_MARGIN,        /**< KST: pulse range past 1000us and 2000us,
+                                   % */
+    SET_RUDDER_TOL,           /**< measured against wanted, degrees */
     /* --- RUDDER's saved zero --------------------------------------------- */
-    SET_RUDDER_ZERO_DEG,
-    SET_RUDDER_ZERO_KEY,
+    SET_RUDDER_ZERO_DEG,      /**< the angle ZERO took, degrees */
+    SET_RUDDER_ZERO_KEY,      /**< 1 a zero saved on the AS5600, 0 none */
     /* --- the M5Stack Dial (SETUP > WIRELESS > DIAL, dial_ctl.h) ---------- */
-    SET_DIAL_EN,
-    SET_DIAL_THR,
-    SET_DIAL_SRV,
+    SET_DIAL_EN,              /**< the panel connects to the bound Dial */
+    SET_DIAL_THR,             /**< the throttle a detent moves */
+    SET_DIAL_SRV,             /**< the horn angle a detent moves */
     /* --- the power node (SETUP > WIRELESS > POWER NODE, pnode_ctl.h) ---- */
-    SET_PNODE_EN,
-    SET_I228_SRC,
-    SET_PNODE_UOHM,
+    SET_PNODE_EN,             /**< the panel connects to the bound power
+                                   node */
+    SET_I228_SRC,             /**< whose INA228 MOTOR & ESC reads */
+    SET_PNODE_UOHM,           /**< the node's shunt, microohm */
     /* --- the balance node (SETUP > WIRELESS > BALANCE NODE, bal_ctl.h) -- */
-    SET_BNODE_EN,
-    SET_BAL_TRIAL,
+    SET_BNODE_EN,             /**< the panel connects to the bound balance
+                                   node */
+    SET_BAL_TRIAL,            /**< the mass taped on for the trial runs, g */
     /* --- the QR scanner (SETUP > SENSORS > SCANNER, panel_scan.h) ------- */
-    SET_SCANNER_ENABLE,
-    SET_SCANNER_MODE,
+    SET_SCANNER_ENABLE,       /**< a scanner is on header P3 */
+    SET_SCANNER_MODE,         /**< when it reads */
     /* --- the angle node (SETUP > WIRELESS > ANGLE NODE, ang_node.h) ---- */
-    SET_ANODE_EN,
-    SET_NOD_AXIS,
-    SET_NOD_SIGN,
-    SET_NOD_FILTER,
-    SET_NOD_SETTLE,
-    SET_NOD_PREC,
+    SET_ANODE_EN,             /**< the panel connects to the bound angle
+                                   node */
+    SET_NOD_AXIS,             /**< the hinge along X or Y */
+    SET_NOD_SIGN,             /**< - reverses the angle */
+    SET_NOD_FILTER,           /**< low-pass, frames to 63%; 1 off */
+    SET_NOD_SETTLE,           /**< RUDDER AUTO measures once still this
+                                   long, s */
+    SET_NOD_PREC,             /**< the angle's span in that time, degrees */
     /* --- the servo node (SETUP > WIRELESS > SERVO NODE, srv_node.h) ---- */
-    SET_SNODE_EN,
+    SET_SNODE_EN,             /**< the panel connects to the bound servo
+                                   node */
     /* --- kept, on no screen (ui_board.h) ------------------------------- */
-    SET_RBMOD_PORTS,
+    SET_RBMOD_PORTS,          /**< port numbers in J1 order: 1; channels
+                                   too: 2 */
     /* --- the question about the rbmod carrier (board_ask.h) ------------ */
-    SET_RBMOD_SAID,
+    SET_RBMOD_SAID,           /**< the answer: 0 none, 1 NO, 2 YES */
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
-    SET_RX_BUS,
-    SET_RX_PORT,
-    SET_SBUS_IN_SCALE,
+    SET_RX_BUS,               /**< 0 AUTO, else a bus's number + 1 */
+    SET_RX_PORT,              /**< the programming port it is on, 0 to 3 */
+    SET_SBUS_IN_SCALE,        /**< 0 FUTABA, 1 FRSKY, 2 RADIOLINK */
     /* --- the receiver pass-through's map, one bank channel a key
      *     (rx_pass_map.h) ----------------------------------------------- */
     SET_RXP_MAP0,
@@ -309,12 +335,18 @@ typedef struct {
     float              def;             /**< the default value */
     const char *const *options;  /**< SET_TYPE_ENUM only */
     uint8_t            option_count;    /**< number of options in options */
-    /** A number whose values between 0 and this are not taken: 0 is
-     *  "off" and the next value up is this one.  0 for none. */
+    /**
+     * @brief A number whose values between 0 and this are not taken: 0 is
+     *        "off" and the next value up is this one.
+     *
+     * 0 for none.
+     */
     float              off_below;
 } setting_def_t;
 
-/** Called after any value actually changes, so the app can act on it. */
+/**
+ * @brief Called after any value actually changes, so the app can act on it.
+ */
 typedef void (*settings_observer_fn)(setting_id_t id);
 
 /**
@@ -374,8 +406,10 @@ typedef enum {
  *         prefix, "-" and 5 characters fill a string setting. */
 #define SETTINGS_PREFIX_MAX 17
 
-/** Called after a string actually changes, as settings_observer_fn is
- *  for a value: an edit, a discard, a reset and the load at start-up. */
+/**
+ * @brief Called after a string actually changes, as settings_observer_fn is
+ *        for a value: an edit, a discard, a reset and the load at start-up.
+ */
 typedef void (*settings_text_observer_fn)(setting_text_id_t id);
 
 /** @brief The medium the settings are kept on. */
@@ -948,7 +982,7 @@ bool settings_save_failed(void);
 /* ------------------------------------------------------- asking to save */
 
 /**
- * Ask for the values to be written, without writing them.
+ * @brief Ask for the values to be written, without writing them.
  *
  * A save is a flash write, and on the panel a flash write disables the cache
  * and stalls both cores: the task that beats the safety line does not run
@@ -975,7 +1009,7 @@ bool settings_save_asked(void);
  */
 bool settings_save_tick(bool safe);
 
-/** Forget a request that has not been taken. */
+/** @brief Forget a request that has not been taken. */
 void settings_cancel_save(void);
 
 #ifdef __cplusplus

@@ -12,11 +12,12 @@
  * (servo_gap_check()), so a sensor that never answers again ends the run
  * 1ms past SERVO_GAP_MAX_MS.
  *
- * Only for a reading that feeds no protection: the output encoder (AS5600)
- * in the automatic test and the limit run.  A reading a protection depends
- * on -- the INA3221 in either run, which feeds the stall stop, the limit
- * run's current ceilings and the IOmcu's current limit trip, and the
- * supply's readings, which feed its trips -- ends a run at its first loss.
+ * Only for a reading that feeds no protection: the angle source (AS5600,
+ * IMU or angle node) in the automatic test, the limit run and RUDDER AUTO.
+ * A reading a protection depends on -- the INA3221 in each run, which feeds
+ * the stall stop, the current ceilings of the limit run and of RUDDER AUTO
+ * and the IOmcu's current limit trip, and the supply's readings, which feed
+ * its trips -- ends a run at its first loss.
  *
  * Pure C, no clock of its own; its millisecond clock wraps at 2^32.
  *
