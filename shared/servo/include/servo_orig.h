@@ -10,14 +10,17 @@
  *
  * Which servo a record is for:
  *
- * - The panel knows it by the serial number, which a classic Hitec servo
- *   alone tells, or by the label's id (servo_orig_own()).  A later run on
- *   that servo opens no record: the first one of a row of failed runs stays,
+ * - The serial number, which a classic Hitec servo alone tells, or the
+ *   label's id names it (servo_orig_own()).  A label can sit on the wrong
+ *   servo and values can be set by hand, so the values count too: the servo
+ *   holds what the record's run sent or last saw (servo_orig_fits()).
+ * - With both, RESTORE offers the record by itself, and a later run joins
+ *   it (servo_orig_of()): the first values of a row of failed runs stay,
  *   with the later run's `left` and `sent`.
- * - It does not know any other.  Such a run opens a record of its own, and
- *   a person picks the record to write back (servo_orig_order()).
+ * - In any other case a run opens a record of its own, and a person picks
+ *   the record to write back (servo_orig_order()).
  *
- * A record goes by servo_orig_restored(), by a PASS of its servo, by
+ * A record goes by servo_orig_restored(), by a PASS (servo_orig_end()), by
  * servo_orig_drop(), or as the oldest of SERVO_ORIG_MAX.  Its file stays on
  * the card.  A run that passes or sends nothing pushes none out.
  *
@@ -113,6 +116,10 @@ typedef struct {
     uint32_t seq;                     /**< rises with each change          */
     uint32_t run;                     /**< the number of the record that the
                                            run under way writes; 0 none    */
+    uint32_t closes[SERVO_ORIG_MAX];  /**< the numbers of the records that a
+                                           PASS of it closes               */
+    uint8_t  closes_n;                /**< how many                        */
+    bool     begun;                   /**< they are noted                  */
     bool     opened;                  /**< it opened it                    */
     bool     pushed;                  /**< and the oldest gave its place   */
     servo_orig_t before;              /**< pushed: the oldest; not opened:
@@ -126,12 +133,6 @@ typedef struct {
  *  @param o The record.  @param w The servo.
  *  @return true then */
 bool servo_orig_own(const servo_orig_t *o, const servo_orig_who_t *w);
-
-/** @brief The record known to be of a servo, the oldest.
- *  @param l The records.  @param w The servo.
- *  @return it; NULL for none */
-const servo_orig_t *servo_orig_of(const servo_orig_list_t *l,
-                                  const servo_orig_who_t *w);
 
 /** @brief A record by its number.
  *  @param l The records.  @param no The number.
@@ -153,6 +154,20 @@ const servo_orig_t *servo_orig_by_no(const servo_orig_list_t *l, uint32_t no);
  */
 bool servo_orig_fits(const servo_orig_t *o, const servo_orig_read_t *r);
 
+/** @brief The record that RESTORE offers by itself and that a later run
+ *         joins: known to be the servo's (servo_orig_own()), and fitting
+ *         what it holds (servo_orig_fits()); the newest such.
+ *  @param l The records.  @param r The servo.
+ *  @return it; NULL for none */
+const servo_orig_t *servo_orig_of(const servo_orig_list_t *l,
+                                  const servo_orig_read_t *r);
+
+/** @brief Whether a record is known to be of a servo: by the serial number, or
+ *         by the label with the values.
+ *  @param o The record.  @param r The servo.
+ *  @return true then */
+bool servo_orig_sure(const servo_orig_t *o, const servo_orig_read_t *r);
+
 /**
  * @brief The record whose run left what another record's run read.
  * @param l The records.
@@ -162,9 +177,11 @@ bool servo_orig_fits(const servo_orig_t *o, const servo_orig_read_t *r);
 int servo_orig_after(const servo_orig_list_t *l, unsigned i);
 
 /**
- * @brief The records of a servo's model as a person picks one: the servo's
- *        own first, else the one record that fits, then the newest first.  A
- *        record that another one is after stands above it.
+ * @brief The records of a servo's model as a person picks one: the one of
+ *        servo_orig_of(), then its number's or label's, then the one record
+ *        that alone fits, then the others, and last those of another label;
+ *        in each group the newest first.  A record that another one is after
+ *        stands above it.
  * @param l  The records.
  * @param r  The servo.
  * @param at Receives their places in the list.
@@ -175,16 +192,22 @@ unsigned servo_orig_order(const servo_orig_list_t *l,
                           uint8_t at[SERVO_ORIG_MAX]);
 
 /** @brief The widest ends before a failed run, of the records a servo fits
- *         and of its own: for LIMIT RUN's 25% (SERVO_LIMRUN_END_MIN_PCT).
+ *         and of its serial number: for LIMIT RUN's 25% (SERVO_LIMRUN_END_MIN_PCT).
  *  @param l    The records.
  *  @param r    The servo.
  *  @param wide Receives them; 0 for none. */
 void servo_orig_wide(const servo_orig_list_t *l, const servo_orig_read_t *r,
                      uint16_t wide[2]);
 
+/** @brief A run has read its servo, before anything is written: the records
+ *         a PASS of it closes are noted.  servo_orig_write() does it for a run
+ *         that did not.
+ *  @param l The records.  @param r The servo as read. */
+void servo_orig_begin(servo_orig_list_t *l, const servo_orig_read_t *r);
+
 /**
- * @brief A run is about to write: its record is opened, or the servo's own
- *        takes the values.
+ * @brief A run is about to write: its record is opened, or the one of
+ *        servo_orig_of() takes the values.
  * @param l    The records.
  * @param r    The servo as last read, by the run's own session.
  * @param want What the write sets, the fields it leaves as they are included.
@@ -203,18 +226,16 @@ void servo_orig_landed(servo_orig_list_t *l,
  *  @param l The records.  @param name The name; NULL or "" for none. */
 void servo_orig_file(servo_orig_list_t *l, const char *name);
 
-/**
- * @brief The run is over.
- * @param l      The records.
- * @param w      The run's servo; NULL for a run that read none.
- * @param passed It passed: its record closes, and the servo's own.
- * @param open   It failed after a write that landed or may have: the record
- *               stays.  Neither: nothing of this run is in the servo, and a
- *               record it opened goes.
- * @param side   The side each end register limits, -1 not known.
- */
-void servo_orig_end(servo_orig_list_t *l, const servo_orig_who_t *w,
-                    bool passed, bool open, const int8_t side[2]);
+/** @brief The run is over.  A PASS closes its own record, with a serial
+ *         number every record of that number, and with a label those that
+ *         fitted the servo as the run began (servo_orig_begin()).
+ *  @param l      The records.
+ *  @param passed It passed.
+ *  @param open   Not passed, and values of it may be in the servo; false: its
+ *                write was never sent, and what it opened goes.
+ *  @param side   The side each end register limits, -1 not known. */
+void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
+                    const int8_t side[2]);
 
 /** @brief A record's values were written back.
  *  @param l The records.  @param no The record's number. */

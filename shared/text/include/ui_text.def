@@ -11673,8 +11673,8 @@ UI_TEXT(KP_O_DROPPED, 116,
     "Connection lost during the operation. Tap READ ALL.",
     "Verbindung während des Vorgangs verloren. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_R_BUSY, 116,
-    "Port busy. Try again.",
-    "Port belegt. Versuche es erneut.")
+    "Port busy, or a BEC, another active output or an IOmcu update blocks it. Try again later.",
+    "Port belegt oder gesperrt: ein BEC, ein anderer aktiver Ausgang oder ein IOmcu-Update. Versuche es später erneut.")
 UI_TEXT(KP_R_PORT, 116,
     "This programming port does not exist on the IOmcu.",
     "Diesen Programmierport gibt es auf dem IOmcu nicht.")
@@ -12110,8 +12110,8 @@ UI_TEXT(HP_RX_PENDING, 116,
     "Receive mode not set on the IOmcu yet. Try again.",
     "Empfangsart im IOmcu noch nicht gesetzt. Versuche es erneut.")
 UI_TEXT(HP_HELD_KST, 116,
-    "The KST programmer holds this port.",
-    "Die KST-Programmierung belegt diesen Port.")
+    "Port blocked: KST, an ESC, the receiver, a firmware update, a BEC or another active output.",
+    "Port gesperrt: KST, ein ESC, der Empfänger, ein Firmware-Update, ein BEC oder ein anderer aktiver Ausgang.")
 UI_TEXT(HP_HELD_OTHER, 116,
     "Port held by another Hitec session.",
     "Port von einer anderen Hitec-Sitzung belegt.")
@@ -20439,12 +20439,18 @@ UI_TEXT(SOR_DROP, 14,
 UI_TEXT(SOR_NO_FILE, 12,
     "NO FILE",
     "KEINE DATEI")
+UI_TEXT(SOR_FITS, 6,
+    "FITS",
+    "PASST")
 UI_TEXT(SOR_AFTER, 34,
     "AFTER %s",
     "NACH %s")
 UI_TEXT(SOR_FROM, 116,
     "Values from before the failed run %s.",
     "Werte von vor dem Fehllauf %s.")
+UI_TEXT(SOR_FROM_LABEL, 116,
+    "Values from before the failed run %s, label %s.",
+    "Werte von vor dem Fehllauf %s, Etikett %s.")
 UI_TEXT(SOR_NOT_SURE, 116,
     "They are from another run. The panel cannot tell if it was this servo.",
     "Sie sind aus einem anderen Lauf. Ob es dieses Servo war, weiß das Panel nicht.")

@@ -40,6 +40,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "supply_page.h"
+#include "wire_set.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -277,6 +278,14 @@ void esc_port_other(esc_port_t *p, uint8_t mask);
  * @return the pin, or ESC_PORT_NO_PIN
  */
 uint8_t esc_port_slot_pin(const outputs_t *o, uint8_t slot, uint16_t bound);
+
+/**
+ * @brief What the family holds now, for the rules of wire_set.h.
+ * @param p      the page, may be NULL
+ * @param now_ms the clock, ms
+ * @param out    takes the facts
+ */
+void esc_port_facts(const esc_port_t *p, uint32_t now_ms, wire_facts_t *out);
 
 #ifdef __cplusplus
 }

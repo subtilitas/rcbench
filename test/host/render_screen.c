@@ -2215,7 +2215,7 @@ static void limrun_records(void)
         servo_orig_write(&l, &r, want, own ? 1797120000u : k_rec[k].when);
         servo_orig_file(&l, own ? "KST001" : k_rec[k].file);
         servo_orig_landed(&l, want);
-        servo_orig_end(&l, &r.who, false, true, k_side);
+        servo_orig_end(&l, false, true, k_side);
     }
     (void)servo_orig_put(&l, mem[0]);
     servo_orig_keep_start(mem, NULL, 0u);

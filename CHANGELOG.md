@@ -8,8 +8,8 @@ history is in git.
 
 - LIMIT RUN and RUDDER AUTO: after failed runs in a row RESTORE gives the values from before the first.
   It wrote back what the first one had left. The panel keeps the records of the last 8 failed runs over
-  a restart. A servo with a label or a serial number gets its own; without either, RESTORE on
-  the KST and the HITEC page lists the records and a person picks one
+  a restart. A servo with a label or a serial number gets its own while it holds what that run left;
+  in any other case RESTORE on the KST and the HITEC page lists the records and a person picks one
   ([The values before a failed run](docs/Servo.md#the-values-before-a-failed-run)).
 - HITEC page: RESTORE brings the values from before a failed run back. The card named a file to load.
 - Safety: a start on a servo node port and CENTER's row also end at a lost link or a fault that is over
@@ -59,6 +59,15 @@ history is in git.
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
+- IOmcu: a CONNECT of the KST or the HITEC programmer is refused while the IOmcu's firmware is
+  updated, as one of ESC WIRE and YGE is. The panel refuses it before; the console's page commands
+  reached the IOmcu, and the update then could not finish.
+- Screenshot: one asked while the ESC WIRE or the YGE programmer reads or writes its file waits for
+  the file, as it does for the KST and the HITEC programmer.
+- Developers: the programmer families stand in one list a side, `WIRE_FAMILIES()` for the IOmcu
+  (`shared/outputs/wire_set.h`) and `PROG_FAMILIES()` for the panel (`shared/ui/prog_hold.h`). Every
+  question what a programmer holds runs over it, and a family without one of its hooks does not build;
+  `test_wire_set` holds the rules to the families named by hand over 294,912 states of the four ports.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
 - Developers: `shared/fwupdate/fw_cu.c` holds the sequence of the IOmcu's update from the panel: the

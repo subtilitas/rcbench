@@ -296,7 +296,7 @@ void hpn_page_record(void)
         if (hitec_prog_changes(p) == 0u) {
             (void)hitec_prog_write(p);  /* nothing to write: says so */
         }
-        hitec_prog_discard(p);
+        hitec_prog_draft_back(p);
         servo_orig_keep_unpick();
         return;
     }
@@ -356,7 +356,7 @@ void hpn_page_apply(int kind, bool drop)
         break;
     case W_RECORD:
         if (!hpn_write_go((uint8_t)HITEC_PROG_WR_EDITS)) {
-            hitec_prog_discard(p);
+            hitec_prog_draft_back(p);
             servo_orig_keep_unpick();
         }
         break;

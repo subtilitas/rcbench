@@ -52,15 +52,10 @@ bool servo_orig_own(const servo_orig_t *o, const servo_orig_who_t *w)
     return both(o->who.unit, w->unit) || both(o->who.id, w->id);
 }
 
-const servo_orig_t *servo_orig_of(const servo_orig_list_t *l,
-                                  const servo_orig_who_t *w)
+bool servo_orig_sure(const servo_orig_t *o, const servo_orig_read_t *r)
 {
-    for (unsigned i = 0u; i < l->n; ++i) {
-        if (servo_orig_own(&l->rec[i], w)) {
-            return &l->rec[i];
-        }
-    }
-    return NULL;
+    return servo_orig_own(o, &r->who)
+           && (both(o->who.unit, r->who.unit) || servo_orig_fits(o, r));
 }
 
 const servo_orig_t *servo_orig_by_no(const servo_orig_list_t *l, uint32_t no)
@@ -99,7 +94,8 @@ static bool beside(uint16_t a, uint16_t b)
 bool servo_orig_fits(const servo_orig_t *o, const servo_orig_read_t *r)
 {
     const uint16_t *now = r->now, *a = o->left, *b = o->sent;
-    if (!alike(&o->who, &r->who) || differ(o->who.id, r->who.id)
+    if (!alike(&o->who, &r->who)
+        || (differ(o->who.id, r->who.id) && !both(o->who.unit, r->who.unit))
         || o->who.mid != r->who.mid || o->who.cw != r->who.cw) {
         return false;
     }
@@ -116,6 +112,18 @@ bool servo_orig_fits(const servo_orig_t *o, const servo_orig_read_t *r)
                      a[SERVO_ORIG_F_UPPER] & 0xFFu,
                      b[SERVO_ORIG_F_UPPER] & 0xFFu)
            && either(shared_reg(now), shared_reg(a), shared_reg(b));
+}
+
+const servo_orig_t *servo_orig_of(const servo_orig_list_t *l,
+                                  const servo_orig_read_t *r)
+{
+    for (unsigned i = l->n; i > 0u; --i) {
+        const servo_orig_t *o = &l->rec[i - 1u];
+        if (servo_orig_own(o, &r->who) && servo_orig_fits(o, r)) {
+            return o;
+        }
+    }
+    return NULL;
 }
 
 /* --------------------------------------------------------------- the list */
@@ -150,18 +158,13 @@ static unsigned root_of(const servo_orig_list_t *l, unsigned i)
     return i;
 }
 
-/** @brief The place of the servo's own record, or of the one that fits.
+/** @brief The one record that fits a servo.
  *  @param l the records  @param r the servo
- *  @return it; SERVO_ORIG_MAX without one, and with several that fit */
-static unsigned foremost(const servo_orig_list_t *l,
+ *  @return its place; SERVO_ORIG_MAX for none and for several */
+static unsigned only_fit(const servo_orig_list_t *l,
                          const servo_orig_read_t *r)
 {
     unsigned fit = SERVO_ORIG_MAX, n = 0u;
-    for (unsigned i = 0u; i < l->n; ++i) {
-        if (servo_orig_own(&l->rec[i], &r->who)) {
-            return i;
-        }
-    }
     for (unsigned i = 0u; i < l->n; ++i) {
         if (servo_orig_fits(&l->rec[i], r)) {
             fit = i;
@@ -171,16 +174,42 @@ static unsigned foremost(const servo_orig_list_t *l,
     return n == 1u ? fit : SERVO_ORIG_MAX;
 }
 
+/** @brief The ranks of the list, one after another. */
+enum {
+    R_DIRECT = 0, /**< the one RESTORE offers by itself                    */
+    R_OWN,        /**< of the servo's number or label                      */
+    R_ONLY_FIT,   /**< the only one that fits                              */
+    R_OTHER,      /**< the others                                          */
+    R_LABEL,      /**< those of another label                              */
+    R_COUNT       /**< how many ranks                                      */
+};
+
+/** @brief A record's rank in a servo's list: the one RESTORE offers by
+ *         itself, the servo's own ones, the only one that fits, the others,
+ *         and last those of another label.
+ *  @param l the records  @param r the servo  @param i which record
+ *  @param only only_fit()  @return it */
+static unsigned rank_of(const servo_orig_list_t *l, const servo_orig_read_t *r,
+                        unsigned i, unsigned only)
+{
+    const servo_orig_t *o = &l->rec[i];
+    return o == servo_orig_of(l, r)           ? (unsigned)R_DIRECT
+           : servo_orig_own(o, &r->who)       ? (unsigned)R_OWN
+           : i == only                        ? (unsigned)R_ONLY_FIT
+           : differ(o->who.id, r->who.id)     ? (unsigned)R_LABEL
+                                              : (unsigned)R_OTHER;
+}
+
 unsigned servo_orig_order(const servo_orig_list_t *l,
                           const servo_orig_read_t *r,
                           uint8_t at[SERVO_ORIG_MAX])
 {
     unsigned n = 0u, set = 0u;
-    const unsigned top = foremost(l, r);
-    for (unsigned k = 0u; k <= l->n; ++k) {
-        /* The foremost, then from the newest on. */
-        const unsigned i = k == 0u ? top : l->n - k;
-        if (i >= l->n) {
+    const unsigned only = only_fit(l, r);
+    for (unsigned k = 0u; k < (unsigned)R_COUNT * l->n; ++k) {
+        /* Rank by rank, from the newest on. */
+        const unsigned i = l->n - 1u - k % l->n;
+        if (rank_of(l, r, i, only) != k / l->n) {
             continue;
         }
         const unsigned root = root_of(l, i);
@@ -201,8 +230,7 @@ void servo_orig_wide(const servo_orig_list_t *l, const servo_orig_read_t *r,
     wide[0] = wide[1] = 0u;
     for (unsigned i = 0u; i < l->n; ++i) {
         const servo_orig_t *o = &l->rec[i];
-        const bool own = servo_orig_own(o, &r->who);
-        if (!own && !servo_orig_fits(o, r)) {
+        if (!both(o->who.unit, r->who.unit) && !servo_orig_fits(o, r)) {
             continue;
         }
         /* DIRECTION changed since: the two ends have swapped. */
@@ -233,10 +261,14 @@ static void forget(servo_orig_list_t *l, unsigned i)
  *  @param back its values are back or its servo passed */
 static void close_one(servo_orig_list_t *l, uint32_t no, bool back)
 {
-    const servo_orig_t *o = servo_orig_by_no(l, no);
-    if (o == NULL) {
+    unsigned k = 0u;
+    while (k < l->n && k < SERVO_ORIG_MAX && l->rec[k].no != no) {
+        ++k;
+    }
+    if (no == 0u || k >= l->n || k >= SERVO_ORIG_MAX) {
         return;
     }
+    const servo_orig_t *o = &l->rec[k];
     if (back && o->who.id[0] != '\0') {
         if (l->done_n >= SERVO_ORIG_DONE) {
             forget(l, 0u);
@@ -245,12 +277,11 @@ static void close_one(servo_orig_list_t *l, uint32_t no, bool back)
         memcpy(d->id, o->who.id, sizeof(d->id));
         memcpy(d->value, o->value, sizeof(d->value));
     }
-    for (unsigned k = (unsigned)(o - l->rec) + 1u;
-         k < l->n && k < SERVO_ORIG_MAX; ++k) {
-        l->rec[k - 1u] = l->rec[k];
+    for (; k + 1u < l->n && k + 1u < SERVO_ORIG_MAX; ++k) {
+        l->rec[k] = l->rec[k + 1u];
     }
+    memset(&l->rec[k], 0, sizeof(l->rec[0]));
     --l->n;
-    memset(&l->rec[l->n], 0, sizeof(l->rec[0]));
     ++l->seq;
 }
 
@@ -318,12 +349,28 @@ static servo_orig_t *open_one(servo_orig_list_t *l, const servo_orig_read_t *r,
     return o;
 }
 
+void servo_orig_begin(servo_orig_list_t *l, const servo_orig_read_t *r)
+{
+    l->closes_n = 0u;
+    l->begun = true;
+    for (unsigned i = 0u; i < l->n; ++i) {
+        const servo_orig_t *o = &l->rec[i];
+        if (both(o->who.unit, r->who.unit)
+            || (servo_orig_own(o, &r->who) && servo_orig_fits(o, r))) {
+            l->closes[l->closes_n++] = o->no;
+        }
+    }
+}
+
 void servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
                       const uint16_t want[SERVO_ORIG_FIELDS], uint32_t when)
 {
     servo_orig_t *o = of_the_run(l);
+    if (!l->begun) {
+        servo_orig_begin(l, r);
+    }
     if (o == NULL) {
-        const servo_orig_t *own = servo_orig_of(l, &r->who);
+        const servo_orig_t *own = servo_orig_of(l, r);
         l->opened = own == NULL;
         if (own == NULL) {
             o = open_one(l, r, when);
@@ -381,14 +428,24 @@ static void take_back(servo_orig_list_t *l)
     ++l->seq;
 }
 
-void servo_orig_end(servo_orig_list_t *l, const servo_orig_who_t *w,
-                    bool passed, bool open, const int8_t side[2])
+/** @brief A PASS: the run's record, and those noted as it began, the one
+ *         that gave its place to the run's among them.
+ *  @param l the records */
+static void passes(servo_orig_list_t *l)
+{
+    close_one(l, l->run, true);
+    take_back(l);
+    for (unsigned i = 0u; i < l->closes_n; ++i) {
+        close_one(l, l->closes[i], true);
+    }
+}
+
+void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
+                    const int8_t side[2])
 {
     servo_orig_t *o = of_the_run(l);
     if (passed) {
-        const servo_orig_t *own = w != NULL ? servo_orig_of(l, w) : NULL;
-        close_one(l, o != NULL ? o->no : own != NULL ? own->no : 0u, true);
-        take_back(l);
+        passes(l);
     } else if (o != NULL && !open && l->opened) {
         close_one(l, o->no, false);
         take_back(l);
@@ -404,6 +461,8 @@ void servo_orig_end(servo_orig_list_t *l, const servo_orig_who_t *w,
         ++l->seq;
     }
     l->run    = 0u;
+    l->begun  = false;
+    l->closes_n = 0u;
     l->opened = false;
     l->pushed = false;
 }

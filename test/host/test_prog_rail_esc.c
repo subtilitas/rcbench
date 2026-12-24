@@ -38,12 +38,9 @@ static void tell(void)
     prog_rail_port(&g_rail, rig_session_port());    /* rsn_prog_tell() */
     supply_page_hold(&g_sp, held);
     supply_page_port_writes(&g_sp,
-                            supply_page_session_writes(false,
-                                                       esc_port_writing(&g_p),
-                                                       false));
+                            esc_port_writing(&g_p));
     rig_ctx();
-    rail_tell(held, supply_page_session_writes(false, esc_port_writing(&g_p),
-                                               false));
+    rail_tell(held, esc_port_writing(&g_p));
 }
 
 static void b3_supply(void *ctx, supply_port_view_t *out)

@@ -739,33 +739,38 @@ nennen den Eintrag mit seiner Datei, `VORHER: KST001`, oder ohne Karte mit seine
 
 **Mit Label.** Gib dem Servo ein [Label](#gelabelte-servos-ablage) und scanne oder wähle es vor dem Lauf.
 ZURÜCKSPIELEN auf der Seite KST oder HITEC bietet dann die Werte an, die dieses Servo vor seinem
-ersten fehlgeschlagenen Lauf hatte. Ein BESTANDEN mit dem Label oder ZURÜCKSPIELEN schließt den Eintrag.
+ersten fehlgeschlagenen Lauf hatte, solange es noch das hält, was der letzte fehlgeschlagene Lauf
+hinterließ. Ein BESTANDEN mit dem Label oder ZURÜCKSPIELEN schließt diesen Eintrag. Sind seitdem Werte
+von Hand gesetzt, oder klebt das Label auf einem anderen Servo, bietet ZURÜCKSPIELEN von sich aus keinen
+Eintrag an, der nächste fehlgeschlagene Lauf legt einen eigenen an, und ein Mensch wählt aus der Liste.
 
-**Ohne Label.** Das Panel kann zwei Servos eines Modells nicht unterscheiden. Es zeigt deshalb eine
+**Ohne Label, oder mit Werten, die nicht passen.** Das Panel kann zwei Servos eines Modells nicht unterscheiden. Es zeigt deshalb eine
 Liste, und ein Mensch wählt aus: ZURÜCKSPIELEN, `Werte vor einem Fehllauf (4).`. Vergleiche Werte und
 Datei mit dem Bericht des Laufs. Die Seite eines Eintrags nennt die alten und die neuen
-Werte und schreibt nichts vor dem Halten über 2s.
+Werte und schreibt nichts vor dem Halten über 2s. Sie nennt den Lauf und das Label des Servos, an dem
+dieser Lauf war.
 
 ![Die Liste von ZURÜCKSPIELEN ohne Label](img/de/servo-limrun-records.png)
 ![Einer davon, vor dem Halten](img/de/servo-limrun-record.png)
 
 | In der Liste | Bedeutung |
 | --- | --- |
-| Reihenfolge | der neueste zuerst; ein Eintrag, der als einziger zu den Werten des Servos passt, wie sein Lauf sie sendete oder zuletzt sah, steht oben |
+| Reihenfolge | die Einträge mit der Seriennummer oder dem Label des Servos, dann einer, der als einziger passt, dann die übrigen, dann die eines anderen Labels; in jeder Gruppe der neueste zuerst |
+| `PASST` | das Servo hält die Werte, die dieser Lauf sendete oder zuletzt in ihm sah |
 | `KEINE DATEI` | der Lauf hat keine Backup-Datei gespeichert: keine Karte |
 | `NACH KST001` | der Lauf begann mit dem, was der fehlgeschlagene Lauf KST001 hinterließ. Der Eintrag von KST001 steht darüber und hat die Werte von vor beiden |
-| die ID eines Labels | der Eintrag eines Servos mit diesem Label. Für ein anderes Servo steht er nie oben |
+| die ID eines Labels | das Label des Servos, an dem der Lauf war |
 | VERWERFEN, 2s halten | entfernt den Eintrag. Die Datei bleibt auf der Karte |
 
-Ein klassisches Hitec-Servo nennt eine Seriennummer; sie zählt wie ein Label. Ein Eintrag wird
-geschlossen durch sein ZURÜCKSPIELEN, durch ein BESTANDEN eines Laufs mit derselben Seriennummer oder
-demselben Label, durch VERWERFEN, oder als ältester, wenn ein neunter Lauf nicht besteht. Von Hand
+Ein klassisches Hitec-Servo nennt eine Seriennummer; sie benennt das Servo wie ein Label. Ein BESTANDEN
+schließt jeden Eintrag mit derselben Seriennummer, mit einem Label die Einträge dieses Labels, die zu
+Beginn des Laufs zum Servo passten. Ein Eintrag wird auch geschlossen durch sein ZURÜCKSPIELEN, durch VERWERFEN, oder als ältester, wenn ein neunter Lauf nicht besteht. Von Hand
 gesetzte Werte, eine unter DATEIEN geladene Datei und ein BESTANDEN ohne Label schließen nichts. Das
 Panel behält bis zu 8 Einträge.
 
 Ein neuer Lauf wird bei offenen Einträgen nicht abgelehnt. Die 25% von LIMIT RUN zählen von den Werten
-vor dem ersten fehlgeschlagenen Lauf: beim eigenen Eintrag des Servos von dessen Werten, ohne Label von
-den weitesten Werten der Einträge, die zum Servo passen.
+vor dem ersten fehlgeschlagenen Lauf: von den weitesten der Einträge, die zum Servo passen, und der
+Einträge mit seiner Seriennummer.
 
 Der Eintrag geht vor jedem Schreiben an das Servo in den Speicher des Panels. Dieser Speicher
 übersteht einen Neustart, auch einen durch den Watchdog, keinen Stromausfall. Das Flash des Panels bekommt einen geänderten Eintrag nach dem Lauf, wenn

@@ -248,7 +248,7 @@ void servo_orig_keep_begin(void)
 static const servo_orig_t *of_the_run(void)
 {
     const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.list.run);
-    return o != NULL ? o : servo_orig_of(&keep.list, &keep.last.who);
+    return o != NULL ? o : servo_orig_of(&keep.list, &keep.last);
 }
 
 bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv)
@@ -259,15 +259,15 @@ bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv)
     if (!read_of(fam, keep.id, &keep.last)) {
         return false;
     }
+    if (!keep.list.begun) {
+        servo_orig_begin(&keep.list, &keep.last);
+    }
     servo_orig_wide(&keep.list, &keep.last, sv->wide);
     const servo_orig_t *o = of_the_run();
     if (o == NULL) {
         return true;
     }
     name_of(o, sv->record, sizeof(sv->record));
-    if (o->who.mid != keep.last.who.mid || o->who.cw != keep.last.who.cw) {
-        return true;        /* its ends count from another NEUTRAL */
-    }
     for (unsigned g = 0u; g < 2u; ++g) {
         sv->base[g]      = o->value[g];
         sv->base_side[g] = o->side[g];
@@ -341,20 +341,20 @@ bool servo_run_put_back(const char *id, const uint16_t value[2])
 
 void servo_orig_keep_end(bool passed, bool open, const int8_t side[2])
 {
-    servo_orig_end(&keep.list, &keep.last.who, passed, open, side);
+    servo_orig_end(&keep.list, passed, open, side);
     to_memory();
 }
 
 /* ---------------------------------------------------- a person's sessions */
 
-/** @brief KST's RESTORE writes the record picked, else the servo's own.
+/** @brief KST's RESTORE writes the record picked, else servo_orig_of()'s.
  *         Without one it has nothing to write: the picture of a servo before
  *         would go into this one. */
 static void to_programmer(void)
 {
     const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.pick);
     if (o == NULL) {
-        o = servo_orig_of(&keep.list, &keep.last.who);
+        o = servo_orig_of(&keep.list, &keep.last);
     }
     kst_prog_run_original(kst_panel_model(),
                           o != NULL && o->who.family == SERVO_LIMRUN_FAM_KST
@@ -489,8 +489,10 @@ void servo_orig_keep_list(sprog_t *f, int16_t what, bool kst, bool more)
         const servo_orig_t *o = &keep.list.rec[at[k]];
         char v[SERVO_ORIG_NAME], one[SPROG_LIST_LABEL], two[SPROG_LIST_LABEL];
         values_of(o, v, sizeof(v));
-        (void)snprintf(one, sizeof(one), "%s %s", v,
-                       o->file[0] != '\0' ? o->file : TR(SOR_NO_FILE));
+        const bool fits = servo_orig_fits(o, &keep.last);
+        (void)snprintf(one, sizeof(one), "%s %s%s%s", v,
+                       o->file[0] != '\0' ? o->file : TR(SOR_NO_FILE),
+                       fits ? "  " : "", fits ? TR(SOR_FITS) : "");
         line_two(at[k], two, sizeof(two));
         (void)sprog_list_add(f, one, two, (int32_t)o->no);
     }
@@ -503,7 +505,7 @@ bool servo_orig_keep_pick(uint32_t no)
 {
     const servo_orig_t *o =
         no != 0u ? servo_orig_by_no(&keep.list, no)
-                 : servo_orig_of(&keep.list, &keep.last.who);
+                 : servo_orig_of(&keep.list, &keep.last);
     keep.pick = keep.followed && o != NULL ? o->no : 0u;
     if (keep.last.who.family == SERVO_LIMRUN_FAM_KST) {
         to_programmer();
@@ -527,13 +529,17 @@ bool servo_orig_keep_said(unsigned line, char *buf, size_t n)
 {
     const servo_orig_t *o = servo_orig_by_no(&keep.list, keep.pick);
     if (o == NULL || line > 1u
-        || (line == 1u && servo_orig_own(o, &keep.last.who))) {
+        || (line == 1u && servo_orig_sure(o, &keep.last))) {
         return false;
     }
     if (line == 0u) {
         char name[SERVO_ORIG_NAME];
         name_of(o, name, sizeof(name));
-        (void)snprintf(buf, n, TR(SOR_FROM), name);
+        if (o->who.id[0] != '\0') {
+            (void)snprintf(buf, n, TR(SOR_FROM_LABEL), name, o->who.id);
+        } else {
+            (void)snprintf(buf, n, TR(SOR_FROM), name);
+        }
     } else {
         (void)snprintf(buf, n, "%s", TR(SOR_NOT_SURE));
     }

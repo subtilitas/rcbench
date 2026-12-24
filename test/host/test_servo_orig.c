@@ -60,13 +60,13 @@ static void run_to(servo_orig_read_t *r, uint16_t left, uint16_t right,
     servo_orig_file(&l, file);
     memcpy(r->now, want, sizeof(want));
     servo_orig_landed(&l, r->now);
-    servo_orig_end(&l, &r->who, passed, !passed, k_none);
+    servo_orig_end(&l, passed, !passed, k_none);
 }
 
 /** @brief The servo's own record has these two ends. */
 static void own_is(const servo_orig_read_t *r, uint16_t left, uint16_t right)
 {
-    const servo_orig_t *o = servo_orig_of(&l, &r->who);
+    const servo_orig_t *o = servo_orig_of(&l, r);
     CHECK(o != NULL);
     if (o != NULL) {
         CHECK_EQ(o->value[0], left);
@@ -106,7 +106,7 @@ TEST_CASE(a_known_servo_keeps_the_first_values)
         CHECK_EQ(l.rec[0].left[0], 50u);
         servo_orig_read_t other = c == 0 ? kst("SRV-2", 50u, 40u)
                                          : classic("0000124", 50u, 40u);
-        CHECK(servo_orig_of(&l, &other.who) == NULL);
+        CHECK(servo_orig_of(&l, &other) == NULL);
         CHECK(!servo_orig_fits(&l.rec[0], &other));
         run_to(&other, 30u, 30u, true, "D");
         CHECK_EQ(l.n, 1u);
@@ -124,7 +124,7 @@ TEST_CASE(a_label_moved_to_another_model_owns_nothing)
     run_to(&r, 90u, 80u, false, "A");
     servo_orig_read_t other = classic("0000123", 90u, 80u);
     (void)snprintf(other.who.id, sizeof(other.who.id), "SRV-1");
-    CHECK(servo_orig_of(&l, &other.who) == NULL);
+    CHECK(servo_orig_of(&l, &other) == NULL);
     CHECK_STR_EQ(files(&other), "");
     run_to(&other, 30u, 30u, true, "B");
     CHECK_EQ(l.n, 1u);
@@ -166,9 +166,11 @@ TEST_CASE(a_pass_without_a_write_closes_its_own_record)
     servo_orig_read_t r = kst("SRV-1", 150u, 140u);
     run_to(&r, 90u, 80u, false, "A");
     const servo_orig_read_t other = kst("SRV-2", 90u, 80u);
-    servo_orig_end(&l, &other.who, true, false, k_none);
+    servo_orig_begin(&l, &other);
+    servo_orig_end(&l, true, false, k_none);
     CHECK_EQ(l.n, 1u);
-    servo_orig_end(&l, &r.who, true, false, k_none);
+    servo_orig_begin(&l, &r);
+    servo_orig_end(&l, true, false, k_none);
     CHECK_EQ(l.n, 0u);
 }
 
@@ -186,8 +188,134 @@ TEST_CASE(a_label_set_late_has_its_own_record)
     run_to(&r, 70u, 60u, false, "C");
     CHECK_EQ(l.n, 2u);
     own_is(&r, 87u, 95u);
-    CHECK_STR_EQ(servo_orig_of(&l, &r.who)->file, "C");
+    CHECK_STR_EQ(servo_orig_of(&l, &r)->file, "C");
     CHECK_STR_EQ(files(&r), "C A");
+}
+
+/* A run fails, values are set by hand, and a run fails again: each has its
+ * record, for a label as for a number, and the later one is offered.  Its
+ * values typed over again, none is; both stay in the list, the own ones
+ * first.  A PASS closes every record of a number, and of a label the ones that
+ * fitted as it began. */
+TEST_CASE(values_set_by_hand_get_a_record_of_their_own)
+{
+    for (int c = 0; c < 2; ++c) {
+        memset(&l, 0, sizeof(l));
+        servo_orig_read_t r = c == 0 ? kst("SRV-1", 150u, 150u)
+                                     : classic("0000123", 150u, 150u);
+        run_to(&r, 90u, 80u, false, "A");
+        r.now[0] = 120u;
+        r.now[1] = 121u;
+        CHECK(servo_orig_of(&l, &r) == NULL);
+        CHECK_EQ(servo_orig_sure(&l.rec[0], &r), c == 1);
+        run_to(&r, 70u, 60u, false, "B");
+        CHECK_EQ(l.n, 2u);
+        own_is(&r, 120u, 121u);
+        CHECK_STR_EQ(files(&r), "B A");
+        run_to(&r, 50u, 40u, false, "C");       /* it joins B */
+        CHECK_EQ(l.n, 2u);
+        own_is(&r, 120u, 121u);
+        r.now[0] = 33u;
+        CHECK(servo_orig_of(&l, &r) == NULL);
+        servo_orig_read_t x = c == 0 ? kst("", 11u, 12u)
+                                     : classic("", 11u, 12u);
+        run_to(&x, 20u, 21u, false, "X");
+        CHECK_STR_EQ(files(&r), "B A X");       /* the own ones first */
+        CHECK_STR_EQ(files(&x), "X B A");
+        /* Another label's record is the newest, and stands last. */
+        servo_orig_read_t y = kst("SRV-2", 13u, 14u);
+        y.who.family = r.who.family;
+        memcpy(y.who.model, r.who.model, sizeof(y.who.model));
+        if (c == 0) {
+            run_to(&y, 22u, 23u, false, "Y");
+            CHECK_STR_EQ(files(&r), "B A X Y");
+            servo_orig_drop(&l, l.rec[l.n - 1u].no);
+        }
+        r.now[0] = 50u;
+        run_to(&r, 45u, 45u, true, "D");
+        CHECK_EQ(l.n, c == 0 ? 2u : 1u);
+        CHECK_STR_EQ(l.rec[0].file, c == 0 ? "A" : "X");
+    }
+}
+
+/* Servo A's label sits on servo B: nothing of A's is offered by itself, B's
+ * failed run has a record of its own, and B's PASS closes none of A's. */
+TEST_CASE(a_label_on_the_wrong_servo_offers_nothing)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t a = kst("SRV-1", 150u, 150u);
+    run_to(&a, 90u, 80u, false, "A");
+    servo_orig_read_t b = kst("SRV-1", 101u, 102u);
+    CHECK(servo_orig_of(&l, &b) == NULL);
+    CHECK(!servo_orig_sure(&l.rec[0], &b));
+    uint16_t w[2];
+    servo_orig_wide(&l, &b, w);
+    CHECK_EQ(w[0], 0u);
+    run_to(&b, 60u, 61u, true, "P");
+    CHECK_EQ(l.n, 1u);
+    run_to(&b, 40u, 41u, false, "B");
+    CHECK_EQ(l.n, 2u);
+    own_is(&b, 60u, 61u);
+    own_is(&a, 150u, 150u);
+    run_to(&b, 30u, 31u, true, "Q");
+    CHECK_EQ(l.n, 1u);
+    own_is(&a, 150u, 150u);
+    /* What A's run left is typed into B: it fits, and is offered. */
+    b.now[0] = 90u;
+    b.now[1] = 80u;
+    own_is(&b, 150u, 150u);
+}
+
+/* The number tells the servo; the label comes with a later run that joins
+ * the record, and a batch's row is told by it.  Another label on that servo
+ * changes nothing. */
+TEST_CASE(a_late_label_goes_to_the_record_of_the_number)
+{
+    static const uint16_t k_was[2] = { 150u, 140u };
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = classic("0000123", 150u, 140u);
+    run_to(&r, 90u, 80u, false, "A");
+    CHECK_STR_EQ(l.rec[0].who.id, "");
+    (void)snprintf(r.who.id, sizeof(r.who.id), "HIT-1");
+    own_is(&r, 150u, 140u);
+    run_to(&r, 70u, 60u, false, "B");
+    CHECK_EQ(l.n, 1u);
+    CHECK_STR_EQ(l.rec[0].who.id, "HIT-1");
+    (void)snprintf(r.who.id, sizeof(r.who.id), "HIT-2");
+    own_is(&r, 150u, 140u);
+    run_to(&r, 50u, 40u, false, "C");
+    CHECK_EQ(l.n, 1u);
+    CHECK_STR_EQ(l.rec[0].who.id, "HIT-1");
+    run_to(&r, 45u, 45u, true, "D");
+    CHECK_EQ(l.n, 0u);
+    CHECK(servo_orig_closed(&l, "HIT-1", k_was));
+}
+
+/* The list is full, and the oldest record has the number of the servo that
+ * runs: it gives its place, and the PASS closes it all the same.  A FAIL that
+ * sent nothing brings it back. */
+TEST_CASE(a_pass_closes_the_record_that_gave_its_place)
+{
+    static const uint16_t k_want[4] = { 10u, 11u, 0u, 0u };
+    for (int c = 0; c < 2; ++c) {
+        memset(&l, 0, sizeof(l));
+        servo_orig_read_t r = classic("7", 150u, 140u);
+        run_to(&r, 90u, 80u, false, "A");
+        for (unsigned k = 0u; k < 7u; ++k) {
+            servo_orig_read_t x = classic("", (uint16_t)(100u + k), 99u);
+            run_to(&x, 20u, (uint16_t)(30u + k), false, "X");
+        }
+        r.now[0] = 120u;                    /* by hand */
+        if (c == 0) {
+            run_to(&r, 45u, 45u, true, "P");
+            CHECK_EQ(l.n, 7u);
+        } else {
+            servo_orig_write(&l, &r, k_want, 0u);
+            servo_orig_end(&l, false, false, k_none);
+            CHECK_EQ(l.n, 8u);
+        }
+        CHECK_STR_EQ(l.rec[0].file, c == 0 ? "X" : "A");
+    }
 }
 
 /* No label and no number: "" is none's, so nobody owns the record, a twin's
@@ -197,12 +325,13 @@ TEST_CASE(without_a_label_nobody_owns_a_record)
     memset(&l, 0, sizeof(l));
     servo_orig_read_t a = kst("", 150u, 140u);
     run_to(&a, 90u, 80u, false, "A");
-    CHECK(servo_orig_of(&l, &a.who) == NULL);
+    CHECK(servo_orig_of(&l, &a) == NULL);
     servo_orig_read_t twin = kst("", 90u, 80u);
     run_to(&twin, 70u, 60u, true, "B");
     CHECK_EQ(l.n, 1u);
     CHECK_STR_EQ(l.rec[0].file, "A");
-    servo_orig_end(&l, &twin.who, true, false, k_none);
+    servo_orig_begin(&l, &twin);
+    servo_orig_end(&l, true, false, k_none);
     CHECK_EQ(l.n, 1u);
 }
 
@@ -298,7 +427,7 @@ TEST_CASE(a_cut_write_fits_by_its_registers)
     memset(&l, 0, sizeof(l));
     servo_orig_read_t r = kst("", 150u, 140u);      /* 0x465, 0xA41 */
     servo_orig_write(&l, &r, k_want, 0u);
-    servo_orig_end(&l, &r.who, false, true, k_none);
+    servo_orig_end(&l, false, true, k_none);
     CHECK(fits(150u, 140u, 0x465u, 0xA41u));
     CHECK(fits(150u, 140u, 0x4E2u, 0x9C4u));
     CHECK(fits(150u, 140u, 0x4E2u, 0xA41u));        /* 07 alone */
@@ -373,18 +502,18 @@ TEST_CASE(a_run_that_sent_nothing_leaves_nothing)
     memset(&l, 0, sizeof(l));
     servo_orig_read_t r = kst("SRV-1", 150u, 140u);
     servo_orig_write(&l, &r, k_want, 0u);
-    servo_orig_end(&l, &r.who, false, false, k_none);
+    servo_orig_end(&l, false, false, k_none);
     CHECK_EQ(l.n, 0u);
     CHECK_EQ(l.done_n, 0u);
     run_to(&r, 90u, 80u, false, "A");
     const servo_orig_t was = l.rec[0];
     servo_orig_write(&l, &r, k_want, 0u);
     CHECK_EQ(l.rec[0].sent[0], 10u);
-    servo_orig_end(&l, &r.who, false, false, k_none);
+    servo_orig_end(&l, false, false, k_none);
     CHECK_EQ(memcmp(&l.rec[0], &was, sizeof(was)), 0);
     /* A run that wrote nothing and failed changes nothing either. */
-    servo_orig_end(&l, &r.who, false, false, k_none);
-    servo_orig_end(&l, NULL, true, false, k_none);
+    servo_orig_end(&l, false, false, k_none);
+    servo_orig_end(&l, true, false, k_none);
     CHECK_EQ(l.n, 1u);
 }
 
@@ -407,7 +536,7 @@ TEST_CASE(nine_failed_runs_keep_the_last_eight)
     static const uint16_t k_want[4] = { 10u, 11u, 1125u, 2625u };
     servo_orig_write(&l, &r, k_want, 0u);
     CHECK_STR_EQ(l.rec[0].file, "3");
-    servo_orig_end(&l, &r.who, false, false, k_none);
+    servo_orig_end(&l, false, false, k_none);
     CHECK_STR_EQ(files(&r), "9 8 7 6 5 4 3 2");
 }
 
@@ -469,7 +598,7 @@ TEST_CASE(only_whole_and_newer_bytes_are_taken)
         servo_orig_write(&l, &r, want, 1797000000u);
         servo_orig_file(&l, "HITEC001.TXT");
         servo_orig_file(&l, "SECOND.TXT");
-        servo_orig_end(&l, &r.who, false, true, k_side);
+        servo_orig_end(&l, false, true, k_side);
     }
     /* Eight closed ones beside them. */
     for (unsigned k = 0u; k < SERVO_ORIG_DONE; ++k) {
@@ -520,6 +649,10 @@ int main(void)
     RUN(a_later_runs_file_is_not_the_records);
     RUN(a_pass_without_a_write_closes_its_own_record);
     RUN(a_label_set_late_has_its_own_record);
+    RUN(values_set_by_hand_get_a_record_of_their_own);
+    RUN(a_label_on_the_wrong_servo_offers_nothing);
+    RUN(a_late_label_goes_to_the_record_of_the_number);
+    RUN(a_pass_closes_the_record_that_gave_its_place);
     RUN(without_a_label_nobody_owns_a_record);
     RUN(the_first_of_a_row_stands_above_the_later);
     RUN(a_record_is_after_an_earlier_write_alone);
