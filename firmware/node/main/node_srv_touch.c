@@ -124,7 +124,7 @@ static bool on_ask_hold(int x, int y)
 
 bool nss_has_back(const nss_model_t *m)
 {
-    if (m->ask || m->ui.page == NSS_PG_SPLASH) {
+    if (m->ask || m->run_port != 0u || m->ui.page == NSS_PG_SPLASH) {
         return false;
     }
     return m->ui.page != NSS_PG_MAIN || viewed(m) != NULL;
@@ -147,7 +147,7 @@ uint8_t nss_hold_on(const nss_model_t *m, int x, int y)
         /* The card's one hold is its button. */
         return on_ask_hold(x, y) ? NSS_HOLD_ASK : NSS_HOLD_NONE;
     }
-    if (m->ui.page == NSS_PG_SPLASH || nss_back_hit(m, x, y)) {
+    if (m->run_port != 0u || m->ui.page == NSS_PG_SPLASH || nss_back_hit(m, x, y)) {
         return NSS_HOLD_NONE;
     }
     if (m->ui.page == NSS_PG_BOND) {
@@ -271,6 +271,10 @@ nss_act_t nss_act(const nss_model_t *m, nss_ev_t ev, int x, int y, int *k)
 {
     if (m->ask) {
         return ask_act(m, ev, x, y);
+    }
+    if (m->run_port != 0u) {
+        return ev == NSS_EV_PRESS && nss_in_zone(nss_ask_hold_rect(), x, y) ? NSS_ACT_STOP
+                                                                          : NSS_ACT_NONE;
     }
     if (m->ui.page == NSS_PG_SPLASH) {
         if (ev == NSS_EV_TAP && nss_in_zone(nsp_btn_rect(), x, y)) {

@@ -347,6 +347,7 @@ types only.
 | 0x24 | SRV_RUN | 4 | byte 1: `RCNODE_RUN_*`, 1 begin, 0 end, 2 begin under SRV_GRANT; bytes 2 and 3: the IOmcu's ARM value, not 0, with 1; 0 with 0; the run's number, not 0, with 2 | servo |
 | 0x25 | SRV_TRIP | 4 | byte 1: the port, 0 to 8, or `RCNODE_TRIP_REPORT` (0xFF) for the report only; bytes 2 and 3: the INA3221 critical limit, 0 (the default, 4000mA) or 100 to 4000mA (`RCNODE_TRIP_MA_MIN`, `RCNODE_TRIP_MA_MAX`), 0 with 0xFF; every other value refused. Board 4's POWER `CRIT_MA` of that port, and `RCNODE_T_SRV_LIM` on STREAM on this link from then on | servo |
 | 0x26 | SRV_GRANT | 18 | bytes 1 and 2: the run's number, not 0; byte 3: the port, 1 to 9; bytes 4 and 5: the IOmcu's ARM value, not 0; then `RCNODE_GRANT_MVS` (6) set points of 16 bits, 800 to 8400mV, 0 past the last, one or more. Sent only while the node's frame carries `RCNODE_SF_RUN_FREE` (0x2000) | servo |
+| 0x27 | SRV_WHO | 17 | the panel's name for the node's screen: `RCNODE_UNAME_MAX` (16) characters of 0x21 to 0x7E, 0 past the last, one or more. Once a link, while the node's frame carries `RCNODE_SF_RUN_FREE` | servo |
 
 The angle role takes RUN, OFF, CONFIG, NAME, ROLE, ZERO, LENGTH, AXIS,
 ARC, OWNLEN and CAL; it
@@ -370,7 +371,7 @@ built before LENGTH refuses it by its operation (ATT error 0x13).
 
 The servo role takes LANG, SRV_KA, SRV_STOP, SRV_ARM, SRV_SAFE,
 SRV_PWREP, SRV_POWER, SRV_WINREP to SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB,
-SRV_STALL, SRV_ACCEPT, SRV_RUN, SRV_GRANT and SRV_TRIP. SRV_STALL sets the node's stall stop: a channel
+SRV_STALL, SRV_ACCEPT, SRV_RUN, SRV_GRANT, SRV_WHO and SRV_TRIP. SRV_STALL sets the node's stall stop: a channel
 of the rule whose sense window's mean current is at the threshold or above
 for that many windows in a row latches STOP, every output goes off and the
 servo frame carries `RCNODE_SEV_STALL` (0x80), the channel in
@@ -416,7 +417,7 @@ and refuses with ATT application error 0x80 (`RCNODE_ATT_BOND`), not
 | --- | --- | --- |
 | `RCNODE_BOND_ALWAYS` | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP 0xFF, LANG | every central |
 | `RCNODE_BOND_APP` | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS | a bonded central; an unbonded one while the node's APP MODE is on |
-| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN, SRV_GRANT | a bonded central only |
+| `RCNODE_BOND_PANEL` | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN, SRV_GRANT, SRV_WHO | a bonded central only |
 
 SRV_RUN is `RCNODE_BOND_PANEL`: the phone app does not send it, and the
 RUN card's hold grants the run's later ARMs without a card.

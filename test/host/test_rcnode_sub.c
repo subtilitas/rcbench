@@ -161,6 +161,33 @@ TEST_CASE(a_grant_round_trips_and_every_value_out_of_range_is_refused)
     CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);
 }
 
+TEST_CASE(a_panels_name_round_trips_and_only_printable_ones_are_taken)
+{
+    rcnode_ctl_t c;
+    memset(&c, 0, sizeof c);
+    c.op = RCNODE_OP_SRV_WHO;
+    uint8_t b[RCNODE_CTL_MAX];
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 0u);      /* nobody */
+    memcpy(c.name, "rcbench-1A2B", 13u);
+    CHECK_EQ(rcnode_enc_ctl(&c, b, sizeof b), 17u);
+    CHECK_EQ(b[0], 0x27u);
+    rcnode_ctl_t d;
+    CHECK_EQ(rcnode_dec_ctl(b, 17u, &d), RCNODE_OK);
+    CHECK_EQ(memcmp(&d, &c, sizeof d), 0);
+    CHECK_EQ(rcnode_dec_ctl(b, 16u, &d), RCNODE_ERR_LEN);
+    b[14] = 'x';                                        /* after a 0 */
+    CHECK_EQ(rcnode_dec_ctl(b, 17u, &d), RCNODE_ERR_RANGE);
+    b[14] = 0u;
+    b[3] = 0x07u;
+    CHECK_EQ(rcnode_dec_ctl(b, 17u, &d), RCNODE_ERR_RANGE);
+    memset(b + 1, 'W', 16u);                            /* 16 characters */
+    CHECK_EQ(rcnode_dec_ctl(b, 17u, &d), RCNODE_OK);
+    CHECK_EQ(d.name[16], '\0');
+    CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_WHO));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_WHO));
+    CHECK_EQ(rcnode_srv_bond_class(RCNODE_OP_SRV_WHO, 0u), RCNODE_BOND_PANEL);
+}
+
 TEST_CASE(a_throttle_round_trips_at_0_and_10000_and_is_refused_at_10001)
 {
     rcnode_ctl_t c = thr(255u, 0u, 0x0001u);
@@ -375,6 +402,7 @@ int main(void)
     RUN(the_numbers_are_the_plans);
     RUN(run_begin_and_end_round_trip_and_mixed_values_are_refused);
     RUN(a_grant_round_trips_and_every_value_out_of_range_is_refused);
+    RUN(a_panels_name_round_trips_and_only_printable_ones_are_taken);
     RUN(a_throttle_round_trips_at_0_and_10000_and_is_refused_at_10001);
     RUN(a_throttle_needs_a_channel_within_s1_to_s9);
     RUN(a_throttle_of_5_or_7_bytes_is_refused_for_its_length);

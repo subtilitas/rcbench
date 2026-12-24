@@ -53,7 +53,7 @@ when the LANGUAGE choice or the linked panel says so ([LANGUAGE](#menu));
 
 | Part | Box | Content |
 | --- | --- | --- |
-| band | y 0 to 22 | `REMOTE SERVO` from x 8; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber |
+| band | y 0 to 22 | `REMOTE SERVO` from x 8; no button; the link dot and `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` or `IOMCU LOST` from x 180; the state pill at x 256, 60x14: `SAFE`, `ARMED` in red, `FAILSAFE` in amber. A paired panel that sent its name (SRV_WHO) shows by it, such as `rcbench-1A2B`, left of the pill in place of the link word, and from x 8 under STOP or PANEL LOST |
 | graph | x 4, 312 wide, from y 26 to 4px above the tiles | each active output's current over 10s, one colour per output, below y 34; the scale's top 1A, 2A, 3A, 5A, 10A, 20A or 30A, the first at or above the largest sample |
 | rail strip | the graph's top, y 28 to 52 | the RAIL button at x 6, 104x24; from x 116 the rail's state and its voltage, below it the reason or VIN; right the active outputs' current together ([The rail](#the-rail)) |
 | tiles, 1 to 3 active | one row 62px high, 312px, 154px and 155px, or 102px wide | `S<k> PT` (PASS-THROUGH) or `S<k> BN` (BENCH) and `>`, the voltage, pulse out, the current, `PK` and the peak |
@@ -188,7 +188,7 @@ screen or a central switches them on again.
 
 NODE INFO shows, read only: the node's advertised name, its firmware, the
 board from IDENTITY, the node's own Bluetooth LE address, the IOmcu's
-protocol and firmware from IDENTITY (`FW 0.24.1-rc6`, `-rc?` from an IOmcu before protocol 4.50), the link and the language in force
+protocol and firmware from IDENTITY (`FW 0.24.1-rc6`, `-rc?` from an IOmcu before protocol 4.50), the link with the paired panel's name and the language in force
 with its source. A value not known yet reads `NOT KNOWN`.
 
 The last row, `IOMCU HEARTBEAT`, tells whether the IOmcu accepts the
@@ -370,7 +370,7 @@ shows.
 ## The panel's link
 
 The panel reaches the servo node through the node service of
-`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). Eighteen control
+`protocols/rcnode` ([rcnode](../protocols/rcnode/README.md)). 21 control
 writes are the servo role's; the GATT (generic attribute profile) callback
 hands them to the `srv` task at once, beside the node task's queue, so a
 STOP never waits behind another write (`node_srv_frame.c`). The panel
@@ -423,6 +423,7 @@ its own rules ([The ARM card](#the-arm-card)).
 | SRV_ACCEPT (0x23) | 1 | accepts the link of a paired panel at once while APP MODE is on, on a node that takes SRV_GRANT; otherwise opens the ACCEPT card, whose 2s hold on the node accepts it. Ends a latch, arms nothing, switches nothing on |
 | SRV_RUN (0x24) | 4 | byte 1: 1 begin, 0 end, 2 begin under the panel's grant; bytes 2 and 3: the ARM value to begin, 0 to end, the run's number with 2. A begin without the run's grant opens the RUN card; with the grant of this central and these roles it arms at once; with a number it arms under that grant or is refused, never with a card. An end ends the grant |
 | SRV_GRANT (0x26) | 18 | bytes 1 and 2: the run's number, not 0; byte 3: the port, 1 (S1) to 9 (S9); bytes 4 and 5: the ARM value; then 6 set points of 16 bits, 800 to 8400mV, 0 for the unused last ones. The 2s hold on a paired panel for one run of one port ([The panel's grant](#the-panels-grant)) |
+| SRV_WHO (0x27) | 17 | the paired panel's name, 1 to 16 characters: the screen names the panel until the link ends |
 | SRV_TRIP (0x25) | 4 | byte 1: the port, 0 (S1) to 8 (S9), or 0xFF for the report only; bytes 2 and 3: the critical limit, 0 (the default, 4000mA) or 100 to 4000mA, 0 with 0xFF. POWER `CRIT_MA` of that port, and `RCNODE_T_SRV_LIM` on STREAM until the link ends ([Critical limits](#critical-limits)) |
 | LANG (0x06) | 2 | the screen's language, through the node task |
 
@@ -1011,6 +1012,14 @@ A LIMIT RUN or RUDDER AUTO started on the SERVO screen sends no grant and asks
 the RUN card. The node cannot tell a paired phone from a paired panel: both hold
 a bond. The phone app sends no SRV_GRANT.
 
+While the grant stands the RUN page covers every page of the node's screen: the
+port, the panel by its name or its address, `OUTPUT ON` with the rail's voltage
+or `OUTPUT OFF`, and `STOP`, 280x56px. STOP acts on the press: it latches, ends
+the grant and switches the rail and every port off. Nothing else on that page
+acts. The page closes with the grant.
+
+![S3 runs from the panel, the output on at 5.02V](img/node-srv-run.png)
+
 ## The panel and the servo node
 
 The panel's client (`shared/ui/srv_node.c`, `firmware/panel/main/panel_srv.c`)
@@ -1028,6 +1037,7 @@ that the panel sends no write and takes no frame.
 | SRV_STOP | each new stop of the panel (`arming_stop_count()`) and each error it acts on | the first write to go; it waits only for a write in flight, and goes again when that write fails |
 | SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise; SRV_RUN begin (0x24) in its place from a LIMIT RUN's or RUDDER AUTO's ARM + START on a node port to the run's end (`srv_node_run_scope()`), with the number of its grant where one stands | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card (on a bonded link with APP MODE on it arms at once), or the RUN card ([The run grant](#the-run-grant)) | after STOP, SAFE and the KEEPALIVE due |
 | SRV_GRANT (0x26) | a batch's 2s hold on a node port is complete, on a node that takes it (`srv_node_run_go()`); again every 5000ms while the run steps | after STOP, SAFE, the OFFs, the KEEPALIVE due and SRV_RUN end; before THROTTLE, ARM, ON and SETMV |
+| SRV_WHO (0x27), `rcbench-` and the last two bytes of the panel's address in hex | once a link, on a bonded link to a node that takes SRV_GRANT | last, while nothing else is owed |
 | SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left) | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
 | SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
@@ -1428,6 +1438,10 @@ card's hold grants the run's later ARMs without a card, more than an
 unbonded central's ARM with the card. An unbonded central's SRV_RUN gets 0x80 with
 APP MODE on or off, and its RUN card never opens.
 
+While APP MODE is on, on board 4 with IOmcu protocol 4.44 or later, the BOND
+screen says `A PAIRED PANEL STARTS A RUN WITHOUT A HOLD HERE`
+([The panel's grant](#the-panels-grant)).
+
 STOP, SAFE and every OFF pass from every central. APP MODE is on by
 default: the phone app links, reads, arms (with the node's card unbonded,
 without it bonded: [The ARM card](#the-arm-card)), sets the rail's voltage (SRV_SETMV) and each port's critical
@@ -1445,7 +1459,7 @@ What the node shows:
 
 | Where | Bonded link | Link without a bond |
 | --- | --- | --- |
-| the band's link word | `BONDED` | `APP LINK`, amber |
+| the band's link word | the panel's name, else `BONDED` | `APP LINK`, amber |
 | the ARM card, under the address | `BONDED PANEL`, green | `UNBONDED CENTRAL`, amber |
 | the BOND screen's THIS LINK | `BONDED`, green | `UNBONDED`, amber |
 
@@ -1518,10 +1532,14 @@ THROTTLE of 0 owed never waits. The page's age is the time since it arrived plus
 
 ## One central at a time
 
-The node keeps one Bluetooth LE link: the node core's peripheral holds one
-connection, and the node does not advertise while it stands. A panel and a
-phone are never linked at once. The one that connects first holds the
-node; the other's connect goes unanswered until that link ends. The node
+The node keeps one Bluetooth LE link. A panel and a phone are never linked at
+once, nor are two panels: the one that connects first holds the node. While it
+does, the node advertises once every 1000ms with the same data as without a
+link, so nothing in it names the panel. A second central that connects is turned
+away with the disconnect reason 0x14 and nothing it writes is taken
+(`firmware/nodecore/ble/nc_link.h`). A panel then shows `TAKEN BY ANOTHER
+DEVICE` in SETUP > WIRELESS, and a plane's batch names it before the start. It
+tries again after 1000ms and links once the node is free. The node
 latches PANEL LOST when a link ends, so the next central starts on a SAFE
 node with every output off, and only an ARM or an ACCEPT held on the
 node's card ends the latch. Every central is judged by the same rules: its KEEPALIVE, its

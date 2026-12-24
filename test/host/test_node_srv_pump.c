@@ -680,6 +680,19 @@ TEST_CASE(a_grant_and_its_run_go_through_the_queue_whole)
     CHECK(ev.bonded);
 }
 
+/* The panel's name stands until the link ends. */
+TEST_CASE(the_panels_name_goes_with_the_link)
+{
+    linked();
+    char who[RCNODE_UNAME_MAX + 1u];
+    node_srv_post_who("rcbench-1A2B");
+    node_srv_evq_who(who);
+    CHECK_STR_EQ(who, "rcbench-1A2B");
+    node_srv_evq_pwrep_end();
+    node_srv_evq_who(who);
+    CHECK_STR_EQ(who, "");
+}
+
 /* The hold before a STOP is no hold after it: dropped, its number used up.
  * A SAFE after it, a session's, leaves it.  Its run is dropped by both. */
 TEST_CASE(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands)
@@ -810,6 +823,7 @@ int main(void)
     RUN(what_arms_nothing_is_taken_past_a_stop);
     RUN(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not);
     RUN(a_grant_and_its_run_go_through_the_queue_whole);
+    RUN(the_panels_name_goes_with_the_link);
     RUN(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands);
     RUN(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe);
     return test_summary("node_srv_pump");

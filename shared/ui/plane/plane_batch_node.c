@@ -104,7 +104,8 @@ bool pb_node_rows(bool center)
     const srv_view_t *v = srvn_screen_view();
     const char *why = pb_node_why();
     if (why == NULL && !v->fresh) {
-        why = TR(PB_NODE_AWAY);
+        why = v->link == (uint8_t)SRV_LINK_TAKEN ? TR(PB_NODE_TAKEN)
+                                                 : TR(PB_NODE_AWAY);
     } else if (why == NULL && v->bond != (uint8_t)SRVB_BONDED) {
         why = TR(PB_NODE_BOND);
     }

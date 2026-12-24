@@ -63,6 +63,10 @@ typedef struct {
      *  NULL.  @param ev The event.  @return The value the GAP callback
      *  returns for it (BLE_GAP_REPEAT_PAIRING_* for a repeat). */
     int (*security)(struct ble_gap_event *ev);
+    /** @brief Advertise on while a link stands, every NC_BLE_ADV_TAKEN_MS, so
+     *  that a second central is told (nc_link.h).  Needs
+     *  CONFIG_BT_NIMBLE_MAX_CONNECTIONS 2. */
+    bool tell_second;
 } nc_ble_proto_t;
 
 /**
@@ -77,8 +81,12 @@ bool nc_ble_start(const nc_ble_proto_t *p);
 /** @brief Start the host's task. */
 void nc_ble_run(void);
 
-/** @brief Advertise, unless a link stands, advertising runs, or the
- *         protocol's adv() gives none. */
+/** @brief The interval while a link stands, ms: a second central finds the node
+ *         and is told that it is taken. */
+#define NC_BLE_ADV_TAKEN_MS 1000u
+
+/** @brief Advertise, unless advertising runs, the protocol's adv() gives none,
+ *         or a link stands and the protocol tells no second central. */
 void nc_ble_advertise(void);
 
 /** @brief Stop advertising. */

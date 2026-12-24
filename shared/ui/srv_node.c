@@ -124,6 +124,7 @@ static void link_reset(rnode_ctl_t *r, bool up)
     c->safe_due = false;
     c->lang_sent = false;
     c->lang_none = false;
+    c->who_sent = false;
     srv_asm_drop(&c->as);
     srv_win_stop(&c->wm);
     c->win_st = SRV_WINS_OWED;
@@ -524,6 +525,8 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
                            && c->b.wr_status != BLEU_STATUS_TIMEOUT;
             c->safe_due = true;
             c->safe_ms = now_ms;
+        } else if (c->wr_op == RCNODE_OP_SRV_WHO) {
+            c->who_sent = c->b.wr_status != BLEU_STATUS_TIMEOUT;
         } else if (c->wr_op == RCNODE_OP_SRV_GRANT) {
             c->go_due = !c->go_dead;    /* the same bytes: a word if it came */
         } else if (pw_off || (c->wr_op == RCNODE_OP_SRV_SOURCE
@@ -1033,6 +1036,14 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
     if (chan && chan_due(c, now_ms)) {
         return true;
     }
+    /* The name, once a link, to a node that shows it. */
+    if (!owed && c->bonded && !c->who_sent && c->cfg.who[0] != '\0'
+        && fresh(c, now_ms) && (c->frame.flags & RCNODE_SF_RUN_FREE) != 0u) {
+        w.op = RCNODE_OP_SRV_WHO;
+        memcpy(w.name, c->cfg.who, sizeof(w.name));
+        c->who_sent = send(c, &w, now_ms);
+        return c->who_sent;
+    }
     if (lang_ready) {
         w.op = RCNODE_OP_LANG;
         w.lang = c->cfg.lang;
@@ -1276,6 +1287,12 @@ srv_link_t srv_node_link(const srv_node_t *c, uint32_t now_ms)
         return SRV_LINK_OFF;
     }
     const rnode_link_t l = rnode_link(&c->core);
+    /* WAITING too: each try links for a moment before the node says it. */
+    if (((srv_link_t)l == SRV_LINK_CONNECTING || (srv_link_t)l == SRV_LINK_WAITING)
+        && c->b.err == BLEU_ERR_LOST
+        && c->b.err_status == (uint16_t)RCNODE_DISC_TAKEN) {
+        return SRV_LINK_TAKEN;
+    }
     if (l != RNODE_LINK_INFO) {
         return (srv_link_t)l;
     }

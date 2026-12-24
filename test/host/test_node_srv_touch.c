@@ -590,8 +590,38 @@ TEST_CASE(rail_off_on_the_arm_card_acts_on_the_press_and_holds_to_nothing)
     CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 2000u, a, 4u), 0u);
 }
 
+/* The RUN page: STOP on the press, whatever page lies under it, and nothing
+ * else acts: no hold, no ON, no page. */
+TEST_CASE(stop_on_the_run_page_acts_on_the_press_and_nothing_else_does)
+{
+    for (uint8_t pg = 0u; pg < (uint8_t)NSS_PG_COUNT; ++pg) {
+        nss_model_t m;
+        rail_model(&m);
+        m.ui.page = pg;
+        m.run_port = 3u;
+        const gfx_rect_t r = nss_ask_hold_rect();
+        nss_act_t a[4];
+        CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 0u, a, 4u), 1u);
+        CHECK_EQ(a[0], NSS_ACT_STOP);
+        CHECK_EQ(press_at(&m, r.x + 10, r.y + 10, 0u, 5000u, a, 4u), 1u);
+        CHECK(!nss_has_back(&m));
+        for (int y = 4; y < NSS_H; y += 8) {
+            for (int x = 4; x < NSS_W; x += 8) {
+                CHECK_EQ(nss_hold_on(&m, x, y), NSS_HOLD_NONE);
+                if (!nss_in_zone(r, x, y)) {
+                    int k = -1;
+                    CHECK_EQ(nss_act(&m, NSS_EV_PRESS, x, y, &k), NSS_ACT_NONE);
+                    CHECK_EQ(nss_act(&m, NSS_EV_TAP, x, y, &k), NSS_ACT_NONE);
+                    CHECK_EQ(nss_act(&m, NSS_EV_HOLD, x, y, &k), NSS_ACT_NONE);
+                }
+            }
+        }
+    }
+}
+
 int main(void)
 {
+    RUN(stop_on_the_run_page_acts_on_the_press_and_nothing_else_does);
     RUN(the_hold_fires_at_2000ms_and_not_at_1999ms);
     RUN(the_arm_card_arms_only_after_a_full_2s_hold);
     RUN(a_release_on_the_arm_card_cancels_it_and_taps_nothing_under_it);

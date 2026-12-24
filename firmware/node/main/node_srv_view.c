@@ -375,6 +375,12 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_run = v->ask.run;
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
+    m->run_port = v->ask.open ? 0u : v->run_port;
+    memcpy(m->run_addr, v->run_addr, sizeof m->run_addr);
+    memset(m->who, 0, sizeof m->who);
+    if (m->ask_bonded) {
+        memcpy(m->who, v->who, sizeof m->who);
+    }
     m->ports_on = ports_on_of(v);
     m->data = data_of(v);
     m->power_live = (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u

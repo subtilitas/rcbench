@@ -557,6 +557,8 @@ static void pump(void)
     const uint8_t taken = node_srv_pol_events(&s_pol);
     node_srv_log_events(taken, s_pol.arm_why);
     s_frame_ev |= taken | ask_end;
+    char who[RCNODE_UNAME_MAX + 1u];
+    node_srv_evq_who(who);
     taskENTER_CRITICAL(&s_view_mux);
     s_view.pol = s_pol;
     s_view.ask = s_ask;
@@ -564,6 +566,7 @@ static void pump(void)
     s_view.run_free = nsw_can_go(&s_view);
     s_view.run_port = s_grant.on && s_grant.by_panel ? s_grant.go.port : 0u;
     memcpy(s_view.run_addr, s_grant.addr, sizeof s_view.run_addr);
+    memcpy(s_view.who, who, sizeof s_view.who);
     s_view.beat = s_out.beat;
     s_view.linked = s_pol.identity_ok;
     s_view.run_pulses += pulses;

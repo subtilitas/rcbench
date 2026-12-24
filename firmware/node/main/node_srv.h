@@ -69,6 +69,7 @@ typedef struct {
     bool     run_free;                      /**< RCNODE_OP_SRV_GRANT is taken here (nsw_can_go()) */
     uint8_t  run_port;                      /**< the port a panel's grant runs, 1 to 9; 0 none */
     uint8_t  run_addr[6];                   /**< the panel that runs it */
+    char     who[RCNODE_UNAME_MAX + 1u];    /**< the linked panel's name (RCNODE_OP_SRV_WHO); "" not told */
     bool     beat;                          /**< the heartbeat edges */
     bool     linked;                        /**< IDENTITY taken since the last loss */
     uint16_t identity[LINK_ID_ALL];         /**< IDENTITY */
@@ -199,6 +200,12 @@ void node_srv_post_accept(const uint8_t addr[6]);
  * @param addr The writing central's address; NULL gives zeros.
  */
 void node_srv_post_accept_bonded(const uint8_t addr[6]);
+
+/**
+ * @brief The linked panel's name (RCNODE_OP_SRV_WHO), until the link ends.
+ * @param name It, 1 to RCNODE_UNAME_MAX characters.
+ */
+void node_srv_post_who(const char *name);
 
 /**
  * @brief A run's ARM or its end (RCNODE_OP_SRV_RUN), or a panel's hold for a

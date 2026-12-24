@@ -240,6 +240,8 @@ typedef struct {
     uint32_t bind_seq;             /**< the binds SETUP had kept when these
                                         values were read (rnode_cfg_t) */
     uint8_t  lang;                 /**< RCNODE_LANG_* for the node's screen */
+    char     who[RCNODE_UNAME_MAX + 1u]; /**< this panel's name, for the node's
+                                    screen (RCNODE_OP_SRV_WHO); "" none */
 } srv_cfg_t;
 
 /** @brief Where the node stands; the first values are rnode_link_t's. */
@@ -258,6 +260,8 @@ typedef enum {
                                other than RCNODE_BOARD_ES3C28P */
     SRV_LINK_QUIET,       /**< linked, no frame for SRV_STALE_MS */
     SRV_LINK_UP,          /**< frames within SRV_STALE_MS */
+    SRV_LINK_TAKEN,       /**< bound, no link: the node said that another central
+                               has it (RCNODE_DISC_TAKEN); the panel tries on */
 } srv_link_t;
 
 /** @brief What a scan request got (rnode_scan_t's values). */
@@ -480,6 +484,7 @@ typedef struct {
     bool         run_scope;  /**< a run on a node port stands: every ARM goes
                                   as RCNODE_OP_SRV_RUN begin (srv_node_run_scope()) */
     bool         run_end_due; /**< RCNODE_OP_SRV_RUN end is owed */
+    bool         who_sent;   /**< RCNODE_OP_SRV_WHO went on this link */
     srv_go_t     go;         /**< the 2s hold the run goes by (srv_node_run_go()) */
     bool         go_due;     /**< RCNODE_OP_SRV_GRANT is owed */
     bool         go_dead;    /**< a stop, the link's or the bond's end: never again */

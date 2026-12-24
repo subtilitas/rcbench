@@ -279,6 +279,10 @@ typedef struct {
     bool       ask_run;    /**< a RUN card: its hold arms for the whole run (node_srv_grant.h) */
     uint8_t    ask_addr[6]; /**< the asking central, least significant byte first */
     uint8_t    ask_left_s; /**< its seconds left */
+    uint8_t    run_port;   /**< a panel's grant runs this port, 1 to 9: the RUN page
+                                covers the screen under the band; 0 none, or a card open */
+    uint8_t    run_addr[6]; /**< that panel */
+    char       who[RCNODE_UNAME_MAX + 1u]; /**< the linked panel's name; "" none told, or no bond */
     bool       ask_bonded; /**< the asking central's link is a bond */
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */

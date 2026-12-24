@@ -338,6 +338,47 @@ TEST_CASE(a_stop_or_a_lost_link_ends_the_grant_here_for_good)
     }
 }
 
+/* The panel's name: once a link, and only to a node that shows it. */
+TEST_CASE(the_panels_name_goes_once_to_a_node_that_shows_it)
+{
+    static rig_t g;
+    rig_up(&g);
+    memcpy(g.c.cfg.who, "rcbench-1A2B", 13u);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    clear_writes(&g);
+    run(&g, 300u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WHO, 0u), 0u);     /* an older one */
+    for (unsigned i = 0u; i < 5u; ++i) {
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT | RCNODE_SF_RUN_FREE, 0u);
+        run(&g, 100u);
+    }
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WHO, 0u), 1u);
+    CHECK_STR_EQ(g.w[first_of(&g, RCNODE_OP_SRV_WHO)].name, "rcbench-1A2B");
+}
+
+/* Two paired panels: the second is told that the node is taken, in SETUP's
+ * line and in the view, tries on, and has the link once it is free. */
+TEST_CASE(a_second_panel_reads_that_the_node_is_taken)
+{
+    static rig_t g;
+    rig_up(&g);
+    bleu_evt_t e = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+    e.status = RCNODE_DISC_TAKEN;
+    feed(&g, &e);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_TAKEN);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK_EQ(v.link, SRV_LINK_TAKEN);
+    CHECK(!v.fresh);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_NO_NODE);
+    /* Any other end is no other panel. */
+    rig_up(&g);
+    e = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+    e.status = 0x208u;
+    feed(&g, &e);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_CONNECTING);
+}
+
 /* A run on a node port: while it stands every ARM goes as SRV_RUN begin
  * with its roles, the pair's too; its end owes one SRV_RUN end, before an
  * ARM owed; outside it an ARM is SRV_ARM again. */
@@ -700,6 +741,8 @@ int main(void)
     RUN(arm_and_lang_go_on_a_link_that_answers_in_100ms);
     RUN(a_stop_flag_change_goes_before_an_arm_or_lang_owed);
     RUN(a_grant_goes_before_everything_its_run_asks);
+    RUN(the_panels_name_goes_once_to_a_node_that_shows_it);
+    RUN(a_second_panel_reads_that_the_node_is_taken);
     RUN(a_grant_goes_again_only_while_the_run_steps);
     RUN(a_stop_or_a_lost_link_ends_the_grant_here_for_good);
     RUN(a_runs_arms_go_as_run_and_its_end_once);

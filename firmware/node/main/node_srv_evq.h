@@ -81,7 +81,14 @@ unsigned node_srv_evq_off_take(void);
  */
 bool node_srv_evq_pwrep(void);
 
-/** @brief The link ended: the next central asks for RCNODE_T_SRV_PW again. */
+/**
+ * @brief The linked panel's name (RCNODE_OP_SRV_WHO).
+ * @param out Receives it, "" while not told.
+ */
+void node_srv_evq_who(char out[RCNODE_UNAME_MAX + 1u]);
+
+/** @brief The link ended: the next central asks for RCNODE_T_SRV_PW again,
+ *         and says its name again. */
 void node_srv_evq_pwrep_end(void);
 
 #ifdef __cplusplus

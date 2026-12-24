@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -57,6 +58,7 @@
 #include "srvn_screen.h"
 #include "touch_loss.h"
 #include "ui_text.h"
+#include "wa_session.h"
 #include "wireless_node.h"
 #include "wireless_srv.h"
 
@@ -176,6 +178,10 @@ static void cfg_from_settings(srv_cfg_t *out)
             sizeof(out->addr) - 1u);
     strncpy(out->name, settings_text(SET_TEXT_SNODE_NAME),
             sizeof(out->name) - 1u);
+    uint8_t mac[6];
+    if (esp_read_mac(mac, ESP_MAC_BASE) == ESP_OK) {
+        wa_name(mac, out->who);     /* the name the Wi-Fi page has */
+    }
     out->bind_seq = s_kept_seq;
     out->lang = ui_text_language() == UI_LANG_DE ? RCNODE_LANG_DE
                                                  : RCNODE_LANG_EN;

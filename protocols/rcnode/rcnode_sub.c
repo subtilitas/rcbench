@@ -2,7 +2,7 @@
  * @file
  * @brief The servo node's throttle and page subscriptions:
  *        RCNODE_OP_SRV_THR, RCNODE_OP_SRV_SUB, RCNODE_OP_SRV_STALL,
- *        RCNODE_OP_SRV_RUN and RCNODE_OP_SRV_GRANT as control writes, and
+ *        RCNODE_OP_SRV_RUN, RCNODE_OP_SRV_GRANT and RCNODE_OP_SRV_WHO as control writes, and
  *        RCNODE_T_SRV_PAGE: encode and decode (rcnode_sub.h).
  *
  * SPDX-License-Identifier: MIT
@@ -46,6 +46,9 @@ size_t rcnode_sub_ctl_len(uint8_t op)
     if (op == RCNODE_OP_SRV_GRANT) {
         return 6u + 2u * RCNODE_GRANT_MVS;
     }
+    if (op == RCNODE_OP_SRV_WHO) {
+        return 1u + RCNODE_UNAME_MAX;
+    }
     return (op == RCNODE_OP_SRV_THR || op == RCNODE_OP_SRV_SUB
             || op == RCNODE_OP_SRV_STALL) ? 6u : 0u;
 }
@@ -68,6 +71,20 @@ static bool grant_ok(const rcnode_ctl_t *c)
     return ok;
 }
 
+/** @brief Whether a RCNODE_OP_SRV_WHO names somebody: printable characters
+ *         without a space, and nothing after the first 0.  @param c It.
+ *  @return true then. */
+static bool who_ok(const rcnode_ctl_t *c)
+{
+    bool ok = c->name[0] != '\0';
+    for (unsigned i = 0u; i < RCNODE_UNAME_MAX; ++i) {
+        const char ch = c->name[i];
+        ok = ok && (ch == '\0' || (ch >= '!' && ch <= '~'
+                                   && (i == 0u || c->name[i - 1u] != '\0')));
+    }
+    return ok;
+}
+
 bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
 {
     if (c->op == RCNODE_OP_SRV_RUN) {
@@ -77,6 +94,9 @@ bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
     }
     if (c->op == RCNODE_OP_SRV_GRANT) {
         return grant_ok(c);
+    }
+    if (c->op == RCNODE_OP_SRV_WHO) {
+        return who_ok(c);
     }
     if (c->op == RCNODE_OP_SRV_THR) {
         return c->thr <= RCNODE_THR_MAX && c->thr_mask != 0u
@@ -113,6 +133,8 @@ void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
         for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
             put16(out + 6u + 2u * i, c->run_mv[i]);
         }
+    } else if (c->op == RCNODE_OP_SRV_WHO) {
+        memcpy(out + 1, c->name, RCNODE_UNAME_MAX);
     } else if (c->op == RCNODE_OP_SRV_THR) {
         out[1] = c->thr_seq;
         put16(out + 2, c->thr);
@@ -142,6 +164,9 @@ void rcnode_sub_ctl_get(const uint8_t *b, rcnode_ctl_t *c)
         for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
             c->run_mv[i] = get16(b + 6u + 2u * i);
         }
+    } else if (c->op == RCNODE_OP_SRV_WHO) {
+        memcpy(c->name, b + 1, RCNODE_UNAME_MAX);
+        c->name[RCNODE_UNAME_MAX] = '\0';
     } else if (c->op == RCNODE_OP_SRV_THR) {
         c->thr_seq = b[1];
         c->thr = get16(b + 2);

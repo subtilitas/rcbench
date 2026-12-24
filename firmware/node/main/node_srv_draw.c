@@ -114,6 +114,7 @@ static uint32_t band_sum(const nss_model_t *m)
     h = fnv(h, &m->ui.page, 1u);
     const bool chan = m->view >= 0;
     h = fnv(h, &chan, sizeof chan);
+    h = fnv_s(h, m->who);
     return fnv_s(h, m->note);
 }
 
@@ -124,14 +125,21 @@ static uint32_t band_sum(const nss_model_t *m)
 static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
 {
     gfx_fill_rect(c, 0, 0, NSS_W, NSS_BAND_H, C_BAND);
-    const int room = NSS_DOT_X - 6 - NSS_TITLE_X;
+    /* A paired panel by its name, left of the pill, in place of BONDED. */
+    const bool named = m->link == NSS_LINK_LINKED && m->who[0] != '\0';
+    const int word_x = named ? NSS_PILL_X - 5 - gfx_text_width(&gfx_font_6x12, m->who, 1)
+                             : NSS_LINK_X;
+    const int dot_x = word_x - (NSS_LINK_X - NSS_DOT_X);
+    const int room = dot_x - 6 - NSS_TITLE_X;
     if (m->note[0] != '\0') {
         const int w = NSS_PILL_X - 4 - NSS_TITLE_X;
         const gfx_font_t *f = fit(m->note, w, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
         gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, 1, w, 19), m->note, f, C_AMBER, 1,
                     GFX_ALIGN_LEFT);
     } else {
-        const char *title = nsm_title(m);
+        /* The word is the latch's under STOP: the panel's name goes left. */
+        const char *title = m->link != NSS_LINK_LINKED && m->who[0] != '\0' ? m->who
+                                                                          : nsm_title(m);
         const gfx_font_t *f = fit(title, room, &gfx_font_8x16, &gfx_font_6x12, &gfx_font_6x12);
         gfx_text_in(c, gfx_rect_make(NSS_TITLE_X, f == &gfx_font_8x16 ? 3 : 5, room, 17), title,
                     f, C_TEXT, 1, GFX_ALIGN_LEFT);
@@ -145,13 +153,13 @@ static void draw_band(gfx_canvas_t *c, const nss_model_t *m)
         const uint8_t link = m->link <= NSS_LINK_IOMCU_LOST ? m->link : NSS_LINK_STANDALONE;
         const gfx_color_t dot = link == NSS_LINK_LINKED ? C_GREEN
                                 : link == NSS_LINK_STANDALONE ? C_DIM : C_RED;
-        gfx_fill_circle(c, NSS_DOT_X, NSS_BAND_H / 2, 3, dot);
+        gfx_fill_circle(c, dot_x, NSS_BAND_H / 2, 3, dot);
         /* A link: BONDED for a bond, APP LINK in amber for a central
          * without one (node_srv_bond.h). */
         const bool open = link == NSS_LINK_LINKED && m->bond.link == NODE_BOND_LINK_OPEN;
         const bool bonded = link == NSS_LINK_LINKED && m->bond.link == NODE_BOND_LINK_BONDED;
         const int word = bonded ? NSS_T_BONDED : open ? NSS_T_APP_LINK : k_word[link];
-        (void)gfx_text(c, NSS_LINK_X, 5, nss_text(word, m->lang), &gfx_font_6x12,
+        (void)gfx_text(c, word_x, 5, named ? m->who : nss_text(word, m->lang), &gfx_font_6x12,
                        open ? C_AMBER : link == NSS_LINK_LINKED ? C_TEXT : dot, 1);
     }
     const uint8_t pill = m->pill;
@@ -764,16 +772,74 @@ static void draw_ask(gfx_canvas_t *c, const nss_model_t *m)
     }
 }
 
+/* --------------------------------------------------------------- RUN page */
+
+/**
+ * @brief The RUN page's hash.
+ * @param m The model.
+ * @return The hash.
+ */
+static uint32_t run_sum(const nss_model_t *m)
+{
+    uint32_t h = 2166136261u;
+    h = fnv(h, &m->lang, 1u);
+    h = fnv(h, &m->run_port, 1u);
+    h = fnv(h, m->run_addr, sizeof m->run_addr);
+    h = fnv(h, &m->rail, 1u);
+    h = fnv(h, &m->rail_mv_ok, sizeof m->rail_mv_ok);
+    h = fnv(h, &m->rail_mv, sizeof m->rail_mv);
+    h = fnv(h, &m->ports_on, sizeof m->ports_on);
+    return fnv_s(h, m->who);
+}
+
+/**
+ * @brief Draw the RUN page under the band: the port a paired panel runs, that
+ *        panel, whether the output is on, and STOP.
+ * @param c The canvas.  @param m The model.
+ */
+static void draw_run(gfx_canvas_t *c, const nss_model_t *m)
+{
+    const uint8_t L = m->lang;
+    const gfx_rect_t r = gfx_rect_make(NSS_GX, NSS_GY, NSS_GW, NSS_H - NSS_GY - NSS_FOOT);
+    gfx_fill_round_rect(c, r.x, r.y, r.w, r.h, 6, C_CARD);
+    gfx_draw_round_rect(c, r.x, r.y, r.w, r.h, 6, C_RED);
+    char t[48];
+    (void)snprintf(t, sizeof t, nss_text(NSS_T_RUNS, L), (unsigned)m->run_port);
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 10, r.w, 20), t, &gfx_font_8x16, C_TEXT, 1,
+                GFX_ALIGN_CENTER);
+    const uint8_t *a = m->run_addr;
+    if (m->who[0] != '\0') {
+        (void)snprintf(t, sizeof t, "%s", m->who);
+    } else {
+        (void)snprintf(t, sizeof t, "%02X:%02X:%02X:%02X:%02X:%02X", a[5], a[4], a[3], a[2],
+                       a[1], a[0]);
+    }
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 34, r.w, 20), t, &gfx_font_8x16, C_GREEN, 1,
+                GFX_ALIGN_CENTER);
+    const bool on = m->rail == 2u && m->ports_on;
+    if (on && m->rail_mv_ok) {
+        char v[12];
+        (void)nss_fmt_v(m->rail_mv, v, sizeof v);
+        (void)snprintf(t, sizeof t, "%s %s", nss_text(NSS_T_OUT_ON, L), v);
+    } else {
+        (void)snprintf(t, sizeof t, "%s", nss_text(on ? NSS_T_OUT_ON : NSS_T_OUT_OFF, L));
+    }
+    gfx_text_in(c, gfx_rect_make(r.x, r.y + 60, r.w, 20), t, &gfx_font_8x16,
+                on ? C_AMBER : C_DIM, 1, GFX_ALIGN_CENTER);
+    draw_button(c, nss_ask_hold_rect(), nss_text(NSS_T_STOP, L), BTN_OFF, 0u);
+}
+
 /* ------------------------------------------------------------------ render */
 
 int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
                const nss_trace_t *t)
 {
-    const uint8_t page = m->ask ? (uint8_t)NSS_PG_MAIN : m->ui.page;
-    const nss_chan_t *ch = m->ask || page != NSS_PG_MAIN ? NULL : viewed(m);
-    /* -2: the ARM card, which covers every page; -3 - page: a page over
+    const bool run = !m->ask && m->run_port != 0u;
+    const uint8_t page = m->ask || run ? (uint8_t)NSS_PG_MAIN : m->ui.page;
+    const nss_chan_t *ch = m->ask || run || page != NSS_PG_MAIN ? NULL : viewed(m);
+    /* -2: the ARM card, -20: the RUN page, which cover every page; -3 - page: a page over
      * the overview (MENU, BOND, NODE INFO, LANGUAGE, BRIGHTNESS). */
-    const int8_t view = m->ask ? (int8_t)-2 : page != NSS_PG_MAIN ? (int8_t)(-3 - (int)page)
+    const int8_t view = m->ask ? (int8_t)-2 : run ? (int8_t)-20 : page != NSS_PG_MAIN ? (int8_t)(-3 - (int)page)
                         : ch != NULL ? m->view : (int8_t)-1;
     const bool whole = !v->drawn || view != v->view || (view == -1 && m->n != v->n);
     if (whole) {
@@ -808,6 +874,13 @@ int nss_render(nss_view_t *v, gfx_canvas_t *c, const nss_model_t *m,
         const uint32_t s = ask_sum(m);
         if (whole || s != v->tiles) {
             draw_ask(c, m);
+            v->tiles = s;
+            ++parts;
+        }
+    } else if (run) {
+        const uint32_t s = run_sum(m);
+        if (whole || s != v->tiles) {
+            draw_run(c, m);
             v->tiles = s;
             ++parts;
         }

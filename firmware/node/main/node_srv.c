@@ -78,6 +78,7 @@ static const node_srv_sink_t k_sink = {
     .thr = node_srv_post_thr,
     .sub = node_srv_post_sub,
     .stall = node_srv_post_stall,
+    .who = node_srv_post_who,
     .run = node_srv_post_run,
 };
 
@@ -95,6 +96,7 @@ static const node_srv_sink_t k_sink_bonded = {
     .thr = node_srv_post_thr,
     .sub = node_srv_post_sub,
     .stall = node_srv_post_stall,
+    .who = node_srv_post_who,
     .run = node_srv_post_run_bonded,
 };
 

@@ -111,8 +111,10 @@ static uint8_t       s_status_seq;                /**< STATUS packets; node task
 static int chr_access(uint16_t conn, uint16_t attr,
                       struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
-    (void)conn;
     (void)attr;
+    if (conn != nc_ble_conn()) {
+        return BLE_ATT_ERR_UNLIKELY;    /* not the link's central (nc_link.h) */
+    }
     const uintptr_t id = (uintptr_t)arg;
     if (id == RCNODE_ID_STATUS && ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
         uint8_t b[RCNODE_STATUS_LEN];
@@ -183,8 +185,9 @@ static int chr_access(uint16_t conn, uint16_t attr,
         const bool known = node_srv_frame_wants_addr(c.op)
                            && ble_gap_conn_find(conn, &desc) == 0;
         /* The bond as the node's own link state has it, judged on this
-         * write's link: an ARM from a bond may skip the card in APP MODE. */
-        const bool bonded = c.op == RCNODE_OP_SRV_ARM
+         * write's link: an ARM, an ACCEPT and a grant of a bond may skip the
+         * card in APP MODE. */
+        const bool bonded = node_srv_frame_wants_bond(c.op)
                             && node_srv_bsec_bonded(conn);
         if (node_srv_ble_control(&c, known ? desc.peer_id_addr.val : NULL,
                                  bonded)) {
@@ -347,6 +350,7 @@ static const nc_ble_proto_t k_proto = {
     .subscribe = on_subscribe,
 #if CONFIG_RCNODE_ROLE_SERVO
     .security = node_srv_bsec_gap,
+    .tell_second = true,
 #endif
 };
 

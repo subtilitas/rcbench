@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages.h"
 #include "node_srv_menu.h"
 
 /** @brief The screen's colours. @{ */
@@ -158,9 +159,19 @@ static uint16_t bar_of(const nss_model_t *m, uint8_t hold)
     return m->hold_on == hold ? m->hold_pm : 0u;
 }
 
+/** @brief Whether a paired panel's hold starts a run without one here
+ *         (RCNODE_SF_RUN_FREE).  @param m The model.  @return true then. */
+static bool free_runs(const nss_model_t *m)
+{
+    return m->bond.app_mode && m->board == 4u && m->io_major == 4u
+           && m->io_minor >= LINK_MINOR_RSN9_RAIL;
+}
+
 uint32_t nbs_sum(const nss_model_t *m)
 {
     uint32_t h = 2166136261u;
+    const bool fr = free_runs(m);
+    h = fnv(h, &fr, sizeof fr);
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->bond.st, 1u);
     h = fnv(h, &m->bond.num, sizeof m->bond.num);
@@ -258,6 +269,11 @@ static void state_area(gfx_canvas_t *c, const nss_model_t *m)
                     GFX_ALIGN_CENTER);
         break;
     default:
+        /* What APP MODE lets a bond do without this screen. */
+        if (free_runs(m)) {
+            gfx_text_in(c, line, nss_text(NSS_T_B_FREE, L), &gfx_font_6x12, C_AMBER, 1,
+                        GFX_ALIGN_CENTER);
+        }
         break;
     }
 }

@@ -72,10 +72,11 @@ static const uint8_t k_addr[6] = { 1, 2, 3, 4, 5, 6 };
 
 static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe,
                                        rec_pwrep, rec_power, rec_chan, NULL, NULL,
-                                       NULL, NULL, NULL, NULL };
+                                       NULL, NULL, NULL, NULL, NULL };
 /** A sink of the four panel posts only. */
 static const node_srv_sink_t k_rec4 = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                        NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL };
+                                        NULL, NULL, NULL, NULL, NULL,
+                                        NULL, NULL, NULL, NULL, NULL };
 
 /** A write of @p op with its value. */
 static rcnode_ctl_t ctl(uint8_t op, uint8_t ka, uint16_t arm)
@@ -354,6 +355,34 @@ TEST_CASE(run_posts_its_begin_and_end_with_the_central)
     memset(&f, 0, sizeof f);
     node_srv_frame_fill(&v, 0u, &f);
     CHECK_EQ(f.arm, RCNODE_SRV_ARM_ASK);
+}
+
+static char s_who[RCNODE_UNAME_MAX + 1u];
+static void rec_who(const char *name)
+{
+    (void)snprintf(s_who, sizeof s_who, "%s", name);
+}
+
+/* The bond is asked for each write whose post depends on it: a grant, a run or
+ * an ACCEPT taken as one without a bond opens the card. */
+TEST_CASE(every_write_with_a_card_carries_its_bond)
+{
+    CHECK(node_srv_frame_wants_bond(RCNODE_OP_SRV_ARM));
+    CHECK(node_srv_frame_wants_bond(RCNODE_OP_SRV_ACCEPT));
+    CHECK(node_srv_frame_wants_bond(RCNODE_OP_SRV_RUN));
+    CHECK(node_srv_frame_wants_bond(RCNODE_OP_SRV_GRANT));
+    CHECK(!node_srv_frame_wants_bond(RCNODE_OP_SRV_STOP));
+}
+
+TEST_CASE(the_panels_name_is_posted)
+{
+    node_srv_sink_t k = k_rec;
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_WHO, 0u, 0u);
+    memcpy(c.name, "rcbench-1A2B", 13u);
+    CHECK(!node_srv_frame_control(&c, k_addr, &k));
+    k.who = rec_who;
+    CHECK(node_srv_frame_control(&c, k_addr, &k));
+    CHECK_STR_EQ(s_who, "rcbench-1A2B");
 }
 
 TEST_CASE(arm_and_accept_carry_the_centrals_address_and_nothing_else_does)
@@ -731,6 +760,8 @@ int main(void)
     RUN(an_open_card_reads_arm_ask_and_acceptance_is_a_flag);
     RUN(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag);
     RUN(run_posts_its_begin_and_end_with_the_central);
+    RUN(every_write_with_a_card_carries_its_bond);
+    RUN(the_panels_name_is_posted);
     RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
     RUN(the_frame_carries_the_policys_arm_why);

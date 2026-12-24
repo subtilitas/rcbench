@@ -706,7 +706,7 @@ TEST_CASE(the_channel_writes_are_the_servo_roles_alone)
     CHECK(rcnode_ctl_for_role(RCNODE_ROLE_SERVO, RCNODE_OP_SRV_TRIP));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TRIP));
     CHECK_EQ(RCNODE_OP_SRV_GRANT, 0x26u);
-    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x27u));
+    CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_SERVO, 0x28u));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_RUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_POWER, RCNODE_OP_SRV_TUN));
     CHECK(!rcnode_ctl_for_role(RCNODE_ROLE_ANGLE, RCNODE_OP_SRV_ACCEPT));

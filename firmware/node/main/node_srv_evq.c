@@ -10,6 +10,7 @@
 #include "node_srv_evq.h"
 
 #include <stdatomic.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "esp_log.h"
@@ -22,6 +23,8 @@ static atomic_uint   s_stops;      /**< STOPs posted */
 static atomic_uint   s_safes;      /**< SAFEs posted */
 static atomic_uint   s_pw_off_req; /**< the screen's OFFs posted: NODE_SRV_PW_RAIL, port bits */
 static atomic_bool   s_pw_rep;     /**< RCNODE_OP_SRV_PWREP on this link: RCNODE_T_SRV_PW goes too */
+static portMUX_TYPE s_who_mux = portMUX_INITIALIZER_UNLOCKED; /**< s_who */
+static char s_who[RCNODE_UNAME_MAX + 1u]; /**< the linked panel's name */
 
 /** @brief The ms clock.  @return ms since the start, wrapping. */
 static uint32_t now_ms(void)
@@ -59,6 +62,25 @@ bool node_srv_evq_pwrep(void)
 void node_srv_evq_pwrep_end(void)
 {
     atomic_store(&s_pw_rep, false);
+    taskENTER_CRITICAL(&s_who_mux);
+    s_who[0] = '\0';
+    taskEXIT_CRITICAL(&s_who_mux);
+}
+
+void node_srv_post_who(const char *name)
+{
+    char who[RCNODE_UNAME_MAX + 1u];
+    (void)snprintf(who, sizeof who, "%s", name);
+    taskENTER_CRITICAL(&s_who_mux);
+    memcpy(s_who, who, sizeof s_who);
+    taskEXIT_CRITICAL(&s_who_mux);
+}
+
+void node_srv_evq_who(char out[RCNODE_UNAME_MAX + 1u])
+{
+    taskENTER_CRITICAL(&s_who_mux);
+    memcpy(out, s_who, sizeof s_who);
+    taskEXIT_CRITICAL(&s_who_mux);
 }
 
 /**

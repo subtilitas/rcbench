@@ -446,8 +446,13 @@ typedef struct {
  *         node_srv_bond.h).  Not 0x05 (insufficient authentication): on
  *         0x05 Android starts pairing by itself. */
 #define RCNODE_ATT_BOND 0x80u
+/** @brief A central's host reads this disconnect reason from a servo node
+ *         whose link another central has: NimBLE's 0x200 and the HCI reason
+ *         0x14.  It names nobody. */
+#define RCNODE_DISC_TAKEN 0x214u
 #define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, RCNODE_RUN_*, then 16 bits: the IOmcu's ARM value (not 0) to begin, the run's number of its SRV_GRANT (not 0) to begin under it, 0 to end; servo only: a run's ARM. Without a grant the node's card asks, and its 2s hold grants the run's later ARMs of the same central and roles (node_srv_grant.h) */
 #define RCNODE_OP_SRV_GRANT 0x26u /**< 18 bytes: op, the run's number (16 bits, not 0), the port 1 to RCNODE_SRV_CH, the ARM value (16 bits, not 0), RCNODE_GRANT_MVS set points in mV (16 bits each, RCNODE_SMV_MIN to RCNODE_SMV_MAX, the unused ones 0 and last); servo only, on a link with RCNODE_SF_RUN_FREE: the 2s hold on the panel for one run of one port; again with the same bytes while the run stands (node_srv_grant.h) */
+#define RCNODE_OP_SRV_WHO   0x27u /**< 17 bytes: op, the panel's name, RCNODE_UNAME_MAX characters of 0x21 to 0x7E, 0 past the last, one or more; servo only, on a link with RCNODE_SF_RUN_FREE: the node shows it while the link stands */
 #define RCNODE_OP_SRV_TRIP  0x25u /**< 4 bytes: op, the port (0 to 8, or RCNODE_TRIP_REPORT), its critical limit in mA (16 bits, 0 the default or RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX; 0 with RCNODE_TRIP_REPORT); servo only: board 4's POWER CRIT_MA of that port, the INA3221 limit whose alert cuts the rail in hardware, and RCNODE_T_SRV_LIM on this link from now on */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
@@ -593,7 +598,7 @@ typedef struct {
     uint16_t rpm;     /**< RCNODE_OP_RPM: the rotation rate, 0 for index mode */
     uint8_t  lang;    /**< RCNODE_OP_LANG: RCNODE_LANG_* */
     uint16_t shunt_uohm; /**< RCNODE_OP_SHUNT: the shunt, µΩ, RCNODE_SHUNT_MIN_UOHM to RCNODE_SHUNT_MAX_UOHM */
-    char     name[RCNODE_UNAME_MAX + 1u]; /**< RCNODE_OP_NAME: the name, NUL-terminated, "" for none */
+    char     name[RCNODE_UNAME_MAX + 1u]; /**< RCNODE_OP_NAME: the name, NUL-terminated, "" for none; RCNODE_OP_SRV_WHO: the panel's, not "" */
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
@@ -1423,7 +1428,7 @@ typedef enum {
  * | --- | --- |
  * | RCNODE_BOND_ALWAYS | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP report, LANG |
  * | RCNODE_BOND_APP | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS |
- * | RCNODE_BOND_PANEL | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN, SRV_GRANT |
+ * | RCNODE_BOND_PANEL | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN, SRV_GRANT, SRV_WHO |
  *
  * @param op  The op, RCNODE_OP_*.
  * @param arg SRV_POWER's on byte (1 ON), SRV_SOURCE's RCNODE_SSRC_*,
