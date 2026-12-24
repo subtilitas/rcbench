@@ -356,6 +356,23 @@ TEST_CASE(a_stop_after_go_on_leaves_the_refused_end_alone)
     CHECK(stopped > 60u && written > 30u);
 }
 
+/* The record names the wrong side, REVERSION set since: the first write moves
+ * no end, and the register the record gives the refused side is not tried
+ * in its place.  The run ends with RESTORE open. */
+TEST_CASE(a_wrong_record_does_not_open_the_refused_side)
+{
+    rig_ends(3u, 1u, true);
+    reg_set(KST_F_REVERSION, 1u);
+    CHECK(start());
+    while (servo_limrun_running(&g.run)) {
+        tick();
+        CHECK_EQ(reg_get(KST_F_RIGHT_ANGLE), 150u);
+    }
+    CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_MAPPING);
+    CHECK_EQ(g.write_ops, 1u);
+    CHECK(servo_limrun_restore(&g.run));
+}
+
 /* The hold that goes on has 60s of its own after the last answer, also with
  * the 5 minutes nearly over. */
 TEST_CASE(the_hold_that_goes_on_has_a_minute)
@@ -750,6 +767,7 @@ int main(void)
     RUN(an_end_at_a_percent_is_asked_about_too);
     RUN(no_answer_switches_the_supply_on_or_writes_a_refused_end);
     RUN(a_stop_after_go_on_leaves_the_refused_end_alone);
+    RUN(a_wrong_record_does_not_open_the_refused_side);
     RUN(the_hold_that_goes_on_has_a_minute);
     RUN(another_serial_number_after_the_hold_ends_the_run);
     RUN(a_question_without_an_answer_writes_nothing);
