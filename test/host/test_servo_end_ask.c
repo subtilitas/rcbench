@@ -314,8 +314,41 @@ TEST_CASE(the_carriers_prog_5v_goes_off_for_the_question)
     }
 }
 
+/* The page's paragraphs end above the first side in both languages, the most
+ * of them together: six lines of 22px from y 50 to 184. */
+TEST_CASE(the_text_ends_above_the_first_side)
+{
+    static const ui_text_id_t k_sup[] = {
+        TX_EA_SUP_NODE, TX_EA_SUP_STAYS, TX_EA_SUP_GOING, TX_EA_SUP_OFF,
+    };
+    const gfx_rect_t line = { 0, 0, 600, 22 };
+    for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
+        const ui_lang_t lang = (ui_lang_t)l;
+        char left[96];
+        (void)snprintf(left, sizeof(left), ui_tr_in(lang, TX_PB_ENDS_IN), 300u);
+        const int rest = ui_text_wrap(NULL, line, 22,
+                                      ui_tr_in(lang, TX_EA_CHECK),
+                                      &gfx_font_10x20, 0)
+                         + ui_text_wrap(NULL, line, 22,
+                                        ui_tr_in(lang, TX_EA_TRIAL),
+                                        &gfx_font_10x20, 0)
+                         + ui_text_wrap(NULL, line, 22, left,
+                                        &gfx_font_10x20, 0);
+        for (unsigned i = 0u; i < sizeof(k_sup) / sizeof(k_sup[0]); ++i) {
+            const int n = rest + ui_text_wrap(NULL, line, 22,
+                                              ui_tr_in(lang, k_sup[i]),
+                                              &gfx_font_10x20, 0);
+            if (n > 6) {
+                T_FAIL("%s in language %d: %d lines", ui_text_name(k_sup[i]),
+                       l, n);
+            }
+        }
+    }
+}
+
 int main(void)
 {
+    RUN(the_text_ends_above_the_first_side);
     RUN(two_seconds_write_an_end_and_nothing_shorter);
     RUN(a_tap_leaves_an_end_as_it_is);
     RUN(a_last_tap_waits_for_go_on);

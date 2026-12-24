@@ -530,7 +530,7 @@ static inline void person(void)
         return;
     }
     for (unsigned k = 0u; k < 2u; ++k) {
-        const uint8_t side = (uint8_t)(g.hi_first ? 1u - k : k);
+        const uint8_t side = (uint8_t)(g.hi_first ? (k ^ 1u) & 1u : k);
         if (g.says[side] < 0
             || g.run.end[side].asked != (uint8_t)SERVO_LIMRUN_END_WAITS) {
             continue;
