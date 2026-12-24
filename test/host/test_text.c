@@ -716,46 +716,41 @@ TEST_CASE(the_report_labels_line_up)
     }
 }
 
-/* The stick engine's refusals are matched by their English: every one the
- * profiles produce has a translation. */
+/* Each refusal of the stick engine has its words for the console, and on
+ * the screen a text of its own in English and in German. */
 TEST_CASE(every_stick_refusal_is_translated)
 {
-    esc_profiles_clear_overrides();
-    ui_text_set_language(UI_LANG_DE);
-    const size_t n = esc_profiles_count();
-    int refused = 0;
-    for (size_t i = 0; i < n; ++i) {
-        const char *why = NULL;
-        if (esc_stick_kind(esc_profiles_at(i), &why) == ESC_STICK_KIND_NONE) {
-            ++refused;
-            if (strcmp(esc_stick_panel_why_text(why), why) == 0) {
-                T_FAIL("\"%s\" has no German", why);
+    const char *shown[UI_LANG_COUNT][64];
+    int n = 0;
+    for (; n < 64; ++n) {
+        const esc_stick_why_t why = (esc_stick_why_t)n;
+        const char *words = esc_stick_why_text(why);
+        if (strcmp(words, "?") == 0) {
+            break;                              /* past the last refusal */
+        }
+        CHECK((words[0] == '\0') == (why == ESC_STICK_WHY_NONE));
+        for (int l = 0; l < UI_LANG_COUNT; ++l) {
+            ui_text_set_language((ui_lang_t)l);
+            shown[l][n] = esc_stick_panel_why_text(why);
+            for (int k = 0; k < n; ++k) {
+                if (strcmp(shown[l][k], shown[l][n]) == 0) {
+                    T_FAIL("\"%s\" stands for two refusals", shown[l][n]);
+                }
             }
         }
-    }
-    CHECK(refused > 0);
-    /* And the run's own refusals. */
-    const char *why = NULL;
-    CHECK(!esc_stick_check(NULL, NULL, 0, NULL, &why));
-    CHECK(strcmp(esc_stick_panel_why_text(why), why) != 0);
-    esc_stick_timing_t tm;
-    esc_stick_timing_defaults(&tm);
-    const esc_profile_t *p = NULL;
-    for (size_t i = 0; i < n && p == NULL; ++i) {
-        if (esc_stick_kind(esc_profiles_at(i), NULL) != ESC_STICK_KIND_NONE) {
-            p = esc_profiles_at(i);
+        if (strcmp(shown[UI_LANG_EN][n], shown[UI_LANG_DE][n]) == 0) {
+            T_FAIL("\"%s\" has no German", words);
         }
     }
-    CHECK(p != NULL);
-    CHECK(!esc_stick_check(p, NULL, 0, NULL, &why));
-    CHECK(strcmp(esc_stick_panel_why_text(why), why) != 0);
-    CHECK(!esc_stick_check(p, NULL, 0, &tm, &why));
-    CHECK(strcmp(esc_stick_panel_why_text(why), why) != 0);
-    CHECK_STR_EQ(esc_stick_panel_why_text(NULL), "abgelehnt");
-    CHECK_STR_EQ(esc_stick_panel_why_text("not a refusal"),
-                 "not a refusal");
+    CHECK_EQ(n, (int)ESC_STICK_WHY_NO_SOURCE + 1);
+    ui_text_set_language(UI_LANG_DE);
+    CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NONE), "abgelehnt");
+    CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NO_SOURCE),
+                 "keine Pieptonquelle");
+    CHECK_STR_EQ(esc_stick_panel_why_text((esc_stick_why_t)n), "abgelehnt");
     ui_text_set_language(UI_LANG_EN);
-    CHECK_STR_EQ(esc_stick_panel_why_text("no profile"), "no profile");
+    CHECK_STR_EQ(esc_stick_panel_why_text(ESC_STICK_WHY_NO_SOURCE),
+                 "no beep source");
 }
 
 /* The bus-fault verdicts, as the screen heads them. */

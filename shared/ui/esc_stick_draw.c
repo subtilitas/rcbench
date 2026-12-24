@@ -632,7 +632,8 @@ static DRAWER void sp_draw_items(gfx_canvas_t *c)
         }
         sp_text(c, NAME_X, y + ROW_TY, it->name,
                 (CTRL_X - 8 - NAME_X) / SP_CELL, ui_theme_color(UI_C_TEXT));
-        const bool action = esc_stick_not_offered(it) != NULL;
+        const bool action = esc_stick_not_offered(it)
+                                != ESC_STICK_WHY_NONE;
         char v[64];
         if (action) {
             snprintf(v, sizeof(v), "%s", esc_stick_is_action(it)

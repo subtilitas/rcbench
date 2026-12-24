@@ -22,12 +22,12 @@ TEST_CASE(the_profiles_the_engine_runs_are_the_counted_menus)
     unsigned two = 0, one = 0;
     for (size_t i = 0; i < esc_profiles_count(); ++i) {
         const esc_profile_t *p = esc_profiles_at(i);
-        const char *why = NULL;
+        esc_stick_why_t why = ESC_STICK_WHY_NONE;
         switch (esc_stick_kind(p, &why)) {
         case ESC_STICK_KIND_TWO_STAGE: ++two; break;
         case ESC_STICK_KIND_ONE_STAGE: ++one; break;
         default:
-            if (why == NULL || why[0] == '\0') {
+            if (why == ESC_STICK_WHY_NONE) {
                 T_FAIL("%s refused without a reason", p->id);
             }
             break;
@@ -37,40 +37,41 @@ TEST_CASE(the_profiles_the_engine_runs_are_the_counted_menus)
     CHECK_EQ(two, 15);
     CHECK_EQ(one, 11);
 
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     CHECK_EQ(esc_stick_kind(esc_profiles_find("castle-phoenix-edge"), &why),
              ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "yes/no menu");
+    CHECK_EQ(why, ESC_STICK_WHY_YES_NO);
     CHECK_EQ(esc_stick_kind(esc_profiles_find("graupner-brushless-control-t"),
                             &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "needs a person at the ESC");
+    CHECK_EQ(why, ESC_STICK_WHY_PERSON);
     /* A jumper pulled during the menu has no moment the run can know. */
     CHECK_EQ(esc_stick_kind(esc_profiles_find("kontronik-mini20"), &why),
              ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "manual step");
+    CHECK_EQ(why, ESC_STICK_WHY_HAND);
     /* A switch thrown at power-up with the stick at MAX: no hand at a
      * powered ESC whose stick is not at MIN. */
     CHECK_EQ(esc_stick_kind(esc_profiles_find("turnigy-aquastar"), &why),
              ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "manual step");
+    CHECK_EQ(why, ESC_STICK_WHY_HAND);
     CHECK_EQ(esc_stick_kind(esc_profiles_find("kontronik-jazz"), &why),
              ESC_STICK_KIND_ONE_STAGE);
     CHECK_EQ(esc_stick_kind(esc_profiles_find("robbe-roxxy-bl-smart-control"),
                             &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "item and value, one move");
+    CHECK_EQ(why, ESC_STICK_WHY_ONE_MOVE);
     CHECK_EQ(esc_stick_kind(NULL, &why), ESC_STICK_KIND_NONE);
+    CHECK_EQ(why, ESC_STICK_WHY_NO_PROFILE);
     /* The YGE menus rest at minimum after a maximum entry whose length no
      * manual gives: the move is not guessed. */
     CHECK_EQ(esc_stick_kind(esc_profiles_find("yge-mode-setup-5"), &why),
              ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "rest move, no entry time");
+    CHECK_EQ(why, ESC_STICK_WHY_REST_ENTRY);
     CHECK_EQ(esc_stick_listen(esc_profiles_find("yge-mode-setup-5")),
              ESC_THR_MIN);
     /* The Silver Series toggles its brake; it sounds no menu of values. */
     CHECK_EQ(esc_stick_kind(
                  esc_profiles_find("greatplanes-electrifly-silver-series"),
                  &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "menu of its own kind");
+    CHECK_EQ(why, ESC_STICK_WHY_OWN_KIND);
     CHECK_EQ(esc_stick_listen(esc_profiles_find("hobbywing-flyfun-8item")),
              ESC_THR_MAX);
 }
@@ -78,41 +79,46 @@ TEST_CASE(the_profiles_the_engine_runs_are_the_counted_menus)
 TEST_CASE(a_run_that_cannot_work_is_refused_before_it_starts)
 {
     rig("hobbywing-flyfun-8item");
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     esc_stick_change_t c[2] = { change(1, 2), change(1, 1) };
     CHECK(!esc_stick_check(r.p, c, 2, &r.t, &why));
-    CHECK_STR_EQ(why, "one change per item");
+    CHECK_EQ(why, ESC_STICK_WHY_ONE_PER_ITEM);
     CHECK(!esc_stick_check(r.p, c, 0, &r.t, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_NOTHING);
+    why = ESC_STICK_WHY_NONE;
     CHECK(!esc_stick_check(r.p, NULL, 1, &r.t, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_NOTHING);
     CHECK(!esc_stick_check(r.p, c, 1, NULL, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_NO_TIMING);
     esc_stick_change_t bad = { 200u, 0u };
     CHECK(!esc_stick_check(r.p, &bad, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "no such item");
+    CHECK_EQ(why, ESC_STICK_WHY_NO_ITEM);
     bad.item = 0u;
     bad.value = 200u;
     CHECK(!esc_stick_check(r.p, &bad, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "no such value");
+    CHECK_EQ(why, ESC_STICK_WHY_NO_VALUE);
     esc_stick_change_t many[ESC_STICK_MAX_CHANGES + 1u];
     memset(many, 0, sizeof(many));
     CHECK(!esc_stick_check(r.p, many, ESC_STICK_MAX_CHANGES + 1u, &r.t,
                            &why));
+    CHECK_EQ(why, ESC_STICK_WHY_TOO_MANY);
 
     /* Every timing rule, one at a time. */
-    static const struct { size_t off; uint32_t v; const char *why; } k[] = {
+    static const struct { size_t off; uint32_t v; esc_stick_why_t why; } k[] = {
         { offsetof(esc_stick_timing_t, beep_min_ms), 0u,
-          "BEEP MIN and GAP MIN above 0" },
-        { offsetof(esc_stick_timing_t, long_ms), 200u, "LONG above BEEP MIN" },
+          ESC_STICK_WHY_BEEP_GAP },
+        { offsetof(esc_stick_timing_t, long_ms), 200u, ESC_STICK_WHY_LONG },
         { offsetof(esc_stick_timing_t, long_max_ms), 500u,
-          "LONG MAX above LONG" },
+          ESC_STICK_WHY_LONG_MAX },
         { offsetof(esc_stick_timing_t, group_gap_ms), 200u,
-          "GROUP GAP above GAP MIN" },
+          ESC_STICK_WHY_GROUP_GAP },
         { offsetof(esc_stick_timing_t, hysteresis_ma), 100u,
-          "THRESHOLD above HYSTERESIS" },
+          ESC_STICK_WHY_THRESHOLD },
         { offsetof(esc_stick_timing_t, entry_ms), 500u,
-          "ENTRY above 500 ms" },
+          ESC_STICK_WHY_ENTRY },
         /* The item has to be moved on within 3000ms of its tone. */
         { offsetof(esc_stick_timing_t, group_gap_ms), 2800u,
-          "GROUP GAP misses the select window" },
+          ESC_STICK_WHY_SELECT_WINDOW },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
         esc_stick_timing_t t = r.t;
@@ -120,7 +126,7 @@ TEST_CASE(a_run_that_cannot_work_is_refused_before_it_starts)
         if (esc_stick_check(r.p, c, 1, &t, &why)) {
             T_FAIL("timing case %u accepted", (unsigned)i);
         } else {
-            CHECK_STR_EQ(why, k[i].why);
+            CHECK_EQ(why, k[i].why);
         }
     }
     CHECK(esc_stick_check(r.p, c, 1, &r.t, &why));
@@ -156,14 +162,14 @@ TEST_CASE(the_voltage_is_the_lowest_cell_count_the_family_states)
 TEST_CASE(reset_and_exit_are_not_changes)
 {
     rig("hobbywing-flyfun-8item");
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     esc_stick_change_t c[2] = { change(3, 2), change(7, 1) };
     CHECK(esc_stick_is_action(&r.p->items[6]));
     CHECK(esc_stick_is_action(&r.p->items[7]));
     CHECK(!esc_stick_is_action(&r.p->items[0]));
     CHECK(!esc_stick_is_action(NULL));
     CHECK(!esc_stick_check(r.p, c, 2, &r.t, &why));
-    CHECK_STR_EQ(why, "reset and exit are actions, not settings");
+    CHECK_EQ(why, ESC_STICK_WHY_ACTIONS);
     c[1] = change(8, 1);
     CHECK(!esc_stick_check(r.p, c, 2, &r.t, &why));
 }
@@ -175,16 +181,14 @@ TEST_CASE(an_item_with_one_value_is_not_offered)
     rig("hobbywing-flyfun-hv-9item");
     const int i = item_index(r.p, 7);
     CHECK(i >= 0);
-    CHECK_STR_EQ(esc_stick_not_offered(&r.p->items[i]),
-                 "one value: nothing to choose");
-    CHECK_STR_EQ(esc_stick_not_offered(&r.p->items[i + 1]),
-                 "reset and exit are actions, not settings");
-    CHECK(esc_stick_not_offered(&r.p->items[0]) == NULL);
-    CHECK_STR_EQ(esc_stick_not_offered(NULL), "no such item");
+    CHECK_EQ(esc_stick_not_offered(&r.p->items[i]), ESC_STICK_WHY_ONE_VALUE);
+    CHECK_EQ(esc_stick_not_offered(&r.p->items[i + 1]), ESC_STICK_WHY_ACTIONS);
+    CHECK_EQ(esc_stick_not_offered(&r.p->items[0]), ESC_STICK_WHY_NONE);
+    CHECK_EQ(esc_stick_not_offered(NULL), ESC_STICK_WHY_NO_ITEM);
     esc_stick_change_t c[1] = { change(7, 1) };
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     CHECK(!esc_stick_check(r.p, c, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "one value: nothing to choose");
+    CHECK_EQ(why, ESC_STICK_WHY_ONE_VALUE);
 }
 
 /*
@@ -196,14 +200,14 @@ TEST_CASE(an_item_with_one_value_is_not_offered)
  */
 TEST_CASE(a_hold_on_every_value_times_the_rest_move)
 {
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     const esc_profile_t *y = esc_profiles_find("yge-mode-setup-6");
     CHECK(y != NULL);
     if (y == NULL) {
         return;
     }
     CHECK_EQ(esc_stick_kind(y, &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "rest move, no entry time");
+    CHECK_EQ(why, ESC_STICK_WHY_REST_ENTRY);
     static esc_profile_t q;
     static esc_item_t items[8];
     static esc_value_t values[8][16];
@@ -228,7 +232,7 @@ TEST_CASE(a_hold_on_every_value_times_the_rest_move)
     values[0][0].entry_hold_ms = 0u;            /* this one states none */
     CHECK(esc_stick_kind(&q, &why) != ESC_STICK_KIND_NONE);
     CHECK(!esc_stick_check(&q, c, 1, &t, &why));
-    CHECK_STR_EQ(why, "rest move, no entry time");
+    CHECK_EQ(why, ESC_STICK_WHY_REST_ENTRY);
     if (items[0].value_count > 1u) {
         c[0].value = 1u;
         CHECK(esc_stick_check(&q, c, 1, &t, &why));
@@ -238,13 +242,13 @@ TEST_CASE(a_hold_on_every_value_times_the_rest_move)
 /* What the run cannot wait for is refused before it starts. */
 TEST_CASE(a_step_the_run_cannot_wait_for_is_refused)
 {
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     static const esc_manual_t during[] = {
         { ESC_MANUAL_DURING_MENU, "Pull the jumper.", 0u, NULL, false, false },
     };
     rig_hand("kontronik-jazz", during, 1);
     CHECK_EQ(esc_stick_kind(r.p, &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "manual step");
+    CHECK_EQ(why, ESC_STICK_WHY_HAND);
     /* A hand at a powered ESC with the stick at MAX: sunrise-pro enters
      * at full throttle. */
     static const esc_manual_t menu[] = {
@@ -252,13 +256,13 @@ TEST_CASE(a_step_the_run_cannot_wait_for_is_refused)
     };
     rig_hand("sunrise-pro", menu, 1);
     CHECK_EQ(esc_stick_kind(r.p, &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "manual step");
+    CHECK_EQ(why, ESC_STICK_WHY_HAND);
     static const esc_manual_t at_power[] = {
         { ESC_MANUAL_AT_POWER_UP, "Hold the button.", 0u, NULL, false, false },
     };
     rig_hand("sunrise-pro", at_power, 1);
     CHECK_EQ(esc_stick_kind(r.p, &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "manual step");
+    CHECK_EQ(why, ESC_STICK_WHY_HAND);
     /* Before the power and after the run nobody reaches a powered ESC. */
     static const esc_manual_t outside[] = {
         { ESC_MANUAL_BEFORE_POWER, "Fit the jumper.", 0u, NULL, false, false },
@@ -269,13 +273,13 @@ TEST_CASE(a_step_the_run_cannot_wait_for_is_refused)
     /* Assisted with no steps: a person at the ESC the run cannot ask. */
     rig_hand("kontronik-jazz", outside, 0);
     CHECK_EQ(esc_stick_kind(r.p, &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "needs a person at the ESC");
+    CHECK_EQ(why, ESC_STICK_WHY_PERSON);
 }
 
 /* What one power-up cannot take is refused, not reordered or guessed. */
 TEST_CASE(a_power_up_position_that_cannot_work_is_refused)
 {
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     /* Two stages: the ESC picks the order, so the changes share one. */
     rig("hobbywing-flyfun-8item");
     static esc_profile_t two;
@@ -290,13 +294,13 @@ TEST_CASE(a_power_up_position_that_cannot_work_is_refused)
     two.item_count = 2;
     esc_stick_change_t c[2] = { { 0u, 1u }, { 1u, 1u } };
     CHECK(!esc_stick_check(&two, c, 2, &r.t, &why));
-    CHECK_STR_EQ(why, "changes need different power-up positions");
+    CHECK_EQ(why, ESC_STICK_WHY_ENTRY_POS);
     c[0] = (esc_stick_change_t){ 1u, 1u };
     CHECK(esc_stick_check(&two, c, 1, &r.t, &why));
     /* The rest there is the select move: hobbywing selects at MIN. */
     two_values[1].entry_throttle = ESC_THR_MIN;
     CHECK(!esc_stick_check(&two, c, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "select move is the rest");
+    CHECK_EQ(why, ESC_STICK_WHY_SELECT_REST);
 
     /* A hand at a powered ESC with the stick at MAX. */
     rig("kontronik-jazz");
@@ -312,17 +316,17 @@ TEST_CASE(a_power_up_position_that_cannot_work_is_refused)
     jazz.items = &jazz_item;
     esc_stick_change_t m[1] = { { 0u, 2u } };
     CHECK(!esc_stick_check(&jazz, m, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "select move is the rest");
+    CHECK_EQ(why, ESC_STICK_WHY_SELECT_REST);
     jazz.select_throttle = ESC_THR_MID;
     CHECK(!esc_stick_check(&jazz, m, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "manual step");
+    CHECK_EQ(why, ESC_STICK_WHY_HAND);
     /* A named rest away from a value's position needs the entry time. */
     jazz.listen_throttle = ESC_THR_MIN;
     jazz.entry_hold_ms = 0u;
     jazz_values[2].entry_throttle = ESC_THR_MID;
     jazz.select_throttle = ESC_THR_MAX;
     CHECK(!esc_stick_check(&jazz, m, 1, &r.t, &why));
-    CHECK_STR_EQ(why, "rest move, no entry time");
+    CHECK_EQ(why, ESC_STICK_WHY_REST_ENTRY);
     /* An at_power_up step's hold is a time the profile states: the run
      * waits it (esc_stick_change_entry_ms()), so the move to the rest is
      * timed and the change runs.  Entry MIN, the value at MID, the rest at
@@ -345,7 +349,7 @@ TEST_CASE(a_power_up_position_that_cannot_work_is_refused)
     jazz.manual_count = 0;
     jazz.automatable = ESC_AUTO_FULL;
     CHECK_EQ(esc_stick_kind(&jazz, &why), ESC_STICK_KIND_NONE);
-    CHECK_STR_EQ(why, "rest move, no entry time");
+    CHECK_EQ(why, ESC_STICK_WHY_REST_ENTRY);
 }
 
 /*
@@ -567,7 +571,7 @@ TEST_CASE(twenty_volts_leave_out_one_family_and_six_models)
  * whose time is under the settle time cannot have a floor. */
 TEST_CASE(an_entry_time_that_cannot_work_is_refused)
 {
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     rig("hobbywing-flyfun-8item");
     static esc_profile_t two;
     static esc_item_t two_items[2];
@@ -581,11 +585,11 @@ TEST_CASE(an_entry_time_that_cannot_work_is_refused)
     two.item_count = 2;
     esc_stick_change_t c[2] = { { 0u, 1u }, { 1u, 1u } };
     CHECK(!esc_stick_check(&two, c, 2, &r.t, &why));
-    CHECK_STR_EQ(why, "changes need different entry times");
+    CHECK_EQ(why, ESC_STICK_WHY_ENTRY_TIME);
     CHECK(esc_stick_check(&two, &c[1], 1, &r.t, &why));
     two_values[1].entry_hold_ms = 400u;
     CHECK(!esc_stick_check(&two, &c[1], 1, &r.t, &why));
-    CHECK_STR_EQ(why, "ENTRY above 500 ms");
+    CHECK_EQ(why, ESC_STICK_WHY_ENTRY);
 }
 
 /* Values asking 2s and 3s, with a button held 5s at power-up: the run
@@ -593,7 +597,7 @@ TEST_CASE(an_entry_time_that_cannot_work_is_refused)
  * the run waits, not what the values ask. */
 TEST_CASE(shared_entry_times_compare_what_the_run_waits)
 {
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     rig("hobbywing-flyfun-8item");
     static esc_profile_t two;
     static esc_item_t two_items[2];
@@ -630,7 +634,136 @@ TEST_CASE(shared_entry_times_compare_what_the_run_waits)
     };
     two.manual = short_hold;
     CHECK(!esc_stick_check(&two, c, 2, &r.t, &why));
-    CHECK_STR_EQ(why, "changes need different entry times");
+    CHECK_EQ(why, ESC_STICK_WHY_ENTRY_TIME);
+}
+
+/**
+ * @brief Checks that the engine refuses @p p, and as @p want.
+ * @param p    the profile
+ * @param want the refusal expected
+ */
+static void refused_as(const esc_profile_t *p, esc_stick_why_t want)
+{
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
+    CHECK_EQ(esc_stick_kind(p, &why), ESC_STICK_KIND_NONE);
+    CHECK_EQ(why, want);
+    /* And the run's check says the same, before it looks at the changes. */
+    why = ESC_STICK_WHY_NONE;
+    CHECK(!esc_stick_check(p, NULL, 0, NULL, &why));
+    CHECK_EQ(why, want);
+}
+
+/* One rule broken at a time in a profile that runs. */
+TEST_CASE(a_profile_out_of_the_engines_reach_is_refused_by_name)
+{
+    const esc_profile_t *two = esc_profiles_find("hobbywing-flyfun-8item");
+    CHECK_EQ(esc_stick_kind(two, NULL), ESC_STICK_KIND_TWO_STAGE);
+    esc_profile_t p = *two;
+    p.automatable = ESC_AUTO_NONE;
+    refused_as(&p, ESC_STICK_WHY_NO_PROCEDURE);
+    p = *two;
+    p.entry_after_power = true;
+    refused_as(&p, ESC_STICK_WHY_AFTER_POWER);
+    p = *two;
+    p.scheme = ESC_SCHEME_MELODY_GROUPS;
+    refused_as(&p, ESC_STICK_WHY_MELODY);
+    p.scheme = ESC_SCHEME_STICK_POSITION;
+    refused_as(&p, ESC_STICK_WHY_POSITION);
+    p = *two;
+    p.encoding = ESC_ENC_MELODY;
+    refused_as(&p, ESC_STICK_WHY_PITCH);
+    p = *two;
+    p.item_count = 0u;
+    refused_as(&p, ESC_STICK_WHY_NO_ITEMS);
+    p = *two;
+    p.items = NULL;
+    refused_as(&p, ESC_STICK_WHY_NO_ITEMS);
+    p = *two;
+    p.select_throttle = ESC_THR_NONE;
+    refused_as(&p, ESC_STICK_WHY_NO_SELECT);
+    /* Two stages. */
+    p = *two;
+    p.store_throttle = ESC_THR_MID;
+    refused_as(&p, ESC_STICK_WHY_STORE_TWO);
+    p = *two;
+    p.announce = ESC_ANNOUNCE_VALUE;
+    refused_as(&p, ESC_STICK_WHY_TWO_MOVES);
+    p = *two;
+    p.select_throttle = esc_stick_listen(two);
+    refused_as(&p, ESC_STICK_WHY_SELECT_REST);
+    p = *two;
+    p.value_select_throttle = p.select_throttle;
+    refused_as(&p, ESC_STICK_WHY_VALUE_SELECT);
+
+    /* One stage. */
+    const esc_profile_t *one = esc_profiles_find("sunrise-pro");
+    CHECK_EQ(esc_stick_kind(one, NULL), ESC_STICK_KIND_ONE_STAGE);
+    p = *one;
+    p.one_change_per_entry = false;
+    refused_as(&p, ESC_STICK_WHY_MANY_ONE);
+    esc_item_t items[2] = { one->items[0], one->items[0] };
+    p = *one;
+    p.items = items;
+    p.item_count = 2u;
+    p.announce = ESC_ANNOUNCE_ITEM;
+    refused_as(&p, ESC_STICK_WHY_COUNTED_ONE);
+    p.announce = ESC_ANNOUNCE_VALUE;
+    refused_as(&p, ESC_STICK_WHY_REPEAT);
+    p = *one;
+    p.select_throttle = esc_stick_listen(one);
+    refused_as(&p, ESC_STICK_WHY_SELECT_REST);
+    p = *one;
+    p.store_throttle = p.select_throttle;
+    refused_as(&p, ESC_STICK_WHY_STORE_SELECT);
+}
+
+/* A value the menu does not sound, a value move the reading comes too late
+ * for, and a start with nothing to run on. */
+TEST_CASE(a_change_or_a_start_that_cannot_work_is_refused_by_name)
+{
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
+    rig("hobbywing-flyfun-8item");
+    esc_stick_change_t c[1] = { { 0u, 0u } };
+    CHECK(esc_stick_check(r.p, c, 1, &r.t, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_NONE);
+
+    esc_profile_t p = *r.p;
+    p.value_select_within_ms = r.t.group_gap_ms;
+    p.select_within_ms = 0u;
+    CHECK(!esc_stick_check(&p, c, 1, &r.t, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_VALUE_WINDOW);
+
+    esc_value_t values[2] = { r.p->items[0].values[0],
+                              r.p->items[0].values[1] };
+    esc_item_t item = r.p->items[0];
+    values[0].number = 0u;
+    item.values = values;
+    item.value_count = 2u;
+    p = *r.p;
+    p.items = &item;
+    p.item_count = 1u;
+    CHECK(!esc_stick_check(&p, c, 1, &r.t, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_ZERO);
+
+    /* A value with an entry time of its own: ENTRY is held to its limit
+     * all the same. */
+    values[0] = r.p->items[0].values[0];
+    values[0].entry_hold_ms = 3000u;
+    CHECK(esc_stick_check(&p, c, 1, &r.t, &why));
+    esc_stick_timing_t t = r.t;
+    t.entry_ms = 500u;
+    CHECK(!esc_stick_check(&p, c, 1, &t, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_ENTRY);
+
+    const esc_stick_bench_t b = bench();
+    CHECK(!esc_stick_start(NULL, r.p, c, 1, &r.t, 7600u, 1000u,
+                           ESC_STICK_SRC_METER, &b, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_NO_RUN);
+    why = ESC_STICK_WHY_NONE;
+    CHECK(!esc_stick_start(&r.e, r.p, c, 1, &r.t, 7600u, 1000u,
+                           ESC_STICK_SRC_METER, NULL, &why));
+    CHECK_EQ(why, ESC_STICK_WHY_NO_RUN);
+    CHECK(!esc_stick_running(&r.e));
 }
 
 int main(void)
@@ -648,5 +781,7 @@ int main(void)
     RUN(twenty_volts_leave_out_one_family_and_six_models);
     RUN(an_entry_time_that_cannot_work_is_refused);
     RUN(shared_entry_times_compare_what_the_run_waits);
+    RUN(a_profile_out_of_the_engines_reach_is_refused_by_name);
+    RUN(a_change_or_a_start_that_cannot_work_is_refused_by_name);
     return test_summary("esc_stick_rules");
 }

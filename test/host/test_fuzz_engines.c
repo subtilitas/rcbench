@@ -400,7 +400,8 @@ static bool one_stick_run(uint32_t seed, unsigned id)
     esc_stick_change_t ch[ESC_STICK_MAX_CHANGES];
     size_t n = 0u;
     for (unsigned i = 0; i < p->item_count && n < 3u; ++i) {
-        if (esc_stick_not_offered(&p->items[i]) == NULL && upto(2u)) {
+        if (esc_stick_not_offered(&p->items[i])
+                == ESC_STICK_WHY_NONE && upto(2u)) {
             ch[n].item = (uint8_t)i;
             ch[n].value = (uint8_t)upto(p->items[i].value_count);
             ++n;
@@ -409,7 +410,7 @@ static bool one_stick_run(uint32_t seed, unsigned id)
     uint32_t now = rnd();
     esc_stick_bench_t b = { now, false, rnd(), true, rnd(),
                             (uint8_t)(rnd() % 3u) };
-    const char *why = NULL;
+    esc_stick_why_t why = ESC_STICK_WHY_NONE;
     if (!esc_stick_start(&es, p, ch, n, &t, 7600u, 1000u,
                          ESC_STICK_SRC_METER, &b, &why)) {
         return false;

@@ -8417,6 +8417,9 @@ UI_TEXT(ESC_WHY_AFTER_NONE, 146,
 UI_TEXT(ESC_WHY_AFTER_TWO, 146,
     "post-value movements with a two-stage menu",
     "Bewegungen nach dem Wert bei zweistufigem Menü")
+UI_TEXT(ESC_WHY_NO_SOURCE, 146,
+    "no beep source",
+    "keine Pieptonquelle")
 
 /* --------------------------------------------------------------- SERVO */
 UI_TEXT(SV_PG_OUTPUT, 0,

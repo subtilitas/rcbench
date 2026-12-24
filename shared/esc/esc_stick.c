@@ -775,10 +775,10 @@ bool esc_stick_start(esc_stick_t *e, const esc_profile_t *p,
                      const esc_stick_change_t *ch, size_t n,
                      const esc_stick_timing_t *t, uint32_t mv, uint32_t ma,
                      esc_stick_src_t src, const esc_stick_bench_t *b,
-                     const char **why)
+                     esc_stick_why_t *why)
 {
     if (e == NULL || b == NULL) {
-        return esc_stick_no(why, "no run");
+        return esc_stick_no(why, ESC_STICK_WHY_NO_RUN);
     }
     if (t == NULL) {
         return esc_stick_check(p, ch, n, t, why);   /* refused, with why */
@@ -791,7 +791,7 @@ bool esc_stick_start(esc_stick_t *e, const esc_profile_t *p,
         return false;
     }
     if (src != ESC_STICK_SRC_TAP && src != ESC_STICK_SRC_METER) {
-        return esc_stick_no(why, "no beep source");
+        return esc_stick_no(why, ESC_STICK_WHY_NO_SOURCE);
     }
     memset(e, 0, sizeof(*e));
     e->p = p;
