@@ -689,6 +689,32 @@ TEST_CASE(a_cut_save_leaves_one_whole_batch)
     CHECK_EQ(card(PLANE_REQ_BATCH_READ, 9u, 0u, false), PLANE_ST_MISSING);
 }
 
+/* A result stands for the goals it was made with, each of the four. */
+TEST_CASE(a_result_stands_for_its_goals)
+{
+    static plane_t p;
+    static plane_row_t r;
+    const plane_goals_t g = { { 200u, 120u }, 10u, 5u, 45u };
+    CHECK_EQ(plane_init(&p, PLANE_GLIDER), PLANE_OK);
+    CHECK_EQ(plane_set_goals(&p, PLANE_G_AILERONS, &g), PLANE_OK);
+    memset(&r, 0, sizeof(r));
+    CHECK(!plane_batch_goals_stand(&p, PLANE_K_AILERON_L1, &r));
+    r.goals_known = true;
+    r.goals = g;
+    CHECK(plane_batch_goals_stand(&p, PLANE_K_AILERON_L1, &r));
+    CHECK(!plane_batch_goals_stand(&p, PLANE_K_OTHER_1, &r));
+    CHECK(!plane_batch_goals_stand(NULL, PLANE_K_AILERON_L1, &r));
+    CHECK(!plane_batch_goals_stand(&p, PLANE_K_AILERON_L1, NULL));
+    for (int i = 0; i < 4; ++i) {
+        r.goals = g;
+        r.goals.throw_ddeg[0] = (uint16_t)(i == 0 ? 210u : 200u);
+        r.goals.throw_ddeg[1] = (uint16_t)(i == 1 ? 130u : 120u);
+        r.goals.reserve_pct = (uint8_t)(i == 2 ? 20u : 10u);
+        r.goals.tol_ddeg = (uint8_t)(i == 3 ? 10u : 5u);
+        CHECK(!plane_batch_goals_stand(&p, PLANE_K_AILERON_L1, &r));
+    }
+}
+
 int main(void)
 {
     RUN(every_cell_comes_back);
@@ -705,5 +731,6 @@ int main(void)
     RUN(the_ports_to_check_stay_until_all_is_as_drawn);
     RUN(a_port_named_for_a_plug_is_to_be_checked);
     RUN(a_cut_save_leaves_one_whole_batch);
+    RUN(a_result_stands_for_its_goals);
     return test_summary("plane_batch_file");
 }

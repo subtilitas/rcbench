@@ -778,7 +778,7 @@ only).
 `test_plane_run`, `test_plane_file`, `test_plane_store`, `test_plane_art`,
 `test_plane_screen`, `test_plane_card`, `test_plane_batch`, `test_plane_batch_file`,
 `test_plane_batch_run`, `test_plane_batch_ways`, `test_plane_batch_axis`, `test_plane_sum`,
-`test_plane_batch_sum`, `test_servo_node_line`,
+`test_plane_batch_sum`, `test_plane_sum_page`, `test_servo_node_line`,
 `test_plane_batch_guard`,
 `test_plane_batch_hitec`, `test_plane_batch_fault_rauto`, `test_plane_batch_fault_limit`,
 `test_plane_stop_fingers`); the panel's logger task serves their card
@@ -834,7 +834,7 @@ run through the router while up to 3 other fingers rest and after a release that
 run reads the surface's true throw to 2% for a node up to 26° off a hinge of up to 55°, or
 ends before a write, and a run that failed after one names the values left. `test_plane_batch_hitec` runs a classic Hitec servo with the WIDE pulses. `test_plane_sum` holds
 the summary's figures, differences and reasons against batches of every kind, and
-`test_plane_batch_sum` its pages after simulated runs and on a plane changed since. A batch on the
+`test_plane_batch_sum` and `test_plane_sum_page` its pages after simulated runs, word for word. A batch on the
 bench hardware is not measured.
 
 A plane on an RSN9 runs its batch on S1 to S9. `servo_node_prep.c` sets SOURCE, a programming
@@ -2692,7 +2692,7 @@ have no compile command; `tools/render_ui.py` builds the first with `-Werror`, a
 reads both. The firmware check enables cppcheck's warning, performance and portability
 classes. A completed CI wait for `docs.yml` and `release.yml` is not recorded here.
 
-The host suite is 1084 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
+The host suite is 1085 binaries, one line per case: `test_gfx`, `test_gfx_faces`,
 `test_gfx_subpixel`, `test_gfx_clip`, `test_gfx_damage`, `test_gfx_turn`, `test_gfx_sprite`,
 `test_gfx_ring`,
 `test_layout`, `test_touch_map`, `test_overlays`, `test_touch_hold`, `test_touch_merge`,

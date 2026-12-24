@@ -829,6 +829,11 @@ TEST_CASE(planes_open_and_up_goes_back)
         CHECK_EQ(log_viewer_tab(), LOG_TAB_PLANES);
     }
     CHECK(!screen()->back());           /* from the planes out of LOGS */
+    open_row(2);                        /* a file beside the folders */
+    CHECK_STR_EQ(g_fc.opened_in, CARD_PLANES);
+    CHECK_STR_EQ(g_fc.dir, CARD_PLANES);
+    tap(TAB_X(LOG_TAB_USER), TAB_Y);
+    tap(TAB_X(LOG_TAB_PLANES), TAB_Y);
     /* The longest name of a folder. */
     open_row(1);
     CHECK_EQ(strlen(g_fc.dir), 64u);

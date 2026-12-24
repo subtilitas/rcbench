@@ -4238,8 +4238,8 @@ UI_TEXT(HG_LOG_CHIP_NAME, 0,
     "SERIES",
     "REIHE")
 UI_TEXT(HG_LOG_TABS, 0,
-    "ROOT is the card's root, USER the User log folder, BENCH the Auto log folder. PLANES has a folder a plane: OPEN on a batch shows its summary.",
-    "STAMM ist die Wurzel der Karte, USER der Ordner Testaufzeichnungen, BENCH der Ordner Auto-Aufzeichnungen. MODELLE hat je Modell einen Ordner: ÖFFNEN auf einer Serie zeigt ihre Übersicht.")
+    "ROOT: the card's root. USER, BENCH: the log folders. PLANES: a folder a plane, with its batches.",
+    "STAMM: die Wurzel der Karte. USER, BENCH: die Log-Ordner. MODELLE: je Modell seine Serien.")
 UI_TEXT(HG_LOG_ROW, 0,
     "A file: name, date and size. A tap selects it, a second tap opens it. Drag the list to scroll.",
     "Eine Datei: Name, Datum und Größe. Tippen wählt sie, ein zweites Tippen öffnet sie. Ziehen scrollt.")
