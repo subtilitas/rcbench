@@ -469,6 +469,82 @@ TEST_CASE(the_chip_wears_the_warning_and_the_band_key_moves_with_it)
     CHECK(lost.h > known.h);
 }
 
+TEST_CASE(nothing_given_is_nothing_shown)
+{
+    band_supply_track_t t = { 0 };
+    band_supply_in_t in = read_of(true, 7400u);
+    band_supply_t s[BAND_SUPPLY_COUNT];
+    prog_supply_link_t l;
+    char b[8] = "x";
+
+    band_supply_step(NULL, &in, 0u);
+    band_supply_step(&t, NULL, 0u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
+    band_supply_from_page(NULL, 0u, 0u, NULL);
+    band_supply_from_prog(NULL, true, NULL);
+    band_supply_from_node(NULL, false, 0u, 0u, NULL);
+    band_supply_from_page(NULL, 0u, 0u, &in);
+    CHECK(!in.fitted);
+    in.fitted = true;
+    band_supply_from_prog(NULL, true, &in);
+    CHECK(!in.fitted);
+    /* A page read once on a board without the switch. */
+    prog_supply_link_init(&l, true);
+    const uint16_t none[LINK_PS_COUNT] = { 0 };
+    prog_supply_link_read(&l, none, 100u);
+    band_supply_from_prog(&l, true, &in);
+    CHECK(!in.fitted && !in.fresh && !in.due);
+    CHECK_EQ(band_supply_pack(NULL), 0u);
+    CHECK(!band_supply_shown(NULL));
+    CHECK(!band_supply_unknown(NULL));
+    band_supply_volts(NULL, b, sizeof(b));
+    CHECK_STR_EQ(b, "--V");
+    memset(s, 0, sizeof(s));
+    s[0] = on_at(20000u, false);
+    s[1] = on_at(5000u, true);
+    band_supply_label(s, BAND_SUPPLY_FULL, "ON", NULL, 8u);
+    band_supply_label(s, BAND_SUPPLY_FULL, "ON", b, 0u);
+    CHECK_STR_EQ(b, "--V");
+    /* Cut at the buffer's end; and no word given. */
+    band_supply_label(s, BAND_SUPPLY_FULL, "ON", b, sizeof(b));
+    CHECK_STR_EQ(b, "20.0V+5");
+    s[1].state = BAND_SUPPLY_OFF;
+    band_supply_label(s, BAND_SUPPLY_FULL, NULL, b, sizeof(b));
+    CHECK_STR_EQ(b, "20.0V");
+    /* The highest of two where the first has no reading. */
+    s[0].has_mv = false;
+    s[1] = on_at(5000u, true);
+    band_supply_label(s, BAND_SUPPLY_LEAST, "ON", b, sizeof(b));
+    CHECK_STR_EQ(b, "5V+");
+    s[0] = on_at(3300u, false);
+    s[1].has_mv = false;
+    band_supply_label(s, BAND_SUPPLY_LEAST, "ON", b, sizeof(b));
+    CHECK_STR_EQ(b, "3.3V+");
+}
+
+TEST_CASE(on_without_a_reading_shows_no_voltage)
+{
+    band_supply_track_t t = { 0 };
+    band_supply_in_t in = read_of(true, 7400u);
+
+    band_supply_step(&t, &in, 100u);
+    in.has_mv = false;
+    band_supply_step(&t, &in, 200u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_ON);
+    CHECK(!t.out.has_mv);
+    /* An ON sent and not read back: a 0 is the reading from before it. */
+    supply_link_t l = page(LINK_SP_ONLINE | LINK_SP_LIVE, 1000u);
+    band_supply_from_page(&l, 0u, 1100u, &in);
+    CHECK(in.on && in.has_mv);
+    l.regs[LINK_SP_V_MV] = 0u;
+    band_supply_from_page(&l, 0u, 1100u, &in);
+    CHECK(in.on && !in.has_mv);
+    /* The page's own module, this end's wiring not enabled. */
+    l.want.en = false;
+    band_supply_from_page(&l, 0u, 1100u, &in);
+    CHECK(in.fitted);
+}
+
 /** @brief The lines of the supply chip's box; 0 with no box. */
 static int box_lines(const ui_bench_status_t *st)
 {
@@ -537,6 +613,8 @@ int main(void)
     RUN(every_row_keeps_the_state_the_link_and_the_supply);
     RUN(the_run_clock_gives_way_first);
     RUN(the_chip_wears_the_warning_and_the_band_key_moves_with_it);
+    RUN(nothing_given_is_nothing_shown);
+    RUN(on_without_a_reading_shows_no_voltage);
     RUN(the_box_has_one_line_an_output);
     RUN(the_last_letter_stands_off_the_round_end);
     return test_summary("band_supply");

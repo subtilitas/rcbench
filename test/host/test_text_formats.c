@@ -52,6 +52,10 @@ typedef struct {
 /* A pin is GPIO 0 to 47, a PROG PORT 1 to 9, a file an 8.3 name of 12
  * cells, an output's role name 7 cells (outputs_role_name()'s buffer). */
 static const format_args_t k_args[] = {
+    { TX_BH_SUPPLY_MAIN,       { "20.0V", "AUSGANG AUS", "SUPPLY" } },
+    { TX_BH_SUPPLY_PROG5V,     { "5V", "PROG 5V AUS", "SUPPLY" } },
+    { TX_BH_SUPPLY_PROG5V_HELD, { "5V", "VERLASSEN" } },
+    { TX_BH_SUPPLY_NODE,       { "20.0V", "SCHIENE AUS", "SERVO NODE" } },
     /* The angle node's warm-up rate (wireless_ang.c): -12.7 to +12.7,
      * 0.1°C/min steps. */
     { TX_ANODE_WARM_RATE,     { "-12.7" } },
