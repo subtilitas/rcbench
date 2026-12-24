@@ -22,7 +22,15 @@ from the release source tree RCBENCH_MBEDTLS_DIR names, else from the one a
 host build fetched under test/host/build*/_deps/mbedtls-src.  Without
 either, a file that includes them is skipped with a line that says so.
 
-Not covered: firmware/panel/main/, which needs ESP-IDF to compile.  Its
+The nodes' own screens follow in place: the sources tools/render_node.py
+and tools/render_rnode.py build from firmware/node/main, with a text of
+node_text.def or a round face's that is a format (`ns_text(lang, ID)`,
+`nss_text(ID, lang)` or `nb_tx(lang, ID)` as the format argument of
+snprintf()) replaced by its English literal.
+
+Not covered: firmware/node/main/node_ws185.c, node_ws169.c and the other
+sources of a node that need ESP-IDF, which hold no format of the table, and
+firmware/panel/main/, which needs ESP-IDF to compile.  Its
 translated formats are ALERT_FW_UPDATED, ALERT_FW_ROLLED_BACK and
 ALERT_FW_UNCONFIRMED in main.c; ALERT_SUPPLY_TRIP and ALERT_PDMINI_SAG in
 panel_supply.c; ALERT_SENSE_SAME_ADDR, ALERT_SENSE_PINS, ALERT_SENSE_SILENT,
@@ -51,6 +59,8 @@ SHARED = ROOT / "shared"
 PROTOCOLS = ROOT / "protocols"
 THIRD_PARTY = ROOT / "third_party"
 DEF = SHARED / "text" / "include" / "ui_text.def"
+NODE_DEF = SHARED / "text" / "include" / "node_text.def"
+NODE_DIR = "firmware/node/main/"
 UI_TEXT_H = SHARED / "ui" / "include" / "ui_text.h"
 # The files that look the servo test's words up, each with its macro: the
 # automatic test's report, the limit run's and AUTO end points'.
@@ -117,6 +127,65 @@ def literals_from_dial() -> str:
     if not out:
         sys.exit("no UI_DIAL_TEXT entries in %s" % DEF)
     return "\n".join(out) + "\n"
+
+
+def node_literals(src: str, english_of: dict[str, str]) -> str:
+    """Puts the English of a node's text where snprintf() takes its format.
+
+    Args:
+        src: A C source of firmware/node/main.
+        english_of: The English literals by ID.
+
+    Returns:
+        The source with each `ns_text(lang, ID)`, `nb_tx(lang, ID)` or
+        `nss_text(ID, lang)` that is snprintf()'s format replaced by its
+        literals.
+    """
+    call = re.compile(r"(snprintf\(\s*[^,;()]+,\s*[^,;()]+(?:\[[^\]]*\])?,\s*)"
+                      r"(?:(?:ns_text|nb_tx)\([^,;()]+,([^,;()]+)\)"
+                      r"|nss_text\(([^,;()]+),[^,;()]+\))")
+    # `ID` or `test ? ID : ID`; another expression stays, and with it the
+    # compiler's warning.
+    return call.sub(lambda m: m[1] + "(" + re.sub(
+        r"\w+", lambda w: english_of.get(w[0], w[0]), m[2] or m[3]) + ")"
+        if set(re.findall(r"\w+", m[2] or m[3])) & set(english_of)
+        else m[0], src)
+
+
+def node_failures(cc: str, td: Path) -> tuple[int, list[str]]:
+    """Compiles the nodes' screens with literal formats.
+
+    Args:
+        cc: The compiler.
+        td: A folder for the changed sources.
+
+    Returns:
+        (the files compiled, the compiler's output per failure).
+    """
+    import render_node
+    import render_rnode
+    texts = {t.key: " ".join(t.en_src) for t in textdb.read_table(NODE_DEF)}
+    if not texts:
+        sys.exit("no entries in %s" % NODE_DEF)
+    texts.update(english("UI_DIAL_TEXT"))
+    out, done = [], {}
+    for tool in (render_node, render_rnode):
+        includes = [a for d in tool.INCLUDES for a in ("-I", str(ROOT / d))]
+        for name in tool.SOURCES:
+            if name.startswith(NODE_DIR) and name not in done:
+                done[name] = includes
+    for name, includes in done.items():
+        copy = td / Path(name).name
+        copy.write_text(node_literals(
+            (ROOT / name).read_text(encoding="utf-8"), texts),
+            encoding="utf-8")
+        run = subprocess.run(
+            [cc, *FLAGS, "-D_GNU_SOURCE", *includes, str(copy)],
+            capture_output=True, text=True)
+        said = (run.stdout + run.stderr).strip()
+        if run.returncode != 0 or "warning:" in said:
+            out.append(said.replace(str(td) + os.sep, NODE_DIR))
+    return len(done), out
 
 
 def mbedtls_includes(root: Path, env: dict) -> list[Path]:
@@ -236,10 +305,15 @@ def main() -> int:
             if run.returncode != 0 or "warning:" in out:
                 failed = True
                 print(out.replace(str(tree), "shared"))
+        nodes, bad = node_failures(cc, Path(td))
+        for out in bad:
+            failed = True
+            print(out)
         if failed:
             print("\na format string does not match its call", file=sys.stderr)
             return 1
-        print("%d files: every format matches its arguments" % len(sources))
+        print("%d files: every format matches its arguments"
+              % (len(sources) + nodes))
     return 0
 
 

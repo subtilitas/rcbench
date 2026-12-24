@@ -68,29 +68,14 @@ int nsr_reason_port(const node_srv_view_t *v);
  */
 size_t nsr_why(const node_srv_view_t *v, char *buf, size_t n);
 
-/** @brief A refused ON's words. */
+/** @brief A refused ON's words, NSR_N_<ID> for each UI_NODE_NOTE() entry of
+ *  node_text.def (shared/text).  NSR_N_REFUSED is the head before a note
+ *  and no note. */
 typedef enum {
-    NSR_N_NO_PANEL = 0,  /**< NO PANEL */
-    NSR_N_STOP,          /**< STOP LATCHED */
-    NSR_N_NO_IOMCU,      /**< NO IOMCU */
-    NSR_N_OFF_OWED,      /**< OUTPUTS GOING OFF */
-    NSR_N_NO_HEARTBEAT,  /**< NO HEARTBEAT: NOT_ARMED */
-    NSR_N_LIMITS,        /**< LIMITS NOT SET: board 3's RAIL BUSY */
-    NSR_N_BUSY,          /**< IOMCU BUSY: another BUSY */
-    NSR_N_PORT,          /**< THROTTLE OR BEC ON S<k>: a port's BAD_VALUE */
-    NSR_N_REASON,        /**< board 4's RAIL BAD_VALUE: REASON's name */
-    NSR_N_BOARD,         /**< NOT ON THIS BOARD: another refusal */
-    NSR_N_NO_ANSWER,     /**< NO ANSWER */
-    NSR_N_RAIL_PORT,     /**< THROTTLE OR BEC ON A PORT: RAIL's BAD_VALUE without a REASON */
-    NSR_N_NO_SUPPLY,     /**< NO PD MINI: board 3, SUPPLY off or silent */
-    NSR_N_SUP_UNSET,     /**< PD MINI NOT SET: SET_MV or SET_MA 0 */
-    NSR_N_SUP_UNSAVED,   /**< PD MINI NOT SAVED: SUPPLY's NOT_ARMED with the heartbeat running */
-    NSR_N_SUP_REFUSED,   /**< PD MINI REFUSED ON: SUPPLY's BAD_VALUE */
-    NSR_N_SUP_TIMEOUT,   /**< PD MINI NOT AT the set voltage: the wait ran out */
-    NSR_N_SUP_OFF,       /**< PD MINI WENT OFF: during the wait */
-    NSR_N_PORTS_OFF,     /**< S<k> OFF REFUSED: PORTS OFF: PORT_WANT 0 in its place */
-    NSR_N_ALL_OFF,       /**< OFF REFUSED: ALL OFF: the all-off writes in its place */
-    NSR_N_ON_BUSY,       /**< ON UNDER WAY: another ON on its way */
+/// @cond X_MACRO
+#define UI_NODE_NOTE(id, en, de) id,
+#include "node_text.def"
+/// @endcond
     NSR_N_COUNT,         /**< the count */
 } nsr_note_t;
 

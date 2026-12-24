@@ -140,7 +140,7 @@
  * | \ref shared/sense | The sensor bus: register codecs and drivers of the current monitors, accelerometers and temperature sensors, and the IOmcu's sampling schedule. |
  * | \ref shared/servo | The automatic servo test and the servo runs: limit search, move timing, ramp, sweep, sync and RUDDER AUTO. |
  * | \ref shared/settings | The panel's settings: a typed schema, persistence, the settings file and the backups on the card. |
- * | \ref shared/text | The interface's words: one table, `ui_text.def`, with the English and the German of every text in one entry. |
+ * | \ref shared/text | The interface's words: the table `ui_text.def` and the nodes' `node_text.def`, with the English and the German of every text in one entry. |
  * | \ref shared/theme | The look every display shares: the dark and the light palette, their brightness and contrast, and the panel's geometry. |
  * | \ref shared/touch | Touch input without hardware: coordinate mapping, press and release tracking, and the controllers' point formats. |
  * | \ref shared/ui | The panel's screens and widgets, drawn with `shared/gfx` and driven by touch events. |
