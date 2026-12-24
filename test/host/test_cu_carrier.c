@@ -201,7 +201,7 @@ static cu_hand_t frame(bool unsafe)
     return h;
 }
 
-/** @brief The rbmod image's offer, as cu_rbmod_pass() publishes it. */
+/** @brief The rbmod image's offer, as fw_cu_pass() publishes it. */
 static void offer_rbmod(void)
 {
     g_feed.check = CU_CHECK_RBMOD;
@@ -444,7 +444,7 @@ TEST_CASE(a_start_held_for_the_generic_offer_never_installs_the_rbmod_image)
      * is made again (gen 3). */
     offer_rbmod();
     CHECK_EQ(g_feed.offer_gen, 2u);
-    CHECK(!coproc_update_start_fits(h.start_gen, g_feed.offer_gen));
+    CHECK(!fw_cu_start_fits(h.start_gen, g_feed.offer_gen));
     g_feed.starts_taken = 1u;
     ++g_feed.offer_gen;
     (void)frame(false);
@@ -464,12 +464,12 @@ TEST_CASE(a_start_held_for_the_generic_offer_never_installs_the_rbmod_image)
     const cu_hand_t h2 = frame(false);
     CHECK_EQ(h2.starts, 1u);
     CHECK_EQ(h2.start_gen, 3u);
-    CHECK(coproc_update_start_fits(h2.start_gen, g_feed.offer_gen));
+    CHECK(fw_cu_start_fits(h2.start_gen, g_feed.offer_gen));
 
     /* The same generation fits; every other does, at the wrap too, not. */
-    CHECK(coproc_update_start_fits(0xFFFFFFFFu, 0xFFFFFFFFu));
-    CHECK(!coproc_update_start_fits(0xFFFFFFFFu, 0u));
-    CHECK(!coproc_update_start_fits(0u, 1u));
+    CHECK(fw_cu_start_fits(0xFFFFFFFFu, 0xFFFFFFFFu));
+    CHECK(!fw_cu_start_fits(0xFFFFFFFFu, 0u));
+    CHECK(!fw_cu_start_fits(0u, 1u));
 }
 
 /* The exact interleaving: UPDATES shows the generic offer (gen 1), the
@@ -531,7 +531,7 @@ TEST_CASE(a_hold_drained_after_the_offer_changed_starts_nothing)
         const cu_hand_t h2 = frame(false);
         CHECK_EQ(h2.starts, 1u);
         CHECK_EQ(h2.start_gen, 2u);
-        CHECK(coproc_update_start_fits(h2.start_gen, g_feed.offer_gen));
+        CHECK(fw_cu_start_fits(h2.start_gen, g_feed.offer_gen));
     }
 }
 
@@ -593,7 +593,7 @@ TEST_CASE(an_offer_change_ends_every_iomcu_hold_under_way)
         const cu_hand_t h = frame(false);
         CHECK_EQ(h.starts, 1u);
         CHECK_EQ(h.start_gen, 2u);
-        CHECK(coproc_update_start_fits(h.start_gen, g_feed.offer_gen));
+        CHECK(fw_cu_start_fits(h.start_gen, g_feed.offer_gen));
         ev(upd(), TOUCH_EVENT_UP, 2, x, y, 0);
         ev(upd(), TOUCH_EVENT_UP, 1, x, y, 0);
     }

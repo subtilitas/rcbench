@@ -288,8 +288,8 @@ und sind die Schritte davor erledigt, trägt seine Karte dasselbe Halten
    und die Version. Dann zeigt es 30s lang `UPDATE`, `v0.23.18 AUF
    v0.24.0`, `DRÜCKEN: ANNEHMEN`, die verbleibenden Sekunden und
    `HALTEN: ABLEHNEN`. Vor der Antwort wird nichts gelöscht. Die
-   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, 0.24.1-rc6
-   lautet also `v0.24.1`.
+   Versionen sind MAJOR.MINOR.PATCH: BLE OTA trägt kein rc, ein Release
+   Candidate lautet also wie sein finales Release.
    - Ein Druck der Bildschirmtaste, innerhalb von 1s losgelassen, nimmt an.
    - Ein Halten von 1s lehnt ab.
    - Kein Druck in 30s lehnt ab.
@@ -604,7 +604,7 @@ aus den Paketen des Panels (SCREEN, NAV, VALUE_META, VALUE, LIVE_MOTOR,
 LIVE_SERVO, STATE und SCALE) und aus dem eigenen Zustand des Dial: gebunden
 oder nicht, der Link, sein RSSI und seine Versorgung. Es zeichnet mit dem
 Rasterizer des Panels (`shared/gfx`), den Fonts des Panels und der dunklen
-Palette aus `shared/ui/ui_theme.c` in einen RGB565-Frame von 240 x 240
+Palette aus `shared/theme/ui_theme.c` in einen RGB565-Frame von 240 x 240
 Pixeln. Die Bilder auf dieser Seite sind das Rendering dieses Codes auf
 einem Rechner, aus den festen Modellen in `test/host/dial_models.h`;
 `tools/render_dial.py --check` hält sie in der CI beim aktuellen Rendering.

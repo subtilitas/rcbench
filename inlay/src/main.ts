@@ -164,7 +164,7 @@ function buildCatalogue(): void {
     const poly = free ? outlineOf(newElem(0, kind)) : (el?.outline as Poly);
     const name = kindName(kind);
     const line = free ? t(lang, 'freeLine') : t(lang, 'sizeLine', { w: fmt(el!.size[0]), l: fmt(el!.size[1]), h: fmt(el!.height) });
-    const source = free || el === undefined ? '' : `<details><summary>${lang === 'de' ? 'Enthält und Quelle' : 'Includes and source'}</summary>${escapeHtml(el.includes.join('; '))}. ${escapeHtml(el.files.join(', '))}. ${escapeHtml(el.notes.join(' '))}</details>`;
+    const source = free || el === undefined ? '' : `<details><summary>${t(lang, 'source')}</summary>${escapeHtml(el.includes.join('; '))}. ${escapeHtml(el.files.join(', '))}. ${escapeHtml(el.notes.join(' '))}</details>`;
     return `<li data-kind="${kind}"><span>${thumb(poly, colorOf(kind))}</span><span><span class="name">${name}</span><small>${line}</small></span>`
       + `<span class="stepper"><button type="button" data-d="-1" aria-label="${t(lang, 'less', { name })}">-</button>`
       + `<input type="number" min="0" max="${MAX_ELEMENTS}" step="1" inputmode="numeric" aria-label="${t(lang, 'count', { name })}">`

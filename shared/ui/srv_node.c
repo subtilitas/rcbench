@@ -245,8 +245,7 @@ void srv_node_radio(srv_node_t *c, imu_radio_t radio, uint32_t now_ms)
     }
 }
 
-void srv_node_panel(srv_node_t *c, bool alive, bool stopped,
-                    uint32_t stop_seq)
+void srv_node_panel(srv_node_t *c, bool alive, bool stopped, uint32_t stop_seq)
 {
     if (c == NULL) {
         return;
@@ -1252,6 +1251,7 @@ void srv_node_view(const srv_node_t *c, uint32_t now_ms, srv_view_t *out)
     out->live = c->live;
     out->alive = c->alive;
     out->stopped = c->stopped;
+    out->stops = c->stop_seq;
     out->ka_flowing = c->linked && c->ka_any
                       && (uint32_t)(now_ms - c->t_ka) < 3u * SRV_KA_MS;
     out->arm_refused = (uint16_t)c->arm_refused;

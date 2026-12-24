@@ -18,6 +18,7 @@
 #include "rx_cancel.h"
 #include "bench_state.h"
 #include "bind_link.h"
+#include "cmd_judge.h"
 #include "cmd_queue.h"
 #include "fw_c6.h"
 #include "heartbeat.h"
@@ -141,10 +142,12 @@ void control_setup(telemetry_sim_t *sim, bench_state_t *bench)
     sense_link_init(&s_sense_link);
     servo_source_init(&s_servo_source);
     tone_link_init(&s_tone_link);
-    kst_link_init(&s_kst_link);
-    hitec_link_init(&s_hitec_link);
-    esc_link_init(&s_esc_link);
-    yge_link_init(&s_yge_link);
+/// @cond X_MACRO
+#define PROG_INIT(name, NAME, panel, kind, wait) \
+    name##_link_init(&s_##name##_link);
+    PROG_FAMILIES(PROG_INIT)
+#undef PROG_INIT
+/// @endcond
     rx_init();
     prog_link_init(&s_prog_link);
     s_supply_ms      = now_ms();
@@ -423,7 +426,7 @@ void service_arming(bool link_up)
                                     .port_taken = prog_or_node() };
         if (arming_handshake_step(&s_arm, ARMING_HS_HANDED, &facts, now_ms())
             == ARMING_HS_PROG) {
-            control_alert(esc_taken() || yge_taken() ? TR(ALERT_ARM_ESC)
+            control_alert(panel_esc_taken() ? TR(ALERT_ARM_ESC)
                                                      : TR(ALERT_ARM_PROG));
             break;
         }
@@ -730,9 +733,11 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
 static start_clear_t clear_bench(const panel_cmd_t *pc, bool link_up)
 {
     const start_clear_t c = {
-        .asked = { pc->stops, pc->lets_go, pc->resets, pc->clear_withdrawn },
+        .asked = { pc->stops, pc->lets_go, pc->resets, pc->clear_withdrawn,
+                   pc->errors },
         .now = { arming_stop_count(&s_arm), atomic_load(&s_lets_go),
-                 atomic_load(&s_stop_resets), start_clear_withdrawn() },
+                 atomic_load(&s_stop_resets), start_clear_withdrawn(),
+                 atomic_load(&s_errors_found) },
         .touch = arm_watch_take_ok(pc->loss_gen, atomic_load(&s_loss_gen),
                                    s_tq_tx.lost_notice, pc->consumed_seq),
         .link_up = link_up,
@@ -827,6 +832,213 @@ static void outputs_lost_service(bool link_up)
     }
 }
 
+/**
+ * @brief What a command asks for, for cmd_judge(): the kinds of the two
+ *        screens' commands in one list.
+ * @param pc The command.
+ * @return Its kind.
+ */
+static cmd_kind_t cmd_kind(const panel_cmd_t *pc)
+{
+    if (pc->kind == PANEL_CMD_CLEAR) {
+        return CMD_KIND_DRIVE;
+    }
+    if (pc->kind == PANEL_CMD_MOTOR) {
+        return pc->motor.kind == MOTOR_CMD_ARM        ? CMD_KIND_ARM_MOTOR
+               : pc->motor.kind == MOTOR_CMD_THROTTLE ? CMD_KIND_DRIVE
+                                                      : CMD_KIND_OTHER;
+    }
+    if (pc->kind != PANEL_CMD_SERVO) {
+        return CMD_KIND_OTHER;
+    }
+    switch (pc->servo.kind) {
+    case SERVO_CMD_ARM:
+        return pc->servo.bank ? CMD_KIND_ARM_BANK : CMD_KIND_ARM_SERVO;
+    case SERVO_CMD_DISARM:
+        return pc->servo.bank ? CMD_KIND_DISARM_BANK : CMD_KIND_OTHER;
+    case SERVO_CMD_POSITION:
+    case SERVO_CMD_CENTER:
+    case SERVO_CMD_SWEEP:
+    case SERVO_CMD_HOLD:
+        return CMD_KIND_DRIVE;
+    case SERVO_CMD_NONE:
+    case SERVO_CMD_RELEASE:
+    default:
+        return CMD_KIND_OTHER;
+    }
+}
+
+/**
+ * @brief The counts a command that drives is held to, read now.
+ * @return The counts.
+ */
+static cmd_counts_t cmd_counts_now(void)
+{
+    cmd_counts_t c;
+    c.stops = arming_stop_count(&s_arm);
+    c.lets_go = atomic_load(&s_lets_go);
+    c.resets = atomic_load(&s_stop_resets);
+    c.errors = atomic_load(&s_errors_found);
+    return c;
+}
+
+/**
+ * @brief A command and the bench as it is now, for cmd_judge(): read one
+ *        after the other in the judge's order, an ARM's part for an ARM
+ *        only.
+ * @param pc   The command.
+ * @param line ALERT_MAX characters; takes the alert that names the update
+ *             when one refuses the ARM.
+ * @return The facts before the pump.
+ */
+static cmd_facts_t cmd_facts(const panel_cmd_t *pc, char *line)
+{
+    cmd_facts_t f = { .kind = cmd_kind(pc) };
+    f.owner = arming_owner(&s_arm);
+    f.asked = (cmd_counts_t){ .stops = pc->stops, .lets_go = pc->lets_go,
+                              .resets = pc->resets, .errors = pc->errors };
+    f.now = cmd_counts_now();
+    if (cmd_kind_arms(f.kind)) {
+        f.held = arming_held(&s_arm);
+        f.node_off_late = panel_srv_off_late();
+        f.programming = prog_or_node();
+        f.pass_ok = rx_pass_arm_ok();
+        f.fed = rx_pass_servo_block();
+        f.updating = panel_upd_refusal(FW_C6_ASK_ARM, line);
+        f.pairing = panel_ble_sec_writing();
+        f.no_meter = panel_pnode_arm_refused();
+    }
+    return f;
+}
+
+/**
+ * @brief The alert of an ARM refused before the pump, where it has one.
+ * @param v    The refusal.
+ * @param line The alert that names the update, for CMD_UPDATE.
+ */
+static void arm_refused_say(cmd_verdict_t v, const char *line)
+{
+    switch (v) {
+    case CMD_HELD:
+        /* A pressed STOP stands: its reset releases it, not an arm, and
+         * takes this alert back.  The latch stays as it is. */
+        s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
+        break;
+    case CMD_NODE_OFF_LATE:
+        /* An output of the servo node can be on, its OFF not taken: no
+         * bench is armed beside it, a STOP reset in between or not. */
+        control_alert(TR(SNODE_ARM_OFF_LATE));
+        break;
+    case CMD_PROGRAMMING:
+        /* Programming a servo and an armed bench are exclusive, whichever
+         * screen asks. */
+        control_alert(panel_esc_taken() ? TR(ALERT_ARM_ESC)
+                                                 : TR(ALERT_ARM_PROG));
+        break;
+    case CMD_PASS_OFF:
+        /* The pass-through went off while the ARM was on its way: nothing
+         * is armed for outputs the receiver does not feed. */
+        control_alert(TR(RXP_ARM_OFF));
+        break;
+    case CMD_FED:
+        /* An output the receiver feeds, or not known to be off, is no
+         * output SERVO arms. */
+        control_alert(rx_pass_unconfirmed() ? TR(RXP_SERVO_UNCONFIRMED)
+                                            : TR(RXP_SERVO_FED_CTRL));
+        break;
+    case CMD_UPDATE:
+        /* The C6 radio's update ends in a restart of the panel, the
+         * IOmcu's in one of the IOmcu; a wireless device's holds the Dial's
+         * link and runs only on a SAFE bench. */
+        control_alert(line);
+        break;
+    case CMD_PAIRING:
+        /* A pairing's keys go to the panel's flash when the node answers,
+         * and the write stalls STOP (flash_gate.h). */
+        control_alert(TR(ALERT_ARM_PAIRING));
+        break;
+    case CMD_NO_METER:
+        /* MOTOR & ESC's and ESC STICK's runs read BENCH: with INA228 SOURCE
+         * NODE they need the node streaming. */
+        control_alert(TR(ALERT_ARM_PNODE));
+        break;
+    case CMD_GO:
+    case CMD_PUMP:
+    case CMD_STALE:
+    case CMD_TOUCH:
+    case CMD_CANCELLED:
+    case CMD_NOT_OWNER:
+    default:
+        break;
+    }
+}
+
+/**
+ * @brief cmd_judge()'s first answer for a command, a refusal's alert posted.
+ *        Out of line, so the alert's text stays off the frame that pumps and
+ *        that carries the command out.
+ * @param pc The command.
+ * @param f  Receives the facts it was judged on.
+ * @return The answer.
+ */
+static __attribute__((noinline)) cmd_verdict_t cmd_first(const panel_cmd_t *pc,
+                                                         cmd_facts_t *f)
+{
+    char line[ALERT_MAX];
+    *f = cmd_facts(pc, line);
+    const cmd_verdict_t v = cmd_judge(f, NULL);
+    arm_refused_say(v, line);
+    return v;
+}
+
+/**
+ * @brief Whether a command still counts (cmd_judge()).
+ *
+ * Nothing arms across a touch loss.  The hold that posted an ARM may have
+ * completed on a contact whose release went missing, and the render side can
+ * cancel only what it has not yet handed over; the ARM was.  So the driver's
+ * queue is drained first -- a loss in it that happened before now is found
+ * and queued as a notice the render side has not consumed -- and the ARM is
+ * dropped when the render side has dropped gestures since it posted, or has
+ * a notice it had not yet seen.  The operator repeats the hold.
+ *
+ * Every ARM not taken is refused under its stamp, so the screen that asked
+ * reads SAFE again rather than ARMING (ui_value_refused()).  A screen that
+ * has since been stopped, disarmed or left, or asked again, finds a stamp
+ * that is not its waiting one and changes nothing.
+ *
+ * @param pc The command.
+ * @return true to carry it out.
+ */
+static __attribute__((noinline)) bool cmd_counts(const panel_cmd_t *pc)
+{
+    cmd_facts_t f;
+    cmd_verdict_t v = cmd_first(pc, &f);
+    if (v == CMD_PUMP) {
+        control_pump();
+        cmd_after_t after;
+        after.now = cmd_counts_now();
+        after.touch.asked_gen = pc->loss_gen;
+        after.touch.now_gen = atomic_load(&s_loss_gen);
+        after.touch.notice = s_tq_tx.lost_notice;
+        after.touch.consumed = pc->consumed_seq;
+        after.cancelled = f.kind == CMD_KIND_ARM_BANK
+                          && rx_cancelled(pc->servo.ask);
+        v = cmd_judge(&f, &after);
+        if (v == CMD_GO) {
+            /* What the watch on the applied arm starts from
+             * (arm_applied()); a refused ARM leaves an earlier one's. */
+            s_arm_take_gen = pc->loss_gen;
+            s_arm_take_drv = atomic_load(&s_drv_gaps);
+        }
+    }
+    if (v != CMD_GO && cmd_kind_arms(f.kind)) {
+        arming_refuse_ask(&s_arm, pc->kind == PANEL_CMD_MOTOR ? pc->motor.ask
+                                                              : pc->servo.ask);
+    }
+    return v == CMD_GO;
+}
+
 void drain_commands(bool link_up, bench_state_t *bench)
 {
     panel_cmd_t pc;
@@ -871,116 +1083,8 @@ void drain_commands(bool link_up, bench_state_t *bench)
          * Only what drives.  A disarm, a release or a binding asked for
          * before the stop still means what it meant.
          */
-        const bool drives = pc.kind == PANEL_CMD_CLEAR
-                            || (pc.kind == PANEL_CMD_MOTOR
-                                && (pc.motor.kind == MOTOR_CMD_ARM
-                                    || pc.motor.kind == MOTOR_CMD_THROTTLE))
-                            || (pc.kind == PANEL_CMD_SERVO
-                                && (pc.servo.kind == SERVO_CMD_ARM
-                                    || pc.servo.kind == SERVO_CMD_POSITION
-                                    || pc.servo.kind == SERVO_CMD_CENTER
-                                    || pc.servo.kind == SERVO_CMD_SWEEP
-                                    || pc.servo.kind == SERVO_CMD_HOLD));
-        /*
-         * And every ARM not taken is refused under its stamp, so the screen
-         * that asked reads SAFE again rather than ARMING (ui_value_refused()).
-         * A screen that has since been stopped, disarmed or left, or asked
-         * again, finds a stamp that is not its waiting one and changes
-         * nothing.
-         */
-        const bool arms = panel_cmd_arms(&pc);
-        const uint32_t ask = !arms ? 0u
-                             : (pc.kind == PANEL_CMD_MOTOR) ? pc.motor.ask
-                                                            : pc.servo.ask;
-        if (drives
-            && (pc.stops != arming_stop_count(&s_arm)
-                || pc.lets_go != atomic_load(&s_lets_go)
-                || pc.resets != atomic_load(&s_stop_resets))) {
-            if (arms) {
-                arming_refuse_ask(&s_arm, ask);
-            }
+        if (!cmd_counts(&pc)) {
             continue;
-        }
-        /*
-         * Nothing arms across a touch loss.  The hold that posted this arm
-         * may have completed on a contact whose release went missing, and
-         * the render side can cancel only what it has not yet handed over;
-         * this arm was.  So the driver's queue is drained first -- a loss in
-         * it that happened before now is found here and queued as a notice
-         * the render side has not consumed -- and the arm is dropped when the
-         * render side has dropped gestures since it posted, or has a notice
-         * it had not yet seen (arm_watch_take_ok()).  The operator repeats
-         * the hold.
-         */
-        if (arms && arming_held(&s_arm)) {
-            /* A pressed STOP stands: its reset releases it, not an arm,
-             * and takes this alert back.  The latch stays as it is. */
-            s_stop_alert = control_alert_kept(TR(ALERT_STOP_HELD));
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms && panel_srv_off_late()) {
-            /* An output of the servo node can be on, its OFF not taken: no
-             * bench is armed beside it, a STOP reset in between or not. */
-            control_alert(TR(SNODE_ARM_OFF_LATE));
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms && prog_or_node()) {
-            /* Programming a servo and an armed bench are exclusive,
-             * whichever screen asks. */
-            control_alert(esc_taken() || yge_taken() ? TR(ALERT_ARM_ESC)
-                                                     : TR(ALERT_ARM_PROG));
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms && pc.kind == PANEL_CMD_SERVO && pc.servo.bank
-            && !rx_pass_arm_ok()) {
-            /* The pass-through went off while the ARM was on its way:
-             * nothing is armed for outputs the receiver does not feed. */
-            control_alert(TR(RXP_ARM_OFF));
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms && pc.kind == PANEL_CMD_SERVO && !pc.servo.bank
-            && rx_pass_servo_block()) {
-            /* An output the receiver feeds, or not known to be off, is no
-             * output SERVO arms. */
-            control_alert(rx_pass_unconfirmed() ? TR(RXP_SERVO_UNCONFIRMED)
-                                                : TR(RXP_SERVO_FED_CTRL));
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms && panel_upd_refuses(FW_C6_ASK_ARM)) {
-            /* The C6 radio's update ends in a restart of the panel, the
-             * IOmcu's in one of the IOmcu; a wireless device's holds the
-             * Dial's link and runs only on a SAFE bench. */
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms && panel_ble_sec_writing()) {
-            /* A pairing's keys go to the panel's flash when the node
-             * answers, and the write stalls STOP (flash_gate.h). */
-            control_alert(TR(ALERT_ARM_PAIRING));
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms && pc.kind == PANEL_CMD_MOTOR && panel_pnode_arm_refused()) {
-            /* MOTOR & ESC's and ESC STICK's runs read BENCH: with INA228
-             * SOURCE NODE they need the node streaming. */
-            control_alert(TR(ALERT_ARM_PNODE));
-            arming_refuse_ask(&s_arm, ask);
-            continue;
-        }
-        if (arms) {
-            control_pump();
-            if (!arm_watch_take_ok(pc.loss_gen, atomic_load(&s_loss_gen),
-                                   s_tq_tx.lost_notice, pc.consumed_seq)) {
-                arming_refuse_ask(&s_arm, ask);
-                continue;
-            }
-            s_arm_take_gen = pc.loss_gen;
-            s_arm_take_drv = atomic_load(&s_drv_gaps);
         }
         if (pc.kind == PANEL_CMD_CLEAR) {
             apply_clear_cmd(&pc, link_up);
@@ -1056,17 +1160,7 @@ void drain_commands(bool link_up, bench_state_t *bench)
             continue;
         }
         if (pc.kind == PANEL_CMD_SERVO) {
-            if (pc.servo.bank && pc.servo.kind == SERVO_CMD_DISARM
-                && arming_owner(&s_arm) != ARMING_OWNER_NONE
-                && arming_owner(&s_arm) != ARMING_OWNER_RECEIVER) {
-                continue;       /* another screen's arm: not the receiver's to end */
-            }
-            if (pc.servo.bank && pc.servo.kind == SERVO_CMD_ARM
-                && rx_cancelled(pc.servo.ask)) {
-                arming_refuse_ask(&s_arm, pc.servo.ask);
-                continue;       /* the receiver ended it while it queued */
-            }
-            servo_link_apply(pc.servo, link_up, pc.stops);
+            servo_link_apply(pc.servo, link_up, pc.stops + pc.errors);
             continue;
         }
 

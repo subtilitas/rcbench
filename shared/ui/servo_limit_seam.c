@@ -29,6 +29,7 @@
 #include "kst_panel.h"
 #include "prog5v_box.h"
 #include "servo_limrun.h"
+#include "servo_limrun_base.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
@@ -37,6 +38,13 @@
 
 /** @brief The servo the last run started read, or read back, last. */
 static servo_ident_t s_ident;
+
+/** @brief The values before a failed run whose RESTORE is open. */
+static servo_limrun_base_t s_base;
+/** @brief The run's first read, with what s_base gave it; ok false before. */
+static servo_limrun_servo_t s_first;
+/** @brief What the last run left in the servo. */
+static servo_run_held_t s_held;
 
 uint8_t lim_family_now(void)
 {
@@ -76,6 +84,8 @@ void lim_seam_fresh(void)
 
 void lim_seam_begin(uint8_t fam)
 {
+    memset(&s_first, 0, sizeof(s_first));
+    memset(&s_held, 0, sizeof(s_held));
     if (hitec(fam)) {
         hitec_panel_run_begin();
     } else {
@@ -105,7 +115,7 @@ const char *lim_seam_supply_why(void)
     return nr_on() ? nr_rail_5v_why() : prog5v_box_input_why();
 }
 
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma)
+bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma, bool probe)
 {
     if (lim_seam_supply_why() != NULL) {
         return false;
@@ -113,9 +123,18 @@ bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma)
     /* The session's supply is the run's, with or without a PD mini: the
      * programmer's own, loaded from SET_SERVO_PROG_V when its page opened,
      * never reaches a run. */
-    return hitec(fam) ? hitec_panel_run_connect(series_of(fam), true, mv, ma)
-                            == HITEC_PROG_MSG_NONE
-                   : kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
+    bool taken;
+    if (hitec(fam)) {
+        hitec_panel_run_probe(probe);
+        taken = hitec_panel_run_connect(series_of(fam), true, mv, ma)
+                == HITEC_PROG_MSG_NONE;
+        hitec_panel_run_probe(false);
+    } else {
+        kst_panel_run_probe(probe);
+        taken = kst_panel_run_connect(true, mv, ma) == KST_PROG_MSG_NONE;
+        kst_panel_run_probe(false);
+    }
+    return taken;
 }
 
 bool lim_seam_write(uint8_t fam, const uint16_t v[2])
@@ -253,8 +272,45 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
             id->drive = sv->type != 0u ? 2u : 1u;
         }
         s_ident = *id;
+        if (!s_first.ok) {
+            /* Before the run's first write: the programmer still holds the
+             * servo of the last one. */
+            servo_limrun_base_give(&s_base, sv,
+                                   kst_prog_run_matches(kst_panel_model()));
+            s_first = *sv;
+        }
     }
     return sv->ok;
+}
+
+void lim_seam_result(const servo_limrun_base_run_t *e)
+{
+    if (!s_first.ok) {
+        return;
+    }
+    servo_limrun_base_end(&s_base, &s_first, e);
+    s_held.on = s_base.on && (e->restore || s_first.base[0] != 0u);
+    s_held.family = s_base.family;
+    for (unsigned k = 0u; k < 2u; ++k) {
+        s_held.was[k] = s_base.value[k];
+        s_held.now[k] = e->left[k];
+    }
+    snprintf(s_held.backup, sizeof(s_held.backup), "%s", s_base.backup);
+}
+
+void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],
+                     const uint16_t now[3])
+{
+    h->pulses = changed;
+    h->pulse_was[0] = was[SERVO_LIMRUN_P_LOWER] / 10u;
+    h->pulse_was[1] = was[SERVO_LIMRUN_P_UPPER] / 10u;
+    h->pulse_now[0] = now[SERVO_LIMRUN_P_LOWER] / 10u;
+    h->pulse_now[1] = now[SERVO_LIMRUN_P_UPPER] / 10u;
+}
+
+void lim_seam_held(servo_run_held_t *out)
+{
+    *out = s_held;
 }
 
 const char *lim_seam_backup(uint8_t fam)

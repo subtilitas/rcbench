@@ -471,10 +471,10 @@ A change of either light repaints both screen buffers.
 
 | Phase | Throttle | Supply | Ends |
 | --- | --- | --- | --- |
-| ARMING | MIN | off, asked off | when the bench reports ARMED; after 3000ms: STILL SAFE. On the servo node's outputs, while the node's ARM card waits, on the pair's 11000ms; the 3000ms count from the card's answer; a card given up or refused: STILL SAFE at once |
+| ARMING | MIN | off, asked off | when the bench reports ARMED; the ARM refused: STILL SAFE at once; after 3000ms: STILL SAFE. On the servo node's outputs, while the node's ARM card waits, on the pair's 11000ms; the 3000ms count from the card's answer; a card given up or refused: STILL SAFE at once |
 | SIGNAL | MIN, then the power-up position | off | the stick stays at MIN until the supply reads off in readings taken since the run asked it off (its own state off, the current at or under 20mA for 200ms), then goes to the power-up position and is held there 1000ms, so the ESC sees the signal when it starts; not off within 3000ms: SUPPLY STAYS ON. Once the stick has moved, a reading with the output on or the current up ends the run at once with SUPPLY STAYS ON, and no reading for 1000ms with NO READINGS |
 | MANUAL STEP | the power-up position | off, read off | before a power-up with a step due, asked only once the supply reads off: DONE, then POWER ON; no DONE in 60s: NOT CONFIRMED; a reading with the output on or the current up: SUPPLY STAYS ON at once; no reading for 1000ms: NO READINGS |
-| POWER ON | entry position | on | when a sample reports the output on; after 3000ms: POWER NOT CONFIRMED |
+| POWER ON | entry position | on | when a sample reports the output on; the ON refused: POWER NOT CONFIRMED at once; after 3000ms: POWER NOT CONFIRMED |
 | ENTERING MENU | entry position | on | ENTERING MENU after power-on: the value's `entry_hold_ms`, else the profile's `hold_ms` where it states one, and no less than the longest `hold_ms` of an `at_power_up` step |
 | MANUAL STEP, POWER ON | the power-up position | on | after ENTERING MENU with a `before_menu` step due that is not the menu's own start: DONE, then the next step or the menu; no DONE in 60s: NOT CONFIRMED. The last step is asked from ITEMS or VALUES, already counting |
 | WAITING FOR THE ESC | where it stored | on | after STORING with a `before_power_off` step due: DONE, then the next such step or the supply off (POWER CYCLE or POWER OFF); no DONE in 60s: NOT CONFIRMED, and the result says the ESC may be locked |

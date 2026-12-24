@@ -21,6 +21,7 @@
 #include "prog_node.h"
 #include "rio_prog.h"
 #include "servo_node_target.h"
+#include "run_span.h"
 #include "srvn_bus.h"
 #include "wireless_srv.h"
 
@@ -335,14 +336,17 @@ TEST_CASE(the_question_comes_before_read_all_switches_ports_off)
 
 TEST_CASE(a_stop_the_links_end_and_leaving_end_read_all)
 {
-    for (int c = 0; c < 3; ++c) {
+    for (int c = 0; c < 4; ++c) {
         open_tab();
         hold_part(SRVN_P_B_READ, 0);
         tab_view();
         CHECK(reading());
+        CHECK(run_span_on());
         ui_router_set_alert(NULL);
         if (c == 0) {
             g.v.stopped = true;
+        } else if (c == 3) {
+            ++g.v.stops;                   /* an error of the bench */
         } else if (c == 1) {
             g.v.fresh = false;
         } else {
@@ -350,10 +354,11 @@ TEST_CASE(a_stop_the_links_end_and_leaving_end_read_all)
         }
         tab_view();
         CHECK_EQ(sn_bus_run()->st, SNB_ST_IDLE);
-        CHECK_EQ(sn_bus_run()->end, c == 0 ? SNB_END_STOP
+        CHECK(!run_span_on());
+        CHECK_EQ(sn_bus_run()->end, c == 0 || c == 3 ? SNB_END_STOP
                                     : c == 1 ? SNB_END_LINK : SNB_END_SCREEN);
         CHECK_EQ(offs(), c == 2 ? 0x0001u : 0x01FFu);
-        if (c == 0) {
+        if (c == 0 || c == 3) {
             CHECK(alert_has("CUT BY A STOP"));
         } else if (c == 1) {
             CHECK(alert_has("LINK ENDED"));
@@ -516,6 +521,27 @@ TEST_CASE(every_cut_says_its_end_in_the_band)
     CHECK(alert_has("NO END IN 30s"));
 }
 
+/* READ ALL asks each port whether a servo is there: a port without one is
+ * no error of the panel, which would send the node a STOP and end the ports
+ * after it.  A CONNECT on a programmer's page after it is no probe. */
+TEST_CASE(read_all_connects_as_a_question)
+{
+    open_tab();
+    models(1u);
+    const snb_io_t *io = &sn_bus_run()->io;
+    CHECK(io->pick(io->ctx, 1u));
+    CHECK(io->connect(io->ctx, SNB_FAM_KST));
+    CHECK(kst_panel_model()->probe);
+    CHECK(!kst_panel_model()->probe_next);
+    io->abort(io->ctx, SNB_FAM_KST);
+    io->end(io->ctx, SNB_FAM_KST);
+    CHECK(io->connect(io->ctx, SNB_FAM_HITEC));
+    CHECK(hitec_panel_model()->probe);
+    CHECK(!hitec_panel_model()->probe_next);
+    io->abort(io->ctx, SNB_FAM_HITEC);
+    io->end(io->ctx, SNB_FAM_HITEC);
+}
+
 TEST_CASE(each_connect_takes_the_settings_voltage_the_same_for_kst_and_hitec)
 {
     open_tab();
@@ -645,6 +671,7 @@ int main(void)
     RUN(read_all_connects_the_kst_model_and_a_stop_aborts_it);
     RUN(the_seams_reach_both_programmers);
     RUN(every_cut_says_its_end_in_the_band);
+    RUN(read_all_connects_as_a_question);
     RUN(each_connect_takes_the_settings_voltage_the_same_for_kst_and_hitec);
     RUN(test_start_is_refused_while_read_all_runs_and_taken_after_it);
     RUN(an_off_of_the_rail_or_a_port_on_any_tab_ends_read_all);

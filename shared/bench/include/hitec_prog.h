@@ -235,7 +235,9 @@ typedef enum {
     HITEC_PROG_MSG_NEED_PD_C,     /**< classic, and no PD mini answers     */
     HITEC_PROG_MSG_SUPPLY_CAPS,   /**< the programming voltage or current
                                        is above the SUPPLY limits          */
-    HITEC_PROG_MSG_HELD_KST,      /**< the KST page holds the port         */
+    HITEC_PROG_MSG_HELD_KST,      /**< KST, an ESC, the receiver or a firmware
+                                       update has the port, or the rail
+                                       refuses it                         */
     HITEC_PROG_MSG_HELD_OTHER,    /**< the page holds a port this panel did
                                        not open; arg its port              */
     HITEC_PROG_MSG_NO_C,          /**< no classic servo answered           */
@@ -379,6 +381,8 @@ typedef enum {
     HITEC_PROG_MSG_FIND_HALT,     /**< FIND STOP ended by the operator     */
     HITEC_PROG_MSG_FIND_NEAR,     /**< FIND STOP bound, and the draft does
                                        not take the end: arg the stop      */
+    HITEC_PROG_MSG_ERROR,         /**< an error came before the OPEN: nothing
+                                       started                            */
     HITEC_PROG_MSG_COUNT
 } hitec_prog_msg_id_t;
 
@@ -418,7 +422,19 @@ typedef struct {
     uint32_t id;              /**< comes back in the feed's answer_id and
                                    in the outcome's id; 0 for an ABORT   */
     hitec_ses_step_t step;    /**< STEP: the session's step              */
+    uint32_t errors;   /**< the panel's errors, counted, before the tap or the
+                            hold that asked it (the feed's)                */
 } hitec_prog_cmd_t;
+
+/**
+ * @brief Whether a command would switch a supply on after an error that came
+ *        since the tap or the hold that asked it: an OPEN
+ *        with another count than now.
+ * @param c      The command.
+ * @param errors The panel's errors, counted.
+ * @return true: it is answered HITEC_LINK_START_ERROR and not carried out.
+ */
+bool hitec_prog_cmd_late(const hitec_prog_cmd_t *c, uint32_t errors);
 
 /**
  * @brief The pass a command needs to be carried out, as kst_prog.h's gate.
@@ -452,7 +468,8 @@ void hitec_prog_gate_init(hitec_prog_gate_t *g);
 bool hitec_prog_gate_claim(hitec_prog_gate_t *g, uint32_t id);
 /**
  * @brief The session's operations that ended in a fault
- *        (hitec_prog_ses_fault()), counted by the model, modulo 2^32.
+ *        (hitec_prog_ses_fault()), counted by the model, modulo 2^32; the
+ *        silence a probe asked for (hitec_prog_probe()) is not counted.
  *
  * @param g The gate.
  * @return The count; 0 for NULL.
@@ -510,6 +527,9 @@ typedef struct {
     uint16_t angle;           /**< that angle, 0 to 4095 a turn           */
     uint8_t  card_state;      /**< card_state_t of the panel's slot: what
                                    the screen says without a card         */
+    uint32_t errors;     /**< the panel's errors, counted, that a tap or a
+                              hold now comes after; while a run works off a
+                              hold, those before that hold                 */
 } hitec_prog_feed_t;
 
 /** @brief The soft rules of an edit: bit n of a rule set is rule n. */
@@ -597,6 +617,7 @@ typedef struct {
 
 /** @brief The programmer's state. */
 typedef struct {
+    uint32_t errors;     /**< the feed's, at the last tap or hold       */
     hitec_prog_feed_t f;      /**< this frame's feed                      */
     bool     fed;             /**< a feed came                            */
     uint32_t outcomes_seen;   /**< the feed's outcome count taken         */
@@ -614,6 +635,8 @@ typedef struct {
                                    port is said when it comes back        */
     bool     armed;           /**< hitec_prog_bench_armed()               */
     bool     reenter;         /**< after CLEAR: the entry, not the read   */
+    bool     probe_next;      /**< hitec_prog_probe()                     */
+    bool     probe;           /**< the CONNECT under way is a probe       */
     uint16_t supply_mv;       /**< the programming voltage asked, mV      */
     uint16_t supply_ma;       /**< the current limit asked, mA            */
     uint16_t caps_mv;         /**< the SUPPLY limit, mV; 0 none           */
@@ -840,6 +863,16 @@ bool hitec_prog_mv_capped(const hitec_prog_t *p);
  * @return HITEC_PROG_MSG_NONE when it starts, else the message said.
  */
 hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p);
+/**
+ * @brief The next hitec_prog_connect() asks whether a servo of the series is
+ *        there: a servo silent at the entry is the answer, said as ever and
+ *        no fault (hitec_prog_gate_faults()).  For one CONNECT; every other
+ *        end of the session is the fault it is without a probe.
+ *
+ * @param p     The programmer.
+ * @param probe true for a probe.
+ */
+void hitec_prog_probe(hitec_prog_t *p, bool probe);
 
 /**
  * @brief READ ALL.

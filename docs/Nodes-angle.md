@@ -72,14 +72,16 @@ The parts of the node on the 1.69:
 | --- | --- |
 | board | Waveshare ESP32-S3-Touch-LCD-1.69 V2.x with the QMI8658 |
 | cell | one lithium polymer cell, type 702030 (380mAh). Not on the board while USB is connected: the charger is set to 2A ([The charger](Nodes-ws169.md#the-charger)) |
-| case | `lcd169_case_back` and `lcd169_case_front`, 47.1 x 39.1mm, 4 thread-forming screws 2.0 x 10 ([STEP, back](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, back](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, front](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, front](../hardware/mechanical/models/casing/lcd169_case_front.stl)) |
+| case | `lcd169_case_back` and `lcd169_case_front`, 47.1 x 39.1mm, 4 thread-forming screws 2.0 x 10 ([STEP, back](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, back](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, front](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, front](../hardware/mechanical/models/casing/lcd169_case_front.stl)). `lcd169_case_back_closed` is the back without the slot for a sensor lead: it needs no plug ([STEP](../hardware/mechanical/models/casing/lcd169_case_back_closed.step), [STL](../hardware/mechanical/models/casing/lcd169_case_back_closed.stl)) |
 | clip, 5 to 9mm | `lcd169_clip`, "5-9" engraved ([STEP](../hardware/mechanical/models/casing/lcd169_clip.step), [STL](../hardware/mechanical/models/casing/lcd169_clip.stl)) |
 | clip, 2 to 5mm | `lcd169_clip_2_5`, "2-5" engraved ([STEP](../hardware/mechanical/models/casing/lcd169_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd169_clip_2_5.stl)) |
 | calibration plate | `lcd169_cal_plate` ([The calibration plate](#the-calibration-plate)) |
 | firmware | `rcbench-node-ws169-merged-<version>.bin` at 0x0 over USB ([Building and flashing](Nodes-ws169.md#building-and-flashing)); it starts in the ANGLE role |
 
-The case, the clips and the plate of the 1.69 are not printed and not
-measured.
+The front, the back with the slot and the clips of the 1.69 are printed and
+fit. The back without the slot and the plate are not printed in this shape.
+Nothing is measured. Print the front with an outer and inner brim of 5mm: it
+starts on the bed as 4 strips 1.2mm wide.
 
 The node's axes are engraved on the bottom of the case, the same on both
 boards:
@@ -92,7 +94,7 @@ boards:
 
 The last column holds with the screen up.
 
-Lay the node flat on the surface with one axis along the hinge, and choose
+Lay the node flat on the surface with one axis parallel to the hinge, and choose
 that axis in both settings below.
 
 ### The two axis settings
@@ -247,7 +249,7 @@ calibration plate of 172.8 x 180.2 x 20.0mm does not take the clips
 | Plate | Node | Size (mm) | Files |
 |---|---|---|---|
 | `lcd185_cal_plate` | the 1.85 in `lcd185_case` with either clip | 158.4 x 168.9 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
-| `lcd169_cal_plate` | the 1.69 in `lcd169_case_back` and `lcd169_case_front` with either clip | 142.7 x 153.4 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd169_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd169_cal_plate.stl) |
+| `lcd169_cal_plate` | the 1.69 in `lcd169_case_back` and `lcd169_case_front` with either clip | 142.7 x 152.0 x 20.0 | [STEP](../hardware/mechanical/models/casing/lcd169_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd169_cal_plate.stl) |
 
 | | |
 |---|---|

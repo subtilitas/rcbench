@@ -273,8 +273,44 @@ TEST_CASE(every_call_takes_null)
     CHECK(!yge_prog_guard_of(NULL, NULL));
 }
 
+/* An error after CONNECT's hold, at each 5ms until the page took the ENTER,
+ * between the OPEN and the ENTER too: the supply never comes on.  A hold
+ * after it does. */
+TEST_CASE(an_error_after_the_hold_switches_no_supply_on)
+{
+    unsigned n = 0u;
+    for (unsigned at = 0u;; at += 5u) {
+        rig_up();
+        model_up();
+        CHECK_EQ(yge_prog_connect(&g_m, &k_conn), YGE_PROG_MSG_NONE);
+        model_run(at);
+        if (commands_of(LINK_YGE_OP_ENTER) > 0) {
+            break;
+        }
+        ++g_errors;
+        yge_link_error(&g_l);
+        bool on = false;
+        for (unsigned i = 0u; i < 400u; ++i) {
+            model_run(5u);
+            on = on || g.v.asked_on;
+        }
+        if (on || yge_prog_message(&g_m, NULL) != YGE_PROG_MSG_ERROR) {
+            T_FAIL("at %ums: supply %d, message %u", at, on,
+                   (unsigned)yge_prog_message(&g_m, NULL));
+        }
+        ++n;
+        CHECK_EQ(g_f.rd.held ? yge_prog_enter_again(&g_m, &k_conn)
+                             : yge_prog_connect(&g_m, &k_conn),
+                 YGE_PROG_MSG_NONE);
+        model_run(30000u);
+        CHECK_EQ(yge_prog_message(&g_m, NULL), YGE_PROG_MSG_READ_DONE);
+    }
+    CHECK(n >= 3u);
+}
+
 int main(void)
 {
+    RUN(an_error_after_the_hold_switches_no_supply_on);
     RUN(each_way_a_request_ends_has_its_word);
     RUN(each_result_of_the_page_has_its_word);
     RUN(a_stop_or_an_arm_between_two_steps_ends_connect);

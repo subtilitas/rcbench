@@ -95,6 +95,7 @@ entries:
     plane_screen (rcbench_extram_bss)
     plane_pages (rcbench_extram_bss)
     plane_batch_card (rcbench_extram_bss)
+    plane_batch_run (rcbench_extram_bss)
     text_view (rcbench_extram_bss)
     text_view_draw (rcbench_extram_bss)
     update_screen (rcbench_extram_bss)
@@ -116,6 +117,8 @@ entries:
 archive: libbench.a
 entries:
     kst_card (rcbench_extram_bss)
+    esc_card (rcbench_extram_bss)
+    yge_card (rcbench_extram_bss)
 
 [mapping:rcbench_logfile_psram]
 archive: liblogfile.a

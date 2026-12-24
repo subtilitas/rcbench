@@ -67,6 +67,7 @@ typedef struct {
     uint16_t want[2];
     uint16_t want_p[2];
     unsigned connects, write_ops, leaves, leave_asks, values;
+    unsigned probes;            /* CONNECTs with another family to try */
     unsigned pulse_ops;          /* pulse writes, among write_ops         */
     uint32_t first_drive;        /* when a pulse first left the center    */
     bool driven;
@@ -103,7 +104,7 @@ typedef struct {
     bool neg;                    /* the shunt fitted the other way round  */
 
     /* the asks (servo_ask.h) */
-    bool axes;                   /* the node's axes: X the angle, Y half   */
+    bool axes;                   /* the angle node, X along the hinge */
     bool restless;               /* the angle is never still              */
     servo_ident_t ident;         /* what the servo tells of itself        */
     bool one_family;             /* it answers as answers_as alone        */
@@ -263,6 +264,7 @@ static inline void programmer(void)
     }
     const int op = g.op;
     g.op = OP_NONE;
+    g.probes += op == OP_CONNECT && servo_limrun_probes(&g.run) ? 1u : 0u;
     if (op == OP_CONNECT && g.fail_at != 0u && g.connects + 1u == g.fail_at) {
         ++g.connects;
         if (g.fail_no_servo) {
@@ -514,9 +516,11 @@ static inline void tick(void)
         in.enc_valid = g.enc;
         in.enc_deg = (g.servo.position_us - (float)CENTER) * 0.09f;
         in.still_ms = g.restless ? 0u : 1000u;
-        in.axes = g.axes;
-        in.raw_deg[0] = in.enc_deg;
-        in.raw_deg[1] = 0.5f * in.enc_deg;
+        if (g.axes) {
+            const float at = in.enc_deg * 0.01745329f;
+            in.grav = (servo_grav_t){ SERVO_GRAV_OK, 1u,
+                                      { 0.0f, sinf(at), cosf(at) } };
+        }
         servo_limrun_step(&g.run, g.now, &in, &d);
         take(&d);
         if (servo_limrun_running(&g.run)) {

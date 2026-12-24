@@ -66,7 +66,7 @@ static void exclusive(void)
 {
     static const int k_of[2] = { K, 6 };
 
-    hitec_port_other_mask(&g_port,
+    hitec_port_other(&g_port,
                           prog_rail_connect_mask(&g_pw, k_of, 2u, g_other_held,
                                                  &g_rctx));
 }

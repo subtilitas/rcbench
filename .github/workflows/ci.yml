@@ -295,6 +295,11 @@ jobs:
       - name: The shards of the analysers hold every C file once
         run: python3 tools/ci_shards.py --check
 
+      # tools/checks.toml says when a job concerns a change and why rc
+      # leaves it to CI.  A job, step or image without a word there fails.
+      - name: The table of rc holds every job of the workflows
+        run: python3 tools/rc.py list --check
+
       # Every file over 1,000 code lines (not blank, not comment-only) is
       # in tools/check_sizes.txt with the reason it stays whole, and no
       # listed file is at or under 1,000 code lines.
@@ -351,6 +356,14 @@ jobs:
       - name: No word is drawn past the text table
         run: python3 tools/check_literals.py --check
 
+      # A web page has each text in English and in German, and names a button
+      # of the panel by the word its release shows.  This clone has no tag:
+      # pages.yml compares the words with the release (--strict).
+      - name: The web pages' texts stand in both languages
+        run: python3 tools/check_web_texts.py --check
+      - name: The web pages quote the panel's words by their ID
+        run: python3 tools/gen_panel_words.py --check
+
       # The 4 colours of LOGS' comparison stay at least 28 apart (CIE76)
       # under protanopia, deuteranopia and tritanopia in both themes.
       - name: Comparison colours stay apart
@@ -362,6 +375,12 @@ jobs:
       # reasons.
       - name: The documents follow the writing rules
         run: python3 tools/check_prose.py --check
+
+      # The version of the tree stands in the firmware header; every place
+      # of the docs that names it follows, and no other text names it
+      # (tools/release_texts.tsv).
+      - name: The version texts agree with the header
+        run: python3 tools/release.py --check
 
       # The web help: every screen has a page in English and German, every
       # screenshot it shows exists in render_ui.py and in docs/img/, the two
@@ -384,6 +403,11 @@ jobs:
       # from that list.
       - name: No include goes up or sideways between the modules
         run: python3 tools/check_layers.py --check
+
+      # REQUIRES, target_link_libraries() and the include folders name the
+      # modules a module includes, and no other.
+      - name: The CMake files name what the modules include
+        run: python3 tools/check_cmake_edges.py --check
 
       # A module's CMakeLists.txt is the one list of its C files: the
       # builds, the coverage, the renderers and the source checks read it.

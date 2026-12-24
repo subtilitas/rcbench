@@ -30,8 +30,7 @@ static void tell(void)
     const bool held = yge_port_supply_hold(&g_p);
     g_yge_pin = (yge_port_quiet_mask(&g_p) & 1u) != 0u ? g.pin[0]
                                                       : (uint8_t)PROG_PORT_NO_PIN;
-    const bool writing = supply_page_session_writes(false, false,
-                                                    yge_port_writing(&g_p));
+    const bool writing = yge_port_writing(&g_p);
     prog_rail_port(&g_rail, rig_session_port());    /* rsn_prog_tell() */
     g_esc_held = held;
     supply_page_hold(&g_sp, held);

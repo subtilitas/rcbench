@@ -136,6 +136,9 @@ on:
       - 'hardware/mechanical/models/**'
       - 'tools/check_privacy_page.py'
       - 'tools/gen_log_presets.py'
+      - 'tools/gen_panel_words.py'
+      - 'tools/panel_words_literal.tsv'
+      - 'tools/textdb.py'
       - 'tools/release_kind.py'
       - 'tools/pages_changes.py'
       - 'test/tools/conftest.py'
@@ -275,6 +278,11 @@ jobs:
       - name: Check the data file
         shell: bash
         run: bash tools/check-annotate.sh
+
+      # The words of the panel that the configurator and the flasher quote,
+      # against the text table at the tag of the release each describes.
+      - name: The panel's words match the release
+        run: python3 ../../tools/gen_panel_words.py --strict
 
   build:
     name: Configurator page

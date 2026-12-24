@@ -66,6 +66,7 @@ static uint32_t             g_stops, g_stops_seen;
 
 /* The panel's facts. */
 static bool     g_stopped;              /* STOP latched                  */
+static uint32_t g_errors;               /* the panel's errors, counted   */
 static bool     g_armed;                /* the outputs armed             */
 static bool     g_step_busy;            /* the link refuses each step    */
 static uint8_t  g_target;               /* 0 standard, 1 + n port n      */
@@ -306,7 +307,8 @@ static inline void carry_out(const hitec_prog_cmd_t *c)
 
     switch (c->kind) {
     case HITEC_PROG_CMD_OPEN:
-        a = g_armed ? HITEC_LINK_START_BUSY
+        a = hitec_prog_cmd_late(c, g_errors) ? HITEC_LINK_START_ERROR
+            : g_armed ? HITEC_LINK_START_BUSY
                     : hitec_link_open(&g_l, c->port, c->family, c->drive,
                                       c->id);
         break;
@@ -363,6 +365,7 @@ static inline void publish(hitec_prog_feed_t *f)
     f->outcomes = g_outs;
     f->outcome = g_out;
     f->stopped = g_stopped;
+    f->errors = g_errors;
     f->armed = g_armed;
     f->target = g_target;
     for (unsigned i = 0; i < LINK_PG_PORTS_MAX; ++i) {
@@ -573,6 +576,7 @@ static inline void rig_from(uint32_t t0, supply_kind_t supply, bool panel)
     g_stops = 0;
     g_stops_seen = 0;
     g_stopped = false;
+    g_errors = 0u;
     g_armed = false;
     g_target = (uint8_t)(1u + CH);
     g_pin_known = true;

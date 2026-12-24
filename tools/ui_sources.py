@@ -89,6 +89,7 @@ SOURCES = [
     "shared/gfx/gfx_font6x12.c",
     "shared/gfx/gfx_font20x36.c",
     "shared/gfx/gfx_font_num32x44.c",
+    *_module("shared/theme"),
     *_module("shared/ui"),
     "shared/bench/kst_prog.c",
     "shared/bench/kst_prog_card.c",
@@ -153,6 +154,8 @@ SOURCES = [
     # included.
     "shared/fwupdate/fw_version.c",
     "shared/bench/imu.c",
+    "shared/bench/hinge.c",
+    "shared/bench/acc_cal.c",
     "protocols/witmotion/witmotion.c",
     "protocols/bleuart/bleuart.c",
     # The roles a node image runs, which NODE ROLE lists.
@@ -229,6 +232,7 @@ SOURCES = [
     "shared/outputs/out_pwm_map.c",
     "shared/outputs/out_bind.c",
     "shared/outputs/out_bind_copy.c",
+    "shared/outputs/out_bind_regs.c",
     "shared/outputs/out_bind_take.c",
     "shared/outputs/out_board_rbmod.c",
     "shared/outputs/out_board_rsn.c",
@@ -254,6 +258,7 @@ SOURCES = [
 INCLUDES = [
     "shared/gfx/include",
     "shared/touch/include",
+    "shared/theme/include",
     "shared/ui/include",
     "shared/ui",
     "shared/plane/include",

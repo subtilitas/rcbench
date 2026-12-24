@@ -17,7 +17,8 @@ rcbench/
   shared/                 reines C: kein ESP-IDF, kein pico-sdk, keine FreeRTOS-Typen
     gfx/                  Rasterizer, acht Fonts und kantengeglättete Ring-Tabellen
     touch/                Koordinaten- und Event-Mapping; die Register-Decoder der Touch-Controller der Module (FT5x06, CST816)
-    ui/                   Theme · Widgets · Icons · Router · Bildschirme; die von MODELL in ui/plane/
+    theme/                das Aussehen, das alle Anzeigen teilen: dunkle und helle Palette, Helligkeit und Kontrast · Geometrie und gemeinsame Maße des Panels
+    ui/                   Widgets · Icons · Router · Bildschirme; die von MODELL in ui/plane/
     settings/             typisiertes Schema und Werte
     logfile/              Zahlen- und CSV-Parsing
     files/                Kern von Dateimanager und Editor: Textpuffer · Hervorhebung · Namen und Pfade · Kartentabelle · Fenster · Regeln · Aufträge
@@ -113,26 +114,30 @@ Die Ebenen `web` sind das TypeScript der Seiten, das kein C-Modul einbindet.
 Zeile, Regel und dem, was zu tun ist; ebenso bei einem Zyklus, bei einem privaten
 Header (`*_int.h`) außerhalb seines Moduls und bei einem Namen in der Liste, den
 kein Include braucht. Was zwei Module einer Ebene beide brauchen, wandert auf eine
-Ebene darunter, oder der Aufrufer übergibt es. Die CMake-Dateien liest das
-Werkzeug nicht: eine dort übersetzte Quelle oder ein weitergereichter Include-Pfad
-ist nicht geprüft.
+Ebene darunter, oder der Aufrufer übergibt es.
+
+Die `CMakeLists.txt` eines Moduls nennt die Module, die es einbindet, und keine
+anderen: `REQUIRES` für ESP-IDF, `target_link_libraries()` für IOmcu und
+Host-Suite, oder den Ordner einer Quelle, die sie übersetzt. Ein Modul, das hinter
+einem dritten mitkommt, ist ebenfalls genannt, denn das dritte kann es weglassen.
+Einen Header unter `include/` lesen die Benutzer des Moduls; was er einbindet,
+steht deshalb in `REQUIRES` oder `PUBLIC`. `tools/check_cmake_edges.py --check`
+hält die CMake-Dateien an den Includes.
 
 Diese Tabelle schreibt `tools/check_layers.py --update` aus der Liste:
 
 <!-- layers:start -->
 | Ebene | Inhalt | Module |
 | --- | --- | --- |
-| code 12 | Die Images: je eine Firmware | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
-| code 11 | Teile der Firmware, die auf anderen Teilen aufbauen | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
-| code 10 | Treiber und Verbindungscode auf einem SDK (Software Development Kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
-| code 9 | Pins des Panel-Boards; die Regeln des Touch-Injectors | `firmware/panel/components/board` · `testbench/touch-injector/core` |
-| code 8 | Die Regeln, die alle Funkmodule teilen | `shared/ncore` |
-| code 7 | Die kleinen Bildschirme | `shared/dial` |
+| code 10 | Die Images: je eine Firmware | `firmware/panel` · `firmware/iomcu` · `firmware/node` · `firmware/dial` · `firmware/rpbb` · `testbench/touch-injector/rp2350` |
+| code 9 | Teile der Firmware, die auf anderen Teilen aufbauen | `firmware/nodecore` · `firmware/panel/components/wifi_access` |
+| code 8 | Treiber und Verbindungscode auf einem SDK (Software Development Kit) | `firmware/devota` · `firmware/panel/components/art_flash` · `firmware/panel/components/c6_link` · `firmware/panel/components/can_twai` · `firmware/panel/components/display` · `firmware/panel/components/fw_ota` · `firmware/panel/components/gt911` · `firmware/panel/components/settings_nvs` · `firmware/panel/components/storage` · `firmware/rpbb/core` |
+| code 7 | Pins des Panel-Boards; die Regeln des Touch-Injectors | `firmware/panel/components/board` · `testbench/touch-injector/core` |
 | code 6 | Die Bildschirme des Panels; die Dateien des LA | `shared/ui` · `shared/la_sr` |
 | code 5 | Dienste auf dem Modell des Prüfstands | `shared/devupd` · `shared/prnfiles` · `shared/rsn9` · `shared/settings` · `shared/webaccess` |
-| code 4 | Ausgänge, Updates und die Einrichtung eines Flugzeugs | `shared/fwupdate` · `shared/outputs` · `shared/plane` |
-| code 3 | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien | `shared/artwork` · `shared/bench` · `shared/can` · `shared/files` · `shared/safety` · `shared/sense` |
-| code 2 | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` |
+| code 4 | Ausgänge, Updates, die Einrichtung eines Flugzeugs; die Regeln, die alle Funkmodule teilen | `shared/fwupdate` · `shared/ncore` · `shared/outputs` · `shared/plane` |
+| code 3 | Das Modell des Prüfstands, Sensoren, Sicherheit und Kartendateien; die kleinen Bildschirme | `shared/artwork` · `shared/bench` · `shared/can` · `shared/dial` · `shared/files` · `shared/safety` · `shared/sense` |
+| code 2 | Verbindung zum IOmcu, Logs, Empfängerbusse und Servoabläufe; das Aussehen | `shared/link` · `shared/logfile` · `shared/rxbus` · `shared/servo` · `shared/theme` |
 | code 1 | Module, die kein anderes benutzen | `shared/clock` · `shared/esc` · `shared/gfx` · `shared/ledstrip` · `shared/mstime` · `shared/scanner` · `shared/text` · `shared/touch` · `shared/vibe` |
 | code 0 | Je ein Leitungsformat oder eine Bibliothek | `protocols/*` · `third_party/*` |
 | web 4 | Werkzeuge für Build und Größe | `configurator/tools` · `flasher/tools` · `inlay/tools` · `viewer/tools` |
@@ -178,7 +183,7 @@ als INTERFACE-Bibliothek `rcbench_<modul>_rp2350`. Includes sind flach:
 
 | Modul | panel | iomcu | host |
 | --- | :-: | :-: | :-: |
-| `gfx` · `touch` · `ui` · `settings` · `logfile` · `files` | ja | | ja |
+| `gfx` · `theme` · `touch` · `ui` · `settings` · `logfile` · `files` | ja | | ja |
 | `link` · `bench` · `outputs` · `servo` · `safety` · `can` · `text` · `mstime` · `fwupdate` · `rxbus` · `sumd` · `crsf` · `exbus` | ja | ja | ja |
 | `artwork` · `esc` · `webaccess` · `clock` | ja | | ja |
 | `ppm` · `i2c_txq` | | ja | ja |
@@ -472,27 +477,51 @@ die dabei verlorene Zeit zurück.
 
 ## Befehle
 
-`tools/rc` ist der eine Befehl für die tägliche Arbeit:
+`./rc` ist der eine Befehl für die tägliche Arbeit; `python rc` und `tools/rc` sind dasselbe:
 
 ```bash
-tools/rc build iomcu iomcu-rbmod panel   # Images, wie CI sie baut; das Panel enthält die IOmcu-Images aus dem Baum
-tools/rc test arming                     # die Tests der Host-Suite und der Werkzeuge, deren Name passt; ohne Muster alle
-tools/rc check --fast                    # die Prüfungen von CI, die keinen Build des Baums brauchen
-tools/rc check                           # dazu die Host-Suite; bei C-Code auch Sanitizer, Analyse und die Images iomcu und panel
-tools/rc render overview --de            # einen Bildschirm nach docs/img/de/ zeichnen; ohne --de Englisch nach docs/img/
-tools/rc list                            # Images, Prüfungen und die Werkzeuge, die hier fehlen, mit dem Weg zu ihnen
+./rc setup                          # die Werkzeuge, die hier fehlen, mit dem Weg zu ihnen; --install holt einige
+./rc build iomcu iomcu-rbmod panel  # Images, wie CI sie baut; das Panel enthält die IOmcu-Images aus dem Baum
+./rc test arming                    # die Tests der Host-Suite und der Werkzeuge, deren Name passt; ohne Muster alle
+./rc check --fast                   # die Prüfungen von CI für jede Änderung
+./rc check                          # dazu die Host-Suite; bei C-Code auch Sanitizer, Analyse und 3 Images
+./rc check --changed                # jeder CI-Job, den die Änderung betrifft, auch Webseiten und alle Images
+./rc render overview --de           # einen Bildschirm nach docs/img/de/ zeichnen; ohne --de Englisch nach docs/img/
+./rc size                           # die gebauten Images und Seiten gegen ihre Größengrenzen halten
+./rc release --check                # tools/release.py mit den Wörtern dahinter
+./rc list                           # Images, Prüfungen und Werkzeuge
+./rc help                           # diese Liste; ./rc help check die Optionen eines Befehls
 ```
 
-Er braucht Python 3.10 oder neuer und läuft unter Linux und in Git Bash unter
+Er braucht Python 3.11 oder neuer und läuft unter Linux und in Git Bash unter
 Windows. Unter Windows startet er `idf.py` in `cmd.exe`, weil ESP-IDF die Shell
 von Git Bash nicht unterstützt. Die Builds der Images und der Host-Suite sind
 unter Linux gemessen; unter Windows sind sie nicht gemessen. `rc` liest die
-Images, ihre Optionen und die Prüfungen aus den Dateien in `.github/workflows/`
-und führt damit keine eigene Liste. ESP-IDF nimmt er aus `IDF_PATH` oder aus
+Images, ihre Optionen und die Prüfungen aus den Dateien in `.github/workflows/`.
+`tools/checks.toml` ergänzt, was dort nicht steht: die Pfade, die ein Job
+betrifft, was er braucht, seine Dauer und den Grund, wenn `rc` ihn CI überlässt.
+ESP-IDF nimmt er aus `IDF_PATH` oder aus
 `~/esp/`, das pico-sdk aus `PICO_SDK_PATH`. Das Image `panel` liegt in
 `firmware/panel/build/`, jedes andere in einem eigenen Ordner (`rc list images`),
 jedes mit eigener `sdkconfig`, die `rc` neu erzeugt, wenn `sdkconfig.defaults`
 neuer ist.
+
+`rc check --changed` vergleicht den Baum mit `--base` (`origin/main`). Zuerst
+laufen die Doxygen-Prüfung gegen diese Basis und cppcheck über die geänderten
+C-Dateien, die der Tests eingeschlossen. Es folgen die Prüfungen für jede
+Änderung, bis zu 8 zugleich. Ein Fehler bis hierher beendet den Lauf. Danach
+kommen die Jobs, die die Änderung betrifft, vom kürzesten zum längsten. Ein Job,
+der auf dem Runner von CI 5min oder länger dauert, sagt das vor seinem Start. Die
+Images entstehen in einem Ordner des Laufs, und das Panel enthält die vorher
+gebauten IOmcu-Images. Der Lauf einer Webseite nutzt ihren Ordner im Baum:
+`npm ci` läuft dort, wenn `package-lock.json` neuer ist als `node_modules/`. Das
+Ende der Ausgabe nennt, was nicht lief und warum.
+
+`rc setup --install` zeigt jeden Befehl, bevor er läuft, und ruft weder `sudo`
+noch `winget` auf. Es holt die Python-Pakete, Doxygen und cppcheck (Linux), das
+pico-sdk und Chromium für Playwright. Was kein Python-Paket ist, kommt nach
+`~/.local/share/rcbench-tools` oder in den Ordner, den `RC_TOOLS` nennt; Chromium
+kommt in den Ordner, den Playwright nutzt.
 
 Die Befehle darunter sind die einzelnen Schritte:
 
@@ -533,7 +562,7 @@ python3 tools/c6_image.py device node-bal firmware/node/build-bal/rcbench-node.b
 python3 tools/c6_image.py device node-display firmware/node/build-display/rcbench-node.bin
 python3 tools/c6_image.py device node-ws185 firmware/node/build-ws185/rcbench-node.bin
 python3 tools/c6_image.py device node-ws169 firmware/node/build-ws169/rcbench-node.bin
-v=0.24.1-rc6   # die Version des Baums, shared/link/include/rcbench_version.h
+v=$(python3 tools/release.py version)   # die Version des Baums, shared/link/include/rcbench_version.h
 cp firmware/dial/build/rcbench-dial.bin /media/sdcard/BENCH/UPDATES/rcbench-dial-$v.bin
 cp firmware/node/build-pwr/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-pwr-$v.bin
 cp firmware/node/build-bal/rcbench-node.bin /media/sdcard/BENCH/UPDATES/rcbench-node-bal-$v.bin
@@ -674,9 +703,10 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 
 | Werkzeug | Zweck |
 | --- | --- |
-| `tools/rc`, `tools/rc.py`, `tools/rc_ci.py` | ein Befehl zum Bauen, Testen, Prüfen und Zeichnen ([Befehle](#befehle)); `rc` findet ein Python, `rc.py` enthält die Befehle, `rc_ci.py` liest die Prüfungen, die Images und die Releases der Werkzeuge aus den Workflows; `rc check` endet mit 0, wenn alles lief und bestand, mit 1, wenn eine Prüfung fehlschlug, mit 2, wenn ein Werkzeug fehlt |
+| `rc`, `tools/rc`, `tools/rc.py`, `tools/rc_ci.py`, `tools/rc_table.py`, `tools/rc_changed.py`, `tools/rc_setup.py`, `tools/checks.toml` | ein Befehl zum Bauen, Testen, Prüfen und Zeichnen ([Befehle](#befehle)); `rc` im Wurzelordner ist Shell-Skript und Python-Programm in einem, `tools/rc` findet ein Python, `rc.py` enthält die Befehle, `rc_ci.py` liest die Prüfungen, die Images und die Releases der Werkzeuge aus den Workflows, `rc_table.py` liest `checks.toml` und hält es gegen sie (`rc list --check`, das CI ausführt), `rc_changed.py` ist `check --changed`, `rc_setup.py` ist `setup` und `size`; `rc check` endet mit 0, wenn alles lief und bestand, mit 1, wenn eine Prüfung fehlschlug, mit 2, wenn ein Werkzeug fehlt |
 | `tools/coverage.py` | misst die Line Coverage der Host-Suite, erzwingt die Untergrenzen (94% gesamt, 85% je Datei) und schreibt den Wert in ganzen Prozent in `README.md` und `README-de.md`; `--check` schlägt unter einer Untergrenze fehl, wenn dieser Wert um mehr als 1 Prozentpunkt von der Messung abweicht, und bei einer C-Datei unter `shared/` oder einer Kern-Datei unter `protocols/`, die nicht in der Messung steht oder keine Zähler hat; `--table` schreibt die Tabelle je Datei, `--json` die Rohzahlen, und `--from-json` liest sie |
 | `tools/mutate.py` | ändert in einer Kopie des Baums jeweils eine Zeile von `shared/` oder eines Kerns unter `protocols/` (ein Vergleich umgedreht, eine Grenze plus oder minus 1, eine gespeicherte Zuweisung entfernt), baut die Host-Suite, führt sie aus und meldet die Änderungen, mit denen die Suite besteht; standardmäßig die seit `origin/main` geänderten Zeilen, höchstens 60 Mutanten und 2700s; CI führt es bei einem Pull Request und bei einem von Hand gestarteten Lauf auf einem Branch außer `main` aus und schlägt bei einem Überlebenden nicht fehl |
+| `tools/check_cmake_edges.py` | hält die Module, die die CMake-Dateien nennen (`REQUIRES`, `PRIV_REQUIRES`, `target_link_libraries()`, Include-Ordner und Quellen eines anderen Moduls), an den `#include`-Zeilen, für den Zweig von ESP-IDF und den einfachen getrennt; `--check` schlägt fehl bei einem eingebundenen Modul, das nicht genannt ist, bei einem genannten, das nichts einbindet, und bei einem, das ein öffentlicher Header einbindet und nur `PRIV_REQUIRES` oder `PRIVATE` nennt; `EXCEPTIONS` im Werkzeug hält, was bleibt, mit dem Grund ([Ebenen](#ebenen)) |
 | `tools/check_mutants.py` | zählt die Mutanten, die `tools/mutate.py` aus jeder `.c`- und `.h`-Datei unter `shared/safety` und `shared/outputs` macht, so wie der wöchentliche Lauf in `mutation.yml` sie nennt, liest die Shards und das Budget aus dem Aufruf dieses Laufs und leitet den Anteil ab, den eine Woche erreicht (das Budget geteilt durch 42s je Mutante und Shard; die Mutanten von `shared/safety` stehen in jedem Shard vorn); `--check` schlägt fehl, wenn eine Zahl in `mutation.yml`, `STATUS.md`, `CONTRIBUTING.md`, `docs/Building.md` oder `docs/Building-de.md` abweicht oder ein Satz, der eine nennt, nicht genau einmal gefunden wird; `--update` schreibt die gezählten Zahlen und behält das Tausendertrennzeichen jeder Zahl |
 | `tools/check_sanitizers.py` | konfiguriert den Sanitizer-Build und schlägt fehl, wenn nicht jeder Compile-Befehl unter `shared/`, `protocols/` und `test/host/` `-fsanitize=address,undefined`, `-fno-sanitize-recover=all` und `-fno-omit-frame-pointer` trägt und kein anderes Flag dieser Familie |
 | `tools/check_loop_waits.py` | liest die C-Dateien von `firmware/iomcu/src` und jedes Verzeichnisses unter `shared/` und `protocols/`, das `firmware/iomcu/CMakeLists.txt` hinzufügt, die Ordner `rp2350/` eingeschlossen, und schlägt fehl bei `tight_loop_contents()` in einer `while`-, `do`- oder `for`-Schleife, bei einer `while`- oder `for`-Schleife mit leerem Rumpf, bei einer Schleife, die die Mikrosekundenuhr liest (`time_us_32()`, `time_us_64()`, `get_absolute_time()`, `to_ms_since_boot()`, `to_us_since_boot()`), bei einem Aufruf von `busy_wait_*()` oder `sleep_*()`, bei einem Aufruf einer Funktion mit `_blocking` im Namen (`pio_sm_put_blocking()`, `spi_write_blocking()`, `spin_lock_blocking()`) und bei einem Aufruf von `printf()`, `vprintf()`, `puts()`, `fputs()` oder `putchar()` oder eines als eines davon definierten Makros, an einer Stelle, die seine Ausnahmeliste nicht nach Datei, Funktion, Art und, bei einer Ausgabe, dem Anfang des ersten Literals, bei einer Schleife, ihrem Schlüsselwort und ihrer Bedingung, bei einem blockierenden Aufruf, dem Anfang des Namens der aufgerufenen Funktion nennt; die Liste nennt die Hauptschleife, den Code von Kern 1, die SPI-Übertragungen des CAN-Controllers (höchstens 15 Byte bei 10MHz, 12us), den Spin-Lock der Übergaben zwischen den beiden Kernen, die Wartezeiten des Boots (den Start von Kern 1, 100ms; das Abschalten des PD mini, 3500ms; den Reset des CAN-Controllers, 11ms), `can_drain()` beim Neustart des Updates (höchstens 35 000us, Arming gesperrt), ein Umverdrahten von TONE (5000us), das zeitgestempelte PWM-Schreiben der Erfassung (5us), das Leeren des Empfangs der Hitec- und ESC-Leitungstreiber (64 FIFO-Lesevorgänge), den Treibertest des Bench-Konsolen-Builds, die Zeitstempel des Trace-Builds, die Boot-Zeilen und die Zeilen des Speichers; ein Eintrag, der nichts trifft, schlägt fehl; das Lesen ist textuell, eine Wartezeit hinter einem anderen Makro und Code in einem Header werden nicht gelesen; `--check` endet mit 1 bei einem Fund |
@@ -688,11 +718,13 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/wiki_links.py` | schreibt die Links einer Kopie von `docs/` für das Wiki um, das Seiten über ihren Titel adressiert: `Page.md` wird zu `Page`, ein Ziel oberhalb von `docs/` zu einer Repository-URL (`blob`, `tree`, `raw` für ein Bild); vergleicht jede Seite über markdown-it-py 3.0.0 mit ihrer Umschreibung und endet bei jeder anderen Abweichung mit 1, mit Seite und Zeile; `--check` ändert nichts; `--verify` schlägt bei einer umgeschriebenen Seite fehl, deren Links ein Wiki nicht öffnen kann |
 | `tools/printer_files.py` (mit `printer_spec.py`, `printer_steps.py`) | liest Etikettendrucker-Dateien wie `prn_parse()` (`protocols/printers/README.md`); `--check DATEI...` schlägt fehl bei einer Datei, die der Leser abweist, mit ihrem Code E01 bis E30 und ihrer Zeile, und bei einer Datei ohne `licence MIT`, die Zeile `# SPDX-License-Identifier: MIT` oder eine `source`; CI führt es auf `protocols/printers/*.prn` aus; `--dump DATEI...` gibt je Datei eine Zeile mit dem aus, was der Leser übernommen hat, die `test/host/prn_parity.py` an 3.000 veränderten Dateien mit `prn_parse_dump` vergleicht |
 | `tools/check_formats.py` | kompiliert `shared/` mit jedem Aufruf von `TR()` und jedem Wort des Berichts durch sein englisches Literal ersetzt, unter `-Wformat=2 -Wformat-nonliteral -Wformat-signedness`, und schlägt bei jeder Warnung fehl: jedes englische Format gegen die Argumente seines Aufrufs ([Sprache](Language-de.md)) |
-| `tools/check_literals.py` | liest die C-Literale der Seiten von SERVO NODE, der Werte der YGE-Programmierung und des Startbilds des runden Moduls; `--check` schlägt fehl bei einem Wort in Großbuchstaben, das nicht aus der Texttabelle kommt, außer bei den Begriffen, die es als in beiden Sprachen englisch aufführt, und bei einem aufgeführten Begriff, den keine Datei zeichnet |
+| `tools/check_literals.py` | liest die C-Literale der Seiten von SERVO NODE, der Werte der YGE-Programmierung und der eigenen Bildschirme der Module; `--check` schlägt fehl bei einem Wort in Großbuchstaben, das nicht aus einer Texttabelle kommt, außer bei den Begriffen, die es als in beiden Sprachen englisch aufführt, bei einem aufgeführten Begriff, den keine Datei zeichnet, und bei einem Paar aus Englisch und Deutsch in einer C-Quelle außerhalb der Tabellen |
+| `tools/check_web_texts.py` | liest die Quellen und die `index.html` des Konfigurators, des Flashers, des Log-Viewers und des Inlay-Creators; `--check` schlägt fehl bei einem Text, der nur in einer Sprache steht, und bei einer Wahl nach der Sprache außerhalb der Tabelle der Seite |
+| `tools/gen_panel_words.py`, `tools/panel_words_literal.tsv` | erzeugt `configurator/core/panel_words.ts` und `flasher/src/panel_words.ts`, die Wörter des Panels, die diese Seiten nennen, aus der Texttabelle am Tag des Releases, das jede beschreibt; `--check` schlägt fehl, wenn eine Datei abweicht, wenn eine genannte ID am Tag fehlt und wenn ein Wort des Panels in Großbuchstaben als Literal ohne Zeile in der Liste steht; es listet die Wörter, die das nächste Release ändert. Ohne den Tag prüft es nur die IDs, mit `--strict` schlägt es fehl |
 | `tools/check_units.py` | hält Zahl und Einheit ohne Leerzeichen dazwischen (`40s`, `6.00V`, `%ums`, eine Zellenzahl `6S`) in den Dokumenten, den Texten und Berichten der Oberfläche (`ui_text.def` und die String-Literale von `shared/ui/` und der Berichtsschreiber) und den Kommentaren des Codes; `--check` schlägt fehl bei Zahl, Leerzeichen und Einheitenzeichen, bei einer Einheit in Großbuchstaben nach einer Zahl in den Texten, die das Panel zeigt (`500MS`, `50 HZ`; S allein ist die Zellenzahl), und bei einem Eintrag in `tools/check_units_allow.txt`, der nichts trifft, `--fix` entfernt das Leerzeichen; Log- und Konsolenzeilen, CSV-Kopfzeilen, Datendateien außer den Panel-Texten der ESC-Profile und veröffentlichte Abschnitte des CHANGELOG gelten nicht |
 | `tools/check_twins.py` | vergleicht jede englische Seite mit ihrem deutschen Gegenstück nach der Struktur: `docs/X.md` mit `docs/X-de.md`, `README.md` mit `README-de.md`, `help/content/en/X.md` mit `help/content/de/X.md`; `--check` schlägt fehl bei einer Überschriftenebene, die in der Folge der Überschriften abweicht, und bei einer Tabelle unter einer Überschrift mit anderer Zeilenzahl; Text in einem Codeblock wird übersprungen; Wörter, Zahlen, Bilder und Links werden nicht verglichen |
 | `tools/texts.py`, `tools/text_preview.py` | finden, zeigen, rendern und prüfen einen Text der Oberfläche ([Sprache der Oberfläche](Language-de.md#einen-text-hinzufügen)); `text_preview.py` findet die Ansichten, die ihn zeichnen: beim Panel über die Aufzeichnung von `render_ui.py`, beim Dial und bei den Modulen über die Bilder, die mit seinen Buchstaben wechseln |
-| `tools/textdb.py` | der eine Leser der Texte auf Englisch und Deutsch für die Python-Werkzeuge: die Tabelle `ui_text.def`, die Arrays in den C-Quellen der Module, die ESC-Profile, die Quellen der Webseiten und `shared/text/glossary.tsv`; ein Eintrag der Tabelle in unbekannter Form ist ein Fehler mit seiner Zeile |
+| `tools/textdb.py` | der eine Leser der Texte auf Englisch und Deutsch für die Python-Werkzeuge: die Tabellen `ui_text.def` und `node_text.def`, die ESC-Profile, die Quellen der Webseiten und `shared/text/glossary.tsv`; ein Eintrag der Tabelle in unbekannter Form ist ein Fehler mit seiner Zeile |
 | `tools/gen_glossary.py` | schreibt die Tabelle des Glossars in `docs/Language.md` und `docs/Language-de.md` aus `shared/text/glossary.tsv`; `--check` schlägt fehl, wenn eine Seite abweicht |
 | `tools/check_texts.py` | findet die Wörter, die `shared/text/glossary.tsv` verbietet, in den Texten, die `textdb.py` liest, und im Fließtext der Markdown-Seiten; `--check` schlägt fehl, wenn eine Datei mehr Verwendungen eines Begriffs enthält, als `tools/check_texts_baseline.txt` zählt, `--list TERM` nennt jede Verwendung, `--update` senkt die Zahlen, `--update PATH` oder `--update TERM` schreibt die vorhandenen; Konsole, Logzeilen und CSV-Kopfzeilen sind nicht abgedeckt |
 | `tools/merge_texts.py`, `tools/old_texts.py`, `tools/c_tables.py` | bringen die Wörter der Oberfläche aus der Form in mehreren Dateien (Englisch in `ui_text.def` und im Schema, Deutsch in `ui_text_de.c`) in die eine Tabelle, `shared/text/include/ui_text.def`; `merge BASE THEIRS` übernimmt beim Merge die Textänderungen eines Branches, der noch die alte Form hat, in die Tabelle ([Sprache der Oberfläche](Language-de.md#einen-text-hinzufügen)) |
@@ -714,7 +746,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/check_wifi_secrets.py` | schlägt fehl, wenn die Namen von HOTSPOT-PASSWORT oder WEB-CODE in einer Quelle von `firmware/panel/` oder `shared/` vorkommen, die nicht auf der Liste des Werkzeugs steht, und bei einem Log- oder Konsolenaufruf, dessen Argumente einen davon nennen |
 | `tools/gen_cats.py` | erzeugt die Katzenzeichnungen der Panel-Seiten als lauflängenkodierte Tabellen; `--check` schlägt fehl, wenn die eingecheckten Dateien abweichen, `--preview DIR` schreibt jede Pose als PNG; braucht Pillow 12.3.0, die Version, die CI festlegt |
 | `tools/gen_scanner_codes.py` | schreibt `shared/scanner/scanner_codes.c`, den Einstellcode "Serial Output" des QR-Scanners als Matrix von 21 x 21 Modulen, und prüft ihn als QR-Code: Finder- und Timing-Muster, das dunkle Modul, die Formatbits, die Reed-Solomon-Prüfung; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht oder eine Prüfung fehlschlägt, `--from-png IMAGE` gibt die Matrix eines Bildes aus (braucht Pillow) |
-| `tools/gen_log_presets.py` | erzeugt `viewer/src/gen/tables.ts`, die Presets, Wortlisten, Grenzen, Art-Texte, Markerwörter und Vergleichsfarben des Log-Viewers im Browser, aus den C-Tabellen von `shared/logfile`, `ui_text.def` und `shared/ui/ui_theme.c`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht. Der Host-Test `log_figures` hält `viewer/test/reader-figures.json`, die Zahlen des C-Lesers zu `test/host/fixtures` und `viewer/test/cases`, an den C-Leser; die Unit-Tests des Viewers halten dessen Leser an diese Datei ([viewer/README.md](../viewer/README.md)) |
+| `tools/gen_log_presets.py` | erzeugt `viewer/src/gen/tables.ts`, die Presets, Wortlisten, Grenzen, Art-Texte, Markerwörter und Vergleichsfarben des Log-Viewers im Browser, aus den C-Tabellen von `shared/logfile`, `ui_text.def` und `shared/theme/ui_theme.c`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht. Der Host-Test `log_figures` hält `viewer/test/reader-figures.json`, die Zahlen des C-Lesers zu `test/host/fixtures` und `viewer/test/cases`, an den C-Leser; die Unit-Tests des Viewers halten dessen Leser an diese Datei ([viewer/README.md](../viewer/README.md)) |
 | `tools/inlay_catalogue.py` | erzeugt `inlay/src/catalogue.json`, die Elemente des Inlay-Creators (Namen, Quelldateien, Höhe und den Umriss von oben mit 0,5mm Spiel), aus den STL- und STEP-Modellen von `hardware/mechanical/models`; `--check` schlägt fehl, wenn die eingecheckte Datei abweicht ([inlay/README.md](../inlay/README.md)) |
 | `tools/inlay_assembly_stl.py` | schreibt `hardware/mechanical/models/casing/rcbench_case_assembly.stl` mit Open CASCADE: die Baugruppe `rcbench_case.step` mit dem M16-Not-Aus von `estop_m16_assembly.step` in ihrer Bohrung, vernetzt mit 0,1mm linearer Abweichung; `--check` vergleicht die eingecheckte Datei mit den STEP-Dateien (Box innerhalb 0,1mm, Silhouettenfläche innerhalb 0,5%) |
 | `tools/inlay_step_check.py` | liest eine STEP-Datei des Inlay-Creators mit Open CASCADE (das Paket `cadquery-ocp`) und prüft einen gültigen geschlossenen Körper, seine Flächenzahl und sein Volumen; `--designs inlay/test/ocp-designs.txt` exportiert und prüft jeden Entwurf der Datei |
@@ -728,6 +760,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/ci_gate.py` | wartet auf den CI-Lauf eines Commits und schlägt fehl, wenn keiner bestanden hat; `release.yml` und ein manueller Lauf von `docs.yml` führen es aus, bevor sie etwas veröffentlichen |
 | `tools/ci_changes.py` | entscheidet, welche Firmware-Images der CI-Lauf eines Pull Requests baut; `--join` ist der Schritt der vorgeschriebenen Checks, der einen übersprungenen Image-Job nur auf diese Entscheidung hin hinnimmt; `--covers AREA BUILD_DIR` hält die Compile-Befehle eines Builds an die Ordner, die die Entscheidung benutzt; `--check`, das CI ausführt, schlägt bei einer Quelle eines Images mit einem `#include` mit `../` fehl |
 | `tools/ci_shards.py` | die C-Dateien, die clang-tidy und cppcheck in der CI lesen, und ihre Shards: `files ANALYSER --shard I/N`, `options` (die Optionen von cppcheck), `pack` (die Einträge eines cppcheck-Shards); `--check`, das CI ausführt, schlägt fehl, wenn eine C-Datei nicht in genau einem Shard von jedem steht |
+| `tools/release.py`, `tools/release_texts.tsv` | `bump X.Y.Z[-rcN]` setzt die Version des Baums, `pages X.Y.Z[-rcN]` setzt die Webseiten auf ein veröffentlichtes Release, `version` gibt die Version des Baums aus; `--check` schlägt fehl, wenn ein Text der Dokumentation eine andere Version nennt als `rcbench_version.h` ([Ein Release vorbereiten](#ein-release-vorbereiten)) |
 | `tools/release_kind.py` | liest einen Release-Tag und gibt seine Art aus, `testing` für einen Release Candidate (`-rcN`) oder eine ungerade Minor-Nummer und `stable` für eine gerade, mit den Flags `prerelease` und `latest`, nach denen `release.yml` veröffentlicht; mit den Tags der vollen Releases auf GitHub dahinter ist `latest` `false` für einen stabilen Tag, der älter als einer davon ist; Exit-Code 1 bei einem Tag außerhalb der Form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | lässt Doxygen 1.18.0 mit dem `Doxyfile` über den C-Code von `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` und `testbench/touch-injector/core/` laufen, ohne die erzeugten Tabellen, und vergleicht seine Warnungen, als Datei, Meldung und Text der genannten Zeile ohne Zeilennummer, mit `tools/doc_check_baseline.txt`; ergänzt eine Warnung für eine C-Datei ohne `@file`-Block oder ohne dessen `@brief`; `--check` schlägt fehl bei einer Warnung, die nicht in der Baseline steht, und bei einer Zeile der Baseline, die der Baum nicht erzeugt, mit `--base REF` außerdem bei jeder Warnung in einer C-Datei, die seit der Merge-Base mit `REF` hinzugekommen ist, auf einer geänderten Zeile oder deren Kommentarblock bei einem fehlenden `@file`-Block in einer geänderten Datei und bei einem Kommentarblock ohne `@brief`, den die Änderung hinzufügt oder bearbeitet; eine umbenannte Datei gilt als neu; `--update` schreibt die Baseline neu. Es zählt außerdem mit `tools/doc_gaps.py` statische Hilfsfunktionen ohne `@param` oder `@return`, Kommentarblöcke ohne `@brief` und Enumeratoren ohne Text und schlägt fehl bei einer Datei mit mehr davon, als `tools/doc_gaps_baseline.txt` hält; `--update` senkt diese Zahlen nur, `--update DATEI` schreibt die einer Datei. `tools/doc_gaps_names.txt` nennt die Enumeratoren, deren Name alles sagt, mit dem Grund. Das HTML in `build/doxygen/html/` ist die [C-API-Referenz](https://subtilitas.github.io/rcbench/api/) (API: Application Programming Interface) |
 | `tools/check_comment_refs.py` | `--check` schlägt fehl bei einem Kommentar der versionierten Quellen (C, Header, PIO, Python, Shell, YAML, CMake, TypeScript, JavaScript), der einen Test (`test_<name>`), einen Aufruf (`name()`), einen Typ (`name_t`), ein Makro, eine Variable oder Funktion ohne Klammern (`PDMINI_READ_STATE`, `press_pane`) oder eine Datei nennt, die der Baum nicht hat: ein Test ist ein Dateiname ohne Endung oder ein Bezeichner im Code; ein Aufruf, Typ oder Name wird in C unter `shared/`, `protocols/`, `firmware/`, `testbench/` und `test/host/` beurteilt, wenn sein Präfix mindestens 3 Definitionen des Baums beginnt; eine Datei mit Pfad, wenn ihr erster Ordner ein Ordner des Baums ist (der `include/`-Ordner eines Moduls darf fehlen), eine Datei ohne Pfad, wenn sie mit einem solchen Präfix beginnt; ein Absatz eines Kommentars, der ein SDK nennt, darf dessen Symbole und Dateien nennen; Platzhalter (`x.h`, `BRAND_panel.c`) und Dateinamen in `test/tools/` bleiben unbeachtet; ein Name darf um ganze Segmente eines Bezeichners kürzer sein; `tools/check_comment_refs_allow.txt` hält die Namen von Chips, Schaltplänen und SDKs mit ihrem Grund, und eine Zeile, die kein Kommentar braucht, schlägt fehl |
@@ -809,7 +842,7 @@ Dienst.
 | --- | --- | --- |
 | `ci.yml` | Push auf `main`, Tag `v*`, das Label `ci` an einem Pull Request, sobald seine Reviews sauber sind (ein Push auf einen Pull Request startet keinen Lauf; jedes andere Label startet einen Lauf, der nichts baut und die Pflicht-Checks binnen 2min fehlschlagen lässt, danach braucht der Head `ci` abgenommen und neu gesetzt), manuell (`gh workflow run ci.yml --ref <branch>`, dessen Checks ein Pull Request nicht übernimmt) | Host-Suite; dieselbe Suite unter AddressSanitizer und UBSan (UndefinedBehaviorSanitizer); Coverage-Untergrenzen; der Codecov-Upload in einem eigenen Job, den keine vorgeschriebene Prüfung braucht und der fehlschlägt, wenn der Upload fehlschlägt; die Prüfungen, die erzeugte Dateien an ihre Quellen binden (Fonts, Platinenzeichnungen, Katzentabellen, ESC-Profiltabellen, Dateimanager-Texte); die Prüfungen von Dateigröße, Docs, Zahlen des Mutationslaufs, Wi-Fi-Geheimnissen, Einheiten, Schreibregeln, Webhilfe, `SECURITY.md`-Parsern, Wiki-Links, Screenshots und Textbreite; die Prüfung der übersetzten Formate; die Prüfung des Codes, den der IOmcu baut, auf Warteschleifen, Sleeps, blockierende Aufrufe und blockierende Ausgaben (`tools/check_loop_waits.py`); der Frame-Kosten-Job; die Prüfung der Protokollmodule; clang-tidy 22.1.8 und cppcheck 2.17.1 über `shared/`, die Kerne unter `protocols/` und `test/host/`, die Klassen warning, performance und portability von cppcheck über `firmware/` und die Pin-Treiber unter `protocols/`, und ruff; die pytest-Fälle der Werkzeuge; die Prüfung der Doxygen-Kommentare mit `tools/doc_check.py`, die bei einem Pull Request auch bei jeder Warnung in einer C-Datei fehlschlägt, die er hinzufügt, oder auf einer Zeile, die er ändert; bei einem Pull Request die Mutationsprüfung der geänderten Zeilen, die meldet und bei einem Überlebenden nicht fehlschlägt; das Image des C6-Funks aus dem Ordner `slave/` von esp_hosted mit ESP-IDF v6.1 für den ESP32-C6 (`c6.yml`, [Das C6-Image](C6-de.md#das-c6-image)); Panel-Builds mit ESP-IDF v6.1 für den ESP32-P4 in vier Varianten (`panel.yml`), darunter die, die ein Release veröffentlicht, jede mit der Prüfung der erzeugten sdkconfig gegen `sdkconfig.defaults` (`tools/check_sdkconfig.py`), der Prüfung des Images gegen seinen Update-Slot, der Stack-Prüfung und der Prüfung, dass es enthält, was seine Variante nennt, und sonst nichts: die IOmcu-Images, den Touch-Injector, die Frame-Zeilen der Konsole (`tools/check_perf_log.py`), das Konsolen-Relay und exFAT; die Images der Module und des Dial mit ihren Prüfungen (`node.yml`, `dial.yml`); IOmcu-Build mit pico-sdk 2.3.0 mit der Prüfung der Pinbelegung und der Stacks seiner zwei Kerne, ein zweiter mit `-DSENSE_TRACE=ON` und derselben Stack-Prüfung, der fehlschlägt, wenn das Standard-Image ein Trace-Symbol enthält, und ein dritter mit `-DIOMCU_CONSOLE=ON` und derselben Stack-Prüfung, der fehlschlägt, wenn das Standard-Image ein Symbol der Konsole enthält, und die Prüfung des SRAM-Spielraums jedes IOmcu-Images (`tools/check_ram.py`); der Build des Touch-Injectors mit pico-sdk 2.3.0 für `waveshare_rp2350_zero`, nicht hochgeladen; der Browser-Test des Dateimanagers (`Web file manager browser test`: das Target `wa_page_dump`, dann `test/web` mit Node.js 24 und Chromium, Traces und Screenshots 14 Tage lang nur bei einem Fehlschlag aufbewahrt); Firmware-Artefakte einschließlich eines zusammengeführten Panel-Images für Offset 0 |
 | `docs.yml` | das Ende eines bestandenen CI-Laufs eines Push auf `main`; manuell, dann wartet er auf den CI-Lauf des Commits (`tools/ci_gate.py`) | spiegelt `docs/` dieses Commits ins GitHub-Wiki, außer das Wiki enthält einen späteren Commit |
-| `mutation.yml` | sonntags 03:17 UTC, manuell | die Mutanten der Zeilen von `shared/safety` und `shared/outputs` (10729 Mutanten in 140 Dateien) in 6 parallelen Shards, ohne Obergrenze der Mutantenzahl; `shared/safety` steht vorn in der Liste, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` und `prog5v_lost.c` an ihrem Anfang, und Shard i nimmt jede 6. Mutante ab Platz i; nach 18000s startet in einem Shard keine mehr, das sind etwa 428 Mutanten zu je 42s, also laufen die 1221 Mutanten von `shared/safety` jede Woche und etwa 1.347 der 9508 von `shared/outputs`; ein Shard, der Mutanten übrig lässt, meldet das in einer Warnung am Lauf und in seiner Zusammenfassung, mit der Zahl je Datei; schlägt bei einer überlebenden oder übrig gebliebenen Mutante nicht fehl; das Ergebnis sind die Artifacts `mutation-full-0` bis `mutation-full-5` und die Job-Zusammenfassungen |
+| `mutation.yml` | sonntags 03:17 UTC, manuell | die Mutanten der Zeilen von `shared/safety` und `shared/outputs` (10851 Mutanten in 145 Dateien) in 6 parallelen Shards, ohne Obergrenze der Mutantenzahl; `shared/safety` steht vorn in der Liste, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` und `prog5v_lost.c` an ihrem Anfang, und Shard i nimmt jede 6. Mutante ab Platz i; nach 18000s startet in einem Shard keine mehr, das sind etwa 428 Mutanten zu je 42s, also laufen die 1318 Mutanten von `shared/safety` jede Woche und etwa 1.250 der 9533 von `shared/outputs`; ein Shard, der Mutanten übrig lässt, meldet das in einer Warnung am Lauf und in seiner Zusammenfassung, mit der Zahl je Datei; schlägt bei einer überlebenden oder übrig gebliebenen Mutante nicht fehl; das Ergebnis sind die Artifacts `mutation-full-0` bis `mutation-full-5` und die Job-Zusammenfassungen |
 | `iomcu.yml` | von `ci.yml` und `release.yml` aufgerufen | die Images des IOmcu mit pico-sdk 2.3.0 in drei parallelen Jobs (module, carriers, rsn9) mit ihren Stack- und SRAM-Prüfungen; ein Release lässt die Builds mit Trace und Konsole und den Build `rsn` weg |
 | `panel.yml` | von `ci.yml` und `release.yml` aufgerufen | das Image des Panels, ein Job je Variante: `release` (`-D RCBENCH_PERF_LOG=OFF`), `default`, `noinject` und `console`; ein Release baut nur `release`, mit den Schritten und Prüfungen der CI; Artefakte `panel-release` und `panel` (der Build `default`) |
 | `node.yml`, `dial.yml` | von `ci.yml` und `release.yml` aufgerufen | die fünf Images der Module, je ein Job, und die Images des Dial; Artefakte `node`, `dial` und `dial-k518` |
@@ -947,8 +980,8 @@ Release und über dem Patch-Release davor: 0.23.18 < 0.24.0-rc1 <
 die Images tragen `MAJOR.MINOR.PATCH-rcN` als Versionstext und im
 Dateinamen (`rcbench-panel-p4-v0.24.0-rc1.bin`,
 `rcbench-dial-0.24.0-rc1.bin`). Die IDENTITY-Page des IOmcu trägt N ab
-Protokoll 4.50 in Register 9: ein IOmcu auf 0.24.1-rc6 meldet 0.24.1-rc6,
-und sein Image unterscheidet sich vom Image jedes anderen rc. Der
+Protokoll 4.50 in Register 9: ein IOmcu auf einem Release Candidate meldet
+sein `-rcN`, und sein Image unterscheidet sich vom Image jedes anderen rc. Der
 Bluetooth-LE-Status der Module und des Dial und BLE OTA
 (Over-the-Air-Update) tragen nur MAJOR.MINOR.PATCH: ein Gerät auf
 0.24.0-rc1 meldet 0.24.0.
@@ -966,6 +999,39 @@ python3 tools/release_kind.py v0.21.0   # kind=testing prerelease=true latest=fa
 python3 tools/release_kind.py v0.22.0   # kind=stable prerelease=false latest=true
 python3 tools/release_kind.py v0.22.0 v0.20.0 v0.24.0   # kind=stable prerelease=false latest=false
 ```
+
+### Ein Release vorbereiten
+
+`shared/link/include/rcbench_version.h` ist die einzige Quelle der Version.
+Zwei Befehle setzen die Nummern, einer vor dem Tag und einer nach dem
+Release:
+
+```bash
+python3 tools/release.py bump X.Y.Z-rcN    # im Pull Request des Release
+python3 tools/release.py pages X.Y.Z-rcN   # sobald das Release veröffentlicht ist
+```
+
+| | `bump` | `pages` |
+| --- | --- | --- |
+| Folgt | dem Baum | dem veröffentlichten Release: Wer die Webseiten liest, hat dessen Panel, nicht das des Baums |
+| Schreibt | den Header, die Stellen in `docs/` und `help/`, die `tools/release_texts.tsv` nennt, die Screenshots des Startbilds und von SETUP > ABOUT in beiden Sprachen | `configurator/package.json` und ihre Lock-Datei, `configurator/drawings/anchors.json`, die Anker von `configurator/core/catalogue.ts` und mit `tools/gen_panel_words.py` die Wörter des Panels im Konfigurator und im Flasher |
+| Lehnt ab | eine Version, die nicht neuer ist (`--back` nimmt eine ältere und macht einen Schritt rückgängig), einen Baum, dessen Versionstexte sich widersprechen | ein Release, dessen Tag im Klon fehlt |
+
+Beide enden mit der Liste dessen, was ein Mensch tut. Nach `bump` sind das
+der Abschnitt in `CHANGELOG.md`, die Größe des Panel-Images in
+[Performance](Performance-de.md) und die Aussagen, die die alte Version
+nennen. Der Befehl macht keinen Commit und keinen Tag: Der Tag kommt auf den
+gemergten Commit auf `main`.
+
+`python3 tools/release.py --check` läuft in CI. Eine Seite, die kein genaues
+Release braucht, sagt "das aktuelle Release". Ein Text, der die Version des
+Baums nennt, hat eine Zeile in `tools/release_texts.tsv`: `place` für einen,
+den `bump` schreibt, `measured` für eine Zahl, die an einer Version gemessen
+ist, `limit` für die letzte oder erste Version eines Verhaltens und `fact` für
+ein Datum oder ein Beispiel. Steht der Baum auf einem Release Candidate,
+schlägt die Prüfung bei seiner Version außerhalb der Tabelle fehl; bei einem
+finalen Release listet sie einen solchen Text und besteht, weil auch Beispiele
+finale Releases nennen.
 
 `https://github.com/subtilitas/rcbench/releases/latest` nennt das neueste
 Stable-Release. 0.22 ist die letzte Release-Linie für das ESP32-S3-Panel,

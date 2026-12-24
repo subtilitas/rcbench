@@ -262,6 +262,9 @@ void srn_phase(char *b, size_t n);
 /** @brief Whether the preparation mends what @p why names.
  *  @param why a gate text  @return true then */
 bool srn_mends(const char *why);
+/** @brief Whether the node's link, its stream and its IOmcu are there.
+ *  @return true then */
+bool srn_streams(void);
 /** @brief What of the node cuts a row between two of its ports.
  *  @return SERVO_RUN_C_NODE_LOST without its link, on a new one or without
  *          its IOmcu, else 0 */
@@ -295,6 +298,28 @@ bool svs_row_on_node(void);
 /** @brief The panel's STOP: the hold noted counts no more, and a
  *         configuration's TEST on a servo node port ends. */
 void svs_run_stopped(void);
+/** @brief The hold is complete: the bench as it stands now is what the start
+ *         went on. */
+void svs_watch_hold(void);
+/** @brief What went since the hold.  @param node the servo node, its stream
+ *         and its IOmcu count too
+ *  @return SERVO_RUN_C_LINK, _NODE_LOST or _FAULT; SERVO_RUN_C_NONE */
+servo_run_code_t svs_watch_code(bool node);
+/** @brief Whether the INA3221 is the meter and its last window is older than
+ *         120ms.  @return true then */
+bool svs_watch_silent(void);
+/** @brief Whether TEST on a node port has not switched its rail and ports on
+ *         yet.  @return true then */
+bool svs_watch_test_starts(void);
+/** @brief That end, or SERVO_RUN_C_METER_STALE, as an engine's.
+ *  @param code the end  @return the abort */
+servo_test_abort_t svs_watch_abort(servo_run_code_t code);
+/** @brief And as SERVO NODE > TEST's.  @param code the end  @return it */
+snt_end_t svs_watch_test_end(servo_run_code_t code);
+/** @brief The bench under a start and CENTER's row, before each frame's steps
+ *         and in each frame: a link lost or a fault since the hold ends them,
+ *         every output off. */
+void svs_run_watch(void);
 /** @brief Every frame, whichever screen is up: a configuration nobody steps
  *         is released, and a released one gives its values back once
  *         nothing of the run is left. */

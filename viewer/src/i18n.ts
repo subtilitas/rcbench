@@ -2,12 +2,14 @@
 // browser; the buttons EN and DE switch it.  The kind of a run is the
 // panel's own text (KIND_TEXT, generated from ui_text.def).
 
+import { PAGE_TEXT } from './gen/page_words.ts';
 import { GRAPH_TEXT, KIND_TEXT } from './gen/tables.ts';
 import { shown } from './reader/bytes.ts';
 
 export type Lang = 'en' | 'de';
 
 const S = {
+  ...PAGE_TEXT,
   title: ['rcbench log viewer', 'rcbench-Log-Viewer'],
   sub: [
     'Plots a run file of the bench, or compares up to 4 of one kind: LIMIT RUN, RUDDER AUTO, AUTOMATIC TEST, SERVO, MOTOR, SUPPLY and any other CSV file.',
@@ -27,10 +29,6 @@ const S = {
   toggle: ['Show or hide file {n}', 'Datei {n} zeigen oder ausblenden'],
   remove: ['Remove file {n}', 'Datei {n} entfernen'],
   hidden: ['HIDDEN', 'AUSGEBLENDET'],
-  unlike: ['UNLIKE 1:', 'ANDERS ALS 1:'],
-  unlikeMETER: ['METER', 'MESSGERÄT'],
-  unlikeANGLE: ['ANGLE SOURCE', 'WINKELQUELLE'],
-  unlikeVOLT: ['SET VOLTAGE', 'SOLLSPANNUNG'],
   refuseFull: ['A comparison holds 4 files: {name} is not added.', 'Ein Vergleich fasst 4 Dateien: {name} kommt nicht dazu.'],
   refuseKind: ['{name} holds another kind of run.', '{name} enthält eine andere Art von Lauf.'],
   refuseOther: [
@@ -43,13 +41,9 @@ const S = {
     '{name} hat seinen Puls in {unit}, Datei 1 in {ref}: die beiden lassen sich nicht umrechnen.',
   ],
   compareSummary: ['{name}   {files} FILES   {kind}', '{name}   {files} DATEIEN   {kind}'],
-  tabGraph: ['GRAPH', 'GRAFIK'],
-  tabTable: ['TABLE', 'TABELLE'],
   xAxis: ['X AXIS', 'X-ACHSE'],
-  xTime: ['TIME', 'ZEIT'],
   xPulse: ['PULSE', 'PULS'],
   matched: ['MATCHED RANGE {lo}-{hi}', 'GEMEINSAMER BEREICH {lo}-{hi}'],
-  noMatched: ['NO RANGE ALL FILES COVER', 'KEIN BEREICH, DEN ALLE DATEIEN ABDECKEN'],
   savePng: ['SAVE PNG', 'PNG SPEICHERN'],
   figCap: ['Figures', 'Kennzahlen'],
   figNote: [
@@ -76,7 +70,6 @@ const S = {
   right: ['Cursor one row on', 'Cursor eine Zeile weiter'],
   zoomOut: ['Show twice the time', 'Doppelte Zeit zeigen'],
   zoomIn: ['Show half the time', 'Halbe Zeit zeigen'],
-  fit: ['FIT', 'ALLES'],
   plotLabel: [
     'Graph of the run. Arrow keys move the cursor, + and - zoom, 0 shows the whole run.',
     'Grafik des Laufs. Pfeiltasten bewegen den Cursor, + und - zoomen, 0 zeigt den ganzen Lauf.',
@@ -85,7 +78,6 @@ const S = {
     'Point at or tap the graph for the cursor; drag to pan; the mouse wheel zooms around the pointer. A tap on a file switches it off and on.',
     'Auf die Grafik zeigen oder tippen setzt den Cursor; Ziehen verschiebt; das Mausrad zoomt um den Zeiger. Ein Tippen auf eine Datei blendet sie aus und ein.',
   ],
-  gap: ['ROWS MISSING', 'ZEILEN FEHLEN'],
   rowAxis: ['row', 'Zeile'],
   noneChosen: ['No column chosen.', 'Keine Spalte gewählt.'],
   truncated: ['The file holds more than {n} rows; the first {n} are shown.', 'Die Datei hat mehr als {n} Zeilen; die ersten {n} werden gezeigt.'],

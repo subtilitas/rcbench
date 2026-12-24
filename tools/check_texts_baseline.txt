@@ -7,12 +7,10 @@ README-de.md	bench.de	1
 README-de.md	link.de	4
 README-de.md	node.de	1
 STATUS.md	servo-node.en	2
-configurator/core/catalogue.ts	node.de	20
-configurator/core/catalogue.ts	power-source.de	7
+configurator/core/catalogue.ts	node.de	5
 configurator/core/catalogue.ts	supply.de	1
 configurator/core/catalogue.ts	supply.en	5
 configurator/core/help.ts	node.de	1
-configurator/core/help.ts	power-source.de	1
 configurator/src/export/text.ts	link.de	1
 configurator/src/i18n.ts	link.de	7
 docs/BenchConsole-de.md	link.de	18
@@ -81,7 +79,6 @@ docs/OpenYGE-de.md	link.de	1
 docs/Performance-de.md	iomcu.de	2
 docs/Performance-de.md	link.de	6
 docs/Performance.md	iomcu.en	2
-docs/Planes-de.md	link.de	1
 docs/Printers-de.md	bench.de	2
 docs/Problems-de.md	link.de	2
 docs/Receivers-de.md	bench.de	6
@@ -110,12 +107,7 @@ docs/StickProgramming.md	safe.en	1
 docs/StickProgramming.md	stop-reset.en	1
 docs/Stop-de.md	link.de	4
 docs/YgeProgramming-de.md	link.de	2
-firmware/node/main/node_srv_view.c	lost.de	3
-firmware/node/main/node_srv_view.c	servo-node.de	1
-firmware/node/main/node_srv_view.c	servo-node.en	1
 flasher/README.md	servo-node.en	1
-flasher/src/i18n.ts	node.de	7
-flasher/src/i18n.ts	power-source.de	6
 flasher/src/i18n.ts	round-node.de	1
 flasher/src/i18n.ts	servo-node.de	1
 flasher/src/i18n.ts	servo-node.en	1
@@ -143,6 +135,8 @@ inlay/src/state.ts	node.de	1
 protocols/la/README.md	servo-node.en	6
 protocols/passthru/README.md	servo-node.en	1
 protocols/rcnode/README.md	servo-node.en	2
+shared/text/include/node_text.def	lost.de	3
+shared/text/include/node_text.def	servo-node.en	1
 shared/text/include/ui_text.def	bench.de	1
 shared/text/include/ui_text.def	link.de	5
 shared/text/include/ui_text.def	lost.de	3

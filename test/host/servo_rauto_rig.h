@@ -83,6 +83,9 @@ typedef struct {
     bool windows;
     int  extra_ma;
     bool no_rail;                /* windows with the rail at 0V */
+    bool no_volt;                /* windows without the rail voltage */
+    uint16_t rail_mv;            /* the rail's voltage, mV */
+    int  bound_ma;               /* what a bound servo draws, mA */
     float sum; int16_t mx, mn; unsigned n;
     uint32_t win_end;
 
@@ -97,6 +100,7 @@ typedef struct {
     bool prog_silent;
     uint16_t want[2], want_p[2];
     unsigned connects, write_ops, leaves, leave_asks, pulse_ops;
+    unsigned probes;            /* CONNECTs with another family to try */
     unsigned refuse_connect;     /* this CONNECT (1-based) is refused     */
     unsigned no_servo_at;        /* this one finds no servo               */
     unsigned refuse_write;
@@ -107,8 +111,7 @@ typedef struct {
     bool pulses_lost;
 
     /* the asks (servo_ask.h) */
-    bool     axes;               /* the node's axes: X the angle negated,
-                                    Y a tenth of it                       */
+    bool     axes;               /* the angle node, X along the hinge */
     servo_ident_t ident;         /* what the servo tells of itself        */
     bool     one_family;         /* it answers as answers_as alone        */
     uint8_t  answers_as;
@@ -175,6 +178,8 @@ static inline void rig_init(uint32_t t0)
     g.bench_ms = 20u;
     g.prog_ms = 200u;
     g.windows = true;
+    g.rail_mv = 5000u;
+    g.bound_ma = 1500;
     g.angle_on = true;
     g.win_end = t0 + SERVO_TEST_WIN_MS;
     g.mx = INT16_MIN;
@@ -254,6 +259,7 @@ static inline void programmer(void)
     g.op = OP_NONE;
     if (op == OP_CONNECT) {
         ++g.connects;
+        g.probes += servo_rauto_probes(&g.run) ? 1u : 0u;
         if (g.connects == g.refuse_connect) {
             servo_rauto_refused(&g.run, g.now);
             return;
@@ -354,7 +360,7 @@ static inline int surface(void)
         g.still_ref  = g.angle;
         g.still_from = g.now;
     }
-    return bound ? 1500 : moving ? 600 : 150;
+    return bound ? g.bound_ma : moving ? 600 : 150;
 }
 
 static inline void meter(int ma)
@@ -378,11 +384,11 @@ static inline void meter(int ma)
         servo_test_win_t w;
         memset(&w, 0, sizeof(w));
         w.current  = true;
-        w.voltage  = true;
+        w.voltage  = !g.no_volt;
         w.mean_ma  = (int16_t)lroundf(g.sum / (float)g.n);
         w.max_ma   = g.mx;
         w.min_ma   = g.mn;
-        w.mean_mv  = g.no_rail ? 0u : 5000u;
+        w.mean_mv  = g.no_rail ? 0u : g.rail_mv;
         w.min_mv   = 5000u;
         w.taken_ms = g.now;
         servo_rauto_window(&g.run, &w);
@@ -478,9 +484,11 @@ static inline servo_rauto_in_t rig_in(void)
     in.angle_deg = g.angle;
     in.still_ms = still_ms();
     in.settle_ms = g.settle_ms;
-    in.axes = g.axes;
-    in.raw_deg[0] = -g.angle;
-    in.raw_deg[1] = 0.1f * g.angle;
+    if (g.axes) {
+        const float at = g.angle * 0.01745329f;
+        in.grav = (servo_grav_t){ SERVO_GRAV_OK, 1u,
+                                  { 0.0f, sinf(at), cosf(at) } };
+    }
     return in;
 }
 

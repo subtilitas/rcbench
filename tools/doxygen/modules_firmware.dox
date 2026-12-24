@@ -17,7 +17,7 @@
  * @dir firmware/devota
  * @brief A device's end of the firmware update over Bluetooth LE: the `bleota` GATT service on NimBLE.
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Entry points: \ref firmware/devota/include/devota.h "devota.h".
  *
@@ -30,7 +30,7 @@
  * @dir firmware/dial
  * @brief The firmware of the Dial: the M5Stack Dial v1.1 or the Guition JC3636K518C as a wireless knob.
  *
- * Level: 12, The images: one firmware each.
+ * Level: 10, The images: one firmware each.
  *
  * Entry points: \ref firmware/dial/main/dial_main.c "dial_main.c".
  *
@@ -47,7 +47,7 @@
  * Core 1 reads the current monitors on their I2C bus and runs the phase
  * tap's capture service. `iomcu.h` lists the files and the state they share.
  *
- * Level: 12, The images: one firmware each.
+ * Level: 10, The images: one firmware each.
  *
  * Entry points: \ref firmware/iomcu/src/la_main.c "la_main.c", \ref firmware/iomcu/src/main.c "main.c".
  *
@@ -60,11 +60,11 @@
  * @dir firmware/node
  * @brief The sensor and display node images: power, balance, angle, display and servo node on ESP32-C6 and ESP32-S3 boards.
  *
- * Level: 12, The images: one firmware each.
+ * Level: 10, The images: one firmware each.
  *
  * Entry points: \ref firmware/node/main/node_main.c "node_main.c".
  *
- * Uses: \ref firmware/devota, \ref firmware/nodecore, \ref protocols/bleota, \ref protocols/dialknob, \ref protocols/rcnode, \ref shared/bench, \ref shared/dial, \ref shared/gfx, \ref shared/ledstrip, \ref shared/link, \ref shared/mstime, \ref shared/ncore, \ref shared/outputs, \ref shared/safety, \ref shared/sense, \ref shared/touch, \ref shared/ui, \ref shared/vibe.
+ * Uses: \ref firmware/devota, \ref firmware/nodecore, \ref protocols/bleota, \ref protocols/dialknob, \ref protocols/rcnode, \ref shared/bench, \ref shared/dial, \ref shared/gfx, \ref shared/ledstrip, \ref shared/link, \ref shared/mstime, \ref shared/ncore, \ref shared/outputs, \ref shared/safety, \ref shared/sense, \ref shared/text, \ref shared/theme, \ref shared/touch, \ref shared/vibe.
  *
  * Used by: no other module of this reference.
  */
@@ -73,7 +73,7 @@
  * @dir firmware/nodecore
  * @brief The node core's hardware side: boards, display drivers, touch, power, settings storage, the USB console and the Bluetooth LE peripheral.
  *
- * Level: 11, Parts of the firmware that build on other parts of it.
+ * Level: 9, Parts of the firmware that build on other parts of it.
  *
  * Entry points: \ref firmware/nodecore/ble/nc_ble.h "nc_ble.h", \ref firmware/nodecore/include/nc_board.h "nc_board.h", \ref firmware/nodecore/lcd/nc_lcd.h "nc_lcd.h", \ref firmware/nodecore/lcd/st77916_init.h "st77916_init.h", \ref firmware/nodecore/power/nc_power.h "nc_power.h", \ref firmware/nodecore/store/nc_console.h "nc_console.h", \ref firmware/nodecore/store/nc_nvs.h "nc_nvs.h", \ref firmware/nodecore/touch/nc_touch.h "nc_touch.h".
  *
@@ -89,11 +89,11 @@
  * `panel.h` lists what the files of `main` share. The drivers are the
  * components in `firmware/panel/components`.
  *
- * Level: 12, The images: one firmware each.
+ * Level: 10, The images: one firmware each.
  *
  * Entry points: \ref firmware/panel/main/main.c "main.c".
  *
- * Uses: \ref firmware/panel/components/art_flash, \ref firmware/panel/components/board, \ref firmware/panel/components/c6_link, \ref firmware/panel/components/can_twai, \ref firmware/panel/components/display, \ref firmware/panel/components/fw_ota, \ref firmware/panel/components/gt911, \ref firmware/panel/components/storage, \ref firmware/panel/components/wifi_access, \ref protocols/bleuart, \ref protocols/la, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref shared/artwork, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/la_sr, \ref shared/link, \ref shared/logfile, \ref shared/outputs, \ref shared/plane, \ref shared/prnfiles, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/servo, \ref shared/settings, \ref shared/touch, \ref shared/ui, \ref shared/webaccess.
+ * Uses: \ref firmware/panel/components/art_flash, \ref firmware/panel/components/board, \ref firmware/panel/components/c6_link, \ref firmware/panel/components/can_twai, \ref firmware/panel/components/display, \ref firmware/panel/components/fw_ota, \ref firmware/panel/components/gt911, \ref firmware/panel/components/storage, \ref firmware/panel/components/wifi_access, \ref protocols/bleuart, \ref protocols/la, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref shared/artwork, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/la_sr, \ref shared/link, \ref shared/logfile, \ref shared/outputs, \ref shared/plane, \ref shared/prnfiles, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/servo, \ref shared/settings, \ref shared/theme, \ref shared/touch, \ref shared/ui, \ref shared/webaccess.
  *
  * Used by: no other module of this reference.
  */
@@ -102,7 +102,7 @@
  * @dir firmware/panel/components/art_flash
  * @brief The board-drawing partition of the panel's flash.
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Entry points: \ref firmware/panel/components/art_flash/include/art_flash_esp.h "art_flash_esp.h".
  *
@@ -115,7 +115,7 @@
  * @dir firmware/panel/components/board
  * @brief Board bring-up and pin map of the 7-inch ESP32-P4 display board.
  *
- * Level: 9, Pins of the panel's board; the touch injector's rules.
+ * Level: 7, Pins of the panel's board; the touch injector's rules.
  *
  * Entry points: \ref firmware/panel/components/board/include/board_pins.h "board_pins.h", \ref firmware/panel/components/board/include/board.h "board.h".
  *
@@ -128,7 +128,7 @@
  * @dir firmware/panel/components/c6_link
  * @brief The SDIO (Secure Digital input/output) link to the board's ESP32-C6, shared by Wi-Fi and Bluetooth LE.
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Entry points: \ref firmware/panel/components/c6_link/include/c6_link.h "c6_link.h".
  *
@@ -141,7 +141,7 @@
  * @dir firmware/panel/components/can_twai
  * @brief The panel's CAN (Controller Area Network) driver on the TWAI (Two-Wire Automotive Interface) controller.
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Entry points: \ref firmware/panel/components/can_twai/include/can_twai.h "can_twai.h".
  *
@@ -154,7 +154,7 @@
  * @dir firmware/panel/components/display
  * @brief The double-buffered driver of the 1024 x 600 MIPI DSI (Mobile Industry Processor Interface, Display Serial Interface) display.
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Entry points: \ref firmware/panel/components/display/include/display.h "display.h".
  *
@@ -167,7 +167,7 @@
  * @dir firmware/panel/components/fw_ota
  * @brief The two application slots and `otadata`, as the installer and the start-up need them.
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Entry points: \ref firmware/panel/components/fw_ota/include/fw_ota.h "fw_ota.h".
  *
@@ -180,7 +180,7 @@
  * @dir firmware/panel/components/gt911
  * @brief The GT911 touch controller driver, the touch task and the touch injector's side of it.
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Entry points: \ref firmware/panel/components/gt911/include/touch.h "touch.h".
  *
@@ -193,7 +193,7 @@
  * @dir firmware/panel/components/settings_nvs
  * @brief The settings' persistence in the panel's NVS (non-volatile storage).
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Uses: \ref shared/settings.
  *
@@ -204,7 +204,7 @@
  * @dir firmware/panel/components/storage
  * @brief The SD (Secure Digital) card: mounting it and listing what is on it.
  *
- * Level: 10, Drivers and glue on an SDK (software development kit).
+ * Level: 8, Drivers and glue on an SDK (software development kit).
  *
  * Entry points: \ref firmware/panel/components/storage/include/storage.h "storage.h".
  *
@@ -217,7 +217,7 @@
  * @dir firmware/panel/components/wifi_access
  * @brief The panel's Wi-Fi: the radio, the page's HTTP (hypertext transfer protocol) server, the mDNS name, SNTP clock and the HTTPS client.
  *
- * Level: 11, Parts of the firmware that build on other parts of it.
+ * Level: 9, Parts of the firmware that build on other parts of it.
  *
  * Entry points: \ref firmware/panel/components/wifi_access/include/wifi_access.h "wifi_access.h".
  *
@@ -230,7 +230,7 @@
  * @dir firmware/rpbb
  * @brief The firmware of the rpbb board, an RP2354B that runs two 4-switch buck-boost converters: control loops, modulator, faults and hardware drivers.
  *
- * Level: 12, The images: one firmware each.
+ * Level: 10, The images: one firmware each.
  *
  * Entry points: \ref firmware/rpbb/src/main.c "main.c".
  *
@@ -243,7 +243,7 @@
  * @dir testbench/touch-injector/core
  * @brief The touch injector's logic: a GT911 emulator at 0x14 that presses where a USB command line tells it to.
  *
- * Level: 9, Pins of the panel's board; the touch injector's rules.
+ * Level: 7, Pins of the panel's board; the touch injector's rules.
  *
  * Uses: no other module of this reference.
  *

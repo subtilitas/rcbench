@@ -62,7 +62,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 DOCS = sorted((REPO / "docs").glob("Performance*.md"))
 DOC_START = "<!-- framecost:start -->"
 DOC_END = "<!-- framecost:end -->"
-LAYOUT_H = REPO / "shared" / "ui" / "include" / "ui_layout.h"
+LAYOUT_H = REPO / "shared" / "theme" / "include" / "ui_layout.h"
 BOARD_PINS_H = (REPO / "firmware" / "panel" / "components" / "board"
                 / "include" / "board_pins.h")
 SDKCONFIG_DEFAULTS = REPO / "firmware" / "panel" / "sdkconfig.defaults"
@@ -611,7 +611,7 @@ def panel_size() -> tuple[int, int]:
     """Read the panel size the renderer draws.
 
     Returns:
-        UI_PANEL_W and UI_PANEL_H from shared/ui/include/ui_layout.h.
+        UI_PANEL_W and UI_PANEL_H from shared/theme/include/ui_layout.h.
     """
     text = LAYOUT_H.read_text(encoding="utf-8")
     w = re.search(r"#define\s+UI_PANEL_W\s+(\d+)", text)

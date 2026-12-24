@@ -458,6 +458,13 @@ bool srn_mends(const char *why)
            || (nr_on() && why == test_node_line());
 }
 
+bool srn_streams(void)
+{
+    const srv_view_t *v = srvn_screen_view();
+    return v->link == (uint8_t)SRV_LINK_UP && v->fresh && v->win_fresh
+           && (v->f.flags & RCNODE_SF_IOMCU) != 0u;
+}
+
 servo_run_code_t srn_row_cut(void)
 {
     const srv_view_t *v = srvn_screen_view();

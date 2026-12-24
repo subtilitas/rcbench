@@ -406,6 +406,13 @@ bool ang_handout_angle(const ang_reading_t *r, imu_axis_t axis, bool neg,
                        servo_angle_in_t *out);
 
 /**
+ * @brief Gravity in the node's frame at a reading, its ZERO left out.
+ * @param r   The reading; NULL gives none.
+ * @param out Receives it, SERVO_GRAV_NONE without a reading to use.
+ */
+void ang_node_gravity(const ang_reading_t *r, servo_grav_t *out);
+
+/**
  * @brief An angle from a zero, wrapped into -18000 to 17999.
  * @param a    The angle, 0.01°.
  * @param zero The zero, 0.01°.

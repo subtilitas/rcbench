@@ -1333,8 +1333,8 @@ UI_TEXT(OUT_NOT_MAPPED, 60,
     "NO VALID ASSIGNMENT IN THE PAGES",
     "KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES")
 /* What holds a reserved pin, under its GPIO in the grid view of OUTPUTS
- * (ui_pin_holder()), 14 cells as PROG PORT: the IOmcu catalogue's
- * LINK_PIN_* kinds.  HEARTBEAT,
+ * (outputs_holder_name()), 14 cells as PROG PORT: the kinds of
+ * outbind_holder_t.  HEARTBEAT,
  * FLASH, DEBUG and SENSOR are the field's words in German too. */
 UI_TEXT(OUT_HELD_HEARTBEAT, 14,
     "HEARTBEAT",
@@ -5439,6 +5439,18 @@ UI_TEXT(PB_UP_AGAIN, 0,
 UI_TEXT(PB_CLIP, 0,
     "CLIP THE ANGLE NODE ON",
     "WINKELMODUL ANKLEMMEN")
+UI_TEXT(PB_T_STEEP, 0,
+    "TOO STEEP",
+    "ZU STEIL")
+UI_TEXT(PB_LAY_LEVEL, 0,
+    "LAY THE PLANE SO THIS SURFACE IS LEVEL",
+    "LEGE DAS MODELL MIT DIESEM RUDER WAAGERECHT")
+UI_TEXT(PB_CLIP_HOW, 0,
+    "Node flat on it, one edge parallel to the hinge.",
+    "Modul flach auflegen, eine Kante parallel zum Scharnier.")
+UI_TEXT(PB_CLIP_VTAIL, 0,
+    "Plane upright. Node flat, one edge parallel to the hinge.",
+    "Modell aufrecht. Modul flach, Kante parallel zum Scharnier.")
 UI_TEXT(PB_FREE, 0,
     "KEEP THE SURFACE FREE",
     "LASS DAS RUDER FREI")
@@ -5775,6 +5787,9 @@ UI_TEXT(PBW_TOUCH, 32,
 UI_TEXT(PBW_NO_SWITCH, 32,
     "The bench did not switch",
     "Der Prüfstand schaltete nicht")
+UI_TEXT(PBW_FAULT, 32,
+    "The IOmcu reported a FAULT",
+    "Der IOmcu meldete einen FEHLER")
 UI_TEXT(PBW_SUPPLY_LOST, 32,
     "The supply does not answer",
     "Die Versorgung antwortet nicht")
@@ -5970,6 +5985,12 @@ UI_TEXT(PBW_NOT_SEEN, 32,
 UI_TEXT(PBW_LOADED, 32,
     "The servo pushes at the center",
     "Servo drückt in der Mitte")
+UI_TEXT(PBW_AT_CENTER, 32,
+    "Current rises beside the center",
+    "Strom steigt neben der Mitte")
+UI_TEXT(PBW_END_NEAR, 32,
+    "An end too near the center",
+    "Ein Ende zu nahe der Mitte")
 UI_TEXT(PBW_REFUSED, 32,
     "It could not start",
     "Start nicht möglich")
@@ -5992,17 +6013,17 @@ UI_TEXT(PBW_START_FAILSAFE, 32,
     "The bench is in failsafe",
     "Der Prüfstand ist im Failsafe")
 UI_TEXT(PBW_W_MOVE_SMALL, 32,
-    "The angle node did not move",
-    "Winkelmodul bewegte sich nicht")
+    "The angle node barely moved",
+    "Zu wenig Bewegung am Modul")
 UI_TEXT(PBW_W_MOVE_AXIS, 32,
     "The node turned the wrong way",
     "Modul drehte um andere Achse")
 UI_TEXT(PBW_W_MOVE_WAY, 32,
     "The surface went the other way",
     "Das Ruder ging andersherum")
-UI_TEXT(PBW_W_MOVE_TURNED, 32,
-    "It moved about the other axis",
-    "Es ging um die andere Achse")
+UI_TEXT(PBW_W_NO_LINE, 32,
+    "The hinge line was not taken",
+    "Scharnierlinie nicht übernommen")
 UI_TEXT(PBW_W_NO_MOVE, 32,
     "No movement seen in the current",
     "Keine Bewegung im Strom")
@@ -6052,8 +6073,8 @@ UI_TEXT(PBC_HORN, 84,
     "Move the linkage at the servo horn, or ask for smaller angles.",
     "Hänge die Anlenkung am Servohebel um oder wähle kleinere Ausschläge.")
 UI_TEXT(PBC_NODEON, 84,
-    "Is the angle node firm on this surface? Check it, then repeat.",
-    "Sitzt das Winkelmodul fest auf diesem Ruder? Prüfe es, dann wiederhole.")
+    "Is the node firm on this surface, and does the servo move it? Then repeat.",
+    "Sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es? Dann wiederhole.")
 UI_TEXT(PBC_PULSE, 84,
     "Set PULSE MIN and MAX wider in SERVO, then repeat.",
     "Stelle in SERVO PULSE MIN und MAX weiter, dann wiederhole.")
@@ -6087,12 +6108,21 @@ UI_TEXT(PBC_TURNED, 84,
 UI_TEXT(PBC_WRONG, 84,
     "Is the node turned round, or on another surface?",
     "Sitzt das Modul andersherum oder auf einem anderen Ruder?")
-UI_TEXT(PBC_NOWGO, 84,
-    "The axis is known now. Repeat: the next run asks which way it moved.",
-    "Die Achse ist jetzt bekannt. Wiederhole: Der nächste Lauf fragt nach der Richtung.")
 UI_TEXT(PBC_NOPROG, 84,
     "SEARCH ONLY and TEST work with it.",
     "NUR SUCHEN und der Test gehen damit.")
+UI_TEXT(PBW_W_HINGE_STEEP, 32,
+    "The surface is too steep",
+    "Das Ruder steht zu steil")
+UI_TEXT(PBW_W_NODE_ASKEW, 32,
+    "The angle node sits askew",
+    "Das Winkelmodul sitzt schief")
+UI_TEXT(PBC_STEEP, 84,
+    "Lay the plane so that this surface is level. Then repeat.",
+    "Lege das Modell so, dass dieses Ruder waagerecht liegt. Dann wiederhole.")
+UI_TEXT(PBC_ASKEW, 84,
+    "Turn the node until one edge is parallel to the hinge. Then repeat.",
+    "Drehe das Modul, bis eine Kante parallel zum Scharnier liegt. Dann wiederhole.")
 UI_TEXT(PL_E_NO_CARD, 94,
     "NO SD CARD: THE PLANE STAYS HERE UNTIL IT IS SAVED",
     "KEINE SD-KARTE: DAS MODELL BLEIBT HIER, BIS ES GESPEICHERT IST")
@@ -6240,6 +6270,9 @@ UI_TEXT(HG_PB_T_STEP, 0,
 UI_TEXT(HG_PB_ROW, 0,
     "Red keeps the hold back. A tap on a row says why.",
     "Rot hält den Start zurück. Tippe auf die Zeile, sie sagt warum.")
+UI_TEXT(HG_PB_ROW_NODE, 0,
+    "Red keeps the hold back, a tap says why. The node: flat on the surface, one edge parallel to the hinge. A V tail runs with the plane upright, a rudder on its side.",
+    "Rot hält den Start zurück, Tippen sagt warum. Das Modul: flach auf dem Ruder, eine Kante parallel zum Scharnier. V-Leitwerk: Modell aufrecht. Seitenruder: auf der Seite.")
 UI_TEXT(HG_PB_SKIP, 0,
     "Leaves this servo out. A tap on its dot brings it back.",
     "Lässt dieses Servo aus. Ein Tipp auf seinen Punkt holt es zurück.")
@@ -8846,6 +8879,33 @@ UI_TEXT(SV_LIM_VERDICT, 0,
 UI_TEXT(SV_LIM_CUT, 31,
     "ENDED ON THE WAY BACK",
     "AUF DEM RÜCKWEG BEENDET")
+UI_TEXT(SV_LIM_CENTER, 58,
+    "%s: %u.%02uA AT %uus, FREE %u.%02uA",
+    "%s: %u.%02uA BEI %uus, FREI %u.%02uA")
+UI_TEXT(SV_LIM_CENTER_CHECK, 58,
+    "CHECK BY HAND THAT THE LINKAGE MOVES FREELY",
+    "VON HAND PRÜFEN, OB DAS GESTÄNGE FREI LÄUFT")
+UI_TEXT(SV_LIM_NEAR, 58,
+    "%s: %u%% OF THE TRAVEL, UNDER %u%%: NOT WRITTEN",
+    "%s: %u%% DES WEGES, UNTER %u%%: NICHT GESCHRIEBEN")
+UI_TEXT(SV_LIM_NEAR_CHECK, 58,
+    "CHECK BY HAND THAT THE SURFACE MOVES FREELY",
+    "VON HAND PRÜFEN, OB DIE FLÄCHE FREI LÄUFT")
+UI_TEXT(SV_LIM_NEAR_SET, 58,
+    "IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO",
+    "STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN")
+UI_TEXT(SV_LIM_NEAR_HELD, 58,
+    "%s: %u%% OF THE TRAVEL, UNDER %u%%",
+    "%s: %u%% DES WEGES, UNTER %u%%")
+UI_TEXT(SV_LIM_HELD_PULSES, 58,
+    "PULSES %u-%u>%u-%uus",
+    "PULSE %u-%u>%u-%uus")
+UI_TEXT(SV_LIM_HELD_RESTORE, 58,
+    "RESTORE IN %s BEFORE A NEW RUN",
+    "VOR EINEM NEUEN LAUF IN %s ZURÜCKSPIELEN")
+UI_TEXT(SV_LIM_HELD_HITEC, 58,
+    "LOAD %s IN FILES BEFORE A NEW RUN",
+    "VOR EINEM NEUEN LAUF %s IN DATEIEN LADEN")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -11292,6 +11352,9 @@ UI_TEXT(KP_ST_DOWN, 116,
 UI_TEXT(KP_ST_NO_PAGE, 116,
     "Unavailable: the IOmcu has no programming port.",
     "Nicht verfügbar: Der IOmcu hat keinen Programmierport.")
+UI_TEXT(PROG_ST_ERROR, 100,
+    "An error switched the outputs off before the start. Try again.",
+    "Ein Fehler hat vor dem Start alles ausgeschaltet. Noch einmal starten.")
 UI_TEXT(KP_ST_BUSY, 116,
     "Another operation is running.",
     "Ein anderer Vorgang läuft.")
@@ -11335,8 +11398,8 @@ UI_TEXT(KP_O_DROPPED, 116,
     "Connection lost during the operation. Tap READ ALL.",
     "Verbindung während des Vorgangs verloren. Tippe auf ALLES AUSLESEN.")
 UI_TEXT(KP_R_BUSY, 116,
-    "Port busy. Try again.",
-    "Port belegt. Versuche es erneut.")
+    "Port busy, or a BEC, another active output or an IOmcu update blocks it. Try again later.",
+    "Port belegt oder gesperrt: ein BEC, ein anderer aktiver Ausgang oder ein IOmcu-Update. Versuche es später erneut.")
 UI_TEXT(KP_R_PORT, 116,
     "This programming port does not exist on the IOmcu.",
     "Diesen Programmierport gibt es auf dem IOmcu nicht.")
@@ -11772,8 +11835,8 @@ UI_TEXT(HP_RX_PENDING, 116,
     "Receive mode not set on the IOmcu yet. Try again.",
     "Empfangsart im IOmcu noch nicht gesetzt. Versuche es erneut.")
 UI_TEXT(HP_HELD_KST, 116,
-    "The KST programmer holds this port.",
-    "Die KST-Programmierung belegt diesen Port.")
+    "Port blocked: KST, an ESC, the receiver, a firmware update, a BEC or another active output.",
+    "Port gesperrt: KST, ein ESC, der Empfänger, ein Firmware-Update, ein BEC oder ein anderer aktiver Ausgang.")
 UI_TEXT(HP_HELD_OTHER, 116,
     "Port held by another Hitec session.",
     "Port von einer anderen Hitec-Sitzung belegt.")
@@ -15186,6 +15249,9 @@ UI_SERVO_TEXT(SERVO_STR_AB_SNODE_SAFE,
 UI_SERVO_TEXT(SERVO_STR_AB_SNODE_ERROR,
     "Error at the servo node",
     "Fehler am Servomodul")
+UI_SERVO_TEXT(SERVO_STR_AB_FAULT,
+    "FAULT of the IOmcu",
+    "FEHLER des IOmcu")
 UI_SERVO_TEXT(SERVO_STR_START_OK,
     "",
     NULL)
@@ -16121,6 +16187,45 @@ UI_SERVO_TEXT(SERVO_STR_L_WHY_NOT_SEEN,
 UI_SERVO_TEXT(SERVO_STR_L_WHY_LOADED,
     "blocked or loaded at rest",
     "in Ruhe blockiert oder belastet")
+/* An end bound within 30us of the center: what was measured, and what to
+ * check.  It can be a stop, or a load on that side alone. */
+UI_SERVO_TEXT(SERVO_STR_L_WHY_CENTER,
+    "current rises beside the center",
+    "Strom steigt neben der Mitte")
+UI_SERVO_TEXT(SERVO_STR_RA_WHY_ROOM,
+    "surface would stand too steep",
+    "Ruder stünde zu steil")
+UI_SERVO_TEXT(SERVO_STR_L_R_CENTER,
+    "                current rises beside the center; "
+    "check by hand that the linkage moves freely",
+    "                 Strom steigt neben der Mitte; von "
+    "Hand prüfen, ob das Gestänge frei läuft")
+/* An end under SERVO_LIMRUN_END_MIN_PCT, 25%, of the travel: not written. */
+UI_SERVO_TEXT(SERVO_STR_L_WHY_NEAR,
+    "an end too near the center",
+    "ein Ende zu nahe der Mitte")
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR,
+    "%sat %u%% of the travel, under %u%%: not written",
+    "%sbei %u%% des Weges, unter %u%%: nicht geschrieben")
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_CHECK,
+    "                check by hand that the surface moves freely; "
+    "if the end is right, set its value by hand on SERVO",
+    "                 von Hand prüfen, ob die Fläche frei läuft; "
+    "stimmt das Ende, den Wert von Hand auf SERVO setzen")
+/* The same end with values changed in the servo: what it holds against
+ * before, and no word of nothing written. */
+UI_SERVO_TEXT(SERVO_STR_L_R_NEAR_HELD,
+    "%sat %u%% of the travel, under %u%%",
+    "%sbei %u%% des Weges, unter %u%%")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD,
+    "Servo holds:    %s %u -> %u, %s %u -> %u",
+    "Im Servo:        %s %u -> %u, %s %u -> %u")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD_PULSES,
+    "Servo holds:    PULSE LOWER %u -> %uus, PULSE UPPER %u -> %uus",
+    "Im Servo:        PULSE LOWER %u -> %uus, PULSE UPPER %u -> %uus")
+UI_SERVO_TEXT(SERVO_STR_L_R_HELD_RESTORE,
+    "                RESTORE before a new run",
+    "                 vor einem neuen Lauf ZURÜCKSPIELEN")
 
 /* ===================================================== the Wi-Fi page
  * The page the panel serves on Wi-Fi (wa_page.c), in the language the
@@ -16536,6 +16641,9 @@ UI_SERVO_TEXT(SERVO_STR_RA_R_OUTPUT,
 UI_SERVO_TEXT(SERVO_STR_RA_R_SOURCE,
     "Angle:          %s, deflection from zero",
     "Winkel:          %s, Ausschlag ab Nullpunkt")
+UI_SERVO_TEXT(SERVO_STR_RA_R_LINE,
+    "Hinge line:     %s° from the axis of %s, the angle is about the line",
+    "Scharnierlinie:  %s° neben der Achse von %s, Winkel um die Linie")
 UI_SERVO_TEXT(SERVO_STR_RA_R_METER,
     "Current:        %s, 50ms windows",
     "Strom:           %s, 50ms-Fenster")
@@ -16948,8 +17056,8 @@ UI_TEXT(HG_SV_LR_LINES_NAME, 0,
     "STATE LINES",
     "ZUSTANDSZEILEN")
 UI_TEXT(HG_SV_LR_ENDS, 0,
-    "The ends the last run found, in us. FREE: no stop before PULSE MIN or MAX.",
-    "Die Endlagen des letzten Laufs in us. FREI: kein Anschlag vor PULS MIN oder MAX.")
+    "The ends found, in us. PULSE CENTER: current rises beside it, check the linkage. FREE: no stop found.",
+    "Die Endlagen in us. PULS MITTE: Strom steigt daneben, Gestänge prüfen. FREI: kein Anschlag gefunden.")
 UI_TEXT(HG_SV_LR_LINES, 0,
     "The step under way, why the hold is refused, the last result and its report.",
     "Der laufende Schritt, warum das Halten gesperrt ist, das letzte Ergebnis und sein Bericht.")
@@ -19296,6 +19404,12 @@ UI_TEXT(SNT_END_LATE, 58,
 UI_TEXT(SNT_END_ARM, 58,
     "THE NODE'S ARM WAS NOT TAKEN",
     "ARM DES MODULS NICHT ANGENOMMEN")
+UI_TEXT(SNT_END_IOMCU, 58,
+    "LINK TO THE PANEL'S IOMCU LOST",
+    "VERBINDUNG ZUM IOMCU DES PANELS VERLOREN")
+UI_TEXT(SNT_END_FAULT, 58,
+    "FAULT OF THE PANEL'S IOMCU",
+    "FEHLER DES IOMCU AM PANEL")
 UI_TEXT(SNT_END_CMD, 58,
     "THE NODE TOOK NO COMMANDS",
     "DAS MODUL NAHM KEINE BEFEHLE AN")

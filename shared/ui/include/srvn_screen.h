@@ -369,6 +369,11 @@ bool srvn_screen_test_busy(void);
  * @return true while it is.
  */
 bool srvn_screen_test_watched(void);
+/**
+ * @brief Whether BUS's READ ALL 9 is under way, from its hold to its end.
+ * @return true while it is.
+ */
+bool srvn_screen_read_all_on(void);
 
 /**
  * @brief Frame task: the TEST START holds taken since power-up.  The panel

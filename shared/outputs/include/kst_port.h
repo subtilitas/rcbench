@@ -194,6 +194,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "supply_page.h"
+#include "wire_set.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -464,7 +465,7 @@ void kst_port_bench_armed(kst_port_t *p, bool armed);
  * @param p    The port, or NULL; a NULL p is ignored.
  * @param mask Bit n: the HITEC page holds programming port n.
  */
-void kst_port_other_mask(kst_port_t *p, uint8_t mask);
+void kst_port_other(kst_port_t *p, uint8_t mask);
 
 /** @brief Bit n: programming port n's pin is the wire driver's, not the PWM
  *        generator's.
@@ -477,6 +478,14 @@ void kst_port_other_mask(kst_port_t *p, uint8_t mask);
  *         NULL p.
  */
 uint8_t kst_port_pin_mask(const kst_port_t *p);
+
+/**
+ * @brief What the family holds now, for the rules of wire_set.h.
+ * @param p      the port, may be NULL
+ * @param now_ms the clock, ms
+ * @param out    takes the facts
+ */
+void kst_port_facts(const kst_port_t *p, uint32_t now_ms, wire_facts_t *out);
 
 #ifdef __cplusplus
 }

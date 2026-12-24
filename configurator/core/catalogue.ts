@@ -14,6 +14,7 @@
 //   page   a proposal or wording of this page; never a hardware fact
 
 import { TAG, VERSION } from '../release.ts';
+import { DE, EN, FRESH } from './panel_words.ts';
 import type {
   Buy, Catalogue, Check, Cond, Fn, Pad, Part, Pin, PinDefault, PowerSource, Rule, SignalClass, Src, Stage, Text, Wire,
 } from '../contract.ts';
@@ -522,8 +523,8 @@ const parts: Part[] = [
     },
     buy: [
       buy('Waveshare', same('ESP32-S3-Touch-LCD-1.85'), t(
-        'Rev2.1 in the docs: ESP32-S3R8, QMI8658 accelerometer, 360 × 360 round display, a one-cell LiPo behind a power latch. The image starts in the role POWER: set ROLE to ANGLE in its SETUP. Image: rcbench-node-ws185.',
-        'In den Unterlagen Rev2.1: ESP32-S3R8, Beschleunigungssensor QMI8658, rundes Display mit 360 × 360 Pixeln, eine einzellige LiPo-Zelle hinter einem Power-Latch. Das Image startet in der Rolle POWER: Stelle ROLE im SETUP des Moduls auf ANGLE. Image: rcbench-node-ws185.',
+        `Rev2.1 in the docs: ESP32-S3R8, QMI8658 accelerometer, 360 × 360 round display, a one-cell LiPo behind a power latch. The image starts in the role ${FRESH.NS_TX_POWER}: set ${FRESH.DIAL_N_ROLE} to ${FRESH.NS_TX_R_ANGLE} in its SETUP. Image: rcbench-node-ws185.`,
+        `In den Unterlagen Rev2.1: ESP32-S3R8, Beschleunigungssensor QMI8658, rundes Display mit 360 × 360 Pixeln, eine einzellige LiPo-Zelle hinter einem Power-Latch. Das Image startet in der Rolle ${FRESH.NS_TX_POWER}: Stelle ${FRESH.DIAL_N_ROLE} im SETUP des Moduls auf ${FRESH.NS_TX_R_ANGLE}. Image: rcbench-node-ws185.`,
       ), { id: 'ws185', only: { anodeBoard: 'ws185a' } }),
       buy(null, t('LiPo cell, 1S, type 102540', 'LiPo-Zelle, 1S, Typ 102540'), t(
         'The printed case lcd185_case takes this type.',
@@ -538,8 +539,8 @@ const parts: Part[] = [
         'Klemmen das Gehäuse an ein Ruder: lcd185_clip von 5 bis 9mm Dicke, lcd185_clip_2_5 von 2 bis 5mm, unter der Nase. Je 55,4 × 24,0 × 17,2mm, PETG, 100% Füllung, werden auf der Seite liegend gedruckt. Jeder braucht ein Filzpad 14,0 × 8,0 × 1,0mm, eine M3-x-6-Senkkopfschraube und einen Einsatz RX-M3Sx4.0.',
       ), { id: 'clip185', only: { anodeBoard: 'ws185a' } }),
       buy(null, t('Calibration plate lcd185_cal_plate, 3D print', 'Kalibrierplatte lcd185_cal_plate, 3D-Druck'), t(
-        'Holds the node with either clip in the 6 positions of CALIBRATE. 158.4 × 168.9 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
-        'Hält das Modul mit beiden Clips in den 6 Lagen von KALIBRIEREN. 158,4 × 168,9 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.',
+        `Holds the node with either clip in the 6 positions of ${EN.DIAL_N_CALIBRATE}. 158.4 × 168.9 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.`,
+        `Hält das Modul mit beiden Clips in den 6 Lagen von ${DE.DIAL_N_CALIBRATE}. 158,4 × 168,9 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.`,
       ), { id: 'plate185', only: { anodeBoard: 'ws185a' } }),
       buy('Waveshare', same('ESP32-S3-Touch-LCD-1.69'), t(
         'Board V2.x: ESP32-S3R8 with 16MB flash, QMI8658 accelerometer, 280 × 240 display with rounded corners, a one-cell LiPo charger set to 2A. Image: rcbench-node-ws169.',
@@ -558,8 +559,8 @@ const parts: Part[] = [
         'Klemmen das Gehäuse an ein Ruder: lcd169_clip von 5 bis 9mm Dicke, lcd169_clip_2_5 von 2 bis 5mm. Je 47,1 × 25,6 × 16,5mm, PETG, 100% Füllung, werden auf der Seite liegend gedruckt.',
       ), { id: 'clip169', only: { anodeBoard: 'ws169a' } }),
       buy(null, t('Calibration plate lcd169_cal_plate, 3D print', 'Kalibrierplatte lcd169_cal_plate, 3D-Druck'), t(
-        'Holds the node with either clip in the 6 positions of CALIBRATE. 142.7 × 153.4 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.',
-        'Hält das Modul mit beiden Clips in den 6 Lagen von KALIBRIEREN. 142,7 × 153,4 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.',
+        `Holds the node with either clip in the 6 positions of ${EN.DIAL_N_CALIBRATE}. 142.7 × 153.4 × 20.0mm, PETG, underside down, no support. Without a calibration the offset is up to 100mg and the scale up to 6% off.`,
+        `Hält das Modul mit beiden Clips in den 6 Lagen von ${DE.DIAL_N_CALIBRATE}. 142,7 × 153,4 × 20,0mm, PETG, Unterseite nach unten, ohne Stützen. Ohne Kalibrierung liegt der Offset bei bis zu 100mg und die Skala bis zu 6% daneben.`,
       ), { id: 'plate169', only: { anodeBoard: 'ws169a' } }),
     ],
     src: repo('docs/Nodes-angle.md', 8, 'clamped flat to a control surface'),
@@ -727,12 +728,12 @@ const parts: Part[] = [
         'Vom 5V- und GND-Ausgang des Buck an die USB-C-Buchse der Platine.',
       ), { id: 'pigtail', only: { pnodeBoard: 'es3c28p' } }),
       buy('Waveshare', same('ESP32-S3-Touch-LCD-1.85'), t(
-        'Rev2.1 in the docs: ESP32-S3R8, 360 × 360 round display, a one-cell LiPo behind a power latch. The connector of header J7 is not stated. Image: rcbench-node-ws185.',
+        `Rev2.1 in the docs: ESP32-S3R8, 360 × 360 round display, a one-cell LiPo behind a power latch. The connector of header J7 is not stated. Image: rcbench-node-ws185.`,
         'In den Unterlagen Rev2.1: ESP32-S3R8, rundes Display mit 360 × 360 Pixeln, eine einzellige LiPo-Zelle hinter einem Power-Latch. Der Steckertyp der Leiste J7 ist nicht angegeben. Image: rcbench-node-ws185.',
       ), { id: 'ws185', only: { pnodeBoard: 'ws185' } }),
       buy(null, t('LiPo cell, 1S, type 102540', 'LiPo-Zelle, 1S, Typ 102540'), t(
         'The printed case of the round node takes this type. The power role needs no case.',
-        'Das gedruckte Gehäuse des runden Moduls nimmt diesen Typ auf. Die Rolle POWER braucht kein Gehäuse.',
+        `Das gedruckte Gehäuse des runden Moduls nimmt diesen Typ auf. Die Rolle ${FRESH.NS_TX_POWER} braucht kein Gehäuse.`,
       ), { id: 'cell185', only: { pnodeBoard: 'ws185' } }),
       buy('Waveshare', same('ESP32-S3-Touch-LCD-1.69'), t(
         'Board V2.x: ESP32-S3R8 with 16MB flash, 280 × 240 display with rounded corners, a one-cell LiPo charger set to 2A. Image: rcbench-node-ws169.',
@@ -1557,7 +1558,7 @@ const wires: Wire[] = [
   {
     n: 64, kind: 'wire', a: 'pad.17', b: 'servo.SIG', net: 'servo_sig', cls: 'out',
     signal: t(`servo signal: PWM and programming, ${V33_EN}`, `Servosignal: PWM und Programmierung, ${V33_DE}`),
-    note: t('Replaces wire 7. Port 1 uses this pin when the IOmcu has no stored pin assignment. In the PROG PORT 1 entry under SETUP → OUTPUTS, set SERVO TESTER to PORT 1.', 'Ersetzt Draht 7. Port 1 verwendet diesen Pin, wenn im IOmcu keine Pin-Zuordnung gespeichert ist. Stelle unter SETUP → OUTPUTS im Eintrag PROG-PORT 1 den SERVO-TESTER auf PORT 1.'),
+    note: t(`Replaces wire 7. Port 1 uses this pin when the IOmcu has no stored pin assignment. In the ${EN.OUT_PROG_PORT} 1 entry under SETUP → OUTPUTS, set ${EN.OUT_PORT_TESTER} to PORT 1.`, `Ersetzt Draht 7. Port 1 verwendet diesen Pin, wenn im IOmcu keine Pin-Zuordnung gespeichert ist. Stelle unter SETUP → OUTPUTS im Eintrag ${DE.OUT_PROG_PORT} 1 den ${DE.OUT_PORT_TESTER} auf PORT 1.`),
     when: SERVO_PROG, stage: 1, route: { kind: 'L', lane: 5 }, pin: 'default',
     src: repo(PROG_PORT, 86, '#define PROG_PORT_DEFAULT_PIN 13u'),
   },
@@ -1794,7 +1795,7 @@ const rules: Rule[] = [
     id: 'ina-node',
     when: { all: [{ has: 'ina228' }, { opt: 'inaSource', is: 'node' }] },
     adds: 'pnode',
-    because: t('INA228 source NODE', 'INA228-Quelle NODE'),
+    because: t(`${EN.SET_I228_SRC} NODE`, `${DE.SET_I228_SRC} NODE`),
     src: repo('docs/Screens.md', 7496, 'INA228 source'),
   },
   {
@@ -1994,12 +1995,12 @@ const checks: Check[] = [
   },
   {
     id: 'prog-target', kind: 'note',
-    text: t('Servo programmer: the servo is on the programming port, GPIO 13 (pad 17), unless another pin is stored for port 1. On the PROG PORT 1 entry of SETUP → OUTPUTS, set SERVO TESTER to PORT 1: with OUTPUTS as target the programmer is locked. The sweep, CENTER, RELEASE, the hold and the automatic test then drive the same pin when PORT PWM on that entry is ON; with PORT PWM OFF the port sends no pulse. A slot of OUTPUTS on GPIO 13 leaves the port without a pin.', 'Servoprogrammierung: Das Servo hängt am Programmierport, GPIO 13 (Pad 17), sofern für Port 1 kein anderer Pin gespeichert ist. Auf dem Eintrag PROG-PORT 1 von SETUP → OUTPUTS SERVO-TESTER auf PORT 1 stellen: Mit OUTPUTS als Ziel ist der Programmierer gesperrt. Sweep, ZENTRIEREN, FREIGEBEN, das Halten und der automatische Test treiben dann denselben Pin, wenn PORT-PWM auf diesem Eintrag auf EIN steht; mit PORT-PWM AUS sendet der Port keinen Puls. Ein Slot von OUTPUTS auf GPIO 13 lässt den Port ohne Pin.'),
+    text: t(`Servo programmer: the servo is on the programming port, GPIO 13 (pad 17), unless another pin is stored for port 1. On the ${EN.OUT_PROG_PORT} 1 entry of SETUP → OUTPUTS, set ${EN.OUT_PORT_TESTER} to PORT 1: with OUTPUTS as target the programmer is locked. The sweep, ${EN.SV_CENTER_BTN}, ${EN.SV_RELEASE}, the hold and the automatic test then drive the same pin when ${EN.OUT_PORT_PWM} on that entry is ${EN.ON}; with ${EN.RDY_TAG_PWM_OFF} the port sends no pulse. A slot of OUTPUTS on GPIO 13 leaves the port without a pin.`, `Servoprogrammierung: Das Servo hängt am Programmierport, GPIO 13 (Pad 17), sofern für Port 1 kein anderer Pin gespeichert ist. Auf dem Eintrag ${DE.OUT_PROG_PORT} 1 von SETUP → OUTPUTS ${DE.OUT_PORT_TESTER} auf PORT 1 stellen: Mit OUTPUTS als Ziel ist der Programmierer gesperrt. Sweep, ${DE.SV_CENTER_BTN}, ${DE.SV_RELEASE}, das Halten und der automatische Test treiben dann denselben Pin, wenn ${DE.OUT_PORT_PWM} auf diesem Eintrag auf ${DE.ON} steht; mit ${DE.RDY_TAG_PWM_OFF} sendet der Port keinen Puls. Ein Slot von OUTPUTS auf GPIO 13 lässt den Port ohne Pin.`),
     when: SERVO_PROG, src: repo(PROGRAMMER, 104, "| SERVO TESTER | **OUTPUTS**, **PORT n** (the entry's port) |"),
   },
   {
     id: 'prog-supply-pd', kind: 'note',
-    text: t('Servo programmer with the PD mini: CONNECT switches an output that is off on at the programming voltage, 4.8 to 6.0V in steps of 0.1V, up to 8.4V with HV SERVO on, and at the current limit, 50 to 3000mA. The defaults are 5.0V and 1000mA. An output that is already on runs at the lower of its voltage and the programming voltage and at the lower of the two current limits; CONNECT raises neither. An output that is on under 4.8V is not programmed until it is raised. STOP switches the supply off.', 'Servoprogrammierung mit dem PD mini: VERBINDEN schaltet einen ausgeschalteten Ausgang mit der Programmierspannung ein, 4,8 bis 6,0V in Schritten von 0,1V, bis 8,4V mit HV-SERVO auf EIN, und mit der Strombegrenzung, 50 bis 3000mA. Voreingestellt sind 5,0V und 1000mA. Ein Ausgang, der schon an ist, läuft mit der kleineren der beiden Spannungen und der kleineren der beiden Strombegrenzungn; VERBINDEN erhöht keinen der beiden Werte. Ein Ausgang, der unter 4,8V an ist, wird erst programmiert, wenn er erhöht ist. STOP schaltet die Versorgung ab.'),
+    text: t(`Servo programmer with the PD mini: ${EN.KP_CONNECT} switches an output that is off on at the programming voltage, 4.8 to 6.0V in steps of 0.1V, up to 8.4V with ${EN.SV_ROW_HV} on, and at the current limit, 50 to 3000mA. The defaults are 5.0V and 1000mA. An output that is already on runs at the lower of its voltage and the programming voltage and at the lower of the two current limits; ${EN.KP_CONNECT} raises neither. An output that is on under 4.8V is not programmed until it is raised. STOP switches the supply off.`, `Servoprogrammierung mit dem PD mini: ${DE.KP_CONNECT} schaltet einen ausgeschalteten Ausgang mit der Programmierspannung ein, 4,8 bis 6,0V in Schritten von 0,1V, bis 8,4V mit ${DE.SV_ROW_HV} auf ${DE.ON}, und mit der Strombegrenzung, 50 bis 3000mA. Voreingestellt sind 5,0V und 1000mA. Ein Ausgang, der schon an ist, läuft mit der kleineren der beiden Spannungen und der kleineren der beiden Strombegrenzungen; ${DE.KP_CONNECT} erhöht keinen der beiden Werte. Ein Ausgang, der unter 4,8V an ist, wird erst programmiert, wenn er erhöht ist. STOP schaltet die Versorgung ab.`),
     when: { all: [SERVO_PROG, { has: 'pdmini' }] },
     src: repo(PROGRAMMER, 357, '4.8 to 6.0V in 0.1V; up to 8.4V with HV SERVO on'),
   },
@@ -2112,8 +2113,8 @@ const checks: Check[] = [
   {
     id: 'stick-ina3221', kind: 'note',
     text: t(
-      'ESC STICK programming with an INA3221 as the beep source: put the shunt of one channel in the plus line from the PD mini output to the ESC and set the row of that channel to SUPPLY under SETUP → SENSORS. The wiring drawing shows no wire for this. A run without the phase tap or such a channel is refused.',
-      'ESC-STICK-Programmierung mit einem INA3221 als Pieptonquelle: Setze den Shunt eines Kanals in die Plusleitung vom Ausgang des PD mini zum ESC und stelle die Zeile dieses Kanals unter SETUP → SENSORS auf NETZTEIL. Die Verdrahtungszeichnung zeigt dafür keinen Draht. Ein Lauf ohne den Phasenabgriff oder einen solchen Kanal wird abgewiesen.',
+      `ESC STICK programming with an INA3221 as the beep source: put the shunt of one channel in the plus line from the PD mini output to the ESC and set the row of that channel to ${EN['watch[13]']} under SETUP → SENSORS. The wiring drawing shows no wire for this. A run without the phase tap or such a channel is refused.`,
+      `ESC-STICK-Programmierung mit einem INA3221 als Pieptonquelle: Setze den Shunt eines Kanals in die Plusleitung vom Ausgang des PD mini zum ESC und stelle die Zeile dieses Kanals unter SETUP → SENSORS auf ${DE['watch[13]']}. Die Verdrahtungszeichnung zeigt dafür keinen Draht. Ein Lauf ohne den Phasenabgriff oder einen solchen Kanal wird abgewiesen.`,
     ),
     when: { all: [{ has: 'esc' }, { has: 'pdmini' }, { has: 'ina3221' }, { opt: 'escPower', is: 'pd' }, { opt: 'stickBeep', is: 'ina3221' }] },
     src: repo('docs/StickProgramming.md', 38, 'put the shunt of an INA3221'),
@@ -2121,48 +2122,48 @@ const checks: Check[] = [
   {
     id: 'node-measure', kind: 'note',
     text: t(
-      'The power node is a measurement, not a protection: no limit or trip of the bench reads it, as none reads the wired INA228. With INA228 source NODE, a run of MOTOR & ESC or ESC STICK ends on the node\'s dropouts: a gap of up to 300ms without a reading rides, once in 10s; a longer one, or a second one that starts within 10s of the first, switches the bench to SAFE with every output off. The panel refuses ARMED on these screens while no reading came in the last 100ms.',
-      'Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung des Prüfstands liest es, so wie keine den verkabelten INA228 liest. Mit INA228-Quelle NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet den Prüfstand auf SAFE und alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ARMED, solange in den letzten 100ms kein Messwert kam.',
+      `The power node is a measurement, not a protection: no limit or trip of the bench reads it, as none reads the wired INA228. With ${EN.SET_I228_SRC} NODE, a run of MOTOR & ESC or ESC STICK ends on the node's dropouts: a gap of up to 300ms without a reading rides, once in 10s; a longer one, or a second one that starts within 10s of the first, switches the bench to SAFE with every output off. The panel refuses ARMED on these screens while no reading came in the last 100ms.`,
+      `Das Leistungsmodul dient der Messung, nicht dem Schutz: Keine Grenze und keine Abschaltung des Prüfstands liest es, so wie keine den verkabelten INA228 liest. Mit ${DE.SET_I228_SRC} NODE endet ein Lauf von MOTOR & ESC oder ESC STICK an den Aussetzern des Moduls: Eine Lücke von bis zu 300ms ohne Messwert wird überbrückt, einmal in 10s; eine längere oder eine zweite, die innerhalb von 10s nach der ersten beginnt, schaltet den Prüfstand auf SAFE und alle Ausgänge ab. Das Panel verweigert auf diesen Seiten ARMED, solange in den letzten 100ms kein Messwert kam.`,
     ),
     when: PNODE, src: repo('docs/Nodes.md', 18, 'The power node is a measurement'),
   },
   {
     id: 'node-bind', kind: 'note',
     text: t(
-      'On the panel: SETUP > WIRELESS > POWER NODE. Set Power node to ON and INA228 source to NODE, tap SCAN FOR NODE (10s), tap the node and answer BIND. INA228 source changes on a SAFE bench only.',
-      'Am Panel: SETUP > WIRELESS > POWER NODE. Stelle Power node auf ON und INA228 source auf NODE, tippe SCAN FOR NODE (10s), tippe das Modul an und antworte mit BIND. INA228 source ändert sich nur bei einem Prüfstand in SAFE.',
+      `On the panel: SETUP > WIRELESS > ${EN.PNODE_ENTRY}. Set ${EN.SET_PNODE_EN} to ${EN.ON} and ${EN.SET_I228_SRC} to NODE, tap ${EN.PNODE_ROW_SCAN} (10s), tap the node and answer ${EN.WLS_BIND}. ${EN.SET_I228_SRC} changes on a SAFE bench only.`,
+      `Am Panel: SETUP > WIRELESS > ${DE.PNODE_ENTRY}. Stelle ${DE.SET_PNODE_EN} auf ${DE.ON} und ${DE.SET_I228_SRC} auf NODE, tippe ${DE.PNODE_ROW_SCAN} (10s), tippe das Modul an und antworte mit ${DE.WLS_BIND}. ${DE.SET_I228_SRC} ändert sich nur bei einem Prüfstand in SAFE.`,
     ),
     when: PNODE, src: repo('docs/Screens.md', 7496, 'INA228 source'),
   },
   {
     id: 'node-matek-shunt', kind: 'note',
     text: t(
-      'MATEK board on the node: INA228 with a 200µΩ shunt at address 0x45. NODE SHUNT on the panel is 200µΩ by default, so the default values fit the board.',
-      'MATEK-Platine am Modul: INA228 mit 200µΩ-Shunt auf Adresse 0x45. NODE SHUNT am Panel steht werkseitig auf 200µΩ, die Voreinstellung passt also zur Platine.',
+      `MATEK board on the node: INA228 with a 200µΩ shunt at address 0x45. ${EN.SET_PNODE_UOHM} on the panel is 200µΩ by default, so the default values fit the board.`,
+      `MATEK-Platine am Modul: INA228 mit 200µΩ-Shunt auf Adresse 0x45. ${DE.SET_PNODE_UOHM} am Panel steht werkseitig auf 200µΩ, die Voreinstellung passt also zur Platine.`,
     ),
     when: all(PNODE, MATEK), src: repo('docs/Nodes.md', 70, 'address 0x45'),
   },
   {
     id: 'node-xt90-shunt', kind: 'unknown',
     text: t(
-      'INA228 module with XT90 plugs on a node: the module has the I2C address of the MATEK board (owner statement), but its shunt value is not stated. Set NODE SHUNT (50 to 10,000µΩ, 200µΩ by default) on the panel or in the SETUP of the node to the value of the module. INA228 ADDRESS is AUTO by default and finds 0x40 to 0x4F.',
-      'INA228-Modul mit XT90-Steckern an einem Modul: Das Modul hat dieselbe I2C-Adresse wie die MATEK-Platine (Angabe des Projektinhabers), sein Shunt-Wert ist aber nicht angegeben. Stelle NODE SHUNT (50 bis 10.000µΩ, werkseitig 200µΩ) am Panel oder im SETUP des Moduls auf den Wert des Moduls. INA228 ADDRESS steht werkseitig auf AUTO und findet 0x40 bis 0x4F.',
+      `INA228 module with XT90 plugs on a node: the module has the I2C address of the MATEK board (owner statement), but its shunt value is not stated. Set ${EN.SET_PNODE_UOHM} (50 to 10,000µΩ, 200µΩ by default) on the panel or in the SETUP of the node to the value of the module. ${EN.NS_TX_ADDR} is AUTO by default and finds 0x40 to 0x4F.`,
+      `INA228-Modul mit XT90-Steckern an einem Modul: Das Modul hat dieselbe I2C-Adresse wie die MATEK-Platine (Angabe des Projektinhabers), sein Shunt-Wert ist aber nicht angegeben. Stelle ${DE.SET_PNODE_UOHM} (50 bis 10.000µΩ, werkseitig 200µΩ) am Panel oder im SETUP des Moduls auf den Wert des Moduls. ${DE.NS_TX_ADDR} steht werkseitig auf AUTO und findet 0x40 bis 0x4F.`,
     ),
     when: all(PNODE, XT90_BOARD), src: OWNER,
   },
   {
     id: 'node-xt90-supply', kind: 'unknown',
     text: t(
-      'INA228 module with XT90 plugs on a node: V takes 3.3V from the 3V3 pin of the node\'s board. The docs name that pin as 3.3V and give no current for it; they state the MATEK board\'s supply only, and the owner statement gives the module\'s 3.3V. Header hole 5 has no pin and stays unwired.',
-      'INA228-Modul mit XT90-Steckern an einem Modul: V bekommt 3,3V vom 3V3-Pin der Platine des Moduls. Die Unterlagen nennen diesen Pin als 3,3V und geben keinen Strom an; sie nennen nur die Versorgung der MATEK-Platine, und die Angabe des Projektinhabers nennt die 3,3V des Moduls. Loch 5 der Leiste hat keinen Pin und bleibt unbeschaltet.',
+      `INA228 module with XT90 plugs on a node: V takes 3.3V from the 3V3 pin of the node's board. The docs name that pin as 3.3V and give no current for it; they state the MATEK board's supply only, and the owner statement gives the module's 3.3V. Header hole 5 has no pin and stays unwired.`,
+      `INA228-Modul mit XT90-Steckern an einem Modul: V bekommt 3,3V vom 3V3-Pin der Platine des Moduls. Die Unterlagen nennen diesen Pin als 3,3V und geben keinen Strom an; sie nennen nur die Versorgung der MATEK-Platine, und die Angabe des Projektinhabers nennt die 3,3V des Moduls. Loch 5 der Leiste hat keinen Pin und bleibt unbeschaltet.`,
     ),
     when: all(PNODE, XT90_BOARD), src: OWNER,
   },
   {
     id: 'node-xt90-ground', kind: 'unknown',
     text: t(
-      'INA228 module with XT90 plugs on a node: G of the module is the ESC end of the shunt. The docs state the node\'s GND as G of the MATEK board, the pack\'s negative, and no GND point for this module. The drawing joins the node\'s GND to G of the module. Any further link from the pack\'s negative to the node\'s GND is a second path beside the shunt; the share of the ESC current the sensor reads then is not measured.',
-      'INA228-Modul mit XT90-Steckern an einem Modul: G des Moduls ist das ESC-Ende des Shunts. Die Unterlagen nennen GND des Moduls als G der MATEK-Platine, das Minus des Packs, und für dieses Modul keinen GND-Punkt. Die Zeichnung legt GND des Moduls an G des Moduls. Jede weitere Verbindung vom Minus des Packs zu GND des Moduls ist ein zweiter Pfad neben dem Shunt; der Anteil des ESC-Stroms, den der Sensor dann misst, ist nicht gemessen.',
+      `INA228 module with XT90 plugs on a node: G of the module is the ESC end of the shunt. The docs state the node's GND as G of the MATEK board, the pack's negative, and no GND point for this module. The drawing joins the node's GND to G of the module. Any further link from the pack's negative to the node's GND is a second path beside the shunt; the share of the ESC current the sensor reads then is not measured.`,
+      `INA228-Modul mit XT90-Steckern an einem Modul: G des Moduls ist das ESC-Ende des Shunts. Die Unterlagen nennen GND des Moduls als G der MATEK-Platine, das Minus des Packs, und für dieses Modul keinen GND-Punkt. Die Zeichnung legt GND des Moduls an G des Moduls. Jede weitere Verbindung vom Minus des Packs zu GND des Moduls ist ein zweiter Pfad neben dem Shunt; der Anteil des ESC-Stroms, den der Sensor dann misst, ist nicht gemessen.`,
     ),
     when: all(PNODE, XT90_BOARD), src: OWNER,
   },
@@ -2241,8 +2242,8 @@ const checks: Check[] = [
   {
     id: 'node-round-bus', kind: 'unknown',
     text: t(
-      'Round node: the INA228 sits on header J7 (pin 1 SCL IO10, pin 2 SDA IO11, pin 3 3.3V, pin 4 GND). The docs name no pull-up of this bus, and the pull-up supply of the INA228 board is checked as for the other boards. The node\'s I2C SCAN lists the answering addresses of 0x08 to 0x77.',
-      'Rundes Modul: Der INA228 sitzt an der Leiste J7 (Pin 1 SCL IO10, Pin 2 SDA IO11, Pin 3 3,3V, Pin 4 GND). Die Unterlagen nennen keinen Pull-up dieses Busses, und die Versorgung der Pull-ups der INA228-Platine wird wie bei den anderen Platinen geprüft. Der I2C SCAN des Moduls listet die antwortenden Adressen von 0x08 bis 0x77.',
+      `Round node: the INA228 sits on header J7 (pin 1 SCL IO10, pin 2 SDA IO11, pin 3 3.3V, pin 4 GND). The docs name no pull-up of this bus, and the pull-up supply of the INA228 board is checked as for the other boards. The node's ${EN.NS_TX_SCAN} lists the answering addresses of 0x08 to 0x77.`,
+      `Rundes Modul: Der INA228 sitzt an der Leiste J7 (Pin 1 SCL IO10, Pin 2 SDA IO11, Pin 3 3,3V, Pin 4 GND). Die Unterlagen nennen keinen Pull-up dieses Busses, und die Versorgung der Pull-ups der INA228-Platine wird wie bei den anderen Platinen geprüft. Der ${DE.NS_TX_SCAN} des Moduls listet die antwortenden Adressen von 0x08 bis 0x77.`,
     ),
     when: all(PNODE, ROUND), src: repo('docs/Nodes-round.md', 12, 'J7 (pin 1 SCL IO10'),
   },
@@ -2273,32 +2274,32 @@ const checks: Check[] = [
   {
     id: 'node-role-ws169', kind: 'note',
     text: t(
-      '1.69 node: the image starts in the role ANGLE. Set ROLE to POWER in the node\'s SETUP (NODE tile), or role pwr on its console; the node restarts in the new role.',
-      '1.69-Modul: Das Image startet in der Rolle ANGLE. Stelle ROLLE im SETUP des Moduls (Kachel MODUL) auf LEISTUNG oder gib role pwr an seiner Konsole ein; das Modul startet in der neuen Rolle neu.',
+      `1.69 node: the image starts in the role ${FRESH.NS_TX_R_ANGLE}. Set ${FRESH.DIAL_N_ROLE} to ${FRESH.NS_TX_POWER} in the node's SETUP (${FRESH.DIAL_N_TILE_NODE} tile), or role pwr on its console; the node restarts in the new role.`,
+      `1.69-Modul: Das Image startet in der Rolle ${FRESH.NS_TX_R_ANGLE}. Stelle ${FRESH.DIAL_N_ROLE} im SETUP des Moduls (Kachel ${FRESH.DIAL_N_TILE_NODE}) auf ${FRESH.NS_TX_POWER} oder gib role pwr an seiner Konsole ein; das Modul startet in der neuen Rolle neu.`,
     ),
     when: all(PNODE, WS169), src: repo('docs/Nodes.md', 699, 'with the console\'s `role pwr` and'),
   },
   {
     id: 'node-image-c6zero', kind: 'note',
     text: t(
-      `Firmware of the ESP32-C6-Zero: rcbench-node-pwr-merged-${VERSION}.bin goes to 0x0 over USB with the pack off the XT60; rcbench-node-pwr-${VERSION}.bin (update kind 2) goes over Bluetooth LE from the panel's POWER NODE FIRMWARE row, with the BOOT key (GPIO9) held 1s on the node.`,
-      `Firmware des ESP32-C6-Zero: rcbench-node-pwr-merged-${VERSION}.bin geht über USB nach 0x0, bei abgestecktem Pack am XT60; rcbench-node-pwr-${VERSION}.bin (Update-Art 2) geht über Bluetooth LE von der Zeile POWER NODE FIRMWARE des Panels, mit 1s gehaltener BOOT-Taste (GPIO9) am Modul.`,
+      `Firmware of the ESP32-C6-Zero: rcbench-node-pwr-merged-${VERSION}.bin goes to 0x0 over USB with the pack off the XT60; rcbench-node-pwr-${VERSION}.bin (update kind 2) goes over Bluetooth LE from the panel's ${EN.UPD_PNODE_HEAD} row, with the BOOT key (GPIO9) held 1s on the node.`,
+      `Firmware des ESP32-C6-Zero: rcbench-node-pwr-merged-${VERSION}.bin geht über USB nach 0x0, bei abgestecktem Pack am XT60; rcbench-node-pwr-${VERSION}.bin (Update-Art 2) geht über Bluetooth LE von der Zeile ${DE.UPD_PNODE_HEAD} des Panels, mit 1s gehaltener BOOT-Taste (GPIO9) am Modul.`,
     ),
     when: all(PNODE, ZERO), src: repo('docs/Nodes.md', 891, '| 1, ESP32-C6-Zero |'),
   },
   {
     id: 'node-image-display', kind: 'note',
     text: t(
-      `Firmware of the display node: rcbench-node-display-merged-${VERSION}.bin goes to 0x0 over USB with the pack off the XT60; rcbench-node-display-${VERSION}.bin (update kind 4) goes over Bluetooth LE from the panel's DISPLAY NODE FIRMWARE row, with the BOOT key (IO0) held 1s on the node.`,
-      `Firmware des Anzeigemoduls: rcbench-node-display-merged-${VERSION}.bin geht über USB nach 0x0, bei abgestecktem Pack am XT60; rcbench-node-display-${VERSION}.bin (Update-Art 4) geht über Bluetooth LE von der Zeile DISPLAY NODE FIRMWARE des Panels, mit 1s gehaltener BOOT-Taste (IO0) am Modul.`,
+      `Firmware of the display node: rcbench-node-display-merged-${VERSION}.bin goes to 0x0 over USB with the pack off the XT60; rcbench-node-display-${VERSION}.bin (update kind 4) goes over Bluetooth LE from the panel's ${EN.UPD_DNODE_HEAD} row, with the BOOT key (IO0) held 1s on the node.`,
+      `Firmware des Anzeigemoduls: rcbench-node-display-merged-${VERSION}.bin geht über USB nach 0x0, bei abgestecktem Pack am XT60; rcbench-node-display-${VERSION}.bin (Update-Art 4) geht über Bluetooth LE von der Zeile ${DE.UPD_DNODE_HEAD} des Panels, mit 1s gehaltener BOOT-Taste (IO0) am Modul.`,
     ),
     when: all(PNODE, DISPLAY), src: repo('docs/Nodes.md', 892, '| 2, ES3C28P |'),
   },
   {
     id: 'node-image-round', kind: 'note',
     text: t(
-      `Firmware of the round node: rcbench-node-ws185-merged-${VERSION}.bin goes to 0x0 over USB; rcbench-node-ws185-${VERSION}.bin (update kind 6) goes over Bluetooth LE from the panel's 1.85 NODE FIRMWARE row. The image starts in the role POWER.`,
-      `Firmware des runden Moduls: rcbench-node-ws185-merged-${VERSION}.bin geht über USB nach 0x0; rcbench-node-ws185-${VERSION}.bin (Update-Art 6) geht über Bluetooth LE von der Zeile 1.85 NODE FIRMWARE des Panels. Das Image startet in der Rolle POWER.`,
+      `Firmware of the round node: rcbench-node-ws185-merged-${VERSION}.bin goes to 0x0 over USB; rcbench-node-ws185-${VERSION}.bin (update kind 6) goes over Bluetooth LE from the panel's ${EN.UPD_WS185_HEAD} row. The image starts in the role ${FRESH.NS_TX_POWER}.`,
+      `Firmware des runden Moduls: rcbench-node-ws185-merged-${VERSION}.bin geht über USB nach 0x0; rcbench-node-ws185-${VERSION}.bin (Update-Art 6) geht über Bluetooth LE von der Zeile ${DE.UPD_WS185_HEAD} des Panels. Das Image startet in der Rolle ${FRESH.NS_TX_POWER}.`,
     ),
     when: all(PNODE, ROUND), src: repo('docs/Nodes.md', 893, '| 3, 1.85 round node |'),
   },
@@ -2313,8 +2314,8 @@ const checks: Check[] = [
   {
     id: 'node-angle-bind', kind: 'note',
     text: t(
-      'On the panel: SETUP > WIRELESS > ANGLE NODE. Set Angle node to ON, tap SCAN FOR NODE (10s) and bind the node. In the servo functions set ANGLE SOURCE to NODE and NODE AXIS to X or Y. ZERO is the panel\'s and is never saved. A run ends as an error with NODE not answering after 300ms without a frame, and with NODE dropped out twice in 10s on a second gap within 10s.',
-      'Am Panel: SETUP > WIRELESS > ANGLE NODE. Stelle Angle node auf ON, tippe SCAN FOR NODE (10s) und binde das Modul. Stelle in den Servofunktionen ANGLE SOURCE auf NODE und NODE AXIS auf X oder Y. NULLPUNKT ist der des Panels und wird nie gespeichert. Ein Lauf endet als Fehler mit NODE not answering nach 300ms ohne Frame und mit NODE dropped out twice in 10s bei einer zweiten Lücke innerhalb von 10s.',
+      `On the panel: SETUP > WIRELESS > ${EN.ANODE_ENTRY}. Set ${EN.SET_ANODE_EN} to ${EN.ON}, tap ${EN.PNODE_ROW_SCAN} (10s) and bind the node. In the servo functions set ${EN.SVL_ANGLE_SOURCE} to NODE and ${EN.SET_NOD_AXIS} to X or Y. ${EN.RDY_ZERO} is the panel's and is never saved. A run ends as an error with ${EN.SERVO_STR_AB_NODE_SILENT} after 300ms without a frame, and with ${EN.SERVO_STR_AB_NODE_GAPS} on a second gap within 10s.`,
+      `Am Panel: SETUP > WIRELESS > ${DE.ANODE_ENTRY}. Stelle ${DE.SET_ANODE_EN} auf ${DE.ON}, tippe ${DE.PNODE_ROW_SCAN} (10s) und binde das Modul. Stelle in den Servofunktionen ${DE.SVL_ANGLE_SOURCE} auf NODE und ${DE.SET_NOD_AXIS} auf X oder Y. ${DE.RDY_ZERO} ist der des Panels und wird nie gespeichert. Ein Lauf endet als Fehler mit ${DE.SERVO_STR_AB_NODE_SILENT} nach 300ms ohne Frame und mit ${DE.SERVO_STR_AB_NODE_GAPS} bei einer zweiten Lücke innerhalb von 10s.`,
     ),
     when: ANODE, src: repo('docs/Nodes-angle.md', 44, 'NODE not answering'),
   },
@@ -2329,24 +2330,24 @@ const checks: Check[] = [
   {
     id: 'node-angle-calibrate', kind: 'note',
     text: t(
-      'CALIBRATE on the node\'s own screen takes 6 positions of 2s each: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP. The printed calibration plate holds the node, case and clip in each position. The node warms up after power-up: ZERO waits until the die temperature moves 0.2°C/min or less, at most 10min.',
-      'KALIBRIEREN auf dem eigenen Bildschirm des Moduls nimmt 6 Lagen von je 2s auf: SCREEN UP, SCREEN DOWN, USB-C UP, USB-C DOWN, LEFT EDGE UP, RIGHT EDGE UP. Die gedruckte Kalibrierplatte hält Modul, Gehäuse und Clip in jeder Lage. Das Modul wärmt sich nach dem Einschalten auf: NULLPUNKT wartet, bis sich die Chiptemperatur höchstens 0,2°C/min ändert, längstens 10min.',
+      `${EN.DIAL_N_CALIBRATE} on the node's own screen takes 6 positions of 2s each: ${EN.DIAL_N_FACE_SCREEN_UP}, ${EN.DIAL_N_FACE_SCREEN_DOWN}, ${EN.DIAL_N_FACE_USB_UP}, ${EN.DIAL_N_FACE_USB_DOWN}, ${EN.DIAL_N_FACE_LEFT_UP}, ${EN.DIAL_N_FACE_RIGHT_UP}. The printed calibration plate holds the node, case and clip in each position. The node warms up after power-up: ${EN.DIAL_N_ZERO} waits until the die temperature moves 0.2°C/min or less, at most 10min.`,
+      `${DE.DIAL_N_CALIBRATE} auf dem eigenen Bildschirm des Moduls nimmt 6 Lagen von je 2s auf: ${DE.DIAL_N_FACE_SCREEN_UP}, ${DE.DIAL_N_FACE_SCREEN_DOWN}, ${DE.DIAL_N_FACE_USB_UP}, ${DE.DIAL_N_FACE_USB_DOWN}, ${DE.DIAL_N_FACE_LEFT_UP}, ${DE.DIAL_N_FACE_RIGHT_UP}. Die gedruckte Kalibrierplatte hält Modul, Gehäuse und Clip in jeder Lage. Das Modul wärmt sich nach dem Einschalten auf: ${DE.DIAL_N_ZERO} wartet, bis sich die Chiptemperatur höchstens 0,2°C/min ändert, längstens 10min.`,
     ),
     when: ANODE, src: repo('docs/Nodes-round.md', 266, 'CALIBRATE'),
   },
   {
     id: 'node-angle-role', kind: 'note',
     text: t(
-      `Round node as angle node: the image starts in the role POWER. Set ROLE to ANGLE in the node's SETUP (NODE tile), or role ang on its console; the node restarts in the new role. Its update image is rcbench-node-ws185-${VERSION}.bin (kind 6), merged image rcbench-node-ws185-merged-${VERSION}.bin for USB; the angle node has no update control on the panel.`,
-      `Rundes Modul als Winkelmodul: Das Image startet in der Rolle POWER. Stelle ROLE im SETUP des Moduls (Kachel MODUL) auf ANGLE oder gib role ang an seiner Konsole ein; das Modul startet in der neuen Rolle neu. Sein Update-Image ist rcbench-node-ws185-${VERSION}.bin (Art 6), das Merged-Image rcbench-node-ws185-merged-${VERSION}.bin gilt für USB; für das Winkelmodul hat das Panel keine Update-Taste.`,
+      `Round node as angle node: the image starts in the role ${FRESH.NS_TX_POWER}. Set ${FRESH.DIAL_N_ROLE} to ${FRESH.NS_TX_R_ANGLE} in the node's SETUP (${FRESH.DIAL_N_TILE_NODE} tile), or role ang on its console; the node restarts in the new role. Its update image is rcbench-node-ws185-${VERSION}.bin (kind 6), merged image rcbench-node-ws185-merged-${VERSION}.bin for USB; the angle node has no update control on the panel.`,
+      `Rundes Modul als Winkelmodul: Das Image startet in der Rolle ${FRESH.NS_TX_POWER}. Stelle ${FRESH.DIAL_N_ROLE} im SETUP des Moduls (Kachel ${FRESH.DIAL_N_TILE_NODE}) auf ${FRESH.NS_TX_R_ANGLE} oder gib role ang an seiner Konsole ein; das Modul startet in der neuen Rolle neu. Sein Update-Image ist rcbench-node-ws185-${VERSION}.bin (Art 6), das Merged-Image rcbench-node-ws185-merged-${VERSION}.bin gilt für USB; für das Winkelmodul hat das Panel keine Update-Taste.`,
     ),
     when: all(ANODE, { opt: 'anodeBoard', is: 'ws185a' }), src: repo('docs/Nodes.md', 704, 'rcbench-node-ws185-<version>.bin'),
   },
   {
     id: 'node-angle-ws169', kind: 'note',
     text: t(
-      `1.69 node as angle node: the image starts in the role ANGLE. The screen lies in landscape, upright with USB-C at the bottom. Its update image is rcbench-node-ws169-${VERSION}.bin (kind 8), merged image rcbench-node-ws169-merged-${VERSION}.bin for USB. The angles are signed for the board's clip; the panel applies NODE SIGN only.`,
-      `1.69-Modul als Winkelmodul: Das Image startet in der Rolle ANGLE. Der Bildschirm liegt quer, aufrecht mit USB-C unten. Sein Update-Image ist rcbench-node-ws169-${VERSION}.bin (Art 8), das Merged-Image rcbench-node-ws169-merged-${VERSION}.bin gilt für USB. Die Winkel sind für den Clip der Platine vorzeichenbehaftet; das Panel wendet nur NODE SIGN an.`,
+      `1.69 node as angle node: the image starts in the role ${FRESH.NS_TX_R_ANGLE}. The screen lies in landscape, upright with USB-C at the bottom. Its update image is rcbench-node-ws169-${VERSION}.bin (kind 8), merged image rcbench-node-ws169-merged-${VERSION}.bin for USB. The angles are signed for the board's clip; the panel applies ${EN.SET_NOD_SIGN} only.`,
+      `1.69-Modul als Winkelmodul: Das Image startet in der Rolle ${FRESH.NS_TX_R_ANGLE}. Der Bildschirm liegt quer, aufrecht mit USB-C unten. Sein Update-Image ist rcbench-node-ws169-${VERSION}.bin (Art 8), das Merged-Image rcbench-node-ws169-merged-${VERSION}.bin gilt für USB. Die Winkel sind für den Clip der Platine vorzeichenbehaftet; das Panel wendet nur ${DE.SET_NOD_SIGN} an.`,
     ),
     when: all(ANODE, { opt: 'anodeBoard', is: 'ws169a' }), src: repo('docs/Nodes-angle.md', 14, 'node\'s mount: '),
   },

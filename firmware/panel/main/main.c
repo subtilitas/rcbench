@@ -454,6 +454,7 @@ atomic_bool s_prog_open;
 atomic_bool s_supply_live;
 atomic_uint s_supply_ons_sent;
 atomic_uint s_supply_ons_taken;
+atomic_uint s_supply_ons_refused;
 /*
  * Where the PD mini is wired, from SUPPLY's PD MINI tab, in one word so a write
  * never pairs one edit's TX with another's RX: bit 24 enabled, bits 23..16
@@ -773,11 +774,12 @@ static void servo_ctx_disarm(void *ctx, bool link_up)
     (void)disarm_here(link_up);
 }
 
-/** @brief The arming policy's stop count. */
+/** @brief The arming policy's stops and the errors found, in one count: an
+ *         ARM waits for neither (drain_commands() passes the same sum). */
 static uint32_t servo_ctx_stop_count(void *ctx)
 {
     (void)ctx;
-    return arming_stop_count(&s_arm);
+    return arming_stop_count(&s_arm) + (uint32_t)atomic_load(&s_errors_found);
 }
 
 /**
@@ -1070,20 +1072,17 @@ void app_main(void)
 
     s_touch_q   = xQueueCreate(TOUCH_Q_LEN, sizeof(touch_item_t));
     s_cmd_q     = xQueueCreate(CMD_Q_LEN, sizeof(panel_cmd_t));
-    s_kst_q     = xQueueCreate(KST_Q_LEN, sizeof(kst_prog_cmd_t));
-    kst_prog_gate_init(&s_kst_gate);
-    kst_panel_gate(&s_kst_gate);
-    s_hitec_q   = xQueueCreate(HITEC_Q_LEN, sizeof(hitec_prog_cmd_t));
-    hitec_prog_gate_init(&s_hitec_gate);
-    hitec_panel_gate(&s_hitec_gate);
+    /* Each programmer's queue of commands, and its gate in both ends. */
+/// @cond X_MACRO
+#define PROG_OPEN(name, NAME, panel, kind, wait) \
+    s_##name##_q = xQueueCreate(NAME##_Q_LEN, sizeof(name##_prog_cmd_t)); \
+    name##_prog_gate_init(&s_##name##_gate); \
+    panel##_gate(&s_##name##_gate);
+    PROG_FAMILIES(PROG_OPEN)
+#undef PROG_OPEN
+/// @endcond
     kst_panel_card_check(card_mounted_now);
     hitec_panel_card_check(card_mounted_now);
-    s_esc_q     = xQueueCreate(ESC_Q_LEN, sizeof(esc_prog_cmd_t));
-    esc_prog_gate_init(&s_esc_gate);
-    esc_wire_panel_gate(&s_esc_gate);
-    s_yge_q     = xQueueCreate(YGE_Q_LEN, sizeof(yge_prog_cmd_t));
-    yge_prog_gate_init(&s_yge_gate);
-    yge_panel_gate(&s_yge_gate);
     s_sample_q  = xQueueCreate(SAMPLE_Q_LEN, sizeof(bench_state_t));
     s_supply_q  = xQueueCreate(SAMPLE_Q_LEN, sizeof(supply_item_t));
     s_enc_q     = xQueueCreate(SAMPLE_Q_LEN, sizeof(servo_test_enc_t));
@@ -1101,9 +1100,12 @@ void app_main(void)
     /* Zero is a temperature; the snapshot starts unread, so the strip shows
      * "--" until the control task has published one. */
     s_snap.mcu_temp_c = NAN;
-    ESP_ERROR_CHECK((s_touch_q != NULL && s_cmd_q != NULL && s_kst_q != NULL
-                     && s_hitec_q != NULL && s_esc_q != NULL
-                     && s_yge_q != NULL
+/// @cond X_MACRO
+#define PROG_QUEUE(name, NAME, panel, kind, wait) && s_##name##_q != NULL
+    const bool prog_queues = true PROG_FAMILIES(PROG_QUEUE);
+#undef PROG_QUEUE
+/// @endcond
+    ESP_ERROR_CHECK((s_touch_q != NULL && s_cmd_q != NULL && prog_queues
                      && s_sample_q != NULL && s_supply_q != NULL
                      && s_enc_q != NULL && s_win_q != NULL
                      && s_meter_q != NULL

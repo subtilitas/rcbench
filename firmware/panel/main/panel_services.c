@@ -121,13 +121,18 @@ atomic_uint s_prog_band = PROG5V_HELD_NONE;
  *         (fw_c6.h); control task only. */
 static fw_c6_prog_t s_c6_prog;
 
-bool panel_upd_refuses(fw_c6_ask_t ask)
+bool panel_upd_refusal(fw_c6_ask_t ask, char *line)
 {
     const fw_upd_t running = fw_upd_running(panel_c6_busy(), panel_cu_busy(),
                                             panel_devupd_running());
+    return fw_upd_refuses(running, ask)
+           && upd_refusal_line(line, ALERT_MAX, running, ask);
+}
+
+bool panel_upd_refuses(fw_c6_ask_t ask)
+{
     char line[ALERT_MAX];
-    if (!fw_upd_refuses(running, ask)
-        || !upd_refusal_line(line, sizeof(line), running, ask)) {
+    if (!panel_upd_refusal(ask, line)) {
         return false;
     }
     control_alert(line);
@@ -156,21 +161,52 @@ bool prog_start_refused_upd(void)
     return true;
 }
 
-__attribute__((noinline)) void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT])
+bool kst_taken(void)
 {
     kst_link_readout_t rd;
+
     kst_link_readout(&s_kst_link, &rd);
-    const prog_hold_t now[] = {
-        [PROG_HOLD_KST]   = { kst_prog_port_taken(&rd), (int)rd.port_no },
-        [PROG_HOLD_HITEC] = { hitec_taken(), hitec_taken_port() },
-        [PROG_HOLD_YGE]   = { yge_taken(), yge_taken_port() },
-        [PROG_HOLD_ESC]   = { esc_taken(), esc_taken_port() },
-        [PROG_HOLD_NODE]  = { panel_rio_prog_held(), -1 },
-    };
-    _Static_assert(sizeof(now) / sizeof(now[0]) == PROG_HOLD_COUNT
-                       && PROG_HOLD_COUNT == 5,
-                   "every programmer has its entry here");
-    memcpy(held, now, sizeof(now));
+    return kst_prog_port_taken(&rd);
+}
+
+int kst_taken_port(void)
+{
+    kst_link_readout_t rd;
+
+    kst_link_readout(&s_kst_link, &rd);
+    return (int)rd.port_no;
+}
+
+uint32_t kst_faults(void)
+{
+    return kst_link_faults(&s_kst_link);
+}
+
+void kst_pass(bool link_up)
+{
+    /* KST's exchange is one of the polls': poll_bench() calls
+     * kst_link_service() at their rate, and only with the link up. */
+    (void)link_up;
+}
+
+__attribute__((noinline)) void panel_prog_holds(prog_hold_t held[PROG_HOLD_COUNT])
+{
+/// @cond X_MACRO
+#define PROG_HELD(name, NAME, panel, kind, wait) \
+    held[PROG_HOLD_##NAME] = (prog_hold_t){ name##_taken(), \
+                                            name##_taken_port() };
+    PROG_FAMILIES(PROG_HELD)
+#undef PROG_HELD
+/// @endcond
+    held[PROG_HOLD_NODE] = (prog_hold_t){ panel_rio_prog_held(), -1 };
+}
+
+bool panel_esc_taken(void)
+{
+    prog_hold_t held[PROG_HOLD_COUNT];
+
+    panel_prog_holds(held);
+    return prog_hold_esc(held);
 }
 
 __attribute__((noinline)) void kst_port_look(void)
@@ -190,11 +226,11 @@ __attribute__((noinline)) void kst_port_look(void)
 
 uint32_t prog_faults(void)
 {
-    return kst_link_faults(&s_kst_link)
-           + panel_rio_prog_errors()
-           + hitec_prog_gate_faults(&s_hitec_gate)
-           + esc_link_faults(&s_esc_link)
-           + yge_link_faults(&s_yge_link);
+/// @cond X_MACRO
+#define PROG_FAULTS(name, NAME, panel, kind, wait) + name##_faults()
+    return panel_rio_prog_errors() PROG_FAMILIES(PROG_FAULTS);
+#undef PROG_FAULTS
+/// @endcond
 }
 
 /**
@@ -204,13 +240,13 @@ uint32_t prog_faults(void)
  */
 static __attribute__((noinline)) void prog_hold_look(void)
 {
-    kst_link_readout_t rd;
-    kst_link_readout(&s_kst_link, &rd);
+    /* The first of the list that has one is the one named. */
+/// @cond X_MACRO
+#define PROG_WAITS(name, NAME, panel, kind, wait) name##_taken() ? wait :
     prog_link_hold_by(&s_prog_link,
-                      kst_prog_port_taken(&rd) ? PROG_LINK_WAIT_KST
-                      : hitec_taken()          ? PROG_LINK_WAIT_HITEC
-                      : esc_taken() || yge_taken() ? PROG_LINK_WAIT_ESC
-                                                   : PROG_LINK_WAIT_NONE);
+                      PROG_FAMILIES(PROG_WAITS) PROG_LINK_WAIT_NONE);
+#undef PROG_WAITS
+/// @endcond
 }
 
 /** @brief The part names as the alerts print them. */
@@ -725,6 +761,18 @@ void tone_link_service(void)
     atomic_store(&s_tone_unheld, (unsigned)tone_link_unheld(&s_tone_link));
 }
 
+/** @brief A new error ends a session's start the page has not taken
+ *         (kst_link_error()).  Control task only. */
+static void kst_errors_follow(void)
+{
+    static uint32_t seen;
+    const uint32_t errors = atomic_load(&s_errors_found);
+    if (errors != seen) {
+        seen = errors;
+        kst_link_error(&s_kst_link);
+    }
+}
+
 /**
  * @brief The programmer's commands, every pass and whatever the link does: a
  * command with no link is answered KST_LINK_START_DOWN, and the model says
@@ -736,6 +784,10 @@ void tone_link_service(void)
  * command again that went without an answer, and sends ABORT for one the
  * IOmcu runs.  After the commands, so a start queued before the stop
  * is dropped by it.
+ *
+ * And an error.  A session's start asked before one is answered ERROR, and
+ * one on its way to the page is dropped (kst_prog_cmd_late(),
+ * kst_link_error()): it would switch the supply on after the error's OFF.
  */
 __attribute__((noinline)) void kst_commands(void)
 {
@@ -760,7 +812,10 @@ __attribute__((noinline)) void kst_commands(void)
             /* No port is taken on an armed bench: nothing is sent.  A
              * REBOOT is the CONNECT that switches the supply off first. */
             const bool c6 = takes && prog_start_refused_upd();
-            s_kst_answer    = ((takes && outputs_armed(&s_out)) || c6)
+            const bool late =
+                kst_prog_cmd_late(&cmd, atomic_load(&s_errors_found));
+            s_kst_answer    = late ? KST_LINK_START_ERROR
+                              : ((takes && outputs_armed(&s_out)) || c6)
                                   ? KST_LINK_START_BUSY
                                   : kst_link_start(&s_kst_link, &cmd.req);
             s_kst_answer_id = cmd.id;
@@ -775,6 +830,7 @@ __attribute__((noinline)) void kst_commands(void)
         s_kst_stops = stops;
         kst_link_abort(&s_kst_link);
     }
+    kst_errors_follow();
     /* The node half aborts both of its modules on each new stop. */
     panel_rio_prog_rx((uint8_t)atomic_load(&s_hitec_rx_want));
     panel_rio_prog_bench(stops,
@@ -795,6 +851,10 @@ __attribute__((noinline)) void kst_link_service(void)
 {
     for (int k = 0; k < 4; ++k) {
         kst_link_xfer_t x;
+        /* An error found since kst_commands(), by a pump of this pass or of
+         * the exchange before: the supply's OFF went or goes now, no port
+         * holds it, and an ENTER after it would switch it on. */
+        kst_errors_follow();
         if (!kst_link_next(&s_kst_link, now_ms(), &x)) {
             break;
         }

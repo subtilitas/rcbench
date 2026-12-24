@@ -1391,7 +1391,7 @@ void kst_port_bench_armed(kst_port_t *p, bool armed)
     }
 }
 
-void kst_port_other_mask(kst_port_t *p, uint8_t mask)
+void kst_port_other(kst_port_t *p, uint8_t mask)
 {
     if (p != NULL) {
         p->other = mask;
@@ -1401,4 +1401,12 @@ void kst_port_other_mask(kst_port_t *p, uint8_t mask)
 uint8_t kst_port_pin_mask(const kst_port_t *p)
 {
     return (uint8_t)(p != NULL && p->has_pin != 0u ? 1u << p->port : 0u);
+}
+
+void kst_port_facts(const kst_port_t *p, uint32_t now_ms, wire_facts_t *out)
+{
+    (void)now_ms;
+    *out = wire_facts(kst_port_quiet_mask(p), kst_port_pin_mask(p), 0u, 0u,
+                      kst_port_state(p) != LINK_KST_PWM, kst_port_writing(p),
+                      kst_port_frame_out(p));
 }

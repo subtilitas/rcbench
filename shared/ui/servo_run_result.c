@@ -73,6 +73,7 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_NO_ANSWER]     = SERVO_RUN_C_NO_ANSWER,
         [SERVO_TEST_AB_SNODE_SAFE]    = SERVO_RUN_C_NODE_SAFE,
         [SERVO_TEST_AB_SNODE_ERROR]   = SERVO_RUN_C_NODE_ERROR,
+        [SERVO_TEST_AB_FAULT]         = SERVO_RUN_C_FAULT,
     };
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -109,6 +110,8 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
         [SERVO_LIMRUN_WHY_NOT_AT_REST]    = SERVO_RUN_C_NOT_AT_REST,
         [SERVO_LIMRUN_WHY_NOT_SEEN]       = SERVO_RUN_C_NOT_SEEN,
         [SERVO_LIMRUN_WHY_LOADED]         = SERVO_RUN_C_LOADED,
+        [SERVO_LIMRUN_WHY_CENTER]         = SERVO_RUN_C_AT_CENTER,
+        [SERVO_LIMRUN_WHY_NEAR]           = SERVO_RUN_C_END_NEAR,
     };
     if (why == SERVO_LIMRUN_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -140,6 +143,9 @@ servo_run_code_t svs_code_rauto(servo_rauto_why_t why,
         [SERVO_RAUTO_WHY_STOP]      = SERVO_RUN_C_STOP_SHORT,
         [SERVO_RAUTO_WHY_NEUTRAL]   = SERVO_RUN_C_NEUTRAL,
         [SERVO_RAUTO_WHY_RESERVE]   = SERVO_RUN_C_RESERVE,
+        [SERVO_RAUTO_WHY_NO_VOLTAGE] = SERVO_RUN_C_RAIL_LOW,
+        [SERVO_RAUTO_WHY_CENTER]    = SERVO_RUN_C_AT_CENTER,
+        [SERVO_RAUTO_WHY_ROOM]      = SERVO_RUN_C_ROOM,
     };
     if (why == SERVO_RAUTO_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -166,6 +172,8 @@ servo_run_code_t svs_code_node(snt_end_t end, bool by_person)
         [SNT_END_TOUCH]   = SERVO_RUN_C_TOUCH,
         [SNT_END_CMD]     = SERVO_RUN_C_NODE_CMD,
         [SNT_END_ARM]     = SERVO_RUN_C_NODE_ARM,
+        [SNT_END_IOMCU]   = SERVO_RUN_C_LINK,
+        [SNT_END_FAULT]   = SERVO_RUN_C_FAULT,
     };
     if (end == SNT_END_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -473,6 +481,16 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         }
         if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
             lim_seam_ident(&o->ident);
+            lim_seam_held(&o->held);
+            const servo_rauto_t *a = &s.ra.run;
+            const servo_limrun_t *l = &s.lim;
+            if (o->held.on && kind == SERVO_RUN_RAUTO) {
+                svs_held_pulses(&o->held, a->pulses_landed,
+                                a->servo.pulse_dus, a->pulse_now);
+            } else if (o->held.on) {
+                svs_held_pulses(&o->held, l->pulses_landed,
+                                l->servo.pulse_dus, l->pulse_now);
+            }
         }
     }
     if (o->verdict == SERVO_RUN_V_ABORTED

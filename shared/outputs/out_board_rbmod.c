@@ -44,32 +44,32 @@
 #include "link_pages.h"
 
 const outbind_pin_t outbind_rbmod_pins[OUTBIND_RBMOD_PIN_COUNT] = {
-    {  0,  1, false, NULL },             /* PROGP01 */
-    {  1,  2, false, NULL },             /* PWM04 */
-    {  2,  4, false, NULL },             /* PWM03 */
-    {  3,  5, true,  "heartbeat" },
-    {  4,  6, false, NULL },             /* PWM02 */
-    {  5,  7, false, NULL },             /* PWM01 */
-    {  6,  9, false, NULL },             /* PDMINI RX */
-    {  7, 10, false, NULL },             /* PDMINI TX */
-    {  8, 11, true,  "CAN INT" },
-    {  9, 12, true,  "CAN CS" },
-    { 10, 14, true,  "CAN SCK" },
-    { 11, 15, true,  "CAN MOSI" },
-    { 12, 16, true,  "CAN MISO" },
-    { 13, 17, false, NULL },             /* PROGP02 */
-    { 14, 19, false, NULL },             /* PROGP03 */
-    { 15, 20, false, NULL },             /* PROGP04 */
-    { 16, 21, false, NULL },             /* SDA01 */
-    { 17, 22, false, NULL },             /* SCL01 */
-    { 18, 24, true,  "I2C 2 SDA" },
-    { 19, 25, true,  "I2C 2 SCL" },
-    { 20, 26, true,  "unused" },
-    { 21, 27, true,  "PROG 5V EN" },
-    { 22, 29, false, NULL },             /* TAP */
-    { 26, 31, true,  "unused" },
-    { 27, 32, true,  "unused" },
-    { 28, 34, true,  "unused" },
+    {  0,  1, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP01 */
+    {  1,  2, false, OUTBIND_HOLD_NONE, NULL },  /* PWM04 */
+    {  2,  4, false, OUTBIND_HOLD_NONE, NULL },  /* PWM03 */
+    {  3,  5, true,  OUTBIND_HOLD_HEARTBEAT, "heartbeat" },
+    {  4,  6, false, OUTBIND_HOLD_NONE, NULL },  /* PWM02 */
+    {  5,  7, false, OUTBIND_HOLD_NONE, NULL },  /* PWM01 */
+    {  6,  9, false, OUTBIND_HOLD_NONE, NULL },  /* PDMINI RX */
+    {  7, 10, false, OUTBIND_HOLD_NONE, NULL },  /* PDMINI TX */
+    {  8, 11, true,  OUTBIND_HOLD_CAN, "CAN INT" },
+    {  9, 12, true,  OUTBIND_HOLD_CAN, "CAN CS" },
+    { 10, 14, true,  OUTBIND_HOLD_CAN, "CAN SCK" },
+    { 11, 15, true,  OUTBIND_HOLD_CAN, "CAN MOSI" },
+    { 12, 16, true,  OUTBIND_HOLD_CAN, "CAN MISO" },
+    { 13, 17, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP02 */
+    { 14, 19, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP03 */
+    { 15, 20, false, OUTBIND_HOLD_NONE, NULL },  /* PROGP04 */
+    { 16, 21, false, OUTBIND_HOLD_NONE, NULL },  /* SDA01 */
+    { 17, 22, false, OUTBIND_HOLD_NONE, NULL },  /* SCL01 */
+    { 18, 24, true,  OUTBIND_HOLD_NAMED, "I2C 2 SDA" },
+    { 19, 25, true,  OUTBIND_HOLD_NAMED, "I2C 2 SCL" },
+    { 20, 26, true,  OUTBIND_HOLD_NAMED, "unused" },
+    { 21, 27, true,  OUTBIND_HOLD_NAMED, "PROG 5V EN" },
+    { 22, 29, false, OUTBIND_HOLD_NONE, NULL },  /* TAP */
+    { 26, 31, true,  OUTBIND_HOLD_NAMED, "unused" },
+    { 27, 32, true,  OUTBIND_HOLD_NAMED, "unused" },
+    { 28, 34, true,  OUTBIND_HOLD_NAMED, "unused" },
 };
 
 /**

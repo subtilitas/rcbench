@@ -33,6 +33,30 @@ when the current exceeds 1.8 times the free-running baseline and exceeds it by
 at least 0.15A. The search stops at the first such step. It reports the last free pulse
 width, backed off by another 25µs toward center, as the endpoint.
 
+The baseline is the mean of the first 3 positions: the center, 10µs and 20µs.
+At 10µs and 20µs a current above 1.8 times the lowest one before it, and 0.15A over
+it, is a suspicion only. A digital servo can rest at the center with 0.03A and hold
+with 0.2 to 0.45A once it moved. The search then measures the mirrored position on
+the other side of the center, at most 20µs, and the suspected one again, twice
+each, over the center and back; a check takes 1.0 to 2.1s more, and a side can have two:
+
+| Reading | Meaning |
+| --- | --- |
+| higher on this side every time, by more than 0.35A in the mean | bound |
+| as high on the other side, or low once where it was high | the servo's own holding current; the search goes on |
+| higher on this side, by 0.35A or less | no stop: a surface loaded to one side reads so; the search goes on |
+
+Not found within 20µs of the center: a rise of 0.35A or less, and a soft stop whose
+current rises over several positions, as each raises the baseline; stops on both
+sides; a stop the surface is against at the center already. In a simulation a hard
+stop with 0.4A or more over the free current is found from 0µs on. A linkage that
+gives over 45µs reads as free in 25 to 28% of the searches with a stop at 0 or 5µs and
+0.4 to 1.1A at it. A load on one side alone of 0.35A or more within 10µs reads as
+bound. No current curves of real servos beside the center are recorded.
+
+An endpoint is never on the other side of the center: with the bind within 30µs it
+is the center itself.
+
 On the bench the limit run (`shared/servo/servo_limrun.c`) searches the low
 side first, then the high side. Where depends on the target:
 
@@ -405,6 +429,19 @@ ANGLE is not known, and the linear relation is an assumption, not a
 measurement. A bound side whose last free pulse is not past NEUTRAL ends
 the run as FAIL, `free end not past NEUTRAL`, before any write.
 
+An end is written only from 25% of its side's travel on. The travel is the one the
+servo's pulses give, NEUTRAL to P_lim: with 600µs that is 150µs. An end under it
+ends the run as FAIL, `an end too near the center`, before the first write, and
+neither side is written. A load that sets in beside the center reads as a stop
+there. Once written, the horn stays short of it, and the last search finds the end
+free. The 25% are chosen, not measured (`SERVO_LIMRUN_END_MIN_PCT`).
+
+The 25% are relative to the travel stored in the servo, LEFT ANGLE and RIGHT ANGLE
+as they are read, not to the travel of the servo type. After a run that failed with
+a value written they are relative to the values before that run, until a run passes,
+the values are back or the panel restarts. A new run without RESTORE is not blocked
+and cannot lower the ends step by step.
+
 #### Two writes a bound side
 
 v0 is the value the side's register holds at the read.
@@ -635,6 +672,28 @@ the run is the operator's: its first write saves its own backup file.
 - "No limit found" (`FREE`) means the search measured the end of its
   travel without binding: PULSE MIN or PULSE MAX on a SERVO PWM pin, the
   servo's PULSE LOWER or PULSE UPPER on PROG PORT.
+- An endpoint equal to PULSE CENTER (on PROG PORT the servo's NEUTRAL) means that
+  the current rose at 10, 20 or 30µs on that side. A stop is one cause, a tight
+  linkage or a load on that side another. The card names the current and the pulse,
+  `HIGH END: 0.92A AT 1520us, FREE 0.12A`, and `CHECK BY HAND THAT THE LINKAGE MOVES
+  FREELY`. Such an end is never written: LIMIT RUN with SEARCH+PROG and RUDDER AUTO
+  end as FAIL, `current rises beside the center`. After the first search nothing is
+  written yet. The search after the first value is held to the same rule: that value
+  stays in the servo, and RESTORE is offered.
+- An end under 25% of its side's travel is not written either. LIMIT RUN with
+  SEARCH+PROG ends as FAIL, and the card names the share and what to do:
+  `HIGH END: 19% OF THE TRAVEL, UNDER 25%: NOT WRITTEN`, `CHECK BY HAND THAT THE
+  SURFACE MOVES FREELY`, `IF THE END IS RIGHT, SET ITS VALUE BY HAND ON SERVO`: LEFT
+  ANGLE or RIGHT ANGLE on the KST page, LEFT END or RIGHT END on the HITEC page. The
+  search after the first value is held to the same 25% of the travel before the run.
+  That value stays in the servo then: the card and the report name first what the
+  servo holds against before, `LEFT 150>86  RIGHT 150>80`, and `RESTORE IN KST BEFORE A
+  NEW RUN`.
+  RUDDER AUTO has no such limit: its values follow the angle measured at TARGET, not
+  the end, and an end short of TARGET gets no write.
+- A surface against a stop at the center already is not told from a heavy one:
+  the center has no reading before it. That side can read `FREE` with a free
+  current far above the other side's.
 - A limit close to center may be a tight spot in the linkage, such as a binding
   bellcrank or a rubbing pushrod, rather than the end of travel.
 
@@ -737,9 +796,9 @@ judged no position has no `Positions:` line.
 | `current (A)` | the mean current over the position's 80ms, to 1mA |
 | `voltage (V)` | the rail voltage of the INA3221 window that judged the position, to 10mV |
 | `angle (deg)` | the angle source's angle from ENC CENTER, to 0.01°; empty without an angle |
-| `state` | `BASE` for each search's first 3 positions, which set the free current; `FREE` under the threshold; `BOUND` above it, the search's last row |
-| `free (A)` | the search's free current after the position: the mean of its `BASE` rows |
-| `threshold (A)` | the larger of 1.8 x free and free + 0.15A; empty on a `BASE` row |
+| `state` | `BASE` for each search's first 3 positions, which set the free current, unless one is `BOUND`; `FREE` under the threshold; `BOUND` above it, the search's last row |
+| `free (A)` | the search's free current after the position: the mean of its `BASE` rows; on a `BOUND` row among the first 3 the current on the other side of the center |
+| `threshold (A)` | the larger of 1.8 x free and free + 0.15A, + 0.35A on a `BOUND` row among the first 3; empty on a `BASE` row |
 | `end point (us)` | on a `BOUND` row the endpoint the search reports, 25µs inside the last free position; else empty |
 | `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); else empty |
 
@@ -1410,7 +1469,9 @@ without an angle, so its row is amber at most.
 | `NODE NOT CALIBRATED`: the node's flag, an offset of up to 100mg | red | amber | amber |
 | `NODE BATTERY LOW`: the node's cell low | amber | amber | amber |
 
-The steep flag of the other axis does not count. A run under way keeps
+The steep flag of the other axis does not count. RUDDER AUTO on the SERVO screen
+reads the axis that NODE AXIS names; only a batch of a plane reads the angle
+about the hinge line ([Planes](Planes.md#where-the-node-sits)). A run under way keeps
 its row as it started; its gaps and dropouts end it as the abort table
 names.
 
@@ -1844,6 +1905,8 @@ the screen is `shared/ui/servo_rudder_panel.c`.
   BLE (Bluetooth Low Energy) link is not authenticated
   ([IMU](IMU.md#the-link), `SECURITY.md`): a device in the sensor's place
   at ZERO must not leave a zero that outlives the session.
+- A zero and MAX taken with the angle node are gone after a RUDDER AUTO run of a
+  plane's batch: take ZERO again.
 - ZERO takes the current angle as the surface's neutral. The deflection is the
   angle from it, wrapped to -180 up to 180°. Before ZERO the deflection is
   the angle itself.
@@ -2181,7 +2244,9 @@ ARMED is asked).
   at 0% and on Hitec. At each step it
   waits 120ms and averages the INA3221's windows over 80ms. The mean of
   the first 3 steps is the free current. A position that draws more than
-  1.8 x the free current and more than 0.15A over it is bound; the side's
+  1.8 x the free current and more than 0.15A over it is bound; the second and
+  the third step are checked against the other side of the center
+  ([Method](#method)), which adds no row to the report; the side's
   end is the last free position, 25us back toward the center. A side free
   to the margin's end has that end. The search programs nothing. Its
   guards are LIMIT RUN's, 3.0A at once and above 1.0A for 400ms, besides
@@ -2390,8 +2455,11 @@ The limit run's, in every phase:
 | window means above 1000mA for 400ms short of the goal minus the tolerance | FAIL, `surface binds at x°` |
 | the same at or past it | ABORTED, stall |
 | no window for 200ms | ABORTED |
+| while the run drives the servo, a window without the rail voltage | ABORTED, `no rail voltage in a window` |
+| while the run drives the servo, a window's mean rail voltage under 3.0V or more than 1.0V from the run's first, from 1000ms after ARMED on: a supply switched on may still rise | ABORTED, `supply or rail voltage changed`; on the way back after the last measurement the PASS stays |
 | the angle lost for more than 300ms, or a second gap within 10s | ABORTED, `angle source dropped out` |
 | a session refused, or a read-back that differs from the write | ABORTED |
+| an end the search finds at PULSE CENTER | FAIL, `current rises beside the center`, no end point written |
 | an end the search finds inside 1000us or 2000us with the surface there short of TARGET - TOLERANCE, or a pulse past LOW END or HIGH END after the search | FAIL, `STOP AT 1225us BEFORE TARGET` |
 | another ANGLE SOURCE, or the IMU's other AXIS or SIGN: the zero is dropped | ABORTED |
 | STOP, DISARM, leaving SERVO, the meter or the supply changed | ABORTED |
@@ -3207,7 +3275,8 @@ a time:
    3500ms from the port's turn (and again from HITEC D's), and only one
    still standing then reads `CONNECT REFUSED`.
 3. KST CONNECT with its read. No servo answering: HITEC D CONNECT with its
-   read. Classic Hitec servos are not tried; SERVO > HITEC programs them
+   read. A port without an answer is no error, and the next one is read.
+   Classic Hitec servos are not tried; SERVO > HITEC programs them
    on a node port of an IOmcu at link protocol 4.47 or later. The row reads `KST V8 READ`, `HITEC D485HW READ` or
    `NO SERVO ANSWERED KST OR HITEC D`.
 4. LEAVE, then the port's OFF. The next port starts once this one reads
@@ -3643,7 +3712,7 @@ yet.
 - RUDDER AUTO and LIMIT RUN can ask after a first move, before anything is
   written: the servo goes from PULSE CENTER 20% of the way to PULSE MAX, 100us
   at most, stays there, and the change of the angle is given, with the
-  angle node about both of its axes. The caller answers go on or end. The
+  angle node gravity before and after, which shows the hinge line. The caller answers go on or end. The
   option is off unless the caller sets it.
 - A run that writes can compare the servo with an expected one before its
   first write: maker, model, serial number, end points and pulses. Where they
@@ -3658,7 +3727,9 @@ yet.
   the node.
 - The programmer's family can be read from the servo: the run connects as the
   maker the servo's label names, KST without one, and as the next while no
-  servo answers. LIMIT RUN and RUDDER AUTO program at 5.0V. LIMIT RUN refuses
+  servo answers. A maker without an answer is no error while another is left;
+  with none left the run ends with every output off and code 201. LIMIT RUN
+  and RUDDER AUTO program at 5.0V. LIMIT RUN refuses
   a Hitec servo whose pulses, 850us to 2150us for the D series and 900us to
   2100us for a classic one, are not inside PULSE MIN and MAX. Where a family tried after
   the first one is concerned, the list before the start holds a warning.
@@ -3688,6 +3759,7 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 102 | `SERVO_RUN_C_LINK` | the link to the IOmcu lost |
 | 103 | `SERVO_RUN_C_TOUCH` | touch events lost |
 | 104 | `SERVO_RUN_C_NO_SWITCH` | the bench did not go SAFE or ARMED when asked |
+| 105 | `SERVO_RUN_C_FAULT` | a fault of the IOmcu on the band during a start or CENTER's row |
 | 110 | `SERVO_RUN_C_SUPPLY_LOST` | the supply does not answer |
 | 111 | `SERVO_RUN_C_SUPPLY_TRIP` | the supply tripped |
 | 112 | `SERVO_RUN_C_SUPPLY_OFF` | the supply's output went off |
@@ -3753,6 +3825,9 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 318 | `SERVO_RUN_C_LIMITS` | TEST: a limit of its report exceeded |
 | 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: under 20mA all the way and at rest |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: over 150mA at rest |
+| 321 | `SERVO_RUN_C_AT_CENTER` | an end within 30us of the center: the current rises beside it |
+| 322 | `SERVO_RUN_C_END_NEAR` | an end under 25% of its side's travel |
+| 323 | `SERVO_RUN_C_ROOM` | RUDDER AUTO in a plane's batch: the servo as read turns the surface too near upright for the angle node; nothing written |
 | 400 | `SERVO_RUN_C_REFUSED` | the start refused: servo_run_blocked() lists why |
 | 401 | `SERVO_RUN_C_START_PWM` | the start: no pulse on the port |
 | 402 | `SERVO_RUN_C_START_5V` | the start: PROG 5V did not come on |

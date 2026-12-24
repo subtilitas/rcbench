@@ -782,7 +782,7 @@ The fill of a button says what a press does to an output.
 | Delete | DELETE on FILES and LOGS | neutral, the label in red | - | - | grey |
 
 Both themes use the same roles; the light theme's tokens are its own
-green, red and amber (`shared/ui/ui_theme.c`). A hold's fade runs from
+green, red and amber (`shared/theme/ui_theme.c`). A hold's fade runs from
 the available green to the colour the button holds next.
 
 A tap on a grey HOLD 2s: ARM + START puts the first red row of the READY
@@ -4794,6 +4794,7 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc6
 | `meter` | the meter of the current: an INA3221 channel, `PDMINI` or `MODEL` | `ATEST`, `LIMIT`, `RUDDR` |
 | `angle` | the angle source, `AS5600`, or the IMU or the angle node with its axis (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, with an angle source |
 | `id` | the labelled servo's id, up to 23 characters ([Servo](Servo.md#labelled-servos-filing)) | the files of a labelled servo's folder |
+| `line` | the angle is about the hinge line this many degrees from the axis `angle` names, `-12.3` ([Planes](Planes.md#where-the-node-sits)) | `RUDDR` of a plane's batch |
 
 A key with an empty value is left out. Inside a value each `&`, `=`, `;`,
 `"` and control character is written `_`: `MG90S "2"` reads back as
@@ -8720,7 +8721,7 @@ install of a panel image is under way. The band says
 
 Step 2's card names the version the IOmcu runs and the version this
 panel carries ([The steps](#the-steps)), release candidate included:
-`0.24.1-rc3` and `0.24.1-rc6` are different builds, because the IOmcu
+`0.24.1-rc3` and `0.24.1-rc4` are different builds, because the IOmcu
 reports its rc in IDENTITY register 9 from protocol 4.50. An IOmcu before
 4.50 reports no rc and reads `0.24.1-rc?`; it is offered the panel's image.
 `HOLD 2s TO UPDATE THE IOMCU`

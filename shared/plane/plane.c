@@ -8,6 +8,7 @@
 
 #include "plane.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "bleuart.h"
@@ -699,6 +700,60 @@ bool plane_rauto_targets(const plane_t *p, plane_key_t key, float deg[2])
 static bool moved(float deg)
 {
     return deg >= PLANE_MOVE_MIN_DEG || deg <= -PLANE_MOVE_MIN_DEG;
+}
+
+/**
+ * @brief How far the surface may turn before the node's face has less gravity
+ *        across it than a least value.
+ * @param t     The move, its line known.
+ * @param least The least gravity across the face, g.
+ * @param room  Receives the negative and the positive turn, °.
+ */
+static void room_to(const plane_turn_t *t, float least, float room[2])
+{
+    const float r = 3.14159265f / 180.0f;
+    const float c = least / cosf(t->up_deg * r);
+    const float most = (c > 0.0f && c < 1.0f) ? acosf(c) / r : 0.0f;
+    room[0] = -most - t->chord_deg;
+    room[1] = most - t->chord_deg;
+}
+
+void plane_turn_room(const plane_turn_t *t, float room[2])
+{
+    room_to(t, PLANE_FACE_ROOM_G, room);
+}
+
+/** @brief Whether the run takes the node's face too near to
+ *         upright.  @param t the move, its line known  @return true then */
+static bool upright(const plane_turn_t *t)
+{
+    float room[2];
+    room_to(t, PLANE_FACE_MIN_G, room);
+    return !(t->reach_deg <= room[1] && -t->reach_deg >= room[0]);
+}
+
+plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t *axis)
+{
+    if (!t->line) {
+        /* A surface near upright hides the line, however far it turns. */
+        return t->tilt_deg > PLANE_TILT_DEG ? PLANE_MOVE_STEEP
+                                            : PLANE_MOVE_SMALL;
+    }
+    if (!moved(t->turn_deg)) {
+        return PLANE_MOVE_SMALL;
+    }
+    if (t->up_deg > PLANE_STEEP_DEG || upright(t)) {
+        return PLANE_MOVE_STEEP;
+    }
+    const uint8_t near = (t->off_deg > 45.0f) ? 1u : 0u;
+    if (fabsf(t->off_deg - 90.0f * (float)near) >= PLANE_ASKEW_DEG) {
+        return PLANE_MOVE_ASKEW_NODE;
+    }
+    if (!(t->miss_pct <= PLANE_LINE_PCT)) {
+        return PLANE_MOVE_SMALL;
+    }
+    *axis = near;
+    return PLANE_MOVE_OK;
 }
 
 bool plane_learn(uint8_t axis, float raw_deg, bool to_1000us, unsigned went,

@@ -191,16 +191,23 @@ abgedeckt. Fehlt die Datei der
 letzten Serie oder ist sie nicht lesbar, nennt das Panel jeden Port, und die
 Pulse müssen zuerst auf der Seite der Läufe gewählt werden.
 
-Ein verlorener Link, ein Fehler oder ein Messgerät, das zwischen zwei Ports
-länger als 120ms schweigt, beendet die Reihe. Der Rest wartet auf ein neues
-Halten.
+Vom Halten bis zum letzten Port beendet eine verlorene Verbindung zwischen
+Panel und IOmcu oder ein Fehler im Band die Reihe, sobald ein Bild des Panels es
+zeigt. Ein Messgerät, das
+zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle Ausgänge
+gehen aus, und der Grund nennt die Verbindung, den Fehler oder das
+Messgerät. Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
+zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem
+Halten da war, beendet den ersten Start nicht. Ein Verlust, der zwischen zwei
+Bildern des Panels kommt und geht, wird nicht gesehen. START auf dem eigenen Tab
+SERVO NODE > TEST überwacht Verbindung und Fehler des Panels nicht.
 
 ### Servo für Servo
 
 ![Bereit für GO](img/de/plane-batch-ready.png)
 
 Die Karte nennt das Ruder, das Servo und was der Lauf braucht. Klemme das
-Winkelmodul an dieses Ruder und halte GO 2s. Eine rote Zeile hält den Start
+Winkelmodul an dieses Ruder, eine Kante parallel zum Scharnier, und halte GO 2s. Eine rote Zeile hält den Start
 zurück; Tippen darauf sagt, warum.
 
 ![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
@@ -218,9 +225,11 @@ zurück; Tippen darauf sagt, warum.
 - Ein späterer Lauf vergleicht seine erste Bewegung damit. Hat sich das Ruder
   nicht bewegt, um die andere Achse des Moduls gedreht oder in die andere
   Richtung bewegt, endet der Lauf, bevor etwas geschrieben ist.
-- Findet ein erster Lauf das Modul auf einer anderen Achse als erwartet, endet er
-  vor der Frage und bevor etwas geschrieben ist. Der nächste Lauf liest diese
-  Achse und fragt.
+- Jeder Lauf findet die Scharnierlinie an der ersten Bewegung und liest ab da den
+  Winkel um sie. Die Achse des Moduls daneben, X oder Y, wird mit der Antwort gespeichert. NODE AXIS und NODE SIGN in
+  SETUP bleiben, wie sie sind.
+- Zeigt die erste Bewegung keine brauchbare Linie, endet der Lauf, bevor etwas
+  geschrieben ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
   den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
   jeder Ausgang aus.
@@ -233,6 +242,11 @@ LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
 ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
 Winkelmodul kommt ab, und das Servo fährt vor seinem nächsten GO nochmal zur
 Mitte. Ohne 2s Halten startet nichts.
+
+Endet ein Lauf, der schreibt, nach einem Schreiben mit NICHT BESTANDEN oder einem Fehler,
+hält das Servo andere Werte als davor. Die Karte nennt sie, `LINKS 120>96  RECHTS 120>104`,
+und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN` oder die Backup-Datei
+eines Hitec-Servos. Ein späterer Lauf mit BESTANDEN beendet das.
 
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
@@ -248,6 +262,40 @@ Mitte. Ohne 2s Halten startet nichts.
 IN RUHE ist der Strom aller gesteckten Servos bei eingeschalteter Versorgung
 ohne Puls, gemessen vor jedem Lauf. Über 200mA steht er in Gelb. Die 200mA sind
 gewählt, nicht gemessen.
+
+### Wie das Modul sitzt
+
+Eine Serie liest immer das Winkelmodul, egal was WINKELQUELLE sagt. Das Modul misst
+den Winkel über die Schwerkraft:
+
+| Ruder | Modell | Modul |
+| --- | --- | --- |
+| Querruder, Klappe, Störklappe, Elevon, Höhenruder | aufrecht | flach auf dem Ruder, eine Kante parallel zum Scharnier, egal wie herum |
+| V-Leitwerk | aufrecht, bis 60° zwischen Scharnierlinie und Waagerechter | ebenso |
+| Seitenruder | auf der Seite; die Serie fragt einmal danach und nimmt die Seitenruder zuletzt | ebenso |
+
+| Was die Karte sagt | Wann | Was zu tun ist |
+| --- | --- | --- |
+| `Das Ruder steht zu steil` (907) | die Fläche des Moduls steht mehr als 60° schräg: Die Zeile WINKEL zeigt ZU STEIL in Rot. Nach der ersten Bewegung: Die Scharnierlinie steht mehr als 60° schräg, oder der Weg des Laufs würde das Modul bis auf 4° an die Senkrechte drehen. Nach dem Auslesen des Servos: Der Pulsbereich, den der Lauf ihm gibt, würde es bis auf 3.4° heran drehen. Der Lauf endet, bevor etwas geschrieben ist | das Modell so legen, dass dieses Ruder waagerecht liegt |
+| `Das Winkelmodul sitzt schief` (908) | die Scharnierlinie liegt 27° oder mehr neben jeder Kante des Moduls, gemessen an der ersten Bewegung, egal wie das Modell steht | das Modul drehen, bis eine Kante parallel zum Scharnier liegt |
+| `Zu wenig Bewegung am Modul` (901) | das Ruder drehte sich unter 1.0° oder zu wenig, um die Scharnierlinie für einen Ausschlag auf 1% zu kennen | sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es |
+
+Ein Lauf liest den wahren Winkel des Ruders um sein Scharnier. Die erste Bewegung zeigt
+die Scharnierlinie über die Schwerkraft davor und danach. Ab dann gelten die Suche, die
+Ziele, die Prüfungen nach dem Schreiben, der angezeigte Winkel und die Dateien für den
+Winkel um diese Linie. Jeder Lauf findet seine eigene Linie, auch wenn die Richtung
+gespeichert ist. Ein Modul bis 27° neben der Linie und ein Scharnier bis 60° Schräge
+bringen keinen eigenen Fehler. Bericht und CSV nennen die Linie in Grad ab der Achse des
+Moduls, die daneben liegt.
+
+| Was den Winkel begrenzt | Größe |
+| --- | --- |
+| das Rauschen der Linie, bei 95% | unter 1% des Ausschlags, sonst endet der Lauf (901): 20° Ausschlag an einem Scharnier mit 45° brauchen eine erste Bewegung von 0.9°, wenn das Ruder quer zum Scharnier waagerecht steht, und von 1.7°, wenn es dort 10° schräg steht (gerechnet) |
+| die zwei Winkel des Moduls in Schritten von 0.01° | höchstens 0.02°, bis 4° vor der Senkrechten (gerechnet) |
+| das Modul entlang der Scharnierlinie vom Ruder abgehoben | sieht der Lauf nicht: Am V-Leitwerk mit 45° ist ein Ausschlag bis 10% falsch, wenn das Modul 5° absteht, bis 23% bei 10°; an einem waagerechten Scharnier 0.4% und 1.4% (gerechnet). Das Modul muss flach auf dem Ruder liegen |
+
+An welcher Stelle des Ruders das Modul liegt, ist egal: Jede Stelle dreht sich um
+denselben Winkel.
 
 ### Mehr Servos als Ports
 
@@ -364,12 +412,14 @@ Eine Zahl in der Spalte `reason` ist einer der
 
 | Code | Grund |
 | --- | --- |
-| 901 | das Winkelmodul sah keine erste Bewegung |
+| 901 | die erste Bewegung war zu klein für das Winkelmodul oder seine Scharnierlinie |
 | 902 | die erste Bewegung ging um die andere Achse des Moduls |
 | 903 | die erste Bewegung ging in die andere Richtung |
-| 904 | der erste Lauf fand das Modul auf einer anderen Achse |
+| 904 | der Lauf übernahm die Scharnierlinie nicht, die die erste Bewegung zeigte |
 | 905 | AUTOMATISCHER TEST: eine Fahrt zeigte im Strom keine Bewegung |
 | 906 | der Prüfstand kann das Servo nicht programmieren |
+| 907 | das Ruder steht zu steil für das Winkelmodul |
+| 908 | das Winkelmodul sitzt schief auf dem Ruder |
 
 ## Speichern
 

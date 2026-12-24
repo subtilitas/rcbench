@@ -303,7 +303,7 @@ void port_list_pick(int value)
 
 bool servo_screen_rate_note(char *l1, char *l2, size_t n)
 {
-    return svs_rate_note(l1, l2, n);
+    return svs_rate_note(l1, l2, n) != SERVO_NOTE_NEWS;
 }
 
 bool servo_screen_port_line(char *out, size_t n)

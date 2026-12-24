@@ -97,6 +97,7 @@ shared/plane/plane_batch_file.c	param	32
 shared/plane/plane_batch_file.c	return	18
 shared/plane/plane_store.c	param	9
 shared/plane/plane_store.c	return	6
+shared/theme/include/ui_theme.h	enumerator	23
 shared/ui/about_draw.c	param	8
 shared/ui/about_draw.c	return	5
 shared/ui/about_screen.c	param	7
@@ -183,8 +184,6 @@ shared/ui/include/ui_screen.h	enumerator	36
 shared/ui/include/ui_setlist.h	enumerator	1
 shared/ui/include/ui_text.h	brief	1
 shared/ui/include/ui_text.h	enumerator	2
-shared/ui/include/ui_theme.h	brief	1
-shared/ui/include/ui_theme.h	enumerator	23
 shared/ui/include/ui_value_gate.h	enumerator	5
 shared/ui/include/ui_widgets.h	brief	1
 shared/ui/include/ui_workbench.h	brief	3
@@ -264,14 +263,14 @@ shared/ui/plane/plane_art.c	param	21
 shared/ui/plane/plane_art.c	return	11
 shared/ui/plane/plane_batch_card.c	param	7
 shared/ui/plane/plane_batch_card.c	return	3
-shared/ui/plane/plane_batch_draw.c	param	26
+shared/ui/plane/plane_batch_draw.c	param	25
 shared/ui/plane/plane_batch_draw.c	return	4
 shared/ui/plane/plane_batch_parts.c	param	13
 shared/ui/plane/plane_batch_parts.c	return	7
-shared/ui/plane/plane_batch_ready.c	param	5
-shared/ui/plane/plane_batch_ready.c	return	4
-shared/ui/plane/plane_batch_run.c	param	7
-shared/ui/plane/plane_batch_run.c	return	5
+shared/ui/plane/plane_batch_ready.c	param	4
+shared/ui/plane/plane_batch_ready.c	return	3
+shared/ui/plane/plane_batch_run.c	param	6
+shared/ui/plane/plane_batch_run.c	return	4
 shared/ui/plane/plane_batch_why.c	param	1
 shared/ui/plane/plane_batch_why.c	return	1
 shared/ui/plane/plane_ctl.c	param	8

@@ -102,8 +102,8 @@ Ein deutsches Wort je englischem Begriff, auf jeder Seite und im Bericht.
 Die Tabelle schreibt `tools/gen_glossary.py` aus
 `shared/text/glossary.tsv`. "Nicht" nennt die Wörter, die für den Begriff
 nicht verwendet werden; "…" steht für weitere Buchstaben.
-`tools/check_texts.py --check` findet sie in der Texttabelle, in den Texten
-der Module, der ESC-Profile und der Webseiten und im Fließtext der
+`tools/check_texts.py --check` findet sie in beiden Texttabellen, in den
+ESC-Profilen und den Webseiten und im Fließtext der
 Markdown-Seiten. Ein Wort in Großbuchstaben auf einer Seite nennt eine
 Beschriftung oder ein Register und zählt nicht. Die Verwendungen, die im
 Baum stehen, zählt `tools/check_texts_baseline.txt` je Datei: Eine
@@ -322,6 +322,32 @@ unter einer Bedingung fehl.
 | `shared/servo/servo_str.c` | das Englisch des Servotests, das auch die CSV nutzt |
 | `shared/webaccess/wa_page.c` | Englisch und Deutsch der WLAN-Seite |
 
+Die Wörter auf den eigenen Bildschirmen der Module stehen daneben in einer
+Tabelle derselben Form, `shared/text/include/node_text.def`. Jedes ihrer
+Makros hat einen Leser, sodass das Image eines Moduls die Texte seiner
+eigenen Seiten linkt; die Wörter der runden Anzeigen sind die Einträge
+`UI_DIAL_TEXT` von `ui_text.def`. Ein Image des ESP32-C6 hat keine Anzeige
+und linkt keine.
+
+| Eintrag | Gelesen von | Seiten |
+| --- | --- | --- |
+| `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/node_text.c`, `ns_text(lang, ID)` | das Anzeigemodul, das 1.85- und das 1.69-Modul |
+| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/node_srv_view.c`, `nss_text(ID, lang)` | das Servomodul |
+| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/node_srv_rail.c` | das abgelehnte Einschalten am Servomodul |
+
+Ein deutsches `NULL` zeigt auch dort das Englische, und `tools/texts.py`
+kennzeichnet den Text mit `EN only`. `test_node_text` hält die Tabelle an die
+Regeln unten, und die Suite jeder Seite prüft, dass ihre Texte passen.
+`tools/check_literals.py --check` schlägt bei einem Paar aus Englisch und
+Deutsch in einer C-Quelle außerhalb der beiden Tabellen fehl: ein Array
+`[n][2]`, ein Array `[2]` mit der Sprache als Index, beide Seiten eines `?`,
+das nach `de`, `..._LANG_DE` oder `..._LANG_EN` fragt, zwei `return` nach
+einem `if`, das nach einem davon fragt, und die Felder `en` und `de` einer
+Struktur, die dieselbe Datei deklariert. Die Gründe, die
+der IOmcu für eine abgelehnte oder abgeschaltete Schiene nennt, bleiben am
+Modul und am Panel englisch: Es sind die Namen der Konsole
+(`shared/link/link_pw_names.c`).
+
 Die sechs Text-Fonts enthalten druckbares ASCII (0x20 bis 0x7E), das
 Gradzeichen °, die 7 deutschen Buchstaben Ä Ö Ü ä ö ü ß und das Ohmzeichen Ω. Jeder andere Codepoint erscheint als
 `?`, ebenso ein Byte, das keine gültige UTF-8-Folge beginnt.
@@ -330,6 +356,42 @@ Tabelle, den das Panel zeichnet, in jeder Sprache an diese Menge und an
 gültiges UTF-8. Die WLAN-Seite zeichnet der Browser; für sie gilt das
 nicht. Ein deutscher Eintrag `NULL` zeigt auch dort sein Englisch
 (`test_wa_page_de`).
+
+### Die Webseiten
+
+Der Konfigurator, der Flasher, der Log-Viewer und der Inlay-Creator halten
+ihre eigenen Texte in ihren Quellen, ein Paar je Text: `key: ['English',
+'Deutsch']` in `i18n.ts` und `{ en, de }` beim Teil oder bei der Prüfung in
+`configurator/core/catalogue.ts`. Die Wi-Fi-Seite des Panels und ihr
+Dateimanager nehmen alle Texte aus `ui_text.def`.
+
+Eine Webseite geht mit jedem Merge online, das Panel bekommt ein neues Wort
+mit einem Release. Eine Seite, die eine Taste nennt, nimmt das Wort deshalb
+aus der Tabelle eines Releases:
+
+```ts
+t(`tap ${EN.PNODE_ROW_SCAN}`, `tippe ${DE.PNODE_ROW_SCAN}`)
+```
+
+| Seite | Ihre Wörter kommen aus | Release |
+| --- | --- | --- |
+| Konfigurator | `configurator/core/panel_words.ts` | das von `configurator/package.json` |
+| Flasher | `flasher/src/panel_words.ts` | das stabile Release, das die Seite zuerst anbietet |
+| Log-Viewer | `viewer/src/gen/` | keines: Die Wörter benennen die eigenen Kennzahlen und Tabs des Viewers und folgen `main` |
+| Inlay-Creator | - | nennt kein Bedienelement des Panels |
+
+- `python3 tools/gen_panel_words.py` schreibt die beiden Dateien, `--check`
+  vergleicht sie mit dem Tag. Es listet jedes genannte Wort, das `main` anders
+  schreibt als das Release oder nicht hat, und endet mit 0.
+- Ein Dial oder ein Modul zeigt Englisch, bis ein Panel ihm eine Sprache gibt:
+  Beide Texte nennen, was es zeigt, als `${FRESH.DIAL_NOT_BOUND}`.
+- Ein Wort des Panels in Großbuchstaben, das in beiden Sprachen gleich ist,
+  steht als Literal und hat eine Zeile in `tools/panel_words_literal.tsv`. Mit
+  einer ID in der Zeile schlägt die Prüfung fehl, wenn das Release ein anderes
+  Wort zeigt. Eine Beschriftung in Kleinbuchstaben, die als Literal steht,
+  wird nicht gefunden.
+- `python3 tools/check_web_texts.py --check` schlägt bei einem Text der vier
+  Seiten fehl, der nur in einer Sprache steht.
 
 ## Einen Text hinzufügen
 
@@ -341,8 +403,8 @@ python3 tools/texts.py check                  # die Prüfungen für die Texte, d
 ```
 
 `find` nennt die ähnlichsten Texte zuerst: Nimm einen vorhandenen Eintrag
-statt eines zweiten. Es liest die Texttabelle, die eigenen Texte der Module,
-die ESC-Profile und die Webseiten; ein Text außerhalb der Tabelle heißt
+statt eines zweiten. Es liest beide Texttabellen, die ESC-Profile und die
+Webseiten; ein Text außerhalb der Tabellen heißt
 `path:key`. `preview` braucht einen C-Compiler und Pillow und rendert das
 Panel, das Dial und die Module; für eine Webseite nennt es den Befehl, der
 sie zeigt. `check` nimmt mit `--base` einen anderen Branch und gibt mit
@@ -396,7 +458,7 @@ Konfliktmarkierungen stehen.
 python3 tools/render_ui.py --fit
 ```
 
-baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 1097 Ansichten auf
+baut den Renderer mit `GFX_TEXT_TRACE`, zeichnet alle 1145 Ansichten auf
 Englisch und auf Deutsch und schlägt fehl, wenn ein Text in einer der beiden
 Sprachen
 
@@ -455,7 +517,7 @@ ein Wort mit einer Beschriftung der Oberfläche teilen.
 
 ## Eine Sprache hinzufügen
 
-Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.328
+Eine Sprache ist eine weitere Spalte in jedem Eintrag der Tabelle: 6.363
 Einträge mit ID und 141 Optionen, 10 davon mit leerem Englisch.
 
 1. Ergänze die Spalte in jedem Eintrag von `shared/text/include/ui_text.def`

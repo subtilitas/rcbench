@@ -283,6 +283,19 @@ const char *kst_panel_status_line(int i)
     return i == 1 ? state_second(&level) : NULL;
 }
 
+ui_text_id_t kst_panel_port_text(void)
+{
+    const kst_prog_t *p = &k.prog;
+    const kst_prog_state_t st = kst_prog_state(p);
+
+    if (st == KST_PROG_ENTERING || st == KST_PROG_WORKING
+        || kpn_leave_waits(p)) {
+        return TX_KP_ABORT;
+    }
+    return st == KST_PROG_PROGRAMMING || st == KST_PROG_LEAVING
+               ? TX_KP_LEAVE : TX_KP_CONNECT;
+}
+
 /**
  * @brief Writes the value of an action row, from the programmer's state, into
  *        @p out: for TYPE the operator's type, or the guess with its mark.
@@ -293,16 +306,10 @@ const char *kst_panel_status_line(int i)
 static void act_value(const row_t *r, char *out, size_t n)
 {
     const kst_prog_t *p = &k.prog;
-    const kst_prog_state_t st = kst_prog_state(p);
 
     switch (r->what) {
     case A_PORT:
-        snprintf(out, n, "%s",
-                 st == KST_PROG_ENTERING || st == KST_PROG_WORKING
-                     || kpn_leave_waits(p)
-                     ? TR(KP_ABORT)
-                 : st == KST_PROG_PROGRAMMING || st == KST_PROG_LEAVING
-                     ? TR(KP_LEAVE) : TR(KP_CONNECT));
+        snprintf(out, n, "%s", ui_tr(kst_panel_port_text()));
         break;
     case A_READ:
         snprintf(out, n, "%s", TR(KP_READ_ALL));

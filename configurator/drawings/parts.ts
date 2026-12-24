@@ -7,6 +7,9 @@ import type { Text } from '../contract.ts';
 import { CARD, Dwg, INK, SILK } from './lib.ts';
 import type { PcbColour } from './lib.ts';
 
+/** The label at the jumper of the V pins. */
+const CAP_ON_5V: Text = { en: 'cap on 5V', de: 'Kappe auf 5V' };
+
 // ---------------------------------------------------------------- IOmcu
 // The RP2350-CAN board in local coordinates 0..280 by 0..720, USB-C at the top:
 // x runs across the board, y along it. The placements are data so that the
@@ -191,7 +194,7 @@ function coproOsoyoo(d: Dwg): void {
   d.add(`<g filter="${d.u('s2')}"><rect x="222" y="62" width="34" height="12" rx="1.5" fill="#17181c"/><rect x="233" y="60" width="23" height="16" rx="2" fill="#2a2c31"/></g>`);
   for (const x of [228, 239, 250]) d.add(`<circle cx="${x}" cy="68" r="2.2" fill="${d.u('gold')}"/>`);
   d.add(d.text(239, 90, '3V3 / 5V', { sz: 9, a: 'middle' }));
-  d.add(d.text(256, 101, d.lang === 'de' ? 'Kappe auf 5V' : 'cap on 5V', { sz: 9, a: 'end' }));
+  d.add(d.text(256, 101, CAP_ON_5V[d.lang], { sz: 9, a: 'end' }));
   const cap = (x: number, y: number): string => `<circle cx="${x}" cy="${y}" r="11" fill="${d.u('tin')}"/><path d="M${x - 9} ${y - 7}A11 11 0 0 1 ${x + 9} ${y - 7}Z" fill="#1b1c20"/>`;
   d.add(`<g filter="${d.u('s3')}">${cap(279, 76)}${cap(305, 76)}</g>`);
   d.add(d.chip(262, 113, 18, 16, { n: 4, leg: 3 }));

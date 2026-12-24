@@ -15,6 +15,7 @@
 
 #include "fake_ina.h"
 #include "node_temp.h"
+#include "rcnode.h"
 
 static fake_bus_t  fb;
 static sense_bus_t bus;
@@ -34,11 +35,11 @@ TEST_CASE(the_tiles_take_0x48_to_0x4f_in_the_mockups_order)
                                              "SHUNT", "FET", "BAND", "BUCK" };
     for (int k = 0; k < NT_N; ++k) {
         CHECK_EQ(nt_addr(k), 0x48 + k);
-        CHECK_STR_EQ(nt_name(k), names[k]);
+        CHECK_STR_EQ(nt_name(RCNODE_LANG_EN, k), names[k]);
     }
     CHECK_EQ(nt_addr(-1), 0u);
     CHECK_EQ(nt_addr(NT_N), 0u);
-    CHECK_STR_EQ(nt_name(NT_N), "");
+    CHECK_STR_EQ(nt_name(RCNODE_LANG_EN, NT_N), "");
     /* 55 ticks of 1130µs: each sensor every 8 x 62.15ms = 497.2ms. */
     CHECK_EQ(NT_EVERY_TICKS * 1130u * NT_N, 497200u);
 }

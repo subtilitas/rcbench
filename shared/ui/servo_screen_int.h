@@ -32,7 +32,10 @@
 #include "prog5v_box.h"
 #include "servo_angle.h"
 #include "servo_limrun.h"
+#include "servo_limrun_base.h"
+#include "servo_node_line.h"
 #include "servo_rudder_int.h"
+#include "servo_run.h"
 #include "servo_screen.h"
 #include "servo_rudder_auto_int.h"
 #include "servo_ready_int.h"
@@ -785,9 +788,8 @@ typedef struct {
     uint8_t   nod_axis;      /**< the angle node's AXIS, 0 X (set_node_axis) */
     bool      nod_neg;       /**< its SIGN negative                     */
     uint32_t  nod_zero_gen;  /**< its zero generation (set_node_zero)   */
-    bool      nod_axes;      /**< nod_deg holds the node's axes */
-    float     nod_deg[2];    /**< its angle about X and Y before NODE SIGN, °
-                                  (servo_screen_set_node_axes()) */
+    servo_node_line_t nod_line; /**< its gravity, and the hinge line a run
+                                     measures about (servo_node_line.h)   */
     uint32_t  nod_settle_ms; /**< its filter's settle, ms (set_node_settle) */
     int       test_note;     /**< servo_str_t the engine refused a START
                                   with, 0 none; test_why() is live      */
@@ -1117,9 +1119,9 @@ void ov_row_value(const ov_row_t *r, char *buf, size_t n);
 /**
  * @brief Whether the frame rate reached the pins, in two lines.
  * @param l1 takes the first @param l2 the second @param n each one's size
- * @return true in the warning colour
+ * @return which line is a warning; the note is in the warning colour then
  */
-bool svs_rate_note(char *l1, char *l2, size_t n);
+servo_note_t svs_rate_note(char *l1, char *l2, size_t n);
 /**
  * @brief The servo profile's row @p kind's editor opened over the left
  *        column, for the hub's list: the list, the keypad or the profile
@@ -1634,8 +1636,10 @@ void lim_seam_begin(uint8_t fam);
  *  @param fam the family
  *  @param mv the programming voltage, mV: SERVO_LIMRUN_SUPPLY_MV
  *  @param ma the current limit, mA
+ *  @param probe another family is tried when no servo answers this one
+ *         (servo_limrun_probes(), servo_rauto_probes())
  *  @return true when it started */
-bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma);
+bool lim_seam_connect(uint8_t fam, uint16_t mv, uint16_t ma, bool probe);
 /** @brief Why a programmer CONNECT of a run gets no supply: the rbmod
  *         carrier's input under 13.5V, or on a node port the node's rail
  *         outside 4.90 to 5.10V (nr_rail_5v_why()) and never the local
@@ -1737,6 +1741,20 @@ bool lim_seam_no_servo(uint8_t fam);
  *  @param sv receives it
  *  @return sv->ok: for a Hitec family, a servo of its series */
 bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv);
+/** @brief A run is over: the values from before it stay for the next limit
+ *         run's 25% while its RESTORE is open (servo_limrun_base.h).
+ *  @param e how it ended */
+void lim_seam_result(const servo_limrun_base_run_t *e);
+/** @brief The values the last run that read a servo left in it, without its
+ *         pulses.  @param out receives them, on false for none */
+void lim_seam_held(servo_run_held_t *out);
+/** @brief A KST servo's end pulses before and now into @p h.
+ *  @param h       receives them
+ *  @param changed the run changed them
+ *  @param was     NEUTRAL, PULSE LOWER, PULSE UPPER before, 0.1us
+ *  @param now     and now */
+void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],
+                     const uint16_t now[3]);
 /** @brief The run's backup file.
  *  @param fam the family
  *  @return its name, "" for none */
@@ -1928,6 +1946,14 @@ static inline bool enc_on_now(void)
     return enc_wireless()
                ? enc_shown()
                : (settings_get_bool(SET_ENC_EN) && s.enc_held);
+}
+
+/** @brief Gravity in the angle node's frame for a run's first move: the mean
+ *         of this rest's last readings.  @return none from another source */
+static inline servo_grav_t svs_grav_now(void)
+{
+    return enc_src() == SERVO_ANGLE_NODE && enc_wireless() && s.link_up
+               ? servo_line_mean(&s.nod_line) : (servo_grav_t){ 0 };
 }
 
 /**

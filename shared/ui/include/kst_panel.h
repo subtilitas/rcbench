@@ -43,6 +43,7 @@
 #include "prog_registry.h"
 #include "touch_types.h"
 #include "ui_keypad.h"
+#include "ui_text.h"
 #include "ui_textkey.h"
 
 #ifdef __cplusplus
@@ -90,6 +91,11 @@ void kst_panel_open(void);
  * @return true when open
  */
 bool kst_panel_is_open(void);
+/**
+ * @brief Whether nothing of this programmer is under way (prog_reg_idle()).
+ * @return true with the overlay closed
+ */
+bool kst_panel_idle(void);
 
 /**
  * @brief The session's way back: closes while the tester has the port,
@@ -341,6 +347,9 @@ typedef enum {
 bool kst_panel_run_ready(void);
 /** A run begins: no write of it yet. */
 void kst_panel_run_begin(void);
+/** @brief The next CONNECT is a probe (kst_prog_probe()).
+ *  @param probe a silent servo is an answer */
+void kst_panel_run_probe(bool probe);
 /** @brief CONNECT on the SERVO screen's port.  With @p supply the session
  *         asks for @p mv and @p ma in place of the page's own;
  *         kst_panel_run_end() puts the page's back.
@@ -626,6 +635,13 @@ const char *kst_panel_status_line(int i);
  * @return the text; NULL for no such row
  */
 const char *kst_panel_button(int page, int row, int col);
+/**
+ * @brief What the port's button on the SERVO tab reads now: CONNECT, LEAVE
+ *        or ABORT.
+ *
+ * @return the text's id
+ */
+ui_text_id_t kst_panel_port_text(void);
 /**
  * @brief The label of the row at @p page, @p row, @p col as it is drawn now;
  *        for the SERVO tab's head (row 0) its first line.

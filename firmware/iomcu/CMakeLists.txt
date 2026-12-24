@@ -108,6 +108,7 @@ add_executable(rcbench-iomcu
     src/main.c
     # main.c cut by subject; iomcu.h lists what each holds.
     src/iomcu_pages.c
+    src/iomcu_ports.c
     src/iomcu_kst.c
     src/iomcu_hitec.c
     src/iomcu_esc.c
@@ -475,13 +476,11 @@ target_link_libraries(rcbench-iomcu
     rcbench_escwire_rp2350
     rcbench_openyge_rp2350
     rcbench_rxuart
-    rcbench_rxbus
     rcbench_sbus
     rcbench_i2c_txq
     rcbench_i2c_txq_rp2350
     rcbench_bench
     rcbench_safety
-    rcbench_servo
     rcbench_openyge
     rcbench_can
     rcbench_fwupdate

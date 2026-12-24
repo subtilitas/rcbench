@@ -78,14 +78,17 @@ Die Teile des Moduls auf dem 1.69:
 | --- | --- |
 | Platine | Waveshare ESP32-S3-Touch-LCD-1.69 V2.x mit dem QMI8658 |
 | Zelle | eine Lithium-Polymer-Zelle, Typ 702030 (380mAh). Nicht am Board, solange USB angeschlossen ist: Der Laderegler ist auf 2A eingestellt ([Der Laderegler](Nodes-ws169-de.md#der-laderegler)) |
-| Gehäuse | `lcd169_case_back` und `lcd169_case_front`, 47,1 x 39,1mm, 4 gewindeformende Schrauben 2,0 x 10 ([STEP, hinten](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, hinten](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, vorn](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, vorn](../hardware/mechanical/models/casing/lcd169_case_front.stl)) |
+| Gehäuse | `lcd169_case_back` und `lcd169_case_front`, 47,1 x 39,1mm, 4 gewindeformende Schrauben 2,0 x 10 ([STEP, hinten](../hardware/mechanical/models/casing/lcd169_case_back.step), [STL, hinten](../hardware/mechanical/models/casing/lcd169_case_back.stl), [STEP, vorn](../hardware/mechanical/models/casing/lcd169_case_front.step), [STL, vorn](../hardware/mechanical/models/casing/lcd169_case_front.stl)). `lcd169_case_back_closed` ist die Rückseite ohne den Schlitz für ein Sensorkabel: Sie braucht keinen Stopfen ([STEP](../hardware/mechanical/models/casing/lcd169_case_back_closed.step), [STL](../hardware/mechanical/models/casing/lcd169_case_back_closed.stl)) |
 | Klammer, 5 bis 9mm | `lcd169_clip`, "5-9" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd169_clip.step), [STL](../hardware/mechanical/models/casing/lcd169_clip.stl)) |
 | Klammer, 2 bis 5mm | `lcd169_clip_2_5`, "2-5" eingraviert ([STEP](../hardware/mechanical/models/casing/lcd169_clip_2_5.step), [STL](../hardware/mechanical/models/casing/lcd169_clip_2_5.stl)) |
 | Kalibrierplatte | `lcd169_cal_plate` ([Die Kalibrierplatte](#die-kalibrierplatte)) |
 | Firmware | `rcbench-node-ws169-merged-<version>.bin` nach 0x0 über USB ([Bauen und Flashen](Nodes-ws169-de.md#bauen-und-flashen)); es startet in der Rolle ANGLE |
 
-Gehäuse, Klammern und Platte des 1.69 sind nicht gedruckt und nicht
-gemessen.
+Die Vorderseite, die Rückseite mit dem Schlitz und die Klammern des 1.69 sind
+gedruckt und passen. Die Rückseite ohne den Schlitz und die Platte sind in
+dieser Form nicht gedruckt. Gemessen ist nichts. Drucke die Vorderseite mit
+einem äußeren und inneren Rand (Brim) von 5mm: Sie beginnt auf dem Druckbett
+mit 4 Streifen von 1,2mm Breite.
 
 Die Achsen des Moduls sind in den Boden des Gehäuses graviert, bei beiden
 Platinen gleich:
@@ -98,7 +101,7 @@ Platinen gleich:
 
 Die letzte Spalte gilt mit dem Bildschirm nach oben.
 
-Lege das Modul flach auf das Ruder, eine Achse entlang des Scharniers, und
+Lege das Modul flach auf das Ruder, eine Achse parallel zum Scharnier, und
 wähle diese Achse in den beiden Einstellungen unten.
 
 ### Die zwei Einstellungen der Achse
@@ -260,7 +263,7 @@ Oberfläche berechnet und nicht gewogen. Eine ältere Kalibrierplatte von
 | Platte | Modul | Größe (mm) | Dateien |
 |---|---|---|---|
 | `lcd185_cal_plate` | das 1.85 in `lcd185_case` mit jeder der beiden Klammern | 158,4 x 168,9 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd185_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd185_cal_plate.stl) |
-| `lcd169_cal_plate` | das 1.69 in `lcd169_case_back` und `lcd169_case_front` mit jeder der beiden Klammern | 142,7 x 153,4 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd169_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd169_cal_plate.stl) |
+| `lcd169_cal_plate` | das 1.69 in `lcd169_case_back` und `lcd169_case_front` mit jeder der beiden Klammern | 142,7 x 152,0 x 20,0 | [STEP](../hardware/mechanical/models/casing/lcd169_cal_plate.step), [STL](../hardware/mechanical/models/casing/lcd169_cal_plate.stl) |
 
 | | |
 |---|---|

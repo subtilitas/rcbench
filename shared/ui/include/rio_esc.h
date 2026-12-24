@@ -112,6 +112,7 @@ typedef struct {
                               (srv_node_off_late()) */
     bool     ext_held;   /**< KST or HITEC holds a node port (rio_prog.h) */
     uint32_t stops;      /**< the panel's stops, counted */
+    uint32_t errors;     /**< the panel's errors, counted */
     uint32_t now;        /**< the clock, ms */
 } rio_esc_in_t;
 
@@ -125,6 +126,7 @@ typedef struct {
     uint32_t     gen;       /**< the link they came up on */
     bool         held;      /**< a session held a node port last pass */
     uint32_t     errors;    /**< losses while held, counted */
+    uint32_t     errors_in; /**< the panel's error count last seen */
     uint32_t     esc_answer_id;   /**< the last ESC wire command carried out */
     uint8_t      esc_answer;      /**< esc_link_start_t of it */
     uint32_t     esc_outcomes;    /**< ESC wire outcomes handed out */

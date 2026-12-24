@@ -6,6 +6,70 @@ history is in git.
 
 ## Unreleased
 
+- `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
+  firmware images included, and names what it did not run and why. `./rc setup`, `size`,
+  `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser
+  builds get their stack check from `rc build` too.
+- Safety: a CONNECT of the KST, HITEC, ESC WIRE or YGE programmer, on the bench or on a servo node's
+  port, could switch the servo's or the ESC's supply on right after an error had switched it off,
+  when the error came shortly after the tap or the hold. Such a CONNECT is refused now, and the page
+  asks to try again.
+- SERVO NODE: READ ALL 9 ends at an error with `READ ALL 9 CUT BY A STOP: ALL NODE PORTS OFF`. It went
+  on over the remaining ports, each read as failed.
+- ESC STICK: a run whose ARM or supply ON is refused ends at once and no longer after 3000ms.
+- RECEIVER: a PASS-THROUGH ON that waits for the receiver's line ends at an error.
+- Safety: an ARM held shortly before an error could switch the bench to ARMED right after the error
+  had switched the outputs off. An ARM, a throttle or a servo command asked before an error or a stop
+  is refused now, also when the error or the stop comes in the moment the ARM is taken; hold ARM
+  again.
+- Safety: an ESC STICK run could switch the supply on for a moment right after an error had
+  switched it off. Every ON and ARM a run asks after its start is refused now once an error came
+  since the hold that started it.
+- SERVO: LIMIT RUN and RUDDER AUTO that read the maker from the servo find a HITEC D servo whose
+  label names no maker. The KST programmer without an answer counted as an error, which switched the
+  supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
+  and `SERVO_RUN_C_NO_SERVO`.
+- Safety: a start on a servo node port ends when the panel's link to its IOmcu is lost, a fault shows
+  on the band, or the node, its stream or its IOmcu goes, from the 2s hold to the first pulse, in
+  the frame that shows it. The node's rail and port could come on after it, and CENTER's row could go on to the
+  next servo. It holds for CENTER, GO, and LIMIT RUN, RUDDER AUTO and TEST on NODE S1 to S9. The
+  reason names the link or the fault ([Planes](docs/Planes.md)).
+- Configurator and web flasher in German: a step that names a control of the panel uses the word
+  the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
+  come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
+- Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
+  `tools/check_web_texts.py` fails on a web text in one language only.
+- IOmcu: a CONNECT of the KST or the HITEC programmer is refused while the IOmcu's firmware is
+  updated, as one of ESC WIRE and YGE is. The panel refuses it before; the console's page commands
+  reached the IOmcu, and the update then could not finish.
+- Screenshot: one asked while the ESC WIRE or the YGE programmer reads or writes its file waits for
+  the file, as it does for the KST and the HITEC programmer.
+- Developers: the programmer families stand in one list a side, `WIRE_FAMILIES()` for the IOmcu
+  (`shared/outputs/wire_set.h`) and `PROG_FAMILIES()` for the panel (`shared/ui/prog_hold.h`). Every
+  question what a programmer holds runs over it, and a family without one of its hooks does not build;
+  `test_wire_set` holds the rules to the families named by hand over 294,912 states of the four ports.
+- Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
+  servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
+- Developers: `shared/fwupdate/fw_cu.c` holds the sequence of the IOmcu's update from the panel: the
+  check, the offer, the START, the switch to the logic analyser image and every end, under
+  `test_fw_cu`.
+- Developers: `cmdq_offer_acts()` and `cmdq_drop_acts()` in `shared/safety/cmd_queue.c` decide which
+  flags a command raises before it is queued and what one a full queue dropped still owes, under
+  `test_cmd_queue`.
+- Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the
+  PD mini or of PROG 5V still counts, one rule for both, under the host suite `test_cmd_judge`.
+- German: the servo node's boot splash names its role `SERVOMODUL`.
+- Developers: the words on the nodes' own screens are the entries of one table,
+  `shared/text/include/node_text.def`. `tools/texts.py` finds, shows and checks them, and marks a
+  text without German `EN only`; `tools/check_literals.py` fails on a pair of English and German
+  outside the text tables ([The tables](docs/Language.md#the-tables)).
+- Developers: `tools/release.py bump X.Y.Z[-rcN]` moves the version of the tree with its docs and
+  screenshots, and `tools/release.py pages X.Y.Z[-rcN]` moves the web pages to a published release;
+  each lists what is left for a person. `--check` holds the version texts in CI
+  ([Cutting a release](docs/Building.md#cutting-a-release)). The configurator's data check warns
+  about a release tag newer than its data and no longer fails on it.
+- Developers: a module's `CMakeLists.txt` names the modules it includes and no other;
+  `tools/check_cmake_edges.py --check` holds it in CI.
 - Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of
   `tools/layers.txt` in CI, and `docs/Building.md` shows them. A new C file is one entry in its module's
   `CMakeLists.txt`: the coverage, the renderers and the source checks read the list from there
@@ -36,9 +100,15 @@ history is in git.
 - SERVO > PLANE > BATCH runs RUDDER AUTO, LIMIT RUN or AUTOMATIC TEST over every servo of a
   saved plane on PROG PORT 1 to 4, one after the other: one 2s hold brings all servos to
   PULSE CENTER, one 2s hold starts each run. The first run of a surface asks which way it
-  moved; a later one ends before a write when the angle node sits on another surface or turned
-  round. Positions without a port are plugged in on the way, rudders come last with the plane
-  on its side. Results and reasons are on the card after every servo
+  moved. Every run finds the hinge line by its first move and reads the true angle about it, with
+  the angle node up to 27° off the line and a hinge up to 60° from level; NODE AXIS of SETUP
+  stays as it is. A run ends before a write when the node sits on another surface or turned
+  round, when no edge of it is parallel to the hinge (908), when the surface is too steep (907),
+  and when it turned too little to know the line (901)
+  ([Where the node sits](docs/Planes.md#where-the-node-sits)). Positions
+  without a port are plugged in on the way, rudders come last with the plane on its side.
+  Results and reasons are on the card after every servo, and after a failed write the changed
+  values and how they come back
   (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
   ([Planes](docs/Planes.md#a-batch)). The batch has its own pulses, STANDARD, NARROW 760 or
   WIDE, whatever SERVO is set to. A plane on an RSN9 runs its batch there on S1 to S9:
@@ -205,11 +275,14 @@ history is in git.
   the receiver buses, the balance node, the five node images, the C6 image and the board
   numbers as they are. The help's menu page says when RECEIVER and BALANCE lose SIMULATED.
 - `hardware/mechanical/models/`: the Waveshare ESP32-S3-Touch-LCD-1.69 (`pcb/`), its case in
-  two halves for a cell 702030, 47.1 x 39.1 x 20.2mm, with 2 clips for control surfaces 2 to
-  5mm and 5 to 9mm thick and a plug for the lead's slot, its calibration plate `lcd169_cal_plate`,
-  142.7 x 153.4 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). None is printed
-  or measured. The board has no firmware image and no node role; the configurator, the
-  web flasher and the inlay creator do not list it. The README of the models states the charger of its
+  two halves for a cell 702030, 47.1 x 39.1 x 19.8mm, with 2 clips for control surfaces 2 to
+  5mm and 5 to 9mm thick, a plug for the lead's slot and a second back without the slot,
+  `lcd169_case_back_closed`, its calibration plate `lcd169_cal_plate`,
+  142.7 x 152.0 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). The rim runs on
+  from the glass's curved edge and ends in a dust lip that touches the glass; the bottom's edge
+  is rounded 5.0mm. The front, the back with the slot and the clips are printed and fit;
+  the back without the slot and the plate are not printed in this shape. No force is measured.
+  The inlay creator does not list the board. The README of the models states the charger of its
   schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
 - Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,
   55.4 x 24.0 x 17.2mm, for control surfaces 5 to 9mm thick instead of 2 to 6mm;
@@ -843,6 +916,26 @@ history is in git.
   again every 20ms until the node takes it or the link ends. It went again after a timeout
   only, so the node could stay SAFE with its rail on. An OFF the node refuses with the output
   still on switches every output off: `SERVO NODE REFUSED AN OFF`.
+- Safety: LIMIT RUN and RUDDER AUTO find a hard stop less than 20us from the center. The stop
+  raised the free current it was judged by, so a servo that draws under 1.0A against it pushed on
+  and the side read `FREE`. A rise at 10us or 20us is checked against the other side of the
+  center first, so a servo that holds with more current once it moved reads as no stop. A rise of
+  0.35A or less there, and a soft stop that gives over several positions, stay unseen
+  ([Method](docs/Servo.md#method)).
+- Safety: LIMIT RUN with SEARCH+PROG no longer writes small end points that come from a load near
+  the center. Such a load reads as a stop; the run set the servo to 1 to 35 of 150 and reported
+  PASS. An end under 25% of its side's travel now ends the run as FAIL before a write, for both
+  sides. The card names the share, asks to check by hand that the surface moves freely, and to set
+  the value by hand when the end is right. After a run that failed with a value written, the card
+  names what the servo holds against before and asks for RESTORE; a new run without it counts the
+  25% on the values before.
+- Safety: an end at the center ends LIMIT RUN with SEARCH+PROG and RUDDER AUTO as FAIL, `current
+  rises beside the center`. Without programming the card names the current and asks to check the
+  linkage by hand.
+- Safety: RUDDER AUTO ends when the servo's rail goes off or moves by more than 1.0V while it
+  drives the servo, with LIMIT RUN's words `supply or rail voltage changed` and `no rail voltage in
+  a window`. A servo without voltage read as free.
+- A stored setting that is no number loads as its default, and none is set.
 
 ## 0.24.1-rc6 - 2026-12-17
 

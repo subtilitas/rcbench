@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 """One command to build, test, check and render the bench's source tree.
 
-    tools/rc build IMAGE...        build firmware images as CI builds them
-    tools/rc test [PATTERN]        build and run the host suite
-    tools/rc check [--fast]        run CI's checks on this machine
-    tools/rc render SCREEN [--de]  draw a screen into docs/img/
-    tools/rc list [WHAT]           images, checks, screens and tools
+    ./rc setup [--install]        what this machine lacks, and getting it
+    ./rc build IMAGE...           build firmware images as CI builds them
+    ./rc test [PATTERN]           build and run the host suite
+    ./rc check [--fast|--changed] run CI's checks on this machine
+    ./rc render SCREEN [--de]     draw a screen into docs/img/
+    ./rc size                     hold what is built to its size limits
+    ./rc release ...              tools/release.py
+    ./rc list [WHAT]              images, checks, screens and tools
+    ./rc help [COMMAND]           this text, or the options of a command
 
-``rc`` calls the tools of this folder, CMake and idf.py and holds no list of
-its own: the checks are the steps of .github/workflows/ci.yml, the images
-and their options those of the image workflows, the screens those of the
-render tools (tools/rc_ci.py reads the workflows).
+``rc`` calls the tools of this folder, CMake, idf.py and npm and holds no
+command of its own: the checks are the steps of .github/workflows/, the
+images and their options those of the image workflows, the screens those of
+the render tools (tools/rc_ci.py reads the workflows).  tools/checks.toml
+says which changed files a job concerns, what it needs and why rc leaves it
+to CI; ``rc list --check``, a step of ci.yml, holds it to the workflows.
 
 ``build`` configures and builds in the folders docs/Building.md names, then
 runs CI's checks of that image.  The panel carries the IOmcu images that
@@ -25,13 +31,18 @@ parallel, each with a scratch folder of its own in a folder of the run.
 Then it builds the host suite from nothing and runs it.  When C code differs
 from --base, clang-tidy over the changed files, the suite under sanitizers,
 cppcheck and the images of the IOmcu and the panel follow.  --fast stops
-after the first part.  ``rc list checks`` names what neither runs.
+after the first part.
+
+``check --changed`` runs the jobs of every workflow the change concerns, the
+web pages and all images included, the cheap ones first, and names at the
+end what it did not run and why (tools/rc_changed.py).  --plan names both
+and runs nothing.
 
 A tool this machine lacks is named with the way to get it, and what needs it
 counts as not run.  The exit status is 0 when everything asked for ran and
 passed, 1 when something failed, and 2 when something could not run.
 
-It runs on Linux and in Git Bash on Windows.
+It runs on Linux and in Git Bash on Windows, with Python 3.11 or newer.
 
 SPDX-License-Identifier: MIT
 """
@@ -57,6 +68,7 @@ import tempfile
 import time
 
 import rc_ci
+import rc_table
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TOOLS = REPO / "tools"
@@ -65,7 +77,15 @@ HOST_BUILD = HOST / "build"
 # cppcheck reads a file again only when it changed, so its records stay.
 CPPCHECK_RECORDS = HOST / "build-cppcheck"
 WINDOWS = os.name == "nt"
+# Where rc setup --install puts what is no Python package.
+TOOL_HOME = pathlib.Path(os.environ.get("RC_TOOLS") or pathlib.Path.home()
+                         / ".local" / "share" / "rcbench-tools")
 TEXT_JOBS = 8
+# From this many minutes on, a step says so before it starts.
+LONG = 5
+# A skipped case in the output of pytest -rs and of ctest.
+SKIPPED = re.compile(r"SKIPPED \[\d+\] (?P<case>[^:]+(?::\d+)?): (?P<why>.*)"
+                     r"|\s*\d+ - (?P<test>\S+) \(Skipped\)")
 
 # The steps of ci.yml that need a build of the tree or read all of it, as
 # (job, step), in the order they run.  The first runs on every full check,
@@ -77,31 +97,7 @@ ANALYSERS = (
     (("cppcheck", "Describe the cppcheck run"), ("cppcheck", "cppcheck")),
     (("cppcheck-firmware", "cppcheck over the firmware"),),
 )
-IMAGES = ("iomcu", "panel")
-
-# What rc check does not run: a job of ci.yml, or one step of a job.
-LEFT_OUT = {
-    ("host-coverage", None):
-        "python3 tools/coverage.py --check; gcov of another gcc counts "
-        "other lines",
-    ("cppcheck-shared", None): "the job cppcheck reads every file",
-    ("touch-injector", None): "rc build touch-injector",
-    ("mutation", None): "python3 tools/mutate.py; reports, fails on nothing",
-    ("changes", None): "decides which images CI builds",
-    ("iomcu", None): "joins image jobs",
-    ("panel", None): "joins image jobs",
-}
-NOT_IN_CI_YML = (
-    ("the other images", "rc build <image>"),
-    ("the browser test of the file manager and the web pages",
-     "docs/Building.md and the README of each page"),
-)
-
-# A step with one of these is a check; the others set the runner up.
-CHECK = re.compile(r"python3 tools/\w+\.py|python3 -m pytest|\bctest\b"
-                   r"|\bruff check\b|\bnode --test\b|\bcppcheck -j"
-                   r"|\bclang-tidy -p")
-CODE = re.compile(r"\.(c|h|def|cmake|lf|pio)$|CMakeLists\.txt$|sdkconfig")
+IMAGES = ("iomcu", "iomcu-rbmod", "panel")
 
 RENDERERS = {
     "ui": ("render_ui", "SCREENS"),
@@ -128,6 +124,10 @@ class Need:
     linux: str = ""
     windows: str = ""
     pin: str = ""
+    # Its name in tools/checks.toml, and a command that gets it without
+    # administrator rights, where there is one.
+    key: str = ""
+    install: str = ""
 
 
 def needs() -> tuple[Need, ...]:
@@ -140,8 +140,14 @@ def needs() -> tuple[Need, ...]:
     def package(name, uses, pip_name="", module="", programs=()):
         how = pip(pip_name or name.lower())
         return Need(name, uses, programs, module, how,
-                    how.replace("python3", "python"), pip_name)
-    doxygen = "tools/install_doxygen.sh"
+                    how.replace("python3", "python"), pip_name,
+                    pip_name or name.lower(), how)
+
+    def script(name):
+        folder = quoted(TOOL_HOME / name)
+        return "" if WINDOWS else (
+            f"tools/install_{name}.sh {pin[name]} {pin[name + '-sha256']} "
+            f"{folder}")
     return (
         Need("a C compiler", r"\bcmake\b|which\(\"cc\"", ("cc", "gcc"),
              linux="sudo apt-get install build-essential zlib1g-dev",
@@ -158,18 +164,18 @@ def needs() -> tuple[Need, ...]:
                      "Subsystem for Linux) or leave the check to CI"),
         Need("Node.js", r"\bnode --test\b", ("node",),
              linux=f"Node.js {pin['node']} from https://nodejs.org",
-             windows="winget install OpenJS.NodeJS.LTS", pin="node"),
+             windows="winget install OpenJS.NodeJS.LTS", pin="node",
+             key="node"),
         Need("Doxygen", r"\bdoxygen\b", ("doxygen",),
-             linux=f"{doxygen} {pin['doxygen']} <DOXYGEN_SHA256 of ci.yml> "
-                   "<folder>, then <folder>/bin on PATH",
+             linux="./rc setup --install",
              windows="winget install DimitriVanHeesch.Doxygen --version "
-                     f"{pin['doxygen']}", pin="doxygen"),
+                     f"{pin['doxygen']}", pin="doxygen", key="doxygen",
+             install=script("doxygen")),
         Need("cppcheck", r"\bcppcheck -j", ("cppcheck",),
-             linux=f"tools/install_cppcheck.sh {pin['cppcheck']} "
-                   "<CPPCHECK_SHA256 of ci.yml> <folder>, then "
-                   "<folder>/bin on PATH",
+             linux="./rc setup --install",
              windows="winget install Cppcheck.Cppcheck --version "
-                     f"{pin['cppcheck']}", pin="cppcheck"),
+                     f"{pin['cppcheck']}", pin="cppcheck", key="cppcheck",
+             install=script("cppcheck")),
         package("clang-tidy", r"\bclang-tidy -p", "clang-tidy",
                 programs=("clang-tidy",)),
         package("ruff", r"\bruff check\b", "ruff", programs=("ruff",)),
@@ -177,14 +183,34 @@ def needs() -> tuple[Need, ...]:
         package("markdown-it-py", r"\bfrom markdown_it\b",
                 module="markdown_it"),
         package("pytest", r"-m pytest\b", module="pytest"),
+        Need("Chromium for Playwright", r"\bnpm run e2e\b", key="chromium",
+             linux="./rc setup --install",
+             windows="./rc setup --install",
+             install="cd flasher\nnpm ci\nnpx playwright install chromium"),
+        Need("Open CASCADE", r"\bfrom OCP\b", module="OCP", key="ocp",
+             linux=(ocp := "python3 -m pip install cadquery-ocp=="
+                    + pin["cadquery-ocp"]),
+             windows=ocp.replace("python3", "python"), install=ocp),
     )
 
 
 def present(need: Need) -> bool:
     """Whether this machine has @p need."""
+    if need.key == "chromium":
+        return any(browsers().glob("chromium*"))
     if need.module:
         return importlib.util.find_spec(need.module) is not None
     return any(shutil.which(program) for program in need.programs)
+
+
+def browsers() -> pathlib.Path:
+    """Where Playwright keeps its browsers."""
+    if given := os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
+        return pathlib.Path(given)
+    if WINDOWS:
+        return pathlib.Path(os.environ.get("LOCALAPPDATA", "")
+                            ) / "ms-playwright"
+    return pathlib.Path.home() / ".cache" / "ms-playwright"
 
 
 def how_to_get(need: Need) -> str:
@@ -308,17 +334,24 @@ def without_setup(script: str) -> str:
                      if not line.strip().startswith("python3 -m pip install"))
 
 
-def plan(steps: list[rc_ci.Step]) -> tuple[list[rc_ci.Step], dict]:
+def held_steps() -> set[tuple[str, str]]:
+    """The steps of SUITE and ANALYSERS, as (job, step)."""
+    return {key for group in (SUITE, *ANALYSERS) for key in group}
+
+
+def plan(steps: list[rc_ci.Step], table: rc_table.Table | None = None
+         ) -> tuple[list[rc_ci.Step], dict]:
     """Sort CI's steps.
 
     Args:
         steps: The steps of ci.yml with a script.
+        table: tools/checks.toml; read when None.
 
     Returns:
-        The checks that build nothing in the tree, and the steps of SUITE
-        and ANALYSERS by (job, name).
+        The checks of every change, those that run first in front, and the
+        steps of SUITE and ANALYSERS by (job, name).
     """
-    heavy = {key for group in (SUITE, *ANALYSERS) for key in group}
+    table, heavy = table or rc_table.load(), held_steps()
     text, held, scripts = [], {}, set()
     for step in steps:
         key = (step.job, step.name)
@@ -327,13 +360,13 @@ def plan(steps: list[rc_ci.Step]) -> tuple[list[rc_ci.Step], dict]:
             if key in held:
                 sys.exit(f"rc: ci.yml has two steps {key}")
             held[key] = step
-        elif (step.job, None) in LEFT_OUT or not CHECK.search(script):
-            continue
-        elif script not in scripts:
+        elif table.step("ci", step).run == "always" and (
+                rc_table.CHECK.search(script) and script not in scripts):
             scripts.add(script)
             text.append(dataclasses.replace(step, script=script))
     if lost := heavy - set(held):
         sys.exit(f"rc: ci.yml has no step {sorted(lost)}")
+    text.sort(key=lambda step: not table.step("ci", step).first)
     return text, held
 
 
@@ -341,16 +374,21 @@ def here(step: rc_ci.Step, base: str) -> tuple[str, dict[str, str]]:
     """The script and the environment of @p step on this machine.
 
     CI's fixed paths become folders of the run, $RC_OWN.  A value GitHub
-    fills in is left out, but for the base of a comparison.
+    fills in is left out, but for the base of a comparison and the folder
+    of the repository.
     """
     script = re.sub(r"(?<![\w/])test/host/build(-san)?(?![\w-])",
                     lambda m: '"$RC_OWN"/' + ("san" if m[1] else "host"),
                     step.script)
     script = re.sub(r"(?<![\w/])/tmp/", '"$RC_OWN"/', script)
+    # CI installs Doxygen for the job; here it is on the path.
+    script = script.replace('"$RUNNER_TEMP/doxygen/bin/doxygen"', "doxygen")
     env = {}
     for name, value in step.env.items():
         if "github.base_ref" in value:
             env[name] = base
+        elif value.startswith("${{ github.workspace }}/test/host/build/"):
+            env[name] = "$RC_OWN/host/" + value.rpartition("/")[2]
         elif "${{" not in value:
             env[name] = value
     return script, env
@@ -367,17 +405,34 @@ class Run:
         self.not_run: list[str] = []
         self.lacking: dict[str, Need] = {}
 
-    def step(self, name: str, script: str, env: dict | None = None) -> bool:
+    def skip(self, name: str, reason: str, lacking=()) -> None:
+        """Count @p name as not run, for @p reason or for what is missing."""
+        reason = reason or "needs " + ", ".join(n.name for n in lacking)
+        print(f"not run         {name}: {reason}", flush=True)
+        self.lacking.update({need.name: need for need in lacking})
+        self.not_run.append(f"{name}: {reason}")
+
+    def announce(self, name: str, minutes: int) -> None:
+        """Say before a long check that it is one."""
+        if minutes >= LONG:
+            print(f"starts          {name}: up to {minutes}min on CI's "
+                  "runner", flush=True)
+
+    def step(self, name: str, script: str, env: dict | None = None,
+             cwd: pathlib.Path = REPO, minutes: int = 0) -> bool:
         """Run one check and print its result.
 
         Args:
             name: What to call it.
             script: The script.
             env: Its environment, beside the folder of the run.
+            cwd: The folder it runs in.
+            minutes: How long CI's runner takes, for announce().
 
         Returns:
             Whether it passed.
         """
+        self.announce(name, minutes)
         self.count += 1
         place = self.own / f"{self.count:03d}"
         place.mkdir()
@@ -387,11 +442,14 @@ class Run:
             code = run_script(script, self.jobs, {
                 "RC_OWN": posix(self.own), "RUNNER_TEMP": posix(place),
                 **dict.fromkeys(("TMPDIR", "TMP", "TEMP"), posix(place)),
-                **(env or {})}, log=out)
+                **{key: value.replace("$RC_OWN", posix(self.own))
+                   for key, value in (env or {}).items()}},
+                cwd=cwd, log=out)
         shutil.rmtree(place, ignore_errors=True)
         took = f"{time.monotonic() - start:5.0f}s"
         if code == 0:
             print(f"ok      {took}  {name}", flush=True)
+            self.skipped_cases(name, log)
             return True
         lacking = missing(script)
         tail = log.read_text(encoding="utf-8", errors="replace"
@@ -402,13 +460,23 @@ class Run:
                          *(f"        | {line[:300]}" for line in tail)]),
               flush=True)
         self.lacking.update({need.name: need for need in lacking})
-        (self.not_run if lacking else self.failed).append(name)
+        (self.not_run if lacking else self.failed).append(name + needed)
         return False
 
-    def ci(self, step: rc_ci.Step, env: dict | None = None) -> bool:
+    def skipped_cases(self, name: str, log: pathlib.Path) -> None:
+        """Count the cases a test run skipped as not run: CI runs them."""
+        for line in log.read_text(encoding="utf-8", errors="replace"
+                                  ).splitlines():
+            if m := SKIPPED.match(line):
+                self.skip(f"{name}, {m['case'] or m['test']}",
+                          m["why"] or "skipped by the test")
+
+    def ci(self, step: rc_ci.Step, env: dict | None = None,
+           minutes: int = 0) -> bool:
         """Run a step of ci.yml."""
         script, given = here(step, self.base)
-        return self.step(step.name, script, {**given, **(env or {})})
+        return self.step(step.name, script, {**given, **(env or {})},
+                         minutes=minutes)
 
     def finish(self) -> int:
         """Print the outcome; returns the exit status."""
@@ -417,6 +485,9 @@ class Run:
                             ("not run", self.not_run)):
             for name in names:
                 print(f"{word}: {name}")
+        if self.failed or self.not_run:
+            for line in other_releases():
+                print(line)
         if self.failed:
             return 1
         if self.not_run:
@@ -448,52 +519,81 @@ def tidy(run: Run, held: dict, changed: list[str]) -> None:
             script=script), {"RUNNER_TEMP": posix(files.parent)})
 
 
+def analyse(run: Run, held: dict, group, table: rc_table.Table) -> None:
+    """Run one group of ANALYSERS; cppcheck keeps its records."""
+    env = {}
+    if "cppcheck" in group[0][0]:
+        records = CPPCHECK_RECORDS / group[-1][0]
+        records.mkdir(parents=True, exist_ok=True)
+        env = {"RUNNER_TEMP": posix(records)}
+    for key in group:
+        # The last step is the check; one before it writes its options.
+        minutes = table.step("ci", held[key]).minutes
+        if not run.ci(held[key], env, minutes if key == group[-1] else 0):
+            break
+    shutil.rmtree(run.own / "san", ignore_errors=True)
+
+
 def full_check(run: Run, held: dict, changed: list[str]) -> None:
     """Run what needs a build: the suite, and for changed code the rest."""
     for key in SUITE:
         run.ci(held[key])
-    if not any(CODE.search(name) for name in changed):
+    if not rc_table.is_code(changed):
         print(f"skipped         sanitizers, analysers and images: no C code "
               f"differs from {run.base}")
         return
     tidy(run, held, changed)
     shutil.rmtree(run.own / "host", ignore_errors=True)
+    table = rc_table.load()
     for group in ANALYSERS[1:]:
-        records = CPPCHECK_RECORDS / group[-1][0]
-        records.mkdir(parents=True, exist_ok=True)
-        env = {"RUNNER_TEMP": posix(records)} if "cppcheck" in group[0][0] \
-            else {}
-        for key in group:
-            if not run.ci(held[key], env):
-                break
-    shutil.rmtree(run.own / "san", ignore_errors=True)
-    for name in IMAGES:
-        image = rc_ci.images()[name]
+        analyse(run, held, group, table)
+    check_images(run, [rc_ci.images()[name] for name in IMAGES])
+
+
+def check_images(run: Run, images: list[rc_ci.Image], minutes=lambda _: 0
+                 ) -> None:
+    """Build images in the folder of the run and check them.
+
+    A panel carries the IOmcu images built before it in the same run.
+    """
+    place = run.own / "images"
+    for image in images:
+        name = f"image {image.name} and its checks"
         if lacking := image_needs(image):
-            for need in lacking:
-                run.lacking[need.name] = need
-            run.not_run.append(f"image {name}")
-            print(f"not run         image {name}, needs "
-                  + ", ".join(need.name for need in lacking))
+            run.skip(name, "", lacking)
             continue
-        script, env, cwd = image_script(image, run.own / name, carry=False)
-        script = f"cd {quoted(cwd)}\n{script}"
-        run.step(f"image {name} and its checks", script, env)
-        shutil.rmtree(run.own / name, ignore_errors=True)
+        build = place / image.build
+        if reason := spaced(image, build):
+            run.skip(name, reason)
+            continue
+        build.parent.mkdir(parents=True, exist_ok=True)
+        script, env, cwd = image_script(image, build, place)
+        run.step(name, f"cd {quoted(cwd)}\n{script}", env,
+                 minutes=minutes(image))
+        if image.project != "firmware/iomcu":
+            shutil.rmtree(build, ignore_errors=True)
+    shutil.rmtree(place, ignore_errors=True)
 
 
 def cmd_check(args) -> int:
     """``rc check``."""
     changed = changed_files(args.base)
     text, held = plan(rc_ci.script_steps(rc_ci.load("ci.yml")))
-    code = any(CODE.search(name) for name in changed)
+    if args.changed or args.plan:
+        import rc_changed
+        return rc_changed.check(args, changed)
+    code = rc_table.is_code(changed)
     own = pathlib.Path(tempfile.mkdtemp(prefix="rc-check-"))
     run = Run(own, args.jobs, args.base)
     pool = concurrent.futures.ThreadPoolExecutor(min(args.jobs, TEXT_JOBS))
     try:
         # The tools' tests take the longest, so they start first.
         text.sort(key=lambda step: "-m pytest" not in step.script)
-        waiting = [pool.submit(run.ci, step) for step in text]
+        table = rc_table.load()
+        waiting = [pool.submit(run.ci, step, None,
+                               table.step("ci", step).minutes
+                               if "-m pytest" in step.script else 0)
+                   for step in text]
         for one in waiting:
             one.result()
         if not args.fast:
@@ -505,13 +605,18 @@ def cmd_check(args) -> int:
         return status
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
-        if run.failed:
-            for path in own.iterdir():
-                if path.is_dir():
-                    shutil.rmtree(path, ignore_errors=True)
-            print(f"the full output: {own}")
-        else:
-            shutil.rmtree(own, ignore_errors=True)
+        clear(run)
+
+
+def clear(run: Run) -> None:
+    """Delete the folder of a run; a failed one keeps its logs."""
+    if not run.failed:
+        shutil.rmtree(run.own, ignore_errors=True)
+        return
+    for path in run.own.iterdir():
+        if path.is_dir():
+            shutil.rmtree(path, ignore_errors=True)
+    print(f"the full output: {run.own}")
 
 
 # -- rc build -------------------------------------------------------------
@@ -535,6 +640,15 @@ def idf_folder() -> pathlib.Path | None:
         if (path / "tools" / "idf.py").exists():
             return path
     return None
+
+
+def spaced(image: rc_ci.Image, build: pathlib.Path) -> str:
+    """Why @p image cannot be built in @p build for a space in a path."""
+    for path in (REPO, build):
+        if image.kind == "idf" and " " in str(path):
+            return (f"ESP-IDF takes no path with a space ({path}); TMPDIR, "
+                    "on Windows TEMP, names the folder of a check")
+    return ""
 
 
 def image_needs(image: rc_ci.Image) -> list[Need]:
@@ -567,44 +681,65 @@ def image_needs(image: rc_ci.Image) -> list[Need]:
     if not os.environ.get("PICO_SDK_PATH"):
         how = (f"git clone -b {pin['pico-sdk']} --recursive "
                "https://github.com/raspberrypi/pico-sdk.git, then "
-               "PICO_SDK_PATH set to the folder")
-        out.append(Need(f"the pico-sdk {pin['pico-sdk']}", "", linux=how,
-                        windows=how))
+               "PICO_SDK_PATH set to the folder; or ./rc setup --install")
+        out.append(Need(
+            f"the pico-sdk {pin['pico-sdk']}", "", linux=how, windows=how,
+            install=f"git clone --depth 1 -b {pin['pico-sdk']} --recursive "
+                    "--shallow-submodules https://github.com/raspberrypi/"
+                    f"pico-sdk.git {quoted(TOOL_HOME / 'pico-sdk')}"))
     return out
 
 
-def carried(command: str, carry: bool) -> str:
-    """@p command with the IOmcu images it embeds taken from the tree.
+CARRIED = re.compile(r"-D (RCBENCH_IOMCU_\w*BIN)=iomcu(-\w+)?/(\S+)")
+
+
+def carried(command: str, root: pathlib.Path) -> tuple[str, bool]:
+    """@p command with the IOmcu images it embeds taken from @p root.
 
     CI hands them over as artifacts, <image>/<file>; rc build leaves them in
-    firmware/iomcu/build*.  One that is not there is left out.
+    firmware/iomcu/build* below the root.  One that is not there is left out
+    and named.
+
+    Returns:
+        The command, and whether every image is there.
     """
+    whole = True
+
     def place(m):
-        path = REPO / "firmware" / "iomcu" / f"build{m[2] or ''}" / m[3]
-        if carry and path.exists():
+        nonlocal whole
+        path = root / "firmware" / "iomcu" / f"build{m[2] or ''}" / m[3]
+        if path.exists():
             return f"-D {m[1]}={quoted(path)}"
-        if carry:
-            print(f"rc: the panel carries no {m[3]}: tools/rc build "
-                  f"iomcu{m[2] or ''} makes it")
+        whole = False
+        print(f"rc: the panel carries no {m[3]}: tools/rc build "
+              f"iomcu{m[2] or ''} makes it")
         return f"-D {m[1]}="
-    return re.sub(r"-D (RCBENCH_IOMCU_\w*BIN)=iomcu(-\w+)?/(\S+)", place,
-                  command)
+    return CARRIED.sub(place, command), whole
 
 
-def image_script(image: rc_ci.Image, build: pathlib.Path, carry: bool = True
+def image_script(image: rc_ci.Image, build: pathlib.Path,
+                 root: pathlib.Path | None = None
                  ) -> tuple[str, dict[str, str], pathlib.Path]:
     """The build of an image and its checks.
 
     Args:
         image: The image.
         build: The build folder.
-        carry: Whether the panel takes the IOmcu images of the tree.
+        root: Where firmware/iomcu/build* hold the images a panel carries;
+            the tree when None.  The task tables of the docs are those of a
+            panel with all of them, so without one they are not compared.
 
     Returns:
         The script, its environment and the folder it runs in.
     """
-    lines = [carried(line.replace("{build}", quoted(build)), carry)
+    taken = [carried(line.replace("{build}", quoted(build)), root or REPO)
              for line in image.commands]
+    lines = [line for line, _ in taken]
+    ours = list(image.checks)
+    if not all(whole for _, whole in taken):
+        print("rc: the task tables of docs/Performance.md are not compared: "
+              "they are those of a panel with every image")
+        ours = [line.replace(" --check-doc", "") for line in ours]
     env = {"RC_BUILD": posix(build)}
     if image.kind == "idf":
         cwd = REPO / image.project
@@ -636,7 +771,7 @@ def image_script(image: rc_ci.Image, build: pathlib.Path, carry: bool = True
             lines = [line.replace(" -G Ninja", "") for line in lines]
         script = "\n".join(lines)
     checks = [re.sub(re.escape(image.build) + r"(?![\w-])", '"$RC_BUILD"',
-                     line) for line in image.checks]
+                     line) for line in ours]
     return "\n".join([script, f"cd {quoted(REPO)}", *checks]), env, cwd
 
 
@@ -672,6 +807,10 @@ def cmd_build(args) -> int:
             status = max(status, 2)
             continue
         build = REPO / image.build
+        if reason := spaced(image, build):
+            print(f"rc: {name} cannot be built here: {reason}")
+            status = 2
+            continue
         drop_old_sdkconfig(image, build)
         script, env, cwd = image_script(image, build)
         code = run_script(script, args.jobs, env, cwd)
@@ -841,8 +980,9 @@ def list_images() -> None:
 
 def list_checks() -> None:
     """Print what rc check runs and what it leaves out."""
-    text, held = plan(rc_ci.script_steps(rc_ci.load("ci.yml")))
-    print("checks (tools/rc check --fast):")
+    table = rc_table.load()
+    text, held = plan(rc_ci.script_steps(rc_ci.load("ci.yml")), table)
+    print("checks (rc check --fast):")
     for step in text:
         print(f"  {step.name}")
     print("and without --fast:")
@@ -853,11 +993,15 @@ def list_checks() -> None:
         print(f"  {held[group[-1]].name}")
     for name in IMAGES:
         print(f"  image {name} and its checks")
-    print("not run by rc check:")
-    for (job, _), reason in LEFT_OUT.items():
-        print(f"  {job}: {reason}")
-    for what, where in NOT_IN_CI_YML:
-        print(f"  {what}: {where}")
+    print("and with --changed, when the change concerns them:")
+    for workflow, job, row in table.jobs():
+        if row.run == "changed" and (workflow, job) not in {
+                ("ci", job) for job, _ in held}:
+            print(f"  {workflow}.yml, {job}")
+    print("left to CI:")
+    for workflow, job, row in table.jobs():
+        if row.run == "never":
+            print(f"  {workflow}.yml, {job}: {row.why}")
 
 
 def list_screens() -> None:
@@ -867,21 +1011,28 @@ def list_screens() -> None:
         print("  " + "\n  ".join(names))
 
 
+def other_releases() -> list[str]:
+    """One line for each tool here whose release is not CI's."""
+    pin, out = rc_ci.pins(), []
+    for need in needs():
+        program = next((p for p in need.programs if shutil.which(p)), "")
+        wanted = pin.get(need.pin, "") if program else ""
+        if wanted and not (have := release_of(program)).startswith(wanted):
+            out.append(f"{need.name} {have or 'of an unknown release'}, CI "
+                       f"uses {wanted}: the findings can differ")
+    return out
+
+
 def list_tools() -> None:
     """Print what this machine has and how to get the rest."""
     print("tools:")
-    pin = rc_ci.pins()
+    other = other_releases()
     for need in needs():
         if not present(need):
             print(f"  {need.name}: missing\n      {how_to_get(need)}")
             continue
-        note = ""
-        program = next((p for p in need.programs if shutil.which(p)), "")
-        wanted = pin.get(need.pin, "") if program else ""
-        if wanted and not (have := release_of(program)).startswith(wanted):
-            note = (f"  {have or 'unknown release'}, CI uses {wanted}: the "
-                    "findings can differ")
-        print(f"  {need.name}: found{note}")
+        print("\n      ".join([f"  {need.name}: found", *(
+            line for line in other if line.startswith(f"{need.name} "))]))
     lacking = {need.name: need for image in rc_ci.images().values()
                for need in image_needs(image)}
     for need in lacking.values():
@@ -895,6 +1046,12 @@ LISTS = {"images": list_images, "checks": list_checks,
 
 def cmd_list(args) -> int:
     """``rc list``."""
+    if args.check:
+        gaps = rc_table.drift({need.key for need in needs() if need.key},
+                              held_steps())
+        print("\n".join(gaps) or "rc: tools/checks.toml holds every job and "
+              "step of the workflows")
+        return 1 if gaps else 0
     if args.what:
         LISTS[args.what]()
         return 0
@@ -905,14 +1062,39 @@ def cmd_list(args) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Read the command line and run the command."""
+# -- The commands ---------------------------------------------------------
+
+def cmd_size(args) -> int:
+    """``rc size``."""
+    import rc_setup
+    return rc_setup.size(args)
+
+
+def cmd_setup(args) -> int:
+    """``rc setup``."""
+    import rc_setup
+    return rc_setup.setup(args)
+
+
+def cmd_release(args) -> int:
+    """``rc release``: tools/release.py with the arguments as they stand."""
+    return subprocess.run([sys.executable, str(TOOLS / "release.py"),
+                           *args.words], cwd=REPO, check=False).returncode
+
+
+def parser() -> argparse.ArgumentParser:
+    """The command line."""
     ap = argparse.ArgumentParser(
         prog="rc", description="Build, test, check and render the bench's "
                                "source tree.")
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 2,
                     help="parallel jobs (default: every processor)")
     sub = ap.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("setup", help="name what this machine lacks")
+    p.add_argument("--install", action="store_true",
+                   help="get what needs no administrator rights; each "
+                        "command is shown before it runs")
+    p.set_defaults(run=cmd_setup)
     p = sub.add_parser("build", help="build firmware images as CI does")
     p.add_argument("images", nargs="+", metavar="IMAGE",
                    help="names from: rc list images")
@@ -922,8 +1104,14 @@ def main(argv: list[str] | None = None) -> int:
                    help="a regular expression for the names of the tests")
     p.set_defaults(run=cmd_test)
     p = sub.add_parser("check", help="run CI's checks")
-    p.add_argument("--fast", action="store_true",
-                   help="only the checks that need no build of the tree")
+    how = p.add_mutually_exclusive_group()
+    how.add_argument("--fast", action="store_true",
+                     help="only the checks that need no build of the tree")
+    how.add_argument("--changed", action="store_true",
+                     help="every job of the workflows that the difference to "
+                          "--base concerns, the web pages included")
+    p.add_argument("--plan", action="store_true",
+                   help="name what --changed would run and leave out")
     p.add_argument("--base", default="origin/main",
                    help="the branch the change goes to (default: "
                         "origin/main)")
@@ -935,16 +1123,52 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("-o", "--output", type=pathlib.Path,
                    help="write the image here")
     p.set_defaults(run=cmd_render)
+    p = sub.add_parser("size", help="hold what is built to its size limits")
+    p.set_defaults(run=cmd_size)
+    p = sub.add_parser("release", help="move the version: tools/release.py",
+                       add_help=False)
+    p.add_argument("words", nargs=argparse.REMAINDER)
+    p.set_defaults(run=cmd_release)
     p = sub.add_parser("list", help="name images, checks, screens, tools")
     p.add_argument("what", nargs="?", choices=sorted(LISTS))
+    p.add_argument("--check", action="store_true",
+                   help="hold tools/checks.toml to the workflows")
     p.set_defaults(run=cmd_list)
-    args = ap.parse_args(argv)
+    p = sub.add_parser("help", help="describe rc, or one command")
+    p.add_argument("about", nargs="?", choices=sorted(sub.choices))
+    p.set_defaults(run=lambda args: (
+        sub.choices[args.about].print_help() if args.about
+        else print(__doc__.partition("SPDX")[0].rstrip())) or 0)
+    return ap
+
+
+def use_installed() -> None:
+    """Put what rc setup --install got in front of the path."""
+    folders = [str(TOOL_HOME / name / "bin") for name in
+               ("doxygen", "cppcheck") if (TOOL_HOME / name).is_dir()]
+    if folders:
+        os.environ["PATH"] = os.pathsep.join([*folders, os.environ["PATH"]])
+    if (sdk := TOOL_HOME / "pico-sdk").is_dir():
+        os.environ.setdefault("PICO_SDK_PATH", posix(sdk))
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Read the command line and run the command."""
+    words = sys.argv[1:] if argv is None else argv
+    if words[:1] == ["release"]:
+        # argparse would take --check of the words for its own.
+        return cmd_release(argparse.Namespace(words=words[1:]))
+    ap = parser()
+    args = ap.parse_args(words)
     if args.jobs < 1:
         ap.error("--jobs is at least 1")
     # A console whose code page lacks a character still gets the line.
     sys.stdout.reconfigure(errors="replace")
+    use_installed()
     return args.run(args)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # The modules rc loads import this one by its name.
+    import rc
+    raise SystemExit(rc.main())

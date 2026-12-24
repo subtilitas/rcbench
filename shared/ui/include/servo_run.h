@@ -315,6 +315,7 @@ typedef enum {
     SERVO_RUN_C_LINK = 102,       /**< the link to the IOmcu lost         */
     SERVO_RUN_C_TOUCH = 103,      /**< touch events lost                  */
     SERVO_RUN_C_NO_SWITCH = 104,  /**< the bench did not go SAFE or ARMED */
+    SERVO_RUN_C_FAULT = 105,      /**< a fault of the IOmcu on the band   */
     SERVO_RUN_C_SUPPLY_LOST = 110, /**< the supply does not answer        */
     SERVO_RUN_C_SUPPLY_TRIP = 111, /**< it tripped                        */
     SERVO_RUN_C_SUPPLY_OFF = 112, /**< its output went off                */
@@ -389,6 +390,13 @@ typedef enum {
                                        SERVO_CENTER_LOADED_MA, 150mA,
                                        chosen, not measured: blocked, or
                                        under a load                       */
+    SERVO_RUN_C_AT_CENTER = 321,  /**< an end within 30us of the center: the
+                                       current rises beside it            */
+    SERVO_RUN_C_END_NEAR = 322,   /**< an end under SERVO_LIMRUN_END_MIN_PCT,
+                                       25%, of the travel                 */
+    SERVO_RUN_C_ROOM = 323,       /**< RUDDER AUTO in a batch: the servo as read
+                                       turns the surface too near upright for
+                                       the angle node; nothing written    */
     SERVO_RUN_C_REFUSED = 400,    /**< the gate refused the start         */
     SERVO_RUN_C_START_PWM = 401,  /**< no pulse on the port               */
     SERVO_RUN_C_START_5V = 402,   /**< PROG 5V did not come on            */
@@ -449,6 +457,20 @@ typedef enum {
                                  them off by itself, and nobody read it  */
 } servo_run_off_t;
 
+/** @brief What a servo holds after a run that failed: other values than before
+ *         it, or than before an earlier one whose RESTORE is still open. */
+typedef struct {
+    bool     on;           /**< it does: RESTORE comes before a new run     */
+    uint8_t  family;       /**< servo_limrun_family_t                       */
+    uint16_t was[2];       /**< the two end values before                   */
+    uint16_t now[2];       /**< and as they are                             */
+    bool     pulses;       /**< KST: the end pulses changed too             */
+    uint16_t pulse_was[2]; /**< PULSE LOWER and UPPER before, us            */
+    uint16_t pulse_now[2]; /**< and as they are, us                         */
+    char     backup[16];   /**< Hitec: the file with the values before; ""
+                                for none                                    */
+} servo_run_held_t;
+
 /** @brief The end of the last run started. */
 typedef struct {
     servo_run_verdict_t verdict; /**< how it ended                       */
@@ -467,6 +489,7 @@ typedef struct {
                                       values not known after a write no
                                       read-back answered; not known where
                                       the run read none                  */
+    servo_run_held_t held;       /**< the values a failed run left       */
     servo_run_off_t off;         /**< the node's outputs after it        */
     servo_run_files_t files;     /**< whether its files are written      */
     char     dir[CARD_RUN_DIR_MAX]; /**< their folder                    */
@@ -569,9 +592,9 @@ servo_run_start_t servo_run_start(ui_hold_t *h);
 servo_run_start_t servo_run_center_next(void);
 
 /**
- * @brief What of the bench cut the row between two ports, for the reason
- *        beside a SERVO_RUN_NO_HOLD of servo_run_center_next().
- * @return SERVO_RUN_C_LINK, SERVO_RUN_C_BENCH_STOP for a fault or
+ * @brief What of the bench cut the row, for the reason beside a
+ *        SERVO_RUN_NO_HOLD of servo_run_center_next().
+ * @return SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT, SERVO_RUN_C_NODE_LOST or
  *         SERVO_RUN_C_METER_STALE; SERVO_RUN_C_NONE for anything else.
  */
 servo_run_code_t servo_run_row_cut(void);
@@ -611,6 +634,32 @@ bool servo_run_answer(servo_ask_kind_t kind, bool go_on);
  */
 bool servo_run_answer_move(const float goal_deg[2]);
 
+/**
+ * @brief How far the angle node's face is off level now: the hinge line and
+ *        the surface together.
+ * @return 0° to 90°, 90° also within 3° of upright; negative without a reading
+ */
+float servo_run_node_tilt(void);
+
+/**
+ * @brief RUDDER AUTO reads the angle about a hinge line from here on, its zero
+ *        where the surface stood at PULSE CENTER before the first move, whose
+ *        ask waits.  Search, targets, checks, the angle on show, the CSV and
+ *        the report are of that angle.  Once a run; NODE AXIS and NODE SIGN
+ *        stay as they are, and the axis is read again once the run is over.
+ * @param axis    The node's axis next to the line, 0 X, 1 Y: named in the
+ *                report.
+ * @param off_deg The line from the node's X axis (hinge_line()), °.
+ * @param room    The furthest turns about it from there before NODE SIGN, the
+ *                negative and the positive one, °: a servo that goes further
+ *                ends the run once it is read, before a write
+ *                (SERVO_RUN_C_ROOM).
+ * @return false, and nothing changed, without that ask, for a run with ANGLE
+ *         SOURCE as set, for a second line, and with too little of gravity
+ *         across the line.
+ */
+bool servo_run_about_line(uint8_t axis, float off_deg, const float room[2]);
+
 /** @brief Touch events were lost: the hold noted counts no more, no CENTER
  *         follows on it, and a run under way ends, its STOP may be the one
  *         lost. */
@@ -624,6 +673,25 @@ void servo_run_status(servo_run_status_t *out);
  *  @param out Receives it.
  *  @return false while there is none: out->verdict is SERVO_RUN_V_NONE */
 bool servo_run_result(servo_run_result_t *out);
+
+/** @brief The lines of servo_run_held_text(). */
+typedef enum {
+    SERVO_RUN_HELD_VALUES = 0, /**< "LEFT 120>96  RIGHT 120>104"            */
+    SERVO_RUN_HELD_PULSES,     /**< "PULSES 900-2100>1000-2000us"           */
+    SERVO_RUN_HELD_RESTORE,    /**< "RESTORE IN KST BEFORE A NEW RUN"       */
+} servo_run_held_line_t;
+
+/**
+ * @brief A line on the values a failed run left, in the language showing, as
+ *        LIMIT RUN's card has it.
+ * @param h    They.
+ * @param line Which line.
+ * @param buf  Receives it, "" for false.
+ * @param n    The size of @p buf.
+ * @return false for a line there is nothing to say on
+ */
+bool servo_run_held_text(const servo_run_held_t *h, servo_run_held_line_t line,
+                         char *buf, size_t n);
 
 /* ------------------------------------- a servo node's port, node_prep */
 

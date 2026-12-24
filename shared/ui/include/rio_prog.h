@@ -102,6 +102,7 @@ typedef struct {
                               tunnel stays held through this module's
                               exchanges */
     uint32_t stops;      /**< the panel's stops, counted */
+    uint32_t errors;     /**< the panel's errors, counted */
     uint8_t  rx_mode;    /**< SET_HITEC_RX, link_hitec_rx_t: how the
                               node's Hitec D line receives */
     uint32_t now;        /**< the clock, ms */
@@ -132,6 +133,7 @@ typedef struct {
     uint32_t     gen;       /**< the link they came up on */
     bool         stops_any; /**< stops holds a count */
     uint32_t     stops;     /**< the stop count last seen */
+    uint32_t     errors_in; /**< the panel's error count last seen */
     bool         held;      /**< a session held a node port last pass */
     uint32_t     errors;    /**< losses while held, counted */
     uint32_t     kst_answer_id;   /**< the last KST start carried out */

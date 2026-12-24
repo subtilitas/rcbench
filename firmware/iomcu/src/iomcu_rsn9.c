@@ -99,12 +99,11 @@ static int out_of(unsigned pin)
  */
 static int session_port(void)
 {
-    const uint8_t q = (uint8_t)((kst_port_quiet_mask(&s_kst)
-                                 | hitec_port_quiet_mask(&s_hitec)
-                                 | yge_port_quiet_mask(&s_yge))
-                                & ((1u << IOMCU_PROG_PORTS) - 1u));
-    return rsn9_glue_session_port(&s_prog, IOMCU_PROG_PORTS, q,
-                                  esc_port_target_pins(&s_esc), s_asked_k,
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
+    return rsn9_glue_session_port(&s_prog, IOMCU_PROG_PORTS, wire_port_quiet(f),
+                                  wire_target_pins(f), s_asked_k,
                                   outbind_roles(IOMCU_BOARD_ID));
 }
 
@@ -124,11 +123,11 @@ static void read_in(rsn9_glue_in_t *in)
                                     outbind_roles(IOMCU_BOARD_ID),
                                     thru_active());
     in->k        = session_port();
-    in->esc_held = esc_port_supply_hold(&s_esc)
-                   || yge_port_supply_hold(&s_yge);
-    rsn9_glue_hold(in, ports_hold_supply(), esc_port_supply_hold(&s_esc),
-                   yge_port_supply_hold(&s_yge), ports_writing(),
-                   esc_port_writing(&s_esc), yge_port_writing(&s_yge));
+    wire_facts_t f[WIRE_COUNT];
+    ports_facts(f);
+    in->esc_held = wire_esc_held(f);
+    in->held     = wire_held(f);
+    in->writing  = wire_writing(f);
 }
 
 void rsn_pins_off(void) {}
@@ -215,18 +214,18 @@ void rsn9_ctl_port_gate(bool supply_ok, bool failsafe, bool gate_off,
 }
 
 /**
- * @brief The programming sessions open now: each programming port a KST,
- *        HITEC or YGE_PROG session holds out of PWM, every port while the
- *        ESC_WIRE page holds its line.
+ * @brief The programming sessions open now: each programming port a session
+ *        holds out of PWM, every port while the ESC_WIRE page holds its
+ *        line (wire_open_ports()).
  *
  * @return Bit q for programming port q; 0 with no session.
  */
 static uint8_t open_sessions(void)
 {
-    return rsn9_glue_open(kst_port_quiet_mask(&s_kst),
-                          hitec_port_quiet_mask(&s_hitec),
-                          yge_port_quiet_mask(&s_yge),
-                          esc_port_supply_hold(&s_esc));
+    wire_facts_t f[WIRE_COUNT];
+
+    ports_facts(f);
+    return wire_open_ports(f);
 }
 
 uint8_t rsn_prog_refused(void)
@@ -253,13 +252,16 @@ bool rsn_esc_refused(void)
 
 bool rsn_esc_open_ok(uint8_t pin)
 {
-    const uint8_t held = (uint8_t)(kst_port_quiet_mask(&s_kst)
-                                   | hitec_port_quiet_mask(&s_hitec));
+    wire_facts_t f[WIRE_COUNT];
+
+    /* The servo families' ports: with any other session open the ESC_WIRE
+     * page refuses the OPEN before its pin is asked for (wire_others()). */
+    ports_facts(f);
     return rsn9_glue_esc_open_ok(&s_g,
                                  rsn9_glue_active(&s_outputs, &s_prog,
                                                   outbind_roles(IOMCU_BOARD_ID),
                                                   thru_active()),
-                                 out_of(pin), held);
+                                 out_of(pin), wire_servo_quiet(f));
 }
 
 void power_page_rd(void *ctx, uint8_t off, uint8_t n, uint16_t *out)

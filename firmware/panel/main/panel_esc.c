@@ -60,6 +60,11 @@ static void esc_command(const esc_prog_cmd_t *c)
 {
     esc_link_start_t a = ESC_LINK_START_ARG;
 
+    if (esc_prog_cmd_late(c, atomic_load(&s_errors_found))) {
+        s_esc_answer = (uint8_t)ESC_LINK_START_ERROR;
+        s_esc_answer_id = c->id;
+        return;
+    }
     if (!esc_prog_cmd_allowed(c->kind, arming_stopped(&s_arm))) {
         s_esc_answer = (uint8_t)ESC_LINK_START_BUSY;
         s_esc_answer_id = c->id;
@@ -189,6 +194,13 @@ __attribute__((noinline)) void esc_commands(void)
         }
     }
     esc_link_stop_follow(&s_esc_link, arming_stop_count(&s_arm));
+    /* An error ends an OPEN or an ENTER the page has not taken. */
+    static uint32_t errors_seen;
+    const uint32_t errors = atomic_load(&s_errors_found);
+    if (errors != errors_seen) {
+        errors_seen = errors;
+        esc_link_error(&s_esc_link);
+    }
 }
 
 /**
@@ -262,6 +274,11 @@ int esc_taken_port(void)
 
     esc_link_readout(&s_esc_link, &rd);
     return esc_prog_taken_port(&rd);
+}
+
+uint32_t esc_faults(void)
+{
+    return esc_link_faults(&s_esc_link);
 }
 
 /** @brief The node half's publication, as this task last took it.  Off the

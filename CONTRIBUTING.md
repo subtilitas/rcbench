@@ -45,41 +45,35 @@ in [Safety](docs/Safety.md).
 
 ## What CI checks
 
-`tools/rc` builds, tests, checks and draws. It runs on Linux and in Git Bash on
-Windows with Python 3.10 or newer:
+`./rc` runs what CI runs. It runs on Linux and in Git Bash on Windows with Python
+3.11 or newer, as `./rc` or as `python rc`:
 
 ```bash
-tools/rc check --fast          # before a commit: the checks that need no build of the tree
-tools/rc check                 # before a push: also the host suite, and for C code the analysers and two images
-tools/rc test arming           # the tests whose name matches; without a pattern all of them
-tools/rc build iomcu panel     # firmware images, with the options and image checks of CI
-tools/rc render overview --de  # a screen into docs/img/de/; without --de the English one into docs/img/
-tools/rc list                  # the images, the checks, and the tools this machine lacks
+./rc setup             # the tools this machine lacks; --install gets those that need no administrator rights
+./rc check --changed   # before a push: every CI job the change concerns, the cheap ones first
+./rc test arming       # the tests whose name matches; without a pattern all of them
+./rc build iomcu panel # firmware images, with the options and image checks of CI
+./rc render overview   # a screen into docs/img/; with --de the German one into docs/img/de/
 ```
 
-The checks are the steps of `.github/workflows/ci.yml`, read from the file: a
-check added there runs in `rc check` as well. `rc check` runs up to 8 text checks
-at once and names a tool that is missing with the command that installs it. It
-exits with 0 when everything ran and passed, 1 when a check failed and 2 when one
-could not run. `-j 4` in front of the command bounds the jobs. `--base` names the
-branch a pull request goes to when that is not `main`. When C code differs from
-the base, `rc check` also runs clang-tidy over the changed files, the suite under
-the sanitizers, cppcheck, and the builds of the images `iomcu` and `panel`.
-The first cppcheck run in a tree reads every file; its records stay in
-`test/host/build-cppcheck/`.
+`./rc help` names the other commands, among them `size`, `release` and `list`, and
+`./rc help check` the options of one.
 
-`rc check` leaves these to CI or to a command of their own:
+`./rc check --changed` ends with what did not run and why: a tool this machine
+lacks, a test case that was skipped, what is left to CI with the command that
+runs it, and the jobs the change does not concern. It exits with 0 when
+everything it started ran and passed, 1 when a check failed and 2 when one could
+not run. `--base` names the branch a pull request goes to when that is not `main`;
+`--plan` names the jobs and runs none. `./rc check --fast` runs the checks of
+every change alone.
 
-```bash
-python3 tools/coverage.py --check     # coverage floors, the README figure to 1 percentage point
-python3 tools/mutate.py               # what the suite misses in the changed lines
-python3 tools/render_diff.py origin/main  # the views, EN and DE, whose pixels differ from main
-# With a pico-sdk checkout: the IO board's pin map.
-python3 tools/pinmap_check.py hardware/docs/ioboard-pinmap-draft.json --sdk "$PICO_SDK_PATH"
-```
+The commands stand in `.github/workflows/`. `tools/checks.toml` adds to each job
+the paths it concerns, its needs, and the reason when `rc` leaves it to CI. A
+new job needs a table there; `./rc list --check`, a step of `ci.yml`, fails
+without one, and on a step that is neither a check nor named there.
 
 CI uses cppcheck 2.17.1 and clang-tidy 22.1.8; another release finds other
-things. `tools/rc list tools` names a release that differs.
+things. `./rc list tools` names a release that differs.
 
 cppcheck also runs over `firmware/` and the pin drivers in
 `protocols/*/rp2350/`, with the warning, performance and portability
@@ -150,6 +144,8 @@ A change fails if:
   `tools/layers.txt` does not name: `tools/check_layers.py --check` names the
   file, the line and what to do
   ([Layers](docs/Building.md#layers));
+- a module's CMake file does not name a module it includes, or names one it
+  includes nothing of: `tools/check_cmake_edges.py --check`;
 - a screen's render changes and the committed images in `docs/img/` were not
   regenerated with `tools/render_ui.py`. Review the new images before
   committing them;
@@ -237,14 +233,14 @@ fail the job. Answer each survivor of a change with a test, or say in the
 pull request why the two lines behave the same.
 
 `mutation.yml` runs the mutants of every line of `shared/safety` and
-`shared/outputs` (10729 mutants in 140 files) each Sunday at 03:17 UTC and on
+`shared/outputs` (10851 mutants in 145 files) each Sunday at 03:17 UTC and on
 demand. It has no mutant limit and runs in 6 shards. `shared/safety` leads the
 list, `arming.c`, `heartbeat.c`, `stop_latch.c`, `touch_loss.c` and
 `prog5v_lost.c` at its head, and shard i takes every 6th mutant from place i
 (`--first`, `--shard i/6`). A shard starts no mutant after 18000s, stops one
 build or suite run after 600s and ends within 21000s. At 42s a mutant on a
-hosted runner a shard runs about 428 mutants: the 1221 mutants of
-`shared/safety` run every week, and about 1,347 of the 9508 of
+hosted runner a shard runs about 428 mutants: the 1318 mutants of
+`shared/safety` run every week, and about 1,250 of the 9533 of
 `shared/outputs`. A shard that leaves mutants unrun says so in a warning
 annotation and in its summary, with the count for each file. Neither a
 survivor nor a mutant left fails the job. The result is the job summaries and
@@ -524,14 +520,14 @@ Two more checks keep the comments true to the tree. Both run in CI beside
 `doc_check.py` and `tools/install_doxygen.sh` run on Linux on x86-64, as
 in CI. On Windows (Git Bash), `doc_check.py` runs with a Doxygen 1.18.0
 on PATH or named by `--doxygen`; `install_doxygen.sh` installs the Linux
-binary only.
+binary only. `./rc setup --install` puts it into
+`~/.local/share/rcbench-tools/doxygen/bin`, where `rc` finds it.
 
 When a gap is fixed, its baseline line goes in the same pull request:
 
 ```bash
 # Doxygen 1.18.0, as in CI (another release stops doc_check.py with exit 2)
-tools/install_doxygen.sh 1.18.0 <DOXYGEN_SHA256 from ci.yml> ~/doxygen-1.18.0
-python3 tools/doc_check.py --update --doxygen ~/doxygen-1.18.0/bin/doxygen
+python3 tools/doc_check.py --update
 git diff tools/doc_check_baseline.txt    # removed lines only
 ```
 

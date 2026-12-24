@@ -23,6 +23,7 @@ FILES = {
     db.GLOSSARY_PATH: GLOSSARY,
     db.TABLE_PATH: HEAD + 'UI_TEXT(A, 0, "NODE", "MODUL")\n'
                           'UI_TEXT(B, 0, "x", NULL)\n',
+    db.NODE_TABLE_PATH: 'UI_NODE_TEXT(N, "x", "y")\n',
     "firmware/node/main/a.c":
         'static const char *const k[1][2] = { { "x", "y" } };\n',
     "viewer/src/a.ts": "const S = { a: ['x', 'y'] };\n",
@@ -58,6 +59,7 @@ def test_the_tree_as_it_is_passes(tree, capsys):
     (db.TABLE_PATH, '"NODE"', '"WIRELESS DEVICE"', 4, "node.en"),
     (db.TABLE_PATH, '"MODUL"', '"TRIPPED"', 4, "trip.de"),
     ("firmware/node/main/a.c", '"y"', '"ALLES SCHARF"', 1, "armed.de"),
+    (db.NODE_TABLE_PATH, '"y"', '"ALLES SCHARF"', 1, "armed.de"),
     ("viewer/src/a.ts", "'y'", "'Der Link'", 1, "link.de"),
     ("docs/A.md", "The node", "The wireless\ndevice", 3, "node.en"),
     ("docs/A-de.md", "Modul", "Node", 3, "node.de"),

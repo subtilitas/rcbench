@@ -283,6 +283,13 @@ TEST_CASE(the_keyboard_has_two_pages_that_reach_every_character)
     }
     (void)tap(&s, NS_T_KEY0 + NS_KB_PAGE, 3000u);
     CHECK_STR_EQ(ns_kb_label(&s, NS_KB_PAGE), "ABC");
+    /* The space key follows the language of the open keyboard. */
+    s.lang = RCNODE_LANG_EN;
+    CHECK_STR_EQ(ns_kb_label(&s, NS_KB_SPACE), "SPACE");
+    s.lang = RCNODE_LANG_DE;
+    CHECK_STR_EQ(ns_kb_label(&s, NS_KB_SPACE), "LEER");
+    s.lang = RCNODE_LANG_EN;
+    CHECK_STR_EQ(ns_kb_label(&s, NS_KB_SPACE), "SPACE");
     /* The text survives a page change. */
     (void)tap(&s, NS_T_KEY0 + NS_KB_PAGE, 3000u);
     type(&s, "A1", 3000u);

@@ -158,7 +158,7 @@ _Static_assert(FW_CARRIER_RBMOD_BOARD == (unsigned)OUTBIND_BOARD_RBMOD,
 /** @brief Render side -> control task: YES to IS THE MODULE ON THE RBMOD
  *         CARRIER? is stored. */
 static atomic_bool s_rbmod_said;
-/** @brief Render side -> control task: a YES cu_rbmod_pass() has not seen. */
+/** @brief Render side -> control task: a YES fw_cu_pass() has not seen. */
 static atomic_bool s_rbmod_said_new;
 
 bool panel_cu_ask(bool link_up, const cu_snap_t *cs, bool idle)

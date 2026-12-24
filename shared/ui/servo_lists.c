@@ -47,7 +47,6 @@
  */
 
 #include <stdio.h>
-#include <string.h>
 
 #include "hitec_panel.h"
 #include "kst_panel.h"
@@ -76,12 +75,8 @@
 static void rate_line(char *out, size_t n)
 {
     char l1[96], l2[96];
-    const bool warn = svs_rate_note(l1, l2, sizeof(l1));
-    const bool second = warn
-                        && (strcmp(l2, TR(SV_IN_FORCE_NOT_SET)) == 0
-                            || strcmp(l2, TR(SV_IN_FORCE_PWM_OFF)) == 0
-                            || strcmp(l2, TR(PC_NEED_5V)) == 0);
-    snprintf(out, n, "%s", second ? l2 : l1);
+    const servo_note_t warn = svs_rate_note(l1, l2, sizeof(l1));
+    snprintf(out, n, "%s", (warn == SERVO_NOTE_WARN_2) ? l2 : l1);
 }
 
 /** @brief The line's warning, as a heading reads it.
@@ -89,7 +84,7 @@ static void rate_line(char *out, size_t n)
 static const char *rate_warn(void)
 {
     char l1[96], l2[96];
-    return svs_rate_note(l1, l2, sizeof(l1)) ? "" : NULL;
+    return (svs_rate_note(l1, l2, sizeof(l1)) != SERVO_NOTE_NEWS) ? "" : NULL;
 }
 
 /** @brief A profile row's value, by its kind. */

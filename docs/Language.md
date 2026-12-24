@@ -99,8 +99,7 @@ One German word per English concept, on every screen and in the report.
 The table is written from `shared/text/glossary.tsv` by
 `tools/gen_glossary.py`. "Not" holds the words that are not to be used for
 the concept; "…" stands for more letters. `tools/check_texts.py --check`
-finds them in the text table, in the texts of the nodes, the ESC profiles
-and the web pages, and in the prose of the Markdown pages. A word in
+finds them in both text tables, in the ESC profiles and the web pages, and in the prose of the Markdown pages. A word in
 capitals on a page names a label or a register and is not counted. The uses
 that stand in the tree are counted per file in
 `tools/check_texts_baseline.txt`: one more use than the count fails.
@@ -312,6 +311,29 @@ fails on any other entry under a condition.
 | `shared/servo/servo_str.c` | the servo test's English, which the CSV also uses |
 | `shared/webaccess/wa_page.c` | the Wi-Fi page's English and German |
 
+The words on the nodes' own screens have a table of the same form beside
+it, `shared/text/include/node_text.def`. Each of its macros has one reader,
+so a node's image links the texts of its own screens; the round faces' words
+are the `UI_DIAL_TEXT` entries of `ui_text.def`. An image of the ESP32-C6
+has no screen and links none.
+
+| Entry | Read by | Screens |
+| --- | --- | --- |
+| `UI_NODE_TEXT(NS_TX_..., en, de)` | `firmware/node/main/node_text.c`, `ns_text(lang, ID)` | the display node, the 1.85 and the 1.69 node |
+| `UI_NODE_SRV_TEXT(NSS_T_..., en, de)` | `firmware/node/main/node_srv_view.c`, `nss_text(ID, lang)` | the servo node |
+| `UI_NODE_NOTE(NSR_N_..., en, de)` | `firmware/node/main/node_srv_rail.c` | the servo node's refused ON |
+
+A `NULL` German shows the English there too, and `tools/texts.py` marks the
+text `EN only`. `test_node_text` holds the table to the rules below, and the
+suite of each screen that its texts fit. `tools/check_literals.py --check`
+fails on a pair of English and German in a C source outside the two tables:
+an array `[n][2]`, an array `[2]` indexed by the language, both sides of a
+`?` that asks for `de`, `..._LANG_DE` or `..._LANG_EN`, two `return` after an
+`if` that asks for one of them, and the members `en` and `de` of a struct the
+same file declares.
+The reasons the IOmcu gives for a refused or tripped rail stay English on the
+node and the panel: they are the console's names (`shared/link/link_pw_names.c`).
+
 The six text faces hold printable ASCII (0x20 to 0x7E), the degree sign °,
 the 7 German letters Ä Ö Ü ä ö ü ß and the ohm sign Ω. Any other code point draws as `?`, and so does a
 byte that starts no valid UTF-8 sequence.
@@ -319,6 +341,41 @@ byte that starts no valid UTF-8 sequence.
 the table the panel draws, in every language, to that set and to valid
 UTF-8. The Wi-Fi page is drawn by the browser and is not held to it; a
 `NULL` German entry shows its English there as well (`test_wa_page_de`).
+
+### The web pages
+
+The configurator, the flasher, the log viewer and the inlay creator keep
+their own texts in their sources, one pair a text: `key: ['English',
+'Deutsch']` in `i18n.ts` and `{ en, de }` beside the part or the check it
+belongs to in `configurator/core/catalogue.ts`. The panel's Wi-Fi page and
+its file manager take all of theirs from `ui_text.def`.
+
+A web page goes online with every merge, the panel gets a new word with a
+release. A page that names a button therefore takes the word from the table
+of a release:
+
+```ts
+t(`tap ${EN.PNODE_ROW_SCAN}`, `tippe ${DE.PNODE_ROW_SCAN}`)
+```
+
+| Page | Its words come from | Release |
+| --- | --- | --- |
+| configurator | `configurator/core/panel_words.ts` | that of `configurator/package.json` |
+| flasher | `flasher/src/panel_words.ts` | the stable release, which the page offers first |
+| log viewer | `viewer/src/gen/` | none: the words name the viewer's own figures and tabs and follow `main` |
+| inlay creator | - | quotes no control of the panel |
+
+- `python3 tools/gen_panel_words.py` writes the two files, `--check` compares
+  them with the tag. It lists each quoted word that `main` writes in another
+  way than the release or does not have, and ends with 0.
+- A Dial or a node shows English until a panel gives it a language: both
+  texts name what it shows as `${FRESH.DIAL_NOT_BOUND}`.
+- A word of the panel in capitals that is the same in both languages stands
+  as a literal and has a row in `tools/panel_words_literal.tsv`. With an ID in
+  its row the check fails when the release shows another word. A label in
+  small letters written as a literal is not found.
+- `python3 tools/check_web_texts.py --check` fails on a text of the four pages
+  that stands in one language.
 
 ## Adding a text
 
@@ -330,8 +387,8 @@ python3 tools/texts.py check                  # the checks that apply to the tex
 ```
 
 `find` lists the nearest texts first: use an entry that is there instead of a
-second one. It reads the text table, the nodes' own texts, the ESC profiles
-and the web pages; a text outside the table has the name `path:key`.
+second one. It reads both text tables, the ESC profiles and the web pages; a text
+outside the tables has the name `path:key`.
 `preview` needs a C compiler and Pillow and renders the panel, the Dial and
 the nodes; for a web page it names the command that shows it. `check`
 takes another branch with `--base` and prints its commands with `--list`.
@@ -379,7 +436,7 @@ lines is left with conflict markers.
 python3 tools/render_ui.py --fit
 ```
 
-builds the renderer with `GFX_TEXT_TRACE`, draws all 1097 views in English and
+builds the renderer with `GFX_TEXT_TRACE`, draws all 1145 views in English and
 in German, and fails when a string in either language
 
 - is wider than the box `gfx_text_in()` was given,
@@ -432,7 +489,7 @@ pages, supply commands and board markings that share a word with a label.
 
 ## Adding a language
 
-A language is one more column in every entry of the table: 6,328 entries
+A language is one more column in every entry of the table: 6,363 entries
 with an ID and 141 options, 10 of them with an empty English.
 
 1. Add the column to every entry of `shared/text/include/ui_text.def`, and

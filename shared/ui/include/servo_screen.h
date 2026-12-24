@@ -655,6 +655,14 @@ float servo_screen_power_sample(int series, int back);
  */
 float servo_screen_power_span_s(int w);
 
+/** @brief Which line of the frame rate's note is a warning. */
+typedef enum {
+    SERVO_NOTE_NEWS = 0,    /**< none: the note is news                */
+    SERVO_NOTE_WARN_1,      /**< the first line                        */
+    SERVO_NOTE_WARN_2,      /**< the second line: the target is not the
+                                 one set, or its port gives no pulse   */
+} servo_note_t;
+
 /**
  * @brief The OUTPUT page's note while a rate is SERVO_RATE_IN_FORCE: two lines
  *        into
@@ -668,11 +676,11 @@ float servo_screen_power_span_s(int w);
  * rate: "No link: the rate in force is not known.".  The second line
  * says "The PORT chosen is not active." while the setting and the
  * drive differ, "PORT PWM is OFF" while the port renders no pulse, else
- * that a PPM output keeps its own frame.  Returns whether the note takes
- * the warning colour: the setting and the drive differ, no link, the
- * target not known, a port without a known pin, or a port with its pulse
- * off.  Neither line is written with a NULL buffer or a @p size of 0, and
- * false is returned.
+ * that a PPM output keeps its own frame.  Returns which line is the
+ * warning: the second for a setting and a drive that differ or a port with
+ * its pulse off, else the first for no link, the target not known or a port
+ * without a known pin.  Neither line is written with a NULL buffer or a
+ * @p size of 0, and SERVO_NOTE_NEWS is returned.
  *
  * @param l1 out: the first line
  * @param l2 out: the second line
@@ -682,10 +690,11 @@ float servo_screen_power_span_s(int w);
  * @param gpio the drive's pin, as servo_screen_set_drive()
  * @param pwm whether the port renders a pulse, as servo_screen_set_drive()
  * @param setting SET_SERVO_TARGET: 0 OUTPUTS, 1 PROG PORT
- * @return whether the note takes the warning colour
+ * @return which line warns; both take the warning colour then
  */
-bool servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
-                         uint8_t target, uint8_t gpio, bool pwm, int setting);
+servo_note_t servo_in_force_note(char *l1, char *l2, size_t size, uint16_t hz,
+                                 uint8_t target, uint8_t gpio, bool pwm,
+                                 int setting);
 
 /**
  * @brief What the panel last heard about the frame rate @p hz.  Called every frame;
@@ -768,14 +777,6 @@ void servo_screen_set_imu_settle(uint32_t ms);
  * @param neg  The SIGN negative.
  */
 void servo_screen_set_node_axis(uint8_t axis, bool neg);
-
-/**
- * @brief The angle node's angle about both of its axes, before NODE SIGN: a
- *        run's first move shows the change about each (servo_ask.h).
- * @param valid The node's reading is one to use.
- * @param deg   About X and Y, °; read only when @p valid.
- */
-void servo_screen_set_node_axes(bool valid, const float deg[2]);
 
 /**
  * @brief Whether the stop servo_screen_cancel_arm() reports next is one a
@@ -1269,6 +1270,14 @@ void servo_screen_test_files(int number, bool report);
  * @param report whether the card took the report whole
  */
 void servo_screen_test_files_at(const log_test_files_t *f, bool report);
+/**
+ * @brief Whether a hold's start is under way on SERVO: the steps that switch
+ *        a supply and arm, an automatic test, a LIMIT RUN or a RUDDER AUTO.
+ *        Every ON and ARM asked meanwhile goes back to the hold that began
+ *        it.
+ * @return true from the hold to the run's end
+ */
+bool servo_screen_start_under_way(void);
 /**
  * @brief Whether a run holds the active servo (servo_active.h): the bench
  *        ARMED from SERVO, a start sequence's steps under way (its run's

@@ -213,6 +213,9 @@
  *     the port and connects as the next family; cfg.family is then that
  *     one.  A Hitec servo read with a margin set ends the run as FAIL
  *     (SERVO_RAUTO_WHY_RESERVE), nothing written.
+ *   - The room (servo_rauto_room()): a servo whose end values take the
+ *     surface further ends the run as FAIL (SERVO_RAUTO_WHY_ROOM) on its
+ *     read, nothing written.
  *   - An answer to end it, and none within SERVO_ASK_MS, end the run as
  *     ABORTED (SERVO_TEST_AB_DECLINED, SERVO_TEST_AB_NO_ANSWER).
  *
@@ -230,7 +233,13 @@
  * SERVO_LIMRUN_STALL_MS end it, as SERVO_RAUTO_WHY_BINDS with the angle
  * while a measure drives the servo and the surface lies more than the
  * tolerance short of its goal, else as SERVO_RAUTO_WHY_STALL; no window
- * for SERVO_LIMRUN_WIN_STALE_MS ends it; the angle source not answering
+ * for SERVO_LIMRUN_WIN_STALE_MS ends it; while the run drives the servo
+ * (phases FIRST and ASK_MOVE, SEARCH, the measures and RETURN) LIMIT RUN's
+ * check of the rail (servo_rail.h) ends it on a window without the rail
+ * voltage (SERVO_RAUTO_WHY_NO_VOLTAGE), and on one under 3.0V or more than
+ * 1.0V from the run's first (SERVO_RAUTO_WHY_SUPPLY), the voltage judged
+ * from SERVO_LIMRUN_RETURN_MS after the run's start or its ARM on; the
+ * angle source not answering
  * for longer than SERVO_GAP_MAX_MS, or again sooner than
  * SERVO_GAP_EVERY_MS after the start of the last gap, ends it
  * (SERVO_RAUTO_WHY_ANGLE).  A measure takes no angle inside a gap.
@@ -259,6 +268,7 @@
 #include "servo_gap.h"
 #include "servo_limit.h"
 #include "servo_limrun.h"
+#include "servo_rail.h"
 #include "servo_ramp.h"
 #include "servo_settle.h"
 #include "servo_test.h"
@@ -363,6 +373,9 @@ typedef struct {
     char     output[28];      /**< what it drives: "PROG PORT 1 GPIO 13" */
     char     meter[20];       /**< the INA3221 channel; "" names it INA3221 */
     char     source[12];      /**< servo_angle_name() */
+    char     line[8];         /**< the angle is about this line, "-12.3": °
+                                   from the axis source names; "" about the
+                                   axis itself */
     char     firmware[16];    /**< the bench's version */
     /** @brief The `info` cell of RUDDRnnn.CSV's first row (log_info.h), ""
      *         for an empty one. */
@@ -401,9 +414,8 @@ typedef struct {
                                    IMU, the still time of the axis read */
     uint32_t settle_ms;       /**< the angle source's filter may take this
                                    much longer to settle, ms; 0 none */
-    bool  axes;               /**< raw_deg holds the angle node's axes */
-    float raw_deg[2];         /**< its angle about X and Y before NODE
-                                   SIGN, ° */
+    servo_grav_t grav;    /**< gravity in the angle node's frame; none for
+                               another source                          */
 } servo_rauto_in_t;
 
 /** @brief What the run wants done. */
@@ -482,7 +494,8 @@ typedef enum {
     SERVO_RAUTO_WHY_WRITE_CAP, /**< SERVO_RAUTO_WRITES_MAX writes of a side */
     SERVO_RAUTO_WHY_BENCH,     /**< the bench did not switch to SAFE or
                                     ARMED in time */
-    SERVO_RAUTO_WHY_SUPPLY,    /**< the supply's set points changed */
+    SERVO_RAUTO_WHY_SUPPLY,    /**< the supply's set points or the rail's
+                                    voltage changed */
     SERVO_RAUTO_WHY_NO_EFFECT, /**< writes that did not move their side */
     SERVO_RAUTO_WHY_CAP,       /**< a value over 50% from the first estimate */
     SERVO_RAUTO_WHY_VERIFY,    /**< a verify measure outside the tolerance */
@@ -491,6 +504,13 @@ typedef enum {
     SERVO_RAUTO_WHY_NEUTRAL,   /**< KST: NEUTRAL outside 1360.0us to
                                     1640.0us */
     SERVO_RAUTO_WHY_RESERVE,   /**< a margin set for a Hitec servo */
+    SERVO_RAUTO_WHY_NO_VOLTAGE, /**< a window without the rail voltage while
+                                     the run drives the servo */
+    SERVO_RAUTO_WHY_CENTER,     /**< an end at the center: bound within 30us
+                                     of it, no travel to measure */
+    SERVO_RAUTO_WHY_ROOM,       /**< the servo as read turns the surface
+                                     further than servo_rauto_room() allows:
+                                     ended before the first write */
     SERVO_RAUTO_WHY_COUNT,
 } servo_rauto_why_t;
 
@@ -579,6 +599,8 @@ typedef struct {
     uint8_t  step_n;                  /**< steps recorded */
     bool     have_win;                /**< a window arrived */
     uint32_t last_win_ms;             /**< the last window's time */
+    servo_rail_t rail;                /**< the rail while the run drives the
+                                           servo */
     bool     elevated;                /**< window means above STALL_MA */
     uint32_t elevated_ms;             /**< since then */
     unsigned out_line;                /**< the outbox's next line */
@@ -664,6 +686,8 @@ typedef struct {
     servo_rauto_srow_t srow[SERVO_RAUTO_SEARCH_MAX]; /**< positions judged */
     uint16_t srow_n;                  /**< rows recorded */
     servo_ask_t ask;                  /**< the asks (servo_ask.h) */
+    bool     room_set;                /**< room holds: servo_rauto_room() */
+    float    room[2];                 /**< the furthest angles, ° */
 } servo_rauto_t;
 
 /**
@@ -750,7 +774,7 @@ bool servo_rauto_widen(const servo_rauto_t *r, uint16_t prof_us[2]);
  */
 bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg, uint32_t now_ms);
 /**
- * @brief One INA3221 window: the current guard.
+ * @brief One INA3221 window: the guards of the current and of the rail.
  * @param r Run state; nothing unless RUNNING.
  * @param w The window; NULL, or one without a current reading, is ignored.
  */
@@ -802,6 +826,14 @@ void servo_rauto_left(servo_rauto_t *r, bool ok, uint32_t now_ms);
  */
 void servo_rauto_refused(servo_rauto_t *r, uint32_t now_ms);
 /**
+ * @brief Whether the CONNECT the run asks now is a question with another
+ *        maker to try after it: a silent servo is its answer and no error.
+ * @param r Run state.
+ * @return true while no servo was read and a family of cfg.ask.more is left.
+ */
+bool servo_rauto_probes(const servo_rauto_t *r);
+
+/**
  * @brief CONNECT ended with no servo answering: the read session's ends the
  *        run as FAIL with NO_SERVO, a later one as servo_rauto_refused().
  * @param r      Run state; nothing outside READ and CONNECT.
@@ -852,6 +884,38 @@ bool servo_rauto_answer(servo_rauto_t *r, servo_ask_kind_t kind, bool go_on,
  *         not take; the ones of before stay.
  */
 bool servo_rauto_retarget(servo_rauto_t *r, const float target_deg[2]);
+/**
+ * @brief How far the surface may turn, while the first move's ask waits: an
+ *        angle source that has no angle past it.  Once the servo is read and
+ *        before anything is written, the run works out from the first move how
+ *        far the servo turns the surface at the ends of the pulse range the
+ *        run gives it (servo_rauto_reach()), and ends on more
+ *        (SERVO_RAUTO_WHY_ROOM).
+ * @param r        Run state.
+ * @param room_deg The furthest angles from PULSE CENTER, the lower and the
+ *                 higher one, °.
+ * @return false in another phase.
+ */
+bool servo_rauto_room(servo_rauto_t *r, const float room_deg[2]);
+/**
+ * @brief How far the servo as read turns the surface from PULSE CENTER at the
+ *        ends of the run's pulse range.
+ *
+ * A KST servo turns by its end value at PULSE LOWER and PULSE UPPER, linear
+ * from NEUTRAL on either side.  The first move's share of the range read
+ * gives the end value in degrees, and the run drives to the ends of its range,
+ * whichever it is: the surface comes to both end values.  A Hitec servo's
+ * range is 1000us to 2000us.  Which of the two end values belongs to which
+ * side is not known before the first write: each side counts with the larger
+ * of the two readings.
+ *
+ * @param r     Run state, the first move measured, the servo read.
+ * @param reach Out: the angles at the lower and at the upper end, °, with the
+ *              first move's sign.
+ * @return false, @p reach untouched, where the first move tells nothing: both
+ *         its pulses lie past an end of the range read.
+ */
+bool servo_rauto_reach(const servo_rauto_t *r, float reach[2]);
 /**
  * @brief The supply changed under the run outside a session: it answers
  *        where it did not at the start, its output went on, or its set
@@ -990,7 +1054,8 @@ bool servo_rauto_in_cap(uint16_t value0, float goal_deg, float first_deg,
  *        a current guard, the meter, or the angle source.
  * @param why      The run's reason.
  * @param test_why For SERVO_RAUTO_WHY_TEST, the caller's.
- * @return true for HARD, STALL, BINDS, STOP, ANGLE and a WHY_TEST that
+ * @return true for HARD, STALL, BINDS, STOP, CENTER, ANGLE, NO_VOLTAGE and a
+ *         WHY_TEST that
  *         servo_test_abort_error() calls an error.
  */
 bool servo_rauto_why_error(servo_rauto_why_t why, servo_test_abort_t test_why);

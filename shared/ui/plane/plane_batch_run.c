@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "hinge.h"
 #include "settings.h"
 
 
@@ -29,6 +30,8 @@ bool pb_driven(void)
     return pb_step() == PLANE_STEP_CENTERING
            || pb_step() == PLANE_STEP_RUNNING;
 }
+
+bool plane_screen_batch_driven(void) { return pb.on && pb_driven(); }
 
 void pb_run_lost(void)
 {
@@ -56,8 +59,19 @@ static uint16_t why_of(const servo_run_result_t *r)
     case PLANE_MOVE_OK:        break;
     case PLANE_MOVE_AXIS:      return PLANE_WHY_MOVE_AXIS;
     case PLANE_MOVE_DIRECTION: return PLANE_WHY_MOVE_WAY;
-    case PB_MOVE_TURNED:       return PLANE_WHY_MOVE_TURNED;
+    case PLANE_MOVE_STEEP:     return PLANE_WHY_HINGE_STEEP;
+    case PLANE_MOVE_ASKEW_NODE: return PLANE_WHY_NODE_ASKEW;
+    case PB_MOVE_NO_LINE:      return PLANE_WHY_NO_LINE;
     default:                   return PLANE_WHY_MOVE_SMALL;
+    }
+    if (r->code == SERVO_RUN_C_ROOM) {
+        return PLANE_WHY_HINGE_STEEP;
+    }
+    if (pb.steep_s > 0.0f
+        && (r->code == SERVO_RUN_C_ANGLE_SILENT
+            || r->code == SERVO_RUN_C_ANGLE_GAPS
+            || r->code == SERVO_RUN_C_ANGLE_LOST)) {
+        return PLANE_WHY_HINGE_STEEP;   /* the node answers, without one */
     }
     return (r->verdict == SERVO_RUN_V_UNSEEN) ? (uint16_t)PLANE_WHY_NO_MOVE
                                               : (uint16_t)r->code;
@@ -120,7 +134,9 @@ static plane_ended_t ended_as(const servo_run_result_t *r)
                                                 : PLANE_ENDED_BINDS;
     case SERVO_RUN_V_UNSEEN:
     case SERVO_RUN_V_FAIL:
-        return PLANE_ENDED_FAIL;
+        /* Kept back before a write, as by the first move itself. */
+        return r->code == SERVO_RUN_C_ROOM ? PLANE_ENDED_MOVE
+                                           : PLANE_ENDED_FAIL;
     case SERVO_RUN_V_STOPPED:
         return (pb.move != (uint8_t)PLANE_MOVE_OK) ? PLANE_ENDED_MOVE
                                                    : PLANE_ENDED_STOP;
@@ -176,14 +192,8 @@ static void take_result(void)
 
 /* ---------------------------------------------------------------- the asks */
 
-/** @brief The axis a first move went about: the one that moved more. */
-static uint8_t moved_axis(const servo_move_seen_t *m)
-{
-    return (fabsf(m->raw_deg[1]) > fabsf(m->raw_deg[0])) ? 1u : 0u;
-}
-
 /** @brief The run ends on its first move, nothing written.  @param why A
- *         plane_move_t or PB_MOVE_TURNED. */
+ *         plane_move_t. */
 static void move_ends(uint8_t why)
 {
     pb.move = why;
@@ -210,30 +220,90 @@ static void move_goes_on(void)
     }
 }
 
-/** @brief The first move is measured: held against the pair, or a person is
- *         asked. */
+/** @brief The node's face off level.  @param g gravity  @return 0° to 90° */
+static float tilt_of(const servo_grav_t *g)
+{
+    const float up = fabsf(g->g[2]);
+    return g->state == (uint8_t)SERVO_GRAV_OK
+               ? acosf(up < 1.0f ? up : 1.0f) * 180.0f / 3.14159265f : 90.0f;
+}
+
+/** @brief The first move as gravity shows it, with the way the run has before
+ *         it: the throws asked for with 5° to spare, or as far as the whole
+ *         pulse range turns the surface at the first move's rate.  The run
+ *         writes a pulse range of its own, which gives another rate: held
+ *         against servo_run_about_line()'s room once the servo is read.
+ *  @param m the move  @param out receives it  @return false without gravity */
+static bool move_turn(const servo_move_seen_t *m, plane_turn_t *out)
+{
+    memset(out, 0, sizeof(*out));
+    const servo_grav_t *g = m->grav;
+    plane_goals_t goals;
+    if (g[0].state == (uint8_t)SERVO_GRAV_NONE
+        || g[1].state == (uint8_t)SERVO_GRAV_NONE
+        || !plane_goals(plane_ctl_plane(), plane_group(pb.b.key), &goals)) {
+        return false;
+    }
+    const float tilt[2] = { tilt_of(&g[0]), tilt_of(&g[1]) };
+    out->tilt_deg = tilt[0] > tilt[1] ? tilt[0] : tilt[1];
+    if (g[0].state != (uint8_t)SERVO_GRAV_OK
+        || g[1].state != (uint8_t)SERVO_GRAV_OK) {
+        return true;
+    }
+    hinge_line_t h;
+    hinge_line(g[0].g, g[0].n, g[1].g, g[1].n, &h);
+    out->line      = h.known;
+    out->off_deg   = h.off_deg;
+    out->up_deg    = h.up_deg;
+    out->turn_deg  = h.turn_deg;
+    out->chord_deg = h.chord_deg;
+    const servo_run_profile_t p = pb_profile(plane_ctl_batch()->pulses);
+    const uint16_t up = (uint16_t)(p.max_us - p.center_us);
+    const uint16_t down = (uint16_t)(p.center_us - p.min_us);
+    const uint16_t went = (uint16_t)(m->to_us - m->from_us);
+    out->reach_deg = fabsf(h.turn_deg) * (float)(up > down ? up : down)
+                     / (float)(went > 0u ? went : 1u);
+    for (unsigned k = 0u; k < 2u; ++k) {
+        const float goal = (float)goals.throw_ddeg[k] / 10.0f;
+        if (goal + 5.0f > out->reach_deg) {
+            out->reach_deg = goal + 5.0f;
+        }
+        const float miss = hinge_line_miss(&h, goal);
+        const float pct = goal > 0.0f ? 100.0f * miss / goal : 0.0f;
+        out->miss_pct = pct > out->miss_pct ? pct : out->miss_pct;
+    }
+    return true;
+}
+
+/** @brief The first move is measured: the run reads the angle about the hinge
+ *         line it showed from here on, whether or not the position has a pair.
+ *         The pair is held against it, or a person is asked. */
 static void move_seen(void)
 {
-    const servo_move_seen_t *m = &pb.asked.move;
-    const uint8_t axis = moved_axis(m);
-    if (!m->axes || !(fabsf(m->raw_deg[axis]) >= PLANE_MOVE_MIN_DEG)) {
-        move_ends((uint8_t)PLANE_MOVE_SMALL);
+    plane_turn_t t;
+    uint8_t axis = 0u;
+    plane_move_t c = move_turn(&pb.asked.move, &t)
+                         ? plane_move_axis(&t, &axis) : PLANE_MOVE_SMALL;
+    if (c == PLANE_MOVE_OK) {
+        c = plane_move_check(plane_ctl_plane(), pb.b.key, axis, t.turn_deg,
+                             false);
+    }
+    if (c != PLANE_MOVE_OK && c != PLANE_MOVE_UNKNOWN) {
+        move_ends((uint8_t)c);
         return;
     }
-    const plane_move_t c = plane_move_check(plane_ctl_plane(), pb.b.key, axis,
-                                            m->raw_deg[axis], false);
+    float room[2];
+    plane_turn_room(&t, room);
+    if (!servo_run_about_line(axis, t.off_deg, room)) {
+        move_ends(PB_MOVE_NO_LINE);
+        return;
+    }
+    pb.set_axis = axis;
+    pb.turn_deg = t.turn_deg;
     if (c == PLANE_MOVE_OK) {
         move_goes_on();
-    } else if (c == PLANE_MOVE_UNKNOWN) {
-        pb.axis_known[pb.b.key] = true;
-        pb.axis[pb.b.key] = axis;
-        if (axis != (uint8_t)settings_get_int(SET_NOD_AXIS)) {
-            move_ends(PB_MOVE_TURNED);  /* the run reads the other axis */
-            return;
-        }
-        pb.ask = true;
     } else {
-        move_ends((uint8_t)c);
+        pb.ask = true;
     }
 }
 
@@ -242,9 +312,7 @@ void pb_way(unsigned went)
     if (!pb.ask || pb.asked.kind != SERVO_ASK_MOVE) {
         return;
     }
-    const uint8_t axis = moved_axis(&pb.asked.move);
-    pb.way_new = plane_learn(axis, pb.asked.move.raw_deg[axis], false, went,
-                             &pb.way);
+    pb.way_new = plane_learn(pb.set_axis, pb.turn_deg, false, went, &pb.way);
     if (!pb.way_new) {
         move_ends((uint8_t)PLANE_MOVE_SMALL);
         return;
@@ -328,6 +396,7 @@ static void fire(void)
     pb.move = (uint8_t)PLANE_MOVE_OK;
     pb.way_new = false;
     pb.have = false;
+    pb.steep_s = 0.0f;
     pb.ran = true;
     if (pb_step() == PLANE_STEP_CENTER) {
         pb.row_n = (uint8_t)plane_batch_waiting(&pb.b);
@@ -400,6 +469,8 @@ void pb_tick(float dt_s)
     chain_tick(dt_s);
     pb_rows_tick();
     if (pb.ran && pb_driven()) {
+        pb.steep_s = (pb_steep() && !pb.st.angle) ? 1.0f
+                                                    : pb.steep_s - dt_s;
         if (pb.st.state == SERVO_RUN_ST_ASKING) {
             ask_tick();
         } else {

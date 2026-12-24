@@ -263,6 +263,22 @@ const char *outputs_iface_name(outputs_iface_t which)
     }
 }
 
+const char *outputs_holder_name(const outbind_pin_t *pin)
+{
+    switch ((outbind_holder_t)pin->holder) {
+    case OUTBIND_HOLD_HEARTBEAT: return TR(OUT_HELD_HEARTBEAT);
+    case OUTBIND_HOLD_FLASH:     return TR(OUT_HELD_FLASH);
+    case OUTBIND_HOLD_DEBUG:     return TR(OUT_HELD_DEBUG);
+    case OUTBIND_HOLD_SENSOR:    return TR(OUT_HELD_SENSOR);
+    case OUTBIND_HOLD_IN_USE:    return TR(OUT_HELD_IN_USE);
+    case OUTBIND_HOLD_NONE:
+    case OUTBIND_HOLD_NAMED:
+    case OUTBIND_HOLD_CAN:
+        break;
+    }
+    return (pin->held_by != NULL) ? pin->held_by : "";
+}
+
 const char *outputs_proto_name(uint8_t proto)
 {
     if (proto >= OUTBIND_PROTOS) {
