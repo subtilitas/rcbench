@@ -348,7 +348,7 @@
  *
  * Level: 3, The bench's model, sensors, safety and card files; the small screens.
  *
- * Entry points: \ref shared/safety/include/flash_gate.h "flash_gate.h", \ref shared/safety/include/heartbeat.h "heartbeat.h", \ref shared/safety/include/bench_pair.h "bench_pair.h", \ref shared/safety/include/rx_cancel.h "rx_cancel.h", \ref shared/safety/include/safety_gate.h "safety_gate.h", \ref shared/safety/include/touch_loss.h "touch_loss.h", \ref shared/safety/include/arming.h "arming.h", \ref shared/safety/include/boot_diag.h "boot_diag.h" and 7 more headers.
+ * Entry points: \ref shared/safety/include/flash_gate.h "flash_gate.h", \ref shared/safety/include/heartbeat.h "heartbeat.h", \ref shared/safety/include/bench_pair.h "bench_pair.h", \ref shared/safety/include/rx_cancel.h "rx_cancel.h", \ref shared/safety/include/safety_gate.h "safety_gate.h", \ref shared/safety/include/touch_loss.h "touch_loss.h", \ref shared/safety/include/arming.h "arming.h", \ref shared/safety/include/boot_diag.h "boot_diag.h" and 8 more headers.
  *
  * Uses: \ref shared/link, \ref shared/mstime.
  *

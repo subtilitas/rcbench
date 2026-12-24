@@ -62,14 +62,28 @@ def _function(name: str, file: str) -> str:
 
 @pytest.mark.parametrize(("name", "file", "alert"), [
     ("drain_commands", "panel_arm.c", "ALERT_ARM_PAIRING"),
-    ("apply_supply_cmd", "panel_supply.c", "ALERT_ON_PAIRING"),
-    ("apply_prog5v_cmd", "panel_supply.c", "ALERT_ON_PAIRING"),
     ("prog_start_refused_upd", "panel_services.c", "ALERT_PROG_PAIRING"),
 ])
 def test_what_drives_asks_for_a_running_pairing(name, file, alert):
-    """An ARM, an ON and a session's start are refused, with the alert."""
+    """An ARM and a session's start are refused, with the alert."""
     assert re.search(rf"panel_ble_sec_writing\(\)[^;]*\{{\s*control_alert\("
                      rf"TR\({alert}\)\)", _function(name, file)), name
+
+
+def test_an_on_is_judged_after_the_pump():
+    """Both supplies' ONs meet cmd_on_judge(), the pairing among its facts."""
+    assert "c.pairing = panel_ble_sec_writing();" \
+        in _function("on_facts", "panel_supply.c")
+    judge = _function("on_counts", "panel_supply.c")
+    assert judge.index("on_facts(pc, line)") < judge.index("cmd_on_judge(&c)")
+    assert re.search(r"case CMD_ON_PAIRING:\s*"
+                     r"control_alert\(TR\(ALERT_ON_PAIRING\)\);", judge)
+    assert "return v == CMD_ON_GO;" in judge
+    for name, on in (("apply_supply_cmd", "supply_switch(true)"),
+                     ("apply_prog5v_cmd", "prog_supply_link_ask_on(")):
+        body = _function(name, "panel_supply.c")
+        assert body.index("control_pump()") < body.index("if (on_counts(pc)") \
+            < body.index(on), name
 
 
 def test_a_session_is_claimed_before_the_pairing_is_read():

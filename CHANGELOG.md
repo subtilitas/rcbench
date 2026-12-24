@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the
+  PD mini or of PROG 5V still counts, one rule for both, under the host suite `test_cmd_judge`.
 - Developers: a module's `CMakeLists.txt` names the modules it includes and no other;
   `tools/check_cmake_edges.py --check` holds it in CI.
 - Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of
