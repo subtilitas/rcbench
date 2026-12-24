@@ -206,6 +206,14 @@ void supply_switch(bool on)
     }
 }
 
+void supply_ask_off(void)
+{
+    supply_switch(false);
+    if (s_supply_is_real && s_supply_page) {
+        supply_link_ask_off(&s_supply_link, far_minor());
+    }
+}
+
 /**
  * @brief Whether the ports' own supply is the programmers' supply
  *        (prog_supply_link_owns()): the PD mini is then no port's.
@@ -658,7 +666,7 @@ void apply_supply_cmd(const panel_cmd_t *pc)
         }
     }
     if (c->off) {
-        supply_switch(false);
+        supply_ask_off();
     } else if (c->on) {
         /* The pump first, so a STOP or a loss still in the driver's queue
          * is counted before the ON is judged against them. */

@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- Safety: an OFF a screen asks while a programmer has the output off for a moment, in the power cycle
+  of its CONNECT or LEAVE, reaches the IOmcu, which then refuses to switch the output on again. It
+  was dropped, as the panel read the output as off, and the output came on for up to 0.2s.
 - Safety: a CONNECT of the KST, HITEC, ESC WIRE or YGE programmer, on the bench or on a servo node's
   port, could switch the servo's or the ESC's supply on right after an error had switched it off,
   when the error came shortly after the tap or the hold. Such a CONNECT is refused now, and the page

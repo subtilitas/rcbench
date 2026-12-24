@@ -2254,6 +2254,13 @@ void supply_log_tail(void);
  */
 void supply_switch(bool on);
 /**
+ * @brief The OFF a screen asked: the output switched off here, and an OFF
+ *        written to the SUPPLY page whatever its last read says
+ *        (supply_link_ask_off()): in a programming port's power cycle the
+ *        output is on again before the panel reads so.
+ */
+void supply_ask_off(void);
+/**
  * @brief Apply the screen's set points, limits and trips to the supply; every
  *        pass.
  */
@@ -2290,7 +2297,7 @@ void prog5v_off_service(void);
 static inline void supply_service(void)
 {
     if (atomic_exchange(&s_supply_off_request, false)) {
-        supply_switch(false);
+        supply_ask_off();
     }
     prog5v_off_service();
     supply_follow_set();

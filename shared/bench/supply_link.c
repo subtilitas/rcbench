@@ -125,6 +125,14 @@ void supply_link_cut(supply_link_t *s)
     }
 }
 
+void supply_link_ask_off(supply_link_t *s, uint16_t far_minor)
+{
+    if (s != NULL
+        && (!s->port_held || far_minor >= LINK_MINOR_PORT_CUT)) {
+        supply_link_cut(s);
+    }
+}
+
 bool supply_link_keep(supply_link_t *s)
 {
     if (s == NULL || !s->port_held || !s->read_any || !s->commanded
