@@ -478,7 +478,7 @@ const char *rauto_line(int i, char *buf, size_t n)
             servo_name(buf, n, running ? r->cfg.family
                                        : svs_family_of(SERVO_FN_RAUTO));
         } else {
-            char t[64];
+            char t[96];
             if (servo_rauto_restore(r)) {
                 restore_text(t, sizeof(t), r);
             } else if (r->why != SERVO_RAUTO_WHY_TWO_FIT

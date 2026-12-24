@@ -103,6 +103,13 @@ static void restart(void)
     CHECK(servo_orig_get(&l, buf, n));
 }
 
+/** @brief Whether the servo labelled @p id is told whole for @p a and @p b. */
+static bool closed(const char *id, uint16_t a, uint16_t b)
+{
+    const uint16_t v[2] = { a, b };
+    return servo_orig_closed(&l, id, v);
+}
+
 TEST_CASE(failed_runs_in_a_row_keep_the_first_values)
 {
     for (int again = 1; again < 4; ++again) {
@@ -181,48 +188,40 @@ TEST_CASE(a_run_that_passes_or_wrote_nothing_closes_its_record)
     CHECK(servo_orig_write(&l, &r, want));
     servo_orig_end(&l, false, false, k_none);
     holds(session(&r), 150u, 140u, "KST00001.TXT");
-    /* It passes: closed, whoever opened it. */
-    servo_orig_end(&l, true, false, k_none);
-    CHECK_EQ(l.n, 0u);
+    /* Its two values sent by that run are not in the servo: no run's. */
+    CHECK_EQ(l.rec[0].sent[0], 90u);
+    r.now[0] = 60u;
+    CHECK(session(&r) == NULL);
 }
 
 /* A person sets one end: it is that field's own from then on; the other
- * keeps the value before the run, through a further failed run. */
+ * keeps the value before the run, through a further failed run.  Set where no
+ * session saw it, it could be another servo: nothing is offered, and the
+ * record stays whole. */
 TEST_CASE(a_person_corrects_one_field)
 {
     for (unsigned f = 0u; f < 2u; ++f) {
-        for (int seen = 0; seen < 2; ++seen) {
-            memset(&l, 0, sizeof(l));
-            servo_orig_read_t r = servo(1u, 150u, 140u);
-            CHECK(run_fails(&r, 90u, 80u, "KST00001.TXT"));
-            if (seen != 0) {
-                (void)session(&r);
-            }
-            r.now[f] = 120u;
-            if (seen != 0) {
-                servo_orig_read(&l, &r);
-            }
-            const servo_orig_t *o = session(&r);
-            holds(o, f == 0u ? 120u : 150u, f == 1u ? 120u : 140u,
-                  "KST00001.TXT");
-            CHECK(run_fails(&r, 60u, 50u, "KST00002.TXT"));
-            holds(session(&r), f == 0u ? 120u : 150u, f == 1u ? 120u : 140u,
-                  "KST00001.TXT");
-            /* The other as well: nothing of a run is left. */
-            (void)session(&r);
-            r.now[0] = 131u;
-            r.now[1] = 132u;
-            servo_orig_read(&l, &r);
-            CHECK(servo_orig_of(&l) == NULL);
-            /* Not seen in the session that read the run's values, it could
-             * have been another servo: the first record stays whole. */
-            CHECK_EQ(l.n, seen != 0 ? 0u : 1u);
-            if (seen == 0) {
-                r.now[0] = 90u;
-                r.now[1] = 80u;
-                holds(session(&r), 150u, 140u, "KST00001.TXT");
-            }
-        }
+        memset(&l, 0, sizeof(l));
+        servo_orig_read_t r = servo(1u, 150u, 140u);
+        CHECK(run_fails(&r, 90u, 80u, "KST00001.TXT"));
+        const servo_orig_read_t left = r;
+        r.now[f] = 120u;
+        const uint32_t seq = l.seq;
+        CHECK(session(&r) == NULL);
+        CHECK_EQ(l.n, 1u);
+        CHECK_EQ(l.seq, seq);
+        holds(session(&left), 150u, 140u, "KST00001.TXT");
+        servo_orig_read(&l, &r);
+        const uint16_t a = f == 0u ? 120u : 150u, b = f == 1u ? 120u : 140u;
+        holds(session(&r), a, b, "KST00001.TXT");
+        CHECK(run_fails(&r, 60u, 50u, "KST00002.TXT"));
+        holds(session(&r), a, b, "KST00001.TXT");
+        /* The other as well: nothing of a run is left. */
+        r.now[0] = 131u;
+        r.now[1] = 132u;
+        servo_orig_read(&l, &r);
+        CHECK(servo_orig_of(&l) == NULL);
+        CHECK_EQ(l.n, 0u);
     }
     /* A field the run left as it was is clean from the start. */
     memset(&l, 0, sizeof(l));
@@ -287,7 +286,8 @@ TEST_CASE(a_twin_that_passed_changes_no_record)
     CHECK(session(&b) == NULL);
     CHECK_EQ(l.n, 1u);
     b.now[0] = 90u;                 /* by chance */
-    CHECK(session(&b) != NULL);
+    CHECK(session(&b) == NULL);
+    CHECK_EQ(l.n, 1u);
     holds(session(&a), 150u, 140u, "KST00001.TXT");
     CHECK_EQ(l.rec[0].value[2], 90u);
     /* Also in a full list: the oldest goes, not the one it fits. */
@@ -299,7 +299,7 @@ TEST_CASE(a_twin_that_passed_changes_no_record)
         CHECK(run_fails(&q, 90u, 80u, ""));
     }
     r.now[1] = 77u;
-    CHECK(session(&r) != NULL);
+    CHECK(session(&r) == NULL);
     CHECK_EQ(l.n, SERVO_ORIG_MAX);
     r.now[1] = 80u;
     holds(session(&r), 150u, 140u, "KST00001.TXT");
@@ -427,11 +427,223 @@ TEST_CASE(the_ninth_servo_takes_the_oldest_ones_place)
     holds(session(&r[8]), 158u, 140u, "KST00008.TXT");
 }
 
-/** @brief Whether the servo labelled @p id is told whole for @p a and @p b. */
-static bool closed(const char *id, uint16_t a, uint16_t b)
+/** @brief A KST pulse with its low byte of @p lo and its upper bits of @p hi:
+ *         one register each. */
+static uint16_t cut(uint16_t lo, uint16_t hi)
 {
-    const uint16_t v[2] = { a, b };
-    return servo_orig_closed(&l, id, v);
+    return (uint16_t)((lo & 0xFFu) | (hi & 0xF00u));
+}
+
+/* PULSE LOWER and UPPER are the registers 07, 08 and 09, half of 09 each: the
+ * run's write from 1125/2625 to 1250/2500 cut after any of them, and RESTORE
+ * cut on its way back, the panel started again.  The originals stay. */
+TEST_CASE(a_write_cut_between_two_registers_keeps_the_originals)
+{
+    for (unsigned way = 0u; way < 2u; ++way) {
+        for (unsigned in = 0u; in < 8u; ++in) {
+            memset(&l, 0, sizeof(l));
+            servo_orig_read_t r = servo(1u, 150u, 140u);
+            r.now[2] = 1125u;
+            r.now[3] = 2625u;
+            const uint16_t want[SERVO_ORIG_FIELDS] = { 150u, 140u, 1250u,
+                                                       2500u };
+            servo_orig_read(&l, &r);
+            CHECK(servo_orig_write(&l, &r, want));
+            servo_orig_file(&l, "KST00001.TXT");
+            if (way == 1u) {
+                servo_orig_landed(&l, want);
+                servo_orig_end(&l, false, true, k_none);
+            }
+            restart();
+            r.now[2] = cut((in & 1u) != 0u ? 1250u : 1125u,
+                           (in & 4u) != 0u ? 1250u : 1125u);
+            r.now[3] = cut((in & 2u) != 0u ? 2500u : 2625u,
+                           (in & 4u) != 0u ? 2500u : 2625u);
+            const servo_orig_t *o = session(&r);
+            if (in == 0u) {
+                CHECK(o == NULL);
+                continue;
+            }
+            holds(o, 150u, 140u, "KST00001.TXT");
+            CHECK(o != NULL && o->value[2] == 1125u && o->value[3] == 2625u);
+            /* A further run fails on it: still these. */
+            CHECK(run_fails(&r, 90u, 80u, "KST00002.TXT"));
+            o = session(&r);
+            holds(o, 150u, 140u, "KST00001.TXT");
+            CHECK(o != NULL && o->value[2] == 1125u && o->value[3] == 2625u);
+            CHECK_EQ(l.n, 1u);
+        }
+    }
+}
+
+/* Another servo of the model, at its own values, while the end of a write is
+ * open: it is not offered the first one's. */
+TEST_CASE(an_open_write_offers_nothing_to_another_servo)
+{
+    for (int hitec = 0; hitec < 2; ++hitec) {
+        memset(&l, 0, sizeof(l));
+        servo_orig_read_t a = servo(1u, 1500u, 1500u);
+        a.family = hitec != 0 ? SERVO_LIMRUN_FAM_HITEC_D : SERVO_LIMRUN_FAM_KST;
+        const uint16_t want[SERVO_ORIG_FIELDS] = { 800u, 900u, 90u, 210u };
+        servo_orig_read(&l, &a);
+        CHECK(servo_orig_write(&l, &a, want));
+        restart();
+        servo_orig_read_t b = a;
+        b.now[0] = 800u;
+        b.now[1] = 1200u;
+        CHECK(session(&b) == NULL);
+        a.now[0] = 800u;
+        holds(session(&a), 1500u, 1500u, "");
+    }
+}
+
+/* A Hitec end one beside what the write sent, the session lost on it: not a
+ * person's.  On a servo with a number any value is the run's until it is
+ * read, and a person's from then on. */
+TEST_CASE(a_hitec_write_nobody_saw_end_keeps_the_originals)
+{
+    for (int number = 0; number < 2; ++number) {
+        for (int c = 0; c < 4; ++c) {
+            memset(&l, 0, sizeof(l));
+            servo_orig_read_t r = numbered(number != 0 ? "0012345" : "",
+                                           1500u, 1400u);
+            const uint16_t want[SERVO_ORIG_FIELDS] = { 800u, 700u, 0u, 0u };
+            servo_orig_read(&l, &r);
+            CHECK(servo_orig_write(&l, &r, want));
+            servo_orig_end(&l, false, true, k_none);
+            restart();
+            static const uint16_t k_at[4][2] = {
+                { 799u, 1400u }, { 801u, 701u }, { 799u, 700u },
+                { 790u, 1400u },
+            };
+            r.now[0] = k_at[c][0];
+            r.now[1] = k_at[c][1];
+            const servo_orig_t *o = session(&r);
+            if (c == 3 && number == 0) {
+                CHECK(o == NULL);
+                CHECK_EQ(l.n, 1u);
+                continue;
+            }
+            holds(o, 1500u, 1400u, "");
+            restart();
+            holds(session(&r), 1500u, 1400u, "");
+            CHECK_EQ(l.n, 1u);
+            r.now[0] = 1000u;           /* by a person, seen */
+            servo_orig_read(&l, &r);
+            CHECK_EQ(l.n, r.now[1] == 1400u ? 0u : 1u);
+            if (l.n != 0u) {
+                holds(servo_orig_of(&l), 1000u, 1400u, "");
+            }
+        }
+    }
+}
+
+/* What the servo held after the write, where it is not what was sent. */
+TEST_CASE(the_read_back_is_what_a_run_left)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = servo(1u, 150u, 140u);
+    const uint16_t want[SERVO_ORIG_FIELDS] = { 90u, 80u, 90u, 210u };
+    const uint16_t got[SERVO_ORIG_FIELDS] = { 95u, 80u, 90u, 210u };
+    servo_orig_read(&l, &r);
+    CHECK(servo_orig_write(&l, &r, want));
+    servo_orig_landed(&l, got);
+    servo_orig_end(&l, false, true, k_none);
+    restart();
+    memcpy(r.now, got, sizeof(got));
+    holds(session(&r), 150u, 140u, "");
+    CHECK_EQ(l.n, 1u);
+}
+
+/* A run passes on a servo without a number that fits a record it did not
+ * open: the record goes only with its label, and stays for either servo. */
+TEST_CASE(a_pass_closes_the_record_of_a_servo_it_knows)
+{
+    static const struct { const char *of, *run; bool closes; } k[] = {
+        { "KST_X10-0001A", "KST_X10-0001A", true },
+        { "KST_X10-0001A", "KST_X10-0002B", false },
+        { "KST_X10-0001A", "", false }, { "", "KST_X10-0001A", false },
+        { "", "", false },
+    };
+    for (size_t i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
+        for (int writes = 0; writes < 2; ++writes) {
+            memset(&l, 0, sizeof(l));
+            servo_orig_read_t a = servo(1u, 150u, 140u);
+            CHECK(run_writes(&a, 90u, 80u, "KST00001.TXT"));
+            servo_orig_label(&l, k[i].of);
+            servo_orig_end(&l, false, true, k_none);
+            servo_orig_read_t b = a;
+            if (writes != 0) {
+                CHECK(run_writes(&b, 100u, 95u, "KST00002.TXT"));
+                servo_orig_label(&l, k[i].run);
+                memcpy(b.now, l.rec[0].sent, sizeof(b.now));
+                b.now[0] = 101u;            /* a second write */
+                CHECK(servo_orig_write(&l, &b, b.now));
+                servo_orig_landed(&l, b.now);
+            } else {
+                (void)session(&b);
+            }
+            servo_orig_label(&l, k[i].run);
+            servo_orig_end(&l, true, false, k_none);
+            restart();
+            CHECK_EQ(l.n, k[i].closes ? 0u : 1u);
+            CHECK_EQ(closed("KST_X10-0001A", 150u, 140u), k[i].closes);
+            if (!k[i].closes) {
+                holds(session(&a), 150u, 140u, "KST00001.TXT");
+                holds(session(&b), 150u, 140u, "KST00001.TXT");
+            }
+        }
+    }
+    /* A number tells the servo without a label. */
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t n = numbered("0012345", 150u, 140u);
+    CHECK(run_fails(&n, 90u, 80u, "HITEC001.TXT"));
+    CHECK(run_writes(&n, 100u, 95u, "HITEC002.TXT"));
+    servo_orig_end(&l, true, false, k_none);
+    CHECK_EQ(l.n, 0u);
+}
+
+/* A write that did not land, the panel started again: the record has a place
+ * until a further servo needs one.  A servo like it read at the originals may
+ * be another one, so nothing closes. */
+TEST_CASE(a_record_whose_write_never_landed_gives_way_first)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r[SERVO_ORIG_MAX + 1u];
+    for (unsigned i = 0u; i < SERVO_ORIG_MAX; ++i) {
+        r[i] = servo((uint8_t)(i + 1u), 150u, 140u);
+        if (i >= 3u && i <= 5u) {
+            const uint16_t want[SERVO_ORIG_FIELDS] = { 90u, 80u, 90u, 210u };
+            (void)session(&r[i]);
+            CHECK(servo_orig_write(&l, &r[i], want));
+            restart();
+        } else {
+            CHECK(run_fails(&r[i], 90u, 80u, ""));
+        }
+    }
+    CHECK(session(&r[3]) == NULL);
+    /* Read whole, then at the run's value: it had landed after all, and
+     * another servo at the originals does not change that. */
+    servo_orig_read_t seen = r[4];
+    CHECK(session(&seen) == NULL);
+    seen.now[0] = 90u;
+    holds(session(&seen), 150u, 140u, "");
+    CHECK(session(&r[4]) == NULL);
+    const servo_orig_read_t twin = servo(1u, 150u, 140u);
+    CHECK(session(&twin) == NULL);          /* of one that landed */
+    CHECK_EQ(l.n, SERVO_ORIG_MAX);
+    restart();
+    servo_orig_read_t late = r[3];
+    late.now[0] = 90u;
+    r[SERVO_ORIG_MAX] = servo(SERVO_ORIG_MAX + 1u, 150u, 140u);
+    CHECK(run_fails(&r[SERVO_ORIG_MAX], 90u, 80u, ""));
+    CHECK_EQ(l.n, SERVO_ORIG_MAX);
+    CHECK(session(&late) == NULL);
+    holds(session(&r[0]), 150u, 140u, "");
+    holds(session(&seen), 150u, 140u, "");
+    late = r[5];                            /* never read: not the first */
+    late.now[0] = 90u;
+    holds(session(&late), 150u, 140u, "");
 }
 
 /* What a batch's row asks: the label's servo has nothing of a run left, over
@@ -453,7 +665,7 @@ TEST_CASE(a_closed_record_is_told_by_its_label)
             servo_orig_read(&l, &r);
         } else if (how == 1) {      /* a pass */
             CHECK(run_writes(&r, 70u, 60u, "KST00002.TXT"));
-            servo_orig_label(&l, "KST_X10-0009Z");
+            servo_orig_label(&l, "KST_X10-0001A");
             servo_orig_end(&l, true, false, k_none);
         } else {                    /* one end by hand, then RESTORE */
             r.now[0] = 120u;
@@ -540,7 +752,7 @@ TEST_CASE(only_whole_and_newer_bytes_are_taken)
     servo_orig_end(&l, false, true, k_side);
     const servo_orig_list_t was = l;
     const size_t n = servo_orig_put(&l, buf);
-    CHECK_EQ(n, 16u + 2u * 112u + 32u);
+    CHECK_EQ(n, 16u + 2u * 120u + 32u);
     servo_orig_list_t got;
     memset(&got, 0, sizeof(got));
     CHECK(servo_orig_get(&got, old, old_n));
@@ -590,6 +802,12 @@ int main(void)
     RUN(a_number_tells_the_servo);
     RUN(another_register_changed_by_a_person);
     RUN(the_ninth_servo_takes_the_oldest_ones_place);
+    RUN(a_write_cut_between_two_registers_keeps_the_originals);
+    RUN(an_open_write_offers_nothing_to_another_servo);
+    RUN(a_hitec_write_nobody_saw_end_keeps_the_originals);
+    RUN(the_read_back_is_what_a_run_left);
+    RUN(a_pass_closes_the_record_of_a_servo_it_knows);
+    RUN(a_record_whose_write_never_landed_gives_way_first);
     RUN(a_closed_record_is_told_by_its_label);
     RUN(only_a_servo_known_to_be_whole_is_told);
     RUN(only_whole_and_newer_bytes_are_taken);

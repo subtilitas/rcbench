@@ -38,8 +38,16 @@ void servo_orig_keep_start(uint8_t (*mem)[SERVO_ORIG_BYTES],
                            const uint8_t *flash, size_t n);
 
 /**
- * @brief Once a frame: the list goes into the flash when it changed and the
- *        frame may write.  A write that fails is said on the band once and
+ * @brief What to do after a copy in memory was written, before the write to
+ *        the servo goes out: the panel's reset by the watchdog loses what is
+ *        in the cache only.  After servo_orig_keep_start(), which takes none.
+ * @param sync Gets the copy and its bytes; NULL for nothing to do.
+ */
+void servo_orig_keep_sync(void (*sync)(const uint8_t *p, size_t n));
+
+/**
+ * @brief Once a frame: the list goes into the flash when its records changed
+ *        and the frame may write.  A write that fails is said on the band once and
  *        tried again after SERVO_ORIG_RETRY_MS.
  * @param may    The bench is SAFE and no supply is on or coming
  *               (flash_gate_open()); a run under way holds it back here.

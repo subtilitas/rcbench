@@ -677,20 +677,35 @@ file named for a Hitec servo and the 25% of LIMIT RUN use the record.
 | What happens | The record |
 | --- | --- |
 | a further run on the servo ends as FAIL or ABORTED | keeps the first values and the first file |
-| a run passes | closes |
+| a run passes | closes; without a serial number only if the run has the label id of the run that opened it, or opened it itself |
 | the servo is read holding the values again, after RESTORE, a file loaded and written, or values set by hand | closes |
 | a person sets one of the values to something else | that value counts as the servo's own; the others stay until no value of a run is left |
 | the panel restarts | stays |
-| a ninth servo | takes the place of the oldest record, whose file stays on the card |
+| a ninth servo | takes the place of a record whose write was not seen to land and whose servo was read with its own values, else of the oldest; the file stays on the card |
 
 Up to 8 servos have a record. The panel tells a servo by its maker, its serial number
 and the settings a run does not write. Only a classic Hitec servo has a serial number.
 Another servo of the same model and settings is told apart by its values: it needs one
-that a failed run left. Its record closes only in a session that read such a value
-first, so a second servo with factory values closes nothing. A servo that a session reads first with
-one value of a failed run and one the record does not know gets a record of its own, and
-the first one stays as it is. If NEUTRAL or DIRECTION of a
-Hitec servo changes, its record fits it no longer.
+that a failed run left, and no value the record does not know. Its record closes only in
+a session that read such a value first, so a second servo with factory values closes
+nothing. If NEUTRAL or DIRECTION of a Hitec servo changes, its record fits it no longer.
+
+A servo without a serial number can hold a value that the record does not know when it
+is connected: another servo of the model, or the same one after a change on another programmer.
+The panel then offers nothing and leaves the record as it is. If the servo is the one with the
+failed run, load its own file under FILES on the KST or HITEC page and write it. The file is the
+one the card of the failed run named, `KST001` for example.
+
+If a run without a label id passes on such a servo, or one with another id, the record stays:
+the panel cannot tell whether it is the servo of the failed run. RESTORE stays offered.
+It shows the values and the file before it writes.
+
+A write that is cut, by a servo unplugged or a restart, can leave a value that nobody set. PULSE LOWER
+and PULSE UPPER of a KST servo take two registers each: 900us and 2100us on their way to 1000us and
+2000us can read back as 900us and 1895us. The record counts every such mix as the run's, and
+RESTORE gives the originals. On a Hitec servo a value one count beside the one sent
+counts too. After a cut write to a servo with a serial number, any value at the next CONNECT
+counts as the run's, also one set on another programmer in between.
 
 Two servos of one model can stand at the same values after their failed runs, with
 different ones before. The panel cannot tell which one is connected. RESTORE
@@ -700,13 +715,15 @@ failed runs fit this servo`, reason 324, and names both files:
 under FILES on the KST or HITEC page and write it, so that all its values are back, on a KST
 servo the pulses too. The files differ by their number, and by
 their date on the FILES screen. The record of that servo closes, the other one stays, and the run starts
-again. Without a file the line gives the two ends, `150/150`.
+again. Without a file the line gives the two ends, and on a KST
+servo the pulses: `WRITE ITS VALUES: 150/150 900-2100us OR 150/150 1000-2000us`. Set all of them on the page
+and write them.
 
 The HITEC page has no RESTORE. After CONNECT on a servo with a record, the band names the
 file to load: `A FAILED RUN CHANGED THIS SERVO. VALUES BEFORE IT: HITEC001`.
 
 The record goes into the panel's memory before each write to the servo. That memory
-survives a restart, not a power loss. The panel's flash gets it after the run, when the
+survives a restart, a reset by the watchdog included, not a power loss. The panel's flash gets a changed record after the run, when the
 bench is SAFE and the supplies are off, because a flash write stops STOP and the supply's
 trips for tens of milliseconds. A panel that loses its power between the first write
 and that moment has no record: the backup file on the card is what remains, and without a

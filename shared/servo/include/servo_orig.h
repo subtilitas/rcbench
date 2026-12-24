@@ -12,7 +12,9 @@
  *
  * - A later run on the same servo writes its values into the record's `left`
  *   and `sent`, never into `value`, and never its backup file.
- * - A run that passes closes its record.
+ * - A run that passes closes its record, one of a servo without a serial
+ *   number only when this run opened it or its label's id is the run's: it
+ *   may be another servo's.  `was` keeps what the record's own servo held.
  * - A field that holds the original is clean.  A record without a field at a
  *   failed run's value closes: RESTORE, a file loaded and written, or the
  *   values set by hand did it.
@@ -20,18 +22,19 @@
  *   no more: its ends count from the one and swap with the other.
  * - A field that holds neither the original nor a failed run's value was set
  *   by a person: that value is its original from then on.
+ * - A write can be cut: PULSE LOWER and UPPER take two registers each, so a
+ *   value put together of two known ones is the run's.  A Hitec end after a
+ *   write whose end nobody saw (`left` and `sent` differ) is the run's at one
+ *   beside the two, on a servo with a serial number at any value.
  *
  * Which servo a record is for: the maker, the serial number and every
  * register but the four must match.  Only a classic Hitec servo tells a
  * serial number.  Two others of one model can be alike, so for a servo
  * without one:
  *
- * - it must hold a failed run's value in one field at least, and in an end
- *   register where another field holds a value the record does not know: the
- *   pulses a run sets are the same for every servo,
- * - with a value the record does not know at a session's first read it can
- *   be another servo: it gets a record of its own, a copy with that value,
- *   and the first one stays as it is,
+ * - at a session's first read it must hold a failed run's value in one field
+ *   and no value the record does not know.  Else the record stays as it is
+ *   and is not handed out: the values would be another servo's,
  * - a record closes only when the same session read the servo with a failed
  *   run's value first; another servo of the model at the original values
  *   closes nothing,
@@ -40,8 +43,9 @@
  *   original of one of them, which closes that one.  With the same originals
  *   the values to write back are the same, and the older one is taken.
  *
- * SERVO_ORIG_MAX records; a further one takes the place of the oldest, whose
- * file stays on the card.
+ * SERVO_ORIG_MAX records; a further one takes the place of the first whose
+ * write was not seen to land and of which a servo like it was read at the
+ * originals, else of the oldest.  Its file stays on the card.
  *
  * servo_orig_put() gives the list as bytes with a check sum and a count that
  * rises with each change, so of several copies the newest that reads is
@@ -71,8 +75,8 @@ extern "C" {
 #define SERVO_ORIG_FILE   16u /**< bytes of a backup file's name            */
 #define SERVO_ORIG_ID     24u /**< bytes of a labelled servo's id         */
 #define SERVO_ORIG_DONE   8u  /**< closed records remembered              */
-/** @brief Bytes of the list at most: 16, 112 a record and 32 a closed one. */
-#define SERVO_ORIG_BYTES  (16u + 112u * SERVO_ORIG_MAX + 32u * SERVO_ORIG_DONE)
+/** @brief Bytes of the list at most: 16, 120 a record and 32 a closed one. */
+#define SERVO_ORIG_BYTES  (16u + 120u * SERVO_ORIG_MAX + 32u * SERVO_ORIG_DONE)
 
 /** @brief The fields a run writes. */
 enum {
@@ -100,6 +104,12 @@ typedef struct {
     uint16_t left[SERVO_ORIG_FIELDS]; /**< what a failed run left          */
     uint16_t sent[SERVO_ORIG_FIELDS]; /**< its last write, which may have
                                            landed                          */
+    uint16_t was[SERVO_ORIG_FIELDS];  /**< what the servo held before a later
+                                           run, which may have been on another
+                                           one; the originals for none     */
+    bool     idle;                    /**< no write was seen to land, and a
+                                           servo like it holds the originals:
+                                           the first to give way           */
     int8_t   side[2];                 /**< the side each end register
                                            limits, -1 not known            */
     char     file[SERVO_ORIG_FILE];   /**< the file that holds the
@@ -132,6 +142,7 @@ typedef struct {
                                            than one: a conflict            */
     bool     run;                     /**< the run under way wrote          */
     bool     opened;                  /**< and opened its record            */
+    bool     mine;                    /**< the run's label is the record's  */
 } servo_orig_list_t;
 
 /**
@@ -173,8 +184,8 @@ bool servo_orig_conflict(const servo_orig_list_t *l, const servo_orig_t **a,
 bool servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
                       const uint16_t want[SERVO_ORIG_FIELDS]);
 
-/** @brief The label's id of the servo the run writes, for the record it
- *         opened.
+/** @brief The label's id of the servo the run is for: the record it opened
+ *         takes it, and a PASS closes a record that has it.
  *  @param l The records.  @param id The id; NULL or "" for none. */
 void servo_orig_label(servo_orig_list_t *l, const char *id);
 
@@ -208,7 +219,8 @@ void servo_orig_file(servo_orig_list_t *l, const char *name);
 /**
  * @brief The run is over.
  * @param l      The records.
- * @param passed It passed: its record closes.
+ * @param passed It passed: its record closes, if it is known to be this
+ *               servo's.
  * @param open   It failed after a write that landed or may have: the record
  *               stays.  Neither: nothing of this run is in the servo, and a
  *               record it opened closes.
@@ -225,6 +237,17 @@ void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
  */
 size_t servo_orig_put(const servo_orig_list_t *l,
                       uint8_t buf[SERVO_ORIG_BYTES]);
+
+/**
+ * @brief Whether two lists as bytes hold the same records; the count of
+ *        changes may differ.
+ * @param a  The one, of servo_orig_put().
+ * @param an How many bytes.
+ * @param b  The other.
+ * @param bn How many bytes; 0 for none.
+ * @return true then.
+ */
+bool servo_orig_same(const uint8_t *a, size_t an, const uint8_t *b, size_t bn);
 
 /**
  * @brief The list from bytes, if they read and are newer than what it holds.

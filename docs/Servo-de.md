@@ -744,21 +744,38 @@ den Eintrag.
 | Was geschieht | Der Eintrag |
 | --- | --- |
 | ein weiterer Lauf an dem Servo endet als NICHT BESTANDEN oder ABGEBROCHEN | behält die ersten Werte und die erste Datei |
-| ein Lauf besteht | wird geschlossen |
+| ein Lauf besteht | wird geschlossen; ohne Seriennummer nur, wenn der Lauf die Label-ID des Laufs hat, der ihn anlegte, oder ihn selbst anlegte |
 | das Servo wird wieder mit den Werten gelesen, nach ZURÜCKSPIELEN, nach dem Laden und Schreiben einer Datei oder nach dem Setzen von Hand | wird geschlossen |
 | jemand setzt einen der Werte auf etwas anderes | dieser Wert gilt als der eigene des Servos; die anderen bleiben, bis kein Wert eines Laufs übrig ist |
 | das Panel startet neu | bleibt |
-| ein neuntes Servo | ersetzt den ältesten Eintrag; dessen Datei bleibt auf der Karte |
+| ein neuntes Servo | ersetzt einen Eintrag, dessen Schreiben nicht als angekommen gelesen wurde und dessen Servo mit den eigenen Werten gelesen wurde, sonst den ältesten; die Datei bleibt auf der Karte |
 
 Bis zu 8 Servos haben einen Eintrag. Das Panel erkennt ein Servo an seinem Hersteller,
 seiner Seriennummer und den Einstellungen, die ein Lauf nicht schreibt. Eine Seriennummer
 hat nur ein klassisches Hitec-Servo. Ein anderes Servo mit demselben Modell und denselben
 Einstellungen wird an seinen Werten unterschieden: es braucht einen, den ein
-fehlgeschlagener Lauf hinterließ. Ein solcher Eintrag wird nur in einer Sitzung
-geschlossen, die zuerst einen solchen Wert las. Ein zweites Servo mit Werkswerten schließt
-deshalb nichts. Ein Servo, das eine Sitzung zuerst mit einem Wert eines fehlgeschlagenen Laufs und
-einem dem Eintrag unbekannten Wert liest, bekommt einen eigenen Eintrag, und der erste bleibt, wie er ist.
-Ändert sich NEUTRAL oder DIRECTION eines Hitec-Servos, passt sein Eintrag nicht mehr.
+fehlgeschlagener Lauf hinterließ, und keinen, den der Eintrag nicht kennt. Ein solcher Eintrag
+wird nur in einer Sitzung geschlossen, die zuerst einen solchen Wert las. Ein zweites Servo mit
+Werkswerten schließt deshalb nichts. Ändert sich NEUTRAL oder DIRECTION eines Hitec-Servos,
+passt sein Eintrag nicht mehr.
+
+Ein Servo ohne Seriennummer kann beim VERBINDEN einen Wert haben, den der Eintrag nicht kennt: ein
+anderes Servo des Modells, oder dasselbe nach einer Änderung an einem anderen Programmierer. Das
+Panel bietet dann nichts an und lässt den Eintrag, wie er ist. Ist es das Servo des
+fehlgeschlagenen Laufs, lade seine eigene Datei unter DATEIEN auf der Seite KST oder HITEC und
+schreibe sie. Es ist die Datei, die die Karte des fehlgeschlagenen Laufs nannte, zum Beispiel `KST001`.
+
+Besteht an einem solchen Servo ein Lauf ohne Label-ID oder mit einer anderen, bleibt der Eintrag:
+das Panel kann nicht erkennen, ob es das Servo des fehlgeschlagenen Laufs ist. ZURÜCKSPIELEN wird
+weiter angeboten. Es zeigt die Werte und die Datei, bevor es schreibt.
+
+Ein abgebrochenes Schreiben, durch ein abgezogenes Servo oder einen Neustart, kann einen Wert
+hinterlassen, den niemand gesetzt hat. PULSE LOWER und PULSE UPPER eines KST-Servos belegen je zwei
+Register: 900us und 2100us auf dem Weg zu 1000us und 2000us können als 900us und 1895us gelesen
+werden. Der Eintrag zählt jede solche Mischung als Wert des Laufs, und ZURÜCKSPIELEN gibt die ursprünglichen
+Werte zurück. An einem Hitec-Servo zählt auch ein Wert, der einen Schritt neben dem gesendeten liegt. Nach
+einem abgebrochenen Schreiben an ein Servo mit Seriennummer zählt beim nächsten VERBINDEN jeder Wert
+als Wert des Laufs, auch einer, der dazwischen an einem anderen Programmierer gesetzt wurde.
 
 Zwei Servos eines Modells können nach ihren fehlgeschlagenen Läufen auf denselben Werten
 stehen und davor verschiedene gehabt haben. Das Panel kann dann nicht erkennen,
@@ -769,13 +786,14 @@ die eigene Datei des Servos unter DATEIEN auf der Seite KST oder HITEC und schre
 sind, bei einem KST-Servo auch die Pulse. Die
 Dateien unterscheiden sich in ihrer Nummer und auf dem Bildschirm DATEIEN in ihrem Datum. Der Eintrag dieses Servos wird geschlossen,
 der andere bleibt, und der Lauf startet wieder. Ohne Datei nennt die Zeile die beiden
-Enden, `150/150`.
+Enden und bei einem KST-Servo die Pulse: `SEINE WERTE: 150/150 900-2100us ODER 150/150 1000-2000us`.
+Stelle alle auf der Seite ein und schreibe sie.
 
 Die Seite HITEC hat kein ZURÜCKSPIELEN. Nach VERBINDEN an einem Servo mit einem Eintrag nennt
 das Band die Datei: `EIN FEHLLAUF HAT DIESES SERVO GEÄNDERT. WERTE DAVOR: HITEC001`.
 
 Der Eintrag geht vor jedem Schreiben an das Servo in den Speicher des Panels. Dieser Speicher
-übersteht einen Neustart, keinen Stromausfall. Das Flash des Panels bekommt ihn nach dem Lauf, wenn
+übersteht einen Neustart, auch einen durch den Watchdog, keinen Stromausfall. Das Flash des Panels bekommt einen geänderten Eintrag nach dem Lauf, wenn
 der Prüfstand SAFE ist und die Versorgungen aus sind, weil ein Schreiben ins Flash STOP und die
 Auslösung der Versorgung für einige zehn Millisekunden anhält. Ein Panel, das zwischen dem ersten
 Schreiben und diesem Moment seinen Strom verliert, hat keinen Eintrag: es bleibt die Backup-Datei auf der Karte,

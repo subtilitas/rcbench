@@ -14,6 +14,10 @@
 
 #include "servo_orig_keep.h"
 
+/* servo_screen_int.h's: its macros have this file's short names. */
+bool servo_orig_keep_two(char *buf, size_t n);
+void servo_orig_keep_how(char *buf, size_t n, bool kst);
+
 /** @brief The memory a restart leaves. */
 static uint8_t g_mem[2][SERVO_ORIG_BYTES];
 /** @brief The flash: its bytes, its writes, and whether it takes them. */
@@ -33,6 +37,20 @@ static bool flash_store(const uint8_t *buf, size_t n)
     memcpy(g_flash.b, buf, n);
     g_flash.n = n;
     return true;
+}
+
+/** @brief The copies written past the cache, and the servo's writes then. */
+static unsigned g_syncs;
+static const uint8_t *g_synced;
+static void synced(const uint8_t *p, size_t n)
+{
+    servo_orig_list_t l;
+    memset(&l, 0, sizeof(l));
+    CHECK(servo_orig_get(&l, p, n));    /* whole when it is handed over */
+    CHECK(p != g_synced);
+    CHECK(p == g_mem[0] || p == g_mem[1]);
+    ++g_syncs;
+    g_synced = p;
 }
 
 /** @brief A bench whose servo has 150 and 150 and the pulses 900us and 2100us,
@@ -324,7 +342,194 @@ TEST_CASE(the_flash_is_written_after_the_run)
     page_leave();
     servo_orig_keep_frame(true, 60000u, flash_store);
     CHECK_EQ(g_flash.writes, 3u);
-    CHECK_EQ(g_flash.n, 16u);
+    CHECK_EQ(g_flash.n, 48u);           /* the label's closed one */
+    /* A run that passes leaves the list as the flash has it: the same servo
+     * closed: no write. */
+    const uint32_t seq = kept().seq;
+    lr.len = 0u;
+    lr.armed = true;
+    servo_screen_set_armed(true);
+    lr_hold_start();
+    CHECK(servo_screen_limit_running());
+    lr_run_out();
+    CHECK(strstr(lr.report, "Result:         PASS\n") != NULL);
+    lr_ms(3000u);
+    CHECK(kept().seq > seq);
+    CHECK_EQ(kept().n, 0u);
+    servo_orig_keep_frame(true, 70000u, flash_store);
+    CHECK_EQ(g_flash.writes, 3u);
+    /* The same after a start from the flash alone. */
+    servo_orig_keep_start(g_mem, g_flash.b, g_flash.n);
+    servo_orig_keep_frame(true, 80000u, flash_store);
+    CHECK_EQ(g_flash.writes, 3u);
+}
+
+/* Each change goes past the cache before the write to the servo, and into
+ * the copy that is not the last one: a restart in the middle of one leaves
+ * the other. */
+TEST_CASE(the_two_copies_take_turns)
+{
+    bench();
+    g_syncs = 0u;
+    g_synced = NULL;
+    servo_orig_keep_sync(synced);
+    const unsigned writes = g_rig.sim.n_writes;
+    lr_start();
+    unsigned seen = 0u;
+    for (int i = 0; i < 400000 && servo_screen_limit_running()
+                    && seen < 4u; ++i) {
+        lr_ms(1u);
+        if (g_syncs != seen) {
+            if (seen == 0u) {
+                CHECK_EQ(g_rig.sim.n_writes, writes);
+            }
+            seen = g_syncs;
+        }
+    }
+    CHECK(seen >= 2u);
+    servo_orig_list_t a, b;
+    memset(&a, 0, sizeof(a));
+    memset(&b, 0, sizeof(b));
+    CHECK(servo_orig_get(&a, g_mem[0], SERVO_ORIG_BYTES));
+    CHECK(servo_orig_get(&b, g_mem[1], SERVO_ORIG_BYTES));
+    CHECK_EQ(a.seq > b.seq ? a.seq - b.seq : b.seq - a.seq, 1u);
+    CHECK_EQ(a.rec[0].value[0], 150u);
+    CHECK_EQ(b.rec[0].value[0], 150u);
+    stop_run();
+    servo_orig_keep_sync(NULL);
+}
+
+/** @brief A field of the servo on the port, set behind the panel's back.
+ *  @param id the field  @param raw its value */
+static void set_reg(kst_field_id_t id, uint16_t raw)
+{
+    kst_image_t img;
+    memcpy(img.r, g_rig.sim.reg, sizeof(img.r));
+    CHECK(kst_field_set(&img, id, raw));
+    memcpy(g_rig.sim.reg, img.r, sizeof(img.r));
+}
+
+/* The run writes the pulses, the servo comes off the port between two of its
+ * registers and the panel restarts: a value nobody set stands in it.  RESTORE
+ * gives the servo's own back, all six ways, at once and after a further run
+ * that fails on it. */
+TEST_CASE(a_write_cut_in_the_middle_is_restored)
+{
+    for (int again = 0; again < 2; ++again) {
+        for (unsigned in = 1u; in < 7u; ++in) {
+            bench();
+            const uint16_t was[2] = { servo(KST_F_PULSE_LOWER),
+                                      servo(KST_F_PULSE_UPPER) };
+            lr_start();
+            servo_orig_list_t l = kept();
+            for (int i = 0; i < 400000 && servo_screen_limit_running()
+                            && (l.n == 0u || l.rec[0].sent[2] == was[0]);
+                 ++i) {
+                lr_ms(1u);
+                l = kept();
+            }
+            CHECK_EQ(l.n, 1u);
+            const uint16_t to[2] = { l.rec[0].sent[2], l.rec[0].sent[3] };
+            CHECK(to[0] != was[0] && to[1] != was[1]);
+            uint8_t then[2][SERVO_ORIG_BYTES];
+            memcpy(then, g_mem, sizeof(then));
+            for (int i = 0; i < 2000 && l.rec[0].left[2] == was[0]; ++i) {
+                lr_ms(1u);              /* the write's own end */
+                l = kept();
+            }
+            CHECK_EQ(l.rec[0].left[2], to[0]);
+            stop_run();
+            for (int i = 0; i < 200 && kst_panel_holds_port(); ++i) {
+                lr_ms(100u);
+            }
+            CHECK(!kst_panel_holds_port());
+            const uint16_t *hi_l = (in & 4u) != 0u ? to : was;
+            const uint16_t at[2] = {
+                (uint16_t)((((in & 1u) != 0u ? to : was)[0] & 0xFFu)
+                           | (hi_l[0] & 0xF00u)),
+                (uint16_t)((((in & 2u) != 0u ? to : was)[1] & 0xFFu)
+                           | (hi_l[1] & 0xF00u)),
+            };
+            set_reg(KST_F_LEFT_ANGLE, 150u);
+            set_reg(KST_F_RIGHT_ANGLE, 150u);
+            set_reg(KST_F_PULSE_LOWER, at[0]);
+            set_reg(KST_F_PULSE_UPPER, at[1]);
+            memcpy(g_mem, then, sizeof(then));
+            servo_orig_keep_start(g_mem, NULL, 0u);
+            kst_prog_run_original(M, NULL);
+            if (again != 0) {
+                /* A further run reads it, and is stopped. */
+                lr.armed = true;
+                servo_screen_set_armed(true);
+                lr_hold_start();
+                lr_ms(20000u);
+                stop_run();
+                CHECK_EQ(kept().n, 1u);
+            }
+            page_open();
+            restore();
+            CHECK_EQ(servo(KST_F_PULSE_LOWER), was[0]);
+            CHECK_EQ(servo(KST_F_PULSE_UPPER), was[1]);
+            CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
+            CHECK_EQ(kept().n, 0u);
+            page_leave();
+        }
+    }
+}
+
+/* Two alike without a card, the same ends before and other pulses: the line
+ * names both, and what it names, typed on the page, is the way out. */
+TEST_CASE(two_alike_without_a_file_are_told_by_their_pulses)
+{
+    bench();
+    CHECK(to_a_write(true));
+    stop_run();
+    servo_orig_list_t l = kept();
+    CHECK_EQ(l.n, 1u);
+    l.rec[0].file[0] = '\0';
+    l.rec[1] = l.rec[0];
+    l.rec[1].value[SERVO_ORIG_F_LOWER] = 1127u;     /* 901.6us */
+    l.rec[1].value[SERVO_ORIG_F_UPPER] = 2500u;
+    l.n = 2u;
+    ++l.seq;
+    (void)servo_orig_put(&l, g_mem[0]);
+    servo_orig_keep_start(g_mem, NULL, 0u);
+    page_open();
+    CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    CHECK(ui_router_alert() != NULL
+          && strcmp(ui_router_alert(),
+                    "WRITE ITS VALUES: 150/150 900-2100us OR "
+                    "150/150 902-2000us") == 0);
+    char how[96];
+    servo_orig_keep_how(how, sizeof(how), true);
+    CHECK_STR_EQ(how, "ON THE KST PAGE: LOAD OR SET THEM, WRITE. THEN START");
+    for (int lang = 0; lang < 2; ++lang) {
+        char t[96];
+        ui_text_set_language(lang == 0 ? UI_LANG_EN : UI_LANG_DE);
+        CHECK(servo_orig_keep_two(t, sizeof(t)));
+        CHECK(gfx_text_width(UI_FONT_LABEL, t, 1) <= 600);
+        servo_orig_keep_how(t, sizeof(t), false);
+        CHECK(gfx_text_width(UI_FONT_LABEL, t, 1) <= 600);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    /* 902.0us, as the line names it, is one count beside the servo's own. */
+    uint16_t lo = 0u;
+    CHECK(kst_field_raw_from_display(KST_F_PULSE_LOWER, 9020, &lo));
+    CHECK_EQ(lo, 1128u);
+    edit(KST_F_LEFT_ANGLE, 150u);
+    edit(KST_F_RIGHT_ANGLE, 150u);
+    hold_write();
+    settle();
+    lr_ms(60u);
+    CHECK_EQ(kept().n, 2u);             /* the pulses are a run's still */
+    edit(KST_F_PULSE_LOWER, lo);
+    edit(KST_F_PULSE_UPPER, 2500u);
+    hold_write();
+    settle();
+    lr_ms(60u);
+    CHECK_EQ(kept().n, 1u);
+    CHECK_EQ(kept().rec[0].value[SERVO_ORIG_F_UPPER], 2625u);
+    page_leave();
 }
 
 int main(void)
@@ -334,5 +539,8 @@ int main(void)
     RUN(a_value_set_by_hand_stays_at_restore);
     RUN(two_alike_find_their_way_from_the_refusal_to_a_pass);
     RUN(the_flash_is_written_after_the_run);
+    RUN(the_two_copies_take_turns);
+    RUN(a_write_cut_in_the_middle_is_restored);
+    RUN(two_alike_without_a_file_are_told_by_their_pulses);
     return test_summary("kst_panel_orig");
 }

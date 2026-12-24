@@ -33,6 +33,9 @@ static const kst_field_id_t k_field[SERVO_ORIG_FIELDS] = {
     KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER, KST_F_PULSE_UPPER,
 };
 
+/** @brief Bytes of a record's name: its file, or its values. */
+#define SERVO_ORIG_NAME 28u
+
 /** @brief The records and their stores. */
 static struct {
     servo_orig_list_t list; /**< the records                                */
@@ -44,8 +47,14 @@ static struct {
     bool      failed;    /**< it did not                                    */
     bool      followed;  /**< a person's session is open                    */
     servo_orig_read_t last; /**< the servo as last read                     */
-    char      two[2][SERVO_ORIG_FILE]; /**< the two records that fit it, as
+    char      two[2][SERVO_ORIG_NAME]; /**< the two records that fit it, as
                                names; "" for none                           */
+    bool      two_files; /**< each of them has its file                     */
+    char      id[SERVO_ID_SIZE]; /**< the label's id the run began with     */
+    void    (*sync)(const uint8_t *p, size_t n); /**< a copy in memory is
+                               written: past the cache; NULL for none       */
+    uint8_t   stored[SERVO_ORIG_BYTES]; /**< the flash's bytes              */
+    size_t    stored_n;  /**< how many, 0 none                              */
 } keep;                   /**< the one instance                              */
 
 /* ------------------------------------------------------------- the stores */
@@ -56,7 +65,11 @@ static void to_memory(void)
 {
     if (keep.mem != NULL && keep.in_mem != keep.list.seq) {
         keep.slot ^= 1u;
-        (void)servo_orig_put(&keep.list, keep.mem[keep.slot]);
+        uint8_t *to = keep.mem[keep.slot];
+        const size_t n = servo_orig_put(&keep.list, to);
+        if (keep.sync != NULL) {
+            keep.sync(to, n);
+        }
         keep.in_mem = keep.list.seq;
     }
 }
@@ -68,6 +81,7 @@ void servo_orig_keep_start(uint8_t (*mem)[SERVO_ORIG_BYTES],
     keep.mem = mem;
     if (servo_orig_get(&keep.list, flash, n)) {
         keep.in_flash = keep.list.seq;
+        keep.stored_n = servo_orig_put(&keep.list, keep.stored);
     }
     for (unsigned i = 0u; mem != NULL && i < 2u; ++i) {
         if (servo_orig_get(&keep.list, mem[i], SERVO_ORIG_BYTES)) {
@@ -75,6 +89,11 @@ void servo_orig_keep_start(uint8_t (*mem)[SERVO_ORIG_BYTES],
             keep.slot = (uint8_t)i;
         }
     }
+}
+
+void servo_orig_keep_sync(void (*sync)(const uint8_t *p, size_t n))
+{
+    keep.sync = sync;
 }
 
 void servo_orig_keep_frame(bool may, uint32_t now_ms,
@@ -85,9 +104,13 @@ void servo_orig_keep_frame(bool may, uint32_t now_ms,
         || (keep.failed && now_ms - keep.tried_ms < SERVO_ORIG_RETRY_MS)) {
         return;
     }
-    if (store(buf, servo_orig_put(&keep.list, buf))) {
+    const size_t n = servo_orig_put(&keep.list, buf);
+    const bool same = servo_orig_same(buf, n, keep.stored, keep.stored_n);
+    if (same || store(buf, n)) {
         keep.in_flash = keep.list.seq;
         keep.failed = false;
+        memcpy(keep.stored, buf, n);
+        keep.stored_n = n;
         return;
     }
     if (!keep.failed) {
@@ -201,15 +224,27 @@ static unsigned shown(const servo_orig_t *o, uint8_t g)
     return (unsigned)hitec_run_to_reg(&h, g, o->value[g]);
 }
 
-/** @brief A record as a person finds it: its file, or its two ends.
+/** @brief A record as a person finds it: its file, or its two ends, on a KST
+ *         servo with PULSE LOWER and UPPER in whole us.
  *  @param o the record  @param b where it goes  @param n its size */
 static void name_of(const servo_orig_t *o, char *b, size_t n)
 {
     if (o->file[0] != '\0') {
         (void)snprintf(b, n, "%s", o->file);
+        return;
+    }
+    const unsigned left = shown(o, SERVO_ORIG_F_LEFT);
+    const unsigned right = shown(o, SERVO_ORIG_F_RIGHT);
+    int32_t lo = 0, hi = 0;
+    if (o->family == SERVO_LIMRUN_FAM_KST
+        && kst_field_display(KST_F_PULSE_LOWER, o->value[SERVO_ORIG_F_LOWER],
+                             &lo)
+        && kst_field_display(KST_F_PULSE_UPPER, o->value[SERVO_ORIG_F_UPPER],
+                             &hi)) {
+        (void)snprintf(b, n, "%u/%u %u-%uus", left, right,
+                       ((unsigned)lo + 5u) / 10u, ((unsigned)hi + 5u) / 10u);
     } else {
-        (void)snprintf(b, n, "%u/%u", shown(o, SERVO_ORIG_F_LEFT),
-                       shown(o, SERVO_ORIG_F_RIGHT));
+        (void)snprintf(b, n, "%u/%u", left, right);
     }
 }
 
@@ -225,6 +260,7 @@ static bool two_noted(void)
             name_of(o[i], keep.two[i], sizeof(keep.two[i]));
         }
     }
+    keep.two_files = two && o[0]->file[0] != '\0' && o[1]->file[0] != '\0';
     return two;
 }
 
@@ -233,8 +269,22 @@ bool servo_orig_keep_two(char *buf, size_t n)
     if (keep.two[0][0] == '\0') {
         return false;
     }
-    (void)snprintf(buf, n, TR(SOR_TWO), keep.two[0], keep.two[1]);
+    if (keep.two_files) {
+        (void)snprintf(buf, n, TR(SOR_TWO), keep.two[0], keep.two[1]);
+    } else {
+        (void)snprintf(buf, n, TR(SOR_TWO_VAL), keep.two[0], keep.two[1]);
+    }
     return true;
+}
+
+void servo_orig_keep_how(char *buf, size_t n, bool kst)
+{
+    const char *page = kst ? TR(SVH_KST) : TR(SVH_HITEC);
+    if (keep.two_files) {
+        (void)snprintf(buf, n, TR(SOR_TWO_HOW), page);
+    } else {
+        (void)snprintf(buf, n, TR(SOR_TWO_SET), page);
+    }
 }
 
 /* ---------------------------------------------------------------- the run */
@@ -243,6 +293,8 @@ void servo_orig_keep_begin(void)
 {
     servo_orig_leave(&keep.list);
     keep.followed = false;
+    _Static_assert(SERVO_ID_SIZE == SERVO_ORIG_ID, "an id fits");
+    (void)snprintf(keep.id, sizeof(keep.id), "%s", servo_active_id());
 }
 
 bool servo_orig_keep_first(uint8_t fam, servo_limrun_servo_t *sv)
@@ -296,8 +348,7 @@ bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses)
     if (!servo_orig_write(&keep.list, &keep.last, want)) {
         return false;
     }
-    _Static_assert(SERVO_ID_SIZE == SERVO_ORIG_ID, "an id fits");
-    servo_orig_label(&keep.list, servo_active_id());
+    servo_orig_label(&keep.list, keep.id);
     to_memory();
     return true;
 }
@@ -332,6 +383,7 @@ bool servo_run_put_back(const char *id, const uint16_t value[2])
 
 void servo_orig_keep_end(bool passed, bool open, const int8_t side[2])
 {
+    servo_orig_label(&keep.list, keep.id);
     servo_orig_end(&keep.list, passed, open, side);
     to_memory();
 }
@@ -372,7 +424,7 @@ void servo_orig_keep_follow(void)
         ui_router_set_notice(t);
     } else if (o != NULL && !kst) {
         /* The HITEC page has no RESTORE: it loads the file. */
-        char x[SERVO_ORIG_FILE];
+        char x[SERVO_ORIG_NAME];
         name_of(o, x, sizeof(x));
         (void)snprintf(t, sizeof(t), TR(SOR_BEFORE), x);
         ui_router_set_notice(t);

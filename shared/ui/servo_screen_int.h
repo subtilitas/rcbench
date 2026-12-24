@@ -1793,6 +1793,11 @@ void servo_orig_keep_end(bool passed, bool open, const int8_t side[2]);
  *         ends, and what to do.  @param buf receives the line  @param n its size
  *  @return false where no two did */
 bool servo_orig_keep_two(char *buf, size_t n);
+/** @brief The way out of it, on the servo's page: the file of each loaded, or
+ *         the values set where one has none.
+ *  @param buf receives the line  @param n its size
+ *  @param kst the KST page, else the HITEC one */
+void servo_orig_keep_how(char *buf, size_t n, bool kst);
 /** @brief Every frame: a person's session on the KST or the HITEC page tells
  *         its servo's record. */
 void servo_orig_keep_follow(void);

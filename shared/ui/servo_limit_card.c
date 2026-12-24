@@ -359,9 +359,8 @@ static void result_lines(lc_lines_t *L)
     } else if (r->why == SERVO_LIMRUN_WHY_TWO_FIT
                && servo_orig_keep_two(two, sizeof(two))) {
         add(L, UI_C_WARN, two);
-        snprintf(b, sizeof(b), TR(SOR_TWO_HOW),
-                 r->cfg.family == SERVO_LIMRUN_FAM_KST ? TR(SVH_KST)
-                                                       : TR(SVH_HITEC));
+        servo_orig_keep_how(b, sizeof(b),
+                            r->cfg.family == SERVO_LIMRUN_FAM_KST);
         add(L, UI_C_WARN, b);
     } else if (servo_limrun_restore(r)) {
         /* The values last written stay in the servo; the programmer puts
