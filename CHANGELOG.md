@@ -16,6 +16,9 @@ history is in git.
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
+- Developers: `shared/bench/supply_own.c` holds who switched the supply on, the OFF still owed after
+  a screen is left, and which programming port holds the supply, under the host suite
+  `test_supply_own`. The SUPPLY screen draws it and hands the other screens' words on.
 - Developers: `cmd_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ARM, throttle,
   servo command or CLEAR still counts, and in which order an ARM is refused, under `test_cmd_judge`.
 - Developers: `cmd_on_judge()` in `shared/safety/cmd_judge.c` decides whether a queued ON of the
