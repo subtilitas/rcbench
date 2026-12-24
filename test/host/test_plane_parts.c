@@ -106,7 +106,7 @@ static void pose(plane_step_t step, plane_run_t run, unsigned bits)
     plane_batch_data_t *d = plane_ctl_batch();
     memset(&pb, 0, sizeof(pb));
     memset(d, 0, sizeof(*d));
-    const plane_key_t key = PLANE_K_FLAP_L1;
+    const plane_key_t at = PLANE_K_FLAP_L1;
     p->run = (uint8_t)run;
     p->batch = 1u;
     d->number = 1u;
@@ -114,20 +114,20 @@ static void pose(plane_step_t step, plane_run_t run, unsigned bits)
     d->writes = (bits & 1u) != 0u;
     d->pulses = (uint8_t)((bits & 2u) != 0u ? PLANE_PULSES_WIDE
                                             : PLANE_PULSES_STANDARD);
-    p->pos[key].supply_dv = 84u;
-    p->pos[key].state = (uint8_t)((bits & 4u) != 0u ? PLANE_PASSED
+    p->pos[at].supply_dv = 84u;
+    p->pos[at].state = (uint8_t)((bits & 4u) != 0u ? PLANE_PASSED
                                                     : PLANE_OPEN);
-    p->pos[key].learned.known = (bits & 8u) != 0u;
+    p->pos[at].learned.known = (bits & 8u) != 0u;
     pb.on = true;
     pb.run = (uint8_t)run;
     pb.writes = d->writes;
     pb.failed = (uint8_t)((bits & 16u) != 0u ? PLANE_ST_NO_CARD
                                              : PLANE_ST_OK);
     pb.b.step = (uint8_t)step;
-    pb.b.key = key;
+    pb.b.key = at;
     pb.b.ports = (uint8_t)pl_ports();
     for (unsigned i = 0u; i < sizeof(pb.b.at) / sizeof(pb.b.at[0]); ++i) {
-        pb.b.at[i] = i == 0u ? key : PLANE_K_NONE;
+        pb.b.at[i] = i == 0u ? at : PLANE_K_NONE;
     }
     pb.b.all = step == PLANE_STEP_CENTER && (bits & 32u) != 0u;
     if (step == PLANE_STEP_RUNNING || step == PLANE_STEP_CENTERING) {

@@ -381,18 +381,18 @@ TEST_CASE(an_owed_port_reads_the_same_in_every_frame)
     bn_start(PLANE_RUN_LIMIT_RUN, false);
     np.accepted = true;
     bn_ms(200u);
-    unsigned frames = 0u;
-    for (; frames < 3000u && servo_run_node_owed() != NULL; ++frames) {
+    unsigned seen = 0u;
+    for (; seen < 3000u && servo_run_node_owed() != NULL; ++seen) {
         if (!bn_shows(PLANE_C_LEAVE_PORT, 0) || bn_shows(PLANE_C_ONLY, 0)
             || pb_ready() || !owed_row()) {
-            T_FAIL("frame %u: LEAVE %d, ONLY %d, ready %d, said %d", frames,
+            T_FAIL("frame %u: LEAVE %d, ONLY %d, ready %d, said %d", seen,
                    bn_shows(PLANE_C_LEAVE_PORT, 0),
                    bn_shows(PLANE_C_ONLY, 0), pb_ready(), owed_row());
             break;
         }
         bn_ms(20u);
     }
-    CHECK(frames > 500u);               /* 3 tries, 5s apart */
+    CHECK(seen > 500u);                 /* 3 tries, 5s apart */
     CHECK(servo_run_node_owed() == NULL);
     bn_ms(100u);
     CHECK(bn_shows(PLANE_C_ONLY, 0));
