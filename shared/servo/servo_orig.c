@@ -285,6 +285,18 @@ static void close_one(servo_orig_list_t *l, uint32_t no, bool back)
     ++l->seq;
 }
 
+void servo_orig_restoring(servo_orig_list_t *l, uint32_t no,
+                          const uint16_t now[SERVO_ORIG_FIELDS])
+{
+    const servo_orig_t *o = servo_orig_by_no(l, no);
+    if (o != NULL) {
+        servo_orig_t *to = &l->rec[o - l->rec];
+        memcpy(to->left, now, sizeof(to->left));
+        memcpy(to->sent, to->value, sizeof(to->sent));
+        to->last = ++l->seq;
+    }
+}
+
 void servo_orig_restored(servo_orig_list_t *l, uint32_t no)
 {
     close_one(l, no, true);

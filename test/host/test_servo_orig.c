@@ -266,6 +266,32 @@ TEST_CASE(a_label_on_the_wrong_servo_offers_nothing)
     own_is(&b, 150u, 150u);
 }
 
+/* A RESTORE is cut between two registers.  The servo fits the record it came
+ * from, which RESTORE offers again, and a run that fails then joins it: the
+ * mix is nobody's own.  Another record does not take it. */
+TEST_CASE(a_cut_restore_stays_with_its_record)
+{
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t r = kst("SRV-1", 150u, 150u);
+    run_to(&r, 93u, 86u, false, "A");
+    servo_orig_restoring(&l, 0u, r.now);        /* none picked */
+    servo_orig_restoring(&l, 77u, r.now);
+    CHECK_EQ(l.rec[0].sent[0], 93u);
+    servo_orig_restoring(&l, l.rec[0].no, r.now);
+    own_is(&r, 150u, 150u);                     /* nothing landed */
+    r.now[1] = 150u;
+    own_is(&r, 150u, 150u);
+    run_to(&r, 70u, 60u, false, "B");
+    CHECK_EQ(l.n, 1u);
+    own_is(&r, 150u, 150u);
+    CHECK_STR_EQ(l.rec[0].file, "A");
+    servo_orig_restoring(&l, l.rec[0].no, r.now);
+    r.now[0] = r.now[1] = 150u;
+    own_is(&r, 150u, 150u);                     /* whole, not read yet */
+    servo_orig_restored(&l, l.rec[0].no);
+    CHECK_EQ(l.n, 0u);
+}
+
 /* The number tells the servo; the label comes with a later run that joins
  * the record, and a batch's row is told by it.  Another label on that servo
  * changes nothing. */
@@ -651,6 +677,7 @@ int main(void)
     RUN(a_label_set_late_has_its_own_record);
     RUN(values_set_by_hand_get_a_record_of_their_own);
     RUN(a_label_on_the_wrong_servo_offers_nothing);
+    RUN(a_cut_restore_stays_with_its_record);
     RUN(a_late_label_goes_to_the_record_of_the_number);
     RUN(a_pass_closes_the_record_that_gave_its_place);
     RUN(without_a_label_nobody_owns_a_record);
