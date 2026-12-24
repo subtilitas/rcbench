@@ -18,8 +18,6 @@
 
 /* servo_screen_core_int.h, whose layout macros the rig has too. */
 const char *nr_port_why(void);
-bool svs_seq_begin(void);
-bool svs_seq_busy(void);
 
 /** @brief The configuration of @p kind for S@p k, set up by the start. */
 static servo_run_cfg_t cfg_prep(servo_run_kind_t kind, unsigned k)
@@ -230,6 +228,10 @@ TEST_CASE(a_port_waits_while_a_session_holds_the_tunnel)
         run_for(100u);
     }
     CHECK_EQ(np.flash_n, 0u);
+    /* The STOP's rule had put it on PASS-THROUGH: the notice names the OFF. */
+    const char *say = servo_run_node_say();
+    CHECK(say != NULL && strstr(say, "S4 SOURCE OFF") != NULL);
+    CHECK(servo_run_node_say() == NULL);
 }
 
 /* The steps of another start are under way: the port waits for them. */

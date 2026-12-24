@@ -186,7 +186,7 @@
  * half and `link_dev.h` the IOmcu's. The module also holds the IOmcu's
  * update pages and the bring-up diagnosis.
  *
- * Entry points: \ref shared/link/include/link_pages.h "link_pages.h", \ref shared/link/include/link_msg.h "link_msg.h", \ref shared/link/include/rcbench_version.h "rcbench_version.h", \ref shared/link/include/link_can.h "link_can.h", \ref shared/link/include/link_dev.h "link_dev.h", \ref shared/link/include/link_host.h "link_host.h", \ref shared/link/include/link_port.h "link_port.h", \ref shared/link/include/link_control.h "link_control.h" and 14 more headers.
+ * Entry points: \ref shared/link/include/link_pages.h "link_pages.h", \ref shared/link/include/link_msg.h "link_msg.h", \ref shared/link/include/rcbench_version.h "rcbench_version.h", \ref shared/link/include/link_can.h "link_can.h", \ref shared/link/include/link_crc.h "link_crc.h", \ref shared/link/include/link_dev.h "link_dev.h", \ref shared/link/include/link_host.h "link_host.h", \ref shared/link/include/link_port.h "link_port.h" and 14 more headers.
  *
  * Uses: \ref shared/mstime.
  *
@@ -398,7 +398,7 @@
  * the host suite renders every screen. File names start with the screen's
  * name (`servo_`, `log_`, `esc_`, `upd_`, `srvn_`, `motor_`, `hitec_`).
  *
- * Entry points: \ref shared/ui/include/ui_theme.h "ui_theme.h", \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/ui_cats.h "ui_cats.h", \ref shared/ui/include/ui_text.h "ui_text.h" and 112 more headers.
+ * Entry points: \ref shared/ui/include/ui_theme.h "ui_theme.h", \ref shared/ui/include/plane_ctl.h "plane_ctl.h", \ref shared/ui/include/port_view.h "port_view.h", \ref shared/ui/include/prog_choice.h "prog_choice.h", \ref shared/ui/include/scanner_pane.h "scanner_pane.h", \ref shared/ui/include/servo_run.h "servo_run.h", \ref shared/ui/include/settings_screen.h "settings_screen.h", \ref shared/ui/include/srv_bond.h "srv_bond.h" and 113 more headers.
  *
  * Uses: \ref protocols/bleuart, \ref protocols/dialknob, \ref protocols/escwire, \ref protocols/hitec, \ref protocols/kst, \ref protocols/openyge, \ref protocols/pdmini, \ref protocols/prnengine, \ref protocols/rcnode, \ref protocols/sbus, \ref protocols/supvan, \ref protocols/witmotion, \ref shared/bench, \ref shared/can, \ref shared/clock, \ref shared/devupd, \ref shared/esc, \ref shared/files, \ref shared/fwupdate, \ref shared/gfx, \ref shared/link, \ref shared/logfile, \ref shared/mstime, \ref shared/outputs, \ref shared/plane, \ref shared/rxbus, \ref shared/safety, \ref shared/scanner, \ref shared/sense, \ref shared/servo, \ref shared/settings, \ref shared/text, \ref shared/touch, \ref shared/vibe.
  *

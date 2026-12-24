@@ -274,22 +274,8 @@ bool servo_run_node_take_again(void)
     return a;
 }
 
-/**
- * @brief A line of the port and its set points into sn.say.
- * @param fmt The text: the port, then two voltages.
- * @param k The port.
- * @param a The first, mV.
- * @param b The second, mV.
- * @return sn.say.
- */
-static const char *say_line(const char *fmt, unsigned k, uint16_t a,
-                            uint16_t b)
-{
-    snprintf(sn.say, sizeof(sn.say), fmt, k, (unsigned)(a / 1000u),
-             (unsigned)(a % 1000u / 10u), (unsigned)(b / 1000u),
-             (unsigned)(b % 1000u / 10u));
-    return sn.say;
-}
+/** @brief A voltage in mV as the two arguments of "%u.%02uV". */
+#define V_OF(mv) (unsigned)((mv) / 1000u), (unsigned)((mv) % 1000u / 10u)
 
 const char *servo_run_node_say(void)
 {
@@ -300,10 +286,16 @@ const char *servo_run_node_say(void)
     case SNP_SAY_BACK:    line = TR(SNP_S_BACK); break;
     case SNP_SAY_CHANGED: return TR(SNP_S_CHANGED);
     case SNP_SAY_STUCK:   return TR(SNP_S_STUCK);
-    case SNP_SAY_MV_LEFT: line = say_line(TR(SNP_S_MV_LEFT), p->say_k,
-                                          p->say_is, p->say_was); break;
-    case SNP_SAY_MV_DOWN: line = say_line(TR(SNP_S_MV_DOWN), p->say_k,
-                                          p->say_is, p->say_was); break;
+    case SNP_SAY_MV_LEFT:
+        snprintf(sn.say, sizeof(sn.say), TR(SNP_S_MV_LEFT),
+                 (unsigned)p->say_k, V_OF(p->say_is), V_OF(p->say_was));
+        line = sn.say;
+        break;
+    case SNP_SAY_MV_DOWN:
+        snprintf(sn.say, sizeof(sn.say), TR(SNP_S_MV_DOWN),
+                 (unsigned)p->say_k, V_OF(p->say_is), V_OF(p->say_was));
+        line = sn.say;
+        break;
     default:              return NULL;
     }
     if (p->say_off) {               /* it stood at PASS-THROUGH */
