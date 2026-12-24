@@ -711,6 +711,55 @@ TEST_CASE(a_row_learns_of_a_restore_after_a_restart)
     }
 }
 
+/* The left servo fails after a write, the right one of the same model then
+ * passes: its values, the ones the left one had before, are not the left
+ * one's.  With the same settings (set 0) and with another dead band (1). */
+TEST_CASE(another_servos_pass_leaves_the_restore_owed)
+{
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    static plane_batch_data_t d;
+    for (int set = 0; set < 2; ++set) {
+        bp_servo_t *sv = to_ready(0u, 0.0f, 0.0f, 0.0f);
+        memset(mem, 0, sizeof(mem));
+        servo_orig_keep_start(mem, NULL, 0u);
+        const uint16_t was[2] = { servo(KST_F_LEFT_ANGLE),
+                                  servo(KST_F_RIGHT_ANGLE) };
+        if (set == 1) {
+            kst_image_t img;
+            uint8_t *reg = bp.servo[PLANE_K_AILERON_R1].reg;
+            memcpy(img.r, reg, sizeof(img.r));
+            CHECK(kst_field_set(&img, KST_F_DEAD_BAND,
+                                (uint16_t)(kst_field_get(&img, KST_F_DEAD_BAND)
+                                           + 1u)));
+            memcpy(reg, img.r, sizeof(img.r));
+        }
+        fails_after_a_write(sv);
+        bp_ms(500u);
+        CHECK_EQ(pb_row_now()->restore[0], was[0]);
+        bp_tap(PLANE_C_GO_ON, 0);
+        CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
+        if (pb.b.step == PLANE_STEP_CENTER) {
+            bp_clip(PLANE_K_NONE);
+            bp_center();
+        }
+        (void)run_it();
+        CHECK_EQ(pb.b.ended, PLANE_ENDED_PASS);
+        CHECK_EQ(pb.res.found[0], was[0]);  /* it held the left one's */
+        CHECK_EQ(pb.res.found[1], was[1]);
+        bp_ms(500u);
+        for (int boot = 0; boot < 2; ++boot) {
+            CHECK(!pb_put_back());
+            CHECK(!servo_run_put_back("KST_X10-0000A", was));
+            CHECK(bp_batch(1u, &d));
+            CHECK_EQ(d.row[PLANE_K_AILERON_L1].restore[0], was[0]);
+            CHECK_EQ(d.row[PLANE_K_AILERON_L1].restore[1], was[1]);
+            CHECK_EQ(d.row[PLANE_K_AILERON_R1].restore[0], 0u);
+            servo_orig_keep_start(mem, NULL, 0u);
+        }
+        bp_down();
+    }
+}
+
 /* A surface so far off level that the run's way would take it near upright: the
  * hinge is level, and the first move ends the run before a write, as too steep
  * and not as a node that did not move.  More than 60° off, READY says so. */
@@ -769,6 +818,7 @@ int main(void)
     RUN(a_failed_run_names_the_values_it_left);
     RUN(more_travel_than_before_is_no_restore);
     RUN(a_row_learns_of_a_restore_after_a_restart);
+    RUN(another_servos_pass_leaves_the_restore_owed);
     RUN(a_surface_near_upright_ends_before_a_write);
     RUN(a_node_off_the_line_reads_the_true_throw);
     RUN(no_steep_end_after_a_write);
