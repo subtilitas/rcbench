@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hitec_limit_panel_rig.h"
+#include "hitec_prog_run.h"
 #include "servo_active.h"
 
 #include "servo_ready_int.h"
@@ -558,11 +559,13 @@ TEST_CASE(the_hitec_page_dismisses_a_record)
     hitec_panel_run_end();
     CHECK_EQ(servo_orig_keep_count(false), 1u);
     snprintf(t, sizeof(t), TR(SOR_LIST), 1u);
+    CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_SOFT_START, 60),
+             HITEC_PROG_EDIT_OK);
     restore_open();
     page_press(hitec_panel_choice_rect(entry(t)), 0u);
     page_press(hitec_panel_choice_rect(entry("3351/13003 HITEC001  FITS")), 0u);
     CHECK_EQ(hitec_panel_editor(), 0);
-    CHECK_EQ(hitec_prog_changes(model()), 0u);
+    CHECK_EQ(hitec_prog_changes(model()), 1u);  /* the edit stands */
     CHECK_EQ(servo_orig_keep_count(false), 1u);
     const unsigned saves = g_drv.d_saves;
     for (int k = 0; k < 2; ++k) {
@@ -632,11 +635,28 @@ TEST_CASE(a_restore_cancelled_keeps_the_edits)
              HITEC_PROG_EDIT_OK);
     CHECK_EQ(hitec_prog_edit(hitec_panel_model(), HITEC_P_D_LEFT_END, 5000),
              HITEC_PROG_EDIT_OK);
+    /* A record whose end the servo does not take. */
+    static const uint16_t k_bad[2] = { 3351u, UINT16_MAX };
+    static const uint16_t k_good[2] = { 3351u, 13003u };
+    hitec_prog_t *p = hitec_panel_model();
+    uint16_t rules = 0u;
+    const hitec_image_t mine = *hitec_prog_draft(p);
+    CHECK(!hitec_prog_draft_ends(p, k_bad, &rules));
+    CHECK(memcmp(&mine, hitec_prog_draft(p), sizeof(mine)) == 0);
     restore_open();
     page_press(hitec_panel_choice_rect(entry(TR(KP_FROM_RUN))), 0u);
     page_press(hitec_panel_apply_rect(), 2300u);
     hl_ms(12000u);
     CHECK_EQ(hitec_prog_changes(model()), 0u);
+    hitec_prog_draft_back(p);       /* written: nothing to go back to */
+    CHECK_EQ(hitec_prog_changes(p), 0u);
+    CHECK_EQ(hitec_prog_edit(p, HITEC_P_D_SOFT_START, 80),
+             HITEC_PROG_EDIT_OK);
+    CHECK(hitec_prog_draft_ends(p, k_good, &rules));
+    (void)hitec_prog_read(p);
+    hl_ms(8000u);
+    hitec_prog_draft_back(p);       /* nor after a read */
+    CHECK_EQ(hitec_prog_changes(p), 0u);
     CHECK_EQ(g_drv.dreg[0xB2], 3351u);
     CHECK_EQ(servo_orig_keep_count(false), 0u);
     (void)hitec_prog_leave(hitec_panel_model());

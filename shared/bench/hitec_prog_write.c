@@ -883,7 +883,6 @@ void hpw_write_done(hitec_prog_t *p, hitec_ses_t r)
     if (r == HITEC_SES_OK) {
         p->servo = p->ses.image;
         p->draft = p->servo;
-        p->kept_on = false;
         p->must_read = false;
         rec_clear(p);
         (void)say(p, kind == (uint8_t)HITEC_PROG_WR_REPAIR
