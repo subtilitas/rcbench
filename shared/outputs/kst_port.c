@@ -44,17 +44,17 @@ _Static_assert(LINK_KS_W_SUPPLY_MV == LINK_KS_W_VIEW + 1
 
 /** @brief Where a wait for the supply is. */
 enum {
-    SUP_NONE = 0, /* no supply in this step */
-    SUP_OFF,      /* waits for the read that shows it off */
-    SUP_ON,       /* waits for the read that shows it on */
-    SUP_TIMED,    /* read; the time after it runs from t1_ms */
+    SUP_NONE = 0, /**< no supply in this step */
+    SUP_OFF,      /**< waits for the read that shows it off */
+    SUP_ON,       /**< waits for the read that shows it on */
+    SUP_TIMED,    /**< read; the time after it runs from t1_ms */
 };
 
 /** @brief Why PROGRAMMING is left once the session has ended. */
 enum {
-    LEAVE_NONE = 0,
-    LEAVE_ASKED,  /* POWER_CYCLED or REBOOT */
-    LEAVE_FORCED, /* the supply went off under the port */
+    LEAVE_NONE = 0, /**< it is not left */
+    LEAVE_ASKED,  /**< POWER_CYCLED or REBOOT */
+    LEAVE_FORCED, /**< the supply went off under the port */
 };
 
 /* --- the driver the session sees --------------------------------------------- */

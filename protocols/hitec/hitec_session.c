@@ -11,19 +11,26 @@
 #include <string.h>
 
 /** @brief Operation the session runs. */
-enum { OP_NONE = 0, OP_ENTER, OP_READ, OP_WRITE, OP_LEAVE, OP_MOVE };
+enum {
+    OP_NONE = 0, /**< none; the last result stands */
+    OP_ENTER,    /**< the way into programming mode */
+    OP_READ,     /**< a read of the addresses in todo */
+    OP_WRITE,    /**< the steps of a plan */
+    OP_LEAVE,    /**< the way out of programming mode */
+    OP_MOVE      /**< a position sent, then the position read */
+};
 
 /** @brief The step an operation is at. */
 enum {
-    PH_C_POWER = 0,  /* classic entry: POWER, the servo's first `+` */
-    PH_C_NEXT,       /* classic entry: the servo's next `+` */
-    PH_C_FIRST,      /* classic entry: the first command */
-    PH_D_POWER,      /* D series entry: POWER */
-    PH_READ,         /* one address of todo */
-    PH_WRITE,        /* plan.step[step_index] */
-    PH_LEAVE,        /* classic POWER, D series reboot */
-    PH_MOVE,         /* D series 0x1E write, classic 0x66 */
-    PH_POS,          /* D series 0x0C read, classic 0x65 */
+    PH_C_POWER = 0,  /**< classic entry: POWER, the servo's first `+` */
+    PH_C_NEXT,       /**< classic entry: the servo's next `+` */
+    PH_C_FIRST,      /**< classic entry: the first command */
+    PH_D_POWER,      /**< D series entry: POWER */
+    PH_READ,         /**< one address of todo */
+    PH_WRITE,        /**< plan.step[step_index] */
+    PH_LEAVE,        /**< classic POWER, D series reboot */
+    PH_MOVE,         /**< D series 0x1E write, classic 0x66 */
+    PH_POS,          /**< D series 0x0C read, classic 0x65 */
 };
 
 /** @brief The first command's first byte, as the HPP-21 Plus sends it. */

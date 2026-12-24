@@ -647,6 +647,9 @@ void servo_run_node_written(const rio_bind_res_t *res);
  *         there is one; servo_run_node_leave() ends it.
  *  @return Valid until the next call. */
 const char *servo_run_node_owed(void);
+/** @brief The line of the port the run that just ended gives back; NULL for
+ *         none.  @return Valid until the next call. */
+const char *servo_run_node_returns(void);
 /** @brief Whether that port is the bound node's.  @return true then. */
 bool servo_run_node_here(void);
 /** @brief The node port a screen needs the node's pages for: SERVO's target,

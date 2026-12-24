@@ -280,12 +280,14 @@ What stood before is in the panel's flash, with a checksum, before the first
 change. The panel gives it back only while the node is SAFE, the rail and every
 port are off, and no other run or programmer uses the node.
 
-- The end of the run itself gives the voltage's set point back. A port that goes
-  back later never raises it: the set point stays or goes down, and a notice names
-  both values.
+- The end of the run itself gives the voltage's set point back, from the run's own
+  last step. When that write is not taken within 3s, or the port goes back later
+  after a STOP, an error, a lost link or a restart, the set point is not raised any
+  more: it stays or goes down, and a notice names both values.
 - A port that somebody changed or bound elsewhere in between stays as it is, and a
   notice says so.
-- A port whose SOURCE was OFF ends at OFF. One that was at BENCH with a free pin
+- A port whose SOURCE was OFF ends at OFF, also when somebody set PASS-THROUGH since;
+  the notice then says SOURCE OFF. One that was at BENCH with a free pin
   can end at PASS-THROUGH: the node sets that itself after a lost link or a STOP.
 - When the node refuses the way back 3 times, 5s apart, the port stays as it is,
   and a notice says so. No answer is no refusal: the panel then tries again
@@ -293,7 +295,8 @@ port are off, and no other run or programmer uses the node.
 - A stored line that does not read is never given back. The page says so, and no run
   starts before LEAVE THAT PORT SO. Look at OUTPUTS first.
 
-While a port goes back, SERVO's own runs on the node are refused with BUSY.
+While a port goes back, the hold on this page is grey with the reason BUSY, and
+SERVO's own runs on the node are refused with BUSY.
 
 Nothing starts, with the reason on the page:
 

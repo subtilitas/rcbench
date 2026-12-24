@@ -228,6 +228,35 @@ TEST_CASE(a_port_waits_while_a_session_holds_the_tunnel)
         run_for(100u);
     }
     CHECK_EQ(np.flash_n, 0u);
+    /* The STOP's rule had put it on PASS-THROUGH: the notice names the OFF. */
+    const char *say = servo_run_node_say();
+    CHECK(say != NULL && strstr(say, "S4 SOURCE OFF") != NULL);
+    CHECK(servo_run_node_say() == NULL);
+}
+
+/* The steps of another start are under way: the port waits for them. */
+TEST_CASE(a_port_waits_while_a_start_is_under_way)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    snp_note_t o;
+    memset(&o, 0, sizeof(o));
+    o.k = 4u;
+    (void)snprintf(o.addr, sizeof(o.addr), "%s",
+                   settings_text(SET_TEXT_SNODE_ADDR));
+    np.flash_n = snp_note_put(&o, np.flash);
+    np.accepted = false;
+    np_restart();
+    run_for(2000u);
+    CHECK(svs_seq_begin());
+    CHECK(svs_seq_busy());
+    np.accepted = true;
+    unsigned held = 0u;
+    for (int i = 0; i < 100 && svs_seq_busy(); ++i, ++held) {
+        CHECK(!srn_working());
+        CHECK(np.flash_n != 0u);
+        run_for(20u);
+    }
+    CHECK(held > 2u);
 }
 
 /* A rail that does not come on is an error of the bench, with its line. */
@@ -339,6 +368,7 @@ int main(void)
     RUN(a_release_while_it_prepares_gives_the_port_back);
     RUN(no_start_while_the_port_goes_back);
     RUN(a_port_waits_while_a_session_holds_the_tunnel);
+    RUN(a_port_waits_while_a_start_is_under_way);
     RUN(a_rail_that_does_not_come_on_is_an_error);
     RUN(one_hold_and_one_card_center_two_ports);
     RUN(any_fault_from_the_hold_on_ends_off_and_as_before);

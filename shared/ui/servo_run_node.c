@@ -48,7 +48,14 @@ static struct {
 
 /* ------------------------------------------------------------- the outlets */
 
-/** @brief A request to the node (snp_io_t). */
+/**
+ * @brief A request to the node (snp_io_t).
+ * @param ctx Not used.
+ * @param kind What is asked.
+ * @param on ON or OFF, or the source.
+ * @param a The mask or the set point.
+ * @param b srvn_req_t's b.
+ */
 static void out_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
                     uint16_t b)
 {
@@ -56,21 +63,35 @@ static void out_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
     srvn_screen_ask(kind, on, a, b);
 }
 
-/** @brief A register write to its IOmcu (snp_io_t). */
+/**
+ * @brief A register write to its IOmcu (snp_io_t).
+ * @param ctx Not used.
+ * @param job The registers.
+ * @return false when none is taken now.
+ */
 static bool out_write(void *ctx, rio_bind_job_t *job)
 {
     (void)ctx;
     return outputs_node_post(job);
 }
 
-/** @brief The note to the flash (snp_io_t). */
+/**
+ * @brief The note to the flash (snp_io_t).
+ * @param ctx Not used.
+ * @param note The bytes; NULL to erase.
+ * @param n How many, 0 to erase.
+ * @return whether the flash holds them.
+ */
 static bool out_keep(void *ctx, const uint8_t *note, size_t n)
 {
     (void)ctx;
     return sn.keep != NULL && sn.keep(sn.ctx, note, n);
 }
 
-/** @brief The preparation, set up once. */
+/**
+ * @brief The preparation, set up once.
+ * @return It.
+ */
 static snp_t *prep(void)
 {
     if (!sn.ready) {
@@ -97,7 +118,10 @@ void servo_run_node_written(const rio_bind_res_t *res)
     snp_written(prep(), res);
 }
 
-/** @brief What the preparation sees now. */
+/**
+ * @brief What the preparation sees now.
+ * @return It.
+ */
 static snp_in_t in_now(void)
 {
     const srv_view_t *v = srvn_screen_view();
@@ -113,7 +137,12 @@ static snp_in_t in_now(void)
     return in;
 }
 
-/** @brief What the configuration's run needs, and at which voltage. */
+/**
+ * @brief What the configuration's run needs, and at which voltage.
+ * @param c The configuration.
+ * @param mv Receives the voltage.
+ * @return A programming port or a slot.
+ */
 static snp_for_t need_of(const servo_run_cfg_t *c, uint16_t *mv)
 {
     const bool test = c->kind == SERVO_RUN_TEST;
@@ -124,7 +153,11 @@ static snp_for_t need_of(const servo_run_cfg_t *c, uint16_t *mv)
 
 /* --------------------------------------------------------------- the words */
 
-/** @brief What has the pin of port @p k on OUTPUTS, for a person. */
+/**
+ * @brief What has the pin of port @p k on OUTPUTS, for a person.
+ * @param k The port.
+ * @return The name.
+ */
 static const char *driver_name(unsigned k)
 {
     const rio_snap_t *snap = servo_node_drive_snap();
@@ -146,7 +179,13 @@ static const char *driver_name(unsigned k)
     return "DSHOT";                     /* a programming port's */
 }
 
-/** @brief @p why as a line for port @p k.  @return sn.line */
+/**
+ * @brief @p why as a line for port @p k.
+ * @param why The reason.
+ * @param k The port.
+ * @param mv The run's voltage.
+ * @return sn.line
+ */
 static const char *line_of(snp_why_t why, unsigned k, uint16_t mv)
 {
     char *b = sn.line;
@@ -235,29 +274,40 @@ bool servo_run_node_take_again(void)
     return a;
 }
 
-/** @brief A line of the port and its set points into sn.say. */
-static const char *say_line(const char *fmt, unsigned k, uint16_t a,
-                            uint16_t b)
-{
-    snprintf(sn.say, sizeof(sn.say), fmt, k, (unsigned)(a / 1000u),
-             (unsigned)(a % 1000u / 10u), (unsigned)(b / 1000u),
-             (unsigned)(b % 1000u / 10u));
-    return sn.say;
-}
+/** @brief A voltage in mV as the two arguments of "%u.%02uV". */
+#define V_OF(mv) (unsigned)((mv) / 1000u), (unsigned)((mv) % 1000u / 10u)
 
 const char *servo_run_node_say(void)
 {
-    const snp_t *p = prep();
-    switch (snp_take_say(prep())) {
-    case SNP_SAY_BACK:    return TR(SNP_S_BACK);
+    snp_t *p = prep();
+    const snp_say_t what = snp_take_say(p);
+    const char *line = NULL;
+    switch (what) {
+    case SNP_SAY_BACK:    line = TR(SNP_S_BACK); break;
     case SNP_SAY_CHANGED: return TR(SNP_S_CHANGED);
     case SNP_SAY_STUCK:   return TR(SNP_S_STUCK);
-    case SNP_SAY_MV_LEFT: return say_line(TR(SNP_S_MV_LEFT), p->say_k,
-                                          p->say_is, p->say_was);
-    case SNP_SAY_MV_DOWN: return say_line(TR(SNP_S_MV_DOWN), p->say_k,
-                                          p->say_is, p->say_was);
+    case SNP_SAY_MV_LEFT:
+        snprintf(sn.say, sizeof(sn.say), TR(SNP_S_MV_LEFT),
+                 (unsigned)p->say_k, V_OF(p->say_is), V_OF(p->say_was));
+        line = sn.say;
+        break;
+    case SNP_SAY_MV_DOWN:
+        snprintf(sn.say, sizeof(sn.say), TR(SNP_S_MV_DOWN),
+                 (unsigned)p->say_k, V_OF(p->say_is), V_OF(p->say_was));
+        line = sn.say;
+        break;
     default:              return NULL;
     }
+    if (p->say_off) {               /* it stood at PASS-THROUGH */
+        if (what == SNP_SAY_BACK) {
+            snprintf(sn.say, sizeof(sn.say), "%s", line);
+        }
+        const size_t at = strlen(sn.say);
+        snprintf(&sn.say[at], sizeof(sn.say) - at, TR(SNP_S_OFF),
+                 (unsigned)p->say_k);
+        line = sn.say;
+    }
+    return line;
 }
 
 bool servo_run_node_card(void)
@@ -328,14 +378,27 @@ bool srn_working(void)
     return snp_working(prep());
 }
 
+/**
+ * @brief The line of a port on its way back.
+ * @param p The state.
+ * @return sn.busy.
+ */
+static const char *busy_line(const snp_t *p)
+{
+    snprintf(sn.busy, sizeof(sn.busy), TR(SNP_W_BUSY), (unsigned)p->note.k);
+    return sn.busy;
+}
+
 const char *srn_busy_why(void)
 {
     const snp_t *p = prep();
-    if (svs_run_cfg() != NULL || !snp_working(p)) {
-        return NULL;
-    }
-    snprintf(sn.busy, sizeof(sn.busy), TR(SNP_W_BUSY), (unsigned)p->note.k);
-    return sn.busy;
+    return (svs_run_cfg() != NULL || !snp_working(p)) ? NULL : busy_line(p);
+}
+
+const char *servo_run_node_returns(void)
+{
+    const snp_t *p = prep();
+    return snp_returns(p) ? busy_line(p) : NULL;
 }
 
 bool srn_proven(void)

@@ -9,13 +9,21 @@
 
 #include <string.h>
 
-/** @brief The adapter behind an interface pointer. */
+/**
+ * @brief The adapter behind an interface pointer.
+ * @param b an interface of a bus this file made
+ * @return its rxbus_sumd_t: base is the first member
+ */
 static rxbus_sumd_t *self(rxbus_t *b)
 {
     return (rxbus_sumd_t *)b;
 }
 
-/** @brief The adapter behind a const interface pointer. */
+/**
+ * @brief The adapter behind a const interface pointer.
+ * @param b an interface of a bus this file made
+ * @return its rxbus_sumd_t
+ */
 static const rxbus_sumd_t *self_c(const rxbus_t *b)
 {
     return (const rxbus_sumd_t *)b;

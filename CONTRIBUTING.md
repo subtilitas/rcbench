@@ -138,14 +138,18 @@ A change fails if:
 
 - coverage drops below 94% overall, or any single file below 85%;
 - a C file under `shared/`, or under `protocols/` outside a module's
-  `rp2350/` folder, is in neither `TRACKED` nor `DATA_ONLY` in
-  `tools/coverage.py`, is not compiled into the host suite, or is linked by
-  no test, or the coverage figure in `README.md` or `README-de.md` is more
+  `rp2350/` folder, is in no `CMakeLists.txt` of its module
+  (`tools/module_sources.py --check`), is not compiled into the host suite, or
+  is linked by no test, or the coverage figure in `README.md` or `README-de.md` is more
   than 1 percentage point from the measurement;
 - a module under `protocols/` breaks a rule of
   [Where code goes](#where-code-goes): `tools/check_protocols.py` names the
   file and the include, the header that does not compile as C11 or C++17,
   or the part that is missing;
+- a module includes a header of its own or a higher level, or one its line in
+  `tools/layers.txt` does not name: `tools/check_layers.py --check` names the
+  file, the line and what to do
+  ([Layers](docs/Building.md#layers));
 - a screen's render changes and the committed images in `docs/img/` were not
   regenerated with `tools/render_ui.py`. Review the new images before
   committing them;
@@ -372,6 +376,9 @@ under `shared/safety` or `shared/outputs` is added or changed.
   the stores and the screens.
 - `firmware/` is hardware access and wiring. A rule in a firmware file belongs
   in `shared/` or in a protocol core, with a test.
+- A module includes modules of lower levels only
+  ([Layers](docs/Building.md#layers)). A new C file is one entry in its
+  module's `CMakeLists.txt` ([A new C file](docs/Building.md#a-new-c-file)).
 
 ## The active output
 
@@ -407,7 +414,10 @@ tables (`gfx_font*`, `*_gen.c`, `board_drawing_*`) do not.
   result.
 - Each file-scope variable, `static` ones too, has a block with a
   `@brief`; a struct member has one or a trailing `/**< */`.
-- A `static` helper in a `.c` file has at least a `@brief`.
+- A `static` helper in a `.c` file has the same block: units and ranges of the
+  parameters, and what it returns on an error.
+- An enumerator has a trailing `/**< */` or a block above it. One whose name
+  says it all goes into `tools/doc_gaps_names.txt` with the reason.
 - Every `/**` or `/*!` block has a `@brief`, except a member's trailing
   `/**< */`, a group block (`@{`, `@}`, `@name`) and the `@file` block.
 - A brief is an explicit `@brief`. The first sentence of a block is not
@@ -471,6 +481,13 @@ request and a new one does.
   A renamed or moved file counts as new, so splitting a file documents
   every function that moves. An old gap on a line the pull request does
   not touch stays listed.
+
+  The same run counts what Doxygen does not report
+  (`tools/doc_gaps.py`): static helpers without `@param` or `@return`, blocks
+  without `@brief`, enumerators without a text.
+  `tools/doc_gaps_baseline.txt` holds the count of each file and kind, and a
+  file with more fails. `tools/doc_check.py --update` lowers the counts and
+  raises none; `--update FILE` lets those of a file rise, for one that moved.
 - ruff's D rules (pydocstyle, Google convention) in `ruff.toml`. Every
   Python file passes every D rule: a missing or malformed docstring is an
   error, and no file is excused.
@@ -499,12 +516,10 @@ Two more checks keep the comments true to the tree. Both run in CI beside
   `shared/ui/plane`, `protocols/<name>`, `firmware/<name>`,
   each component of `firmware/panel/components/`): a summary of at most
   25 words and, where the module needs it, a short paragraph. The
-  `Entry points`, `Uses`, `Used by` and `Documentation` lines at the end of a block and
-  the module tables of `tools/doxygen/mainpage.dox` are written by
-  `tools/check_api_modules.py --update`. The check also fails on a header
-  in `protocols/` that includes one of `shared/` or `firmware/`, and on a
-  header in `shared/` that includes one of `firmware/`. A new module
-  folder gets its block in the pull request that adds it.
+  `Level`, `Entry points`, `Uses`, `Used by` and `Documentation` lines at the end of a
+  block and the tables of levels and modules of `tools/doxygen/mainpage.dox` are
+  written by `tools/check_api_modules.py --update`, the levels from
+  `tools/layers.txt`. A new module folder gets its block in the pull request that adds it.
 
 `doc_check.py` and `tools/install_doxygen.sh` run on Linux on x86-64, as
 in CI. On Windows (Git Bash), `doc_check.py` runs with a Doxygen 1.18.0

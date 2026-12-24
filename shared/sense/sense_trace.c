@@ -288,9 +288,9 @@ static bool mark(sense_trace_out_t *o, sense_trace_trig_t kind, uint32_t t,
 
 /** @brief Where a trigger went. */
 typedef enum {
-    TRIG_LOST = 0,  /* a queue was full: counted                     */
-    TRIG_PLACED,    /* its line is in the trace under way            */
-    TRIG_WAITS,     /* it waits for the next trace                   */
+    TRIG_LOST = 0,  /**< a queue was full: counted                     */
+    TRIG_PLACED,    /**< its line is in the trace under way            */
+    TRIG_WAITS,     /**< it waits for the next trace                   */
 } place_t;
 
 /**
@@ -731,15 +731,15 @@ static void line_end(const sense_trace_out_t *o, sense_trace_end_t why,
 
 /** @brief What writing a line changes. */
 typedef enum {
-    ACT_NONE = 0,   /* nothing to write yet                          */
-    ACT_STAGE,      /* a header line: the stage moves on             */
-    ACT_MARK,
-    ACT_MARK_STALLED, /* a trigger line, core 1 not seen past its time */
-    ACT_LOST,       /* the $L line of the record at the tail         */
-    ACT_LOST_AHEAD, /* a $L line with no record kept since the drop  */
-    ACT_REC,        /* the record at the tail, with or without a line */
-    ACT_END,        /* the end line, on the trace's time             */
-    ACT_END_SETUP,  /* the end line, at a set-up record              */
+    ACT_NONE = 0,   /**< nothing to write yet                          */
+    ACT_STAGE,      /**< a header line: the stage moves on             */
+    ACT_MARK,         /**< a trigger line */
+    ACT_MARK_STALLED, /**< a trigger line, core 1 not seen past its time */
+    ACT_LOST,       /**< the $L line of the record at the tail         */
+    ACT_LOST_AHEAD, /**< a $L line with no record kept since the drop  */
+    ACT_REC,        /**< the record at the tail, with or without a line */
+    ACT_END,        /**< the end line, on the trace's time             */
+    ACT_END_SETUP,  /**< the end line, at a set-up record              */
 } act_t;
 
 /**
@@ -817,7 +817,11 @@ static bool lost_all_past(const sense_trace_out_t *o, uint32_t cut)
  * NOT_YET while core 1 has not finished a tick that started at or past @p t,
  * STALLED when it has not SENSE_TRACE_STALL_MS after @p t.
  */
-typedef enum { NOT_YET = 0, PASSED, STALLED } past_t;
+typedef enum {
+    NOT_YET = 0, /**< one can */
+    PASSED,      /**< none can */
+    STALLED      /**< core 1 is not seen past it: waited for no longer */
+} past_t;
 
 /**
  * @brief Classify a record time against what has been fed and the clock.

@@ -35,8 +35,7 @@ def test_a_source_in_neither_list_fails():
     out = problems(sources=SOURCES + ["shared/a/new.c"],
                    compiled=("a.c", "table.c", "new.c"))
     assert len(out) == 1
-    assert out[0].startswith("shared/a/new.c is in neither TRACKED nor "
-                             "DATA_ONLY")
+    assert out[0].startswith("shared/a/new.c is in no CMakeLists.txt")
 
 
 def test_a_source_the_suite_does_not_compile_fails():
@@ -94,8 +93,7 @@ def test_a_protocol_core_in_neither_list_fails():
     out = problems(sources=SOURCES + ["protocols/p/p.c"],
                    compiled=("a.c", "table.c", "p.c"))
     assert len(out) == 1
-    assert out[0].startswith("protocols/p/p.c is in neither TRACKED nor "
-                             "DATA_ONLY")
+    assert out[0].startswith("protocols/p/p.c is in no CMakeLists.txt")
 
 
 def test_a_pin_driver_is_not_a_source_of_the_measurement(tmp_path,

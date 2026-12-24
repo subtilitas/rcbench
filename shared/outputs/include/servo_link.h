@@ -71,9 +71,9 @@ typedef struct {
     bool     (*armed)(void *ctx);
     /** @brief A stop applied, or a disarm asked for since the write began. */
     bool     (*stopped)(void *ctx);
-    /** Raise @p a for the operator. */
+    /** @brief Raise @p a for the operator. */
     void     (*alert)(void *ctx, servo_link_alert_t a);
-    /** Disarm the bench, and tell the far end while @p link_up. */
+    /** @brief Disarm the bench, and tell the far end while @p link_up. */
     void     (*disarm)(void *ctx, bool link_up);
     /** @brief The arming policy's count of stops (arming_stop_count()). */
     uint32_t (*stop_count)(void *ctx);

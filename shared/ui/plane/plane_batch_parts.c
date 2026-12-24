@@ -89,11 +89,24 @@ gfx_rect_t pb_check_rect(int i)
     return gfx_rect_make(CX, y + i * READY_ROW_H, CW, READY_ROW_H);
 }
 
+/**
+ * @brief Whether READY offers to forget the learned direction.
+ * @return true then.
+ */
+static bool shows_way(void)
+{
+    return pb.b.step == (uint8_t)PLANE_STEP_READY && !pb_shows_maker()
+           && pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO && pb_way_now()->known;
+}
+
 int pb_check_room(int lines)
 {
     const int top = pb_check_rect(0).y;
-    return pb_asks_maker() ? (MAKER_Y - top) / READY_ROW_H
-                           : (LOW_Y - top - 6 - 22 * lines) / READY_ROW_H;
+    const bool two = pb_node_owes()
+                     || (pb.failed != (uint8_t)PLANE_ST_OK && shows_way());
+    return pb_shows_maker() ? (MAKER_Y - top) / READY_ROW_H
+                            : ((two ? LOW2_Y : LOW_Y) - top - 6 - 22 * lines)
+                                  / READY_ROW_H;
 }
 
 /** @brief A button over the card's foot, or half of one. */
@@ -116,7 +129,7 @@ static void ready_parts(list_t *l)
         add(l, PLANE_C_CHECK, i, pb_check_rect(i));
     }
     const bool center = pb.b.step == (uint8_t)PLANE_STEP_CENTER;
-    const bool maker = !center && pb_asks_maker();
+    const bool maker = !center && pb_shows_maker();
     const bool again = pb.failed != (uint8_t)PLANE_ST_OK;
     for (int i = 0; maker && i < 4; ++i) {
         const int w = (CW - 8) / 2;
@@ -126,8 +139,7 @@ static void ready_parts(list_t *l)
     }
     /* Before the first servo a tap on a dot leaves it out, and NONE OF THEM
      * is the maker's skip. */
-    const bool way = !center && !maker && pb_way_now()->known
-                     && pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO;
+    const bool way = shows_way();
     const bool skip = !pb.b.all && !maker;
     if (skip) {
         add(l, PLANE_C_SKIP, 0, low(0, (again || way) ? 1 : 0));
@@ -137,9 +149,10 @@ static void ready_parts(list_t *l)
     }
     if (again) {
         add(l, PLANE_C_SAVE_AGAIN, 0, way ? low(1, 0) : low(0, skip ? 2 : 0));
-    } else if (pb_on_node() && servo_run_node_owed() != NULL) {
+    } else if (pb_node_owes()) {
         add(l, PLANE_C_LEAVE_PORT, 0, low(center && pb.b.all ? 0 : 1, 0));
-    } else if (center && pb.b.all) {
+    } else if (center && pb.b.all
+               && !(pb_on_node() && servo_run_node_returns() != NULL)) {
         add(l, PLANE_C_ONLY, 0, low(0, 0));
     }
     add(l, PLANE_C_HOLD, 0, ui_footer_rect(UI_FOOTER_HOLD));

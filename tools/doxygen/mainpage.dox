@@ -39,7 +39,7 @@
  *
  * @section api_layers Layers
  *
- * The code is in three layers. An arrow reads "may include a header of".
+ * The code is in three folders, one above the other. An arrow reads "may include a header of".
  *
  * @htmlonly
  * <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 230" style="width:100%;max-width:540px;height:auto"
@@ -63,10 +63,30 @@
  * </svg>
  * @endhtmlonly
  *
- * `tools/check_api_modules.py` holds the three layers to this picture: it
- * fails on a header in `protocols/` that includes one of `shared/` or
- * `firmware/`, and on a header in `shared/` that includes one of `firmware/`.
- * Each module page lists the modules it uses and the modules that use it.
+ * Inside the folders each module stands on a level and includes modules of
+ * lower levels only. `tools/check_layers.py` holds every include to
+ * `tools/layers.txt`, from which this table is written:
+ *
+ * <!-- BEGIN LEVELS -->
+ * | Level | Holds | Modules |
+ * | ---: | --- | --- |
+ * | 12 | The images: one firmware each | \ref firmware/panel, \ref firmware/iomcu, \ref firmware/node, \ref firmware/dial, \ref firmware/rpbb, `testbench/touch-injector/rp2350` |
+ * | 11 | Parts of the firmware that build on other parts of it | \ref firmware/nodecore, \ref firmware/panel/components/wifi_access |
+ * | 10 | Drivers and glue on an SDK (software development kit) | \ref firmware/devota, \ref firmware/panel/components/art_flash, \ref firmware/panel/components/c6_link, \ref firmware/panel/components/can_twai, \ref firmware/panel/components/display, \ref firmware/panel/components/fw_ota, \ref firmware/panel/components/gt911, \ref firmware/panel/components/settings_nvs, \ref firmware/panel/components/storage, `firmware/rpbb/core` |
+ * | 9 | Pins of the panel's board; the touch injector's rules | \ref firmware/panel/components/board, \ref testbench/touch-injector/core |
+ * | 8 | The rules every node shares | \ref shared/ncore |
+ * | 7 | The small screens | \ref shared/dial |
+ * | 6 | The panel's screens; the LA's files | \ref shared/ui, \ref shared/la_sr |
+ * | 5 | Services on the bench's model | \ref shared/devupd, \ref shared/prnfiles, \ref shared/rsn9, \ref shared/settings, \ref shared/webaccess |
+ * | 4 | Outputs, updates and a plane's set-up | \ref shared/fwupdate, \ref shared/outputs, \ref shared/plane |
+ * | 3 | The bench's model, sensors, safety and card files | \ref shared/artwork, \ref shared/bench, \ref shared/can, \ref shared/files, \ref shared/safety, \ref shared/sense |
+ * | 2 | The link, logs, receiver buses and servo procedures | \ref shared/link, \ref shared/logfile, \ref shared/rxbus, \ref shared/servo |
+ * | 1 | Modules that use no other | \ref shared/clock, \ref shared/esc, \ref shared/gfx, \ref shared/ledstrip, \ref shared/mstime, \ref shared/scanner, \ref shared/text, \ref shared/touch, \ref shared/vibe |
+ * | 0 | One wire format or library each | every folder of `protocols`, every folder of `third_party` |
+ * <!-- END LEVELS -->
+ *
+ * Each module page names its level and lists the modules it uses and the
+ * modules that use it.
  *
  * @section api_rules Rules
  *

@@ -83,7 +83,7 @@ typedef enum {
                                wire, Hitec without the sampler)           */
     RSN_PIO_LINE_PRE = 3, /**< a Hitec D line with its precharge sampler  */
     RSN_PIO_FIXED    = 4, /**< the PD mini UART, MIRROR, CAPTURE          */
-    RSN_PIO_USES     = 5,
+    RSN_PIO_USES     = 5, /**< the number of uses */
 } rsn_pio_use_t;
 
 /** @brief rsn_pio_begin()'s answer. */

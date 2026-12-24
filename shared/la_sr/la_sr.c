@@ -120,7 +120,11 @@ static la_sr_err_t entry_whole(la_sr_t *w, const char *name, const char *data,
 
 /* ------------------------------------------------------------ chunks */
 
-/** @brief Where the open chunk's bytes started. */
+/**
+ * @brief Where the open chunk's bytes started.
+ * @param w the archive, a chunk open
+ * @return the offset in the archive, bytes
+ */
 static uint64_t chunk_data_at(const la_sr_t *w)
 {
     const la_sr_entry_t *e = &w->entry[w->entries - 1u];

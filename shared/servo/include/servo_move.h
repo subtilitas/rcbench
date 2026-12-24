@@ -99,7 +99,7 @@ typedef enum {
 /** @brief A sample at the end of the meter's range. */
 typedef enum {
     SERVO_MOVE_CLIP_LOW  = -1,  /**< at or below the value given         */
-    SERVO_MOVE_CLIP_NONE =  0,
+    SERVO_MOVE_CLIP_NONE =  0,  /**< inside the range: the value itself */
     SERVO_MOVE_CLIP_HIGH =  1,  /**< at or above the value given         */
 } servo_move_clip_t;
 

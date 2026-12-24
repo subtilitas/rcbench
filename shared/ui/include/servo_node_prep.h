@@ -97,9 +97,21 @@ typedef enum {
 
 /** @brief Where it stands. */
 typedef enum {
-    SNP_IDLE = 0, SNP_OFF, SNP_SOURCE, SNP_WRITE, SNP_READ, SNP_VOLT,
-    SNP_RAIL, SNP_PORT, SNP_READY,
-    SNP_END, SNP_B_READ, SNP_B_WRITE, SNP_B_CHECK, SNP_B_SOURCE, SNP_B_VOLT,
+    SNP_IDLE = 0, /**< nothing; a note may be owed */
+    SNP_OFF,      /**< whatever was on goes off */
+    SNP_SOURCE,   /**< SOURCE BENCH */
+    SNP_WRITE,    /**< the registers written */
+    SNP_READ,     /**< and read back */
+    SNP_VOLT,     /**< the set point */
+    SNP_RAIL,     /**< the rail ON */
+    SNP_PORT,     /**< the port ON */
+    SNP_READY,    /**< the run may start */
+    SNP_END,      /**< SAFE and the OFFs, until the frame reads so */
+    SNP_B_READ,   /**< what stands is compared */
+    SNP_B_WRITE,  /**< the registers written back */
+    SNP_B_CHECK,  /**< and read back */
+    SNP_B_SOURCE, /**< the source put back */
+    SNP_B_VOLT,   /**< the set point put back, or left */
 } snp_st_t;
 
 /** @brief Why it does not go, or ended. */
@@ -122,12 +134,12 @@ typedef enum {
     SNP_LINK,        /**< the node's link or stream lost */
     SNP_STOPPED,     /**< the panel's STOP, or the caller's */
     SNP_TRIPPED,     /**< the rail tripped */
-    SNP_WHYS
+    SNP_WHYS         /**< how many */
 } snp_why_t;
 
 /** @brief What a person is to be told about the way back, once each. */
 typedef enum {
-    SNP_SAY_NONE = 0,
+    SNP_SAY_NONE = 0, /**< nothing */
     SNP_SAY_BACK,    /**< an owed note was given back */
     SNP_SAY_MV_LEFT, /**< given back, the set point left as it stands:
                           say_is, before the run say_was */
@@ -193,6 +205,8 @@ typedef struct {
                               snp_leave() */
     bool       stale;    /**< the flash holds one that is of no more use */
     bool       marked;   /**< and it is marked so */
+    bool       drop;     /**< a person left the port while it went back */
+    bool       say_off;  /**< PASS-THROUGH stood, and the port went to OFF */
     bool       pause;    /**< the next way back waits SNP_AGAIN_MS */
     bool       owed;     /**< the way back is not the run's own any more */
     bool       proven;   /**< END read SAFE, the rail and the ports off */
@@ -204,7 +218,7 @@ typedef struct {
     uint32_t   trips;    /**< the view's trips at the start */
     uint32_t   clean_ms; /**< the last try to empty the flash */
     uint32_t   other_ms; /**< B_SOURCE: the source last read otherwise */
-    uint16_t   last_mv;  /**< the set point up to END, the run's last step */
+    uint16_t   last_mv;  /**< the run's last step, frozen by snp_end() */
 } snp_t;
 
 /**
@@ -262,9 +276,12 @@ bool snp_preparing(const snp_t *p);
 /** @brief Whether it is at work: under way, READY, or on the way back.
  *  @param p The state.  @return true then; an owed note alone is not. */
 bool snp_working(const snp_t *p);
-/** @brief Whether a note waits for its node.
+/** @brief Whether a note waits for its node, or is tried again just now.
  *  @param p The state.  @return true then. */
 bool snp_owed(const snp_t *p);
+/** @brief Whether the port of the run that just ended goes back.
+ *  @param p The state.  @return true then; false for an owed one. */
+bool snp_returns(const snp_t *p);
 /** @brief A person leaves the port as the run set it, or has seen that a
  *         note does not read: the note goes.  @param p The state. */
 void snp_leave(snp_t *p);

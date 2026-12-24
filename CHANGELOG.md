@@ -6,6 +6,11 @@ history is in git.
 
 ## Unreleased
 
+- Developers: `tools/check_layers.py --check` holds the includes between the modules to the levels of
+  `tools/layers.txt` in CI, and `docs/Building.md` shows them. A new C file is one entry in its module's
+  `CMakeLists.txt`: the coverage, the renderers and the source checks read the list from there
+  (`tools/module_sources.py`). `tools/stack_check.py` and `tools/check_literals.py` read the
+  subfolders of `shared/ui`; the stack check left out PLANE's screen table.
 - A screen the panel opens by itself waits until no finger is on the panel. The IOmcu's offer,
   the release reminder, an update run, the restore offer and IOMCU under the logic analyser
   image changed the screen under a finger: the 2s hold on STOP that resets it was lost, and so
@@ -224,6 +229,10 @@ history is in git.
   of struct fields show each field's text, and the pages fit a phone's width.
   `tools/check_api_modules.py --check` keeps the pages and the layers true to
   the `#include` lines.
+- `tools/doc_check.py --check` counts the static helpers without `@param` or
+  `@return`, the comment blocks without `@brief` and the enumerators without a
+  text, and fails on a file with more than `tools/doc_gaps_baseline.txt` holds.
+  `protocols/` and `firmware/iomcu/` have none left.
 - `tools/check_comment_refs.py --check` fails CI on a comment that names a
   test, a call, a type, a macro, a variable or a file the tree does not have.
   The comments that named a gone name are corrected.

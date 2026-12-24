@@ -78,6 +78,11 @@ bool pb_node_saving(void)
            || plane_ctl_saving();
 }
 
+bool pb_node_owes(void)
+{
+    return pb_on_node() && servo_run_node_owed() != NULL;
+}
+
 bool pb_node_accept(void)
 {
     const srv_view_t *v = srvn_screen_view();
@@ -101,6 +106,15 @@ bool pb_node_rows(bool center)
         why = TR(PB_NODE_AWAY);
     } else if (why == NULL && v->bond != (uint8_t)SRVB_BONDED) {
         why = TR(PB_NODE_BOND);
+    }
+    /* A port on its way back, or one that waits: the hold stays grey, by the
+     * same line however often the panel tries. */
+    const char *back = servo_run_node_owed();
+    back = back != NULL ? back : servo_run_node_returns();
+    if (why == NULL && back != NULL) {
+        pb_check_t *r = pb_check(TR(PL_NODE), back, true);
+        (void)snprintf(r->value, sizeof(r->value), "%s", TR(PB_T_REFUSED_N));
+        return false;
     }
     if (why != NULL) {
         pb_check_t *r = pb_check(TR(PL_NODE), why, true);
@@ -129,8 +143,13 @@ bool pb_node_rows(bool center)
 
 /* ------------------------------------------------------ the node's card */
 
-/** @brief The node's screen as it asks, in outline: its title, what it does
- *         and its button.  @return the y below it */
+/**
+ * @brief The node's screen as it asks, in outline: its title, what it does and
+ *        its button.
+ * @param c The canvas.
+ * @param y Its top.
+ * @return the y below it
+ */
 static int draw_picture(gfx_canvas_t *c, int y)
 {
     const int x = PL_RX + 10, w = PL_RW - 20, h = 150;

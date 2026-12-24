@@ -39,17 +39,19 @@
 
 /** @brief Where a sync search stands. */
 typedef enum {
-    SERVO_SYNC_RUNNING = 0,
-    SERVO_SYNC_DONE,
-    SERVO_SYNC_FAULT,
+    SERVO_SYNC_RUNNING = 0, /**< a stage under way */
+    SERVO_SYNC_DONE,        /**< trim_us, travel_hi_us and travel_lo_us hold
+                                 the answers */
+    SERVO_SYNC_FAULT,       /**< ended without them; fault says why */
 } servo_sync_state_t;
 
 /** @brief Why a sync search stopped. */
 typedef enum {
-    SERVO_SYNC_FAULT_NONE = 0,
+    SERVO_SYNC_FAULT_NONE = 0, /**< running, or done */
     /** @brief Current crossed the hard ceiling.
      *
-     * Stops where it stands. */
+     * The search ends at once and commands the center, B's with the trim
+     * found so far. */
     SERVO_SYNC_FAULT_OVERCURRENT,
     /**
      * @brief The scan found no minimum distinguishable from the noise, or none
@@ -68,9 +70,9 @@ typedef enum {
 
 /** @brief Which of the three measurements the search is on. */
 typedef enum {
-    SERVO_SYNC_STAGE_CENTER = 0,
-    SERVO_SYNC_STAGE_HIGH,
-    SERVO_SYNC_STAGE_LOW,
+    SERVO_SYNC_STAGE_CENTER = 0, /**< both servos at the center: the trim */
+    SERVO_SYNC_STAGE_HIGH,       /**< both at the center + the deflection */
+    SERVO_SYNC_STAGE_LOW,        /**< both at the center - the deflection */
     SERVO_SYNC_STAGE_COUNT,
 } servo_sync_stage_t;
 

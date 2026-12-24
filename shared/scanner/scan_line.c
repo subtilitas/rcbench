@@ -17,7 +17,10 @@
 /** @brief CRC bytes at the end of an answer frame. */
 #define FRAME_CRC 2u
 
-/** @brief Back to the start of a line, the open part forgotten. */
+/**
+ * @brief Back to the start of a line, the open part forgotten.
+ * @param s the stream
+ */
 static void restart(scan_line_t *s)
 {
     s->at = SCAN_AT_START;
@@ -51,7 +54,13 @@ scan_out_t scan_line_idle(scan_line_t *s, uint32_t now_ms)
     return SCAN_OUT_NONE;
 }
 
-/** @brief A line ended at CR or LF: hand it out, drop it, or count it. */
+/**
+ * @brief A line ended at CR or LF: hand it out, drop it, or count it.
+ * @param s the stream
+ * @return SCAN_OUT_LINE with the text in s->text, SCAN_OUT_LONG with its first
+ *         SCAN_LINE_MAX bytes, SCAN_OUT_NONE for an empty line or one with
+ *         noise in it
+ */
 static scan_out_t line_end(scan_line_t *s)
 {
     const size_t n = s->n;
@@ -75,7 +84,13 @@ static scan_out_t line_end(scan_line_t *s)
     return SCAN_OUT_LINE;
 }
 
-/** @brief One byte inside an answer frame. */
+/**
+ * @brief One byte inside an answer frame.
+ * @param s the stream
+ * @param byte the byte
+ * @return SCAN_OUT_FRAME with a frame whose CRC fits in s->frame, else
+ *         SCAN_OUT_NONE
+ */
 static scan_out_t frame_byte(scan_line_t *s, uint8_t byte)
 {
     s->buf[s->n++] = byte;

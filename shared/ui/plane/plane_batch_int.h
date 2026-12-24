@@ -216,6 +216,9 @@ void pb_leave(void);
 /** @brief Whether the maker of the position's servo has to be asked.
  *  @return true while it is not known */
 bool pb_asks_maker(void);
+/** @brief Whether READY shows that question: not while LEAVE THAT PORT SO has
+ *         its place.  @return true then */
+bool pb_shows_maker(void);
 /** @brief Whether a kind of run cannot run on this bench.
  *  @param run The kind.  @return why; NULL when it can */
 const char *pb_run_why(plane_run_t run);
@@ -312,6 +315,9 @@ bool pb_node_offers(void);
 /** @brief The plane goes over to the bound node: every port is to be looked
  *         at before it is driven. */
 void pb_node_use(void);
+/** @brief Whether a node's port waits to go back, or a note of one does not
+ *         read: LEAVE THAT PORT SO shows.  @return true then */
+bool pb_node_owes(void);
 /** @brief Whether the step waits for ACCEPT on the node's own screen: a new
  *         link, or after a STOP.  @return true then */
 bool pb_node_accept(void);

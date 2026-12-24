@@ -45,7 +45,12 @@ static const strip_rule_t k_strip_rules[] = {
 };
 
 /** @brief A RUDDR row's kind. */
-typedef enum { RK_OTHER = 0, RK_STEP, RK_VERIFY, RK_SEARCH } row_kind_t;
+typedef enum {
+    RK_OTHER = 0, /**< none of the three */
+    RK_STEP,      /**< a measure of a side */
+    RK_VERIFY,    /**< a measure of the verify pass */
+    RK_SEARCH     /**< a position of the limit search */
+} row_kind_t;
 
 /** @brief The walk's state: the columns, and what the rows read so far
  *         add up to. */

@@ -88,8 +88,13 @@ static unsigned port_of(const plane_batch_t *b, plane_key_t key)
 
 /* -------------------------------------------------------------- the steps */
 
-/** @brief Ports about to be driven: those of them a person has to look at
- *         first are asked for.  @return whether there are any */
+/**
+ * @brief Ports about to be driven: those of them a person has to look at first
+ *        are asked for.
+ * @param b The steps.
+ * @param ports Bit p - 1: port p.
+ * @return whether there are any
+ */
 static bool look_first(plane_batch_t *b, uint16_t ports)
 {
     b->due = (uint16_t)(b->wire & ports);
@@ -99,8 +104,13 @@ static bool look_first(plane_batch_t *b, uint16_t ports)
     return b->due != 0u;
 }
 
-/** @brief The bit of the port a position's servo is plugged in at; 0 without
- *         one. */
+/**
+ * @brief The bit of the port a position's servo is plugged in at; 0 without
+ *        one.
+ * @param b The steps.
+ * @param key The position.
+ * @return The bit.
+ */
 static uint16_t bit_of(const plane_batch_t *b, plane_key_t key)
 {
     const unsigned port = port_of(b, key);

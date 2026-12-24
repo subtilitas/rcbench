@@ -17,13 +17,21 @@ _Static_assert(RX_LINK_CTL_MAX + 2u <= RX_LINK_PASS_MAX,
 /** @brief Past this many ms an unread status is due again at once. */
 #define DUE(now, then, every) ((uint32_t)((now) - (then)) >= (every))
 
-/** @brief The page's state as last read. */
+/**
+ * @brief The page's state as last read.
+ * @param l the module
+ * @return a LINK_RX_ state; 0 before the first read
+ */
 static uint8_t state(const rx_link_t *l)
 {
     return (uint8_t)l->regs[LINK_RC_STATE];
 }
 
-/** @brief Whether the page holds a pin for the receiver. */
+/**
+ * @brief Whether the page holds a pin for the receiver.
+ * @param l the module
+ * @return true in RUN, STOPPED and NOT_BACK of a page read
+ */
 static bool holds(const rx_link_t *l)
 {
     const uint8_t s = state(l);

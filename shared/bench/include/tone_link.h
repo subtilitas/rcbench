@@ -168,7 +168,7 @@ enum {
 
 /** @brief The exchange tone_link_next() asks for. */
 typedef enum {
-    TONE_LINK_OP_NONE = 0,
+    TONE_LINK_OP_NONE = 0,      /**< none is due */
     TONE_LINK_OP_READ_SETUP,    /**< TONE 0 to 6: what the page holds     */
     TONE_LINK_OP_FRAME0,        /**< TONE 0 to 3                          */
     TONE_LINK_OP_FRAME1,        /**< TONE 4 to 7                          */
@@ -431,8 +431,8 @@ bool tone_link_settled(const tone_link_t *t);
  *        -- pitch  split, gap and periods.
  */
 enum {
-    TONE_LINK_ROWS_TAP  = 0x01,
-    TONE_LINK_ROWS_BEEP = 0x02,
+    TONE_LINK_ROWS_TAP  = 0x01, /**< the first frame's rows */
+    TONE_LINK_ROWS_BEEP = 0x02, /**< the second frame's rows */
 };
 
 /**

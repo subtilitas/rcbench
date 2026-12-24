@@ -289,6 +289,7 @@ endforeach()
 # The planes on the card, their drawing and PLANE's screens.
 rcbench_suite(plane_store)
 rcbench_suite(plane_art)
+rcbench_suite(plane_parts)
 rcbench_suite(plane_screen)
 rcbench_suite(plane_card)
 # The generic IOmcu image on the rbmod carrier and the offer of the
