@@ -560,6 +560,31 @@ TEST_CASE(an_off_in_a_power_cycle_refuses_its_on)
     CHECK(g_drv.want_output);
 }
 
+/* The panel's OFF at every ms of an ENTER until the servo is spoken to, from
+ * the pass that tells the page of the hold on, the first ms ahead of its ON:
+ * a cut, no fault, and no ON after it. */
+TEST_CASE(an_off_at_any_time_of_an_enter_ends_it_cut)
+{
+    unsigned low = 0u;
+
+    for (unsigned at = 1u; ; ++at) {
+        entering(NULL);
+        run_ms(at);
+        if (state() != LINK_KST_LOW && state() != LINK_KST_STOPPING) {
+            break;
+        }
+        low += state() == LINK_KST_LOW ? 1u : 0u;
+        panel_off();
+        const unsigned ons = g_ons;
+        until_state(LINK_KST_PWM);
+        CHECK_EQ(result(), KST_SES_ERR_ABORTED);
+        run_ms(2u * KST_PORT_RAIL_WAIT_MS);
+        CHECK_EQ(g_ons, ons);
+        CHECK(!g_drv.want_output);
+    }
+    CHECK(low >= KST_PORT_RAIL_WAIT_MS);
+}
+
 /* The faults of the PD mini a cycle can meet, as its driver reads them. */
 enum { FAULT_TRIP, FAULT_SAG, FAULT_STUCK, FAULT_SET, FAULT_GONE, FAULT_BEAT,
        FAULT_NONE, FAULTS };
@@ -700,6 +725,7 @@ int main(void)
     RUN(an_off_in_the_tail_waits_and_one_after_it_is_at_once);
     RUN(an_off_during_an_operation_that_writes_nothing_is_at_once);
     RUN(an_off_in_a_power_cycle_refuses_its_on);
+    RUN(an_off_at_any_time_of_an_enter_ends_it_cut);
     RUN(an_off_beside_a_fault_of_the_pd_mini_stays_a_fault);
     RUN(an_on_refused_for_any_other_cause_stays_a_fault);
     RUN(the_pd_minis_page_starts_a_hold_with_no_fault);

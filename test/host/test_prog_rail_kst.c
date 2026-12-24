@@ -828,7 +828,7 @@ TEST_CASE(a_port_want_without_k_ends_a_waiting_on)
     CHECK(!g_rail.pending);
     g_pd.st.v_mv = RAIL_MV;             /* the PD mini there after all */
     settle();
-    CHECK_EQ(result(), LINK_KST_RESULT_SUPPLY);
+    CHECK_EQ(result(), KST_SES_ERR_ABORTED);
     CHECK_EQ(ports_on(), 0u);
     CHECK(!g_sim.powered);
 }

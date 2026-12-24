@@ -1058,6 +1058,10 @@ static void step_low(kst_port_t *p, uint32_t now_ms)
         return;
     }
     (void)supply_view(p, &v);
+    if (v.off_asked) {
+        back_out(p, KST_SES_ERR_ABORTED);       /* the panel's OFF: a cut */
+        return;
+    }
     if (p->sup == SUP_OFF && v.online && v.off) {
         if (!p->hw.supply_set(p->hw.ctx, true, p->want_mv, p->want_ma)) {
             back_out(p, (uint8_t)LINK_KST_RESULT_SUPPLY);
