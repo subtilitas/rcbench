@@ -65,6 +65,19 @@ static bool measuring(servo_rauto_phase_t ph)
         || ph == SERVO_RAUTO_PH_FIRST;
 }
 
+/**
+ * @brief The phases that drive the servo: a measure's, the first move's ask
+ *        and the return.
+ * @param ph The phase.
+ * @return true while the servo stands on the run's pulse outside SAFE and
+ *         the programmer's sessions.
+ */
+static bool driving(servo_rauto_phase_t ph)
+{
+    return measuring(ph) || ph == SERVO_RAUTO_PH_ASK_MOVE
+        || ph == SERVO_RAUTO_PH_RETURN;
+}
+
 bool servo_rauto_switching(const servo_rauto_t *r)
 {
     return servo_rauto_running(r)
@@ -911,6 +924,7 @@ bool servo_rauto_start(servo_rauto_t *r, const servo_rauto_cfg_t *cfg,
      * the pulse range (servo_rauto_kst_pulses()). */
     r->goal_deg[0] = cfg->target_deg[0];
     r->goal_deg[1] = cfg->target_deg[1];
+    servo_rail_settle(&r->rail, now_ms, SERVO_LIMRUN_RETURN_MS);
     if (cfg->ask.move) {
         rauto_command(r, SERVO_RAUTO_PH_FIRST, cfg->center_us, now_ms);
         return true;
@@ -989,6 +1003,15 @@ void servo_rauto_window(servo_rauto_t *r, const servo_test_win_t *w)
                               at, SERVO_TEST_WIN_MS)) {
         servo_rauto_abort(r, SERVO_TEST_AB_SUPPLY_OFF, at);
         return;
+    }
+    if (driving(r->phase)) {
+        const servo_rail_is_t is = servo_rail_window(&r->rail, w);
+        if (is != SERVO_RAIL_OK) {
+            rauto_abort_why(r, is == SERVO_RAIL_NO_READING
+                                   ? SERVO_RAUTO_WHY_NO_VOLTAGE
+                                   : SERVO_RAUTO_WHY_SUPPLY, at);
+            return;
+        }
     }
     if (r->phase == SERVO_RAUTO_PH_SEARCH) {
         rauto_search_window(r, (uint16_t)mag(w->mean_ma), at);
@@ -1109,6 +1132,8 @@ static void phase_step(servo_rauto_t *r, uint32_t now_ms,
         if (in->live) {
             /* An ARM puts the pulse at PULSE CENTER. */
             servo_ramp_at(&r->ramp, r->cfg.center_us, now_ms);
+            /* The session may have switched the supply off and on. */
+            servo_rail_settle(&r->rail, now_ms, SERVO_LIMRUN_RETURN_MS);
             /* After the read session the first side; after a write the
              * side written. */
             if (r->total == 0u && !r->map_open && !r->searched) {

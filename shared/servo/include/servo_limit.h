@@ -67,13 +67,17 @@ typedef enum {
 #define SERVO_LIMIT_MAX_US 2500u  /**< the longest pulse, us */
 
 /**
- * @brief How many positions feed the free-running baseline before the knee test is
- * allowed to fire.
+ * @brief How many positions feed the free-running baseline.
  *
  * Three, more than one: the first position is the center, where a surface
  * with any preload draws more than it does a few degrees out, and a baseline
  * from that single reading sits high enough to hide a real knee.  Three
  * positions average that away and are over within three steps of travel.
+ *
+ * The second and the third are held to the lowest reading before them by
+ * the same ratio and margin, so a stop within 20us of the center ends the
+ * search and does not raise the baseline.  The center has no reading before
+ * it: a center already against a stop is not told from a heavy surface.
  */
 #define SERVO_LIMIT_BASELINE_STEPS 3u
 /** @brief The default of knee_margin_a, A. */
@@ -140,7 +144,8 @@ typedef struct {
     uint16_t last_free_us;   /**< the furthest position that was still free */
     uint16_t limit_us;       /**< the answer, once state is FOUND */
 
-    float    baseline_a;     /**< free-running current, from the first steps */
+    float    baseline_a;     /**< free-running current, from the first steps;
+                                  the lowest of them where one was bound */
     float    knee_a;         /**< the current measured at the bound position */
 
     /* Internals: the settle/measure cycle at each position. */
@@ -149,6 +154,7 @@ typedef struct {
     double   sum_a;  /**< sum of the current samples of the phase, A */
     uint32_t samples;  /**< samples in sum_a */
     uint32_t baseline_steps; /**< how many positions have fed the baseline */
+    float    low_a;  /**< the lowest average that fed the baseline, A */
     double   baseline_sum;  /**< sum of the averages that fed the baseline, A */
     uint32_t elevated_since_ms;  /**< when the current rose above stall_above_a, ms */
     bool     elevated;  /**< the current is above stall_above_a */

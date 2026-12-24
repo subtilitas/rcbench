@@ -46,7 +46,8 @@ static uint8_t search_of(servo_limrun_phase_t ph)
 void limrun_row_take(servo_limrun_t *r, uint16_t pulse_us, uint16_t mv)
 {
     const servo_limit_t *lf = &r->lf;
-    const bool base = r->judged < SERVO_LIMIT_BASELINE_STEPS;
+    const bool found = lf->state == SERVO_LIMIT_FOUND;
+    const bool base = !found && r->judged < SERVO_LIMIT_BASELINE_STEPS;
     if (r->judged < UINT8_MAX) {
         ++r->judged;
     }
@@ -56,8 +57,8 @@ void limrun_row_take(servo_limrun_t *r, uint16_t pulse_us, uint16_t mv)
     }
     servo_limrun_row_t *w = &r->rows[r->rows_n++];
     const double free_a = (double)lf->baseline_a;
-    /* The bound test of servo_limit.c's judge(): above both the ratio and
-     * the margin, so the larger of the two is the threshold. */
+    /* The bound test of servo_limit.c's over_knee(): above both the ratio
+     * and the margin, so the larger of the two is the threshold. */
     const double by_ratio = free_a * (double)lf->cfg.knee_ratio;
     const double by_margin = free_a + (double)lf->cfg.knee_margin_a;
     w->pulse_us = pulse_us;
@@ -67,11 +68,10 @@ void limrun_row_take(servo_limrun_t *r, uint16_t pulse_us, uint16_t mv)
     w->free_ma  = ma_of(free_a);
     w->thr_ma   = base ? 0u
                        : ma_of(by_ratio > by_margin ? by_ratio : by_margin);
-    w->state    = (uint8_t)(lf->state == SERVO_LIMIT_FOUND
-                                ? SERVO_LIMRUN_ROW_BOUND
+    w->state    = (uint8_t)(found  ? SERVO_LIMRUN_ROW_BOUND
                             : base ? SERVO_LIMRUN_ROW_BASE
                                    : SERVO_LIMRUN_ROW_FREE);
-    w->end_us   = lf->state == SERVO_LIMIT_FOUND ? lf->limit_us : 0u;
+    w->end_us   = found ? lf->limit_us : 0u;
     w->search   = search_of(r->phase);
     w->side     = r->side;
     w->angle_ok = r->enc_valid;

@@ -749,7 +749,8 @@ bool servo_rauto_why_error(servo_rauto_why_t why, servo_test_abort_t test_why)
     case SERVO_RAUTO_WHY_STALL:
     case SERVO_RAUTO_WHY_BINDS:
     case SERVO_RAUTO_WHY_STOP:
-    case SERVO_RAUTO_WHY_ANGLE: return true;
+    case SERVO_RAUTO_WHY_ANGLE:
+    case SERVO_RAUTO_WHY_NO_VOLTAGE: return true;
     default:                    return false;
     }
 }
@@ -777,6 +778,7 @@ servo_str_t servo_rauto_why_str(const servo_rauto_t *r)
     case SERVO_RAUTO_WHY_CAP:       return SERVO_STR_RA_WHY_CAP;
     case SERVO_RAUTO_WHY_NEUTRAL:   return SERVO_STR_RA_WHY_NEUTRAL;
     case SERVO_RAUTO_WHY_RESERVE:   return SERVO_STR_RA_WHY_RESERVE;
+    case SERVO_RAUTO_WHY_NO_VOLTAGE: return SERVO_STR_L_WHY_NO_VOLTAGE;
     case SERVO_RAUTO_WHY_NO_EFFECT: return r->side == 0u
                                                ? SERVO_STR_RA_WHY_NO_EFFECT_LO
                                                : SERVO_STR_RA_WHY_NO_EFFECT_HI;

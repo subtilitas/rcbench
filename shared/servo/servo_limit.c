@@ -151,6 +151,50 @@ static bool advance(servo_limit_t *lf)
 }
 
 /**
+ * @brief Whether a position's current lies above the knee over a free
+ *        current: above both the ratio and the margin.
+ *
+ * @param cfg    The search's settings.
+ * @param avg_a  The position's average current, A.
+ * @param free_a The free current it is held to, A.
+ * @return true when the position is bound.
+ */
+static bool over_knee(const servo_limit_cfg_t *cfg, float avg_a, float free_a)
+{
+    return avg_a > free_a * cfg->knee_ratio
+           && avg_a > free_a + cfg->knee_margin_a;
+}
+
+/**
+ * @brief A position of the baseline: bound over the lowest reading before
+ *        it, else free and part of the baseline.
+ *
+ * The baseline is a mean, so a stop within its positions raises it, and
+ * with it the threshold of every later one.  Each position is therefore
+ * held to the lowest reading so far before it goes in.  The lowest, not the
+ * center's: a preloaded surface draws most at the center.
+ *
+ * @param lf    Search state to update.
+ * @param avg_a Current averaged over the measure phase at this position, A.
+ * @return true when the position is bound; baseline_a is then the reading
+ *         it was held to.
+ */
+static bool baseline_bound(servo_limit_t *lf, float avg_a)
+{
+    if (lf->baseline_steps > 0u && over_knee(&lf->cfg, avg_a, lf->low_a)) {
+        lf->baseline_a = lf->low_a;
+        return true;
+    }
+    if (lf->baseline_steps == 0u || avg_a < lf->low_a) {
+        lf->low_a = avg_a;
+    }
+    lf->baseline_sum += (double)avg_a;
+    ++lf->baseline_steps;
+    lf->baseline_a = (float)(lf->baseline_sum / (double)lf->baseline_steps);
+    return false;
+}
+
+/**
  * @brief One position's averaged current has arrived; decide what it means.
  *
  * @param lf    Search state to update.
@@ -158,21 +202,13 @@ static bool advance(servo_limit_t *lf)
  */
 static void judge(servo_limit_t *lf, float avg_a)
 {
-    if (lf->baseline_steps < SERVO_LIMIT_BASELINE_STEPS) {
-        lf->baseline_sum += (double)avg_a;
-        ++lf->baseline_steps;
-        lf->baseline_a = (float)(lf->baseline_sum / (double)lf->baseline_steps);
-        lf->last_free_us = lf->cmd_us;
-        /* Advance, so the baseline covers SERVO_LIMIT_BASELINE_STEPS
-         * positions rather than that many readings of one.  A preloaded
-         * surface draws most at center, and a baseline of center readings
-         * alone sits high enough to hide a real knee. */
-        (void)advance(lf);
-        return;
-    }
-
-    const bool bound = (avg_a > lf->baseline_a * lf->cfg.knee_ratio)
-                       && (avg_a > lf->baseline_a + lf->cfg.knee_margin_a);
+    /* The baseline covers SERVO_LIMIT_BASELINE_STEPS positions rather than
+     * that many readings of one.  A preloaded surface draws most at center,
+     * and a baseline of center readings alone sits high enough to hide a
+     * real knee. */
+    const bool bound = lf->baseline_steps < SERVO_LIMIT_BASELINE_STEPS
+                           ? baseline_bound(lf, avg_a)
+                           : over_knee(&lf->cfg, avg_a, lf->baseline_a);
     if (bound) {
         /*
          * The first rise ends the search.  Confirming it by pushing further
@@ -187,8 +223,8 @@ static void judge(servo_limit_t *lf, float avg_a)
         int32_t endpoint = (int32_t)lf->last_free_us;
         endpoint -= (lf->cfg.step_us > 0) ? (int32_t)lf->cfg.backoff_us
                                           : -(int32_t)lf->cfg.backoff_us;
-        /* A bind at the first judged position backs the endpoint past
-         * center: it stays on the side searched. */
+        /* A bind up to 30us out backs the endpoint past center: it stays
+         * on the side searched. */
         const int32_t center = (int32_t)lf->cfg.center_us;
         if ((lf->cfg.step_us > 0) ? (endpoint < center)
                                   : (endpoint > center)) {

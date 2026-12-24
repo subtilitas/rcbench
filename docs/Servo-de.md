@@ -37,6 +37,13 @@ niedrig. Das Gestänge gilt als blockiert, wenn der Strom das 1,8-Fache des
 Grundstroms im freien Lauf übersteigt und mindestens 0,15A darüber liegt. Die Suche stoppt beim ersten solchen Schritt. Als Endpunkt meldet sie
 die letzte freie Pulsweite, um weitere 25µs zur Mitte zurückgenommen.
 
+Der Grundstrom ist das Mittel der ersten 3 Stellungen: Mitte, 10µs und 20µs.
+Die zweite und die dritte misst die Suche am niedrigsten Wert davor, mit denselben
+1,8-Fachen und 0,15A; einen Anschlag 10µs neben der Mitte findet sie so bei 20µs.
+Am niedrigsten, weil eine vorgespannte Fläche in der Mitte am meisten zieht. Ein
+Endpunkt liegt nie jenseits der Mitte: blockiert das Gestänge innerhalb von 30µs,
+ist er die Mitte selbst.
+
 Am Prüfstand sucht der Endlagenlauf (`shared/servo/servo_limrun.c`) zuerst
 die untere Seite, dann die obere. Wo, hängt vom Ziel ab:
 
@@ -699,6 +706,14 @@ legt eine eigene Backup-Datei an.
   Wegs gemessen, ohne dass das Gestänge blockiert ist: PULS MIN oder PULS
   MAX an einem SERVO-PWM-Pin, PULSE LOWER oder PULSE UPPER des Servos am
   PROG-PORT.
+- Ein Endpunkt gleich PULS MITTE (am PROG-PORT NEUTRAL des Servos) heißt: auf
+  dieser Seite liegt ein Anschlag höchstens 30µs davon. Der Bericht nennt den
+  Puls, der blockierte, `blockiert bei 1520us, Endpunkt 1500us`; RUDDER AUTO endet
+  mit `ANSCHLAG BEI 1500us VOR DEM SOLL`.
+- Drückt die Fläche schon in der Mitte gegen einen Anschlag, unterscheidet die
+  Suche das nicht von einer schwergängigen: vor der Mitte gibt es keinen
+  Messwert. Diese Seite kann `FREI` melden, mit einem Freistrom weit über dem der
+  anderen Seite.
 - Eine Endlage nahe der Mitte kann eine Schwergängigkeit im Gestänge sein,
   etwa ein klemmender Umlenkhebel oder eine streifende Schubstange, statt des
   Endes des Ruderwegs.
@@ -807,8 +822,8 @@ Lauf, der keine Stellung bewertet hat, hat keine Zeile `Stellungen:`.
 | `current (A)` | der mittlere Strom über die 80ms der Stellung, auf 1mA |
 | `voltage (V)` | die Schienenspannung des INA3221-Fensters, das die Stellung bewertete, auf 10mV |
 | `angle (deg)` | der Winkel der Winkelquelle ab ENC CENTER, auf 0.01°; leer ohne Winkel |
-| `state` | `BASE` für die ersten 3 Stellungen jeder Suche, die den freien Strom bilden; `FREE` unter der Schwelle; `BOUND` darüber, die letzte Zeile der Suche |
-| `free (A)` | der freie Strom der Suche nach der Stellung: das Mittel ihrer `BASE`-Zeilen |
+| `state` | `BASE` für die ersten 3 Stellungen jeder Suche, die den freien Strom bilden, außer eine ist `BOUND`; `FREE` unter der Schwelle; `BOUND` darüber, die letzte Zeile der Suche |
+| `free (A)` | der freie Strom der Suche nach der Stellung: das Mittel ihrer `BASE`-Zeilen; in einer `BOUND`-Zeile unter den ersten 3 der niedrigste Wert davor |
 | `threshold (A)` | der größere Wert aus 1.8 x frei und frei + 0.15A; leer in einer `BASE`-Zeile |
 | `end point (us)` | in einer `BOUND`-Zeile der Endpunkt, den die Suche meldet, 25µs innerhalb der letzten freien Stellung; sonst leer |
 | `info` | in Zeile 1 die Beschreibung des Laufs: Name des Prüflings, Notiz zum Lauf, Datum, Firmware, Servotyp, Messgerät und Winkelquelle ([Logs](Screens-de.md#logs)); sonst leer |
@@ -2313,7 +2328,8 @@ angefragt ist).
   Hitec. Je Schritt wartet sie 120ms und mittelt die
   Fenster des INA3221 über 80ms. Das Mittel der ersten 3 Schritte ist der
   Freistrom. Eine Stellung mit mehr als 1,8 x dem Freistrom und mehr als
-  0,15A darüber ist blockiert; das Ende der Seite ist die letzte freie
+  0,15A darüber ist blockiert, beim zweiten und dritten Schritt gemessen am
+  niedrigsten Wert davor; das Ende der Seite ist die letzte freie
   Stellung, 25us zurück zur Mitte. Eine Seite, die bis zum Ende der
   Reserve frei ist, hat dieses Ende. Die Suche programmiert nichts. Ihr
   Schutz ist der des Endlagenlaufs, 3,0A sofort und über 1,0A für 400ms,
@@ -2549,6 +2565,8 @@ Der des Endlagenlaufs, in jeder Phase:
 | Fenstermittel über 1000mA für 400ms vor dem Sollwert minus der Toleranz | NICHT BESTANDEN, `Ruder klemmt bei x°` |
 | dasselbe am Sollwert oder darüber | ABGEBROCHEN, Blockieren |
 | 200ms kein Fenster | ABGEBROCHEN |
+| solange der Lauf das Servo bewegt: ein Fenster ohne Schienenspannung | ABGEBROCHEN, `kein Spannungswert im Fenster` |
+| solange der Lauf das Servo bewegt: die mittlere Schienenspannung eines Fensters unter 3,0V oder mehr als 1,0V neben der des ersten, ab 1000ms nach ARMED: eine eingeschaltete Versorgung kann noch steigen | ABGEBROCHEN, `Netzteil oder Spannung geändert`; auf dem Rückweg nach der letzten Messung bleibt BESTANDEN |
 | der Winkel über 300ms verloren oder eine zweite Lücke binnen 10s | ABGEBROCHEN, `Winkelquelle ausgefallen` |
 | eine abgelehnte Sitzung oder ein Rücklesen, das vom Schreiben abweicht | ABGEBROCHEN |
 | ein Ende, das die Suche innerhalb von 1000us oder 2000us findet, mit dem Ruder dort unter SOLL - TOLERANZ, oder ein Puls über UNTERES ENDE oder OBERES ENDE nach der Suche | NICHT BESTANDEN, `ANSCHLAG BEI 1225us VOR DEM SOLL` |

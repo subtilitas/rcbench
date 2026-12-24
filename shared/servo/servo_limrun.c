@@ -906,27 +906,16 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
         servo_limrun_abort(r, SERVO_TEST_AB_SUPPLY_OFF, at);
         return;
     }
-    /* While a search drives the servo every window holds the rail too: the
-     * rail band's reference is a window's, and a window without the rail
-     * ends the run before it moves the search. */
-    if (driving(r) && !w->voltage) {
-        limrun_abort_why(r, SERVO_LIMRUN_WHY_NO_VOLTAGE, at);
-        return;
-    }
-    /* Every search window holds the rail the start was let through on: a
-     * rail that went off after START, its first window included, reads
-     * free ends on a servo that never moved. */
-    if (driving(r) && w->mean_mv < SERVO_LIMRUN_RAIL_MIN_MV) {
-        limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
-        return;
-    }
+    /* While a search drives the servo every window holds the rail the start
+     * was let through on (servo_rail.h), the first one included, before it
+     * moves the search: a rail that went off after START reads free ends on
+     * a servo that never moved. */
     if (driving(r)) {
-        if (!r->have_rail) {
-            r->have_rail = true;
-            r->rail_mv   = w->mean_mv;
-        } else if (abs((int)w->mean_mv - (int)r->rail_mv)
-                   > SERVO_LIMRUN_RAIL_DV_MV) {
-            limrun_abort_why(r, SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
+        const servo_rail_is_t is = servo_rail_window(&r->rail, w);
+        if (is != SERVO_RAIL_OK) {
+            limrun_abort_why(r, is == SERVO_RAIL_NO_READING
+                                    ? SERVO_LIMRUN_WHY_NO_VOLTAGE
+                                    : SERVO_LIMRUN_WHY_SUPPLY_CHANGED, at);
             return;
         }
     }

@@ -33,6 +33,12 @@ when the current exceeds 1.8 times the free-running baseline and exceeds it by
 at least 0.15A. The search stops at the first such step. It reports the last free pulse
 width, backed off by another 25µs toward center, as the endpoint.
 
+The baseline is the mean of the first 3 positions: the center, 10µs and 20µs.
+The second and the third are held to the lowest reading before them by the same
+1.8 times and 0.15A, so a stop 10µs from the center is found at 20µs. The lowest,
+since a preloaded surface draws most at the center. An endpoint is never on the
+other side of the center: with the bind within 30µs it is the center itself.
+
 On the bench the limit run (`shared/servo/servo_limrun.c`) searches the low
 side first, then the high side. Where depends on the target:
 
@@ -635,6 +641,13 @@ the run is the operator's: its first write saves its own backup file.
 - "No limit found" (`FREE`) means the search measured the end of its
   travel without binding: PULSE MIN or PULSE MAX on a SERVO PWM pin, the
   servo's PULSE LOWER or PULSE UPPER on PROG PORT.
+- An endpoint equal to PULSE CENTER (on PROG PORT the servo's NEUTRAL) means a
+  stop within 30µs of it on that side. The report names the pulse that bound,
+  `bound at 1520us, endpoint 1500us`; RUDDER AUTO ends with `STOP AT 1500us
+  BEFORE TARGET`.
+- A surface against a stop at the center already is not told from a heavy one:
+  the center has no reading before it. That side can read `FREE` with a free
+  current far above the other side's.
 - A limit close to center may be a tight spot in the linkage, such as a binding
   bellcrank or a rubbing pushrod, rather than the end of travel.
 
@@ -737,8 +750,8 @@ judged no position has no `Positions:` line.
 | `current (A)` | the mean current over the position's 80ms, to 1mA |
 | `voltage (V)` | the rail voltage of the INA3221 window that judged the position, to 10mV |
 | `angle (deg)` | the angle source's angle from ENC CENTER, to 0.01°; empty without an angle |
-| `state` | `BASE` for each search's first 3 positions, which set the free current; `FREE` under the threshold; `BOUND` above it, the search's last row |
-| `free (A)` | the search's free current after the position: the mean of its `BASE` rows |
+| `state` | `BASE` for each search's first 3 positions, which set the free current, unless one is `BOUND`; `FREE` under the threshold; `BOUND` above it, the search's last row |
+| `free (A)` | the search's free current after the position: the mean of its `BASE` rows; on a `BOUND` row among the first 3 the lowest reading before it |
 | `threshold (A)` | the larger of 1.8 x free and free + 0.15A; empty on a `BASE` row |
 | `end point (us)` | on a `BOUND` row the endpoint the search reports, 25µs inside the last free position; else empty |
 | `info` | on row 1 the run's description: DUT name, Run note, date, firmware, servo type, meter and angle source ([Logs](Screens.md#logs)); else empty |
@@ -2181,7 +2194,8 @@ ARMED is asked).
   at 0% and on Hitec. At each step it
   waits 120ms and averages the INA3221's windows over 80ms. The mean of
   the first 3 steps is the free current. A position that draws more than
-  1.8 x the free current and more than 0.15A over it is bound; the side's
+  1.8 x the free current and more than 0.15A over it is bound, the second and
+  the third step over the lowest reading before them; the side's
   end is the last free position, 25us back toward the center. A side free
   to the margin's end has that end. The search programs nothing. Its
   guards are LIMIT RUN's, 3.0A at once and above 1.0A for 400ms, besides
@@ -2390,6 +2404,8 @@ The limit run's, in every phase:
 | window means above 1000mA for 400ms short of the goal minus the tolerance | FAIL, `surface binds at x°` |
 | the same at or past it | ABORTED, stall |
 | no window for 200ms | ABORTED |
+| while the run drives the servo, a window without the rail voltage | ABORTED, `no rail voltage in a window` |
+| while the run drives the servo, a window's mean rail voltage under 3.0V or more than 1.0V from the run's first, from 1000ms after ARMED on: a supply switched on may still rise | ABORTED, `supply or rail voltage changed`; on the way back after the last measurement the PASS stays |
 | the angle lost for more than 300ms, or a second gap within 10s | ABORTED, `angle source dropped out` |
 | a session refused, or a read-back that differs from the write | ABORTED |
 | an end the search finds inside 1000us or 2000us with the surface there short of TARGET - TOLERANCE, or a pulse past LOW END or HIGH END after the search | FAIL, `STOP AT 1225us BEFORE TARGET` |

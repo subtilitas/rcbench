@@ -105,6 +105,7 @@ TEST_CASE(a_hard_sample_ends_the_run_with_the_output_off_and_safe_asked)
     memset(&w, 0, sizeof(w));
     w.current = true;
     w.voltage = true;
+    w.mean_mv = 5000u;
     w.taken_ms = g.now;
     w.max_ma = 2999;
     servo_rauto_window(&g.run, &w);
@@ -154,6 +155,8 @@ TEST_CASE(window_means_above_1000ma_end_the_run_at_400ms)
     servo_test_win_t w;
     memset(&w, 0, sizeof(w));
     w.current = true;
+    w.voltage = true;
+    w.mean_mv = 5000u;
     w.mean_ma = 1001;
     const uint32_t t = g.now + 1000u;
     g.windows = false;
@@ -254,6 +257,8 @@ TEST_CASE(not_still_within_3s_ends_not_still)
     servo_test_win_t w;
     memset(&w, 0, sizeof(w));
     w.current = true;
+    w.voltage = true;
+    w.mean_mv = 5000u;
     for (uint32_t k = 1; k < SERVO_RAUTO_MOVE_MS; ++k) {
         if (k % 50u == 0u) {
             w.taken_ms = m + k;
@@ -625,6 +630,212 @@ TEST_CASE(a_read_that_is_no_servo_fails_and_gives_the_port_back)
     CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
 }
 
+/**
+ * @brief Whether the run waits in phase @p ph, driving, its rail judged:
+ *        SERVO_LIMRUN_RETURN_MS after an ARM.
+ * @param ph The phase.
+ * @return true then.
+ */
+static bool rail_judged_in(servo_rauto_phase_t ph)
+{
+    rig_init(0u);
+    g.cfg.ask.move = ph == SERVO_RAUTO_PH_FIRST
+                     || ph == SERVO_RAUTO_PH_ASK_MOVE;
+    if (!start()) {
+        return false;
+    }
+    while (servo_rauto_running(&g.run)
+           && !(g.run.phase == ph && g.run.rail.have
+                && !g.run.rail.settling)) {
+        tick();
+    }
+    return servo_rauto_running(&g.run);
+}
+
+/* The rail while the run drives the servo, as LIMIT RUN holds it: 1.0V from
+ * the first window runs on and 1.001V ends the run, as do a window under
+ * 3.0V and one without the voltage, in every driving phase. */
+TEST_CASE(a_rail_that_moves_ends_the_run_in_every_driving_phase)
+{
+    static const servo_rauto_phase_t k_ph[] = {
+        SERVO_RAUTO_PH_FIRST,    SERVO_RAUTO_PH_ASK_MOVE,
+        SERVO_RAUTO_PH_SEARCH,   SERVO_RAUTO_PH_MOVE,
+        SERVO_RAUTO_PH_SETTLE,   SERVO_RAUTO_PH_VERIFY,
+        SERVO_RAUTO_PH_APPROACH, SERVO_RAUTO_PH_RETURN,
+    };
+    static const struct {
+        uint16_t mv;
+        bool     no_volt;
+        bool     ends;
+        servo_rauto_why_t why;
+        servo_str_t str;
+    } k[] = {
+        { 6000u, false, false, SERVO_RAUTO_WHY_NONE,   SERVO_STR_AB_NONE },
+        { 4000u, false, false, SERVO_RAUTO_WHY_NONE,   SERVO_STR_AB_NONE },
+        { 6001u, false, true,  SERVO_RAUTO_WHY_SUPPLY, SERVO_STR_L_WHY_SUPPLY },
+        { 3999u, false, true,  SERVO_RAUTO_WHY_SUPPLY, SERVO_STR_L_WHY_SUPPLY },
+        { 0u,    false, true,  SERVO_RAUTO_WHY_SUPPLY, SERVO_STR_L_WHY_SUPPLY },
+        { 5000u, true,  true,  SERVO_RAUTO_WHY_NO_VOLTAGE,
+          SERVO_STR_L_WHY_NO_VOLTAGE },
+    };
+    for (size_t p = 0; p < sizeof k_ph / sizeof k_ph[0]; ++p) {
+        for (size_t i = 0; i < sizeof k / sizeof k[0]; ++i) {
+            if (!rail_judged_in(k_ph[p])) {
+                T_FAIL("phase %d not reached", (int)k_ph[p]);
+                continue;
+            }
+            CHECK_EQ(g.run.rail.mv, 5000u);
+            servo_test_win_t w;
+            memset(&w, 0, sizeof(w));
+            w.current  = true;
+            w.voltage  = !k[i].no_volt;
+            w.mean_ma  = 150;
+            w.mean_mv  = k[i].mv;
+            w.taken_ms = g.now;
+            const uint16_t cmd = g.run.cmd_us;
+            servo_rauto_window(&g.run, &w);
+            CHECK_EQ(servo_rauto_running(&g.run), !k[i].ends);
+            if (!k[i].ends) {
+                continue;
+            }
+            CHECK_EQ(g.run.why, k[i].why);
+            CHECK_EQ(g.run.cmd_us, cmd);
+            CHECK_EQ(servo_rauto_why_str(&g.run), k[i].str);
+            /* A changed supply after the last measure keeps the PASS; a
+             * window without the voltage is an error. */
+            const bool cut = k_ph[p] == SERVO_RAUTO_PH_RETURN
+                             && !k[i].no_volt;
+            CHECK_EQ(g.run.verdict,
+                     cut ? SERVO_RAUTO_PASS : SERVO_RAUTO_ABORTED);
+            run_for(100u);
+            CHECK(ended_safe());
+        }
+    }
+    CHECK(servo_rauto_why_error(SERVO_RAUTO_WHY_NO_VOLTAGE,
+                                SERVO_TEST_AB_NONE));
+    CHECK(!servo_rauto_why_error(SERVO_RAUTO_WHY_SUPPLY, SERVO_TEST_AB_NONE));
+}
+
+/* The rail falls to 0V as the search steps out: the run ends as LIMIT RUN
+ * does, and reads no free end on a servo that never moved. */
+TEST_CASE(a_rail_that_goes_off_in_the_search_gives_no_free_end)
+{
+    rig_init(0u);
+    CHECK(start());
+    CHECK(run_to(SERVO_RAUTO_PH_SEARCH, RAUTO_MS));
+    idle_for(3000u);
+    CHECK(servo_rauto_running(&g.run));
+    g.no_rail = true;
+    run_for(RAUTO_MS);
+    CHECK_EQ(g.run.verdict, SERVO_RAUTO_ABORTED);
+    CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_SUPPLY);
+    CHECK(!g.run.ends[0].done);
+    CHECK(ended_safe());
+    CHECK(in_report("supply or rail voltage changed"));
+}
+
+/* A supply still rising as the bench goes ARMED: the voltage is judged, and
+ * the reference taken, from SERVO_LIMRUN_RETURN_MS after the ARM on, over
+ * the wrap of the clock too.  One still low then ends the run, and one
+ * without a reading ends it at once. */
+TEST_CASE(a_rail_that_settles_after_the_arm_ends_nothing)
+{
+    static const uint32_t k_t0[] = { 0u, 0u - 3000u };
+    for (unsigned z = 0; z < 2u; ++z) {
+        for (unsigned k = 0; k < 3u; ++k) {
+            rig_init(k_t0[z]);
+            CHECK(start());
+            CHECK(run_to(SERVO_RAUTO_PH_ARM, RAUTO_MS));
+            g.rail_mv = 3100u;
+            g.no_volt = k == 2u;
+            CHECK(run_to(SERVO_RAUTO_PH_SEARCH, RAUTO_MS));
+            const uint32_t armed = g.now;
+            if (k == 2u) {
+                idle_for(SERVO_TEST_WIN_MS + 1u);
+                CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_NO_VOLTAGE);
+                continue;
+            }
+            idle_for(400u);
+            g.rail_mv = 2900u;                /* a dip as the servo moves */
+            idle_for(400u);
+            CHECK(servo_rauto_running(&g.run));
+            CHECK(!g.run.rail.have);
+            if (k == 0u) {
+                g.rail_mv = 5000u;
+                run_for(RAUTO_MS);
+                CHECK_EQ(g.run.rail.mv, 5000u);
+                CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
+            } else {
+                run_for(RAUTO_MS);
+                CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_SUPPLY);
+                CHECK(g.run.end_ms - armed >= SERVO_LIMRUN_RETURN_MS - 1u);
+                CHECK(g.run.end_ms - armed
+                      <= SERVO_LIMRUN_RETURN_MS + SERVO_TEST_WIN_MS);
+            }
+        }
+    }
+    /* The run's own start with the first move, on a bench ARMED before. */
+    rig_init(0u);
+    g.cfg.ask.move = true;
+    g.rail_mv = 3100u;
+    CHECK(start());
+    idle_for(SERVO_LIMRUN_RETURN_MS - 1u);
+    CHECK(!g.run.rail.have);
+    g.rail_mv = 5000u;
+    idle_for(500u);
+    CHECK(servo_rauto_running(&g.run));
+    CHECK_EQ(g.run.rail.mv, 5000u);
+    /* The settle time with the clock's wrap in it, to the ms. */
+    static const uint32_t k_at[] = { 0u, 0u - 300u, 0u - 1000u };
+    for (unsigned z = 0; z < 3u; ++z) {
+        servo_rail_t r;
+        memset(&r, 0, sizeof(r));
+        servo_rail_settle(&r, k_at[z], 1000u);
+        servo_test_win_t w;
+        memset(&w, 0, sizeof(w));
+        w.voltage  = true;
+        w.taken_ms = k_at[z] + 100u;
+        CHECK_EQ(servo_rail_window(&r, &w), SERVO_RAIL_OK);
+        w.taken_ms = k_at[z] + 999u;
+        CHECK_EQ(servo_rail_window(&r, &w), SERVO_RAIL_OK);
+        w.taken_ms = k_at[z] + 1000u;
+        CHECK_EQ(servo_rail_window(&r, &w), SERVO_RAIL_CHANGED);
+    }
+    /* A later ARM the same: the supply was off in the write session, and the
+     * reference stays the run's first. */
+    rig_init(0u);
+    CHECK(start());
+    CHECK(run_to(SERVO_RAUTO_PH_WRITE, RAUTO_MS));
+    g.no_rail = true;
+    CHECK(run_to(SERVO_RAUTO_PH_ARM, RAUTO_MS));
+    while (servo_rauto_running(&g.run) && !g.live) {
+        tick();
+    }
+    idle_for(800u);
+    CHECK(servo_rauto_running(&g.run));
+    g.no_rail = false;
+    run_for(RAUTO_MS);
+    CHECK_EQ(g.run.verdict, SERVO_RAUTO_PASS);
+}
+
+/* A stop 10us from PULSE CENTER, the servo at 0.9A against it, under the
+ * stall threshold: found at 1520us, and the run names the end. */
+TEST_CASE(a_stop_beside_the_center_ends_stop_before_target)
+{
+    rig_init(0u);
+    g.stop_us[1] = 1510u;
+    g.bound_ma = 900;
+    CHECK(start());
+    run_for(RAUTO_MS);
+    CHECK_EQ(g.run.verdict, SERVO_RAUTO_FAIL);
+    CHECK_EQ(g.run.why, SERVO_RAUTO_WHY_STOP);
+    CHECK_EQ(g.run.ends[1].bind_us, 1520u);
+    CHECK_EQ(g.run.stop_us, 1500u);
+    CHECK_EQ(g.write_ops - g.pulse_ops, 0u);
+    CHECK(ended_safe());
+    CHECK(in_report("Result:         FAIL - STOP AT 1500us BEFORE TARGET"));
+}
+
 TEST_CASE(the_words_name_every_reason_and_phase)
 {
     servo_rauto_t r;
@@ -641,6 +852,7 @@ TEST_CASE(the_words_name_every_reason_and_phase)
         SERVO_STR_RA_WHY_NO_EFFECT_LO, SERVO_STR_RA_WHY_CAP,
         SERVO_STR_RA_WHY_VERIFY_LO, SERVO_STR_RA_WHY_STOP,
         SERVO_STR_RA_WHY_NEUTRAL, SERVO_STR_RA_WHY_RESERVE,
+        SERVO_STR_L_WHY_NO_VOLTAGE,
     };
     r.test_why = SERVO_TEST_AB_STOP;
     for (int k = 0; k < (int)SERVO_RAUTO_WHY_COUNT; ++k) {
@@ -747,6 +959,10 @@ int main(void)
     RUN(the_meter_and_the_bench_silent_end_the_run);
     RUN(a_refused_connect_ends_prog_and_restore_is_offered_after_a_write);
     RUN(a_read_that_is_no_servo_fails_and_gives_the_port_back);
+    RUN(a_rail_that_moves_ends_the_run_in_every_driving_phase);
+    RUN(a_rail_that_goes_off_in_the_search_gives_no_free_end);
+    RUN(a_rail_that_settles_after_the_arm_ends_nothing);
+    RUN(a_stop_beside_the_center_ends_stop_before_target);
     RUN(the_words_name_every_reason_and_phase);
     return test_summary("servo_rauto_guard");
 }

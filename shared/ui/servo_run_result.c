@@ -140,6 +140,7 @@ servo_run_code_t svs_code_rauto(servo_rauto_why_t why,
         [SERVO_RAUTO_WHY_STOP]      = SERVO_RUN_C_STOP_SHORT,
         [SERVO_RAUTO_WHY_NEUTRAL]   = SERVO_RUN_C_NEUTRAL,
         [SERVO_RAUTO_WHY_RESERVE]   = SERVO_RUN_C_RESERVE,
+        [SERVO_RAUTO_WHY_NO_VOLTAGE] = SERVO_RUN_C_RAIL_LOW,
     };
     if (why == SERVO_RAUTO_WHY_TEST) {
         return svs_code_abort(test, by_person);

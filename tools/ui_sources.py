@@ -552,6 +552,7 @@ SOURCES = [
     "shared/servo/servo_rudder_auto_search.c",
     "shared/servo/servo_ramp.c",
     "shared/servo/servo_ask.c",
+    "shared/servo/servo_rail.c",
     "shared/servo/servo_rudder_auto_range.c",
     "shared/servo/servo_settle.c",
     "shared/servo/servo_limrun_family.c",

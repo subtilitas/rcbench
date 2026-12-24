@@ -831,6 +831,15 @@ history is in git.
   again every 20ms until the node takes it or the link ends. It went again after a timeout
   only, so the node could stay SAFE with its rail on. An OFF the node refuses with the output
   still on switches every output off: `SERVO NODE REFUSED AN OFF`.
+- Safety: LIMIT RUN and RUDDER AUTO find a stop less than 20us from the center. The stop raised
+  the free current it was judged by: a servo that draws under 1.0A against it pushed on, up to the
+  end of the travel, and the side read `FREE`. The search ends at the first position whose current
+  shows the stop, and the end reads PULSE CENTER where that is within 30us of it
+  ([Method](docs/Servo.md#method)).
+- Safety: RUDDER AUTO ends when the servo's rail goes off or moves by more than 1.0V while it
+  drives the servo, with LIMIT RUN's words `supply or rail voltage changed` and `no rail voltage in
+  a window`. A servo without voltage read as free.
+- A stored setting that is no number loads as its default, and none is set.
 
 ## 0.24.1-rc6 - 2026-12-17
 

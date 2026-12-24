@@ -16792,8 +16792,8 @@ UI_TEXT(HG_SV_LR_LINES_NAME, 0,
     "STATE LINES",
     "ZUSTANDSZEILEN")
 UI_TEXT(HG_SV_LR_ENDS, 0,
-    "The ends the last run found, in us. FREE: no stop before PULSE MIN or MAX.",
-    "Die Endlagen des letzten Laufs in us. FREI: kein Anschlag vor PULS MIN oder MAX.")
+    "The ends found, in us. PULSE CENTER: a stop within 30us of it. FREE: none before PULSE MIN or MAX.",
+    "Die Endlagen in us. PULS MITTE: Anschlag höchstens 30us davon. FREI: keiner vor PULS MIN oder MAX.")
 UI_TEXT(HG_SV_LR_LINES, 0,
     "The step under way, why the hold is refused, the last result and its report.",
     "Der laufende Schritt, warum das Halten gesperrt ist, das letzte Ergebnis und sein Bericht.")

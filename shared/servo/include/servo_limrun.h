@@ -208,6 +208,7 @@
 
 #include "servo_ask.h"
 #include "servo_limit.h"
+#include "servo_rail.h"
 #include "servo_ramp.h"
 #include "servo_test.h"
 
@@ -547,8 +548,8 @@ typedef struct {
 /** @brief What a judged position was: the `state` column. */
 typedef enum {
     SERVO_LIMRUN_ROW_BASE = 0, /**< one of the search's first
-                                    SERVO_LIMIT_BASELINE_STEPS: it feeds the
-                                    free current, no threshold yet          */
+                                    SERVO_LIMIT_BASELINE_STEPS, not bound: it
+                                    feeds the free current                  */
     SERVO_LIMRUN_ROW_FREE,     /**< under the threshold                     */
     SERVO_LIMRUN_ROW_BOUND,    /**< above it: the search ends here          */
 } servo_limrun_row_state_t;
@@ -642,8 +643,7 @@ typedef struct {
     bool     have_win;  /**< a meter window has arrived */
     uint32_t last_win_ms;  /**< when the last window arrived, ms */
     uint32_t windows;  /**< windows that arrived */
-    bool     have_rail;  /**< rail_mv holds the first window's rail voltage */
-    uint16_t rail_mv;  /**< the rail voltage of the first window, mV */
+    servo_rail_t rail;  /**< the rail while the run drives the servo */
     bool     elevated;  /**< the window mean is above SERVO_LIMRUN_STALL_MA */
     uint32_t elevated_ms;  /**< since when, ms */
 

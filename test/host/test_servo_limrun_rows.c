@@ -344,6 +344,37 @@ TEST_CASE(the_first_row_carries_the_run_description)
     CHECK_EQ(line[strlen(line) - 1u], ';');
 }
 
+/* A stop 10us from PULSE CENTER on the high side: the row after the
+ * search's second is BOUND, with the lowest reading before it as the free
+ * current and the threshold it was held to; the end is PULSE CENTER, and the
+ * report names the pulse that bound. */
+TEST_CASE(a_stop_within_the_baseline_is_a_bound_row_with_its_threshold)
+{
+    rig_init(0u, false);
+    rig_pin();
+    g.cfg.program = false;
+    g.servo.cfg.stop_hi_us = 1510u;
+    g.servo.cfg.bind_us    = 5u;
+    g.servo.cfg.stall_a    = 0.9f;
+    CHECK(start());
+    run_for(RUN_MS);
+    CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FOUND);
+    const servo_limrun_side_t *hi = &g.run.first[SERVO_LIMRUN_HI];
+    CHECK(hi->bound);
+    CHECK_EQ(hi->bind_us, 1520u);
+    CHECK_EQ(hi->limit_us, 1500u);
+    CHECK_EQ(rows_shape(&g.run, 1500u), 2u);
+    const servo_limrun_row_t *w = &g.run.rows[g.run.rows_n - 1u];
+    CHECK_EQ(w->pulse_us, 1520u);
+    CHECK_EQ(w->state, SERVO_LIMRUN_ROW_BOUND);
+    CHECK_EQ(w->end_us, 1500u);
+    CHECK_EQ(w->free_ma, ma_of(hi->baseline_a));
+    CHECK(w->free_ma >= 110u && w->free_ma <= 130u);
+    CHECK_EQ(w->thr_ma, w->free_ma + 150u);
+    rows_read_back(&g.run, g.csv);
+    CHECK(strstr(g.report, "bound at 1520us, endpoint 1500us") != NULL);
+}
+
 int main(void)
 {
     RUN(a_search_only_run_writes_a_row_a_judged_position_and_reads_back);
@@ -353,5 +384,6 @@ int main(void)
     RUN(a_run_ended_at_the_read_writes_the_report_alone);
     RUN(the_csv_line_needs_a_finished_run_and_room);
     RUN(the_first_row_carries_the_run_description);
+    RUN(a_stop_within_the_baseline_is_a_bound_row_with_its_threshold);
     return test_summary("servo_limrun_rows");
 }
