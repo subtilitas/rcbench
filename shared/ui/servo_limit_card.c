@@ -295,8 +295,8 @@ static bool held_lines(lc_lines_t *L)
                  (unsigned)r->cur[SERVO_LIMRUN_RIGHT]);
         add(L, UI_C_TEXT, b);
     }
-    const uint16_t *p0 = r->servo.pulse_dus, *p = r->pulse_now;
     if (r->pulses_landed) {
+        const uint16_t *p0 = r->servo.pulse_dus, *p = r->pulse_now;
         snprintf(b, sizeof(b), TR(SV_LIM_HELD_PULSES),
                  (unsigned)(p0[SERVO_LIMRUN_P_LOWER] / 10u),
                  (unsigned)(p0[SERVO_LIMRUN_P_UPPER] / 10u),

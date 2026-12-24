@@ -64,14 +64,14 @@ typedef struct {
  *             run's (kst_prog_run_matches()).  A Hitec servo is told by its
  *             serial number, one that has none by the values the run left.
  */
-void servo_limrun_base_read(servo_limrun_base_t *b, servo_limrun_servo_t *sv,
+void servo_limrun_base_give(servo_limrun_base_t *b, servo_limrun_servo_t *sv,
                             bool same);
 
 /**
  * @brief A run is over.
  * @param b  The values kept.
  * @param sv The servo as its first session read it, through
- *           servo_limrun_base_read().
+ *           servo_limrun_base_give().
  * @param e  How it ended.  Neither passed nor RESTORE offered: nothing
  *           changes.
  */

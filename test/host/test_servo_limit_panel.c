@@ -573,7 +573,7 @@ TEST_CASE(an_end_at_the_center_names_the_current_and_the_check)
  * driven. */
 TEST_CASE(a_check_leaves_the_end_cell_at_the_position_searched)
 {
-    servo_limrun_t *const r = limit_state();
+    const servo_limrun_t *const r = limit_state();
     lim_bench();
     bench.sv.cfg.stop_hi_us = 1510u;
     bench.sv.cfg.bind_us    = 5u;
