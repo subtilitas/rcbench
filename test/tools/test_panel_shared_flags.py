@@ -239,7 +239,7 @@ def test_a_session_on_the_node_hears_of_a_late_off():
 
 
 def test_a_programmers_start_goes_back_to_its_tap():
-    """A programmer's start carries the errors and the OFFs from before its tap.
+    """A programmer's start carries the errors and OFFs from before its tap.
 
     The feed brings the errors of the frame before, held still under a run,
     and the OFFs asked until now; the control task answers a start with an
