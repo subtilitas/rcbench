@@ -33,7 +33,7 @@ extern "C" {
 #endif
 
 /**
- * The screen whose ON the output is.  Leaving that screen switches the
+ * @brief The screen whose ON the output is.  Leaving that screen switches the
  * output off (supply_own_left()); no other screen names a live output,
  * so none is left on behind one that is not shown.
  */
@@ -46,7 +46,7 @@ typedef enum {
 } supply_by_t;
 
 /**
- * Whose word says that a programming port holds the supply, a bit each.
+ * @brief Whose word says that a programming port holds the supply, a bit each.
  * Another servo programmer is one more bit here and in
  * SUPPLY_HOLD_SERVO.
  */
@@ -62,7 +62,7 @@ typedef enum {
     ((unsigned)SUPPLY_HOLD_KST | (unsigned)SUPPLY_HOLD_HITEC)
 
 /**
- * What the screen asks the application to do since the last poll.  Both an
+ * @brief What the screen asks the application to do since the last poll.  Both an
  * OFF and a RESET PEAKS can be pending at once.  An OFF outranks an ON: one
  * that is pending drops any ON asked after it.
  *
