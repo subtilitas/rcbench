@@ -94,7 +94,7 @@ core's deepest chain, one interrupt and a margin of 256 bytes exceed its
 stack, and when a handler is installed in a form the tool does not read.
 The handlers of a page are followed through the link's page table.  The
 pico-sdk's panic() and what it calls to print are part of a chain like any
-other function: a core that halts still writes below its stack pointer.  One
+other function: a core that halts still writes below its stack pointer.  A
 call the firmware's arguments never take is left out by name (NOT_TAKEN).
 Calls through a
 register, hand-written functions, functions that size a frame at run time

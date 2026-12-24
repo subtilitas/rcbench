@@ -44,6 +44,7 @@
 #include "prog_registry.h"
 #include "touch_types.h"
 #include "ui_keypad.h"
+#include "ui_text.h"
 #include "ui_textkey.h"
 
 #ifdef __cplusplus
@@ -331,6 +332,12 @@ const char *hitec_panel_label(int page, int row, int col);
  * @return the text; NULL for no row there
  */
 const char *hitec_panel_value(int page, int row, int col);
+/**
+ * @brief What the port's button on the SERVO tab reads now: CONNECT, LEAVE,
+ *        ABORT, WAIT or RELEASE PORT.
+ * @return the text's id
+ */
+ui_text_id_t hitec_panel_port_text(void);
 /**
  * @brief Whether the control of a row takes a tap now.
  * @param page the tab

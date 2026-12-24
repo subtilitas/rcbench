@@ -20,6 +20,8 @@
 #include "esc_profile.h"
 #include "esc_stick.h"
 #include "gfx.h"
+#include "out_bind.h"
+#include "outputs_screen.h"
 #include "esc_stick_panel.h"
 #include "servo_test.h"
 #include "settings.h"
@@ -1129,29 +1131,35 @@ TEST_CASE(only_the_pin_word_leads_its_number)
     CHECK(!ui_unit_is_prefix(NULL));
 }
 
-/* A reserved pin's holder: the catalogue's words from the table, upper
- * case, in German where German differs; any other name as it is; NULL as
- * the empty text. */
+/* A reserved pin's holder: its kind's text, in German where German differs;
+ * a named signal and the CAN lines by their name as it is; no name as the
+ * empty text. */
 TEST_CASE(a_pin_holder_is_named_in_the_language_showing)
 {
-    static const struct { const char *in, *en, *de; } k[] = {
-        { "heartbeat", "HEARTBEAT", "HEARTBEAT" },
-        { "flash",     "FLASH",     "FLASH" },
-        { "debug",     "DEBUG",     "DEBUG" },
-        { "sensor",    "SENSOR",    "SENSOR" },
-        { "in use",    "IN USE",    "BELEGT" },
-        { "CAN INT",   "CAN INT",   "CAN INT" },
-        { "CAN",       "CAN",       "CAN" },
-        { "Heartbeat", "Heartbeat", "Heartbeat" },  /* no case folding */
-        { "",          "",          "" },
+    static const struct {
+        outbind_holder_t holder;
+        const char *held_by, *en, *de;
+    } k[] = {
+        { OUTBIND_HOLD_NONE,      NULL,        "",          "" },
+        { OUTBIND_HOLD_NAMED,     "RX IN3",    "RX IN3",    "RX IN3" },
+        { OUTBIND_HOLD_NAMED,     "in use",    "in use",    "in use" },
+        { OUTBIND_HOLD_NAMED,     NULL,        "",          "" },
+        { OUTBIND_HOLD_HEARTBEAT, "heartbeat", "HEARTBEAT", "HEARTBEAT" },
+        { OUTBIND_HOLD_CAN,       "CAN INT",   "CAN INT",   "CAN INT" },
+        { OUTBIND_HOLD_CAN,       "CAN",       "CAN",       "CAN" },
+        { OUTBIND_HOLD_FLASH,     "flash",     "FLASH",     "FLASH" },
+        { OUTBIND_HOLD_DEBUG,     "debug",     "DEBUG",     "DEBUG" },
+        { OUTBIND_HOLD_SENSOR,    "sensor",    "SENSOR",    "SENSOR" },
+        { OUTBIND_HOLD_IN_USE,    "in use",    "IN USE",    "BELEGT" },
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        const outbind_pin_t pin = { 3u, 5u, k[i].holder != OUTBIND_HOLD_NONE,
+                                    (uint8_t)k[i].holder, k[i].held_by };
         ui_text_set_language(UI_LANG_EN);
-        CHECK_STR_EQ(ui_pin_holder(k[i].in), k[i].en);
+        CHECK_STR_EQ(outputs_holder_name(&pin), k[i].en);
         ui_text_set_language(UI_LANG_DE);
-        CHECK_STR_EQ(ui_pin_holder(k[i].in), k[i].de);
+        CHECK_STR_EQ(outputs_holder_name(&pin), k[i].de);
     }
-    CHECK_STR_EQ(ui_pin_holder(NULL), "");
     ui_text_set_language(UI_LANG_EN);
 }
 

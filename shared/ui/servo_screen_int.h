@@ -1118,9 +1118,9 @@ void ov_row_value(const ov_row_t *r, char *buf, size_t n);
 /**
  * @brief Whether the frame rate reached the pins, in two lines.
  * @param l1 takes the first @param l2 the second @param n each one's size
- * @return true in the warning colour
+ * @return which line is a warning; the note is in the warning colour then
  */
-bool svs_rate_note(char *l1, char *l2, size_t n);
+servo_note_t svs_rate_note(char *l1, char *l2, size_t n);
 /**
  * @brief The servo profile's row @p kind's editor opened over the left
  *        column, for the hub's list: the list, the keypad or the profile

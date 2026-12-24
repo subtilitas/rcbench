@@ -10,6 +10,7 @@
  * Cases:
  * - the_hubs_keys_step_center_max_travel_and_hv
  * - pulse_min_steps_10_us_and_stops_50_us_under_center
+ * - the_output_heading_shows_the_line_that_warns
  * - the_rate_list_marks_the_rate_in_force
  * - reset_on_the_hub_puts_the_profile_back
  * - enc_center_takes_the_live_count_of_an_as5600_only
@@ -123,6 +124,40 @@ TEST_CASE(pulse_min_steps_10_us_and_stops_50_us_under_center)
         sl_step(HL_MIN, +1);
     }
     CHECK_STR_EQ(value_of(HL_MIN), "1450us");
+    settings_cancel_save();
+}
+
+/* OUTPUT's heading shows the note's first line, and its second where that is
+ * the warning: the target is not the one set, or its port gives no pulse. */
+TEST_CASE(the_output_heading_shows_the_line_that_warns)
+{
+    static const struct {
+        int         setting;        /* SET_SERVO_TARGET */
+        uint8_t     target, gpio;
+        bool        pwm, warn;
+        const char *shown;
+    } k[] = {
+        { 1, 1u, 13u, true, false,
+          "Active: PROG PORT 1 GPIO 13 runs at 50Hz." },
+        { 1, 1u, SERVO_SCREEN_NO_PIN, true, true,
+          "Active: 50Hz on PROG PORT 1. No pin is assigned to it." },
+        { 0, 1u, 13u, true, true, "The PORT chosen is not active." },
+        { 1, 1u, 13u, false, true,
+          "PORT PWM is OFF. The port sends no pulses." },
+        { 1, SERVO_SCREEN_TARGET_NO_LINK, 13u, true, true,
+          "No link. The active frame rate is unknown." },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        fresh();
+        settings_set(SET_SERVO_TARGET, (float)k[i].setting);
+        servo_screen_set_drive(k[i].target, k[i].gpio, k[i].pwm);
+        open_settings();
+        servo_screen_rate(SERVO_RATE_IN_FORCE, 50u);
+        char line[96];
+        hooks(0)->value_text(line, sizeof(line));
+        CHECK_STR_EQ(line, k[i].shown);
+        CHECK_EQ(hooks(0)->locked() != NULL, k[i].warn);
+    }
     settings_cancel_save();
 }
 
@@ -712,6 +747,7 @@ int main(void)
 {
     RUN(the_hubs_keys_step_center_max_travel_and_hv);
     RUN(pulse_min_steps_10_us_and_stops_50_us_under_center);
+    RUN(the_output_heading_shows_the_line_that_warns);
     RUN(the_rate_list_marks_the_rate_in_force);
     RUN(reset_on_the_hub_puts_the_profile_back);
     RUN(enc_center_takes_the_live_count_of_an_as5600_only);

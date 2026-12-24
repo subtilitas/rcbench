@@ -1333,8 +1333,8 @@ UI_TEXT(OUT_NOT_MAPPED, 60,
     "NO VALID ASSIGNMENT IN THE PAGES",
     "KEINE GÜLTIGE ZUORDNUNG IN DEN PAGES")
 /* What holds a reserved pin, under its GPIO in the grid view of OUTPUTS
- * (ui_pin_holder()), 14 cells as PROG PORT: the IOmcu catalogue's
- * LINK_PIN_* kinds.  HEARTBEAT,
+ * (outputs_holder_name()), 14 cells as PROG PORT: the kinds of
+ * outbind_holder_t.  HEARTBEAT,
  * FLASH, DEBUG and SENSOR are the field's words in German too. */
 UI_TEXT(OUT_HELD_HEARTBEAT, 14,
     "HEARTBEAT",

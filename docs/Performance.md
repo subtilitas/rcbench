@@ -675,11 +675,6 @@ Each depth is a lower bound:
   handler, which the tool reads out of the link's page table: 338 such calls
   are reachable from `main` in the image CI builds (arm-none-eabi-gcc
   14.2.1);
-- the 1,088-byte frame of newlib's `two_way_long_needle()` is left out.
-  `strstr()` calls it for a needle of 255 characters or more, and the two
-  needles in the firmware are 3 and 5 characters. The tool fails on a
-  `strstr()` call under `shared/` or `firmware/iomcu/src` whose needle is
-  not a string literal under 255 characters;
 - 17 hand-written arithmetic routines of the pico-sdk carry no size in the
   ELF, and their frames are not read;
 - one interrupt is counted, not a second one on top of it;
