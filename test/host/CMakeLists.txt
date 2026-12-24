@@ -274,16 +274,23 @@ rcbench_suite(plane_file)
 # A plane's batch: its steps, its file and the file's place on the card.
 rcbench_suite(plane_batch)
 rcbench_suite(plane_batch_file)
+# What a batch says of the plane, left against right.
+rcbench_suite(plane_sum)
 # Whole batches on a simulated plane, by the PLANE screen's controls.
 rcbench_suite(plane_batch_run)
 rcbench_suite(plane_batch_ways)
+rcbench_suite(plane_batch_axis)
+rcbench_suite(plane_batch_sum)
+rcbench_suite(plane_sum_page)
+target_sources(test_plane_batch_axis PRIVATE servo_run_probe.c)
 rcbench_suite(servo_run_row)
+rcbench_suite(servo_node_line)
 rcbench_suite(plane_batch_hitec)
 rcbench_suite(plane_batch_guard)
 rcbench_suite(plane_stop_fingers)
 rcbench_suite(plane_batch_fault_rauto)
 rcbench_suite(plane_batch_fault_limit)
-foreach(t servo_run_row plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_ways plane_batch_fault_rauto
+foreach(t servo_run_row servo_node_line plane_batch_hitec plane_batch_guard plane_stop_fingers plane_batch_run plane_batch_ways plane_batch_axis plane_batch_sum plane_sum_page plane_batch_fault_rauto
           plane_batch_fault_limit)
     target_include_directories(test_${t} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
@@ -596,7 +603,8 @@ target_include_directories(render_sbk_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_options(render_sbk_views PRIVATE ${STRICT})
 # PLANE's views (render_plane.c), compiled here for the same reason.
-add_library(render_plane_views OBJECT render_plane.c)
+add_library(render_plane_views OBJECT render_plane.c
+            render_plane_batch.c render_plane_sum.c)
 target_link_libraries(render_plane_views PRIVATE ${UNDER_TEST} rcbench_mstime)
 target_include_directories(render_plane_views PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}")

@@ -122,6 +122,31 @@ extern "C" {
 /** @brief A move under this shows no direction, °: the angle source's noise
  *         and a servo's play stay below it. */
 #define PLANE_MOVE_MIN_DEG 1.0f
+/** @brief The hinge line off the node's nearer edge from which the node sits
+ *         askew, °: next to 45° it is not sure which edge is meant. */
+#define PLANE_ASKEW_DEG 27.0f
+/** @brief The hinge line over level at most, °: gravity across it is 0.50g
+ *         there, and the noise of its angle twice that of a level one. */
+#define PLANE_STEEP_DEG 60.0f
+/** @brief The node off level at most for a run to start, °: the hinge line and
+ *         the surface together (READY). */
+#define PLANE_TILT_DEG 60.0f
+/** @brief Gravity across the node's face at least over the whole way of a run,
+ *         g, 86° off level: nearer to upright its two angles do not tell
+ *         gravity's direction (hinge_gravity()). */
+#define PLANE_FACE_MIN_G 0.07f
+
+/**
+ * @brief The least gravity across the node's face, g, that plane_turn_room()
+ *        leaves.  The servo is read by then and its reach known to 1.3% of it
+ *        (calculated, the node's noise in the first move): at a level hinge
+ *        0.06g is 0.57° before the 0.05g under which the node gives no
+ *        gravity (hinge_gravity()).
+ */
+#define PLANE_FACE_ROOM_G 0.06f
+/** @brief A throw is off by the hinge line's error at most by this share of
+ *         it, %, at 95%. */
+#define PLANE_LINE_PCT 1.0f
 
 /** @brief The type of a plane. */
 typedef enum {
@@ -391,6 +416,8 @@ typedef enum {
     PLANE_MOVE_AXIS,       /**< the angle moved about the other axis      */
     PLANE_MOVE_DIRECTION,  /**< the other way: the node is clipped on
                                 turned round, or the servo is reversed    */
+    PLANE_MOVE_STEEP,      /**< the surface is too steep to be measured   */
+    PLANE_MOVE_ASKEW_NODE, /**< no axis of the node lies along the hinge  */
 } plane_move_t;
 
 /** @brief One position as the plane holds it.  Read it with plane_pos();
@@ -543,6 +570,13 @@ const plane_pos_t *plane_pos(const plane_t *p, plane_key_t key);
  * @return The text; "" out of range.  Never NULL.
  */
 const char *plane_key_text(plane_key_t key);
+
+/**
+ * @brief A type's word in the files, "glider".
+ * @param type The type.
+ * @return It; "" out of range.
+ */
+const char *plane_type_text(plane_type_t type);
 
 /**
  * @brief Take the bench as target.  From a node every port is taken off,
@@ -712,6 +746,49 @@ bool plane_rauto_targets(const plane_t *p, plane_key_t key, float deg[2]);
  */
 bool plane_learn(uint8_t axis, float raw_deg, bool to_1000us, unsigned went,
                  plane_learned_t *out);
+
+/** @brief A run's first move as the angle node's gravity shows it
+ *         (hinge_line()). */
+typedef struct {
+    float tilt_deg;  /**< the node's face off level, the larger one of before
+                          and after, 0° to 90°                             */
+    bool  line;      /**< the hinge line below is known: the turn was large
+                          enough to show it                                */
+    float off_deg;   /**< the hinge line from the node's X axis, -45° to 135° */
+    float up_deg;    /**< the hinge line over level, °                     */
+    float turn_deg;  /**< the turn about it before NODE SIGN, °            */
+    float chord_deg; /**< the surface off level across the hinge before the
+                          move, -90° to 90°: a positive turn adds to it    */
+    float reach_deg; /**< the furthest the run may turn it from there, either
+                          way, °                                           */
+    float miss_pct;  /**< a throw read about the line is off by this at most,
+                          % of it, at 95% (hinge_line_miss())              */
+} plane_turn_t;
+
+/**
+ * @brief Whether a run can measure about the hinge line its first move showed,
+ *        and which of the node's axes lies next to it.  Before any write.
+ * @param t    The move.
+ * @param axis Receives the axis, 0 X or 1 Y, with PLANE_MOVE_OK.
+ * @return PLANE_MOVE_STEEP for a hinge over PLANE_STEEP_DEG and a surface that
+ *         comes nearer to upright than PLANE_FACE_MIN_G within reach_deg;
+ *         PLANE_MOVE_SMALL under PLANE_MOVE_MIN_DEG, for a turn too small to
+ *         show the line and for a line not known to PLANE_LINE_PCT;
+ *         PLANE_MOVE_ASKEW_NODE from PLANE_ASKEW_DEG off both axes; else
+ *         PLANE_MOVE_OK.
+ */
+plane_move_t plane_move_axis(const plane_turn_t *t, uint8_t *axis);
+
+/**
+ * @brief How far the surface may turn from where it stood before the first
+ *        move, before it comes nearer to upright than PLANE_FACE_ROOM_G.  The
+ *        run holds the servo's own reach against it once it has read the servo
+ *        (servo_rauto_room()).
+ * @param t    The move, its line known.
+ * @param room Receives the furthest turns before NODE SIGN: the negative one
+ *             and the positive one, °.
+ */
+void plane_turn_room(const plane_turn_t *t, float room[2]);
 
 /**
  * @brief Hold a run's first move against what is stored.  Anything but

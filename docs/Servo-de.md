@@ -761,7 +761,7 @@ deshalb nichts. Ändert sich NEUTRAL oder DIRECTION eines Hitec-Servos, passt se
 Zwei Servos eines Modells können nach ihren fehlgeschlagenen Läufen auf denselben Werten
 stehen und davor verschiedene gehabt haben. Das Panel kann dann nicht erkennen,
 welches angeschlossen ist. ZURÜCKSPIELEN bietet keine Werte an. Ein Lauf, der schreiben würde,
-endet beim ersten Lesen als NICHT BESTANDEN, `zwei fehlgeschlagene Läufe passen`, Grund 323,
+endet beim ersten Lesen als NICHT BESTANDEN, `zwei fehlgeschlagene Läufe passen`, Grund 324,
 und nennt beide Dateien: `EIGENE WERTE SCHREIBEN: KST001 ODER KST002`. Lade
 die eigene Datei des Servos unter DATEIEN auf der Seite KST oder HITEC und schreibe sie. Die
 Dateien unterscheiden sich in ihrer Nummer und auf dem Bildschirm DATEIEN in ihrem Datum. Der Eintrag dieses Servos wird geschlossen,
@@ -1650,7 +1650,9 @@ START und fährt ohne Winkel, seine Zeile ist deshalb höchstens gelb.
 | `MODUL UNKALIBRIERT`: das Flag des Moduls, ein Versatz bis 100mg | rot | gelb | gelb |
 | `MODULAKKU NIEDRIG`: die Zelle des Moduls niedrig | gelb | gelb | gelb |
 
-Das Steil-Flag der anderen Achse zählt nicht. Ein laufender Lauf behält
+Das Steil-Flag der anderen Achse zählt nicht. RUDER AUTO auf dem Schirm SERVO
+liest die Achse, die NODE AXIS nennt; nur eine Serie eines Modells liest den
+Winkel um die Scharnierlinie ([Modelle](Planes-de.md#wie-das-modul-sitzt)). Ein laufender Lauf behält
 seine Zeile, wie er gestartet ist; seine Lücken und Ausfälle beenden ihn,
 wie die Abbruchtabelle sie nennt.
 
@@ -2042,6 +2044,8 @@ aus“ ohne Lineal am Modell. Die Geometrie steht in
   authentifiziert ([IMU](IMU-de.md#die-verbindung), `SECURITY.md`): Ein
   Gerät an der Stelle des Sensors darf beim NULLPUNKT keinen Nullpunkt
   hinterlassen, der die Sitzung überdauert.
+- Ein Nullpunkt und ein MAX mit dem Winkelmodul sind nach einem Lauf RUDER AUTO in
+  der Serie eines Modells weg: NULLPUNKT neu setzen.
 - NULLPUNKT nimmt den aktuellen Winkel als Neutrallage der Fläche. Der
   Ausschlag ist der Winkel ab ihr, auf -180 bis unter 180° gefaltet. Vor
   NULLPUNKT ist der Ausschlag der Winkel selbst.
@@ -4007,7 +4011,7 @@ nutzt es keine Seite des Panels.
 - RUDER AUTO und LIMIT RUN können nach einer ersten Bewegung fragen, bevor
   etwas geschrieben wird: Der Servo geht von PULS MITTE 20% des Wegs zu PULS
   MAX, höchstens 100us, bleibt dort, und die Änderung des Winkels wird
-  genannt, beim Winkelmodul um beide Achsen. Der Aufrufer antwortet weiter
+  genannt, beim Winkelmodul die Schwerkraft davor und danach, die die Scharnierlinie zeigt. Der Aufrufer antwortet weiter
   oder beenden. Die Frage kommt nur, wenn der Aufrufer sie einschaltet.
 - Ein Lauf, der schreibt, kann den Servo vor dem ersten Schreiben mit einem
   erwarteten vergleichen: Hersteller, Modell, Seriennummer, Endpoints und
@@ -4126,7 +4130,8 @@ Namen sind die von `servo_run_code_t`.
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: über 150mA in Ruhe |
 | 321 | `SERVO_RUN_C_AT_CENTER` | ein Ende höchstens 30us neben der Mitte: der Strom steigt daneben |
 | 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 25% des Weges seiner Seite |
-| 323 | `SERVO_RUN_C_TWO_FIT` | die Einträge zweier Servos passen, mit verschiedenen Werten vor ihren fehlgeschlagenen Läufen: nichts geschrieben ([Die Werte vor einem fehlgeschlagenen Lauf](#die-werte-vor-einem-fehlgeschlagenen-lauf)) |
+| 323 | `SERVO_RUN_C_ROOM` | RUDER AUTO in der Serie eines Modells: das gelesene Servo dreht das Ruder zu nahe an die Senkrechte für das Winkelmodul; nichts geschrieben |
+| 324 | `SERVO_RUN_C_TWO_FIT` | die Einträge zweier Servos passen, mit verschiedenen Werten vor ihren fehlgeschlagenen Läufen: nichts geschrieben ([Die Werte vor einem fehlgeschlagenen Lauf](#die-werte-vor-einem-fehlgeschlagenen-lauf)) |
 | 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |
 | 402 | `SERVO_RUN_C_START_5V` | der Start: PROG 5V kam nicht |

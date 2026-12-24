@@ -20,6 +20,8 @@
 #include "hitec_panel_run.h"
 #include "kst_panel.h"
 #include "run_span.h"
+#include "servo_active.h"
+#include "servo_id.h"
 
 /* Last: its layout macros have short names (W, H, PAD), which no header
  * included after it may meet. */
@@ -294,6 +296,8 @@ bool servo_orig_keep_write(uint8_t fam, const uint16_t v[2], bool pulses)
     if (!servo_orig_write(&keep.list, &keep.last, want)) {
         return false;
     }
+    _Static_assert(SERVO_ID_SIZE == SERVO_ORIG_ID, "an id fits");
+    servo_orig_label(&keep.list, servo_active_id());
     to_memory();
     return true;
 }
@@ -309,6 +313,21 @@ const char *servo_orig_keep_file(const char *name)
     to_memory();
     const servo_orig_t *o = servo_orig_of(&keep.list);
     return keep.list.run && !keep.list.opened && o != NULL ? o->file : name;
+}
+
+bool servo_orig_keep_held(servo_orig_t *out)
+{
+    const servo_orig_t *o = servo_orig_of(&keep.list);
+    if (o == NULL) {
+        return false;
+    }
+    *out = *o;
+    return true;
+}
+
+bool servo_run_put_back(const char *id, const uint16_t value[2])
+{
+    return servo_orig_closed(&keep.list, id, value);
 }
 
 void servo_orig_keep_end(bool passed, bool open, const int8_t side[2])

@@ -14,7 +14,8 @@
 #define LAYOUT 1u
 /** @brief Bytes before the first record, and of a record. */
 #define HEAD_BYTES 12u
-#define REC_BYTES  84u /**< of a record */
+#define REC_BYTES  112u /**< of a record */
+#define DONE_BYTES 32u  /**< of a closed one */
 
 /** @brief The first bytes. */
 static const uint8_t k_magic[4] = { 'S', 'O', 'R', 'G' };
@@ -85,13 +86,45 @@ static unsigned first(uint8_t bits)
     return i;
 }
 
+/** @brief A closed one is forgotten.
+ *  @param l the records  @param i which of them */
+static void forget(servo_orig_list_t *l, unsigned i)
+{
+    for (unsigned k = i + 1u; k < l->done_n && k < SERVO_ORIG_DONE; ++k) {
+        l->done[k - 1u] = l->done[k];
+    }
+    --l->done_n;
+    memset(&l->done[l->done_n], 0, sizeof(l->done[0]));
+}
+
+/** @brief A record is about to go: whether its servo has nothing of a run
+ *         left, for servo_orig_closed().
+ *  @param l the records  @param i which
+ *  @param whole_now false for one that gives way to another servo */
+static void tell(servo_orig_list_t *l, unsigned i, bool whole_now)
+{
+    const servo_orig_t *o = &l->rec[i];
+    if (!whole_now || !l->alone || o->id[0] == '\0') {
+        return;
+    }
+    if (l->done_n >= SERVO_ORIG_DONE) {
+        forget(l, 0u);
+    }
+    servo_orig_done_t *d = &l->done[l->done_n++];
+    memcpy(d->id, o->id, sizeof(d->id));
+    memcpy(d->first, o->first, sizeof(d->first));
+    memcpy(d->value, o->value, sizeof(d->value));
+}
+
 /** @brief A record goes, the ones after it move up.
- *  @param l the records  @param i which */
-static void close_one(servo_orig_list_t *l, unsigned i)
+ *  @param l the records  @param i which
+ *  @param whole_now nothing of a run is left in its servo */
+static void close_one(servo_orig_list_t *l, unsigned i, bool whole_now)
 {
     if (i >= l->n || l->n > SERVO_ORIG_MAX) {
         return;
     }
+    tell(l, i, whole_now);
     const uint8_t below = (uint8_t)((1u << i) - 1u);
     for (unsigned k = i + 1u; k < l->n && k < SERVO_ORIG_MAX; ++k) {
         l->rec[k - 1u] = l->rec[k];
@@ -105,7 +138,7 @@ static void close_one(servo_orig_list_t *l, unsigned i)
 /** @brief The records a servo fits, those that know every value of it before
  *         those that do not; of several with the same originals the oldest.
  *  @param l the records  @param r the servo  @return them, bits */
-static uint8_t fitting(const servo_orig_list_t *l, const servo_orig_read_t *r)
+static uint8_t fitting(servo_orig_list_t *l, const servo_orig_read_t *r)
 {
     uint8_t known = 0u, set = 0u;
     for (unsigned i = 0u; i < l->n; ++i) {
@@ -124,6 +157,7 @@ static uint8_t fitting(const servo_orig_list_t *l, const servo_orig_read_t *r)
     }
     set = known != 0u ? known : set;
     const unsigned a = first(set);
+    l->alone = set == (uint8_t)(1u << a);
     if (a >= l->n) {
         return 0u;
     }
@@ -145,9 +179,10 @@ static unsigned copy_of(servo_orig_list_t *l, unsigned i)
 {
     const servo_orig_t o = l->rec[i];
     if (l->n == SERVO_ORIG_MAX) {
-        close_one(l, i == 0u ? 1u : 0u);
+        close_one(l, i == 0u ? 1u : 0u, false);
     }
     l->rec[l->n] = o;
+    l->rec[l->n].id[0] = '\0';      /* the label may be the other one's */
     l->fits = (uint8_t)(1u << l->n);
     ++l->seq;
     return l->n++;
@@ -182,7 +217,7 @@ static void take(servo_orig_list_t *l, unsigned i, const servo_orig_read_t *r)
         }
     }
     if (dirty(o, r->now, SERVO_ORIG_FIELDS) == 0u) {
-        close_one(l, i);
+        close_one(l, i, true);
     } else if (changed) {
         ++l->seq;
     }
@@ -198,7 +233,8 @@ void servo_orig_read(servo_orig_list_t *l, const servo_orig_read_t *r)
     if (servo_orig_conflict(l, NULL, NULL)) {
         for (unsigned i = 0u; i < l->n; ++i) {
             if ((l->fits & (1u << i)) != 0u && whole(&l->rec[i], r->now)) {
-                close_one(l, i);    /* the person told which one it is */
+                l->alone = true;    /* the person told which one it is */
+                close_one(l, i, true);
                 l->fits = 0u;
                 return;
             }
@@ -248,6 +284,15 @@ bool servo_orig_conflict(const servo_orig_list_t *l, const servo_orig_t **a,
 
 /* ---------------------------------------------------------------- the run */
 
+/** @brief A text into a cleared field, cut at its end.
+ *  @param to the field  @param n its bytes  @param from the text */
+static void text(char *to, size_t n, const char *from)
+{
+    for (size_t k = 0u; k + 1u < n && from[k] != '\0'; ++k) {
+        to[k] = from[k];
+    }
+}
+
 bool servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
                       const uint16_t want[SERVO_ORIG_FIELDS])
 {
@@ -256,7 +301,7 @@ bool servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
     }
     if (first(l->fits) >= l->n) {
         if (l->n == SERVO_ORIG_MAX) {
-            close_one(l, 0u);
+            close_one(l, 0u, false);
         }
         servo_orig_t *o = &l->rec[l->n];
         memset(o, 0, sizeof(*o));
@@ -264,11 +309,13 @@ bool servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
         memcpy(o->unit, r->unit, sizeof(o->unit));
         memcpy(o->rest, r->rest, sizeof(o->rest));
         memcpy(o->value, r->now, sizeof(o->value));
+        memcpy(o->first, r->now, sizeof(o->first));
         o->side[0] = -1;
         o->side[1] = -1;
         l->fits = (uint8_t)(1u << l->n);
         ++l->n;
         l->opened = true;
+        l->alone  = true;
     }
     servo_orig_t *o = &l->rec[first(l->fits)];
     memcpy(o->left, r->now, sizeof(o->left));
@@ -277,6 +324,36 @@ bool servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
     l->run  = true;
     ++l->seq;
     return true;
+}
+
+void servo_orig_label(servo_orig_list_t *l, const char *id)
+{
+    const unsigned i = first(l->fits);
+    if (!l->run || !l->opened || i >= l->n || l->rec[i].id[0] != '\0'
+        || id == NULL || id[0] == '\0') {
+        return;
+    }
+    text(l->rec[i].id, sizeof(l->rec[i].id), id);
+    for (unsigned k = l->done_n; k > 0u; --k) {
+        if (strcmp(l->done[k - 1u].id, l->rec[i].id) == 0) {
+            forget(l, k - 1u);
+        }
+    }
+    ++l->seq;
+}
+
+bool servo_orig_closed(const servo_orig_list_t *l, const char *id,
+                       const uint16_t value[2])
+{
+    for (unsigned i = 0u; i < l->done_n && id[0] != '\0'; ++i) {
+        const servo_orig_done_t *d = &l->done[i];
+        if (strcmp(d->id, id) == 0
+            && (memcmp(d->first, value, sizeof(d->first)) == 0
+                || memcmp(d->value, value, sizeof(d->value)) == 0)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void servo_orig_landed(servo_orig_list_t *l,
@@ -297,9 +374,7 @@ void servo_orig_file(servo_orig_list_t *l, const char *name)
         || name == NULL || name[0] == '\0') {
         return;
     }
-    for (unsigned k = 0u; k + 1u < SERVO_ORIG_FILE && name[k] != '\0'; ++k) {
-        l->rec[i].file[k] = name[k];
-    }
+    text(l->rec[i].file, sizeof(l->rec[i].file), name);
     ++l->seq;
 }
 
@@ -310,7 +385,7 @@ void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
     const bool conflict = servo_orig_conflict(l, NULL, NULL);
     if (i < l->n && !conflict) {
         if (passed || (l->opened && !open)) {
-            close_one(l, i);
+            close_one(l, i, true);
         } else if (l->run) {
             servo_orig_t *o = &l->rec[i];
             for (unsigned g = 0u; g < 2u; ++g) {
@@ -374,7 +449,8 @@ size_t servo_orig_put(const servo_orig_list_t *l,
     memcpy(p, k_magic, sizeof(k_magic));
     p = put(p + sizeof(k_magic), LAYOUT, 1u);
     p = put(p, l->n, 1u);
-    p = put(p, 0u, 2u);
+    p = put(p, l->done_n, 1u);
+    p = put(p, 0u, 1u);
     p = put(p, l->seq, 4u);
     for (unsigned i = 0u; i < l->n; ++i) {
         const servo_orig_t *o = &l->rec[i];
@@ -393,6 +469,19 @@ size_t servo_orig_put(const servo_orig_list_t *l,
         p = put(p, (uint8_t)o->side[1], 1u);
         memcpy(p, o->file, sizeof(o->file));
         p += sizeof(o->file);
+        memcpy(p, o->id, sizeof(o->id));
+        p += sizeof(o->id);
+        p = put(p, o->first[0], 2u);
+        p = put(p, o->first[1], 2u);
+    }
+    for (unsigned i = 0u; i < l->done_n; ++i) {
+        const servo_orig_done_t *d = &l->done[i];
+        memcpy(p, d->id, sizeof(d->id));
+        p += sizeof(d->id);
+        for (unsigned g = 0u; g < 2u; ++g) {
+            p = put(p, d->first[g], 2u);
+            p = put(p, d->value[g], 2u);
+        }
     }
     p = put(p, crc_of(buf, (size_t)(p - buf)), 4u);
     return (size_t)(p - buf);
@@ -402,10 +491,11 @@ bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
 {
     if (buf == NULL || n < HEAD_BYTES + 4u
         || memcmp(buf, k_magic, sizeof(k_magic)) != 0 || buf[4] != LAYOUT
-        || buf[5] > SERVO_ORIG_MAX) {
+        || buf[5] > SERVO_ORIG_MAX || buf[6] > SERVO_ORIG_DONE) {
         return false;
     }
-    const size_t body = HEAD_BYTES + REC_BYTES * (size_t)buf[5];
+    const size_t body = HEAD_BYTES + REC_BYTES * (size_t)buf[5]
+                        + DONE_BYTES * (size_t)buf[6];
     if (n < body + 4u || crc_of(buf, body) != get(&buf[body], 4u)) {
         return false;
     }
@@ -415,6 +505,7 @@ bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
     }
     memset(l, 0, sizeof(*l));
     l->n   = buf[5];
+    l->done_n = buf[6];
     l->seq = seq;
     const uint8_t *p = &buf[HEAD_BYTES];
     for (unsigned i = 0u; i < l->n; ++i, p += REC_BYTES) {
@@ -435,6 +526,21 @@ bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
         o->side[1] = (int8_t)q[1];
         memcpy(o->file, q + 2u, sizeof(o->file));
         o->file[sizeof(o->file) - 1u] = '\0';
+        q += 2u + sizeof(o->file);
+        memcpy(o->id, q, sizeof(o->id));
+        o->id[sizeof(o->id) - 1u] = '\0';
+        q += sizeof(o->id);
+        o->first[0] = (uint16_t)get(q, 2u);
+        o->first[1] = (uint16_t)get(q + 2u, 2u);
+    }
+    for (unsigned i = 0u; i < l->done_n; ++i, p += DONE_BYTES) {
+        servo_orig_done_t *d = &l->done[i];
+        memcpy(d->id, p, sizeof(d->id));
+        d->id[sizeof(d->id) - 1u] = '\0';
+        for (unsigned g = 0u; g < 2u; ++g) {
+            d->first[g] = (uint16_t)get(p + SERVO_ORIG_ID + 4u * g, 2u);
+            d->value[g] = (uint16_t)get(p + SERVO_ORIG_ID + 4u * g + 2u, 2u);
+        }
     }
     return true;
 }

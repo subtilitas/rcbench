@@ -13,9 +13,12 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "hinge.h"
+#include "run_info.h"
 #include "servo_id.h"
 #include "servo_limrun.h"
 #include "ui_text.h"
@@ -164,4 +167,48 @@ bool servo_run_answer_move(const float goal_deg[2])
         rudder_zero_by(center);
     }
     return servo_run_answer(SERVO_ASK_MOVE, true);
+}
+
+float servo_run_node_tilt(void)
+{
+    const servo_grav_t g = svs_grav_now();
+    if (g.state != (uint8_t)SERVO_GRAV_OK) {
+        return g.state == (uint8_t)SERVO_GRAV_NONE ? -1.0f : 90.0f;
+    }
+    const float up = fabsf(g.g[2]);
+    return acosf(up < 1.0f ? up : 1.0f) * 180.0f / 3.14159265f;
+}
+
+bool servo_run_about_line(uint8_t axis, float off_deg, const float room[2])
+{
+    const servo_run_cfg_t *c = svs_run_cfg();
+    servo_ask_t *a = &s.ra.run.ask;
+    const servo_grav_t *g = a->seen.grav;
+    float turn[2];
+    if (waiting(SERVO_RUN_RAUTO) == NULL || c == NULL || !c->angle.own
+        || c->angle.src != (uint8_t)SERVO_ANGLE_NODE || axis > 1u
+        || s.ra.run.phase != SERVO_RAUTO_PH_ASK_MOVE || s.ra.lined
+        || g[0].state != (uint8_t)SERVO_GRAV_OK
+        || g[1].state != (uint8_t)SERVO_GRAV_OK
+        || !hinge_about(g[0].g, off_deg, &turn[0])
+        || !hinge_about(g[1].g, off_deg, &turn[1])
+        || !servo_line_set(&s.nod_line, off_deg, g[0].g, s.nod_neg)) {
+        return false;
+    }
+    s.ra.lined = true;
+    const float deg = hinge_wrap_deg(turn[1] - turn[0]);
+    (void)servo_ask_line(a, s.nod_neg ? -deg : deg);
+    const float as_read[2] = { s.nod_neg ? -room[1] : room[0],
+                               s.nod_neg ? -room[0] : room[1] };
+    (void)servo_rauto_room(&s.ra.run, as_read);
+    /* The angle on show is the axis' until the next reading. */
+    s.enc_valid = false;
+    rudder_zero_at(0.0f);
+    servo_rauto_cfg_t *r = &s.ra.run.cfg;
+    (void)servo_angle_name(SERVO_ANGLE_NODE, axis, s.nod_neg, r->source,
+                           sizeof(r->source));
+    (void)snprintf(r->line, sizeof(r->line), "%.1f",
+                   (double)(off_deg - 90.0f * (float)axis));
+    run_info_line(r->info, sizeof(r->info), r->source, r->line);
+    return true;
 }

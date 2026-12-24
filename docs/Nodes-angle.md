@@ -94,7 +94,7 @@ boards:
 
 The last column holds with the screen up.
 
-Lay the node flat on the surface with one axis along the hinge, and choose
+Lay the node flat on the surface with one axis parallel to the hinge, and choose
 that axis in both settings below.
 
 ### The two axis settings

@@ -43,6 +43,8 @@ static servo_ident_t s_ident;
 static servo_limrun_servo_t s_first;
 /** @brief The step the programmer is at is a write. */
 static bool s_wrote;
+/** @brief What the last run left in the servo. */
+static servo_run_held_t s_held;
 
 uint8_t lim_family_now(void)
 {
@@ -85,6 +87,7 @@ void lim_seam_begin(uint8_t fam)
     memset(&s_first, 0, sizeof(s_first));
     s_wrote = false;
     servo_orig_keep_begin();
+    memset(&s_held, 0, sizeof(s_held));
     if (hitec(fam)) {
         hitec_panel_run_begin();
     } else {
@@ -261,7 +264,12 @@ static bool hitec_servo(uint8_t fam, servo_limrun_servo_t *sv)
     return sv->ok;
 }
 
-bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
+/**
+ * @brief The servo the programmer holds now.
+ * @param fam its family  @param sv receives it
+ * @return whether it is there and reads
+ */
+static bool held_now(uint8_t fam, servo_limrun_servo_t *sv)
 {
     memset(sv, 0, sizeof(*sv));
     if (hitec(fam)) {
@@ -272,6 +280,15 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
                                      &sv->reversion, &type_no, sv->pulse_dus);
         sv->type = type_no;
     }
+    if (sv->ok) {
+        sv->ident.family = fam;
+    }
+    return sv->ok;
+}
+
+bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
+{
+    (void)held_now(fam, sv);
     if (sv->ok) {
         servo_ident_t *id = &sv->ident;
         id->known     = true;
@@ -293,11 +310,46 @@ bool lim_seam_servo(uint8_t fam, servo_limrun_servo_t *sv)
     return sv->ok;
 }
 
-void lim_seam_result(bool passed, bool open, const int8_t side[2])
+bool lim_seam_found(uint16_t value[2])
 {
-    if (s_first.ok) {
-        servo_orig_keep_end(passed, open, side);
+    value[0] = s_first.angle[0];
+    value[1] = s_first.angle[1];
+    return s_first.ok;
+}
+
+void lim_seam_result(bool passed, bool open, const int8_t side[2],
+                     const uint16_t left[2])
+{
+    if (!s_first.ok) {
+        return;
     }
+    servo_orig_t o;
+    s_held.on = servo_orig_keep_held(&o) && !passed
+                && (open || s_first.base[0] != 0u);
+    if (s_held.on) {
+        s_held.family = o.family;
+        for (unsigned k = 0u; k < 2u; ++k) {
+            s_held.was[k] = o.value[k];
+            s_held.now[k] = left[k];
+        }
+        snprintf(s_held.backup, sizeof(s_held.backup), "%s", o.file);
+    }
+    servo_orig_keep_end(passed, open, side);
+}
+
+void svs_held_pulses(servo_run_held_t *h, bool changed, const uint16_t was[3],
+                     const uint16_t now[3])
+{
+    h->pulses = changed;
+    h->pulse_was[0] = was[SERVO_LIMRUN_P_LOWER] / 10u;
+    h->pulse_was[1] = was[SERVO_LIMRUN_P_UPPER] / 10u;
+    h->pulse_now[0] = now[SERVO_LIMRUN_P_LOWER] / 10u;
+    h->pulse_now[1] = now[SERVO_LIMRUN_P_UPPER] / 10u;
+}
+
+void lim_seam_held(servo_run_held_t *out)
+{
+    *out = s_held;
 }
 
 const char *lim_seam_backup(uint8_t fam)

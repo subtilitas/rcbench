@@ -7,6 +7,7 @@
  */
 
 #include "plane_batch_int.h"
+#include "plane_sum_int.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -42,6 +43,18 @@ int pb_para(gfx_canvas_t *c, int x, int y, int w, int rows, const char *t,
         t += (*t == ' ') ? 1 : 0;
     }
     return y;
+}
+
+/** @brief The rows pb_para() writes for a text.
+ *  @param w its width  @param t the text  @return how many */
+static int para_lines(int w, const char *t)
+{
+    int n = 0;
+    for (; *t != '\0'; ++n) {
+        t += ui_wrap_len(t, w / 10);
+        t += (*t == ' ') ? 1 : 0;
+    }
+    return n;
 }
 
 /**
@@ -214,7 +227,10 @@ void pb_draw_runs(gfx_canvas_t *c)
     ui_card(c, card, UI_PANEL_SUNK);
     pb_line(c, card.x + 14, card.y + 10, card.w - 28, plane_ctl_name(),
             UI_FONT_BODY, UI_ACCENT);
-    draw_last(c, card.x + 14, card.y + 38, card.w - 28);
+    draw_last(c, card.x + 14, card.y + 38,
+              card.w - (gfx_rect_empty(pl_rect(PLANE_C_SUMMARY, 0)) ? 28
+                                                                    : 188));
+    button(c, PLANE_C_SUMMARY, 0, true, false);
     plane_art_draw(c, plane_ctl_plane(),
                    gfx_rect_make(card.x + 8, card.y + 96, card.w - 16,
                                  card.h - (node != NULL ? 212 : 104)),
@@ -383,6 +399,23 @@ static void draw_center(gfx_canvas_t *c)
     draw_hold(c);
 }
 
+/** @brief READY of RUDDER AUTO: how the node goes on, where the rows leave it
+ *         room over the lowest button. */
+static void draw_clip_how(gfx_canvas_t *c)
+{
+    plane_pos_info_t i;
+    const bool v = plane_pos_info(plane_ctl_plane(), pb.b.key, &i)
+                   && i.kind == PLANE_KIND_VTAIL;
+    const char *how = v ? TR(PB_CLIP_VTAIL) : TR(PB_CLIP_HOW);
+    const int y = pb_check_rect(pb.rows).y + 8;
+    int floor = pl_rect(PLANE_C_SKIP, 0).y;
+    const gfx_rect_t way = pl_rect(PLANE_C_FORGET, 0);
+    floor = (!gfx_rect_empty(way) && way.y < floor) ? way.y : floor;
+    if (with_node() && y + 22 * para_lines(CW, how) <= floor) {
+        (void)pb_para(c, CX, y, CW, (floor - y) / 22, how, UI_TEXT_DIM);
+    }
+}
+
 /** @brief READY. */
 static void draw_ready(gfx_canvas_t *c)
 {
@@ -409,6 +442,8 @@ static void draw_ready(gfx_canvas_t *c)
                        !gfx_rect_empty(leave)                       ? leave.y
                        : (!gfx_rect_empty(again) && again.y < skip.y) ? again.y
                                                                       : skip.y);
+    } else {
+        draw_clip_how(c);
     }
     button(c, PLANE_C_LEAVE_PORT, 0, true, false);
     button(c, PLANE_C_FORGET, 0, true, false);
@@ -597,6 +632,30 @@ static int draw_node(gfx_canvas_t *c, int y)
     return pb_para(c, CX, y, CW, 2, buf, UI_WARN) + 6;
 }
 
+/** @brief A failed run that left other values in the servo: why it ended, the
+ *         values, RESTORE, where the angle node goes, and what to check while
+ *         there is room.
+ *  @param c the canvas  @param y from  @param code the reason */
+static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
+{
+    const int floor = PL_Y + PL_CH - 56;
+    char buf[96];
+    y = pb_para(c, CX, y, CW, 2, pb_why_what(code), UI_TEXT);
+    for (int i = SERVO_RUN_HELD_VALUES; i < SERVO_RUN_HELD_RESTORE; ++i) {
+        if (servo_run_held_text(&pb.res.held, (servo_run_held_line_t)i, buf,
+                                sizeof(buf))) {
+            y = pb_para(c, CX, y, CW, 2, buf, UI_TEXT);
+        }
+    }
+    (void)servo_run_held_text(&pb.res.held, SERVO_RUN_HELD_RESTORE, buf,
+                              sizeof(buf));
+    y = draw_node(c, pb_para(c, CX, y, CW, 3, buf, UI_WARN) + 6);
+    const char *check = pb_why_check(code);
+    if (y + 22 * para_lines(CW, check) <= floor) {
+        (void)pb_para(c, CX, y, CW, 3, check, UI_TEXT_DIM);
+    }
+}
+
 /** @brief RESULT. */
 static void draw_result(gfx_canvas_t *c)
 {
@@ -623,7 +682,9 @@ static void draw_result(gfx_canvas_t *c)
                 GFX_ALIGN_CENTER);
     int y = PL_Y + 132;
     const uint16_t code = pb_row_now()->code;
-    if (code != 0u) {
+    if (pb.have && pb.res.held.on) {
+        draw_held(c, y, code);
+    } else if (code != 0u) {
         y = pb_para(c, CX, y, CW, 2, pb_why_what(code), UI_TEXT);
         y = pb_para(c, CX, y, CW, 3, pb_why_check(code), UI_TEXT_DIM) + 6;
     } else if (e == PLANE_ENDED_FREE) {
@@ -632,8 +693,10 @@ static void draw_result(gfx_canvas_t *c)
     if (pb.res.off == SERVO_RUN_OFF_LOST && pb.have) {
         y = pb_para(c, CX, y, CW, 3, TR(PB_NODE_UNSEEN), UI_WARN) + 4;
     }
-    y = draw_node(c, y);
-    (void)draw_figures(c, y);
+    if (!pb.have || !pb.res.held.on) {
+        y = draw_node(c, y);
+        (void)draw_figures(c, y);
+    }
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
     button(c, PLANE_C_FORGET, 0, true, false);
     button(c, PLANE_C_SKIP, 0, true, false);
@@ -818,7 +881,7 @@ static void draw_end(gfx_canvas_t *c)
     const unsigned open = pb_still_open();
     (void)snprintf(head, sizeof(head), TR(PB_STILL_OPEN), (unsigned)p->batch,
                    open);
-    pb_line(c, PL_X + 4, PL_Y + 6, 320, open > 0u ? head : TR(PB_DONE),
+    pb_line(c, PL_X + 4, PL_Y - 4, 700, open > 0u ? head : TR(PB_DONE),
             UI_FONT_BODY, open > 0u ? UI_WARN : UI_ACCENT);
     if (p->run == (uint8_t)PLANE_RUN_LIMIT_RUN
         && !plane_ctl_batch()->writes) {
@@ -831,8 +894,7 @@ static void draw_end(gfx_canvas_t *c)
                        count[PLANE_PASSED], count[PLANE_FAILED],
                        count[PLANE_SKIPPED], count[PLANE_OPEN]);
     }
-    gfx_text_in(c, gfx_rect_make(340, PL_Y + 8, UI_PANEL_W - 354, 20), head,
-                UI_FONT_BAND, UI_TEXT, 1, GFX_ALIGN_RIGHT);
+    pb_line(c, PL_X + 4, PL_Y + 18, 700, head, UI_FONT_BAND, UI_TEXT);
 }
 
 /** @brief The footer's name: the plane, the batch and its run. */
@@ -852,7 +914,15 @@ void pb_draw_batch(gfx_canvas_t *c)
 {
     draw_foot(c);
     if (pb.b.step == (uint8_t)PLANE_STEP_END) {
-        draw_end(c);
+        if (ps_shows()) {
+            ps_draw(c);
+        } else {
+            draw_end(c);
+            ps_draw_views(c);
+        }
+        if (!gfx_rect_empty(pl_rect(PLANE_C_SUM_BACK, 0))) {
+            return;
+        }
         button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
         const bool on = !gfx_rect_empty(pl_rect(PLANE_C_GO_ON, 0));
         button(c, PLANE_C_GO_ON, 0, true, true);

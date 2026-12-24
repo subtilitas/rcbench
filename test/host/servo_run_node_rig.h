@@ -23,6 +23,7 @@ static run_probe_t person;
 static inline void caller_up(unsigned k, bool bound)
 {
     run_fresh(k);
+    run.turned = true;          /* along the hinge on Y, as cfg_of() says */
     if (bound) {
         CHECK_EQ(run_bind_port(k), OUTPUTS_OK);
     }

@@ -427,6 +427,100 @@ TEST_CASE(the_ninth_servo_takes_the_oldest_ones_place)
     holds(session(&r[8]), 158u, 140u, "KST00008.TXT");
 }
 
+/** @brief Whether the servo labelled @p id is told whole for @p a and @p b. */
+static bool closed(const char *id, uint16_t a, uint16_t b)
+{
+    const uint16_t v[2] = { a, b };
+    return servo_orig_closed(&l, id, v);
+}
+
+/* What a batch's row asks: the label's servo has nothing of a run left, over
+ * a restart, for its own values, and until its next record. */
+TEST_CASE(a_closed_record_is_told_by_its_label)
+{
+    for (int how = 0; how < 3; ++how) {
+        memset(&l, 0, sizeof(l));
+        servo_orig_read_t r = servo(1u, 150u, 140u);
+        CHECK(run_writes(&r, 90u, 80u, "KST00001.TXT"));
+        servo_orig_label(&l, "KST_X10-0001A");
+        servo_orig_label(&l, "KST_X10-0002B");  /* the first one stays */
+        servo_orig_end(&l, false, true, k_none);
+        CHECK(!closed("KST_X10-0001A", 150u, 140u));
+        (void)session(&r);
+        if (how == 0) {             /* RESTORE */
+            r.now[0] = 150u;
+            r.now[1] = 140u;
+            servo_orig_read(&l, &r);
+        } else if (how == 1) {      /* a pass */
+            CHECK(run_writes(&r, 70u, 60u, "KST00002.TXT"));
+            servo_orig_label(&l, "KST_X10-0009Z");
+            servo_orig_end(&l, true, false, k_none);
+        } else {                    /* one end by hand, then RESTORE */
+            r.now[0] = 120u;
+            servo_orig_read(&l, &r);
+            r.now[1] = 140u;
+            servo_orig_read(&l, &r);
+            CHECK(closed("KST_X10-0001A", 120u, 140u));
+        }
+        restart();
+        CHECK(closed("KST_X10-0001A", 150u, 140u));
+        CHECK(!closed("KST_X10-0001A", 151u, 140u));
+        CHECK(!closed("KST_X10-0002B", 150u, 140u));
+        CHECK(!closed("", 150u, 140u));
+        /* A new failed run on it: not whole any more. */
+        r = servo(1u, 150u, 140u);
+        CHECK(run_writes(&r, 90u, 80u, "KST00003.TXT"));
+        servo_orig_label(&l, "KST_X10-0001A");
+        CHECK(!closed("KST_X10-0001A", 150u, 140u));
+        servo_orig_end(&l, false, true, k_none);
+    }
+}
+
+/* Nobody is told whole who may not be: a record that gave way to a ninth
+ * servo, and one of two alike with the same values before.  The ninth one
+ * closed pushes the first out. */
+TEST_CASE(only_a_servo_known_to_be_whole_is_told)
+{
+    char id[SERVO_ORIG_ID];
+    memset(&l, 0, sizeof(l));
+    for (unsigned i = 0u; i <= SERVO_ORIG_MAX; ++i) {
+        servo_orig_read_t r = servo((uint8_t)(i + 1u), 150u, 140u);
+        (void)snprintf(id, sizeof(id), "KST_X10-%04u", i);
+        CHECK(run_writes(&r, 90u, 80u, ""));
+        servo_orig_label(&l, id);
+        servo_orig_end(&l, false, true, k_none);
+    }
+    CHECK(!closed("KST_X10-0000", 150u, 140u));
+    memset(&l, 0, sizeof(l));
+    servo_orig_read_t a = servo(1u, 150u, 140u), b = a;
+    CHECK(run_writes(&a, 90u, 80u, ""));
+    servo_orig_label(&l, "KST_X10-000A");
+    servo_orig_end(&l, false, true, k_none);
+    CHECK(run_writes(&b, 90u, 80u, ""));
+    servo_orig_label(&l, "KST_X10-000B");
+    servo_orig_end(&l, false, true, k_none);
+    CHECK_EQ(l.n, 2u);
+    (void)session(&b);
+    b.now[0] = 150u;
+    b.now[1] = 140u;
+    servo_orig_read(&l, &b);
+    CHECK_EQ(l.n, 1u);
+    CHECK(!closed("KST_X10-000A", 150u, 140u));
+    CHECK(!closed("KST_X10-000B", 150u, 140u));
+    memset(&l, 0, sizeof(l));
+    for (unsigned i = 0u; i <= SERVO_ORIG_DONE; ++i) {
+        servo_orig_read_t r = servo((uint8_t)(i + 1u), 150u, 140u);
+        (void)snprintf(id, sizeof(id), "KST_X10-%04u", i);
+        CHECK(run_writes(&r, 90u, 80u, ""));
+        servo_orig_label(&l, id);
+        servo_orig_end(&l, true, false, k_none);
+        CHECK(closed(id, 150u, 140u));
+    }
+    CHECK_EQ(l.done_n, SERVO_ORIG_DONE);
+    CHECK(!closed("KST_X10-0000", 150u, 140u));
+    CHECK(closed("KST_X10-0001", 150u, 140u));
+}
+
 /* The bytes: every record whole, the newest copy taken once, and nothing out
  * of bytes that are cut, changed anywhere or of another layout. */
 TEST_CASE(only_whole_and_newer_bytes_are_taken)
@@ -437,12 +531,16 @@ TEST_CASE(only_whole_and_newer_bytes_are_taken)
     CHECK(run_fails(&r, 90u, 80u, "KST00001.TXT"));
     const size_t old_n = servo_orig_put(&l, old);
     servo_orig_read_t q = numbered("0012345", 50u, 40u);
+    CHECK(run_writes(&q, 30u, 20u, "HITEC001.TXT"));
+    servo_orig_label(&l, "HITEC-0001A");
+    servo_orig_end(&l, true, false, k_none);
+    q = numbered("0012345", 50u, 40u);
     static const int8_t k_side[2] = { 1, 0 };
     CHECK(run_writes(&q, 30u, 20u, "HITEC001.TXT"));
     servo_orig_end(&l, false, true, k_side);
     const servo_orig_list_t was = l;
     const size_t n = servo_orig_put(&l, buf);
-    CHECK_EQ(n, 16u + 2u * 84u);
+    CHECK_EQ(n, 16u + 2u * 112u + 32u);
     servo_orig_list_t got;
     memset(&got, 0, sizeof(got));
     CHECK(servo_orig_get(&got, old, old_n));
@@ -450,6 +548,8 @@ TEST_CASE(only_whole_and_newer_bytes_are_taken)
     CHECK(servo_orig_get(&got, buf, sizeof(buf)));  /* a store of full size */
     CHECK_EQ(got.n, 2u);
     CHECK_EQ(memcmp(got.rec, was.rec, sizeof(got.rec)), 0);
+    CHECK_EQ(got.done_n, 1u);
+    CHECK_EQ(memcmp(got.done, was.done, sizeof(got.done)), 0);
     /* The same again, and the older one: the list stays as it is. */
     CHECK(!servo_orig_get(&got, buf, n));
     CHECK(!servo_orig_get(&got, old, old_n));
@@ -490,6 +590,8 @@ int main(void)
     RUN(a_number_tells_the_servo);
     RUN(another_register_changed_by_a_person);
     RUN(the_ninth_servo_takes_the_oldest_ones_place);
+    RUN(a_closed_record_is_told_by_its_label);
+    RUN(only_a_servo_known_to_be_whole_is_told);
     RUN(only_whole_and_newer_bytes_are_taken);
     return test_summary("servo_orig");
 }

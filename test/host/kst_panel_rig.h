@@ -199,10 +199,10 @@ static inline void hold_connect(void)
  * carrier's PROG 5V or a PD mini. */
 static inline bool connect_holds(void)
 {
-    prog_session_t ps;
+    prog_session_t ses;
 
-    kst_panel_session(&ps);
-    return ps.supply != (uint8_t)PROG_SES_AS_IS;
+    kst_panel_session(&ses);
+    return ses.supply != (uint8_t)PROG_SES_AS_IS;
 }
 
 /* PORT's button as it takes a press: CONNECT, in PWM, held 2s where it

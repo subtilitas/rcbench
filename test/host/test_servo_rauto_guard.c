@@ -932,6 +932,7 @@ TEST_CASE(the_words_name_every_reason_and_phase)
         SERVO_STR_RA_WHY_NEUTRAL, SERVO_STR_RA_WHY_RESERVE,
         SERVO_STR_L_WHY_NO_VOLTAGE, SERVO_STR_L_WHY_TWO_FIT,
         SERVO_STR_L_WHY_CENTER,
+        SERVO_STR_RA_WHY_ROOM,
     };
     r.test_why = SERVO_TEST_AB_STOP;
     for (int k = 0; k < (int)SERVO_RAUTO_WHY_COUNT; ++k) {

@@ -200,7 +200,7 @@ its rail and ports are on.
 ![Ready for GO](img/plane-batch-ready.png)
 
 The card names the surface, the servo and what the run needs. Clip the angle
-node onto that surface and hold GO for 2s. A red row keeps the hold back; a tap
+node onto that surface, one edge of the node parallel to the hinge, and hold GO for 2s. A red row keeps the hold back; a tap
 on it says why.
 
 ![Which way did it move](img/plane-batch-way.png)
@@ -216,8 +216,11 @@ on it says why.
 - A later run compares its first move with that answer. When the surface did not
   move, moved about the other axis of the node, or went the other way, the run
   ends before anything is written.
-- When a first run finds the node on another axis than expected, it ends before the
-  question and before anything is written. The next run reads that axis and asks.
+- Every run finds the hinge line by its first move and reads the angle about it from
+  there on. The node's axis next to it, X or Y, is stored with the answer. NODE AXIS and NODE SIGN of
+  SETUP > WIRELESS > ANGLE NODE stay as they are.
+- A run whose first move shows no usable line ends before anything is written and says why:
+  [where the node sits](#where-the-node-sits).
 - When the servo read is not the one of the last batch, or not of the maker its
   label names, the run asks before the first write, with every output off.
 - When the label names no maker, a run that writes asks for it once: KST /
@@ -227,6 +230,11 @@ on it says why.
 STOP RUN and STOP act on the press. A STOP, a FAIL and an error switch every
 output off, and the batch waits. The angle node comes off, and the servo goes to
 the center again before its next GO. Nothing starts without a 2s hold.
+
+When a run that writes ends with a FAIL or an error after a write, the servo holds other
+values than before. The card names them, `LEFT 120>96  RIGHT 120>104`, and how they come
+back: `RESTORE IN KST BEFORE A NEW RUN`, or the backup file of a Hitec servo. A run that
+passes afterwards ends that.
 
 ![A pass, and where the node goes](img/plane-batch-pass.png)
 
@@ -242,6 +250,39 @@ the center again before its next GO. Nothing starts without a 2s hold.
 AT REST is the current of every servo plugged in with the supply on and no
 pulse, measured before each run. Above 200mA it is shown in amber. The 200mA are
 chosen, not measured.
+
+### Where the node sits
+
+A batch reads the angle node, whatever ANGLE SOURCE says. The node measures the
+angle by gravity:
+
+| Surface | Plane | Node |
+| --- | --- | --- |
+| aileron, flap, airbrake, elevon, elevator | upright | flat on the surface, one edge parallel to the hinge, either way round |
+| V tail | upright, up to 60° between the hinge line and level | the same |
+| rudder | on its side; the batch asks for it once and takes the rudders last | the same |
+
+| What the card says | When | What to do |
+| --- | --- | --- |
+| `The surface is too steep` (907) | the node's face is more than 60° off level: the row ANGLE shows TOO STEEP in red. After the first move: the hinge line is more than 60° from level, or the run's way would turn the node to within 4° of upright. Once the servo is read: the pulse range the run gives it would turn it to within 3.4°. The run ends before a write | lay the plane so that this surface is level |
+| `The angle node sits askew` (908) | the hinge line is 27° or more off every edge of the node, measured by the first move for any stand of the plane | turn the node until one edge is parallel to the hinge |
+| `The angle node barely moved` (901) | the surface turned under 1.0°, or too little to know the hinge line well enough for a throw to 1% | is the node firm on this surface, and does the servo move it |
+
+A run reads the true angle of the surface about its hinge. Its first move shows the
+hinge line by gravity before and after, and from there on the search, the targets, the
+checks after a write, the angle on show and the files are of the angle about that line.
+Every run finds its own line, also with the direction stored. A node up to 27° off the
+line and a hinge up to 60° from level add no error of their own. The report and the CSV
+name the line, in degrees from the node's axis next to it.
+
+| What limits the angle | Size |
+| --- | --- |
+| the noise of the line, at 95% | under 1% of the throw, else the run ends (901): a throw of 20° at a hinge of 45° needs a first move of 0.9° with the surface level across the hinge and of 1.7° with it 10° off (calculated) |
+| the node's two angles in 0.01° steps | 0.02° at most, up to 4° from upright (calculated) |
+| the node raised off the surface along the hinge line | not seen by the run: on a V tail at 45° a throw is up to 10% off with the node raised 5°, up to 23% with 10°; on a level hinge 0.4% and 1.4% (calculated). The node has to lie flat on the surface |
+
+Where on the surface the node lies does not matter: every point of it turns by the
+same angle.
 
 ### More servos than ports
 
@@ -322,9 +363,69 @@ Nothing starts, with the reason on the page:
 
 ### The end
 
+![The summary of a batch](img/plane-sum.png)
+
+SUMMARY shows the batch at a glance: the pairs left against right, then the single
+servos, two a line. The headline names the run and counts what passed, failed, was
+skipped and is open; green means every servo of the batch has its result. It says
+what was checked and is no word on whether the plane flies. The line under the rows
+names the next step: values to restore, a failed servo, one that binds, an open or a
+skipped one.
+
+| Run | Left and right | Difference |
+| --- | --- | --- |
+| RUDDER AUTO | the throws up and down, rudder left and right, in ° | of the throws |
+| LIMIT RUN | the ends, UP first; `1084-1937us` where the direction is not known | of the distances of the ends from the PULSE CENTER, up with up |
+| AUTOMATIC TEST | travel time, holding current and highest current | of each of the three |
+
+One figure has a verdict: a throw is red when it is more than the TOLERANCE of its
+[group](#angles-per-group) off the angle asked. The tolerance is the one the run was
+made with. No limit is set for the rest, so a difference is shown without color.
+
+A difference needs a finished run on both sides, of the servo and with the angles the
+plane has now. In place of a difference the row says why there is none:
+
+| Text | Meaning |
+| --- | --- |
+| AXIS / HINGE LINE | one throw is read about the [hinge line](#where-the-node-sits), the other about the axis of the node |
+| DIRECTION NOT KNOWN | LIMIT RUN: whether 1000us is up is known from a RUDDER AUTO, and one side had none |
+| TWO VOLTAGES | the two tests ran at different supply voltages |
+| REST HIGH, NO REST | one rest is over 200mA, or was not measured; the figure is that of all servos and is drawn faint |
+| OTHER SERVO, OLD ANGLES | the position has another servo, or the group other angles or another TOLERANCE, since that run |
+
+On the bench the current of AUTOMATIC TEST is that of all servos on the supply. The
+current at rest, measured before the run with the servos still, is subtracted: ABOVE
+REST. On a servo node the figure is the port's own, and nothing is subtracted. A node
+gives no travel time; the column shows `-`.
+
+![One pair of the summary](img/plane-sum-one.png)
+
+A row with its `>` opens the page of its servos: every figure, the angle asked and the
+tolerance, what the current is measured on, the reason of a failed run and what
+to do. REPEAT runs that servo again, OPEN THE RUN opens the run's CSV in
+[LOGS](Screens.md#logs). A repeat replaces the row; the file of the earlier run stays.
+
+A run that failed after a write leaves its values in the servo. The row keeps the two
+values before them, `VALUES BEFORE`, until one of these happens:
+
+- a later run of this position passes;
+- RESTORE, or the backup file loaded and written, on the KST or HITEC page puts them back;
+- a person sets both values by hand;
+- a later run of the position reads these values in the servo.
+
+The panel keeps a [record of the servo](Servo.md#the-values-before-a-failed-run) with the id
+the servo had in the failed run. When the record closes, the row learns of it, also after a restart
+and with other failed runs in between. With no record left, and with two servos of one model
+that had the same values before their runs, the row learns of it with the next run of the position.
+
+SUMMARY in BATCH shows the last batch again, and [LOGS](Screens.md#logs) under PLANES
+any batch. There it reads only, and says when a later batch exists. It is drawn from the
+batch's file: a plane changed since shows its batch as it was, with `THE PLANE WAS
+CHANGED SINCE` and the rows that no longer hold drawn faint.
+
 ![The list at the end](img/plane-batch-end.png)
 
-The list names each position with its result and its throws, its ends or its
+LIST names each position with its result and its throws, its ends or its
 reason. REPEAT runs one servo again. While a position is open, the page counts
 the open ones in amber: RUN is for one of them, CONTINUE for the next one.
 
@@ -341,6 +442,21 @@ panel, and SAVE on the drawing writes both files. A restart loses it. When the
 card holds another plane of this name, nothing is written before HOLD 2s:
 OVERWRITE.
 
+`batch_NNN.csv` is format 2; the panel reads format 1 as well, whose rows have no
+travel time, no holding current and no current beside the ends. The line `plane` holds
+the type, the wiring and the counts of the plane,
+`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 2 has:
+
+| Column | Value |
+| --- | --- |
+| `line_deg` | the hinge line off the node's axis, °; empty for an angle about the axis |
+| `travel_ms`, `hold_ma` | AUTOMATIC TEST: travel time and holding current |
+| `free_1000us_ma`, `free_2000us_ma` | the current beside each end, the surface free |
+| `way_1000us` | what 1000us gives, `up` or `down`; on a rudder `up` is left; empty when not known |
+| `current_of` | `rail` for all servos, `port` for the port of a servo node |
+| `supply_v` | the supply voltage of the run |
+| `restore_1`, `restore_2` | the two values before a failed run that wrote; empty with nothing to restore |
+
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to
 look at before anything is driven, `check,P1 P3`, or `check,none`. A row
@@ -351,12 +467,14 @@ A number in the column `reason` is one of the
 
 | Code | Reason |
 | --- | --- |
-| 901 | the angle node saw no first move |
+| 901 | the first move was too small for the angle node or for its hinge line |
 | 902 | the first move went about the other axis of the node |
 | 903 | the first move went the other way |
-| 904 | the first run found the node on another axis |
+| 904 | the run did not take the hinge line the first move showed |
 | 905 | AUTOMATIC TEST: a move showed no movement in the current |
 | 906 | the bench cannot program the servo |
+| 907 | the surface is too steep for the angle node |
+| 908 | the angle node sits askew on the surface |
 
 ## Saving
 

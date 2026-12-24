@@ -212,7 +212,7 @@ eingeschaltet sind.
 ![Bereit für GO](img/de/plane-batch-ready.png)
 
 Die Karte nennt das Ruder, das Servo und was der Lauf braucht. Klemme das
-Winkelmodul an dieses Ruder und halte GO 2s. Eine rote Zeile hält den Start
+Winkelmodul an dieses Ruder, eine Kante parallel zum Scharnier, und halte GO 2s. Eine rote Zeile hält den Start
 zurück; Tippen darauf sagt, warum.
 
 ![Wohin hat es sich bewegt](img/de/plane-batch-way.png)
@@ -230,9 +230,11 @@ zurück; Tippen darauf sagt, warum.
 - Ein späterer Lauf vergleicht seine erste Bewegung damit. Hat sich das Ruder
   nicht bewegt, um die andere Achse des Moduls gedreht oder in die andere
   Richtung bewegt, endet der Lauf, bevor etwas geschrieben ist.
-- Findet ein erster Lauf das Modul auf einer anderen Achse als erwartet, endet er
-  vor der Frage und bevor etwas geschrieben ist. Der nächste Lauf liest diese
-  Achse und fragt.
+- Jeder Lauf findet die Scharnierlinie an der ersten Bewegung und liest ab da den
+  Winkel um sie. Die Achse des Moduls daneben, X oder Y, wird mit der Antwort gespeichert. NODE AXIS und NODE SIGN in
+  SETUP bleiben, wie sie sind.
+- Zeigt die erste Bewegung keine brauchbare Linie, endet der Lauf, bevor etwas
+  geschrieben ist, und sagt warum: [wie das Modul sitzt](#wie-das-modul-sitzt).
 - Ist das gelesene Servo nicht das der letzten Serie oder nicht vom Hersteller,
   den sein Etikett nennt, fragt der Lauf vor dem ersten Schreiben; dabei ist
   jeder Ausgang aus.
@@ -245,6 +247,11 @@ LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
 ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
 Winkelmodul kommt ab, und das Servo fährt vor seinem nächsten GO nochmal zur
 Mitte. Ohne 2s Halten startet nichts.
+
+Endet ein Lauf, der schreibt, nach einem Schreiben mit NICHT BESTANDEN oder einem Fehler,
+hält das Servo andere Werte als davor. Die Karte nennt sie, `LINKS 120>96  RECHTS 120>104`,
+und wie sie zurückkommen: `VOR EINEM NEUEN LAUF IN KST ZURÜCKSPIELEN` oder die Backup-Datei
+eines Hitec-Servos. Ein späterer Lauf mit BESTANDEN beendet das.
 
 ![Bestanden, und wohin das Modul kommt](img/de/plane-batch-pass.png)
 
@@ -260,6 +267,40 @@ Mitte. Ohne 2s Halten startet nichts.
 IN RUHE ist der Strom aller gesteckten Servos bei eingeschalteter Versorgung
 ohne Puls, gemessen vor jedem Lauf. Über 200mA steht er in Gelb. Die 200mA sind
 gewählt, nicht gemessen.
+
+### Wie das Modul sitzt
+
+Eine Serie liest immer das Winkelmodul, egal was WINKELQUELLE sagt. Das Modul misst
+den Winkel über die Schwerkraft:
+
+| Ruder | Modell | Modul |
+| --- | --- | --- |
+| Querruder, Klappe, Störklappe, Elevon, Höhenruder | aufrecht | flach auf dem Ruder, eine Kante parallel zum Scharnier, egal wie herum |
+| V-Leitwerk | aufrecht, bis 60° zwischen Scharnierlinie und Waagerechter | ebenso |
+| Seitenruder | auf der Seite; die Serie fragt einmal danach und nimmt die Seitenruder zuletzt | ebenso |
+
+| Was die Karte sagt | Wann | Was zu tun ist |
+| --- | --- | --- |
+| `Das Ruder steht zu steil` (907) | die Fläche des Moduls steht mehr als 60° schräg: Die Zeile WINKEL zeigt ZU STEIL in Rot. Nach der ersten Bewegung: Die Scharnierlinie steht mehr als 60° schräg, oder der Weg des Laufs würde das Modul bis auf 4° an die Senkrechte drehen. Nach dem Auslesen des Servos: Der Pulsbereich, den der Lauf ihm gibt, würde es bis auf 3.4° heran drehen. Der Lauf endet, bevor etwas geschrieben ist | das Modell so legen, dass dieses Ruder waagerecht liegt |
+| `Das Winkelmodul sitzt schief` (908) | die Scharnierlinie liegt 27° oder mehr neben jeder Kante des Moduls, gemessen an der ersten Bewegung, egal wie das Modell steht | das Modul drehen, bis eine Kante parallel zum Scharnier liegt |
+| `Zu wenig Bewegung am Modul` (901) | das Ruder drehte sich unter 1.0° oder zu wenig, um die Scharnierlinie für einen Ausschlag auf 1% zu kennen | sitzt das Modul fest auf diesem Ruder, und bewegt das Servo es |
+
+Ein Lauf liest den wahren Winkel des Ruders um sein Scharnier. Die erste Bewegung zeigt
+die Scharnierlinie über die Schwerkraft davor und danach. Ab dann gelten die Suche, die
+Ziele, die Prüfungen nach dem Schreiben, der angezeigte Winkel und die Dateien für den
+Winkel um diese Linie. Jeder Lauf findet seine eigene Linie, auch wenn die Richtung
+gespeichert ist. Ein Modul bis 27° neben der Linie und ein Scharnier bis 60° Schräge
+bringen keinen eigenen Fehler. Bericht und CSV nennen die Linie in Grad ab der Achse des
+Moduls, die daneben liegt.
+
+| Was den Winkel begrenzt | Größe |
+| --- | --- |
+| das Rauschen der Linie, bei 95% | unter 1% des Ausschlags, sonst endet der Lauf (901): 20° Ausschlag an einem Scharnier mit 45° brauchen eine erste Bewegung von 0.9°, wenn das Ruder quer zum Scharnier waagerecht steht, und von 1.7°, wenn es dort 10° schräg steht (gerechnet) |
+| die zwei Winkel des Moduls in Schritten von 0.01° | höchstens 0.02°, bis 4° vor der Senkrechten (gerechnet) |
+| das Modul entlang der Scharnierlinie vom Ruder abgehoben | sieht der Lauf nicht: Am V-Leitwerk mit 45° ist ein Ausschlag bis 10% falsch, wenn das Modul 5° absteht, bis 23% bei 10°; an einem waagerechten Scharnier 0.4% und 1.4% (gerechnet). Das Modul muss flach auf dem Ruder liegen |
+
+An welcher Stelle des Ruders das Modul liegt, ist egal: Jede Stelle dreht sich um
+denselben Winkel.
 
 ### Mehr Servos als Ports
 
@@ -346,9 +387,74 @@ Nichts startet, mit dem Grund auf der Seite:
 
 ### Das Ende
 
+![Die Übersicht einer Serie](img/de/plane-sum.png)
+
+ÜBERSICHT zeigt die Serie auf einen Blick: die Paare links gegen rechts, dann die
+einzelnen Servos, zwei je Zeile. Die Überschrift nennt den Lauf und zählt, was bestanden
+und nicht bestanden hat, entfallen und offen ist; Grün heißt, jedes Servo der Serie hat
+sein Ergebnis. Sie sagt, was geprüft ist, und nicht, ob das Modell fliegt. Die Zeile unter
+der Tabelle nennt den nächsten Schritt: Werte zurückspielen, ein Servo, das nicht
+bestanden hat, eines, das blockiert, ein offenes oder ein entfallenes.
+
+| Lauf | Links und rechts | Unterschied |
+| --- | --- | --- |
+| RUDER AUTO | die Ausschläge nach oben und unten, Seitenruder links und rechts, in ° | der Ausschläge |
+| LIMIT RUN | die Enden, OBEN zuerst; `1084-1937us`, wo die Richtung nicht bekannt ist | der Abstände der Enden von der Impulsmitte, oben mit oben |
+| AUTOMATISCHER TEST | Stellzeit, Haltestrom und höchster Strom | jedes der drei Werte |
+
+Ein Wert wird bewertet: Ein Ausschlag ist rot, wenn er um mehr als die TOLERANZ seiner
+[Gruppe](#ausschläge-je-gruppe) vom Sollwinkel abweicht. Es gilt die Toleranz, mit der der
+Lauf lief. Für den Rest ist keine Grenze festgelegt, deshalb steht ein Unterschied ohne
+Farbe da.
+
+Ein Unterschied braucht auf beiden Seiten einen fertigen Lauf, mit dem Servo und den
+Winkeln, die das Modell jetzt hat. Statt eines Unterschieds sagt die Zeile, warum keiner
+da ist:
+
+| Text | Bedeutung |
+| --- | --- |
+| ACHSE / SCHARNIERLINIE | ein Ausschlag geht um die [Scharnierlinie](#wie-das-modul-sitzt), der andere um die Achse des Moduls |
+| RICHTUNG UNBEKANNT | LIMIT RUN: Ob 1000us oben ist, ist aus RUDER AUTO bekannt, und eine Seite hatte keinen |
+| ZWEI SPANNUNGEN | die beiden Tests liefen mit verschiedenen Versorgungsspannungen |
+| RUHE HOCH, OHNE RUHE | ein Ruhestrom liegt über 200mA oder ist nicht gemessen; der Wert gilt für alle Servos und steht blass da |
+| ANDERES SERVO, ALTE WINKEL | die Position hat seit dem Lauf ein anderes Servo, oder die Gruppe andere Winkel oder eine andere TOLERANZ |
+
+Am Prüfstand ist der Strom im AUTOMATISCHEN TEST der aller Servos an der Versorgung. Der
+Ruhestrom, vor dem Lauf bei stehenden Servos gemessen, ist abgezogen: ÜBER RUHE. An einem
+Servomodul ist der Wert der des Ports, und nichts wird abgezogen. Ein Modul liefert keine
+Stellzeit; die Spalte zeigt `-`.
+
+![Ein Paar der Übersicht](img/de/plane-sum-one.png)
+
+Eine Zeile mit ihrem `>` öffnet die Seite ihrer Servos: alle Werte, den Sollwinkel und
+die Toleranz, woran der Strom gemessen ist, den Grund eines Laufs, der nicht bestanden
+hat, und was zu tun ist. WIEDERHOLEN lässt dieses Servo nochmal laufen, LAUF ÖFFNEN öffnet
+die CSV des Laufs in [LOGS](Screens-de.md#logs). Eine Wiederholung ersetzt die Zeile; die
+Datei des früheren Laufs bleibt.
+
+Ein Lauf, der nach einem Schreiben nicht besteht, lässt seine Werte im Servo. Die Zeile
+behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
+
+- ein späterer Lauf dieser Position besteht;
+- ZURÜCKSPIELEN, oder die geladene und geschriebene Backup-Datei, auf der Seite KST oder HITEC
+  bringt sie zurück;
+- jemand setzt beide Werte von Hand;
+- ein späterer Lauf der Position liest diese Werte im Servo.
+
+Das Panel führt einen [Eintrag für das Servo](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)
+mit der Kennung, die das Servo im fehlgeschlagenen Lauf hatte. Wird der Eintrag geschlossen, erfährt
+es die Zeile, auch nach einem Neustart und mit anderen fehlgeschlagenen Läufen dazwischen. Gibt es
+keinen Eintrag mehr, oder hatten zwei Servos eines Modells vor ihren Läufen dieselben Werte, erfährt
+sie es mit dem nächsten Lauf der Position.
+
+ÜBERSICHT unter SERIE zeigt die letzte Serie wieder, und [LOGS](Screens-de.md#logs) unter
+MODELLE jede. Dort ist sie nur zum Lesen und sagt, wenn es eine spätere Serie gibt. Sie
+entsteht aus der Datei der Serie: Ein seither geändertes Modell zeigt seine Serie, wie sie
+war, mit `MODELL SEITHER GEÄNDERT`, und blass die Zeilen, die nicht mehr gelten.
+
 ![Die Liste am Ende](img/de/plane-batch-end.png)
 
-Die Liste nennt jede Position mit ihrem Ergebnis und ihren Ausschlägen, ihren
+LISTE nennt jede Position mit ihrem Ergebnis und ihren Ausschlägen, ihren
 Enden oder ihrem Grund. WIEDERHOLEN lässt ein Servo nochmal laufen. Solange
 Positionen offen sind, zählt die Seite sie in Gelb: LAUF ist für eine davon,
 FORTSETZEN für die nächste.
@@ -366,6 +472,21 @@ Ergebnis mit dem Modell im Panel, und SPEICHERN in der Zeichnung schreibt beide
 Dateien. Ein Neustart verliert es. Liegt auf der Karte ein anderes Modell dieses
 Namens, wird vor 2s HALTEN: ÜBERSCHREIBEN nichts geschrieben.
 
+`batch_NNN.csv` hat Format 2; das Panel liest auch Format 1, dessen Zeilen keine
+Stellzeit, keinen Haltestrom und keinen Strom neben den Enden haben. Die Zeile `plane` hält
+Art, Verdrahtung und Anzahlen des Modells, `plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`.
+Nach `run` hat eine Zeile von Format 2:
+
+| Spalte | Wert |
+| --- | --- |
+| `line_deg` | die Scharnierlinie zur Achse des Moduls, °; leer bei einem Winkel um die Achse |
+| `travel_ms`, `hold_ma` | AUTOMATISCHER TEST: Stellzeit und Haltestrom |
+| `free_1000us_ma`, `free_2000us_ma` | der Strom neben jedem Ende, das Ruder frei |
+| `way_1000us` | was 1000us ergibt, `up` oder `down`; am Seitenruder ist `up` links; leer, wenn nicht bekannt |
+| `current_of` | `rail` für alle Servos, `port` für den Port eines Servomoduls |
+| `supply_v` | die Versorgungsspannung des Laufs |
+| `restore_1`, `restore_2` | die beiden Werte vor einem Lauf, der schrieb und nicht bestand; leer, wenn nichts zurückzuspielen ist |
+
 Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
 `narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,
 die vor dem ersten Ansteuern zu prüfen sind, `check,P1 P3`, oder `check,none`.
@@ -376,12 +497,14 @@ Eine Zahl in der Spalte `reason` ist einer der
 
 | Code | Grund |
 | --- | --- |
-| 901 | das Winkelmodul sah keine erste Bewegung |
+| 901 | die erste Bewegung war zu klein für das Winkelmodul oder seine Scharnierlinie |
 | 902 | die erste Bewegung ging um die andere Achse des Moduls |
 | 903 | die erste Bewegung ging in die andere Richtung |
-| 904 | der erste Lauf fand das Modul auf einer anderen Achse |
+| 904 | der Lauf übernahm die Scharnierlinie nicht, die die erste Bewegung zeigte |
 | 905 | AUTOMATISCHER TEST: eine Fahrt zeigte im Strom keine Bewegung |
 | 906 | der Prüfstand kann das Servo nicht programmieren |
+| 907 | das Ruder steht zu steil für das Winkelmodul |
+| 908 | das Winkelmodul sitzt schief auf dem Ruder |
 
 ## Speichern
 

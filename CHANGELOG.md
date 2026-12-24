@@ -44,6 +44,12 @@ history is in git.
   label names no maker. The KST programmer without an answer counted as an error, which switched the
   supply off or refused the run's ARM. With no servo at any maker the run ends with every output off
   and `SERVO_RUN_C_NO_SERVO`.
+- PLANE: a batch ends on SUMMARY, left against right with the differences: throws, ends, or travel time
+  and currents. A row opens both servos in full, with REPEAT and the run's file
+  ([The end](docs/Planes.md#the-end)). A throw off by more than the group's TOLERANCE is red.
+- LOGS: the tab PLANES lists the planes and their batches. OPEN shows a batch's summary.
+- `batch_NNN.csv` is format 2, with the plane it ran on, the travel time, the currents and the values to
+  restore after a failed run. The panel reads format 1 as well.
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
@@ -90,9 +96,15 @@ history is in git.
 - SERVO > PLANE > BATCH runs RUDDER AUTO, LIMIT RUN or AUTOMATIC TEST over every servo of a
   saved plane on PROG PORT 1 to 4, one after the other: one 2s hold brings all servos to
   PULSE CENTER, one 2s hold starts each run. The first run of a surface asks which way it
-  moved; a later one ends before a write when the angle node sits on another surface or turned
-  round. Positions without a port are plugged in on the way, rudders come last with the plane
-  on its side. Results and reasons are on the card after every servo
+  moved. Every run finds the hinge line by its first move and reads the true angle about it, with
+  the angle node up to 27° off the line and a hinge up to 60° from level; NODE AXIS of SETUP
+  stays as it is. A run ends before a write when the node sits on another surface or turned
+  round, when no edge of it is parallel to the hinge (908), when the surface is too steep (907),
+  and when it turned too little to know the line (901)
+  ([Where the node sits](docs/Planes.md#where-the-node-sits)). Positions
+  without a port are plugged in on the way, rudders come last with the plane on its side.
+  Results and reasons are on the card after every servo, and after a failed write the changed
+  values and how they come back
   (`Planes/<plane>/batch_NNN.csv`), and CONTINUE BATCH goes on after a power loss
   ([Planes](docs/Planes.md#a-batch)). The batch has its own pulses, STANDARD, NARROW 760 or
   WIDE, whatever SERVO is set to. A plane on an RSN9 runs its batch there on S1 to S9:

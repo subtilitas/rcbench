@@ -7,6 +7,10 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_limrun_rig.h"
+#include "servo_active.h"
+#include "servo_run.h"
+
+#include "../../shared/ui/plane/plane_batch_int.h"
 
 /* LIMIT RUN's card reads @p text above every other line that names a value or
  * RESTORE: directly under the verdict. */
@@ -33,7 +37,10 @@ static bool lr_under_verdict(const char *text)
  * run passes. */
 TEST_CASE(a_new_run_without_restore_cannot_creep_down)
 {
+    char none[SERVO_ID_SIZE];
+    uint16_t was[2];
     lr_fresh(false);
+    CHECK(servo_active_set("KST_X10-0000A", SERVO_ACTIVE_SCAN, false));
     lr.sv.cfg.stop_hi_us = 1800u;
     lr_start();
     CHECK(servo_screen_limit_running());
@@ -42,6 +49,7 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
         lr.load = servo(KST_F_RIGHT_ANGLE) < 150u;
     }
     lr_ms(2000u);
+    CHECK_EQ(servo_run_put_back(none, was), 0u);
     const uint16_t left = servo(KST_F_LEFT_ANGLE);
     const uint16_t right = servo(KST_F_RIGHT_ANGLE);
     CHECK(left < 150u && right < 150u);
@@ -98,6 +106,28 @@ TEST_CASE(a_new_run_without_restore_cannot_creep_down)
     settle();
     CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
     CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
+    /* Whoever keeps that the servo has to be restored learns it here. */
+    char id[SERVO_ID_SIZE];
+    uint16_t v[2];
+    lr_ms(100u);
+    CHECK_EQ(servo_run_put_back(id, v), 1u);
+    CHECK_STR_EQ(id, "KST_X10-0000A");
+    CHECK_EQ(v[0], 150u);
+    CHECK_EQ(v[1], 150u);
+    /* A batch's row of this servo, of another one, and of more travel. */
+    static const struct { const char *id; uint16_t left; bool goes; } k_row[] = {
+        { "KST_X10-0000A", 150u, true }, { "KST_X10-0000B", 150u, false },
+        { "KST_X10-0000A", 151u, false }, { "KST_X10-0000A", 0u, false },
+    };
+    for (size_t i = 0u; i < sizeof(k_row) / sizeof(k_row[0]); ++i) {
+        plane_row_t *r = &plane_ctl_batch()->row[PLANE_K_RUDDER_1];
+        memset(plane_ctl_batch(), 0, sizeof(*plane_ctl_batch()));
+        (void)snprintf(r->servo, sizeof(r->servo), "%s", k_row[i].id);
+        r->restore[0] = k_row[i].left;
+        r->restore[1] = k_row[i].left != 0u ? 150u : 0u;
+        CHECK_EQ(pb_put_back(), k_row[i].goes);
+        CHECK_EQ(r->restore[0], k_row[i].goes ? 0u : k_row[i].left);
+    }
     press_port();
     for (int k = 0; k < 4 && kst_panel_editor() == 3; ++k) {
         hold(2.1f);

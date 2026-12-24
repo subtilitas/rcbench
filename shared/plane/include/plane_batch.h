@@ -227,8 +227,8 @@ bool plane_batch_center(plane_batch_t *b);
  *        pulse, its position skipped, or take one left out in again.
  * @param b   The batch.
  * @param key The position.
- * @return false in another step, for a position that takes no part, and for
- *         one that is centered or has a result.
+ * @return false in another step, for a position that takes no part or has no
+ *         servo, and for one that is centered or has a result.
  */
 bool plane_batch_leave_out(plane_batch_t *b, plane_key_t key);
 

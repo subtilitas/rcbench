@@ -58,6 +58,7 @@ typedef enum {
     PLANE_PAGE_ANGLES,   /**< the angles per group         */
     PLANE_PAGE_RUNS,     /**< a batch: which run           */
     PLANE_PAGE_BATCH,    /**< a batch, servo by servo      */
+    PLANE_PAGE_SUMMARY,  /**< a batch off the card, read only */
 } plane_page_t;
 
 /** @brief What covers the page. */
@@ -132,6 +133,12 @@ typedef enum {
     PLANE_C_ACCEPT,     /**< BATCH: the node's own card once more         */
     PLANE_C_USE_NODE,   /**< RUNS: the plane goes to the bound node       */
     PLANE_C_LEAVE_PORT, /**< BATCH: a node's port stays as a run set it   */
+    PLANE_C_SUMMARY,    /**< RUNS: the last batch's SUMMARY               */
+    PLANE_C_VIEW,       /**< the END: 0 SUMMARY, 1 LIST                   */
+    PLANE_C_SUM_ROW,    /**< SUMMARY: a row, from 0                       */
+    PLANE_C_SUM_BACK,   /**< a row of SUMMARY: back to all of them        */
+    PLANE_C_OPEN_RUN,   /**< a row of SUMMARY: a position's run in LOGS, by
+                             its key                                      */
 } plane_ctl_id_t;
 
 /** @brief The cells of a group's row. */
@@ -163,6 +170,16 @@ const ui_screen_t *plane_screen(void);
 
 /** @brief Its name in the language showing: PLANE, MODELL. @return It. */
 const char *plane_screen_name(void);
+
+/**
+ * @brief Show a plane of the card, or one of its batches: LOGS' OPEN.  The
+ *        screen is on top already.  Another plane that is held with unsaved
+ *        changes is asked about first (LEAVE); STAY and the home tag drop the
+ *        wish.
+ * @param name  The plane, its folder's name.
+ * @param batch The batch's number, for its SUMMARY; under 0 the plane alone.
+ */
+void plane_screen_show(const char *name, int batch);
 
 /** @brief Repaint it on the next frame. */
 void plane_screen_invalidate(void);
@@ -212,6 +229,13 @@ bool plane_screen_scan(const char *line, bool too_long, uint32_t now_ms);
  */
 void plane_screen_answer(plane_req_op_t op, plane_st_t st,
                          const plane_file_res_t *file);
+
+/**
+ * @brief The driver's answer to plane_ctl_ask_look().
+ * @param st   How the card answered.
+ * @param file How the file read; NULL without one.
+ */
+void plane_screen_looked(plane_st_t st, const plane_file_res_t *file);
 
 /** @brief A list was read (plane_ctl.h): a press on a row of the one before
  *         is off, so its release takes no other row. */

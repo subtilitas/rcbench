@@ -69,8 +69,10 @@ extern "C" {
 #define SERVO_ORIG_FIELDS 4u  /**< the fields a run writes                  */
 #define SERVO_ORIG_REST   32u /**< bytes of the registers it does not write */
 #define SERVO_ORIG_FILE   16u /**< bytes of a backup file's name            */
-/** @brief Bytes of the list at most: 16 and 84 a record. */
-#define SERVO_ORIG_BYTES  (16u + 84u * SERVO_ORIG_MAX)
+#define SERVO_ORIG_ID     24u /**< bytes of a labelled servo's id         */
+#define SERVO_ORIG_DONE   8u  /**< closed records remembered              */
+/** @brief Bytes of the list at most: 16, 112 a record and 32 a closed one. */
+#define SERVO_ORIG_BYTES  (16u + 112u * SERVO_ORIG_MAX + 32u * SERVO_ORIG_DONE)
 
 /** @brief The fields a run writes. */
 enum {
@@ -102,13 +104,28 @@ typedef struct {
                                            limits, -1 not known            */
     char     file[SERVO_ORIG_FILE];   /**< the file that holds the
                                            originals; "" for none          */
+    char     id[SERVO_ORIG_ID];       /**< the label's id in the run that
+                                           opened it; "" for none          */
+    uint16_t first[2];                /**< the ends' originals then        */
 } servo_orig_t;
+
+/** @brief A record that closed: the servo has nothing of a run left. */
+typedef struct {
+    char     id[SERVO_ORIG_ID];       /**< whose                           */
+    uint16_t first[2];                /**< the ends' originals as the record
+                                           was opened                      */
+    uint16_t value[2];                /**< and as it closed                */
+} servo_orig_done_t;
 
 /** @brief The records and what the session under way made of them.  Zeroed:
  *         none. */
 typedef struct {
     servo_orig_t rec[SERVO_ORIG_MAX]; /**< the oldest first                */
     uint8_t  n;                       /**< how many                        */
+    servo_orig_done_t done[SERVO_ORIG_DONE]; /**< the oldest first         */
+    uint8_t  done_n;                  /**< how many                        */
+    bool     alone;                   /**< one record alone fits the servo
+                                           read                            */
     uint32_t seq;                     /**< rises with each change          */
     bool     seen;                    /**< this session read a servo       */
     uint8_t  fits;                    /**< the records it fits, bits; more
@@ -155,6 +172,28 @@ bool servo_orig_conflict(const servo_orig_list_t *l, const servo_orig_t **a,
  */
 bool servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
                       const uint16_t want[SERVO_ORIG_FIELDS]);
+
+/** @brief The label's id of the servo the run writes, for the record it
+ *         opened.
+ *  @param l The records.  @param id The id; NULL or "" for none. */
+void servo_orig_label(servo_orig_list_t *l, const char *id);
+
+/**
+ * @brief Whether the record of a labelled servo closed with nothing of a run
+ *        left, for what else keeps its values: a batch's row.
+ *
+ * The last SERVO_ORIG_DONE are remembered until the servo has a new record.
+ * One that gave way to a ninth servo is not among them, nor one that closed
+ * where another record with the same originals fitted the servo as well.
+ *
+ * @param l     The records.
+ * @param id    The id; "" is none's.
+ * @param value Its two ends before the run, as the record was opened or as
+ *              it closed.
+ * @return true then.
+ */
+bool servo_orig_closed(const servo_orig_list_t *l, const char *id,
+                       const uint16_t value[2]);
 
 /** @brief The run read the servo after its write.
  *  @param l The records.  @param now What the four fields hold. */

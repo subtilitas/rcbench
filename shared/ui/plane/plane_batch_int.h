@@ -55,8 +55,8 @@ typedef enum {
 } pb_save_t;
 
 /** @brief Why a position's run was kept back on its first move, beside
- *         plane_move_t: the node's axis is known since. */
-#define PB_MOVE_TURNED ((uint8_t)PLANE_MOVE_DIRECTION + 1u)
+ *         plane_move_t: the run did not take the hinge line. */
+#define PB_MOVE_NO_LINE ((uint8_t)PLANE_MOVE_ASKEW_NODE + 1u)
 
 /** @brief A READY row. */
 typedef struct {
@@ -95,16 +95,22 @@ typedef struct {
     servo_run_status_t st;  /**< the run's state                         */
     bool          ask;      /**< @c asked waits for a person             */
     servo_run_ask_t asked;  /**< what it asks                            */
-    uint8_t       move;     /**< a plane_move_t or PB_MOVE_TURNED that ended
+    uint8_t       move;     /**< a plane_move_t or PB_MOVE_NO_LINE that ended
                                  the run; PLANE_MOVE_OK for none         */
     bool          have;     /**< @c res is the step's                    */
     servo_run_result_t res; /**< the last end                            */
     bool          way_new;  /**< @c way is what a person said in the run
                                  now; the plane gets it with a PASS      */
     plane_learned_t way;    /**< it                                      */
-    bool          axis_known[PLANE_KEYS]; /**< the node's axis was seen  */
-    uint8_t       axis[PLANE_KEYS]; /**< it, for a position without a
-                                 direction                               */
+    uint8_t       set_axis; /**< the node's axis the configuration reads,
+                                 then the one next to the hinge line     */
+    float         turn_deg; /**< the first move's turn about that line, ° */
+    bool          line;     /**< the run reads the angle about the hinge
+                                 line                                     */
+    float         off_deg;  /**< that line off the node's axis, °        */
+    float         steep_s;  /**< the node answered too far off level for an
+                                 angle within the last second of the run:
+                                 counts down, s                          */
     uint8_t       plug;     /**< PLUG's port; 0 none proposed yet        */
     bool          only;     /**< CENTER: the next dot tapped runs alone  */
     uint8_t       row_n;    /**< servos in CENTER's row as its hold ended */
@@ -132,6 +138,9 @@ plane_step_t pb_step(void);
 /** @brief The row of the position the step is about.  @return It; the first
  *         one's for none. */
 plane_row_t *pb_row_now(void);
+/** @brief A servo whose values are back in it (servo_run_put_back()) is no
+ *         longer to be restored.  @return whether a row changed */
+bool pb_put_back(void);
 /** @brief The configuration went under the run: an error's end. */
 void pb_run_lost(void);
 /** @brief Off the page: what runs ends, the bench SAFE. */
@@ -141,6 +150,9 @@ void pb_tick(float dt_s);
 /** @brief What the batch shows, as one number: a change repaints the page.
  *  @return it */
 uint32_t pb_signature(void);
+/** @brief Whether the angle node's face is more than PLANE_TILT_DEG off
+ *         level (servo_run_node_tilt()): no run starts.  @return true then */
+bool pb_steep(void);
 /** @brief Whether a pulse is driven or on its way.  @return true then */
 bool pb_driven(void);
 /** @brief STOP RUN.  @return whether there was something to stop */

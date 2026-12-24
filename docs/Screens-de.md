@@ -4649,9 +4649,10 @@ sie aus und nehmen keine Registerwechsel an. Ihr Home-Feld führt zuerst
 eine Ebene zurück.
 
 Die Dateiliste hat vier Bereiche. Oben öffnet die gemeinsame Leiste
-[Files](#files). Die Kopfzeile von y 52 bis 100 enthält STAMM, USER und
-BENCH (je 110 x 40px), Ordner- und Kartenname sowie VORIGE und NÄCHSTE
-(140 x 48px) bei mehreren Seiten.
+[Files](#files). Die Kopfzeile von y 52 bis 100 enthält STAMM, USER,
+BENCH und MODELLE (je 81 x 40px), Ordner- und Kartenname sowie VORIGE und
+NÄCHSTE (140 x 48px) bei mehreren Seiten. Im Ordner eines Modells steht HOCH
+(72 x 48px) vor dem Ordnernamen.
 
 Die 1008px breite Liste zeigt fünf 44px hohe Zeilen bei 48px Abstand.
 Jede reagiert über die vollen 48px. Name, Änderungsdatum und rechtsbündige
@@ -5201,6 +5202,7 @@ dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc6
 | `meter` | das Messgerät des Stroms: ein INA3221-Kanal, `PDMINI` oder `MODEL` | `ATEST`, `LIMIT`, `RUDDR` |
 | `angle` | die Winkelquelle, `AS5600`, oder die IMU oder das Winkelmodul mit seiner Achse (`IMU X+`, `NODE Y-`) | `ATEST`, `LIMIT`, `RUDDR`, mit einer Winkelquelle |
 | `id` | die ID des gelabelten Servos, bis 23 Zeichen ([Servo](Servo-de.md#gelabelte-servos-ablage)) | die Dateien im Ordner eines gelabelten Servos |
+| `line` | der Winkel gilt um die Scharnierlinie, so viele Grad neben der Achse in `angle`, `-12.3` ([Modelle](Planes-de.md#wie-das-modul-sitzt)) | `RUDDR` aus der Serie eines Modells |
 
 Ein Schlüssel mit leerem Wert fehlt. In einem Wert wird jedes `&`, `=`, `;`,
 `"` und Steuerzeichen als `_` geschrieben: `MG90S "2"` liest sich zurück als
@@ -5294,9 +5296,10 @@ Berichte über 1MiB bleiben in der Liste, mit der Fußmeldung
 
 ![Der Tab STAMM mit den Läufen einer älteren Firmware](img/de/logs-root.png)
 
-Drei Registerkarten wählen den Ordner: STAMM für das Kartenstammverzeichnis,
-USER für Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`) und BENCH für
-Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`). Ein Tipp lädt die erste
+Vier Registerkarten wählen den Ordner: STAMM für das Kartenstammverzeichnis,
+USER für Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`), BENCH für
+Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`) und MODELLE für die
+[Modelle](Planes-de.md). Ein Tipp lädt die erste
 Seite. Ohne Karte wechselt die Auswahl ebenso. Das Feld zeigt
 `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` samt
 Erklärung der Registerkarte. Der Tipp sucht wie AKTUALISIEREN erneut nach
@@ -5313,6 +5316,16 @@ bei ausgeschalteter Aufzeichnung `AUTO-AUFZEICHNUNGEN AUS unter SD CARD.`
 Die LÖSCHEN-Rückfrage blendet die Registerkarten aus. Eine geöffnete Datei
 bleibt in Import und Grafik ihrem ursprünglichen Ordner zugeordnet,
 unabhängig von späteren Registerwechseln.
+
+![Die Serien eines Modells](img/de/logs-batches.png)
+
+MODELLE listet je Modell einen Ordner, `Planes/<Modell>`. ÖFFNEN geht hinein; oben
+stehen seine Serien, die letzte zuerst. ÖFFNEN auf `batch_NNN.csv` zeigt die
+[Übersicht](Planes-de.md#das-ende) dieser Serie auf dem Bildschirm MODELL, ÖFFNEN auf
+`plane.csv` das Modell; beides braucht den Prüfstand auf SAFE. Hält MODELL ein anderes
+Modell mit ungespeicherten Änderungen, fragt es zuerst. HOCH, das Home-Feld oder eine
+andere Registerkarte verlassen den Ordner. LÖSCHEN entfernt die Datei einer Serie; für
+`plane.csv` und für einen Ordner gibt es das nicht.
 
 LOGS lädt 48 Einträge pro Seite aus einem Ordner mit bis zu 999 Läufen.
 Zuerst stehen nummerierte Läufe und Berichte, höchste Nummer zuerst,

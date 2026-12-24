@@ -863,12 +863,12 @@ void svs_run_reset(void)
 /**
  * @brief The rail's current with every part the start switches reading ON
  *        and no pulse yet: the last window before ARMED, taken wholly after
- *        they did.
+ *        they did.  A node's port has none: the bench's meter is not at it.
  */
 static void quiet_follow(void)
 {
     const servo_seq_t *q = &s.rdy.seq;
-    if (!svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
+    if (nr_on() || !svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
         || !s.win.stamped || !s.win.current
         || (int32_t)(s.win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS
                      - q->parts_ms) < 0) {

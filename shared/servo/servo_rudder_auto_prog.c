@@ -71,6 +71,25 @@ static void read_on(servo_rauto_t *r, uint32_t now_ms)
 }
 
 /**
+ * @brief Whether the servo keeps the surface within servo_rauto_room() over
+ *        the run's pulse range.
+ * @param r Run state, the servo read.
+ * @return true also without a room; false for a reach not known
+ */
+static bool in_room(const servo_rauto_t *r)
+{
+    if (!r->room_set) {
+        return true;
+    }
+    float e[2];
+    if (!servo_rauto_reach(r, e)) {
+        return false;
+    }
+    const float lo = e[0] < e[1] ? e[0] : e[1], hi = e[0] < e[1] ? e[1] : e[0];
+    return lo >= r->room[0] && hi <= r->room[1];
+}
+
+/**
  * @brief The read session's CONNECT: the servo as it is, held against the
  *        one expected where the run is to (servo_ask.h), then read_on().
  * @param r      Run state.
@@ -116,6 +135,10 @@ static void first_read(servo_rauto_t *r, const servo_rauto_servo_t *sv,
     memcpy(r->pulse_now, sv->pulse_dus, sizeof(r->pulse_now));
     if (sv->two_fit) {
         rauto_fail(r, SERVO_RAUTO_WHY_TWO_FIT, now_ms);
+        return;
+    }
+    if (!in_room(r)) {
+        rauto_fail(r, SERVO_RAUTO_WHY_ROOM, now_ms);
         return;
     }
     if (servo_ask_servo(&r->ask, &r->cfg.ask, r->cfg.servo_id, &sv->ident,
