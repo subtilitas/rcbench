@@ -897,6 +897,15 @@ TEST_CASE(a_stop_pressed_here_is_the_nodes_own)
         turn();
         CHECK(!s_pol.stop_here);
     }
+    /* The look fell between the post's two counts: the STOP is taken, whose
+     * it is comes with the next look. */
+    linked();
+    press_here();
+    turn();
+    s_pol.stop_here = false;
+    --s_seen.here;
+    turn();
+    CHECK(s_pol.stop_here);
 }
 
 int main(void)

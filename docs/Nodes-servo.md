@@ -421,7 +421,7 @@ its own rules ([The ARM card](#the-arm-card)).
 | SRV_SUB (0x21) | 6 | byte 1: slot 0 to 3; byte 2: page; byte 3: offset; byte 4: count 1 to 32, offset + count 32 at most; byte 5: period in steps of 50ms, 1 to 20, 0 ends the slot |
 | SRV_STALL (0x22) | 6 | bytes 1 and 2: the channels, bit k S<k+1>, 0 ends the rule; bytes 3 and 4: the threshold, 1 to 32767mA; byte 5: windows in a row, 1 to 20 |
 | SRV_ACCEPT (0x23) | 1 | accepts the link of a paired panel at once while APP MODE is on, on a node that takes SRV_GRANT; otherwise opens the ACCEPT card, whose 2s hold on the node accepts it. Ends a latch, arms nothing, switches nothing on |
-| SRV_RUN (0x24) | 4 | byte 1: 1 begin, 0 end, 2 begin under the panel's grant; bytes 2 and 3: the ARM value to begin, 0 to end, the run's number with 2. A begin without the run's grant opens the RUN card; with the grant of this central and these roles it arms at once; with a number it arms under that grant or is refused, never with a card. An end ends the grant |
+| SRV_RUN (0x24) | 4 | byte 1: 1 begin, 0 end, 2 begin under the panel's grant, 3 end with a port of the same row to follow; bytes 2 and 3: the ARM value to begin, 0 with 0 and 3, the run's number with 2. A begin without the run's grant opens the RUN card; with the grant of this central and these roles it arms at once; with a number it arms under that grant or is refused, never with a card. An end ends the grant |
 | SRV_GRANT (0x26) | 18 | bytes 1 and 2: the run's number, not 0; byte 3: the port, 1 (S1) to 9 (S9); bytes 4 and 5: the ARM value; then 6 set points of 16 bits, 800 to 8400mV, 0 for the unused last ones. The 2s hold on a paired panel for one run of one port ([The panel's grant](#the-panels-grant)) |
 | SRV_WHO (0x27) | 17 | the paired panel's name, 1 to 16 characters: the screen names the panel until the link ends |
 | SRV_TRIP (0x25) | 4 | byte 1: the port, 0 (S1) to 8 (S9), or 0xFF for the report only; bytes 2 and 3: the critical limit, 0 (the default, 4000mA) or 100 to 4000mA, 0 with 0xFF. POWER `CRIT_MA` of that port, and `RCNODE_T_SRV_LIM` on STREAM until the link ends ([Critical limits](#critical-limits)) |
@@ -970,7 +970,8 @@ rail, the port and the ARM of that run. The node takes it only as a whole:
 - the link is accepted, no STOP or PANEL LOST is latched, the last KEEPALIVE
   carries no STOP, the node is SAFE, the IOmcu answers and no all-off write is
   owed;
-- the run's number is not the one of the last SRV_GRANT;
+- the run's number is ahead of the last one's on this link, 1 after 65535, and on a
+  new link not the last one;
 - the node takes each set point by its own limits, as for a hold on its own
   screen (board 4, IOmcu link protocol 4.44 or later).
 
@@ -992,7 +993,16 @@ SRV_SAFE alone leaves the grant: a run goes SAFE for each programmer session,
 for up to several minutes with a question to the person. A SAFE by a person
 ends the run on the panel, and the run's end ends the grant. A grant that ends
 while the node is ARMED, by its missing word, by a refusal or by APP MODE
-switches every output off. A run's ARM without its grant is refused with arm_why
+switches every output off, and so does one whose word is missing in SAFE.
+
+After a grant that ended before its run's end, or a SRV_GRANT refused, the node
+takes no ON, no higher set point and no THROTTLE from the panel on this link:
+why 8 for an ON, why 15 for the other two. A STOP does the same on a link that
+has had a grant. The next grant, a SRV_ARM taken or a hold on one of the node's
+cards ends it; SRV_ACCEPT does not. So `RAIL ON` on SERVO NODE after such a STOP
+needs ARM NODE first. An OFF and a lower set point are always taken.
+
+A run's ARM without its grant is refused with arm_why
 9; the panel ends the run and shows `THE SERVO NODE NO LONGER HOLDS THIS RUN'S
 START: SAFE, ALL OUTPUTS OFF. HOLD START AGAIN`.
 
@@ -1000,7 +1010,8 @@ The panel sends the word every 5000ms, from the step of the run itself: a run
 that hangs sends none. A stop, the link's end or the bond's end on the panel
 ends the number for good, also on the next link. The grant is in the node's RAM
 only, so a restart of either side ends it. In a row of CENTER each port has a
-grant of its own, all under the one hold for the row.
+grant of its own, all under the one hold for the row. A port's SRV_RUN end
+carries 3 while the row stands, and 0 at its end.
 
 | Node | Panel | Holds |
 | --- | --- | --- |
@@ -1016,9 +1027,17 @@ While the grant stands the RUN page covers every page of the node's screen: the
 port, the panel by its name or its address, `OUTPUT ON` with the rail's voltage
 or `OUTPUT OFF`, and `STOP`, 280x56px. STOP acts on the press: it latches, ends
 the grant and switches the rail and every port off. Nothing else on that page
-acts. The page closes with the grant.
+acts. Between two ports of a row the page stays, with `S3 DONE, ROW NOT OVER
+YET`, `OUTPUT OFF` and `STOP`, for 40000ms at most. The page closes with the run's
+or the row's end, a STOP, PANEL LOST, the link's end or APP MODE off. The overview
+reads `PANEL: NO HOLD HERE` beside VIN while the node holds a bond, APP MODE is on
+and the node takes SRV_GRANT.
 
 ![S3 runs from the panel, the output on at 5.02V](img/node-srv-run.png)
+
+![Between two ports of a row: S3 done, the output off](img/node-srv-run-next.png)
+
+![The overview says that a paired panel needs no hold here](img/node-srv-free.png)
 
 ## The panel and the servo node
 
@@ -1038,7 +1057,7 @@ that the panel sends no write and takes no frame.
 | SRV_ARM, value `LINK_ARM_ALL` (0x0001) for ARM NODE, a run's roles otherwise; SRV_RUN begin (0x24) in its place from a LIMIT RUN's or RUDDER AUTO's ARM + START on a node port to the run's end (`srv_node_run_scope()`), with the number of its grant where one stands | the bench's one state took the ARM ([Safety, Two IOmcus](Safety.md#two-iomcus-the-bench-and-the-servo-node)): ARM NODE's 2s hold, with a frame of the last 500ms, the control task passing and no STOP latched or owed; it opens the node's ARM card (on a bonded link with APP MODE on it arms at once), or the RUN card ([The run grant](#the-run-grant)) | after STOP, SAFE and the KEEPALIVE due |
 | SRV_GRANT (0x26) | a batch's 2s hold on a node port is complete, on a node that takes it (`srv_node_run_go()`); again every 5000ms while the run steps | after STOP, SAFE, the OFFs, the KEEPALIVE due and SRV_RUN end; before THROTTLE, ARM, ON and SETMV |
 | SRV_WHO (0x27), `rcbench-` and the last two bytes of the panel's address in hex | once a link, on a bonded link to a node that takes SRV_GRANT | last, while nothing else is owed |
-| SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left) | after SAFE, once |
+| SRV_RUN end | such a run's scope ends while the link stands (the run's end, the screen left); with 3 between two ports of CENTER's row | after SAFE, once |
 | SRV_ACCEPT (0x23, 1 byte) | the bench's one state asks the node's accept card; dropped by a stop and by SAFE | as SRV_ARM |
 | SRV_SAFE | SAFE NODE's press, any contact; SERVO's DISARM during a run on a node port; every switch of the bench to SAFE that takes the node | after a STOP owed, before the KEEPALIVE; drops the ARM, ACCEPT, ON and CMD owed |
 | SRV_POWER OFF, SRV_SOURCE OFF | a tap of the SERVO NODE screens: the rail, a port, a channel's source | after SAFE, before the KEEPALIVE, but for one between two OFFs; owed again when the write fails, 20ms (`SRV_OFF_RETRY_MS`) later or at once after a timeout, until the node takes it or the link ends; ARM, ACCEPT and the channel writes wait behind it. One the node refuses (an ATT error other than 0x09, 0x0E and 0x11, which name a passing shortage) goes no more: with the rail or the port still on in the next frame, or the node ARMED after a SOURCE OFF, it is an error of the panel: SAFE and every output off. An OFF the node has not taken 1000ms (`SRV_OFF_LATE_MS`) after it was asked is late, one that waits its turn later: [An OFF the node does not take](#an-off-the-node-does-not-take) |
@@ -1368,9 +1387,21 @@ SRV_ACCEPT goes, whether the card is held, closed without its hold or
 given up at 11000ms; leaving the screen and opening it again asks again.
 A new link asks again.
 
-A node whose frame carries flag 0x2000 asks nobody. The panel sends it
-SRV_ACCEPT whenever a screen needs the tunnel and the link is not accepted, also
-after a STOP once the panel's own STOP is reset. An older node, or one with APP
+A node whose frame carries flag 0x2000 asks nobody. On a new link the panel
+sends it SRV_ACCEPT by itself. That ACCEPT is never an answer to a STOP:
+
+- A STOP pressed on the node, its stall stop, or PANEL LOST while the link
+  stands latches the panel's own STOP, also with nothing on. The band names the
+  node.
+- The 2s hold of STOP on the panel resets it. The panel sends SRV_ACCEPT after
+  that, once the node's frame shows no STOP flag any more.
+- A STOP found on a new link is treated the same way.
+- After a STOP of its own the node takes no such ACCEPT before it has seen the
+  panel's STOP; it opens the card instead.
+
+A CENTER row, a port's set-up and a batch's step end at the node's STOP, at
+PANEL LOST and at an error of the node in the frame that shows it, and need a new
+hold. An older node, or one with APP
 MODE off, asks for the hold, and the panel says so.
 
 ## Bonding
@@ -1536,7 +1567,8 @@ The node keeps one Bluetooth LE link. A panel and a phone are never linked at
 once, nor are two panels: the one that connects first holds the node. While it
 does, the node advertises once every 1000ms with the same data as without a
 link, so nothing in it names the panel. A second central that connects is turned
-away with the disconnect reason 0x14 and nothing it writes is taken
+away with the disconnect reason 0x14, and nothing it writes is taken. The
+disconnect is asked again every 100ms until the connection is gone
 (`firmware/nodecore/ble/nc_link.h`). A panel then shows `TAKEN BY ANOTHER
 DEVICE` in SETUP > WIRELESS, and a plane's batch names it before the start. It
 tries again after 1000ms and links once the node is free. A panel that restarts

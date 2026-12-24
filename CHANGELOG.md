@@ -10,10 +10,13 @@ history is in git.
   panel paired and APP MODE on. The node arms for that run, port and voltage only. An older node or
   panel keeps the second hold on the node.
 - An RSN9 accepts a paired panel without ACCEPT THIS PANEL while APP MODE is on, on a new link and
-  after a STOP. Accepting switches nothing on. APP MODE off ends it at once, a run with it.
+  after the panel's STOP is reset. Accepting switches nothing on. APP MODE off ends it at once, a run
+  with it.
+- Safety: a STOP pressed on an RSN9 that asks nobody for a hold latches the panel's STOP too, also
+  between two ports of a batch. The row, the set-up or the step ends and needs a new hold.
 - An RSN9 names the paired panel that holds its link on its screen. While a panel's hold runs a port,
   the screen shows which port, which panel, whether the output is on, and a STOP that acts on the
-  press. A second panel is turned away and reads `TAKEN BY ANOTHER DEVICE`; the first keeps the link.
+  press; it stays between the ports of a row. A second panel is turned away and reads `TAKEN BY ANOTHER DEVICE`; the first keeps the link.
 - `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
   firmware images included, and names what it did not run and why. `./rc setup`, `size`,
   `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser

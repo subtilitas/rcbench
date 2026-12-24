@@ -3795,8 +3795,9 @@ verdict is ABORTED, FAIL or NOT STARTED. The names are those of
 | 149 | `SERVO_RUN_C_NODE_CARD` | the hold on the servo node's card not done |
 | 150 | `SERVO_RUN_C_NODE_CMD` | the servo node took no commands |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE asked of the servo node while the comparison waits |
-| 152 | `SERVO_RUN_C_NODE_ERROR` | an error at the servo node while the comparison waits |
+| 152 | `SERVO_RUN_C_NODE_ERROR` | an error at the servo node while the comparison waits, in a start or between two ports |
 | 153 | `SERVO_RUN_C_NODE_ARM` | the servo node's ARM not taken: refused, or a SAFE or an OFF came after it |
+| 154 | `SERVO_RUN_C_NODE_STOP` | STOP pressed at the servo node |
 | 200 | `SERVO_RUN_C_PROG` | a session of the programmer failed |
 | 201 | `SERVO_RUN_C_NO_SERVO` | no servo of the programmer read |
 | 202 | `SERVO_RUN_C_WRITE` | a write refused or lost |

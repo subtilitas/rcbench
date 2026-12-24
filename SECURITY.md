@@ -378,7 +378,9 @@ hold in the app or on the panel; a KEEPALIVE alone never ends a latch,
 and every check of the card's hold applies (a KEEPALIVE in the last
 300ms without the STOP flag, the IOmcu answering, the all-off writes
 answered). A paired panel is accepted by the RSN9 in the same way (SRV_ACCEPT),
-on a new link and after a STOP: that reads the ports and switches nothing on. A
+on a new link and after the panel's own STOP is reset by a person; after a STOP
+pressed on the node only once the panel has stopped too. It reads the ports and
+switches nothing on. A
 run of a batch needs the panel's 2s hold, whose SRV_GRANT binds it to one port
 and its set points; the node cannot check that a person held, only that the
 central has a bond. Physical access to a bonded phone gives this. APP MODE off

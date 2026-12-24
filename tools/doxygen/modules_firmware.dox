@@ -75,7 +75,7 @@
  *
  * Level: 9, Parts of the firmware that build on other parts of it.
  *
- * Entry points: \ref firmware/nodecore/ble/nc_ble.h "nc_ble.h", \ref firmware/nodecore/include/nc_board.h "nc_board.h", \ref firmware/nodecore/lcd/nc_lcd.h "nc_lcd.h", \ref firmware/nodecore/lcd/st77916_init.h "st77916_init.h", \ref firmware/nodecore/power/nc_power.h "nc_power.h", \ref firmware/nodecore/store/nc_console.h "nc_console.h", \ref firmware/nodecore/store/nc_nvs.h "nc_nvs.h", \ref firmware/nodecore/touch/nc_touch.h "nc_touch.h".
+ * Entry points: \ref firmware/nodecore/ble/nc_ble.h "nc_ble.h", \ref firmware/nodecore/include/nc_board.h "nc_board.h", \ref firmware/nodecore/lcd/nc_lcd.h "nc_lcd.h", \ref firmware/nodecore/lcd/st77916_init.h "st77916_init.h", \ref firmware/nodecore/power/nc_power.h "nc_power.h", \ref firmware/nodecore/store/nc_console.h "nc_console.h", \ref firmware/nodecore/store/nc_nvs.h "nc_nvs.h", \ref firmware/nodecore/touch/nc_touch.h "nc_touch.h" and 1 more header.
  *
  * Uses: \ref firmware/devota, \ref shared/ncore, \ref shared/touch.
  *

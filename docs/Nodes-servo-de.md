@@ -457,7 +457,7 @@ wird nach seinen eigenen Regeln beurteilt ([Die ARM-Karte](#die-arm-karte)).
 | SRV_SUB (0x21) | 6 | Byte 1: Slot 0 bis 3; Byte 2: Seite; Byte 3: Offset; Byte 4: Anzahl 1 bis 32, Offset + Anzahl höchstens 32; Byte 5: Periode in Schritten von 50ms, 1 bis 20, 0 beendet den Slot |
 | SRV_STALL (0x22) | 6 | Bytes 1 und 2: die Kanäle, Bit k S<k+1>, 0 beendet die Regel; Bytes 3 und 4: die Schwelle, 1 bis 32767mA; Byte 5: Fenster in Folge, 1 bis 20 |
 | SRV_ACCEPT (0x23) | 1 | nimmt die Verbindung eines gekoppelten Panels sofort an, solange APP MODE ein ist, an einem Modul, das SRV_GRANT annimmt; sonst öffnet es die ANNEHMEN-Karte, deren 2s-Halten am Modul sie annimmt. Beendet ein Halten (Latch), schaltet nichts auf ARMED und nichts ein |
-| SRV_RUN (0x24) | 4 | Byte 1: 1 Beginn, 0 Ende, 2 Beginn unter der Freigabe des Panels; Bytes 2 und 3: der ARM-Wert zum Beginn, 0 zum Ende, bei 2 die Nummer des Laufs. Ein Beginn ohne die Freigabe des Laufs öffnet die RUN-Karte; mit der Freigabe dieses Centrals und dieser Rollen schaltet er sofort auf ARMED; mit einer Nummer schaltet er unter dieser Freigabe auf ARMED oder wird abgelehnt, nie mit einer Karte. Ein Ende beendet die Freigabe |
+| SRV_RUN (0x24) | 4 | Byte 1: 1 Beginn, 0 Ende, 2 Beginn unter der Freigabe des Panels, 3 Ende, dem ein Port derselben Reihe folgt; Bytes 2 und 3: der ARM-Wert zum Beginn, 0 bei 0 und 3, bei 2 die Nummer des Laufs. Ein Beginn ohne die Freigabe des Laufs öffnet die RUN-Karte; mit der Freigabe dieses Centrals und dieser Rollen schaltet er sofort auf ARMED; mit einer Nummer schaltet er unter dieser Freigabe auf ARMED oder wird abgelehnt, nie mit einer Karte. Ein Ende beendet die Freigabe |
 | SRV_GRANT (0x26) | 18 | Bytes 1 und 2: die Nummer des Laufs, nicht 0; Byte 3: der Port, 1 (S1) bis 9 (S9); Bytes 4 und 5: der ARM-Wert; dann 6 Sollwerte zu 16 Bit, 800 bis 8400mV, 0 für die unbenutzten am Ende. Das 2s-Halten an einem gekoppelten Panel für einen Lauf an einem Port ([Die Freigabe des Panels](#die-freigabe-des-panels)) |
 | SRV_WHO (0x27) | 17 | der Name des gekoppelten Panels, 1 bis 16 Zeichen: der Bildschirm nennt das Panel, bis die Verbindung endet |
 | SRV_TRIP (0x25) | 4 | Byte 1: der Port, 0 (S1) bis 8 (S9), oder 0xFF nur für den Bericht; Bytes 2 und 3: die kritische Grenze, 0 (der Standard, 4000mA) oder 100 bis 4000mA, 0 mit 0xFF. POWER `CRIT_MA` dieses Ports, und `RCNODE_T_SRV_LIM` auf STREAM bis zum Ende der Verbindung ([Kritische Grenzen](#kritische-grenzen)) |
@@ -1037,7 +1037,8 @@ als Ganzes an:
 - die Verbindung ist angenommen, kein STOP und kein PANEL LOST ist gesetzt, das
   letzte KEEPALIVE trägt kein STOP, das Modul ist SAFE, der IOmcu antwortet und
   kein Aus-Schreibvorgang ist offen;
-- die Nummer des Laufs ist nicht die des letzten SRV_GRANT;
+- die Nummer des Laufs liegt auf dieser Verbindung vor der letzten, 1 nach 65535, und ist
+  auf einer neuen Verbindung nicht die letzte;
 - das Modul nimmt jeden Sollwert nach seinen eigenen Grenzen an, wie bei einem
   Halten auf seinem eigenen Bildschirm (Platine 4, IOmcu-Protokoll 4.44 oder
   neuer).
@@ -1062,7 +1063,17 @@ Servoprogrammierers nach SAFE, mit einer Frage an die Person bis zu mehreren
 Minuten. Ein SAFE durch eine Person beendet den Lauf am Panel, und das Ende des
 Laufs beendet die Freigabe. Eine Freigabe, die bei ARMED, durch das fehlende
 Wort, durch eine Ablehnung oder durch APP MODE endet, schaltet alle Ausgänge
-aus. Ein ARM des Laufs ohne seine Freigabe wird mit arm_why 9 abgelehnt; das
+aus, ebenso eine, deren Wort in SAFE fehlt.
+
+Nach einer Freigabe, die vor dem Ende ihres Laufs endete, oder einem abgelehnten
+SRV_GRANT nimmt das Modul auf dieser Verbindung vom Panel kein EIN, keinen höheren
+Sollwert und kein THROTTLE an: Grund 8 bei einem EIN, Grund 15 bei den beiden anderen.
+Ein STOP bewirkt dasselbe auf einer Verbindung, die eine Freigabe hatte. Die nächste
+Freigabe, ein angenommenes SRV_ARM oder ein Halten auf einer Karte des Moduls beendet
+das, SRV_ACCEPT nicht. `SCHIENE EIN` auf SERVOMODUL braucht nach einem solchen STOP also
+zuerst ARM MODUL. Ein AUS und ein niedrigerer Sollwert werden immer angenommen.
+
+Ein ARM des Laufs ohne seine Freigabe wird mit arm_why 9 abgelehnt; das
 Panel beendet den Lauf und zeigt `DAS SERVOMODUL HÄLT DEN START DIESES LAUFS
 NICHT MEHR: SAFE, ALLES AUS. START NEU HALTEN`.
 
@@ -1071,7 +1082,8 @@ Lauf, der hängt, sendet keines. Ein Stopp, das Ende der Verbindung oder des
 Bonds am Panel beendet die Nummer endgültig, auch auf der nächsten Verbindung.
 Die Freigabe steht nur im RAM des Moduls, also beendet sie ein Neustart auf
 jeder der beiden Seiten. In einer Reihe von CENTER hat jeder Port seine eigene
-Freigabe, alle unter dem einen Halten für die Reihe.
+Freigabe, alle unter dem einen Halten für die Reihe. Das SRV_RUN-Ende eines Ports
+trägt 3, solange die Reihe steht, und 0 an ihrem Ende.
 
 | Modul | Panel | Halten |
 | --- | --- | --- |
@@ -1088,9 +1100,17 @@ Solange die Freigabe steht, deckt die RUN-Seite jede Seite des Bildschirms am
 Modul zu: der Port, das Panel mit seinem Namen oder seiner Adresse, `AUSGANG EIN`
 mit der Spannung der Schiene oder `AUSGANG AUS`, und `STOP`, 280x56px. STOP wirkt
 beim Druck: es hält, beendet die Freigabe und schaltet die Schiene und jeden Port
-aus. Nichts anderes auf der Seite wirkt. Sie schließt mit der Freigabe.
+aus. Nichts anderes auf der Seite wirkt. Zwischen zwei Ports einer Reihe bleibt die
+Seite, mit `S3 FERTIG, REIHE LÄUFT NOCH`, `AUSGANG AUS` und `STOP`, höchstens 40000ms. Sie
+schließt mit dem Ende des Laufs oder der Reihe, einem STOP, PANEL LOST, dem Ende der
+Verbindung oder APP MODE aus. Die Übersicht zeigt neben VIN `PANEL: OHNE HALTEN`, solange
+das Modul einen Bond hat, APP MODE ein ist und das Modul SRV_GRANT annimmt.
 
 ![S3 läuft vom Panel aus, der Ausgang ein mit 5,02V](img/de/node-srv-run.png)
+
+![Zwischen zwei Ports einer Reihe: S3 fertig, der Ausgang aus](img/de/node-srv-run-next.png)
+
+![Die Übersicht sagt, dass ein gekoppeltes Panel hier kein Halten braucht](img/de/node-srv-free.png)
 
 ## Das Panel und das Servomodul
 
@@ -1111,7 +1131,7 @@ vorher sendet das Panel keinen Write und nimmt keinen Frame.
 | SRV_ARM, Wert `LINK_ARM_ALL` (0x0001) für ARM MODUL, sonst die Rollen eines Laufs; an seiner Stelle SRV_RUN-Beginn (0x24) vom ARM + START eines LIMIT RUN oder RUDER AUTO an einem Modulport bis zum Ende des Laufs (`srv_node_run_scope()`), mit der Nummer seiner Freigabe, wo eine steht | der eine Zustand des Prüfstands nahm das ARM an ([Sicherheit, Zwei IOmcus](Safety-de.md#zwei-iomcus-prüfstand-und-servomodul)): 2s Halten von ARM MODUL, mit einem Frame der letzten 500ms, laufendem Control-Task und keinem gesetzten oder offenen STOP; öffnet die ARM-Karte des Moduls (auf einer gebundenen Verbindung bei APP MODE ein schaltet es sofort auf ARMED) oder die RUN-Karte ([Die Laufreigabe](#die-laufreigabe)) | nach STOP, SAFE und dem fälligen KEEPALIVE |
 | SRV_GRANT (0x26) | das 2s-Halten einer Serie an einem Modulport ist vollständig, an einem Modul, das es annimmt (`srv_node_run_go()`); erneut alle 5000ms, solange der Lauf Schritte macht | nach STOP, SAFE, den AUS, dem fälligen KEEPALIVE und SRV_RUN-Ende; vor THROTTLE, ARM, EIN und SETMV |
 | SRV_WHO (0x27), `rcbench-` und die letzten zwei Bytes der Adresse des Panels in Hex | einmal je Verbindung, auf einer gebundenen Verbindung zu einem Modul, das SRV_GRANT annimmt | zuletzt, solange nichts anderes offen ist |
-| SRV_RUN-Ende | der Rahmen eines solchen Laufs endet, solange die Verbindung steht (das Ende des Laufs, die Seite verlassen) | nach SAFE, einmal |
+| SRV_RUN-Ende | der Rahmen eines solchen Laufs endet, solange die Verbindung steht (das Ende des Laufs, die Seite verlassen); mit 3 zwischen zwei Ports der Reihe von CENTER | nach SAFE, einmal |
 | SRV_ACCEPT (0x23, 1 Byte) | der eine Zustand des Prüfstands fordert die Annahme-Karte des Moduls an; ein Stopp und SAFE verwerfen es | wie SRV_ARM |
 | SRV_SAFE | Drücken von SAFE MODUL, jeder Kontakt; DISARM von SERVO während eines Laufs an einem Modulport; jeder Wechsel des Prüfstands auf SAFE, der das Modul mitnimmt | nach einem offenen STOP, vor dem KEEPALIVE; verwirft offenes ARM, ACCEPT, EIN und CMD |
 | SRV_POWER AUS, SRV_SOURCE OFF | ein Tippen der SERVO-NODE-Bildschirme: die Schiene, ein Port, die Quelle eines Kanals | nach SAFE, vor dem KEEPALIVE, bis auf einen zwischen zwei AUS; erneut fällig, wenn der Write scheitert, nach 20ms (`SRV_OFF_RETRY_MS`) oder nach einem Ablauf ohne Antwort sofort, bis das Modul ihn annimmt oder die Verbindung endet; ARM, ACCEPT und die Schreibzugriffe der Kanäle warten dahinter. Einer, den das Modul ablehnt (ein ATT-Fehler außer 0x09, 0x0E und 0x11, die einen vorübergehenden Mangel nennen), wird verworfen: Zeigt der nächste Frame die Schiene oder den Port noch ein oder nach einem SOURCE OFF das Modul ARMED, ist das ein Fehler des Panels: SAFE und alle Ausgänge aus. Ein AUS, das das Modul 1000ms (`SRV_OFF_LATE_MS`) nach der Anforderung nicht angenommen hat, ist überfällig: [Ein AUS, das das Modul nicht annimmt](#ein-aus-das-das-modul-nicht-annimmt) |
@@ -1468,10 +1488,21 @@ zweites SRV_ACCEPT, ob die Karte gehalten, ohne Halten geschlossen oder
 nach 11000ms aufgegeben wurde; den Bildschirm zu verlassen und wieder zu
 öffnen fragt erneut. Eine neue Verbindung fragt erneut.
 
-Ein Modul, dessen Frame Flag 0x2000 trägt, fragt niemanden. Das Panel sendet ihm
-SRV_ACCEPT, sooft ein Bildschirm den Tunnel braucht und die Verbindung nicht
-angenommen ist, auch nach einem STOP, sobald der STOP des Panels zurückgesetzt
-ist. Ein älteres Modul oder eines mit APP MODE aus verlangt das Halten, und das
+Ein Modul, dessen Frame Flag 0x2000 trägt, fragt niemanden. Auf einer neuen
+Verbindung sendet das Panel ihm SRV_ACCEPT von selbst. Dieses ACCEPT ist nie die Antwort
+auf einen STOP:
+
+- Ein STOP am Modul, sein Blockierstopp oder PANEL LOST bei bestehender Verbindung setzt den
+  eigenen STOP des Panels, auch wenn nichts ein ist. Das Band nennt das Modul.
+- Das 2s-Halten von STOP am Panel setzt ihn zurück. Danach sendet das Panel
+  SRV_ACCEPT, sobald der Frame des Moduls kein STOP-Flag mehr zeigt.
+- Ein STOP, den das Panel auf einer neuen Verbindung findet, gilt genauso.
+- Nach einem eigenen STOP nimmt das Modul kein solches ACCEPT an, bevor es den STOP des
+  Panels gesehen hat; es öffnet stattdessen die Karte.
+
+Eine Reihe von CENTER, das Einrichten eines Ports und der Schritt einer Serie enden beim STOP
+des Moduls, bei PANEL LOST und bei einem Fehler des Moduls mit dem Frame, der es zeigt, und
+brauchen ein neues Halten. Ein älteres Modul oder eines mit APP MODE aus verlangt das Halten, und das
 Panel sagt es.
 
 ## Bonding
@@ -1650,7 +1681,8 @@ zugleich verbunden, zwei Panels auch nicht: wer zuerst verbindet, hält das Modu
 Solange er es hält, wirbt das Modul alle 1000ms einmal, mit denselben Daten wie
 ohne Verbindung; nichts darin nennt das Panel. Einen zweiten Central, der
 verbindet, weist es mit dem Trennungsgrund 0x14 ab und nimmt keinen seiner Writes
-an (`firmware/nodecore/ble/nc_link.h`). Ein Panel zeigt dann `VON ANDEREM GERÄT
+an. Es verlangt die Trennung alle 100ms erneut, bis die Verbindung weg ist
+(`firmware/nodecore/ble/nc_link.h`). Ein Panel zeigt dann `VON ANDEREM GERÄT
 BELEGT` in SETUP > WIRELESS, und die Serie eines Flugzeugs nennt es vor dem Start.
 Es versucht es nach 1000ms erneut und verbindet, sobald das Modul frei ist. Ein
 Panel, das neu startet, zeigt dasselbe, bis seine eigene alte Verbindung am Modul
