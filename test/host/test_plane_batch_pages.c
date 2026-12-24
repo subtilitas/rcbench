@@ -155,21 +155,21 @@ TEST_CASE(the_throws_are_named_by_the_surfaces_way)
     pg_place(false);
     EACH_LANGUAGE {
         for (int i = 0; i < 4; ++i) {
-            const plane_key_t key = (i & 1) != 0 ? RUD : AIL;
+            const plane_key_t at = (i & 1) != 0 ? RUD : AIL;
             const bool turned = (i & 2) != 0;
-            pg_pose(PLANE_STEP_RESULT, PLANE_RUN_RUDDER_AUTO, key);
+            pg_pose(PLANE_STEP_RESULT, PLANE_RUN_RUDDER_AUTO, at);
             plane_row_t *r = pb_row_now();
             r->throws = true;
             r->throw_ddeg[turned ? 1 : 0] = -181;
             r->throw_ddeg[turned ? 0 : 1] = 203;
-            plane_ctl_edit()->pos[key].learned = (plane_learned_t){
+            plane_ctl_edit()->pos[at].learned = (plane_learned_t){
                 .known = true,
                 .at_1000us = turned ? PLANE_THROW_UP : PLANE_THROW_DOWN };
             pg_draw();
             PG_LINE(TR(PB_REACHED), UI_TEXT_DIM, true);
             (void)snprintf(want, sizeof(want), "%s 20.3° %s 18.1°",
-                           key == RUD ? TR(PL_LEFT) : TR(PL_UP),
-                           key == RUD ? TR(PL_RIGHT) : TR(PL_DOWN));
+                           at == RUD ? TR(PL_LEFT) : TR(PL_UP),
+                           at == RUD ? TR(PL_RIGHT) : TR(PL_DOWN));
             PG_LINE(want, UI_TEXT, true);
             const int low = turned ? PLANE_THROW_UP : PLANE_THROW_DOWN;
             (void)snprintf(want, sizeof(want), TR(PB_ENDS_GO), 1000u,
@@ -177,7 +177,7 @@ TEST_CASE(the_throws_are_named_by_the_surfaces_way)
                            pb_label(PLANE_C_WAY, 1 - low, b, sizeof(b)));
             PG_LINE(want, UI_TEXT, true);
             /* Not known: only what was reached. */
-            plane_ctl_edit()->pos[key].learned.known = false;
+            plane_ctl_edit()->pos[at].learned.known = false;
             pg_draw();
             PG_LINE(want, UI_TEXT, false);
             PG_LINE(TR(PB_REACHED), UI_TEXT_DIM, true);
@@ -238,8 +238,8 @@ TEST_CASE(the_first_moves_question_names_both_ways)
     pg_place(false);
     EACH_LANGUAGE {
         for (int i = 0; i < 2; ++i) {
-            const plane_key_t key = i == 0 ? AIL : RUD;
-            pg_pose(PLANE_STEP_RUNNING, PLANE_RUN_RUDDER_AUTO, key);
+            const plane_key_t at = i == 0 ? AIL : RUD;
+            pg_pose(PLANE_STEP_RUNNING, PLANE_RUN_RUDDER_AUTO, at);
             pb.ask = true;
             pb.asked.kind = SERVO_ASK_MOVE;
             pb.asked.left_ms = 17900u;
