@@ -27,8 +27,7 @@ def test_check_fails_on_drift(tmp_path, monkeypatch, capsys):
 
 
 def test_a_position_has_the_names_of_the_panel():
-    """One aileron a wing is LEFT, two are OUTER and INNER; a hinge has a
-    group, another servo none."""
+    """One aileron a wing is LEFT, two are OUTER and INNER."""
     text = g.emit_tables()
     assert ("one: ['AILERON LEFT', 'QUERRUDER LINKS'], "
             "many: ['AILERON LEFT OUTER', 'QUERRUDER LINKS AUSSEN']") in text

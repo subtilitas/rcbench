@@ -346,10 +346,15 @@ TEST_CASE(a_run_that_does_not_open)
  * SEARCH+PROG sets the ends, and its pass takes them off. */
 TEST_CASE(only_a_run_that_sets_the_servo_ends_a_restore)
 {
-    for (int writes = 0; writes < 2; ++writes) {
+    /* SEARCH ONLY, SEARCH+PROG, and SEARCH+PROG of a servo whose both ends
+     * are free: it passes and writes nothing. */
+    for (int i = 0; i < 3; ++i) {
+        const int writes = i > 0, sets = i == 1;
         bp_up();
-        bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_lo_us = 1120.0f;
-        bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_hi_us = 1890.0f;
+        if (i < 2) {
+            bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_lo_us = 1120.0f;
+            bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_hi_us = 1890.0f;
+        }
         bp_open();
         bp_start(PLANE_RUN_LIMIT_RUN, writes != 0);
         bp_center();
@@ -363,11 +368,12 @@ TEST_CASE(only_a_run_that_sets_the_servo_ends_a_restore)
         CHECK(bp_run_out());
         CHECK_EQ(pb.b.ended, writes != 0 ? PLANE_ENDED_PASS
                                          : PLANE_ENDED_BINDS);
+        CHECK_EQ(pb.res.verdict == SERVO_RUN_V_FREE, i == 2);
         bp_ms(500u);
         CHECK(bp_batch(1u, &g_d));
         const plane_row_t *r = &g_d.row[PLANE_K_AILERON_R1];
-        CHECK_EQ(r->restore[0], writes != 0 ? 0u : 91u);
-        CHECK_EQ(r->restore[1], writes != 0 ? 0u : 92u);
+        CHECK_EQ(r->restore[0], sets ? 0u : 91u);
+        CHECK_EQ(r->restore[1], sets ? 0u : 92u);
         bp_down();
     }
 }

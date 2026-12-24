@@ -508,7 +508,9 @@ values before them, `VALUES BEFORE`, until one of these happens:
   more travel than before: they count as the servo's own;
 - a later run of the position reads exactly the old values in the servo.
 
-A servo that goes to another position of the plane takes its values along. A row that
+A servo that goes to another position of the plane takes its values along. One that is
+taken off the plane, with the plane saved, and put back on comes without them: restore
+its values before you take it off. A row that
 holds some says `RESTORE` in amber under its name, a pair with the side.
 
 The programmers read no id from a servo. After a restart, or when another run failed in

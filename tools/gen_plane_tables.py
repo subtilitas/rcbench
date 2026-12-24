@@ -96,6 +96,31 @@ WORDS = (
     ("TWICE", "PL_F_TWICE"), ("VALUE", "PL_F_VALUE"),
     ("RULE", "PL_F_VALUE"), ("MISSING", "PL_F_MISSING"),
 )
+# The viewer's name of each number, its header and its macro.
+NUMBERS = (
+    ("PLANE_FORMAT", "plane_file.h", "PLANE_FORMAT"),
+    ("BATCH_FORMAT", "plane_batch_file.h", "PLANE_BATCH_FORMAT"),
+    ("PLANE_MAX", "plane_file.h", "PLANE_FILE_MAX"),
+    ("BATCH_MAX", "plane_batch_file.h", "PLANE_BATCH_MAX"),
+    ("REST_MA", "plane_sum.h", "PLANE_SUM_REST_MA"),
+)
+# The first lines of the two files, then the heads of their tables.
+HEADS = (
+    ("PLANE_HEAD", FILE_C, "HEAD"),
+    ("BATCH_HEAD", BATCH_C, "HEAD"),
+    ("GROUP_COLUMNS", FILE_C, "GROUPS"),
+    ("PLANE_COLUMNS", FILE_C, "COLUMNS"),
+    ("BATCH_COLUMNS_1", BATCH_C, "COLUMNS_1"),
+    ("BATCH_COLUMNS", BATCH_C, "COLUMNS"),
+)
+# The words a file spells a number with.
+LISTS = (
+    ("TYPES", FILE_C, "k_types"), ("ASKS", FILE_C, "k_asks"),
+    ("TAILS", FILE_C, "k_tails"), ("TARGETS", FILE_C, "k_targets"),
+    ("RUNS", BATCH_C, "k_run"), ("STATES", BATCH_C, "k_state"),
+    ("PULSES", BATCH_C, "k_pulses"), ("BOUND", BATCH_C, "k_bound"),
+    ("MAKERS", BATCH_C, "k_maker"),
+)
 # The words of a position's kind and of a pair of it, by plane_kind_t.
 KINDS = {
     "AILERON": "AILERONS", "FLAP": "FLAPS", "AIRBRAKE": "AIRBRAKES",
@@ -275,29 +300,17 @@ def emit_tables() -> str:
         "export type Words = readonly [string, string];", "",
         "/** The newest formats read, a file's most bytes, and the rest up to "
         "which currents are compared, mA. */",
-        f"export const PLANE_FORMAT = {number(head / 'plane_file.h', 'PLANE_FORMAT')};",
-        f"export const BATCH_FORMAT = {number(head / 'plane_batch_file.h', 'PLANE_BATCH_FORMAT')};",
-        f"export const PLANE_MAX = {number(head / 'plane_file.h', 'PLANE_FILE_MAX')};",
-        f"export const BATCH_MAX = {number(head / 'plane_batch_file.h', 'PLANE_BATCH_MAX')};",
-        f"export const REST_MA = {number(head / 'plane_sum.h', 'PLANE_SUM_REST_MA')};",
+        *(f"export const {name} = {number(head / file, macro_name)};"
+          for name, file, macro_name in NUMBERS),
         "", "/** Line 1 of each file, without the format's number. */",
-        f"export const PLANE_HEAD = {quoted(macro(FILE_C, 'HEAD'))};",
-        f"export const BATCH_HEAD = {quoted(macro(BATCH_C, 'HEAD'))};",
+        *(f"export const {name} = {quoted(macro(path, macro_name))};"
+          for name, path, macro_name in HEADS[:2]),
         "", "/** The heads of the tables. */",
-        f"export const GROUP_COLUMNS = {quoted(macro(FILE_C, 'GROUPS'))};",
-        f"export const PLANE_COLUMNS = {quoted(macro(FILE_C, 'COLUMNS'))};",
-        f"export const BATCH_COLUMNS_1 = {quoted(macro(BATCH_C, 'COLUMNS_1'))};",
-        f"export const BATCH_COLUMNS = {quoted(macro(BATCH_C, 'COLUMNS'))};",
+        *(f"export const {name} = {quoted(macro(path, macro_name))};"
+          for name, path, macro_name in HEADS[2:]),
         "", "/** The words of the files, each at its number. */",
-        f"export const TYPES = {ts_list(words_of(FILE_C, 'k_types'))} as const;",
-        f"export const ASKS = {ts_list(words_of(FILE_C, 'k_asks'))} as const;",
-        f"export const TAILS = {ts_list(words_of(FILE_C, 'k_tails'))} as const;",
-        f"export const TARGETS = {ts_list(words_of(FILE_C, 'k_targets'))} as const;",
-        f"export const RUNS = {ts_list(words_of(BATCH_C, 'k_run'))} as const;",
-        f"export const STATES = {ts_list(words_of(BATCH_C, 'k_state'))} as const;",
-        f"export const PULSES = {ts_list(words_of(BATCH_C, 'k_pulses'))} as const;",
-        f"export const BOUND = {ts_list(words_of(BATCH_C, 'k_bound'))} as const;",
-        f"export const MAKERS = {ts_list(words_of(BATCH_C, 'k_maker'))} as const;",
+        *(f"export const {name} = {ts_list(words_of(path, array))} as const;"
+          for name, path, array in LISTS),
         "", "/** The least and the most of each count, by type and by ASKS; "
         "null for one the type does not have. */",
         "export const ASK_RANGE: readonly (readonly (readonly [number, "

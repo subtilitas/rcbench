@@ -538,7 +538,9 @@ behält die beiden Werte davor, `WERTE VORHER`, bis eines davon geschieht:
   hinterließ, auch mit mehr Weg als vorher: Sie gelten als die eigenen des Servos;
 - ein späterer Lauf der Position liest genau die alten Werte im Servo.
 
-Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eine
+Ein Servo, das an eine andere Position des Modells kommt, nimmt seine Werte mit. Eines,
+das du vom Modell nimmst und nach dem Speichern wieder zuordnest, kommt ohne sie zurück:
+Spiel seine Werte zurück, bevor du es wegnimmst. Eine
 Zeile mit solchen Werten zeigt unter ihrem Namen in Gelb `ZURÜCKSPIELEN`, ein Paar mit der
 Seite.
 

@@ -226,14 +226,14 @@ static void as_format_1(void)
     static char out[PLANE_BATCH_MAX + 1u];
     size_t len = 0u;
     char *save = NULL;
-    for (char *line = strtok_r(g_case.batch_text, "\n", &save); line != NULL;
-         line = strtok_r(NULL, "\n", &save)) {
+    for (const char *line = strtok_r(g_case.batch_text, "\n", &save);
+         line != NULL; line = strtok_r(NULL, "\n", &save)) {
         if (strncmp(line, "plane,", 6u) == 0
             || strncmp(line, "checksum,", 9u) == 0) {
             continue;
         }
         if (strncmp(line, "rcbench batch", 13u) == 0) {
-            line = (char *)"rcbench batch, format 1";
+            line = "rcbench batch, format 1";
         }
         unsigned commas = 0u;
         size_t k = 0u;
