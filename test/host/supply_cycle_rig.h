@@ -148,9 +148,9 @@ static inline void sup_control_pass(uint32_t ms)
         supply_link_read(&sup.l, regs, ms);
         sup_adopt();
     }
-    const uint16_t ev = supply_link_events(&sup.l);
-    if ((ev & (SUPPLY_LINK_EV_ON_LOST | SUPPLY_LINK_EV_TRIPPED
-               | SUPPLY_LINK_EV_SAGGED | SUPPLY_LINK_EV_ON_REFUSED)) != 0u) {
+    const uint16_t seen = supply_link_events(&sup.l);
+    if ((seen & (SUPPLY_LINK_EV_ON_LOST | SUPPLY_LINK_EV_TRIPPED
+                 | SUPPLY_LINK_EV_SAGGED | SUPPLY_LINK_EV_ON_REFUSED)) != 0u) {
         sup_switch(false);
     }
 }

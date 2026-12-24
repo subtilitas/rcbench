@@ -29,7 +29,7 @@ bool supply_own_live(const supply_own_t *o)
  */
 static bool servo_session(const supply_own_t *o)
 {
-    return !o->ports_own && o->session && supply_own_port_held(o);
+    return !o->ports_own && o->session;
 }
 
 /**
