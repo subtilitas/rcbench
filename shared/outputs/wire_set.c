@@ -11,18 +11,17 @@
 #include "rx_port.h"
 #include "yge_port.h"
 
+/// @cond X_MACRO
+#define KIND_OF(name, NAME, kind) [WIRE_##NAME] = (kind),
+/// @endcond
+/** @brief Each family's kind, from the list. */
+static const wire_kind_t k_kind[WIRE_COUNT] = { WIRE_FAMILIES(KIND_OF) };
+#undef KIND_OF
+
 wire_kind_t wire_kind(wire_family_t family)
 {
-/// @cond X_MACRO
-#define KIND_CASE(name, NAME, kind) case WIRE_##NAME: return kind;
-    switch (family) {
-    WIRE_FAMILIES(KIND_CASE)
-    case WIRE_COUNT:
-    default:
-        return WIRE_SERVO;
-    }
-#undef KIND_CASE
-/// @endcond
+    return (unsigned)family < (unsigned)WIRE_COUNT ? k_kind[family]
+                                                   : WIRE_SERVO;
 }
 
 /**
@@ -157,8 +156,8 @@ bool wire_writing(const wire_facts_t f[WIRE_COUNT])
 
 bool wire_session(const wire_facts_t f[WIRE_COUNT])
 {
-    return wire_held(f) || (wire_quiet(f) | wire_pins(f)) != 0u
-           || wire_slot_pins(f) != 0u;
+    /* A port reads quiet in every state of a session. */
+    return (wire_quiet(f) | wire_pins(f)) != 0u || wire_slot_pins(f) != 0u;
 }
 
 uint8_t wire_open_ports(const wire_facts_t f[WIRE_COUNT])
