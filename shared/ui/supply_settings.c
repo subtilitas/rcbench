@@ -16,8 +16,8 @@
  *
  * A typed cap rounds down onto its step, so a typed 12.01V allows no more
  * than 12.00V; a trip typed above 0 stays a trip.  Any change of the PD
- * mini's wiring switches a live output off on the control task, so its four
- * rows take no press while the output is on or an ON is on its way, while a
+ * mini's wiring switches a live output off on the control task, and RESET PD
+ * MINI restarts the module, so these five rows take no press while the output is on or an ON is on its way, while a
  * programming port holds the supply and while the bench is ARMED; the
  * reason stands in their help line.  RESET SUPPLY sets the list's rows to
  * their defaults, the wiring's only while they take a press.  The footer
@@ -49,16 +49,18 @@ static struct {
 
 static void caps_line(char *out, size_t n);
 static void modreset_tap(void);
+static const char *pd_locked(void);
 
 /** @brief The output limits' heading: its line the range in force. */
 static const ui_setlist_custom_t k_caps_line = {
     .label = TX_SUP_CAPS, .help = TX_COUNT, .value_text = caps_line,
 };
 
-/** @brief RESET PD MINI: the module restarted, its output off first. */
+/** @brief RESET PD MINI: the module restarted, its output off first; locked
+ *         as the wiring is, by a programming port's hold too. */
 static const ui_setlist_custom_t k_modreset = {
     .label = TX_SUP_RESET_PDMINI, .help = TX_SUP_RESET_PDMINI_HELP,
-    .tap = modreset_tap,
+    .tap = modreset_tap, .locked = pd_locked,
 };
 
 /** @brief The rows, top down; RESET PD MINI last, on a PD mini only. */
@@ -104,8 +106,7 @@ static void caps_line(char *out, size_t n)
 /** @brief A tap on RESET PD MINI: the module restarted, its output off. */
 static void modreset_tap(void)
 {
-    s.pending.module_reset = true;
-    s.pending.off          = true;
+    supply_own_ask_module_reset(&s.own);
 }
 
 /** @brief The rows: RESET PD MINI only on a PD mini, not on the model.
@@ -138,15 +139,11 @@ static bool pd_row(setting_id_t id)
 }
 
 /**
- * @brief Why a row takes no press: the PD mini's rows under a lock.
- * @param id The setting.
- * @return The reason, NULL while it takes one.
+ * @brief Why the PD mini's rows, RESET PD MINI's with them, take no press.
+ * @return The reason, NULL while they take one.
  */
-static const char *row_locked(setting_id_t id)
+static const char *pd_locked(void)
 {
-    if (!pd_row(id)) {
-        return NULL;
-    }
     switch (sup_pd_lock()) {
     case SUP_PD_LOCK_PORT:  return TR(SUP_PD_LOCK_PORT);
     case SUP_PD_LOCK_LIVE:  return TR(SUP_PD_LOCK_ON);
@@ -154,6 +151,16 @@ static const char *row_locked(setting_id_t id)
     case SUP_PD_FREE:
     default:                return NULL;
     }
+}
+
+/**
+ * @brief Why a setting's row takes no press.
+ * @param id The setting.
+ * @return pd_locked()'s for the PD mini's, NULL for the others.
+ */
+static const char *row_locked(setting_id_t id)
+{
+    return pd_row(id) ? pd_locked() : NULL;
 }
 
 /**
@@ -401,10 +408,10 @@ const ui_keypad_t *supply_settings_keypad(void) { return &p.sl.kp; }
 
 sup_pd_lock_t sup_pd_lock(void)
 {
-    if (s.port_held) {
+    if (supply_screen_port_held()) {
         return SUP_PD_LOCK_PORT;
     }
-    if (s.on || s.on_asked || s.pending.on) {
+    if (supply_screen_output_live() || s.own.pending.on) {
         return SUP_PD_LOCK_LIVE;
     }
     return settings_held(SET_PDMINI_EN) ? SUP_PD_LOCK_ARMED : SUP_PD_FREE;

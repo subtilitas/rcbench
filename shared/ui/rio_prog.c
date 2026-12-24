@@ -245,7 +245,7 @@ void rio_prog_kst_cmd(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
                         && in->now - p->cycle_ms < RIO_PROG_CYCLE_MS;
     const uint8_t why = own ? why_node(r, in, true)
                             : why_start(p, r, in, second);
-    if (kst_prog_cmd_late(c, in->errors)) {
+    if (kst_prog_cmd_late(c, in->errors, in->offs)) {
         a = KST_LINK_START_ERROR;
     } else if (takes && why != RIO_PROG_OK) {
         a = KST_LINK_START_BUSY;
@@ -305,7 +305,7 @@ void rio_prog_hitec_cmd(rio_prog_t *p, const rio_t *r,
                       && (rio_prog_why(p, r, in) != RIO_PROG_OK || rx_owed(p, in));
     const bool power = c->kind == HITEC_PROG_CMD_STEP && in->off_late
                        && c->step.kind == HITEC_SES_STEP_POWER;
-    if (hitec_prog_cmd_late(c, in->errors)) {
+    if (hitec_prog_cmd_late(c, in->errors, in->offs)) {
         a = HITEC_LINK_START_ERROR;
     } else if (open || power) {
         a = HITEC_LINK_START_BUSY;
@@ -458,8 +458,9 @@ void rio_prog_pass(rio_prog_t *p, rio_t *r, const rio_prog_in_t *in)
         p->stops = in->stops;
         p->stops_any = true;
     }
-    if (in->errors != p->errors_in) {
+    if (in->errors != p->errors_in || in->offs != p->offs_in) {
         p->errors_in = in->errors;
+        p->offs_in = in->offs;
         kst_link_error(&p->kst);
         hitec_link_error(&p->hitec);
     }

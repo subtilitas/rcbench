@@ -546,7 +546,7 @@ void kpn_port_list(void);
 
 /** @brief The supply's own controls follow the port: while one is out of
  *         PWM they offer an OFF and nothing else.  A LEAVE ended since the
- *         last call is told first (supply_screen_kst_leave_done()). */
+ *         last call is told first (supply_screen_leave_done()). */
 void kpn_supply_sync(void);
 
 /* kst_panel_draw.c */

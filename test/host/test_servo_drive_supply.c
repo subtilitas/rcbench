@@ -214,7 +214,7 @@ TEST_CASE(on_a_live_output_a_typed_set_point_asks_supplys_question_armed_or_not)
 TEST_CASE(a_programming_port_holding_the_supply_refuses_set_and_names_it)
 {
     fresh_pd(8.4f, false);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     scr->tick(0.025f);
     tap(SV_SET_V_X, SV_SET_LV_Y);
     CHECK(!servo_screen_keypad()->open);
@@ -227,7 +227,7 @@ TEST_CASE(a_programming_port_holding_the_supply_refuses_set_and_names_it)
     scr->render(&cv, 0);
     CHECK(!has_color(drive_set_rect(0), ui_theme_color(UI_C_VOLT)));
     CHECK(has_color(drive_set_rect(0), ui_theme_color(UI_C_TEXT_FAINT)));
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     scr->tick(0.025f);
     tap(SV_SET_V_X, SV_SET_LV_Y);
     CHECK(servo_screen_keypad()->open);

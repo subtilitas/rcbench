@@ -11587,6 +11587,9 @@ UI_TEXT(KP_ST_NO_PAGE, 116,
 UI_TEXT(PROG_ST_ERROR, 100,
     "An error switched the outputs off before the start. Try again.",
     "Ein Fehler hat vor dem Start alles ausgeschaltet. Noch einmal starten.")
+UI_TEXT(PROG_ST_OFF, 100,
+    "The supply was switched off after CONNECT and stays off. Connect again.",
+    "Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.")
 UI_TEXT(KP_ST_BUSY, 116,
     "Another operation is running.",
     "Ein anderer Vorgang läuft.")

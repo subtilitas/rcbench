@@ -116,6 +116,16 @@ prog_rail_refusal_t prog_rail_judge(const prog_rail_t *r,
     if (r->sticky || sp->sticky) {
         return PROG_RAIL_OFF_STANDS;
     }
+    return prog_rail_judge_port(r, pg, ctx);
+}
+
+prog_rail_refusal_t prog_rail_judge_port(const prog_rail_t *r,
+                                         const power_page_t *pg,
+                                         const prog_rail_ctx_t *ctx)
+{
+    if (r == NULL || pg == NULL || ctx == NULL || bit_of(r->port) == 0u) {
+        return PROG_RAIL_PORT;
+    }
     if (pg->tripped != 0u) {
         return PROG_RAIL_TRIPPED;       /* until the panel's RAIL 1 */
     }
@@ -146,6 +156,8 @@ void prog_rail_view(const prog_rail_t *r, const power_page_t *pg,
     /* A port switched off is discharged by its switch's QOD at once. */
     out->off      = (pd->off || !sw) && !r->pending;
     out->latched  = pd->latched || r->sticky;
+    out->fault     = pd->fault || r->fault || pg->tripped != 0u;
+    out->off_asked = (pd->latched || r->panel_off) && !out->fault;
 }
 
 /**
@@ -222,6 +234,7 @@ static void pending_step(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
     if ((uint32_t)(now - r->pend_t0) >= PROG_RAIL_WAIT_MS) {
         r->pending = false;
         r->sticky  = true;      /* refused: the session ends with it */
+        r->fault   = true;
         if (r->moved) {
             (void)supply_page_port_set(sp, false, 0u, 0u,
                                        ctx->power.beat_alive);
@@ -342,6 +355,7 @@ uint8_t prog_rail_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
         if ((want & own) == 0u) {
             r->pending = false;     /* the panel's OFF of output k */
             r->sticky  = true;
+            r->panel_off = true;
         } else if (n <= LINK_PW_COUNT) {
             want = (uint16_t)((want & (uint16_t)~own) | (pg->want & own));
             memcpy(buf, in, (size_t)n * sizeof(in[0]));
@@ -356,6 +370,7 @@ uint8_t prog_rail_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
         r->pending = false;
         if (r->held) {
             r->sticky = true;
+            r->panel_off = true;
         }
     }
     if (bit != 0u) {
@@ -415,6 +430,7 @@ void prog_rail_clear(prog_rail_t *r, power_page_t *pg, uint16_t bits,
     if ((bits & own) != 0u && pg->fitted != 0u) {
         r->pending = false;     /* the panel's OFF of output k */
         r->sticky  = true;
+        r->panel_off = true;
     }
     power_clear(pg, bits);
     if (pg->held_on != 0u && !r->kept) {
@@ -447,11 +463,17 @@ uint8_t prog_rail_page_write(prog_rail_t *r, power_page_t *pg, uint8_t off,
 }
 
 void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
-                    bool held, bool writing, const prog_rail_ctx_t *ctx,
+                    bool held, bool writing, prog_rail_rules_t rules,
                     uint32_t now)
 {
     if (r == NULL || pg == NULL) {
         return;
+    }
+    if (r->held != held) {
+        /* At the start too: no word of a session before excuses a fault of
+         * this one. */
+        r->panel_off = false;
+        r->fault     = false;
     }
     if (r->held && !held) {
         r->sticky  = false;     /* the session let go */
@@ -459,8 +481,16 @@ void prog_rail_tell(prog_rail_t *r, power_page_t *pg, supply_page_t *sp,
         r->dropped = 0u;
         r->pending = false;
     }
-    if (r->pending && sp != NULL && ctx != NULL) {
-        pending_step(r, pg, sp, ctx, now);
+    if (rules != NULL && (held || r->pending)) {
+        prog_rail_ctx_t ctx;
+        memset(&ctx, 0, sizeof(ctx));
+        rules(&ctx);
+        if (r->pending && sp != NULL) {
+            pending_step(r, pg, sp, &ctx, now);
+        }
+        if (held && prog_rail_judge_port(r, pg, &ctx) != PROG_RAIL_OK) {
+            r->fault = true;
+        }
     }
     r->held    = held;
     r->writing = writing;
@@ -522,6 +552,7 @@ void prog_rail_off(prog_rail_t *r)
     }
     if (r->held) {
         r->sticky = true;
+        r->fault  = true;
     }
     r->kept    = false;
     r->pending = false;

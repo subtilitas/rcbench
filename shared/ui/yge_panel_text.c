@@ -175,6 +175,7 @@ static ui_text_id_t plain(yge_prog_msg_t m)
         [YGE_PROG_MSG_NO_PAGE] = TX_YG_MSG_NO_PAGE,
         [YGE_PROG_MSG_BUSY] = TX_EW_MSG_BUSY,
         [YGE_PROG_MSG_ERROR] = TX_PROG_ST_ERROR,
+        [YGE_PROG_MSG_OFF_ASKED] = TX_PROG_ST_OFF,
         [YGE_PROG_MSG_HELD] = TX_EW_MSG_HELD,
         [YGE_PROG_MSG_RANGE] = TX_EW_MSG_RANGE,
         [YGE_PROG_MSG_NOT_READY] = TX_YG_MSG_NOT_READY,

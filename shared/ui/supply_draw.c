@@ -50,7 +50,7 @@ static void draw_out_button(gfx_canvas_t *c)
                    ui_action_fill(live ? UI_ACTION_ACTIVE
                                        : UI_ACTION_AVAILABLE),
                    ui_action_fill(UI_ACTION_ACTIVE), &s.hold,
-                   s.pressed == P_OUTPUT, live || !s.port_held,
+                   s.pressed == P_OUTPUT, live || !supply_screen_port_held(),
                    SU_FONT_LABEL);
 }
 
@@ -83,7 +83,7 @@ static const char *mode_line(void)
     if (!s.sup.online) {
         return "";
     }
-    if (s.port_held) {
+    if (supply_screen_port_held()) {
         return prog_reg_esc_holds() ? TR(SUP_LINE_PORT_ESC) : TR(SUP_LINE_PORT);
     }
     if (!s.sup.output && s.sup.trip == SUPPLY_TRIP_CURRENT) {
@@ -441,7 +441,8 @@ static void draw_setters(gfx_canvas_t *c)
                             pressed ? ui_theme_color(UI_C_PANEL_HI)
                                     : ui_theme_color(UI_C_PANEL_SUNK));
         gfx_text_in(c, b, v, SU_FONT_LABEL,
-                    s.port_held ? ui_theme_color(UI_C_TEXT_FAINT) : col[row],
+                    supply_screen_port_held()
+                        ? ui_theme_color(UI_C_TEXT_FAINT) : col[row],
                     1, GFX_ALIGN_CENTER);
         const ui_slider_t *sl = (row == 0) ? &s.v_slider : &s.i_slider;
         const gfx_rect_t pr = ui_slider_painted_rect(sl);
@@ -457,7 +458,7 @@ static void draw_setters(gfx_canvas_t *c)
  */
 static void draw_steps(gfx_canvas_t *c)
 {
-    const bool free = !s.port_held;
+    const bool free = !supply_screen_port_held();
     const gfx_color_t f = ui_theme_color(UI_C_PANEL_SUNK);
     ui_button_font(c, s.v_down, "-0.1", f, s.pressed == P_V_DOWN, free,
                    SU_FONT_LABEL);

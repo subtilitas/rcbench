@@ -6,6 +6,25 @@ history is in git.
 
 ## Unreleased
 
+- Safety: with the PD mini feeding the programming port, the output could stay on after a LEAVE of a
+  classic Hitec servo and after SERVO was left. LEAVE switches the output off and on again, and SERVO
+  forgot in that gap that the output was its own; no screen switched it off then. The output stays
+  SERVO's now and goes off as SERVO is left, also when SERVO is left while the LEAVE still runs. In
+  v0.24.1-rc6 and older: after LEAVE of a classic Hitec servo look at SUPPLY and press `OUTPUT OFF`.
+- Safety: SUPPLY > SETTINGS: `RESET PD MINI` takes no press while a programming port holds the supply,
+  the output is on or the bench is ARMED, and its line says which. In the power cycle of a CONNECT or
+  LEAVE it could restart the module under the session. The IOmcu refuses the restart then too, from
+  the console as well.
+- Safety: an OFF a screen asks while a programmer has the output off for a moment, in the power cycle
+  of its CONNECT or LEAVE, reaches the IOmcu, which then refuses to switch the output on again. It
+  was dropped, as the panel read the output as off, and the output came on again, for up to 1.3s in
+  the LEAVE of a KST servo.
+- Safety: `OUTPUT OFF`, `PROG 5V OFF` and a servo node's `OFF` during a CONNECT of the KST, HITEC,
+  ESC WIRE or YGE programmer last. A KST CONNECT switches the output off for 1s first, and after an
+  OFF in that second it went on and switched the output on again; an OFF in the first moment after
+  the tap could be passed by the start of a KST or HITEC servo. The CONNECT ends, the page says
+  why, and the supply comes on only after a new CONNECT. An OFF pressed on the servo node itself
+  (`PORT OFF`, `RAIL OFF`) during a CONNECT from the panel does not last yet; a STOP on the node does.
 - LIMIT RUN and RUDDER AUTO: after failed runs in a row RESTORE gives the values from before the first.
   It wrote back what the first one had left. The panel keeps the records of the last 8 failed runs over
   a restart. A servo with a label or a serial number gets its own while it holds what that run left;
@@ -85,6 +104,9 @@ history is in git.
   expression, and `mstime_since()` gives the time since a stamp, 0 for one that lies ahead.
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
+- Developers: `shared/bench/supply_own.c` holds who switched the supply on, the OFF still owed after
+  a screen is left, and which programming port holds the supply, under the host suite
+  `test_supply_own`. The SUPPLY screen draws it and hands the other screens' words on.
 - IOmcu: a CONNECT of the KST or the HITEC programmer is refused while the IOmcu's firmware is
   updated, as one of ESC WIRE and YGE is. The panel refuses it before; the console's page commands
   reached the IOmcu, and the update then could not finish.

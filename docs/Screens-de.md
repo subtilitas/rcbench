@@ -4339,7 +4339,8 @@ Optionsliste.
 Eine Änderung gilt sofort; SPEICHERN fordert das Schreiben an, wie bei den
 übrigen Zeilen. Die gespeicherten Schlüssel sind `pdm_en`, `pdm_tx`,
 `pdm_rx` und `pdm_baud`. PD MINI ZURÜCKSETZEN startet das Modul neu und
-schreibt keine der vier Zeilen.
+schreibt keine der vier Zeilen; die Sperren unten gelten auch dafür, der
+Grund steht in seiner Hilfezeile.
 
 Anschlussänderungen schalten einen aktiven Ausgang aus. In folgenden
 Zuständen sind die Zeilen deshalb gesperrt:

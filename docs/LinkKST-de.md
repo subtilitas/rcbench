@@ -178,8 +178,12 @@ eines Versorgungszyklus oder eines LEAVE wird ebenso nicht
 zurückgehalten. Das Abschalten bei einem verlorenen
 Heartbeat wird nicht verzögert. Vom OFF des Panels, bis der Port
 wieder in PWM steht, weist SUPPLY das eigene ON des Ports ab: ein REBOOT,
-dessen Zyklus in RAIL_OFF steht, endet in PWM mit Ergebnis 32 (SUPPLY)
-und ausgeschalteter Versorgung
+dessen Zyklus in RAIL_OFF steht, endet in PWM mit Ergebnis 19 und
+ausgeschalteter Versorgung, oder mit Ergebnis 32 (SUPPLY), wenn seit dem
+Beginn der Sitzung neben dem OFF ein Fehler auftrat: eine Auslösung, ein
+verlorener Heartbeat, ein ON, das zu lange dauerte, ein Modul, das nicht
+antwortet oder nicht schaltet, ein Gas-Ausgang oder eine Quelle am Port.
+Firmware bis v0.24.1-rc6 meldet für beides 32
 ([Sicherheit, Die Versorgung eines Programmierports](Safety-de.md#die-versorgung-eines-programmierports)).
 
 Der IOmcu schaltet keine Ausgangsbank auf ARMED, solange ein
@@ -202,7 +206,7 @@ Zustände von Versorgung und Port nach einem Fehler:
 | Der Heartbeat ist verloren oder der Link still in RAIL_OFF | bleibt aus | PWM mit gelöschtem Bit 4, Ergebnis 19 |
 | Die Versorgung liest in RAIL_WAIT nicht innerhalb von 3000ms an | aus angefordert | PWM, Ergebnis 32 |
 | Die Versorgung ist in RAIL_WAIT aus angefordert (das Panel, ein verlorener Heartbeat) | aus | PWM, Ergebnis 19 |
-| Das Panel fordert die Versorgung in RAIL_OFF aus an (4.31) | bleibt aus: das ON des Zyklus wird abgewiesen | PWM, Ergebnis 32 |
+| Das Panel fordert die Versorgung in RAIL_OFF aus an (4.31) | bleibt aus: das ON des Zyklus wird abgewiesen | PWM, Ergebnis 19; 32 bei einem Fehler neben dem OFF |
 | Das Panel fordert die Versorgung aus an, während ein WRITE, RESTORE oder RELEASE sendet (4.31) | an, bis die Rücklesungen des letzten Schreib-Frames enden, und 150ms danach, höchstens 10.000ms, dann aus | die Operation endet, wie sie enden würde; danach wie bei einer in PROGRAMMING aus angeforderten Versorgung |
 
 Die Versorgung wird ausgeschaltet, wenn kein Panel mehr vorhanden ist, das sie ausschalten
