@@ -137,10 +137,10 @@ enum {
  * Bit 0 bus voltage, bit 1 shunt voltage, bit 2 temperature.
  */
 enum {
-    INA228_MODE_SHUTDOWN   = 0x0,
-    INA228_MODE_CONT_BUS   = 0x9,
-    INA228_MODE_CONT_SHUNT = 0xA,
-    INA228_MODE_CONT_VI    = 0xB,
+    INA228_MODE_SHUTDOWN   = 0x0,   /**< no conversion */
+    INA228_MODE_CONT_BUS   = 0x9,   /**< bus alone */
+    INA228_MODE_CONT_SHUNT = 0xA,   /**< shunt alone */
+    INA228_MODE_CONT_VI    = 0xB,   /**< bus and shunt */
     INA228_MODE_CONT_ALL   = 0xF,   /**< bus, shunt and temperature */
 };
 

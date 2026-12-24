@@ -14,7 +14,7 @@
 
 /** @brief The exchange asked for. */
 enum {
-    OP_NONE = 0,
+    OP_NONE = 0, /**< no exchange */
     OP_POLL,  /**< what waits */
     OP_WIN,   /**< a window */
     OP_ACK,   /**< a window taken */

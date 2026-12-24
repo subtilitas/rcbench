@@ -335,9 +335,9 @@ extern "C" {
 
 /** @brief The servo's family: which programmer's registers the values are. */
 typedef enum {
-    SERVO_RAUTO_FAM_KST = 0,
-    SERVO_RAUTO_FAM_HITEC_D,
-    SERVO_RAUTO_FAM_HITEC_C,
+    SERVO_RAUTO_FAM_KST = 0, /**< KST and Chaservo: LEFT ANGLE, RIGHT ANGLE */
+    SERVO_RAUTO_FAM_HITEC_D, /**< Hitec D series: registers 0xB2 and 0xB0 */
+    SERVO_RAUTO_FAM_HITEC_C, /**< Hitec classic: cells 0x14 and 0x13 */
 } servo_rauto_family_t;
 
 /** @brief What the run is asked. */
@@ -431,31 +431,76 @@ typedef struct {
 } servo_rauto_do_t;
 
 /** @brief Where a run stands overall. */
-typedef enum { SERVO_RAUTO_IDLE = 0, SERVO_RAUTO_RUNNING, SERVO_RAUTO_DONE } servo_rauto_state_t;
+typedef enum {
+    SERVO_RAUTO_IDLE = 0, /**< never started */
+    SERVO_RAUTO_RUNNING,  /**< phase says at which step */
+    SERVO_RAUTO_DONE      /**< verdict and why say how it ended */
+} servo_rauto_state_t;
 /** @brief The run's phases. */
 typedef enum {
-    SERVO_RAUTO_PH_NONE = 0, SERVO_RAUTO_PH_READ, SERVO_RAUTO_PH_MOVE,
-    SERVO_RAUTO_PH_SETTLE, SERVO_RAUTO_PH_SAFE, SERVO_RAUTO_PH_CONNECT,
-    SERVO_RAUTO_PH_WRITE, SERVO_RAUTO_PH_LEAVE, SERVO_RAUTO_PH_ARM,
-    SERVO_RAUTO_PH_CHECK, SERVO_RAUTO_PH_VERIFY, SERVO_RAUTO_PH_APPROACH,
-    SERVO_RAUTO_PH_SEARCH, SERVO_RAUTO_PH_RETURN,
-    SERVO_RAUTO_PH_FIRST, SERVO_RAUTO_PH_ASK_MOVE, SERVO_RAUTO_PH_ASK_SERVO,
+    SERVO_RAUTO_PH_NONE = 0, /**< before a start */
+    SERVO_RAUTO_PH_READ,     /**< the read session's CONNECT */
+    SERVO_RAUTO_PH_MOVE,     /**< an end pulse commanded */
+    SERVO_RAUTO_PH_SETTLE,   /**< waits for the angle to stand still, then
+                                  measures */
+    SERVO_RAUTO_PH_SAFE,     /**< back at PULSE CENTER, then SAFE asked */
+    SERVO_RAUTO_PH_CONNECT,  /**< a write session's CONNECT */
+    SERVO_RAUTO_PH_WRITE,    /**< a write and its read-back under way */
+    SERVO_RAUTO_PH_LEAVE,    /**< the programmer gives the port back */
+    SERVO_RAUTO_PH_ARM,      /**< ARMED asked, waited for */
+    SERVO_RAUTO_PH_CHECK,    /**< a side measured again after a write to the
+                                  other side's register */
+    SERVO_RAUTO_PH_VERIFY,   /**< the verify pass's three measures */
+    SERVO_RAUTO_PH_APPROACH, /**< on the way to the pulse a measure comes
+                                  from */
+    SERVO_RAUTO_PH_SEARCH,   /**< the limit search of both sides */
+    SERVO_RAUTO_PH_RETURN,   /**< back to PULSE CENTER, the run passed */
+    SERVO_RAUTO_PH_FIRST,    /**< the first move (servo_ask.h) */
+    SERVO_RAUTO_PH_ASK_MOVE, /**< its ask waits */
+    SERVO_RAUTO_PH_ASK_SERVO, /**< the comparison's ask waits */
 } servo_rauto_phase_t;
 /** @brief How a run ended. */
-typedef enum { SERVO_RAUTO_PASS = 0, SERVO_RAUTO_FAIL, SERVO_RAUTO_ABORTED } servo_rauto_verdict_t;
+typedef enum {
+    SERVO_RAUTO_PASS = 0, /**< every measure within the tolerance */
+    SERVO_RAUTO_FAIL,     /**< ended by what it found; why says it */
+    SERVO_RAUTO_ABORTED   /**< cut short; why says by what */
+} servo_rauto_verdict_t;
 /** @brief Why a run failed or was aborted. */
 typedef enum {
-    SERVO_RAUTO_WHY_NONE = 0, SERVO_RAUTO_WHY_TEST, SERVO_RAUTO_WHY_HARD,
-    SERVO_RAUTO_WHY_STALL, SERVO_RAUTO_WHY_BINDS, SERVO_RAUTO_WHY_NOT_STILL,
-    SERVO_RAUTO_WHY_ANGLE, SERVO_RAUTO_WHY_NO_SERVO, SERVO_RAUTO_WHY_PROG,
-    SERVO_RAUTO_WHY_WRITE, SERVO_RAUTO_WHY_MAPPING, SERVO_RAUTO_WHY_LIMIT,
-    SERVO_RAUTO_WHY_WRITE_CAP, SERVO_RAUTO_WHY_BENCH, SERVO_RAUTO_WHY_SUPPLY,
-    SERVO_RAUTO_WHY_NO_EFFECT, SERVO_RAUTO_WHY_CAP, SERVO_RAUTO_WHY_VERIFY,
-    SERVO_RAUTO_WHY_STOP,
-    SERVO_RAUTO_WHY_NEUTRAL,
-    SERVO_RAUTO_WHY_RESERVE,
-    SERVO_RAUTO_WHY_NO_VOLTAGE,  /**< a window without the rail voltage while
-                                      the run drives the servo */
+    SERVO_RAUTO_WHY_NONE = 0, /**< running, or passed */
+    SERVO_RAUTO_WHY_TEST,     /**< a reason of servo_test_abort_t, in
+                                   test_why */
+    SERVO_RAUTO_WHY_HARD,     /**< a sample at SERVO_LIMRUN_HARD_MA or at
+                                   the meter's end */
+    SERVO_RAUTO_WHY_STALL,    /**< above SERVO_LIMRUN_STALL_MA for
+                                   SERVO_LIMRUN_STALL_MS */
+    SERVO_RAUTO_WHY_BINDS,    /**< that stall short of the goal; the angle
+                                   in bind_deg */
+    SERVO_RAUTO_WHY_NOT_STILL, /**< no still angle in the time a measure
+                                    waits */
+    SERVO_RAUTO_WHY_ANGLE,     /**< the angle source lost (servo_gap.h) */
+    SERVO_RAUTO_WHY_NO_SERVO,  /**< no servo read, or values outside lo..hi */
+    SERVO_RAUTO_WHY_PROG,      /**< CONNECT or LEAVE failed, or other values
+                                    read than the run left */
+    SERVO_RAUTO_WHY_WRITE,     /**< a write failed or read back otherwise */
+    SERVO_RAUTO_WHY_MAPPING,   /**< no register found for a side, or it
+                                    moved the wrong way */
+    SERVO_RAUTO_WHY_LIMIT,     /**< the goal needs a value outside lo..hi */
+    SERVO_RAUTO_WHY_WRITE_CAP, /**< SERVO_RAUTO_WRITES_MAX writes of a side */
+    SERVO_RAUTO_WHY_BENCH,     /**< the bench did not switch to SAFE or
+                                    ARMED in time */
+    SERVO_RAUTO_WHY_SUPPLY,    /**< the supply's set points or the rail's
+                                    voltage changed */
+    SERVO_RAUTO_WHY_NO_EFFECT, /**< writes that did not move their side */
+    SERVO_RAUTO_WHY_CAP,       /**< a value over 50% from the first estimate */
+    SERVO_RAUTO_WHY_VERIFY,    /**< a verify measure outside the tolerance */
+    SERVO_RAUTO_WHY_STOP,      /**< the end found lies short of the target;
+                                    it is in stop_us */
+    SERVO_RAUTO_WHY_NEUTRAL,   /**< KST: NEUTRAL outside 1360.0us to
+                                    1640.0us */
+    SERVO_RAUTO_WHY_RESERVE,   /**< a margin set for a Hitec servo */
+    SERVO_RAUTO_WHY_NO_VOLTAGE, /**< a window without the rail voltage while
+                                     the run drives the servo */
     SERVO_RAUTO_WHY_COUNT,
 } servo_rauto_why_t;
 

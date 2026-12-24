@@ -77,10 +77,10 @@ typedef struct {
  */
 /** @brief The kind of run the log records. */
 typedef enum {
-    LOG_RUN_NONE = 0,
-    LOG_RUN_SERVO,
-    LOG_RUN_SUPPLY,
-    LOG_RUN_MOTOR,
+    LOG_RUN_NONE = 0, /**< no run */
+    LOG_RUN_SERVO,    /**< ARMED without a throttle */
+    LOG_RUN_SUPPLY,   /**< the supply's output on alone */
+    LOG_RUN_MOTOR,    /**< ARMED with a throttle */
 } log_run_kind_t;
 
 /**

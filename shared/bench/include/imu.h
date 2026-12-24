@@ -55,7 +55,11 @@ extern "C" {
 #define IMU_SETTLE_DEG     0.05f
 
 /** @brief An axis of the sensor: roll, pitch, yaw. */
-typedef enum { IMU_AXIS_X = 0, IMU_AXIS_Y = 1, IMU_AXIS_Z = 2 } imu_axis_t;
+typedef enum {
+    IMU_AXIS_X = 0, /**< roll */
+    IMU_AXIS_Y = 1, /**< pitch */
+    IMU_AXIS_Z = 2  /**< yaw */
+} imu_axis_t;
 
 /** @brief The reading, as imu_reading() copies it. */
 typedef struct {

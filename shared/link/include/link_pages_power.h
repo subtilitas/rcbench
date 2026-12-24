@@ -119,14 +119,15 @@ enum {
     LINK_PW_RAIL_V_MV = 10, /**< board 4: RAIL as measured, mV          */
     LINK_PW_HB_PAUSE  = 11, /**< board 4: the F8 heartbeat pause asked  */
     LINK_PW_CHECK     = 12, /**< board 4: the start-up tests' result    */
-    LINK_PW_COUNT_RSN9 = 13,
+    LINK_PW_COUNT_RSN9 = 13, /**< registers up to CHECK, board 4 before 4.45 */
     LINK_PW_PORT_SET  = 13, /**< boards 3 and 4 (4.45): bits to add to PORT_WANT, write only */
     LINK_PW_PORT_CLR  = 14, /**< boards 3 and 4 (4.45): bits to clear from PORT_WANT, write only */
-    LINK_PW_COUNT_BITS = 15,
+    LINK_PW_COUNT_BITS = 15, /**< registers up to PORT_CLR (4.45) */
     LINK_PW_RAIL_MA   = 15, /**< board 4 (4.49): the converter's current limit, mA, read only */
     LINK_PW_COUNT_MA  = 16, /**< registers up to RAIL_MA, as the servo node polls them */
     LINK_PW_CRIT_MA0  = 16, /**< board 4 (4.49): port 0's critical limit, mA; port k at 16 + k */
-    LINK_PW_COUNT_CRIT = 25,
+    LINK_PW_COUNT_CRIT = 25, /**< registers up to the last port's CRIT_MA
+                                  (4.49) */
 };
 /** @brief Port @p k's CRIT_MA register. */
 #define LINK_PW_CRIT_MA(k) ((unsigned)LINK_PW_CRIT_MA0 + (unsigned)(k))

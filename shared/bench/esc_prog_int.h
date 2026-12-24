@@ -11,7 +11,7 @@
 
 /** @brief What the model's commands are part of. */
 enum {
-    ESC_PROG_FLOW_NONE = 0,
+    ESC_PROG_FLOW_NONE = 0, /**< none runs */
     ESC_PROG_FLOW_CONNECT, /**< OPEN, ENTER, READ */
     ESC_PROG_FLOW_LEAVE,   /**< LEAVE, CLOSE      */
     ESC_PROG_FLOW_ONE,     /**< one command       */

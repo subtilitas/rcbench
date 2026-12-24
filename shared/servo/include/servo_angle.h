@@ -24,9 +24,9 @@ extern "C" {
  *         The IMU is the Bluetooth BWT901CL; the NODE is the angle node
  *         (ang_node.h), whose angles go through an IMU model of their own. */
 typedef enum {
-    SERVO_ANGLE_AS5600 = 0,
-    SERVO_ANGLE_IMU    = 1,
-    SERVO_ANGLE_NODE   = 2,
+    SERVO_ANGLE_AS5600 = 0, /**< the output encoder on the horn shaft */
+    SERVO_ANGLE_IMU    = 1, /**< the Bluetooth IMU */
+    SERVO_ANGLE_NODE   = 2, /**< the angle node */
 } servo_angle_src_t;
 
 /** @brief What the IMU path, or the angle node's, hands in. */

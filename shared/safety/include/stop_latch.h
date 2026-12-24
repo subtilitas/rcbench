@@ -135,7 +135,7 @@ typedef enum {
 
 /** @brief What the caller does after stop_latch_run(). */
 typedef enum {
-    STOP_LATCH_NONE = 0,
+    STOP_LATCH_NONE = 0,      /**< nothing */
     /** @brief No confirmation within STOP_LATCH_CONFIRM_MS: the latch and the
      *         withheld heartbeat stand, and the operator is told why. */
     STOP_LATCH_GIVE_UP,

@@ -35,7 +35,7 @@ extern "C" {
 #endif
 
 /**
- * What a particular controller can be asked for.
+ * @brief What a particular controller can be asked for.
  *
  * Segment counts are in time quanta and exclude the sync quantum, which is
  * always one.

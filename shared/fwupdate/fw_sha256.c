@@ -28,7 +28,12 @@ static const uint32_t k_round[64] = {
     0x90befffau, 0xa4506cebu, 0xbef9a3f7u, 0xc67178f2u,
 };
 
-/** @brief Rotates @p x right by @p n bits, 1 to 31. */
+/**
+ * @brief Rotates @p x right by @p n bits, 1 to 31.
+ * @param x the word
+ * @param n the bits, 1 to 31
+ * @return the word rotated
+ */
 static uint32_t ror(uint32_t x, unsigned n)
 {
     return (x >> n) | (x << (32u - n));
@@ -37,6 +42,8 @@ static uint32_t ror(uint32_t x, unsigned n)
 /**
  * @brief Runs the 64 rounds over one 64-byte block and adds the result to the
  *        hash words.
+ * @param s the hash
+ * @param p the block, 64 bytes
  */
 static void compress(fw_sha256_t *s, const uint8_t *p)
 {

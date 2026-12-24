@@ -102,15 +102,15 @@ extern "C" {
  * @brief What a job does.
  */
 typedef enum {
-    FM_JOB_NONE = 0,
-    FM_JOB_COPY,
-    FM_JOB_MOVE,
-    FM_JOB_RENAME,
-    FM_JOB_DELETE,
-    FM_JOB_MKDIR,
-    FM_JOB_CREATE,
-    FM_JOB_SAVE,
-    FM_JOB_LOAD
+    FM_JOB_NONE = 0, /**< none */
+    FM_JOB_COPY,     /**< copies a file or a tree */
+    FM_JOB_MOVE,     /**< moves one to another folder */
+    FM_JOB_RENAME,   /**< another name in the same folder */
+    FM_JOB_DELETE,   /**< deletes a file or a tree */
+    FM_JOB_MKDIR,    /**< makes a folder */
+    FM_JOB_CREATE,   /**< makes an empty file */
+    FM_JOB_SAVE,     /**< writes the editor's text to a file */
+    FM_JOB_LOAD      /**< reads a file for the editor */
 } fm_job_kind_t;
 
 /**

@@ -27,7 +27,7 @@
 extern "C" {
 #endif
 
-/** Bytes a piece: four 512-byte card sectors. */
+/** @brief Bytes a piece: eight 512-byte card sectors. */
 #define WA_SEND_CHUNK 4096u
 
 /** @brief One file on its way out. */
@@ -77,12 +77,12 @@ void wa_send_end(wa_send_t *s);
  * answers one request at a time, for as long as it stays.
  */
 
-/** A transfer ends after this long with no byte taken. */
+/** @brief A transfer ends after this long with no byte taken. */
 #define WA_SEND_QUIET_MS 30000u
-/** The longest wait for room, and so for stop() to be seen. */
+/** @brief The longest wait for room, and so for stop() to be seen. */
 #define WA_SEND_SLICE_MS 250u
 
-/** What a wait for room found. */
+/** @brief What a wait for room found. */
 typedef enum {
     WA_WAIT_READY = 0, /**< room, or something to look at: offer again   */
     WA_WAIT_IDLE,      /**< the slice passed with nothing                 */
@@ -91,19 +91,21 @@ typedef enum {
 
 /** @brief The connection a response goes out on. */
 typedef struct {
-    /** Queue up to @p n bytes without waiting: the bytes taken, 0 when
-     *  none fit, -1 when the connection failed. */
+    /**
+     * @brief Queue up to @p n bytes without waiting: the bytes taken, 0 when
+     *        none fit, -1 when the connection failed.
+     */
     int32_t   (*put)(void *ctx, const uint8_t *p, uint32_t n);
-    /** Wait at most @p ms for room. */
+    /** @brief Wait at most @p ms for room. */
     wa_wait_t (*wait)(void *ctx, uint32_t ms);
-    /** True when the transfer is to end now; NULL for never. */
+    /** @brief True when the transfer is to end now; NULL for never. */
     bool      (*stop)(void *ctx);
-    /** Milliseconds; wraps at 2^32. */
+    /** @brief Milliseconds; wraps at 2^32. */
     uint32_t  (*now_ms)(void *ctx);
     void      *ctx;   /**< passed to each function */
 } wa_sink_t;
 
-/** How a transfer ended. */
+/** @brief How a transfer ended. */
 typedef enum {
     WA_SEND_DONE = 0,     /**< every byte taken                          */
     WA_SEND_GONE,         /**< the receiver closed, or the connection failed */

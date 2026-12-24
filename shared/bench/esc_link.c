@@ -11,13 +11,13 @@
 
 /* The exchange in flight. */
 enum {
-    X_NONE = 0,
-    X_STATUS,  /* read ESC_WIRE's registers */
-    X_FRAME,   /* a frame ahead of the command */
-    X_CMD,     /* the command */
-    X_URGENT,  /* STOP or ABORT */
-    X_BLOCK,   /* the block a fetch reads next */
-    X_DATA,    /* its registers */
+    X_NONE = 0, /**< none */
+    X_STATUS,  /**< read ESC_WIRE's registers */
+    X_FRAME,   /**< a frame ahead of the command */
+    X_CMD,     /**< the command */
+    X_URGENT,  /**< STOP or ABORT */
+    X_BLOCK,   /**< the block a fetch reads next */
+    X_DATA,    /**< its registers */
 };
 
 /** @brief Registers of a write frame: one CAN frame. */

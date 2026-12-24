@@ -23,10 +23,11 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-#: The files the rule reads, as `git ls-files` patterns.
+#: The files the rule reads, as `git ls-files` patterns: in a subfolder of
+#: shared/ui as well.
 LITERAL_FILES = (
-    "shared/ui/srvn_*.c", "shared/ui/wireless_srv.c",
-    "shared/ui/yge_panel_edit.c", "shared/ncore/ncore_latch.c",
+    ":(glob)shared/ui/**/srvn_*.c", ":(glob)shared/ui/**/wireless_srv.c",
+    ":(glob)shared/ui/**/yge_panel_edit.c", "shared/ncore/ncore_latch.c",
     "firmware/node/main/node_ws185.c",
 )
 #: The words those files draw without the table: the same in German.
@@ -120,6 +121,9 @@ def check(root: pathlib.Path = ROOT) -> list[str]:
         One line a problem.
     """
     problems, drawn = [], ""
+    problems += [f"tools/check_literals.py: {pattern} matches no file, so "
+                 "its words are not read: correct the pattern"
+                 for pattern in LITERAL_FILES if not tracked((pattern,), root)]
     for path in tracked(LITERAL_FILES, root):
         text = (root / path).read_text(encoding="utf-8")
         drawn += " ".join(m[1] for m in C_TOKEN.finditer(text) if m[1])

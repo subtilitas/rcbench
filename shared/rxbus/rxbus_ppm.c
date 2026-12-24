@@ -12,13 +12,21 @@
 _Static_assert(PPMIN_CH_MAX <= RXBUS_CH_MAX, "a PPM frame fits an rxbus frame");
 _Static_assert(RXBUS_PPM_RAW_MAX <= RXBUS_RAW_MAX, "the widths fit the raw view");
 
-/** @brief The adapter behind an interface pointer. */
+/**
+ * @brief The adapter behind an interface pointer.
+ * @param b an interface of a bus this file made
+ * @return its rxbus_ppm_t: base is the first member
+ */
 static rxbus_ppm_t *self(rxbus_t *b)
 {
     return (rxbus_ppm_t *)b;
 }
 
-/** @brief The adapter behind a const interface pointer. */
+/**
+ * @brief The adapter behind a const interface pointer.
+ * @param b an interface of a bus this file made
+ * @return its rxbus_ppm_t
+ */
 static const rxbus_ppm_t *self_c(const rxbus_t *b)
 {
     return (const rxbus_ppm_t *)b;

@@ -76,16 +76,16 @@ extern "C" {
 
 /** @brief What a command asks the link. */
 typedef enum {
-    YGE_PROG_CMD_NONE = 0,
-    YGE_PROG_CMD_OPEN,
-    YGE_PROG_CMD_ENTER,
-    YGE_PROG_CMD_HAND_DONE,
-    YGE_PROG_CMD_READ,
-    YGE_PROG_CMD_WRITE,
-    YGE_PROG_CMD_LEAVE,
-    YGE_PROG_CMD_CLEAR,
-    YGE_PROG_CMD_CLOSE,
-    YGE_PROG_CMD_ABORT,
+    YGE_PROG_CMD_NONE = 0, /**< nothing */
+    YGE_PROG_CMD_OPEN,     /**< take the port's pin */
+    YGE_PROG_CMD_ENTER,    /**< switch the supply and wait for the ESC */
+    YGE_PROG_CMD_HAND_DONE, /**< BY HAND: the ESC's battery is connected */
+    YGE_PROG_CMD_READ,      /**< read the table */
+    YGE_PROG_CMD_WRITE,     /**< write the draft and read it back */
+    YGE_PROG_CMD_LEAVE,     /**< end the session on the wire */
+    YGE_PROG_CMD_CLEAR,     /**< clear a stop or a fault */
+    YGE_PROG_CMD_CLOSE,     /**< give the pin back */
+    YGE_PROG_CMD_ABORT,     /**< end the running operation */
 } yge_prog_cmd_kind_t;
 
 /** @brief One command for the link's task. */
@@ -134,7 +134,7 @@ typedef struct {
 
 /** @brief What happened last; a screen has the text. */
 typedef enum {
-    YGE_PROG_MSG_NONE = 0,
+    YGE_PROG_MSG_NONE = 0,      /**< nothing */
     YGE_PROG_MSG_ARMED,         /**< refused: the bench is ARMED              */
     YGE_PROG_MSG_STOPPED,       /**< refused: STOP is latched                 */
     YGE_PROG_MSG_NO_LINK,       /**< no IOmcu answers                         */

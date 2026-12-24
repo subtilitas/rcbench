@@ -69,19 +69,19 @@ extern "C" {
  * @brief The phase the update is in; one per link_uph_step().
  */
 typedef enum {
-    LINK_UPH_IDLE = 0,
+    LINK_UPH_IDLE = 0,    /**< no update */
     LINK_UPH_CHECK_HASH,  /**< this end's build hash                     */
     LINK_UPH_CHECK_ASK,   /**< the IOmcu asked to hash its slot     */
     LINK_UPH_CHECK_WAIT,  /**< and its answer awaited                     */
     LINK_UPH_PREPARE,     /**< the SHA-256 of the image as it is sent     */
-    LINK_UPH_BEGIN,
+    LINK_UPH_BEGIN,       /**< BEGIN with the image's size */
     LINK_UPH_SEND,        /**< a block, then its COMMIT                   */
     LINK_UPH_RESYNC,      /**< where the IOmcu stands, after a miss */
-    LINK_UPH_FINISH,
-    LINK_UPH_VERIFY,
-    LINK_UPH_ACTIVATE,
+    LINK_UPH_FINISH,      /**< the digest staged, then FINISH */
+    LINK_UPH_VERIFY,      /**< the IOmcu's own hash awaited */
+    LINK_UPH_ACTIVATE,    /**< ACTIVATE, once the digest matched */
     LINK_UPH_RESTARTING,  /**< the IOmcu restarts into the new slot */
-    LINK_UPH_BUY,
+    LINK_UPH_BUY,         /**< the new image's identity read, then BUY */
     LINK_UPH_DONE,        /**< result says how it ended                   */
 } link_uph_phase_t;
 
