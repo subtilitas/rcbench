@@ -21,7 +21,8 @@
  *   asking 0 again, and at a run's start only.  A THROTTLE that no write
  *   carried for RCNODE_THR_AGE_MS (150ms) closes the way again: the node
  *   holds 0 by then.
- * - The node's refusals of a THROTTLE in a run are counted (srv_thr_op()).
+ * - The node's refusals of a THROTTLE in a run are counted (srv_thr_op()),
+ *   but for an age-out's: the pair names that one (PAIR_ERR_THR_AGED).
  * - A stop (the panel stands stopped, or a STOP is owed) and the run's
  *   end make the value 0 at once: one THROTTLE of 0 is owed and goes as
  *   the next write after the controller's STOP, SAFE and OFFs, with no
@@ -171,13 +172,16 @@ bool srv_thr_waits(const srv_thr_t *t);
 
 /**
  * @brief The stream's last operation, once a pass: a refused SRV_THR that
- *        came in the run counts (refusals).
+ *        came in the run counts (refusals), unless its reason is the
+ *        age-out (RCNODE_SOY_THR_AGED).
  * @param t       The writer; NULL does nothing.
  * @param seq     RCNODE_T_SRV_WIN's op_seq.
  * @param op      Its op.
  * @param res     Its op_res.
+ * @param why     Its op_why.
  */
-void srv_thr_op(srv_thr_t *t, uint8_t seq, uint8_t op, uint8_t res);
+void srv_thr_op(srv_thr_t *t, uint8_t seq, uint8_t op, uint8_t res,
+                uint8_t why);
 
 /**
  * @brief The panel stands stopped, or a STOP is owed: the value is 0 at

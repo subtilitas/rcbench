@@ -370,7 +370,7 @@ void panel_node_motor_blec(srv_thr_t *t, bool bonded,
     srv_thr_set(t, run != 0u && atomic_load(&s_nm_drives),
                 (uint16_t)(run & 0xFFFFu), (uint16_t)atomic_load(&s_nm_thr));
     if (win != NULL) {
-        srv_thr_op(t, win->op_seq, win->op, win->op_res);
+        srv_thr_op(t, win->op_seq, win->op, win->op_res, win->op_why);
     }
     atomic_store(&s_nm_refused, t->refusals);
     atomic_store(&s_nm_waits, srv_thr_waits(t));

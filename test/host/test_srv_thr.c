@@ -931,19 +931,28 @@ TEST_CASE(a_refused_throttle_of_a_run_is_counted_once)
 {
     srv_thr_t t;
     srv_thr_init(&t);
-    srv_thr_op(&t, 4u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED);
+    srv_thr_op(&t, 4u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
     CHECK_EQ(t.refusals, 0u);              /* from before the first look */
-    srv_thr_op(&t, 5u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED);
+    srv_thr_op(&t, 5u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
     CHECK_EQ(t.refusals, 0u);              /* no run */
     srv_thr_set(&t, true, S3, 0u);
-    srv_thr_op(&t, 5u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED);
+    srv_thr_op(&t, 5u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
     CHECK_EQ(t.refusals, 0u);              /* the same one */
-    srv_thr_op(&t, 6u, RCNODE_OP_SRV_THR, RCNODE_SOR_TAKEN);
-    srv_thr_op(&t, 7u, RCNODE_OP_SRV_SETMV, RCNODE_SOR_REFUSED);
+    srv_thr_op(&t, 6u, RCNODE_OP_SRV_THR, RCNODE_SOR_TAKEN, 0u);
+    srv_thr_op(&t, 7u, RCNODE_OP_SRV_SETMV, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
     CHECK_EQ(t.refusals, 0u);
-    srv_thr_op(&t, 8u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED);
+    srv_thr_op(&t, 8u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_NOT_THROTTLE);
     CHECK_EQ(t.refusals, 1u);
-    srv_thr_op(NULL, 0u, 0u, 0u);
+    /* An age-out is the pair's error, not a refusal of its own. */
+    srv_thr_op(&t, 9u, RCNODE_OP_SRV_THR, RCNODE_SOR_REFUSED,
+               RCNODE_SOY_THR_AGED);
+    CHECK_EQ(t.refusals, 1u);
+    srv_thr_op(NULL, 0u, 0u, 0u, 0u);
 }
 
 /*

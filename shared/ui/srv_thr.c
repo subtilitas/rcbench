@@ -148,13 +148,15 @@ bool srv_thr_waits(const srv_thr_t *t)
            && !(t->entry && !t->opened);
 }
 
-void srv_thr_op(srv_thr_t *t, uint8_t seq, uint8_t op, uint8_t res)
+void srv_thr_op(srv_thr_t *t, uint8_t seq, uint8_t op, uint8_t res,
+                uint8_t why)
 {
     if (t == NULL) {
         return;
     }
     if (t->op_known && t->run && seq != t->op_seq
-        && op == RCNODE_OP_SRV_THR && res == RCNODE_SOR_REFUSED) {
+        && op == RCNODE_OP_SRV_THR && res == RCNODE_SOR_REFUSED
+        && why != RCNODE_SOY_THR_AGED) {
         ++t->refusals;
     }
     t->op_known = true;
