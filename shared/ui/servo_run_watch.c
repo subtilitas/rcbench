@@ -25,7 +25,21 @@
 typedef struct {
     bool     up;     /**< the link to the IOmcu */
     uint16_t faults; /**< link_fault_t bits */
+    uint32_t links;  /**< the link's losses counted */
+    uint32_t rises;  /**< the new faults counted */
 } stood_t;
+
+/** @brief The counts of the last frame (servo_screen_set_lost()). */
+static struct {
+    uint32_t links; /**< the link's losses */
+    uint32_t rises; /**< the new faults */
+} counts;           /**< the one instance */
+
+void servo_screen_set_lost(uint32_t links, uint32_t faults)
+{
+    counts.links = links;
+    counts.rises = faults;
+}
 
 /** @brief At the hold of servo_run.c's run. */
 static stood_t at;
@@ -40,7 +54,8 @@ static struct {
 static stood_t stands(void)
 {
     return (stood_t){ .up = s.link_up,
-                      .faults = ui_router_status()->faults };
+                      .faults = ui_router_status()->faults,
+                      .links = counts.links, .rises = counts.rises };
 }
 
 /** @brief What went since a hold; each loss counts once.
@@ -50,10 +65,13 @@ static stood_t stands(void)
 static servo_run_code_t went(stood_t *was, bool node)
 {
     const stood_t now = stands();
-    const bool link = was->up && !now.up;
-    const bool fault = (now.faults & (uint16_t)~was->faults) != 0u;
-    was->up = now.up;
-    was->faults &= now.faults;
+    /* The states as well: the band's faults are a frame's own. */
+    const bool link = (was->up && !now.up) || now.links != was->links;
+    const bool fault = (now.faults & (uint16_t)~was->faults) != 0u
+                       || now.rises != was->rises;
+    const uint16_t stood = was->faults & now.faults;
+    *was = now;
+    was->faults = stood;
     return link                      ? SERVO_RUN_C_LINK
            : node && !srn_streams() ? SERVO_RUN_C_NODE_LOST
            : fault                   ? SERVO_RUN_C_FAULT : SERVO_RUN_C_NONE;

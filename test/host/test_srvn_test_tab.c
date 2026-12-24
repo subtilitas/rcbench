@@ -430,21 +430,26 @@ static bool tab_starts(void)
  * asks every OFF, and nothing comes on after it. */
 TEST_CASE(a_loss_ends_the_tabs_start_until_its_outputs_are_on)
 {
-    for (int c = 0; c < 2; ++c) {
+    static uint32_t links, rises;
+    for (int c = 0; c < 4; ++c) {
+        /* 2 and 3: over before the frame, in the counts alone. */
         tab_started(true, 0u);
         int at = 0;
         for (; at < 200 && tab_starts(); ++at) {
             if (branch()) {
-                bench_is(c != 0, c != 0 ? 1u : 0u);
+                bench_is(c != 0, c == 1 ? 1u : 0u);
+                links += c == 2 ? 1u : 0u;
+                rises += c == 3 ? 1u : 0u;
+                servo_screen_set_lost(links, rises);
                 const int from = g.nreq;
                 const bool prep = tab_run()->st == (uint8_t)SNT_PREP;
                 tab_frame();
                 bench_is(true, 0u);
                 if (srvn_screen_test_busy()
-                    || tab_run()->end != (c != 0 ? SNT_END_FAULT
-                                            : SNT_END_IOMCU)) {
-                    T_FAIL("%s at frame %d: end %u", c != 0 ? "fault" : "link",
-                           at, tab_run()->end);
+                    || tab_run()->end != (c % 2 != 0 ? SNT_END_FAULT
+                                                     : SNT_END_IOMCU)) {
+                    T_FAIL("loss %d at frame %d: end %u", c, at,
+                           tab_run()->end);
                 }
                 tab_frame();
                 const int after = g.nreq;

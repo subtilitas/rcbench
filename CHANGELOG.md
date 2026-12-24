@@ -6,6 +6,8 @@ history is in git.
 
 ## Unreleased
 
+- Safety: a start on a servo node port and CENTER's row also end at a lost link or a fault that is over
+  before the panel's next frame. The panel compared the state of two frames and went on.
 - Safety: START on SERVO NODE > TEST ends when the panel's link to its IOmcu is lost or a fault shows on
   the band before the node's rail and ports are on. They came on after it. The reason names
   the link or the fault.

@@ -1117,6 +1117,8 @@ void publish_snapshot(const bench_state_t *bench, bool link_up,
                                                      s_snap.held,
                                                      s_dev_faults)
                                  : (uint16_t)0;
+    /* Every pass, for a loss that is over before the next frame. */
+    bench_loss_step(&s_snap.lost, link_up, s_snap.faults);
     s_snap.link_errors = (uint32_t)s_bring.dev_crc_errors
                          + (uint32_t)s_bring.dev_resyncs;
     s_snap.link_refused = s_bring.dev_refused;

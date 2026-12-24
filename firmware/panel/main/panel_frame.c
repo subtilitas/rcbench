@@ -729,6 +729,7 @@ void panel_frame_loop(void)
         bench       = s_snap.bench;
         link_up     = s_snap.link_up;
         faults      = s_snap.faults;
+        const bench_loss_t lost = s_snap.lost;
         link_errors = s_snap.link_errors;
         link_refused = s_snap.link_refused;
         mcu_temp_c  = s_snap.mcu_temp_c;
@@ -748,7 +749,8 @@ void panel_frame_loop(void)
                                    alert_taken, withdrawn);
         /* After the alert, which it follows: an update's end. */
         ui_router_set_success_long(have_done ? done : NULL);
-        /* A servo test ends when the link goes. */
+        /* A servo test ends when the link goes, and a start by its counts. */
+        servo_screen_set_lost(lost.links, lost.faults);
         servo_screen_set_link(link_up);
         /* The armed state this frame acted on, read before the touch was
          * dispatched; the band shows what the screens were told. */

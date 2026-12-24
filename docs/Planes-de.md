@@ -198,9 +198,14 @@ zwischen zwei Ports länger als 120ms schweigt, beendet sie auch. Alle Ausgänge
 gehen aus, und der Grund nennt die Verbindung, den Fehler oder das
 Messgerät. Der Rest wartet auf ein neues Halten. Ein GO auf einem Port am Modul endet genauso, bis
 zum ersten Puls. Ein Fehler oder eine fehlende Verbindung, die schon vor dem
-Halten da war, beendet den ersten Start nicht. Ein Verlust, der zwischen zwei
-Bildern des Panels kommt und geht, wird nicht gesehen. START auf dem eigenen Tab
-SERVO NODE > TEST überwacht Verbindung und Fehler des Panels nicht.
+Halten da war, beendet den ersten Start nicht. Die Steuerung des Panels zählt jeden
+Verlust der Verbindung und jeden neuen Fehler. So beendet auch einer den Start,
+der vor dem nächsten Bild des Panels vorbei ist. Die Verbindung wird alle 50ms
+abgefragt, die Fehler werden alle 500ms gelesen, alle 50ms, solange das Band HWSTOP zeigt:
+ein Fehler, der 500ms ansteht, wird gesehen, einer, der zwischen zwei
+Lesungen kommt und geht, nicht. START auf dem eigenen
+Tab SERVO NODE > TEST wird ebenso überwacht, bis Schiene und Ports
+eingeschaltet sind.
 
 ### Servo für Servo
 

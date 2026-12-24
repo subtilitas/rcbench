@@ -188,9 +188,12 @@ the band ends the row in the frame that shows it. A meter silent for more than 1
 two ports ends it too. All outputs go off, and the reason names the link, the
 fault or the meter. The rest waits for a new hold. GO's start on a node port ends
 the same way, up to the first pulse. A fault or a missing link that stood before
-the hold does not end the first start. A loss that comes and goes between two
-frames of the panel is not seen. START on SERVO NODE > TEST's own tab does not
-watch the panel's link and faults.
+the hold does not end the first start. The control task counts each loss of the
+link and each new fault, so one that is over before the next frame of the panel
+ends the start as well. The link is polled every 50ms and the faults are read
+every 500ms, every 50ms while the band shows HWSTOP: a fault that stands for
+500ms is seen, one that comes and goes between two reads is not. START on SERVO NODE > TEST's own tab is watched the same way until
+its rail and ports are on.
 
 ### Servo by servo
 
