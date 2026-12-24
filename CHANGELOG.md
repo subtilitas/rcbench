@@ -25,6 +25,9 @@ history is in git.
   the tap could be passed by the start of a KST or HITEC servo. The CONNECT ends, the page says
   why, and the supply comes on only after a new CONNECT. An OFF pressed on the servo node itself
   (`PORT OFF`, `RAIL OFF`) during a CONNECT from the panel does not last yet; a STOP on the node does.
+- Docs, web help, flasher and configurator: the 1.69 node's charge current is stated by its source:
+  one board measured at USB, three boards estimated at 350mA at most into the cell, 2A by the
+  schematic. A cell under 2000mAh stays off USB until the current of its board is measured.
 - `./rc check --changed` runs the CI jobs a change concerns, the web pages' browser tests and the
   firmware images included, and names what it did not run and why. `./rc setup`, `size`,
   `release` and `help` are new; `rc` needs Python 3.11 or newer. The IOmcu images' logic analyser
@@ -56,6 +59,18 @@ history is in git.
 - Configurator and web flasher in German: a step that names a control of the panel uses the word
   the panel shows, `LEISTUNGSMODUL`, `Modul suchen` or `BINDEN`, and no longer its English one. The words
   come from the text table of the release the page describes ([The web pages](docs/Language.md#the-web-pages)).
+- Safety: a hold on the wireless Dial that disarms MOTOR & ESC or SERVO could be lost, and the motor
+  or the servo ran on. It happened when a packet of the panel reached the Dial in the same moment: the
+  Dial took the link for lost for one message and dropped the hold. On older versions, hold the Dial
+  again or use STOP on the panel.
+- Dial: the link stays at its fast setting while the knob turns. A turn during a redraw could ask for
+  the slow one, which delays the panel's figures on the Dial by up to 195ms.
+- Wi-Fi: the session no longer closes as idle, or as joined without an address, when a request ends or
+  the network answers in the moment the panel checks its times.
+- MOTOR & ESC on a servo node, STOP's 2s hold and a servo node's channel command no longer take a
+  reading, a touch or a command for 49.7 days old when it comes in the moment its age is read.
+- Developers: `tools/check_stamps.py --check` fails on an age taken from another task's stamp in one
+  expression, and `mstime_since()` gives the time since a stamp, 0 for one that lies ahead.
 - Developers: `tools/gen_panel_words.py` writes these words and lists those the next release changes;
   `tools/check_web_texts.py` fails on a web text in one language only.
 - Developers: `shared/bench/supply_own.c` holds who switched the supply on, the OFF still owed after

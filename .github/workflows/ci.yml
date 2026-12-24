@@ -969,6 +969,11 @@ jobs:
       - name: Comments name things that exist
         run: python3 tools/check_comment_refs.py --check
 
+      # An age is taken from a clock read after another task's stamp
+      # (tools/check_stamps.py says what it sees).
+      - name: Stamps are loaded before the clock
+        run: python3 tools/check_stamps.py --check
+
       # tools/doxygen/modules.dox has a page for each module folder, and
       # its Uses and Used by lines and the tables of the main page are the
       # include lines' and the briefs'; the three layers hold.

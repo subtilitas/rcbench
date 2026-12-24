@@ -193,7 +193,8 @@ uint16_t nsw_active(const node_srv_view_t *v);
  * @param v   The view; its IOmcu fields count only while linked and not
  *            lost.
  * @param w   The state: num, the KAT's echo, the last operation.
- * @param now The clock, ms, for the KAT's age.
+ * @param now The clock, ms, for the KAT's age; a KAT that came after it has
+ *            age 0.
  * @param out Receives the packet; its hdr is kept.
  */
 void nsw_fill_win(const node_srv_view_t *v, const nsw_t *w, uint32_t now,
