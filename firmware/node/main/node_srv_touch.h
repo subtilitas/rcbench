@@ -151,18 +151,6 @@ void nss_touch_cancel(nss_touch_t *t);
 uint16_t nss_touch_progress(const nss_touch_t *t, uint32_t now_ms);
 
 /**
- * @brief The controller's point on the screen: the FT6336G reports the
- *        portrait frame, x 0 to 239 and y 0 to 319; the screen is that
- *        frame turned for landscape, as on the display node
- *        (nv_touch_map()).
- * @param tx The controller's x.
- * @param ty The controller's y.
- * @param sx Receives the screen's x, 0 to NSS_W - 1.
- * @param sy Receives the screen's y, 0 to NSS_H - 1.
- */
-void nss_touch_map(int tx, int ty, int *sx, int *sy);
-
-/**
  * @brief Whether BACK shows and takes a touch at a point: a page other
  *        than the overview and the splash, or the channel view; never under
  *        the ARM card.

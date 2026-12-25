@@ -289,24 +289,6 @@ TEST_CASE(only_reset_is_a_tap_target_96_by_48_at_the_foot_row_s_slot_2)
     CHECK(NV_BAND_H + NV_Q_N * NV_ROW_H <= r.y);
 }
 
-TEST_CASE(the_touch_map_turns_portrait_to_landscape_and_clamps)
-{
-    int x = -1;
-    int y = -1;
-    nv_touch_map(0, 0, &x, &y);
-    CHECK_EQ(x, 0);
-    CHECK_EQ(y, NV_H - 1);
-    nv_touch_map(239, 319, &x, &y);
-    CHECK_EQ(x, NV_W - 1);
-    CHECK_EQ(y, 0);
-    nv_touch_map(400, 900, &x, &y);
-    CHECK_EQ(x, NV_W - 1);
-    CHECK_EQ(y, 0);
-    nv_touch_map(-5, -5, &x, &y);
-    CHECK_EQ(x, 0);
-    CHECK_EQ(y, NV_H - 1);
-}
-
 TEST_CASE(texts_are_english_without_a_link_and_german_only_with_one)
 {
     CHECK_STR_EQ(nv_text_link(RCNODE_LANG_DE, false), "STANDALONE");
@@ -417,7 +399,6 @@ int main(void)
     RUN(a_press_is_a_tap_at_its_start_60ms_after_the_last_touch);
     RUN(a_long_press_is_one_tap_on_its_release_and_no_hold);
     RUN(only_reset_is_a_tap_target_96_by_48_at_the_foot_row_s_slot_2);
-    RUN(the_touch_map_turns_portrait_to_landscape_and_clamps);
     RUN(texts_are_english_without_a_link_and_german_only_with_one);
     RUN(a_frame_draws_all_once_then_only_what_changed);
     RUN(a_change_sends_only_its_own_rectangle);

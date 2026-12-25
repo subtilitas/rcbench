@@ -1777,10 +1777,16 @@ display node"; `firmware/node`, `sdkconfig.s3_es3c28p`, 775,200 bytes,
 `test_node_view`: the formats at their limits, 0.00V to 99.99V, -999.9A to
 999.9A, 18000W and the decimal under 100W, no `-0.0`; the highest and lowest
 of single windows and their resets; the RESET button's tap and no hold; the
-touch map; the
 texts English without a link; the fit of the widest values and texts; a
 frame that redraws only what changed) and its 6 screenshots
-(`tools/render_node.py --check`). The ILI9341V set-up, the touch's
+(`tools/render_node.py --check`).
+The values the `disp`, `pwr` and `strip` tasks of the ES3C28P, the 1.85
+and the 1.69 share stand in `node_vals.c` (`test_node_vals`: every call takes
+the lock once; RESET, SAVE, the hottest tile). The touch controller's reset,
+bus, set-up and turn of these boards stand in `nc_touch.c` with the figures in
+`nc_board_*.h` (`test_nc_touch_es3c28p`, `test_nc_touch_ws185`,
+`test_nc_touch_ws169`: the calls in their order with pins, waits and address,
+the glass's corners on the frame). The ILI9341V set-up, the touch's
 orientation, the SPI clock of 20MHz on this board, the I2C socket's pin
 order and the RAM left for Bluetooth LE at run time are not measured. The
 panel sends the display node's image `rcbench-node-display-<version>.bin`

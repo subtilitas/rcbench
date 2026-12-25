@@ -55,7 +55,6 @@
 
 #include <string.h>
 
-#include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -68,8 +67,8 @@
 #include "node_gview.h"
 #include "node_light.h"
 #include "node_setup.h"
-#include "node_vals.h"
 #include "node_setup_view.h"
+#include "node_vals.h"
 #include "node_view.h"
 #include "rcbench_version.h"
 
@@ -78,19 +77,6 @@
 #define DISP_STACK  4096u   /**< bytes */
 #define DISP_PRIO      2    /**< under `pwr` and the BLE tasks */
 /** @} */
-/** @brief The touch controller's bus clock and one read's timeout. @{ */
-#define TP_HZ         400000u
-#define TP_TIMEOUT_MS 5
-/** @} */
-_Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
-               "an I2C timeout under one tick ends every read");
-/** @brief The controller's reset: low this long, then this long before the
- *         first read.  The FT6336G datasheet's own minimums were not read
- *         for this; the values are unconfirmed. @{ */
-#define TP_RST_LOW_MS  10u
-#define TP_RST_WAIT_MS 300u
-/** @} */
-
 /** @brief The log's tag. */
 static const char *TAG = "disp";
 
@@ -115,51 +101,13 @@ static bool          s_adv_held;      /**< SETUP holds advertising off */
  */
 static bool touch_init(void)
 {
-    const gpio_config_t rst = {
-        .pin_bit_mask = 1ull << NODE_PIN_TP_RST,
-        .mode = GPIO_MODE_OUTPUT,
-    };
-    (void)gpio_config(&rst);
-    (void)gpio_set_level(NODE_PIN_TP_RST, 0);
-    vTaskDelay(pdMS_TO_TICKS(TP_RST_LOW_MS));
-    (void)gpio_set_level(NODE_PIN_TP_RST, 1);
-    vTaskDelay(pdMS_TO_TICKS(TP_RST_WAIT_MS));
+    nc_touch_reset();
     i2c_master_bus_handle_t bus = node_pwr_bus();
     if (bus == NULL) {
         ESP_LOGE(TAG, "touch: no I2C bus");
         return false;
     }
-    switch (nc_touch_add(bus, TP_HZ, TP_TIMEOUT_MS)) {
-    case NC_TOUCH_OK:
-        return true;
-    case NC_TOUCH_SILENT:
-        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NODE_TP_ADDR);
-        return true;
-    default:
-        ESP_LOGE(TAG, "touch: device not added");
-        return false;
-    }
-}
-
-/**
- * @brief One read of the first touch point.
- * @param x Receives the screen's x.
- * @param y Receives the screen's y.
- * @return true when a finger is on the screen.
- */
-static bool touch_read(int *x, int *y)
-{
-    uint16_t tx;
-    uint16_t ty;
-    if (!nc_touch_read(&tx, &ty)) {
-        return false;   /* no point, a count the part does not give, or no read */
-    }
-    nv_touch_map((int)tx, (int)ty, x, y);
-    if (NODE_LCD_TURN) {
-        *x = NV_W - 1 - *x;
-        *y = NV_H - 1 - *y;
-    }
-    return true;
+    return nc_touch_start(bus, TAG);
 }
 
 /**
@@ -339,7 +287,7 @@ static void disp_task(void *arg)
         const uint32_t now = (uint32_t)(node_us() / 1000u);
         int x = 0;
         int y = 0;
-        const bool down = touch_read(&x, &y);
+        const bool down = nc_touch_point(&x, &y) == TOUCH_RD_FINGER;
         const nv_touch_ev_t ev = nv_touch_step(&s_touch, down, x, y, now);
         if (s_ns.mode != NS_METER) {
             setup_step(ev, now);

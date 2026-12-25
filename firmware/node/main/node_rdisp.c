@@ -70,7 +70,6 @@
 #include <stdatomic.h>
 #include <string.h>
 
-#include "driver/i2c_master.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -82,11 +81,10 @@
 #include "nc_touch.h"
 #include "ncore_policy.h"
 #include "node_rface.h"
-#include "node_vals.h"
 #include "node_roles.h"
+#include "node_vals.h"
 #if CONFIG_RCNODE_BOARD_WS169
 #include "nc_power.h"
-#include "touch_map.h"
 #endif
 
 /** @brief The task's period, ms, and its stack and priority. @{ */
@@ -96,12 +94,6 @@
 /** @} */
 /** @brief A frame of the values, ms: 5 a second. */
 #define FRAME_MS 200u
-/** @brief The touch bus's clock and one read's timeout. @{ */
-#define TP_HZ         400000u
-#define TP_TIMEOUT_MS 5
-/** @} */
-_Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
-               "an I2C timeout under one tick ends every read");
 /** @brief The screens' frame, and the board's line. @{ */
 #if CONFIG_RCNODE_BOARD_WS169
 #define SCREEN_GEO NUI_GEO_RECT
@@ -111,8 +103,6 @@ _Static_assert(pdMS_TO_TICKS(TP_TIMEOUT_MS) >= 1,
 #define BOARD_LINE "WAVESHARE 1.85" /**< its line */
 #endif
 /** @} */
-/** @brief The CST816's auto-sleep register; 1 keeps it awake. */
-#define TP_REG_NO_SLEEP 0xFEu
 /** @brief A pack reading at or above this sets the voltage ring's
  *         reference, mV. */
 #define VREF_MIN_MV 1000
@@ -165,67 +155,18 @@ bool node_disp_owns_screen(void)
 }
 
 /**
- * @brief The I2C bus the CST816 is on: the 1.69's shared one, on the 1.85
- *        its own, opened here.
- * @return the bus; NULL when it did not open
- */
-static i2c_master_bus_handle_t touch_bus(void)
-{
-#if NC_I2C_SHARED
-    return node_board_i2c();
-#else
-    i2c_master_bus_config_t bc;
-    memset(&bc, 0, sizeof bc);
-    bc.i2c_port = -1;
-    bc.sda_io_num = NC_PIN_TP_SDA;
-    bc.scl_io_num = NC_PIN_TP_SCL;
-    bc.clk_source = I2C_CLK_SRC_DEFAULT;
-    bc.glitch_ignore_cnt = 7;
-    bc.flags.enable_internal_pullup = true;
-    i2c_master_bus_handle_t bus = NULL;
-    if (i2c_new_master_bus(&bc, &bus) != ESP_OK) {
-        ESP_LOGE(TAG, "touch: the I2C bus on IO%d/IO%d did not start",
-                 NC_PIN_TP_SDA, NC_PIN_TP_SCL);
-        return NULL;
-    }
-    return bus;
-#endif
-}
-
-/**
- * @brief The CST816: auto sleep off, then its device.  The board's bring-up
- *        reset it (node_ws185.c, node_ws169.c) before this runs.
- * @return true when it answered
+ * @brief The CST816 on the 1.69's shared bus, on the 1.85 on its own,
+ *        opened here.  The board's bring-up reset it (node_ws185.c,
+ *        node_ws169.c) before this runs.
+ * @return true when it was added
  */
 static bool touch_init(void)
 {
-    i2c_master_bus_handle_t bus = touch_bus();
-    if (bus == NULL) {
-        return false;
-    }
-    i2c_device_config_t dc;
-    memset(&dc, 0, sizeof dc);
-    dc.dev_addr_length = I2C_ADDR_BIT_LEN_7;
-    dc.device_address = NC_TP_ADDR;
-    dc.scl_speed_hz = TP_HZ;
-    i2c_master_dev_handle_t dev = NULL;
-    if (i2c_master_bus_add_device(bus, &dc, &dev) == ESP_OK) {
-        const uint8_t b[2] = { TP_REG_NO_SLEEP, 1u };
-        if (i2c_master_transmit(dev, b, sizeof b, TP_TIMEOUT_MS) != ESP_OK) {
-            ESP_LOGW(TAG, "touch: auto sleep not switched off");
-        }
-        (void)i2c_master_bus_rm_device(dev);
-    }
-    switch (nc_touch_add(bus, TP_HZ, TP_TIMEOUT_MS)) {
-    case NC_TOUCH_OK:
-        return true;
-    case NC_TOUCH_SILENT:
-        ESP_LOGW(TAG, "touch: no answer at 0x%02X", (unsigned)NC_TP_ADDR);
-        return true;
-    default:
-        ESP_LOGE(TAG, "touch: device not added");
-        return false;
-    }
+#if NC_I2C_SHARED
+    return nc_touch_start(node_board_i2c(), TAG);
+#else
+    return nc_touch_start(nc_touch_bus(TAG), TAG);
+#endif
 }
 
 /**
@@ -237,25 +178,8 @@ static bool touch_init(void)
 static touch_rd_t touch_read(int *x, int *y)
 {
     node_board_i2c_take();
-    const touch_rd_t rd = nc_touch_poll(&tx, &ty);
+    const touch_rd_t rd = nc_touch_point(x, y);
     node_board_i2c_give();
-    if (rd != TOUCH_RD_FINGER) {
-        return rd;
-    }
-#if CONFIG_RCNODE_BOARD_WS169
-    /* The controller counts on the portrait glass; the frame is turned. */
-    static const touch_map_t k_map = {
-        .src_w = NC_LCD_H, .src_h = NC_LCD_W, .rotation = NC_TP_ROTATION,
-    };
-    int16_t mx = 0;
-    int16_t my = 0;
-    touch_map_apply(&k_map, (int16_t)tx, (int16_t)ty, &mx, &my);
-    *x = mx;
-    *y = my;
-#else
-    *x = tx < NC_LCD_SIZE ? (int)tx : NC_LCD_SIZE - 1;
-    *y = ty < NC_LCD_SIZE ? (int)ty : NC_LCD_SIZE - 1;
-#endif
     return rd;
 }
 

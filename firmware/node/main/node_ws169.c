@@ -41,6 +41,7 @@
 #include "gfx.h"
 #include "nc_lcd.h"
 #include "nc_power.h"
+#include "nc_touch.h"
 #include "nui.h"
 #include "ui_theme.h"
 
@@ -126,25 +127,11 @@ static bool bus_open(void)
     return true;
 }
 
-/** @brief The touch controller's reset: low 10ms, high, 50ms wait. */
-static void touch_reset(void)
-{
-    const gpio_config_t rst = {
-        .pin_bit_mask = 1ull << NC_PIN_TP_RST,
-        .mode = GPIO_MODE_OUTPUT,
-    };
-    (void)gpio_config(&rst);
-    (void)gpio_set_level(NC_PIN_TP_RST, 0);
-    vTaskDelay(pdMS_TO_TICKS(10));
-    (void)gpio_set_level(NC_PIN_TP_RST, 1);
-    vTaskDelay(pdMS_TO_TICKS(50));
-}
-
 void node_board_start(void)
 {
     s_i2c = xSemaphoreCreateMutex();
     const bool bus = bus_open();
-    touch_reset();
+    nc_touch_reset();
     s_lcd = xSemaphoreCreateMutex();
     s_fb = heap_caps_malloc((size_t)NC_LCD_W * NC_LCD_H
                                 * sizeof(gfx_color_t), MALLOC_CAP_SPIRAM);

@@ -89,15 +89,6 @@
 #define NODE_PIN_LCD_MISO NC_PIN_LCD_MISO  /**< data in, not read */
 #define NODE_PIN_LCD_BL   NC_PIN_LCD_BL    /**< backlight */
 /** @} */
-/** @brief 1 turns the screen and the touch by 180°. */
-#define NODE_LCD_TURN NC_LCD_TURN
-
-/** @brief The touch controller (nc_board_es3c28p.h). @{ */
-#define NODE_PIN_TP_RST NC_PIN_TP_RST  /**< reset */
-#define NODE_PIN_TP_INT NC_PIN_TP_INT  /**< interrupt, not used */
-#define NODE_TP_ADDR    NC_TP_ADDR     /**< I2C address */
-/** @} */
-
 #if !CONFIG_RCNODE_ROLE_SERVO
 /** @brief The display node's LED strip. */
 #define NODE_PIN_STRIP NC_PIN_STRIP
