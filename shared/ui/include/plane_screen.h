@@ -140,6 +140,13 @@ typedef enum {
     PLANE_C_VIEW,       /**< the END: 0 SUMMARY, 1 LIST                   */
     PLANE_C_SUM_ROW,    /**< SUMMARY: a row, from 0                       */
     PLANE_C_SUM_BACK,   /**< a row of SUMMARY: back to all of them        */
+    PLANE_C_FINE_DOWN,  /**< FINE CENTER: `-`                             */
+    PLANE_C_FINE_UP,    /**< FINE CENTER: `+`                             */
+    PLANE_C_FINE_OK,    /**< FINE CENTER: STANDS STRAIGHT                 */
+    PLANE_C_FINE_WRITE, /**< FINE CENTER: the 2s hold that writes         */
+    PLANE_C_FINE_ZERO,  /**< FINE CENTER: back to 0 by the same steps     */
+    PLANE_C_FINE_ADJUST, /**< FINE CENTER: `-` and `+` again after a write */
+    PLANE_C_FINE_BACK,  /**< FINE CENTER: the 2s hold for the old center  */
     PLANE_C_OPEN_RUN,   /**< a row of SUMMARY: a position's run in LOGS, by
                              its key                                      */
 } plane_ctl_id_t;

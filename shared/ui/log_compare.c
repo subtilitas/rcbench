@@ -47,7 +47,10 @@ log_preset_id_t lc_family(log_preset_id_t id)
     return (id == LOG_PRESET_SERVO_PULSE) ? LOG_PRESET_SERVO : id;
 }
 
-/** @brief Whether the graph is an XY plot. */
+/**
+ * @brief Whether the graph is an XY plot.
+ * @return true for one, false for a time file
+ */
 static bool xy(void)
 {
     return !lg.time;

@@ -39,10 +39,13 @@ extern "C" {
 
 /** @brief What a screen's value does; see the file's head. */
 typedef enum {
-    UI_VALUE_OFF = 0,
-    UI_VALUE_ARMING,
-    UI_VALUE_LIVE,
-    UI_VALUE_LEAVING,
+    UI_VALUE_OFF = 0, /**< SAFE and no ARM asked: the controls move no
+                           output */
+    UI_VALUE_ARMING,  /**< an ARM is posted and not yet answered: no input */
+    UI_VALUE_LIVE,    /**< ARMED with nothing asking it to stop: the only
+                           state that takes input */
+    UI_VALUE_LEAVING, /**< a DISARM is posted or a STOP latched, and the
+                           bench still reports ARMED: no input */
 } ui_value_state_t;
 
 /** @brief What a screen knows of the bench and of its own asks. */
@@ -58,7 +61,7 @@ typedef struct {
 
 /** @brief What a change did to LIVE. */
 typedef enum {
-    UI_VALUE_EDGE_NONE = 0,
+    UI_VALUE_EDGE_NONE = 0, /**< LIVE before and after, or neither */
     UI_VALUE_EDGE_LIVE,     /**< into LIVE, from OFF or ARMING           */
     UI_VALUE_EDGE_LEFT,     /**< out of LIVE, to LEAVING or OFF          */
 } ui_value_edge_t;

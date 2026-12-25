@@ -59,7 +59,11 @@ static bool        s_held;
 _Static_assert(PLANE_BATCH_PATH_SIZE >= PLANE_PATH_SIZE,
                "a plane's own path fits too");
 
-/** @brief The full path of @p path. */
+/**
+ * @brief Write the full path of @p path under the mount point.
+ * @param path a path from the card's root
+ * @param out receives the terminated path
+ */
 static void full_of(const char *path, char out[PLANE_FULL])
 {
     (void)snprintf(out, PLANE_FULL, "%s/%s", STORAGE_MOUNT_POINT, path);
@@ -69,9 +73,13 @@ static void full_of(const char *path, char out[PLANE_FULL])
  *         largest cluster of a FAT32 card, 64KiB, for a folder and a file. */
 #define PLANE_FREE_MIN (128u * 1024u)
 
-/** @brief An errno of a write as plane_io_res_t.  FatFs answers a folder that
- *         finds no free cluster with FR_DENIED, as it does a protected card:
- *         the free space tells the two apart. */
+/**
+ * @brief An errno of a write as plane_io_res_t.  FatFs answers a folder that
+ *        finds no free cluster with FR_DENIED, as it does a protected card:
+ *        the free space tells the two apart.
+ * @param err the failed call's errno
+ * @return PLANE_IO_MISSING, _FULL, _DENIED or _ERROR, never PLANE_IO_OK
+ */
 static plane_io_res_t write_err(int err)
 {
     switch (err) {
@@ -90,7 +98,11 @@ static plane_io_res_t write_err(int err)
     }
 }
 
-/** @brief plane_io_t.mounted: the request's volume is held and there. */
+/**
+ * @brief plane_io_t.mounted: the request's volume is held and there.
+ * @param ctx unused
+ * @return true when the card can be used for the request
+ */
 static bool io_mounted(void *ctx)
 {
     (void)ctx;
@@ -103,14 +115,25 @@ typedef struct {
     void          *ctx;    /**< its state         */
 } walk_t;
 
-/** @brief storage_walk()'s callback: one entry to the store. */
+/**
+ * @brief storage_walk()'s callback: one entry to the store.
+ * @param entry the entry, borrowed for the call
+ * @param ctx the walk_t with the store's visit
+ */
 static void walk_entry(const storage_entry_t *entry, void *ctx)
 {
     const walk_t *w = (const walk_t *)ctx;
     w->visit(w->ctx, entry->name, entry->is_dir);
 }
 
-/** @brief plane_io_t.walk: the entries of @p dir; none for no folder. */
+/**
+ * @brief plane_io_t.walk: the entries of @p dir; none for no folder.
+ * @param ctx unused
+ * @param dir the folder, a path from the card's root
+ * @param visit called with each name and whether it is a folder
+ * @param vctx passed to @p visit
+ * @return true when the folder was read to its end or is not there
+ */
 static bool io_walk(void *ctx, const char *dir, plane_visit_fn visit,
                     void *vctx)
 {
@@ -120,7 +143,14 @@ static bool io_walk(void *ctx, const char *dir, plane_visit_fn visit,
     return n >= 0 || n == STORAGE_WALK_NO_DIR;
 }
 
-/** @brief plane_io_t.read: up to @p cap bytes from the file's start. */
+/**
+ * @brief plane_io_t.read: up to @p cap bytes from the file's start.
+ * @param ctx unused
+ * @param path the file, a path from the card's root
+ * @param buf receives the bytes, not terminated
+ * @param cap its size in bytes
+ * @return the bytes read; -1 for no such file, -2 for one that does not read
+ */
 static int32_t io_read(void *ctx, const char *path, char *buf, size_t cap)
 {
     (void)ctx;
@@ -136,8 +166,16 @@ static int32_t io_read(void *ctx, const char *path, char *buf, size_t cap)
     return failed ? -2 : (int32_t)n;
 }
 
-/** @brief plane_io_t.write: the file created or emptied, written, committed
- *         to the card and closed. */
+/**
+ * @brief plane_io_t.write: the file created or emptied, written, committed to
+ *        the card and closed.
+ * @param ctx unused
+ * @param path the file, a path from the card's root
+ * @param data the bytes
+ * @param len how many
+ * @return PLANE_IO_OK when every byte is on the card; after a failure the file
+ *         can hold a part of them
+ */
 static plane_io_res_t io_write(void *ctx, const char *path, const char *data,
                                size_t len)
 {
@@ -168,7 +206,13 @@ static plane_io_res_t io_write(void *ctx, const char *path, const char *data,
     return r;
 }
 
-/** @brief plane_io_t.rename: @p from takes the name @p to. */
+/**
+ * @brief plane_io_t.rename: @p from takes the name @p to.
+ * @param ctx unused
+ * @param from the file or folder, a path from the card's root
+ * @param to its new path
+ * @return PLANE_IO_OK, or why it keeps its name
+ */
 static plane_io_res_t io_rename(void *ctx, const char *from, const char *to)
 {
     (void)ctx;
@@ -178,7 +222,12 @@ static plane_io_res_t io_rename(void *ctx, const char *from, const char *to)
     return (rename(a, b) == 0) ? PLANE_IO_OK : write_err(errno);
 }
 
-/** @brief plane_io_t.remove: the file goes. */
+/**
+ * @brief plane_io_t.remove: the file goes.
+ * @param ctx unused
+ * @param path the file, a path from the card's root
+ * @return PLANE_IO_OK, PLANE_IO_MISSING for no such file, or why it stays
+ */
 static plane_io_res_t io_remove(void *ctx, const char *path)
 {
     (void)ctx;
@@ -205,7 +254,13 @@ static plane_io_res_t io_remove_dir(void *ctx, const char *dir)
     return (rmdir(full) == 0) ? PLANE_IO_OK : write_err(errno);
 }
 
-/** @brief plane_io_t.make_dir: the folder made, or there before. */
+/**
+ * @brief plane_io_t.make_dir: the folder made, or there before.
+ * @param ctx unused
+ * @param dir the folder, a path from the card's root, whose parent is there
+ * @return PLANE_IO_OK when it is a folder now; PLANE_IO_ERROR for a missing
+ *         parent; else why it is not made
+ */
 static plane_io_res_t io_make_dir(void *ctx, const char *dir)
 {
     (void)ctx;

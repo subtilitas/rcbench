@@ -104,6 +104,7 @@ set(SRCS
     servo_run_held.c
     servo_run_result.c
     servo_run_watch.c
+    servo_run_fine.c
     servo_orig_keep.c
     servo_ready.c
     servo_power_view.c
@@ -197,6 +198,7 @@ set(SRCS
     ui_setlist_save.c
     ui_footer.c
     prog5v_box.c
+    nobodys_off.c
     on_clear.c
     run_span.c
     off_press.c
@@ -334,8 +336,10 @@ set(SRCS
     plane/plane_art.c
     plane/plane_batch_card.c
     plane/plane_batch_node.c
+    plane/plane_fine_draw.c
     plane/plane_batch_draw.c
     plane/plane_batch_ready.c
+    plane/plane_batch_fine.c
     plane/plane_batch_why.c
     plane/plane_batch_parts.c
     plane/plane_batch_run.c

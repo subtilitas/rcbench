@@ -846,7 +846,7 @@ static void pose_one(const char *what, plane_key_t key, plane_state_t others)
  *         alone, "fifth-" the last one after the others passed.
  *  @param what The view behind "batch-" or "limit-"
  *  @return false for another view */
-static bool pose_single(const char *what)
+bool rplane_pose_single(const char *what)
 {
     const bool limit = plane_ctl_plane()->run == (uint8_t)PLANE_RUN_LIMIT_RUN;
     plane_key_t keys[PLANE_SHOWN_MAX];
@@ -1094,6 +1094,10 @@ void rplane_pose_batch(const char *what, const char *name)
     if (pose_sits(what)) {
         return;
     }
+    if (strncmp(what, "fine-", 5) == 0) {
+        rplane_pose_fine(what + 5);
+        return;
+    }
     if (strcmp(what, "wire-one") == 0) {
         pose_step("wire");
         result_at(rplane_at(PLANE_K_AILERON_L1), PLANE_OPEN, 0, 0, 0u);
@@ -1103,10 +1107,10 @@ void rplane_pose_batch(const char *what, const char *name)
     }
     if (strncmp(what, "limit-", 6) == 0) {
         set_limit();
-        if (!pose_single(what + 6)) {
+        if (!rplane_pose_single(what + 6)) {
             pose_limit(what + 6);
         }
-    } else if (pose_single(what)) {
+    } else if (rplane_pose_single(what)) {
         return;
     } else if (strcmp(what, "end-pass") == 0) {
         pose_all(PLANE_PASSED);

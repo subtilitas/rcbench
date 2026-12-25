@@ -57,6 +57,10 @@
 #include "servo_screen_int.h"
 #include "servo_run_int.h"
 
+/** @brief The supply of RUDDER AUTO and LIMIT RUN, mV. */
+#define RUN_MV ((uint16_t)SERVO_LIMRUN_SUPPLY_MV)
+/** @brief A standard servo's highest supply, mV: a step past it is HV. */
+#define STD_MV 6000u
 /** @brief The run's voltage, V. */
 #define RUN_V ((float)SERVO_LIMRUN_SUPPLY_MV / 1000.0f)
 /** @brief Two voltages closer than this are one set point, V. */
@@ -307,3 +311,23 @@ const ui_setlist_custom_t rcur_row = {
     .label = TX_SV_CURRENT, .help = TX_SVL_CURRENT_HELP,
     .value_text = row_value, .tap = rcur_edit, .locked = rcur_why,
 };
+
+/* -------------------------------------------------------- a configuration's */
+
+servo_run_cfg_err_t svs_cfg_supply_why(const servo_run_cfg_t *c)
+{
+    if (c->kind != SERVO_RUN_TEST) {
+        return (c->supply_mv != 0u && c->supply_mv != RUN_MV)
+                   ? SERVO_RUN_CFG_SUPPLY
+               : c->hv ? SERVO_RUN_CFG_HV
+                       : SERVO_RUN_CFG_OK;
+    }
+    if (c->supply_mv == 0u) {
+        return SERVO_RUN_CFG_OK;
+    }
+    if (!servo_range_step_ok(c->supply_mv)) {
+        return SERVO_RUN_CFG_SUPPLY;
+    }
+    return c->hv != (c->supply_mv > STD_MV) ? SERVO_RUN_CFG_HV
+                                            : SERVO_RUN_CFG_OK;
+}

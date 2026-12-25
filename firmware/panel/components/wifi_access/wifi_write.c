@@ -64,10 +64,10 @@ static const char *TAG = "wifi";
 
 /** @brief What a handler writes. */
 typedef enum {
-    WR_PUT = 0,
-    WR_MKDIR,
-    WR_RENAME,
-    WR_DELETE
+    WR_PUT = 0,  /**< a file, from the request's body */
+    WR_MKDIR,    /**< a new folder                    */
+    WR_RENAME,   /**< a new name for a file or folder */
+    WR_DELETE    /**< a file or folder away           */
 } wr_t;
 
 /** @brief Each write's name in the log. */

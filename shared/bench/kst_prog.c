@@ -600,6 +600,7 @@ void kst_prog_write_go(kst_prog_t *p)
         p->journal_open = true;
         p->journal_port = p->port;
         p->journal_pin = pin_of(p, p->port);
+        p->journal_node = p->node;
         p->journal_target = p->held_target;
         p->held_journal = true;
     }
@@ -614,6 +615,7 @@ void kst_prog_write_go(kst_prog_t *p)
         p->journal_open = true;
         p->journal_port = p->port;
         p->journal_pin = pin_of(p, p->port);
+        p->journal_node = p->node;
         p->held_over = false;
         p->held_journal = true;
     }
@@ -886,7 +888,7 @@ static bool journal_fits(const kst_prog_t *p)
 {
     const uint32_t free_regs = journal_detours(p);
 
-    if (p->port != p->journal_port) {
+    if (!kst_prog_journal_at(p, p->node, p->port, pin_of(p, p->port))) {
         return false;
     }
     for (unsigned reg = 0; reg < KST_REG_COUNT; ++reg) {
@@ -1786,6 +1788,9 @@ void kst_prog_feed(kst_prog_t *p, const kst_prog_feed_t *f)
             }
         } else {
             p->port = f->rd.port_no;
+            if (!p->wrote_known) {
+                p->node = f->node;  /* a session of before this start */
+            }
         }
     }
     /* A panel that started on a held port: the images the port holds are
@@ -1924,6 +1929,12 @@ bool kst_prog_journal_held(const kst_prog_t *p)
     return p->journal;
 }
 
+bool kst_prog_journal_in(const kst_prog_t *p, kst_field_id_t fid)
+{
+    return p->journal && kst_field_get(&p->journal_img, fid)
+                             != kst_field_get(&p->journal_target, fid);
+}
+
 bool kst_prog_journal_other(const kst_prog_t *p)
 {
     return p->journal && p->journal_other;
@@ -1932,6 +1943,19 @@ bool kst_prog_journal_other(const kst_prog_t *p)
 uint8_t kst_prog_journal_port(const kst_prog_t *p)
 {
     return p->journal_port;
+}
+
+bool kst_prog_journal_at(const kst_prog_t *p, uint8_t node, uint8_t port,
+                         uint8_t gpio)
+{
+    if (node == 0u) {
+        return (p->journal_node == 0u || p->journal_node == KST_PROG_NODE_OPEN)
+               && port == p->journal_port;
+    }
+    if (p->journal_node != KST_PROG_NODE_OPEN) {
+        return node == p->journal_node;
+    }
+    return p->journal_pin != KST_PROG_NO_PIN && gpio == p->journal_pin;
 }
 
 uint8_t kst_prog_journal_pin(const kst_prog_t *p)
@@ -2258,6 +2282,7 @@ kst_prog_msg_id_t kst_prog_connect(kst_prog_t *p, uint8_t port)
     /* The session begins under this model: every write of it is seen. */
     p->wrote_known = true;
     p->port = port;
+    p->node = p->f.node;
     p->chain_read = true;
     p->cycle_cut = false;
     p->cycle_off = false;

@@ -14,11 +14,15 @@
 #include "servo_limrun.h"
 
 /** @brief The layout's number, in the fifth byte. */
-#define LAYOUT 3u
+#define LAYOUT 4u
+/** @brief The one before it: four fields, no NEUTRAL. */
+#define LAYOUT_OLD 3u
 /** @brief Bytes before the first record, and of a record. */
 #define HEAD_BYTES 12u
-#define REC_BYTES  112u /**< of a record */
-#define DONE_BYTES 28u  /**< of a closed one */
+#define REC_BYTES  120u /**< of a record */
+#define REC_BYTES_OLD 112u /**< of one of LAYOUT_OLD */
+#define DONE_BYTES 30u  /**< of a closed one */
+#define DONE_BYTES_OLD 28u /**< of one of LAYOUT_OLD */
 
 /** @brief The first bytes. */
 static const uint8_t k_magic[4] = { 'S', 'O', 'R', 'G' };
@@ -87,6 +91,20 @@ static unsigned shared_reg(const uint16_t v[SERVO_ORIG_FIELDS])
            | (((unsigned)v[SERVO_ORIG_F_UPPER] >> 8u) << 8u);
 }
 
+/** @brief Whether NEUTRAL, in KST's registers 0B and 0A, is the old or the
+ *         new in each.  One that no run of the record wrote says nothing: a
+ *         person can have set it since.
+ *  @param o the record  @param now what the servo holds; 0 not known
+ *  @return true then */
+static bool neutral_fits(const servo_orig_t *o, unsigned now)
+{
+    const unsigned a = o->left[SERVO_ORIG_F_NEUTRAL];
+    const unsigned b = o->sent[SERVO_ORIG_F_NEUTRAL];
+    return now == 0u || o->value[SERVO_ORIG_F_NEUTRAL] == 0u
+           || (either(now & 0xFFu, a & 0xFFu, b & 0xFFu)
+               && either(now >> 8u, a >> 8u, b >> 8u));
+}
+
 /** @brief One value beside another.
  *  @param a the one  @param b the other  @return true then */
 static bool beside(uint16_t a, uint16_t b)
@@ -114,7 +132,8 @@ bool servo_orig_fits(const servo_orig_t *o, const servo_orig_read_t *r)
            && either(now[SERVO_ORIG_F_UPPER] & 0xFFu,
                      a[SERVO_ORIG_F_UPPER] & 0xFFu,
                      b[SERVO_ORIG_F_UPPER] & 0xFFu)
-           && either(shared_reg(now), shared_reg(a), shared_reg(b));
+           && either(shared_reg(now), shared_reg(a), shared_reg(b))
+           && neutral_fits(o, now[SERVO_ORIG_F_NEUTRAL]);
 }
 
 const servo_orig_t *servo_orig_of(const servo_orig_list_t *l,
@@ -279,6 +298,7 @@ static void close_one(servo_orig_list_t *l, uint32_t no, bool back)
         servo_orig_done_t *d = &l->done[l->done_n++];
         memcpy(d->id, o->who.id, sizeof(d->id));
         memcpy(d->value, o->value, sizeof(d->value));
+        d->neutral = 0u;    /* a PASS leaves the center as it is */
     }
     for (; k + 1u < l->n && k + 1u < SERVO_ORIG_MAX; ++k) {
         l->rec[k] = l->rec[k + 1u];
@@ -296,13 +316,25 @@ void servo_orig_restoring(servo_orig_list_t *l, uint32_t no,
         servo_orig_t *to = &l->rec[o - l->rec];
         memcpy(to->left, now, sizeof(to->left));
         memcpy(to->sent, to->value, sizeof(to->sent));
+        if (to->value[SERVO_ORIG_F_NEUTRAL] == 0u) {
+            /* No run wrote it: the restore leaves it as it is. */
+            to->sent[SERVO_ORIG_F_NEUTRAL] = now[SERVO_ORIG_F_NEUTRAL];
+        }
         to->last = ++l->seq;
     }
 }
 
 void servo_orig_restored(servo_orig_list_t *l, uint32_t no)
 {
-    close_one(l, no, true);
+    const servo_orig_t *o = servo_orig_by_no(l, no);
+    if (o != NULL) {
+        const uint16_t neutral = o->value[SERVO_ORIG_F_NEUTRAL];
+        const bool told = o->who.id[0] != '\0';
+        close_one(l, no, true);
+        if (told) {
+            l->done[l->done_n - 1u].neutral = neutral;
+        }
+    }
 }
 
 void servo_orig_drop(servo_orig_list_t *l, uint32_t no)
@@ -321,6 +353,16 @@ bool servo_orig_closed(const servo_orig_list_t *l, const char *id,
         }
     }
     return false;
+}
+
+uint16_t servo_orig_closed_center(const servo_orig_list_t *l, const char *id)
+{
+    for (unsigned i = l->done_n; i > 0u; --i) {
+        if (both(l->done[i - 1u].id, id) && l->done[i - 1u].neutral != 0u) {
+            return l->done[i - 1u].neutral;
+        }
+    }
+    return 0u;
 }
 
 /* ---------------------------------------------------------------- the run */
@@ -357,6 +399,7 @@ static servo_orig_t *open_one(servo_orig_list_t *l, const servo_orig_read_t *r,
     o->no   = ++l->seq;
     o->when = when;
     memcpy(o->value, r->now, sizeof(o->value));
+    o->value[SERVO_ORIG_F_NEUTRAL] = 0u;    /* until a run writes it */
     for (unsigned g = 0u; g < 2u; ++g) {
         o->wide[g] = wide[g] > r->now[g] ? wide[g] : r->now[g];
         o->side[g] = -1;
@@ -398,6 +441,16 @@ void servo_orig_write(servo_orig_list_t *l, const servo_orig_read_t *r,
             }
         }
         l->run = o->no;
+    }
+    if (o->value[SERVO_ORIG_F_NEUTRAL] == 0u
+        && want[SERVO_ORIG_F_NEUTRAL] != r->now[SERVO_ORIG_F_NEUTRAL]) {
+        /* The first write of NEUTRAL: the one to put back. */
+        o->value[SERVO_ORIG_F_NEUTRAL] = r->now[SERVO_ORIG_F_NEUTRAL];
+        for (unsigned k = 0u; k < l->done_n; ++k) {
+            if (both(l->done[k].id, r->who.id)) {
+                l->done[k].neutral = 0u;    /* not its center any more */
+            }
+        }
     }
     memcpy(o->left, r->now, sizeof(o->left));
     memcpy(o->sent, want, sizeof(o->sent));
@@ -443,6 +496,16 @@ static void take_back(servo_orig_list_t *l)
     ++l->seq;
 }
 
+/** @brief No run writes any more.  @param l the records */
+static void run_over(servo_orig_list_t *l)
+{
+    l->run    = 0u;
+    l->begun  = false;
+    l->closes_n = 0u;
+    l->opened = false;
+    l->pushed = false;
+}
+
 /** @brief A PASS: the run's record, and those noted as it began, the one
  *         that gave its place to the run's among them.
  *  @param l the records */
@@ -475,11 +538,29 @@ void servo_orig_end(servo_orig_list_t *l, bool passed, bool open,
         }
         ++l->seq;
     }
-    l->run    = 0u;
-    l->begun  = false;
-    l->closes_n = 0u;
-    l->opened = false;
-    l->pushed = false;
+    run_over(l);
+}
+
+void servo_orig_end_center(servo_orig_list_t *l, bool accepted, bool open)
+{
+    servo_orig_t *o = of_the_run(l);
+    if (o != NULL && l->opened && (accepted || !open)) {
+        close_one(l, o->no, false);
+        take_back(l);
+    } else if (o != NULL && !open) {
+        *o = l->before;             /* the write was never sent */
+        ++l->seq;
+    } else if (o != NULL && accepted) {
+        /* The new center is the servo's: the ends alone are still to be put
+         * back, and RESTORE leaves NEUTRAL as it is. */
+        o->value[SERVO_ORIG_F_NEUTRAL] = 0u;
+        ++l->seq;
+        if (memcmp(o->value, o->left,
+                   SERVO_ORIG_F_NEUTRAL * sizeof(o->value[0])) == 0) {
+            close_one(l, o->no, false); /* a FINE CENTER's: nothing is left */
+        }
+    }
+    run_over(l);
 }
 
 /* --------------------------------------------------------------- the bytes */
@@ -503,7 +584,7 @@ static const uint8_t *get_text(char *to, const uint8_t *p, size_t n)
     return p + n;
 }
 
-/** @brief The bytes of a record: 111 and one of 0. */
+/** @brief The bytes of a record: 117 and three of 0. */
 _Static_assert(1u + 1u + SERVO_IDENT_UNIT + SERVO_ORIG_ID + SERVO_IDENT_MODEL
                    + 2u + 12u + 6u * SERVO_ORIG_FIELDS + 4u + 2u
                    + SERVO_ORIG_FILE <= REC_BYTES, "a record fits its bytes");
@@ -538,8 +619,9 @@ static void put_one(uint8_t *p, const servo_orig_t *o)
 }
 
 /** @brief A record from bytes.
- *  @param o receives it  @param p REC_BYTES */
-static void get_one(servo_orig_t *o, const uint8_t *p)
+ *  @param o receives it, zeroed  @param p its bytes
+ *  @param fields how many fields its layout has */
+static void get_one(servo_orig_t *o, const uint8_t *p, unsigned fields)
 {
     o->who.family = p[0];
     o->who.cw     = p[1] != 0u;
@@ -551,7 +633,7 @@ static void get_one(servo_orig_t *o, const uint8_t *p)
     o->last    = base_le32(p + 6u);
     o->when    = base_le32(p + 10u);
     p += 14u;
-    for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f, p += 6u) {
+    for (unsigned f = 0u; f < fields; ++f, p += 6u) {
         o->value[f] = base_le16(p);
         o->left[f]  = base_le16(p + 2u);
         o->sent[f]  = base_le16(p + 4u);
@@ -581,6 +663,7 @@ size_t servo_orig_put(const servo_orig_list_t *l,
         p = put_text(p, l->done[i].id, sizeof(l->done[i].id));
         p = base_put_le16(p, l->done[i].value[0]);
         p = base_put_le16(p, l->done[i].value[1]);
+        p = base_put_le16(p, l->done[i].neutral);
     }
     p = base_put_le32(p, base_crc32_fast(0u, buf, (size_t)(p - buf)));
     return (size_t)(p - buf);
@@ -599,12 +682,15 @@ bool servo_orig_same(const uint8_t *a, size_t an, const uint8_t *b, size_t bn)
 bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
 {
     if (buf == NULL || n < HEAD_BYTES + 4u
-        || memcmp(buf, k_magic, sizeof(k_magic)) != 0 || buf[4] != LAYOUT
+        || memcmp(buf, k_magic, sizeof(k_magic)) != 0
+        || (buf[4] != LAYOUT && buf[4] != LAYOUT_OLD)
         || buf[5] > SERVO_ORIG_MAX || buf[6] > SERVO_ORIG_DONE) {
         return false;
     }
-    const size_t body = HEAD_BYTES + REC_BYTES * (size_t)buf[5]
-                        + DONE_BYTES * (size_t)buf[6];
+    const bool old = buf[4] == LAYOUT_OLD;
+    const size_t rec = old ? REC_BYTES_OLD : REC_BYTES;
+    const size_t body = HEAD_BYTES + rec * (size_t)buf[5]
+                        + (old ? DONE_BYTES_OLD : DONE_BYTES) * (size_t)buf[6];
     if (n < body + 4u
         || base_crc32_fast(0u, buf, body) != base_le32(&buf[body])) {
         return false;
@@ -618,13 +704,14 @@ bool servo_orig_get(servo_orig_list_t *l, const uint8_t *buf, size_t n)
     l->done_n = buf[6];
     l->seq = seq;
     const uint8_t *p = &buf[HEAD_BYTES];
-    for (unsigned i = 0u; i < l->n; ++i, p += REC_BYTES) {
-        get_one(&l->rec[i], p);
+    for (unsigned i = 0u; i < l->n; ++i, p += rec) {
+        get_one(&l->rec[i], p, SERVO_ORIG_FIELDS - (old ? 1u : 0u));
     }
-    for (unsigned i = 0u; i < l->done_n; ++i, p += 4u) {
+    for (unsigned i = 0u; i < l->done_n; ++i, p += old ? 4u : 6u) {
         p = get_text(l->done[i].id, p, sizeof(l->done[i].id));
         l->done[i].value[0] = base_le16(p);
         l->done[i].value[1] = base_le16(p + 2u);
+        l->done[i].neutral  = old ? 0u : base_le16(p + 4u);
     }
     return true;
 }

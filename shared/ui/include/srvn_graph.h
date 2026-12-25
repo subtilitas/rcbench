@@ -46,7 +46,7 @@ extern "C" {
 typedef enum {
     SRVN_SPAN_10S = 0, /**< 200 buckets of 50ms */
     SRVN_SPAN_60S,     /**< 200 buckets of 300ms */
-    SRVN_SPANS
+    SRVN_SPANS         /**< the number of spans */
 } srvn_span_t;
 
 /** @brief The quantities a bucket holds. */
@@ -55,7 +55,7 @@ typedef enum {
     SRVN_Q_IN,          /**< pulse in, µs */
     SRVN_Q_OUT,         /**< pulse out, µs */
     SRVN_Q_VOLT,        /**< the port's mean voltage, mV */
-    SRVN_QS
+    SRVN_QS             /**< the number of quantities */
 } srvn_q_t;
 
 /** @brief One span. */

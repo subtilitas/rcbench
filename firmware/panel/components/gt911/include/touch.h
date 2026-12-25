@@ -104,7 +104,10 @@ bool touch_wait_event(touch_event_t *out, uint32_t *seq, uint32_t timeout_ms);
  */
 uint32_t touch_published(void);
 
-/** Drop any queued events (useful after a screen change). */
+/**
+ * @brief Drop every queued event, as after a screen change.  Their numbers
+ *        are missing from what the consumer takes next, which reads as a loss.
+ */
 void touch_flush_events(void);
 
 /**

@@ -50,7 +50,7 @@ extern "C" {
 /** @brief Bytes of a DEVICE job's file name, its terminator included. */
 #define WIFI_DEV_NAME_MAX 56u
 
-/** What the screen draws, as a copy. */
+/** @brief What the screen draws, as a copy. */
 typedef struct {
     wa_t            w;  /**< The session's state. */
     wa_conf_t       conf;  /**< The kept settings. */
@@ -152,7 +152,7 @@ void wifi_access_end_linger(void);
  * @return true when the network was kept
  */
 bool wifi_access_save_net(const char *ssid, const char *pass);
-/** FORGET: no home network, the access code on. */
+/** @brief FORGET: no home network, the access code on. */
 void wifi_access_forget(void);
 /**
  * @brief Switch the access code the page asks for on or off.
@@ -170,7 +170,11 @@ void wifi_access_set_code(bool on);
  */
 bool wifi_access_set_kept(wa_kept_t which, const char *value);
 
-/** Drop a received or staged image.  Nothing while one is taken. */
+/**
+ * @brief Drop a received or staged image.  The connection of one still
+ *        arriving closes without an answer; one in its check is answered as
+ *        refused.  Nothing while one is taken.
+ */
 void wifi_access_discard(void);
 
 /**

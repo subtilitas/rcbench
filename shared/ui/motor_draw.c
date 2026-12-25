@@ -160,6 +160,7 @@ static void draw_header(gfx_canvas_t *c, bool on_live)
  * SET_MOTOR_KV when it does not.  Nothing is assumed: with neither, the field
  * is drawn empty and no efficiency is shown, because a guessed kV produces a
  * plausible-looking percentage that is wrong.
+ * @param c the canvas
  */
 static void draw_derived(gfx_canvas_t *c)
 {
@@ -260,6 +261,7 @@ static void rpm_over_text(char *now, size_t now_n, char *peak, size_t peak_n)
  *        SENSE page, and how far each is from the INA228's, the ESC's less the
  *        INA228's.  An ESC that reports a current with no sensor behind it shows
  *        here as a difference the size of the reading.
+ * @param c the canvas
  */
 static void draw_esc_says(gfx_canvas_t *c)
 {
@@ -300,6 +302,7 @@ static void draw_esc_says(gfx_canvas_t *c)
 /**
  * @brief Draws the readings table: a row per channel with its present value
  *        and its extreme.
+ * @param c the canvas
  */
 static void draw_table(gfx_canvas_t *c)
 {
@@ -444,6 +447,7 @@ static void draw_rail_card(gfx_canvas_t *c, gfx_rect_t r,
 
 /**
  * @brief The rail: one card per channel, live value over its extreme.
+ * @param c the canvas
  */
 static void draw_heroes(gfx_canvas_t *c)
 {
@@ -470,6 +474,7 @@ static void draw_heroes(gfx_canvas_t *c)
 /**
  * @brief What the run has taken out of the pack, on the CONTROL card's title
  *        line, right of its tag: STEUERUNG's 9 cells of 8px and the tab's 26.
+ * @param c the canvas
  */
 static void draw_totals(gfx_canvas_t *c)
 {
@@ -505,13 +510,24 @@ static void draw_totals(gfx_canvas_t *c)
  * longest of the three in the language showing, so ui_panel_header() lays
  * out the same tab for each and one repaints over another in place.
  */
-enum { TAG_LIVE = 0, TAG_HELD, TAG_IDLE, TAG_COUNT };
+enum {
+    TAG_LIVE = 0,  /**< the plot runs, or another pane is shown */
+    TAG_HELD,      /**< the plot is stopped and holds a trace */
+    TAG_IDLE,      /**< the plot is stopped and empty */
+    TAG_COUNT
+};
 /** @brief Text of each telemetry tag: LIVE, HELD, IDLE. */
 static const ui_text_id_t k_tag[TAG_COUNT] = {
     TX_MO_TAG_LIVE, TX_MO_TAG_HELD, TX_MO_TAG_IDLE,
 };
 
-/** @brief Writes the tag's text, padded to the widest tag. */
+/**
+ * @brief Writes the tag's text, padded to the widest tag.
+ * @param tag the tag, TAG_*
+ * @param buf takes the text
+ * @param n the size of @p buf, bytes
+ * @return @p buf
+ */
 static const char *tag_text(uint8_t tag, char *buf, size_t n)
 {
     return ui_tr_pad(k_tag, TAG_COUNT, tag, buf, n);
@@ -520,6 +536,7 @@ static const char *tag_text(uint8_t tag, char *buf, size_t n)
 /**
  * @brief Returns the tag of the telemetry heading: LIVE while the plot is not
  *        shown or runs, HELD or IDLE otherwise.
+ * @return a TAG_* value
  */
 static uint8_t telemetry_tag(void)
 {
@@ -586,6 +603,10 @@ static void draw_throttle(gfx_canvas_t *c, bool ctrl_moved)
 /**
  * @brief A session on PROGRAM, full width: the output strip in the strip row, on
  *        its text, and the session under it, on its revision.
+ * @param c the canvas
+ * @param bit the framebuffer's bit in drawn_mask
+ * @param buf the framebuffer, 0 or 1
+ * @param ps the session's hooks
  */
 __attribute__((noinline))
 static void render_session(gfx_canvas_t *c, unsigned bit, int buf,
@@ -741,6 +762,9 @@ static void draw_footer(gfx_canvas_t *c)
 /**
  * @brief Draws the screen's body into the frame buffer @p buf: the strip, the
  *        page of the task and the rail.
+ * @param c the canvas
+ * @param bit the framebuffer's bit in drawn_mask
+ * @param buf the framebuffer, 0 or 1
  */
 __attribute__((noinline))
 static void render_body(gfx_canvas_t *c, unsigned bit, int buf)

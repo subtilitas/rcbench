@@ -123,7 +123,10 @@ fw_version_t panel_devimg_want(devimg_id_t id)
                            RCBENCH_VERSION_RC };
 }
 
-/** @brief The release the panel runs: the tag every image is fetched of. */
+/**
+ * @brief The release the panel runs: the tag every image is fetched of.
+ * @return the version this firmware was built as
+ */
 static fw_version_t release(void)
 {
     return panel_devimg_want(DEVIMG_DIAL);

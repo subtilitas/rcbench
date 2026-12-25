@@ -333,6 +333,15 @@ void rio_prog_publish(rio_prog_t *p, const rio_t *r, const rio_prog_in_t *in,
 void rio_prog_kst_feed(const rio_prog_pub_t *pub, kst_prog_feed_t *f);
 
 /**
+ * @brief The start of a KST model's feed that lives on from pass to pass:
+ *        nothing of the pass before stays in it, and a session on a servo
+ *        node's port has rio_prog_kst_feed().  The caller fills the rest.
+ * @param pub The node half's publication; NULL for a port of the bench.
+ * @param f   The feed.
+ */
+void rio_prog_kst_begin(const rio_prog_pub_t *pub, kst_prog_feed_t *f);
+
+/**
  * @brief A HITEC command the control task claimed but could not hand to the
  *        node half (its queue full): answered HITEC_LINK_START_BUSY in the
  *        feed while its id is newer than the node's last answer, so the

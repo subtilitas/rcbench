@@ -113,6 +113,7 @@ servo_run_code_t svs_code_limit(servo_limrun_why_t why,
         [SERVO_LIMRUN_WHY_LOADED]         = SERVO_RUN_C_LOADED,
         [SERVO_LIMRUN_WHY_CENTER]         = SERVO_RUN_C_AT_CENTER,
         [SERVO_LIMRUN_WHY_NEAR]           = SERVO_RUN_C_END_NEAR,
+        [SERVO_LIMRUN_WHY_NEW_CENTER]     = SERVO_RUN_C_NEW_CENTER,
     };
     if (why == SERVO_LIMRUN_WHY_TEST) {
         return svs_code_abort(test, by_person);
@@ -488,6 +489,9 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
             center_values(&o->values);
             o->files = SERVO_RUN_F_NONE;
             break;
+        }
+        if (kind == SERVO_RUN_FINE) {
+            lim_seam_ident(&o->ident);  /* with the new center */
         }
         if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
             lim_seam_ident(&o->ident);

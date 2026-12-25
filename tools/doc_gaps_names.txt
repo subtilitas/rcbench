@@ -14,3 +14,5 @@ shared/settings/include/settings.h	SET_INA_W_*	part and channel, as the comment 
 shared/settings/include/settings.h	SET_INA_SH_*	part and channel, as the comment above the rows says
 shared/settings/include/settings.h	SET_INA_LIM_*	part and channel, as the comment above the rows says
 shared/settings/include/settings.h	SET_RXP_MAP*	the bank channel is the number
+shared/ui/include/ui_cats_art.h	UI_CAT_SPOT_*	written by tools/gen_cats.py; shared/ui/picker_cat.c says where each one is
+shared/ui/include/ui_keypad.h	UI_KEY_?	the digit on the key
