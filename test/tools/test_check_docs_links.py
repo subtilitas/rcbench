@@ -62,6 +62,18 @@ def test_links_that_open_pass(tree):
     assert walk(tree) == []
 
 
+def test_an_anchor_line_keeps_an_old_name(tree):
+    """A line `<a id="..."></a>` is an anchor; in a sentence it is none."""
+    (tree / "docs" / "Page.md").write_text(
+        '# Page\n\n<a id="old-name"></a>\n\n## New name\n\n'
+        'Text <a id="in-text"></a> here.\n', encoding="utf-8")
+    (tree / "CHANGELOG.md").write_text(
+        "[a](docs/Page.md#old-name) [b](docs/Page.md#new-name) "
+        "[c](docs/Page.md#in-text)\n", encoding="utf-8")
+    assert walk(tree) == ["CHANGELOG.md: #in-text points into Page.md, "
+                          "which has no such heading"]
+
+
 def test_a_root_page_that_is_missing_is_skipped(tree):
     """A tree without the three pages is walked without them."""
     assert walk(tree) == []
