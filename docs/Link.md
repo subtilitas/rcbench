@@ -1877,7 +1877,7 @@ LA_CTL, read. A 32-bit value takes two registers, the low word first.
 | 11, 12 | `COUNT` | events or samples held |
 | 13, 14 | `TRIG` | the event or sample of the trigger; 0xFFFFFFFF none |
 | 15, 16 | `BYTES` | the capture's length, bytes |
-| 17, 18 | `CRC` | CRC-32 over the bytes, as ZIP takes it (`base_crc32_small()`) |
+| 17, 18 | `CRC` | CRC-32 over the bytes, as ZIP takes it (`la_crc32()` on the IOmcu, `base_crc32_small()` on the panel) |
 | 19 | `BLOCKS` | blocks of 62 bytes |
 | 20 | `GEN` | the capture's number: 1 more for every capture started, modulo 65536 |
 | 21 | `FLAGS` | bit 0 a capture source, bit 1 the capture dropped a state, bit 2 a selected pin is one the bench holds |

@@ -2,8 +2,8 @@
  * @file
  * @brief CRC-32 as ZIP takes it, computed bit by bit; see base_crc32.h.
  *
- * A file of its own: an image that does not call it, such as the IOmcu's
- * normal one, takes nothing of it from the library.
+ * A file of its own: an image that does not call it, such as every IOmcu
+ * image, takes nothing of it from the library.
  *
  * SPDX-License-Identifier: MIT
  */

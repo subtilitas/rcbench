@@ -8,8 +8,9 @@
  *   file tags, the files of a plane, a settings backup, the PNG screenshots,
  *   and FILES' editor, which compares the file on the card with the one it
  *   opened before SAVE writes over it (fm_ops.h fm_job_match()).
- * - base_crc32_small() has no table: the logic analyser's capture
- *   (LINK_LC_CRC_LO/HI), on the IOmcu and on the panel.
+ * - base_crc32_small() has no table: the panel's check of a fetched logic
+ *   analyser capture (la_xfer.c) against LINK_LC_CRC_LO/HI.  The IOmcu
+ *   computes that sum with la_crc32() (protocols/la).
  *
  * The table is constant, so tasks that sum at the same time share nothing
  * they write.  Pure C: no card access, no heap.

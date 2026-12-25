@@ -2045,7 +2045,7 @@ Wort zuerst.
 | 11, 12 | `COUNT` | gehaltene Ereignisse oder Samples |
 | 13, 14 | `TRIG` | das Ereignis oder Sample des Triggers; 0xFFFFFFFF keines |
 | 15, 16 | `BYTES` | die Länge des Captures, Byte |
-| 17, 18 | `CRC` | CRC-32 über die Bytes, wie ZIP sie nimmt (`base_crc32_small()`) |
+| 17, 18 | `CRC` | CRC-32 über die Bytes, wie ZIP sie nimmt (`la_crc32()` auf dem IOmcu, `base_crc32_small()` auf dem Panel) |
 | 19 | `BLOCKS` | Blöcke zu 62 Byte |
 | 20 | `GEN` | die Nummer des Captures: 1 mehr für jeden gestarteten Capture, modulo 65536 |
 | 21 | `FLAGS` | Bit 0 eine Capture-Quelle, Bit 1 der Capture hat einen Zustand verloren, Bit 2 ein gewählter Pin ist einer, den der Prüfstand hält |

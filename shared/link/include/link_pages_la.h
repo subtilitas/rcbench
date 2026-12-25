@@ -29,7 +29,8 @@
  *   TRIG      the event or sample of the trigger, 32 bits;
  *             LINK_LA_NO_TRIG while none fired.
  *   BYTES     the capture's length in bytes, 32 bits.
- *   CRC       base_crc32_small() over those bytes, 32 bits.
+ *   CRC       CRC-32 of ZIP over those bytes, 32 bits: la_crc32() on the
+ *             IOmcu, base_crc32_small() on the panel.
  *   BLOCKS    blocks of LINK_LD_BYTES the capture takes.
  *   GEN       the capture's number: 1 more for every capture started,
  *             modulo 65536, never 0 once one started.
@@ -81,7 +82,7 @@ enum {
     LINK_LC_TRIG_HI,    /**< high word                                   */
     LINK_LC_BYTES_LO,   /**< the capture's length in bytes, low word     */
     LINK_LC_BYTES_HI,   /**< high word                                   */
-    LINK_LC_CRC_LO,     /**< base_crc32_small() of the capture, low */
+    LINK_LC_CRC_LO,     /**< CRC-32 of the capture, low */
     LINK_LC_CRC_HI,     /**< high word                                   */
     LINK_LC_BLOCKS,     /**< blocks of LINK_LD_BYTES                     */
     LINK_LC_GEN,        /**< the capture's number                        */
