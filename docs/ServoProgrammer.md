@@ -877,7 +877,11 @@ the card's folder `BENCH/KST/CONF` with the line `RCBENCH KST 2`, the lines
 hexadecimal digits: `0D` for GPIO 13, `FF` when the panel knew no pin for the
 port. A record of version 1 (`RCBENCH KST 1`, no `pin=` line) is read and
 names the port only. A pin above GPIO 47 reads the same way: the record
-stands and its lines name the port. A file whose check fails is not
+stands and its lines name the port. A write on a servo node's port makes a
+record of version 3, `RCBENCH KST 3`, with the line `node=` behind `pin=`: 1
+to 9 for S1 to S9. `port=` and `pin=` are the node's then. A record of version 2 or 1 does not say whose
+port it is: it counts for the bench's port of that number, and for the servo node's port
+that drives the GPIO in `pin=`. A file whose check fails is not
 used: `Cannot read KST.TXT on the card. The file will not be used.` The name `KST`
 is the record's: no servo file takes it, and the list of files leaves it
 out.
@@ -1148,7 +1152,7 @@ its page names each value the tabs hide that the restore changes.
 | `Backup of the first settings read in this session.` | every register that differs, by the IOmcu from the image it holds itself; without the limit checks, and the page says so. A register that differs and that no write of the session changed ends the restore before its first write | nothing |
 | `Settings before the interrupted write.` | the editable fields, as a write with every limit check | the locked fields, register 00 and the pairing value |
 | `Settings before the limit run.` | with a [label](Servo.md#labelled-servos-filing) only: LEFT ANGLE, RIGHT ANGLE, PULSE LOWER and PULSE UPPER as this servo had them before its first failed [limit run](#the-limit-run), as a write with every limit check | every other field |
-| `Values before a failed run (4).` | the same four fields of the record picked from the list ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)) | every other field |
+| `Values before a failed run (4).` | the same four fields, and NEUTRAL where FINE CENTER wrote it, of the record picked from the list ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)) | every other field |
 
 A restore from the panel's image is an ordinary write: the IOmcu
 accepts an unchecked restore only of the backup it holds itself, and that
@@ -1317,8 +1321,8 @@ the write, `Discard the record of the interrupted write.` in the restore
 list ends the question. If it is not, **LEAVE** keeps the record for the
 servo of the write.
 
-The record belongs to one servo. A servo read on another port is not that
-servo, and neither is one with a register that holds neither the value of
+The record belongs to one servo. A servo read on another port, also on the
+port of the same number of a servo node or of the bench, is not that servo, and neither is one with a register that holds neither the value of
 the image before the write nor the value the write was to leave: `The interrupted write affected a different servo.` `It was connected to GPIO 13. Discard the record under RESTORE.` For a record that holds no pin the line names the
 port: `It was connected to port 1. Discard the record under RESTORE.` Nothing is restored, edited or written while that
 stands, and **RESTORE** holds the discard entry only. **LEAVE** and a

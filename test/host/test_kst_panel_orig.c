@@ -16,6 +16,7 @@
 #include "servo_active.h"
 #include "servo_end_ask.h"
 #include "servo_orig_keep.h"
+#include "servo_run.h"
 
 /* Of servo_screen_int.h, whose layout macros are the rig's too. */
 void servo_orig_keep_begin(void);
@@ -331,7 +332,7 @@ TEST_CASE(the_flash_is_written_after_the_run)
     page_leave();
     servo_orig_keep_frame(true, 60000u, flash_store);
     CHECK_EQ(g_flash.writes, 3u);
-    CHECK_EQ(g_flash.n, 44u);           /* the label's closed one */
+    CHECK_EQ(g_flash.n, 46u);           /* the label's closed one */
     /* A run that passes leaves the list as the flash has it: the same servo
      * closed: no write. */
     const uint32_t seq = kept().seq;
@@ -693,7 +694,7 @@ TEST_CASE(nine_failed_runs_in_the_list)
         r.now[0] = r.now[1] = (uint16_t)(140u + k);
         r.now[2] = 1125u;
         r.now[3] = 2625u;
-        const uint16_t want[4] = { (uint16_t)(20u + k), 30u, 1125u, 2625u };
+        const uint16_t want[SERVO_ORIG_FIELDS] = { (uint16_t)(20u + k), 30u, 1125u, 2625u };
         servo_orig_write(&l, &r, want, 1797000000u);
         servo_orig_landed(&l, want);
         servo_orig_end(&l, false, true, k_side);
@@ -764,6 +765,11 @@ TEST_CASE(a_restore_cut_in_the_middle_goes_on)
     kst_prog_run_original(M, NULL);
     page_open();
     CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    /* The values sent are the first ones now: the list names the ends, not
+     * a NEUTRAL that no run wrote. */
+    list_open(1u);
+    CHECK(strncmp(kst_panel_choice_label(0), "150/150 ", 8) == 0);
+    tap(kst_panel_cancel_rect());
     page_leave();
     CHECK(to_a_write(false));
     stop_run();
@@ -820,6 +826,69 @@ TEST_CASE(values_set_by_hand_are_restored_and_not_the_older_ones)
     page_open();
     CHECK(!kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
     CHECK_EQ(servo_orig_keep_count(true), 2u);
+    page_leave();
+}
+
+/* LIMIT RUN writes no NEUTRAL: one a person sets after the stopped run is
+ * theirs.  RESTORE is offered by itself all the same and leaves it. */
+TEST_CASE(a_center_set_by_hand_stays_through_a_restore)
+{
+    bench();
+    const uint16_t was = servo(KST_F_NEUTRAL);
+    CHECK(to_a_write(true));
+    stop_run();
+    page_open();
+    edit(KST_F_NEUTRAL, (uint16_t)(was + 20u));
+    hold_write();
+    settle();
+    lr_ms(60u);
+    CHECK_EQ(servo(KST_F_NEUTRAL), was + 20u);
+    CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    page_leave();
+    page_open();
+    CHECK(kst_prog_restore_offered(M, KST_PROG_FROM_RUN));
+    restore();
+    CHECK_EQ(servo(KST_F_LEFT_ANGLE), 150u);
+    CHECK_EQ(servo(KST_F_RIGHT_ANGLE), 150u);
+    CHECK_EQ(servo(KST_F_NEUTRAL), was + 20u);
+    CHECK_EQ(kept().n, 0u);
+    CHECK_EQ(servo_run_center_back("KST_X10-0000A"), 0u);
+    page_leave();
+}
+
+/* FINE CENTER's record puts NEUTRAL back, and says so for the batch. */
+TEST_CASE(a_center_of_a_run_comes_back_with_a_restore)
+{
+    bench();
+    const uint16_t was = servo(KST_F_NEUTRAL);
+    servo_orig_list_t l = kept();
+    servo_orig_read_t r;
+    memset(&r, 0, sizeof(r));
+    r.who.family = SERVO_LIMRUN_FAM_KST;
+    (void)snprintf(r.who.id, sizeof(r.who.id), "KST_X10-0000A");
+    static const kst_field_id_t k_f[SERVO_ORIG_FIELDS] = {
+        KST_F_LEFT_ANGLE, KST_F_RIGHT_ANGLE, KST_F_PULSE_LOWER,
+        KST_F_PULSE_UPPER, KST_F_NEUTRAL,
+    };
+    for (unsigned f = 0u; f < SERVO_ORIG_FIELDS; ++f) {
+        r.now[f] = servo(k_f[f]);
+    }
+    uint16_t want[SERVO_ORIG_FIELDS];
+    memcpy(want, r.now, sizeof(want));
+    want[SERVO_ORIG_F_NEUTRAL] = (uint16_t)(was + 20u);
+    servo_orig_write(&l, &r, want, 0u);
+    servo_orig_end_center(&l, false, true);
+    (void)servo_orig_put(&l, g_mem[0]);
+    servo_orig_keep_start(g_mem, NULL, 0u);
+    set_reg(KST_F_NEUTRAL, (uint16_t)(was + 20u));
+    lr.armed = false;
+    lr_ms(100u);
+    page_open();
+    restore();
+    CHECK_EQ(servo(KST_F_NEUTRAL), was);
+    int32_t dus = 0;
+    CHECK(kst_field_display(KST_F_NEUTRAL, was, &dus));
+    CHECK_EQ(servo_run_center_back("KST_X10-0000A"), dus);
     page_leave();
 }
 
@@ -908,6 +977,8 @@ int main(void)
     RUN(nine_failed_runs_in_the_list);
     RUN(a_restore_cut_in_the_middle_goes_on);
     RUN(values_set_by_hand_are_restored_and_not_the_older_ones);
+    RUN(a_center_set_by_hand_stays_through_a_restore);
+    RUN(a_center_of_a_run_comes_back_with_a_restore);
     RUN(a_pass_without_a_write_closes_the_servos_record);
     RUN(a_pick_ends_with_its_page);
     return test_summary("kst_panel_orig");

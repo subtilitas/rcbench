@@ -22,6 +22,10 @@
  *    person chooses the port and plugs it in; CENTER for this servo follows.
  *  - SIDE: the plane is laid on its side, once; back upright where a person
  *    goes back to a surface that is no rudder.
+ *  - FINE: a servo of plane_batch_fine() holds its center while a person sets
+ *    its linkage (servo_fine.h).  One round of them follows CENTER's row, the
+ *    angle node still off; a servo plugged in later has it in place of
+ *    CENTER, since its hold brings the servo there.  FINING is its run.
  *  - WIRE: a servo was plugged in elsewhere than the plane says
  *    (plane_batch_rewire()): a person plugs in as drawn what stands at the
  *    ports driven next, before anything is driven.  CENTER's row asks for
@@ -70,6 +74,8 @@ typedef enum {
     PLANE_STEP_RESULT,    /**< the run is over                           */
     PLANE_STEP_END,       /**< no position is open                       */
     PLANE_STEP_WIRE,      /**< the servos to plug in as the plane says    */
+    PLANE_STEP_FINE,      /**< FINE CENTER waits for its hold             */
+    PLANE_STEP_FINING,    /**< the servo holds, a person sets the linkage */
 } plane_step_t;
 
 /** @brief How a run, or a servo's way to PULSE CENTER, ended. */
@@ -98,6 +104,7 @@ typedef struct {
                                plugged in at each port, from port 1       */
     bool        centered[PLANE_KEYS]; /**< at PULSE CENTER               */
     bool        waits[PLANE_KEYS];    /**< in CENTER's row               */
+    bool        fine[PLANE_KEYS];     /**< FINE CENTER is still to come  */
     uint16_t    wire;     /**< the ports to look at before they are
                                driven, bit 0 port 1                      */
     uint16_t    due;      /**< WIRE: those of them driven next, which the
@@ -252,6 +259,32 @@ bool plane_batch_only(plane_batch_t *b, plane_key_t only);
  */
 bool plane_batch_centered(plane_batch_t *b, plane_ended_t ended);
 
+/**
+ * @brief The positions that have a FINE CENTER still to come.  Asked before
+ *        each way on; the step that shows stays.
+ * @param b    The batch.
+ * @param want By plane_key_t.
+ */
+void plane_batch_fine(plane_batch_t *b, const bool want[PLANE_KEYS]);
+
+/** @brief FINE, its hold done: FINING.
+ *  @param b The batch.  @return false in another step. */
+bool plane_batch_fining(plane_batch_t *b);
+
+/**
+ * @brief FINING is over.  PASS: the surface stands straight, the servo is
+ *        centered, and the batch goes on.  Any other: FINE again, the servo
+ *        to be centered, which its hold does.
+ * @param b     The batch.
+ * @param ended How.
+ * @return false in another step.
+ */
+bool plane_batch_fined(plane_batch_t *b, plane_ended_t ended);
+
+/** @brief FINE: a person says that the surface stands straight, everything
+ *         off.  @param b The batch.  @return false in another step. */
+bool plane_batch_straight(plane_batch_t *b);
+
 /** @brief LOOK: the servo is driven again, with a new hold.
  *  @param b The batch.  @return false in another step. */
 bool plane_batch_look_again(plane_batch_t *b);
@@ -302,7 +335,7 @@ void plane_batch_adrift(plane_batch_t *b);
  * @brief The next open position: behind this one, else from the start, this
  *        one last.  END without one.  Not while something is driven.
  * @param b The batch.
- * @return false while CENTERING or RUNNING and without a batch.
+ * @return false while something is driven and without a batch.
  */
 bool plane_batch_next(plane_batch_t *b);
 

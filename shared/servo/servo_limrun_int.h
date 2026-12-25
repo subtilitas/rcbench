@@ -163,6 +163,29 @@ void limrun_plan(const servo_limrun_t *r, uint16_t *want, int8_t *search);
  */
 void limrun_begin_run(servo_limrun_t *r, uint32_t now_ms);
 
+/* --- FINE CENTER, servo_limrun_fine.c ------------------------------------ */
+
+/* The servo to a pulse; described at its body, servo_limrun.c. */
+void limrun_go(servo_limrun_t *r, uint16_t us, uint32_t now_ms);
+/** @brief End the run as FOUND.  @param r Run state.  @param now_ms Time, ms. */
+void limrun_found(servo_limrun_t *r, uint32_t now_ms);
+/** @brief The start, on a bench its steps left ARMED.
+ *  @param r Run state, its cfg set.  @param now_ms Time, ms. */
+void limrun_fine_start(servo_limrun_t *r, uint32_t now_ms);
+/** @brief A step.  @param r Run state, RUNNING.  @param now_ms Time, ms.
+ *  @param in What the caller knows. */
+void limrun_fine_step(servo_limrun_t *r, uint32_t now_ms,
+                      const servo_limrun_in_t *in);
+/** @brief A meter window the shell let through.
+ *  @param r Run state, RUNNING.  @param w It. */
+void limrun_fine_window(servo_limrun_t *r, const servo_test_win_t *w);
+/** @brief LEAVE ended well: ARMED is asked again.
+ *  @param r Run state, in LEAVE.  @param now_ms Time, ms. */
+void limrun_fine_left(servo_limrun_t *r, uint32_t now_ms);
+/** @brief The run ends: what the servo holds is settled.
+ *  @param r Run state. */
+void limrun_fine_over(servo_limrun_t *r);
+
 /* --- an end near the center, servo_limrun_near.c ------------------------- */
 
 /** @brief Whether a side is written: bound in the first search, and not left
