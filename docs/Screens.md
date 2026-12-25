@@ -4900,7 +4900,9 @@ run takes the highest existing number plus one, so `SUPPL041.CSV` and
 The panel scans the folder on its first write after startup, then caches
 the next number. Before using it, it checks all 12 possible names
 (6 prefixes with CSV and TXT), skipping files created in the meantime.
-It never overwrites one or fills a lower gap left by deletion.
+It never overwrites one or fills a lower gap left by deletion. A number
+with a name the card does not look up, asked twice 100ms apart, is stepped
+over; the third such number ends the attempt with `Cannot read the card. Run not recorded.`
 
 A folder containing number 999 accepts no further run, even with lower
 gaps. The band reports `Card full or not writable. Run not recorded.`
@@ -5106,7 +5108,7 @@ Nine messages say what a card did to a run. Each appears on the band:
 |---|---|
 | `No card. This run is not being recorded.` | nothing is mounted, so the run was never opened |
 | `Card is neither FAT32 nor exFAT. Run not recorded.` | the card in the slot holds no FAT volume, so nothing is mounted ([The SD card's format](#the-sd-cards-format)) |
-| `Cannot read the card. Run not recorded.` | the card would not list, so a run number could not be chosen, or the card in the slot does not mount |
+| `Cannot read the card. Run not recorded.` | the card would not list or look up a name, so a run number could not be chosen, or the card in the slot does not mount |
 | `Card full or not writable. Run not recorded.` | no run number could be created |
 | `Card too slow. Run not recorded.` | every row was dropped, so there is no file for this run at all |
 | `The card was too slow. Some data is missing from the recording.` | some rows were dropped; the file's time column shows where |
@@ -6211,7 +6213,9 @@ the whole image before it asks anything: the ESP image header for the
 ESP32-P4 (chip ID 0x0012), the application's project name `rcbench-panel`, a version of the
 form MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rcN and the appended SHA-256 (secure hash algorithm, 256
 bits). A second upload is refused while an image is waiting. CANCEL on the panel
-discards that image.
+discards that image. STOP, an ARM and leaving WI-FI drop an upload and switch
+Wi-Fi off. One still arriving gets no answer: the page says `The upload was
+interrupted.` One in its check gets `The upload was dropped on the panel.`
 A second file picker takes the image's release signature,
 `rcbench-panel-p4-vX.Y.Z.bin.sig`, 8 to 72 bytes; the page refuses another
 size before a byte is sent (`The signature file is not 8 to 72 bytes
@@ -7007,8 +7011,7 @@ bench is idle.
   it.
 - A line on its way to the card's fault log does not count. The popup
   waits for it, so the screenshot and the line do not share the card. The
-  link report writes one every 60s while the link to the IOmcu is up and
-  every 5s while it is down.
+  link report writes one every 5s while the link to the IOmcu is down.
 - Any touch event sets 100% and starts the minutes again.
 - The press that comes down on a dim screen only wakes it. Its DOWN, MOVEs
   and UP reach no screen, so it opens, steps or switches nothing. A second

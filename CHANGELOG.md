@@ -97,6 +97,19 @@ history is in git.
   plane as it was or the new state.
 - SERVO > PLANE > BATCH: the card of CENTER says `HANDS OFF: each servo moves at its own full speed`
   beside the hold, and the page says it while a servo goes to the center, on the bench and on an RSN9.
+- `BENCH/RCBENCH.LOG` gets the link report's line only while the link to the IOmcu is down. On a healthy
+  link it got `link=down for 0s` every 60s.
+- A run or a servo test never empties a log file that is on the card already. A number with a name the
+  card does not look up, asked twice 100ms apart, is stepped over; the third such number ends the attempt with
+  `Cannot read the card.`, and the next run tries again. A failed look-up read as a free number.
+  A test's report whose name is taken is not written, and the band says the test's files are incomplete.
+- UPDATES: a download that a stop ends at its last step reads as ended. It could read as staged with no
+  image behind it.
+- A file from GitHub keeps to its time limit and ends within 1s of a stop while it arrives a few bytes
+  at a time. The head of an answer is not held to it: it is read with up to 10s a read.
+- WI-FI: an upload dropped by STOP or an ARM once it has arrived is answered with
+  `The upload was dropped on the panel.` It read that another upload was active.
+- UPDATES > PRINTER FILES says so when the firmware's version gives no file name to fetch.
 
 ## 0.24.1-rc7 - 2026-12-25
 

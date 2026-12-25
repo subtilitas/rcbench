@@ -13100,6 +13100,9 @@ UI_TEXT(UP_WHY_RADIO, 81,
 UI_TEXT(UP_WHY_GATE, 81,
     "The bench did not allow a flash write: ARMED, an output on, a run or an update.",
     "Prüfstand nicht bereit zum Flashen: ARMED, Ausgang an, Lauf oder Update.")
+UI_TEXT(UP_WHY_DROPPED, 81,
+    "The upload was dropped on the panel.",
+    "Der Upload wurde am Panel verworfen.")
 UI_TEXT(UP_WHY_GONE, 81,
     "No staged image to install.",
     "Kein bereitgestelltes Image zum Installieren.")
@@ -13423,6 +13426,9 @@ UI_TEXT(UPD_PRN_WHY_NO_WIFI, 94,
 UI_TEXT(UPD_PRN_NO_CARD, 94,
     "No SD card: the printer files are written to the card.",
     "Keine SD-Karte: die Druckerdateien kommen auf die Karte.")
+UI_TEXT(UPD_PRN_NO_NAME, 94,
+    "This firmware version gives no file name: no download of the printer files.",
+    "Diese Firmwareversion ergibt keinen Dateinamen: kein Download der Druckerdateien.")
 /* The band once a fetch ended. */
 UI_TEXT(UPD_PRN_BAND_DONE, 94,
     "Printer files of %s: %u written, %u kept, %u failed.",
@@ -16846,6 +16852,9 @@ UI_WEB_TEXT(P_UP_BUSY,
 UI_WEB_TEXT(P_UP_MEMORY,
     "The panel has insufficient memory for the image.",
     "Das Panel hat nicht genug Speicher für das Image.")
+UI_WEB_TEXT(P_UP_DROPPED,
+    "The upload was dropped on the panel.",
+    "Der Upload wurde am Panel verworfen.")
 UI_WEB_TEXT(P_UP_OTHER,
     "The panel refused the image.",
     "Das Panel hat das Image abgelehnt.")

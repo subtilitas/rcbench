@@ -171,9 +171,11 @@ void wifi_access_set_code(bool on);
 bool wifi_access_set_kept(wa_kept_t which, const char *value);
 
 /**
- * @brief Drop a received or staged image.  The connection of one still
- *        arriving closes without an answer; one in its check is answered as
- *        refused.  Nothing while one is taken.
+ * @brief Drop a received or staged image.  Nothing while one is taken.
+ *
+ * STOP, an ARM and leaving the WI-FI screen drop one that still arrives, and
+ * each ends the session: its connection closes without an answer.  One in
+ * its check has arrived whole, and its sender is told that it was dropped.
  */
 void wifi_access_discard(void);
 

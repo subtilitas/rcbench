@@ -32,7 +32,7 @@ shot_wait_t screen_dim_wait(const shot_facts_t *facts)
     }
     /* A fault log line on its way to the card keeps the screenshot off
      * the card while it is written; it says nothing about the bench.  The
-     * link report writes one every 60s on a link that is up. */
+     * link report writes one every 5s while the link is down. */
     shot_facts_t f = *facts;
     f.no_card_fault = true;
     /* FAULT 01, LINK_SILENT, is what the IOmcu reports after a restart of

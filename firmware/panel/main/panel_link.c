@@ -633,9 +633,8 @@ static void exchange_unanswered(void)
  *        full queue drops the line.
  *
  * A tester can send a file; a tester cannot send a console this board does
- * not have.  At link_report()'s cadence: every 5s while the link is down
- * and every 60s while it is up, so the volume is a few hundred bytes a
- * minute at most.
+ * not have.  At link_report()'s cadence while the link is down, every 5s:
+ * 12 lines a minute of 208 bytes at most.
  *
  * Handed to the logger task rather than written here.  This runs on the task
  * that beats the safety line, and an append is three card transactions --
@@ -657,19 +656,6 @@ static void debug_log(const char *line)
     memcpy(note, line, n);
     note[n] = '\0';
     (void)xQueueSend(s_note_q, note, 0);
-}
-
-/**
- * @brief Format @p v as decimal text.
- * @param out receives the terminated text; 11 bytes hold every value
- * @param n its size in bytes
- * @param v the value
- * @return @p out
- */
-static const char *u32(char *out, size_t n, uint32_t v)
-{
-    snprintf(out, n, "%lu", (unsigned long)v);
-    return out;
 }
 
 /**
@@ -801,7 +787,6 @@ void link_report(void)
      */
     uint32_t tec = 0, rec = 0, bus = 0, ovr = 0, miss = 0;
     bool off = false;
-    char n1[12], n2[12], n3[12], n4[12], n5[12];
     const bool have_bus = can_twai_errors(&tec, &rec, &bus, &off)
                           && can_twai_rx_lost(&ovr, &miss);
     s_rep.bus = (link_report_bus_t){ .have = have_bus, .off = off,
@@ -813,33 +798,25 @@ void link_report(void)
     }
 
     /*
-     * And to the card, one line with everything on it, the same fields in the
-     * same order every time.  This is the line a tester sends when the
-     * panel's console cannot be reached; a file whose shape changes with the
-     * fault is one nobody can read down a column, and the reading that most
-     * needs a timestamp is the one where the controller would not answer.
+     * And to the card, one line with everything on it, while the link is
+     * down.  This is the line a tester sends when the panel's console cannot
+     * be reached; a file whose shape changes with the fault is one nobody can
+     * read down a column, and the reading that most needs a timestamp is the
+     * one where the controller would not answer.
      */
     /* Read once, like every other reader of it: the control task can clear
      * it between the test and the subtraction. */
     const uint32_t lost_ms = atomic_load(&s_link_lost_ms);
+    const link_card_in_t card = {
+        .link_up       = s_link_is_up,
+        .up_s          = now_ms() / 1000u,
+        .down_s        = (lost_ms == 0u)
+                             ? 0u : (uint32_t)(now_ms() - lost_ms) / 1000u,
+        .rejoins       = s_recoveries,
+        .rejoins_total = s_recoveries_total,
+    };
     char row[256];
-    snprintf(row, sizeof(row),
-             "t=%lus link=down for %lus  bus=%s tx_err=%s rx_err=%s "
-             "bus_err=%s rx_ovr=%s rx_miss=%s rejoins=%lu/%lu  polls=%lu "
-             "replies=%lu timeouts=%lu retried=%lu",
-             (unsigned long)(now_ms() / 1000u),
-             (unsigned long)(lost_ms == 0u
-                                 ? 0u
-                                 : (now_ms() - lost_ms) / 1000u),
-             !have_bus ? "not running" : (off ? "OFF" : "on"),
-             have_bus ? u32(n1, sizeof(n1), tec) : "?",
-             have_bus ? u32(n2, sizeof(n2), rec) : "?",
-             have_bus ? u32(n3, sizeof(n3), bus) : "?",
-             have_bus ? u32(n4, sizeof(n4), ovr) : "?",
-             have_bus ? u32(n5, sizeof(n5), miss) : "?",
-             (unsigned long)s_recoveries, (unsigned long)s_recoveries_total,
-             (unsigned long)s_bring.polls, (unsigned long)s_bring.replies,
-             (unsigned long)s_bring.timeouts,
-             (unsigned long)s_bring.retried);
-    debug_log(row);
+    if (link_card_line(&s_rep, &card, row, sizeof(row)) > 0u) {
+        debug_log(row);
+    }
 }

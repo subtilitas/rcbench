@@ -379,25 +379,18 @@ static void fail_download(const wa_fetch_t *f)
  */
 static void request(bool armed)
 {
-    if (atomic_load(&s_busy)) {
-        ui_router_set_notice(TR(UPD_PRN_WHY_RUNNING));
-        return;
-    }
-    if (!s_wifi_ok) {
-        /* wifi_access_init() failed: none of its calls may run. */
-        ui_router_set_notice(TR(UPD_PRN_WHY_NO_WIFI));
-        return;
-    }
-    if (panel_devimg_busy() || panel_devupd_busy()) {
-        ui_router_set_notice(TR(UPD_PRN_WHY_BUSY));
-        return;
-    }
-    if (!storage_mounted()) {
-        ui_router_set_notice(TR(UPD_PRN_NO_CARD));
-        return;
-    }
     char name[PRNB_NAME_MAX];
-    if (!prnb_asset_name(release(), name, sizeof(name))) {
+    const upd_prn_ask_t ask = {
+        .running = atomic_load(&s_busy),
+        /* false: wifi_access_init() failed, and none of its calls may run */
+        .wifi    = s_wifi_ok,
+        .other   = panel_devimg_busy() || panel_devupd_busy(),
+        .card    = storage_mounted(),
+        .name    = prnb_asset_name(release(), name, sizeof(name)),
+    };
+    const char *no = upd_prn_refusal(&ask);
+    if (no != NULL) {
+        ui_router_set_notice(no);
         return;
     }
     const wa_got_t got = wifi_access_fetch_dev(PRNFETCH_ASSET, release(),

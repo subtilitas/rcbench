@@ -617,6 +617,7 @@ foreach(suite
     log_marks
     log_name
     log_numbers
+    log_open
     log_preset
     log_reader
     log_span
@@ -1148,6 +1149,7 @@ foreach(suite
     wa_mdns
     wa_page
     wa_page_de
+    wa_read
     wa_scan
     wa_send
     wa_session

@@ -19,6 +19,7 @@
 #include "storage.h"
 #include "storage_priv.h"
 
+#include <errno.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,7 @@
 #include "esp_vfs_fat.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "log_open.h"
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
 #include "sdmmc_cmd.h"
 
@@ -654,6 +656,21 @@ FILE *storage_fopen(const char *path, const char *mode)
     FILE *f = fopen(path, mode);
     if (f == NULL) {
         storage_release();
+    }
+    return f;
+}
+
+FILE *storage_fopen_new(const char *path)
+{
+    if (path == NULL || !storage_hold()) {
+        errno = ENODEV;
+        return NULL;
+    }
+    FILE *f = log_open_new(path);
+    if (f == NULL) {
+        const int err = errno;   /* the release can unmount */
+        storage_release();
+        errno = err;
     }
     return f;
 }
