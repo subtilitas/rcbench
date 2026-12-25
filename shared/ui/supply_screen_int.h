@@ -287,6 +287,8 @@ typedef struct {
           ci;                               /**< current limit given to the supply, A */
     /** @brief Who switched the output on, what is asked of the supply and
      *         which programming port holds it */
+    bool            tell_off;    /**< an output nobody owned is switched off
+                                      for a leave: told once it reads off  */
     supply_own_t    own;
     /* The operator's set points while a programming port's stand in their
      * place, and the port's as this screen took them; see

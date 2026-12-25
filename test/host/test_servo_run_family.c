@@ -21,6 +21,7 @@
 
 #include "kst_far.h"
 #include "settings.h"
+#include "supply_screen.h"
 
 /** @brief LIMIT RUN that programs, on the rig's port, the classic servo on
  *         it. */
@@ -32,6 +33,8 @@ static servo_run_cfg_t family_cfg(void)
     servo_screen_set_armed(false);
     disarm();
     hl_ms(200u);
+    supply_screen_claim(SUPPLY_BY_SUPPLY);  /* an output on that nobody owns
+                                             * would go off with SERVO */
     scr->leave();
     hl_ms(200u);
     run_hl_fresh();

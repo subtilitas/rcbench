@@ -458,7 +458,7 @@ TEST_CASE(a_reading_on_or_a_new_hold_ends_the_doubt)
     }
 }
 
-TEST_CASE(after_a_panel_restart_an_output_on_is_nobodys_and_in_no_doubt)
+TEST_CASE(after_a_panel_restart_an_output_on_goes_off_as_a_screen_is_left)
 {
     /* The model starts anew, the output has stayed on. */
     fresh();
@@ -467,6 +467,9 @@ TEST_CASE(after_a_panel_restart_an_output_on_is_nobodys_and_in_no_doubt)
     CHECK(supply_own_live(&o));
     supply_own_left(&o, SUPPLY_BY_SUPPLY);
     CHECK(!taken().off);
+    CHECK(supply_own_left_nobodys(&o, false));
+    CHECK(taken().off);
+    CHECK_EQ(o.off_asks, 1u);
     /* A port still holding it, read off in its cycle and let go: no owner,
      * so no doubt about one. */
     (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
@@ -486,6 +489,76 @@ TEST_CASE(after_a_panel_restart_an_output_on_is_nobodys_and_in_no_doubt)
     fresh();
     (void)supply_own_reported(&o, true);
     supply_own_ask_off(&o);
+    CHECK(taken().off);
+}
+
+/** @brief An output on that nobody owns: a panel just started. */
+static void nobodys(void)
+{
+    fresh();
+    (void)supply_own_reported(&o, true);
+}
+
+TEST_CASE(an_output_of_nobodys_stays_while_something_holds_it)
+{
+    /* A run or PASS-THROUGH; as it ends the next leave switches off. */
+    nobodys();
+    CHECK(!supply_own_left_nobodys(&o, true));
+    CHECK(!taken().off);
+    CHECK(supply_own_left_nobodys(&o, false));
+    CHECK(taken().off);
+    /* A port of any programmer. */
+    static const supply_hold_t k_who[] = { SUPPLY_HOLD_KST, SUPPLY_HOLD_HITEC,
+                                           SUPPLY_HOLD_PAGE };
+    for (size_t i = 0; i < sizeof(k_who) / sizeof(k_who[0]); ++i) {
+        nobodys();
+        (void)supply_own_hold(&o, k_who[i], true);
+        CHECK(!supply_own_left_nobodys(&o, false));
+        CHECK(!taken().off);
+        (void)supply_own_hold(&o, k_who[i], false);
+        CHECK(supply_own_left_nobodys(&o, false));
+        CHECK(taken().off);
+    }
+    /* A screen's own is that screen's, and an output off is left alone. */
+    static const supply_by_t k_by[] = { SUPPLY_BY_SUPPLY, SUPPLY_BY_SERVO,
+                                        SUPPLY_BY_STICK, SUPPLY_BY_RECEIVER };
+    for (size_t i = 0; i < sizeof(k_by) / sizeof(k_by[0]); ++i) {
+        on_by(k_by[i]);
+        CHECK(!supply_own_left_nobodys(&o, false));
+        CHECK(!taken().off);
+        fresh();
+        CHECK(supply_own_ask_on(&o, k_by[i]));
+        CHECK(!supply_own_left_nobodys(&o, false));
+        CHECK(taken().on);
+    }
+    fresh();
+    CHECK(!supply_own_left_nobodys(&o, false));
+    CHECK(!taken().off);
+}
+
+TEST_CASE(an_off_on_its_way_is_not_asked_again)
+{
+    /* The output still reads on after the owner's OFF: it has no owner, and
+     * the OFF was asked for already. */
+    on_by(SUPPLY_BY_SERVO);
+    supply_own_left(&o, SUPPLY_BY_SERVO);
+    CHECK(!supply_own_left_nobodys(&o, false));
+    CHECK(taken().off);
+    CHECK(!supply_own_left_nobodys(&o, false));
+    CHECK(!taken().off);
+    /* Read off, and on again by nobody here. */
+    (void)supply_own_reported(&o, false);
+    (void)supply_own_reported(&o, true);
+    CHECK(supply_own_left_nobodys(&o, false));
+    CHECK(taken().off);
+    /* One asked under a port's hold may not have gone: the leave after the
+     * hold asks it. */
+    nobodys();
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, true);
+    supply_own_ask_off(&o);
+    CHECK(taken().off);
+    (void)supply_own_hold(&o, SUPPLY_HOLD_PAGE, false);
+    CHECK(supply_own_left_nobodys(&o, false));
     CHECK(taken().off);
 }
 
@@ -847,7 +920,9 @@ int main(void)
     RUN(a_page_hold_owes_an_off_only_for_an_output_that_can_be_on);
     RUN(an_owned_output_that_read_off_as_the_port_let_go_is_switched_off);
     RUN(a_reading_on_or_a_new_hold_ends_the_doubt);
-    RUN(after_a_panel_restart_an_output_on_is_nobodys_and_in_no_doubt);
+    RUN(an_output_of_nobodys_stays_while_something_holds_it);
+    RUN(an_off_on_its_way_is_not_asked_again);
+    RUN(after_a_panel_restart_an_output_on_goes_off_as_a_screen_is_left);
     RUN(a_leave_arms_the_offer_and_no_other_end_does);
     RUN(the_offer_ends_with_the_run_it_was_made_for);
     RUN(a_session_counts_until_the_last_word_lets_go);

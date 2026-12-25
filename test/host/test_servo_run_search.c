@@ -27,6 +27,7 @@
 #include "prog_choice.h"
 #include "run_span.h"
 #include "settings.h"
+#include "supply_screen.h"
 #include "ui_board.h"
 
 /** @brief What powers the servo. */
@@ -178,6 +179,8 @@ static void search_of(feed_t feed, bool none, bool rauto)
     hl.each_ms = err_ms;
     hl.arm_ok = err_arm_ok;
     hl_ms(400u);
+    supply_screen_claim(SUPPLY_BY_SUPPLY);  /* an output on that nobody owns
+                                             * would go off with SERVO */
     scr->leave();
     hl_ms(200u);
     run_hl_fresh();
