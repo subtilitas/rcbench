@@ -263,7 +263,8 @@ size_t rcnode_enc_status(const rcnode_status_t *p, uint8_t *out, size_t cap)
         return 0u;
     }
     put_hdr(out, RCNODE_T_STATUS, &p->hdr);
-    put16(out + 6, p->flags);
+    out[6] = (uint8_t)(p->flags & RCNODE_ST_MASK);
+    out[7] = p->fw_rc;
     put16(out + 8, p->vbat);
     out[10] = p->fw[0];
     out[11] = p->fw[1];
@@ -416,7 +417,8 @@ static rcnode_err_t decode_body(const uint8_t *b, rcnode_pkt_t *p)
     case RCNODE_T_STATUS: {
         rcnode_status_t *s = &p->u.status;
         get_hdr(b, &s->hdr);
-        s->flags   = get16(b + 6);
+        s->flags   = b[6];
+        s->fw_rc   = b[7];
         s->vbat    = get16(b + 8);
         s->fw[0]   = b[10];
         s->fw[1]   = b[11];

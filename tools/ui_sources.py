@@ -159,8 +159,10 @@ SOURCES = [
     "shared/bench/acc_cal.c",
     "protocols/witmotion/witmotion.c",
     "protocols/bleuart/bleuart.c",
-    # The roles a node image runs, which NODE ROLE lists.
+    # The roles a node image runs, which NODE ROLE lists, and the version a
+    # device reports against the release's, for UPDATES' steps.
     "shared/devupd/devimg_roles.c",
+    "shared/devupd/devupd_ver.c",
     "protocols/dialknob/dialknob.c",
     "protocols/dialknob/dk_track.c",
     "protocols/bleuart/bleuart_adv.c",

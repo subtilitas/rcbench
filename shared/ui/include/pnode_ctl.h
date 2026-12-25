@@ -77,6 +77,7 @@
 #include <stdint.h>
 
 #include "bleuart.h"
+#include "fw_version.h"
 #include "imu_ble.h"
 #include "node_cfg_link.h"
 #include "pnode_meter.h"
@@ -192,13 +193,14 @@ void pnode_ctl_hold(pnode_ctl_t *c, bool on, uint32_t now_ms);
  * @param addr    Receives the bound node's address.
  * @param linked  Receives whether the node is connected, its INFO taken
  *                and a STATUS packet on this link named its version.
- * @param version Receives that version, MAJOR, MINOR, PATCH.
+ * @param version Receives that version, its rc as STATUS names it (0
+ *                from a node built before rcnode_status_t.fw_rc).
  * @param down    Receives whether no link to the node stands or is under
  *                way.
  * @return false when no node is bound, or an argument is NULL.
  */
 bool pnode_ctl_target(const pnode_ctl_t *c, bleu_addr_t *addr, bool *linked,
-                      uint8_t version[3], bool *down);
+                      fw_version_t *version, bool *down);
 
 /**
  * @brief The board the bound node's last accepted INFO named

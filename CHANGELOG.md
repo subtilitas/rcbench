@@ -18,6 +18,15 @@ history is in git.
 - `batch_NNN.csv`, format 3, has the columns `center` and `neutral_was_dus`. They are empty: FINE CENTER, the
   step that fills them, is closed until the direction of a KST servo's center is measured
   ([The center set by hand](docs/Planes.md#the-center-set-by-hand)).
+- UPDATES names the release candidate a sensor node runs, as `-rcN` after its version, and
+  offers and counts the update to another one. A node on an earlier release candidate of the panel's
+  number read as up to date. A node names its rc from this release on; an older one reads without it and
+  is offered the update until it has it. On a final release a node on an earlier rc of its number still
+  reads as the same version ([The sensor nodes](docs/Screens.md#the-sensor-nodes)).
+- UPDATES > WIRELESS DEVICES: the hold on a display, 1.85 or 1.69 node names that node, as the heading
+  does, `HOLD 2s TO UPDATE THE DISPLAY NODE`. It said POWER NODE. The versions' line reads `Node:` for
+  every board and is no longer cut at the hold while the node is not connected.
+- UPDATES' step list shows a version's `-rcN` whole. It was cut after 8 characters.
 - Safety: LIMIT RUN switches the servo's supply off after FOUND, FREE and PASS too, as RUDDER AUTO and
   PLANE do: PROG 5V, the PD mini's output, or a servo node's port and rail. The supply stayed on, while a
   person reaches for the linkage next. The result page of LIMIT RUN and RUDDER AUTO says whether the

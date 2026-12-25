@@ -308,7 +308,8 @@ typedef struct {
 
 /* --------------------------------------------------- status and info */
 
-/** @brief RCNODE_T_STATUS flags. @{ */
+/** @brief RCNODE_T_STATUS flags: bits 0 to 7 of the packet's flags field.
+ *         Bits 8 to 15 are no flags, they hold rcnode_status_t.fw_rc. @{ */
 #define RCNODE_ST_BAT_LOW   0x0001u  /**< the battery reads under RCNODE_BAT_LOW_MV */
 #define RCNODE_ST_BAT_NONE  0x0002u  /**< no battery reading: the divider reads under 1.0V */
 #define RCNODE_ST_SENSOR    0x0004u  /**< the role's sensor is online */
@@ -317,6 +318,7 @@ typedef struct {
 #define RCNODE_ST_SUBSCRIBED 0x0020u /**< STREAM notifications are on */
 #define RCNODE_ST_BAT_ERR   0x0040u  /**< the battery read failed: vbat 0, the low-battery switch-off holds its count */
 #define RCNODE_ST_UNBIND    0x0080u  /**< the node's PWR key was held 10s: the central forgets the node; the node ends the link 300ms after this STATUS */
+#define RCNODE_ST_MASK      0x00FFu  /**< the bits that are flags */
 /** @} */
 
 /** @brief The sensor's state in RCNODE_T_STATUS. */
@@ -338,23 +340,28 @@ typedef enum {
  * | Byte  | Field   |
  * |-------|---------|
  * | 0-5   | header  |
- * | 6-7   | flags   |
+ * | 6     | flags   |
+ * | 7     | fw_rc   |
  * | 8-9   | vbat    |
  * | 10-12 | fw      |
  * | 13    | sensor  |
  * | 14-15 | errors  |
  * | 16-17 | resets  |
  * | 18-19 | dropped |
+ *
+ * Bytes 6 and 7 are one little-endian 16-bit flags field to a central built
+ * before fw_rc, which reads single bits of 0 to 7 and leaves the others.
  */
 typedef struct {
     rcnode_hdr_t hdr;      /**< seq counts STATUS packets */
-    uint16_t     flags;    /**< RCNODE_ST_* */
+    uint16_t     flags;    /**< RCNODE_ST_*, within RCNODE_ST_MASK */
     uint16_t     vbat;     /**< the cell, mV; 0 with RCNODE_ST_BAT_NONE */
     uint8_t      fw[3];    /**< firmware MAJOR, MINOR, PATCH */
     uint8_t      sensor;   /**< rcnode_sensor_t */
     uint16_t     errors;   /**< failed sensor bus transactions, wraps at 65536 */
     uint16_t     resets;   /**< the sensor found reset or lost and set up again, wraps */
     uint16_t     dropped;  /**< STREAM packets not sent: queue full or no buffer, wraps */
+    uint8_t      fw_rc;    /**< firmware N of MAJOR.MINOR.PATCH-rcN; 0 for a final release and from a node built before this field */
 } rcnode_status_t;
 
 /** @brief Boards. @{ */

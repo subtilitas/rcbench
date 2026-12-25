@@ -10274,8 +10274,8 @@ UI_TEXT(UPD_RUNS_DIAL, 30,
     "the Dial update",
     "Das Dial-Update")
 UI_TEXT(UPD_RUNS_PNODE, 30,
-    "the power node update",
-    "Das Leistungsmodul-Update")
+    "the node update",
+    "Das Modul-Update")
 UI_TEXT(UPD_RUNS_BAL, 30,
     "the balance node update",
     "Das Auswuchtmodul-Update")
@@ -10744,11 +10744,11 @@ UI_TEXT(HOLD_HINT_DIAL_REINSTALL, 94,
     "Hold 2s to reinstall the Dial firmware of this panel's release.",
     "Halte 2s, um die Dial-Firmware dieses Release neu zu installieren.")
 UI_TEXT(HOLD_HINT_PNODE_UPDATE, 94,
-    "Hold 2s to update the power node. Its readings stop until it connects again.",
-    "Halte 2s, um das Leistungsmodul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.")
+    "Hold 2s to update the node. Its readings stop until it connects again.",
+    "Halte 2s, um das Modul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.")
 UI_TEXT(HOLD_HINT_PNODE_REINSTALL, 94,
-    "Hold 2s to reinstall the power node firmware of this panel's release.",
-    "Halte 2s, um die Leistungsmodul-Firmware dieses Release neu zu installieren.")
+    "Hold 2s to reinstall the node firmware of this panel's release.",
+    "Halte 2s, um die Modul-Firmware dieses Release neu zu installieren.")
 UI_TEXT(HOLD_HINT_BAL_UPDATE, 94,
     "Hold 2s to update the balance node. Its reports stop until it connects again.",
     "Halte 2s, um das Auswuchtmodul zu aktualisieren. Messungen ruhen bis zur neuen Verbindung.")
@@ -13381,15 +13381,6 @@ UI_TEXT(UPD_DIAL_PROGRESS, 0,
 UI_TEXT(UPD_NODE_LINE, 0,
     "Node: %s. Release: %s.",
     "Modul: %s. Release: %s.")
-UI_TEXT(UPD_DNODE_LINE, 0,
-    "Display node: %s. Release: %s.",
-    "Anzeigemodul: %s. Release: %s.")
-UI_TEXT(UPD_WS185_LINE, 0,
-    "1.85 node: %s. Release: %s.",
-    "1.85-Modul: %s. Release: %s.")
-UI_TEXT(UPD_WS169_LINE, 0,
-    "1.69 node: %s. Release: %s.",
-    "1.69-Modul: %s. Release: %s.")
 UI_TEXT(UPD_NODE_PRESS, 0,
     "HOLD BOOT 1s ON THE NODE: %us",
     "BOOT AM MODUL 1s HALTEN: %us")
@@ -13405,33 +13396,23 @@ UI_TEXT(UPD_WS185_HEAD, 0,
 UI_TEXT(UPD_WS169_HEAD, 0,
     "1.69 NODE FIRMWARE",
     "1.69-MODUL-FIRMWARE")
-UI_TEXT(UPD_PNODE_HOLD, 0,
-    "HOLD 2s TO UPDATE THE POWER NODE",
-    "2s HALTEN ZUM LEISTUNGSMODUL-UPDATE")
-UI_TEXT(UPD_PNODE_REINSTALL, 0,
-    "HOLD 2s TO REINSTALL THE POWER NODE",
-    "2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN")
-UI_TEXT(UPD_PNODE_CONNECTING, 0,
-    "POWER NODE UPDATE: CONNECTING",
-    "LEISTUNGSMODUL-UPDATE: VERBINDET")
-UI_TEXT(UPD_PNODE_PROGRESS, 0,
-    "POWER NODE UPDATE %u%%",
-    "LEISTUNGSMODUL-UPDATE %u%%")
 UI_TEXT(UPD_BAL_HEAD, 0,
     "BALANCE NODE FIRMWARE",
     "AUSWUCHTMODUL-FIRMWARE")
-UI_TEXT(UPD_BAL_HOLD, 0,
-    "HOLD 2s TO UPDATE THE BALANCE NODE",
-    "2s HALTEN ZUM AUSWUCHTMODUL-UPDATE")
-UI_TEXT(UPD_BAL_REINSTALL, 0,
-    "HOLD 2s TO REINSTALL THE BALANCE NODE",
-    "2s HALTEN: AUSWUCHTMODUL NEU INSTALLIEREN")
-UI_TEXT(UPD_BAL_CONNECTING, 0,
-    "BALANCE NODE UPDATE: CONNECTING",
-    "AUSWUCHTMODUL-UPDATE: VERBINDET")
-UI_TEXT(UPD_BAL_PROGRESS, 0,
-    "BALANCE NODE UPDATE %u%%",
-    "AUSWUCHTMODUL-UPDATE %u%%")
+/* A node row's hold: %s is the name of UPDATES' step (UPD_WIZ_N_*), which
+ * the row's heading holds as well. */
+UI_TEXT(UPD_NODE_HOLD, 0,
+    "HOLD 2s TO UPDATE THE %s",
+    "2s HALTEN ZUM %s-UPDATE")
+UI_TEXT(UPD_NODE_REINSTALL, 0,
+    "HOLD 2s TO REINSTALL THE %s",
+    "2s HALTEN: %s NEU INSTALLIEREN")
+UI_TEXT(UPD_NODE_CONNECTING, 0,
+    "%s UPDATE: CONNECTING",
+    "%s-UPDATE: VERBINDET")
+UI_TEXT(UPD_NODE_PROGRESS, 0,
+    "%s UPDATE %u%%",
+    "%s-UPDATE %u%%")
 /* UPDATES' OPTIONS row Single updates and the page it opens
  * (upd_settings.c, upd_single.c): the heading in the card's place. */
 UI_TEXT(UPD_SINGLE_ROW, 0,

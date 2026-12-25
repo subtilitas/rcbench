@@ -24,6 +24,9 @@
 
 /** @brief The rows' face: UPDATES' buttons and the IOmcu section's. */
 #define DEV_FONT (&gfx_font_10x20)
+/** @brief A row's line that DEV_FONT draws wider than its field: two rc
+ *         versions of 3-digit numbers. */
+#define DEV_FONT_NARROW (&gfx_font_8x16)
 /** @brief The page's note: the card's face, 12 x 24. */
 #define NOTE_FONT  UI_FONT_BODY
 /** @brief The note's lines, 28px apart. */
@@ -48,12 +51,9 @@ _Static_assert(UPD_DEVP_Y0 + (UPD_DEV_COUNT - 1) * UPD_DEVP_PITCH
 _Static_assert(UPD_DEVP_NOTE_Y + 2 * NOTE_PITCH + 24 <= UI_FOOTER_FLOOR,
                "three lines of the note end over the footer");
 
-/** @brief The words of one row. */
+/** @brief The words of one row; its hold's are upd_dev_label()'s. */
 typedef struct {
     ui_text_id_t head; /**< the heading */
-    ui_text_id_t hold; /**< the hold's label */
-    ui_text_id_t reinstall; /**< the hold's label at the carried version */
-    ui_text_id_t connecting; /**< the label while the link comes up */
     ui_text_id_t hint; /**< the hold's hint */
     ui_text_id_t hint_re; /**< its hint at the carried version */
 } dev_words_t;
@@ -61,23 +61,15 @@ typedef struct {
 /** @brief Each row's words. */
 static const dev_words_t k_words[UPD_DEV_COUNT] = {
     [UPD_DEV_DIAL] = {
-        .head = TX_UPD_DIAL_HEAD,
-        .hold = TX_UPD_DIAL_HOLD, .reinstall = TX_UPD_DIAL_REINSTALL,
-        .connecting = TX_UPD_DIAL_CONNECTING, .hint = TX_HOLD_HINT_DIAL_UPDATE,
+        .head = TX_UPD_DIAL_HEAD, .hint = TX_HOLD_HINT_DIAL_UPDATE,
         .hint_re = TX_HOLD_HINT_DIAL_REINSTALL,
     },
     [UPD_DEV_PNODE] = {
-        .head = TX_UPD_PNODE_HEAD,
-        .hold = TX_UPD_PNODE_HOLD, .reinstall = TX_UPD_PNODE_REINSTALL,
-        .connecting = TX_UPD_PNODE_CONNECTING,
-        .hint = TX_HOLD_HINT_PNODE_UPDATE,
+        .head = TX_UPD_PNODE_HEAD, .hint = TX_HOLD_HINT_PNODE_UPDATE,
         .hint_re = TX_HOLD_HINT_PNODE_REINSTALL,
     },
     [UPD_DEV_BAL] = {
-        .head = TX_UPD_BAL_HEAD,
-        .hold = TX_UPD_BAL_HOLD, .reinstall = TX_UPD_BAL_REINSTALL,
-        .connecting = TX_UPD_BAL_CONNECTING,
-        .hint = TX_HOLD_HINT_BAL_UPDATE,
+        .head = TX_UPD_BAL_HEAD, .hint = TX_HOLD_HINT_BAL_UPDATE,
         .hint_re = TX_HOLD_HINT_BAL_REINSTALL,
     },
 };
@@ -290,21 +282,20 @@ static void ver_text(char *out, size_t n, bool have, fw_version_t v,
  *         are the row's own. */
 typedef struct {
     ui_text_id_t head; /**< the row's heading */
-    ui_text_id_t line; /**< the versions' line, "%s" twice */
-    ui_text_id_t step; /**< UPDATES' step */
+    ui_text_id_t step; /**< UPDATES' step, and the hold's label */
     ui_text_id_t name; /**< the band's lines */
 } board_words_t;
 
 /** @brief The words of each board, by upd_dev_board_t. */
 static const board_words_t k_board[UPD_DEV_BOARD_COUNT] = {
-    [UPD_DEV_BOARD_ROW] = { TX_UPD_PNODE_HEAD, TX_UPD_NODE_LINE,
-                            TX_UPD_WIZ_N_PNODE, TX_DEV_NAME_PNODE },
-    [UPD_DEV_BOARD_DISPLAY] = { TX_UPD_DNODE_HEAD, TX_UPD_DNODE_LINE,
-                                TX_UPD_WIZ_N_DNODE, TX_DEV_NAME_DNODE },
-    [UPD_DEV_BOARD_WS185] = { TX_UPD_WS185_HEAD, TX_UPD_WS185_LINE,
-                              TX_UPD_WIZ_N_WS185, TX_DEV_NAME_WS185 },
-    [UPD_DEV_BOARD_WS169] = { TX_UPD_WS169_HEAD, TX_UPD_WS169_LINE,
-                              TX_UPD_WIZ_N_WS169, TX_DEV_NAME_WS169 },
+    [UPD_DEV_BOARD_ROW] = { TX_UPD_PNODE_HEAD, TX_UPD_WIZ_N_PNODE,
+                            TX_DEV_NAME_PNODE },
+    [UPD_DEV_BOARD_DISPLAY] = { TX_UPD_DNODE_HEAD, TX_UPD_WIZ_N_DNODE,
+                                TX_DEV_NAME_DNODE },
+    [UPD_DEV_BOARD_WS185] = { TX_UPD_WS185_HEAD, TX_UPD_WIZ_N_WS185,
+                              TX_DEV_NAME_WS185 },
+    [UPD_DEV_BOARD_WS169] = { TX_UPD_WS169_HEAD, TX_UPD_WIZ_N_WS169,
+                              TX_DEV_NAME_WS169 },
 };
 
 /**
@@ -357,32 +348,13 @@ void upd_dev_line(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
     char run[24], car[24];
     ver_text(run, sizeof(run), v->known, v->running, TR(UPD_DEV_NOT_LINKED));
     ver_text(car, sizeof(car), v->have_image, v->carried, TR(UPD_C6_NONE));
-    /* Each row's formats are named at their call, so that
-     * tools/check_formats.py holds them to their arguments. */
-    switch (in_range(id)) {
-    case UPD_DEV_PNODE:
-        switch (board_words(v->board)->line) {
-        case TX_UPD_DNODE_LINE:
-            snprintf(out, n, TR(UPD_DNODE_LINE), run, car);
-            break;
-        case TX_UPD_WS185_LINE:
-            snprintf(out, n, TR(UPD_WS185_LINE), run, car);
-            break;
-        case TX_UPD_WS169_LINE:
-            snprintf(out, n, TR(UPD_WS169_LINE), run, car);
-            break;
-        default:
-            snprintf(out, n, TR(UPD_NODE_LINE), run, car);
-            break;
-        }
-        break;
-    case UPD_DEV_BAL:
-        snprintf(out, n, TR(UPD_NODE_LINE), run, car);
-        break;
-    case UPD_DEV_DIAL:
-    default:
+    /* Both formats are named at their call, so that
+     * tools/check_formats.py holds them to their arguments.  The heading
+     * names a node's board. */
+    if (in_range(id) == UPD_DEV_DIAL) {
         snprintf(out, n, TR(UPD_DIAL_LINE), run, car);
-        break;
+    } else {
+        snprintf(out, n, TR(UPD_NODE_LINE), run, car);
     }
 }
 
@@ -408,49 +380,63 @@ static void press_label(upd_dev_id_t id, unsigned secs, char *out, size_t n)
 }
 
 /**
- * @brief The label while the device takes chunks.
- * @param id  the row
- * @param pct the share taken, 0 to 100
+ * @brief The Dial's hold label but for its confirmation.
+ * @param v   the view
  * @param out receives it
  * @param n   its bytes
  */
-static void progress_label(upd_dev_id_t id, unsigned pct, char *out,
-                           size_t n)
+static void dial_label(const upd_dev_view_t *v, char *out, size_t n)
 {
-    switch (id) {
-    case UPD_DEV_PNODE:
-        snprintf(out, n, TR(UPD_PNODE_PROGRESS), pct);
-        break;
-    case UPD_DEV_BAL:
-        snprintf(out, n, TR(UPD_BAL_PROGRESS), pct);
-        break;
-    case UPD_DEV_DIAL:
-    default:
-        snprintf(out, n, TR(UPD_DIAL_PROGRESS), pct);
-        break;
+    if (v->row != DEVUPD_ROW_UPDATING) {
+        snprintf(out, n, "%s", v->row == DEVUPD_ROW_REINSTALL
+                                   ? TR(UPD_DIAL_REINSTALL)
+                                   : TR(UPD_DIAL_HOLD));
+    } else if (v->phase >= DEVUPD_SEND) {
+        snprintf(out, n, TR(UPD_DIAL_PROGRESS),
+                 v->percent > 100u ? 100u : v->percent);
+    } else {
+        snprintf(out, n, "%s", TR(UPD_DIAL_CONNECTING));
+    }
+}
+
+/**
+ * @brief A node's hold label but for its confirmation: it names the node as
+ *        the row's heading and UPDATES' step do.
+ * @param id  UPD_DEV_PNODE or UPD_DEV_BAL
+ * @param v   the view
+ * @param out receives it
+ * @param n   its bytes
+ */
+static void node_label(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
+                       size_t n)
+{
+    const char *name = ui_tr(id == UPD_DEV_BAL ? TX_UPD_WIZ_N_BAL
+                                               : board_words(v->board)->step);
+    if (v->row == DEVUPD_ROW_REINSTALL) {
+        snprintf(out, n, TR(UPD_NODE_REINSTALL), name);
+    } else if (v->row != DEVUPD_ROW_UPDATING) {
+        snprintf(out, n, TR(UPD_NODE_HOLD), name);
+    } else if (v->phase >= DEVUPD_SEND) {
+        snprintf(out, n, TR(UPD_NODE_PROGRESS), name,
+                 v->percent > 100u ? 100u : v->percent);
+    } else {
+        snprintf(out, n, TR(UPD_NODE_CONNECTING), name);
     }
 }
 
 void upd_dev_label(upd_dev_id_t id, const upd_dev_view_t *v, char *out,
                    size_t n)
 {
-    const dev_words_t *w = &k_words[in_range(id)];
+    const upd_dev_id_t r = in_range(id);
     if (upd_fetch_label(&v->fetch, out, n)) {
         return;
     }
-    if (v->row == DEVUPD_ROW_UPDATING) {
-        if (v->phase == DEVUPD_CONFIRM) {
-            press_label(in_range(id), v->secs, out, n);
-        } else if (v->phase >= DEVUPD_SEND) {
-            progress_label(in_range(id),
-                           v->percent > 100u ? 100u : v->percent, out, n);
-        } else {
-            snprintf(out, n, "%s", ui_tr(w->connecting));
-        }
-    } else if (v->row == DEVUPD_ROW_REINSTALL) {
-        snprintf(out, n, "%s", ui_tr(w->reinstall));
+    if (v->row == DEVUPD_ROW_UPDATING && v->phase == DEVUPD_CONFIRM) {
+        press_label(r, v->secs, out, n);
+    } else if (r == UPD_DEV_DIAL) {
+        dial_label(v, out, n);
     } else {
-        snprintf(out, n, "%s", ui_tr(w->hold));
+        node_label(r, v, out, n);
     }
 }
 
@@ -706,7 +692,10 @@ void upd_dev_render_page(gfx_canvas_t *c)
         upd_dev_line(id, &r->v, line, sizeof(line));
         gfx_text_in(c, gfx_rect_make(UPD_DEVP_TEXT_X, y + UPD_DEVP_LINE_DY,
                                      UPD_DEVP_TEXT_W, h),
-                    line, DEV_FONT, UI_TEXT, 1, GFX_ALIGN_LEFT);
+                    line,
+                    ui_text_fits(DEV_FONT, line, UPD_DEVP_TEXT_W, h, 0)
+                        ? DEV_FONT : DEV_FONT_NARROW,
+                    UI_TEXT, 1, GFX_ALIGN_LEFT);
         upd_dev_label(id, &r->v, line, sizeof(line));
         gfx_color_t fill = UI_PANEL_HI;
         if (live(r)) {

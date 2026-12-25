@@ -50,9 +50,8 @@ static void set(upd_wiz_step_t *st, upd_wiz_state_t s, upd_wiz_tag_t t,
 }
 
 /**
- * @brief Compares two firmware versions by MAJOR.MINOR.PATCH alone: the
- *        running version comes from a device or the C6, whose message
- *        carries no rc.
+ * @brief Compares two versions of the C6's firmware by MAJOR.MINOR.PATCH
+ *        alone: the C6's message carries no rc.
  * @param a the first version
  * @param b the second version
  * @return negative, zero or positive as @p a is older, the same or newer
@@ -360,7 +359,7 @@ static void dev_step(upd_wiz_step_t *st, const upd_dev_view_t *v, bool run)
         fw_text(st->next, v->carried);
     }
     const bool both = v->known && v->have_image;
-    st->older = both && ver_cmp(v->carried, v->running) < 0;
+    st->older = both && devupd_image_older(v->running, v->carried, v->no_rc);
     if (v->row == DEVUPD_ROW_UPDATING) {
         set(st, UPD_WIZ_RUNNING, UPD_WIZ_TAG_UPDATING, UPD_WIZ_WHY_NONE);
     } else if (v->row == DEVUPD_ROW_NO_IMAGE) {
@@ -380,7 +379,7 @@ static void dev_step(upd_wiz_step_t *st, const upd_dev_view_t *v, bool run)
     } else if (v->row == DEVUPD_ROW_CHECKING) {
         set(st, UPD_WIZ_PENDING, UPD_WIZ_TAG_CHECKING, UPD_WIZ_WHY_NONE);
     } else if (v->row == DEVUPD_ROW_REINSTALL
-               || (both && ver_cmp(v->running, v->carried) == 0)) {
+               || (both && devupd_same(v->running, v->carried, v->no_rc))) {
         set(st, UPD_WIZ_DONE, UPD_WIZ_TAG_CURRENT, UPD_WIZ_WHY_NONE);
     } else if (v->row == DEVUPD_ROW_READY) {
         set(st, UPD_WIZ_OPEN, UPD_WIZ_TAG_NEXT, UPD_WIZ_WHY_NONE);
