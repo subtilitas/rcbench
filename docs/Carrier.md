@@ -122,6 +122,7 @@ The wires do not move with the choice, so every kept value stays on its GPIO:
 | --- | --- | --- |
 | The ports' slew and endpoints and the watches at PORT n, in the IOmcu; SERVO TESTER PORT n (`srv_target`), the SENSORS WATCHES rows at PORT n and RECEIVER's port (`rx_port`), in the panel | PORT 1, 2, 3, 4 become PORT 2, 3, 4, 1 | PORT 1, 2, 3, 4 become PORT 4, 1, 2, 3 |
 | The binding, channel settings and rails of J2 | unchanged | unchanged |
+| The records of an interrupted write of a KST or Hitec servo | unchanged: each names the GPIO of its write and counts for the port on that GPIO, whatever its number. A record without the GPIO, of version 1, counts for the port of its number | unchanged |
 | The ports P1 to P4 of a plane on the card (SERVO > PLANE) | unchanged: P n is J1 position n | unchanged |
 
 A servo in position 1 of a V1 with PROG PORT 1 chosen under V2 gets the 5V and
@@ -131,7 +132,13 @@ before; choose PROG PORT 1 for that servo.
 The panel's key `rbmod_rev` says which version its numbers are of, 2 without
 the key. Its numbers move once, when the IOmcu reads back another version: at
 the choice, at a link-up, or after Load settings of a file from the other
-version. A reset of the settings leaves the version. On a panel with no
+version. While a KST session or a run holds SERVO TESTER they wait for its end,
+and a file of the other version then loads without its port and output numbers;
+the list of lines not taken names them. Where the numbers move without a tap on
+CARRIER, a notice says `The carrier counts as V1 now. The port numbers
+followed, each on its GPIO.` This is so when the IOmcu's record is lost, its
+image is older than 4.61, or the panel is on another bench. A power cut during
+the save moves no number twice. A reset of the settings leaves the version. On a panel with no
 settings kept, RECEIVER starts on the port its default names on that version,
 PORT 1. An IOmcu taken back to an image before 4.61 is V2 again, and its
 watches at PORT n are one port off until they are set again.

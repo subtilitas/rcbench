@@ -41,7 +41,7 @@ CARRIER says which version of the board this is: V1 is rev 1, V2 is rev 2. The I
 
 Step 3 is needed because the wires do not move with the choice: a port chosen before keeps its GPIO and shows its new number. From V2 to V1, PROG PORT 1, 2, 3, 4 become 2, 3, 4, 1. The watches on SENSORS and the port of RECEIVER follow in the same way; the ports of a plane keep their numbers.
 
-While the choice is grey, a tap says why: the bench is not SAFE or a supply is on, the IOmcu is older than protocol 4.61, or it does not answer. `NOT CHANGED` names what the IOmcu found in the way. A reset of the settings leaves the version.
+While the choice is grey, a tap says why: the bench is not SAFE or a supply is on, the IOmcu is older than protocol 4.61, or it does not answer. A version drawn dimmed has not been read from the IOmcu; the line beside it says why. `NOT CHANGED` names what the IOmcu found in the way. If the port numbers follow a version you did not choose, a notice says so: look here whether it is your board's. A reset of the settings leaves the version.
 
 ## Rev 1 boards
 

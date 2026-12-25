@@ -2047,10 +2047,11 @@ answer:
 
 | Written | Answer |
 | --- | --- |
-| the version in force | taken, nothing changes |
+| the version in force | taken, nothing changes; the flash record is written again where its last save failed |
 | the other version | taken: PROG port n is J1 position n of that version, the ports' slew and endpoints and the watches 0x10 to 0x13 move to the port on the same GPIO, every port's FUNC is NONE, and the flash record is written with `order` 1 (V2) or 2 (V1) |
 | the other version while ARMED or asked to arm, with a programming session or a receiver line on a port, with the PD mini's output or PROG 5V asked on, or during a firmware update | BUSY, nothing changes |
-| any other value | BAD_VALUE |
+| any other value | BAD_VALUE, nothing changes |
+| the other version, and the silicon does not give the ports their pins | BAD_VALUE. The version, the pins and the watches stay; PWM and TARGET of PROG are 0 |
 
 The panel reads the page at each link-up before it reads PROG and SENSE_MAP,
 and reads those two again after a change

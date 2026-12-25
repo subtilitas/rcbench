@@ -11831,8 +11831,10 @@ Zeilen.
 | V2 gilt | `J1, J2: S OBEN (DISPLAYSEITE), + MITTE, GND UNTEN` | leer |
 | V1 gilt | `J1, J2: GND OBEN (DISPLAYSEITE), + MITTE, S UNTEN` | `V1 BRAUCHT DREI ÄNDERUNGEN VON HAND. DIE HILFE NENNT SIE.` ([Carrier: Nacharbeit Rev 1](Carrier-de.md#nacharbeit-rev-1)) |
 | die andere angetippt, noch nicht ausgelesen | die geltende Version | `WIRD IN DEN IOMCU GESCHRIEBEN` |
-| mit BUSY abgelehnt | die geltende Version | `NICHT GEÄNDERT: ARMED, VERSORGUNG EIN ODER PORT IN GEBRAUCH`, gelb |
-| aus einem anderen Grund abgelehnt oder keine Antwort | die geltende Version | `NICHT GEÄNDERT: VOM IOMCU ABGELEHNT` oder `NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET`, gelb |
+| mit BUSY abgelehnt | die geltende Version | `NICHT GEÄNDERT: ARMED, VERSORGUNG EIN, PORT BELEGT ODER UPDATE`, gelb |
+| aus einem anderen Grund abgelehnt oder keine Antwort | die geltende Version | `NICHT GEÄNDERT: VOM IOMCU ABGELEHNT` oder `NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET`, gelb; die letzte bleibt bis zum nächsten Tipp oder bis die verlangte Version ausgelesen ist |
+| keine Version ausgelesen: keine Verbindung oder das Logic-Analyser-Image | die vom Panel gemerkte Version, gedimmt | `NICHT AUS DEM IOMCU AUSGELESEN. GEZEIGT: DIE GEMERKTE VERSION`, gelb |
+| ein IOmcu vor Protokoll 4.61 | V2, gedimmt | `NICHT AUSGELESEN: DER IOMCU IST ÄLTER ALS PROTOKOLL 4.61`, gelb |
 
 Das Segment, die Karten und die Wand zeigen die Version, die aus dem IOmcu
 ausgelesen ist. Bei V1 nennen die Karten von J1 an den Positionen 4 bis 1 GPIO

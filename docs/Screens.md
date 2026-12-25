@@ -10960,8 +10960,10 @@ right of it.
 | V2 in force | `J1, J2: S ON TOP (DISPLAY SIDE), + MIDDLE, GND BOTTOM` | empty |
 | V1 in force | `J1, J2: GND ON TOP (DISPLAY SIDE), + MIDDLE, S BOTTOM` | `V1 NEEDS THREE MANUAL CHANGES. THE HELP PAGE LISTS THEM.` ([Carrier: Rev 1 rework](Carrier.md#rev-1-rework)) |
 | the other one tapped, not read back yet | the version in force | `WRITING TO THE IOMCU` |
-| refused with BUSY | the version in force | `NOT CHANGED: ARMED, A SUPPLY IS ON OR A PORT IS IN USE`, amber |
-| refused for another reason, or no answer | the version in force | `NOT CHANGED: THE IOMCU REFUSED IT` or `NOT CHANGED: THE IOMCU DID NOT ANSWER`, amber |
+| refused with BUSY | the version in force | `NOT CHANGED: ARMED, SUPPLY ON, PORT IN USE OR UPDATE RUNNING`, amber |
+| refused for another reason, or no answer | the version in force | `NOT CHANGED: THE IOMCU REFUSED IT` or `NOT CHANGED: THE IOMCU DID NOT ANSWER`, amber; the last one stands until the next tap or until the version asked for is read |
+| no version read: no link, or the logic analyser image | the version the panel kept, dimmed | `NOT READ FROM THE IOMCU. SHOWN IS THE VERSION THE PANEL KEPT`, amber |
+| an IOmcu before protocol 4.61 | V2, dimmed | `NOT READ: THE IOMCU IS OLDER THAN PROTOCOL 4.61`, amber |
 
 The segment, the cards and the wall show the version read back from the IOmcu.
 On V1 J1's cards read GPIO 14, 13, 0 and 15 at positions 4 to 1. The segment is

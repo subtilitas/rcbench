@@ -2225,10 +2225,11 @@ Ein Schreiben gilt als Ganzes, und die Werte unten gelten vor seiner Antwort:
 
 | Geschrieben | Antwort |
 | --- | --- |
-| die geltende Version | angenommen, nichts ändert sich |
+| die geltende Version | angenommen, nichts ändert sich; der Datensatz im Flash wird erneut geschrieben, wenn sein letztes Speichern fehlgeschlagen ist |
 | die andere Version | angenommen: PROG-Port n ist J1 Position n dieser Version, Slew und Endpunkte der Ports und die Messzuordnungen 0x10 bis 0x13 gehen auf den Port am selben GPIO, FUNC jedes Ports ist NONE, und der Datensatz im Flash wird mit `order` 1 (V2) oder 2 (V1) geschrieben |
 | die andere Version bei ARMED oder angefordertem ARMED, mit einer Programmiersitzung oder einer Empfängerleitung auf einem Port, mit angefordertem Ausgang des PD mini oder PROG 5V oder während eines Firmware-Updates | BUSY, nichts ändert sich |
-| jeder andere Wert | BAD_VALUE |
+| jeder andere Wert | BAD_VALUE, nichts ändert sich |
+| die andere Version, und der Chip gibt den Ports ihre Pins nicht | BAD_VALUE. Version, Pins und Messzuordnungen bleiben; PWM und TARGET von PROG sind 0 |
 
 Das Panel liest die Page bei jedem Verbindungsaufbau, bevor es PROG und
 SENSE_MAP liest, und liest diese zwei nach einem Wechsel erneut

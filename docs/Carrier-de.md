@@ -126,6 +126,7 @@ auf seinem GPIO:
 | --- | --- | --- |
 | Slew und Endpunkte der Ports und die Messzuordnungen auf PORT n, im IOmcu; SERVO-TESTER PORT n (`srv_target`), die Zeilen MISST von SENSORS auf PORT n und der Port von RECEIVER (`rx_port`), im Panel | PORT 1, 2, 3, 4 werden PORT 2, 3, 4, 1 | PORT 1, 2, 3, 4 werden PORT 4, 1, 2, 3 |
 | Zuordnung, Kanaleinstellungen und Schienen von J2 | unverändert | unverändert |
+| Die Datensätze eines unterbrochenen Schreibens an ein KST- oder Hitec-Servo | unverändert: Jeder nennt den GPIO seines Schreibens und zählt für den Port an diesem GPIO, gleich welche Nummer er hat. Ein Datensatz ohne GPIO, von Version 1, zählt für den Port seiner Nummer | unverändert |
 | Die Ports P1 bis P4 eines Flugzeugs auf der Karte (SERVO > PLANE) | unverändert: P n ist J1 Position n | unverändert |
 
 Ein Servo in Position 1 eines V1, für das unter V2 PROG-PORT 1 gewählt ist,
@@ -135,7 +136,15 @@ PROG-PORT 2, denselben GPIO wie zuvor; wähle für dieses Servo PROG-PORT 1.
 Der Schlüssel `rbmod_rev` des Panels sagt, zu welcher Version seine Nummern
 gehören, 2 ohne den Schlüssel. Seine Nummern gehen einmal weiter, wenn der
 IOmcu eine andere Version meldet: bei der Wahl, beim Verbindungsaufbau oder
-nach dem Laden einer Einstellungsdatei der anderen Version. Ein Zurücksetzen
+nach dem Laden einer Einstellungsdatei der anderen Version. Solange eine
+KST-Sitzung oder ein Lauf SERVO-TESTER hält, warten sie auf dessen Ende, und
+eine Datei der anderen Version wird dann ohne ihre Port- und Ausgangsnummern
+geladen; die Liste der nicht übernommenen Zeilen nennt sie. Gehen die Nummern
+ohne einen Tipp auf CARRIER weiter, sagt ein Hinweis `Der Carrier zählt jetzt
+als V1. Die Portnummern sind gefolgt, jede auf ihrem GPIO.` Das ist so, wenn
+der Datensatz des IOmcu verloren ist, sein Image älter als 4.61 ist oder das
+Panel an einem anderen Prüfstand hängt. Ein Stromausfall während des Speicherns
+verschiebt keine Nummer zweimal. Ein Zurücksetzen
 der Einstellungen lässt die Version stehen. Auf einem Panel ohne gespeicherte
 Einstellungen beginnt RECEIVER auf dem Port, den der Standard bei dieser
 Version nennt, PORT 1. Ein IOmcu, der auf ein Image vor 4.61 zurückgeht, ist

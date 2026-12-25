@@ -41,7 +41,7 @@ CARRIER sagt, welche Version der Platine das ist: V1 ist Rev 1, V2 ist Rev 2. De
 
 Schritt 3 ist nötig, weil die Leitungen mit der Wahl nicht wandern: Ein vorher gewählter Port behält seinen GPIO und zeigt seine neue Nummer. Von V2 nach V1 werden PROG-PORT 1, 2, 3, 4 zu 2, 3, 4, 1. Die Messzuordnungen auf SENSORS und der Port von RECEIVER folgen ebenso; die Ports eines Flugzeugs behalten ihre Nummern.
 
-Solange die Wahl grau ist, nennt ein Tipp den Grund: Der Prüfstand ist nicht SAFE oder eine Versorgung ist an, der IOmcu ist älter als Protokoll 4.61, oder er antwortet nicht. `NICHT GEÄNDERT` nennt, was dem IOmcu im Weg stand. Ein Zurücksetzen der Einstellungen lässt die Version stehen.
+Solange die Wahl grau ist, nennt ein Tipp den Grund: Der Prüfstand ist nicht SAFE oder eine Versorgung ist an, der IOmcu ist älter als Protokoll 4.61, oder er antwortet nicht. Eine gedimmt gezeichnete Version ist nicht aus dem IOmcu ausgelesen; die Zeile daneben nennt den Grund. `NICHT GEÄNDERT` nennt, was dem IOmcu im Weg stand. Folgen die Portnummern einer Version, die du nicht gewählt hast, sagt das ein Hinweis: Sieh hier nach, ob es die deiner Platine ist. Ein Zurücksetzen der Einstellungen lässt die Version stehen.
 
 ## Platinen Rev 1
 
