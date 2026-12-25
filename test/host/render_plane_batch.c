@@ -343,8 +343,16 @@ static void end_asked(const char *what)
     servo_limrun_t *r = limit_state();
     const char *sup = what + 4;
     const bool grant = strcmp(sup, "-grant") == 0;
+    if (grant || strcmp(sup, "-node") == 0) {
+        node_view(true, grant);
+        settings_lend_end();
+        (void)settings_lend(SET_SERVO_TARGET,
+                            (float)PORT_REF_TARGET_NODE_FIRST);
+    }
     if (grant) {
         servo_run_release();            /* the pose's own, on a bench port */
+        s.fn = (uint8_t)SERVO_FN_LIMRUN;
+        srn_go_begin();
     }
     plane_ctl_edit()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
     plane_ctl_batch()->run = (uint8_t)PLANE_RUN_LIMIT_RUN;
@@ -363,16 +371,6 @@ static void end_asked(const char *what)
     r->need[SERVO_LIMRUN_LO] = r->need[SERVO_LIMRUN_HI] = true;
     r->off_seen = strcmp(sup, "-going") != 0;
     r->own_off = strcmp(sup, "-stays") != 0;
-    if (grant || strcmp(sup, "-node") == 0) {
-        node_view(true, grant);
-        settings_lend_end();
-        (void)settings_lend(SET_SERVO_TARGET,
-                            (float)PORT_REF_TARGET_NODE_FIRST);
-    }
-    if (grant) {
-        s.fn = (uint8_t)SERVO_FN_LIMRUN;
-        srn_go_begin();
-    }
     r->end[SERVO_LIMRUN_LO] = (servo_limrun_end_t){
         .asked = SERVO_LIMRUN_END_WAITS, .judged = true, .pct = 21u,
         .us = 1402u, .value = 32u, .of = 150u,
@@ -962,7 +960,7 @@ static void node_view(bool accepted, bool no_hold)
     srv_view_t v;
     memset(&v, 0, sizeof(v));
     v.link = (uint8_t)SRV_LINK_UP;
-    v.fresh = v.win_fresh = true;
+    v.fresh = v.win_fresh = v.pw_fresh = true;
     v.bond = (uint8_t)SRVB_BONDED;
     v.f.board = OUTBIND_BOARD_RSN9;
     v.f.panel = RCNODE_SRV_LINKED;
@@ -970,7 +968,6 @@ static void node_view(bool accepted, bool no_hold)
                            | (accepted ? RCNODE_SF_ACCEPTED : 0u)
                            | (no_hold ? RCNODE_SF_RUN_FREE : 0u));
     v.f.fitted = 0x01FFu;
-    v.pw_fresh = true;
     v.pw.set_mv = 5000u;
     v.win_st = SRV_WINS_ON;
     srvn_screen_set_view(&v, 1000u);
