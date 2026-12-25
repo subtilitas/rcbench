@@ -342,6 +342,8 @@ snr_end_t snr_watch(snr_t *r, const snr_in_t *in, uint32_t now_ms)
         finish(r, SNR_END_LINK);
     } else if (ch != 0u) {
         finish(r, SNR_END_STALL);
+    } else if (srvn_stopped_there(v)) {
+        finish(r, SNR_END_NSTOP);   /* the panel's own latches after it */
     } else if (v->stopped) {
         finish(r, SNR_END_STOP);
     } else if (in->sessions != r->sess0) {
@@ -381,6 +383,7 @@ servo_test_abort_t snr_abort_of(snr_end_t end)
     case SNR_END_SAFE:    return SERVO_TEST_AB_SNODE_SAFE;
     case SNR_END_NODE:    return SERVO_TEST_AB_SNODE_ERROR;
     case SNR_END_RAIL:    return SERVO_TEST_AB_SUPPLY_OFF;
+    case SNR_END_NSTOP:   return SERVO_TEST_AB_SNODE_STOP;
     default:              return SERVO_TEST_AB_NONE;
     }
 }

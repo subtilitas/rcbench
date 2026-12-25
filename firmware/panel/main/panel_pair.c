@@ -137,6 +137,7 @@ static void local_now(uint32_t now, pair_local_t *out)
     out->armed = outputs_armed(&s_out);
     out->arming = s_arm.arming;
     out->stopped = arming_stopped(&s_arm) || arming_touch_dead(&s_arm, now);
+    out->latched = arming_stopped(&s_arm);
     out->stops = atomic_load(&s_seq_known) ? (uint32_t)atomic_load(&s_seq)
                                            : arming_stop_count(&s_arm);
 }

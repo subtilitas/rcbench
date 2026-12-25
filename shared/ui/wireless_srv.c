@@ -600,6 +600,10 @@ const char *wireless_pane_srv_word(const srv_view_t *v, char *buf, size_t n,
     case SRV_LINK_CONNECTING:
         snprintf(buf, n, "%s", TR(IMU_ST_CONNECTING));
         break;
+    case SRV_LINK_TAKEN:
+        snprintf(buf, n, "%s", TR(SNODE_ST_TAKEN));
+        col = UI_WARN;
+        break;
     case SRV_LINK_NOT_NODE:
         snprintf(buf, n, "%s", TR(BNODE_ST_NOT_NODE));
         col = UI_WARN;

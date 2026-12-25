@@ -423,10 +423,18 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
     const bool involved = hold || p->last_live || node_live(node);
     const uint8_t ev = node->events;
     const bool was_linked = p->last_panel == PAIR_NPANEL_LINKED;
+    /* A node that accepts this panel without its card has nobody there to
+     * end its STOP: each one, idle and on a new link too, latches the
+     * panel's own, whose reset is a person's 2s hold (srv_accept.h).  A
+     * PANEL LOST under a link that stands does too; on a new link it is the
+     * old one's end. */
+    const bool stopped = node->panel == PAIR_NPANEL_STOPPED;
+    p->stop_told = p->stop_told && stopped;
+    const bool untold = node->accept_free && stopped && !p->stop_told;
     const bool stop = (ev & PAIR_EV_STOP) != 0u
-                      || (was_linked && node->panel == PAIR_NPANEL_STOPPED);
-    const bool lost = (ev & PAIR_EV_KA_LOST) != 0u
-                      || (was_linked && node->panel == PAIR_NPANEL_LOST);
+                      || (was_linked && stopped) || untold;
+    const bool lost_here = was_linked && node->panel == PAIR_NPANEL_LOST;
+    const bool lost = (ev & PAIR_EV_KA_LOST) != 0u || lost_here;
     /* A stall stop latches STOP on the node too: judged first, never the
      * panel's own. */
     const bool stall = (ev & PAIR_EV_STALL) != 0u;
@@ -438,11 +446,13 @@ static void judge_frame(bench_pair_t *p, const pair_local_t *local,
                           && (uint32_t)(now_ms - p->stop_ms)
                                  < PAIR_SAFE_SETTLE_MS
                           && p->stop_ms == p->settle_ms);
-    if (stall && (involved || local->armed)) {
+    const bool answered = involved || local->armed || node->accept_free;
+    p->stop_told = stopped && (p->stop_told || local->latched || !ours);
+    if (stall && answered) {
         error(p, PAIR_ERR_STALL, now_ms, act);
-    } else if (stop && !ours && (involved || local->armed)) {
+    } else if (stop && !ours && answered) {
         error(p, PAIR_ERR_NODE_STOP, now_ms, act);
-    } else if (lost && involved) {
+    } else if (lost && (involved || (lost_here && node->accept_free))) {
         error(p, PAIR_ERR_NODE_LOST, now_ms, act);
     } else if (((ev & PAIR_EV_IOMCU_LOST) != 0u && involved)
                || (hold && !node->iomcu)) {
@@ -711,6 +721,7 @@ void bench_pair_step(bench_pair_t *p, const pair_local_t *local,
         p->last_pw = node->pw_state;
         p->last_thr = node->thr_aged;
     } else if (!node->up) {
+        p->stop_told = false;
         p->last_live = false;
         p->last_panel = PAIR_NPANEL_NONE;
     }

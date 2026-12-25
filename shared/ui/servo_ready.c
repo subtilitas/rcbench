@@ -1039,6 +1039,8 @@ static void name_failure(const char *refused)
         const servo_test_abort_t why = (servo_test_abort_t)s.rdy.stop_why;
         const bool named = why == SERVO_TEST_AB_LINK
                            || why == SERVO_TEST_AB_FAULT
+                           || why == SERVO_TEST_AB_SNODE_STOP
+                           || why == SERVO_TEST_AB_SNODE_ERROR
                            || why == SERVO_TEST_AB_SNODE_LOST
                            || why == SERVO_TEST_AB_WIN_STALE;
         snprintf(cause, sizeof(cause), "%s",
@@ -1164,6 +1166,7 @@ bool svs_seq_frame(const char *refused)
     if (!svs_seq_busy()) {
         return false;
     }
+    srn_go_word();
     /* The PD mini was judged at the hold.  Until the steps ask its ON, a
      * rail fed from elsewhere since then refuses them, so the PD mini is
      * never switched on beside another supply. */

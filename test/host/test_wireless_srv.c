@@ -183,6 +183,10 @@ TEST_CASE(the_word_names_what_is_live_first)
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink), "ARMED");
     CHECK(ink == UI_DANGER);
     v = linked();
+    v.link = SRV_LINK_TAKEN;        /* another central has the node */
+    CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink), TR(SNODE_ST_TAKEN));
+    CHECK(ink == UI_WARN);
+    v = linked();
     v.f.panel = RCNODE_SRV_STOPPED;
     CHECK_STR_EQ(wireless_pane_srv_word(&v, buf, sizeof buf, &ink), "STOP");
     CHECK(ink == UI_WARN);
@@ -198,7 +202,7 @@ TEST_CASE(every_state_word_fits_25_cells)
     fresh_hub();
     for (int l = 0; l < (int)UI_LANG_COUNT; ++l) {
         ui_text_set_language((ui_lang_t)l);
-        for (int k = SRV_LINK_OFF; k <= SRV_LINK_UP; ++k) {
+        for (int k = SRV_LINK_OFF; k <= SRV_LINK_TAKEN; ++k) {
             srv_view_t v = linked();
             v.link = (uint8_t)k;
             v.info_role = 255u;

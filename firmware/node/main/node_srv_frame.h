@@ -19,7 +19,8 @@
  * | RCNODE_OP_SRV_KAT | node_srv_post_keepalive() as SRV_KA, then node_srv_post_chan() with its clock |
  * | RCNODE_OP_SRV_WINREP, _SETMV, _SOURCE, _PEAKS, _CMD | node_srv_post_chan(): judged and done by `srv` (node_srv_win.h) |
  * | RCNODE_OP_SRV_ACCEPT | node_srv_post_accept(the central's address): the ACCEPT card, which arms nothing |
- * | RCNODE_OP_SRV_RUN | node_srv_post_run(begin, value, the central's address): a run's ARM under its grant, or the RUN card (node_srv_grant.h) |
+ * | RCNODE_OP_SRV_WHO | node_srv_post_who(name): the screen names the panel |
+ * | RCNODE_OP_SRV_RUN, _GRANT | node_srv_post_run(the write, the central's address): a run's ARM under its grant, the RUN card, or a panel's grant (node_srv_grant.h) |
  * | RCNODE_OP_SRV_THR | node_srv_post_thr(): judged at the pump (node_srv_thr.h) |
  * | RCNODE_OP_SRV_SUB | node_srv_post_sub(): a slot of the page subscriptions (node_srv_sub.h) |
  * | RCNODE_OP_SRV_STALL | node_srv_post_stall(): the stall stop's rule (node_srv_stall.h) |
@@ -58,16 +59,26 @@ typedef struct {
     void (*thr)(const rcnode_ctl_t *c);    /**< node_srv_post_thr(): a THROTTLE */
     void (*sub)(const rcnode_ctl_t *c);    /**< node_srv_post_sub(): a page subscription */
     void (*stall)(const rcnode_ctl_t *c);  /**< node_srv_post_stall(): the stall stop's rule */
-    void (*run)(bool begin, uint16_t roles, const uint8_t addr[6]); /**< node_srv_post_run(): a run's ARM or its end */
+    void (*who)(const char *name);         /**< node_srv_post_who(): the panel's name */
+    void (*run)(const rcnode_ctl_t *c, const uint8_t addr[6]); /**< node_srv_post_run(): a run's ARM, its end or its grant */
 } node_srv_sink_t;
 
 /**
  * @brief Whether a control write carries the writing central's address to
- *        its post: SRV_ARM, SRV_ACCEPT and SRV_RUN, whose cards show it.
+ *        its post: SRV_ARM, SRV_ACCEPT, SRV_RUN and SRV_GRANT.
  * @param op RCNODE_OP_*.
- * @return true for those three.
+ * @return true for those four.
  */
 bool node_srv_frame_wants_addr(uint8_t op);
+
+/**
+ * @brief Whether a control write's post depends on the writing link's bond
+ *        (node_srv_ble_control()): the same four.  A write whose bond is not
+ *        asked goes as one without.
+ * @param op RCNODE_OP_*.
+ * @return true for those four.
+ */
+bool node_srv_frame_wants_bond(uint8_t op);
 
 /**
  * @brief A tunnel batch (RCNODE_OP_SRV_TUN) from the GATT callback: its
@@ -132,8 +143,11 @@ node_srv_pw_why_t node_srv_ble_on_why(node_srv_pw_why_t why, bool card);
  * @param f        The frame; NULL does nothing.
  * @param bonded   The node counts the link as bonded (nbd_bonded()).
  * @param app_mode APP MODE is on.
+ * @param run_free It takes RCNODE_OP_SRV_GRANT (nsw_can_go()): RCNODE_SF_RUN_FREE,
+ *                 on a bonded link in APP MODE alone.
  */
-void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode);
+void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode,
+                         bool run_free);
 
 /**
  * @brief The view as RCNODE_T_SRV_PW carries it.

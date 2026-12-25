@@ -1069,11 +1069,11 @@ TEST_CASE(a_refused_check_clears_the_reason_and_leaves_recording_to_the_caller)
 TEST_CASE(every_code_has_its_words)
 {
     CHECK_STR_EQ(node_srv_arm_why_name(0u), "none");
-    for (uint8_t w = 1u; w <= 8u; ++w) {
+    for (uint8_t w = 1u; w <= (uint8_t)NODE_SRV_ARM_NO_GRANT; ++w) {
         CHECK(strcmp(node_srv_arm_why_name(w), "unknown") != 0);
         CHECK(strcmp(node_srv_arm_why_name(w), "none") != 0);
     }
-    CHECK_STR_EQ(node_srv_arm_why_name(9u), "unknown");
+    CHECK_STR_EQ(node_srv_arm_why_name(10u), "unknown");
     CHECK_STR_EQ(node_srv_arm_why_name(255u), "unknown");
 }
 

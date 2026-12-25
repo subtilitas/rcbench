@@ -66,6 +66,12 @@ typedef struct {
     node_srv_pol_t pol;                     /**< the policy's state */
     nsa_t    ask;                           /**< the ARM card (node_srv_ask.h) */
     uint8_t  ask_left_s;                    /**< its seconds left, 0 when closed */
+    bool     run_free;                      /**< RCNODE_OP_SRV_GRANT is taken here (nsw_can_go()) */
+    uint8_t  run_port;                      /**< the port a panel's grant runs, or the row's last
+                                                 one between two ports, 1 to 9; 0 none */
+    bool     run_next;                      /**< between two ports of a row */
+    uint8_t  run_addr[6];                   /**< the panel that runs it */
+    char     who[RCNODE_UNAME_MAX + 1u];    /**< the linked panel's name (RCNODE_OP_SRV_WHO); "" not told */
     bool     beat;                          /**< the heartbeat edges */
     bool     linked;                        /**< IDENTITY taken since the last loss */
     uint16_t identity[LINK_ID_ALL];         /**< IDENTITY */
@@ -153,6 +159,9 @@ void node_srv_post_keepalive(bool stop);
 /** @brief STOP: taken by the next pump whatever else is queued. */
 void node_srv_post_stop(void);
 
+/** @brief STOP pressed on the node: its screen or its console. */
+void node_srv_post_stop_here(void);
+
 /**
  * @brief An ARM from a central: opens the ARM card on the screen; only its
  *        2s hold (node_srv_post_ask_hold()) hands it to the policy.
@@ -191,14 +200,32 @@ void node_srv_post_ask_release(uint8_t seq);
 void node_srv_post_accept(const uint8_t addr[6]);
 
 /**
- * @brief A run's ARM or its end (RCNODE_OP_SRV_RUN): under the run's grant
- *        the ARM goes to the policy without a card, else the RUN card
- *        opens; the end ends the grant (node_srv_grant.h).
- * @param begin true for a run's ARM, false for its end.
- * @param roles The ARM value; 0 with an end.
- * @param addr  The writing central's address; NULL gives zeros.
+ * @brief node_srv_post_accept() from a bonded link: while APP MODE is on the
+ *        link is accepted without the card (nsg_accept()).
+ * @param addr The writing central's address; NULL gives zeros.
  */
-void node_srv_post_run(bool begin, uint16_t roles, const uint8_t addr[6]);
+void node_srv_post_accept_bonded(const uint8_t addr[6]);
+
+/**
+ * @brief The linked panel's name (RCNODE_OP_SRV_WHO), until the link ends.
+ * @param name It, 1 to RCNODE_UNAME_MAX characters.
+ */
+void node_srv_post_who(const char *name);
+
+/**
+ * @brief A run's ARM or its end (RCNODE_OP_SRV_RUN), or a panel's hold for a
+ *        run (RCNODE_OP_SRV_GRANT): node_srv_grant.h has the rules.
+ * @param c    The write.
+ * @param addr The writing central's address; NULL gives zeros.
+ */
+void node_srv_post_run(const rcnode_ctl_t *c, const uint8_t addr[6]);
+
+/**
+ * @brief node_srv_post_run() from a bonded link.
+ * @param c    The write.
+ * @param addr The writing central's address; NULL gives zeros.
+ */
+void node_srv_post_run_bonded(const rcnode_ctl_t *c, const uint8_t addr[6]);
 
 /**
  * @brief A tunnel batch (RCNODE_OP_SRV_TUN) from the GATT callback: into

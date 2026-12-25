@@ -32,6 +32,7 @@
  * | the ARM card: a hold of 2s on `HOLD 2s: ARM` | the card's ARM, once (NSS_ACT_ASK_ARM) |
  * | the ARM card: a press on `HOLD 2s: ARM` that ends before 2s or moves | the card closes (NSS_ACT_ASK_CANCEL) |
  * | the ARM card: the press on RAIL OFF | RAIL 0, at once; the card stays |
+ * | the RUN page, while a paired panel's hold runs a port: the press on `STOP` | STOP latched, the rail and every port off, at once (NSS_ACT_STOP); nothing else acts |
  * | the BOND screen: its buttons (node_srv_bscr.h) | nbs_act() |
  * | the BOND screen: the press on `ALL OFF` (the rail or a port on), in every pairing state | the rail and every port off, at once (NSS_ACT_ALL_OFF) |
  *
@@ -102,6 +103,7 @@ typedef enum {
     NSS_ACT_PORT_OFF,     /**< the port's PORT_WANT bit cleared, on the press */
     NSS_ACT_ASK_ARM,      /**< the ARM card's 2s hold: node_srv_post_ask_hold(hold_seq) */
     NSS_ACT_ASK_CANCEL,   /**< a press on the ARM card that ended before 2s */
+    NSS_ACT_STOP,         /**< the RUN page's STOP, on the press: STOP latched, every output off */
     NSS_ACT_GO,           /**< the page k (nss_page_t) shows: the splash's MENU, BACK, a MENU button */
     NSS_ACT_LANG,         /**< LANGUAGE's choice k (nss_lang_set_t), on the tap */
     NSS_ACT_BRIGHT,       /**< BRIGHTNESS at k percent, on the tap */

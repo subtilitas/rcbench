@@ -4094,8 +4094,9 @@ Namen sind die von `servo_run_code_t`.
 | 149 | `SERVO_RUN_C_NODE_CARD` | das Halten auf der Karte des Servomoduls blieb aus |
 | 150 | `SERVO_RUN_C_NODE_CMD` | das Servomodul nahm keine Befehle an |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE am Servomodul, während der Vergleich wartet |
-| 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet |
+| 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet, beim Start oder zwischen zwei Ports |
 | 153 | `SERVO_RUN_C_NODE_ARM` | das ARM des Servomoduls nicht angenommen: abgelehnt, oder ein SAFE oder AUS kam danach |
+| 154 | `SERVO_RUN_C_NODE_STOP` | STOP am Servomodul gedrückt |
 | 200 | `SERVO_RUN_C_PROG` | eine Sitzung des Programmierers ist gescheitert |
 | 201 | `SERVO_RUN_C_NO_SERVO` | kein Servo des Programmierers gelesen |
 | 202 | `SERVO_RUN_C_WRITE` | ein Schreiben abgelehnt oder verloren |

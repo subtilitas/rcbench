@@ -71,6 +71,7 @@ typedef struct {
     bleu_act_t   wr_act;        /* it */
     uint32_t     wr_due;        /* when it completes */
     uint8_t events;                /* RCNODE_SEV_* of the next frames */
+    uint8_t  panel;        /**< the frames' panel field, 0 LINKED */
 } rig_t;
 
 static inline bleu_evt_t ev(uint8_t kind, uint16_t token)
@@ -334,7 +335,7 @@ static inline void frame(rig_t *g, uint8_t arm, uint16_t flags, uint16_t ports)
     memset(&p, 0, sizeof p);
     p.hdr.seq = g->seq++;
     p.hdr.t_node = g->now * 1000u;
-    p.panel = RCNODE_SRV_LINKED;
+    p.panel = g->panel != 0u ? g->panel : RCNODE_SRV_LINKED;
     p.arm = arm;
     p.flags = (uint16_t)(flags | RCNODE_SF_IOMCU);
     p.board = 4u;

@@ -32,6 +32,7 @@
 #include "panel_srv.h"
 #include "run_span.h"
 #include "servo_node_runs.h"
+#include "servo_run.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
 #include "log_cursors.h"
@@ -722,6 +723,9 @@ void flush_screen_commands(uint32_t stops_now)
     servo_cmd_t sv;
     /* A run on a node port: its ARMs ask the node's RUN card and grant
      * before the ARM goes. */
+    srv_go_t go;
+    (void)servo_run_node_go(&go);
+    panel_srv_run_go(&go);
     panel_srv_run_scope(servo_node_runs_scope());
     /* A run's stall row counts every 50ms sense window: the stream at 20
      * packets a second while one goes, SERVO NODE > TEST's too. */

@@ -1183,6 +1183,10 @@ foreach(suite
     yge_supply_hold)
     rcbench_suite(${suite})
 endforeach()
+# The node's one link: the first central keeps it, a second one is told.
+rcbench_suite(nc_link)
+target_include_directories(test_nc_link PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/ble")
 # A node's finger over failed reads of its touch controller.
 rcbench_suite(touch_hold)
 # A plane's set-up: the model and the file plane.csv.
@@ -1611,13 +1615,19 @@ target_include_directories(test_node_srv_grant PRIVATE
 rcbench_suite(node_srv_pump)
 target_sources(test_node_srv_pump PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pump.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_evq.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_card_ev.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_win.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_grant.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ask.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_pw.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_policy.c")
 target_include_directories(test_node_srv_pump PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
 # The servo node's channel stream and the central's channel operations
@@ -1695,10 +1705,11 @@ target_include_directories(test_node_srv_stall PRIVATE
 # its splash (node_srv_spl.c, node_ui.c) and its touch (node_srv_touch.c).
 rcbench_suite(node_srv_view)
 rcbench_suite(node_srv_view_menu)
+rcbench_suite(node_srv_view_run)
 rcbench_suite(node_srv_touch)
 rcbench_suite(node_srv_bscr)
 rcbench_suite(node_srv_menu)
-foreach(suite node_srv_view node_srv_view_menu node_srv_touch node_srv_bscr node_srv_menu)
+foreach(suite node_srv_view node_srv_view_menu node_srv_view_run node_srv_touch node_srv_bscr node_srv_menu)
     target_sources(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bind.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_poll.c"
@@ -2561,6 +2572,39 @@ foreach(suite servo_run_node servo_run_node_end servo_run_node_stop
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+endforeach()
+# A STOP at every 10ms of a batch on a node that takes the panel's hold, the
+# node's own modules behind the panel's controller (node_core_far.c).  Four
+# tests of one suite take every fourth moment each.
+rcbench_suite(plane_batch_node_halt)
+set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+target_sources(test_plane_batch_node_halt PRIVATE
+    servo_run_probe.c
+    node_ble_far.c
+    node_core_far.c
+    "${NODE_MAIN}/node_srv_tun.c"
+    "${NODE_MAIN}/node_srv_frame.c"
+    "${NODE_MAIN}/node_srv_pump.c"
+    "${NODE_MAIN}/node_srv_evq.c"
+    "${NODE_MAIN}/node_srv_card_ev.c"
+    "${NODE_MAIN}/node_srv_win.c"
+    "${NODE_MAIN}/node_srv_bind.c"
+    "${NODE_MAIN}/node_srv_poll.c"
+    "${NODE_MAIN}/node_srv_grant.c"
+    "${NODE_MAIN}/node_srv_ask.c"
+    "${NODE_MAIN}/node_srv_pw.c"
+    "${NODE_MAIN}/node_srv_policy.c")
+target_include_directories(test_plane_batch_node_halt PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/node_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/outputs/include"
+    "${NODE_MAIN}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include")
+foreach(part 1 2 3)
+    add_test(NAME plane_batch_node_halt_${part}
+             COMMAND test_plane_batch_node_halt ${part})
+    set_tests_properties(plane_batch_node_halt_${part} PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 endforeach()
 rcbench_suite(servo_run_test)
 target_sources(test_servo_run_test PRIVATE servo_run_probe.c)

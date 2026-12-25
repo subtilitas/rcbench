@@ -25,6 +25,7 @@ static struct {
     bool       up;          /**< the link */
     bool       accepted;    /**< its card was held on this link */
     bool       stopped;     /**< the panel's STOP */
+    bool       halted;      /**< STOP, or an error, on the node */
     uint32_t   trips;       /**< counted */
     uint32_t   lat;         /**< ms from an ask to the node */
     bool       deaf_on;     /**< takes no ON */
@@ -212,7 +213,7 @@ static inline snp_in_t in_now(void)
 {
     see();
     const snp_in_t in = { &v, far.up ? &nio_rio.snap : NULL, far.addr,
-                          far.stopped, far.busy, nio_now };
+                          far.stopped, far.halted, far.busy, nio_now };
     return in;
 }
 

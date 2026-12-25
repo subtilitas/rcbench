@@ -141,7 +141,7 @@ static nthr_verdict_t feed(nthr_t *t, node_srv_pol_t *p, const node_srv_view_t *
                            uint32_t at, uint8_t seq, uint16_t value, uint16_t mask)
 {
     const rcnode_ctl_t c = thr(seq, value, mask);
-    const nthr_verdict_t r = nthr_judge(t, p, v, &c);
+    const nthr_verdict_t r = nthr_judge(t, p, v, &c, true);
     if (r.take) {
         node_srv_pol_throttle(p, at, c.thr);
     }
@@ -733,8 +733,30 @@ TEST_CASE(thr_and_sub_reach_their_posts_and_a_sink_without_them_declines)
     CHECK(!node_srv_frame_wants_addr(RCNODE_OP_SRV_THR));
 }
 
+/* The link's grant ended before its run did (nsg_thr_ok()): refused by its
+ * own reason, once for a row of them, until it is open again. */
+TEST_CASE(a_throttle_after_a_grant_cut_short_is_refused)
+{
+    node_srv_pol_t p;
+    node_srv_view_t v;
+    nthr_t t;
+    view_s3(&v);
+    nthr_init(&t);
+    const uint32_t a = armed_at(&p, 1000u, LINK_ARM_THROTTLE);
+    CHECK(feed(&t, &p, &v, a, 1u, 8000u, S3).take);
+    for (uint8_t seq = 2u; seq < 5u; ++seq) {
+        const rcnode_ctl_t c = thr(seq, 9000u, S3);
+        const nthr_verdict_t r = nthr_judge(&t, &p, &v, &c, false);
+        CHECK(!r.take);
+        CHECK_EQ(r.why, RCNODE_SOY_GRANT);
+        CHECK_EQ(r.report, seq == 2u);
+    }
+    CHECK(feed(&t, &p, &v, a, 5u, 9000u, S3).take);
+}
+
 int main(void)
 {
+    RUN(a_throttle_after_a_grant_cut_short_is_refused);
     RUN(a_throttle_is_kept_at_149ms_and_written_as_0_at_150ms);
     RUN(the_age_and_the_latch_hold_across_the_wrap);
     RUN(a_gap_of_150_to_299ms_never_restores_the_old_throttle_in_one_step);

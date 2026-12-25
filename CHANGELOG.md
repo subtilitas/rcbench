@@ -6,9 +6,23 @@ history is in git.
 
 ## Unreleased
 
+- SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
+  panel paired and APP MODE on. The node arms for that run, port and voltage only; without port switches on it
+  every servo plugged in gets the voltage. An older node or
+  panel keeps the second hold on the node.
+- An RSN9 accepts a paired panel without ACCEPT THIS PANEL while APP MODE is on, on a new link and
+  after the panel's STOP is reset. Accepting switches nothing on. APP MODE off ends it at once, a run
+  with it.
+- Safety: a STOP pressed on an RSN9 that asks nobody for a hold latches the panel's STOP too, also
+  between two ports of a batch. The row, the set-up or the step ends and needs a new hold.
+- An RSN9 names the paired panel that holds its link on its screen. While a panel's hold runs a port,
+  the screen shows which port, which panel, whether the output is on, and a STOP that acts on the
+  press; it stays between the ports of a row. A second panel is turned away and reads `TAKEN BY ANOTHER DEVICE`; the first keeps the link.
 - Developers: CI runs the host suite under the sanitizers in three jobs, each over a third of the
   tests. `tools/suite_shards.py` reads the tests and their programs from CTest and builds only
   those of its part.
+- SERVO NODE: a throttle the node refuses is named with its reason, `MOVE THE THROTTLE TO 0 FIRST` for one
+  that did not start at 0. The notice read `SERVO NODE REFUSED ?: ?`.
 - The status band shows on every screen that a supply output is on, with its voltage: `7.4V ON`. It
   covers SUPPLY's output, the programming ports' 5V and the servo node's rail, as their IOmcus report
   them. An output that does not answer reads `--V ?`. A tap names what switches it off.

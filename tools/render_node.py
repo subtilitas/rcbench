@@ -142,6 +142,14 @@ SCENES = {
     "srv-port": "board 4's view of S2, its port off, 1.2s into its hold",
     "srv-ask": ("board 4, the panel's ARM: the ARM card 1.2s into its "
                 "hold, RAIL OFF at hand"),
+    "srv-run": ("board 4, a paired panel's hold runs S3: the RUN page, the "
+                "output on at 5.02V, STOP"),
+    "srv-run-all": ("board 4 on a carrier without port switches: a panel's "
+                    "run on S3, every port on"),
+    "srv-run-next": ("board 4, between two ports of a row: S3 done, the "
+                     "output off, STOP"),
+    "srv-free": ("board 4, a panel paired and APP MODE on: a run may start "
+                 "without a hold here"),
     "srv-bond": "the BOND screen: the panel bonded, 1.2s into PAIR's hold",
     "srv-bond-open": ("the pairing window with 21s left, an app linked "
                       "without a bond, APP MODE off"),

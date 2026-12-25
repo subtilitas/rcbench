@@ -16,6 +16,7 @@
  * | Operation | Older than a STOP | Older than a SAFE |
  * | --- | --- | --- |
  * | ARM, RUN, ACCEPT, the card's hold | dropped | dropped |
+ * | GRANT | dropped, its number used up | taken |
  * | an ON of the screen or a central | dropped | dropped |
  * | KEEPALIVE, the card's release, RUN's end, RESTART | taken | taken |
  *

@@ -848,7 +848,7 @@ static void watch(snt_t *t, const srv_view_t *v, uint32_t now_ms)
         finish(t, SNT_END_LINK, 0u, false, now_ms);
     } else if (v->cmd_gaps != t->cmd_gaps0) {
         finish(t, SNT_END_CMD, 0u, false, now_ms);   /* the controller's error */
-    } else if (v->stopped) {
+    } else if (v->stopped && !(driving(t) && srvn_stopped_there(v))) {
         finish(t, SNT_END_STOP, 0u, false, now_ms);
     } else if (v->trips != t->trips0) {
         finish(t, SNT_END_TRIP, 0u, false, now_ms);
@@ -856,6 +856,8 @@ static void watch(snt_t *t, const srv_view_t *v, uint32_t now_ms)
         const uint8_t ch = stall_answer(t, v);
         if (ch != 0u) {
             finish(t, SNT_END_STALL, ch, false, now_ms);
+        } else if (srvn_stopped_there(v)) {
+            finish(t, SNT_END_NSTOP, 0u, false, now_ms);
         } else if (v->f.arm != RCNODE_SRV_ARMED) {
             finish(t, SNT_END_LEFT, 0u, false, now_ms);
         } else if (!srvn_win(v) || (t->have_win && (int32_t)(now_ms - t->last_ms) >= (int32_t)SNT_STALE_MS)) {

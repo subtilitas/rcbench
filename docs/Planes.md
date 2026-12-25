@@ -110,9 +110,11 @@ linkages: the angles count from where the surface stands here.
 Take a linkage off the servo arm first when the surface would press against a stop with
 the servo at its center. Put it back once the servo stands there.
 
-SUPPLY names the voltage that the hold switches on, 5.0V here. On an RSN9 the node asks
-twice on its own screen, each time for 2s: ACCEPT THIS PANEL once, and ARM FOR ONE RUN
-after each hold on the panel, here and in the steps 7 and 8. Nothing moves before that.
+SUPPLY names the voltage that the hold switches on, 5.0V here. On an RSN9 paired with the
+panel, APP MODE on, this hold is the only one, here and in the steps 7 and 8. The servos
+then move with nobody beside them: look at the plane before each hold. With APP MODE off or
+older firmware the node asks on its own screen too
+([A plane on a servo node](#a-plane-on-a-servo-node)).
 
 ### 7. Run servo by servo
 
@@ -439,20 +441,31 @@ node measures by gravity.
 
 ### A plane on a servo node
 
-![The node asks first](img/plane-batch-node-accept.png)
-
-The batch runs on the RSN9 the plane is stored with. After each new link, and
-after a STOP, the node asks once on its own screen: ACCEPT THIS PANEL, 2s there.
-The page shows that question as the node draws it; ASK AGAIN opens it again after
-its 10s. It arms nothing. Until then the panel cannot read the node's ports.
-
 ![One hold for the ports of the node](img/plane-batch-node-center.png)
 
-RAIL ON names all that the hold switches on: the rail with its voltage, the port, and
-ARM. The rail is 5.00V; SUPPLY has the voltages of an AUTOMATIC TEST. The 2s hold
-at the panel is the one hold of a servo. HOLD ON THE NODE TOO: the node then asks ARM
-FOR ONE RUN on its own screen, and nothing moves before 2s there. In CENTER, one hold
-and one such question cover every port of the row.
+The batch runs on the RSN9 the plane is stored with. RAIL ON names all that the hold
+switches on: the rail with its voltage, the port, and ARM. The rail is 5.00V; SUPPLY has
+the voltages of an AUTOMATIC TEST.
+
+| The node | Holds of 2s |
+| --- | --- |
+| paired with the panel, APP MODE on | the panel's alone. It counts for one run, with its port's servo and the voltages named; in CENTER for every port of the row |
+| APP MODE off, or older firmware | ACCEPT THIS PANEL on the node after each new link and after a STOP, then the panel's hold and ARM FOR ONE RUN on the node for each run, in CENTER once for the row. The page says HOLD ON THE NODE TOO, and nothing moves before the hold there |
+
+On a carrier without port switches the voltage reaches every servo plugged in, not only
+the one of the run: SUPPLY says so, and the node's screen shows ALL PORTS ON. Unplug what
+must not get it.
+
+While a run goes, the node's screen shows the port, the panel's name, what has power and STOP. A STOP on
+the node, or a lost link, ends the run, the set-up and CENTER's row at once. A STOP on a node
+paired as above also sets the panel's STOP: hold STOP on the panel for 2s, then hold for the
+run again. Nothing goes on by itself. A second panel cannot take the node:
+`ANOTHER PANEL OR PHONE HAS THE SERVO NODE`.
+
+![The node asks first](img/plane-batch-node-accept.png)
+
+The page shows ACCEPT THIS PANEL as the node draws it; ASK AGAIN opens it again after
+its 10s. It arms nothing. Until then the panel cannot read the node's ports.
 
 The panel sets the port up by itself after the hold: SOURCE BENCH, a programming
 port or a PWM slot on the port's pin, the voltage, the rail, the port. After the
@@ -462,8 +475,8 @@ back what the port had before.
 | Ends while the port is set up | What the panel does |
 | --- | --- |
 | a result, STOP RUN, the screen left | off at once, then the port as it was |
-| STOP, an error of the bench | off at once; the port goes back once STOP is reset and ACCEPT is held on the node |
-| the node's link lost | the node switches off by itself 300ms after the last KEEPALIVE; the port goes back with the next link, once ACCEPT is held on the node |
+| STOP, an error of the bench | off at once; the port goes back once STOP is reset and the node has accepted the panel, by itself or by a hold there |
+| the node's link lost | the node switches off by itself 300ms after the last KEEPALIVE; the port goes back with the next link, once the node has accepted the panel, by itself or by a hold there |
 | the angle node lost | a run that measures the angle ends, rail and port off; CENTER and LIMIT RUN without it go on |
 | the panel restarted | the port goes back once the node is linked, accepted, SAFE and off; a notice says so |
 
