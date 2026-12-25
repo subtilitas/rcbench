@@ -65,9 +65,8 @@ typedef struct {
     uint8_t     most_us;  /**< @c us at most, either way, us             */
     uint8_t     left_s;   /**< the last minute without a touch: what is
                                left of it, s; 0 before it                */
-    bool        off;      /**< OVER: every output was read off           */
-    const char *phase;    /**< WRITE: what it does; OVER: the servo's
-                               power while @c off is not; NULL for none  */
+    uint8_t     power;    /**< ON and OVER: a servo_run_power_t          */
+    const char *phase;    /**< WRITE: what it does; NULL for none        */
     uint8_t     at;       /**< WRITE: its step, from 1                   */
     uint8_t     of;       /**< WRITE: of how many                        */
     ui_hold_t   hold;     /**< the hold that writes, or the old center's */

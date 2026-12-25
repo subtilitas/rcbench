@@ -118,6 +118,12 @@ static void held(uint32_t ms, uint16_t us)
     }
 }
 
+/** @brief Whether the page's title says that everything is off. */
+static bool said_off(void)
+{
+    return pb.fine.power == (uint8_t)SERVO_RUN_PW_OFF;
+}
+
 /** @brief The run is over: until the port is back no page says that it holds,
  *         none has a control, and off is said only where it is, 600ms after
  *         the end at the latest where the node still says so.
@@ -127,11 +133,11 @@ static void nothing_holds(const char *when, bool link)
     const uint32_t t0 = nio_now;
     while (pb.b.step == (uint8_t)PLANE_STEP_FINING && nio_now - t0 < 20000u) {
         if (pb.fine.page != (uint8_t)PLANE_FINE_OVER
-            || (pb.fine.off && !np_off())
-            || (link && !pb.fine.off && nio_now - t0 > 600u)
+            || (said_off() && !np_off())
+            || (link && !said_off() && nio_now - t0 > 600u)
             || bn_shows(PLANE_C_FINE_OK, 0) || bn_shows(PLANE_C_HOLD, 0)) {
             T_FAIL("%s: page %u, off %d %d after %ums", when, pb.fine.page,
-                   pb.fine.off, np_off(), (unsigned)(nio_now - t0));
+                   said_off(), np_off(), (unsigned)(nio_now - t0));
             return;
         }
         bn_ms(20u);
@@ -294,7 +300,7 @@ TEST_CASE(a_cut_write_keeps_the_port_out)
 {
     at_on(1u, 30u);
     to_linkage(1u);
-    for (int i = 0; i < 10; ++i) {
+    for (int i = 0; i < 14; ++i) {     /* 28us: both registers of NEUTRAL */
         bn_tap(PLANE_C_FINE_DOWN, 0);
     }
     const unsigned was = run.kst.n_writes;
@@ -315,6 +321,100 @@ TEST_CASE(a_cut_write_keeps_the_port_out)
     bn_ms(1000u);
     CHECK(!pb_ready());
     CHECK(np_off());
+    over();
+}
+
+/** @brief The page's pixels, as one number. */
+static uint32_t drawn(void)
+{
+    uint32_t h = 2166136261u;
+    plane_screen_invalidate();
+    scr->render(&cv, 0);
+    for (size_t p = 0u; p < (size_t)W * H; ++p) {
+        h = (h ^ fb[p]) * 16777619u;
+    }
+    return h;
+}
+
+/* STOP RUN at the linkage, and the node takes the port's OFF and not the
+ * rail's: the page says that it switches off, after 2s that it did not and
+ * what to do, and is never green.  With its supply pulled it goes on. */
+TEST_CASE(a_rail_that_stays_on_is_not_called_off)
+{
+    at_on(1u, 30u);
+    to_linkage(1u);
+    np.deaf_off = true;
+    bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_DOWN);
+    const uint32_t t0 = nio_now;
+    uint32_t going = 0u;
+    while (nio_now - t0 < 30000u) {
+        bn_ms(20u);
+        if (pb.fine.page != (uint8_t)PLANE_FINE_OVER || said_off()) {
+            T_FAIL("page %u, power %u after %ums", pb.fine.page,
+                   pb.fine.power, (unsigned)(nio_now - t0));
+            break;
+        }
+        if (pb.fine.power == (uint8_t)SERVO_RUN_PW_GOING) {
+            going = nio_now - t0;
+        }
+    }
+    ev(1, 1, TOUCH_EVENT_UP, 1);
+    CHECK(np.rail && np.ports == 0u);
+    CHECK(going >= 1500u && going <= 2500u);
+    CHECK_EQ(pb.fine.power, SERVO_RUN_PW_ON);
+    const uint32_t stays = drawn();
+    if (branch()) {             /* the OFF is taken late: off, and on */
+        np.deaf_off = false;
+        core_off(RCNODE_SPT_RAIL);
+        bn_ms(3000u);
+        CHECK(np_off());
+        CHECK(said_off());
+        CHECK_EQ(pb.fine.page, PLANE_FINE_ON);
+        branch_end();
+    }
+    np.deaf_off = false;
+    np.rail = false;            /* its supply pulled */
+    bn_link(false);
+    bn_ms(3000u);
+    CHECK_EQ(pb.fine.page, PLANE_FINE_ON);
+    CHECK_EQ(pb.fine.power, SERVO_RUN_PW_UNREAD);
+    CHECK(drawn() != stays);
+    over();
+}
+
+/* The IOmcu's answers stop while the radio is up, and an exchange takes 450ms:
+ * a pulse whose command is not taken for 400ms ends the step, all off. */
+TEST_CASE(a_silent_or_slow_tunnel_ends_the_step)
+{
+    at_on(1u, 30u);
+    to_linkage(1u);
+    for (int slow = 0; slow < 2; ++slow) {
+        if (!branch()) {
+            continue;
+        }
+        const uint32_t t0 = nio_now;
+        if (slow != 0) {
+            nio_cost = 450u;
+        }
+        while (np.rail && nio_now - t0 < 5000u) {
+            nio_end = slow != 0 ? -1 : (int)SRV_TUN_TIMEOUT;
+            bn_ms(20u);
+        }
+        const uint32_t took = nio_now - t0;
+        nio_end = -1;
+        nio_cost = 30u;
+        if (took > 1500u) {
+            T_FAIL("slow %d: rail %d after %ums", slow, np.rail,
+                   (unsigned)took);
+        }
+        nothing_holds(slow != 0 ? "slow" : "silent", false);
+        bn_ms(5000u);
+        CHECK(np_off());
+        CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
+        CHECK(pb.fine.why != (uint8_t)PLANE_FINE_WHY_NONE);
+        CHECK(!core_granted());
+        branch_end();
+    }
     over();
 }
 
@@ -370,6 +470,10 @@ static void ended(int by, unsigned page)
     }
     if (by != BY_LEAVE) {
         CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
+        if (by != BY_BOND) {    /* the node still says what it does */
+            CHECK_EQ(pb.fine.power, by == BY_LINK ? SERVO_RUN_PW_UNREAD
+                                                  : SERVO_RUN_PW_OFF);
+        }
         CHECK(pb.fine.why != (uint8_t)PLANE_FINE_WHY_NONE);
         scr->render(&cv, 0);
     }
@@ -428,18 +532,6 @@ static const pb_check_t *row(const char *label)
         }
     }
     return NULL;
-}
-
-/** @brief The ON page's pixels, as one number. */
-static uint32_t drawn(void)
-{
-    uint32_t h = 2166136261u;
-    plane_screen_invalidate();
-    scr->render(&cv, 0);
-    for (size_t p = 0u; p < (size_t)W * H; ++p) {
-        h = (h ^ fb[p]) * 16777619u;
-    }
-    return h;
 }
 
 /* The page names all that the hold switches on, and keeps it back without
@@ -510,6 +602,8 @@ int main(void)
     RUN(a_held_key_over_a_slow_link);
     RUN(a_push_ends_on_the_panel);
     RUN(a_cut_write_keeps_the_port_out);
+    RUN(a_rail_that_stays_on_is_not_called_off);
+    RUN(a_silent_or_slow_tunnel_ends_the_step);
     RUN(every_page_ends_with_the_node_off);
     RUN(the_page_says_what_goes_on_and_what_is_missing);
     return test_summary("plane_batch_node_fine");

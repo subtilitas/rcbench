@@ -118,11 +118,22 @@ const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col)
                              : TR(SRP_IS_UNREAD);
 }
 
-bool svs_run_is_off(void)
+servo_run_power_t servo_run_power(bool node)
 {
-    const srv_view_t *v = srvn_screen_view();
-    const bool safe = nr_on() ? v->fresh && v->f.arm == RCNODE_SRV_SAFE
-                              : !bench_arming() && !s.gate.armed;
+    if (node) {
+        /* All of it, not only what reaches the run's port: a port's OFF taken
+         * and the rail's not is not off. */
+        const srv_view_t *v = srvn_screen_view();
+        return !v->fresh ? SERVO_RUN_PW_UNREAD
+               : v->f.arm != RCNODE_SRV_SAFE
+                         || (v->f.flags & RCNODE_SF_RAIL) != 0u
+                         || v->f.rail_mv >= (uint16_t)SERVO_LIMRUN_RAIL_MIN_MV
+                         || (v->f.port_on & v->f.fitted) != 0u
+                     ? SERVO_RUN_PW_ON : SERVO_RUN_PW_OFF;
+    }
     bool own;
-    return safe && feed_reads(&own) == SRP_OFF;
+    const srp_t p = feed_reads(&own);
+    return bench_arming() || s.gate.armed || p == SRP_ON ? SERVO_RUN_PW_ON
+           : p == SRP_OFF                                ? SERVO_RUN_PW_OFF
+                                                         : SERVO_RUN_PW_UNREAD;
 }

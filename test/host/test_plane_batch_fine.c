@@ -106,6 +106,12 @@ static void straight(void)
     }
 }
 
+/** @brief Whether the page's title says that everything is off. */
+static bool said_off(void)
+{
+    return pb.fine.power == (uint8_t)SERVO_RUN_PW_OFF;
+}
+
 /** @brief The run is over: until its result no page says that it holds, none
  *         has a control, and off is said only where it is.
  *  @param when For the report. */
@@ -113,9 +119,9 @@ static void nothing_holds(const char *when)
 {
     for (int i = 0; i < 500 && pb.b.step == (uint8_t)PLANE_STEP_FINING; ++i) {
         const bool off = !ra.armed && !g_p5_page.drive;
-        if (pb.fine.page != (uint8_t)PLANE_FINE_OVER || (pb.fine.off && !off)
+        if (pb.fine.page != (uint8_t)PLANE_FINE_OVER || (said_off() && !off)
             || bp_shows(PLANE_C_FINE_OK, 0) || bp_shows(PLANE_C_HOLD, 0)) {
-            T_FAIL("%s: page %u, off %d %d", when, pb.fine.page, pb.fine.off,
+            T_FAIL("%s: page %u, off %d %d", when, pb.fine.page, said_off(),
                    off);
             return;
         }
@@ -455,12 +461,13 @@ TEST_CASE(every_page_and_every_end_reads_differently)
         { .page = PLANE_FINE_CHECK, .us = 6, .left_s = 42u },
         { .page = PLANE_FINE_CHECK },
         { .page = PLANE_FINE_OVER },
-        { .page = PLANE_FINE_OVER, .phase = "X" },
-        { .page = PLANE_FINE_OVER, .off = true },
-        { .page = PLANE_FINE_OVER, .off = true,
-          .why = PLANE_FINE_WHY_NO_TOUCH },
-        { .page = PLANE_FINE_OVER, .off = true,
-          .why = PLANE_FINE_WHY_PUSHED },
+        { .page = PLANE_FINE_OVER, .why = PLANE_FINE_WHY_NO_TOUCH },
+        { .page = PLANE_FINE_OVER, .why = PLANE_FINE_WHY_PUSHED },
+        { .page = PLANE_FINE_OVER, .power = SERVO_RUN_PW_GOING },
+        { .page = PLANE_FINE_OVER, .power = SERVO_RUN_PW_ON },
+        { .page = PLANE_FINE_OVER, .power = SERVO_RUN_PW_UNREAD },
+        { .page = PLANE_FINE_ON, .power = SERVO_RUN_PW_ON },
+        { .page = PLANE_FINE_ON, .power = SERVO_RUN_PW_UNREAD },
     };
     enum { N = sizeof(k) / sizeof(k[0]) };
     uint32_t seen[2 * N], sig[N];

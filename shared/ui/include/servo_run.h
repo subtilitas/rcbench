@@ -781,12 +781,19 @@ unsigned servo_run_fine_left_s(void);
  *         servo node's port has one always, by its rail and its switch.
  *  @return It. */
 bool servo_run_fine_here(void);
-/** @brief FINE is over and its result not complete: how far its outputs are.
- *  @param since_ms For how long it is over, ms.
- *  @param off Receives whether they were read off.
- *  @return What the readings say of the servo's power, in the language
- *          showing. */
-const char *servo_run_fine_power(uint32_t since_ms, bool *off);
+/** @brief What the readings say of a run's outputs. */
+typedef enum {
+    SERVO_RUN_PW_OFF = 0, /**< SAFE, and what feeds the servo off      */
+    SERVO_RUN_PW_GOING,   /**< asked off, and soon enough after it to be
+                               on its way; the caller's to say          */
+    SERVO_RUN_PW_ON,      /**< something of it is on                    */
+    SERVO_RUN_PW_UNREAD   /**< no reading                               */
+} servo_run_power_t;
+/** @brief The run's outputs as they read now.
+ *  @param node A servo node's, the rail and every port with a switch; else
+ *              what feeds the servo of the target in force.
+ *  @return OFF, ON or UNREAD */
+servo_run_power_t servo_run_power(bool node);
 /** @brief A person's ask of FINE.  The holds of WRITE and OLD CENTER BACK are
  *         the caller's to complete first, 2s (UI_HOLD_S).
  *  @param ask It.  @return whether it was taken. */

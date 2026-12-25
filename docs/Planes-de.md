@@ -400,11 +400,14 @@ braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstan
    zu `-` und `+`, und 2s Halten holt die alte Mitte zurück: die zuerst in diesem Lauf gelesene, nicht
    die zuletzt geschriebene. In einem neu gestarteten Lauf ist das die Mitte, die der Lauf davor hinterließ.
 
-Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE; die Seite sagt dann SCHALTET AUS, und ALLES IST AUS,
-sobald das gelesen ist. Von selbst endet der Schritt: nach 10min ohne
-Berührung, die letzten 60s werden gezählt; bei mehr als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei
-einem Puls, den der IOmcu 300ms lang nicht annimmt, an einem Servomodul 400ms; und bei allem, was jeden
-Lauf beendet.
+Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Die Seite sagt dann SCHALTET AUS,
+und ALLES IST AUS, sobald das gelesen ist. An einem Servomodul heißt das: SAFE, die Schiene aus und
+unter 3.0V, kein Port an. Was nach 2s noch an ist, steht mit STROM IST AN da, und was zu tun ist;
+nach einem Abriss der Verbindung steht STROM NICHT GELESEN da, und das Modul schaltet selbst ab.
+
+Von selbst endet der Schritt: nach 10min ohne Berührung, die letzten 60s werden gezählt; bei mehr
+als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei einem Puls, den der IOmcu 300ms lang nicht
+annimmt, an einem Servomodul 400ms; und bei allem, was jeden Lauf beendet.
 
 An einem Servomodul, das mit dem Panel gekoppelt ist, ist das Halten am Panel das einzige. Der Start gilt,
 solange der Lauf geht: Das Panel bestätigt ihn alle 5s, ohne das schaltet das Modul nach 30s ab. Der

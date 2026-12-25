@@ -139,12 +139,6 @@ unsigned servo_run_fine_left_s(void)
     return f != NULL ? servo_fine_left_s(f, test_now()) : 0u;
 }
 
-const char *servo_run_fine_power(uint32_t since_ms, bool *off)
-{
-    *off = svs_run_is_off();
-    return svs_run_power(test_now() - since_ms, NULL);
-}
-
 bool servo_run_fine_here(void)
 {
     return prog_choice_carrier() || lim_pd_answers();
