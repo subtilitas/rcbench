@@ -122,17 +122,6 @@ static inline int rows_page(void)
 }
 
 /**
- * @brief Whether a page of rows or a panel holds the left column: what took the
- * settings' presses and owned the knob as the settings overlay did.
- *
- * @return true then
- */
-static inline bool ov_shown(void)
-{
-    return modal_open() || rows_page() >= 0;
-}
-
-/**
  * @brief Whether LIVE's dial is in sight and takes presses: LIVE or SWEEP, no
  * panel, no session.  The hub shows no dial.
  *
