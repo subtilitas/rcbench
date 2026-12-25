@@ -2716,3 +2716,6 @@ target_sources(test_settings_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/panel/components/settings_nvs/settings_nvs.c")
 target_include_directories(test_settings_nvs PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/nvs_stub")
+
+# test_log_open makes fdopen() fail once.
+target_link_options(test_log_open PRIVATE -Wl,--wrap=fdopen)

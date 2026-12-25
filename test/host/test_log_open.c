@@ -67,10 +67,41 @@ TEST_CASE(a_folder_that_is_not_there_makes_no_file)
     CHECK_EQ(errno, ENOENT);
 }
 
+static int g_no_mem;   /**< fdopen() finds no memory for the FILE */
+
+FILE *__real_fdopen(int fd, const char *mode);
+FILE *__wrap_fdopen(int fd, const char *mode);
+
+/* The linker's --wrap: log_open_new() calls this one. */
+FILE *__wrap_fdopen(int fd, const char *mode)
+{
+    if (g_no_mem) {
+        errno = ENOMEM;
+        return NULL;
+    }
+    return __real_fdopen(fd, mode);
+}
+
+TEST_CASE(no_memory_leaves_no_empty_file)
+{
+    (void)remove(PATH);
+    g_no_mem = 1;
+    errno = 0;
+    CHECK(log_open_new(PATH) == NULL);
+    CHECK_EQ(errno, ENOMEM);
+    g_no_mem = 0;
+    FILE *f = fopen(PATH, "rb");
+    CHECK(f == NULL);
+    if (f != NULL) {
+        fclose(f);
+    }
+}
+
 int main(void)
 {
     RUN(a_new_file_is_made_and_written);
     RUN(a_taken_name_fails_and_its_file_keeps_its_contents);
     RUN(a_folder_that_is_not_there_makes_no_file);
+    RUN(no_memory_leaves_no_empty_file);
     return test_summary("log_open");
 }
