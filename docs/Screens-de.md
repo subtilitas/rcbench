@@ -904,11 +904,11 @@ Zustandszeile der Karte sagt dasselbe.
 
 ![Das Funktionsmenü](img/de/overview.png)
 
-Das Menü hat 4 Spalten und 2 Reihen mit 243 x 255px großen Kacheln und
-10px Rand. Jede Kachel zeigt ein 40px-Symbol, ihren Namen in der Schrift
+Das Menü hat 7 Kacheln in 2 Reihen, 255px hoch und 243px breit, mit 10px
+Rand; RECEIVER nimmt zwei Spalten ein, 496px. Jede Kachel zeigt ein 40px-Symbol, ihren Namen in der Schrift
 20 x 36px und eine Beschreibung in 10 x 20px. In der ersten Reihe stehen
 die Prüfstandsseiten MOTOR & ESC, SERVO und SUPPLY, in der zweiten die
-Instrumente RECEIVER, BATTERY und BALANCE. Die letzte Spalte enthält LOGS
+Instrumente RECEIVER und BALANCE. Die letzte Spalte enthält LOGS
 über SETUP.
 
 Eine vierte Prüfstandsseite oder ein viertes Instrument lässt den Build
@@ -926,7 +926,6 @@ je 22 Zeichen und 8px Abstand zu den Seitenrändern:
 | SUPPLY | V/A einstellen, aufzeichnen |
 | LOGS | Läufe, Dateien |
 | RECEIVER | S.BUS, PPM, Frames |
-| BATTERY | Zellen, iR, mAh |
 | BALANCE | Vibration, Phase |
 | SETUP | Panel, Pins, Karte, WLAN |
 
@@ -939,7 +938,7 @@ als Vibrationssensor. Die Seite öffnet sich trotzdem und verwendet ihr
 Modell.
 
 Die Markierung beschreibt die Seite insgesamt, nicht jeden einzelnen
-Messwert. BATTERY trägt sie und zeigt keine Werte. SERVO
+Messwert. SERVO
 kann ohne Markierung erscheinen und dennoch die berechneten Werte des
 Versorgungsmodells anzeigen, wenn weder ein PD mini noch ein INA3221
 aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
@@ -951,7 +950,6 @@ aktiviert ist. Jede Seite nennt die Quelle ihrer Messwerte.
 | SUPPLY | der PD mini im Abschnitt PD MINI der SUPPLY-Optionen eingeschaltet ist, unabhängig davon, was der IOmcu meldet; sonst rechnet das Panel mit seinem eigenen Netzteilmodell |
 | BALANCE | der IOmcu Vibrationsmessung meldet, oder Auswuchtmodul EIN ist und ein Modul gebunden ([Balance](Balance-de.md)), ob seine Verbindung steht oder abgerissen ist: die Kachel trägt die Marke genau dann, wenn die Seite BALANCE SIMULIERT zeigt |
 | RECEIVER | der IOmcu die Empfänger-Pages bedient: Boards 1 und 2 ab Link-Protokoll 4.51 |
-| BATTERY | in diesem Release nie: kein IOmcu meldet diese Fähigkeit |
 
 Der IOmcu meldet seine Capability-Bits beim Start. Antwortet kein IOmcu,
 tragen MOTOR & ESC, SERVO und RECEIVER ebenfalls die Markierung.
@@ -1073,7 +1071,7 @@ Bedienelemente über y 436 des Inhalts.
 | UPDATES | 2s HALTEN: LADEN & INSTALLIEREN, wenn eine neuere Version gefunden ist | die Liste mit Erinnerung, Versionen und Einzelne Updates |
 | LOGS, auf der Dateiliste | leer | die Liste SD CARD von SETUP |
 | FILES, auf den Bereichen | leer | die Liste SD CARD von SETUP |
-| RECEIVER, BATTERY, BALANCE | leer | nichts: das Feld bleibt leer |
+| RECEIVER, BALANCE | leer | nichts: das Feld bleibt leer |
 
 Eine Liste aus SENSORS oder SD CARD von SETUP ist die von SETUP; ihr
 Home-Feld führt zur Seite zurück, die sie geöffnet hat. WI-FI und
@@ -4465,7 +4463,7 @@ unter den Namen RECEIVER im linken Platz um (das Zustandswort und der Grund,
 höchstens 31 Zeichen), und der rechte Platz, 328 x 48px, trägt ARM: ein
 Halten von 2s in den Farben jedes ARM (grün, das zu rot übergeht), `ARMING`
 in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s; danach geht ein DISARM, und das Band sagt `Keine Antwort auf ARM in 3s: DISARM gesendet.`; ein später eintreffendes ARM wird mit einem weiteren zurückgenommen), und
-`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken. ARM
+`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken und schaltet PROG 5V und den Ausgang des PD mini mit aus. ARM
 setzt die Oberflächen-Rolle über den Arming-Dienst des Panels, mit dem
 Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger
 skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
@@ -4580,7 +4578,8 @@ Servoversorgung steht ganz über der S.BUS-Liste; ihr EIN wird nicht gezeichnet,
 solange diese Liste bis dorthin reicht. Das Feld der
 Servoversorgung zeigt bei ausgeschaltetem Ausgang des PD mini `SOLL 6.00V
 GRENZE 2.00A` und `6.00V EIN`, bei eingeschaltetem die gemessenen `6.01V  0.420A
-2.52W` und `6.00V AUS`, und ohne PD mini keinen Knopf. Beim Verlassen von RECEIVER
+2.52W` und `6.00V AUS`, und ohne PD mini keinen Knopf. DISARM schaltet beide Versorgungen aus, egal welche
+Seite sie eingeschaltet hat; beim Verlassen von RECEIVER
 geht aus, was RECEIVER eingeschaltet hat
 ([Die Servoversorgung](Receivers-de.md#die-servoversorgung)). Die
 Seite fordert die Leitung beim IOmcu an, wenn sie nach oben kommt, und gibt sie
@@ -4655,28 +4654,6 @@ In FAILSAFE sendet der Empfänger formal gültige, selbst erzeugte Werte;
 alle Spuren erscheinen rot. Behandle FAILSAFE als Stopp. Die sechzehn
 Kanäle sind dann keine gültigen Steuereingaben.
 [Empfängerbusse](Receivers-de.md) beschreibt die Zustände.
-
-## Akku
-
-![Zellenabweichung](img/de/battery.png)
-
-BATTERY zeigt die Abweichung jeder Zellspannung vom Akkumittelwert.
-Das Urteil richtet sich nach dem größten Unterschied zwischen zwei
-Zellen: GUT unter 30mV, BEOBACHTEN ab 30mV, ERSETZEN ab 60mV. Die Skala
-passt sich an, mit mindestens 12mV, und steht neben der Grafik.
-
-Das Grafikfeld ist 640px breit, das rechte Feld 360px. Ein Balken ist
-höchstens 48px breit und reicht 148px zu jeder Seite des Mittelwerts. Unter
-jedem Balken stehen Nummer und Spannung der Zelle in 12 x 24 bis 11 Zellen und
-in 10 x 20 von 12 bis 14. Das Urteil steht in 20 x 36, seine Zeile in bis zu
-zwei Zeilen 12 x 24, die sechs Zeilen sind je 28px hoch, der Hinweis in
-10 x 20. Die Felder enden bei Körper-y 436 auf der Fußleiste; sie nennt den Bildschirm und hat weder Halte-Taste noch OPTIONEN ([Die Fußleiste und die Optionsliste](#die-fußleiste-und-die-optionsliste)).
-
-Miss unter Last. Im Ruhezustand kann eine schwache Zelle dieselbe
-Spannung wie die übrigen zeigen.
-
-Keine Firmware liefert Daten an diese Seite. Ohne ausgelesenen
-Zellenmonitor zeigt der Prüfstand KEIN AKKU. Das Bild oben stammt aus einem Modell.
 
 ## Logs
 
@@ -9526,7 +9503,7 @@ nebeneinander, AUF KARTE SPEICHERN und unten
 - ARM ist ein Tippen. STOP wirkt beim Drücken, wie jeder Stopp.
 - AUF KARTE SPEICHERN ist abgelehnt, solange ein Speichern läuft.
 - Solange das Logic-Analyser-Image antwortet, bleiben MOTOR & ESC, SERVO
-  und seine Funktionsseiten, OUTPUTS, SUPPLY, ANALYSER, BATTERY und
+  und seine Funktionsseiten, OUTPUTS, SUPPLY, ANALYSER und
   BALANCE zu: Ein Tippen auf ihre Kachel zeigt
   `IOmcu läuft mit dem Logic-Analyser-Image. IOMCU unter SETUP schaltet zurück.`
   im Alarmband. Eine davon, die offen ist, wenn das Image

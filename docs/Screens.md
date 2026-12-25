@@ -838,10 +838,11 @@ UP` on LIMIT RUN; the card's state line says the same.
 
 ![The feature menu](img/overview.png)
 
-The menu has 4 columns and 2 rows of 243 x 255px tiles, with 10px margins.
+The menu has 7 tiles in 2 rows, 255px tall and 243px wide, with 10px margins;
+RECEIVER takes two columns, 496px.
 Each tile has a 40px icon, a name in the 20 x 36px font and a description
 in the 10 x 20px font. The first row contains the workbenches MOTOR & ESC,
-SERVO and SUPPLY; the second contains the instruments RECEIVER, BATTERY
+SERVO and SUPPLY; the second contains the instruments RECEIVER
 and BALANCE. The last column has LOGS above SETUP.
 
 The 4-column layout rejects a fourth workbench or instrument at build time
@@ -858,7 +859,6 @@ with 8px clearance at each side:
 | SUPPLY | set and log V/A |
 | LOGS | runs, files |
 | RECEIVER | S.BUS, PPM, frames |
-| BATTERY | cells, iR, mAh |
 | BALANCE | vibration, phase |
 | SETUP | panel, pins, card, Wi-Fi |
 
@@ -869,8 +869,7 @@ sensor as well (SETUP > WIRELESS, [Nodes](Nodes.md#the-panel)). For
 BALANCE the balance node counts as the vibration sensor. The screen still
 opens and uses its model.
 
-The mark describes the screen as a whole, not each displayed value.
-BATTERY carries the mark and shows no values. SERVO can appear
+The mark describes the screen as a whole, not each displayed value. SERVO can appear
 without the mark while using the panel's supply model as its rail meter,
 if neither a PD mini nor an INA3221 is enabled. Each screen identifies the
 source of its readings.
@@ -882,7 +881,6 @@ source of its readings.
 | SUPPLY | the PD mini is enabled in SUPPLY's PD mini settings whatever the IOmcu reports; otherwise the panel runs its own model of a supply |
 | BALANCE | the IOmcu reports vibration sensing, or Balance node is ON and a node is bound (SETUP > WIRELESS, [Balance](Balance.md)), whether its link is up or dropped: the tile carries the mark exactly when the BALANCE screen shows SIMULATED |
 | RECEIVER | the IOmcu serves the receiver pages: boards 1 and 2 from link protocol 4.51 |
-| BATTERY | never in this release: no IOmcu reports this capability |
 
 The capability bits come from the IOmcu at bring-up. With no IOmcu
 answering, MOTOR & ESC, SERVO and RECEIVER carry the mark too.
@@ -994,7 +992,7 @@ y 436.
 | UPDATES | HOLD 2s TO DOWNLOAD & INSTALL, with a newer release found | the list of the reminder, the releases and Single updates |
 | LOGS, on the file list | empty | SETUP's SD CARD list |
 | FILES, on the panes | empty | SETUP's SD CARD list |
-| RECEIVER, BATTERY, BALANCE | empty | nothing: the slot is empty |
+| RECEIVER, BALANCE | empty | nothing: the slot is empty |
 
 A list opened from SETUP's SENSORS or SD CARD is SETUP's own; its home
 tag returns to the screen that opened it. WI-FI and OUTPUTS have no
@@ -4134,7 +4132,7 @@ name RECEIVER in the left slot (the state word and the reason, 31 characters
 at most), and the right slot, 328 x 48px, holds ARM: a 2s hold in the colours
 of every ARM (green fading to red), `ARMING` in amber while the bench has not
 answered (3s at most; then a DISARM is sent and the band says `No answer to ARM in 3s: DISARM sent.`; an ARM that lands later is taken back with another), and `DISARM` in red once the bench is ARMED, which
-acts on the press. ARM arms the surface role through the panel's arming
+acts on the press and switches PROG 5V and the PD mini's output off with it. ARM arms the surface role through the panel's arming
 service, with the SERVO profile's pulse range as the endpoints the receiver
 is scaled over, so ARMED, the band, STOP and every stop path behave as for any
 ARM. It takes a press only while the bench is SAFE and no SERVO run holds the
@@ -4237,7 +4235,8 @@ OFF acts on the press of any finger, also beside an open list. The servo
 supply's OFF stands whole over the S.BUS list; its ON is not drawn while that list reaches it. The servo
 supply box shows `SET 6.00V  LIMIT 2.00A` and `6.00V ON` with the PD mini's
 output off, the measured `6.01V  0.420A  2.52W` and `6.00V OFF` with it on,
-and no button with no PD mini. Leaving RECEIVER switches off what it switched on
+and no button with no PD mini. DISARM switches both supplies off, whichever
+screen switched them on; leaving RECEIVER switches off what it switched on
 ([The servo supply](Receivers.md#the-servo-supply)). The screen asks the IOmcu for the line
 when it comes on top and gives it back when it goes ([Receiver buses](Receivers.md)).
 
@@ -4306,26 +4305,6 @@ line of explanation:
 In FAILSAFE the receiver is sending well-formed values it has generated itself;
 every trace is drawn red. Treat FAILSAFE as a stop, not as sixteen valid
 channels. [Receiver buses](Receivers.md) describes the states.
-
-## Battery
-
-![Cell divergence](img/battery.png)
-
-BATTERY plots each cell's deviation from the pack mean. Its verdict uses
-the largest difference between two cells: HEALTHY below 30mV, WATCH from
-30mV and REPLACE from 60mV. The scale adapts to the pack with a minimum
-of 12mV and is printed beside the plot.
-
-The plot card is 640px wide, the right card 360px. A bar is at most 48px
-wide and reaches 148px either side of the mean. Under each bar the cell's
-number and its voltage are in 12 x 24 up to 11 cells and in 10 x 20 from 12 to
-14. The verdict is in 20 x 36, its line in up to two lines of 12 x 24, the six
-rows 28px each, the note in 10 x 20. The cards end at body y 436 on the footer, which names the screen and holds no hold and no OPTIONS ([The footer and the settings list](#the-footer-and-the-settings-list)).
-
-Measure under load. At rest a weak cell reads like the others.
-
-No firmware feeds this screen: no cell monitor is read, so a bench shows
-NO PACK. The picture above is rendered from a model.
 
 ## Logs
 
@@ -8787,7 +8766,7 @@ side, SAVE TO CARD, and `HOLD 2s: BACK TO NORMAL IMAGE` at the bottom.
 - ARM is a tap. STOP acts on the press, as every stop does.
 - SAVE TO CARD is refused while a save runs.
 - While the logic analyser image answers, MOTOR & ESC, SERVO and its
-  function screens, OUTPUTS, SUPPLY, ANALYSER, BATTERY and BALANCE stay
+  function screens, OUTPUTS, SUPPLY, ANALYSER and BALANCE stay
   shut: a tap on their tile shows
   `IOmcu runs the logic analyser image. IOMCU on SETUP switches it back.`
   in the alert band. One of them that is open when the image comes up goes to

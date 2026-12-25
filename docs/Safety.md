@@ -183,6 +183,12 @@ outputs the receiver drives: leaving it sends the DISARM and the OFF in the
 same frame ([The servo supply](Receivers.md#the-servo-supply);
 `test_analyser_supply`).
 
+DISARM on LIVE, SWEEP, RUDDER and RECEIVER switches every output off on the
+press: the bench to SAFE, PROG 5V and the PD mini's output off, whichever
+screen switched them on, an ON on its way included (`svs_all_off()`,
+`analyser_supply_all_off()`). On RECEIVER the receiver on PROG 5V loses its
+supply with the servos.
+
 ## Errors
 
 The rule: an error switches every output off and the bench to SAFE. An

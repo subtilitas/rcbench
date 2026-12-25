@@ -332,9 +332,9 @@ TEST_CASE(the_la_image_keeps_the_output_screens_shut)
     const iomcu_view_t v = la_view(LINK_LA_IDLE);
     open(&v, true);
     static const ui_screen_id_t k_shut[] = {
-        SCREEN_MOTOR, SCREEN_SERVO, SCREEN_ANALYSER, SCREEN_BATTERY,
-        SCREEN_BALANCE, SCREEN_OUTPUTS, SCREEN_SUPPLY, SCREEN_SERVO_LIVE,
-        SCREEN_SERVO_KST, SCREEN_SERVO_HITEC,
+        SCREEN_MOTOR, SCREEN_SERVO, SCREEN_ANALYSER, SCREEN_BALANCE,
+        SCREEN_OUTPUTS, SCREEN_SUPPLY, SCREEN_SERVO_LIVE, SCREEN_SERVO_KST,
+        SCREEN_SERVO_HITEC,
     };
     ui_router_goto(SCREEN_OVERVIEW);
     for (size_t i = 0u; i < sizeof(k_shut) / sizeof(k_shut[0]); ++i) {

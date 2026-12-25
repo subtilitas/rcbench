@@ -63,8 +63,10 @@ def test_a_fourth_workbench_fails_the_build(tmp_path):
 
 
 def test_a_fourth_instrument_fails_the_build(tmp_path):
-    """A fourth instrument fails the build."""
+    """Two instruments stand in the row: a third fits, a fourth does not."""
     proc = compile_copy(tmp_path, with_extra("k_instruments", EXTRA))
+    assert proc.returncode == 0, proc.stderr
+    proc = compile_copy(tmp_path, with_extra("k_instruments", EXTRA * 2))
     assert proc.returncode != 0
     assert "an instrument past column COLS - 1 needs COLS 5" in proc.stderr
 

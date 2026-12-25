@@ -1,8 +1,8 @@
 /**
  * @file
- * @brief Where a finger lands on RECEIVER, BATTERY and BALANCE, and where
+ * @brief Where a finger lands on RECEIVER and BALANCE, and where
  *        their parts lie, in the screens' own coordinates (the body under
- *        the band), mirrored from analyser_screen.c, battery_screen.c and
+ *        the band), mirrored from analyser_screen.c and
  *        balance_screen.c.
  *
  * If the layout moves these move with it.  Taken by the screens' suites
@@ -15,8 +15,6 @@
  *     44px from y 72 in two columns 362px apart from x 16; the state
  *     card x 756 to 1016, its counter rows 26px from y 174, CH17 and
  *     CH18 36px tall from y 346, 6px apart;
- *   - BATTERY: the plot card x 8 to 648, the right card x 656 to 1016,
- *     the cells row's voltages from y 392;
  *   - BALANCE: BALANCE | TEST RIG | AIRCRAFT from x 11, 150px each, 4px
  *     apart, y 8 to 56; both cards from y 64, the right one x 656 to
  *     1016 with its column x 670 to 1002; PROPELLER and EDF 162 x 48px
@@ -66,12 +64,6 @@
 #define AN_RCARD_W         260           /**< Its width, px. */
 #define AN_CH17_Y          372           /**< CH17's top. */
 #define AN_CHN_H           36            /**< CH17's and CH18's height. */
-
-#define BT_LCARD_W         640           /**< The plot card's width, px. */
-#define BT_RCARD_X         656           /**< The right card's left edge. */
-#define BT_PLOT_X          26            /**< The plot's left edge. */
-#define BT_PLOT_W          604           /**< Its width, px. */
-#define BT_VOLT_Y          392           /**< The voltages' row. */
 
 #define BL_CARD_Y          64            /**< Both cards' top. */
 #define BL_RCARD_X         656           /**< The right card's left edge. */
