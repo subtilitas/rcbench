@@ -165,6 +165,12 @@ history is in git.
   servo node with either board stays servo node; its German name is Servo Modul, on the node's own screen,
   the SERVO tile and the page's title too, which read REMOTE SERVO and SERVO NODE. `rsn9` stays in file
   names, commands and build targets ([The servo node's screen](docs/Nodes-servo.md)).
+- SERVO > PLANE > BATCH: the names of the READY card's rows keep their width beside a wide value, which takes
+  a smaller face instead. SERVO NODE was cut beside `1000/1500/2000us`.
+- SERVO NODE's tile shows its whole line: in a smaller face, and the state alone where the node's name and the
+  state are wider than the tile. `VERBUNDEN, KEIN ZUSTAND` was cut beside the name.
+- German: CONNECTING reads WIRD VERBUNDEN, and the servo node's buttons of a port or a channel read
+  `2s HALTEN: PORT EIN` and `2s HALTEN: SCHIENE EIN`.
 
 ## 0.24.1-rc7 - 2026-12-25
 
