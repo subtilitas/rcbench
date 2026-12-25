@@ -322,6 +322,23 @@ bool analyser_supply_stop_press(const touch_event_t *evt,
     return true;
 }
 
+void analyser_supply_all_off(void)
+{
+    const bool p5 = prog5v_box_stops();
+
+    /* A hold on either ON would complete after the OFF and ask ON again. */
+    hold_drop();
+    prog5v_box_cancel(&s.p5);
+    s.press = ON_NONE;
+    if (p5) {
+        prog5v_box_ask_off(PROG5V_BY_RECEIVER);
+        ++s.p5.rev;
+    }
+    if (live()) {
+        supply_screen_ask_off();
+    }
+}
+
 bool analyser_supply_press(int x, int y)
 {
     if (prog5v_box_shown()

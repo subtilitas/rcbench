@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- Safety: DISARM on RECEIVER switches every output off, as DISARM on LIVE, SWEEP and RUDDER does: the
+  PD mini's output and PROG 5V too, whichever screen switched them on. They stayed on, and a servo lead on
+  J2 stayed live behind a SAFE bench. The receiver on PROG 5V goes dark with it; before the next ARM hold
+  each ON for 2s again ([The servo supply](docs/Receivers.md#the-servo-supply)).
 - UPDATES names the release candidate a sensor node runs, as `-rcN` after its version, and
   offers and counts the update to another one. A node on an earlier release candidate of the panel's
   number read as up to date. A node names its rc from this release on; an older one reads without it and

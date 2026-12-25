@@ -199,6 +199,12 @@ das Verlassen sendet DISARM und AUS im selben Bild
 ([Die Servoversorgung](Receivers-de.md#die-servoversorgung);
 `test_analyser_supply`).
 
+DISARM auf LIVE, SWEEP, RUDDER und RECEIVER schaltet beim Drücken jeden Ausgang
+aus: den Prüfstand auf SAFE, PROG 5V und den Ausgang des PD mini aus, egal
+welche Seite sie eingeschaltet hat, ein EIN unterwegs eingeschlossen
+(`svs_all_off()`, `analyser_supply_all_off()`). Auf RECEIVER verliert der
+Empfänger an PROG 5V seine Versorgung mit den Servos.
+
 ## Fehler
 
 Ein Fehler schaltet jeden Ausgang aus und den Prüfstand auf SAFE. Als

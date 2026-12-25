@@ -4133,7 +4133,7 @@ name RECEIVER in the left slot (the state word and the reason, 31 characters
 at most), and the right slot, 328 x 48px, holds ARM: a 2s hold in the colours
 of every ARM (green fading to red), `ARMING` in amber while the bench has not
 answered (3s at most; then a DISARM is sent and the band says `No answer to ARM in 3s: DISARM sent.`; an ARM that lands later is taken back with another), and `DISARM` in red once the bench is ARMED, which
-acts on the press. ARM arms the surface role through the panel's arming
+acts on the press and switches PROG 5V and the PD mini's output off with it. ARM arms the surface role through the panel's arming
 service, with the SERVO profile's pulse range as the endpoints the receiver
 is scaled over, so ARMED, the band, STOP and every stop path behave as for any
 ARM. It takes a press only while the bench is SAFE and no SERVO run holds the
@@ -4236,7 +4236,8 @@ OFF acts on the press of any finger, also beside an open list. The servo
 supply's OFF stands whole over the S.BUS list; its ON is not drawn while that list reaches it. The servo
 supply box shows `SET 6.00V  LIMIT 2.00A` and `6.00V ON` with the PD mini's
 output off, the measured `6.01V  0.420A  2.52W` and `6.00V OFF` with it on,
-and no button with no PD mini. Leaving RECEIVER switches off what it switched on
+and no button with no PD mini. DISARM switches both supplies off, whichever
+screen switched them on; leaving RECEIVER switches off what it switched on
 ([The servo supply](Receivers.md#the-servo-supply)). The screen asks the IOmcu for the line
 when it comes on top and gives it back when it goes ([Receiver buses](Receivers.md)).
 

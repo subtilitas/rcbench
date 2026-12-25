@@ -9,7 +9,8 @@
  *
  * ARM is the 2s hold of the bench: it arms the surface role through the
  * panel's arming service, so ARMED, the band, STOP and every stop path
- * behave as for any ARM.  DISARM acts on the press.  The switch and the map
+ * behave as for any ARM.  DISARM acts on the press and switches
+ * both supplies off, as SERVO's does.  The switch and the map
  * stay locked while ARMED; OFF always acts.
  *
  * The switch is a tap.  ON acts on the release of a tap, while the bench is

@@ -4464,7 +4464,7 @@ unter den Namen RECEIVER im linken Platz um (das Zustandswort und der Grund,
 höchstens 31 Zeichen), und der rechte Platz, 328 x 48px, trägt ARM: ein
 Halten von 2s in den Farben jedes ARM (grün, das zu rot übergeht), `ARMING`
 in Bernstein, solange der Prüfstand nicht geantwortet hat (höchstens 3s; danach geht ein DISARM, und das Band sagt `Keine Antwort auf ARM in 3s: DISARM gesendet.`; ein später eintreffendes ARM wird mit einem weiteren zurückgenommen), und
-`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken. ARM
+`DISARM` in Rot, sobald der Prüfstand ARMED ist; es wirkt beim Drücken und schaltet PROG 5V und den Ausgang des PD mini mit aus. ARM
 setzt die Oberflächen-Rolle über den Arming-Dienst des Panels, mit dem
 Pulsbereich des SERVO-Profils als den Grenzen, über die der Empfänger
 skaliert wird, so dass ARMED, das Band, STOP und jeder Stopp-Weg wie bei jedem
@@ -4579,7 +4579,8 @@ Servoversorgung steht ganz über der S.BUS-Liste; ihr EIN wird nicht gezeichnet,
 solange diese Liste bis dorthin reicht. Das Feld der
 Servoversorgung zeigt bei ausgeschaltetem Ausgang des PD mini `SOLL 6.00V
 GRENZE 2.00A` und `6.00V EIN`, bei eingeschaltetem die gemessenen `6.01V  0.420A
-2.52W` und `6.00V AUS`, und ohne PD mini keinen Knopf. Beim Verlassen von RECEIVER
+2.52W` und `6.00V AUS`, und ohne PD mini keinen Knopf. DISARM schaltet beide Versorgungen aus, egal welche
+Seite sie eingeschaltet hat; beim Verlassen von RECEIVER
 geht aus, was RECEIVER eingeschaltet hat
 ([Die Servoversorgung](Receivers-de.md#die-servoversorgung)). Die
 Seite fordert die Leitung beim IOmcu an, wenn sie nach oben kommt, und gibt sie
