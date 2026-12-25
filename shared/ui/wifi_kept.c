@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief The view of HOTSPOT PASSWORD or WEB CODE on WI-FI: wifi_kept.h.
+ * @brief The view of HOTSPOT PASSWORD or ACCESS CODE on WI-FI: wifi_kept.h.
  *
  * SPDX-License-Identifier: MIT
  */

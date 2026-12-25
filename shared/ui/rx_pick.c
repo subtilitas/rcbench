@@ -177,7 +177,12 @@ static bool row_free(unsigned row)
     return true;
 }
 
-/** @brief The row under a point, or ROW_NONE. */
+/**
+ * @brief The row under a point, or ROW_NONE.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the row, 0 to RX_PICK_ROWS - 1, or ROW_NONE
+ */
 static int row_at(int x, int y)
 {
     for (unsigned k = 0; k < RX_PICK_ROWS; ++k) {

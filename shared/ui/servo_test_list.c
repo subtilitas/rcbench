@@ -136,10 +136,17 @@ static const ui_setlist_custom_t k_stall_line = {
 
 /* ------------------------------------------------------------- HV SERVO */
 
-/** @brief HV SERVO's value: the profile's, ON or OFF. */
+/**
+ * @brief HV SERVO's value: the profile's, ON or OFF.
+ * @param out receives the text
+ * @param n its size, bytes
+ */
 static void hv_value(char *out, size_t n) { svs_profile_value(R_HV, out, n); }
 
-/** @brief HV SERVO stepped: the other state, for a run started after it. */
+/**
+ * @brief HV SERVO stepped: the other state, for a run started after it.
+ * @param dir -1 or +1; both switch it
+ */
 static void hv_step(int dir) { svs_profile_step(R_HV, dir); }
 
 /** @brief The HV SERVO switch, as on the hub's list. */

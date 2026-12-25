@@ -250,7 +250,12 @@ int settings_hub_cat_tile(setting_cat_t cat)
     return -1;
 }
 
-/** @brief Finds the hub tile at a point. */
+/**
+ * @brief Finds the hub tile at a point.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return the tile's place in the hub, or -1
+ */
 static int tile_at(int x, int y)
 {
     for (int i = 0; i < stg_tile_count(); ++i) {
@@ -320,6 +325,9 @@ _Static_assert(SETTINGS_WARN_LINES == UI_SL_WARN_LINES,
  * save is asked for.  A save asked for is the operator saying keep, and
  * holds nothing; a save refused (NOT SAVED) leaves the values dirty and
  * holds it.
+ * @param to the screen the home tag leads to; kept for the warning's SAVE and
+ *           DISCARD
+ * @return true while the leave warning holds it
  */
 static bool hold(ui_screen_id_t to)
 {
@@ -337,7 +345,7 @@ void stg_clamp_scroll(void)
     ui_setlist_clamp(&s.sl);
 }
 
-/** Screen-space rect of a row, or an empty rect when it is scrolled away. */
+/** @brief A row's box, body pixels; an empty one when scrolled away. */
 gfx_rect_t stg_row_rect(int index)
 {
     return ui_setlist_row_rect(&s.sl, index);
@@ -376,7 +384,10 @@ settings_row_t stg_row_entry(int index)
 
 /* ------------------------------------------------------- the list's host */
 
-/** @brief The rows: the open category's. */
+/**
+ * @brief The rows: the open category's.
+ * @return how many
+ */
 static int host_count(void)
 {
     return stg_row_count();
@@ -403,7 +414,10 @@ static ui_setlist_row_t host_row(int i)
     return (ui_setlist_row_t)UI_SL_ROW_SETTING(e.id);
 }
 
-/** @brief The strip's name: the category's. */
+/**
+ * @brief The strip's name: the category's.
+ * @return the name in the language in force
+ */
 static const char *host_name(void)
 {
     return ui_setting_category(s.cat);
@@ -515,6 +529,11 @@ static bool still_on_entry(int entry, int x, int y)
  * @brief A DOWN on SETUP's own: a tile on the hub, an entry of a split
  *        pane's left list.  An entry arms here and selects on its release, as a
  *        row's key; a DOWN the tracker made for a jump arms none.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @param jump the tracker made this DOWN for a jump of the contact
+ * @param index receives the tile or the entry; not written on 0
+ * @return HIT_TILE, HIT_ENTRY, or 0 for neither
  */
 static int host_press(int x, int y, bool jump, int *index)
 {
@@ -534,13 +553,26 @@ static int host_press(int x, int y, bool jump, int *index)
     return 0;
 }
 
-/** @brief A MOVE: an entry's press ends where the contact slides off it. */
+/**
+ * @brief A MOVE: an entry's press ends where the contact slides off it.
+ * @param kind what the press began on, HIT_*
+ * @param index its tile or entry
+ * @param x the contact's column, body pixels
+ * @param y its line, body pixels
+ * @return true while the press stands; a tile's always does
+ */
 static bool host_still(int kind, int index, int x, int y)
 {
     return kind != HIT_ENTRY || still_on_entry(index, x, y);
 }
 
-/** @brief The tap UP of a tile's or an entry's press. */
+/**
+ * @brief The tap UP of a tile's or an entry's press.
+ * @param kind what the press began on, HIT_*
+ * @param index its tile or entry
+ * @param x the release's column, body pixels
+ * @param y its line, body pixels
+ */
 static void host_release(int kind, int index, int x, int y)
 {
     if (kind == HIT_TILE && !s.sl.open
