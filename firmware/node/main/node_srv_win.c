@@ -216,7 +216,8 @@ void nsw_fill_win(const node_srv_view_t *v, const nsw_t *w, uint32_t now,
     if (w != NULL) {
         out->num = w->num;
         if (w->ka_have) {
-            const uint32_t age = now - w->ka_at;
+            /* The Bluetooth host stamps a KAT, perhaps after the pump's clock. */
+            const uint32_t age = mstime_since(now, w->ka_at);
             out->ka_ms = w->ka_ms;
             out->ka_age_ms = (uint16_t)(age > UINT16_MAX ? UINT16_MAX : age);
         }
@@ -344,6 +345,25 @@ uint8_t nsw_judge_setmv(const node_srv_view_t *v, node_srv_pw_why_t gate,
     }
     const bool rail_on = v->power[LINK_PW_RAIL] != 0u || v->pw_rail_busy;
     return rail_on && !hold ? RCNODE_SOY_HOLD : RCNODE_SOY_OK;
+}
+
+bool nsw_can_go(const node_srv_view_t *v)
+{
+    return iomcu(v) && v->board == NODE_SRV_IOMCU_BOARD_RSN9
+           && v->identity[LINK_ID_PROTOCOL_MINOR] >= LINK_MINOR_RSN9_RAIL;
+}
+
+bool nsw_go_mv_ok(const node_srv_view_t *v, node_srv_pw_why_t gate,
+                  const nsg_go_t *go)
+{
+    /* The gate for each, also where a SETMV of it would be a lower one: the
+     * grant is for the ON that follows. */
+    bool ok = gate == NODE_SRV_PW_OK && go->mv[0] != 0u;
+    for (unsigned i = 0u; i < RCNODE_GRANT_MVS && go->mv[i] != 0u; ++i) {
+        ok = ok && go->mv[i] >= RCNODE_SMV_MIN && go->mv[i] <= RCNODE_SMV_MAX
+             && nsw_judge_setmv(v, gate, go->mv[i], true) == RCNODE_SOY_OK;
+    }
+    return ok;
 }
 
 bool nsw_has_crit(const node_srv_view_t *v)

@@ -1130,3 +1130,13 @@ uint8_t esc_port_slot_pin(const outputs_t *o, uint8_t slot, uint16_t bound)
     }
     return s->pin;
 }
+
+void esc_port_facts(const esc_port_t *p, uint32_t now_ms, wire_facts_t *out)
+{
+    (void)now_ms;
+    /* No frame holds an OFF back: a stop switches the ESC's supply off at
+     * once, and the panel's OFF waits for the whole write. */
+    *out = wire_facts(esc_port_quiet_mask(p), esc_port_pin_mask(p),
+                      esc_port_pins(p), esc_port_target_pins(p),
+                      esc_port_supply_hold(p), esc_port_writing(p), false);
+}

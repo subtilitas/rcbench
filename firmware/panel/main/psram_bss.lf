@@ -69,6 +69,7 @@ entries:
     log_compare_draw (rcbench_extram_bss)
     servo_screen (rcbench_extram_bss)
     servo_screen_link (rcbench_extram_bss)
+    servo_orig_keep (rcbench_extram_bss)
     log_table (rcbench_extram_bss)
     ui_watermark (rcbench_extram_bss)
     supply_screen (rcbench_extram_bss)
@@ -96,6 +97,7 @@ entries:
     plane_pages (rcbench_extram_bss)
     plane_batch_card (rcbench_extram_bss)
     plane_batch_run (rcbench_extram_bss)
+    plane_sum_page (rcbench_extram_bss)
     text_view (rcbench_extram_bss)
     text_view_draw (rcbench_extram_bss)
     update_screen (rcbench_extram_bss)
@@ -117,6 +119,8 @@ entries:
 archive: libbench.a
 entries:
     kst_card (rcbench_extram_bss)
+    esc_card (rcbench_extram_bss)
+    yge_card (rcbench_extram_bss)
 
 [mapping:rcbench_logfile_psram]
 archive: liblogfile.a

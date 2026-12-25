@@ -1,8 +1,8 @@
 /**
  * @file
  * @brief The servo node's throttle and page subscriptions:
- *        RCNODE_OP_SRV_THR, RCNODE_OP_SRV_SUB, RCNODE_OP_SRV_STALL and
- *        RCNODE_OP_SRV_RUN as control writes, and
+ *        RCNODE_OP_SRV_THR, RCNODE_OP_SRV_SUB, RCNODE_OP_SRV_STALL,
+ *        RCNODE_OP_SRV_RUN, RCNODE_OP_SRV_GRANT and RCNODE_OP_SRV_WHO as control writes, and
  *        RCNODE_T_SRV_PAGE: encode and decode (rcnode_sub.h).
  *
  * SPDX-License-Identifier: MIT
@@ -43,14 +43,60 @@ size_t rcnode_sub_ctl_len(uint8_t op)
     if (op == RCNODE_OP_SRV_RUN) {
         return 4u;
     }
+    if (op == RCNODE_OP_SRV_GRANT) {
+        return 6u + 2u * RCNODE_GRANT_MVS;
+    }
+    if (op == RCNODE_OP_SRV_WHO) {
+        return 1u + RCNODE_UNAME_MAX;
+    }
     return (op == RCNODE_OP_SRV_THR || op == RCNODE_OP_SRV_SUB
             || op == RCNODE_OP_SRV_STALL) ? 6u : 0u;
+}
+
+/**
+ * @brief Whether a RCNODE_OP_SRV_GRANT is in range: a number, a port, roles
+ *        and one set point or more, with nothing after the first 0.
+ * @param c The write.
+ * @return true then.
+ */
+static bool grant_ok(const rcnode_ctl_t *c)
+{
+    bool ok = c->run != 0u && c->arm != 0u && c->run_port >= 1u
+              && c->run_port <= RCNODE_SRV_CH && c->run_mv[0] != 0u;
+    for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
+        const uint16_t mv = c->run_mv[i];
+        ok = ok && (mv == 0u || (mv >= RCNODE_SMV_MIN && mv <= RCNODE_SMV_MAX
+                                 && (i == 0u || c->run_mv[i - 1u] != 0u)));
+    }
+    return ok;
+}
+
+/** @brief Whether a RCNODE_OP_SRV_WHO names somebody: printable characters
+ *         without a space, and nothing after the first 0.  @param c It.
+ *  @return true then. */
+static bool who_ok(const rcnode_ctl_t *c)
+{
+    bool ok = c->name[0] != '\0';
+    for (unsigned i = 0u; i < RCNODE_UNAME_MAX; ++i) {
+        const char ch = c->name[i];
+        ok = ok && (ch == '\0' || (ch >= '!' && ch <= '~'
+                                   && (i == 0u || c->name[i - 1u] != '\0')));
+    }
+    return ok;
 }
 
 bool rcnode_sub_ctl_ok(const rcnode_ctl_t *c)
 {
     if (c->op == RCNODE_OP_SRV_RUN) {
-        return c->run_on <= 1u && ((c->run_on == 1u) == (c->arm != 0u));
+        return c->run_on <= RCNODE_RUN_NEXT
+               && (c->run_on == RCNODE_RUN_BEGIN) == (c->arm != 0u)
+               && (c->run_on == RCNODE_RUN_GRANTED) == (c->run != 0u);
+    }
+    if (c->op == RCNODE_OP_SRV_GRANT) {
+        return grant_ok(c);
+    }
+    if (c->op == RCNODE_OP_SRV_WHO) {
+        return who_ok(c);
     }
     if (c->op == RCNODE_OP_SRV_THR) {
         return c->thr <= RCNODE_THR_MAX && c->thr_mask != 0u
@@ -79,7 +125,16 @@ void rcnode_sub_ctl_put(const rcnode_ctl_t *c, uint8_t *out)
 {
     if (c->op == RCNODE_OP_SRV_RUN) {
         out[1] = c->run_on;
-        put16(out + 2, c->arm);
+        put16(out + 2, c->run_on == RCNODE_RUN_GRANTED ? c->run : c->arm);
+    } else if (c->op == RCNODE_OP_SRV_GRANT) {
+        put16(out + 1, c->run);
+        out[3] = c->run_port;
+        put16(out + 4, c->arm);
+        for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
+            put16(out + 6u + (size_t)2u * i, c->run_mv[i]);
+        }
+    } else if (c->op == RCNODE_OP_SRV_WHO) {
+        memcpy(out + 1, c->name, RCNODE_UNAME_MAX);
     } else if (c->op == RCNODE_OP_SRV_THR) {
         out[1] = c->thr_seq;
         put16(out + 2, c->thr);
@@ -101,7 +156,17 @@ void rcnode_sub_ctl_get(const uint8_t *b, rcnode_ctl_t *c)
 {
     if (c->op == RCNODE_OP_SRV_RUN) {
         c->run_on = b[1];
-        c->arm = get16(b + 2);
+        *(c->run_on == RCNODE_RUN_GRANTED ? &c->run : &c->arm) = get16(b + 2);
+    } else if (c->op == RCNODE_OP_SRV_GRANT) {
+        c->run = get16(b + 1);
+        c->run_port = b[3];
+        c->arm = get16(b + 4);
+        for (unsigned i = 0u; i < RCNODE_GRANT_MVS; ++i) {
+            c->run_mv[i] = get16(b + 6u + (size_t)2u * i);
+        }
+    } else if (c->op == RCNODE_OP_SRV_WHO) {
+        memcpy(c->name, b + 1, RCNODE_UNAME_MAX);
+        c->name[RCNODE_UNAME_MAX] = '\0';
     } else if (c->op == RCNODE_OP_SRV_THR) {
         c->thr_seq = b[1];
         c->thr = get16(b + 2);

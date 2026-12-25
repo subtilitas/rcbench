@@ -32,6 +32,7 @@
 #include "panel_srv.h"
 #include "run_span.h"
 #include "servo_node_runs.h"
+#include "servo_run.h"
 #include "kst_panel.h"
 #include "kst_prog.h"
 #include "log_cursors.h"
@@ -79,6 +80,7 @@ void kst_ui_service(void)
     feed = s_snap.kst;
     snap_unlock();
     feed.errors = s_prog_asked.asked;
+    feed.offs = prog_offs_asked();
     kst_panel_feed(&feed);
 
     /* The card in the slot now, on the task RESCAN looks on: once for an
@@ -166,6 +168,7 @@ void hitec_ui_service(void)
     feed = s_snap.hitec;
     snap_unlock();
     feed.errors = s_prog_asked.asked;
+    feed.offs = prog_offs_asked();
     hitec_panel_feed(&feed);
 
     while (uxQueueSpacesAvailable(s_hitec_q) > 0u && hitec_panel_take(&cmd)) {
@@ -720,6 +723,9 @@ void flush_screen_commands(uint32_t stops_now)
     servo_cmd_t sv;
     /* A run on a node port: its ARMs ask the node's RUN card and grant
      * before the ARM goes. */
+    srv_go_t go;
+    (void)servo_run_node_go(&go);
+    panel_srv_run_go(&go);
     panel_srv_run_scope(servo_node_runs_scope());
     /* A run's stall row counts every 50ms sense window: the stream at 20
      * packets a second while one goes, SERVO NODE > TEST's too. */
@@ -1022,7 +1028,7 @@ void outputs_apply(const outbind_t *b)
     send_cmd(&pc);
 }
 
-void esc_wire_ui_service(void)
+void esc_ui_service(void)
 {
     static esc_prog_feed_t feed;
     static esc_prog_cmd_t cmd;
@@ -1031,6 +1037,7 @@ void esc_wire_ui_service(void)
     feed = s_snap.esc;
     snap_unlock();
     feed.errors = s_prog_asked.asked;
+    feed.offs = prog_offs_asked();
     esc_wire_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_esc_q) > 0u
            && esc_wire_panel_next_cmd(&cmd)) {
@@ -1066,6 +1073,7 @@ void yge_ui_service(void)
     feed = s_snap.yge;
     snap_unlock();
     feed.errors = s_prog_asked.asked;
+    feed.offs = prog_offs_asked();
     yge_panel_feed(&feed);
     while (uxQueueSpacesAvailable(s_yge_q) > 0u && yge_panel_next_cmd(&cmd)) {
         if (xQueueSend(s_yge_q, &cmd, 0) != pdTRUE) {

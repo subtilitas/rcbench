@@ -147,6 +147,9 @@ class Step:
     name: str
     script: str
     env: dict[str, str]
+    # The folder it runs in, from the repository root, and its condition.
+    folder: str = ""
+    when: str = ""
 
 
 def load(name: str, folder: pathlib.Path = WORKFLOWS) -> dict:
@@ -161,12 +164,16 @@ def script_steps(workflow: dict) -> list[Step]:
     """
     out = []
     for job, body in workflow["jobs"].items():
+        folder = ((body.get("defaults") or {}).get("run") or {}).get(
+            "working-directory") or ""
         for step in body.get("steps") or []:
             if step.get("run"):
                 env = {**(workflow.get("env") or {}),
                        **(body.get("env") or {}), **(step.get("env") or {})}
                 out.append(Step(job, step.get("name") or step["run"],
-                                step["run"], env))
+                                step["run"], env,
+                                step.get("working-directory") or folder,
+                                step.get("if") or ""))
     return out
 
 
@@ -193,6 +200,11 @@ def pins(folder: pathlib.Path = WORKFLOWS) -> dict[str, str]:
     m = re.search(r"esp_idf_version: (v[\d.]+)",
                   (folder / "panel.yml").read_text(encoding="utf-8"))
     out["esp-idf"] = m[1]
+    for name, value in (load("ci.yml", folder).get("env") or {}).items():
+        if name.endswith("_SHA256"):
+            out[name.lower().replace("_", "-")] = value
+    pages = (folder / "pages.yml").read_text(encoding="utf-8")
+    out["cadquery-ocp"] = re.search(r"cadquery-ocp==([\d.]*\d)", pages)[1]
     out["node"] = re.search(r"node-version: (\d+)", ci)[1]
     return out
 
@@ -213,9 +225,33 @@ class Image:
     target: str = ""
     # The checks of the finished image: their command lines in CI.
     checks: tuple[str, ...] = ()
+    # The job that builds it, and the workflow file without its suffix.
+    job: str = ""
+    workflow: str = ""
 
 
-def image_checks(workflow: dict, build: str, also: str = "") -> list[str]:
+VARIANT = re.compile(r"matrix\.variant (==|!=) '(\w+)'")
+
+
+def for_variant(when: str, variant: str) -> bool:
+    """Whether a step with the condition @p when runs for @p variant.
+
+    Args:
+        when: The condition; comparisons of matrix.variant, joined by one
+            kind of operator, are read.
+        variant: The variant, or an empty text for a job without any.
+
+    Returns:
+        False when the comparisons leave the variant out.
+    """
+    terms = [(variant == name) == (sign == "==")
+             for sign, name in VARIANT.findall(when)]
+    return not (terms and variant) or (
+        all(terms) if "&&" in when else any(terms))
+
+
+def image_checks(workflow: dict, build: str, also: str = "",
+                 variant: str = "") -> list[str]:
     """The tool calls of @p workflow that read the build folder @p build.
 
     A call that names a second build folder, or that needs a value of the
@@ -226,14 +262,16 @@ def image_checks(workflow: dict, build: str, also: str = "") -> list[str]:
         build: The build folder, from the repository root.
         also: The sdkconfig of that build in CI, when it is outside the
             build folder.  The lines name it inside, where rc puts it.
+        variant: The variant of the build, for the conditions of the steps.
 
     Returns:
         The command lines as they stand in the workflow.
     """
     out = []
     for step in script_steps(workflow):
+        if not for_variant(step.when, variant):
+            continue
         for line in commands(step.script):
-            line = line.replace(' "${doc[@]}"', "")
             if not line.startswith("python3 tools/") or "$" in line:
                 continue
             if "ci_changes.py" in line:
@@ -251,7 +289,7 @@ def image_checks(workflow: dict, build: str, also: str = "") -> list[str]:
 def pico_images(workflow: dict) -> list[Image]:
     """The images a workflow configures with ``cmake -S``."""
     out = []
-    for job in workflow["jobs"].values():
+    for job_id, job in workflow["jobs"].items():
         for step in job.get("steps") or []:
             where = step.get("working-directory") or ""
             for line in commands(step.get("run") or ""):
@@ -269,7 +307,8 @@ def pico_images(workflow: dict) -> list[Image]:
                     project, build,
                     (f"cmake -S {project} -B {{build}} {m[3]}",
                      'cmake --build {build} -j"$(nproc)"'),
-                    checks=tuple(image_checks(workflow, build))))
+                    checks=tuple(image_checks(workflow, build)),
+                    job=job_id))
     return out
 
 
@@ -296,18 +335,20 @@ def idf_images(workflow: dict) -> list[Image]:
     without a variant are the project's plain name.
     """
     out = []
-    for job in workflow["jobs"].values():
+    for job_id, job in workflow["jobs"].items():
         for step in job.get("steps") or []:
             given = step.get("with") or {}
             if "esp-idf-ci-action" not in (step.get("uses") or ""):
                 continue
             m = re.search(r"matrix\.variant == '(\w+)'",
                           step.get("if") or "")
-            variant = m[1] if m and m[1] != "default" else ""
+            variant = m[1] if m else ""
             for row in matrix_rows(job):
-                out += idf_step(workflow, given["path"],
-                                fill_in(given["target"], row),
-                                fill_in(given["command"], row), variant)
+                out += [dataclasses.replace(image, job=job_id)
+                        for image in idf_step(
+                            workflow, given["path"],
+                            fill_in(given["target"], row),
+                            fill_in(given["command"], row), variant)]
     return out
 
 
@@ -317,15 +358,23 @@ def idf_step(workflow: dict, project: str, target: str, command: str,
     parts = [part.strip() for part in command.split("&&")]
     name = pathlib.PurePosixPath(project).name
     if any(not part.startswith("idf.py ") for part in parts):
-        # The command makes the project first: it runs as it stands.
+        # The command makes the project first: it runs as it stands, with
+        # the target the action sets, and its checks write into the build.
         inner = "".join(f"/{part[3:]}" for part in parts
                         if part.startswith("cd "))
-        return [Image(name, "idf", project, f"{project}{inner}/build",
-                      tuple(parts), target)]
+        made = f"{project}{inner}/build"
+        return [Image(
+            name, "idf", project, made,
+            tuple(re.sub(r"^idf\.py(?= (?:.* )?build$)",
+                         f"idf.py -D IDF_TARGET={target}", part)
+                  for part in parts), target,
+            tuple(re.sub(r" (?=[\w-]+-dist\b)", f" {made}/", line)
+                  for line in image_checks(workflow, made, "", variant)))]
+    suffix = "" if variant in ("", "default") else f"-{variant}"
     out: dict[str, list[str]] = {}
     for part in parts:
         m = re.search(r" -B (\S+)", part)
-        folder = m[1] if m else "build" + (f"-{variant}" if variant else "")
+        folder = m[1] if m else f"build{suffix}"
         bare = part.replace(m[0], "", 1) if m else part
         # The build folder holds its own sdkconfig, so no build reads
         # another's.
@@ -349,7 +398,8 @@ def idf_step(workflow: dict, project: str, target: str, command: str,
             name + folder.removeprefix("build"), "idf", project,
             f"{project}/{folder}", tuple(calls), target,
             tuple(line.replace(in_ci, f"{project}/{folder}")
-                  for line in image_checks(workflow, in_ci, sdkconfig))))
+                  for line in image_checks(workflow, in_ci, sdkconfig,
+                                           variant))))
     return images
 
 
@@ -364,5 +414,7 @@ def images(folder: pathlib.Path = WORKFLOWS) -> dict[str, Image]:
         text = path.read_text(encoding="utf-8")
         if "cmake -S" in text or "esp-idf-ci-action" in text:
             workflow = parse(text)
-            found += pico_images(workflow) + idf_images(workflow)
+            found += [dataclasses.replace(image, workflow=path.stem)
+                      for image in (*pico_images(workflow),
+                                    *idf_images(workflow))]
     return {image.name: image for image in found}

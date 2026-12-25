@@ -253,6 +253,7 @@ static void page_parts(parts_t *p)
         }
         p->n = pb_parts(p->out, p->n, PL_PARTS_MAX);
         break;
+    case PLANE_PAGE_SUMMARY:
     case PLANE_PAGE_RUNS:
         p->n = pb_parts(p->out, p->n, PL_PARTS_MAX);
         break;

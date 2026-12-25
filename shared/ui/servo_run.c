@@ -276,8 +276,14 @@ void svs_run_watch(void)
     const bool runs = row.open && !row.rested && taken.own
                       && going(taken.cfg.kind);
     taken.watch = taken.watch && (starts || runs);
-    const servo_run_code_t lost =
-        taken.watch ? svs_watch_code(starts && on_node()) : SERVO_RUN_C_NONE;
+    servo_run_code_t lost = svs_watch_off(taken.wait);
+    if (lost == SERVO_RUN_C_NONE && taken.watch) {
+        lost = svs_watch_code(starts && on_node());
+    } else if (lost != SERVO_RUN_C_NONE && on_node()) {
+        /* A STOP or an error there says more than an OFF pressed with it. */
+        const servo_run_code_t halt = srn_halt();
+        lost = halt != SERVO_RUN_C_NONE ? halt : lost;
+    }
     if (lost != SERVO_RUN_C_NONE) {
         row.cut = row.open ? (uint16_t)lost : row.cut;
         row.open = false;
@@ -292,9 +298,12 @@ void svs_run_watch(void)
         && test_now() - row.end_ms < ROW_BACK_MS) {
         row.rested_ms = test_now(); /* the node's port goes back first */
     }
-    row.cut = !s.link_up  ? (uint16_t)SERVO_RUN_C_LINK
+    /* Between two ports a loss under a frame is one too. */
+    const servo_run_code_t gone = svs_watch_code(false);
+    row.cut = !s.link_up || gone == SERVO_RUN_C_LINK
+                          ? (uint16_t)SERVO_RUN_C_LINK
               : node != 0u ? node
-              : ui_router_status()->faults != 0u
+              : ui_router_status()->faults != 0u || gone != SERVO_RUN_C_NONE
                   ? (uint16_t)SERVO_RUN_C_FAULT
               : !row.node && svs_watch_silent()
                   ? (uint16_t)SERVO_RUN_C_METER_STALE : 0u;
@@ -512,18 +521,6 @@ static servo_run_cfg_err_t profile_why(const servo_run_cfg_t *c)
                           && p->frame_hz == s.frame_hz;
     return dangerous(p->type, p->frame_hz) && !in_force
                ? SERVO_RUN_CFG_WARNING : SERVO_RUN_CFG_OK;
-}
-
-bool servo_run_profile(uint8_t type, servo_run_profile_t *out)
-{
-    if (out == NULL || type >= TYPE_COUNT
-        || dangerous(type, k_types[type].default_hz)) {
-        return false;
-    }
-    const servo_type_t *t = &k_types[type];
-    *out = (servo_run_profile_t){ true, type, t->min_us, t->center_us,
-                                  t->max_us, t->default_hz };
-    return true;
 }
 
 /**
@@ -860,12 +857,12 @@ void svs_run_reset(void)
 /**
  * @brief The rail's current with every part the start switches reading ON
  *        and no pulse yet: the last window before ARMED, taken wholly after
- *        they did.
+ *        they did.  A node's port has none: the bench's meter is not at it.
  */
 static void quiet_follow(void)
 {
     const servo_seq_t *q = &s.rdy.seq;
-    if (!svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
+    if (nr_on() || !svs_seq_busy() || !q->parts_on || value_live() || !s.have_win
         || !s.win.stamped || !s.win.current
         || (int32_t)(s.win.taken_ms - (uint32_t)SENSE_LINK_WINDOW_MS
                      - q->parts_ms) < 0) {
@@ -879,7 +876,10 @@ static void quiet_follow(void)
 void svs_run_service(void)
 {
     svs_run_watch();            /* before the set-up asks an ON */
+    svs_watch_tab();
     prep_follow();
+    srn_go_follow(taken.own && taken.cfg.node
+                  && (taken.wait || svs_seq_busy() || going(taken.cfg.kind)));
     if (!taken.own) {
         return;
     }
@@ -987,6 +987,9 @@ static servo_run_start_t begin(servo_run_kind_t kind)
     taken.cut = 0u;
     taken.watch = on_node() || kind == SERVO_RUN_CENTER;
     svs_watch_hold();
+    if (taken.own && on_node()) {
+        srn_go_begin(&taken.cfg);
+    }
     if (!taken.own || !taken.cfg.node_prep) {
         return begin_now(kind);
     }
@@ -1089,6 +1092,9 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     }
     if (kind == SERVO_RUN_TEST && test_needs_hv() && !hv) {
         return SERVO_RUN_NO_HV;
+    }
+    if (on_node_test(kind)) {
+        srvn_screen_test_keep();    /* the bench's test_hold_fired() does it */
     }
     const servo_run_start_t r = begin(kind);
     row_went(true);

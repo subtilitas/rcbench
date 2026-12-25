@@ -76,17 +76,34 @@ static void second_starts(void)
 }
 
 /** @brief What fails. */
-typedef enum { C_LINK, C_FAULT, C_NODE, C_IOMCU, C_COUNT } cut_t;
+typedef enum { C_LINK, C_FAULT, C_NODE, C_IOMCU, C_LINK_DIP, C_FAULT_DIP,
+               C_NSTOP, C_NLOST, C_NERR, C_NSTOP_OFF,
+               C_COUNT } cut_t;
 static const char *const k_cut[C_COUNT] = { "the panel's link", "a fault",
                                             "the node's link",
-                                            "the node's IOmcu" };
+                                            "the node's IOmcu",
+                                            "the link under a frame",
+                                            "a fault under a frame",
+                                            "STOP on the node", "PANEL LOST",
+                                            "a stall stop on the node",
+                                            "STOP and RAIL OFF there" };
 static const servo_run_code_t k_code[C_COUNT] = {
     SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT, SERVO_RUN_C_NODE_LOST,
-    SERVO_RUN_C_NODE_LOST };
+    SERVO_RUN_C_NODE_LOST, SERVO_RUN_C_LINK, SERVO_RUN_C_FAULT,
+    SERVO_RUN_C_NODE_STOP, SERVO_RUN_C_NODE_ERROR, SERVO_RUN_C_NODE_ERROR,
+    SERVO_RUN_C_NODE_STOP };
 /** @brief And its words on the card. */
 static const char *const k_word[C_COUNT] = { "link lost", "FAULT of the IOmcu",
                                              "Servo node lost",
-                                             "Servo node lost" };
+                                             "Servo node lost",
+                                             "link lost",
+                                             "FAULT of the IOmcu",
+                                             "STOP pressed at the servo node",
+                                             "Error at the servo node",
+                                             "Error at the servo node",
+                                             "STOP pressed at the servo node" };
+/** @brief The counts the control task hands over. */
+static uint32_t g_links, g_faults;
 
 /** @brief The faults on the band. */
 static void faults(uint16_t f)
@@ -103,7 +120,19 @@ static void strike(cut_t c)
     case C_LINK:  servo_screen_set_link(false); break;
     case C_FAULT: faults(1u); break;
     case C_NODE:  run_link(false); np.job_due = false; break;
-    default:      np_iomcu_restart(); break;
+    case C_LINK_DIP:  servo_screen_set_lost(++g_links, g_faults); break;
+    case C_FAULT_DIP: servo_screen_set_lost(g_links, ++g_faults); break;
+    case C_IOMCU: np_iomcu_restart(); break;
+    default:                    /* SAFE and every output off, by itself */
+        np.rail = false;
+        np.ports = 0u;
+        nio_arm(false);
+        ++v.node_errs;
+        np.offs += c == C_NSTOP_OFF ? 1u : 0u;  /* in one frame with it */
+        v.f.panel = c == C_NSTOP || c == C_NSTOP_OFF
+                        ? RCNODE_SRV_STOPPED
+                    : c == C_NLOST ? RCNODE_SRV_LOST : RCNODE_SRV_LINKED;
+        break;
     }
 }
 
@@ -113,6 +142,7 @@ static void heal(cut_t c)
     servo_screen_set_link(true);
     faults(0u);
     np.iomcu_gone = false;
+    v.f.panel = RCNODE_SRV_LINKED;
     if (c == C_NODE) {
         run_link(true);
         np.accepted = true;
@@ -197,7 +227,8 @@ static void cuts(unsigned k)
         set += seq ? 0u : 1u;
         steps += seq ? 1u : 0u;
         for (int i = 0; i < 2 * (int)C_COUNT && (seq || at % 4 == 0); ++i) {
-            if (branch()) {
+            /* Under a frame there is no long one. */
+            if ((i / 2 < (int)C_LINK_DIP || i % 2 == 0) && branch()) {
                 cut((cut_t)(i / 2), i % 2 == 0, k, when);
                 branch_end();
             }
@@ -343,12 +374,168 @@ TEST_CASE(what_fails_in_servos_own_start_switches_the_node_off)
     }
 }
 
+/* STOPPED, PANEL LOST and errors that the node read before the hold are none
+ * of the start's; the same once more under it is. */
+TEST_CASE(what_the_node_read_before_the_hold_ends_no_start)
+{
+    for (int i = 0; i < 4; ++i) {
+        np_up(3u, RCNODE_SSRC_BENCH);
+        run_for(1000u);
+        const uint8_t was = i % 2 == 0 ? RCNODE_SRV_STOPPED : RCNODE_SRV_LOST;
+        v.f.panel = was;
+        v.node_errs = 5u;
+        in_force(SERVO_RUN_LIMIT, 3u);
+        held();
+        run_for(200u);
+        CHECK(srn_preparing());
+        if (i >= 2) {
+            v.f.panel = RCNODE_SRV_LINKED;
+            run_for(100u);
+            v.f.panel = was;
+        }
+        for (int t = 0; t < 300 && hl_state() == SERVO_RUN_ST_STEPS; ++t) {
+            run_for(50u);
+        }
+        CHECK_EQ(hl_state() == SERVO_RUN_ST_RUNNING, i < 2);
+        if (i >= 2) {
+            run_for(2200u);
+            servo_run_result_t r;
+            CHECK(servo_run_result(&r));
+            CHECK_EQ(r.code, i == 2 ? SERVO_RUN_C_NODE_STOP
+                                    : SERVO_RUN_C_NODE_ERROR);
+            CHECK(np_off());
+        }
+        v.f.panel = RCNODE_SRV_LINKED;
+        let_go();
+    }
+}
+
+/* The frame that shows the loss: SERVO's service alone, as the panel calls it
+ * before the screens, ends the start, and no ON is asked in it or after. */
+TEST_CASE(the_service_ends_the_start_before_it_asks_an_on)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    run_for(1000u);
+    in_force(SERVO_RUN_CENTER, 3u);
+    held();
+    unsigned cut_at = 0u;
+    for (int at = 0; at < 400 && srn_preparing(); ++at) {
+        if (branch()) {
+            const unsigned ons = np.ons;
+            strike(C_LINK);
+            svs_run_service();
+            servo_run_result_t r;
+            if (!servo_run_result(&r) || r.code != SERVO_RUN_C_LINK) {
+                T_FAIL("%dms in: code %d after the service", at * 10,
+                       (int)r.code);
+            }
+            heal(C_LINK);
+            run_for(2000u);
+            CHECK(np.ons - ons <= 1u);  /* one was on its way */
+            CHECK(np_off());
+            branch_end();
+        }
+        ++cut_at;
+        run_for(10u);
+    }
+    CHECK(cut_at > 0u);
+    let_go();
+}
+
+/* The cut closes the row in its own frame: what asks for the next port, or
+ * keeps the node's rail on for it, finds no row before the next service. */
+TEST_CASE(the_cut_closes_the_row_in_its_own_frame)
+{
+    second_starts();
+    CHECK(svs_row_on_node());
+    for (int i = 0; i < 2; ++i) {
+        if (branch()) {
+            strike(i == 0 ? C_LINK : C_FAULT);
+            svs_run_watch();
+            CHECK(!svs_row_on_node());
+            CHECK_EQ(servo_run_row_cut(), i == 0 ? SERVO_RUN_C_LINK
+                                                 : SERVO_RUN_C_FAULT);
+            CHECK_EQ(servo_run_center_next(), SERVO_RUN_NO_HOLD);
+            heal(C_LINK);
+            CHECK(!svs_row_on_node());
+            branch_end();
+        }
+    }
+    let_go();
+}
+
+/* Between two ports nothing runs: a loss of the link or a fault over before
+ * the next frame still closes the row, and the next port needs a hold. */
+TEST_CASE(a_loss_under_a_frame_between_two_ports_closes_the_row)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    run_for(1000u);
+    in_force(SERVO_RUN_CENTER, 3u);
+    held();
+    for (int i = 0; i < 2000 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
+        run_for(100u);
+    }
+    CHECK_EQ(servo_run_row_cut(), SERVO_RUN_C_NONE);
+    for (int i = 0; i < 4; ++i) {
+        if (i == 2) {
+            run_for(3000u);     /* its result read, the row waits */
+        }
+        if (branch()) {
+            strike(i % 2 == 0 ? C_LINK_DIP : C_FAULT_DIP);
+            run_for(i < 2 ? 3000u : 100u);
+            CHECK(!svs_row_on_node());
+            CHECK_EQ(servo_run_row_cut(), i % 2 == 0 ? SERVO_RUN_C_LINK
+                                                     : SERVO_RUN_C_FAULT);
+            let_go();
+            no_next();
+            branch_end();
+        }
+    }
+    let_go();
+}
+
+/* STOP on the node, PANEL LOST or an error there for 100ms between two ports:
+ * the row is closed, by what it was, without the panel's own STOP. */
+TEST_CASE(a_halt_on_the_node_between_two_ports_closes_the_row)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    run_for(1000u);
+    in_force(SERVO_RUN_CENTER, 3u);
+    held();
+    for (int i = 0; i < 2000 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
+        run_for(100u);
+    }
+    CHECK_EQ(servo_run_row_cut(), SERVO_RUN_C_NONE);
+    CHECK(svs_row_on_node());
+    for (int k = 0; k < 2; ++k) {
+        for (cut_t c = C_NSTOP; c < C_COUNT; ++c) {
+            if (branch()) {
+                strike(c);
+                run_for(100u);
+                heal(c);
+                CHECK(!svs_row_on_node());
+                CHECK_EQ(servo_run_row_cut(), k_code[c]);
+                let_go();
+                no_next();
+                branch_end();
+            }
+        }
+        run_for(3000u);         /* its result read, the row waits */
+    }
+    let_go();
+}
+
 int main(void)
 {
+    RUN(a_halt_on_the_node_between_two_ports_closes_the_row);
+    RUN(what_the_node_read_before_the_hold_ends_no_start);
     RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);
     RUN(what_fails_after_the_hold_ends_the_first_start);
     RUN(a_fault_in_center_ends_the_row);
     RUN(what_stood_before_the_hold_is_no_failure_of_the_start);
     RUN(what_fails_in_servos_own_start_switches_the_node_off);
+    RUN(the_service_ends_the_start_before_it_asks_an_on);
+    RUN(the_cut_closes_the_row_in_its_own_frame);
+    RUN(a_loss_under_a_frame_between_two_ports_closes_the_row);
     return test_summary("servo_run_node_row");
 }

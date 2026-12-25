@@ -14,7 +14,7 @@
  * and 1880us.  A classic servo's horn: the share of the way from 1500us to
  * 900us or 2100us times the end cell of that side, 2.2us a count (cell
  * 0x14 the short pulses on a CW servo); the HS-5645MG's 162 and 194 are
- * 356 and 427us.  With hl.enc the AS5600 reads the surface at 0.06° a us
+ * 356 and 427us.  With hlp.enc the AS5600 reads the surface at 0.06° a us
  * of the horn every 40ms, its center count 2048.  One frame of the rig is
  * 1ms; the screen ticks every 20ms.
  *
@@ -32,6 +32,7 @@
 #include "hitec_panel_run.h"
 #include "sense_link.h"
 #include "servo_limrun.h"
+#include "servo_orig_keep.h"
 #include "servo_sim.h"
 #include "servo_source.h"
 #include "settings_sensors.h"
@@ -64,7 +65,7 @@ static struct {
     unsigned opens_txt, ends;
     char report[8192];
     size_t len;
-} hl;
+} hlp;
 
 static inline void hl_drain(void)
 {
@@ -77,17 +78,17 @@ static inline void hl_drain(void)
             return;
         }
         if (o == SERVO_TEST_OUT_OPEN_TXT) {
-            hl.opens_txt++;
+            hlp.opens_txt++;
         } else if (o == SERVO_TEST_OUT_END) {
-            hl.ends++;
+            hlp.ends++;
         } else if (o == SERVO_TEST_OUT_TXT) {
             const size_t n = strlen(text);
 
-            if (hl.len + n + 2u < sizeof(hl.report)) {
-                memcpy(hl.report + hl.len, text, n);
-                hl.len += n;
-                hl.report[hl.len++] = '\n';
-                hl.report[hl.len] = '\0';
+            if (hlp.len + n + 2u < sizeof(hlp.report)) {
+                memcpy(hlp.report + hlp.len, text, n);
+                hlp.len += n;
+                hlp.report[hlp.len++] = '\n';
+                hlp.report[hlp.len] = '\0';
             }
         }
         servo_screen_test_pop();
@@ -101,9 +102,9 @@ static inline void hl_drain(void)
 /* Where the horn of a classic servo on the line stands for the pulse. */
 static inline uint16_t hl_horn_c(void)
 {
-    const bool low = hl.cmd < 1500u;
-    float share = low ? (1500.0f - (float)hl.cmd) / 600.0f
-                      : ((float)hl.cmd - 1500.0f) / 600.0f;
+    const bool low = hlp.cmd < 1500u;
+    float share = low ? (1500.0f - (float)hlp.cmd) / 600.0f
+                      : ((float)hlp.cmd - 1500.0f) / 600.0f;
     share = share > 1.0f ? 1.0f : share;
     const bool cw = (g_drv.eeprom[0x1B] & 1u) != 0u;
     const uint8_t cell = (low == cw) ? g_drv.eeprom[0x14] : g_drv.eeprom[0x13];
@@ -119,13 +120,13 @@ static inline uint16_t hl_horn(void)
     if (g_drv.c_entry) {
         return hl_horn_c();
     }
-    int32_t t = ((int32_t)hl.cmd - 750) * 4;
+    int32_t t = ((int32_t)hlp.cmd - 750) * 4;
     t = t < 0 ? 0 : t > 6000 ? 6000 : t;
     const float mid = (float)g_drv.dreg[0xC2];
     const float pos = t <= 3000
         ? mid - (float)(3000 - t) * (mid - (float)g_drv.dreg[0xB2]) / 2600.0f
         : mid + (float)(t - 3000)
-                    * ((float)(hl.b0_fixed != 0u ? hl.b0_fixed
+                    * ((float)(hlp.b0_fixed != 0u ? hlp.b0_fixed
                                                  : g_drv.dreg[0xB0])
                        - mid)
                     / 2600.0f;
@@ -139,20 +140,20 @@ static inline void hl_commands(void)
 
     while (servo_screen_take(&c)) {
         if (c.kind == SERVO_CMD_POSITION) {
-            hl.cmd = c.value_us;
+            hlp.cmd = c.value_us;
         } else if (c.kind == SERVO_CMD_RELEASE) {
-            hl.cmd = 1500u;
-            hl.releases++;
+            hlp.cmd = 1500u;
+            hlp.releases++;
         } else if (c.kind == SERVO_CMD_DISARM) {
-            hl.disarms++;
+            hlp.disarms++;
             disarm();
         } else if (c.kind == SERVO_CMD_ARM) {
-            if ((hl.arm_ok == NULL || hl.arm_ok())
+            if ((hlp.arm_ok == NULL || hlp.arm_ok())
                 && !hitec_panel_holds_port()
                 && hitec_prog_state(model()) == HITEC_PROG_PWM && arm()) {
-                hl.arms++;
+                hlp.arms++;
             } else {
-                hl.dropped++;
+                hlp.dropped++;
             }
         }
     }
@@ -165,10 +166,10 @@ static inline void hl_pd_reading(void)
     memset(&st, 0, sizeof(st));
     st.online = true;
     st.ok = SUPPLY_OK_VOLTAGE | SUPPLY_OK_CURRENT;
-    st.output = hl.pd_out;
+    st.output = hlp.pd_out;
     st.set_v = supply_screen_set_v();
     st.set_i = supply_screen_set_i();
-    st.v = hl.pd_out ? st.set_v : 0.0f;
+    st.v = hlp.pd_out ? st.set_v : 0.0f;
     st.samples = 1u;
     st.taken_ms = g_ms;
     st.stamped = true;
@@ -178,14 +179,14 @@ static inline void hl_pd_reading(void)
 /* The surface's angle as the AS5600 reads it, with its still time. */
 static inline void hl_encoder(void)
 {
-    const float deg = (hl.sv.position_us - 1500.0f) * HL_DEG_PER_US;
+    const float deg = (hlp.sv.position_us - 1500.0f) * HL_DEG_PER_US;
     const int raw = (HL_CENTER_COUNT + (int)lroundf(deg * 4096.0f / 360.0f))
                     & 4095;
-    if (abs(raw - hl.last_raw) > 1) {
-        hl.last_raw = raw;
-        hl.still_from = g_ms;
+    if (abs(raw - hlp.last_raw) > 1) {
+        hlp.last_raw = raw;
+        hlp.still_from = g_ms;
     }
-    const uint32_t still = g_ms - hl.still_from;
+    const uint32_t still = g_ms - hlp.still_from;
     const servo_test_enc_t e = {
         .valid = true, .raw = (uint16_t)raw,
         .still_ms = (uint16_t)(still > 60000u ? 60000u : still),
@@ -198,28 +199,28 @@ static inline void hl_ms(uint32_t ms)
 {
     for (uint32_t k = 0; k < ms; ++k) {
         pms();
-        if (hl.each_ms != NULL) {
-            hl.each_ms();
+        if (hlp.each_ms != NULL) {
+            hlp.each_ms();
         }
-        const float amps = hl.armed ? servo_sim_step(&hl.sv, hl_horn(), g_ms)
+        const float amps = hlp.armed ? servo_sim_step(&hlp.sv, hl_horn(), g_ms)
                                     : 0.0f;
-        hl.sum += amps;
-        hl.n++;
-        if ((int32_t)(g_ms - hl.win_end) >= 0) {
-            const int ma = (int)(hl.sum / (float)hl.n * 1000.0f + 0.5f);
-            const uint16_t mv = (hl.rail_is_pd && !hl.pd_out) ? 0u : 6000u;
+        hlp.sum += amps;
+        hlp.n++;
+        if ((int32_t)(g_ms - hlp.win_end) >= 0) {
+            const int ma = (int)(hlp.sum / (float)hlp.n * 1000.0f + 0.5f);
+            const uint16_t mv = (hlp.rail_is_pd && !hlp.pd_out) ? 0u : 6000u;
             const sense_link_win_t w = {
-                .number = ++hl.win_no, .current = true, .voltage = true,
+                .number = ++hlp.win_no, .current = true, .voltage = true,
                 .mean_ma = (int16_t)ma, .max_ma = (int16_t)ma,
                 .min_ma = (int16_t)ma, .mean_mv = mv, .min_mv = mv,
                 .taken_ms = g_ms, .stamped = true,
             };
-            hl.win_end += 50u;
-            hl.sum = 0.0f;
-            hl.n = 0u;
+            hlp.win_end += 50u;
+            hlp.sum = 0.0f;
+            hlp.n = 0u;
             servo_screen_window(&w, SERVO_SOURCE_INA3221, 2u);
         }
-        if (hl.enc && g_ms % 40u == 0u) {
+        if (hlp.enc && g_ms % 40u == 0u) {
             hl_encoder();
         }
         if (g_ms % 20u != 0u) {
@@ -233,19 +234,19 @@ static inline void hl_ms(uint32_t ms)
         /* The render loop's frame: the model and the screen take the bench
          * as the control task last published it, from the one snapshot. */
         model_feed(&g_f);
-        hl.armed = g_f.armed;
-        servo_screen_set_armed(hl.armed);
+        hlp.armed = g_f.armed;
+        servo_screen_set_armed(hlp.armed);
         supply_cmd_t sc;
         while (supply_screen_poll_cmd(&sc)) {
             if (sc.off) {
-                hl.offs++;
-                hl.pd_out = false;
-            } else if (sc.on && !hl.pd_stays_off) {
-                hl.pd_out = true;
+                hlp.offs++;
+                hlp.pd_out = false;
+            } else if (sc.on && !hlp.pd_stays_off) {
+                hlp.pd_out = true;
             }
         }
-        supply_screen_set_output(hl.pd_out);
-        if (hl.pd && g_ms % 100u == 0u) {
+        supply_screen_set_output(hlp.pd_out);
+        if (hlp.pd && g_ms % 100u == 0u) {
             hl_pd_reading();
         }
         scr->tick(0.02f);
@@ -265,17 +266,18 @@ static inline void hl_fresh(bool pd)
     servo_sim_cfg_t sc;
 
     fresh();
+    servo_orig_keep_start(NULL, NULL, 0u);  /* no servo of another case */
     scr->enter();
-    memset(&hl, 0, sizeof(hl));
+    memset(&hlp, 0, sizeof(hlp));
     rig_at(pd ? SUPPLY_ON : SUPPLY_NONE, true);
     servo_d485();
     g_card = true;
     servo_sim_defaults(&sc);                /* stops at 1150 and 1880us */
-    servo_sim_init(&hl.sv, &sc);
-    hl.sv.position_us = 1500.0f;
-    hl.cmd = 1500u;
-    hl.pd = pd;
-    hl.pd_out = pd;
+    servo_sim_init(&hlp.sv, &sc);
+    hlp.sv.position_us = 1500.0f;
+    hlp.cmd = 1500u;
+    hlp.pd = pd;
+    hlp.pd_out = pd;
     settings_set(SET_INA_FIT(0), 1.0f);
     /* 0x40 CH1 watches the port, as a 0.21 bench seeds it. */
     settings_set(SET_INA_W(0), (float)(SENS_W_PORT_1 + CH));
@@ -285,11 +287,11 @@ static inline void hl_fresh(bool pd)
     servo_screen_source(SERVO_SOURCE_PDMINI, 1u);
     servo_screen_source(SERVO_SOURCE_INA3221, 2u);
     choose_type(2);                         /* WIDE: 800 to 2200us */
-    hl.win_end = g_ms + 50u;
+    hlp.win_end = g_ms + 50u;
     (void)arm();
     prun(10u);
-    hl.armed = g_f.armed;
-    servo_screen_set_armed(hl.armed);
+    hlp.armed = g_f.armed;
+    servo_screen_set_armed(hlp.armed);
     if (pd) {
         hl_pd_reading();
     }
@@ -336,7 +338,7 @@ static inline void hl_card_family(uint8_t fam)
     scr->tick(0.02f);
     tap(SV_RDY_X, SV_RDY_ROW_Y(1));         /* LRR_SERVO */
     ov_choose(fam);
-    servo_screen_set_armed(hl.armed);
+    servo_screen_set_armed(hlp.armed);
     scr->tick(0.02f);
 }
 

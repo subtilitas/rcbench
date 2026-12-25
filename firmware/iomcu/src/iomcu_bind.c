@@ -178,7 +178,7 @@ uint8_t bind_write(void *ctx, uint8_t off, uint8_t n,
         return LINK_NACK_BAD_RANGE;
     }
     /* The output the ESC_WIRE page holds gets back what it had. */
-    if (esc_port_supply_hold(&s_esc)) {
+    if (ports_slot_held()) {
         return bind_refuse(LINK_BW_ESC_WIRE, LINK_NACK_BUSY);
     }
     /* A commit refused before either page is judged leaves no cause: the

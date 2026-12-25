@@ -207,6 +207,52 @@ eine ausfallende Empfängerleitung die Durchleitung ausschalten. Der Chip
 entfällt, wo er rechts von x 272 nicht passt. WARTEN, FAILSAFE, SILENT und AUS
 zeigen keinen Chip.
 
+### Versorgungs-Chip
+
+![Der Versorgungs-Chip und seine Hilfe](img/de/band-supply.png)
+
+Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf
+jedem Bildschirm in Gelb, links vom Arm-Chip: `7.4V EIN`. Er folgt dem, was
+der IOmcu meldet, nicht dem, was das Panel verlangt hat.
+
+| Chip | Bedeutung |
+| --- | --- |
+| `7.4V EIN` | ein Ausgang ist ein; die Spannung ist gemessen, in Schritten von 0,1V |
+| `7.4V+5V EIN` | zwei sind ein. Die `5V` der Programmierports sind die feste Spannung des Wandlers, kein Messwert |
+| `--V EIN` | ein, ohne Spannungswert: die Messwerte bleiben aus, oder die Platine des Servomoduls misst ihre Schiene nicht |
+| `--V ?` | ein Ausgang antwortet nicht; er kann ein sein |
+
+- Die Ausgänge sind der des PD mini, die 5V der Programmierports auf dem
+  rbmod-Carrier und die Schiene des Servomoduls. Der Ausgang des Modells von
+  SUPPLY erscheint nur in SIM.
+- Eine Lesung, die älter als ihre Grenze ist, zeigt `?`, nie aus: 1500ms beim
+  PD mini und bei den 5V der Ports, und ein Servomodul ohne Rahmen. Nach
+  einer verlorenen Verbindung bleibt das `?`, bis eine Lesung den Ausgang aus
+  zeigt.
+- Ein Servomodul, dessen Rahmen ausbleiben oder das seinen IOmcu verloren
+  hat, zeigt `?`, wenn seine Schiene ein war, und nichts, wenn sie es nie war.
+  Das Modul schaltet die Schiene 300ms nach dem letzten KEEPALIVE des Panels
+  selbst aus und sofort, wenn die Verbindung endet; ohne seinen Heartbeat tut
+  es sein IOmcu. Die Hilfe sagt das anstelle einer Taste.
+- Schaltet eine Programmierung die Versorgung aus und wieder ein, bleibt der
+  Chip stehen, höchstens 13s. Kam in der Sitzung ein STOP, ein Fehler oder ein
+  AUS, verschwindet er mit der ersten Lesung, die den Ausgang aus zeigt, auch
+  in der Auszeit eines VERBINDEN: Der IOmcu schaltet den Ausgang nicht wieder
+  ein.
+- Die Spannung ändert sich, sobald der Messwert 70mV oder mehr von der
+  gezeigten abweicht.
+- Die Hilfe hat eine Zeile je Ausgang: was ein ist, seine Spannung und was
+  ihn ausschaltet: AUSGANG AUS oder PROG 5V AUS auf SUPPLY, SCHIENE AUS
+  auf SERVO NODE. Solange diese Taste keinen Druck annimmt, nennt die Zeile
+  STOP. Das gilt für PROG 5V AUS von VERBINDEN bis zum Ende von VERLASSEN, für
+  AUSGANG AUS, solange eine Sitzung den Ausgang kurz ausgeschaltet hat, und
+  für einen Ausgang, der nicht antwortet.
+- Reicht der Platz rechts von x 272 nicht, weicht zuerst die Laufuhr. Dann
+  wird der Servo-Chip gekürzt, danach entfallen RX>PWM, der Servo-Chip und
+  BENCH oder SIM. Zuletzt lässt der Chip das Wort EIN weg und dann jede
+  Spannung außer der höchsten: `20.0V+`. STOP, der Arm-Chip, FEHLER oder
+  HWSTOP, LINK und die höchste Spannung bleiben immer stehen.
+
 ### Servo-Chip
 
 ![Der Chip eines gescannten Servos und sein Kasten](img/de/band-servo.png)
@@ -1274,6 +1320,7 @@ abgelehnt, in dieser Reihenfolge:
 
 | Bandzeile | Bedingung |
 | --- | --- |
+| `KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT, SIEHE ZIEL: ARM NEU HALTEN` | die geltenden Gasausgänge des Prüfstands oder des Moduls sind nicht die, die ZIEL beim Druck auf ARM zeigte; die des Moduls gelten als weg, wenn sein Snapshot 2500ms alt ist. Das ARM geht an keine Platine |
 | `KEIN ARM: DER LINK ZUM SERVOMODUL HAT KEINEN BOND: ERST DAS SERVOMODUL KOPPELN` | der Link zum Modul hat keinen Bond ([Nodes-servo, Bonding](Nodes-servo-de.md#bonding)) |
 | `KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN` | Gasausgänge am IOmcu des Prüfstands und am Modul |
 | `KEIN ARM DES SERVOMODULS: SEINE PLATINE NIMMT DIESEN LAUF NICHT` | der IOmcu des Moduls ist nicht Platine 4 |
@@ -1283,8 +1330,29 @@ abgelehnt, in dieser Reihenfolge:
 | `KEIN ARM: EIN BEC SPEIST EINEN MOTORAUSGANG DES SERVOMODULS` | das Schienenpaket meldet ein BEC an einem Ausgang des Laufs |
 | `KEIN ARM: KEINE INA228-MESSUNG VOM SERVOMODUL BINNEN 100ms` | INA228-QUELLE ist SERVOMODUL, und die BENCH-Page des Moduls hat keine Spannungs- und Strommessung seines INA228 (`SENSED` gesetzt), die 99ms alt oder jünger ist; die Telemetrie des ESC zählt nicht |
 
-Solange beide ARMED sind, sendet das Panel das Gas alle 50ms an das Modul
+Vom angenommenen ARM bis zu seinem Ende behält der Lauf die Ausgänge, für
+die es angenommen wurde: ZIEL zeigt sie, und ein veralteter Snapshot des
+Moduls ändert sie nicht. Ab dem ARMED des Moduls sendet das Panel ihm alle
+50ms ein Gas, 0 bis auch der Prüfstand ARMED ist
 ([Nodes-servo, Der Motorlauf des Panels](Nodes-servo-de.md#der-motorlauf-des-panels)).
+Ein Lauf beginnt bei 0: das Gas zählt, sobald das Modul eine 0 genommen
+hat, die erste BENCH-Page des Laufs kam und der Regler nach beidem auf 0%
+stand. Ein Regler, der vorher angehoben wurde oder während 150ms lang kein
+Gas das Modul erreichte, startet keinen Motor; das Band zeigt `DER MOTOR
+BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN`. Die
+Knüppelstellung von ESC STICK am Beginn des Laufs zählt ohne den Regler und
+ohne die Page: sie folgt der 0 des Moduls, und die Versorgung des Laufs ist
+noch aus. Nach einer Lücke von 150ms zeigt sein Band `ESC STICK: DER KNÜPPEL
+BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN`.
+
+Diese Fälle beenden den Lauf als Fehler, STOP gesetzt und alle Ausgänge
+aus, auch vor ARMED:
+
+| Bandzeile | Bedingung |
+| --- | --- |
+| `MOTORAUSGÄNGE DES SERVOMODULS BEI ARM WEG: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` | vor der ersten BENCH-Page des Laufs: die Ausgänge des Moduls lesen sich anders als die des Laufs; oder sie werden nicht gelesen (der Snapshot 2500ms alt, oder eine Page davon fehlt), sofort, solange das Modul ARMED ist, nach 1500ms, solange seine Karte wartet |
+| `DAS SERVOMODUL LEHNTE DAS GAS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS` | das Modul nennt ein abgelehntes SRV_THR des Laufs |
+
 STOP sendet SRV_STOP und danach sofort THROTTLE 0. Ohne THROTTLE schreibt
 das Modul bei 150ms 0 und hält es; das Panel nimmt das Halten als Fehler.
 Ohne KEEPALIVE schaltet das Modul bei 300ms auf SAFE. Jeder Fehler beendet
@@ -1292,7 +1360,7 @@ den Lauf mit allen Ausgängen aus, auch denen des Moduls.
 
 Gas und BENCH-Page gehen nur über einen Link mit Bond; das Modul lehnt
 SRV_THR, SRV_SUB und SRV_STALL von einem Link ohne Bond ab. Endet der
-Bond, während der Lauf ARMED ist, ist das ein Fehler: ab diesem Durchlauf
+Bond im Lauf, ab dem angenommenen ARM, ist das ein Fehler: ab diesem Durchlauf
 geht kein THROTTLE mehr, der STOP des Panels wird gesetzt, SRV_STOP geht
 und alle Ausgänge werden ausgeschaltet; das Band zeigt `BOND ZUM
 SERVOMODUL IM MOTORLAUF VERLOREN: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS`.
@@ -1309,7 +1377,7 @@ und Strom als `--`; ab 2000ms auch die Temperaturen. Mit QUELLE
 SERVOMODUL ist CLIPPED das des INA228 des Moduls, aus seinen SENSE-FLAGS
 alle 50ms; ohne dieses Bit, 199ms alt oder jünger, zeigen Spannung, Strom
 und Leistung `--`. Während der Lauf
-treibt, kommt die erste Page binnen 1000ms nach ARMED; eine Lücke von
+treibt, kommt die erste Page binnen 1000ms nach dem ARMED des Moduls; eine Lücke von
 200ms wird einmal in 10s überbrückt; eine zweite Lücke binnen 10s oder
 eine Lücke von 300ms beendet den Lauf als Fehler mit der Bandzeile
 `MOTORMESSWERTE DES SERVOMODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE
@@ -2943,8 +3011,9 @@ sofort auf beiden.
   wieder. Ein laufendes VERBINDEN wird abgebrochen, und sein Ausgang geht
   aus. Auch eine
   noch ausstehende Einschaltanforderung von SERVO zählt dazu, wenn der
-  Port das Netzteil übernimmt. Ein anderswo eingeschalteter Ausgang bleibt
-  unverändert. Servoprogrammierung, Tastenfelder und Dialoge gehören zu
+  Port das Netzteil übernimmt. Ein von einer anderen Seite eingeschalteter
+  Ausgang bleibt unverändert; einer, den keine Seite eingeschaltet hat, geht
+  aus (siehe SUPPLY). Servoprogrammierung, Tastenfelder und Dialoge gehören zu
   SERVO; ihr Öffnen ist kein Verlassen. Ein Druck auf AUSGANG AUS während
   des Verlassens wird weiterhin gesendet.
 
@@ -4014,7 +4083,11 @@ ESC über ESC STICK. MOTOR & ESC schaltet keine Versorgung; seine
 ESC-Läufe verwenden eine eigene Stromquelle.
 
 Ein von einer anderen Seite eingeschalteter Ausgang bleibt beim
-Verlassen von SUPPLY unverändert. Tastenfelder, Rückfragen und die
+Verlassen von SUPPLY unverändert. Ein Ausgang, der an ist, ohne dass ihn
+eine Seite eingeschaltet hat, etwa nach einem Neustart nur des Panels, geht
+beim Verlassen von SUPPLY, SERVO, MOTOR & ESC (ESC STICK) oder RECEIVER aus, und das Band
+sagt es; er bleibt an, solange ein Programmierport ihn hält, ein Lauf
+arbeitet oder die DURCHLEITUNG an ist. Tastenfelder, Rückfragen und die
 Optionsliste zählen nicht als Verlassen. VERBINDUNG VERLOREN,
 das kein STOP hat, öffnet sich bei eingeschaltetem Ausgang nicht.
 
@@ -4317,7 +4390,8 @@ Optionsliste.
 Eine Änderung gilt sofort; SPEICHERN fordert das Schreiben an, wie bei den
 übrigen Zeilen. Die gespeicherten Schlüssel sind `pdm_en`, `pdm_tx`,
 `pdm_rx` und `pdm_baud`. PD MINI ZURÜCKSETZEN startet das Modul neu und
-schreibt keine der vier Zeilen.
+schreibt keine der vier Zeilen; die Sperren unten gelten auch dafür, der
+Grund steht in seiner Hilfezeile.
 
 Anschlussänderungen schalten einen aktiven Ausgang aus. In folgenden
 Zuständen sind die Zeilen deshalb gesperrt:
@@ -4649,9 +4723,10 @@ sie aus und nehmen keine Registerwechsel an. Ihr Home-Feld führt zuerst
 eine Ebene zurück.
 
 Die Dateiliste hat vier Bereiche. Oben öffnet die gemeinsame Leiste
-[Files](#files). Die Kopfzeile von y 52 bis 100 enthält STAMM, USER und
-BENCH (je 110 x 40px), Ordner- und Kartenname sowie VORIGE und NÄCHSTE
-(140 x 48px) bei mehreren Seiten.
+[Files](#files). Die Kopfzeile von y 52 bis 100 enthält STAMM, USER,
+BENCH und MODELLE (je 81 x 40px), Ordner- und Kartenname sowie VORIGE und
+NÄCHSTE (140 x 48px) bei mehreren Seiten. Im Ordner eines Modells steht HOCH
+(72 x 48px) vor dem Ordnernamen.
 
 Die 1008px breite Liste zeigt fünf 44px hohe Zeilen bei 48px Abstand.
 Jede reagiert über die vollen 48px. Name, Änderungsdatum und rechtsbündige
@@ -5188,7 +5263,7 @@ leer. Sie hält Paare `key=value`, verbunden mit `&`, in der Reihenfolge der
 Tabelle:
 
 ```text
-dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc6
+dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 ```
 
 | Schlüssel | Wert | Dateien |
@@ -5295,9 +5370,10 @@ Berichte über 1MiB bleiben in der Liste, mit der Fußmeldung
 
 ![Der Tab STAMM mit den Läufen einer älteren Firmware](img/de/logs-root.png)
 
-Drei Registerkarten wählen den Ordner: STAMM für das Kartenstammverzeichnis,
-USER für Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`) und BENCH für
-Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`). Ein Tipp lädt die erste
+Vier Registerkarten wählen den Ordner: STAMM für das Kartenstammverzeichnis,
+USER für Ordner Testaufzeichnungen (Vorgabe `USER/LOGS`), BENCH für
+Ordner Auto-Aufzeichnungen (Vorgabe `BENCH/LOGS`) und MODELLE für die
+[Modelle](Planes-de.md). Ein Tipp lädt die erste
 Seite. Ohne Karte wechselt die Auswahl ebenso. Das Feld zeigt
 `Keine Karte. Setze eine Karte ein und tippe auf AKTUALISIEREN.` samt
 Erklärung der Registerkarte. Der Tipp sucht wie AKTUALISIEREN erneut nach
@@ -5314,6 +5390,18 @@ bei ausgeschalteter Aufzeichnung `AUTO-AUFZEICHNUNGEN AUS unter SD CARD.`
 Die LÖSCHEN-Rückfrage blendet die Registerkarten aus. Eine geöffnete Datei
 bleibt in Import und Grafik ihrem ursprünglichen Ordner zugeordnet,
 unabhängig von späteren Registerwechseln.
+
+![Die Serien eines Modells](img/de/logs-batches.png)
+
+MODELLE listet je Modell einen Ordner, `Planes/<Modell>`. ÖFFNEN geht hinein; oben
+stehen seine Serien, die letzte zuerst. ÖFFNEN auf `batch_NNN.csv` zeigt die
+[Übersicht](Planes-de.md#das-ende) dieser Serie auf dem Bildschirm MODELL, ÖFFNEN auf
+`plane.csv` das Modell; beides braucht den Prüfstand auf SAFE. Es geht auch bei
+eingeschalteter Versorgung oder einem Servomodul auf ARMED: Die Übersicht steuert nichts an.
+Hält MODELL ein anderes
+Modell mit ungespeicherten Änderungen, fragt es zuerst. HOCH, das Home-Feld oder eine
+andere Registerkarte verlassen den Ordner. LÖSCHEN entfernt die Datei einer Serie; für
+`plane.csv` und für einen Ordner gibt es das nicht.
 
 LOGS lädt 48 Einträge pro Seite aus einem Ordner mit bis zu 999 Läufen.
 Zuerst stehen nummerierte Läufe und Berichte, höchste Nummer zuerst,
@@ -5669,7 +5757,9 @@ zeigt die Kennzahlen von LIMIT-RUN-, AUTOMATISCHER-TEST- und SERVO-Dateien,
 nach den Definitionen des Panels berechnet und von den Tests des Viewers an
 die Zahlen der Host-Tests gehalten: der Wert jeder Datei und sein
 Unterschied zu Datei 1. PNG SPEICHERN schreibt die Grafik als PNG-Datei mit
-1280px Breite ([viewer/README.md](../viewer/README.md)).
+1280px Breite ([viewer/README.md](../viewer/README.md)). ORDNER ÖFFNEN zeigt
+die [Serie](Planes-de.md#9-die-übersicht-lesen) eines Modells von der Karte und
+von dort aus ihre Läufe.
 
 ## Files
 
@@ -10185,9 +10275,9 @@ die Karte nennt die Datei und die Stelle:
 
 | Zeile der Karte | Woher das Halten es nimmt |
 | --- | --- |
-| `Das Halten lädt zuerst rcbench-dial-0.24.1-rc6.bin von GitHub.` | GitHub: der Normalfall mit gespeichertem Heimnetz. |
-| `Das Halten liest BENCH/UPDATES/rcbench-dial-0.24.1-rc6.bin von der SD-Karte.` | Die SD-Karte, Ordner `BENCH/UPDATES`: nach einem fehlgeschlagenen Download, und immer ohne Heimnetz. Das Bedienelement zeigt `2s HALTEN: UPDATE VON DER SD-KARTE`. Ein fehlgeschlagenes Lesen der Karte schickt das nächste Halten wieder zu GitHub. |
-| `rcbench-dial-0.24.1-rc6.bin ist geladen und geprüft.` | Der Speicher: Ein früheres Halten hat es geholt. Es bleibt im PSRAM (pseudo-statischer Arbeitsspeicher), bis das Panel neu startet. |
+| `Das Halten lädt zuerst rcbench-dial-0.24.1-rc7.bin von GitHub.` | GitHub: der Normalfall mit gespeichertem Heimnetz. |
+| `Das Halten liest BENCH/UPDATES/rcbench-dial-0.24.1-rc7.bin von der SD-Karte.` | Die SD-Karte, Ordner `BENCH/UPDATES`: nach einem fehlgeschlagenen Download, und immer ohne Heimnetz. Das Bedienelement zeigt `2s HALTEN: UPDATE VON DER SD-KARTE`. Ein fehlgeschlagenes Lesen der Karte schickt das nächste Halten wieder zu GitHub. |
+| `rcbench-dial-0.24.1-rc7.bin ist geladen und geprüft.` | Der Speicher: Ein früheres Halten hat es geholt. Es bleibt im PSRAM (pseudo-statischer Arbeitsspeicher), bis das Panel neu startet. |
 
 Der Download nimmt den eigenen Download-Weg des Panels ([Der Download](#der-download)):
 das Heimnetz, `SHA256SUMS` des Release, dann die Datei, jede über höchstens
@@ -10212,8 +10302,8 @@ von 8 bis 72 Bytes, oder eine, die sich mit dem Release-Schlüssel nicht
 bestätigen lässt, passt nicht. Solange der Build warnt
 (`RCBENCH_SIGN_ENFORCE` 0, jeder Build bis zum stabilen Release, das sie
 erzwingt), wird ein solches Image behalten und gesendet: Das Band sagt
-`rcbench-dial-0.24.1-rc6.bin ist nicht vom rcbench-Release-Schlüssel
-signiert.`, und die Karte des Schritts zeigt `rcbench-dial-0.24.1-rc6.bin:
+`rcbench-dial-0.24.1-rc7.bin ist nicht vom rcbench-Release-Schlüssel
+signiert.`, und die Karte des Schritts zeigt `rcbench-dial-0.24.1-rc7.bin:
 nicht vom rcbench-Release-Schlüssel signiert. Das Image hat keine
 Signatur.` oder `Die Signatur passt nicht.` in der Warnfarbe.
 Ein Build, der sie erzwingt, lehnt das Image mit `V07` ab.
@@ -10251,14 +10341,14 @@ nächsten Stelle:
 | Zeile | Codes |
 | --- | --- |
 | `Download fehlgeschlagen (D10): Keine Verbindung zu GitHub.` | `D` und das Ergebnis des Downloads, in den Worten des eigenen Downloads des Panels ([Der Download](#der-download)): `D04` kein Heimnetz gespeichert, `D05` das Gate, `D06` von außen beendet (ARMED, Netzteil, Log-Lauf, STOP, WI-FI, UPDATE ABBRECHEN), `D07` das Verbinden schlug fehl, `D08` der Funk kam nicht hoch, `D09` die 180s sind abgelaufen, `D10` keine Verbindung, `D11` ein HTTP-Status abgelehnt, `D12` eine Antwort außer Form, `D13` `SHA256SUMS` fehlt oder ohne Zeile der Datei, `D14` der SHA-256 weicht von `SHA256SUMS` ab, `D16` kein Speicher |
-| `SD-Karte fehlgeschlagen (S02): BENCH/UPDATES/rcbench-dial-0.24.1-rc6.bin fehlt auf der SD-Karte.` | `S01` keine Karte, `S02` keine solche Datei, `S03` das Lesen schlug fehl, `S04` leer oder größer als die Bytes des Schritts, `S05` kein Speicher, `S06` die `SHA256SUMS` der Karte ist außer Form oder nennt die Datei zweimal |
-| `Prüfung fehlgeschlagen (V05): Die Datei hat Version 0.23.18, dieses Release 0.24.1-rc6.` | `V01` leer oder größer als die Bytes, `V02` der SHA-256 weicht von der `SHA256SUMS` der Karte ab, `V03` keine Anwendung für Chip und Projekt des Geräts, oder ihr eigener SHA-256 weicht ab, `V04` die Rolle eines anderen Geräts, `V05` eine andere Version, `V07` keine gültige Release-Signatur in einem Build, der sie erzwingt |
+| `SD-Karte fehlgeschlagen (S02): BENCH/UPDATES/rcbench-dial-0.24.1-rc7.bin fehlt auf der SD-Karte.` | `S01` keine Karte, `S02` keine solche Datei, `S03` das Lesen schlug fehl, `S04` leer oder größer als die Bytes des Schritts, `S05` kein Speicher, `S06` die `SHA256SUMS` der Karte ist außer Form oder nennt die Datei zweimal |
+| `Prüfung fehlgeschlagen (V05): Die Datei hat Version 0.23.18, dieses Release 0.24.1-rc7.` | `V01` leer oder größer als die Bytes, `V02` der SHA-256 weicht von der `SHA256SUMS` der Karte ab, `V03` keine Anwendung für Chip und Projekt des Geräts, oder ihr eigener SHA-256 weicht ab, `V04` die Rolle eines anderen Geräts, `V05` eine andere Version, `V07` keine gültige Release-Signatur in einem Build, der sie erzwingt |
 
 Die Konsole nennt jeden Schritt:
 
-    I (…) devimg: rcbench-dial-0.24.1-rc6.bin: download of v0.24.1-rc6's file, job 3
-    I (…) devimg: rcbench-dial-0.24.1-rc6.bin: 850816 bytes, SHA-256 as SHA256SUMS; checking
-    I (…) devimg: rcbench-dial-0.24.1-rc6.bin: 0.24.1-rc6 850816 bytes, SHA-256 1a2b3c4d, from GitHub
+    I (…) devimg: rcbench-dial-0.24.1-rc7.bin: download of v0.24.1-rc7's file, job 3
+    I (…) devimg: rcbench-dial-0.24.1-rc7.bin: 850816 bytes, SHA-256 as SHA256SUMS; checking
+    I (…) devimg: rcbench-dial-0.24.1-rc7.bin: 0.24.1-rc7 850816 bytes, SHA-256 1a2b3c4d, from GitHub
     W (…) devimg: image 1: Download failed (D10): No connection to GitHub.
 
 Aktuelle Einschränkungen:
@@ -10465,7 +10555,7 @@ gemessen.
 ### Die Sensormodule
 
 Die Zeilen LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE zeigen die
-Firmware eines Moduls: `Modul: 0.23.18. Release: 0.24.1-rc6.`, die
+Firmware eines Moduls: `Modul: 0.23.18. Release: 0.24.1-rc7.`, die
 Version, die das STATUS-Paket des Moduls auf der laufenden Verbindung
 genannt hat, oder `nicht verbunden`, und die Version des Release, das
 das Panel ausführt. Die Images der beiden Rollen
@@ -10491,10 +10581,10 @@ ESP32-S3-Touch-LCD-1.69 (Board 5). Die Zeile nennt das Board des Image, das sie 
 
 | Image | Überschrift | Zeile | Schritt | Band |
 | --- | --- | --- | --- | --- |
-| `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSMODUL-FIRMWARE` | `Modul: 0.23.18. Release: 0.24.1-rc6.` | `LEISTUNGSMODUL` | `Leistungsmodul` |
-| `rcbench-node-display-<Version>.bin` | `ANZEIGEMODUL-FIRMWARE` | `Anzeigemodul: 0.23.18. Release: 0.24.1-rc6.` | `ANZEIGEMODUL` | `Anzeigemodul` |
-| `rcbench-node-ws185-<Version>.bin` | `1.85-MODUL-FIRMWARE` | `1.85-Modul: 0.23.18. Release: 0.24.1-rc6.` | `1.85-MODUL` | `1.85-Modul` |
-| `rcbench-node-ws169-<Version>.bin` | `1.69-MODUL-FIRMWARE` | `1.69-Modul: 0.23.18. Release: 0.24.1-rc6.` | `1.69-MODUL` | `1.69-Modul` |
+| `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSMODUL-FIRMWARE` | `Modul: 0.23.18. Release: 0.24.1-rc7.` | `LEISTUNGSMODUL` | `Leistungsmodul` |
+| `rcbench-node-display-<Version>.bin` | `ANZEIGEMODUL-FIRMWARE` | `Anzeigemodul: 0.23.18. Release: 0.24.1-rc7.` | `ANZEIGEMODUL` | `Anzeigemodul` |
+| `rcbench-node-ws185-<Version>.bin` | `1.85-MODUL-FIRMWARE` | `1.85-Modul: 0.23.18. Release: 0.24.1-rc7.` | `1.85-MODUL` | `1.85-Modul` |
+| `rcbench-node-ws169-<Version>.bin` | `1.69-MODUL-FIRMWARE` | `1.69-Modul: 0.23.18. Release: 0.24.1-rc7.` | `1.69-MODUL` | `1.69-Modul` |
 
 Die Konsole des Panels nennt dieselben Boards auf Englisch. Das
 Halten, seine Beschriftungen und die BOOT-Frage (IO0 am Anzeigemodul)
@@ -10537,7 +10627,7 @@ an, bis das Modul zurück ist. Endet das Update, verbindet sich der Client
 des Moduls wieder aus den Werten von SETUP, und die Version der Zeile
 kommt aus dem ersten STATUS-Paket auf der neuen Verbindung.
 
-Die Zeilen des Alarmbands nennen das Modul: `Leistungsmodul auf 0.24.1-rc6
+Die Zeilen des Alarmbands nennen das Modul: `Leistungsmodul auf 0.24.1-rc7
 aktualisiert. Verbindet sich von selbst neu.`, `Auswuchtmodul-Update
 abgebrochen: <Grund>. Vorherige Firmware läuft.`, `Leistungsmodul hat
 sich nach dem Update nicht gemeldet. Prüfe seine Version auf UPDATES.` Die

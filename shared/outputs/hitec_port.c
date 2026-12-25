@@ -1071,7 +1071,7 @@ void hitec_port_bench_armed(hitec_port_t *p, bool armed)
     }
 }
 
-void hitec_port_other_mask(hitec_port_t *p, uint8_t mask)
+void hitec_port_other(hitec_port_t *p, uint8_t mask)
 {
     if (p != NULL) {
         p->other = mask;
@@ -1112,4 +1112,12 @@ bool hitec_port_frame_out(const hitec_port_t *p, uint32_t now_ms)
                              + 1u)
                / 1000u;
     return (uint32_t)(now_ms - p->t0_ms) <= us / 1000u + 1u;
+}
+
+void hitec_port_facts(const hitec_port_t *p, uint32_t now_ms,
+                      wire_facts_t *out)
+{
+    *out = wire_facts(hitec_port_quiet_mask(p), hitec_port_pin_mask(p), 0u, 0u,
+                      hitec_port_supply_hold(p), hitec_port_writing(p),
+                      hitec_port_frame_out(p, now_ms));
 }

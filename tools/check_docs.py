@@ -3,20 +3,18 @@
 
 Not a linter and not a spell checker.  This looks only at assertions whose
 truth is decidable from the tree: does that screenshot exist, does that link
-go anywhere, is that list of test binaries the list CMake builds, is that
-count the count.
+go anywhere, does CMake build that test binary, is that count the count.
 
 Covered: docs/ (the wiki source), README.md and README-de.md, STATUS.md, and
 the pages under hardware/; CONTRIBUTING.md, SECURITY.md and CHANGELOG.md for
 their links and anchors only.  A screenshot the web help (help/content) shows
 by view name counts as shown.  The wiki pages are additionally held to the
 sidebar, to the Home page of their language and to having a German
-counterpart.  The `Who compiles what` table in
-STATUS.md and docs/Building.md is derived from the three build files, and the
-screenshot count in STATUS.md from docs/img.  The stick pages' table of how
-a run ends is held to esc_stick_reason_is_fault().  A German page that
-quotes an interface string in backticks quotes the German the screen shows,
-not its English.
+counterpart.  The `Who compiles what` table in STATUS.md and
+docs/Building.md is derived from the three build files.  The stick pages'
+table of how a run ends is held to esc_stick_reason_is_fault().  A German
+page that quotes an interface string in backticks quotes the German the
+screen shows, not its English.
 
 Numbers a page states are held to the constant that sets them: the link
 protocol's version, the heartbeat and link timings, the heartbeat and CAN
@@ -29,6 +27,11 @@ does not lapse with an edit.
 
     python3 tools/check_docs.py
 
+A count that grows with every change (test binaries, screenshots, views,
+texts) stands as a floor, "more than 1,000", and is held as one.
+
+    python3 tools/check_docs.py --figures    # the counts themselves
+
 Prints one line per problem and exits 1 if there were any.  Frame-cost numbers
 are checked separately by `tools/frame_cost.py --check-doc`, and the coverage
 figure by `tools/coverage.py --check`, because both of those have to run a
@@ -39,6 +42,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
+import argparse
 import pathlib
 import re
 import sys
@@ -284,45 +288,73 @@ def check_home(problems: list[str]) -> None:
                 problems.append(f"{name} does not link {page.name}")
 
 
-def suites() -> list[str]:
-    """The suite names test/host/CMakeLists.txt actually builds."""
-    text = read(REPO / "test" / "host" / "CMakeLists.txt")
+def suite_list(text: str) -> str:
+    """What stands between `foreach(suite` and its `)`; exits without one."""
     m = re.search(r"foreach\s*\(\s*suite([^)]*)\)", text)
     if not m:
         sys.exit("could not find the `foreach(suite ...)` list in "
                  "test/host/CMakeLists.txt")
+    return m.group(1)
+
+
+def suites() -> list[str]:
+    """The suite names test/host/CMakeLists.txt actually builds."""
+    text = read(REPO / "test" / "host" / "CMakeLists.txt")
     # Suites added one line each after the list: rcbench_suite(<name>).
     singles = re.findall(r"^rcbench_suite\s*\(\s*(\w+)\s*\)", text,
                          re.MULTILINE)
-    return m.group(1).split() + singles
+    return suite_list(text).split() + singles
+
+
+def floor(problems: list[str], page: str, text: str, pattern: str,
+          real: int, what: str) -> None:
+    """Holds a "more than N" of a page to the tree.
+
+    A count that grows with every change is a floor in the pages, so two
+    branches do not write the same line; --figures prints the count.
+
+    Args:
+        problems: Gets one line per finding.
+        page: The page's name.
+        text: Its text.
+        pattern: The sentence, N as its one group; a space is any gap.
+        real: The count in the tree.
+        what: What is counted, for the message.
+    """
+    found = re.findall(pattern.replace(" ", r"\s+"), text)
+    if not found:
+        problems.append(f"{page}: no sentence matches /{pattern}/")
+    for said in found:
+        if real <= int(re.sub(r"[,.]", "", said)):
+            problems.append(f"{page}: says more than {said} {what}; the "
+                            f"tree has {real}")
 
 
 def check_suites(problems: list[str]) -> None:
-    """STATUS.md names every binary, and counts them correctly.
+    """STATUS.md names no binary that is not built, and its counts hold.
 
-    The list lives in STATUS.md, the running record.
+    The list of the binaries is test/host/CMakeLists.txt, one name a line
+    and sorted, so two branches that add a suite each merge.
     """
     doc = REPO / "STATUS.md"
     text = read(doc)
-    built = set(suites())
-    named = set(re.findall(r"`test_(\w+)`", text))
-    for missing in sorted(built - named):
-        problems.append(f"{doc.name}: does not mention test_{missing}, "
-                        "which CMake builds")
-    for ghost in sorted(named - built):
+    names = suites()
+    built = set(names)
+    for ghost in sorted(set(re.findall(r"`test_(\w+)`", text)) - built):
         problems.append(f"{doc.name}: names test_{ghost}, which CMake does "
                         "not build")
+    for twice in sorted({n for n in names if names.count(n) > 1}):
+        problems.append(f"test/host/CMakeLists.txt: names {twice} twice")
+    listed = suite_list(read(REPO / "test" / "host" / "CMakeLists.txt"))
+    lines = [line.strip() for line in listed.split("\n") if line.strip()]
+    if lines != sorted(lines) or any(" " in line for line in lines):
+        problems.append("test/host/CMakeLists.txt: the list of "
+                        "foreach(suite ...) is not one name a line, sorted")
 
-    # Every "<N> binaries" in the page is a count of the suite, and every
-    # "<N> `test_<prefix>_*` binaries" is a count of the binaries with that
-    # prefix.
-    counts = re.findall(r"(\w+) binaries", text)
-    if not counts:
-        problems.append(f"{doc.name}: no '<N> binaries' sentence to check")
-    for word in counts:
-        if as_number(word) != len(built):
-            problems.append(f"{doc.name}: says {word} binaries; CMake "
-                            f"builds {len(built)}")
+    floor(problems, doc.name, text, r"more than ([\d,]+) binaries",
+          len(built), "binaries")
+    # A "<N> `test_<prefix>_*` binaries" is a count of the binaries with
+    # that prefix.
     for word, prefix in re.findall(r"(\w+) `test_(\w+?)_\*` binaries", text):
         have = sum(1 for n in built if n.startswith(prefix + "_"))
         if as_number(word) != have:
@@ -382,37 +414,40 @@ def option_lists() -> dict[str, list[str]]:
     return {name: en for name, en in lists.items() if len(en) > 1}
 
 
-# The sentence on each Language page that counts what a new language
-# translates: the entries with an ID, the options, the empty English.
+# The sentence on each Language page that says how much a new language
+# translates: the entries with an ID and the options.
 TEXT_COUNTS = (
-    ("Language.md", r"([\d,]+) entries with an ID and ([\d,]+) options, "
-     r"([\d,]+) of them with an empty English"),
-    ("Language-de.md", r"([\d.]+) Einträge mit ID und ([\d.]+) Optionen, "
-     r"([\d.]+) davon mit leerem Englisch"),
+    ("Language.md", r"more than ([\d,]+) entries with an ID",
+     r"more than (\d+) options"),
+    ("Language-de.md", r"mehr als ([\d.]+) Einträge mit ID",
+     r"mehr als (\d+) Optionen"),
 )
 
 
+def text_counts() -> tuple[int, int, int]:
+    """The entries with an ID, the options, and the empty English of both."""
+    entries = table_entries()
+    options = [t for t in textdb.read_table(TEXT_DEF) if t.group]
+    empty = sum(1 for _, _, en, _ in entries if en == "")
+    return (len(entries), len(options),
+            empty + sum(1 for t in options if t.en == ""))
+
+
 def check_text_counts(problems: list[str]) -> None:
-    """Holds the Language pages' count of the text table to the table.
+    """Holds the Language pages' floors to the text table.
 
     Args:
         problems: Gets one line per finding.
     """
-    entries = table_entries()
-    options = [t for t in textdb.read_table(TEXT_DEF) if t.group]
-    empty = sum(1 for _, _, en, _ in entries if en == "")
-    empty += sum(1 for t in options if t.en == "")
-    want = (len(entries), len(options), empty)
-    for page, pattern in TEXT_COUNTS:
-        m = re.search(pattern, " ".join(read(DOCS / page).split()))
-        if m is None:
-            problems.append(f"{page}: no sentence matches /{pattern}/")
-            continue
-        have = tuple(int(re.sub(r"[,.]", "", g)) for g in m.groups())
-        if have != want:
-            problems.append(f"{page}: counts {have[0]} entries, {have[1]} "
-                            f"options and {have[2]} empty; the table holds "
-                            f"{want[0]}, {want[1]} and {want[2]}")
+    entries, options, empty = text_counts()
+    for page, *patterns in TEXT_COUNTS:
+        text = read(DOCS / page)
+        for pattern, real, what in zip(patterns, (entries, options),
+                                       ("entries", "options"), strict=True):
+            floor(problems, page, text, pattern, real, what)
+    if not empty:
+        problems.append("Language.md and Language-de.md say that some "
+                        "English is empty; the table has none")
 
 
 def check_option_lists(problems: list[str]) -> None:
@@ -866,47 +901,27 @@ def check_compile_table(problems: list[str]) -> None:
 
 
 def check_screenshot_count(problems: list[str]) -> None:
-    """STATUS.md's count of committed screenshots is the number in docs/img.
+    """STATUS.md's floor of the committed screenshots, and its two languages.
 
-    The German ones in docs/img/de are included.
+    Each view has one in docs/img and one in docs/img/de.
     """
-    text = read(REPO / "STATUS.md")
-    m = re.search(r"(\w+) committed screenshots", text)
-    if not m:
-        problems.append("STATUS.md: no '<N> committed screenshots' sentence")
-        return
-    said = as_number(m.group(1))
-    real = len(list(IMG.rglob("*.png")))
-    if said != real:
-        problems.append(f"STATUS.md: says {m.group(1)} committed screenshots; "
-                        f"docs/img holds {real}")
-    # And the split by language, wherever STATUS.md gives it.
-    en = len(list(IMG.glob("*.png")))
-    de = len(list((IMG / "de").glob("*.png")))
-    for m in re.finditer(r"(\d+) in English and the same (\d+) in German",
-                         text):
-        if (int(m.group(1)), int(m.group(2))) != (en, de):
-            problems.append(f"STATUS.md: says {m.group(0)}; docs/img holds "
-                            f"{en} and docs/img/de {de}")
-    for m in re.finditer(r"the (\d+) German screenshots", text):
-        if int(m.group(1)) != de:
-            problems.append(f"STATUS.md: says {m.group(0)}; docs/img/de "
-                            f"holds {de}")
+    floor(problems, "STATUS.md", read(REPO / "STATUS.md"),
+          r"more than ([\d,]+) committed screenshots",
+          len(list(IMG.rglob("*.png"))), "committed screenshots")
+    en = {path.name for path in IMG.glob("*.png")}
+    de = {path.name for path in (IMG / "de").glob("*.png")}
+    for name in sorted(en - de):
+        problems.append(f"docs/img/de: no German {name}")
+    for name in sorted(de - en):
+        problems.append(f"docs/img: no English {name}")
 
     # And the views the fit check draws, in the language page: render_ui's
     # SCREENS and FIT_ONLY tables, one view per entry.
     views = render_ui_views()
-    pages = (("Language.md", r"draws all (\d+) views"),
-             ("Language-de.md", r"zeichnet alle (\d+) Ansichten"))
-    for name, pattern in pages:
-        doc = read(DOCS / name)
-        found = re.search(pattern, doc)
-        if not found:
-            problems.append(f"{name}: no count of the views the fit check "
-                            "draws")
-        elif int(found.group(1)) != views:
-            problems.append(f"{name}: says {found.group(0)}; "
-                            f"tools/render_ui.py draws {views}")
+    for name, pattern in (
+            ("Language.md", r"draws more than ([\d,]+) views"),
+            ("Language-de.md", r"zeichnet mehr als ([\d.]+) Ansichten")):
+        floor(problems, name, read(DOCS / name), pattern, views, "views")
 
 
 def render_ui_views() -> int:
@@ -1802,8 +1817,26 @@ def check_spdx(problems: list[str]) -> None:
                     problems.append(f"{rel} has no SPDX-License-Identifier")
 
 
-def main() -> int:
+def print_figures() -> None:
+    """Print the counts the pages give as a floor."""
+    entries, options, empty = text_counts()
+    for what, real in (
+            ("binaries of the host suite", len(set(suites()))),
+            ("committed screenshots", len(list(IMG.rglob("*.png")))),
+            ("views the fit check draws", render_ui_views()),
+            ("texts with an ID", entries), ("options", options),
+            ("of both with an empty English", empty)):
+        print(f"{real:6} {what}")
+
+
+def main(argv: list[str] | None = None) -> int:
     """Run every check and return the exit status."""
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--figures", action="store_true",
+                        help="print the counts the pages give as a floor")
+    if parser.parse_args(argv).figures:
+        print_figures()
+        return 0
     problems: list[str] = []
     check_links(problems)
     check_version(problems)

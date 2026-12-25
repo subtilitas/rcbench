@@ -233,6 +233,48 @@ static void files_servo(void)
     (void)snprintf(ts.servo, sizeof(ts.servo), "%s", id != NULL ? id : "");
 }
 
+/** @brief The settings srvn_screen_test_keep() took, until the start that uses
+ *         them. */
+static struct {
+    bool      on;    /**< there are some */
+    snt_cfg_t cfg;   /**< they           */
+} s_kept; /**< the one instance */
+
+void srvn_screen_test_keep(void)
+{
+    cfg_now(&s_kept.cfg);
+    s_kept.on = true;
+}
+
+uint8_t srvn_screen_test_steps(bool hv, uint16_t *mv, uint16_t bo[2])
+{
+    snt_cfg_t c;
+    cfg_now(&c);
+    c.hv = hv;
+    return snt_plan(&c, mv, bo);
+}
+
+size_t srvn_screen_test_mvs(bool hv, uint16_t *mv, size_t n)
+{
+    snt_cfg_t c;
+    cfg_now(&c);
+    if (s_kept.on) {
+        c = s_kept.cfg;             /* as the start takes them */
+    }
+    c.hv = hv;
+    uint16_t steps[SNT_STEPS_MAX], bo[2];
+    const uint8_t runs = snt_plan(&c, steps, bo);
+    size_t k = 0u;
+    while (k < runs && k < n) {
+        mv[k] = steps[k];
+        ++k;
+    }
+    if (bo[0] != 0u && k < n) {
+        mv[k++] = bo[0];
+    }
+    return k;
+}
+
 const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
                                   size_t n)
 {
@@ -241,6 +283,12 @@ const char *srvn_screen_test_port(unsigned k, bool hv, bool start, char *buf,
     }
     snt_cfg_t c;
     cfg_now(&c);
+    if (start) {
+        if (s_kept.on && svs_run_cfg() != NULL) {
+            c = s_kept.cfg;         /* those its hold was given for */
+        }
+        s_kept.on = false;
+    }
     c.chans = (uint16_t)(1u << (k - 1u));
     c.hv = hv;
     unsigned bad = 0u;
@@ -372,6 +420,7 @@ void sn_test_hold(srvn_part_t p, int k)
     ts.name[0] = '\0';
     files_servo();
     ts.steps_of = -1;
+    svs_watch_tab_hold();
     ++s_starts;   /* the panel stamps the touch stream on it */
 }
 
@@ -450,6 +499,10 @@ void sn_test_view(const srv_view_t *v, uint32_t now_ms)
     ts.view_ms = now_ms;
     ts.have_view = true;
     svs_run_watch();            /* before the run asks an ARM or an ON */
+    if (snt_running(&ts.run)) {
+        srn_go_word();
+    }
+    svs_watch_tab();
     snt_view(run(), v, now_ms);
 }
 

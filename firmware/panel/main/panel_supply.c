@@ -15,6 +15,7 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "band_supply_src.h"
 #include "cmd_judge.h"
 #include "error_sites.h"
 #include "esc_profile.h"
@@ -24,6 +25,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel_ang.h"
+#include "panel_band.h"
 #include "panel_ble_sec.h"
 #include "panel_pair.h"
 #include "panel_srv.h"
@@ -206,6 +208,14 @@ void supply_switch(bool on)
     }
 }
 
+void supply_ask_off(void)
+{
+    supply_switch(false);
+    if (s_supply_is_real && s_supply_page) {
+        supply_link_ask_off(&s_supply_link, far_minor());
+    }
+}
+
 /**
  * @brief Whether the ports' own supply is the programmers' supply
  *        (prog_supply_link_owns()): the PD mini is then no port's.
@@ -250,6 +260,22 @@ static error_bench_t error_bench(void)
 }
 
 atomic_uint s_errors_found;
+
+uint32_t prog_offs_asked(void)
+{
+    return (uint32_t)atomic_load(&s_supply_offs)
+           + (uint32_t)atomic_load(&s_prog5v_offs) + panel_srv_offs();
+}
+
+bool prog_cuts_moved(prog_cuts_t *c)
+{
+    const prog_cuts_t now = { atomic_load(&s_errors_found),
+                              prog_offs_asked() };
+    const bool moved = now.errors != c->errors || now.offs != c->offs;
+
+    *c = now;
+    return moved;
+}
 
 /**
  * @brief What an error asks (error_sites.h), done from here as the steps
@@ -658,7 +684,7 @@ void apply_supply_cmd(const panel_cmd_t *pc)
         }
     }
     if (c->off) {
-        supply_switch(false);
+        supply_ask_off();
     } else if (c->on) {
         /* The pump first, so a STOP or a loss still in the driver's queue
          * is counted before the ON is judged against them. */
@@ -967,6 +993,7 @@ void supply_pump(void)
         log_follow_runs();
     }
     supply_step(step_s);
+    panel_band_supply_step();
 
     /* Not after a trip or a lost supply in this step: the switch-off wrote
      * the run's last row already, and the run ends at the next edge.  No
@@ -1192,9 +1219,10 @@ void supply_link_service(void)
             break;
         }
     }
-    /* Read while the PD mini is in use, or while something written waits on
-     * a read; a disabled one settled costs nothing. */
-    if ((w.en || !supply_link_settled(&s_supply_link))
+    /* Read while the PD mini is in use, while its output was on, may be on or
+     * a module still wired as last read, or while something written waits on a
+     * read; a disabled one read off and settled costs nothing. */
+    if ((band_supply_page_in_use(&s_supply_link, w.en) || !supply_link_settled(&s_supply_link))
         && supply_link_read_due(&s_supply_link, now_ms())) {
         link_msg_t reply = { 0 };
         /* A 4.3 IOmcu's page ends before BAUD_FOUND. */

@@ -162,8 +162,7 @@ static void discard(void)
         pl_go(PLANE_PAGE_PLANE);    /* the plane keeps it, unsaved */
         return;
     }
-    plane_ctl_drop();
-    pl_go(PLANE_PAGE_LIST);
+    pl_go_on_list();
 }
 
 /** @brief The right button of a question without a hold. */
@@ -202,6 +201,7 @@ static bool act_pop(const plane_part_t *p)
         pb.leave_after = false;
         v.leave_after = false;
         v.creating = false;
+        v.want[0] = '\0';
         pl_pop_close();
         return true;
     case PLANE_C_DISCARD:

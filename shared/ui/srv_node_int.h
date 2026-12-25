@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief The servo node's controller on the panel: what its parts share
- *        (srv_node.c, srv_node_chan.c).
+ *        (srv_node.c, srv_node_chan.c, srv_node_view.c).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -18,6 +18,19 @@
 static inline bool srv_node_up(const srv_node_t *c)
 {
     return rnode_on(&c->core) && c->linked && c->info_ok;
+}
+
+/**
+ * @brief Whether the last frame is current: this link's, within
+ *        SRV_STALE_MS, while the core runs the link and INFO stands.
+ * @param c      The controller.
+ * @param now_ms The clock.
+ * @return true when it is.
+ */
+static inline bool srv_node_fresh(const srv_node_t *c, uint32_t now_ms)
+{
+    return rnode_on(&c->core) && c->linked && c->info_ok && c->have_frame
+           && (uint32_t)(now_ms - c->frame_ms) < SRV_STALE_MS;
 }
 
 /**
@@ -116,6 +129,15 @@ void srv_node_off_watch(srv_node_t *c, uint32_t now_ms);
  * @param c The controller, its frame the new one.
  */
 void srv_node_off_judge(srv_node_t *c);
+
+/**
+ * @brief A frame takes the last one's place, the OFFs pressed on the node
+ *        between the two counted (srv_node_offs()).
+ * @param c      The controller, its frame the last one.
+ * @param f      The new one.
+ * @param now_ms The arrival.
+ */
+void srv_node_frame_in(srv_node_t *c, const rcnode_srv_t *f, uint32_t now_ms);
 
 /**
  * @brief The CMD owed went to the central.

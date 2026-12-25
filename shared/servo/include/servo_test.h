@@ -582,6 +582,7 @@ typedef enum {
     SERVO_TEST_AB_SNODE_SAFE,   /**< SAFE asked of the servo node        */
     SERVO_TEST_AB_SNODE_ERROR,  /**< an error at the servo node          */
     SERVO_TEST_AB_FAULT,        /**< a fault of the IOmcu on the band    */
+    SERVO_TEST_AB_SNODE_STOP,   /**< STOP pressed at the servo node      */
     SERVO_TEST_AB_COUNT
 } servo_test_abort_t;
 
@@ -1178,8 +1179,8 @@ servo_str_t servo_test_abort_str(servo_test_abort_t why);
  *         _SET_NOT_TAKEN, _CAP, _STALL, _CC, every INA3221 reason and the
  *         angle source's six (_ENC_SILENT, _ENC_GAPS, _IMU_SILENT,
  *         _IMU_GAPS, _NODE_SILENT, _NODE_GAPS) and the servo node's
- *         six (_SNODE_LOST, _SNODE_LATE, _SNODE_LEFT, _SNODE_STALL,
- *         _SNODE_SESSION, _SNODE_RANGE); false for the others and for a value out of
+ *         eight (_SNODE_LOST, _SNODE_LATE, _SNODE_LEFT, _SNODE_STALL,
+ *         _SNODE_SESSION, _SNODE_RANGE, _SNODE_ERROR, _SNODE_STOP); false for the others and for a value out of
  *         range.
  */
 bool servo_test_abort_error(servo_test_abort_t why);

@@ -51,11 +51,10 @@ void panel_pair_service(void);
 pair_why_t panel_pair_arm_run(const pair_need_t *need, uint32_t ask);
 
 /**
- * @brief Control task: whether the pair holds a run of
- *        panel_pair_arm_run() with every IOmcu ARMED.
- * @return true while it does.
+ * @brief Control task: where a run of panel_pair_arm_run() stands.
+ * @return The pair's state; PAIR_IDLE while it holds no such run.
  */
-bool panel_pair_run_armed(void);
+pair_state_t panel_pair_run_state(void);
 
 /**
  * @brief Frame task: whether the screen shown needs the node's page tunnel

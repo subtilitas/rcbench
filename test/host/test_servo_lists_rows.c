@@ -568,13 +568,13 @@ TEST_CASE(current_is_locked_without_a_pd_mini_and_under_a_held_supply)
 
     pd_answers();
     CHECK_STR_EQ(why_of(LL_CURRENT), "");
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     CHECK_STR_EQ(why_of(LL_CURRENT), TR(SUP_HELD_REFUSED));
     const float i0 = supply_screen_set_i();
     sl_tap(LL_CURRENT);
     CHECK(!servo_screen_keypad()->open);
     CHECK(fabsf(supply_screen_set_i() - i0) < 0.001f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     settings_cancel_save();
 }
 
@@ -697,12 +697,12 @@ TEST_CASE(set_a_typed_under_a_port_that_took_the_supply_is_refused)
 
     rcur_edit();
     CHECK(servo_screen_keypad()->open);
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     keys("0.5");
     CHECK(!servo_screen_keypad()->open);
     CHECK(fabsf(supply_screen_set_i() - 1.5f) < 0.001f);
     CHECK(fabsf(supply_screen_set_v() - v0) < 0.001f);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
 }
 
 /* The ESC signal-wire session holds the supply on the carrier as its own
@@ -724,7 +724,7 @@ TEST_CASE(set_a_names_the_esc_wire_session_that_holds_the_supply)
     ewp_s.prog.f.rd.held = true;     /* the session has the pin */
     CHECK(esc_wire_panel_holds_port());
     supply_screen_set_ports_own(true);
-    supply_screen_set_page_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
     CHECK(supply_screen_port_held());
     CHECK_STR_EQ(rcur_why(), TR(SUP_HELD_REFUSED_ESC));
     keys("0.5");
@@ -733,13 +733,13 @@ TEST_CASE(set_a_names_the_esc_wire_session_that_holds_the_supply)
 
     rcur_edit();
     CHECK(!servo_screen_keypad()->open);
-    supply_screen_set_page_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
     supply_screen_set_ports_own(false);
     ewp_s.prog.f.rd = rd;
     CHECK(!esc_wire_panel_holds_port());
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     CHECK_STR_EQ(rcur_why(), TR(SUP_HELD_REFUSED));
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
     CHECK(rcur_why() == NULL);
 }
 

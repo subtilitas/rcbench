@@ -986,7 +986,7 @@ snp_why_t snp_begin(snp_t *p, const snp_in_t *in, unsigned k,
     if (p->st != (uint8_t)SNP_IDLE || p->note.k != 0u || p->bad) {
         return SNP_OWED;
     }
-    const snp_why_t w = in->stopped ? SNP_STOPPED
+    const snp_why_t w = in->stopped || in->halted ? SNP_STOPPED
                                     : snp_plan(in, k, what, mv, &p->note);
     if (w != SNP_OK) {
         memset(&p->note, 0, sizeof(p->note));
@@ -1036,7 +1036,7 @@ void snp_step(snp_t *p, const snp_in_t *in)
         return;
     }
     if (p->st < (uint8_t)SNP_END) {
-        const snp_why_t cut = in->stopped                      ? SNP_STOPPED
+        const snp_why_t cut = in->stopped || in->halted        ? SNP_STOPPED
                               : !in->v->fresh || !in->v->win_fresh ? SNP_LINK
                               : in->v->trips != p->trips       ? SNP_TRIPPED
                                                                : SNP_OK;

@@ -74,6 +74,7 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_SNODE_SAFE]    = SERVO_RUN_C_NODE_SAFE,
         [SERVO_TEST_AB_SNODE_ERROR]   = SERVO_RUN_C_NODE_ERROR,
         [SERVO_TEST_AB_FAULT]         = SERVO_RUN_C_FAULT,
+        [SERVO_TEST_AB_SNODE_STOP]    = SERVO_RUN_C_NODE_STOP,
     };
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -174,6 +175,8 @@ servo_run_code_t svs_code_node(snt_end_t end, bool by_person)
         [SNT_END_ARM]     = SERVO_RUN_C_NODE_ARM,
         [SNT_END_IOMCU]   = SERVO_RUN_C_LINK,
         [SNT_END_FAULT]   = SERVO_RUN_C_FAULT,
+        [SNT_END_NSTOP]   = SERVO_RUN_C_NODE_STOP,
+        [SNT_END_NERR]    = SERVO_RUN_C_NODE_ERROR,
     };
     if (end == SNT_END_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -271,6 +274,10 @@ static void test_draw(servo_run_values_t *v)
         }
         v->peak_ma = more(v->peak_ma, ma_of(p->peak_a));
     }
+    uint32_t ms = 0u;
+    if (servo_test_max_travel(&s.test, &ms)) {
+        v->travel_ms = (uint16_t)(ms < UINT16_MAX ? ms : UINT16_MAX);
+    }
 }
 
 /**
@@ -311,6 +318,7 @@ static void limit_values(servo_run_values_t *v)
     for (unsigned k = 0; v->ends && k < 2u; ++k) {
         v->end_us[k]  = f[k].limit_us;
         v->bound[k]   = f[k].bound;
+        v->at_center[k] = f[k].bound && f[k].limit_us == r->ctr_us;
         v->bind_us[k] = f[k].bind_us;
         v->free_ma[k] = ma_of(f[k].baseline_a);
         v->bind_ma[k] = f[k].bound ? ma_of(f[k].knee_a) : 0u;
@@ -482,6 +490,7 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
         if (kind == SERVO_RUN_RAUTO || kind == SERVO_RUN_LIMIT) {
             lim_seam_ident(&o->ident);
             lim_seam_held(&o->held);
+            o->read = lim_seam_found(o->found);
             const servo_rauto_t *a = &s.ra.run;
             const servo_limrun_t *l = &s.lim;
             if (o->held.on && kind == SERVO_RUN_RAUTO) {

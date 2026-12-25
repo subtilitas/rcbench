@@ -1445,14 +1445,15 @@ void log_task(void *arg)
         while (xQueueReceive(s_test_q, &tl, 0) == pdTRUE) {
             test_write(&tl);
         }
-        /* And the servo programmer's record and its file request, when one
-         * waits. */
+        /* And the servo programmers' records and each programmer's file
+         * request, when one waits. */
         kst_record_write();
-        kst_card_serve();
         hitec_record_write();
-        hitec_card_serve();
-        esc_card_serve();
-        yge_card_serve();
+/// @cond X_MACRO
+#define PROG_CARD(name, NAME, panel, kind, wait) name##_card_serve();
+        PROG_FAMILIES(PROG_CARD)
+#undef PROG_CARD
+/// @endcond
         /* And the settings backup's request, when one waits. */
         panel_sbk_card_serve();
         /* And PLANE's, when one waits. */

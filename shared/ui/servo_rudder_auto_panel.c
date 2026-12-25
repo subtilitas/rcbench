@@ -309,21 +309,15 @@ static void servo_name(char *b, size_t n, uint8_t fam)
 }
 
 /**
- * @brief How the values before the run come back: KST's RESTORE, or the
- *        Hitec programmer's backup file loaded on its FILES.
+ * @brief How the values before the run come back: RESTORE, and the record by
+ *        its name.
  * @param b where it goes
  * @param n its size
  * @param r the ended run
  */
 static void restore_text(char *b, size_t n, const servo_rauto_t *r)
 {
-    if (r->cfg.family == SERVO_RAUTO_FAM_KST) {
-        snprintf(b, n, TR(SV_LIM_RESTORE), TR(SVH_KST));
-    } else if (r->servo.backup[0] != '\0') {
-        snprintf(b, n, TR(SV_LIM_RESTORE_HITEC), r->servo.backup);
-    } else {
-        snprintf(b, n, "%s", TR(SV_LIM_NO_BACKUP));
-    }
+    snprintf(b, n, "%s: %s", TR(KP_RESTORE), r->servo.record);
 }
 
 /**
@@ -478,7 +472,7 @@ const char *rauto_line(int i, char *buf, size_t n)
             servo_name(buf, n, running ? r->cfg.family
                                        : svs_family_of(SERVO_FN_RAUTO));
         } else {
-            char t[64];
+            char t[96];
             if (servo_rauto_restore(r)) {
                 restore_text(t, sizeof(t), r);
             } else {

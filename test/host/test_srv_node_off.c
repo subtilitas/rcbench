@@ -337,7 +337,7 @@ TEST_CASE(nothing_drives_while_an_off_is_late)
     CHECK(n.up && n.off_late);
     n.accepted = false;
     n.bonded = true;
-    const pair_local_t safe = { false, false, false, 0u };
+    const pair_local_t safe = { false, false, false, 0u, false };
     CHECK(!srv_accept_due(&n, &safe, true));
     n.off_late = false;
     CHECK(srv_accept_due(&n, &safe, true));
@@ -1010,7 +1010,7 @@ TEST_CASE(a_link_lost_meanwhile_is_the_lost_nodes_error_alone)
 TEST_CASE(the_bench_refuses_every_arm_and_names_the_off)
 {
     static bench_pair_t p;
-    static const pair_local_t local = { false, false, false, 0u };
+    static const pair_local_t local = { false, false, false, 0u, false };
     static const pair_need_t node_run = { .node_roles = LINK_ARM_ALL };
     static const pair_need_t local_run = { .local_roles = 1u };
     pair_node_t n;

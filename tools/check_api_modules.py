@@ -15,12 +15,13 @@ out of the hand-written text:
   A module with no `@dir` block fails, and so does a block for a folder that
   is not a module or has no `@brief`;
 - the lines "Entry points:", "Uses:", "Used by:" and "Documentation:" at the
-  end of each block come from the `#include "x.h"` lines of the module's
+  end of each block are written while Doxygen reads the file and are not in
+  the tree.  They come from the `#include "x.h"` lines of the module's
   files and from its README.md.  The entry points are the file with `main()`
   or `app_main()` and the headers other modules include, the one with the
   most modules first; the tables of mainpage.dox and the groups at the end of
   each layer's file (the "Topics" of the reference, which its search
-  lists) come from the blocks' briefs;
+  lists) are written then too and come from the blocks' briefs;
 - the line "Level:" of a block and the table of the levels on the main page
   come from tools/layers.txt.  tools/check_layers.py holds the includes to
   that list; this tool judges none.
@@ -29,8 +30,15 @@ An include is resolved by the header's file name among the headers Doxygen
 reads.  A name that two modules own resolves to the module of the file that
 includes it, and fails when that module is not one of them.
 
-    tools/check_api_modules.py --check     exit 1 on a difference, listing it
-    tools/check_api_modules.py --update    rewrite the generated lines
+The Doxyfile names this tool as the filter of the *.dox files
+(FILTER_PATTERNS), so every run of Doxygen gets the lines of its tree.  Two
+branches that change an include do not write the same line of a file.
+
+    tools/check_api_modules.py --check        exit 1 on a problem, listing it
+    tools/check_api_modules.py --update       take generated lines out of the
+                                              files (a branch from before the
+                                              filter brings them in a merge)
+    tools/check_api_modules.py --filter FILE  the file as Doxygen reads it
 
 SPDX-License-Identifier: MIT
 """
@@ -75,8 +83,9 @@ _INCLUDE_RE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 _MAIN_RE = re.compile(r"^(?:void app_main|int main)\([^;{]*\)\s*\{", re.M)
 # Entry points a page names; the rest are in the module's list of files.
 ENTRY_MAX = 8
+# The groups as a file from before the filter holds them.
 _GROUPS_RE = re.compile(
-    r"(/\* BEGIN GROUPS[^\n]*\*/\n).*?(/\* END GROUPS \*/)", re.S)
+    r"\n*/\* BEGIN GROUPS[^\n]*\*/\n.*?/\* END GROUPS \*/", re.S)
 _LEVELS_RE = re.compile(r"( \* <!-- BEGIN LEVELS -->\n).*?"
                         r"( \* <!-- END LEVELS -->)", re.S)
 _MARK_RE = re.compile(r"( \* <!-- BEGIN MODULES -->\n).*?"
@@ -308,6 +317,28 @@ def generated_lines(module: str, uses: dict[str, set[str]],
     return lines
 
 
+def stored(text: str) -> str:
+    """A file of tools/doxygen/ as the tree holds it.
+
+    Args:
+        text: The file's text.
+
+    Returns:
+        The text without the generated lines, tables and groups.
+    """
+    def bare(match: re.Match) -> str:
+        if not any(map(_GENERATED_RE.match, match.group(2).splitlines())):
+            return match.group(0)
+        cut = match.start(2) - match.start(0)
+        return (match.group(0)[:cut] + rewrite_block(match.group(2), [])
+                + "*/")
+
+    text = _GROUPS_RE.sub("", _BLOCK_RE.sub(bare, text))
+    for mark in (_LEVELS_RE, _MARK_RE):
+        text = mark.sub(lambda m: m.group(1) + m.group(2), text)
+    return text
+
+
 def rewrite_block(body: str, extra: list[str]) -> str:
     """Replace the generated lines at the end of a block.
 
@@ -316,13 +347,13 @@ def rewrite_block(body: str, extra: list[str]) -> str:
         extra: The generated lines.
 
     Returns:
-        The body with its old generated lines removed and `extra` after a
-        blank comment line at its end.
+        The body with its old generated lines removed and `extra`, if any,
+        after a blank comment line at its end.
     """
     kept = [ln for ln in body.splitlines() if not _GENERATED_RE.match(ln)]
     while kept and kept[-1].strip() in ("*", ""):
         kept.pop()
-    return "\n".join(kept + [" *"] + extra) + "\n "
+    return "\n".join(kept + ([" *"] + extra if extra else [])) + "\n "
 
 
 def table(modules: list[str], blocks: dict[str, str]) -> list[str]:
@@ -376,14 +407,14 @@ def groups(layer: str, blocks: dict[str, str]) -> str:
 
 def render(root: pathlib.Path
            ) -> tuple[dict[pathlib.Path, str], list[str]]:
-    """Compute the generated files as they should be, and the problems found.
+    """Compute the files as Doxygen reads them, and the problems found.
 
     Args:
         root: The repository root.
 
     Returns:
-        The text of each file of tools/doxygen/ that the tool writes, and
-        the problems that no rewrite fixes.
+        The text of each file of tools/doxygen/ with its generated lines,
+        and the problems.
     """
     files = sources(root)
     uses, problems = dependencies(root, files)
@@ -399,7 +430,7 @@ def render(root: pathlib.Path
     texts: dict[pathlib.Path, str] = {}
     found: dict[str, str] = {}
     for layer, path in MODULE_FILES.items():
-        old = (root / path).read_text(encoding="utf-8")
+        old = stored((root / path).read_text(encoding="utf-8"))
         blocks = read_blocks(old)
         for module in sorted(blocks):
             if module in files and layer_of(module) != layer:
@@ -426,9 +457,7 @@ def render(root: pathlib.Path
         new = _BLOCK_RE.sub(regenerate, old)
         mine = {m: b for m, b in blocks.items()
                 if m in files and layer_of(m) == layer}
-        texts[path] = _GROUPS_RE.sub(
-            lambda m, mine=mine, layer=layer: m.group(1)
-            + groups(layer, mine) + "\n" + m.group(2), new)
+        texts[path] = new.rstrip("\n") + "\n\n" + groups(layer, mine)
     for module in sorted(set(files) - set(found)):
         problems.append(f"{DOXYGEN_DIR}: no @dir block for {module}, "
                         f"in {MODULE_FILES[layer_of(module)].name}")
@@ -448,35 +477,46 @@ def render(root: pathlib.Path
 
 
 def main(argv: list[str]) -> int:
-    """Check or rewrite the generated parts of tools/doxygen/.
+    """Check tools/doxygen/, or write one of its files for Doxygen.
 
     Args:
-        argv: The arguments: --check or --update.
+        argv: The arguments: --check, --update or --filter FILE.
 
     Returns:
-        1 for --check when a file differs or a problem stands, else 0.
+        1 for --check and --update when a problem stands, else 0.
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--check", action="store_true")
-    mode.add_argument("--update", action="store_true")
+    mode.add_argument("--check", action="store_true",
+                      help="exit 1 on a problem or a generated line in a file")
+    mode.add_argument("--update", action="store_true",
+                      help="take the generated lines out of the files")
+    mode.add_argument("--filter", type=pathlib.Path, metavar="FILE",
+                      help="print the file as Doxygen reads it")
     parser.add_argument("--root", type=pathlib.Path, default=REPO)
     args = parser.parse_args(argv)
     root = args.root
 
     texts, problems = render(root)
-    stale = [p for p, text in texts.items()
-             if (root / p).read_text(encoding="utf-8") != text]
-    if args.update:
-        for p, text in texts.items():
-            (root / p).write_text(text, encoding="utf-8")
-        stale = []
+    if args.filter:
+        path = args.filter.resolve()
+        full = {(root / p).resolve(): text for p, text in texts.items()}
+        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+        print(full.get(path) or path.read_text(encoding="utf-8"), end="")
+        return 0
+    for p in texts:
+        text = (root / p).read_text(encoding="utf-8")
+        if stored(text) == text:
+            continue
+        if args.update:
+            (root / p).write_text(stored(text), encoding="utf-8",
+                                  newline="\n")
+        else:
+            problems.append(f"{p}: holds generated lines; run "
+                            "tools/check_api_modules.py --update")
     for line in problems:
         print(line)
-    for p in stale:
-        print(f"{p}: generated lines differ; run tools/check_api_modules.py "
-              "--update")
-    return 1 if problems or stale else 0
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":

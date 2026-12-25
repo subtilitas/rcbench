@@ -667,8 +667,51 @@ TEST_CASE(node_info_shows_whether_the_iomcu_sees_the_heartbeat)
     CHECK(sum[1][0] != sum[1][1] && sum[2][0] != sum[2][1]);
 }
 
+static gfx_rect_t s_ink[64];
+static int s_inks;
+static void watch(const gfx_canvas_t *c, gfx_rect_t ink)
+{
+    (void)c;
+    if (s_inks < 64) {
+        s_ink[s_inks++] = ink;
+    }
+}
+
+/* NODE INFO's LINK row names the paired panel beside its word, 16
+ * characters at the most, and is drawn again when the name comes. */
+TEST_CASE(node_info_names_the_panel_on_the_link)
+{
+    static gfx_color_t px[NSS_W * NSS_H];
+    gfx_canvas_t cv;
+    gfx_canvas_init(&cv, px, NSS_W, NSS_H, 0);
+    for (uint8_t l = 0u; l < 2u; ++l) {
+        for (uint8_t link = 0u; link <= (uint8_t)NSS_LINK_IOMCU_LOST; ++link) {
+            nss_model_t m = on_page(NSS_PG_INFO);
+            m.lang = l;
+            m.link = link;
+            const uint32_t before = nsm_sum(&m);
+            int wide[2];
+            for (int k = 0; k < 2; ++k) {
+                (void)snprintf(m.who, sizeof m.who, "%s", k == 0 ? "" : "WWWWWWWWWWWWWWWW");
+                s_inks = 0;
+                gfx_text_watch(watch);
+                nsm_draw(&cv, &m);
+                gfx_text_watch(NULL);
+                wide[k] = 0;
+                for (int i = 0; i < s_inks; ++i) {
+                    CHECK(s_ink[i].x >= 0 && s_ink[i].x + s_ink[i].w <= NSS_W);
+                    wide[k] += s_ink[i].w;
+                }
+            }
+            CHECK(nsm_sum(&m) != before);
+            CHECK(wide[1] >= wide[0] + 16 * 6);
+        }
+    }
+}
+
 int main(void)
 {
+    RUN(node_info_names_the_panel_on_the_link);
     RUN(every_button_is_a_finger_tall_and_wide);
     RUN(back_is_the_foot_button_of_every_page_but_the_overview);
     RUN(menu_buttons_open_their_pages_and_the_holds_need_2s);

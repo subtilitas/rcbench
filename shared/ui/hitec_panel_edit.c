@@ -18,6 +18,7 @@
 #include <stdio.h>
 
 #include "hitec_move.h"
+#include "hitec_prog_run.h"
 #include "hitec_reg.h"
 #include "hitec_rx_link.h"
 #include "link_pages.h"
@@ -44,6 +45,10 @@ void hpn_page_dropped(int kind)
     } else if (kind == W_LOAD || kind == W_LOAD_MORE) {
         /* CHECK THIS FILE closed without its hold: the file is dropped. */
         hitec_prog_load_cancel(&hp.prog);
+    } else if (kind == W_RECORD) {
+        /* RESTORE closed without its hold: the edits before it are back. */
+        hitec_prog_draft_back(&hp.prog);
+        servo_orig_keep_unpick();
     }
 }
 
@@ -309,7 +314,8 @@ bool hpn_row_live(const hpn_row_t *r)
                && !hitec_prog_stopped(p);
     case A_RESTORE:
         return st == HITEC_PROG_HELD
-               && (hitec_prog_record(p) || hitec_prog_backup_differs(p));
+               && (hitec_prog_record(p) || hitec_prog_backup_differs(p)
+                   || servo_orig_keep_count(false) != 0u);
     case A_FILES: {
         /* Without a card the tap says so. */
         const hitec_prog_msg_id_t m = hitec_prog_files_gate(p);
@@ -645,10 +651,19 @@ void hpn_act(const hpn_row_t *r)
     case A_RESTORE: {
         const hitec_prog_msg_id_t m =
             hitec_prog_write_gate(p, (uint8_t)HITEC_PROG_WR_RESTORE);
+        const unsigned n = servo_orig_keep_count(false);
 
         hpn_choice_open(C_RESTORE, TR(KP_RESTORE));
         if (hitec_prog_backup_differs(p)) {
             hpn_choice_add(TR(KP_FROM_SESSION), RS_BACKUP);
+        }
+        if (servo_orig_keep_pick(0u)) {     /* it knows the servo */
+            hpn_choice_add(TR(KP_FROM_RUN), RS_RUN);
+        }
+        servo_orig_keep_unpick();
+        if (n != 0u) {
+            snprintf(label, sizeof(label), TR(SOR_LIST), n);
+            hpn_choice_add(label, RS_RECORDS);
         }
         if (hitec_prog_record(p)) {
             if (m != HITEC_PROG_MSG_REC_OTHER
@@ -688,6 +703,12 @@ static void list_done(hitec_prog_t *p, int kind, int value)
             ask_write((uint8_t)HITEC_PROG_WR_RESTORE);
         } else if (value == RS_BACKUP) {
             ask_write((uint8_t)HITEC_PROG_WR_BACKUP);
+        } else if (value == RS_RUN) {
+            if (servo_orig_keep_pick(0u)) {
+                hpn_page_record();
+            }
+        } else if (value == RS_RECORDS) {
+            servo_orig_keep_list(&hp.f, C_RECORDS, false, false);
         } else {
             (void)hitec_prog_forget(p);
         }
@@ -751,6 +772,14 @@ void hpn_port_list(void)
     sprog_list_ports(&hp.f);
 }
 
+void hpn_record_drop(int value)
+{
+    servo_orig_keep_drop((uint32_t)value);
+    if (servo_orig_keep_count(false) != 0u) {
+        servo_orig_keep_list(&hp.f, C_RECORDS, false, false);
+    }
+}
+
 void hpn_choice_done(int value)
 {
     hitec_prog_t *p = &hp.prog;
@@ -772,6 +801,12 @@ void hpn_choice_done(int value)
         }
     } else if (kind == C_FILES) {
         hpn_files_choice(value);
+    } else if (kind == C_RECORDS) {
+        if (value == SERVO_ORIG_LIST_MORE) {
+            servo_orig_keep_list(&hp.f, C_RECORDS, false, true);
+        } else if (servo_orig_keep_pick((uint32_t)value)) {
+            hpn_page_record();
+        }
     } else if (kind == C_VALUE) {
         if (value == HP_FS_POSITION) {
             fs_position_keypad();

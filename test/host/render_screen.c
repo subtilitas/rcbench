@@ -27,6 +27,8 @@
 #include "card_tree.h"
 #include "scan_flow.h"
 #include "servo_active.h"
+#include "servo_limrun.h"
+#include "servo_orig_keep.h"
 #include "graph_key.h"
 #include "log_name.h"
 #include "log_select.h"
@@ -99,6 +101,7 @@
 #include "esc_sim.h"
 #include "supply.h"
 #include "prog_supply_link.h"
+#include "srvn_screen.h"
 #include "supply_screen.h"
 #include "supply_link.h"
 #include "kst_rig.h"
@@ -661,7 +664,21 @@ static const log_fake_t k_card[] = {
     { "SWEEP_920KV.CSV", 4096, 1791746700 },  /* 2026-10-11 19:25 */
     { "NOTES.TXT", 512, 0 },                  /* no stamp */
 };
-
+/* The planes' folder, and one plane's: logs-planes and logs-batches. */
+static const log_fake_t k_planes[] = {
+    { "Bixler", 0, 1793007660 },
+    { "DISCUS 3m", 0, 1792951620 },
+    { "Extra 330 2m", 0, 1792950720 },
+    { "Freestyler 5", 0, FAKE_1980 },
+    { "Prestige 3PK", 0, 1793041200 },
+};
+static const log_fake_t k_batches[] = {
+    { "batch_007.csv", 3911, 1793131800 },    /* 2026-10-27 18:50 */
+    { "batch_006.csv", 3874, 1793043600 },
+    { "batch_005.csv", 2210, 1792951620 },
+    { "batch_004.csv", 3920, 1792858800 },
+    { "plane.csv", 1804, 1793131800 },
+};
 
 /*
  * Offer a folder's names to the page as the panel's lister does: the names
@@ -674,12 +691,13 @@ static int offer_folder(log_select_page_t *sel, const log_fake_t *set,
     memset(&f, 0, sizeof(f));
     int n = 0;
     for (size_t i = 0; i < count; ++i) {
-        if (!log_select_lists(set[i].name)) {
+        if (set != k_planes && !log_select_lists(set[i].name)) {
             continue;
         }
         snprintf(f.name, sizeof(f.name), "%s", set[i].name);
         f.size = set[i].size;
         f.mtime = set[i].mtime;
+        f.is_dir = set == k_planes;
         log_select_page_offer(sel, &f);
         ++n;
     }
@@ -687,7 +705,7 @@ static int offer_folder(log_select_page_t *sel, const log_fake_t *set,
 }
 
 /* The folder LOGS pointed the calls at last. */
-static char g_fake_dir[CARD_DIR_MAX] = CARD_AUTO_LOGS;
+static char g_fake_dir[CARD_PLANE_DIR_MAX] = CARD_AUTO_LOGS;
 
 static void fake_folder(const char *dir, void *ctx)
 {
@@ -749,6 +767,13 @@ static int fake_list(log_viewer_file_t *out, int max_entries,
         } else if (strcmp(g_fake_dir, CARD_USER_LOGS) == 0) {
             set = k_user;
             count = sizeof(k_user) / sizeof(k_user[0]);
+        } else if (strcmp(g_fake_dir, CARD_PLANES) == 0) {
+            set = k_planes;
+            count = sizeof(k_planes) / sizeof(k_planes[0]);
+        } else if (strncmp(g_fake_dir, CARD_PLANES "/",
+                           sizeof(CARD_PLANES)) == 0) {
+            set = k_batches;
+            count = sizeof(k_batches) / sizeof(k_batches[0]);
         }
         n = offer_folder(&sel, set, count);
     }
@@ -879,6 +904,45 @@ static const ui_bench_status_t k_status = {
     /* Not read in this harness; the strip prints "--". */
     .mcu_temp_c = NAN,
 };
+
+/**
+ * @brief The supply outputs the view's screens show as on, into the band's
+ *        status, as the panel has them there; a view that posed the band's
+ *        own outputs keeps them.  The model's output shows in SIM alone, a
+ *        bench without a PD mini has none, and a view that poses no reading
+ *        shows the set voltage as one.
+ * @param view the view
+ */
+static void band_supplies(const char *view)
+{
+    ui_bench_status_t st = *ui_router_status();
+    if (band_supply_shown(st.supply)) {
+        return;
+    }
+    const supply_state_t *sup = supply_screen_reading();
+    if (supply_screen_output_on() && !(sup->modelled && st.link_up)
+        && strcmp(view, "servo-limrun-nopd") != 0) {
+        const float v = (sup->ok & SUPPLY_OK_VOLTAGE) != 0u
+                            ? sup->v : supply_screen_set_v();
+        st.supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON,
+            .mv = (uint16_t)(lroundf(v * 10.0f) * 100), .has_mv = true };
+    }
+    if (prog5v_box_on()) {
+        st.supply[BAND_SUPPLY_PROG5V] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
+            .mv = 5000u, .has_mv = true };
+    }
+    const srv_view_t *node = srvn_screen_view();
+    if (node->link == SRV_LINK_UP
+        && (node->f.flags & RCNODE_SF_RAIL) != 0u) {
+        st.supply[BAND_SUPPLY_NODE] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON,
+            .mv = (uint16_t)((node->f.rail_mv + 50u) / 100u * 100u),
+            .has_mv = node->f.rail_mv != 0u };
+    }
+    ui_router_set_status(&st);
+}
 
 static void write_ppm(const char *path, const gfx_color_t *pixels)
 {
@@ -1975,7 +2039,9 @@ static void servo_run_view(bool to_the_end, bool ina)
  *   -stopped  STOP in the probe after the first write: ABORTED, RESTORE
  *             named
  *   -restore  STOP in the session after the first write, then READ ALL
- *             and RESTORE's list: the servo as the run found it
+ *             and RESTORE's list: the values before a failed run
+ *   -records  -restore, and the list of the records, four of them
+ *   -record   and the first one picked: the page before the hold
  *   -nopd     -ready, and then no PD mini answers: SEARCH+PROG and SERVO
  *             PULSES chosen and not offered
  *   -hitec    LIMIT RUN's list, SERVO picked from its list at HITEC D
@@ -2081,6 +2147,7 @@ static void limrun_ms(uint32_t ms)
         g_rig.safe = !s_lr.armed;
         servo_screen_set_armed(s_lr.armed);
         ui_router_tick(0.02f);
+        servo_screen_service();
         const char *text = NULL;
         while (servo_screen_test_peek(&text) != SERVO_TEST_OUT_NONE) {
             servo_screen_test_pop();
@@ -2144,6 +2211,56 @@ static void rauto_rbmod_hold(const char *view)
 }
 
 static void servo_list_tap(int i, ui_sl_part_t part);
+
+/** @brief The records -records and -record show beside the stopped run's own:
+ *         a row of two failed runs, one with a label, one without a file. */
+static void limrun_records(void)
+{
+    static const struct {
+        const char *id, *file;
+        uint16_t from[2], to[2];
+        uint32_t when;
+    } k_rec[] = {
+        { "KST_X10-0000A", "KST004", { 140u, 138u }, { 96u, 101u },
+          1796900000u },
+        { "", "", { 131u, 130u }, { 88u, 90u }, 1796990000u },
+        { "", "KST007", { 88u, 90u }, { 85u, 86u }, 1797076000u },
+    };
+    static uint8_t mem[2][SERVO_ORIG_BYTES];
+    static const int8_t k_side[2] = { -1, -1 };
+    servo_orig_list_t l;
+    memset(&l, 0, sizeof(l));
+    for (size_t k = 0; k < sizeof(k_rec) / sizeof(k_rec[0]) + 1u; ++k) {
+        servo_orig_read_t r;
+        uint16_t want[SERVO_ORIG_FIELDS];
+        memset(&r, 0, sizeof(r));
+        r.who.family = (uint8_t)SERVO_LIMRUN_FAM_KST;
+        r.now[SERVO_ORIG_F_LOWER] = 1125u;
+        r.now[SERVO_ORIG_F_UPPER] = 2625u;
+        memcpy(want, r.now, sizeof(want));
+        const bool own = k == sizeof(k_rec) / sizeof(k_rec[0]);
+        if (own) {
+            /* The run on the port: what the servo holds now. */
+            const kst_image_t *img = kst_prog_servo(kst_panel_model());
+            r.now[0] = r.now[1] = 150u;
+            want[0] = kst_field_get(img, KST_F_LEFT_ANGLE);
+            want[1] = kst_field_get(img, KST_F_RIGHT_ANGLE);
+            want[2] = kst_field_get(img, KST_F_PULSE_LOWER);
+            want[3] = kst_field_get(img, KST_F_PULSE_UPPER);
+        } else {
+            memcpy(r.now, k_rec[k].from, sizeof(k_rec[k].from));
+            memcpy(want, k_rec[k].to, sizeof(k_rec[k].to));
+            snprintf(r.who.id, sizeof(r.who.id), "%s", k_rec[k].id);
+        }
+        servo_orig_write(&l, &r, want, own ? 1797120000u : k_rec[k].when);
+        servo_orig_file(&l, own ? "KST001" : k_rec[k].file);
+        servo_orig_landed(&l, want);
+        servo_orig_end(&l, false, true, k_side);
+    }
+    (void)servo_orig_put(&l, mem[0]);
+    servo_orig_keep_start(mem, NULL, 0u);
+    limrun_ms(200u);
+}
 
 static void limrun_view(const char *view)
 {
@@ -2271,7 +2388,8 @@ static void limrun_view(const char *view)
         limrun_ms(20u);
         return;
     }
-    if (strcmp(v, "-restore") == 0) {
+    if (strcmp(v, "-restore") == 0 || strcmp(v, "-records") == 0
+        || strcmp(v, "-record") == 0) {
         /* STOP in the session after the first write, which gives the port
          * back; STOP let go, KST's CONNECT, READ ALL and RESTORE's list. */
         unsigned sessions = 0u;
@@ -2295,7 +2413,21 @@ static void limrun_view(const char *view)
         limrun_ms(4000u);
         ktap(kst_panel_value_rect(0, 1, 0));        /* READ ALL */
         ksettle();
+        limrun_ms(100u);
+        if (v[4] == 'o') {
+            limrun_records();
+        }
         ktap(kst_panel_value_rect(0, 3, 0));        /* RESTORE */
+        if (v[4] == 'o') {
+            char t[64];
+            snprintf(t, sizeof(t), ui_tr(TX_SOR_LIST),
+                     servo_orig_keep_count(true));
+            kpick(t);
+        }
+        if (strcmp(v, "-record") == 0) {
+            ktap(kst_panel_choice_rect(0));
+            khold();                    /* the limits' warnings first */
+        }
         ui_router_tick(0.02f);
         return;
     }
@@ -3428,6 +3560,32 @@ static void band_view(const char *view, ui_bench_status_t *st)
         p.state = (uint8_t)LINK_RXP_LIVE;
         rxp_ui_feed(&p);
         chip = UI_BAND_CHIP_RXPWM;
+    } else if (strncmp(view, "band-supply", 11) == 0) {
+        /* The supply's output on at 7.4V; -two with the programming ports'
+         * 5V, -held both in a session's power cycle, -lost with its reads
+         * stopped. */
+        st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON, .mv = 7400u, .has_mv = true };
+        const bool held = strcmp(view, "band-supply-held") == 0;
+        supply_screen_set_output(!held
+                                 && strcmp(view, "band-supply-lost") != 0);
+        prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                           held ? 1u : (uint8_t)PROG5V_HELD_NONE);
+        if (strcmp(view, "band-supply-lost") == 0) {
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
+        } else if (held || strcmp(view, "band-supply-two") == 0) {
+            st->supply[BAND_SUPPLY_PROG5V] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
+                .mv = 5000u, .has_mv = true };
+        }
+        if (strcmp(view, "band-supply-node") == 0) {
+            /* A servo node out of reach with its rail on before. */
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){ 0 };
+            st->supply[BAND_SUPPLY_NODE] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
+        }
+        chip = UI_BAND_CHIP_SUPPLY;
     } else if (strncmp(view, "band-servo", 10) == 0) {
         /* The active servo's chip and box: a label scanned through the
          * host's way in (scan_flow_line()), set by NEW ID (-new), picked
@@ -3694,7 +3852,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
             kp_type(supply_settings_keypad(), "9");
             ktap(ui_keypad_key_rect(supply_settings_keypad(), UI_KEY_OK));
         } else if (strcmp(view, "supply-pdmini-locked") == 0) {
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
         }
     }
 
@@ -3850,7 +4008,7 @@ static void pose_motor_supply(ui_screen_id_t id, const char *view,
         } else if (strcmp(view, "supply-port") == 0) {
             /* The fit check's: a servo programming port holds the
              * supply, the set points faint and MODE's line saying why. */
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
         }
     }
 }
@@ -5563,12 +5721,12 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
             supply_screen_put(7.4f, 1.5f);
             ui_router_goto(id);
             ui_router_tick(0.02f);
-            supply_screen_set_port_held(true);
+            supply_screen_set_held(SUPPLY_HOLD_KST, true);
             supply_screen_adopt(5.0f, 1.0f);
             supply_screen_set_output(true);
             ui_router_tick(0.02f);
-            supply_screen_kst_leave_done();
-            supply_screen_set_port_held(false);
+            supply_screen_leave_done(SUPPLY_HOLD_KST);
+            supply_screen_set_held(SUPPLY_HOLD_KST, false);
             ui_router_tick(0.02f);
             tap(UI_MARGIN + 20 + 120, UI_BAND_H + 436 - 8 - 56 + 28);
         } else if (strcmp(view, "servo-sweep") == 0
@@ -6089,6 +6247,14 @@ static void pose_shown_tools(ui_screen_id_t id, const char *view)
         } else if (strcmp(view, "logs-root") == 0) {
             /* ROOT, the first tab at the header row's left. */
             tap(LV_TAB_CX(0), UI_BAND_H + LV_HEAD_CY);
+        } else if (strcmp(view, "logs-planes") == 0
+                   || strcmp(view, "logs-batches") == 0) {
+            /* PLANES, the last tab; a plane chosen, then opened. */
+            tap(LV_TAB_CX(3), UI_BAND_H + LV_HEAD_CY);
+            tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(4));
+            if (strcmp(view, "logs-batches") == 0) {
+                tap(LV_ROW_CX, UI_BAND_H + LV_ROW_CY(4));
+            }
         } else if (strcmp(view, "logs-report") == 0) {
             /* USER, the second tab: LIMIT006.TXT is the newest and chosen
              * as the list opens, so a tap on it opens it in the text
@@ -6438,6 +6604,7 @@ int main(int argc, char **argv)
         fprintf(s_trace, "F\n");
     }
 #endif
+    band_supplies(view);
     ui_router_render(&c, 0);
 #ifdef GFX_TEXT_TRACE
     /* The first frame draws everything; the ones after it draw what moved. */

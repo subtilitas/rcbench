@@ -113,6 +113,24 @@ void hpg_send_bare(hitec_prog_t *p, uint8_t kind, uint8_t port);
  */
 void hpe_let_go(hitec_prog_t *p);
 
+/**
+ * @brief What a start or a supply that failed is put down to.
+ * @param p The programmer.
+ * @param m The message without an OFF.
+ * @return HITEC_PROG_MSG_OFF_ASKED where a supply was asked off since the
+ *         CONNECT, before its first read ended, and no error came, else
+ *         @p m.
+ */
+hitec_prog_msg_id_t hpe_cut_by(const hitec_prog_t *p, hitec_prog_msg_id_t m);
+
+/**
+ * @brief The entry an OFF since the CONNECT ends: it would switch the supply
+ *        on.  The page says why, and the port waits for LEAVE.
+ * @param p The programmer.
+ * @return true: no entry.
+ */
+bool hpe_off_ends(hitec_prog_t *p);
+
 /* --- hitec_prog_write.c --------------------------------------------------- */
 
 /**

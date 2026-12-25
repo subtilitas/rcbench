@@ -202,6 +202,32 @@ static nmot_in_t ready_in(void)
     return in;
 }
 
+/*
+ * An ARM goes to the board the screen showed as it was pressed, or nowhere:
+ * over every pair of targets, with the node's outputs as shown and changed.
+ */
+TEST_CASE(an_arm_goes_where_the_screen_showed_the_motors_or_nowhere)
+{
+    static const nmot_target_t k_all[] = { NMOT_NONE, NMOT_LOCAL, NMOT_NODE, NMOT_BOTH };
+    for (unsigned i = 0u; i < 4u; ++i) {
+        for (unsigned j = 0u; j < 4u; ++j) {
+            const nmot_target_t a = k_all[i];
+            const nmot_target_t b = k_all[j];
+            const bool node = a == NMOT_NODE || a == NMOT_BOTH;
+            const nmot_route_t want = a != b ? NMOT_ROUTE_MOVED
+                                      : node ? NMOT_ROUTE_NODE : NMOT_ROUTE_BENCH;
+            CHECK_EQ(nmot_route(a, 4u, b, 4u), want);
+            CHECK_EQ(nmot_route(a, 4u, b, 8u), NMOT_ROUTE_MOVED);
+        }
+    }
+    /* The node's snapshot stale since the press: its motor is not the
+     * bench's, with a throttle bound on the bench and without. */
+    CHECK_EQ(nmot_route(nmot_target(true, 4u), 4u, nmot_target(true, 0u), 0u),
+             NMOT_ROUTE_MOVED);
+    CHECK_EQ(nmot_route(nmot_target(false, 4u), 4u, nmot_target(false, 0u), 0u),
+             NMOT_ROUTE_MOVED);
+}
+
 TEST_CASE(arm_is_refused_in_order_and_taken_at_the_limits)
 {
     nmot_in_t in = ready_in();
@@ -790,6 +816,211 @@ TEST_CASE(the_first_page_comes_within_999ms_of_armed_or_the_run_ends)
     nmot_gap_init(NULL);
 }
 
+/** @brief A pass of a run on S3 with everything as it should be. */
+static nmot_run_in_t good(pair_state_t st)
+{
+    const nmot_run_in_t in = {
+        .st = st, .bonded = true, .may = true,
+        .armed = st == PAIR_ARMED, .target = NMOT_NODE, .mask = S3,
+        .have = true,
+    };
+    return in;
+}
+
+/** @brief One pass; returns what it does. */
+static nmot_run_out_t pass(nmot_run_t *r, const nmot_run_in_t *in,
+                           uint32_t now)
+{
+    nmot_run_out_t out;
+    nmot_run_step(r, in, now, &out);
+    return out;
+}
+
+/*
+ * The snapshot goes stale between the ARM taken and ARMED: the run keeps
+ * its outputs and its watches, and ends.  Without the hold its target read
+ * NONE, no THROTTLE went and nothing was watched, ARMED on the screen.
+ */
+TEST_CASE(a_node_gone_between_the_arm_and_armed_ends_the_run)
+{
+    const uint32_t starts[2] = { 1000u, T_WRAP };
+    for (unsigned k = 0; k < 2u; ++k) {
+        const uint32_t t0 = starts[k];
+        nmot_run_t r;
+        nmot_run_init(&r);
+        nmot_run_take(&r, S3, false);
+        nmot_run_in_t in = good(PAIR_CARD);
+        in.have = false;
+        CHECK_EQ(pass(&r, &in, t0).err, NMOT_ERR_NONE);
+        /* The card waits: not read rides 1499ms, the outputs stay. */
+        in.target = NMOT_NONE;
+        in.mask = 0u;
+        CHECK_EQ(pass(&r, &in, t0 + 1u).err, NMOT_ERR_NONE);
+        CHECK_EQ(pass(&r, &in, t0 + NMOT_MISS_MS).err, NMOT_ERR_NONE);
+        CHECK(r.held);
+        CHECK_EQ(r.mask, S3);
+        nmot_run_t late = r;
+        CHECK_EQ(pass(&late, &in, t0 + 1u + NMOT_MISS_MS).err, NMOT_ERR_AWAY);
+        /* One error a run. */
+        CHECK_EQ(pass(&late, &in, t0 + 9000u).err, NMOT_ERR_NONE);
+        /* The node ARMED with its outputs not read: at once, before the
+         * bench arms. */
+        in.st = PAIR_LOCAL;
+        CHECK_EQ(pass(&r, &in, t0 + NMOT_MISS_MS).err, NMOT_ERR_AWAY);
+    }
+    /* Read as others, the card still waiting: at once. */
+    const nmot_target_t to[3] = { NMOT_NODE, NMOT_LOCAL, NMOT_BOTH };
+    for (unsigned k = 0; k < 3u; ++k) {
+        nmot_run_t r;
+        nmot_run_init(&r);
+        nmot_run_take(&r, S3, false);
+        nmot_run_in_t in = good(PAIR_CARD);
+        in.target = to[k];
+        in.mask = S5;
+        CHECK_EQ(pass(&r, &in, 1u).err, NMOT_ERR_AWAY);
+    }
+}
+
+TEST_CASE(armed_without_a_page_of_the_run_ends_within_1000ms)
+{
+    nmot_run_t r;
+    nmot_run_init(&r);
+    nmot_run_take(&r, S3, false);
+    nmot_run_in_t in = good(PAIR_LOCAL);
+    in.have = false;
+    CHECK_EQ(pass(&r, &in, 100u).err, NMOT_ERR_NONE);
+    in.st = PAIR_ARMED;
+    in.armed = true;
+    CHECK_EQ(pass(&r, &in, 100u + NMOT_FIRST_MS - 1u).err, NMOT_ERR_NONE);
+    /* Counted from the node's ARMED, not from the bench's. */
+    CHECK_EQ(pass(&r, &in, 100u + NMOT_FIRST_MS).err, NMOT_ERR_GAP);
+    /* A page of the run shows that the node follows: a snapshot that goes
+     * stale after it ends nothing, the page's gaps do. */
+    nmot_run_init(&r);
+    nmot_run_take(&r, S3, false);
+    in = good(PAIR_ARMED);
+    CHECK_EQ(pass(&r, &in, 5000u).err, NMOT_ERR_NONE);   /* 0 asked */
+    in.target = NMOT_NONE;
+    in.mask = 0u;
+    in.thr = 4000u;
+    const nmot_run_out_t o = pass(&r, &in, 5100u);
+    CHECK_EQ(o.err, NMOT_ERR_NONE);
+    CHECK(o.drives);
+    CHECK_EQ(o.thr, 4000u);
+    in.have = false;
+    CHECK_EQ(pass(&r, &in, 5100u + NMOT_GAP_MS).err, NMOT_ERR_GAP);
+}
+
+TEST_CASE(the_throttle_goes_as_0_from_the_node_s_armed_and_counts_from_both)
+{
+    nmot_run_t r;
+    nmot_run_init(&r);
+    nmot_run_in_t in = good(PAIR_ARMED);
+    in.thr = 5000u;
+    CHECK(!pass(&r, &in, 0u).drives);           /* no ARM taken */
+    nmot_run_take(&r, S3, true);
+    CHECK(r.entry);
+    in.st = PAIR_CARD;
+    CHECK(!pass(&r, &in, 0u).drives);           /* the node is SAFE */
+    in.st = PAIR_LOCAL;
+    nmot_run_out_t o = pass(&r, &in, 1u);
+    CHECK(o.drives);
+    CHECK_EQ(o.thr, 0u);
+    in.st = PAIR_POWER;
+    CHECK_EQ(pass(&r, &in, 2u).thr, 0u);
+    in.st = PAIR_ARMED;
+    in.armed = false;
+    CHECK_EQ(pass(&r, &in, 3u).thr, 0u);
+    in.armed = true;
+    CHECK_EQ(pass(&r, &in, 4u).thr, 5000u);
+    /* A stop or a DISARM on its way: none. */
+    in.may = false;
+    o = pass(&r, &in, 5u);
+    CHECK(!o.drives);
+    CHECK_EQ(o.thr, 0u);
+    /* A second ARM changes nothing of the run held; the pair's end frees. */
+    nmot_run_take(&r, S5, false);
+    CHECK_EQ(r.mask, S3);
+    in.st = PAIR_IDLE;
+    CHECK(!pass(&r, &in, 6u).drives);
+    CHECK(!r.held);
+    nmot_run_take(&r, S5, false);
+    CHECK_EQ(r.mask, S5);
+    nmot_run_out_t none;
+    nmot_run_step(NULL, &in, 0u, &none);
+    CHECK(!none.drives);
+    nmot_run_init(NULL);
+    nmot_run_take(NULL, S3, false);
+}
+
+TEST_CASE(the_bond_and_a_refused_throttle_end_the_run_from_the_arm_on)
+{
+    nmot_run_t r;
+    nmot_run_init(&r);
+    nmot_run_take(&r, S3, false);
+    nmot_run_in_t in = good(PAIR_CARD);
+    CHECK_EQ(pass(&r, &in, 0u).err, NMOT_ERR_NONE);
+    in.bonded = false;
+    CHECK_EQ(pass(&r, &in, 1u).err, NMOT_ERR_BONDED);
+    /* Refusals of runs before this one are none of its own. */
+    nmot_run_init(&r);
+    nmot_run_take(&r, S3, false);
+    in = good(PAIR_LOCAL);
+    in.refusals = 7u;
+    CHECK_EQ(pass(&r, &in, 0u).err, NMOT_ERR_NONE);
+    in.refusals = 8u;
+    CHECK_EQ(pass(&r, &in, 1u).err, NMOT_ERR_THR);
+}
+
+TEST_CASE(a_throttle_that_waits_for_0_is_told_once)
+{
+    nmot_run_t r;
+    nmot_run_init(&r);
+    nmot_run_take(&r, S3, false);
+    nmot_run_in_t in = good(PAIR_ARMED);
+    in.waits = true;
+    CHECK(!pass(&r, &in, 0u).to_zero);          /* 0 asked already */
+    in.thr = 3000u;
+    CHECK(pass(&r, &in, 1u).to_zero);
+    CHECK(!pass(&r, &in, 2u).to_zero);
+    CHECK_EQ(nmot_zero_text(&r), TX_NMOT_TO_ZERO);
+    r.entry = true;                             /* no slider there */
+    CHECK_EQ(nmot_zero_text(&r), TX_NMOT_STICK_0);
+    CHECK_EQ(nmot_zero_text(NULL), TX_NMOT_TO_ZERO);
+}
+
+/*
+ * The slider at 100% before the run's first page: the motor stays at 0,
+ * and the page alone does not start it; 0 asked after it does.
+ */
+TEST_CASE(no_throttle_goes_before_the_first_page_and_a_0_after_it)
+{
+    for (unsigned entry = 0u; entry < 2u; ++entry) {
+        nmot_run_t r;
+        nmot_run_init(&r);
+        nmot_run_take(&r, S3, entry != 0u);
+        nmot_run_in_t in = good(PAIR_LOCAL);
+        in.have = false;
+        CHECK_EQ(pass(&r, &in, 0u).thr, 0u);    /* 0 asked, no page */
+        in.st = PAIR_ARMED;
+        in.armed = true;
+        in.thr = 10000u;
+        nmot_run_out_t o = pass(&r, &in, 810u);
+        CHECK(o.drives);
+        /* ESC STICK's stick position waits for no page. */
+        CHECK_EQ(o.thr, entry != 0u ? 10000u : 0u);
+        CHECK_EQ(o.to_zero, entry == 0u);
+        in.have = true;
+        CHECK_EQ(pass(&r, &in, 820u).thr, entry != 0u ? 10000u : 0u);
+        in.thr = 0u;
+        CHECK_EQ(pass(&r, &in, 830u).thr, 0u);
+        in.thr = 10000u;
+        o = pass(&r, &in, 840u);
+        CHECK_EQ(o.thr, 10000u);
+        CHECK(!o.to_zero);
+    }
+}
+
 /*
  * The limits the cases above step across, pinned to their ms values: a
  * case written in the names alone moves along with a changed figure.
@@ -800,6 +1031,7 @@ TEST_CASE(every_limit_holds_its_figure_in_ms)
     CHECK_EQ(NMOT_PAGE_STALE_MS, 200u);
     CHECK_EQ(NMOT_TELEM_STALE_MS, 2000u);
     CHECK_EQ(NMOT_FIRST_MS, 1000u);
+    CHECK_EQ(NMOT_MISS_MS, 1500u);
     CHECK_EQ(NMOT_GAP_MS, 300u);
     CHECK_EQ(NMOT_LATE_WINDOW_MS, 10000u);
     CHECK_EQ(NMOT_POLES_RETRY_MS, 1000u);
@@ -814,6 +1046,7 @@ int main(void)
     RUN(the_node_mask_is_the_node_s_own_reading_of_the_pages);
     RUN(the_mask_is_not_known_without_every_page_or_a_node_board);
     RUN(the_motors_of_one_run_are_on_one_board);
+    RUN(an_arm_goes_where_the_screen_showed_the_motors_or_nowhere);
     RUN(arm_is_refused_in_order_and_taken_at_the_limits);
     RUN(the_bond_s_end_in_an_armed_run_is_one_error);
     RUN(a_run_on_the_node_arms_the_node_for_its_throttle_then_the_bench);
@@ -827,5 +1060,11 @@ int main(void)
     RUN(a_gap_of_299ms_rides_and_300ms_is_one_error);
     RUN(a_second_late_gap_within_9999ms_is_an_error_and_at_10000ms_rides);
     RUN(the_first_page_comes_within_999ms_of_armed_or_the_run_ends);
+    RUN(a_node_gone_between_the_arm_and_armed_ends_the_run);
+    RUN(armed_without_a_page_of_the_run_ends_within_1000ms);
+    RUN(the_throttle_goes_as_0_from_the_node_s_armed_and_counts_from_both);
+    RUN(the_bond_and_a_refused_throttle_end_the_run_from_the_arm_on);
+    RUN(a_throttle_that_waits_for_0_is_told_once);
+    RUN(no_throttle_goes_before_the_first_page_and_a_0_after_it);
     return test_summary("node_motor");
 }

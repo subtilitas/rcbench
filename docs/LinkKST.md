@@ -158,7 +158,11 @@ the servo, and the operation ends with result 19. An OFF during an ENTER,
 a READ_ALL, a VERIFY, a power cycle or a LEAVE is not held either. Shutdown after heartbeat loss is
 not deferred. From the panel's OFF until the port is in PWM again, SUPPLY
 refuses the port's own ON: a REBOOT whose cycle is in RAIL_OFF ends in PWM
-with result 32 (`SUPPLY`) and the supply off
+with result 19 and the supply off, or with result 32 (`SUPPLY`) when
+anything has been at fault beside the OFF since the session began: a trip, a
+lost heartbeat, an ON that timed out, a module that does not answer or
+switch, a throttle or a source on the port. Firmware up to v0.24.1-rc6 gives
+32 for both
 ([Safety, A programming port's supply](Safety.md#a-programming-ports-supply)).
 
 The IOmcu does not switch the bank to ARMED while a programming port is out of
@@ -179,7 +183,7 @@ Supply and port states after a failure:
 | The heartbeat is lost or the link is silent in RAIL_OFF | stays off | PWM with bit 4 clear, result 19 |
 | The supply does not read on within 3000ms in RAIL_WAIT | asked off | PWM, result 32 |
 | The supply is asked off in RAIL_WAIT (the panel, a lost heartbeat) | off | PWM, result 19 |
-| The panel asks the supply off in RAIL_OFF (4.31) | stays off: the cycle's ON is refused | PWM, result 32 |
+| The panel asks the supply off in RAIL_OFF (4.31) | stays off: the cycle's ON is refused | PWM, result 19; 32 with a fault beside the OFF |
 | The panel asks the supply off while a WRITE, RESTORE or RELEASE sends (4.31) | on until the last write frame's read-backs end and 150ms after, 10,000ms at most, then off | the operation ends as it would; then as for a supply asked off in PROGRAMMING |
 
 The supply ends off whenever no panel is there to switch it off: SUPPLY
@@ -382,7 +386,7 @@ ended.
 
 | Refusal | Value | The command started nothing because |
 | --- | ---: | --- |
-| BUSY | 1 | an operation runs or the port is between two states |
+| BUSY | 1 | an operation runs or the port is between two states; ENTER and a REBOOT from PWM also while HITEC holds the port, or ESC_WIRE, YGE_PROG, RX_CTL or a firmware update of the IOmcu has the bench; on boards 3 and 4 also while the rail refuses a session: a BEC (battery eliminator circuit) is found on an output, or another output is active and the port switches are not fitted |
 | PORT | 2 | the build has no such programming port, the command lacks bit 6, or the port is not the one in PROGRAMMING |
 | UNSAFE | 5 | the heartbeat is not trusted or the link is silent |
 | NOT_PROGRAMMING | 6 | the port is in PWM; also for a REBOOT with `CMD` bit 5 (since 4.30) |

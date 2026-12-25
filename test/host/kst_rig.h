@@ -79,6 +79,7 @@ typedef struct {
     bool deaf;                 /* no command is taken */
     kst_prog_gate_t gate;      /* what the two tasks share */
     bool cut;                  /* no exchange is made: the link is silent */
+    uint32_t offs;             /* supplies asked off at the panel, counted */
     unsigned starts, aborts, fetches;
     uint16_t enter_mv;         /* the last ENTER's supply_mv, mV */
 
@@ -264,6 +265,7 @@ static inline void rig_feed_now(kst_prog_feed_t *f)
     f->outcomes = g_rig.outcomes;
     f->outcome = g_rig.outcome;
     f->stopped = g_rig.stopped;
+    f->offs = g_rig.offs;
     f->card = g_rig.card;
     f->card_state = g_rig.card ? (uint8_t)CARD_STATE_MOUNTED : g_rig.card_state;
     f->target = g_rig.target;
@@ -320,7 +322,9 @@ static inline void rig_step(bool frame)
             if (cmd.req.op == LINK_KST_OP_ENTER) {
                 g_rig.enter_mv = cmd.req.supply_mv;
             }
-            g_rig.answer = kst_link_start(&g_rig.link, &cmd.req);
+            g_rig.answer = kst_prog_cmd_late(&cmd, 0u, g_rig.offs)
+                               ? KST_LINK_START_ERROR
+                               : kst_link_start(&g_rig.link, &cmd.req);
             g_rig.answer_id = cmd.id;
         } else if (cmd.kind == KST_PROG_CMD_FETCH) {
             g_rig.fetches++;

@@ -12,6 +12,7 @@
 #include <math.h>
 
 #include "graph_key.h"
+#include "off_press.h"
 #include "prog_registry.h"
 #include "settings.h"
 #include "supply_screen.h"
@@ -136,6 +137,7 @@ static void down(const touch_event_t *evt)
              * and not reported counts as on: the press takes it back.
              * The press stays the contact's and its release asks
              * nothing. */
+            off_press_note();
             sup_post_off();
             sup_take(evt, P_OUTPUT);
             s.press_on = true;
@@ -143,7 +145,7 @@ static void down(const touch_event_t *evt)
             return;
         }
         /* On is not taken while a port holds the supply. */
-        if (s.port_held) {
+        if (supply_screen_port_held()) {
             held_refused();
             return;
         }
@@ -197,7 +199,7 @@ static void down(const touch_event_t *evt)
         return;
     }
     if (gfx_rect_contains(sup_card_rect(0), x, y)) {
-        if (!s.port_held) {
+        if (!supply_screen_port_held()) {
             sup_take(evt, P_CARD_V);
         } else {
             held_refused();
@@ -205,7 +207,7 @@ static void down(const touch_event_t *evt)
         return;
     }
     if (gfx_rect_contains(sup_card_rect(1), x, y)) {
-        if (!s.port_held) {
+        if (!supply_screen_port_held()) {
             sup_take(evt, P_CARD_I);
         } else {
             held_refused();
@@ -226,7 +228,7 @@ static void down(const touch_event_t *evt)
         (void)ui_tabs_event(&s.tabs, evt);
         return;
     }
-    if (s.port_held) {
+    if (supply_screen_port_held()) {
         /* No set point moves, and the band says why. */
         if (gfx_rect_contains(s.v_slider.track, x, y)
             || gfx_rect_contains(s.i_slider.track, x, y)
@@ -281,7 +283,7 @@ static void released(int was, int x, int y)
     switch (was) {
     case P_RESET:
         if (gfx_rect_contains(s.reset_rect, x, y)) {
-            s.pending.reset = true;
+            supply_own_ask_reset(&s.own);
         }
         break;
     case P_GRAPH:
@@ -360,11 +362,8 @@ static void released(int was, int x, int y)
  */
 void sup_drop_press(void)
 {
-    if (s.pending.on) {
-        s.pending.on = false;
-        s.on_asked   = false;
-    }
-    sup_owner_settle();
+    (void)supply_own_drop_on(&s.own);
+    supply_own_settle(&s.own);
     ui_slider_release(&s.v_slider);
     ui_slider_release(&s.i_slider);
     /* A drag whose release went missing changes nothing: the slider goes
@@ -400,6 +399,7 @@ static void stop_down(const touch_event_t *evt)
 
     if (supply_screen_output_live()
         && gfx_rect_contains(s.out_rect, x, y)) {
+        off_press_note();
         sup_post_off();
         if (s.pressed == P_OUTPUT && !s.press_on) {
             /* A hold on OUTPUT ON another contact began ends with the
@@ -425,6 +425,7 @@ static void stop_down(const touch_event_t *evt)
         /* A hold on PROG 5V ON another contact began ends with the stop:
          * it would complete after it and ask ON again. */
         prog5v_box_cancel(&s.p5);
+        off_press_note();
         prog5v_box_ask_off(PROG5V_BY_SUPPLY);
         ++s.p5.rev;
     }
@@ -607,7 +608,8 @@ void sup_tick(float dt_s)
         ++s.set_rev;
         supply_invalidate();
     }
-    if (s.pressed == P_OUTPUT && !s.press_on && !s.on && !s.port_held) {
+    if (s.pressed == P_OUTPUT && !s.press_on && !s.own.on
+        && !supply_screen_port_held()) {
         ++s.out_rev;
         if (ui_hold_tick(&s.hold, dt_s)) {
             sup_post_on(SUPPLY_BY_SUPPLY);

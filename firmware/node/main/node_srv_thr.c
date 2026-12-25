@@ -73,7 +73,8 @@ static bool armed_for_throttle(const node_srv_pol_t *p)
 }
 
 nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
-                          const node_srv_view_t *v, const rcnode_ctl_t *c)
+                          const node_srv_view_t *v, const rcnode_ctl_t *c,
+                          bool granted)
 {
     nthr_verdict_t r = { RCNODE_SOY_OK, false, false };
     if (t->have_seq && c->thr_seq == t->seq) {
@@ -90,10 +91,15 @@ nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
         /* An ARM kept across a disconnect (`srv ka on`) is not this
          * central's: it holds the card itself first. */
         r.why = RCNODE_SOY_NO_PANEL;
+    } else if (!granted) {
+        r.why = RCNODE_SOY_GRANT;
     } else if (!known || c->thr_mask != bound) {
         r.why = RCNODE_SOY_NOT_THROTTLE;
     } else if (p->thr_aged && c->thr != 0u) {
         r.why = RCNODE_SOY_THR_AGED;
+    } else if (!p->thr_seen && c->thr != 0u) {
+        /* The slider of a central that delivered none of its zeros. */
+        r.why = RCNODE_SOY_THR_FIRST;
     }
     r.take = r.why == RCNODE_SOY_OK;
     r.report = r.why != t->last_why;

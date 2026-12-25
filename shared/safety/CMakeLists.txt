@@ -22,11 +22,12 @@
 # cmd_queue.c is the offer of a screen's command to the control task's queue
 # and the answer for one a full queue dropped.  cmd_judge.c is whether a
 # queued command that switches an output on or drives it still counts when
-# it is taken.
+# it is taken.  bench_loss.c counts the link's losses and the new faults for
+# a reader slower than the control task.
 set(SRCS heartbeat.c arming.c touch_loss.c safety_gate.c flash_gate.c
          reset_cause.c boot_diag.c frame_watch.c error_stop.c error_sites.c prog5v_lost.c
          stop_latch.c loop_watch.c bench_pair.c rx_cancel.c cmd_queue.c
-         cmd_judge.c)
+         cmd_judge.c bench_loss.c)
 
 if(ESP_PLATFORM)
     idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include REQUIRES link

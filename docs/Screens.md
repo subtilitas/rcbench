@@ -188,6 +188,49 @@ that RECEIVER, STOP, a lost link and a receiver line that stops switch the
 pass-through off. The chip is dropped where it would not fit right of x 272.
 WAIT, FAILSAFE, SILENT and OFF show no chip.
 
+### Supply chip
+
+![The supply chip and its box](img/band-supply.png)
+
+While a supply output is on, every screen's band shows it in amber, left of
+the arm chip: `7.4V ON`. It follows what the IOmcu reports, not what the
+panel asked.
+
+| Chip | Meaning |
+| --- | --- |
+| `7.4V ON` | an output is on; the voltage is measured, in steps of 0.1V |
+| `7.4V+5V ON` | two are on. The `5V` of the programming ports is the converter's fixed voltage, not a reading |
+| `--V ON` | on, without a voltage reading: the readings stopped, or the servo node's board does not measure its rail |
+| `--V ?` | an output does not answer; it may be on |
+
+- The outputs are the PD mini's, the programming ports' 5V of the rbmod
+  carrier and the servo node's rail. The output of SUPPLY's model shows in
+  SIM alone.
+- A read older than its limit reads `?`, never off: 1500ms for the PD mini
+  and the ports' 5V, and a servo node without a frame. After a lost link the
+  `?` stays until a read shows the output off.
+- A servo node whose frames stop, or that has lost its IOmcu, reads `?` if
+  its rail was on, and nothing if it never was. The node switches the rail off
+  itself 300ms after the panel's last KEEPALIVE and at once when the link
+  ends; without its heartbeat its IOmcu does. The box says so in place of a
+  button.
+- During a programmer's power cycle the chip stays, for 13s at most. Once a
+  STOP, an error or an OFF came in the session, the chip goes with the first
+  read that shows the output off, in the off time of a CONNECT too: the IOmcu
+  does not switch the output on again.
+- The voltage changes once the reading is 70mV or more from the one shown.
+- Its box has a line for each output: what is on, its voltage and what
+  switches it off: OUTPUT OFF or PROG 5V OFF on SUPPLY, RAIL OFF on SERVO
+  NODE. While that button takes no press the line names STOP. That is so for
+  PROG 5V OFF from CONNECT to the end of LEAVE, for OUTPUT OFF while a
+  session's power cycle has the output off, and for an output that does not
+  answer.
+- Where the row has no room right of x 272, the run clock gives way first.
+  The servo chip is shortened next, then RX>PWM, the servo chip and BENCH or
+  SIM go. Last the chip drops its word ON and then every voltage but the
+  highest: `20.0V+`. STOP, the arm chip, FAULT or HWSTOP, LINK and the
+  highest voltage always stand.
+
 ### Servo chip
 
 ![A scanned servo's chip and its box](img/band-servo.png)
@@ -1179,6 +1222,7 @@ refused, with nothing written, for these reasons, in this order:
 
 | Band line | Condition |
 | --- | --- |
+| `NO ARM: THE MOTOR OUTPUTS CHANGED SINCE THE PRESS, SEE TARGET: HOLD ARM AGAIN` | the bench's or the node's throttle outputs in force are not the ones TARGET showed when ARM was pressed; the node's count as gone when its snapshot is 2500ms old. The ARM goes to no board |
 | `NO ARM: THE LINK TO THE SERVO NODE IS NOT BONDED: PAIR THE SERVO NODE FIRST` | the link to the node is not bonded ([Nodes-servo, Bonding](Nodes-servo.md#bonding)) |
 | `NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD` | throttle outputs on the bench's IOmcu and on the node |
 | `NO SERVO NODE ARM: ITS BOARD DOES NOT TAKE THIS RUN` | the node's IOmcu is not board 4 |
@@ -1188,8 +1232,29 @@ refused, with nothing written, for these reasons, in this order:
 | `NO ARM: A BEC FEEDS A MOTOR OUTPUT OF THE SERVO NODE` | the rail packet reads a BEC on one of the run's outputs |
 | `NO ARM: NO INA228 READING FROM THE SERVO NODE WITHIN 100ms` | INA228 SOURCE is SERVO NODE and the node's BENCH page has no voltage and current reading of its INA228 (`SENSED` set) 99ms old or younger, or no clip bit of its INA228 (SENSE FLAGS) 99ms old or younger; the ESC's telemetry does not count |
 
-While both are ARMED the panel sends the throttle to the node every 50ms
+From the ARM taken to its end the run keeps the outputs it was taken for:
+TARGET shows them, and a snapshot of the node that goes stale does not
+change them. From the node's ARMED on the panel sends it a throttle every
+50ms, 0 until the bench is ARMED too
 ([Nodes-servo, The panel's motor run](Nodes-servo.md#the-panels-motor-run)).
+A run starts at 0: the throttle counts once the node took a 0, the first
+BENCH page of the run came and the slider stood at 0% after both. A slider
+raised before that, or while no throttle reached the node for 150ms, starts
+no motor; the band reads `THE MOTOR STAYS AT 0: THE SERVO NODE DID NOT
+FOLLOW. SET THE THROTTLE TO 0 FIRST`. ESC STICK's stick position at the
+run's start counts without the slider and without the page: it follows the
+node's 0, and the run's supply is still off. After a gap of 150ms its band
+reads `ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START
+THE RUN AGAIN`.
+
+These end the run as an error, STOP latched and every output off, before
+ARMED as well:
+
+| Band line | Condition |
+| --- | --- |
+| `THE SERVO NODE'S MOTOR OUTPUTS WENT DURING ARM: SWITCHED TO SAFE, ALL OUTPUTS OFF` | before the first BENCH page of the run: the node's outputs read as others than the run's; or they are not read (the snapshot 2500ms old, or a page of it missing), at once while the node is ARMED, after 1500ms while its card waits |
+| `THE SERVO NODE REFUSED THE THROTTLE: SWITCHED TO SAFE, ALL OUTPUTS OFF` | the node names a refused SRV_THR of the run |
+
 STOP sends SRV_STOP and then THROTTLE 0 at once. Without a THROTTLE the
 node writes 0 at 150ms and latches it; the panel takes the latch as an
 error. Without a KEEPALIVE the node switches to SAFE at 300ms. Every
@@ -1197,7 +1262,7 @@ error ends the run with every output off, the node's included.
 
 The throttle and the BENCH page go on a bonded link only; the node
 refuses SRV_THR, SRV_SUB and SRV_STALL from a link without the bond. A
-bond that ends while the run is ARMED is an error: from that pass on no
+bond that ends in the run, from the ARM taken on, is an error: from that pass on no
 THROTTLE goes, the panel's STOP latches, SRV_STOP goes and every output
 is switched off, and the band reads `THE SERVO NODE'S BOND ENDED IN THE
 MOTOR RUN: SWITCHED TO SAFE, ALL OUTPUTS OFF`. The node's own rule writes
@@ -1212,7 +1277,7 @@ NODE set. A page 200ms old shows speed, voltage and current as `--`; 2000ms
 old, the temperatures too. With SOURCE SERVO NODE, CLIPPED is the node
 INA228's, from its SENSE FLAGS every 50ms; without that bit 199ms old or
 younger, voltage, current and power read `--`. While the run drives, the first page comes
-within 1000ms of ARMED; a gap of 200ms rides once in 10s; a second gap
+within 1000ms of the node's ARMED; a gap of 200ms rides once in 10s; a second gap
 within 10s, or a gap of 300ms, ends the run as an error with the band's
 `THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS
 OFF`.
@@ -2716,8 +2781,9 @@ screens use the same values; changing either screen updates the other.
   Left in the off time of the session's power cycle, the output does not
   come on again. A CONNECT on its way is aborted and its output turned off.
   An ON requested by SERVO and still pending when the port takes the supply
-  also counts as switched on by SERVO. An output switched on elsewhere is
-  left unchanged. The programmer, keypads and dialogs belong to SERVO;
+  also counts as switched on by SERVO. An output another screen
+  switched on is left unchanged; one no screen switched on goes off
+  (see SUPPLY). The programmer, keypads and dialogs belong to SERVO;
   opening them is not leaving it. An OUTPUT OFF press made while leaving
   is still sent.
 
@@ -3713,7 +3779,11 @@ the port is released (see SERVO). Power a servo from SERVO and an ESC from
 ESC STICK. MOTOR & ESC does not switch a supply; its ESC runs use a
 separate power source.
 
-Leaving SUPPLY does not change an output switched on by another screen.
+Leaving SUPPLY does not change an output switched on by another screen. An
+output that is on without a screen that switched it on, as after a restart
+of the panel alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is
+left, and the band says so; it stays while a programming port holds it, a
+run is under way or PASS-THROUGH is on.
 Keypads, confirmation dialogs and the settings list do not count as
 leaving. LINK LOST, which has no STOP, cannot open while
 the output is on.
@@ -3991,7 +4061,8 @@ The PD MINI heading holds the wiring, four rows of the settings list.
 
 A change applies at once; SAVE asks for the write, as for the other rows.
 The stored keys are `pdm_en`, `pdm_tx`, `pdm_rx` and `pdm_baud`. RESET PD
-MINI restarts the module and writes none of the four.
+MINI restarts the module and writes none of the four; the locks below hold
+for it too, with the reason in its help line.
 
 Any change of the wiring switches a live output off, so a row changes nothing
 in these states:
@@ -4297,9 +4368,10 @@ plot views, dialogs, boxes, keyboards, the text viewer and editor hide
 it and accept no tab presses. Their home tag first moves up a level.
 
 The file list has four layout areas. At the top, the shared strip opens
-[Files](#files). The header, body y 52 to 100, contains ROOT, USER and
-BENCH (110 x 40px each), folder and card names, and PREV/NEXT (140 x 48px)
-when the folder spans pages.
+[Files](#files). The header, body y 52 to 100, contains ROOT, USER,
+BENCH and PLANES (81 x 40px each), folder and card names, and PREV/NEXT
+(140 x 48px) when the folder spans pages. In a plane's folder UP (72 x 48px)
+stands before the folder's name.
 
 The 1008px list shows five 44px rows at 48px pitch. Each row responds across
 its full 48px height. It shows name, modification date and right-aligned
@@ -4781,7 +4853,7 @@ description on the first data row, empty on every other row. It holds
 `key=value` pairs joined by `&`, in the order of the table:
 
 ```text
-dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc6
+dut=MG90S&note=greased&date=2026-11-24T10:31&fw=0.24.1-rc7
 ```
 
 | Key | Value | Files |
@@ -4879,9 +4951,9 @@ on the list, and the footer says
 
 ![The ROOT tab with the runs of an older firmware](img/logs-root.png)
 
-Three header tabs choose the folder: ROOT for the card root, USER for
-User log folder (default `USER/LOGS`), and BENCH for Auto log folder
-(default `BENCH/LOGS`). Tapping a tab loads its first page. Tabs work
+Four header tabs choose the folder: ROOT for the card root, USER for
+User log folder (default `USER/LOGS`), BENCH for Auto log folder
+(default `BENCH/LOGS`), and PLANES for the [planes](Planes.md). Tapping a tab loads its first page. Tabs work
 without a card: the selection changes, the box shows
 `No card. Insert one and tap RESCAN.` with the tab's explanation, and the
 panel checks for a card again as RESCAN does. A present card that cannot
@@ -4896,6 +4968,16 @@ its reason and accepted names: `No .csv files in BENCH/LOGS.`, or
 `AUTO LOGS OFF on SD CARD.` when disabled. The DELETE dialog hides these
 tabs. An opened file remains associated with its original tab and folder
 in import and plot views, regardless of later tab selection.
+
+![A plane's batches](img/logs-batches.png)
+
+PLANES lists one folder a plane, `Planes/<plane>`. OPEN enters it, with its
+batches on top, the latest first. OPEN on `batch_NNN.csv` shows that batch's
+[summary](Planes.md#the-end) on the PLANE screen, OPEN on `plane.csv` the plane;
+both need the bench SAFE. They open with the supply on or a servo node ARMED as well: the
+summary drives nothing. When PLANE holds another plane with unsaved changes, it
+asks first. UP, the home tag or another tab leave the folder. DELETE removes a
+batch's file and is not offered for `plane.csv` or a folder.
 
 LOGS loads 48 entries per page from a folder of up to 999 runs. Numbered
 runs and reports come first, highest number first, followed by external
@@ -5221,6 +5303,8 @@ figures of LIMIT RUN, AUTOMATIC TEST and SERVO files, computed by the
 panel's definitions and held to the host suite's figures by the viewer's
 tests: each file's value and its difference to file 1. SAVE PNG writes the
 graph as a PNG file 1280px wide ([viewer/README.md](../viewer/README.md)).
+OPEN FOLDER shows a plane's [batch](Planes.md#9-read-the-summary) from the
+card, and its runs from there.
 
 ## Files
 
@@ -5316,7 +5400,7 @@ above the row of buttons, using the 12 x 24 font.
 | INFO | shows the entry's name, folder, kind, size or entry count, time and rule |
 | OPEN | enters a folder, opens a recognised log CSV in LOGS, or opens another file in the text viewer, subject to the limits below |
 
-A CSV listed by LOGS in one of its three folders (ROOT, USER, BENCH)
+A CSV listed by LOGS in one of the folders of ROOT, USER and BENCH
 opens on that folder's [Logs](#logs) tab: a run file the bench wrote in
 the plot, any other CSV in the import view. A CSV in any other folder,
 a servo's folder or one made with NEW, opens in LOGS, read from that
@@ -7708,7 +7792,7 @@ until the panel restarts.
 | BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
 | ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
-| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
+| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `TAKEN BY ANOTHER DEVICE`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
 | POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
@@ -9412,9 +9496,9 @@ the file and the place:
 
 | Card line | Where the hold takes it |
 | --- | --- |
-| `The hold downloads rcbench-dial-0.24.1-rc6.bin from GitHub first.` | GitHub: the default with a home network kept. |
-| `The hold reads BENCH/UPDATES/rcbench-dial-0.24.1-rc6.bin from the SD card.` | The SD card, folder `BENCH/UPDATES`: after a failed download, and always without a home network. The control reads `HOLD 2s TO UPDATE FROM THE SD CARD`. A failed card read sends the next hold to GitHub again. |
-| `rcbench-dial-0.24.1-rc6.bin is downloaded and checked.` | The memory: an earlier hold fetched it. It stays in PSRAM (pseudo-static random-access memory) until the panel restarts. |
+| `The hold downloads rcbench-dial-0.24.1-rc7.bin from GitHub first.` | GitHub: the default with a home network kept. |
+| `The hold reads BENCH/UPDATES/rcbench-dial-0.24.1-rc7.bin from the SD card.` | The SD card, folder `BENCH/UPDATES`: after a failed download, and always without a home network. The control reads `HOLD 2s TO UPDATE FROM THE SD CARD`. A failed card read sends the next hold to GitHub again. |
+| `rcbench-dial-0.24.1-rc7.bin is downloaded and checked.` | The memory: an earlier hold fetched it. It stays in PSRAM (pseudo-static random-access memory) until the panel restarts. |
 
 The download takes the panel's own download path ([The download](#the-download)):
 the home network, `SHA256SUMS` of the release, then the file, each through
@@ -9437,8 +9521,8 @@ the file, and a card read takes `<file>.sig` beside the file in
 bytes, or one that does not verify under the release key, does not match.
 While the build warns (`RCBENCH_SIGN_ENFORCE` 0, every build up to the
 stable release that enforces it) such an image is kept and sent: the band
-says `rcbench-dial-0.24.1-rc6.bin is not signed by the rcbench release key.`,
-and the step's card reads `rcbench-dial-0.24.1-rc6.bin: not signed by the
+says `rcbench-dial-0.24.1-rc7.bin is not signed by the rcbench release key.`,
+and the step's card reads `rcbench-dial-0.24.1-rc7.bin: not signed by the
 rcbench release key. The image comes with no signature.`, or `The
 signature does not match.`, in the warning colour. A build that
 enforces it refuses the image with `V07`.
@@ -9472,14 +9556,14 @@ the retry from the next place:
 | Line | Codes |
 | --- | --- |
 | `Download failed (D10): No connection to GitHub.` | `D` and the download's result, worded as the panel's own download ([The download](#the-download)): `D04` no home network kept, `D05` the gate, `D06` ended from outside (ARMED, the supply, a log run, STOP, WI-FI, CANCEL UPDATE), `D07` the join failed, `D08` the radio did not come up, `D09` the 180s ran out, `D10` no connection, `D11` an HTTP status refused, `D12` an answer out of form, `D13` `SHA256SUMS` missing or without the file's line, `D14` the SHA-256 differs from `SHA256SUMS`, `D16` no memory |
-| `SD card failed (S02): BENCH/UPDATES/rcbench-dial-0.24.1-rc6.bin is not on the SD card.` | `S01` no card, `S02` no such file, `S03` the read failed, `S04` empty or over the step's most bytes, `S05` no memory, `S06` the card's `SHA256SUMS` out of form or naming the file twice |
-| `Check failed (V05): The file is version 0.23.18; this release has 0.24.1-rc6.` | `V01` empty or over the most bytes, `V02` the SHA-256 differs from the card's `SHA256SUMS`, `V03` no application of the device's chip and project, or its own SHA-256 differs, `V04` another device's role, `V05` another version, `V07` no valid release signature in a build that enforces it |
+| `SD card failed (S02): BENCH/UPDATES/rcbench-dial-0.24.1-rc7.bin is not on the SD card.` | `S01` no card, `S02` no such file, `S03` the read failed, `S04` empty or over the step's most bytes, `S05` no memory, `S06` the card's `SHA256SUMS` out of form or naming the file twice |
+| `Check failed (V05): The file is version 0.23.18; this release has 0.24.1-rc7.` | `V01` empty or over the most bytes, `V02` the SHA-256 differs from the card's `SHA256SUMS`, `V03` no application of the device's chip and project, or its own SHA-256 differs, `V04` another device's role, `V05` another version, `V07` no valid release signature in a build that enforces it |
 
 The console names each step:
 
-    I (…) devimg: rcbench-dial-0.24.1-rc6.bin: download of v0.24.1-rc6's file, job 3
-    I (…) devimg: rcbench-dial-0.24.1-rc6.bin: 850816 bytes, SHA-256 as SHA256SUMS; checking
-    I (…) devimg: rcbench-dial-0.24.1-rc6.bin: 0.24.1-rc6 850816 bytes, SHA-256 1a2b3c4d, from GitHub
+    I (…) devimg: rcbench-dial-0.24.1-rc7.bin: download of v0.24.1-rc7's file, job 3
+    I (…) devimg: rcbench-dial-0.24.1-rc7.bin: 850816 bytes, SHA-256 as SHA256SUMS; checking
+    I (…) devimg: rcbench-dial-0.24.1-rc7.bin: 0.24.1-rc7 850816 bytes, SHA-256 1a2b3c4d, from GitHub
     W (…) devimg: image 1: Download failed (D10): No connection to GitHub.
 
 Current limitations:
@@ -9677,7 +9761,7 @@ gap is no loss error. The transfer time is not measured.
 ### The sensor nodes
 
 The POWER NODE FIRMWARE and BALANCE NODE FIRMWARE rows show a node's
-firmware: `Node: 0.23.18. Release: 0.24.1-rc6.`, the version the node's
+firmware: `Node: 0.23.18. Release: 0.24.1-rc7.`, the version the node's
 STATUS packet named on the current link, or `not connected`, and the
 version of the release the panel runs. The two roles'
 images differ: the power node's row sends the power image, the balance
@@ -9699,10 +9783,10 @@ board of the image it sends:
 
 | Image | Heading | Line | Step | Band |
 | --- | --- | --- | --- | --- |
-| `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.1-rc6.` | `POWER NODE` | `Power node` |
-| `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.1-rc6.` | `DISPLAY NODE` | `Display node` |
-| `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.1-rc6.` | `1.85 NODE` | `1.85 node` |
-| `rcbench-node-ws169-<version>.bin` | `1.69 NODE FIRMWARE` | `1.69 node: 0.23.18. Release: 0.24.1-rc6.` | `1.69 NODE` | `1.69 node` |
+| `rcbench-node-pwr-<version>.bin` | `POWER NODE FIRMWARE` | `Node: 0.23.18. Release: 0.24.1-rc7.` | `POWER NODE` | `Power node` |
+| `rcbench-node-display-<version>.bin` | `DISPLAY NODE FIRMWARE` | `Display node: 0.23.18. Release: 0.24.1-rc7.` | `DISPLAY NODE` | `Display node` |
+| `rcbench-node-ws185-<version>.bin` | `1.85 NODE FIRMWARE` | `1.85 node: 0.23.18. Release: 0.24.1-rc7.` | `1.85 NODE` | `1.85 node` |
+| `rcbench-node-ws169-<version>.bin` | `1.69 NODE FIRMWARE` | `1.69 node: 0.23.18. Release: 0.24.1-rc7.` | `1.69 NODE` | `1.69 node` |
 
 The panel's console names the same boards. The hold, its labels and the
 BOOT ask (IO0 on the display node) are the power node's. Before the first byte the panel holds the image to
@@ -9744,7 +9828,7 @@ back. Once the update ends the node's client connects again from SETUP's
 values, and the row's version comes from the first STATUS packet on the
 new link.
 
-The alert band's lines name the node: `Power node updated to 0.24.1-rc6.
+The alert band's lines name the node: `Power node updated to 0.24.1-rc7.
 It connects again by itself.`, `Balance node update stopped: <reason>.
 Previous firmware is running.`, `Power node did not report after its
 update. Check its version on UPDATES.` The reasons are the Dial's;

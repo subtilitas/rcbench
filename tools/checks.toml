@@ -1,0 +1,413 @@
+# What tools/rc.py knows of a job of the workflows beyond its commands: when
+# the job concerns a change, what it needs that its script does not show, and
+# why rc leaves it to CI.  The commands stay in .github/workflows/.
+#
+#   [WORKFLOW.JOB]                     one table a job with steps
+#   [WORKFLOW.JOB.steps."STEP"]        a step that differs from its job
+#   [WORKFLOW.JOB.images.IMAGE]        an image of `rc list images` that does
+#
+# run      "always"   on every `rc check`
+#          "changed"  when a file of `paths` differs from --base
+#          "never"    left to CI; `why` gives the reason and the command
+# paths    a list of
+#          "code"        C, CMake, linker fragment, PIO and sdkconfig files
+#          "image:AREA"  what tools/ci_changes.py says the images of AREA read
+#          "pages:web", "pages:full"   the lists of tools/pages_changes.py
+#          a folder with a / at its end, or a file
+# needs    keys of rc.needs(), for what the script does not show
+# first    runs before every other check
+# minutes  the longest of 4 runs on GitHub's runner (December 2026), all
+#          shards added, rounded up.  rc names a step of 5min or more before it starts.
+#
+# `python3 tools/rc.py list --check`, a step of ci.yml, fails when a job has
+# no table, when a table, step or image is in no workflow, when a word above
+# is unknown, and when a step is neither a check nor named here.
+
+# Steps that set up a runner: rc never runs them.
+setup = [
+  "Node for the page script check",
+  "Install the analyser",
+  "Install the tools",
+  "Install pytest and the modules the cases import",
+  "Build pioasm",
+  "pioasm is the pinned release",
+  "Install Doxygen",
+  "Install Chromium",
+  "Install Open CASCADE",
+  "Key for the toolchain packages",
+  "Install the ARM toolchain",
+  "Clone the pico-sdk",
+  "The run was started by the label ci",
+  "Fetch the tags of the released sections",
+]
+# Steps that prepare a folder for the steps after them: rc runs them too.
+prepare = [
+  "npm ci",
+  "Install the page's dependencies",
+  "Install the type checker",
+]
+
+# Workflows without a check of a change.
+[workflows]
+docs = "publishes the wiki"
+release = "publishes a release"
+mutation = "mutates every file once a week; rc check names tools/mutate.py"
+
+# -- ci.yml ---------------------------------------------------------------
+
+[ci.host-build]
+run = "changed"
+paths = ["code", "test/host/", "tools/", "configurator/",
+         "viewer/test/"]
+minutes = 8
+
+[ci.host-sanitizers]
+run = "changed"
+paths = ["code"]
+minutes = 28
+
+[ci.host-sanitizers.steps."Sanitizers reach the code under test"]
+run = "always"
+
+[ci.host-coverage]
+run = "never"
+paths = ["code"]
+why = "gcov of another gcc counts other lines: python3 tools/coverage.py --check"
+
+[ci.host-checks]
+run = "always"
+
+[ci.host-frames]
+run = "always"
+
+[ci.host-tests]
+run = "never"
+why = "joins the host jobs"
+
+[ci.clang-tidy]
+run = "changed"
+paths = ["code"]
+
+[ci.lint]
+run = "always"
+
+[ci.analysis]
+run = "never"
+why = "joins the lint and clang-tidy jobs"
+
+[ci.cppcheck-shared]
+run = "never"
+why = "the job cppcheck reads every file"
+
+[ci.cppcheck-firmware]
+run = "changed"
+paths = ["code"]
+minutes = 7
+
+[ci.cppcheck]
+run = "changed"
+paths = ["code"]
+minutes = 56
+
+[ci.cppcheck.steps."Every cppcheck job succeeded"]
+run = "never"
+why = "joins the cppcheck jobs"
+
+[ci.tools]
+run = "always"
+minutes = 7
+
+[ci.doc-comments]
+run = "always"
+
+[ci.doc-comments.steps."Every new or changed C file is documented"]
+run = "always"
+first = true
+
+[ci.mutation]
+run = "never"
+paths = ["shared/", "protocols/"]
+why = "reports and fails on nothing: python3 tools/mutate.py"
+
+[ci.changes]
+run = "never"
+why = "decides which images CI builds"
+
+[ci.iomcu]
+run = "never"
+why = "joins image jobs"
+
+[ci.panel]
+run = "never"
+why = "joins image jobs"
+
+[ci.touch-injector]
+run = "changed"
+paths = ["image:touch-injector"]
+
+[ci.touch-injector.steps."The path table of CI covers this build"]
+run = "never"
+why = "holds tools/ci_changes.py to a build with CI's options"
+
+[ci.web-files]
+run = "changed"
+paths = ["shared/", "test/web/", "test/host/wa_page_dump.c",
+         "test/host/wa_mock_server.py"]
+needs = ["node", "chromium"]
+
+[ci.web-files.steps."Build the page dump"]
+run = "changed"
+
+# -- The images -----------------------------------------------------------
+
+[iomcu.iomcu]
+run = "changed"
+paths = ["image:iomcu-images"]
+
+[iomcu.iomcu.steps."The pin map asks nothing the RP2350 cannot do"]
+run = "never"
+why = "python3 tools/pinmap_check.py hardware/docs/ioboard-pinmap-draft.json --sdk \"$PICO_SDK_PATH\""
+
+[iomcu.iomcu.steps."The trace build compiles, and the released image has no trace"]
+run = "never"
+why = "rc builds the image; its symbols are compared in CI"
+
+[iomcu.iomcu.steps."The console build compiles, and the released image has no console"]
+run = "never"
+why = "rc builds the image; its symbols are compared in CI"
+
+[iomcu.iomcu.steps."The rsn9 carrier's image"]
+run = "never"
+why = "rc builds the image; its symbols are read in CI"
+
+[iomcu.iomcu.steps."The rsn9 console image"]
+run = "never"
+why = "rc builds the image; its symbols are read in CI"
+
+[iomcu.iomcu.steps."Each IOmcu image keeps 4KiB of SRAM"]
+run = "changed"
+
+[iomcu.iomcu.steps."The logic analyser image, and the normal images have no LA"]
+run = "never"
+why = "rc checks the stacks of the images; their symbols are read in CI"
+
+[iomcu.iomcu.steps."The path table of CI covers these builds"]
+run = "never"
+why = "holds tools/ci_changes.py to the builds of CI"
+
+[panel.panel]
+run = "changed"
+paths = ["image:panel-images"]
+minutes = 7
+
+[panel.panel.images.panel-release]
+run = "never"
+why = "the image panel without the frame lines: rc build panel-release"
+
+[panel.panel.images.panel-noinject]
+run = "never"
+why = "the image panel without the touch injector: rc build panel-noinject"
+
+[panel.panel.steps."The build leaves the lock file as committed"]
+run = "never"
+why = "git diff firmware/panel/dependencies.lock shows it"
+
+[panel.panel.steps."Size report"]
+run = "never"
+why = "prints sizes: rc size"
+
+[panel.panel.steps."The four IOmcu images are carried, no device image is"]
+run = "never"
+why = "reads the symbols of CI's builds"
+
+[panel.panel.steps."The image holds the touch injector"]
+run = "never"
+why = "reads the symbols of CI's builds"
+
+[panel.panel.steps."The image mounts exFAT"]
+run = "never"
+why = "reads the text of CI's builds"
+
+[panel.panel.steps."The injector code is not in the build without it"]
+run = "never"
+why = "reads the image panel-noinject"
+
+[panel.panel.steps."The frame lines and the console relay are in their builds only"]
+run = "never"
+why = "compares the four variants"
+
+[panel.panel.steps."The image is no trial crash test build"]
+run = "never"
+why = "rc builds without that option"
+
+[panel.panel.steps."The path table of CI covers this build"]
+run = "never"
+why = "holds tools/ci_changes.py to the builds of CI"
+
+[node.build]
+run = "changed"
+paths = ["image:node"]
+
+[node.build.steps."The generated sdkconfig holds its defaults files"]
+run = "never"
+why = "takes the names of the files from CI's matrix"
+
+[node.build.steps."The image keeps its facts"]
+run = "never"
+why = "takes the role from CI's matrix"
+
+[node.build.steps."The image carries its roles and no other"]
+run = "never"
+why = "reads the symbols of CI's builds"
+
+[node.build.steps."The path table of CI covers this build"]
+run = "never"
+why = "holds tools/ci_changes.py to the builds of CI"
+
+[node.build.steps."Name the images for their version"]
+run = "never"
+why = "names the release files"
+
+[dial.dial]
+run = "changed"
+paths = ["image:dial"]
+minutes = 7
+
+[dial.dial.steps."The build leaves the lock file as committed"]
+run = "never"
+why = "git diff firmware/dial/dependencies.lock shows it"
+
+[dial.dial.steps."Each image keeps its facts"]
+run = "never"
+why = "reads all three builds in one call"
+
+[dial.dial.steps."The hooks are in the test build only"]
+run = "never"
+why = "reads the text of CI's builds"
+
+[dial.dial.steps."The path table of CI covers these builds"]
+run = "never"
+why = "holds tools/ci_changes.py to the builds of CI"
+
+[dial.dial.steps."Name the images by version"]
+run = "never"
+why = "names the release files"
+
+[c6.c6]
+run = "changed"
+paths = ["image:c6"]
+
+[c6.c6.steps."The image is the pinned C6 build and fits its slot"]
+run = "never"
+why = "takes the release from CI: python3 tools/c6_image.py check firmware/c6/slave"
+
+[rpbb.rpbb]
+run = "changed"
+paths = ["image:rpbb"]
+
+[rpbb.rpbb.steps."The path table of CI covers this build"]
+run = "never"
+why = "holds tools/ci_changes.py to a build with CI's options"
+
+# -- pages.yml ------------------------------------------------------------
+
+[pages.changes]
+run = "never"
+why = "decides which web jobs CI runs"
+
+[pages.core]
+run = "changed"
+paths = ["pages:full"]
+needs = ["node"]
+minutes = 17
+
+[pages.build]
+run = "changed"
+paths = ["pages:web"]
+needs = ["node"]
+minutes = 12
+
+[pages.build.steps."Refuse a build on a stand-in for the core"]
+run = "changed"
+
+[pages.build.steps."Write the PDF samples"]
+run = "changed"
+
+[pages.smoke]
+run = "changed"
+paths = ["pages:full"]
+needs = ["node", "chromium"]
+minutes = 5
+
+[pages.matrix]
+run = "never"
+paths = ["pages:full"]
+why = "four shards, 54min added: cd configurator && npm run e2e:matrix"
+
+[pages.help]
+run = "changed"
+paths = ["pages:web"]
+
+[pages.api]
+run = "changed"
+paths = ["pages:web"]
+needs = ["doxygen"]
+
+[pages.api.steps."Build the API reference"]
+run = "changed"
+
+[pages.flasher]
+run = "changed"
+paths = ["pages:web"]
+needs = ["node"]
+
+[pages.flasher-e2e]
+run = "changed"
+paths = ["pages:web"]
+needs = ["node", "chromium"]
+
+[pages.viewer]
+run = "changed"
+paths = ["pages:web"]
+needs = ["node"]
+
+[pages.viewer-e2e]
+run = "changed"
+paths = ["pages:web"]
+needs = ["node", "chromium"]
+
+[pages.inlay]
+run = "changed"
+paths = ["pages:web"]
+needs = ["node"]
+
+[pages.inlay-e2e]
+run = "changed"
+paths = ["pages:web"]
+needs = ["node", "chromium"]
+
+[pages.inlay-step]
+run = "changed"
+paths = ["pages:web"]
+needs = ["node", "ocp"]
+
+[pages.privacy]
+run = "changed"
+paths = ["pages:web"]
+
+[pages.privacy.steps."Stage the page file"]
+run = "never"
+why = "fills the upload"
+
+[pages.flash-fw]
+run = "never"
+paths = ["pages:web"]
+why = "downloads the releases with CI's token"
+
+[pages.web-apps]
+run = "never"
+why = "joins the web jobs"
+
+[pages.deploy]
+run = "never"
+why = "publishes the pages"

@@ -80,6 +80,7 @@
 #include "motor_screen.h"
 #include "servo_link.h"
 #include "servo_page.h"
+#include "servo_run.h"
 #include "servo_screen.h"
 #include "pdmini.h"
 #include "sense_link.h"
@@ -149,6 +150,7 @@ void publish_throttle_ramp(void)
 #include "panel_ang.h"
 #include "panel_rio.h"
 #include "panel_node_note.h"
+#include "panel_servo_orig.h"
 #include "panel_rio_bind.h"
 #include "panel_rio_prog.h"
 #include "panel_srv.h"
@@ -1045,6 +1047,7 @@ void app_main(void)
     picker_screen_set_drawing_source(drawing_for_picker);
     /* The cat on OUTPUTS' board view is picked with the hardware random source. */
     ui_cats_set_random(esp_random);
+    servo_run_node_go_seed((uint16_t)esp_random());
     /* A port's PIN or FUNC asked on either screen goes to the control
      * task, which writes it on a bench at rest. */
     prog_ports_init_screens();
@@ -1072,20 +1075,17 @@ void app_main(void)
 
     s_touch_q   = xQueueCreate(TOUCH_Q_LEN, sizeof(touch_item_t));
     s_cmd_q     = xQueueCreate(CMD_Q_LEN, sizeof(panel_cmd_t));
-    s_kst_q     = xQueueCreate(KST_Q_LEN, sizeof(kst_prog_cmd_t));
-    kst_prog_gate_init(&s_kst_gate);
-    kst_panel_gate(&s_kst_gate);
-    s_hitec_q   = xQueueCreate(HITEC_Q_LEN, sizeof(hitec_prog_cmd_t));
-    hitec_prog_gate_init(&s_hitec_gate);
-    hitec_panel_gate(&s_hitec_gate);
+    /* Each programmer's queue of commands, and its gate in both ends. */
+/// @cond X_MACRO
+#define PROG_OPEN(name, NAME, panel, kind, wait) \
+    s_##name##_q = xQueueCreate(NAME##_Q_LEN, sizeof(name##_prog_cmd_t)); \
+    name##_prog_gate_init(&s_##name##_gate); \
+    panel##_gate(&s_##name##_gate);
+    PROG_FAMILIES(PROG_OPEN)
+#undef PROG_OPEN
+/// @endcond
     kst_panel_card_check(card_mounted_now);
     hitec_panel_card_check(card_mounted_now);
-    s_esc_q     = xQueueCreate(ESC_Q_LEN, sizeof(esc_prog_cmd_t));
-    esc_prog_gate_init(&s_esc_gate);
-    esc_wire_panel_gate(&s_esc_gate);
-    s_yge_q     = xQueueCreate(YGE_Q_LEN, sizeof(yge_prog_cmd_t));
-    yge_prog_gate_init(&s_yge_gate);
-    yge_panel_gate(&s_yge_gate);
     s_sample_q  = xQueueCreate(SAMPLE_Q_LEN, sizeof(bench_state_t));
     s_supply_q  = xQueueCreate(SAMPLE_Q_LEN, sizeof(supply_item_t));
     s_enc_q     = xQueueCreate(SAMPLE_Q_LEN, sizeof(servo_test_enc_t));
@@ -1103,9 +1103,12 @@ void app_main(void)
     /* Zero is a temperature; the snapshot starts unread, so the strip shows
      * "--" until the control task has published one. */
     s_snap.mcu_temp_c = NAN;
-    ESP_ERROR_CHECK((s_touch_q != NULL && s_cmd_q != NULL && s_kst_q != NULL
-                     && s_hitec_q != NULL && s_esc_q != NULL
-                     && s_yge_q != NULL
+/// @cond X_MACRO
+#define PROG_QUEUE(name, NAME, panel, kind, wait) && s_##name##_q != NULL
+    const bool prog_queues = true PROG_FAMILIES(PROG_QUEUE);
+#undef PROG_QUEUE
+/// @endcond
+    ESP_ERROR_CHECK((s_touch_q != NULL && s_cmd_q != NULL && prog_queues
                      && s_sample_q != NULL && s_supply_q != NULL
                      && s_enc_q != NULL && s_win_q != NULL
                      && s_meter_q != NULL
@@ -1169,6 +1172,7 @@ void app_main(void)
      * services. */
     panel_rio_bind_init();
     panel_node_note_init();
+    panel_servo_orig_init();
     panel_rio_prog_start();
     panel_rio_start();
     panel_blec_start();

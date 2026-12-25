@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "link_pages.h"
 #include "node_srv_menu.h"
 
 /** @brief The screen's colours. @{ */
@@ -161,6 +162,8 @@ static uint16_t bar_of(const nss_model_t *m, uint8_t hold)
 uint32_t nbs_sum(const nss_model_t *m)
 {
     uint32_t h = 2166136261u;
+    const bool fr = nss_free_runs(m);
+    h = fnv(h, &fr, sizeof fr);
     h = fnv(h, &m->lang, 1u);
     h = fnv(h, &m->bond.st, 1u);
     h = fnv(h, &m->bond.num, sizeof m->bond.num);
@@ -258,6 +261,11 @@ static void state_area(gfx_canvas_t *c, const nss_model_t *m)
                     GFX_ALIGN_CENTER);
         break;
     default:
+        /* What APP MODE lets a bond do without this screen. */
+        if (nss_free_runs(m)) {
+            gfx_text_in(c, line, nss_text(NSS_T_B_FREE, L), &gfx_font_6x12, C_AMBER, 1,
+                        GFX_ALIGN_CENTER);
+        }
         break;
     }
 }

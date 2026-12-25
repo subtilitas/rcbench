@@ -77,4 +77,9 @@ const char *rplane_node_plane(void);
  *         card */
 void rplane_pose_batch(const char *what, const char *name);
 
+/** @brief A view of a batch's SUMMARY.  @param what the view behind "sum-":
+ *         "node-" for a plane on a servo node, the run, what is wrong, the
+ *         page */
+void rplane_pose_sum(const char *what);
+
 #endif

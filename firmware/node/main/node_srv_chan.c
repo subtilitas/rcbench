@@ -255,6 +255,11 @@ static void do_chan(const nsw_op_t *o)
     uint8_t res = RCNODE_SOR_TAKEN;
     if (o->op == RCNODE_OP_SRV_SETMV) {
         why = nsw_judge_setmv(v, gate, o->b, (o->a & RCNODE_SMV_HOLD) != 0u);
+        const uint16_t set = v->power[LINK_PW_RAIL_MV];
+        if (why == RCNODE_SOY_OK && (set == 0u || o->b > set)
+            && !node_srv_link_mv_ok(o->b)) {
+            why = RCNODE_SOY_GRANT;     /* a lower one is always taken */
+        }
         if (why == RCNODE_SOY_OK) {
             res = write_keep(LINK_PAGE_POWER, LINK_PW_RAIL_MV, 1u, &o->b, &why);
             node_srv_link_poll_now(NODE_SRV_ROW_POWER);
@@ -340,7 +345,10 @@ static void do_cmd(uint32_t now)
     const node_srv_view_t *v = node_srv_link_own();
     uint16_t mask = 0u;
     const node_srv_pw_why_t gate = nsw_cmd_gate(&s_win, s_cmd_done, node_srv_link_gate(now));
-    uint8_t why = nsw_judge_cmd(v, gate, cmd, now - at, &mask);
+    /* The Bluetooth host stamps a CMD, perhaps after the pass's clock: its
+     * age is taken from a clock read after the stamp, or a new CMD would be
+     * refused as STALE. */
+    uint8_t why = nsw_judge_cmd(v, gate, cmd, now_ms() - at, &mask);
     if (why != RCNODE_SOY_OK) {
         nsw_end(&s_win, RCNODE_OP_SRV_CMD, RCNODE_SOR_REFUSED, why);
         return;

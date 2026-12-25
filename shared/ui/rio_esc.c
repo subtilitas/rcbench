@@ -197,7 +197,7 @@ void rio_esc_esc_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
     }
     esc_link_start_t a = ESC_LINK_START_ARG;
     esc_link_t *l = &p->esc;
-    if (esc_prog_cmd_late(c, in->errors)) {
+    if (esc_prog_cmd_late(c, in->errors, in->offs)) {
         p->esc_answer = (uint8_t)ESC_LINK_START_ERROR;
         p->esc_answer_id = c->id;
         return;
@@ -258,7 +258,7 @@ void rio_esc_yge_cmd(rio_esc_t *p, const rio_t *r, const rio_esc_in_t *in,
     }
     yge_link_start_t a = YGE_LINK_START_ARG;
     yge_link_t *l = &p->yge;
-    if (yge_prog_cmd_late(c, in->errors)) {
+    if (yge_prog_cmd_late(c, in->errors, in->offs)) {
         p->yge_answer = (uint8_t)YGE_LINK_START_ERROR;
         p->yge_answer_id = c->id;
         return;
@@ -437,8 +437,9 @@ void rio_esc_pass(rio_esc_t *p, rio_t *r, const rio_esc_in_t *in)
     follow_link(p, r, in);
     esc_link_stop_follow(&p->esc, in->stops);
     yge_link_stop_follow(&p->yge, in->stops);
-    if (in->errors != p->errors_in) {
+    if (in->errors != p->errors_in || in->offs != p->offs_in) {
         p->errors_in = in->errors;
+        p->offs_in = in->offs;
         esc_link_error(&p->esc);
         yge_link_error(&p->yge);
     }

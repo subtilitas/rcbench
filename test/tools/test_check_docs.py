@@ -304,42 +304,92 @@ def test_a_tree_without_protocols_is_read(tree, monkeypatch):
         "Building.md: the tree omits shared/gfx/"]
 
 
-def suite_tree(tree, status):
+def suite_tree(tree, status, names="gfx\n    kst_reg\n    kst_wire"):
     """The problems the suite check finds for a STATUS.md of @p status."""
     host = tree / "test" / "host"
     host.mkdir(parents=True)
     (host / "CMakeLists.txt").write_text(
-        "foreach(suite gfx kst_wire kst_reg)\nendforeach()\n")
+        f"foreach(suite\n    {names})\nendforeach()\n")
     (tree / "STATUS.md").write_text(status, encoding="utf-8")
     problems = []
     cd.check_suites(problems)
     return problems
 
 
-NAMED = "`test_gfx` `test_kst_wire` `test_kst_reg`\n"
+def test_a_floor_below_the_binaries_cmake_builds_holds(tree):
+    """A suite more changes no page."""
+    said = "The suite is more than 2 binaries, `test_gfx` one of them.\n"
+    assert suite_tree(tree, said) == []
 
 
-def test_every_count_of_binaries_agrees_with_cmake(tree):
-    """Every count of binaries agrees with CMake."""
-    assert suite_tree(
-        tree, "The suite is 3 binaries. Of the 2 `test_kst_*` binaries, 1 "
-        "runs.\n" + NAMED) == []
+def test_a_floor_the_tree_does_not_reach_is_a_problem(tree):
+    """More than 3 of 3 is wrong, and so is a sentence that is gone."""
+    assert suite_tree(tree, "The suite is more than 3 binaries.\n") == [
+        "STATUS.md: says more than 3 binaries; the tree has 3"]
+    problems = []
+    (tree / "STATUS.md").write_text("Many.\n", encoding="utf-8")
+    cd.check_suites(problems)
+    [problem] = problems
+    assert problem.startswith("STATUS.md: no sentence matches")
 
 
-def test_a_second_count_of_binaries_is_checked_too(tree):
-    """A second count of binaries is checked too."""
-    out = suite_tree(
-        tree, "The suite is 3 binaries.\nAnother page says 4 binaries.\n"
-        + NAMED)
-    assert out == ["STATUS.md: says 4 binaries; CMake builds 3"]
+def test_a_suite_cmake_does_not_build_is_a_problem(tree):
+    """A page that keeps the name of a removed suite."""
+    assert suite_tree(tree, "More: more than 2 binaries, `test_gone`.\n") == [
+        "STATUS.md: names test_gone, which CMake does not build"]
+
+
+@pytest.mark.parametrize("names, problem", [
+    ("kst_reg\n    gfx\n    kst_wire", "not one name a line, sorted"),
+    ("gfx kst_reg\n    kst_wire", "not one name a line, sorted"),
+    ("gfx\n    gfx\n    kst_wire", "names gfx twice")])
+def test_the_list_of_the_suites_is_sorted_one_a_line(tree, names, problem):
+    """Two branches that add a suite each write different lines."""
+    [found] = suite_tree(tree, "It is more than 1 binaries.\n", names)
+    assert problem in found
 
 
 def test_a_count_of_one_prefix_is_checked(tree):
     """A count of one prefix is checked."""
     out = suite_tree(
-        tree, "The suite is 3 binaries. Of the 5 `test_kst_*` binaries.\n"
-        + NAMED)
+        tree, "More than 1: more than 1 binaries. Of the 5 `test_kst_*` "
+        "binaries.\n")
     assert out == ["STATUS.md: says 5 test_kst_* binaries; CMake builds 2"]
+
+
+def test_the_floors_of_the_language_pages(tree, monkeypatch):
+    """Entries, options and views, with the separator of each language."""
+    monkeypatch.setattr(cd, "DOCS", tree / "docs")
+    monkeypatch.setattr(cd, "IMG", tree / "docs" / "img")
+    monkeypatch.setattr(cd, "text_counts", lambda: (1500, 40, 1))
+    monkeypatch.setattr(cd, "render_ui_views", lambda: 1100)
+    for lang in ("img", "img/de"):
+        (tree / "docs" / lang).mkdir(parents=True)
+        (tree / "docs" / lang / "a.png").touch()
+    (tree / "STATUS.md").write_text("more than 1 committed screenshots\n")
+    en = ("draws more than 1,000 views; more than 1,400\nentries with an ID "
+          "and more than 30 options\n")
+    de = ("zeichnet mehr als 1.000 Ansichten; mehr\nals 1.500 Einträge mit "
+          "ID und mehr als 30 Optionen\n")
+    (tree / "docs" / "Language.md").write_text(en, encoding="utf-8")
+    (tree / "docs" / "Language-de.md").write_text(de, encoding="utf-8")
+    problems = []
+    cd.check_text_counts(problems)
+    cd.check_screenshot_count(problems)
+    assert problems == [
+        "Language-de.md: says more than 1.500 entries; the tree has 1500"]
+    (tree / "docs" / "img" / "b.png").touch()
+    problems = []
+    cd.check_screenshot_count(problems)
+    assert problems == ["docs/img/de: no German b.png"]
+
+
+def test_the_figures_are_printed(capsys):
+    """What a page gives as a floor."""
+    assert cd.main(["--figures"]) == 0
+    out = capsys.readouterr().out
+    assert re.search(r"^ *\d{4,} binaries of the host suite$", out, re.M)
+    assert "texts with an ID" in out
 
 
 def test_spdx_covers_the_tool_scripts(tree):

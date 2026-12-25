@@ -15,10 +15,41 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "rcnode.h"
 #include "rio_pulse.h"
 #include "servo_cmd.h"
 #include "servo_node_link.h"
+#include "srv_node.h"
 #include "srvn_screen.h"
+
+/** @brief A frame's fields as a node behind ble_core() has them. */
+typedef struct {
+    uint8_t  panel;  /**< RCNODE_SRV_LINKED and on */
+    uint8_t  arm;    /**< RCNODE_SRV_SAFE and on */
+    uint16_t flags;  /**< RCNODE_SF_* */
+    uint8_t  events; /**< RCNODE_SEV_* */
+} ble_core_frame_t;
+
+/** @brief A node of its own in place of the scripted one. */
+typedef struct {
+    void (*write)(const rcnode_ctl_t *w); /**< a write that arrived */
+    /** @brief One ms of the node and of the panel's glue. */
+    void (*ms)(srv_node_t *c, uint32_t now, ble_core_frame_t *f);
+    void (*sent)(void);                   /**< a frame carried the events */
+} ble_core_t;
+
+/** @brief That node from now on.  @param core It; NULL the scripted one. */
+void ble_core(const ble_core_t *core);
+
+/** @brief Whether PLANE needs the node's tunnel now (servo_run_node_need()). */
+bool ble_need(void);
+
+/** @brief The far end's clock, ms. */
+uint32_t ble_now(void);
+
+/** @brief The node's IOmcu does what @p w asks: ble_on_write()'s suite.
+ *  @param w The write the node let through. */
+void ble_does(const rcnode_ctl_t *w);
 
 /** @brief The node linked and SAFE at @p t0; its card taken @p card_ms
  *         after it opened, UINT32_MAX never. */
@@ -33,6 +64,17 @@ void ble_post(const servo_cmd_t *c, unsigned k, const snl_range_t *range);
 
 /** @brief Whether a run stands on the port (servo_node_runs_scope()). */
 void ble_scope(bool on);
+/** @brief The panel's grants (RCNODE_OP_SRV_GRANT) taken since ble_fresh(). */
+unsigned ble_goes(void);
+/** @brief Writes a real node refuses for the grant that stands: another
+ *         port's ON, a higher set point, an ARM without its number. */
+unsigned ble_past(void);
+/** @brief The longest time a grant stood without its word, ms. */
+uint32_t ble_quiet_ms(void);
+/** @brief The words that kept a grant, over all since ble_fresh(). */
+unsigned ble_words(void);
+/** @brief The grant that stands; op 0 for none. */
+const rcnode_ctl_t *ble_go(void);
 
 /** @brief SAFE asked by the screen. */
 void ble_safe(void);

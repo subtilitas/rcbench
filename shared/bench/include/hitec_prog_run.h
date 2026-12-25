@@ -71,6 +71,19 @@ bool hitec_prog_run_servo(const hitec_prog_t *p, hitec_run_servo_t *out);
  *  @param right The right travel, lo to hi.
  *  @return HITEC_PROG_MSG_NONE when it starts. */
 hitec_prog_msg_id_t hitec_prog_run_write(hitec_prog_t *p, uint16_t left, uint16_t right);
+/** @brief Put the two end points into the draft, outside a run, in place of
+ *         every edit; hitec_prog_draft_back() brings those back.  A soft rule is taken as confirmed for the page
+ *         that names it before the write.
+ *  @param p     The programmer.
+ *  @param reg   LEFT END and RIGHT END, registers.
+ *  @param rules Receives the soft rules they break.
+ *  @return false when one is refused: the draft is as it was. */
+bool hitec_prog_draft_ends(hitec_prog_t *p, const uint16_t reg[2],
+                           uint16_t *rules);
+/** @brief The draft as it was before hitec_prog_draft_ends(); the servo as
+ *         read where it was read or written since.
+ *  @param p The programmer. */
+void hitec_prog_draft_back(hitec_prog_t *p);
 /** @brief The values the servo holds after a write's read-back, travel
  *         units.
  *  @param p     The programmer.

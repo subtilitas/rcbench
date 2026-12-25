@@ -34,6 +34,8 @@
 /** @brief A standard servo's highest supply, 0.1V: a TEST past it is named
  *         before the hold. */
 #define PB_STD_DV 60u
+/** @brief What every run but TEST feeds a servo with, 0.1V. */
+#define PB_RUN_DV 50u
 /** @brief How long a row's port waits to be ready before the hold is asked
  *         again, ms. */
 #define PB_NEXT_MS 2500
@@ -92,6 +94,8 @@ typedef struct {
     float         beat_s;   /**< to the next, s                          */
     bool          ran;      /**< the step's run was started              */
     ui_hold_t     hold;     /**< CENTER's and GO's hold                  */
+    char          feed[32]; /**< what SUPPLY says of the voltages now    */
+    char          held[32]; /**< and said as the hold began              */
     servo_run_status_t st;  /**< the run's state                         */
     bool          ask;      /**< @c asked waits for a person             */
     servo_run_ask_t asked;  /**< what it asks                            */
@@ -105,6 +109,9 @@ typedef struct {
     uint8_t       set_axis; /**< the node's axis the configuration reads,
                                  then the one next to the hinge line     */
     float         turn_deg; /**< the first move's turn about that line, ° */
+    bool          line;     /**< the run reads the angle about the hinge
+                                 line                                     */
+    float         off_deg;  /**< that line off the node's axis, °        */
     float         steep_s;  /**< the node answered too far off level for an
                                  angle within the last second of the run:
                                  counts down, s                          */
@@ -135,6 +142,9 @@ plane_step_t pb_step(void);
 /** @brief The row of the position the step is about.  @return It; the first
  *         one's for none. */
 plane_row_t *pb_row_now(void);
+/** @brief A servo whose values are back in it (servo_run_put_back()) is no
+ *         longer to be restored.  @return whether a row changed */
+bool pb_put_back(void);
 /** @brief The configuration went under the run: an error's end. */
 void pb_run_lost(void);
 /** @brief Off the page: what runs ends, the bench SAFE. */

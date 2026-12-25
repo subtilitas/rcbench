@@ -88,6 +88,10 @@ static int access_cb(uint16_t conn, uint16_t attr,
     (void)arg;
     uint8_t b[BLEOTA_CHUNK_HDR + BLEOTA_CHUNK_MAX];
     uint16_t n = 0;
+    const uint16_t link = (uint16_t)atomic_load(&s_conn);
+    if (link != CONN_NONE && link != conn) {
+        return BLE_ATT_ERR_UNLIKELY;    /* another central holds the link */
+    }
     if (ctxt->op != BLE_GATT_ACCESS_OP_WRITE_CHR) {
         return BLE_ATT_ERR_UNLIKELY;
     }

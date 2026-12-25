@@ -194,13 +194,13 @@ static inline void servo_answers(const hitec_xfer_t *x)
                     g_drv.us + g_drv.boot_ns / 1000u + next_us;
             }
         } else if (g_drv.next_pending) {
-            const uint8_t plus = HITEC_C_ACK;
+            const uint8_t plus[1] = { HITEC_C_ACK };
             const int32_t left = (int32_t)(g_drv.next_at_us - g_drv.us);
 
             /* A `+` sent before the receiver starts is not heard. */
             g_drv.next_pending = false;
             if (left > 0) {
-                reply_bytes(&plus, 1u, (uint32_t)left * 1000u);
+                reply_bytes(plus, 1u, (uint32_t)left * 1000u);
             }
         } else if (g_drv.listen_n > 0u) {
             uint8_t b[HITEC_RX_MAX];

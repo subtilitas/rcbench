@@ -243,6 +243,23 @@ static bool ports_on_of(const node_srv_view_t *v)
 }
 
 /**
+ * @brief What has power: the ports switched on, and with the rail each one
+ *        without a switch.
+ * @param v The view.  @param rail nsr_state().
+ * @return nss_run_out_t.
+ */
+static uint8_t run_out_of(const node_srv_view_t *v, uint8_t rail)
+{
+    if (rail != (uint8_t)NSR_ON) {
+        return rail == (uint8_t)NSR_STARTING ? NSS_OUT_STARTING : NSS_OUT_OFF;
+    }
+    const uint16_t on = (uint16_t)((v->power[LINK_PW_PORT_ON]
+                                    | (uint16_t)~v->power[LINK_PW_FITTED])
+                                   & LINK_PW_PORT_ALL);
+    return on == 0u ? NSS_OUT_RAIL : on == LINK_PW_PORT_ALL ? NSS_OUT_ALL : NSS_OUT_ON;
+}
+
+/**
  * @brief Why the tile area holds no tile.
  * @param v The view.
  * @return nss_data_t.
@@ -291,6 +308,7 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
 {
     const bool sp_on = (v->supply[LINK_SP_FLAGS] & LINK_SP_ONLINE) != 0u;
     m->rail = nsr_state(v);
+    m->run_out = run_out_of(v, m->rail);
     /* RAIL OFF is offered while RAIL reads 1, while the screen's RAIL ON
      * is under way, and while the PD mini the screen switched on is on. */
     m->rail_asked = rail_asked_of(v);
@@ -375,6 +393,13 @@ void nss_build(nss_model_t *m, const node_srv_view_t *v,
     m->ask_run = v->ask.run;
     memcpy(m->ask_addr, v->ask.addr, sizeof m->ask_addr);
     m->ask_left_s = v->ask_left_s;
+    m->run_port = v->ask.open ? 0u : v->run_port;
+    m->run_next = v->run_next;
+    memcpy(m->run_addr, v->run_addr, sizeof m->run_addr);
+    memset(m->who, 0, sizeof m->who);
+    if (m->ask_bonded) {
+        memcpy(m->who, v->who, sizeof m->who);
+    }
     m->ports_on = ports_on_of(v);
     m->data = data_of(v);
     m->power_live = (v->read_rows & (1u << NODE_SRV_ROW_POWER)) != 0u
@@ -576,4 +601,10 @@ size_t nss_fmt_v(uint32_t mv, char *buf, size_t n)
     const int len = snprintf(buf, n, "%u.%02uV", (unsigned)(cv / 100u),
                              (unsigned)(cv % 100u));
     return len > 0 && (size_t)len < n ? (size_t)len : 0u;
+}
+
+bool nss_free_runs(const nss_model_t *m)
+{
+    return m->bond.app_mode && m->board == 4u && m->io_major == 4u
+           && m->io_minor >= LINK_MINOR_RSN9_RAIL;
 }

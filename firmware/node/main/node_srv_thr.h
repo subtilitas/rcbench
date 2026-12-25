@@ -13,6 +13,7 @@
  * | this central's link took no hold on the node's card (ARM or ACCEPT): an ARM kept across a disconnect by the console's `srv ka on` is not its own | RCNODE_SOY_NO_PANEL |
  * | the bindings not read (IDENTITY, then OUTPUTS, OUTPUTS_HI, CHAN_CFG, CHAN_CFG_HI and PROG, each again after a tunnel WRITE to a binding page: nthr_wrote()), or mask is not exactly the outputs the IOmcu drives as throttles (throttle slots and DShot programming ports) | RCNODE_SOY_NOT_THROTTLE |
  * | the throttle aged out (node_srv_pol_t's thr_aged) and the value is not 0 | RCNODE_SOY_THR_AGED |
+ * | none taken since the ARM and the value is not 0 | RCNODE_SOY_THR_FIRST: a run starts at 0 |
  * | otherwise | taken: node_srv_pol_throttle() |
  *
  * The mask check matters because the IOmcu writes one THROTTLE to every
@@ -92,10 +93,12 @@ uint32_t nthr_wrote(uint8_t page);
  * @param p The policy as it stands.
  * @param v The view: the bindings.
  * @param c The write, RCNODE_OP_SRV_THR, decoded.
+ * @param granted nsg_thr_ok(): no grant ended before its run did.
  * @return The verdict.
  */
 nthr_verdict_t nthr_judge(nthr_t *t, const node_srv_pol_t *p,
-                          const node_srv_view_t *v, const rcnode_ctl_t *c);
+                          const node_srv_view_t *v, const rcnode_ctl_t *c,
+                          bool granted);
 
 #ifdef __cplusplus
 }

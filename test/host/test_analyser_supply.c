@@ -343,16 +343,24 @@ TEST_CASE(an_on_asked_and_not_collected_goes_with_the_leave)
 
 TEST_CASE(leaving_leaves_an_output_receiver_did_not_switch_on)
 {
-    static const supply_by_t by[] = { SUPPLY_BY_NONE, SUPPLY_BY_SUPPLY,
-                                      SUPPLY_BY_SERVO, SUPPLY_BY_STICK };
+    static const supply_by_t by[] = { SUPPLY_BY_SUPPLY, SUPPLY_BY_SERVO,
+                                      SUPPLY_BY_STICK };
 
+    /* One nobody switched on here goes off, and the band says so. */
+    start(true);
+    pd.on = true;
+    frames(4u);
+    CHECK_EQ(supply_screen_owner(), SUPPLY_BY_NONE);
+    ui_router_goto(SCREEN_OVERVIEW);
+    frames(4u);
+    CHECK(!pd.on);
+    CHECK(ui_router_alert() != NULL);
+    if (ui_router_alert() != NULL) {
+        CHECK_STR_EQ(ui_router_alert(), TR(SUP_NOBODYS_OFF));
+    }
     for (size_t k = 0u; k < sizeof(by) / sizeof(by[0]); ++k) {
         start(true);
-        if (by[k] == SUPPLY_BY_NONE) {
-            pd.on = true;
-        } else {
-            supply_screen_ask_on(by[k]);
-        }
+        supply_screen_ask_on(by[k]);
         frames(4u);
         CHECK(pd.on);
         CHECK_EQ(supply_screen_owner(), by[k]);
@@ -377,7 +385,7 @@ TEST_CASE(a_leave_under_a_ports_hold_owes_the_off)
     for (int back = 0; back < 2; ++back) {
         start(false);
         supply_on();
-        supply_screen_set_page_held(true);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
         ui_router_goto(SCREEN_OVERVIEW);
         frames(3u);
         CHECK(pd.on);
@@ -387,7 +395,7 @@ TEST_CASE(a_leave_under_a_ports_hold_owes_the_off)
             frame();
             CHECK(!supply_screen_off_owed());
         }
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         frames(3u);
         CHECK_EQ(pd.on, back == 1);
     }
@@ -406,7 +414,7 @@ TEST_CASE(a_hold_ends_with_what_it_would_switch_or_a_stop)
         switch (k) {
         case 0: supply_screen_cancel_on(); break;
         case 1: ui_router_cancel_gestures(); break;
-        case 2: supply_screen_set_page_held(true); break;
+        case 2: supply_screen_set_held(SUPPLY_HOLD_PAGE, true); break;
         case 3: pd.online = false; break;
         case 4: supply_screen_put(7.0f, 2.0f); break;
         case 5: supply_screen_put(6.0f, 1.0f); break;
@@ -421,7 +429,7 @@ TEST_CASE(a_hold_ends_with_what_it_would_switch_or_a_stop)
         frames(60u);
         CHECK_EQ(pd.ons, 0u);
         at_mid(TOUCH_EVENT_UP, analyser_supply_button(), 1u);
-        supply_screen_set_page_held(false);
+        supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
         CHECK_EQ(pd.ons, 0u);
     }
 }
@@ -542,7 +550,7 @@ TEST_CASE(prog_5v_keeps_its_own_hold_press_and_leave)
 TEST_CASE(a_held_supply_refuses_the_hold_and_takes_an_off)
 {
     start(false);
-    supply_screen_set_page_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
     frame();
     at_mid(TOUCH_EVENT_DOWN, analyser_supply_button(), 1u);
     CHECK(!analyser_supply_held());
@@ -995,12 +1003,12 @@ TEST_CASE(the_carrier_without_a_prog_5v_state_and_a_held_supply_are_drawn)
     const gfx_rect_t b = analyser_supply_button();
     const gfx_color_t green = drawn_px(b, 20, 6);
 
-    supply_screen_set_page_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
     frame();
     const gfx_color_t dim = drawn_px(b, 20, 6);
 
     CHECK(dim != green);
-    supply_screen_set_page_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
     frame();
     at_mid(TOUCH_EVENT_DOWN, b, 1u);
     frames(50u);

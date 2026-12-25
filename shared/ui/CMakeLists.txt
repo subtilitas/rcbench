@@ -7,6 +7,8 @@ set(SRCS
     ui_widgets.c
     ui_icons.c
     ui_band.c
+    band_supply.c
+    band_supply_src.c
     ui_wrap.c
     scan_flow.c
     scanner_pane.c
@@ -100,6 +102,7 @@ set(SRCS
     servo_run_held.c
     servo_run_result.c
     servo_run_watch.c
+    servo_orig_keep.c
     servo_ready.c
     servo_power_view.c
     servo_prog_ready.c
@@ -194,6 +197,7 @@ set(SRCS
     prog5v_box.c
     on_clear.c
     run_span.c
+    off_press.c
     supply_refusal.c
     prog_choice.c
     sensors_pane.c
@@ -269,6 +273,7 @@ set(SRCS
     ang_node.c
     srv_node.c
     srv_node_chan.c
+    srv_node_view.c
     srv_win.c
     srv_win_log.c
     srv_tun.c
@@ -341,6 +346,8 @@ set(SRCS
     plane/plane_parts.c
     plane/plane_pop.c
     plane/plane_screen.c
+    plane/plane_sum_draw.c
+    plane/plane_sum_page.c
     plane/plane_text.c
     plane/plane_touch.c
 )

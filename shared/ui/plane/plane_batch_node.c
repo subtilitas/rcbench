@@ -90,6 +90,7 @@ bool pb_node_accept(void)
     return pb_on_node() && pb.on && !pb_driven() && pb_wants(&center)
            && pb_node_why() == NULL && v->fresh
            && v->bond == (uint8_t)SRVB_BONDED
+           && (v->f.flags & RCNODE_SF_RUN_FREE) == 0u  /* it asks nobody */
            && ((v->f.flags & RCNODE_SF_ACCEPTED) == 0u
                || v->f.panel == RCNODE_SRV_STOPPED
                || v->f.panel == RCNODE_SRV_LOST);
@@ -103,7 +104,8 @@ bool pb_node_rows(bool center)
     const srv_view_t *v = srvn_screen_view();
     const char *why = pb_node_why();
     if (why == NULL && !v->fresh) {
-        why = TR(PB_NODE_AWAY);
+        why = v->link == (uint8_t)SRV_LINK_TAKEN ? TR(PB_NODE_TAKEN)
+                                                 : TR(PB_NODE_AWAY);
     } else if (why == NULL && v->bond != (uint8_t)SRVB_BONDED) {
         why = TR(PB_NODE_BOND);
     }
@@ -124,8 +126,6 @@ bool pb_node_rows(bool center)
         return false;
     }
     /* What the hold switches on, all of it, before the finger is down. */
-    const unsigned dv = (!center && pb.run == (uint8_t)PLANE_RUN_TEST)
-                            ? plane_ctl_plane()->pos[pb.b.key].supply_dv : 50u;
     const bool card = servo_run_node_card();
     const char *say = card ? TR(PB_NODE_CARD) : NULL;
     pb_check_t *r = pb_check(TR(PB_L_GOES_ON), say, false);
@@ -136,8 +136,14 @@ bool pb_node_rows(bool center)
         (void)pl_port_text(plane_ctl_plane(), plane_batch_port(&pb.b), port,
                            sizeof(port));
     }
-    (void)snprintf(r->value, sizeof(r->value), TR(PB_T_GOES_ON), dv / 10u,
-                   dv % 10u * 10u, port[0] != '\0' ? ", " : "", port);
+    if (!center && pb.run == (uint8_t)PLANE_RUN_TEST) {
+        /* SUPPLY names the voltages of a TEST. */
+        (void)snprintf(r->value, sizeof(r->value), "%s, ARM", port);
+        return true;
+    }
+    (void)snprintf(r->value, sizeof(r->value), TR(PB_T_GOES_ON),
+                   PB_RUN_DV / 10u, PB_RUN_DV % 10u * 10u,
+                   port[0] != '\0' ? ", " : "", port);
     return true;
 }
 

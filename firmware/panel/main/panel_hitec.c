@@ -78,7 +78,8 @@ static void hitec_command(const hitec_prog_cmd_t *c)
 
     switch (c->kind) {
     case HITEC_PROG_CMD_OPEN:
-        if (hitec_prog_cmd_late(c, atomic_load(&s_errors_found))) {
+        if (hitec_prog_cmd_late(c, atomic_load(&s_errors_found),
+                                prog_offs_asked())) {
             a = HITEC_LINK_START_ERROR;
             break;
         }
@@ -148,11 +149,9 @@ __attribute__((noinline)) void hitec_commands(void)
         s_hitec_stops = stops;
         hitec_link_abort(&s_hitec_link);
     }
-    /* An error ends an OPEN the page has not taken. */
-    static uint32_t errors_seen;
-    const uint32_t errors = atomic_load(&s_errors_found);
-    if (errors != errors_seen) {
-        errors_seen = errors;
+    /* An error or an OFF ends an OPEN the page has not taken. */
+    static prog_cuts_t cuts;
+    if (prog_cuts_moved(&cuts)) {
         hitec_link_error(&s_hitec_link);
     }
 }
@@ -219,6 +218,11 @@ int hitec_taken_port(void)
     hitec_link_readout(&s_hitec_link, &rd);
     return (hitec_prog_port_taken(&rd) && rd.port_no < LINK_PG_PORTS_MAX)
                ? (int)rd.port_no : -1;
+}
+
+uint32_t hitec_faults(void)
+{
+    return hitec_prog_gate_faults(&s_hitec_gate);
 }
 
 /** @brief The node half's publication, as the control task last took it.

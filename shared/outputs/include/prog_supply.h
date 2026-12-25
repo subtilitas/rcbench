@@ -52,6 +52,7 @@ typedef struct {
     bool     writing;    /**< a port writes to the servo's memory          */
     bool     off_held;   /**< the panel's OFF waits for the write          */
     bool     sticky;     /**< the panel's OFF stands: no port ON           */
+    bool     fault;      /**< the heartbeat was lost under this hold       */
     bool     frame_out;  /**< a port has a frame on the wire               */
     bool     off_wait;   /**< an OFF waits for that frame's end            */
     uint32_t now_ms;     /**< the clock of prog_supply_port_frame()        */

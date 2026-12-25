@@ -26,6 +26,48 @@
  * a latch needs the card again.  The grant arms nothing by itself; every
  * ARM it takes is the policy's ARM with all of its checks.
  *
+ * RCNODE_OP_SRV_GRANT (nsg_go()) is the other way to a grant: the 2s hold on
+ * a paired panel, for one run of one port with the set points it was held
+ * for.  No card opens for it, at no time:
+ *
+ * | Event | Result |
+ * | --- | --- |
+ * | GRANT on a bonded link in APP MODE, the link accepted, no latch, SAFE, its number ahead of the link's last one, every set point within the node's own limits | the grant stands for that number, port, roles, central and set points; a grant before it ends |
+ * | GRANT with any of these missing | refused as a whole |
+ * | GRANT again with the same bytes while it stands | the run's word: NSG_WORD_MS starts again |
+ * | GRANT with the same number and other bytes, or with another number while ARMED | refused, and the standing grant ends |
+ * | RUN begin with the number (RCNODE_RUN_GRANTED), no other port on, the set point in force one of the grant's or lower | the ARM goes to the policy; a refusal ends the grant |
+ * | RUN begin with a number that has no grant: ended, used, never taken | refused with NODE_SRV_ARM_NO_GRANT, no card |
+ * | an ON of another port, a rail ON over a higher set point, a raise to a set point it does not name (nsg_on_ok(), nsg_mv_ok()) | refused; an OFF and a lower set point are always taken |
+ * | no GRANT again for NSG_WORD_MS (30000ms), ARMED or SAFE | the grant ends |
+ * | an ON, a raise or a THROTTLE of a central after a grant that ended before its run did or was refused, or after a latch on a link that worked by grants | refused until the next grant, an ARM taken or a card's hold; an ACCEPT does not end it |
+ * | APP MODE off, or the link no longer a bond | the grant ends |
+ * | RUN end, an ARM, an ACCEPT, STOP, PANEL LOST, the link's end, the IOmcu lost | the grant ends as above |
+ *
+ * A grant of this kind that ends while the node is ARMED, or by a refusal,
+ * its missing word or APP MODE, owes every output off (nsg_take_off()).  It is in RAM only: a restart of the node
+ * ends it, and a restart of the panel ends the link.  The panel sends the
+ * word from its run's own step every 5000ms.  A number is used up by the
+ * first GRANT that carries it, taken or not, so a GRANT or a RUN repeated
+ * later gets nothing.
+ *
+ * The node cannot tell the panel from another central with a bond: both
+ * hold keys.  The phone app sends no GRANT.
+ *
+ * An ACCEPT (RCNODE_OP_SRV_ACCEPT, nsg_accept()) accepts the link and ends a
+ * latch; it arms nothing and switches nothing on:
+ *
+ * | The writing link | APP MODE | Result |
+ * | --- | --- | --- |
+ * | a bond at the write and at the pump, on a node that takes GRANT | on | accepted at once with the checks of the card's hold; short of the IOmcu or of the all-off writes it waits NSG_ACCEPT_MS (2000ms) for them |
+ * | the same after a STOP pressed on the node or its stall stop, before the panel's own STOP came | on | the ACCEPT card opens: a person has to answer it |
+ * | any other | on or off | the ACCEPT card opens |
+ *
+ * A link accepted without a hold on the node, by an ACCEPT or by an ARM, is
+ * accepted only while it is a bond and APP MODE is on: nsg_bond() ends the
+ * acceptance with either, with SAFE and every output off.  A STOP ends every
+ * grant and every ACCEPT that waits.
+ *
  * An ARM outside a run (RCNODE_OP_SRV_ARM, nsg_arm()) takes no card from
  * a bonded central while APP MODE is on:
  *
@@ -50,6 +92,7 @@
 
 #include "node_srv_ask.h"
 #include "node_srv_policy.h"
+#include "rcnode.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -57,6 +100,17 @@ extern "C" {
 
 /** @brief SAFE this long ends the grant, ms. */
 #define NSG_SAFE_MS 30000u
+
+/** @brief A panel's grant without the run's word ends after this, ms. */
+#define NSG_WORD_MS 30000u
+
+/** @brief Between two ports of a row the node shows the row at most this long,
+ *         ms: the panel gives a port back in 30000ms and starts the next one
+ *         3000ms later at the latest. */
+#define NSG_ROW_MS 40000u
+
+/** @brief An ACCEPT waits this long for the IOmcu or the all-off writes, ms. */
+#define NSG_ACCEPT_MS 2000u
 
 /** @brief How a grant ended. */
 typedef enum {
@@ -68,7 +122,17 @@ typedef enum {
     NSG_END_IOMCU,    /**< the IOmcu lost */
     NSG_END_REFUSED,  /**< the policy refused a granted ARM */
     NSG_END_SAFE,     /**< SAFE for NSG_SAFE_MS */
+    NSG_END_WORD,     /**< a panel's grant: no word for NSG_WORD_MS */
+    NSG_END_APP,      /**< a panel's grant: APP MODE off, or no bond any more */
 } nsg_end_t;
+
+/** @brief What RCNODE_OP_SRV_GRANT names. */
+typedef struct {
+    uint16_t run;                  /**< the run's number, not 0 */
+    uint16_t roles;                /**< the ARM value */
+    uint16_t mv[RCNODE_GRANT_MVS]; /**< the set points, mV, 0 past the last */
+    uint8_t  port;                 /**< 1 to RCNODE_SRV_CH */
+} nsg_go_t;
 
 /** @brief The grant. */
 typedef struct {
@@ -79,6 +143,22 @@ typedef struct {
     uint32_t safe_ms;  /**< when it went SAFE */
     uint32_t arms;     /**< ARMs taken under it without a card */
     uint8_t  last;     /**< nsg_end_t of the last end */
+    bool     by_panel; /**< RCNODE_OP_SRV_GRANT gave it: go holds its bounds */
+    nsg_go_t go;       /**< them */
+    uint32_t word_ms;  /**< the last GRANT that carried it */
+    uint16_t used;     /**< the highest number that came, 0 none */
+    bool     numbered; /**< it came on this link: a number at or behind it is refused */
+    bool     off;      /**< a panel's grant ended: nsg_take_off() judges it */
+    bool     acc_wait; /**< an ACCEPT without the card waits */
+    uint32_t acc_ms;   /**< when it came */
+    bool     acc_free; /**< the link is accepted without a hold on the node */
+    bool     worked;   /**< a panel's grant was taken on this link */
+    bool     shut;     /**< one ended by anything but its run's end, or a latch came
+                            since: a central's ON, raise and THROTTLE wait for the next
+                            grant, ARM or card */
+    bool     row;      /**< its run ended and a port of the same row follows */
+    uint8_t  row_port; /**< the port that ended */
+    uint32_t row_ms;   /**< when */
 } nsg_t;
 
 /**
@@ -96,6 +176,33 @@ void nsg_init(nsg_t *g);
 bool nsg_end(nsg_t *g, nsg_end_t why);
 
 /**
+ * @brief A STOP: the grant ends, the row too, and on a link that worked by
+ *        grants a central's ON and raise wait for the next grant, ARM or card.
+ * @param g The grant.
+ * @return true when a grant ended.
+ */
+bool nsg_stop(nsg_t *g);
+
+/**
+ * @brief RUN end from the panel.
+ * @param g      The grant.
+ * @param next   A port of the same row follows (RCNODE_RUN_NEXT).
+ * @param now_ms The clock.
+ * @return true when a grant ended.
+ */
+bool nsg_run_end(nsg_t *g, bool next, uint32_t now_ms);
+
+/**
+ * @brief Take a GRANT's number.  On one link they only go up, 1 after 65535:
+ *        one at or behind the last is an old GRANT, however it comes here.
+ *        The first of a link is any but the last one's.
+ * @param g   The grant.
+ * @param run The number.
+ * @return true when it is new; false leaves the last one.
+ */
+bool nsg_number(nsg_t *g, uint16_t run);
+
+/**
  * @brief The policy after its step: every latch, the STOP flag, the link,
  *        the card's acceptance, the IOmcu and NSG_SAFE_MS of SAFE.
  * @param g      The grant.
@@ -104,6 +211,135 @@ bool nsg_end(nsg_t *g, nsg_end_t why);
  * @return The end this step made, NSG_END_NONE when none.
  */
 nsg_end_t nsg_step(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms);
+
+/**
+ * @brief The bond and APP MODE, before nsg_step(): without both a panel's
+ *        grant ends, and an acceptance without a hold on the node with SAFE
+ *        and the all-off writes.
+ * @param g        The grant.
+ * @param p        The policy.
+ * @param bonded   The link counts as bonded (nbd_bonded()).
+ * @param app_mode APP MODE is on.
+ * @return true when a grant or an acceptance ended.
+ */
+bool nsg_bond(nsg_t *g, node_srv_pol_t *p, bool bonded, bool app_mode);
+
+/** @brief How an ACCEPT went (nsg_accept(), nsg_accept_step()). */
+typedef enum {
+    NSG_ACC_NONE = 0, /**< none waits */
+    NSG_ACC_CARD,     /**< the ACCEPT card opened */
+    NSG_ACC_TAKEN,    /**< the link is accepted, no card */
+    NSG_ACC_WAITS,    /**< the IOmcu or the all-off writes first */
+    NSG_ACC_REFUSED,  /**< not within NSG_ACCEPT_MS, or a STOP */
+} nsg_acc_t;
+
+/**
+ * @brief An ACCEPT (RCNODE_OP_SRV_ACCEPT); the grant ends.
+ * @param g       The grant.
+ * @param a       The card.
+ * @param p       The policy.
+ * @param addr    The central's address.
+ * @param free_ok The link was bonded at the write, is now, APP MODE is on and
+ *                the node takes GRANT (nsw_can_go()).
+ * @param now_ms  The clock.
+ * @return How it went.
+ */
+nsg_acc_t nsg_accept(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
+                     const uint8_t addr[6], bool free_ok, uint32_t now_ms);
+
+/**
+ * @brief An ACCEPT that waits, each pump after nsg_bond().
+ * @param g      The grant.
+ * @param a      The card.
+ * @param p      The policy.
+ * @param now_ms The clock.
+ * @return How it went; NSG_ACC_NONE while none waits.
+ */
+nsg_acc_t nsg_accept_step(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
+                          uint32_t now_ms);
+
+/** @brief How a GRANT went (nsg_go()). */
+typedef enum {
+    NSG_GO_TAKEN = 0, /**< the grant stands */
+    NSG_GO_KEPT,      /**< it stood and stands on: the run's word */
+    NSG_GO_REFUSED,   /**< no grant by this one */
+} nsg_gone_t;
+
+/**
+ * @brief A GRANT (RCNODE_OP_SRV_GRANT).
+ * @param g        The grant.
+ * @param p        The policy.
+ * @param go       What it names.
+ * @param addr     The central's address.
+ * @param free_ok  The link was bonded at the write, is now, and APP MODE is on.
+ * @param mv_ok    The node takes every set point of @p go by its own limits.
+ * @param now_ms   The clock.
+ * @return How it went.
+ */
+nsg_gone_t nsg_go(nsg_t *g, const node_srv_pol_t *p, const nsg_go_t *go,
+                  const uint8_t addr[6], bool free_ok, bool mv_ok,
+                  uint32_t now_ms);
+
+/**
+ * @brief A RUN begin that names its grant (RCNODE_RUN_GRANTED): the ARM of
+ *        the grant goes to the policy; never a card.
+ * @param g        The grant.
+ * @param p        The policy.
+ * @param run      The number.
+ * @param addr     The central's address.
+ * @param ports_on POWER's PORT_ON.
+ * @param set_mv   The rail's set point in force, mV; 0 not known.
+ * @param now_ms   The clock.
+ * @return node_srv_pol_arm()'s answer, or NODE_SRV_ARM_NO_GRANT; a refusal is
+ *         the policy's arm_why and ends the grant.
+ */
+node_srv_arm_why_t nsg_run_go(nsg_t *g, node_srv_pol_t *p, uint16_t run,
+                              const uint8_t addr[6], uint16_t ports_on,
+                              uint16_t set_mv, uint32_t now_ms);
+
+/**
+ * @brief Whether a central's ON fits the grant.
+ * @param g      The grant.
+ * @param what   RCNODE_SPT_RAIL and port bits.
+ * @param set_mv The rail's set point in force, mV; 0 not known.
+ * @return true when it does, or while no panel's grant stands.
+ */
+bool nsg_on_ok(const nsg_t *g, uint16_t what, uint16_t set_mv);
+
+/**
+ * @brief Whether a raise to @p mv fits the grant.
+ * @param g  The grant.
+ * @param mv The set point, mV.
+ * @return true when the grant names it, or while no panel's grant stands.
+ */
+bool nsg_mv_ok(const nsg_t *g, uint16_t mv);
+
+/**
+ * @brief The port the RUN page shows.
+ * @param g    The grant.
+ * @param next Receives whether it shows between two ports of a row.
+ * @return A panel's grant's port, or the row's last one until the next; 0
+ *         none.
+ */
+uint8_t nsg_shown(const nsg_t *g, bool *next);
+
+/**
+ * @brief Whether a central's THROTTLE fits: refused after a grant that ended
+ *        before its run did, until the next grant, ARM or card.
+ * @param g The grant.
+ * @return true when it does.
+ */
+bool nsg_thr_ok(const nsg_t *g);
+
+/**
+ * @brief Whether a panel's grant ended with every output owed off: while
+ *        ARMED, or by a refusal, its missing word or APP MODE.  True once
+ *        an end.
+ * @param g The grant.
+ * @param p The policy.
+ * @return true then.
+ */
+bool nsg_take_off(nsg_t *g, const node_srv_pol_t *p);
 
 /**
  * @brief A RUN begin: with the grant of this central and roles the ARM

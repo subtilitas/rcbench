@@ -232,7 +232,7 @@ static void outcome_say(hitec_prog_t *p, const hitec_link_outcome_t *o)
                                       : HITEC_PROG_MSG_ABORTED, 0u);
             break;
         case LINK_HITEC_RESULT_SUPPLY:
-            (void)say(p, HITEC_PROG_MSG_SUPPLY, 0u);
+            (void)say(p, hpe_cut_by(p, HITEC_PROG_MSG_SUPPLY), 0u);
             break;
         case LINK_HITEC_RESULT_NO_LINE:
             (void)say(p, HITEC_PROG_MSG_NO_LINE, 0u);
@@ -252,7 +252,8 @@ static void outcome_say(hitec_prog_t *p, const hitec_link_outcome_t *o)
         (void)say(p, HITEC_PROG_MSG_RESTARTED, 0u);
         break;
     case HITEC_LINK_OUT_DROPPED:
-        (void)say(p, o->error ? HITEC_PROG_MSG_ERROR : HITEC_PROG_MSG_ABORTED, 0u);
+        (void)say(p, o->error ? hpe_cut_by(p, HITEC_PROG_MSG_ERROR)
+                              : HITEC_PROG_MSG_ABORTED, 0u);
         break;
     default:
         (void)say(p, HITEC_PROG_MSG_NO_ANSWER, 0u);
@@ -349,6 +350,7 @@ static void send(hitec_prog_t *p, hitec_prog_cmd_t *cmd)
     }
     cmd->id = p->next_id;
     cmd->errors = p->errors;
+    cmd->offs = p->offs;
     p->cmd = *cmd;
     p->cmd_ready = true;
     p->wait = W_ANSWER;
@@ -402,6 +404,9 @@ static void enter(hitec_prog_t *p)
     const bool classic = p->ses.series == (uint8_t)HITEC_CLASSIC;
     const bool power = !classic && hitec_prog_rail(p);
 
+    if (hpe_off_ends(p)) {
+        return;
+    }
     /* Its callers hand an idle session, and HITEC_SES_OFF_MS is within
      * HITEC_SES_OFF_MS_MAX: the session takes the entry.  A classic one in
      * a single step where the IOmcu decodes both `+`. */
@@ -469,14 +474,15 @@ void hpg_ses_say(hitec_prog_t *p, hitec_ses_t r)
 {
     switch (r) {
     case HITEC_SES_ERR_NO_SERVO:
-        (void)say(p, p->ses.series == (uint8_t)HITEC_CLASSIC
-                         ? HITEC_PROG_MSG_NO_C : HITEC_PROG_MSG_NO_D, 0u);
+        (void)say(p, hpe_cut_by(p, p->ses.series == (uint8_t)HITEC_CLASSIC
+                                       ? HITEC_PROG_MSG_NO_C
+                                       : HITEC_PROG_MSG_NO_D), 0u);
         break;
     case HITEC_SES_ERR_ENTRY:
-        (void)say(p, HITEC_PROG_MSG_ENTRY_BAD, p->ses.last_rx);
+        (void)say(p, hpe_cut_by(p, HITEC_PROG_MSG_ENTRY_BAD), p->ses.last_rx);
         break;
     case HITEC_SES_ERR_READ:
-        (void)say(p, HITEC_PROG_MSG_READ_FAIL, p->ses.fail_addr);
+        (void)say(p, hpe_cut_by(p, HITEC_PROG_MSG_READ_FAIL), p->ses.fail_addr);
         break;
     case HITEC_SES_ERR_CUT:
         (void)say(p, stop_seen(p) ? HITEC_PROG_MSG_STOPPED
@@ -587,7 +593,7 @@ static void not_started(hitec_prog_t *p, unsigned answer)
         (void)say(p, HITEC_PROG_MSG_NO_PAGE, 0u);
         break;
     case HITEC_LINK_START_ERROR:
-        (void)say(p, HITEC_PROG_MSG_ERROR, 0u);
+        (void)say(p, hpe_cut_by(p, HITEC_PROG_MSG_ERROR), 0u);
         break;
     case HITEC_LINK_START_BUSY:
         (void)say(p, HITEC_PROG_MSG_BUSY, 0u);
@@ -1036,6 +1042,7 @@ hitec_prog_msg_id_t hitec_prog_connect(hitec_prog_t *p)
     const hitec_prog_msg_id_t m = from_pwm(p);
 
     p->errors = p->f.errors;
+    p->offs = p->f.offs;
     p->probe = p->probe_next;
     p->probe_next = false;
     if (m != HITEC_PROG_MSG_NONE) {

@@ -18,6 +18,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO / "tools"))
 import rc  # noqa: E402
 import rc_ci  # noqa: E402
+import rc_table  # noqa: E402
 
 CI = rc_ci.WORKFLOWS / "ci.yml"
 STEPS = rc_ci.script_steps(rc_ci.load("ci.yml"))
@@ -100,14 +101,17 @@ def test_every_tool_step_of_ci_is_a_check_or_left_out_by_name():
     """The one-line steps, found again without the reader."""
     text, held = rc.plan(STEPS)
     run = {step.script for step in text}
-    left = {job for job, _ in rc.LEFT_OUT}
+    table = rc_table.load()
+    left = {job for name, job, row in table.jobs()
+            if name == "ci" and row.run != "always"}
     job = ""
     found = 0
     for line in CI.read_text(encoding="utf-8").splitlines():
         if m := re.match(r"  ([a-z][\w-]*):$", line):
             job = m[1]
         m = re.match(r"\s+(?:- )?run: ((?:python3 tools/|ruff ).*)$", line)
-        if m and job not in left and "$" not in m[1]:
+        if m and "$" not in m[1] and (
+                job not in left or "check_sanitizers" in m[1]):
             assert m[1] in run, line
             found += 1
     assert found > 30
@@ -129,12 +133,6 @@ def test_a_renamed_step_with_a_build_stops_rc():
              for step in STEPS]
     with pytest.raises(SystemExit, match="no step.*Unit tests under"):
         rc.plan(steps)
-
-
-def test_what_is_left_out_is_a_job_of_ci():
-    """An entry whose job is gone would hide nothing and say something."""
-    jobs = rc_ci.load("ci.yml")["jobs"]
-    assert {job for job, _ in rc.LEFT_OUT} <= set(jobs)
 
 
 def test_no_check_installs_a_package_or_writes_outside_the_run():
@@ -222,12 +220,13 @@ def recorded(monkeypatch):
     """The names of the checks a run starts, in place of the checks."""
     names = []
 
-    def step(self, name, script, env=None):
+    def step(self, name, script, env=None, cwd=None, minutes=0):
         names.append(name)
         self.scripts = {**getattr(self, "scripts", {}), name: (script, env)}
         return True
     monkeypatch.setattr(rc.Run, "step", step)
     monkeypatch.setattr(rc, "image_needs", lambda image: [])
+    monkeypatch.setattr(rc, "spaced", lambda image, build: "")
     return names
 
 
@@ -242,14 +241,13 @@ def test_a_change_of_c_code_starts_the_analysers_and_images(
         "clang-tidy over 1 changed files", "Unit tests under sanitizers",
         "Describe the cppcheck run", "cppcheck",
         "cppcheck over the firmware", "image iomcu and its checks",
-        "image panel and its checks"]
+        "image iomcu-rbmod and its checks", "image panel and its checks"]
     script, env = run.scripts["clang-tidy over 1 changed files"]
     assert "ci_shards.py" not in script
     files = pathlib.Path(env["RUNNER_TEMP"]) / "files"
     assert files.read_text() == "shared/safety/heartbeat.c\n"
     assert run.scripts["cppcheck"][1]["RUNNER_TEMP"] == rc.posix(
         tmp_path / "records" / "cppcheck")
-    assert "iomcu-rbmod" not in run.scripts["image panel and its checks"][0]
 
 
 def test_a_change_without_c_code_runs_the_suite_alone(run, recorded, capsys):
@@ -332,6 +330,64 @@ def test_an_image_is_built_with_the_options_of_ci():
         assert "${{" not in " ".join(image.commands), image.name
 
 
+def workflow_targets():
+    """(workflow, project, target) of each ESP-IDF build, read again."""
+    out = set()
+    for path in sorted(rc_ci.WORKFLOWS.glob("*.yml")):
+        jobs = rc_ci.load(path.name)["jobs"]
+        for job in jobs.values():
+            rows = (job.get("strategy") or {}).get("matrix", {})
+            rows = rows.get("include") if isinstance(rows, dict) else None
+            for step in job.get("steps") or []:
+                given = step.get("with") or {}
+                if "esp-idf-ci-action" not in (step.get("uses") or ""):
+                    continue
+                for row in rows if isinstance(rows, list) else [{}]:
+                    target = given["target"].replace(
+                        "${{ matrix.target }}", row.get("target", ""))
+                    out.add((path.stem, given["path"], row.get("role", ""),
+                             target))
+    return out
+
+
+def test_every_image_is_built_for_the_target_of_its_workflow():
+    """A build without the target makes an image for the plain ESP32."""
+    theirs = workflow_targets()
+    seen = set()
+    for image in IMAGES.values():
+        if image.kind != "idf":
+            continue
+        builds = [c for c in image.commands if c.endswith(" build")]
+        assert len(builds) == 1, image.name
+        found = re.findall(r"IDF_TARGET=(\w+)", builds[0])
+        assert found == [image.target], image.name
+        role = (image.name.removeprefix("node-")
+                if image.workflow == "node" else "")
+        row = (image.workflow, image.project, role, found[0])
+        assert row in theirs, image.name
+        seen.add(row)
+    # c6.yml also configures the panel, for its components alone.
+    assert theirs - seen == {("c6", "firmware/panel", "", "esp32p4")}
+
+
+def test_a_pico_image_is_configured_as_its_workflow_does():
+    """The board and the platform stand in the options of the line."""
+    for image in IMAGES.values():
+        if image.kind == "pico":
+            text = (rc_ci.WORKFLOWS / f"{image.workflow}.yml").read_text(
+                encoding="utf-8")
+            options = image.commands[0].split(" {build} ", 1)[1]
+            assert options in re.sub(r"\s*\\\n\s*", " ", text), image.name
+
+
+def test_the_c6_image_is_checked_and_named_in_its_build_folder():
+    """The check holds the target; c6-dist does not land in the tree."""
+    image = IMAGES["c6"]
+    assert image.checks == (
+        f"python3 tools/c6_image.py check firmware/c6/slave {image.build} "
+        f"{image.build}/c6-dist",)
+
+
 @pytest.mark.parametrize("name", ["panel", "panel-release", "panel-noinject",
                                   "panel-console"])
 def test_a_panel_is_checked_as_in_ci(name):
@@ -353,11 +409,45 @@ def test_the_panel_carries_the_iomcu_images_of_the_tree(
     made.parent.mkdir(parents=True)
     made.touch()
     line = IMAGES["panel"].commands[0]
-    out = rc.carried(line, True)
+    out, whole = rc.carried(line, tmp_path)
+    assert not whole
     assert f'-D RCBENCH_IOMCU_RBMOD_BIN="{made.as_posix()}" ' in out
     assert "-D RCBENCH_IOMCU_BIN= " in out
     assert "tools/rc build iomcu makes it" in capsys.readouterr().out
-    assert made.as_posix() not in rc.carried(line, False)
+    folder = tmp_path / "firmware/iomcu"
+    for name in ("build/rcbench-iomcu.bin", "build/rcbench-iomcu-la.bin",
+                 "build-rbmod/rcbench-iomcu-rbmod-la.bin"):
+        (folder / name).parent.mkdir(exist_ok=True)
+        (folder / name).touch()
+    assert rc.carried(line, tmp_path)[1]
+
+
+@pytest.mark.parametrize("name", ["panel", "panel-console"])
+def test_the_task_tables_are_compared_with_every_image_carried(
+        name, tmp_path):
+    """The table is that of a panel with all of them, as CI builds it."""
+    image = IMAGES[name]
+    script, _, _ = rc.image_script(image, tmp_path / "b", tmp_path)
+    assert "stack_check.py" in script
+    assert "--check-doc" not in script
+    for m in rc.CARRIED.finditer(image.commands[0]):
+        path = tmp_path / f"firmware/iomcu/build{m[2] or ''}/{m[3]}"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    script, _, _ = rc.image_script(image, tmp_path / "b", tmp_path)
+    assert "--check-doc" in script
+
+
+@pytest.mark.parametrize("when, variants", [
+    ("matrix.variant == 'a' || matrix.variant == 'b'", "ab"),
+    ("matrix.variant != 'a' && matrix.variant != 'b'", "c"),
+    ("matrix.variant == 'c'", "c"), ("!inputs.release", "abc"),
+    ("", "abc")])
+def test_a_step_counts_for_the_variants_of_its_condition(when, variants):
+    """The stack check differs between the variants of the panel."""
+    assert "".join(name for name in "abc"
+                   if rc_ci.for_variant(when, name)) == variants
+    assert rc_ci.for_variant(when, "")
 
 
 def test_an_image_needs_its_toolchain(monkeypatch):
@@ -481,7 +571,7 @@ def test_list_names_images_checks_and_tools(capsys):
     assert rc.main(["list"]) == 0
     out = capsys.readouterr().out
     for word in ("iomcu-rbmod", "The docs agree with the tree",
-                 "not run by rc check:", "Doxygen", "tools/rc list screens"):
+                 "left to CI:", "Doxygen", "tools/rc list screens"):
         assert word in out
 
 
@@ -504,4 +594,4 @@ def test_the_launcher_skips_a_python_that_does_not_run(tmp_path):
     done = subprocess.run(call, env={"PATH": str(tmp_path)}, check=False,
                           capture_output=True, text=True)
     assert done.returncode == 2
-    assert "no Python 3.10 or newer" in done.stderr
+    assert "no Python 3.11 or newer" in done.stderr

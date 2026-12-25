@@ -16,3 +16,7 @@ CONFIG_BT_NIMBLE_SM_LEGACY=n
 CONFIG_BT_NIMBLE_SM_SC=y
 CONFIG_BT_NIMBLE_NVS_PERSIST=y
 CONFIG_BT_NIMBLE_MAX_BONDS=3
+
+# The panel's link and one connection more: a second central is told that the
+# node is taken and turned away (firmware/nodecore/ble/nc_link.h).
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=2
