@@ -7,8 +7,9 @@
  *        the image this panel carries, and holds HOLD 2s TO UPDATE THE
  *        DIAL (THE POWER NODE, THE BALANCE NODE), or HOLD 2s TO REINSTALL
  *        while the device reports the carried version.  POWER NODE
- *        FIRMWARE reads the node's board while the row sends that board's
- *        image: DISPLAY NODE FIRMWARE (ES3C28P), 1.85 NODE FIRMWARE
+ *        FIRMWARE and the hold name the node's board while the row sends
+ *        that board's image: DISPLAY NODE FIRMWARE (ES3C28P), 1.85 NODE
+ *        FIRMWARE
  *        (Waveshare ESP32-S3-Touch-LCD-1.85), 1.69 NODE FIRMWARE
  *        (Waveshare ESP32-S3-Touch-LCD-1.69).
  *
@@ -119,11 +120,13 @@ typedef struct {
     bool         known;      /**< the device is connected and reported its
                                   version                                 */
     fw_version_t running;    /**< that version                            */
+    bool         no_rc;      /**< the device's message has no room for an
+                                  rc (devupd_same())                      */
     bool         have_image; /**< this panel carries an image that passed */
     uint8_t      board;      /**< UPD_DEV_PNODE: upd_dev_board_t of the
                                   image the row sends
                                   (upd_dev_board_of()): the row's
-                                  heading, line and step name it         */
+                                  heading, hold and step name it         */
     fw_version_t carried;    /**< its version                             */
     uint8_t      phase;      /**< DEVUPD_ROW_UPDATING: devupd_phase_t     */
     unsigned     percent;    /**< DEVUPD_SEND: the share taken, 0-100     */

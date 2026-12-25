@@ -180,14 +180,15 @@ void pnode_ctl_hold(pnode_ctl_t *c, bool on, uint32_t now_ms)
 }
 
 bool pnode_ctl_target(const pnode_ctl_t *c, bleu_addr_t *addr, bool *linked,
-                      uint8_t version[3], bool *down)
+                      fw_version_t *version, bool *down)
 {
     if (c == NULL || linked == NULL || version == NULL
         || !rnode_target(&c->core, c->cfg.addr, addr, down)) {
         return false;
     }
     *linked = c->linked && c->info_ok && c->m.have_status;
-    memcpy(version, c->m.status.fw, 3u);
+    const rcnode_status_t *s = &c->m.status;
+    *version = (fw_version_t){ s->fw[0], s->fw[1], s->fw[2], s->fw_rc };
     return true;
 }
 

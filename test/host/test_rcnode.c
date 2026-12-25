@@ -251,7 +251,8 @@ TEST_CASE(a_status_at_its_limits_and_a_sensor_state_past_the_last)
     memset(&s, 0, sizeof s);
     s.hdr.seq = 200u;
     s.hdr.t_node = 0x80000000u;
-    s.flags = 0xFFFFu;
+    s.flags = 0xFFFFu;             /* the upper byte is no flag */
+    s.fw_rc = 0xA5u;
     s.vbat = 4200u;
     s.fw[0] = 0u;
     s.fw[1] = 23u;
@@ -261,7 +262,7 @@ TEST_CASE(a_status_at_its_limits_and_a_sensor_state_past_the_last)
     s.resets = 1u;
     s.dropped = 0x1234u;
     static const uint8_t want[20] = {
-        0x30, 200, 0x00, 0x00, 0x00, 0x80, 0xFF, 0xFF,
+        0x30, 200, 0x00, 0x00, 0x00, 0x80, 0xFF, 0xA5,
         0x68, 0x10, 0, 23, 255, 6, 0xFF, 0xFF,
         0x01, 0x00, 0x34, 0x12,
     };
@@ -272,10 +273,46 @@ TEST_CASE(a_status_at_its_limits_and_a_sensor_state_past_the_last)
     CHECK_EQ(rcnode_decode(b, 20, &p), RCNODE_OK);
     CHECK_EQ(p.u.status.vbat, 4200);
     CHECK_EQ(p.u.status.fw[2], 255);
+    CHECK_EQ(p.u.status.flags, 0x00FF);
+    CHECK_EQ(p.u.status.fw_rc, 0xA5);
     CHECK_EQ(p.u.status.errors, 65535);
     CHECK_EQ(p.u.status.dropped, 0x1234);
     b[13] = (uint8_t)RCNODE_SENSOR_COUNT;
     CHECK_EQ(rcnode_decode(b, 20, &p), RCNODE_ERR_RANGE);
+}
+
+/* The rc in byte 7, 0 to 255: each comes back beside the flags; a packet
+ * of a node built before it carries 0 there and reads as rc 0.  An older
+ * central reads bytes 6 and 7 as one flags field: its bits keep their
+ * places whatever the rc. */
+TEST_CASE(a_status_carries_the_rc_beside_the_flags)
+{
+    for (unsigned rc = 0u; rc <= 255u; ++rc) {
+        rcnode_status_t s;
+        memset(&s, 0, sizeof s);
+        s.flags = RCNODE_ST_SENSOR | RCNODE_ST_SUBSCRIBED;
+        s.fw[1] = 24u;
+        s.fw[2] = 1u;
+        s.fw_rc = (uint8_t)rc;
+        uint8_t b[RCNODE_STATUS_LEN];
+        CHECK_EQ(rcnode_enc_status(&s, b, sizeof b), RCNODE_STATUS_LEN);
+        const uint16_t old = (uint16_t)(b[6] | ((uint16_t)b[7] << 8));
+        CHECK_EQ(old & RCNODE_ST_MASK, RCNODE_ST_SENSOR | RCNODE_ST_SUBSCRIBED);
+        CHECK_EQ(old & RCNODE_ST_UNBIND, 0u);
+        rcnode_pkt_t p;
+        CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+        CHECK_EQ(p.u.status.flags, RCNODE_ST_SENSOR | RCNODE_ST_SUBSCRIBED);
+        CHECK_EQ(p.u.status.fw_rc, rc);
+        CHECK_EQ(p.u.status.fw[2], 1);
+    }
+    static const uint8_t before[20] = {
+        0x30, 0x01, 0xE8, 0x03, 0x00, 0x00, 0x2C, 0x00, 0x93, 0x0F,
+        0x00, 0x18, 0x01, 0x05, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00,
+    };
+    rcnode_pkt_t p;
+    CHECK_EQ(rcnode_decode(before, sizeof before, &p), RCNODE_OK);
+    CHECK_EQ(p.u.status.fw_rc, 0);
+    CHECK_EQ(p.u.status.flags, 0x002C);
 }
 
 TEST_CASE(the_info_names_the_address_lsb_first_and_refuses_role_0)
@@ -1010,6 +1047,7 @@ int main(void)
     RUN(the_encoder_wraps_the_phase_and_refuses_a_quality_over_100);
     RUN(the_balance_flags_are_shared_vibes_bit_for_bit);
     RUN(a_status_at_its_limits_and_a_sensor_state_past_the_last);
+    RUN(a_status_carries_the_rc_beside_the_flags);
     RUN(the_info_names_the_address_lsb_first_and_refuses_role_0);
     RUN(the_info_carries_adcrange_0_and_1_in_byte_17);
     RUN(every_type_refuses_another_length_and_an_unknown_type_is_refused);

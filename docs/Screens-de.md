@@ -840,8 +840,8 @@ eintreffender Alarm ersetzt einen sichtbaren Hinweis.
 | 2s HALTEN: C6-FUNK NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die C6-Firmware dieses Release neu zu installieren. WLAN bleibt beim Senden aus.` |
 | 2s HALTEN ZUM DIAL-UPDATE auf EINZELNE UPDATES | `Halte 2s, um das Dial zu aktualisieren. Der Drehknopf ruht bis zur neuen Verbindung.` |
 | 2s HALTEN: DIAL-FIRMWARE NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die Dial-Firmware dieses Release neu zu installieren.` |
-| 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE auf EINZELNE UPDATES | `Halte 2s, um das Leistungsmodul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.` |
-| 2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die Leistungsmodul-Firmware dieses Release neu zu installieren.` |
+| 2s HALTEN ZUM LEISTUNGSMODUL-UPDATE auf EINZELNE UPDATES | `Halte 2s, um das Modul zu aktualisieren. Messwerte ruhen bis zur neuen Verbindung.` |
+| 2s HALTEN: LEISTUNGSMODUL NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die Modul-Firmware dieses Release neu zu installieren.` |
 | 2s HALTEN ZUM AUSWUCHTMODUL-UPDATE auf EINZELNE UPDATES | `Halte 2s, um das Auswuchtmodul zu aktualisieren. Messungen ruhen bis zur neuen Verbindung.` |
 | 2s HALTEN: AUSWUCHTMODUL NEU INSTALLIEREN auf EINZELNE UPDATES | `Halte 2s, um die Auswuchtmodul-Firmware dieses Release neu zu installieren.` |
 | 2s HALTEN ZUM LÖSCHEN ALLER PIN-ZUORDNUNGEN auf OUTPUTS | `Halte 2s, um alle Pin-Zuordnungen zu löschen.` |
@@ -9807,6 +9807,10 @@ Update seit dem Start des Panels lief und fehlschlug, bleibt aktuell:
 Seine Zeile zeigt `FEHLGESCHLAGEN`, die Karte die Zeile der Meldung in der
 Warnfarbe, und das Halten ist der neue Versuch.
 
+Die Zeile eines Schritts nennt die Version, die sein Ziel ausführt. Eine
+Version, die für den Platz links von ihrem Etikett zu breit ist, steht in
+der Schrift 8 x 16 oder 6 x 12.
+
 ![Schritt 2: der IOmcu](img/de/updates-step-iomcu.png)
 
 | Etikett | Bedeutung |
@@ -10481,7 +10485,9 @@ Die Zeile DIAL-FIRMWARE zeigt die Firmware des M5Stack Dial:
 Dial genannt hat, oder `nicht verbunden`, und die Version des Release, das
 das Panel ausführt. Daneben `2s HALTEN ZUM
 DIAL-UPDATE`, oder `2s HALTEN: DIAL-FIRMWARE NEU INSTALLIEREN`, solange
-das Dial diese Version meldet. Das Dial und sein Update stehen
+das Dial diese Version meldet. Das INFO des Dial nennt keinen Release
+Candidate: Ein Dial auf einem liest sich wie das finale Release, und jeder
+rc seines MAJOR.MINOR.PATCH zählt als die Version, die es ausführt. Das Dial und sein Update stehen
 in [Das M5Stack Dial: Update über Bluetooth
 LE](Dial-de.md#update-über-bluetooth-le).
 
@@ -10560,7 +10566,23 @@ Die Zeilen LEISTUNGSMODUL-FIRMWARE und AUSWUCHTMODUL-FIRMWARE zeigen die
 Firmware eines Moduls: `Modul: 0.23.18. Release: 0.24.1-rc7.`, die
 Version, die das STATUS-Paket des Moduls auf der laufenden Verbindung
 genannt hat, oder `nicht verbunden`, und die Version des Release, das
-das Panel ausführt. Die Images der beiden Rollen
+das Panel ausführt. Eine Zeile, die breiter als ihre 496px ist, steht in
+der Schrift 8 x 16.
+
+Ein Modul nennt seinen Release Candidate ab 0.24.1-rc8, als `-rcN` hinter
+seiner Version. Ein älteres Modul auf einem Release Candidate nennt nur
+MAJOR.MINOR.PATCH, wie ein finales Release. Ein anderes MAJOR.MINOR.PATCH
+als das des Release aktualisiert immer. Bei demselben entscheidet der rc,
+für das Halten, für `Andere Version` und für den Schritt auf UPDATES:
+
+| Das Modul nennt | Das Release ist | Das Halten |
+| --- | --- | --- |
+| einen rc | derselbe rc | installiert neu |
+| einen rc | ein anderer rc oder das finale Release | aktualisiert |
+| keinen rc | ein rc | aktualisiert: Das Modul führt das finale Release aus oder einen rc, den es nicht nennt |
+| keinen rc | das finale Release | installiert neu: Ein Modul auf einem rc, den es nicht nennt, liest sich wie eines auf dem finalen Release |
+
+Die Images der beiden Rollen
 unterscheiden sich: Die Zeile des Leistungsmoduls sendet das
 Leistungs-Image, die des Auswuchtmoduls das Auswucht-Image, und ein
 Modul lehnt ein Image einer anderen Update-Art ab. Ein C6-Modul, das in
@@ -10581,16 +10603,18 @@ das Waveshare ESP32-S3-Touch-LCD-1.85 (Board 3) und
 `rcbench-node-ws169-<Version>.bin` für das Waveshare
 ESP32-S3-Touch-LCD-1.69 (Board 5). Die Zeile nennt das Board des Image, das sie sendet:
 
-| Image | Überschrift | Zeile | Schritt | Band |
-| --- | --- | --- | --- | --- |
-| `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSMODUL-FIRMWARE` | `Modul: 0.23.18. Release: 0.24.1-rc7.` | `LEISTUNGSMODUL` | `Leistungsmodul` |
-| `rcbench-node-display-<Version>.bin` | `ANZEIGEMODUL-FIRMWARE` | `Anzeigemodul: 0.23.18. Release: 0.24.1-rc7.` | `ANZEIGEMODUL` | `Anzeigemodul` |
-| `rcbench-node-ws185-<Version>.bin` | `1.85-MODUL-FIRMWARE` | `1.85-Modul: 0.23.18. Release: 0.24.1-rc7.` | `1.85-MODUL` | `1.85-Modul` |
-| `rcbench-node-ws169-<Version>.bin` | `1.69-MODUL-FIRMWARE` | `1.69-Modul: 0.23.18. Release: 0.24.1-rc7.` | `1.69-MODUL` | `1.69-Modul` |
+| Image | Überschrift | Schritt und Halten | Band |
+| --- | --- | --- | --- |
+| `rcbench-node-pwr-<Version>.bin` | `LEISTUNGSMODUL-FIRMWARE` | `LEISTUNGSMODUL` | `Leistungsmodul` |
+| `rcbench-node-display-<Version>.bin` | `ANZEIGEMODUL-FIRMWARE` | `ANZEIGEMODUL` | `Anzeigemodul` |
+| `rcbench-node-ws185-<Version>.bin` | `1.85-MODUL-FIRMWARE` | `1.85-MODUL` | `1.85-Modul` |
+| `rcbench-node-ws169-<Version>.bin` | `1.69-MODUL-FIRMWARE` | `1.69-MODUL` | `1.69-Modul` |
 
 Die Konsole des Panels nennt dieselben Boards auf Englisch. Das
-Halten, seine Beschriftungen und die BOOT-Frage (IO0 am Anzeigemodul)
-sind die des Leistungsmoduls. Vor dem ersten Byte hält das Panel das
+Halten und sein Fortschritt nennen das Board wie die Überschrift:
+`2s HALTEN ZUM ANZEIGEMODUL-UPDATE`, `2s HALTEN: 1.85-MODUL NEU
+INSTALLIEREN`, `ANZEIGEMODUL-UPDATE 37%`. Die BOOT-Frage ist die des
+Leistungsmoduls (IO0 am Anzeigemodul). Vor dem ersten Byte hält das Panel das
 Image gegen Chip und Update-Art dieses Boards; passt es nicht, endet das
 Update mit `Anzeigemodul-Update abgebrochen: Image für eine andere
 Platine. Vorherige Firmware läuft.` Ein Board, für das es kein Image

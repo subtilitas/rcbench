@@ -650,13 +650,16 @@ TEST_CASE(the_row_offers_the_hold_only_when_nothing_stands_in_the_way)
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_REINSTALL);
     in.running = (fw_version_t){ 1u, 0u, 0u, 0u };
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_READY);
-    /* A device reports no rc: an rc image of the number it runs is the
-     * carried version, REINSTALL, and one of a higher number READY. */
+    /* The Dial's message has no room for an rc: an rc image of the number
+     * it runs is the carried version, REINSTALL, and one of a higher
+     * number READY. */
+    in.no_rc = true;
     in.carried = (fw_version_t){ 0u, 25u, 0u, 1u };
     in.running = (fw_version_t){ 0u, 25u, 0u, 0u };
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_REINSTALL);
     in.running = (fw_version_t){ 0u, 24u, 0u, 0u };
     CHECK_EQ(devupd_row(&in), DEVUPD_ROW_READY);
+    in.no_rc = false;
     in.carried = (fw_version_t){ 0u, 25u, 0u, 0u };
     in.running = (fw_version_t){ 1u, 0u, 0u, 0u };
     in.known = false;
@@ -764,19 +767,105 @@ TEST_CASE(a_link_lost_after_end_leaves_the_install_to_the_version)
 
     const fw_version_t want = { 0u, 25u, 0u, 0u };
     const fw_version_t old = { 0u, 24u, 0u, 0u };
-    CHECK_EQ(devupd_settle(false, old, want, 0u), DEVUPD_SETTLE_WAIT);
-    CHECK_EQ(devupd_settle(false, old, want, DEVUPD_SETTLE_MS - 1u),
+    CHECK_EQ(devupd_settle(false, old, false, want, 0u), DEVUPD_SETTLE_WAIT);
+    CHECK_EQ(devupd_settle(false, old, false, want, DEVUPD_SETTLE_MS - 1u),
              DEVUPD_SETTLE_WAIT);
-    CHECK_EQ(devupd_settle(false, old, want, DEVUPD_SETTLE_MS),
+    CHECK_EQ(devupd_settle(false, old, false, want, DEVUPD_SETTLE_MS),
              DEVUPD_SETTLE_UNKNOWN);
-    CHECK_EQ(devupd_settle(true, want, want, 10u), DEVUPD_SETTLE_DONE);
-    CHECK_EQ(devupd_settle(true, old, want, 10u), DEVUPD_SETTLE_FAILED);
-    CHECK_EQ(devupd_settle(true, want, want, DEVUPD_SETTLE_MS + 1u),
+    CHECK_EQ(devupd_settle(true, want, false, want, 10u), DEVUPD_SETTLE_DONE);
+    CHECK_EQ(devupd_settle(true, old, false, want, 10u), DEVUPD_SETTLE_FAILED);
+    CHECK_EQ(devupd_settle(true, want, false, want, DEVUPD_SETTLE_MS + 1u),
              DEVUPD_SETTLE_DONE);
-    /* An rc image installed: the device reports 0.25.0, no rc. */
+    /* An rc image installed on the Dial: it reports 0.25.0, no rc. */
     const fw_version_t want_rc = { 0u, 25u, 0u, 2u };
-    CHECK_EQ(devupd_settle(true, want, want_rc, 10u), DEVUPD_SETTLE_DONE);
-    CHECK_EQ(devupd_settle(true, old, want_rc, 10u), DEVUPD_SETTLE_FAILED);
+    CHECK_EQ(devupd_settle(true, want, true, want_rc, 10u),
+             DEVUPD_SETTLE_DONE);
+    CHECK_EQ(devupd_settle(true, old, true, want_rc, 10u),
+             DEVUPD_SETTLE_FAILED);
+}
+
+/** @brief A node on @p run beside an image @p image: the row, the settle
+ *         and the older mark. */
+typedef struct {
+    fw_version_t run;    /**< the version its STATUS names */
+    fw_version_t image;  /**< the carried image */
+    bool         same;   /**< REINSTALL, and a settle DONE */
+    bool         older;  /**< the image is older */
+} rc_case_t;
+
+/* A node names its rc; rc 0 is a final release or a node built before the
+ * rc.  Every pair of old and new node with an rc and a final image. */
+TEST_CASE(a_nodes_rc_decides_the_row_and_the_settle)
+{
+    static const rc_case_t k[] = {
+        /* the rc named */
+        { { 0u, 24u, 1u, 8u }, { 0u, 24u, 1u, 9u }, false, false },
+        { { 0u, 24u, 1u, 9u }, { 0u, 24u, 1u, 9u }, true, false },
+        { { 0u, 24u, 1u, 10u }, { 0u, 24u, 1u, 9u }, false, true },
+        { { 0u, 24u, 1u, 9u }, { 0u, 24u, 1u, 0u }, false, false },
+        { { 0u, 24u, 1u, 255u }, { 0u, 24u, 1u, 254u }, false, true },
+        { { 0u, 24u, 2u, 1u }, { 0u, 24u, 1u, 9u }, false, true },
+        { { 0u, 24u, 1u, 9u }, { 0u, 24u, 2u, 1u }, false, false },
+        { { 0u, 24u, 1u, 5u }, { 0u, 24u, 1u, 7u }, false, false },
+        /* rc 0: another version than an rc image, no order said */
+        { { 0u, 24u, 1u, 0u }, { 0u, 24u, 1u, 8u }, false, false },
+        { { 0u, 24u, 1u, 0u }, { 0u, 24u, 1u, 9u }, false, false },
+        { { 0u, 25u, 0u, 0u }, { 0u, 25u, 0u, 1u }, false, false },
+        /* a final image: the same */
+        { { 0u, 24u, 1u, 0u }, { 0u, 24u, 1u, 0u }, true, false },
+        { { 0u, 24u, 0u, 0u }, { 0u, 24u, 1u, 0u }, false, false },
+        { { 0u, 24u, 2u, 0u }, { 0u, 24u, 1u, 9u }, false, true },
+        /* an rc image built before the rc in STATUS names none after its
+         * install: the same, or it was offered for ever */
+        { { 0u, 24u, 1u, 0u }, { 0u, 24u, 1u, 7u }, true, false },
+        { { 0u, 24u, 0u, 0u }, { 0u, 24u, 0u, 9u }, true, false },
+    };
+    for (unsigned i = 0u; i < sizeof k / sizeof k[0]; ++i) {
+        const devupd_row_in_t in = {
+            .have_image = true, .image_ok = true, .linked = true,
+            .known = true, .running = k[i].run, .carried = k[i].image,
+        };
+        const devupd_row_t row = devupd_row(&in);
+        const devupd_settle_t end =
+            devupd_settle(true, k[i].run, false, k[i].image, 10u);
+        if (row != (k[i].same ? DEVUPD_ROW_REINSTALL : DEVUPD_ROW_READY)
+            || end != (k[i].same ? DEVUPD_SETTLE_DONE : DEVUPD_SETTLE_FAILED)
+            || devupd_image_older(k[i].run, k[i].image, false)
+                   != k[i].older) {
+            T_FAIL("case %u: row %d, settle %d, want same %d older %d", i,
+                   (int)row, (int)end, k[i].same, k[i].older);
+        }
+        /* The Dial, no room for an rc: MAJOR.MINOR.PATCH alone. */
+        const bool base = fw_version_cmp_base(k[i].run, k[i].image) == 0;
+        CHECK_EQ(devupd_same(k[i].run, k[i].image, true), base);
+        if (base) {
+            CHECK(!devupd_image_older(k[i].run, k[i].image, true));
+        }
+    }
+    /* Whatever a node ran before: once it names the image's own version,
+     * nothing is offered. */
+    for (uint16_t rc = 0u; rc <= FW_VERSION_RC_MAX; ++rc) {
+        const fw_version_t v = { 0u, 24u, 1u, rc };
+        CHECK(devupd_same(v, v, false));
+    }
+}
+
+/* The settler hands on that a device's message has no room for an rc: the
+ * Dial back on 0.25.0 has the rc image, a node on 0.25.0 has not. */
+TEST_CASE(the_settler_tells_the_dial_from_a_node_without_an_rc)
+{
+    const fw_version_t want = { 0u, 25u, 0u, 2u };
+    const fw_version_t told = { 0u, 25u, 0u, 0u };
+    for (unsigned dial = 0u; dial < 2u; ++dial) {
+        devupd_settler_t st;
+        memset(&st, 0, sizeof st);
+        devupd_settler_arm(&st, 0u, want, 0u);
+        const devupd_seen_t seen = { true, told, dial != 0u };
+        devupd_settled_t out;
+        CHECK(devupd_settler_step(&st, &seen, 1u, 10u, false, &out));
+        CHECK_EQ(out.r, dial != 0u ? DEVUPD_SETTLE_DONE
+                                   : DEVUPD_SETTLE_FAILED);
+    }
 }
 
 /* END's write answer never comes, as when the response is lost after the
@@ -1023,8 +1112,8 @@ TEST_CASE(the_settle_reads_its_own_device_and_reports_before_a_new_start)
     CHECK(!devupd_settler_step(&st, seen, 3u, 0u, false, &out));
     devupd_settler_arm(&st, 1u, want, 1000u);
     /* Devices 0 and 2 report the wanted version: device 1 still waits. */
-    seen[0] = (devupd_seen_t){ true, want };
-    seen[2] = (devupd_seen_t){ true, want };
+    seen[0] = (devupd_seen_t){ true, want, false };
+    seen[2] = (devupd_seen_t){ true, want, false };
     CHECK(!devupd_settler_step(&st, seen, 3u, 2000u, false, &out));
     CHECK(st.pending);
     /* Device 2's start: device 1 has not reported, so unknown, and the
@@ -1036,7 +1125,7 @@ TEST_CASE(the_settle_reads_its_own_device_and_reports_before_a_new_start)
     CHECK(!devupd_settler_step(&st, seen, 3u, 4000u, false, &out));
     /* Device 1 back on the old version, a start: failed, its version. */
     devupd_settler_arm(&st, 1u, want, 1000u);
-    seen[1] = (devupd_seen_t){ true, old };
+    seen[1] = (devupd_seen_t){ true, old, false };
     CHECK(devupd_settler_step(&st, seen, 3u, 3000u, true, &out));
     CHECK_EQ(out.r, DEVUPD_SETTLE_FAILED);
     CHECK_EQ(out.running.patch, 11u);
@@ -1050,7 +1139,7 @@ TEST_CASE(the_settle_reads_its_own_device_and_reports_before_a_new_start)
                               false, &out));
     CHECK_EQ(out.r, DEVUPD_SETTLE_UNKNOWN);
     devupd_settler_arm(&st, 1u, want, 1000u);
-    seen[1] = (devupd_seen_t){ true, want };
+    seen[1] = (devupd_seen_t){ true, want, false };
     CHECK(devupd_settler_step(&st, seen, 3u, 1500u, false, &out));
     CHECK_EQ(out.r, DEVUPD_SETTLE_DONE);
     /* A device past the table reads as not reported. */
@@ -1066,6 +1155,8 @@ int main(void)
     RUN(a_whole_image_goes_in_order_and_installs);
     RUN(a_lossless_link_with_latency_sends_every_byte_once);
     RUN(a_link_lost_after_end_leaves_the_install_to_the_version);
+    RUN(a_nodes_rc_decides_the_row_and_the_settle);
+    RUN(the_settler_tells_the_dial_from_a_node_without_an_rc);
     RUN(an_unanswered_end_write_leaves_the_install_to_the_version);
     RUN(the_gate_reads_busy_from_the_ask_to_the_end_and_refuses_armed);
     RUN(a_lost_chunk_is_sent_again_from_the_devices_offset);

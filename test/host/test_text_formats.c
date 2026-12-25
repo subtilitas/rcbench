@@ -159,9 +159,9 @@ static const format_args_t k_args[] = {
     { TX_UPD_FETCH_VERSION,   { "65535.65535.65535", "65535.65535.65535" } },
     { TX_UPD_WIZ_FOR_PANEL,   { "65535.65535.65535" } },
     /* A refusal under an update: the longest UPD_RUNS_ name. */
-    { TX_ALERT_SUPPLY_UPD,  { "Das Leistungsmodul-Update" } },
-    { TX_ALERT_P5_UPD,      { "Das Leistungsmodul-Update" } },
-    { TX_ALERT_PROG_UPD,    { "Das Leistungsmodul-Update" } },
+    { TX_ALERT_SUPPLY_UPD,  { "Das Auswuchtmodul-Update" } },
+    { TX_ALERT_P5_UPD,      { "Das Auswuchtmodul-Update" } },
+    { TX_ALERT_PROG_UPD,    { "Das Auswuchtmodul-Update" } },
     /* LOGS' footer messages: the name of a log the bench wrote. */
     { TX_LOG_CANNOT_OPEN,   { "ATEST001.CSV" } },
     { TX_LOG_IS_FOLDER,     { "ATEST001.CSV" } },
