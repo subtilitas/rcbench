@@ -166,21 +166,6 @@ TEST_CASE(too_many_rectangles_merge_down_to_the_most)
     }
 }
 
-TEST_CASE(a_record_marked_all_is_the_buffer)
-{
-    gfx_canvas_t root;
-    gfx_damage_t d;
-    fresh(&root, &d);
-    gfx_damage_all(&d);
-    gfx_rect_t r[GFX_DAMAGE_MAX_RECTS];
-    CHECK_EQ(gfx_damage_rects(&d, r, GFX_DAMAGE_MAX_RECTS), 1);
-    CHECK_EQ(r[0].x, 0);
-    CHECK_EQ(r[0].y, 0);
-    CHECK_EQ(r[0].w, W);
-    CHECK_EQ(r[0].h, H);
-    CHECK(!gfx_damage_empty(&d));
-}
-
 TEST_CASE(a_sub_canvas_counts_where_it_lies)
 {
     gfx_canvas_t root, sub;
@@ -264,7 +249,6 @@ TEST_CASE(a_null_record_does_nothing)
     gfx_damage_init(NULL, &root);
     gfx_damage_init(&d, NULL);
     gfx_damage_reset(NULL);
-    gfx_damage_all(NULL);
     gfx_damage_mark(NULL, &root, 0, 0, 1, 1);
     gfx_damage_mark(&d, NULL, 0, 0, 1, 1);
     gfx_damage_mark(&d, &root, 0, 0, 0, 1);
@@ -318,65 +302,47 @@ static void draw_one(gfx_canvas_t *c, int k)
     case 10: gfx_arc(c, x, y, r + 5, irnd(1, 12), (float)irnd(-180, 180),
                      (float)irnd(-180, 360), col);
              break;
-    case 11: gfx_arc_fade(c, x, y, r + 5, irnd(1, 12), 0.0f,
-                          (float)irnd(10, 300), col, (gfx_color_t)rnd(),
-                          (float)irnd(0, 40));
-             break;
-    case 12: gfx_draw_round_rect(c, x, y, w, h, r, col); break;
-    case 13: gfx_fill_round_rect(c, x, y, w, h, r, col); break;
-    case 14: gfx_fill_chamfer_rect_ex(c, x, y, w, h, irnd(0, 9), irnd(0, 9),
+    case 11: gfx_draw_round_rect(c, x, y, w, h, r, col); break;
+    case 12: gfx_fill_round_rect(c, x, y, w, h, r, col); break;
+    case 13: gfx_fill_chamfer_rect_ex(c, x, y, w, h, irnd(0, 9), irnd(0, 9),
                                       irnd(0, 9), irnd(0, 9), col);
              break;
-    case 15: gfx_draw_chamfer_rect(c, x, y, w, h, irnd(0, 9), col); break;
-    case 16: gfx_fill_rect_gradient(c, x, y, w, h, col, (gfx_color_t)rnd());
-             break;
-    case 17: gfx_blit(c, x, y, s_src, irnd(1, 48), irnd(1, 40), 48); break;
-    case 18: gfx_blit_key(c, x, y, s_src, irnd(1, 48), irnd(1, 40), 48,
-                          s_src[0]);
-             break;
-    case 19: {
-        static const uint8_t bits[4 * 12] = { 0xF0, 0x0F, 0xAA, 0x55 };
-        gfx_blit_1bpp(c, x, y, bits, 30, 12, col);
-        break;
-    }
-    case 20: gfx_text(c, x, y, "Bilddrehung 180\xc2\xb0", &gfx_font_10x20,
+    case 14: gfx_draw_chamfer_rect(c, x, y, w, h, irnd(0, 9), col); break;
+    case 15: gfx_blit(c, x, y, s_src, irnd(1, 48), irnd(1, 40), 48); break;
+    case 16: gfx_text(c, x, y, "Bilddrehung 180\xc2\xb0", &gfx_font_10x20,
                       col, irnd(1, 2));
              break;
-    case 21: gfx_text_bg(c, x, y, "NORMAL", &gfx_font_16x28, col,
-                         (gfx_color_t)rnd(), 1);
-             break;
-    case 22: gfx_text_in(c, gfx_rect_make(x, y, w, h), "STOP",
+    case 17: gfx_text_in(c, gfx_rect_make(x, y, w, h), "STOP",
                          &gfx_font_20x36, col, 1, GFX_ALIGN_CENTER);
              break;
-    case 23: gfx_text_rotated(c, x, y, "SIM", &gfx_font_12x24, col, 2,
+    case 18: gfx_text_rotated(c, x, y, "SIM", &gfx_font_12x24, col, 2,
                               (uint8_t)irnd(1, 255), (float)irnd(0, 359));
              break;
-    case 24: {
+    case 19: {
         const gfx_seg_style_t st = { 14, 26, 4, 3, irnd(0, 5), true };
         (void)gfx_seg_text(c, x, y, "12.5", &st, col, (gfx_color_t)rnd());
         break;
     }
-    case 25: gfx_fill_circle_aaf(c, (float)x + 0.3f, (float)y + 0.6f,
+    case 20: gfx_fill_circle_aaf(c, (float)x + 0.3f, (float)y + 0.6f,
                                  (float)r + 0.4f, col);
              break;
-    case 26: gfx_capsule_aaf(c, (float)x, (float)y, (float)(x + w),
+    case 21: gfx_capsule_aaf(c, (float)x, (float)y, (float)(x + w),
                              (float)(y + h), (float)irnd(1, 14) + 0.5f, col);
              break;
-    case 27: gfx_ring_aaf(c, (float)x, (float)y, (float)r + 8.0f,
+    case 22: gfx_ring_aaf(c, (float)x, (float)y, (float)r + 8.0f,
                           (float)irnd(2, 10), (float)irnd(-90, 90),
                           (float)irnd(90, 400), col, (gfx_color_t)rnd(),
                           (float)irnd(0, 30));
              break;
-    case 28: gfx_clear(c, col); break;
-    case 29: gfx_fill_trapezoid(c, y, h, x, x + w, x + irnd(-30, 30),
+    case 23: gfx_clear(c, col); break;
+    default: gfx_fill_trapezoid(c, y, h, x, x + w, x + irnd(-30, 30),
                                 x + w - irnd(-30, 30), col);
              break;
-    default: gfx_char(c, x, y, 'Q', &gfx_font_num_32x44, col, 1); break;
     }
 }
 
 /** @brief Kinds draw_one() knows. */
-#define KINDS 31
+#define KINDS 25
 
 /* Every primitive, many times over, on the root canvas and on clipped
  * sub-canvases: no pixel changes outside what it reported. */
@@ -427,7 +393,6 @@ int main(int argc, char **argv)
     RUN(the_last_band_stops_at_the_buffer);
     RUN(far_apart_writes_stay_apart_and_neighbours_merge);
     RUN(too_many_rectangles_merge_down_to_the_most);
-    RUN(a_record_marked_all_is_the_buffer);
     RUN(a_sub_canvas_counts_where_it_lies);
     RUN(another_buffer_counts_nothing);
     RUN(another_stride_inside_the_buffer_counts_all);

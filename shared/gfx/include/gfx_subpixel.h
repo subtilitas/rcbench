@@ -56,7 +56,7 @@ void gfx_capsule_aaf(gfx_canvas_t *c, float ax, float ay, float bx, float by,
  * @brief A ring, or an arc of one, solved per pixel from its distance and
  *        direction to the center.
  *
- * gfx_arc_fade() walks its arc and rounds each step to a pixel.  This one
+ * gfx_arc() walks its arc and rounds each step to a pixel.  This one
  * blends the band's two edges and the arc's two ends over half a pixel
  * either side, the ends measured along the arc at each pixel's radius.  A
  * span of 360deg or more is the whole ring.  A pixel whose center lies

@@ -647,18 +647,6 @@ void gfx_draw_chamfer_rect(gfx_canvas_t *c, int x, int y, int w, int h,
     gfx_draw_chamfer_rect_ex(c, x, y, w, h, cut, cut, cut, cut, color);
 }
 
-void gfx_fill_rect_gradient(gfx_canvas_t *c, int x, int y, int w, int h,
-                            gfx_color_t a, gfx_color_t b)
-{
-    if (!canvas_ok(c) || w <= 0 || h <= 0) {
-        return;
-    }
-    for (int row = 0; row < h; ++row) {
-        const uint8_t t = (uint8_t)((h > 1) ? (row * 255) / (h - 1) : 0);
-        gfx_hline(c, x, y + row, w, gfx_lerp(a, b, t));
-    }
-}
-
 /* ------------------------------------------------------------------- blits */
 
 void gfx_blit(gfx_canvas_t *c, int x, int y, const gfx_color_t *src,
@@ -682,50 +670,6 @@ void gfx_blit(gfx_canvas_t *c, int x, int y, const gfx_color_t *src,
         const gfx_color_t *s = src + (ptrdiff_t)(sy + row) * src_stride + sx;
         gfx_color_t *d = c->pixels + (ptrdiff_t)(r.y + row) * c->stride + r.x;
         memcpy(d, s, (size_t)r.w * sizeof(gfx_color_t));
-    }
-}
-
-void gfx_blit_key(gfx_canvas_t *c, int x, int y, const gfx_color_t *src,
-                  int w, int h, int32_t src_stride, gfx_color_t key)
-{
-    if (!canvas_ok(c) || !src || w <= 0 || h <= 0) {
-        return;
-    }
-    if (src_stride <= 0) {
-        src_stride = w;
-    }
-    gfx_rect_t r;
-    if (!gfx_rect_intersect(gfx_rect_make(x, y, w, h), c->clip, &r)) {
-        return;
-    }
-    GFX_DAMAGE(c, r.x, r.y, r.w, r.h);
-    int sx = r.x - x;
-    int sy = r.y - y;
-    for (int row = 0; row < r.h; ++row) {
-        const gfx_color_t *s = src + (ptrdiff_t)(sy + row) * src_stride + sx;
-        gfx_color_t *d = c->pixels + (ptrdiff_t)(r.y + row) * c->stride + r.x;
-        for (int col = 0; col < r.w; ++col) {
-            if (s[col] != key) {
-                d[col] = s[col];
-            }
-        }
-    }
-}
-
-void gfx_blit_1bpp(gfx_canvas_t *c, int x, int y, const uint8_t *bits,
-                   int w, int h, gfx_color_t fg)
-{
-    if (!canvas_ok(c) || !bits || w <= 0 || h <= 0) {
-        return;
-    }
-    int bytes_per_row = (w + 7) / 8;
-    for (int row = 0; row < h; ++row) {
-        const uint8_t *line = bits + (size_t)row * bytes_per_row;
-        for (int col = 0; col < w; ++col) {
-            if (line[col >> 3] & (0x80u >> (col & 7))) {
-                gfx_pixel(c, x + col, y + row, fg);
-            }
-        }
     }
 }
 
@@ -1201,7 +1145,7 @@ typedef struct {
 
 /**
  * @brief The direction of (@p x, @p y) from (@p cx, @p cy), degrees, up
- *         the screen as +90, as arc_walk() places its pixels.
+ *         the screen as +90, as gfx_arc() places its pixels.
  * @param x the point, px
  * @param y its y, px
  * @param cx the center, px
@@ -1217,7 +1161,7 @@ static float dir_of(int x, int y, int cx, int cy)
  * @brief Where an arc round (@p cx, @p cy) between radii @p r0 and @p r1
  *        can reach the clip of @p c.
  *
- * A pixel arc_walk() lays lies within 1.5px of its step's point on the
+ * A pixel gfx_arc() lays lies within 1.5px of its step's point on the
  * ray: its coordinates are truncated, not rounded, on the negative side.
  * So a clip wholly nearer the center than r0 - 3 or wholly further than
  * r1 + 2 gets nothing, and a clip off the center is reached only from the
@@ -1292,23 +1236,8 @@ static bool arc_dir_in(const arc_dirs_t *w, float a_deg)
     return u <= w->span;
 }
 
-/**
- * @brief Draws an arc, or an arc faded into @p into at both ends over @p
- *        fade_deg; see gfx_arc_fade().
- * @param c the canvas
- * @param cx the center, px
- * @param cy its y, px
- * @param r the radius of the arc's middle line, px
- * @param thickness the arc's width, px
- * @param a0_deg where it starts, degrees, +90 up the screen
- * @param a1_deg where it ends, degrees
- * @param col its color
- * @param into the color its ends fade into
- * @param fade_deg the length of each fade, degrees; 0 none
- */
-static void arc_walk(gfx_canvas_t *c, int cx, int cy, int r, int thickness,
-                     float a0_deg, float a1_deg, gfx_color_t col,
-                     gfx_color_t into, float fade_deg)
+void gfx_arc(gfx_canvas_t *c, int cx, int cy, int r, int thickness,
+             float a0_deg, float a1_deg, gfx_color_t col)
 {
     if (!canvas_ok(c) || r <= 0 || thickness <= 0) {
         return;
@@ -1342,49 +1271,25 @@ static void arc_walk(gfx_canvas_t *c, int cx, int cy, int r, int thickness,
         const float a  = a_deg * k;
         const float ca = cosf(a), sa = sinf(a);
 
-        gfx_color_t here = col;
-        if (fade_deg > 0.0f) {
-            const float from_end = fminf(f, 1.0f - f) * span;
-            float lit = from_end / fade_deg;
-            if (lit > 1.0f) {
-                lit = 1.0f;
-            }
-            here = gfx_lerp(into, col, (uint8_t)(lit * 255.0f));
-        }
-
         const int in  = (int)ceilf(r0);
         const int out = (int)floorf(r1);
         if ((float)in > r0) {
             const float cov = (float)in - r0;
             const int px = cx + (int)((float)(in - 1) * ca + 0.5f);
             const int py = cy - (int)((float)(in - 1) * sa + 0.5f);
-            gfx_pixel(c, px, py, gfx_lerp(gfx_pixel_get(c, px, py), here,
+            gfx_pixel(c, px, py, gfx_lerp(gfx_pixel_get(c, px, py), col,
                                           (uint8_t)(cov * 255.0f)));
         }
         for (int rr = in; rr < out; ++rr) {
             gfx_pixel(c, cx + (int)((float)rr * ca + 0.5f),
-                         cy - (int)((float)rr * sa + 0.5f), here);
+                         cy - (int)((float)rr * sa + 0.5f), col);
         }
         if (r1 > (float)out) {
             const float cov = r1 - (float)out;
             const int px = cx + (int)((float)out * ca + 0.5f);
             const int py = cy - (int)((float)out * sa + 0.5f);
-            gfx_pixel(c, px, py, gfx_lerp(gfx_pixel_get(c, px, py), here,
+            gfx_pixel(c, px, py, gfx_lerp(gfx_pixel_get(c, px, py), col,
                                           (uint8_t)(cov * 255.0f)));
         }
     }
 }
-
-void gfx_arc(gfx_canvas_t *c, int cx, int cy, int r, int thickness,
-             float a0_deg, float a1_deg, gfx_color_t col)
-{
-    arc_walk(c, cx, cy, r, thickness, a0_deg, a1_deg, col, col, 0.0f);
-}
-
-void gfx_arc_fade(gfx_canvas_t *c, int cx, int cy, int r, int thickness,
-                  float a0_deg, float a1_deg, gfx_color_t col,
-                  gfx_color_t into, float fade_deg)
-{
-    arc_walk(c, cx, cy, r, thickness, a0_deg, a1_deg, col, into, fade_deg);
-}
-

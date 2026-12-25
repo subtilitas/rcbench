@@ -548,8 +548,6 @@ void sup_list_tick(float dt_s);
  * @return the revision
  */
 uint32_t sup_list_revision(void);
-/** @brief The list repaints: what it shows changed outside it. */
-void sup_list_repaint(void);
 /**
  * @brief The list over the body.
  * @param c the canvas
