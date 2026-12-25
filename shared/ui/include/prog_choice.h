@@ -177,9 +177,11 @@ bool prog_choice_needs_5v(void);
  *        first port whose FUNC is not what the choice wants.  Nothing while
  *        an ask waits, on a board whose pins are chosen, or before the
  *        ports are read.  An ask refused is not repeated until the choice
- *        or the ports change.
+ *        or the ports change; one without an answer, or refused as busy, is
+ *        repeated after 2s while the port still reads another FUNC.
+ * @param now_ms the clock, ms
  */
-void prog_choice_tick(void);
+void prog_choice_tick(uint32_t now_ms);
 
 /**
  * @brief A programmer's text as the board needs it: on the carrier

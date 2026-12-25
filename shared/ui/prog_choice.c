@@ -9,6 +9,7 @@
 #include <stdio.h>
 
 #include "link_pages.h"
+#include "mstime.h"
 #include "out_bind.h"
 #include "out_pwm_map.h"
 #include "outputs_screen.h"
@@ -20,6 +21,10 @@
 #include "ui_board.h"
 #include "ui_text.h"
 
+/** @brief The pause before a FUNC is asked again that had no answer, or that
+ *         the IOmcu refused as busy, ms. */
+#define PROG_CHOICE_AGAIN_MS 2000u
+
 /** @brief The state behind the choice. */
 static struct {
     uint16_t minor;        /**< the far end's minor, 0 with no link      */
@@ -29,6 +34,8 @@ static struct {
     uint8_t  refused_fn;   /**< and its FUNC                              */
     uint8_t  refused_for;  /**< the choice it was refused under           */
     uint32_t refused_rev;  /**< the view's revision it was refused at     */
+    bool     again;        /**< the last ask had no answer, or a busy one  */
+    uint32_t again_ms;     /**< and since when                            */
 } s; /**< the choice's state, the UI task's alone */
 
 void prog_choice_set_far_minor(uint16_t minor)
@@ -45,6 +52,8 @@ void prog_choice_reset(void)
     s.refused_fn = 0u;
     s.refused_for = 0u;
     s.refused_rev = 0u;
+    s.again = false;
+    s.again_ms = 0u;
 }
 
 bool prog_choice_carrier(void)
@@ -211,7 +220,7 @@ bool prog_choice_no_drive(uint8_t port, char *buf, size_t cap)
     if (prog_choice_carrier()) {
         if (s.refused_port != port
             || s.refused_fn != (uint8_t)LINK_PG_FN_SERVO_PWM
-            || s.refused_rev != port_view_revision()) {
+            || s.refused_rev != port_view_revision() || port_view_pwm(i)) {
             return false;
         }
         snprintf(text, sizeof(text), TR(PC_REFUSED), (unsigned)port);
@@ -242,7 +251,7 @@ static uint8_t func_wanted(uint8_t i)
                : (uint8_t)LINK_PG_FN_NONE;
 }
 
-void prog_choice_tick(void)
+void prog_choice_tick(uint32_t now_ms)
 {
     if (!prog_choice_offered()) {
         return;
@@ -264,6 +273,16 @@ void prog_choice_tick(void)
         s.refused_rev = port_view_revision();
         s.asked_port = 0u;
     }
+    if (st == PROG_LINK_ASK_AGAIN && ask_kind == (uint8_t)PROG_LINK_ASK_FUNC
+        && s.asked_port == ask_port + 1u) {
+        s.asked_port = 0u;
+        s.again = true;
+        s.again_ms = now_ms;
+    }
+    if (s.again && !mstime_elapsed(now_ms, s.again_ms, PROG_CHOICE_AGAIN_MS)) {
+        return;
+    }
+    s.again = false;
     /* NONE first, so no two ports hold one slice on the way. */
     for (unsigned pass = 0; pass < 2u; ++pass) {
         for (uint8_t i = 0; i < v->count && i < LINK_PG_PORTS_MAX; ++i) {

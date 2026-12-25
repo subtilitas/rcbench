@@ -97,9 +97,11 @@ typedef enum {
                                     known, the programmer holds a port,
                                     or the bench is not at rest          */
     PROG_LINK_ASK_DONE,        /**< written and acknowledged            */
-    PROG_LINK_ASK_REFUSED,     /**< written, not acknowledged: refused
-                                    or unanswered                        */
+    PROG_LINK_ASK_REFUSED,     /**< written and refused                 */
     PROG_LINK_ASK_LOST,        /**< the link went down before the write  */
+    PROG_LINK_ASK_AGAIN,       /**< written, and unanswered or refused as
+                                    busy: it may have landed, and may be
+                                    taken when it is asked again         */
 } prog_link_ask_state_t;
 
 /** @brief What an ask waiting on the bench waits on. */
@@ -407,6 +409,16 @@ uint8_t prog_link_pulse_on(const prog_link_t *p, const prog_link_write_t *w);
  * @param ack true when the write was acknowledged.
  */
 void prog_link_written(prog_link_t *p, const prog_link_write_t *w, bool ack);
+
+/**
+ * @brief That @p w, not acknowledged, was no refusal for good: unanswered, or
+ *        refused as busy.  Called after prog_link_written(); an ask it wrote
+ *        reads PROG_LINK_ASK_AGAIN.
+ *
+ * @param p The link state.
+ * @param w The write.
+ */
+void prog_link_not_final(prog_link_t *p, const prog_link_write_t *w);
 
 /**
  * @brief The target the screen can have: what is wanted, or 0 when the page has
