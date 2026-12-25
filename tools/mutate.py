@@ -47,10 +47,11 @@ tools/gen_esc_profiles.py into a temporary directory,
 builds there, and removes the directory on every way out: the end of the
 run, an error, Ctrl-C and SIGTERM.
 
-Run time is bounded.  The unmutated configure, build and suite run first,
-at most --timeout (300s) each.  No mutant starts after --budget (1200s)
-of mutants, and one mutant's build and suite run are stopped after
---timeout each, so a run ends within the budget plus five timeouts: 2700s
+Run time is bounded.  The unmutated configure runs first, at most
+--timeout (300s), then the unmutated build and suite, which start from
+nothing and get three times that each.  No mutant starts after --budget
+(1200s) of mutants, and one mutant's build and suite run are stopped after
+--timeout each, so a run ends within the budget plus nine timeouts: 3900s
 with the defaults.  A mutant whose suite run is stopped counts as killed:
 it hangs.  The mutants left when the budget ends are reported as not run:
 the last line of the output, the JSON (`not_run`, and `not_run_files` with
@@ -111,6 +112,9 @@ DEFAULT_BASE = "origin/main"
 DEFAULT_MAX = 60
 DEFAULT_BUDGET_S = 1200
 DEFAULT_TIMEOUT_S = 300
+# The unmutated build and suite run, which have nothing built yet: this many
+# timeouts each.
+FIRST_TIMES = 3
 
 
 @dataclass(frozen=True, order=True)
@@ -460,16 +464,20 @@ class Bench:
         if code != 0:
             raise Stop("the copy does not configure:\n" + out[-2000:])
 
-    def compile(self) -> tuple:
-        """Build the host suite in the bench."""
+    def compile(self, times: int = 1) -> tuple:
+        """Build the host suite in the bench, within @p times timeouts."""
         return run(["cmake", "--build", str(self.build), "-j",
-                    str(self.jobs)], self.root, self.timeout)
+                    str(self.jobs)], self.root, times * self.timeout)
 
-    def test(self) -> tuple:
-        """Run the host suite in the bench and stop at the first failure."""
+    def test(self, times: int = 1) -> tuple:
+        """Run the host suite in the bench and stop at the first failure.
+
+        The whole suite gets @p times timeouts.
+        """
         return run(["ctest", "--test-dir", str(self.build), "-j",
                     str(self.jobs), "--stop-on-failure", "--timeout",
-                    str(int(self.timeout))], self.root, self.timeout)
+                    str(int(self.timeout))], self.root,
+                   times * self.timeout)
 
     def judge(self, mutant: Mutant) -> tuple[str, str]:
         """("killed" | "survived" | "nobuild", detail) for one mutant.
@@ -662,14 +670,13 @@ def main(argv: list[str] | None = None) -> int:
             bench = Bench(tmp, args.jobs, args.timeout)
             bench.copy()
             bench.configure()
-            code, out = bench.compile()
-            if code != 0:
-                raise Stop("the unmutated suite does not build:\n"
-                           + out[-2000:])
-            code, out = bench.test()
-            if code != 0:
-                raise Stop("the unmutated suite does not pass:\n"
-                           + out[-2000:])
+            for what, step in (("build", bench.compile), ("pass", bench.test)):
+                code, out = step(FIRST_TIMES)
+                if code != 0:
+                    late = (f" within {FIRST_TIMES * args.timeout:.0f}s"
+                            if code is None else "")
+                    raise Stop(f"the unmutated suite does not {what}{late}:\n"
+                               + out[-2000:])
             started = time.monotonic()
             for n, mutant in enumerate(chosen):
                 if time.monotonic() - started > args.budget:
