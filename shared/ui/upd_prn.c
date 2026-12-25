@@ -65,8 +65,6 @@ void upd_prn_set(const upd_prn_view_t *v)
     upd_screen_invalidate();
 }
 
-const upd_prn_view_t *upd_prn_view(void) { return &s.v; }
-
 bool upd_prn_take(void)
 {
     const bool was = s.req;

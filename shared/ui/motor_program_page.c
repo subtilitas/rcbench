@@ -256,11 +256,6 @@ bool mpp_event(const touch_event_t *evt)
     return true;
 }
 
-bool mpp_pressed(void)
-{
-    return p.view.pressed != PROG_VIEW_P_NONE;
-}
-
 void mpp_cancel_press(void)
 {
     prog_view_cancel(&p.view);

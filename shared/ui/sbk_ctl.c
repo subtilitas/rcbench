@@ -76,8 +76,6 @@ char *sbk_buffer(void) { return s_buf; }
 
 size_t sbk_buffer_size(void) { return sizeof(s_buf); }
 
-bool sbk_busy(void) { return k.busy; }
-
 bool sbk_armed(void) { return k.armed; }
 
 bool sbk_mounted(void) { return k.mounted; }

@@ -295,16 +295,6 @@ bool stg_bench_armed(void)
     return ui_router_status()->armed;
 }
 
-gfx_rect_t stg_stay_rect(void)
-{
-    return stg_strip_rect(0);
-}
-
-gfx_rect_t stg_discard_rect(void)
-{
-    return stg_strip_rect(1);
-}
-
 /* ------------------------------------------------------------ the warning */
 
 bool settings_screen_warning(void)

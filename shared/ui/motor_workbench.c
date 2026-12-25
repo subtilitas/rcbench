@@ -133,11 +133,6 @@ gfx_rect_t mwb_strip_area(void)
 
 gfx_rect_t mwb_target_rect(void) { return w.trow.rect; }
 
-bool mwb_pressed(void)
-{
-    return ui_wb_strip_pressed(&w.wb) || w.trow.down;
-}
-
 mwb_ev_t mwb_event(const touch_event_t *evt, bool strip, bool locked)
 {
     if (evt == NULL) {
