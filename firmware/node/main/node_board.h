@@ -29,6 +29,7 @@
 #include "bleota.h"
 #include "nc_board.h"
 #include "rcnode.h"
+#include "rcnode_tun.h"
 
 /** @brief The board's INFO word. */
 #define NODE_BOARD_ID NC_BOARD_RCNODE
@@ -62,6 +63,17 @@
                           || CONFIG_RCNODE_BOARD_WS169)
 /** @brief The angle role: the touch-face boards' images only. */
 #define NODE_HAS_ANG    NODE_BOARD_TFACE
+/** @} */
+
+/** @brief The longest packets of the image's roles, for node_ble.c's
+ *         buffers. @{ */
+#if CONFIG_RCNODE_ROLE_SERVO
+#define NODE_PKT_MAX RCNODE_PKT_LONG  /**< STREAM: RCNODE_T_SRV_TANS */
+#define NODE_CTL_MAX RCNODE_TUN_MAX   /**< CONTROL: RCNODE_OP_SRV_TUN */
+#else
+#define NODE_PKT_MAX RCNODE_PKT_MAX   /**< STREAM */
+#define NODE_CTL_MAX RCNODE_CTL_MAX   /**< CONTROL */
+#endif
 /** @} */
 
 /** @brief Pins every board has. @{ */

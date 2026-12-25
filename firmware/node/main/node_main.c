@@ -133,13 +133,13 @@ void node_link_end_post(void)
 }
 
 /** @brief The link's end in the `node` task: the link's CONFIG requests,
- *         the panel's LENGTH and the angle role's link state end. */
+ *         the panel's LENGTH and the role's link state end. */
 static void link_end(void)
 {
     node_set_link_end();
-#if NODE_HAS_ANG
-    node_ang_link_end();
-#endif
+    if (node_role->link_end != NULL) {
+        node_role->link_end();
+    }
 }
 
 /**

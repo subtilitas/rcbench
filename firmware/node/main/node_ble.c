@@ -18,8 +18,9 @@
  * readings are measurements.  The servo role bonds with the panel (LE
  * Secure Connections, node_srv_bsec.h) and takes each CONTROL write by
  * its op and the link's bond (node_srv_bond.h); a refused write gets ATT
- * error RCNODE_ATT_BOND.  The panel asks for the connection parameters;
- * the node asks for none of its own.
+ * error RCNODE_ATT_BOND.  Its part comes in through node_role_t's `ble`
+ * (node_srv_ble.c).  The panel asks for the connection parameters; the node
+ * asks for none of its own.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -37,11 +38,6 @@
 #include "host/ble_hs.h"
 #include "nc_ble.h"
 #include "nc_link.h"
-#if CONFIG_RCNODE_ROLE_SERVO
-#include "node_srv.h"
-#include "node_srv_bsec.h"
-#include "node_srv_frame.h"
-#endif
 
 /** @brief The image's update kind, which an update over Bluetooth LE
  *         checks (node_board.h): kind 0 is no device's, so the servo node
@@ -53,26 +49,10 @@ DEVOTA_ROLE(NODE_IMAGE_KIND);
 /** @brief The advertising interval, ms. */
 #define ADV_ITVL_MS 100u
 
-/** @brief The longest STREAM packet the role sends: the servo role's
- *         RCNODE_T_SRV_TANS (RCNODE_PKT_LONG); RCNODE_PKT_MAX for the others. */
-#if CONFIG_RCNODE_ROLE_SERVO
-#define TX_ITEM_MAX RCNODE_PKT_LONG
-#else
-#define TX_ITEM_MAX RCNODE_PKT_MAX
-#endif
-
-/** @brief The longest CONTROL write the role takes: the servo role's
- *         RCNODE_OP_SRV_TUN; RCNODE_CTL_MAX for the others. */
-#if CONFIG_RCNODE_ROLE_SERVO
-#define CTL_RX_MAX RCNODE_TUN_MAX
-#else
-#define CTL_RX_MAX RCNODE_CTL_MAX
-#endif
-
 /** @brief One queued STREAM packet. */
 typedef struct {
     uint8_t n;                   /**< its length */
-    uint8_t b[TX_ITEM_MAX];      /**< its bytes */
+    uint8_t b[NODE_PKT_MAX];     /**< its bytes */
 } tx_item_t;
 
 static ble_uuid128_t s_uuid_svc;      /**< the node service */
@@ -98,6 +78,21 @@ static QueueHandle_t s_txq;                       /**< tx_item_t */
 static portMUX_TYPE  s_status_mux = portMUX_INITIALIZER_UNLOCKED;  /**< guards s_status */
 static uint8_t       s_status[RCNODE_STATUS_LEN]; /**< the last status, encoded */
 static uint8_t       s_status_seq;                /**< STATUS packets; node task only */
+
+/**
+ * @brief The GATT callback's answer for a role's.
+ * @param a the role's, not NODE_CTL_PASS
+ * @return 0 or an ATT (attribute protocol) error
+ */
+static int att_of(node_ctl_ans_t a)
+{
+    switch (a) {
+    case NODE_CTL_TAKEN: return 0;
+    case NODE_CTL_LEN:   return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+    case NODE_CTL_BOND:  return RCNODE_ATT_BOND;
+    default:             return BLE_ATT_ERR_VALUE_NOT_ALLOWED;
+    }
+}
 
 /**
  * @brief The GATT (generic attribute profile) access callback of every
@@ -147,25 +142,19 @@ static int chr_access(uint16_t conn, uint16_t attr,
                ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
     }
     if (id == RCNODE_ID_CONTROL && ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-        uint8_t b[CTL_RX_MAX];
+        uint8_t b[NODE_CTL_MAX];
         uint16_t n = 0u;
         if (OS_MBUF_PKTLEN(ctxt->om) > sizeof b
             || ble_hs_mbuf_to_flat(ctxt->om, b, sizeof b, &n) != 0) {
             return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
         }
-#if CONFIG_RCNODE_ROLE_SERVO
-        if (n > 0u && b[0] == RCNODE_OP_SRV_TUN) {
-            /* The page tunnel: its own layout, up to 240 bytes; a bonded
-             * link's only. */
-            if (!node_srv_bsec_allows(conn, RCNODE_OP_SRV_TUN, 0u)) {
-                return RCNODE_ATT_BOND;
+        const node_role_ble_t *own = node_role->ble;
+        if (own != NULL) {
+            const node_ctl_ans_t a = own->write(conn, b, n);
+            if (a != NODE_CTL_PASS) {
+                return att_of(a);
             }
-            const rcnode_err_t te = node_srv_ble_tunnel(b, n);
-            return te == RCNODE_OK ? 0
-                   : te == RCNODE_ERR_LEN ? BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN
-                                          : BLE_ATT_ERR_VALUE_NOT_ALLOWED;
         }
-#endif
         rcnode_ctl_t c;
         const rcnode_err_t e = rcnode_dec_ctl(b, n, &c);
         if (e == RCNODE_ERR_LEN) {
@@ -174,31 +163,12 @@ static int chr_access(uint16_t conn, uint16_t attr,
         if (e != RCNODE_OK || !rcnode_ctl_for_role(s_role, c.op)) {
             return BLE_ATT_ERR_VALUE_NOT_ALLOWED;
         }
-#if CONFIG_RCNODE_ROLE_SERVO
-        /* Every write by its op and the link's bond: STOP and the OFFs from
-         * any central, the panel's writes from a bond only. */
-        const uint8_t opa = c.op == RCNODE_OP_SRV_POWER ? c.pw_on
-                            : c.op == RCNODE_OP_SRV_SOURCE ? c.src
-                            : c.op == RCNODE_OP_SRV_TRIP ? c.trip_ch : 0u;
-        if (!node_srv_bsec_allows(conn, c.op, opa)) {
-            return RCNODE_ATT_BOND;
+        if (own != NULL) {
+            const node_ctl_ans_t a = own->control(conn, &c);
+            if (a != NODE_CTL_PASS) {
+                return att_of(a);
+            }
         }
-        /* The panel's KEEPALIVE, STOP, ARM and SAFE to `srv` at once:
-         * none waits behind the node task's queue.  An ARM and an ACCEPT
-         * carry the central's address to the node's card. */
-        struct ble_gap_conn_desc desc;
-        const bool known = node_srv_frame_wants_addr(c.op)
-                           && ble_gap_conn_find(conn, &desc) == 0;
-        /* The bond as the node's own link state has it, judged on this
-         * write's link: an ARM, an ACCEPT and a grant of a bond may skip the
-         * card in APP MODE. */
-        const bool bonded = node_srv_frame_wants_bond(c.op)
-                            && node_srv_bsec_bonded(conn);
-        if (node_srv_ble_control(&c, known ? desc.peer_id_addr.val : NULL,
-                                 bonded)) {
-            return 0;
-        }
-#endif
         node_control_post(&c);
         return 0;
     }
@@ -307,8 +277,8 @@ static void on_sync(void)
 /**
  * @brief The link ended (nc_ble_proto_t's disconnected): STREAM off at
  *        once; the link's CONFIG requests, the panel's LENGTH and the
- *        angle role's link state end in the `node` task, behind the
- *        writes the link sent and before the next link's
+ *        role's link state end in the `node` task, behind the writes
+ *        the link sent and before the next link's
  *        (node_link_end_post(), node_linkgen_end_due()), so no write of
  *        an ended link applies after its end.
  * @param reason unused
@@ -317,9 +287,9 @@ static void on_disconnect(int reason)
 {
     (void)reason;
     atomic_store(&s_stream_sub, false);
-#if CONFIG_RCNODE_ROLE_SERVO
-    node_srv_bsec_link_end();
-#endif
+    if (node_role->ble != NULL) {
+        node_role->ble->link_end();
+    }
     node_link_end_post();
 }
 
@@ -341,22 +311,14 @@ static bool on_subscribe(uint16_t conn, uint16_t attr, bool on)
     return true;
 }
 
-/** @brief The node service on the node core's peripheral. */
-static const nc_ble_proto_t k_proto = {
+/** @brief The node service on the node core's peripheral; the role's part
+ *         (node_role_t's ble) is added by node_ble_start(). */
+static nc_ble_proto_t s_proto = {
     .svcs = s_svcs,
     .sync = on_sync,
     .adv = adv_fill,
-#if CONFIG_RCNODE_ROLE_SERVO
-    .connected = node_srv_bsec_connected,
-#else
-    .connected = NULL,
-#endif
     .disconnected = on_disconnect,
     .subscribe = on_subscribe,
-#if CONFIG_RCNODE_ROLE_SERVO
-    .security = node_srv_bsec_gap,
-    .tell_second = true,
-#endif
 };
 
 /**
@@ -394,12 +356,10 @@ static void tx_task(void *arg)
  *        the key pulls it low.
  * @return true while it is pressed
  */
-#if !CONFIG_RCNODE_ROLE_SERVO
 static bool update_key(void)
 {
     return gpio_get_level(NODE_PIN_BOOT) == 0;
 }
-#endif
 
 void node_ble_start(uint8_t role)
 {
@@ -411,29 +371,35 @@ void node_ble_start(uint8_t role)
     make_uuid(&s_uuid_info, RCNODE_ID_INFO);
     s_txq = xQueueCreate(TX_QUEUE_LEN, sizeof(tx_item_t));
 
-    if (s_txq == NULL || !nc_ble_start(&k_proto)) {
+    const node_role_ble_t *own = node_role->ble;
+    if (own != NULL) {
+        s_proto.connected = own->connected;
+        s_proto.security = own->security;
+        s_proto.tell_second = own->tell_second;
+    }
+    if (s_txq == NULL || !nc_ble_start(&s_proto)) {
         ESP_LOGE(NODE_TAG, "ble: start failed");
         return;
     }
-#if CONFIG_RCNODE_ROLE_SERVO
-    node_srv_bsec_start();
-#endif
+    if (own != NULL) {
+        own->start();
+    }
     const gpio_config_t key = {
         .pin_bit_mask = 1ull << NODE_PIN_BOOT,
         .mode = GPIO_MODE_INPUT,
         .pull_up_en = GPIO_PULLUP_ENABLE,
     };
     (void)gpio_config(&key);
-#if !CONFIG_RCNODE_ROLE_SERVO
-    (void)devota_start(NODE_IMAGE_KIND, BLEOTA_CONFIRM_HOLD, update_key);
-#endif
+    if (NODE_IMAGE_KIND != 0u) {   /* 0: no update over Bluetooth LE */
+        (void)devota_start(NODE_IMAGE_KIND, BLEOTA_CONFIRM_HOLD, update_key);
+    }
     xTaskCreate(tx_task, "ble_tx", 3072, NULL, 6, NULL);
     nc_ble_run();
 }
 
 void node_ble_stream(const uint8_t *b, size_t n)
 {
-    if (s_txq == NULL || n > TX_ITEM_MAX || !atomic_load(&s_stream_sub)) {
+    if (s_txq == NULL || n > NODE_PKT_MAX || !atomic_load(&s_stream_sub)) {
         return;
     }
     tx_item_t it;

@@ -1655,6 +1655,18 @@ target_sources(test_node_srv_bond PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c")
 target_include_directories(test_node_srv_bond PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
+# The servo role's part of the node's Bluetooth LE: the gate of its CONTROL
+# writes by the link's bond, and what each carries on (node_srv_ble.c).
+rcbench_suite(node_srv_ble)
+target_sources(test_node_srv_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_ble.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_bond.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/node_srv_frame.c")
+target_include_directories(test_node_srv_ble PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stub/es3c28p_srv"
+    "${CMAKE_CURRENT_SOURCE_DIR}/nc_stub"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/include"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 # The servo node's run grant: one 2s hold on the RUN card arms a node run
 # for its whole run, and a bonded central's ARM in APP MODE takes no card
 # (node_srv_grant.c, with the card, the policy and the bond).

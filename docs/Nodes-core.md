@@ -178,12 +178,22 @@ an `nc_ble_proto_t`: its GATT (generic attribute profile) table and the
 callbacks `sync`, `adv`, `connected`, `disconnected` and `subscribe`.
 `adv()` fills the advertising data and the scan response (31 bytes each at
 most, `NC_BLE_AD_MAX`), the interval in ms and an optional accept list.
-There is one central at a time, no pairing and no bonding. Advertising runs
+There is one central at a time. Pairing and bonding are the protocol's: the
+optional callback `security` takes the security manager's events, and
+without it there is neither. Advertising runs
 whenever no link stands and `adv()` gives data: after the host's sync, after
 a failed connect, after a disconnect and when it ends. The update's device
 side (`firmware/devota`) hooks into the same GAP events. The rcnode GATT
 table, payloads and callbacks are `firmware/node/main/node_ble.c`; the Dial's
 are `firmware/dial/main/dial_ble.c`.
+
+A node role adds its own part through the `ble` field of its `node_role_t`
+(`firmware/node/main/node.h`): CONTROL writes in a layout of its own, the
+gate of the decoded ones, and a security manager. The servo role has one
+(`firmware/node/main/node_srv_ble.c`), and with it bonds with the panel;
+in the other roles the field is NULL. `NODE_PKT_MAX` and `NODE_CTL_MAX`
+(`node_board.h`) size the buffers for the longest packets of the image's
+roles.
 
 ## Roles
 

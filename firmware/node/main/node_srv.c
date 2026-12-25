@@ -199,6 +199,7 @@ const node_role_t node_role_srv = {
     .busy    = srv_busy,
     .sleep   = srv_sleep,
     .wake    = srv_wake,
+    .ble     = &node_srv_ble,
 };
 
 /**

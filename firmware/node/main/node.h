@@ -61,10 +61,62 @@ static inline void node_board_i2c_give(void)
 
 /* ------------------------------------------------------------- the role */
 
-/** @brief What a role does; node_pwr.c or node_bal.c defines node_role. */
+/** @brief A role's answer to a CONTROL write, from the GATT callback. */
+typedef enum {
+    NODE_CTL_PASS = 0,  /**< not the role's: node_ble.c goes on with it */
+    NODE_CTL_TAKEN,     /**< taken; the write succeeds */
+    NODE_CTL_LEN,       /**< refused: a wrong length */
+    NODE_CTL_VALUE,     /**< refused: a value not allowed */
+    NODE_CTL_BOND,      /**< refused: a bonded link's only (RCNODE_ATT_BOND) */
+} node_ctl_ans_t;
+
+/** @brief NimBLE's GAP (generic access profile) event; host/ble_gap.h is
+ *         not included here. */
+struct ble_gap_event;
+
+/**
+ * @brief A role's part of node_ble.c: its own CONTROL writes and its
+ *        security manager.  All but start() run in NimBLE's host task.
+ */
+typedef struct {
+    /**
+     * @brief A CONTROL write before it is decoded, for a layout of the
+     *        role's own.
+     * @param conn The connection.
+     * @param b    The bytes.
+     * @param n    Their count.
+     * @return NODE_CTL_PASS hands it to rcnode_dec_ctl().
+     */
+    node_ctl_ans_t (*write)(uint16_t conn, const uint8_t *b, size_t n);
+    /**
+     * @brief A decoded CONTROL write of an op the role has
+     *        (rcnode_ctl_for_role()).
+     * @param conn The connection.
+     * @param c    The write.
+     * @return NODE_CTL_PASS hands it to the node task
+     *         (node_control_post()).
+     */
+    node_ctl_ans_t (*control)(uint16_t conn, const rcnode_ctl_t *c);
+    /** @brief Set the security manager up: after nc_ble_start(), before
+     *         nc_ble_run(). */
+    void (*start)(void);
+    /** @brief A central connected.  @param conn The connection. */
+    void (*connected)(uint16_t conn);
+    /** @brief The link ended. */
+    void (*link_end)(void);
+    /** @brief The security manager's GAP events (nc_ble_proto_t's
+     *         security).  @param ev The event.
+     *  @return The value the GAP callback returns for it. */
+    int (*security)(struct ble_gap_event *ev);
+    /** @brief A second central is told that the node is taken
+     *         (nc_ble_proto_t's tell_second). */
+    bool tell_second;
+} node_role_ble_t;
+
+/** @brief What a role does; node_role.c picks one of the image's. */
 typedef struct {
     uint8_t     role;  /**< RCNODE_ROLE_* */
-    const char *word;  /**< "pwr" or "bal", for the console */
+    const char *word;  /**< "pwr", "bal", "srv" or "ang", for the console */
     /** @brief Start the role's sensor and tasks. */
     void (*start)(void);
     /**
@@ -108,6 +160,13 @@ typedef struct {
     /** @brief The role's own cell reading; NULL: the node core's.
      *  @return The cell, mV, or NODE_BAT_ERR. */
     uint16_t (*bat_read)(void);
+    /** @brief The link ended, in the `node` task behind the link's last
+     *  write (node_link_end_post()); NULL: the role keeps nothing of a
+     *  link. */
+    void (*link_end)(void);
+    /** @brief The role's part of node_ble.c; NULL: no writes and no
+     *  security manager of its own. */
+    const node_role_ble_t *ble;
 } node_role_t;
 
 /** @brief The roles this image can carry (node_role.c picks one). @{ */
@@ -117,6 +176,10 @@ extern const node_role_t node_role_srv;  /**< node_srv.c, the servo image */
 /** @brief node_ang.c, the touch-face boards' images. */
 extern const node_role_t node_role_ang;
 /** @} */
+
+/** @brief The servo role's part of node_ble.c: its writes by the link's
+ *         bond, and its security manager (node_srv_ble.c). */
+extern const node_role_ble_t node_srv_ble;
 
 #if NODE_BOARD_TFACE
 /* ------------------------------------------ the touch-face boards */
@@ -240,9 +303,6 @@ bool node_ang_cal_solve(uint16_t g_mg[NAF_CAL_STEPS], bool *saved);
 /** @brief The round CALIBRATE ended: no face is gathered for it; the
  *         console's gathering is left alone. */
 void node_ang_cal_end(void);
-
-/** @brief The link ended: the panel's LENGTH goes (node_ble.c). */
-void node_ang_link_end(void);
 
 /** @brief Register the console's `ang` (node_ang.c). */
 void node_ang_console_register(void);

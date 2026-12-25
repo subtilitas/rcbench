@@ -28,7 +28,7 @@ if(CONFIG_RCNODE_ROLE_SERVO)
     # the screen parts the nodes share (node_ui.h); RESTART's judgement and gate
     # (node_srv_rst.h); the panel's operations on their way to the pump
     # (node_srv_evq.h) and the order it takes them in (node_srv_pump.h).
-    list(APPEND SRCS node_srv.c node_srv_link.c node_srv_hb.c
+    list(APPEND SRCS node_srv.c node_srv_ble.c node_srv_link.c node_srv_hb.c
                      node_srv_policy.c node_srv_poll.c node_srv_bind.c
                      node_srv_view.c node_srv_draw.c node_srv_touch.c node_srv_rail.c node_srv_pw.c
                      node_srv_disp.c node_srv_frame.c node_srv_stream.c node_srv_ask.c node_srv_grant.c node_srv_card_ev.c node_srv_win.c

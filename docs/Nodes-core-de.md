@@ -197,13 +197,23 @@ ihm einen `nc_ble_proto_t`: seine GATT-Tabelle (Generic Attribute Profile)
 und die Rückrufe `sync`, `adv`, `connected`, `disconnected` und `subscribe`.
 `adv()` füllt die Advertising-Daten und die Scan-Antwort (höchstens je 31 Bytes,
 `NC_BLE_AD_MAX`), das Intervall in ms und eine optionale Accept-Liste. Es
-gibt höchstens eine Zentrale zugleich, kein Pairing und kein Bonding. Das
+gibt höchstens eine Zentrale zugleich. Pairing und Bonding sind Sache des
+Protokolls: Der optionale Rückruf `security` nimmt die Ereignisse des Security
+Manager, ohne ihn gibt es beides nicht. Das
 Advertising läuft, solange keine Verbindung steht und `adv()` Daten gibt: nach
 dem Sync des Hosts, nach einem fehlgeschlagenen Verbinden, nach einem
 Trennen und wenn sie endet. Die Geräteseite des Updates (`firmware/devota`)
 hängt sich an dieselben GAP-Ereignisse. GATT-Tabelle, Nutzdaten und Rückrufe
 von rcnode sind `firmware/node/main/node_ble.c`; die des Dial sind
 `firmware/dial/main/dial_ble.c`.
+
+Eine Rolle eines Moduls fügt ihren eigenen Teil über das Feld `ble` ihres
+`node_role_t` (`firmware/node/main/node.h`) hinzu: CONTROL-Writes in eigenem
+Aufbau, die Prüfung der dekodierten und einen Security Manager. Die
+Servorolle hat einen (`firmware/node/main/node_srv_ble.c`) und damit das
+Bonding mit dem Panel; bei den anderen Rollen ist das Feld NULL.
+`NODE_PKT_MAX` und `NODE_CTL_MAX` (`node_board.h`) bemessen die Puffer nach
+den längsten Paketen der Rollen des Images.
 
 ## Rollen
 
