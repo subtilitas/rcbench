@@ -102,8 +102,9 @@ static const uint8_t k_old_port_now[4] = { 2u, 3u, 4u, 1u };
 static bool port_order(uint16_t board, ui_board_changed_fn changed)
 {
     if (board == (uint16_t)OUTBIND_BOARD_UNKNOWN
-        || settings_get_int(SET_RBMOD_PORTS) != 0) {
-        return false;
+        || settings_get_int(SET_RBMOD_PORTS) != 0
+        || settings_held(SET_SERVO_TARGET)) {
+        return false;               /* held or lent: the next frame asks */
     }
     if (board == (uint16_t)OUTBIND_BOARD_RBMOD) {
         if (!prog_choice_offered()) {
@@ -191,7 +192,8 @@ bool ui_board_order_outputs(const outbind_t *b, bool ports_48,
                             ui_board_changed_fn changed)
 {
     uint8_t map[LINK_OUT_CHANNELS];
-    if (!ports_48 || settings_get_int(SET_RBMOD_PORTS) != 1
+    if (!ports_48 || settings_held(SET_RBMOD_PORTS)
+        || settings_get_int(SET_RBMOD_PORTS) != 1
         || !rbmod_order_channels(b, map)) {
         return false;
     }

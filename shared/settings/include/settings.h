@@ -520,6 +520,8 @@ void settings_lend_end(void);
  * The servo tester's target and the port's pulse while the servo
  * programmer holds the port (kst_panel.h); a SAFE-only setting while the
  * bench is ARMED (settings_safe_only()); a lent one (settings_lend()).
+ * SET_RBMOD_REV and SET_RBMOD_PORTS, which say what a port's number means,
+ * are held with SET_SERVO_TARGET.
  *
  * @param id The setting.
  * @return True while held; false for an id out of range.

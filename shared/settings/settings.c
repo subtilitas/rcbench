@@ -261,6 +261,10 @@ bool settings_held(setting_id_t id)
     if (id < 0 || id >= SETTING_COUNT) {
         return false;
     }
+    if (id == SET_RBMOD_REV || id == SET_RBMOD_PORTS) {
+        /* What the target's number means: held with it. */
+        return settings_held(SET_SERVO_TARGET);
+    }
     if (lent_at(id) >= 0) {
         return true;
     }

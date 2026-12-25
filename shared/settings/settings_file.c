@@ -8,6 +8,8 @@
 
 #include "settings_file.h"
 
+#include "settings_sensors.h"
+
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -734,19 +736,51 @@ bool sf_differs(const sf_load_t *l)
     return false;
 }
 
+/**
+ * @brief Whether the file numbers the rbmod carrier's ports and outputs in
+ *        another order than the panel, while the panel's order is held: a
+ *        port or channel number of the file then names another wire here.
+ * @param l the file as read
+ * @return true when it does
+ */
+static bool other_order(const sf_load_t *l)
+{
+    return settings_held(SET_RBMOD_REV)
+           && (apart(SET_RBMOD_REV, l->values[SET_RBMOD_REV],
+                     settings_get(SET_RBMOD_REV))
+               || apart(SET_RBMOD_PORTS, l->values[SET_RBMOD_PORTS],
+                        settings_get(SET_RBMOD_PORTS)));
+}
+
+/**
+ * @brief Whether a setting holds a port's or an output channel's number.
+ * @param id the setting
+ * @return true for RECEIVER's port and the SENSORS WATCHES rows
+ */
+static bool names_wire(setting_id_t id)
+{
+    for (int c = 0; c < SET_INA_CHANNELS; ++c) {
+        if (id == SET_INA_W(c)) {
+            return true;
+        }
+    }
+    return id == SET_RX_PORT;
+}
+
 int sf_apply(sf_load_t *l)
 {
     if (l == NULL) {
         return 0;
     }
     int changed = 0;
+    const bool other = other_order(l);
     for (int i = 0; i < SETTING_COUNT; ++i) {
         const setting_id_t id = (setting_id_t)i;
         if (settings_derived(id)) {
             continue;
         }
         const float before = settings_get(id);
-        if (settings_held(id)) {
+        if (settings_held(id) || (other && names_wire(id))) {
             if (apart(id, l->values[i], before)) {
                 const char *key = settings_def(id)->key;
                 refuse(l, l->value_line[i], SF_LINE_HELD,

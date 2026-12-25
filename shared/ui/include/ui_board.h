@@ -103,8 +103,8 @@ bool ui_board_apply_pins(ui_board_changed_fn changed);
  * a save is asked for; the numbers of a store or file of the order before
  * link 4.48 move first (SET_RBMOD_PORTS), and SET_RX_PORT, which is younger
  * than that order, then stays.  With @p rev 0, or off the carrier, the
- * version is the key's.  Nothing moves while SET_SERVO_TARGET is held: the
- * next frame asks again.
+ * version is the key's.  Nothing moves while SET_SERVO_TARGET is held, by a
+ * session or by a run it is lent to: the next frame asks again.
  *
  * Once a frame on the task that owns the settings, before anything reads a
  * port number and after prog_choice_set_far_minor().
