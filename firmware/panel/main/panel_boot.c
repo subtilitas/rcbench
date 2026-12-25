@@ -133,6 +133,10 @@ static void pump(void)
  * it is acknowledged, so a single attempt can miss a working IOmcu.
  * The wait is bounded: a bench with no IOmcu attached must not sit on
  * the splash for ever.
+ * @param host the link host state
+ * @param reply receives the identity page
+ * @return true with the identity page in @p reply; false when none came in
+ *         3000ms and the attempt under way then
  */
 static bool poll_identity(link_host_t *host, link_msg_t *reply)
 {

@@ -50,6 +50,9 @@ static knob_t s_knob;
  *        Angle[5:0] at 0x04 second, as the MT6701 datasheet's figure 20 reads
  *        them, then 0x03 again to catch a high byte that moved in between
  *        (knob.h).
+ * @param reg the register, 0x03 or 0x04
+ * @param byte receives its value
+ * @return true when the sensor answered within KNOB_I2C_TIMEOUT_MS (5ms)
  */
 static bool knob_read(uint8_t reg, uint8_t *byte)
 {

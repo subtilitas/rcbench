@@ -58,6 +58,7 @@ static uint16_t s_dev_faults;
  *        a refused part or relocation leaves the pins the page keeps.  With
  *        the link down none is known, and the screens follow the settings.
  *        An IOmcu without the SUPPLY page holds no PD mini pin.
+ * @param up true while the IOmcu answers
  */
 static void iface_pins_publish(bool up)
 {
@@ -80,6 +81,8 @@ static void iface_pins_publish(bool up)
  *
  * While the far end answers, the bench page is what is asked for; identity is
  * asked only while the far end is silent.
+ * @param bench receives the reading, and the monitors' readings with it
+ * @return true when the IOmcu answered the bench page with data
  */
 static bool poll_bench(bench_state_t *bench)
 {
@@ -197,10 +200,13 @@ static bool poll_bench(bench_state_t *bench)
 link_uph_mismatch_t s_mismatch;
 
 /**
- * @brief Who is there, while nothing is answering.
+ * @brief Ask who is there, while nothing is answering.
  *
- * True only for a DATA identity page from an IOmcu speaking
- * LINK_PROTOCOL_MAJOR; reply then holds that page.
+ * The controller is put back on the bus first.  A major that differs from
+ * LINK_PROTOCOL_MAJOR posts its alert once per mismatch.
+ * @param reply receives the identity page
+ * @return true only for a DATA identity page from an IOmcu speaking
+ *         LINK_PROTOCOL_MAJOR
  */
 static bool probe_identity(link_msg_t *reply)
 {
@@ -327,6 +333,7 @@ atomic_uint   s_servo_proto;
 
 /**
  * @brief A reading, into the snapshot the outputs and picker screens take.
+ * @param r the binding as read, or the reason it did not read
  */
 static void post_reading(const bind_reading_t *r)
 {
@@ -893,6 +900,7 @@ static bool             s_rail_win_ok;
  * @brief The INA3221's next window into @p bench's log fields, and a ring
  *        window onto the queue to the render side as well.  Control task
  *        only.
+ * @param bench receives the window for the log; untouched when none waits
  */
 static void servo_window_take(bench_state_t *bench)
 {

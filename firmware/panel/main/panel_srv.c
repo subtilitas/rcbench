@@ -156,7 +156,12 @@ static atomic_uint   s_safe_asks;  /**< SETUP's SAFEs, counted: past s_q, which 
 static uint32_t      s_safes;      /**< of them served, `blec`'s own */
 
 /** @brief Where s_job stands. */
-enum { JOB_FREE = 0, JOB_POSTED, JOB_RUNNING, JOB_DONE };
+enum {
+    JOB_FREE = 0,  /**< `rio`'s: the next job may be posted */
+    JOB_POSTED,    /**< handed over to `blec`               */
+    JOB_RUNNING,   /**< `blec`'s, in the tunnel             */
+    JOB_DONE       /**< back to `rio` with its result       */
+};
 
 static srv_tun_t     s_tun;      /**< the page tunnel, `blec`'s own */
 static srv_thr_t     s_thr;      /**< a motor run's writer, `blec`'s own */

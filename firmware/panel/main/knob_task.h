@@ -28,7 +28,7 @@
  */
 void knob_task_attach(void);
 
-/** Create the task.  Call once, after knob_task_attach(). */
+/** @brief Create the task.  Call once, after knob_task_attach(). */
 void knob_task_start(void);
 
 /**

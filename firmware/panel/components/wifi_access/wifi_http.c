@@ -24,7 +24,10 @@
 /** @brief The User-Agent of the GitHub requests. */
 #define FETCH_AGENT    "rcbench-panel"
 
-/** @brief Milliseconds since boot, truncated to 32 bits. */
+/**
+ * @brief Milliseconds since boot, truncated to 32 bits.
+ * @return the time in ms; wraps after 49.7 days
+ */
 static uint32_t now_ms(void)
 {
     return (uint32_t)(esp_timer_get_time() / 1000);
@@ -63,6 +66,8 @@ static const atomic_bool *s_stop;
 /**
  * @brief esp_http_client's event hook: take Transfer-Encoding and Location
  *        from the headers.
+ * @param e the client's event; its user_data is the http_ctx_t
+ * @return ESP_OK
  */
 static esp_err_t on_http(esp_http_client_event_t *e)
 {
@@ -98,7 +103,10 @@ static esp_err_t on_http(esp_http_client_event_t *e)
     return ESP_OK;
 }
 
-/** @brief wa_http_t's close hook: close the client and free it. */
+/**
+ * @brief wa_http_t's close hook: close the client and free it.
+ * @param ctx the http_ctx_t; nothing happens when no request is open
+ */
 static void h_close(void *ctx)
 {
     http_ctx_t *h = ctx;
@@ -111,6 +119,15 @@ static void h_close(void *ctx)
 
 /**
  * @brief wa_http_t's open hook: connect to @p url and read the answer's head.
+ * @param ctx the http_ctx_t; a request still open is closed first
+ * @param url the address
+ * @param timeout_ms the longest wait of each step, in ms
+ * @param api true to send GitHub's Accept and X-GitHub-Api-Version headers
+ * @param head receives the status, the body's length in bytes and what the
+ *        Location header held
+ * @param loc receives the Location, not terminated
+ * @param loc_cap its size in bytes; a longer Location is cut and marked so
+ * @return true with a head; false for no connection or no head in time
  */
 static bool h_open(void *ctx, const char *url, uint32_t timeout_ms,
                    bool api, wa_http_head_t *head, char *loc, size_t loc_cap)
@@ -175,8 +192,15 @@ static bool h_open(void *ctx, const char *url, uint32_t timeout_ms,
 }
 
 /**
- * @brief wa_http_t's read hook: read up to @p n bytes in slices of
- *        FETCH_SLICE_MS; -1 on an error, a timeout or a stopped job.
+ * @brief wa_http_t's read hook: read up to @p n bytes, waiting in slices of
+ *        FETCH_SLICE_MS (1000ms) so that a stop is seen between them.
+ * @param ctx the http_ctx_t
+ * @param dst receives the bytes
+ * @param n the most bytes to read
+ * @param timeout_ms the longest wait while no byte arrives, in ms; the client
+ *        goes on reading towards @p n while bytes come within a slice
+ * @return the bytes read; 0 at the body's end; -1 for an error, a timeout, a
+ *         stopped job or a chunked body closed before its last chunk
  */
 static int32_t h_read(void *ctx, uint8_t *dst, uint32_t n,
                       uint32_t timeout_ms)

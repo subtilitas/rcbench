@@ -78,10 +78,10 @@ static uint32_t *s_ends;
 
 /** @brief What a handler answers. */
 typedef enum {
-    API_STATUS = 0,
-    API_LIST,
-    API_INFO,
-    API_FILE
+    API_STATUS = 0,  /**< the panel's and the card's state, as JSON */
+    API_LIST,        /**< a folder's entries, as JSON               */
+    API_INFO,        /**< one file's or folder's data, as JSON      */
+    API_FILE         /**< a file's bytes                            */
 } api_t;
 
 /** @brief Each request's name in the log. */
