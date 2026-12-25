@@ -1022,7 +1022,7 @@ ends at 11000ms.
 
 ### The panel's grant
 
-A batch of a plane on an RSN9, and a LIMIT RUN or RUDDER AUTO started on the
+A batch of a plane on a servo node(9x), and a LIMIT RUN or RUDDER AUTO started on the
 SERVO screen, start with the 2s hold on the panel alone. The panel sends SRV_GRANT the moment its hold is complete, before the voltage, the
 rail, the port and the ARM of that run. The node takes it only as a whole:
 
@@ -1092,11 +1092,11 @@ carries 3 while the row stands, and 0 at its end.
 | older, or board 3 | sends it | the panel's, then `ARM FOR ONE RUN` on the node; the panel says so before the hold |
 
 A batch sets the node up under its grant. SERVO takes the rail and the ports as
-a person left them, so it sends a grant only when the node is SAFE, no other
-port is on, and the set point is read and at 4.90 to 5.10V. The grant names 5.00V
-and that set point. Otherwise the node would refuse the run's ARM, and the RUN
-card asks. The READY card's ARM row then reads `2s HERE, 2s ON NODE` in place of
-`START ARMS`. TEST on a node port sends no grant: its ARM is SRV_ARM, which a
+a person left them, so it sends a grant only when no other port is on, and the set point is read
+and at 4.90 to 5.10V. The grant names 5.00V and that set point. Otherwise the
+node would refuse the run's ARM, and the RUN card asks. The READY card's ARM row
+then reads `2s HERE, 2s ON NODE` in place of `START ARMS`. With the node ARMED,
+START is refused and no card opens. TEST on a node port sends no grant: its ARM is SRV_ARM, which a
 bonded panel gets without a card while APP MODE is on. The node cannot tell a paired phone from a paired panel: both hold
 a bond. The phone app sends no SRV_GRANT.
 

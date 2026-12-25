@@ -7,8 +7,8 @@ history is in git.
 ## Unreleased
 
 - LIMIT RUN and RUDDER AUTO started on SERVO on a port of a paired servo node with APP MODE on take one 2s hold,
-  on the panel: the node's card `ARM FOR ONE RUN` no longer opens for them. With the node ARMED, another port
-  on, or the set point outside 4.90 to 5.10V the card asks as before, and the ARM row of READY says so before
+  on the panel: the node's card `ARM FOR ONE RUN` no longer opens for them. With another port on, or
+  the set point outside 4.90 to 5.10V the card asks as before, and the ARM row of READY says so before
   the hold: `2s HERE, 2s ON NODE` ([The panel's grant](docs/Nodes-servo.md#the-panels-grant)).
 - SERVO NODE: after a run on a paired node that ended with STOP or an error, the 2s hold of RAIL ON or a port's
   ON is enough. The node refused it until ARM NODE was held.

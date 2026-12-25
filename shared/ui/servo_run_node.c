@@ -394,7 +394,7 @@ bool srn_card_here(void)
     const srv_view_t *v = srvn_screen_view();
     const uint16_t others = (uint16_t)(RCNODE_SPT_PORTS & ~(1u << (k - 1u)));
     return !v->fresh || (v->f.flags & RCNODE_SF_RUN_FREE) == 0u
-           || v->f.arm != RCNODE_SRV_SAFE || (v->f.port_on & others) != 0u
+           || (v->f.port_on & others) != 0u
            || !is_5v(srvn_set_mv(v));
 }
 
@@ -402,8 +402,9 @@ bool srn_card_here(void)
 static void go_here(void)
 {
     if (servo_node_target() == 0u || servo_run_kind() == SERVO_RUN_TEST
-        || srn_card_here()) {
-        return;                         /* no card for TEST; else the node's */
+        || srn_card_here()
+        || srvn_screen_view()->f.arm != RCNODE_SRV_SAFE) {
+        return;     /* no card for TEST; else the node's; ARMED refuses START */
     }
     /* The programmer's sessions name 5.0V; the rail stands at its own. */
     go_mv(&sn.go, SNR_RAIL_MV);

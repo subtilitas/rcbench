@@ -298,16 +298,20 @@ TEST_CASE(where_no_grant_goes_the_card_asks_and_ready_says_so)
     }
 }
 
-/* ARM NODE held before: the node takes no grant while ARMED. */
-TEST_CASE(an_armed_node_gets_no_grant)
+/* ARM NODE held before: START is refused, with no grant and no card, and the
+ * ARM row announces none. */
+TEST_CASE(an_armed_node_refuses_the_start)
 {
     ready(SERVO_FN_LIMRUN, 3u);
     srvn_screen_ask(SRVN_REQ_ARM, 0u, 0u, 0u);
     run_for(1500u);
     CHECK_EQ(v.f.arm, RCNODE_SRV_ARMED);
-    CHECK(srn_card_here());
-    srn_go_begin();
+    CHECK(!srn_card_here());
+    CHECK_EQ(held(), SERVO_RUN_REFUSED);
+    run_for(500u);
     CHECK(!servo_run_node_go(NULL));
+    CHECK(!core_granted());
+    CHECK_EQ(core_did()->cards, 0u);
     down();
 }
 
@@ -477,7 +481,7 @@ int main(void)
     RUN(another_target_ends_the_grant);
     RUN(a_run_without_its_word_ends_at_the_node);
     RUN(where_no_grant_goes_the_card_asks_and_ready_says_so);
-    RUN(an_armed_node_gets_no_grant);
+    RUN(an_armed_node_refuses_the_start);
     RUN(a_start_that_is_refused_gives_no_grant);
     RUN(servo_and_plane_take_over_no_grant);
     RUN(after_a_stop_the_rails_own_hold_is_enough);

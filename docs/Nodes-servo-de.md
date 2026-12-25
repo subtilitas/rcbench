@@ -1093,7 +1093,7 @@ es mit ATT-Fehler 0x13, und das Warten des Panels auf ARMED endet nach
 
 ### Die Freigabe des Panels
 
-Eine Serie eines Flugzeugs an einem RSN9 startet allein mit dem 2s-Halten am
+Eine Serie eines Flugzeugs an einem Servo Modul(9x) startet allein mit dem 2s-Halten am
 Panel, ebenso ein LIMIT RUN oder RUDER AUTO vom Bildschirm SERVO. Das Panel sendet SRV_GRANT, sobald sein Halten vollständig ist, vor der
 Spannung, der Schiene, dem Port und dem ARM dieses Laufs. Das Modul nimmt es nur
 als Ganzes an:
@@ -1173,10 +1173,11 @@ trägt 3, solange die Reihe steht, und 0 an ihrem Ende.
 
 Eine Serie richtet das Modul unter ihrer Freigabe ein. SERVO nimmt Schiene und
 Ports, wie eine Person sie gelassen hat. Es sendet deshalb nur dann eine Freigabe,
-wenn das Modul SAFE ist, kein anderer Port ein ist und der Sollwert gelesen ist und
-bei 4.90 bis 5.10V liegt. Die Freigabe nennt 5.00V und diesen Sollwert. Sonst würde
+wenn kein anderer Port ein ist und der Sollwert gelesen ist und bei 4.90 bis 5.10V
+liegt. Die Freigabe nennt 5.00V und diesen Sollwert. Sonst würde
 das Modul das ARM des Laufs ablehnen, und die RUN-Karte fragt. Die Zeile ARM der
-READY-Karte zeigt dann `2s HIER, 2s AM MODUL` statt `START SCHALTET ARMED`. TEST an
+READY-Karte zeigt dann `2s HIER, 2s AM MODUL` statt `START SCHALTET ARMED`. Ist das Modul
+ARMED, wird START abgelehnt, und keine Karte öffnet sich. TEST an
 einem Modulport sendet keine Freigabe: Sein ARM ist SRV_ARM, das ein gebundenes
 Panel bei APP MODE ein ohne Karte bekommt. Das Modul kann ein gekoppeltes Telefon nicht von einem
 gekoppelten Panel unterscheiden: beide haben einen Bond. Die Handy-App sendet
