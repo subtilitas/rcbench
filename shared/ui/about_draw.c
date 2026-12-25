@@ -40,13 +40,21 @@ static char s_sw[96];      /**< the software's licence line */
 static char s_hw[96];      /**< the hardware's licence line */
 static char s_repo[96];    /**< the repository line */
 
-/** @brief The face of a style. */
+/**
+ * @brief The face of a style.
+ * @param style a row's style letter (about_gen.h), 'H' for a heading
+ * @return the 12 x 24 face for a heading, else the 10 x 20 one
+ */
 static const gfx_font_t *face_of(char style)
 {
     return (style == 'H') ? AB_FONT_HEAD : AB_FONT_ROW;
 }
 
-/** @brief The ink of a style. */
+/**
+ * @brief The ink of a style.
+ * @param style a row's style letter (about_gen.h), 'H' for a heading
+ * @return the accent for 'H' and 'S', dim for 'D', else the text's colour
+ */
 static gfx_color_t ink_of(char style)
 {
     switch (style) {
@@ -60,7 +68,12 @@ static gfx_color_t ink_of(char style)
     }
 }
 
-/** @brief A line of the screen's own: its rows from the wrap that draws it. */
+/**
+ * @brief A line of the screen's own: its rows from the wrap that draws it.
+ * @param style the line's style letter; 'B' is a blank row
+ * @param text the line, not copied; NULL for a blank one
+ * @return the part, its rows counted as ui_text_wrap() breaks the text
+ */
 static ab_seg_t line(char style, const char *text)
 {
     ab_seg_t s = { style, text, 0, 1 };
@@ -74,7 +87,11 @@ static ab_seg_t line(char style, const char *text)
     return s;
 }
 
-/** @brief A run of generated rows: part @p part. */
+/**
+ * @brief A run of generated rows: part @p part.
+ * @param part the part, ABOUT_GEN_PANEL to ABOUT_GEN_NOTICES
+ * @return the part, one row for each generated row
+ */
 static ab_seg_t run(int part)
 {
     const int first = about_gen_part[part];
@@ -158,8 +175,13 @@ int ab_rows(void)
     return rows;
 }
 
-/** @brief A row's box at screen row @p k: the face's height, centered in
- *         the pitch. */
+/**
+ * @brief A row's box at screen row @p k: the face's height, centered in
+ *        the pitch.
+ * @param k the row on screen, from 0
+ * @param f the row's face
+ * @return the box, AB_W wide
+ */
 static gfx_rect_t row_box(int k, const gfx_font_t *f)
 {
     const int h = gfx_text_height(f, 1);
@@ -167,7 +189,10 @@ static gfx_rect_t row_box(int k, const gfx_font_t *f)
                          AB_W, h);
 }
 
-/** @brief The rows on screen. */
+/**
+ * @brief The rows on screen.
+ * @param c the canvas
+ */
 static void draw_rows(gfx_canvas_t *c)
 {
     ab_seg_t segs[AB_SEGS];
@@ -201,7 +226,10 @@ static void draw_rows(gfx_canvas_t *c)
     c->clip = saved;
 }
 
-/** @brief The scroll bar, while there is somewhere to scroll to. */
+/**
+ * @brief The scroll bar, while there is somewhere to scroll to.
+ * @param c the canvas
+ */
 static void draw_bar(gfx_canvas_t *c)
 {
     if (ab_max_top() <= 0) {
@@ -217,7 +245,10 @@ static void draw_bar(gfx_canvas_t *c)
                             ? UI_TEXT : UI_ACCENT);
 }
 
-/** @brief BACK, PAGE UP and PAGE DOWN in the footer. */
+/**
+ * @brief BACK, PAGE UP and PAGE DOWN in the footer.
+ * @param c the canvas
+ */
 static void draw_footer(gfx_canvas_t *c)
 {
     static const struct {

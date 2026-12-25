@@ -194,7 +194,10 @@ void balance_invalidate(void)
     s.drawn[1] = UINT32_MAX;
 }
 
-/** @brief Whether a balance node is on and bound: the readings are its own. */
+/**
+ * @brief Whether a balance node is on and bound: the readings are its own.
+ * @return true when it is
+ */
 static bool node_live(void)
 {
     return node_balance_source();
@@ -477,6 +480,13 @@ static void event(const touch_event_t *evt)
  *
  * The label position is a parameter rather than derived from the leader
  * direction, so a leader can be routed clear of the propeller.
+ * @param c the canvas
+ * @param px the part's column
+ * @param py the part's line
+ * @param lx the label's left edge
+ * @param ly the label's top
+ * @param text the word
+ * @param ink the colour of all three
  */
 static void callout(gfx_canvas_t *c, int px, int py, int lx, int ly,
                     const char *text, gfx_color_t ink)
@@ -504,7 +514,10 @@ static int left_of(int lx, int right, int gap, const char *text)
     return (lx < end) ? lx : end;
 }
 
-/** @brief Draws the rig pane. */
+/**
+ * @brief Draws the rig pane.
+ * @param c the drawing's window, its origin the top left
+ */
 static void draw_rig(gfx_canvas_t *c)
 {
     const gfx_color_t steel = ui_theme_color(UI_C_PANEL_HI);
@@ -610,6 +623,7 @@ static void draw_rig(gfx_canvas_t *c)
  * @brief The same two sensors on a complete aircraft, where the rigid faces are
  * wherever the designer put them, the cowl is in the way, and the airframe
  * rocks unless it is tied down.
+ * @param c the drawing's window, its origin the top left
  */
 static void draw_aircraft(gfx_canvas_t *c)
 {
@@ -727,6 +741,10 @@ static void draw_aircraft(gfx_canvas_t *c)
 /**
  * @brief A point on the disc, measured from the index mark and drawn with zero at
  * the top so the picture agrees with the number.
+ * @param deg the angle from the index mark, degrees
+ * @param r the distance from the disc's center, px
+ * @param x takes the column
+ * @param y takes the line
  */
 static void disc_at(float deg, int r, int *x, int *y)
 {
@@ -736,7 +754,10 @@ static void disc_at(float deg, int r, int *x, int *y)
     *y = DISC_CY - (int)((float)r * sinf(a) + 0.5f);
 }
 
-/** @brief Draws the measurement pane. */
+/**
+ * @brief Draws the measurement pane.
+ * @param c the canvas
+ */
 static void draw_measure(gfx_canvas_t *c)
 {
     const gfx_color_t skin  = ui_theme_color(UI_C_PANEL_HI);

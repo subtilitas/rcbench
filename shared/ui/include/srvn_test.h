@@ -111,7 +111,7 @@ typedef enum {
     SNT_MOVE_BOTH = 0, /**< ONE BY ONE, then ALL TOGETHER */
     SNT_MOVE_ONE,      /**< ONE BY ONE */
     SNT_MOVE_ALL,      /**< ALL TOGETHER */
-    SNT_MOVES
+    SNT_MOVES          /**< the number of orders */
 } snt_move_t;
 
 /** @brief How the last run ended. */
@@ -139,7 +139,7 @@ typedef enum {
     SNT_END_FAULT,     /**< a fault of it during a start */
     SNT_END_NSTOP,     /**< STOP pressed at the node */
     SNT_END_NERR,      /**< an error at the node during a start */
-    SNT_ENDS
+    SNT_ENDS           /**< the number of ends */
 } snt_end_t;
 
 /** @brief Why a START is refused. */

@@ -40,7 +40,7 @@
 extern "C" {
 #endif
 
-/** The step the progress view names. */
+/** @brief The step the progress view names. */
 typedef enum {
     CU_STEP_PREPARE = 0,  /**< hashing the image before the first block */
     CU_STEP_SEND,         /**< blocks going out                          */
@@ -142,9 +142,9 @@ void coproc_update_screen_invalidate(void);
 bool coproc_update_opened(void);
 
 /**
- * UPDATES' IOmcu section: whether its hold may start the update, and
- * if not why.  coproc_update_section() picks the first that holds, in this
- * order.  Only CU_SEC_READY takes the hold.
+ * @brief UPDATES' IOmcu section: whether its hold may start the update, and if
+ *        not why.  coproc_update_section() picks the first that holds, in this
+ *        order.  Only CU_SEC_READY takes the hold.
  */
 typedef enum {
     CU_SEC_NO_IMAGE = 0,  /**< this build carries no IOmcu image     */
@@ -163,7 +163,7 @@ typedef enum {
     CU_SEC_READY,         /**< the hold starts the update                  */
 } cu_sec_t;
 
-/** The update as the application knows it, once a frame. */
+/** @brief The update as the application knows it, once a frame. */
 typedef struct {
     bool         offered;       /**< the offer waits for a START or a
                                      decline                                */
@@ -199,7 +199,7 @@ typedef enum {
     CU_WAIT_INSTALL,   /**< an install of a panel image is under way   */
 } cu_wait_t;
 
-/** What the driver keeps between frames. */
+/** @brief What the driver keeps between frames. */
 typedef struct {
     uint32_t shown_gen;         /**< the offer UPDATES showed: opened for
                                      it, or current while it stood         */
@@ -243,7 +243,7 @@ cu_step_t coproc_update_step_of(uint8_t phase);
  */
 void coproc_update_why(uint8_t result, uint16_t error, char *buf, size_t n);
 
-/** What one frame hands to the update side. */
+/** @brief What one frame hands to the update side. */
 typedef struct {
     unsigned starts;            /**< STARTs given by UPDATES' holds         */
     uint32_t start_gen;         /**< with starts: the offer_gen the hold's

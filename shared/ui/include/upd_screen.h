@@ -64,87 +64,111 @@
 extern "C" {
 #endif
 
-/** wa_job_t */
+/** @brief The job a view reports, value for value wa_job_t. */
 typedef enum {
-    UPD_JOB_CHECK = 0,
-    UPD_JOB_DOWNLOAD,
+    UPD_JOB_CHECK = 0, /**< looks for a newer release */
+    UPD_JOB_DOWNLOAD, /**< fetches the panel's image and checks it */
     UPD_JOB_DEVICE,   /**< a device's image (upd_fetch.h); never PANEL's */
 } upd_job_t;
 
-/** wa_phase_t */
+/** @brief Where the job stands, value for value wa_phase_t. */
 typedef enum {
-    UPD_PH_IDLE = 0,
-    UPD_PH_JOINING,
-    UPD_PH_ASKING,
-    UPD_PH_SUMS,
-    UPD_PH_IMAGE,
-    UPD_PH_CHECKING,
-    UPD_PH_ENDED,
+    UPD_PH_IDLE = 0, /**< no job since the start */
+    UPD_PH_JOINING,  /**< the radio joins the home network and waits for an
+                          address */
+    UPD_PH_ASKING,   /**< the check's request to GitHub is out */
+    UPD_PH_SUMS,     /**< the download fetches SHA256SUMS */
+    UPD_PH_IMAGE,    /**< the download fetches the image; done and total
+                          count its bytes */
+    UPD_PH_CHECKING, /**< the image's SHA-256 and its header are checked */
+    UPD_PH_ENDED,    /**< the job is over: upd_view_t.got says how */
 } upd_phase_t;
 
-/** wa_got_t */
+/**
+ * @brief How the job ended, value for value wa_got_t.  The members named are
+ *        upd_view_t's.
+ */
 typedef enum {
-    UPD_GOT_NONE = 0,
-    UPD_GOT_NEWER,
-    UPD_GOT_CURRENT,
-    UPD_GOT_STAGED,
-    UPD_GOT_NO_NET,
-    UPD_GOT_BLOCKED,
-    UPD_GOT_ABORTED,
-    UPD_GOT_JOIN,
-    UPD_GOT_RADIO,
-    UPD_GOT_TIMEOUT,
-    UPD_GOT_CONNECT,
-    UPD_GOT_REFUSED,
-    UPD_GOT_UNEXPECTED,
-    UPD_GOT_SUMS,
-    UPD_GOT_HASH,
-    UPD_GOT_IMAGE,
-    UPD_GOT_MEMORY,
-    UPD_GOT_LIMIT,
-    UPD_GOT_UNVERSIONED,
-    UPD_GOT_PAST_LINE,
-    UPD_GOT_INSTALL,
+    UPD_GOT_NONE = 0,    /**< a job is under way, or none has run */
+    UPD_GOT_NEWER,       /**< check: a newer release, upd_view_t.found */
+    UPD_GOT_CURRENT,     /**< check: no release is newer than the running
+                              one */
+    UPD_GOT_STAGED,      /**< download: the image is checked and waits for
+                              the install */
+    UPD_GOT_NO_NET,      /**< nothing started: no home network is kept */
+    UPD_GOT_BLOCKED,     /**< nothing started: the bench does not allow it,
+                              see why */
+    UPD_GOT_ABORTED,     /**< ended from outside, see why */
+    UPD_GOT_JOIN,        /**< the network was not joined, see join */
+    UPD_GOT_RADIO,       /**< the radio did not come up */
+    UPD_GOT_TIMEOUT,     /**< the time ran out, budget_s seconds */
+    UPD_GOT_CONNECT,     /**< no connection: the name, TCP or TLS failed */
+    UPD_GOT_REFUSED,     /**< the server answered with an HTTP status the
+                              step does not take, see status */
+    UPD_GOT_UNEXPECTED,  /**< an answer out of form, see rel */
+    UPD_GOT_SUMS,        /**< SHA256SUMS is missing, out of form or does not
+                              name the image, see rel */
+    UPD_GOT_HASH,        /**< the image's SHA-256 is not the one in
+                              SHA256SUMS */
+    UPD_GOT_IMAGE,       /**< the image checks refused the image */
+    UPD_GOT_MEMORY,      /**< no memory for the image */
+    UPD_GOT_LIMIT,       /**< check: GitHub's limit of requests without an
+                              account, HTTP 403 or 429 */
+    UPD_GOT_UNVERSIONED, /**< check: the running version does not parse, so
+                              found is shown and not offered */
+    UPD_GOT_PAST_LINE,   /**< check: found is newer and past the panel's
+                              release line: not offered */
+    UPD_GOT_INSTALL,     /**< download: the image was staged, and its
+                              install ended without new firmware */
 } upd_got_t;
 
-/** wa_why_t */
+/**
+ * @brief Why a job may not start, did not start or was ended from outside,
+ *        value for value wa_why_t.
+ */
 typedef enum {
-    UPD_WHY_NONE = 0,
-    UPD_WHY_ARMED,
-    UPD_WHY_SUPPLY,
-    UPD_WHY_RUN,
-    UPD_WHY_STOP,
-    UPD_WHY_FILES,
-    UPD_WHY_COPROC,
-    UPD_WHY_INSTALL,
-    UPD_WHY_CANCEL,
-    UPD_WHY_BUSY,
-    UPD_WHY_DRAWING,
+    UPD_WHY_NONE = 0, /**< nothing: the job may start */
+    UPD_WHY_ARMED,    /**< the bench is ARMED, or an arm waits */
+    UPD_WHY_SUPPLY,   /**< the supply's output is on or coming on */
+    UPD_WHY_RUN,      /**< a log run is open */
+    UPD_WHY_STOP,     /**< STOP was pressed */
+    UPD_WHY_FILES,    /**< WI-FI was opened and takes the radio */
+    UPD_WHY_COPROC,   /**< the IOmcu's update runs */
+    UPD_WHY_INSTALL,  /**< a panel image is being installed */
+    UPD_WHY_CANCEL,   /**< the operator tapped CANCEL */
+    UPD_WHY_BUSY,     /**< another job runs */
+    UPD_WHY_DRAWING,  /**< a board drawing is fetched or kept */
 } upd_why_t;
 
-/** fw_rel_err_t */
+/** @brief What was wrong with an answer, value for value fw_rel_err_t. */
 typedef enum {
     UPD_REL_OK = 0,
-    UPD_REL_MISSING,
-    UPD_REL_LONG,
-    UPD_REL_CHAR,
-    UPD_REL_PLACE,
-    UPD_REL_VERSION,
-    UPD_REL_STATUS,
-    UPD_REL_HOPS,
-    UPD_REL_HOST,
-    UPD_REL_NO_LENGTH,
-    UPD_REL_EMPTY,
-    UPD_REL_TOO_BIG,
-    UPD_REL_SHORT,
-    UPD_REL_OVERRUN,
-    UPD_REL_SUMS_BAD,
-    UPD_REL_SUMS_NONE,
-    UPD_REL_SUMS_TWICE,
-    UPD_REL_TAG_NONE,
-    UPD_REL_TAG_LONG,
-    UPD_REL_TAG_FORM,
-    UPD_REL_SCAN_LONG,
+    UPD_REL_MISSING,    /**< a redirect without a Location, or with an empty
+                             one */
+    UPD_REL_LONG,       /**< longer than its bound, or cut on the way in */
+    UPD_REL_CHAR,       /**< a byte outside printable ASCII */
+    UPD_REL_PLACE,      /**< not the expected scheme, host or path */
+    UPD_REL_VERSION,    /**< the tag is not v + MAJOR.MINOR.PATCH[-rcN] */
+    UPD_REL_STATUS,     /**< an HTTP status the step does not take,
+                             upd_view_t.status */
+    UPD_REL_HOPS,       /**< more redirects than FW_REL_HOPS_MAX */
+    UPD_REL_HOST,       /**< a redirect to a host that is not on the list */
+    UPD_REL_NO_LENGTH,  /**< no Content-Length, or a chunked body where one
+                             is needed */
+    UPD_REL_EMPTY,      /**< a Content-Length of 0, or an empty answer */
+    UPD_REL_TOO_BIG,    /**< a Content-Length over the cap */
+    UPD_REL_SHORT,      /**< the body ended before its Content-Length */
+    UPD_REL_OVERRUN,    /**< more body bytes than asked for */
+    UPD_REL_SUMS_BAD,   /**< SHA256SUMS has a line out of form */
+    UPD_REL_SUMS_NONE,  /**< SHA256SUMS has no line for the file */
+    UPD_REL_SUMS_TWICE, /**< SHA256SUMS names the file on two lines */
+    UPD_REL_TAG_NONE,   /**< no release with a tag_name, or the answer ended
+                             before one */
+    UPD_REL_TAG_LONG,   /**< a tag_name over FW_REL_TAG_MAX bytes */
+    UPD_REL_TAG_FORM,   /**< a tag_name that is not a plain JSON string, or
+                             JSON out of form around it */
+    UPD_REL_SCAN_LONG,  /**< the releases do not end within FW_REL_SCAN_MAX
+                             bytes */
 } upd_rel_t;
 
 /** @brief What the update screens show: what may run, and the last job. */
@@ -179,7 +203,7 @@ typedef struct {
     uint32_t    total;  /**< IMAGE: bytes of the whole image */
 } upd_view_t;
 
-/** What the screens ask for: bits of upd_screen_take(). */
+/** @brief What the screens ask for: bits of upd_screen_take(). */
 #define UPD_REQ_CHECK     0x01u   /**< CHECK FOR UPDATES                  */
 #define UPD_REQ_CANCEL    0x02u   /**< CANCEL a check                     */
 #define UPD_REQ_DOWNLOAD  0x04u   /**< the 2s hold completed              */
@@ -191,7 +215,10 @@ typedef struct {
  */
 void upd_screen_set(const upd_view_t *v);
 
-/** UPDATES' IOmcu section. */
+/**
+ * @brief What UPDATES' IOmcu step shows; coproc_update_drive() fills it once a
+ *        frame.
+ */
 typedef struct {
     cu_sec_t     sec;  /**< the state of the section */
     bool         known;      /**< running is a version an IOmcu named */
@@ -340,7 +367,7 @@ bool upd_screen_take_left(void);
  */
 bool upd_screen_take_left_cu(void);
 
-/** Repaint on the next frame. */
+/** @brief Repaint on the next frame. */
 void upd_screen_invalidate(void);
 
 struct ui_setlist;
@@ -367,13 +394,16 @@ const ui_screen_t *upd_remind_screen(void);
 /* ------------------------------------------------------ the driver */
 
 /**
- * The start-up check waits for a moment the bench allows it, and gives up
- * after this long from the panel's start: a check is a start-up thing, not
- * one that comes up an hour into a session.
+ * @brief How long the start-up check waits for a moment the bench allows it,
+ *        ms: 10min from the first call of upd_startup_due().  Past it there is
+ *        no check until the next start.
  */
 #define UPD_START_WAIT_MS (10u * 60u * 1000u)
 
-/** What the application knows once a frame. */
+/**
+ * @brief What the application knows, handed to the start-up check and the
+ *        reminder once a frame.
+ */
 typedef struct {
     uint32_t now_ms;  /**< the panel's clock, ms */
     bool     remind;       /**< SET_UPD_REMIND                             */

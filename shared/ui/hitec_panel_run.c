@@ -25,7 +25,12 @@
 #include "hitec_panel_int.h"
 
 /** @brief The step of the programmer a run asked. */
-enum { RUN_OP_NONE = 0, RUN_OP_CONNECT, RUN_OP_WRITE, RUN_OP_LEAVE };
+enum {
+    RUN_OP_NONE = 0,  /**< none is out */
+    RUN_OP_CONNECT,   /**< CONNECT, with the read the entry chains */
+    RUN_OP_WRITE,     /**< the write of the travel in want[] */
+    RUN_OP_LEAVE      /**< LEAVE, the port back to PWM */
+};
 
 /** @brief A run's step and what the run keeps of the operator's. */
 typedef struct {

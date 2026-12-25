@@ -24,8 +24,14 @@
 
 /** @brief The conditions a line can show, from the files' `info` cells. */
 typedef enum {
-    COND_NAME = 0, COND_NOTE, COND_DATE, COND_FW, COND_SERVO, COND_METER,
-    COND_ANGLE, COND_COUNT
+    COND_NAME = 0,  /**< the name of the servo tested, log_info_t.dut */
+    COND_NOTE,      /**< the operator's note */
+    COND_DATE,      /**< the date of the run */
+    COND_FW,        /**< the firmware that wrote the file */
+    COND_SERVO,     /**< the servo type the run drove */
+    COND_METER,     /**< what measured the current */
+    COND_ANGLE,     /**< what measured the angle */
+    COND_COUNT
 } cond_t;
 
 /** @brief Each condition's label. */

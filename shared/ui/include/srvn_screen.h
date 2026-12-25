@@ -82,12 +82,12 @@ typedef enum {
     SRVN_TAB_LOG,          /**< RSRVnnn.CSV */
     SRVN_TAB_TEST,         /**< up to 9 servos in one run */
     SRVN_TAB_BUS,          /**< each wire, the programmers, READ ALL 9 */
-    SRVN_TABS
+    SRVN_TABS              /**< the number of tabs */
 } srvn_tab_t;
 
 /** @brief The parts a press lands on; k picks one of a row of them. */
 typedef enum {
-    SRVN_P_NONE = 0,
+    SRVN_P_NONE = 0,     /**< no part: beside every control */
     SRVN_P_TAB,          /**< k: the tab */
     SRVN_P_RAIL,         /**< the rail strip's button */
     SRVN_P_ARM,          /**< the footer's ARM, DISARM or confirm */
@@ -229,7 +229,7 @@ typedef enum {
     SRVN_GQ_CURRENT = 0, /**< the mean current */
     SRVN_GQ_PULSE,       /**< pulse in and out */
     SRVN_GQ_VOLT,        /**< the port's mean voltage */
-    SRVN_GQS
+    SRVN_GQS             /**< the number of choices */
 } srvn_gq_t;
 
 /**
