@@ -257,7 +257,8 @@ UI_TEXT(BH_RXPWM_OFF, 150,
     "RECEIVER schaltet es aus. STOP, ein verlorener Link und eine ausfallende Empfängerleitung schalten es ebenfalls aus.")
 /* One line of the box each, 60 cells: an output that is on, its voltage and
  * what switches it off now: BH_SUPPLY_AT, the button by its own text and its
- * screen's title, or STOP. */
+ * screen's title, or STOP.  A servo node that brings no reading of its rail
+ * may be out of STOP's reach: it switches the rail off itself. */
 UI_TEXT(BH_SUPPLY_MAIN, 60,
     "SUPPLY output: %s. Off: %s.",
     "Ausgang SUPPLY: %s. Aus: %s.")
@@ -267,6 +268,9 @@ UI_TEXT(BH_SUPPLY_PROG5V, 60,
 UI_TEXT(BH_SUPPLY_NODE, 60,
     "Servo node rail: %s. Off: %s.",
     "Schiene Modul: %s. Aus: %s.")
+UI_TEXT(BH_SUPPLY_NODE_LOST, 60,
+    "Servo node: no rail value. It switches the rail off itself.",
+    "Modul: kein Wert der Schiene. Es schaltet sie selbst aus.")
 UI_TEXT(BH_SUPPLY_AT, 0,
     "%s on %s",
     "%s auf %s")

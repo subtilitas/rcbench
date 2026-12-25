@@ -229,6 +229,11 @@ der IOmcu meldet, nicht dem, was das Panel verlangt hat.
   PD mini und bei den 5V der Ports, und ein Servomodul ohne Rahmen. Nach
   einer verlorenen Verbindung bleibt das `?`, bis eine Lesung den Ausgang aus
   zeigt.
+- Ein Servomodul, dessen Rahmen ausbleiben oder das seinen IOmcu verloren
+  hat, zeigt `?`, wenn seine Schiene ein war, und nichts, wenn sie es nie war.
+  Das Modul schaltet die Schiene 300ms nach dem letzten KEEPALIVE des Panels
+  selbst aus und sofort, wenn die Verbindung endet; ohne seinen Heartbeat tut
+  es sein IOmcu. Die Hilfe sagt das anstelle einer Taste.
 - Schaltet eine Programmierung die Versorgung aus und wieder ein, bleibt der
   Chip stehen, höchstens 13s. Kam in der Sitzung ein STOP, ein Fehler oder ein
   AUS, verschwindet er mit der ersten Lesung, die den Ausgang aus zeigt, auch

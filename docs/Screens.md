@@ -209,6 +209,11 @@ panel asked.
 - A read older than its limit reads `?`, never off: 1500ms for the PD mini
   and the ports' 5V, and a servo node without a frame. After a lost link the
   `?` stays until a read shows the output off.
+- A servo node whose frames stop, or that has lost its IOmcu, reads `?` if
+  its rail was on, and nothing if it never was. The node switches the rail off
+  itself 300ms after the panel's last KEEPALIVE and at once when the link
+  ends; without its heartbeat its IOmcu does. The box says so in place of a
+  button.
 - During a programmer's power cycle the chip stays, for 13s at most. Once a
   STOP, an error or an OFF came in the session, the chip goes with the first
   read that shows the output off, in the off time of a CONNECT too: the IOmcu

@@ -3579,6 +3579,12 @@ static void band_view(const char *view, ui_bench_status_t *st)
                 .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
                 .mv = 5000u, .has_mv = true };
         }
+        if (strcmp(view, "band-supply-node") == 0) {
+            /* A servo node out of reach with its rail on before. */
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){ 0 };
+            st->supply[BAND_SUPPLY_NODE] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
+        }
         chip = UI_BAND_CHIP_SUPPLY;
     } else if (strncmp(view, "band-servo", 10) == 0) {
         /* The active servo's chip and box: a label scanned through the

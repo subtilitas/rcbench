@@ -6,9 +6,7 @@
  */
 #include "panel_band.h"
 
-#include <math.h>
 #include <stdatomic.h>
-#include <string.h>
 
 #include "band_supply_src.h"
 #include "panel.h"
@@ -45,18 +43,8 @@ __attribute__((noinline)) void panel_band_supply_step(void)
                           + (uint32_t)atomic_load(&s_errors_found);
     band_supply_in_t in;
 
-    if (s_supply_is_real) {
-        band_supply_from_page(&s_supply_link, offs, now, &in);
-    } else {
-        /* The model answers at every step.  With an IOmcu on the link and
-         * no PD mini set up its output is no output of the bench. */
-        memset(&in, 0, sizeof(in));
-        in.fitted = !s_link_is_up;
-        in.fresh  = true;
-        in.on     = s_supply.output;
-        in.has_mv = true;
-        in.mv     = (uint16_t)lroundf(fmaxf(s_supply.v, 0.0f) * 1000.0f);
-    }
+    band_supply_main(&s_supply_link, s_supply_is_real, &s_supply, s_link_is_up,
+                     offs, now, &in);
     step(BAND_SUPPLY_MAIN, &in, now);
     band_supply_from_prog(&s_psup_link, offs, s_link_is_up, &in);
     step(BAND_SUPPLY_PROG5V, &in, now);

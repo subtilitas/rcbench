@@ -634,7 +634,10 @@ bool ui_band_supply_button(band_supply_id_t o)
  *
  * That is the button of the output's screen while it takes a press
  * (ui_band_supply_button()), else STOP, which acts in every phase of a
- * programmer's session.
+ * programmer's session.  A servo node without a reading of its rail may be
+ * out of reach of both: it switches the rail off itself, 300ms after the
+ * last KEEPALIVE and at the link's end (NODE_SRV_KA_MS), and its IOmcu does
+ * once the node's heartbeat stops.
  * @param s The outputs, BAND_SUPPLY_COUNT of them.
  * @param i The line.
  * @return false past the last.
@@ -656,6 +659,12 @@ static bool supply_para(const band_supply_t *s, int i)
     int n = 0;
     for (int o = 0; o < (int)BAND_SUPPLY_COUNT; ++o) {
         if (s[o].state != (uint8_t)BAND_SUPPLY_OFF && n++ == i) {
+            if (o == (int)BAND_SUPPLY_NODE
+                && s[o].state == (uint8_t)BAND_SUPPLY_UNKNOWN) {
+                snprintf(s_bubble.para, sizeof(s_bubble.para), "%s",
+                         TR(BH_SUPPLY_NODE_LOST));
+                return true;
+            }
             char v[12];
             char off[48] = "STOP";
             band_supply_volts(&s[o], v, sizeof(v));

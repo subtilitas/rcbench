@@ -301,7 +301,17 @@ TEST_CASE(the_ports_5v_bridges_one_lost_read)
     band_supply_from_prog(&l, 0u, false, &in);
     band_supply_step(&t, &in, 60000u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_UNKNOWN);
+    /* The link back, its first read of the page not answered. */
+    prog_supply_link_init(&l, true);
+    band_supply_from_prog(&l, 0u, true, &in);
+    band_supply_step(&t, &in, 60010u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_UNKNOWN);
+    prog_read(&l, NULL, 60020u);
+    band_supply_from_prog(&l, 0u, true, &in);
+    band_supply_step(&t, &in, 60020u);
+    CHECK_EQ(t.out.state, BAND_SUPPLY_UNKNOWN);
     /* An IOmcu without the page has no such supply. */
+    prog_supply_link_init(&l, false);
     band_supply_from_prog(&l, 0u, true, &in);
     band_supply_step(&t, &in, 60100u);
     CHECK_EQ(t.out.state, BAND_SUPPLY_OFF);
@@ -327,7 +337,7 @@ TEST_CASE(the_nodes_rail_follows_its_frame)
     c.info_role = RCNODE_ROLE_SERVO;
     c.info_ok = c.linked = c.have_frame = true;
     c.frame_ms = 1000u;
-    c.frame.flags = RCNODE_SF_RAIL;
+    c.frame.flags = RCNODE_SF_IOMCU | RCNODE_SF_RAIL;
     c.frame.rail_mv = 7380u;
     CHECK_EQ(srv_node_link(&c, 1000u), SRV_LINK_UP);
     band_supply_from_node(&c, true, 7u, 1000u, &in);
@@ -342,9 +352,82 @@ TEST_CASE(the_nodes_rail_follows_its_frame)
     c.frame.rail_mv = 0u;
     band_supply_from_node(&c, false, 7u, 1000u, &in);
     CHECK(in.on && !in.has_mv);
-    c.frame.flags = 0u;
+    c.frame.flags = RCNODE_SF_IOMCU;
     band_supply_from_node(&c, false, 7u, 1000u, &in);
     CHECK(in.fresh && !in.on);
+    /* A programmer on a node port cycles port k's switch where there is
+     * one, and the rail on a board without. */
+    c.frame.fitted = 0x1FFu;
+    band_supply_from_node(&c, true, 7u, 1000u, &in);
+    CHECK(!in.port);
+    c.frame.fitted = 0u;
+    band_supply_from_node(&c, true, 7u, 1000u, &in);
+    CHECK(in.port);
+
+    /* The node without its IOmcu, as its frames have it: RAIL 0 and every
+     * word of POWER 0.  A rail that was on is not known; one that never
+     * was, on a node with no board, stays off. */
+    static const uint16_t k_gone[] = { 0u, RCNODE_SF_IOMCU_LOST,
+                                       RCNODE_SF_IOMCU | RCNODE_SF_IOMCU_LOST };
+    for (size_t i = 0; i < sizeof(k_gone) / sizeof(k_gone[0]); ++i) {
+        band_supply_track_t was_on = { 0 }, never = { 0 };
+        c.frame.flags = RCNODE_SF_IOMCU | RCNODE_SF_RAIL;
+        band_supply_from_node(&c, false, 7u, 1000u, &in);
+        band_supply_step(&was_on, &in, 1000u);
+        c.frame.flags = k_gone[i];
+        band_supply_from_node(&c, false, 7u, 1100u, &in);
+        band_supply_step(&was_on, &in, 1100u);
+        band_supply_step(&never, &in, 1100u);
+        CHECK_EQ(was_on.out.state, BAND_SUPPLY_UNKNOWN);
+        CHECK_EQ(never.out.state, BAND_SUPPLY_OFF);
+        /* The IOmcu back, its rail off. */
+        c.frame.flags = RCNODE_SF_IOMCU;
+        band_supply_from_node(&c, false, 7u, 1200u, &in);
+        band_supply_step(&was_on, &in, 1200u);
+        CHECK_EQ(was_on.out.state, BAND_SUPPLY_OFF);
+    }
+}
+
+TEST_CASE(a_pd_mini_switched_off_in_setup_keeps_its_live_output)
+{
+    supply_link_t l = page(LINK_SP_ONLINE | LINK_SP_ON | LINK_SP_LIVE, 1000u);
+    supply_state_t model;
+    band_supply_in_t in;
+
+    memset(&model, 0, sizeof(model));
+    model.v = 5.0f;
+    l.want.en = false;
+    band_supply_main(&l, false, &model, true, 4u, 1100u, &in);
+    CHECK(in.fitted && in.fresh && in.on);
+    CHECK_EQ(in.mv, 7400u);
+    CHECK_EQ(in.offs, 4u);
+    /* Not wired any more and possibly on: the page's still, and its. */
+    l.regs[LINK_SP_ENABLE] = 0u;
+    l.regs[LINK_SP_FLAGS] = LINK_SP_ONLINE | LINK_SP_LIVE;
+    band_supply_main(&l, false, &model, true, 4u, 1100u, &in);
+    CHECK(in.fitted && in.on);
+    /* The link lost under it: still not the model's. */
+    supply_link_lost(&l);
+    model.output = true;
+    band_supply_main(&l, false, &model, false, 4u, 1100u, &in);
+    CHECK(in.fitted && !in.fresh);
+    /* Wired and off: the page's while reads say so. */
+    l = page(LINK_SP_ONLINE, 1000u);
+    CHECK(band_supply_page_in_use(&l, false));
+    supply_link_lost(&l);
+    CHECK(!band_supply_page_in_use(&l, false));
+    CHECK(band_supply_page_in_use(&l, true));
+    /* Off and not wired: the model, an output in SIM alone. */
+    supply_link_init(&l);
+    band_supply_main(&l, false, &model, false, 4u, 1100u, &in);
+    CHECK(in.fitted && in.fresh && in.on && in.has_mv);
+    CHECK_EQ(in.mv, 5000u);
+    band_supply_main(&l, false, &model, true, 4u, 1100u, &in);
+    CHECK(!in.fitted);
+    CHECK(!band_supply_page_in_use(NULL, false));
+    band_supply_from_model(NULL, false, &in);
+    CHECK(!in.fitted);
+    band_supply_from_model(&model, false, NULL);
 }
 
 TEST_CASE(a_packed_output_reads_back)
@@ -648,6 +731,13 @@ TEST_CASE(the_box_names_the_button_that_works_now)
                  "PROG ports: 5V, not measured. Off: STOP.");
     CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 2),
                  "Servo node rail: 6.0V. Off: STOP.");
+    /* A servo node that brings no reading: STOP may not reach it. */
+    st.supply[0].state = st.supply[1].state = BAND_SUPPLY_OFF;
+    st.supply[2].state = BAND_SUPPLY_UNKNOWN;
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 0),
+                 "Servo node: no rail value. It switches the rail off itself.");
+    CHECK_STR_EQ(ui_band_help_line(&st, UI_BAND_CHIP_SUPPLY, 1),
+                 "?: an output does not answer. It may be on.");
     /* The ports' 5V not answering: its box takes no press either. */
     prog5v_box_publish((uint8_t)PROG_SUPPLY_UNKNOWN, 21u, PROG5V_HELD_NONE);
     CHECK(!ui_band_supply_button(BAND_SUPPLY_PROG5V));
@@ -688,6 +778,8 @@ TEST_CASE(the_box_has_one_line_an_output)
             /* Not known: one line more, 4 at most. */
             st.supply[0] = (band_supply_t){ .state = BAND_SUPPLY_UNKNOWN };
             CHECK_EQ(box_lines(&st), 4);
+            st.supply[2] = st.supply[0];
+            CHECK_EQ(box_lines(&st), 4);
         }
     }
     ui_text_set_language(UI_LANG_EN);
@@ -720,6 +812,7 @@ int main(void)
     RUN(the_supply_page_reads_as_the_iomcu_reports_it);
     RUN(the_ports_5v_bridges_one_lost_read);
     RUN(the_nodes_rail_follows_its_frame);
+    RUN(a_pd_mini_switched_off_in_setup_keeps_its_live_output);
     RUN(a_packed_output_reads_back);
     RUN(the_text_names_every_voltage_and_the_unknown);
     RUN(every_row_keeps_the_state_the_link_and_the_supply);
