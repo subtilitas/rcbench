@@ -472,6 +472,9 @@ UI_TEXT(PAIR_ERR_THR_AGED, 94,
 UI_TEXT(NMOT_TWO_BOARDS, 94,
     "NO ARM: MOTOR OUTPUTS MUST BE ON ONE BOARD",
     "KEIN ARM: MOTORAUSGÄNGE MÜSSEN AUF EINER PLATINE LIEGEN")
+UI_TEXT(NMOT_MOVED, 94,
+    "NO ARM: THE MOTOR OUTPUTS CHANGED SINCE THE PRESS, SEE TARGET: HOLD ARM AGAIN",
+    "KEIN ARM: MOTORAUSGÄNGE SEIT DEM DRUCK GEÄNDERT, SIEHE ZIEL: ARM NEU HALTEN")
 UI_TEXT(NMOT_POLES, 94,
     "NO ARM: THE SERVO NODE HAS NOT TAKEN THE MOTOR'S POLE COUNT YET",
     "KEIN ARM: DAS SERVOMODUL HAT DIE POLZAHL DES MOTORS NOCH NICHT ÜBERNOMMEN")
@@ -496,6 +499,18 @@ UI_TEXT(NMOT_ERR_BOND, 94,
 UI_TEXT(NMOT_ERR_STALE, 94,
     "THE SERVO NODE'S MOTOR READINGS STOPPED: SWITCHED TO SAFE, ALL OUTPUTS OFF",
     "MOTORMESSWERTE DES SERVOMODULS BLIEBEN AUS: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(NMOT_ERR_GONE, 94,
+    "THE SERVO NODE'S MOTOR OUTPUTS WENT DURING ARM: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "MOTORAUSGÄNGE DES SERVOMODULS BEI ARM WEG: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(NMOT_ERR_REFUSED, 94,
+    "THE SERVO NODE REFUSED THE THROTTLE: SWITCHED TO SAFE, ALL OUTPUTS OFF",
+    "DAS SERVOMODUL LEHNTE DAS GAS AB: AUF SAFE GESCHALTET, ALLE AUSGÄNGE AUS")
+UI_TEXT(NMOT_TO_ZERO, 94,
+    "THE MOTOR STAYS AT 0: THE SERVO NODE DID NOT FOLLOW. SET THE THROTTLE TO 0 FIRST",
+    "DER MOTOR BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN")
+UI_TEXT(NMOT_STICK_0, 94,
+    "ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START THE RUN AGAIN",
+    "ESC STICK: DER KNÜPPEL BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN")
 
 /* ------------------------------------------------------- keypads */
 UI_TEXT(KEYPAD_RANGE, 0,
@@ -3656,6 +3671,18 @@ UI_TEXT(LOG_TAB_BENCH, 0,
 UI_TEXT(LOG_TAB_ROOT, 0,
     "ROOT",
     "STAMM")
+UI_TEXT(LOG_TAB_PLANES, 0,
+    "PLANES",
+    "MODELLE")
+UI_TEXT(LOG_UP, 0,
+    "UP",
+    "HOCH")
+UI_TEXT(LOG_PLANES_HERE, 64,
+    "The planes of the PLANE screen and their batches are here.",
+    "Hier stehen die Modelle des Bildschirms MODELL und ihre Serien.")
+UI_TEXT(LOG_PLANE_ARMED, 60,
+    "SWITCH TO SAFE FIRST: OPEN SHOWS IT ON THE PLANE SCREEN",
+    "ERST AUF SAFE SCHALTEN: ÖFFNEN ZEIGT ES AUF MODELL")
 UI_TEXT(LOG_N_OF_FILES, 0,
     "FILES %d TO %d OF %d",
     "DATEIEN %d BIS %d VON %d")
@@ -4244,8 +4271,8 @@ UI_TEXT(HG_LOG_CHIP_NAME, 0,
     "SERIES",
     "REIHE")
 UI_TEXT(HG_LOG_TABS, 0,
-    "ROOT is the card's root, USER the User log folder, BENCH the Auto log folder.",
-    "STAMM ist die Wurzel der Karte, USER der Ordner Testaufzeichnungen, BENCH der Ordner Auto-Aufzeichnungen.")
+    "ROOT: the card's root. USER, BENCH: the log folders. PLANES: a folder a plane, with its batches.",
+    "STAMM: die Wurzel der Karte. USER, BENCH: die Log-Ordner. MODELLE: je Modell seine Serien.")
 UI_TEXT(HG_LOG_ROW, 0,
     "A file: name, date and size. A tap selects it, a second tap opens it. Drag the list to scroll.",
     "Eine Datei: Name, Datum und Größe. Tippen wählt sie, ein zweites Tippen öffnet sie. Ziehen scrollt.")
@@ -5680,9 +5707,24 @@ UI_TEXT(PB_COUNTS_RUN, 0,
 UI_TEXT(PB_COUNTS_SEARCH, 0,
     "%u FREE, %u BINDS, %u FAILED, %u SKIPPED, %u OPEN",
     "%u FREI, %u BLOCKIERT, %u NICHT BESTANDEN, %u ENTFALLEN, %u OFFEN")
-UI_TEXT(PB_HV_WHY, 94,
-    "%u.%uV: ONLY A SERVO MADE FOR HIGH VOLTAGE (HV) TAKES MORE THAN 6.0V",
-    "%u.%uV: ÜBER 6.0V NUR MIT EINEM SERVO FÜR HOCHVOLT (HV)")
+UI_TEXT(PB_L_SUPPLY, 0,
+    "SUPPLY",
+    "SPANNUNG")
+UI_TEXT(PB_HV_WHY, 100,
+    "%u.%uV FOR ALL PLUGGED IN (%s): ONLY SERVOS FOR HIGH VOLTAGE (HV) TAKE OVER 6.0V",
+    "%u.%uV FÜR ALLE EINGESTECKTEN (%s): ÜBER 6.0V NUR SERVOS FÜR HOCHVOLT (HV)")
+UI_TEXT(PB_HV_LOW, 110,
+    "%s IS SET TO %u.%uV AND WOULD GET %u.%uV: UNPLUG IT AND CLEAR ITS PORT, OR CHANGE supply_v",
+    "%s STEHT AUF %u.%uV UND BEKÄME %u.%uV: ABZIEHEN UND PORT LÖSCHEN, ODER supply_v ÄNDERN")
+UI_TEXT(PB_HV_LOW_STEP, 120,
+    "%s IS SET TO %u.%uV AND WOULD GET %u.%uV: UNPLUG IT AND CLEAR ITS PORT, CHANGE supply_v, OR Step 6.0V OFF",
+    "%s STEHT AUF %u.%uV UND BEKÄME %u.%uV: ABZIEHEN UND PORT LÖSCHEN, supply_v ÄNDERN, ODER Stufe 6.0V AUS")
+UI_TEXT(PB_ON_WHY, 100,
+    "THE SUPPLY IS ON AT %u.%uV. THE HOLD SETS IT TO %u.%uV FIRST.",
+    "DIE VERSORGUNG IST MIT %u.%uV AN. DAS HALTEN STELLT SIE ZUERST AUF %u.%uV.")
+UI_TEXT(PB_T_ON_AT, 24,
+    "%s (%u.%uV ON)",
+    "%s (%u.%uV AN)")
 UI_TEXT(PB_PU_STANDARD, 0,
     "STANDARD",
     "STANDARD")
@@ -5773,6 +5815,199 @@ UI_TEXT(PB_V_OPEN, 0,
 UI_TEXT(PB_V_NONE, 0,
     "NO SERVO",
     "KEIN SERVO")
+/* SUMMARY of a batch, left against right (plane_sum.h). */
+UI_TEXT(PS_SUMMARY, 0,
+    "SUMMARY",
+    "ÜBERSICHT")
+UI_TEXT(PS_LIST, 0,
+    "LIST",
+    "LISTE")
+UI_TEXT(PS_ALL_OK, 0,
+    "%s: ALL %u PASSED",
+    "%s: ALLE %u BESTANDEN")
+UI_TEXT(PS_ALL_FREE, 0,
+    "%s: ALL %u FREE",
+    "%s: ALLE %u FREI")
+UI_TEXT(PS_SOME_OK, 0,
+    "%s: %u OF %u PASSED",
+    "%s: %u VON %u BESTANDEN")
+UI_TEXT(PS_SOME_FREE, 0,
+    "%s: %u OF %u FREE",
+    "%s: %u VON %u FREI")
+UI_TEXT(PS_N_FAILED, 0,
+    "%u FAILED",
+    "%u NICHT BESTANDEN")
+UI_TEXT(PS_N_BIND, 0,
+    "%u BIND",
+    "%u BLOCKIERT")
+UI_TEXT(PS_N_OPEN, 0,
+    "%u OPEN",
+    "%u OFFEN")
+UI_TEXT(PS_N_SKIPPED, 0,
+    "%u SKIPPED",
+    "%u ENTFALLEN")
+UI_TEXT(PS_BATCH, 0,
+    "BATCH %03u",
+    "SERIE %03u")
+UI_TEXT(PS_ABOVE, 0,
+    "CURRENTS ABOVE REST",
+    "STRÖME ÜBER RUHE")
+UI_TEXT(PS_PORT_AMPS, 0,
+    "CURRENTS OF EACH PORT",
+    "STRÖME JE PORT")
+UI_TEXT(PS_APART, 0,
+    "%u WITHOUT A HINGE NOT IN IT",
+    "%u OHNE SCHARNIER NICHT DABEI")
+UI_TEXT(PS_CHANGED, 0,
+    "THE PLANE WAS CHANGED SINCE",
+    "MODELL SEITHER GEÄNDERT")
+UI_TEXT(PS_DIFF, 0,
+    "DIFFERENCE",
+    "UNTERSCHIED")
+UI_TEXT(PS_TIME, 0,
+    "TIME",
+    "ZEIT")
+UI_TEXT(PS_HOLD, 0,
+    "HOLD",
+    "HALTEN")
+UI_TEXT(PS_PEAK, 0,
+    "PEAK",
+    "SPITZE")
+UI_TEXT(PS_OTHER_SERVO, 0,
+    "OTHER SERVO",
+    "ANDERES SERVO")
+UI_TEXT(PS_OLD_ANGLES, 0,
+    "OLD ANGLES",
+    "ALTE WINKEL")
+UI_TEXT(PS_NO_AXIS, 0,
+    "AXIS / HINGE LINE",
+    "ACHSE / SCHARNIERLINIE")
+UI_TEXT(PS_NO_ABOUT, 0,
+    "AXIS NOT KNOWN",
+    "ACHSE UNBEKANNT")
+UI_TEXT(PS_NO_WAY, 0,
+    "DIRECTION NOT KNOWN",
+    "RICHTUNG UNBEKANNT")
+UI_TEXT(PS_NO_REST, 15,
+    "NO REST",
+    "OHNE RUHE")
+UI_TEXT(PS_HIGH_REST, 0,
+    "REST HIGH",
+    "RUHE HOCH")
+UI_TEXT(PS_NO_SUPPLY, 0,
+    "TWO VOLTAGES",
+    "ZWEI SPANNUNGEN")
+UI_TEXT(PS_NX_RESTORE, 0,
+    "NEXT: %s: RESTORE ITS OLD VALUES: SERVO, %s.",
+    "NÄCHSTES: %s: ALTE WERTE ZURÜCKSPIELEN: SERVO, %s.")
+UI_TEXT(PS_RESTORE, 0,
+    "RESTORE",
+    "ZURÜCKSPIELEN")
+UI_TEXT(PS_NX_FAILED, 0,
+    "NEXT: %s FAILED. TAP ITS ROW FOR THE REASON.",
+    "NÄCHSTES: %s HAT NICHT BESTANDEN. TIPPE DIE ZEILE FÜR DEN GRUND AN.")
+UI_TEXT(PS_NX_OPEN, 0,
+    "NEXT: %s IS OPEN. CONTINUE RUNS IT.",
+    "NÄCHSTES: %s IST OFFEN. FORTSETZEN LÄSST ES LAUFEN.")
+UI_TEXT(PS_NX_BINDS, 0,
+    "NEXT: %s BINDS. CHECK ITS LINKAGE, OR SEARCH+PROG SETS THE ENDS.",
+    "NÄCHSTES: %s BLOCKIERT. GESTÄNGE PRÜFEN, ODER SEARCH+PROG SETZT DIE ENDEN.")
+UI_TEXT(PS_NX_SKIPPED, 0,
+    "NEXT: %s WAS SKIPPED AND IS NOT CHECKED.",
+    "NÄCHSTES: %s IST ENTFALLEN UND NICHT GEPRÜFT.")
+UI_TEXT(PS_NX_NONE, 0,
+    "EVERY SERVO OF THIS BATCH HAS ITS RESULT.",
+    "JEDES SERVO DIESER SERIE HAT SEIN ERGEBNIS.")
+UI_TEXT(PS_NX_OLDER, 0,
+    "AN OLDER BATCH: THE PLANE'S LAST ONE IS %03u.",
+    "EINE ÄLTERE SERIE: DIE LETZTE DES MODELLS IST %03u.")
+UI_TEXT(PS_ASKED, 0,
+    "%s (ASKED %.1f°, TOL. %.1f°)",
+    "%s (SOLL %.1f°, TOL. %.1f°)")
+UI_TEXT(PS_D_ENDS, 0,
+    "ENDS",
+    "ENDEN")
+UI_TEXT(PS_D_BINDS, 0,
+    "BINDS AT",
+    "BLOCKIERT BEI")
+UI_TEXT(PS_D_FREE, 0,
+    "CURRENT, FREE",
+    "STROM, FREI")
+UI_TEXT(PS_D_REST, 0,
+    "REST",
+    "RUHE")
+UI_TEXT(PS_D_REST_ALL, 0,
+    "%umA, ALL SERVOS",
+    "%umA, ALLE SERVOS")
+UI_TEXT(PS_D_ABOUT, 0,
+    "ANGLE ABOUT",
+    "WINKEL UM")
+UI_TEXT(PS_D_LINE, 0,
+    "HINGE LINE, %.1f° OFF THE AXIS",
+    "SCHARNIERLINIE, %.1f° ZUR ACHSE")
+UI_TEXT(PS_D_AXIS, 0,
+    "NODE AXIS",
+    "MODULACHSE")
+UI_TEXT(PS_D_UNKNOWN, 0,
+    "NOT KNOWN",
+    "NICHT BEKANNT")
+UI_TEXT(PS_D_TIME, 0,
+    "TRAVEL TIME",
+    "STELLZEIT")
+UI_TEXT(PS_D_HOLD, 0,
+    "HOLDING",
+    "HALTEN")
+UI_TEXT(PS_D_PEAK, 0,
+    "HIGHEST",
+    "HÖCHSTER")
+UI_TEXT(PS_D_ABOVE, 0,
+    "%s ABOVE REST",
+    "%s ÜBER RUHE")
+UI_TEXT(PS_D_OF_PORT, 0,
+    "%s, THIS PORT",
+    "%s, DIESER PORT")
+UI_TEXT(PS_D_RAIL, 0,
+    "%s, ALL SERVOS",
+    "%s, ALLE SERVOS")
+UI_TEXT(PS_D_SUPPLY, 0,
+    "SUPPLY",
+    "VERSORGUNG")
+UI_TEXT(PS_D_RUN, 0,
+    "RUN",
+    "LAUF")
+UI_TEXT(PS_D_BEFORE, 0,
+    "VALUES BEFORE",
+    "WERTE VORHER")
+UI_TEXT(PS_OPEN_RUN, 0,
+    "OPEN THE RUN",
+    "LAUF ÖFFNEN")
+UI_TEXT(PS_GONE, 0,
+    "ITS FILE IS NOT ON THE CARD",
+    "IHRE DATEI IST NICHT AUF DER KARTE")
+UI_TEXT(PS_RUN_GONE, 60,
+    "The card does not have this run.",
+    "Dieser Lauf ist nicht auf der Karte.")
+UI_TEXT(PS_X_AXIS, 0,
+    "NOT COMPARED: ONE ANGLE IS ABOUT THE HINGE LINE, THE OTHER ABOUT THE NODE AXIS.",
+    "KEIN VERGLEICH: EIN WINKEL GEHT UM DIE SCHARNIERLINIE, DER ANDERE UM DIE MODULACHSE.")
+UI_TEXT(PS_X_ABOUT, 0,
+    "NOT COMPARED: ABOUT WHICH AXIS ONE OF THE TWO ANGLES WAS READ IS NOT KNOWN.",
+    "KEIN VERGLEICH: UM WELCHE ACHSE EINER DER WINKEL GEHT, IST NICHT BEKANNT.")
+UI_TEXT(PS_X_WAY, 0,
+    "NOT COMPARED: WHICH WAY 1000us GOES IS NOT KNOWN ON BOTH SIDES. RUDDER AUTO ASKS IT.",
+    "KEIN VERGLEICH: WOHIN 1000us GEHT, IST NICHT AUF BEIDEN SEITEN BEKANNT. RUDER AUTO FRAGT ES.")
+UI_TEXT(PS_X_REST, 0,
+    "CURRENTS NOT COMPARED: REST OVER %umA OR NOT MEASURED.",
+    "STRÖME NICHT VERGLICHEN: RUHE ÜBER %umA ODER NICHT GEMESSEN.")
+UI_TEXT(PS_X_SUPPLY, 0,
+    "NOT COMPARED: THE TWO TESTS RAN AT DIFFERENT VOLTAGES.",
+    "KEIN VERGLEICH: DIE BEIDEN TESTS LIEFEN MIT VERSCHIEDENEN SPANNUNGEN.")
+UI_TEXT(PS_X_ALONE, 0,
+    "NOT COMPARED: BOTH SIDES NEED A FINISHED RUN OF THE SERVO AND THE ANGLES THERE NOW.",
+    "KEIN VERGLEICH: BEIDE SEITEN BRAUCHEN EINEN FERTIGEN LAUF MIT SERVO UND WINKELN VON JETZT.")
+UI_TEXT(PS_X_OK, 0,
+    "DIFFERENCE %s",
+    "UNTERSCHIED %s")
 /* Why a servo of a batch has no pass: what happened, 32 cells, and what to
  * check (plane_batch_why.c). */
 UI_TEXT(PBW_STOP, 32,
@@ -6249,6 +6484,9 @@ UI_TEXT(HG_PL_ROW, 0,
 UI_TEXT(HG_PL_NEW, 0,
     "Asks for the type, a name, the number of surfaces and where the servos plug in.",
     "Fragt nach Typ, Name, Zahl der Ruder und wo die Servos stecken.")
+UI_TEXT(HG_PL_WAY, 0,
+    "The way: type and surfaces, a servo and its port for each, the angles, then BATCH runs every servo.",
+    "Der Weg: Typ und Ruder, für jedes ein Servo mit Port, die Ausschläge, dann SERIE für jedes Servo.")
 UI_TEXT(HG_PL_T_SETUP, 0,
     "PLANE: NAME AND SURFACES",
     "MODELL: NAME UND RUDER")
@@ -6318,6 +6556,18 @@ UI_TEXT(HG_PB_DOT, 0,
 UI_TEXT(HG_PB_REPEAT, 0,
     "The same servo again. After STOP or a fail it is centered first.",
     "Das Servo nochmal. Nach STOP oder Fehler fährt es erst zur Mitte.")
+UI_TEXT(HG_PS_T, 0,
+    "PLANE: THE SUMMARY OF A BATCH",
+    "MODELL: ÜBERSICHT EINER SERIE")
+UI_TEXT(HG_PS_ROW, 0,
+    "Left against right, by the last finished run. A red angle is out of its tolerance; a difference has no verdict. A tap shows every figure and the reason.",
+    "Linke gegen rechte Seite, nach dem letzten fertigen Lauf. Ein roter Winkel liegt außerhalb seiner Toleranz; ein Unterschied wird nicht bewertet. Ein Tipp zeigt alle Werte und den Grund.")
+UI_TEXT(HG_PS_DONE, 0,
+    "One step back. The batch stays on the card.",
+    "Einen Schritt zurück. Die Serie bleibt auf der Karte.")
+UI_TEXT(HG_PS_RUN, 0,
+    "The CSV of this run in LOGS.",
+    "Die CSV dieses Laufs in LOGS.")
 UI_TEXT(HG_PB_END, 0,
     "This servo once more, or for the first time. DONE closes the batch; the results stay on the card.",
     "Dieses Servo nochmal oder zum ersten Mal. FERTIG schließt die Serie; die Ergebnisse bleiben auf der Karte.")
@@ -8921,9 +9171,6 @@ UI_TEXT(SV_LIM_HELD_PULSES, 58,
 UI_TEXT(SV_LIM_HELD_RESTORE, 58,
     "RESTORE IN %s BEFORE A NEW RUN",
     "VOR EINEM NEUEN LAUF IN %s ZURÜCKSPIELEN")
-UI_TEXT(SV_LIM_HELD_HITEC, 58,
-    "LOAD %s IN FILES BEFORE A NEW RUN",
-    "VOR EINEM NEUEN LAUF %s IN DATEIEN LADEN")
 UI_TEXT(SV_LIM_SET, 0,
     "LEFT %u>%u  RIGHT %u>%u",
     "LINKS %u>%u  RECHTS %u>%u")
@@ -10174,6 +10421,9 @@ UI_TEXT(HOLD_HINT_WRITE, 94,
 UI_TEXT(HOLD_HINT_RESTORE, 94,
     "Hold 2s to restore.",
     "Halte 2s, um zurückzuspielen.")
+UI_TEXT(HOLD_HINT_DISMISS, 94,
+    "Hold 2s to dismiss.",
+    "Halte 2s, um zu verwerfen.")
 UI_TEXT(HOLD_HINT_ACKNOWLEDGE, 81,
     "Hold 2s to acknowledge.",
     "Halte 2s, um zu bestätigen.")
@@ -11373,6 +11623,9 @@ UI_TEXT(KP_ST_NO_PAGE, 116,
 UI_TEXT(PROG_ST_ERROR, 100,
     "An error switched the outputs off before the start. Try again.",
     "Ein Fehler hat vor dem Start alles ausgeschaltet. Noch einmal starten.")
+UI_TEXT(PROG_ST_OFF, 100,
+    "The supply was switched off after CONNECT and stays off. Connect again.",
+    "Versorgung nach VERBINDEN ausgeschaltet, sie bleibt aus. Noch einmal verbinden.")
 UI_TEXT(KP_ST_BUSY, 116,
     "Another operation is running.",
     "Ein anderer Vorgang läuft.")
@@ -16147,6 +16400,11 @@ UI_SERVO_TEXT(SERVO_STR_L_R_BACKUP_MEM,
     "no card",
     "Backup:          nur im "
     "Speicher des Panels, keine Karte")
+UI_SERVO_TEXT(SERVO_STR_L_R_BACKUP_KEPT,
+    "Backup:         no card; the panel keeps "
+    "%s",
+    "Backup:          keine Karte; das Panel "
+    "behält %s")
 UI_SERVO_TEXT(SERVO_STR_L_R_RESTORE,
     "Restore:        RESTORE on the programming "
     "page, from the values before the limit run",
@@ -20150,12 +20408,44 @@ UI_TEXT(SV_LIM_HITEC_RANGE, 58,
 UI_TEXT(SV_SUM_LIM_HITEC, 58,
     "%s, HITEC %s",
     "%s, HITEC %s")
-UI_TEXT(SV_LIM_RESTORE_HITEC, 31,
-    "LOAD %s IN FILES",
-    "%s IN DATEIEN LADEN")
-UI_TEXT(SV_LIM_NO_BACKUP, 31,
-    "NO BACKUP FILE",
-    "KEINE BACKUP-DATEI")
+/* The records of what servos held before a failed run (servo_orig_keep.c):
+ * RESTORE's list of them, and what its page says before the hold. */
+UI_TEXT(SOR_LIST, 58,
+    "Values before a failed run (%u).",
+    "Werte vor einem Fehllauf (%u).")
+UI_TEXT(SOR_TITLE, 60,
+    "VALUES BEFORE FAILED RUNS",
+    "WERTE VOR FEHLLÄUFEN")
+UI_TEXT(SOR_MORE, 58,
+    "Show more.",
+    "Weitere anzeigen.")
+UI_TEXT(SOR_DROP, 14,
+    "DISMISS",
+    "VERWERFEN")
+UI_TEXT(SOR_NO_FILE, 12,
+    "NO FILE",
+    "KEINE DATEI")
+UI_TEXT(SOR_FITS, 6,
+    "FITS",
+    "PASST")
+UI_TEXT(SOR_AFTER, 34,
+    "AFTER %s",
+    "NACH %s")
+UI_TEXT(SOR_FROM, 116,
+    "Values from before the failed run %s.",
+    "Werte von vor dem Fehllauf %s.")
+UI_TEXT(SOR_FROM_LABEL, 116,
+    "Values from before the failed run %s, label %s.",
+    "Werte von vor dem Fehllauf %s, Etikett %s.")
+UI_TEXT(SOR_NOT_SURE, 116,
+    "They are from another run. The panel cannot tell if it was this servo.",
+    "Sie sind aus einem anderen Lauf. Ob es dieses Servo war, weiß das Panel nicht.")
+UI_TEXT(SV_LIM_RECORD, 31,
+    "BEFORE: %s",
+    "VORHER: %s")
+UI_TEXT(SOR_NO_FLASH, 80,
+    "THE SERVO'S VALUES BEFORE THE RUN ARE NOT IN THE FLASH YET",
+    "DIE SERVOWERTE VOR DEM LAUF SIND NOCH NICHT IM FLASH")
 UI_TEXT(RA_SERVO, 50,
     "SERVO %s",
     "SERVO %s")
@@ -20253,13 +20543,6 @@ UI_SERVO_TEXT(SERVO_STR_L_R_UNIT_HITEC_C,
     "linear zum Zellwert und zur Pulsbreite "
     "von NEUTRAL bis zum vollen Weg des "
     "Pulsmodells angenommen. Das ist nicht gemessen.")
-UI_SERVO_TEXT(SERVO_STR_L_R_RESTORE_HITEC,
-    "Restore:        load the backup file on "
-    "FILES of the Hitec programmer and write it "
-    "with WRITE n VALUES",
-    "Zurückspielen:   Lade die Backup-Datei "
-    "unter DATEIEN der Hitec-Servoprogrammierung "
-    "und schreibe sie mit n WERTE SCHREIBEN")
 UI_SERVO_TEXT(SERVO_STR_L_R_MODE_PROGRAM_HITEC,
     "Mode:           search, then LEFT END "
     "and RIGHT END programmed",

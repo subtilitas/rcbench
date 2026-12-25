@@ -413,8 +413,8 @@ its stack less 1024 bytes.
 
 | Task | Entry | Stack (bytes) | Deepest chain (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: |
-| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 5,840 | 1,312 |
-| `control` | `control_task` | 6,144 | 4,224 | 880 |
+| `main` | `main_task`, which calls `app_main` and runs the UI | 8,192 | 6,368 | 784 |
+| `control` | `control_task` | 6,144 | 4,240 | 864 |
 | `runlog` | `log_task` | 6,656 | 4,336 | 1,280 |
 | `knob` | `knob_task`, the rotary knob's reader | 3,072 | 1,168 | 864 |
 | `scan` | `scan_task`, the QR scanner's UART1 and its GM861 sequence (`panel_scan.c`) | 3,072 | 1,296 | 736 |
@@ -516,7 +516,7 @@ the tool cannot see, and each depth above is a lower bound for that reason:
   `CU_CALLS`,
   `PROG_CALLS`, `UI_HOOK_CALLS`, `TAKE_CALLS`, `CARD_CALLS`, `FAULT_CALLS`,
   `SERVO_STORE_CALLS`):
-  502 such
+  504 such
   calls are reachable from `main_task`, most of them in ESP-IDF's storage
   and display drivers;
 - jumps through a register: a switch table, which stays inside its
@@ -611,7 +611,7 @@ core's chain, one interrupt and a margin of 256 bytes exceed its stack.
 
 | Core | Entry | Stack (bytes) | Deepest chain (bytes) | One interrupt (bytes) | Spare below the margin (bytes) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| core 0 | `main` | 4,096 | 1,740 | 528 | 1,572 |
+| core 0 | `main` | 4,096 | 1,748 | 528 | 1,564 |
 | core 1 | `core1_main` | 4,096 | 644 | 528 | 2,668 |
 
 Measured on the image CI builds, pico-sdk 2.3.0 with arm-none-eabi-gcc
@@ -879,8 +879,8 @@ image carries neither these devices' images nor the C6's: an update
 downloads its device's file into PSRAM ([Screens: Device images](Screens.md#device-images)).
 At 0.23.16 the four files are 850,816 (Dial), 646,336 (power node),
 642,768 (balance node) and 1,283,616 (C6) bytes. The release build of
-the panel at 0.24.1-rc6 with both IOmcu images is 5,272,800 bytes,
-2,853,664 (35.1%) under the slot of 8,126,464.
+the panel at 0.24.1-rc7 with both IOmcu images is 5,696,960 bytes,
+2,429,504 (29.9%) under the slot of 8,126,464.
 The event queue's 4,096 bytes, the kept DISCONNECTs and the hub are in the
 DIRAM figure, outside `libbt.a`. The hub and 5 connections add 3,704 bytes
 of DIRAM and 3,570 bytes of `libbleuart.a` to the default build of one

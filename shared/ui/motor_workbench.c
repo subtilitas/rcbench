@@ -207,6 +207,11 @@ uint16_t motor_node_mask(void)
     return w.node_mask;
 }
 
+uint8_t motor_node_target(void)
+{
+    return w.node_target;
+}
+
 uint8_t motor_dshot_ports(void)
 {
     const port_view_t *v = port_view_get();

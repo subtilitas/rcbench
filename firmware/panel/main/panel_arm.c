@@ -703,8 +703,9 @@ static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
          * motor stays without a pulse.  Armed for the surfaces, the bench
          * disarms first (arming_request_arm_roles()).  The screen's
          * stamp goes with it, for a refusal to name.  Motors on the
-         * servo node: the node first, through the bench's one state. */
-        if (panel_node_motor_arm(mc->ask)) {
+         * servo node: the node first, through the bench's one state.
+         * Motors no longer where the screen showed them: refused there. */
+        if (panel_node_motor_arm(mc)) {
             break;
         }
         arming_request_arm_owner(&s_arm, now_ms(),

@@ -41,6 +41,7 @@
 #include "panel_ang.h"
 #include "panel_pair.h"
 #include "panel_node_note.h"
+#include "panel_servo_orig.h"
 #include "panel_rio_bind.h"
 #include "panel_srv.h"
 #include "panel_bal.h"
@@ -449,8 +450,9 @@ void panel_frame_loop(void)
                 servo_screen_sweep_held(pause_seq, kept_ms);
             }
             if (servo_link_take_sweep_start()) {
-                const uint32_t now = now_ms();
+                /* The control task's stamps first, then the clock. */
                 const servo_link_start_t st = servo_link_sweep_start();
+                const uint32_t now = now_ms();
                 servo_screen_sweep_started(st.start_seq, now - st.start_ms,
                                            st.from, now - st.frozen_ms);
             }
@@ -731,6 +733,7 @@ void panel_frame_loop(void)
         bench       = s_snap.bench;
         link_up     = s_snap.link_up;
         faults      = s_snap.faults;
+        const bench_loss_t lost = s_snap.lost;
         link_errors = s_snap.link_errors;
         link_refused = s_snap.link_refused;
         mcu_temp_c  = s_snap.mcu_temp_c;
@@ -750,7 +753,8 @@ void panel_frame_loop(void)
                                    alert_taken, withdrawn);
         /* After the alert, which it follows: an update's end. */
         ui_router_set_success_long(have_done ? done : NULL);
-        /* A servo test ends when the link goes. */
+        /* A servo test ends when the link goes, and a start by its counts. */
+        servo_screen_set_lost(lost.links, lost.faults);
         servo_screen_set_link(link_up);
         /* The armed state this frame acted on, read before the touch was
          * dispatched; the band shows what the screens were told. */
@@ -1062,6 +1066,10 @@ void panel_frame_loop(void)
             flash_gate_open(arm_live_or_coming(), supplies_live_or_coming());
         const bool committed = settings_save_tick(quiet && !atomic_load(&s_artbusy)
                                                   && !atomic_load(&s_keeping));
+        /* What servos held before a failed run, when the settings did not
+         * write in this frame. */
+        panel_servo_orig_frame(quiet && !committed && !atomic_load(&s_artbusy)
+                               && !atomic_load(&s_keeping));
         /* And the settings backup: a save to NVS just made is copied to
          * the card, by the logger task (panel_sbk.h).  ARMED as the flash
          * save's gate reads it, now: an ARM the router queued this frame,

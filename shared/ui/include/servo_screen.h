@@ -1145,6 +1145,16 @@ void servo_screen_clock(uint32_t now_ms);
 void servo_screen_set_link(bool up);
 
 /**
+ * @brief How often the link was lost and a new fault came (bench_loss.h):
+ *        a start ends when either count moved since its hold, also when the
+ *        frame before and this one see the link up and no fault.
+ *
+ * @param links  the link's losses since the panel's start
+ * @param faults the times a fault bit came
+ */
+void servo_screen_set_lost(uint32_t links, uint32_t faults);
+
+/**
  * @brief Whether a run is under way, for the application and tests.
  *
  * @return true while a run is under way

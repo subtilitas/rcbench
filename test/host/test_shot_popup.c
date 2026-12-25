@@ -147,10 +147,10 @@ TEST_CASE(each_reading_of_the_panel_reaches_its_fact)
     shot_facts_read(NULL, &f);
     CHECK(!shot_gate_idle(&f));
     /* What SUPPLY says of a port. */
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     shot_facts_read(&idle, &f);
     CHECK_EQ(shot_gate(&f), SHOT_WAIT_PORT);
-    supply_screen_set_port_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
 }
 
 TEST_CASE(armed_a_hold_acts_on_no_control_and_disarm_stays_live)

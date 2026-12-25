@@ -746,6 +746,7 @@ static uint32_t signature(void)
         kst_prog_restore_offered(p, KST_PROG_FROM_SESSION),
         kst_prog_restore_offered(p, KST_PROG_FROM_JOURNAL),
         kst_prog_restore_offered(p, KST_PROG_FROM_RUN),
+        servo_orig_keep_count(true),
     };
     uint32_t h = 2166136261u;
 

@@ -169,7 +169,7 @@ TEST_CASE(auto_on_a_classic_servo_writes_8_bit_cells_within_lo_hi)
     CHECK(g_drv.eeprom[0x14] <= 255u);
     CHECK(!hl.armed);
     /* The cells written stay: the third line names the backup to load. */
-    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "LOAD HITEC001 IN FILES");
+    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: HITEC001");
 }
 
 /* The HS-5645MG at DIRECTION CCW: 1000us is cell 0x13's side (194 counts,
@@ -244,7 +244,7 @@ TEST_CASE(a_d_series_write_counts_the_save_and_reboot_time_in_the_session_cap)
      * file to load since the write's session never saved one. */
     {
         char b[96];
-        CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "NO BACKUP FILE");
+        CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: 3351/13003");
     }
     g_q_hold = false;
 }
@@ -278,7 +278,7 @@ TEST_CASE(a_stop_with_the_first_hitec_write_on_its_way_names_the_backup)
     hl_ms(10000u);
     CHECK(strstr(hl.report, "ABORTED") != NULL);
     CHECK(strstr(hl.report, "Backup:         HITEC001") != NULL);
-    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "LOAD HITEC001 IN FILES");
+    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: HITEC001");
     CHECK(!hl.armed);
     CHECK(!hitec_prog_write_on(model()));
 }
@@ -314,7 +314,7 @@ TEST_CASE(a_d_series_side_whose_writes_do_not_move_it_fails_after_two)
     snprintf(want, sizeof(want), TR(RA_LAST), ui_servo_str(SERVO_STR_FAIL),
              ui_servo_str(SERVO_STR_RA_WHY_NO_EFFECT_HI));
     CHECK_STR_EQ(rauto_line(1, b, sizeof(b)), want);
-    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "LOAD HITEC001 IN FILES");
+    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: HITEC001");
     /* SAFE: the IOmcu drives no pulse; the rail is fed from elsewhere. */
     CHECK(!hl.armed);
     CHECK(hl.disarms >= 1u);
@@ -330,7 +330,7 @@ TEST_CASE(a_d_series_side_whose_writes_do_not_move_it_fails_after_two)
     }
     CHECK_EQ(hitec_prog_state(model()), HITEC_PROG_HELD);
     hl_ms(100u);
-    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "LOAD HITEC001 IN FILES");
+    CHECK_STR_EQ(rauto_line(2, b, sizeof(b)), "RESTORE: HITEC001");
     /* Another file written to the servo, read back: values the run did not
      * leave, and the hint is gone. */
     g_drv.dreg[0xB0] = (uint16_t)(left_b0 + 100u);

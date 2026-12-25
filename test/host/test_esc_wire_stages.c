@@ -492,24 +492,24 @@ TEST_CASE(an_esc_session_holds_supply_on_a_carrier_and_a_servo_port_does_not)
 {
     session_up(up_am_rig);
     supply_screen_set_ports_own(true);
-    supply_screen_set_page_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
     CHECK(!supply_screen_port_held());
     /* The page's word on a carrier is an ESC session's. */
-    supply_screen_set_page_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
     CHECK(supply_screen_port_held());
-    supply_screen_set_page_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
     /* KST and Hitec there stay off it. */
-    supply_screen_set_port_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, true);
     CHECK(!supply_screen_port_held());
-    supply_screen_set_port_held(false);
-    supply_screen_set_hitec_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_KST, false);
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, true);
     CHECK(!supply_screen_port_held());
-    supply_screen_set_hitec_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_HITEC, false);
     supply_screen_set_ports_own(false);
     /* On any other board the three hold it. */
-    supply_screen_set_page_held(true);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, true);
     CHECK(supply_screen_port_held());
-    supply_screen_set_page_held(false);
+    supply_screen_set_held(SUPPLY_HOLD_PAGE, false);
 }
 
 int main(void)

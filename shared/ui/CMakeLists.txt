@@ -102,6 +102,7 @@ set(SRCS
     servo_run_held.c
     servo_run_result.c
     servo_run_watch.c
+    servo_orig_keep.c
     servo_ready.c
     servo_power_view.c
     servo_prog_ready.c
@@ -343,6 +344,8 @@ set(SRCS
     plane/plane_parts.c
     plane/plane_pop.c
     plane/plane_screen.c
+    plane/plane_sum_draw.c
+    plane/plane_sum_page.c
     plane/plane_text.c
     plane/plane_touch.c
 )

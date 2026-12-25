@@ -98,7 +98,9 @@
  * LINK_KST_RESULT_SUPPLY.  Not read off: a port that was in PROGRAMMING is
  * there again with LINK_KS_F_IN_MODE kept, because the servo may have had
  * power throughout.  Not read on: the supply is asked off and the port is
- * in PWM.
+ * in PWM.  The ON refused: the port is in PWM, with that result too unless
+ * the panel's OFF alone refused it (supply_port_view_t.off_asked), which cuts
+ * the cycle: KST_SES_ERR_ABORTED.
  *
  * The supply ends off whenever nobody is there to switch it off.  The
  * SUPPLY page switches the PD mini off when the heartbeat is lost or the

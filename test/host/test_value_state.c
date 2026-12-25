@@ -213,7 +213,7 @@ enum { MC_TRACK = 0, MC_PLUS, MC_MINUS, MC_KNOB, MC_COUNT };
 
 static motor_cmd_t m_took(void)
 {
-    motor_cmd_t c = { MOTOR_CMD_NONE, 0.0f, 0u };
+    motor_cmd_t c = { .kind = MOTOR_CMD_NONE };
     (void)motor_screen_poll_cmd(&c);
     return c;
 }

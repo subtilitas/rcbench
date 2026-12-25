@@ -71,6 +71,14 @@ static const char *const k_runs[PLANE_RUN_COUNT] = {
 /** @brief How many words a table holds. */
 #define WORDS(t) (sizeof(t) / sizeof((t)[0]))
 
+_Static_assert(PLANE_DIR_SIZE <= CARD_PLANE_DIR_MAX,
+               "LOGS lists every plane's folder");
+
+const char *plane_type_text(plane_type_t type)
+{
+    return ((unsigned)type < PLANE_TYPE_COUNT) ? k_types[type] : "";
+}
+
 /* ================================================================== path */
 
 fm_name_t plane_dir(char *out, size_t n, const char *name)

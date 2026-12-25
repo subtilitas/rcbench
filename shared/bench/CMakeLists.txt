@@ -20,6 +20,7 @@ set(SRCS
     report_steps.c
     supply.c
     supply_link.c
+    supply_own.c
     prog_supply_link.c
     sense_link.c
     sense_link_view.c

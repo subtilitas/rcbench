@@ -340,6 +340,41 @@ TEST_CASE(a_port_gets_the_supply_only_after_the_panels_word)
     CHECK(pass(true, false));
 }
 
+/* The panel's OFF alone reads off_asked; with the heartbeat lost under the
+ * hold, before it or after it, not until the next hold. */
+TEST_CASE(an_off_is_the_panels_alone_only_with_no_heartbeat_lost)
+{
+    supply_port_view_t v;
+
+    for (int how = 0; how < 3; ++how) {
+        prog_supply_init(&pg, PIN, 5000u);
+        CHECK_EQ(declare(1u, true), 0u);
+        pg.fault = true;                /* left from a hold before */
+        prog_supply_hold(&pg, true);
+        CHECK(!pg.fault);
+        if (how == 1) {
+            (void)pass(false, false);
+            CHECK_EQ(declare(1u, true), 0u);
+        }
+        prog_supply_port_view(&pg, &v);
+        CHECK(!v.off_asked);
+        CHECK_EQ(panel(0u, true), 0u);
+        if (how == 2) {
+            (void)pass(false, false);
+            CHECK_EQ(declare(1u, true), 0u);
+        }
+        (void)pass(true, false);
+        prog_supply_port_view(&pg, &v);
+        CHECK_EQ(v.off_asked, how == 0);
+        CHECK_EQ(v.fault, how != 0);
+        CHECK(!v.latched);
+        CHECK(!prog_supply_port_set(&pg, true, true));
+        prog_supply_hold(&pg, false);
+        prog_supply_port_view(&pg, &v);
+        CHECK(!v.off_asked && !v.fault);
+    }
+}
+
 int main(void)
 {
     RUN(the_page_starts_off_with_its_pin_and_voltage);
@@ -350,5 +385,6 @@ int main(void)
     RUN(the_write_bound_holds_across_the_clocks_wrap);
     RUN(an_off_waits_for_a_ports_frame_to_end);
     RUN(a_port_gets_the_supply_only_after_the_panels_word);
+    RUN(an_off_is_the_panels_alone_only_with_no_heartbeat_lost);
     return test_summary("prog_supply");
 }

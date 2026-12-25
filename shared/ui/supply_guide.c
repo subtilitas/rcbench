@@ -172,7 +172,7 @@ static int pages_now(guide_fn out[GUIDE_MAX])
     }
     /* OUTPUT OFF, the footer's middle slot, lies under either dock: no
      * page while the output is on or an ON is on its way. */
-    if (s.on || s.on_asked) {
+    if (supply_screen_output_live()) {
         return 0;
     }
     int n = 0;

@@ -120,12 +120,14 @@ typedef enum {
     LOG_TAB_USER = 0,    /**< USER LOG FOLDER                       */
     LOG_TAB_BENCH,       /**< AUTO LOG FOLDER, the tab after a start */
     LOG_TAB_ROOT,        /**< CARD_ROOT                             */
+    LOG_TAB_PLANES,      /**< CARD_PLANES, or a plane's folder in it */
     LOG_TAB_COUNT
 } log_viewer_tab_t;
 
 /**
  * @brief The folder of @p tab, a path from the card's root ("" the root itself);
- *  "" for a tab outside the three.  USER and BENCH list the folders SETUP >
+ *  "" for a tab outside them.  PLANES lists the planes, and after OPEN on
+ *  one that plane's folder.  USER and BENCH list the folders SETUP >
  *  SD CARD names in force, as the logger writes them (card_folder_use():
  *  the default folder for one card_folder_check() refuses).  Valid until
  *  the next call for the same tab.

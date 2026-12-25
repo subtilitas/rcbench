@@ -207,6 +207,14 @@ void supply_switch(bool on)
     }
 }
 
+void supply_ask_off(void)
+{
+    supply_switch(false);
+    if (s_supply_is_real && s_supply_page) {
+        supply_link_ask_off(&s_supply_link, far_minor());
+    }
+}
+
 /**
  * @brief Whether the ports' own supply is the programmers' supply
  *        (prog_supply_link_owns()): the PD mini is then no port's.
@@ -251,6 +259,22 @@ static error_bench_t error_bench(void)
 }
 
 atomic_uint s_errors_found;
+
+uint32_t prog_offs_asked(void)
+{
+    return (uint32_t)atomic_load(&s_supply_offs)
+           + (uint32_t)atomic_load(&s_prog5v_offs) + panel_srv_offs();
+}
+
+bool prog_cuts_moved(prog_cuts_t *c)
+{
+    const prog_cuts_t now = { atomic_load(&s_errors_found),
+                              prog_offs_asked() };
+    const bool moved = now.errors != c->errors || now.offs != c->offs;
+
+    *c = now;
+    return moved;
+}
 
 /**
  * @brief What an error asks (error_sites.h), done from here as the steps
@@ -662,7 +686,7 @@ void apply_supply_cmd(const panel_cmd_t *pc)
         }
     }
     if (c->off) {
-        supply_switch(false);
+        supply_ask_off();
     } else if (c->on) {
         /* The pump first, so a STOP or a loss still in the driver's queue
          * is counted before the ON is judged against them. */

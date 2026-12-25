@@ -201,6 +201,7 @@ void sprog_cancel(sprog_t *f)
     ui_textkey_cancel_press(&f->tk);
     ui_tabs_cancel(&f->tabs);
     ui_hold_reset(&f->page.hold);
+    ui_hold_reset(&f->list.hold);
     ui_hold_reset(&f->hold);
     f->hold_due = false;
     f->page.down = false;
@@ -469,6 +470,11 @@ static sprog_result_t down(sprog_t *f, const touch_event_t *evt)
                 take(f, evt, SPROG_ON_LIST, i, 0);
                 return nothing();
             }
+            if (gfx_rect_contains(sprog_list_drop_rect(f, i), x, y)) {
+                take(f, evt, SPROG_ON_LIST_DROP, i, 0);
+                ui_hold_begin(&f->list.hold, f->list.drop_hint);
+                return nothing();
+            }
         }
         if (gfx_rect_contains(sprog_list_cancel_rect(f), x, y)) {
             take(f, evt, SPROG_ON_LIST_CANCEL, -1, 0);
@@ -639,6 +645,9 @@ static sprog_result_t rest(sprog_t *f, const touch_event_t *evt)
         return nothing();
     case SPROG_ON_APPLY:
         rest_hold(f, evt, &f->page.hold, sprog_apply_rect(f));
+        return nothing();
+    case SPROG_ON_LIST_DROP:
+        rest_hold(f, evt, &f->list.hold, sprog_list_drop_rect(f, which));
         return nothing();
     case SPROG_ON_MINUS:
     case SPROG_ON_PLUS:
@@ -814,6 +823,22 @@ sprog_result_t sprog_tick(sprog_t *f, float dt_s)
         ++f->hold_rev;
     }
     flash_frame(f, &f->page.hold, dt_s);
+    if (f->have && f->on == SPROG_ON_LIST_DROP && !f->list.hold.fired) {
+        if (!f->list.open) {
+            (void)ui_hold_left(&f->list.hold);
+            let_go(f);
+        } else if (ui_hold_tick(&f->list.hold, dt_s)) {
+            /* As the page's: the list closes, the press taps nothing. */
+            f->list.open = false;
+            ui_hold_spend(&f->list.hold);
+            r = result(SPROG_R_LIST_DROP, -1, 0, f->list.what,
+                       f->list.value[f->row]);
+            f->on = SPROG_ON_ABSORB;
+            ++f->rev;
+        }
+        ++f->hold_rev;
+    }
+    flash_frame(f, &f->list.hold, dt_s);
     if (f->have && (f->on == SPROG_ON_PLUS || f->on == SPROG_ON_MINUS)) {
         const sprog_cell_t *cl = sprog_cell(f, f->row);
 
@@ -862,6 +887,12 @@ gfx_rect_t sprog_hold_rect(const sprog_t *f)
         /* A page that closed as its hold fired: where its flash is drawn. */
         return f->page.hold.drawn_r;
     }
+    if (f->have && f->on == SPROG_ON_LIST_DROP) {
+        return sprog_list_drop_rect(f, f->row);
+    }
+    if (ui_hold_flashing(&f->list.hold) && f->list.hold.drawn_f != NULL) {
+        return f->list.hold.drawn_r;
+    }
     if (f->hold_row >= 0 && (f->hold.down || ui_hold_flashing(&f->hold))) {
         const gfx_rect_t r = sprog_value_rect(f, f->hold_row);
 
@@ -889,6 +920,8 @@ static void take_over(sprog_t *f)
     }
     if (f->on == SPROG_ON_HOLD) {
         (void)ui_hold_left(&f->hold);
+    } else if (f->on == SPROG_ON_LIST_DROP) {
+        (void)ui_hold_left(&f->list.hold);
     } else if (f->on == SPROG_ON_APPLY) {
         (void)ui_hold_left(&f->page.hold);
         f->page.down = false;
@@ -921,6 +954,7 @@ void sprog_list_open(sprog_t *f, int16_t what, const char *title,
     f->list.what = what;
     f->list.count = 0;
     f->list.current = SPROG_NO_VALUE;
+    f->list.drop[0] = '\0';
     snprintf(f->list.title, sizeof(f->list.title), "%s", title);
     ++f->rev;
 }
@@ -934,7 +968,11 @@ bool sprog_list_add(sprog_t *f, const char *label, const char *sub,
         return false;
     }
     out = f->list.label[f->list.count];
-    if (sub == NULL) {
+    f->list.has_drop[f->list.count] = f->list.drop[0] != '\0' && sub != NULL;
+    if (f->list.has_drop[f->list.count]) {
+        snprintf(f->list.sub[f->list.count], SPROG_LIST_LABEL, "%s", sub);
+    }
+    if (sub == NULL || f->list.has_drop[f->list.count]) {
         snprintf(out, SPROG_LIST_LABEL, "%s", label);
     } else if (f->list.files) {
         snprintf(out, SPROG_LIST_LABEL, "%-*s %s", SPROG_FILE_CELLS, label,
@@ -959,6 +997,12 @@ void sprog_list_ports(sprog_t *f)
 {
     f->list.ports = f->list.open && ports_view_on();
     ++f->rev;
+}
+
+void sprog_list_drops(sprog_t *f, const char *label, int16_t hint)
+{
+    snprintf(f->list.drop, sizeof(f->list.drop), "%s", label);
+    f->list.drop_hint = hint;
 }
 
 void sprog_list_current(sprog_t *f, int32_t value)

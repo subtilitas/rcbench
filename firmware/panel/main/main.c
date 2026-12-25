@@ -149,6 +149,7 @@ void publish_throttle_ramp(void)
 #include "panel_ang.h"
 #include "panel_rio.h"
 #include "panel_node_note.h"
+#include "panel_servo_orig.h"
 #include "panel_rio_bind.h"
 #include "panel_rio_prog.h"
 #include "panel_srv.h"
@@ -1169,6 +1170,7 @@ void app_main(void)
      * services. */
     panel_rio_bind_init();
     panel_node_note_init();
+    panel_servo_orig_init();
     panel_rio_prog_start();
     panel_rio_start();
     panel_blec_start();

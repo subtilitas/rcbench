@@ -106,6 +106,8 @@ typedef struct {
     uint32_t     save_alert;  /**< the band's number of the last save's
                                    refusal, 0 none                      */
     bool         leave_after; /**< the save under way leaves the plane    */
+    char         want[FM_NAME_BUF]; /**< plane_screen_show()'s plane, "" none */
+    int16_t      want_batch; /**< and its batch, under 0 the plane alone  */
     bool         creating;   /**< the save under way is CREATE's          */
     bool         press;      /**< a contact is on a control               */
     uint8_t      press_id;   /**< the contact                             */
@@ -133,6 +135,9 @@ void pl_pop_close(void);
 /** @brief Another list or question covers the page.
  *  @param pop What covers it. */
 void pl_pop_open(plane_pop_t pop);
+/** @brief The plane held is gone: LIST, or the plane plane_screen_show()
+ *         asked for. */
+void pl_go_on_list(void);
 /** @brief The home tag's step on PLANE: LIST, or the question. */
 void pl_leave_plane(void);
 /** @brief Bench ports there are: what the IOmcu reports, 4 while it is not
@@ -325,6 +330,14 @@ const char *pl_pos_label(const plane_t *p, plane_key_t key, char *buf,
  *  @param n Its bytes.
  *  @return The text. */
 const char *pl_group_name(plane_group_t g, char *buf, size_t n);
+/** @brief A pair's name, "AILERONS OUTER".
+ *  @param p The plane.
+ *  @param key Its left position.
+ *  @param buf Room for the text.
+ *  @param n Its bytes.
+ *  @return The text. */
+const char *pl_pair_name(const plane_t *p, plane_key_t key, char *buf,
+                         size_t n);
 /** @brief A port's, "S4" or "P1"; "" for none.
  *  @param p The plane.
  *  @param port The port, 0 for none.

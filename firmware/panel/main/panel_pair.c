@@ -274,9 +274,9 @@ pair_why_t panel_pair_arm_run(const pair_need_t *need, uint32_t ask)
     return why;
 }
 
-bool panel_pair_run_armed(void)
+pair_state_t panel_pair_run_state(void)
 {
-    return atomic_load(&s_run) && bench_pair_state(&s_pair) == PAIR_ARMED;
+    return atomic_load(&s_run) ? bench_pair_state(&s_pair) : PAIR_IDLE;
 }
 
 bool panel_pair_node_live(void)

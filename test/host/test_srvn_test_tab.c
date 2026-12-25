@@ -10,6 +10,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "branch_rig.h"
 #include "srvn_test_tab_rig.h"
 
 /* -------------------------------------------------------------- the tab */
@@ -368,6 +369,142 @@ TEST_CASE(an_arm_the_node_does_not_get_ends_the_run_with_its_own_reason)
     refused_at_arm(false);
 }
 
+/** @brief A 50ms frame of the panel: the screen's requests into the node, the
+ *         node's window, the view handed over. */
+static void tab_frame(void)
+{
+    srvn_req_t r;
+    uint16_t cmd[RCNODE_SRV_CH];
+    while (srvn_screen_take(&r)) {
+        io_ask(&g, (srvn_req_kind_t)r.kind, r.on, r.a, r.b);
+    }
+    if (srvn_screen_take_cmd(cmd)) {
+        io_cmd(&g, cmd);
+    }
+    g.now += 50u;
+    sim_state();
+    sim_window();
+    servo_screen_service();
+    tab_view();
+    ui_router_tick(DT);
+}
+
+/** @brief The bench as the frame reads it.  @param up the link to the IOmcu
+ *  @param faults the faults on the band */
+static void bench_is(bool up, uint16_t faults)
+{
+    ui_bench_status_t st = *ui_router_status();
+    st.link_up = up;
+    st.faults = faults;
+    servo_screen_set_link(up);
+    ui_router_set_status(&st);
+}
+
+/** @brief TEST's own START held on a bench with @p up and @p faults. */
+static void tab_started(bool up, uint16_t faults)
+{
+    open_tab();
+    bench_is(up, faults);
+    hold_part(SRVN_P_T_RUN, 0, 0u);
+    CHECK(srvn_screen_test_busy());
+}
+
+/** @brief The tab's run.  @return it */
+static const snt_t *tab_run(void)
+{
+    uint16_t chans, sag;
+    uint8_t move, list;
+    bool hv;
+    int of;
+    return sn_test_state(&chans, &move, &sag, &hv, &list, &of);
+}
+
+/** @brief Whether its rail and ports are not on yet.  @return true then */
+static bool tab_starts(void)
+{
+    return srvn_screen_test_busy() && tab_run()->st <= (uint8_t)SNT_POWER;
+}
+
+/* The link lost or a fault for one frame, at every frame from the hold until
+ * the rail and the ports are on: the run ends in that frame with its reason,
+ * asks every OFF, and nothing comes on after it. */
+TEST_CASE(a_loss_ends_the_tabs_start_until_its_outputs_are_on)
+{
+    static uint32_t links, rises;
+    for (int c = 0; c < 4; ++c) {
+        /* 2 and 3: over before the frame, in the counts alone. */
+        tab_started(true, 0u);
+        int at = 0;
+        for (; at < 200 && tab_starts(); ++at) {
+            if (branch()) {
+                bench_is(c != 0, c == 1 ? 1u : 0u);
+                links += c == 2 ? 1u : 0u;
+                rises += c == 3 ? 1u : 0u;
+                servo_screen_set_lost(links, rises);
+                const int from = g.nreq;
+                const bool prep = tab_run()->st == (uint8_t)SNT_PREP;
+                tab_frame();
+                bench_is(true, 0u);
+                if (srvn_screen_test_busy()
+                    || tab_run()->end != (c % 2 != 0 ? SNT_END_FAULT
+                                                     : SNT_END_IOMCU)) {
+                    T_FAIL("loss %d at frame %d: end %u", c, at,
+                           tab_run()->end);
+                }
+                tab_frame();
+                const int after = g.nreq;
+                for (int i = 0; i < 100; ++i) {
+                    tab_frame();
+                }
+                for (int i = after; i < g.nreq; ++i) {
+                    const srvn_req_t *q = &g.req[i];
+                    CHECK(q->kind != SRVN_REQ_ARM_RUN);
+                    CHECK(q->on == 0u || (q->kind != SRVN_REQ_RAIL
+                                          && q->kind != SRVN_REQ_PORT));
+                }
+                /* In PREP nothing was asked on. */
+                CHECK(prep || count(SRVN_REQ_SAFE, from) > 0);
+                CHECK(!g.rail_on && g.v.f.port_on == 0u);
+                branch_end();
+            }
+            tab_frame();
+        }
+        CHECK(at > 3);
+        CHECK(srvn_screen_test_busy());
+        ui_router_goto(SCREEN_OVERVIEW);
+        tab_frame();
+    }
+}
+
+/* A panel without its IOmcu, or with a fault that stands, starts the test;
+ * another fault, or the link back and lost again, ends it. */
+TEST_CASE(what_stood_before_the_tabs_hold_ends_nothing)
+{
+    for (int c = 0; c < 4; ++c) {
+        const bool up = c % 2 != 0;
+        tab_started(up, up ? 1u : 0u);
+        tab_frame();
+        CHECK(srvn_screen_test_busy());
+        if (c == 2) {
+            bench_is(true, 0u);
+            tab_frame();
+            bench_is(false, 0u);
+        } else if (c == 3) {
+            bench_is(true, 3u);
+        }
+        for (int i = 0; i < 200 && tab_starts(); ++i) {
+            tab_frame();
+        }
+        CHECK_EQ(srvn_screen_test_busy(), c < 2);
+        if (c >= 2) {
+            CHECK_EQ(tab_run()->end, c == 2 ? SNT_END_IOMCU : SNT_END_FAULT);
+        }
+        bench_is(true, 0u);
+        ui_router_goto(SCREEN_OVERVIEW);
+        tab_frame();
+    }
+}
+
 int main(void)
 {
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
@@ -379,5 +516,7 @@ int main(void)
     RUN(the_tab_hands_the_watchdog_a_run_past_prep);
     RUN(an_arm_refused_for_a_touch_loss_ends_the_run_at_arm);
     RUN(an_arm_the_node_does_not_get_ends_the_run_with_its_own_reason);
+    RUN(a_loss_ends_the_tabs_start_until_its_outputs_are_on);
+    RUN(what_stood_before_the_tabs_hold_ends_nothing);
     return test_summary("srvn_test_tab");
 }

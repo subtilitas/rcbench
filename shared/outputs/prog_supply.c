@@ -144,12 +144,15 @@ void prog_supply_port_view(const prog_supply_t *p, supply_port_view_t *out)
     out->on       = out->asked_on && p->drive;
     out->off      = !p->drive;
     out->set_mv   = p->mv;
+    out->fault     = p->fault;
+    out->off_asked = p->sticky && !p->fault;
 }
 
 void prog_supply_hold(prog_supply_t *p, bool held)
 {
     if (p != NULL && p->held != held) {
-        p->held = held;
+        p->held  = held;
+        p->fault = false;
         if (!held) {
             p->sticky = false;
         }
@@ -180,6 +183,7 @@ bool prog_supply_step(prog_supply_t *p, bool beat_alive)
     if (!beat_alive) {
         p->output = false;
         p->known  = false;
+        p->fault  = p->fault || p->held;
     }
     /* The panel's OFF held for a port's write: until the write ends, the
      * port lets go or the bound passes.  No hold without a heartbeat. */

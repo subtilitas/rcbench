@@ -202,6 +202,12 @@ const char *card_bench_dir(size_t i);
 #define CARD_RUN_DIR_MAX 32
 
 /**
+ * @brief Room for a plane's folder and its terminator, "Planes/" and a name of
+ *        59 bytes: the longest folder LOGS lists.
+ */
+#define CARD_PLANE_DIR_MAX 68
+
+/**
  * @brief What making a folder came to.
  */
 typedef enum {

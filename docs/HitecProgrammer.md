@@ -1069,14 +1069,19 @@ CW and CCW are DIRECTION as read: D series register 0x5E, classic cell
   it. A later session of the same run, after a LEAVE and a CONNECT, saves
   no file: its own backup holds the run's earlier writes. With no card the
   backup is in RAM only, and LEAVE ends it.
-- RESTORE after a run: load the run's backup file on FILES
-  ([Loading a backup file](#loading-a-backup-file)) and write it with
-  WRITE n VALUES. It brings both end points back with every other address
-  a write sends. RESTORE of the session's backup returns to the values at
+- RESTORE after a run that failed brings both end points back: with a label the
+  entry `Settings before the limit run.`, without one the values picked from a list
+  ([Servo: The values before a failed run](Servo.md#the-values-before-a-failed-run)). The run's
+  backup file, loaded on FILES ([Loading a backup file](#loading-a-backup-file)) and
+  written with WRITE n VALUES, brings back every address a write sends. RESTORE of the session's backup returns to the values at
   the start of that session; in a later session of the same run, those
   values already include earlier writes from the run. On a D series servo
   its page asks for the unit
   ([Restore of the session's backup](#restore-of-the-sessions-backup)).
+
+![RESTORE's list of the records](img/servo-hitec-records.png)
+![A record picked, before the hold](img/servo-hitec-record.png)
+
 - The run's end shuts the write gate, drops the draft and
   gives the programming voltage and current back to the settings' values.
 - Which horn position a D series end point gives on a CCW servo, and

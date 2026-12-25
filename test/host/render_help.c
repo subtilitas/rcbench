@@ -116,6 +116,9 @@ static const struct {
     { "help-plane-plug", "plane-batch-plug" },
     { "help-plane-result", "plane-batch-pass" },
     { "help-plane-end", "plane-batch-end" },
+    { "help-plane-sum", "plane-sum-rauto-fail" },
+    { "help-plane-sum-gone", "plane-sum-rauto-missing" },
+    { "help-plane-sum-one", "plane-sum-rauto-fail-one" },
     { "help-supply", "supply-off" },
     /* After a run: GRAPH right of RESET PEAKS. */
     { "help-supply-graph", "supply-graph" },

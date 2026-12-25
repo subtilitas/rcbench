@@ -358,11 +358,18 @@ def idf_step(workflow: dict, project: str, target: str, command: str,
     parts = [part.strip() for part in command.split("&&")]
     name = pathlib.PurePosixPath(project).name
     if any(not part.startswith("idf.py ") for part in parts):
-        # The command makes the project first: it runs as it stands.
+        # The command makes the project first: it runs as it stands, with
+        # the target the action sets, and its checks write into the build.
         inner = "".join(f"/{part[3:]}" for part in parts
                         if part.startswith("cd "))
-        return [Image(name, "idf", project, f"{project}{inner}/build",
-                      tuple(parts), target)]
+        made = f"{project}{inner}/build"
+        return [Image(
+            name, "idf", project, made,
+            tuple(re.sub(r"^idf\.py(?= (?:.* )?build$)",
+                         f"idf.py -D IDF_TARGET={target}", part)
+                  for part in parts), target,
+            tuple(re.sub(r" (?=[\w-]+-dist\b)", f" {made}/", line)
+                  for line in image_checks(workflow, made, "", variant)))]
     suffix = "" if variant in ("", "default") else f"-{variant}"
     out: dict[str, list[str]] = {}
     for part in parts:

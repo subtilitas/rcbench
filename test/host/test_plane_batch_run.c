@@ -140,9 +140,47 @@ TEST_CASE(a_search_names_free_and_binds)
     bp_down();
 }
 
+/* A servo that binds beside its center: the row says so with its reason,
+ * the card what to check, and the batch goes on as after any finding.  An
+ * end away from the center carries no reason. */
+TEST_CASE(a_search_that_ends_at_the_center_says_so)
+{
+    bp_up();
+    ra.sv.cfg.stop_hi_us = 1505u;       /* the target's is the rig's own */
+    ra.sv.cfg.bind_us = 5u;
+    bp.servo[PLANE_K_AILERON_R1].sv.cfg.stop_hi_us = 1890u;
+    bp_open();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    bp_center();
+    bp_go();
+    CHECK(bp_run_out());
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_L1);
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_BINDS);
+    CHECK_EQ(pb.res.verdict, SERVO_RUN_V_FOUND);
+    CHECK(!pb.res.values.at_center[0] && pb.res.values.at_center[1]);
+    CHECK_EQ(pb.res.values.end_us[1], 1500u);
+    bp_ms(500u);
+    CHECK(bp_batch(1u, &g_d));
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].state, PLANE_BINDS);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_L1].code, SERVO_RUN_C_AT_CENTER);
+    bp_all_off("at the center");
+    bp_tap(PLANE_C_GO_ON, 0);
+    CHECK_EQ(pb.b.key, PLANE_K_AILERON_R1);
+    bp_go();
+    CHECK(bp_run_out());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_BINDS);
+    bp_ms(500u);
+    CHECK(bp_batch(1u, &g_d));
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].state, PLANE_BINDS);
+    CHECK_EQ(g_d.row[PLANE_K_AILERON_R1].code, 0u);
+    CHECK_EQ(g_rig.sim.n_writes, 0u);
+    bp_down();
+}
+
 int main(void)
 {
     RUN(rudder_auto_goes_over_the_whole_plane);
     RUN(a_search_names_free_and_binds);
+    RUN(a_search_that_ends_at_the_center_says_so);
     return test_summary("plane_batch_run");
 }

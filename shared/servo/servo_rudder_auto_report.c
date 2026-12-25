@@ -422,15 +422,15 @@ static bool prog_lines(const servo_rauto_t *r, cur_t *c)
     if ((r->write_ops > 0u || servo_rauto_restore(r)) && here(c)) {
         if (r->servo.backup[0] != '\0') {
             snprintf(c->buf, c->n, LS(L_R_BACKUP), r->servo.backup);
+        } else if (r->servo.record[0] != '\0') {
+            snprintf(c->buf, c->n, LS(L_R_BACKUP_KEPT), r->servo.record);
         } else {
             snprintf(c->buf, c->n, "%s", LS(L_R_BACKUP_MEM));
         }
         return true;
     }
     return servo_rauto_restore(r)
-           && text_line(c, r->cfg.family == SERVO_RAUTO_FAM_KST
-                               ? SERVO_STR_RA_R_RESTORE
-                               : SERVO_STR_L_R_RESTORE_HITEC);
+           && text_line(c, SERVO_STR_RA_R_RESTORE);
 }
 
 /**

@@ -1870,8 +1870,11 @@ void wifi_access_close(wa_off_t why)
 
 bool wifi_access_tick(wa_off_t gate, bool stop, bool may_write)
 {
-    const uint32_t now = ms();
     lock();
+    /* Under the lock: a request's end or an event stamps the session while
+     * this waits for it, and a stamp after now would read as 49.7 days idle
+     * and close the session. */
+    const uint32_t now = ms();
     const bool closed_now = wa_tick(&s.w, now, gate, stop);
     /* An NVS commit closes the cache for its length: only on a frame that
      * may write flash, as the settings' save. */
