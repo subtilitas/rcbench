@@ -59,6 +59,12 @@ static void breathe(void)
 /**
  * @brief art_flash_t's read hook: read @p len bytes at @p off of the
  *        partition, one sector at a time.
+ * @param ctx unused
+ * @param off offset from the start of the partition, in bytes
+ * @param dst receives @p len bytes
+ * @param len bytes to read
+ * @return true when every byte was read; false without a partition or when a
+ *         read fails, with @p dst part filled
  */
 static bool part_read(void *ctx, uint32_t off, void *dst, uint32_t len)
 {
@@ -85,6 +91,12 @@ static bool part_read(void *ctx, uint32_t off, void *dst, uint32_t len)
 /**
  * @brief art_flash_t's erase hook: erase @p len bytes at @p off, one sector
  *        at a time with a pause between.
+ * @param ctx unused
+ * @param off offset from the start of the partition, a multiple of 4096 bytes
+ * @param len bytes to erase, whole sectors of 4096 bytes
+ * @return true when every sector was erased; false without a partition, for a
+ *         range the driver refuses or for a failed erase, with the sectors
+ *         before it erased
  */
 static bool part_erase(void *ctx, uint32_t off, uint32_t len)
 {
@@ -109,6 +121,12 @@ static bool part_erase(void *ctx, uint32_t off, uint32_t len)
 /**
  * @brief art_flash_t's write hook: write @p len bytes at @p off, one sector
  *        at a time with a pause between.
+ * @param ctx unused
+ * @param off offset from the start of the partition, in bytes
+ * @param src the bytes to write
+ * @param len how many; the range is erased before the call
+ * @return true when every byte was written; false without a partition or when
+ *         a write fails, with the chunks before it written
  */
 static bool part_write(void *ctx, uint32_t off, const void *src, uint32_t len)
 {

@@ -28,6 +28,11 @@ void prog_ports_lost(void) { port_mail_lost(&s_mail); }
 /**
  * @brief port_view's hook for a screen's ask of a PROG port: post it to
  *        s_mail.
+ * @param seq the ask's number, 1 to 255
+ * @param port the port
+ * @param kind what it asks
+ * @param value the new value
+ * @return false for number 0, which stands for no ask
  */
 static bool ask_post(uint8_t seq, uint8_t port, prog_link_ask_kind_t kind,
                      uint16_t value)

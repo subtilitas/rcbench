@@ -57,6 +57,8 @@
 /**
  * @brief A percentage, 0 to 100, as a position in OUT_SPAN units; values
  *        outside the range clamp.
+ * @param pct the percentage; NaN counts as 0
+ * @return 0 to OUT_SPAN (1000), rounded
  */
 static uint16_t pct_to_span(float pct)
 {
@@ -92,6 +94,8 @@ static disarm_hold_t s_disarm_hold;
 /**
  * @brief A percentage, 0 to 100, as hundredths of throttle travel, 0 to
  *        LINK_THROTTLE_MAX; values outside the range clamp.
+ * @param pct the percentage; NaN counts as 0
+ * @return 0 to LINK_THROTTLE_MAX (10000), in steps of 0.01%, rounded
  */
 static uint16_t pct_to_hundredths(float pct)
 {
@@ -259,6 +263,7 @@ bool panel_disarm_pending(void)
  * the drain, because a backlog of servo positions can hold the drain for
  * seconds -- three exchanges each -- and a disarm must not wait behind
  * commands that were asked for before it.
+ * @param link_up true to write the disarm to the IOmcu as well
  */
 static void service_disarm(bool link_up)
 {
@@ -613,8 +618,10 @@ void service_arming(bool link_up)
  * @brief The outputs screen's choice, onto the IOmcu's two output pages.
  *
  * Leaves what became of it in s_outputs_result, which app_main hands to the
- * screen; screen state is app_main's alone.  True when a page may have been
- * written: the rate reset that leads the sequence landed, or there is none.
+ * screen; screen state is app_main's alone.
+ * @param bind the protocols and their pins, as the screen left them
+ * @return true when a page may have been written: the rate reset that leads
+ *         the sequence landed, or there is none
  */
 static bool write_output_binding(const outbind_t *bind)
 {
@@ -687,6 +694,9 @@ bool disarm_here(bool link_up)
 /**
  * @brief One motor command.  Arming is asked of the policy rather than done
  *        here; the throttle is a channel command like any other.
+ * @param mc the command
+ * @param link_up true to tell the IOmcu of a disarm
+ * @param bench the bench's state, whose peaks MOTOR_CMD_RESET_PEAKS clears
  */
 static void apply_motor_cmd(const motor_cmd_t *mc, bool link_up,
                             bench_state_t *bench)

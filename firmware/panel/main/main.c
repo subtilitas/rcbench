@@ -628,6 +628,7 @@ atomic_bool s_servo_testing;
 /**
  * @brief Store whether an automatic servo test runs; the SERVO screen's
  *        callback (servo_screen_on_testing()).
+ * @param running true at a run's start, false at its end
  */
 static void servo_testing_told(bool running)
 {
@@ -728,7 +729,11 @@ atomic_bool s_enc_held;
  * state through these: the output bank, the arming policy, the alerts and
  * the disarm.  stack_check.py follows each by name (SERVO_CALLS).
  */
-/** @brief Whether the output bank is armed. */
+/**
+ * @brief Whether the output bank is armed.
+ * @param ctx unused
+ * @return true while the bank is armed for any role
+ */
 static bool servo_ctx_armed(void *ctx)
 {
     (void)ctx;
@@ -738,6 +743,8 @@ static bool servo_ctx_armed(void *ctx)
 /**
  * @brief Whether the pump applied a stop, or a disarm was posted while an
  *        exchange was on the wire.
+ * @param ctx unused
+ * @return true when the command that waited for the exchange is not to be sent
  */
 static bool servo_ctx_stopped(void *ctx)
 {
@@ -747,6 +754,8 @@ static bool servo_ctx_stopped(void *ctx)
 
 /**
  * @brief Post the band alert for a resumed sweep of the SERVO screen's link.
+ * @param ctx unused
+ * @param a which alert; another value posts none
  */
 static void servo_ctx_alert(void *ctx, servo_link_alert_t a)
 {
@@ -769,15 +778,23 @@ static void servo_ctx_alert(void *ctx, servo_link_alert_t a)
     }
 }
 
-/** @brief Disarm the bench for the SERVO screen's link. */
+/**
+ * @brief Disarm the bench for the SERVO screen's link.
+ * @param ctx unused
+ * @param link_up true to tell the IOmcu as well
+ */
 static void servo_ctx_disarm(void *ctx, bool link_up)
 {
     (void)ctx;
     (void)disarm_here(link_up);
 }
 
-/** @brief The arming policy's stops and the errors found, in one count: an
- *         ARM waits for neither (drain_commands() passes the same sum). */
+/**
+ * @brief The arming policy's stops and the errors found, in one count: an ARM
+ *        waits for neither (drain_commands() passes the same sum).
+ * @param ctx unused
+ * @return the sum, which only grows until it wraps at 2^32
+ */
 static uint32_t servo_ctx_stop_count(void *ctx)
 {
     (void)ctx;
@@ -878,6 +895,7 @@ static const servo_link_ctx_t k_servo_ctx = {
  * doing.  Its name is the screen that armed it, read off the roles the arm
  * asked for (log_name_armed_prefix()), and kept for the run: a run's roles
  * change only through a disarm, which ends it.
+ * @return the run's kind; LOG_RUN_NONE for no run
  */
 static log_run_kind_t log_run_wanted(void)
 {

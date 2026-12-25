@@ -50,7 +50,7 @@ bool can_twai_send(const link_can_frame_t *f, uint32_t timeout_ms);
  */
 bool can_twai_recv(link_can_frame_t *f, uint32_t timeout_ms);
 
-/** What the controller is doing, as can_twai_recover() found it. */
+/** @brief What the controller is doing, as can_twai_recover() found it. */
 typedef enum {
     CAN_TWAI_UNKNOWN = 0, /**< not started, or the status would not read */
     CAN_TWAI_RUNNING,     /**< on the bus */
