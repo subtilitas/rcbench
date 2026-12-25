@@ -268,6 +268,24 @@ void supply_own_entered(supply_own_t *o, supply_by_t by);
  */
 void supply_own_left(supply_own_t *o, supply_by_t by);
 
+/** @brief A supply as a screen of it is left, for supply_own_nobodys(). */
+typedef struct {
+    bool on;    /**< it reads on                                         */
+    bool owned; /**< a screen's ON                                       */
+    bool held;  /**< a programming port holds it                         */
+    bool busy;  /**< a run or PASS-THROUGH uses it                       */
+    bool told;  /**< an OFF asked before is on its way                   */
+} supply_left_t;
+
+/**
+ * @brief The one rule for a supply on that nobody owns, the PD mini's output
+ *        and the programming ports' own 5V alike: it goes off as a screen of
+ *        it is left.
+ * @param l how the supply stands
+ * @return true when its OFF is to be asked
+ */
+bool supply_own_nobodys(const supply_left_t *l);
+
 /**
  * @brief A screen of the supply is left, after supply_own_left(): an output on
  *        that nobody owns and no port holds is switched off.
