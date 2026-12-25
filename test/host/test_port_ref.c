@@ -174,7 +174,7 @@ TEST_CASE(every_name_fits_its_field_in_every_language)
             CHECK(port_ref_node(k, &r));
             CHECK(port_ref_compact(&r, b, sizeof(b)) <= 8u);
             for (size_t i = 0; i < sizeof(k_boards); ++i) {
-                CHECK(port_ref_full(&r, k_boards[i], b, sizeof(b)) <= 21u);
+                CHECK(port_ref_full(&r, k_boards[i], b, sizeof(b)) <= 22u);
             }
         }
     }

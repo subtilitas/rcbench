@@ -16,7 +16,7 @@
  *     type,glider
  *     target,node                             or bench
  *     node_address,A0:B1:C2:7F:3A:10 P        with target node only
- *     node_name,RSN9 DISCUS                   "" for none
+ *     node_name,DISCUS NODE                   "" for none
  *     ailerons,1                              each count the type asks for
  *     ...
  *     run,rudder_auto                         limit_run, test, none

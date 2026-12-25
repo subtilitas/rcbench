@@ -613,7 +613,7 @@ static int srv_scene(const char *scene, uint8_t lang)
         m.ui.bright = 100u;
     }
     /* NODE INFO's name and address, as the stack gives them. */
-    (void)snprintf(m.ui.name, sizeof m.ui.name, "%s", "RSN9 BENCH");
+    (void)snprintf(m.ui.name, sizeof m.ui.name, "%s", "BENCH NODE");
     static const uint8_t k_addr[6] = { 0x20, 0x5B, 0x4F, 0x3B, 0x01, 0x5C };
     memcpy(m.ui.addr, k_addr, sizeof k_addr);
     m.ui.addr_ok = true;
