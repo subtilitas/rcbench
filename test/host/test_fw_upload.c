@@ -199,6 +199,8 @@ TEST_CASE(a_sealed_upload_keeps_its_buffer_until_the_check_answers)
     CHECK(!fw_upload_busy(&g_up));
     CHECK_EQ(g_up.state, FW_UP_STAGED);
     CHECK_STR_EQ(g_up.info.version_text, "0.19.0");
+    /* A seal of a staged image is another call's, not a drop. */
+    CHECK_EQ(fw_upload_seal(&g_up, true), FW_ERR_BUSY);
     /* A second answer finds nothing sealed. */
     CHECK_EQ(fw_upload_checked(&g_up, FW_OK, &info), FW_ERR_BUSY);
     CHECK_EQ(g_up.state, FW_UP_STAGED);

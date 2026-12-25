@@ -441,6 +441,10 @@ TEST_CASE(no_card_a_walk_that_fails_and_wrong_arguments_take_nothing)
     io.walk = NULL;
     CHECK_EQ(servo_take(&g_s, &io, ID, SERVO_KIND_RUN, false, &n),
              LOG_TAKE_ARG);
+    io = k_io;
+    io.pause = NULL;
+    CHECK_EQ(servo_take(&g_s, &io, ID, SERVO_KIND_RUN, false, &n),
+             LOG_TAKE_ARG);
     CHECK_EQ(g.n, 0);
 }
 

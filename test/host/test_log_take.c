@@ -616,6 +616,10 @@ TEST_CASE(no_card_and_wrong_arguments_take_nothing)
     half.exists = NULL;
     CHECK_EQ(log_take(&g_set, &half, CARD_ROOT, LOG_PREFIX_MOTOR, false, &n),
              LOG_TAKE_ARG);
+    half = k_io;
+    half.pause = NULL;
+    CHECK_EQ(log_take(&g_set, &half, CARD_ROOT, LOG_PREFIX_MOTOR, false, &n),
+             LOG_TAKE_ARG);
 }
 
 TEST_CASE(an_open_file_holds_back_its_own_folder_only)
