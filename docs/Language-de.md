@@ -161,7 +161,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | OPTIONS | OPTIONEN | die eigenen Einstellungen einer Seite | |
 | defaults | Vorgaben | | |
 | GRAPH, plot, table | GRAFIK, Grafik, Tabelle | Reiter und Spalten | GRAPH |
-| POWER, SOURCE | VERSORGUNG, QUELLE | der Reiter von SERVO NODE für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG | POWER, SOURCE |
+| POWER, SOURCE | VERSORGUNG, QUELLE | der Reiter von SERVO MODUL für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG | POWER, SOURCE |
 | separator, row, column | Trennzeichen, Zeile, Spalte | | |
 | ON, OFF | EIN, AUS | | |
 | NORMAL, REVERSED | NORMAL, UMGEKEHRT | eines Motors | REVERSED |

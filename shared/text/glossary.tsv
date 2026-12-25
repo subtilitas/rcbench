@@ -73,7 +73,7 @@ setting	setting	Einstellung	a SETUP entry	ein Eintrag in SETUP
 options	OPTIONS	OPTIONEN	a screen's own settings	die eigenen Einstellungen einer Seite
 defaults	defaults	Vorgaben
 graph	GRAPH, plot, table	GRAFIK, Grafik, Tabelle	tabs and columns	Reiter und Spalten		=GRAPH
-power-source	POWER, SOURCE	VERSORGUNG, QUELLE	SERVO NODE's tab for the ports' feed, and a channel's source; POWER in watts is LEISTUNG	der Reiter von SERVO NODE für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG		=POWER; =SOURCE
+power-source	POWER, SOURCE	VERSORGUNG, QUELLE	SERVO NODE's tab for the ports' feed, and a channel's source; POWER in watts is LEISTUNG	der Reiter von SERVO MODUL für die Versorgung der Ports, und die Quelle eines Kanals; POWER in Watt ist LEISTUNG		=POWER; =SOURCE
 columns	separator, row, column	Trennzeichen, Zeile, Spalte
 on-off	ON, OFF	EIN, AUS
 direction	NORMAL, REVERSED	NORMAL, UMGEKEHRT	of a motor	eines Motors		=REVERSED
