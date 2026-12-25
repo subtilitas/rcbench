@@ -93,6 +93,29 @@ typedef void (*ui_board_changed_fn)(setting_id_t id);
 bool ui_board_apply_pins(ui_board_changed_fn changed);
 
 /**
+ * @brief Follow the rbmod carrier's version the IOmcu read back: the port
+ *        numbers the panel keeps move to the numbers their GPIOs have on it,
+ *        and outbind_roles() answers with its pins and rows.
+ *
+ * SET_RBMOD_REV says which version the kept numbers are of.  Where @p rev
+ * differs, SET_SERVO_TARGET at 1 to 4, every SENSORS WATCHES row at PORT 1 to
+ * PORT 4 and SET_RX_PORT move (rbmod_order_port()), the key takes @p rev and
+ * a save is asked for; the numbers of a store or file of the order before
+ * link 4.48 move first (SET_RBMOD_PORTS), and SET_RX_PORT, which is younger
+ * than that order, then stays.  With @p rev 0, or off the carrier, the
+ * version is the key's.  Nothing moves while SET_SERVO_TARGET is held: the
+ * next frame asks again.
+ *
+ * Once a frame on the task that owns the settings, before anything reads a
+ * port number and after prog_choice_set_far_minor().
+ *
+ * @param rev      The version read back, OUTBIND_RBMOD_*; 0 for not known.
+ * @param changed  Called for each setting whose value moved, or NULL.
+ * @return true when a number moved or the version in force changed.
+ */
+bool ui_board_rev_step(uint8_t rev, ui_board_changed_fn changed);
+
+/**
  * @brief While SET_RBMOD_PORTS is 1, with the rbmod carrier's binding read
  *        from an IOmcu of link 4.48 or later: SETUP > SENSORS' WATCHES rows
  *        at OUT n move to the channel the same lead has in J2's position

@@ -529,8 +529,9 @@ static void defaults(bool held)
 {
     bool moved = false;
     for (int i = 0; i < SETTING_COUNT; ++i) {
-        if (!held && settings_held((setting_id_t)i)) {
-            continue;
+        if (!held && (settings_held((setting_id_t)i)
+                      || i == (int)SET_RBMOD_REV)) {
+            continue;       /* the carrier's version is no preference */
         }
         float before = s.values[i];
         s.values[i] = DEF(i).def;

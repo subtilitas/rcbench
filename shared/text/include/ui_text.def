@@ -19002,6 +19002,12 @@ UI_SETTING_LABEL(SET_RBMOD_PORTS,
 UI_SETTING_HELP(SET_RBMOD_PORTS,
     "1: port numbers in J1 order, 2: output channels too",
     "1: Portnummern in J1-Reihenfolge, 2: auch Ausgangskanäle")
+UI_SETTING_LABEL(SET_RBMOD_REV,
+    "rbmod version",
+    "rbmod-Version")
+UI_SETTING_HELP(SET_RBMOD_REV,
+    "The carrier's version the port numbers are of: 1 V1, 2 V2",
+    "Carrier-Version, zu der die Portnummern gehören: 1 V1, 2 V2")
 UI_SETTING_LABEL(SET_RBMOD_SAID,
     "On the rbmod carrier",
     "Auf dem rbmod-Carrier")

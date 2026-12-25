@@ -291,6 +291,8 @@ typedef enum {
     /* --- kept, on no screen (ui_board.h) ------------------------------- */
     SET_RBMOD_PORTS,          /**< port numbers in J1 order: 1; channels
                                    too: 2 */
+    SET_RBMOD_REV,            /**< the carrier's version the port numbers
+                                   are of: 1 V1, 2 V2 */
     /* --- the question about the rbmod carrier (board_ask.h) ------------ */
     SET_RBMOD_SAID,           /**< the answer: 0 none, 1 NO, 2 YES */
     /* --- the RECEIVER screen's bus and port (analyser_screen.h) -------- */
