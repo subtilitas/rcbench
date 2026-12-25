@@ -1192,6 +1192,7 @@ rcbench_suite(touch_hold)
 # A plane's set-up: the model and the file plane.csv.
 rcbench_suite(plane)
 rcbench_suite(plane_run)
+rcbench_suite(plane_edit_page)
 rcbench_suite(plane_file)
 # A plane's batch: its steps, its file and the file's place on the card.
 rcbench_suite(plane_batch)

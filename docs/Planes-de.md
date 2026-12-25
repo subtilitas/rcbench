@@ -196,8 +196,7 @@ Modell. NEUES MODELL beginnt ein neues.
 
 Eine Datei, die sich nicht lesen lässt, zeigt den Namen ihres Ordners, die Zeile
 und den Grund in Rot. Sie öffnet nicht: Repariere oder lösche `plane.csv` in
-FILES. Der Bildschirm benennt kein Modell um und löscht keins; FILES tut beides
-am Ordner des Modells. Eine Datei von neuerer Firmware öffnet nach einem Update
+FILES. Eine Datei von neuerer Firmware öffnet nach einem Update
 des Panels. Ordner in `Planes` mit einem Namen, den kein Modell haben kann,
 zählt eine Zeile unter NEUES MODELL. Ohne Karte sagt die Liste das, und eine
 eingesteckte Karte wird sofort gelesen.
@@ -228,6 +227,26 @@ es vorher zurückkommt. Die Datei hat dafür keinen Platz, deshalb fragt SPEICHE
 zuerst und nennt, wie viele Positionen und Gruppen mit Ausschlägen verloren
 gehen: ZURÜCK oder OHNE SIE SPEICHERN. Ein Wechsel zwischen Prüfstand und
 Servomodul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
+
+![BEARBEITEN bei einem Modell auf der Karte](img/de/plane-edit-page.png)
+
+### Ein anderer Name, und weg von der Karte
+
+- **UMBENENNEN** öffnet die Tastatur mit dem Namen des Modells. Es gelten die Regeln
+  eines neuen Modells: Ein Name, den es auf der Karte schon gibt, wird abgelehnt,
+  egal ob groß oder klein geschrieben. Das Modell behält seine Serien, und LOGS
+  zeigt sie unter dem neuen Namen. Änderungen müssen vorher gespeichert sein.
+- **MODELL LÖSCHEN** fragt auf einer Karte, die das Modell nennt, und will dort
+  2s Halten. `plane.csv` und alle Serien des Modells sind dann endgültig weg. Die
+  Ordner der Servos und ihre Läufe bleiben. Eine Datei, die jemand selbst in den
+  Ordner des Modells gelegt hat, bleibt auch, und mit ihr der Ordner.
+
+![Die Frage, bevor ein Modell verschwindet](img/de/plane-edit-page-delete.png)
+
+Beides wird abgelehnt, solange der Prüfstand ARMED oder ein Ausgang an ist und
+solange das Ergebnis einer Serie noch nicht auf der Karte ist. Liegt auf der Karte
+ein anderes Modell mit demselben Namen, bleibt es dort: Öffne es zuerst aus der
+Liste. Auch FILES benennt den Ordner eines Modells um und löscht ihn.
 
 ## Servos und Ports
 
@@ -663,6 +682,20 @@ Kommentare, die jemand von Hand eingefügt hat, gehen verloren. Das Speichern
 schreibt `plane.new` daneben, entfernt `plane.csv` und benennt die neue Datei
 um. Verliert die Karte zwischen den letzten beiden Schritten den Strom, liegt
 das Modell in `plane.new`, und das Panel liest es von dort.
+
+Ein Stromausfall oder eine gezogene Karte während UMBENENNEN oder MODELL LÖSCHEN
+lässt das Modell, wie es war, oder den neuen Zustand:
+
+- MODELL LÖSCHEN schreibt zuerst eine leere `plane.del` in den Ordner. Ab da zeigt
+  das Panel dort kein Modell mehr. Es entfernt je 16 Dateien auf einmal und
+  `plane.del` zuletzt. Was ein Stromausfall übrig lässt, verschwindet beim nächsten
+  Lesen der Liste.
+- UMBENENNEN gibt dem Ordner den neuen Namen in einem Schritt. Solange liegt
+  `plane.ren` mit beiden Namen darin. Ein Stromausfall mitten in diesem Schritt kann
+  einen Ordner unter beiden Namen hinterlassen. Die Liste zeigt dann nur den neuen
+  Namen, und UMBENENNEN und MODELL LÖSCHEN werden abgelehnt, weil die Dateien zu
+  beiden gehören. Kopiere den Ordner auf einen Computer, prüfe die Karte dort und
+  entferne den alten Namen.
 
 Nach jedem Servo sind die Ergebnisse auf der Karte: `plane.csv` hält die Nummer
 der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je

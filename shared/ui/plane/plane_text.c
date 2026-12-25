@@ -338,6 +338,8 @@ const char *pl_store_text(plane_st_t st)
     case PLANE_ST_FULL:    return TR(PL_E_FULL);
     case PLANE_ST_DENIED:  return TR(PL_E_DENIED);
     case PLANE_ST_EXISTS:  return TR(PL_E_EXISTS);
+    case PLANE_ST_CHANGED: return TR(PL_E_OTHER);
+    case PLANE_ST_TWICE:   return TR(PL_E_TWICE);
     default:               return TR(PL_E_WRITE);
     }
 }

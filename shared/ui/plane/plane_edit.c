@@ -239,12 +239,44 @@ void pl_keys_open(plane_keys_t what)
         ui_textkey_open_servo_id(&pl_v.tk, KEYS_AREA, TR(PL_ID_TITLE), start);
         return;
     }
-    const bool plane = what == PL_KEYS_PLANE;
+    const bool plane = what == PL_KEYS_PLANE || what == PL_KEYS_RENAME;
     ui_textkey_open_file(&pl_v.tk, KEYS_AREA,
                          plane ? TR(PL_NAME_TITLE) : TR(PL_OWN_TITLE),
                          plane ? plane_ctl_name()
                                : (pos != NULL) ? pos->name : "");
     pl_v.tk.max_len = (int)PLANE_POS_NAME_SIZE - 1;
+}
+
+/** @brief Whether an output is on, or the bench ARMED.
+ *  @return true then. */
+static bool output_on(void)
+{
+    const ui_bench_status_t *st = ui_router_status();
+    bool on = st->armed;
+    for (int i = 0; i < (int)BAND_SUPPLY_COUNT; ++i) {
+        on = on || st->supply[i].state == (uint8_t)BAND_SUPPLY_ON;
+    }
+    return on;
+}
+
+/** @brief Whether the plane's folder may be renamed or deleted now; the band
+ *         says why not.  Asked at the tap and once more at what does it.
+ *  @param name RENAME, which wants every change on the card.
+ *  @return true when it may. */
+static bool may_move(bool name)
+{
+    if (!plane_ctl_mounted()) {
+        ui_action_refused(TR(PL_NO_CARD));
+    } else if (pl_locked() || plane_ctl_saving()) {
+        ui_action_refused(TR(PL_CREATING));
+    } else if (output_on() || pb_driven()) {
+        ui_action_refused(TR(PL_MOVE_ON));
+    } else if (pb_unsaved() || (name && plane_ctl_dirty())) {
+        ui_action_refused(TR(PB_SAVE_FIRST));
+    } else {
+        return true;
+    }
+    return false;
 }
 
 void pl_keys_take(const char *text)
@@ -277,7 +309,31 @@ void pl_keys_take(const char *text)
         ui_action_refused(pl_name_text(e));
         return;
     }
-    plane_ctl_set_name(text);
+    if (what != PL_KEYS_RENAME) {
+        plane_ctl_set_name(text);
+    } else if (strcmp(text, plane_ctl_name()) != 0 && may_move(true)) {
+        plane_ctl_ask_rename(text);
+    }
+}
+
+void pl_move_tapped(plane_ctl_id_t what)
+{
+    const bool name = what == PLANE_C_RENAME;
+    if (!may_move(name)) {
+        return;
+    }
+    if (name) {
+        pl_keys_open(PL_KEYS_RENAME);
+    } else {
+        pl_pop_open(PLANE_POP_DELETE);
+    }
+}
+
+void pl_delete(void)
+{
+    if (may_move(false)) {
+        plane_ctl_ask_delete();
+    }
 }
 
 void pl_ask_save(bool force)

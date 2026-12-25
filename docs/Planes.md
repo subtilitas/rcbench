@@ -187,8 +187,7 @@ many positions have a servo, and the target. A tap opens the plane. NEW PLANE
 starts a new one.
 
 A file that does not read shows its folder's name, the line and the reason in
-red. It does not open: repair or delete `plane.csv` in FILES. The screen renames
-and deletes no plane; FILES does both on the plane's folder. A file of a newer
+red. It does not open: repair or delete `plane.csv` in FILES. A file of a newer
 firmware opens after an update of the panel. Folders in `Planes` with a name no
 plane can have are counted in a line under NEW PLANE. Without a card the list
 says so, and a card put in is read at once.
@@ -219,6 +218,26 @@ that. The file has no place for it, so SAVE asks first and names how many
 positions and groups of angles go: BACK or SAVE WITHOUT THEM. A change between
 the bench and a node clears the ports; with ports set, the panel asks before
 that.
+
+![EDIT PLANE of a plane on the card](img/plane-edit-page.png)
+
+### Another name, and off the card
+
+- **RENAME** opens the keyboard with the plane's name. The rules are those of a
+  new plane: a name that is on the card already is refused, in any case of its
+  letters. The plane keeps its batches, and LOGS shows them under the new name.
+  Changes have to be saved first.
+- **DELETE PLANE** asks on a card that names the plane, and wants a 2s hold
+  there. `plane.csv` and every batch of the plane go for good. The servos' own
+  folders and their runs stay. A file that a person put into the plane's folder
+  stays too, and the folder with it.
+
+![The question before a plane goes](img/plane-edit-page-delete.png)
+
+Both are refused while the bench is ARMED or an output is on, and while a
+batch's result is not on the card yet. A card that holds another plane of the
+same name keeps it: open that one from the list first. FILES renames and deletes
+a plane's folder as well.
 
 ## Servos and ports
 
@@ -626,6 +645,18 @@ its last line. A save writes the whole file anew: comments a person added to it
 go. A save writes `plane.new` beside it, removes `plane.csv` and renames the new
 file. A card that loses power between the last two steps holds the plane in
 `plane.new`, and the panel reads it from there.
+
+A power loss or a card pulled out during RENAME or DELETE PLANE leaves the plane
+as it was, or the new state:
+
+- DELETE PLANE first writes an empty `plane.del` into the folder. From then on the
+  panel shows no plane there. It removes the files 16 at a time and `plane.del`
+  last. What a power loss leaves goes when the list is read again.
+- RENAME gives the folder its new name in one step. `plane.ren` with both names
+  stands in it meanwhile. A power loss inside this step can leave one folder under
+  both names. The list then shows the new name alone, and RENAME and DELETE PLANE are
+  refused, since the files belong to both. Copy the folder to a computer, check
+  the card there and remove the old name.
 
 The results are on the card after every servo: `plane.csv` holds the batch's
 number and each position's result, `batch_NNN.csv` beside it a line per servo

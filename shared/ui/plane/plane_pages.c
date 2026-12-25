@@ -268,8 +268,8 @@ static void draw_setup(gfx_canvas_t *c)
     const plane_t *p = plane_ctl_plane();
     const bool fresh = plane_ctl_fresh(), still = pl_locked();
     int row = 0;
+    setup_label(c, row++, TR(PL_NAME));
     if (fresh) {
-        setup_label(c, row++, TR(PL_NAME));
         const bool named = plane_ctl_name()[0] != '\0';
         const gfx_rect_t r = pl_rect(PLANE_C_NAME, 0);
         if (still) {
@@ -280,6 +280,8 @@ static void draw_setup(gfx_canvas_t *c)
         text_at(c, r.x + 10, r.y + 14, r.w - 50,
                 named ? plane_ctl_name() : TR(PL_NAME_TAP), UI_FONT_BAND,
                 still ? UI_TEXT_FAINT : named ? UI_TEXT : UI_WARN);
+    } else {
+        pl_button(c, PLANE_C_RENAME, 0, TR(PL_RENAME), !still, false);
     }
     row = setup_counts(c, row);
     setup_label(c, row, TR(PL_TARGET));
@@ -317,7 +319,11 @@ static void draw_setup(gfx_canvas_t *c)
                                              : TR(PL_CREATE),
                   !busy && plane_ctl_name()[0] != '\0', true);
     } else {
-        pl_button(c, PLANE_C_CREATE, 0, TR(PL_DONE), true, false);
+        const gfx_rect_t r = pl_rect(PLANE_C_DELETE, 0);
+        ui_button_font(c, r, still ? TR(PL_CREATING) : TR(PL_DELETE),
+                       UI_DANGER, pl_pressed(PLANE_C_DELETE, 0), !still,
+                       UI_FONT_BODY);
+        pl_button(c, PLANE_C_CREATE, 0, TR(PL_DONE), !still, false);
     }
 }
 
