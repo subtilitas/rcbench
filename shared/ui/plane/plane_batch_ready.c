@@ -159,7 +159,8 @@ static bool make_cfg(servo_run_cfg_t *c, bool center)
         }
         return true;
     }
-    /* A search reads no servo: no programmer is asked for. */
+    /* A search goes on without an answer: KST's programmer alone is asked,
+     * and no other maker's after it. */
     c->family = plane_ctl_batch()->writes ? family_of(r) : 0u;
     c->compare = plane_ctl_batch()->writes;
     if (c->compare && r->ident.known) {

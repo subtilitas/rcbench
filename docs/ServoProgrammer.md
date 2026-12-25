@@ -1221,7 +1221,8 @@ The SERVO screen's limit run drives the programmer itself whenever SERVO
 TESTER is a port
 ([Servo procedures](Servo.md#programming-the-servos-travel-limits)). Its
 first session reads the servo, with SEARCH ONLY as well: CONNECT with its
-read, LEAVE. With SERVO PULSES at 1000-2000 that session also writes PULSE
+read, LEAVE. With SEARCH ONLY a servo that does not answer is searched
+without its values ([The read first](Servo.md#the-read-first)). With SERVO PULSES at 1000-2000 that session also writes PULSE
 LOWER 1000.0µs and PULSE UPPER 2000.0µs. With SEARCH + PROGRAM each later
 write is a session: CONNECT with its read, the write gate open, LEFT
 ANGLE and RIGHT ANGLE written and read back, the gate shut, LEAVE. Whatever the overlay has open closes at each step. A

@@ -51,6 +51,8 @@ typedef struct {
     servo_sim_t sv;                 /**< where it stands                */
     bool        dead;               /**< it draws nothing and does not
                                          move: no servo to be seen      */
+    bool        mute;               /**< it follows the pulse and answers no
+                                         programmer                     */
     uint8_t     axis;               /**< the node's axis on its surface */
     bool        neg;                /**< raw falls toward 2000us        */
     bool        up_at_2000;         /**< where the surface goes         */
@@ -101,6 +103,10 @@ static inline void bp_swap(unsigned port)
     }
     ra.fixed = now >= PLANE_KEYS || bp.servo[now].dead;
     ra.fixed_a = 0.0f;
+    g_rig.on_rail = now >= PLANE_KEYS || !bp.servo[now].mute;
+    if (!g_rig.on_rail) {
+        g_rig.sim.powered = false;
+    }
 }
 
 /** @brief The angle node's reading every 50ms, as panel_ang.c hands it on. */

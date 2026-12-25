@@ -142,7 +142,11 @@ static void fill_row(void)
     const servo_run_result_t *r = &pb.res;
     const plane_t *p = plane_ctl_plane();
     const uint8_t maker = row->maker;
-    const servo_ident_t ident = r->ident.known ? r->ident : row->ident;
+    /* A search that found no answer is of no servo read before. */
+    const bool unread = p->run == (uint8_t)PLANE_RUN_LIMIT_RUN && !r->read
+                        && r->values.ends;
+    const servo_ident_t ident = r->ident.known || unread ? r->ident
+                                                         : row->ident;
     const uint16_t restore[2] = { row->restore[0], row->restore[1] };
     const uint8_t center = row->center;
     const uint16_t was = row->center_was_dus;

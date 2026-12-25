@@ -80,6 +80,26 @@ void limrun_row_take(servo_limrun_t *r, uint16_t pulse_us, uint16_t mv)
     w->angle_ok = r->enc_valid;
     w->deg      = r->enc_valid ? r->enc_deg : 0.0f;
 }
+/** @brief The pair of `info` for a servo that no programmer read. */
+#define UNREAD_WORD "values=not read"
+
+/**
+ * @brief UNREAD_WORD as a pair of its own after what @p cell holds.  Left out
+ *        where the cell then passes SERVO_RUN_INFO_MAX, which no reader
+ *        takes; the report says it all the same.
+ * @param cell the `info` cell so far, terminated
+ * @param n    its size, bytes
+ */
+static void unread_word(char *cell, size_t n)
+{
+    const size_t used = strlen(cell);
+    const size_t need = used + sizeof("&" UNREAD_WORD);
+    if (need <= SERVO_RUN_INFO_MAX && need <= n) {
+        snprintf(&cell[used], n - used, "%s" UNREAD_WORD,
+                 used != 0u ? "&" : "");
+    }
+}
+
 
 bool servo_limrun_csv_line(const servo_limrun_t *r, unsigned idx, char *buf,
                            size_t n)
@@ -114,6 +134,9 @@ bool servo_limrun_csv_line(const servo_limrun_t *r, unsigned idx, char *buf,
      * it; on the last row of a run cut short what ended it. */
     char info[SERVO_TEST_LINE_MAX];
     snprintf(info, sizeof(info), "%s", idx == 1u ? r->cfg.info : "");
+    if (idx == 1u && r->unread) {
+        unread_word(info, sizeof(info));
+    }
     for (uint8_t s = 0; s < 2u; ++s) {
         const servo_limrun_end_t *e = &r->end[s];
         if (e->judged && e->row == idx) {

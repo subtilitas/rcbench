@@ -1351,7 +1351,8 @@ Der Endlagenlauf auf SERVO steuert die Servoprogrammierung automatisch,
 wenn SERVO-TESTER einen Programmierport auswählt
 ([Servoverfahren](Servo-de.md#die-weggrenzen-des-servos-programmieren)).
 Die erste Sitzung liest das Servo auch bei NUR SUCHE aus: VERBINDEN
-mit anschließendem Auslesen, dann VERLASSEN. Mit SERVOPULSE auf 1000-2000 schreibt diese
+mit anschließendem Auslesen, dann VERLASSEN. Bei NUR SUCHE wird ein Servo,
+das nicht antwortet, ohne seine Werte gesucht ([Zuerst lesen](Servo-de.md#zuerst-lesen)). Mit SERVOPULSE auf 1000-2000 schreibt diese
 Sitzung zudem PULSE LOWER 1000,0µs und PULSE UPPER 2000,0µs. Mit
 SUCHEN + PROGRAMMIEREN ist jedes weitere Schreiben eine Sitzung: VERBINDEN mit seinem
 Lesen, die Schreibfreigabe offen, LEFT ANGLE und RIGHT ANGLE

@@ -50,7 +50,7 @@ BATCH is one run for every servo.
 | Run | What it does |
 | --- | --- |
 | RUDDER AUTO | sets the end points so that every surface reaches its angles; needs the angle node |
-| LIMIT RUN, SEARCH ONLY | finds whether a linkage presses against a stop, and changes nothing |
+| LIMIT RUN, SEARCH ONLY | finds whether a linkage presses against a stop, and changes nothing; for every servo, with or without programming |
 | LIMIT RUN, SEARCH+PROG | writes end points a little before the stops |
 | AUTOMATIC TEST | measures speed and current |
 

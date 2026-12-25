@@ -308,7 +308,7 @@ One kind of run is chosen for the whole batch:
 | Run | What it does | Who takes part |
 | --- | --- | --- |
 | RUDDER AUTO | sets the end points so that each surface reaches its angles ([AUTO end points](Servo.md#auto-end-points)); measures with the [angle node](Nodes-angle.md) | the surfaces; a servo without one is skipped by name |
-| LIMIT RUN | finds where each servo binds ([LIMIT RUN](Servo.md#installed-mechanical-limit)); SEARCH ONLY writes nothing, SEARCH+PROG writes the end points | every servo |
+| LIMIT RUN | finds where each servo binds ([LIMIT RUN](Servo.md#installed-mechanical-limit)); SEARCH ONLY writes nothing, SEARCH+PROG writes the end points | SEARCH ONLY: every servo; one that answers no programmer is searched from PULSE MIN to PULSE MAX. SEARCH+PROG: KST, Chaservo and Hitec |
 | AUTOMATIC TEST | speed, current and voltage steps | every servo; not on a carrier whose ports have 5V fixed; on a servo node with STANDARD pulses |
 
 One choice of pulses holds for every servo of the batch, whatever SERVO is set
@@ -473,6 +473,11 @@ passes afterwards ends that.
 | BINDS, amber | SEARCH ONLY: the pulses at which the servo binds. A servo that binds within 30us of PULSE CENTER gets reason 321 and what to check: such an end is no end of the travel |
 | ENDED BY AN ERROR, red | the bench ended the run; the position comes again at the end |
 | STOPPED, NOTHING WRITTEN, amber | no result; the position comes again at the end |
+
+After SEARCH ONLY the card says `The servo's values were not read: it does not answer.`
+for a servo without programming, and SUMMARY has the line SERVO VALUES with `NOT READ`.
+In `batch_NNN.csv` its cells `family` and `model` are empty. The ends found hold all the
+same.
 
 AT REST is the current of every servo plugged in with the supply on and no
 pulse, measured before each run. Above 200mA it is shown in amber. The 200mA are

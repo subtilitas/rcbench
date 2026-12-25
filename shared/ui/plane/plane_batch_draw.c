@@ -721,6 +721,9 @@ static void draw_result(gfx_canvas_t *c)
     } else if (e == PLANE_ENDED_FREE) {
         y = pb_para(c, CX, y, CW, 1, TR(PB_FREE_WHY), UI_TEXT) + 2;
     }
+    if (pb_unread(pb_row_now(), pb.run)) {
+        y = pb_para(c, CX, y, CW, 2, TR(PB_UNREAD), UI_TEXT) + 2;
+    }
     if (pb.res.off == SERVO_RUN_OFF_LOST && pb.have) {
         y = pb_para(c, CX, y, CW, 3, TR(PB_NODE_UNSEEN), UI_WARN) + 4;
     }

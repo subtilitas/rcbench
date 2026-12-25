@@ -5828,6 +5828,9 @@ UI_TEXT(PB_BINDS, 0,
 UI_TEXT(PB_FREE_WHY, 0,
     "No end binds.",
     "Kein Ende blockiert.")
+UI_TEXT(PB_UNREAD, 84,
+    "The servo's values were not read: it does not answer.",
+    "Werte des Servos nicht ausgelesen: Es antwortet nicht.")
 UI_TEXT(PB_BINDS_AT, 0,
     "BINDS AT %s",
     "BLOCKIERT BEI %s")
@@ -6105,6 +6108,12 @@ UI_TEXT(PS_D_SUPPLY, 0,
 UI_TEXT(PS_D_RUN, 0,
     "RUN",
     "LAUF")
+UI_TEXT(PS_D_VALUES, 0,
+    "SERVO VALUES",
+    "SERVOWERTE")
+UI_TEXT(PS_D_UNREAD, 0,
+    "NOT READ",
+    "NICHT AUSGELESEN")
 UI_TEXT(PS_D_BEFORE, 0,
     "VALUES BEFORE",
     "WERTE VORHER")
@@ -9281,6 +9290,10 @@ UI_TEXT(SV_LIM_REFUSED, 58,
 UI_TEXT(SV_LIM_SEARCH_NOTE, 58,
     "SEARCH ONLY: NO VALUES ARE WRITTEN TO THE SERVO",
     "NUR SUCHE: KEINE WERTE WERDEN INS SERVO GESCHRIEBEN")
+/* The result of a search on a PROG PORT where no servo answered. */
+UI_TEXT(SV_LIM_UNREAD, 58,
+    "SERVO VALUES NOT READ: SEARCHED %u TO %uus",
+    "SERVOWERTE NICHT AUSGELESEN: GESUCHT VON %u BIS %uus")
 UI_TEXT(SV_LIM_PULSES_NOTE, 58,
     "SEARCH ONLY: SETS PULSE LOWER/UPPER ONLY",
     "NUR SUCHE: SETZT NUR PULSE LOWER/UPPER")
@@ -16645,6 +16658,11 @@ UI_SERVO_TEXT(SERVO_STR_L_R_PROG_FREE,
 UI_SERVO_TEXT(SERVO_STR_L_R_PROG_NO_SERVO,
     "No servo read: nothing written.",
     "Kein Servo ausgelesen: nichts geschrieben.")
+UI_SERVO_TEXT(SERVO_STR_L_R_NOT_READ,
+    "Servo values not read: no servo answered. "
+    "Searched from PULSE MIN to PULSE MAX.",
+    "Werte des Servos nicht ausgelesen: kein Servo "
+    "hat geantwortet. Gesucht von PULSE MIN bis PULSE MAX.")
 UI_SERVO_TEXT(SERVO_STR_L_R_SERVO,
     "Servo:          20k_sel %u, REVERSION %s",
     "Servo:           20k_sel %u, REVERSION %s")

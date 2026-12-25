@@ -50,7 +50,7 @@ SERIE ist ein Lauf für jedes Servo.
 | Lauf | Was er tut |
 | --- | --- |
 | RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag erreicht; braucht das Winkelmodul |
-| LIMIT RUN, NUR SUCHEN | sucht, ob eine Anlenkung gegen einen Anschlag drückt, und ändert nichts |
+| LIMIT RUN, NUR SUCHEN | sucht, ob eine Anlenkung gegen einen Anschlag drückt, und ändert nichts; für jedes Servo, mit oder ohne Programmierung |
 | LIMIT RUN, SEARCH+PROG | schreibt Endpunkte kurz vor den Anschlägen |
 | AUTOMATISCHER TEST | misst Stellzeit und Strom |
 

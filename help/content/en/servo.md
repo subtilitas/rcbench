@@ -238,10 +238,11 @@ The search moves outward from center, low side first, in 10us steps. Each positi
 |---|---|
 | a SERVO PWM pin | from PULSE CENTER out to PULSE MIN and PULSE MAX; nothing is read or written |
 | PROG PORT | a read session first, then from the servo's NEUTRAL out to its own PULSE LOWER and PULSE UPPER, never past them |
+| PROG PORT, SEARCH ONLY, a servo that does not answer | from PULSE CENTER out to PULSE MIN and PULSE MAX; the card says `SERVO VALUES NOT READ` |
 
 For a programming-port search, the read session holds PULSE CENTER, switches to SAFE, reads with CONNECT, returns the port with LEAVE and switches back to ARMED. No search movement occurs before this session. For KST/Chaservo, the run fails before searching if:
 
-- no KST or Chaservo servo is read (`no KST or Chaservo servo read`): search a servo that is no KST or Chaservo on a SERVO PWM pin;
+- no KST or Chaservo servo answers SEARCH + PROGRAM or SERVO PULSES 1000-2000 (`no KST or Chaservo servo read`): choose SEARCH ONLY and SERVO PULSES KEEP for any other servo;
 - NEUTRAL is not between PULSE LOWER and PULSE UPPER (`NEUTRAL outside LOWER/UPPER`);
 - PULSE LOWER to PULSE UPPER is not inside PULSE MIN to PULSE MAX (`servo pulses outside MIN/MAX`). The bench is SAFE again, and the left card names both ranges.
 
@@ -261,7 +262,7 @@ Without a PD mini, SEARCH + PROGRAM and SERVO PULSES 1000-2000 are unavailable. 
 
 On the rbmod carrier, PROG 5V supplies the programming port and replaces the PD mini for these power cycles. With it on, SEARCH + PROGRAM and SERVO PULSES are available. With it off, the PROG 5V row reads `START SWITCHES IT ON` while SAFE: the hold switches it on. The PD mini on the servo rails is not used or monitored by this port run.
 
-At the bench's standard outputs, LIMIT RUN is SEARCH ONLY: MODE is locked in the list with `On a PROG PORT only: choose one with PORT`. Every KST/Chaservo run on PROG PORT, including SEARCH ONLY, first reads the servo. Failure to identify one ends with `no KST or Chaservo servo read`. Hitec requirements are described below.
+At the bench's standard outputs, LIMIT RUN is SEARCH ONLY: MODE is locked in the list with `On a PROG PORT only: choose one with PORT`. Every KST/Chaservo run on PROG PORT, including SEARCH ONLY, first reads the servo. SEARCH ONLY goes on without its values where none answers; a run that writes ends with `no KST or Chaservo servo read`. Hitec requirements are described below.
 
 ![No PD mini: the run writes nothing](view:servo-limrun-nopd)
 
@@ -302,7 +303,7 @@ Hitec has no pulse registers, so SERVO PULSES is locked. The run uses an unmeasu
 - A D series write saves and restarts the servo inside its session: no PD mini is needed.
 - A classic servo needs a PD mini, or PROG 5V on the rbmod carrier, for every session, the read included: `Classic servos need a PD mini: the bench cycles the supply.`
 - The 2s ARM + START hold is the consent CHECK THIS CHANGE asks for; each write opens the write gate for itself and shuts it at its end.
-- No servo answering the first CONNECT ends the run with `no Hitec servo read`.
+- No servo answering the first CONNECT ends SEARCH + PROGRAM with `no Hitec servo read`. SEARCH ONLY goes on from PULSE MIN to PULSE MAX.
 - The backup file HITEC001 to HITEC999 is saved before the first write. To restore, load it on FILES of the Hitec programmer and write it: the left card says `LOAD HITEC001 IN FILES`.
 
 ### What ends a limit run

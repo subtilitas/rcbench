@@ -491,6 +491,9 @@ static void put_ends(card_t *k, plane_key_t key, const plane_row_t *r)
     (void)snprintf(buf, sizeof(buf), "%uus / %uus", (unsigned)r->end_us[0],
                    (unsigned)r->end_us[1]);
     put(k, TR(PS_D_ENDS), buf, UI_TEXT);
+    if (pb_unread(r, ps.then.run)) {
+        put(k, TR(PS_D_VALUES), TR(PS_D_UNREAD), UI_TEXT);
+    }
     if (r->bind_us[0] != 0u || r->bind_us[1] != 0u) {
         char a[12] = "-", b[12] = "-";
         if (r->bind_us[0] != 0u) {
