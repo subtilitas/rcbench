@@ -23,8 +23,7 @@
 
 #include "settings.h"
 #include "on_clear.h"
-#include "run_span.h"
-#include "rx_pass_map.h"
+#include "nobodys_off.h"
 #include "ui_keypad.h"
 #include "ui_plot.h"
 #include "ui_screen.h"
@@ -475,7 +474,7 @@ void sup_post_on(supply_by_t by)
 {
     /* The screens whose hold is the supply's own ON.  SERVO's steps and a
      * stick run have their own start; the model has no IOmcu. */
-    s.tell_off = false;
+    nobodys_off_forget();
     if (supply_own_ask_on(&s.own, by) && !s.model
         && (by == SUPPLY_BY_SUPPLY || by == SUPPLY_BY_RECEIVER)) {
         on_clear_ask(ON_CLEAR_PD);
@@ -567,9 +566,8 @@ void supply_screen_set_output(bool on)
         ++s.out_rev;
         ++s.ctrl_rev;
     }
-    if (!on && s.tell_off) {
-        s.tell_off = false;
-        ui_router_set_notice(TR(SUP_NOBODYS_OFF));
+    if (!on) {
+        nobodys_reads_off(NOBODYS_PDMINI);
     }
     if (!on && (s.back_v.on || s.back_i.on)) {
         /* A set point a cap's DISCARD gives back waited for this OFF. */
@@ -932,24 +930,12 @@ void supply_screen_entered(supply_by_t by) { supply_own_entered(&s.own, by); }
 
 void supply_screen_give_up(void) { supply_own_give_up(&s.own); }
 
-/**
- * @brief Whether something works off the output though no screen owns it: a
- *        run, or PASS-THROUGH, whose servos it may feed.
- * @return true while it does
- */
-static bool output_in_use(void)
-{
-    const rx_pass_feed_t *pass = rxp_ui_state();
-
-    return run_span_on() || pass->enabled || pass->fed_may != 0u;
-}
-
 void supply_screen_left(supply_by_t by)
 {
     supply_own_left(&s.own, by);
     if (by != SUPPLY_BY_NONE
-        && supply_own_left_nobodys(&s.own, output_in_use())) {
-        s.tell_off = true;      /* once it reads off: supply_screen_set_output() */
+        && supply_own_left_nobodys(&s.own, nobodys_in_use())) {
+        nobodys_off_asked(NOBODYS_PDMINI);
     }
 }
 
@@ -987,7 +973,7 @@ void supply_screen_cancel_on(void)
     /* Counted: the question about a live output does not outlive it.  A stop
      * drops an ON wherever it is, so none is waiting any more. */
     bool changed = supply_own_stop(&s.own);
-    s.tell_off = false;         /* the stop has its own word */
+    nobodys_off_forget();       /* the stop has its own word */
 
     if (s.pressed == P_OUTPUT && !s.own.on) {
         sup_let_go();

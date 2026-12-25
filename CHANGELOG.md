@@ -22,7 +22,8 @@ history is in git.
   TEST, READ ALL 9 and a batch's ports.
 - Safety: a supply output that is on though no screen switched it on, as after a restart of the panel
   alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left, and the band says so. It stays
-  while a programming port holds it, a run is under way or PASS-THROUGH is on.
+  while a programming port holds it, a run is under way or PASS-THROUGH is on. PROG 5V of a carrier that
+  switches it does the same as SUPPLY, SERVO or RECEIVER is left.
 - `The supply was switched off after CONNECT and stays off` shows for the CONNECT and its first read. A
   later read, or a supply that fails in the session, says its own reason.
 - SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the

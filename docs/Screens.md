@@ -3783,7 +3783,8 @@ Leaving SUPPLY does not change an output switched on by another screen. An
 output that is on without a screen that switched it on, as after a restart
 of the panel alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is
 left, and the band says so; it stays while a programming port holds it, a
-run is under way or PASS-THROUGH is on.
+run is under way or PASS-THROUGH is on. PROG 5V on a board that switches it
+does the same as SUPPLY, SERVO or RECEIVER is left.
 Keypads, confirmation dialogs and the settings list do not count as
 leaving. LINK LOST, which has no STOP, cannot open while
 the output is on.
