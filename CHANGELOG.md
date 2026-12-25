@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
+  the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
+  surfaces.
+
 ## 0.24.1-rc7 - 2026-12-25
 
 0.24.1-rc7 is a release candidate of 0.24.1, a testing release: GitHub

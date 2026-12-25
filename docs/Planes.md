@@ -104,8 +104,10 @@ pulses](#a-batch)). START A NEW BATCH.
 ![All servos to the center](img/plane-batch-center.png)
 
 Leave the angle node off here, and see that every surface can move. Hold the button
-for 2s. The servos go to the center slowly, one after the other. Then look at the
-linkages: the angles count from where the surface stands here.
+for 2s. The servos go to the center one after the other, each at its own full speed: the
+bench cannot know where a servo stands, so it cannot start slowly. Keep hands and tools
+clear of every surface. Then look at the linkages: the angles count from where the
+surface stands here.
 
 Take a linkage off the servo arm first when the surface would press against a stop with
 the servo at its center. Put it back once the servo stands there.
@@ -302,7 +304,9 @@ goes on with the last one where it stopped.
 ### Before the first servo
 
 One 2s hold brings the servos to PULSE CENTER, one port after the other, one pulse at a
-time, by the slow ramp; then every output is off. PORT names the ports of the hold and
+time; then every output is off. The first pulse is PULSE CENTER itself, as nothing tells
+the bench where the servo stands: the servo goes there at its own speed. The ramp of the
+runs starts from there. PORT names the ports of the hold and
 SUPPLY the voltage it switches on: 5.0V, or the rail as it is measured where the bench
 switches no supply. A tap on a dot leaves that servo out before it gets a pulse, a
 second tap takes it in again; a servo without a port can be left out here as well. ONLY
