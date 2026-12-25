@@ -267,7 +267,6 @@ the screen. SETUP > PANEL > About rcbench shows the versions.
 | SUPPLY | PD mini ON on SUPPLY > OPTIONS, under PD MINI |
 | BALANCE | Balance node ON and a node bound under SETUP > WIRELESS |
 | RECEIVER | a release newer than `v0.24.1-rc6` on panel and IOmcu, with the RP2350-CAN module |
-| BATTERY | none: no board of this release measures cells, and the screen reads `NO PACK` |
 
 - **More:** [The SIMULATED
   mark](https://subtilitas.github.io/rcbench/help/overview.html)

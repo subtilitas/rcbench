@@ -636,50 +636,68 @@ TEST_CASE(a_cancel_reaches_a_screen_left_during_the_frame)
 
 /*
  * The menu is 4 x 2, each tile in a fixed place by kind: the workbenches
- * MOTOR & ESC, SERVO and SUPPLY in row 1, the instruments RECEIVER, BATTERY
- * and BALANCE in row 2, LOGS over SETUP in the last column.  No tile is
- * PROGRAMMER.  Each tile is 243 x 255px with 10px margins, and a tap on
- * it opens its screen.
+ * MOTOR & ESC, SERVO and SUPPLY in row 1, the instruments RECEIVER and
+ * BALANCE in row 2, LOGS over SETUP in the last column.  No tile is
+ * PROGRAMMER or BATTERY.  A tile is 255px tall and 243px wide, RECEIVER
+ * 496px, two columns: 10px stand between the tiles and no slot is a hole.  A tap anywhere on a tile opens its screen.
  */
-TEST_CASE(the_home_grid_is_four_by_two_by_kind)
+TEST_CASE(the_home_grid_is_two_rows_by_kind_without_a_hole)
 {
     static const ui_screen_id_t k_want[] = {
         SCREEN_MOTOR, SCREEN_SERVO, SCREEN_SUPPLY, SCREEN_LOGS,
-        SCREEN_ANALYSER, SCREEN_BATTERY, SCREEN_BALANCE, SCREEN_SETUP,
+        SCREEN_ANALYSER, SCREEN_COUNT, SCREEN_BALANCE, SCREEN_SETUP,
     };
+    static const int k_x[8] = { 10, 263, 516, 769, 10, 0, 516, 769 };
+    static const int k_w[8] = { 243, 243, 243, 243, 496, 0, 243, 243 };
     fresh();
     CHECK_EQ(overview_screen_columns(), 4);
     for (int i = 0; i < 8; ++i) {
         CHECK_EQ(overview_screen_tile(i), k_want[i]);
-        CHECK(strcmp(overview_screen_tile_name(i), "PROGRAMMER") != 0);
         const gfx_rect_t r = overview_screen_tile_rect(i);
-        CHECK_EQ(r.x, 10 + (i % 4) * 253);
+        CHECK_EQ(r.x, k_x[i]);
+        CHECK_EQ(r.w, k_w[i]);
+        if (k_want[i] == SCREEN_COUNT) {
+            CHECK_EQ(r.h, 0);
+            CHECK(overview_screen_tile_name(i) == NULL);
+            continue;
+        }
+        CHECK(strcmp(overview_screen_tile_name(i), "PROGRAMMER") != 0);
+        CHECK(strcmp(overview_screen_tile_name(i), "BATTERY") != 0);
         CHECK_EQ(r.y, 10 + (i / 4) * 265);
-        CHECK_EQ(r.w, 243);
         CHECK_EQ(r.h, 255);
     }
+    CHECK_EQ(overview_screen_tile_rect(8).w, 0);
+    CHECK_EQ(overview_screen_tile_rect(-1).w, 0);
     /* Past the grid, and before it: no tile. */
     CHECK_EQ(overview_screen_tile(8), SCREEN_COUNT);
     CHECK_EQ(overview_screen_tile(-1), SCREEN_COUNT);
     CHECK(overview_screen_tile_name(8) == NULL);
     CHECK(overview_screen_tile_line(8) == NULL);
     for (int i = 0; i < 8; ++i) {
-        to_overview();
+        if (k_want[i] == SCREEN_COUNT) {
+            continue;
+        }
         const gfx_rect_t r = overview_screen_tile_rect(i);
-        tap(r.x + r.w / 2, UI_BAND_H + r.y + r.h / 2);
-        CHECK_EQ(ui_router_current(), k_want[i]);
+        const int at[3] = { r.x + 1, r.x + r.w / 2, r.x + r.w - 2 };
+        for (int k = 0; k < 3; ++k) {
+            to_overview();
+            tap(at[k], UI_BAND_H + r.y + r.h / 2);
+            CHECK_EQ(ui_router_current(), k_want[i]);
+        }
     }
     /* The margin between two tiles is no tile's. */
     to_overview();
     tap(10 + 243 + 5, UI_BAND_H + 100);
     CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
+    tap(10 + 496 + 5, UI_BAND_H + 365);
+    CHECK_EQ(ui_router_current(), SCREEN_OVERVIEW);
 }
 
 /*
- * Every tile's name and line fit its 243px less UI_TILE_PAD on either
+ * Every tile's name and line fit its width less UI_TILE_PAD on either
  * side in both languages: the name on one row of the head face (20 x 36),
- * the line in the label face (10 x 20) on one row of 22 cells or, broken
- * at a space, on two (ui_tile()).
+ * the line in the label face (10 x 20) on one row, of 22 cells on a tile of
+ * 243px, or, broken at a space, on two (ui_tile()).
  */
 TEST_CASE(every_home_tile_text_fits_in_both_languages)
 {
@@ -689,6 +707,9 @@ TEST_CASE(every_home_tile_text_fits_in_both_languages)
         for (int i = 0; i < 8; ++i) {
             const char *name = overview_screen_tile_name(i);
             const char *line = overview_screen_tile_line(i);
+            if (overview_screen_tile(i) == SCREEN_COUNT) {
+                continue;
+            }
             if (name == NULL || line == NULL) {
                 T_FAIL("slot %d is empty", i);
                 continue;
@@ -696,7 +717,7 @@ TEST_CASE(every_home_tile_text_fits_in_both_languages)
             const int tw = overview_screen_tile_rect(i).w - 2 * UI_TILE_PAD;
             CHECK(gfx_text_width(&gfx_font_20x36, name, 1) <= tw);
             const int row = tw / 10;
-            CHECK_EQ(row, 22);
+            CHECK(row >= 22);
             const int cells = gfx_text_cells(line);
             if (cells <= row) {
                 continue;
@@ -728,18 +749,18 @@ TEST_CASE(the_home_tiles_carry_the_planned_names_and_lines)
 {
     static const char *const k_name[8] = {
         "MOTOR & ESC", "SERVO", "SUPPLY", "LOGS",
-        "RECEIVER", "BATTERY", "BALANCE", "SETUP",
+        "RECEIVER", NULL, "BALANCE", "SETUP",
     };
     static const char *const k_line[UI_LANG_COUNT][8] = {
         [UI_LANG_EN] = {
             "drive, V/A, rpm", "travel, current, programming", "set and log V/A",
-            "runs, files", "S.BUS, PPM, frames", "cells, iR, mAh",
+            "runs, files", "S.BUS, PPM, frames", NULL,
             "vibration, phase", "panel, pins, card, Wi-Fi",
         },
         [UI_LANG_DE] = {
             "Antrieb, V/A, Drehzahl", "Weg, Strom, Programmierung",
             "V/A einstellen, aufzeichnen", "Läufe, Dateien",
-            "S.BUS, PPM, Frames", "Zellen, iR, mAh", "Vibration, Phase",
+            "S.BUS, PPM, Frames", NULL, "Vibration, Phase",
             "Panel, Pins, Karte, WLAN",
         },
     };
@@ -747,6 +768,11 @@ TEST_CASE(the_home_tiles_carry_the_planned_names_and_lines)
     for (int lang = 0; lang < UI_LANG_COUNT; ++lang) {
         ui_text_set_language((ui_lang_t)lang);
         for (int i = 0; i < 8; ++i) {
+            if (k_name[i] == NULL) {
+                CHECK(overview_screen_tile_name(i) == NULL);
+                CHECK(overview_screen_tile_line(i) == NULL);
+                continue;
+            }
             CHECK_STR_EQ(overview_screen_tile_name(i), k_name[i]);
             CHECK_STR_EQ(overview_screen_tile_line(i), k_line[lang][i]);
             /* The band of the screen the tile opens reads the tile's name. */
@@ -897,7 +923,7 @@ TEST_CASE(a_tile_line_breaks_at_a_space_inside_its_padding)
 /*
  * The menu's lower row ends 10px above the panel's foot, under the alert
  * band; its SIMULATED marks, names and lines end above the band, so an
- * alert hides none of them.  With no IOmcu RECEIVER, BATTERY and BALANCE
+ * alert hides none of them.  With no IOmcu RECEIVER and BALANCE
  * carry the mark (SETUP never does): ink between the line and the band,
  * and on no lower tile from the band down.
  */
@@ -907,6 +933,9 @@ TEST_CASE(every_menu_mark_and_label_ends_above_the_alert_band)
     to_overview();
     ui_router_render(&cv, 0);
     for (int i = 4; i < 8; ++i) {
+        if (overview_screen_tile(i) == SCREEN_COUNT) {
+            continue;
+        }
         gfx_rect_t r = overview_screen_tile_rect(i);
         r.y = (int16_t)(r.y + UI_BAND_H);
         const gfx_color_t bg = fb[(r.y + 4) * W + r.x + r.w / 2];
@@ -929,7 +958,7 @@ int main(void)
         RUN(wifi_returns_to_setup_over_stop_and_link_loss);
     RUN(the_home_tag_climbs_one_level_from_every_screen);
     RUN(the_home_tag_climbs_the_stick_session_one_level_at_a_time);
-    RUN(the_home_grid_is_four_by_two_by_kind);
+    RUN(the_home_grid_is_two_rows_by_kind_without_a_hole);
     RUN(every_home_tile_text_fits_in_both_languages);
     RUN(the_home_tiles_carry_the_planned_names_and_lines);
     RUN(a_tile_line_breaks_at_a_space_inside_its_padding);

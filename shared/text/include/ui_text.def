@@ -650,9 +650,6 @@ UI_TEXT(OV_LOGS, 0,
 UI_TEXT(OV_SETUP, 0,
     "panel, pins, card, Wi-Fi",
     "Panel, Pins, Karte, WLAN")
-UI_TEXT(OV_BATTERY, 0,
-    "cells, iR, mAh",
-    "Zellen, iR, mAh")
 UI_TEXT(OV_BALANCE, 0,
     "vibration, phase",
     "Vibration, Phase")
@@ -693,9 +690,6 @@ UI_TEXT(HG_OV_SUPPLY, 0,
 UI_TEXT(HG_OV_RECEIVER, 0,
     "Shows what a receiver sends on S.BUS: 16 channels, the frame rate and the decoder's counters.",
     "Zeigt S.BUS-Daten eines Empfängers: 16 Kanäle, Frames pro Sekunde und die Zähler des Decoders.")
-UI_TEXT(HG_OV_BATTERY, 0,
-    "Shows how far each cell differs from the pack's average, and a verdict on the pack.",
-    "Zeigt die Abweichung jeder Zelle vom Mittelwert des Akkus und bewertet den Akku.")
 UI_TEXT(HG_OV_BALANCE, 0,
     "Finds where a propeller or fan needs mass, and shows where the two sensors go.",
     "Findet, wo ein Propeller oder Lüfter Masse braucht, und zeigt, wo die zwei Sensoren sitzen.")
@@ -1999,68 +1993,6 @@ UI_TEXT(AN_STAT_SNR, 0,
 UI_TEXT(AN_STAT_BAD_CRC, 0,
     "BAD CRC",
     "BAD CRC")
-
-/* ------------------------------------------------------------- battery */
-UI_TEXT(BAT_NO_MONITOR, 56,
-    "No monitor on the balance lead.",
-    "Kein Messgerät am Balancer-Anschluss.")
-UI_TEXT(BAT_NO_PACK, 0,
-    "NO PACK",
-    "KEIN AKKU")
-UI_TEXT(BAT_NO_PACK_WHY, 0,
-    "No battery connected to the balance lead.",
-    "Kein Akku am Balancer-Anschluss.")
-UI_TEXT(BAT_REPLACE, 0,
-    "REPLACE",
-    "ERSETZEN")
-UI_TEXT(BAT_REPLACE_WHY, 0,
-    "One cell differs from the others.",
-    "Eine Zelle weicht von den anderen ab.")
-UI_TEXT(BAT_WATCH, 0,
-    "WATCH",
-    "BEOBACHTEN")
-UI_TEXT(BAT_WATCH_WHY, 0,
-    "The difference between cells is growing.",
-    "Der Unterschied zwischen den Zellen wächst.")
-UI_TEXT(BAT_HEALTHY, 0,
-    "HEALTHY",
-    "GUT")
-UI_TEXT(BAT_HEALTHY_WHY, 0,
-    "Cell readings stay even under load.",
-    "Zellwerte sind unter Last gleichmäßig.")
-UI_TEXT(BAT_CELLS, 0,
-    "CELLS",
-    "ZELLEN")
-UI_TEXT(BAT_PACK, 0,
-    "PACK",
-    "AKKU")
-UI_TEXT(BAT_MEAN, 0,
-    "AVERAGE",
-    "MITTELWERT")
-UI_TEXT(BAT_SPREAD, 0,
-    "SPREAD",
-    "UNTERSCHIED")
-UI_TEXT(BAT_PACK_IR, 0,
-    "PACK iR",
-    "AKKU iR")
-UI_TEXT(BAT_USED, 0,
-    "USED",
-    "ENTNOMMEN")
-UI_TEXT(BAT_USED_OF, 0,
-    "%d of %dmAh",
-    "%d von %dmAh")
-UI_TEXT(BAT_NOTE_1, 0,
-    "Cell readings are compared under load.",
-    "Zellmesswerte werden unter Last verglichen.")
-UI_TEXT(BAT_NOTE_2, 0,
-    "At rest, a weak cell may look",
-    "Ohne Last kann eine schwache Zelle")
-UI_TEXT(BAT_NOTE_3, 0,
-    "just like a healthy one.",
-    "unauffällig sein.")
-UI_TEXT(BAT_DIVERGENCE, 0,
-    "CELL DIFFERENCE",
-    "ZELLENABWEICHUNG")
 
 /* ------------------------------------------------------------- balance */
 UI_TEXT(BAL_TAB_BALANCE, 0,

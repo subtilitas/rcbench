@@ -117,7 +117,7 @@ TEST_CASE(the_focus_moves_and_wraps_on_the_overview)
     on(SCREEN_OVERVIEW);
     CHECK(ui_focus_shown());
     const int n = ui_focus_count();
-    CHECK_EQ(n, 8);
+    CHECK_EQ(n, 7);
     CHECK_EQ(ui_focus_index(), 0);
     CHECK_STR_EQ(ui_focus_label(0), "MOTOR & ESC");
     CHECK(ui_focus_turn(1));
@@ -447,7 +447,7 @@ TEST_CASE(the_dial_shows_nav_and_value)
     CHECK_EQ(m.flags & DK_SCR_NAVIGATES, DK_SCR_NAVIGATES);
     CHECK_STR_EQ(m.nav[DK_SLOT_FOCUS].item, "MOTOR & ESC");
     CHECK_STR_EQ(m.nav[DK_SLOT_PREV].item, "");
-    CHECK_EQ(m.nav[DK_SLOT_FOCUS].count, 8);
+    CHECK_EQ(m.nav[DK_SLOT_FOCUS].count, 7);
 
     on_dim_after();
     m = model();

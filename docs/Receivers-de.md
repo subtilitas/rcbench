@@ -490,6 +490,11 @@ Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator 
 - Bei eingeschaltetem Ausgang zeigt die Zeile Volt, Ampere und Watt, die der PD mini
   liest, und der Knopf `6.00V AUS`: er wirkt beim Drücken, für jeden Finger,
   wer immer den Ausgang eingeschaltet hat.
+- DISARM auf RECEIVER schaltet beim Drücken den Ausgang des PD mini und PROG 5V
+  aus, egal welche Seite sie eingeschaltet hat, wie auf LIVE. An PROG 5V, und auf
+  Board 1, verliert auch der Empfänger seine Versorgung. Ein BEC speist seine
+  Servos weiter. Schalte vor dem nächsten ARM die Versorgungen wieder ein, jede
+  mit ihrem Halten von 2s.
 - Beim Verlassen von RECEIVER geht ein Ausgang aus, den RECEIVER eingeschaltet
   hat, auch wenn das EIN noch unterwegs ist. Einer, den eine andere Seite
   eingeschaltet hat, bleibt an; einer, den keine Seite eingeschaltet hat, geht

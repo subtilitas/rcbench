@@ -6,6 +6,13 @@ history is in git.
 
 ## Unreleased
 
+- The menu has no BATTERY tile any more. No board measures cells, so its page only ever read NO PACK. The page
+  and its web help are gone until a cell monitor feeds them; the RECEIVER tile takes
+  its place too and is two columns wide ([Menu](docs/Screens.md#menu-marks)).
+- Safety: DISARM on RECEIVER switches every output off, as DISARM on LIVE, SWEEP and RUDDER does: the
+  PD mini's output and PROG 5V too, whichever screen switched them on. They stayed on, and a servo lead on
+  J2 stayed live behind a SAFE bench. The receiver on PROG 5V goes dark with it; before the next ARM hold
+  each ON for 2s again ([The servo supply](docs/Receivers.md#the-servo-supply)).
 - Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
   starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
   READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half

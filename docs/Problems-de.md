@@ -283,7 +283,6 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | SUPPLY | PD mini EIN auf SUPPLY > OPTIONEN unter PD MINI |
 | BALANCE | Auswuchtmodul EIN und ein Modul gebunden unter SETUP > WIRELESS |
 | RECEIVER | ein Release neuer als `v0.24.1-rc6` auf Panel und IOmcu, mit dem Modul RP2350-CAN |
-| BATTERY | keine: In diesem Release misst keine Platine Zellen, und die Seite zeigt `KEIN AKKU` |
 
 - **Mehr:** [Die Marke
   SIMULIERT](https://subtilitas.github.io/rcbench/help/de/overview.html)
