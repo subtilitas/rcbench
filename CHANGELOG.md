@@ -83,6 +83,10 @@ history is in git.
 - The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
   the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
   surfaces.
+- Developers: `shared/base` holds the helpers several modules need: SHA-256, the CRC-32 of ZIP with
+  and without a table, and little- and big-endian bytes, under the host suites `test_base_sha256` and
+  `test_base_helpers`. `mstime_since()` is the time since a start that another task may have stamped.
+  `link_regs_crc()` is the check of the registers staged on a programming page.
 - Safety: after `RAIL OFF`, `PORT OFF` or `ALL OFF` pressed on the servo node, a command of the panel that
   was already on its way, or a 2s hold that was running on the panel, no longer switches that output on. The node
   refuses such a command for 2.5s, and the panel ends the hold and says so. A motor on that output goes to 0 and stays

@@ -1234,20 +1234,20 @@ TEST_CASE(the_kst_staged_check_tells_a_change_a_swap_and_a_length)
     for (unsigned i = 0; i < LINK_KS_W_STAGED; i++) {
         v[i] = (uint16_t)(0x1100u + i);
     }
-    const uint16_t whole = link_kst_crc(v, LINK_KS_W_STAGED);
-    CHECK_EQ(link_kst_crc(v, LINK_KS_W_STAGED), whole);
-    CHECK(link_kst_crc(v, LINK_KS_W_STAGED - 1u) != whole);
+    const uint16_t whole = link_regs_crc(v, LINK_KS_W_STAGED);
+    CHECK_EQ(link_regs_crc(v, LINK_KS_W_STAGED), whole);
+    CHECK(link_regs_crc(v, LINK_KS_W_STAGED - 1u) != whole);
     for (unsigned i = 0; i < LINK_KS_W_STAGED; i++) {
         for (unsigned bit = 0; bit < 16u; bit++) {
             v[i] ^= (uint16_t)(1u << bit);
-            CHECK(link_kst_crc(v, LINK_KS_W_STAGED) != whole);
+            CHECK(link_regs_crc(v, LINK_KS_W_STAGED) != whole);
             v[i] ^= (uint16_t)(1u << bit);
         }
     }
     const uint16_t t = v[3];
     v[3] = v[4];
     v[4] = t;
-    CHECK(link_kst_crc(v, LINK_KS_W_STAGED) != whole);
+    CHECK(link_regs_crc(v, LINK_KS_W_STAGED) != whole);
 }
 
 /*

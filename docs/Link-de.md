@@ -2045,7 +2045,7 @@ Wort zuerst.
 | 11, 12 | `COUNT` | gehaltene Ereignisse oder Samples |
 | 13, 14 | `TRIG` | das Ereignis oder Sample des Triggers; 0xFFFFFFFF keines |
 | 15, 16 | `BYTES` | die Länge des Captures, Byte |
-| 17, 18 | `CRC` | CRC-32 über die Bytes, wie ZIP sie nimmt (`link_crc32()`) |
+| 17, 18 | `CRC` | CRC-32 über die Bytes, wie ZIP sie nimmt (`la_crc32()` auf dem IOmcu, `base_crc32_small()` auf dem Panel) |
 | 19 | `BLOCKS` | Blöcke zu 62 Byte |
 | 20 | `GEN` | die Nummer des Captures: 1 mehr für jeden gestarteten Capture, modulo 65536 |
 | 21 | `FLAGS` | Bit 0 eine Capture-Quelle, Bit 1 der Capture hat einen Zustand verloren, Bit 2 ein gewählter Pin ist einer, den der Prüfstand hält |
@@ -2056,7 +2056,7 @@ gehalten ist. Die Layouts sind die von `protocols/la/include/la_fmt.h`,
 mit Ereignis oder Sample 0 bei Byte 0 und einer Kapazität von `COUNT`.
 
 LA_CTL, schreiben. Die Register 0 bis 3 sind ein Frame, ein Befehl: die
-Operation (1 ARM, 2 STOP, 3 CLEAR), ihre SEQ, für ARM `link_kst_crc()` der
+Operation (1 ARM, 2 STOP, 3 CLEAR), ihre SEQ, für ARM `link_regs_crc()` der
 Register 4 bis 19, und 0. Ein Fenster, das im Frame beginnt oder einen Teil
 davon hält, wird mit BAD_RANGE abgelehnt. Die Register 4 bis 19 legen die
 Anfrage eines ARM bereit:
@@ -3406,7 +3406,7 @@ läuft, eine Sitzung, mit der nur das gewöhnliche Polling spricht, eine
 Prüfung, die den fälligen Neustart findet oder einen Neustart, der nie kommt,
 ein ABORT bei der Prüfung, das verloren geht, abgelehnt wird oder nicht
 greift, und ein Löschen nach BUY, das scheitert oder auf die Sperre wartet, auch über einen
-Neustart hinweg. `test_link_sha256` prüft den Hash an den Vektoren aus FIPS 180-4.
+Neustart hinweg. `test_base_sha256` prüft den Hash an den Vektoren aus FIPS 180-4.
 `test_link_pages` prüft die eingefrorenen Registernummern.
 
 ### Bit Timing

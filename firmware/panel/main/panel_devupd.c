@@ -31,7 +31,7 @@
 #include "devupd.h"
 #include "devupd_client.h"
 #include "fw_image.h"
-#include "fw_sha256.h"
+#include "base_sha256.h"
 #include "panel.h"
 #include "panel_ble.h"
 #include "panel_blec.h"

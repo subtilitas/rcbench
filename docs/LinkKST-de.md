@@ -355,7 +355,7 @@ Schreibzugriffe adressieren andere Register:
 
 Die Prüfsumme ist die CRC-16 (zyklische Redundanzprüfung) des Links,
 Startwert 0xFFFF, über das Low-Byte und dann das High-Byte jedes Registers
-(`link_kst_crc()`).
+(`link_regs_crc()`).
 
 Die Register 0 bis 3 sind das Kommando: ein Frame, geschrieben als genau
 diese 4 Register und ganz oder gar nicht angenommen. Die Register 4 bis 28

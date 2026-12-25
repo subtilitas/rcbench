@@ -180,10 +180,10 @@ static bool file_line(const char *l, size_t n, prnb_file_t *f)
     uint32_t ver = 0u, len = 0u;
     if (!number(w[1], wn[1], 5u, &ver) || ver < 1u || ver > 65535u
         || !number(w[2], wn[2], 5u, &len) || len < 1u || len > PRN_FILE_MAX
-        || wn[3] != (size_t)2u * FW_SHA256_BYTES) {
+        || wn[3] != (size_t)2u * BASE_SHA256_BYTES) {
         return false;
     }
-    for (size_t i = 0; i < FW_SHA256_BYTES; ++i) {
+    for (size_t i = 0; i < BASE_SHA256_BYTES; ++i) {
         const int hi = hex_digit(w[3][2u * i]);
         const int lo = hex_digit(w[3][2u * i + 1u]);
         if (hi < 0 || lo < 0) {
@@ -324,8 +324,8 @@ static bool blocks(rd_t *r, const char *l, size_t len, bool have,
             return refuse(res, out, PRNB_E_BLOCK, at, i);
         }
         f->off = (uint32_t)r->pos;
-        uint8_t got[FW_SHA256_BYTES];
-        fw_sha256(r->b + f->off, f->len, got);
+        uint8_t got[BASE_SHA256_BYTES];
+        base_sha256(r->b + f->off, f->len, got);
         if (memcmp(got, f->sha, sizeof(got)) != 0) {
             return refuse(res, out, PRNB_E_HASH, at, i);
         }

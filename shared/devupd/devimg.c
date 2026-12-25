@@ -176,7 +176,7 @@ uint32_t devimg_slot(devimg_id_t id)
 devimg_err_t devimg_verify(devimg_id_t id, const uint8_t *img, uint32_t n,
                            fw_version_t want, const uint8_t *sha_want,
                            fw_image_info_t *info,
-                           uint8_t sha[FW_SHA256_BYTES], fw_err_t *why)
+                           uint8_t sha[BASE_SHA256_BYTES], fw_err_t *why)
 {
     if (!known(id)) {
         return DEVIMG_E_ID;
@@ -185,8 +185,8 @@ devimg_err_t devimg_verify(devimg_id_t id, const uint8_t *img, uint32_t n,
     if (img == NULL || n == 0u || n > f->slot) {
         return DEVIMG_E_SIZE;
     }
-    uint8_t got[FW_SHA256_BYTES];
-    fw_sha256(img, n, got);
+    uint8_t got[BASE_SHA256_BYTES];
+    base_sha256(img, n, got);
     if (sha != NULL) {
         memcpy(sha, got, sizeof(got));
     }

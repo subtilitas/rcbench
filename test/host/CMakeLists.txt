@@ -128,6 +128,7 @@ add_subdirectory("${SHARED}/webaccess" webaccess)
 add_subdirectory("${SHARED}/la_sr"    la_sr)
 add_subdirectory("${SHARED}/clock"    clock)
 add_subdirectory("${SHARED}/mstime"   mstime)
+add_subdirectory("${SHARED}/base"     base)
 add_subdirectory("${SHARED}/vibe"     vibe)
 add_subdirectory("${SHARED}/ledstrip" ledstrip)
 add_subdirectory("${SHARED}/scanner"  scanner)
@@ -285,6 +286,8 @@ foreach(suite
     band_hwstop
     band_rxpwm
     band_supply
+    base_helpers
+    base_sha256
     bench
     bench_loss
     bind_link
@@ -600,7 +603,6 @@ foreach(suite
     link_read_split
     link_reply_order
     link_retry
-    link_sha256
     link_uart
     link_uart_loopback
     link_uart_retry

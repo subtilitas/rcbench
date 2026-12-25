@@ -68,16 +68,6 @@ extern "C" {
 #define WA_ZIP_MAX16 0xFFFFu  /**< the same for a 16-bit field */
 
 /**
- * @brief CRC-32 as ZIP takes it, continued from @p crc (0 to start).
- *
- * @param crc The CRC so far, 0 to start.
- * @param data The bytes.
- * @param n The count.
- * @return The CRC after the bytes.
- */
-uint32_t wa_crc32(uint32_t crc, const void *data, size_t n);
-
-/**
  * @brief @p t seconds since 1970 as DOS time and date; before 1980 is
  *        1980-01-01 00:00:00, after 2107 is 2107-12-31 23:59:58.
  *

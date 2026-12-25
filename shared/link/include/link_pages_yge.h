@@ -56,7 +56,7 @@ enum {
     LINK_YP_W_CMD = 0,   /**< a link_yge_op_t                                */
     LINK_YP_W_SEQ,       /**< LINK_YP_SEQ + 1 modulo 65536                   */
     LINK_YP_W_KEY,       /**< LINK_YGE_KEY for ENTER and WRITE, else 0       */
-    LINK_YP_W_CRC,       /**< link_kst_crc() of the staged registers, for
+    LINK_YP_W_CRC,       /**< link_regs_crc() of the staged registers, for
                               OPEN, ENTER and WRITE                          */
     LINK_YP_W_PORT,      /**< staged: the programming port, 0 to 3           */
     LINK_YP_W_POWER,     /**< staged: a link_yge_power_t                     */

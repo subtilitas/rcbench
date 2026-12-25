@@ -326,7 +326,7 @@ Writes address a different set of registers:
 | 28 | `LEAVE_MS` | the wait of a LEAVE with the line low, 0 to 10,000ms (since 4.15), and of a REBOOT with `CMD` bit 5 after its cycle (since 4.30). 100 until it is written |
 
 The check is the link's CRC-16 (cyclic redundancy check), seeded 0xFFFF,
-over each register's low byte and then its high byte (`link_kst_crc()`).
+over each register's low byte and then its high byte (`link_regs_crc()`).
 
 Registers 0 to 3 are the command: one frame, written as exactly those 4
 registers and taken whole or not at all. Registers 4 to 28 can be written in

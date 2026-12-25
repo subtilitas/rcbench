@@ -17,6 +17,7 @@
 
 #include "greatest.h"
 
+#include "base_crc32.h"
 #include "link_window.h"
 #include "la_cfg.h"
 #include "la_page.h"
@@ -269,7 +270,7 @@ TEST_CASE(a_raw_capture_is_armed_run_and_fetched_through_the_pages)
     CHECK_EQ(c.blocks, 4);
     CHECK_EQ(c.crc, la_crc32(0u, g_buf, BUF));
     /* The session's CRC-32 is the link's. */
-    CHECK_EQ(c.crc, link_crc32(0u, g_buf, BUF));
+    CHECK_EQ(c.crc, base_crc32_small(0u, g_buf, BUF));
 
     uint8_t got[BUF];
     la_fetch_t f;
@@ -324,7 +325,7 @@ TEST_CASE(an_edge_capture_waits_for_its_trigger_and_reads_in_edge_layout)
     CHECK_EQ(c.bytes, c.count * LA_EVENT_BYTES);
     uint8_t s[64];
     CHECK_EQ(la_run_read(&g_run, 0u, s, c.bytes), c.bytes);
-    CHECK_EQ(c.crc, link_crc32(0u, s, c.bytes));
+    CHECK_EQ(c.crc, base_crc32_small(0u, s, c.bytes));
     CHECK_EQ(command(LINK_LA_OP_CLEAR), LINK_LA_REF_NONE);
     CHECK_EQ(status().state, LINK_LA_IDLE);
 }

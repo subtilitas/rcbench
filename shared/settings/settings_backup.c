@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "fm_crc.h"
+#include "base_crc32.h"
 
 /** @brief The automatic copies' names, newest first. */
 static const char *const k_auto[SB_AUTO_COPIES] = {
@@ -164,7 +164,7 @@ static bool list_one(const sb_io_t *io, const char *name, char *buf,
     /* Over SF_FILE_MAX no load takes it (SB_LARGE): nothing to compare. */
     if ((uint32_t)n <= SF_FILE_MAX) {
         e->summed = true;
-        e->crc = fm_crc32(0u, buf, (size_t)n);
+        e->crc = base_crc32_fast(0u, buf, (size_t)n);
     }
     return true;
 }

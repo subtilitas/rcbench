@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "base_crc32.h"
 #include "la_page.h"
 #include "link_crc.h"
 
@@ -84,7 +85,7 @@ la_link_t la_xfer_command(const la_transport_t *t, link_la_op_t op,
         if (got != LA_LINK_OK) {
             return got;
         }
-        frame[LINK_LC_W_CRC] = link_kst_crc(staged, LINK_LC_W_STAGED);
+        frame[LINK_LC_W_CRC] = link_regs_crc(staged, LINK_LC_W_STAGED);
     }
     return t->write_regs(t->ctx, (uint8_t)LINK_PAGE_LA_CTL, 0u,
                          (uint8_t)LINK_LC_W_CMD_FRAME, frame);
@@ -178,7 +179,7 @@ static la_fetch_state_t check_end(la_fetch_t *f, const la_transport_t *t)
         /* Blocks of two captures are no capture. */
         return fail(f, "the capture changed during the fetch");
     }
-    if (link_crc32(0u, f->buf, (size_t)f->ctl.bytes) == f->ctl.crc) {
+    if (base_crc32_small(0u, f->buf, (size_t)f->ctl.bytes) == f->ctl.crc) {
         f->state = LA_FETCH_DONE;
         return f->state;
     }

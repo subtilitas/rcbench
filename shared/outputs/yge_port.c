@@ -264,7 +264,7 @@ static bool hand_over(const yge_port_t *p)
  */
 static bool staged_ok(const yge_port_t *p, const uint16_t *in)
 {
-    return link_kst_crc(p->staged, LINK_YP_W_STAGED) == in[LINK_YP_W_CRC];
+    return link_regs_crc(p->staged, LINK_YP_W_STAGED) == in[LINK_YP_W_CRC];
 }
 
 /**

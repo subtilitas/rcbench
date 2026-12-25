@@ -10,7 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "fm_crc.h"
+#include "base_bytes.h"
+#include "base_crc32.h"
 
 /** @brief Deflate's shortest match. */
 #define MIN_MATCH 3
@@ -56,19 +57,6 @@ static void emit(png_enc_t *e, const uint8_t *data, size_t n)
 }
 
 /**
- * @brief Store @p v big-endian.
- * @param p  takes 4 bytes
- * @param v  the value
- */
-static void put_be32(uint8_t *p, uint32_t v)
-{
-    p[0] = (uint8_t)(v >> 24);
-    p[1] = (uint8_t)(v >> 16);
-    p[2] = (uint8_t)(v >> 8);
-    p[3] = (uint8_t)v;
-}
-
-/**
  * @brief One whole chunk: length, type, data, CRC-32 over type and data.
  * @param e     the state
  * @param type  the 4 letters
@@ -79,15 +67,15 @@ static void chunk(png_enc_t *e, const char *type, const uint8_t *data,
                   size_t n)
 {
     uint8_t b[4];
-    put_be32(b, (uint32_t)n);
+    base_put_be32(b, (uint32_t)n);
     emit(e, b, 4u);
     emit(e, (const uint8_t *)type, 4u);
-    uint32_t crc = fm_crc32(0u, type, 4u);
+    uint32_t crc = base_crc32_fast(0u, type, 4u);
     if (n != 0u) {
         emit(e, data, n);
-        crc = fm_crc32(crc, data, n);
+        crc = base_crc32_fast(crc, data, n);
     }
-    put_be32(b, crc);
+    base_put_be32(b, crc);
     emit(e, b, 4u);
 }
 
@@ -233,8 +221,8 @@ bool png_enc_start(png_enc_t *e, int w, int h, png_enc_sink_t sink, void *ctx)
     /* 8 bits a sample, colour type 2 (RGB), deflate, adaptive filters, no
      * interlace. */
     uint8_t ihdr[13];
-    put_be32(ihdr, (uint32_t)w);
-    put_be32(ihdr + 4, (uint32_t)h);
+    base_put_be32(ihdr, (uint32_t)w);
+    base_put_be32(ihdr + 4, (uint32_t)h);
     ihdr[8] = 8u;
     ihdr[9] = 2u;
     ihdr[10] = 0u;

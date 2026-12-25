@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "fm_crc.h"
+#include "base_crc32.h"
 #include "rcbench_version.h"
 #include "sbk_screen.h"
 #include "settings.h"
@@ -385,7 +385,7 @@ static void load_read(const sb_done_t *d, bool armed)
      * CRC-32 of its bytes, an edit that keeps the size and the first lines
      * too. */
     if ((int32_t)d->len != k.want.size || !k.want.summed
-        || fm_crc32(0u, s_buf, d->len) != k.want.crc) {
+        || base_crc32_fast(0u, s_buf, d->len) != k.want.crc) {
         k.load = SBK_LOAD_IDLE;
         k.why = SBK_WHY_CHANGED;
         ui_router_set_alert(TR(ALERT_SB_CHANGED));

@@ -25,7 +25,7 @@
 #include "link_host.h"
 #include "link_pages.h"
 #include "link_port.h"
-#include "link_sha256.h"
+#include "base_sha256.h"
 #include "link_update_image.h"
 
 #ifdef __cplusplus
@@ -120,9 +120,9 @@ typedef struct {
     uint8_t  after_resync;    /**< the phase a RESYNC was entered from    */
     bool     aborted;         /**< check: a session found was ended       */
 
-    uint8_t  build[LINK_SHA256_BYTES];   /**< this end's build hash       */
-    uint8_t  expect[LINK_SHA256_BYTES];  /**< the image as sent           */
-    uint8_t  digest[LINK_SHA256_BYTES];  /**< what the IOmcu said   */
+    uint8_t  build[BASE_SHA256_BYTES];   /**< this end's build hash       */
+    uint8_t  expect[BASE_SHA256_BYTES];  /**< the image as sent           */
+    uint8_t  digest[BASE_SHA256_BYTES];  /**< what the IOmcu said   */
     link_image_hash_t hash;             /**< the hash being computed */
 
     uint16_t block;           /**< the block to send next                 */

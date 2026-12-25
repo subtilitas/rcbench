@@ -74,10 +74,11 @@
  *
  * - Line 1 is the header; a format above PLANE_FORMAT refuses the file.
  * - A file without the line `end` is cut short and refused.
- * - The checksum is the CRC-32 (cyclic redundancy check, fm_crc32()) of the
- *   lines before it, each line end counted as one LF, 8 upper-case hex
- *   digits.  One that does not fit refuses the file.  A file without the
- *   checksum line is one a person edited and is read by the same rules.
+ * - The checksum is the CRC-32 (cyclic redundancy check,
+ *   base_crc32_fast()) of the lines before it, each line end counted as one
+ *   LF, 8 upper-case hex digits.  One that does not fit refuses the file.
+ *   A file without the checksum line is one a person edited and is read by
+ *   the same rules.
  *   After `end` nothing but the checksum line and empty lines is taken.
  * - `#` at the start of a line makes it a comment.  Comments, empty lines,
  *   LF and CR LF, and a UTF-8 byte order mark in front of the header are

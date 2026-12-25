@@ -105,7 +105,7 @@ TEST_CASE(open_is_refused_for_each_reason)
     /* A CRC that is not the staged block's. */
     (void)stage();
     CHECK_EQ(cmd_raw(LINK_HT_W_CMD_OF(LINK_HITEC_OP_OPEN, CH), 0,
-                     (uint16_t)(link_kst_crc(g_st, LINK_HT_W_STAGED) ^ 1u)),
+                     (uint16_t)(link_regs_crc(g_st, LINK_HT_W_STAGED) ^ 1u)),
              0);
     CHECK_EQ(refusal(), LINK_HITEC_REF_STAGED);
     /* Classic is open drain only, and the other bits are 0. */

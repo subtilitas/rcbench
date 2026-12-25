@@ -68,7 +68,7 @@ typedef struct {
     devimg_err_t    err;       /**< the checks' answer */
     fw_sig_t        sig;       /**< the release key's verdict on its .sig */
     fw_image_info_t info;      /**< what the image says */
-    uint8_t         sha[FW_SHA256_BYTES]; /**< of every byte */
+    uint8_t         sha[BASE_SHA256_BYTES]; /**< of every byte */
 } job_t;
 
 /** @brief The images' states, the frame's own. */
@@ -80,7 +80,7 @@ static uint32_t        s_n[DEVIMG_COUNT];
 /** @brief Each READY image's header information. */
 static fw_image_info_t s_info[DEVIMG_COUNT];
 /** @brief Each READY image's SHA-256 over every byte. */
-static uint8_t         s_sha[DEVIMG_COUNT][FW_SHA256_BYTES];
+static uint8_t         s_sha[DEVIMG_COUNT][BASE_SHA256_BYTES];
 /** @brief Each READY image's signature verdict (fw_sig.h). */
 static fw_sig_t        s_sig[DEVIMG_COUNT];
 /** @brief Set once an image's fields above are written: other tasks read
@@ -133,7 +133,7 @@ static fw_version_t release(void)
 }
 
 bool panel_devimg_get(devimg_id_t id, const uint8_t **p, uint32_t *n,
-                      fw_image_info_t *info, uint8_t sha[FW_SHA256_BYTES])
+                      fw_image_info_t *info, uint8_t sha[BASE_SHA256_BYTES])
 {
     if ((unsigned)id >= DEVIMG_COUNT || !atomic_load(&s_ready[id])) {
         return false;
@@ -148,7 +148,7 @@ bool panel_devimg_get(devimg_id_t id, const uint8_t **p, uint32_t *n,
         *info = s_info[id];
     }
     if (sha != NULL) {
-        memcpy(sha, s_sha[id], FW_SHA256_BYTES);
+        memcpy(sha, s_sha[id], BASE_SHA256_BYTES);
     }
     return true;
 }
@@ -296,7 +296,7 @@ static fw_sig_t card_sig(const job_t *j, const char *path)
  * @param have_sha set when the card's SHA256SUMS names the file
  * @return DEVIMG_CARD_OK with j->buf and j->n set, or why not
  */
-static devimg_card_t read_card(job_t *j, uint8_t sha[FW_SHA256_BYTES],
+static devimg_card_t read_card(job_t *j, uint8_t sha[BASE_SHA256_BYTES],
                                bool *have_sha)
 {
     *have_sha = false;
@@ -380,7 +380,7 @@ static void devimg_task(void *arg)
 {
     (void)arg;
     job_t *j = &s_job;
-    uint8_t want_sha[FW_SHA256_BYTES];
+    uint8_t want_sha[BASE_SHA256_BYTES];
     bool have_sha = false;
     j->card_err = DEVIMG_CARD_OK;
     if (j->card) {
@@ -613,7 +613,7 @@ static void job_service(void)
     s_buf[id] = j->buf;
     s_n[id] = j->n;
     s_info[id] = j->info;
-    memcpy(s_sha[id], j->sha, FW_SHA256_BYTES);
+    memcpy(s_sha[id], j->sha, BASE_SHA256_BYTES);
     s_sig[id] = j->sig;
     atomic_store(&s_ready[id], true);
     j->buf = NULL;

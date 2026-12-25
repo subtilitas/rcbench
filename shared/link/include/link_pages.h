@@ -1772,7 +1772,7 @@ enum {
     LINK_KS_W_SEQ = 1,   /**< LINK_KS_SEQ + 1 modulo 65536 */
     LINK_KS_W_KEY = 2,   /**< LINK_KST_WRITE_KEY for an operation that
                               writes to the servo, else 0 */
-    LINK_KS_W_CRC = 3,   /**< link_kst_crc() of registers 4 to 24 for a
+    LINK_KS_W_CRC = 3,   /**< link_regs_crc() of registers 4 to 24 for a
                               write, a restore, a release and a verify,
                               else not looked at */
     LINK_KS_W_IMAGE = 4, /**< 16 registers, packed as LINK_KS_IMAGE: the
@@ -1781,7 +1781,7 @@ enum {
     LINK_KS_W_UNLOCK = 20,    /**< 4 registers, low word first: the fields
                                    an edit may change beyond the editable
                                    class, bit n for kst_field_id_t n */
-    LINK_KS_W_START_CRC = 24, /**< link_kst_crc() of the 16 registers of
+    LINK_KS_W_START_CRC = 24, /**< link_regs_crc() of the 16 registers of
                                    the image the panel planned from, as
                                    LINK_KS_IMAGE gave them */
     LINK_KS_W_VIEW = 25,      /**< what LINK_KS_IMAGE shows: 0 the image
@@ -1883,24 +1883,6 @@ enum {
  * The wait a KST servo needs is not measured.
  */
 #define LINK_KST_LEAVE_MS_DEFAULT 100u
-
-/**
- * @brief The CRC of @p n page registers, low byte first, seeded 0xFFFF.
- * @param regs the page registers
- * @param n the number of registers
- * @return the CRC
- */
-static inline uint16_t link_kst_crc(const uint16_t *regs, unsigned n)
-{
-    uint16_t crc = 0xFFFFu;
-
-    for (unsigned i = 0; i < n; ++i) {
-        const uint8_t b[2] = { (uint8_t)(regs[i] & 0xFFu),
-                               (uint8_t)(regs[i] >> 8) };
-        crc = link_crc(crc, b, sizeof(b));
-    }
-    return crc;
-}
 
 /** @brief Where the programming port is. */
 typedef enum {
@@ -2118,7 +2100,7 @@ typedef enum {
  * A write takes LINK_HT_W_*: the command in registers 0 to 3, one frame
  * taken whole or not at all, and the staged registers 4 to 21, written in
  * any windows before the command that names their CRC (cyclic redundancy
- * check, link_kst_crc()).  Nothing is kept in flash.
+ * check, link_regs_crc()).  Nothing is kept in flash.
  *
  * From 4.29 (LINK_MINOR_HITEC_HOLD) a held port holds SUPPLY as well, from
  * its OPEN to its CLOSE: SUPPLY sets LINK_SP_PORT and takes an OFF of the
@@ -2197,7 +2179,7 @@ enum {
     LINK_HT_W_SEQ  = 1,  /**< LINK_HT_SEQ + 1 modulo 65536 */
     LINK_HT_W_KEY  = 2,  /**< LINK_HITEC_WRITE_KEY for an operation that
                               puts a byte on the wire, else 0 */
-    LINK_HT_W_CRC  = 3,  /**< link_kst_crc() of the LINK_HT_W_STAGED
+    LINK_HT_W_CRC  = 3,  /**< link_regs_crc() of the LINK_HT_W_STAGED
                               registers from LINK_HT_W_LINE, for every
                               operation but ABORT, CLOSE and CLEAR */
     LINK_HT_W_LINE = 4,  /**< bit 0 the family (hitec_family_t), bit 4 the

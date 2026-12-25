@@ -1877,7 +1877,7 @@ LA_CTL, read. A 32-bit value takes two registers, the low word first.
 | 11, 12 | `COUNT` | events or samples held |
 | 13, 14 | `TRIG` | the event or sample of the trigger; 0xFFFFFFFF none |
 | 15, 16 | `BYTES` | the capture's length, bytes |
-| 17, 18 | `CRC` | CRC-32 over the bytes, as ZIP takes it (`link_crc32()`) |
+| 17, 18 | `CRC` | CRC-32 over the bytes, as ZIP takes it (`la_crc32()` on the IOmcu, `base_crc32_small()` on the panel) |
 | 19 | `BLOCKS` | blocks of 62 bytes |
 | 20 | `GEN` | the capture's number: 1 more for every capture started, modulo 65536 |
 | 21 | `FLAGS` | bit 0 a capture source, bit 1 the capture dropped a state, bit 2 a selected pin is one the bench holds |
@@ -1888,7 +1888,7 @@ layouts are those of `protocols/la/include/la_fmt.h`, with event or sample
 0 at byte 0 and a capacity of `COUNT`.
 
 LA_CTL, write. Registers 0 to 3 are one frame, a command: the operation (1
-ARM, 2 STOP, 3 CLEAR), its SEQ, for ARM `link_kst_crc()` of registers 4 to
+ARM, 2 STOP, 3 CLEAR), its SEQ, for ARM `link_regs_crc()` of registers 4 to
 19, and 0. A window that starts inside the frame or holds part of it is
 refused with BAD_RANGE. Registers 4 to 19 stage the request of an ARM:
 
@@ -3124,7 +3124,7 @@ VERIFYING and VERIFIED with the ordinary poll running, a session that only
 the ordinary poll talks to, a check that finds the restart due or a restart
 that never comes, an ABORT at the check lost, refused or not taking, and an
 erase after BUY that fails or waits for the gate, across a restart.
-`test_link_sha256` holds the hash against the FIPS 180-4 vectors.
+`test_base_sha256` holds the hash against the FIPS 180-4 vectors.
 `test_link_pages` holds the frozen register numbers.
 
 ### Bit timing

@@ -7,6 +7,7 @@
  */
 
 #include "fw_image.h"
+#include "base_bytes.h"
 
 #include <string.h>
 
@@ -24,27 +25,6 @@
 
 _Static_assert(OFF_DESC + DESC_BYTES == FW_HEAD_BYTES,
                "the head is the header, one segment header and the descriptor");
-
-/**
- * @brief Reads 4 bytes at @p p as a little-endian number.
- * @param p 4 bytes
- * @return the number
- */
-static uint32_t le32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16)
-           | ((uint32_t)p[3] << 24);
-}
-
-/**
- * @brief Reads 2 bytes at @p p as a little-endian number.
- * @param p 2 bytes
- * @return the number
- */
-static uint16_t le16(const uint8_t *p)
-{
-    return (uint16_t)(p[0] | (p[1] << 8));
-}
 
 const char *fw_err_str(fw_err_t e)
 {
@@ -118,11 +98,11 @@ static fw_err_t fw_image_head_as(const uint8_t *head, uint32_t have,
         || head[OFF_SEGMENTS] > FW_MAX_SEGMENTS) {
         return FW_ERR_NOT_IMAGE;
     }
-    if (le16(head + OFF_CHIP) != chip) {
+    if (base_le16(head + OFF_CHIP) != chip) {
         return FW_ERR_CHIP;
     }
-    if (le32(head + HEADER_BYTES + 4u) < DESC_BYTES
-        || le32(head + OFF_DESC) != FW_DESC_MAGIC) {
+    if (base_le32(head + HEADER_BYTES + 4u) < DESC_BYTES
+        || base_le32(head + OFF_DESC) != FW_DESC_MAGIC) {
         return FW_ERR_NO_DESC;
     }
     /* The whole field, terminator included: "rcbench-panel-x" is another
@@ -146,7 +126,7 @@ static fw_err_t fw_image_head_as(const uint8_t *head, uint32_t have,
         out->bytes = bytes;
         out->version = v;
         memcpy(out->version_text, version, FW_TEXT_MAX);
-        memcpy(out->elf_sha, head + OFF_ELF_SHA, FW_SHA256_BYTES);
+        memcpy(out->elf_sha, head + OFF_ELF_SHA, BASE_SHA256_BYTES);
     }
     return FW_OK;
 }
@@ -167,13 +147,13 @@ static uint32_t image_length(const uint8_t *img, uint32_t bytes)
         if (at + SEGHEAD_BYTES > bytes) {
             return 0u;
         }
-        at += SEGHEAD_BYTES + (uint64_t)le32(img + at + 4u);
+        at += SEGHEAD_BYTES + (uint64_t)base_le32(img + at + 4u);
         if (at > bytes) {
             return 0u;
         }
     }
     at = ((at + 1u) + 15u) & ~(uint64_t)15u;
-    at += FW_SHA256_BYTES;
+    at += BASE_SHA256_BYTES;
     return (at > bytes) ? 0u : (uint32_t)at;
 }
 
@@ -201,9 +181,9 @@ fw_err_t fw_image_check_as(const uint8_t *img, uint32_t bytes, uint32_t slot,
     if (len != bytes) {
         return FW_ERR_LENGTH;
     }
-    uint8_t sha[FW_SHA256_BYTES];
-    fw_sha256(img, bytes - FW_SHA256_BYTES, sha);
-    if (memcmp(sha, img + bytes - FW_SHA256_BYTES, FW_SHA256_BYTES) != 0) {
+    uint8_t sha[BASE_SHA256_BYTES];
+    base_sha256(img, bytes - BASE_SHA256_BYTES, sha);
+    if (memcmp(sha, img + bytes - BASE_SHA256_BYTES, BASE_SHA256_BYTES) != 0) {
         return FW_ERR_HASH;
     }
     if (out != NULL) {
@@ -222,7 +202,7 @@ fw_offer_t fw_offer(const fw_image_info_t *running,
     if (cmp < 0) {
         return FW_OFFER_OLDER;
     }
-    return (memcmp(image->elf_sha, running->elf_sha, FW_SHA256_BYTES) == 0)
+    return (memcmp(image->elf_sha, running->elf_sha, BASE_SHA256_BYTES) == 0)
                ? FW_OFFER_INSTALLED
                : FW_OFFER_REBUILD;
 }

@@ -681,7 +681,7 @@ static void hitec_command(page_console_t *c, link_hitec_op_t op,
     in[LINK_HT_W_CMD] = (uint16_t)(LINK_HT_W_CMD_OF(op, port) | more);
     in[LINK_HT_W_SEQ] = (uint16_t)(seq + 1u);
     in[LINK_HT_W_KEY] = key ? (uint16_t)LINK_HITEC_WRITE_KEY : 0u;
-    in[LINK_HT_W_CRC] = staged ? link_kst_crc(c->staged, LINK_HT_W_STAGED)
+    in[LINK_HT_W_CRC] = staged ? link_regs_crc(c->staged, LINK_HT_W_STAGED)
                                : 0u;
     if (!write_regs(c, LINK_PAGE_HITEC, LINK_HT_W_CMD, LINK_HT_W_CMD_FRAME,
                     in)

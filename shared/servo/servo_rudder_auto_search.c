@@ -17,24 +17,13 @@
  */
 
 #include "servo_rudder_auto_int.h"
+#include "mstime.h"
 
 #include <math.h>
 #include <stdlib.h>
 
 /** @brief The end pulse of each side, us. */
 static const uint16_t k_end[2] = { 1000u, 2000u };
-
-/**
- * @brief Tell whether a millisecond span has elapsed.
- * @param now  Current time, ms.
- * @param then Start of the span, ms.
- * @param ms   Span length, ms.
- * @return true when now - then is at least ms, across a counter wrap.
- */
-static bool due(uint32_t now, uint32_t then, uint32_t ms)
-{
-    return (int32_t)(now - then) >= (int32_t)ms;
-}
 
 /**
  * @brief The positions a side's search commands: its 10us steps, the last
@@ -341,7 +330,7 @@ void rauto_search_window(servo_rauto_t *r, uint16_t ma, uint32_t at_ms)
 {
     if (r->s_hold || r->lf.state != SERVO_LIMIT_RUNNING
         || servo_ramp_moving(&r->ramp)
-        || !due(at_ms, r->s_from_ms, SERVO_LIMRUN_RETURN_MS)) {
+        || mstime_since(at_ms, r->s_from_ms) < SERVO_LIMRUN_RETURN_MS) {
         return;
     }
     const uint16_t before = r->lf.cmd_us;
@@ -396,7 +385,7 @@ void rauto_search_step(servo_rauto_t *r, uint32_t now_ms,
         if (rauto_still(r, now_ms, in)) {
             r->s_via = false;
             go_to(r, r->s_via_us, now_ms);
-        } else if (due(now_ms, r->move_ms, servo_rauto_wait_ms(r))) {
+        } else if (mstime_since(now_ms, r->move_ms) >= servo_rauto_wait_ms(r)) {
             rauto_end(r, SERVO_RAUTO_FAIL, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
         }
         return;
@@ -408,7 +397,7 @@ void rauto_search_step(servo_rauto_t *r, uint32_t now_ms,
             return;
         }
         float deg = 0.0f;
-        if (!due(now_ms, r->move_ms, servo_rauto_wait_ms(r))) {
+        if (mstime_since(now_ms, r->move_ms) < servo_rauto_wait_ms(r)) {
             return;
         }
         r->s_hold = r->s_endhold = false;
@@ -433,7 +422,7 @@ void rauto_search_step(servo_rauto_t *r, uint32_t now_ms,
         } else {
             side_done(r, r->lf.cmd_us, now_ms);
         }
-    } else if (due(now_ms, r->move_ms, servo_rauto_wait_ms(r))) {
+    } else if (mstime_since(now_ms, r->move_ms) >= servo_rauto_wait_ms(r)) {
         rauto_end(r, SERVO_RAUTO_FAIL, SERVO_RAUTO_WHY_NOT_STILL, now_ms);
     }
 }

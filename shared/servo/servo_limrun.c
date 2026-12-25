@@ -11,20 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "mstime.h"
 #include "servo_limrun_int.h"
-
-/**
- * @brief Tell whether a millisecond span has elapsed.
- *
- * @param now  Current time, ms.
- * @param then Start of the span, ms.
- * @param ms   Span length, ms.
- * @return true when now - then is at least ms, across a counter wrap.
- */
-static bool due(uint32_t now, uint32_t then, uint32_t ms)
-{
-    return (int32_t)(now - then) >= (int32_t)ms;
-}
 
 void servo_limrun_init(servo_limrun_t *r)
 {
@@ -887,7 +875,7 @@ static void center_window(servo_limrun_t *r, int32_t ma, uint32_t at)
         r->center_ma[0] = ma;
     }
     if (servo_ramp_moving(&r->ramp)
-        || !due(at, r->phase_ms, SERVO_LIMRUN_RETURN_MS)) {
+        || mstime_since(at, r->phase_ms) < SERVO_LIMRUN_RETURN_MS) {
         r->resting = false;
         return;
     }
@@ -909,7 +897,7 @@ static void center_window(servo_limrun_t *r, int32_t ma, uint32_t at)
     }
     r->rest_sum += ma;
     ++r->rest_n;
-    if (!due(at, r->rest_ms, SERVO_CENTER_REST_MS)) {
+    if (mstime_since(at, r->rest_ms) < SERVO_CENTER_REST_MS) {
         return;
     }
     r->rested       = true;
@@ -957,7 +945,7 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
             r->elevated    = true;
             r->elevated_ms = from;
         }
-        if (due(at, r->elevated_ms, SERVO_LIMRUN_STALL_MS)) {
+        if (mstime_since(at, r->elevated_ms) >= SERVO_LIMRUN_STALL_MS) {
             limrun_abort_why(r, SERVO_LIMRUN_WHY_STALL, at);
             return;
         }
@@ -995,7 +983,7 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
      * ramp to the center goes into the search. */
     if (!searching(r) || r->lf.state != SERVO_LIMIT_RUNNING
         || servo_ramp_moving(&r->ramp)
-        || !due(at, r->search_ms, SERVO_LIMRUN_RETURN_MS)) {
+        || mstime_since(at, r->search_ms) < SERVO_LIMRUN_RETURN_MS) {
         return;
     }
     const uint16_t before = r->lf.cmd_us;
@@ -1190,9 +1178,9 @@ static void first_step(servo_limrun_t *r, uint32_t now_ms,
     if (servo_ramp_moving(&r->ramp)) {
         return;
     }
-    if (!due(now_ms, r->phase_ms, SERVO_ASK_STILL_MS) || !in->enc_valid
+    if (mstime_since(now_ms, r->phase_ms) < SERVO_ASK_STILL_MS || !in->enc_valid
         || in->still_ms < SERVO_ASK_STILL_MS || r->enc_gap.open) {
-        if (due(now_ms, r->phase_ms, SERVO_ASK_WAIT_MS)) {
+        if (mstime_since(now_ms, r->phase_ms) >= SERVO_ASK_WAIT_MS) {
             limrun_abort_why(r, SERVO_LIMRUN_WHY_NOT_STILL, now_ms);
         }
         return;
@@ -1226,7 +1214,7 @@ static void ask_step(servo_limrun_t *r, uint32_t now_ms,
         first_step(r, now_ms, in);
     } else if (r->phase == SERVO_LIMRUN_PH_CENTER) {
         if (!servo_ramp_moving(&r->ramp)
-            && due(now_ms, r->phase_ms, SERVO_CENTER_MAX_MS)) {
+            && mstime_since(now_ms, r->phase_ms) >= SERVO_CENTER_MAX_MS) {
             limrun_abort_why(r, SERVO_LIMRUN_WHY_NOT_AT_REST, now_ms);
         }
     } else if (servo_ask_late(&r->ask, now_ms)) {
@@ -1252,8 +1240,8 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
             /* The supply is off and nothing is measured: a meter fed by
              * it, or a source that sleeps, ends nothing. */
             r->last_win_ms = now_ms;
-        } else if (due(now_ms, r->last_win_ms,
-                       SERVO_LIMRUN_STALE_OF(&r->cfg))) {
+        } else if (mstime_since(now_ms, r->last_win_ms)
+                   >= SERVO_LIMRUN_STALE_OF(&r->cfg)) {
             servo_limrun_abort(r, SERVO_TEST_AB_WIN_STALE, now_ms);
         } else if (r->phase != SERVO_LIMRUN_PH_RETURN
                    && servo_gap_check(&r->enc_gap, now_ms)
@@ -1271,7 +1259,8 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
         case SERVO_LIMRUN_PH_CHECK:
             if (!in->live) {
                 servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
-            } else if (due(now_ms, r->search_ms, SERVO_LIMRUN_SEARCH_MS)) {
+            } else if (mstime_since(now_ms, r->search_ms)
+                       >= SERVO_LIMRUN_SEARCH_MS) {
                 limrun_abort_why(r, SERVO_LIMRUN_WHY_SEARCH_LONG, now_ms);
             }
             break;
@@ -1280,8 +1269,8 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                 if (!in->live) {
                     servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
                 } else if (!servo_ramp_moving(&r->ramp)
-                           && due(now_ms, r->phase_ms,
-                                  SERVO_LIMRUN_RETURN_MS)) {
+                           && mstime_since(now_ms, r->phase_ms)
+                              >= SERVO_LIMRUN_RETURN_MS) {
                     r->safe_asked  = true;
                     r->phase_ms    = now_ms;
                     r->pend.disarm = true;
@@ -1292,14 +1281,15 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                 r->phase    = SERVO_LIMRUN_PH_CONNECT;
                 r->phase_ms = now_ms;
                 r->pend.connect = true;
-            } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
+            } else if (mstime_since(now_ms, r->phase_ms)
+                       >= SERVO_LIMRUN_BENCH_OF(&r->cfg)) {
                 limrun_abort_why(r, SERVO_LIMRUN_WHY_BENCH, now_ms);
             }
             break;
         case SERVO_LIMRUN_PH_CONNECT:
         case SERVO_LIMRUN_PH_WRITE:
         case SERVO_LIMRUN_PH_LEAVE:
-            if (due(now_ms, r->phase_ms, SERVO_LIMRUN_PROG_MS)) {
+            if (mstime_since(now_ms, r->phase_ms) >= SERVO_LIMRUN_PROG_MS) {
                 limrun_abort_why(r, SERVO_LIMRUN_WHY_PROG, now_ms);
             }
             break;
@@ -1318,7 +1308,8 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
             if (!in->live) {
                 servo_limrun_abort(r, SERVO_TEST_AB_DISARMED, now_ms);
             } else if (!servo_ramp_moving(&r->ramp)
-                       && due(now_ms, r->phase_ms, SERVO_RAMP_HOLD_MS)) {
+                       && mstime_since(now_ms, r->phase_ms)
+                          >= SERVO_RAMP_HOLD_MS) {
                 finish(r, r->end_verdict, SERVO_LIMRUN_WHY_NONE, now_ms);
             }
             break;
@@ -1336,7 +1327,8 @@ void servo_limrun_step(servo_limrun_t *r, uint32_t now_ms,
                     begin_search(r, (uint8_t)r->probe_side,
                                  SERVO_LIMRUN_PH_PROBE, now_ms);
                 }
-            } else if (due(now_ms, r->phase_ms, SERVO_LIMRUN_BENCH_OF(&r->cfg))) {
+            } else if (mstime_since(now_ms, r->phase_ms)
+                       >= SERVO_LIMRUN_BENCH_OF(&r->cfg)) {
                 limrun_abort_why(r, SERVO_LIMRUN_WHY_BENCH, now_ms);
             }
             break;
