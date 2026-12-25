@@ -18,8 +18,9 @@ history is in git.
   READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half
   ([An interrupted write](docs/ServoProgrammer.md#an-interrupted-write)).
 - The record of an interrupted KST write on a servo node's port names that port. A servo on PROG PORT 1 of
-  the bench counted as the one of the record. `KST.TXT` then has the line `node=` and is version 3, which
-  an older image does not read; a record of a bench port stays version 2.
+  the bench counted as the one of the record, and so did a servo on the same port of another servo node.
+  `KST.TXT` then has the lines `node=` and `addr=`, the node's Bluetooth address, and is version 3, which an
+  older image does not read; a record of a bench port stays version 2.
 - The panel's record of a servo's values before a run holds its NEUTRAL too, once a run writes it. A record
   of an older image is read; an older image does not read a record of this one.
 - `batch_NNN.csv`, format 3, has the columns `center` and `neutral_was_dus`. They are empty: FINE CENTER, the

@@ -61,12 +61,15 @@
  *                                       known
  *   node=<1 hexadecimal digit>          version 3: the servo node's port, 1
  *                                       to 9 for S1 to S9
+ *   addr=<1 to 19 characters>           version 3, when known: that servo
+ *                                       node's Bluetooth address
  *   check=<4 hexadecimal digits>        CRC-16/CCITT of the bytes before
  *
  * A text of version 1 ("RCBENCH KST 1", no pin line) is read as one whose
  * pin is not known.  A pin above KST_PROG_PIN_LAST reads as not known: the
  * record stands and names its port.  The text written is version 2, and
- * version 3 for a write on a servo node's port.
+ * version 3 for a write on a servo node's port.  A text of version 3 without
+ * its addr line counts for that port of every servo node.
  *
  * Pure C.  The caller hands in kst_prog_feed_t every frame and carries out
  * the commands kst_prog_take() gives.  One task only.
@@ -102,6 +105,8 @@ extern "C" {
 #define KST_PROG_FILE_MAX 400u
 /** @brief The ports of a servo node a session can work on: S1 to S9. */
 #define KST_PROG_NODE_PORTS 9u
+/** @brief A servo node's address, with its terminator: "A0:B1:C2:7F:3A:10 P". */
+#define KST_PROG_ADDR_MAX 20u
 /** @brief The node of a record of version 2 or 1: the text does not say
  *         whether its port is the bench's or a servo node's. */
 #define KST_PROG_NODE_OPEN 0xFFu
@@ -613,6 +618,8 @@ typedef struct {
     uint8_t journal_node;     /**< the servo node's port, 1 to 9; 0 the
                                    bench's journal_port;
                                    KST_PROG_NODE_OPEN not said     */
+    char journal_addr[KST_PROG_ADDR_MAX]; /**< that node's address; "" not
+                                   said, or the bench's            */
     kst_image_t journal_img;     /**< the servo before the write   */
     kst_image_t journal_target;  /**< and what the write was to leave */
 
@@ -624,6 +631,7 @@ typedef struct {
     uint8_t port;                       /**< the programming port the session works on */
     uint8_t node;             /**< and the servo node's port it is, 1 to 9;
                                    0 the bench's                   */
+    char node_addr[KST_PROG_ADDR_MAX]; /**< kst_prog_set_node()     */
     bool probe_next;          /**< kst_prog_probe()                  */
     bool probe;               /**< the CONNECT under way is a probe  */
     uint16_t supply_mv;       /**< what an ENTER asks of the PD mini */
@@ -1000,6 +1008,16 @@ uint8_t kst_prog_journal_port(const kst_prog_t *p);
  */
 bool kst_prog_journal_at(const kst_prog_t *p, uint8_t node, uint8_t port,
                          uint8_t gpio);
+/**
+ * @brief The servo node whose ports are meant from now on.  A write on one of
+ *        them records it, and a record that names another node is not of a
+ *        port of this one (kst_prog_journal_at()).
+ *
+ * @param p    The programmer state.
+ * @param addr Its Bluetooth address as the settings hold it; "" for none, or
+ *             one that does not fit: every record of a node's port counts.
+ */
+void kst_prog_set_node(kst_prog_t *p, const char *addr);
 /**
  * @brief The GPIO that port drove at the write, or KST_PROG_NO_PIN: not known,
  *        or a record of version 1.
