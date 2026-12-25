@@ -171,7 +171,11 @@ void prog_registry_use(const prog_reg_row_t *rows, size_t count)
 
 /* ----------------------------------------------------------- the checks */
 
-/** @brief Whether every hook of page set @p p is set. */
+/**
+ * @brief Whether every hook of page set @p p is set.
+ * @param p the page set; NULL gives false
+ * @return true when none is NULL
+ */
 static bool hooks_filled(const prog_page_set_t *p)
 {
     return p != NULL && p->init != NULL && p->entry != NULL
@@ -183,13 +187,22 @@ static bool hooks_filled(const prog_page_set_t *p)
            && p->pin != NULL && p->safe_at != NULL;
 }
 
-/** @brief Whether text @p id is not empty in the language in force. */
+/**
+ * @brief Whether text @p id is not empty in the language in force.
+ * @param id the text; one out of range gives false
+ * @return true when it has a character
+ */
 static bool filled(ui_text_id_t id)
 {
     return id < TX_COUNT && ui_tr(id)[0] != '\0';
 }
 
-/** @brief Whether two rows are in one list: one device and one task. */
+/**
+ * @brief Whether two rows are in one list: one device and one task.
+ * @param a a row of the registry
+ * @param b another one
+ * @return true when they are
+ */
 static bool same_list(const prog_reg_row_t *a, const prog_reg_row_t *b)
 {
     return a->device == b->device && a->task == b->task;
@@ -571,7 +584,12 @@ void prog_view_top(prog_view_t *v)
     }
 }
 
-/** @brief Gives the pitch of entry @p k, px. */
+/**
+ * @brief Gives the pitch of entry @p k, px.
+ * @param l the list
+ * @param k the entry; one out of range counts as a row
+ * @return PROG_VIEW_HEAD_P for a heading, else PROG_VIEW_ROW_P
+ */
 static int entry_h(const prog_list_t *l, int k)
 {
     return (k >= 0 && k < l->count && l->e[k].heading) ? PROG_VIEW_HEAD_P
@@ -617,6 +635,10 @@ bool prog_view_has_bar(const prog_view_t *v, const prog_list_t *l)
 
 /**
  * @brief The entries shown from @p top: as many as fit, one at least.
+ * @param v the view
+ * @param l the list
+ * @param top the first entry shown
+ * @return how many; 0 only with @p top at the end of the list
  */
 static int shown_from(const prog_view_t *v, const prog_list_t *l, int top)
 {
@@ -640,7 +662,12 @@ int prog_view_shown(const prog_view_t *v, const prog_list_t *l)
     return shown_from(v, l, v->top);
 }
 
-/** @brief Gives the top of the first entry, px. */
+/**
+ * @brief Gives the top of the first entry, px.
+ * @param v the view
+ * @param l the list; it decides whether the bar is above
+ * @return the line, in the coordinates of the view's area
+ */
 static int list_y(const prog_view_t *v, const prog_list_t *l)
 {
     return v->area.y + PROG_VIEW_PAD
@@ -677,7 +704,12 @@ gfx_rect_t prog_view_search_rect(const prog_view_t *v, const prog_list_t *l)
                          PROG_VIEW_SEARCH_W, PROG_VIEW_BAR_H };
 }
 
-/** @brief Whether the bar pages the list: it is drawn and not every entry fits. */
+/**
+ * @brief Whether the bar pages the list: it is drawn and not every entry fits.
+ * @param v the view
+ * @param l the list
+ * @return true when the "^" and "v" keys are drawn
+ */
 static bool pages(const prog_view_t *v, const prog_list_t *l)
 {
     return prog_view_has_bar(v, l) && shown_from(v, l, 0) < l->count;
@@ -708,6 +740,9 @@ gfx_rect_t prog_view_down_rect(const prog_view_t *v, const prog_list_t *l)
 /**
  * @brief The top a page up from @p v's lands on: the first entry of the page
  * that ends just before it.
+ * @param v the view
+ * @param l the list
+ * @return that entry; at least one above the top shown, 0 at the list's start
  */
 static int page_up_top(const prog_view_t *v, const prog_list_t *l)
 {
@@ -722,6 +757,11 @@ static int page_up_top(const prog_view_t *v, const prog_list_t *l)
 
 /**
  * @brief What is under (@p x, @p y): an entry, a bar key, or none.
+ * @param v the view
+ * @param l the list
+ * @param x the column, in the area's coordinates
+ * @param y the line, in the area's coordinates
+ * @return the entry's index, headings included, or a PROG_VIEW_P_* value
  */
 static int hit(const prog_view_t *v, const prog_list_t *l, int x, int y)
 {

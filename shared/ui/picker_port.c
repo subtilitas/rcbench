@@ -18,12 +18,16 @@
 
 /** @brief Why a pin clashes with a SERVO PWM port's rules. */
 typedef enum {
-    CLASH_NONE = 0,
-    CLASH_SLICE,      /* the PWM slice of a bound PWM output */
-    CLASH_COMPARE,    /* the compare register of another SERVO PWM port */
+    CLASH_NONE = 0, /**< no rule is broken */
+    CLASH_SLICE,    /**< the PWM slice of a bound PWM output */
+    CLASH_COMPARE,  /**< the compare register of another SERVO PWM port */
 } clash_t;
 
-/** @brief Whether port @p port is under the SERVO PWM rules. */
+/**
+ * @brief Whether port @p port is under the SERVO PWM rules.
+ * @param port the programming port, from 0
+ * @return true while its function is SERVO PWM or not known yet
+ */
 static bool port_pwm(uint8_t port)
 {
     return port_view_pwm(port);
@@ -32,6 +36,9 @@ static bool port_pwm(uint8_t port)
 /**
  * @brief Whether port @p n holds the pin its PIN register names: one the IOmcu
  * refused is shown, not held.
+ * @param v the ports as last read
+ * @param n the port, from 0
+ * @return true when it does; false for a port the IOmcu does not have
  */
 static bool holds(const port_view_t *v, uint8_t n)
 {
@@ -39,7 +46,14 @@ static bool holds(const port_view_t *v, uint8_t n)
            && (v->refused & (1u << n)) == 0u;
 }
 
-/** @brief Finds the SERVO PWM rule pin @p index breaks on port @p port. */
+/**
+ * @brief Finds the SERVO PWM rule pin @p index breaks on port @p port.
+ * @param b the binding shown
+ * @param index the pin's place in the board's catalogue
+ * @param port the programming port, from 0
+ * @param with receives the GPIO it clashes with; not written on CLASH_NONE
+ * @return the rule it breaks; CLASH_NONE on a port that is not SERVO PWM
+ */
 static clash_t clash(const outbind_t *b, uint8_t index, uint8_t port,
                      uint8_t *with)
 {
@@ -69,7 +83,12 @@ static clash_t clash(const outbind_t *b, uint8_t index, uint8_t port,
     return CLASH_NONE;
 }
 
-/** @brief Copies @p what into @p holder when there is room for it. */
+/**
+ * @brief Copies @p what into @p holder when there is room for it.
+ * @param holder receives the text, cut to @p cap; NULL is ignored
+ * @param cap its size, bytes; 0 writes nothing
+ * @param what the text
+ */
 static void hold(char *holder, size_t cap, const char *what)
 {
     if (holder != NULL && cap != 0u) {

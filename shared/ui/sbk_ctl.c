@@ -84,7 +84,11 @@ bool sbk_mounted(void) { return k.mounted; }
 
 bool sbk_auto_allowed(void) { return k.offer == SBK_OFFER_DONE; }
 
-/** @brief The stored settings as a file in s_buf; its bytes, 0 for none. */
+/**
+ * @brief The stored settings as a file in s_buf, with the panel's version and,
+ *        once the clock is set, the UTC time.
+ * @return its size, bytes; 0 when it does not fit
+ */
 static size_t format_now(void)
 {
     char when[SF_WRITTEN_MAX] = "";
@@ -140,7 +144,12 @@ static void without_card(void)
     k.owe_auto = false;
 }
 
-/** @brief The next request into @p req; whether there is one. */
+/**
+ * @brief The next request into @p req: a read, then a save, the list, and the
+ *        automatic copy last.
+ * @param req receives it; cleared first
+ * @return false when nothing is owed, or the settings do not format
+ */
 static bool next(sb_req_t *req)
 {
     memset(req, 0, sizeof(*req));
@@ -252,7 +261,10 @@ bool sbk_tick(const sbk_feed_t *f, sb_req_t *req)
     return k.busy;
 }
 
-/** @brief A copy that did not reach the card, said once. */
+/**
+ * @brief A copy that did not reach the card, said once.
+ * @param result an SB_* code; SB_NO_CARD says nothing
+ */
 static void auto_answer(uint8_t result)
 {
     if (result == SB_OK) {
@@ -330,7 +342,10 @@ static void offer_relist(uint8_t result)
     }
 }
 
-/** @brief The offer's read: due when the file holds other settings. */
+/**
+ * @brief The offer's read: due when the file holds other settings.
+ * @param d the read's answer; its file is in s_buf
+ */
 static void offer_read(const sb_done_t *d)
 {
     if (k.offer != SBK_OFFER_CHECKING) {

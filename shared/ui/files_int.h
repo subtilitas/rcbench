@@ -141,14 +141,14 @@
 /** @brief The footer's buttons, left to right: each one's number is its
  *         place in the footer. */
 typedef enum {
-    FS_RESCAN = 0,
-    FS_COPY,
-    FS_MOVE,
-    FS_RENAME,
-    FS_DELETE,
-    FS_NEW,
-    FS_INFO,
-    FS_OPEN
+    FS_RESCAN = 0, /**< reads both panes again */
+    FS_COPY,       /**< copies the selection into the other pane */
+    FS_MOVE,       /**< moves it there */
+    FS_RENAME,     /**< a new name for the row */
+    FS_DELETE,     /**< deletes the selection, after a question */
+    FS_NEW,        /**< a new folder or file */
+    FS_INFO,       /**< what the row is: kind, size, folder */
+    FS_OPEN        /**< opens the row */
 } fs_foot_t;
 
 _Static_assert(FS_RESCAN == 0, "RESCAN is the first, wide button");
@@ -226,7 +226,7 @@ typedef enum {
 
 /** @brief What a press came down on. */
 typedef enum {
-    FS_HIT_NONE = -1,
+    FS_HIT_NONE = -1,          /**< nothing */
     /* 0 to 7: the footer's buttons, fs_foot_t. */
     FS_HIT_UP = FOOT_N,   /**< a pane's UP: + the pane                 */
     FS_HIT_PREV = FOOT_N + 2,  /**< a pane's PREV: + the pane          */
@@ -284,7 +284,7 @@ typedef enum {
 
 /** @brief A pane's request waiting for the card's task. */
 typedef enum {
-    NEED_NONE = 0,
+    NEED_NONE = 0, /**< none waits */
     NEED_PAGE,    /**< a page: need_go                  */
     NEED_UP,      /**< the folder above                 */
     NEED_ENTER    /**< the folder on the selected row   */

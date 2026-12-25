@@ -105,7 +105,11 @@ static int outer_of(plane_name_t name)
     }
 }
 
-/** @brief A numbered position's number, from 1; 0 for one without. */
+/**
+ * @brief A numbered position's number, from 1; 0 for one without.
+ * @param key the position
+ * @return 1 to 4, or 0
+ */
 static int number_of(plane_key_t key)
 {
     if (key >= PLANE_K_SERVO_1 && key <= PLANE_K_SERVO_4) {

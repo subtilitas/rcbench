@@ -60,7 +60,11 @@ _Static_assert(SC_HOLD_H >= UI_TAP_MIN && SC_BACK_H >= UI_TAP_MIN,
                "the hold and BACK are tap targets");
 
 /** @brief What a press landed on. */
-enum { HIT_NONE = -1, HIT_HOLD = 0, HIT_BACK };
+enum {
+    HIT_NONE = -1, /**< no control */
+    HIT_HOLD = 0,  /**< the 2s hold that resets the scanner */
+    HIT_BACK       /**< BACK */
+};
 
 /** @brief The screen's state. */
 typedef struct {
@@ -97,7 +101,12 @@ bool scanner_code_hold_ready(void)
     return settings_get_bool(SET_SCANNER_ENABLE);
 }
 
-/** @brief The control at a point of the body. */
+/**
+ * @brief The control at a point of the body.
+ * @param x the column, body pixels
+ * @param y the line, body pixels
+ * @return HIT_BACK, HIT_HOLD while it can be held, or HIT_NONE
+ */
 static int hit_at(int x, int y)
 {
     if (gfx_rect_contains(scanner_code_part(SCANNER_PART_BACK), x, y)) {
@@ -117,7 +126,10 @@ static void drop_press(void)
     v.have_press = false;
 }
 
-/** @brief Takes a touch event. */
+/**
+ * @brief Takes a touch event.
+ * @param evt the event, body pixels; NULL is ignored
+ */
 static void event(const touch_event_t *evt)
 {
     if (evt == NULL) {
@@ -167,7 +179,10 @@ static void event(const touch_event_t *evt)
     }
 }
 
-/** @brief A frame: the hold, and the state shown. */
+/**
+ * @brief A frame: the hold, and the state shown.
+ * @param dt_s the frame's time, s
+ */
 static void tick(float dt_s)
 {
     const scanner_view_t *sv = scanner_pane_view();
@@ -229,7 +244,10 @@ static void leave(void)
     }
 }
 
-/** @brief The code, dark on white, in its square. */
+/**
+ * @brief The code, dark on white, in its square.
+ * @param c the canvas
+ */
 static void draw_code(gfx_canvas_t *c)
 {
     gfx_fill_rect(c, SC_X, SC_Y, SC_SIDE, SC_SIDE, GFX_WHITE);
@@ -245,7 +263,14 @@ static void draw_code(gfx_canvas_t *c)
     }
 }
 
-/** @brief One line of text, left aligned, cut to the column. */
+/**
+ * @brief One line of text, left aligned, cut to the column.
+ * @param c the canvas
+ * @param y its top line, body pixels
+ * @param t the text
+ * @param f the font
+ * @param ink the text's colour
+ */
 static void line(gfx_canvas_t *c, int y, const char *t, const gfx_font_t *f,
                  gfx_color_t ink)
 {
@@ -253,7 +278,10 @@ static void line(gfx_canvas_t *c, int y, const char *t, const gfx_font_t *f,
                 f, ink, 1, GFX_ALIGN_LEFT);
 }
 
-/** @brief The right column: the steps, the state, the hold and BACK. */
+/**
+ * @brief The right column: the steps, the state, the hold and BACK.
+ * @param c the canvas
+ */
 static void draw_side(gfx_canvas_t *c)
 {
     line(c, SC_HEAD_Y, TR(SCN_CODE_HEAD), UI_FONT_HEAD, UI_ACCENT);
@@ -284,7 +312,11 @@ static void draw_side(gfx_canvas_t *c)
                    UI_FONT_LABEL);
 }
 
-/** @brief Drawn whole once per framebuffer and through the hold. */
+/**
+ * @brief Drawn whole once per framebuffer and through the hold.
+ * @param c the canvas
+ * @param buffer_index the framebuffer drawn into, 0 or 1
+ */
 static void render(gfx_canvas_t *c, int buffer_index)
 {
     const unsigned bit = 1u << (buffer_index & 1);

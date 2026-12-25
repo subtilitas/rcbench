@@ -147,10 +147,10 @@ _Static_assert(MO_STRIP_Y + MO_STRIP_H + 3 <= MO_PAGE_Y,
 
 /** @brief What a touch event was to the strip or the TARGET row. */
 typedef enum {
-    MWB_NONE = 0,     /* neither's                                   */
-    MWB_TAKEN,        /* theirs; nothing to do                       */
-    MWB_TASK,         /* the strip switched the task                 */
-    MWB_TARGET,       /* a tap on the TARGET row: open the choice    */
+    MWB_NONE = 0, /**< neither's */
+    MWB_TAKEN,    /**< theirs; nothing to do */
+    MWB_TASK,     /**< the strip switched the task */
+    MWB_TARGET,   /**< a tap on the TARGET row: open the choice */
 } mwb_ev_t;
 
 /* Laid out, LIVE shown (reset); a tile's entry: LIVE, unless the screen

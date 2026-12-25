@@ -134,6 +134,12 @@ ui_text_id_t ui_band_arm_refused(uint16_t faults, bool hw_stop)
 
 /**
  * @brief The chip's label for @p st, in @p buf where it is formatted.
+ * @param st the bench status
+ * @param chip the chip
+ * @param buf room for a formatted label
+ * @param n its size, bytes
+ * @return the label: @p buf, a text or a string of @p st; "" for a chip with
+ *         none
  */
 static const char *chip_label(const ui_bench_status_t *st,
                               ui_band_chip_t chip, char *buf, size_t n)
@@ -202,7 +208,12 @@ static const char *chip_label(const ui_bench_status_t *st,
     }
 }
 
-/** @brief Whether the band draws @p chip for @p st. */
+/**
+ * @brief Whether the band draws @p chip for @p st.
+ * @param st the bench status
+ * @param chip the chip
+ * @return true when it does; whether it fits is the layout's
+ */
 static bool chip_shown(const ui_bench_status_t *st, ui_band_chip_t chip)
 {
     switch (chip) {
@@ -297,6 +308,12 @@ typedef struct {
 /**
  * @brief The label @p chip shows where the layout @p l placed it: the
  *        servo chip's short form, the supply chip's form, else chip_label().
+ * @param st the bench status
+ * @param l the layout
+ * @param chip the chip
+ * @param buf room for a formatted label
+ * @param n its size, bytes
+ * @return the label, as chip_label() gives it
  */
 static const char *placed_label(const ui_bench_status_t *st,
                                 const chips_t *l, ui_band_chip_t chip,
@@ -574,6 +591,9 @@ static const struct {
  * @brief Paragraph @p i of the FAULT bubble into s_bubble.para: one per bit that is set,
  * in bit order, then the bits this panel has no name for, then the advice
  * when a bit no firmware of this release sets is among them.
+ * @param faults the fault bits, LINK_FAULT_*
+ * @param i the paragraph, from 0
+ * @return false past the last
  */
 static bool fault_para(uint16_t faults, int i)
 {
@@ -701,8 +721,11 @@ static bool supply_para(const band_supply_t *s, int i)
 }
 
 /**
- * @brief Paragraph @p i of @p chip's bubble into s_bubble.para, or false past
- *   the last.
+ * @brief Paragraph @p i of @p chip's bubble into s_bubble.para.
+ * @param st the bench status; not NULL
+ * @param chip the chip
+ * @param i the paragraph, from 0
+ * @return false past the last
  */
 static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
                       int i)
@@ -833,6 +856,9 @@ static bool help_para(const ui_bench_status_t *st, ui_band_chip_t chip,
 /**
  * @brief The bytes of the line that starts @p s, at most @p cells: broken at the
  * last space that falls in it, or inside a word where none does.
+ * @param s the text, UTF-8
+ * @param cells the line's width, characters
+ * @return the bytes; the space it breaks at is not counted
  */
 static size_t line_len(const char *s, int cells)
 {
@@ -1113,7 +1139,13 @@ static void stop_render(gfx_canvas_t *c, bool latched,
                 GFX_ALIGN_CENTER);
 }
 
-/** @brief One step of the 32-bit FNV-1a hash over @p n bytes at @p p. */
+/**
+ * @brief One step of the 32-bit FNV-1a hash over @p n bytes at @p p.
+ * @param h the hash so far
+ * @param p the bytes
+ * @param n how many
+ * @return the hash over them too
+ */
 static uint32_t fnv(uint32_t h, const void *p, size_t n)
 {
     const uint8_t *b = (const uint8_t *)p;

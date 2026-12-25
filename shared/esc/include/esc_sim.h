@@ -71,12 +71,15 @@ typedef struct {
 
 /** @brief Mode of the simulated ESC's menu. */
 typedef enum {
-    ESC_SIM_OFF = 0,
+    ESC_SIM_OFF = 0,      /**< no power */
     ESC_SIM_IDLE,         /**< powered, not in the menu                  */
-    ESC_SIM_ENTRY,
+    ESC_SIM_ENTRY,        /**< powered with the stick at the entry; the menu
+                               comes after entry_ms */
     ESC_SIM_WAIT_LISTEN,  /**< the menu waits for the stick at its rest  */
-    ESC_SIM_ITEMS,
-    ESC_SIM_VALUES,
+    ESC_SIM_ITEMS,        /**< sounds the item groups and takes the select
+                               move */
+    ESC_SIM_VALUES,       /**< sounds the value groups and takes the select
+                               move */
     ESC_SIM_PENDING,      /**< selected, waiting for the store move      */
     ESC_SIM_DONE,         /**< stored; one change per power-up           */
 } esc_sim_mode_t;
