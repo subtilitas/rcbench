@@ -801,7 +801,7 @@ uint32_t lim_signature(void)
         (s.lim_prog ? 1u : 0u) | (s.lim_pulses ? 2u : 0u)
             | ((uint32_t)lim_family() << 2),
         svs_gk_sig(GRAPH_KEY_LIMIT), ea_signature(),
-        lim_node_asks() ? 1u : 0u,
+        (lim_node_asks() ? 1u : 0u) | (srn_card_here() ? 2u : 0u),
         r->state == SERVO_LIMRUN_DONE
             ? (uint32_t)(uintptr_t)svs_run_power(r->end_ms, NULL) : 0u,
     };

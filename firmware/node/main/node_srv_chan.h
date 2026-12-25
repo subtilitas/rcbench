@@ -97,6 +97,10 @@ node_srv_pw_why_t node_srv_link_gate(uint32_t now);
  */
 bool node_srv_link_off_keeps(uint16_t what);
 
+/** @brief A tunnel command switches a session's supply on: the RUN page of a
+ *         panel's grant comes with it (nsg_began()). */
+void node_srv_link_powers(void);
+
 /**
  * @brief Whether a raise to @p mv fits the panel's grant (nsg_mv_ok()).
  * @param mv The set point, mV.

@@ -1312,6 +1312,9 @@ rcbench_suite(rcnode_sub)
 rcbench_suite(ang_node)
 # The servo node on the panel: its controller on the rcnode central.
 rcbench_suite(srv_node)
+# A completed 2s hold's number for an ON or a set point, and a run's end that
+# got lost (srv_node_go.c).
+rcbench_suite(srv_node_held)
 rcbench_suite(srv_win)
 # The servo node's columns in SERVO and MOTOR files.
 rcbench_suite(log_node_cols)
@@ -2754,14 +2757,16 @@ endforeach()
 # tests of one suite take every eighth moment each.  plane_batch_node_off: an
 # OFF pressed on that node, four tests of a fourth each.  plane_batch_node_ask: the
 # question on an end near the center on the same node.  plane_batch_node_fine:
-# FINE CENTER there.
+# FINE CENTER there.  servo_node_free: LIMIT RUN and RUDDER AUTO of the SERVO
+# screen itself there.
 set(NODE_MAIN "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main")
 rcbench_suite(plane_batch_node_halt)
 rcbench_suite(plane_batch_node_off)
 rcbench_suite(plane_batch_node_ask)
 rcbench_suite(plane_batch_node_fine)
+rcbench_suite(servo_node_free)
 foreach(suite plane_batch_node_halt plane_batch_node_off plane_batch_node_ask
-        plane_batch_node_fine)
+        plane_batch_node_fine servo_node_free)
     target_sources(test_${suite} PRIVATE
         servo_run_probe.c
         node_ble_far.c

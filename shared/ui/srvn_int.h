@@ -254,7 +254,8 @@ const char *sn_log_state(char *buf, size_t n, gfx_color_t *ink);
 
 /**
  * @brief A request into the screen's queue, as a control's: STALL with
- *        its threshold @p b; the others as the screen's own (b unused).
+ *        its threshold @p b; the rail's or a port's ON or a set point by
+ *        a person's completed hold with its number; the others with 0.
  * @param kind srvn_req_kind_t.  @param on Its on.  @param a Its a.
  * @param b Its b.
  */

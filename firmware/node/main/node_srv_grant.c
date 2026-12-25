@@ -199,6 +199,7 @@ static void grant(nsg_t *g, uint16_t roles, const uint8_t who[6])
     g->by_panel = false;
     g->safe = false;
     g->arms = 0u;
+    g->began = false;
     g->last = NSG_END_NONE;
 }
 
@@ -291,7 +292,10 @@ nsg_gone_t nsg_go(nsg_t *g, const node_srv_pol_t *p, const nsg_go_t *go,
         g->shut = true;
         return NSG_GO_REFUSED;
     }
+    const bool row = g->row;
     grant(g, go->roles, addr);
+    g->began = row;             /* the page of the port before stays */
+    g->on_ms = now_ms;
     g->by_panel = true;
     g->worked = true;
     g->off = false;
@@ -335,11 +339,18 @@ bool nsg_mv_ok(const nsg_t *g, uint16_t mv)
     return ok;
 }
 
-uint8_t nsg_shown(const nsg_t *g, bool *next)
+void nsg_began(nsg_t *g)
+{
+    g->began = true;            /* the next grant() clears it */
+}
+
+uint8_t nsg_shown(const nsg_t *g, uint32_t now_ms, bool *next)
 {
     const bool runs = g->on && g->by_panel;
+    const bool shows = g->began || g->arms != 0u
+                       || mstime_elapsed(now_ms, g->on_ms, NSG_SHOW_MS);
     *next = !runs && g->row;
-    return runs ? g->go.port : g->row ? g->row_port : 0u;
+    return runs ? (shows ? g->go.port : 0u) : g->row ? g->row_port : 0u;
 }
 
 bool nsg_thr_ok(const nsg_t *g)
