@@ -23,8 +23,9 @@ typedef struct {
     gfx_color_t color;  /**< its color */
     int         decimals;  /**< the decimals of its number */
     /**
-     * Label of the second number: "pk" for most channels, "min" for voltage,
-     * whose extreme is the sag floor rather than a peak.  NULL selects "pk".
+     * @brief Label of the second number: "pk" for most channels, "min" for
+     *        voltage, whose extreme is the sag floor rather than a peak.  NULL
+     *        selects "pk".
      */
     const char *extreme_label;
 } ui_hero_def_t;

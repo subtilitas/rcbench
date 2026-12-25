@@ -47,6 +47,9 @@ float ui_plot_nice_ceil(float v)
 /**
  * @brief The series whose scale @p k is drawn on: its leader's, or its own.  A
  * follower of a follower, or of nothing, keeps its own.
+ * @param p the plot
+ * @param k the series
+ * @return the series' index
  */
 static int leader_of(const ui_plot_t *p, int k)
 {

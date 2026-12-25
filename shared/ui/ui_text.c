@@ -157,6 +157,9 @@ const ui_language_t *ui_text_table(ui_lang_t lang)
 
 /**
  * @brief @p table's entry @p i, or NULL when it has none.
+ * @param table the language's table; NULL for none
+ * @param i the text's index; not checked
+ * @return the string, or NULL
  */
 static const char *entry(const char *const *table, int i)
 {

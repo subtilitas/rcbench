@@ -225,6 +225,7 @@ unsigned lv_mounts_now(void)
 
 /**
  * @brief Whether the volume is another than the one the page was read from.
+ * @return true when it is
  */
 static bool volume_changed(void)
 {
@@ -252,6 +253,10 @@ const char *lv_page_edge(int sign)
 /**
  * @brief One walk of the directory for the page @p dir and @p key name, of at most
  * @p cap entries.
+ * @param dir which side of @p key the page is on
+ * @param key the name at the page's edge; "" or NULL for the top
+ * @param cap the most entries
+ * @return the entries the folder holds, under 0 for no volume
  */
 static int list_once(log_page_dir_t dir, const char *key, int cap)
 {
@@ -588,6 +593,9 @@ static const ui_text_id_t k_tab_text[LOG_TAB_COUNT] = {
 
 /**
  * @brief The position in the header row of the tab with id @p tab.
+ * @param tab the tab's id
+ * @return the position from the left, from 0; 0 for an id the row does not
+ *         have
  */
 static int tab_pos(log_viewer_tab_t tab)
 {

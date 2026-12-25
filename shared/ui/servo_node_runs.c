@@ -70,7 +70,14 @@ static struct nr_state {
     servo_str_t engine_why; /**< the engine's reason of the last ENGINE end */
 } nr; /**< The one guard of the SERVO screen. */
 
-/** @brief The guard's requests into SERVO NODE's queue. */
+/**
+ * @brief The guard's requests into SERVO NODE's queue.
+ * @param ctx not used
+ * @param kind the request
+ * @param on its on
+ * @param a its a
+ * @param b its b
+ */
 static void io_ask(void *ctx, srvn_req_kind_t kind, uint8_t on, uint16_t a,
                    uint16_t b)
 {

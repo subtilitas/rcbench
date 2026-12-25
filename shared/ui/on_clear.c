@@ -38,15 +38,22 @@ void on_clear_reset(void)
     memset(&g, 0, sizeof(g));
 }
 
-/** @brief Whether supply @p k's screen still holds its ON. */
+/**
+ * @brief Whether supply @p k's screen still holds its ON.
+ * @param k the supply
+ * @return true while it does
+ */
 static bool screen_waits(on_clear_supply_t k)
 {
     return k == ON_CLEAR_PD ? supply_screen_on_waits()
                             : prog5v_box_on_waits();
 }
 
-/** @brief Supply @p k's ON goes, and with it a CLEAR asked and not yet
- *         written: nobody is asked for either any more. */
+/**
+ * @brief Supply @p k's ON goes, and with it a CLEAR asked and not yet
+ *        written: nobody is asked for either any more.
+ * @param k the supply
+ */
 static void drop_on(on_clear_supply_t k)
 {
     g.owed = false;
