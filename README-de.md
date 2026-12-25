@@ -190,7 +190,7 @@ Testabdeckung muss sowohl die Gesamtuntergrenze als auch die Untergrenze
 für jede Datei erreichen.
 
 <!-- coverage:start -->
-Zeilenabdeckung von `shared/` und `protocols/` durch die Host-Suite: **98%**. CI schlägt unter 94% gesamt oder unter 85% in einer Datei fehl, und wenn diese Zahl um mehr als 1 Prozentpunkt von der Messung abweicht. Die Tabelle je Datei steht in der Zusammenfassung jedes CI-Laufs und in seinem Artefakt `coverage`.
+Zeilenabdeckung von `shared/`, `protocols/` und den Dateien der Modul- und der rpbb-Firmware mit Host-Test durch die Host-Suite: **98%**. CI schlägt unter 94% gesamt oder unter 85% in einer Datei fehl, und wenn diese Zahl um mehr als 1 Prozentpunkt von der Messung abweicht. Die Tabelle je Datei steht in der Zusammenfassung jedes CI-Laufs und in seinem Artefakt `coverage`.
 <!-- coverage:end -->
 
 Sicherheitsmeldungen: [SECURITY.md](SECURITY.md).

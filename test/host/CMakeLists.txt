@@ -242,6 +242,18 @@ set(FAKES "")
 set(DART_TESTING_TIMEOUT 300 CACHE STRING "Default timeout of a test, in s")
 include(CTest)
 
+# The nodes' firmware files the suites below compile are measured as the
+# libraries are (tools/coverage.py).  A file is an object of each suite that
+# names it, with counters of its own.
+if(ENABLE_COVERAGE)
+    file(GLOB_RECURSE NODE_FW CONFIGURE_DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/node/main/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/nodecore/*.c"
+         "${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/devota/*.c")
+    set_source_files_properties(${NODE_FW} PROPERTIES COMPILE_OPTIONS
+        "--coverage;-fprofile-update=atomic;-O0;-g")
+endif()
+
 # One suite: test_<suite>.c built against the libraries under test and run
 # by CTest.
 function(rcbench_suite suite)

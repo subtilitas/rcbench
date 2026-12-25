@@ -3277,7 +3277,9 @@ the suite executables: `sense_trace_tool`, `tools/sense_trace.py` on a synthetic
 Coverage floors: 94% overall, 85% for every file. `tools/coverage.py --check` fails below a
 floor, when the whole percent in the two READMEs is more than 1 percentage point from the
 measurement, and on a C file under `shared/` or a core file under `protocols/` that is in
-neither of its two lists, is not compiled, or has no counters. CI runs `--check` on every
+neither of its two lists, is not compiled, or has no counters. The files of
+`firmware/node/main`, `firmware/nodecore`, `firmware/devota` and `firmware/rpbb/core` that a
+suite compiles count too; its list `NO_HOST_TEST` names the others. CI runs `--check` on every
 event. The table per file is in the summary of each CI run and in its `coverage` artifact.
 `render_ui.py --check`, `render_dial.py --check` and `render_node.py --check` hold
 more than 1,500 committed screenshots to the current render, each view in English and in German, and `render_ui.py --fit` fails on a string that
