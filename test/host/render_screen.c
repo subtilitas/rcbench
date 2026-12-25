@@ -5894,6 +5894,12 @@ static void pose_servo_views(ui_screen_id_t id, const char *view)
  */
 static void pose_layout_locked(gfx_canvas_t *c, const char *view)
 {
+    if (strcmp(view, "layout-rbmod-v1-followed") == 0) {
+        /* A link-up read V1 where V2's numbers were kept. */
+        settings_set(SET_RBMOD_REV, (float)OUTBIND_RBMOD_V2);
+        (void)carrier_rev_follow(NULL);
+        return;
+    }
     if (strncmp(view, "layout-rbmod-", 13) != 0
         || (strstr(view, "-live") == NULL && strstr(view, "-old") == NULL
             && strstr(view, "-link") == NULL)) {

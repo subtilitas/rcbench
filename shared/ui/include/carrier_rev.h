@@ -8,7 +8,8 @@
  * has read it back the segment stays and the line beside it says WRITING, and
  * after a refusal it says why.  It takes a tap only at SAFE with every supply
  * off, on an IOmcu of link 4.61 or later; at any other time it is drawn
- * locked and a tap names the reason in the alert band.
+ * locked and a tap names the reason in the alert band.  With no version read
+ * the one the panel kept is drawn dimmed, and the line says so.
  *
  * It switches nothing: the ports are off before and after.  UI task only.
  *
@@ -23,6 +24,7 @@
 #include "board_rev_link.h"
 #include "gfx.h"
 #include "touch_types.h"
+#include "ui_board.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -38,6 +40,17 @@ extern "C" {
  * @param live the bench is ARMED or a supply is on, or either is on its way
  */
 void carrier_rev_feed(board_rev_view_t v, bool live);
+
+/**
+ * @brief Once a frame after carrier_rev_feed(): the kept port numbers follow
+ *        the version read (ui_board_rev_step()).  Where they move and no tap
+ *        here asked for that version, one notice in the band names it: the
+ *        record of the IOmcu was lost, its image is older, or it is another
+ *        bench.
+ * @param changed called for each setting whose value moved, or NULL
+ * @return true when a number or the version in force moved
+ */
+bool carrier_rev_follow(ui_board_changed_fn changed);
 
 /**
  * @brief Who takes the choice.

@@ -11,9 +11,13 @@
  * - an_older_iomcu_is_v2_and_takes_no_ask
  * - the_kept_numbers_stay_on_their_gpio_once
  * - a_file_or_an_old_store_moves_to_the_carriers_version
+ * - a_file_loaded_beside_a_held_target_moves_nothing_twice
+ * - a_lent_target_waits_for_the_run_to_end
  * - without_a_version_read_the_kept_one_stands
  * - a_tap_asks_and_the_segment_waits_for_the_read_back
  * - a_locked_choice_says_why_on_a_tap
+ * - a_version_not_read_is_told_and_drawn_dim
+ * - numbers_that_follow_without_a_tap_say_so_once
  *
  * SPDX-License-Identifier: MIT
  */
@@ -28,6 +32,7 @@
 #include "prog_choice.h"
 #include "rbmod_order.h"
 #include "settings.h"
+#include "settings_file.h"
 #include "settings_sensors.h"
 #include "splash_screen.h"
 #include "ui_board.h"
@@ -181,8 +186,28 @@ TEST_CASE(an_ask_ends_with_its_reason)
     board_rev_link_written(&g_l, false, 0u);
     CHECK(board_rev_link_read(&g_l, true, V1));
     shows(BOARD_REV_READY, V1);
-    /* An ask on its way when the link goes is not the next IOmcu's. */
+    /* An ask on its way when the link goes is not the next IOmcu's.  The
+     * poll that loses the link says so, and it stands until a read shows it
+     * in force or a person asks again. */
     CHECK(board_rev_link_ask(&g_l, V2));
+    board_rev_link_lost(&g_l);
+    shows(BOARD_REV_SILENT, 0u);
+    CHECK(!board_rev_link_ask(&g_l, V2));      /* no version is read */
+    board_rev_link_came_up(&g_l, RBMOD, LINK_MINOR_BOARD_REV, false);
+    shows(BOARD_REV_SILENT, 0u);
+    CHECK(board_rev_link_next(&g_l, &w, &v));
+    CHECK(!w);
+    CHECK(board_rev_link_read(&g_l, true, V1));
+    shows(BOARD_REV_SILENT, V1);
+    CHECK(!board_rev_link_next(&g_l, &w, &v));
+    CHECK(board_rev_link_ask(&g_l, V2));
+    write_owed(V2);
+    board_rev_link_written(&g_l, false, 0u);
+    board_rev_link_lost(&g_l);
+    shows(BOARD_REV_SILENT, 0u);
+    board_rev_link_came_up(&g_l, RBMOD, LINK_MINOR_BOARD_REV, false);
+    CHECK(board_rev_link_read(&g_l, true, V2));
+    shows(BOARD_REV_READY, V2);                /* it had arrived */
     board_rev_link_lost(&g_l);
     linked(V1);
     /* Nor one stored after the new link came up. */
@@ -322,6 +347,72 @@ TEST_CASE(a_file_or_an_old_store_moves_to_the_carriers_version)
     numbers(1, 2, 1, V1);
     CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 1);
     CHECK(!ui_board_rev_step(V1, NULL));
+    panel_done();
+}
+
+/* A file of a V2 panel with every number a port has. */
+static const char k_v2_file[] =
+    "rcbench settings, format 1\n"
+    "Panel: 0.27.0\n"
+    "Written: not known\n"
+    "srv_target = PORT 3\n"
+    "rx_port = %d\n"
+    "rbmod_ports = 2\n"
+    "%s"
+    "end\n";
+
+TEST_CASE(a_file_loaded_beside_a_held_target_moves_nothing_twice)
+{
+    static sf_load_t l;
+    char text[256];
+    /* By a session's hold, and by a run the target is lent to. */
+    for (int lent = 0; lent < 2; ++lent) {
+        panel(1);
+        CHECK(ui_board_rev_step(V1, NULL));
+        numbers(2, 1, 2, V1);
+        if (lent != 0) {
+            CHECK(settings_lend(SET_SERVO_TARGET, 4.0f));
+        } else {
+            g_hold = true;
+        }
+        const int n = snprintf(text, sizeof(text), k_v2_file, 3, "");
+        CHECK_EQ(sf_parse(text, (size_t)n, &l, NULL), SF_OK);
+        (void)sf_apply(&l);
+        CHECK_EQ(settings_get_int(SET_RBMOD_REV), V1);
+        /* Its other numbers are V2's too, and are left with the target. */
+        CHECK_EQ(settings_get_int(SET_RX_PORT), 1);
+        CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_PORT_1);
+        CHECK(!ui_board_rev_step(V1, moved));
+        g_hold = false;
+        settings_lend_end();
+        CHECK(!ui_board_rev_step(V1, moved));
+        numbers(2, 1, 2, V1);
+        /* A file of the same version: all but the target. */
+        g_hold = true;
+        const int m = snprintf(text, sizeof(text), k_v2_file, 3,
+                               "rbmod_rev = 1\n");
+        CHECK_EQ(sf_parse(text, (size_t)m, &l, NULL), SF_OK);
+        (void)sf_apply(&l);
+        CHECK_EQ(settings_get_int(SET_RX_PORT), 3);
+        CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
+        g_hold = false;
+        panel_done();
+    }
+}
+
+TEST_CASE(a_lent_target_waits_for_the_run_to_end)
+{
+    /* An old store and another version read while a run has the target. */
+    panel(3);
+    settings_set(SET_RBMOD_PORTS, 0.0f);
+    CHECK(settings_lend(SET_SERVO_TARGET, 2.0f));
+    CHECK(!ui_board_rev_step(V1, moved));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 2);
+    CHECK_EQ(settings_get_int(SET_RBMOD_PORTS), 0);
+    CHECK_EQ(settings_get_int(SET_INA_W(3)), SENS_W_PORT_1 + 3);
+    settings_lend_end();
+    CHECK(ui_board_rev_step(V1, moved));
+    numbers(1, 2, 1, V1);
     panel_done();
 }
 
@@ -488,6 +579,94 @@ TEST_CASE(a_locked_choice_says_why_on_a_tap)
     panel_done();
 }
 
+/* Whether a pixel of @p color is in line @p n of the row's two. */
+static bool line_has(int n, gfx_color_t color)
+{
+    const gfx_rect_t r = carrier_rev_rect(V2);
+    for (int y = r.y + 1 + 26 * n; y < r.y + 21 + 26 * n;
+         ++y) {
+        for (int x = r.x + r.w + 10; x < 1000; ++x) {
+            if (gfx_pixel_get(&s_c, x, y) == color) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+TEST_CASE(a_version_not_read_is_told_and_drawn_dim)
+{
+    static const struct { board_rev_state_t st; uint8_t rev; bool read; }
+    k[] = {
+        { BOARD_REV_READY, V2, true },   { BOARD_REV_NONE, 0u, false },
+        { BOARD_REV_OLD, V2, false },    { BOARD_REV_SILENT, 0u, false },
+        { BOARD_REV_SILENT, V2, true },
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); ++i) {
+        layout(k[i].st, k[i].rev, false);
+        CHECK_EQ(line_has(0, UI_TEXT), k[i].read);
+        CHECK(k[i].read || line_has(0, UI_TEXT_DIM));
+        CHECK_EQ(line_has(1, UI_WARN), k[i].st != BOARD_REV_READY);
+    }
+    /* The read alone makes another picture. */
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_SILENT, 0u }, true);
+    const unsigned was = carrier_rev_look();
+    carrier_rev_feed((board_rev_view_t){ BOARD_REV_SILENT, V2 }, true);
+    CHECK(carrier_rev_look() != was);
+    carrier_rev_set_ask(NULL);
+    panel_done();
+}
+
+TEST_CASE(numbers_that_follow_without_a_tap_say_so_once)
+{
+    char want[128];
+    for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        ui_text_set_language((ui_lang_t)lang);
+        router_on();
+        /* A link-up reads V1: a notice, once. */
+        layout(BOARD_REV_READY, V2, false);
+        (void)carrier_rev_follow(NULL);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_NONE, 0u }, false);
+        ui_router_set_alert(NULL);
+        CHECK(!carrier_rev_follow(NULL));
+        CHECK(ui_router_alert() == NULL);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1 }, false);
+        CHECK(carrier_rev_follow(NULL));
+        (void)snprintf(want, sizeof(want), TR(CREV_FOLLOWED), 1u);
+        CHECK_STR_EQ(ui_router_alert(), want);
+        ui_router_set_alert(NULL);
+        CHECK(!carrier_rev_follow(NULL));
+        CHECK(ui_router_alert() == NULL);
+        /* The next start of the panel on the same bench: none. */
+        outbind_rbmod_rev_set(V2);
+        CHECK(carrier_rev_follow(NULL));
+        CHECK(ui_router_alert() == NULL);
+        /* Tapped: the segment shows it, no notice. */
+        layout_screen()->reset();
+        draw();
+        tap_rev(V2);
+        CHECK_EQ(g_asked, V2);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_WAITING, V1 }, false);
+        CHECK(!carrier_rev_follow(NULL));
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V2 }, false);
+        CHECK(carrier_rev_follow(NULL));
+        CHECK_EQ(settings_get_int(SET_RBMOD_REV), V2);
+        CHECK(ui_router_alert() == NULL);
+        /* A tap refused, and V1 on a later link-up: told. */
+        draw();
+        tap_rev(V1);
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_BUSY, V2 }, false);
+        CHECK(!carrier_rev_follow(NULL));
+        carrier_rev_feed((board_rev_view_t){ BOARD_REV_READY, V1 }, false);
+        CHECK(carrier_rev_follow(NULL));
+        CHECK_STR_EQ(ui_router_alert(), want);
+        ui_router_set_alert(NULL);
+    }
+    ui_text_set_language(UI_LANG_EN);
+    carrier_rev_set_ask(NULL);
+    panel_done();
+}
+
 int main(void)
 {
     ui_text_set_language(UI_LANG_EN);
@@ -497,8 +676,12 @@ int main(void)
     RUN(an_older_iomcu_is_v2_and_takes_no_ask);
     RUN(the_kept_numbers_stay_on_their_gpio_once);
     RUN(a_file_or_an_old_store_moves_to_the_carriers_version);
+    RUN(a_file_loaded_beside_a_held_target_moves_nothing_twice);
+    RUN(a_lent_target_waits_for_the_run_to_end);
     RUN(without_a_version_read_the_kept_one_stands);
     RUN(a_tap_asks_and_the_segment_waits_for_the_read_back);
     RUN(a_locked_choice_says_why_on_a_tap);
+    RUN(a_version_not_read_is_told_and_drawn_dim);
+    RUN(numbers_that_follow_without_a_tap_say_so_once);
     return test_summary("carrier_rev");
 }

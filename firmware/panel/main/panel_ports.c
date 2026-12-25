@@ -99,7 +99,7 @@ bool board_rev_frame(bool live)
     const board_rev_view_t v = board_rev_link_view(&s_board_rev);
 
     carrier_rev_feed(v, live);
-    return ui_board_rev_step(v.rev, settings_changed);
+    return carrier_rev_follow(settings_changed);
 }
 
 void prog_ports_to_screens(void)

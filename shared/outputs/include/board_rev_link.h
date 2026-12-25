@@ -10,8 +10,10 @@
  * so its version is V2; before 4.48, on the logic analyser image and with no
  * link the version is not known (0).
  *
- * An ask is written once.  A link lost on the way ends it unanswered, and
- * the read of the next link says what is in force.
+ * An ask is written once.  A link lost on the way ends it unanswered:
+ * BOARD_REV_SILENT stands through the outage, and on after the read of the
+ * next link unless that shows the version asked for, until the next ask or
+ * the link-up after that one.
  *
  * Two atomic words cross between the tasks; every other field is the control
  * task's.  Pure C, no ESP-IDF.

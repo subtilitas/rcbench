@@ -51,11 +51,19 @@ void board_rev_link_came_up(board_rev_link_t *l, uint16_t board,
     if (l == NULL) {
         return;
     }
+    /* An ask the link before this one never answered: told on until the
+     * page shows it in force or a person asks again. */
+    const uint8_t wrote = l->wrote;
+    const bool silent = board_rev_link_view(l).state == BOARD_REV_SILENT;
     board_rev_link_init(l);
     if (board != (uint16_t)OUTBIND_BOARD_RBMOD || la) {
         return;
     }
     if (minor >= LINK_MINOR_BOARD_REV) {
+        if (silent) {
+            l->wrote = wrote;
+            put(l, BOARD_REV_SILENT, 0u);
+        }
         l->page = true;
         l->read = true;
     } else if (minor >= LINK_MINOR_RBMOD_PORTS) {
@@ -67,7 +75,18 @@ void board_rev_link_came_up(board_rev_link_t *l, uint16_t board,
 
 void board_rev_link_lost(board_rev_link_t *l)
 {
+    if (l == NULL) {
+        return;
+    }
+    const board_rev_state_t st = board_rev_link_view(l).state;
+    const unsigned ask = atomic_load(&l->ask);
+    const uint8_t wrote = (st == BOARD_REV_WAITING && ask != 0u)
+                              ? (uint8_t)ask : l->wrote;
     board_rev_link_init(l);
+    if (st == BOARD_REV_WAITING || st == BOARD_REV_SILENT) {
+        l->wrote = wrote;
+        put(l, BOARD_REV_SILENT, 0u);
+    }
 }
 
 bool board_rev_link_next(board_rev_link_t *l, bool *write, uint16_t *value)
@@ -137,7 +156,7 @@ bool board_rev_link_ask(board_rev_link_t *l, uint8_t rev)
     unsigned was = atomic_load(&l->view);
     const board_rev_state_t st = (board_rev_state_t)(was >> 8);
     if (st == BOARD_REV_NONE || st == BOARD_REV_OLD || st == BOARD_REV_WAITING
-        || (was & 0xFFu) == rev) {
+        || (was & 0xFFu) == 0u || (was & 0xFFu) == rev) {
         return false;
     }
     /* A view the control task moved meanwhile takes no ask: the link may be

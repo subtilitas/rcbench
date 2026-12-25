@@ -7,9 +7,12 @@
 #include "carrier_rev.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "out_bind.h"
+#include "settings.h"
 #include "ui_board.h"
+#include "ui_screen.h"
 #include "ui_tabs.h"
 #include "ui_text.h"
 #include "ui_theme.h"
@@ -27,6 +30,7 @@ static struct {
     bool           (*ask)(uint8_t rev); /**< who takes the choice         */
     ui_tabs_t        tabs;     /**< V1 and V2 as last drawn               */
     bool             placed;   /**< tabs holds rectangles                 */
+    uint8_t          asked;    /**< the version tapped and not settled, or 0 */
 } s = { .live = true };     /**< the one row, on LAYOUT             */
 
 void carrier_rev_feed(board_rev_view_t v, bool live)
@@ -35,9 +39,37 @@ void carrier_rev_feed(board_rev_view_t v, bool live)
     s.live = live;
 }
 
+bool carrier_rev_follow(ui_board_changed_fn changed)
+{
+    const int kept = settings_get_int(SET_RBMOD_REV);
+    const bool moved = ui_board_rev_step(s.v.rev, changed);
+    const int now = settings_get_int(SET_RBMOD_REV);
+    if (now != kept && s.asked != (uint8_t)now) {
+        char line[128];
+        (void)snprintf(line, sizeof(line), TR(CREV_FOLLOWED), (unsigned)now);
+        ui_router_set_notice(line);
+    }
+    if (s.v.state == BOARD_REV_READY || s.v.state == BOARD_REV_BUSY
+        || s.v.state == BOARD_REV_REFUSED) {
+        s.asked = 0u;                   /* settled, one way or the other */
+    }
+    return moved;
+}
+
 void carrier_rev_set_ask(bool (*ask)(uint8_t rev))
 {
     s.ask = ask;
+}
+
+/**
+ * @brief Whether no version has been read from the IOmcu: the one shown is
+ *        what the panel kept or, before link 4.61, V2.
+ * @return true then
+ */
+static bool unread(void)
+{
+    return s.v.rev == 0u || s.v.state == BOARD_REV_NONE
+           || s.v.state == BOARD_REV_OLD;
 }
 
 /**
@@ -49,7 +81,7 @@ static const char *why_locked(void)
     if (s.v.state == BOARD_REV_OLD) {
         return TR(CREV_WHY_OLD);
     }
-    if (s.v.state == BOARD_REV_NONE || s.v.rev == 0u) {
+    if (unread()) {
         return TR(CREV_WHY_LINK);
     }
     if (s.live) {
@@ -73,8 +105,8 @@ static const char *second_line(gfx_color_t *color)
     case BOARD_REV_BUSY:    return TR(CREV_BUSY);
     case BOARD_REV_REFUSED: return TR(CREV_REFUSED);
     case BOARD_REV_SILENT:  return TR(CREV_SILENT);
-    case BOARD_REV_NONE:
-    case BOARD_REV_OLD:
+    case BOARD_REV_NONE:    return TR(CREV_UNREAD);
+    case BOARD_REV_OLD:     return TR(CREV_UNREAD_OLD);
     case BOARD_REV_READY:
         break;
     }
@@ -103,7 +135,8 @@ void carrier_rev_draw(gfx_canvas_t *c, int x, int y)
     gfx_color_t color;
     const char *second = second_line(&color);
     (void)gfx_text(c, x + TEXT_X, y + 1,
-                   v1 ? TR(CREV_ROWS_V1) : TR(CREV_ROWS_V2), f, UI_TEXT, 1);
+                   v1 ? TR(CREV_ROWS_V1) : TR(CREV_ROWS_V2), f,
+                   unread() ? UI_TEXT_DIM : UI_TEXT, 1);
     (void)gfx_text(c, x + TEXT_X, y + 1 + LINE_P, second, f, color, 1);
 }
 
@@ -123,9 +156,13 @@ bool carrier_rev_event(const touch_event_t *evt)
         const char *why = why_locked();
         if (why != NULL) {
             ui_action_refused(why);
-        } else if (s.ask == NULL
-                   || !s.ask((i == 0) ? OUTBIND_RBMOD_V1 : OUTBIND_RBMOD_V2)) {
-            ui_action_refused(TR(CREV_WHY_LINK));
+        } else {
+            const uint8_t rev = (i == 0) ? OUTBIND_RBMOD_V1 : OUTBIND_RBMOD_V2;
+            if (s.ask != NULL && s.ask(rev)) {
+                s.asked = rev;
+            } else {
+                ui_action_refused(TR(CREV_WHY_LINK));
+            }
         }
     }
     return mine || s.tabs.pressed >= 0;
@@ -142,7 +179,7 @@ void carrier_rev_cancel(void)
 unsigned carrier_rev_look(void)
 {
     return ((unsigned)s.v.state << 8) | ((unsigned)outbind_rbmod_rev() << 4)
-           | (why_locked() != NULL ? 1u : 0u)
+           | (why_locked() != NULL ? 1u : 0u) | (unread() ? 64u : 0u)
            | ((unsigned)(s.placed ? s.tabs.pressed + 1 : 0) << 1);
 }
 

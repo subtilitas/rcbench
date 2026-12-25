@@ -2511,14 +2511,25 @@ UI_TEXT(CREV_WAITING, 66,
     "WRITING TO THE IOMCU",
     "WIRD IN DEN IOMCU GESCHRIEBEN")
 UI_TEXT(CREV_BUSY, 66,
-    "NOT CHANGED: ARMED, A SUPPLY IS ON OR A PORT IS IN USE",
-    "NICHT GEÄNDERT: ARMED, VERSORGUNG EIN ODER PORT IN GEBRAUCH")
+    "NOT CHANGED: ARMED, SUPPLY ON, PORT IN USE OR UPDATE RUNNING",
+    "NICHT GEÄNDERT: ARMED, VERSORGUNG EIN, PORT BELEGT ODER UPDATE")
 UI_TEXT(CREV_REFUSED, 66,
     "NOT CHANGED: THE IOMCU REFUSED IT",
     "NICHT GEÄNDERT: VOM IOMCU ABGELEHNT")
 UI_TEXT(CREV_SILENT, 66,
     "NOT CHANGED: THE IOMCU DID NOT ANSWER",
     "NICHT GEÄNDERT: DER IOMCU HAT NICHT GEANTWORTET")
+UI_TEXT(CREV_UNREAD, 66,
+    "NOT READ FROM THE IOMCU. SHOWN IS THE VERSION THE PANEL KEPT",
+    "NICHT AUS DEM IOMCU AUSGELESEN. GEZEIGT: DIE GEMERKTE VERSION")
+UI_TEXT(CREV_UNREAD_OLD, 66,
+    "NOT READ: THE IOMCU IS OLDER THAN PROTOCOL 4.61",
+    "NICHT AUSGELESEN: DER IOMCU IST ÄLTER ALS PROTOKOLL 4.61")
+/* A notice in the band: the version read at a link-up is another than the
+ * panel's port numbers were of. */
+UI_TEXT(CREV_FOLLOWED, 0,
+    "The carrier counts as V%u now. The port numbers followed, each on its GPIO.",
+    "Der Carrier zählt jetzt als V%u. Die Portnummern sind gefolgt, jede auf ihrem GPIO.")
 UI_TEXT(CREV_WHY_LOCKED, 0,
     "The carrier's version changes only at SAFE with every supply off.",
     "Die Carrier-Version wechselt nur bei SAFE und mit allen Versorgungen aus.")
