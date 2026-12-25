@@ -141,6 +141,18 @@ static void chan(const rcnode_ctl_t *c)
 /** @brief A write that belongs to parts this rig leaves out.  @param c It. */
 static void left_out(const rcnode_ctl_t *c) { (void)c; }
 
+static uint16_t s_stall_ma;   /**< the last stall rule's threshold */
+static uint32_t s_stall_ms;   /**< and its time */
+
+/** @brief The stall rule, kept but not judged here.  @param c It. */
+static void stall(const rcnode_ctl_t *c)
+{
+    if (c->stall_mask != 0u) {
+        s_stall_ma = c->stall_ma;
+        s_stall_ms = c->stall_wins * RCNODE_SRV_WIN_MS;
+    }
+}
+
 static const node_srv_sink_t k_sink = {
     .keepalive = node_srv_post_keepalive,
     .stop = node_srv_post_stop,
@@ -153,7 +165,7 @@ static const node_srv_sink_t k_sink = {
     .tun = NULL,
     .thr = left_out,
     .sub = left_out,
-    .stall = left_out,
+    .stall = stall,
     .who = node_srv_post_who,
     .run = node_srv_post_run_bonded,
 };
@@ -533,6 +545,12 @@ void core_release(void)
 }
 
 void core_app_mode(bool on) { s_app = on; }
+
+uint16_t core_stall_rule(uint32_t *ms)
+{
+    *ms = s_stall_ms;
+    return s_stall_ma;
+}
 
 void core_unbond(void) { s_bonded = false; }
 

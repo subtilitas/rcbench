@@ -239,6 +239,63 @@ TEST_CASE(a_held_key_over_a_slow_link)
     over();
 }
 
+/* A person who pushes against the servo, 2.4A: the panel ends the run after
+ * 1500ms as on the bench.  The node's own rule is 3.0A, so it asks nobody. */
+TEST_CASE(a_push_ends_on_the_panel)
+{
+    at_on(1u, 30u);
+    to_linkage(1u);
+    uint32_t ms = 0u;
+    CHECK_EQ(core_stall_rule(&ms), 3000u);
+    CHECK_EQ(ms, 400u);
+    run.sv.cfg.stop_hi_us = 1400u;          /* shorter than a push that ends it */
+    bn_ms(800u);
+    run.sv.cfg.stop_hi_us = 1880u;
+    held(1000u, 1500u);
+    run.sv.cfg.stop_hi_us = 1400u;
+    const uint32_t t0 = nio_now;
+    while (np.rail && nio_now - t0 < 5000u) {
+        bn_ms(20u);
+    }
+    CHECK(nio_now - t0 >= 1400u && nio_now - t0 <= 2200u);
+    bn_ms(1000u);
+    CHECK(np_off());
+    CHECK_EQ(pb.b.step, PLANE_STEP_FINE);
+    CHECK_EQ(pb.fine.why, PLANE_FINE_WHY_PUSHED);
+    CHECK_EQ(core_did()->cards, 0u);
+    over();
+}
+
+/* Cut between the two registers of NEUTRAL: S1 of this node is refused, by
+ * this page and by CENTER, and says why. */
+TEST_CASE(a_cut_write_keeps_the_port_out)
+{
+    at_on(1u, 30u);
+    to_linkage(1u);
+    for (int i = 0; i < 10; ++i) {
+        bn_tap(PLANE_C_FINE_DOWN, 0);
+    }
+    const unsigned was = run.kst.n_writes;
+    hold_on(PLANE_C_FINE_WRITE);
+    for (int i = 0; i < 2000 && run.kst.n_writes == was; ++i) {
+        run_for(10u);
+    }
+    CHECK_EQ(run.kst.n_writes, was + 1u);
+    CHECK(pb_stop());
+    bn_ms(20000u);
+    CHECK(np_off());
+    CHECK_EQ(pb.fine.held, PLANE_FINE_HELD_UNKNOWN);
+    CHECK(kst_prog_journal_held(kst_panel_model()));
+    CHECK(!pb_ready());
+    CHECK(lim_journal_why() != NULL && strstr(lim_journal_why(), "S1") != NULL);
+    bn_tap(PLANE_C_FINE_OK, 0);             /* STANDS STRAIGHT: CENTER's */
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    bn_ms(1000u);
+    CHECK(!pb_ready());
+    CHECK(np_off());
+    over();
+}
+
 /** @brief What ends a page from outside. */
 enum { BY_RUN, BY_STOP, BY_NODE_STOP, BY_NODE_OFF, BY_PORT_OFF, BY_LINK,
        BY_BOND, BY_IOMCU, BY_LEAVE, BYS };
@@ -346,6 +403,7 @@ static const pb_check_t *row(const char *label)
 static uint32_t drawn(void)
 {
     uint32_t h = 2166136261u;
+    plane_screen_invalidate();
     scr->render(&cv, 0);
     for (size_t p = 0u; p < (size_t)W * H; ++p) {
         h = (h ^ fb[p]) * 16777619u;
@@ -384,6 +442,32 @@ TEST_CASE(the_page_says_what_goes_on_and_what_is_missing)
         CHECK(drawn() != alone);
         branch_end();
     }
+    if (branch()) {     /* a port that waits to go back: said, or left so */
+        uint8_t note[SNP_NOTE_MAX];
+        snp_note_t o;
+        memset(&o, 0, sizeof(o));
+        o.k = 4u;
+        (void)snprintf(o.addr, sizeof(o.addr), "%s", BN_ADDR);
+        np.flash_n = snp_note_put(&o, note);
+        np.deaf_src = true;                 /* it does not go back yet */
+        np.rail = true;
+        servo_run_node_store(np_keep, NULL, note, np.flash_n);
+        bn_ms(500u);
+        CHECK(servo_run_node_owed() != NULL);
+        CHECK(!pb_ready());
+        CHECK(bn_shows(PLANE_C_LEAVE_PORT, 0));
+        CHECK(drawn() != alone);
+        bn_tap(PLANE_C_LEAVE_PORT, 0);
+        CHECK(servo_run_node_owed() == NULL);
+        CHECK(!bn_shows(PLANE_C_LEAVE_PORT, 0));
+        branch_end();
+    }
+    if (branch()) {     /* a board without port switches feeds all of them */
+        v.f.fitted = 0u;
+        bn_ms(500u);
+        CHECK(drawn() != alone);
+        branch_end();
+    }
     over();
 }
 
@@ -393,6 +477,8 @@ int main(void)
     RUN(twelve_minutes_at_the_linkage);
     RUN(ten_minutes_without_a_touch);
     RUN(a_held_key_over_a_slow_link);
+    RUN(a_push_ends_on_the_panel);
+    RUN(a_cut_write_keeps_the_port_out);
     RUN(every_page_ends_with_the_node_off);
     RUN(the_page_says_what_goes_on_and_what_is_missing);
     return test_summary("plane_batch_node_fine");

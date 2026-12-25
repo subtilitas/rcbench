@@ -373,7 +373,11 @@ _Static_assert(FOOT_Y - 8 - PV_MORE_H(PV_MORE_ROWS_MAX) >= PV_TOP,
                "MORE's list stands over the plot's panel");
 
 /** @brief The view on screen. */
-typedef enum { VIEW_BROWSE = 0, VIEW_IMPORT, VIEW_PLOT } view_t;
+typedef enum {
+    VIEW_BROWSE = 0, /**< the list of files */
+    VIEW_IMPORT,     /**< the columns of a foreign CSV file */
+    VIEW_PLOT        /**< a log's graph */
+} view_t;
 
 /** @brief The plot footer's buttons, s.press_btn on the plot. */
 enum {

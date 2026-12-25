@@ -16,7 +16,15 @@
 #include <stdint.h>
 
 /** @brief Type of one JSON token. */
-typedef enum { T_OBJ, T_ARR, T_STR, T_NUM, T_TRUE, T_FALSE, T_NULL } ttype_t;
+typedef enum {
+    T_OBJ,   /**< an object: its members follow */
+    T_ARR,   /**< an array: its elements follow */
+    T_STR,   /**< a string, a member's key included */
+    T_NUM,   /**< a number */
+    T_TRUE,  /**< the word true */
+    T_FALSE, /**< the word false */
+    T_NULL   /**< the word null */
+} ttype_t;
 
 /** @brief One JSON token, with its byte range and its links. */
 typedef struct {
@@ -31,7 +39,7 @@ typedef struct {
  * @brief Why the text was refused, beyond its not being JSON.
  */
 typedef enum {
-    LEX_SYNTAX = 0,
+    LEX_SYNTAX = 0,     /**< no other reason: it is not JSON */
     LEX_DUP,            /**< a key an object already had            */
     LEX_NUL,            /**< \\u0000, which would end a C string     */
     LEX_SURROGATE,      /**< half a surrogate pair                  */
