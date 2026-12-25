@@ -11,6 +11,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
+#include "servo_end_ask.h"
 #include "servo_screen.h"
 
 #include <math.h>
@@ -181,6 +182,7 @@ void servo_screen_cancel_arm(void)
     value_edge(ui_value_ask_leave(&s.gate), SERVO_TEST_AB_STOP);
     test_end_now(SERVO_TEST_AB_STOP);
     rauto_cancel();
+    ea_cancel();
     if (s.test_down || s.test_hold.held_s > 0.0f
         || s.lim_down || s.lim_hold.held_s > 0.0f) {
         ui_hold_reset(&s.test_hold);

@@ -345,8 +345,13 @@ TEST_CASE(ready_names_how_the_node_stands)
 {
     pg_place(true);
     EACH_LANGUAGE {
-        for (int i = 0; i < 3; ++i) {
-            pg_node(i != 0, false, true);
+        for (int i = 0; i < 4; ++i) {       /* 3: another panel has it */
+            pg_node(i == 1 || i == 2, false, true);
+            if (i == 3) {
+                srv_view_t v = *srvn_screen_view();
+                v.link = (uint8_t)SRV_LINK_TAKEN;
+                srvn_screen_set_view(&v, 1000u);
+            }
             if (i == 1) {
                 srv_view_t v = *srvn_screen_view();
                 v.bond = (uint8_t)SRVB_NONE;
@@ -355,7 +360,7 @@ TEST_CASE(ready_names_how_the_node_stands)
             pg_pose(PLANE_STEP_READY, PLANE_RUN_LIMIT_RUN, AIL);
             const pb_check_t *r = NULL;
             for (unsigned k = 0u; k < pb.rows; ++k) {
-                if (strcmp(pb.row[k].label, i < 2 ? TR(PL_NODE)
+                if (strcmp(pb.row[k].label, i != 2 ? TR(PL_NODE)
                                                   : TR(PB_L_GOES_ON)) == 0) {
                     r = &pb.row[k];
                 }
@@ -364,11 +369,12 @@ TEST_CASE(ready_names_how_the_node_stands)
             if (r == NULL) {
                 continue;
             }
-            CHECK_EQ(r->bad, i < 2);
-            if (i < 2) {
+            CHECK_EQ(r->bad, i != 2);
+            if (i != 2) {
                 CHECK_STR_EQ(r->why, i == 0 ? TR(PB_NODE_AWAY)
-                                            : TR(PB_NODE_BOND));
-                CHECK_STR_EQ(r->value, i == 0 ? TR(PB_T_AWAY)
+                                     : i == 1 ? TR(PB_NODE_BOND)
+                                              : TR(PB_NODE_TAKEN));
+                CHECK_STR_EQ(r->value, i != 1 ? TR(PB_T_AWAY)
                                               : TR(PB_T_REFUSED_N));
                 pg_draw();
                 PG_PARA(r->why, 6, UI_DANGER);

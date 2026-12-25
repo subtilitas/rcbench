@@ -421,7 +421,8 @@ ASSERTED = {
             " && (int)NODE_SRV_ARM_BUSY == (int)RCNODE_ARMWHY_BUSY"
             " && (int)NODE_SRV_ARM_WAIT_OUT == (int)RCNODE_ARMWHY_WAIT"
             " && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_NACK"
-            " && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_MAX",
+            " && (int)NODE_SRV_ARM_NO_GRANT == (int)RCNODE_ARMWHY_GRANT"
+            " && (int)NODE_SRV_ARM_NO_GRANT == (int)RCNODE_ARMWHY_MAX",
             "NODE_SRV_EV_STOP == RCNODE_SEV_STOP"
             " && NODE_SRV_EV_KA_LOST == RCNODE_SEV_KA_LOST"
             " && NODE_SRV_EV_BLE_LOST == RCNODE_SEV_BLE_LOST"
@@ -452,7 +453,8 @@ ASSERTED = {
             " && (int)NODE_SRV_PW_OFF_OWED == (int)RCNODE_SPY_OFF_OWED"
             " && (int)NODE_SRV_PW_NO_SUPPLY == (int)RCNODE_SPY_NO_SUPPLY"
             " && (int)NODE_SRV_PW_SUPPLY_UNSET == (int)RCNODE_SPY_SUPPLY_UNSET"
-            " && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY",
+            " && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY"
+            " && (int)NODE_SRV_PW_GRANT == (int)RCNODE_SPY_GRANT",
             "LINK_PW_STATE_FAULT == RCNODE_SPS_MAX",
         ),
         # The balance report's flags are shared/vibe's, bit for bit.

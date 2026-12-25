@@ -159,6 +159,15 @@ bool rauto_answer(servo_ask_kind_t kind, bool go_on);
 /** @brief LIMIT RUN's, as rauto_answer().  @param kind the ask
  *  @param go_on false ends the run  @return whether it was waiting */
 bool lim_answer(servo_ask_kind_t kind, bool go_on);
+/** @brief A person's answer for an end near the center, with what it asks
+ *         done (servo_limrun_answer_end()).
+ *  @param side SERVO_LIMRUN_LO or SERVO_LIMRUN_HI
+ *  @param write_held true from a completed 2s hold alone
+ *  @return whether that side was waiting */
+bool lim_answer_end(uint8_t side, bool write_held);
+/** @brief The completed 2s hold that goes on after a last answer without one
+ *         (servo_limrun_go()).  @return whether the run waited for it */
+bool lim_go_on(void);
 
 /* --- the servo as the run left it, servo_limit_seam.c ---------------------- */
 
@@ -177,8 +186,8 @@ bool lim_seam_holds(uint8_t fam);
  *         the servo may be of the first.  servo_run_ask.c.
  *  @return the text, valid until the next call; NULL for none */
 const char *svs_run_warn_family(void);
-/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits,
- *         servo_run_ask.c.  @return true while it does */
+/** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits, or
+ *         LIMIT RUN's on an end near the center, servo_run_ask.c.  @return true while it does */
 bool svs_asks_servo(void);
 /** @brief A run starts: no servo is read yet, whether or not it reads
  *         one. */
@@ -225,6 +234,16 @@ void svs_result_fill(servo_run_kind_t kind, bool node_test, bool by_person,
 
 /* --- a node port set up and given back, servo_run_node.c ------------------- */
 
+/** @brief The hold for a run on a node port is complete: its number, port and
+ *         set points for the node's grant, while the node takes one.
+ *  @param c the configuration */
+void srn_go_begin(const servo_run_cfg_t *c);
+/** @brief The run goes on, or it is over and its grant with it.
+ *  @param on it goes on */
+void srn_go_follow(bool on);
+/** @brief A step of the run, whichever: its word to the node. */
+void srn_go_word(void);
+
 /** @brief Why the port cannot be set up for @p c now.
  *  @param c the configuration, with node_prep  @return the line; NULL when it
  *         can */
@@ -265,8 +284,15 @@ bool srn_mends(const char *why);
 /** @brief Whether the node's link, its stream and its IOmcu are there.
  *  @return true then */
 bool srn_streams(void);
+/** @brief A hold starts on a node's port: what the node reads now is none of
+ *         srn_halt()'s. */
+void srn_halt_hold(void);
+/** @brief What stopped the node there since the hold, where the panel's own
+ *         stop did not: its STOP, PANEL LOST or an error, short as it may be.
+ *  @return SERVO_RUN_C_NODE_STOP, _NODE_ERROR or _NONE */
+servo_run_code_t srn_halt(void);
 /** @brief What of the node cuts a row between two of its ports.
- *  @return SERVO_RUN_C_NODE_LOST without its link, on a new one or without
+ *  @return srn_halt()'s, SERVO_RUN_C_NODE_LOST without its link, on a new one or without
  *          its IOmcu, else 0 */
 servo_run_code_t srn_row_cut(void);
 /** @brief The band's line of an error srn_errors() counted, once.
@@ -311,6 +337,14 @@ void svs_watch_tab_hold(void);
 /** @brief Each frame, and before each of that run's steps: a link lost or a
  *         fault since its hold ends it until its rail and ports are on. */
 void svs_watch_tab(void);
+/** @brief Whether a person pressed an OFF (off_press.h) since the run under
+ *         way started, or, in a batch, since the run before it: its next
+ *         CONNECT or ON would switch the output on again.  SERVO NODE >
+ *         TEST's run is ended here, as by its STOP TEST.
+ *  @param waits a node port is being set up for a run
+ *  @return SERVO_RUN_C_SUPPLY_OFF, once for each, for a run that is to end by
+ *          it; SERVO_RUN_C_NONE */
+servo_run_code_t svs_watch_off(bool waits);
 /** @brief Whether the INA3221 is the meter and its last window is older than
  *         120ms.  @return true then */
 bool svs_watch_silent(void);

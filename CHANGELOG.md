@@ -6,9 +6,55 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN with SEARCH+PROG asks about an end below 40% of its side's travel before it writes it, once
+  both sides are searched, with the pulse and the supply off. It ended as FAIL below 25%, and wrote from
+  there on. The page names the end, the value and the share; HOLD 2s: WRITE IT writes it, DO NOT WRITE
+  leaves it, and the other end too unless a failed run before has found which value limits which side.
+  The report, the CSV and the row of a PLANE batch say what was measured and answered; `batch_NNN.csv` is
+  format 3 for it, formats 1 and 2 are read as before, and an older panel does not read format 3
+  ([Method](docs/Servo.md#method)).
+- Safety: `PORT OFF`, `RAIL OFF` and `ALL OFF` pressed on the servo node itself end a CONNECT, a LEAVE
+  and a run of the panel on it, as an OFF at the panel does. The panel and the servo node both need
+  this release: with one of them older an OFF on the node still does not last through a CONNECT from
+  the panel, and a STOP on the node does.
+- Safety: an OFF pressed in the 1 to 2s before a run's CONNECT ends the run. The run's CONNECT switched
+  the output on again, PROG 5V of the carrier among them. That is every run on SERVO, SERVO NODE >
+  TEST, READ ALL 9 and a batch's ports.
+- Safety: a supply output that is on though no screen switched it on, as after a restart of the panel
+  alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left, and the band says so. It stays
+  while a programming port holds it, a run is under way or PASS-THROUGH is on.
+- `The supply was switched off after CONNECT and stays off` shows for the CONNECT and its first read. A
+  later read, or a supply that fails in the session, says its own reason.
+- SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
+  panel paired and APP MODE on. The node arms for that run, port and voltage only; without port switches on it
+  every servo plugged in gets the voltage. An older node or
+  panel keeps the second hold on the node.
+- An RSN9 accepts a paired panel without ACCEPT THIS PANEL while APP MODE is on, on a new link and
+  after the panel's STOP is reset. Accepting switches nothing on. APP MODE off ends it at once, a run
+  with it.
+- Safety: a STOP pressed on an RSN9 that asks nobody for a hold latches the panel's STOP too, also
+  between two ports of a batch. The row, the set-up or the step ends and needs a new hold.
+- An RSN9 names the paired panel that holds its link on its screen. While a panel's hold runs a port,
+  the screen shows which port, which panel, whether the output is on, and a STOP that acts on the
+  press; it stays between the ports of a row. A second panel is turned away and reads `TAKEN BY ANOTHER DEVICE`; the first keeps the link.
+- Developers: CI runs the host suite under the sanitizers in three jobs, each over a third of the
+  tests. `tools/suite_shards.py` reads the tests and their programs from CTest and builds only
+  those of its part.
+- SERVO NODE: a throttle the node refuses is named with its reason, `MOVE THE THROTTLE TO 0 FIRST` for one
+  that did not start at 0. The notice read `SERVO NODE REFUSED ?: ?`.
+- The status band shows on every screen that a supply output is on, with its voltage: `7.4V ON`. It
+  covers SUPPLY's output, the programming ports' 5V and the servo node's rail, as their IOmcus report
+  them. An output that does not answer reads `--V ?`. A tap names what switches it off.
+  Where the band is full, the run clock gives way first.
 - The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
   the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
   surfaces.
+- SERVO > PLANE > EDIT PLANE: RENAME gives a plane on the card another name, its batches stay with it.
+  DELETE PLANE takes the plane and its batches off the card after a card that asks and a 2s hold; the
+  servos' runs stay. Both are refused while an output is on. A power loss in the middle leaves the
+  plane as it was or the new state.
+- SERVO > PLANE > BATCH: the card of CENTER says `HANDS OFF: each servo moves at its own full speed`
+  beside the hold, and the page says it while a servo goes to the center, on the bench and on an RSN9.
 
 ## 0.24.1-rc7 - 2026-12-25
 

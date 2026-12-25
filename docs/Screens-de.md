@@ -207,6 +207,52 @@ eine ausfallende Empfängerleitung die Durchleitung ausschalten. Der Chip
 entfällt, wo er rechts von x 272 nicht passt. WARTEN, FAILSAFE, SILENT und AUS
 zeigen keinen Chip.
 
+### Versorgungs-Chip
+
+![Der Versorgungs-Chip und seine Hilfe](img/de/band-supply.png)
+
+Solange ein Versorgungsausgang eingeschaltet ist, zeigt ihn die Leiste auf
+jedem Bildschirm in Gelb, links vom Arm-Chip: `7.4V EIN`. Er folgt dem, was
+der IOmcu meldet, nicht dem, was das Panel verlangt hat.
+
+| Chip | Bedeutung |
+| --- | --- |
+| `7.4V EIN` | ein Ausgang ist ein; die Spannung ist gemessen, in Schritten von 0,1V |
+| `7.4V+5V EIN` | zwei sind ein. Die `5V` der Programmierports sind die feste Spannung des Wandlers, kein Messwert |
+| `--V EIN` | ein, ohne Spannungswert: die Messwerte bleiben aus, oder die Platine des Servomoduls misst ihre Schiene nicht |
+| `--V ?` | ein Ausgang antwortet nicht; er kann ein sein |
+
+- Die Ausgänge sind der des PD mini, die 5V der Programmierports auf dem
+  rbmod-Carrier und die Schiene des Servomoduls. Der Ausgang des Modells von
+  SUPPLY erscheint nur in SIM.
+- Eine Lesung, die älter als ihre Grenze ist, zeigt `?`, nie aus: 1500ms beim
+  PD mini und bei den 5V der Ports, und ein Servomodul ohne Rahmen. Nach
+  einer verlorenen Verbindung bleibt das `?`, bis eine Lesung den Ausgang aus
+  zeigt.
+- Ein Servomodul, dessen Rahmen ausbleiben oder das seinen IOmcu verloren
+  hat, zeigt `?`, wenn seine Schiene ein war, und nichts, wenn sie es nie war.
+  Das Modul schaltet die Schiene 300ms nach dem letzten KEEPALIVE des Panels
+  selbst aus und sofort, wenn die Verbindung endet; ohne seinen Heartbeat tut
+  es sein IOmcu. Die Hilfe sagt das anstelle einer Taste.
+- Schaltet eine Programmierung die Versorgung aus und wieder ein, bleibt der
+  Chip stehen, höchstens 13s. Kam in der Sitzung ein STOP, ein Fehler oder ein
+  AUS, verschwindet er mit der ersten Lesung, die den Ausgang aus zeigt, auch
+  in der Auszeit eines VERBINDEN: Der IOmcu schaltet den Ausgang nicht wieder
+  ein.
+- Die Spannung ändert sich, sobald der Messwert 70mV oder mehr von der
+  gezeigten abweicht.
+- Die Hilfe hat eine Zeile je Ausgang: was ein ist, seine Spannung und was
+  ihn ausschaltet: AUSGANG AUS oder PROG 5V AUS auf SUPPLY, SCHIENE AUS
+  auf SERVO NODE. Solange diese Taste keinen Druck annimmt, nennt die Zeile
+  STOP. Das gilt für PROG 5V AUS von VERBINDEN bis zum Ende von VERLASSEN, für
+  AUSGANG AUS, solange eine Sitzung den Ausgang kurz ausgeschaltet hat, und
+  für einen Ausgang, der nicht antwortet.
+- Reicht der Platz rechts von x 272 nicht, weicht zuerst die Laufuhr. Dann
+  wird der Servo-Chip gekürzt, danach entfallen RX>PWM, der Servo-Chip und
+  BENCH oder SIM. Zuletzt lässt der Chip das Wort EIN weg und dann jede
+  Spannung außer der höchsten: `20.0V+`. STOP, der Arm-Chip, FEHLER oder
+  HWSTOP, LINK und die höchste Spannung bleiben immer stehen.
+
 ### Servo-Chip
 
 ![Der Chip eines gescannten Servos und sein Kasten](img/de/band-servo.png)
@@ -2965,8 +3011,9 @@ sofort auf beiden.
   wieder. Ein laufendes VERBINDEN wird abgebrochen, und sein Ausgang geht
   aus. Auch eine
   noch ausstehende Einschaltanforderung von SERVO zählt dazu, wenn der
-  Port das Netzteil übernimmt. Ein anderswo eingeschalteter Ausgang bleibt
-  unverändert. Servoprogrammierung, Tastenfelder und Dialoge gehören zu
+  Port das Netzteil übernimmt. Ein von einer anderen Seite eingeschalteter
+  Ausgang bleibt unverändert; einer, den keine Seite eingeschaltet hat, geht
+  aus (siehe SUPPLY). Servoprogrammierung, Tastenfelder und Dialoge gehören zu
   SERVO; ihr Öffnen ist kein Verlassen. Ein Druck auf AUSGANG AUS während
   des Verlassens wird weiterhin gesendet.
 
@@ -4036,7 +4083,11 @@ ESC über ESC STICK. MOTOR & ESC schaltet keine Versorgung; seine
 ESC-Läufe verwenden eine eigene Stromquelle.
 
 Ein von einer anderen Seite eingeschalteter Ausgang bleibt beim
-Verlassen von SUPPLY unverändert. Tastenfelder, Rückfragen und die
+Verlassen von SUPPLY unverändert. Ein Ausgang, der an ist, ohne dass ihn
+eine Seite eingeschaltet hat, etwa nach einem Neustart nur des Panels, geht
+beim Verlassen von SUPPLY, SERVO, MOTOR & ESC (ESC STICK) oder RECEIVER aus, und das Band
+sagt es; er bleibt an, solange ein Programmierport ihn hält, ein Lauf
+arbeitet oder die DURCHLEITUNG an ist. Tastenfelder, Rückfragen und die
 Optionsliste zählen nicht als Verlassen. VERBINDUNG VERLOREN,
 das kein STOP hat, öffnet sich bei eingeschaltetem Ausgang nicht.
 

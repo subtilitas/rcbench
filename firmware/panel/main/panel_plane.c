@@ -187,6 +187,24 @@ static plane_io_res_t io_remove(void *ctx, const char *path)
     return (unlink(full) == 0) ? PLANE_IO_OK : write_err(errno);
 }
 
+/** @brief plane_io_t.remove_dir: the empty folder goes.  FatFs removes a
+ *         file by the same call, so what the path is comes first.
+ *  @param ctx Not used. @param dir It. @return How it ended. */
+static plane_io_res_t io_remove_dir(void *ctx, const char *dir)
+{
+    (void)ctx;
+    char full[PLANE_FULL];
+    struct stat st;
+    full_of(dir, full);
+    if (stat(full, &st) != 0) {
+        return write_err(errno);
+    }
+    if (!S_ISDIR(st.st_mode)) {
+        return PLANE_IO_ERROR;
+    }
+    return (rmdir(full) == 0) ? PLANE_IO_OK : write_err(errno);
+}
+
 /** @brief plane_io_t.make_dir: the folder made, or there before. */
 static plane_io_res_t io_make_dir(void *ctx, const char *dir)
 {
@@ -214,6 +232,7 @@ static const plane_io_t k_io = {
     .write = io_write,
     .rename = io_rename,
     .remove = io_remove,
+    .remove_dir = io_remove_dir,
     .make_dir = io_make_dir,
 };
 

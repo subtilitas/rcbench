@@ -57,7 +57,7 @@ static pair_why_t pair_takes(bench_pair_t *p, srv_pair_seen_t *seen,
     srv_pair_ask_need(&asks, need);
     pair_node_t n;
     srv_pair_node(&g.c, g.now, &n);
-    const pair_local_t loc = { false, false, false, 0u };
+    const pair_local_t loc = { false, false, false, 0u, false };
     pair_act_t pa;
     const pair_why_t why = bench_pair_arm(p, need, &loc, &n, g.now, &pa);
     srv_pair_own(&g.c, seen, &pa, false, g.now);
@@ -92,7 +92,7 @@ TEST_CASE(a_servo_run_arms_surfaces_only_and_arm_node_every_role)
     pair_node_t n;
     srv_pair_node(&g.c, g.now, &n);
     n.board = 3u;
-    const pair_local_t loc = { false, false, false, 0u };
+    const pair_local_t loc = { false, false, false, 0u, false };
     CHECK_EQ(bench_pair_ready(&need, &loc, &n), PAIR_BOARD);
     /* ARM NODE, the node's own screen: every role, board 3 as well. */
     up();

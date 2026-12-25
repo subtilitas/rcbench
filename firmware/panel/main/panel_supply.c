@@ -15,6 +15,7 @@
 #include "freertos/queue.h"
 
 #include "arming.h"
+#include "band_supply_src.h"
 #include "cmd_judge.h"
 #include "error_sites.h"
 #include "esc_profile.h"
@@ -24,6 +25,7 @@
 #include "link_pages.h"
 #include "outputs.h"
 #include "panel_ang.h"
+#include "panel_band.h"
 #include "panel_ble_sec.h"
 #include "panel_pair.h"
 #include "panel_srv.h"
@@ -991,6 +993,7 @@ void supply_pump(void)
         log_follow_runs();
     }
     supply_step(step_s);
+    panel_band_supply_step();
 
     /* Not after a trip or a lost supply in this step: the switch-off wrote
      * the run's last row already, and the run ends at the next edge.  No
@@ -1216,9 +1219,10 @@ void supply_link_service(void)
             break;
         }
     }
-    /* Read while the PD mini is in use, or while something written waits on
-     * a read; a disabled one settled costs nothing. */
-    if ((w.en || !supply_link_settled(&s_supply_link))
+    /* Read while the PD mini is in use, while its output was on, may be on or
+     * a module still wired as last read, or while something written waits on a
+     * read; a disabled one read off and settled costs nothing. */
+    if ((band_supply_page_in_use(&s_supply_link, w.en) || !supply_link_settled(&s_supply_link))
         && supply_link_read_due(&s_supply_link, now_ms())) {
         link_msg_t reply = { 0 };
         /* A 4.3 IOmcu's page ends before BAUD_FOUND. */

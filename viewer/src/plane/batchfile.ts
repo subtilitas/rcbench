@@ -1,9 +1,9 @@
 // batch_NNN.csv: a batch's results (shared/plane/plane_batch_file.c), formats
-// 1 and 2.  Format 1 has neither the line `plane` nor the cells after `run`:
+// 1 to 3.  Format 2 has no `left_` cells.  Format 1 has neither the line `plane` nor the cells after `run`:
 // what those say is not known then, neither what its throws were read about.
 
 import {
-  ASKS, ASK_RANGE, BATCH_COLUMNS, BATCH_COLUMNS_1, BATCH_FORMAT, BATCH_HEAD, BATCH_MAX, BOUND, MAKERS, POSITIONS, PULSES, RUNS, STATES,
+  ASKS, ASK_RANGE, BATCH_COLUMNS, BATCH_COLUMNS_1, BATCH_COLUMNS_2, BATCH_FORMAT, BATCH_HEAD, BATCH_MAX, BOUND, MAKERS, POSITIONS, PULSES, RUNS, STATES,
   TARGETS, TYPES,
 } from '../gen/plane_tables.ts';
 import { type Goals, Refused, type Result, bare, cellsOf, frame, goalsOk, place, readWhole, servoId, together, whole } from './lines.ts';
@@ -31,6 +31,8 @@ export interface Row {
   supply: number;
   /** The two values before a run that failed after a write; 0 for none. */
   restore: [number, number];
+  /** LIMIT RUN: the share of the travel, %, of an end a person chose not to write; null for none. */
+  left: [number | null, number | null];
 }
 
 /** A batch's file in memory. */
@@ -105,10 +107,17 @@ function readFamily(c: Record<string, string>, no: number): string {
   return family;
 }
 
+/** A share, 0 to 99%; null for an empty cell (read_left()). */
+function share(s: string, no: number): number | null {
+  const v = s === '' ? null : num(s, no);
+  if (v !== null && v > 99) throw new Refused('VALUE', no);
+  return v;
+}
+
 /** The cells since format 2; for format 1 what they say is not known. */
-function readMore(c: Record<string, string>, no: number, format: number, throws: boolean): Pick<Row, 'about' | 'line' | 'travel' | 'hold' | 'free' | 'way' | 'own' | 'supply' | 'restore'> {
+function readMore(c: Record<string, string>, no: number, format: number, throws: boolean): Pick<Row, 'about' | 'line' | 'travel' | 'hold' | 'free' | 'way' | 'own' | 'supply' | 'restore' | 'left'> {
   if (format < 2) {
-    return { about: throws ? 'UNKNOWN' : 'AXIS', line: 0, travel: 0, hold: 0, free: [0, 0], way: '', own: false, supply: 0, restore: [0, 0] };
+    return { about: throws ? 'UNKNOWN' : 'AXIS', line: 0, travel: 0, hold: 0, free: [0, 0], way: '', own: false, supply: 0, restore: [0, 0], left: [null, null] };
   }
   const about = c.line_deg === 'unknown' ? 'UNKNOWN' : c.line_deg === '' ? 'AXIS' : 'LINE';
   const supply = c.supply_v === '' ? 0 : deg(c.supply_v!, no);
@@ -118,6 +127,7 @@ function readMore(c: Record<string, string>, no: number, format: number, throws:
     free: [numOr0(c.free_1000us_ma!, no), numOr0(c.free_2000us_ma!, no)],
     way: (['', 'up', 'down'] as const)[place(c.way_1000us!, ['', 'up', 'down'], no)]!,
     own: place(c.current_of!, ['rail', 'port'], no) === 1, supply, restore: [numOr0(c.restore_1!, no), numOr0(c.restore_2!, no)],
+    left: [share(c.left_1000us_pct ?? '', no), share(c.left_2000us_pct ?? '', no)],
   };
 }
 
@@ -154,7 +164,7 @@ export const thenOf = (b: Batch, now: Plane | null): Shape | undefined => b.shap
 /** Reads batch_NNN.csv (plane_batch_parse() without a plane). */
 export const readBatch = (text: string): Result<Batch> => readWhole(() => {
   const { format, lines } = frame(text, BATCH_HEAD, BATCH_FORMAT, BATCH_MAX, 5);
-  const columns = format >= 2 ? BATCH_COLUMNS : BATCH_COLUMNS_1;
+  const columns = [BATCH_COLUMNS_1, BATCH_COLUMNS_2, BATCH_COLUMNS][format - 1]!;
   const keys = ['batch', 'run', 'writes', 'pulses', 'check', ...(format >= 2 ? ['plane'] : [])];
   const end = lines.pop()!;
   const values = keys.map((key, i) => {

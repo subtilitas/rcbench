@@ -34,6 +34,7 @@
 #include "outputs_screen.h"
 #include "overview_screen.h"
 #include "panel.h"
+#include "panel_band.h"
 #include "panel_cu_images.h"
 #include "panel_la.h"
 #include "balance_screen.h"
@@ -806,6 +807,7 @@ void panel_frame_loop(void)
         (void)scan_flow_pull(panel_scan_has_line, panel_scan_take_line);
         scan_flow_tick(now_ms(), &status);
         scan_flow_status(&status);
+        panel_band_supply(status.supply);
         ui_router_set_status(&status);
         {
             /* The Dial's view and commands, and the screen model its

@@ -471,6 +471,9 @@ UI_NODE_SRV_TEXT(NSS_T_B_APP,
 UI_NODE_SRV_TEXT(NSS_T_B_APP_ON,
     "ON: APP ARMS WITH THE CARD",
     "EIN: APP AUF ARMED MIT KARTE")
+UI_NODE_SRV_TEXT(NSS_T_B_FREE,
+    "A PAIRED PANEL STARTS A RUN WITHOUT A HOLD HERE",
+    "GEKOPPELTES PANEL STARTET LAUF OHNE HALTEN HIER")
 UI_NODE_SRV_TEXT(NSS_T_B_APP_OFF,
     "OFF: APP READS AND STOPS",
     "AUS: APP LIEST UND STOPPT")
@@ -607,6 +610,28 @@ UI_NODE_SRV_TEXT(NSS_T_B_ALL_OFF,
 UI_NODE_SRV_TEXT(NSS_T_RUN_TITLE,
     "ARM FOR ONE RUN",
     "ARM FÜR EINEN LAUF")
+/* The RUN page: the port a paired panel runs by its own hold */
+UI_NODE_SRV_TEXT(NSS_T_RUNS,
+    "S%u RUNS FROM THE PANEL",
+    "S%u LÄUFT VOM PANEL AUS")
+/* The same page between two ports of a row: every output off */
+UI_NODE_SRV_TEXT(NSS_T_NEXT,
+    "S%u DONE, ROW NOT OVER YET",
+    "S%u FERTIG, REIHE LÄUFT NOCH")
+/* The overview's strip: a paired panel may start a run without a hold here */
+UI_NODE_SRV_TEXT(NSS_T_FREE,
+    "PANEL: NO HOLD HERE",
+    "PANEL: OHNE HALTEN")
+UI_NODE_SRV_TEXT(NSS_T_OUT_ON,
+    "OUTPUT ON",
+    "AUSGANG EIN")
+/* Every port has power: the board has no port switches */
+UI_NODE_SRV_TEXT(NSS_T_OUT_ALL,
+    "ALL PORTS ON",
+    "ALLE PORTS EIN")
+UI_NODE_SRV_TEXT(NSS_T_OUT_OFF,
+    "OUTPUT OFF",
+    "AUSGANG AUS")
 /* The splash's role line */
 UI_NODE_SRV_TEXT(NSS_T_ROLE,
     "SERVO NODE",
@@ -701,6 +726,10 @@ UI_NODE_NOTE(NSR_N_ALL_OFF,
 UI_NODE_NOTE(NSR_N_ON_BUSY,
     "ON UNDER WAY",
     "EIN LÄUFT")
+/* A central's ON that no run holds, or past its port or voltage */
+UI_NODE_NOTE(NSR_N_GRANT,
+    "ARM NODE FIRST",
+    "ERST ARM MODUL")
 /* Before a note: REFUSED: NO PANEL */
 UI_NODE_NOTE(NSR_N_REFUSED,
     "REFUSED",

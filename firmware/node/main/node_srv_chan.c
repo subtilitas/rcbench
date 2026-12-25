@@ -255,6 +255,11 @@ static void do_chan(const nsw_op_t *o)
     uint8_t res = RCNODE_SOR_TAKEN;
     if (o->op == RCNODE_OP_SRV_SETMV) {
         why = nsw_judge_setmv(v, gate, o->b, (o->a & RCNODE_SMV_HOLD) != 0u);
+        const uint16_t set = v->power[LINK_PW_RAIL_MV];
+        if (why == RCNODE_SOY_OK && (set == 0u || o->b > set)
+            && !node_srv_link_mv_ok(o->b)) {
+            why = RCNODE_SOY_GRANT;     /* a lower one is always taken */
+        }
         if (why == RCNODE_SOY_OK) {
             res = write_keep(LINK_PAGE_POWER, LINK_PW_RAIL_MV, 1u, &o->b, &why);
             node_srv_link_poll_now(NODE_SRV_ROW_POWER);

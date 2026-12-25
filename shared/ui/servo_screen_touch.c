@@ -10,6 +10,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "prog_registry.h"
+#include "servo_end_ask.h"
 #include "servo_screen.h"
 
 #include <math.h>
@@ -362,6 +363,10 @@ void svs_event_body(const touch_event_t *evt)
     prog_armed(bench_arming());
     if (s.fn == SERVO_FN_HUB) {
         hub_event(evt);
+        return;
+    }
+    /* LIMIT RUN's question over the left column. */
+    if (s.fn == SERVO_FN_LIMRUN && !modal_open() && ea_event(evt, page_area())) {
         return;
     }
     const int px = evt->point.x, py = evt->point.y;

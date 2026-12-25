@@ -204,6 +204,7 @@ typedef enum {
 typedef struct {
     uint32_t errors;     /**< the feed's, at the last tap or hold       */
     uint32_t offs;       /**< the feed's, at the last CONNECT           */
+    bool     was_read;   /**< that CONNECT's first read has ended well  */
     esc_prog_feed_t f;       /**< the last feed                               */
     esc_prog_gate_t *gate;   /**< esc_prog_gate_set()                         */
     uint32_t next_id;        /**< the next command's id                       */
@@ -331,6 +332,13 @@ void esc_prog_abort(esc_prog_t *p);
  * @return The message.
  */
 esc_prog_msg_t esc_prog_message(const esc_prog_t *p, uint16_t *detail);
+
+/**
+ * @brief Whether a CONNECT is under way, up to the end of its first read.
+ * @param p the model
+ * @return true while one is
+ */
+bool esc_prog_connecting(const esc_prog_t *p);
 
 /**
  * @brief Whether the page holds a pin, or is asked to: any writer's.  ARM, the

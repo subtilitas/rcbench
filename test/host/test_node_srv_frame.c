@@ -72,10 +72,11 @@ static const uint8_t k_addr[6] = { 1, 2, 3, 4, 5, 6 };
 
 static const node_srv_sink_t k_rec = { rec_ka, rec_stop, rec_arm, rec_safe,
                                        rec_pwrep, rec_power, rec_chan, NULL, NULL,
-                                       NULL, NULL, NULL, NULL };
+                                       NULL, NULL, NULL, NULL, NULL };
 /** A sink of the four panel posts only. */
 static const node_srv_sink_t k_rec4 = { rec_ka, rec_stop, rec_arm, rec_safe,
-                                        NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL };
+                                        NULL, NULL, NULL, NULL, NULL,
+                                        NULL, NULL, NULL, NULL, NULL };
 
 /** A write of @p op with its value. */
 static rcnode_ctl_t ctl(uint8_t op, uint8_t ka, uint16_t arm)
@@ -192,6 +193,32 @@ TEST_CASE(the_frame_carries_the_policys_arm_why)
     }
     node_srv_frame_fill(NULL, 0u, &f);
     CHECK_EQ(f.arm_why, 0u);
+}
+
+TEST_CASE(the_offs_pressed_here_ride_in_bits_14_and_15)
+{
+    node_srv_view_t v;
+    rcnode_srv_t f;
+    uint8_t b[RCNODE_SRV_LEN];
+    rcnode_pkt_t p;
+    view(&v, 4u);
+    memset(&f, 0, sizeof f);
+    node_srv_frame_fill(&v, 0u, &f);
+    const uint16_t rest = f.flags;
+    CHECK_EQ(rest & RCNODE_SF_OFFS_MASK, 0u);
+    for (unsigned n = 0u; n <= 0xFFu; ++n) {
+        v.offs_here = (uint8_t)n;
+        node_srv_frame_fill(&v, 0u, &f);
+        CHECK_EQ(f.flags, rest | ((n & 3u) << 14));
+        node_srv_frame_bond(&f, true, true, true);    /* leaves the count */
+        CHECK_EQ(rcnode_enc_srv(&f, b, sizeof b), RCNODE_SRV_LEN);
+        CHECK_EQ(rcnode_decode(b, sizeof b, &p), RCNODE_OK);
+        CHECK_EQ(p.u.srv.flags >> 14, n & 3u);
+    }
+    /* The count says nothing of the IOmcu: it goes without its IDENTITY. */
+    v.linked = false;
+    node_srv_frame_fill(&v, 0u, &f);
+    CHECK_EQ(f.flags & RCNODE_SF_OFFS_MASK, RCNODE_SF_OFFS_MASK);
 }
 
 TEST_CASE(nothing_of_the_iomcu_before_its_identity)
@@ -313,11 +340,13 @@ TEST_CASE(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag)
 static int s_run_begin, s_run_end;
 static uint16_t s_run_roles;
 static uint8_t s_run_addr[6];
-static void rec_run(bool begin, uint16_t roles, const uint8_t addr[6])
+static int s_run_go;
+static void rec_run(const rcnode_ctl_t *c, const uint8_t addr[6])
 {
-    s_run_begin += begin ? 1 : 0;
-    s_run_end += begin ? 0 : 1;
-    s_run_roles = roles;
+    s_run_go += c->op == RCNODE_OP_SRV_GRANT ? 1 : 0;
+    s_run_begin += c->run_on != 0u ? 1 : 0;
+    s_run_end += c->op == RCNODE_OP_SRV_RUN && c->run_on == 0u ? 1 : 0;
+    s_run_roles = c->arm;
     memcpy(s_run_addr, addr, sizeof s_run_addr);
 }
 
@@ -337,6 +366,11 @@ TEST_CASE(run_posts_its_begin_and_end_with_the_central)
     c.arm = 0u;
     CHECK(node_srv_frame_control(&c, NULL, &k));
     CHECK_EQ(s_run_end, 1);
+    const rcnode_ctl_t go = ctl(RCNODE_OP_SRV_GRANT, 0u, 0x0002u);
+    CHECK(node_srv_frame_control(&go, k_addr, &k));
+    CHECK_EQ(s_run_go, 1);
+    CHECK_EQ(memcmp(s_run_addr, k_addr, 6), 0);
+    CHECK(!node_srv_frame_control(&go, k_addr, &k_rec));
     CHECK(!node_srv_frame_control(&c, k_addr, &k_rec));
     node_srv_view_t v;
     view(&v, 4u);
@@ -349,14 +383,43 @@ TEST_CASE(run_posts_its_begin_and_end_with_the_central)
     CHECK_EQ(f.arm, RCNODE_SRV_ARM_ASK);
 }
 
+static char s_who[RCNODE_UNAME_MAX + 1u];
+static void rec_who(const char *name)
+{
+    (void)snprintf(s_who, sizeof s_who, "%s", name);
+}
+
+/* The bond is asked for each write whose post depends on it: a grant, a run or
+ * an ACCEPT taken as one without a bond opens the card. */
+TEST_CASE(every_write_with_a_card_carries_its_bond)
+{
+    CHECK(node_srv_frame_wants_bond(RCNODE_OP_SRV_ARM));
+    CHECK(node_srv_frame_wants_bond(RCNODE_OP_SRV_ACCEPT));
+    CHECK(node_srv_frame_wants_bond(RCNODE_OP_SRV_RUN));
+    CHECK(node_srv_frame_wants_bond(RCNODE_OP_SRV_GRANT));
+    CHECK(!node_srv_frame_wants_bond(RCNODE_OP_SRV_STOP));
+}
+
+TEST_CASE(the_panels_name_is_posted)
+{
+    node_srv_sink_t k = k_rec;
+    rcnode_ctl_t c = ctl(RCNODE_OP_SRV_WHO, 0u, 0u);
+    memcpy(c.name, "rcbench-1A2B", 13u);
+    CHECK(!node_srv_frame_control(&c, k_addr, &k));
+    k.who = rec_who;
+    CHECK(node_srv_frame_control(&c, k_addr, &k));
+    CHECK_STR_EQ(s_who, "rcbench-1A2B");
+}
+
 TEST_CASE(arm_and_accept_carry_the_centrals_address_and_nothing_else_does)
 {
     CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ARM));
     CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_ACCEPT));
     CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_RUN));
+    CHECK(node_srv_frame_wants_addr(RCNODE_OP_SRV_GRANT));
     for (unsigned op = 0u; op < 256u; ++op) {
         if (op != RCNODE_OP_SRV_ARM && op != RCNODE_OP_SRV_ACCEPT
-            && op != RCNODE_OP_SRV_RUN) {
+            && op != RCNODE_OP_SRV_RUN && op != RCNODE_OP_SRV_GRANT) {
             CHECK(!node_srv_frame_wants_addr((uint8_t)op));
         }
     }
@@ -588,7 +651,7 @@ TEST_CASE(the_frame_names_the_links_bond_and_app_mode)
             rcnode_srv_t f;
             memset(&f, 0, sizeof f);
             node_srv_frame_fill(&v, 0u, &f);
-            node_srv_frame_bond(&f, b != 0, a != 0);
+            node_srv_frame_bond(&f, b != 0, a != 0, true);
             uint8_t buf[RCNODE_SRV_LEN];
             f.hdr.type = RCNODE_T_SRV;
             CHECK_EQ(rcnode_enc_srv(&f, buf, sizeof buf), (size_t)RCNODE_SRV_LEN);
@@ -597,16 +660,20 @@ TEST_CASE(the_frame_names_the_links_bond_and_app_mode)
             const rcnode_srv_t d = p.u.srv;
             CHECK_EQ((d.flags & RCNODE_SF_BONDED) != 0u, b != 0);
             CHECK_EQ((d.flags & RCNODE_SF_APP_MODE) != 0u, a != 0);
+            CHECK_EQ((d.flags & RCNODE_SF_RUN_FREE) != 0u, a != 0 && b != 0);
+            node_srv_frame_bond(&f, true, true, false);
+            CHECK_EQ(f.flags & RCNODE_SF_RUN_FREE, 0u);
             CHECK_EQ(d.flags & (RCNODE_SF_BEAT | RCNODE_SF_THR_AGED),
                      RCNODE_SF_BEAT | RCNODE_SF_THR_AGED);
             /* Cleared again on a link that is not bonded. */
-            node_srv_frame_bond(&f, false, false);
-            CHECK_EQ(f.flags & (RCNODE_SF_BONDED | RCNODE_SF_APP_MODE), 0u);
+            node_srv_frame_bond(&f, false, false, true);
+            CHECK_EQ(f.flags & (RCNODE_SF_BONDED | RCNODE_SF_APP_MODE
+                                | RCNODE_SF_RUN_FREE), 0u);
         }
     }
     /* The bits are free of every other flag. */
     CHECK_EQ((RCNODE_SF_BONDED | RCNODE_SF_APP_MODE) & 0x01FFu, 0u);
-    node_srv_frame_bond(NULL, true, true);
+    node_srv_frame_bond(NULL, true, true, true);
 }
 
 /** @brief A view whose IOmcu is taken and whose STATUS is read. */
@@ -677,7 +744,7 @@ TEST_CASE(the_frame_says_whether_the_iomcu_sees_the_heartbeat)
     rcnode_srv_t g;
     memset(&g, 0, sizeof g);
     node_srv_frame_fill(&v, 0u, &g);
-    node_srv_frame_bond(&g, true, true);
+    node_srv_frame_bond(&g, true, true, false);
     CHECK_EQ(g.flags & (RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN),
              RCNODE_SF_HB_KNOWN | RCNODE_SF_HB_SEEN);
 }
@@ -719,9 +786,12 @@ int main(void)
     RUN(an_open_card_reads_arm_ask_and_acceptance_is_a_flag);
     RUN(accept_posts_its_card_and_the_open_card_reads_safe_with_a_flag);
     RUN(run_posts_its_begin_and_end_with_the_central);
+    RUN(every_write_with_a_card_carries_its_bond);
+    RUN(the_panels_name_is_posted);
     RUN(arm_and_accept_carry_the_centrals_address_and_nothing_else_does);
     RUN(board_4_reads_its_rail_from_power_and_board_3_from_supply);
     RUN(the_frame_carries_the_policys_arm_why);
+    RUN(the_offs_pressed_here_ride_in_bits_14_and_15);
     RUN(nothing_of_the_iomcu_before_its_identity);
     RUN(every_policy_state_encodes);
     RUN(the_frame_names_the_links_bond_and_app_mode);

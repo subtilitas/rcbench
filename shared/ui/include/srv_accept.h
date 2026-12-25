@@ -26,6 +26,11 @@
  *   stands no other goes, whether the card is held, refused or given up
  *   (PAIR_CARD_MS, 11000ms): leaving the screen and coming back asks again,
  *   and so does a person's ASK AGAIN (srv_accept_again()).
+ * - A node that accepts a paired panel without its card (RCNODE_SF_RUN_FREE)
+ *   takes this ACCEPT without a person there.  It is no answer to a STOP:
+ *   while the node reads STOPPED none goes until the panel's own STOP, which
+ *   bench_pair.h latches for it, was latched and reset by a person after it.
+ *   PANEL LOST under a link that stands is latched and reset the same way.
  * - Not on a link that already holds a card, not while the pair holds or
  *   waits for anything (PAIR_IDLE only), not while the node reads other
  *   than SAFE, not while the local bench is ARMED or arming, not while the
@@ -76,7 +81,9 @@ typedef struct {
 
 /** @brief The ask, the control task's own. */
 typedef struct {
-    bool asked;  /**< an ACCEPT went for the need standing */
+    bool asked;   /**< an ACCEPT went for the need standing */
+    bool stopped; /**< the panel's STOP stood at the last step */
+    bool freed;   /**< a person reset it, and none stood since */
 } srv_accept_t;
 
 /**
@@ -102,7 +109,8 @@ bool srv_pwrep_need(const srv_need_in_t *in, bool srvn_open);
  * @brief Whether an ACCEPT may go now, the need left out: the node up on a
  *        bonded link with its IOmcu, its link holding no card, the node
  *        SAFE, the pair idle,
- *        the local bench neither ARMED nor arming, no STOP latched.
+ *        the local bench neither ARMED nor arming, no STOP latched here and
+ *        none in the node's last KEEPALIVE.
  * @param node      The node as the pair reads it.
  * @param local     The local bench.
  * @param pair_idle The pair is PAIR_IDLE.

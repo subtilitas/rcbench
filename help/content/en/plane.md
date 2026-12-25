@@ -20,6 +20,8 @@ NEW PLANE asks what it is, then for its name and its surfaces. For servos on the
 
 SERVOS PLUG INTO is the bench or a [servo node](servo.md#servo-node). CREATE writes the plane to the card.
 
+EDIT PLANE on the drawing opens these questions again. RENAME there gives the plane another name; its batches stay with it. DELETE PLANE takes the plane and its batches off the card after a 2s hold; the servos' runs stay. Neither works while an output is on. When the panel says that two folders share the plane's files, a power loss cut a RENAME: copy the folder to a computer before you accept a repair of the card, then delete both names on the card. If the second one does not go, have the card checked first, then delete it. Copy the folder back under one name, `plane.csv` first.
+
 ## 2. Give each surface its servo
 
 ![A glider with its servos](view:plane-edit)
@@ -70,7 +72,7 @@ The card names the surface. For RUDDER AUTO, clip the angle node flat onto it, o
 
 At the first RUDDER AUTO of a surface, say which way it moved, seen from behind. STOP switches every output off at once. A run that fails after it wrote leaves other values in the servo: RESTORE on SERVO > KST or SERVO > HITEC gives the old ones back.
 
-On a servo node, hold 2s on the node too: ACCEPT THIS PANEL once, ARM FOR ONE RUN after each hold here.
+On a servo node paired with this panel, APP MODE on, the hold here is the only one; look at the plane first. Without port switches on the node every servo plugged in gets the voltage. STOP on the node ends the run and sets STOP here too. With APP MODE off or older firmware, hold 2s on the node too: ACCEPT THIS PANEL once, ARM FOR ONE RUN after each hold here.
 
 ![Plug the next servo in](view:plane-batch-plug)
 

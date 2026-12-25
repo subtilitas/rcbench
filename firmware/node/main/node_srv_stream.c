@@ -25,7 +25,7 @@ void node_srv_stream_send(const node_srv_view_t *view, uint8_t *events,
     bool bonded = false;
     bool app_mode = false;
     node_srv_bsec_flags(&bonded, &app_mode);
-    node_srv_frame_bond(&f, bonded, app_mode);
+    node_srv_frame_bond(&f, bonded, app_mode, view->run_free);
     uint8_t b[RCNODE_SRV_LEN];
     if (rcnode_enc_srv(&f, b, sizeof b) == sizeof b) {
         node_ble_stream(b, sizeof b);

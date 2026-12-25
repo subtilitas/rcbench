@@ -508,6 +508,10 @@ The commands below are the single steps:
 cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
 cmake --build test/host/build
 ctest --test-dir test/host/build --output-on-failure
+# With ESP-IDF v6.1 in IDF_PATH it has one suite more, plane_store_fat: PLANE's RENAME
+# and DELETE on the FatFs source of ESP-IDF, the power gone after each sector
+# write. CMake says when it is left out. The CI job of the host suite has no ESP-IDF;
+# panel.yml runs this one suite beside the default panel image.
 
 # browser test of the Wi-Fi page's file manager (The file manager's browser
 # test)
@@ -737,6 +741,7 @@ from the SD card's `BENCH/UPDATES`, and checks it again before it sends it
 | `tools/ci_gate.py` | waits for the CI run on a commit and fails unless one passed; run by `release.yml` and by a manual run of `docs.yml` before anything is published |
 | `tools/ci_changes.py` | decides which firmware images the CI run of a pull request builds; `--join` is the step of the required checks that accepts a skipped image job only on that decision; `--covers AREA BUILD_DIR` holds a build's compile commands to the folders the decision uses; `--check`, which CI runs, fails on a source of an image with an `#include` that has `../` |
 | `tools/ci_shards.py` | the C files clang-tidy and cppcheck read in CI and their shards: `files ANALYSER --shard I/N`, `options` (cppcheck's options), `pack` (the records of a cppcheck shard); `--check`, which CI runs, fails unless every C file is in exactly one shard of each |
+| `tools/suite_shards.py` | `run BUILD --shard I/N` builds the programs that a part of the host suite needs and runs that part, `list` prints it; reads the tests and their programs from the build folder CMake configured with Ninja, keeps tests that hand files to each other in one part, and stops when CTest would run another set |
 | `tools/release.py`, `tools/release_texts.tsv` | `bump X.Y.Z[-rcN]` moves the version of the tree, `pages X.Y.Z[-rcN]` moves the web pages to a published release, `size` writes the size of the built release image of the panel into Performance, `version` prints the tree's version; `--check` fails when a text of the docs names another version than `rcbench_version.h` ([Cutting a release](#cutting-a-release)) |
 | `tools/release_kind.py` | reads a release tag and prints its kind, `testing` for a release candidate (`-rcN`) or an odd minor number and `stable` for an even one, with the `prerelease` and `latest` flags `release.yml` publishes by; with the tags of the full releases on GitHub after it, `latest` is `false` for a stable tag older than one of them; exits 1 on a tag out of form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | runs Doxygen 1.18.0 with the `Doxyfile` over the C of `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` and `testbench/touch-injector/core/`, without the generated tables, and compares its warnings, as file, message and the text of the line they name, without the line number, with `tools/doc_check_baseline.txt`; adds a warning for a C file without a `@file` block or without its `@brief`; `--check` fails on a warning not in the baseline and on a baseline line the tree does not produce, and with `--base REF` on any warning in a C file added since the merge base with `REF`, on a changed line or its comment block, for a missing `@file` block in a changed file, and on a comment block without `@brief` that the change adds or edits; a renamed file counts as new; `--update` rewrites the baseline. It also counts, with `tools/doc_gaps.py`, static helpers without `@param` or `@return`, comment blocks without `@brief` and enumerators without a text, and fails on a file with more of them than `tools/doc_gaps_baseline.txt` holds; `--update` only lowers those counts, `--update FILE` writes a file's. `tools/doc_gaps_names.txt` lists the enumerators whose name says it all, with the reason. The HTML in `build/doxygen/html/` is the [C API (application programming interface) reference](https://subtilitas.github.io/rcbench/api/) |
@@ -823,17 +828,20 @@ update and recovery, failures and the Bluetooth LE service.
 | `pages.yml` | the label `ci` added to a pull request, whatever it changes; a push to `main` touching `configurator/`, `flasher/`, `viewer/`, `inlay/`, `help/`, `docs/img/`, the help generator, `tools/flash_manifest.py`, the `Doxyfile` or `tools/install_doxygen.sh` (a push to a pull request starts no run); a push to `main` touching the C sources as well; a manual run on `main`, which `release.yml` starts after a release | type check, tests, data check, size budget and browser tests of the configurator; type check, tests, licence file check, size budget and browser tests of the web flasher; the table check, type check, tests, size budget and browser tests of the log viewer; the catalogue check, type check, tests, size budget, single-file build and browser tests of the inlay creator, and in a job of its own the STEP files it writes read by Open CASCADE (`tools/inlay_step_check.py`); the firmware images of the 6 newest releases and the newest stable one for the flasher (`tools/flash_manifest.py`); the web help build of `tools/help_site.py`; the C API reference built by Doxygen 1.18.0; on a push to `main` or a manual run on `main` it publishes the built page to GitHub Pages, with the web help under `help/`, the API reference under `api/`, the flasher under `flash/`, the log viewer under `logs/` and the inlay creator under `inlay/`. A run that changes only the C sources, the `Doxyfile` or `tools/install_doxygen.sh` builds the configurator page without its checks and runs no browser test. A pull request that touches none of these paths runs no job but `Web apps`. That check reports on every run: it passes when each needed job succeeded or none is needed, and fails when a needed job failed, was cancelled or was skipped |
 
 Every job runs on Ubuntu 26.04 (`runs-on: ubuntu-26.04`), not on
-`ubuntu-latest`. The host suite is five parallel jobs: `Host suite, build and
-ctest`, `Host suite under sanitizers`, `Host suite coverage`, `Checks that hold
-prose and generated files to the tree` and `Frame cost of every screen`. Each
+`ubuntu-latest`. The host suite runs in parallel jobs: `Host suite, build and
+ctest`, `Host suite under sanitizers (1/3)` to `(3/3)`, `Host suite coverage`,
+`Checks that hold prose and generated files to the tree` and `Frame cost of
+every screen`. Each of the three under sanitizers builds and runs a third of the
+tests (`tools/suite_shards.py`). Each job
 installs its packages through the composite action
 `.github/actions/host-deps`. Every apt install in CI first runs
 `.github/actions/apt-prepare`: it removes the runner's Google and Microsoft
 package lists, makes a download that receives no data for 30s retry up to 3
 times, and runs `apt-get update`. `host-deps` keeps the downloaded `.deb`
 files in an `actions/cache` entry keyed on its own file, so a slow mirror
-costs only the packages that changed since the entry was saved. The job `Host suite, coverage and the checks that
-hold prose to the tree` needs the five, `Tool tests` and `Web file manager
+costs only the packages that changed since the entry was saved. valgrind comes with
+the input `valgrind` alone: it needs the debug files of the exact C library. The job `Host suite, coverage and the checks that
+hold prose to the tree` needs them, `Tool tests` and `Web file manager
 browser test`, runs also when one of them fails, and fails unless all succeed;
 it is the name the branch ruleset requires.
 The compilers of that image are gcc 15.2 for the host build and

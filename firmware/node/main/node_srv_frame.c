@@ -26,7 +26,8 @@ _Static_assert((int)NODE_SRV_ARM_OK == (int)RCNODE_ARMWHY_NONE
                && (int)NODE_SRV_ARM_BUSY == (int)RCNODE_ARMWHY_BUSY
                && (int)NODE_SRV_ARM_WAIT_OUT == (int)RCNODE_ARMWHY_WAIT
                && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_NACK
-               && (int)NODE_SRV_ARM_NACK == (int)RCNODE_ARMWHY_MAX,
+               && (int)NODE_SRV_ARM_NO_GRANT == (int)RCNODE_ARMWHY_GRANT
+               && (int)NODE_SRV_ARM_NO_GRANT == (int)RCNODE_ARMWHY_MAX,
                "the frame's arm_why is the policy's");
 _Static_assert(NODE_SRV_EV_STOP == RCNODE_SEV_STOP
                && NODE_SRV_EV_KA_LOST == RCNODE_SEV_KA_LOST
@@ -62,7 +63,8 @@ _Static_assert((int)NODE_SRV_PW_OK == (int)RCNODE_SPY_OK
                && (int)NODE_SRV_PW_OFF_OWED == (int)RCNODE_SPY_OFF_OWED
                && (int)NODE_SRV_PW_NO_SUPPLY == (int)RCNODE_SPY_NO_SUPPLY
                && (int)NODE_SRV_PW_SUPPLY_UNSET == (int)RCNODE_SPY_SUPPLY_UNSET
-               && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY,
+               && (int)NODE_SRV_PW_ON_BUSY == (int)RCNODE_SPY_ON_BUSY
+               && (int)NODE_SRV_PW_GRANT == (int)RCNODE_SPY_GRANT,
                "the rail packet's why is the policy's");
 _Static_assert(LINK_PW_STATE_FAULT == RCNODE_SPS_MAX,
                "the rail packet's last state is board 4's FAULT");
@@ -134,11 +136,18 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
         }
         sink->stall(c);
         return true;
+    case RCNODE_OP_SRV_WHO:
+        if (sink->who == NULL) {
+            return false;
+        }
+        sink->who(c->name);
+        return true;
     case RCNODE_OP_SRV_RUN:
+    case RCNODE_OP_SRV_GRANT:
         if (sink->run == NULL) {
             return false;
         }
-        sink->run(c->run_on != 0u, c->arm, addr != NULL ? addr : k_none);
+        sink->run(c, addr != NULL ? addr : k_none);
         return true;
     case RCNODE_OP_SRV_WINREP:
     case RCNODE_OP_SRV_SETMV:
@@ -159,7 +168,12 @@ bool node_srv_frame_control(const rcnode_ctl_t *c, const uint8_t addr[6],
 bool node_srv_frame_wants_addr(uint8_t op)
 {
     return op == RCNODE_OP_SRV_ARM || op == RCNODE_OP_SRV_ACCEPT
-           || op == RCNODE_OP_SRV_RUN;
+           || op == RCNODE_OP_SRV_RUN || op == RCNODE_OP_SRV_GRANT;
+}
+
+bool node_srv_frame_wants_bond(uint8_t op)
+{
+    return node_srv_frame_wants_addr(op);
 }
 
 bool node_srv_frame_tunnel(const rcnode_tun_t *t, const node_srv_sink_t *sink)
@@ -222,6 +236,7 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     const node_srv_hb_t hb = node_srv_hb_seen(v);
     f |= hb != NODE_SRV_HB_UNKNOWN ? RCNODE_SF_HB_KNOWN : 0u;
     f |= hb == NODE_SRV_HB_SEEN ? RCNODE_SF_HB_SEEN : 0u;
+    f |= (uint16_t)((v->offs_here << RCNODE_SF_OFFS_SHIFT) & RCNODE_SF_OFFS_MASK);
     out->flags = f;
     out->board = (uint8_t)reg_if(id, v->board);
     out->minor = (uint8_t)reg_if(id, v->identity[LINK_ID_PROTOCOL_MINOR]);
@@ -240,14 +255,17 @@ void node_srv_frame_fill(const node_srv_view_t *v, uint8_t events,
     out->arm_why = v->pol.arm_why;
 }
 
-void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode)
+void node_srv_frame_bond(rcnode_srv_t *f, bool bonded, bool app_mode,
+                         bool run_free)
 {
     if (f == NULL) {
         return;
     }
-    uint16_t g = (uint16_t)(f->flags & ~(RCNODE_SF_BONDED | RCNODE_SF_APP_MODE));
+    uint16_t g = (uint16_t)(f->flags & ~(RCNODE_SF_BONDED | RCNODE_SF_APP_MODE
+                                         | RCNODE_SF_RUN_FREE));
     g |= bonded ? RCNODE_SF_BONDED : 0u;
     g |= app_mode ? RCNODE_SF_APP_MODE : 0u;
+    g |= bonded && app_mode && run_free ? RCNODE_SF_RUN_FREE : 0u;
     f->flags = g;
 }
 

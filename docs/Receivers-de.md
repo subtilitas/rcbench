@@ -492,7 +492,8 @@ Servoversorgung unter den Spuren, oder an einem eigenen BEC (battery eliminator 
   wer immer den Ausgang eingeschaltet hat.
 - Beim Verlassen von RECEIVER geht ein Ausgang aus, den RECEIVER eingeschaltet
   hat, auch wenn das EIN noch unterwegs ist. Einer, den eine andere Seite
-  eingeschaltet hat, bleibt an.
+  eingeschaltet hat, bleibt an; einer, den keine Seite eingeschaltet hat, geht
+  auch aus, außer bei eingeschalteter DURCHLEITUNG.
 - Jeder Fehler, ein STOP, ein verlorener Heartbeat und ein stummer Link
   schalten ihn aus ([Safety](Safety-de.md#fehler)).
 - Ohne PD mini gibt es keinen Knopf: die Zeile lautet `KEIN PD MINI

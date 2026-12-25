@@ -120,7 +120,8 @@ static const servo_ask_t *waiting(servo_run_kind_t kind)
 bool svs_asks_servo(void)
 {
     return (servo_limrun_running(&s.lim)
-            && s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO)
+            && (s.lim.phase == SERVO_LIMRUN_PH_ASK_SERVO
+                || s.lim.phase == SERVO_LIMRUN_PH_ASK_END))
            || (servo_rauto_running(&s.ra.run)
                && s.ra.run.phase == SERVO_RAUTO_PH_ASK_SERVO);
 }
@@ -133,7 +134,9 @@ bool servo_run_ask(servo_run_ask_t *out)
         if (a != NULL) {
             const uint32_t gone = test_now() - a->from_ms;
             out->kind    = (servo_ask_kind_t)a->kind;
-            out->left_ms = gone < SERVO_ASK_MS ? SERVO_ASK_MS - gone : 0u;
+            out->left_ms = out->kind == SERVO_ASK_END
+                               ? servo_limrun_ask_left(&s.lim, test_now())
+                           : gone < SERVO_ASK_MS ? SERVO_ASK_MS - gone : 0u;
             out->move    = a->seen;
             out->diff    = a->diff;
             out->is      = a->is;

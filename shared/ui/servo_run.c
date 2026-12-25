@@ -276,8 +276,14 @@ void svs_run_watch(void)
     const bool runs = row.open && !row.rested && taken.own
                       && going(taken.cfg.kind);
     taken.watch = taken.watch && (starts || runs);
-    const servo_run_code_t lost =
-        taken.watch ? svs_watch_code(starts && on_node()) : SERVO_RUN_C_NONE;
+    servo_run_code_t lost = svs_watch_off(taken.wait);
+    if (lost == SERVO_RUN_C_NONE && taken.watch) {
+        lost = svs_watch_code(starts && on_node());
+    } else if (lost != SERVO_RUN_C_NONE && on_node()) {
+        /* A STOP or an error there says more than an OFF pressed with it. */
+        const servo_run_code_t halt = srn_halt();
+        lost = halt != SERVO_RUN_C_NONE ? halt : lost;
+    }
     if (lost != SERVO_RUN_C_NONE) {
         row.cut = row.open ? (uint16_t)lost : row.cut;
         row.open = false;
@@ -515,18 +521,6 @@ static servo_run_cfg_err_t profile_why(const servo_run_cfg_t *c)
                           && p->frame_hz == s.frame_hz;
     return dangerous(p->type, p->frame_hz) && !in_force
                ? SERVO_RUN_CFG_WARNING : SERVO_RUN_CFG_OK;
-}
-
-bool servo_run_profile(uint8_t type, servo_run_profile_t *out)
-{
-    if (out == NULL || type >= TYPE_COUNT
-        || dangerous(type, k_types[type].default_hz)) {
-        return false;
-    }
-    const servo_type_t *t = &k_types[type];
-    *out = (servo_run_profile_t){ true, type, t->min_us, t->center_us,
-                                  t->max_us, t->default_hz };
-    return true;
 }
 
 /**
@@ -884,6 +878,8 @@ void svs_run_service(void)
     svs_run_watch();            /* before the set-up asks an ON */
     svs_watch_tab();
     prep_follow();
+    srn_go_follow(taken.own && taken.cfg.node
+                  && (taken.wait || svs_seq_busy() || going(taken.cfg.kind)));
     if (!taken.own) {
         return;
     }
@@ -991,6 +987,9 @@ static servo_run_start_t begin(servo_run_kind_t kind)
     taken.cut = 0u;
     taken.watch = on_node() || kind == SERVO_RUN_CENTER;
     svs_watch_hold();
+    if (taken.own && on_node()) {
+        srn_go_begin(&taken.cfg);
+    }
     if (!taken.own || !taken.cfg.node_prep) {
         return begin_now(kind);
     }

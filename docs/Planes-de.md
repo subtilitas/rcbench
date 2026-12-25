@@ -118,9 +118,11 @@ Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
 Nimm eine Anlenkung vorher vom Servoarm ab, wenn das Ruder in der Mitte des Servos gegen
 einen Anschlag drücken würde. Häng sie wieder ein, wenn das Servo dort steht.
 
-SPANNUNG nennt, was das Halten einschaltet, hier 5.0V. Ein RSN9 fragt zweimal auf seinem
-eigenen Bildschirm, jedes Mal für 2s: einmal PANEL ANNEHMEN, und ARM FÜR EINEN LAUF nach
-jedem Halten am Panel, hier und in den Schritten 7 und 8. Vorher bewegt sich nichts.
+SPANNUNG nennt, was das Halten einschaltet, hier 5.0V. Bei einem RSN9, das mit dem Panel
+gekoppelt ist und APP MODE ein hat, ist das das einzige Halten, hier und in den Schritten 7
+und 8. Die Servos bewegen sich dann, auch wenn niemand daneben steht: Sieh vor jedem Halten
+nach dem Modell. Mit APP MODE aus oder älterer Firmware fragt das Modul auch auf seinem
+eigenen Bildschirm ([Ein Modell am Servomodul](#ein-modell-am-servomodul)).
 
 ### 7. Servo für Servo laufen lassen
 
@@ -194,8 +196,7 @@ Modell. NEUES MODELL beginnt ein neues.
 
 Eine Datei, die sich nicht lesen lässt, zeigt den Namen ihres Ordners, die Zeile
 und den Grund in Rot. Sie öffnet nicht: Repariere oder lösche `plane.csv` in
-FILES. Der Bildschirm benennt kein Modell um und löscht keins; FILES tut beides
-am Ordner des Modells. Eine Datei von neuerer Firmware öffnet nach einem Update
+FILES. Eine Datei von neuerer Firmware öffnet nach einem Update
 des Panels. Ordner in `Planes` mit einem Namen, den kein Modell haben kann,
 zählt eine Zeile unter NEUES MODELL. Ohne Karte sagt die Liste das, und eine
 eingesteckte Karte wird sofort gelesen.
@@ -226,6 +227,26 @@ es vorher zurückkommt. Die Datei hat dafür keinen Platz, deshalb fragt SPEICHE
 zuerst und nennt, wie viele Positionen und Gruppen mit Ausschlägen verloren
 gehen: ZURÜCK oder OHNE SIE SPEICHERN. Ein Wechsel zwischen Prüfstand und
 Servomodul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
+
+![BEARBEITEN bei einem Modell auf der Karte](img/de/plane-edit-page.png)
+
+### Ein anderer Name, und weg von der Karte
+
+- **UMBENENNEN** öffnet die Tastatur mit dem Namen des Modells. Es gelten die Regeln
+  eines neuen Modells: Ein Name, den es auf der Karte schon gibt, wird abgelehnt,
+  egal ob groß oder klein geschrieben. Das Modell behält seine Serien, und LOGS
+  zeigt sie unter dem neuen Namen. Änderungen müssen vorher gespeichert sein.
+- **MODELL LÖSCHEN** fragt auf einer Karte, die das Modell nennt, und will dort
+  2s Halten. `plane.csv` und alle Serien des Modells sind dann endgültig weg. Die
+  Ordner der Servos und ihre Läufe bleiben. Eine Datei, die jemand selbst in den
+  Ordner des Modells gelegt hat, bleibt auch, und mit ihr der Ordner.
+
+![Die Frage, bevor ein Modell verschwindet](img/de/plane-edit-page-delete.png)
+
+Beides wird abgelehnt, solange der Prüfstand ARMED oder ein Ausgang an ist und
+solange das Ergebnis einer Serie noch nicht auf der Karte ist. Liegt auf der Karte
+ein anderes Modell mit demselben Namen, bleibt es dort: Öffne es zuerst aus der
+Liste. Auch FILES benennt den Ordner eines Modells um und löscht ihn.
 
 ## Servos und Ports
 
@@ -399,6 +420,13 @@ eingeschaltet sind.
   danach: KST / CHASERVO, HITEC D-SERIE, ANDERES HITEC oder KEINS DAVON. Das
   letzte überspringt das Servo, weil der Prüfstand es nicht programmieren kann.
   Die nächsten Serien behalten die Antwort.
+- LIMIT RUN mit SEARCH+PROG fragt, bevor es ein Ende unter 40% des Weges seiner Seite schreibt
+  ([Verfahren](Servo-de.md#verfahren)), über der Zeichnung des Modells. Ein gelassenes Ende macht die
+  Zeile NICHT BESTANDEN, `UNTERES ENDE NICHT GESCHRIEBEN, 21%`; das andere Ende wird nur geschrieben, wenn ein früherer
+  fehlgeschlagener Lauf gefunden hat, welcher Wert welche Seite begrenzt.
+  Ohne Antwort endet der Lauf nach 300s, und die Zeile bleibt offen.
+
+![Ein Ende nahe der Mitte](img/de/plane-batch-near.png)
 
 LAUF STOPPEN und STOP wirken beim Drücken. Ein STOP, NICHT BESTANDEN und
 ein Fehler am Prüfstand schalten jeden Ausgang aus, und die Serie wartet. Das
@@ -467,22 +495,33 @@ Seite: Das Winkelmodul misst über die Schwerkraft.
 
 ### Ein Modell am Servomodul
 
-![Das Modul fragt zuerst](img/de/plane-batch-node-accept.png)
-
-Die Serie läuft an dem RSN9, das beim Modell gespeichert ist. Nach jedem neuen
-Verbinden und nach einem STOP fragt das Modul einmal auf seinem eigenen
-Bildschirm: PANEL ANNEHMEN, dort 2s halten. Die Seite zeigt diese Frage so, wie
-das Modul sie zeichnet; NOCHMAL FRAGEN öffnet sie nach ihren 10s neu. Dabei
-wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht lesen.
-
 ![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
 
-SCHIENE nennt alles, was das Halten einschaltet: die Schiene mit ihrer Spannung, den
-Port und ARM. Die Schiene hat 5.00V; die Spannungen eines AUTOMATISCHEN TESTS stehen in
-SPANNUNG. Die 2s am Panel sind das eine Halten für ein Servo. AUCH AM MODUL HALTEN:
-Danach fragt das Modul auf seinem Bildschirm ARM FÜR EINEN LAUF, und vor den 2s dort
-bewegt sich nichts. Bei CENTER gelten ein Halten und eine solche Frage für alle Ports
-der Reihe.
+Die Serie läuft an dem RSN9, das beim Modell gespeichert ist. SCHIENE nennt alles, was das
+Halten einschaltet: die Schiene mit ihrer Spannung, den Port und ARM. Die Schiene hat 5.00V;
+die Spannungen eines AUTOMATISCHEN TESTS stehen in SPANNUNG.
+
+| Das Modul | Halten für 2s |
+| --- | --- |
+| mit dem Panel gekoppelt, APP MODE ein | nur am Panel. Es gilt für einen Lauf mit dem Servo an seinem Port und den genannten Spannungen; bei CENTER für alle Ports der Reihe |
+| APP MODE aus, oder ältere Firmware | PANEL ANNEHMEN am Modul nach jedem neuen Verbinden und nach einem STOP, dann das Halten am Panel und ARM FÜR EINEN LAUF am Modul für jeden Lauf, bei CENTER einmal für die Reihe. Die Seite sagt AUCH AM MODUL HALTEN, und vor dem Halten dort bewegt sich nichts |
+
+An einem Träger ohne Portschalter bekommt jedes eingesteckte Servo die Spannung, nicht nur
+das des Laufs: SPANNUNG sagt es, und das Modul zeigt ALLE PORTS EIN. Zieh ab, was sie nicht
+bekommen darf.
+
+Solange ein Lauf läuft, zeigt das Modul den Port, den Namen des Panels, was Spannung hat, und
+STOP. Ein STOP am
+Modul oder eine verlorene Verbindung beendet den Lauf, das Einrichten und die Reihe von CENTER
+sofort. Ein STOP an einem Modul, das wie oben gekoppelt ist, setzt auch den STOP des Panels:
+Halte STOP am Panel 2s, dann halte für den Lauf neu. Von selbst geht nichts weiter. Ein zweites
+Panel kann das Modul nicht übernehmen: `EIN ANDERES PANEL ODER TELEFON HAT DAS SERVOMODUL`.
+
+![Das Modul fragt zuerst](img/de/plane-batch-node-accept.png)
+
+Die Seite zeigt PANEL ANNEHMEN so, wie das Modul es zeichnet; NOCHMAL FRAGEN öffnet es nach
+seinen 10s neu. Dabei wird nichts ARMED. Vorher kann das Panel die Ports des Moduls nicht
+lesen.
 
 Das Panel richtet den Port nach dem Halten selbst ein: QUELLE BENCH, einen
 Programmierport oder einen PWM-Platz auf dem Pin des Ports, die Spannung, die
@@ -492,8 +531,8 @@ aus, liest beide als aus und gibt zurück, was der Port vorher hatte.
 | Ende, während der Port eingerichtet ist | Was das Panel tut |
 | --- | --- |
 | ein Ergebnis, LAUF STOPPEN, der Bildschirm verlassen | sofort aus, dann der Port wie vorher |
-| STOP, ein Fehler am Prüfstand | sofort aus; der Port geht zurück, sobald STOP gelöst und am Modul ANNEHMEN gehalten ist |
-| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald am Modul ANNEHMEN gehalten ist |
+| STOP, ein Fehler am Prüfstand | sofort aus; der Port geht zurück, sobald STOP gelöst ist und das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
+| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
 | Winkelmodul verloren | ein Lauf, der den Winkel misst, endet, Schiene und Port aus; CENTER und ein LIMIT RUN ohne Winkelmodul laufen weiter |
 | Panel neu gestartet | der Port geht zurück, sobald das Modul verbunden, angenommen, SAFE und aus ist; ein Hinweis sagt es |
 
@@ -651,6 +690,44 @@ schreibt `plane.new` daneben, entfernt `plane.csv` und benennt die neue Datei
 um. Verliert die Karte zwischen den letzten beiden Schritten den Strom, liegt
 das Modell in `plane.new`, und das Panel liest es von dort.
 
+Ein Stromausfall oder eine gezogene Karte während UMBENENNEN oder MODELL LÖSCHEN
+lässt das Modell, wie es war, oder den neuen Zustand:
+
+- MODELL LÖSCHEN schreibt zuerst eine leere `plane.del` in den Ordner, dann entfernt
+  es `plane.csv`. Bis diese Datei weg ist, ist das Modell ganz, danach gibt es dort
+  keins mehr. Als Nächstes gehen die Serien, je 16 auf einmal, zuletzt `plane.del` und
+  der Ordner. Nach einem Stromausfall dazwischen nimmt die nächste Liste den Rest
+  weg. Ein leerer Ordner kann bleiben: Die Liste zeigt ihn nicht, und ein neues Modell
+  oder UMBENENNEN kann seinen Namen nehmen.
+- Ein Modell, das du aus einer Sicherung in seinen Ordner zurückkopierst, ist sicher:
+  Mit `plane.csv` daneben bedeutet `plane.del` nichts. Kopiere `plane.csv` zuerst:
+  Neben einer `plane.del` ohne sie sind Serien der Rest eines gelöschten Modells, und
+  eine Liste entfernt sie.
+- UMBENENNEN gibt dem Ordner seinen neuen Namen. Solange liegt `plane.ren` mit beiden
+  Namen darin. Ein Stromausfall in diesem Moment kann einen Ordner unter beiden Namen
+  hinterlassen, der alte vielleicht kurz, etwa `DISCUS~1`. Beide führen zu denselben
+  Dateien. Die Liste zeigt dann nur den neuen Namen, und UMBENENNEN und MODELL
+  LÖSCHEN werden abgelehnt.
+
+Bei zwei Namen für einen Ordner entferne nicht einen davon: Damit sind die Dateien
+von beiden weg, auch in FILES, wo eine unter dem einen Namen gelöschte Datei auch
+unter dem anderen fehlt. Kopiere den Ordner zuerst auf einen Computer, bevor du eine
+Reparatur der Karte annimmst, die der Computer anbietet: Sie kann einen der beiden
+Namen leeren. Lösche dann dort beide Namen auf der Karte. Geht der zweite nicht weg,
+lass zuerst die Karte prüfen und lösche ihn danach. Lass den Computer die Karte auf
+Fehler prüfen und kopiere den Ordner unter einem Namen zurück.
+
+Eine Reparatur ohne diese Kopie kann das Modell unter dem kurzen Namen allein lassen.
+Die Liste zählt diesen Ordner zu denen, die kein Modell sein können: Gib ihm in FILES
+einen Namen, und das Modell steht wieder in der Liste. Der andere Name führt dann
+vielleicht zu keinem eigenen Ordner. UMBENENNEN, ein neues Modell und MODELL LÖSCHEN
+werden für ihn abgelehnt: „DER ORDNER DIESES NAMENS IST BESCHÄDIGT“. Entferne diesen
+Namen an einem Computer.
+
+Eine Datei eines gelöschten Modells, die nicht weggeht, etwa weil sie
+schreibgeschützt ist, meldet das Band. Das Modell ist trotzdem gelöscht, und FILES
+zeigt die Datei in seinem Ordner.
+
 Nach jedem Servo sind die Ergebnisse auf der Karte: `plane.csv` hält die Nummer
 der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je
 Servo mit den Zielen, den Ausschlägen, den Enden, den Strömen, dem Servo, wie
@@ -658,10 +735,11 @@ der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
 Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
 der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf.
 
-`batch_NNN.csv` hat Format 2; das Panel liest auch Format 1, dessen Zeilen keine
-Stellzeit, keinen Haltestrom und keinen Strom neben den Enden haben. Die Zeile `plane` hält
+`batch_NNN.csv` hat Format 3; das Panel liest auch Format 1 und 2. Eine Zeile von Format 2 endet
+nach `restore_2`; eine von Format 1 hat keine
+Stellzeit, keinen Haltestrom und keinen Strom neben den Enden. Die Zeile `plane` hält
 Art, Verdrahtung und Anzahlen des Modells, `plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`.
-Nach `run` hat eine Zeile von Format 2:
+Nach `run` hat eine Zeile von Format 3:
 
 | Spalte | Wert |
 | --- | --- |
@@ -672,6 +750,7 @@ Nach `run` hat eine Zeile von Format 2:
 | `current_of` | `rail` für alle Servos, `port` für den Port eines Servomoduls |
 | `supply_v` | die Versorgungsspannung des Laufs |
 | `restore_1`, `restore_2` | die beiden Werte vor einem Lauf, der schrieb und nicht bestand; leer, wenn nichts zurückzuspielen ist |
+| `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: der Anteil am Weg, %, eines Endes, das ein Mensch nicht schreiben ließ; leer für keines |
 
 Die Zeile `pulses` von `batch_NNN.csv` ist `standard`, `narrow_760` oder `wide`;
 `narrow_760` mit `rudder_auto` wird abgelehnt. Die Zeile `check` nennt die Ports,

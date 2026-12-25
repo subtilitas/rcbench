@@ -27,6 +27,8 @@
 #include "card_tree.h"
 #include "scan_flow.h"
 #include "servo_active.h"
+#include "servo_end_ask.h"
+#include "servo_limit_state.h"
 #include "servo_limrun.h"
 #include "servo_orig_keep.h"
 #include "graph_key.h"
@@ -101,6 +103,7 @@
 #include "esc_sim.h"
 #include "supply.h"
 #include "prog_supply_link.h"
+#include "srvn_screen.h"
 #include "supply_screen.h"
 #include "supply_link.h"
 #include "kst_rig.h"
@@ -903,6 +906,45 @@ static const ui_bench_status_t k_status = {
     /* Not read in this harness; the strip prints "--". */
     .mcu_temp_c = NAN,
 };
+
+/**
+ * @brief The supply outputs the view's screens show as on, into the band's
+ *        status, as the panel has them there; a view that posed the band's
+ *        own outputs keeps them.  The model's output shows in SIM alone, a
+ *        bench without a PD mini has none, and a view that poses no reading
+ *        shows the set voltage as one.
+ * @param view the view
+ */
+static void band_supplies(const char *view)
+{
+    ui_bench_status_t st = *ui_router_status();
+    if (band_supply_shown(st.supply)) {
+        return;
+    }
+    const supply_state_t *sup = supply_screen_reading();
+    if (supply_screen_output_on() && !(sup->modelled && st.link_up)
+        && strcmp(view, "servo-limrun-nopd") != 0) {
+        const float v = (sup->ok & SUPPLY_OK_VOLTAGE) != 0u
+                            ? sup->v : supply_screen_set_v();
+        st.supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON,
+            .mv = (uint16_t)(lroundf(v * 10.0f) * 100), .has_mv = true };
+    }
+    if (prog5v_box_on()) {
+        st.supply[BAND_SUPPLY_PROG5V] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
+            .mv = 5000u, .has_mv = true };
+    }
+    const srv_view_t *node = srvn_screen_view();
+    if (node->link == SRV_LINK_UP
+        && (node->f.flags & RCNODE_SF_RAIL) != 0u) {
+        st.supply[BAND_SUPPLY_NODE] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON,
+            .mv = (uint16_t)((node->f.rail_mv + 50u) / 100u * 100u),
+            .has_mv = node->f.rail_mv != 0u };
+    }
+    ui_router_set_status(&st);
+}
 
 static void write_ppm(const char *path, const gfx_color_t *pixels)
 {
@@ -2000,6 +2042,11 @@ static void servo_run_view(bool to_the_end, bool ina)
  *             named
  *   -restore  STOP in the session after the first write, then READ ALL
  *             and RESTORE's list: the values before a failed run
+ *   -ask      the question on the low end, 11% of the travel
+ *   -ask-two  on both ends
+ *   -ask-go   both answered, the last one by a tap: GO ON
+ *   -ask-again after the first value written: the trial value in the servo
+ *   -ask-left both left as they were: the card after the run
  *   -records  -restore, and the list of the records, four of them
  *   -record   and the first one picked: the page before the hold
  *   -nopd     -ready, and then no PD mini answers: SEARCH+PROG and SERVO
@@ -2222,6 +2269,59 @@ static void limrun_records(void)
     limrun_ms(200u);
 }
 
+/** @brief A press of @p ms on a button of LIMIT RUN's question. */
+static void limrun_answer(ea_part_t part, unsigned side, uint32_t ms)
+{
+    const gfx_rect_t area = { UI_MARGIN, UI_MARGIN, 620, 436 - UI_MARGIN };
+    const gfx_rect_t r = ea_rect(area, part, side);
+    touch_event_t e = { .type = TOUCH_EVENT_DOWN,
+                        .point = { .id = 1, .strength = 40 } };
+    e.point.x = (int16_t)(r.x + r.w / 2);
+    e.point.y = (int16_t)(UI_BAND_H + r.y + r.h / 2);
+    ui_router_event(&e);
+    limrun_ms(ms);
+    e.type = TOUCH_EVENT_UP;
+    ui_router_event(&e);
+    limrun_ms(20u);
+}
+
+/** @brief The views -ask*: the run to its question on an end near the center.
+ *  @param v what follows -ask */
+static void limrun_asks(const char *v)
+{
+    const bool again = strcmp(v, "-again") == 0;
+    if (!again) {
+        s_lr.sv.cfg.stop_lo_us = 1395u;
+        s_lr.sv.cfg.stop_hi_us = v[0] == '\0' ? 1880u : 1630u;
+    }
+    bool wrote = false;
+    for (int i = 0; i < 400000 && !ea_shown(); ++i) {
+        limrun_ms(1u);
+        const servo_limrun_t *r = limit_state();
+        if (again && !wrote && r->mapped
+            && r->phase == SERVO_LIMRUN_PH_PROBE) {
+            wrote = true;               /* a load since the first write */
+            s_lr.sv.cfg.stop_hi_us = 1600u;
+            s_lr.sv.cfg.stop_lo_us = 1400u;
+        }
+    }
+    limrun_ms(11000u);
+    if (strcmp(v, "-go") == 0) {
+        /* A failed run before told the sides. */
+        servo_limrun_servo_t *sv = &limit_state()->servo;
+        sv->base[0] = sv->base[1] = 150u;
+        sv->base_side[SERVO_LIMRUN_RIGHT] = (int8_t)SERVO_LIMRUN_HI;
+        limrun_answer(EA_WRITE, SERVO_LIMRUN_LO, 2100u);
+        limrun_answer(EA_LEAVE, SERVO_LIMRUN_HI, 40u);
+    } else if (strcmp(v, "-left") == 0) {
+        limrun_answer(EA_LEAVE, SERVO_LIMRUN_LO, 40u);
+        limrun_answer(EA_LEAVE, SERVO_LIMRUN_HI, 40u);
+        limrun_ms(1000u);
+        servo_screen_test_files(15, true);
+    }
+    limrun_ms(1500u);
+}
+
 static void limrun_view(const char *view)
 {
     const char *v = view + strlen("servo-limrun");
@@ -2327,6 +2427,10 @@ static void limrun_view(const char *view)
             held = now;
         }
         limrun_ms(5000u);
+        return;
+    }
+    if (strncmp(v, "-ask", 4) == 0) {
+        limrun_asks(v + 4);
         return;
     }
     if (strcmp(v, "-stopped") == 0) {
@@ -3520,6 +3624,32 @@ static void band_view(const char *view, ui_bench_status_t *st)
         p.state = (uint8_t)LINK_RXP_LIVE;
         rxp_ui_feed(&p);
         chip = UI_BAND_CHIP_RXPWM;
+    } else if (strncmp(view, "band-supply", 11) == 0) {
+        /* The supply's output on at 7.4V; -two with the programming ports'
+         * 5V, -held both in a session's power cycle, -lost with its reads
+         * stopped. */
+        st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+            .state = (uint8_t)BAND_SUPPLY_ON, .mv = 7400u, .has_mv = true };
+        const bool held = strcmp(view, "band-supply-held") == 0;
+        supply_screen_set_output(!held
+                                 && strcmp(view, "band-supply-lost") != 0);
+        prog5v_box_publish((uint8_t)PROG_SUPPLY_ON, 21u,
+                           held ? 1u : (uint8_t)PROG5V_HELD_NONE);
+        if (strcmp(view, "band-supply-lost") == 0) {
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
+        } else if (held || strcmp(view, "band-supply-two") == 0) {
+            st->supply[BAND_SUPPLY_PROG5V] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_ON, .nominal = true,
+                .mv = 5000u, .has_mv = true };
+        }
+        if (strcmp(view, "band-supply-node") == 0) {
+            /* A servo node out of reach with its rail on before. */
+            st->supply[BAND_SUPPLY_MAIN] = (band_supply_t){ 0 };
+            st->supply[BAND_SUPPLY_NODE] = (band_supply_t){
+                .state = (uint8_t)BAND_SUPPLY_UNKNOWN };
+        }
+        chip = UI_BAND_CHIP_SUPPLY;
     } else if (strncmp(view, "band-servo", 10) == 0) {
         /* The active servo's chip and box: a label scanned through the
          * host's way in (scan_flow_line()), set by NEW ID (-new), picked
@@ -6538,6 +6668,7 @@ int main(int argc, char **argv)
         fprintf(s_trace, "F\n");
     }
 #endif
+    band_supplies(view);
     ui_router_render(&c, 0);
 #ifdef GFX_TEXT_TRACE
     /* The first frame draws everything; the ones after it draw what moved. */

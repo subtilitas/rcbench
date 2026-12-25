@@ -263,14 +263,16 @@ TEST_CASE(leaving_under_a_press_on_output_off_sends_the_off)
     CHECK(!supply_screen_poll_cmd(NULL));
 }
 
-/* An output this screen did not switch on -- on at the start, or another
- * screen's -- stays on when it is left; a hold toward ON is dropped. */
+/* Another screen's output stays on when this one is left; one on that nobody
+ * owns goes off; a hold toward ON is dropped. */
 TEST_CASE(leaving_keeps_an_output_it_did_not_switch_on_and_drops_the_hold)
 {
     fresh();
     supply_screen_set_output(true);
     scr->leave();
-    CHECK(!supply_screen_poll_cmd(NULL));
+    supply_cmd_t gone;
+    CHECK(supply_screen_poll_cmd(&gone));
+    CHECK(gone.off && !gone.on);
 
     fresh();
     supply_screen_ask_on(SUPPLY_BY_SERVO);

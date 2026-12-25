@@ -74,6 +74,7 @@ servo_run_code_t svs_code_abort(servo_test_abort_t why, bool by_person)
         [SERVO_TEST_AB_SNODE_SAFE]    = SERVO_RUN_C_NODE_SAFE,
         [SERVO_TEST_AB_SNODE_ERROR]   = SERVO_RUN_C_NODE_ERROR,
         [SERVO_TEST_AB_FAULT]         = SERVO_RUN_C_FAULT,
+        [SERVO_TEST_AB_SNODE_STOP]    = SERVO_RUN_C_NODE_STOP,
     };
     if (why == SERVO_TEST_AB_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -174,6 +175,8 @@ servo_run_code_t svs_code_node(snt_end_t end, bool by_person)
         [SNT_END_ARM]     = SERVO_RUN_C_NODE_ARM,
         [SNT_END_IOMCU]   = SERVO_RUN_C_LINK,
         [SNT_END_FAULT]   = SERVO_RUN_C_FAULT,
+        [SNT_END_NSTOP]   = SERVO_RUN_C_NODE_STOP,
+        [SNT_END_NERR]    = SERVO_RUN_C_NODE_ERROR,
     };
     if (end == SNT_END_STOP) {
         return by_person ? SERVO_RUN_C_STOP : SERVO_RUN_C_BENCH_STOP;
@@ -319,6 +322,8 @@ static void limit_values(servo_run_values_t *v)
         v->bind_us[k] = f[k].bind_us;
         v->free_ma[k] = ma_of(f[k].baseline_a);
         v->bind_ma[k] = f[k].bound ? ma_of(f[k].knee_a) : 0u;
+        v->left_pct[k] = r->end[k].asked == (uint8_t)SERVO_LIMRUN_END_REFUSED
+                             ? (uint8_t)(1u + r->end[k].pct) : 0u;
     }
 }
 

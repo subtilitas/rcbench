@@ -621,6 +621,7 @@ TEST_CASE(stop_link_trip_and_left_armed_each_end_the_run_all_off)
     } k_case[] = {
         { 0, SNR_END_STOP }, { 1, SNR_END_LINK }, { 2, SNR_END_TRIP },
         { 3, SNR_END_LEFT }, { 4, SNR_END_LINK }, { 5, SNR_END_STREAM },
+        { 6, SNR_END_NSTOP }, { 7, SNR_END_STOP },
     };
     for (size_t i = 0; i < sizeof(k_case) / sizeof(k_case[0]); ++i) {
         up();
@@ -633,6 +634,13 @@ TEST_CASE(stop_link_trip_and_left_armed_each_end_the_run_all_off)
         case 2: ++g.v.trips; break;
         case 3: g.v.f.arm = RCNODE_SRV_SAFE; break;
         case 4: g.v.fresh = false; break;            /* no frame for 500ms */
+        case 6:                         /* STOP on the node, answered here */
+        case 7:                         /* the panel's, read back */
+            g.v.stopped = true;
+            g.v.f.arm = RCNODE_SRV_SAFE;
+            g.v.f.panel = RCNODE_SRV_STOPPED;
+            g.v.f.flags |= k_case[i].what == 7 ? RCNODE_SF_KA_STOP : 0u;
+            break;
         default: g.v.win_fresh = false; break;
         }
         const snr_in_t in = in_now(true);
@@ -765,7 +773,8 @@ TEST_CASE(each_end_names_its_reason_and_the_node_reasons_are_errors)
     CHECK_EQ(snr_abort_of(SNR_ENDS), SERVO_TEST_AB_NONE);
     static const servo_test_abort_t k_node[] = {
         SERVO_TEST_AB_SNODE_LOST, SERVO_TEST_AB_SNODE_LATE,
-        SERVO_TEST_AB_SNODE_LEFT, SERVO_TEST_AB_SNODE_STALL,
+        SERVO_TEST_AB_SNODE_LEFT, SERVO_TEST_AB_SNODE_STOP,
+        SERVO_TEST_AB_SNODE_STALL,
         SERVO_TEST_AB_SNODE_SESSION,
     };
     for (size_t i = 0; i < sizeof(k_node) / sizeof(k_node[0]); ++i) {

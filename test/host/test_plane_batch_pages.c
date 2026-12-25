@@ -315,7 +315,8 @@ TEST_CASE(a_run_shows_its_phase_and_its_angle)
         pb.row_n = 4u;
         pb.b.waits[AIL] = pb.b.waits[RUD] = true;
         pg_draw();
-        PG_LINE(TR(PB_CENTERING), UI_DANGER, true);
+        PG_LINE(TR(PB_RUNS), UI_DANGER, true);
+        PG_PARA(TR(PB_CENTERING), 2, UI_TEXT);
         PG_LINE(with(TR(PB_STEP_OF), 3u, 4u), UI_TEXT_DIM, true);
         PG_LINE("SEARCH", UI_TEXT, false);
         /* A dot tapped while a servo moves: refused, the step stays. */
@@ -350,6 +351,13 @@ TEST_CASE(center_says_what_it_moves)
                                     : TR(PB_CENTER_ONE);
             PG_PARA(t, all ? 4 : 3, !all && node && off ? UI_WARN : UI_TEXT);
             PG_LINE(TR(PB_BEFORE), UI_ACCENT, all);
+            /* Beside the hold: hands off, at the servo's own speed. */
+            char row[64];
+            const char *w = TR(PB_FULL_SPEED);
+            (void)snprintf(row, sizeof(row), "%.*s",
+                           (int)ui_wrap_len(w, 31), w);
+            CHECK(pg_says(ui_footer_rect(UI_FOOTER_SETTINGS), row,
+                          UI_FONT_BAND, UI_WARN));
             CHECK_EQ(pg_says(PG_CARD, name_of(AIL), UI_FONT_BODY, UI_WARN),
                      !all);
             CHECK_EQ(shows(PLANE_C_ONLY, 0), all);

@@ -90,14 +90,32 @@ def test_the_coverage_table_reaches_the_artifact_and_the_summary():
     assert "            coverage.json\n            coverage.md\n" in files
 
 
-@pytest.mark.parametrize("name, build", [
-    ("host-build", "build"), ("host-sanitizers", "build-san")])
-def test_ctest_runs_the_whole_suite_in_parallel(name, build):
+def test_ctest_runs_the_whole_suite_in_parallel():
     """Every test, one job a processor; the limit is CMakeLists.txt's."""
-    text = re.sub(r"\s*\\\n\s*", " ", job(name))
+    text = re.sub(r"\s*\\\n\s*", " ", job("host-build"))
     assert re.findall(r"^ *(ctest .*)$", text, re.M) == [
-        f'ctest --test-dir test/host/{build} -j"$(nproc)" '
-        '--output-on-failure']
+        'ctest --test-dir test/host/build -j"$(nproc)" --output-on-failure']
+
+
+def test_the_sanitizer_jobs_run_every_part_of_the_suite_once():
+    """Parts 1 to N of N; tools/suite_shards.py puts a test in one part."""
+    text = re.sub(r"\s*\\\n\s*", " ", job("host-sanitizers"))
+    parts = re.findall(r"^        shard: \[(.*)\]$", text, re.M)[0].split(", ")
+    assert parts == [f"{at}/{len(parts)}" for at in range(1, len(parts) + 1)]
+    assert len(parts) > 1
+    assert "          SHARD: ${{ matrix.shard }}\n" in text
+    assert re.findall(r"^ *(.*suite_shards.*)$", text, re.M) == [
+        'python3 tools/suite_shards.py run test/host/build-san '
+        '--shard "${SHARD:-1/1}" -j "$(nproc)"']
+    assert "-DENABLE_SANITIZERS=ON" in text
+    assert "ctest " not in text
+
+
+def test_valgrind_is_installed_where_a_job_uses_it():
+    """It brings the C library's debug files, the slowest download."""
+    asks = [name for name in re.findall(r"^  ([a-z][\w-]*):$", CI, re.M)
+            if "          valgrind: true\n" in job(name)]
+    assert asks == ["host-frames", "tools"]
 
 
 def test_the_frame_cost_job_holds_the_ceilings_in_one_call():

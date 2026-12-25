@@ -477,3 +477,31 @@ void srv_node_pw_want(srv_node_t *c, bool want)
         c->pw_want = want;
     }
 }
+
+/**
+ * @brief The OFFs pressed on the node's own screen between two frames.
+ * @param was The frame before.  @param is The frame.
+ * @return 0 to 3.
+ */
+static uint32_t offs_since(const rcnode_srv_t *was, const rcnode_srv_t *is)
+{
+    /* The two bits alone: the flags below them lend nothing. */
+    const uint32_t a = (was->flags & RCNODE_SF_OFFS_MASK) >> RCNODE_SF_OFFS_SHIFT;
+    const uint32_t b = (is->flags & RCNODE_SF_OFFS_MASK) >> RCNODE_SF_OFFS_SHIFT;
+    return (b - a) & (RCNODE_SF_OFFS_MASK >> RCNODE_SF_OFFS_SHIFT);
+}
+
+void srv_node_frame_in(srv_node_t *c, const rcnode_srv_t *f, uint32_t now_ms)
+{
+    if (c->have_frame) {
+        c->node_offs += offs_since(&c->frame, f);
+    }
+    c->frame = *f;
+    c->frame_ms = now_ms;
+    c->have_frame = true;
+}
+
+uint32_t srv_node_offs(const srv_node_t *c)
+{
+    return c != NULL ? c->node_offs : 0u;
+}

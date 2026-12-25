@@ -196,6 +196,238 @@ TEST_CASE(arm_needs_a_current_frame_a_live_panel_and_no_stop)
     CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_NO_NODE);
 }
 
+/** @brief Run @p n by the hold here: S3 at 5.00V.  @param word Its steps. */
+static srv_go_t go_of(uint16_t n, uint32_t word)
+{
+    const srv_go_t o = { .run = n, .roles = 0x0002u, .mv = { 5000u, 4800u },
+                         .port = 3u, .word = word };
+    return o;
+}
+
+/** @brief The index of the first write of @p op; the count for none. */
+static unsigned first_of(const rig_t *g, uint8_t op)
+{
+    unsigned i = 0u;
+    while (i < g->nw && g->w[i].op != op) {
+        ++i;
+    }
+    return i;
+}
+
+/* The hold here: one GRANT, before the ON and the ARM asked
+ * with it, and the run's ARMs name its number and no roles. */
+TEST_CASE(a_grant_goes_before_everything_its_run_asks)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    clear_writes(&g);
+    CHECK_EQ(srv_node_arm_roles(&g.c, 0x0002u, g.now), SRV_ARM_OK);
+    CHECK(srv_node_rail(&g.c, true));
+    const srv_go_t o = go_of(7u, 1u);
+    srv_node_run_scope(&g.c, true);
+    srv_node_run_go(&g.c, &o);
+    run(&g, 200u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), 1u);
+    const unsigned at = first_of(&g, RCNODE_OP_SRV_GRANT);
+    CHECK(at < first_of(&g, RCNODE_OP_SRV_RUN));
+    CHECK(at < first_of(&g, RCNODE_OP_SRV_POWER));
+    CHECK(first_of(&g, RCNODE_OP_SRV_POWER) < g.nw);
+    CHECK_EQ(g.w[at].run, 7u);
+    CHECK_EQ(g.w[at].run_port, 3u);
+    CHECK_EQ(g.w[at].arm, 0x0002u);
+    CHECK_EQ(g.w[at].run_mv[0], 5000u);
+    CHECK_EQ(g.w[at].run_mv[1], 4800u);
+    const unsigned arm = first_of(&g, RCNODE_OP_SRV_RUN);
+    CHECK(arm < g.nw);
+    CHECK_EQ(g.w[arm].run_on, RCNODE_RUN_GRANTED);
+    CHECK_EQ(g.w[arm].run, 7u);
+    CHECK_EQ(g.w[arm].arm, 0u);
+    /* Its end, and the next run's grant after it. */
+    clear_writes(&g);
+    const srv_go_t none = go_of(0u, 1u);
+    srv_node_run_scope(&g.c, false);
+    srv_node_run_go(&g.c, &none);
+    const srv_go_t next = go_of(8u, 1u);
+    srv_node_run_scope(&g.c, true);
+    srv_node_run_go(&g.c, &next);
+    run(&g, 200u);
+    CHECK(first_of(&g, RCNODE_OP_SRV_RUN) < first_of(&g, RCNODE_OP_SRV_GRANT));
+    CHECK_EQ(g.w[first_of(&g, RCNODE_OP_SRV_RUN)].run_on, RCNODE_RUN_END);
+    /* A row's next port: the end of the one before goes with the scope on. */
+    run(&g, 100u);
+    clear_writes(&g);
+    const srv_go_t third = go_of(9u, 1u);
+    srv_node_run_go(&g.c, &third);
+    run(&g, 100u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), 1u);
+    CHECK(first_of(&g, RCNODE_OP_SRV_RUN) < first_of(&g, RCNODE_OP_SRV_GRANT));
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), 1u);
+}
+
+/* The run's word: the same GRANT every 5000ms while the run steps; a run
+ * that hangs sends none. */
+TEST_CASE(a_grant_goes_again_only_while_the_run_steps)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    srv_node_run_scope(&g.c, true);
+    uint32_t word = 0u;
+    const uint32_t from = g.c.goes;
+    for (uint32_t ms = 0u; ms < 21000u; ms += 100u) {
+        const srv_go_t o = go_of(7u, ++word);
+        srv_node_run_go(&g.c, &o);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+        clear_writes(&g);
+        run(&g, 100u);
+        for (unsigned i = 0u; i < g.nw; ++i) {
+            CHECK(g.w[i].op != RCNODE_OP_SRV_GRANT || g.w[i].run_mv[1] == 4800u);
+        }
+    }
+    CHECK_EQ(g.c.goes - from, 5u);              /* 0, 5, 10, 15 and 20s */
+    for (uint32_t ms = 0u; ms < 30000u; ms += 100u) {
+        const srv_go_t o = go_of(7u, word);     /* it hangs */
+        srv_node_run_go(&g.c, &o);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+        clear_writes(&g);
+        run(&g, 100u);
+    }
+    CHECK(g.c.goes - from <= 6u);               /* the word of its last step */
+}
+
+/* A stop, the link's end and the bond's end: that number never goes again,
+ * while the run still asks and steps. */
+TEST_CASE(a_stop_or_a_lost_link_ends_the_grant_here_for_good)
+{
+    for (unsigned k = 0u; k < 3u; ++k) {
+        static rig_t g;
+        rig_up(&g);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+        srv_node_run_scope(&g.c, true);
+        srv_go_t o = go_of(7u, 1u);
+        srv_node_run_go(&g.c, &o);
+        run(&g, 100u);
+        CHECK_EQ(g.c.goes, 1u);
+        if (k == 0u) {
+            ++g.stop_seq;                       /* pressed and let go */
+        } else if (k == 1u) {
+            bleu_evt_t e = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+            e.status = 0x208u;
+            feed(&g, &e);
+        } else {
+            srv_node_bonded(&g.c, false);
+            srv_node_bonded(&g.c, true);
+        }
+        run(&g, 10u);
+        CHECK(g.c.go_dead);
+        for (uint32_t ms = 0u; ms < 12000u; ms += 100u) {
+            ++o.word;
+            srv_node_run_go(&g.c, &o);
+            clear_writes(&g);
+            frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+            run(&g, 100u);
+        }
+        CHECK_EQ(g.c.goes, 1u);
+        /* A hold taken while the panel stands stopped gives none. */
+        g.stopped = true;
+        run(&g, 10u);
+        o = go_of(8u, 1u);
+        srv_node_run_go(&g.c, &o);
+        CHECK(!g.c.go_due);
+    }
+}
+
+/* The panel's name: once a link, and only to a node that shows it. */
+TEST_CASE(the_panels_name_goes_once_to_a_node_that_shows_it)
+{
+    static rig_t g;
+    rig_up(&g);
+    memcpy(g.c.cfg.who, "rcbench-1A2B", 13u);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    clear_writes(&g);
+    run(&g, 300u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WHO, 0u), 0u);     /* an older one */
+    for (unsigned i = 0u; i < 5u; ++i) {
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT | RCNODE_SF_RUN_FREE, 0u);
+        run(&g, 100u);
+    }
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WHO, 0u), 1u);
+    CHECK_STR_EQ(g.w[first_of(&g, RCNODE_OP_SRV_WHO)].name, "rcbench-1A2B");
+}
+
+/* A GRANT and a name whose write timed out go again, with the same bytes; a
+ * name the node refuses does not. */
+TEST_CASE(a_grant_and_a_name_that_did_not_arrive_go_again)
+{
+    static rig_t g;
+    for (unsigned k = 0u; k < 2u; ++k) {
+        rig_up(&g);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+        run(&g, 100u);
+        const srv_go_t o = go_of(7u, 1u);
+        srv_node_run_scope(&g.c, true);
+        srv_node_run_go(&g.c, NULL);
+        srv_node_run_go(NULL, &o);
+        CHECK(!g.c.go_due);
+        srv_node_run_go(&g.c, &o);
+        for (unsigned ms = 0u; ms < 100u && g.c.wr_op != RCNODE_OP_SRV_GRANT; ++ms) {
+            g.wr_delay = 5u;
+            run(&g, 1u);
+        }
+        CHECK_EQ(g.c.wr_op, RCNODE_OP_SRV_GRANT);
+        g.fail_writes = 1u;
+        g.fail_st = BLEU_STATUS_TIMEOUT;
+        g.wr_delay = 0u;
+        clear_writes(&g);
+        if (k == 1u) {
+            ++g.stop_seq;               /* a stop meanwhile: it is over */
+        }
+        run(&g, SRV_GO_RETRY_MS + 100u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), k == 0u ? 1u : 0u);
+    }
+    for (unsigned k = 0u; k < 2u; ++k) {
+        rig_up(&g);
+        run(&g, 100u);
+        memcpy(g.c.cfg.who, "rcbench-1A2B", 13u);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT | RCNODE_SF_RUN_FREE, 0u);
+        for (unsigned ms = 0u; ms < 100u && g.c.wr_op != RCNODE_OP_SRV_WHO; ++ms) {
+            g.wr_delay = 5u;
+            run(&g, 1u);
+        }
+        CHECK_EQ(g.c.wr_op, RCNODE_OP_SRV_WHO);
+        g.fail_writes = 1u;
+        g.fail_st = k == 0u ? BLEU_STATUS_TIMEOUT : 0x113u;
+        g.wr_delay = 0u;
+        clear_writes(&g);
+        run(&g, 100u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_WHO, 0u), k == 0u ? 1u : 0u);
+    }
+}
+
+/* Two paired panels: the second is told that the node is taken, in SETUP's
+ * line and in the view, tries on, and has the link once it is free. */
+TEST_CASE(a_second_panel_reads_that_the_node_is_taken)
+{
+    static rig_t g;
+    rig_up(&g);
+    bleu_evt_t e = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+    e.status = RCNODE_DISC_TAKEN;
+    feed(&g, &e);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_TAKEN);
+    srv_view_t v;
+    srv_node_view(&g.c, g.now, &v);
+    CHECK_EQ(v.link, SRV_LINK_TAKEN);
+    CHECK(!v.fresh);
+    CHECK_EQ(srv_node_arm(&g.c, g.now), SRV_ARM_NO_NODE);
+    /* Any other end is no other panel. */
+    rig_up(&g);
+    e = ev(BLEU_EV_DISCONNECT, g.tok_conn);
+    e.status = 0x208u;
+    feed(&g, &e);
+    CHECK_EQ(srv_node_link(&g.c, g.now), SRV_LINK_CONNECTING);
+}
+
 /* A run on a node port: while it stands every ARM goes as SRV_RUN begin
  * with its roles, the pair's too; its end owes one SRV_RUN end, before an
  * ARM owed; outside it an ARM is SRV_ARM again. */
@@ -544,8 +776,159 @@ TEST_CASE(a_stop_flag_change_goes_before_an_arm_or_lang_owed)
     CHECK(g.w[0].op != RCNODE_OP_LANG);
 }
 
+/** @brief The frame's flags for @p n OFFs pressed on the node since its
+ *         start. */
+static uint16_t offs(unsigned n)
+{
+    return (uint16_t)((n << RCNODE_SF_OFFS_SHIFT) & RCNODE_SF_OFFS_MASK);
+}
+
+/** @brief The count in the view. */
+static uint32_t seen(rig_t *g)
+{
+    srv_view_t v;
+    srv_node_view(&g->c, g->now, &v);
+    CHECK_EQ(v.node_offs, srv_node_offs(&g->c));
+    return v.node_offs;
+}
+
+/** @brief The link ends and comes back, as after a restart of the node. */
+static void link_again(rig_t *g)
+{
+    bleu_evt_t e = ev(BLEU_EV_DISCONNECT, g->tok_conn);
+    e.status = 0x208u;
+    feed(g, &e);
+    run(g, 5000u);
+    CHECK(g->c.linked && g->c.info_ok);
+}
+
+TEST_CASE(an_off_pressed_on_the_node_is_counted_from_the_links_first_frame)
+{
+    static rig_t g;
+    CHECK_EQ(srv_node_offs(NULL), 0u);
+    rig_up(&g);
+    /* The start of the link is whatever the node has counted. */
+    frame(&g, RCNODE_SRV_SAFE, offs(3u), 0x001u);
+    CHECK_EQ(seen(&g), 0u);
+    frame(&g, RCNODE_SRV_SAFE, offs(3u), 0x001u);
+    CHECK_EQ(seen(&g), 0u);
+    frame(&g, RCNODE_SRV_SAFE, offs(4u), 0u);   /* 3 to 0 */
+    CHECK_EQ(seen(&g), 1u);
+    /* Two in one frame, and one past frames that were lost. */
+    frame(&g, RCNODE_SRV_SAFE, offs(6u), 0u);
+    CHECK_EQ(seen(&g), 3u);
+    g.seq = (uint8_t)(g.seq + 5u);
+    frame(&g, RCNODE_SRV_SAFE, offs(7u), 0u);
+    CHECK_EQ(seen(&g), 4u);
+}
+
+TEST_CASE(a_node_restarted_or_older_counts_no_off_and_nothing_goes_on)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, offs(2u), 0u);
+    /* Restarted: its count begins anew, and so does the panel's. */
+    link_again(&g);
+    clear_writes(&g);
+    frame(&g, RCNODE_SRV_SAFE, offs(0u), 0u);
+    CHECK_EQ(seen(&g), 0u);
+    /* An older node sends 0 with every other flag. */
+    for (unsigned i = 0u; i < 20u; ++i) {
+        frame(&g, RCNODE_SRV_SAFE, (uint16_t)(0x3FFFu & (i * 0x0777u)), 0u);
+        run(&g, 100u);
+    }
+    CHECK_EQ(seen(&g), 0u);
+    /* Whatever the bits do, no write but the KEEPALIVE and LANG follows. */
+    for (unsigned i = 0u; i < 40u; ++i) {
+        frame(&g, RCNODE_SRV_SAFE, offs(i * i + (i >> 2)), 0u);
+        run(&g, 100u);
+    }
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 0u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_ARM, 0u), 0u);
+    CHECK_EQ(srv_node_errors(&g.c), 0u);
+}
+
+/* A GRANT refused at the write is over, and an ON goes.  A run's first one
+ * that timed out goes again after 100ms, and an ON or an ARM asked meanwhile
+ * waits for it: the node would take the ON as no run's.  An OFF does not. */
+TEST_CASE(nothing_of_a_run_goes_before_its_first_grant_is_out)
+{
+    static rig_t g;
+    for (unsigned k = 0u; k < 2u; ++k) {
+        rig_up(&g);
+        frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+        run(&g, 100u);
+        srv_node_run_scope(&g.c, true);
+        const srv_go_t o = go_of(7u, 1u);
+        srv_node_run_go(&g.c, &o);
+        g.wr_delay = 0u;
+        for (unsigned ms = 0u; ms < 100u && !g.c.go_wait && !g.c.go_dead; ++ms) {
+            g.wr_delay = 5u;
+            run(&g, 1u);
+            if (g.c.wr_op == RCNODE_OP_SRV_GRANT) {
+                g.fail_writes = 1u;
+                g.fail_st = k == 0u ? 0x10Eu : BLEU_STATUS_TIMEOUT;
+                g.wr_delay = 0u;
+            }
+        }
+        CHECK_EQ(g.c.go_dead, k == 0u);
+        clear_writes(&g);
+        const uint32_t at = g.now;
+        CHECK(srv_node_rail(&g.c, true));
+        if (k == 1u) {
+            frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+            CHECK_EQ(srv_node_arm_roles(&g.c, 0x0002u, g.now), SRV_ARM_OK);
+            CHECK(srv_node_port(&g.c, 5u, false));
+        }
+        run(&g, 80u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 1u);
+        CHECK_EQ(g.w[first_of(&g, RCNODE_OP_SRV_POWER)].pw_on, 1u - k);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), 0u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), 0u);
+        run(&g, 1000u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), k);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 1u + k);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), k);
+        if (k == 1u) {
+            const unsigned i = first_of(&g, RCNODE_OP_SRV_GRANT);
+            CHECK(g.w_ms[i] - at + 2u >= SRV_GO_RETRY_MS);
+            CHECK(i < first_of(&g, RCNODE_OP_SRV_RUN));
+        }
+    }
+}
+
+/* Between two ports of a row the scope stands on: the first port's end says
+ * that a next one follows; the row's end, the scope's, ends it. */
+TEST_CASE(a_rows_ends_say_whether_a_port_follows)
+{
+    static rig_t g;
+    rig_up(&g);
+    frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+    srv_node_run_scope(&g.c, true);
+    const srv_go_t first = go_of(7u, 1u);
+    srv_node_run_go(&g.c, &first);
+    run(&g, 100u);
+    clear_writes(&g);
+    const srv_go_t none = go_of(0u, 1u);
+    srv_node_run_go(&g.c, &none);
+    run(&g, 100u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), 1u);
+    CHECK_EQ(g.w[first_of(&g, RCNODE_OP_SRV_RUN)].run_on, RCNODE_RUN_NEXT);
+    const srv_go_t last = go_of(8u, 1u);
+    srv_node_run_go(&g.c, &last);
+    run(&g, 100u);
+    clear_writes(&g);
+    srv_node_run_go(&g.c, &none);               /* both in one frame */
+    srv_node_run_scope(&g.c, false);
+    run(&g, 100u);
+    CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), 1u);
+    CHECK_EQ(g.w[first_of(&g, RCNODE_OP_SRV_RUN)].run_on, RCNODE_RUN_END);
+}
+
 int main(void)
 {
+    RUN(a_rows_ends_say_whether_a_port_follows);
+    RUN(nothing_of_a_run_goes_before_its_first_grant_is_out);
     RUN(null_arguments_do_nothing);
     RUN(a_keepalive_goes_every_50ms_while_the_panel_is_alive);
     RUN(a_panel_that_is_not_alive_sends_no_keepalive);
@@ -557,6 +940,12 @@ int main(void)
     RUN(arm_and_lang_go_on_a_link_that_answers_in_60ms);
     RUN(arm_and_lang_go_on_a_link_that_answers_in_100ms);
     RUN(a_stop_flag_change_goes_before_an_arm_or_lang_owed);
+    RUN(a_grant_goes_before_everything_its_run_asks);
+    RUN(the_panels_name_goes_once_to_a_node_that_shows_it);
+    RUN(a_grant_and_a_name_that_did_not_arrive_go_again);
+    RUN(a_second_panel_reads_that_the_node_is_taken);
+    RUN(a_grant_goes_again_only_while_the_run_steps);
+    RUN(a_stop_or_a_lost_link_ends_the_grant_here_for_good);
     RUN(a_runs_arms_go_as_run_and_its_end_once);
     RUN(a_stop_drops_an_arm_owed);
     RUN(safe_is_owed_on_the_press);
@@ -568,5 +957,7 @@ int main(void)
     RUN(lang_goes_once_a_link_and_on_a_change);
     RUN(a_scan_lists_servo_nodes_and_is_refused_while_armed);
     RUN(no_write_while_off_or_unbound);
+    RUN(an_off_pressed_on_the_node_is_counted_from_the_links_first_frame);
+    RUN(a_node_restarted_or_older_counts_no_off_and_nothing_goes_on);
     return test_summary("srv_node");
 }

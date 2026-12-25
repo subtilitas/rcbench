@@ -476,20 +476,83 @@ Annahme, keine Messung. Eine blockierte Seite, deren letzter freier Puls
 nicht jenseits von NEUTRAL liegt, beendet den Lauf vor jedem Schreiben als
 NICHT BESTANDEN, `freies Ende vor NEUTRAL`.
 
-Ein Ende wird erst ab 25% des Weges seiner Seite geschrieben. Der Weg ist der, den
-die Pulse des Servos angeben, NEUTRAL bis P_lim: bei 600µs sind das 150µs. Ein Ende
-darunter beendet den Lauf vor dem ersten Schreiben als NICHT BESTANDEN, `ein Ende
-zu nahe der Mitte`, und keine der beiden Seiten wird geschrieben. Eine Last, die
-neben der Mitte einsetzt, misst sich dort wie ein Anschlag. Ist sie geschrieben,
-bleibt der Hebel davor stehen, und die letzte Suche findet das Ende frei. Die 25%
-sind gewählt, nicht gemessen (`SERVO_LIMRUN_END_MIN_PCT`).
+Ein Ende ab 40% des Weges seiner Seite wird geschrieben. Der Weg ist der, den
+die Pulse des Servos angeben, NEUTRAL bis P_lim: bei 600µs sind das 240µs. Darunter
+fragt das Panel jedes Mal, ob es geschrieben werden soll, denn ein Klemmen oder ein
+verdrehtes Horn misst sich wie ein Anschlag. Die 40% sind gewählt, nicht gemessen
+(`SERVO_LIMRUN_ASK_PCT`).
 
-Die 25% beziehen sich auf den Weg, der im Servo gespeichert ist, LEFT ANGLE und RIGHT
+![Ein Ende bei 11% des Weges](img/de/servo-limrun-ask.png)
+![Beide Enden](img/de/servo-limrun-ask-two.png)
+
+Die Frage kommt, wenn beide Seiten gesucht sind, bevor ein Ende geschrieben wird. Die Pulse
+von SERVOPULSE auf 1000-2000 stehen dann schon im Servo, geschrieben von der Sitzung, die es las. Der Prüfstand
+ist SAFE, ohne Puls. Der Ausgang des PD mini, oder die PROG 5V am Port des
+rbmod-Carriers, geht aus.
+
+| Auf der Seite | Was es tut |
+| --- | --- |
+| `UNTERES ENDE 1445us: 16 von 150, 11%` | das Ende, der Wert, der es wäre, der gelesene Wert, der Anteil am Weg. LINKS oder RECHTS steht dort, sobald ein Lauf gefunden hat, welcher von beiden die Seite begrenzt |
+| 2s HALTEN: SCHREIBEN | dieses Ende wird geschrieben |
+| NICHT SCHREIBEN, ein Tippen | dieses Ende bleibt, wie es ist |
+| 2s HALTEN: WEITER | sind alle Enden beantwortet, das letzte durch das Tippen, und ist noch ein anderes zu schreiben: der Lauf geht weiter |
+
+Die Versorgung kommt durch die Sitzung nach einem Halten über 2s wieder und durch nichts
+anderes. Ist nichts zu schreiben, endet der Lauf sofort. WEITER wartet 60s nach der letzten Antwort
+(`SERVO_ASK_GO_MS`). Nach 300s ohne Antwort
+(`SERVO_ASK_END_MS`), bei STOP, verlorener Verbindung, verlassener Seite und bei jedem Fehler
+endet er, und kein Ende wird geschrieben.
+
+Ein gelassenes Ende behält seinen Wert: Sein Register wird nicht geschrieben, auch nicht zur Probe. Das
+andere wird nur geschrieben, wenn ein früherer fehlgeschlagener Lauf gefunden hat, welcher Wert welche Seite
+begrenzt. Dann wird nur sein eigener Wert geschrieben und geprüft. Ist das nicht bekannt, wird bei einem
+gelassenen Ende nichts geschrieben, und der Lauf endet mit der letzten Antwort. Die Seite sagt es vorher: `Das Panel weiß noch
+nicht, welcher Wert welche Seite begrenzt. Bleibt ein Ende stehen, wird nichts geschrieben.` Der
+Ausweg: Horn oder Gestänge richten und neu laufen lassen. Mit einem gelassenen Ende endet der
+Lauf als NICHT BESTANDEN, `ein Ende gelassen, wie gewählt`: die erste Zeile der
+Karte sagt `UNTERES ENDE NICHT GESCHRIEBEN, 11%: DEINE WAHL`.
+
+![Die Karte, nachdem beide Enden gelassen wurden](img/de/servo-limrun-ask-left.png)
+
+Die Suche nach dem ersten Wert kann ein Ende unter 40% finden, das vorher darüber lag.
+Dieselbe Seite sagt dann `Ein Probewert steht im Servo.` NICHT SCHREIBEN beendet den Lauf
+dort. Der Probewert und die Werte, die für die andere Seite geschrieben sind, bleiben im Servo, und
+ZURÜCKSPIELEN wird angeboten. Ein einmal erlaubtes Ende wird nicht noch einmal gefragt.
+
+![Nach dem ersten Wert](img/de/servo-limrun-ask-again.png)
+
+Tausche das Servo nicht, solange die Seite steht. Die Sitzung danach vergleicht die vorher gelesenen Werte,
+und die Seriennummer, wenn das Servo eine nennt, und beendet den Lauf bei einem Unterschied, bevor sie schreibt.
+
+Nach einem Lauf mit SUCHEN + PROGRAMMIEREN, der früh endete, NICHT BESTANDEN oder ABGEBROCHEN, sagen Karte und
+Bericht, was LEFT und RIGHT gegenüber vorher enthalten, `LINKS 150>81  RECHTS 150>150`: wie zuletzt gelesen, oder
+wie zuletzt gesendet, wenn der Lauf mit einem Schreiben unterwegs endete. Unverändert sagt die Karte
+`LINKS 150  RECHTS 150, WIE VOR DEM LAUF`.
+
+Die Versorgung bleibt während der Frage an: an einem Port des Servomoduls, dessen Schiene die
+Sitzungen des Panels nicht schalten, an einem Servo der Hitec-D-Serie, dessen Sitzung
+keine Versorgung einschaltet, und wo das Servo anderswoher gespeist wird. Die Seite sagt es.
+
+Ein Servomodul nimmt den ersten Puls des Laufs nach dem Halten auf seiner eigenen Karte an. Das
+gilt, bis das Modul 30s SAFE war. Dauert die Frage länger, öffnet das Modul seine Karte vor dem
+nächsten Puls noch einmal, nachdem der Wert geschrieben ist: `AM MODUL BESTÄTIGEN: 2s AUF SEINER
+ANZEIGE HALTEN`. Wird sie nicht binnen 10s gehalten, endet der Lauf mit allen Ausgängen aus, der
+Wert steht im Servo, und ZURÜCKSPIELEN wird angeboten.
+
+In einer PLANE-Serie an einem Modul, dem das 2s-Halten am Panel genügt, öffnet das Modul keine
+zweite Karte. Das Halten gilt, solange die Frage steht, bis zu 300s und 60s für WEITER. Das Modul
+beendet es bei einem STOP, beim Ausschalten von APP MODE oder 30s nach der letzten Nachricht des
+Laufs. Es schaltet dann seine Schiene und seine Ports ab, und der Lauf endet, ohne den
+gefragten Wert zu schreiben: `Netzteilausgang abgeschaltet`, nach einem STOP `STOP`.
+
+Die 40% beziehen sich auf den Weg, der im Servo gespeichert ist, LEFT ANGLE und RIGHT
 ANGLE wie gelesen, nicht auf den Weg des Servotyps. Nach einem Lauf, der mit einem
 geschriebenen Wert gescheitert ist, beziehen sie sich auf die Werte vor diesem Lauf,
 bis ein Lauf besteht oder die Werte zurück sind
 ([Die Werte vor einem fehlgeschlagenen Lauf](#die-werte-vor-einem-fehlgeschlagenen-lauf)). Ein neuer Lauf
-ohne ZURÜCKSPIELEN ist nicht gesperrt und kann die Enden nicht Schritt für Schritt senken.
+ohne ZURÜCKSPIELEN ist nicht gesperrt und fragt wieder, statt die Enden Schritt für Schritt zu senken. Bis ein Schreiben gezeigt hat, welcher Wert
+welche Seite begrenzt, zählt für beide der kleinere: Nach einem unterbrochenen Lauf, der 93 von
+150 in LEFT ließ, liest sich ein Ende bei 57% der Pulse als 35%, und das Panel fragt.
 
 #### Zwei Schreibvorgänge je blockierter Seite
 
@@ -743,6 +806,11 @@ ersten fehlgeschlagenen Lauf hatte, solange es noch das hält, was der letzte fe
 hinterließ. Ein BESTANDEN mit dem Label oder ZURÜCKSPIELEN schließt diesen Eintrag. Sind seitdem Werte
 von Hand gesetzt, oder klebt das Label auf einem anderen Servo, bietet ZURÜCKSPIELEN von sich aus keinen
 Eintrag an, der nächste fehlgeschlagene Lauf legt einen eigenen an, und ein Mensch wählt aus der Liste.
+Der ältere von zwei Einträgen bleibt dann nach einem BESTANDEN, bis zu seinem ZURÜCKSPIELEN oder
+VERWERFEN. Ein unterbrochenes ZURÜCKSPIELEN geht mit demselben Eintrag weiter: Schließe es vor dem
+nächsten Lauf ab. Ein von Hand gewählter Eintrag eines anderen Servos zählt ab dem Halten als der dieses
+Servos und schließt sich, sobald seine Werte im Servo stehen: Für das andere Servo stehen sie dann nur noch
+in der Datei des Laufs.
 
 **Ohne Label, oder mit Werten, die nicht passen.** Das Panel kann zwei Servos eines Modells nicht unterscheiden. Es zeigt deshalb eine
 Liste, und ein Mensch wählt aus: ZURÜCKSPIELEN, `Werte vor einem Fehllauf (4).`. Vergleiche Werte und
@@ -768,7 +836,7 @@ Beginn des Laufs zum Servo passten. Ein Eintrag wird auch geschlossen durch sein
 gesetzte Werte, eine unter DATEIEN geladene Datei und ein BESTANDEN ohne Label schließen nichts. Das
 Panel behält bis zu 8 Einträge.
 
-Ein neuer Lauf wird bei offenen Einträgen nicht abgelehnt. Die 25% von LIMIT RUN zählen von den Werten
+Ein neuer Lauf wird bei offenen Einträgen nicht abgelehnt. Die 40% von LIMIT RUN zählen von den Werten
 vor dem ersten fehlgeschlagenen Lauf: von den weitesten der Einträge, die zum Servo passen, und der
 Einträge mit seiner Seriennummer.
 
@@ -795,16 +863,14 @@ und ohne Karte sind die Werte verloren. Nimmt das Flash den Eintrag nicht an, me
   SEARCH+PROG und RUDDER AUTO enden als NICHT BESTANDEN, `Strom steigt neben der
   Mitte`. Nach der ersten Suche ist noch nichts geschrieben. Für die Suche nach dem
   ersten Wert gilt dasselbe: dieser Wert bleibt im Servo, und ZURÜCKSPIELEN wird angeboten.
-- Auch ein Ende unter 25% des Weges seiner Seite wird nicht geschrieben. LIMIT RUN mit
-  SEARCH+PROG endet als NICHT BESTANDEN, und die Karte nennt den Anteil und was zu tun
-  ist: `OBERES ENDE: 19% DES WEGES, UNTER 25%: NICHT GESCHRIEBEN`, `VON HAND PRÜFEN, OB
-  DIE FLÄCHE FREI LÄUFT`, `STIMMT DAS ENDE, DEN WERT VON HAND AUF SERVO SETZEN`: LEFT
-  ANGLE oder RIGHT ANGLE auf der KST-Seite, LEFT END oder RIGHT END auf der
-  HITEC-Seite. Für die Suche nach dem ersten Wert gelten dieselben 25% des Weges vor
-  dem Lauf. Dieser Wert bleibt dann im Servo: Karte und Bericht nennen zuerst die Werte vor
+- Nach einem Ende unter 40% des Weges seiner Seite fragt das Panel, bevor es geschrieben
+  wird ([Die Frage](#verfahren)). Der Bericht hat eine Zeile für jedes Ende:
+  `Oberes Ende: bei 1645us, 19% des Weges, 28 von 150; gefragt: nicht geschrieben`.
+  Die Zeile der CSV, die das Ende fand, hat Anteil und Antwort in ihrer letzten Zelle.
+  Steht ein Wert dieses Laufs im Servo, nennen Karte und Bericht zuerst die Werte vor
   dem Lauf und die im Servo, `LINKS 150>86  RECHTS 150>80`, und `VOR EINEM
   NEUEN LAUF IN KST ZURÜCKSPIELEN`.
-  RUDDER AUTO hat keine solche Grenze: seine Werte folgen dem am SOLL gemessenen
+  RUDDER AUTO fragt hier nichts: seine Werte folgen dem am SOLL gemessenen
   Winkel, nicht dem Ende, und ein Ende vor dem SOLL bekommt keinen Wert.
 - Drückt die Fläche schon in der Mitte gegen einen Anschlag, unterscheidet die
   Suche das nicht von einer schwergängigen: vor der Mitte gibt es keinen
@@ -4054,7 +4120,7 @@ Namen sind die von `servo_run_code_t`.
 | 2 | `SERVO_RUN_C_LEFT` | die Seite verlassen, oder der Lauf von seinem Aufrufer beendet |
 | 3 | `SERVO_RUN_C_SETTINGS` | eine Einstellung des Laufs geändert |
 | 4 | `SERVO_RUN_C_DECLINED` | eine Frage des Laufs mit seinem Ende beantwortet |
-| 5 | `SERVO_RUN_C_NO_ANSWER` | keine Antwort darauf in 30s |
+| 5 | `SERVO_RUN_C_NO_ANSWER` | keine rechtzeitige Antwort: 30s, 300s für ein Ende nahe der Mitte |
 | 100 | `SERVO_RUN_C_BENCH_STOP` | ein Stopp, den niemand gedrückt hat: die Gegenstelle, ein toter Touch, ein Fehler |
 | 101 | `SERVO_RUN_C_DISARMED` | der Prüfstand ging im Lauf auf SAFE, durch DISARM oder durch einen Fehler |
 | 102 | `SERVO_RUN_C_LINK` | die Verbindung zur IOmcu verloren |
@@ -4096,8 +4162,9 @@ Namen sind die von `servo_run_code_t`.
 | 149 | `SERVO_RUN_C_NODE_CARD` | das Halten auf der Karte des Servomoduls blieb aus |
 | 150 | `SERVO_RUN_C_NODE_CMD` | das Servomodul nahm keine Befehle an |
 | 151 | `SERVO_RUN_C_NODE_SAFE` | SAFE am Servomodul, während der Vergleich wartet |
-| 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet |
+| 152 | `SERVO_RUN_C_NODE_ERROR` | ein Fehler am Servomodul, während der Vergleich wartet, beim Start oder zwischen zwei Ports |
 | 153 | `SERVO_RUN_C_NODE_ARM` | das ARM des Servomoduls nicht angenommen: abgelehnt, oder ein SAFE oder AUS kam danach |
+| 154 | `SERVO_RUN_C_NODE_STOP` | STOP am Servomodul gedrückt |
 | 200 | `SERVO_RUN_C_PROG` | eine Sitzung des Programmierers ist gescheitert |
 | 201 | `SERVO_RUN_C_NO_SERVO` | kein Servo des Programmierers gelesen |
 | 202 | `SERVO_RUN_C_WRITE` | ein Schreiben abgelehnt oder verloren |
@@ -4127,7 +4194,7 @@ Namen sind die von `servo_run_code_t`.
 | 319 | `SERVO_RUN_C_NOT_SEEN` | CENTER: unter 20mA auf dem ganzen Weg und in Ruhe |
 | 320 | `SERVO_RUN_C_LOADED` | CENTER: über 150mA in Ruhe |
 | 321 | `SERVO_RUN_C_AT_CENTER` | ein Ende höchstens 30us neben der Mitte: der Strom steigt daneben |
-| 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 25% des Weges seiner Seite |
+| 322 | `SERVO_RUN_C_END_NEAR` | ein Ende unter 40% des Weges seiner Seite, vom Menschen gelassen |
 | 323 | `SERVO_RUN_C_ROOM` | RUDER AUTO in der Serie eines Modells: das gelesene Servo dreht das Ruder zu nahe an die Senkrechte für das Winkelmodul; nichts geschrieben |
 | 400 | `SERVO_RUN_C_REFUSED` | der Start abgelehnt: servo_run_blocked() listet, warum |
 | 401 | `SERVO_RUN_C_START_PWM` | der Start: kein Puls am Port |

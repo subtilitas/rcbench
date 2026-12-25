@@ -18,6 +18,10 @@
  *   While a port holds the supply that OFF is owed, and goes when the port
  *   lets go and in the gap of a servo session's power cycle.
  * - An output on after a servo session is still its owner's.
+ * - An output on that nobody owns -- the panel started again, or another
+ *   hand than a screen's switched it on -- goes off as a screen of the
+ *   supply is left, unless a port, a run or PASS-THROUGH holds it
+ *   (supply_own_left_nobodys()).
  *
  * The 2s hold that comes before supply_own_ask_on() and the press that
  * calls supply_own_ask_off() are the screens'.
@@ -103,6 +107,8 @@ typedef struct {
     bool         unsure;    /**< a port let go of an owned output that read
                                  off: a session's ON may not have been read
                                  yet                                        */
+    bool         off_told;  /**< an OFF was asked under this ON: the output
+                                 reads on until the supply has taken it     */
     uint32_t     off_count; /**< reported ON-to-OFF edges, modulo 2^32      */
     uint32_t     off_asks;  /**< OFFs asked, modulo 2^32                    */
     uint32_t     stops;     /**< stops seen, modulo 2^32                    */
@@ -261,6 +267,16 @@ void supply_own_entered(supply_own_t *o, supply_by_t by);
  * @param by the screen
  */
 void supply_own_left(supply_own_t *o, supply_by_t by);
+
+/**
+ * @brief A screen of the supply is left, after supply_own_left(): an output on
+ *        that nobody owns and no port holds is switched off.
+ * @param o    the model
+ * @param busy a run or PASS-THROUGH uses the output: it stays
+ * @return true when the OFF was asked; false where the output stays, or an
+ *         OFF asked before is on its way (the link keeps it until written)
+ */
+bool supply_own_left_nobodys(supply_own_t *o, bool busy);
 
 /**
  * @brief supply_own_left(), and an OFF owed is not taken back by

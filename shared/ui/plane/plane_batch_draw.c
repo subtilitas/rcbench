@@ -6,6 +6,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "servo_end_ask.h"
 #include "plane_batch_int.h"
 #include "plane_sum_int.h"
 
@@ -396,6 +397,10 @@ static void draw_center(gfx_canvas_t *c)
     button(c, PLANE_C_LEAVE_PORT, 0, true, false);
     button(c, PLANE_C_SKIP, 0, true, false);
     button(c, PLANE_C_SAVE_AGAIN, 0, true, false);
+    /* Beside the hold, whatever the card above says. */
+    const gfx_rect_t warn = ui_footer_rect(UI_FOOTER_SETTINGS);
+    (void)pb_para(c, warn.x + 10, warn.y + 2, warn.w - 10, 2, TR(PB_FULL_SPEED),
+                  UI_WARN);
     draw_hold(c);
 }
 
@@ -503,10 +508,11 @@ static void draw_running(gfx_canvas_t *c)
     /* The comparison waits with every output off; the first move's question
      * with the pulse on. */
     const bool other = pb.ask && pb.asked.kind == SERVO_ASK_SERVO;
-    draw_head(c, center    ? TR(PB_CENTERING)
-                 : other   ? TR(PB_WAITS)
+    const bool end = pb.ask && pb.asked.kind == SERVO_ASK_END;
+    draw_head(c, center    ? TR(PB_RUNS)
+                 : other || end ? TR(PB_WAITS)
                  : pb.ask  ? TR(PB_HOLDS)
-                           : TR(PB_RUNS), other ? UI_WARN : UI_DANGER);
+                           : TR(PB_RUNS), other || end ? UI_WARN : UI_DANGER);
     if (other) {
         draw_other(c);
         draw_hold(c);
@@ -517,14 +523,19 @@ static void draw_running(gfx_canvas_t *c)
                                 port, sizeof(port)),
                    plane_ctl_plane()->pos[pb.b.key].servo);
     pb_line(c, CX, PL_Y + 92, CW, buf, UI_FONT_BAND, UI_TEXT);
+    if (end) {
+        ea_render(c, pb_ask_area());        /* over the drawing */
+        svs_power_view(c, gfx_rect_make(CX, PL_Y + 236, CW, 176));
+        draw_hold(c);
+        return;
+    }
     if (pb.ask) {
         draw_way(c);
         draw_hold(c);
         return;
     }
-    if (!center) {
-        (void)pb_para(c, CX, PL_Y + 126, CW, 2, pb.st.phase, UI_TEXT);
-    }
+    (void)pb_para(c, CX, PL_Y + 126, CW, 2,
+                  center ? TR(PB_CENTERING) : pb.st.phase, UI_TEXT);
     if (!center && pb.st.steps != 0u) {
         (void)snprintf(buf, sizeof(buf), TR(PB_STEP_OF),
                        (unsigned)pb.st.step, (unsigned)pb.st.steps);
@@ -640,7 +651,8 @@ static void draw_held(gfx_canvas_t *c, int y, uint16_t code)
 {
     const int floor = PL_Y + PL_CH - 56;
     char buf[96];
-    y = pb_para(c, CX, y, CW, 2, pb_why_what(code), UI_TEXT);
+    y = pb_para(c, CX, y, CW, 2, pb_why_row(pb_row_now(), buf, sizeof(buf)),
+                UI_TEXT);
     for (int i = SERVO_RUN_HELD_VALUES; i < SERVO_RUN_HELD_RESTORE; ++i) {
         if (servo_run_held_text(&pb.res.held, (servo_run_held_line_t)i, buf,
                                 sizeof(buf))) {
@@ -685,7 +697,9 @@ static void draw_result(gfx_canvas_t *c)
     if (pb.have && pb.res.held.on) {
         draw_held(c, y, code);
     } else if (code != 0u) {
-        y = pb_para(c, CX, y, CW, 2, pb_why_what(code), UI_TEXT);
+        char buf[96];
+        y = pb_para(c, CX, y, CW, 2,
+                    pb_why_row(pb_row_now(), buf, sizeof(buf)), UI_TEXT);
         y = pb_para(c, CX, y, CW, 3, pb_why_check(code), UI_TEXT_DIM) + 6;
     } else if (e == PLANE_ENDED_FREE) {
         y = pb_para(c, CX, y, CW, 1, TR(PB_FREE_WHY), UI_TEXT) + 2;
@@ -816,7 +830,8 @@ static void end_line(plane_key_t key, char *buf, size_t n)
     if (!plane_batch_takes(p, key, (plane_run_t)p->run)) {
         (void)snprintf(buf, n, "%s", TR(PB_NO_SURFACE));
     } else if (r->code != 0u) {
-        (void)snprintf(buf, n, "%s", pb_why_what(r->code));
+        char why[96];
+        (void)snprintf(buf, n, "%s", pb_why_row(r, why, sizeof(why)));
     } else if (p->pos[key].state == (uint8_t)PLANE_SKIPPED
                || p->pos[key].state == (uint8_t)PLANE_OPEN) {
         return;

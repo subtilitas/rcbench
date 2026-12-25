@@ -28,6 +28,7 @@
 #include <string.h>
 
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -57,6 +58,7 @@
 #include "srvn_screen.h"
 #include "touch_loss.h"
 #include "ui_text.h"
+#include "wa_session.h"
 #include "wireless_node.h"
 #include "wireless_srv.h"
 
@@ -127,7 +129,9 @@ static srv_errs_t    s_errs_seen; /**< the counts panel_srv_errors() gave
 static atomic_bool   s_off_late; /**< an OFF of the node is late now */
 static atomic_uint   s_offs;     /**< OFFs of a port or the rail asked at the
                                       panel, counted */
+static atomic_uint   s_node_offs; /**< srv_node_offs(), `blec`'s */
 static atomic_bool   s_open;     /**< SERVO NODE is on top */
+static srv_go_t      s_go;        /**< the run by the hold here, under s_mux */
 static atomic_bool   s_run_scope; /**< a run on a node port stands, frame task's */
 static atomic_bool   s_win_fast;  /**< a run on a node port goes: the 50ms stream, frame task's */
 static atomic_bool   s_win_log;   /**< a run logs node columns: the 50ms stream, control task's */
@@ -177,6 +181,10 @@ static void cfg_from_settings(srv_cfg_t *out)
             sizeof(out->addr) - 1u);
     strncpy(out->name, settings_text(SET_TEXT_SNODE_NAME),
             sizeof(out->name) - 1u);
+    uint8_t mac[6];
+    if (esp_read_mac(mac, ESP_MAC_BASE) == ESP_OK) {
+        wa_name(mac, out->who);     /* the name the Wi-Fi page has */
+    }
     out->bind_seq = s_kept_seq;
     out->lang = ui_text_language() == UI_LANG_DE ? RCNODE_LANG_DE
                                                  : RCNODE_LANG_EN;
@@ -510,6 +518,11 @@ void panel_srv_blec_poll(uint32_t now)
                                      open, atomic_load(&s_win_fast)
                                                || atomic_load(&s_win_log)));
     srv_node_run_scope(&s_ctl, atomic_load(&s_run_scope));
+    srv_go_t go;
+    taskENTER_CRITICAL(&s_mux);
+    go = s_go;
+    taskEXIT_CRITICAL(&s_mux);
+    srv_node_run_go(&s_ctl, &go);
     srv_node_pw_want(&s_ctl, open || atomic_load(&s_pw_need)
                                  || panel_node_motor_pw_want());
     panel_node_motor_blec(&s_thr, s_ctl.bonded,
@@ -540,6 +553,9 @@ void panel_srv_blec_event(const bleu_evt_t *e, uint32_t now)
 {
     if (s_q != NULL) {
         srv_node_event(&s_ctl, e, now);
+        /* Before anything else of the frame is told: a session or a run
+         * that sees the port off finds the OFF counted. */
+        atomic_store(&s_node_offs, srv_node_offs(&s_ctl));
     }
 }
 
@@ -662,6 +678,13 @@ void panel_srv_text_changed(setting_text_id_t id)
     if (id == SET_TEXT_SNODE_ADDR || id == SET_TEXT_SNODE_NAME) {
         post_cfg();
     }
+}
+
+void panel_srv_run_go(const srv_go_t *go)
+{
+    taskENTER_CRITICAL(&s_mux);
+    s_go = *go;
+    taskEXIT_CRITICAL(&s_mux);
 }
 
 void panel_srv_run_scope(bool on)
@@ -866,7 +889,7 @@ uint32_t panel_srv_errors(void)
 
 uint32_t panel_srv_offs(void)
 {
-    return (uint32_t)atomic_load(&s_offs);
+    return (uint32_t)atomic_load(&s_offs) + (uint32_t)atomic_load(&s_node_offs);
 }
 
 bool panel_srv_off_late(void)

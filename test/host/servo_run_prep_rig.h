@@ -22,6 +22,7 @@ static struct {
     uint16_t   ports;          /**< on */
     bool       accepted;       /**< this link's card was held */
     uint32_t   trips;          /**< counted */
+    uint32_t   offs;           /**< OFFs pressed on it, counted */
     bool       deaf_on;        /**< takes no ON */
     bool       deaf_src;       /**< takes no source */
     bool       deaf_mv;        /**< takes no set point */
@@ -124,6 +125,7 @@ static inline void np_see(void)
     v.off_late = c.off_late;
     v.stopped = run.stopped;
     v.trips = np.trips;
+    v.node_offs = np.offs;
     v.pw_fresh = !run.cut;
     v.f.flags = (uint16_t)((np.iomcu_gone ? RCNODE_SF_IOMCU_LOST
                                           : RCNODE_SF_IOMCU)

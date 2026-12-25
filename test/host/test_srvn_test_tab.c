@@ -369,6 +369,49 @@ TEST_CASE(an_arm_the_node_does_not_get_ends_the_run_with_its_own_reason)
     refused_at_arm(false);
 }
 
+/* What a grant names is what the run sets: 7.40V and 8.40V only with HV
+ * SERVO, whatever SETUP's steps say, and the brown-out's start.  A setting
+ * changed after the hold changes none of them. */
+TEST_CASE(the_set_points_named_are_the_ones_the_run_sets)
+{
+    static const setting_id_t k_step[] = { SET_SERVO_STEP_48, SET_SERVO_STEP_60,
+                                           SET_SERVO_STEP_74, SET_SERVO_STEP_84 };
+    static const uint16_t k_mv[] = { 4800u, 6000u, 7400u, 8400u };
+    open_tab();
+    for (unsigned m = 0u; m < 32u; ++m) {
+        const bool hv = (m & 16u) != 0u;
+        for (unsigned i = 0u; i < 4u; ++i) {
+            settings_set(k_step[i], (m & (1u << i)) != 0u ? 1.0f : 0.0f);
+        }
+        settings_set(SET_SERVO_BROWNOUT, 0.0f);
+        uint16_t mv[RCNODE_GRANT_MVS] = { 0u };
+        const size_t n = srvn_screen_test_mvs(hv, mv, RCNODE_GRANT_MVS);
+        size_t want = 0u;
+        for (unsigned i = 0u; i < 4u; ++i) {
+            if ((m & (1u << i)) != 0u && (i < 2u || hv)) {
+                CHECK_EQ(mv[want], k_mv[i]);
+                ++want;
+            }
+        }
+        if (n != want) {
+            T_FAIL("steps %x, HV %d: %u set points, want %u", m & 15u, hv,
+                   (unsigned)n, (unsigned)want);
+        }
+        CHECK_EQ(srvn_screen_test_mvs(hv, mv, 1u), want != 0u ? 1u : 0u);
+        settings_set(SET_SERVO_BROWNOUT, 1.0f);
+        CHECK_EQ(srvn_screen_test_mvs(hv, mv, RCNODE_GRANT_MVS), want + 1u);
+    }
+    settings_set(SET_SERVO_BROWNOUT, 0.0f);
+    settings_set(SET_SERVO_STEP_84, 0.0f);
+    srvn_screen_test_keep();
+    settings_set(SET_SERVO_STEP_84, 1.0f);
+    uint16_t mv[RCNODE_GRANT_MVS] = { 0u };
+    CHECK_EQ(srvn_screen_test_mvs(true, mv, RCNODE_GRANT_MVS), 3u);
+    CHECK_EQ(mv[2], 7400u);
+    char buf[64];
+    (void)srvn_screen_test_port(1u, true, true, buf, sizeof(buf));  /* spent */
+}
+
 /** @brief A 50ms frame of the panel: the screen's requests into the node, the
  *         node's window, the view handed over. */
 static void tab_frame(void)
@@ -505,8 +548,43 @@ TEST_CASE(what_stood_before_the_tabs_hold_ends_nothing)
     }
 }
 
+/* RAIL OFF or a PORT OFF on the node, at every frame of a run: it ends as by
+ * STOP TEST, asks every OFF, and nothing comes on after it. */
+TEST_CASE(an_off_pressed_on_the_node_ends_the_tabs_run)
+{
+    tab_started(true, 0u);
+    int at = 0;
+    for (; at < 400 && srvn_screen_test_busy(); at += 3) {
+        if (branch()) {
+            ++g.v.node_offs;
+            tab_frame();
+            CHECK(!snt_running(tab_run()));
+            CHECK_EQ(tab_run()->end, SNT_END_USER);
+            tab_frame();
+            const int after = g.nreq;
+            for (int i = 0; i < 100; ++i) {
+                tab_frame();
+            }
+            for (int i = after; i < g.nreq; ++i) {
+                CHECK(g.req[i].on == 0u || (g.req[i].kind != SRVN_REQ_RAIL
+                                            && g.req[i].kind != SRVN_REQ_PORT));
+            }
+            CHECK(!g.rail_on && g.v.f.port_on == 0u);
+            branch_end();
+        }
+        for (int i = 0; i < 3; ++i) {
+            tab_frame();
+        }
+    }
+    CHECK(at > 100);
+    ui_router_goto(SCREEN_OVERVIEW);
+    tab_frame();
+}
+
 int main(void)
 {
+    RUN(an_off_pressed_on_the_node_ends_the_tabs_run);
+    RUN(the_set_points_named_are_the_ones_the_run_sets);
     RUN(the_tab_starts_after_its_hold_and_stop_test_acts_on_the_press);
     RUN(the_tab_refuses_start_with_its_reason_and_keeps_choices_while_running);
     RUN(the_tab_drives_the_run_and_hands_its_commands_files_and_errors);

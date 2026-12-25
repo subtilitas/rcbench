@@ -439,17 +439,34 @@ typedef struct {
 #define RCNODE_OP_SRV_THR   0x20u /**< 6 bytes: op, seq, THROTTLE 0 to RCNODE_THR_MAX (16 bits), the channels it drives (16 bits, within RCNODE_SPT_PORTS, not 0); servo only: CONTROL THROTTLE, written while younger than 150ms (rcnode_sub.h) */
 #define RCNODE_OP_SRV_SUB   0x21u /**< 6 bytes: op, slot 0 to 3, page, offset, count 1 to 32, period in steps of 50ms (1 to 20; 0 ends the slot); servo only: RCNODE_T_SRV_PAGE on this link (rcnode_sub.h) */
 #define RCNODE_OP_SRV_STALL 0x22u /**< 6 bytes: op, the channels (16 bits, within RCNODE_SPT_PORTS; 0 ends the rule), the threshold in mA (16 bits, 1 to RCNODE_STALL_MA_MAX), the windows in a row (1 to RCNODE_STALL_WINS_MAX); servo only: the node's stall stop (rcnode_sub.h) */
-#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: the node's ACCEPT card; its 2s hold accepts the link and ends a latch, and arms nothing */
+#define RCNODE_OP_SRV_ACCEPT 0x23u /**< 1 byte: servo only: accepts the link and ends a latch, and arms nothing; at once on a link with RCNODE_SF_RUN_FREE, else by the 2s hold on the node's ACCEPT card */
 /** @brief The ATT (attribute protocol) application error a servo node
  *         answers a CONTROL write with that needs a bonded link, or that
  *         needs APP MODE on an unbonded one (firmware/node/main/
  *         node_srv_bond.h).  Not 0x05 (insufficient authentication): on
  *         0x05 Android starts pairing by itself. */
 #define RCNODE_ATT_BOND 0x80u
-#define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, 1 begin or 0 end, the IOmcu's ARM value (16 bits; not 0 to begin, 0 to end); servo only: a run's ARM, whose card's 2s hold grants the run's later ARMs of the same central and roles without a card (node_srv_grant.h) */
+/** @brief A central's host reads this disconnect reason from a servo node
+ *         whose link another central has: NimBLE's 0x200 and the HCI reason
+ *         0x14.  It names nobody. */
+#define RCNODE_DISC_TAKEN 0x214u
+#define RCNODE_OP_SRV_RUN   0x24u /**< 4 bytes: op, RCNODE_RUN_*, then 16 bits: the IOmcu's ARM value (not 0) to begin, the run's number of its SRV_GRANT (not 0) to begin under it, 0 to end (RCNODE_RUN_END, _NEXT); servo only: a run's ARM. Without a grant the node's card asks, and its 2s hold grants the run's later ARMs of the same central and roles (node_srv_grant.h) */
+#define RCNODE_OP_SRV_GRANT 0x26u /**< 18 bytes: op, the run's number (16 bits, not 0), the port 1 to RCNODE_SRV_CH, the ARM value (16 bits, not 0), RCNODE_GRANT_MVS set points in mV (16 bits each, RCNODE_SMV_MIN to RCNODE_SMV_MAX, the unused ones 0 and last); servo only, on a link with RCNODE_SF_RUN_FREE: the 2s hold on the panel for one run of one port; again with the same bytes while the run stands (node_srv_grant.h) */
+#define RCNODE_OP_SRV_WHO   0x27u /**< 17 bytes: op, the panel's name, RCNODE_UNAME_MAX characters of 0x21 to 0x7E, 0 past the last, one or more; servo only, on a link with RCNODE_SF_RUN_FREE: the node shows it while the link stands */
 #define RCNODE_OP_SRV_TRIP  0x25u /**< 4 bytes: op, the port (0 to 8, or RCNODE_TRIP_REPORT), its critical limit in mA (16 bits, 0 the default or RCNODE_TRIP_MA_MIN to RCNODE_TRIP_MA_MAX; 0 with RCNODE_TRIP_REPORT); servo only: board 4's POWER CRIT_MA of that port, the INA3221 limit whose alert cuts the rail in hardware, and RCNODE_T_SRV_LIM on this link from now on */
 #define RCNODE_OP_LENGTH 0x0Eu  /**< 3 bytes: op, the panel's LENGTH in mm (16 bits), 0 or RCNODE_LEN_MIN_MM to RCNODE_LEN_MAX_MM; angle only: the node shows the trailing edge's travel with it while linked, 0 gives it its own LENGTH back, and RCNODE_T_CONFIG carries LENGTH on this link from then on */
 /** @} */
+
+/** @brief RCNODE_OP_SRV_RUN's byte 1; every other value is refused. @{ */
+#define RCNODE_RUN_END     0u /**< the run is over */
+#define RCNODE_RUN_BEGIN   1u /**< an ARM of the run, by the node's card */
+#define RCNODE_RUN_GRANTED 2u /**< an ARM of the run RCNODE_OP_SRV_GRANT names: never a card */
+#define RCNODE_RUN_NEXT    3u /**< the run is over and a port of the same row follows, under a grant of its own; only on a link with RCNODE_SF_RUN_FREE */
+/** @} */
+
+/** @brief RCNODE_OP_SRV_GRANT's set points: TEST's 4 steps, the brown-out
+ *         walk's start and the configuration's own supply. */
+#define RCNODE_GRANT_MVS 6u
 
 /** @brief RCNODE_OP_SRV_KA's flags; every other bit is refused. @{ */
 #define RCNODE_KA_STOP 0x01u  /**< the panel stands stopped: the node latches STOP */
@@ -582,13 +599,16 @@ typedef struct {
     uint16_t rpm;     /**< RCNODE_OP_RPM: the rotation rate, 0 for index mode */
     uint8_t  lang;    /**< RCNODE_OP_LANG: RCNODE_LANG_* */
     uint16_t shunt_uohm; /**< RCNODE_OP_SHUNT: the shunt, µΩ, RCNODE_SHUNT_MIN_UOHM to RCNODE_SHUNT_MAX_UOHM */
-    char     name[RCNODE_UNAME_MAX + 1u]; /**< RCNODE_OP_NAME: the name, NUL-terminated, "" for none */
+    char     name[RCNODE_UNAME_MAX + 1u]; /**< RCNODE_OP_NAME: the name, NUL-terminated, "" for none; RCNODE_OP_SRV_WHO: the panel's, not "" */
     uint8_t  i228;    /**< RCNODE_OP_I228: RCNODE_I228_AUTO or RCNODE_I228_MIN to RCNODE_I228_MAX */
     uint8_t  range;   /**< RCNODE_OP_RANGE: RCNODE_RANGE_* */
     uint8_t  role;    /**< RCNODE_OP_ROLE: RCNODE_ROLE_POWER, RCNODE_ROLE_BALANCE or RCNODE_ROLE_ANGLE */
     uint8_t  ka;      /**< RCNODE_OP_SRV_KA: RCNODE_KA_* */
-    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0; RCNODE_OP_SRV_RUN: not 0 to begin, 0 to end */
-    uint8_t  run_on;  /**< RCNODE_OP_SRV_RUN: 1 begin, 0 end */
+    uint16_t arm;     /**< RCNODE_OP_SRV_ARM: the ARM value, not 0; RCNODE_OP_SRV_RUN and _GRANT: not 0, but 0 with RCNODE_RUN_END, _NEXT and _GRANTED */
+    uint8_t  run_on;  /**< RCNODE_OP_SRV_RUN: RCNODE_RUN_* */
+    uint16_t run;     /**< RCNODE_OP_SRV_GRANT, and RCNODE_OP_SRV_RUN with RCNODE_RUN_GRANTED: the run's number, not 0 */
+    uint8_t  run_port; /**< RCNODE_OP_SRV_GRANT: 1 to RCNODE_SRV_CH */
+    uint16_t run_mv[RCNODE_GRANT_MVS]; /**< RCNODE_OP_SRV_GRANT: the set points, 0 past the last */
     uint8_t  pw_on;   /**< RCNODE_OP_SRV_POWER: 1 ON, 0 OFF */
     uint16_t pw_what; /**< RCNODE_OP_SRV_POWER: RCNODE_SPT_RAIL, or exactly one bit of RCNODE_SPT_PORTS */
     uint8_t  win;     /**< RCNODE_OP_SRV_WINREP: 0 to RCNODE_WIN_STEPS_MAX */
@@ -852,7 +872,18 @@ typedef struct {
 #define RCNODE_SF_APP_MODE   0x0400u  /**< the node's APP MODE is on: an unbonded central may send RCNODE_BOND_APP ops */
 #define RCNODE_SF_HB_KNOWN   0x0800u  /**< the IOmcu's STATUS is read and the IOmcu answers: RCNODE_SF_HB_SEEN is valid */
 #define RCNODE_SF_HB_SEEN    0x1000u  /**< with RCNODE_SF_HB_KNOWN: STATUS FAULTS bit 4 (LINK_FAULT_HEARTBEAT) is clear, the IOmcu sees the heartbeat line alive; clear with it set; never set without RCNODE_SF_HB_KNOWN */
-#define RCNODE_SF_RUN_FREE   0x2000u  /**< the next RCNODE_OP_SRV_RUN begin on this link takes no card; clear: it opens the node's card */
+#define RCNODE_SF_RUN_FREE   0x2000u  /**< the node takes RCNODE_OP_SRV_GRANT, and RCNODE_OP_SRV_ACCEPT without its card, on this link: bonded, APP MODE on, board 4 with a set point; clear, or from an older node: both ask its card */
+/** @} */
+
+/** @brief RCNODE_T_SRV flags bits 14 and 15: the OFFs of the rail and of a
+ *         port pressed on the node's own screen, counted modulo 4.  An OFF
+ *         a central asked and one the node makes by itself are not in it.
+ *         The reader takes the first frame of a link as its start and adds
+ *         the difference of two frames, modulo 4; the count never means
+ *         ON.  An older node sends 0.  Four presses between two frames that
+ *         arrive read as none. @{ */
+#define RCNODE_SF_OFFS_MASK  0xC000u /**< the two bits */
+#define RCNODE_SF_OFFS_SHIFT 14u     /**< the lower one's place */
 /** @} */
 
 /** @brief RCNODE_T_SRV events, each collected until the frame that carries
@@ -933,7 +964,8 @@ typedef struct {
 #define RCNODE_ARMWHY_BUSY     6u /**< a switch to ARMED waits, or other roles are armed */
 #define RCNODE_ARMWHY_WAIT     7u /**< the switch waited 300ms for a trusted line and gave up */
 #define RCNODE_ARMWHY_NACK     8u /**< the IOmcu refused the arming frame, or did not take it */
-#define RCNODE_ARMWHY_MAX      8u /**< the last code */
+#define RCNODE_ARMWHY_GRANT    9u /**< RCNODE_RUN_GRANTED without its grant: ended, never taken, used, or for another port or voltage */
+#define RCNODE_ARMWHY_MAX      9u /**< the last code */
 /** @} */
 
 /** @brief RCNODE_T_SRV_PW's result: how the last ON ended, or how a
@@ -957,6 +989,7 @@ typedef struct {
 #define RCNODE_SPY_NO_SUPPLY    5u  /**< board 3: SUPPLY not enabled or the PD mini silent */
 #define RCNODE_SPY_SUPPLY_UNSET 6u  /**< board 3: SUPPLY's SET_MV or SET_MA is 0 */
 #define RCNODE_SPY_ON_BUSY      7u  /**< another ON on its way: this one is not sent */
+#define RCNODE_SPY_GRANT        8u  /**< another port, or a higher set point, than the standing RCNODE_OP_SRV_GRANT names */
 /** @} */
 
 /** @brief RCNODE_T_SRV_PW's state without board 4's STATE register. */
@@ -997,7 +1030,7 @@ typedef struct {
  * RCNODE_SPS_NONE, until the IOmcu's IDENTITY is taken.  ka_gap_ms is the
  * longest time between two KEEPALIVEs the node took in the last full
  * second, 0 without two, 65535 at most.  The decoder refuses a result,
- * a why or a state past its last value (a why past 7).
+ * a why or a state past its last value (a why past 8).
  */
 typedef struct {
     rcnode_hdr_t hdr;       /**< seq: the STREAM's */
@@ -1050,8 +1083,9 @@ typedef struct {
 #define RCNODE_SOY_NOT_ARMED 11u  /**< THR: the node is not ARMED with the throttle among its roles */
 #define RCNODE_SOY_NOT_THROTTLE 12u /**< THR: its channels are not exactly the outputs the node's IOmcu drives as throttles, or the bindings are not read yet */
 #define RCNODE_SOY_THR_AGED  13u  /**< THR: not 0 after an age-out (RCNODE_SF_THR_AGED): not written */
-#define RCNODE_SOY_THR_FIRST 15u  /**< THR: the first after an ARM is not 0: not written until one of 0 came */
 #define RCNODE_SOY_NO_CRIT   14u  /**< TRIP: no CRIT_MA to write: not board 4 at protocol 4.49 or later, or POWER not read yet */
+#define RCNODE_SOY_THR_FIRST 15u  /**< THR: the first after an ARM is not 0: not written until one of 0 came */
+#define RCNODE_SOY_GRANT     16u  /**< SETMV: a raise to a set point the standing RCNODE_OP_SRV_GRANT does not name; SETMV and THR: its grant ended before its run did, and no other, no ARM and no card came since */
 /** @} */
 
 /** @brief A CMD older than this when the node's turn comes is not written, ms. */
@@ -1407,7 +1441,7 @@ typedef enum {
  * | --- | --- |
  * | RCNODE_BOND_ALWAYS | SRV_KA, SRV_KAT, SRV_STOP, SRV_SAFE, SRV_POWER OFF, SRV_SOURCE OFF, SRV_PWREP, SRV_WINREP, SRV_TRIP report, LANG |
  * | RCNODE_BOND_APP | SRV_ARM, SRV_POWER ON, SRV_SETMV, SRV_TRIP, SRV_PEAKS |
- * | RCNODE_BOND_PANEL | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN |
+ * | RCNODE_BOND_PANEL | SRV_ACCEPT, SRV_SOURCE PASS or BENCH, SRV_CMD, SRV_TUN, SRV_THR, SRV_SUB, SRV_STALL, SRV_RUN, SRV_GRANT, SRV_WHO |
  *
  * @param op  The op, RCNODE_OP_*.
  * @param arg SRV_POWER's on byte (1 ON), SRV_SOURCE's RCNODE_SSRC_*,

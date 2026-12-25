@@ -112,9 +112,11 @@ surface stands here.
 Take a linkage off the servo arm first when the surface would press against a stop with
 the servo at its center. Put it back once the servo stands there.
 
-SUPPLY names the voltage that the hold switches on, 5.0V here. On an RSN9 the node asks
-twice on its own screen, each time for 2s: ACCEPT THIS PANEL once, and ARM FOR ONE RUN
-after each hold on the panel, here and in the steps 7 and 8. Nothing moves before that.
+SUPPLY names the voltage that the hold switches on, 5.0V here. On an RSN9 paired with the
+panel, APP MODE on, this hold is the only one, here and in the steps 7 and 8. The servos
+then move with nobody beside them: look at the plane before each hold. With APP MODE off or
+older firmware the node asks on its own screen too
+([A plane on a servo node](#a-plane-on-a-servo-node)).
 
 ### 7. Run servo by servo
 
@@ -185,8 +187,7 @@ many positions have a servo, and the target. A tap opens the plane. NEW PLANE
 starts a new one.
 
 A file that does not read shows its folder's name, the line and the reason in
-red. It does not open: repair or delete `plane.csv` in FILES. The screen renames
-and deletes no plane; FILES does both on the plane's folder. A file of a newer
+red. It does not open: repair or delete `plane.csv` in FILES. A file of a newer
 firmware opens after an update of the panel. Folders in `Planes` with a name no
 plane can have are counted in a line under NEW PLANE. Without a card the list
 says so, and a card put in is read at once.
@@ -217,6 +218,26 @@ that. The file has no place for it, so SAVE asks first and names how many
 positions and groups of angles go: BACK or SAVE WITHOUT THEM. A change between
 the bench and a node clears the ports; with ports set, the panel asks before
 that.
+
+![EDIT PLANE of a plane on the card](img/plane-edit-page.png)
+
+### Another name, and off the card
+
+- **RENAME** opens the keyboard with the plane's name. The rules are those of a
+  new plane: a name that is on the card already is refused, in any case of its
+  letters. The plane keeps its batches, and LOGS shows them under the new name.
+  Changes have to be saved first.
+- **DELETE PLANE** asks on a card that names the plane, and wants a 2s hold
+  there. `plane.csv` and every batch of the plane go for good. The servos' own
+  folders and their runs stay. A file that a person put into the plane's folder
+  stays too, and the folder with it.
+
+![The question before a plane goes](img/plane-edit-page-delete.png)
+
+Both are refused while the bench is ARMED or an output is on, and while a
+batch's result is not on the card yet. A card that holds another plane of the
+same name keeps it: open that one from the list first. FILES renames and deletes
+a plane's folder as well.
 
 ## Servos and ports
 
@@ -376,6 +397,13 @@ its rail and ports are on.
 - When the label names no maker, a run that writes asks for it once: KST /
   CHASERVO, HITEC D-SERIES, OTHER HITEC, or NONE OF THEM. The last one skips the
   servo, since the bench cannot program it. The next batches keep the answer.
+- LIMIT RUN with SEARCH+PROG asks before it writes an end below 40% of its side's travel
+  ([Method](Servo.md#method)), over the drawing of the plane. An end that is left makes the row
+  FAILED, `LOW END NOT WRITTEN, 21%`; the other end is written only where a failed run before has
+  found which value limits which side. Without an answer the
+  run ends after 300s and the row stays open.
+
+![An end near the center](img/plane-batch-near.png)
 
 STOP RUN and STOP act on the press. A STOP, a FAIL and an error switch every
 output off, and the batch waits. The angle node comes off, and the servo goes to
@@ -443,20 +471,31 @@ node measures by gravity.
 
 ### A plane on a servo node
 
-![The node asks first](img/plane-batch-node-accept.png)
-
-The batch runs on the RSN9 the plane is stored with. After each new link, and
-after a STOP, the node asks once on its own screen: ACCEPT THIS PANEL, 2s there.
-The page shows that question as the node draws it; ASK AGAIN opens it again after
-its 10s. It arms nothing. Until then the panel cannot read the node's ports.
-
 ![One hold for the ports of the node](img/plane-batch-node-center.png)
 
-RAIL ON names all that the hold switches on: the rail with its voltage, the port, and
-ARM. The rail is 5.00V; SUPPLY has the voltages of an AUTOMATIC TEST. The 2s hold
-at the panel is the one hold of a servo. HOLD ON THE NODE TOO: the node then asks ARM
-FOR ONE RUN on its own screen, and nothing moves before 2s there. In CENTER, one hold
-and one such question cover every port of the row.
+The batch runs on the RSN9 the plane is stored with. RAIL ON names all that the hold
+switches on: the rail with its voltage, the port, and ARM. The rail is 5.00V; SUPPLY has
+the voltages of an AUTOMATIC TEST.
+
+| The node | Holds of 2s |
+| --- | --- |
+| paired with the panel, APP MODE on | the panel's alone. It counts for one run, with its port's servo and the voltages named; in CENTER for every port of the row |
+| APP MODE off, or older firmware | ACCEPT THIS PANEL on the node after each new link and after a STOP, then the panel's hold and ARM FOR ONE RUN on the node for each run, in CENTER once for the row. The page says HOLD ON THE NODE TOO, and nothing moves before the hold there |
+
+On a carrier without port switches the voltage reaches every servo plugged in, not only
+the one of the run: SUPPLY says so, and the node's screen shows ALL PORTS ON. Unplug what
+must not get it.
+
+While a run goes, the node's screen shows the port, the panel's name, what has power and STOP. A STOP on
+the node, or a lost link, ends the run, the set-up and CENTER's row at once. A STOP on a node
+paired as above also sets the panel's STOP: hold STOP on the panel for 2s, then hold for the
+run again. Nothing goes on by itself. A second panel cannot take the node:
+`ANOTHER PANEL OR PHONE HAS THE SERVO NODE`.
+
+![The node asks first](img/plane-batch-node-accept.png)
+
+The page shows ACCEPT THIS PANEL as the node draws it; ASK AGAIN opens it again after
+its 10s. It arms nothing. Until then the panel cannot read the node's ports.
 
 The panel sets the port up by itself after the hold: SOURCE BENCH, a programming
 port or a PWM slot on the port's pin, the voltage, the rail, the port. After the
@@ -466,8 +505,8 @@ back what the port had before.
 | Ends while the port is set up | What the panel does |
 | --- | --- |
 | a result, STOP RUN, the screen left | off at once, then the port as it was |
-| STOP, an error of the bench | off at once; the port goes back once STOP is reset and ACCEPT is held on the node |
-| the node's link lost | the node switches off by itself 300ms after the last KEEPALIVE; the port goes back with the next link, once ACCEPT is held on the node |
+| STOP, an error of the bench | off at once; the port goes back once STOP is reset and the node has accepted the panel, by itself or by a hold there |
+| the node's link lost | the node switches off by itself 300ms after the last KEEPALIVE; the port goes back with the next link, once the node has accepted the panel, by itself or by a hold there |
 | the angle node lost | a run that measures the angle ends, rail and port off; CENTER and LIMIT RUN without it go on |
 | the panel restarted | the port goes back once the node is linked, accepted, SAFE and off; a notice says so |
 
@@ -614,6 +653,40 @@ go. A save writes `plane.new` beside it, removes `plane.csv` and renames the new
 file. A card that loses power between the last two steps holds the plane in
 `plane.new`, and the panel reads it from there.
 
+A power loss or a card pulled out during RENAME or DELETE PLANE leaves the plane
+as it was, or the new state:
+
+- DELETE PLANE first writes an empty `plane.del` into the folder, then it removes
+  `plane.csv`. Until that file is gone the plane is whole, and after it no plane is
+  there. The batches go next, 16 at a time, `plane.del` and the folder last. After a
+  power loss in between, the next list takes the rest. An empty folder can stay: the
+  list does not show it, and a new plane or RENAME can take its name.
+- A plane that you copy back into its folder from a backup is safe: with `plane.csv`
+  there, `plane.del` means nothing. Copy `plane.csv` first: beside a `plane.del`
+  without it, batches are what is left of a deleted plane, and a list removes them.
+- RENAME gives the folder its new name. `plane.ren` with both names is in it
+  meanwhile. A power loss at that moment can leave one folder under both names, the
+  old one perhaps short, such as `DISCUS~1`. Both lead to the same files.
+  The list then shows the new name alone, and RENAME and DELETE PLANE are refused.
+
+To get out of two names for one folder, do not remove one of them: the files of
+both go with it, in FILES too, where a file deleted under one name is gone under the
+other. Copy the folder to a computer first, before you accept any repair of the card
+that the computer offers: a repair can empty one of the two names. Then delete both
+names on the card there. If the second one does not go, have the card checked first,
+then delete it. Have the computer check the card for errors, and copy the folder back
+under one name.
+
+A repair without that copy can leave the plane under the short name alone. The list
+counts that folder with those no plane can be: give it a name in FILES, and the plane
+is back in the list. The other name can then lead to no folder of its own. RENAME, a
+new plane and DELETE PLANE are refused for it: "THE CARD'S FOLDER OF THIS NAME IS
+DAMAGED". Remove that name on a computer.
+
+A file of a deleted plane that does not go, one marked read-only for example, is
+said in the band. The plane is deleted all the same, and FILES shows the file in the
+folder.
+
 The results are on the card after every servo: `plane.csv` holds the batch's
 number and each position's result, `batch_NNN.csv` beside it a line per servo
 with the goals, the throws, the ends, the currents, the servo as the run left it
@@ -621,10 +694,11 @@ and the name of the run's own file. At most 6,144 bytes, with a checksum. The
 next GO waits until the last result is on the card. A power loss costs at most
 the run under way.
 
-`batch_NNN.csv` is format 2; the panel reads format 1 as well, whose rows have no
+`batch_NNN.csv` is format 3; the panel reads formats 1 and 2 as well. A row of format 2 ends
+after `restore_2`; one of format 1 has no
 travel time, no holding current and no current beside the ends. The line `plane` holds
 the type, the wiring and the counts of the plane,
-`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 2 has:
+`plane,glider bench 2 2 1 0 1 1 0 0 0 0 4`. After `run`, a row of format 3 has:
 
 | Column | Value |
 | --- | --- |
@@ -635,6 +709,7 @@ the type, the wiring and the counts of the plane,
 | `current_of` | `rail` for all servos, `port` for the port of a servo node |
 | `supply_v` | the supply voltage of the run |
 | `restore_1`, `restore_2` | the two values before a failed run that wrote; empty with nothing to restore |
+| `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: the share of the travel, %, of an end that a person chose not to write; empty for none |
 
 The line `pulses` of `batch_NNN.csv` is `standard`, `narrow_760` or `wide`;
 `narrow_760` with `rudder_auto` is refused. The line `check` names the ports to

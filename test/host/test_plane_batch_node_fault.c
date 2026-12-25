@@ -15,10 +15,11 @@
 
 /** @brief What goes wrong. */
 typedef enum { F_TAP, F_STOP, F_LINK, F_TRIP, F_ANGLE, F_LEAVE, F_BACK,
-               F_LOST, F_IOMCU, F_CARD, F_COUNT } fault_t;
+               F_LOST, F_IOMCU, F_CARD, F_OFF, F_COUNT } fault_t;
 static const char *const k_fault[F_COUNT] = {
     "STOP RUN", "STOP", "link", "rail trip", "angle node", "leave", "back",
-    "lost touch", "IOmcu restart", "card pulled" };
+    "lost touch", "IOmcu restart", "card pulled",
+    "RAIL OFF on the node" };
 
 static void strike(fault_t f)
 {
@@ -32,6 +33,7 @@ static void strike(fault_t f)
     case F_BACK:  CHECK(scr->back()); break;
     case F_IOMCU: np_iomcu_restart(); break;
     case F_CARD:  g_card.mounted = false; break;
+    case F_OFF:   ++np.offs; np.rail = false; np.ports = 0u; break;
     default:      scr->cancel(); break;
     }
 }
@@ -174,6 +176,33 @@ TEST_CASE(a_short_loss_between_two_ports_ends_the_row)
     }
 }
 
+/* RAIL OFF on the node between two ports: the row ends, the rest goes on its
+ * own hold, and the OFF before that hold ends nothing of it. */
+TEST_CASE(an_off_on_the_node_between_two_ports_ends_the_row)
+{
+    bn_up(4u, 60u, RCNODE_SSRC_BENCH);
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(bn_ready());
+    bn_hold();
+    for (int i = 0; i < 5000 && !pb.chain; ++i) {
+        bn_ms(20u);
+    }
+    CHECK(pb.chain);
+    ++np.offs;
+    np.rail = false;
+    np.ports = 0u;
+    bn_ms(6000u);
+    CHECK_EQ(pb.b.step, PLANE_STEP_CENTER);
+    CHECK_EQ(pb.res.code, SERVO_RUN_C_SUPPLY_OFF);
+    bn_all_off("after an OFF on the node");
+    ++np.offs;                          /* one more, with nothing under way */
+    bn_ms(400u);
+    CHECK(bn_go());
+    CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+    bn_down();
+}
+
 /* A new link: the page has no hold until the node's ACCEPT is held. */
 TEST_CASE(accept_comes_first_as_its_own_step)
 {
@@ -205,8 +234,29 @@ TEST_CASE(accept_comes_first_as_its_own_step)
     bn_down();
 }
 
+/* A node that accepts a paired panel by itself: the page shows no question of
+ * it, and nothing is driven before the ports can be read. */
+TEST_CASE(a_node_that_asks_nobody_shows_no_accept)
+{
+    bn_up(2u, 60u, RCNODE_SSRC_PASS);
+    np.accepted = false;
+    v.f.flags |= RCNODE_SF_RUN_FREE;
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(!bn_shows(PLANE_C_ACCEPT, 0));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 5);    /* it asks itself */
+    np.accepted = true;
+    bn_ms(500u);
+    CHECK(bn_ready());
+    CHECK(bn_go());
+    CHECK_EQ(ble_cards(), 0u);
+    v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
+    bn_down();
+}
+
 /* The page names the second hold only while the node asks for it: by the
- * node's flags, TEST's ARM by its own two. */
+ * node's flag for the hold here, and from an older node for TEST by its own
+ * two. */
 TEST_CASE(the_hold_on_the_node_shows_while_it_asks)
 {
     for (int test = 0; test < 2; ++test) {
@@ -218,7 +268,7 @@ TEST_CASE(the_hold_on_the_node_shows_while_it_asks)
         CHECK(servo_run_node_card());
         v.f.flags |= RCNODE_SF_RUN_FREE;
         push();
-        CHECK_EQ(servo_run_node_card(), test != 0);
+        CHECK(!servo_run_node_card());
         v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
         v.f.flags |= RCNODE_SF_BONDED | RCNODE_SF_APP_MODE;
         push();
@@ -738,6 +788,7 @@ TEST_CASE(more_servos_than_ports_go_on_by_a_plug)
 int main(void)
 {
     RUN(accept_comes_first_as_its_own_step);
+    RUN(a_node_that_asks_nobody_shows_no_accept);
     RUN(the_hold_on_the_node_shows_while_it_asks);
     RUN(another_node_is_never_driven_silently);
     RUN(use_this_node_without_a_batch_saves_the_plane);
@@ -755,6 +806,7 @@ int main(void)
     RUN(a_throttle_on_the_port_is_named_and_stays);
     RUN(more_servos_than_ports_go_on_by_a_plug);
     RUN(a_short_loss_between_two_ports_ends_the_row);
+    RUN(an_off_on_the_node_between_two_ports_ends_the_row);
     RUN(any_fault_switches_off_and_gives_the_port_back);
     return test_summary("plane_batch_node_fault");
 }

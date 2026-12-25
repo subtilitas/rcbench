@@ -137,6 +137,8 @@ typedef enum {
                             OFF came after it */
     SNT_END_IOMCU,     /**< the panel's own IOmcu lost during a start */
     SNT_END_FAULT,     /**< a fault of it during a start */
+    SNT_END_NSTOP,     /**< STOP pressed at the node */
+    SNT_END_NERR,      /**< an error at the node during a start */
     SNT_ENDS
 } snt_end_t;
 

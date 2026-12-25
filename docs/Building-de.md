@@ -530,6 +530,10 @@ Die Befehle darunter sind die einzelnen Schritte:
 cmake -S test/host -B test/host/build -DCMAKE_BUILD_TYPE=Debug
 cmake --build test/host/build
 ctest --test-dir test/host/build --output-on-failure
+# Mit ESP-IDF v6.1 in IDF_PATH kommt eine Suite dazu, plane_store_fat: UMBENENNEN und
+# LÖSCHEN von MODELL auf dem FatFs-Quelltext von ESP-IDF, der Strom nach jedem
+# geschriebenen Sektor weg. CMake sagt, wenn sie fehlt. Der CI-Job der Host-Suite hat
+# kein ESP-IDF; panel.yml führt diese eine Suite neben dem Standard-Image des Panels aus.
 
 # Browser-Test des Dateimanagers der Wi-Fi-Seite (Der Browser-Test des
 # Dateimanagers)
@@ -762,6 +766,7 @@ die Datei aus dem Release, das das Panel ausführt, oder liest sie aus
 | `tools/ci_gate.py` | wartet auf den CI-Lauf eines Commits und schlägt fehl, wenn keiner bestanden hat; `release.yml` und ein manueller Lauf von `docs.yml` führen es aus, bevor sie etwas veröffentlichen |
 | `tools/ci_changes.py` | entscheidet, welche Firmware-Images der CI-Lauf eines Pull Requests baut; `--join` ist der Schritt der vorgeschriebenen Checks, der einen übersprungenen Image-Job nur auf diese Entscheidung hin hinnimmt; `--covers AREA BUILD_DIR` hält die Compile-Befehle eines Builds an die Ordner, die die Entscheidung benutzt; `--check`, das CI ausführt, schlägt bei einer Quelle eines Images mit einem `#include` mit `../` fehl |
 | `tools/ci_shards.py` | die C-Dateien, die clang-tidy und cppcheck in der CI lesen, und ihre Shards: `files ANALYSER --shard I/N`, `options` (die Optionen von cppcheck), `pack` (die Einträge eines cppcheck-Shards); `--check`, das CI ausführt, schlägt fehl, wenn eine C-Datei nicht in genau einem Shard von jedem steht |
+| `tools/suite_shards.py` | `run BUILD --shard I/N` baut die Programme, die ein Teil der Host-Suite braucht, und führt ihn aus, `list` gibt ihn aus; liest die Tests und ihre Programme aus dem Build-Ordner, den CMake mit Ninja konfiguriert hat, hält Tests, die einander Dateien übergeben, in einem Teil und bricht ab, wenn CTest eine andere Menge ausführen würde |
 | `tools/release.py`, `tools/release_texts.tsv` | `bump X.Y.Z[-rcN]` setzt die Version des Baums, `pages X.Y.Z[-rcN]` setzt die Webseiten auf ein veröffentlichtes Release, `size` schreibt die Größe des gebauten Release-Images des Panels in Performance, `version` gibt die Version des Baums aus; `--check` schlägt fehl, wenn ein Text der Dokumentation eine andere Version nennt als `rcbench_version.h` ([Ein Release vorbereiten](#ein-release-vorbereiten)) |
 | `tools/release_kind.py` | liest einen Release-Tag und gibt seine Art aus, `testing` für einen Release Candidate (`-rcN`) oder eine ungerade Minor-Nummer und `stable` für eine gerade, mit den Flags `prerelease` und `latest`, nach denen `release.yml` veröffentlicht; mit den Tags der vollen Releases auf GitHub dahinter ist `latest` `false` für einen stabilen Tag, der älter als einer davon ist; Exit-Code 1 bei einem Tag außerhalb der Form ([Releases](#releases)) |
 | `tools/doc_check.py`, `Doxyfile` | lässt Doxygen 1.18.0 mit dem `Doxyfile` über den C-Code von `shared/`, `protocols/`, `firmware/panel/`, `firmware/iomcu/`, `firmware/dial/`, `firmware/node/`, `firmware/devota/`, `firmware/nodecore/` und `testbench/touch-injector/core/` laufen, ohne die erzeugten Tabellen, und vergleicht seine Warnungen, als Datei, Meldung und Text der genannten Zeile ohne Zeilennummer, mit `tools/doc_check_baseline.txt`; ergänzt eine Warnung für eine C-Datei ohne `@file`-Block oder ohne dessen `@brief`; `--check` schlägt fehl bei einer Warnung, die nicht in der Baseline steht, und bei einer Zeile der Baseline, die der Baum nicht erzeugt, mit `--base REF` außerdem bei jeder Warnung in einer C-Datei, die seit der Merge-Base mit `REF` hinzugekommen ist, auf einer geänderten Zeile oder deren Kommentarblock bei einem fehlenden `@file`-Block in einer geänderten Datei und bei einem Kommentarblock ohne `@brief`, den die Änderung hinzufügt oder bearbeitet; eine umbenannte Datei gilt als neu; `--update` schreibt die Baseline neu. Es zählt außerdem mit `tools/doc_gaps.py` statische Hilfsfunktionen ohne `@param` oder `@return`, Kommentarblöcke ohne `@brief` und Enumeratoren ohne Text und schlägt fehl bei einer Datei mit mehr davon, als `tools/doc_gaps_baseline.txt` hält; `--update` senkt diese Zahlen nur, `--update DATEI` schreibt die einer Datei. `tools/doc_gaps_names.txt` nennt die Enumeratoren, deren Name alles sagt, mit dem Grund. Das HTML in `build/doxygen/html/` ist die [C-API-Referenz](https://subtilitas.github.io/rcbench/api/) (API: Application Programming Interface) |
@@ -854,18 +859,20 @@ Dienst.
 | `pages.yml` | das Label `ci` an einem Pull Request, gleich was er ändert; ein Push auf `main`, der `configurator/`, `flasher/`, `viewer/`, `inlay/`, `help/`, `docs/img/`, den Hilfe-Generator, `tools/flash_manifest.py`, das `Doxyfile` oder `tools/install_doxygen.sh` berührt (ein Push auf einen Pull Request startet keinen Lauf); ein Push auf `main` auch, wenn er die C-Quellen berührt; ein manueller Lauf auf `main`, den `release.yml` nach einem Release startet | Typprüfung, Tests, Datenprüfung, Größenbudget und Browser-Tests des Configurators; Typprüfung, Tests, Prüfung der Lizenzdatei, Größenbudget und Browser-Tests des Web-Flashers; Tabellenprüfung, Typprüfung, Tests, Größenbudget und Browser-Tests des Log-Viewers; Katalogprüfung, Typprüfung, Tests, Größenbudget, Bau der Einzeldatei und Browser-Tests des Inlay-Creators, und in einem eigenen Job die STEP-Dateien, die er schreibt, gelesen von Open CASCADE (`tools/inlay_step_check.py`); die Firmware-Images der 6 neuesten Releases und des neuesten Stable-Release für den Flasher (`tools/flash_manifest.py`); der Bau der Webhilfe mit `tools/help_site.py`; die C-API-Referenz, gebaut von Doxygen 1.18.0; bei einem Push auf `main` oder einem manuellen Lauf auf `main` veröffentlicht es die gebaute Seite auf GitHub Pages, mit der Webhilfe unter `help/`, der API-Referenz unter `api/`, dem Flasher unter `flash/`, dem Log-Viewer unter `logs/` und dem Inlay-Creator unter `inlay/`. Ein Lauf, der nur die C-Quellen, das `Doxyfile` oder `tools/install_doxygen.sh` ändert, baut die Seite des Configurators ohne ihre Prüfungen und startet keinen Browser-Test. Ein Pull Request, der keinen dieser Pfade berührt, startet keinen Job außer `Web apps`. Dieser Check meldet sich bei jedem Lauf: Er besteht, wenn jeder benötigte Job erfolgreich war oder keiner benötigt wird, und schlägt fehl, wenn ein benötigter Job fehlschlug, abgebrochen oder übersprungen wurde |
 
 Jeder Job läuft auf Ubuntu 26.04 (`runs-on: ubuntu-26.04`), nicht auf
-`ubuntu-latest`. Die Host-Suite besteht aus fünf parallelen Jobs: `Host suite,
-build and ctest`, `Host suite under sanitizers`, `Host suite coverage`,
-`Checks that hold prose and generated files to the tree` und `Frame cost of
-every screen`. Jeder installiert seine Pakete über die Composite Action
+`ubuntu-latest`. Die Host-Suite läuft in parallelen Jobs: `Host suite,
+build and ctest`, `Host suite under sanitizers (1/3)` bis `(3/3)`, `Host suite
+coverage`, `Checks that hold prose and generated files to the tree` und `Frame
+cost of every screen`. Jeder der drei unter Sanitizern baut und führt ein Drittel
+der Tests aus (`tools/suite_shards.py`). Jeder Job installiert seine Pakete über die Composite Action
 `.github/actions/host-deps`. Jede apt-Installation in der CI führt zuerst
 `.github/actions/apt-prepare` aus: Sie entfernt die Google- und
 Microsoft-Paketlisten des Runners, lässt einen Download, der 30s lang keine
 Daten erhält, bis zu 3-mal neu starten, und führt `apt-get update` aus. `host-deps` hält die
 heruntergeladenen `.deb`-Dateien in einem `actions/cache`-Eintrag, dessen
 Schlüssel an der eigenen Datei hängt; ein langsamer Mirror kostet so nur die
-Pakete, die sich seit dem Speichern geändert haben. Der Job `Host suite, coverage and the checks that
-hold prose to the tree` braucht die fünf, `Tool tests` und `Web file manager
+Pakete, die sich seit dem Speichern geändert haben. valgrind kommt nur mit dem Input
+`valgrind`: Es braucht die Debug-Dateien genau dieser C-Bibliothek. Der Job `Host suite, coverage and the checks that
+hold prose to the tree` braucht sie, `Tool tests` und `Web file manager
 browser test`, läuft auch, wenn einer von ihnen fehlschlägt, und schlägt fehl,
 solange nicht alle erfolgreich sind; es ist der Name, den das Branch-Ruleset
 verlangt. Die Compiler dieses Images

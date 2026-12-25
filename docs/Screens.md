@@ -188,6 +188,49 @@ that RECEIVER, STOP, a lost link and a receiver line that stops switch the
 pass-through off. The chip is dropped where it would not fit right of x 272.
 WAIT, FAILSAFE, SILENT and OFF show no chip.
 
+### Supply chip
+
+![The supply chip and its box](img/band-supply.png)
+
+While a supply output is on, every screen's band shows it in amber, left of
+the arm chip: `7.4V ON`. It follows what the IOmcu reports, not what the
+panel asked.
+
+| Chip | Meaning |
+| --- | --- |
+| `7.4V ON` | an output is on; the voltage is measured, in steps of 0.1V |
+| `7.4V+5V ON` | two are on. The `5V` of the programming ports is the converter's fixed voltage, not a reading |
+| `--V ON` | on, without a voltage reading: the readings stopped, or the servo node's board does not measure its rail |
+| `--V ?` | an output does not answer; it may be on |
+
+- The outputs are the PD mini's, the programming ports' 5V of the rbmod
+  carrier and the servo node's rail. The output of SUPPLY's model shows in
+  SIM alone.
+- A read older than its limit reads `?`, never off: 1500ms for the PD mini
+  and the ports' 5V, and a servo node without a frame. After a lost link the
+  `?` stays until a read shows the output off.
+- A servo node whose frames stop, or that has lost its IOmcu, reads `?` if
+  its rail was on, and nothing if it never was. The node switches the rail off
+  itself 300ms after the panel's last KEEPALIVE and at once when the link
+  ends; without its heartbeat its IOmcu does. The box says so in place of a
+  button.
+- During a programmer's power cycle the chip stays, for 13s at most. Once a
+  STOP, an error or an OFF came in the session, the chip goes with the first
+  read that shows the output off, in the off time of a CONNECT too: the IOmcu
+  does not switch the output on again.
+- The voltage changes once the reading is 70mV or more from the one shown.
+- Its box has a line for each output: what is on, its voltage and what
+  switches it off: OUTPUT OFF or PROG 5V OFF on SUPPLY, RAIL OFF on SERVO
+  NODE. While that button takes no press the line names STOP. That is so for
+  PROG 5V OFF from CONNECT to the end of LEAVE, for OUTPUT OFF while a
+  session's power cycle has the output off, and for an output that does not
+  answer.
+- Where the row has no room right of x 272, the run clock gives way first.
+  The servo chip is shortened next, then RX>PWM, the servo chip and BENCH or
+  SIM go. Last the chip drops its word ON and then every voltage but the
+  highest: `20.0V+`. STOP, the arm chip, FAULT or HWSTOP, LINK and the
+  highest voltage always stand.
+
 ### Servo chip
 
 ![A scanned servo's chip and its box](img/band-servo.png)
@@ -2738,8 +2781,9 @@ screens use the same values; changing either screen updates the other.
   Left in the off time of the session's power cycle, the output does not
   come on again. A CONNECT on its way is aborted and its output turned off.
   An ON requested by SERVO and still pending when the port takes the supply
-  also counts as switched on by SERVO. An output switched on elsewhere is
-  left unchanged. The programmer, keypads and dialogs belong to SERVO;
+  also counts as switched on by SERVO. An output another screen
+  switched on is left unchanged; one no screen switched on goes off
+  (see SUPPLY). The programmer, keypads and dialogs belong to SERVO;
   opening them is not leaving it. An OUTPUT OFF press made while leaving
   is still sent.
 
@@ -3735,7 +3779,11 @@ the port is released (see SERVO). Power a servo from SERVO and an ESC from
 ESC STICK. MOTOR & ESC does not switch a supply; its ESC runs use a
 separate power source.
 
-Leaving SUPPLY does not change an output switched on by another screen.
+Leaving SUPPLY does not change an output switched on by another screen. An
+output that is on without a screen that switched it on, as after a restart
+of the panel alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is
+left, and the band says so; it stays while a programming port holds it, a
+run is under way or PASS-THROUGH is on.
 Keypads, confirmation dialogs and the settings list do not count as
 leaving. LINK LOST, which has no STOP, cannot open while
 the output is on.
@@ -7744,7 +7792,7 @@ until the panel restarts.
 | BALANCE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `CONNECTED, NO REPORT`, `REPORTING` | 1 while off; 5 while on |
 | PRINTER | `NOT BOUND`, the bound printer's name while idle, `SCANNING`, `LINK UP`, a request's phase or its result ([WIRELESS: the label printer](#wireless-the-label-printer)) | 8 |
 | ANGLE NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO ANGLE NODE`, `CONNECTED, NO ANGLE`, `SENDING ANGLES` ([WIRELESS: the angle node](#wireless-the-angle-node)) | 1 while off; 17 while on |
-| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
+| SERVO NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `TAKEN BY ANOTHER DEVICE`, `BOUND: NOT A NODE`, `CONNECTED, READING INFO`, `ROLE r, PROTOCOL p`, `BOARD b: NO SERVO NODE`, `CONNECTED, NO STATE`, `ARMED`, `RAIL ON`, `PORTS ON`, `LINKED`, `STANDALONE`, `PANEL LOST`, `STOP` ([WIRELESS: the servo node](#wireless-the-servo-node)) | 1 while off; 12 while on |
 | POWER NODE | `STARTING BLUETOOTH`, `NO BLUETOOTH ON C6`, `C6 FAILED: RESTART`, `BLUETOOTH OFF: C6 FAILED`, `NO NODE BOUND`, `SCANNING`, `CONNECTING`, `NOT A POWER NODE`, `CONNECTED, NO READING`, `OTHER PROTOCOL n`, `INA228 SET-UP REFUSED`, `NO INA228 ON THE NODE`, `CONNECTED`, `NO READING FOR 300ms`, `NODE LOST` ([WIRELESS: the power node](#wireless-the-power-node)) | 2 while off: Power node and INA228 SOURCE; 5 while on |
 
 ![WIRELESS on the DIAL entry](img/setup-wireless-dial.png)
