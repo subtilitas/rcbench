@@ -153,7 +153,11 @@ static bool ops_may_power(void *ctx)
     const uint16_t outs = (v->read_rows & ~v->stale_rows & row) != 0u
                               ? nsb_prog_outputs(v->board, v->prog)
                               : (uint16_t)LINK_PW_PORT_ALL;
-    return !node_srv_link_off_keeps(outs);
+    if (node_srv_link_off_keeps(outs)) {
+        return false;
+    }
+    node_srv_link_powers();
+    return true;
 }
 
 /** @brief The tunnel's side of the node. */

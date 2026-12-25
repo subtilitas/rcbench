@@ -138,6 +138,19 @@ static void chan(const rcnode_ctl_t *c)
     }
 }
 
+static rcnode_ctl_t s_chan[8];  /**< its writes until the next turn */
+static unsigned     s_chans;
+
+/** @brief node_srv_chan.c's queue: judged after the pump took every event
+ *         that came before.  @param c The write. */
+static void chan_post(const rcnode_ctl_t *c)
+{
+    if (s_chans >= sizeof s_chan / sizeof s_chan[0]) {
+        abort();
+    }
+    s_chan[s_chans++] = *c;
+}
+
 /** @brief A write that belongs to parts this rig leaves out.  @param c It. */
 static void left_out(const rcnode_ctl_t *c) { (void)c; }
 
@@ -160,7 +173,7 @@ static const node_srv_sink_t k_sink = {
     .safe = node_srv_post_safe,
     .pwrep = node_srv_post_pwrep,
     .power = node_srv_post_power_ble,
-    .chan = chan,
+    .chan = chan_post,
     .accept = node_srv_post_accept_bonded,
     .tun = NULL,
     .thr = left_out,
@@ -297,6 +310,10 @@ static void turn(void)
         memset(&s_did, 0, sizeof s_did);
     }
     pump();
+    for (unsigned i = 0u; i < s_chans; ++i) {
+        chan(&s_chan[i]);
+    }
+    s_chans = 0u;
     if (!s_mum) {
         node_srv_pol_answer(&s_pol, s_ms);
     }
@@ -492,6 +509,7 @@ void core_up(uint16_t mv)
     s_link_ms = 0u;
     s_late_ms = 0u;
     s_ways = 0u;
+    s_chans = 0u;
     s_latched = false;
     s_anew = false;
     s_view.linked = true;
@@ -569,7 +587,7 @@ void core_deaf(bool on) { s_deaf = on; }
 
 bool core_thr_ok(void) { return nsg_thr_ok(&s_grant); }
 
-uint8_t core_page(bool *next) { return nsg_shown(&s_grant, next); }
+uint8_t core_page(bool *next) { return nsg_shown(&s_grant, s_ms, next); }
 
 void core_count_from_stop(void) { s_anew = true; }
 

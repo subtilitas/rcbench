@@ -1183,9 +1183,13 @@ Panel bei APP MODE ein ohne Karte bekommt. Das Modul kann ein gekoppeltes Telefo
 gekoppelten Panel unterscheiden: beide haben einen Bond. Die Handy-App sendet
 kein SRV_GRANT.
 
-Solange die Freigabe steht, deckt die RUN-Seite jede Seite des Bildschirms am
-Modul zu: der Port, das Panel mit seinem Namen oder seiner Adresse, was
-Spannung hat, und `STOP`, 280x56px. Was Spannung hat, steht da als `AUSGANG EIN` bei einem
+Solange ein Lauf unter seiner Freigabe steht, deckt die RUN-Seite jede Seite des
+Bildschirms am Modul zu. Sie kommt mit dem ersten EIN oder ARM unter der Freigabe,
+bevor dieser Ausgang ein ist, und spätestens 500ms nach der Freigabe
+(`NSG_SHOW_MS`). Bis dahin bleibt die Seite darunter, und ihr `SCHIENE AUS`
+und `PORT AUS` wirken. Die kurze Freigabe eines Haltens für ein EIN zeigt also
+keine RUN-Seite. Die Seite zeigt den Port, das Panel mit seinem Namen oder seiner
+Adresse, was Spannung hat, und `STOP`, 280x56px. Was Spannung hat, steht da als `AUSGANG EIN` bei einem
 Port, `ALLE PORTS EIN` bei allen, `SCHIENE EIN` bei der Schiene allein, jeweils mit deren
 Spannung, `SCHIENE STARTET` oder `AUSGANG AUS`. Ein Port ohne Schalter (FITTED 0) folgt der
 Schiene und zählt mit ihr als ein: An einem Träger ohne Portschalter versorgt eine Freigabe

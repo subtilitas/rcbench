@@ -755,6 +755,38 @@ TEST_CASE(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode)
     }
 }
 
+/* The RUN page comes with the first ON the grant takes, before its output; not
+ * with one it refuses. */
+TEST_CASE(a_granted_runs_page_comes_with_its_first_on)
+{
+    static node_srv_view_t v;
+    board4(&v);
+    linked();
+    s_pol.card = true;                      /* accepted on this link */
+    s_pol.accepted = true;
+    const nce_in_t in = { .now = s_ms, .bonded = true, .app_mode = true,
+                          .gate = NODE_SRV_PW_OK };
+    const nce_t c = { &s_grant, &s_ask, &s_pol, &v, &s_pw };
+    srv_ev_t ev;
+    memset(&ev, 0, sizeof ev);
+    ev.kind = EV_GRANT;
+    memcpy(ev.addr, k_addr, sizeof ev.addr);
+    ev.bonded = true;
+    ev.go = (nsg_go_t){ .run = 7u, .port = 3u, .roles = LINK_ARM_SURFACE,
+                        .mv = { 5000u } };
+    (void)nce_event(&c, &ev, &in);
+    CHECK(s_grant.on);
+    bool next = true;
+    ev.kind = EV_PW_ON_BLE;
+    ev.value = 0x0008u;                     /* S4 */
+    nce_power_on(&c, &ev, s_ms);
+    CHECK_EQ(nsg_shown(&s_grant, s_ms, &next), 0u);
+    ev.value = 0x0004u;                     /* its own */
+    nce_power_on(&c, &ev, s_ms);
+    CHECK_EQ(nsg_shown(&s_grant, s_ms, &next), 3u);
+    CHECK_EQ(v.power[LINK_PW_PORT_ON], 0u);
+}
+
 /* The panel's name stands until the link ends. */
 TEST_CASE(the_panels_name_goes_with_the_link)
 {
@@ -1030,6 +1062,7 @@ int main(void)
     RUN(a_dropped_arm_ends_the_grant_and_a_dropped_run_does_not);
     RUN(a_grant_and_its_run_go_through_the_queue_whole);
     RUN(the_panels_hold_goes_through_the_node_only_as_a_bond_in_app_mode);
+    RUN(a_granted_runs_page_comes_with_its_first_on);
     RUN(the_panels_name_goes_with_the_link);
     RUN(a_grant_older_than_a_stop_is_used_up_and_one_before_a_safe_stands);
     RUN(random_posts_and_pumps_leave_nothing_older_than_a_stop_or_safe);

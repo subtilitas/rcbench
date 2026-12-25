@@ -108,6 +108,9 @@
  * node stays ARMED: the panel ends its run by the count of the presses
  * (RCNODE_SF_OFFS_MASK), without a STOP.
  *
+ * The RUN page, whose one control is STOP, does not cover these OFFs before
+ * the run switched something on (nsg_shown()).
+ *
  * Without a standing grant a raise is taken, also right after the press: it
  * switches nothing on, and the panel puts a set point back that way as it
  * gives a port back.
@@ -137,6 +140,11 @@ extern "C" {
  *         ms: the panel gives a port back in 30000ms and starts the next one
  *         3000ms later at the latest. */
 #define NSG_ROW_MS 40000u
+
+/** @brief The RUN page comes with what a panel's run switches, and at the
+ *         latest this long after its grant, ms.  A grant that ends at once,
+ *         a hold's for an ON, shows none: its page would cover the OFFs. */
+#define NSG_SHOW_MS 500u
 
 /** @brief An ACCEPT waits this long for the IOmcu or the all-off writes, ms. */
 #define NSG_ACCEPT_MS 2000u
@@ -180,6 +188,8 @@ typedef struct {
     bool     by_panel; /**< RCNODE_OP_SRV_GRANT gave it: go holds its bounds */
     nsg_go_t go;       /**< them */
     uint32_t word_ms;  /**< the last GRANT that carried it */
+    uint32_t on_ms;    /**< the first one */
+    bool     began;    /**< it switched something on, or takes a row on */
     uint16_t used;     /**< the highest number that came, 0 none */
     bool     numbered; /**< it came on this link: a number at or behind it is refused */
     bool     off;      /**< a panel's grant ended: nsg_take_off() judges it */
@@ -374,13 +384,23 @@ bool nsg_off_keeps(const nsg_t *g, uint16_t what);
 bool nsg_mv_ok(const nsg_t *g, uint16_t mv);
 
 /**
- * @brief The port the RUN page shows.
- * @param g    The grant.
- * @param next Receives whether it shows between two ports of a row.
- * @return A panel's grant's port, or the row's last one until the next; 0
- *         none.
+ * @brief A central's ON was taken: under a panel's grant its run began.
+ * @param g The grant.
  */
-uint8_t nsg_shown(const nsg_t *g, bool *next);
+void nsg_began(nsg_t *g);
+
+/**
+ * @brief The port the RUN page shows.  A panel's grant shows it from the
+ *        first ON or ARM taken under it, or NSG_SHOW_MS after it came; one
+ *        that takes a row on, at once.  Until then the page under it stays,
+ *        and its OFFs act.
+ * @param g      The grant.
+ * @param now_ms The clock.
+ * @param next   Set while the page stands between two ports of a row: the
+ *               port is the last one's.
+ * @return 1 to RCNODE_SRV_CH; 0 for no page.
+ */
+uint8_t nsg_shown(const nsg_t *g, uint32_t now_ms, bool *next);
 
 /**
  * @brief Whether a central's THROTTLE fits: refused after a grant that ended

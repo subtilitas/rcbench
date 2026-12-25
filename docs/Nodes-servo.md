@@ -1100,7 +1100,11 @@ START is refused and no card opens. TEST on a node port sends no grant: its ARM 
 bonded panel gets without a card while APP MODE is on. The node cannot tell a paired phone from a paired panel: both hold
 a bond. The phone app sends no SRV_GRANT.
 
-While the grant stands the RUN page covers every page of the node's screen: the
+While a run stands under its grant the RUN page covers every page of the node's
+screen. It comes with the first ON or ARM under the grant, before that output is
+on, and at the latest 500ms after the grant (`NSG_SHOW_MS`). Until then the page
+under it stays, and its `RAIL OFF` and `PORT OFF` act. So the short grant of
+a hold for an ON shows no RUN page. The page shows the
 port, the panel by its name or its address, what has power, and `STOP`, 280x56px.
 What has power reads `OUTPUT ON` with a port on, `ALL PORTS ON` with every port on, `RAIL ON`
 with the rail alone, each with the rail's voltage, `RAIL STARTING` or `OUTPUT OFF`. A

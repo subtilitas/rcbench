@@ -473,6 +473,60 @@ TEST_CASE(the_rails_hold_gives_no_other_central_anything)
     }
 }
 
+/** @brief A run ended by the panel's STOP, the STOP reset. */
+static void after_a_stop(void)
+{
+    driving(SERVO_FN_LIMRUN, 2u);
+    run_stop(true);
+    run_for(2000u);
+    reset();
+    run_for(3000u);
+    CHECK(np_off() && np.accepted);
+}
+
+/* The grant of a hold for an ON lasts a few writes.  The node's RUN page does
+ * not come for it, so an OFF pressed on the node at any ms of it acts. */
+TEST_CASE(an_off_pressed_during_a_holds_grant_acts)
+{
+    after_a_stop();
+    core_link(60u);
+    ble_write_ms(30u);
+    run_for(500u);
+    unsigned stood = 0u;
+    for (uint32_t at = 0u; at < 400u; ++at) {
+        rail_held();
+        run_for(700u);
+        CHECK(np.rail);
+        srvn_screen_ask(SRVN_REQ_PORT, 1u, K_BIT, servo_run_node_number());
+        bool next = false;
+        for (uint32_t ms = 0u; ms < at; ++ms) {
+            run_for(1u);
+            stood += core_granted() ? 1u : 0u;
+            if (core_page(&next) != 0u) {
+                T_FAIL("the page at %ums", (unsigned)ms);
+                down();
+                return;
+            }
+        }
+        const bool rail = at % 2u != 0u;
+        core_off(rail ? RCNODE_SPT_RAIL : K_BIT);
+        for (unsigned ms = 0u; ms < 3000u; ms += 20u) {
+            run_for(20u);
+            if (rail ? np.rail : np.ports != 0u) {
+                T_FAIL("%s OFF at %ums: on %ums later", rail ? "RAIL" : "PORT",
+                       (unsigned)at, ms);
+                break;
+            }
+        }
+        core_off(K_BIT);
+        run_for(20u);
+        core_off(RCNODE_SPT_RAIL);
+        run_for(3000u);
+    }
+    CHECK(stood > 0u);
+    down();
+}
+
 int main(void)
 {
     RUN(one_hold_on_servo_and_no_card);
@@ -486,5 +540,6 @@ int main(void)
     RUN(servo_and_plane_take_over_no_grant);
     RUN(after_a_stop_the_rails_own_hold_is_enough);
     RUN(the_rails_hold_gives_no_other_central_anything);
+    RUN(an_off_pressed_during_a_holds_grant_acts);
     return test_summary("servo_node_free");
 }
