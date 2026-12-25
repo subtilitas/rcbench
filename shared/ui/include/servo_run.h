@@ -717,15 +717,6 @@ bool servo_run_result(servo_run_result_t *out);
  */
 bool servo_run_put_back(const char *id, const uint16_t value[2]);
 
-/**
- * @brief The two values of a servo before a failed run that still has a
- *        record (servo_orig_owed()): one of the last 8, over a restart.
- * @param id    The id the servo had in the failed run.
- * @param value Receives them; as they were without a record.
- * @return false without one.
- */
-bool servo_run_owed(const char *id, uint16_t value[2]);
-
 /** @brief The lines of servo_run_held_text(). */
 typedef enum {
     SERVO_RUN_HELD_VALUES = 0, /**< "LEFT 120>96  RIGHT 120>104"            */

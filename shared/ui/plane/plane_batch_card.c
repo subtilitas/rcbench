@@ -19,15 +19,12 @@ static plane_t s_was;
 
 
 /** @brief A row takes along what s_old has of its servo.  One that s_old had
- *         nowhere, off the plane for a while, gets the values to restore of
- *         the panel's own record.
+ *         nowhere comes without values to restore: whether the panel's record
+ *         of it still holds is known only once the servo was read.
  *  @param k  The position.  @param id Its servo; "" for none. */
 static void take_along(unsigned k, const char *id)
 {
-    plane_row_t *r = &plane_ctl_batch()->row[k];
-    if (!plane_batch_carry_one(r, &s_old, id)) {
-        (void)servo_run_owed(id, r->restore);
-    }
+    (void)plane_batch_carry_one(&plane_ctl_batch()->row[k], &s_old, id);
 }
 
 /** @brief The rows of every position brought to the plane's state.  A servo

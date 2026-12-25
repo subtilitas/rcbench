@@ -550,13 +550,7 @@ TEST_CASE(a_closed_record_is_told_by_its_label)
     servo_orig_read_t r = kst("SRV-1", 150u, 140u);
     run_to(&r, 90u, 80u, false, "A");
     CHECK(!servo_orig_closed(&l, "SRV-1", k_was));
-    uint16_t v[2] = { 7u, 8u };
-    CHECK(!servo_orig_owed(&l, "SRV-2", v) && !servo_orig_owed(&l, "", v));
-    CHECK(v[0] == 7u && v[1] == 8u);
-    CHECK(servo_orig_owed(&l, "SRV-1", v));
-    CHECK(v[0] == k_was[0] && v[1] == k_was[1]);
     servo_orig_restored(&l, l.rec[0].no);
-    CHECK(!servo_orig_owed(&l, "SRV-1", v));
     CHECK_EQ(l.n, 0u);
     CHECK(servo_orig_closed(&l, "SRV-1", k_was));
     CHECK(!servo_orig_closed(&l, "SRV-1", k_not));
