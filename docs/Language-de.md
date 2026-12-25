@@ -145,7 +145,7 @@ entfernt, senkt `tools/check_texts.py --update` die Zahlen.
 | output | Ausgang | | |
 | channel | Kanal | | |
 | input, wiring | Eingang, Anschlüsse | der Eingang eines Netzteils; die Anschlüsse des PD mini | |
-| pack, cell, spread | Akku, Zelle, Unterschied | der Unterschied ist der zwischen den Zellen | |
+| pack, cell | Akku, Zelle | | |
 | device under test | Prüfling | | |
 | model | Modell | ein Flugmodell, ein ESC-Produkt | |
 | terminator, branch | Abschluss, Stichleitung | eines Busses | |

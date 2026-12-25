@@ -749,28 +749,70 @@ TEST_CASE(disarm_switches_the_servo_supply_off_whoever_switched_it_on)
     }
 }
 
-/* DISARM in every frame round the end of a hold on ON by another finger,
- * the ON 0 to 3 frames on its way: the output is off and stays off. */
+/* PROG 5V as the IOmcu runs it: an ON lands after pd.delay frames, an OFF
+ * at once and takes back an ON on its way. */
+static struct {
+    bool on;
+    int  coming;        /* frames until an ON taken lands, or -1 */
+} p5v;
+
+/* A frame, and PROG 5V's part of it. */
+static void frame_p5(void)
+{
+    prog5v_cmd_t c;
+
+    frame();
+    if (p5v.coming >= 0 && p5v.coming-- == 0) {
+        p5v.on = true;
+    }
+    if (prog5v_box_poll_cmd(&c)) {
+        if (c.off) {
+            p5v.on = false;
+            p5v.coming = -1;
+        } else if (c.on) {
+            p5v.coming = pd.delay;
+        }
+    }
+    prog5v_box_publish((uint8_t)(p5v.on ? PROG_SUPPLY_ON : PROG_SUPPLY_OFF),
+                       21u, (uint8_t)PROG5V_HELD_NONE);
+}
+
+/* DISARM by a second finger, 1 to 114 frames into a hold on either ON, the
+ * servo supply's and PROG 5V's: the hold ends, and an ON 0 to 3 frames on its
+ * way goes back.  Both supplies are off in the frame after and stay off. */
 TEST_CASE(disarm_takes_back_a_hold_and_an_on_on_its_way)
 {
-    for (int delay = 0; delay < 4; ++delay) {
-        for (unsigned at = 90u; at < 112u; ++at) {
-            start(true);
-            pass_on();
-            arm_here();
-            pd.delay = delay;
-            at_mid(TOUCH_EVENT_DOWN, analyser_supply_button(), 1u);
-            frames(at);
-            at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_SETTINGS), 2u);
-            frame();
-            CHECK(!pd.on);
-            for (unsigned n = 0u; n < 120u; ++n) {
-                frame();
-                CHECK(!pd.on);
+    for (int p5 = 0; p5 < 2; ++p5) {
+        for (int delay = 0; delay < 4; ++delay) {
+            /* The delay counts once the hold is complete, at 2s. */
+            for (unsigned at = delay == 0 ? 1u : 98u; at < 115u; ++at) {
+                start(true);
+                pass_on();
+                arm_here();
+                pd.delay = delay;
+                p5v.on = false;
+                p5v.coming = -1;
+                const gfx_rect_t r = p5 != 0 ? p5_button()
+                                             : analyser_supply_button();
+
+                at_mid(TOUCH_EVENT_DOWN, r, 1u);
+                CHECK(analyser_supply_held());
+                for (unsigned n = 0u; n < at; ++n) {
+                    frame_p5();
+                }
+                if (delay == 0 && at == 114u) {     /* it does switch on */
+                    CHECK(p5 != 0 ? p5v.on : pd.on);
+                }
+                at_mid(TOUCH_EVENT_DOWN, ui_footer_rect(UI_FOOTER_SETTINGS),
+                       2u);
+                for (unsigned n = 0u; n < 120u; ++n) {
+                    frame_p5();
+                    CHECK(!pd.on && !p5v.on);
+                }
+                at_mid(TOUCH_EVENT_UP, r, 1u);
+                at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_SETTINGS), 2u);
+                CHECK_EQ(outputs_armed_roles(&g_o), 0u);
             }
-            at_mid(TOUCH_EVENT_UP, analyser_supply_button(), 1u);
-            at_mid(TOUCH_EVENT_UP, ui_footer_rect(UI_FOOTER_SETTINGS), 2u);
-            CHECK_EQ(outputs_armed_roles(&g_o), 0u);
         }
     }
 }

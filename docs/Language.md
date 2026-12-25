@@ -141,7 +141,7 @@ the counts.
 | output | Ausgang | | |
 | channel | Kanal | | |
 | input, wiring | Eingang, Anschlüsse | the input of a supply; the connections of the PD mini | |
-| pack, cell, spread | Akku, Zelle, Unterschied | the spread is the one between the cells | |
+| pack, cell | Akku, Zelle | | |
 | device under test | Prüfling | | |
 | model | Modell | an aircraft, an ESC product | |
 | terminator, branch | Abschluss, Stichleitung | of a bus | |
