@@ -3744,12 +3744,13 @@ guards and their files are the ones of the SERVO screens; the settings of the
 SERVO screens stand unchanged after a run. No screen of the panel uses it
 yet.
 
-- CENTER brings the servo of one port to PULSE CENTER by the slow ramp,
-  at most 500us in 1s, and holds it there until the current stays within 100mA for
-  500ms, 1000ms after the ramp at the earliest. Then every output goes off
+- CENTER brings the servo of one port to PULSE CENTER and holds it there until the
+  current stays within 100mA for 500ms, 1000ms after the last pulse of the move at the
+  earliest. Where the servo stands is not known, so the first pulse is PULSE CENTER
+  itself and the servo goes there at its own speed, without the ramp. Then every output goes off
   and the bench goes SAFE. A servo not at rest in 5s ends the run with
   every output off. The result holds two currents, each the mean of 50ms windows:
-  the highest one, the ramp included, and the one at rest. A highest
+  the highest one, the move included, and the one at rest. A highest
   current under 20mA ends CENTER as FAIL, no servo seen: the least current a
   movement is told by. A servo that stood at PULSE CENTER and holds with
   less ends the same way. A current at rest over 150mA ends it as FAIL, blocked
