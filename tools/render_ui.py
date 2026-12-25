@@ -1517,6 +1517,7 @@ FIT_ONLY = {
     "plane-batch-node-runs": (None, "plane", "dark"),
     "plane-batch-node-runs-other": (None, "plane", "dark"),
     "plane-batch-node-ready": (None, "plane", "dark"),
+    "plane-batch-node-away": (None, "plane", "dark"),
     "plane-batch-node-wire": (None, "plane", "dark"),
     "plane-batch-node-note": (None, "plane", "dark"),
     "plane-batch-node-owed": (None, "plane", "dark"),

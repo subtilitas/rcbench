@@ -449,6 +449,17 @@ static void pose_step(const char *what)
         b->step = (uint8_t)PLANE_STEP_LOOK;
         pb.have = true;
         pb.res.code = SERVO_RUN_C_NOT_SEEN;
+    } else if (strcmp(what, "away") == 0) {
+        /* The node's row beside the widest value: bound, not linked. */
+        b->all = false;
+        b->key = rplane_at(PLANE_K_AILERON_R1);
+        b->step = (uint8_t)PLANE_STEP_READY;
+        rows_ok(true);
+        srv_view_t v = *srvn_screen_view();
+        v.link = (uint8_t)SRV_LINK_CONNECTING;
+        v.fresh = false;
+        srvn_screen_set_view(&v, 1000u);
+        node_rows();
     } else if (strcmp(what, "wire") == 0) {
         b->all = true;
         b->waits[rplane_at(PLANE_K_AILERON_L1)] = true;
@@ -939,7 +950,7 @@ const char *rplane_node_plane(void)
     (void)plane_set_count(&p, PLANE_ASK_AIRBRAKES, 1u);
     (void)plane_set_count(&p, PLANE_ASK_TAIL, PLANE_TAIL_CROSS);
     (void)plane_set_count(&p, PLANE_ASK_OTHERS, 2u);
-    (void)plane_set_node(&p, NODE_ADDR, "RSN9 DISCUS");
+    (void)plane_set_node(&p, NODE_ADDR, "DISCUS NODE");
     for (unsigned i = 0u; i < sizeof(k_at) / sizeof(k_at[0]); ++i) {
         char id[24];
         (void)snprintf(id, sizeof(id), "KST_X10-0010%u", i);
@@ -980,7 +991,7 @@ static void pose_node(const char *what, const char *name)
                                                  || strncmp(what, "fine-", 5) == 0);
     if (strcmp(what, "runs-other") == 0) {
         settings_set_text(SET_TEXT_SNODE_ADDR, "A0:B1:C2:7F:3A:11 P");
-        settings_set_text(SET_TEXT_SNODE_NAME, "RSN9 ASW");
+        settings_set_text(SET_TEXT_SNODE_NAME, "ASW NODE");
     }
     rplane_open(name);
     rplane_tap(PLANE_C_BATCH, 0);
@@ -1019,6 +1030,17 @@ static void pose_node(const char *what, const char *name)
         b->key = rplane_at(PLANE_K_AILERON_R1);
         b->step = (uint8_t)PLANE_STEP_READY;
         rows_ok(true);
+        node_rows();
+    } else if (strcmp(what, "away") == 0) {
+        /* The node's row beside the widest value: bound, not linked. */
+        b->all = false;
+        b->key = rplane_at(PLANE_K_AILERON_R1);
+        b->step = (uint8_t)PLANE_STEP_READY;
+        rows_ok(true);
+        srv_view_t v = *srvn_screen_view();
+        v.link = (uint8_t)SRV_LINK_CONNECTING;
+        v.fresh = false;
+        srvn_screen_set_view(&v, 1000u);
         node_rows();
     } else if (strcmp(what, "wire") == 0) {
         plane_batch_rewire(b, 0x01FFu);
