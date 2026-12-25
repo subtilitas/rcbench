@@ -6,6 +6,7 @@
  */
 #include "node_core_far.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "bench_pair.h"
@@ -44,6 +45,9 @@ static uint8_t         s_sev;      /**< RCNODE_SEV_* for the next frame */
 static bool            s_app;      /**< APP MODE */
 static uint32_t        s_stop_at;  /**< the STOP on its screen, 0 none */
 static uint16_t        s_off_here; /**< the OFF on its screen, 0 none */
+static uint32_t        s_off_at;   /**< when it is pressed */
+static uint32_t        s_link_ms;  /**< each way over the radio */
+static uint32_t        s_late_ms;  /**< the next ON was lost and sent again */
 static core_did_t      s_did;
 static bool            s_anew;     /**< the next STOP starts s_did anew */
 
@@ -102,6 +106,7 @@ static void switched(bool on, uint16_t what)
                                 : (uint16_t)(p[LINK_PW_PORT_ON] & ~what);
     }
     s_did.ons += on ? 1u : 0u;
+    s_did.on |= on ? what : 0u;
     does(&c);
 }
 
@@ -176,6 +181,16 @@ static void on_event(uint8_t *sev, const srv_ev_t *ev)
     }
 }
 
+/** @brief node_srv_link.c's pump_off(). */
+static void on_off(void)
+{
+    uint32_t at = 0u;
+    const uint16_t what = node_srv_evq_off_here_take(&at);
+    if (what != 0u) {
+        nce_off_here(&k_core, what, at);
+    }
+}
+
 static void on_drop(const srv_ev_t *ev, nspm_late_t why)
 {
     (void)ev;
@@ -185,7 +200,7 @@ static void on_drop(const srv_ev_t *ev, nspm_late_t why)
 /** @brief One pump, in node_srv_link.c's order. */
 static void pump(void)
 {
-    static const nspm_ops_t k_ops = { on_stop, on_safe, on_event, on_drop,
+    static const nspm_ops_t k_ops = { on_stop, on_safe, on_off, on_event, on_drop,
                                       &s_grant, &s_pol, &s_pw };
     const node_srv_arm_t arm = s_pol.arm;
     const bool card = s_pol.card && s_pol.panel == NODE_SRV_LINKED;
@@ -258,7 +273,7 @@ static void turn(void)
         s_stop_at = 0u;
         node_srv_post_stop_here();
     }
-    if (s_off_here != 0u) {
+    if (s_off_here != 0u && (int32_t)(s_ms - s_off_at) >= 0) {
         node_srv_post_off_here(s_off_here);
         s_off_here = 0u;
         memset(&s_did, 0, sizeof s_did);
@@ -344,19 +359,53 @@ static void service(srv_node_t *c, uint32_t now)
 
 /* --------------------------------------------------- behind node_ble_far.c */
 
+/** @brief The panel's writes on their way, in their order. */
+static struct {
+    rcnode_ctl_t w;
+    uint32_t     at;    /**< when it arrives */
+} s_way[64];
+static unsigned s_ways;
+static ble_core_frame_t s_frame;    /**< the last frame built */
+static uint32_t         s_frame_at; /**< when it arrives */
+
 static bool s_mute; /**< the GRANT writes get lost */
+static bool s_deaf; /**< the panel reads no count of the OFFs */
 
 static void core_write(const rcnode_ctl_t *w)
 {
     if (s_mute && w->op == RCNODE_OP_SRV_GRANT) {
         return;
     }
-    (void)node_srv_frame_control(w, k_panel, &k_sink);
+    if (s_ways >= sizeof s_way / sizeof s_way[0]) {
+        abort();                /* more on their way than a link holds */
+    }
+    uint32_t at = s_ms + s_link_ms;
+    if (w->op == RCNODE_OP_SRV_POWER && w->pw_on != 0u) {
+        at += s_late_ms;
+        s_late_ms = 0u;
+    }
+    if (s_ways > 0u && (int32_t)(s_way[s_ways - 1u].at - at) > 0) {
+        at = s_way[s_ways - 1u].at;     /* the radio keeps their order */
+    }
+    s_way[s_ways].w = *w;
+    s_way[s_ways++].at = at;
+}
+
+/** @brief The writes that arrive now. */
+static void arrive(void)
+{
+    unsigned n = 0u;
+    for (; n < s_ways && (int32_t)(s_ms - s_way[n].at) >= 0; ++n) {
+        (void)node_srv_frame_control(&s_way[n].w, k_panel, &k_sink);
+    }
+    s_ways -= n;
+    memmove(&s_way[0], &s_way[n], s_ways * sizeof s_way[0]);
 }
 
 static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
 {
     s_ms = now;
+    arrive();
     turn();
     service(c, now);    /* before the controller's poll, as panel_srv_blec_poll() */
     s_view.pol = s_pol;
@@ -366,11 +415,28 @@ static void core_ms(srv_node_t *c, uint32_t now, ble_core_frame_t *f)
     memset(&o, 0, sizeof o);
     node_srv_frame_fill(&s_view, s_sev, &o);
     node_srv_frame_bond(&o, true, s_app, nsw_can_go(&s_view));
-    *f = (ble_core_frame_t){ .panel = o.panel, .arm = o.arm, .flags = o.flags,
-                             .events = o.events };
+    const ble_core_frame_t is = { .panel = o.panel, .arm = o.arm,
+                                  .flags = s_deaf ? o.flags & (uint16_t)~RCNODE_SF_OFFS_MASK
+                                                  : o.flags,
+                                  .events = o.events };
+    if (s_link_ms == 0u) {
+        *f = is;
+        return;
+    }
+    /* Built every 100ms; read at the first 100ms after its way. */
+    static ble_core_frame_t read;
+    if ((int32_t)(now - s_frame_at) >= 0) {
+        read = s_frame;
+    }
+    if (now % 100u == 0u) {
+        s_frame = is;
+        s_frame_at = now + s_link_ms;
+        s_sev = 0u;
+    }
+    *f = read;
 }
 
-static void core_sent(void) { s_sev = 0u; }
+static void core_sent(void) { s_sev = s_link_ms == 0u ? 0u : s_sev; }
 
 static const ble_core_t k_ble = { core_write, core_ms, core_sent };
 
@@ -382,8 +448,12 @@ void core_up(uint16_t mv)
     s_sev = 0u;
     s_app = true;
     s_mute = false;
+    s_deaf = false;
     s_stop_at = 0u;
     s_off_here = 0u;
+    s_link_ms = 0u;
+    s_late_ms = 0u;
+    s_ways = 0u;
     s_latched = false;
     s_anew = false;
     s_view.linked = true;
@@ -415,7 +485,21 @@ void core_down(void) { ble_core(NULL); }
 
 void core_stop(uint32_t in_ms) { s_stop_at = s_ms + in_ms + 1u; }
 
-void core_off(uint16_t what) { s_off_here = what; }
+void core_off_in(uint16_t what, uint32_t in_ms)
+{
+    s_off_here = what;
+    s_off_at = s_ms + in_ms;
+}
+
+void core_off(uint16_t what) { core_off_in(what, 0u); }
+
+void core_link(uint32_t ms)
+{
+    s_link_ms = ms;
+    s_frame_at = s_ms + 0x7FFFFFFFu;    /* none built yet */
+}
+
+void core_late(uint32_t ms) { s_late_ms = ms; }
 
 bool core_granted(void) { return s_grant.on; }
 
@@ -430,6 +514,8 @@ void core_release(void)
 void core_app_mode(bool on) { s_app = on; }
 
 void core_mute(bool on) { s_mute = on; }
+
+void core_deaf(bool on) { s_deaf = on; }
 
 bool core_thr_ok(void) { return nsg_thr_ok(&s_grant); }
 

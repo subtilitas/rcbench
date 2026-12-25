@@ -989,6 +989,118 @@ TEST_CASE(a_throttle_that_waits_for_0_is_told_once)
     CHECK_EQ(nmot_zero_text(NULL), TX_NMOT_TO_ZERO);
 }
 
+/** @brief A frame for nmot_off_step(): the motor on S3, the outputs read.
+ *  @param o the state  @param offs the count  @param rail the rail reads on
+ *  @param on the ports that do  @param at the clock */
+static bool off_at(nmot_off_t *o, uint32_t offs, bool rail, uint16_t on,
+                   uint32_t at)
+{
+    const nmot_off_in_t in = { offs, rail, on, S3, true, false };
+    return nmot_off_step(o, &in, at);
+}
+
+/* An OFF pressed on the node counts for the motor when the rail reads off or
+ * its own output goes off, up to 500ms before or after the count. */
+TEST_CASE(an_off_there_counts_when_it_covers_the_motor)
+{
+    for (unsigned k = 0u; k < 7u; ++k) {
+        nmot_off_t o;
+        memset(&o, 0, sizeof(o));
+        const uint32_t t = 0xFFFFFF00u;         /* across the clock's wrap */
+        const uint16_t on = k == 5u ? S1 : S3 | S1;
+        CHECK(!off_at(&o, 7u, true, on, t));
+        const bool rail = k != 0u;
+        uint16_t after = k == 1u || k == 6u ? (uint16_t)S1 : on;
+        if (k == 2u) {                          /* another port's OFF */
+            after = S3;
+        }
+        if (k == 6u) {                          /* the state 600ms before */
+            (void)off_at(&o, 7u, true, after, t + 100u);
+        }
+        bool hit = off_at(&o, k == 4u ? 7u : 8u, rail, after, t + 700u);
+        if (k == 3u) {                          /* the state 100ms later */
+            CHECK(!hit);
+            hit = off_at(&o, 8u, true, S1, t + 800u);
+        }
+        const bool want = k == 0u || k == 1u || k == 3u;
+        CHECK_EQ(hit, want);
+        CHECK_EQ(o.hits, want ? 1u : 0u);
+        if (want) {
+            const uint32_t at = t + (k == 3u ? 800u : 700u);
+            CHECK(off_at(&o, 8u, true, S3, at + 2499u));
+            CHECK(!off_at(&o, 8u, true, S3, at + 2500u));
+            CHECK_EQ(o.hits, 1u);
+        }
+    }
+}
+
+/* A press the panel cannot place is the motor's: its port tripped long before
+ * with the throttle up, or the outputs not read, a run held or not.  With the
+ * throttle at 0 a tripped port says nothing, nor does a node without a
+ * motor. */
+TEST_CASE(an_off_there_that_cannot_be_placed_is_the_motors)
+{
+    for (unsigned k = 0u; k < 6u; ++k) {
+        nmot_off_t o;
+        memset(&o, 0, sizeof(o));
+        nmot_off_in_t in = { 7u, true, S3 | S1, S3, true, true };
+        CHECK(!nmot_off_step(&o, &in, 0u));
+        if (k < 2u) {
+            in.port_on = S1;                    /* tripped */
+            CHECK(!nmot_off_step(&o, &in, 100u));
+        }
+        in.up = k == 0u;
+        in.known = k != 2u && k != 3u;
+        in.mask = k == 3u || k == 4u ? 0u : S3;
+        CHECK(!nmot_off_step(&o, &in, 5000u));  /* no press */
+        in.offs = 8u;
+        const bool want = k == 0u || k == 2u || k == 3u;
+        CHECK_EQ(nmot_off_step(&o, &in, 5100u), want);
+        CHECK_EQ(o.hits, want ? 1u : 0u);
+    }
+}
+
+/* 0 from an OFF there to the next ARM, and the band says why: at the OFF
+ * under a throttle and each time it is asked again. */
+TEST_CASE(an_off_there_keeps_the_throttle_at_0_until_the_next_arm)
+{
+    nmot_run_t r;
+    nmot_run_init(&r);
+    nmot_run_take(&r, S3, false);
+    nmot_run_in_t in = good(PAIR_ARMED);
+    in.offs = 5u;                               /* long before the run */
+    (void)pass(&r, &in, 0u);
+    in.thr = 4000u;
+    CHECK_EQ(pass(&r, &in, 1u).thr, 4000u);
+    in.offs = 6u;
+    in.off_new = true;
+    nmot_run_out_t o = pass(&r, &in, 2u);
+    CHECK_EQ(o.thr, 0u);
+    CHECK(o.to_zero && o.drives);
+    CHECK_EQ(o.err, NMOT_ERR_NONE);
+    CHECK_EQ(nmot_zero_text(&r), TX_NMOT_OFF);
+    in.off_new = false;
+    CHECK(!pass(&r, &in, 3u).to_zero);
+    in.thr = 0u;
+    CHECK(!pass(&r, &in, 4u).to_zero);
+    in.thr = 100u;
+    o = pass(&r, &in, 5u);
+    CHECK(o.to_zero);
+    CHECK_EQ(o.thr, 0u);
+    /* A new ARM frees it, but one within 2500ms: the node keeps 0. */
+    for (unsigned soon = 0u; soon < 2u; ++soon) {
+        nmot_run_init(&r);
+        nmot_run_take(&r, S3, false);
+        in = good(PAIR_ARMED);
+        in.offs = 6u;
+        in.off_new = soon != 0u;
+        (void)pass(&r, &in, 10u);
+        in.off_new = false;
+        in.thr = 4000u;
+        CHECK_EQ(pass(&r, &in, 11u).thr, soon != 0u ? 0u : 4000u);
+    }
+}
+
 /*
  * The slider at 100% before the run's first page: the motor stays at 0,
  * and the page alone does not start it; 0 asked after it does.
@@ -1032,6 +1144,8 @@ TEST_CASE(every_limit_holds_its_figure_in_ms)
     CHECK_EQ(NMOT_TELEM_STALE_MS, 2000u);
     CHECK_EQ(NMOT_FIRST_MS, 1000u);
     CHECK_EQ(NMOT_MISS_MS, 1500u);
+    CHECK_EQ(NMOT_OFF_SEEN_MS, 500u);
+    CHECK_EQ(NMOT_OFF_MS, 2500u);
     CHECK_EQ(NMOT_GAP_MS, 300u);
     CHECK_EQ(NMOT_LATE_WINDOW_MS, 10000u);
     CHECK_EQ(NMOT_POLES_RETRY_MS, 1000u);
@@ -1065,6 +1179,9 @@ int main(void)
     RUN(the_throttle_goes_as_0_from_the_node_s_armed_and_counts_from_both);
     RUN(the_bond_and_a_refused_throttle_end_the_run_from_the_arm_on);
     RUN(a_throttle_that_waits_for_0_is_told_once);
+    RUN(an_off_there_counts_when_it_covers_the_motor);
+    RUN(an_off_there_that_cannot_be_placed_is_the_motors);
+    RUN(an_off_there_keeps_the_throttle_at_0_until_the_next_arm);
     RUN(no_throttle_goes_before_the_first_page_and_a_0_after_it);
     return test_summary("node_motor");
 }

@@ -515,6 +515,9 @@ UI_TEXT(NMOT_ERR_REFUSED, 94,
 UI_TEXT(NMOT_TO_ZERO, 94,
     "THE MOTOR STAYS AT 0: THE SERVO NODE DID NOT FOLLOW. SET THE THROTTLE TO 0 FIRST",
     "DER MOTOR BLEIBT BEI 0: DAS SERVOMODUL FOLGTE NICHT. ERST DAS GAS AUF 0 STELLEN")
+UI_TEXT(NMOT_OFF, 94,
+    "THE MOTOR STAYS AT 0: AN OFF WAS PRESSED ON THE SERVO NODE. GO SAFE, THEN ARM AGAIN",
+    "DER MOTOR BLEIBT BEI 0: AM SERVOMODUL WURDE AUS GEDRÜCKT. AUF SAFE, DANN NEU ARM")
 UI_TEXT(NMOT_STICK_0, 94,
     "ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START THE RUN AGAIN",
     "ESC STICK: DER KNÜPPEL BLEIBT BEI 0, DAS SERVOMODUL FOLGTE NICHT: LAUF NEU STARTEN")
@@ -10553,6 +10556,9 @@ UI_TEXT(C6_FAIL_ACTIVATE, 36,
 
 /* The hint on the alert band when a 2s hold button lifts before 2s: one per
  * action, ui_hold_begin() names it.  Nothing is sent by the short release. */
+UI_TEXT(HOLD_NODE_OFF, 94,
+    "The hold ended: an OFF was pressed on the servo node. Hold again.",
+    "Halten beendet: Am Servomodul wurde AUS gedrückt. Neu halten.")
 UI_TEXT(HOLD_HINT_ARM, 94,
     "Hold 2s to switch to ARMED.",
     "Halte 2s, um auf ARMED zu schalten.")

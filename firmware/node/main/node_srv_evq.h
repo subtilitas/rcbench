@@ -33,6 +33,7 @@ typedef struct {
     uint32_t stop; /**< STOPs, the KEEPALIVEs with the STOP flag included */
     uint32_t safe; /**< SAFEs */
     uint32_t here; /**< of the STOPs, those pressed on the node */
+    uint32_t off;  /**< OFFs pressed on the node */
 } node_srv_mark_t;
 
 /** @brief An operation from the panel. */
@@ -86,6 +87,13 @@ node_srv_mark_t node_srv_evq_marks(void);
  * @return NODE_SRV_PW_RAIL and port bits posted since the last call.
  */
 unsigned node_srv_evq_off_take(void);
+
+/**
+ * @brief What the OFFs pressed on this screen named since the last call.
+ * @param at_ms Receives when the last one was pressed.
+ * @return NODE_SRV_PW_RAIL and port bits; 0 none.
+ */
+uint16_t node_srv_evq_off_here_take(uint32_t *at_ms);
 
 /**
  * @brief The OFFs pressed on this screen (node_srv_post_off_here()).

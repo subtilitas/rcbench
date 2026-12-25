@@ -578,19 +578,35 @@ int ui_key_repeat(float *held_s, float dt_s)
     return (fired_now > fired_before) ? fired_now - fired_before : 0;
 }
 
+/** @brief The OFFs pressed on the servo node that ui_hold_node_off() told. */
+static uint32_t s_node_offs;
+
 /**
  * @brief End a running hold whose press was made before the last change of
  *        screen (ui_router_goto()): the contact is nobody's from there on,
- *        whether or not the screen's leave() reset the hold.  A hold that
- *        fired keeps waiting for its release.
+ *        whether or not the screen's leave() reset the hold; or before the
+ *        last OFF pressed on the servo node (ui_hold_node_off()), which the
+ *        band says.  A hold that fired keeps waiting for its release.
  * @param h The hold, not NULL.
  */
 static void hold_drop_stale(ui_hold_t *h)
 {
-    if (h->down && !h->fired && h->nav != ui_router_navigations()) {
+    if (!h->down || h->fired) {
+        return;
+    }
+    const bool off = h->node_offs != s_node_offs;
+    if (off) {
+        ui_router_set_notice(ui_tr(TX_HOLD_NODE_OFF));
+    }
+    if (off || h->nav != ui_router_navigations()) {
         h->down = false;
         h->held_s = 0.0f;
     }
+}
+
+void ui_hold_node_off(void)
+{
+    ++s_node_offs;
 }
 
 void ui_hold_begin(ui_hold_t *h, int hint)
@@ -602,6 +618,7 @@ void ui_hold_begin(ui_hold_t *h, int hint)
     h->held_s = 0.0f;
     h->hint = hint;
     h->nav = ui_router_navigations();
+    h->node_offs = s_node_offs;
     /* A fresh press is a fresh gesture: its firing flashes. */
     h->flashed = false;
 }

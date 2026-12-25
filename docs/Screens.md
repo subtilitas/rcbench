@@ -1245,7 +1245,9 @@ FOLLOW. SET THE THROTTLE TO 0 FIRST`. ESC STICK's stick position at the
 run's start counts without the slider and without the page: it follows the
 node's 0, and the run's supply is still off. After a gap of 150ms its band
 reads `ESC STICK: THE STICK STAYS AT 0, THE SERVO NODE DID NOT FOLLOW: START
-THE RUN AGAIN`.
+THE RUN AGAIN`. An OFF pressed on the node that covers the motor's output takes
+the throttle to 0 until the next ARM
+([An OFF pressed on the node](Nodes-servo.md#an-off-pressed-on-the-node)).
 
 These end the run as an error, STOP latched and every output off, before
 ARMED as well:

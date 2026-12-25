@@ -75,8 +75,52 @@ static void follow(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms)
              && !p->iomcu_lost && !mstime_elapsed(now_ms, g->row_ms, NSG_ROW_MS);
 }
 
+/** @brief The presses older than NSG_OFF_MS go.  @param g The grant.
+ *  @param now_ms The clock. */
+static void off_age(nsg_t *g, uint32_t now_ms)
+{
+    for (unsigned i = 0u; g->off_new != 0u && i <= RCNODE_SRV_CH; ++i) {
+        const uint16_t bit = i < RCNODE_SRV_CH ? (uint16_t)(1u << i)
+                                               : (uint16_t)RCNODE_SPT_RAIL;
+        if ((g->off_new & bit) != 0u
+            && mstime_elapsed(now_ms, g->off_ms[i], NSG_OFF_MS)) {
+            g->off_new &= (uint16_t)~bit;
+        }
+    }
+}
+
+void nsg_off_here(nsg_t *g, node_srv_pol_t *p, uint16_t what, uint16_t thr,
+                  uint32_t at_ms)
+{
+    if ((what & RCNODE_SPT_RAIL) != 0u) {
+        what = (uint16_t)(RCNODE_SPT_RAIL | RCNODE_SPT_PORTS);
+        thr = what;
+    }
+    g->off_new |= what;
+    for (unsigned i = 0u; i < RCNODE_SRV_CH; ++i) {
+        if ((what & (1u << i)) != 0u) {
+            g->off_ms[i] = at_ms;
+        }
+    }
+    if ((what & RCNODE_SPT_RAIL) != 0u) {
+        g->off_ms[RCNODE_SRV_CH] = at_ms;
+    }
+    if (g->on) {
+        g->off_run |= what;
+    }
+    if ((what & thr) != 0u) {
+        node_srv_pol_thr_shut(p, true);
+    }
+}
+
+bool nsg_off_keeps(const nsg_t *g, uint16_t what)
+{
+    return ((g->off_new | (g->on ? g->off_run : 0u)) & what) != 0u;
+}
+
 nsg_end_t nsg_step(nsg_t *g, const node_srv_pol_t *p, uint32_t now_ms)
 {
+    off_age(g, now_ms);
     if (!g->on) {
         follow(g, p, now_ms);
     }
@@ -147,6 +191,7 @@ node_srv_arm_why_t nsg_run(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
 static void grant(nsg_t *g, uint16_t roles, const uint8_t who[6])
 {
     g->on = true;
+    g->off_run = 0u;
     g->shut = false;
     g->row = false;
     g->roles = roles;
@@ -240,7 +285,8 @@ nsg_gone_t nsg_go(nsg_t *g, const node_srv_pol_t *p, const nsg_go_t *go,
     (void)nsg_end(g, NSG_END_OTHER);
     if (!fresh || !free_ok || !mv_ok || p->arm != NODE_SRV_SAFE
         || p->panel != NODE_SRV_LINKED || p->ka_stop || !p->ble || !p->card
-        || p->iomcu_lost || p->off_owed) {
+        || p->iomcu_lost || p->off_owed
+        || (g->off_new & (uint16_t)(1u << (go->port - 1u))) != 0u) {
         g->last = (uint8_t)NSG_END_REFUSED;
         g->shut = true;
         return NSG_GO_REFUSED;
@@ -276,6 +322,9 @@ bool nsg_on_ok(const nsg_t *g, uint16_t what, uint16_t set_mv)
 
 bool nsg_mv_ok(const nsg_t *g, uint16_t mv)
 {
+    if (g->on && (g->off_run & RCNODE_SPT_RAIL) != 0u) {
+        return false;           /* the run's; the rail's OFF was pressed */
+    }
     if (!g->on || !g->by_panel) {
         return !g->shut;        /* go is an ended grant's */
     }
@@ -354,6 +403,10 @@ nsg_arm_t nsg_arm(nsg_t *g, nsa_t *a, node_srv_pol_t *p, uint16_t roles,
         return NSG_ARM_REFUSED;
     }
     (void)nsa_close(a, NSA_END_APP);
+    off_age(g, now_ms);
+    if (g->off_new == 0u) {
+        node_srv_pol_thr_shut(p, false);
+    }
     g->shut = false;
     g->acc_free = !held;        /* no hold on the node on this link yet */
     return NSG_ARM_TAKEN;
@@ -371,6 +424,7 @@ node_srv_arm_why_t nsg_hold(nsg_t *g, nsa_t *a, node_srv_pol_t *p,
     if (why == NODE_SRV_ARM_OK) {
         g->acc_free = false;
         g->shut = false;
+        node_srv_pol_thr_shut(p, false);
     }
     if (run && why == NODE_SRV_ARM_OK) {
         grant(g, roles, who);

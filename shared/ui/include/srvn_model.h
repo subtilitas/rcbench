@@ -43,6 +43,9 @@ extern "C" {
 /** @brief A written set point stands over the node's read-back this long
  *         at most, ms. */
 #define SRVN_MV_PEND_MS 1500u
+/** @brief After an OFF pressed on the node no hold of the panel begins for this
+ *         long, ms: NSG_OFF_MS of node_srv_grant.h less the 2000ms hold. */
+#define SRVN_OFF_HOLD_MS 500u
 
 /** @brief The rail as the screen shows it. */
 typedef enum {
