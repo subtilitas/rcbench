@@ -359,8 +359,9 @@ typedef struct {
 /** @brief A grant goes again this long after the last one, ms. */
 #define SRV_GO_EVERY_MS 5000u
 
-/** @brief A GRANT whose write timed out goes again after this, ms: the ARM,
- *         the ONs and THROTTLE have the link meanwhile. */
+/** @brief A GRANT whose write timed out goes again after this, ms.  The run's
+ *         first one keeps every ARM and channel write but an OFF back until it
+ *         is out; a later one lets them pass. */
 #define SRV_GO_RETRY_MS 100u
 
 /** @brief A run by a 2s hold on this panel, for RCNODE_OP_SRV_GRANT. */
@@ -492,6 +493,7 @@ typedef struct {
     bool         who_sent;   /**< RCNODE_OP_SRV_WHO went on this link */
     srv_go_t     go;         /**< the 2s hold the run goes by (srv_node_run_go()) */
     bool         go_due;     /**< RCNODE_OP_SRV_GRANT is owed */
+    bool         go_out;     /**< the node has answered one of this number */
     bool         go_wait;    /**< its last write timed out: SRV_GO_RETRY_MS from go_ms */
     bool         go_dead;    /**< a stop, the link's or the bond's end, or the node
                                   refused the write: never again */

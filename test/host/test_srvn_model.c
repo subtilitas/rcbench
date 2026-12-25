@@ -227,6 +227,7 @@ TEST_CASE(refusals_read_in_both_languages)
     p.why = RCNODE_SPY_GRANT;
     (void)srvn_pw_text(&p, b, sizeof(b));
     CHECK(strstr(b, TR(SVN_R_GRANT)) != NULL);
+    CHECK(strstr(b, "ARM NODE FIRST") != NULL);     /* the way out */
     p.what = RCNODE_SPT_RAIL;
     p.result = RCNODE_SPW_NO_ANSWER;
     (void)srvn_pw_text(&p, b, sizeof(b));

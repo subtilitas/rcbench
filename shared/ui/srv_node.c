@@ -482,6 +482,8 @@ static void follow_write(srv_node_t *c, uint32_t now_ms)
             }
         } else if (c->wr_op == RCNODE_OP_SRV_POWER && c->wr_src == 1u) {
             ++c->on_acks;
+        } else if (c->wr_op == RCNODE_OP_SRV_GRANT) {
+            c->go_out = true;
         } else if (c->wr_op == RCNODE_OP_SRV_CMD) {
             srv_node_cmd_took(c);
         } else if (c->wr_op == RCNODE_OP_SRV_PWREP && c->pw_st == SRV_WINS_SENT) {
@@ -925,16 +927,21 @@ static bool write_due(srv_node_t *c, uint32_t now_ms)
         ++c->arm_refused;
         c->arm_why = SRV_ARM_NO_NODE;
     }
+    /* Nothing of a run goes before its first GRANT is out: without it the
+     * node refuses the ARM, or takes an ON as no run's. */
+    const bool first_go = c->go.run != 0u && !c->go_dead && !c->go_out;
     const bool arm_ready = (c->arm_due || c->accept_due
                             || c->pair_due != SRV_PAIR_NONE)
                            && c->alive && !c->stopped && c->bonded
-                           && !off_waits && !owed && srv_node_fresh(c, now_ms);
+                           && !off_waits && !owed && !first_go
+                           && srv_node_fresh(c, now_ms);
     /* One card a write: the pair's first, the latest ask in each. */
     const bool accept = c->pair_due == SRV_PAIR_ACCEPT
                         || (c->pair_due == SRV_PAIR_NONE && c->accept_due);
     const bool lang_ready = !owed && !c->lang_none
                             && (!c->lang_sent || c->lang_was != c->cfg.lang);
-    const bool chan = c->alive && !off_waits && !owed && chan_ready(c, now_ms);
+    const bool chan = c->alive && !off_waits && !owed && !first_go
+                      && chan_ready(c, now_ms);
     /* SRV_THR and SRV_SUB are a bonded link's own (RCNODE_BOND_PANEL). */
     const bool thr = c->alive && c->bonded && !owed && srv_thr_due(c->thr, now_ms);
     const bool go = c->go.run != 0u && !c->go_dead && c->alive && !c->stopped
@@ -1190,6 +1197,7 @@ void srv_node_run_go(srv_node_t *c, const srv_go_t *go)
     }
     c->go = *go;
     c->go_wait = false;
+    c->go_out = false;
     c->go_dead = !c->linked || !c->bonded || c->stopped || c->stop_due;
     c->go_due = go->run != 0u && !c->go_dead;
 }

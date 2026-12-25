@@ -776,9 +776,10 @@ TEST_CASE(a_stop_flag_change_goes_before_an_arm_or_lang_owed)
     CHECK(g.w[0].op != RCNODE_OP_LANG);
 }
 
-/* A GRANT refused at the write is over; one that timed out again and again
- * pauses 100ms, and an ON and a command asked meanwhile go before it. */
-TEST_CASE(a_grant_the_node_refuses_goes_no_more_and_starves_nothing)
+/* A GRANT refused at the write is over, and an ON goes.  A run's first one
+ * that timed out goes again after 100ms, and an ON or an ARM asked meanwhile
+ * waits for it: the node would take the ON as no run's.  An OFF does not. */
+TEST_CASE(nothing_of_a_run_goes_before_its_first_grant_is_out)
 {
     static rig_t g;
     for (unsigned k = 0u; k < 2u; ++k) {
@@ -802,14 +803,24 @@ TEST_CASE(a_grant_the_node_refuses_goes_no_more_and_starves_nothing)
         clear_writes(&g);
         const uint32_t at = g.now;
         CHECK(srv_node_rail(&g.c, true));
+        if (k == 1u) {
+            frame(&g, RCNODE_SRV_SAFE, RCNODE_SF_BEAT, 0u);
+            CHECK_EQ(srv_node_arm_roles(&g.c, 0x0002u, g.now), SRV_ARM_OK);
+            CHECK(srv_node_port(&g.c, 5u, false));
+        }
         run(&g, 80u);
         CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 1u);
+        CHECK_EQ(g.w[first_of(&g, RCNODE_OP_SRV_POWER)].pw_on, 1u - k);
         CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), 0u);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), 0u);
         run(&g, 1000u);
         CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_GRANT, 0u), k);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_POWER, 0u), 1u + k);
+        CHECK_EQ(writes_of(&g, RCNODE_OP_SRV_RUN, 0u), k);
         if (k == 1u) {
             const unsigned i = first_of(&g, RCNODE_OP_SRV_GRANT);
             CHECK(g.w_ms[i] - at + 2u >= SRV_GO_RETRY_MS);
+            CHECK(i < first_of(&g, RCNODE_OP_SRV_RUN));
         }
     }
 }
@@ -845,7 +856,7 @@ TEST_CASE(a_rows_ends_say_whether_a_port_follows)
 int main(void)
 {
     RUN(a_rows_ends_say_whether_a_port_follows);
-    RUN(a_grant_the_node_refuses_goes_no_more_and_starves_nothing);
+    RUN(nothing_of_a_run_goes_before_its_first_grant_is_out);
     RUN(null_arguments_do_nothing);
     RUN(a_keepalive_goes_every_50ms_while_the_panel_is_alive);
     RUN(a_panel_that_is_not_alive_sends_no_keepalive);
