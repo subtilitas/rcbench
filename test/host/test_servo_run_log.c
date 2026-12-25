@@ -63,12 +63,18 @@ static void lg_ms(uint32_t ms)
     }
 }
 
+/** @brief held_start()'s LIMIT RUN is SEARCH+PROG, which needs an answer. */
+static bool g_program;
+
 /** @brief @p kind in force and its hold completed, the log followed. */
 static void held_start(servo_run_kind_t kind)
 {
-    if (kind == SERVO_RUN_CENTER) {
-        servo_run_cfg_t c = cfg_of(kind);   /* reads no angle */
-        memset(&c.angle, 0, sizeof(c.angle));
+    if (kind == SERVO_RUN_CENTER || g_program) {
+        servo_run_cfg_t c = cfg_of(kind);
+        if (kind == SERVO_RUN_CENTER) {     /* reads no angle */
+            memset(&c.angle, 0, sizeof(c.angle));
+        }
+        c.program = g_program;
         caller_up();
         CHECK_EQ(servo_run_configure(&c), SERVO_RUN_CFG_OK);
         p5_ms(300u);
@@ -233,12 +239,14 @@ TEST_CASE(an_errors_site_is_in_the_report_and_in_the_csvs_last_row)
     }
 }
 
-/** @brief A LIMIT RUN no servo answers, to its engine's end: the LEAVE is
- *         under way. */
+/** @brief A LIMIT RUN with SEARCH+PROG no servo answers, to its engine's end:
+ *         the LEAVE is under way. */
 static void unanswered(bool err)
 {
     servo_screen_error_from(event_from, event_began);
+    g_program = true;
     held_start(SERVO_RUN_LIMIT);
+    g_program = false;
     sim_add_fault(&g_rig.sim, SIM_ANY, -1, 0, 100000u, SIM_F_DEAF, 0);
     for (int k = 0; k < 2000 && !servo_screen_limit_running(); ++k) {
         lg_ms(10u);
