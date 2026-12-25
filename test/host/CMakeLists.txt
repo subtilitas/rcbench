@@ -2032,7 +2032,8 @@ target_compile_definitions(test_sense_i2c_share PRIVATE SENSE_I2C_SHARED=1)
 # pins, store and UART of iomcu_rig.c: one suite a board or page.
 rcbench_suite(iomcu_pages)
 rcbench_suite(iomcu_pages_rbmod)
-foreach(suite iomcu_pages iomcu_pages_rbmod)
+rcbench_suite(iomcu_supply)
+foreach(suite iomcu_pages iomcu_pages_rbmod iomcu_supply)
     target_sources(test_${suite} PRIVATE iomcu_rig.c out_sbus_fake.c
                    "${IOMCU_SRC}/iomcu_pages.c" "${IOMCU_SRC}/iomcu_bind.c"
                    "${IOMCU_SRC}/iomcu_ports.c" "${IOMCU_SRC}/iomcu_sense.c"
