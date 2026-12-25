@@ -940,8 +940,8 @@ Update lädt die Datei seines Geräts in den PSRAM
 ([Bildschirme: Geräte-Images](Screens-de.md#geräte-images)). Bei 0.23.16
 haben die vier Dateien 850 816 (Dial), 646 336 (Leistungsmodul), 642 768
 (Auswuchtmodul) und 1 283 616 (C6) Bytes. Der Release-Build des Panels
-bei 0.24.1-rc6 mit beiden IOmcu-Images hat 5 272 800 Bytes, 2 853 664
-(35,1%) unter dem Slot von 8 126 464.
+bei 0.24.1-rc7 mit beiden IOmcu-Images hat 5 696 960 Bytes, 2 429 504
+(29,9%) unter dem Slot von 8 126 464.
 Die 4 096 Bytes der Ereignis-Warteschlange, die aufgehobenen DISCONNECTs
 und der Hub stecken in der DIRAM-Zahl, außerhalb von `libbt.a`. Hub und 5
 Verbindungen fügen dem Standard-Build mit einer Verbindung 3 704 Bytes

@@ -6,6 +6,38 @@ history is in git.
 
 ## Unreleased
 
+## 0.24.1-rc7 - 2026-12-25
+
+0.24.1-rc7 is a release candidate of 0.24.1, a testing release: GitHub
+publishes it as a pre-release and does not mark it as latest, and
+RELEASES: STABLE never offers it. It runs on the ESP32-P4 panel; an
+ESP32-S3 panel stays on the 0.22 line. Every image reports 0.24.1, as
+0.24.1-rc6 does.
+
+Update together, in this order:
+
+- The panel, then every IOmcu with the image the panel offers. The link
+  protocol goes from 4.50 to 4.60.
+- The Dial, then the power, balance, display and 1.85 nodes, from UPDATES.
+- The servo node and its board 3 or 4 IOmcu, over USB or with the
+  [web flasher](flasher/README.md): the servo node takes no update from a
+  panel. The fix for a motor on a servo node is in the panel and in the
+  servo node; run no motor with a propeller there until both are updated.
+- The C6 radio's image is that of 0.24.1-rc4, `rcbench-c6-2.13.0.bin`:
+  `firmware/c6` is unchanged since that release.
+
+The panel image with its IOmcu images is 5,696,960 bytes, 2,429,504
+bytes (29.9%) under its slot of 8,126,464 (release build, measured on
+this tree). The assets are those of
+0.24.1-rc6 under the new version, with two changes: the 1.69 node's
+`rcbench-node-ws169-0.24.1-rc7.bin` and its merged image are new, and the
+C6-1.47 node, which is discontinued, has none.
+
+A bench on 0.24.0-rc1 to 0.24.1-rc6 set to RELEASES: TESTING is offered
+0.24.1-rc7. A bench on 0.23.18 or older is not: load it once by hand,
+`rcbench-panel-p4-v0.24.1-rc7.bin` and its `.sig` on the Wi-Fi page, or
+the web flasher over USB.
+
 - Safety: with the PD mini feeding the programming port, the output could stay on after a LEAVE of a
   classic Hitec servo and after SERVO was left. LEAVE switches the output off and on again, and SERVO
   forgot in that gap that the output was its own; no screen switched it off then. The output stays
