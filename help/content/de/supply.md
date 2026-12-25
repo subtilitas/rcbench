@@ -77,7 +77,7 @@ Eine Sollwertänderung bei eingeschaltetem Ausgang öffnet eine Rückfrage mit d
 
 ## AUSGANG EIN und AUS
 
-Halte AUSGANG EIN 2s. Die Taste zeigt denselben Farbverlauf wie ARM. Früheres Loslassen schaltet nichts und zeigt `Halte 2s, um den Ausgang einzuschalten.` im Alarmband. AUSGANG AUS wirkt beim Aufsetzen: Ein Finger, der von der Taste rutscht, hat ausgeschaltet. In folgenden Fällen schaltet der Ausgang ab und bleibt bis zum nächsten Halten aus:
+Halte AUSGANG EIN 2s. Die Taste zeigt denselben Farbverlauf wie ARM. Früheres Loslassen schaltet nichts und zeigt `Halte 2s, um den Ausgang einzuschalten.` im Alarmband. AUSGANG EIN ist grau und nimmt kein Halten an, solange die Kopfzeile `ANTWORTET NICHT` zeigt; ein Tippen nennt den Grund. AUSGANG AUS wirkt beim Aufsetzen: Ein Finger, der von der Taste rutscht, hat ausgeschaltet. In folgenden Fällen schaltet der Ausgang ab und bleibt bis zum nächsten Halten aus:
 
 - STOP auf jeder Seite;
 - Verlassen von SUPPLY, wenn diese Seite den Ausgang eingeschaltet hat;

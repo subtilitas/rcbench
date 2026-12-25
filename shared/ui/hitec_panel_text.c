@@ -987,6 +987,16 @@ void hitec_panel_session(prog_session_t *out)
         out->mv = hitec_prog_mv(p);
         out->ma = hitec_prog_ma(p);
     }
+    switch (hitec_prog_connect_gate(p)) {
+    case HITEC_PROG_MSG_NO_PIN:
+        out->port_why = TR(KP_R_NO_PIN);
+        break;
+    case HITEC_PROG_MSG_NEED_PD_C:
+        out->supply_why = TR(HP_NEED_PD_C);
+        break;
+    default:
+        break;
+    }
     out->held = hitec_panel_holds_port();
     out->busy = st == HITEC_PROG_OPENING || st == HITEC_PROG_ENTERING
                 || st == HITEC_PROG_READING || st == HITEC_PROG_CLEARING

@@ -900,6 +900,18 @@ auf RUDER AUTO, `STUFEN: KEINE STUFE GEWÄHLT` auf TEST, `MESSGERÄT: SERVOSTROM
 (INA3221) NICHT EINGERICHTET` auf LIMIT RUN; die
 Zustandszeile der Karte sagt dasselbe.
 
+Zwei weitere Tasten sind grau, solange ihre erste Prüfung fehlschlägt. So
+endet kein grünes Halten in einer Ablehnung, die das Panel vorher kannte.
+Ein Tippen zeigt den Grund als dieselbe Mitteilung im Alarmband:
+
+| Taste | Grau, solange |
+| --- | --- |
+| AUSGANG EIN auf SUPPLY | die Kopfzeile `ANTWORTET NICHT` zeigt oder ein Programmierport die Versorgung hält |
+| VERBINDEN auf KST und HITEC | STOP gesetzt ist, der Prüfstand ARMED ist, der Port keinen Pin hat, PROGRAMMIERSPANNUNG oder STROMBEGRENZUNG über den SUPPLY-Grenzen liegt, der Eingang des Carriers zu niedrig ist oder der Port eines Servomoduls keine Sitzung annimmt. KST auch bei eingeschaltetem Ausgang unter 4.8V; HITEC auch mit OUTPUTS als Ziel, mit einem KLASSISCH-Servo ohne eine Versorgung, die der Prüfstand schaltet, und mit einem Empfangsmodus der D-Serie, den der IOmcu nicht übernommen hat |
+
+AUSGANG AUS, VERLASSEN und ABBRECHEN sind deswegen nie grau. Ein Grund, der
+während des Haltens auftritt, beendet es, und das Band nennt ihn.
+
 ## Marken im Menü
 
 ![Das Funktionsmenü](img/de/overview.png)
@@ -3329,8 +3341,8 @@ Der Rahmen von KST und HITEC um die Sitzung:
 | Teil | Zeigt |
 | --- | --- |
 | Taste PORT | was der Tester ansteuert; ein Tippen öffnet die Liste PORT, gesperrt, solange die Sitzung den Port hält |
-| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS, ein Tippen öffnet die Liste PORT; ein roter Punkt, solange die Sitzung den Port hält |
-| BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. Gelb `EIN BEI VERBINDEN`, solange aus; ein roter Punkt und `EIN`, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: gelb `AUS, EIN VON HAND`. Hitec D-Serie ohne: `UNVERÄNDERT` |
+| BEREIT, PORT | die Portzeile; rot mit `KEIN PROG-PORT` bei OUTPUTS und mit `KEIN PIN` bei einem Port ohne Pin, ein Tippen öffnet die Liste PORT; ein roter Punkt, solange die Sitzung den Port hält |
+| BEREIT, Versorgung | PROG 5V am rbmod-Carrier, PD MINI, wo einer antwortet, sonst VERSORGUNG. Gelb `EIN BEI VERBINDEN`, solange aus; ein roter Punkt und `EIN`, solange an, dann schaltet ein Druck sie aus wie AUSGANG AUS (PROG 5V nicht, solange ein Port sie hält). KST ohne Versorgung, die der Prüfstand schaltet: gelb `AUS, EIN VON HAND`. Hitec D-Serie ohne: `UNVERÄNDERT`. KLASSISCH ohne: rot `BRAUCHT EIN PD MINI` |
 | BEREIT, SERVO | grau `NICHT VERBUNDEN` vor VERBINDEN, gelb `LÄUFT`, solange ein Schritt läuft, gelb `NICHT AUSGELESEN` bei gehaltenem Port ohne gelesenes Servo, nach dem Lesen das Modell (Hitec) oder der Typ (KST, `V6?` für die Vermutung aus 20k_sel) |
 | Schienenzeile | Volt und Ampere des Messgeräts, unter den Zeilen |
 | Fußleiste, Mitte | WERTE SCHREIBEN der Sitzung, von jeder Registerkarte aus: dasselbe 2s-Halten wie auf der Taste der Sitzung, von Grün nach Bernstein; ein Tippen zeigt `Halte 2s, um zu schreiben.` und sendet nichts. Solange ein Finger darauf liegt, nimmt die Sitzung keinen Druck an: `Ein Finger hält noch ein anderes Element. Lass es erst los.` Grau, ein Tippen nennt den Grund: vor VERBINDEN und Lesen, ohne geänderten Wert, solange ein Schritt läuft und solange eine Seite der Sitzung oder von SERVO offen ist |
@@ -4068,7 +4080,9 @@ Bestätigung für Regler und Tastenfeld getrennt ausschalten.
 ![Die Frage](img/de/supply-confirm.png)
 
 **AUSGANG EIN benötigt 2s Halten**, mit derselben Geste und demselben
-Farbwechsel wie ARM. AUSGANG AUS wirkt beim Aufsetzen: Ein Finger, der
+Farbwechsel wie ARM. Die Taste ist grau und nimmt kein Halten an, solange
+die Kopfzeile `ANTWORTET NICHT` zeigt: Ein Tippen sagt `PD mini antwortet
+nicht. Prüfe seine Pins in den OPTIONEN und die Kabel.` AUSGANG AUS wirkt beim Aufsetzen: Ein Finger, der
 von der Taste rutscht, oder ein verlorenes Touch-Signal hat ausgeschaltet. STOP schaltet
 den Ausgang auf jeder Seite aus. Dasselbe gilt für andere Stopps:
 einen nicht antwortenden Touch-Controller, verlorene Touch-Ereignisse

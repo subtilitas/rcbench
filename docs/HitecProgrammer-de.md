@@ -136,6 +136,11 @@ antwortender PD mini oder KLASSISCH ([Servo-Programmierer, Der Port](ServoProgra
 unten beginnen mit dem vollständigen Halten; ein vom Bediener versorgtes Servo der D-Serie nimmt ein Tippen. Loslassen
 vor 2s zeigt `Halte 2s, um zu verbinden und die Versorgung des Ports einzuschalten.` FREIGEBEN und VERLASSEN nehmen ein Tippen; ABBRECHEN wirkt beim Aufsetzen.
 
+Ohne PD mini und ohne PROG 5V ist VERBINDEN für ein KLASSISCH-Servo grau
+und nimmt kein Halten an. Ein Tippen sagt `Klassische Servos brauchen ein PD mini: Der Prüfstand schaltet die Versorgung.`,
+und die Zeile PD MINI der Karte BEREIT zeigt rot `BRAUCHT EIN PD MINI`. Die
+anderen Gründe stehen unter [Tastenfarben](Screens-de.md#tastenfarben).
+
 1. OPEN: Der IOmcu beendet PWM am Port. Nach 50ms ohne Pulse übernimmt der
    Leitungstreiber die freigegebene Leitung.
 2. Der Einstieg:

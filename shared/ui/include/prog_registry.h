@@ -209,6 +209,10 @@ typedef struct {
     bool     held;       /**< the session holds its port                    */
     bool     busy;       /**< CONNECT, a read, a write or LEAVE on its way  */
     bool     read;       /**< a servo is read                               */
+    /** @brief Why CONNECT is refused for the port, it has no pin, or for its
+     *         supply, a classic servo without a PD mini; NULL: neither. */
+    const char *port_why;
+    const char *supply_why;
     char     servo[24];  /**< its model or type; "" where none is known     */
     char     write[32];  /**< WRITE n VALUES, as the session's button reads */
     bool     write_live; /**< a 2s hold on it writes                      */

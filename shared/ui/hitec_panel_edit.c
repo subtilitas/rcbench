@@ -518,6 +518,26 @@ void hpn_supply_caps(void)
     }
 }
 
+const char *hpn_connect_why(void)
+{
+    static char line[HITEC_PANEL_MSG_LINES][HITEC_PANEL_LINE];
+    const hitec_prog_t *p = &hp.prog;
+
+    if (hitec_prog_state(p) != HITEC_PROG_PWM) {
+        return NULL;
+    }
+    if (prog_node_input_why() != NULL) {
+        return prog_node_input_why();   /* M7 makes no 5V for the session */
+    }
+    if (hpn_node_why() != NULL) {
+        return hpn_node_why();
+    }
+    hpn_supply_caps();
+    const hitec_prog_msg_t msg = { .id = (uint8_t)hitec_prog_connect_gate(p) };
+
+    return hitec_panel_message_lines(&msg, line) > 0 ? line[0] : NULL;
+}
+
 /**
  * @brief The action of the PORT row.
  * @param p the programmer
@@ -526,13 +546,8 @@ static void port_act(hitec_prog_t *p)
 {
     const hitec_prog_state_t st = hitec_prog_state(p);
 
-    if (st == HITEC_PROG_PWM && prog_node_input_why() != NULL) {
-        /* The carrier's input low: M7 makes no 5V for the session. */
-        ui_action_refused(prog_node_input_why());
-    } else if (st == HITEC_PROG_PWM && hpn_node_why() != NULL) {
-        /* A servo node port that takes no session now, or no classic
-         * one from its IOmcu below 4.47. */
-        ui_action_refused(hpn_node_why());
+    if (st == HITEC_PROG_PWM && hpn_connect_why() != NULL) {
+        ui_action_refused(hpn_connect_why());
     } else if (st == HITEC_PROG_PWM) {
         hpn_supply_caps();
         if (!hpn_page_node()) {

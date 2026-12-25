@@ -567,6 +567,10 @@ void kst_panel_session(prog_session_t *out)
         out->mv = kst_prog_supply_mv(p);
         out->ma = kst_prog_supply_ma(p);
     }
+    if (kst_prog_connect_gate(p, kpn_port_no())
+        == (kst_prog_msg_id_t)(KST_PROG_MSG_REF + LINK_KST_REF_NO_PIN)) {
+        out->port_why = TR(KP_R_NO_PIN);
+    }
     out->held = kst_panel_holds_port();
     out->busy = st == KST_PROG_ENTERING || st == KST_PROG_WORKING
                 || st == KST_PROG_LEAVING || kpn_leave_waits(p)

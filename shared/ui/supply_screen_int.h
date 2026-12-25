@@ -432,6 +432,12 @@ void sup_refresh_limits(bool persist);
  */
 void sup_post_on(supply_by_t by);
 /**
+ * @brief Why OUTPUT ON takes no hold: a programming port holds the supply,
+ *        or no reading of the PD mini arrives.  The button is grey then.
+ * @return the line; NULL when the hold is taken
+ */
+const char *sup_on_why(void);
+/**
  * @brief Asks for the output OFF.
  */
 void sup_post_off(void);

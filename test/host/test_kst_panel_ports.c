@@ -15,6 +15,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "kst_panel_rig.h"
+#include "band_rig.h"
 
 #include "prog5v_box.h"
 #include "prog_choice.h"
@@ -74,10 +75,11 @@ TEST_CASE(a_session_runs_on_the_port_the_tester_drives)
 
 TEST_CASE(a_port_without_a_pin_is_refused)
 {
+    band_live();
     on_port_3(0u);
     press_port();
+    CHECK_STR_EQ(band(), TR(KP_R_NO_PIN));
     settle();
-    CHECK_EQ(msg(), KST_PROG_MSG_REF + LINK_KST_REF_NO_PIN);
     CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
 }
 

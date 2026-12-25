@@ -54,6 +54,32 @@ void kpn_supply_limits(kst_prog_t *p)
     kst_prog_supply_floor(p, (uint16_t)KST_PORT_SUPPLY_MIN_MV);
 }
 
+const char *kpn_connect_why(void)
+{
+    static char line[KST_PANEL_MSG_LINES][KST_PANEL_LINE];
+    kst_prog_t *p = &k.prog;
+
+    if (kst_prog_state(p) != KST_PROG_PWM) {
+        return NULL;
+    }
+    if (prog_node_input_why() != NULL) {
+        return prog_node_input_why();   /* M7 makes no 5V for the session */
+    }
+    if (prog_node_why() != NULL) {
+        return prog_node_why();
+    }
+    kpn_supply_limits(p);
+    const kst_prog_msg_id_t m = kst_prog_connect_gate(p, kpn_port_no());
+
+    if (m == KST_PROG_MSG_STOPPED) {
+        /* No operation ran: the latch and its reset are the reason. */
+        return TR(HP_STOP_LATCHED);
+    }
+    const kst_prog_msg_t msg = { .id = (uint8_t)m, .reg = 0xFFu };
+
+    return kst_panel_message_lines(&msg, line) > 0 ? line[0] : NULL;
+}
+
 void kpn_close_editors(void)
 {
     if (k.f.page.open && k.f.page.what == W_SOFT) {
@@ -420,12 +446,8 @@ void kpn_act(const row_t *r)
     k.card_look = k.card_look || p->fed;
     switch (r->what) {
     case A_PORT:
-        if (st == KST_PROG_PWM && prog_node_input_why() != NULL) {
-            /* The carrier's input low: M7 makes no 5V for the session. */
-            ui_action_refused(prog_node_input_why());
-        } else if (st == KST_PROG_PWM && prog_node_why() != NULL) {
-            /* A servo node port that takes no session now. */
-            ui_action_refused(prog_node_why());
+        if (st == KST_PROG_PWM && kpn_connect_why() != NULL) {
+            ui_action_refused(kpn_connect_why());
         } else if (st == KST_PROG_PWM) {
             kpn_supply_limits(p);
             if (!kpn_warn_node()) {

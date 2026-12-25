@@ -733,6 +733,10 @@ static uint32_t signature(void)
     for (const char *t = kst_panel_status_line(0); *t != '\0'; ++t) {
         line = (line ^ (uint8_t)*t) * 16777619u;
     }
+    /* CONNECT's grey and its reason. */
+    for (const char *t = kpn_connect_why(); t != NULL && *t != '\0'; ++t) {
+        line = (line ^ (uint8_t)*t) * 16777619u;
+    }
     const uint32_t part[] = {
         (uint32_t)kst_prog_state(p), (uint32_t)kst_prog_op(p),
         kst_prog_planning(p),

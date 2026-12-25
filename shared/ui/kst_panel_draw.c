@@ -525,15 +525,15 @@ static void act_press(const row_t *r, sprog_cell_t *cl)
          * programmer's (ABORT, LEAVE); CONNECT fades to that red. */
         cl->fill = held ? SPROG_F_ACTIVE : SPROG_F_GO;
         cl->fill_to = SPROG_F_ACTIVE;
+        /* Grey, and the reason on the press, while CONNECT is refused. */
+        cl->why = kpn_connect_why();
         if (st == KST_PROG_ENTERING || st == KST_PROG_WORKING
             || kpn_leave_waits(p)) {
             cl->press = SPROG_P_STOP;
         } else if (st == KST_PROG_PWM && kpn_switches_supply()) {
-            /* A 2s hold that switches the supply on; none from a low
-             * carrier input, which the press names. */
+            /* A 2s hold that switches the supply on. */
             cl->press = SPROG_P_HOLD;
             cl->hint = TX_HOLD_HINT_CONNECT;
-            cl->why = prog_node_input_why();
         }
     } else if (r->what == A_WRITE) {
         /* Green fading to the amber of the write's steps. */

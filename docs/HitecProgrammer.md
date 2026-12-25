@@ -130,6 +130,12 @@ with neither, takes a tap. A release before 2s sends nothing and
 shows `Hold 2s to connect and switch the port's supply on.` RELEASE and
 LEAVE on the same button take a tap; ABORT acts on the press.
 
+With no PD mini and no PROG 5V, CONNECT of a CLASSIC servo is grey and
+takes no hold. A tap says `Classic servos need a PD mini: the bench cycles
+the supply.`, and the READY card's PD MINI row reads `NEEDS A PD MINI` in
+red. The other reasons that grey it are in
+[Button colours](Screens.md#button-colours).
+
 1. OPEN: the IOmcu takes the port out of PWM mode. After 50ms without
    pulses, the wire driver takes over with the line released.
 2. The entry:

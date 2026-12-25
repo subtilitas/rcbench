@@ -222,8 +222,9 @@ typedef struct {
      *         brand keeps it after the hold, for the flash. */
     uint8_t     fill_to;
     uint8_t     look;      /**< SPROG_L_* bits                             */
-    /** @brief Why a press is refused: a press shows it in the alert band,
-     *         takes nothing and returns SPROG_R_REFUSED.  NULL: none. */
+    /** @brief Why a press is refused: the control is grey, a press shows it
+     *         in the alert band, takes nothing and returns SPROG_R_REFUSED.
+     *         NULL: none. */
     const char *why;
     int16_t     hint;      /**< SPROG_P_HOLD: its TX_HOLD_HINT_*           */
 } sprog_cell_t;

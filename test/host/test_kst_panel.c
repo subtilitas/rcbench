@@ -33,6 +33,7 @@
  */
 
 #include "kst_panel_screen_rig.h"
+#include "band_rig.h"
 #include "ui_board.h"
 
 /* ------------------------------------------------------------ port and tabs */
@@ -84,6 +85,7 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
     char want[KST_PANEL_LINE];
 
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        band_live();
         fresh();
         ui_text_set_language((ui_lang_t)lang);
         g_rig.target = 0u;
@@ -104,14 +106,14 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
         /* The model says the same to whoever asks it. */
         CHECK_EQ(kst_prog_connect(M, RIG_PORT), KST_PROG_MSG_NEED_TARGET);
         CHECK_STR_EQ(said(), TR(KP_NEED_TARGET));
-        /* Another port as the target is not this one. */
+        /* Another port as the target, one the IOmcu does not have: it has
+         * no pin, and nothing is sent. */
         g_rig.target = 2u + RIG_PORT;
         settle();
         press_port();
+        CHECK_STR_EQ(band(), TR(KP_R_NO_PIN));
         settle();
-        CHECK_EQ(g_rig.starts, 1);
-        CHECK_EQ(msg(), KST_PROG_MSG_REF + LINK_KST_REF_PORT);
-        CHECK_STR_EQ(said(), TR(KP_R_PORT));
+        CHECK_EQ(g_rig.starts, 0);
         CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
         /* The port as the target: the rows are live. */
         g_rig.target = 1u + RIG_PORT;
@@ -144,13 +146,18 @@ TEST_CASE(programming_is_locked_until_the_port_is_the_testers_target)
 TEST_CASE(a_port_without_a_pin_is_refused_by_name)
 {
     for (int lang = 0; lang < (int)UI_LANG_COUNT; ++lang) {
+        band_live();
         fresh();
         ui_text_set_language((ui_lang_t)lang);
         g_rig.no_pin = true;
         link_up();
         press_port();
+        CHECK_STR_EQ(band(), TR(KP_R_NO_PIN));
         settle();
-        CHECK_EQ(g_rig.starts, 1);
+        CHECK_EQ(g_rig.starts, 0);
+        /* The IOmcu's own answer to an ENTER there reads the same. */
+        CHECK_EQ(kst_prog_connect(M, RIG_PORT), KST_PROG_MSG_NONE);
+        settle();
         CHECK_EQ(msg(), KST_PROG_MSG_REF + LINK_KST_REF_NO_PIN);
         CHECK_STR_EQ(said(), TR(KP_R_NO_PIN));
         CHECK_EQ(kst_prog_state(M), KST_PROG_PWM);
