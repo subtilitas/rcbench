@@ -4,6 +4,8 @@
 #pragma once
 #include "freertos/FreeRTOS.h"
 void vTaskDelay(TickType_t ticks);
+int xTaskCreate(void (*task)(void *), const char *name, uint32_t stack,
+                void *arg, unsigned prio, void *handle);
 void nc_stub_enter(portMUX_TYPE *m);
 void nc_stub_exit(portMUX_TYPE *m);
 #define taskENTER_CRITICAL(m) nc_stub_enter(m)

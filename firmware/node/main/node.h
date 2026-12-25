@@ -165,8 +165,13 @@ typedef struct {
      *  link. */
     void (*link_end)(void);
     /** @brief The role's part of node_ble.c; NULL: no writes and no
-     *  security manager of its own. */
+     *  security manager of its own.  The servo role needs it, with every
+     *  call in it: node_role_start() refuses the role without. */
     const node_role_ble_t *ble;
+    /** @brief node_role_start() refused the role: its pins to their safe
+     *  level, and the screen says it.  NULL: a role that is never
+     *  refused. */
+    void (*refused)(void);
 } node_role_t;
 
 /** @brief The roles this image can carry (node_role.c picks one). @{ */
@@ -374,10 +379,21 @@ extern const node_role_t *node_role;
  */
 bool node_role_wake(void);
 
+/**
+ * @brief Whether a role has every hook it cannot run without: the servo
+ *        role its part of node_ble.c, whole.
+ * @param r the role
+ * @return true when it may start
+ */
+bool node_role_whole(const node_role_t *r);
+
 /** @brief At a full start, after NVS: the stored role when the image offers
  *         it, else the image's default; kept in RTC memory for timer
- *         wakes. */
-void node_role_start(void);
+ *         wakes.  The servo role without its write gate (node_role_t's ble)
+ *         is refused: a STOP would find nobody.  Its refused() runs, and
+ *         the log says it.
+ *  @return true when the role may start; false: start nothing */
+bool node_role_start(void);
 
 /**
  * @brief A change of role from CONTROL (RCNODE_OP_ROLE) or the console:

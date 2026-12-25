@@ -265,21 +265,33 @@ static bool act(nss_ev_t ev, uint32_t now)
 }
 
 /**
+ * @brief The frame in PSRAM, its canvas and the display.
+ * @return false when one of them is not there, which is logged.
+ */
+static bool frame_init(void)
+{
+    s_fb = heap_caps_malloc((size_t)NSS_W * NSS_H * sizeof(gfx_color_t),
+                            MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (s_fb == NULL || !nc_lcd_init(NULL)) {
+        ESP_LOGE(TAG, "no display: %s", s_fb == NULL ? "no PSRAM for the frame"
+                                                     : "the set-up failed");
+        return false;
+    }
+    gfx_canvas_init(&s_canvas, s_fb, NSS_W, NSS_H, 0);
+    return true;
+}
+
+/**
  * @brief `sdisp`: the display's set-up, then the touch and the frames.
  * @param arg Unused.
  */
 static void sdisp_task(void *arg)
 {
     (void)arg;
-    s_fb = heap_caps_malloc((size_t)NSS_W * NSS_H * sizeof(gfx_color_t),
-                            MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (s_fb == NULL || !nc_lcd_init(NULL)) {
-        ESP_LOGE(TAG, "no display: %s", s_fb == NULL ? "no PSRAM for the frame"
-                                                     : "the set-up failed");
+    if (!frame_init()) {
         vTaskDelete(NULL);
         return;
     }
-    gfx_canvas_init(&s_canvas, s_fb, NSS_W, NSS_H, 0);
     gfx_damage_init(&s_damage, &s_canvas);
     nss_trace_init(&s_trace);
     nss_view_init(&s_draw);
@@ -363,6 +375,32 @@ static void sdisp_task(void *arg)
 void node_srv_disp_start(void)
 {
     if (xTaskCreate(sdisp_task, "sdisp", SDISP_STACK, NULL, SDISP_PRIO, NULL)
+        != pdPASS) {
+        ESP_LOGE(TAG, "the display task did not start");
+    }
+}
+
+/**
+ * @brief `sdisp` of an image that is not complete: one frame, then its end.
+ * @param arg Unused.
+ */
+static void refused_task(void *arg)
+{
+    (void)arg;
+    if (frame_init()) {
+        nsu_t u;
+        nsu_load(&nc_nvs, &u);
+        nsp_draw_refused(&s_canvas, nss_lang_pick(u.lang_set, false,
+                                                    RCNODE_LANG_EN));
+        (void)nc_lcd_flush_rect(s_fb, 0, 0, NSS_W, NSS_H);
+        nc_lcd_backlight(u.bright);
+    }
+    vTaskDelete(NULL);
+}
+
+void node_srv_disp_refused(void)
+{
+    if (xTaskCreate(refused_task, "sdisp", SDISP_STACK, NULL, SDISP_PRIO, NULL)
         != pdPASS) {
         ESP_LOGE(TAG, "the display task did not start");
     }

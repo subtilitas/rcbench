@@ -64,6 +64,14 @@ static void srv_start(void)
     node_srv_disp_start();
 }
 
+/** @brief The image has no write gate: HEARTBEAT and RUN's gate low, no link
+ *         to the Core2350B, and the screen says it. */
+static void srv_refused(void)
+{
+    node_srv_hb_init();
+    node_srv_disp_refused();
+}
+
 /** @brief Where the panel's servo operations go. */
 static const node_srv_sink_t k_sink = {
     .keepalive = node_srv_post_keepalive,
@@ -200,6 +208,7 @@ const node_role_t node_role_srv = {
     .sleep   = srv_sleep,
     .wake    = srv_wake,
     .ble     = &node_srv_ble,
+    .refused = srv_refused,
 };
 
 /**

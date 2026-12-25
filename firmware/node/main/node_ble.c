@@ -80,6 +80,19 @@ static uint8_t       s_status[RCNODE_STATUS_LEN]; /**< the last status, encoded 
 static uint8_t       s_status_seq;                /**< STATUS packets; node task only */
 
 /**
+ * @brief Whether an op belongs to the servo role alone.  Its hook takes or
+ *        refuses each of them; one that comes past it would end in the node
+ *        task, which drops it.
+ * @param op RCNODE_OP_*
+ * @return true for the RCNODE_OP_SRV_* the servo role takes
+ */
+static bool srv_only(uint8_t op)
+{
+    return rcnode_ctl_for_role(RCNODE_ROLE_SERVO, op)
+           && !rcnode_ctl_for_role(RCNODE_ROLE_POWER, op);
+}
+
+/**
  * @brief The GATT callback's answer for a role's.
  * @param a the role's, not NODE_CTL_PASS
  * @return 0 or an ATT (attribute protocol) error
@@ -133,7 +146,8 @@ static int chr_access(uint16_t conn, uint16_t attr,
         info.proto      = RCNODE_PROTO;
         info.role       = s_role;
         info.board      = NODE_BOARD_ID;
-        info.addr_type  = nc_ble_own_type() == BLE_OWN_ADDR_PUBLIC ? 0u : 1u;
+        info.addr_type  =
+            (uint8_t)(nc_ble_own_type() == BLE_OWN_ADDR_PUBLIC ? 0u : 1u);
         memcpy(info.addr, nc_ble_addr(), sizeof info.addr);
         node_role->info(&info);
         uint8_t b[RCNODE_INFO_LEN];
@@ -168,6 +182,9 @@ static int chr_access(uint16_t conn, uint16_t attr,
             if (a != NODE_CTL_PASS) {
                 return att_of(a);
             }
+        }
+        if (srv_only(c.op)) {
+            return BLE_ATT_ERR_UNLIKELY;    /* a STOP nobody took fails */
         }
         node_control_post(&c);
         return 0;

@@ -376,6 +376,10 @@ void node_srv_console_register(void);
  *         of the servo screen (node_srv_disp.c). */
 void node_srv_disp_start(void);
 
+/** @brief Show that the image is not complete (nsp_draw_refused()) in place
+ *         of the `sdisp` task's screens; no touch, no button. */
+void node_srv_disp_refused(void);
+
 /**
  * @brief The panel's LANG: the screen's language while a panel is linked.
  * @param lang RCNODE_LANG_*; another value is English.
