@@ -413,7 +413,7 @@ goes SAFE. `test_servo_run_carrier_stop` and `test_servo_run_node_stop` press
 one on a grid over a whole run.
 
 A supply output that is on, held by no programming port and owned by no
-screen goes off as SUPPLY, SERVO, ESC STICK or RECEIVER is left
+screen goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left
 (`supply_own_left_nobodys()`): after a restart of the panel alone the output
 can be on without a screen that switched it on. The band then reads `Supply
 output off: it was on, but no screen had switched it on.` It stays on while

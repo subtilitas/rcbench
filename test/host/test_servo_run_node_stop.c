@@ -9,7 +9,10 @@
  * SPDX-License-Identifier: MIT
  */
 #include "branch_rig.h"
+#include "off_press.h"
 #include "servo_run_node_rig.h"
+
+#include "servo_run_int.h"
 
 /* The panel's STOP, latched for 3s and lifted, on a grid over the run: the
  * node's port is given back and the pin stays quiet. */
@@ -172,8 +175,22 @@ TEST_CASE(an_off_on_the_node_in_a_connect_is_asked_again_by_the_panel)
     run_req = NULL;
 }
 
+/* An OFF is judged once: the end it brings goes on over several frames. */
+TEST_CASE(an_off_ends_a_run_once)
+{
+    (void)svs_watch_off(false);             /* no run: the count now */
+    CHECK_EQ(svs_watch_off(true), SERVO_RUN_C_NONE);
+    off_press_note();
+    CHECK_EQ(svs_watch_off(true), SERVO_RUN_C_SUPPLY_OFF);
+    CHECK_EQ(svs_watch_off(true), SERVO_RUN_C_NONE);
+    off_press_note();
+    (void)svs_watch_off(false);             /* one before the next run */
+    CHECK_EQ(svs_watch_off(true), SERVO_RUN_C_NONE);
+}
+
 int main(void)
 {
+    RUN(an_off_ends_a_run_once);
     RUN(an_off_on_the_node_in_a_connect_is_asked_again_by_the_panel);
     RUN(the_nodes_own_off_anywhere_in_a_run_ends_it_and_lasts);
     RUN(the_panels_stop_anywhere_in_a_run_gives_the_node_port_back);

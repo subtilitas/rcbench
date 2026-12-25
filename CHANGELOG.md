@@ -14,7 +14,7 @@ history is in git.
   the output on again, PROG 5V of the carrier among them. That is every run on SERVO, SERVO NODE >
   TEST, READ ALL 9 and a batch's ports.
 - Safety: a supply output that is on though no screen switched it on, as after a restart of the panel
-  alone, goes off as SUPPLY, SERVO, ESC STICK or RECEIVER is left, and the band says so. It stays
+  alone, goes off as SUPPLY, SERVO, MOTOR & ESC (ESC STICK) or RECEIVER is left, and the band says so. It stays
   while a programming port holds it, a run is under way or PASS-THROUGH is on.
 - `The supply was switched off after CONNECT and stays off` shows for the CONNECT and its first read. A
   later read, or a supply that fails in the session, says its own reason.

@@ -110,24 +110,19 @@ void svs_watch_tab(void)
 /** @brief The OFFs pressed (off_press.h) with no run under way. */
 static uint32_t offs;
 
-void svs_watch_off_hold(void)
-{
-    offs = off_press_count();
-}
-
 servo_run_code_t svs_watch_off(bool waits)
 {
     const bool test = snt_running(srvn_screen_test_run());
     const bool runs = waits || test || servo_screen_start_under_way();
     if (!runs && !plane_screen_batch_driven()) {
-        svs_watch_off_hold();
+        offs = off_press_count();
         return SERVO_RUN_C_NONE;
     }
     /* Between two runs of a batch the count stands: the next one ends. */
     if (!runs || off_press_count() == offs) {
         return SERVO_RUN_C_NONE;
     }
-    svs_watch_off_hold();
+    offs = off_press_count();
     if (test) {
         srvn_screen_test_end(SNT_END_USER);
     }

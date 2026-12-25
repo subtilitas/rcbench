@@ -311,9 +311,6 @@ void svs_watch_tab_hold(void);
 /** @brief Each frame, and before each of that run's steps: a link lost or a
  *         fault since its hold ends it until its rail and ports are on. */
 void svs_watch_tab(void);
-/** @brief A person's hold for a run is complete: the OFFs pressed before it
- *         end nothing of it. */
-void svs_watch_off_hold(void);
 /** @brief Whether a person pressed an OFF (off_press.h) since the run under
  *         way started, or, in a batch, since the run before it: its next
  *         CONNECT or ON would switch the output on again.  SERVO NODE >

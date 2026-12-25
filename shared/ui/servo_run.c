@@ -1097,8 +1097,6 @@ servo_run_start_t servo_run_start(ui_hold_t *h)
     if (on_node_test(kind)) {
         srvn_screen_test_keep();    /* the bench's test_hold_fired() does it */
     }
-    /* The hold is newer than every OFF before it, in a batch too. */
-    svs_watch_off_hold();
     const servo_run_start_t r = begin(kind);
     row_went(true);
     row.open = row.open && r == SERVO_RUN_GO;

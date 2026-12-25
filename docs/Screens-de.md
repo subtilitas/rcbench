@@ -4039,7 +4039,7 @@ ESC-Läufe verwenden eine eigene Stromquelle.
 Ein von einer anderen Seite eingeschalteter Ausgang bleibt beim
 Verlassen von SUPPLY unverändert. Ein Ausgang, der an ist, ohne dass ihn
 eine Seite eingeschaltet hat, etwa nach einem Neustart nur des Panels, geht
-beim Verlassen von SUPPLY, SERVO, ESC STICK oder RECEIVER aus, und das Band
+beim Verlassen von SUPPLY, SERVO, MOTOR & ESC (ESC STICK) oder RECEIVER aus, und das Band
 sagt es; er bleibt an, solange ein Programmierport ihn hält, ein Lauf
 arbeitet oder die DURCHLEITUNG an ist. Tastenfelder, Rückfragen und die
 Optionsliste zählen nicht als Verlassen. VERBINDUNG VERLOREN,

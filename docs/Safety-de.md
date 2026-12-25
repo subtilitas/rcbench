@@ -460,8 +460,8 @@ schaltet nichts wieder ein; der Prüfstand geht auf SAFE.
 einem Raster über einen ganzen Lauf.
 
 Ein Versorgungsausgang, der an ist, den kein Programmierport hält und den kein
-Bildschirm eingeschaltet hat, geht aus, wenn SUPPLY, SERVO, ESC STICK oder
-RECEIVER verlassen wird (`supply_own_left_nobodys()`): nach einem Neustart nur
+Bildschirm eingeschaltet hat, geht aus, wenn SUPPLY, SERVO,
+MOTOR & ESC (ESC STICK) oder RECEIVER verlassen wird (`supply_own_left_nobodys()`): nach einem Neustart nur
 des Panels kann der Ausgang an sein, ohne dass ihn ein Bildschirm
 eingeschaltet hat. Das Band zeigt dann `Netzteilausgang aus: Er war an, aber
 kein Bildschirm hatte ihn eingeschaltet.` Er bleibt an, solange ein Lauf
