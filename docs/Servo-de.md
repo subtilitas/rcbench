@@ -238,13 +238,11 @@ SERVO-Funktionsbildschirms. Der Bildschirm steht in
 - Der Lauf startet mit den Einstellungen, wie sie beim Auslösen des
   Haltens standen.
 - Nach dem letzten Befehl des Laufs schaltet der Prüfstand auf SAFE: die
-  Fußleiste hat kein DISARM. Nach GEFUNDEN, FREI oder BESTANDEN bleibt
-  PROG 5V für den nächsten SERVO-Bildschirm an, bis SERVO verlassen wird,
-  und der Ausgang eines PD mini bleibt, wie der Lauf ihn hinterlässt, auf
-  5,0V. Ein
-  NICHT BESTANDEN schaltet beide aus, sobald das LEAVE des Programmierers
-  den Port zurückgegeben hat
-  ([Was einen Endlagenlauf beendet](#was-einen-endlagenlauf-beendet)).
+  Fußleiste hat kein DISARM. Was das Servo gespeist hat, geht mit
+  dem Lauf aus, wie er auch endet; nach GEFUNDEN, FREI oder BESTANDEN sagt
+  die Karte, ob das Servo Strom hat
+  ([Die Servoversorgung nach einem Lauf](#die-servoversorgung-nach-einem-lauf),
+  [Was einen Endlagenlauf beendet](#was-einen-endlagenlauf-beendet)).
 - Während des Laufs zeigt die Zeile ARM den Prüfstand, wie er ist: ARMED
   mit dem roten Punkt, oder SAFE in Grün, solange eine Sitzung des
   Programmierers den Prüfstand SAFE hält, wie das Band.
@@ -336,9 +334,9 @@ Endlagenlauf und RUDER AUTO programmieren mit 5,0V
   Servo speist ([Die Strombegrenzung des Laufs](#die-strombegrenzung-des-laufs)).
 - Speist ein PD mini das Servo, stellt START den Sollwert von SUPPLY vor
   den Schritten auf 5,0V, SET A bleibt. Ein schon eingeschalteter
-  Ausgang wird eingeschaltet auf 5,0V gesenkt oder angehoben. Das PD mini
-  bleibt nach dem Lauf auf 5,0V, nach Ende, Abbruch und Fehler gleich;
-  ein Fehler schaltet wie jeder Fehler alle Ausgänge aus.
+  Ausgang wird eingeschaltet auf 5,0V gesenkt oder angehoben. Der
+  Sollwert des PD mini bleibt nach dem Lauf auf 5,0V, nach Ende, Abbruch
+  und Fehler gleich; sein Ausgang ist aus.
 - Der Schritt RÜCKMELDUNG wartet, bis der Messwert des PD mini 5,0V mit
   eingeschaltetem Ausgang zeigt. Ein PD mini, das nicht mit 5,0V
   antwortet, lässt ihn nach 1000ms fehlschlagen: `PD MINI FEHLGESCHLAGEN:
@@ -770,8 +768,39 @@ und die Versorgung des Servos aus: den Ausgang des PD mini und PROG 5V am
 Port des rbmod-Carriers. Ein NICHT BESTANDEN in einer Sitzung des
 Programmierers fordert zuerst LEAVE an, und die Versorgung geht aus,
 sobald der Port zurück ist. Ein Ende als GEFUNDEN, FREI oder BESTANDEN
-fährt das Servo mit der Rampe auf PULS MITTE zurück, schaltet den Prüfstand
-auf SAFE und lässt die Versorgung an.
+fährt das Servo mit der Rampe auf PULS MITTE zurück, schaltet dann den
+Prüfstand auf SAFE und die Versorgung aus.
+
+#### Die Servoversorgung nach einem Lauf
+
+LIMIT RUN nach GEFUNDEN, FREI oder BESTANDEN und RUDER AUTO nach BESTANDEN
+schalten die Versorgung des Servos aus wie PLANE nach jedem Lauf: PROG 5V am
+Port des rbmod-Carriers, den Ausgang des PD mini, oder Port und Schiene eines
+Servomoduls. PROG 5V speist alle vier Programmierports des Carriers,
+die Schiene eines Servomoduls die Servos an seinen anderen Ports, und ein PD
+mini speist womöglich die Servos von PASS-THROUGH: sie verlieren damit ihren
+Strom. Das Ergebnis bleibt auf der
+Seite, und eine ihrer Zeilen sagt nach den Messwerten, ob das Servo Strom hat
+(`shared/ui/servo_run_power.c`):
+
+| Zeile | Wann |
+| --- | --- |
+| `SERVO OHNE VERSORGUNG` | was das Servo speist, liest AUS |
+| `SERVOVERSORGUNG WIRD ABGESCHALTET` | eine Versorgung, die der Prüfstand schaltet, liest noch EIN, in den ersten 2000ms nach dem Ende |
+| `SERVO HAT NOCH STROM: SEINE VERSORGUNG AUSSCHALTEN`, in der Warnfarbe | es liest danach noch EIN, oder sofort, wo der Prüfstand nicht schaltet: eine fremde Versorgung, oder ein wieder eingeschalteter Ausgang |
+| `SERVOVERSORGUNG UNBEKANNT: EVENTUELL AN`, in der Warnfarbe | ein Messwert fehlt: kein INA3221-Fenster der Servoschiene in den letzten 1000ms, PROG 5V nicht gelesen, oder ein Servomodul, das keine Daten sendet |
+
+Ein PD mini und PROG 5V sind aus, wo ihr Ausgang AUS liest und der INA3221
+die Schiene unter 3,0V. Bei 3,0V oder mehr speist eine andere Versorgung das
+Servo, und die Zeile sagt, dass es Strom hat. Für eine fremde Versorgung gilt
+allein der INA3221. Für ein Servomodul gelten seine Daten: die Schiene ist an
+nach ihrem Schalter oder ab 3,0V, und erreicht das Servo, solange der
+Schalter des Ports nicht aus ist.
+
+Was danach Strom braucht, schaltet ihn mit seinem eigenen 2s-Halten ein: ARM +
+START des nächsten Laufs, ARM auf LIVE, SWEEP und RUDER, VERBINDEN auf KST und
+HITEC. An einem Servomodul schalten LIMIT RUN und RUDER AUTO weder Schiene
+noch Port ein: beide zuerst unter SERVOMODUL > VERSORGUNG einschalten.
 
 Die zuletzt geschriebenen Werte bleiben im Servo. Ein Lauf, der schrieb und
 nicht bestand, zeigt auf der linken Karte `VORHER: KST001` und `ZURÜCKSPIELEN IN KST`, an
@@ -2350,7 +2379,7 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   (`shared/servo/servo_start_seq.c`, gemeinsam mit dem Endlagenlauf und
   dem automatischen Test). Das Halten blendet von grün nach gelb über und
   blinkt 300ms, wenn es auslöst.
-- Die fünf Zeilen: der Schritt der Startfolge, etwa `START, SCHRITT 3 VON
+- Die sechs Zeilen: der Schritt der Startfolge, etwa `START, SCHRITT 3 VON
   5: RÜCKMELDUNG`, oder der Puls der Endlagensuche und ihr Schritt beider
   Seiten, etwa `SUCHE 1230us: SCHRITT 28 VON 100`, oder der Schritt des
   Laufs, etwa `EINSCHWINGEN 2000us:
@@ -2373,7 +2402,8 @@ authentifiziert (`SECURITY.md`, die Bluetooth-IMU und das Winkelmodul).
   -0.02°, MITTE +0.05°`: 1000us, 2000us und die Mitte, jedes Ende ab seinem
   Sollwert, die Mitte ab dem Nullpunkt, `-` für eine noch nicht gemessene. Die Zeile wird
   rot bei der ersten außerhalb der Toleranz und grün, sobald alle drei
-  innerhalb liegen.
+  innerhalb liegen; nach BESTANDEN, ob das Servo Strom hat
+  ([Die Servoversorgung nach einem Lauf](#die-servoversorgung-nach-einem-lauf)).
 - Das Servo ist die Zeile SERVO: die eigene gespeicherte Einstellung von
   RUDER AUTO (`rauto_family`), KST/CHASERVO, HITEC D-SERIE oder HITEC
   KLASSISCH, getrennt von der des Endlagenlaufs. Die Auswahl SERVO der

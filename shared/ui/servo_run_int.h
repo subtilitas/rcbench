@@ -186,6 +186,13 @@ bool lim_seam_holds(uint8_t fam);
  *         the servo may be of the first.  servo_run_ask.c.
  *  @return the text, valid until the next call; NULL for none */
 const char *svs_run_warn_family(void);
+/** @brief Whether the servo has power, for a run that ended well,
+ *         servo_run_power.c.
+ *  @param end_ms when it ended, on test_now()'s clock
+ *  @param col receives the line's colour; NULL for none
+ *  @return the line, in the language shown */
+const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col);
+
 /** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits, or
  *         LIMIT RUN's on an end near the center, servo_run_ask.c.  @return true while it does */
 bool svs_asks_servo(void);
