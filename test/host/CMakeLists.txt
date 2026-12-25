@@ -928,6 +928,7 @@ foreach(suite
     servo_error_safe
     servo_family_pick
     servo_fed_gate
+    servo_fine
     servo_gap
     servo_hub
     servo_id
