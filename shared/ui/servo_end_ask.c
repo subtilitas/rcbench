@@ -244,8 +244,8 @@ static bool down(const touch_event_t *evt, gfx_rect_t a)
             ea.side   = (uint8_t)side;
             ea.run_ms = s.lim.ask.from_ms;
             if (part != EA_LEAVE) {
-                ui_hold_begin(&ea.hold[hold_of(part, side)],
-                              TX_HOLD_HINT_END_WRITE);
+                const unsigned h = hold_of(part, side);
+                ui_hold_begin(&ea.hold[h], TX_HOLD_HINT_END_WRITE);
             }
             ++s.ctrl_rev;
             return true;
