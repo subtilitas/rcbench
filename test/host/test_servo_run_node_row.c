@@ -489,8 +489,40 @@ TEST_CASE(a_loss_under_a_frame_between_two_ports_closes_the_row)
     let_go();
 }
 
+/* STOP on the node, PANEL LOST or an error there for 100ms between two ports:
+ * the row is closed, by what it was, without the panel's own STOP. */
+TEST_CASE(a_halt_on_the_node_between_two_ports_closes_the_row)
+{
+    np_up(3u, RCNODE_SSRC_BENCH);
+    run_for(1000u);
+    in_force(SERVO_RUN_CENTER, 3u);
+    held();
+    for (int i = 0; i < 2000 && hl_state() != SERVO_RUN_ST_DONE; ++i) {
+        run_for(100u);
+    }
+    CHECK_EQ(servo_run_row_cut(), SERVO_RUN_C_NONE);
+    CHECK(svs_row_on_node());
+    for (int k = 0; k < 2; ++k) {
+        for (cut_t c = C_NSTOP; c <= C_NERR; ++c) {
+            if (branch()) {
+                strike(c);
+                run_for(100u);
+                heal(c);
+                CHECK(!svs_row_on_node());
+                CHECK_EQ(servo_run_row_cut(), k_code[c]);
+                let_go();
+                no_next();
+                branch_end();
+            }
+        }
+        run_for(3000u);         /* its result read, the row waits */
+    }
+    let_go();
+}
+
 int main(void)
 {
+    RUN(a_halt_on_the_node_between_two_ports_closes_the_row);
     RUN(what_the_node_read_before_the_hold_ends_no_start);
     RUN(what_fails_while_the_next_port_starts_ends_it_and_the_row);
     RUN(what_fails_after_the_hold_ends_the_first_start);
