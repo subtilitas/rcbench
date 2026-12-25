@@ -128,6 +128,17 @@ log_name_there_t log_name_there_of(int rc, int err)
     return (err == ENOENT) ? LOG_NAME_FREE : LOG_NAME_UNREAD;
 }
 
+log_name_there_t log_take_look(const log_take_io_t *io, const char *dir,
+                               const char *name)
+{
+    const log_name_there_t t = io->exists(io->ctx, dir, name);
+    if (t != LOG_NAME_UNREAD) {
+        return t;
+    }
+    io->pause(io->ctx, LOG_TAKE_LOOK_WAIT_MS);
+    return io->exists(io->ctx, dir, name);
+}
+
 /**
  * @brief Whether one of number @p n's LOG_NAME_FORMS names is in @p dir.
  *
@@ -141,7 +152,7 @@ static log_name_there_t number_there(const log_take_io_t *io, const char *dir, i
     for (int form = 0; form < LOG_NAME_FORMS; ++form) {
         char name[LOG_RUN_NAME_MAX];
         log_name_form(name, sizeof(name), n, form);
-        const log_name_there_t t = io->exists(io->ctx, dir, name);
+        const log_name_there_t t = log_take_look(io, dir, name);
         if (t != LOG_NAME_FREE) {
             return t;
         }
@@ -158,7 +169,7 @@ log_take_t log_take(log_series_set_t *set, const log_take_io_t *io,
     }
     if (set == NULL || io == NULL || dir == NULL || number == NULL
         || io->mounted == NULL || io->make_dir == NULL || io->walk == NULL
-        || io->exists == NULL || io->create == NULL
+        || io->exists == NULL || io->pause == NULL || io->create == NULL
         || (int)prefix < 0 || (int)prefix >= LOG_PREFIX_WRITTEN
         || strlen(dir) >= CARD_DIR_MAX) {
         return LOG_TAKE_ARG;

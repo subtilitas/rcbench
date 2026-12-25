@@ -41,6 +41,7 @@ static struct {
     bool walk_fails;
     int  creates_refused;   /* the next this many creates fail        */
     int  unread_probes;     /* the next this many look-ups fail       */
+    unsigned paused_ms;
     unsigned mkdirs, walks, probes, creates;
     char created[PATH_MAX_];
     int  created_number;
@@ -143,6 +144,12 @@ static log_name_there_t f_exists(void *ctx, const char *dir, const char *name)
     return has(p) ? LOG_NAME_THERE : LOG_NAME_FREE;
 }
 
+static void f_pause(void *ctx, uint32_t ms)
+{
+    (void)ctx;
+    g.paused_ms += ms;
+}
+
 static bool f_create(void *ctx, const char *dir, const char *name,
                      int number)
 {
@@ -170,6 +177,7 @@ static const log_take_io_t k_io = {
     .make_dir = f_make_dir,
     .walk     = f_walk,
     .exists   = f_exists,
+    .pause    = f_pause,
     .create   = f_create,
 };
 
@@ -380,16 +388,19 @@ TEST_CASE(servos_held_by_a_file_or_a_card_without_room_files_nothing)
 TEST_CASE(a_name_not_looked_up_costs_a_number_and_an_unread_card_ends_it)
 {
     fresh();
-    g.unread_probes = (int)LOG_TAKE_UNREAD_TRIES - 1;
+    g.unread_probes = 1;                   /* the second look-up reads */
     log_take_t r;
-    CHECK_EQ(take(ID, SERVO_KIND_LIMIT, false, &r), 2);   /* past 0 and 1 */
+    CHECK_EQ(take(ID, SERVO_KIND_LIMIT, false, &r), 0);
+    CHECK_EQ(g.paused_ms, LOG_TAKE_LOOK_WAIT_MS);
+    g.unread_probes = 2 * ((int)LOG_TAKE_UNREAD_TRIES - 1);
+    CHECK_EQ(take(ID, SERVO_KIND_LIMIT, false, &r), 3);   /* past 1 and 2 */
     CHECK_EQ(r, LOG_TAKE_OK);
 
     fresh();
     g.unread_probes = 100000;
     CHECK_EQ(take(ID, SERVO_KIND_LIMIT, false, &r), -1);
     CHECK_EQ(r, LOG_TAKE_UNREADABLE);
-    CHECK_EQ(g.probes, LOG_TAKE_UNREAD_TRIES);
+    CHECK_EQ(g.probes, 2u * LOG_TAKE_UNREAD_TRIES);
     CHECK_EQ(g.creates, 0u);
     g.unread_probes = 0;
     CHECK_EQ(take(ID, SERVO_KIND_LIMIT, false, &r), 0);

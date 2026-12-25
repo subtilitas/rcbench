@@ -616,6 +616,7 @@ foreach(suite
     log_marks
     log_name
     log_numbers
+    log_open
     log_preset
     log_reader
     log_span

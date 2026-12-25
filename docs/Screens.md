@@ -4922,8 +4922,8 @@ The panel scans the folder on its first write after startup, then caches
 the next number. Before using it, it checks all 12 possible names
 (6 prefixes with CSV and TXT), skipping files created in the meantime.
 It never overwrites one or fills a lower gap left by deletion. A number
-whose names the card does not look up is stepped over; the third such
-number ends the attempt with `Cannot read the card. Run not recorded.`
+with a name the card does not look up, asked twice 100ms apart, is stepped
+over; the third such number ends the attempt with `Cannot read the card. Run not recorded.`
 
 A folder containing number 999 accepts no further run, even with lower
 gaps. The band reports `Card full or not writable. Run not recorded.`

@@ -4,7 +4,7 @@
  * a take fails, the 10 probes, the 3 refused creates, and the open marks of
  * one folder that do not hold back a file in another.
  *
- * panel_log.c hands log_take() the card through 5 functions; the fake
+ * panel_log.c hands log_take() the card through 6 functions; the fake
  * below answers them as FatFs does: names compare without case, mkdir of a
  * name a file holds fails, a create on a folder's name fails.
  *
@@ -39,6 +39,7 @@ static struct {
     bool walk_fails;
     int  creates_refused;   /* the next this many creates fail        */
     int  unread_probes;     /* the next this many look-ups fail       */
+    unsigned paused_ms;
     unsigned mkdirs, walks, probes, creates;
     char created[PATH_MAX_];
     int  created_number;
@@ -174,6 +175,12 @@ static log_name_there_t f_exists(void *ctx, const char *dir, const char *name)
     return has(p) ? LOG_NAME_THERE : LOG_NAME_FREE;
 }
 
+static void f_pause(void *ctx, uint32_t ms)
+{
+    (void)ctx;
+    g.paused_ms += ms;
+}
+
 static bool f_create(void *ctx, const char *dir, const char *name,
                      int number)
 {
@@ -201,6 +208,7 @@ static const log_take_io_t k_io = {
     .make_dir = f_make_dir,
     .walk     = f_walk,
     .exists   = f_exists,
+    .pause    = f_pause,
     .create   = f_create,
 };
 
@@ -526,14 +534,32 @@ TEST_CASE(a_name_not_looked_up_costs_a_number_and_not_the_run)
     /* A file no walk has seen, and the look-up of its name fails: its
      * number is stepped over and the file stays as it is. */
     put_file(CARD_ROOT, "MOTOR006.CSV");
-    g.unread_probes = 1;
+    g.unread_probes = 2;                   /* asked twice */
     g.creates = 0u;
     CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 7);
     CHECK_EQ(r, LOG_TAKE_OK);
     CHECK_EQ(g.creates, 1u);
-    /* One short of the limit: the run is still recorded. */
-    g.unread_probes = (int)LOG_TAKE_UNREAD_TRIES - 1;
+    /* One number short of the limit: the run is still recorded. */
+    g.unread_probes = 2 * ((int)LOG_TAKE_UNREAD_TRIES - 1);
     CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 10);
+}
+
+TEST_CASE(a_failed_look_up_is_asked_once_more_after_a_wait)
+{
+    fresh();
+    /* The second look-up says the name is free: no number is lost. */
+    g.unread_probes = 1;
+    log_take_t r;
+    CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 1);
+    CHECK_EQ(g.paused_ms, LOG_TAKE_LOOK_WAIT_MS);
+    /* It says a file has the name: that number is stepped over. */
+    put_file(CARD_ROOT, "MOTOR002.CSV");
+    g.unread_probes = 1;
+    CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 3);
+    /* A card that reads is not waited for. */
+    g.paused_ms = 0u;
+    CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 4);
+    CHECK_EQ(g.paused_ms, 0u);
 }
 
 TEST_CASE(a_card_that_looks_nothing_up_is_unreadable_and_not_full)
@@ -545,7 +571,8 @@ TEST_CASE(a_card_that_looks_nothing_up_is_unreadable_and_not_full)
     CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), -1);
     CHECK_EQ(r, LOG_TAKE_UNREADABLE);
     CHECK_EQ(g.creates, 0u);
-    CHECK_EQ(g.probes, LOG_TAKE_UNREAD_TRIES);   /* not 999 numbers */
+    CHECK_EQ(g.probes, 2u * LOG_TAKE_UNREAD_TRIES);   /* not 999 numbers */
+    CHECK_EQ(g.paused_ms, LOG_TAKE_UNREAD_TRIES * LOG_TAKE_LOOK_WAIT_MS);
     /* The card reads again: walked, and the run is recorded. */
     g.unread_probes = 0;
     CHECK_EQ(take(CARD_ROOT, LOG_PREFIX_MOTOR, false, &r), 1);
@@ -747,6 +774,7 @@ int main(void)
     RUN(a_folder_that_does_not_read_records_no_run_and_is_read_again);
     RUN(a_stat_is_free_only_for_enoent);
     RUN(a_name_not_looked_up_costs_a_number_and_not_the_run);
+    RUN(a_failed_look_up_is_asked_once_more_after_a_wait);
     RUN(a_card_that_looks_nothing_up_is_unreadable_and_not_full);
     RUN(no_card_and_wrong_arguments_take_nothing);
     RUN(an_open_file_holds_back_its_own_folder_only);

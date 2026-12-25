@@ -74,7 +74,8 @@ fw_err_t fw_upload_seal(fw_upload_t *u, bool whole)
         return FW_ERR_BUSY;
     }
     if (u->state != FW_UP_RECEIVING) {
-        return (u->state == FW_UP_FAILED) ? u->err : FW_ERR_BUSY;
+        return (u->state == FW_UP_FAILED) ? u->err
+               : (u->state == FW_UP_IDLE) ? FW_ERR_DROPPED : FW_ERR_BUSY;
     }
     if (!whole || u->done != u->bytes) {
         return refuse(u, FW_ERR_READ);

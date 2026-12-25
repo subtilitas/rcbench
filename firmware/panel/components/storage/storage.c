@@ -19,12 +19,11 @@
 #include "storage.h"
 #include "storage_priv.h"
 
-#include <fcntl.h>
+#include <errno.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
 #include "board_pins.h"
 /* ff.h first: diskio_sdmmc.h uses its BYTE without including it. */
@@ -37,6 +36,7 @@
 #include "esp_vfs_fat.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include "log_open.h"
 #include "sd_pwr_ctrl_by_on_chip_ldo.h"
 #include "sdmmc_cmd.h"
 
@@ -663,16 +663,14 @@ FILE *storage_fopen(const char *path, const char *mode)
 FILE *storage_fopen_new(const char *path)
 {
     if (path == NULL || !storage_hold()) {
+        errno = ENODEV;
         return NULL;
     }
-    const int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0666);
-    FILE *f = (fd >= 0) ? fdopen(fd, "w") : NULL;
+    FILE *f = log_open_new(path);
     if (f == NULL) {
-        if (fd >= 0) {
-            (void)close(fd);     /* no memory for the FILE */
-            (void)unlink(path);  /* made here and empty    */
-        }
+        const int err = errno;   /* the release can unmount */
         storage_release();
+        errno = err;
     }
     return f;
 }

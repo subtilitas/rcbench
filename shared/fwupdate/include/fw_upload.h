@@ -96,7 +96,9 @@ fw_err_t fw_upload_add(fw_upload_t *u, const uint8_t *data, uint32_t len);
  * @param whole  false when the source broke off
  * @return FW_OK and STAGED, or FAILED with the reason: FW_ERR_READ for a
  *         source that broke off or sent less than announced, anything
- *         fw_image_check() refuses
+ *         fw_image_check() refuses.  FW_ERR_DROPPED for one discarded since
+ *         its begin, IDLE and unchanged; FW_ERR_BUSY for one STAGED or
+ *         sealed
  */
 fw_err_t fw_upload_end(fw_upload_t *u, bool whole);
 

@@ -80,7 +80,7 @@ static log_name_there_t servo_there(const log_take_io_t *io, const char *dir,
     for (int form = 0; form < 2; ++form) {
         char name[SERVO_NAME_SIZE];
         servo_run_name(name, sizeof(name), k, n, form != 0);
-        const log_name_there_t t = io->exists(io->ctx, dir, name);
+        const log_name_there_t t = log_take_look(io, dir, name);
         if (t != LOG_NAME_FREE) {
             return t;
         }
@@ -131,7 +131,7 @@ log_take_t servo_take(servo_series_t *s, const log_take_io_t *io,
     char dir[CARD_RUN_DIR_MAX];
     if (s == NULL || io == NULL || number == NULL || io->mounted == NULL
         || io->make_dir == NULL || io->walk == NULL || io->exists == NULL
-        || io->create == NULL || (int)kind < 0 || kind >= SERVO_KIND_COUNT
+        || io->pause == NULL || io->create == NULL || (int)kind < 0 || kind >= SERVO_KIND_COUNT
         || !servo_id_parse(id, &p) || !servo_id_folder(dir, sizeof(dir), id)) {
         return LOG_TAKE_ARG;
     }

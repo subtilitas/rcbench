@@ -526,6 +526,17 @@ static log_name_there_t take_exists(void *ctx, const char *dir, const char *name
 }
 
 /**
+ * @brief log_take()'s pause hook: the logger task waits; no other does.
+ * @param ctx unused
+ * @param ms the wait
+ */
+static void take_pause(void *ctx, uint32_t ms)
+{
+    (void)ctx;
+    vTaskDelay(pdMS_TO_TICKS(ms));
+}
+
+/**
  * @brief log_take()'s create hook: claim run @p number's marker, then open
  *        the file.
  * @param ctx the take_ctx_t, which receives the file and the marker
@@ -603,6 +614,7 @@ static log_take_t take(const char *dir, const char *id, log_prefix_t prefix,
         .make_dir = take_make_dir,
         .walk     = take_walk,
         .exists   = take_exists,
+        .pause    = take_pause,
         .create   = take_create,
     };
     const int64_t t0 = esp_timer_get_time();
@@ -1196,7 +1208,11 @@ static void test_write(const test_line_t *l)
         s_test_txt = true;
         s_test_count = 0u;
         s_test_file_bad = false;
-        s_test_fp = storage_fopen(s_test_path, "w");
+        /* The CSV has the number.  A report of that number that came to the
+         * card since stays as it is, and this one is not written: the END
+         * says the test's files are incomplete, and SERVO names no
+         * report. */
+        s_test_fp = storage_fopen_new(s_test_path);
         if (s_test_fp == NULL) {
             s_test_failed  = true;
             s_test_txt_bad = true;

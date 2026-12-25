@@ -5335,8 +5335,8 @@ Das Panel durchsucht den Ordner beim ersten Schreiben nach dem Start und
 merkt sich dann die nächste Nummer. Vor deren Nutzung prüft es alle
 12 möglichen Namen (6 Präfixe mit CSV und TXT) und überspringt inzwischen
 angelegte Dateien. Es überschreibt keine und füllt keine niedrigeren
-Lücken nach Löschungen. Eine Nummer, deren Namen die Karte nicht
-nachschlägt, wird übersprungen. Die dritte solche Nummer beendet den Versuch
+Lücken nach Löschungen. Eine Nummer mit einem Namen, den die Karte
+auch 100ms später nicht nachschlägt, wird übersprungen. Die dritte solche Nummer beendet den Versuch
 mit `Karte nicht lesbar. Lauf nicht aufgezeichnet.`
 
 Ein Ordner mit Nummer 999 nimmt keinen weiteren Lauf an, auch bei freien

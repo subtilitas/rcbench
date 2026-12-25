@@ -214,16 +214,18 @@ TEST_CASE(a_busy_bench_never_dims_and_wakes_at_once)
 
 /*
  * The panel's link report hands the logger a line for the card's fault log
- * every 60s while the link is up (panel_control.c, link_report()), and
+ * every 5s while the link is down (panel_control.c, link_report()), and
  * log_fault_busy() is true from the hand-over until the line is on the
  * card.  The screenshot's gate waits for it; Dim after does not, or a
  * bench that sits untouched never reaches 5 minutes.  As the panel reads
- * it: a frame every 60s whose bench has the line out, the frames between
+ * it: 3 frames every 5s whose bench has the line out, the frames between
  * without.
  */
 TEST_CASE(the_link_reports_card_line_never_keeps_it_lit)
 {
-    const shot_bench_t quiet = { .read = true, .link_up = true };
+    /* No link and the bench simulated: with neither the screen stays lit
+     * for the link that is not known. */
+    const shot_bench_t quiet = { .read = true, .simulated = true };
     shot_bench_t noting = quiet;
     noting.fault_log_out = true;
     shot_facts_t idle;
@@ -238,10 +240,10 @@ TEST_CASE(the_link_reports_card_line_never_keeps_it_lit)
     screen_dim_t d;
     screen_dim_init(&d, 0u);
     unsigned pct = SCREEN_FULL_PCT;
-    /* Frames 20ms apart for 5 minutes; a report every 60s, its line out
+    /* Frames 20ms apart for 5 minutes; a report every 5s, its line out
      * for 3 frames. */
     for (uint32_t t = 20u; t <= 5u * MIN_MS; t += 20u) {
-        const bool out = (t % MIN_MS) < 60u;
+        const bool out = (t % 5000u) < 60u;
         pct = screen_dim_step(&d, t, 5, out ? &note : &idle);
         if (t < 5u * MIN_MS) {
             CHECK_EQ(pct, SCREEN_FULL_PCT);

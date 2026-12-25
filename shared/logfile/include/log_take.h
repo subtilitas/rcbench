@@ -9,7 +9,7 @@
  * and remembered after that.  Before a number is taken its 14 names
  * (LOG_NAME_FORMS) are probed, so a file written since the walk is stepped
  * over and not overwritten.  A number with a name the card does not look
- * up counts as taken; after LOG_TAKE_UNREAD_TRIES of them the take ends.
+ * up, asked twice (log_take_look()), counts as taken; after LOG_TAKE_UNREAD_TRIES of them the take ends.
  *
  * The folder is made on the way, one level at a time: "BENCH", then
  * "BENCH/LOGS".  A level that is there already is not an error; a level
@@ -30,6 +30,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "card_tree.h"
 #include "log_name.h"
@@ -56,6 +57,12 @@ extern "C" {
  */
 #define LOG_TAKE_UNREAD_TRIES 3u
 
+/**
+ * @brief The wait before a name the card did not look up is looked up once
+ *        more, ms.  Errors of one cause can fall within a few milliseconds.
+ */
+#define LOG_TAKE_LOOK_WAIT_MS 100u
+
 /** @brief What the card says of a name. */
 typedef enum {
     LOG_NAME_FREE = 0,  /**< nothing has the name                       */
@@ -80,7 +87,7 @@ typedef void (*log_take_visit_fn)(const char *name, void *visit_ctx);
 /**
  * @brief The card.  @p dir is a path from the root, CARD_ROOT the root itself.
  *
- * All 5 functions are set.
+ * All 6 functions are set.
  */
 typedef struct {
     void *ctx;                  /**< passed to every function               */
@@ -108,6 +115,10 @@ typedef struct {
      */
     log_name_there_t (*exists)(void *ctx, const char *dir, const char *name);
     /**
+     * @brief Let @p ms pass (LOG_TAKE_LOOK_WAIT_MS).
+     */
+    void (*pause)(void *ctx, uint32_t ms);
+    /**
      * @brief Create @p name in @p dir as the file of run @p number and keep it
      *        open for the caller.
      *
@@ -116,6 +127,17 @@ typedef struct {
      */
     bool (*create)(void *ctx, const char *dir, const char *name, int number);
 } log_take_io_t;
+
+/**
+ * @brief Whether @p dir holds @p name; one the card does not look up is asked
+ *        once more after LOG_TAKE_LOOK_WAIT_MS.
+ * @param io   The card functions.
+ * @param dir  The folder path.
+ * @param name The entry's name.
+ * @return The card's word; LOG_NAME_UNREAD when neither look-up says.
+ */
+log_name_there_t log_take_look(const log_take_io_t *io, const char *dir,
+                               const char *name);
 
 /**
  * @brief One folder's numbering.

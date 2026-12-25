@@ -431,6 +431,11 @@ static log_name_there_t t_exists(void *ctx, const char *dir, const char *name)
     (void)name;
     return LOG_NAME_FREE;
 }
+static void t_pause(void *ctx, uint32_t ms)
+{
+    (void)ctx;
+    (void)ms;
+}
 static bool t_create(void *ctx, const char *dir, const char *name, int n)
 {
     (void)ctx;
@@ -458,7 +463,7 @@ TEST_CASE(a_typed_unknown_id_is_taken_and_its_run_makes_its_folder)
     servo_series_t series;
     servo_series_init(&series);
     const log_take_io_t io = { NULL, t_mounted, t_make_dir, t_walk,
-                               t_exists, t_create };
+                               t_exists, t_pause, t_create };
     s_n_made = 0;
     int number = -1;
     CHECK_EQ(servo_take(&series, &io, servo_active_id(), SERVO_KIND_LIMIT,
