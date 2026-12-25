@@ -12,10 +12,17 @@
  */
 #include "servo_limrun_rig.h"
 
+/** @brief The bench at rest on a PROG PORT.  @param program SEARCH + PROGRAM */
+static void posed(bool program)
+{
+    rig_init(0u, false);
+    g.cfg.program = program;
+}
+
 /** @brief A bench whose servo answers no CONNECT. */
 static void silent(bool program)
 {
-    rig_init(0u, program);
+    posed(program);
     g.fail_at = 1u;
     g.fail_no_servo = true;
 }
@@ -42,7 +49,7 @@ TEST_CASE(a_servo_that_does_not_answer_is_searched)
     CHECK_EQ(g.run.end_us[SERVO_LIMRUN_HI], MAX_US);
     CHECK(g.run.first[0].done && g.run.first[0].bound);
     CHECK(g.run.first[1].done && g.run.first[1].bound);
-    CHECK(!g.live && g.off);
+    CHECK(g.released && g.off);
     CHECK(!servo_limrun_restore(&g.run));
     CHECK(strstr(g.report, servo_str(SERVO_STR_L_R_NOT_READ)) != NULL);
     CHECK(strstr(g.report, servo_str(SERVO_STR_L_R_PROG_NO_SERVO)) == NULL);
@@ -79,7 +86,7 @@ TEST_CASE(the_silence_is_an_error_of_a_run_that_writes_alone)
 /* Every family is asked first; the search comes after the last one. */
 TEST_CASE(every_maker_is_asked_before)
 {
-    rig_init(0u, false);
+    posed(false);
     g.one_family = true;
     g.answers_as = (uint8_t)SERVO_LIMRUN_FAM_COUNT;     /* none */
     g.cfg.ask.more[0] = (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
@@ -92,7 +99,7 @@ TEST_CASE(every_maker_is_asked_before)
     CHECK_EQ(g.run.verdict, SERVO_LIMRUN_FOUND);
     CHECK(g.run.unread);
 
-    rig_init(0u, false);
+    posed(false);
     g.one_family = true;
     g.answers_as = (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
     g.cfg.ask.more[0] = (uint8_t)SERVO_LIMRUN_FAM_HITEC_D;
@@ -108,7 +115,7 @@ TEST_CASE(every_maker_is_asked_before)
  * does not give the port back. */
 TEST_CASE(a_broken_session_or_a_wrong_read_ends_the_run)
 {
-    rig_init(0u, false);
+    posed(false);
     g.fail_at = 1u;
     CHECK(start());
     run_for(RUN_MS);
@@ -116,7 +123,7 @@ TEST_CASE(a_broken_session_or_a_wrong_read_ends_the_run)
     CHECK_EQ(g.run.why, SERVO_LIMRUN_WHY_PROG);
     CHECK(!g.driven && !g.run.unread);
 
-    rig_init(0u, false);
+    posed(false);
     g.not_kst = true;
     CHECK(start());
     run_for(RUN_MS);
@@ -149,7 +156,11 @@ TEST_CASE(an_empty_port_is_no_free_servo)
         CHECK_EQ(g.run.why, ma < SERVO_CENTER_SEEN_MA
                                 ? SERVO_LIMRUN_WHY_NOT_SEEN
                                 : SERVO_LIMRUN_WHY_NONE);
-        CHECK(!g.live);
+        /* A FAIL ends SAFE and the panel takes the supply off; a finding
+         * takes it off itself, as with a servo that was read. */
+        CHECK(g.released);
+        CHECK_EQ(g.disarms, ma < SERVO_CENTER_SEEN_MA ? 2u : 1u);
+        CHECK_EQ(g.off, ma >= SERVO_CENTER_SEEN_MA);
     }
 }
 

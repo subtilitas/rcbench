@@ -1907,7 +1907,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
         servo_ready_tags servo_fed_gate servo_limit_hitec servo_drive_supply servo_power_view
         servo_limit_hitec_stop servo_limit_panel servo_end_ask servo_run_power
         servo_family_pick hitec_series_row
-        kst_panel_frame hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
+        kst_panel_frame kst_panel_limrun hitec_panel_frame prog5v_servo servo_supply prog5v_input prog5v_leave prog5v_leave_hitec servo_hub
         servo_angle_pick servo_settings_rows servo_profile_live servo_lists_rows
         servo_live_zero graph_key servo_node_source servo_angle_pick_node
         prog_node)

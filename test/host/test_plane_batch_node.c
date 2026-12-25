@@ -183,9 +183,14 @@ TEST_CASE(a_search_on_a_node_needs_no_answer)
         bn_up(1u, 30u, RCNODE_SSRC_BENCH);
         run.plain = true;
         bn_open();
+        CHECK_EQ(plane_set_servo(plane_ctl_edit(), PLANE_K_AILERON_L1,
+                                 "ACME-00001", NULL), PLANE_OK);
         bn_start(PLANE_RUN_LIMIT_RUN, writes != 0);
         CHECK(bn_go());
         CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        if (writes != 0) {
+            bn_tap(PLANE_C_MAKER, PLANE_MAKER_KST); /* no other one asked */
+        }
         CHECK(bn_go());
         const plane_row_t *r = pb_row_now();
         CHECK_EQ(pb.b.ended == PLANE_ENDED_FREE
@@ -194,6 +199,12 @@ TEST_CASE(a_search_on_a_node_needs_no_answer)
         CHECK_EQ(r->ends, writes == 0);
         CHECK(!r->ident.known);
         CHECK_EQ(pb_unread(r, pb.run), writes == 0);
+        CHECK_EQ(run.stopped, writes != 0);     /* that one is an error */
+        CHECK(np_off());
+        if (run.stopped) {
+            run_stop(false);
+            np.accepted = true;     /* held on the node again */
+        }
         bn_all_off("without an answer");
         bn_down();
     }
