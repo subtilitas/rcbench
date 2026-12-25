@@ -749,6 +749,11 @@ servo_run_cfg_err_t servo_run_configure(const servo_run_cfg_t *c)
     } else if (c->angle.own && c->angle.src == (uint8_t)SERVO_ANGLE_NODE) {
         servo_screen_set_node_axis(c->angle.axis, c->angle.neg);
     }
+    if (c->angle.own) {
+        /* The reading held is of the source and the axis before, however
+         * old: no zero is taken from it, the next reading gives one. */
+        s.enc_valid = false;
+    }
     if (c->kind == SERVO_RUN_RAUTO) {
         /* The neutral of another surface is none of this one's. */
         (void)rudder_geo();

@@ -6,6 +6,9 @@ history is in git.
 
 ## Unreleased
 
+- READY of RUDDER AUTO in a PLANE batch takes the zero of its ANGLE row from the angle node alone. With the
+  AS5600 or the IMU as ANGLE SOURCE, or NODE on its other AXIS, the row took it from that angle and read, for
+  example, -178.6° on a surface at rest. The run was not affected: it takes its own zero.
 - The menu has no BATTERY tile any more. No board measures cells, so its page only ever read NO PACK. The page
   and its web help are gone until a cell monitor feeds them; the RECEIVER tile takes
   its place too and is two columns wide ([Menu](docs/Screens.md#menu-marks)).
