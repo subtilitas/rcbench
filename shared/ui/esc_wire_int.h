@@ -66,7 +66,7 @@ typedef struct {
 
 /** @brief A hold page's kinds. */
 enum {
-    EWP_PAGE_NONE = 0,
+    EWP_PAGE_NONE = 0,   /**< no hold page */
     EWP_PAGE_WRITE,      /**< WRITE n VALUES and its warning                  */
     EWP_PAGE_NO_BACKUP,  /**< no card: write without a backup                 */
     EWP_PAGE_LEAVE,      /**< LEAVE                                           */
@@ -78,7 +78,7 @@ enum {
 
 /** @brief What the choice list chooses. */
 enum {
-    EWP_CH_NONE = 0,
+    EWP_CH_NONE = 0, /**< no choice list */
     EWP_CH_TARGET,  /**< the target                                           */
     EWP_CH_POWER,   /**< SWITCHED or BY HAND                                  */
     EWP_CH_FIELD,   /**< a value of a row                                     */
@@ -87,17 +87,17 @@ enum {
 
 /** @brief What the keypad enters. */
 enum {
-    EWP_KP_NONE = 0,
-    EWP_KP_VOLT,
-    EWP_KP_AMP,
-    EWP_KP_HOLD,
-    EWP_KP_OFF,
-    EWP_KP_ROW,
+    EWP_KP_NONE = 0, /**< no keypad */
+    EWP_KP_VOLT,     /**< the supply voltage, V */
+    EWP_KP_AMP,      /**< the supply limit, A */
+    EWP_KP_HOLD,     /**< the connect page's hold time, s */
+    EWP_KP_OFF,      /**< the supply's off time, s */
+    EWP_KP_ROW,      /**< a value of a row */
 };
 
 /** @brief The writes' steps, between the hold and the command. */
 enum {
-    EWP_W_NONE = 0,
+    EWP_W_NONE = 0, /**< no write waits */
     EWP_W_BACKUP, /**< the backup is on its way to the card                   */
     EWP_W_RECORD, /**< the record is on its way                               */
 };
@@ -111,19 +111,19 @@ enum {
 #define EWP_LINE 101
 /** @brief What a press is on. */
 enum {
-    EWP_P_NONE = 0,
-    EWP_P_TAB,
-    EWP_P_BACK,
-    EWP_P_ROW,
-    EWP_P_CONNECT_ROW,
-    EWP_P_ACT,
-    EWP_P_HOLD,
-    EWP_P_CANCEL,
-    EWP_P_CHOICE,
-    EWP_P_CHOICE_CANCEL,
-    EWP_P_KEYPAD,
-    EWP_P_NEXT,
-    EWP_P_PREV,
+    EWP_P_NONE = 0,      /**< nothing */
+    EWP_P_TAB,           /**< a tab */
+    EWP_P_BACK,          /**< BACK */
+    EWP_P_ROW,           /**< a row's value */
+    EWP_P_CONNECT_ROW,   /**< a connect page's value */
+    EWP_P_ACT,           /**< a key of the action row */
+    EWP_P_HOLD,          /**< the 2s hold */
+    EWP_P_CANCEL,        /**< a hold page's CANCEL */
+    EWP_P_CHOICE,        /**< an entry of the choice list */
+    EWP_P_CHOICE_CANCEL, /**< the choice list's CANCEL */
+    EWP_P_KEYPAD,        /**< the keypad */
+    EWP_P_NEXT,          /**< the next page of the values to write */
+    EWP_P_PREV,          /**< the page before */
 };
 
 /** @brief Tabs at most: what the tab strip can select. */

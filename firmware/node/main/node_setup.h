@@ -94,20 +94,20 @@ typedef enum {
 
 /** @brief The targets a tap can hit; the drawing's boxes (ns_box()). */
 typedef enum {
-    NS_T_NONE = 0,
+    NS_T_NONE = 0,    /**< no target */
     NS_T_SETUP,       /**< the splash's SETUP button */
     NS_T_ROW0,        /**< SETUP's first row; the next two follow */
-    NS_T_ROW2 = NS_T_ROW0 + 2,
+    NS_T_ROW2 = NS_T_ROW0 + 2, /**< SETUP's third row */
     NS_T_LEFT,        /**< the foot row's slot 0: BACK on every screen but the splash */
     NS_T_RIGHT,       /**< the foot row's slot 2: SAVE, or AGAIN on a scan and on the address choice */
     NS_T_KEY0,        /**< a keyboard's or keypad's first key */
-    NS_T_KEY_LAST = NS_T_KEY0 + 44,
+    NS_T_KEY_LAST = NS_T_KEY0 + 44, /**< the last key: 45 at most */
     NS_T_AUTO,        /**< the address's AUTO */
     NS_T_CHIP0,       /**< the first address chip of a scan or a choice */
-    NS_T_CHIP_LAST = NS_T_CHIP0 + 35,
+    NS_T_CHIP_LAST = NS_T_CHIP0 + 35, /**< the last address chip: 36 at most */
     NS_T_PAGE,        /**< the list's slot 1: the next page */
     NS_T_OPT0,        /**< a choice list's first value */
-    NS_T_OPT_LAST = NS_T_OPT0 + NS_OPTS - 1,
+    NS_T_OPT_LAST = NS_T_OPT0 + NS_OPTS - 1, /**< a choice list's last value */
     NS_T_END,         /**< one past the last target */
 } ns_target_t;
 

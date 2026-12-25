@@ -17,7 +17,16 @@
 #include "ui_theme.h"
 #include "ui_wrap.h"
 
-/** @brief Text in one line of a box, cut at its width. */
+/**
+ * @brief Text in one line of a box, cut at its width.
+ * @param c the canvas
+ * @param x its left edge, body pixels
+ * @param y its top line, body pixels
+ * @param w the width it is cut to, px
+ * @param t the text
+ * @param f the font
+ * @param ink its colour
+ */
 static void line_at(gfx_canvas_t *c, int x, int y, int w, const char *t,
                     const gfx_font_t *f, gfx_color_t ink)
 {
@@ -25,7 +34,16 @@ static void line_at(gfx_canvas_t *c, int x, int y, int w, const char *t,
                 1, GFX_ALIGN_LEFT);
 }
 
-/** @brief Text broken at spaces, 22px a row. */
+/**
+ * @brief Text broken at spaces, 22px a row.
+ * @param c the canvas
+ * @param x its left edge, body pixels
+ * @param y its first row's top, body pixels
+ * @param w its width, px: 10 a character
+ * @param rows the most rows; the rest is not drawn
+ * @param t the text
+ * @param ink its colour
+ */
 static void text_block(gfx_canvas_t *c, int x, int y, int w, int rows,
                        const char *t, gfx_color_t ink)
 {
@@ -56,6 +74,12 @@ bool pl_state_ink(uint8_t state, gfx_color_t *ink)
  *        a faint ring with "+" while it has none.  In a batch the port is
  *        the one the servo is plugged in at now.  The chosen one stands in a
  *        second ring.
+ * @param c the canvas
+ * @param p the plane
+ * @param key the position; the plane has it
+ * @param x the center's column, body pixels
+ * @param y the center's line, body pixels
+ * @param chosen the chosen position
  */
 static void dot(gfx_canvas_t *c, const plane_t *p, plane_key_t key, int x,
                 int y, plane_key_t chosen)
@@ -142,7 +166,13 @@ void pl_draw_art(gfx_canvas_t *c, plane_key_t chosen)
     }
 }
 
-/** @brief A value's face that opens something: its text and the chevron. */
+/**
+ * @brief A value's face that opens something: its text and the chevron.
+ * @param c the canvas
+ * @param id the control; its rectangle is the face
+ * @param text the value
+ * @param dim drawn in the dimmed colour: a value not set
+ */
 static void face(gfx_canvas_t *c, plane_ctl_id_t id, const char *text,
                  bool dim)
 {
@@ -154,8 +184,14 @@ static void face(gfx_canvas_t *c, plane_ctl_id_t id, const char *text,
                 dim ? UI_TEXT_DIM : UI_TEXT, 1, GFX_ALIGN_LEFT);
 }
 
-/** @brief The angles of the chosen servo's group, or a name for one
- *         without a surface. */
+/**
+ * @brief The angles of the chosen servo's group, or a name for one
+ *         without a surface.
+ * @param c the canvas
+ * @param i what the position is
+ * @param x the card's inner left edge, body pixels
+ * @param w its inner width, px
+ */
 static void draw_angles_part(gfx_canvas_t *c, const plane_pos_info_t *i,
                              int x, int w)
 {
@@ -198,7 +234,12 @@ static void draw_angles_part(gfx_canvas_t *c, const plane_pos_info_t *i,
     }
 }
 
-/** @brief SCAN's card: what to scan now, the last label, the scanner. */
+/**
+ * @brief SCAN's card: what to scan now, the last label, the scanner.
+ * @param c the canvas
+ * @param x the card's inner left edge, body pixels
+ * @param w its inner width, px
+ */
 static void draw_scan(gfx_canvas_t *c, int x, int w)
 {
     char name[48], buf[96], state[48];
@@ -218,7 +259,10 @@ static void draw_scan(gfx_canvas_t *c, int x, int w)
     pl_button(c, PLANE_C_SCAN_END, 0, TR(PL_SCAN_END), true, false);
 }
 
-/** @brief The chosen servo's card. */
+/**
+ * @brief The chosen servo's card.
+ * @param c the canvas
+ */
 static void draw_servo(gfx_canvas_t *c)
 {
     const plane_t *p = plane_ctl_plane();
