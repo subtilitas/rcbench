@@ -724,6 +724,7 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
         fresh();
         two_buffers();
         settings_set(SET_SERVO_TARGET, (float)st->setting);
+        settings_set(SET_SERVO_PORT_PWM, st->pwm ? 1.0f : 0.0f);
         servo_screen_set_drive(st->target, st->gpio, st->pwm);
         open_settings();
         servo_screen_rate(SERVO_RATE_IN_FORCE, 50u);
@@ -778,6 +779,7 @@ TEST_CASE(the_in_force_note_names_the_target_the_coprocessor_holds)
     for (int i = 0; i < NOTE_N; ++i) {
         const note_state_t *st = &k_note[i];
         char l1[96], l2[96];
+        settings_set(SET_SERVO_PORT_PWM, st->pwm ? 1.0f : 0.0f);
         CHECK_EQ(servo_in_force_note(l1, l2, sizeof(l1), 50u, st->target,
                                      st->gpio, st->pwm, st->setting),
                  st->warn);

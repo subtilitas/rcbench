@@ -531,9 +531,9 @@ prog_link_drive_t prog_link_drive(const prog_link_t *p)
         d.target = prog_link_target(p);
         if (d.target == 0u && prog_link_no_drive(p)) {
             /* The port the screen wants, which cannot be driven: named,
-             * with no pin, and nothing goes to the standard outputs. */
+             * with no pin and no pulse, and nothing goes to the standard
+             * outputs. */
             d.target = p->want_target;
-            d.pwm    = p->want_pwm;
         } else if (d.target != 0u) {
             d.pin = prog_link_pin(p, (uint8_t)(d.target - 1u));
             d.pwm = prog_link_pwm(p);

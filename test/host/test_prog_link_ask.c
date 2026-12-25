@@ -412,7 +412,7 @@ TEST_CASE(a_port_that_cannot_be_driven_stops_the_tester)
     CHECK(prog_link_command(&g_p, false));
     /* PORT 2, NONE without a pin: the IOmcu keeps the standard outputs,
      * the tester sends nothing but a release, and the drive names the
-     * port without a pin. */
+     * port without a pin and without a pulse. */
     fresh();
     prog_link_want(&g_p, 2u, true);
     CHECK_EQ(prog_link_wanted(&g_p), 0u);
@@ -422,7 +422,7 @@ TEST_CASE(a_port_that_cannot_be_driven_stops_the_tester)
     d = prog_link_drive(&g_p);
     CHECK_EQ(d.target, 2u);
     CHECK_EQ(d.pin, PROG_LINK_NO_PIN);
-    CHECK(d.pwm);
+    CHECK(!d.pwm);              /* wanted, and nothing renders it */
     /* PORT 4 on a build with 2 ports, the same. */
     g_page[LINK_PG_COUNT] = 2u;
     prog_link_read(&g_p, g_page, 1u);

@@ -598,7 +598,8 @@ bool prog_link_no_drive(const prog_link_t *p);
  * go to the port and do not reach the SERVO PWM outputs, which an armed
  * bank holds at their rest, the center between their endpoints.  With
  * prog_link_no_drive() and target 0 the target is the port the screen
- * wants, with no pin and pwm as wanted: the tester sends no command.
+ * wants, with no pin and pwm false: the port renders none, whatever pulse
+ * the screen wants, and the tester sends no command.
  *
  * @param p The link state.
  * @return Where the tester's commands go now.
