@@ -473,10 +473,15 @@ die Spannungen eines AUTOMATISCHEN TESTS stehen in SPANNUNG.
 
 | Das Modul | Halten für 2s |
 | --- | --- |
-| mit dem Panel gekoppelt, APP MODE ein | nur am Panel. Es gilt für einen Lauf an einem Port mit den genannten Spannungen; bei CENTER für alle Ports der Reihe |
+| mit dem Panel gekoppelt, APP MODE ein | nur am Panel. Es gilt für einen Lauf mit dem Servo an seinem Port und den genannten Spannungen; bei CENTER für alle Ports der Reihe |
 | APP MODE aus, oder ältere Firmware | PANEL ANNEHMEN am Modul nach jedem neuen Verbinden und nach einem STOP, dann das Halten am Panel und ARM FÜR EINEN LAUF am Modul für jeden Lauf, bei CENTER einmal für die Reihe. Die Seite sagt AUCH AM MODUL HALTEN, und vor dem Halten dort bewegt sich nichts |
 
-Solange ein Lauf läuft, zeigt das Modul den Port, den Namen des Panels und STOP. Ein STOP am
+An einem Träger ohne Portschalter bekommt jedes eingesteckte Servo die Spannung, nicht nur
+das des Laufs: SPANNUNG sagt es, und das Modul zeigt ALLE PORTS EIN. Zieh ab, was sie nicht
+bekommen darf.
+
+Solange ein Lauf läuft, zeigt das Modul den Port, den Namen des Panels, was Spannung hat, und
+STOP. Ein STOP am
 Modul oder eine verlorene Verbindung beendet den Lauf, das Einrichten und die Reihe von CENTER
 sofort. Ein STOP an einem Modul, das wie oben gekoppelt ist, setzt auch den STOP des Panels:
 Halte STOP am Panel 2s, dann halte für den Lauf neu. Von selbst geht nichts weiter. Ein zweites

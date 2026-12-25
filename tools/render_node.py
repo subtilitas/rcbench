@@ -144,6 +144,8 @@ SCENES = {
                 "hold, RAIL OFF at hand"),
     "srv-run": ("board 4, a paired panel's hold runs S3: the RUN page, the "
                 "output on at 5.02V, STOP"),
+    "srv-run-all": ("board 4 on a carrier without port switches: a panel's "
+                    "run on S3, every port on"),
     "srv-run-next": ("board 4, between two ports of a row: S3 done, the "
                      "output off, STOP"),
     "srv-free": ("board 4, a panel paired and APP MODE on: a run may start "

@@ -243,6 +243,23 @@ static bool ports_on_of(const node_srv_view_t *v)
 }
 
 /**
+ * @brief What has power: the ports switched on, and with the rail each one
+ *        without a switch.
+ * @param v The view.  @param rail nsr_state().
+ * @return nss_run_out_t.
+ */
+static uint8_t run_out_of(const node_srv_view_t *v, uint8_t rail)
+{
+    if (rail != (uint8_t)NSR_ON) {
+        return rail == (uint8_t)NSR_STARTING ? NSS_OUT_STARTING : NSS_OUT_OFF;
+    }
+    const uint16_t on = (uint16_t)((v->power[LINK_PW_PORT_ON]
+                                    | (uint16_t)~v->power[LINK_PW_FITTED])
+                                   & LINK_PW_PORT_ALL);
+    return on == 0u ? NSS_OUT_RAIL : on == LINK_PW_PORT_ALL ? NSS_OUT_ALL : NSS_OUT_ON;
+}
+
+/**
  * @brief Why the tile area holds no tile.
  * @param v The view.
  * @return nss_data_t.
@@ -291,6 +308,7 @@ static void rail_of(nss_model_t *m, const node_srv_view_t *v)
 {
     const bool sp_on = (v->supply[LINK_SP_FLAGS] & LINK_SP_ONLINE) != 0u;
     m->rail = nsr_state(v);
+    m->run_out = run_out_of(v, m->rail);
     /* RAIL OFF is offered while RAIL reads 1, while the screen's RAIL ON
      * is under way, and while the PD mini the screen switched on is on. */
     m->rail_asked = rail_asked_of(v);

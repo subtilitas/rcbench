@@ -794,16 +794,15 @@ static uint32_t run_sum(const nss_model_t *m)
     h = fnv(h, &m->run_port, 1u);
     h = fnv(h, &m->run_next, sizeof m->run_next);
     h = fnv(h, m->run_addr, sizeof m->run_addr);
-    h = fnv(h, &m->rail, 1u);
+    h = fnv(h, &m->run_out, 1u);
     h = fnv(h, &m->rail_mv_ok, sizeof m->rail_mv_ok);
     h = fnv(h, &m->rail_mv, sizeof m->rail_mv);
-    h = fnv(h, &m->ports_on, sizeof m->ports_on);
     return fnv_s(h, m->who);
 }
 
 /**
  * @brief Draw the RUN page under the band: the port a paired panel runs, that
- *        panel, whether the output is on, and STOP.
+ *        panel, what has power (nss_run_out_t), and STOP.
  * @param c The canvas.  @param m The model.
  */
 static void draw_run(gfx_canvas_t *c, const nss_model_t *m)
@@ -825,14 +824,16 @@ static void draw_run(gfx_canvas_t *c, const nss_model_t *m)
     }
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 34, r.w, 20), t, &gfx_font_8x16, C_GREEN, 1,
                 GFX_ALIGN_CENTER);
-    const bool on = m->rail == 2u && m->ports_on;
-    if (on && m->rail_mv_ok) {
-        char v[12];
-        (void)nss_fmt_v(m->rail_mv, v, sizeof v);
-        (void)snprintf(t, sizeof t, "%s %s", nss_text(NSS_T_OUT_ON, L), v);
-    } else {
-        (void)snprintf(t, sizeof t, "%s", nss_text(on ? NSS_T_OUT_ON : NSS_T_OUT_OFF, L));
+    static const uint8_t k_out[] = { NSS_T_OUT_OFF, NSS_T_R_STARTING, NSS_T_R_ON,
+                                     NSS_T_OUT_ON, NSS_T_OUT_ALL };
+    const uint8_t out = m->run_out <= (uint8_t)NSS_OUT_ALL ? m->run_out : 0u;
+    const bool on = out != (uint8_t)NSS_OUT_OFF;
+    char v[12] = "";
+    if (out >= (uint8_t)NSS_OUT_RAIL && m->rail_mv_ok) {
+        v[0] = ' ';
+        (void)nss_fmt_v(m->rail_mv, v + 1, sizeof v - 1u);
     }
+    (void)snprintf(t, sizeof t, "%s%s", nss_text(k_out[out], L), v);
     gfx_text_in(c, gfx_rect_make(r.x, r.y + 60, r.w, 20), t, &gfx_font_8x16,
                 on ? C_AMBER : C_DIM, 1, GFX_ALIGN_CENTER);
     draw_button(c, nss_ask_hold_rect(), nss_text(NSS_T_STOP, L), BTN_OFF, 0u);

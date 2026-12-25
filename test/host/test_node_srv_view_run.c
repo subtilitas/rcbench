@@ -144,6 +144,7 @@ TEST_CASE(the_run_page_says_who_runs_what_and_whether_it_is_on)
             v.power[LINK_PW_RAIL] = on ? 1u : 0u;
             v.power[LINK_PW_STATE] = on ? LINK_PW_STATE_RUN : LINK_PW_STATE_OFF;
             v.power[LINK_PW_PORT_ON] = on ? 1u << 2 : 0u;
+            v.power[LINK_PW_FITTED] = LINK_PW_PORT_ALL;
             nss_model_t m = { .view = 2 };
             m.ui.page = k == 3u ? NSS_PG_MENU : NSS_PG_MAIN;
             m.bond.link = NODE_BOND_LINK_BONDED;
@@ -185,6 +186,55 @@ TEST_CASE(the_run_page_says_who_runs_what_and_whether_it_is_on)
     nss_model_t m = { .view = -1 };
     nss_build(&m, &v, &t, RCNODE_LANG_EN);
     CHECK_EQ(m.run_port, 0u);
+}
+
+/* What has power is what the page says: a port by its switch, every port
+ * without one with the rail, the rail alone, the rail on its way; also
+ * between two ports. */
+TEST_CASE(the_run_page_says_what_has_power)
+{
+    static const struct {
+        uint16_t fitted, on, state;
+        int say;
+        bool volt;
+    } k[] = {
+        { 0x1FFu, 0x004u, LINK_PW_STATE_RUN, NSS_T_OUT_ON, true },
+        { 0x1FFu, 0x000u, LINK_PW_STATE_RUN, NSS_T_R_ON, true },
+        { 0x000u, 0x000u, LINK_PW_STATE_RUN, NSS_T_OUT_ALL, true },
+        { 0x000u, 0x000u, LINK_PW_STATE_OFF, NSS_T_OUT_OFF, false },
+        { 0x000u, 0x000u, LINK_PW_STATE_FAULT, NSS_T_OUT_OFF, false },
+        { 0x0FFu, 0x000u, LINK_PW_STATE_RUN, NSS_T_OUT_ON, true },
+        { 0x000u, 0x000u, 0xFFu, NSS_T_R_STARTING, false },
+        { 0x1FFu, 0x1FFu, LINK_PW_STATE_RUN, NSS_T_OUT_ALL, true },
+    };
+    static node_srv_view_t v;
+    nss_trace_t t;
+    nss_trace_init(&t);
+    for (unsigned i = 0u; i < 4u * sizeof k / sizeof k[0]; ++i) {
+        const unsigned c = i / 4u;
+        board3(&v, 6u);
+        v.board = 4u;
+        v.identity[LINK_ID_HARDWARE] = 4u;
+        v.identity[LINK_ID_PROTOCOL_MINOR] = LINK_MINOR_RSN9_RAIL;
+        v.power[LINK_PW_RAIL_V_MV] = 5020u;
+        v.identity[LINK_ID_PROTOCOL_MAJOR] = LINK_PROTOCOL_MAJOR;
+        v.power[LINK_PW_FITTED] = k[c].fitted;
+        v.power[LINK_PW_PORT_ON] = k[c].on;
+        v.power[LINK_PW_STATE] = k[c].state;
+        v.pol.panel = NODE_SRV_LINKED;
+        v.run_port = 3u;
+        v.run_next = (i & 2u) != 0u;
+        nss_model_t m = { .view = -1 };
+        m.bond.link = NODE_BOND_LINK_BONDED;
+        nss_build(&m, &v, &t, (uint8_t)(i & 1u));
+        char volt[12], want[48];
+        (void)nss_fmt_v(5020u, volt, sizeof volt);
+        (void)snprintf(want, sizeof want, "%s%s%s", nss_text(k[c].say, m.lang),
+                       k[c].volt ? " " : "", k[c].volt ? volt : "");
+        if (!draws(&m, &t, want)) {
+            T_FAIL("case %u, language %u: not \"%s\"", c, i & 1u, want);
+        }
+    }
 }
 
 /* Between two ports of a row the page stays, with the port that is done. */
@@ -294,6 +344,7 @@ TEST_CASE(the_band_names_the_paired_panel_on_every_page)
 
 int main(void)
 {
+    RUN(the_run_page_says_what_has_power);
     RUN(the_run_page_stays_between_two_ports_with_its_stop);
     RUN(the_overview_says_that_a_panel_may_start_by_itself);
     RUN(the_run_page_says_who_runs_what_and_whether_it_is_on);

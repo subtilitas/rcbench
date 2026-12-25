@@ -1045,7 +1045,7 @@ als Ganzes an:
 - die Verbindung ist angenommen, kein STOP und kein PANEL LOST ist gesetzt, das
   letzte KEEPALIVE trägt kein STOP, das Modul ist SAFE, der IOmcu antwortet und
   kein Aus-Schreibvorgang ist offen;
-- die Nummer des Laufs liegt auf dieser Verbindung vor der letzten, 1 nach 65535, und ist
+- die Nummer des Laufs ist auf dieser Verbindung höher als die letzte, 1 nach 65535, und
   auf einer neuen Verbindung nicht die letzte;
 - das Modul nimmt jeden Sollwert nach seinen eigenen Grenzen an, wie bei einem
   Halten auf seinem eigenen Bildschirm (Platine 4, IOmcu-Protokoll 4.44 oder
@@ -1106,16 +1106,22 @@ gekoppelten Panel unterscheiden: beide haben einen Bond. Die Handy-App sendet
 kein SRV_GRANT.
 
 Solange die Freigabe steht, deckt die RUN-Seite jede Seite des Bildschirms am
-Modul zu: der Port, das Panel mit seinem Namen oder seiner Adresse, `AUSGANG EIN`
-mit der Spannung der Schiene oder `AUSGANG AUS`, und `STOP`, 280x56px. STOP wirkt
+Modul zu: der Port, das Panel mit seinem Namen oder seiner Adresse, was
+Spannung hat, und `STOP`, 280x56px. Was Spannung hat, steht da als `AUSGANG EIN` bei einem
+Port, `ALLE PORTS EIN` bei allen, `SCHIENE EIN` bei der Schiene allein, jeweils mit deren
+Spannung, `SCHIENE STARTET` oder `AUSGANG AUS`. Ein Port ohne Schalter (FITTED 0) folgt der
+Schiene und zählt mit ihr als ein: An einem Träger ohne Portschalter versorgt eine Freigabe
+für einen Port jedes eingesteckte Servo. STOP wirkt
 beim Druck: es hält, beendet die Freigabe und schaltet die Schiene und jeden Port
 aus. Nichts anderes auf der Seite wirkt. Zwischen zwei Ports einer Reihe bleibt die
-Seite, mit `S3 FERTIG, REIHE LÄUFT NOCH`, `AUSGANG AUS` und `STOP`, höchstens 40000ms. Sie
+Seite, mit `S3 FERTIG, REIHE LÄUFT NOCH`, dem, was Spannung hat, und `STOP`, höchstens 40000ms. Sie
 schließt mit dem Ende des Laufs oder der Reihe, einem STOP, PANEL LOST, dem Ende der
 Verbindung oder APP MODE aus. Die Übersicht zeigt neben VIN `PANEL: OHNE HALTEN`, solange
 das Modul einen Bond hat, APP MODE ein ist und das Modul SRV_GRANT annimmt.
 
 ![S3 läuft vom Panel aus, der Ausgang ein mit 5,02V](img/de/node-srv-run.png)
+
+![Ohne Portschalter: ein Lauf an S3, alle Ports ein](img/de/node-srv-run-all.png)
 
 ![Zwischen zwei Ports einer Reihe: S3 fertig, der Ausgang aus](img/de/node-srv-run-next.png)
 

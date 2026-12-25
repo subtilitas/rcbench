@@ -237,6 +237,16 @@ typedef struct {
     uint32_t rpm;        /**< it */
 } nss_chan_t;
 
+/** @brief What has power, for the RUN page.  A port without a switch of its own
+ *         (FITTED) follows the rail. */
+typedef enum {
+    NSS_OUT_OFF = 0,  /**< nothing */
+    NSS_OUT_STARTING, /**< the rail is on its way */
+    NSS_OUT_RAIL,     /**< the rail alone */
+    NSS_OUT_ON,       /**< a port */
+    NSS_OUT_ALL,      /**< every port */
+} nss_run_out_t;
+
 /** @brief What the screen shows. */
 typedef struct {
     uint8_t    lang;       /**< RCNODE_LANG_* */
@@ -281,10 +291,11 @@ typedef struct {
     uint8_t    ask_left_s; /**< its seconds left */
     uint8_t    run_port;   /**< a panel's grant runs this port, 1 to 9: the RUN page
                                 covers the screen under the band; 0 none, or a card open */
-    bool       run_next;   /**< between two ports of a row: nothing on, STOP stays */
+    bool       run_next;   /**< between two ports of a row: STOP stays */
     uint8_t    run_addr[6]; /**< that panel */
     char       who[RCNODE_UNAME_MAX + 1u]; /**< the linked panel's name; "" none told, or no bond */
     bool       ask_bonded; /**< the asking central's link is a bond */
+    uint8_t    run_out;    /**< nss_run_out_t: what the RUN page says is on */
     bool       ports_on;   /**< POWER's PORT_ON has a port on: the BOND screen's
                                 ALL OFF shows (with rail_asked) */
     bool       power_live; /**< POWER is read and reports the rail or a port on, or a RAIL

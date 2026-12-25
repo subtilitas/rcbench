@@ -382,7 +382,9 @@ on a new link and after the panel's own STOP is reset by a person; after a STOP
 pressed on the node only once the panel has stopped too. It reads the ports and
 switches nothing on. A
 run of a batch needs the panel's 2s hold, whose SRV_GRANT binds it to one port
-and its set points; the node cannot check that a person held, only that the
+and its set points; without port switches the rail powers every servo plugged
+in. The panel's own 2s hold on SERVO NODE switches the rail on too, with no hold
+on the node; the node cannot check that a person held, only that the
 central has a bond. Physical access to a bonded phone gives this. APP MODE off
 restores the card's hold for every central, and ends the link's acceptance and a
 run at once where no hold on the node gave it; FORGET ALL on the node

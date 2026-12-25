@@ -977,7 +977,7 @@ rail, the port and the ARM of that run. The node takes it only as a whole:
 - the link is accepted, no STOP or PANEL LOST is latched, the last KEEPALIVE
   carries no STOP, the node is SAFE, the IOmcu answers and no all-off write is
   owed;
-- the run's number is ahead of the last one's on this link, 1 after 65535, and on a
+- the run's number is higher than the last one's on this link, 1 after 65535, and on a
   new link not the last one;
 - the node takes each set point by its own limits, as for a hold on its own
   screen (board 4, IOmcu link protocol 4.44 or later).
@@ -1031,16 +1031,21 @@ the RUN card. The node cannot tell a paired phone from a paired panel: both hold
 a bond. The phone app sends no SRV_GRANT.
 
 While the grant stands the RUN page covers every page of the node's screen: the
-port, the panel by its name or its address, `OUTPUT ON` with the rail's voltage
-or `OUTPUT OFF`, and `STOP`, 280x56px. STOP acts on the press: it latches, ends
+port, the panel by its name or its address, what has power, and `STOP`, 280x56px.
+What has power reads `OUTPUT ON` with a port on, `ALL PORTS ON` with every port on, `RAIL ON`
+with the rail alone, each with the rail's voltage, `RAIL STARTING` or `OUTPUT OFF`. A
+port without a switch (FITTED 0) follows the rail and counts as on with it: on a
+carrier without port switches a grant for one port powers every servo plugged in. STOP acts on the press: it latches, ends
 the grant and switches the rail and every port off. Nothing else on that page
 acts. Between two ports of a row the page stays, with `S3 DONE, ROW NOT OVER
-YET`, `OUTPUT OFF` and `STOP`, for 40000ms at most. The page closes with the run's
+YET`, what has power and `STOP`, for 40000ms at most. The page closes with the run's
 or the row's end, a STOP, PANEL LOST, the link's end or APP MODE off. The overview
 reads `PANEL: NO HOLD HERE` beside VIN while the node holds a bond, APP MODE is on
 and the node takes SRV_GRANT.
 
 ![S3 runs from the panel, the output on at 5.02V](img/node-srv-run.png)
+
+![Without port switches: a run on S3, every port on](img/node-srv-run-all.png)
 
 ![Between two ports of a row: S3 done, the output off](img/node-srv-run-next.png)
 

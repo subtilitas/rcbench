@@ -449,10 +449,14 @@ the voltages of an AUTOMATIC TEST.
 
 | The node | Holds of 2s |
 | --- | --- |
-| paired with the panel, APP MODE on | the panel's alone. It counts for one run of one port with the voltages named; in CENTER for every port of the row |
+| paired with the panel, APP MODE on | the panel's alone. It counts for one run, with its port's servo and the voltages named; in CENTER for every port of the row |
 | APP MODE off, or older firmware | ACCEPT THIS PANEL on the node after each new link and after a STOP, then the panel's hold and ARM FOR ONE RUN on the node for each run, in CENTER once for the row. The page says HOLD ON THE NODE TOO, and nothing moves before the hold there |
 
-While a run goes, the node's screen shows the port, the panel's name and STOP. A STOP on
+On a carrier without port switches the voltage reaches every servo plugged in, not only
+the one of the run: SUPPLY says so, and the node's screen shows ALL PORTS ON. Unplug what
+must not get it.
+
+While a run goes, the node's screen shows the port, the panel's name, what has power and STOP. A STOP on
 the node, or a lost link, ends the run, the set-up and CENTER's row at once. A STOP on a node
 paired as above also sets the panel's STOP: hold STOP on the panel for 2s, then hold for the
 run again. Nothing goes on by itself. A second panel cannot take the node:

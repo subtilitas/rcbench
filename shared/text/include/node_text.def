@@ -625,6 +625,10 @@ UI_NODE_SRV_TEXT(NSS_T_FREE,
 UI_NODE_SRV_TEXT(NSS_T_OUT_ON,
     "OUTPUT ON",
     "AUSGANG EIN")
+/* Every port has power: the board has no port switches */
+UI_NODE_SRV_TEXT(NSS_T_OUT_ALL,
+    "ALL PORTS ON",
+    "ALLE PORTS EIN")
 UI_NODE_SRV_TEXT(NSS_T_OUT_OFF,
     "OUTPUT OFF",
     "AUSGANG AUS")
@@ -722,10 +726,10 @@ UI_NODE_NOTE(NSR_N_ALL_OFF,
 UI_NODE_NOTE(NSR_N_ON_BUSY,
     "ON UNDER WAY",
     "EIN LÄUFT")
-/* A central's ON past the port or the voltage of the panel's run */
+/* A central's ON that no run holds, or past its port or voltage */
 UI_NODE_NOTE(NSR_N_GRANT,
-    "NOT THIS RUN'S",
-    "NICHT DIESER LAUF")
+    "ARM NODE FIRST",
+    "ERST ARM MODUL")
 /* Before a note: REFUSED: NO PANEL */
 UI_NODE_NOTE(NSR_N_REFUSED,
     "REFUSED",

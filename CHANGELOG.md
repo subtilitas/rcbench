@@ -7,7 +7,8 @@ history is in git.
 ## Unreleased
 
 - SERVO > PLANE > BATCH on an RSN9: the 2s hold on the panel starts a servo's run alone, with the
-  panel paired and APP MODE on. The node arms for that run, port and voltage only. An older node or
+  panel paired and APP MODE on. The node arms for that run, port and voltage only; without port switches on it
+  every servo plugged in gets the voltage. An older node or
   panel keeps the second hold on the node.
 - An RSN9 accepts a paired panel without ACCEPT THIS PANEL while APP MODE is on, on a new link and
   after the panel's STOP is reset. Accepting switches nothing on. APP MODE off ends it at once, a run

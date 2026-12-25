@@ -17,7 +17,7 @@
  * node_light.c, LIGHT OFF but in the graph-light scenes); srv-1, srv-3,
  * srv-6, srv-9, srv-none, srv-chan, srv-hold, srv-splash, srv-menu,
  * srv-menu-busy, srv-info, srv-lang, srv-bright, srv-rail-on, srv-rail-fault,
- * srv-refused, srv-port, srv-ask, srv-run, srv-run-next, srv-free, srv-bond, srv-bond-open, srv-bond-cmp (the
+ * srv-refused, srv-port, srv-ask, srv-run, srv-run-all, srv-run-next, srv-free, srv-bond, srv-bond-open, srv-bond-cmp (the
  * servo node's screen, node_srv_draw.c and node_srv_bscr.c, over
  * board 3's or board 4's pages as fixed below).
  * English is the node without a link; German is the node linked to a
@@ -529,7 +529,7 @@ static int srv_scene(const char *scene, uint8_t lang)
         m.hold_on = NSS_HOLD_ASK;
         m.hold_pm = 600u;
         m.bond.link = NODE_BOND_LINK_BONDED;
-    } else if (strcmp(scene, "srv-run") == 0) {
+    } else if (strcmp(scene, "srv-run") == 0 || strcmp(scene, "srv-run-all") == 0) {
         /* A paired panel's hold runs S3 at 5.02V: STOP at hand. */
         v.pol.arm = NODE_SRV_ARMED;
         v.status[LINK_ST_STATE] = LINK_STATE_ARMED;
@@ -538,6 +538,10 @@ static int srv_scene(const char *scene, uint8_t lang)
         v.run_port = 3u;
         memcpy(v.who, "rcbench-1A2B", 13u);
         m.bond.link = NODE_BOND_LINK_BONDED;
+        if (strcmp(scene, "srv-run-all") == 0) {    /* no port switches */
+            v.power[LINK_PW_FITTED] = 0u;
+            v.power[LINK_PW_PORT_ON] = 0u;
+        }
     } else if (strcmp(scene, "srv-run-next") == 0) {
         /* Between two ports of a row: nothing on, STOP at hand. */
         v.power[LINK_PW_RAIL] = 0u;
