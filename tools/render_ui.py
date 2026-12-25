@@ -1504,6 +1504,8 @@ FIT_ONLY = {
     "plane-batch-fine-write": (None, "plane", "dark"),
     "plane-batch-fine-check": (None, "plane", "dark"),
     "plane-batch-fine-back": (None, "plane", "dark"),
+    "plane-batch-fine-over": (None, "plane", "dark"),
+    "plane-batch-fine-goes-off": (None, "plane", "dark"),
     "plane-batch-fine-held-old": (None, "plane", "dark"),
     "plane-batch-fine-held-new": (None, "plane", "dark"),
     "plane-batch-fine-unknown": (None, "plane", "dark"),

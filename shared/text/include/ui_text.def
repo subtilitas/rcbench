@@ -5624,6 +5624,9 @@ UI_TEXT(PB_LEAVE_OUT, 0,
 UI_TEXT(PF_OFF, 0,
     "EVERYTHING IS OFF",
     "ALLES IST AUS")
+UI_TEXT(PF_GOES_OFF, 0,
+    "SWITCHING OFF",
+    "SCHALTET AUS")
 UI_TEXT(PF_ON_HOW, 0,
     "The hold brings the servo to its center, at full speed. There it holds.",
     "Das Halten fährt das Servo mit vollem Tempo zur Mitte. Dort hält es.")

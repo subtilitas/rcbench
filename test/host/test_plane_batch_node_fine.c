@@ -118,6 +118,26 @@ static void held(uint32_t ms, uint16_t us)
     }
 }
 
+/** @brief The run is over: until the port is back no page says that it holds,
+ *         none has a control, and off is said only where it is, 600ms after
+ *         the end at the latest where the node still says so.
+ *  @param when For the report.  @param link The node's frames come. */
+static void nothing_holds(const char *when, bool link)
+{
+    const uint32_t t0 = nio_now;
+    while (pb.b.step == (uint8_t)PLANE_STEP_FINING && nio_now - t0 < 20000u) {
+        if (pb.fine.page != (uint8_t)PLANE_FINE_OVER
+            || (pb.fine.off && !np_off())
+            || (link && !pb.fine.off && nio_now - t0 > 600u)
+            || bn_shows(PLANE_C_FINE_OK, 0) || bn_shows(PLANE_C_HOLD, 0)) {
+            T_FAIL("%s: page %u, off %d %d after %ums", when, pb.fine.page,
+                   pb.fine.off, np_off(), (unsigned)(nio_now - t0));
+            return;
+        }
+        bn_ms(20u);
+    }
+}
+
 /* The whole step on S1 under one hold on the panel: taps, WRITE, OLD CENTER
  * BACK, ADJUST, another WRITE, STANDS STRAIGHT; RUDDER AUTO takes the servo
  * with its new center, and the next surface follows. */
@@ -151,6 +171,8 @@ TEST_CASE(a_new_center_by_one_hold_on_the_panel)
     CHECK_EQ(core_did()->cards, cards);
     const int32_t now_dus = neutral_now();
     bn_tap(PLANE_C_FINE_OK, 0);
+    CHECK_EQ(pb.fine.page, PLANE_FINE_OVER);
+    nothing_holds("straight", true);
     CHECK(bn_run_out());
     bn_all_off("straight");
     CHECK(!core_granted());
@@ -317,8 +339,15 @@ static void ended(int by, unsigned page)
     case BY_IOMCU:     core_iomcu_mum(); break;
     default:           scr->leave(); break;
     }
-    /* The IOmcu's silence is an error of the node after 1000ms. */
-    bn_ms(by == BY_IOMCU ? 1700u : 700u);
+    if (by == BY_IOMCU) {
+        bn_ms(1000u);           /* its silence is an error of the node then */
+    }
+    /* A bond lost in the set-up: it waits for its read, and is not over. */
+    if (by != BY_LEAVE && !(by == BY_BOND && page == 0u)) {
+        bn_ms(260u);            /* an OFF there is read in the next frame */
+        nothing_holds(when, by != BY_LINK && by != BY_BOND && by != BY_IOMCU);
+    }
+    bn_ms(700u);
     if (by == BY_RUN) {
         bn_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
     }
@@ -370,6 +399,8 @@ TEST_CASE(every_page_ends_with_the_node_off)
     hold_on(PLANE_C_FINE_WRITE);
     CHECK(until(PLANE_FINE_WRITE));
     unsigned n = 0u;
+    CHECK_EQ(pb.fine.at, 1u);
+    CHECK_EQ(pb.fine.of, 4u);
     for (; pb.fine.page == (uint8_t)PLANE_FINE_WRITE; ++n) {
         if (branch()) {                     /* each step of the session */
             ended((int)(n % (unsigned)BYS), 2u);

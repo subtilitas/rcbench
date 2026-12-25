@@ -382,7 +382,8 @@ the bench switches. A servo plugged in later has it in place of CENTER.
    and `+`, and a 2s hold brings the old center back: the one this run read first, not the one it wrote
    last. In a run started anew that is the center the run before left.
 
-All outputs go off at each end, also after STANDS STRAIGHT. These end it by themselves: 10min without a
+All outputs go off at each end, also after STANDS STRAIGHT; the page then reads SWITCHING OFF, and EVERYTHING IS OFF
+once that is read. These end it by themselves: 10min without a
 touch, with the last 60s counted down; more than 1.0A for 1500ms; 3.0A in one sample; a pulse that the
 IOmcu does not take for 300ms, on a servo node 400ms; and what ends every run.
 

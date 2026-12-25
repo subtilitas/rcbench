@@ -106,6 +106,23 @@ static void straight(void)
     }
 }
 
+/** @brief The run is over: until its result no page says that it holds, none
+ *         has a control, and off is said only where it is.
+ *  @param when For the report. */
+static void nothing_holds(const char *when)
+{
+    for (int i = 0; i < 500 && pb.b.step == (uint8_t)PLANE_STEP_FINING; ++i) {
+        const bool off = !ra.armed && !g_p5_page.drive;
+        if (pb.fine.page != (uint8_t)PLANE_FINE_OVER || (pb.fine.off && !off)
+            || bp_shows(PLANE_C_FINE_OK, 0) || bp_shows(PLANE_C_HOLD, 0)) {
+            T_FAIL("%s: page %u, off %d %d", when, pb.fine.page, pb.fine.off,
+                   off);
+            return;
+        }
+        bp_ms(20u);
+    }
+}
+
 TEST_CASE(a_new_center_goes_into_the_servo_and_onto_the_card)
 {
     up();
@@ -147,6 +164,7 @@ TEST_CASE(a_new_center_goes_into_the_servo_and_onto_the_card)
     CHECK(until(PLANE_FINE_CHECK));
     const int32_t now = neutral_in(g_rig.sim.reg);
     bp_tap(PLANE_C_FINE_OK, 0);
+    nothing_holds("straight");
     CHECK(bp_run_out());
     bp_all_off("straight");
     /* Its own run is next. */
@@ -265,6 +283,7 @@ TEST_CASE(every_page_ends_with_all_off)
             }
             bp_ms(60u);
             CHECK(!ra.armed);
+            nothing_holds(when);
             if (by == BY_RUN) {
                 bp_touch(PLANE_C_HOLD, 0, TOUCH_EVENT_UP);
             }
@@ -430,11 +449,18 @@ TEST_CASE(every_page_and_every_end_reads_differently)
         { .page = PLANE_FINE_LINKAGE, .us = -40 },
         { .page = PLANE_FINE_LINKAGE, .us = 40, .left_s = 42u },
         { .page = PLANE_FINE_WRITE },
-        { .page = PLANE_FINE_WRITE, .at = 3u, .of = 5u },
-        { .page = PLANE_FINE_WRITE, .at = 3u, .of = 5u, .phase = "X" },
+        { .page = PLANE_FINE_WRITE, .at = 2u, .of = 4u },
+        { .page = PLANE_FINE_WRITE, .at = 2u, .of = 4u, .phase = "X" },
         { .page = PLANE_FINE_CHECK, .us = 6 },
         { .page = PLANE_FINE_CHECK, .us = 6, .left_s = 42u },
         { .page = PLANE_FINE_CHECK },
+        { .page = PLANE_FINE_OVER },
+        { .page = PLANE_FINE_OVER, .phase = "X" },
+        { .page = PLANE_FINE_OVER, .off = true },
+        { .page = PLANE_FINE_OVER, .off = true,
+          .why = PLANE_FINE_WHY_NO_TOUCH },
+        { .page = PLANE_FINE_OVER, .off = true,
+          .why = PLANE_FINE_WHY_PUSHED },
     };
     enum { N = sizeof(k) / sizeof(k[0]) };
     uint32_t seen[2 * N], sig[N];

@@ -192,6 +192,10 @@ const char *svs_run_warn_family(void);
  *  @param col receives the line's colour; NULL for none
  *  @return the line, in the language shown */
 const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col);
+/** @brief Whether the readings say that everything of the run is off: the
+ *         bench or the node SAFE, and what feeds the servo off.
+ *  @return false too without a reading */
+bool svs_run_is_off(void);
 
 /** @brief Whether the comparison's ask of LIMIT RUN or RUDDER AUTO waits, or
  *         LIMIT RUN's on an end near the center, servo_run_ask.c.  @return true while it does */

@@ -46,8 +46,10 @@ void rplane_pose_fine(const char *what)
         { "up", { .page = PLANE_FINE_LINKAGE, .us = 6 } },
         { "limit", { .page = PLANE_FINE_LINKAGE, .us = -40 } },
         { "last", { .page = PLANE_FINE_LINKAGE, .us = 40, .left_s = 42u } },
-        { "write", { .page = PLANE_FINE_WRITE, .at = 3u, .of = 5u } },
+        { "write", { .page = PLANE_FINE_WRITE, .at = 2u, .of = 4u } },
         { "check", { .page = PLANE_FINE_CHECK, .us = 6, .left_s = 42u } },
+        { "over", { .page = PLANE_FINE_OVER, .off = true } },
+        { "goes-off", { .page = PLANE_FINE_OVER } },
         { "back", { .page = PLANE_FINE_CHECK } },
         { "held-old", { .page = PLANE_FINE_ON, .why = PLANE_FINE_WHY_ENDED,
                         .held = PLANE_FINE_HELD_OLD } },
@@ -61,17 +63,22 @@ void rplane_pose_fine(const char *what)
         if (strcmp(what, k_view[i].name) != 0) {
             continue;
         }
-        const bool off = k_view[i].v.page == (uint8_t)PLANE_FINE_ON;
+        const bool off = k_view[i].v.page == (uint8_t)PLANE_FINE_ON
+                         || k_view[i].v.off;
+        const bool on_page = k_view[i].v.page == (uint8_t)PLANE_FINE_ON;
         (void)rplane_pose_single(strcmp(what, "rudder") == 0
                                      ? "fifth-center" : "first-center");
         pb.b.node_off = false;
-        pb.b.step = (uint8_t)(off ? PLANE_STEP_FINE : PLANE_STEP_FINING);
+        pb.b.step = (uint8_t)(on_page ? PLANE_STEP_FINE : PLANE_STEP_FINING);
         pb.res.code = SERVO_RUN_C_STOP;
         pb.fine = k_view[i].v;
         pb.fine.step_us = 2u;
         pb.fine.most_us = 40u;
-        pb.fine.phase = ui_servo_str(SERVO_STR_L_PH_WRITE);
-        bench(!off, !off && pb.fine.page != (uint8_t)PLANE_FINE_WRITE);
+        pb.fine.phase = pb.fine.page == (uint8_t)PLANE_FINE_OVER
+                            ? TR(SRP_IS_GOING)
+                            : ui_servo_str(SERVO_STR_L_PH_WRITE);
+        bench(!off, !off && pb.fine.page != (uint8_t)PLANE_FINE_WRITE
+                        && pb.fine.page != (uint8_t)PLANE_FINE_OVER);
         return;
     }
     fprintf(stderr, "render_plane_fine: no view %s\n", what);

@@ -44,6 +44,9 @@ int pf_parts(const plane_fine_view_t *f, plane_part_t *out, int n, int max)
 {
     const gfx_rect_t right = ui_footer_rect(UI_FOOTER_SETTINGS);
     plane_part_t all[6];
+    if (f->page == (uint8_t)PLANE_FINE_OVER) {
+        return n;
+    }
     int k = add(all, 0, PLANE_C_HOLD, ui_footer_rect(UI_FOOTER_HOLD));
     switch ((plane_fine_page_t)f->page) {
     case PLANE_FINE_ON:
@@ -95,6 +98,7 @@ uint32_t pf_signature(const plane_fine_view_t *f)
 {
     const uint32_t part[] = {
         f->page, f->why, f->held, (uint32_t)(uint8_t)f->us, f->left_s, f->at,
+        f->off ? 1u : 0u,
         f->hold.down ? 1u + (uint32_t)(f->hold.held_s * 1000.0f) : 0u,
         (uint32_t)f->hold.flash_ms,
     };
@@ -297,12 +301,28 @@ static void draw_check(gfx_canvas_t *c, const plane_fine_view_t *f)
     tap_button(c, PLANE_C_FINE_OK, true, true);
 }
 
+/** @brief OVER.  @param c The canvas.  @param f What shows. */
+static void draw_over(gfx_canvas_t *c, const plane_fine_view_t *f)
+{
+    const char *say = f->phase != NULL ? f->phase : "";
+    if (f->off) {
+        say = f->why != (uint8_t)PLANE_FINE_WHY_NONE ? on_text(f) : "";
+    }
+    pb_draw_head(c, f->off ? TR(PF_OFF) : TR(PF_GOES_OFF),
+                 f->off ? UI_OK : UI_WARN);
+    draw_who(c);
+    (void)pb_para(c, CX, PL_Y + 126, CW, 3, say, UI_WARN);
+}
+
 void pf_draw(gfx_canvas_t *c, const plane_fine_view_t *f)
 {
     switch ((plane_fine_page_t)f->page) {
     case PLANE_FINE_ON:
         draw_on(c, f);
         hold_button(c, &pb.hold, PLANE_C_HOLD, pb_ready());
+        return;
+    case PLANE_FINE_OVER:
+        draw_over(c, f);
         return;
     case PLANE_FINE_LINKAGE: draw_linkage(c, f); break;
     case PLANE_FINE_WRITE:

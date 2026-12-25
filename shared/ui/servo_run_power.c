@@ -117,3 +117,12 @@ const char *svs_run_power(uint32_t end_ms, ui_color_id_t *col)
            : p == SRP_ON     ? TR(SRP_IS_ON)
                              : TR(SRP_IS_UNREAD);
 }
+
+bool svs_run_is_off(void)
+{
+    const srv_view_t *v = srvn_screen_view();
+    const bool safe = nr_on() ? v->fresh && v->f.arm == RCNODE_SRV_SAFE
+                              : !bench_arming() && !s.gate.armed;
+    bool own;
+    return safe && feed_reads(&own) == SRP_OFF;
+}
