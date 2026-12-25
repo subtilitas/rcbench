@@ -555,7 +555,8 @@ static bool prog_lines(const servo_limrun_t *r, cur_t *c)
         return text_line(c, SERVO_STR_L_R_PROG_OFF);
     }
     if (!r->read_once) {
-        return text_line(c, SERVO_STR_L_R_PROG_NO_SERVO);
+        return text_line(c, r->unread ? SERVO_STR_L_R_NOT_READ
+                                      : SERVO_STR_L_R_PROG_NO_SERVO);
     }
     if (here(c)) {
         if (hitec) {

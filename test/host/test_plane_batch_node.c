@@ -174,6 +174,31 @@ TEST_CASE(an_end_near_the_center_is_asked_about_on_a_node)
     }
 }
 
+/* SEARCH ONLY with a servo behind the node's port that no programmer reads:
+ * the session through the tunnel ends without an answer, the port goes back
+ * to its pulse, and the search has both ends.  SEARCH+PROG ends there. */
+TEST_CASE(a_search_on_a_node_needs_no_answer)
+{
+    for (int writes = 0; writes < 2; ++writes) {
+        bn_up(1u, 30u, RCNODE_SSRC_BENCH);
+        run.plain = true;
+        bn_open();
+        bn_start(PLANE_RUN_LIMIT_RUN, writes != 0);
+        CHECK(bn_go());
+        CHECK_EQ(pb.b.step, PLANE_STEP_READY);
+        CHECK(bn_go());
+        const plane_row_t *r = pb_row_now();
+        CHECK_EQ(pb.b.ended == PLANE_ENDED_FREE
+                     || pb.b.ended == PLANE_ENDED_BINDS, writes == 0);
+        CHECK_EQ(r->code, writes != 0 ? SERVO_RUN_C_NO_SERVO : 0u);
+        CHECK_EQ(r->ends, writes == 0);
+        CHECK(!r->ident.known);
+        CHECK_EQ(pb_unread(r, pb.run), writes == 0);
+        bn_all_off("without an answer");
+        bn_down();
+    }
+}
+
 /* An output of the PD mini that no screen owns stays while a batch is driven,
  * between its ports too, and goes off with the next leave after it. */
 TEST_CASE(an_output_of_nobodys_stays_while_a_batch_is_driven)
@@ -284,6 +309,7 @@ int main(void)
     RUN(the_axis_is_found_on_a_node_port);
     RUN(a_test_makes_its_slot_and_takes_it_back);
     RUN(an_end_near_the_center_is_asked_about_on_a_node);
+    RUN(a_search_on_a_node_needs_no_answer);
     RUN(nine_servos_with_one_hold_each);
     return test_summary("plane_batch_node");
 }

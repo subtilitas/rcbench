@@ -248,6 +248,81 @@ TEST_CASE(an_older_iomcu_drives_no_port_of_a_batch)
     bp_down();
 }
 
+/** @brief The left aileron's servo answers no programmer. */
+static void mute_first(void)
+{
+    bp.servo[PLANE_K_AILERON_L1].mute = true;
+    bp_swap(bp_port);
+}
+
+/* SEARCH ONLY with a servo that no programmer reads: GO reads in vain, the
+ * pulse comes back on the port's pin alone and goes to both ends of the
+ * batch's range, and row, file and summary hold that nothing was read. */
+TEST_CASE(a_search_needs_no_answer_of_the_servo)
+{
+    static plane_batch_data_t file;
+    up(false, false);
+    mute_first();
+    bp_start(PLANE_RUN_LIMIT_RUN, false);
+    bp_center();
+    bp_go();
+    uint16_t lo = 3000u, hi = 0u;
+    uint32_t back_ms = 0u;
+    const uint32_t from = g_rig.ms;
+    bool gone = false;
+    for (int i = 0; i < 60000 && pb_driven(); ++i) {
+        (void)pulse_in(10u, 0u);
+        const uint16_t v = glue.us[0];
+        lo = v != 0u && v < lo ? v : lo;
+        hi = v > hi ? v : hi;
+        gone = gone || kst_prog_state(M) != KST_PROG_PWM;
+        if (gone && back_ms == 0u && v != 0u) {
+            back_ms = g_rig.ms - from;
+        }
+    }
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_FREE);
+    CHECK_EQ(lo, 1000u);
+    CHECK_EQ(hi, 2000u);
+    /* From GO's end over the arrival at PULSE CENTER, the CONNECT without an
+     * answer and the LEAVE to the pulse again. */
+    printf("the read without an answer: %ums\n", (unsigned)back_ms);
+    CHECK(gone && back_ms < 8000u);
+    CHECK_EQ(kst_link_faults(&g_rig.link), 0u);
+    const plane_row_t *r = pb_row_now();
+    CHECK_EQ(r->code, 0u);
+    CHECK(r->ends && !r->ident.known && pb_unread(r, pb.run));
+    bp_ms(500u);
+    CHECK(bp_batch(1u, &file));
+    CHECK(pb_unread(&file.row[PLANE_K_AILERON_L1], PLANE_RUN_LIMIT_RUN));
+    /* The next servo answers, and its row says so. */
+    bp_tap(PLANE_C_GO_ON, 0);
+    bp_go();
+    CHECK(bp_run_out());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_FREE);
+    CHECK(pb_row_now()->ident.known && !pb_unread(pb_row_now(), pb.run));
+    bp_down();
+}
+
+/* With SEARCH+PROG the same servo ends the run, before anything is driven to
+ * an end, and the reason asks for the slot first. */
+TEST_CASE(a_run_that_writes_needs_the_answer)
+{
+    char buf[128];
+    up(false, false);
+    mute_first();
+    bp_start(PLANE_RUN_LIMIT_RUN, true);
+    bp_center();
+    bp_go();
+    CHECK(bp_run_out());
+    CHECK_EQ(pb.b.ended, PLANE_ENDED_FAIL);
+    CHECK_EQ(pb_row_now()->code, SERVO_RUN_C_NO_SERVO);
+    CHECK(!pb_unread(pb_row_now(), pb.run));
+    CHECK(strstr(pb_why_check_at(SERVO_RUN_C_NO_SERVO, 1u, false, buf,
+                                 sizeof(buf)), "PROGP01") != NULL);
+    bp_all_off("no answer");
+    bp_down();
+}
+
 /** @brief The meter as the panel tells it.  @param why SERVO_SOURCE_WHY_NONE:
  *         it is the INA3221  @param at the change count */
 static void meter(servo_source_why_t why, uint32_t at)
@@ -387,6 +462,8 @@ int main(void)
     RUN(a_port_on_a_taken_slice_is_red_before_the_hold);
     RUN(a_port_the_iomcu_refuses_never_arms);
     RUN(the_port_list_is_grey_on_a_taken_slice);
+    RUN(a_search_needs_no_answer_of_the_servo);
+    RUN(a_run_that_writes_needs_the_answer);
     RUN(an_older_iomcu_drives_no_port_of_a_batch);
     RUN(the_meter_being_set_is_amber_and_ends);
     RUN(the_meter_is_red_after_the_time);

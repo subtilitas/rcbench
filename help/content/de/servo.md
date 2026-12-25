@@ -237,10 +237,11 @@ Die Suche beginnt in der Mitte und geht zuerst zur unteren Pulsseite, in Schritt
 |---|---|
 | SERVO-PWM-Pin | Von PULS MITTE bis PULS MIN und PULS MAX, ohne Servoregister zu lesen oder zu schreiben. |
 | PROG-PORT | Zuerst Auslesesitzung, danach von NEUTRAL des Servos bis PULSE LOWER und PULSE UPPER, nie darüber hinaus. |
+| PROG-PORT, NUR SUCHE, ein Servo antwortet nicht | Von PULS MITTE bis PULS MIN und PULS MAX; die Karte sagt `SERVOWERTE NICHT AUSGELESEN`. |
 
 Bei PROG-PORT hält die Auslesesitzung PULS MITTE, schaltet auf SAFE, liest mit VERBINDEN aus, gibt den Port mit VERLASSEN zurück und schaltet wieder auf ARMED. Vor dieser Sitzung erfolgt keine Suchbewegung. Bei KST/Chaservo endet der Lauf vor der Suche als NICHT BESTANDEN, wenn:
 
-- kein KST- oder Chaservo-Servo ausgelesen wird (`kein KST/Chaservo ausgelesen`). Suche bei anderen Servos an einem SERVO-PWM-Pin;
+- bei SUCHEN + PROGRAMMIEREN oder SERVOPULSE 1000-2000 kein KST- oder Chaservo-Servo antwortet (`kein KST/Chaservo ausgelesen`). Für jedes andere Servo gilt NUR SUCHE mit SERVOPULSE BEHALTEN;
 - NEUTRAL außerhalb von PULSE LOWER und PULSE UPPER liegt (`NEUTRAL außerhalb LOWER/UPPER`);
 - der Servopulsbereich nicht innerhalb von PULS MIN und PULS MAX liegt (`Servopulse außerhalb MIN/MAX`). Der Prüfstand ist wieder SAFE, und die linke Karte nennt beide Bereiche.
 
@@ -260,7 +261,7 @@ Ohne PD mini sind SUCHEN + PROGRAMMIEREN und SERVOPULSE 1000-2000 gesperrt. Die 
 
 Auf dem rbmod-Carrier übernimmt PROG 5V die Portversorgung und die Versorgungszyklen. Bei eingeschalteter Schiene sind SUCHEN + PROGRAMMIEREN und SERVOPULSE verfügbar. Andernfalls zeigt die Zeile PROG 5V bei SAFE `START SCHALTET EIN`: das Halten schaltet es ein. Der PD mini an den Servoschienen wird für diesen Portlauf weder verwendet noch überwacht.
 
-An den normalen Prüfstandsausgängen gilt NUR SUCHE: MODUS ist in der Liste gesperrt mit `Nur an einem PROG-PORT: wähle einen mit PORT`. Jeder KST/Chaservo-Lauf am PROG-PORT, einschließlich NUR SUCHE, liest zuerst das Servo aus. Fehlt ein passendes Servo, endet er mit `kein KST/Chaservo ausgelesen`. Für Hitec gelten die unten beschriebenen Voraussetzungen.
+An den normalen Prüfstandsausgängen gilt NUR SUCHE: MODUS ist in der Liste gesperrt mit `Nur an einem PROG-PORT: wähle einen mit PORT`. Jeder KST/Chaservo-Lauf am PROG-PORT, einschließlich NUR SUCHE, liest zuerst das Servo aus. Antwortet keines, geht NUR SUCHE ohne die Werte weiter; ein Lauf, der schreibt, endet mit `kein KST/Chaservo ausgelesen`. Für Hitec gelten die unten beschriebenen Voraussetzungen.
 
 ![Kein PD mini: der Lauf schreibt nichts](view:servo-limrun-nopd)
 
@@ -301,7 +302,7 @@ Hitec hat keine Pulsregister; SERVOPULSE ist gesperrt. Der Lauf verwendet ein ni
 - Bei D-Serie speichert der Schreibvorgang die Werte und startet das Servo innerhalb der Sitzung neu; ein PD mini ist nicht nötig.
 - Classic-Servos benötigen bei jeder Sitzung, auch zum Auslesen, einen PD mini oder PROG 5V auf dem rbmod-Carrier: `Klassische Servos brauchen ein PD mini: Der Prüfstand schaltet die Versorgung.`
 - Das Halten von 2s auf ARM + START bestätigt die in ÄNDERUNG PRÜFEN genannten Risiken. Jeder Schreibvorgang öffnet die Schreibfreigabe für sich und schließt sie danach.
-- Antwortet beim ersten VERBINDEN kein Servo, endet der Lauf mit `kein Hitec-Servo ausgelesen`.
+- Antwortet beim ersten VERBINDEN kein Servo, endet SUCHEN + PROGRAMMIEREN mit `kein Hitec-Servo ausgelesen`. NUR SUCHE geht von PULS MIN bis PULS MAX weiter.
 - Vor dem ersten Schreiben entsteht die Sicherungsdatei HITEC001 bis HITEC999. Lade und schreibe sie zum Wiederherstellen unter DATEIEN der Hitec-Servoprogrammierung. Die linke Karte fordert dazu mit `HITEC001 IN DATEIEN LADEN` auf.
 
 ### Was einen Endlagenlauf beendet

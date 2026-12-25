@@ -113,7 +113,10 @@ bool servo_limrun_csv_line(const servo_limrun_t *r, unsigned idx, char *buf,
      * an end judged for its place, that end's share and what became of
      * it. */
     char info[SERVO_TEST_LINE_MAX];
-    snprintf(info, sizeof(info), "%s", idx == 1u ? r->cfg.info : "");
+    snprintf(info, sizeof(info), "%s%s", idx == 1u ? r->cfg.info : "",
+             idx != 1u || !r->unread ? ""
+             : r->cfg.info[0] != '\0' ? " servo values not read"
+                                      : "servo values not read");
     for (uint8_t s = 0; s < 2u; ++s) {
         const servo_limrun_end_t *e = &r->end[s];
         if (e->judged && e->row == idx) {

@@ -6,6 +6,12 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN with SEARCH ONLY on a PROG PORT, on SERVO, in a PLANE batch and on a servo node, searches a
+  servo that no programmer reads, an analog one for one: from PULSE CENTER out to PULSE MIN and PULSE
+  MAX, as on a SERVO PWM pin. It ended with `no KST or Chaservo servo read`. The card, the report, the
+  CSV and a batch's SUMMARY say that the servo's values were not read. A port that answers nothing and
+  draws under 20mA ends as FAIL. SEARCH + PROGRAM, SERVO PULSES at 1000-2000 and RUDDER AUTO still need
+  the answer ([The read first](docs/Servo.md#the-read-first)).
 - Safety: a programming port that cannot give the pulse never reads back as pulsing. SERVO, its runs and
   a PLANE batch do not arm on it. The start switched PROG 5V on and armed with no pulse on any pin.
 - PROGP01 of the rbmod carrier while PWM04 carries a PWM output: PORT is red on the READY cards of SERVO

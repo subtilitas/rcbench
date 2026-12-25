@@ -676,7 +676,12 @@ static void after_first_search(servo_limrun_t *r, uint32_t now_ms)
     r->need[SERVO_LIMRUN_LO] = r->first[SERVO_LIMRUN_LO].bound;
     r->need[SERVO_LIMRUN_HI] = r->first[SERVO_LIMRUN_HI].bound;
     if (!r->need[SERVO_LIMRUN_LO] && !r->need[SERVO_LIMRUN_HI]) {
-        finish_well(r, SERVO_LIMRUN_FREE, now_ms);
+        if (r->unread && r->seen_ma < SERVO_CENTER_SEEN_MA) {
+            /* Nobody answered and nothing drew: no servo, not a free one. */
+            limrun_fail(r, SERVO_LIMRUN_WHY_NOT_SEEN, now_ms);
+        } else {
+            finish_well(r, SERVO_LIMRUN_FREE, now_ms);
+        }
         return;
     }
     if (!r->cfg.program) {
@@ -948,6 +953,9 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
         || mag(w->mean_ma) >= SERVO_LIMRUN_HARD_MA) {
         limrun_abort_why(r, SERVO_LIMRUN_WHY_HARD, at);
         return;
+    }
+    if (r->phase == SERVO_LIMRUN_PH_SEARCH && mag(w->mean_ma) > r->seen_ma) {
+        r->seen_ma = mag(w->mean_ma);
     }
     /* Window means above the working level, timed from the window's start
      * across every phase; FINE CENTER has a time of its own (servo_fine.h). */

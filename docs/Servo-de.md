@@ -69,6 +69,7 @@ die untere Seite, dann die obere. Wo, hängt vom Ziel ab:
 | --- | --- | --- |
 | ein SERVO-PWM-Pin auf OUTPUTS | nichts | PULS MITTE bis PULS MIN und PULS MAX |
 | PROG-PORT, KST/CHASERVO | eine Lesesitzung der [Servoprogrammierung](ServoProgrammer-de.md) | NEUTRAL des Servos bis zu seinem eigenen PULSE LOWER und PULSE UPPER, nie darüber hinaus |
+| PROG-PORT, NUR SUCHE, ein Servo, das nicht antwortet | dieselbe Sitzung, vergeblich | PULS MITTE bis PULS MIN und PULS MAX |
 
 Speist die [Durchleitung des Empfängers](Receivers-de.md#empfänger-auf-pwm-ausgängen)
 einen Ausgang, lehnt jede SERVO-Funktion ARM für jedes Ziel ab mit
@@ -410,16 +411,31 @@ Das Servo steht auf PULS MITTE, der Lauf schaltet den Prüfstand auf SAFE,
 VERBINDEN liest alle Register, VERLASSEN gibt den Port zurück, und der Lauf
 schaltet den Prüfstand auf ARMED. Vorher wird nichts angesteuert.
 
-- Ein Lesen, das scheitert, beendet den Lauf vor jeder Suche: NICHT
-  BESTANDEN, `kein KST/Chaservo ausgelesen`, wenn das erste VERBINDEN kein
-  Servo findet, das antwortet (ein Servo, das kein KST oder Chaservo ist,
-  antwortet nicht), oder das gelesene Servo Werte hält, die die harten
-  Regeln nicht annehmen; ABGEBROCHEN, `PROG-PORT-Sitzung gescheitert`, wenn
-  das erste VERBINDEN aus einem anderen Grund scheitert oder sein Lesen
-  nicht abschließt. Ein Servo, das kein KST oder Chaservo ist, wird mit
-  PORT auf einem SERVO-PWM-Pin gesucht. Jedes spätere VERBINDEN, ein
+- NUR SUCHE mit SERVOPULSE auf BEHALTEN braucht keine Antwort. Antwortet beim
+  ersten VERBINDEN kein Servo, zum Beispiel ein analoges, gibt VERLASSEN den
+  Port zurück, der Prüfstand ist wieder ARMED, und die Suche geht von PULS
+  MITTE bis PULS MIN und PULS MAX, wie an einem SERVO-PWM-Pin. Die Karte sagt
+  `SERVOWERTE NICHT AUSGELESEN: GESUCHT VON 1000 BIS 2000us`, der Bericht
+  `Werte des Servos nicht ausgelesen: kein Servo hat geantwortet.`, und die
+  erste Zeile der CSV `servo values not read`. Sind beide Enden frei und
+  jedes 50ms-Mittel des Stroms unter 20mA, endet der Lauf als NICHT
+  BESTANDEN, `kein Strom eines Servos`: Der Port kann leer sein. Auf dem
+  Carrier misst der INA3221 jedes Servo an J1; ein anderes gestecktes kann
+  einen leeren Port verdecken.
+- Ein Lesen, das anders scheitert, beendet den Lauf vor jeder Suche: NICHT
+  BESTANDEN, `kein KST/Chaservo ausgelesen`, wenn SUCHEN + PROGRAMMIEREN oder
+  SERVOPULSE auf 1000-2000 kein Servo findet, das antwortet, oder das
+  gelesene Servo Werte hält, die die harten Regeln nicht annehmen;
+  ABGEBROCHEN, `PROG-PORT-Sitzung gescheitert`, wenn das erste VERBINDEN aus
+  einem anderen Grund scheitert oder sein Lesen nicht abschließt. Jedes
+  spätere VERBINDEN, ein
   VERLASSEN oder ein Schritt, der nicht abschließt, beendet den Lauf als
   ABGEBROCHEN mit demselben Grund.
+- Die Sitzung schaltet die Versorgung des Servos aus und ein, wo der Prüfstand
+  das kann, und sendet die Frames der Programmierung auf der Signalleitung:
+  bei KST und Chaservo High-Pegel von 25us und 51us, 32 Leseanfragen höchstens
+  23ms auseinander. Was ein Servo ohne Programmierung daraus macht, ist nicht
+  gemessen; es kann zucken. Der Stromschutz läuft durch die Sitzung weiter.
 - NEUTRAL nicht zwischen PULSE LOWER und PULSE UPPER beendet ihn als NICHT
   BESTANDEN, `NEUTRAL außerhalb LOWER/UPPER`.
 - PULSE LOWER bis PULSE UPPER nicht innerhalb von PULS MIN bis PULS MAX
@@ -692,9 +708,10 @@ Was anders ist:
   jeder öffnet die Schreibfreigabe für sich und schließt sie an seinem
   Ende. Ein Wert außerhalb des Bereichs wird abgelehnt, nicht
   begrenzt.
-- Ein erstes VERBINDEN, auf das kein Servo antwortet, oder ein Servo, dessen
-  Endpoints sich nicht ändern lassen, beendet den Lauf als NICHT BESTANDEN
-  mit `kein Hitec-Servo ausgelesen`.
+- Ein erstes VERBINDEN, auf das kein Servo antwortet, beendet SUCHEN +
+  PROGRAMMIEREN als NICHT BESTANDEN mit `kein Hitec-Servo ausgelesen`; NUR
+  SUCHE geht ohne die Werte des Servos weiter ([Zuerst lesen](#zuerst-lesen)).
+  Ein Servo, dessen Endpoints sich nicht ändern lassen, beendet jeden Lauf so.
 - Die Backup-Datei HITEC001 bis HITEC999 wird vor dem ersten Schreiben
   des Laufs gespeichert. Nach einem NICHT BESTANDEN, das geschrieben hat, bringt ZURÜCKSPIELEN
   auf der Seite HITEC beide Endpunkte zurück. Die linke Karte nennt den Eintrag,
@@ -994,7 +1011,7 @@ Die Zeile `Backup:` nennt die Datei, die das erste Schreiben dieses
 Laufs sicherte, auch wenn dieses Schreiben gesendet wurde und verloren ging,
 nie die Datei eines früheren Laufs. Die Zeile `Gesucht:` nennt Mitte und Enden der Suche; ein
 Lauf, der vor seiner ersten Suche endete, hat keine. Ein Lauf an einem
-SERVO-PWM-Pin hat keine Zeile `Servopulse:`.
+SERVO-PWM-Pin oder mit einem Servo, das nicht antwortete, hat keine Zeile `Servopulse:`.
 
 `LIMITnnn.CSV` enthält eine Zeile je Stellung, die eine Suche bewertet hat,
 in der Reihenfolge der Bewertung: jede Suche von ihrer Mitte nach außen, die

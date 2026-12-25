@@ -948,6 +948,7 @@ foreach(suite
     servo_limrun_near
     servo_limrun_ramp
     servo_limrun_ready
+    servo_limrun_any
     servo_limrun_report
     servo_limrun_rows
     servo_limrun_same
@@ -1913,6 +1914,7 @@ foreach(suite servo_rudder_panel servo_rudder_steps servo_rudder_zero rudder_lay
     target_include_directories(test_${suite} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 endforeach()
+target_sources(test_kst_panel_limrun PRIVATE servo_limit_state.c)
 target_sources(test_servo_limit_panel PRIVATE servo_limit_state.c)
 target_sources(test_servo_end_ask PRIVATE servo_limit_state.c)
 target_sources(test_plane_batch_end PRIVATE servo_limit_state.c)

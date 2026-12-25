@@ -319,6 +319,13 @@ const char *pb_why_row(const plane_row_t *r, char *buf, size_t n);
 /** @brief What to check then, 84 cells.
  *  @param code See pb_why_what().  @return The text; "" for 0. */
 const char *pb_why_check(uint16_t code);
+/** @brief Whether a row's ends are of a servo that no programmer read: LIMIT
+ *         RUN with SEARCH ONLY searches it over the batch's pulses.
+ *  @param r The row.  @param kind The batch's plane_run_t.  @return true then */
+static inline bool pb_unread(const plane_row_t *r, uint8_t kind)
+{
+    return kind == (uint8_t)PLANE_RUN_LIMIT_RUN && r->ends && !r->ident.known;
+}
 /** @brief pb_why_check() for a servo on a port: on the carrier's J1 a servo
  *         that was not seen, that does not answer or that moved nothing is
  *         asked for by the port's slot first.

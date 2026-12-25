@@ -64,6 +64,7 @@ side first, then the high side. Where depends on the target:
 | --- | --- | --- |
 | a SERVO PWM pin on OUTPUTS | nothing | PULSE CENTER out to PULSE MIN and PULSE MAX |
 | PROG PORT, KST/CHASERVO | a read session of the [programmer](ServoProgrammer.md) | the servo's NEUTRAL out to its own PULSE LOWER and PULSE UPPER, never past them |
+| PROG PORT, SEARCH ONLY, a servo that does not answer | the same session, in vain | PULSE CENTER out to PULSE MIN and PULSE MAX |
 
 While the receiver pass-through ([Receivers](Receivers.md#receiver-to-pwm-outputs))
 feeds an output, every SERVO mode refuses ARM, for any target, with
@@ -371,14 +372,28 @@ The servo is held at PULSE CENTER, the run switches the bench to SAFE,
 CONNECT reads every register, LEAVE gives the port back, and the run
 switches the bench to ARMED. Nothing is driven before that.
 
-- A read that fails ends the run before any search: FAIL, `no KST or
-  Chaservo servo read`, where the first CONNECT finds no servo that answers
-  (a servo that is no KST or Chaservo does not) or the servo read holds
-  values the hard rules do not take; ABORTED, `programming port session
-  failed`, where the first CONNECT fails for another reason or its read
-  does not complete. A servo that is no KST or Chaservo is searched with
-  PORT on a SERVO PWM pin. Any later CONNECT, a LEAVE or a step that
-  does not complete ends the run as ABORTED with the same reason.
+- SEARCH ONLY with SERVO PULSES at KEEP needs no answer. Where no servo
+  answers the first CONNECT, an analog servo for one, LEAVE gives the port
+  back, the bench is ARMED again, and the search goes from PULSE CENTER out
+  to PULSE MIN and PULSE MAX, as on a SERVO PWM pin. The card says `SERVO
+  VALUES NOT READ: SEARCHED 1000 TO 2000us`, the report `Servo values not
+  read: no servo answered.`, and the first row of the CSV `servo values not
+  read`. Both ends free with every 50ms mean of the current under 20mA ends
+  the run as FAIL, `no servo's current seen`: the port may be empty. On the
+  carrier the meter reads every servo on J1, so another one plugged in can
+  hide an empty port.
+- A read that fails otherwise ends the run before any search: FAIL, `no KST
+  or Chaservo servo read`, where SEARCH + PROGRAM or SERVO PULSES at
+  1000-2000 finds no servo that answers, or the servo read holds values the
+  hard rules do not take; ABORTED, `programming port session failed`, where
+  the first CONNECT fails for another reason or its read does not complete.
+  Any later CONNECT, a LEAVE or a step that does not complete ends the run
+  as ABORTED with the same reason.
+- The session switches the servo's supply off and on where the bench can,
+  and sends the programmer's frames on the signal wire: on KST and Chaservo
+  highs of 25us and 51us, 32 read requests at most 23ms apart. What a servo
+  without programming makes of them is not measured; it can twitch. The
+  current protections run through the session.
 - NEUTRAL not between PULSE LOWER and PULSE UPPER ends it as FAIL,
   `NEUTRAL outside LOWER/UPPER`.
 - PULSE LOWER to PULSE UPPER not inside the bench's PULSE MIN to PULSE MAX
@@ -633,8 +648,10 @@ What differs:
   the run's writes show no page, and each opens the write gate for itself
   and shuts it at its end. A value outside the range is refused, not
   clamped.
-- A first CONNECT with no servo answering, or a servo whose end points do
-  not edit, ends the run as FAIL with `no Hitec servo read`.
+- A first CONNECT with no servo answering ends SEARCH + PROGRAM as FAIL with
+  `no Hitec servo read`; SEARCH ONLY goes on without the servo's values
+  ([The read first](#the-read-first)). A servo whose end points do not edit
+  ends every run as that.
 - The backup file HITEC001 to HITEC999 is saved before the run's first
   write. After a FAIL that wrote, RESTORE on the HITEC page brings both end points
   back. The left card names the record, `BEFORE: HITEC001`, or without a file its two
@@ -913,7 +930,8 @@ first write on. The `Backup:` line names the file this run's first write
 saved, also when that write was sent and lost, never an earlier run's file.
 The `Searched:` line
 names the search's center and ends; a run that ended before its first
-search has none. A run on a SERVO PWM pin has no `Servo pulses:` line.
+search has none. A run on a SERVO PWM pin, or on a servo that
+did not answer, has no `Servo pulses:` line.
 
 `LIMITnnn.CSV` holds one row a position a search judged, in the order
 judged: each search from its center outward, the low side first. Cells are

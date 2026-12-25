@@ -170,12 +170,12 @@ TEST_CASE(the_share_the_overset_and_the_final_value)
 
 /* --- the CONNECT that no servo answers ---------------------------------- */
 
-/* The first CONNECT of a run that no servo answers names the missing KST
- * or Chaservo servo, in the result and in the report; the port is given
+/* The first CONNECT of a run that is to write and that no servo answers names
+ * the missing KST or Chaservo servo, in the result and in the report; the port is given
  * back and nothing is driven or written. */
 TEST_CASE(a_first_connect_no_servo_answers_ends_as_not_kst)
 {
-    rig_init(0u, false);
+    rig_init(0u, true);
     g.fail_at = 1u;
     g.fail_no_servo = true;
     CHECK(start());
@@ -200,7 +200,7 @@ TEST_CASE(the_mode_line_of_a_run_that_never_searched_says_so)
         g.cfg.program = mode == 1;
         g.cfg.set_pulses = mode == 2;
         g.fail_at = 1u;
-        g.fail_no_servo = true;
+        g.fail_no_servo = mode != 0;    /* a search alone needs none */
         CHECK(start());
         run_for(RUN_MS);
         CHECK(!g.run.searched);
