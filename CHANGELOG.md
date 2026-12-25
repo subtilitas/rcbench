@@ -39,6 +39,9 @@ history is in git.
   covers SUPPLY's output, the programming ports' 5V and the servo node's rail, as their IOmcus report
   them. An output that does not answer reads `--V ?`. A tap names what switches it off.
   Where the band is full, the run clock gives way first.
+- The guide and the web help say how CENTER and CENTER ALL move a servo: at its own full speed, as
+  the bench cannot know where it stands. They said "slowly". Keep hands and tools clear of the
+  surfaces.
 
 ## 0.24.1-rc7 - 2026-12-25
 

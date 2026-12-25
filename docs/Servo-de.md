@@ -3990,12 +3990,14 @@ Ergebnis. Die Läufe, ihr Schutz und ihre Dateien sind die der SERVO-Seiten;
 die Einstellungen der SERVO-Seiten stehen nach einem Lauf unverändert. Noch
 nutzt es keine Seite des Panels.
 
-- CENTER bringt den Servo eines Ports über die langsame Rampe,
-  höchstens 500us in 1s, auf PULS MITTE und hält ihn dort, bis der Strom 500ms lang innerhalb von
-  100mA bleibt, frühestens 1000ms nach der Rampe. Dann gehen alle Ausgänge
+- CENTER bringt den Servo eines Ports auf PULS MITTE und hält ihn dort, bis der
+  Strom 500ms lang innerhalb von 100mA bleibt, frühestens 1000ms nach dem letzten
+  Puls der Fahrt. Wo der Servo steht, ist nicht bekannt: Der erste Puls ist schon
+  PULS MITTE, und der Servo fährt mit seiner eigenen Geschwindigkeit dorthin, ohne
+  Rampe. Dann gehen alle Ausgänge
   aus und der Prüfstand auf SAFE. Ein Servo, der in 5s nicht zur Ruhe kommt,
   beendet den Lauf mit allen Ausgängen aus. Das Ergebnis hält zwei Ströme,
-  jeder der Mittelwert von Fenstern zu 50ms: den höchsten, die Rampe eingeschlossen,
+  jeder der Mittelwert von Fenstern zu 50ms: den höchsten, die Fahrt eingeschlossen,
   und den in Ruhe. Ein höchster Strom unter 20mA beendet CENTER als FAIL,
   kein Servo zu sehen: Das ist der kleinste Strom, an dem eine Bewegung
   erkannt wird. Ein Servo, der schon auf PULS MITTE stand und mit weniger

@@ -34,9 +34,10 @@
  * the files are written; until then every ARM on a SERVO screen is refused
  * (servo_arm_refusal()).
  *
- * CENTER brings the servo of one port to PULSE CENTER by the slow ramp
- * (servo_ramp.h), waits until it rests, 5s at most, and switches every
- * output off.  It takes the port, the servo's id and the profile, runs at
+ * CENTER brings the servo of one port to PULSE CENTER, waits until it rests,
+ * 5s at most, and switches every output off.  Where the servo stands is not
+ * known, so it goes there at its own speed, without the ramp
+ * (servo_ramp.h).  It takes the port, the servo's id and the profile, runs at
  * 5.0V, reads no servo and writes no file.  It is a LIMIT RUN without a
  * search (servo_limrun_cfg_t's center_only): the same gate, the same hold and
  * the same guards.
