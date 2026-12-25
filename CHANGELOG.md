@@ -153,6 +153,12 @@ history is in git.
 - WI-FI: an upload dropped by STOP or an ARM once it has arrived is answered with
   `The upload was dropped on the panel.` It read that another upload was active.
 - UPDATES > PRINTER FILES says so when the firmware's version gives no file name to fetch.
+- `hardware/mechanical/models/casing/`: the front half of the 1.69 node's case is a solid ring
+  with a slope of 45 degrees, 0.10mm round the glass, in place of the rim with the dust lip. It
+  prints rim down on one closed ring, without support, and fits the unchanged back halves. The
+  gap to the glass is open to dust; the glass stands 1.8mm proud of the rim. The calibration
+  plate `lcd169_cal_plate` carries the node on that rim in recess 2, so a plate and a front half
+  of 0.24.1-rc7 do not go with the new ones.
 
 ## 0.24.1-rc7 - 2026-12-25
 
@@ -539,11 +545,10 @@ the web flasher over USB.
   two halves for a cell 702030, 47.1 x 39.1 x 19.8mm, with 2 clips for control surfaces 2 to
   5mm and 5 to 9mm thick, a plug for the lead's slot and a second back without the slot,
   `lcd169_case_back_closed`, its calibration plate `lcd169_cal_plate`,
-  142.7 x 152.0 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). The front is a
-  solid ring with a slope of 45 degrees round the glass that prints with its flat rim down,
-  without support; the glass stands 1.8mm proud of it. The bottom's edge is rounded 5.0mm. The back with the slot and the clips
-  are printed and fit; the front, the back without the slot and the plate are not printed in
-  this shape. No force is measured.
+  142.7 x 152.0 x 20.0mm (`casing/`), and the cell Eastcell 502030 (`parts/`). The rim runs on
+  from the glass's curved edge and ends in a dust lip that touches the glass; the bottom's edge
+  is rounded 5.0mm. The front, the back with the slot and the clips are printed and fit;
+  the back without the slot and the plate are not printed in this shape. No force is measured.
   The inlay creator does not list the board. The README of the models states the charger of its
   schematic V2.1, 2A, and that a cell of 380mAh is not charged on the board.
 - Angle node 1.85, clips: `lcd185_clip` has one flat jaw and one round nose with a felt pad,

@@ -72,7 +72,7 @@ bounding box, x by y by z.
 | `lcd169_cal_plate.step`, `lcd169_cal_plate.stl` | calibration plate of the angle node in the case `lcd169_case_back` and `lcd169_case_front` with its clip: 6 recesses, one for each step of CALIBRATE, each engraved with its number and the step's name, floors parallel to the underside, a finger notch at the outer end of each recess and one finger channel between the 2 recesses of a row; 281cm3 as a solid; prints underside down in PETG, no support | 142.7 x 152.0 x 20.0 |
 | `lcd169_case_back.step`, `lcd169_case_back.stl` | back half of the case of the Waveshare ESP32-S3-Touch-LCD-1.69 with a cell 702030: 4 posts, 2 hooks and 2 fingers that hold the board by its long edges, cell pocket, 3 flexures for RST, BOOT and PWR, USB-C window 12.8 x 7.0, slot for a sensor lead, 4 counterbores for thread-forming screws 2.0 x 10, 3 sound slots, boss for an M3 insert, 2 pyramid holes, the inertial sensor's axes engraved on the bottom, the bottom's edge rounded 5.0; 6.6cm3; prints bottom down | 47.1 x 39.1 x 15.7 |
 | `lcd169_case_back_closed.step`, `lcd169_case_back_closed.stl` | the same back half without the slot for a sensor lead, for a node without a lead; takes no plug; 6.6cm3; prints bottom down | 47.1 x 39.1 x 15.7 |
-| `lcd169_case_front.step`, `lcd169_case_front.stl` | front half of that case: solid ring round the glass, a flat rim 1.1 to 1.2 wide and from it a slope of 45 degrees out to the wall, 4 screw holes, 3 notches for the buttons' flexures, the letters R, B, P; the glass stands 1.8 proud of it; 2.3cm3; prints rim down, split up (turn the file over), with a slicer's standard profile and a brim of 5 outside, no support | 47.1 x 39.1 x 7.0 |
+| `lcd169_case_front.step`, `lcd169_case_front.stl` | front half of that case: solid ring round the glass, a flat rim 1.2 to 1.4 wide, 0.10 off the glass, and from it a slope of 45 degrees out to the wall, 4 screw holes, 3 notches for the buttons' flexures, the letters R, B, P; the glass stands 1.8 proud of it; 2.4cm3; prints rim down, split up (turn the file over), with a slicer's standard profile and a brim of 5 outside, no support | 47.1 x 39.1 x 7.0 |
 | `lcd169_clip.step`, `lcd169_clip.stl` | clip for that case on control surfaces 5 to 9mm thick: flat jaw 39.9 x 18.0, centered on the case, 3.6mm thick, with 2 blunt pyramids 4 x 4 x 1.0mm and an ear with an M3 countersink, loop 9.4mm inside, tongue with one round nose for a felt of 1.0mm and a lead-in with "5-9" engraved; 5.0cm3; prints on its side | 47.1 x 25.6 x 16.5 |
 | `lcd169_clip_2_5.step`, `lcd169_clip_2_5.stl` | the same clip for control surfaces 2 to 5mm thick, "2-5" engraved; 5.0cm3; prints on its side | 47.1 x 25.6 x 16.5 |
 | `lcd169_plug.step`, `lcd169_plug.stl` | closes the lead's slot of that case in a node without a lead; prints on its flange | 2.8 x 5.2 x 3.9 |
@@ -175,9 +175,8 @@ wide, with a pressure of 0.27MPa at the most.
 
 Limits of the clips, both nodes:
 
-- The clips of the 1.69 are printed and fit (owner's statement). The clips of
-  the 1.85 and the plates are not printed. No force, no weight and no hold on
-  a moving control surface is measured.
+- No fit, no force, no weight and no hold on a moving control surface is
+  measured.
 - Curved surfaces: the flat jaw rolls on them under a side load. 1N at the
   case's edge tilts the node by 0.5 to 1.7 degrees when both faces have a
   radius of 300mm, and by 1.0 to 3.2 degrees at 150mm. On a flat surface
@@ -204,17 +203,16 @@ Limits of the clips, both nodes:
 The board is the 1.69 node ([The 1.69 node](../../docs/Nodes-ws169.md)). The
 inlay creator does not list it. Its case is `lcd169_case_front` with
 `lcd169_case_back`, whose slot takes a sensor lead or `lcd169_plug`, or with
-`lcd169_case_back_closed`, which has no slot. The back with the slot and the
-clips are printed and fit (owner's statement). The front,
-`lcd169_case_back_closed` and the calibration plate are not printed in this
-shape. Nothing is measured. The gap of 0.25mm round the glass is open: nothing
-stops dust there. The cell space takes a cell 702030. A node laid face down lies
-on its glass, which stands 1.8mm proud of the rim.
+`lcd169_case_back_closed`, which has no slot. The back with the slot is
+printed and fits (Julian's statement). The front in this shape and the closed
+back are not test printed. Nothing is measured. The gap of 0.10mm round the glass
+is open: nothing stops dust there. The cell space takes a cell 702030. A node
+laid face down lies on its glass, which stands 1.8mm proud of the rim.
 
 Print the front with its flat rim on the bed and the split up: the files are in
 the board's frame, so turn them over in the slicer. The first layer is one
-closed ring 1.1 to 1.2mm wide. Use a standard profile for a nozzle of 0.4mm and layers
-of 0.2mm, a brim of 5mm outside only, and no support. A brim inside the ring
+closed ring 1.2 to 1.4mm wide. Use a standard profile for a nozzle of 0.4mm and
+layers of 0.2mm, a brim of 5mm outside only, and no support. A brim inside the ring
 leaves burrs in the gap to the glass.
 
 Safety: the charge current of the board is not measured. Three boards charge

@@ -84,9 +84,9 @@ Die Teile des Moduls auf dem 1.69:
 | Kalibrierplatte | `lcd169_cal_plate` ([Die Kalibrierplatte](#die-kalibrierplatte)) |
 | Firmware | `rcbench-node-ws169-merged-<version>.bin` nach 0x0 über USB ([Bauen und Flashen](Nodes-ws169-de.md#bauen-und-flashen)); es startet in der Rolle ANGLE |
 
-Die Rückseite mit dem Schlitz und die Klammern des 1.69 sind gedruckt und
-passen. Die Vorderseite, die Rückseite ohne den Schlitz und die Platte sind in
-dieser Form nicht gedruckt. Gemessen ist nichts. Drucke die Vorderseite mit
+Die Rückseite mit dem Schlitz des 1.69 ist gedruckt und passt. Die
+Vorderseite in dieser Form und die Rückseite ohne den Schlitz sind nicht zur
+Probe gedruckt. Gemessen ist nichts. Drucke die Vorderseite mit
 dem flachen Rand auf dem Druckbett: Drehe die Datei im Slicer um. Gib ihr
 einen Brim von 5mm nur außen und keine Stützen.
 
