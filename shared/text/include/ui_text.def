@@ -6291,6 +6291,9 @@ UI_TEXT(PBW_BEFORE_NEUTRAL, 32,
 UI_TEXT(PBW_NEUTRAL, 32,
     "The servo's center is off",
     "Servo-Mitte liegt falsch")
+UI_TEXT(PBW_NEW_CENTER, 32,
+    "Center is out of its range",
+    "Mitte außerhalb des Bereichs")
 UI_TEXT(PBW_RANGE, 32,
     "The servo needs wider pulses",
     "Servo braucht weitere Pulse")
@@ -6423,6 +6426,9 @@ UI_TEXT(PBC_PULSE, 84,
 UI_TEXT(PBC_NEUTRAL, 84,
     "Check the servo's NEUTRAL in its programmer.",
     "Prüfe NEUTRAL des Servos im Programmer.")
+UI_TEXT(PBC_NEW_CENTER, 84,
+    "Set the linkage closer by hand, then the center again.",
+    "Stelle die Anlenkung von Hand näher ein, dann die Mitte noch einmal.")
 UI_TEXT(PBC_BLOCK, 84,
     "Turn the surface by hand, all off: it has to move freely.",
     "Bewege das Ruder von Hand, alles aus: Es muss leicht gehen.")

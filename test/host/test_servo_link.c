@@ -586,6 +586,24 @@ TEST_CASE(a_target_change_the_page_reports_is_noted_for_the_rate)
     CHECK_EQ(servo_link_hz_sent(), 0u);
 }
 
+/* The time of the last position the far end took: one that is not answered, or
+ * that the link is down for, leaves it. */
+TEST_CASE(a_position_not_taken_leaves_the_time_of_the_last)
+{
+    up(6u, 0x01u);
+    s_now = 5000u;
+    servo_link_apply(pos(1520u), true, 0u);
+    CHECK_EQ(servo_link_position_ms(), 5000u);
+    s_now += 100u;
+    servo_link_service(true);                   /* said again and taken */
+    CHECK_EQ(servo_link_position_ms(), 5000u + 100u);
+    const uint32_t last = servo_link_position_ms();
+    s_now += 100u;
+    servo_link_service(false);
+    servo_link_apply(pos(1522u), false, 0u);
+    CHECK_EQ(servo_link_position_ms(), last);
+}
+
 /* ------------------------------------------------ limits, timeouts, aborts */
 
 TEST_CASE(a_hold_unrepeated_for_more_than_500_ms_is_let_go)
@@ -1146,6 +1164,7 @@ int main(void)
     RUN(an_unanswered_rate_reset_is_tried_again_until_it_lands);
     RUN(a_rate_not_known_is_settled_while_armed_before_the_hold);
     RUN(a_target_change_the_page_reports_is_noted_for_the_rate);
+    RUN(a_position_not_taken_leaves_the_time_of_the_last);
     RUN(a_hold_unrepeated_for_more_than_500_ms_is_let_go);
     RUN(a_hold_asked_499_or_500_ms_after_the_last_is_held_and_owes_nothing);
     RUN(a_hold_asked_501_ms_after_the_last_owes_the_release_until_paid);

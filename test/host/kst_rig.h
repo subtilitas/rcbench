@@ -60,6 +60,9 @@ typedef struct {
     prog_supply_t *psup;
     bool no_beat;              /* the panel's heartbeat is not trusted */
     bool sup_on;
+    bool sup_off_held;         /* an OFF came under the port's hold: its own
+                                  ON is refused until it lets go, as the
+                                  IOmcu does (link_pages.h) */
     uint16_t sup_mv, sup_ma;
     unsigned sup_sets;
     uint16_t vin_mv;           /* its input; 0 is RIG_VIN_MV */
@@ -143,7 +146,7 @@ static inline bool rig_hw_supply_set(void *ctx, bool on, uint16_t mv,
     if (g_rig.psup != NULL) {
         return prog_supply_port_set(g_rig.psup, on, !g_rig.no_beat);
     }
-    if (!g_rig.rail || g_rig.rail_deaf) {
+    if (!g_rig.rail || g_rig.rail_deaf || (on && g_rig.sup_off_held)) {
         return false;
     }
     g_rig.sup_sets++;

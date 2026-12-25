@@ -1924,6 +1924,12 @@ bool kst_prog_journal_held(const kst_prog_t *p)
     return p->journal;
 }
 
+bool kst_prog_journal_in(const kst_prog_t *p, kst_field_id_t fid)
+{
+    return p->journal && kst_field_get(&p->journal_img, fid)
+                             != kst_field_get(&p->journal_target, fid);
+}
+
 bool kst_prog_journal_other(const kst_prog_t *p)
 {
     return p->journal && p->journal_other;

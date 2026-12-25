@@ -103,6 +103,7 @@ set(SRCS
     servo_run_held.c
     servo_run_result.c
     servo_run_watch.c
+    servo_run_fine.c
     servo_orig_keep.c
     servo_ready.c
     servo_power_view.c

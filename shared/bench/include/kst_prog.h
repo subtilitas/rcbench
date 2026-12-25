@@ -908,6 +908,15 @@ bool kst_prog_journal(const kst_prog_t *p);
  */
 bool kst_prog_journal_held(const kst_prog_t *p);
 /**
+ * @brief A record of an interrupted write is held whose write changed a
+ *        field: the servo may hold a part of its two registers.
+ *
+ * @param p   The programmer state.
+ * @param fid The field.
+ * @return true then.
+ */
+bool kst_prog_journal_in(const kst_prog_t *p, kst_field_id_t fid);
+/**
  * @brief The servo read cannot be the one of the interrupted write: it is on
  *        another port, or a register of it holds neither the record's value nor
  *        the write's target.

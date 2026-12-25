@@ -30,12 +30,12 @@
  * servo holds (servo_fine_held_t).
  *
  * What ends it by itself: SERVO_FINE_IDLE_MS without a touch in HOLD or
- * CHECK, a sample at SERVO_FINE_HARD_MA, window means over
- * SERVO_FINE_PUSH_MA for SERVO_FINE_PUSH_MS, no window for
- * SERVO_FINE_WIN_MS, a pulse the IOmcu did not take for SERVO_FINE_ACK_MS,
- * a supply that changed outside the session, a step that does not come to
- * its end in its time.  A resting current ends nothing: a linkage that
- * presses is what the page is there for.
+ * CHECK, window means over SERVO_FINE_PUSH_MA for SERVO_FINE_PUSH_MS, a
+ * pulse the IOmcu did not take for SERVO_FINE_ACK_MS, a step that does not
+ * come to its end in its time.  A resting current ends nothing: a linkage
+ * that presses is what the page is there for.  It runs inside LIMIT RUN's
+ * shell (servo_limrun_cfg_t.fine), which has the protections of every run:
+ * the highest current, the meter's silence, the supply, STOP.
  *
  * Which way NEUTRAL turns a KST servo is not measured: SERVO_FINE_KST_SIGN
  * is SERVO_FINE_SIGN_NONE, and a write is refused with it.
@@ -65,15 +65,11 @@ extern "C" {
 #define SERVO_FINE_IDLE_MS 600000u
 /** @brief Of that, the last part a page counts down, ms. */
 #define SERVO_FINE_LAST_MS 60000u
-/** @brief A 1ms sample at this ends the run, mA. */
-#define SERVO_FINE_HARD_MA 3000
 /** @brief Window means over this, mA, ... */
 #define SERVO_FINE_PUSH_MA 1000
 /** @brief ... for this long end the run, ms.  Chosen, not measured: a ball
  *         link that snaps on pushes the horn for a moment. */
 #define SERVO_FINE_PUSH_MS 1500u
-/** @brief No meter window for this long ends the run, ms. */
-#define SERVO_FINE_WIN_MS SERVO_TEST_WIN_STALE_MS
 /** @brief A pulse that the IOmcu did not take for this long ends the run, ms:
  *         after 500ms without one it gives the middle of the range by
  *         itself. */
@@ -133,9 +129,7 @@ typedef enum {
     SERVO_FINE_END_STOP,      /**< STOP, STOP RUN or an OFF              */
     SERVO_FINE_END_IDLE,      /**< no touch for SERVO_FINE_IDLE_MS       */
     SERVO_FINE_END_PUSH,      /**< the current of a servo that pushes    */
-    SERVO_FINE_END_METER,     /**< no meter window, or one past its range */
     SERVO_FINE_END_PULSE,     /**< the IOmcu did not take the pulse      */
-    SERVO_FINE_END_SUPPLY,    /**< the supply changed                    */
     SERVO_FINE_END_BENCH,     /**< ARMED or SAFE did not come, or went   */
     SERVO_FINE_END_REST,      /**< it did not come to rest               */
     SERVO_FINE_END_CONNECT,   /**< no servo read                         */
@@ -144,7 +138,7 @@ typedef enum {
     SERVO_FINE_END_WRITE,     /**< the write failed, or another value was
                                    read back                             */
     SERVO_FINE_END_LEAVE,     /**< the port did not come back            */
-    SERVO_FINE_END_ERROR,     /**< an error of the bench                 */
+    SERVO_FINE_END_ERROR,     /**< the shell ended it: its reason counts  */
 } servo_fine_end_t;
 
 /** @brief The center in the servo. */
@@ -155,6 +149,18 @@ typedef enum {
                                   as nothing                             */
 } servo_fine_held_t;
 
+/** @brief What a person asks of FINE CENTER. */
+typedef enum {
+    SERVO_FINE_ASK_TOUCH = 0, /**< a finger anywhere: the time starts anew */
+    SERVO_FINE_ASK_DOWN,      /**< `-`, a tap or a repeat                  */
+    SERVO_FINE_ASK_UP,        /**< `+`                                     */
+    SERVO_FINE_ASK_ZERO,      /**< TO 0                                    */
+    SERVO_FINE_ASK_WRITE,     /**< the write's 2s hold is complete         */
+    SERVO_FINE_ASK_ADJUST,    /**< ADJUST                                  */
+    SERVO_FINE_ASK_BACK,      /**< the 2s hold of OLD CENTER BACK is       */
+    SERVO_FINE_ASK_STRAIGHT,  /**< STANDS STRAIGHT                         */
+} servo_fine_ask_t;
+
 /** @brief What the servo's registers say, 0.1us. */
 typedef struct {
     uint16_t neutral_dus; /**< NEUTRAL                                   */
@@ -162,7 +168,8 @@ typedef struct {
     uint16_t upper_dus;   /**< PULSE UPPER                               */
 } servo_fine_read_t;
 
-/** @brief What the caller is to do, once; it clears what it did. */
+/** @brief What the caller is to do, once; it clears it, all of it at once if
+ *         it likes: nothing here is read back. */
 typedef struct {
     bool     arm;       /**< switch the bench to ARMED                   */
     bool     safe;      /**< switch it to SAFE                           */
@@ -176,7 +183,6 @@ typedef struct {
 /** @brief What the caller sees of the bench in a frame. */
 typedef struct {
     bool     armed;      /**< the bench reads ARMED                      */
-    bool     supply;     /**< the supply is as the start left it         */
     uint32_t ack_age_ms; /**< since the IOmcu took a position last, ms   */
 } servo_fine_in_t;
 
@@ -194,12 +200,12 @@ typedef struct {
     bool     back;       /**< the write brings the first center back     */
     bool     read;       /**< @c was_dus holds                           */
     bool     sent;       /**< a write is out, its answer is not in       */
+    uint16_t sent_dus;   /**< the center the last write sent, 0.1us      */
     uint16_t was_dus;    /**< the center it came with, 0.1us             */
     uint16_t now_dus;    /**< the center as last read, 0.1us             */
     uint32_t since_ms;   /**< in this state since, ms                    */
     uint32_t touch_ms;   /**< the last touch, ms                         */
     uint32_t walk_ms;    /**< the last step back, ms                     */
-    uint32_t win_ms;     /**< the last meter window, ms                  */
     uint32_t push_ms;    /**< over SERVO_FINE_PUSH_MA since, ms          */
     bool     push;       /**< @c push_ms holds                           */
     bool     rest;       /**< the three below hold                       */
@@ -295,6 +301,9 @@ void servo_fine_connected(servo_fine_t *f, const servo_fine_read_t *r,
  *  @param now_ms The time, ms. */
 void servo_fine_written(servo_fine_t *f, const servo_fine_read_t *r,
                         uint32_t now_ms);
+/** @brief The write did not go out: the servo holds what it held.
+ *  @param f The run. */
+void servo_fine_refused(servo_fine_t *f);
 /** @brief LEAVE's answer.  @param f The run.  @param ok The port is back.
  *  @param now_ms The time, ms. */
 void servo_fine_left(servo_fine_t *f, bool ok, uint32_t now_ms);

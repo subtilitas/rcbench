@@ -118,7 +118,6 @@ bool servo_fine_start(servo_fine_t *f, uint16_t center_us,
     memset(f, 0, sizeof(*f));
     f->center_us = center_us;
     f->sign      = (uint8_t)sign;
-    f->win_ms    = now_ms;
     f->pend.arm  = true;
     go(f, SERVO_FINE_ARM, now_ms);
     return true;
@@ -211,14 +210,10 @@ void servo_fine_tick(servo_fine_t *f, const servo_fine_in_t *in,
     }
     const bool drives = servo_fine_driven(f)
                         && f->state != (uint8_t)SERVO_FINE_ARM;
-    if (!session(f) && !in->supply) {
-        finish(f, SERVO_FINE_END_SUPPLY);
-    } else if (drives && !in->armed) {
+    if (drives && !in->armed) {
         finish(f, SERVO_FINE_END_BENCH);
     } else if (drives && in->ack_age_ms > SERVO_FINE_ACK_MS) {
         finish(f, SERVO_FINE_END_PULSE);
-    } else if (due(now_ms, f->win_ms, SERVO_FINE_WIN_MS)) {
-        finish(f, SERVO_FINE_END_METER);
     } else {
         state_tick(f, in, now_ms);
     }
@@ -262,17 +257,6 @@ void servo_fine_window(servo_fine_t *f, const servo_test_win_t *w)
     }
     const uint32_t at = w->taken_ms;
     const int32_t mean = mag(w->mean_ma);
-    f->win_ms = at;
-    if (w->clipped != 0u) {
-        finish(f, SERVO_FINE_END_METER);
-        return;
-    }
-    if (mag(w->max_ma) >= SERVO_FINE_HARD_MA
-        || mag(w->min_ma) >= SERVO_FINE_HARD_MA
-        || mean >= SERVO_FINE_HARD_MA) {
-        finish(f, SERVO_FINE_END_PUSH);
-        return;
-    }
     if (mean <= SERVO_FINE_PUSH_MA) {
         f->push = false;
     } else if (!f->push) {
@@ -415,6 +399,7 @@ void servo_fine_connected(servo_fine_t *f, const servo_fine_read_t *r,
     }
     f->pend.write = true;
     f->pend.dus   = to;
+    f->sent_dus   = to;
     f->sent       = true;
     go(f, SERVO_FINE_WRITE, now_ms);
 }
@@ -433,13 +418,20 @@ void servo_fine_written(servo_fine_t *f, const servo_fine_read_t *r,
     f->now_dus = r->neutral_dus;
     f->held    = (uint8_t)(same(f->now_dus, f->was_dus)
                                ? SERVO_FINE_HELD_OLD : SERVO_FINE_HELD_NEW);
-    if (!same(f->now_dus, f->pend.dus)) {
+    if (!same(f->now_dus, f->sent_dus)) {
         finish(f, SERVO_FINE_END_WRITE);
         return;
     }
     f->wrote_us   = f->back ? 0 : f->us;
     f->pend.leave = true;
     go(f, SERVO_FINE_LEAVE, now_ms);
+}
+
+void servo_fine_refused(servo_fine_t *f)
+{
+    if (f != NULL && f->state == (uint8_t)SERVO_FINE_WRITE) {
+        f->sent = false;
+    }
 }
 
 void servo_fine_left(servo_fine_t *f, bool ok, uint32_t now_ms)
@@ -453,7 +445,6 @@ void servo_fine_left(servo_fine_t *f, bool ok, uint32_t now_ms)
     }
     f->us       = 0;
     f->push     = false;
-    f->win_ms   = now_ms;
     f->pend.arm = true;
     go(f, SERVO_FINE_ARM, now_ms);
 }

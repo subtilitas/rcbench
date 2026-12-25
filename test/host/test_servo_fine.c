@@ -6,7 +6,7 @@
  * the way through a write to the check, back to the first center and on; a
  * wrong sign seen at the check; every end in every state asks SAFE and the
  * supply off and nothing on again; what the servo holds after a cut write;
- * the current limits, the time without a touch, a pulse not taken; the
+ * the current's limit, the time without a touch, a pulse not taken; the
  * clock's wrap.
  *
  * SPDX-License-Identifier: MIT
@@ -80,7 +80,6 @@ static void run(rig_t *g, uint32_t ms)
     for (uint32_t k = 0u; k < ms; k += 10u) {
         g->now += 10u;
         bench(g);
-        g->in.supply = g->on;
         servo_fine_tick(&g->f, &g->in, g->now);
         if ((int32_t)(g->now - g->win) >= 50) {
             g->win = g->now;
@@ -98,20 +97,18 @@ static bool to(rig_t *g, servo_fine_state_t s)
 {
     for (int k = 0; k < 1000 && g->f.state != (uint8_t)s; ++k) {
         run(g, 10u);
-        servo_fine_do_t *d = &g->f.pend;
         if (g->f.state == (uint8_t)s) {
             break;
         }
+        const servo_fine_do_t took = g->f.pend, *d = &took;
+        memset(&g->f.pend, 0, sizeof(g->f.pend));
         if (d->connect) {
-            d->connect = false;
             servo_fine_connected(&g->f, &g->servo, g->now);
         } else if (d->write) {
-            d->write = false;
             ++g->writes;
             g->servo.neutral_dus = d->dus;
             servo_fine_written(&g->f, &g->servo, g->now);
         } else if (d->leave) {
-            d->leave = false;
             servo_fine_left(&g->f, true, g->now);
         }
     }
@@ -347,17 +344,13 @@ TEST_CASE(every_end_in_every_state_switches_all_off_and_nothing_on)
 TEST_CASE(a_lost_bench_ends_each_state_that_needs_it)
 {
     for (int s = SERVO_FINE_ARM; s <= SERVO_FINE_CHECK; ++s) {
-        const bool sess = s >= SERVO_FINE_CONNECT && s <= SERVO_FINE_LEAVE;
         rig_t g;
         rig_at(&g, (servo_fine_state_t)s);
-        servo_fine_in_t in = { .armed = s != SERVO_FINE_ARM, .supply = false };
-        servo_fine_tick(&g.f, &in, g.now);  /* the supply went */
-        CHECK_EQ(g.f.end, sess ? SERVO_FINE_END_NONE : SERVO_FINE_END_SUPPLY);
-
+        servo_fine_in_t in;
         const bool drives = s == SERVO_FINE_CENTER || s == SERVO_FINE_HOLD
                             || s == SERVO_FINE_CHECK;
         rig_at(&g, (servo_fine_state_t)s);
-        in = (servo_fine_in_t){ .armed = true, .supply = true,
+        in = (servo_fine_in_t){ .armed = true,
                                 .ack_age_ms = SERVO_FINE_ACK_MS };
         servo_fine_tick(&g.f, &in, g.now);
         CHECK_EQ(g.f.end, SERVO_FINE_END_NONE);
@@ -367,14 +360,10 @@ TEST_CASE(a_lost_bench_ends_each_state_that_needs_it)
         CHECK_EQ(g.f.end, drives ? SERVO_FINE_END_PULSE : SERVO_FINE_END_NONE);
 
         rig_at(&g, (servo_fine_state_t)s);
-        in = (servo_fine_in_t){ .armed = false, .supply = true };
+        in = (servo_fine_in_t){ .armed = false };
         servo_fine_tick(&g.f, &in, g.now);  /* SAFE by itself */
         CHECK_EQ(g.f.end, drives ? SERVO_FINE_END_BENCH : SERVO_FINE_END_NONE);
 
-        rig_at(&g, (servo_fine_state_t)s);
-        in.armed = s != SERVO_FINE_ARM;
-        servo_fine_tick(&g.f, &in, g.f.win_ms + SERVO_FINE_WIN_MS);
-        CHECK_EQ(g.f.end, SERVO_FINE_END_METER);
     }
 }
 
@@ -392,9 +381,8 @@ TEST_CASE(a_step_that_does_not_come_ends_the_run)
     for (unsigned i = 0u; i < sizeof(k) / sizeof(k[0]); ++i) {
         rig_t g;
         rig_at(&g, k[i].s);
-        const servo_fine_in_t in = { .armed = k[i].armed, .supply = true };
+        const servo_fine_in_t in = { .armed = k[i].armed };
         const uint32_t end = g.f.since_ms + k[i].ms;
-        g.f.win_ms = end;
         servo_fine_tick(&g.f, &in, end - 1u);
         CHECK_EQ(g.f.end, SERVO_FINE_END_NONE);
         servo_fine_tick(&g.f, &in, end);
@@ -458,28 +446,18 @@ TEST_CASE(the_current_ends_it_at_its_limits_and_not_before)
     run(&g, 100u);
     CHECK_EQ(g.f.end, SERVO_FINE_END_PUSH);
 
-    servo_test_win_t w = { .current = true };
-    rig_at(&g, SERVO_FINE_HOLD);
-    w.taken_ms = g.now;
-    w.max_ma = SERVO_FINE_HARD_MA - 1;
+    /* Outside HOLD too, and a window without a current counts as none. */
+    rig_at(&g, SERVO_FINE_CHECK);
+    servo_test_win_t w = { .current = true, .taken_ms = g.now,
+                           .mean_ma = SERVO_FINE_PUSH_MA + 1 };
+    servo_fine_window(&g.f, &w);
+    w.taken_ms += SERVO_FINE_PUSH_MS;
+    w.current = false;
     servo_fine_window(&g.f, &w);
     CHECK_EQ(g.f.end, SERVO_FINE_END_NONE);
-    w.min_ma = -SERVO_FINE_HARD_MA;
+    w.current = true;
     servo_fine_window(&g.f, &w);
     CHECK_EQ(g.f.end, SERVO_FINE_END_PUSH);
-
-    rig_at(&g, SERVO_FINE_CHECK);
-    w = (servo_test_win_t){ .current = true, .clipped = 1u,
-                            .taken_ms = g.now };
-    servo_fine_window(&g.f, &w);
-    CHECK_EQ(g.f.end, SERVO_FINE_END_METER);
-
-    /* A window without a current counts as none. */
-    rig_at(&g, SERVO_FINE_HOLD);
-    const uint32_t last = g.f.win_ms;
-    w = (servo_test_win_t){ .taken_ms = last + 100u };
-    servo_fine_window(&g.f, &w);
-    CHECK_EQ(g.f.win_ms, last);
 }
 
 TEST_CASE(a_servo_that_does_not_rest_ends_the_way_to_the_center)
@@ -544,7 +522,7 @@ TEST_CASE(null_and_idle_are_no_run)
 {
     servo_fine_t f;
     memset(&f, 0, sizeof(f));
-    const servo_fine_in_t in = { .supply = true };
+    const servo_fine_in_t in = { .armed = true };
     servo_fine_tick(&f, &in, 5u);
     servo_fine_touch(&f, 5u);
     servo_fine_stop(&f, SERVO_FINE_END_STOP);

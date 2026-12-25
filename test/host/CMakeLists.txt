@@ -2539,6 +2539,10 @@ rcbench_suite(servo_run_center)
 target_sources(test_servo_run_center PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_center PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+rcbench_suite(servo_run_fine)
+target_sources(test_servo_run_fine PRIVATE servo_run_probe.c)
+target_include_directories(test_servo_run_fine PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
 rcbench_suite(servo_run_code)
 target_sources(test_servo_run_code PRIVATE servo_run_probe.c)
 target_include_directories(test_servo_run_code PRIVATE

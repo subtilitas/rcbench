@@ -2146,8 +2146,32 @@ static inline bool test_needs_hv(void)
 }
 
 /** @brief The configuration in force (servo_run.h) is a center run: the limit
- *         run brings the servo to PULSE CENTER alone.  @return true then */
+ *         run brings the servo to PULSE CENTER and reads nothing first; FINE
+ *         CENTER is one too.  @return true then */
 bool lim_center_only(void);
+/** @brief It is FINE CENTER, one of the two lim_center_only() is.
+ *  @return true then */
+bool lim_fine(void);
+/** @brief CENTER and FINE CENTER: a write of the servo on this port was
+ *         interrupted and not looked at since.
+ *  @return the KST page's words; NULL for none */
+const char *lim_journal_why(void);
+/** @brief FINE CENTER on a supply that the bench does not switch.
+ *  @return why it cannot start; NULL */
+const char *lim_fine_supply_why(void);
+/** @brief FINE CENTER: how old the last pulse is that the IOmcu took.
+ *  @return it, ms */
+uint32_t lim_fine_ack_age(void);
+/** @brief FINE CENTER: the programmer's step ended.  @param ok well */
+void lim_fine_poll(bool ok);
+/** @brief FINE CENTER's write.  @param dus NEUTRAL, 0.1us
+ *  @return false for one refused before it went out */
+bool lim_fine_write(uint16_t dus);
+/** @brief The run is over: FINE CENTER's record of the old center. */
+void lim_fine_ended(void);
+/** @brief A person's ask of FINE CENTER, and what it asks done.
+ *  @param ask it  @return whether it was taken */
+bool lim_fine_do(servo_fine_ask_t ask);
 
 /**
  * @brief The run drives the programming port: a KST or Chaservo servo is read

@@ -86,6 +86,9 @@ static struct {
     unsigned p5_ons, p5_offs;
     /* ARM dropped by the bench, whatever asks it. */
     bool no_arm;
+    bool no_ack;            /* the IOmcu takes no position any more */
+    bool pd_poll;           /* the PD mini is read every 100ms, and an OFF
+                               under a port's hold keeps its ON away */
     unsigned pd_ons;        /* the supply's ON taken */
     /* The servo rail as the INA3221 reads it: 6000mV while its supply is
      * on, 0V while off -- the carrier's PROG 5V as the box reads it back,
@@ -241,6 +244,8 @@ static inline void ra_commands(void)
         if (sc.off) {
             ra.offs++;
             g_rig.sup_on = false;
+            g_rig.sup_off_held = ra.pd_poll
+                                 && kst_prog_state(M) != KST_PROG_PWM;
         } else if (sc.on && ra_failsafe()) {
             ra.refused++;       /* the IOmcu refuses it: stays off */
         } else if (sc.on) {
@@ -408,6 +413,11 @@ static inline void ra_ms(uint32_t ms)
         } else if (ra.enc && g_rig.ms % 40u == 0u) {
             ra_encoder();
         }
+        if (ra.pd_poll && g_rig.ms % 100u == 0u) {
+            g_rig.sup_off_held = g_rig.sup_off_held
+                                 && kst_prog_state(M) != KST_PROG_PWM;
+            ra_pd_reading(g_rig.sup_on);
+        }
         if (g_rig.ms % 20u == 0u) {
             servo_screen_clock(g_rig.ms);
             ra_p5();
@@ -422,6 +432,9 @@ static inline void ra_ms(uint32_t ms)
                                        && !kst_panel_holds_port()
                                        && (!ra.port_rule || ra.port_pwm));
             ra_commands();
+            if (ra.armed && !ra.no_ack) {
+                servo_screen_set_position_ms(g_rig.ms);
+            }
             scr->tick(0.02f);
             servo_screen_service();
             ra_drain();
