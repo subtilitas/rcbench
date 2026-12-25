@@ -727,7 +727,8 @@ number and each position's result, `batch_NNN.csv` beside it a line per servo
 with the goals, the throws, the ends, the currents, the servo as the run left it
 and the name of the run's own file. At most 6,144 bytes, with a checksum. The
 next GO waits until the last result is on the card. A power loss costs at most
-the run under way.
+the run under way. The bench writes no automatic log beside the runs of a batch, CENTER
+included ([Servo](Servo.md#labelled-servos-filing)).
 
 `batch_NNN.csv` is format 3; the panel reads formats 1 and 2 as well. A row of format 2 ends
 after `restore_2`; one of format 1 has no

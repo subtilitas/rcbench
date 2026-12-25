@@ -769,7 +769,9 @@ der Serie und das Ergebnis jeder Position, `batch_NNN.csv` daneben eine Zeile je
 Servo mit den Zielen, den Ausschlägen, den Enden, den Strömen, dem Servo, wie
 der Lauf es hinterließ, und dem Namen der Datei des Laufs. Höchstens 6.144
 Bytes, mit einer Prüfsumme. Der nächste GO wartet, bis das letzte Ergebnis auf
-der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf.
+der Karte ist. Ein Stromausfall kostet höchstens den laufenden Lauf. Neben den
+Läufen einer Serie, ZUR MITTE eingeschlossen, schreibt der Prüfstand keine
+Auto-Aufzeichnung ([Servo](Servo-de.md#gelabelte-servos-ablage)).
 
 `batch_NNN.csv` hat Format 3; das Panel liest auch Format 1 und 2. Eine Zeile von Format 2 endet
 nach `restore_2`; eine von Format 1 hat keine

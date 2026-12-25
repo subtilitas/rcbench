@@ -1101,6 +1101,8 @@ static void apply(const servo_seq_do_t *d, const char *refused)
         svs_all_off();
         name_failure(refused);
     }
+    /* In this frame, whose commands go out after it. */
+    test_tell();
     ++s.ctrl_rev;
 }
 
@@ -1243,6 +1245,7 @@ void svs_seq_end(servo_test_abort_t why)
         /* The leave switches the outputs itself: SAFE, and the ports' 5V
          * kept for another SERVO screen. */
         drop_failure();
+        test_tell();
         ++s.arm_rev;
         return;
     }

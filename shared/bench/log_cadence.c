@@ -94,6 +94,28 @@ uint32_t log_cadence_lost(const log_cadence_t *c)
     return c->lost;
 }
 
+/** @brief log_cadence_held_t's st. */
+enum { HELD_NOT = 0, HELD_RUN, HELD_TAIL };
+
+bool log_cadence_held(log_cadence_held_t *h, bool run, bool armed,
+                      bool supply_on, uint32_t now_ms)
+{
+    if (run || (h->st == HELD_RUN && armed)) {
+        h->st = HELD_RUN;
+        return true;
+    }
+    if (h->st == HELD_RUN) {
+        h->st      = HELD_TAIL;
+        h->safe_ms = now_ms;
+    }
+    if (h->st == HELD_TAIL
+        && (armed || !supply_on
+            || (uint32_t)(now_ms - h->safe_ms) >= LOG_CADENCE_TAIL_MS)) {
+        h->st = HELD_NOT;
+    }
+    return h->st != HELD_NOT;
+}
+
 log_run_kind_t log_cadence_wanted(bool auto_logs, bool armed, bool motor,
                                   bool supply_on, log_run_kind_t now)
 {

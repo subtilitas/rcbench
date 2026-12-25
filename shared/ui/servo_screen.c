@@ -673,7 +673,7 @@ void svs_reset(void)
  * @brief Whether a run is under way, told to the panel where it changes
  *        (servo_screen_on_testing()): after every call that can start or end
  *        the engine's run.  Kept outside the screen's state, which a reset
- *        clears.
+ *        clears.  And whether a run holds the bench (servo_screen_on_held()).
  */
 typedef struct {
     void (*told)(bool running); /**< servo_screen_on_testing()'s, or NULL */
@@ -682,23 +682,39 @@ typedef struct {
 
 /** @brief The one instance. */
 static testing_tell_t s_tell;
+/** @brief servo_screen_on_held()'s. */
+static testing_tell_t s_held;
+
+/** @brief @p is told where it differs from the last.  @param t Whom to tell.
+ *         @param is What is so now. */
+static void tell(testing_tell_t *t, bool is)
+{
+    if (is != t->last) {
+        t->last = is;
+        if (t->told != NULL) {
+            t->told(is);
+        }
+    }
+}
 
 void test_tell(void)
 {
     const bool running = servo_test_running(&s.test)
                          || servo_limrun_running(&s.lim)
                          || servo_rauto_running(&s.ra.run);
-    if (running != s_tell.last) {
-        s_tell.last = running;
-        if (s_tell.told != NULL) {
-            s_tell.told(running);
-        }
-    }
+    tell(&s_tell, running);
+    tell(&s_held, running || s.lim_leaving || s.ra.leaving
+                      || (svs_seq_busy() && !drive_shown()));
 }
 
 void servo_screen_on_testing(void (*told)(bool running))
 {
     s_tell.told = told;
+}
+
+void servo_screen_on_held(void (*told)(bool held))
+{
+    s_held.told = told;
 }
 
 /*

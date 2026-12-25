@@ -2932,6 +2932,13 @@ LIMIT RUN's and RUDDER AUTO's) ends with the SERVO LABEL block:
   recorded.` The other 3 kinds of that servo keep counting.
 - USER LOGS and AUTO LOGS still decide whether a test or a SERVO run
   writes a file.
+- LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and a plane's CENTER switch to
+  ARMED and the supply on by themselves, and start no automatic log:
+  no `servo run_NNN.csv`, `SERVOnnn.CSV` or `SUPPLnnn.CSV` from the first step
+  of the hold to SAFE and the supply off after the end, 2000ms at most for the
+  supply. One that is open ends there. With USER LOGS OFF these runs
+  leave no file; CENTER never writes one. The same holds for
+  a run that PLANE starts.
 - Without an active servo every run goes to its log folder,
   `ATESTnnn.CSV` and the like.
 - A scan of a servo with runs on the card sets DUT NAME from its

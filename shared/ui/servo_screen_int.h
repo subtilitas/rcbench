@@ -981,7 +981,8 @@ sweep_cfg_t sweep_cfg_now(void);
 
 /* Whether a run is under way, told to the panel where it changes, and a
  * supply sample as a run reads it: both runs' (servo_screen_on_testing()). */
-/** @brief Tells the panel whether a run is under way, where that changes. */
+/** @brief Tells the panel whether a run is under way and whether one holds the
+ *         bench, where that changes. */
 void test_tell(void);
 servo_test_reading_t test_reading_of(const supply_state_t *st);
 

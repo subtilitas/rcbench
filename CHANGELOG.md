@@ -6,6 +6,10 @@ history is in git.
 
 ## Unreleased
 
+- LIMIT RUN, RUDDER AUTO, the AUTOMATIC TEST and every run of a PLANE batch on the bench start no automatic
+  log. With Auto logs ON each ARM inside one wrote a `servo run_NNN.csv` or `SERVOnnn.CSV` with no row of the
+  run, beside the file of the run itself. ARM on LIVE, SWEEP and RUDDER writes one as before
+  ([Labelled servos: filing](docs/Servo.md#labelled-servos-filing)).
 - Safety: a write of a KST or Chaservo servo's NEUTRAL that was cut keeps CENTER of a PLANE batch from
   starting on that port, of the bench or of a servo node, until its record is gone: on SERVO, tab KST,
   READ ALL, then RESTORE, or discard the record. The servo went to a center made of an old and a new half

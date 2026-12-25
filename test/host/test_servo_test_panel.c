@@ -1040,6 +1040,47 @@ static void told_testing(bool running)
     }
 }
 
+/* What servo_screen_on_held() was told. */
+static struct {
+    bool     held;
+    unsigned takes, gives;
+} hold_word;
+
+static void told_held(bool held)
+{
+    hold_word.held = held;
+    hold_word.takes += held ? 1u : 0u;
+    hold_word.gives += held ? 0u : 1u;
+}
+
+/* TEST takes the bench once, with the hold, and gives it back once, by its
+ * end or a STOP; ARM's own steps on LIVE take nothing. */
+TEST_CASE(a_test_holds_the_bench_from_its_steps_to_its_end)
+{
+    for (int stop = 0; stop < 2; ++stop) {
+        bench_on_ina();
+        memset(&hold_word, 0, sizeof(hold_word));
+        servo_screen_on_held(told_held);
+        hold_start(2.3f);
+        CHECK(servo_screen_testing());
+        CHECK(hold_word.held);
+        CHECK_EQ(hold_word.takes, 1u);
+        bench_frames(3000u);
+        CHECK_EQ(hold_word.gives, 0u);
+        if (stop != 0) {
+            servo_screen_cancel_arm();
+            CHECK(!hold_word.held);
+        }
+        for (int i = 0; i < 600 && servo_screen_testing(); ++i) {
+            bench_frames(1000u);
+        }
+        CHECK(!servo_screen_testing());
+        CHECK_EQ(hold_word.takes, 1u);
+        CHECK_EQ(hold_word.gives, 1u);
+        servo_screen_on_held(NULL);
+    }
+}
+
 /* A run's start and its end are told inside the call that makes them, not
  * a frame later: the hold that starts it, and each thing that ends it --
  * the meter changing with a window or a supply sample, a supply reading
@@ -1293,6 +1334,7 @@ int main(void)
     RUN(a_stalled_servo_at_the_shipped_limits_ends_the_run);
     RUN(a_stall_at_out_of_reach_is_said_under_start_test);
     RUN(a_runs_start_and_end_are_told_where_they_happen);
+    RUN(a_test_holds_the_bench_from_its_steps_to_its_end);
     RUN(user_logs_off_sends_no_file_and_the_box_says_so);
     return test_summary("servo_test_panel");
 }

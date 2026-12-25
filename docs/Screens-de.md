@@ -1789,7 +1789,7 @@ Zeile leer außer in diesen:
 | `ERROR <Stelle>` | die letzte des Laufs | ein Fehler schaltete die Ausgänge ab; die Stelle nennt ihn |
 | `SAFE` | die letzte des Laufs | ein MOTOR- oder SERVO-Lauf endete mit dem Wechsel auf SAFE |
 | `OFF` | die letzte des Laufs | ein Netzteillauf endete mit dem abgeschalteten Ausgang |
-| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, oder ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs |
+| `END` | die letzte des Laufs | der Lauf endete bei eingeschalteten Ausgängen: Auto logs ausgeschaltet, ein Wechsel auf ARMED übernahm die Aufzeichnung des Netzteillaufs, oder ein Lauf von SERVO oder MODELL begann |
 | `CARD` | die erste Zeile nach einer Lücke | die Warteschlange des Loggers wies vor dieser Zeile eine oder mehr Zeilen ab |
 
 Die Stellen:
@@ -5246,7 +5246,7 @@ Ordner Auto-Aufzeichnungen und Ordner Testaufzeichnungen:
 
 | Ordner | Name | Lauf |
 | --- | --- | --- |
-| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | ein Schalten auf ARMED von LIVE, SWEEP oder RUDER auf SERVO; ein Lauf von SERVO oder MODELL beginnt keine ([Servo](Servo-de.md#gelabelte-servos-ablage)) |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | ein Schalten auf ARMED von ARM auf MOTOR & ESC oder einem Stick-Lauf auf dessen PROGRAMMIEREN |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | ein Einschalten des SUPPLY-Ausgangs, solange der Prüfstand SAFE ist |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | eine ARMED-Zeit des Servomoduls, eine Zeile je Fensterpaket, 57 Spalten ([Format](Servo-de.md#log)) |
@@ -8906,7 +8906,8 @@ wie eine verlorene Verbindung:
 - Die Einstellung Auto-Aufzeichnungen wird bei jedem Durchlauf der Control-Task gelesen.
   Schaltest du während eines Laufs auf AUS, wird seine Datei geschlossen.
   Schaltest du während eines ARMED- oder Netzteil-Laufs auf EIN, beginnt
-  eine neue Datei.
+  eine neue Datei, aber keine, solange ein Lauf von SERVO oder MODELL den
+  Prüfstand hält.
 - Testaufzeichnungen wird gelesen, wenn 2s HALTEN: ARM + START auf TEST
   oder LIMIT RUN den Lauf startet.
   Der Test behält den Zustand vom Start. Bei AUS

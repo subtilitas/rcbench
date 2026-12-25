@@ -1652,7 +1652,7 @@ these:
 | `ERROR <site>` | the run's last | an error switched the outputs off; the site names it |
 | `SAFE` | the run's last | a MOTOR or SERVO run ended by a switch to SAFE |
 | `OFF` | the run's last | a supply run ended by its output switched off |
-| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, or a switch to ARMED took the supply run's log |
+| `END` | the run's last | the run ended with its outputs on: Auto logs switched off, a switch to ARMED took the supply run's log, or a run of SERVO or PLANE started |
 | `CARD` | the first row after a gap | the logger's queue refused one or more rows before this row |
 
 The sites:
@@ -4838,7 +4838,7 @@ folder and User log folder under [Setup](#setup) > SD CARD:
 
 | Folder | Name | Run |
 | --- | --- | --- |
-| `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO |
+| `BENCH/LOGS` | `SERVOnnn.CSV` | one switch to ARMED from SERVO's LIVE, SWEEP or RUDDER; a run of SERVO or PLANE starts none ([Servo](Servo.md#labelled-servos-filing)) |
 | `BENCH/LOGS` | `MOTORnnn.CSV` | one switch to ARMED from MOTOR & ESC's ARM or a stick run on its PROGRAM |
 | `BENCH/LOGS` | `SUPPLnnn.CSV` | one switch-on of the SUPPLY output while the bench is SAFE |
 | `BENCH/LOGS` | `RSRVnnn.CSV` | one ARMED time of the servo node, a row a window packet, 57 columns ([format](Servo.md#log)) |
@@ -8218,7 +8218,7 @@ it meets a lost link:
   run shows.
 - Auto logs is read on every pass of the control task: switched OFF during
   a run it ends that run's file, switched ON during an ARMED or supply run
-  it starts one.
+  it starts one, but none while a run of SERVO or PLANE holds the bench.
 - User logs is read when TEST's or LIMIT RUN's HOLD 2s: ARM + START starts
   the run: a test keeps the state it started with. With it OFF, TEST's run
   card and run box and LIMIT RUN's state lines read `USER LOGS OFF` where

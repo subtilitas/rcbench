@@ -3116,6 +3116,14 @@ und RUDER AUTO) endet mit dem Block SERVO-ETIKETT:
   zählen weiter.
 - USER LOGS und AUTO LOGS entscheiden weiter, ob ein Test oder ein
   SERVO-Lauf eine Datei schreibt.
+- LIMIT RUN, RUDER AUTO, der AUTOMATISCHE TEST und ZUR MITTE eines Modells schalten
+  selbst auf ARMED und die Versorgung ein und beginnen keine
+  Auto-Aufzeichnung: keine `servo run_NNN.csv`, `SERVOnnn.CSV` oder
+  `SUPPLnnn.CSV` vom ersten Schritt des Haltens bis zu SAFE und zur
+  abgeschalteten Versorgung nach dem Ende, für die Versorgung höchstens
+  2000ms. Eine offene endet dort. Mit USER LOGS AUS hinterlassen diese Läufe
+  keine Datei; ZUR MITTE schreibt nie eine. Das gilt auch für einen
+  Lauf, den MODELL startet.
 - Ohne aktives Servo geht jeder Lauf in seinen Log-Ordner,
   `ATESTnnn.CSV` und so weiter.
 - Ein Scan eines Servos mit Läufen auf der Karte setzt DUT NAME aus seinen

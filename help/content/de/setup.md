@@ -183,7 +183,7 @@ Dieselbe Tabelle steht auf der [Seite Lizenzen](https://github.com/subtilitas/rc
 | Ordner Testaufzeichnungen | ein Ordner | `USER/LOGS` | wohin Testaufzeichnungen schreibt |
 
 - AUS erzeugt keine Datei, vergibt keine Nummer und unterdrückt Kartenmeldungen für diese Aufzeichnungsart.
-- Wird Auto-Aufzeichnungen während eines Laufs ausgeschaltet, endet dessen Datei an dieser Stelle. Einschalten während ARMED oder eines Netzteillaufs beginnt dort eine Datei.
+- Wird Auto-Aufzeichnungen während eines Laufs ausgeschaltet, endet dessen Datei an dieser Stelle. Einschalten während ARMED oder eines Netzteillaufs beginnt dort eine Datei. Ein Lauf von SERVO oder die Serie eines Modells beginnt keine: er schreibt seine eigene Datei unter Testaufzeichnungen.
 - Testaufzeichnungen wird ausgewertet, wenn `2s HALTEN: ARM + START` auf TEST oder LIMIT RUN den Lauf startet. Diese Wahl gilt bis zum Laufende. Bei AUS zeigt SERVO statt des Dateinamens `TESTAUFZEICHNUNGEN AUS`.
 - Bei Testaufzeichnungen EIN entscheidet BERICHT unter PRÜFLING in den OPTIONEN des SERVO-Hubs, ob `ATESTnnn.TXT` geschrieben wird.
 - Das Fehlerprotokoll `BENCH/RCBENCH.LOG` wird unabhängig von Auto-Aufzeichnungen geschrieben.

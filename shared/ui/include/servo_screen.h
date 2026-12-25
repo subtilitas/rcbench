@@ -584,6 +584,19 @@ void servo_screen_source(servo_source_id_t id, uint32_t changes);
 void servo_screen_on_testing(void (*told)(bool running));
 
 /**
+ * @brief @p told is called with true when a run, CENTER among them, takes the
+ * bench and with false when it gives it back: from the first of its start's
+ * steps, before they switch a supply on or arm, to its end, the
+ * programmer's LEAVE after it included.  The steps of ARM on LIVE, SWEEP and
+ * RUDDER are a person's and tell nothing.  Called as
+ * servo_screen_on_testing()'s is.  The panel's automatic log stays away
+ * between the two (log_cadence_held()).
+ *
+ * @param told the callback; NULL for none
+ */
+void servo_screen_on_held(void (*told)(bool held));
+
+/**
  * @brief Why the INA3221 is not the servo rail's meter now (servo_source_why()),
  * every frame with servo_screen_source().  A run started on the PD mini
  * with the INA3221 on in SETUP states it in its report.
