@@ -157,6 +157,7 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../testbench/touch-injector/cor
 target_compile_definitions(rcbench_gfx PUBLIC GFX_WORK_COUNT)
 
 set(UNDER_TEST
+    rcbench_base
     rcbench_gfx
     rcbench_theme
     rcbench_touch
