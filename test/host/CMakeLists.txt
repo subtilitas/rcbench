@@ -1952,6 +1952,7 @@ target_include_directories(test_analyser_raw PRIVATE
 # RECEIVER's supplies: the servo supply box's rectangles and lines
 # (analyser_supply_int.h).
 rcbench_suite(analyser_supply)
+rcbench_suite(analyser_supply_disarm)
 # RECEIVER's MAPPING tab: its faces (analyser_map_int.h).
 rcbench_suite(analyser_map)
 target_include_directories(test_analyser_map PRIVATE
@@ -1960,8 +1961,10 @@ target_include_directories(test_analyser_map PRIVATE
 rcbench_suite(prog_hold)
 target_include_directories(test_on_clear PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
-target_include_directories(test_analyser_supply PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+foreach(suite analyser_supply analyser_supply_disarm)
+    target_include_directories(test_${suite} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../shared/ui")
+endforeach()
 # The session's suites read its state through its private seam, esc_wire_int.h.
 foreach(suite esc_wire_panel esc_wire_rows esc_wire_write esc_wire_stages esc_wire_screens
         esc_wire_walk esc_wire_press esc_wire_node)
