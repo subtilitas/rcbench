@@ -173,7 +173,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | --- | --- | --- |
 | Modul RP2350-CAN, von Hand verdrahtet | `rcbench-iomcu-install.uf2` | `rcbench-iomcu-vX.Y.Z.zip` |
 | dasselbe Modul auf dem rbmod-Carrier | `rcbench-iomcu-rbmod-install.uf2` | `rcbench-iomcu-rbmod-vX.Y.Z.zip` |
-| rsn9-Carrier | `rcbench-iomcu-rsn9-install.uf2` | `rcbench-iomcu-rsn9-vX.Y.Z.zip` |
+| Servo Modul(9x) | `rcbench-iomcu-rsn9-install.uf2` | `rcbench-iomcu-rsn9-vX.Y.Z.zip` |
 | Panel | `rcbench-panel-merged.bin` | `rcbench-panel-p4-vX.Y.Z.zip` |
 
 - **Mehr:** [Erster Lauf: Aus den
@@ -599,7 +599,7 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 | den Strom eines ESC ohne Leitungen zum Prüfstand messen | Leistungsmodul, Anzeigemodul, rundes Modul oder 1.69-Modul |
 | einen Propeller oder Impeller auswuchten | Auswuchtmodul |
 | den Winkel eines Ruders messen | 1.69-Modul oder rundes Modul in der Rolle ANGLE |
-| bis zu 9 Servos entfernt vom Prüfstand testen | Servomodul |
+| bis zu 9 Servos entfernt vom Prüfstand testen | Servo Modul |
 | Werte mit einem kabellosen Drehknopf verstellen | M5Stack Dial |
 
 - **Mehr:** [Die Sensormodule](Nodes-de.md)
@@ -619,17 +619,17 @@ dem Bildschirm. SETUP > PANEL > Über rcbench zeigt die Versionen.
 - **Mehr:** [Das Leistungsmodul auf
   WIRELESS](Screens-de.md#wireless-das-leistungsmodul)
 
-### `SERVOMODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`
+### `SERVO MODUL: SCHIENE EVTL. NOCH EIN. MODUL STROMLOS MACHEN.`
 
 - **Was du siehst:** Die Zeile endet mit `PRÜFSTAND-AUSGÄNGE AUS`. Statt der
   Schiene kann sie Ports nennen, zum Beispiel `S3` oder `S1-S3`. Jedes ARM wird
-  abgelehnt mit `KEIN ARM: DAS SERVOMODUL HAT EIN AUS NICHT ANGENOMMEN.`
-- **Warum:** Das Panel hat ein AUS gesendet, und das Servomodul hat es 1000ms
+  abgelehnt mit `KEIN ARM: DAS SERVO MODUL HAT EIN AUS NICHT ANGENOMMEN.`
+- **Warum:** Das Panel hat ein AUS gesendet, und das Servo Modul hat es 1000ms
   lang nicht angenommen. Das Panel hat alle Ausgänge des Prüfstands
   ausgeschaltet und wiederholt das AUS.
 - **Was du tust:**
   1. Bleib von den Servos am Modul weg. Trenne die Versorgung des Moduls.
-  2. Danach kann das Band `SERVOMODUL MIT EINGESCHALTETEM AUSGANG VERLOREN`
+  2. Danach kann das Band `SERVO MODUL MIT EINGESCHALTETEM AUSGANG VERLOREN`
      zeigen. Das ist die verlorene Verbindung.
   3. Löse den STOP: Halte ihn 2s.
   4. Schließe die Versorgung des Moduls wieder an und warte, bis SETUP >

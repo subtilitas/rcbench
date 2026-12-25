@@ -12,7 +12,7 @@ Du brauchst den Prüfstand mit einer SD-Karte im Panel, das Modell mit eingebaut
 Servos und für die Ausschläge das [Winkelmodul](Nodes-angle-de.md): ein kleines
 Display mit Funk, das auf dem Ruder liegt und misst, wie weit es sich dreht. Die
 Servos stecken am Prüfstand, 4 auf einmal, oder an einem
-[Servomodul](RemoteServo-de.md) vom Typ RSN9, 9 auf einmal. Endpunkte schreibt der
+[Servo Modul(9x)](RemoteServo-de.md), 9 auf einmal. Endpunkte schreibt der
 Prüfstand in Servos von KST, Chaservo und Hitec; die Anschläge findet er bei jedem
 Servo.
 
@@ -40,7 +40,7 @@ was es ist. Für Servos auf dem Tisch gibt es SERVOS OHNE MODELL.
 
 Tippe auf NAME und gib ihn ein. Sag, wie viele Querruder, Klappen und so weiter es
 hat: Die Zeichnung folgt jedem Tippen. Tippe dann auf SERVOS STECKEN AN und wähle
-den Prüfstand oder das Servomodul. ANLEGEN schreibt das Modell auf die Karte und
+den Prüfstand oder das Servo Modul. ANLEGEN schreibt das Modell auf die Karte und
 öffnet seine Zeichnung.
 
 ### 2. Jedem Ruder sein Servo geben
@@ -65,7 +65,7 @@ zum nächsten Punkt, dem etwas fehlt.
 ### 3. Sagen, wo jedes Servo steckt
 
 PORT gibt dem gewählten Servo seinen Port: PROG-PORT 1 bis 4 am Prüfstand oder S1
-bis S9 am Servomodul. Der Punkt zeigt ihn dann, `P2` oder `S4`. Gibt es mehr Servos
+bis S9 am Servo Modul. Der Punkt zeigt ihn dann, `P2` oder `S4`. Gibt es mehr Servos
 als Ports, lass die übrigen ohne: Der Prüfstand fragt später danach, in Schritt 8.
 
 ### 4. Die Ausschläge einstellen
@@ -96,7 +96,7 @@ schreiben nichts.
 
 Für die Mitte, RUDER AUTO und LIMIT RUN stellst du keine Spannung ein: Sie versorgen
 jedes Servo mit 5.0V, auch eines für Hochvolt. Der AUTOMATISCHE TEST läuft mit 4.8V und
-6.0V und danach von 5.0V abwärts, am Prüfstand und am Servomodul, und jedes Servo, das
+6.0V und danach von 5.0V abwärts, am Prüfstand und am Servo Modul, und jedes Servo, das
 dort steckt, bekommt das. Verträgt eines davon keine 6.0V, schalte vor dem Start unter
 SERVO > TEST > OPTIONEN `Stufe 6.0V` aus, oder lass das Servo abgezogen und ohne PORT.
 
@@ -118,11 +118,11 @@ Anlenkungen: Der Ausschlag zählt von dort, wo das Ruder hier steht.
 Nimm eine Anlenkung vorher vom Servoarm ab, wenn das Ruder in der Mitte des Servos gegen
 einen Anschlag drücken würde. Häng sie wieder ein, wenn das Servo dort steht.
 
-SPANNUNG nennt, was das Halten einschaltet, hier 5.0V. Bei einem RSN9, das mit dem Panel
+SPANNUNG nennt, was das Halten einschaltet, hier 5.0V. Bei einem Servo Modul(9x), das mit dem Panel
 gekoppelt ist und APP MODE ein hat, ist das das einzige Halten, hier und in den Schritten 7
 und 8. Die Servos bewegen sich dann, auch wenn niemand daneben steht: Sieh vor jedem Halten
 nach dem Modell. Mit APP MODE aus oder älterer Firmware fragt das Modul auch auf seinem
-eigenen Bildschirm ([Ein Modell am Servomodul](#ein-modell-am-servomodul)).
+eigenen Bildschirm ([Ein Modell am Servo Modul](#ein-modell-am-servo-modul)).
 
 ### 7. Servo für Servo laufen lassen
 
@@ -219,7 +219,7 @@ eingesteckte Karte wird sofort gelesen.
   2. Solange er fehlt, ist ANLEGEN grau. Ein Name, den es auf der Karte schon gibt,
   wird abgelehnt, auch in anderer Groß- und Kleinschreibung.
 - **SERVOS STECKEN AN** gibt dem Modell ein Ziel: den Prüfstand oder das gebundene
-  [Servomodul](RemoteServo-de.md). Ohne gebundenes Modul öffnet SERVOMODUL BINDEN
+  [Servo Modul](RemoteServo-de.md). Ohne gebundenes Modul öffnet SERVO MODUL BINDEN
   dessen Eintrag in WIRELESS; das Home-Feld führt zurück.
 - Solange die Datei geschrieben wird, lässt sich die Seite nicht ändern.
 
@@ -228,7 +228,7 @@ Ein entferntes Ruder behält sein Servo bis zum Speichern und hat es wieder, wen
 es vorher zurückkommt. Die Datei hat dafür keinen Platz, deshalb fragt SPEICHERN
 zuerst und nennt, wie viele Positionen und Gruppen mit Ausschlägen verloren
 gehen: ZURÜCK oder OHNE SIE SPEICHERN. Ein Wechsel zwischen Prüfstand und
-Servomodul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
+Servo Modul leert die Ports; sind Ports gesetzt, fragt das Panel vorher.
 
 ![BEARBEITEN bei einem Modell auf der Karte](img/de/plane-edit-page.png)
 
@@ -276,9 +276,9 @@ Die Karte rechts gehört zur gewählten Position:
   2.
 - WEITER hält an einer Position ohne Servo oder ohne Port.
 
-![Die Ports des Servomoduls](img/de/plane-edit-port.png)
+![Die Ports des Servo Moduls](img/de/plane-edit-port.png)
 
-Eine Zeile unter dem Ziel nennt, was fehlt: ein Servomodul, das nicht das
+Eine Zeile unter dem Ziel nennt, was fehlt: ein Servo Modul, das nicht das
 gebundene ist, oder ein Port, den der Prüfstand nicht hat.
 
 Eine ID und ein Port gehören immer nur zu einer Position. Ist sie oder er
@@ -313,7 +313,7 @@ beginnen mit den Einstellungen von RUDER AUTO.
 SERIE in der Fußleiste der Zeichnung lässt jedes Servo eines gespeicherten
 Modells laufen, eins nach dem anderen: an PROG-PORT 1 bis 4 für ein Modell, das
 am Prüfstand steckt, an S1 bis S9 für eines
-[am Servomodul](#ein-modell-am-servomodul).
+[am Servo Modul](#ein-modell-am-servo-modul).
 
 Eine Art Lauf gilt für die ganze Serie:
 
@@ -321,7 +321,7 @@ Eine Art Lauf gilt für die ganze Serie:
 | --- | --- | --- |
 | RUDER AUTO | stellt die Endpunkte, bis jedes Ruder seinen Ausschlag hat ([AUTO-Endpoints](Servo-de.md#auto-endpoints)); misst mit dem [Winkelmodul](Nodes-angle-de.md) | die Ruder; ein Servo ohne Ruder entfällt mit Namen |
 | LIMIT RUN | sucht, wo jedes Servo blockiert ([LIMIT RUN](Servo-de.md#eingebaute-mechanische-endlage)); NUR SUCHEN schreibt nichts, SEARCH+PROG schreibt die Endpunkte | NUR SUCHEN: jedes Servo; eines, das auf keine Programmierung antwortet, wird von PULS MIN bis PULS MAX gesucht. SEARCH+PROG: KST, Chaservo und Hitec |
-| AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben; am Servomodul mit den Pulsen STANDARD |
+| AUTOMATISCHER TEST | Stellzeit, Strom und Spannungsstufen | jedes Servo; nicht auf einem Carrier, dessen Ports fest 5V haben; am Servo Modul mit den Pulsen STANDARD |
 
 Eine Wahl der Pulse gilt für jedes Servo der Serie, egal was unter SERVO
 eingestellt ist:
@@ -392,7 +392,7 @@ der vor dem nächsten Bild des Panels vorbei ist. Die Verbindung wird alle 50ms
 abgefragt, die Fehler werden alle 500ms gelesen, alle 50ms, solange das Band HWSTOP zeigt:
 ein Fehler, der 500ms ansteht, wird gesehen, einer, der zwischen zwei
 Lesungen kommt und geht, nicht. START auf dem eigenen
-Tab SERVO NODE > TEST wird ebenso überwacht, bis Schiene und Ports
+Tab SERVO MODUL > TEST wird ebenso überwacht, bis Schiene und Ports
 eingeschaltet sind.
 
 ### Die Mitte von Hand einstellen
@@ -404,7 +404,7 @@ Chaservo dreht, wenn sich sein NEUTRAL ändert, ist nicht gemessen. `SERVO_FINE_
 Nach dem Zentrieren aller Servos hat jedes Ruder den Schritt direkt vor seinem eigenen RUDER AUTO: FINE
 CENTER ohne Winkelmodul, dann das Modul an das Ruder und der Lauf, dann das Modul ab und das nächste
 Ruder. Beim Seitenruder liegt das Modell dabei auf der Seite. Den Schritt gibt es für jedes Servo von KST
-oder Chaservo an einem Programmierport des Prüfstands oder an einem Port des Servomoduls des Modells. Er
+oder Chaservo an einem Programmierport des Prüfstands oder an einem Port des Servo Moduls des Modells. Er
 braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstand schaltet. Ein später eingestecktes Servo hat ihn anstelle des Zentrierens.
 
 1. Alles ist aus. STEHT GERADE lässt das Servo, wie es ist. 2s Halten schaltet die Versorgung für
@@ -419,15 +419,15 @@ braucht Pulse nach STANDARD und am Prüfstand eine Versorgung, die der Prüfstan
    die zuletzt geschriebene. In einem neu gestarteten Lauf ist das die Mitte, die der Lauf davor hinterließ.
 
 Bei jedem Ende gehen alle Ausgänge aus, auch nach STEHT GERADE. Die Seite sagt dann SCHALTET AUS,
-und ALLES IST AUS, sobald das gelesen ist. An einem Servomodul heißt das: SAFE, die Schiene aus und
+und ALLES IST AUS, sobald das gelesen ist. An einem Servo Modul heißt das: SAFE, die Schiene aus und
 unter 3.0V, kein Port an. Was nach 2s noch an ist, steht mit STROM IST AN da, und was zu tun ist;
 nach einem Abriss der Verbindung steht STROM NICHT AUSGELESEN da, und das Modul schaltet selbst ab.
 
 Von selbst endet der Schritt: nach 10min ohne Berührung, die letzten 60s werden gezählt; bei mehr
 als 1.0A für 1500ms; bei 3.0A in einem Messwert; bei einem Puls, den der IOmcu 300ms lang nicht
-annimmt, an einem Servomodul 400ms; und bei allem, was jeden Lauf beendet.
+annimmt, an einem Servo Modul 400ms; und bei allem, was jeden Lauf beendet.
 
-An einem Servomodul, das mit dem Panel gekoppelt ist, ist das Halten am Panel das einzige. Der Start gilt,
+An einem Servo Modul, das mit dem Panel gekoppelt ist, ist das Halten am Panel das einzige. Der Start gilt,
 solange der Lauf geht: Das Panel bestätigt ihn alle 5s, ohne das schaltet das Modul nach 30s ab. Der
 Blockierschutz des Moduls steht für diesen Lauf auf 3.0A für 400ms statt 1.0A für 400ms, denn hier drückt
 eine Person an der Anlenkung; die 1.0A für 1500ms prüft das Panel.
@@ -565,11 +565,11 @@ Ports, die beim Modell gespeichert sind, bleiben.
 Bei RUDER AUTO kommen die Seitenruder zuletzt, das Modell liegt dann auf der
 Seite: Das Winkelmodul misst über die Schwerkraft.
 
-### Ein Modell am Servomodul
+### Ein Modell am Servo Modul
 
 ![Einmal Halten für die Ports des Moduls](img/de/plane-batch-node-center.png)
 
-Die Serie läuft an dem RSN9, das beim Modell gespeichert ist. SCHIENE nennt alles, was das
+Die Serie läuft an dem Servo Modul(9x), das beim Modell gespeichert ist. SCHIENE nennt alles, was das
 Halten einschaltet: die Schiene mit ihrer Spannung, den Port und ARM. Die Schiene hat 5.00V;
 die Spannungen eines AUTOMATISCHEN TESTS stehen in SPANNUNG.
 
@@ -587,7 +587,7 @@ STOP. Ein STOP am
 Modul oder eine verlorene Verbindung beendet den Lauf, das Einrichten und die Reihe von CENTER
 sofort. Ein STOP an einem Modul, das wie oben gekoppelt ist, setzt auch den STOP des Panels:
 Halte STOP am Panel 2s, dann halte für den Lauf neu. Von selbst geht nichts weiter. Ein zweites
-Panel kann das Modul nicht übernehmen: `EIN ANDERES PANEL ODER TELEFON HAT DAS SERVOMODUL`.
+Panel kann das Modul nicht übernehmen: `EIN ANDERES PANEL ODER TELEFON HAT DAS SERVO MODUL`.
 
 ![Das Modul fragt zuerst](img/de/plane-batch-node-accept.png)
 
@@ -604,7 +604,7 @@ aus, liest beide als aus und gibt zurück, was der Port vorher hatte.
 | --- | --- |
 | ein Ergebnis, LAUF STOPPEN, der Bildschirm verlassen | sofort aus, dann der Port wie vorher |
 | STOP, ein Fehler am Prüfstand | sofort aus; der Port geht zurück, sobald STOP gelöst ist und das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
-| Verbindung zum Servomodul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
+| Verbindung zum Servo Modul verloren | das Modul schaltet 300ms nach dem letzten KEEPALIVE selbst ab; der Port geht mit der nächsten Verbindung zurück, sobald das Modul das Panel angenommen hat, von selbst oder durch Halten dort |
 | Winkelmodul verloren | ein Lauf, der den Winkel misst, endet, Schiene und Port aus; CENTER und ein LIMIT RUN ohne Winkelmodul laufen weiter |
 | Panel neu gestartet | der Port geht zurück, sobald das Modul verbunden, angenommen, SAFE und aus ist; ein Hinweis sagt es |
 
@@ -637,7 +637,7 @@ Nichts startet, mit dem Grund auf der Seite:
 - wenn ein anderes Modul gebunden ist als das des Modells: Die Seite nennt beide.
   DIESES MODUL NEHMEN stellt das Modell um, sobald die Datei der Serie ausgelesen
   ist, danach ist jeder Port zu prüfen;
-- wenn die Firmware des Moduls keinen Kanal-Stream hat oder sein Board kein RSN9
+- wenn die Firmware des Moduls keinen Kanal-Stream hat oder es kein Servo Modul(9x)
   ist;
 - wenn der Port bei AUSGÄNGE einen Regler, PPM oder S.BUS oder an einem
   Programmierport DSHOT steuert oder ein BEC ihn speist: Das Panel nennt es und
@@ -682,7 +682,7 @@ da ist:
 
 Am Prüfstand ist der Strom im AUTOMATISCHEN TEST der aller Servos an der Versorgung. Der
 Ruhestrom, vor dem Lauf bei stehenden Servos gemessen, ist abgezogen: ÜBER RUHE. An einem
-Servomodul ist der Wert der des Ports, und nichts wird abgezogen. Ein Modul liefert keine
+Servo Modul ist der Wert der des Ports, und nichts wird abgezogen. Ein Modul liefert keine
 Stellzeit; die Spalte zeigt `-`.
 
 ![Ein Paar der Übersicht](img/de/plane-sum-one.png)
@@ -821,7 +821,7 @@ Nach `run` hat eine Zeile von Format 3:
 | `travel_ms`, `hold_ma` | AUTOMATISCHER TEST: Stellzeit und Haltestrom |
 | `free_1000us_ma`, `free_2000us_ma` | der Strom neben jedem Ende, das Ruder frei |
 | `way_1000us` | was 1000us ergibt, `up` oder `down`; am Seitenruder ist `up` links; leer, wenn nicht bekannt |
-| `current_of` | `rail` für alle Servos, `port` für den Port eines Servomoduls |
+| `current_of` | `rail` für alle Servos, `port` für den Port eines Servo Moduls |
 | `supply_v` | die Versorgungsspannung des Laufs |
 | `restore_1`, `restore_2` | die beiden Werte vor einem Lauf, der schrieb und nicht bestand; leer, wenn nichts zurückzuspielen ist |
 | `left_1000us_pct`, `left_2000us_pct` | LIMIT RUN: der Anteil am Weg, %, eines Endes, das ein Mensch nicht schreiben ließ; leer für keines |

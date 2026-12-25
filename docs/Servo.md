@@ -3600,7 +3600,7 @@ name and the reason on the band and in red on the PORT row, while:
 | --- | --- |
 | no page tunnel to the node | `NODE S3: NO PAGE TUNNEL TO THE SERVO NODE` |
 | the node's IOmcu not read within 2500ms (the node takes reads only on a link accepted by a hold on its card) | `NODE S3: THE NODE'S IOMCU IS NOT READ YET` |
-| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3` |
+| the node's IOmcu is not board 4 | `NODE S3: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD 3` |
 | no programming port of the node on the port's pin | `NODE S3: NO PROG PORT ON ITS PIN, TICK PROG PORT ON OUTPUTS` |
 | that programming port is a DShot throttle | `NODE S3: ITS PROGRAMMING PORT IS A DSHOT THROTTLE` |
 | the panel's STOP latched | `NODE S3: STOP LATCHED` |

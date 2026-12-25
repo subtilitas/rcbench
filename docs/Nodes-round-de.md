@@ -20,8 +20,8 @@ der Selbsthaltung. Die Bildschirme sind aus den Teilen des Panels gebaut
 Kacheln, Listen mit dem Wert rechts, Popup-Listen, das Ziffernfeld und die
 Tastatur, Schaltflächen und Messwert-Karten.
 
-Die Bildschirme folgen den Regeln des Anzeigemoduls und des Servomoduls
-([Der Bildschirm des Anzeigemoduls](Nodes-setup-de.md), [Das Servomodul](Nodes-servo-de.md)):
+Die Bildschirme folgen den Regeln des Anzeigemoduls und des Servo Moduls
+([Der Bildschirm des Anzeigemoduls](Nodes-setup-de.md), [Das Servo Modul](Nodes-servo-de.md)):
 dieselben Farben, dieselben Wörter, ZURÜCK als Taste unten links, jedes
 Bedienelement mindestens 48px hoch (hier 56px oder 70px), SETUP nur über
 die Taste des Startbildschirms und nur Tippen: kein Wischen, kein Halten
@@ -47,7 +47,7 @@ Das Glas misst 47,0mm für 360 Pixel: 7,66px/mm. Das kleinste Ziel des
 Panels ist 48px bei 6,67px/mm, 7,2mm (`UI_TAP_MIN`). Am runden Modul ist
 jedes Ziel (eine Schaltfläche, eine Zeile, eine Kachel, eine Taste) in
 beiden Richtungen 56px (7,3mm) oder größer, über den 48px des Anzeigemoduls
-und des Servomoduls. Jeder Text und jedes Ziel liegt
+und des Servo Moduls. Jeder Text und jedes Ziel liegt
 innerhalb des sicheren Kreises, Radius 174 um die Mitte, 6px (0,8mm)
 innerhalb des Glasrands (`test_node_bui`, Englisch und Deutsch, jeder
 Bildschirm). Die Zeilen des Bildschirms:
@@ -397,7 +397,7 @@ Selbsthaltung gelöst wird.
 
 Der USB-Serial/JTAG-Port des Moduls ist die Buchse J3. BOOT ist IO0: Bei
 einem Board ohne rcbench-Firmware halte die Taste, während das Kabel
-eingesteckt wird. Der Build ist der des Servomoduls
+eingesteckt wird. Der Build ist der des Servo Moduls
 ([Bauen und Flashen](Nodes-de.md#bauen-und-flashen)) mit `-B build-ws185` und
 `sdkconfig.defaults;sdkconfig.ws185`. Der CI-Job "Node image" nennt das
 Merged-Image `rcbench-node-ws185-merged-<version>.bin`. Ein Release enthält

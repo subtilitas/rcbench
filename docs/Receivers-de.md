@@ -467,7 +467,7 @@ hält die Zuordnung und den Schalter; der Puls läuft nicht durch das Panel.
    die zugeordneten Ausgänge pulsen, sobald sie LIVE oder HALTEN sind. Der
    Platz zeigt dann DISARM, das beim Drücken wirkt. Verlässt man RECEIVER,
    während ein von dort gesendetes ARM steht, geht ein DISARM, wie bei SERVO
-   und SERVO NODE; die Durchleitung bleibt freigegeben, ungesetzt pulst nichts.
+   und SERVO MODUL; die Durchleitung bleibt freigegeben, ungesetzt pulst nichts.
 
 ### Die Servoversorgung
 

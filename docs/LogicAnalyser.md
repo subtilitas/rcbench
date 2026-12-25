@@ -34,7 +34,7 @@ an input. Its RAM goes to the capture buffer: 408KiB.
 | 1, RP2350-CAN module | `rcbench-iomcu-la` | 65,404B | 408KiB (417,792B) | 11,216B |
 | 2, rbmod carrier | `rcbench-iomcu-rbmod-la` | 65,404B | 408KiB (417,792B) | 11,216B |
 | 1, console build | `rcbench-iomcu-la` (`IOMCU_CONSOLE=ON`) | 85,476B | 384KiB (393,216B) | 11,516B |
-| 3, remote servo node | none | | | |
+| 3, servo node | none | | | |
 
 The sizes are those of ARM GNU Toolchain 14.2 with pico-sdk 2.3.0. The
 build of boards 1 and 2 (`firmware/iomcu/cmake/la_image.cmake`) makes the
@@ -104,11 +104,11 @@ the heartbeat on GPIO 3, are recorded as well.
 |---|---|---|
 | 1, RP2350-CAN module | GPIO 0 to 7, 13 to 22 | 8 to 12 CAN SPI; 23 to 25 not on the header; 26 to 29 ADC |
 | 2, rbmod carrier | J1 GPIO 0, 13, 14, 15 (V1: 15, 0, 13, 14); J2 GPIO 5, 4, 2, 1; J3 GPIO 3; J4 GPIO 18, 19; J6 GPIO 7, 6; J9 GPIO 22 | 20, 21 no connector; 8 to 12 CAN SPI; 16, 17 sensor bus; 26 to 29 ADC |
-| 3, remote servo node | no LA image | |
+| 3, servo node | no LA image | |
 
 The rbmod carrier's sensor bus (J5, GPIO 16 and 17) stays refused in the
 LA image, which does not run the bus. The pin table also has a row for
-the remote servo node, which reads the pass-through capture's ring
+the servo node, which reads the pass-through capture's ring
 (GPIO 16 to 33, edge mode only); no image uses it.
 
 ## Capacity

@@ -1194,7 +1194,7 @@ under any of these conditions:
 
 ### MOTOR & ESC on the servo node
 
-Motors can run on the servo node's outputs S1 to S9 of an rsn9 carrier
+Motors can run on the outputs S1 to S9 of a servo node(9x)
 (board 4). Bind them on [OUTPUTS](#outputs), board `SERVO NODE`, as
 DShot, bidirectional DShot, MOTOR PWM or a DShot programming port. TARGET
 then names them as `NODE S3` (German `MODUL S3`), and a tap on TARGET opens
@@ -3521,12 +3521,12 @@ While SERVO NODE is ON in SETUP > WIRELESS, the list adds the servo
 node's ports `NODE S1` to `NODE S9` (German `MODUL S1` to `MODUL S9`) as
 3 x 3 keys of 93 x 48px right of the local entries, which then take the
 left half of the list. A pick takes a node port only from a node whose
-last frame is younger than 500ms and whose IOmcu is board 4 (the rsn9
-carrier). It sets SERVO TESTER to NODE S1 to NODE S9, values 5 to 13 of
+last frame is younger than 500ms and whose IOmcu is board 4 (the servo
+node(9x)). It sets SERVO TESTER to NODE S1 to NODE S9, values 5 to 13 of
 the setting. Any other node port key is grey, its name in the warning
 colour, and a tap names the reason in the alert band:
 `NODE S3: NO SERVO NODE LINKED` or
-`NODE S3: ONLY ON A SERVO NODE WITH BOARD 4, THIS ONE IS BOARD 3`. A
+`NODE S3: ONLY ON A SERVO NODE(9x), THIS NODE IS BOARD 3`. A
 board 3 node keeps the SERVO NODE screen and SETUP > WIRELESS.
 
 A node target stays the target whatever the node does. While ARM is
@@ -7968,8 +7968,8 @@ from an earlier release ([The C6 radio](#the-c6-radio)).
 
 ![WIRELESS on the SERVO NODE entry: board 4, ARMED, the rail on](img/setup-wireless-srv.png)
 
-The SERVO NODE entry connects the servo node, the remote servo node's
-ES3C28P beside its IOmcu ([The servo node](Nodes.md#the-servo-node)). The
+The SERVO NODE entry connects the servo node, an
+ES3C28P beside its own IOmcu ([The servo node](Nodes.md#the-servo-node)). The
 panel's keep-alive over this link is what lets the node's heartbeat wire
 edge: without a linked panel the node's IOmcu refuses ARM, RAIL 1 and
 every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-servo-node)).
@@ -7980,7 +7980,7 @@ every port ON ([The panel and the servo node](Nodes-servo.md#the-panel-and-the-s
 | Scan for node | `SCAN`, `SCANNING`, `FOUND n`, `NONE FOUND`, `STOPPED BY ARM` | | a tap opens SEARCH ([WIRELESS: SEARCH](#wireless-search)) and scans 10s for nodes that advertise the servo role (role 3); refused while the bench is ARMED or the node shows an output live |
 | Bound node | the bound node's name, else its address, else `NONE` | `NONE` | a tap opens SEARCH on the last scan's list, without a scan |
 | Node link | `LINKED, HB ON`, `LINKED, ARM FIRST`, `STANDALONE, HB OFF`, `PANEL LOST, HB OFF`, `STOP, HB OFF`, `--` | | the node's view of the panel and whether its heartbeat wire edges; `LINKED, ARM FIRST`: the node takes the link only with an ARM held on its screen |
-| IOmcu board | `4 RSN9 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the IOmcu behind the node: board 4 (the rsn9 carrier) or 3 (the Core2350B), and its link protocol; `NONE` before its IDENTITY, `IOMCU LOST` after 1000ms without an answer |
+| IOmcu board | `4 SERVO NODE(9x) 4.47`, `3 CORE2350B 4.45`, `NONE`, `IOMCU LOST`, `--` | | the IOmcu behind the node: board 4 (the servo node(9x)) or 3 (the Core2350B), and its link protocol; `NONE` before its IDENTITY, `IOMCU LOST` after 1000ms without an answer |
 | Node state | `SAFE`, `CONFIRM ON NODE`, `ARM WAIT`, `ARM WRITE`, `ARMED` | | the switch to ARMED as the node runs it; `CONFIRM ON NODE` while the node's ARM card waits for its 2s hold |
 | Rail | `OFF`, `RAIL STARTING`, `ON 6.02V`, `TRIPPED 0x1000` | | the servo rail as POWER reads it, with the rail voltage (board 4 RAIL_V_MV, board 3 the PD mini's output); TRIPPED with POWER's TRIPPED register |
 | Input | `14.95V`, `--` | | the voltage that feeds the rail: board 4 VIN, board 3 the PD mini's input |
@@ -10470,9 +10470,9 @@ KEEPALIVE slot and 1000ms for the answer each, and 1000ms for the result
 to reach the screen. A write answered at any pace within those bounds is
 never cut by it.
 
-Only a node on board 4 (the rsn9 carrier) takes a binding here. A board 3
+Only a node on board 4 (the servo node(9x)) takes a binding here. A board 3
 node shows its outputs grey and the line
-`BOARD 4 NODES ONLY: THIS NODE IS BOARD 3`:
+`ONLY ON A SERVO NODE(9x): THIS NODE IS BOARD 3`:
 
 ![A board 3 node](img/outputs-node-b3.png)
 

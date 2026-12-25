@@ -94,7 +94,7 @@ write taken.
 
 ## Parts another master sets up
 
-On board 4, the rsn9 carrier, the sensor bus is I2C0: SDA on GPIO 4 and SCL
+On board 4, the servo node(9x), the sensor bus is I2C0: SDA on GPIO 4 and SCL
 on GPIO 1, one I2C block's pair (the rule is in [The link](Link.md), page
 0x2B). The three INA3221s at 0x40 to 0x42 measure ports 1 to 9 on 20mΩ
 shunts. The rail controller on core 0 owns their set-up: Configuration
@@ -150,7 +150,7 @@ through that queue ahead of SENSE's (`sense_i2c_outside()`,
 
 Neither safety rule depends on I2C0. F1 (VIN under 8.0V) and the RAIL
 over 9.0V cut of F13 take RAIL_EN low from the ADC interrupt on core 0. The
-converter's REF readback of F13 runs on I2C1. Source: rsn9 integration
+converter's REF readback of F13 runs on I2C1. Source: servo node(9x) integration
 notes 10.1 F1 and F13.
 
 The queue's line check turns the pads' own pull-ups of GPIO 4 and 1 on for

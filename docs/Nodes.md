@@ -570,7 +570,7 @@ yet.
 
 ## The servo node
 
-The servo node is the remote servo node's ES3C28P: the board beside a
+The servo node's display board is an ES3C28P beside a
 Waveshare Core2350B that runs the IOmcu firmware as board 3
 (`IOMCU_BOARD=rsn`). The servo role polls the Core2350B over a UART
 (universal asynchronous receiver-transmitter) and carries the panel's
