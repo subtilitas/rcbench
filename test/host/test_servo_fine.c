@@ -189,7 +189,7 @@ TEST_CASE(the_keys_step_to_the_limit_and_to_0_walks_back)
     CHECK(!servo_fine_straight(&g.f));              /* only at 0 */
     CHECK(servo_fine_zero(&g.f, g.now));
     CHECK(!servo_fine_write(&g.f, g.now));          /* not while it walks */
-    int last = 40;
+    int8_t last = 40;
     for (int k = 0; k < 400 && g.f.us != 0; ++k) {
         run(&g, 10u);
         CHECK(last - g.f.us == 0 || last - g.f.us == SERVO_FINE_STEP_US);

@@ -946,10 +946,8 @@ void servo_limrun_window(servo_limrun_t *r, const servo_test_win_t *w)
         return;
     }
     /* Window means above the working level, timed from the window's start
-     * across every phase. */
-    if (r->cfg.fine) {
-        r->elevated = false;        /* its own time: servo_fine.h */
-    } else if (mag(w->mean_ma) > SERVO_LIMRUN_STALL_MA) {
+     * across every phase; FINE CENTER has a time of its own (servo_fine.h). */
+    if (!r->cfg.fine && mag(w->mean_ma) > SERVO_LIMRUN_STALL_MA) {
         const uint32_t from = at - SERVO_TEST_WIN_MS;
         if (!r->elevated) {
             r->elevated    = true;

@@ -200,7 +200,8 @@ static plane_key_t first_waiting(const plane_batch_t *b)
 }
 
 /** @brief The first position of FINE CENTER's round: open, plugged in and
- *         centered; NONE when it is over. */
+ *         centered.  @param b The steps.  @return It; NONE when the round
+ *         is over. */
 static plane_key_t first_fine(const plane_batch_t *b)
 {
     plane_key_t keys[PLANE_SHOWN_MAX];
@@ -510,7 +511,7 @@ bool plane_batch_fining(plane_batch_t *b)
 }
 
 /** @brief The surface stands straight: on to the round's next, or to what
- *         this position needs now. */
+ *         this position needs now.  @param b The steps. */
 static void fine_done(plane_batch_t *b)
 {
     b->said = false;

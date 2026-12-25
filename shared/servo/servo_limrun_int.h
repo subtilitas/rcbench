@@ -165,8 +165,7 @@ void limrun_begin_run(servo_limrun_t *r, uint32_t now_ms);
 
 /* --- FINE CENTER, servo_limrun_fine.c ------------------------------------ */
 
-/** @brief The servo to a pulse, by the ramp (servo_ramp.h).
- *  @param r Run state.  @param us The pulse, us.  @param now_ms Time, ms. */
+/* The servo to a pulse; described at its body, servo_limrun.c. */
 void limrun_go(servo_limrun_t *r, uint16_t us, uint32_t now_ms);
 /** @brief End the run as FOUND.  @param r Run state.  @param now_ms Time, ms. */
 void limrun_found(servo_limrun_t *r, uint32_t now_ms);

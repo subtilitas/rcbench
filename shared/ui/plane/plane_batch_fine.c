@@ -27,7 +27,7 @@ static struct {
     bool         seen;   /**< @c last is of the step's run             */
     float        key_s;  /**< the finger on `-` or `+` for so long, s  */
     bool         off;    /**< it left the key: no more repeats         */
-} s = { .sign = (uint8_t)SERVO_FINE_KST_SIGN };
+} s = { .sign = (uint8_t)SERVO_FINE_KST_SIGN }; /**< It. */
 
 void pb_fine_sign(uint8_t sign)
 {

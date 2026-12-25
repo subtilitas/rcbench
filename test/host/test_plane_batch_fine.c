@@ -185,7 +185,7 @@ TEST_CASE(a_held_key_repeats_to_the_limit)
     bp_ms(400u);
     CHECK_EQ(pb.fine.us, 0);
     bp_ms(700u);
-    const int us = pb.fine.us;
+    const int8_t us = pb.fine.us;
     CHECK(us >= 10 && us <= 14);
     ev(1, 1, TOUCH_EVENT_MOVE, 1);
     bp_ms(1000u);
