@@ -380,6 +380,7 @@ void pl_event(const touch_event_t *evt)
         return;
     }
     if (evt->type == TOUCH_EVENT_DOWN) {
+        pb_fine_touch();
         if (v.press && evt->point.id != v.press_id) {
             return;                 /* one contact at a time; a DOWN of its
                                        own means that its UP went missing */
@@ -393,6 +394,7 @@ void pl_event(const touch_event_t *evt)
         if (v.down.id == (uint8_t)PLANE_C_HOLD) {
             (void)pb_press();
         }
+        pb_fine_press(v.down.id);
         if (v.down.id == (uint8_t)PLANE_C_KEEP && pl_asks_hold()) {
             ui_hold_begin(&v.hold, v.pop == (uint8_t)PLANE_POP_DELETE
                                        ? TX_PL_HINT_DELETE
@@ -409,6 +411,7 @@ void pl_event(const touch_event_t *evt)
         if (!on) {
             (void)ui_hold_leave(&v.hold);
             (void)ui_hold_leave(&pb.hold);
+            pb_fine_leave();
         }
         return;
     }
@@ -426,6 +429,9 @@ void pl_event(const touch_event_t *evt)
     }
     if (p.id == (uint8_t)PLANE_C_HOLD) {
         (void)ui_hold_end(&pb.hold, evt, p.r);
+        return;
+    }
+    if (pb_fine_up(&p, evt)) {
         return;
     }
     if (on && touch_event_is_tap_up(evt) && !act_pop(&p) && !pb_act(&p)

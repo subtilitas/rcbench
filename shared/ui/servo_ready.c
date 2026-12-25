@@ -184,6 +184,7 @@ static const rdy_tag_t k_tags[] = {
      * drive (servo_node_drive.c, servo_node_target.c), its runs
      * (servo_node_runs.c) and SERVO NODE's TEST (srvn_test_report.c); the
      * receiver's pass-through (rx_pass_map.c). */
+    TAG_LINE(SV_CUT_WRITE, RDY_TAG_CUT_WRITE),
     TAG_LINE(PNP_WHY_TUNNEL, RDY_TAG_TUNNEL),
     TAG_LINE(PNP_WHY_SNAP, SND_ROW_NOT_READ),
     TAG_LINE(PNP_WHY_NO_PORT, SND_ROW_NO_PROG),

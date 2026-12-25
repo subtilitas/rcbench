@@ -961,7 +961,11 @@ CRC-16 (zyklische Redundanzprüfung) der Bytes davor. `pin=` hält den GPIO
 Hexadezimalziffern: `0D` für GPIO 13, `FF`, wenn das Panel für den Port keinen
 Pin kannte. Ein Vermerk der Version 1 (`RCBENCH KST 1`, keine Zeile
 `pin=`) wird gelesen und nennt nur den Port. Ein Pin über GPIO 47 wird ebenso
-gelesen: der Vermerk bleibt, und seine Zeilen nennen den Port. Eine Datei, deren Prüfsumme
+gelesen: der Vermerk bleibt, und seine Zeilen nennen den Port. Ein Schreiben am Port eines
+Servomoduls ergibt einen Vermerk der Version 3, `RCBENCH KST 3`, mit der Zeile `node=` nach
+`pin=`: 1 bis 9 für S1 bis S9. `port=` und `pin=` sind dann die des Moduls. Ein Vermerk der
+Version 2 oder 1 sagt nicht, wessen Port er meint: Er gilt für den Port des Prüfstands mit dieser
+Nummer und für den Port des Servomoduls, der den GPIO in `pin=` treibt. Eine Datei, deren Prüfsumme
 nicht stimmt, wird nicht benutzt:
 `KST.TXT auf der Karte ist nicht lesbar. Die Datei wird nicht verwendet.` Der Name `KST`
 gehört dem Vermerk: keine Servodatei bekommt ihn, und die Liste der Dateien
@@ -1264,7 +1268,7 @@ die Reiter verbergen und den das Zurückspielen ändert.
 | `Backup der zuerst in dieser Sitzung ausgelesenen Werte.` | jedes abweichende Register, vom IOmcu aus dem Abbild, das er selbst hält; ohne die Limit-Prüfungen, und die Seite sagt es. Ein abweichendes Register, das kein Schreiben der Sitzung geändert hat, beendet das Zurückspielen vor seinem ersten Schreiben | nichts |
 | `Werte vor dem unterbrochenen Schreibvorgang.` | die änderbaren Felder, als Schreiben mit jeder Limit-Prüfung | die gesperrten Felder, Register 00 und der Pairing-Wert |
 | `Werte vor dem Endlagenlauf.` | nur mit [Label](Servo-de.md#gelabelte-servos-ablage): LEFT ANGLE, RIGHT ANGLE, PULSE LOWER und PULSE UPPER, wie dieses Servo sie vor seinem ersten fehlgeschlagenen [Endlagenlauf](#der-endlagenlauf) hatte, als Schreiben mit jeder Limit-Prüfung | jedes andere Feld |
-| `Werte vor einem Fehllauf (4).` | dieselben vier Felder des Eintrags, der in der Liste gewählt wird ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)) | jedes andere Feld |
+| `Werte vor einem Fehllauf (4).` | dieselben vier Felder und NEUTRAL, wo FINE CENTER es geschrieben hat, des Eintrags, der in der Liste gewählt wird ([Servo: Die Werte vor einem fehlgeschlagenen Lauf](Servo-de.md#die-werte-vor-einem-fehlgeschlagenen-lauf)) | jedes andere Feld |
 
 Ein Zurückspielen aus dem Abbild des Panels ist ein gewöhnliches
 Schreiben: der IOmcu nimmt ein ungeprüftes Zurückspielen nur für das
@@ -1454,7 +1458,7 @@ gesendet. Ist es das Servo des Schreibens, beendet `Verwirf den Vermerk zum unte
 nicht, behält **VERLASSEN** den Vermerk für das Servo des Schreibens.
 
 Der Vermerk gehört zu einem Servo. Ein Servo, das an einem anderen Port
-gelesen wird, ist nicht dieses Servo, und ebenso wenig eines mit einem
+gelesen wird, auch an dem mit derselben Nummer eines Servomoduls oder des Prüfstands, ist nicht dieses Servo, und ebenso wenig eines mit einem
 Register, das weder den Wert des Abbilds vor dem Schreiben noch den Wert
 hält, den das Schreiben hinterlassen sollte: `Der unterbrochene Schreibvorgang betraf ein anderes Servo.` `Es war an GPIO 13 angeschlossen. Verwirf den Vermerk unter ZURÜCKSPIELEN.` Bei einem Vermerk ohne Pin nennt die Zeile den Port: `Es war an
 Port 1.` Solange das steht, wird nichts zurückgespielt, geändert oder

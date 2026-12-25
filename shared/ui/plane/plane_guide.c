@@ -159,6 +159,9 @@ static void page_step(ui_help_page_t *p)
         item(p, TR(PL_PORT), TX_HG_PB_ROW, PLANE_C_CHECK, 0);
         item(p, TR(PB_ONLY), TX_HG_PB_ONLY, PLANE_C_ONLY, 0);
         break;
+    case PLANE_STEP_FINE:
+        item(p, TR(PF_STRAIGHT), TX_HG_PF_OK, PLANE_C_FINE_OK, 0);
+        break;
     case PLANE_STEP_READY:
         item(p, TR(PB_ACC_AGAIN), TX_HG_PB_ACCEPT, PLANE_C_ACCEPT, 0);
         item(p, TR(PL_PORT), pb.run == (uint8_t)PLANE_RUN_RUDDER_AUTO

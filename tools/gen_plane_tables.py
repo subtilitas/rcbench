@@ -120,7 +120,7 @@ LISTS = (
     ("TAILS", FILE_C, "k_tails"), ("TARGETS", FILE_C, "k_targets"),
     ("RUNS", BATCH_C, "k_run"), ("STATES", BATCH_C, "k_state"),
     ("PULSES", BATCH_C, "k_pulses"), ("BOUND", BATCH_C, "k_bound"),
-    ("MAKERS", BATCH_C, "k_maker"),
+    ("MAKERS", BATCH_C, "k_maker"), ("CENTERS", BATCH_C, "k_center"),
 )
 # The words of a position's kind and of a pair of it, by plane_kind_t.
 KINDS = {
