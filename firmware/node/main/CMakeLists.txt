@@ -65,14 +65,14 @@ if(CONFIG_RCNODE_BOARD_WS185 OR CONFIG_RCNODE_BOARD_WS169)
     list(APPEND SRCS node_bui.c node_bui_set.c node_bui_page.c
                      node_bui_ang.c node_bui_keys.c node_rface.c
                      node_aface.c node_rdisp.c node_setup.c node_text.c
-                     node_vmodel.c
+                     node_vmodel.c node_vals.c
                      node_graph.c node_temp.c node_light.c node_strip.c
                      node_strip_rmt.c)
 endif()
 if(CONFIG_RCNODE_BOARD_ES3C28P AND NOT CONFIG_RCNODE_ROLE_SERVO)
     # The display node: the screens' models (values and graph), their words
     # (node_text.c) and their drawing, the TMP1075s, the display, the touch, the LED strip.
-    list(APPEND SRCS node_vmodel.c node_view.c node_graph.c node_gview.c
+    list(APPEND SRCS node_vmodel.c node_vals.c node_view.c node_graph.c node_gview.c
                      node_temp.c node_lcd.c node_disp.c node_setup.c
                      node_text.c node_setup_view.c node_ui.c node_light.c node_strip.c
                      node_strip_rmt.c)

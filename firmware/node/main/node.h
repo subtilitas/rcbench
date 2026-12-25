@@ -38,7 +38,6 @@
 
 #if NODE_BOARD_DISPLAY
 #include "driver/i2c_types.h"
-#include "ledstrip.h"
 #endif
 
 #ifdef __cplusplus
@@ -572,41 +571,6 @@ i2c_master_bus_handle_t node_pwr_bus(void);
 /** @brief Start `disp`: the display, the touch and the frames
  *         (node_disp.c; the 1.85's faces node_rdisp.c). */
 void node_disp_start(void);
-
-/**
- * @brief Take a closed window for the screen's values; from `pwr`.
- * @param w The window.
- */
-void node_disp_window(const rcnode_pwr_win_t *w);
-
-/**
- * @brief Take an accumulator packet for the graph screen's Wh and Ah; from
- *        `pwr`, every 500ms.
- * @param a   The packet.
- * @param cal The INA228's calibration that converts its counts.
- */
-void node_disp_acc(const rcnode_pwr_acc_t *a, const ina228_cal_t *cal);
-
-/**
- * @brief Take a tile's temperature for the graph screen; from `pwr`.
- * @param tile 0 to 7 (node_temp.h).
- * @param ok   A reading holds.
- * @param mdeg The reading, m°C.
- */
-void node_disp_temp(int tile, bool ok, int32_t mdeg);
-
-/**
- * @brief LANG from the panel: the screen's language while linked.
- * @param lang RCNODE_LANG_*; another value is English.
- */
-void node_disp_lang(uint8_t lang);
-
-/**
- * @brief The LED strip's inputs from the graph model and the tiles, under
- *        the display's lock (nl_input()); from `strip`.
- * @param in Receives them.
- */
-void node_disp_light(ls_input_t *in);
 
 /** @brief Start `strip`: an all-off frame, then 25 updates a second
  *         (node_strip_rmt.c). */
