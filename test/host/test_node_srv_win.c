@@ -82,6 +82,42 @@ TEST_CASE(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it)
     CHECK_EQ(nsw_judge_setmv(&v, NODE_SRV_PW_NO_PANEL, 900u, false), RCNODE_SOY_NO_PANEL);
 }
 
+/* The panel's grant: every set point by the node's own limits and its gate,
+ * the lower ones too, or none of it. */
+TEST_CASE(a_grant_is_taken_with_every_set_point_or_not_at_all)
+{
+    node_srv_view_t v;
+    view(&v);                                   /* RAIL_MV 5000 */
+    nsg_go_t go = { .run = 1u, .roles = 2u, .mv = { 4800u, 6000u, 8400u },
+                    .port = 1u };
+    CHECK(nsw_can_go(&v));
+    CHECK(nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
+    v.power[LINK_PW_RAIL] = 1u;
+    CHECK(nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
+    go.mv[1] = 8401u;
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
+    go.mv[1] = 799u;
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
+    go.mv[1] = 0u;                              /* only 4.80V, a lower one */
+    CHECK(nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_NO_PANEL, &go));
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_STOP, &go));
+    go.mv[0] = 0u;
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
+    /* No set point to bind, or no IOmcu: the node takes no grant. */
+    v.identity[LINK_ID_PROTOCOL_MINOR] = 43u;
+    go.mv[0] = 4800u;
+    CHECK(!nsw_can_go(&v));
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
+    view(&v);
+    v.board = NODE_SRV_IOMCU_BOARD;
+    CHECK(!nsw_can_go(&v));
+    view(&v);
+    v.pol.iomcu_lost = true;
+    CHECK(!nsw_can_go(&v));
+    CHECK(!nsw_go_mv_ok(&v, NODE_SRV_PW_OK, &go));
+}
+
 TEST_CASE(a_set_point_needs_board_4_at_4_44_and_the_iomcu)
 {
     node_srv_view_t v;
@@ -723,6 +759,7 @@ TEST_CASE(a_stop_closes_the_gate_for_the_cmd_before_it)
 int main(void)
 {
     RUN(a_lower_set_point_is_taken_without_the_link_and_a_raise_needs_it);
+    RUN(a_grant_is_taken_with_every_set_point_or_not_at_all);
     RUN(a_set_point_needs_board_4_at_4_44_and_the_iomcu);
     RUN(source_off_is_never_refused_for_the_link_and_the_rest_wants_safe);
     RUN(a_source_write_changes_only_its_channels);

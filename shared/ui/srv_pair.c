@@ -84,6 +84,7 @@ void srv_pair_node(srv_node_t *c, uint32_t now_ms, pair_node_t *out)
                  && (f->flags & RCNODE_SF_IOMCU_LOST) == 0u;
     out->accepted = (f->flags & RCNODE_SF_ACCEPTED) != 0u;
     out->accept_ask = (f->flags & RCNODE_SF_ACCEPT_ASK) != 0u;
+    out->accept_free = (f->flags & RCNODE_SF_RUN_FREE) != 0u;
     out->ka_stop = (f->flags & RCNODE_SF_KA_STOP) != 0u;
     out->rail = (f->flags & RCNODE_SF_RAIL) != 0u;
     out->board = f->board;
@@ -275,6 +276,7 @@ static ui_text_id_t arm_why_text(uint8_t why)
     case RCNODE_ARMWHY_BUSY:     return TX_PAIR_ERR_ARM_BUSY;
     case RCNODE_ARMWHY_WAIT:     return TX_PAIR_ERR_ARM_WAIT;
     case RCNODE_ARMWHY_NACK:     return TX_PAIR_ERR_ARM_NACK;
+    case RCNODE_ARMWHY_GRANT:    return TX_PAIR_ERR_ARM_GRANT;
     default:                     return TX_COUNT;
     }
 }

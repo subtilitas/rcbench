@@ -654,7 +654,8 @@ static void sink_tun(const rcnode_tun_t *t)
 }
 
 static const node_srv_sink_t k_sink = { sink_ka, sink_stop, sink_arm, sink_safe, NULL, NULL,
-                                        sink_chan, NULL, sink_tun, NULL, NULL, NULL, NULL };
+                                        sink_chan, NULL, sink_tun, NULL, NULL, NULL,
+                                        NULL, NULL };
 
 /** @brief A node linked at @p t0, the all-off writes done. */
 static void linked(uint32_t t0)

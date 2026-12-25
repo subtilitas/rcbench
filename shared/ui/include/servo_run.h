@@ -82,6 +82,7 @@
 #include "servo_angle.h"
 #include "servo_id.h"
 #include "servo_name.h"
+#include "srv_node.h"
 #include "ui_screen.h"
 #include "ui_widgets.h"
 
@@ -352,8 +353,10 @@ typedef enum {
     SERVO_RUN_C_NODE_CARD = 149,  /**< the hold on its card not done      */
     SERVO_RUN_C_NODE_CMD = 150,   /**< it took no commands                */
     SERVO_RUN_C_NODE_SAFE = 151,  /**< SAFE asked of it while an ask waited */
-    SERVO_RUN_C_NODE_ERROR = 152, /**< an error at it while an ask waited */
+    SERVO_RUN_C_NODE_ERROR = 152, /**< an error at it while an ask waited,
+                                       in a start or between two ports    */
     SERVO_RUN_C_NODE_ARM = 153,   /**< its ARM not taken                  */
+    SERVO_RUN_C_NODE_STOP = 154,  /**< STOP pressed at it                 */
     SERVO_RUN_C_PROG = 200,       /**< the programmer's session failed    */
     SERVO_RUN_C_NO_SERVO = 201,   /**< no servo of the programmer read    */
     SERVO_RUN_C_WRITE = 202,      /**< a write refused or lost            */
@@ -779,6 +782,13 @@ bool servo_run_node_take_again(void);
 /** @brief What became of a port given back later, once.
  *  @return The line; NULL for nothing. */
 const char *servo_run_node_say(void);
+/** @brief The run on a node port that the hold here started without a hold
+ *         on the node (srv_node_run_go()).
+ *  @param out Receives it; NULL to ask only.  @return false for none. */
+bool servo_run_node_go(srv_go_t *out);
+/** @brief The first run's number after a start of the panel, so that it is
+ *         not the last one's of before.  @param n Any number. */
+void servo_run_node_go_seed(uint16_t n);
 /** @brief Whether the next run waits for a 2s hold on the node's own card,
  *         beside the hold here.  @return false once the node says its RUN
  *         takes none (RCNODE_SF_RUN_FREE). */

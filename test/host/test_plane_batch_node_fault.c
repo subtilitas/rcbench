@@ -234,8 +234,29 @@ TEST_CASE(accept_comes_first_as_its_own_step)
     bn_down();
 }
 
+/* A node that accepts a paired panel by itself: the page shows no question of
+ * it, and nothing is driven before the ports can be read. */
+TEST_CASE(a_node_that_asks_nobody_shows_no_accept)
+{
+    bn_up(2u, 60u, RCNODE_SSRC_PASS);
+    np.accepted = false;
+    v.f.flags |= RCNODE_SF_RUN_FREE;
+    bn_open();
+    bn_start(PLANE_RUN_LIMIT_RUN, false);
+    CHECK(!bn_shows(PLANE_C_ACCEPT, 0));
+    CHECK_EQ(settings_get_int(SET_SERVO_TARGET), 5);    /* it asks itself */
+    np.accepted = true;
+    bn_ms(500u);
+    CHECK(bn_ready());
+    CHECK(bn_go());
+    CHECK_EQ(ble_cards(), 0u);
+    v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
+    bn_down();
+}
+
 /* The page names the second hold only while the node asks for it: by the
- * node's flags, TEST's ARM by its own two. */
+ * node's flag for the hold here, and from an older node for TEST by its own
+ * two. */
 TEST_CASE(the_hold_on_the_node_shows_while_it_asks)
 {
     for (int test = 0; test < 2; ++test) {
@@ -247,7 +268,7 @@ TEST_CASE(the_hold_on_the_node_shows_while_it_asks)
         CHECK(servo_run_node_card());
         v.f.flags |= RCNODE_SF_RUN_FREE;
         push();
-        CHECK_EQ(servo_run_node_card(), test != 0);
+        CHECK(!servo_run_node_card());
         v.f.flags &= (uint16_t)~RCNODE_SF_RUN_FREE;
         v.f.flags |= RCNODE_SF_BONDED | RCNODE_SF_APP_MODE;
         push();
@@ -767,6 +788,7 @@ TEST_CASE(more_servos_than_ports_go_on_by_a_plug)
 int main(void)
 {
     RUN(accept_comes_first_as_its_own_step);
+    RUN(a_node_that_asks_nobody_shows_no_accept);
     RUN(the_hold_on_the_node_shows_while_it_asks);
     RUN(another_node_is_never_driven_silently);
     RUN(use_this_node_without_a_batch_saves_the_plane);

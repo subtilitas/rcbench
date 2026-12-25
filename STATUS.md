@@ -583,7 +583,12 @@ within the node's 300ms ending nothing (`test_servo_node_gap`); SERVO NODE's TES
 controller with 1 to 9 ports on links of 5 to 145ms a write (`test_srvn_test_link`); one
 hold per run: a second ARM inside the run taking no card, an ARM after the run's end, a STOP,
 a latch, the link, the IOmcu, another central or other roles needing the card again, 29999ms
-of SAFE keeping the grant and 30000ms ending it (`test_node_srv_grant`), the run's ARMs as
+of SAFE keeping the grant and 30000ms ending it (`test_node_srv_grant`); a panel's grant bound
+to its run, port, ARM value and set points, kept by its word through 300000ms of SAFE, ended by
+30000ms without one, a word that differs, a STOP, the link, the IOmcu, APP MODE off and the bond's
+end, a run's number taken once, and the acceptance without the card (`test_node_srv_grant`); the
+node's RUN page with STOP on the press (`test_node_srv_view_run`, `test_node_srv_touch`); the first
+central keeping the link and the second told (`test_nc_link`, `test_srv_node`); the run's ARMs as
 SRV_RUN and its end once (`test_srv_node`); port references and their names at their widths
 (`test_port_ref`). No list, page of rows or PORT list opens while a finger holds
 another press on the screen or a session holds its port, and a page closes as the bench
@@ -842,7 +847,9 @@ runs, `test_servo_run_node_words` the reason of each refusal and end, `test_serv
 a link, a fault or the node lost for 100ms or for good from the hold to the pulse, `test_plane_batch_node` whole batches at 30ms and 140ms
 an exchange, and `test_plane_batch_node_fault` 120 faults at random moments, the node's IOmcu
 restarted and the card pulled among them, another bound node, a missing ACCEPT and a throttle
-on the port. On a node it is not measured.
+on the port. `test_plane_batch_node_halt` runs the panel's modules against the node's own: a STOP
+on either side every 10ms of a row of three ports and of a batch of two servos, with no ON, no
+raise and no ARM after it without a new hold. On a node it is not measured.
 
 ### One interface over the servo runs
 

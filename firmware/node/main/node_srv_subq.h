@@ -68,9 +68,11 @@ void node_srv_post_sub(const rcnode_ctl_t *c);
  * @param p        The policy (`srv`'s own).
  * @param ble_up   The link stands.
  * @param accepted The link took a hold on the node's card (p->card).
+ * @param granted  nsg_thr_ok(): a THROTTLE may be taken.
  * @param now      The clock, ms.
  */
-void node_srv_subq_pump(node_srv_pol_t *p, bool ble_up, bool accepted, uint32_t now);
+void node_srv_subq_pump(node_srv_pol_t *p, bool ble_up, bool accepted,
+                        bool granted, uint32_t now);
 
 /**
  * @brief The task's turn: the read of the slot most overdue, pushed; after

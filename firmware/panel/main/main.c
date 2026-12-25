@@ -80,6 +80,7 @@
 #include "motor_screen.h"
 #include "servo_link.h"
 #include "servo_page.h"
+#include "servo_run.h"
 #include "servo_screen.h"
 #include "pdmini.h"
 #include "sense_link.h"
@@ -1046,6 +1047,7 @@ void app_main(void)
     picker_screen_set_drawing_source(drawing_for_picker);
     /* The cat on OUTPUTS' board view is picked with the hardware random source. */
     ui_cats_set_random(esp_random);
+    servo_run_node_go_seed((uint16_t)esp_random());
     /* A port's PIN or FUNC asked on either screen goes to the control
      * task, which writes it on a bench at rest. */
     prog_ports_init_screens();

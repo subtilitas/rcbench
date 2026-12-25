@@ -52,6 +52,8 @@ const char *snt_end_text(snt_end_t end)
     case SNT_END_ARM:     return TR(SNT_END_ARM);
     case SNT_END_IOMCU:   return TR(SNT_END_IOMCU);
     case SNT_END_FAULT:   return TR(SNT_END_FAULT);
+    case SNT_END_NSTOP:   return TR(SNT_END_NSTOP);
+    case SNT_END_NERR:    return TR(SNT_END_NERR);
     default:              return "";
     }
 }

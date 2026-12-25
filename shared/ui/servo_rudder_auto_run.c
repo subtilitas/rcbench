@@ -210,6 +210,7 @@ static void ra_step(void)
         };
         servo_rauto_do_t d;
         servo_rauto_step(&s.ra.run, test_now(), &in, &d);
+        srn_go_word();
         d.connect = nr_connect(&s.ra.connect_due, d.connect,
                                servo_rauto_running(&s.ra.run));
         test_tell();

@@ -25,6 +25,7 @@
 #include "log_node.h"
 #include "rcnode_tun.h"
 #include "settings.h"
+#include "srv_node.h"
 #include "srv_win.h"
 
 /**
@@ -80,6 +81,13 @@ void panel_srv_text_changed(setting_text_id_t id);
  * @param on The run stands.
  */
 void panel_srv_run_scope(bool on);
+
+/**
+ * @brief Frame task: the run the 2s hold here started without the node's
+ *        card (servo_run_node_go()), published before panel_srv_run_scope().
+ * @param go It, run 0 for none.
+ */
+void panel_srv_run_go(const srv_go_t *go);
 
 /**
  * @brief Frame task: whether a run on a node port goes, SERVO's or SERVO

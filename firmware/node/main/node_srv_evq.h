@@ -19,6 +19,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "node_srv_grant.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -30,21 +32,35 @@ extern "C" {
 typedef struct {
     uint32_t stop; /**< STOPs, the KEEPALIVEs with the STOP flag included */
     uint32_t safe; /**< SAFEs */
+    uint32_t here; /**< of the STOPs, those pressed on the node */
 } node_srv_mark_t;
 
 /** @brief An operation from the panel. */
 typedef struct {
     uint8_t  kind;    /**< EV_* */
-    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles or the card's seq */
+    uint16_t value;   /**< the KEEPALIVE's STOP flag, the ARM's roles, the card's seq or EV_RUN_GO's run */
     uint32_t ms;      /**< when it was posted */
-    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT, EV_RUN: the central's address */
-    bool     bonded;  /**< EV_ARM: the writing link was a bond at the write (nbd_bonded()) */
+    uint8_t  addr[6]; /**< EV_ARM, EV_ACCEPT, EV_RUN, EV_RUN_GO, EV_GRANT: the central's address */
+    bool     bonded;  /**< EV_ARM, EV_ACCEPT, EV_RUN_GO, EV_GRANT: the writing link was a bond at the write (nbd_bonded()) */
+    nsg_go_t go;      /**< EV_GRANT: what it names */
     node_srv_mark_t mark; /**< the counts at its post */
 } srv_ev_t;
 
 /** @brief srv_ev_t's kinds. */
-enum { EV_KA = 1, EV_ARM, EV_PW_ON, EV_ASK_HOLD,
-       EV_ASK_RELEASE, EV_PW_ON_BLE, EV_ACCEPT, EV_RUN, EV_RUN_END, EV_RESTART };
+enum {
+    EV_KA = 1,      /**< a KEEPALIVE */
+    EV_ARM,         /**< SRV_ARM */
+    EV_PW_ON,       /**< the screen's ON */
+    EV_ASK_HOLD,    /**< the card held for 2s */
+    EV_ASK_RELEASE, /**< the card let go before */
+    EV_PW_ON_BLE,   /**< a central's ON */
+    EV_ACCEPT,      /**< SRV_ACCEPT */
+    EV_RUN,         /**< SRV_RUN begin, by the card */
+    EV_RUN_END,     /**< SRV_RUN end */
+    EV_RESTART,     /**< the screen's RESTART */
+    EV_RUN_GO,      /**< SRV_RUN under a panel's grant */
+    EV_GRANT,       /**< SRV_GRANT */
+};
 
 /**
  * @brief Create the queue; until then every post is dropped.
@@ -83,7 +99,14 @@ uint8_t node_srv_evq_offs_here(void);
  */
 bool node_srv_evq_pwrep(void);
 
-/** @brief The link ended: the next central asks for RCNODE_T_SRV_PW again. */
+/**
+ * @brief The linked panel's name (RCNODE_OP_SRV_WHO).
+ * @param out Receives it, "" while not told.
+ */
+void node_srv_evq_who(char out[RCNODE_UNAME_MAX + 1u]);
+
+/** @brief The link ended: the next central asks for RCNODE_T_SRV_PW again,
+ *         and says its name again. */
 void node_srv_evq_pwrep_end(void);
 
 #ifdef __cplusplus

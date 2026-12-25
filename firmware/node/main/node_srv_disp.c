@@ -313,6 +313,10 @@ static bool act(nss_ev_t ev, uint32_t now)
         ESP_LOGI(TAG, "hold: PORT S%d ON", k + 1);
         node_srv_post_power(true, (uint16_t)(1u << (unsigned)k));
         return true;
+    case NSS_ACT_STOP:
+        ESP_LOGW(TAG, "press: STOP on the RUN page");
+        node_srv_post_stop_here();
+        return true;
     case NSS_ACT_ASK_ARM:
         ESP_LOGI(TAG, "hold: ARM card %u", (unsigned)s_model.hold_seq);
         node_srv_post_ask_hold(s_model.hold_seq);
@@ -384,7 +388,8 @@ static void sdisp_task(void *arg)
         }
         const uint32_t key = nss_link_key(&s_v);
         const uint16_t ask_key = (uint16_t)((s_v.ask.open ? 0x100u : 0u) | s_v.ask.seq
-                                            | ((unsigned)s_model.bond.st << 9));
+                                            | ((unsigned)s_model.bond.st << 9)
+                                            | (s_v.run_port != 0u ? 0x8000u : 0u));
         if (key != s_link_key || ask_key != s_ask_key) {
             /* A loss, a STOP, a new link, the ARM card opening or closing:
              * a hold running across it never completes. */

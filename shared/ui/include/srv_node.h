@@ -240,6 +240,8 @@ typedef struct {
     uint32_t bind_seq;             /**< the binds SETUP had kept when these
                                         values were read (rnode_cfg_t) */
     uint8_t  lang;                 /**< RCNODE_LANG_* for the node's screen */
+    char     who[RCNODE_UNAME_MAX + 1u]; /**< this panel's name, for the node's
+                                    screen (RCNODE_OP_SRV_WHO); "" none */
 } srv_cfg_t;
 
 /** @brief Where the node stands; the first values are rnode_link_t's. */
@@ -258,6 +260,8 @@ typedef enum {
                                other than RCNODE_BOARD_ES3C28P */
     SRV_LINK_QUIET,       /**< linked, no frame for SRV_STALE_MS */
     SRV_LINK_UP,          /**< frames within SRV_STALE_MS */
+    SRV_LINK_TAKEN,       /**< bound, no link: the node said that another central
+                               has it (RCNODE_DISC_TAKEN); the panel tries on */
 } srv_link_t;
 
 /** @brief What a scan request got (rnode_scan_t's values). */
@@ -352,6 +356,23 @@ typedef struct {
 #define SRV_OFF_STOPS 2u
 /** @brief What an OFF goes to: a port's power or source each, and the rail. */
 #define SRV_OFF_TARGETS (2u * RCNODE_SRV_CH + 1u)
+
+/** @brief A grant goes again this long after the last one, ms. */
+#define SRV_GO_EVERY_MS 5000u
+
+/** @brief A GRANT whose write timed out goes again after this, ms.  The run's
+ *         first one keeps every ARM and channel write but an OFF back until it
+ *         is out; a later one lets them pass. */
+#define SRV_GO_RETRY_MS 100u
+
+/** @brief A run by a 2s hold on this panel, for RCNODE_OP_SRV_GRANT. */
+typedef struct {
+    uint16_t run;                  /**< its number; 0 none */
+    uint16_t roles;                /**< the ARM value */
+    uint16_t mv[RCNODE_GRANT_MVS]; /**< its set points, mV, 0 past the last */
+    uint8_t  port;                 /**< 1 to RCNODE_SRV_CH */
+    uint32_t word;                 /**< moves with every step the run makes */
+} srv_go_t;
 
 /** @brief The controller.  Its members are private but for the tests. */
 typedef struct {
@@ -469,6 +490,17 @@ typedef struct {
     bool         run_scope;  /**< a run on a node port stands: every ARM goes
                                   as RCNODE_OP_SRV_RUN begin (srv_node_run_scope()) */
     bool         run_end_due; /**< RCNODE_OP_SRV_RUN end is owed */
+    bool         run_next;   /**< as RCNODE_RUN_NEXT: the row goes on */
+    bool         who_sent;   /**< RCNODE_OP_SRV_WHO went on this link */
+    srv_go_t     go;         /**< the 2s hold the run goes by (srv_node_run_go()) */
+    bool         go_due;     /**< RCNODE_OP_SRV_GRANT is owed */
+    bool         go_out;     /**< the node has answered one of this number */
+    bool         go_wait;    /**< its last write timed out: SRV_GO_RETRY_MS from go_ms */
+    bool         go_dead;    /**< a stop, the link's or the bond's end, or the node
+                                  refused the write: never again */
+    uint32_t     go_ms;      /**< when it was sent, or failed, last */
+    uint32_t     go_word;    /**< go.word then */
+    uint32_t     goes;       /**< RCNODE_OP_SRV_GRANT writes handed to the central */
     uint32_t     run_ends;   /**< SRV_RUN end writes handed to the central */
     bool         pw_want;    /**< the screen asks for RCNODE_T_SRV_PW */
     srv_wins_t   pw_st;      /**< RCNODE_OP_SRV_PWREP on this link */
@@ -672,6 +704,26 @@ srv_arm_t srv_node_accept(srv_node_t *c, uint32_t now_ms);
  * @param on The run stands.
  */
 void srv_node_run_scope(srv_node_t *c, bool on);
+
+/**
+ * @brief The run that a 2s hold on this panel started without the node's
+ *        card (RCNODE_SF_RUN_FREE).  A new number owes one
+ *        RCNODE_OP_SRV_GRANT, before every ARM, ON and set point owed; while
+ *        it stands the ARMs of srv_node_run_scope() go as
+ *        RCNODE_RUN_GRANTED with it.  The grant goes again SRV_GO_EVERY_MS
+ *        after the last one, once @p go's word has moved: a run that hangs
+ *        sends none, and the node ends it after 30s.  A stop, the link's end
+ *        and the bond's end end it here for good: no GRANT of that number
+ *        goes again, also not on the next link.  So does a write the node
+ *        refused; one that timed out goes again after SRV_GO_RETRY_MS.
+ *
+ *        Its end goes as RCNODE_RUN_NEXT while the scope of
+ *        srv_node_run_scope() stands on, as between two ports of CENTER's
+ *        row: the node keeps its RUN page with STOP.
+ * @param c  The controller.
+ * @param go The run; run 0 for none.
+ */
+void srv_node_run_go(srv_node_t *c, const srv_go_t *go);
 
 /**
  * @brief The bench's one state's own card (bench_pair.h): SRV_ARM with

@@ -39,6 +39,7 @@ static const uint8_t k_panel_ops[] = {
     RCNODE_OP_SRV_ACCEPT, RCNODE_OP_SRV_SOURCE,
     RCNODE_OP_SRV_CMD,    RCNODE_OP_SRV_TUN,   RCNODE_OP_SRV_THR,
     RCNODE_OP_SRV_SUB,    RCNODE_OP_SRV_STALL, RCNODE_OP_SRV_RUN,
+    RCNODE_OP_SRV_GRANT,  RCNODE_OP_SRV_WHO,
 };
 
 /** @brief The writes that only switch off or read: every central. */
@@ -124,11 +125,11 @@ TEST_CASE(every_op_is_judged_by_the_table)
         }
     }
     /* 7 ops twice, POWER OFF and SOURCE OFF once; ARM, PEAKS, SETMV and
-     * TRIP twice (channels 0 and 1), POWER ON once; 7 panel ops twice
-     * (SRV_RUN among them) and SOURCE PASS once. */
+     * TRIP twice (channels 0 and 1), POWER ON once; 9 panel ops twice
+     * (SRV_RUN, SRV_GRANT and SRV_WHO among them) and SOURCE PASS once. */
     CHECK_EQ(16u, always);
     CHECK_EQ(9u, app);
-    CHECK_EQ(15u, panel);
+    CHECK_EQ(19u, panel);
     CHECK_EQ(NBD_NONE, nbd_class(RCNODE_OP_RUN, 0u));
     CHECK(!nbd_allows(RCNODE_OP_NAME, 0u, true, true));
 }

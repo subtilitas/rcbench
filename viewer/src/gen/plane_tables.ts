@@ -233,6 +233,7 @@ export const WHY: Readonly<Record<number, readonly [Words, number]>> = {
   151: [['SAFE was pressed at the node', 'SAFE am Servomodul gedrückt'], 0],
   152: [['The servo node had an error', 'Fehler am Servomodul'], 10],
   153: [['The servo node did not arm', 'Servomodul ging nicht auf ARMED'], 9],
+  154: [['STOP was pressed at the node', 'STOP am Servomodul gedrückt'], 0],
   200: [['The servo stopped answering', 'Das Servo antwortet nicht mehr'], 12],
   201: [['The servo does not answer', 'Das Servo antwortet nicht'], 12],
   202: [['The servo took no value', 'Das Servo nahm keinen Wert an'], 13],
